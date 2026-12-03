@@ -1,0 +1,2 @@
+呼び出しは例外なしで戻った。Task の状態: WaitingForActivation
+await で受け取った: 在庫がない

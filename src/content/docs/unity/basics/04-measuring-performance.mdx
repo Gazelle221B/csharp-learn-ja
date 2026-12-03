@@ -1,0 +1,564 @@
+---
+title: パフォーマンスを測る（フレームレートと関数の切り替え）
+description: フレームレートを画面に表示し、Profiler などで負荷を測り、関数を自動で切り替えてなめらかにつなぎます。
+sidebar:
+  order: 4
+module:
+  minutes: 55
+  level: 中級
+  objectives:
+    - フレーム時間と FPS の関係を説明できる
+    - Stats・Frame Debugger・Profiler の役割を使い分けられる
+    - TextMeshPro でフレームレートを表示するコンポーネントを書ける
+    - 関数を一定時間ごとに自動で切り替える仕組みを書ける
+    - Vector3.LerpUnclamped と SmoothStep で 2 つの関数を補間できる
+  prerequisites:
+    - "[数学的な曲面](../03-mathematical-surfaces/)"
+---
+import { Steps } from '@astrojs/starlight/components';
+import { Quiz, Summary } from '../../../../components';
+
+:::note[出典とライセンス]
+このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Measuring Performance](https://catlikecoding.com/unity/tutorials/basics/measuring-performance/)」を日本語に翻案し、Unity 6 向けに更新したものです。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点: 日本語への翻案、Unity 6 対応、学習目標・確認問題の追加、構成の調整。このページも CC BY-NC-SA 4.0 で提供します。
+:::
+
+前回の曲面は、`resolution` を上げると点が増えて、動きがもたつきます。「遅い」と感じたとき、**何がどれだけ遅いのか**を数字で知るのが、最適化の第一歩です。
+
+このページでは、Unity の計測の道具を使い、フレームレートを画面に出すスクリプトを書きます。さらに、関数を自動で切り替え、切り替わるときになめらかに形を変える仕組みを作ります。
+
+## 計測の基本
+
+### フレームの予算
+
+ゲームは、1 秒間に何枚もの絵（フレーム）を描きます。1 秒あたりの枚数が **FPS**（frames per second）です。
+
+| 目標 | 1 フレームにかけられる時間 |
+| --- | --- |
+| 60 FPS | 約 16.67 ミリ秒 |
+| 30 FPS | 約 33.33 ミリ秒 |
+
+この時間内に、スクリプトの処理と描画の準備をすべて終える必要があります。間に合わないフレームがあると、動きがカクつきます。垂直同期（VSync）がオンだと、表示は画面のリフレッシュレートの整数分の 1 に落ちます。60 Hz の画面で間に合わなければ、30 FPS になります。
+
+### 3 つの道具
+
+| 道具 | 見えるもの | 主な使い道 |
+| --- | --- | --- |
+| Stats（Game ビュー右上） | CPU 時間、バッチ数など | ざっと眺める |
+| Frame Debugger | 1 フレーム内の描画コマンド | 描画の回数と順番を調べる |
+| Profiler | CPU・メモリなどの時間配分 | どの処理が重いか探す |
+
+Stats の FPS は CPU 側だけを見た値で、GPU が遅いと実際の FPS はそれより低くなります。
+
+### Frame Debugger
+
+`Window > Analysis > Frame Debugger` を開いて `Enable` を押すと、フレームの描画を 1 つずつ止めて見られます。点が 1 万個あるのに、描画コマンドが少ない場合、**まとめて描く仕組み**が効いています。
+
+URP では、**SRP Batcher** が働きます。同じシェーダーを使うオブジェクトの描画設定をまとめ、描画の準備を軽くします。前回書いたシェーダーは、マテリアルの値を `UnityPerMaterial` にまとめてあるので、SRP Batcher に対応しています。
+
+:::note[Unity 6 での変更]
+原文では、Built-in パイプラインの動的バッチ処理と、GPU インスタンシングを比較しています。URP では、SRP Batcher が既定で働きます。SRP Batcher は、**1 つのシェーダーを使う多数のオブジェクト**に有効です。このシリーズでは、SRP Batcher のままで進めます。ライトを増やしても、URP は 1 つのパスで処理するため、描画回数が増えにくい点も Built-in との違いです。
+:::
+
+### Profiler
+
+`Window > Analysis > Profiler` で開きます。CPU の時間が、フレームごとに棒グラフになります。下の表示を `Hierarchy` にすると、どのメソッドがどれだけ時間を使ったかが分かります。
+
+エディター上の計測は、エディター自身の処理が混ざって、数字が実際とずれます。正確に測るなら、**開発ビルド**を作って測ります。
+
+<Steps>
+
+1. `File > Build Profiles` を開き、自分のプラットフォームを選びます。
+2. `Development Build` と `Autoconnect Profiler` にチェックを入れます。
+3. `Build And Run` で実行すると、Profiler がビルドしたアプリに自動で接続します。
+
+</Steps>
+
+:::note[Unity 6 での変更]
+原文の `File > Build Settings` は、Unity 6 では `File > Build Profiles` に変わりました。ビルドの設定は、プラットフォームごとの「Build Profile」で管理します。
+:::
+
+## フレームレートを表示する
+
+### 表示用の UI
+
+<Steps>
+
+1. `GameObject > UI > Text - TextMeshPro` で文字を作ります。初めてのときは `Import TMP Essentials`（TextMeshPro の必須リソースの取り込み）と出るので、押します。`Canvas` が自動で作られます。
+2. `Canvas` の下に、背景用の `UI > Panel` を作り、右上に寄せます。大きさは小さくします。色は、半透明の黒がよいでしょう。
+3. 作った Text を Panel の子にして、Panel いっぱいに広げます。右寄せ、白い文字にします。
+4. Text の名前を `Frame Rate Display` にします。
+
+</Steps>
+
+### FrameRateCounter コンポーネント
+
+まず、一番簡単な、1 フレームごとの FPS を表示するコードです。
+
+```csharp title="Assets/Scripts/FrameRateCounter.cs"
+using TMPro;
+using UnityEngine;
+
+public class FrameRateCounter : MonoBehaviour
+{
+    [SerializeField]
+    TextMeshProUGUI display;
+
+    void Update()
+    {
+        float frameDuration = Time.unscaledDeltaTime;
+        display.SetText("FPS\n{0:0}", 1f / frameDuration);
+    }
+}
+```
+
+- `Time.unscaledDeltaTime` は、前のフレームから経過した実時間です。`Time.deltaTime` と違い、`Time.timeScale`（ゲーム内の時間の進み方）の影響を受けません。計測には、こちらを使います。
+- `display.SetText("…{0:0}", 値)` は、文字列の中に値を差し込みます。`{0:0}` は 1 つ目の値を小数なしで出す、という意味です。**新しい文字列を作らずに済む**ので、ゴミ（ガベージ）が出にくい書き方です。
+
+`FrameRateCounter` を `Frame Rate Display` に付けて、`Display` 欄にそのオブジェクトをドラッグします。
+
+### 平均・最良・最悪を出す
+
+1 フレームごとの値は、ちらついて読めません。一定時間（サンプル期間）ごとに、**最良・平均・最悪**を出します。さらに、FPS とミリ秒を切り替えられるようにします。
+
+```csharp title="Assets/Scripts/FrameRateCounter.cs"
+using TMPro;
+using UnityEngine;
+
+public class FrameRateCounter : MonoBehaviour
+{
+    public enum DisplayMode { FPS, MS }
+
+    [SerializeField]
+    TextMeshProUGUI display;
+
+    [SerializeField]
+    DisplayMode displayMode = DisplayMode.FPS;
+
+    [SerializeField, Range(0.1f, 2f)]
+    float sampleDuration = 1f;
+
+    int frames;
+
+    float duration, bestDuration = float.MaxValue, worstDuration;
+
+    void Update()
+    {
+        float frameDuration = Time.unscaledDeltaTime;
+        frames += 1;
+        duration += frameDuration;
+
+        if (frameDuration < bestDuration)
+        {
+            bestDuration = frameDuration;
+        }
+        if (frameDuration > worstDuration)
+        {
+            worstDuration = frameDuration;
+        }
+
+        if (duration >= sampleDuration)
+        {
+            if (displayMode == DisplayMode.FPS)
+            {
+                display.SetText(
+                    "FPS\n{0:0}\n{1:0}\n{2:0}",
+                    1f / bestDuration,
+                    frames / duration,
+                    1f / worstDuration);
+            }
+            else
+            {
+                display.SetText(
+                    "MS\n{0:1}\n{1:1}\n{2:1}",
+                    1000f * bestDuration,
+                    1000f * duration / frames,
+                    1000f * worstDuration);
+            }
+            frames = 0;
+            duration = 0f;
+            bestDuration = float.MaxValue;
+            worstDuration = 0f;
+        }
+    }
+}
+```
+
+読みどころは次の 3 点です。
+
+- 最良は「一番短かったフレーム時間」、最悪は「一番長かったフレーム時間」です。FPS にするときは逆数にするので、`1f / bestDuration` が最高の FPS になります。
+- 平均は、フレーム数を経過時間で割った `frames / duration` です。フレーム時間の平均を出してから逆数にするより、素直に平均 FPS が出ます。
+- サンプル期間が終わったら、数え直しのために全部を初期値に戻します。最良の初期値は `float.MaxValue` にして、最初のフレームで必ず置き換わるようにします。
+
+エディターでは、テキストの更新ごとにメモリが確保されるように見えます。開発ビルドで測れば、確保されないことが確認できます。
+
+## 関数を自動で切り替える
+
+Inspector で関数を切り替えると、そのたびに計測が乱れます。**一定時間ごとに、自動で次の関数へ移る**仕組みを `Graph` に足します。
+
+### 順番に切り替える
+
+`FunctionLibrary` に、次の関数名を返すメソッドを足します。
+
+```csharp title="Assets/Scripts/FunctionLibrary.cs"
+public static FunctionName GetNextFunctionName(FunctionName name)
+{
+    return (int)name < functions.Length - 1 ? name + 1 : 0;
+}
+```
+
+最後の関数なら先頭（0）に戻ります。関数の数は `functions.Length` から得ているので、関数を増やしても直さなくて済みます。
+
+`Graph` には、切り替えの間隔と経過時間を足します。
+
+```csharp title="Assets/Scripts/Graph.cs" ins={1-2,4-5,9-13}
+[SerializeField, Min(0f)]
+float functionDuration = 1f;
+
+float duration;
+
+void Update()
+{
+    duration += Time.deltaTime;
+    if (duration >= functionDuration)
+    {
+        duration -= functionDuration;
+        function = FunctionLibrary.GetNextFunctionName(function);
+    }
+    UpdateFunction();
+}
+```
+
+`duration` をゼロにするのではなく、`functionDuration` ぶんを**引く**ところが大事です。引くと、余った時間が次の周期に繰り越されて、切り替わりのタイミングがずれません。
+
+位置を計算する部分は、`UpdateFunction` というメソッドに移します。中身は前回の `Update` と同じです。
+
+### ランダムに切り替える
+
+順番だけでなく、ランダムにも選べるようにします。直前と同じ関数が続かないように注意します。
+
+```csharp title="Assets/Scripts/FunctionLibrary.cs"
+public static FunctionName GetRandomFunctionNameOtherThan(FunctionName name)
+{
+    var choice = (FunctionName)Random.Range(1, functions.Length);
+    return choice == name ? 0 : choice;
+}
+```
+
+`1` 〜 `Length - 1` の番号をランダムに選び、それが現在の関数と同じなら、代わりに `0` を返します。現在が 0 以外のとき、0 は「重複したときの代わり」として出ます。この方法だと、現在の関数以外の全部が同じ確率で選ばれます。現在が 0 のときは、選ぶ番号が 0 にならないので、そのままです。
+
+:::note
+`Random.Range(int, int)` は、2 つ目の値を**含みません**。`Random.Range(1, 5)` は 1 〜 4 の整数を返します。
+:::
+
+`Graph` には、切り替え方式の `enum` を足します。
+
+```csharp title="Assets/Scripts/Graph.cs"
+public enum TransitionMode { Cycle, Random }
+
+[SerializeField]
+TransitionMode transitionMode;
+
+void PickNextFunction()
+{
+    function = transitionMode == TransitionMode.Cycle ?
+        FunctionLibrary.GetNextFunctionName(function) :
+        FunctionLibrary.GetRandomFunctionNameOtherThan(function);
+}
+```
+
+### 関数ごとの重さを測る
+
+プレイして、Profiler の `Graph.Update` を見ましょう。`Wave` が最も軽く、`Torus` が最も重いはずです。三角関数が多い関数ほど、時間がかかります。
+
+## 関数の間をなめらかにつなぐ
+
+切り替えの瞬間に、形がぱっと変わります。2 つの関数の結果を**補間**して、なめらかにつなぎます。
+
+### Morph
+
+```csharp title="Assets/Scripts/FunctionLibrary.cs"
+public static Vector3 Morph(
+    float u, float v, float t, Function from, Function to, float progress)
+{
+    return Vector3.LerpUnclamped(
+        from(u, v, t), to(u, v, t), SmoothStep(0f, 1f, progress));
+}
+```
+
+- `Vector3.LerpUnclamped(a, b, s)` は、`s` が 0 なら `a`、1 なら `b`、その間なら混ぜた位置を返します。`Lerp` は `s` を 0〜1 に制限しますが、`SmoothStep` が 0〜1 を保証するので、制限なしの版で十分です。
+- `Mathf.SmoothStep(0, 1, progress)` は、始まりと終わりでゆっくり、中ほどで速く変わる、なめらかな補間値です。
+- メソッド名ではなく、**デリゲートそのものを受け取って**います。点ごとに配列を引き直す手間を省けます。
+
+### 切り替え中の状態
+
+`Graph` に、切り替え中かどうかの状態を持たせます。
+
+```csharp title="Assets/Scripts/Graph.cs"
+[SerializeField, Min(0f)]
+float functionDuration = 1f, transitionDuration = 1f;
+
+float duration;
+
+bool transitioning;
+
+FunctionLibrary.FunctionName transitionFunction;
+
+void Update()
+{
+    duration += Time.deltaTime;
+    if (transitioning)
+    {
+        if (duration >= transitionDuration)
+        {
+            duration -= transitionDuration;
+            transitioning = false;
+        }
+    }
+    else if (duration >= functionDuration)
+    {
+        duration -= functionDuration;
+        transitioning = true;
+        transitionFunction = function;
+        PickNextFunction();
+    }
+
+    if (transitioning)
+    {
+        UpdateFunctionTransition();
+    }
+    else
+    {
+        UpdateFunction();
+    }
+}
+```
+
+状態は 2 つです。
+
+1. 通常の状態（`transitioning` が `false`）は、`functionDuration` 秒続きます。終わったら、いまの関数を `transitionFunction` に記憶し、`function` を次の関数にして、切り替え中に移ります。
+2. 切り替え中の状態は、`transitionDuration` 秒続きます。終わったら通常に戻ります。
+
+どちらも、`duration -= …` で余りを繰り越します。
+
+### 切り替え中の位置を決める
+
+```csharp title="Assets/Scripts/Graph.cs"
+void UpdateFunctionTransition()
+{
+    FunctionLibrary.Function
+        from = FunctionLibrary.GetFunction(transitionFunction),
+        to = FunctionLibrary.GetFunction(function);
+    float progress = duration / transitionDuration;
+    float time = Time.time;
+    float step = 2f / resolution;
+    float v = 0.5f * step - 1f;
+    for (int i = 0, x = 0, z = 0; i < points.Length; i++, x++)
+    {
+        if (x == resolution)
+        {
+            x = 0;
+            z += 1;
+            v = (z + 0.5f) * step - 1f;
+        }
+        float u = (x + 0.5f) * step - 1f;
+        points[i].localPosition = FunctionLibrary.Morph(
+            u, v, time, from, to, progress);
+    }
+}
+```
+
+`progress` は、切り替え中の進み具合（0 から 1）です。切り替え中は 2 つの関数を両方計算するので、`Graph.Update` の時間が増えます。Profiler で、増え方を確かめてください。
+
+### 完成コード（Graph.cs）
+
+```csharp title="Assets/Scripts/Graph.cs"
+using UnityEngine;
+
+public class Graph : MonoBehaviour
+{
+    public enum TransitionMode { Cycle, Random }
+
+    [SerializeField]
+    Transform pointPrefab;
+
+    [SerializeField, Range(10, 100)]
+    int resolution = 10;
+
+    [SerializeField]
+    FunctionLibrary.FunctionName function;
+
+    [SerializeField]
+    TransitionMode transitionMode;
+
+    [SerializeField, Min(0f)]
+    float functionDuration = 1f, transitionDuration = 1f;
+
+    Transform[] points;
+
+    float duration;
+
+    bool transitioning;
+
+    FunctionLibrary.FunctionName transitionFunction;
+
+    void Awake()
+    {
+        float step = 2f / resolution;
+        var scale = Vector3.one * step;
+        points = new Transform[resolution * resolution];
+        for (int i = 0; i < points.Length; i++)
+        {
+            Transform point = points[i] = Instantiate(pointPrefab);
+            point.localScale = scale;
+            point.SetParent(transform, false);
+        }
+    }
+
+    void Update()
+    {
+        duration += Time.deltaTime;
+        if (transitioning)
+        {
+            if (duration >= transitionDuration)
+            {
+                duration -= transitionDuration;
+                transitioning = false;
+            }
+        }
+        else if (duration >= functionDuration)
+        {
+            duration -= functionDuration;
+            transitioning = true;
+            transitionFunction = function;
+            PickNextFunction();
+        }
+
+        if (transitioning)
+        {
+            UpdateFunctionTransition();
+        }
+        else
+        {
+            UpdateFunction();
+        }
+    }
+
+    void PickNextFunction()
+    {
+        function = transitionMode == TransitionMode.Cycle ?
+            FunctionLibrary.GetNextFunctionName(function) :
+            FunctionLibrary.GetRandomFunctionNameOtherThan(function);
+    }
+
+    void UpdateFunction()
+    {
+        FunctionLibrary.Function f = FunctionLibrary.GetFunction(function);
+        float time = Time.time;
+        float step = 2f / resolution;
+        float v = 0.5f * step - 1f;
+        for (int i = 0, x = 0, z = 0; i < points.Length; i++, x++)
+        {
+            if (x == resolution)
+            {
+                x = 0;
+                z += 1;
+                v = (z + 0.5f) * step - 1f;
+            }
+            float u = (x + 0.5f) * step - 1f;
+            points[i].localPosition = f(u, v, time);
+        }
+    }
+
+    void UpdateFunctionTransition()
+    {
+        FunctionLibrary.Function
+            from = FunctionLibrary.GetFunction(transitionFunction),
+            to = FunctionLibrary.GetFunction(function);
+        float progress = duration / transitionDuration;
+        float time = Time.time;
+        float step = 2f / resolution;
+        float v = 0.5f * step - 1f;
+        for (int i = 0, x = 0, z = 0; i < points.Length; i++, x++)
+        {
+            if (x == resolution)
+            {
+                x = 0;
+                z += 1;
+                v = (z + 0.5f) * step - 1f;
+            }
+            float u = (x + 0.5f) * step - 1f;
+            points[i].localPosition = FunctionLibrary.Morph(
+                u, v, time, from, to, progress);
+        }
+    }
+}
+```
+
+`FunctionLibrary` には、前回の関数に加えて、`GetNextFunctionName`、`GetRandomFunctionNameOtherThan`、`Morph` が入っています。
+
+:::note
+本サイトの確認用リポジトリでは名前空間（`namespace CatlikeBasics.MeasuringPerformance`）で囲んでいます。本文のコードでは省いています。
+:::
+
+## 確認してみよう（課題）
+
+### 課題 1: 解像度ごとの FPS を測る
+
+`Resolution` を 50、100 と変えて、開発ビルドで、平均 FPS と最悪 FPS（`MS` 表示なら最悪のミリ秒）を記録してください。点の数が 4 倍になったとき、時間はどう変わりますか。
+
+<details>
+<summary>ヒント</summary>
+
+50 のときの点は 2,500 個、100 のときは 10,000 個です。比を計算して、時間の比と比べます。ほぼ比例するか、それ以上かを見ます。
+
+</details>
+
+<details>
+<summary>解答例</summary>
+
+環境で値は違いますが、`Graph.Update` の CPU 時間は点の数にほぼ比例して増えます。解像度を 2 倍にすると点は 4 倍で、時間もおよそ 4 倍です。描画側（GPU）が先に限界になる場合は、FPS の落ち方が違います。Profiler で、CPU と GPU のどちらが長いかも調べましょう。
+
+</details>
+
+### 課題 2: 切り替えの時間を変える
+
+`Function Duration` を 0.2 秒、`Transition Duration` を 2 秒にしたとき、何が起こりますか。予想してから確かめてください。
+
+<details>
+<summary>ヒント</summary>
+
+通常の状態が短く、切り替え中が長くなります。ほとんどの時間が、どちらの状態にいますか。
+
+</details>
+
+<details>
+<summary>解答例</summary>
+
+ほとんどの時間が切り替え中になります。切り替えが終わるとすぐ次の切り替えに入るので、関数が止まって見える時間がほぼなく、常に形が移り変わり続けます。切り替え中は 2 つの関数を計算するので、負荷も高い状態が続きます。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-basics-04-quiz" questions={[
+  { q: "60 FPS を保つために、1 フレームにかけられる時間はおよそどれですか。", choices: ["約 6 ミリ秒", "約 16.7 ミリ秒", "約 33 ミリ秒", "約 60 ミリ秒"], answer: 1, explain: "1000 ミリ秒を 60 で割ると約 16.67 ミリ秒です。33 ミリ秒は 30 FPS の予算です。" },
+  { q: "フレームレートの計測に `Time.unscaledDeltaTime` を使う理由はどれですか。", choices: ["`deltaTime` より正確な計算になるから", "`Time.timeScale` を変えても、実時間のフレーム時間が測れるから", "ガベージが出ないから", "`Update` の外でも使えるから"], answer: 1, explain: "`deltaTime` は `timeScale` を掛けた値です。スローモーションなどで `timeScale` を変えても計測が狂わないよう、スケールなしの値を使います。" },
+  { q: "`duration -= functionDuration;` と書き、`duration = 0f;` としない理由はどれですか。", choices: ["`0f` を代入するとエラーになるから", "余った時間を次の周期に繰り越し、切り替えのタイミングがずれないようにするため", "メモリを節約するため", "`Update` の呼び出し回数を減らすため"], answer: 1, explain: "`duration` は `functionDuration` を少し超えた値です。ゼロにすると超えた分が失われ、周期が少しずつ長くなります。" },
+  { q: "`Vector3.LerpUnclamped` を `Morph` で使ってよい理由はどれですか。", choices: ["`Lerp` が廃止されたから", "`SmoothStep` が 0〜1 の値を返すので、`Lerp` の制限が不要だから", "`LerpUnclamped` のほうが常に速いから", "2 点以上を補間できるから"], answer: 1, explain: "`Lerp` は 3 つ目の値を 0〜1 に切り詰めます。`SmoothStep(0, 1, progress)` はすでに 0〜1 なので、切り詰めは余分です。" },
+  { q: "エディター上で計測した数字に頼らず、開発ビルドで測るべき理由はどれですか。", choices: ["エディター上は Profiler が使えないから", "エディター自身の処理が混ざり、実際の性能と数字がずれるから", "開発ビルドのほうが常に速いから", "エディターでは `Update` が呼ばれないから"], answer: 1, explain: "エディターは、画面表示やデバッグ用の処理を同時に行います。実機に近い数字を得るには、ビルドして Profiler を接続します。" }
+]} />
+
+## まとめ
+
+<Summary>
+
+- 60 FPS なら 1 フレーム約 16.67 ミリ秒が予算です。Stats、Frame Debugger、Profiler で、見るものを使い分けます。
+- 計測は、エディターではなく開発ビルドで行うと、実際に近い数字が得られます。Unity 6 では `File > Build Profiles` から設定します。
+- `Time.unscaledDeltaTime` で、実時間のフレーム時間を測れます。`SetText` の書式でガベージを抑えて表示できます。
+- 時間の切り替えは、`duration` を引いて余りを繰り越すと、ずれません。
+- `Morph` は、デリゲートを受け取り、`SmoothStep` で補間した位置を返します。
+- URP では SRP Batcher が既定で働きます。シェーダーのプロパティを `UnityPerMaterial` にまとめるのが条件です。
+
+</Summary>
+
+次は、GPU に計算を任せる [Compute Shader](../05-compute-shaders/) に進みます。

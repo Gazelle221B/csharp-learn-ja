@@ -1,0 +1,482 @@
+---
+title: グラフを作る（立方体で関数を描く）
+description: プレハブの立方体をたくさん複製して関数のグラフを描き、シェーダーで色を付け、時間とともに動かします。
+sidebar:
+  order: 2
+module:
+  minutes: 50
+  level: 初級
+  objectives:
+    - プレハブを作り、スクリプトから Instantiate で複製できる
+    - for ループと配列で、多数のオブジェクトを並べて動かせる
+    - 関数 f(x) の値を、立方体の高さとして表示できる
+    - URP 向けの HLSL シェーダーで、位置に応じた色を付けられる
+    - Time.time を使って、グラフを時間とともに動かせる
+  prerequisites:
+    - "[ゲームオブジェクトとスクリプト](../01-game-objects-and-scripts/)"
+---
+import { Steps } from '@astrojs/starlight/components';
+import { Quiz, Summary } from '../../../../components';
+
+:::note[出典とライセンス]
+このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Building a Graph](https://catlikecoding.com/unity/tutorials/basics/building-a-graph/)」を日本語に翻案し、Unity 6 向けに更新したものです。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点: 日本語への翻案、Unity 6 対応、学習目標・確認問題の追加、構成の調整。このページも CC BY-NC-SA 4.0 で提供します。
+:::
+
+数学の関数 f(x) は、x の値ごとに y = f(x) を決める決まりです。x を細かく刻んで点 (x, f(x)) をたくさん打てば、グラフになります。このページでは、**立方体を点の代わりにして、関数のグラフを 3D 空間に描きます**。
+
+最後には、色付きの立方体が波のように動くグラフができます。ループ、配列、プレハブ、シェーダーという、Unity の定番の道具をひと通り使います。
+
+## 立方体を 1 列に並べる
+
+### プレハブを作る
+
+同じ形をたくさん置くには、「ひな形」になるプレハブ（prefab）を作ります。
+
+<Steps>
+
+1. 新しいシーンを作って保存します（`File > New Scene` で `Basic (URP)` などの URP 用のテンプレートを選びます）。続く 03・04 回でも同じシーンを育てます。
+2. `GameObject > 3D Object > Cube` で立方体を作り、`Box Collider` を外します。
+3. Project ウィンドウの `Assets/Prefabs` フォルダーに、立方体をドラッグします。名前を `Point` にします。
+4. Hierarchy に残った立方体は削除します。
+
+</Steps>
+
+:::note[Unity 6 での変更]
+原文では Built-in パイプライン向けのテンプレートを前提にしています。Unity 6 の既定は URP です。新しいシーンは、`Basic (URP)` などの URP 用のテンプレートから作ってください。
+:::
+
+### Graph コンポーネント
+
+空のゲームオブジェクト `Graph` を原点に作り、`Graph` スクリプトを追加します。まず、プレハブを 1 つ複製するだけのコードです。
+
+```csharp title="Assets/Scripts/Graph.cs"
+using UnityEngine;
+
+public class Graph : MonoBehaviour
+{
+    [SerializeField]
+    Transform pointPrefab;
+
+    void Awake()
+    {
+        Transform point = Instantiate(pointPrefab);
+    }
+}
+```
+
+Inspector の `Point Prefab` 欄に、`Point` プレハブをドラッグします。プレハブの型を `Transform` にしているのは、位置を動かすだけなら `Transform` で足りるからです。
+
+`Instantiate` は、与えたオブジェクトの複製を作ります。プレイすると、原点に立方体が出ます。
+
+### ループで並べる
+
+同じ処理を 10 回書くのは大変です。`for` ループを使います。
+
+```csharp title="Assets/Scripts/Graph.cs"
+void Awake()
+{
+    for (int i = 0; i < 10; i++)
+    {
+        Transform point = Instantiate(pointPrefab);
+        point.localPosition = Vector3.right * i;
+    }
+}
+```
+
+`Vector3.right` は (1, 0, 0) です。`i` を掛けると、X 方向に 1 ずつずれた位置になります。
+
+### x を -1 〜 1 に収める
+
+グラフの定義域（x の範囲）を -1 〜 1 にそろえます。立方体の中心を、範囲を等分した各区間の真ん中に置くと、端がきれいに収まります。
+
+- 範囲の長さは 2 です。個数を `resolution`、1 区間の幅を `step = 2 / resolution` とします。
+- i 番目の立方体の中心は `(i + 0.5) * step - 1` です。
+- 立方体の大きさは `step`（1 辺）にそろえます。
+
+Inspector から個数を変えたいので、`resolution` もフィールドにします。`[Range(10, 100)]` を付けると、スライダーになります。
+
+```csharp title="Assets/Scripts/Graph.cs"
+using UnityEngine;
+
+public class Graph : MonoBehaviour
+{
+    [SerializeField]
+    Transform pointPrefab;
+
+    [SerializeField, Range(10, 100)]
+    int resolution = 10;
+
+    void Awake()
+    {
+        float step = 2f / resolution;
+        var scale = Vector3.one * step;
+        var position = Vector3.zero;
+        for (int i = 0; i < resolution; i++)
+        {
+            Transform point = Instantiate(pointPrefab);
+            position.x = (i + 0.5f) * step - 1f;
+            position.y = position.x * position.x;
+            point.localPosition = position;
+            point.localScale = scale;
+            point.SetParent(transform, false);
+        }
+    }
+}
+```
+
+ここでは `y = x * x`、つまり f(x) = x² のグラフにしています。`SetParent(transform, false)` で、できた立方体を `Graph` の子にします。2 つ目の引数が `false` なら、ローカル位置がそのまま保たれます。これがないと、Hierarchy が立方体で埋まってしまいます。
+
+`[Range]` は Inspector のスライダーを作るだけで、コードの中では値を制限しません。範囲外の値が入るのを防ぐ処理ではない点に注意してください。
+
+プレイして `Resolution` を変えると、点の数が変わります。ただし、`Awake` は一度しか動かないので、**プレイ中にスライダーを動かしても反映されません**。止めて変えてから、もう一度プレイします。
+
+## 色を付ける
+
+立方体は真っ白です。位置に応じて色を変えるシェーダーを書きます。
+
+:::note[Unity 6 での変更]
+原文は、Built-in パイプラインの「Surface Shader」で色を付けています。Surface Shader は URP では使えません。このページでは、URP 向けに、**HLSL で書いた `.shader` ファイル**を使います。Shader Graph でも同じことができます（後述）。
+:::
+
+### 位置から色を決める
+
+色は、ワールド座標（シーン全体での位置）の XY から作ります。-1 〜 1 の座標を 0 〜 1 に直せば、赤と緑の強さになります。
+
+```text
+色の R = x * 0.5 + 0.5
+色の G = y * 0.5 + 0.5
+色の B = 0
+```
+
+立方体は点の外へはみ出すので、値が 0〜1 を超えることがあります。`saturate`（0〜1 に切り詰める関数）で収めます。
+
+### シェーダーを作る
+
+<Steps>
+
+1. Project ウィンドウで `Assets/Shaders` を作り、`Create > Shader > Unlit Shader` を選んで `PointURP` という名前を付けます。
+2. 開いたファイルの中身を、下のコードにすべて置き換えます。
+3. `Create > Material` で `Point URP` マテリアルを作り、Shader に `Graph/Point URP` を選びます。
+4. `Point` プレハブにこのマテリアルを割り当てます。
+
+</Steps>
+
+シェーダーのコードは長めですが、最後の「色を決める」1 行以外は定型の部分です。そこだけ読めば足ります。
+
+```hlsl title="Assets/Shaders/PointURP.shader"
+Shader "Graph/Point URP"
+{
+    Properties
+    {
+        _Smoothness ("Smoothness", Range(0, 1)) = 0.5
+    }
+
+    SubShader
+    {
+        Tags { "RenderType" = "Opaque" "RenderPipeline" = "UniversalPipeline" "Queue" = "Geometry" }
+
+        HLSLINCLUDE
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+
+        // SRP Batcher に対応するため、マテリアルのプロパティは UnityPerMaterial にまとめる。
+        CBUFFER_START(UnityPerMaterial)
+            float _Smoothness;
+        CBUFFER_END
+        ENDHLSL
+
+        Pass
+        {
+            Name "ForwardLit"
+            Tags { "LightMode" = "UniversalForward" }
+
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
+            #pragma multi_compile _ _FORWARD_PLUS
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT
+
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+
+            struct Attributes
+            {
+                float4 positionOS : POSITION;
+                float3 normalOS : NORMAL;
+            };
+
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+                float3 positionWS : TEXCOORD0;
+                float3 normalWS : TEXCOORD1;
+            };
+
+            Varyings Vert(Attributes input)
+            {
+                Varyings output;
+                VertexPositionInputs positions = GetVertexPositionInputs(input.positionOS.xyz);
+                output.positionCS = positions.positionCS;
+                output.positionWS = positions.positionWS;
+                output.normalWS = TransformObjectToWorldNormal(input.normalOS);
+                return output;
+            }
+
+            half4 Frag(Varyings input) : SV_Target
+            {
+                float3 normalWS = normalize(input.normalWS);
+
+                InputData inputData = (InputData)0;
+                inputData.positionWS = input.positionWS;
+                inputData.normalWS = normalWS;
+                inputData.viewDirectionWS = GetWorldSpaceNormalizeViewDir(input.positionWS);
+                #if defined(_MAIN_LIGHT_SHADOWS_SCREEN)
+                    inputData.shadowCoord = ComputeScreenPos(input.positionCS);
+                #else
+                    inputData.shadowCoord = TransformWorldToShadowCoord(input.positionWS);
+                #endif
+                inputData.bakedGI = SampleSH(normalWS);
+                inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(input.positionCS);
+                inputData.shadowMask = half4(1, 1, 1, 1);
+
+                SurfaceData surfaceData = (SurfaceData)0;
+                surfaceData.albedo = float3(saturate(input.positionWS.xy * 0.5 + 0.5), 0);
+                surfaceData.metallic = 0;
+                surfaceData.smoothness = _Smoothness;
+                surfaceData.occlusion = 1;
+                surfaceData.alpha = 1;
+
+                return UniversalFragmentPBR(inputData, surfaceData);
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode" = "ShadowCaster" }
+
+            ZWrite On
+            ZTest LEqual
+            ColorMask 0
+
+            HLSLPROGRAM
+            #pragma vertex ShadowVert
+            #pragma fragment ShadowFrag
+            #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
+
+            float3 _LightDirection;
+            float3 _LightPosition;
+
+            struct Attributes
+            {
+                float4 positionOS : POSITION;
+                float3 normalOS : NORMAL;
+            };
+
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+            };
+
+            Varyings ShadowVert(Attributes input)
+            {
+                Varyings output;
+                float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
+                float3 normalWS = TransformObjectToWorldNormal(input.normalOS);
+                #if _CASTING_PUNCTUAL_LIGHT_SHADOW
+                    float3 lightDirectionWS = normalize(_LightPosition - positionWS);
+                #else
+                    float3 lightDirectionWS = _LightDirection;
+                #endif
+                float4 positionCS = TransformWorldToHClip(ApplyShadowBias(positionWS, normalWS, lightDirectionWS));
+                #if UNITY_REVERSED_Z
+                    positionCS.z = min(positionCS.z, positionCS.w * UNITY_NEAR_CLIP_VALUE);
+                #else
+                    positionCS.z = max(positionCS.z, positionCS.w * UNITY_NEAR_CLIP_VALUE);
+                #endif
+                output.positionCS = positionCS;
+                return output;
+            }
+
+            half4 ShadowFrag(Varyings input) : SV_Target
+            {
+                return 0;
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode" = "DepthOnly" }
+
+            ZWrite On
+            ColorMask R
+
+            HLSLPROGRAM
+            #pragma vertex DepthVert
+            #pragma fragment DepthFrag
+
+            struct Attributes
+            {
+                float4 positionOS : POSITION;
+            };
+
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+            };
+
+            Varyings DepthVert(Attributes input)
+            {
+                Varyings output;
+                output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
+                return output;
+            }
+
+            half DepthFrag(Varyings input) : SV_Target
+            {
+                return input.positionCS.z;
+            }
+            ENDHLSL
+        }
+    }
+}
+```
+
+読むところは 2 か所です。
+
+- `Properties { _Smoothness … }` は、マテリアルの Inspector に出るスライダーです。値は `CBUFFER_START(UnityPerMaterial)` の中の `_Smoothness` に入ります。このブロックにまとめておくと、URP の **SRP Batcher** が使え、たくさんのオブジェクトを速く描けます。
+- `Frag` の中の `surfaceData.albedo = …` が色を決める行です。`input.positionWS`（ワールド座標）の XY を 0〜1 に直し、B は 0 にしています。
+
+`ShadowCaster` と `DepthOnly` の 2 つのパスは、立方体が影を落とし、深度を書き込むために必要です。内容は URP の標準的な書き方で、今は読まなくて大丈夫です。
+
+プレイすると、左下が暗く、右上が黄色っぽい色のグラフになります。
+
+:::note[Shader Graph で作る場合]
+HLSL を書きたくないときは、`Create > Shader Graph > URP > Lit Shader Graph` で作れます。`Position` ノード（Space は `World`）→ `Multiply`（0.5）→ `Add`（0.5）の出力から `Split` で R・G を取り出し、B を 0 にした `Combine` を、Fragment の `Base Color` につなぎます。さらに `Saturate` ノードを挟みます。`Smoothness` は Float のプロパティにして、Fragment の `Smoothness` につなぎます。
+:::
+
+## グラフを動かす
+
+動かすには、毎フレーム立方体を移動させる必要があります。そのために、立方体への参照を配列に入れておきます。
+
+```csharp title="Assets/Scripts/Graph.cs"
+using UnityEngine;
+
+public class Graph : MonoBehaviour
+{
+    [SerializeField]
+    Transform pointPrefab;
+
+    [SerializeField, Range(10, 100)]
+    int resolution = 10;
+
+    Transform[] points;
+
+    void Awake()
+    {
+        float step = 2f / resolution;
+        var scale = Vector3.one * step;
+        var position = Vector3.zero;
+        points = new Transform[resolution];
+        for (int i = 0; i < points.Length; i++)
+        {
+            Transform point = points[i] = Instantiate(pointPrefab);
+            position.x = (i + 0.5f) * step - 1f;
+            point.localPosition = position;
+            point.localScale = scale;
+            point.SetParent(transform, false);
+        }
+    }
+
+    void Update()
+    {
+        float time = Time.time;
+        for (int i = 0; i < points.Length; i++)
+        {
+            Transform point = points[i];
+            Vector3 position = point.localPosition;
+            position.y = Mathf.Sin(Mathf.PI * (position.x + time));
+            point.localPosition = position;
+        }
+    }
+}
+```
+
+ポイントは次の 3 つです。
+
+- `Transform[] points` は、立方体の `Transform` を入れる配列です。`Awake` で作り、長さを `resolution` にします。`points[i] = Instantiate(…)` と、作ったものをそのまま配列に入れています。
+- `Update` では、各点の `localPosition` を読み、`y` だけ書き換えて、戻します。`localPosition` は `Vector3` という構造体で、取り出すと**コピー**になります。コピーの y を変えても、元には届かないので、最後に代入し直します。
+- y には `Sin(π × (x + t))` を入れます。`Time.time` はゲーム開始からの秒数です。`time` を最初に 1 回だけ取り出すのは、ループの途中で値が変わるのを避け、呼び出しの手間も減らすためです。
+
+プレイすると、波が -X 方向へ流れるグラフになります。2 秒で 1 周期です。
+
+## 確認してみよう（課題）
+
+### 課題 1: 波の速さを変える
+
+波を 2 倍の速さで動かしてください。そのあと、波の高さが半分になるようにもしてください。
+
+<details>
+<summary>ヒント</summary>
+
+速さは `time` に掛ける数で決まります。高さは、`Sin` の結果に掛ける数で決まります。
+
+</details>
+
+<details>
+<summary>解答例</summary>
+
+```csharp
+position.y = 0.5f * Mathf.Sin(Mathf.PI * (position.x + 2f * time));
+```
+
+`time` に 2 を掛けると、同じ時間で 2 倍進みます。結果に 0.5 を掛けると、高さが 0.5 〜 -0.5 になります。
+
+</details>
+
+### 課題 2: Z 軸にも広げる準備をする
+
+`Graph` の `Awake` は X 方向にだけ点を並べています。`resolution` × `resolution` の平面に点を並べるには、`points` の長さをいくつにすればよいですか。また、i 番目の点の x 番号と z 番号をどう求めますか。（これは次回で実際に作ります）
+
+<details>
+<summary>ヒント</summary>
+
+100 個の点を、10 個ずつの行に分けるとき、i が 25 なら何行目の何列目ですか。割り算と余りを使います。
+
+</details>
+
+<details>
+<summary>解答例</summary>
+
+長さは `resolution * resolution` です。`x = i % resolution`（余り）、`z = i / resolution`（整数の割り算）で、列番号と行番号が求められます。次回は、`%` や `/` を使わず、カウンターを足していく書き方で作ります。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-basics-02-quiz" questions={[
+  { q: "プレハブから同じオブジェクトをスクリプトで増やすとき、使うメソッドはどれですか。", choices: ["`Create`", "`Instantiate`", "`Clone`", "`Spawn`"], answer: 1, explain: "`Object.Instantiate` が、元のオブジェクトの複製を作ります。`Create`・`Clone`・`Spawn` という名前のメソッドは、この目的の標準 API ではありません。" },
+  { q: "`point.SetParent(transform, false)` の `false` の意味として正しいものはどれですか。", choices: ["親子関係を作らない", "ワールド座標を保たず、ローカル座標の値をそのまま使う", "オブジェクトを無効にする", "元のオブジェクトを削除する"], answer: 1, explain: "2 つ目の引数 `worldPositionStays` が `false` のとき、ローカルの位置・回転・拡大率の値が保たれます。親子関係は作られます。" },
+  { q: "`Update` の中で `Vector3 position = point.localPosition; position.y = 1f;` と書いただけでは、立方体が動きません。理由はどれですか。", choices: ["`Update` では位置を変えられないから", "`position` はコピーで、`point.localPosition` に代入し直していないから", "`y` は読み取り専用だから", "`float` に変換していないから"], answer: 1, explain: "`Vector3` は値型（構造体）なので、取り出した時点でコピーです。変更したら `point.localPosition = position;` で書き戻します。" },
+  { q: "`[Range(10, 100)] int resolution` について、正しいものはどれですか。", choices: ["コードの中で 10〜100 以外の値が代入できなくなる", "Inspector にスライダーが表示される。コード側では制限されない", "100 を超えるとコンパイルエラーになる", "実行時に自動で整数に直される"], answer: 1, explain: "`Range` は Inspector 用の属性です。スクリプトから別の値を代入しても止めません。" },
+  { q: "URP で使えるシェーダーとして正しいものはどれですか。", choices: ["Built-in 用の Surface Shader", "URP 向けに書いた HLSL シェーダーや Shader Graph", "どのシェーダーも使える", "シェーダーは使えず、色はマテリアルだけで決まる"], answer: 1, explain: "Surface Shader は Built-in パイプライン専用です。URP では、URP のライブラリを使う HLSL シェーダーか Shader Graph を使います。" }
+]} />
+
+## まとめ
+
+<Summary>
+
+- プレハブをひな形にして、`Instantiate` で必要な数だけ複製できます。
+- `for` ループと配列で、多数のオブジェクトをまとめて並べ、後から動かせます。
+- `Vector3` は値型です。取り出して変更したら、代入し直す必要があります。
+- 位置に応じた色は、ワールド座標からシェーダーで決められます。URP では HLSL シェーダーか Shader Graph を使います。
+- `Time.time` を使うと、グラフの形を時間で変えられます。
+
+</Summary>
+
+次は、[数学的な曲面](../03-mathematical-surfaces/) で、関数を入れ替えられるようにし、グラフを 3 次元の曲面へ広げます。

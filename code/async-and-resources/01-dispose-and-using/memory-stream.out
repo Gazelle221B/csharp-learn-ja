@@ -1,0 +1,4 @@
+書き込み後: Length=4, CanWrite=True
+破棄後: CanWrite=False
+破棄済みの操作: ObjectDisposedException
+a,b,c

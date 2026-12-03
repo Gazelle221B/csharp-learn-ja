@@ -1,0 +1,42 @@
+---
+title: 非同期処理とリソース管理
+description: using と IDisposable による後片付け、async/await による非同期処理、非同期ストリームとキャンセルを学ぶラーニングパスです。
+sidebar:
+  order: 0
+  label: 概要
+---
+import { PathProgress } from '../../../components';
+
+ファイル、通信、タイマーのように「使い終わったら返す」ものや、「待ち時間が長い」処理は、プログラムを書くうえで必ず出てきます。このパスでは、それらを安全に扱う C# の仕組みを 3 つのモジュールで学びます。
+
+## このパスで身につくこと
+
+- ガベージコレクション(GC)が面倒を見るものと見ないものを区別できる
+- `IDisposable` と `using` で、例外が起きてもリソースを確実に片付けられる
+- `async` / `await` と `Task` で、待ち時間のある処理を書ける
+- 非同期処理の例外の伝わり方と、`Task.WhenAll` / `Task.WhenAny` の使い方が分かる
+- `IAsyncEnumerable<T>` と `await foreach` で、少しずつ届くデータを扱える
+- `CancellationToken` で、実行中の処理を途中でやめたりタイムアウトしたりできる
+
+## 対象読者と前提
+
+- 他のラーニングパスをひととおり終えている方が対象です。特に、[クラスとインターフェース](../oop/01-classes/)、[例外処理](../control-flow/07-exceptions/)、[デリゲートとラムダ式](../functional-and-linq/01-delegates-and-lambdas/)、[イテレーター](../functional-and-linq/04-iterators/)(`yield return`)の知識を使います。
+- 非同期処理が初めての方でも読めるように、`await` の前後で何が起きるかを順を追って説明します。
+
+## モジュール一覧
+
+| No | モジュール | 内容 | 所要時間 |
+|---|---|---|---|
+| 01 | [リソースの破棄](./01-dispose-and-using/) | GC が面倒を見ないもの、`IDisposable`、`using` 文と `using` 宣言 | 約 25 分 |
+| 02 | [非同期処理 async/await](./02-async-await/) | `Task`、`await` の仕組み、例外、`WhenAll` / `WhenAny` | 約 35 分 |
+| 03 | [非同期ストリームとキャンセル](./03-async-streams-and-cancellation/) | `await foreach`、`CancellationToken`、タイムアウト | 約 30 分 |
+
+01 → 02 → 03 の順に進めてください。03 は 02 の内容を前提にしています。
+
+:::note
+このサイトのブラウザ実行環境は、WebAssembly 上の単一のスレッドで動きます。そのため、このパスの実行例は `await` と短い `Task.Delay` で書いています。「悪い例」は、実行せずコードを見せるだけにしています。
+:::
+
+## 進捗
+
+<PathProgress path="async-and-resources" />

@@ -1,0 +1,184 @@
+---
+title: カプセル化とプロパティ
+description: アクセス修飾子でクラスの内部を隠し、プロパティ、init、required、field キーワードで安全にデータを公開する方法を学びます。
+sidebar:
+  order: 3
+module:
+  minutes: 30
+  level: 初級
+  objectives:
+    - アクセス修飾子 public / private / internal / protected の違いを説明できる
+    - カプセル化が必要な理由を説明できる
+    - get / set を持つプロパティと自動実装プロパティを書ける
+    - init と required で作成時だけの設定を表せる
+    - field キーワードと計算プロパティを使える
+  prerequisites:
+    - "[コンストラクター](../02-constructors/)"
+---
+import { Run, Exercise, Quiz, Summary } from '../../../components';
+
+これまでの例では、フィールドを `public` にして、外から自由に書き換えていました。
+小さなプログラムなら動きますが、`Age = -5` のようなおかしな値が入っても、クラスは止められません。
+クラスの内部を隠し、決められた入り口からだけ操作させる仕組みが、カプセル化とプロパティです。
+
+## アクセス修飾子とカプセル化
+メンバー(フィールド、メソッドなど)の前に付けて、どこから使えるかを決める修飾子を**アクセス修飾子**(access modifier)と呼びます。
+
+| 修飾子 | 使える範囲 |
+|---|---|
+| `public` | どこからでも |
+| `private` | そのクラスの中だけ |
+| `protected` | そのクラスと、それを継承したクラスの中 |
+| `internal` | 同じプロジェクト(アセンブリ)の中 |
+
+何も書かなかったときの既定値は、クラスのメンバーなら `private` です。
+クラスなどの型そのものの既定値は `internal` です。
+
+データを `private` にして、操作のためのメソッドだけを `public` にする設計を**カプセル化**(encapsulation)と呼びます。
+中身を直接触らせないので、おかしな値が入るのを防げます。あとで内部の作りを変えても、使う側を直さずに済みます。
+
+<Run src="oop/03-properties/access.cs" />
+
+`balance` は `private` なので、コメントアウトしている `account.balance = 999999;` はコンパイルエラーです。
+残高を変えられるのは `Deposit` と `Withdraw` だけで、どちらも不正な額を弾きます。
+
+:::caution
+`private` なメンバーを外から使うと、`CS0122: 'BankAccount.balance' is inaccessible due to its protection level`(保護レベルのためアクセスできません)というエラーになります。
+メンバーが見つからないのではなく、「あるけれど見せない」ことを伝えるエラーです。
+:::
+
+`protected` は継承と一緒に使うので、[継承](../05-inheritance/)で改めて扱います。
+
+## プロパティ
+上の `GetBalance()` のように、値を読むためのメソッドを書く方法でも動きます。
+C# では、これを**プロパティ**(property)として書けます。使う側からはフィールドのように読み書きでき、中ではメソッドのように処理できます。
+
+<Run src="oop/03-properties/property-basic.cs" />
+
+`Target` プロパティには、2 つの**アクセサー**(accessor)があります。
+
+- `get`: 値を読むときに実行される。値を返す
+- `set`: 値を代入するときに実行される。代入された値は、特別な名前 `value` で受け取る
+
+`private int target` のように、プロパティの裏で値を持つフィールドを**バッキングフィールド**(backing field)と呼びます。
+`t.Target = 80` は範囲外なので、`set` の中で弾かれて、値は `22` のままです。
+
+プロパティの名前は、先頭を大文字にするのが慣習です(`Target`)。
+バッキングフィールドは、先頭を小文字にします(`target`)。
+
+## 自動実装プロパティ、init、required
+検査が要らないなら、バッキングフィールドを書かなくても済みます。
+`{ get; set; }` と書くと、コンパイラが裏のフィールドを用意してくれます。これを**自動実装プロパティ**と呼びます。
+
+アクセサーごとに、アクセス修飾子や種類を変えられます。
+
+- `{ get; private set; }`: 外からは読み取り専用、クラスの中でだけ書き換えられる
+- `{ get; init; }`: オブジェクトの作成時(初期化子やコンストラクター)だけ設定でき、あとからは変更できない
+- `required`: 作成時に必ず設定させる
+
+<Run src="oop/03-properties/auto.cs" />
+
+`Name` は `required` なので、`new Member { }` のように設定を忘れるとコンパイルエラーになります。
+`Level` は `init` なので、作成後に `m.Level = 4;` と書くと、これもコンパイルエラーです。
+
+:::caution
+`required` のプロパティを設定しないと、`CS9035: Required member 'Member.Name' must be set in the object initializer or attribute constructor.` というエラーになります。
+`init` のプロパティを作成後に書き換えると、`CS8852: Init-only property ... can only be assigned in an object initializer ...` になります。
+どちらも、実行する前にコンパイラが間違いを見つけてくれます。
+:::
+
+作ったあとで変わらないデータは、`init` にしておくと安全です。
+`{ get; set; }` は、あとから変える必要があるデータだけに使います。
+
+## field キーワード(C# 14)
+自動実装プロパティの `set` や `get` に、少しだけ処理を足したいことがあります。
+従来は、バッキングフィールドを自分で宣言して、プロパティ全体を書き直す必要がありました。
+
+C# 14 では、`field` キーワードで、コンパイラが用意した裏のフィールドを直接指せます。
+
+<Run src="oop/03-properties/field-keyword.cs" />
+
+`Gauge.Level` の `set` は、代入された `value` を `Math.Clamp` で 0〜100 に丸めてから、`field` に保存します。
+`get;` は何も書かなくても、`field` を返します。
+`Label.Text` は、代入時に前後の空白を取ります。末尾の `= ""` は、プロパティの初期値です。
+
+:::note
+`field` は、プロパティのアクセサーの中でだけ特別な意味を持ちます。
+同じクラスに `field` という名前のフィールドや変数があると、そちらと区別が付かなくなります。
+そのときは `@field`(自分の変数)や `this.field` と書いて区別します。
+:::
+
+## 計算プロパティ
+プロパティは、値を保存しなくても構いません。
+`get` だけで、読むたびに計算して返すプロパティを**計算プロパティ**と呼びます。
+`=>` を使うと、短く書けます。
+
+<Run src="oop/03-properties/computed.cs" />
+
+`Diameter` は、`Radius` から計算するので、`Radius` を変えれば結果も追従します。
+別々に保存すると、`Radius` だけ更新して `Diameter` を更新し忘れるような、ずれが起きます。
+ほかの値から導ける値は、計算プロパティにすると、ずれを防げます。
+
+計算プロパティは、値が小さな計算で得られるときに使います。
+時間のかかる処理や、呼ぶたびに結果が変わる処理は、メソッドにしたほうが誤解されません。
+
+## 演習
+
+<Exercise id="oop-props-1" title="氏名を組み立てる" starter="oop/03-properties/ex1.starter.cs" solution="oop/03-properties/ex1.cs" hints={["FullName は get だけの計算プロパティです。=> のあとに式を書きます。", "文字列補間で $\"{Last} {First}\" と書きます。"]}>
+`Person` の計算プロパティ `FullName` を完成させ、「姓 名」の形(間は半角スペース 1 つ)で返してください。
+姓を変えると、結果も変わります。
+
+期待される出力:
+
+```
+鈴木 花子
+田中 花子
+```
+</Exercise>
+
+<Exercise id="oop-props-2" title="体力の範囲を守る" starter="oop/03-properties/ex2.starter.cs" solution="oop/03-properties/ex2.cs" hints={["自動実装プロパティの set だけを、式形式で書き直します。get; は残します。", "set => field = Math.Clamp(value, 0, 100); と書きます。"]}>
+`Player` の `Hp` プロパティを、代入された値が常に 0 以上 100 以下になるように直してください。
+範囲を超えた値は、近い端の値に丸めます。
+
+期待される出力:
+
+```
+80
+100
+0
+```
+</Exercise>
+
+<Exercise id="oop-props-3" title="商品クラスを安全にする" starter="oop/03-properties/ex3.starter.cs" solution="oop/03-properties/ex3.cs" hints={["Name は public required string Name { get; init; } の形です。", "Price は set を init に変えるだけです。", "税込価格は Price * 110 / 100 で、整数のまま計算します。"]}>
+`Product` クラスを直してください。
+`Name` は必須で、作成時だけ設定できるようにします。
+`Price` も作成時だけ設定できるようにします。
+`PriceWithTax` は、税率 10% を足した価格を返す計算プロパティです。
+
+期待される出力:
+
+```
+お茶: 200円 (税込 220円)
+```
+</Exercise>
+
+## 知識チェック
+
+<Quiz id="oop-props-quiz" questions={[
+  { q: "クラスの中だけから使えるアクセス修飾子はどれですか。", choices: ["`public`", "`internal`", "`private`", "`protected`"], answer: 2, explain: "`private` はそのクラスの中だけです。`protected` は継承したクラスでも、`internal` は同じプロジェクトの中でも使えます。" },
+  { q: "クラスのメンバーにアクセス修飾子を書かなかったとき、既定値はどれですか。", choices: ["`public`", "`private`", "`internal`", "コンパイルエラーになる"], answer: 1, explain: "クラスのメンバーの既定値は `private` です。型そのもの(クラス自体)の既定値は `internal` です。" },
+  { q: "`public int Level { get; init; }` について正しいものはどれですか。", choices: ["作成後にも自由に代入できる", "読み取りも書き込みもできない", "オブジェクトの作成時だけ代入でき、あとからは変更できない", "クラスの中でだけ代入できる"], answer: 2, explain: "`init` は、初期化子やコンストラクターでの設定だけを許します。クラスの中だけで書き換えさせたいときは `private set` を使います。" },
+  { q: "`required` を付けたプロパティを設定せずに `new` するとどうなりますか。", choices: ["既定値が入って動く", "実行時に例外が起きる", "コンパイルエラーになる", "警告も出ない"], answer: 2, explain: "`required` は、作成時に必ず設定させる仕組みです。設定し忘れは、実行前にコンパイルエラーで分かります。" },
+  { q: "C# 14 の `field` キーワードが指すものはどれですか。", choices: ["クラスのすべてのフィールドの一覧", "自動実装プロパティの裏にあるバッキングフィールド", "最後に代入された値", "親クラスのフィールド"], answer: 1, explain: "`field` は、プロパティのアクセサーの中でコンパイラが用意した裏のフィールドを指します。自分でフィールドを宣言しなくても、処理を足せます。" }
+]} />
+
+## まとめ
+
+<Summary>
+- アクセス修飾子は、どこからメンバーを使えるかを決めます。メンバーの既定値は `private` です。
+- カプセル化は、データを `private` にして、決められた入り口だけを公開する設計です。
+- プロパティは、フィールドのように使え、`get` と `set` の中で検査や計算ができます。
+- 自動実装プロパティは `{ get; set; }`。作成時だけの設定は `init`、必須にするなら `required` を使います。
+- `field` キーワード(C# 14)で、バッキングフィールドを宣言せずにアクセサーへ処理を足せます。
+- ほかの値から導ける値は、計算プロパティにすると、ずれを防げます。
+</Summary>

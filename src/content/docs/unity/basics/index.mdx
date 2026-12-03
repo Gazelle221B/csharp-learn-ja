@@ -1,0 +1,39 @@
+---
+title: Basics シリーズ（概要）
+description: Catlike Coding の Basics シリーズを日本語に翻案し、Unity 6 向けに更新した連続講座の一覧です。
+sidebar:
+  order: 0
+  label: 概要
+---
+
+Basics は、Unity と C# の基本を「作りながら」身に付けるシリーズです。時計から始めて、関数のグラフ、曲面、GPU での計算まで、1 つの作品を育てていきます。
+
+## 進め方
+
+- 順番に進めることを想定しています。後の回は、前の回で作ったものを使います。
+- 各回の終わりに、課題と知識チェックがあります。
+- 全回、Unity 6 と URP を前提にしています。原文からの変更点は、各ページの「Unity 6 での変更」の枠にまとめています。
+- ページに載せたコードの完成版は、サイトのリポジトリの `unity/Assets/Basics/` にあります。
+
+## 回の一覧
+
+| 回 | 題材 | 学ぶこと |
+| --- | --- | --- |
+| [01 ゲームオブジェクトとスクリプト](./01-game-objects-and-scripts/) | 時計を作る | ゲームオブジェクト、Transform、MonoBehaviour、Update |
+| [02 グラフを作る](./02-building-a-graph/) | 関数のグラフ | プレハブ、ループ、配列、URP 向けシェーダー |
+| [03 数学的な曲面](./03-mathematical-surfaces/) | 曲面・球・トーラス | static クラス、デリゲート、enum、パラメトリック曲面 |
+| [04 パフォーマンスを測る](./04-measuring-performance/) | FPS 表示と切り替え | Profiler、TextMeshPro、補間 |
+| [05 Compute Shader](./05-compute-shaders/) | GPU で計算 | Compute Shader、GPU インスタンシング |
+| [06 Jobs](./06-jobs/) | CPU で並列計算 | Job System、Burst |
+| [07 Organic Variety](./07-organic-variety/) | 有機的な見た目 | 手続き的な形の生成、変化のある分布 |
+
+:::note
+05〜07 回のタイトルと内容は、公開前に変わることがあります。
+:::
+
+## 前提
+
+- C# の基本文法（変数、メソッド、クラス、配列、ループ）。足りない場合は、本サイトの [C# の基礎](../../get-started/) で先に学べます。
+- Unity Hub と Unity 6 のインストール（[はじめに](../) を参照）。
+
+原文は Jasper Flick 氏の「[Catlike Coding](https://catlikecoding.com/unity/tutorials/basics/)」です。本文は CC BY-NC-SA 4.0、コードは MIT-0 で提供されています。

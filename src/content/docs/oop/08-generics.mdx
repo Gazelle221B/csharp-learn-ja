@@ -1,0 +1,157 @@
+---
+title: ジェネリック
+description: 型をパラメーターにするジェネリックの考え方と、ジェネリッククラス・ジェネリックメソッド、型推論、where による制約、標準ライブラリでの使われ方を学びます。
+sidebar:
+  order: 8
+module:
+  minutes: 30
+  level: 中級
+  objectives:
+    - ジェネリックが必要になる理由を説明できる
+    - ジェネリッククラスとジェネリックメソッドを定義できる
+    - 型引数が推論される場面を理解できる
+    - where で型引数に制約を付けられる
+    - 標準ライブラリのジェネリック型を型引数付きで使える
+  prerequisites:
+    - "[インターフェース](../07-interfaces/)"
+---
+import { Run, Exercise, Quiz, Summary } from '../../../components';
+
+`List<int>` や `Dictionary<string, int>` の山かっこの中身は、型引数(type argument)と呼ばれます。
+同じ仕組みで「入れる型を後から決める」クラスやメソッドを、自分でも書けます。これがジェネリック(generics)です。
+このモジュールでは、まず「なぜ必要なのか」を確かめ、定義の書き方、制約、標準ライブラリでの使われ方まで順に学びます。
+
+## なぜジェネリックが必要か
+
+値を 1 つ入れて持ち運ぶ「箱」のクラスを考えます。何でも入るようにするには、`object` 型で作る方法があります。
+ところが、取り出すときに元の型へキャストしなければならず、間違いが実行時まで見つかりません。
+
+<Run src="oop/08-generics/why.cs" />
+
+`ObjectBox` では、`int` を入れて `string` として取り出す間違いをコンパイラが止められず、実行時の例外になります。
+`Box<T>` は、使うときに `Box<int>` と型を決めるので、`Value` は最初から `int` として扱えます。
+別の型を入れたり、別の型として取り出したりすれば、コンパイルの時点でエラーになります。
+
+型ごとに `IntBox`、`StringBox` と何種類も書く方法もありますが、同じコードのコピーが増えてしまいます。
+ジェネリックを使うと、コードを 1 つ書くだけで、型安全にあらゆる型へ対応できます。
+
+## ジェネリッククラス
+
+クラス名の後ろに `<T>` と書くと、`T` を型の代わりに使えます。`T` を**型パラメーター**と呼びます。
+名前は自由ですが、型引数が 1 つなら `T`、複数なら `TKey`、`TValue` のように `T` で始めるのが慣習です。
+
+<Run src="oop/08-generics/class.cs" />
+
+使う側では `Box<int>` のように型引数を指定します。`Box<int>` と `Box<string>` は、別々の型として扱われます。
+型引数を複数取る `Pair<TFirst, TSecond>` や、`Box<List<int>>` のように入れ子にした指定もできます。
+`typeof(T)` を使うと、実際に指定された型の情報を取得できます。
+
+:::note
+`new(10)` のようなターゲット型の `new` は、左辺の型 `Box<int>` から型が決まるので、右辺で型引数を繰り返さずに済みます。
+右辺に書く場合は `new Box<int>(10)` です。型引数を省略した `new Box(10)` は、通常のクラス `Box` を探してエラーになります。
+:::
+
+## ジェネリックメソッド
+
+メソッド単位でも型パラメーターを持てます。メソッド名の後ろに `<T>` を付けます。クラス自体はジェネリックでなくてもかまいません。
+
+<Run src="oop/08-generics/method.cs" />
+
+`Swap(ref a, ref b)` と呼ぶと、引数の型から `T` が `int` だとコンパイラが判断します。これを型推論(type inference)と呼びます。
+そのため、呼び出し側は `Swap<int>(ref a, ref b)` と書かなくて済みます。
+`Last<double>([1.5, 2.5])` のように、明示的に書くこともできます。
+
+型推論が効かない場合もあります。たとえば、引数に型引数の手がかりがなく、戻り値の型だけで決まるメソッドは、`CreateTwo<List<int>>()` のように明示する必要があります。
+
+:::caution
+型パラメーター `T` の値に対しては、何もわからない状態では `object` のメンバー(`ToString()` など)しか使えません。
+`a < b` や `a.CompareTo(b)` のような操作を書くと、「`T` に `CompareTo` の定義がありません」というコンパイルエラー(CS1061)になります。
+操作を許したいときは、次の単元の制約を使います。
+:::
+
+## 型パラメーターの制約
+
+`where` を使うと、型引数に指定できる型を制限できます。制限した分だけ、`T` に対してできる操作が増えます。
+
+<Run src="oop/08-generics/constraints.cs" />
+
+`Larger<T>` は `where T : IComparable<T>` と書いたので、`a.CompareTo(b)` を呼べます。
+`int` も `string` も `IComparable<T>` を実装しているので、どちらも渡せます。
+
+主な制約は次のとおりです。
+
+| 制約 | 意味 |
+|---|---|
+| `where T : class` | 参照型に限る |
+| `where T : struct` | 値型に限る(null 許容でないもの) |
+| `where T : new()` | 引数なしコンストラクターを持つ型に限る |
+| `where T : 基底クラス名` | その型か、その派生クラスに限る |
+| `where T : インターフェース名` | そのインターフェースを実装する型に限る |
+
+制約はカンマで並べられます。たとえば `where T : class, IComparable<T>, new()` のように書きます(`new()` は最後に置きます)。
+制約を満たさない型を指定すると、コンパイルエラー(CS0452、CS0310 など)になります。
+
+## 標準ライブラリのジェネリック
+
+標準ライブラリのコレクションは、ほとんどがジェネリックです。
+`List<T>`、`Dictionary<TKey, TValue>`、`HashSet<T>`、デリゲートの `Func<...>` や `Action<...>`、null 許容値型の `Nullable<T>`(`int?` の正式な形)などが代表例です。
+
+<Run src="oop/08-generics/stdlib.cs" />
+
+`numbers.Max()` は、ジェネリックメソッドです。配列の要素の型から `T` が推論されます。
+`Func<int, int>` は、最後の型引数が戻り値で、それより前が引数の型です。ラムダ式は、別のパスで詳しく扱います。
+
+ジェネリックを自作する機会は、日常のコードではそれほど多くありません。
+まずは、標準ライブラリのジェネリックを型引数付きで正しく使えること、エラーの内容を読めることを目標にしてください。
+
+## 演習
+
+<Exercise id="oop08-ex1" title="ジェネリックな箱にする" starter="oop/08-generics/ex1.starter.cs" solution="oop/08-generics/ex1.cs" hints={["class Box<T>(T value) のように、クラス名とプライマリコンストラクターの両方で T を使います。", "Value の型も T にします。object のままでは Box<int> を作れません。"]}>
+`Box` を `Box<T>` に書き換え、`Box<int>` と `Box<string>` の両方で動かして、次のように表示してください。
+
+```text
+[5]
+[abc]
+```
+</Exercise>
+
+<Exercise id="oop08-ex2" title="先頭または代わりの値" starter="oop/08-generics/ex2.starter.cs" solution="oop/08-generics/ex2.cs" hints={["T FirstOr<T>(List<T> list, T fallback) のように宣言します。", "list.Count が 0 より大きければ list[0]、そうでなければ fallback を返します。"]}>
+`FirstOr` を、型を問わず使えるジェネリックメソッドにしてください。リストが空なら 2 番目の引数を返します。
+
+```text
+1
+-1
+x
+なし
+```
+</Exercise>
+
+<Exercise id="oop08-ex3" title="小さいほうを返す" starter="oop/08-generics/ex3.starter.cs" solution="oop/08-generics/ex3.cs" hints={["T Smaller<T>(T a, T b) where T : IComparable<T> と書きます。", "a.CompareTo(b) が 0 以下なら a のほうが小さい(または同じ)です。"]}>
+2 つの値のうち小さいほうを返す `Smaller` を、`IComparable<T>` の制約付きジェネリックメソッドにしてください。
+
+```text
+3
+apple
+2.5
+```
+</Exercise>
+
+## 知識チェック
+
+<Quiz id="oop08-quiz" questions={[
+  { q: "`object` 型の箱ではなく、`Box<T>` を使う利点として最も適切なものはどれですか。", choices: ["実行速度が必ず 10 倍になる", "型の間違いをコンパイル時に見つけられる", "どんな型でもキャストなしで混ぜて入れられる", "クラスを継承できるようになる"], answer: 1, explain: "ジェネリックは型を決めて使うので、型の誤りをコンパイラが検出できます。`object` の箱のほうが、型を混ぜて入れられます。速度が一律に上がるわけでも、継承の可否が変わるわけでもありません。" },
+  { q: "`Swap(ref a, ref b)` と書くとき、`Swap<T>` の `T` が決まるのはなぜですか。", choices: ["`T` は常に `int` と決まっているから", "引数の型から、コンパイラが型引数を推論するから", "実行時に `object` に変換されるから", "`<>` を省略すると `T` は無視されるから"], answer: 1, explain: "引数 `a` と `b` が `int` なので、`T` は `int` と推論されます。`T` が決まっているわけでも、無視されるわけでもありません。" },
+  { q: "`where T : IComparable<T>` の制約を付けると、何ができるようになりますか。", choices: ["`T` 型の値に `CompareTo` を呼べる", "`T` 型の値を `new T()` で作れる", "`T` に `null` を代入できる", "`T` を `static` にできる"], answer: 0, explain: "`IComparable<T>` を満たす型に限定されるので、`CompareTo` が使えます。`new T()` に必要なのは `new()` 制約です。" },
+  { q: "`class Box<T>(T value)` に対して、正しくないコードはどれですか。", choices: ["`Box<int> a = new(5);`", "`Box<string> b = new Box<string>(\"a\");`", "`Box c = new Box(5);`", "`Box<List<int>> d = new([1, 2]);`"], answer: 2, explain: "`Box<T>` は型引数付きで使う必要があり、型引数のない `Box` という型は存在しません。ほかの 3 つは、型引数を指定するか、左辺から推論される書き方です。" },
+  { q: "`Func<int, string>` が表すものとして正しいのはどれですか。", choices: ["`string` を受け取って `int` を返す関数", "`int` を受け取って `string` を返す関数", "`int` と `string` の両方を受け取る関数", "戻り値のない関数"], answer: 1, explain: "`Func<...>` は、最後の型引数が戻り値の型、それより前が引数の型です。戻り値のない場合は `Action<...>` を使います。" }
+]} />
+
+## まとめ
+
+<Summary>
+- ジェネリックは、型を後から決める仕組み。型安全でありながら、コードを 1 つ書けば足りる。
+- クラスは `class Box<T>`、メソッドは `T Method<T>(...)` と書く。`T` は型パラメーター。
+- メソッドの型引数は、引数から推論されることが多く、呼び出し側で省略できる。
+- `where T : ...` で型引数を制限すると、`T` に対してできる操作が増える。
+- `List<T>`、`Dictionary<TKey, TValue>`、`Func<...>` など、標準ライブラリはジェネリックだらけ。まず使いこなすことが大切。
+</Summary>

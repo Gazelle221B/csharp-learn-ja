@@ -1,0 +1,295 @@
+---
+title: 非同期処理 async/await
+description: Task と async/await で、待ち時間のある処理を書く方法を、await の前後で何が起きるかを追いながら学びます。
+sidebar:
+  order: 2
+module:
+  minutes: 35
+  level: 中級
+  objectives:
+    - 非同期処理が必要な理由を説明できる
+    - async メソッドと Task / Task<T> を書き、await で結果を受け取れる
+    - await の前後で、実行がどこへ戻りどこから再開するかを説明できる
+    - 非同期処理の例外の受け取り方と、WhenAll / WhenAny の使い分けが分かる
+    - async void と .Result / .Wait() を避ける理由を説明できる
+  prerequisites:
+    - "[リソースの破棄](../01-dispose-and-using/)"
+    - "[デリゲートとラムダ式](../../functional-and-linq/01-delegates-and-lambdas/)"
+---
+import { Run, Exercise, Quiz, Summary } from '../../../components';
+
+通信の返事を待つ、ディスクの読み込みを待つ。こうした「待ち」の間、プログラム全体が固まっては困ります。C# の `async` / `await` を使うと、待ち時間のある処理を、普通の順番どおりの文章のように書けます。このモジュールでは、`await` の前後で実際に何が起きるのかを、出力を見ながら確かめます。
+
+## なぜ非同期が必要か
+
+画面のあるアプリで、ボタンを押すと通信を始める場面を考えます。返事が来るまでの数秒間、その処理が「待ち続けて」画面の更新までも止めてしまうと、アプリは固まったように見えます。サーバーでも同じで、待っている間に他のリクエストを処理できなければ、同時に捌ける数が減ります。
+
+非同期処理は、「待つ」ことと「その間、スレッドを占有する」ことを切り離す考え方です。待ち時間のあいだは、そのスレッドを他の仕事に使えます。
+
+重要な点を 2 つ挙げます。
+
+- 非同期処理は、計算を速くする仕組みではありません。**待ち時間を無駄にしない** ための仕組みです。
+- 通信、ファイル、タイマーのような「待ち」が主役の処理に向いています。重い計算そのものは、非同期にしても速くなりません。
+
+次のコードで、「1 つずつ待つ」場合と「先に両方を始めてからまとめて待つ」場合の違いを見ます。
+
+<Run src="async-and-resources/02-async-await/why-async.cs" />
+
+前半は `A: 取得開始` → 待ち → `B: 取得開始` の順です。後半は、A と B を続けて始めてから、まとめて待っています。待ち時間が重なるので、全体の待ち時間は短くなります(この例の 20 ミリ秒は、本物の通信の代わりです)。
+
+## Task と Task&lt;T&gt;
+
+非同期のメソッドは、結果そのものではなく **Task** を返します。`Task` は「あとで終わる仕事」を表す引換券のようなものです。
+
+| 型 | 意味 | 同期メソッドで言うと |
+|---|---|---|
+| `Task` | 終わったら完了する(値なし) | `void` |
+| `Task<T>` | 終わったら `T` の値が届く | `T` を返す |
+
+`await` を付けると、引換券が「完了」になるのを待ち、`Task<T>` なら中の値を取り出します。
+
+<Run src="async-and-resources/02-async-await/task-result.cs" />
+
+`async` メソッドの中では、`return text.Length;` のように `int` をそのまま返せます。コンパイラが自動で `Task<int>` に包みます。
+
+:::note
+慣例として、`Task` を返すメソッドの名前は `Async` で終えます(`FetchAsync` など)。呼び出す側が、`await` が要るメソッドだと気づけます。
+:::
+
+## await の前後で何が起きるか
+
+`async` / `await` でいちばん混乱しやすいのは、「`await` のところで何が起きているのか」です。次の 5 つの出来事を、順番に追います。
+
+```text
+呼び出し側              CountAsync
+   |                       |
+1. 呼ぶ ------------------>|
+   |                  2. 実行開始(呼び出し側の流れのまま進む)
+   |                       |  await Task.Delay(50)
+   |<----------------------|  3. 待ちが終わっていないので、いったん呼び出し側へ戻る
+   |  呼び出し側は先へ進む    |     (戻り値は未完了の Task)
+   |  ...                  |  ...50ms 経過...
+   |                  4. 待ちが終わると、await の次の行から再開
+   |<-- Task が完了 -------|  return 42
+5. await している側も再開
+```
+
+要点を箇条書きにします。
+
+1. **`async` メソッドは、最初の `await` に着くまでは普通に同期で動く。** 呼び出した側と同じ流れの中で、上から順に実行されます。
+2. **`await` に着いたとき、待ち対象がまだ終わっていなければ、メソッドは「中断」する。** その場で待ち続けるのではなく、呼び出し元へ制御を返します。このとき返す `Task` は、まだ完了していません。
+3. 呼び出し元は、返ってきた `Task` を受け取って、そのまま次の行へ進めます。
+4. 待っていたもの(ここでは `Task.Delay`)が終わると、中断していたメソッドは **`await` の次の行から再開** します。ローカル変数の値は保たれています。
+5. メソッドが `return` に達すると、返した `Task` が完了し、その `Task` を `await` していた側が再開します。
+
+もし待ち対象が `await` に着いた時点ですでに終わっていれば、中断せず、そのまま次の行へ進みます。
+
+番号付きの出力で確かめてください。「3」が「4」より先に出ることが、「`await` で呼び出し元へ戻る」ことの証拠です。
+
+<Run src="async-and-resources/02-async-await/await-flow.cs" />
+
+`await` が入れ子になると、「戻る」ことと「再開する」ことが連鎖します。`Main` が `A` を呼び、`A` が `B` を呼ぶ場合です。
+
+<Run src="async-and-resources/02-async-await/await-chain.cs" />
+
+出力を、上の 5 つの出来事に当てはめてみましょう。
+
+- `Main` が `AAsync` を呼ぶと、`A` は `B` を呼び、`B` は `Task.Delay` の `await` で中断します。ここまでは全部同じ流れで実行されます。
+- `B` が戻ると、`A` も `await BAsync()` で中断して戻ります。だから `Main` の「A から戻った」が先に出ます。
+- 待ちが終わると、まず `B` が再開して完了し、それを待っていた `A` が再開し、最後に `A` を待っていた `Main` が再開します。内側から外側へ順に進みます。
+
+:::caution
+`await` は「別のスレッドで動かす」命令ではありません。「待ち対象が終わるまで、ここから先を後回しにして、呼び出し元へ戻る」という命令です。最初の `await` までのコードは、呼び出し元と同じ流れで同期的に動きます。
+:::
+
+## 例外の伝わり方
+
+`async` メソッドの中で投げられた例外は、呼び出した時点では出てきません。`Task` の中にしまわれ、**その `Task` を `await` したところで、もう一度投げ直されます**。そのため、普通の `try` / `catch` で受け取れます。
+
+<Run src="async-and-resources/02-async-await/exception.cs" />
+
+呼び出し直後の `Task` の状態は、まだ完了していない(`WaitingForActivation`)ことが分かります。例外が出るのは `await` の瞬間です。
+
+:::caution
+`await` を忘れて `Task` を放っておくと、例外はその `Task` の中に残ったまま、誰にも気づかれません。`async` メソッドを呼んだら、結果を使わなくても `await` するのが基本です。コンパイラが警告(CS4014)を出す場面もあります。
+:::
+
+## 複数の Task を扱う: WhenAll と WhenAny
+
+複数の非同期処理を同時に始めたいときは、次の 2 つが基本です。
+
+- `Task.WhenAll(...)`: **すべて** が終わるまで待つ。`Task<T>` の配列なら、結果が `T[]` で、**渡した順**に並びます。
+- `Task.WhenAny(...)`: **どれか 1 つ** が終わった時点で戻る。最初に終わった `Task` が返ります。
+
+<Run src="async-and-resources/02-async-await/whenall.cs" />
+
+`WhenAll` に渡した `SquareAsync(3)` は、一番長く待ちますが、結果は先頭に入ります。結果の順序は、終わった順ではなく渡した順です。
+
+後半では、2 つのタスクが失敗しています。`await` で投げ直されるのは、そのうちの 1 つだけです。すべての例外は `Task.Exception.InnerExceptions` から取り出せます。
+
+`WhenAny` は、「最初の 1 つで十分」な場面で使います。
+
+<Run src="async-and-resources/02-async-await/whenany.cs" />
+
+負けた方の `Task` は、止まりません。裏でそのまま動き続けます。止めたいときは、次のモジュールで学ぶ `CancellationToken` を使います。
+
+## やってはいけない書き方
+
+次の 3 つは、よく見かける間違いです。いずれも実行せず、コードと理由だけを確認します。
+
+### async void を避ける
+
+```csharp
+async void SaveAsync()   // 悪い例: 戻り値が Task ではない
+{
+    await Task.Delay(10);
+    throw new InvalidOperationException("失敗");
+}
+
+SaveAsync();             // 呼び出し側は完了も例外も受け取れない
+```
+
+`async void` は、呼び出し側が `await` できません。しかも、中で起きた例外を `catch` できず、プログラムが異常終了することがあります。**`async void` は、イベントハンドラー(`button.Click += async (s, e) => ...`)のようにシグネチャが決まっている場合に限ります。** それ以外は `async Task` にします。
+
+### .Result と .Wait() で同期的に待たない
+
+```csharp
+// 悪い例: 非同期処理の完了を、現在のスレッドを止めて待つ
+string text = FetchAsync().Result;
+FetchAsync().Wait();
+```
+
+`.Result` や `.Wait()` は、結果が出るまで現在のスレッドを止めます。画面を持つアプリや、一部のフレームワークでは、再開先のスレッドを自分でふさいでしまい、永久に終わらない(デッドロック)ことがあります。このサイトのブラウザ実行環境は単一のスレッドなので、同じ理由で固まります。
+
+```csharp
+// 良い例: await で待つ
+string text = await FetchAsync();
+```
+
+呼び出し元も `async` にして、`await` を上へ上へと伝えていくのが、非同期処理の基本です(この流れを「async の伝染」と呼ぶことがあります)。
+
+### 待ちを Thread.Sleep で書かない
+
+```csharp
+Thread.Sleep(1000);              // 悪い例: スレッドを止める
+await Task.Delay(1000);          // 良い例: スレッドを止めずに待つ
+```
+
+`Thread.Sleep` はその間スレッドを使い続けます。非同期のメソッドの中で待つときは、`Task.Delay` を `await` します。
+
+:::danger
+`Task.Run` で重い処理を別スレッドへ逃がし、それを `.Result` で待つ書き方は、非同期処理の利点を打ち消します。「結局スレッドを止めて待っている」からです。非同期のコードの中では、最後まで `await` でつなぎます。
+:::
+
+## 演習
+
+<Exercise
+  id="async-1"
+  title="待ってから足す"
+  starter="async-and-resources/02-async-await/ex1.starter.cs"
+  solution="async-and-resources/02-async-await/ex1.cs"
+  hints={[
+    "メソッドは `async Task<int>` なので、`return a + b;` のように int をそのまま返せます。",
+    "`await Task.Delay(10);` を return の前に書きます。"
+  ]}
+>
+`AddAfterDelayAsync` が、10 ミリ秒待ってから `a + b` を返すようにしてください。
+
+期待される出力:
+
+```text
+3 + 4 = 7
+10 + 20 = 30
+```
+</Exercise>
+
+<Exercise
+  id="async-2"
+  title="まとめて待つ"
+  starter="async-and-resources/02-async-await/ex2.starter.cs"
+  solution="async-and-resources/02-async-await/ex2.cs"
+  hints={[
+    "`await Task.WhenAll(t1, t2, t3)` の結果は `int[]` です。",
+    "`results` に代入するので、`int[] results = await Task.WhenAll(...)` の形になります。"
+  ]}
+>
+3 つの `Task<int>` を `Task.WhenAll` でまとめて待ち、結果をカンマ区切りで表示し、合計も表示してください。
+
+期待される出力:
+
+```text
+1,4,9
+合計 14
+```
+</Exercise>
+
+<Exercise
+  id="async-3"
+  title="await した例外を受け取る"
+  starter="async-and-resources/02-async-await/ex3.starter.cs"
+  solution="async-and-resources/02-async-await/ex3.cs"
+  hints={[
+    "`try` の中で `await DoubleAsync(text)` します。",
+    "`int.Parse` が失敗すると `FormatException` が投げられます。それを `catch` します。"
+  ]}
+>
+`texts` の各文字列について `DoubleAsync` を `await` し、成功したら `元の文字列 -> 結果` を表示してください。数値に変換できない文字列は、`変換できません: 元の文字列` を表示します。
+
+期待される出力:
+
+```text
+12 -> 24
+変換できません: abc
+7 -> 14
+```
+</Exercise>
+
+## 知識チェック
+
+<Quiz
+  id="async-quiz"
+  questions={[
+    {
+      q: "`async` メソッドの中で、最初の `await` に着くまでのコードは、どのように実行されますか。",
+      choices: ["別のスレッドで並列に実行される", "最初の `await` が終わるまで実行されない", "呼び出し元と同じ流れの中で、普通に同期的に実行される"],
+      answer: 2,
+      explain: "`async` を付けただけでは別スレッドにはなりません。最初の `await` までは、呼び出した側の流れで上から順に動きます。"
+    },
+    {
+      q: "未完了の `Task` を `await` したとき、起きることはどれですか。",
+      choices: ["その場でスレッドを止めて、終わるまで待つ", "メソッドが中断して呼び出し元へ戻り、終わると次の行から再開する", "`Task` が完了するまで例外を投げ続ける"],
+      answer: 1,
+      explain: "`await` はスレッドを止めません。呼び出し元へ制御を戻し、待ち対象が終わったら `await` の次の行から再開します。スレッドを止めるのは `.Result` や `.Wait()` です。"
+    },
+    {
+      q: "`async Task` メソッドの中で例外が投げられました。その例外は、どこで受け取れますか。",
+      choices: ["その `Task` を `await` した行で投げ直される", "メソッドを呼び出した行で必ず投げられる", "どこにも伝わらず、無視される"],
+      answer: 0,
+      explain: "例外は `Task` に格納され、`await` で取り出されます。呼び出した行では出ません。`await` せずに放っておくと、気づかれないままになる点に注意が必要です。"
+    },
+    {
+      q: "3 つの `Task<int>` を `Task.WhenAll` で待ったとき、結果の配列の並び順は何で決まりますか。",
+      choices: ["終わった順", "値の小さい順", "`WhenAll` に渡した順"],
+      answer: 2,
+      explain: "`WhenAll` の結果は、渡した順に並びます。どの `Task` が先に終わっても変わりません。"
+    },
+    {
+      q: "`async void` を避けるべき主な理由はどれですか。",
+      choices: ["`void` は `await` 内で使えないから", "呼び出し側が完了を待てず、例外も受け取れないから", "実行速度が極端に遅くなるから"],
+      answer: 1,
+      explain: "`async void` は `Task` を返さないので、`await` も `catch` もできません。使ってよいのは、イベントハンドラーなど戻り値の型が決まっている場面だけです。"
+    }
+  ]}
+/>
+
+## まとめ
+
+<Summary>
+- 非同期処理は、待ち時間にスレッドを占有しないための仕組みです。計算を速くするものではありません。
+- `async` メソッドは `Task` / `Task<T>` を返し、`await` で結果を受け取ります。最初の `await` までは同期で動きます。
+- `await` で未完了の処理に出会うと、呼び出し元へ戻り、終わったら次の行から再開します。入れ子の場合は内側から順に再開します。
+- 例外は `Task` に入り、`await` で投げ直されます。`WhenAll` は渡した順に結果を返し、`WhenAny` は最初に終わった `Task` を返します。
+- `async void`、`.Result` / `.Wait()`、`Thread.Sleep` は避け、`async Task` と `await` と `Task.Delay` を使います。
+</Summary>
+
+次は [非同期ストリームとキャンセル](../03-async-streams-and-cancellation/) に進みましょう。

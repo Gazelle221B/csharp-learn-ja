@@ -1,0 +1,186 @@
+---
+title: クラスとオブジェクト
+description: 関連するデータと処理を 1 つにまとめるクラスの定義、new によるインスタンスの作成、参照の仕組みを学びます。
+sidebar:
+  order: 1
+module:
+  minutes: 25
+  level: 初級
+  objectives:
+    - オブジェクト指向の基本的な考え方を説明できる
+    - フィールドとメソッドを持つクラスを定義できる
+    - new でインスタンスを作り、メンバーを使える
+    - クラスの変数が参照であることを説明できる
+    - ToString を上書きして表示を整えられる
+  prerequisites:
+    - "[メソッド](../../control-flow/06-methods/)"
+    - "[変数と型](../../get-started/04-variables-and-types/)"
+---
+import { Run, Exercise, Quiz, Summary } from '../../../components';
+
+プログラムが大きくなると、「本のタイトルとページ数」「照明の名前と点灯状態」のように、いつも一緒に扱うデータが増えてきます。
+それらをばらばらの変数で持つと、どれがどれの値なのか分からなくなります。
+クラスを使うと、データとその操作を 1 つの部品にまとめて、名前を付けて何度でも使えます。
+
+## オブジェクト指向の考え方
+オブジェクト指向(object-oriented programming)は、プログラムを「もの(オブジェクト)の集まり」として組み立てる考え方です。
+たとえば本は、タイトルやページ数という**状態**を持ち、情報を表示するという**振る舞い**を持ちます。
+状態と振る舞いを 1 つにまとめたものがオブジェクトです。
+
+C# では、オブジェクトの設計図を**クラス**(class)として書きます。
+クラスから実際に作ったものを**インスタンス**(instance)と呼びます。
+たいやきの型がクラスで、焼き上がったたいやきがインスタンスです。型 1 つから、たいやきをいくつでも焼けます。
+
+クラスの中には主に 2 種類のメンバーを書きます。
+
+- **フィールド**(field): インスタンスごとに持つデータ(変数)
+- **メソッド**(method): インスタンスに対する操作(処理)
+
+## クラスを定義して使う
+次のコードは、`Book` クラスを定義して使う最小の例です。
+クラスは `class` キーワードで宣言し、波かっこの中にメンバーを書きます。
+
+<Run src="oop/01-classes/first-class.cs" />
+
+`new Book()` で `Book` のインスタンスを作り、変数 `book` に入れています。
+`book.Title` のようにドット(`.`)でメンバーにアクセスします。
+
+型の定義は、トップレベルステートメントのあとに置きます。
+トップレベルステートメントを使うファイルでは、これが文法上の決まりです。まず何をするかを読み、道具の定義はあとで読む、という順序にもなります。
+
+:::caution
+トップレベルステートメントを使うファイルでは、型の定義をステートメントの**前**に置くとコンパイルエラーになります(CS8803)。
+文の並びのあと、ファイルの末尾に型を書いてください。
+:::
+
+メソッドの中から、同じクラスのフィールドは名前だけで使えます。
+`PrintInfo` の中の `Title` と `Pages` は、そのメソッドを呼び出されたインスタンスのフィールドです。
+
+## インスタンスは別々の状態を持つ
+同じクラスから作ったインスタンスは、それぞれ自分のフィールドを持ちます。
+片方を変えても、もう片方には影響しません。
+
+<Run src="oop/01-classes/instances.cs" />
+
+`kitchen.TurnOn()` を呼ぶと、`kitchen` の `IsOn` だけが `true` になります。
+`bedroom` の `IsOn` は初期値の `false` のままです。
+
+フィールドに初期値を書かなければ、数値は `0`、`bool` は `false`、参照型は `null` で始まります。
+`string` のフィールドには、`= ""` のように初期値を書いておくと、`null` を避けられます。
+
+:::note
+この単元ではフィールドをすべて `public` にして、外から自由に読み書きできるようにしています。
+クラスの中身を守る書き方は、[カプセル化とプロパティ](../03-properties/)で学びます。
+:::
+
+## クラスは参照型
+クラスの変数には、オブジェクトそのものではなく、オブジェクトの場所を指す**参照**(reference)が入っています。
+そのため、変数をほかの変数に代入すると、オブジェクトがコピーされるのではなく、参照だけがコピーされます。
+
+<Run src="oop/01-classes/reference.cs" />
+
+`Counter b = a;` のあと、`a` と `b` は同じオブジェクトを指しています。
+`b.Count` を変えると `a.Count` も変わって見えるのはそのためです。
+`new` で作った `c` は別のオブジェクトなので、値が同じでも `ReferenceEquals` は `False` になります。
+
+どこも指していない参照は `null` で表します。
+`null` の参照を通してメンバーにアクセスすると、実行時に `NullReferenceException` が発生します。
+
+```csharp
+Counter? none = null;
+Console.WriteLine(none.Count);   // NullReferenceException
+```
+
+型名の後ろの `?` は、「この変数は `null` を持つかもしれない」ことをコンパイラに伝えます。
+こうしておくと、`null` かもしれない変数を調べずに使ったとき、コンパイラが警告を出してくれます。
+
+:::caution
+「変数をコピーしたつもりが、同じオブジェクトを共有していた」はよくある間違いです。
+別のオブジェクトが必要なときは、もう一度 `new` で作ります。
+`int` や `double` のような値型は、代入すると値がコピーされるので、クラスとは動きが違います。
+:::
+
+メソッドにオブジェクトを渡したときも、渡されるのは参照のコピーです。
+メソッドの中でフィールドを書き換えると、呼び出し元のオブジェクトも変わります。
+
+## ToString を上書きする
+`Console.WriteLine` にオブジェクトを渡すと、内部で `ToString` メソッドが呼ばれます。
+自分で何も書かなければ、型の名前が表示されるだけです。
+
+`ToString` を `override` で上書きすると、表示の形を決められます。
+`override` の仕組みは[多態性と抽象クラス](../06-polymorphism/)で詳しく扱うので、ここでは書き方だけ覚えておいてください。
+
+<Run src="oop/01-classes/tostring.cs" />
+
+`Point` は `(3, -2)` と表示され、上書きしていない `Plain` は `Plain` と表示されます。
+文字列補間 `$"座標は {p} です"` の `{p}` でも、`ToString` が使われます。
+
+```csharp
+public override string ToString()
+{
+    return $"({X}, {Y})";
+}
+```
+
+`public override string ToString()` の 4 つの語は、常にこの順序で、この形のまま書きます。
+戻り値の型を `void` にしたり、`override` を忘れたりすると、期待どおりに動きません。
+
+## 演習
+
+<Exercise id="oop-classes-1" title="長方形の面積" starter="oop/01-classes/ex1.starter.cs" solution="oop/01-classes/ex1.cs" hints={["Area メソッドの中で、フィールドの Width と Height を掛け算します。", "return Width * Height; と書きます。"]}>
+`Rectangle` クラスの `Area` メソッドを完成させて、長方形の面積を返してください。
+幅 4、高さ 3 の長方形を作って面積を表示します。
+
+期待される出力:
+
+```
+面積: 12
+```
+</Exercise>
+
+<Exercise id="oop-classes-2" title="財布クラス" starter="oop/01-classes/ex2.starter.cs" solution="oop/01-classes/ex2.cs" hints={["Pay の中で、まず amount が Balance より大きいかを if で調べます。", "足りないときは Console.WriteLine(\"残高不足\"); を呼び、return; で抜けます。", "足りるときは Balance -= amount; とします。"]}>
+`Wallet` クラスに、`amount` 円を支払う `Pay` メソッドを書いてください。
+残高が足りないときは `残高不足` と表示し、残高は変えません。
+`Main` 側のコードは、500 円と 300 円を入れて 200 円を支払います。
+
+期待される出力:
+
+```
+残高: 600円
+```
+</Exercise>
+
+<Exercise id="oop-classes-3" title="参照とコピー" starter="oop/01-classes/ex3.starter.cs" solution="oop/01-classes/ex3.cs" hints={["ToString は public override string ToString() で始めます。中で $\"Score({Value})\" を返します。", "third に first を代入すると、同じオブジェクトを指してしまいます。new Score() で別のインスタンスを作ります。", "third = new Score(); のあとで third.Value = 20; を実行します。"]}>
+`Score` クラスの `ToString` を上書きして、`Score(値)` の形で表示されるようにしてください。
+また、`third` が `first` とは別のオブジェクトになるように、コードを直してください。
+`second` は `first` と同じオブジェクトを指すので、2 つとも 99 になるのが正しい結果です。
+
+期待される出力:
+
+```
+Score(99)
+Score(99)
+Score(99)
+Score(20)
+```
+</Exercise>
+
+## 知識チェック
+
+<Quiz id="oop-classes-quiz" questions={[
+  { q: "クラスとインスタンスの関係として正しいものはどれですか。", choices: ["クラスは設計図で、インスタンスはそこから作られた実体", "インスタンスは設計図で、クラスはそこから作られた実体", "クラスとインスタンスは同じものを指す別名", "インスタンスはクラスの中に 1 つだけ作れる"], answer: 0, explain: "クラスが型(設計図)で、new で作ったものがインスタンスです。同じクラスから、インスタンスはいくつでも作れます。" },
+  { q: "`Book b = new Book();` の `b` に入っているものはどれですか。", choices: ["Book オブジェクトのコピー", "Book オブジェクトを指す参照", "Book クラスの定義", "常に null"], answer: 1, explain: "クラスの変数にはオブジェクトの参照が入ります。オブジェクト本体は別の場所にあります。" },
+  { q: "`Counter a = new Counter(); Counter b = a; b.Count = 5;` のあと、`a.Count` はいくつですか。", choices: ["0", "5", "コンパイルエラーになる", "実行時に例外が起きる"], answer: 1, explain: "`b = a` は参照のコピーなので、a と b は同じオブジェクトです。b を通して変えた値は a からも見えます。" },
+  { q: "`ToString` を正しく上書きしているものはどれですか。", choices: ["`public void ToString() { }`", "`public string ToString() { return \"x\"; }`", "`public override string ToString() { return \"x\"; }`", "`override ToString() { return \"x\"; }`"], answer: 2, explain: "`public override string ToString()` の形で書きます。`override` を忘れると上書きになりませんし、戻り値が `void` では型が合いません。" },
+  { q: "値が `null` の参照を通してフィールドを読もうとすると、何が起きますか。", choices: ["0 が返る", "空文字列が返る", "コンパイルエラーになる", "実行時に NullReferenceException が発生する"], answer: 3, explain: "null はどのオブジェクトも指していないので、メンバーを読もうとした時点で実行時例外になります。" }
+]} />
+
+## まとめ
+
+<Summary>
+- クラスは、状態(フィールド)と振る舞い(メソッド)をまとめた設計図で、`new` で作ったものがインスタンスです。
+- インスタンスはそれぞれ自分のフィールドを持ち、ドット(`.`)でメンバーにアクセスします。
+- クラスの変数には参照が入るので、代入しても同じオブジェクトを共有します。別のオブジェクトが要るときは `new` します。
+- 参照がないことは `null` で表し、`null` のメンバーを使うと `NullReferenceException` になります。
+- `public override string ToString()` を書くと、表示や文字列補間での見た目を決められます。
+</Summary>

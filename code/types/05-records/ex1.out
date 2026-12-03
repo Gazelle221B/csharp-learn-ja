@@ -1,0 +1,3 @@
+a == b: True
+a == c: False
+Tag { Name = news, Level = 2 }
