@@ -713,13 +713,15 @@ Shader "Basics/OrganicVariety/Fractal"
 
 たるみの強さを、レベルが深いほど強くしてください。
 
-<details><summary>ヒント</summary>
+<details>
+<summary>ヒント</summary>
 
 `maxSagAngle` は、`CreatePart` で決めています。レベルの番号も渡せば、レベルに応じた値にできます。
 
 </details>
 
-<details><summary>解答例</summary>
+<details>
+<summary>解答例</summary>
 
 `CreatePart` に、レベル番号 `levelIndex` を足します。
 
@@ -744,13 +746,15 @@ FractalPart CreatePart(int levelIndex, int childIndex) => new FractalPart
 
 起動のたびに色の並びが変わらないよう、乱数の種(シード)を固定してください。
 
-<details><summary>ヒント</summary>
+<details>
+<summary>ヒント</summary>
 
 `UnityEngine.Random` には、`InitState(int)` があります。
 
 </details>
 
-<details><summary>解答例</summary>
+<details>
+<summary>解答例</summary>
 
 `OnEnable` の先頭で、`Random.InitState(1234);` を呼びます。以降、`Random.value` などの結果が、毎回同じ順序になります。部品ごとの乱数も固定されるので、見た目が再現できます。
 

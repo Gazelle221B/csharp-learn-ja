@@ -684,13 +684,15 @@ namespace CatlikeBasics.Jobs
 
 子を 5 つではなく、上・右・左・前の 4 つにします。コードのどこを変えますか。
 
-<details><summary>ヒント</summary>
+<details>
+<summary>ヒント</summary>
 
 「5」という数が出てくる場所を探します。部品数、親の番号、バッチ数、方向の配列です。
 
 </details>
 
-<details><summary>解答例</summary>
+<details>
+<summary>解答例</summary>
 
 - `length *= 5` を `length *= 4` にする。
 - ジョブの `parents[i / 5]` を `parents[i / 4]` にする。
@@ -705,13 +707,15 @@ namespace CatlikeBasics.Jobs
 
 ルートだけ速く回し、深いレベルほど遅く回すにはどうしますか。
 
-<details><summary>ヒント</summary>
+<details>
+<summary>ヒント</summary>
 
 `spinAngleDelta` は、全レベル共通の値です。レベルごとに、少し小さくした値を渡すとどうなるでしょう。
 
 </details>
 
-<details><summary>解答例</summary>
+<details>
+<summary>解答例</summary>
 
 レベルを回すループの中で、`spinAngleDelta` にレベルに応じた係数を掛けた値を Job に渡します。
 
