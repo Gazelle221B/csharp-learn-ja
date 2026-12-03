@@ -1,0 +1,223 @@
+---
+title: 名前空間と複数ファイル
+description: namespace によるコードの整理、using・global using・別名、プロジェクトでのファイル分割、partial クラスの基本を学びます。
+sidebar:
+  order: 9
+module:
+  minutes: 25
+  level: 中級
+  objectives:
+    - namespace で型をグループ化し、完全修飾名で参照できる
+    - using、using static、global using、別名を使い分けられる
+    - ファイルスコープの namespace を使って、複数ファイルに型を分けられる
+    - partial クラスの用途を説明できる
+  prerequisites:
+    - "[ジェネリック](../08-generics/)"
+---
+import { Run, Exercise, Quiz, Summary } from '../../../components';
+
+プログラムが大きくなると、クラスの数が増えて、同じ名前をつけたくなる場面が出てきます。
+たとえば「`Logger`」は、どのライブラリにも 1 つはありそうな名前です。
+名前空間(namespace)は、型に「住所」を付けて、名前の衝突を避けながら整理するための仕組みです。
+このモジュールでは、名前空間の書き方と、ファイルを分けてプロジェクトを組み立てる方法を学びます。
+
+## 名前空間で型をまとめる
+
+これまでに使った `System`、`System.Collections.Generic`、`System.Linq` は、どれも名前空間です。
+`List<T>` の正式な名前は `System.Collections.Generic.List<T>` で、名前空間を含めた名前を**完全修飾名**と呼びます。
+
+自分の型も、`namespace` で名前空間に入れられます。ドットで区切ると、階層を表せます。
+名前空間の外にある型を使うには、`using` で取り込むか、完全修飾名で書きます。
+
+<Run src="oop/09-namespaces/block.cs" />
+
+`Shop.Models.Product` の `Shop.Models` が名前空間です。型の完全名は `typeof(Product).FullName` で確認できます。
+`using Shop.Models;` と書くと、その名前空間の型を短い名前で書けます。
+なお、`using` ディレクティブは、ファイルの先頭(型の宣言より前)に置きます。
+
+:::note
+この例は 1 ファイルで動かすため、`namespace 名前 { … }` のブロック形式で複数の名前空間を並べています。
+実際のプロジェクトでは、1 つのファイルに 1 つの名前空間を書くことが多く、そのときはブロックではなく、次に紹介するファイルスコープの形式を使います。
+:::
+
+## ファイルスコープの namespace
+
+ファイルの先頭に `namespace 名前;` と 1 行だけ書くと、そのファイル全体が名前空間に入ります。
+ブロック形式のようにインデントが 1 段深くならず、読みやすくなります。1 ファイルにつき 1 つしか書けません。
+
+```csharp title="Models/Person.cs"
+namespace MyApp.Models;
+
+class Person(string name)
+{
+    public string Name { get; } = name;
+}
+```
+
+名前空間の名前は、ふつうフォルダー構成と合わせます。`Models/Person.cs` なら `MyApp.Models` のようにします。
+これは慣習であり、コンパイラが強制するものではありません。
+
+:::caution
+ファイルスコープの `namespace 名前;` は、トップレベルステートメントと同じファイルでは使えません。
+また、1 ファイルに `namespace 名前;` とブロック形式の `namespace { }` を混在させることもできません(CS8955)。
+トップレベルステートメントのあるファイル(`Program.cs`)は、名前空間なしで書くのが一般的です。
+:::
+
+## using の使い方
+
+`using` には、いくつかの使い方があります。
+
+- `using Shop.Models;` — 名前空間の型を、短い名前で使えるようにする。
+- `using static System.Math;` — 静的クラスの静的メンバーを、型名なしで呼べるようにする。
+- `using Point = (int X, int Y);` — 型に別名を付ける。タプルや長いジェネリック型にも使える。
+- `global using System.Text;` — プロジェクトの全ファイルで有効な `using` にする。
+
+<Run src="oop/09-namespaces/using.cs" />
+
+`Alpha.Logger` と `Beta.Logger` のように、同じ名前の型が 2 つあるとき、両方の名前空間を `using` するとあいまい(CS0104)になります。
+そのようなときは、別名で区別するか、完全修飾名で書きます。
+
+`global using` は、ファイルの先頭(通常の `using` より前)にしか書けません。
+プロジェクト全体で共通の `using` を、専用のファイル(たとえば `GlobalUsings.cs`)にまとめると、各ファイルの先頭が短くなります。
+`System`、`System.Linq` などは、プロジェクト設定の「暗黙の using(ImplicitUsings)」で自動的に有効になっているため、これまで書かなくても動いていました。
+
+## プロジェクトに複数のファイルを置く
+
+ここまでは 1 つのファイルで学んできましたが、実際のアプリは複数のファイルで作ります。
+プロジェクトフォルダー(`.csproj` のあるフォルダー)以下の `.cs` ファイルは、すべて同じプロジェクトにコンパイルされます。
+`Program.cs` から、別ファイルの型を呼ぶ例を見てみましょう。
+
+```csharp title="Models/Product.cs"
+namespace Shop.Models;
+
+class Product(string name, int price)
+{
+    public string Name { get; } = name;
+    public int Price { get; } = price;
+}
+```
+
+```csharp title="Services/Cart.cs"
+using Shop.Models;
+
+namespace Shop.Services;
+
+class Cart
+{
+    private readonly List<Product> _items = [];
+
+    public void Add(Product product) => _items.Add(product);
+
+    public int Total() => _items.Sum(p => p.Price);
+}
+```
+
+```csharp title="Program.cs"
+using Shop.Models;
+using Shop.Services;
+
+Cart cart = new();
+cart.Add(new Product("りんご", 120));
+Console.WriteLine(cart.Total());
+```
+
+プロジェクトの構成は、たとえば次のようになります。
+
+```text
+Shop/
+├── Shop.csproj
+├── Program.cs
+├── Models/
+│   └── Product.cs
+└── Services/
+    └── Cart.cs
+```
+
+`dotnet run` は、プロジェクトフォルダーで実行します。ファイルを足しても、`.csproj` に書き足す必要はありません。
+このサイトのブラウザ実行は 1 ファイル単位なので、複数ファイルのコードは、手元の環境でプロジェクトを作って試してください。
+
+:::tip
+`using Shop.Models;` を書いても `Product` が見つからないときは、2 つ確認します。
+名前空間のつづりが宣言側と一致しているか、型のアクセス修飾子が足りているか(別のプロジェクトからは `public` が必要)です。
+同じプロジェクトの中なら、`internal`(既定)でも使えます。
+:::
+
+## partial クラス
+
+`partial` を付けると、1 つのクラスを複数の宣言に分けて書けます。コンパイル時に 1 つのクラスとして結合されます。
+同じクラスの宣言すべてに `partial` が必要で、同じ名前空間・同じアクセス修飾子でなければなりません。
+
+<Run src="oop/09-namespaces/partial.cs" />
+
+この例は 1 ファイルに並べていますが、通常は別々のファイルに置きます。
+
+```csharp title="Report.cs"
+namespace MyApp;
+
+partial class Report(string title)
+{
+    public string Title => title;
+}
+```
+
+```csharp title="Report.Print.cs"
+namespace MyApp;
+
+partial class Report
+{
+    public void Print() => Console.WriteLine($"レポート: {Title}");
+}
+```
+
+`partial` は、自動生成されるコードと手書きのコードを分けるために作られた機能です。
+ツールが生成したファイルを直接編集すると、再生成で上書きされてしまいます。
+そこで、生成側と手書き側を別ファイルにして、同じクラスとして使います。
+自分で書くコードでは、使う機会は多くありません。大きなクラスを分けたくなったら、まず責任ごとに別のクラスへ分けられないかを考えます。
+
+## 演習
+
+<Exercise id="oop09-ex1" title="名前空間に入れる" starter="oop/09-namespaces/ex1.starter.cs" solution="oop/09-namespaces/ex1.cs" hints={["ファイルの末尾で namespace Zoo.Animals { … } のブロックを書き、その中に Cat クラスを移します。", "名前空間の外から使うので、先頭の using Zoo.Animals; のコメントを外します。"]}>
+`Cat` クラスを `Zoo.Animals` 名前空間に入れ、`using` で取り込んで、次のように表示してください。
+
+```text
+タマ: ニャー
+```
+</Exercise>
+
+<Exercise id="oop09-ex2" title="using を使って短く書く" starter="oop/09-namespaces/ex2.starter.cs" solution="oop/09-namespaces/ex2.cs" hints={["ファイルの先頭に using static System.Math; を書くと、Math.Pow を Pow と書けます。", "using Pair = (string Key, int Value); と別名を宣言すると、変数の型を Pair と書けます。"]}>
+`using static` と別名を使って、`Pow(2, 10)` と `Pair pair = …` の形に書き換えてください。出力は変わりません。
+
+```text
+1024
+りんご=3
+```
+</Exercise>
+
+<Exercise id="oop09-ex3" title="partial で分ける" starter="oop/09-namespaces/ex3.starter.cs" solution="oop/09-namespaces/ex3.cs" hints={["クラスの宣言に partial を付け、同じ名前の partial クラスをもう 1 つ書きます。", "Describe メソッドを、2 つ目の宣言に移します。Count には、同じクラスなので 2 つ目の宣言からもアクセスできます。"]}>
+`Counter` クラスを `partial` にして、`Describe` メソッドを別の宣言に移してください。出力は変わりません。
+
+```text
+カウント: 2
+```
+</Exercise>
+
+## 知識チェック
+
+<Quiz id="oop09-quiz" questions={[
+  { q: "名前空間を使う主な目的はどれですか。", choices: ["実行速度を上げる", "型を整理し、同じ名前の衝突を避ける", "型を継承できるようにする", "メモリの使用量を減らす"], answer: 1, explain: "名前空間は型の「住所」で、整理と衝突回避が目的です。速度やメモリ、継承には影響しません。" },
+  { q: "ファイルスコープの namespace(`namespace MyApp.Models;`)について正しいものはどれですか。", choices: ["1 ファイルに何個でも書ける", "ファイルの先頭付近に書き、ファイル全体に適用される", "ブロック形式の `namespace { }` と混在できる", "トップレベルステートメントと同じファイルで使える"], answer: 1, explain: "ファイルスコープは 1 ファイルに 1 つだけで、ファイル全体に適用されます。ブロック形式との混在や、トップレベルステートメントとの併用はできません。" },
+  { q: "`using static System.Math;` と書くと、何ができるようになりますか。", choices: ["`Math` の静的メンバーを `Math.` なしで呼べる", "`Math` クラスを継承できる", "`System` のすべての型が使える", "`Math` のインスタンスを作れる"], answer: 0, explain: "`using static` は、静的クラスの静的メンバーを型名なしで使えるようにします。`System` の他の型を使えるようにするのは `using System;` で、`Math` は静的クラスなのでインスタンスは作れません。" },
+  { q: "`global using` について正しい説明はどれですか。", choices: ["その `using` が、プロジェクトのすべてのファイルで有効になる", "グローバル変数を宣言する", "別のプロジェクトにも自動的に適用される", "`partial` クラスと一緒にしか使えない"], answer: 0, explain: "`global using` は、同じプロジェクトの全ファイルに適用されます。別のプロジェクトには適用されません。" },
+  { q: "`partial class` が主に使われる場面はどれですか。", choices: ["クラスを継承できなくしたいとき", "自動生成されたコードと手書きのコードを、別ファイルに分けて 1 つのクラスにしたいとき", "クラスをインスタンス化できなくしたいとき", "メソッドを上書きしたいとき"], answer: 1, explain: "`partial` は、1 つのクラスを複数のファイルに分けるための機能で、ツールの生成コードとの併用が代表的です。継承の禁止は `sealed`、上書きは `override` の役割です。" }
+]} />
+
+## まとめ
+
+<Summary>
+- 名前空間は、型を整理して名前の衝突を避ける。完全修飾名は「名前空間.型名」。
+- `namespace 名前;`(ファイルスコープ)は 1 ファイルに 1 つ。トップレベルステートメントと同じファイルでは使えない。
+- `using` で名前空間を取り込み、`using static` で静的メンバー、別名で型の呼び名を短くできる。
+- `global using` は、プロジェクト全体で有効な `using`。
+- プロジェクトフォルダー以下の `.cs` は、すべて同じプロジェクトにコンパイルされる。
+- `partial` クラスは、1 つのクラスを複数の宣言に分ける。主に自動生成コードとの併用で使う。
+</Summary>

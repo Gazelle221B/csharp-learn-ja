@@ -1,0 +1,169 @@
+---
+title: レコード
+description: 値の入れ物を 1 行で定義できる record を学びます。値による等値性、with 式、ToString の自動生成、クラスや構造体との使い分けを扱います。
+sidebar:
+  order: 5
+module:
+  minutes: 25
+  level: 中級
+  objectives:
+    - 位置指定の構文で record を定義できる
+    - record の等値性がクラスと違うことを説明できる
+    - with 式で一部だけ変えたコピーを作れる
+    - record class と record struct を使い分けられる
+    - クラスとレコードのどちらを選ぶか判断できる
+  prerequisites:
+    - "[値型と参照型](../01-value-and-reference/)"
+    - "[タプルと分解](../04-tuples/)"
+    - "[カプセル化とプロパティ](../../oop/03-properties/)"
+---
+import { Run, Exercise, Quiz, Summary } from '../../../components';
+
+注文、座標、設定、書籍情報など、「値を持ち運ぶだけ」のデータは、プログラムの中にたくさん出てきます。
+クラスで書くと、プロパティ、コンストラクター、比較、表示用の `ToString` と、定型のコードが長くなりがちです。
+**レコード(record)** は、こうした「データのための型」を、短く正しく書くための仕組みです。
+
+## record を定義する
+
+`record` の後ろに、型名とかっこ付きの要素の並びを書きます。これを **位置指定の構文** と呼びます。
+
+```csharp
+record PersonRecord(string Name, int Age);
+```
+
+この 1 行で、次のものがコンパイラによって自動的に作られます。
+
+- `Name` と `Age` のプロパティ(`init` 専用で、作った後は変更できない)
+- 同じ並びの引数を取るコンストラクター
+- 値による比較(`==`、`!=`、`Equals`、`GetHashCode`)
+- 中身を読みやすく表示する `ToString`
+- 分解のための `Deconstruct`
+- コピーを作るための `with` 式
+
+<Run src="types/05-records/basic.cs" />
+
+実行結果に注目してください。
+
+- `Console.WriteLine(a)` で、`PersonRecord { Name = Aki, Age = 20 }` と、型名と全プロパティが表示される。
+- `a == b` は `True`。別々に `new` したのに、中身が同じなら等しいと判定される。
+- 同じ内容の `class`(`PersonClass`)は、参照が違うため `==` が `False` になる。
+
+この「値が同じなら等しい」という性質を **値による等値性** と呼びます。クラスは既定では参照による等値性です。
+
+:::note
+`record` と書いたとき、種類は `record class`(参照型)です。`record class Person(...)` と書いても同じ意味です。
+:::
+
+## with 式で一部だけ変えたコピーを作る
+
+record のプロパティは `init` 専用なので、作った後に変更できません。値を変えたいときは、変更した **新しい** レコードを作ります。
+`with` 式を使うと、元のレコードをコピーして、指定したプロパティだけを差し替えられます。
+
+```csharp
+var sale = original with { Price = 2000 };
+```
+
+元の `original` は変わりません。このように、元を壊さずに変更後のものを得るやり方を **非破壊的変更** と呼びます。
+
+<Run src="types/05-records/with-expr.cs" />
+
+record は、値で比較できるので `List<T>.Contains` のような検索にもそのまま使えます。
+また、`var (title, author, price) = original;` のように、前のモジュールで学んだ分解もできます。
+
+:::caution
+`with` で作れるのは「浅いコピー」です。レコードが `List<int>` のような参照型のプロパティを持つとき、コピーされるのはリストへの参照だけで、リストの中身は共有されます。
+また、値による等値性も、プロパティごとに `==` を呼ぶだけです。リストなら、中身が同じでも参照が違えば「等しくない」と判定されます。
+:::
+
+## record struct
+
+`record` には、値型版の `record struct` もあります。
+
+```csharp
+record struct Point(int X, int Y);
+readonly record struct Money(decimal Amount, string Currency);
+```
+
+`record struct` も、値による等値性、`ToString`、`with` 式を自動で備えます。違いは次の 2 点です。
+
+- 値型なので、代入でコピーされる。
+- 位置指定のプロパティは、既定では **変更できる**(`get; set;`)。変更させたくないなら `readonly record struct` にする。
+
+<Run src="types/05-records/record-struct.cs" />
+
+最後の `Rectangle` のように、record の本体に `{ ... }` を書けば、メソッドや計算プロパティを追加できます。
+
+## record とクラスの使い分け
+
+どれを選ぶかは、扱うデータの性格で決めます。
+
+| 型 | 向いている場面 |
+|---|---|
+| `record`(`record class`) | データの入れ物。値で比較したい。変更しない |
+| `readonly record struct` | 小さな値(座標、金額など)で、変更しない |
+| `class` | 状態を変えながら使う。同一性(どのオブジェクトか)が大事 |
+
+たとえば「注文の明細」「検索条件」「設定値」は record が向いています。「ログインしたユーザーのセッション」「銀行口座(残高が変化する)」は class が向いています。
+
+:::tip
+迷ったときは「同じ内容の 2 つのオブジェクトを同じものとみなしてよいか」を考えます。みなしてよければ record、別々のものなら class です。
+:::
+
+## 演習
+
+<Exercise id="types-record-1" title="クラスを record に書き換える" starter="types/05-records/ex1.starter.cs" solution="types/05-records/ex1.cs" hints={["`record Tag(string Name, int Level);` の 1 行で置き換えられます。", "元の class の本体は、まるごと削除して構いません。"]}>
+`Tag` は今はクラスなので、`a == b` が `False` になり、表示も `Tag` だけになります。`Name`(`string`)と `Level`(`int`)を持つ `record` に書き換えてください。
+
+期待される出力:
+
+```text
+a == b: True
+a == c: False
+Tag { Name = news, Level = 2 }
+```
+</Exercise>
+
+<Exercise id="types-record-2" title="設定を少しだけ変えたコピーを作る" starter="types/05-records/ex2.starter.cs" solution="types/05-records/ex2.cs" hints={["`base1 with { FontSize = 18 }` の形で書きます。", "`dark` も `base1` から作ります。`big` からではありません。"]}>
+`base1` を元にして、`FontSize` を 18 にした `big` と、`DarkMode` を `true` にした `dark` を、`with` 式で作ってください。
+
+期待される出力:
+
+```text
+Settings { Language = ja, FontSize = 14, DarkMode = False }
+Settings { Language = ja, FontSize = 18, DarkMode = False }
+Settings { Language = ja, FontSize = 14, DarkMode = True }
+```
+</Exercise>
+
+<Exercise id="types-record-3" title="record を分解して集計する" starter="types/05-records/ex3.starter.cs" solution="types/05-records/ex3.cs" hints={["`foreach (var (name, count) in items)` で、record を分解しながら回せます。", "`totals[name] = totals.GetValueOrDefault(name) + count;` で、未登録なら 0 から足せます。"]}>
+`items` の各 `Item` について、名前ごとの数量の合計を求め、`名前: 合計` の形で表示してください。表示の順序は、名前が最初に出てきた順です。
+
+期待される出力:
+
+```text
+pen: 8
+note: 2
+```
+</Exercise>
+
+## 知識チェック
+
+<Quiz id="types-record-quiz" questions={[
+  { q: "`record P(int X);` で `new P(1) == new P(1)` の結果はどうなりますか。", choices: ["`false`(別のオブジェクトだから)", "`true`(値が同じだから)", "コンパイルエラー"], answer: 1, explain: "record は値による等値性を持ち、すべてのプロパティが等しければ等しいと判定されます。クラスでは `false` です。" },
+  { q: "位置指定の `record P(int X);` を作った後、`p.X = 5;` と書くとどうなりますか。", choices: ["`p` が書き換わる", "コンパイルエラーになる", "新しい `p` が自動で作られる"], answer: 1, explain: "`record class` の位置指定プロパティは `init` 専用で、作成後は変更できません。変更したいときは `with` 式でコピーを作ります。" },
+  { q: "`var q = p with { X = 9 };` について正しい説明はどれですか。", choices: ["`p` の `X` も 9 になる", "`p` はそのままで、`X` だけ 9 の新しいレコードが `q` に入る", "`q` と `p` は同じオブジェクトを指す"], answer: 1, explain: "`with` は元のレコードをコピーして、指定したプロパティだけを差し替えた新しいレコードを返します。" },
+  { q: "`record struct Point(int X, int Y);` の `X` について正しいものはどれですか。", choices: ["読み取り専用である", "既定で変更できる", "`init` 専用である", "プロパティではなくフィールドである"], answer: 1, explain: "位置指定の `record struct` のプロパティは、既定で `get; set;` です。読み取り専用にしたいなら `readonly record struct` にします。" },
+  { q: "次のうち、record より class が向いているものはどれですか。", choices: ["検索条件(キーワードと件数)", "座標(X と Y)", "残高が入出金で変化する銀行口座"], answer: 2, explain: "状態が変化し、「どの口座か」という同一性が大事なものは class が向きます。ほかは値を運ぶだけなので record が向きます。" }
+]} />
+
+## まとめ
+
+<Summary>
+
+- `record Name(型 要素, ...);` の 1 行で、プロパティ、コンストラクター、等値性、`ToString`、`Deconstruct` が自動で作られる。
+- record は値による等値性を持つ。中身が同じなら `==` が `true` になる(クラスは参照の比較)。
+- プロパティは `init` 専用。変更したいときは `with` 式で新しいコピーを作る(浅いコピーに注意)。
+- 値型版は `record struct`。変更させないなら `readonly record struct`。
+- データを運ぶだけなら record、状態が変わって同一性が大事なら class。
+
+</Summary>

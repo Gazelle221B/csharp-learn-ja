@@ -1,0 +1,5 @@
+1. Main: CountAsync を呼ぶ
+2. CountAsync: 開始(まだ呼び出し側と同じ流れ)
+3. Main: CountAsync が最初の await で戻ってきた
+4. CountAsync: 待ちが終わって再開
+5. Main: await が終わった。結果 = 42

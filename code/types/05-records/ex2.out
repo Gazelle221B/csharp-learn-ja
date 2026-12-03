@@ -1,0 +1,3 @@
+Settings { Language = ja, FontSize = 14, DarkMode = False }
+Settings { Language = ja, FontSize = 18, DarkMode = False }
+Settings { Language = ja, FontSize = 14, DarkMode = True }

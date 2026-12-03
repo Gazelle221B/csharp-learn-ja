@@ -1,0 +1,191 @@
+---
+title: 列挙型
+description: enum で「選択肢が決まっている値」に名前を付け、数値との変換、switch、[Flags] による組み合わせ、文字列からの変換までを学びます。
+sidebar:
+  order: 2
+module:
+  minutes: 25
+  level: 初級
+  objectives:
+    - enum を定義し、名前付きの定数として使える
+    - enum と整数を相互に変換し、範囲外の値に注意できる
+    - switch 式で enum の値ごとに処理を分けられる
+    - "[Flags] とビット演算で、複数の値を組み合わせて扱える"
+    - Enum.TryParse で文字列から安全に変換できる
+  prerequisites:
+    - "[switch 文と switch 式](../../control-flow/02-switch/)"
+    - "[値型と参照型](../01-value-and-reference/)"
+---
+import { Run, Exercise, Quiz, Summary } from '../../../components';
+
+「曜日」「Sサイズ・Mサイズ・Lサイズ」「読み取り・書き込み権限」のように、取りうる値が決まっているものを数値や文字列で表すと、ミスのもとになります。
+`1` が何を表すのか、`"Large"` と `"large"` は同じなのか、といった疑問が出るからです。
+**列挙型(enum)** は、こうした選択肢に名前を付ける仕組みです。typo をコンパイラが見つけてくれます。
+
+## enum の定義と使い方
+
+`enum` キーワードで定義し、`型名.値名` で使います。
+
+```csharp
+enum Weekday
+{
+    Monday,
+    Tuesday,
+    Wednesday,
+}
+
+Weekday today = Weekday.Tuesday;
+```
+
+enum は値型で、中身は整数です。何も指定しなければ、先頭の値が 0、次が 1、と並びます。
+`Console.WriteLine` や文字列補間で表示すると、数値ではなく **名前** が出ます。
+
+<Run src="types/02-enums/basic.cs" />
+
+実行結果から、次のことがわかります。
+
+- `(int)today` で、名前から数値を取り出せる。
+- `(Weekday)数値` で、数値から enum に戻せる。
+- 定義にない `42` でも、キャストはエラーにならない。表示は数値のままになる。
+- `Enum.IsDefined` で、定義済みの値かを確かめられる。
+- `Enum.GetValues<Weekday>()` で、すべての値を順に取り出せる。
+
+:::caution
+enum へのキャストは「検査なし」です。ファイルやユーザー入力から来た数値を `(Weekday)n` とキャストするときは、`Enum.IsDefined` で範囲を確かめましょう。
+確かめないと、想定外の値がそのまま流れ込み、後の `switch` で気づかないまま通り抜けてしまうことがあります。
+:::
+
+## 値と基になる型を指定する
+
+値を明示的に指定すると、保存形式や外部との約束に合わせられます。
+
+```csharp
+enum Level : byte
+{
+    Low = 10,
+    Mid = 20,
+    High = 30,
+}
+```
+
+`: byte` は、基になる整数型の指定です。省略すると `int` になります。通常は `int` のままで困りません。
+値を書かない項目は、直前の値に 1 を足した値になります。
+
+:::tip
+先頭の値(0)は「既定値」でもあります。`default(Level)` や、初期化していないフィールドは 0 になります。
+「未設定」を表す `None = 0` や `Unknown = 0` を用意しておくと、意図が伝わりやすくなります。
+:::
+
+## switch と組み合わせる
+
+enum は、`switch` と組み合わせると効果を発揮します。名前で分岐できるので、数値のままより読みやすくなります。
+
+<Run src="types/02-enums/switch-enum.cs" />
+
+この例では、同じ分岐を switch 式と switch 文で書いています。値を返すだけなら、式の方が短く書けます。
+switch 式の最後の `_ => throw ...` は、前に述べた「定義外の値が来る可能性」への備えです。
+enum に項目を足したとき、`switch` の更新を忘れると、実行時にここで例外が出て気づけます。
+
+## [Flags]: 複数の値を組み合わせる
+
+「読み取りと書き込みの両方を許可する」のように、複数の値を同時に持ちたいときは、`[Flags]` を付けた enum を使います。
+各項目の値を **2 のべき乗**(1、2、4、8…)にして、ビットの位置に割り当てるのがきまりです。
+
+| 項目 | 値 | 2 進数 |
+|---|---|---|
+| `Read` | 1 | `001` |
+| `Write` | 2 | `010` |
+| `Execute` | 4 | `100` |
+
+組み合わせるにはビット演算子を使います。
+
+- `a | b`: どちらかを含む(追加する)
+- `a & b`: 両方に含まれる(取り出す)
+- `a & ~b`: `b` を取り除く
+- `a.HasFlag(b)`: `b` を含むか調べる
+
+<Run src="types/02-enums/flags.cs" />
+
+`[Flags]` を付けておくと、表示が `Read, Write` のように名前の列挙になります。付けないと `3` と数値で出てしまいます。
+`None = 0` と、よく使う組み合わせの `All = Read | Write | Execute` を定義しておくのが定番です。
+
+:::caution
+`[Flags]` を付けても、値を 2 のべき乗にしてくれるわけではありません。
+`Read = 1, Write = 2, Execute = 3` のような値にすると、`Read | Write` と `Execute` が区別できなくなります。値の割り当ては自分で行います。
+:::
+
+## 文字列から enum へ変換する
+
+設定ファイルや入力された文字列から enum を作るには、`Enum.TryParse` を使います。`int.TryParse` と同じ形で、失敗しても例外にならず `false` を返します。
+
+<Run src="types/02-enums/parse.cs" />
+
+結果を見ると、次の点に気づきます。
+
+- 既定では大文字・小文字を区別する。`ignoreCase: true` を渡すと区別しない。
+- `"1"` のような数字の文字列も、対応する値に変換される。
+- `"99"` のように、定義にない数値でも `TryParse` は **成功** する。
+
+3 つ目は驚きやすい点です。「定義された名前だけを受け入れたい」場合は、成功後に `Enum.IsDefined` でも確かめます。
+
+## 演習
+
+<Exercise id="types-enum-1" title="季節を漢字一文字で表す" starter="types/02-enums/ex1.starter.cs" solution="types/02-enums/ex1.cs" hints={["`s switch { Season.Spring => \"花\", ... }` の形で書きます。", "最後に `_ => \"\"` を置くと、すべての値を網羅できます。"]}>
+`Describe` メソッドを switch 式で完成させてください。`Spring` は「花」、`Summer` は「海」、`Autumn` は「月」、`Winter` は「雪」を返します。
+
+期待される出力:
+
+```text
+Spring: 花
+Summer: 海
+Autumn: 月
+Winter: 雪
+```
+</Exercise>
+
+<Exercise id="types-enum-2" title="文字装飾のフラグを操作する" starter="types/02-enums/ex2.starter.cs" solution="types/02-enums/ex2.cs" hints={["追加は `style |= Style.Bold | Style.Underline;` のように書きます。", "取り除くには `style &= ~Style.Italic;` を使います。"]}>
+`Style` の変数に、`Bold` と `Underline` を追加してください。続けて `Italic` を追加し、すぐに取り除きます。
+
+期待される出力:
+
+```text
+Bold, Underline
+Bold を含む: True
+Italic を含む: False
+```
+</Exercise>
+
+<Exercise id="types-enum-3" title="文字列を優先度に変換する" starter="types/02-enums/ex3.starter.cs" solution="types/02-enums/ex3.cs" hints={["`Enum.TryParse(text, ignoreCase: true, out Priority p)` を `if` の条件にします。", "数値は `(int)p` で取り出せます。"]}>
+`inputs` の各文字列を、大文字・小文字を区別せずに `Priority` へ変換してください。成功したら `入力 -> 名前(数値)`、失敗したら `入力 -> 不明` と表示します。
+
+期待される出力:
+
+```text
+High -> High(10)
+low -> Low(1)
+Urgent -> 不明
+Normal -> Normal(5)
+```
+</Exercise>
+
+## 知識チェック
+
+<Quiz id="types-enum-quiz" questions={[
+  { q: "次の enum で、`Cherry` の値はいくつですか。\n`enum Fruit { Apple, Banana = 5, Cherry }`", choices: ["2", "5", "6", "7"], answer: 2, explain: "値を書かない項目は、直前の値に 1 を足した値になります。`Banana` が 5 なので `Cherry` は 6 です。" },
+  { q: "`(Weekday)42` のように、定義にない数値を enum にキャストするとどうなりますか。", choices: ["コンパイルエラーになる", "実行時に例外が出る", "エラーにならず、そのまま 42 を持つ値になる"], answer: 2, explain: "キャストは検査されません。範囲を確かめたいなら `Enum.IsDefined` を使います。" },
+  { q: "`[Flags]` の enum で、`Read | Write` から `Write` だけを取り除く式はどれですか。", choices: ["`p & ~Permission.Write`", "`p | ~Permission.Write`", "`p - Permission.Write`", "`p ^ Permission.Read`"], answer: 0, explain: "`~` でビットを反転し、`&` で重ねると、その項目だけが消えます。`|` は追加、`-` は enum では使えません。" },
+  { q: "`Enum.TryParse<Color>(\"99\", out var c)` の結果はどうなりますか。", choices: ["`false` を返す", "`true` を返し、`c` は 99 に相当する値になる", "例外が発生する"], answer: 1, explain: "数字の文字列は、定義にない値でも成功します。名前だけを受け入れたいなら、`Enum.IsDefined` でも確かめます。" },
+  { q: "`[Flags]` を付ける enum の項目の値として、適切な並びはどれですか。", choices: ["1, 2, 3, 4", "1, 2, 4, 8", "0, 1, 2, 3"], answer: 1, explain: "ビットの位置ごとに割り当てるため、2 のべき乗にします。1, 2, 3 では 1|2 と 3 が区別できません。" }
+]} />
+
+## まとめ
+
+<Summary>
+
+- `enum` は選択肢に名前を付ける値型で、中身は整数。表示すると名前が出る。
+- `(int)x` と `(Weekday)n` で相互変換できるが、後者は範囲を検査しない。必要なら `Enum.IsDefined`。
+- `switch` 式と組み合わせると、名前で読みやすく分岐できる。最後に `_` を置いて定義外にも備える。
+- `[Flags]` の enum は値を 2 のべき乗にし、`|` で追加、`& ~` で削除、`HasFlag` で判定する。
+- 文字列からの変換は `Enum.TryParse`。`ignoreCase` で大文字・小文字を無視でき、数字の文字列も通る点に注意。
+
+</Summary>

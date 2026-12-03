@@ -1,0 +1,22 @@
+Employee[] staff = [new FullTime("佐藤", 300000), new PartTime("鈴木", 1000, 80)];
+
+foreach (Employee e in staff)
+{
+    Console.WriteLine($"{e.Name}: {e.Pay()}");
+}
+
+abstract class Employee(string name)
+{
+    public string Name { get; } = name;
+    public abstract int Pay();
+}
+
+class FullTime(string name, int monthly) : Employee(name)
+{
+    public override int Pay() => monthly;
+}
+
+class PartTime(string name, int hourly, int hours) : Employee(name)
+{
+    public override int Pay() => hourly * hours;
+}

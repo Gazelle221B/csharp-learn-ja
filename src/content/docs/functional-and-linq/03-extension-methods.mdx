@@ -1,0 +1,205 @@
+---
+title: 拡張メソッド
+description: 既存の型にメソッドを後から足す拡張メソッドと、C# 14 の extension ブロック(拡張プロパティ)を学びます。
+sidebar:
+  order: 3
+module:
+  minutes: 25
+  level: 中級
+  objectives:
+    - this 引数を使った拡張メソッドを書いて呼び出せる
+    - ジェネリックな拡張メソッドを IEnumerable<T> などに足せる
+    - 同名のインスタンスメソッドが優先されることを説明できる
+    - C# 14 の extension ブロックで、拡張プロパティと static な拡張を書ける
+    - 拡張メソッドを乱用しない判断基準を持てる
+  prerequisites:
+    - "[デリゲートとラムダ式](../01-delegates-and-lambdas/)"
+    - "[静的メンバー](../../oop/04-static/)"
+---
+import { Run, Exercise, Quiz, Summary } from '../../../components';
+
+`"abc".ToUpper()` のように、文字列には便利なメソッドが最初から付いています。でも、「もう 1 つ、こんなメソッドがほしい」と思ったとき、`string` クラスの中身は書き換えられません。
+拡張メソッド(extension method)を使うと、自分で作れない型にも、まるで元からあったようにメソッドを足せます。
+LINQ の `Where` や `Select` も、実は `IEnumerable<T>` に足された拡張メソッドです。このモジュールで仕組みを知ると、次のモジュール以降の理解が楽になります。
+
+## 拡張メソッドを書く
+
+拡張メソッドは、次の 3 つの条件で書きます。
+
+- `static` クラスの中に書く
+- `static` メソッドにする
+- 最初の引数に `this` を付ける。この引数の型が、メソッドを足す対象の型
+
+<Run src="functional-and-linq/03-extension-methods/classic.cs" />
+
+`public static string Shout(this string s)` を定義すると、`"hello".Shout()` と書けます。コンパイラはこの呼び出しを、`StringExtensions.Shout("hello")` という通常の static メソッド呼び出しに書き換えます。
+実行結果の `Repeat` の 2 行は、どちらも同じ意味です。
+
+もう 1 つ注目してほしいのは、`nothing.OrDefault("(なし)")` です。`nothing` は `null` なのに、`NullReferenceException` になりません。拡張メソッドの実体は static メソッドで、`null` が引数として渡されるだけだからです。この性質を、`null` の扱いを楽にするために使うこともあります。
+
+:::note
+拡張メソッドを呼ぶには、定義したクラスが呼び出し側から見えている必要があります。クラスが別の名前空間にあるなら、`using` でその名前空間を取り込んでください。見えていないと、メソッドが「存在しない」というエラーになります。
+:::
+
+## 型引数を持つ拡張メソッド
+
+拡張メソッドもジェネリックにできます。`IEnumerable<T>` に足せば、配列にも `List<T>` にも、その他あらゆるコレクションに使えます。
+
+<Run src="functional-and-linq/03-extension-methods/generic-ext.cs" />
+
+`CountIf<T>` は、`Func<T, bool>` を受け取る述語の形でした。前のモジュールで学んだデリゲートと組み合わせると、このように汎用的な部品が作れます。
+LINQ の正体は、まさにこの形の拡張メソッドの集まりです。次のモジュールで、`Where` や `Count` を使いこなします。
+
+## 優先順位と、拡張メソッドの限界
+
+拡張メソッドは、あくまで「呼び出し側の書き方を便利にする仕組み」です。型の中身が変わるわけではありません。
+
+- `private` なメンバーには触れない(外から見えるメンバーだけを使える)
+- 同じ名前・同じ引数のインスタンスメソッドがあれば、そちらが優先される
+- フィールドやイベントは足せない
+
+<Run src="functional-and-linq/03-extension-methods/priority.cs" />
+
+`greeter.Hello()` は、拡張メソッドと同じ形のインスタンスメソッドがあるので、インスタンスメソッドが呼ばれます。拡張メソッドは黙って無視されます。
+一方、`greeter.Hello("世界")` は、引数が合うインスタンスメソッドがないので拡張メソッドが呼ばれます。
+
+:::caution
+元の型に同じ形のメソッドが後から追加されると、拡張メソッドは呼ばれなくなり、動作が静かに変わることがあります。警告も出ません。既存の型に似た名前のメソッドを足すときは、特に注意してください。
+:::
+
+## C# 14 の extension ブロック
+
+C# 14 では、`extension` ブロックという新しい書き方が使えるようになりました。従来の書き方では拡張メソッドしか足せませんでしたが、この書き方を使うと、拡張プロパティも足せます。
+
+ブロックの先頭に、足す対象の型と、その値を受け取る名前を `extension(string s)` のように書きます。ブロックの中のメンバーは、通常のインスタンスメンバーと同じ見た目で書き、`s` を受け手として使います。
+
+<Run src="functional-and-linq/03-extension-methods/extension-block.cs" />
+
+`IsBlank` と `WordCount` が、拡張プロパティです。`title.IsBlank` のように、カッコなしで読み出します。`Shout()` は、`this` 引数を使った従来の書き方と同じ意味の拡張メソッドを、ブロックの中に書いたものです。
+
+拡張プロパティには、制限があります。
+
+- 値を保存するフィールドは持てないので、計算で値を返すプロパティになる
+- 使えるのは、対象の型の公開メンバーだけ
+
+### 型そのものへの static な拡張
+
+受け手の名前を書かず、型だけを `extension(int)` のように書くと、その型の static メンバーとして足せます。ジェネリックな型には、型引数を付けて `extension<T>(List<T> list)` と書きます。
+
+<Run src="functional-and-linq/03-extension-methods/extension-static.cs" />
+
+`int.Squares(4)` や `string.Dash` のように、型の名前に続けて呼び出せます。型引数が必要なときは、`extension<T>(List<T> list)` のように、ブロックの先頭に書きます。
+
+:::caution
+`extension` ブロックは C# 14 の機能で、.NET 10 SDK 以降が必要です。古い SDK では、`extension` が解釈されずにコンパイルエラーになります。従来の `this` 引数の書き方も引き続き使えるので、チームの SDK が古いうちはそちらを使ってください。
+:::
+
+## 乱用しない
+
+拡張メソッドは便利ですが、次のような使い方は避けましょう。
+
+- **何にでも足す**: `object` や `string` に、特定の用途だけのメソッドを足すと、候補一覧が散らかる。そのアプリでしか使わないなら、普通の static メソッドで十分
+- **似た名前を足す**: 標準のメソッドと紛らわしい名前にしない
+- **副作用が大きい**: `s.Save()` のように、見た目から想像できない処理(ファイル書き込みなど)を隠さない
+
+迷ったら、「呼び出しが読みやすくなるか」を基準にします。`text.Truncate(10)` のように、受け手を加工して返す小さな処理は向いています。
+自分のクラスなら、まずそのクラスの中にメソッドを書けないか考えてください。拡張メソッドは、自分で書き換えられない型(標準ライブラリなど)に足すための道具です。
+
+## 演習
+
+<Exercise
+  id="fl-ext-1"
+  title="偶数かどうかを調べる"
+  starter="functional-and-linq/03-extension-methods/ex1.starter.cs"
+  solution="functional-and-linq/03-extension-methods/ex1.cs"
+  hints={["this int n の形で、最初の引数に this を付けます。", "n % 2 == 0 を返します。"]}
+>
+`int` に、偶数なら `true` を返す拡張メソッド `IsEven` を足してください(`this` 引数を使う書き方)。
+
+```text
+True
+False
+True
+```
+</Exercise>
+
+<Exercise
+  id="fl-ext-2"
+  title="長い文字列を切り詰める"
+  starter="functional-and-linq/03-extension-methods/ex2.starter.cs"
+  solution="functional-and-linq/03-extension-methods/ex2.cs"
+  hints={["s.Length が maxLength 以下なら、そのまま返します。", "それ以外は s.Substring(0, maxLength) + \"...\" を返します。"]}
+>
+`string` の拡張メソッド `Truncate(maxLength)` を書いてください。`maxLength` 文字を超えるときは、先頭 `maxLength` 文字の後ろに `...` を付けて返し、超えないときはそのまま返します。
+
+```text
+こんにちは...
+短い
+12345
+```
+</Exercise>
+
+<Exercise
+  id="fl-ext-3"
+  title="回文を判定する拡張プロパティ"
+  starter="functional-and-linq/03-extension-methods/ex3.starter.cs"
+  solution="functional-and-linq/03-extension-methods/ex3.cs"
+  hints={["extension(string s) のブロックの中に、プロパティを書きます。", "s.SequenceEqual(s.Reverse()) で、前から読んだ並びと後ろから読んだ並びを比べられます。"]}
+>
+`extension` ブロックを使って、`string` に拡張プロパティ `IsPalindrome` を足してください。前から読んでも後ろから読んでも同じ文字列(回文)なら `true` です。空文字列は回文として扱います。
+
+```text
+True
+False
+True
+```
+</Exercise>
+
+## 知識チェック
+
+<Quiz
+  id="fl-ext-quiz"
+  questions={[
+    {
+      q: "拡張メソッドを定義するために必要な条件はどれですか。",
+      choices: ["`static` クラスの `static` メソッドで、最初の引数に `this` を付ける", "対象の型を継承したクラスにメソッドを書く", "対象の型に `partial` を付けて、メソッドを追加する"],
+      answer: 0,
+      explain: "拡張メソッドは、元の型を変更せずに static メソッドとして書きます。継承や `partial` は、別の仕組みです。"
+    },
+    {
+      q: "クラスに `Hello()` というインスタンスメソッドがあり、同じ形の拡張メソッド `Hello()` もあるとき、`obj.Hello()` はどちらが呼ばれますか。",
+      choices: ["拡張メソッド", "インスタンスメソッド", "あいまいでコンパイルエラーになる"],
+      answer: 1,
+      explain: "同じ形なら、インスタンスメソッドが優先されます。拡張メソッドは黙って無視され、エラーにもなりません。"
+    },
+    {
+      q: "`string? s = null;` のとき、`s.IsNullOrBlankExt()`(拡張メソッド)を呼ぶとどうなりますか。",
+      choices: ["常に `NullReferenceException` になる", "コンパイルエラーになる", "メソッドは呼ばれ、`s` が `null` として渡される"],
+      answer: 2,
+      explain: "拡張メソッドの実体は static メソッドなので、`null` も引数としてそのまま渡されます。`null` を想定していれば、例外にはなりません。"
+    },
+    {
+      q: "C# 14 の `extension` ブロックで新しくできるようになったことはどれですか。",
+      choices: ["拡張プロパティを定義する", "元の型の `private` フィールドを読む", "元の型にインスタンスフィールドを追加する"],
+      answer: 0,
+      explain: "拡張プロパティが新しく追加されました。`private` メンバーへのアクセスや、フィールドの追加はできません。"
+    },
+    {
+      q: "拡張メソッドの使い方として、望ましいのはどれですか。",
+      choices: ["`object` に、アプリ固有の処理を大量に足す", "自分のクラスの機能を、わざと拡張メソッドで書く", "標準ライブラリの型に、受け手を加工する小さな処理を足す"],
+      answer: 2,
+      explain: "自分のクラスなら中にメソッドを書けるので、拡張メソッドにする理由が薄いです。`object` のような広い型に足すと、候補が散らかります。"
+    }
+  ]}
+/>
+
+## まとめ
+
+<Summary>
+- 拡張メソッドは、`static` クラスの `static` メソッドの最初の引数に `this` を付けて書き、既存の型に後からメソッドを足せる
+- 実体は通常の static メソッド呼び出しで、`private` メンバーには触れず、`null` の受け手でも呼ばれる
+- 同じ形のインスタンスメソッドがあると、そちらが優先される。拡張メソッドは黙って無視される
+- LINQ は `IEnumerable<T>` への拡張メソッドの集まり。ジェネリックな拡張メソッドは、あらゆるコレクションに使える
+- C# 14 の `extension(型 名前) { … }` ブロックでは、拡張プロパティや static な拡張も書ける。.NET 10 SDK が必要
+- 自分で書き換えられる型には使わず、読みやすくなる小さな処理にとどめる
+</Summary>

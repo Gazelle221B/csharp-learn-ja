@@ -1,0 +1,766 @@
+---
+title: 有機的なばらつき
+description: フラクタルに、色のグラデーション、葉、たるみ、さまざまな回転を加え、自然な見た目にします。
+sidebar:
+  order: 7
+module:
+  minutes: 60
+  level: 上級
+  objectives:
+    - レベルごとの色を、Gradient とシェーダーの instance ID から決められる
+    - ヴァイル数列(Weyl sequence)で、ばらつきのある値を作れる
+    - 外積と四元数で、部品が重力でたるむ回転を計算できる
+    - 部品ごとに乱数で決めた値を、Job の中で使える
+  prerequisites:
+    - "[Jobs(ジョブ)](../06-jobs/)"
+---
+import { Steps } from '@astrojs/starlight/components';
+import { Quiz, Summary } from '../../../../components';
+
+:::note[出典とライセンス]
+このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Organic Variety](https://catlikecoding.com/unity/tutorials/basics/organic-variety/)」を日本語に翻案し、Unity 6 向けに更新したものです。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点: 日本語への翻案、Unity 6 対応、学習目標・確認問題の追加、構成の調整。このページも CC BY-NC-SA 4.0 で提供します。
+:::
+
+前回のフラクタルは、整っているぶん、機械的に見えます。この回では、**色**、**葉**、**重力によるたるみ**、**ばらばらな回転** を加えて、植物のような見た目に近づけます。これらは、ゲームでも「同じものを大量に置くが、全部同じには見せたくない」ときによく使う考え方です。
+
+:::note[Unity 6 での変更]
+- Surface Shader と Shader Graph の両方を使う原文を、URP 用の手書き HLSL シェーダー 1 本に整理しました。色の計算は、シェーダーの中の `GetFractalColor` 関数にまとめています。
+- 色の `alpha` を「なめらかさ(smoothness)」に使う仕組みは、簡単な Blinn-Phong のハイライトで表現しました。
+- 描画、Burst、Mathematics は前回と同じ API です。`UnityEngine.Random` と `Unity.Mathematics.Random` が名前で衝突するので、`using Random = UnityEngine.Random;` と書きます。
+:::
+
+この回のコードは、前回の `Fractal` を拡張したものです。完成版は `unity/Assets/Basics/07-organic-variety/` にあります。
+
+## 色を深さで変える
+
+### レベルごとのグラデーション
+
+深さによって色を変えるには、レベルごとにマテリアルのプロパティを書き換えます。前回、レベルごとに `RenderMeshPrimitives` を 1 回呼んでいたので、その直前に色を設定します。
+
+```csharp
+float gradientInterpolator = i / (matricesBuffers.Length - 2f);
+Color colorA = gradientA.Evaluate(gradientInterpolator);
+```
+
+- `Gradient` は、インスペクターで色を編集できる型です。`Evaluate(t)` は、0〜1 の位置の色を返します。
+- `i / (レベル数 - 2f)` で、0〜1 に直します。`float` で割るのが重要です。`int` 同士だと、`1 / 3` が 0 になり、中間の色が出ません。
+- 引く数が 2 なのは、最後のレベル(葉)を別扱いにするためです(後述)。そのため、**深さの下限を 3 に上げます**(`[Range(3, 8)]`)。2 では、割る数が 0 になります。
+
+### instance ID で個体差を作る
+
+レベルごとの 1 色では、まだ単調です。**同じレベルの中でも、部品ごとに色を変える** には、シェーダーの `unity_InstanceID`(インスタンス番号)を使います。番号から色を作るので、CPU から色を送る必要がありません。
+
+素直に考えると「番号 % 何か」ですが、周期的な縞ができます。そこで、**ヴァイル数列**(Weyl sequence)を使います。
+
+```
+値 = frac(番号 × 係数 + ずらし)      frac は小数部分だけを取り出す関数
+```
+
+係数が無理数に近いと、番号が 1 つ進むごとに値が黄金比のようにばらけ、全体が均等に散ります。C# 側でレベルごとに乱数の係数とずらしを作り、`Vector4` にまとめて渡します。
+
+```csharp
+sequenceNumbers[i] = new Vector4(Random.value, Random.value);
+```
+
+### 2 つのグラデーション
+
+さらに、2 つのグラデーション A と B を用意します。数列の値が、2 つの間の補間(`lerp`)の係数になります。
+
+```hlsl
+float4 GetFractalColor ()
+{
+#if defined(UNITY_PROCEDURAL_INSTANCING_ENABLED)
+    return lerp(
+        _ColorA, _ColorB,
+        frac(unity_InstanceID * _SequenceNumbers.x + _SequenceNumbers.y)
+    );
+#else
+    return _FallbackColor;
+#endif
+}
+```
+
+この関数は頂点シェーダーで呼んで、結果をフラグメントシェーダーに渡します。インスタンシングを使わない描画では `unity_InstanceID` がないので、`_FallbackColor` を返す枝を残します。
+
+## 葉を作る
+
+最深のレベルは、枝の先なので「葉」として扱います。専用の 2 色と、専用のメッシュを持たせます(葉はいちばん数が多いので、軽いメッシュ(立方体など)にすると、体感できるほど速くなります)。
+
+```csharp
+if (i == leafIndex)
+{
+    colorA = leafColorA;
+    colorB = leafColorB;
+    instanceMesh = leafMesh;
+}
+else
+{
+    float gradientInterpolator = i / (matricesBuffers.Length - 2f);
+    colorA = gradientA.Evaluate(gradientInterpolator);
+    colorB = gradientB.Evaluate(gradientInterpolator);
+    instanceMesh = mesh;
+}
+```
+
+色の `alpha` は、**なめらかさ**として使います。シェーダーで `smoothness = color.a` とし、ハイライトの大きさと強さを決めます。幹はなめらかに(alpha 高め)、葉はつやを抑えて(alpha 低め)すると、それらしく見えます。
+
+## たるみ
+
+枝が重力でたわむ表現を、部品の向きを少し下に回すことで作ります。
+
+### たるみの軸
+
+部品の「上」は、親の向きと自分の `rotation` から決まります。
+
+```csharp
+float3 upAxis = mul(mul(parent.worldRotation, part.rotation), up());
+```
+
+世界の上 `up()` と `upAxis` の **外積** は、両方に垂直なベクトルで、長さが 2 つのなす角の `sin` に等しくなります(単位ベクトルのとき)。
+
+- `upAxis` が真上: 外積の長さ 0(たるまない)。
+- `upAxis` が真横: 外積の長さ 1(最もたるむ)。
+
+この外積をたるみの回転軸にし、**長さをたるみの強さ** として使います。真横を向いた部品は大きく、真上に近い部品はほとんど動きません。
+
+```csharp
+float3 sagAxis = cross(up(), upAxis);
+float sagMagnitude = length(sagAxis);
+```
+
+### たるみの適用
+
+長さが 0 のときは、軸を決められず、0 で割ってしまうので、場合分けします。
+
+```csharp
+quaternion baseRotation;
+if (sagMagnitude > 0f)
+{
+    sagAxis /= sagMagnitude;   // 長さ 1 に正規化
+    quaternion sagRotation =
+        quaternion.AxisAngle(sagAxis, part.maxSagAngle * sagMagnitude);
+    baseRotation = mul(sagRotation, parent.worldRotation);
+}
+else
+{
+    baseRotation = parent.worldRotation;
+}
+```
+
+`AxisAngle(軸, 角度)` は、軸まわりの回転です。たるみは **親の回転に先に掛けておき**、その上に自分の `rotation` と自転を重ねます。
+
+```csharp
+part.worldRotation = mul(
+    baseRotation,
+    mul(part.rotation, quaternion.RotateY(part.spinAngle))
+);
+```
+
+### 位置の決め方の変更
+
+たるませると、親から見た子の位置の方向が変わります。前回の `direction` 配列は使えなくなります。そこで、**部品は、いつも自分の「上」の方向にずらす** ことにします。向きの違いは、`rotation` が表しています。
+
+```csharp
+part.worldPosition =
+    parent.worldPosition +
+    mul(part.worldRotation, float3(0f, 1.5f * scale, 0f));
+```
+
+`FractalPart` から `direction` を取り除き、代わりに `maxSagAngle`、`spinVelocity` を足します。
+
+```csharp
+struct FractalPart
+{
+    public float3 worldPosition;
+    public quaternion rotation, worldRotation;
+    public float maxSagAngle, spinAngle, spinVelocity;
+}
+```
+
+最大角は、部品ごとに、範囲内の乱数で決めます(`Random.Range(maxSagAngleA, maxSagAngleB)`)。揃っていないほうが自然です。
+
+## 回転にばらつきを付ける
+
+### 速さを変える
+
+回転の速さも、部品ごとに乱数にします。全部が同じ角速度だと、1 つの形が回っているように見えます。`spinVelocity` に、`Random.Range(spinSpeedA, spinSpeedB)` の値(度 / 秒)をラジアンに直して持たせます。Job 側は、共通の `spinAngleDelta` ではなく、`deltaTime` を受け取って、部品ごとに掛けます。
+
+```csharp
+part.spinAngle += part.spinVelocity * deltaTime;
+```
+
+### 逆回転
+
+方向も変えるため、一定の確率(`reverseSpinChance`)で、速さの符号を反転します。
+
+```csharp
+spinVelocity =
+    (Random.value < reverseSpinChance ? -1f : 1f) *
+    radians(Random.Range(spinSpeedA, spinSpeedB))
+```
+
+親と子で逆向きの回転が打ち消し合うと、動かないように見える部品が出ることがあります。自然なので、そのままで構いません。
+
+## 完成形
+
+C# の `Fractal` は次のとおりです。乱数は **メインスレッドの `OnEnable`(`CreatePart`)で決めて、構造体に入れておく** のがポイントです。Burst の Job の中では、`UnityEngine.Random` を使えません。
+
+```csharp title="Assets/Basics/07-organic-variety/Scripts/Fractal.cs"
+using Unity.Burst;
+using Unity.Collections;
+using Unity.Jobs;
+using Unity.Mathematics;
+using UnityEngine;
+
+using static Unity.Mathematics.math;
+using Random = UnityEngine.Random;
+
+namespace CatlikeBasics.OrganicVariety
+{
+    public class Fractal : MonoBehaviour
+    {
+        // 向きは親から見た「上」に統一したので、direction は不要になった。
+        // 代わりに、たるみの最大角度と自転の速さを部品ごとに持つ
+        struct FractalPart
+        {
+            public float3 worldPosition;
+            public quaternion rotation, worldRotation;
+            public float maxSagAngle, spinAngle, spinVelocity;
+        }
+
+        [BurstCompile(FloatPrecision.Standard, FloatMode.Fast, CompileSynchronously = true)]
+        struct UpdateFractalLevelJob : IJobFor
+        {
+            public float deltaTime;
+            public float scale;
+
+            [ReadOnly]
+            public NativeArray<FractalPart> parents;
+
+            public NativeArray<FractalPart> parts;
+
+            [WriteOnly]
+            public NativeArray<float3x4> matrices;
+
+            public void Execute(int i)
+            {
+                FractalPart parent = parents[i / 5];
+                FractalPart part = parts[i];
+                part.spinAngle += part.spinVelocity * deltaTime;
+
+                // 親の向きで見た、この部品の「上」(ワールド座標)
+                float3 upAxis = mul(mul(parent.worldRotation, part.rotation), up());
+
+                // ワールドの上方向と upAxis の外積が、たるみの回転軸。
+                // 真上を向いていれば長さ 0、真横なら長さ 1
+                float3 sagAxis = cross(up(), upAxis);
+                float sagMagnitude = length(sagAxis);
+
+                quaternion baseRotation;
+                if (sagMagnitude > 0f)
+                {
+                    sagAxis /= sagMagnitude;
+                    quaternion sagRotation =
+                        quaternion.AxisAngle(sagAxis, part.maxSagAngle * sagMagnitude);
+                    baseRotation = mul(sagRotation, parent.worldRotation);
+                }
+                else
+                {
+                    // 真上を向いているときは、たるませない
+                    baseRotation = parent.worldRotation;
+                }
+
+                part.worldRotation = mul(
+                    baseRotation,
+                    mul(part.rotation, quaternion.RotateY(part.spinAngle))
+                );
+                // 自分の「上」へ、スケールに応じた距離だけ離れた位置が中心になる
+                part.worldPosition =
+                    parent.worldPosition +
+                    mul(part.worldRotation, float3(0f, 1.5f * scale, 0f));
+                parts[i] = part;
+
+                float3x3 r = float3x3(part.worldRotation) * scale;
+                matrices[i] = float3x4(r.c0, r.c1, r.c2, part.worldPosition);
+            }
+        }
+
+        static readonly quaternion[] childRotations =
+        {
+            quaternion.identity,
+            quaternion.RotateZ(-0.5f * PI), quaternion.RotateZ(0.5f * PI),
+            quaternion.RotateX(0.5f * PI), quaternion.RotateX(-0.5f * PI)
+        };
+
+        static readonly int
+            colorAId = Shader.PropertyToID("_ColorA"),
+            colorBId = Shader.PropertyToID("_ColorB"),
+            matricesId = Shader.PropertyToID("_Matrices"),
+            sequenceNumbersId = Shader.PropertyToID("_SequenceNumbers");
+
+        static MaterialPropertyBlock propertyBlock;
+
+        [SerializeField, Range(3, 8)]
+        int depth = 4;
+
+        [SerializeField]
+        Mesh mesh = default, leafMesh = default;
+
+        [SerializeField]
+        Material material = default;
+
+        [SerializeField]
+        Gradient gradientA = default, gradientB = default;
+
+        [SerializeField]
+        Color leafColorA = default, leafColorB = default;
+
+        [SerializeField, Range(0f, 90f)]
+        float maxSagAngleA = 15f, maxSagAngleB = 25f;
+
+        [SerializeField, Range(0f, 90f)]
+        float spinSpeedA = 20f, spinSpeedB = 25f;
+
+        [SerializeField, Range(0f, 1f)]
+        float reverseSpinChance = 0.25f;
+
+        NativeArray<FractalPart>[] parts;
+        NativeArray<float3x4>[] matrices;
+        ComputeBuffer[] matricesBuffers;
+        Vector4[] sequenceNumbers;
+
+        void OnEnable()
+        {
+            parts = new NativeArray<FractalPart>[depth];
+            matrices = new NativeArray<float3x4>[depth];
+            matricesBuffers = new ComputeBuffer[depth];
+            sequenceNumbers = new Vector4[depth];
+            int stride = 12 * 4;
+            for (int i = 0, length = 1; i < parts.Length; i++, length *= 5)
+            {
+                parts[i] = new NativeArray<FractalPart>(length, Allocator.Persistent);
+                matrices[i] = new NativeArray<float3x4>(length, Allocator.Persistent);
+                matricesBuffers[i] = new ComputeBuffer(length, stride);
+                // x = 掛ける数、y = ずらす量。レベルごとに別の値にして、色の並びを変える
+                sequenceNumbers[i] = new Vector4(Random.value, Random.value);
+            }
+
+            parts[0][0] = CreatePart(0);
+            for (int li = 1; li < parts.Length; li++)
+            {
+                NativeArray<FractalPart> levelParts = parts[li];
+                for (int fpi = 0; fpi < levelParts.Length; fpi += 5)
+                {
+                    for (int ci = 0; ci < 5; ci++)
+                    {
+                        levelParts[fpi + ci] = CreatePart(ci);
+                    }
+                }
+            }
+
+            propertyBlock ??= new MaterialPropertyBlock();
+        }
+
+        void OnDisable()
+        {
+            for (int i = 0; i < matricesBuffers.Length; i++)
+            {
+                matricesBuffers[i].Release();
+                parts[i].Dispose();
+                matrices[i].Dispose();
+            }
+
+            parts = null;
+            matrices = null;
+            matricesBuffers = null;
+            sequenceNumbers = null;
+        }
+
+        void OnValidate()
+        {
+            if (parts != null && enabled)
+            {
+                OnDisable();
+                OnEnable();
+            }
+        }
+
+        FractalPart CreatePart(int childIndex) => new FractalPart
+        {
+            maxSagAngle = radians(Random.Range(maxSagAngleA, maxSagAngleB)),
+            rotation = childRotations[childIndex],
+            spinVelocity =
+                (Random.value < reverseSpinChance ? -1f : 1f) *
+                radians(Random.Range(spinSpeedA, spinSpeedB))
+        };
+
+        void Update()
+        {
+            float deltaTime = Time.deltaTime;
+
+            FractalPart rootPart = parts[0][0];
+            rootPart.spinAngle += rootPart.spinVelocity * deltaTime;
+            rootPart.worldRotation = mul(
+                transform.rotation,
+                mul(rootPart.rotation, quaternion.RotateY(rootPart.spinAngle))
+            );
+            rootPart.worldPosition = transform.position;
+            parts[0][0] = rootPart;
+
+            float objectScale = transform.lossyScale.x;
+            float3x3 r = float3x3(rootPart.worldRotation) * objectScale;
+            matrices[0][0] = float3x4(r.c0, r.c1, r.c2, rootPart.worldPosition);
+
+            float scale = objectScale;
+            JobHandle jobHandle = default;
+            for (int li = 1; li < parts.Length; li++)
+            {
+                scale *= 0.5f;
+                jobHandle = new UpdateFractalLevelJob
+                {
+                    deltaTime = deltaTime,
+                    scale = scale,
+                    parents = parts[li - 1],
+                    parts = parts[li],
+                    matrices = matrices[li]
+                }.ScheduleParallel(parts[li].Length, 5, jobHandle);
+            }
+            jobHandle.Complete();
+
+            var bounds = new Bounds(rootPart.worldPosition, 3f * objectScale * Vector3.one);
+            int leafIndex = matricesBuffers.Length - 1;
+            for (int i = 0; i < matricesBuffers.Length; i++)
+            {
+                ComputeBuffer buffer = matricesBuffers[i];
+                buffer.SetData(matrices[i]);
+
+                Color colorA, colorB;
+                Mesh instanceMesh;
+                if (i == leafIndex)
+                {
+                    // 最深のレベルは「葉」。専用の色とメッシュを使う
+                    colorA = leafColorA;
+                    colorB = leafColorB;
+                    instanceMesh = leafMesh;
+                }
+                else
+                {
+                    // グラデーションは葉を除いたレベルに広げる (0〜1)
+                    float gradientInterpolator = i / (matricesBuffers.Length - 2f);
+                    colorA = gradientA.Evaluate(gradientInterpolator);
+                    colorB = gradientB.Evaluate(gradientInterpolator);
+                    instanceMesh = mesh;
+                }
+
+                propertyBlock.SetColor(colorAId, colorA);
+                propertyBlock.SetColor(colorBId, colorB);
+                propertyBlock.SetVector(sequenceNumbersId, sequenceNumbers[i]);
+                propertyBlock.SetBuffer(matricesId, buffer);
+
+                var renderParams = new RenderParams(material)
+                {
+                    worldBounds = bounds,
+                    matProps = propertyBlock
+                };
+                Graphics.RenderMeshPrimitives(renderParams, instanceMesh, 0, buffer.count);
+            }
+        }
+    }
+}
+```
+
+シェーダーは次のとおりです。
+
+```hlsl title="Assets/Basics/07-organic-variety/Shaders/FractalURP.shader"
+// URP 向けの手書き HLSL シェーダー。
+// 変換行列は StructuredBuffer から、色は instance ID から作る (2 つのグラデーションの補間)。
+// 色の alpha は「なめらかさ (smoothness)」として使う。
+Shader "Basics/OrganicVariety/Fractal"
+{
+    Properties
+    {
+        // インスタンスを使わない場合 (通常の描画) の予備の色
+        _FallbackColor ("Fallback Color", Color) = (1, 1, 1, 0.5)
+    }
+
+    SubShader
+    {
+        Tags
+        {
+            "RenderType" = "Opaque"
+            "RenderPipeline" = "UniversalPipeline"
+            "Queue" = "Geometry"
+        }
+
+        HLSLINCLUDE
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+
+        CBUFFER_START(UnityPerMaterial)
+            float4 _FallbackColor;
+            float4 _ColorA, _ColorB;
+            float4 _SequenceNumbers;
+        CBUFFER_END
+
+        #if defined(UNITY_PROCEDURAL_INSTANCING_ENABLED)
+            struct FractalMatrix
+            {
+                float3 c0, c1, c2, c3;
+            };
+            StructuredBuffer<FractalMatrix> _Matrices;
+        #endif
+
+        void ConfigureProcedural ()
+        {
+        #if defined(UNITY_PROCEDURAL_INSTANCING_ENABLED)
+            FractalMatrix m = _Matrices[unity_InstanceID];
+
+            unity_ObjectToWorld = float4x4(
+                float4(m.c0.x, m.c1.x, m.c2.x, m.c3.x),
+                float4(m.c0.y, m.c1.y, m.c2.y, m.c3.y),
+                float4(m.c0.z, m.c1.z, m.c2.z, m.c3.z),
+                float4(0.0, 0.0, 0.0, 1.0)
+            );
+
+            float3x3 r = float3x3(m.c0, m.c1, m.c2);
+            r /= dot(m.c0, m.c0);
+            float3 t = mul(r, m.c3);
+            unity_WorldToObject = float4x4(
+                float4(r._m00_m01_m02, -t.x),
+                float4(r._m10_m11_m12, -t.y),
+                float4(r._m20_m21_m22, -t.z),
+                float4(0.0, 0.0, 0.0, 1.0)
+            );
+        #endif
+        }
+
+        // instance ID から色を決める。ヴァイル数列: frac(ID * 係数 + ずらし)
+        float4 GetFractalColor ()
+        {
+        #if defined(UNITY_PROCEDURAL_INSTANCING_ENABLED)
+            float4 color = lerp(
+                _ColorA, _ColorB,
+                frac(unity_InstanceID * _SequenceNumbers.x + _SequenceNumbers.y)
+            );
+            return color;
+        #else
+            return _FallbackColor;
+        #endif
+        }
+        ENDHLSL
+
+        Pass
+        {
+            Name "ForwardLit"
+            Tags { "LightMode" = "UniversalForward" }
+
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma multi_compile_instancing
+            #pragma instancing_options assumeuniformscaling procedural:ConfigureProcedural
+            #pragma editor_sync_compilation
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT
+
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+
+            struct Attributes
+            {
+                float4 positionOS : POSITION;
+                float3 normalOS : NORMAL;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+                float3 positionWS : TEXCOORD0;
+                float3 normalWS : TEXCOORD1;
+                float4 color : TEXCOORD2;
+            };
+
+            Varyings vert (Attributes input)
+            {
+                Varyings output;
+                UNITY_SETUP_INSTANCE_ID(input);
+                output.positionWS = TransformObjectToWorld(input.positionOS.xyz);
+                output.normalWS = TransformObjectToWorldNormal(input.normalOS);
+                output.positionCS = TransformWorldToHClip(output.positionWS);
+                output.color = GetFractalColor();
+                return output;
+            }
+
+            half4 frag (Varyings input) : SV_Target
+            {
+                float3 normalWS = normalize(input.normalWS);
+                float3 albedo = input.color.rgb;
+                float smoothness = input.color.a;
+
+                Light mainLight = GetMainLight(TransformWorldToShadowCoord(input.positionWS));
+                float3 viewDirWS = GetWorldSpaceNormalizeViewDir(input.positionWS);
+                float3 halfDir = normalize(mainLight.direction + viewDirWS);
+
+                float3 lightColor = mainLight.color * mainLight.shadowAttenuation;
+                float3 diffuse = lightColor * saturate(dot(normalWS, mainLight.direction));
+                // smoothness が大きいほど、ハイライトは小さく強くなる
+                float specPower = exp2(10.0 * smoothness + 1.0);
+                float3 specular = lightColor * smoothness *
+                    pow(saturate(dot(normalWS, halfDir)), specPower);
+                float3 ambient = SampleSH(normalWS);
+
+                return half4(albedo * (diffuse + ambient) + specular, 1.0);
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode" = "ShadowCaster" }
+
+            ZWrite On
+            ZTest LEqual
+            ColorMask 0
+
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma multi_compile_instancing
+            #pragma instancing_options assumeuniformscaling procedural:ConfigureProcedural
+            #pragma editor_sync_compilation
+            #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+
+            float3 _LightDirection;
+            float3 _LightPosition;
+
+            struct Attributes
+            {
+                float4 positionOS : POSITION;
+                float3 normalOS : NORMAL;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+            };
+
+            Varyings vert (Attributes input)
+            {
+                Varyings output;
+                UNITY_SETUP_INSTANCE_ID(input);
+                float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
+                float3 normalWS = TransformObjectToWorldNormal(input.normalOS);
+            #if _CASTING_PUNCTUAL_LIGHT_SHADOW
+                float3 lightDirectionWS = normalize(_LightPosition - positionWS);
+            #else
+                float3 lightDirectionWS = _LightDirection;
+            #endif
+                float4 positionCS = TransformWorldToHClip(
+                    ApplyShadowBias(positionWS, normalWS, lightDirectionWS)
+                );
+            #if UNITY_REVERSED_Z
+                positionCS.z = min(positionCS.z, UNITY_NEAR_CLIP_VALUE * positionCS.w);
+            #else
+                positionCS.z = max(positionCS.z, UNITY_NEAR_CLIP_VALUE * positionCS.w);
+            #endif
+                output.positionCS = positionCS;
+                return output;
+            }
+
+            half4 frag (Varyings input) : SV_Target
+            {
+                return 0;
+            }
+            ENDHLSL
+        }
+    }
+}
+```
+
+### シーンに組み立てる
+
+<Steps>
+1. 前回と同じく、`FractalURP.shader` のマテリアルを作ります(ここでは `Basics/OrganicVariety/Fractal` というシェーダー名です)。
+2. 空のゲームオブジェクトに、この回の `Fractal` を付けます。
+3. `Mesh` に Sphere、`Leaf Mesh` に Cube を割り当てます。
+4. `Gradient A` に 茶色 → 緑 のような、`Gradient B` に 灰色 → 黄緑 のようなグラデーションを設定します。alpha を 0.5 前後(幹のつや)にします。
+5. `Leaf Color A` / `B` に、緑系の色を設定します。alpha は 0.2 前後にします。
+6. 再生して、Max Sag Angle、Spin Speed、Reverse Spin Chance を変え、見た目の変化を確かめます。
+</Steps>
+
+深さ 6〜7 では、更新にかかる時間が前回より増えますが(部品ごとに三角関数などの計算が増えるため)、Burst と並列実行のおかげで、フレームレートは十分に保てます。
+
+## 確認してみよう(課題)
+
+### 課題 1: たるみを強める
+
+たるみの強さを、レベルが深いほど強くしてください。
+
+<details><summary>ヒント</summary>
+
+`maxSagAngle` は、`CreatePart` で決めています。レベルの番号も渡せば、レベルに応じた値にできます。
+
+</details>
+
+<details><summary>解答例</summary>
+
+`CreatePart` に、レベル番号 `levelIndex` を足します。
+
+```csharp
+FractalPart CreatePart(int levelIndex, int childIndex) => new FractalPart
+{
+    maxSagAngle = radians(
+        Random.Range(maxSagAngleA, maxSagAngleB) * (1f + 0.2f * levelIndex)
+    ),
+    rotation = childRotations[childIndex],
+    spinVelocity =
+        (Random.value < reverseSpinChance ? -1f : 1f) *
+        radians(Random.Range(spinSpeedA, spinSpeedB))
+};
+```
+
+呼び出し側でも、`CreatePart(0, 0)`、`CreatePart(li, ci)` のように、レベルの番号を渡します。
+
+</details>
+
+### 課題 2: 色の数列を固定する
+
+起動のたびに色の並びが変わらないよう、乱数の種(シード)を固定してください。
+
+<details><summary>ヒント</summary>
+
+`UnityEngine.Random` には、`InitState(int)` があります。
+
+</details>
+
+<details><summary>解答例</summary>
+
+`OnEnable` の先頭で、`Random.InitState(1234);` を呼びます。以降、`Random.value` などの結果が、毎回同じ順序になります。部品ごとの乱数も固定されるので、見た目が再現できます。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-basics-07-quiz" questions={[
+  { q: "`float gradientInterpolator = i / (matricesBuffers.Length - 2f);` で、`2f` と書く理由はどれですか。", choices: ["2 を 16 進数で書くため", "整数同士の割り算になるのを避け、小数まで求めるため", "配列が 2 つ多いため", "Gradient が 2 つあるため"], answer: 1, explain: "`i` が `int` で、`2` も `int` だと、`1 / 3` が 0 になります。`2f` にすれば `float` の割り算になり、中間の値が得られます。" },
+  { q: "ヴァイル数列 `frac(ID * 係数 + ずらし)` を使う利点はどれですか。", choices: ["値が常に 0 になる", "番号が連続していても、値がまんべんなくばらける", "CPU から色を送らなくてよいが、色は 1 種類だけになる", "重いので GPU でしか使えない"], answer: 1, explain: "係数が無理数に近いと、番号が 1 進むごとに値が不規則に動き、全体が均等に散ります。剰余だと周期的な縞になります。" },
+  { q: "世界の上方向と、部品の上方向の外積の長さが 0 になるのは、どんなときですか。", choices: ["部品が真横を向いているとき", "部品が真上(または真下)を向いているとき", "部品の大きさが 0 のとき", "回転が止まっているとき"], answer: 1, explain: "外積の長さは 2 つの方向のなす角の sin に比例します。平行なら 0 です。このときは軸が決まらないので、場合分けしてたるませません。" },
+  { q: "部品ごとの乱数(最大たるみ角、自転速度)を、Job の外の `CreatePart` で決めるのはなぜですか。", choices: ["Job は C# を使えないから", "Burst の Job の中では `UnityEngine.Random` を使えないから", "乱数は 1 度しか使えないから", "シェーダーに渡すため"], answer: 1, explain: "Burst の Job は、`UnityEngine` の多くの API を使えません。メインスレッドで決めた値を構造体に入れ、Job は計算だけにします。" },
+  { q: "色の `alpha` を、シェーダーでなめらかさ(smoothness)として使う利点はどれですか。", choices: ["透明になる", "新しいプロパティを足さずに、色と一緒にレベルごとのなめらかさを渡せる", "影が消える", "メッシュが小さくなる"], answer: 1, explain: "ここでは不透明な描画なので、alpha は使い道がありません。ほかの用途に使えば、レベルごと・インスタンスごとの変化を、1 つの色の補間でまとめて扱えます。" }
+]} />
+
+## まとめ
+
+<Summary>
+
+- 同じものを大量に置くときは、レベルごとの `Gradient` と、`unity_InstanceID` を使ったヴァイル数列で、CPU のコストをかけずに色のばらつきを作れます。
+- 外積で回転軸を、その長さでたるみの強さを決めると、向きによって自然にたるむ枝が作れます。長さ 0 の場合分けを忘れないようにします。
+- 部品ごとの乱数は、メインスレッドで決めて構造体に持たせます。Job は決まった値で計算するだけにします。
+- GPU の描画、Job System、Burst、そして見た目の工夫を、1 つの題材で通して学びました。
+
+</Summary>

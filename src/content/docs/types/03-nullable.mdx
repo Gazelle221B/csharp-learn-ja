@@ -1,0 +1,180 @@
+---
+title: null の扱い
+description: null とは何か、null 許容値型 int? と null 許容参照型 string?、?. ?? ??= is null を使って、NullReferenceException を防ぐ方法を学びます。
+sidebar:
+  order: 3
+module:
+  minutes: 25
+  level: 初級
+  objectives:
+    - null が「何も指していない」状態であることを説明できる
+    - int? のような null 許容値型を宣言し、値の有無を調べられる
+    - string? と string の違いと、コンパイラの警告の意味を理解できる
+    - "?.、??、??= を使って null を安全に扱える"
+    - ! 演算子を安易に使う危険を説明できる
+  prerequisites:
+    - "[値型と参照型](../01-value-and-reference/)"
+    - "[クラスとオブジェクト](../../oop/01-classes/)"
+---
+import { Run, Exercise, Quiz, Summary } from '../../../components';
+
+C# のプログラムで最も多いエラーの 1 つが、`NullReferenceException` です。「何も指していないものを使おうとした」ときに起きます。
+「該当なし」「未入力」「まだ決まっていない」を表したい場面は多いので、null そのものをなくすことはできません。
+このモジュールでは、null を安全に扱うための道具を一通りそろえます。
+
+## null とは何か
+
+**null** は、参照型の変数が「どのオブジェクトも指していない」状態を表す値です。
+
+```csharp
+string? name = null;
+Console.WriteLine(name.Length);   // 実行時に NullReferenceException
+```
+
+`name` には実体がないので、`Length` を読もうとした時点で例外になります。
+値型(`int` など)は null を持てません。`int x = null;` はコンパイルエラーです。
+
+「null を使えるか」は型ごとに決まっています。このモジュールでは次の 3 つを順に見ていきます。
+
+- 値型で null を使いたいとき: **null 許容値型**(`int?`)
+- 参照型で null を許すかを明示したいとき: **null 許容参照型**(`string?`)
+- null を安全に扱う演算子: `?.`、`??`、`??=`
+
+## null 許容値型 int?
+
+`int` の後ろに `?` を付けると、`int` の値か「値なし」のどちらかを持てる型になります。
+たとえば「テストの点数。欠席なら null」のように、0 点と未受験を区別したいときに使います。
+
+<Run src="types/03-nullable/nullable-value.cs" />
+
+実行結果のポイントは次のとおりです。
+
+- `HasValue` で値の有無を調べる。
+- `Value` で値を取り出せる。ただし値がないときに読むと `InvalidOperationException` になる。
+- `??` を使うと、null のときの代わりの値を指定できる。`GetValueOrDefault()` は 0 などの既定値を返す。
+- 計算では、どちらかが null なら結果も null になる。比較(`>` など)は `false` になる。
+
+:::caution
+`int?` を `int` に代入するには、値の取り出しが必要です。`int x = score;`(`score` は `int?`)はコンパイルエラーになります。
+`score ?? 0` や `score.Value` のように、null の場合をどうするかを明示してください。
+:::
+
+`int?` は `Nullable<int>` の短縮記法です。`double?`、`bool?`、`DateTime?`、自分で作った struct にも付けられます。
+
+## null 許容参照型
+
+参照型は、昔はどの変数にも null が入りえました。そのため、どこで `NullReferenceException` が起きるか、コードを読むだけではわかりませんでした。
+現在の C# では、**null 許容参照型(nullable reference types)** の機能が標準で有効です。
+
+- `string` は「null にならない」ことを約束する型。
+- `string?` は「null かもしれない」型。
+
+これは **コンパイラ向けの注釈** です。実行時の動きは変わりませんが、null かもしれない値をそのまま使うと、コンパイル時に警告を出してくれます。
+
+```csharp
+string? s = null;
+Console.WriteLine(s.Length);   // 警告 CS8602: null の可能性がある参照の逆参照です
+string t = null;               // 警告 CS8600: null リテラルを null 非許容型に変換しています
+Greet(null);                   // 警告 CS8625: null リテラルを null 非許容型に変換できません
+```
+
+警告は、エラーではないのでプログラムは動きます。しかし、警告は「ここで落ちるかもしれない」という目印です。必ず確認して解消しましょう。
+
+:::tip
+新しくコードを書くときは、「null になりえるかどうか」を型で表します。
+null にならないものは `string`、なるものだけ `string?` にします。そうすれば、コンパイラが null の確認漏れを教えてくれます。
+:::
+
+## null を安全に扱う演算子
+
+null かもしれない値を扱うための演算子が 3 つあります。
+
+| 演算子 | 意味 | 例 |
+|---|---|---|
+| `?.` | null でなければメンバーにアクセス。null なら全体が null | `name?.Length` |
+| `??` | 左が null なら右の値 | `name ?? "(なし)"` |
+| `??=` | 左が null のときだけ右を代入 | `name ??= "初期値"` |
+
+`?.` を使った式の結果は、null になる可能性があるので、`int` ではなく `int?` です。`?.` は `?[]`(`numbers?[0]`)の形でも使えます。
+`?.` を連ねる(`person.Address?.City`)と、途中のどこかが null でも例外にならず、全体が null になります。
+
+<Run src="types/03-nullable/null-operators.cs" />
+
+最後の `person.Address?.City ?? "不明"` が、実務でよく使う形です。「たどれなければ既定値」と読めます。
+
+:::note
+`??` は右側が必要なときだけ評価されます。左が null でなければ、右側の式は実行されません。
+:::
+
+## null の判定と ! 演算子
+
+null かどうかは `is null` / `is not null` で判定します。`== null` でも動きますが、`==` を独自に定義した型では結果が変わる場合があります。`is` は常に参照そのものを調べるので確実です。
+
+`if (text is not null)` の中では、コンパイラが「ここでは `text` は null ではない」と理解し、警告が出なくなります。
+
+<Run src="types/03-nullable/null-checks.cs" />
+
+3 つ目の例にある `maybe!.Length` の `!` は、**null 免除演算子**と呼ばれます。「この値は null ではないと私が保証する」とコンパイラに伝えて警告を消します。
+ただし、実際に null であれば、実行時に例外が発生します。コンパイラをだましただけなので、安全にはなっていません。
+
+:::danger
+`!` を警告消しのために安易に付けないでください。付けるのは、コンパイラには読み取れないが、自分が確実に null でないと言える場合に限ります。
+たいていは、`is not null` の確認や `??` による既定値の指定で書き直せます。
+:::
+
+## 演習
+
+<Exercise id="types-null-1" title="欠席を表示する" starter="types/03-nullable/ex1.starter.cs" solution="types/03-nullable/ex1.cs" hints={["`s?.ToString()` は、`s` が null のとき null になります。", "`s?.ToString() ?? \"欠席\"` と書くと 1 行で済みます。"]}>
+`scores` の各要素を表示してください。値があればその数、null なら `欠席` と表示します。
+
+期待される出力:
+
+```text
+90
+欠席
+75
+欠席
+```
+</Exercise>
+
+<Exercise id="types-null-2" title="null を含む文字数の合計" starter="types/03-nullable/ex2.starter.cs" solution="types/03-nullable/ex2.cs" hints={["`w?.Length` は `int?` になります。", "`w?.Length ?? 0` で、null のとき 0 として足せます。"]}>
+`words` には null や空文字列が混じっています。null は 0 文字として、全体の文字数の合計を表示してください。
+
+期待される出力:
+
+```text
+合計文字数: 9
+```
+</Exercise>
+
+<Exercise id="types-null-3" title="変換できたものだけを集計する" starter="types/03-nullable/ex3.starter.cs" solution="types/03-nullable/ex3.cs" hints={["`int.TryParse(text, out int n) ? n : null` と書くと、`int?` を返せます。", "`if (value is int v)` で、null でないときだけ中の値 `v` を使えます。"]}>
+`ParseOrNull` を完成させ、変換できた数値の合計と、変換できなかった個数を表示してください。
+
+期待される出力:
+
+```text
+合計: 49, 失敗: 2
+```
+</Exercise>
+
+## 知識チェック
+
+<Quiz id="types-null-quiz" questions={[
+  { q: "次のうち、コンパイルエラーになるものはどれですか。", choices: ["`int? a = null;`", "`string? s = null;`", "`int n = null;`", "`double? d = 1.5;`"], answer: 2, explain: "`int` は値型で null を持てないため、コンパイルエラーです。`int?` や `string?` は null を代入できます。" },
+  { q: "`string? s = null;` のとき、`s?.Length` の結果はどうなりますか。", choices: ["`NullReferenceException` が発生する", "0 になる", "null になる(例外にならない)"], answer: 2, explain: "`?.` は、左が null なら右側を評価せずに全体を null にします。型は `int?` です。" },
+  { q: "`string? a = null; a ??= \"x\"; a ??= \"y\";` の後、`a` の値は何ですか。", choices: ["\"x\"", "\"y\"", "null", "\"xy\""], answer: 0, explain: "`??=` は左が null のときだけ代入します。1 回目で \"x\" が入るので、2 回目は何もしません。" },
+  { q: "null 許容参照型(`string?`)について正しい説明はどれですか。", choices: ["実行時に null の代入を禁止する", "null の可能性をコンパイラに伝え、警告で確認漏れを教えてくれる", "`string?` は `string` と全く別の型で、相互に代入できない"], answer: 1, explain: "実行時の動作は変わらず、コンパイル時の警告のための注釈です。`string` と `string?` は同じ型として扱われます。" },
+  { q: "`!`(null 免除演算子)を付けた式が、実際には null だったときはどうなりますか。", choices: ["警告は消えるが、使ったときに `NullReferenceException` が起きる", "自動的に既定値に置き換わる", "コンパイルエラーになる"], answer: 0, explain: "`!` は警告を消すだけで、値は変わりません。null のままメンバーを使えば例外になります。" }
+]} />
+
+## まとめ
+
+<Summary>
+
+- null は「何も指していない」状態。使うと `NullReferenceException` になる。
+- 値型で null を許すには `int?`。値の有無は `HasValue` や `is null` で調べ、`??` で既定値を補う。
+- 参照型では `string`(null にならない)と `string?`(null かも)を使い分ける。警告はコンパイラからの確認依頼。
+- `?.` はたどれなければ null、`??` は null なら代わりの値、`??=` は null のときだけ代入する。
+- null の判定は `is null` / `is not null`。`!` は警告を消すだけなので、安易に使わない。
+
+</Summary>
