@@ -804,13 +804,15 @@ namespace CatlikeBasics.ComputeShaders
 
 `FunctionLibrary.FunctionName` と GPU 側の両方に、新しい関数 `Cone`(円錐状の山)を追加します。必要な変更箇所を挙げてください。
 
-<details><summary>ヒント</summary>
+<details>
+<summary>ヒント</summary>
 
 `FunctionName` に追加すると、`FunctionCount` は 6 になります。すると、カーネルは 6 × 6 = 36 個必要です。`#pragma kernel` と `KERNEL_FUNCTION` / `KERNEL_MOVE_FUNCTION` の追加を、移行元ごとにまとめて並べ直します。
 
 </details>
 
-<details><summary>解答例</summary>
+<details>
+<summary>解答例</summary>
 
 1. `FunctionName` の末尾に `Cone` を足す。
 2. コンピュートシェーダーに、`Cone` 関数と `KERNEL_FUNCTION(Cone)` を足す。
@@ -836,13 +838,15 @@ C# 側は、`FunctionCount` が自動で 6 になるので、ほかの変更は�
 
 解像度 1000 で、描画パラメーター(`RenderParams`)の影の設定を切り、フレームレートがどう変わるか調べます。コードのどこを変えればよいでしょうか。
 
-<details><summary>ヒント</summary>
+<details>
+<summary>ヒント</summary>
 
 `RenderParams` には、影を落とす設定を表すフィールドがあります。
 
 </details>
 
-<details><summary>解答例</summary>
+<details>
+<summary>解答例</summary>
 
 `RenderParams` を作る箇所に、影を落とさない・受けない設定を足します。
 
