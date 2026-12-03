@@ -445,7 +445,7 @@ matrices[i] = float3x4(r.c0, r.c1, r.c2, part.worldPosition);
 ```
 
 :::note
-`using static Unity.Mathematics.math;` を書くと、`mul`、`up()`、`radians`、`float3x3(...)` などを、`math.` を付けずに呼べます。`Transform` の `Vector3` / `Quaternion` と `float3` / `quaternion` は、暗黙の型変換があるので、`rootPart.worldPosition = transform.position;` のように書けます。
+`using static Unity.Mathematics.math;` を書くと、`mul`、`up()`、`radians`、`float3x3(...)` などを、`math.` を付けずに呼べます。`Transform` の `Vector3` / `Quaternion` と `float3` / `quaternion` は、暗黙の型変換があるので、`rootPart.worldPosition = transform.position;` のように書けます。また、`using static Unity.Mathematics.math;` の `quaternion()` メソッドと型名が衝突するため、`using quaternion = Unity.Mathematics.quaternion;` と別名を付けて型名として使えるようにしています。
 :::
 
 ## 完成形
@@ -460,6 +460,7 @@ using Unity.Mathematics;
 using UnityEngine;
 
 using static Unity.Mathematics.math;
+using quaternion = Unity.Mathematics.quaternion;
 
 namespace CatlikeBasics.Jobs
 {

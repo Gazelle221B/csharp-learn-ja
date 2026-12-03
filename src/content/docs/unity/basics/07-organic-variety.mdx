@@ -26,7 +26,7 @@ import { Quiz, Summary } from '../../../../components';
 :::note[Unity 6 での変更]
 - Surface Shader と Shader Graph の両方を使う原文を、URP 用の手書き HLSL シェーダー 1 本に整理しました。色の計算は、シェーダーの中の `GetFractalColor` 関数にまとめています。
 - 色の `alpha` を「なめらかさ(smoothness)」に使う仕組みは、簡単な Blinn-Phong のハイライトで表現しました。
-- 描画、Burst、Mathematics は前回と同じ API です。`UnityEngine.Random` と `Unity.Mathematics.Random` が名前で衝突するので、`using Random = UnityEngine.Random;` と書きます。
+- 描画、Burst、Mathematics は前回と同じ API です。`UnityEngine.Random` と `Unity.Mathematics.Random` が名前で衝突するので、`using Random = UnityEngine.Random;` と書きます。同様に、`using static Unity.Mathematics.math;` の `quaternion()` メソッドと型名が衝突するため、`using quaternion = Unity.Mathematics.quaternion;` と別名を付けています。
 :::
 
 この回のコードは、前回の `Fractal` を拡張したものです。完成版は `unity/Assets/Basics/07-organic-variety/` にあります。
@@ -213,6 +213,7 @@ using Unity.Mathematics;
 using UnityEngine;
 
 using static Unity.Mathematics.math;
+using quaternion = Unity.Mathematics.quaternion;
 using Random = UnityEngine.Random;
 
 namespace CatlikeBasics.OrganicVariety
