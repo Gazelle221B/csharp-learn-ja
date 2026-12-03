@@ -1,0 +1,35 @@
+---
+import { getCollection } from 'astro:content';
+
+interface Props { path: string }
+const { path } = Astro.props;
+const modules = await getCollection('docs', ({ id, data }) =>
+  id.startsWith(`${path}/`) && !!data.module && (!data.draft || import.meta.env.DEV)
+);
+const slugs = modules.map(({ id }) => id);
+---
+<div class="path-progress" data-slugs={JSON.stringify(slugs)}>
+  <p data-progress-label>{slugs.length ? `0 / ${slugs.length} モジュール完了` : '公開済みのモジュールはありません'}</p>
+  <progress aria-label="学習パスの進捗" max={slugs.length || 1} value="0"></progress>
+</div>
+<script>
+  import { onProgressChange, readProgress } from '../lib/progress';
+
+  const bars = Array.from(document.querySelectorAll<HTMLElement>('.path-progress'), (element) => ({
+    slugs: JSON.parse(element.dataset.slugs!) as string[],
+    label: element.querySelector('[data-progress-label]')!,
+    bar: element.querySelector('progress')!,
+  }));
+
+  const update = () => {
+    const { modules } = readProgress();
+    for (const { slugs, label, bar } of bars) {
+      if (!slugs.length) continue;
+      const completed = slugs.filter((slug) => modules[slug] === true).length;
+      label.textContent = `${completed} / ${slugs.length} モジュール完了`;
+      bar.value = completed;
+    }
+  };
+  update();
+  onProgressChange(update);
+</script>

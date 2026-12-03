@@ -1,0 +1,5 @@
+export { default as Run } from './Run.astro';
+export { default as Exercise } from './Exercise.astro';
+export { default as Quiz } from './Quiz.astro';
+export { default as Summary } from './Summary.astro';
+export { default as PathProgress } from './PathProgress.astro';

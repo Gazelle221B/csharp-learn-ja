@@ -1,0 +1,135 @@
+---
+interface Props {
+  id: string;
+  questions: { q: string; choices: string[]; answer: number; explain: string }[];
+}
+const { id, questions } = Astro.props;
+if (!questions.length || questions.some(({ choices, answer }) =>
+  choices.length < 2 || !Number.isInteger(answer) || answer < 0 || answer >= choices.length)) {
+  throw new Error(`Quiz「${id}」の問題・選択肢・正解番号（0 始まり）を確認してください。`);
+}
+const inline = (text: string) => text.split(/`([^`]+)`/);
+---
+<learn-quiz class="learn-panel learn-quiz" data-quiz-id={id}>
+  <p class="learn-panel-title">知識チェック</p>
+  <p data-quiz-complete hidden>✓ 全問正解済み</p>
+  <p data-question-number>1 / {questions.length} 問</p>
+  <form data-quiz-form>
+    {questions.map(({ q, choices, answer, explain }, index) => (
+      <fieldset data-question data-answer={answer} hidden={index !== 0} disabled={index !== 0}>
+        <legend tabindex="-1">{inline(q).map((part, i) => i % 2 ? <code>{part}</code> : part)}</legend>
+        {choices.map((choice, i) => (
+          <label class="quiz-choice">
+            <input type="radio" name={`${id}-${index}`} value={i} required />
+            <span>{inline(choice).map((part, j) => j % 2 ? <code>{part}</code> : part)}</span>
+          </label>
+        ))}
+        <p data-explanation hidden>{inline(explain).map((part, i) => i % 2 ? <code>{part}</code> : part)}</p>
+      </fieldset>
+    ))}
+    <p data-quiz-status role="status"></p>
+    <div class="learn-actions">
+      <button type="submit" class="learn-button learn-primary" aria-label="回答する" data-answer-quiz>回答する</button>
+      <button type="button" class="learn-button learn-primary" aria-label="次の問題" data-next-quiz hidden>次の問題</button>
+    </div>
+  </form>
+  <div data-quiz-summary hidden>
+    <p data-quiz-score tabindex="-1"></p>
+    <button type="button" class="learn-button" aria-label="もう一度" data-retry-quiz>もう一度</button>
+  </div>
+</learn-quiz>
+<script>
+  import { onProgressChange, readProgress, saveProgress } from '../lib/progress';
+
+  class LearnQuiz extends HTMLElement {
+    private initialized = false;
+
+    connectedCallback() {
+      queueMicrotask(() => {
+        if (!this.isConnected || this.initialized) return;
+        this.initialized = true;
+        this.initialize();
+      });
+    }
+
+    private initialize() {
+      const id = this.dataset.quizId!;
+      const form = this.querySelector('form')!;
+      const questions = Array.from(form.querySelectorAll('fieldset'));
+      const status = this.querySelector<HTMLElement>('[data-quiz-status]')!;
+      const questionNumber = this.querySelector<HTMLElement>('[data-question-number]')!;
+      const answer = this.querySelector<HTMLButtonElement>('[data-answer-quiz]')!;
+      const next = this.querySelector<HTMLButtonElement>('[data-next-quiz]')!;
+      const retry = this.querySelector<HTMLButtonElement>('[data-retry-quiz]')!;
+      const summary = this.querySelector<HTMLElement>('[data-quiz-summary]')!;
+      const scoreLabel = this.querySelector<HTMLElement>('[data-quiz-score]')!;
+      const completed = this.querySelector<HTMLElement>('[data-quiz-complete]')!;
+      let index = 0;
+      let score = 0;
+      let saveFailed = false;
+
+      const updateProgress = () => {
+        completed.hidden = readProgress().quizzes[id] !== questions.length;
+      };
+      updateProgress();
+      onProgressChange(updateProgress);
+
+      const showQuestion = () => {
+        questions.forEach((question, i) => {
+          question.hidden = question.disabled = i !== index;
+          question.querySelector<HTMLElement>('[data-explanation]')!.hidden = true;
+        });
+        questionNumber.textContent = `${index + 1} / ${questions.length} 問`;
+        questionNumber.hidden = false;
+        status.textContent = '';
+        answer.hidden = false;
+        next.hidden = true;
+        questions[index].querySelector('legend')?.focus();
+      };
+
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const question = questions[index];
+        const choice = question.querySelector<HTMLInputElement>('input:checked');
+        if (!choice || question.disabled) return;
+        const correct = Number(choice.value) === Number(question.dataset.answer);
+        if (correct) score++;
+        if (index + 1 === questions.length && score === questions.length) {
+          saveFailed = !saveProgress('quizzes', id, score);
+        }
+        status.textContent = correct ? '✓ 正解' : '✕ 不正解';
+        question.querySelector<HTMLElement>('[data-explanation]')!.hidden = false;
+        question.disabled = true;
+        answer.hidden = true;
+        next.hidden = false;
+        const label = index + 1 < questions.length ? '次の問題' : '結果を見る';
+        next.textContent = label;
+        next.setAttribute('aria-label', label);
+        next.focus();
+      });
+
+      next.addEventListener('click', () => {
+        index++;
+        if (index < questions.length) {
+          showQuestion();
+          return;
+        }
+        form.hidden = true;
+        questionNumber.hidden = true;
+        summary.hidden = false;
+        scoreLabel.textContent = `${score} / ${questions.length} 問正解${saveFailed ? '（進捗を保存できませんでした）' : ''}`;
+        scoreLabel.focus();
+      });
+
+      retry.addEventListener('click', () => {
+        index = score = 0;
+        saveFailed = false;
+        form.reset();
+        form.hidden = false;
+        summary.hidden = true;
+        showQuestion();
+      });
+    }
+  }
+  customElements.define('learn-quiz', LearnQuiz);
+</script>

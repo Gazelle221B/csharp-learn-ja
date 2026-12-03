@@ -1,0 +1,73 @@
+---
+interface Props {
+  filename: string;
+  source: string;
+  stdin?: string | undefined;
+  exercise?: {
+    id: string;
+    hints: string[];
+    solution: string;
+    expected: string;
+  };
+}
+
+const { source, filename, stdin = '', exercise } = Astro.props;
+---
+<learn-code class:list={['learn-code', { 'learn-panel': !exercise }]} data-exercise-id={exercise?.id}>
+  <div class="editor-header">
+    <span>{filename}</span>
+    <span data-mock-label hidden>モック実行</span>
+    {exercise && <span data-exercise-complete hidden>✓ 採点済み</span>}
+  </div>
+  <div class="editor-frame">
+    <textarea data-source aria-label="C# コード" spellcheck="false" autocapitalize="off" rows="5">{source}</textarea>
+    <div data-editor hidden></div>
+  </div>
+  <details class="stdin-details" data-stdin-panel>
+    <summary>標準入力</summary>
+    <textarea data-stdin data-initial-input={JSON.stringify(stdin)} aria-label="標準入力" spellcheck="false" autocapitalize="off" rows="3">{stdin}</textarea>
+  </details>
+  <div class="learn-actions">
+    <button type="button" data-active data-action="run" class:list={['learn-button', { 'learn-primary': !exercise }]} aria-label="実行">実行</button>
+    {exercise ? (
+      <button type="button" data-active data-action="grade" class="learn-button learn-primary" aria-label="採点">採点</button>
+    ) : (
+      <button type="button" data-active data-action="reset" class="learn-button" aria-label="元に戻す">元に戻す</button>
+    )}
+    {exercise && <>
+      {!!exercise.hints.length && (
+        <button type="button" data-active data-action="hint" class="learn-button" aria-label="ヒントを表示">ヒント</button>
+      )}
+      <button type="button" data-active data-action="solution" class="learn-button" aria-label="解答を見る">解答を見る</button>
+      <button type="button" data-active data-action="reset" class="learn-button" aria-label="演習をリセット">リセット</button>
+    </>}
+    <button type="button" data-action="copy" class="learn-button" aria-label="コードをコピー">コピー</button>
+  </div>
+  <p data-fallback hidden>この環境ではブラウザ実行できません。コピーしてローカルで <code>dotnet run</code> してください。</p>
+  <p class="learn-status" data-status role="status"></p>
+  {exercise && (
+    <div data-help>
+      <ol data-hints hidden>
+        {exercise.hints.map((hint) => <li hidden>{hint}</li>)}
+      </ol>
+      <div data-solution hidden>
+        <p>解答例</p>
+        <pre><code>{exercise.solution}</code></pre>
+      </div>
+      <template data-expected>{exercise.expected}</template>
+    </div>
+  )}
+  <section class="run-result" aria-label="実行結果" data-result hidden>
+    <p>実行結果</p>
+    <div data-output hidden><p>標準出力</p><pre></pre></div>
+    <div data-diagnostics hidden><p>コンパイル診断</p><ul></ul></div>
+    <div data-errors hidden><p>標準エラー・実行時例外</p><pre></pre></div>
+    <div data-diff hidden>
+      <p>出力の差分（− 期待した行、＋ 実際の行）</p>
+      <pre></pre>
+    </div>
+  </section>
+</learn-code>
+<script>
+  import '../lib/playground';
+</script>

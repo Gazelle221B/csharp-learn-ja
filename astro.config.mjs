@@ -1,0 +1,25 @@
+import { defineConfig } from 'astro/config';
+import starlight from '@astrojs/starlight';
+import { paths } from './src/lib/paths.mjs';
+
+export default defineConfig({
+  site: 'https://gazelle221b.github.io',
+  base: '/csharp-learn-ja',
+  trailingSlash: 'always',
+  integrations: [
+    starlight({
+      title: 'C# ラーニング',
+      defaultLocale: 'root',
+      locales: { root: { label: '日本語', lang: 'ja' } },
+      sidebar: [
+        ...paths.map(({ slug, title }) => ({ label: title, items: [{ autogenerate: { directory: slug } }] })),
+        { label: 'このサイトについて', slug: 'about' },
+      ],
+      customCss: ['./src/styles/site.css'],
+      components: {
+        PageTitle: './src/components/PageTitle.astro',
+        Footer: './src/components/Footer.astro',
+      },
+    }),
+  ],
+});

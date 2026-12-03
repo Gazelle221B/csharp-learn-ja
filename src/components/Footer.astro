@@ -1,0 +1,21 @@
+---
+import DefaultFooter from '@astrojs/starlight/components/Footer.astro';
+---
+<DefaultFooter />
+<footer class="learn-footer">
+  <p><a href="https://ufcpp.net/study/csharp/">未確認飛行 C（ufcpp.net）</a>は、トピック構成の参考にした先行サイトです。本文・コード例・演習は独自に書き下ろしました。</p>
+  <button type="button" class="learn-button" aria-label="進捗をリセット" data-reset-progress>進捗をリセット</button>
+  <span role="status" data-reset-message></span>
+</footer>
+<script>
+  import { resetProgress } from '../lib/progress';
+
+  for (const button of document.querySelectorAll('[data-reset-progress]')) {
+    const message = button.parentElement?.querySelector('[data-reset-message]');
+    button.addEventListener('click', () => {
+      if (!window.confirm('このブラウザに保存したすべての学習進捗をリセットしますか？')) return;
+      const reset = resetProgress();
+      if (message) message.textContent = reset ? '進捗をリセットしました。' : '進捗をリセットできませんでした。';
+    });
+  }
+</script>

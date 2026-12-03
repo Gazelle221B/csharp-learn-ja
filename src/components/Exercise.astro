@@ -1,0 +1,29 @@
+---
+import CodePlayground from './CodePlayground.astro';
+import { companionFile, readCode } from '../lib/code';
+
+interface Props {
+  id: string;
+  title: string;
+  starter: string;
+  solution: string;
+  hints?: string[];
+}
+const { id, title, starter, solution, hints = [] } = Astro.props;
+const stdin = readCode(companionFile(solution, 'in'), { optional: true });
+---
+<section class="learn-exercise learn-panel" aria-label={title}>
+  <p class="learn-panel-title">{title}</p>
+  <div class="exercise-instructions"><slot /></div>
+  <CodePlayground
+    filename={starter.split('/').at(-1)!}
+    source={readCode(starter)}
+    stdin={stdin}
+    exercise={{
+      id,
+      hints,
+      solution: readCode(solution),
+      expected: readCode(companionFile(solution, 'out')),
+    }}
+  />
+</section>
