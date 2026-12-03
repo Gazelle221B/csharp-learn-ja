@@ -1,0 +1,245 @@
+#!/usr/bin/env node
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import zlib from 'node:zlib';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const repoRoot = path.resolve(__dirname, '../..');
+const publicRunnerDir = path.join(repoRoot, 'public', 'runner');
+const testDir = __dirname;
+
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.wasm': 'application/wasm',
+  '.css': 'text/css; charset=utf-8',
+  '.dat': 'application/octet-stream',
+};
+
+function startStaticServer() {
+  let runner200Hits = [];
+  let runner304Hits = [];
+  return new Promise((resolve) => {
+    const server = http.createServer((req, res) => {
+      const urlObj = new URL(req.url || '/', 'http://127.0.0.1');
+      let pathname = decodeURIComponent(urlObj.pathname);
+      const isRunnerAsset = pathname.startsWith('/csharp-learn-ja/runner/');
+
+      let filePath = null;
+      // Simulate GitHub Pages subpath hosting: /csharp-learn-ja/runner/* and /csharp-learn-ja/test/*
+      if (isRunnerAsset) {
+        const rel = pathname.slice('/csharp-learn-ja/runner/'.length);
+        filePath = path.join(publicRunnerDir, rel);
+      } else if (pathname.startsWith('/csharp-learn-ja/test/')) {
+        const rel = pathname.slice('/csharp-learn-ja/test/'.length) || 'index.html';
+        filePath = path.join(testDir, rel);
+      } else if (pathname === '/runner/test' || pathname === '/runner/test/') {
+        filePath = path.join(testDir, 'index.html');
+      } else {
+        filePath = path.join(repoRoot, pathname.replace(/^\/+/, ''));
+      }
+
+      const resolved = path.resolve(filePath);
+      if (!resolved.startsWith(repoRoot) || !fs.existsSync(resolved) || fs.statSync(resolved).isDirectory()) {
+        res.writeHead(404);
+        res.end('Not Found');
+        return;
+      }
+
+      const ext = path.extname(resolved).toLowerCase();
+      const stat = fs.statSync(resolved);
+      const etag = `"${stat.size}-${Math.floor(stat.mtimeMs)}"`;
+
+      if (req.headers['if-none-match'] === etag) {
+        if (isRunnerAsset) runner304Hits.push(pathname);
+        res.writeHead(304, { ETag: etag, 'Cache-Control': 'public, max-age=600' });
+        res.end();
+        return;
+      }
+
+      if (isRunnerAsset) runner200Hits.push(pathname);
+      const acceptEncoding = String(req.headers['accept-encoding'] || '');
+      if (acceptEncoding.includes('gzip')) {
+        res.writeHead(200, {
+          'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
+          'Content-Encoding': 'gzip',
+          'Cache-Control': 'public, max-age=600',
+          ETag: etag,
+          Vary: 'Accept-Encoding',
+        });
+        fs.createReadStream(resolved).pipe(zlib.createGzip({ level: 6 })).pipe(res);
+      } else {
+        res.writeHead(200, {
+          'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
+          'Cache-Control': 'public, max-age=600',
+          ETag: etag,
+        });
+        fs.createReadStream(resolved).pipe(res);
+      }
+    });
+
+    server.listen(0, '127.0.0.1', () => {
+      const addr = server.address();
+      resolve({
+        server,
+        port: addr.port,
+        getRunnerHits: () => ({
+          status200: [...runner200Hits],
+          status304: [...runner304Hits],
+        }),
+        resetRunnerHits: () => {
+          runner200Hits = [];
+          runner304Hits = [];
+        },
+      });
+    });
+  });
+}
+
+async function loadPlaywright() {
+  try {
+    return await import('playwright');
+  } catch {
+    // Fallback to CJS require (honors NODE_PATH)
+  }
+  const require = createRequire(import.meta.url);
+  try {
+    return require('playwright');
+  } catch {
+    // Fallback to npx --package=playwright PATH entry (node_modules/.bin -> ../playwright)
+    for (const dir of (process.env.PATH || '').split(path.delimiter)) {
+      if (!dir) continue;
+      const candidate = path.resolve(dir, '..', 'playwright');
+      if (fs.existsSync(path.join(candidate, 'package.json'))) {
+        return require(candidate);
+      }
+    }
+    throw new Error(
+      'playwright が見つかりません。`npx --yes --package=playwright node runner/test/e2e.mjs` で実行してください。'
+    );
+  }
+}
+
+async function main() {
+  if (!fs.existsSync(path.join(publicRunnerDir, 'runner.js'))) {
+    console.error('public/runner/runner.js が見つかりません。先に `bash runner/build.sh` を実行してください。');
+    process.exit(1);
+  }
+
+  const { chromium } = await loadPlaywright();
+  const { server, port, getRunnerHits, resetRunnerHits } = await startStaticServer();
+  const browser = await chromium.launch({ headless: true });
+
+  const consoleErrors = [];
+  const pageErrors = [];
+  let downloadedBytes = 0;
+  let downloadedRequests = 0;
+
+  try {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+    page.on('pageerror', (err) => {
+      pageErrors.push(String(err));
+    });
+    page.on('response', async (res) => {
+      if (res.url().includes('/csharp-learn-ja/runner/') && res.status() === 200) {
+        downloadedRequests++;
+        try {
+          const buf = await res.body();
+          downloadedBytes += buf.length;
+        } catch {
+          // ignore
+        }
+      }
+    });
+
+    // Load via GitHub Pages-style subpath to verify import.meta.url relative loading
+    const testUrl = `http://127.0.0.1:${port}/csharp-learn-ja/test/index.html?runner=/csharp-learn-ja/runner/runner.js`;
+    await page.goto(testUrl, { waitUntil: 'networkidle' });
+
+    const supported = await page.evaluate(() => window.__runner.isSupported());
+    if (!supported) {
+      throw new Error('isSupported() returned false in Chromium');
+    }
+
+    // Measure initial preload time
+    const preloadStart = Date.now();
+    await page.evaluate(() => window.__runner.preload());
+    const preloadMs = Date.now() - preloadStart;
+    console.log(`Initial preload (cold): ${preloadMs}ms (requests=${downloadedRequests}, bytes=${downloadedBytes})`);
+
+    // Run all test cases
+    const results = await page.evaluate(() => window.__runAllCases());
+
+    let passedCount = 0;
+    let failedCount = 0;
+    for (const item of results) {
+      const mark = item.passed ? 'PASS' : 'FAIL';
+      console.log(
+        `[${mark}] ${item.id} (${item.name}) - wall=${item.wallMs}ms, elapsed=${item.result.elapsedMs}ms, statuses=${JSON.stringify(item.statuses)}`
+      );
+      if (!item.passed) {
+        failedCount++;
+        console.log('   details:', JSON.stringify(item.result, null, 2));
+      } else {
+        passedCount++;
+        if (item.id === 'runtime-exception') {
+          console.log(`   stderr: ${JSON.stringify(item.result.stderr)}`);
+        }
+      }
+    }
+
+    // Also measure a warm 2nd Hello World execution (already compiled runtime & warmed JIT)
+    const warmRun = await page.evaluate(() =>
+      window.__runner.run('Console.WriteLine("warm");', '', {})
+    );
+    console.log(
+      `Warm subsequent run: ok=${warmRun.ok}, stdout=${JSON.stringify(warmRun.stdout.trim())}, elapsed=${warmRun.elapsedMs}ms`
+    );
+
+    // Test browser cache effectiveness by revisiting the page in the same context
+    resetRunnerHits();
+    const revisitStart = Date.now();
+    await page.goto(testUrl, { waitUntil: 'networkidle' });
+    await page.evaluate(() => window.__runner.preload());
+    const revisitPreloadMs = Date.now() - revisitStart;
+    const revisitHits = getRunnerHits();
+    console.log(
+      `Revisit preload (browser cached): ${revisitPreloadMs}ms (server 200=${revisitHits.status200.length}, 304=${revisitHits.status304.length})`
+    );
+    if (revisitHits.status200.length > 0) {
+      throw new Error(
+        `Expected 0 full re-downloads on cached revisit, got ${revisitHits.status200.length}: ${revisitHits.status200.slice(0, 5).join(', ')}`
+      );
+    }
+
+    if (consoleErrors.length > 0) {
+      console.log('Console errors:', consoleErrors);
+    }
+    if (pageErrors.length > 0) {
+      console.log('Page errors:', pageErrors);
+    }
+
+    console.log(`\nSummary: ${passedCount} passed, ${failedCount} failed (total ${results.length})`);
+    if (failedCount > 0 || !warmRun.ok || pageErrors.length > 0) {
+      process.exitCode = 1;
+    }
+  } finally {
+    await browser.close();
+    server.close();
+  }
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

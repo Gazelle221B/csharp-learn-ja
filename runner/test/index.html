@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>C# 14 WASM Runner テストページ</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --accent: #512bd4;
+      --ok: #1b7f3b;
+      --ng: #c62828;
+      --border: #8884;
+    }
+    body {
+      font-family: "Yu Gothic UI", "Hiragino Sans", "Noto Sans JP", sans-serif;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 1.5rem;
+      line-height: 1.6;
+    }
+    h1 { color: var(--accent); margin-top: 0; }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin: 1rem 0;
+      align-items: center;
+    }
+    button {
+      padding: 0.5rem 0.9rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      background: transparent;
+    }
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .status {
+      font-weight: bold;
+      padding: 0.25rem 0.6rem;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+    }
+    .cases {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 0.5rem;
+      margin: 1rem 0;
+    }
+    .case-btn {
+      text-align: left;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .badge {
+      font-size: 0.8rem;
+      font-weight: bold;
+    }
+    .badge.pass { color: var(--ok); }
+    .badge.fail { color: var(--ng); }
+    .panel {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      margin-top: 1rem;
+    }
+    textarea {
+      width: 100%;
+      box-sizing: border-box;
+      font-family: "Cascadia Code", Consolas, monospace;
+      font-size: 14px;
+      padding: 0.6rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+    pre {
+      background: #8881;
+      padding: 0.75rem;
+      border-radius: 6px;
+      overflow-x: auto;
+      font-family: "Cascadia Code", Consolas, monospace;
+      font-size: 13px;
+      white-space: pre-wrap;
+    }
+    details { margin-top: 0.75rem; }
+  </style>
+</head>
+<body>
+  <h1>C# 14 / .NET 10 WASM ランナー テストページ</h1>
+  <p>
+    使い方: リポジトリ直下で <code>bash runner/build.sh</code> を実行したあと、
+    <code>npx serve .</code> 等で静的配信し、<code>/runner/test/</code> を開いてください。
+  </p>
+
+  <div class="toolbar">
+    <button id="preload-btn">ランタイムを事前読み込み (preload)</button>
+    <button id="run-all-btn" class="primary">全ケースを実行</button>
+    <span id="support-info" class="status">確認中…</span>
+    <span id="status-text" class="status">待機中</span>
+  </div>
+
+  <h2>テストケース</h2>
+  <div id="cases-grid" class="cases"></div>
+
+  <div class="panel">
+    <h2 id="current-title" style="margin-top:0">カスタム実行</h2>
+    <p id="expected-desc"></p>
+    <label>C# コード:</label>
+    <textarea id="code-input" rows="12">Console.WriteLine("Hello, World!");</textarea>
+    <div style="margin-top:0.5rem">
+      <label>標準入力 (stdin):</label>
+      <textarea id="stdin-input" rows="3"></textarea>
+    </div>
+    <div class="toolbar">
+      <label>タイムアウト (ms): <input id="timeout-input" type="number" value="10000" style="width:90px" /></label>
+      <button id="run-btn" class="primary">実行</button>
+    </div>
+    <h3>実行結果</h3>
+    <pre id="result-output">(未実行)</pre>
+  </div>
+
+  <script type="module">
+    const params = new URLSearchParams(location.search);
+    const runnerHref = params.get('runner') || '../../public/runner/runner.js';
+    const runnerUrl = new URL(runnerHref, import.meta.url).href;
+    const runner = await import(runnerUrl);
+
+    window.__runner = runner;
+
+    const supportInfo = document.getElementById('support-info');
+    const statusText = document.getElementById('status-text');
+    const casesGrid = document.getElementById('cases-grid');
+    const currentTitle = document.getElementById('current-title');
+    const expectedDesc = document.getElementById('expected-desc');
+    const codeInput = document.getElementById('code-input');
+    const stdinInput = document.getElementById('stdin-input');
+    const timeoutInput = document.getElementById('timeout-input');
+    const resultOutput = document.getElementById('result-output');
+
+    supportInfo.textContent = runner.isSupported() ? 'isSupported: true' : 'isSupported: false';
+
+    const TEST_CASES = [
+      {
+        id: 'hello',
+        name: 'Hello World (トップレベル)',
+        expected: 'ok: true, stdout に "Hello, World!"',
+        code: 'Console.WriteLine("Hello, World!");',
+        stdin: '',
+        timeoutMs: 10000,
+        verify(r) {
+          return r.ok && r.stdout.trim() === 'Hello, World!' && !r.timedOut && r.diagnostics.length === 0;
+        },
+      },
+      {
+        id: 'stdin',
+        name: 'Console.ReadLine (標準入力)',
+        expected: 'ok: true, stdout に "Hello, Alice! (20)"',
+        code: [
+          'var name = Console.ReadLine();',
+          'var age = Console.ReadLine();',
+          'Console.WriteLine($"Hello, {name}! ({age})");',
+        ].join('\n'),
+        stdin: 'Alice\n20\n',
+        timeoutMs: 10000,
+        verify(r) {
+          return r.ok && r.stdout.trim() === 'Hello, Alice! (20)';
+        },
+      },
+      {
+        id: 'compile-error',
+        name: 'コンパイルエラー (行番号確認)',
+        expected: 'ok: false, 3行目に error (CS0103 等)',
+        code: [
+          'int x = 1;',
+          'int y = 2;',
+          'Console.WriteLine(unknownVar);',
+        ].join('\n'),
+        stdin: '',
+        timeoutMs: 10000,
+        verify(r) {
+          return (
+            !r.ok &&
+            !r.timedOut &&
+            r.diagnostics.some((d) => d.severity === 'error' && d.line === 3 && d.column > 0 && d.id === 'CS0103')
+          );
+        },
+      },
+      {
+        id: 'runtime-exception',
+        name: '実行時例外 (型名・メッセージ・行番号)',
+        expected: 'ok: false, stderr に InvalidOperationException とメッセージと行番号 (line 3)',
+        code: [
+          'Console.WriteLine("before");',
+          'int n = 0;',
+          'if (n == 0) throw new InvalidOperationException("boom!");',
+          'Console.WriteLine("after");',
+        ].join('\n'),
+        stdin: '',
+        timeoutMs: 10000,
+        verify(r) {
+          return (
+            !r.ok &&
+            !r.timedOut &&
+            r.stdout.trim() === 'before' &&
+            r.stderr.includes('InvalidOperationException') &&
+            r.stderr.includes('boom!') &&
+            r.stderr.includes('3')
+          );
+        },
+      },
+      {
+        id: 'timeout',
+        name: '無限ループのタイムアウト',
+        expected: 'ok: false, timedOut: true (1500ms で打ち切り)',
+        code: 'while (true) { }',
+        stdin: '',
+        timeoutMs: 1500,
+        verify(r) {
+          return !r.ok && r.timedOut === true;
+        },
+      },
+      {
+        id: 'post-timeout',
+        name: 'タイムアウト後の通常実行',
+        expected: 'Worker を作り直して ok: true, stdout に "recovered"',
+        code: 'Console.WriteLine("recovered");',
+        stdin: '',
+        timeoutMs: 10000,
+        verify(r) {
+          return r.ok && !r.timedOut && r.stdout.trim() === 'recovered';
+        },
+      },
+      {
+        id: 'static-void-main',
+        name: 'static void Main',
+        expected: 'ok: true, stdout に "void main"',
+        code: [
+          'class Program',
+          '{',
+          '    static void Main()',
+          '    {',
+          '        Console.WriteLine("void main");',
+          '    }',
+          '}',
+        ].join('\n'),
+        stdin: '',
+        timeoutMs: 10000,
+        verify(r) {
+          return r.ok && r.stdout.trim() === 'void main';
+        },
+      },
+      {
+        id: 'static-int-main',
+        name: 'static int Main',
+        expected: 'ok: true, stdout に "int main"',
+        code: [
+          'class Program',
+          '{',
+          '    static int Main(string[] args)',
+          '    {',
+          '        Console.WriteLine("int main");',
+          '        return 0;',
+          '    }',
+          '}',
+        ].join('\n'),
+        stdin: '',
+        timeoutMs: 10000,
+        verify(r) {
+          return r.ok && r.stdout.trim() === 'int main';
+        },
+      },
+      {
+        id: 'async-task-main',
+        name: 'async Task Main + Task.Delay(50)',
+        expected: 'ok: true, stdout に "start" と "done"',
+        code: [
+          'class Program',
+          '{',
+          '    static async Task Main()',
+          '    {',
+          '        Console.WriteLine("start");',
+          '        await Task.Delay(50);',
+          '        Console.WriteLine("done");',
+          '    }',
+          '}',
+        ].join('\n'),
+        stdin: '',
+        timeoutMs: 10000,
+        verify(r) {
+          return r.ok && r.stdout.replace(/\r\n/g, '\n').trim() === 'start\ndone';
+        },
+      },
+      {
+        id: 'top-level-await',
+        name: 'トップレベル await + Task.Delay(50)',
+        expected: 'ok: true, stdout に "top-start" と "top-done"',
+        code: [
+          'Console.WriteLine("top-start");',
+          'await Task.Delay(50);',
+          'Console.WriteLine("top-done");',
+        ].join('\n'),
+        stdin: '',
+        timeoutMs: 10000,
+        verify(r) {
+          return r.ok && r.stdout.replace(/\r\n/g, '\n').trim() === 'top-start\ntop-done';
+        },
+      },
+      {
+        id: 'linq',
+        name: 'LINQ',
+        expected: 'ok: true, stdout に "4, 16, 36"',
+        code: [
+          'var nums = Enumerable.Range(1, 6)',
+          '    .Where(n => n % 2 == 0)',
+          '    .Select(n => n * n);',
+          'Console.WriteLine(string.Join(", ", nums));',
+        ].join('\n'),
+        stdin: '',
+        timeoutMs: 10000,
+        verify(r) {
+          return r.ok && r.stdout.trim() === '4, 16, 36';
+        },
+      },
+      {
+        id: 'record-pattern',
+        name: 'record とパターンマッチ',
+        expected: 'ok: true, stdout に "Circle(r=5) => 78.54"',
+        code: [
+          'Shape s = new Circle(5);',
+          'var text = s switch',
+          '{',
+          '    Circle { Radius: > 0 and var r } => $"Circle(r={r}) => {Math.PI * r * r:F2}",',
+          '    Rect(var w, var h) => $"Rect({w}x{h}) => {w * h:F2}",',
+          '    _ => "other"',
+          '};',
+          'Console.WriteLine(text);',
+          '',
+          'abstract record Shape;',
+          'record Circle(double Radius) : Shape;',
+          'record Rect(double Width, double Height) : Shape;',
+        ].join('\n'),
+        stdin: '',
+        timeoutMs: 10000,
+        verify(r) {
+          return r.ok && r.stdout.trim() === 'Circle(r=5) => 78.54';
+        },
+      },
+      {
+        id: 'csharp14-field',
+        name: 'C# 14: field キーワード',
+        expected: 'ok: true, stdout に "HELLO"',
+        code: [
+          'var item = new Item { Name = "  hello  " };',
+          'Console.WriteLine(item.Name);',
+          '',
+          'class Item',
+          '{',
+          '    public string Name',
+          '    {',
+          '        get => field;',
+          '        set => field = value.Trim().ToUpperInvariant();',
+          '    } = "";',
+          '}',
+        ].join('\n'),
+        stdin: '',
+        timeoutMs: 10000,
+        verify(r) {
+          return r.ok && r.stdout.trim() === 'HELLO';
+        },
+      },
+      {
+        id: 'warnings',
+        name: '警告 (Nullable有効・CS8019除外)',
+        expected: 'ok: true, CS8600 警告が2行目に出て CS8019 は除外される',
+        code: [
+          'using System.Text;',
+          'string s = null;',
+          'Console.WriteLine(s ?? "fallback");',
+        ].join('\n'),
+        stdin: '',
+        timeoutMs: 10000,
+        verify(r) {
+          return (
+            r.ok &&
+            r.stdout.trim() === 'fallback' &&
+            r.diagnostics.some((d) => d.severity === 'warning' && d.id === 'CS8600' && d.line === 2) &&
+            !r.diagnostics.some((d) => d.id === 'CS8019')
+          );
+        },
+      },
+      {
+        id: 'csharp14-extension',
+        name: 'C# 14: extension ブロック',
+        expected: 'ok: true, stdout に "True / 15"',
+        code: [
+          'int[] empty = [];',
+          'int[] values = [1, 2, 3, 4, 5];',
+          'Console.WriteLine($"{empty.IsEmpty} / {values.SumAll()}");',
+          '',
+          'static class SeqExtensions',
+          '{',
+          '    extension<T>(IEnumerable<T> source)',
+          '    {',
+          '        public bool IsEmpty => !source.Any();',
+          '    }',
+          '',
+          '    extension(IEnumerable<int> numbers)',
+          '    {',
+          '        public int SumAll() => numbers.Sum();',
+          '    }',
+          '}',
+        ].join('\n'),
+        stdin: '',
+        timeoutMs: 10000,
+        verify(r) {
+          return r.ok && r.stdout.trim() === 'True / 15';
+        },
+      },
+    ];
+
+    window.__testCases = TEST_CASES;
+
+    const badges = new Map();
+
+    for (const tc of TEST_CASES) {
+      const btn = document.createElement('button');
+      btn.className = 'case-btn';
+      btn.dataset.caseId = tc.id;
+
+      const label = document.createElement('span');
+      label.textContent = tc.name;
+
+      const badge = document.createElement('span');
+      badge.className = 'badge';
+      badges.set(tc.id, badge);
+
+      btn.append(label, badge);
+      btn.addEventListener('click', () => runCase(tc));
+      casesGrid.append(btn);
+    }
+
+    async function runCase(tc) {
+      currentTitle.textContent = tc.name;
+      expectedDesc.textContent = `期待結果: ${tc.expected}`;
+      codeInput.value = tc.code;
+      stdinInput.value = tc.stdin;
+      timeoutInput.value = String(tc.timeoutMs);
+
+      const statuses = [];
+      const wallStart = performance.now();
+      const result = await runner.run(tc.code, tc.stdin, {
+        timeoutMs: tc.timeoutMs,
+        onStatus(s) {
+          statuses.push(s);
+          statusText.textContent = s;
+        },
+      });
+      const wallMs = Math.round(performance.now() - wallStart);
+      const passed = tc.verify(result);
+
+      statusText.textContent = passed ? `PASS (${result.elapsedMs}ms)` : `FAIL (${result.elapsedMs}ms)`;
+      const badge = badges.get(tc.id);
+      if (badge) {
+        badge.textContent = passed ? 'PASS' : 'FAIL';
+        badge.className = `badge ${passed ? 'pass' : 'fail'}`;
+      }
+
+      resultOutput.textContent = JSON.stringify(
+        { passed, wallMs, statuses, result },
+        null,
+        2
+      );
+
+      return { id: tc.id, name: tc.name, passed, wallMs, statuses, result };
+    }
+
+    window.__runCaseById = async (id) => {
+      const tc = TEST_CASES.find((c) => c.id === id);
+      if (!tc) throw new Error(`Unknown case: ${id}`);
+      return await runCase(tc);
+    };
+
+    window.__runAllCases = async () => {
+      const summary = [];
+      for (const tc of TEST_CASES) {
+        summary.push(await runCase(tc));
+      }
+      return summary;
+    };
+
+    document.getElementById('preload-btn').addEventListener('click', async () => {
+      const t0 = performance.now();
+      statusText.textContent = '事前読み込み中…';
+      try {
+        await runner.preload();
+        statusText.textContent = `準備完了 (${Math.round(performance.now() - t0)}ms)`;
+      } catch (err) {
+        statusText.textContent = `失敗: ${err.message}`;
+      }
+    });
+
+    document.getElementById('run-all-btn').addEventListener('click', () => {
+      window.__runAllCases();
+    });
+
+    document.getElementById('run-btn').addEventListener('click', async () => {
+      currentTitle.textContent = 'カスタム実行';
+      expectedDesc.textContent = '';
+      const statuses = [];
+      const t0 = performance.now();
+      const result = await runner.run(codeInput.value, stdinInput.value, {
+        timeoutMs: Number(timeoutInput.value) || 10000,
+        onStatus(s) {
+          statuses.push(s);
+          statusText.textContent = s;
+        },
+      });
+      const wallMs = Math.round(performance.now() - t0);
+      statusText.textContent = `完了 (${result.elapsedMs}ms)`;
+      resultOutput.textContent = JSON.stringify({ wallMs, statuses, result }, null, 2);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Runner</AssemblyName>
+    <RootNamespace>CSharpLearn.Runner</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+
+    <!-- Invariant globalization drops ICU data (~2MB+) -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+
+    <!-- Keep Roslyn and arbitrary user BCL calls working at runtime -->
+    <PublishTrimmed>false</PublishTrimmed>
+
+    <!-- No wasm-tools workload required (no AOT / native relinking) -->
+    <RunAOTCompilation>false</RunAOTCompilation>
+    <WasmBuildNative>false</WasmBuildNative>
+
+    <!-- Drop unused satellite resource languages (Roslyn ships 13+ languages) -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+
+    <!-- Omit debug symbols in Release to reduce download size -->
+    <DebugSymbols Condition="'$(Configuration)' == 'Release'">false</DebugSymbols>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+
+    <!-- Static asset packaging -->
+    <WasmEnableWebcil>true</WasmEnableWebcil>
+    <CompressionEnabled>false</CompressionEnabled>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.3.0" />
+    <PackageReference Include="Basic.Reference.Assemblies.Net100" Version="1.8.15" />
+  </ItemGroup>
+
+</Project>
