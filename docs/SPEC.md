@@ -1,0 +1,123 @@
+# C# ラーニング 仕様書
+
+## 目的
+「未確認飛行 C」(ufcpp.net)が扱う C# の範囲を、Microsoft Learn のように「短い単元・学習目標・演習・知識チェック」の形で学べる日本語教材サイトにする。
+PC・タブレット・スマホのどれでも読みやすく、ブラウザだけで演習コードを実行・自動採点できること。
+
+## 著作権の方針(必ず守る)
+- ufcpp.net は All Rights Reserved。**本文・コード例・図・問題を転載・翻案しない**。扱うトピックの範囲と順序だけを参考にし、文章・例・演習はすべて新規に書く。
+- GitHub Pages はリポジトリが private でもサイトは一般公開される前提で作る。
+- サイトのフッターと「このサイトについて」で、ufcpp.net を「トピック構成の参考にした先行サイト」としてリンクで紹介する(内容の流用はしていない旨も書く)。
+
+## 技術構成
+- 静的サイト: Astro + Starlight(TypeScript)。`base: '/csharp-learn-ja'`、`site: 'https://gazelle221b.github.io'`。既定ロケールは `ja`(root)。
+- 検索: Starlight 既定の Pagefind。
+- エディタ: CodeMirror 6(C# のハイライトは `@codemirror/legacy-modes` の `csharp`)。Monaco はスマホで使いにくいので使わない。
+- ブラウザ実行: `runner/` の .NET WebAssembly アプリ(Roslyn でコンパイルし、Web Worker 内で実行)。ビルド成果物は CI で `public/runner/` に置く(git には入れない)。
+- デプロイ: GitHub Actions(`actions/deploy-pages`)。main への push で、.NET SDK 10 を入れて runner をビルド → `npm run verify` → `astro build` → Pages に公開。
+
+## ディレクトリ
+```
+astro.config.mjs
+src/content/docs/index.mdx                      トップ(ラーニングパス一覧)
+src/content/docs/about.mdx                      このサイトについて・使い方
+src/content/docs/<path>/index.mdx               ラーニングパスの概要とモジュール一覧
+src/content/docs/<path>/<NN-module>.mdx         モジュール 1 ページ
+src/components/                                 下記のコンポーネント
+code/<path>/<NN-module>/<name>.cs               コード例・演習の解答・演習の初期コード
+code/<path>/<NN-module>/<name>.out              期待される標準出力(任意。あれば検証で照合)
+code/<path>/<NN-module>/<name>.in               標準入力(任意)
+runner/                                         .NET WASM ランナー
+tools/verify-code.mjs                           code/ の全 .cs を実際に実行して検証
+docs/                                           仕様・カリキュラム・執筆ガイド
+```
+
+## モジュールページの frontmatter
+Starlight の docs スキーマを拡張して、次のフィールドを受け付ける。ページ先頭(タイトルの下)に Microsoft Learn 風のカードとして自動表示する(`PageTitle` などのコンポーネント上書きで実装)。
+```yaml
+---
+title: 変数と型
+description: 1 文の説明(検索結果と OGP に使う)
+sidebar:
+  order: 4
+module:
+  minutes: 20            # 所要時間(分)
+  level: 初級            # 初級 | 中級 | 上級
+  objectives:            # 学習目標(3〜5 個)
+    - 変数を宣言して値を代入できる
+  prerequisites:         # 前提(任意。リンク可の markdown 文字列)
+    - "[はじめてのプログラム](../03-hello-world/)"
+---
+```
+カードには、所要時間・レベル・学習目標・前提・「このモジュールを完了にする」ボタン(進捗保存)を出す。
+
+## コンポーネント(MDX から使う)
+すべて `src/components/index.ts` から import できるようにする。
+```mdx
+import { Run, Exercise, Quiz, Summary } from '../../../components';
+```
+
+### `<Run src="get-started/04-variables-and-types/declare.cs" />`
+- `code/` 配下の .cs を読み込み、シンタックスハイライト付きの編集可能なエディタとして表示する。
+- ボタン: 実行 / 元に戻す / コピー。`.in` があれば標準入力欄に初期値として入れる(入力欄は折りたたみ)。
+- 実行結果パネルに標準出力・コンパイルエラー(行番号付き)・実行時例外を表示する。
+- 本文中のコード片で、実行しなくてよいものは普通の ```` ```csharp ```` コードブロックを使う。
+
+### `<Exercise id="vars-1" title="自己紹介を表示する" starter="…/ex1.starter.cs" solution="…/ex1.cs" hints={["ヒント1", "ヒント2"]}>問題文(markdown)</Exercise>`
+- 問題文、エディタ(初期コード)、実行、**採点**(標準出力を `<solution>.out` と比較)、ヒントを1つずつ開く、解答を見る(確認ダイアログを挟む)、リセット。
+- 採点: 改行コードを `\n` にそろえ、各行の末尾の空白と最後の空行を無視して完全一致。正解なら「正解」表示と進捗保存。不一致なら期待出力と実際の出力の差分(行単位)を表示する。
+- `<solution>.in` があれば、その内容を標準入力として採点に使う。
+- `id` はサイト全体で一意。進捗キーに使う。
+
+### `<Quiz id="vars-quiz" questions={[{ q: "…", choices: ["…", "…", "…"], answer: 1, explain: "…" }]} />`
+- 知識チェック。1問ずつ選択 → 「回答する」で正誤と解説を表示。全問終えたら得点と「もう一度」。
+- `q`・`choices`・`explain` の中の `` `code` `` はインラインコードとして表示する(簡易変換)。
+- 全問正解で進捗保存。
+
+### `<Summary>`…markdown…`</Summary>`
+- モジュール末尾の「まとめ」枠。
+
+### 進捗
+- `localStorage` のキー `cslearn:v1` に `{ modules: {<slug>: true}, exercises: {<id>: true}, quizzes: {<id>: score} }` を保存する。読み書きは try/catch で囲み、使えない環境でもページは正常に動く。
+- トップとラーニングパスの概要ページに、パスごとの進捗バーを出す。
+- ヘッダーかフッターに「進捗をリセット」を置く(確認ダイアログ付き)。
+
+## ランナー(runner/)
+- .NET 10 の `wasmbrowser` 系プロジェクト(Blazor は使わない)。Roslyn(`Microsoft.CodeAnalysis.CSharp`)で、受け取ったソースを `OutputKind.ConsoleApplication`・`LanguageVersion.Latest`・`NullableContextOptions.Enable` でコンパイルする。
+- 参照アセンブリは `Basic.Reference.Assemblies.Net100`(無ければ同等の手段)で埋め込む。WASM 上の webcil 化された実行時アセンブリは Roslyn の参照に使えないため。
+- 暗黙の using: System, System.Collections.Generic, System.IO, System.Linq, System.Net.Http, System.Threading, System.Threading.Tasks(コンソールアプリの既定と同じ)。
+- トップレベルステートメント、`static void Main`、`async Task Main`、トップレベルの `await` をすべて動かす。エントリポイントが `Task` を返すときは `.Wait()` せず await する(WASM は単一スレッドなのでデッドロックする)。
+- `Console.Out` / `Console.Error` を差し替えて出力を集め、`Console.In` に標準入力文字列を渡す。
+- **Web Worker 内で実行する**。無限ループ対策として、タイムアウト(既定 10 秒)で Worker を terminate し、次の実行時に作り直す。
+- JS API(サイトはこれだけを使う): `public/runner/runner.js`(ES module)
+  ```ts
+  export function isSupported(): boolean;
+  export function preload(): Promise<void>;          // 任意。初回ロードを先に始める
+  export function run(code: string, stdin?: string, opts?: { timeoutMs?: number, onStatus?: (s: string) => void })
+    : Promise<{
+        ok: boolean;                 // コンパイル成功かつ例外なし
+        stdout: string;
+        stderr: string;              // 実行時例外は型名・メッセージ・行番号(取れれば)をここに
+        diagnostics: { severity: 'error' | 'warning', id: string, message: string, line: number, column: number }[];
+        timedOut: boolean;
+        elapsedMs: number;
+      }>;
+  ```
+- 初回はランタイムと Roslyn のダウンロードで時間がかかるので、`onStatus` で「C# 実行環境を読み込み中…」などの状態を返す。2回目以降はキャッシュを使って速くする。
+- サイト側は `runner.js` の読み込みに失敗したら、「この環境ではブラウザ実行できません。コピーしてローカルで `dotnet run` してください」と案内を出し、コピーボタンだけを残す(サイトは壊れない)。
+
+## 見た目と使いやすさ
+- アクセント色は .NET の紫系(#512BD4 前後)。ライト・ダーク両対応。
+- 日本語の本文は行間 1.8 前後。フォントは OS 標準の日本語ゴシック(Hiragino Sans, "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif)。コードは等幅(Cascadia Code, Consolas, "BIZ UDGothic", monospace)。
+- **スマホ**: エディタと入力欄の文字サイズは 16px 以上(iOS の自動ズームを防ぐ)。ボタンはタップ領域 44px 以上。コード領域は横スクロール可で、ページ全体は横スクロールしない。演習のボタンは折り返して並べる。
+- **タブレット**: 768〜1024px で本文幅を読みやすく保つ。
+- 本文の最大幅は 1 行 40 字前後になる程度に抑える。
+- キーボード: エディタで Ctrl/Cmd+Enter で実行。Tab は 4 スペース。Esc でエディタからフォーカスを外せる(フォーカストラップにしない)。
+- アクセシビリティ: ボタンに aria-label、正誤は色だけでなく文字とアイコンでも示す。
+
+## 検証(`npm run verify`)
+- `code/` 配下の全 `.cs` について、`.starter.cs` 以外をすべて実行する。`.NET 10` の file-based app として `dotnet run <file>` で実行する(暗黙の using はコンソールアプリと同じ)。
+- `.out` があれば出力を比較し、不一致は失敗。`.in` があれば標準入力に渡す。
+- `.starter.cs` はコンパイルが通ること(未完成の `// TODO` があってよいが構文エラーは不可)だけを確認する。
+- MDX 中の `src=` / `starter=` / `solution=` が指すファイルが実在することも確認する。
+- 並列実行し、失敗の一覧を最後にまとめて出す。CI で必須。
