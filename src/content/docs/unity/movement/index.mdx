@@ -1,6 +1,6 @@
 ---
 title: Movement シリーズ（概要）
-description: Catlike Coding の Movement シリーズの第 1〜4 回を日本語に翻案し、Unity 6 向けに更新した連続講座です。
+description: Catlike Coding の Movement シリーズの第 1〜8 回を日本語に翻案し、Unity 6 向けに更新した連続講座です。
 tldr:
   - '🎯 手元で球を動かし、カメラで追いかけられる!'
   - '💡 キーボードとゲームパッドのどちらでも試せる'
@@ -16,10 +16,10 @@ references:
 ---
 
 :::note[出典とライセンス]
-このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Movement](https://catlikecoding.com/unity/tutorials/movement/)」をもとに、日本語で構成した概要です。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点は日本語への翻案、第 1〜4 回の案内、Unity 6 対応です。このページも CC BY-NC-SA 4.0 で提供します。
+このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Movement](https://catlikecoding.com/unity/tutorials/movement/)」をもとに、日本語で構成した概要です。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点は日本語への翻案、第 1〜8 回の案内、Unity 6 対応です。このページも CC BY-NC-SA 4.0 で提供します。
 :::
 
-Movement は、手元の操作で物を動かすシリーズです。まず平らな床の上で球をすべらせます。次に、壁で止まる、床から跳ぶ、坂や段差に沿って進む動きを足します。最後に、球の周りを見回せるカメラを作ります。
+Movement は、手元の操作で物を動かすシリーズです。まず平らな床の上で球をすべらせます。坂や段差に沿って進めるようにして、球を追うカメラを作ります。そのあと、球形の星を歩いたり、動く床に乗ったり、壁を登ったりします。
 
 ## 進め方
 
@@ -40,6 +40,10 @@ Movement は、手元の操作で物を動かすシリーズです。まず平�
 | [02 物理で球を動かす](./02-physics/) | 壁と坂 | 壁で止まる動きを Unity に任せます。球が地面に着いたら跳べるようにします。 |
 | [03 地面との接触を保つ](./03-surface-contact/) | 坂の頂上と階段 | 球の下を調べ、近くの床に沿って進めるようにします。 |
 | [04 球の周りを回るカメラ](./04-orbit-camera/) | 球の周りと壁 | 見る向きを変え、壁が間に入ったらカメラを球に近づけます。 |
+| [05 重力の向きを変える](./05-custom-gravity/) | 小さな星 | 落ちる向きに合わせて「上」を決め、星の裏側まで歩きます。 |
+| [06 いくつもの重力を重ねる](./06-complex-gravity/) | 平面・球・箱 | 場所ごとの引く向きと強さを決め、近くの重力を足し合わせます。 |
+| [07 動く床に乗る](./07-moving-the-ground/) | スライドする床と回る床 | 足元の動きを調べ、床に乗ったまま歩けるようにします。 |
+| [08 壁を登る](./08-climbing/) | 壁と張り出し | 登れる面を選び、面に張り付いて角を回ります。 |
 
 ## 前提
 

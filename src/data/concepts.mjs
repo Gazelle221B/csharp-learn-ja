@@ -60,6 +60,10 @@ const unity = {
   physics: 'unity/movement/02-physics',
   contact: 'unity/movement/03-surface-contact',
   orbit: 'unity/movement/04-orbit-camera',
+  customGravity: 'unity/movement/05-custom-gravity',
+  complexGravity: 'unity/movement/06-complex-gravity',
+  movingGround: 'unity/movement/07-moving-the-ground',
+  climbing: 'unity/movement/08-climbing',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -286,4 +290,21 @@ export const concepts = [
   concept('unity-orbit-camera', '球の周りを回るカメラ', { unity: unity.orbit }, ['OrbitCamera', 'orbitAngles.x', 'orbitAngles.y'], [], ['回り込み']),
   concept('unity-camera-relative', 'カメラの向きを基準にした移動', { unity: unity.orbit }, ['CameraRelativeSphere', 'GetDesiredVelocity'], [], ['カメラ基準の移動']),
   concept('unity-boxcast', 'BoxCast で画面の手前まで壁を調べる', { unity: unity.orbit }, ['Physics.BoxCast'], [/\bPhysics\s*\.\s*BoxCast\s*\(/], ['近クリップ面']),
+  concept('unity-custom-gravity', '重力と上の向きを場所ごとに決める', { unity: unity.customGravity }, ['CustomGravity', 'upAxis', 'Physics.gravity'], [/\bCustomGravity\s*\./], ['独自の重力']),
+  concept('unity-gravity-relative-movement', 'その場所の上に合わせて歩く', { unity: unity.customGravity }, ['ProjectDirectionOnPlane'], [], ['重力に沿う移動']),
+  concept('unity-gravity-camera', '重力に合わせてカメラの上を回す', { unity: unity.customGravity }, ['gravityAlignment', 'Quaternion.FromToRotation'], [/\bQuaternion\s*\.\s*FromToRotation\s*\(/], ['カメラの上']),
+  concept('unity-custom-gravity-body', 'Rigidbody に独自の重力を加える', { unity: unity.customGravity }, ['useGravity = false', 'ForceMode.Acceleration', 'CustomGravityRigidbody'], [/\bForceMode\s*\.\s*Acceleration\b/]),
+  concept('unity-gravity-sources', '重力の源を足し合わせる', { unity: unity.complexGravity }, ['GravitySource', 'ComplexGravity'], [/\bComplexGravity\s*\./], ['重力の源', '重力源']),
+  concept('unity-gravity-plane', '平面を境に強さが変わる重力', { unity: unity.complexGravity }, ['GravityPlane'], [/\bGravityPlane\b/], ['平面の重力']),
+  concept('unity-gravity-gizmos', 'Gizmos で重力が届く範囲を描く', { unity: unity.complexGravity }, ['OnDrawGizmos', 'Gizmos.matrix'], [/\bvoid\s+OnDrawGizmos\s*\(/], ['Gizmos']),
+  concept('unity-gravity-camera-speed', 'カメラが上を向き直す速さ', { unity: unity.complexGravity }, ['Quaternion.SlerpUnclamped'], [/\bQuaternion\s*\.\s*SlerpUnclamped\s*\(/], ['Up Alignment Speed']),
+  concept('unity-gravity-sphere', '球の重力と内外の届く範囲', { unity: unity.complexGravity }, ['GravitySphereSource'], [/\bGravitySphereSource\b/], ['球の重力']),
+  concept('unity-gravity-box', '箱の面や角の方へ引く重力', { unity: unity.complexGravity }, ['GravityBox'], [/\bGravityBox\b/], ['箱の重力']),
+  concept('unity-kinematic-platform', '力で押されずに動く床', { unity: unity.movingGround }, ['MovePosition', 'MoveRotation'], [/\.\s*(?:MovePosition|MoveRotation)\b/]),
+  concept('unity-animation-clip', 'Animation Clip と時刻ごとの目印', { unity: unity.movingGround }, [], [], ['Animation Clip', 'キーフレーム']),
+  concept('unity-connection-velocity', '床との接続と接続の速度', { unity: unity.movingGround }, ['connectedBody', 'connectionVelocity'], [/\bconnectionVelocity\b/], ['接続の速度']),
+  concept('unity-moving-connection-point', '回る床の上の一点を追う', { unity: unity.movingGround }, ['TransformPoint', 'InverseTransformPoint'], [/\.\s*(?:Inverse)?TransformPoint\s*\(/], ['接続点']),
+  concept('unity-climb-contact', '登れる壁との接触を見分ける', { unity: unity.climbing }, ['climbContactCount'], [/\bclimbContactCount\b/], ['Climb Mask']),
+  concept('unity-wall-relative-input', '壁の上と横を入力の向きにする', { unity: unity.climbing }, ['Vector3.Cross(contactNormal, upAxis)'], [/\bmaxClimbSpeed\b/]),
+  concept('unity-climb-adhesion', '壁に吸い付く力で角を回る', { unity: unity.climbing }, [], [/\bmaxClimbAcceleration\b/], ['吸い付き']),
 ];

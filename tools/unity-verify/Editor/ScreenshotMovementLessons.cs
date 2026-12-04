@@ -8,7 +8,7 @@ using Object = UnityEngine.Object;
 
 namespace UnityVerify
 {
-    internal static class ScreenshotMovementLessons
+    internal static partial class ScreenshotMovementLessons
     {
         internal static IEnumerable<Screenshot> Plan()
         {
@@ -54,6 +54,7 @@ namespace UnityVerify
                 beforePlayFrame: _ => Object.FindAnyObjectByType<OrbitCamera>().SetInput(new Vector2(1f, 0f)));
             yield return new Screenshot(orbit + "obstruction", "SceneView", 850, 560,
                 () => OrbitScene(true), play: true, configureWindow: FrameObstruction);
+            foreach (var screenshot in AdvancedPlan()) yield return screenshot;
         }
 
         private static Material ColorMaterial(string name, Color color)

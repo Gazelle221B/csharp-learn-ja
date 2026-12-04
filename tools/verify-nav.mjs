@@ -33,6 +33,30 @@ async function noOverflow(page, description) {
     `${description}: horizontal overflow ${dimensions.scroll} > ${dimensions.client}`);
 }
 
+async function checkMovementLessons(browser, site, width) {
+  const slugs = ['05-custom-gravity', '06-complex-gravity', '07-moving-the-ground', '08-climbing'];
+  const page = await browser.newPage({ viewport: { width, height: 900 } });
+  try {
+    for (const slug of slugs) {
+      await check(`${width}px Movement ${slug} fits with screenshots loaded`, async () => {
+        const response = await page.goto(`${site.url}unity/movement/${slug}/`);
+        assert.equal(response?.status(), 200);
+        const images = await page.locator('main .sl-markdown-content img').evaluateAll(async (elements) =>
+          Promise.all(elements.map(async (image) => {
+            image.loading = 'eager';
+            await image.decode();
+            return image.alt.trim();
+          })));
+        assert.ok(images.length >= 3 && images.length <= 4);
+        assert.ok(images.every(Boolean));
+        await noOverflow(page, slug);
+      });
+    }
+  } finally {
+    await page.close();
+  }
+}
+
 async function noTicket(page) {
   assert.equal(await page.locator('[data-return-ticket]:visible').count(), 0);
 }
@@ -484,6 +508,7 @@ async function main() {
     console.log(`教材 ${fixture.url} → ${fixture.href}`);
     for (const width of [375, 1280]) {
       for (const theme of ['dark', 'light']) await runViewport(browser, site, fixture, width, theme);
+      await checkMovementLessons(browser, site, width);
     }
     await runFallbacks(browser, site, fixture);
     console.log(`\n結果 ${passed} 成功 / 0 失敗 / スクリーンショット ${imageCount} 枚`);

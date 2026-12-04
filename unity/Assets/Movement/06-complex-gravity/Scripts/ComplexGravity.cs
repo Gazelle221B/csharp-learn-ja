@@ -1,0 +1,38 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace CSharpLearn.Movement
+{
+    public static class ComplexGravity
+    {
+        static readonly List<GravitySource> sources = new List<GravitySource>();
+
+        public static void Register(GravitySource source)
+        {
+            Debug.Assert(!sources.Contains(source), "Duplicate gravity source registration.", source);
+            sources.Add(source);
+        }
+
+        public static void Unregister(GravitySource source)
+        {
+            Debug.Assert(sources.Contains(source), "Unknown gravity source unregistration.", source);
+            sources.Remove(source);
+        }
+
+        public static Vector3 GetGravity(Vector3 position)
+        {
+            Vector3 gravity = Vector3.zero;
+            for (int i = 0; i < sources.Count; i++) gravity += sources[i].GetGravity(position);
+            return gravity;
+        }
+
+        public static Vector3 GetGravity(Vector3 position, out Vector3 upAxis)
+        {
+            Vector3 gravity = GetGravity(position);
+            upAxis = -gravity.normalized;
+            return gravity;
+        }
+
+        public static Vector3 GetUpAxis(Vector3 position) => -GetGravity(position).normalized;
+    }
+}

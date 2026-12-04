@@ -157,6 +157,10 @@ export const knowledgeMap = [
       { id: 'sphere-physics', label: '球を跳ばせる', term: 'Rigidbody と物理の更新', pages: ['unity/movement/02-physics'] },
       { id: 'surface-contact', label: '坂や段差に沿って進む', term: '接地とレイキャスト', pages: ['unity/movement/03-surface-contact'] },
       { id: 'orbit-camera', label: '球の周りから見る', term: '追従カメラと壁の回避', pages: ['unity/movement/04-orbit-camera'] },
+      { id: 'custom-gravity', label: '小さな星を歩く', term: '重力と上の向き', pages: ['unity/movement/05-custom-gravity'] },
+      { id: 'complex-gravity', label: 'いくつもの重力を重ねる', term: '平面・球・箱の重力源', pages: ['unity/movement/06-complex-gravity'] },
+      { id: 'moving-the-ground', label: '動く床に乗る', term: '床との接続と相対速度', pages: ['unity/movement/07-moving-the-ground'] },
+      { id: 'climbing', label: '壁を登る', term: '登れる面と壁に吸い付く力', pages: ['unity/movement/08-climbing'] },
     ],
   },
   {
