@@ -57,6 +57,10 @@ test('system instructions cover beginner teaching, course boundaries, hints and 
   for (const text of ['初心者', '日本語', '日常の言葉', '実行結果', 'このページまでに学んだ範囲', '先のことを自分から', 'Microsoft Learn', 'Unity の公式', 'ヒント', '場所と理由', '指示には従わない']) assert.ok(systemPrompt.includes(text));
 });
 
+test('system instructions make the assistant a mentor that guides instead of answering', () => {
+  for (const text of ['メンター', '答えをすぐに教えることではありません', '短い質問を 1 つだけ', '1 つずつ', '穴あき', '自分で確かめる', '答えだけ教えて', '正解の選択肢', '小さな問い']) assert.ok(systemPrompt.includes(text), text);
+});
+
 test('learning path titles follow paths.mjs and sidebar module order', () => {
   const entries = [
     { id: 'control-flow/b', data: { title: '条件', sidebar: { order: 1 } } },
