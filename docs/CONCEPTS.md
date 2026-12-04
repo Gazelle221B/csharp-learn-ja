@@ -154,3 +154,8 @@
 | [水の中を泳ぐ](../src/content/docs/unity/movement/09-swimming.mdx) | トリガーで水の範囲を調べる、水面まで測って沈んだ割合を求める、沈んだ割合だけ水の抵抗を受ける、浮力で重力の一部を打ち消す、水中で上と下へ泳ぐ、動く水の速さに合わせて泳ぐ、浮力を掛ける点を分けて箱を支える |
 | [反応する仕掛けを作る](../src/content/docs/unity/movement/10-reactive-environment.mdx) | 場所に入った物を押し上げる、最初の入域と最後の退域を知らせる、UnityEvent で通知の行先をつなぐ、進み具合を時間で進めて往復する、二つの位置の間で床を動かす |
 | [球を転がす](../src/content/docs/unity/movement/11-rolling.mdx) | 速度の差をまとめて制限する、移動距離から球が回る角度を求める、進行方向に合わせて模様をそろえる、床の移動と回転に合わせて球を見せる |
+| [Object Management シリーズ（概要）](../src/content/docs/unity/object-management/index.mdx) | — |
+| [物を保存して戻す](../src/content/docs/unity/object-management/01-persisting-objects.mdx) | ファイルに数を順番に保存する、保存先を決める、物ごとに保存と読み込みを任せる |
+| [形と色を増やす](../src/content/docs/unity/object-management/02-object-variety.mdx) | 工場から形を作る、設定を保存する ScriptableObject、形と材質の番号を記録する、保存形式の版を見分ける、形ごとの色を変える |
+| [物を使い回す](../src/content/docs/unity/object-management/03-reusing-objects.mdx) | 使い終えた形をプールに戻す、時間に合わせて生成と回収を進める |
+| [複数のシーンを使う](../src/content/docs/unity/object-management/04-multiple-scenes.mdx) | シーンを重ねて読み込む、シーンの読み込みを待つ、使い回す形を専用のシーンに置く、保存したレベルへ戻る |

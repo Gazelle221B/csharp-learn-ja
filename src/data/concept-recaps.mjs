@@ -1115,4 +1115,60 @@ export const conceptRecaps = {
     recap: "床が運んだ分を球の動きから引きます。床が回るときは、球がその場に留まっていても床の回転に合わせます。",
     heading: { unity: "動く床に乗せる" },
   },
+  "unity-binary-save": {
+    recap: "物の位置や向きを数に分け、決めた順で書きます。同じ順で読むと、終了前の姿を作り直せます。",
+    heading: { unity: "数をファイルへ順番に書く" },
+  },
+  "unity-persistent-path": {
+    recap: "Unity が保存に使えるフォルダーを教えます。そこへファイル名を足し、作品を閉じても残る場所を決めます。",
+    heading: { unity: "保存先を決める" },
+  },
+  "unity-persistable-object": {
+    recap: "形自身に保存と読み込みの仕事を持たせます。管理する側は一覧を順にたどって、その仕事を呼べます。",
+    heading: { unity: "物に保存の仕事を任せる" },
+  },
+  "unity-shape-factory": {
+    recap: "工場は、頼まれた種類のひな型を選んで形を渡す役目です。作り方を一か所に集めます。",
+    heading: { unity: "工場から種類を選んで作る" },
+  },
+  "unity-scriptable-object": {
+    recap: "場面の中に置く物とは別に、設定を Project のファイルとして残せます。工場で使うひな型の一覧を入れます。",
+    heading: { unity: "工場から種類を選んで作る" },
+  },
+  "unity-shape-identity": {
+    recap: "ひな型と材質に番号を付けます。保存した番号で同じ候補を選び、見た目を戻せます。",
+    heading: { unity: "番号は誰が覚えるか" },
+  },
+  "unity-save-version": {
+    recap: "ファイルの先頭に版を記録します。読む側は版を見て、どの順で何が入っているかを判断します。",
+    heading: { unity: "保存形式に版を付ける" },
+  },
+  "unity-shape-color": {
+    recap: "同じ形でも色の値を変えると見分けられます。URP の材質では _BaseColor に色を渡します。",
+    heading: { unity: "形ごとの色を変える" },
+  },
+  "unity-object-pool": {
+    recap: "使い終えた形を消さず、見えない待機場所に戻します。次に必要になったら、待っている形を再び使います。",
+    heading: { unity: "使い終えた形を取り置きする" },
+  },
+  "unity-creation-rate": {
+    recap: "一秒に作る数と経過時間を掛けて進み具合をためます。一個分たまるたびに作ると、描画の速さに左右されません。",
+    heading: { unity: "時間に合わせて生成と回収を進める" },
+  },
+  "unity-multiple-scenes": {
+    recap: "シーンは物をまとめて置く場面です。今の場面を残して別の場面を読み込むと、共通の管理役とレベルを分けられます。",
+    heading: { unity: "共通の場面と二つのレベルを作る" },
+  },
+  "unity-async-scene": {
+    recap: "読み込みは開始直後には終わりません。終わるまで処理を休み、そのあとで場面を使います。",
+    heading: { unity: "読み込みが終わるまで待つ" },
+  },
+  "unity-pool-scene": {
+    recap: "使い回す形をレベルとは別のシーンに置きます。レベルを取り替えても、待機している形を残せます。",
+    heading: { unity: "取り置きの物を別のシーンへ移す" },
+  },
+  "unity-level-save": {
+    recap: "形の記録と一緒にレベル番号を保存します。そのレベルを読み込んでから、記録した形を戻します。",
+    heading: { unity: "保存したレベルへ戻る" },
+  },
 };

@@ -1,0 +1,243 @@
+---
+title: 物を保存して戻す
+description: 入力で立方体を作り、位置・回転・大きさをファイルへ保存して、再生し直しても同じ状態へ戻します。
+tldr:
+  - '🎯 作った立方体を保存し、同じ並びへ戻せる!'
+  - '💡 書いた順番と同じ順番で数を読み取る'
+  - '⚠️ 再生中の変更は自動では保存されない'
+sidebar:
+  order: 3
+module:
+  minutes: 70
+  level: 中級
+  objectives:
+    - 入力に合わせて立方体を作り、一覧で管理できる
+    - 位置・回転・大きさをファイルへ保存して戻せる
+    - 保存する物とファイルを扱う仕事を分けられる
+  prerequisites:
+    - Basics・Movement シリーズと C# の学習パス
+references:
+  - title: "Catlike Coding(原文): Persisting Objects"
+    url: https://catlikecoding.com/unity/tutorials/object-management/persisting-objects/
+  - title: "Unity: Application.persistentDataPath"
+    url: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Application-persistentDataPath.html
+  - title: "Input System: Actions"
+    url: https://docs.unity3d.com/Packages/com.unity.inputsystem@1.20/manual/Actions.html
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary } from '../../../../components';
+import objectInputCode from '../../../../../unity/Assets/ObjectManagement/01-persisting-objects/Scripts/ObjectInput.cs?raw';
+import gameDataWriterCode from '../../../../../unity/Assets/ObjectManagement/01-persisting-objects/Scripts/GameDataWriter.cs?raw';
+import gameDataReaderCode from '../../../../../unity/Assets/ObjectManagement/01-persisting-objects/Scripts/GameDataReader.cs?raw';
+import transformDataCode from '../../../../../unity/Assets/ObjectManagement/01-persisting-objects/Scripts/TransformData.cs?raw';
+import persistableObjectCode from '../../../../../unity/Assets/ObjectManagement/01-persisting-objects/Scripts/PersistableObject.cs?raw';
+import persistentStorageCode from '../../../../../unity/Assets/ObjectManagement/01-persisting-objects/Scripts/PersistentStorage.cs?raw';
+import gameCode from '../../../../../unity/Assets/ObjectManagement/01-persisting-objects/Scripts/Game.cs?raw';
+
+:::note[出典とライセンス]
+このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Persisting Objects](https://catlikecoding.com/unity/tutorials/object-management/persisting-objects/)」を日本語に翻案し、Unity 6 向けに更新したものです。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点は日本語への翻案、Unity 6 対応、確認問題、保存を検査してから復元する処理の追加です。このページも CC BY-NC-SA 4.0 で提供します。
+:::
+
+遊びの途中で積み木を片付けても、次の日に同じ並びへ戻せたら便利です。Unity では、再生中に作った物は再生を止めると消えます。ここでは立方体を作り、その数と置き方をファイルへ記録します。
+
+## 入力で立方体を作る
+
+Universal 3D のプロジェクトに、新しいシーン `PersistingObjects` を作ります。Movement の球を動かす部品は使いません。カメラと光を置いた、空の場面から始めてください。
+
+1. **GameObject → 3D Object → Cube** で立方体を作り、名前を `Cube` にします。Position と Rotation は (0, 0, 0)、Scale は (1, 1, 1) にします。
+2. Project で Material を作り、Shader を **Universal Render Pipeline/Lit** にします。Base Map を見分けやすい色にして Cube に付けます。画像ではオレンジ色です。
+3. `Assets/ObjectManagement/01-persisting-objects/Scripts` に、下の完成版ファイルを作ります。Cube に `PersistableObject` を付けます。
+4. Cube を Project の Prefabs フォルダーへドラッグします。これで、同じ部品を持つ立方体を作るためのプレハブになります。Hierarchy の Cube は取り除きます。
+5. 空の GameObject を `Game` として作り、この回の `Game` を付けます。立方体のプレハブと、後で作る保存用の部品を Inspector で結び付けます。
+6. Main Camera を Position (0, 0, -15)、Rotation (0, 0, 0) にします。Perspective のまま、原点を正面から見ます。
+
+![立方体のプレハブに、位置・回転・大きさを保存する Persistable Object が付いています。](../../../../assets/unity/object-management/01-persisting-objects/prefab.png)
+
+このシリーズのクラスは、回ごとの名前のまとまりに入れます。完成版の `namespace` も含めてコピーしてください。同じ `Game` という名前でも、各回のコードをプロジェクトへ一緒に置けます。
+
+### 押した瞬間だけ作る
+
+Movement で使った Input System を、この回でも使います。Active Input Handling は **Input System Package (New)** のままです。ここでは、ボタンを押した瞬間を読みます。
+
+| 操作 | キーボード | ゲームパッド |
+| --- | --- | --- |
+| 立方体を一つ作る | C | 下側のボタン |
+| 全部片付ける | N | 右肩のボタン |
+| 保存する | S | 上側のボタン |
+| 保存した状態へ戻す | L | 左側のボタン |
+
+ゲームパッドの上下左右は、右手側の四つのボタンの位置です。印字された文字は機器によって変わります。C を押しっぱなしにしても、一つだけ作る操作です。
+
+この回は `Keyboard.current` と `Gamepad.current` から、接続中の機器を読みます。ボタンの `wasPressedThisFrame` は、今回の描き直しまでに押されたかを返します。`ObjectInput` に機器の読み方を集め、`Game` が結果を読んで仕事を選びます。
+
+`?.` は、機器があるときだけ後ろを読む書き方です。機器がなければ値は得られず、最後の `== true` も成り立ちません。ゲームパッドを接続していないときでも、キーボードで操作できます。
+
+**再生して Game ビューをクリックし、C を何度か押してください。** ゲームパッドでも、下側のボタンを離しては押します。立方体が増えることを先に確かめます。
+
+### 位置、向き、大きさを変える
+
+同じ場所に作ると、重なって一個に見えます。半径 1 の球の内側から点を選ぶ `Random.insideUnitSphere` を使います。その値を 5 倍すると、原点から 5 以内へ置けます。
+
+```csharp
+transform.localPosition = Random.insideUnitSphere * 5f;
+```
+
+`Random.rotation` は、どちらかへ偏らない向きを選びます。`Random.Range(0.1f, 1f)` で大きさを選び、`Vector3.one` に掛けます。三つの軸へ同じ数を使うので、細長くつぶれた箱にはなりません。
+
+![再生中に作った立方体が、原点の周りに異なる位置・向き・大きさで並んでいます。](../../../../assets/unity/object-management/01-persisting-objects/created.png)
+
+**作った立方体を一つ選び、Transform を見てください。** X、Y、Z の大きさは同じで、位置と向きはほかの立方体と違うはずです。ぶつかり方は計算しないので、重なることもあります。
+
+## 作った物を一覧で覚える
+
+全部片付けるには、どの立方体を作ったか覚えておく必要があります。`List<PersistableObject>` に、作った部品を `Add` で足します。この一覧は、保存するときにも使います。
+
+`Instantiate` にプレハブの部品を渡すと、複製に付いた同じ種類の部品を受け取れます。受け取った部品の `transform` を変えてから、一覧へ足します。毎回 Hierarchy 全体を探す必要はありません。
+
+新しいゲームを始めるときは、一覧を先頭から見て `Destroy` を呼びます。渡すのは部品の `gameObject` です。部品だけを消すと、見た目の立方体が残ってしまいます。
+
+最後に `Clear()` で一覧を空にします。Unity の物を消すことと、C# の一覧から取り除くことは、両方必要です。**N、C、N の順に押し、毎回空の状態へ戻るか確認してください。**
+
+**問い**　立方体だけを消し、一覧を残したら、次の保存で何を数えるでしょうか。画面から消えた物を、一覧がまだ覚えている点を考えます。
+
+## 数をファイルへ順番に書く
+
+一覧はゲームを終了すると失われます。ファイルは、ゲームの外に残す記録です。まず「何個あるか」を書き、その後ろへ各立方体の置き方を順番に書きます。
+
+`BinaryWriter` は、数をそのままファイルへ書く道具です。整数の12なら、その整数を決まった大きさで記録します。この数の記録をバイナリデータと呼びます。
+
+```csharp
+writer.Write(shapes.Count);
+```
+
+たとえば整数一つは 4 バイトです。バイトはファイルの大きさを数える単位です。このファイルをメモ帳で開いても、読める文章にはなりません。
+
+完成版の `sizeof(float)` は、小数一つのバイト数である4を返します。位置の三つ、回転の四つ、大きさの三つを足すと、小数は十個です。1個の立方体の置き方には、10 × 4 = 40バイト必要です。
+
+`RequireRecords` は、個数 × 40 とファイルの残りのバイト数を比べます。三つなら残りは120バイトです。数が合わなければ、書かれた個数が不正か、途中までしか記録されていないので、今の物を置き換える前に断ります。
+
+ファイルを開く仕事は `File` が担当します。`File.Create` は、書き込み先を作って開きます。`File.OpenRead` は、すでにあるファイルを読み取り用に開きます。どちらも、使い終わったら閉じる必要があります。
+
+`using` のかっこに書き込み用の道具を入れると、囲んだ処理を抜ける際に片付きます。途中で例外が出ても片付けられます。これは C# で学んだ、使い終わったものを閉じる書き方です。
+
+### 保存先を決める
+
+`Application.persistentDataPath` は、アプリが終了しても残せるフォルダーの場所です。実際の場所は、動かす機器やプロジェクトの Company Name と Product Name で変わります。そこへ `Path.Combine` でファイル名をつなぎます。
+
+```csharp
+Path.Combine(Application.persistentDataPath, "object-management.save")
+```
+
+Windows では通常、ユーザーフォルダー内の `AppData/LocalLow/<Company Name>/<Product Name>/` に入ります。`persistentDataPath` はフォルダーなので、ファイル名を足すところまで必要です。OS ごとに異なる区切り文字は `Path.Combine` に任せます。
+
+:::caution[保存先を写すとき]
+保存先の絶対パスには、ユーザー名が含まれることがあります。画像やログを共有するときは、ファイル名や件数だけで結果を示してください。テストでは Save Path を一時フォルダーへ切り替え、普段使う保存先へ書きません。
+:::
+
+空の GameObject を `Storage` として作り、`PersistentStorage` を付けます。Game の保存用の欄へ、その部品をドラッグしてください。普段は標準の保存先を使い、別の場所で試す場合だけ `SavePath` を設定します。
+
+## 書いた順番で読み、置き方を戻す
+
+`BinaryReader` は、保存した数を順番に読む道具です。整数なら `ReadInt32()`、小数なら `ReadSingle()` を使います。何の型を何個書いたかは、ファイルを読む側が知っている必要があります。
+
+位置は X、Y、Z の小数を三つ書きます。回転は `Quaternion` の X、Y、Z、W の四つです。大きさは X、Y、Z の三つです。読み込み側も、その並びを守ります。
+
+```text
+個数
+  1個目の位置 → 回転 → 大きさ
+  2個目の位置 → 回転 → 大きさ
+  …
+```
+
+`GameDataWriter` は、`Vector3` を渡すと三つの数へ分けて書きます。`GameDataReader` は三つの数を読んで `Vector3` に戻します。位置をひとまとまりとして扱えるので、Game から一度の呼び出しで渡せます。
+
+`TransformData` は、読み終えた位置・回転・大きさを一時的に持つ入れ物です。ファイルの内容を全部確かめてから、ゲーム内の物へ適用します。読み込み途中で今の物を消すと、壊れた保存に出会ったときに、元の場面まで失ってしまうためです。
+
+:::note[Unity 6 での変更]
+原文の `Input.GetKeyDown` を Input System に置き換え、キーボードとゲームパッドで同じ操作ができます。材質は URP/Lit を使います。保存の並びとランダムな配置は原文に沿います。壊れた保存で今の物を失わないよう、読み込みは `TransformData` へ全件読み終えてから適用します。このため原文の `PersistableObject.Load` と Game の継承を、読み取る処理と適用する処理へ分けました。書き込みも一時ファイルへ完了してから置き換えます。保存先を外から指定できるようにして、テストは一時フォルダーへ書きます。
+:::
+
+**C で数個作り、S、N、L の順に押してください。** 個数、位置、向き、大きさが元へ戻るか比べます。次に再生を止めて再開し、L を押してください。ゲームの中の一覧がなくなっても、ファイルから戻せます。
+
+![保存した立方体を読み直し、消す前と同じ数・位置・向き・大きさへ戻しています。](../../../../assets/unity/object-management/01-persisting-objects/restored.png)
+
+読み込むと、保存時の状態へ置き換わります。L を二度押しても個数が二倍にならないことを確かめます。保存前の L や途中で切れたファイルでは、失敗を返し、今ある物を保ちます。
+
+## 物に保存の仕事を任せる
+
+立方体の置き方を知っているのは `PersistableObject` です。`Save` では位置・回転・大きさを書きます。Game は一覧を巡って、各立方体へ保存を頼めば済みます。読み取りは `TransformData.Read`、適用は `ApplyTo` に分けています。
+
+`virtual` は、引き継いだクラスが仕事の中身を取り替えられる指定です。`override` は、その取り替えを書きます。この回の `Save` に `virtual` を付けておくと、次の回で形を増やす際に、置き方に加えて色も保存できます。
+
+Game は保存したい処理を、ラムダ式で Storage へ渡します。`Action<GameDataWriter>` は、書き込み用の道具を一つ受け取る処理です。Storage がファイルを開いたあとで、その処理を呼びます。C# のデリゲートで学んだ、あとで呼ぶ仕事を渡す使い方です。
+
+`Shapes` は、一覧を外から確認するためのプロパティです。戻り値の `IReadOnlyList` は、個数と中身を読める一覧を表します。追加や削除の操作を公開せず、Game が管理する入口を保ちます。
+
+書き込みは、名前の末尾に `.tmp` を付けた一時ファイルへ進めます。最後まで書けたら本来のファイルへ置き換えます。書く途中で失敗したときも、前の保存を残すためです。
+
+ファイルを開いたり閉じたりする仕事は、`PersistentStorage` に集めます。何を保存するかは物が知り、どこへ書くかは保存用の部品が知ります。次の回で形が増えても、位置を三つの数へ分ける仕事を繰り返し書かずに済みます。
+
+## 完成版コード
+
+表示はリポジトリの完成版を直接読み込んでいます。この回の `Scripts` にあるファイルをすべて使います。Game に付ける部品、立方体に付ける部品、Storage に付ける部品の三つを確認してください。
+
+<Code code={objectInputCode} lang="csharp" title="Assets/ObjectManagement/01-persisting-objects/Scripts/ObjectInput.cs" />
+
+<Code code={gameDataWriterCode} lang="csharp" title="Assets/ObjectManagement/01-persisting-objects/Scripts/GameDataWriter.cs" />
+
+<Code code={gameDataReaderCode} lang="csharp" title="Assets/ObjectManagement/01-persisting-objects/Scripts/GameDataReader.cs" />
+
+<Code code={transformDataCode} lang="csharp" title="Assets/ObjectManagement/01-persisting-objects/Scripts/TransformData.cs" />
+
+<Code code={persistableObjectCode} lang="csharp" title="Assets/ObjectManagement/01-persisting-objects/Scripts/PersistableObject.cs" />
+
+<Code code={persistentStorageCode} lang="csharp" title="Assets/ObjectManagement/01-persisting-objects/Scripts/PersistentStorage.cs" />
+
+<Code code={gameCode} lang="csharp" title="Assets/ObjectManagement/01-persisting-objects/Scripts/Game.cs" />
+
+## 確認してみよう（課題）
+
+### 課題 1　保存した置き方を調べる
+
+立方体を三つ作り、一つを選んで Position、Rotation、Scale を控えてから保存してください。全部片付けて読み直し、同じ置き方の立方体があるか確かめます。再生を止めてからも同じ結果になるか試します。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+S、N、L の順に押します。位置と大きさは Inspector で比べられます。回転は同じ向きを複数の角度表記で示せるので、見た目も比べます。再生を止めて再開し、作る前に L を押しても三つへ戻ります。
+
+</details>
+
+### 課題 2　読み直しで増えないことを確かめる
+
+二つ作って保存し、その後さらに一つ作ります。L を二度押したあと、個数はいくつになるでしょうか。予想を書いてから試してください。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+どちらの読み込み後も二つです。保存した二つへ置き換えるので、あとから作った一つは消えます。毎回二つを追加する動きになったら、今の一覧を片付ける処理を確かめます。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-object-management-01-quiz" questions={[
+  { q: "再生を止めたあとも作った物を戻すには、何を残しますか。", choices: ["Hierarchy の選択状態", "ファイルに書いた数と置き方", "Update の呼び出し回数"], answer: 1, explain: "ファイルに記録すると再生の外へ残せます。Hierarchy の選択や Update の回数だけでは、物の位置や大きさを戻せません。" },
+  { q: "位置、回転、大きさの順に書いたとき、どう読みますか。", choices: ["位置、回転、大きさ", "大きさ、回転、位置", "好きな順番"], answer: 0, explain: "書いた順番で読みます。ファイルに名前の札はないため、順番を変えると別の意味の数として読んでしまいます。" },
+  { q: "persistentDataPath から得られるものはどれですか。", choices: ["完成した保存ファイル", "Hierarchy の一覧", "立方体のプレハブ", "保存に使えるフォルダーの場所"], answer: 3, explain: "フォルダーの場所です。Path.Combine でファイル名を足します。保存ファイルやプレハブ自体を返すものではありません。" },
+  { q: "ファイルを全部確かめてから今の物を片付ける理由はどれですか。", choices: ["色をランダムにするため", "書く順番を変えるため", "壊れた保存で今の場面を失わないため"], answer: 2, explain: "途中までしか読めないファイルでも、今の物を保てます。色や保存する順番を変える処理とは別の役割です。" }
+]} />
+
+## まとめ
+
+<Summary>
+
+- 作った物を一覧へ足し、片付けたら一覧も空にします。
+- 保存先のフォルダーへファイル名をつなぎ、使い終わったら閉じます。
+- 位置・回転・大きさは、書いた順番と同じ順番で読みます。
+- 物ごとの保存と、ファイルを開く仕事を分けます。
+- 読み込みに失敗したときは、今ある物を保ちます。
+
+</Summary>
+
+次は [形と色を増やす](../02-object-variety/) で、種類を選んで作る工場を用意します。

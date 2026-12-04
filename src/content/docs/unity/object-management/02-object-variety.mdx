@@ -1,0 +1,222 @@
+---
+title: 形と色を増やす
+description: 工場から立方体・球・カプセルを作り、種類・材質・色を記録します。形式の版を付けて前の回の保存も読み込みます。
+tldr:
+  - '🎯 形も色も違う物を保存して戻せる!'
+  - '💡 形を作る前に、保存した種類の番号を読む'
+  - '⚠️ プレハブや材質の番号の意味を変えない'
+sidebar:
+  order: 4
+module:
+  minutes: 75
+  level: 中級
+  objectives:
+    - ScriptableObject の工場から種類を選んで形を作れる
+    - 形・材質の番号と形ごとの色を保存できる
+    - 保存形式の版を見分け、前の回の記録も読める
+  prerequisites:
+    - 物を保存して戻す
+references:
+  - title: "Catlike Coding(原文): Object Variety"
+    url: https://catlikecoding.com/unity/tutorials/object-management/object-variety/
+  - title: "Unity: ScriptableObject"
+    url: https://docs.unity3d.com/6000.0/Documentation/Manual/class-ScriptableObject.html
+  - title: "Unity: MaterialPropertyBlock"
+    url: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/MaterialPropertyBlock.html
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary } from '../../../../components';
+import shapeCode from '../../../../../unity/Assets/ObjectManagement/02-object-variety/Scripts/Shape.cs?raw';
+import shapeFactoryCode from '../../../../../unity/Assets/ObjectManagement/02-object-variety/Scripts/ShapeFactory.cs?raw';
+import shapeDataCode from '../../../../../unity/Assets/ObjectManagement/02-object-variety/Scripts/ShapeData.cs?raw';
+import persistentStorageCode from '../../../../../unity/Assets/ObjectManagement/02-object-variety/Scripts/PersistentStorage.cs?raw';
+import gameCode from '../../../../../unity/Assets/ObjectManagement/02-object-variety/Scripts/Game.cs?raw';
+import instancedShapeCode from '../../../../../unity/Assets/ObjectManagement/02-object-variety/Shaders/InstancedShape.shader?raw';
+
+:::note[出典とライセンス]
+このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Object Variety](https://catlikecoding.com/unity/tutorials/object-management/object-variety/)」を日本語に翻案し、Unity 6 向けに更新したものです。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点は日本語への翻案、Unity 6 と URP 対応、確認問題、保存の検査処理の追加です。このページも CC BY-NC-SA 4.0 で提供します。
+:::
+
+前の回は、どの物も同じ立方体でした。今回は形を注文できる工場を作ります。工場へ「1番の形」と頼むと球が出てきて、保存した番号を渡せば同じ種類を作り直せます。
+
+## 三つの形を用意する
+
+前のシーンを `ObjectVariety` という別名で保存します。前の回の立方体プレハブも複製し、この回用のものを作ります。保存先を変えなければ、前の回のファイルを今回のコードで読めます。
+
+1. この回の `Shape` を立方体へ付けます。`Shape` は `PersistableObject` を引き継ぐため、前の回の部品を重ねて付ける必要はありません。
+2. **3D Object → Sphere** と **Capsule** でも、同じようにプレハブを作ります。いずれも Position と Rotation を (0, 0, 0)、Scale を (1, 1, 1) に戻します。
+3. 三つとも Mesh Renderer と `Shape` があることを確かめます。これまでと同じ、スクリプトが位置や色を変える形です。
+4. 材質を三つ用意します。まず URP/Lit で、白い Base Map を持つものを作り、Smoothness や Metallic を変えて違いが分かるようにします。
+
+形と材質は別々に選びます。同じ球でも、「つやがある」「つやが少ない」の両方を作れます。
+
+Shape の `[RequireComponent(typeof(MeshRenderer))]` は、見た目を描く部品も必要だと Unity へ伝えます。Shape を付けたとき、足りない部品があれば一緒に追加されます。今回の三つの形には、もともと Mesh Renderer が付いています。
+
+## 工場から種類を選んで作る
+
+工場(Factory)は、「どう複製するか」を一か所に集めたクラスです。Game はどのプレハブを `Instantiate` するか知る必要がなくなります。食堂で料理名を伝えるように、欲しい種類だけ渡します。
+
+工場の設定は `ScriptableObject` に持たせます。これは、シーンの物に付けずに、Project 内のファイルとして置ける Unity のクラスです。同じ工場の設定を、複数のシーンから使えます。
+
+`[CreateAssetMenu]` を付けると、Project の Create メニューから設定を作れます。完成版の `ShapeFactory` を保存したら、**Create → Object Management → 02 Shape Factory** を選び、`ShapeFactory` という名前にしてください。
+
+工場の Prefabs の配列に、0番は立方体、1番は球、2番はカプセルを入れます。Materials の配列には、先ほどの三つの材質を入れます。要素の数と順番を Inspector で確かめてください。
+
+写真では、光沢の差を見比べるための二つの材質を登録しています。
+
+![Shape Factory に立方体・球・カプセルと、光沢の異なる二つの材質が番号順に並んでいます。](../../../../assets/unity/object-management/02-object-variety/factory.png)
+
+この配列の番号を、形の識別番号として使います。`Get(1, 0)` なら、1番の形と0番の材質を組み合わせます。識別番号は、並んだ箱に付けた番号札のようなものです。
+
+```csharp
+Shape shape = shapeFactory.Get(1, 0);
+```
+
+`GetRandom()` は、配列の範囲から番号を選んで `Get` へ渡します。整数版の `Random.Range(0, 3)` が返すのは 0、1、2 です。上限の 3 を含まないので、そのまま三つの配列要素を選べます。
+
+Game の部品をこの回の `Game` に置き換え、Shape Factory と Storage を結び直します。Storage も、この回の `PersistentStorage` に変えます。型が変わった欄は、前の設定が残っていると思わず Inspector で確認します。
+
+**再生し、C またはゲームパッドの下側のボタンを何度も押してください。** 三種類が混ざって出れば、工場を経由して作れています。偶然同じ形が続くこともあります。
+
+![立方体、球、カプセルが混ざり、それぞれ異なる位置と大きさで作られています。](../../../../assets/unity/object-management/02-object-variety/variety.png)
+
+### 番号は誰が覚えるか
+
+`Shape` は `ShapeId` と `MaterialId` を覚えます。番号を決めるのは工場です。プレハブだけでは、どの工場の配列で何番に並ぶか決められないためです。
+
+工場は材質を割り当てる際に、形の番号、材質の番号、自分が作ったことも渡します。`OriginFactory` が作り元を覚えます。Game が全部片付けるときも、作り元の `Reclaim` へ返します。今はそこで `Destroy` します。
+
+**問い**　工場の0番と1番を入れ替えると、以前「球」として保存した1番は何になるでしょうか。番号の意味を守る必要を、保存済みのファイルから考えます。
+
+## 保存形式に版を付ける
+
+前の保存には、個数と置き方だけがありました。今度は種類の番号も書きます。どの並びで書いたかを見分けるため、形式の版を付けます。版は、記録用紙の種類を示す札です。
+
+前の回の形式を0版、今回の形式を1版とします。新しい保存の先頭には、版の符号を逆にした `-1` を書きます。物の個数は0以上なので、先頭が負なら版の札、0以上なら古い形式の個数と見分けられます。
+
+```text
+0版    個数 → 各物の置き方
+1版    -1 → 個数 → 各物の種類・材質・置き方・色
+```
+
+Storage が最初の整数を読み、版と個数に分けて Game へ渡します。Game や `ShapeData` が、それ以降に何を読むか決めます。知らない未来の版は、途中の数を誤って解釈する前に断ります。
+
+種類の番号は、置き方より前に書きます。球を作るのか、カプセルを作るのかを決めてから、その位置を設定するためです。材質の番号は種類の番号の次です。
+
+**前の回の保存を残した状態で L を押してください。** 0版には番号がないので、どの物も0番の立方体、0番の材質にします。位置・回転・大きさを読み、色は白にします。次に今回の三種類を保存し、S、N、L で種類も戻るか確かめます。
+
+:::caution[配列の順番も保存形式の一部]
+保存した番号は、工場の配列へ戻るための手掛かりです。公開後に既存のプレハブや材質を並べ替えると、以前の記録が別の物に変わります。種類を増やすときは、既存の番号を保って後ろへ足します。
+:::
+
+## 形ごとの色を変える
+
+`Color` は、赤・緑・青・透明度の四つの数で色を持ちます。保存でもこの四つを、その順で書きます。透明度は今回は1にして、不透明な形を作ります。
+
+Game は `Random.ColorHSV` から色を選びます。Hue は色の輪のどこか、Saturation は鮮やかさ、Value は明るさです。鮮やかさを0.5〜1、明るさを0.25〜1にすると、暗過ぎる色や灰色ばかりになるのを避けられます。
+
+```csharp
+shape.SetColor(Random.ColorHSV(
+    hueMin: 0f, hueMax: 1f,
+    saturationMin: 0.5f, saturationMax: 1f,
+    valueMin: 0.25f, valueMax: 1f,
+    alphaMin: 1f, alphaMax: 1f
+));
+```
+
+引数に名前を付けると、どの二つの数が明るさの範囲なのか読めます。形の色は `Shape` が覚えます。`Save` は `base.Save(writer)` で置き方を書いてから、色の四つの数を続けます。
+
+**保存してから片付け、読み込み直してください。** 種類と色が同じ状態へ戻るか確かめます。0版には色の記録がないので、そこだけは白で補います。
+
+### 材質を増やさず、形ごとの色を渡す
+
+材質そのものの色を書き換えると、共有している物へ影響したり、材質の複製が増えたりします。`MaterialPropertyBlock` は、「この物だけこの値で描いて」という指示を渡す入れ物でした。Basics の描画で使った考え方を、色へ使います。
+
+`Shape.SetColor` は、ブロックへ色を入れ、Mesh Renderer に `SetPropertyBlock` で渡します。渡した内容は Renderer にコピーされるので、作業用のブロック一つを使い回せます。色そのものは各 Shape が別々に覚えています。
+
+URP/Lit の基本色の名前は `_BaseColor` です。`Shader.PropertyToID` で名前を番号にして、一度調べた番号を使います。原文の Built-in RP 用の `_Color` を、そのまま渡しても同じ設定にはなりません。
+
+![材質を共有した形が、赤・緑・青などそれぞれ別の色で描かれています。](../../../../assets/unity/object-management/02-object-variety/colors.png)
+
+## 色の違う物をまとめて描く
+
+GPU インスタンシングは、同じ形と材質の物を、まとめて描く仕組みでした。色が違ってもまとめるには、描画するシェーダー側も「形ごとの色」を受け取れる必要があります。URP/Lit で色が変わることと、このまとめ方を使えることは、別に確かめます。
+
+完成版には URP 用の `InstancedShape` シェーダーがあります。Material の Shader を **CSharpLearn → URP Instanced Shape** へ変え、**Enable GPU Instancing** をオンにします。三つの材質の Smoothness と Metallic も設定します。
+
+このシェーダーは `_ShapeColor` を形ごとの色として受け取ります。Shape はその設定があるか調べ、あればそちらへ渡します。通常の URP/Lit で試すときは `_BaseColor` を使うため、同じ `SetColor` から呼べます。
+
+`#pragma multi_compile_instancing` は、まとめて描く場合にも使えるプログラムを用意する指定です。`UNITY_INSTANCING_BUFFER` の囲みへ、形ごとに異なる色を置きます。描く形の番号に合わせて、その形の色を取り出します。
+
+光の計算は URP の `UniversalFragmentPBR` に渡します。表面の色、金属らしさ、滑らかさを用意すると、光と見る向きに合わせた明るさを計算します。原文の Standard 用シェーダーが担う役割を、URP の道具で組み立てています。
+
+Basics と同じ **Window → Analysis → Frame Debugger** で、同じ形と材質の描画がまとまるか調べます。まず数十個以上作り、Enable GPU Instancing のオンとオフを比べます。形や材質が違う物まで一つにまとまるとは限りません。
+
+:::note[Unity 6 での変更]
+入力は前の回の Input System を使います。原文の Standard 材質と Surface Shader を、URP の材質と `InstancedShape` シェーダーへ置き換えました。URP/Lit は `_BaseColor`、インスタンシング用は `_ShapeColor` へ色を渡します。`MaterialPropertyBlock` を使う描画は SRP Batcher と両立しないため、Frame Debugger で実際のまとめ方を確かめます。保存の負の版番号と番号の並びは原文に沿います。読み取りは前の回と同じく全件検査後に適用し、存在しない種類・材質や未来の版を断ります。
+:::
+
+## 完成版コード
+
+この回の `Scripts` に下のファイルを置きます。前の回の `ObjectInput`、`PersistableObject`、`GameDataWriter`、`GameDataReader`、`TransformData`、ファイルを開く `PersistentStorage` も使います。回ごとの名前のまとまりを含めて残してください。
+
+この回の `PersistentStorage` は、前の回の保存用クラスを引き継ぎ、版の札を扱う仕事を加えます。`ShapeData` は、種類・材質・置き方・色を全部読み終えるまで持ち、`Create` で工場から形を作って適用します。
+
+<Code code={shapeCode} lang="csharp" title="Assets/ObjectManagement/02-object-variety/Scripts/Shape.cs" />
+
+<Code code={shapeFactoryCode} lang="csharp" title="Assets/ObjectManagement/02-object-variety/Scripts/ShapeFactory.cs" />
+
+<Code code={shapeDataCode} lang="csharp" title="Assets/ObjectManagement/02-object-variety/Scripts/ShapeData.cs" />
+
+<Code code={persistentStorageCode} lang="csharp" title="Assets/ObjectManagement/02-object-variety/Scripts/PersistentStorage.cs" />
+
+<Code code={gameCode} lang="csharp" title="Assets/ObjectManagement/02-object-variety/Scripts/Game.cs" />
+
+<Code code={instancedShapeCode} lang="hlsl" title="Assets/ObjectManagement/02-object-variety/Shaders/InstancedShape.shader" />
+
+## 確認してみよう（課題）
+
+### 課題 1　材質を一つにする
+
+工場の Materials を一つだけにし、白い基本色の材質を入れてください。三種類を作ると、形ごとの色も一つになるでしょうか。予想してから試します。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+材質は一つでも、各形の `SetColor` が別々の色を渡すため、色は違います。保存した材質番号が範囲外になる古いファイルは読み込めません。試したら元の配列へ戻し、新しく保存して確かめます。
+
+</details>
+
+### 課題 2　旧形式の色を決める
+
+前の回の保存を読み込んだとき、白になる箇所を完成版から探してください。新しい形式の色を読もうとすると、なぜ失敗するか説明します。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+`ShapeData.Read` の `version == 0` で `Color.white` を選びます。0版の各物には位置・回転・大きさしかありません。色まで読むと、次の物の位置を色として読んだり、ファイルの最後を越えたりします。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-object-management-02-quiz" questions={[
+  { q: "工場を通して作ると、Game は何を頼めますか。", choices: ["欲しい形と材質の番号", "ファイルの絶対パスだけ", "画面の更新回数"], answer: 0, explain: "種類の番号を渡すと、工場が対応するプレハブを複製します。保存先や描き直しの回数だけでは形を選べません。" },
+  { q: "保存の先頭に -1 を書く理由はどれですか。", choices: ["物を一つ減らすため", "色を暗くするため", "0以上の個数から始まる旧形式と見分けるため"], answer: 2, explain: "個数は0以上なので、負の数を形式の版の札として使えます。物の数や色を変える指示ではありません。" },
+  { q: "前の回の保存を読むと、形と色はどうなりますか。", choices: ["毎回ランダム", "0番の形で白", "すべてカプセルで黒"], answer: 1, explain: "旧形式に番号と色がないため、0番の形・0番の材質・白を補います。ランダムにすると同じ保存から違う結果になってしまいます。" },
+  { q: "同じ材質を使う物へ、個別の色を渡す入れ物はどれですか。", choices: ["BinaryReader", "Transform", "Random.Range", "MaterialPropertyBlock"], answer: 3, explain: "MaterialPropertyBlock へ色を入れ、Renderer へ渡します。BinaryReader はファイルを読み、Transform は置き方、Random.Range は範囲内の数を扱います。" }
+]} />
+
+## まとめ
+
+<Summary>
+
+- 工場へ番号を渡し、形と材質を選びます。
+- ScriptableObject なら、工場の設定を Project のファイルに置けます。
+- 形式の版を見分け、古い保存にない情報を決めた値で補います。
+- 種類と材質の番号は、保存したあとも意味を保ちます。
+- 個別の色を渡し、URP での描画のまとまり方を計測します。
+
+</Summary>
+
+次は [物を使い回す](../03-reusing-objects/) で、使い終えた形を工場へ取り置きします。

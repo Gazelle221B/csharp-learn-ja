@@ -5,6 +5,7 @@
     "UnityVerify.Editor",
     "Unity.RenderPipelines.Universal.Runtime",
     "CSharpLearn.Movement",
+    "CSharpLearn.ObjectManagement",
     "Unity.InputSystem",
     "Unity.InputSystem.TestFramework"
   ],

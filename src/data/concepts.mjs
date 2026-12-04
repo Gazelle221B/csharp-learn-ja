@@ -67,6 +67,10 @@ const unity = {
   swimming: 'unity/movement/09-swimming',
   reactive: 'unity/movement/10-reactive-environment',
   rolling: 'unity/movement/11-rolling',
+  persisting: 'unity/object-management/01-persisting-objects',
+  shapeVariety: 'unity/object-management/02-object-variety',
+  reusing: 'unity/object-management/03-reusing-objects',
+  scenes: 'unity/object-management/04-multiple-scenes',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -247,7 +251,7 @@ export const concepts = [
   concept('nuget', 'NuGet パッケージ', { course: w4 }, ['Humanizer.Core'], [], ['NuGet']),
   concept('unit-test', '単体テストと xUnit', { course: w5 }, ['[Theory]', '[InlineData(5, 900)]', 'Assert.Equal(expected, actual)', 'dotnet test', 'dotnet new xunit'], [/\[\s*(?:Fact|Theory|InlineData)\b|\bAssert\s*\.\s*(?:Equal|True|False|Throws)\b/], ['単体テスト', 'xUnit']),
   concept('nameof', 'nameof で名前を文字列にする', { course: w5 + '/locker-check' }, ['nameof(minutes)'], [/\bnameof\s*\(/]),
-  concept('file-io', 'ファイル入出力・CSV・StreamWriter と文字コード', { course: w6 }, ['File.WriteAllText', 'File.ReadAllLines', 'File.Exists', 'StreamWriter', 'new StreamWriter(...)', 'new UTF8Encoding(false)'], [/\bFile\s*\.\s*(?:Read\w*|Write\w*|Exists)\b|\bnew[ \t]+(?:StreamWriter|UTF8Encoding)[ \t]*\(/], ['ファイル入出力', 'CSV']),
+  concept('file-io', 'ファイル入出力・CSV・StreamWriter と文字コード', { course: w6, unity: unity.persisting }, ['File.WriteAllText', 'File.ReadAllLines', 'File.Exists', 'StreamWriter', 'new StreamWriter(...)', 'new UTF8Encoding(false)'], [/\bFile\s*\.\s*(?:Read\w*|Write\w*|Exists)\b|\bnew[ \t]+(?:StreamWriter|UTF8Encoding)[ \t]*\(/], ['ファイル入出力', 'CSV']),
   concept('regex', '正規表現と Regex・グループ', { course: w7 }, ['Regex', 'Regex.IsMatch(調べる文字列, パターン)', 'Regex.Match', 'Regex.Replace(元の文字列, パターン, 置き換える文字列)', 'found.Groups["item"].Value'], [/\bRegex\s*\.\s*(?:IsMatch|Match|Replace)\b|\bnew[ \t]+Regex[ \t]*\(/], ['正規表現']),
   concept('game-object', 'GameObject・エディター・Inspector・Prefab', { unity: unity.intro }, ['GameObject > Create Empty', 'GameObject > 3D Object > Cube', 'GameObject > 3D Object > Cylinder'], [/\bGameObject[ \t]+\w+/], ['ゲームオブジェクト', 'プレハブ']),
   concept('shader', 'シェーダー・レンダーパイプライン・URP', { unity: unity.intro }, ['.shader', 'CBUFFER_START(UnityPerMaterial)'], [], ['レンダーパイプライン', 'シェーダー']),
@@ -326,4 +330,18 @@ export const concepts = [
   concept('unity-visual-rolling', '移動距離から球が回る角度を求める', { unity: unity.rolling }, ['UpdateBall(float deltaTime)', 'lastContactNormal'], [/\bballRadius\b/], ['転がる角度', 'Ball Radius']),
   concept('unity-roll-alignment', '進行方向に合わせて模様をそろえる', { unity: unity.rolling }, [], [/\bballAlignSpeed\b/], ['Ball Align Speed']),
   concept('unity-connected-rolling', '床の移動と回転に合わせて球を見せる', { unity: unity.rolling }, ['angularVelocity'], [/\blastConnectionVelocity\b/], ['床の回転に合わせる']),
+  concept('unity-binary-save', 'ファイルに数を順番に保存する', { unity: unity.persisting }, ['BinaryWriter', 'BinaryReader'], [/\b(?:BinaryWriter|BinaryReader)\b/], ['バイナリ形式']),
+  concept('unity-persistent-path', '保存先を決める', { unity: unity.persisting }, ['Application.persistentDataPath'], [/\bApplication\s*\.\s*persistentDataPath\b/], ['persistentDataPath']),
+  concept('unity-persistable-object', '物ごとに保存と読み込みを任せる', { unity: unity.persisting }, ['PersistableObject'], [], ['PersistableObject']),
+  concept('unity-shape-factory', '工場から形を作る', { unity: unity.shapeVariety }, ['ShapeFactory'], [], ['工場', 'Factory']),
+  concept('unity-scriptable-object', '設定を保存する ScriptableObject', { unity: unity.shapeVariety }, ['ScriptableObject', '[CreateAssetMenu]'], [/\bScriptableObject\b|\[\s*CreateAssetMenu\b/], ['ScriptableObject']),
+  concept('unity-shape-identity', '形と材質の番号を記録する', { unity: unity.shapeVariety }, ['ShapeId', 'MaterialId'], [], ['ShapeId', 'MaterialId']),
+  concept('unity-save-version', '保存形式の版を見分ける', { unity: unity.shapeVariety }, [], [], ['保存形式の版']),
+  concept('unity-shape-color', '形ごとの色を変える', { unity: unity.shapeVariety }, ['_BaseColor'], [], ['形ごとの色']),
+  concept('unity-object-pool', '使い終えた形をプールに戻す', { unity: unity.reusing }, [], [], ['オブジェクトプール']),
+  concept('unity-creation-rate', '時間に合わせて生成と回収を進める', { unity: unity.reusing }, ['CreationSpeed', 'DestructionSpeed'], [], ['生成速度', '破棄速度']),
+  concept('unity-multiple-scenes', 'シーンを重ねて読み込む', { unity: unity.scenes }, ['LoadSceneMode.Additive'], [/\bLoadSceneMode\s*\.\s*Additive\b/], ['加算読み込み', 'Build Profiles']),
+  concept('unity-async-scene', 'シーンの読み込みを待つ', { unity: unity.scenes }, ['LoadSceneAsync', 'UnloadSceneAsync'], [/\bSceneManager\s*\.\s*(?:LoadSceneAsync|UnloadSceneAsync)\b/], ['非同期の読み込み']),
+  concept('unity-pool-scene', '使い回す形を専用のシーンに置く', { unity: unity.scenes }, ['SceneManager.CreateScene', 'SceneManager.MoveGameObjectToScene'], [/\bSceneManager\s*\.\s*(?:CreateScene|MoveGameObjectToScene)\b/], ['プール用シーン']),
+  concept('unity-level-save', '保存したレベルへ戻る', { unity: unity.scenes }, ['CurrentLevel'], [], ['保存したレベル']),
 ];

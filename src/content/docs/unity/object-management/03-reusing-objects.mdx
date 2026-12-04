@@ -1,0 +1,211 @@
+---
+title: 物を使い回す
+description: 形の生成と回収を時間に合わせて進め、使い終えた形をプールに取り置きして、同じ物をもう一度使います。
+tldr:
+  - '🎯 使い終えた形を取り置きして再利用できる!'
+  - '💡 空きがあれば取り出し、なければ作る'
+  - '⚠️ 見えなくした形と使用中の一覧を分ける'
+sidebar:
+  order: 5
+module:
+  minutes: 75
+  level: 中級
+  objectives:
+    - 一覧から順番を保たずに形を取り除ける
+    - スライダーで毎秒の生成数と回収数を変えられる
+    - 種類ごとのプールから形を使い回せる
+    - Profiler で新しく確保されるメモリを比べられる
+  prerequisites:
+    - 形と色を増やす
+references:
+  - title: "Catlike Coding(原文): Reusing Objects"
+    url: https://catlikecoding.com/unity/tutorials/object-management/reusing-objects/
+  - title: "Input System: UI support"
+    url: https://docs.unity3d.com/Packages/com.unity.inputsystem@1.20/manual/UISupport.html
+  - title: "Unity: CPU Usage Profiler"
+    url: https://docs.unity3d.com/6000.0/Documentation/Manual/ProfilerCPU.html
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary } from '../../../../components';
+import objectInputCode from '../../../../../unity/Assets/ObjectManagement/03-reusing-objects/Scripts/ObjectInput.cs?raw';
+import shapeFactoryCode from '../../../../../unity/Assets/ObjectManagement/03-reusing-objects/Scripts/ShapeFactory.cs?raw';
+import gameCode from '../../../../../unity/Assets/ObjectManagement/03-reusing-objects/Scripts/Game.cs?raw';
+
+:::note[出典とライセンス]
+このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Reusing Objects](https://catlikecoding.com/unity/tutorials/object-management/reusing-objects/)」を日本語に翻案し、Unity 6 向けに更新したものです。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点は日本語への翻案、Unity 6 と Input System 対応、確認問題、二重回収を防ぐ処理です。このページも CC BY-NC-SA 4.0 で提供します。
+:::
+
+お店の食器は、使うたびに捨てず、洗って次のお客さんへ渡します。ゲームの物も、見えなくして取り置けば、あとで同じ物を使えます。今回は形を減らす操作を足し、生成と回収を自動で繰り返します。
+
+## 形を一つ取り除く
+
+前のシーンを `ReusingObjects` として保存します。Game の部品を、この回の `Game` に置き換えます。前の回の形・材質・保存の仕組みは、そのまま引き継いで使います。
+
+新しい操作は、X またはゲームパッドの右側のボタンです。作る C の隣に、取り除く X を置きます。`ObjectInput` もこの回のファイルを追加し、前の回の入力は書き換えません。
+
+減らす形は、使用中の一覧からランダムに一つ選びます。個数が0なら何もせず戻ります。空の一覧から番号を選び、存在しない要素を読むことを防ぎます。
+
+`Destroy(shape.gameObject)` だけでは、一覧にその形が残ります。前の回と同じく、見た目の物を片付ける仕事と、一覧を直す仕事の両方が必要です。完成版では、片付けを作り元の工場の `Reclaim` に頼みます。
+
+### 最後の物で空いた場所を埋める
+
+一覧の途中で `RemoveAt` を呼ぶと、後ろの物が順に前へ詰められます。ここでは並び順に意味がありません。最後の物を空いた場所へ移し、最後の要素を削れば、途中の物を全部動かさずに済みます。
+
+```csharp
+int last = shapes.Count - 1;
+shapes[index] = shapes[last];
+shapes.RemoveAt(last);
+```
+
+たとえば A、B、C、D から B を外すと、A、D、C になります。D を B の場所へ移してから、末尾を外しています。個数は一つ減り、残すべき A、C、D は一度ずつ残ります。
+
+**C を数回押し、X を個数より多く押してください。** 全部なくなったあとも、エラーが出ないことを確認します。次に一つ作って一つ減らし、一覧の最後を選んだ場合も確かめます。
+
+## 時間に合わせて生成と回収を進める
+
+形を自動で増やすため、「1秒に何個作るか」を決めます。`CreationSpeed` がその数です。`Time.deltaTime` を掛けると、今回の描き直しで何個分進むかが分かります。
+
+```csharp
+creationProgress += CreationSpeed * deltaTime;
+```
+
+毎秒4個なら、0.1秒で0.4個分です。まだ一つ作れない分は `creationProgress` へ取っておきます。1以上になったら一つ作り、1を引きます。余りを0へ捨てると、描き直しの間隔で速さが変わってしまいます。
+
+```csharp
+while (creationProgress >= 1f)
+{
+    creationProgress -= 1f;
+    CreateShape();
+}
+```
+
+`while` にするのは、描き直しが遅れたときに二つ以上作るためです。2.3個分たまったら、二つ作って0.3を残します。`if` では、その回に一つしか作れません。
+
+回収も同じ計算です。`DestructionSpeed` と `destructionProgress` を別に持ちます。完成版の `Advance` は、まず作る分、次に回収する分を進めます。
+
+**問い**　毎秒2.5個で0.6秒進めると、何個作れて、何個分残るでしょうか。1.5個分なので、一つ作り、0.5個分を次へ持ち越します。
+
+## スライダーを操作につなぐ
+
+遊ぶ画面へ、生成と回収の速さを変えるスライダーを置きます。スライダーは、つまみを動かすと範囲内の数を選べる UI です。Basics の計測用表示で使った Canvas の上に置きます。
+
+1. **GameObject → UI → Canvas** を作ります。Render Mode は **Screen Space - Overlay** にします。Canvas Scaler は **Scale With Screen Size** にし、基準の大きさを (1280, 720) にします。
+2. Canvas の下に **UI → Slider** を二つ作り、`CreationSpeed` と `DestructionSpeed` にします。ラベルには **UI → Text - TextMeshPro** を使い、上から `Creation Speed`、`Destruction Speed` と書きます。意味は「作る速さ」「回収する速さ」です。
+3. 両方の Slider で Min Value を0、Max Value を10にします。Whole Numbers はオフです。初期値は0にします。
+4. Rect Transform の Anchor Presets を左上にそろえ、画面の端から少し余白を取って、上下に重ならないよう配置します。
+5. CreationSpeed の **On Value Changed (Single)** に Game を登録し、**Dynamic float → SetCreationSpeed** を選びます。DestructionSpeed は **SetDestructionSpeed** を選びます。
+
+Dynamic float は、つまみの現在値を渡す指定です。数を直接入力する欄が出たら、固定の値を渡す方を選んでいます。動かすたびに今の値が Game へ届く方へ変えてください。
+
+### Input System で UI も操作する
+
+UI に入力を届ける部品が EventSystem です。Hierarchy に一つあることを確かめます。Input System 用には **Input System UI Input Module** を使います。旧入力用の Standalone Input Module があれば、Inspector の置き換え案内、または Add Component で切り替えます。
+
+Input System UI Input Module の **Assign Default Actions** で標準の操作を割り当てます。Slider の Navigation は **Automatic** にします。EventSystem の First Selected には、作る速さの Slider を指定します。
+
+これで、矢印キーまたはゲームパッドの方向ボタンで、選択中のつまみを動かせます。上下でスライダーを選び、左右で値を変えます。マウスでもつまみをドラッグできます。
+
+![Game ビューに作る速さと回収する速さの二つのスライダーがあり、生成を速くすると形が増えていきます。](../../../../assets/unity/object-management/03-reusing-objects/rates.png)
+
+**再生し、作る速さを8、回収する速さを3にしてください。** 形は増えます。両方を同じ数にすると、個数はほぼ一定になります。最初の端数の違いで、一つ程度前後する場合があります。0へ戻すと自動処理が止まります。
+
+## 使い終えた形を取り置きする
+
+プール(pool)は、次に使える物を取り置く場所です。ここでは種類ごとの `List<Shape>` を用意します。使い終えた立方体は立方体の一覧へ、球は球の一覧へ返します。
+
+工場をこの回の `ShapeFactory` に置き換えます。Project の **Create → Object Management → 03 Shape Factory** から作成し、前の回と同じ順で Prefabs と Materials を登録してください。Game の Shape Factory にこの工場を入れ、**Recycle** をオンにします。
+
+`Reclaim` は、形を対応する一覧へ追加して `SetActive(false)` にします。無効な物は画面に描かれず、通常の動作も止まります。C# の部品と Unity の物は残るので、あとで使えます。
+
+![Hierarchy に回収後の形が薄い文字で残り、無効な状態で次の出番を待っています。](../../../../assets/unity/object-management/03-reusing-objects/pool.png)
+
+次に同じ種類を頼まれたら、そのプールの末尾から一つ取り出します。取り出した要素はプールから削ります。工場の `Get` が材質と色を設定して有効にし、Game が新しい位置・向き・大きさを付けます。
+
+プールが空なら、そのときだけプレハブを複製します。この判断も工場へ集まるので、Game は前と同じ `GetRandom()` を使えます。Recycle をオフにしたときは、実際に破棄する処理へ戻ります。
+
+### 使用中と待機中を混ぜない
+
+Game の一覧は、画面で使っている形を覚えます。工場の一覧は、次の出番を待つ形を覚えます。回収すると、Game の一覧から消え、工場の一覧へ移ります。
+
+N で全部片付けるときも、工場へ返します。保存するのは使用中の一覧だけです。待機中の形まで保存すると、読み込み時に画面の個数が増えてしまいます。
+
+同じ形を二度返すと、同じ物がプールへ二つ登録されます。完成版は、作り元が自分か、有効な形かを調べます。一度返して無効になった形は、もう一度登録しません。
+
+![回収した形を再び取り出し、別の位置や色で有効にした Game ビューです。](../../../../assets/unity/object-management/03-reusing-objects/reused.png)
+
+**自動の速さを両方0にして、一つ作り、Hierarchy で名前を控えます。** 回収してから同じ種類を作ると、取り置いた物が再び有効になります。ランダムに別の種類が選ばれたときは、同じ種類が出るまで試してください。
+
+## Profiler で確保する量を比べる
+
+新しい物を作ると、データを置くメモリが必要です。使われなくなったメモリは、あとでまとめて再利用できるよう片付けられます。この片付けがガベージコレクションです。大量の確保と片付けは、画面の動きを止める原因になります。
+
+**Window → Analysis → Profiler** を開き、CPU Usage を選びます。作る速さと回収する速さを同じにして動かし、記録を一時停止します。下の Hierarchy 表で **GC Alloc** を見ると、そのフレームで新しく確保した量を調べられます。
+
+まず Recycle オフ、次にオンで比べます。オンではしばらく動かし、各種類の取り置きができてから確認します。プールが空の間は、同じように新しい形を作る必要があります。
+
+物の数が安定しても、毎フレームの確保が必ず0になるわけではありません。取り置き用の一覧が大きくなるときや、UI、エディター自身の処理でも確保されます。知りたいのは、生成のたびに起きていた確保が減ったかです。
+
+よりゲームに近い条件で見る場合は、**File → Build Profiles** で **Development Build** と **Autoconnect Profiler** を使います。Basics で学んだように、同じ条件の実行を比べます。エディターの記録だけから、あらゆる機器の速さを決めつけないようにします。
+
+:::note[Unity 6 での変更]
+X とゲームパッドの右側のボタンを、この回専用の Input System 入力へ追加しました。UI は Input System UI Input Module と TextMeshPro のラベルを使います。原文の、末尾で穴を埋める削除、端数を残す `while`、種類ごとのプールは保っています。二重回収と別の工場への返却を防ぐ検査を加えました。計測用ビルドの設定は Build Profiles で開きます。プール用のメソッドには、次の回で保存場所を変えられるよう `virtual` を付けています。
+:::
+
+## 完成版コード
+
+この回の Game は前の回の Game を引き継ぎます。前の回の Shape、ShapeData、PersistentStorage と、第1回の読み書き用ファイルも残します。`ObjectInput` には、この回で学んだ回収操作だけを加えています。
+
+`StoreShape` と `RestorePools` は、今は追加の仕事をしないメソッドです。取り置く場所を変える次の回で、中身を取り替えます。この回ではプールの一覧を作り、物を有効・無効にする動きを確かめてください。
+
+<Code code={objectInputCode} lang="csharp" title="Assets/ObjectManagement/03-reusing-objects/Scripts/ObjectInput.cs" />
+
+<Code code={shapeFactoryCode} lang="csharp" title="Assets/ObjectManagement/03-reusing-objects/Scripts/ShapeFactory.cs" />
+
+<Code code={gameCode} lang="csharp" title="Assets/ObjectManagement/03-reusing-objects/Scripts/Game.cs" />
+
+## 確認してみよう（課題）
+
+### 課題 1　毎秒2.5個を作る
+
+作る速さを2.5、回収する速さを0にします。4秒でおおよそ何個増えるか予想して、確かめてください。途中の0.5個分を捨てると、結果がどう変わるか説明します。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+2.5 × 4 = 10個です。操作した瞬間や計時のずれで、画面では前後します。生成するたび端数を捨てると、必要な時間を少しずつ失うため、狙った速さより遅くなります。
+
+</details>
+
+### 課題 2　プールの効果を比べる
+
+生成と回収を同じ速さにし、Recycle のオンとオフで Hierarchy と GC Alloc を比べてください。「形が同じ個数」のほかに、何を見れば使い回したと分かるか記録します。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+オンでは無効になった物が Hierarchy に残り、あとで同じ物が有効になります。十分な種類の取り置きができると、新しい複製が減ります。見た目の個数だけでは、毎回作り直す場合と見分けられません。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-object-management-03-quiz" questions={[
+  { q: "順番に意味がない一覧から途中の形を外すとき、何をしますか。", choices: ["全要素を複製する", "最後の形で空いた場所を埋め、末尾を削る", "一覧をそのままにする"], answer: 1, explain: "最後の形を使えば、後ろの要素を全部ずらす必要がありません。一覧を残すと、使っていない形まで数えてしまいます。" },
+  { q: "生成の進みが2.3になったとき、while の処理後はいくつ残りますか。", choices: ["2.3", "0", "0.3", "1.3"], answer: 2, explain: "二つ作って1を二回引くので0.3です。0へ戻すと端数を失い、if だけなら1.3が残って生成が追い付きません。" },
+  { q: "回収した形を SetActive(false) にする目的はどれですか。", choices: ["表示と通常の動作を止めて取り置く", "保存ファイルを消す", "形の番号を変更する"], answer: 0, explain: "物を残したまま待機させます。ファイルや種類の番号は変えず、次の注文で再び有効にします。" },
+  { q: "プールを使っても新しい複製が必要なときはどれですか。", choices: ["色を変えたときは毎回", "保存したときは毎回", "同じ種類を頼んだときは毎回", "頼んだ種類の取り置きが空のとき"], answer: 3, explain: "その種類のプールに物がなければ複製します。色や材質を設定し直すだけなら、既存の形を使えます。" }
+]} />
+
+## まとめ
+
+<Summary>
+
+- 順番が不要な一覧は、末尾の物で空いた場所を埋めます。
+- 毎秒の数に経過時間を掛け、端数を次へ持ち越します。
+- スライダーの現在値を Game へ渡し、速さを変えます。
+- 使用中の一覧と、種類ごとの取り置きの一覧を分けます。
+- プールの効果は Hierarchy と Profiler で確かめます。
+
+</Summary>
+
+次は [複数のシーンを使う](../04-multiple-scenes/) で、取り置く物とレベルの置き場所を分けます。

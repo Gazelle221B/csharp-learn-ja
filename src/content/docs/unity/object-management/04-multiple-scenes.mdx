@@ -1,0 +1,217 @@
+---
+title: 複数のシーンを使う
+description: ゲーム共通の物、レベル、プールを別々のシーンへ分け、読み込みを待ちながら切り替え、保存したレベルへ戻ります。
+tldr:
+  - '🎯 レベルを切り替え、保存した場面へ戻せる!'
+  - '💡 読み込みが終わってからレベルを使う'
+  - '⚠️ シーンを開くだけで登録したことにはならない'
+sidebar:
+  order: 6
+module:
+  minutes: 80
+  level: 中級
+  objectives:
+    - 共通の場面とレベルを複数のシーンへ分けられる
+    - シーンの読み込みと終了を待って切り替えられる
+    - 待機中の形をプール専用のシーンへ置ける
+    - 保存したレベルと形の状態を一緒に戻せる
+  prerequisites:
+    - 物を使い回す
+references:
+  - title: "Catlike Coding(原文): Multiple Scenes"
+    url: https://catlikecoding.com/unity/tutorials/object-management/multiple-scenes/
+  - title: "Unity: SceneManager.LoadSceneAsync"
+    url: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/SceneManagement.SceneManager.LoadSceneAsync.html
+  - title: "Unity: Build Profiles"
+    url: https://docs.unity3d.com/6000.0/Documentation/Manual/build-profiles.html
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary } from '../../../../components';
+import objectInputCode from '../../../../../unity/Assets/ObjectManagement/04-multiple-scenes/Scripts/ObjectInput.cs?raw';
+import shapeFactoryCode from '../../../../../unity/Assets/ObjectManagement/04-multiple-scenes/Scripts/ShapeFactory.cs?raw';
+import gameCode from '../../../../../unity/Assets/ObjectManagement/04-multiple-scenes/Scripts/Game.cs?raw';
+
+:::note[出典とライセンス]
+このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Multiple Scenes](https://catlikecoding.com/unity/tutorials/object-management/multiple-scenes/)」を日本語に翻案し、Unity 6 向けに更新したものです。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点は日本語への翻案、Unity 6 対応、確認問題、使用中の形をレベルへ移す構成、検査後に読み込みを待って復元する処理です。このページも CC BY-NC-SA 4.0 で提供します。
+:::
+
+舞台の背景を取り替えても、照明係や進行係は同じ場所に残ります。ゲームでも、いつも使う物と、レベルごとに変える物を分けられます。今回は、共通の場面を残しながら、光の違う二つのレベルを切り替えます。
+
+## 取り置きの物を別のシーンへ移す
+
+シーン(scene)は、Unity の物をまとめて保存し、開閉する場面です。これまでは一つのシーンで遊んでいました。一つのゲームで、複数のシーンを同時に開くこともできます。
+
+Hierarchy に形が増えると、Game やカメラを探しにくくなります。待機中の物をプール専用のシーンに集めると、そのシーンの見出しだけ閉じられます。形を全部一つの親の子にしなくても、まとまりとして扱えます。
+
+プール用のシーンは、再生中に工場が `SceneManager.CreateScene` で作ります。その実行中だけ使う場所です。名前には工場を見分ける情報を含めます。
+
+`SceneManager.MoveGameObjectToScene` は、物の所属先を変えます。この命令で移せるのは、親を持たない一番上の物です。今回の形には親を付けないため、そのまま移せます。
+
+```csharp
+SceneManager.MoveGameObjectToScene(shape.gameObject, scene);
+```
+
+この回の工場は、使い終えた形をプールシーンへ送り、無効にします。取り出した形は、今使うレベルのシーンへ移します。Game が新しく形を作る前に、そのレベルをアクティブなシーンにします。
+
+アクティブなシーンは、新しく作る物の標準の置き場所です。環境光など、場面全体の設定にも使われます。Hierarchy で見出しが太字になり、同時に開いた中から一つを選びます。
+
+### スクリプトを読み直しても取り置きを探す
+
+エディターでは、再生中にスクリプトを保存すると、プログラムが読み直されます。工場の待機リストが消えても、シーンに形が残っている場合があります。新しいリストだけを作ると、残った形を再び使えません。
+
+工場はまず `GetSceneByName` で既存のプールシーンを探します。見つかったら `GetRootGameObjects` で一番上の物を調べ、無効な Shape を種類別の一覧へ戻します。作り元も調べ、ほかの工場の物を混ぜません。
+
+`TryGetComponent` は、指定した部品が付いていれば true を返し、その部品も渡します。ここでは Shape が付いた物だけを拾います。部品がない場合は、後ろの処理へ進みません。
+
+レベルの `Scene` の値自体も、読み直しのあとに取り直します。完成版は登録番号を覚え、`GetSceneByBuildIndex` から現在のシーンを調べます。置き場所を示す値と、そこにある実際の場面を混同しないためです。
+
+覚え直しに使う番号には、`SerializeField` を付けています。`HideInInspector` は、その欄を普段の Inspector に表示しない指定です。手で入力する設定と混ざらないよう、実行中の記録を隠します。
+
+**問い**　プールのシーンは残っているのに待機リストが空なら、同じ形を頼んだときに何が起きるでしょうか。残った物を見つけ直さなければ、新しい複製が増える点を考えます。
+
+## 共通の場面と二つのレベルを作る
+
+前の回のシーンを `Main Scene` として保存します。ここには Game、Storage、カメラ、Canvas、EventSystem を残します。Game と工場を、この回の完成版に置き換えてください。
+
+工場は **Create → Object Management → 04 Shape Factory** から作り、これまでと同じ Prefabs と Materials を登録します。Game の Shape Factory に入れ、Recycle をオンにします。Shape と保存用の部品は第2回のものを使います。
+
+Game を付け替えたら、Storage の欄も結び直します。二つの Slider の On Value Changed も確認し、新しい Game の `SetCreationSpeed` と `SetDestructionSpeed` を選び直してください。前の部品へ向いていた設定は、部品を取り除くと使えなくなるためです。
+
+1. **File → New Scene** で新しいシーンを作り、`Level 1` として保存します。Main Camera は共通のシーンにあるので、こちらには置きません。
+2. Directional Light を Level 1 に置きます。回転を (50, -30, 0) にし、昼のように光を当てます。Main Scene 側に残った同じ用途の光は取り除きます。
+3. Level 1 を別名保存して `Level 2` にします。光の X の回転を10付近へ下げ、夕方のような向きにします。Game ビューで違いを確かめます。
+4. Main Scene を開き、Project の Level 1 を Hierarchy へドラッグします。共通の場面を残したまま、Level 1 の見出しも現れます。
+5. Level 1 の見出しのメニューで **Set Active Scene** を選びます。カメラは共通の場面に一つ、光はレベルに一つあることを確かめます。
+
+シーンは、物の一覧と環境光の設定を持ちます。**Window → Rendering → Lighting** の Environment を開き、レベルごとの環境光を確認してください。Level 1 をアクティブにして、Game ビューで暗過ぎないか確かめます。
+
+### Build Profiles へ登録する
+
+エディターで開けても、アプリへ含めるシーンの一覧に登録しなければ、実行中に読み込めません。**File → Build Profiles** を開き、**Scene List** を表示します。Project の Main Scene、Level 1、Level 2 を一覧へドラッグし、チェックをオンにしてください。三つを開いた状態なら **Add Open Scenes** でも追加できます。
+
+共通のシーンを先頭にします。この教材だけのプロジェクトなら、Main Scene は0、Level 1 は1、Level 2 は2です。既存のシーンも使うプロジェクトでは、それらの順番を変えず、必要な三つを適切に登録してください。
+
+プロファイル専用の一覧を使う場合は **Override Global Scene List** の状態も確認します。実際に使うプロファイルの一覧に、必要なシーンが入っていることが大切です。Game の **Level Scenes** は、0番目を `Level 1`、1番目を `Level 2` にします。
+
+完成版は、この設定の名前から登録番号を調べます。名前の重複がある場合は、`Assets/.../Level 1.unity` のようにシーンのパスを指定できます。ゲーム内で1を選ぶことと、登録一覧の番号が1であることを、設定を通して対応させます。
+
+![Hierarchy に共通のシーンと追加で開いたレベルのシーンが並び、カメラと光を分けて置いています。](../../../../assets/unity/object-management/04-multiple-scenes/levels.png)
+
+**Main Scene だけを開いて再生してください。** 実行開始後に最初のレベルが読み込まれ、光が当たることを確認します。Level 2 を一緒に開いて再生した場合は、開いていた設定済みのレベルを使い、同じものを二重に読み込みません。
+
+## 読み込みが終わるまで待つ
+
+追加読み込み(additive loading)は、今の場面を残して別のシーンを開く方法です。`LoadSceneMode.Additive` を指定します。共通の Game やカメラを残したまま、レベルを取り替えられます。
+
+非同期の読み込みは、ファイルを開く仕事の完了を待ちながら、ゲームのほかの仕事を進められる読み方です。`LoadSceneAsync` を呼んでも、その行ですべて終わるとは限りません。読み終える前に、そのレベルで形を作らないようにします。
+
+```csharp
+yield return SceneManager.LoadSceneAsync(index, LoadSceneMode.Additive);
+```
+
+`yield return` で待っているメソッドは、コルーチン(coroutine)です。仕事の途中で Unity へ戻り、待っていた処理が終わると続きへ進みます。`IEnumerator` を返すメソッドを `StartCoroutine` で始めます。C# の `async` と `await` と同じく、待ち時間をまたぐ処理を順に書く考え方です。
+
+読み込みが終わったら、`SetActiveScene` でレベルを使う場面にします。この順序なら、まだ開き終わっていないシーンを選ぼうとして失敗しません。光の設定も、新しく作る物の置き場所も、選んだレベルにそろいます。
+
+読み込み中は `IsLoading` を true にし、入力と自動生成を止めます。終わったら false に戻します。切り替えを連打しても、同時にいくつもの切り替えを始めないためです。
+
+![Level 1 の明るい光と床の上に、色の違う立方体・球・カプセルが表示されています。](../../../../assets/unity/object-management/04-multiple-scenes/loaded.png)
+
+**C で形を作り、Hierarchy で所属するシーンを確かめてください。** 形は今のレベルに入ります。X で回収すると、プールのシーンへ移って無効になります。見た目と、物の置き場所の両方を追います。
+
+## 古いレベルを閉じて切り替える
+
+レベルを切り替える操作を足します。キーボードの1と2、またはゲームパッドの左トリガーと右トリガーで、それぞれ Level 1 と Level 2 を選びます。方向ボタンは、前の回で作ったスライダーの操作に使えます。
+
+切り替えでは、まず使用中の形を工場へ返します。次に今のレベルを `UnloadSceneAsync` で閉じ、その完了を待ちます。その後、新しいレベルを追加で読み込み、アクティブにします。
+
+```csharp
+yield return SceneManager.UnloadSceneAsync(LevelScene);
+```
+
+シーンを閉じると、そのシーンが持つ物も消えます。先に形をプールへ返すため、取り置きした物は残せます。レベルに直接置いた物は、次にそのレベルを開くと、保存されたシーンの初期状態から始まります。
+
+**2を押して光が変わり、使用中の形が空になるか確認してください。** 続けていくつか作り、もう一度2を押します。同じレベルを選んでも、閉じて読み直し、初期状態へ戻します。
+
+![レベルを読み込み直した Game ビューで、使用中の形が消え、光の当たる床だけが表示されています。](../../../../assets/unity/object-management/04-multiple-scenes/reloaded.png)
+
+追加読み込みだけを繰り返すと、レベルが二つ、三つと重なります。今のレベルを覚え、先に閉じる処理が必要です。共通の Main Scene は閉じず、その中の Game が次の読み込みを進めます。
+
+## 保存したレベルへ戻る
+
+保存には、どのレベルで遊んでいたかも加えます。Level 1 で作った物は、Level 1 の光で戻せるようにします。今回は形式を2版にし、個数の次にレベルの登録番号を加えます。
+
+```text
+-2 → 個数 → レベルの登録番号 → 各形の情報
+```
+
+登録番号は、Build Profiles の Scene List での番号です。形や材質の番号と同じように、保存後はその意味を保ちます。シーンを並べ替えると、以前の番号が別のレベルを指してしまいます。
+
+0版と1版にはレベルの記録がないので、Level Scenes の最初のレベルを選びます。2版では保存した登録番号が設定済みのレベルを指すか調べます。存在しない番号なら、今の場面を変更する前に読み込みを断ります。
+
+ファイルの形の情報も、先に全部 `ShapeData` へ読みます。検査に通ったら、今の形を回収し、保存されたレベルを読みます。**読み込みが終わってから**、記録した形を工場から取り出して配置します。
+
+**Level 1 で形を作ってS、2で切り替えてからLを押してください。** Level 1 の光と、保存した形が一緒に戻るか確かめます。ゲームパッドでは、上側のボタン、右トリガー、左側のボタンでも同じ順に試します。
+
+:::note[Unity 6 での変更]
+シーンの登録手順を Build Settings から Build Profiles の Scene List へ更新しました。レベル選択は、この回専用の Input System 入力で1・2と左右のトリガーを読みます。Unity 6000.6 で廃止された `GetInstanceID()` は `GetEntityId()` へ置き換え、工場ごとのプール名を作ります。原文では使用中の形も工場のシーンへ置きますが、ここでは使用中はレベル、待機中はプールへ移します。シーンへの所属と読み直しの結果を確かめるためです。この構成に合わせ、形の復元は非同期のレベル読み込みが終わってから進めます。保存の2版と、閉じてから追加読み込みする順序は原文に沿います。
+:::
+
+## 完成版コード
+
+この回の Game と ShapeFactory は、第3回を引き継ぎます。第2回の Shape、ShapeData、PersistentStorage と、第1回の読み書き用ファイルも使います。今回の入力クラスには、レベル選択だけが入ります。
+
+`CurrentLevel` は設定内の何番目かを1から数えます。保存する `LevelScene.buildIndex` は、Scene List での登録番号です。完成版が二つを行き来するところを、設定と照らし合わせてください。
+
+<Code code={objectInputCode} lang="csharp" title="Assets/ObjectManagement/04-multiple-scenes/Scripts/ObjectInput.cs" />
+
+<Code code={shapeFactoryCode} lang="csharp" title="Assets/ObjectManagement/04-multiple-scenes/Scripts/ShapeFactory.cs" />
+
+<Code code={gameCode} lang="csharp" title="Assets/ObjectManagement/04-multiple-scenes/Scripts/Game.cs" />
+
+## 確認してみよう（課題）
+
+### 課題 1　同じレベルへ戻す
+
+レベルに空の GameObject を一つ直接置きます。再生中にその位置を動かし、同じレベルの選択キーをもう一度押してください。工場で作る形と、レベルに直接置く物の違いを確かめます。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+レベルを閉じて読み直すため、直接置いた物はシーンに保存した位置へ戻ります。工場で作った使用中の形は、切り替えの前に回収されます。形の並びも戻したいときは、L で保存ファイルを読みます。
+
+</details>
+
+### 課題 2　形とレベルを一緒に戻す
+
+Level 2 で二つ作って保存し、Level 1 で三つ作ってから読み込んでください。光と個数を予想し、実際の結果と比べます。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+保存時の Level 2 と二つの形へ戻ります。Level 1 の三つは先に回収されます。読み込みが完了するまで待ってから、光、個数、各形の位置と色を確認します。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-object-management-04-quiz" questions={[
+  { q: "共通の Game とカメラを残してレベルを開く指定はどれですか。", choices: ["SetActive(false)", "FileMode.Create", "LoadSceneMode.Additive"], answer: 2, explain: "Additive は、今のシーンに追加して読み込みます。物を無効にする操作やファイルを作る指定ではありません。" },
+  { q: "LoadSceneAsync の後、レベルへ形を戻す前に何をしますか。", choices: ["読み込みの完了を待ち、使うシーンを選ぶ", "すぐ保存ファイルを削る", "Main Scene を閉じる"], answer: 0, explain: "完了してからレベルをアクティブにします。待たずに作ると所属先を誤り、Main Scene を閉じると読み込みを進める Game も消えます。" },
+  { q: "使用中の形を回収してからレベルを閉じると、取り置きはどうなりますか。", choices: ["同じレベルへ自動保存される", "別のプールシーンに残る", "すべて新しい物に変わる"], answer: 1, explain: "回収時にプールシーンへ移すため、レベルを閉じても残ります。保存ファイルを書いたり、複製し直したりする処理ではありません。" },
+  { q: "0版や1版の保存にレベル番号がないとき、どこへ戻りますか。", choices: ["ランダムなレベル", "最後に開いた別のプロジェクト", "必ず番号0のシーン", "設定した最初のレベル"], answer: 3, explain: "Level Scenes の最初のレベルを選びます。その実際の登録番号を調べるため、共通のシーンを示す0番に決め打ちしません。" }
+]} />
+
+## まとめ
+
+<Summary>
+
+- 共通の物、レベル、待機中の物を、別々のシーンへ置きます。
+- 実行中に使うシーンは Build Profiles の一覧へ登録します。
+- 古いレベルを閉じてから、次のレベルを追加で読み込みます。
+- 読み込みが終わるまで待ち、使うシーンを選んでから形を戻します。
+- 2版の保存には、形の情報に加えてレベルの登録番号を残します。
+
+</Summary>
+
+今回扱う第1〜4回はここまでです。[シリーズの概要](../)で、保存、工場、プール、シーンのつながりを振り返れます。
