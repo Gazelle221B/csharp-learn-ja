@@ -25,7 +25,8 @@ namespace CSharpLearn.Movement
         {
             Vector3 vector = transform.position - position;
             float distance = vector.magnitude;
-            if (distance > outerFalloffRadius || distance < innerFalloffRadius) return Vector3.zero;
+            // 中心ちょうどでは向きが決まらないので、重力を 0 にする (原文にはない安全策)
+            if (distance > outerFalloffRadius || distance < innerFalloffRadius || distance == 0f) return Vector3.zero;
             float g = gravity / distance;
             if (distance > outerRadius) g *= 1f - (distance - outerRadius) * outerFalloffFactor;
             else if (distance < innerRadius) g *= 1f - (innerRadius - distance) * innerFalloffFactor;

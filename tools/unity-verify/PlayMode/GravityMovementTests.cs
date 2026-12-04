@@ -163,6 +163,18 @@ namespace UnityVerify
         }
 
         [Test]
+        public void Movement06_SphericalSourceWithoutInnerFalloffHasNoGravityAtCenter()
+        {
+            var source = Create("Sphere source at center").AddComponent<GravitySphereSource>();
+            SetField(source, "gravity", 10f);
+            SetField(source, "innerFalloffRadius", 0f);
+            SetField(source, "innerRadius", 3f);
+            source.SendMessage("OnValidate");
+            AssertVector(source.GetGravity(Vector3.zero), Vector3.zero);
+            AssertVector(source.GetGravity(Vector3.right * 1.5f), Vector3.left * 5f);
+        }
+
+        [Test]
         public void Movement06_BoxUsesNearestFaceInsideAndRoundedCornerOutside()
         {
             var box = Create("Box source").AddComponent<GravityBox>();

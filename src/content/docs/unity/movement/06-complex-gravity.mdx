@@ -181,7 +181,7 @@ Inner Distance までは元の強さです。そこから Inner Falloff Distance
 - 球の物理処理は `linearVelocity` と `useGravity = false` を使います。基本の GravitySource だけは `Physics.gravity` を返し、平面・球・箱は各部品の Gravity を使います。
 - 第5回の完成版も同じプロジェクトに残せるよう、源の一覧を `ComplexGravity`、重力用の球を `GravitySphereSource` と命名しています。操作する球・カメラ・補助物体は、その一覧へ問い合わせる部品を用意します。
 - URP/Lit の地形に、Unity の標準 Cube・Sphere のコライダーを使います。重力の Gizmos は描画パイプラインに依存しない Scene ビューの確認用表示です。
-- 球の半径と箱の距離の係数、箱の面を選ぶ比較の順番は原文に合わせています。球の源の中心は、初期値の Inner Falloff Radius が1の重力のない範囲へ入ります。この値を0にする実験では、中心そのものへ物体を置かないようにします。
+- 球の半径と箱の距離の係数、箱の面を選ぶ比較の順番は原文に合わせています。球の源の中心は、初期値の Inner Falloff Radius が1の重力のない範囲へ入ります。この値を0にすると、中心ちょうどでは引く向きが決まりません。そこで完成版では、中心ちょうどの重力を0にしています(原文にはない安全策です)。
 :::
 
 `ComplexGravitySphere` は、第5回の接地・入力・ジャンプを受け継ぎ、重力を求める窓口を差し替えます。`ComplexGravityOrbitCamera` は、同じ源を参照しながら上を合わせる速度を制限します。カメラの Focus と球の Input Space は、入れ替え後の部品で再確認してください。
