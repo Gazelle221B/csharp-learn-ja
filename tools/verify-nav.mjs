@@ -68,7 +68,10 @@ async function checkMovementLessons(browser, site, width) {
 }
 
 async function checkObjectManagementLessons(browser, site, width) {
-  const slugs = ['', '01-persisting-objects', '02-object-variety', '03-reusing-objects', '04-multiple-scenes'];
+  const slugs = [
+    '', '01-persisting-objects', '02-object-variety', '03-reusing-objects', '04-multiple-scenes',
+    '05-spawn-zones', '06-more-game-state', '07-configuring-shapes', '08-more-factories',
+  ];
   const page = await browser.newPage({ viewport: { width, height: 900 } });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));

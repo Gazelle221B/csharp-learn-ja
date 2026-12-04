@@ -1,0 +1,5 @@
+{
+  "name": "CSharpLearn.ObjectManagement.Editor",
+  "references": ["CSharpLearn.ObjectManagement"],
+  "includePlatforms": ["Editor"]
+}

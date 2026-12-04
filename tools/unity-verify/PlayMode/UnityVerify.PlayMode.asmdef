@@ -7,7 +7,8 @@
     "CSharpLearn.Movement",
     "CSharpLearn.ObjectManagement",
     "Unity.InputSystem",
-    "Unity.InputSystem.TestFramework"
+    "Unity.InputSystem.TestFramework",
+    "Unity.ugui"
   ],
   "optionalUnityReferences": ["TestAssemblies"],
   "defineConstraints": ["UNITY_EDITOR"]

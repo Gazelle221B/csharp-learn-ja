@@ -49,7 +49,7 @@ async function main() {
     const destination = path.join(root, 'src/assets/unity');
     const lessons = [];
     for (const [series, folder, total] of [
-        ['basics', 'Basics', 7], ['movement', 'Movement', 11], ['object-management', 'ObjectManagement', 4],
+        ['basics', 'Basics', 7], ['movement', 'Movement', 11], ['object-management', 'ObjectManagement', 8],
     ]) {
         const directories = (await readdir(path.join(root, 'unity/Assets', folder), { withFileTypes: true }))
             .filter((entry) => entry.isDirectory() && /^(?:0[1-9]|1[0-1])-.+/.test(entry.name))

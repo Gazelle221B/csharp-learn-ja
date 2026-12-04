@@ -71,6 +71,10 @@ const unity = {
   shapeVariety: 'unity/object-management/02-object-variety',
   reusing: 'unity/object-management/03-reusing-objects',
   scenes: 'unity/object-management/04-multiple-scenes',
+  spawnZones: 'unity/object-management/05-spawn-zones',
+  moreGameState: 'unity/object-management/06-more-game-state',
+  configuringShapes: 'unity/object-management/07-configuring-shapes',
+  moreFactories: 'unity/object-management/08-more-factories',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -344,4 +348,15 @@ export const concepts = [
   concept('unity-async-scene', 'シーンの読み込みを待つ', { unity: unity.scenes }, ['LoadSceneAsync', 'UnloadSceneAsync'], [/\bSceneManager\s*\.\s*(?:LoadSceneAsync|UnloadSceneAsync)\b/], ['非同期の読み込み']),
   concept('unity-pool-scene', '使い回す形を専用のシーンに置く', { unity: unity.scenes }, ['SceneManager.CreateScene', 'SceneManager.MoveGameObjectToScene'], [/\bSceneManager\s*\.\s*(?:CreateScene|MoveGameObjectToScene)\b/], ['プール用シーン']),
   concept('unity-level-save', '保存したレベルへ戻る', { unity: unity.scenes }, ['CurrentLevel'], [], ['保存したレベル']),
+  concept('unity-spawn-zone', '形を出す範囲を決める生成ゾーン', { unity: unity.spawnZones }, ['SpawnZone', 'SphereSpawnZone', 'CubeSpawnZone'], [/\bclass\s+SpawnZone\b|\bSphereSpawnZone\b|\bCubeSpawnZone\b/], ['生成ゾーン']),
+  concept('unity-singleton-level', '別のシーンの物をつなぐ入り口', { unity: unity.spawnZones }, ['Game.Instance', 'GameLevel'], [/\bGameLevel\b/], ['シングルトン']),
+  concept('unity-composite-zone', '複数のゾーンをまとめる複合ゾーン', { unity: unity.spawnZones }, ['CompositeSpawnZone'], [/\bCompositeSpawnZone\b/], ['複合ゾーン']),
+  concept('unity-random-state', '乱数の続きを保存して再現する', { unity: unity.moreGameState }, ['Random.State', 'Random.state', 'JsonUtility.ToJson'], [/\bRandom\s*\.\s*(?:State|state)\b|\bJsonUtility\s*\./], ['乱数の状態']),
+  concept('unity-buffered-load', '保存ファイルをメモリへ写して待つ', { unity: unity.moreGameState }, ['File.ReadAllBytes', 'MemoryStream'], [/\bFile\s*\.\s*ReadAllBytes\b/], ['メモリへ写す読み込み']),
+  concept('unity-level-state', 'レベルに置いた物の状態を保存する', { unity: unity.moreGameState }, ['GameLevel.Current', 'RotatingObject'], [/\bGameLevel\s*\.\s*Current\b|\bRotatingObject\b/], ['レベルの状態']),
+  concept('unity-centralized-update', '大量の形の更新を一か所にまとめる', { unity: unity.configuringShapes }, ['GameUpdate'], [/\bGameUpdate\s*\(/], ['一括更新']),
+  concept('unity-spawn-config', 'ゾーンごとに動きと色の範囲を決める', { unity: unity.configuringShapes }, ['SpawnConfiguration', 'FloatRange', 'ColorRangeHSV'], [/\bSpawnConfiguration\b|\bFloatRange\b|\bColorRangeHSV\b/], ['生成設定']),
+  concept('unity-property-drawer', 'Inspector の表示を自分で整える', { unity: unity.configuringShapes }, ['PropertyDrawer', 'PropertyAttribute', 'EditorGUI.MinMaxSlider'], [/\bPropertyDrawer\b|\bCustomPropertyDrawer\b|\bPropertyAttribute\b|\bMinMaxSlider\b/], ['プロパティドロワー']),
+  concept('unity-composite-shape', '複数の部品を持つ形と複数色の保存', { unity: unity.moreFactories }, ['meshRenderers', 'ColorCount'], [/\bmeshRenderers\b|\bColorCount\b/], ['複合シェイプ']),
+  concept('unity-multi-factory', '複数の工場を使い分けて回収する', { unity: unity.moreFactories }, ['FactoryId', 'NonSerialized'], [/\bFactoryId\b/], ['複数の工場']),
 ];

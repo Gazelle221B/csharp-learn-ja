@@ -1,0 +1,186 @@
+---
+title: 複数の工場と複合シェイプ
+description: 複数のパーツを組み合わせた複合シェイプに部品ごとの色を付け、ゾーンごとに複数の工場を使い分けて正しく回収・保存します。
+tldr:
+  - '🎯 複数色の複合シェイプと複数の工場を管理できる!'
+  - '💡 形ごとに作り元の工場を覚え、正しいプールへ戻す'
+  - '⚠️ 工場の一覧と色の数の互換性を守って保存する'
+sidebar:
+  order: 10
+module:
+  minutes: 85
+  level: 中級
+  objectives:
+    - 複数の MeshRenderer を持つ複合シェイプを作り、部品ごとに色を変えられる
+    - 色の個数も一緒に保存し、あとから部品数が変わっても安全に読み込める
+    - 生成ゾーンごとに使う工場の配列と出現の割合を設定できる
+    - 工場番号と作り元の記録を使って、複数の工場で回収と保存ができる
+  prerequisites:
+    - 形ごとに動きと色を設定する
+references:
+  - title: "Catlike Coding(原文): More Factories"
+    url: https://catlikecoding.com/unity/tutorials/object-management/more-factories/
+  - title: "Unity: ScriptableObject"
+    url: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/ScriptableObject.html
+  - title: "Unity: MaterialPropertyBlock"
+    url: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/MaterialPropertyBlock.html
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary } from '../../../../components';
+import shapeCode from '../../../../../unity/Assets/ObjectManagement/08-more-factories/Scripts/Shape.cs?raw';
+import shapeFactoryCode from '../../../../../unity/Assets/ObjectManagement/08-more-factories/Scripts/ShapeFactory.cs?raw';
+import spawnZoneCode from '../../../../../unity/Assets/ObjectManagement/08-more-factories/Scripts/SpawnZone.cs?raw';
+import sphereSpawnZoneCode from '../../../../../unity/Assets/ObjectManagement/08-more-factories/Scripts/SphereSpawnZone.cs?raw';
+import cubeSpawnZoneCode from '../../../../../unity/Assets/ObjectManagement/08-more-factories/Scripts/CubeSpawnZone.cs?raw';
+import compositeSpawnZoneCode from '../../../../../unity/Assets/ObjectManagement/08-more-factories/Scripts/CompositeSpawnZone.cs?raw';
+import gameLevelCode from '../../../../../unity/Assets/ObjectManagement/08-more-factories/Scripts/GameLevel.cs?raw';
+import gameCode from '../../../../../unity/Assets/ObjectManagement/08-more-factories/Scripts/Game.cs?raw';
+
+:::note[出典とライセンス]
+このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[More Factories](https://catlikecoding.com/unity/tutorials/object-management/more-factories/)」を日本語に翻案し、Unity 6 向けに更新したものです。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点は日本語への翻案、Unity 6（URP 用の `sharedMaterial` と `GetEntityId()`）対応、確認問題、保存時の工場番号と色の個数の検証です。このページも CC BY-NC-SA 4.0 で提供します。
+:::
+
+一つの形がいつも立方体や球の単体とは限りません。複数のパーツを組み合わせた複雑な形を作り、さらに「単純な形だけ出す工場」「複雑な形だけ出す工場」をゾーンごとに選べると表現の幅が大きく広がります。今回は複合シェイプと複数の工場を安全に管理する仕組みを作ります。
+
+## 複数の部品を持つ形を作る
+
+複数のメッシュを親子にまとめたプレハブを複合シェイプと呼びます。次の三つを新しく作ります。
+
+1. **Cube With Sphere**: 立方体の子に球を置き、球の Scale を `(1.35, 1.35, 1.35)` にします。立方体の各面から丸いふくらみが顔を出します。
+2. **Composite Capsule**: カプセルの子に二つカプセルを置き、一方を X 軸で 90 度、もう一方を Z 軸で 90 度回します。六方向へ伸びる丸い形になります。
+3. **Composite Cube**: 立方体の子に二つ立方体を置き、回転を `(45, 45, 0)` と `(0, 45, 45)` にします。角が交差する幾何学的な形になります。
+
+これまで `Shape` は親自身の `MeshRenderer` を1個だけ色変えしていたため、子パーツは白いまま残ります。そこで `Shape` に配列 `meshRenderers` を持たせ、色や材質を変えたい部品を Inspector で登録します。固定の色にしたい部品を配列から外すこともできます。
+
+### 部品ごとに違う色を塗る
+
+配列に合わせて色の記録も `Color[] colors` へ広げ、部品の数を返す `ColorCount` プロパティと、番号指定の `SetColor(Color value, int index)` を足します。`SpawnConfiguration` には `Uniform Color`（単色にするか）のチェックを置き、オフのときは部品ごとに別々の色を選びます。
+
+![左から Cube With Sphere、Composite Capsule、Composite Cube の三つの複合シェイプが、部品ごとに異なる色で並んでいます。](../../../../assets/unity/object-management/08-more-factories/composite-shapes.png)
+
+### 色の数が将来変わっても読めるようにする
+
+保存形式を 5 版へ上げます。色の並びを書く前に `colors.Length`（色の個数）を書き出すことで、あとからプレハブの `meshRenderers` の数を増減させても古い保存が壊れないようにします。
+
+```csharp
+int count = reader.ReadInt();
+int max = count <= colors.Length ? count : colors.Length;
+int i = 0;
+for (; i < max; i++) SetColor(reader.ReadColor(), i);
+if (count > colors.Length)
+{
+    for (; i < count; i++) reader.ReadColor();
+}
+else if (count < colors.Length)
+{
+    for (; i < colors.Length; i++) SetColor(Color.white, i);
+}
+```
+
+保存された色のほうが多ければ余分な色を読み飛ばし、少なければ足りない部品を白で埋めます。これで後続の回転速度や移動速度の読み取り位置がずれません。
+
+## 複数の工場を使い分ける
+
+工場アセットを二つに分けます。単純な3種を入れる `Simple Shape Factory` と、複合シェイプ3種を入れる `Composite Shape Factory` です。
+
+ゾーンごとに工場を選べるよう、`SpawnConfiguration` に `ShapeFactory[] factories` を追加します。同じ工場を配列に2回入れると、その工場が選ばれる確率を2倍にできます。工場を選ぶ仕事がゾーンへ移ったため、`ConfigureSpawn` は形を作って返す `SpawnShape` へ変わります。
+
+![左のゾーンから青い単純な形、右のゾーンからカラフルな複合シェイプがそれぞれ別の工場で作られています。](../../../../assets/unity/object-management/08-more-factories/mixed-zones.png)
+
+### 作り元の工場へ正しく返す
+
+複数の工場を使うと、どの工場で作った形かを間違えて別の工場へ返してしまう恐れがあります。そこで `Shape` の `OriginFactory` を一度だけ設定できるプロパティにし、`shape.Recycle()` を呼ぶだけで自分を作った工場の `Reclaim` へ返せるようにします。
+
+```csharp
+public void Recycle() => OriginFactory.Reclaim(this);
+```
+
+工場側の `Reclaim` でも `shape.OriginFactory != this` を確認し、別の工場の物が混ざろうとしたらエラーを出して止めます。プール用のシーンも工場ごとに作られるため、待機中の形が混ざることはありません。
+
+### 工場に番号を振って保存する
+
+ファイルへ工場アセットそのものは書けません。そこで `Game` が使うすべての工場を配列 `Shape Factories` に登録し、その添字を `FactoryId` として各工場へ割り振ります。
+
+`ShapeFactory` はアセットなので、エディターの再生を終えても非公開フィールドがメモリに残ることがあります。そのため `factoryId` には `NonSerialized` 属性を付けて `int.MinValue` から始め、再生開始時や読み直し時の `OnEnable` で正しく番号を振り直します。
+
+![Game の Inspector に Shape Factories 配列が開かれており、Element 0 に Simple Shape Factory、Element 1 に Composite Shape Factory が登録されています。](../../../../assets/unity/object-management/08-more-factories/two-factories.png)
+
+5 版の保存では、各形の先頭に `FactoryId` を書きます。
+
+```text
+各形: 工場番号 → 形番号 → 材質番号 → 位置・回転・大きさ → 色の数 → 各色 → 回転速度 → 移動速度
+```
+
+4 版以前の古い保存には工場番号がないため、読み込み時は自動的に `0` 番（先頭の `Simple Shape Factory`）を使います。プレハブの番号と同じく、`Shape Factories` の先頭や途中の順番はあとから変えないでください。
+
+**問い**　あるゾーンの `Factories` 配列に、`Composite Shape Factory` を 2 つ、`Simple Shape Factory` を 1 つ入れたとき、複合シェイプが出る割合はいくつになるでしょうか。配列から一様に 1 要素を選ぶ仕組みから考えます。
+
+:::note[Unity 6 での変更]
+原文の `SetMaterial` は `meshRenderers[i].material` を使っていますが、URP で不要な材質の複製を作らないよう、第2回と同じく `sharedMaterial` と `MaterialPropertyBlock`（`_ShapeColor` / `_BaseColor`）を組み合わせています。工場ごとのプールシーン名も Unity 6000.6 の `GetEntityId()` で作ります。また、保存読み込み前に工場番号と色の個数が範囲内か検査します。
+:::
+
+## 完成版コード
+
+この回では第6回の保存基盤と第7回の `FloatRange`・`ColorRangeHSV`・Editor 描画クラスを引き継ぎます。下の八つのファイルを `08-more-factories/Scripts` に置いてください。
+
+<Code code={shapeCode} lang="csharp" title="Assets/ObjectManagement/08-more-factories/Scripts/Shape.cs" />
+
+<Code code={shapeFactoryCode} lang="csharp" title="Assets/ObjectManagement/08-more-factories/Scripts/ShapeFactory.cs" />
+
+<Code code={spawnZoneCode} lang="csharp" title="Assets/ObjectManagement/08-more-factories/Scripts/SpawnZone.cs" />
+
+<Code code={sphereSpawnZoneCode} lang="csharp" title="Assets/ObjectManagement/08-more-factories/Scripts/SphereSpawnZone.cs" />
+
+<Code code={cubeSpawnZoneCode} lang="csharp" title="Assets/ObjectManagement/08-more-factories/Scripts/CubeSpawnZone.cs" />
+
+<Code code={compositeSpawnZoneCode} lang="csharp" title="Assets/ObjectManagement/08-more-factories/Scripts/CompositeSpawnZone.cs" />
+
+<Code code={gameLevelCode} lang="csharp" title="Assets/ObjectManagement/08-more-factories/Scripts/GameLevel.cs" />
+
+<Code code={gameCode} lang="csharp" title="Assets/ObjectManagement/08-more-factories/Scripts/Game.cs" />
+
+## 確認してみよう（課題）
+
+### 課題 1　一部のパーツだけ固定色にする
+
+`Cube With Sphere` のプレハブで、`Mesh Renderers` 配列から球だけを外し、球にはあらかじめ金属調の材質を付けておきます。再生して形を出したとき、立方体と球の見え方がどう変わるか確かめてください。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+`SetMaterial` と `SetColor` は `meshRenderers` 配列に登録された部品だけを更新します。配列から外した球は工場の材質やランダム色の影響を受けず、固定の質感のまま残ります。
+
+</details>
+
+### 課題 2　二つの工場が混ざった状態を保存して戻す
+
+単純な形を出すゾーンと複合シェイプを出すゾーンを並べ、両方の形が画面にある状態で S を押します。レベルを切り替えてから L で読み込み、単純な形と多色の複合シェイプがすべて元の工場と色で戻るか確かめます。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+5 版の保存では形ごとに `FactoryId` と `colors.Length`・各色が記録されます。読み込み時は `shapeFactories[factoryId]` から取り出し、部品ごとの色と速度まで復元されるため、回収してもそれぞれ正しいプールへ戻ります。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-object-management-08-quiz" questions={[
+  { q: "5 版の保存で色の並びと一緒に色の個数も書き出す理由はどれですか。", choices: ["色を明るく見せるため", "あとから形の部品数が変わっても、古い保存の読み込み位置がずれないようにするため", "工場の数を数えるため"], answer: 1, explain: "色の個数を記録しておけば、保存時と現在の部品数が違っても余分な色を読み飛ばしたり白で補ったりして、後ろの速度データを正しく読めます。" },
+  { q: "Shape に OriginFactory と Recycle() を持たせる目的はどれですか。", choices: ["形を必ず作り元の工場のプールへ返すため", "シーンの光を明るくするため", "Prefab の名前を変えるため"], answer: 0, explain: "工場が複数あると Game だけでは作り元が分かりません。形自身が作り元を覚えて Recycle() で返すことで、別の工場のプールを壊さずに済みます。" },
+  { q: "ShapeFactory の factoryId に NonSerialized を付ける理由はどれですか。", choices: ["Inspector で文字を大きくするため", "ScriptableObject のアセットに実行中の番号が残ったり複製先へ引き継がれたりするのを防ぐため", "保存ファイルへ直接書き出すため"], answer: 1, explain: "ScriptableObject は再生を止めてもアセットとして残ります。NonSerialized を付けて毎回 Game から番号を振り直すことで番号の食い違いを防ぎます。" },
+  { q: "4 版以前の保存ファイルを 5 版のコードで読むとき、どの工場が使われますか。", choices: ["ランダムな工場", "配列の末尾の工場", "Game の Shape Factories の 0 番目の工場"], answer: 2, explain: "4 版以前には工場番号がないため、読み込み時は 0 番を使います。そのため従来の単純な形の工場を配列の 0 番目へ置いておきます。" }
+]} />
+
+## まとめ
+
+<Summary>
+
+- 複数の `MeshRenderer` を配列で管理すると、複合シェイプの部品ごとに異なる色を設定できます。
+- 5 版の保存形式では、色の個数と工場番号を記録して将来の変更や古い保存との互換性を保ちます。
+- ゾーンごとの `factories` 配列で複数の工場を使い分け、同じ工場を複数入れて出現の割合も変えられます。
+- 各形が `OriginFactory` を覚えて `Recycle()` で返すことで、複数工場でも安全にプールを再利用できます。
+
+</Summary>
+
+今回扱う第1〜8回はここまでです。[シリーズの概要](../)で、保存・工場・プール・シーン・生成ゾーン・状態保存・動きの設定・複数工場のつながりを振り返れます。
