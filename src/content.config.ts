@@ -22,6 +22,7 @@ export const collections = {
           objectives: z.array(z.string().min(1)).min(3).max(5),
           prerequisites: z.array(z.string()).optional(),
         }).optional(),
+        tldr: z.array(z.string().min(1)).min(1).max(3).optional(),
       }),
     }),
   }),
