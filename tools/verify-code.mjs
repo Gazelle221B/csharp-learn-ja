@@ -1,10 +1,12 @@
 import { spawn } from 'node:child_process';
-import { availableParallelism } from 'node:os';
-import { readFile, readdir, stat } from 'node:fs/promises';
+import { availableParallelism, tmpdir } from 'node:os';
+import { mkdtemp, readFile, readdir, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createProcessor } from '@mdx-js/mdx';
 import remarkFrontmatter from 'remark-frontmatter';
+import { getProblemRunOptions, gradeProblemCase } from '../src/lib/problem-grading.mjs';
+import { collectProblemFiles, describeMismatches, readProblemTests, stageProblemFiles } from './problem-tests.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const codeRoot = path.join(root, 'code');
@@ -57,12 +59,13 @@ async function validateReferences() {
             const tree = processor.parse(await readFile(page, 'utf8'));
             const elements = [];
             const visit = (node) => {
-                if (['Run', 'Exercise'].includes(node.name)) elements.push(node);
+                if (['Run', 'Exercise', 'Problem'].includes(node.name)) elements.push(node);
                 for (const child of node.children ?? []) visit(child);
             };
             visit(tree);
             for (const element of elements) {
-                const names = element.name === 'Run' ? ['src'] : ['starter', 'solution'];
+                const names = element.name === 'Run' ? ['src'] :
+                    element.name === 'Problem' ? ['starter', 'solution', 'tests'] : ['starter', 'solution'];
                 for (const name of names) {
                     const attribute = element.attributes.find((item) => item.name === name);
                     const reference = literalAttribute(attribute);
@@ -73,14 +76,15 @@ async function validateReferences() {
                     }
                     const file = path.resolve(codeRoot, reference);
                     const relative = path.relative(codeRoot, file);
-                    if ((relative === '..' || relative.startsWith('..' + path.sep)) || path.isAbsolute(relative) || !file.endsWith('.cs')) {
-                        failures.push(location + ' ' + name + '="' + reference + '" は code/ 配下の .cs を指定してください。');
+                    const extension = name === 'tests' ? '.json' : '.cs';
+                    if ((relative === '..' || relative.startsWith('..' + path.sep)) || path.isAbsolute(relative) || !file.endsWith(extension)) {
+                        failures.push(location + ' ' + name + '="' + reference + '" は code/ 配下の ' + extension + ' を指定してください。');
                         continue;
                     }
                     if (!(await stat(file).catch(() => undefined))?.isFile()) {
                         failures.push(location + ' ' + name + '="' + reference + '" の参照先がありません (' + display(file) + ')。');
                     }
-                    if (name === 'solution') {
+                    if (name === 'solution' && element.name === 'Exercise') {
                         const output = file.replace(/\.cs$/, '.out');
                         if (!(await stat(output).catch(() => undefined))?.isFile()) {
                             failures.push(location + ' 採点に必要な期待出力がありません (' + display(output) + ')。');
@@ -95,7 +99,7 @@ async function validateReferences() {
     console.log('MDX 参照検証 ' + pages.length + ' ページ');
 }
 
-function executeDotnet(args, stdin = '', timeoutMs = 120_000) {
+function executeDotnet(args, stdin = '', timeoutMs = 120_000, cwd = root) {
     return new Promise((resolve) => {
         let output = '';
         let errors = '';
@@ -103,7 +107,7 @@ function executeDotnet(args, stdin = '', timeoutMs = 120_000) {
         let child;
         try {
             child = spawn('dotnet', args, {
-                cwd: root,
+                cwd,
                 env: environment,
                 windowsHide: true,
                 detached: process.platform !== 'win32',
@@ -155,7 +159,7 @@ function executeDotnet(args, stdin = '', timeoutMs = 120_000) {
     });
 }
 
-async function verifyFile(file) {
+async function verifyFile(file, buildOnly = file.endsWith('.starter.cs')) {
     const label = display(file);
     // Build separately so compiler warnings never become application stdout.
     const build = await executeDotnet(['build', file, '--nologo', '--verbosity', 'quiet']);
@@ -163,7 +167,7 @@ async function verifyFile(file) {
         failures.push(label + ' のビルドに失敗\n' + build.output + build.errors);
         return;
     }
-    if (file.endsWith('.starter.cs')) {
+    if (buildOnly) {
         console.log('成功 ' + label + ' (ビルドのみ)');
         return;
     }
@@ -186,6 +190,48 @@ async function verifyFile(file) {
     console.log('成功 ' + label + (expected === undefined ? ' (実行)' : ' (出力一致)'));
 }
 
+async function verifyProblem(testsFile) {
+    const tests = await readProblemTests(testsFile);
+    const directory = path.dirname(testsFile);
+    const solution = path.join(directory, 'solution.cs');
+    const starter = path.join(directory, 'starter.cs');
+    await verifyFile(starter, true);
+    const build = await executeDotnet(['build', solution, '--nologo', '--verbosity', 'quiet']);
+    if (!build.ok) {
+        failures.push(display(solution) + ' のビルドに失敗\n' + build.output + build.errors);
+        return;
+    }
+    for (const test of tests) {
+        const label = display(testsFile) + ' / ' + test.name;
+        const workingDirectory = await mkdtemp(path.join(tmpdir(), 'cslearn-problem-'));
+        try {
+            const options = getProblemRunOptions(test);
+            await stageProblemFiles(workingDirectory, options.files);
+            const execution = await executeDotnet(
+                ['run', '--file', solution, '--no-build', '--no-launch-profile'],
+                test.stdin ?? '',
+                10_000,
+                workingDirectory,
+            );
+            if (!execution.ok) {
+                failures.push(label + ' の実行に失敗\n' + execution.output + execution.errors);
+                continue;
+            }
+            const files = await collectProblemFiles(workingDirectory, options.collectFiles);
+            const grade = gradeProblemCase(test, { ok: true, stdout: execution.output, files });
+            if (!grade.passed) {
+                failures.push(label + ' の出力が一致しません。\n' + describeMismatches(grade.mismatches));
+                continue;
+            }
+            console.log('成功 ' + label + ' (出力一致)');
+        } catch (error) {
+            failures.push(label + ' の検証に失敗。' + error.message);
+        } finally {
+            await rm(workingDirectory, { recursive: true, force: true });
+        }
+    }
+}
+
 async function main() {
     const requested = process.argv.slice(2);
     const scopes = requested.length ? requested.map((item) => path.resolve(root, item)) : [codeRoot];
@@ -199,15 +245,23 @@ async function main() {
         }
     }
     await validateReferences();
-    const files = [...new Set((await Promise.all(scopes.map((scope) => filesIn(scope, '.cs')))).flat())].sort();
-    const concurrency = Math.min(availableParallelism(), files.length, 8);
-    console.log('C# 検証 ' + files.length + ' ファイル / 並列数 ' + concurrency);
+    const allFiles = [...new Set((await Promise.all(scopes.map((scope) => filesIn(scope, '.cs')))).flat())].sort();
+    const testsFiles = [...new Set((await Promise.all(scopes.map((scope) => filesIn(scope, 'tests.json')))).flat())]
+        .filter((file) => path.basename(file) === 'tests.json').sort();
+    const problemSources = new Set(testsFiles.flatMap((file) =>
+        ['starter.cs', 'solution.cs'].map((name) => path.join(path.dirname(file), name))));
+    const jobs = [
+        ...allFiles.filter((file) => !problemSources.has(file)).map((file) => ({ file, verify: verifyFile })),
+        ...testsFiles.map((file) => ({ file, verify: verifyProblem })),
+    ];
+    const concurrency = Math.min(availableParallelism(), jobs.length, 8);
+    console.log('C# 検証 ' + allFiles.length + ' ファイル / 課題 ' + testsFiles.length + ' 件 / 並列数 ' + concurrency);
     let next = 0;
     await Promise.all(Array.from({ length: concurrency }, async () => {
-        while (next < files.length) {
-            const file = files[next++];
+        while (next < jobs.length) {
+            const { file, verify } = jobs[next++];
             try {
-                await verifyFile(file);
+                await verify(file);
             } catch (error) {
                 failures.push(display(file) + ' の検証に失敗。' + error.message);
             }

@@ -14,7 +14,7 @@ const available = new Set((await getCollection('docs', ({ data }) =>
       <p>{description}</p>
       <PathProgress path={slug} />
       {available.has(slug) ? (
-        <a class="path-link" href={`${import.meta.env.BASE_URL}${slug}/`}>学習パスを開く <span aria-hidden="true">→</span></a>
+        <a class="path-link" href={`${import.meta.env.BASE_URL}${slug}/`}>{slug === 'course' ? 'コースを開く' : '学習パスを開く'} <span aria-hidden="true">→</span></a>
       ) : (
         <span class="path-pending">準備中</span>
       )}

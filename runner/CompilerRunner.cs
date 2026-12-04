@@ -26,10 +26,17 @@ internal sealed record RunResponse(
     bool Ok,
     string Stdout,
     string Stderr,
-    List<DiagnosticItem> Diagnostics);
+    List<DiagnosticItem> Diagnostics,
+    Dictionary<string, string>? Files = null);
+
+internal sealed record RunOptions(
+    Dictionary<string, string>? Files,
+    string[]? CollectFiles,
+    bool CompileOnly);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(RunResponse))]
+[JsonSerializable(typeof(RunOptions))]
 internal sealed partial class RunnerJsonContext : JsonSerializerContext;
 
 [SupportedOSPlatform("browser")]
@@ -81,8 +88,10 @@ public static partial class RunnerExports
     internal static partial void ReportStatus(string status);
 
     [JSExport]
-    internal static async Task<string> RunAsync(string code, string stdin)
+    internal static async Task<string> RunAsync(string code, string stdin, string optionsJson)
     {
+        var options = JsonSerializer.Deserialize(optionsJson, RunnerJsonContext.Default.RunOptions)
+            ?? new RunOptions(null, null, false);
         ReportStatus("コンパイル中…");
 
         // Move onto the ThreadPool context on single-threaded WASM so internal Roslyn
@@ -114,10 +123,10 @@ public static partial class RunnerExports
 
         var diagnostics = CollectDiagnostics(emitResult.Diagnostics);
 
-        if (!emitResult.Success)
+        if (!emitResult.Success || options.CompileOnly)
         {
             return Serialize(new RunResponse(
-                Ok: false,
+                Ok: emitResult.Success,
                 Stdout: string.Empty,
                 Stderr: string.Empty,
                 Diagnostics: diagnostics));
@@ -157,9 +166,20 @@ public static partial class RunnerExports
         }
 #pragma warning restore CA1416
 
+        var originalDirectory = Directory.GetCurrentDirectory();
+        var workDirectory = Path.Combine(Path.GetTempPath(), $"cslearn-{Guid.NewGuid():N}");
+        var collectedFiles = new Dictionary<string, string>(StringComparer.Ordinal);
         bool ok = true;
         try
         {
+            Directory.CreateDirectory(workDirectory);
+            foreach (var (name, contents) in options.Files ?? [])
+            {
+                var filePath = ResolveWorkFile(workDirectory, name);
+                Directory.CreateDirectory(Path.GetDirectoryName(filePath)!);
+                File.WriteAllText(filePath, contents);
+            }
+            Directory.SetCurrentDirectory(workDirectory);
             Console.SetOut(stdoutWriter);
             Console.SetError(stderrWriter);
 #pragma warning disable CA1416
@@ -189,27 +209,76 @@ public static partial class RunnerExports
         }
         finally
         {
-            stdoutWriter.Flush();
-            stderrWriter.Flush();
-            Console.SetOut(originalOut);
-            Console.SetError(originalErr);
-#pragma warning disable CA1416
             try
             {
-                Console.SetIn(originalIn);
+                foreach (var name in options.CollectFiles ?? [])
+                {
+                    var filePath = ResolveWorkFile(workDirectory, name);
+                    if (File.Exists(filePath))
+                    {
+                        collectedFiles[name] = File.ReadAllText(filePath);
+                    }
+                }
             }
-            catch (PlatformNotSupportedException)
+            catch (Exception ex)
             {
-                // Ignore if restoring stdin is unsupported on browser-wasm
+                ok = false;
+                WriteException(stderrWriter, ex, assembly, pdbBytes);
             }
+            try
+            {
+                Directory.SetCurrentDirectory(originalDirectory);
+                if (Directory.Exists(workDirectory))
+                {
+                    Directory.Delete(workDirectory, recursive: true);
+                }
+            }
+            catch (Exception ex)
+            {
+                ok = false;
+                WriteException(stderrWriter, ex, assembly, pdbBytes);
+            }
+            finally
+            {
+                stdoutWriter.Flush();
+                stderrWriter.Flush();
+                Console.SetOut(originalOut);
+                Console.SetError(originalErr);
+#pragma warning disable CA1416
+                try
+                {
+                    Console.SetIn(originalIn);
+                }
+                catch (PlatformNotSupportedException)
+                {
+                    // Ignore if restoring stdin is unsupported on browser-wasm
+                }
 #pragma warning restore CA1416
+            }
         }
 
         return Serialize(new RunResponse(
             Ok: ok,
             Stdout: stdoutWriter.ToString(),
             Stderr: stderrWriter.ToString(),
-            Diagnostics: diagnostics));
+            Diagnostics: diagnostics,
+            Files: collectedFiles));
+    }
+
+    private static string ResolveWorkFile(string workDirectory, string name)
+    {
+        if (string.IsNullOrWhiteSpace(name) || Path.IsPathRooted(name)
+            || name.Contains('\\') || name.Contains(':') || name.Split('/').Contains(".."))
+        {
+            throw new ArgumentException($"作業ファイルは相対パスで指定してください: {name}");
+        }
+
+        var filePath = Path.GetFullPath(Path.Combine(workDirectory, name));
+        if (!filePath.StartsWith(workDirectory + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+        {
+            throw new ArgumentException($"作業フォルダ外のファイルは指定できません: {name}");
+        }
+        return filePath;
     }
 
     private static List<DiagnosticItem> CollectDiagnostics(ImmutableArray<Diagnostic> rawDiagnostics)

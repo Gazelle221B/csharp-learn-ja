@@ -1,11 +1,19 @@
 ---
 import DefaultPageTitle from '@astrojs/starlight/components/PageTitle.astro';
 import { micromark } from 'micromark';
+import { problemId } from '../lib/course';
 
 const { entry } = Astro.locals.starlightRoute;
 const moduleInfo = entry.data.module;
+const problem = entry.data.problem;
 ---
 <DefaultPageTitle />
+{problem && (
+  <p class="module-details">
+    <span>第 {problem.week} 週の課題・難易度 {problem.difficulty}</span>
+    <span data-problem-complete={problemId(entry)} hidden>✓ クリア済み</span>
+  </p>
+)}
 {moduleInfo && (
   <section class="learn-panel module-overview" aria-label="モジュール情報">
     <p class="module-details"><span>{moduleInfo.minutes} 分</span><span>{moduleInfo.level}</span></p>
@@ -22,6 +30,7 @@ const moduleInfo = entry.data.module;
   </section>
 )}
 <script>
+  import '../lib/problem-markers';
   import { onProgressChange, readProgress, saveProgress } from '../lib/progress';
 
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-complete-module]')) {

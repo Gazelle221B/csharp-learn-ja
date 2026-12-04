@@ -1,4 +1,4 @@
-const files = import.meta.glob<string>('/code/**/*.{cs,out,in}', {
+const files = import.meta.glob<string>(['/code/**/*.{cs,out,in}', '/code/**/tests.json'], {
   query: '?raw',
   import: 'default',
   eager: true,

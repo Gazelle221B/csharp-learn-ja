@@ -247,6 +247,13 @@
 
   .run-result > p:first-child { font-weight: 700; }
 
+  .problem-results summary {
+    min-block-size: 44px;
+    padding-block: .4rem;
+    cursor: pointer;
+  }
+
+
   .run-result pre, .learn-code [data-solution] pre {
     padding: .65rem .75rem;
     border: 1px solid var(--learn-border);

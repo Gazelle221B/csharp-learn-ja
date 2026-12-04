@@ -5,11 +5,17 @@ export interface RunResult {
   diagnostics: { severity: 'error' | 'warning'; id: string; message: string; line: number; column: number }[];
   timedOut: boolean;
   elapsedMs: number;
+  files?: Record<string, string>;
 }
 
 interface Runner {
   isSupported(): boolean;
-  run(code: string, stdin?: string, opts?: { timeoutMs?: number; onStatus?: (status: string) => void }): Promise<RunResult>;
+  run(code: string, stdin?: string, opts?: {
+    timeoutMs?: number;
+    onStatus?: (status: string) => void;
+    files?: Record<string, string>;
+    collectFiles?: string[];
+  }): Promise<RunResult>;
 }
 
 export const mockEnabled = import.meta.env.DEV && new URLSearchParams(location.search).get('mockRunner') === '1';
