@@ -1,0 +1,50 @@
+---
+title: Basics シリーズ（概要）
+description: Catlike Coding の Basics シリーズを日本語に翻案し、Unity 6 向けに更新した連続講座の一覧です。
+tldr:
+  - '🎯 時計から曲面まで作りながらUnityとC#を学べる!'
+  - '💡 完成版のコードはサイトのリポジトリに置いてある'
+  - '⚠️ 後の回は前の回の作品を使うので飛ばすと困る'
+sidebar:
+  order: 0
+  label: 概要
+references:
+  - title: "Unity マニュアル: Introduction to GameObjects"
+    url: https://docs.unity.com/en-us/engine/6000.0/manual/working-with-gameobjects/game-objects
+  - title: "URP ドキュメント: Introduction to the Universal Render Pipeline"
+    url: https://docs.unity.com/en-us/engine/6000.0/manual/render-pipelines/universal-render-pipeline/urp-introduction
+  - title: "Catlike Coding(原文): Unity Basics Tutorials"
+    url: https://catlikecoding.com/unity/tutorials/basics/
+---
+
+Basics は、Unity と C# の基本を「作りながら」身に付けるシリーズです。まず時計を作ります。次に、小さな立方体を並べてグラフを描き、数式を変えて球などの曲面を作ります。
+
+## 進め方
+
+- 順番に進めることを想定しています。後の回は、前の回で作ったものを使います。
+- 各回の終わりに、課題と知識チェックがあります。
+- 全回、Unity 6 と [URP を使う設定](../) で進めます。原文からの変更点は、各ページの「Unity 6 での変更」の枠にまとめています。
+- ページに載せたコードの完成版は、サイトのリポジトリの `unity/Assets/Basics/` にあります。
+
+## 回の一覧
+
+| 回 | 題材 | 学ぶこと |
+| --- | --- | --- |
+| [01 ゲームオブジェクトとスクリプト](./01-game-objects-and-scripts/) | 時計を作る | 針の位置や向きを設定します（Transform）。針を動かすコードを書きます（MonoBehaviour、Update）。 |
+| [02 グラフを作る](./02-building-a-graph/) | 関数のグラフ | 同じ立方体を何度も作ります（プレハブ、ループ、配列）。位置で色を変えます（URP 向けシェーダー）。 |
+| [03 数学的な曲面](./03-mathematical-surfaces/) | 球、ドーナツ形（トーラス） | 2 つの数から点の位置を求めて面を作ります（パラメトリック曲面）。計算方法を切り替えます（`static` クラス、デリゲート、`enum`）。 |
+| [04 パフォーマンスを測る](./04-measuring-performance/) | 動きのなめらかさ（FPS）の表示 | 処理時間を調べる（Profiler）。画面に文字を出し（TextMeshPro）、形を少しずつ変える（補間） |
+| [05 Compute Shader](./05-compute-shaders/) | GPU で計算 | GPU で点の位置を求め（Compute Shader）、同じ形をまとめて描く（GPU インスタンシング） |
+| [06 Jobs](./06-jobs/) | CPU（プログラムを動かす装置）で計算 | 点の計算を分担し（Job System）、計算に使うコードを速く動く形に変える（Burst） |
+| [07 Organic Variety](./07-organic-variety/) | 有機的な見た目 | 色や形にばらつきを出し、規則的な並びに自然な変化を加える（手続き的な形の生成） |
+
+:::note
+05〜07 回のタイトルと内容は、公開前に変わることがあります。
+:::
+
+## 前提
+
+- C# の基本文法（変数、メソッド、クラス、配列、ループ）。足りない場合は、本サイトの [C# の基礎](../../get-started/) で先に学べます。
+- Unity Hub と Unity 6 のインストール（[はじめに](../) を参照）。
+
+原文は Jasper Flick 氏の「[Catlike Coding](https://catlikecoding.com/unity/tutorials/basics/)」です。本文は CC BY-NC-SA 4.0、コードは MIT-0 で提供されています。

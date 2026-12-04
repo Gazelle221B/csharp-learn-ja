@@ -1,0 +1,96 @@
+<header class="ai-panel-header">
+  <h2 id="ai-panel-title" tabindex="-1">AI に質問</h2>
+  <button type="button" class="learn-button" data-ai-close>閉じる</button>
+</header>
+
+<form class="ai-settings" data-ai-settings novalidate>
+  <div class="ai-settings-fields ai-panel-scroll">
+    <h3 data-ai-settings-title tabindex="-1">接続の設定</h3>
+    <p>AI に教材を説明してもらうため、質問・ページ本文・最後に触ったコードと実行結果を、ここで設定した接続先へ送ります。API キーも接続先へ直接送ります。</p>
+
+    <label for="ai-preset">プリセット</label>
+    <select id="ai-preset"></select>
+
+    <label for="ai-base">Base URL（接続先）</label>
+    <input id="ai-base" type="url" autocomplete="off" spellcheck="false" placeholder="https://…" aria-describedby="ai-base-error" />
+    <p id="ai-base-error" class="ai-error" role="alert" hidden></p>
+
+    <label for="ai-protocol">プロトコル（送り方）</label>
+    <select id="ai-protocol">
+      <option value="openai">OpenAI 互換</option>
+      <option value="anthropic">Anthropic Messages API</option>
+    </select>
+
+    <label for="ai-model">モデル名</label>
+    <div class="ai-field-row">
+      <input id="ai-model" list="ai-models" autocomplete="off" spellcheck="false" aria-describedby="ai-model-status" />
+      <datalist id="ai-models"></datalist>
+      <button type="button" class="learn-button" data-ai-model-list>モデル一覧を取得</button>
+    </div>
+    <p id="ai-model-status" role="status" hidden></p>
+
+    <label for="ai-key">API キー</label>
+    <p id="ai-key-help">既定では開いているタブの間だけ、このブラウザにキーを保存します。</p>
+    <div class="ai-field-row">
+      <input id="ai-key" type="password" autocomplete="off" spellcheck="false" aria-describedby="ai-key-help ai-key-error" />
+      <button type="button" class="learn-button" data-ai-show-key>キーを表示</button>
+    </div>
+    <p id="ai-key-error" class="ai-error" role="alert" hidden></p>
+    <label class="ai-check" for="ai-remember">
+      <input id="ai-remember" type="checkbox" aria-describedby="ai-remember-help" />
+      この端末に保存する
+    </label>
+    <p id="ai-remember-help">この端末を使う他の人が見られます。共用の PC ではオンにしないでください。</p>
+    <button type="button" class="learn-button" data-ai-delete-key>キーを消す</button>
+
+    <details data-ai-max-settings>
+      <summary>詳細設定</summary>
+      <label for="ai-max-tokens">max_tokens（回答の長さの上限）</label>
+      <input id="ai-max-tokens" type="number" min="1" step="1" inputmode="numeric" aria-describedby="ai-max-tokens-error" />
+      <p id="ai-max-tokens-error" class="ai-error" role="alert" hidden></p>
+    </details>
+
+    <p data-ai-settings-status role="status" hidden></p>
+  </div>
+  <div class="ai-actions ai-settings-actions">
+    <button type="submit" class="learn-button learn-primary">設定を保存</button>
+    <button type="button" class="learn-button" data-ai-cancel-settings hidden>会話に戻る</button>
+  </div>
+</form>
+
+<div class="ai-chat" data-ai-chat hidden>
+  <div class="ai-chat-context">
+    <div class="ai-chat-heading">
+      <h3 data-ai-chat-title tabindex="-1"></h3>
+      <div class="ai-actions">
+        <button type="button" class="learn-button" data-ai-edit-settings>設定</button>
+        <button type="button" class="learn-button" data-ai-clear>会話を消す</button>
+      </div>
+    </div>
+    <p data-ai-destination></p>
+    <p data-ai-storage-note role="status" hidden></p>
+    <p class="ai-mentor-note">🧑‍🏫 先生役の AI です。答えはすぐ言わず、ヒントで一緒に考えます。</p>
+  </div>
+
+  <div class="ai-thread ai-panel-scroll" data-ai-thread tabindex="0" role="region" aria-label="会話"></div>
+
+  <form class="ai-compose" data-ai-compose>
+    <div class="ai-quick" data-ai-quick aria-label="よく使う質問" role="group">
+      <button type="button" class="learn-button" data-ai-question="summary">このページを要約</button>
+      <button type="button" class="learn-button" data-ai-question="explain">もっとやさしく説明</button>
+      <button type="button" class="learn-button" data-ai-question="hint">ヒントがほしい(答えは見ない)</button>
+      <button type="button" class="learn-button" data-ai-question="error" aria-describedby="ai-error-hint">エラーの意味を教えて</button>
+      <button type="button" class="learn-button" data-ai-question="selection" hidden>選んだ部分を説明</button>
+    </div>
+    <p id="ai-error-hint">実行エラーが出ると、その意味を質問できます。</p>
+    <p data-ai-request-status role="status" hidden></p>
+    <p data-ai-request-error class="ai-error" role="alert" hidden></p>
+    <label for="ai-question">質問</label>
+    <div class="ai-compose-input">
+      <textarea id="ai-question" rows="2" aria-describedby="ai-shortcut"></textarea>
+      <button type="submit" class="learn-button learn-primary" data-ai-send>送信</button>
+      <button type="button" class="learn-button" data-ai-stop hidden>中止</button>
+    </div>
+    <span id="ai-shortcut">Ctrl / ⌘ + Enter で送信</span>
+  </form>
+</div>

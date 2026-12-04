@@ -1,0 +1,237 @@
+---
+title: LINQ を使いこなす
+description: GroupBy、ToDictionary、Join、SelectMany、Zip、Chunk、クエリ式と、遅延評価で起きる落とし穴を学びます。
+tldr:
+  - '🎯 2つの表をキーで結び付けられる!'
+  - '💡 `GroupBy` は `Key` と要素の並びを返す'
+  - '⚠️ 同じ結果を2回使うと2回計算し直す'
+sidebar:
+  order: 6
+module:
+  minutes: 30
+  level: 中級
+  objectives:
+    - GroupBy でデータをキーごとにまとめて集計できる
+    - ToDictionary でシーケンスから辞書を作れる
+    - Join と GroupJoin で 2 つのデータを関連付けられる
+    - SelectMany、Zip、Chunk でシーケンスを平らにしたり組み合わせたりできる
+    - クエリ式を読み書きでき、複数回列挙の落とし穴を避けられる
+  prerequisites:
+    - "[LINQ の基本](../05-linq-basics/)"
+references:
+  - title: "Microsoft Learn: データのグループ化 (C#)"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/linq/standard-query-operators/grouping-data
+  - title: "Microsoft Learn: Enumerable.Join メソッド"
+    url: https://learn.microsoft.com/ja-jp/dotnet/api/system.linq.enumerable.join?view=net-10.0
+  - title: "Microsoft Learn: Enumerable.SelectMany メソッド"
+    url: https://learn.microsoft.com/ja-jp/dotnet/api/system.linq.enumerable.selectmany?view=net-10.0
+  - title: "Microsoft Learn: Enumerable.Chunk<TSource>(IEnumerable<TSource>, Int32) メソッド"
+    url: https://learn.microsoft.com/ja-jp/dotnet/api/system.linq.enumerable.chunk?view=net-10.0
+  - title: "Microsoft Learn: 言語統合クエリ (LINQ)"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/linq/
+---
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+
+前のモジュールでは、1 つのコレクションを絞り込み、並べ替え、集計する方法を学びました。実際のデータ処理では、「クラスごとの平均点を出す」「顧客と注文を結び付ける」のように、まとめたり、つなげたりする場面が多くあります。
+このモジュールでは、そうした処理に使う LINQ のメソッドを学びます。`from` から始めて条件を書くクエリ式も試します。最後に、同じ結果を何度も取り出すときの注意点を見ます。
+
+## GroupBy でまとめる
+
+`GroupBy` は、同じ値を持つ要素をひとまとめにします。たとえば `s => s.Class` を渡すと、学生をクラス名ごとに分けられます。分ける目印になる値をキーと呼びます。各グループの `Key` にはクラス名が入り、グループからは学生を 1 人ずつ取り出せます。
+
+<Run src="functional-and-linq/06-linq-advanced/group-by.cs" />
+
+最初の `foreach` は、`g.Key` と `g.Count()` から「クラス A: 3 人」のような見出しを出します。内側の `foreach` で、A 組の 3 人の名前と点数を出します。グループには学生が入っているので、`Count` で人数、`Average` で平均点を求められます。
+
+後半では、`Select` で各グループのクラス名と平均点をまとめます。`new { ... }` の中に、`Class` と `Average` の値を書きます。その型には自分で名前を付けないので、匿名型(anonymous type)と呼びます。A 組の表示は `A: 81.0` です。
+
+:::note
+`GroupBy` のグループの並び順は、各キーが最初に現れた順です。キーの昇順にしたいときは、`OrderBy(g => g.Key)` を追加してください。
+:::
+
+## ToDictionary で辞書にする
+
+`ToDictionary` は、社員番号から社員を探すように、目印を使って値を引ける辞書を作ります。その目印が辞書のキーです。たとえば `e => e.Id` を渡すと、社員番号をキーにした `Dictionary` が作れます。
+
+<Run src="functional-and-linq/06-linq-advanced/to-dictionary.cs" />
+
+キーだけを指定した `byId[102]` では、社員番号 102 の社員が得られます。`e => e.Name` も渡して作った `nameById[103]` では、社員番号 103 の名前「中島」が得られます。
+
+:::caution
+同じ社員番号が 2 件あると、`ToDictionary` で `ArgumentException` が発生します。両方を残すなら、先に `GroupBy` で番号ごとにまとめます。例では、番号 1 を引くと `A,B` の 2 人が得られる辞書を作ります。
+:::
+
+## Join で 2 つのデータをつなぐ
+
+顧客一覧と注文一覧の両方に、顧客番号があるとします。`Join` は、同じ顧客番号を持つ顧客と注文を組にします。この目印の値が結合のキーです。
+
+<Run src="functional-and-linq/06-linq-advanced/join.cs" />
+
+`Join` には 4 つの引数を渡します。
+
+1. 結び付ける相手のコレクション(`orders`)
+2. 自分側のキーを取り出すラムダ式(`c => c.Id`)
+3. 相手側のキーを取り出すラムダ式(`o => o.CustomerId`)
+4. 組み合わせた結果を作るラムダ式(`(c, o) => ...`)
+
+`Join` で組になるのは、顧客と注文が両方見つかった場合だけです。この結び付け方を内部結合(inner join)と呼びます。注文のない夏男は表示されません。
+`GroupJoin` は顧客 1 人につき、その人の注文の並びを返します。注文がなければ空の並びなので、夏男も `夏男: 0 件` と表示できます。
+
+## SelectMany で平らにする
+
+`Select` は、1 つの要素を 1 つの値に変換します。変換結果がそれぞれ「並び」のとき、`Select` を使うと「並びの並び」ができます。`SelectMany` なら、それを 1 本の並びにつなげて返します。
+
+<Run src="functional-and-linq/06-linq-advanced/select-many.cs" />
+
+`rows.Select(r => r)` は 4 つの配列の並びで、`Count()` は 4 です。`rows.SelectMany(r => r)` は、6 つの文字が並んだ 1 本のシーケンスになります。空の配列は、何も足さずに消えます。
+
+文を単語に分ける例のように、「1 つの要素から複数の要素を作る」処理は `SelectMany` の出番です。各数字に `a` と `b` の両方を組み合わせると、`1a 1b 2a 2b` になります。このように、片方の各要素をもう片方の全要素と組にした結果を、直積(Cartesian product)と呼びます。
+
+## Zip と Chunk
+
+`Zip` は、2 つのシーケンスを、同じ位置どうしで組にします。`Chunk` は、シーケンスを決まった個数ずつの配列に分割します。
+
+<Run src="functional-and-linq/06-linq-advanced/zip-chunk.cs" />
+
+`Zip` は、季節と気温を先頭から順に組(タプル)にします。`var (name, temp)` で組を 2 つの値に分けると、先頭の組は `春: 15` と表示できます。結果の作り方をラムダ式で渡す書き方もあります。2 つの長さが違うと、短い方に合わせて打ち切られます。
+`Chunk(3)` に 7 個の値を渡すと、3 個、3 個、1 個を持つ配列に分かれます。画面に 3 件ずつ表示するような場面で使えます。
+
+## クエリ式
+
+`from … where … select …` は「どこから選ぶか」「どんな条件か」「何を取り出すか」を順に書けます。この形で LINQ を書く方法をクエリ式(query expression)と呼びます。コンパイラは、これを `Where` や `Select` などのメソッドの呼び出しに置き換えます。
+
+<Run src="functional-and-linq/06-linq-advanced/query-syntax.cs" />
+
+`q1` と `q2` は、どちらも 3000 円未満の技術書を価格の高い順に並べます。どちらの出力にも `設計の考え方, 入門 C#` が並びます。クエリ式の主な部品は次のとおりです。
+
+- `from b in books`: 要素を `b` として取り出す(最初に必ず書く)
+- `where 条件`: 絞り込み
+- `orderby 式 descending`: 並べ替え(降順は `descending`)
+- `select 式`: 結果の作り方(最後に書く)
+- `group b by キー into g`: グループ化し、以降は `g` で扱う
+- `let 名前 = 式`: 途中の計算結果に名前を付ける
+
+`q2` のように、メソッドを `.` でつなぐ書き方をメソッド構文(method syntax)と呼びます。`Take`、`Skip`、`Chunk`、`Zip` はこの形で呼びます。たとえば、クエリ式の結果から先頭の 3 件を選ぶなら、`q1.Take(3)` と書けます。
+
+## 遅延評価で起きる落とし穴
+
+`Select` や `Where` は、結果が必要になってから要素を調べたり計算したりします。この遅延評価によって起こる 2 つの例を見ます。
+
+<Run src="functional-and-linq/06-linq-advanced/multiple-enumeration.cs" />
+
+**1. 結果を取り出すたびに計算し直される(複数回列挙)**
+
+`query` は各数を 2 乗する手順を持っています。`query.Max()` も `query.Sum()` も、元の 5 個の数を 2 乗してから結果を出します。`Select` のラムダ式が動くのは、合計で 5 + 5 の 10 回です。
+
+2 乗した値を使い回すなら、`ToList()` や `ToArray()` で保存します。この例では、`ToList()` で保存するときの 5 回で済みます。
+
+**2. 取り出す時点で、変数に入っている値が使われる**
+
+`Where(n => n > threshold)` のラムダ式は、外側の変数 `threshold` を使います。これが[変数のキャプチャ](../01-delegates-and-lambdas/)です。`threshold` が 3 のときに条件を書き、値を取り出す前に 4 に変えています。取り出すときの条件は `n > 4` なので、出力は `5` だけです。
+
+:::caution
+画面への出力やリストへの追加など、外に残る変化を副作用と呼びます。`Select` の中で画面に出力すると、同じ並びを取り出し直すたびに出力されることがあります。`Select` では値を作り、いつ出力するかは `foreach` の中に書きます。
+:::
+
+同じ並びをもう一度取り出すと、元のデータから計算し直します。`ToList()` で保存した値を読み直す場合と見比べましょう。
+
+<Viz id="linq-lazy-pipeline" caption="取り出すたびに計算する場合と、保存した値を読む場合" />
+
+## 演習
+
+<Exercise
+  id="fl-linq2-1"
+  title="頭文字ごとに数える"
+  starter="functional-and-linq/06-linq-advanced/ex1.starter.cs"
+  solution="functional-and-linq/06-linq-advanced/ex1.cs"
+  hints={["words.GroupBy(w => w[0]) で、先頭の 1 文字をキーにできます。", "OrderBy(g => g.Key) で頭文字の昇順に並べ、g.Count() で個数を求めます。"]}
+>
+`words` を頭文字でグループ化し、「頭文字: 個数」の形で、頭文字の昇順に 1 行ずつ表示してください。
+
+```text
+a: 3
+b: 3
+c: 1
+```
+</Exercise>
+
+<Exercise
+  id="fl-linq2-2"
+  title="Zip と ToDictionary"
+  starter="functional-and-linq/06-linq-advanced/ex2.starter.cs"
+  solution="functional-and-linq/06-linq-advanced/ex2.cs"
+  hints={["ids.Zip(names) は、同じ位置の番号と名前を 1 組ずつ返します。", "foreach (var (id, name) in ids.Zip(names)) で番号と名前を分けて受け取れます。辞書を作るには .ToDictionary(p => p.First, p => p.Second) を使います。"]}
+>
+`ids` と `names` を `Zip` で組にして、`1=春` の形で 1 行ずつ表示してください。続けて、`ids` をキー、`names` を値にした辞書を作り、キー `3` に対応する値を表示します。
+
+```text
+1=春
+2=夏
+3=秋
+秋
+```
+</Exercise>
+
+<Exercise
+  id="fl-linq2-3"
+  title="チームのメンバーを集める"
+  starter="functional-and-linq/06-linq-advanced/ex3.starter.cs"
+  solution="functional-and-linq/06-linq-advanced/ex3.cs"
+  hints={["teams.SelectMany(t => t.Members) で、全メンバーが 1 本の並びになります。", "2 人以上のチームは Where(t => t.Members.Length >= 2) で選び、Select で名前を取り出します。"]}
+>
+`teams` の全メンバーを `SelectMany` で 1 本にして、`,` 区切りで 1 行に表示してください。続けて、メンバーが 2 人以上のチームの名前も、`,` 区切りで 1 行に表示します。
+
+```text
+ア,イ,ウ,エ,オ,カ
+赤,黄
+```
+</Exercise>
+
+## 知識チェック
+
+<Quiz
+  id="fl-linq2-quiz"
+  questions={[
+    {
+      q: "`students.GroupBy(s => s.Class)` が返すものとして正しいのはどれですか。",
+      choices: ["`Class` が重複しないように 1 人ずつ選んだリスト", "クラスごとのグループの並び。各グループには `Key` と学生が入る", "`Class` をキーにした `Dictionary`"],
+      answer: 1,
+      explain: "A 組のグループなら、`Key` は A で、中から A 組の学生を順に取り出せます。クラス名で直接引ける辞書にするには、さらに `ToDictionary` を使います。"
+    },
+    {
+      q: "顧客と注文を顧客番号で `Join` すると、注文のない顧客はどうなりますか。",
+      choices: ["結果に含まれない", "相手側が `null` になって残る", "例外になる"],
+      answer: 0,
+      explain: "`Join` は、顧客と注文が組になった結果だけを返します。`GroupJoin` なら、注文がない顧客も、注文の並びが空の状態で残ります。"
+    },
+    {
+      q: "`new[] { new[] {1, 2}, new[] {3} }.SelectMany(a => a)` の結果はどれですか。",
+      choices: ["`[1, 2], [3]`(配列が 2 つ)", "`[1, 2, 3]` という配列 1 個だけの並び", "`1, 2, 3`(3 要素の並び)"],
+      answer: 2,
+      explain: "`SelectMany` は、各要素が返した並びを 1 本につなげます。`1, 2, 3` という 3 要素の並びになります。"
+    },
+    {
+      q: "`Select` の中で重い計算をする、遅延評価のクエリ `q` を、`q.Max()` と `q.Sum()` の両方で使うと、計算は何回行われますか。",
+      choices: ["1 回(最初の結果が再利用される)", "要素数の 2 倍(取り出すたびに計算される)", "0 回(計算が始まらない)"],
+      answer: 1,
+      explain: "`Max()` と `Sum()` がそれぞれ値を求めるので、例えば 5 要素なら 5 回ずつ、合計で 10 回計算します。`ToList()` で保存すれば、同じ計算を繰り返さずに済みます。"
+    },
+    {
+      q: "次のうち、クエリ式の書き方として正しいものはどれですか。",
+      choices: ["`select b.Title from b in books`", "`from books in b select b.Title where b.Price < 3000`", "`from b in books where b.Price < 3000 select b.Title`"],
+      answer: 2,
+      explain: "クエリ式は `from` で始まり、`select` または `group` で終わります。`from 変数 in コレクション` の順序にも注意してください。"
+    }
+  ]}
+/>
+
+## まとめ
+
+<Summary>
+- `GroupBy` は、キーごとにまとめたグループの並びを返す。グループは `Key` と要素の並びを持ち、続けて `Count` や `Average` で集計できる
+- `ToDictionary` でシーケンスから辞書を作れる。キーが重複すると例外になる
+- `Join` は共通のキーで 2 つのデータを結び付ける。相手が無い要素も残すなら `GroupJoin`
+- `SelectMany` は「並びの並び」を 1 本に平らにする。`Zip` は同じ位置どうしを組にし、`Chunk` は決まった個数ずつ分ける
+- `from` から始めるクエリ式は、コンパイラが `Where` や `Select` などの呼び出しに置き換える
+- 遅延評価では、結果を取り出すたびに計算する。同じ結果を使い回すには `ToList()` で保存する
+</Summary>

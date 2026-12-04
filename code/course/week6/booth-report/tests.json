@@ -1,0 +1,58 @@
+[
+  {
+    "name": "同じ売り場を初出順でまとめる",
+    "files": {
+      "sales.csv": "booth,price,quantity\n輪投げ,100,3\n金魚,200,2\n輪投げ,100,4\n"
+    },
+    "expected": "合計: 1100 円\n除外: 0 行\n",
+    "expectedFiles": {
+      "report.csv": "booth,total\n輪投げ,700\n金魚,400\n"
+    }
+  },
+  {
+    "name": "見出しだけなら合計零円",
+    "files": {
+      "sales.csv": "booth,price,quantity\n"
+    },
+    "expected": "合計: 0 円\n除外: 0 行\n",
+    "expectedFiles": {
+      "report.csv": "booth,total\n"
+    }
+  },
+  {
+    "name": "零の売り上げと各上限を扱う",
+    "files": {
+      "sales.csv": "booth,price,quantity\n無料,0,5\n特別,10000,1000\n休憩,500,0\n"
+    },
+    "expected": "合計: 10000000 円\n除外: 0 行\n",
+    "expectedFiles": {
+      "report.csv": "booth,total\n無料,0\n特別,10000000\n休憩,0\n"
+    }
+  },
+  {
+    "name": "不正な行を除き名前の空白を整える",
+    "files": {
+      "sales.csv": "booth,price,quantity\n,100,2\n輪投げ,不明,3\n金魚,-1,1\nくじ,1,1001\n花,10001,1\nお面,10\n 輪投げ ,100,2\n輪投げ,100,1\n"
+    },
+    "expected": "合計: 300 円\n除外: 6 行\n",
+    "expectedFiles": {
+      "report.csv": "booth,total\n輪投げ,300\n"
+    }
+  },
+  {
+    "name": "既存の報告書を上書きする",
+    "files": {
+      "sales.csv": "booth,price,quantity\n入口,1,1\n",
+      "report.csv": "古い報告書\n"
+    },
+    "expected": "合計: 1 円\n除外: 0 行\n",
+    "expectedFiles": {
+      "report.csv": "booth,total\n入口,1\n"
+    }
+  },
+  {
+    "name": "入力ファイルがないことを知らせる",
+    "files": {},
+    "expected": "ファイルがありません\n"
+  }
+]

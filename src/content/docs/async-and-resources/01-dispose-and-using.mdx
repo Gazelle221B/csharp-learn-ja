@@ -1,0 +1,276 @@
+---
+title: リソースの破棄
+description: GC が面倒を見ないリソースの片付け方を、IDisposable と using 文・using 宣言で学びます。
+tldr:
+  - '🎯 ファイルなどの後片付けを using で確実にできる!'
+  - '💡 ブロックを抜けると `using` が自動で片付ける'
+  - '⚠️ using を書き忘れてもコンパイルは通るので注意'
+sidebar:
+  order: 1
+module:
+  minutes: 25
+  level: 中級
+  objectives:
+    - GC が回収するものと、自分で片付けるものを区別できる
+    - IDisposable を実装したクラスを using 文と using 宣言で使える
+    - 例外が起きても Dispose が呼ばれることを説明できる
+    - 自作クラスに Dispose を実装し、二重に呼ばれても安全にできる
+  prerequisites:
+    - "[クラス](../../oop/01-classes/)"
+    - "[例外処理](../../control-flow/07-exceptions/)"
+references:
+  - title: "Microsoft Learn: using ステートメント - 破棄可能なオブジェクトが正しく使用されるようにする"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/statements/using
+  - title: "Microsoft Learn: Dispose メソッドを実装する"
+    url: https://learn.microsoft.com/ja-jp/dotnet/standard/garbage-collection/implementing-dispose
+  - title: "Microsoft Learn: ガベージ コレクションの基礎"
+    url: https://learn.microsoft.com/ja-jp/dotnet/standard/garbage-collection/fundamentals
+---
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+
+ファイルを開いたら閉じる。通信をつないだら切る。こうした「使い終わったら返すもの」を、返し忘れず、途中で失敗しても確実に返すための仕組みが `IDisposable` と `using` です。このモジュールでは、その基本の形を実際に動かして覚えます。
+
+## ガベージコレクションが面倒を見るもの、見ないもの
+
+C# では、不要になったオブジェクトのメモリを自分で返す必要がありません。そのメモリを回収し、別のオブジェクトに使えるようにする仕組みがあります。これをガベージコレクション(GC、garbage collection)と呼びます。
+
+GC は、変数などからたどれなくなったオブジェクトを回収します。たとえば、どこからも使えなくなった配列は回収の対象です。回収の時期は、プログラムを動かす .NET の仕組み(ランタイム)が決めます。
+
+GC が回収するのは、.NET が管理するメモリです。これをマネージドメモリと呼びます。開いたファイルを閉じるなど、メモリの回収とは別の片付けもあります。
+
+- Windows などの OS が、開いたファイルを識別する番号(ハンドル)
+- ネットワークの接続
+- データベースの接続
+- 一時的な保存場所(書き込みバッファ)にあり、まだファイルに送っていないデータ
+
+こうした、使った後に片付ける必要があるものを **リソース** と呼びます。OS のハンドルなど、.NET のメモリ管理の外にあるものは **アンマネージドリソース** です。
+
+GC は、ファイルを閉じる時期や、残ったデータを書き出す時期を約束しません。ファイルを開いたまま変数から使えなくしても、すぐ閉じるとは限りません。他のプログラムがそのファイルを使えない状態が続くこともあります。
+
+:::note
+不要になったオブジェクトの後片付けを書く特別なメソッドもあります。これをファイナライザー(`~クラス名()`)と呼びます。たとえば、返し忘れた OS のハンドルを返すために使います。呼ばれる時期は決まらず、終了時などには呼ばれない場合もあります。
+:::
+
+そこで、「いつ片付けるか」を自分で決められるように、`IDisposable` というインターフェースが用意されています。
+
+GC は、実行中のメソッドの変数などを出発点(ルート)にして調べます。そこから参照をたどって使えるオブジェクトには印を付けます。たどれなくなったオブジェクトが、回収の対象になります。
+
+<Viz id="gc-mark-sweep" caption="変数からたどれる性質(到達可能性)を調べる GC の図。世代は、回収されずに残った回数などによる分類です" />
+
+## IDisposable と Dispose
+
+`IDisposable` には `Dispose()` というメソッドが 1 つだけあります。「使い終わりました。持っているものを返します」と伝える合図です。
+
+```csharp
+public interface IDisposable
+{
+    void Dispose();
+}
+```
+
+最初に、`Dispose` を手で呼ぶ形を動かしてみましょう。`Lamp` というクラスは、用意したときと片付けたときにメッセージを出します。
+
+<Run src="async-and-resources/01-dispose-and-using/dispose-basic.cs" />
+
+これでも動きますが、弱点があります。`TurnOn` と `Dispose` の間で例外が起きると、`Dispose` の行まで進めず、片付けが飛んでしまいます。また、書き忘れてもコンパイラは何も言いません。
+
+## using 文で確実に片付ける
+
+`using` 文を使うと、ブロックを抜けるときに `Dispose` が必ず呼ばれます。
+
+```csharp
+using (var lamp = new Lamp("机のライト"))
+{
+    // lamp を使う
+}   // ここで lamp.Dispose() が呼ばれる
+```
+
+先ほどと同じ処理を `using` 文で書き直したものです。出力の順番を確かめてください。
+
+<Run src="async-and-resources/01-dispose-and-using/using-statement.cs" />
+
+`using` 文は、おおまかには次のコードに変換されます。「例外が起きても必ず片付ける」という `try` / `finally` の定型を、短く書ける記法だと考えてください。
+
+```csharp
+var lamp = new Lamp("机のライト");
+try
+{
+    // lamp を使う
+}
+finally
+{
+    lamp?.Dispose();
+}
+```
+
+実際に、ブロックの途中で例外が起きても片付けられることを確かめます。`catch` に入る前に「消灯して片付けた」が出ていることに注目してください。
+
+<Run src="async-and-resources/01-dispose-and-using/using-exception.cs" />
+
+## using 宣言でもっと簡潔に
+
+`using` 文は、ブロックの分だけインデントが深くなります。C# 8.0 からは、変数宣言の前に `using` を付けるだけの **using 宣言** が使えます。
+
+```csharp
+using var lamp = new Lamp("机のライト");
+// この変数のスコープ(多くはメソッドの最後)で Dispose される
+```
+
+破棄とは、`Dispose` を呼んで後片付けすることです。using 宣言では、変数を使える範囲(スコープ)の終わりで呼ばれます。複数あるときは、**宣言した順と逆の順** で呼ばれます。たとえばファイルと書き込み用の道具なら、道具を片付けてからファイルを閉じられます。
+
+<Run src="async-and-resources/01-dispose-and-using/using-decl.cs" />
+
+:::caution
+`using` 宣言のスコープはメソッド全体のことが多く、「もう使い終わったのに、メソッドの最後まで解放されない」ことがあります。早く返したいときは、`using` 文のブロックか、`{ }` で囲んだスコープを使います。
+:::
+
+## 標準ライブラリの IDisposable
+
+`FileStream`、`StreamReader`、`HttpClient`、`MemoryStream`、`StringWriter`、`Timer` など、標準ライブラリのクラスにも `IDisposable` を実装したものが多くあります。見分けるには、Visual Studio や API ドキュメントで「`IDisposable` を実装している」かどうかを確認します。
+
+ブラウザ上ではファイルを使えないので、メモリ上で動く `MemoryStream` と `StringWriter` で、破棄後の状態を確認します。
+
+<Run src="async-and-resources/01-dispose-and-using/memory-stream.cs" />
+
+この例の `MemoryStream` は、破棄した後で書き込もうとすると例外を投げます。例外の名前は `ObjectDisposedException` です。「後片付けを終えたため、もうこの操作はできない」と知らせます。
+
+:::caution
+`using` も手動の `Dispose` も書かなければ、後片付けを忘れてしまいます。GC が回収するまで待っても、必要な片付けが済む保証はありません。コンパイルは通るため、作った型に `IDisposable` があるか確認します。
+:::
+
+## 自作クラスに Dispose を実装する
+
+自分のクラスが「破棄が必要なものを持っている」場合は、そのクラスも `IDisposable` を実装し、`Dispose` の中で持っているものを `Dispose` します。次の `Report` は、内部で `StringWriter` を持っています。
+
+<Run src="async-and-resources/01-dispose-and-using/owner.cs" />
+
+`Dispose` の実装では、次の 2 点を守ります。
+
+1. **何度呼ばれても安全にする。** `using` と手動の `Dispose` が重なる場合があります。片付け済みかを `bool` の変数 `_disposed` に記録します。2 回目以降は、この状態の目印(フラグ)を見て何もせず戻ります。
+2. **破棄後の操作では `ObjectDisposedException` を投げる。** `ObjectDisposedException.ThrowIf(_disposed, this)` で 1 行で書けます。
+
+<Run src="async-and-resources/01-dispose-and-using/dispose-guard.cs" />
+
+:::note
+このモジュールのクラスは `sealed`(継承されない)にしています。継承されうるクラスでは、`protected virtual void Dispose(bool disposing)` を使う標準パターンがありますが、`sealed` なクラスなら上の形で十分です。まずはこの基本形を身につけてください。
+:::
+
+## 演習
+
+<Exercise
+  id="dispose-1"
+  title="ドアを確実に閉める"
+  starter="async-and-resources/01-dispose-and-using/ex1.starter.cs"
+  solution="async-and-resources/01-dispose-and-using/ex1.cs"
+  hints={[
+    "Door は IDisposable です。`using (var door = new Door()) { ... }` の形を使います。",
+    "「中に入る」の表示は using のブロックの中に入れ、「外に出た」はブロックの外に置きます。"
+  ]}
+>
+`Door` クラスは、作ったときに「ドアを開けた」、`Dispose` で「ドアを閉じた」と表示します。「中に入る」を表示している間だけドアが開いているように、`using` 文で囲んでください。「外に出た」は、ドアが閉まった後に表示します。
+
+期待される出力:
+
+```text
+ドアを開けた
+中に入る
+ドアを閉じた
+外に出た
+```
+</Exercise>
+
+<Exercise
+  id="dispose-2"
+  title="using 宣言と破棄の順序"
+  starter="async-and-resources/01-dispose-and-using/ex2.starter.cs"
+  solution="async-and-resources/01-dispose-and-using/ex2.cs"
+  hints={[
+    "`var a = new Tray(\"A\");` の先頭に `using` を付けるだけです。",
+    "破棄は宣言と逆の順に起きるので、C → B → A の順に「解放」が出ます。"
+  ]}
+>
+3 つの `Tray` を取得して「処理」を表示し、最後にすべて解放するプログラムです。取得している 3 行を `using` 宣言に書き換えてください。
+
+期待される出力:
+
+```text
+A 取得
+B 取得
+C 取得
+処理
+C 解放
+B 解放
+A 解放
+```
+</Exercise>
+
+<Exercise
+  id="dispose-3"
+  title="二重に呼ばれても安全な Dispose"
+  starter="async-and-resources/01-dispose-and-using/ex3.starter.cs"
+  solution="async-and-resources/01-dispose-and-using/ex3.cs"
+  hints={[
+    "`private bool _disposed;` というフィールドを足します。",
+    "`Dispose` の先頭で `if (_disposed) return;` を書き、その次に `_disposed = true;` にします。"
+  ]}
+>
+`Connection` の `Dispose` が 2 回呼ばれても、「切断」を表示するのは 1 回だけになるように直してください。
+
+期待される出力:
+
+```text
+接続
+切断
+2 回呼んでも安全
+```
+</Exercise>
+
+## 知識チェック
+
+<Quiz
+  id="dispose-quiz"
+  questions={[
+    {
+      q: "使い終えた時点で、自分で後片付けする必要があるものはどれですか。",
+      choices: ["開いたファイル", "使われなくなったオブジェクトのメモリ", "どこからもたどれなくなった文字列"],
+      answer: 0,
+      explain: "GC が回収するのは、.NET が管理するメモリです。ファイルを使い終えた時点で閉じるには、Dispose などで片付けます。ほかの 2 つは GC が回収する対象です。"
+    },
+    {
+      q: "`using (var x = new Foo()) { ... }` で、ブロックの途中で例外が起きたとき、`x.Dispose()` はどうなりますか。",
+      choices: ["呼ばれない", "例外を `catch` したときだけ呼ばれる", "例外が起きても呼ばれる"],
+      answer: 2,
+      explain: "`using` 文は `try` / `finally` に相当するので、例外が起きても `finally` 側で必ず `Dispose` が呼ばれます。`catch` の有無は関係ありません。"
+    },
+    {
+      q: "メソッドの中に `using var a = ...;` と `using var b = ...;` をこの順に書きました。破棄される順序はどれですか。",
+      choices: ["a、b の順", "b、a の順", "決まっていない"],
+      answer: 1,
+      explain: "`using` 宣言は、宣言と逆の順(後に作ったものから)に破棄されます。順序は決まっているので「決まっていない」は誤りです。"
+    },
+    {
+      q: "`Dispose` を実装するときの心得として正しいものはどれですか。",
+      choices: ["2 回呼ばれるとエラーにすべきなので、必ず例外を投げる", "`Dispose` はファイナライザーの代わりなので、GC が呼ぶ", "何回呼ばれても安全になるようにする"],
+      answer: 2,
+      explain: "二重に呼ばれることは実際に起きるため、2 回目以降は何もしないのが定石です。`Dispose` を呼ぶのは基本的に自分(`using`)で、GC ではありません。"
+    },
+    {
+      q: "`Dispose` 済みのオブジェクトのメソッドを呼ぶと、標準的には何が起きますか。",
+      choices: ["何も起きず、値が返る", "`ObjectDisposedException` が投げられる", "コンパイルエラーになる"],
+      answer: 1,
+      explain: "破棄済みかどうかは実行時にしか分からないので、コンパイルエラーにはなりません。多くの型は `ObjectDisposedException` を投げます。"
+    }
+  ]}
+/>
+
+## まとめ
+
+<Summary>
+- GC が回収するのはマネージドメモリだけです。ファイルや接続のような外部リソースは、自分で `Dispose` して返します。
+- `IDisposable` を実装した型は、`using` 文または `using` 宣言で使います。例外が起きても `Dispose` が呼ばれます。
+- `using` 宣言は、宣言したスコープの終わりで、宣言と逆の順に破棄します。
+- 自作クラスの `Dispose` は、何度呼ばれても安全に書き、持っているものも一緒に破棄します。
+- 次のモジュールでは、待ち時間のある処理を扱う `async` / `await` を学びます。
+</Summary>
+
+次は [非同期処理 async/await](../02-async-await/) に進みましょう。

@@ -1,0 +1,4 @@
+a == b: True
+a == c: False
+Equals: True
+集合の要素数: 2

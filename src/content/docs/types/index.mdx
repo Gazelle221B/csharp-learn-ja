@@ -1,0 +1,60 @@
+---
+title: 型をもっと知る
+description: 値型と参照型、enum、null、タプル、record、パターンマッチング、等値性と演算子まで、C# の型の仕組みを深く学ぶラーニングパスです。
+tldr:
+  - '🎯 型のコピーと共有の違いを見分けられる!'
+  - '💡 `int`の代入で何がコピーされるか意識する'
+  - '⚠️ 用語だけの丸暗記は使い分けで迷いがち'
+sidebar:
+  order: 0
+  label: 概要
+references:
+  - title: "Microsoft Learn: 値型 (C# リファレンス)"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/builtin-types/value-types
+  - title: "Microsoft Learn: 参照型 (C# リファレンス)"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/keywords/reference-types
+  - title: "Microsoft Learn: レコード (C# リファレンス)"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/builtin-types/record
+  - title: "Microsoft Learn: パターン マッチングの概要"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/fundamentals/patterns/pattern-matching
+---
+import { PathProgress } from '../../../components';
+
+このパスでは、C# の「型」の仕組みを掘り下げます。
+`int` を代入したときに何がコピーされるか、`null` で値がないときにどう調べるかを学びます。
+さらに、複数の値をまとめたり、自分で作った型の値を比べたりします。
+
+## このパスで身につくこと
+
+- 値型と参照型の違いを理解し、コピーと共有を意識してコードを書ける
+- `enum` で選択肢に名前を付け、`[Flags]` で組み合わせを扱える
+- `null` を型で表し、`?.`、`??`、`??=` で安全に扱える
+- 座標の `(3, 4)` のように、複数の値を組(タプル)にまとめられる
+- 設定値をまとめる型(レコード)を `record` で書き、`with` で一部の値を変えたものを作れる
+- 型や中身が条件に合うかを調べ、処理を分けられる。この判定をパターンマッチングと呼ぶ
+- 「同じ値」とみなす決まり(等値性)を自作の型に定義できる
+- 自作の型で `+` の計算を決められる。`obj[0]` で要素を取り出すインデクサーも書ける
+
+## 対象読者と前提
+
+プログラミングの基本(変数、条件分岐、繰り返し、メソッド)と、クラスの基本を学んだ人が対象です。次のラーニングパスを終えていることを前提にします。
+
+- [はじめての C#](../get-started/01-what-is-csharp/)
+- [制御フローと構造化](../control-flow/01-if/)
+- [オブジェクト指向](../oop/01-classes/)
+
+## モジュール一覧
+
+| No | モジュール | 内容 | 所要時間 |
+|---|---|---|---|
+| 01 | [値型と参照型](./01-value-and-reference/) | 代入するときと、メソッドに渡すときに何をコピーするか | 30 分 |
+| 02 | [列挙型](./02-enums/) | `enum` で選択肢に名前を付け、`[Flags]` で組み合わせる | 25 分 |
+| 03 | [null の扱い](./03-nullable/) | 値がないときは、`??` で代わりの値を使う | 25 分 |
+| 04 | [タプルと分解](./04-tuples/) | 組にした値を、別々の変数に取り出す(分解) | 25 分 |
+| 05 | [レコード](./05-records/) | `record` で値をまとめ、同じ値か比べる | 25 分 |
+| 06 | [パターンマッチング](./06-pattern-matching/) | 値の範囲やリストの並びで処理を分ける | 30 分 |
+| 07 | [等値性と演算子の定義](./07-equality-and-operators/) | 自分で作った型で `==`、`+`、`obj[0]` の動きを決める | 30 分 |
+
+## 進捗
+
+<PathProgress path="types" />

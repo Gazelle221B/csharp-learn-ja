@@ -1,0 +1,183 @@
+---
+title: タプルと分解
+description: 複数の値をひとまとめにするタプルと、そこから値を取り出す分解を学びます。複数の値を返すメソッドや、値の入れ替えにも使えます。
+tldr:
+  - '🎯 複数の値をひとまとめにして返せる!'
+  - '💡 `(x, y) = (y, x)` で一時変数なしに入れ替え!'
+  - '⚠️ 分解は要素数と変数の数を合わせるのに注意!'
+sidebar:
+  order: 4
+module:
+  minutes: 25
+  level: 初級
+  objectives:
+    - タプルを作り、要素に名前を付けて使える
+    - 複数の値をタプルで返すメソッドを書ける
+    - "var (a, b) = ... で値を分解できる"
+    - 自作の型に Deconstruct を用意できる
+    - タプルで値を入れ替えられる
+  prerequisites:
+    - "[メソッド](../../control-flow/06-methods/)"
+    - "[値型と参照型](../01-value-and-reference/)"
+references:
+  - title: "Microsoft Learn: タプル型 (C# リファレンス)"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/builtin-types/value-tuples
+  - title: "Microsoft Learn: タプルとその他の型を分解する"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/fundamentals/patterns/deconstruct
+---
+import { Run, Exercise, Quiz, Summary } from '../../../components';
+
+「最小値と最大値を両方返したい」「名前と年齢を 1 組として持ち回りたい」。そのためだけにクラスを定義するのは、少し大げさです。
+**タプル(tuple)** を使えば、型を定義せずに、複数の値をその場でひとまとめにできます。
+まとめた値は **分解(deconstruction)** で、個別の変数に取り出せます。
+
+## タプルを作る
+
+かっこの中にカンマ区切りで値を並べると、タプルになります。
+
+```csharp
+(string, int) book = ("C# 入門", 2800);
+```
+
+要素には `Item1`、`Item2` でアクセスできますが、意味がわかりにくくなります。**名前付き要素**にすると読みやすくなります。
+
+```csharp
+(string Title, int Price) item = ("基礎ノート", 500);
+Console.WriteLine(item.Title);
+```
+
+`var t = (name, age);` のように変数を並べると、その名前が要素名になります。
+コンパイラが要素名を補う、この仕組みを名前の推論と呼びます。
+
+<Run src="types/04-tuples/basic.cs" />
+
+実行結果から、次の性質を確かめられます。
+
+- 要素は `Item1` や、付けた名前で参照できる。
+- タプルは **値型** で、代入するとコピーされる(`b` を変えても `a` は変わらない)。
+- `==` は要素どうしの比較で、名前が違っていても比べられる。
+- そのまま表示すると `(1, 2)` の形になる。
+
+:::note
+タプルの要素は変更できます(`b.X = 99;`)。
+変更を防ぎたいデータは、読み取り専用のプロパティを持つクラスなどで表せます。
+[レコード](../05-records/)では、そのようなデータの型を短く書く方法を学びます。
+:::
+
+## 複数の値を返すメソッド
+
+メソッドの戻り値は 1 つだけですが、タプルを戻り値の型にすれば、実質的に複数の値を返せます。
+`out` 引数を何個も並べるより、すっきり書けます。
+
+```csharp
+(int Min, int Max) MinMax(int[] values) { ... }
+```
+
+呼び出し側では、戻り値をそのまま使うか、すぐに分解して受け取れます。
+
+<Run src="types/04-tuples/return-multi.cs" />
+
+`var (min, max, _) = Analyze(...)` のように、分解して変数を宣言できます。要らない要素は `_`(**破棄**)で捨てます。
+`_` は変数ではないので、後から参照できません。
+
+:::caution
+タプルの要素数と、受け取る変数の数は一致していなければなりません。`var (a, b) = Analyze(...)` のように、3 要素を 2 つで受けるとコンパイルエラーになります。
+使わない要素があれば `_` で受けます。
+:::
+
+## 分解と値の入れ替え
+
+分解は、タプルだけの機能ではありません。かっこで囲んだ変数の並びに代入すると、右辺のタプルの要素が順に入ります。
+この性質を使うと、一時変数なしの **値の入れ替え** が書けます。
+
+<Run src="types/04-tuples/swap.cs" />
+
+`(x, y) = (y, x)` では、右辺のタプルが先に作られます。作られた時点の値が左辺に代入されるので、入れ替えが正しく動きます。
+フィボナッチ数列の例のように、「複数の変数を同時に更新する」処理が 1 行で書けます。
+
+`foreach (var (name, age) in ages)` のように、ループの変数でも分解できます。
+`Dictionary` の各要素は、キーと値を 1 組にした `KeyValuePair` です。
+これも、次に説明する `Deconstruct` メソッドで 2 つの変数に分けられます。
+
+## Deconstruct で自作の型も分解する
+
+自分で作った型も、`Deconstruct` という名前のメソッドを用意すれば、同じように分解できます。
+引数はすべて `out` で、分解で取り出したい値の数だけ並べます。
+
+```csharp
+public void Deconstruct(out int w, out int h)
+{
+    w = Width;
+    h = Height;
+}
+```
+
+引数の数が違う `Deconstruct` を複数用意すると、分解したい個数に応じて使い分けられます。
+次の例では、`Rect` に 2 個用と 3 個用のメソッドを用意しています。
+`User` も、自分で書いたメソッドで名前と年齢を取り出します。
+
+<Run src="types/04-tuples/deconstruct.cs" />
+
+[レコード](../05-records/)では、型名の後ろのかっこにデータの名前と型を並べられます。
+この並びに合わせた `Deconstruct` が自動で作られます。
+
+:::tip
+タプルは「その場限りの小さなまとまり」に向いています。
+多くの場所で使い回したり、メソッドを持たせたりする場合は、名前のある型にします。
+`class` や、次に学ぶ `record` が使えます。
+:::
+
+## 演習
+
+<Exercise id="types-tuple-1" title="商とあまりを返す" starter="types/04-tuples/ex1.starter.cs" solution="types/04-tuples/ex1.cs" hints={["戻り値は `(a / b, a % b)` のようにタプルで返します。", "名前付き要素は、メソッドの戻り値の型の側で宣言済みです。"]}>
+`DivRem` メソッドを完成させ、商とあまりをタプルで返してください。
+
+期待される出力:
+
+```text
+商=3, あまり=2
+```
+</Exercise>
+
+<Exercise id="types-tuple-2" title="3 つの値を回す" starter="types/04-tuples/ex2.starter.cs" solution="types/04-tuples/ex2.cs" hints={["`(a, b) = (b, a)` の形を、3 つに拡張します。", "右辺は `(second, third, first)` の順になります。"]}>
+3 つの変数 `first`、`second`、`third` の値を、タプルの代入 1 行で左へ 1 つずつ回してください。`first` には `second` の値、`second` には `third` の値、`third` には `first` の値が入ります。
+
+期待される出力:
+
+```text
+みかん ぶどう りんご
+```
+</Exercise>
+
+<Exercise id="types-tuple-3" title="自作の型を分解できるようにする" starter="types/04-tuples/ex3.starter.cs" solution="types/04-tuples/ex3.cs" hints={["`Deconstruct` の引数はすべて `out` です。", "`x = X;` のように、プロパティの値を out 引数に代入します。引数名とプロパティ名の大文字・小文字に注意してください。"]}>
+`Point3` クラスの `Deconstruct` メソッドを完成させ、`X`、`Y`、`Z` を取り出せるようにしてください。
+
+期待される出力:
+
+```text
+x=1, y=2, z=3
+px=10, py=20
+```
+</Exercise>
+
+## 知識チェック
+
+<Quiz id="types-tuple-quiz" questions={[
+  { q: "`var t = (Name: \"Ann\", Age: 20);` のとき、年齢を取り出す式はどれですか。", choices: ["`t.Name`", "`t[1]`", "`t.Age`", "`t.Item0`"], answer: 2, explain: "名前付き要素は `t.Age` でアクセスできます(`t.Item2` でも可)。タプルには添字で読む機能はなく、`Item` は 1 から始まります。" },
+  { q: "`(a, b) = (b, a);` のような値の入れ替えが、一時変数なしで正しく動く理由はどれですか。", choices: ["コンパイラが特別扱いしているから", "右辺のタプルが先に作られ、その後で左辺に代入されるから", "`int` が参照型だから"], answer: 1, explain: "右辺の b と a の値を先に読み取ってから、左辺に代入します。たとえば a が 1、b が 2 なら、先に (2, 1) を用意して入れ替えます。" },
+  { q: "`var (x, y) = Analyze(values);` で、`Analyze` が 3 要素のタプルを返すとどうなりますか。", choices: ["先頭の 2 つだけが入る", "コンパイルエラーになる", "3 つ目は無視されて実行時に警告が出る"], answer: 1, explain: "要素数が合わない分解はコンパイルエラーです。使わない要素は `_` で受けます。" },
+  { q: "分解で、使わない要素を捨てるために使う記号はどれですか。", choices: ["`?`", "`_`", "`!`", "`#`"], answer: 1, explain: "`_`(破棄)を使います。`?` は null 許容、`!` は null 免除に使う記号です。" },
+  { q: "自作のクラスを `var (a, b) = obj;` と分解できるようにするには、何を用意しますか。", choices: ["`out` 引数を持つ `Deconstruct` メソッド", "`ToTuple` メソッド", "`IEnumerable` の実装"], answer: 0, explain: "Deconstruct の 2 つの out 引数に入れた値が、a と b に渡されます。ToTuple という名前のメソッドや、foreach 用の IEnumerable だけでは分解できません。" }
+]} />
+
+## まとめ
+
+<Summary>
+
+- タプル `(int, string)` は、型を定義せずに複数の値をまとめる値型。`(string Name, int Age)` のように名前を付けられる。
+- 複数の値を返すメソッドの戻り値にできる。受け取る側は `var (a, b) = F();` で分解する。
+- 使わない要素は `_` で捨てる。要素数は一致させる。
+- `(x, y) = (y, x)` で、一時変数なしの入れ替えや同時更新ができる。
+- 自作の型は `Deconstruct`(`out` 引数)を用意すれば分解できる。使い回すデータは、タプルではなく型にする。
+
+</Summary>

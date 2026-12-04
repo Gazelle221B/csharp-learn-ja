@@ -1,0 +1,3 @@
+タイムアウト: TaskCanceledException
+token が取り消されたか: True
+Task の状態: Canceled

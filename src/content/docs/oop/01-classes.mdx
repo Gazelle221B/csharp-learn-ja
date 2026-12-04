@@ -1,0 +1,208 @@
+---
+title: クラスとオブジェクト
+description: 関連するデータと処理を 1 つにまとめるクラスの定義、new によるインスタンスの作成、参照の仕組みを学びます。
+tldr:
+  - '🎯 クラスからモノを作って使える!'
+  - '💡 `new Book()`で設計図から実体を作れる'
+  - '⚠️ 変数をコピーすると同じモノを共有しがち'
+sidebar:
+  order: 1
+module:
+  minutes: 25
+  level: 初級
+  objectives:
+    - オブジェクト指向の基本的な考え方を説明できる
+    - フィールドとメソッドを持つクラスを定義できる
+    - new でインスタンスを作り、メンバーを使える
+    - クラスの変数が参照であることを説明できる
+    - ToString を上書きして表示を整えられる
+  prerequisites:
+    - "[メソッド](../../control-flow/06-methods/)"
+    - "[変数と型](../../get-started/04-variables-and-types/)"
+references:
+  - title: "Microsoft Learn: C# クラス"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/fundamentals/types/classes
+  - title: "Microsoft Learn: オブジェクト - 型のインスタンスを作成する"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/fundamentals/object-oriented/objects
+  - title: "Microsoft Learn: Object.ToString メソッド"
+    url: https://learn.microsoft.com/ja-jp/dotnet/api/system.object.tostring?view=net-10.0
+---
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+
+プログラムが大きくなると、「本のタイトルとページ数」「照明の名前と点灯状態」のように、いつも一緒に扱うデータが増えてきます。
+それらをばらばらの変数で持つと、どれがどれの値なのか分からなくなります。
+クラスを使うと、データとその操作を 1 つの部品にまとめて、名前を付けて何度でも使えます。
+
+## オブジェクト指向の考え方
+本なら、タイトルやページ数が**状態**です。本の情報を表示する処理が**振る舞い**です。
+こうしてデータと処理をひとまとめにしたものを、**オブジェクト**(object)と呼びます。
+本や照明などをオブジェクトとして作り、組み合わせる考え方がオブジェクト指向です。
+
+C# では、オブジェクトの設計図を**クラス**(class)として書きます。
+クラスから実際に作ったものを**インスタンス**(instance)と呼びます。
+たいやきの型がクラスで、焼き上がったたいやきがインスタンスです。型 1 つから、たいやきをいくつでも焼けます。
+
+クラスの中に書く変数やメソッドをまとめて**メンバー**(member)と呼びます。
+
+- **フィールド**(field)は、タイトルやページ数などを保存する変数です。
+- **メソッド**(method)は、保存した本の情報を表示するなどの処理です。
+
+## クラスを定義して使う
+次のコードは、`Book` クラスを定義して使う最小の例です。
+クラスは `class` キーワードで宣言し、波かっこの中にメンバーを書きます。
+
+<Run src="oop/01-classes/first-class.cs" />
+
+`new Book()` で本を 1 冊作り、`book` という変数から使えるようにします。
+`book.Title` のように、ドット(`.`)の後ろに名前を書くとメンバーを使えます。
+`book.Title = "C# 入門";` でタイトルを入れると、1 行目に `C# 入門` と表示されます。
+
+[トップレベルステートメント](../../get-started/03-hello-world/)は、`Main` の外に直接書く文です。
+この例では、本を作って表示する文を先に並べ、最後に `class Book` を書きます。
+
+:::caution
+トップレベルステートメントを使うファイルでは、型の定義をステートメントの**前**に置くとコンパイルエラーになります(CS8803)。
+文の並びのあと、ファイルの末尾に型を書いてください。
+:::
+
+メソッドの中から、同じクラスのフィールドは名前だけで使えます。
+`book.PrintInfo()` を呼ぶと、`book` の `Title` と `Pages` が使われます。
+この例では `「C# 入門」は 320 ページです` と表示されます。
+
+## インスタンスは別々の状態を持つ
+同じクラスから作ったインスタンスは、それぞれ自分のフィールドを持ちます。
+片方を変えても、もう片方には影響しません。
+
+<Run src="oop/01-classes/instances.cs" />
+
+`kitchen.TurnOn()` を呼ぶと、`kitchen` の `IsOn` だけが `true` になります。
+`bedroom` の `IsOn` は初期値の `false` のままです。
+
+フィールドに初期値を書かなければ、数値は `0`、`bool` は `false` で始まります。
+`string` などの参照型は、まだ何も指していない `null` で始まります。
+`string` のフィールドに `= ""` と書くと、最初から空の文字列が入ります。
+
+:::note
+この単元ではフィールドをすべて `public` にして、外から自由に読み書きできるようにしています。
+クラスの中身を守る書き方は、[カプセル化とプロパティ](../03-properties/)で学びます。
+:::
+
+## クラスは参照型
+図書館で同じ本の番号を 2 人がメモしても、本は 1 冊です。
+同じように、クラスの変数に入るのは、どのオブジェクトを使うかを示す手がかりです。
+この手がかりを**参照**(reference)と呼び、クラスのような型を**参照型**(reference type)と呼びます。
+
+<Run src="oop/01-classes/reference.cs" />
+
+`Counter b = a;` では、`a` が持つ参照を `b` にコピーします。
+2 つとも同じカウンターを指すため、`b.Count = 10;` のあとに `a.Count` を読むと `10` です。
+`ReferenceEquals` は、同じオブジェクトを指すかを調べます。
+`new` で作った `c` は別のカウンターです。数が同じ `10` でも、`ReferenceEquals(a, c)` は `False` です。
+
+どこも指していない参照は `null` で表します。
+`null` の変数から `Count` を読もうとすると、読む相手がいません。
+そのため、実行時に `NullReferenceException` が起きます。
+
+```csharp
+Counter? none = null;
+Console.WriteLine(none.Count);   // NullReferenceException
+```
+
+型名の後ろの `?` は、「この変数は `null` を持つかもしれない」ことをコンパイラに伝えます。
+この教材の設定では、`null` の可能性を確かめずに使うと、コンパイラが警告を出します。
+
+:::caution
+「変数をコピーしたつもりが、同じオブジェクトを共有していた」はよくある間違いです。
+別のオブジェクトが必要なときは、もう一度 `new` で作ります。
+`int` や `double` のように、代入で数値そのものがコピーされる型を**値型**(value type)と呼びます。
+たとえば整数を別の変数に代入しても、その後の変更は元の変数には反映されません。
+:::
+
+メソッドにオブジェクトを渡したときも、渡されるのは参照のコピーです。
+メソッドの中でフィールドを書き換えると、呼び出し元のオブジェクトも変わります。
+
+変数がどのインスタンスを指すかを見てみましょう。同じインスタンスを共有すると、変更も共有されることを確認します。
+
+<Viz id="class-instance" caption="2 つの変数が同じインスタンスを指すと、どちらからも同じ値が見えます" />
+
+## ToString を上書きする
+`Console.WriteLine` にオブジェクトを渡すと、内部で `ToString` メソッドが呼ばれます。
+自分で何も書かなければ、型の名前が表示されるだけです。
+
+`ToString` に `override` を付けると、元の表示の代わりに、自分で返した文字列を使えます。
+これを上書きと呼びます。`override` の仕組みは[多態性と抽象クラス](../06-polymorphism/)で学びます。
+
+<Run src="oop/01-classes/tostring.cs" />
+
+`Point` は `(3, -2)` と表示され、上書きしていない `Plain` は `Plain` と表示されます。
+文字列補間 `$"座標は {p} です"` の `{p}` でも、`ToString` が使われます。
+
+```csharp
+public override string ToString()
+{
+    return $"({X}, {Y})";
+}
+```
+
+`public override string ToString()` の 4 つの語は、常にこの順序で、この形のまま書きます。
+戻り値の型を `void` にしたり、`override` を忘れたりすると、期待どおりに動きません。
+
+## 演習
+
+<Exercise id="oop-classes-1" title="長方形の面積" starter="oop/01-classes/ex1.starter.cs" solution="oop/01-classes/ex1.cs" hints={["Area メソッドの中で、フィールドの Width と Height を掛け算します。", "return Width * Height; と書きます。"]}>
+`Rectangle` クラスの `Area` メソッドを完成させて、長方形の面積を返してください。
+幅 4、高さ 3 の長方形を作って面積を表示します。
+
+期待される出力:
+
+```
+面積: 12
+```
+</Exercise>
+
+<Exercise id="oop-classes-2" title="財布クラス" starter="oop/01-classes/ex2.starter.cs" solution="oop/01-classes/ex2.cs" hints={["Pay の中で、まず amount が Balance より大きいかを if で調べます。", "足りないときは Console.WriteLine(\"残高不足\"); を呼び、return; で抜けます。", "足りるときは Balance -= amount; とします。"]}>
+`Wallet` クラスに、`amount` 円を支払う `Pay` メソッドを書いてください。
+残高が足りないときは `残高不足` と表示し、残高は変えません。
+ファイルの先頭のコードで、500 円と 300 円を入れて 200 円を支払います。
+
+期待される出力:
+
+```
+残高: 600円
+```
+</Exercise>
+
+<Exercise id="oop-classes-3" title="参照とコピー" starter="oop/01-classes/ex3.starter.cs" solution="oop/01-classes/ex3.cs" hints={["ToString は public override string ToString() で始めます。中で $\"Score({Value})\" を返します。", "third に first を代入すると、同じオブジェクトを指してしまいます。new Score() で別のインスタンスを作ります。", "third = new Score(); のあとで third.Value = 20; を実行します。"]}>
+`Score` クラスの `ToString` を上書きして、`Score(値)` の形で表示されるようにしてください。
+また、`third` が `first` とは別のオブジェクトになるように、コードを直してください。
+`second` は `first` と同じオブジェクトを指すので、2 つとも 99 になるのが正しい結果です。
+
+期待される出力:
+
+```
+Score(99)
+Score(99)
+Score(99)
+Score(20)
+```
+</Exercise>
+
+## 知識チェック
+
+<Quiz id="oop-classes-quiz" questions={[
+  { q: "クラスとインスタンスの関係として正しいものはどれですか。", choices: ["クラスは設計図で、インスタンスはそれをもとに作った 1 つずつのもの", "インスタンスは設計図で、クラスはそれをもとに作った 1 つずつのもの", "クラスとインスタンスは同じものを指す別名", "インスタンスはクラスの中に 1 つだけ作れる"], answer: 0, explain: "Book が設計図で、new Book() を呼ぶたびに別の本ができます。その本 1 冊ずつがインスタンスです。" },
+  { q: "`Book b = new Book();` の `b` に入っているものはどれですか。", choices: ["作った本そのもののコピー", "作った本を指す参照", "本を作るための Book クラスの定義", "常に null"], answer: 1, explain: "new Book() で作った本を使うための手がかりが、b に入ります。同じ参照を別の変数に入れても、本は 1 冊のままです。" },
+  { q: "`Counter a = new Counter(); Counter b = a; b.Count = 5;` のあと、`a.Count` はいくつですか。", choices: ["0", "5", "コンパイルエラーになる", "実行時に例外が起きる"], answer: 1, explain: "b = a で参照をコピーしたので、a と b は同じカウンターを指します。b から 5 に変えた値は、a から読んでも 5 です。" },
+  { q: "`ToString` を正しく上書きしているものはどれですか。", choices: ["`public void ToString() { }`", "`public string ToString() { return \"x\"; }`", "`public override string ToString() { return \"x\"; }`", "`override ToString() { return \"x\"; }`"], answer: 2, explain: "`public override string ToString()` の形で書きます。`override` を忘れると上書きになりませんし、戻り値が `void` では型が合いません。" },
+  { q: "変数が `null` のまま `none.Count` を実行すると、何が起きますか。", choices: ["0 が返る", "空文字列が返る", "常にコンパイルエラーになる", "実行時に NullReferenceException が発生する"], answer: 3, explain: "none が null なら、Count を読む相手がいません。そのため、実行した時点で例外が起きます。" }
+]} />
+
+## まとめ
+
+<Summary>
+- クラスは、状態(フィールド)と振る舞い(メソッド)をまとめた設計図で、`new` で作ったものがインスタンスです。
+- インスタンスはそれぞれ自分のフィールドを持ちます。`book.Title` のように、ドット(`.`)でメンバーを使います。
+- クラスの変数には参照が入るので、代入しても同じオブジェクトを共有します。別のオブジェクトが要るときは `new` します。
+- 参照がないことは `null` で表し、`null` のメンバーを使うと `NullReferenceException` になります。
+- `public override string ToString()` を書くと、表示や文字列補間での見た目を決められます。
+</Summary>

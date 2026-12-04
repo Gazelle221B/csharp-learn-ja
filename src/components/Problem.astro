@@ -1,0 +1,21 @@
+---
+import CodePlayground from './CodePlayground.astro';
+import { readCode } from '../lib/code';
+import { parseProblemTests } from '../lib/problem-grading.mjs';
+
+interface Props {
+  id: string;
+  starter: string;
+  solution: string;
+  tests: string;
+}
+
+const { id, starter, solution, tests } = Astro.props;
+const testSource = readCode(tests);
+parseProblemTests(testSource);
+---
+<CodePlayground
+  filename={starter.split('/').at(-1)!}
+  source={readCode(starter)}
+  problem={{ id, solution: readCode(solution), tests: testSource }}
+/>

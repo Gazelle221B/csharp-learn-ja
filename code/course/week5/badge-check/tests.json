@@ -1,0 +1,42 @@
+[
+  {
+    "name": "達成する境界の30分",
+    "stdin": "30\n達成\n",
+    "expected": "OK\n"
+  },
+  {
+    "name": "期待が違えば値を知らせる",
+    "stdin": "30\nまだ\n",
+    "expected": "NG 期待=まだ 実際=達成\n"
+  },
+  {
+    "name": "境界直前の29分",
+    "stdin": "29\nまだ\n",
+    "expected": "OK\n"
+  },
+  {
+    "name": "0分はまだ",
+    "stdin": "0\nまだ\n",
+    "expected": "OK\n"
+  },
+  {
+    "name": "上限180分を扱う",
+    "stdin": "180\n達成\n",
+    "expected": "OK\n"
+  },
+  {
+    "name": "空の期待値も不合格として表示する",
+    "stdin": "10\n\n",
+    "expected": "NG 期待= 実際=まだ\n"
+  },
+  {
+    "name": "負の時間を拒否する",
+    "stdin": "-1\nまだ\n",
+    "expected": "入力エラー\n"
+  },
+  {
+    "name": "数字でない時間を拒否する",
+    "stdin": "三十分\n達成\n",
+    "expected": "入力エラー\n"
+  }
+]

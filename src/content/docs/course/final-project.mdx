@@ -1,0 +1,86 @@
+---
+title: 最終課題
+description: C# で小さなプログラムを自由制作し、動作を確かめて、GitHub で公開する手順を学びます。
+tldr:
+  - '🎯 自分の題材でC#プログラムを1本作り公開できる!'
+  - '💡 機能は1つずつ`dotnet run`で動かして確かめよう'
+  - '⚠️ 公開前に個人情報やパスワードが入っていないか確認に注意'
+sidebar:
+  order: 100
+---
+
+このコースで学んだことを組み合わせて、自分のパソコンでプログラムを 1 本作ります。まず「誰が何を入力すると、どんな結果が出るか」を 1 文で書きましょう。その 1 文が、最初に完成させる機能です。
+
+## 題材を決める
+
+ふだん手で数えたり、メモを見返したりしていることから考えてみましょう。次の例を出発点にしても、自分で題材を考えても構いません。
+
+- **町内の花壇当番表**。曜日と参加できる人の名前を登録し、指定した曜日の担当候補を表示します。
+- **お弁当の買い物メモ**。料理と材料の一覧を読み込み、選んだ料理の材料を重複なしで並べます。
+- **商店街の福引き集計**。賞の名前を入力するたびに本数を記録し、残っている景品の数を表示します。
+- **銭湯めぐりノート**。店名と感想を記録し、入力した言葉を含む感想だけを表示します。
+- **ミニ盆栽の水やり記録**。鉢の名前と水やりから経った日数を入力し、確認が必要な鉢を一覧にします。
+- **学園祭の休憩席案内**。場所ごとの空席数を登録し、グループの人数が入れる場所を表示します。
+
+例えば水やり記録なら、最初は決まった 2 鉢を扱えれば十分です。前回の水やりから 1 日の鉢と 4 日の鉢を登録し、3 日以上経った鉢だけを表示します。鉢を追加する操作は、その結果を確認してから足せます。
+
+## 要件
+
+- C# で作り、ターミナルから `dotnet run` で起動できるようにします。
+- 入力を受け取り、選んだ題材に合う結果を表示します。文字や数を受け取るか、用意したファイルを読み込む形で作れます。
+- 空欄や範囲外などの入力を受け取ったときの動きを決めます。例えば、理由を表示して入力を聞き直す方法があります。
+- 中心になる処理をメソッドに分け、普段の入力、境目の入力、誤った入力を少なくとも 1 回ずつ確認します。水やり記録なら 4 日、表示の境目となる 3 日、日数として扱えない `-1` を試せます。 [第 5 週の講義](../week5/)
+- `README.md` に、何をするプログラムか、必要な .NET のバージョン、実行手順、入力と出力の例を書きます。ファイルを使う場合は、置く場所と中身の例も書きます。
+
+## 自分のパソコンでプロジェクトを作る
+
+ターミナルは、文字で指示を入力する画面です。.NET 10 SDK を準備し、ターミナルで作業用のフォルダーを開きます。次の例では `BonsaiCare` が作品のフォルダー名です。 [開発環境を用意する](../../get-started/02-setup/)
+
+```bash
+dotnet new console -o BonsaiCare
+cd BonsaiCare
+dotnet run
+```
+
+`Hello, World!` と表示されたら準備はできています。`Program.cs` をエディターで開き、最初の機能を書きます。変更を保存してから `dotnet run` で試します。 [Microsoft Learn の `dotnet new` の説明](https://learn.microsoft.com/ja-jp/dotnet/core/tools/dotnet-new)
+
+機能を 1 つ作るたびに、入力と期待する出力をメモし、実際の出力と見比べます。動いた組み合わせは、あとで `README.md` に載せられます。
+
+## 提出前チェックリスト
+
+- [ ] `dotnet run` で起動し、最初に決めた機能が使える。
+- [ ] 普段の入力、境目の入力、誤った入力で、決めたとおりに動く。
+- [ ] `README.md` の手順だけで最初から実行でき、入力例で同じ結果が出る。
+- [ ] 入力用ファイルが必要な場合は、架空のデータで作った見本を用意した。
+- [ ] 公開するファイルと変更履歴に、個人情報、パスワードや公開する権利のない素材が入っていない。
+
+## GitHub で公開する
+
+Git はファイルの変更を記録する道具です。GitHub では、Git で記録した変更とソースコードを公開できます。ファイルと変更の記録をまとめた置き場を、リポジトリと呼びます。
+
+1. Git を用意します。ターミナルで `git --version` を実行し、バージョンが表示されることを確かめます。 [Git のダウンロード](https://git-scm.com/downloads)
+2. プロジェクトのフォルダーで、次のコマンドを実行します。公開するファイルを `git status --short` で確認してから、変更を記録します。この記録をコミット(commit)と呼びます。
+
+   ```bash
+   dotnet new gitignore
+   git init -b main
+   git status --short
+   git add .
+   git diff --cached --stat
+   git commit -m "Add C# final project"
+   ```
+
+   `.gitignore` は、ビルドで作られる `bin/` や `obj/` などを記録の対象から外すためのファイルです。`git diff --cached --stat` で、記録に含まれるファイルの一覧を確認できます。 [Microsoft Learn のテンプレート一覧](https://learn.microsoft.com/ja-jp/dotnet/core/tools/dotnet-new-sdk-templates)
+
+   コミット時に名前やメールアドレスを求められたら、同じフォルダーで `git config user.name "表示したい名前"` と `git config user.email "メールアドレス"` を実行します。メールを公開したくない場合は、GitHub のメール設定に表示される `noreply` アドレスを使えます。 [GitHub Docs のコミットメール設定](https://docs.github.com/ja/account-and-profile/how-tos/email-preferences/setting-your-commit-email-address)
+
+3. GitHub にサインインし、「New repository」でリポジトリを作ります。公開範囲を「Public」に設定します。手元のファイルを載せるため、README、`.gitignore`、ライセンスの追加欄は空のまま作成します。 [GitHub Docs のリポジトリ作成手順](https://docs.github.com/ja/repositories/creating-and-managing-repositories/creating-a-new-repository)
+4. 作成した画面からリポジトリの HTTPS URL をコピーします。以下の例の URL を置き換え、プロジェクトのフォルダーで実行します。`push` は、手元の記録を GitHub に送るコマンドです。ログインを求められたら、表示された認証の手順に従います。 [GitHub Docs の認証手順](https://docs.github.com/ja/authentication/keeping-your-account-and-data-secure/about-authentication-to-github)
+
+   ```bash
+   git remote add origin https://github.com/USERNAME/BonsaiCare.git
+   git remote -v
+   git push -u origin main
+   ```
+
+5. ブラウザでリポジトリを開き、`README.md`、`.csproj`、`.cs` がそろっていることを確かめます。共有するときは、そのリポジトリのページの URL を使います。 [GitHub Docs の公開手順](https://docs.github.com/ja/migrations/importing-source-code/using-the-command-line-to-import-source-code/adding-locally-hosted-code-to-github)

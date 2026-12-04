@@ -1,0 +1,770 @@
+/**
+ * 概念 ID をキーにする。recap は全角 70 字以内の 1〜2 文。
+ * example は任意の短いコード。heading は列ごとの見出しの表示文字。
+ * 見出しを省くと、学ぶページの先頭へリンクする。
+ * @typedef {{ recap: string, example?: string, heading?: Partial<Record<'path' | 'course' | 'unity', string>> }} ConceptRecap
+ */
+
+/** @type {Record<string, ConceptRecap>} */
+export const conceptRecaps = {
+  runtime: {
+    recap: ".NET は、C# のプログラムを動かす土台です。動かす部分をランタイム、作る道具一式を SDK と呼びます。",
+    heading: { path: "C#、.NET、ランタイム、SDK" },
+  },
+  compile: {
+    recap: "書いた指示を実行用の形に訳す作業がコンパイルです。文は ; で終え、文字列は \" で囲みます。",
+    example: "Console.WriteLine(\"発車\");",
+    heading: { path: "コードが動くまでの流れ", course: "品名を読んで売り場の札を出す" },
+  },
+  "console-project": {
+    recap: "コードと設定をまとめたものがプロジェクトです。文字でやりとりするアプリを作り、dotnet run で動かせます。",
+    heading: { path: "コンソールアプリを作って動かす", course: "自分のパソコンで NuGet の道具を追加する" },
+  },
+  "console-write-line": {
+    recap: "Console.WriteLine(...) は、かっこに渡した内容を表示して次の行へ移ります。",
+    example: "Console.WriteLine(\"出発\");",
+    heading: { path: "このサイトでコードを実行する", course: "品名を読んで売り場の札を出す" },
+  },
+  "console-write": {
+    recap: "Console.Write(...) は、表示した後も同じ行を使います。続けて表示すると、文字が横につながります。",
+    example: "Console.Write(\"赤\");\nConsole.Write(\"青\");",
+    heading: { path: "改行する Write、しない Write", course: "品名を読んで売り場の札を出す" },
+  },
+  "console-read-line": {
+    recap: "Console.ReadLine() は、入力から文字を1行受け取ります。数字を読んだ場合も、文字列になります。",
+    example: "Console.WriteLine(Console.ReadLine());",
+    heading: { path: "入力を受け取るプログラム", course: "品名を読んで売り場の札を出す" },
+  },
+  "top-level": {
+    recap: "ファイルに文を直接書くと、上から順に動きます。自分で開始場所を書く場合は Main を使います。",
+    example: "Console.WriteLine(\"開始\");",
+    heading: { path: "トップレベルステートメント" },
+  },
+  variables: {
+    recap: "値に名前を付けて覚えておけます。「型 名前 = 値;」で作り、あとから = で値を入れ直せます。",
+    example: "int count = 4;\ncount = 7;",
+    heading: { path: "変数の宣言と代入", course: "品名を読んで売り場の札を出す" },
+  },
+  "number-types": {
+    recap: "整数は int、大きな整数は long を使います。小数は float や double、金額には decimal が向いています。",
+    example: "int count = 8;\nlong total = 8000000000;",
+    heading: { path: "よく使う型", course: "入力した数字でびんの合計を出す" },
+  },
+  bool: {
+    recap: "「はい・いいえ」のような二つの答えを bool に入れられます。成り立つなら true、そうでなければ false です。",
+    example: "bool isOpen = true;",
+    heading: { path: "よく使う型", course: "比べた答えを bool に入れる" },
+  },
+  characters: {
+    recap: "char は、'A' のように一重の引用符で囲んだ文字を入れます。絵文字などは、char 一つに収まらない場合があります。",
+    example: "char mark = 'B';",
+    heading: { path: "よく使う型" },
+  },
+  "number-literals": {
+    recap: "数の末尾の m や f で種類を示し、_ で桁を見やすくできます。先頭を 0x や 0b にすると数の表し方も選べます。",
+    example: "decimal price = 2_500m;\nint bits = 0b1100;",
+    heading: { path: "リテラル", course: "入力した数字でびんの合計を出す" },
+  },
+  "type-inference": {
+    recap: "型名を var にすると、最初に入れる値から型が決まります。値を入れ直しても、決まった型を使い続けます。",
+    example: "var count = 6;\ncount = 9;",
+    heading: { path: "var と const" },
+  },
+  constant: {
+    recap: "const を付けると、あとから値を入れ直せない名前を作れます。途中で変わらない数などに使います。",
+    example: "const int Seats = 12;",
+    heading: { path: "var と const" },
+  },
+  scope: {
+    recap: "変数を使える範囲は、宣言した { } の中です。内側から外側の変数も使えます。",
+    example: "{ int count = 3;\n    Console.WriteLine(count); }",
+    heading: { path: "スコープ", course: "回数を決めて番号を振る for" },
+  },
+  "string-concat": {
+    recap: "文字列の間に + を書くと、一つにつながります。文字列と数をつなぐと、数も文字として並びます。",
+    example: "Console.WriteLine(\"おはよう\" + \"ございます\");",
+    heading: { path: "入力を受け取る", course: "入力した数字でびんの合計を出す" },
+  },
+  interpolation: {
+    recap: "文字列の前に $ を付け、{ } に変数を書くと、その値を文の中へ入れられます。",
+    example: "int count = 5;\nConsole.WriteLine($\"残り{count}個\");",
+    heading: { path: "文字列補間と書式指定", course: "品名を読んで売り場の札を出す" },
+  },
+  "number-format": {
+    recap: "値の後に :F2 などを書くと、表示の桁数を指定できます。小数点などの形は、地域の設定でも変わります。",
+    example: "decimal weight = 3.5m;\nConsole.WriteLine($\"{weight:F2}\");",
+    heading: { path: "文字列補間と書式指定", course: "受付番号と重さの見た目をそろえる" },
+  },
+  "verbatim-strings": {
+    recap: "普通の文字列では改行を \\n と書きます。@\"...\" なら、パスなどの \\ をそのまま書けます。",
+    example: "string folder = @\"D:\\Photos\";",
+    heading: { path: "エスケープと特別な文字列", course: "番号の形をまとめて書く" },
+  },
+  "raw-strings": {
+    recap: "引用符を三つ以上並べて囲むと、\\ や \" をそのまま文字にできます。複数行の文字列も書けます。",
+    example: "string label = \"\"\"商品は\"りんご\"です\"\"\";",
+    heading: { path: "エスケープと特別な文字列", course: "JSON で届いた在庫を読む" },
+  },
+  "property-read": {
+    recap: "文字列の長さを .Length で読めます。絵文字などは、見た目の1文字が2以上に数えられる場合があります。",
+    example: "string word = \"ねこ\";\nConsole.WriteLine(word.Length);",
+    heading: { path: "よく使うメソッド", course: "配列を foreach で一つずつ読む" },
+  },
+  "string-editing": {
+    recap: "Trim() で両端の空白を除き、Replace(...) で文字を置き換えた文字列を作れます。",
+    example: "string label = \" もも/なし \".Trim();\nlabel = label.Replace(\"/\", \"・\");",
+    heading: { path: "よく使うメソッド", course: "札に印刷する文字を整える" },
+  },
+  "string-operations": {
+    recap: "文字を探したり、一部を取り出したり、大文字・小文字を変えたりできます。変更した結果は別の文字列として受け取ります。",
+    example: "string word = \"melon\";\nword = word.ToUpper();",
+    heading: { path: "よく使うメソッド" },
+  },
+  split: {
+    recap: "Split(...) で、指定した区切りごとに文字列を分けられます。結果は、切り出した順に並びます。",
+    example: "var parts = \"春,夏\".Split(\",\");",
+    heading: { path: "よく使うメソッド", course: "CSV の見出しとデータを分ける" },
+  },
+  "split-options": {
+    recap: "Split に指定すると、区切りが続く場合などに生まれる空の項目を除けます。空白だけの項目は残ります。",
+    example: "string[] parts = \"a  b\".Split(' ',\nStringSplitOptions.RemoveEmptyEntries);",
+    heading: { course: "問題" },
+  },
+  "string-join": {
+    recap: "並べた文字列の間に区切りを挟み、一つの文字列にまとめます。",
+    example: "var parts = \"赤,青\".Split(\",\");\nstring label = string.Join(\"/\", parts);",
+    heading: { path: "よく使うメソッド", course: "集計結果を別の CSV に書く" },
+  },
+  arithmetic: {
+    recap: "+、-、*、/ で計算し、% で余りを求めます。整数どうしの割り算では小数部分を捨てます。",
+    example: "Console.WriteLine(11 / 4);\nConsole.WriteLine(11 % 4);",
+    heading: { path: "算術演算子", course: "満杯の箱と余ったびんを分ける" },
+  },
+  comparison: {
+    recap: "== は等しいか、< や > は大小を調べます。答えは true か false になります。",
+    example: "Console.WriteLine(4 == 4);\nConsole.WriteLine(4 < 2);",
+    heading: { path: "比較演算子と論理演算子", course: "比べた答えを bool に入れる" },
+  },
+  logical: {
+    recap: "&& は両方、|| は少なくとも一方が成り立つか調べます。左側だけで答えが決まれば右側を飛ばします。",
+    example: "int count = 0;\nbool ok = count != 0 && 8 / count > 1;",
+    heading: { path: "短絡評価", course: "判断をメソッドにして組み合わせる" },
+  },
+  "compound-assignment": {
+    recap: "+= や -= で、変数の値を使って計算し、その変数に結果を入れ直せます。",
+    example: "int total = 3;\ntotal += 4;",
+    heading: { path: "代入と複合代入、++ と --", course: "配列を foreach で一つずつ読む" },
+  },
+  increment: {
+    recap: "++ は変数の値を1増やし、-- は1減らします。増減だけなら、一つの文にできます。",
+    example: "int count = 2;\ncount++;",
+    heading: { path: "代入と複合代入、++ と --", course: "終わるまで受け付ける while" },
+  },
+  cast: {
+    recap: "値を別の型に変えられます。自動で変わらない場合は、(int) のように型名を付けて指定します。",
+    example: "double weight = 6.8;\nint whole = (int)weight;",
+    heading: { path: "暗黙の変換とキャスト", course: "道具を探して、必要な枚数を計算する" },
+  },
+  overflow: {
+    recap: "整数が型に収まる範囲を超えると桁あふれです。checked ならエラーになり、unchecked なら値が折り返します。",
+    example: "int limit = int.MaxValue;\nConsole.WriteLine(unchecked(limit + 1));",
+    heading: { path: "桁あふれと checked", course: "数字でも整数に入らないことがある" },
+  },
+  parse: {
+    recap: "数字を表す文字列を数値に変えます。int.Parse なら整数にでき、書き方や範囲が合わないと失敗します。",
+    example: "int count = int.Parse(\"24\");\nConsole.WriteLine(count + 1);",
+    heading: { path: "文字列を数値に変える", course: "入力した数字でびんの合計を出す" },
+  },
+  "try-parse": {
+    recap: "文字列を数値に変え、できたかを true か false で返します。変換した値は out で指定した変数に入ります。",
+    example: "bool ok = int.TryParse(\"24\", out int n);\nConsole.WriteLine(ok);",
+    heading: { path: "文字列を数値に変える", course: "TryParse で成功したかを受け取る" },
+  },
+  "out-argument": {
+    recap: "呼び出した処理に結果を入れてもらう変数を、out で指定します。呼び出し後にその値を使えます。",
+    example: "int.TryParse(\"24\", out int count);\nConsole.WriteLine(count);",
+    heading: { path: "文字列を数値に変える", course: "TryParse で成功したかを受け取る" },
+  },
+  "to-string": {
+    recap: "値の後ろに .ToString() を付けると、その値を表す文字列を作れます。",
+    example: "int count = 24;\nstring label = count.ToString();",
+    heading: { path: "文字列を数値に変える" },
+  },
+  if: {
+    recap: "if の条件が成り立つときに中の処理を実行します。else を付けると、それ以外のときに実行する処理も書けます。",
+    example: "int count = 3;\nif (count > 0) { Console.Write(\"あり\"); }",
+    heading: { path: "if と else で二つに分ける", course: "if で案内を切り替える" },
+  },
+  ternary: {
+    recap: "条件 ? 成り立つときの値 : それ以外の値と書き、二つの候補から一つの値を選べます。",
+    example: "int count = 3;\nstring label = count > 0 ? \"あり\" : \"なし\";",
+    heading: { path: "条件演算子 ?: で値を選ぶ", course: "同じくじ引きを再現する" },
+  },
+  "switch-statement": {
+    recap: "一つの値を case の候補と比べ、実行する処理を選びます。どれにも合わない場合は default で扱えます。",
+    example: "switch (2)\n{ case 2: Console.Write(\"二\"); break; }",
+    heading: { path: "switch 文の基本" },
+  },
+  "switch-expression": {
+    recap: "値 switch { 候補 => 答え } の形で、候補に合う値を選べます。_ でそれ以外の答えを用意します。",
+    example: "int code = 2;\nint n = code switch { 2 => 20, _ => 0 };",
+    heading: { path: "switch 式で値を選ぶ", course: "switch 式で選んだ材料の値を決める" },
+  },
+  loops: {
+    recap: "while や for で処理を繰り返せます。do-while は先に一度実行し、continue はその回の残りを飛ばします。",
+    example: "for (int n = 1; n <= 3; n++)\n{ Console.WriteLine(n); }",
+    heading: { path: "for: 回数が決まった繰り返し", course: "回数を決めて番号を振る for" },
+  },
+  break: {
+    recap: "break を書くと、それを囲む一番内側の繰り返しか switch を終え、囲みの外へ進めます。",
+    example: "switch (1) { default: break; }",
+    heading: { path: "switch 文の基本", course: "終わるまで受け付ける while" },
+  },
+  arrays: {
+    recap: "同じ型の値を決まった個数だけ並べて持てます。[0] から始まる番号で、一つずつ読み書きします。",
+    example: "int[] counts = { 3, 6 };\nConsole.WriteLine(counts[0]);",
+    heading: { path: "配列の宣言と初期化", course: "配列を foreach で一つずつ読む" },
+  },
+  foreach: {
+    recap: "並んだ値を一つずつ取り出して、同じ処理を実行します。位置の番号を自分で増やす手間を省けます。",
+    example: "int[] ids = { 3, 6 };\nforeach (int n in ids) Console.Write(n);",
+    heading: { path: "配列とループ", course: "配列を foreach で一つずつ読む" },
+  },
+  "array-tools": {
+    recap: "^1 で配列の最後を選び、.. で一部分を別の配列にできます。Array.Sort は元の配列を並べ替えます。",
+    example: "int[] nums = { 6, 3 };\nArray.Sort(nums);",
+    heading: { path: "末尾からの添字と範囲" },
+  },
+  list: {
+    recap: "同じ型の値を並べて持ち、後から追加・削除できます。List<int> なら整数を入れ、Add で追加します。",
+    example: "List<int> counts = new List<int>();\ncounts.Add(3);",
+    heading: { path: "List<T>: 増減できる配列", course: "増えていく受付表には List" },
+  },
+  dictionary: {
+    recap: "探す目印と値を組にして持てます。辞書の名前[目印] で、その目印に対応する値を読み書きします。",
+    example: "Dictionary<string, int> stock =\n    new Dictionary<string, int>();",
+    heading: { path: "Dictionary<TKey, TValue>: キーで引く辞書", course: "名前で数を探す Dictionary" },
+  },
+  "dictionary-lookup": {
+    recap: "辞書に目印があるか調べ、見つかれば対応する値を out で受け取れます。あるかどうかは true か false で返ります。",
+    example: "var map = new Dictionary<string, int>();\nmap.TryGetValue(\"紙\", out int count);",
+    heading: { path: "Dictionary<TKey, TValue>: キーで引く辞書" },
+  },
+  "collection-types": {
+    recap: "HashSet は重複を省けます。Queue は先に入れた順、Stack は後に入れた順に取り出せます。",
+    example: "var queue = new Queue<int>();\nqueue.Enqueue(3);",
+    heading: { path: "Queue<T> と Stack<T>" },
+  },
+  "collection-expression": {
+    recap: "値を角かっこで囲むと、配列などを短く作れます。何を作るかは代入先の型で決まります。",
+    example: "int[] counts = [2, 4, 6];",
+    heading: { path: "配列の宣言と初期化" },
+  },
+  spread: {
+    recap: "角かっこの中に .. と入れ物の名前を書くと、その中の値を順に取り込んだ新しい入れ物を作れます。",
+    example: "int[] first = [2, 4];\nint[] all = [..first, 6];",
+    heading: { path: "コレクション式とスプレッド" },
+  },
+  methods: {
+    recap: "処理をまとめて名前を付けると、値を渡して何度も呼べます。計算した結果は return で呼んだ場所へ返します。",
+    example: "int Twice(int n) { return n * 2; }\nConsole.WriteLine(Twice(6));",
+    heading: { path: "メソッドの定義と呼び出し", course: "箱を数える処理に名前を付ける" },
+  },
+  void: {
+    recap: "値を返さず、表示などの仕事をする処理には void を付けます。呼び出すと、その仕事だけを実行します。",
+    example: "void Show() { Console.Write(\"開始\"); }\nShow();",
+    heading: { path: "メソッドの定義と呼び出し", course: "小さな確認関数を作る" },
+  },
+  "named-arguments": {
+    recap: "名前に続けて値を書くと、渡す値の役割が分かります。受け取り側に初期値を書けば、その値は省略できます。",
+    example: "int Twice(int n = 1) { return n * 2; }\nConsole.WriteLine(Twice(n: 3));",
+    heading: { path: "省略可能な引数と名前付き引数", course: "自分のパソコンで NuGet の道具を追加する" },
+  },
+  params: {
+    recap: "受け取る値の型や数を変えて、同名の処理を用意できます。最後の配列に params を付けると、値を何個でも渡せます。",
+    example: "int Count(params int[] values)\n{ return values.Length; }",
+    heading: { path: "引数の数が決まっていない: params" },
+  },
+  "expression-body": {
+    recap: "式が一つなら、波かっこと return の代わりに => で書けます。読むたびに計算する値にも使えます。",
+    example: "int Triple(int n) => n * 3;",
+    heading: { path: "式形式とローカル関数", course: "作ったときに必要な値をそろえる" },
+  },
+  recursion: {
+    recap: "処理の中から自分自身を呼び、残りの計算を任せられます。呼ぶたびに終わる条件へ近づけます。",
+    example: "int SumTo(int n) { if (n <= 0) return 0;\n    return n + SumTo(n - 1); }",
+    heading: { path: "再帰" },
+  },
+  exceptions: {
+    recap: "実行中に起きる問題に備え、try に処理を書きます。指定した問題が起きたときの対処を catch に書けます。",
+    example: "try { int.Parse(\"空\"); }\ncatch (FormatException) { return; }",
+    heading: { path: "try / catch で受け止める", course: "try と catch で案内を出す" },
+  },
+  "finally-filter": {
+    recap: "finally には、try を抜けるときの後片付けを書きます。catch に when を足すと、対処する条件を絞れます。",
+    example: "try { Console.WriteLine(\"作業\"); }\nfinally { Console.WriteLine(\"終了\"); }",
+    heading: { path: "finally で後片付けをする" },
+  },
+  throw: {
+    recap: "throw で処理を続けられない問題を知らせます。catch の中で throw; と書くと、同じ問題を伝え直せます。",
+    example: "throw new ArgumentOutOfRangeException();",
+    heading: { path: "throw で例外を発生させる", course: "問題" },
+  },
+  "get-type": {
+    recap: "値に .GetType() を付けると、実際にどの型なのか調べられます。続けて .Name を読むと型名が分かります。",
+    example: "int count = 3;\nConsole.WriteLine(count.GetType().Name);",
+    heading: { path: "try / catch で受け止める" },
+  },
+  class: {
+    recap: "class で関連する値と処理の設計図を書けます。new で作った一つひとつが、自分用の値を持ちます。",
+    example: "Box box = new Box();\nclass Box { int count; }",
+    heading: { path: "クラスを定義して使う", course: "クラスでカードの形を決める" },
+  },
+  "reference-types": {
+    recap: "配列を別の変数に代入すると、二つの名前で同じ配列を扱います。片方で中身を変えると、もう片方にも変更が見えます。",
+    example: "int[] a = { 2 }; int[] b = a;\nb[0] = 7; // a[0]も7になります",
+    heading: { path: "配列を扱う便利なメソッド", course: "クラスでカードの形を決める" },
+  },
+  constructors: {
+    recap: "new で作るときに値を渡し、準備できます。準備の処理にはクラスと同じ名前を付けて書きます。",
+    example: "class Box { public int Size;\npublic Box(int n) { Size = n; } }",
+    heading: { path: "コンストラクターとは", course: "作ったときに必要な値をそろえる" },
+  },
+  this: {
+    recap: "this は今扱っている自分自身を指します。: this(...) と書くと、同じクラスの別の準備処理を先に呼べます。",
+    example: "this.Count = count;",
+    heading: { path: "this でフィールドを指す" },
+  },
+  "object-initializers": {
+    recap: "new の後ろに波かっこで設定を並べると、作るときに値を入れられます。指定した値は準備の処理の後に入ります。",
+    example: "Box box = new Box { Count = 3 };\nclass Box { public int Count; }",
+    heading: { path: "オブジェクト初期化子" },
+  },
+  "primary-constructors": {
+    recap: "クラス名の直後にかっこを書くと、作るときに値を受け取れます。保ちたい値は readonly 付きの欄に保存できます。",
+    example: "class Box(int n)\n{ public readonly int Size = n; }",
+    heading: { path: "プライマリコンストラクター" },
+  },
+  public: {
+    recap: "クラスの中の値や処理に public を付けると、クラスの外からも名前を指定して使えます。",
+    example: "public int Count;",
+    heading: { path: "インスタンスは別々の状態を持つ", course: "ローカルで xUnit を試す" },
+  },
+  access: {
+    recap: "private で外から直接使えないようにし、決めた操作で値を守れます。internal は一緒に作った範囲に公開します。",
+    example: "private int count;",
+    heading: { path: "アクセス修飾子とカプセル化", course: "ローカルで xUnit を試す" },
+  },
+  protected: {
+    recap: "protected を付けると、そのクラスと、それをもとに作ったクラスの中から使えます。",
+    example: "class Box { protected int count; }",
+    heading: { path: "アクセス修飾子とカプセル化" },
+  },
+  properties: {
+    recap: "値を読み書きする入り口を作れます。get は読むとき、set は書くときの処理を決めます。",
+    example: "public int Count { get; set; }",
+    heading: { path: "プロパティ", course: "クラスでカードの形を決める" },
+  },
+  "required-init-field": {
+    recap: "init は作るときだけの設定、required は設定必須の印です。field でその値の保存先を使えます。",
+    example: "public required string Name\n{ get; init; }",
+    heading: { path: "自動実装プロパティ、init、required" },
+  },
+  "math-clamp": {
+    recap: "Math.Clamp に値、下限、上限を渡すと、範囲に収められます。範囲外なら近い方の端の値を返します。",
+    example: "int count = Math.Clamp(15, 0, 10);",
+    heading: { path: "field キーワード(C# 14)", course: "スタンプの数を範囲に収める" },
+  },
+  static: {
+    recap: "static を付けると、値や処理をクラス全体で使えます。new で一つずつ作らず、クラス名に続けて呼べます。",
+    example: "static int Twice(int n)\n{ return n * 2; }",
+    heading: { course: "staticで全体に共通する決まりを書く" },
+  },
+  math: {
+    recap: "Math に数を渡すと、大小の比較や端数の切り上げなどの計算ができます。",
+    example: "double sheets = Math.Ceiling(17 / 6.0);",
+    heading: { path: "static クラス", course: "道具を探して、必要な枚数を計算する" },
+  },
+  "math-round": {
+    recap: "Math.Round で小数を丸めます。丸め方を指定しないと、ちょうど中間の値は末尾が偶数になる方へ丸めます。",
+    example: "decimal n = Math.Round(2.25m, 1);",
+    heading: { path: "暗黙の変換とキャスト", course: "ヒント" },
+  },
+  inheritance: {
+    recap: "元のクラスの値や処理を受け継ぎ、違う部分を足せます。クラス名の後ろに「: 元のクラス名」と書きます。",
+    example: "class Cup { }\nclass Mug : Cup { }",
+    heading: { path: "基底クラスと派生クラス", course: "継承で共通部分を受け継ぐ" },
+  },
+  "sealed-object": {
+    recap: "sealed を付けると、そのクラスを受け継げなくなります。どのクラスも最後は object を土台にします。",
+    example: "sealed class Stamp { }",
+    heading: { path: "sealed と object" },
+  },
+  override: {
+    recap: "元の処理に virtual、受け継ぐ側に override を付けると、実際に作った種類に合う処理が呼ばれます。",
+    example: "public override string ToString()\n{ return \"受付票\"; }",
+    heading: { path: "virtual と override", course: "継承で共通部分を受け継ぐ" },
+  },
+  abstract: {
+    recap: "abstract を付けると、受け継ぐ側に処理の中身を任せられます。作るときは受け継いだクラスを指定します。",
+    example: "abstract class Shape\n{ public abstract double Area(); }",
+    heading: { path: "抽象クラスと abstract メソッド" },
+  },
+  "type-test": {
+    recap: "is で値の種類を確かめ、合えばその種類の変数で使えます。as は、その種類で扱えないと null を返します。",
+    example: "object value = \"空\";\nif (value is string s) Console.Write(s);",
+    heading: { path: "型の判定とキャスト" },
+  },
+  interfaces: {
+    recap: "interface に共通してできる操作を書き、使うクラス側で処理を用意します。別々の種類を同じ操作で扱えます。",
+    example: "interface IOpen { void Open(); }",
+    heading: { path: "インターフェースを定義して実装する" },
+  },
+  enumerables: {
+    recap: "IEnumerable<T> は、値を一つずつ取り出せる並びを表します。配列もリストも同じ形で受け取れます。",
+    example: "IEnumerable<int> items = new int[] { 2, 5 };",
+    heading: { path: "IEnumerable<T>", course: "結果を取り出すタイミングを決める" },
+  },
+  "generic-declaration": {
+    recap: "クラス名などに <T> を付けると、扱う値の型を後から選べます。T の場所に int などを指定して使います。",
+    example: "class Holder<T> { public T Value; }",
+    heading: { path: "ジェネリッククラス" },
+  },
+  "generic-constraint": {
+    recap: "where T : 条件と書くと、T に指定できる型を絞れます。条件を満たす型に共通する操作を使えます。",
+    example: "class Holder<T> where T : class { }",
+    heading: { path: "型パラメーターの制約" },
+  },
+  typeof: {
+    recap: "typeof(型名) で、その型についての情報を取り出せます。Name を読むと型の名前が分かります。",
+    example: "Console.WriteLine(typeof(int).Name);",
+    heading: { path: "ジェネリッククラス" },
+  },
+  namespace: {
+    recap: "namespace で型を名前ごとに整理できます。using にその名前を書くと、中の型を短い名前で使えます。",
+    example: "using System.Text;",
+    heading: { path: "名前空間で型をまとめる", course: "JSON で届いた在庫を読む" },
+  },
+  "using-static-alias": {
+    recap: "using static でクラス名を省いて呼べます。using で型に短い別名を付けることもできます。",
+    example: "using static System.Math;\nusing Text = System.String;",
+    heading: { path: "using の使い方" },
+  },
+  partial: {
+    recap: "同じクラスの宣言に partial を付けると、複数の場所に分けて書けます。実行前に一つのクラスにまとまります。",
+    example: "partial class Note { public int Pages; }\npartial class Note { public int Count; }",
+    heading: { path: "partial クラス" },
+  },
+  struct: {
+    recap: "struct で座標などをひとまとめにできます。代入すると中身をコピーし、readonly を付けると変更を防げます。",
+    example: "struct Point { public int X, Y; }",
+    heading: { path: "struct を定義する" },
+  },
+  "reference-arguments": {
+    recap: "呼び出すときに ref を付けると、渡した変数の値を処理の中から書き換えられます。",
+    example: "int[] values = { 4, 6 };\nArray.Resize(ref values, 3);",
+    heading: { path: "配列を扱う便利なメソッド" },
+  },
+  "default-value": {
+    recap: "default で、型ごとに決まった値を使えます。数値なら 0、bool なら false です。",
+    example: "int count = default;\nbool ready = default;",
+    heading: { path: "既定値 default" },
+  },
+  enum: {
+    recap: "enum で、状態などを表す名前の一覧を作れます。「型名.名前」と書いて、選んだ値を使います。",
+    example: "State state = State.Ready;\nenum State { Ready, Busy }",
+    heading: { path: "enum の定義と使い方", course: "決まった状態には列挙型を使う" },
+  },
+  flags: {
+    recap: "1、2、4 のような値を | で組み合わせます。[Flags] で複数を選べる型だと示します。",
+    example: "Mode mode = Mode.Read | Mode.Write;\n[Flags] enum Mode { Read=1, Write=2 }",
+    heading: { path: "[Flags]: 複数の値を組み合わせる" },
+  },
+  "enum-api": {
+    recap: "Enum.Parse で文字列を列挙型の値に変えます。TryParse なら、変換できたかも分かります。",
+    example: "Day day = Enum.Parse<Day>(\"Rest\");\nenum Day { Work, Rest }",
+    heading: { path: "文字列から enum へ変換する", course: "問題" },
+  },
+  null: {
+    recap: "null は、値が入っていない状態を表します。ReadLine は読む行が尽きると null を返します。",
+    example: "Console.ReadLine(); // 行が尽きると null",
+    heading: { path: "入力を受け取る", course: "品名を読んで売り場の札を出す" },
+  },
+  "nullable-reference": {
+    recap: "string? のように ? を付けると、文字列のほかに null も入る可能性があることを示せます。",
+    example: "string? text = Console.ReadLine();",
+    heading: { path: "入力を受け取る", course: "正しい入力まで聞き直す" },
+  },
+  "nullable-value": {
+    recap: "int? と書くと、整数と null の両方を入れられます。0 と、まだ値がない状態を区別できます。",
+    example: "int? score = null;",
+    heading: { path: "null 許容値型 int?" },
+  },
+  "null-coalescing": {
+    recap: "?? の左が null なら右の値を使います。左に値があれば、その値をそのまま使います。",
+    example: "string name = Console.ReadLine() ?? \"\";",
+    heading: { path: "null を安全に扱う演算子", course: "品名を読んで売り場の札を出す" },
+  },
+  "null-operators": {
+    recap: "?. は null なら操作を飛ばし、??= は null のときだけ代入します。! は null の警告だけを消します。",
+    example: "string? title = null;\nConsole.WriteLine(title?.Length);",
+    heading: { path: "null を安全に扱う演算子" },
+  },
+  tuple: {
+    recap: "複数の値をかっこでまとめて、一組として扱えます。取り出すときも、かっこに変数を並べて一度に受け取れます。",
+    example: "(string, int) item = (\"鉛筆\", 80);\nvar (name, price) = item;",
+    heading: { path: "タプルを作る" },
+  },
+  record: {
+    recap: "record で、中身の値を比べられるデータの型を短く作れます。with で一部を変えた新しいデータも作れます。",
+    example: "record Ticket(string Name, int Price);",
+    heading: { path: "record を定義する", course: "recordで予定の値をまとめる" },
+  },
+  patterns: {
+    recap: "is や switch に、値の範囲や中身の条件を書いて調べられます。and や or で条件を組み合わせられます。",
+    example: "int count = 4;\nbool few = count is >= 1 and <= 5;",
+    heading: { path: "型・定数・関係・論理のパターン", course: "値の範囲や中身で案内を変える" },
+  },
+  equality: {
+    recap: "Equals で「同じ」とする基準を決めます。同じ値には、検索の目印となる GetHashCode の数もそろえます。",
+    example: "Console.WriteLine(\"青\".Equals(\"青\"));",
+    heading: { path: "Equals と GetHashCode はセットで" },
+  },
+  "operator-overload": {
+    recap: "operator で自作の型の足し算などを決められます。this[...] を定義すると、角かっこで値を扱えます。",
+    example: "public static Num operator +(Num a,\n    Num b) => new Num(a.N + b.N);",
+    heading: { path: "演算子のオーバーロード" },
+  },
+  delegates: {
+    recap: "後で呼ぶ処理を変数に入れて渡せます。値を返すなら Func、返さないなら Action で、受け渡す値の型を決めます。",
+    example: "Action<string> show = Console.WriteLine;\nshow(\"確認しました\");",
+    heading: { path: "関数を値として扱う" },
+  },
+  lambda: {
+    recap: "その場で使う短い処理を、名前を付けずに書けます。=> の左に受け取る値、右にその値を使う処理を書きます。",
+    example: "var next = (int n) => n + 1;\nConsole.WriteLine(next(4));",
+    heading: { path: "ラムダ式の書き方", course: "一覧から名前を取り出す" },
+  },
+  "capture-method-group": {
+    recap: "ラムダ式は外側の変数の、その時点の値を使えます。既存のメソッドは名前だけで渡せます。",
+    example: "int extra = 3;\nFunc<int, int> add = n => n + extra;",
+    heading: { path: "変数のキャプチャ" },
+  },
+  events: {
+    recap: "event で、何かが起きたときに登録先へ知らせられます。+= で通知先を登録し、-= で解除します。",
+    example: "public event EventHandler? Changed;",
+    heading: { path: "イベントの基本形" },
+  },
+  "extension-method": {
+    recap: "既存の型の値に、ドットで続けて呼べる処理を足せます。static クラスのメソッドで、最初の引数に this を付けます。",
+    example: "public static int Twice(this int n)\n    => n * 2;",
+    heading: { path: "拡張メソッドを書く" },
+  },
+  yield: {
+    recap: "yield return で値を一つ渡して休み、次を求められると続きから動きます。yield break で終了します。",
+    example: "IEnumerable<int> Numbers()\n{ yield return 8; yield break; }",
+    heading: { path: "yield return でイテレーターを書く" },
+  },
+  "deferred-execution": {
+    recap: "値を取り出すときまで、計算や条件の確認を待つ仕組みです。必要な分だけ処理し、取り出す時点の値を使えます。",
+    heading: { path: "遅延評価", course: "結果を取り出すタイミングを決める" },
+  },
+  linq: {
+    recap: "一覧から条件に合うものを選び、値の取り出しや並べ替え、合計などができます。Where などをドットでつないで書きます。",
+    example: "int[] scores = { 5, 8, 3 };\nvar chosen = scores.Where(n => n > 4);",
+    heading: { path: "Where と Select", course: "一覧から名前を取り出す" },
+  },
+  "advanced-linq": {
+    recap: "GroupBy で同じ目印ごとにまとめ、Join で二つの一覧をつなげられます。from から始める書き方も使えます。",
+    example: "int[] numbers = { 1, 2, 1 };\nvar groups = numbers.GroupBy(n => n);",
+    heading: { path: "GroupBy でまとめる" },
+  },
+  "anonymous-type": {
+    recap: "new { 項目名 = 値 } で、型の名前を決めずに複数の値をまとめられます。項目は作成後に読み取れます。",
+    example: "var note = new { Text = \"集合\", Day = 4 };",
+    heading: { path: "GroupBy でまとめる" },
+  },
+  "garbage-collection": {
+    recap: "どこからも使えなくなったデータの保存場所を、自動で回収して再利用します。回収する時期は .NET が決めます。",
+    heading: { path: "ガベージコレクションが面倒を見るもの、見ないもの" },
+  },
+  dispose: {
+    recap: "Dispose を呼ぶと、開いたファイルなどを片付けられます。IDisposable は、その片付けを用意する約束です。",
+    example: "var w = new System.IO.StringWriter();\nw.Dispose();",
+    heading: { path: "IDisposable と Dispose" },
+  },
+  "using-statement": {
+    recap: "using (...) の中で使うものを指定すると、中かっこを抜けるときに片付けられます。例外で抜ける場合も同じです。",
+    example: "using (writer)\n{ writer.WriteLine(\"準備中\"); }",
+    heading: { path: "using 文で確実に片付ける", course: "using で閉じる場所を決める" },
+  },
+  "using-declaration": {
+    recap: "変数の宣言に using を付けると、その変数を使える範囲の終わりで片付けられます。専用の中かっこを省けます。",
+    example: "using var writer = source;",
+    heading: { path: "using 宣言でもっと簡潔に", course: "JSON で届いた在庫を読む" },
+  },
+  "async-await": {
+    recap: "async を付けたメソッドで、待つ処理に await を付けます。待つ間は別の処理が進められ、完了すると続きが動きます。",
+    example: "await Task.Delay(10);\nConsole.WriteLine(\"待ち終わりました\");",
+    heading: { path: "await の前後で何が起きるか", course: "読み込みが終わるのを await で待つ" },
+  },
+  "task-composition": {
+    recap: "先に始めた複数の処理をまとめて待てます。WhenAll は全ての完了、WhenAny は最初の一つの完了を待ちます。",
+    example: "await Task.WhenAll(\n    Task.Delay(10), Task.Delay(20));",
+    heading: { path: "複数の Task を扱う: WhenAll と WhenAny" },
+  },
+  "async-streams": {
+    recap: "await foreach で届く値を一つずつ待って受け取れます。await using なら、後片付けの完了も待てます。",
+    example: "await foreach (int n in ReadAsync())\n    Console.WriteLine(n);",
+    heading: { path: "非同期ストリームとは" },
+  },
+  cancellation: {
+    recap: "CancellationToken で中止の依頼を伝えます。処理側が依頼を確認して止まる仕組みです。",
+    example: "CancellationToken token = source.Token;\nsource.Cancel();",
+    heading: { path: "CancellationToken で処理を途中でやめる" },
+  },
+  random: {
+    recap: "Random で、くじのように数を選べます。同じ実行環境で同じ初期値を使い、同じ順に呼ぶと数の並びを再現できます。",
+    example: "Random draw = new Random(17);\nConsole.WriteLine(draw.Next(1, 7));",
+    heading: { course: "同じくじ引きを再現する" },
+  },
+  json: {
+    recap: "JSON は、項目名と値を文字で受け渡す書き方です。JsonDocument で読み、項目を選んで値を取り出せます。",
+    example: "using JsonDocument doc =\n    JsonDocument.Parse(\"\"\"{\"n\":3}\"\"\");",
+    heading: { course: "JSON で届いた在庫を読む" },
+  },
+  nuget: {
+    recap: "NuGet を使うと、他の人が公開した便利な道具を、自分のプロジェクトに追加できます。",
+    heading: { course: "自分のパソコンで NuGet の道具を追加する" },
+  },
+  "unit-test": {
+    recap: "計算などの小さな部分に値を渡し、予想した答えと比べます。xUnit で確認の実行と合否の記録を任せられます。",
+    example: "Assert.Equal(12, 3 * 4);",
+    heading: { course: "ローカルで xUnit を試す" },
+  },
+  nameof: {
+    recap: "nameof(変数名) と書くと、その名前を文字列で取り出せます。入力の間違いを知らせるときなどに使えます。",
+    example: "int count = 3;\nConsole.WriteLine(nameof(count));",
+    heading: { course: "問題" },
+  },
+  "file-io": {
+    recap: "File で文字を保存し、行ごとに読めます。CSV はカンマで列を分け、StreamWriter で一行ずつ書けます。",
+    example: "File.WriteAllText(\"list.txt\", \"茶,2\");",
+    heading: { course: "文字をファイルに残し、行ごとに読む" },
+  },
+  regex: {
+    recap: "文字の並び方を記号で指定し、合う部分を探したり置き換えたりできます。丸かっこで囲むと、その部分を取り出せます。",
+    example: "Regex.IsMatch(\"AB\", @\"\\A[A-Z]{2}\\z\");",
+    heading: { course: "番号の形をまとめて書く" },
+  },
+  "game-object": {
+    recap: "ゲームに置く物を GameObject として作ります。Inspector で設定し、Prefab にして再利用できます。",
+    heading: { unity: "学べること" },
+  },
+  shader: {
+    recap: "シェーダーで表面の色や描き方を決めます。この教材では形や光から画面を作る仕組みに URP を使います。",
+    heading: { unity: "学べること" },
+  },
+  profiler: {
+    recap: "Profiler で処理にかかった時間や使ったメモリの量を調べ、動きが重くなる原因を探せます。",
+    heading: { unity: "学べること" },
+  },
+  component: {
+    recap: "MonoBehaviour から物に付ける部品を作れます。SerializeField を付けた値は Inspector で設定できます。",
+    example: "public class Marker : MonoBehaviour {}",
+    heading: { unity: "コンポーネントの型を定義する" },
+  },
+  transform: {
+    recap: "Transform で位置・向き・大きさを変えます。親を基準にした値を使うと、親を動かしたときに子もついてきます。",
+    example: "transform.localRotation =\n    Quaternion.Euler(0f, 0f, 45f);",
+    heading: { unity: "親になる空のオブジェクト" },
+  },
+  "awake-update": {
+    recap: "Awake は読み込み時などに一度、Update は有効な間、毎フレーム呼ばれます。Debug.Log で値を確認できます。",
+    example: "void Update() { Debug.Log(\"動作中\"); }",
+    heading: { unity: "Update で毎フレーム動かす" },
+  },
+  "clock-time": {
+    recap: "DateTime.Now で今の日時を読めます。TimeOfDay で午前0時からの時間を取り出し、秒や分に直せます。",
+    example: "TimeSpan elapsed =\n    DateTime.Now.TimeOfDay;",
+    heading: { unity: "なめらかに回す" },
+  },
+  instantiate: {
+    recap: "Instantiate でひな型を複製し、Vector3 で位置を指定できます。SetParent で親を決め、まとめて動かせます。",
+    example: "var copy = Instantiate(pointPrefab);\ncopy.SetParent(transform, false);",
+    heading: { unity: "x を -1 〜 1 に収める" },
+  },
+  "graph-math": {
+    recap: "Mathf.Sin は角度から波の高さを求めます。Time.time を式に入れると、経過時間に合わせて波が進みます。",
+    example: "float wave =\n    Mathf.Sin(Mathf.PI * Time.time);",
+    heading: { unity: "グラフを動かす" },
+  },
+  mesh: {
+    recap: "三角形を組み合わせた形のデータがメッシュです。表面の描き方は、HLSL のコードや Shader Graph で作れます。",
+    heading: { unity: "色を付ける" },
+  },
+  surfaces: {
+    recap: "二つの数から表面の位置を計算すると、球などの曲面を描けます。Cos で円の位置、Sqrt で平方根を求められます。",
+    example: "float height = Mathf.Cos(0f);\nfloat root = Mathf.Sqrt(9f);",
+    heading: { unity: "パラメーターで曲面を描く" },
+  },
+  "frame-rate": {
+    recap: "1秒に描く枚数で動きの滑らかさを測ります。描画を一つずつ確認したり、同じ形をまとめて描いたりできます。",
+    example: "float seconds = Time.unscaledDeltaTime;\nfloat fps = 1f / seconds;",
+    heading: { unity: "フレームの予算" },
+  },
+  "unity-interpolation": {
+    recap: "Lerp は二つの値の間を求めます。SmoothStep は両端で変化をゆるめ、Random.Range は数をランダムに選びます。",
+    example: "float blend =\n    Mathf.SmoothStep(0f, 1f, 0.3f);",
+    heading: { unity: "Morph" },
+  },
+  compute: {
+    recap: "Dispatch で GPU に計算を頼めます。結果を置く ComputeBuffer は Release で片付けます。",
+    example: "var data = new ComputeBuffer(8, 12);\ndata.Release();",
+    heading: { unity: "ComputeBuffer: GPU 上の配列" },
+  },
+  "instanced-rendering": {
+    recap: "同じ形をまとめて描けます。RenderParams に描く設定を入れ、Bounds で全体を囲む範囲を指定できます。",
+    example: "var rp = new RenderParams(material);\nrp.worldBounds = bounds;",
+    heading: { unity: "RenderMeshPrimitives" },
+  },
+  jobs: {
+    recap: "計算を分けて CPU に同時に進めさせます。専用の配列 NativeArray を渡し、JobHandle で完了を待てます。",
+    example: "handle = job.ScheduleParallel(n, 5, h);\nhandle.Complete();",
+    heading: { unity: "Job とは" },
+  },
+  burst: {
+    recap: "Burst は計算用の C# を速く動く命令に変えます。複数の数への同じ計算をまとめて進められる場合もあります。",
+    heading: { unity: "Burst と Mathematics" },
+  },
+  gradient: {
+    recap: "Gradient に色の移り変わりを設定し、0 から 1 の位置で色を選べます。Color は色、Vector4 は4つの数を持ちます。",
+    example: "Color middle = gradient.Evaluate(0.5f);",
+    heading: { unity: "レベルごとのグラデーション" },
+  },
+  "unity-random": {
+    recap: "Random.value は 0〜1 の数を選びます。InitState で同じ並びを再現でき、番号から色の違いも作れます。",
+    example: "Random.InitState(27);\nfloat choice = Random.value;",
+    heading: { unity: "instance ID で個体差を作る" },
+  },
+  "on-validate": {
+    recap: "エディターで設定が変わったときなどに Unity が呼びます。入力した値を確認する処理を書けます。",
+    example: "void OnValidate()\n{ if (count < 1) count = 1; }",
+    heading: { unity: "完成形" },
+  },
+  "lossy-scale": {
+    recap: "親の拡大や縮小も含めた、おおよその倍率を読み取れます。軸ごとの値を x、y、z で取り出せます。",
+    example: "float scaleX = transform.lossyScale.x;",
+    heading: { unity: "完成形" },
+  },
+  "min-attribute": {
+    recap: "数値を入れる欄に Min を付けると、Inspector で入力できる値に下限を設けられます。",
+    example: "[SerializeField, Min(0f)]\nfloat delay = 1f;",
+    heading: { unity: "順番に切り替える" },
+  },
+  "rotation-identity": {
+    recap: "Quaternion.identity は、回転を加えない指定です。子のローカル回転に使うと、子を親と同じ向きにそろえられます。",
+    example: "transform.localRotation =\n    Quaternion.identity;",
+    heading: { unity: "まず再帰で作ってみる" },
+  },
+};

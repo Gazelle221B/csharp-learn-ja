@@ -1,0 +1,70 @@
+---
+import DefaultPageTitle from '@astrojs/starlight/components/PageTitle.astro';
+import { micromark } from 'micromark';
+import { problemId } from '../lib/course';
+import PageProgress from './PageProgress.astro';
+import NavStumble from './NavStumble.astro';
+import { getNavigationData } from '../../tools/navigation-data.mjs';
+
+const { entry } = Astro.locals.starlightRoute;
+const moduleInfo = entry.data.module;
+const problem = entry.data.problem;
+const tldr = entry.data.tldr;
+const stumble = getNavigationData().byPage.get(entry.id)?.stumble ?? [];
+const renderInline = (text: string) =>
+  micromark(text).trim().replace(/^<p>([\s\S]*)<\/p>$/, '$1');
+---
+<DefaultPageTitle />
+{!tldr?.length && <NavStumble items={stumble} />}
+<PageProgress />
+{!!tldr?.length && (
+  <aside class="tldr" aria-label="30秒まとめ">
+    <p class="tldr-title">⚡ 30秒まとめ</p>
+    <ul>{tldr.map((line) => <li set:html={renderInline(line)} />)}</ul>
+    <NavStumble items={stumble} />
+  </aside>
+)}
+{problem && (
+  <p class="module-details">
+    <span>第 {problem.week} 週の課題・難易度 {problem.difficulty}</span>
+    <span data-problem-complete={problemId(entry)} hidden>✓ クリア済み</span>
+  </p>
+)}
+{moduleInfo && (
+  <section class="learn-panel module-overview" aria-label="モジュール情報">
+    <p class="module-details"><span>{moduleInfo.minutes} 分</span><span>{moduleInfo.level}</span></p>
+    <h2>学習目標</h2>
+    <ul>{moduleInfo.objectives.map((objective) => <li>{objective}</li>)}</ul>
+    {!!moduleInfo.prerequisites?.length && (
+      <div>
+        <h2>前提</h2>
+        <ul>{moduleInfo.prerequisites.map((item) => <li set:html={micromark(item)} />)}</ul>
+      </div>
+    )}
+    <button type="button" class="learn-button learn-primary" data-complete-module={entry.id} aria-label="このモジュールを完了にする">このモジュールを完了にする</button>
+    <span data-module-message role="status"></span>
+  </section>
+)}
+<script>
+  import '../lib/problem-markers';
+  import { onProgressChange, readProgress, saveProgress } from '../lib/progress';
+
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-complete-module]')) {
+    const slug = button.dataset.completeModule!;
+    const message = button.parentElement?.querySelector('[data-module-message]');
+
+    const update = () => {
+      const complete = readProgress().modules[slug] === true;
+      const text = complete ? '✓ モジュール完了' : 'このモジュールを完了にする';
+      button.disabled = complete;
+      button.textContent = text;
+      button.setAttribute('aria-label', text);
+    };
+    update();
+    onProgressChange(update);
+    button.addEventListener('click', () => {
+      const saved = saveProgress('modules', slug, true);
+      if (message) message.textContent = saved ? '進捗を保存しました。' : '進捗を保存できませんでした。';
+    });
+  }
+</script>

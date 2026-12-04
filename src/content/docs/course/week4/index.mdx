@@ -1,0 +1,159 @@
+---
+title: 第4週 ライブラリ
+description: 工作会の受付を題材に、.NET に備わる道具を探し、計算、表示、抽選、JSON の読み取りに使います。
+tldr:
+  - '🎯 道具を探して計算や表示ができる!'
+  - '💡 迷ったら`Math.Ceiling`など道具の説明を読もう'
+  - '⚠️ `Clamp`は下限と上限の順を逆にすると例外に注意'
+sidebar:
+  order: 0
+module:
+  minutes: 30
+  level: 初級
+  objectives:
+    - Microsoft Learn で目的に合う道具と使い方を調べられる
+    - Math で数を丸めたり範囲に収めたりできる
+    - 同じシードで Random の結果を再現できる
+    - 地域の設定に左右されない書式で数を表示できる
+    - JSON から値を読み、手元のプロジェクトに NuGet パッケージを追加できる
+  prerequisites:
+    - "[第3週 例外](../week3/)"
+references:
+  - title: "Microsoft Learn: .NET API ブラウザー"
+    url: https://learn.microsoft.com/ja-jp/dotnet/api/
+  - title: "Microsoft Learn: Math クラス"
+    url: https://learn.microsoft.com/ja-jp/dotnet/api/system.math?view=net-10.0
+  - title: "Microsoft Learn: Random.Next メソッド"
+    url: https://learn.microsoft.com/ja-jp/dotnet/api/system.random.next?view=net-10.0
+  - title: "Microsoft Learn: FormattableString.Invariant メソッド"
+    url: https://learn.microsoft.com/ja-jp/dotnet/api/system.formattablestring.invariant?view=net-10.0
+  - title: "Microsoft Learn: System.Text.Json で JSON を読み取る"
+    url: https://learn.microsoft.com/ja-jp/dotnet/standard/serialization/system-text-json/use-dom
+  - title: "Microsoft Learn: dotnet package add コマンド"
+    url: https://learn.microsoft.com/ja-jp/dotnet/core/tools/dotnet-package-add
+---
+import { Run, WeekProblems } from '../../../../components';
+
+商店街の工作会で、受付用のプログラムを作ります。人数に合わせて材料を用意し、受付番号をそろえ、参加者が引くくじも準備します。どの作業にも、すでに .NET に備わっている道具を使えます。
+
+## 道具を探して、必要な枚数を計算する
+
+**ライブラリ**（library）は、別のプログラムでも使えるようにまとめた道具です。たとえば、画面に文字を書く `Console.WriteLine` は今までの課題でも使いました。.NET に最初から備わる一式を **標準ライブラリ**（standard library）と呼びます。
+
+工作会では、シールを 1 人に 1 枚配ります。1 シートに 12 枚あるなら、参加者 26 人には何シート必要でしょうか。26 を 12 で割ると、2 シート分と 2 枚が残ります。余りの 2 人にも配るには、3 シート用意します。
+
+候補を探すときは、まず欲しい動きを「端数が出たら次の整数に上げる」のように言葉にします。検索欄に「C# 小数 切り上げ」と入れると、名前の候補が見つかります。名前が分かったら、[.NET API ブラウザー](https://learn.microsoft.com/ja-jp/dotnet/api/)で `Math.Ceiling` のページを探せます。
+
+**API** とは、プログラムから道具をどう呼び出すかの決まりです。ページでは説明と一緒に、何を渡すか、何が返るかを読みます。`Math.Ceiling` では「渡した数以上で、一番小さい整数」が返るのを確認します。たとえば 2.1 は 3 になり、ちょうど 2 なら結果も 2 です。
+
+:::tip
+同じ名前がいくつか並んでいるときは、渡す値の型を見ます。`Ceiling(Double)` は `double`、`Ceiling(Decimal)` は `decimal` の値を受け取る書き方です。型を分けて同じ名前を使う方法は、[メソッド](../../control-flow/06-methods/)で確かめられます。
+:::
+
+<Run src="course/week4/lecture/sheet-count.cs" />
+
+実行結果は 3 枚です。参加者を 24 人に変えると 2 枚、0 人なら 0 枚になります。余りが出るときと、ぴったり割り切れるときを両方試しましょう。端数を上げる場面で、いつも 1 を足していたら 24 人に何枚用意することになるかも考えてみてください。
+
+`(double)visitors` は、参加者の数を割り算の前に `double` に変えています。整数だけで `26 / 12` と書くと、その時点で 2 が返ります。あとで `Math.Ceiling` に渡しても端数は戻りません。詳しくは[型変換](../../get-started/07-type-conversion/)を参照してください。
+
+同じ `Math` には、二つの値から小さい方を返す `Min`、大きい方を返す `Max` もあります。たとえば、台紙が 18 枚で袋が 7 枚なら、セットにできるのは `Math.Min(18, 7)` で 7 組です。何の数を求めたいか、短い文にすると道具を選びやすくなります。
+
+## スタンプの数を範囲に収める
+
+会場では、受付で希望された数だけスタンプを押します。受付のルールでは 0 個より少なくも、1 日 5 個より多くも押せません。そこで、希望が 0 未満なら 0、5 より大きければ 5 にそろえます。
+
+<Run src="course/week4/lecture/stamp-limit.cs" />
+
+`Math.Clamp(値, 下限, 上限)` は、範囲に入っている値をそのまま返します。範囲を外れた値は、近い方の端にそろえます。実行して、3 は 3 のまま、-2 は 0、8 は 5 になることを見てください。
+
+`requests` に 0 と 5 を追加すると、ちょうど端の値はそのまま返ります。上限を 4 に変更すると、今度は 5 も 4 になります。下限と上限の順番を逆にすると例外が起きるので、まず小さい方を書きます。
+
+範囲外をどう扱うかは、道具を呼ぶ前に決めます。多少の希望数のずれを受付で調整してよいなら `Clamp` が使えます。入場者数の欄に負の数が来たらエラーにしたいなら、`if` でおかしい入力を見つけて知らせます。どちらにするかは、その場の約束に合わせます。
+
+## 受付番号と重さの見た目をそろえる
+
+受付では、番号 7 を「007」と印刷すると、複数の番号を並べたときに探しやすくなります。材料の見本には重さを小数点以下 2 桁まで表示します。数の見た目を決める約束を **書式**（format）と呼びます。
+
+`$"..."` で書いた文字列では、波かっこの中に値を埋め込めます。この書き方は **文字列補間**（string interpolation）です。変数名のあとにコロンと書式を書くと、表示の形も指定できます。書き方の一覧は[文字列](../../get-started/05-strings/)で確認できます。
+
+<Run src="course/week4/lecture/sticker-label.cs" />
+
+`D3` は、整数を少なくとも 3 桁で表示します。7 は `007`、107 は `107`、1007 は `1007` です。先頭にゼロを補う書き方なので、長い番号の桁は落ちません。`F2` は、小数点以下を 2 桁で表示します。12.5 は `12.50` になります。
+
+`decimal` は、12.5 のような 10 進数の小数を扱う型です。`12.5m` の末尾の `m` は、その数を `decimal` として扱う目印です。ここでは、元の値は 12.5 のままで、表示する文字列だけを `12.50` に整えます。別の計算に `grams` を使っても、書式の指定は計算に影響しません。
+
+小数点をピリオドで書く地域も、コンマで書く地域もあります。.NET では、このような地域ごとの決まりを **カルチャ**（culture）と呼びます。`FormattableString.Invariant` に補間の式を渡すと、地域に左右されない決まりで文字列を作れます。この例では、どこで実行しても小数点を `.` と表示します。
+
+## 同じくじ引きを再現する
+
+受付で、星・月・雲のシールから 1 枚をくじで選びます。見た目には予測しにくい順番で数を取り出す道具が `Random` です。今回は、受付の表示を直したあとでも同じ結果で確認できるよう、くじの順番をあとから再現します。
+
+`new Random(42)` は、数を取り出す道具を一つ作ります。ここで渡す 42 は、数の並びを決める最初の値です。これを **シード**（seed）と呼びます。同じ .NET の実装で、同じシードから同じ順に呼ぶと、同じ数の並びを取り出せます。
+
+<Run src="course/week4/lecture/replay-draw.cs" />
+
+この例は、同じシードの道具を二つ作り、1 回ずつ同じ順番で呼びます。`Next(3)` が取り出すのは 0、1、2 のどれかです。上限の 3 は入らないので、3 個の要素がある[配列](../../control-flow/04-arrays/)から一つ選ぶのに使えます。
+
+取り出した順番どおりに、3 回とも「一致」と表示されます。`?` の前にある条件が成り立てば「一致」、成り立たなければ「不一致」と書く行です。実際の絵柄を見たければ、出力の行を `Console.WriteLine(designs[firstIndex]);` に変えてください。
+
+もう一つの書き方 `Next(1, 4)` では、下限の 1 は入り、上限の 4 は入りません。会場のように番号が 1 から始まる場合は、選べる最大番号に 1 を足して上限に渡せます。
+
+:::caution
+シードの指定は、ふつう繰り返しの前に 1 回だけ行います。毎回 `new Random(42)` を作ると、毎回最初の数から始まります。.NET の実装やバージョンを替えると、同じシードでも同じ数になるとは限りません。
+:::
+
+## JSON で届いた在庫を読む
+
+材料係から、台紙とリボンの残りが 1 行の文字で届きます。数字だけを `18,7` と送ると、どちらが台紙だったか思い出す必要があります。そこで、数に名前を付けて送ります。
+
+**JSON**（ジェイソン）は、数や文字列を決まった形で書き、プログラム同士で受け渡せるようにする書き方です。`{"paper": 18, "ribbon": 7}` では、外側の波かっこがひとまとまりを表します。引用符で囲んだ `"paper"` が項目名で、コロンの後ろの 18 がその値です。
+
+<Run src="course/week4/lecture/read-stock.cs" />
+
+C# で JSON の文字をそのまま書けるように、外側を引用符三つで囲みました。内側の引用符は JSON の一部です。この書き方は[文字列](../../get-started/05-strings/)の「生文字列リテラル」で詳しく扱っています。
+
+`System.Text.Json` は、JSON を扱う道具が入っている場所の名前です。こうした名前のまとまりを **名前空間**（namespace）と呼びます。ファイルの先頭に `using System.Text.Json;` と書くと、`JsonDocument` のような短い名前でその場所の道具を呼べます。
+
+まず `JsonDocument.Parse` に文字列を渡し、JSON の項目を取り出せる形にします。次に `RootElement` で、外側の波かっこが囲むまとまりを受け取ります。`GetProperty("paper")` で台紙の項目を選び、`GetInt32()` でその値を `int` として読み取ります。
+
+`using JsonDocument stock = ...;` の `using` は、その場所の処理を抜けたときに `stock` を片付ける指定です。同じ書き方を使って、[第6週](../week6/)では開いたファイルを片付けます。
+
+入力の文字が壊れていれば、`Parse` は `JsonException` を出します。外から届いた文字を読むときは、[例外](../../control-flow/07-exceptions/)で学んだ `try` と `catch` を使えます。文法が合っていても、`"paper"` が入っているとは限りません。
+
+名前があるかは `TryGetProperty`、値の種類は `ValueKind` で調べられます。値が数字だと分かってから `TryGetInt32` を使うと、整数として読めるかも調べられます。例の `paper` を `"18"` に変えると、数字を囲む引用符が付いたため、JSON では文字列になります。
+
+## 自分のパソコンで NuGet の道具を追加する
+
+ここまでは、.NET に最初から入っている道具を使いました。工作会で英語の案内を足すと、1 枚なら `bookmark`、3 枚なら `bookmarks` と単語の形が変わります。こうした規則を扱う道具は、他の人が公開したものを追加して使えます。
+
+**パッケージ**（package）は、追加して使えるように、プログラムとその情報をひとまとめにしたものです。**NuGet**（ニューゲット）は、.NET のパッケージを配り、必要なものを取り込むための仕組みです。ここでは英語の単語を整える `Humanizer.Core` を追加します。
+
+この手順はパソコンのターミナルで試します。ターミナルは、文字で命令を入力する画面です。[開発環境を用意する](../../get-started/02-setup/)の手順で .NET 10 SDK を入れ、インターネットにつながる環境で、これから作るフォルダーの置き場所を開きます。
+
+```bash
+dotnet new console --output StickerLabels
+cd StickerLabels
+dotnet package add Humanizer.Core --version 2.14.1
+```
+
+1 行目は、プログラムとその設定をまとめた **プロジェクト**（project）を作ります。2 行目はそのフォルダーに入る命令です。3 行目はパッケージを使う設定を追加し、実行に必要なものを取得します。`--version` は、ここで試した版を指定するための目印です。
+
+`StickerLabels` の中にできた `Program.cs` を開き、中身を次のコードに置き換えて保存します。`using Humanizer;` の行で、追加した道具を使えるようにします。
+
+```csharp
+using Humanizer;
+
+string item = "bookmark";
+Console.WriteLine($"1 {item}");
+Console.WriteLine($"3 {item.Pluralize(inputIsKnownToBeSingular: true)}");
+```
+
+`Pluralize` は「複数を表す形にする」という意味です。かっこの中の `inputIsKnownToBeSingular: true` では、元の単語が一つを表す形だと伝えています。同じフォルダーで `dotnet run` を実行すると、`1 bookmark`、`3 bookmarks` の順に出力されます。
+
+プロジェクトの設定を記録する `StickerLabels.csproj` を開くと、`Humanizer.Core` の名前と版を確認できます。パッケージを追加してよいか、名前や対応する .NET の版を確かめるときは、[NuGet Gallery の配布ページ](https://www.nuget.org/packages/Humanizer.Core/2.14.1)を見ます。
+
+今週の課題は標準ライブラリだけで解けます。まず、欲しい動きを短い文にします。それから道具を一つ選び、普通の値と範囲の端の値で試しましょう。
+
+## 今週の課題
+
+<WeekProblems week={4} />

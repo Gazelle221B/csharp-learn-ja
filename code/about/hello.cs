@@ -1,0 +1,1 @@
+Console.WriteLine("こんにちは、C#!");

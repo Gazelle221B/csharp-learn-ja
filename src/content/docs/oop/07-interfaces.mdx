@@ -1,0 +1,188 @@
+---
+title: インターフェース
+description: インターフェースの定義と実装、複数実装、既定の実装、IComparable や IEnumerable などよく使う標準のインターフェース、抽象クラスとの使い分けを学びます。
+tldr:
+  - '🎯 別々の型を同じ約束でまとめて扱える!'
+  - '💡 `interface` で約束を書き、実装は `public` に'
+  - '⚠️ 実装に `public` を付け忘れるとエラー'
+sidebar:
+  order: 7
+module:
+  minutes: 30
+  level: 中級
+  objectives:
+    - インターフェースを定義し、クラスに実装できる
+    - 1 つのクラスに複数のインターフェースを実装できる
+    - インターフェース型の変数や引数で、異なる型を同じように扱える
+    - IComparable<T> と IEnumerable<T> の役割を説明できる
+    - 抽象クラスとインターフェースを使い分けられる
+  prerequisites:
+    - "[多態性と抽象クラス](../06-polymorphism/)"
+references:
+  - title: "Microsoft Learn: インターフェイス - 複数の型の動作を定義する"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/fundamentals/types/interfaces
+  - title: "Microsoft Learn: IComparable<T> インターフェイス"
+    url: https://learn.microsoft.com/ja-jp/dotnet/api/system.icomparable-1?view=net-10.0
+  - title: "Microsoft Learn: IEnumerable<T> インターフェイス"
+    url: https://learn.microsoft.com/ja-jp/dotnet/api/system.collections.generic.ienumerable-1?view=net-10.0
+---
+import { Run, Exercise, Quiz, Summary } from '../../../components';
+
+USB の差込口は、機器の中身が何であっても「この形のものなら使える」と決めています。
+プログラムにも同じ考え方があり、それがインターフェース(interface)です。
+インターフェースは「このメソッドやプロパティを持っている」という約束を決めます。
+その約束に沿って、クラスに実際の処理を書くことを「インターフェースを実装する」と呼びます。
+継承関係のない型どうしを、同じ形で扱えるようになります。
+
+## インターフェースを定義して実装する
+
+インターフェースは `interface` キーワードで定義します。名前は `I` で始めるのが慣習です。
+メンバーは宣言だけを書き、アクセス修飾子は付けません(既定で `public` になります)。
+
+クラスがインターフェースを実装するには、クラス名の後ろに `: インターフェース名` と書き、約束されたメンバーを `public` で実装します。
+複数のインターフェースは、カンマで区切って並べます。
+
+<Run src="oop/07-interfaces/define.cs" />
+
+`Duck` は `IFlyable` と `ISwimmable` の両方を実装し、`Fish` は `ISwimmable` だけを実装しています。
+クラスの継承は 1 つの基底クラスしか選べませんが、インターフェースはいくつでも実装できます。
+
+:::caution
+インターフェースのメンバーを実装するときは、`public` を付けます。付けないと、`private` として扱われて約束を満たせず、コンパイルエラー(CS0535 または CS0737)になります。
+また、約束のメンバーを 1 つでも実装し忘れると、そのクラスはコンパイルできません。
+:::
+
+## インターフェース型の変数と引数
+
+インターフェースは型として使えます。そのインターフェースを実装していれば、どのクラスのインスタンスでも、その変数に代入できます。
+
+<Run src="oop/07-interfaces/variable.cs" />
+
+`Person` と `Robot` は、継承関係のないまったく別のクラスです。
+それでも `INamed` を実装しているので、`List<INamed>` にまとめて入れられ、`Greet` メソッドにも渡せます。
+呼び出す側は `DisplayName` があることだけを知っていれば足り、具体的なクラスを知る必要はありません。
+これが、前のモジュールで見た多態性を、継承なしで実現する方法です。
+
+インターフェース型の変数からは、そのインターフェースに宣言されたメンバーだけが見えます。
+`Duck` を `IFlyable` の変数に入れると `Swim()` は呼べません。必要なら型パターン(`is ISwimmable s`)で判定します。
+
+## 既定の実装
+
+インターフェースのメソッドには、共通で使う処理も書けます。
+これを既定の実装(default implementation)と呼びます。
+クラスはその処理をそのまま使えますし、同じメソッドを自分で書いて動作を変えることもできます。
+
+<Run src="oop/07-interfaces/default.cs" />
+
+`Warn` は `ILogger` の既定の実装があるので、`PlainLogger` は `Log` だけ書けば動きます。
+`TaggedLogger` は `Warn` を自分で実装して、既定の動作を置き換えています。
+
+既定の実装は、すでに公開したインターフェースに後からメンバーを足すときに役立ちます。
+既存の実装クラスを壊さずに、新しいメンバーを追加できるからです。
+
+:::note
+例の `Warn` は、`ILogger` の約束にある `Log` を呼びます。
+`PlainLogger` に `Warn` を書き足さずに使うときは、`ILogger plain` として呼びます。
+`PlainLogger plain` と宣言すると、`Warn` は呼べません。
+`PlainLogger` のように、`new` で作れる具体的なクラスの型を具象型と呼びます。
+:::
+
+## よく使う標準のインターフェース
+
+.NET の標準ライブラリには、多くのインターフェースがあります。ここでは、並べ替えと列挙に使う 2 つを紹介します。
+
+名前の `<T>` は、使うときに型名を入れる場所です。
+たとえば `IComparable<Word>` なら、`Word` 同士の並べ方を決めます。
+この書き方は、次の[ジェネリック](../08-generics/)で詳しく学びます。
+
+### IComparable&lt;T&gt;
+
+自分で作ったクラスに「並べ替えの順序」を教えるインターフェースです。`CompareTo` を実装します。
+自分が先なら負の数、同じなら 0、後なら正の数を返します。実装すると、`List<T>.Sort()` が使えるようになります。
+
+<Run src="oop/07-interfaces/comparable.cs" />
+
+点数の高い順に並ぶように、比較の左右を入れ替えて `other.Score.CompareTo(Score)` としています。
+
+### IEnumerable&lt;T&gt;
+
+「要素を 1 つずつ取り出せる」ことを表すインターフェースです。配列、`List<T>`、`HashSet<T>` などが実装しています。
+このように要素を順番に取り出す操作を、列挙と呼びます。
+このインターフェースを実装すると、`foreach` で要素を取り出せます。
+引数を `IEnumerable<int>` にすると、整数の配列も `List<int>` も受け取れます。
+
+<Run src="oop/07-interfaces/enumerable.cs" />
+
+`HashSet` は重複した値を持たないので、`6` が 1 つだけ数えられ、合計が 13 になります。
+
+使い終わったファイルなどを閉じるときも、標準のインターフェースを使います。
+使い方は[リソースの破棄](../../async-and-resources/01-dispose-and-using/)で学びます。
+
+## 抽象クラスとの使い分け
+
+抽象クラスもインターフェースも、共通の操作を決め、実際の処理を使う側のクラスに任せられます。
+
+| 観点 | 抽象クラス | インターフェース |
+|---|---|---|
+| 継承・実装できる数 | 1 つだけ | いくつでも |
+| フィールドや状態 | 持てる | 持てない |
+| コンストラクター | 持てる | 持てない |
+| 表すもの | 「〜の一種」(共通の土台) | 「〜ができる」(能力・約束) |
+
+目安は次のとおりです。
+
+- 共通のフィールドや処理を共有したい、同じ系統の型をまとめたい → 抽象クラス。
+- 無関係な型に、同じ「できること」を持たせたい → インターフェース。
+- 迷ったら、まずインターフェースで考える。後から抽象クラスと組み合わせることもできます。
+
+## 演習
+
+<Exercise id="oop07-ex1" title="あいさつのインターフェース" starter="oop/07-interfaces/ex1.starter.cs" solution="oop/07-interfaces/ex1.cs" hints={["`$\"こんにちは、{name} さん\"` のように、補間文字列で name を埋め込みます。", "戻り値の型は string です。2 つのクラスでそれぞれ別の文字列を返します。"]}>
+`IGreeter` を実装した 2 つのクラスの `Greet` メソッドを完成させ、次のように表示してください。
+
+```text
+こんにちは、Ken さん
+Hello, Ken!
+```
+</Exercise>
+
+<Exercise id="oop07-ex2" title="複数のインターフェースを実装する" starter="oop/07-interfaces/ex2.starter.cs" solution="oop/07-interfaces/ex2.cs" hints={["class Smartphone(string model) : ICamera, IPhone のように、カンマで区切って書きます。", "TakePhoto と Dial は public を付けて実装します。プライマリコンストラクターの model が使えます。"]}>
+`Smartphone` に `ICamera` と `IPhone` の両方を実装し、次のように表示してください。コメントアウトされた 4 行も有効にします。
+
+```text
+Pixel で撮影
+Pixel から 0120 に発信
+```
+</Exercise>
+
+<Exercise id="oop07-ex3" title="文字数で並べ替える" starter="oop/07-interfaces/ex3.starter.cs" solution="oop/07-interfaces/ex3.cs" hints={["class Word(string text) : IComparable<Word> と書き、public int CompareTo(Word? other) を実装します。", "Text.Length.CompareTo(other.Text.Length) で、文字数を比べられます。other が null の場合も考えます。"]}>
+`Word` クラスに `IComparable<Word>` を実装し、`Sort()` で文字数の短い順に並べてください。
+
+```text
+fig
+kiwi
+banana
+cherry
+```
+</Exercise>
+
+## 知識チェック
+
+<Quiz id="oop07-quiz" questions={[
+  { q: "インターフェースを実装するクラスについて、正しい説明はどれですか。", choices: ["基底クラスと同じく、1 つしか実装できない", "複数のインターフェースを実装できる", "インターフェースのメンバーをすべて `private` にしなければならない", "インターフェースは `new` でインスタンスを作れる"], answer: 1, explain: "インターフェースはカンマで区切っていくつでも実装できます。実装するメンバーは `public` にします。インターフェース自体は `new` できません。" },
+  { q: "`Person` と `Robot` が継承関係にないとき、同じ `List<INamed>` に入れる条件はどれですか。", choices: ["両方が同じ基底クラスを持つこと", "両方が `INamed` を実装していること", "両方が `abstract` であること", "両方が同じファイルに書かれていること"], answer: 1, explain: "どちらも `DisplayName` を持つという `INamed` の約束を満たすので、同じリストに入れられます。基底クラスやファイルが同じでも、約束を満たすとは限りません。`abstract` かどうかも条件にはなりません。" },
+  { q: "`List<T>.Sort()` で、自作クラスの要素を並べ替えられるようにするために実装するものはどれですか。", choices: ["`ILogger`", "`IEnumerable<T>`", "`IComparable<T>`", "`INamed`"], answer: 2, explain: "`IComparable<T>` の `CompareTo` で並べ替えの順序を決めます。`IEnumerable<T>` は要素を取り出す約束です。`ILogger` はメッセージを記録し、`INamed` は表示名を取り出すために作りました。" },
+  { q: "インターフェースが持てないものはどれですか。", choices: ["メソッドの宣言", "プロパティの宣言", "既定の実装", "インスタンスのフィールド"], answer: 3, explain: "インターフェースは状態(フィールド)を持てません。メソッドやプロパティの宣言、既定の実装は書けます。" },
+  { q: "共通のフィールドや処理を共有する、同じ系統のクラスの土台を作りたいとき、まず考えるべきなのはどれですか。", choices: ["インターフェース", "抽象クラス", "`static` クラス", "`sealed` クラス"], answer: 1, explain: "フィールドやコンストラクターを持てるのは抽象クラスです。インターフェースは状態を持てないため、「できること」の約束に向いています。" }
+]} />
+
+## まとめ
+
+<Summary>
+- インターフェースは「持つべきメンバー」の約束で、`interface` で定義し、`: IName` で実装する。
+- 1 つのクラスに複数のインターフェースを実装できる。実装するメンバーは `public` にする。
+- インターフェース型の変数・引数を使うと、継承関係のない型を同じように扱える。
+- 既定の実装により、既存のクラスを壊さずにメンバーを追加できる。
+- `IComparable<T>` は並べ替え、`IEnumerable<T>` は列挙に使う。
+- 共通の状態や処理を共有するなら抽象クラス、能力や約束を表すならインターフェース。
+</Summary>

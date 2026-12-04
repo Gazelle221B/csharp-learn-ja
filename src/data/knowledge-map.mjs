@@ -1,0 +1,165 @@
+/**
+ * A place can contain both a learning-path lesson and course pages.
+ * Page IDs use content collection IDs, without the trailing /index.
+ * Completion is calculated by the caller using only its active column.
+ * @typedef {{ id: string, label: string, term: string, pages: string[], url?: string }} MapNode
+ * @typedef {{ id: string, label: string, nodes: MapNode[] }} MapRegion
+ */
+
+const courseProblems = [
+  ['umbrella-tag', 'snack-count', 'notice-marks', 'bathhouse-cleaning'],
+  ['rooftop-entry', 'plant-sign', 'craft-fee', 'book-cover'],
+  ['stamp-trail', 'return-cart', 'lost-board', 'snack-votes'],
+  ['plant-pots', 'lunch-shelf', 'festival-seats', 'lantern-donations'],
+  ['blue-ink', 'mosaic-sheets', 'locker-ticket', 'corner-draw', 'stock-json'],
+  ['badge-check', 'tea-price', 'label-check', 'locker-check', 'bag-suite'],
+  ['guest-list', 'lantern-total', 'notice-copy', 'shelf-restock', 'booth-report'],
+  ['stamp-code', 'shelf-card', 'notice-spaces', 'snack-note', 'departure-clock'],
+  ['reading-card', 'seed-tray', 'supply-box', 'exhibit-ticket', 'picnic-plan'],
+  ['snack-budget', 'loan-board', 'step-summary', 'parcel-sorting', 'book-reservations'],
+];
+
+/** @param {number} week @param {string[]} [problems] */
+function course(week, problems = courseProblems[week]) {
+  return [`course/week${week}`, ...problems.map((name) => `course/week${week}/${name}`)];
+}
+
+/** @type {MapRegion[]} */
+export const knowledgeMap = [
+  {
+    id: 'foundations', label: '土台', nodes: [
+      { id: 'run', label: 'プログラムを動かす', term: 'Hello World・実行の準備', pages: [
+        'get-started/01-what-is-csharp', 'get-started/02-setup', 'get-started/03-hello-world', ...course(0, []),
+      ] },
+      { id: 'variables', label: '値をしまう', term: '変数と型', pages: [
+        'get-started/04-variables-and-types', ...course(0, ['snack-count']),
+      ] },
+      { id: 'strings', label: '文字を扱う', term: '文字列', pages: [
+        'get-started/05-strings', ...course(0, ['umbrella-tag', 'notice-marks']),
+      ] },
+      { id: 'operators', label: '計算と変換', term: '演算子・型変換', pages: [
+        'get-started/06-operators', 'get-started/07-type-conversion', ...course(0, ['snack-count', 'bathhouse-cleaning']),
+      ] },
+    ],
+  },
+  {
+    id: 'flow', label: '流れを作る', nodes: [
+      { id: 'branches', label: '条件で分ける', term: 'if・switch', pages: [
+        'control-flow/01-if', 'control-flow/02-switch', ...course(1),
+      ] },
+      { id: 'loops', label: 'くり返す', term: 'ループ', pages: ['control-flow/03-loops', ...course(2)] },
+      { id: 'collections', label: 'まとめて持つ', term: '配列・コレクション', pages: [
+        'control-flow/04-arrays', 'control-flow/05-collections', ...course(2, ['return-cart', 'lost-board', 'snack-votes']),
+      ] },
+      { id: 'methods', label: '名前を付けてまとめる', term: 'メソッド', pages: [
+        'control-flow/06-methods', ...course(0, ['snack-count', 'bathhouse-cleaning']),
+      ] },
+      { id: 'exceptions', label: '失敗に備える', term: '例外', pages: ['control-flow/07-exceptions', ...course(3)] },
+    ],
+  },
+  {
+    id: 'tools', label: '道具と外の世界', nodes: [
+      { id: 'libraries', label: '用意された道具を使う', term: '標準ライブラリ', pages: course(4) },
+      { id: 'tests', label: '正しく動くか確かめる', term: 'テスト', pages: course(5) },
+      { id: 'files', label: 'ファイルを読み書きする', term: 'ファイル入出力', pages: course(6) },
+      { id: 'regex', label: '文字の形を調べる', term: '正規表現', pages: course(7) },
+    ],
+  },
+  {
+    id: 'design', label: '部品を設計する', nodes: [
+      { id: 'classes', label: '設計図とモノ', term: 'クラス', pages: [
+        'oop/01-classes', ...course(8, ['reading-card', 'seed-tray', 'exhibit-ticket']),
+      ] },
+      { id: 'constructors', label: '作るときの準備', term: 'コンストラクター', pages: [
+        'oop/02-constructors', ...course(8, ['reading-card', 'seed-tray']),
+      ] },
+      { id: 'properties', label: '値を守る入り口', term: 'プロパティ', pages: [
+        'oop/03-properties', ...course(8, ['reading-card', 'seed-tray']),
+      ] },
+      { id: 'static', label: 'みんなで共有', term: 'static', pages: ['oop/04-static', ...course(8, ['supply-box'])] },
+      { id: 'inheritance', label: '引き継ぐ', term: '継承', pages: ['oop/05-inheritance', ...course(8, ['exhibit-ticket'])] },
+      { id: 'polymorphism', label: '種類ごとに動きを変える', term: 'ポリモーフィズム', pages: [
+        'oop/06-polymorphism', ...course(8, ['exhibit-ticket']),
+      ] },
+      { id: 'interfaces', label: '約束をそろえる', term: 'インターフェース', pages: ['oop/07-interfaces'] },
+      { id: 'generics', label: '中身の型を後で決める', term: 'ジェネリック', pages: ['oop/08-generics'] },
+      { id: 'namespaces', label: '名前の住所', term: '名前空間', pages: ['oop/09-namespaces'] },
+    ],
+  },
+  {
+    id: 'types', label: '型をもっと知る', nodes: [
+      { id: 'value-reference', label: 'コピーと共有', term: '値型と参照型', pages: ['types/01-value-and-reference'] },
+      { id: 'enums', label: '選択肢に名前', term: '列挙型', pages: [
+        'types/02-enums', ...course(9, ['loan-board', 'book-reservations']),
+      ] },
+      { id: 'nullable', label: '「ない」を扱う', term: 'null 許容', pages: ['types/03-nullable'] },
+      { id: 'tuples', label: 'まとめて返す', term: 'タプル', pages: ['types/04-tuples'] },
+      { id: 'records', label: 'データ用の型', term: 'レコード', pages: ['types/05-records', ...course(8, ['picnic-plan'])] },
+      { id: 'patterns', label: '形で分ける', term: 'パターンマッチング', pages: [
+        'types/06-pattern-matching', ...course(9, ['loan-board', 'parcel-sorting']),
+      ] },
+      { id: 'equality', label: '等しさと演算子', term: '等値と演算子', pages: ['types/07-equality-and-operators'] },
+    ],
+  },
+  {
+    id: 'data', label: 'データを加工する', nodes: [
+      { id: 'delegates', label: '処理を値として渡す', term: 'デリゲートとラムダ式', pages: [
+        'functional-and-linq/01-delegates-and-lambdas', ...course(9, ['snack-budget', 'step-summary', 'book-reservations']),
+      ] },
+      { id: 'events', label: '知らせる仕組み', term: 'イベント', pages: ['functional-and-linq/02-events'] },
+      { id: 'extensions', label: '後から機能を足す', term: '拡張メソッド', pages: ['functional-and-linq/03-extension-methods'] },
+      { id: 'iterators', label: '1つずつ取り出す', term: 'イテレーター', pages: ['functional-and-linq/04-iterators'] },
+      { id: 'linq', label: '一覧を絞る・並べる・集める', term: 'LINQ', pages: [
+        'functional-and-linq/05-linq-basics', 'functional-and-linq/06-linq-advanced',
+        ...course(9, ['snack-budget', 'step-summary', 'book-reservations']),
+      ] },
+    ],
+  },
+  {
+    id: 'resources', label: '待つ・片付ける', nodes: [
+      { id: 'dispose', label: '使い終わったら片付ける', term: 'using と Dispose', pages: [
+        'async-and-resources/01-dispose-and-using', ...course(6, []),
+      ] },
+      { id: 'async', label: '待ち時間のある処理', term: 'async と await', pages: [
+        'async-and-resources/02-async-await', ...course(9, ['book-reservations']),
+      ] },
+      { id: 'streams', label: '少しずつ届く・途中でやめる', term: '非同期ストリームとキャンセル', pages: [
+        'async-and-resources/03-async-streams-and-cancellation',
+      ] },
+    ],
+  },
+  {
+    id: 'unity', label: 'Unity で動かす', nodes: [
+      { id: 'gameobjects', label: '物とスクリプト', term: 'GameObject とコンポーネント', pages: ['unity/basics/01-game-objects-and-scripts'] },
+      { id: 'graphs', label: '点を並べてグラフにする', term: 'プレハブと繰り返し', pages: ['unity/basics/02-building-a-graph'] },
+      { id: 'surfaces', label: '形を切り替える', term: '数式の曲面', pages: ['unity/basics/03-mathematical-surfaces'] },
+      { id: 'performance', label: '速さを測る', term: '性能の計測', pages: ['unity/basics/04-measuring-performance'] },
+      { id: 'gpu', label: 'GPU に任せる', term: 'コンピュートシェーダー', pages: ['unity/basics/05-compute-shaders'] },
+      { id: 'jobs', label: '同時に動かす', term: 'Job System と Burst', pages: ['unity/basics/06-jobs'] },
+      { id: 'variety', label: '自然なばらつき', term: 'フラクタル', pages: ['unity/basics/07-organic-variety'] },
+    ],
+  },
+  {
+    id: 'beyond', label: 'この先の世界', nodes: [
+      // These official documentation URLs returned HTTP 200 with curl -L on 2026-12-04.
+      { id: 'web', label: 'Web のアプリ', term: 'ASP.NET Core', pages: [], url: 'https://learn.microsoft.com/ja-jp/aspnet/core/?view=aspnetcore-10.0' },
+      { id: 'apps', label: '画面のあるアプリ', term: '.NET MAUI', pages: [], url: 'https://learn.microsoft.com/ja-jp/dotnet/maui/' },
+      { id: 'database', label: 'データをためる', term: 'Entity Framework Core', pages: [], url: 'https://learn.microsoft.com/ja-jp/ef/core/' },
+      { id: 'automation', label: '自動で動きを確かめる', term: 'xUnit', pages: [], url: 'https://learn.microsoft.com/ja-jp/dotnet/core/testing/unit-testing-csharp-with-xunit' },
+      { id: 'packages', label: '部品を配る', term: 'NuGet', pages: [], url: 'https://learn.microsoft.com/ja-jp/nuget/' },
+      { id: 'more-unity', label: 'Unity の続き', term: '物理・入力・UI', pages: [], url: 'https://docs.unity.com/en-us/engine/6000.0/manual' },
+    ],
+  },
+];
+
+/** Read the shared map data from an AI helper or another feature. */
+export function getKnowledgeMap() {
+  return knowledgeMap;
+}
+
+/** @param {string} pageId */
+export function getPageLocations(pageId) {
+  return knowledgeMap.flatMap((region) => region.nodes
+    .filter((node) => node.pages.includes(pageId))
+    .map((node) => ({ regionId: region.id, regionLabel: region.label, ...node })));
+}

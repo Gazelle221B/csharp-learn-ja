@@ -1,0 +1,179 @@
+---
+title: 型変換
+description: 暗黙と明示の型変換、桁あふれ、Parse と TryParse、double の誤差と decimal の使い分けを学びます。
+tldr:
+  - '🎯 入力の文字を数に変えて計算できる!'
+  - '💡 失敗しうる入力は`int.TryParse`'
+  - '⚠️ `double`の`==`比較に注意'
+sidebar:
+  order: 7
+module:
+  minutes: 30
+  level: 初級
+  objectives:
+    - 暗黙の変換と明示的な変換(キャスト)を使い分けられる
+    - 桁あふれが起きる場合と checked の役割を説明できる
+    - int.Parse と int.TryParse を状況に応じて選べる
+    - double の誤差と decimal の使いどころを説明できる
+  prerequisites:
+    - "[変数と型](../04-variables-and-types/)"
+    - "[演算子](../06-operators/)"
+references:
+  - title: "Microsoft Learn: 組み込みの数値変換 (C# リファレンス)"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/builtin-types/numeric-conversions
+  - title: "Microsoft Learn: checked および unchecked ステートメント (C# 言語リファレンス)"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/statements/checked-and-unchecked
+  - title: "Microsoft Learn: .NET での数値文字列の解析"
+    url: https://learn.microsoft.com/ja-jp/dotnet/standard/base-types/parsing-numeric
+---
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+
+入力は文字列で届き、計算は数値で行います。整数を小数に直したいときも、小数を整数に丸めたいときもあります。
+このモジュールでは、型を変えるときに何が起き、どこでつまずきやすいのかを学びます。ここまでの「はじめての C#」の総仕上げです。
+
+## 暗黙の変換とキャスト
+値を別の型で扱える形に直すことを **型変換** と呼びます。
+例えば、整数の 5 を `double` の 5.0 として扱う場合です。
+`int` から `double` のように、自動で行われるものを **暗黙の変換** と呼びます。
+自分で `(int)` などの型名を書く変換を **明示的な変換**、または **キャスト** と呼びます。
+
+<Run src="get-started/07-type-conversion/implicit.cs" />
+
+`int` から `long` や `double` への変換は、値が欠けないので暗黙に行われます。
+
+計算の途中で `int` と `double` が混ざると、`double` にそろえて計算します。
+- `5 / 2` は `int` どうしなので 2(切り捨て)。
+- `5 / 2.0` は `double` に合わせて 2.5。
+- `5 / 2 * 1.0` は、先に `5 / 2` が 2 になってから `1.0` を掛けるので、結果は 2 です。**小数にしたいときは、割り算の前** に変換します。
+
+逆向き(`double` から `int` など)は、小数部が欠けるので、`(int)` のように型名をかっこで書きます。
+小数を整数へキャストすると、小数点より後を取り除きます。
+`(int)3.99` は 3、`(int)-3.99` は -3 です。
+これを小数部の **切り捨て** と呼びます。丸め方を変えたいときは `Math.Round` などを使います。
+`(double)7 / 2` は、キャストが `/` より先に効くので 3.5 になります。
+
+:::caution
+`int n = 3.5;` はコンパイルエラーです。`double` から `int` へは暗黙に変換できないので、`(int)` を付けるか、`double` の変数に入れてください。
+:::
+
+## 桁あふれと checked
+整数の型には、入る値の範囲があります。`int` は約 -21 億から約 21 億までです。範囲を超えると **桁あふれ**(オーバーフロー)が起きます。
+
+<Run src="get-started/07-type-conversion/overflow.cs" />
+
+`int.MaxValue` は、`int` に入る最大の整数です。
+`unchecked(…)` で囲むと、その中では桁あふれが起きても計算を続けます。
+最大値に 1 を足すと、結果は最小値に一周して戻ります。
+
+`checked(…)` で囲むと、結果が型の範囲を超えていないか調べます。
+例の `nearMax + 1` は範囲に収まるので、最大値が表示されます。
+`checked(max + 1)` に変えると、計算を続けられないという知らせが出ます。
+この知らせを **例外** と呼びます。桁あふれの場合は `OverflowException` です。
+知らせを受け取って対処する書き方は、[例外処理](../../control-flow/07-exceptions/) で学びます。
+
+キャストにも同じことが起きます。`byte` は 0〜255 の整数を入れる型です。
+例では、変数 `big` の 300 を `(byte)big` で変換すると、44 になります。
+256 ずつ一周するためです。定数 `(byte)300` はコンパイルエラーです。
+
+上限の近くで 1 を足すと、ビット列はどう変わるでしょうか。型ごとの桁数と桁あふれの関係を確認します。
+
+<Viz id="int-bits" caption="整数の桁数と桁あふれ" />
+
+## 文字列を数値に変える
+`Console.ReadLine()` は文字列を返します。計算するには、数値に変えなければなりません。
+
+<Run src="get-started/07-type-conversion/parse.cs" />
+
+方法は 2 つあります。
+
+- **`int.Parse(s)`**: 文字列を整数に直します。`"123"` なら整数の 123 になります。数字の書き方が正しくなければ、例外 `FormatException` が出ます。
+- **`int.TryParse(s, out int n)`**: 成功したら `true`、失敗したら `false` になります。変換した整数は `n` に入ります。失敗しても例外にならず、`n` は 0 になります。
+
+`out` は、メソッドに結果を入れてもらう変数を指定する書き方です。
+このように、呼び出す際にかっこの中へ渡す値や変数を **引数** と呼びます。
+入力が正しいとは限らない場合は、`TryParse` を使います。
+例では、成功したかどうかと、変換した値を横に並べています。
+`"456"` は `True 456` になり、`"12x"` は `False 0` になります。
+`out var value` のように書くと、型推論にまかせることもできます。
+
+逆に、数値から文字列にするのは `ToString()` です。文字列補間の `$"{x}"` も、内部で同じことをしています。
+
+## double の誤差と decimal
+`double` は 2 進数で小数を表すため、`0.1` のような 10 進数の小数を **正確には表せません**。計算を重ねると、小さな誤差が出ます。
+
+<Run src="get-started/07-type-conversion/decimal.cs" />
+
+`0.1 + 0.2` は、`0.3` と等しくなりません(`0.30000000000000004`)。そのため、`double` の値を `==` で比べるのは避けます。
+例では、差が `-0.000000001` と `0.000000001` の間に収まるかを調べます。
+この範囲に入れば、2 つの値は十分に近いと考えます。
+金額のように、誤差を許せない値には `decimal` を使います。
+
+- 科学計算、座標、ほとんどの用途: `double`(速くて、範囲が広い)。
+- 金額、数量など、10 進数の桁がそのまま意味を持つ値: `decimal`。
+
+`double` と `decimal` を混ぜた計算はコンパイルエラーなので、必要なら `(decimal)` で明示的に変換します。
+
+:::note
+`decimal` は計算が遅く、範囲も `double` より狭いので、何にでも使うものではありません。「お金には decimal」と覚えておけば十分です。
+:::
+
+小数もビット列で表されます。図の **符号** は、正と負の区別です。
+例えば、1.5 に 2 を 3 回掛けると 12 です。
+このように表すとき、1.5 の部分を **仮数**、3 の部分を **指数** と呼びます。
+指数を負の数にすると、2 で割って小さな数を表せます。
+0.1 の表現と計算結果を見て、`double` に誤差が生じる理由を確かめます。
+
+<Viz id="double-bits" caption="double の符号・指数・仮数と小数の誤差" />
+
+## 演習
+
+<Exercise id="gs-07-ex1" title="整数の割り算を小数で求める" starter="get-started/07-type-conversion/ex1.starter.cs" solution="get-started/07-type-conversion/ex1.cs" hints={["`total / people` のままだと整数の割り算で 3 になります。", "割られる側を `(double)total` と変換してから割ります。"]}>
+`total`(7)を `people`(2)で割った値を、小数のまま表示してください。
+
+```text
+3.5
+```
+</Exercise>
+
+<Exercise id="gs-07-ex2" title="2 つの数を読んで合計する" starter="get-started/07-type-conversion/ex2.starter.cs" solution="get-started/07-type-conversion/ex2.cs" hints={["`ReadLine` で読んだ文字列を、1 行ずつ `int.TryParse` に渡します。", "今回は入力が必ず整数なので、`out` で受け取った 2 つの値を足します。"]}>
+標準入力から文字列を 2 行読み、`int.TryParse` で整数に直して合計してください。
+各行には必ず整数が入り、合計は `int` の範囲内です。
+1 行目が `120`、2 行目が `35` のとき、出力は次のとおりです。
+
+```text
+合計: 155
+```
+</Exercise>
+
+<Exercise id="gs-07-ex3" title="整数に変換できたか表示する" starter="get-started/07-type-conversion/ex3.starter.cs" solution="get-started/07-type-conversion/ex3.cs" hints={["2 つの文字列を、それぞれ `int.TryParse` に渡します。", "成功したかどうかは `bool` の変数へ、整数の結果は `out` で受け取ります。"]}>
+`first` と `second` を `int.TryParse` で整数に変換してください。
+変換できたかどうかと整数の結果を、半角の空白 1 つでつないで表示します。
+`first` の結果を 1 行目に、`second` の結果を 2 行目に表示してください。
+
+```text
+True 10
+False 0
+```
+</Exercise>
+
+## 知識チェック
+
+<Quiz id="gs-07-quiz" questions={[
+  { q: "`int n = (int)3.99;` のあとの `n` の値はどれですか。", choices: ["3", "4", "3.99"], answer: 0, explain: "キャストは小数部を切り捨てます。四捨五入すると 4 ですが、キャストはそうしません。`int` に小数は入らないので 3.99 にはなりません。" },
+  { q: "`double d = 7 / 2;` の `d` の値はどれですか。", choices: ["3.5", "3", "4"], answer: 1, explain: "`7 / 2` は整数どうしの割り算で 3 になり、そのあと `double` に変換されて 3(3.0)です。3.5 にしたいときは `7 / 2.0` とします。" },
+  { q: "`max` が `int.MaxValue` のとき、`unchecked(max + 1)` の結果はどうなりますか。", choices: ["例外が出る", "コンパイルエラーになる", "最小値に一周する"], answer: 2, explain: "`unchecked` では桁あふれが起きると値が一周します。`checked` なら、桁あふれを例外で知らせます。" },
+  { q: "`int.TryParse(\"abc\", out int n)` について正しいものはどれですか。", choices: ["`false` を返し、`n` は 0 になる", "`FormatException` が出る", "`true` を返し、`n` は 0 になる"], answer: 0, explain: "`TryParse` は失敗しても例外を出さず、false を返します。そのとき `out` の値は 0 です。例外が出るのは `Parse` のほうです。" },
+  { q: "`0.1 + 0.2 == 0.3`(`double` の場合)は、どうなりますか。", choices: ["true", "false", "コンパイルエラー"], answer: 1, explain: "`double` では 0.1 や 0.2 を、近い値に置き換えて保存します。そのため、合計は `0.30000000000000004` で、`0.3` と等しくなりません。`decimal` なら true です。" }
+]} />
+
+## まとめ
+
+<Summary>
+- `int` から `double` へは自動で変換されます。小数を整数へ変えるときは `(int)x` と書き、小数部を切り捨てます。
+- 整数どうしの割り算は整数になるので、小数にしたいときは割る前に変換します。
+- `unchecked` では桁あふれで値が一周します。`checked` は例外で知らせます。
+- 入力の変換は、失敗しうるなら `TryParse` を使い、`Parse` は必ず正しい場合に限ります。
+- `double` は誤差を含むので `==` で比べず、金額には `decimal` を使います。
+</Summary>
+
+「はじめての C#」はここまでです。次は、条件分岐や繰り返しなど、プログラムの流れを制御する方法を学びます。→ [条件分岐 if](../../control-flow/01-if/)

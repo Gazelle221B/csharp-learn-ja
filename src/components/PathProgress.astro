@@ -1,0 +1,40 @@
+---
+import { getCollection } from 'astro:content';
+import { problemId } from '../lib/course';
+
+interface Props { path: string }
+const { path } = Astro.props;
+const isCourse = path === 'course';
+const entries = await getCollection('docs', ({ id, data }) =>
+  id.startsWith(`${path}/`) && (isCourse ? !!data.problem : !!data.module) && (!data.draft || import.meta.env.DEV)
+);
+const slugs = entries.map((entry) => isCourse ? problemId(entry) : entry.id);
+const unit = isCourse ? '課題クリア' : 'モジュール完了';
+---
+<div class="path-progress" data-slugs={JSON.stringify(slugs)} data-progress-type={isCourse ? 'problems' : 'modules'} data-progress-unit={unit}>
+  <p data-progress-label>{slugs.length ? `0 / ${slugs.length} ${unit}` : `公開済みの${isCourse ? '課題' : 'モジュール'}はありません`}</p>
+  <progress aria-label={isCourse ? 'C# 入門コースの進捗' : '学習パスの進捗'} max={slugs.length || 1} value="0"></progress>
+</div>
+<script>
+  import { onProgressChange, readProgress } from '../lib/progress';
+
+  const bars = Array.from(document.querySelectorAll<HTMLElement>('.path-progress'), (element) => ({
+    slugs: JSON.parse(element.dataset.slugs!) as string[],
+    type: element.dataset.progressType as 'modules' | 'problems',
+    unit: element.dataset.progressUnit!,
+    label: element.querySelector('[data-progress-label]')!,
+    bar: element.querySelector('progress')!,
+  }));
+
+  const update = () => {
+    const progress = readProgress();
+    for (const { slugs, type, unit, label, bar } of bars) {
+      if (!slugs.length) continue;
+      const completed = slugs.filter((slug) => progress[type][slug] === true).length;
+      label.textContent = `${completed} / ${slugs.length} ${unit}`;
+      bar.value = completed;
+    }
+  };
+  update();
+  onProgressChange(update);
+</script>

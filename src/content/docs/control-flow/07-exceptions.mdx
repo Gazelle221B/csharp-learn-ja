@@ -1,0 +1,239 @@
+---
+title: 例外処理
+description: 実行時エラーである例外を try / catch / finally で受け止める方法と、throw、when フィルター、例外型の選び方、例外を使うべき場面を学びます。
+tldr:
+  - '🎯 例外を`try`/`catch`で受け止められる!'
+  - '💡 `finally`は例外の有無にかかわらず必ず実行される'
+  - '⚠️ 再スローは`throw;`、`throw ex;`は避ける'
+sidebar:
+  order: 7
+module:
+  minutes: 30
+  level: 初級
+  objectives:
+    - 例外とは何かを説明し、try / catch で受け止められる
+    - 例外の種類ごとに catch を書き分け、when で絞り込める
+    - finally で後片付けを確実に実行できる
+    - throw で例外を発生させ、throw; で再スローできる
+    - 例外を使う場面と TryParse などを使う場面を区別できる
+  prerequisites:
+    - "[メソッド](../06-methods/)"
+    - "[型変換](../../get-started/07-type-conversion/)"
+references:
+  - title: "Microsoft Learn: 例外と例外処理"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/fundamentals/exceptions/
+  - title: "Microsoft Learn: 例外処理ステートメント - throw、try-catch、try-finally、try-catch-finally"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/statements/exception-handling-statements
+  - title: "Microsoft Learn: 例外のベスト プラクティス"
+    url: https://learn.microsoft.com/ja-jp/dotnet/standard/exceptions/best-practices-for-exceptions
+---
+import { Run, Exercise, Quiz, Summary } from '../../../components';
+
+`int.Parse("abc")` は、整数にできない文字を数値に変えようとしています。
+こうした問題が起きると、プログラムは**例外**（exception）を発生させます。
+その行から先の処理は中断されます。配列の範囲外を読もうとした場合も同様です。
+例外は、「受け止めて、続きを実行できるようにする」ことができます。このモジュールでは、例外の受け止め方と、自分で例外を発生させる方法を学びます。
+
+## 例外とは
+
+例外には、「何が起きたか」という種類や、説明文がまとめられています。
+このように情報をひとまとめにして扱うものを**オブジェクト**と呼びます。
+たとえば `int.Parse("abc")` は、数値の書き方が合わないことを例外で知らせます。
+誰も受け止めなければ、プログラムは異常終了し、エラーメッセージが表示されます。
+
+よく出会う例外を挙げます。
+
+| 例外 | 起きる場面 |
+|---|---|
+| `FormatException` | `int.Parse("abc")` のように、形式が合わない |
+| `OverflowException` | 値が型の範囲に収まらない |
+| `DivideByZeroException` | 整数を 0 で割った |
+| `IndexOutOfRangeException` | 配列の範囲外の添字にアクセスした |
+| `ArgumentException` | メソッドの引数が不正 |
+| `InvalidOperationException` | 今の状態では許されない操作をした |
+
+どの例外も、`Exception` という共通の型を土台にしています。
+ある型を土台に新しい型を作ることを**派生**と呼びます。
+`FormatException` も `Exception` の一種なので、`catch (Exception)` で受け止められます。
+プログラムを強制終了させる `StackOverflowException` などは、受け止められません。
+
+:::note
+整数の `/` で 0 で割ると `DivideByZeroException` が発生しますが、`double` の割り算は例外にならず、`Infinity`（無限大）や `NaN`（非数）になります。
+:::
+
+## try / catch で受け止める
+
+例外が起きうる処理を `try` ブロックに書き、起きたときの対処を `catch` ブロックに書きます。
+
+```csharp
+try
+{
+    // 例外が起きるかもしれない処理
+}
+catch (例外の型)
+{
+    // その例外が起きたときの処理
+}
+```
+
+<Run src="control-flow/07-exceptions/try-catch.cs" />
+
+`try` の中で例外が発生すると、その行より後ろの `try` の処理はとばして、合う `catch` へ移ります。`catch` の処理が終われば、`try` / `catch` の後ろから通常どおり続きます。例外が起きなければ `catch` は実行されません。
+
+`catch (DivideByZeroException ex)` のように書くと、例外を変数 `ex` で使えます。
+`ex.Message` などで、問題の説明文や発生した場所を調べられます。
+こうした情報や処理の名前を、型の**メンバー**と呼びます。
+
+- `ex.Message`: エラーの説明文
+- `ex.GetType().Name`: 例外の型名
+- `ex.StackTrace`: どの順にメソッドが呼ばれて発生したかの記録（スタックトレース）
+
+:::caution
+`catch (Exception) { }` は、問題が起きても、表示や対処をせずに続きを実行します。
+これを例外の**握りつぶし**と呼びます。プログラムの誤り（バグ）に気づきにくくなります。
+受け止めるなら、対処できる例外の種類に絞り、必要なら記録を残します。
+:::
+
+## 例外の種類で分ける
+
+`catch` は、種類ごとに複数並べられます。上から順に調べられ、**最初に合ったものだけ**が実行されます。
+
+<Run src="control-flow/07-exceptions/multi-catch.cs" />
+
+`catch (Exception ex)` は、前の表のどの種類にも合うので、**最後**に置きます。
+先に置くと、その後ろの `catch (FormatException)` などには進めません。
+このような並びは、コンパイルエラー（CS0160）になります。
+
+## finally で後片付けをする
+
+`finally` ブロックは、**例外が起きても起きなくても、最後に必ず実行**されます。`try` の中で `return` して関数を抜けるときも実行されます。ファイルやネットワーク接続を閉じるような後片付けに使います。
+
+<Run src="control-flow/07-exceptions/finally.cs" />
+
+`try` に対して、`catch` と `finally` は、どちらか一方だけでも書けます。
+ただし、`try` だけで単独にはできません（CS1524）。
+開いたファイルなど、使い終えたら閉じる必要があるものを**リソース**と呼びます。
+その後片付けは、後の[リソースの破棄](../../async-and-resources/01-dispose-and-using/)で学ぶ `using` 文で短く書けます。
+
+## when で条件を足す
+
+`catch` に **`when`** を付けると、その条件が成り立つときだけ、その `catch` が選ばれます。「同じ種類の例外でも、状況によって対処を変えたい」場合に使えます。
+
+<Run src="control-flow/07-exceptions/filter-when.cs" />
+
+条件が `false` なら、その `catch` はなかったものとして、次の `catch` が調べられます。`when` は例外フィルターと呼ばれます。条件の中で例外が起きたら、その `catch` は不一致として扱われます。
+
+## throw で例外を発生させる
+
+例外は、自分のコードからも `throw` で発生させられます。「このメソッドにこの値を渡してはいけない」のような、呼び出し側のミスを知らせるために使います。
+
+<Run src="control-flow/07-exceptions/throw-rethrow.cs" />
+
+標準の例外型の使い分けの目安は次のとおりです。
+
+- 引数が不正: `ArgumentException`（`null` なら `ArgumentNullException`、範囲外なら `ArgumentOutOfRangeException`）
+- 今の状態では実行できない: `InvalidOperationException`
+- まだ実装していない: `NotImplementedException`
+
+`catch` の中で記録だけして、同じ例外を呼び出し元に伝えたいときは、**`throw;`** と書きます（再スロー）。
+
+:::caution
+再スローで `throw ex;` と書いてはいけません。例外が発生した場所の記録（スタックトレース）が書き換わってしまい、元の原因を追いにくくなります。必ず `throw;` だけを書いてください。
+:::
+
+## 状態に合う例外を選ぶ
+
+引数だけでなく、今の状態が原因で処理を続けられない場合もあります。
+たとえば、引き出す金額が正でも、残高より多ければ引き出せません。
+ここでは、その状態を `InvalidOperationException` で知らせます。
+
+<Run src="control-flow/07-exceptions/custom.cs" />
+
+`new InvalidOperationException(説明文)` で、問題を知らせる情報を作ります。
+`throw` で知らせ、`catch` で受け止めます。
+不足額は説明文に含め、受け止めた側で `ex.Message` を表示します。
+
+## 例外を使う場面、使わない場面
+
+例外は便利ですが、**よく起きる失敗や、予想できる失敗**には向いていません。例外を作って伝える処理は、通常の `if` よりずっと重く、コードの流れも追いにくくなるからです。
+
+<Run src="control-flow/07-exceptions/tryparse-vs-catch.cs" />
+
+次の使い分けを目安にします。
+
+| 場面 | 向いている方法 |
+|---|---|
+| ユーザー入力が数値かどうか | `int.TryParse`（`Try` 系のメソッド） |
+| 辞書にキーがあるか | `TryGetValue` |
+| 配列の範囲外の添字 | 事前に `Length` と比べる |
+| メソッドに渡された引数が不正 | `throw`（呼び出し側のバグ） |
+| ファイルが読めない、通信が切れた | `catch`（予測しにくい外部の問題） |
+
+:::tip
+「失敗は普通に起きることか」を考えます。普通に起きるなら `if` や `Try` 系で処理し、**普通は起きないはずのこと**が起きたときに、例外を使います。
+:::
+
+## 演習
+
+<Exercise id="cf-exceptions-1" title="読めない入力を飛ばす" starter="control-flow/07-exceptions/ex1.starter.cs" solution="control-flow/07-exceptions/ex1.cs" hints={["`try { total += int.Parse(text); }` と書きます。", "`catch (FormatException)` で、`Console.WriteLine($\"{text} は無視しました\");` と表示します。"]}>
+文字列の配列 `inputs` を順に整数として読み取り、合計 `total` を求めてください。読み取れなかった文字列は、「◯◯ は無視しました」と表示して、合計には足さずに次へ進みます。`try` / `catch` を使ってください。
+
+期待される出力:
+
+```text
+abc は無視しました
+合計: 32
+```
+</Exercise>
+
+<Exercise id="cf-exceptions-2" title="catch と finally" starter="control-flow/07-exceptions/ex2.starter.cs" solution="control-flow/07-exceptions/ex2.cs" hints={["`catch (Exception)` を `catch (IndexOutOfRangeException)` に書き換えて、ブロックの中で「範囲外でした」を表示します。", "`catch` ブロックのあとに `finally { ... }` を足し、「後片付け」を表示します。"]}>
+初期コードは、範囲外の添字にアクセスして例外が発生します。その例外を `IndexOutOfRangeException` で受け止めて「範囲外でした」と表示し、さらに `finally` で「後片付け」と表示してください。最後の「終了」が表示されることも確かめます。
+
+期待される出力:
+
+```text
+開始
+処理中
+範囲外でした
+後片付け
+終了
+```
+</Exercise>
+
+<Exercise id="cf-exceptions-3" title="年齢を検査する" starter="control-flow/07-exceptions/ex3.starter.cs" solution="control-flow/07-exceptions/ex3.cs" hints={["`Check` の中で、`age < 0 || age > 150` かどうかを `if` で調べます。", "範囲外なら `throw new ArgumentOutOfRangeException(\"age\");` とします。呼び出し側はすでに書いてあります。"]}>
+`Check` メソッドを完成させてください。`age` が 0〜150 の範囲外のとき、`ArgumentOutOfRangeException` を `throw` します。呼び出し側の `catch` と表示は書いてあります。
+
+期待される出力:
+
+```text
+30: OK
+-4: age が範囲外です
+200: age が範囲外です
+18: OK
+```
+</Exercise>
+
+## 知識チェック
+
+<Quiz id="cf-exceptions-quiz" questions={[
+  { q: "`try` の中で例外が発生したとき、`try` の残りの文はどうなりますか。", choices: ["すべて実行される", "実行されずに、合う `catch` へ移る", "1 文だけ実行される", "プログラムが必ず終了する"], answer: 1, explain: "例外が起きた時点で `try` の残りはとばされ、合う `catch` へ移ります。`catch` が終われば、その後ろから通常どおり続きます。" },
+  { q: "`catch (Exception)` と `catch (FormatException)` を両方書くとき、正しい順序はどれですか。", choices: ["`Exception` を先に書く", "`FormatException` を先に書く", "どちらでもよい", "同時には書けない"], answer: 1, explain: "具体的な型を先に、広い型を最後に書きます。広い型を先に書くと後ろの `catch` に到達できず、コンパイルエラー（CS0160）になります。" },
+  { q: "`finally` ブロックは、いつ実行されますか。", choices: ["例外が起きたときだけ", "例外が起きなかったときだけ", "例外の有無にかかわらず、`try` の後に必ず", "`return` したときは実行されない"], answer: 2, explain: "`finally` は、例外の有無にかかわらず実行されます。`try` の中で `return` で抜けるときも実行されます。" },
+  { q: "`catch` の中で、受け止めた例外を呼び出し元へ伝え直す正しい書き方はどれですか。", choices: ["`throw ex;`", "`throw;`", "`return ex;`", "`rethrow;`"], answer: 1, explain: "`throw;` なら元のスタックトレースが保たれます。`throw ex;` は記録が書き換わるので避けます。`rethrow` は C# のキーワードではありません。" },
+  { q: "ユーザーが入力した文字列が整数かどうかを調べるとき、最も適切な方法はどれですか。", choices: ["`int.Parse` を `try` / `catch` で囲む", "`int.TryParse` で調べる", "`catch (Exception) { }` で握りつぶす", "`throw` で自分で例外を作る"], answer: 1, explain: "入力ミスは普通に起きる失敗なので、例外ではなく `TryParse` で処理するのが基本です。" }
+]} />
+
+## まとめ
+
+<Summary>
+
+- 例外は、問題の種類や説明文をまとめたオブジェクトです。問題が起きると処理を中断して知らせます。受け止められないと、プログラムは異常終了します。
+- `try` に処理、`catch` に対処を書きます。`catch` は具体的な型から並べ、広い `Exception` は最後に置きます。握りつぶさないようにします。
+- `finally` は、例外の有無にかかわらず実行されます。後片付けに使います。
+- `catch (…) when (条件)` で、条件を満たすときだけ受け止められます。
+- `throw` で例外を発生させます。再スローは `throw;` と書き、`throw ex;` は避けます。今の状態では実行できない場合は `InvalidOperationException` で知らせられます。
+- よく起きる失敗は `TryParse` などの `Try` 系や `if` で処理し、予想外の問題だけを例外にします。
+
+これで、このパス「制御フローと構造化」は終わりです。次は、データと処理をまとめて設計する[オブジェクト指向](../../oop/01-classes/)に進みましょう。
+
+</Summary>

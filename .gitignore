@@ -1,5 +1,6 @@
 node_modules/
 dist/
+viz-dev/screenshots/
 .astro/
 public/runner/
 runner/bin/
@@ -7,3 +8,11 @@ runner/obj/
 *.user
 .vs/
 .DS_Store
+unity/Library/
+unity/Temp/
+unity/Logs/
+unity/UserSettings/
+unity/obj/
+unity/*.csproj
+unity/*.sln
+unity/*.slnx

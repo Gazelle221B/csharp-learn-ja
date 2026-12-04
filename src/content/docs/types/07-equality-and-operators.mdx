@@ -1,0 +1,216 @@
+---
+title: 等値性と演算子の定義
+description: == と Equals の違い、GetHashCode と IEquatable<T> の関係、演算子のオーバーロードとインデクサーを学び、自作の型を組み込み型のように扱えるようにします。
+tldr:
+  - '🎯 自作の型でも `+` や `==` を決められる!'
+  - '💡 `Equals` を変えたら `GetHashCode` も変える'
+  - '⚠️ 対になる演算子は片方だけだとエラーに注意!'
+sidebar:
+  order: 7
+module:
+  minutes: 30
+  level: 上級
+  objectives:
+    - 参照の等値性と値の等値性の違いを説明できる
+    - Equals と GetHashCode を、組にして正しく上書きできる
+    - IEquatable<T> と == / != を実装して、値で比較できるクラスを作れる
+    - 算術演算子や変換演算子をオーバーロードできる
+    - インデクサーを定義して obj[添字] の形でアクセスできるようにする
+  prerequisites:
+    - "[継承](../../oop/05-inheritance/)"
+    - "[インターフェース](../../oop/07-interfaces/)"
+    - "[レコード](../05-records/)"
+references:
+  - title: "Microsoft Learn: C#の等価比較"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/fundamentals/expressions/equality#implement-equality-yourself-when-a-type-cant-be-a-record
+  - title: "Microsoft Learn: IEquatable<T> インターフェイス"
+    url: https://learn.microsoft.com/ja-jp/dotnet/api/system.iequatable-1?view=net-10.0
+  - title: "Microsoft Learn: 演算子のオーバーロード - 定義済みの単項演算子、算術演算子、等値演算子、および比較演算子"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/operators/operator-overloading
+  - title: "Microsoft Learn: インデクサー"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/programming-guide/indexers/
+---
+import { Run, Exercise, Quiz, Summary } from '../../../components';
+
+`1 + 2` や `a == b` のように、`int` では計算や比較ができます。
+自分で作った `Money` や `Vector` でも、`+` や `==` の動きを決められます。
+このモジュールでは、**等値性**(同じかどうか)と、**演算子の定義**、そして `obj[i]` と書ける **インデクサー** を学びます。
+[レコード](../05-records/)では、同じ値かを比べる処理が自動で作られました。
+ここでは、その処理や、足し算などの動きを自分で書けるようにします。
+
+## 参照の等値性と値の等値性
+
+「同じ」には、2 通りの意味があります。
+
+- **参照の等値性**: 同じオブジェクト(同じ場所)を指している。
+- **値の等値性**: 中身が等しい。
+
+何も定義していない `class` では、`==` も `Equals` も **参照の等値性** です。中身が同じでも、`new` を 2 回していれば別物になります。
+
+<Run src="types/07-equality-and-operators/reference-equality.cs" />
+
+結果の読み方を整理します。
+
+- `class` の `a == b` は `False`、`a == c`(同じ参照)は `True`。
+- `string` は特別扱いで、`==` が文字の並びを比べる。そのため `s1 == s2` が `True` になる(`ReferenceEquals` は `False`)。
+- `struct` の `Equals` は、既定ですべてのフィールドを比べる。ただし `==` は最初から使えない。
+
+:::note
+`ReferenceEquals(x, y)` は、型が `==` や `Equals` を上書きしていても、「同じ参照か」だけを調べます。
+:::
+
+## Equals と GetHashCode はセットで
+
+値で比較したいクラスでは、`Equals` を上書きします。ところが、**`GetHashCode` も一緒に上書きしなければなりません**。
+`GetHashCode` は、検索する候補を絞るための整数を返します。
+この数値を **ハッシュコード(hash code)** と呼びます。
+`HashSet<T>` や `Dictionary<TKey, TValue>` は、まずこの数値で探す場所を絞ります。
+図書館で分類番号の棚を探してから、本の題名を確かめるような仕組みです。
+
+きまりは次のとおりです。
+
+- `Equals` で等しい 2 つのオブジェクトは、**必ず同じ** `GetHashCode` を返す。
+- 逆(ハッシュコードが同じなら等しい)は成り立たなくてよい。
+
+<Run src="types/07-equality-and-operators/equals-hashcode.cs" />
+
+`BadKey` は `Equals` だけを上書きしています。`Equals` は `True` なのに、`HashSet` には含まれていないと判定されました(コンパイル時にも警告 CS0659 が出ます)。
+`GoodKey` のように両方をそろえると、期待どおりに動きます。
+
+:::caution
+`Equals` で比べる値と `GetHashCode` の計算に使う値を、一致させてください。
+また、`HashSet` の要素や `Dictionary` のキーにした後は、比較に使う値を変えません。
+ハッシュコードが変わると、保存した場所と探す場所がずれてしまいます。
+:::
+
+## IEquatable&lt;T&gt; と == / != を実装する
+
+`IEquatable<T>` は、「同じ T 型の値と比べる Equals を持つ」という約束です。
+たとえば `IEquatable<Point2>` なら、`Equals(Point2? other)` を用意します。
+値で比較できるクラスの定番の形を、次に示します。
+
+1. `IEquatable<T>` を実装し、同じ T 型を引数に取る `Equals(T? other)` を作る。
+2. `Equals(object? obj)` を上書きし、1 に処理を任せる。
+3. 比較する値からハッシュコードを計算する。複数の値は `HashCode.Combine(...)` でまとめる。
+4. `==` と `!=` を演算子として定義する(必ず対にする)。
+
+<Run src="types/07-equality-and-operators/iequatable.cs" />
+
+`==` は左辺が null かもしれないので、`left is null ? right is null : left.Equals(right)` と書きます。これで、null との比較でも例外が起きません。
+この一連のコードは、定型のわりに間違えやすい部分です。
+データを持ち運ぶだけの型なら、[レコード](../05-records/)で自動的に作れます。
+
+## 演算子のオーバーロード
+
+自分の型でも、`a + b` などで何を計算するかを決められます。
+`static` メソッドでその処理を書くことを **演算子のオーバーロード** と呼びます。
+
+```csharp
+public static Vec operator +(Vec left, Vec right) => new(left.X + right.X, left.Y + right.Y);
+```
+
+書式は `public static 戻り値の型 operator 記号(引数, ...)` です。主なルールは次のとおりです。
+
+- 引数のうち少なくとも 1 つは、その型自身でなければならない。
+- 値を 1 つ使う単項演算子(`-v`)は引数を 1 つにする。2 つ使う二項演算子(`a - b`)は引数を 2 つにする。
+- `==` と `!=`、`<` と `>`、`<=` と `>=` は、対で定義しないとコンパイルエラーになる。
+- `a * 3` と `3 * a` は別の演算子。両方使いたいなら、両方を定義する。
+
+型変換も、`implicit operator` と `explicit operator` で定義できます。
+`implicit` は、代入などで自動的に行う「暗黙の変換」です。
+`explicit` は、`(型名)値` のようにキャストを書いたときに行う変換です。
+
+<Run src="types/07-equality-and-operators/operators.cs" />
+
+:::caution
+情報が失われる変換や、例外を起こしうる変換は、`implicit` ではなく `explicit` にします。
+また、意味が直感的でない演算子(たとえば、ユーザー情報の `+` で何かを連結するなど)は、読む人を混乱させます。数学的に自然な型(ベクトル、金額、分数など)に限って使いましょう。
+:::
+
+## インデクサー
+
+`list[0]` や `dictionary["key"]` のように、角かっこで要素にアクセスする機能も、自分の型に定義できます。これが **インデクサー(indexer)** です。
+書き方はプロパティに似ていて、名前の代わりに `this[引数]` と書きます。
+
+```csharp
+public int this[string name]
+{
+    get => _scores.GetValueOrDefault(name);
+    set => _scores[name] = value;
+}
+```
+
+引数の型は `int` や `string` に限らず、複数の引数も取れます(`this[int x, int y]`)。
+`get` だけを書けば、読み取り専用になります。
+
+<Run src="types/07-equality-and-operators/indexer.cs" />
+
+`Length` と `int` の引数のインデクサーを持つ型は、末尾からも位置を指定できます。
+`week[^1]` は最後、`week[^2]` は最後から 2 番目の要素を表します。
+
+:::tip
+インデクサーは、「中に何かのまとまりを持つ型」(ゲーム盤、表、設定など)で使います。
+何でもインデクサーにするより、`GetItem(x, y)` のようなメソッドの方が意図が伝わる場合もあります。
+:::
+
+## 演習
+
+<Exercise id="types-equality-1" title="値で比較できる Point2 を完成させる" starter="types/07-equality-and-operators/ex1.starter.cs" solution="types/07-equality-and-operators/ex1.cs" hints={["`Equals(Point2? other)` は、`other is not null && X == other.X && Y == other.Y` です。", "`GetHashCode` は `HashCode.Combine(X, Y)` です。", "`==` は `left is null ? right is null : left.Equals(right)` と書きます。"]}>
+`Point2` の `Equals`、`GetHashCode`、`==`、`!=` を完成させ、X と Y が同じなら等しいと判定されるようにしてください。
+
+期待される出力:
+
+```text
+a == b: True
+a == c: False
+Equals: True
+集合の要素数: 2
+```
+</Exercise>
+
+<Exercise id="types-equality-2" title="金額の演算子を定義する" starter="types/07-equality-and-operators/ex2.starter.cs" solution="types/07-equality-and-operators/ex2.cs" hints={["`new(l.Yen + r.Yen)` のように、新しい `Money` を返します。", "`>` と `<` は、`Yen` どうしを比較した `bool` を返します。"]}>
+`Money` 構造体に、`+`、`*`(`Money` と `int`)、`>`、`<` の各演算子を定義してください。`300 円 × 3 + 50 円` の合計と、900 円との大小を表示します。
+
+期待される出力:
+
+```text
+950 円
+True
+False
+```
+</Exercise>
+
+<Exercise id="types-equality-3" title="2 次元のインデクサー" starter="types/07-equality-and-operators/ex3.starter.cs" solution="types/07-equality-and-operators/ex3.cs" hints={["Grid のクラス名の後ろで受け取った width は、インデクサーの中でも使えます。", "配列の位置は `y * 幅 + x` です。`get` と `set` の両方で同じ式を使います。"]}>
+`Grid` クラスのインデクサー `this[int x, int y]` を完成させ、`grid[x, y]` でセルを読み書きできるようにしてください。
+
+期待される出力:
+
+```text
+1
+15
+9
+0
+```
+</Exercise>
+
+## 知識チェック
+
+<Quiz id="types-equality-quiz" questions={[
+  { q: "何も上書きしていない `class` で、`new A(1) == new A(1)` の結果はどうなりますか。", choices: ["`true`(中身が同じだから)", "`false`(別のオブジェクトだから)", "コンパイルエラー"], answer: 1, explain: "既定の `==` は参照の比較です。別々に `new` したオブジェクトは、中身が同じでも `false` になります。" },
+  { q: "`Equals` だけを上書きして `GetHashCode` を上書きしないと、どんな問題が起きますか。", choices: ["コンパイルエラーになる", "`HashSet` や `Dictionary` が、等しい値を見つけられないことがある", "`Equals` が呼ばれなくなる"], answer: 1, explain: "ハッシュコードが違うと、保存した場所と探す場所がずれ、Equals で比べる前に見落とすことがあります。コンパイル時にはエラーではなく、警告 CS0659 が出ます。" },
+  { q: "演算子のオーバーロードについて、正しい説明はどれですか。", choices: ["`==` だけを定義して、`!=` は省略できる", "メソッドは `static` で、少なくとも 1 つの引数がその型である必要がある", "どんな記号でも、新しい演算子を作れる"], answer: 1, explain: "`==` と `!=` は対で定義しないとエラーになります。また、新しい記号の演算子は作れず、既存のものだけをオーバーロードできます。" },
+  { q: "`explicit operator` を使うのが適切なのは、どんな変換ですか。", choices: ["情報が失われたり、失敗したりしうる変換", "必ず成功して、情報が失われない変換", "どちらでも同じ"], answer: 0, explain: "暗黙の変換は気づかずに実行されるので、危険なものはキャストを必須にして、書き手に自覚させます。" },
+  { q: "`public int this[string key] { get => ...; set => ...; }` は何の定義ですか。", choices: ["`this` という名前のプロパティ", "文字列のキーでアクセスするインデクサー", "コンストラクター"], answer: 1, explain: "`this[...]` の形がインデクサーです。`obj[\"key\"]` のように読み書きできます。" }
+]} />
+
+## まとめ
+
+<Summary>
+
+- 既定では、class の `==` と `Equals` は参照の比較。`string` と `struct` と `record` は値で比べる。
+- `Equals` を上書きしたら、必ず `GetHashCode` も上書きする。等しいものは同じハッシュコードにする。
+- 値で比較するクラスは `IEquatable<T>`、`Equals`、`GetHashCode`、`==` と `!=` をそろえる。データだけなら `record` に任せる。
+- 演算子は `public static ... operator +(...)` で定義する。対になる演算子はセットで、危険な変換は `explicit` にする。
+- インデクサー `this[...]` で、`obj[添字]` のアクセスを定義できる。複数の引数も取れる。
+
+</Summary>

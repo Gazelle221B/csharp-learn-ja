@@ -1,0 +1,246 @@
+---
+title: デリゲートとラムダ式
+description: 関数を変数に入れて引数として渡す仕組みと、短く書けるラムダ式、変数のキャプチャを学びます。
+tldr:
+  - '🎯 関数を変数に入れて渡せる!'
+  - '💡 ラムダ式は`x => x * 2`の形'
+  - '⚠️ ループ変数の取り込みに注意'
+sidebar:
+  order: 1
+module:
+  minutes: 30
+  level: 中級
+  objectives:
+    - Func と Action を使って、関数を変数に入れて呼び出せる
+    - ラムダ式を式形式・文形式で書き分けられる
+    - 関数を引数で受け取るメソッドと、関数を返すメソッドを書ける
+    - ラムダ式が外側の変数を取り込む(キャプチャ)ときの挙動を説明できる
+    - メソッドグループを使って既存のメソッドをそのまま渡せる
+  prerequisites:
+    - "[メソッド](../../control-flow/06-methods/)"
+    - "[ジェネリック](../../oop/08-generics/)"
+references:
+  - title: "Microsoft Learn: デリゲート (C# プログラミング ガイド)"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/programming-guide/delegates/
+  - title: "Microsoft Learn: ラムダ式と匿名関数"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/operators/lambda-expressions
+---
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+
+ここまでのプログラムでは、メソッドは「呼び出すもの」でした。C# では、あとから呼び出したいメソッドを変数に入れたり、別のメソッドに渡したりもできます。このページでは、こうして渡したり呼び出したりできる処理を「関数」とも呼びます。
+たとえば、配列から値を選ぶとき、どの値を残すかだけを関数で渡せます。偶数を選ぶ場合も、3 の倍数を選ぶ場合も、配列を端から見る部分は共通です。
+このモジュールでは、そのために使うデリゲートとラムダ式を学びます。
+
+## 関数を値として扱う
+
+数値を `int` 型の変数に入れるように、あとで呼び出す関数も変数に入れられます。どの関数を入れられるかは、引数の型や個数、戻り値の型で決まります。このような変数の型をデリゲート(delegate)と呼びます。
+
+とはいえ、型を自分で定義する場面はまれです。.NET には、よく使う形があらかじめ用意されています。
+
+- `Func<引数の型…, 戻り値の型>`: 値を返すメソッド用。最後の型引数が戻り値
+- `Action<引数の型…>`: 値を返さない(`void`)メソッド用
+
+たとえば `Func<int, int>` は「`int` を 1 つ受け取って `int` を返す関数」の型です。`Func<int, int, int>` なら「`int` を 2 つ受け取って `int` を返す関数」です。
+
+<Run src="functional-and-linq/01-delegates-and-lambdas/func-action.cs" />
+
+変数に入れた関数は `square(5)` のように呼び出せます。最初は 5 を 2 乗する関数が入っているので、結果は 25 です。あとで 3 乗する関数に差し替えると、同じ `square(5)` が 125 を返します。
+最後の `Operation` のように、`delegate` キーワードで自分の型を定義することもできます。ただし、新しく書くコードでは、まず `Func` と `Action` で足りないか考えてください。
+
+:::note
+`Func` の型引数は、最大 16 個の引数と 1 個の戻り値まで用意されています。現実には 3〜4 個を超えたら、引数をまとめるクラスを作る方が読みやすくなります。
+:::
+
+## ラムダ式の書き方
+
+`x => x * x` は「受け取った数を自分自身と掛ける」という処理です。`=>` の左に受け取る値の名前を、右に行う処理を書きます。こうして名前を付けずにその場で関数を書く方法を、ラムダ式(lambda expression)と呼びます。
+
+主な形は次のとおりです。
+
+```csharp
+x => x * 2               // 引数 1 つ(かっこ省略可)
+(a, b) => a + b          // 引数 2 つ以上は、かっこが必要
+() => Console.WriteLine("引数なし")
+(int x) => x * 2         // 型を明示する
+```
+
+`x => x * 2` のように、右側の式がそのまま戻り値になる書き方を「式形式」と呼びます。右側を `{ }` で囲んで文を書く形は「文形式」です。文形式では、値を返すときに `return` を書きます。
+
+<Run src="functional-and-linq/01-delegates-and-lambdas/lambda-forms.cs" />
+
+ここでは次の点を確認してください。
+
+- `var half = (double x) => x / 2;` のように、引数の型を書けば `var` で受けられます。型は `Func<double, double>` と推論されます
+- 使わない引数は `_` で受けられます。2 つ以上あるときは、`(_, _)` と書けます
+- ラムダ式の引数にも、既定値を指定できます(C# 12 以降)
+
+引数の型を省略できるのは、代入先の `Func<int, int>` などから、コンパイラが型を推論できるからです。
+
+:::caution
+`var f = x => x * 2;` はコンパイルエラーになります。代入先に型情報がなく、`x` の型を決められないためです。`var` を使うときは `(int x) => x * 2` のように、引数の型を書きます。
+:::
+
+## 関数を引数にする、関数を返す
+
+デリゲートが役立つ一番の場面は、「処理の一部を呼び出し側に任せる」メソッドを書くときです。
+次の例では、`Transform` が「各要素をどう変換するか」を、`Filter` が「どの要素を残すか」を、引数の関数として受け取ります。繰り返しの部分は 1 か所に書けば済みます。
+
+<Run src="functional-and-linq/01-delegates-and-lambdas/pass-function.cs" />
+
+`Filter` に `x => x % 2 == 0` を渡すと、偶数だけが残り、`2 4 6` と表示されます。関数が `true` を返すと、その数を残す仕組みです。「条件に合うか」を `bool` で返す関数を、述語(predicate)と呼びます。[LINQ の `Where`](../05-linq-basics/) でも同じ形を使います。
+
+逆に、メソッドが関数を返すこともできます。`ex2` の演習でも扱いますが、形は次のとおりです。
+
+```csharp
+static Func<int, int> MakeAdder(int n)
+{
+    return x => x + n;   // n を覚えた関数を返す
+}
+
+var add5 = MakeAdder(5);
+Console.WriteLine(add5(10));   // 15
+```
+
+返された `add5` は、`MakeAdder` の実行が終わった後も `n` の値を覚えています。次の単元で、この仕組みを詳しく見ます。
+
+## 変数のキャプチャ
+
+ラムダ式の中では、その外で宣言した変数も使えます。たとえば `() => count++` は、ラムダ式の外にある `count` を 1 増やします。こうして外側の変数を使えるようにする仕組みを、キャプチャ(capture)と呼びます。
+
+大事なのは、**値のコピーではなく、変数そのもの**を取り込むことです。取り込んだ後に変数を書き換えると、ラムダ式からもその新しい値が見えます。
+
+<Run src="functional-and-linq/01-delegates-and-lambdas/capture.cs" />
+
+実行結果から、次のことが読み取れます。
+
+- `increment` を 2 回呼ぶと、外側の `count` が 2 になる
+- `rate` を 10 から 20 に変えると、同じ `withRate(500)` の結果が 50 から 100 に変わる
+- `MakeCounter` を呼ぶたびに別の `n` が作られるので、`a` と `b` のカウントは独立している
+
+取り込まれた変数は、それを使うラムダ式が存在する限り、メソッドが終わっても残ります。
+
+### ループ変数の落とし穴
+
+キャプチャで一番つまずきやすいのが、`for` ループです。
+
+<Run src="functional-and-linq/01-delegates-and-lambdas/loop-capture.cs" />
+
+最初のループでは、`0 1 2` ではなく `3 3 3` と出ます。`for` の `i` は、ループ全体で 1 つの変数だからです。ラムダ式は 3 つとも同じ `i` を見ていて、実行するころにはループが終わって `i` は 3 になっています。
+
+対策は、ループの中でその回専用の変数を作ることです(2 つ目のループ)。`foreach` のループ変数は 1 周ごとに新しく作られるので、そのままで安全です(3 つ目)。
+
+:::caution
+`for` ループの中でラムダ式を作って後から実行するときは、ループ変数を直接使わず、ループ内でコピーした変数を使ってください。`foreach` は今のバージョンの C# では 1 周ごとに別の変数なので、この問題は起きません。
+:::
+
+3 つのラムダ式が同じ `i` を見る場合と、各回の `copy` を見る場合を比べます。
+
+<Viz id="closure-capture" caption="同じ変数を見る場合と、毎回別の変数を見る場合" />
+
+## メソッドグループ
+
+すでにあるメソッドは、`Console.WriteLine` のように名前だけを書いて渡せます。この名前が指す同名のメソッドの候補を、メソッドグループ(method group)と呼びます。
+
+<Run src="functional-and-linq/01-delegates-and-lambdas/method-group.cs" />
+
+`Action<string> print2 = Console.WriteLine;` は、`s => Console.WriteLine(s)` と同じ意味です。`Console.WriteLine` には多くのオーバーロードがありますが、代入先の `Action<string>` に合うものが自動で選ばれます。
+
+`Array.ConvertAll`、`Array.ForEach`、`Array.Sort` のように、デリゲートを受け取る標準メソッドに自作のメソッドを渡す書き方は、よく目にします。メソッド名の後ろに `()` を付けると、呼び出しになってしまうので注意してください。付けないのがメソッドグループです。
+
+## 演習
+
+<Exercise
+  id="fl-delegates-1"
+  title="3 倍にする関数"
+  starter="functional-and-linq/01-delegates-and-lambdas/ex1.starter.cs"
+  solution="functional-and-linq/01-delegates-and-lambdas/ex1.cs"
+  hints={["ラムダ式は x => 式 の形です。", "x => x * 3 のように、掛け算の式を書きます。"]}
+>
+`triple` に「受け取った数を 3 倍にする」ラムダ式を入れてください。次の出力になれば正解です。
+
+```text
+3
+6
+9
+```
+</Exercise>
+
+<Exercise
+  id="fl-delegates-2"
+  title="倍率を覚えた関数を作る"
+  starter="functional-and-linq/01-delegates-and-lambdas/ex2.starter.cs"
+  solution="functional-and-linq/01-delegates-and-lambdas/ex2.cs"
+  hints={["MakeMultiplier が返すラムダ式の中で、引数 factor を使えます。", "return x => x * factor; と書きます。"]}
+>
+`MakeMultiplier(factor)` が「引数に `factor` を掛けた値を返す関数」を返すようにしてください。`times3` と `times10` は、それぞれ別の倍率を覚えています。
+
+```text
+21
+70
+```
+</Exercise>
+
+<Exercise
+  id="fl-delegates-3"
+  title="2 つの関数をつなげる"
+  starter="functional-and-linq/01-delegates-and-lambdas/ex3.starter.cs"
+  solution="functional-and-linq/01-delegates-and-lambdas/ex3.cs"
+  hints={["Compose が返す関数の中で、まず first に x を渡します。", "first の戻り値を second に渡すので、x => second(first(x)) と書きます。"]}
+>
+`Compose(first, second)` が、2 つの処理を順に呼ぶ関数を返すようにしてください。まず受け取った値で `first` を呼び、その戻り値を `second` に渡します。`f` は「1 を足してから 2 倍」、`g` は「2 倍してから 1 を足す」ので、順序で結果が変わります。
+
+```text
+12
+2
+11
+1
+```
+</Exercise>
+
+## 知識チェック
+
+<Quiz
+  id="fl-delegates-quiz"
+  questions={[
+    {
+      q: "「`int` を 1 つ受け取って `string` を返す関数」を入れる変数の型として正しいものはどれですか。",
+      choices: ["`Func<string, int>`", "`Action<int, string>`", "`Func<int, string>`"],
+      answer: 2,
+      explain: "`Func` は `< >` の最後に戻り値の型を書きます。その前に引数の型を書きます。`Func<string, int>` は順番が逆です。`Action` は値を返しません。"
+    },
+    {
+      q: "`var f = x => x * 2;` がコンパイルエラーになる理由はどれですか。",
+      choices: ["`=>` の右側に式を書いてはいけないから", "引数 `x` の型を決める手がかりがないから", "ラムダ式は変数に代入できないから"],
+      answer: 1,
+      explain: "`Func<int, int> f = x => x * 2;` のように代入先の型を書くか、`(int x) => x * 2` と引数の型を書けばコンパイルできます。ラムダ式は変数に代入できますし、右側には式を書けます。"
+    },
+    {
+      q: "次のコードを実行したときの出力はどれですか。\n`int n = 1; Func<int> f = () => n; n = 5; Console.WriteLine(f());`",
+      choices: ["`5`", "`1`", "コンパイルエラー"],
+      answer: 0,
+      explain: "`f` を呼ぶと、その時点の `n` を読みます。`f` を作ったときの 1 から `n` は 5 に変わっているので、5 が返ります。"
+    },
+    {
+      q: "`for (int i = 0; i < 3; i++) actions.Add(() => Console.Write(i));` の後で `actions` の全要素を呼ぶと、何が表示されますか。",
+      choices: ["`012`", "`210`", "`333`"],
+      answer: 2,
+      explain: "`for` のループ変数 `i` は 1 つだけで、ラムダ式は全部それを共有します。呼び出す時点でループは終わり `i` は 3 です。`012` にしたければ、ループ内でコピーした変数を使います。"
+    },
+    {
+      q: "`Action<string> p = Console.WriteLine;` のように、メソッド名だけを代入する書き方を何と呼びますか。",
+      choices: ["メソッドグループ", "ラムダ式", "拡張メソッド"],
+      answer: 0,
+      explain: "名前だけを書くと、文字列を受け取る `WriteLine` が選ばれます。ラムダ式なら `=>` を使います。元の型を書き換えずに呼び出せるメソッドを足す仕組みは、拡張メソッドです。"
+    }
+  ]}
+/>
+
+## まとめ
+
+<Summary>
+- デリゲートは「メソッドを入れる型」。普段は `Func`(戻り値あり)と `Action`(戻り値なし)を使う
+- ラムダ式 `引数 => 本体` で、名前のない関数をその場で書ける。文形式は `{ }` で囲み、値を返すときに `return` を使う
+- 関数を引数に取れば処理の一部を呼び出し側に任せられ、関数を返せば設定を覚えた関数を作れる
+- ラムダ式は外側の変数を、値ではなく変数として取り込む。`for` のループ変数は共有されるので、コピーを使う
+- 既存のメソッドは、名前だけを書くメソッドグループでそのまま渡せる
+</Summary>

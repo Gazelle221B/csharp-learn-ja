@@ -1,0 +1,107 @@
+---
+import { readCode } from '../lib/code';
+
+interface Props {
+  id: string;
+  caption?: string;
+  src?: string;
+  props?: Record<string, unknown>;
+}
+
+const { id, caption, src, props = {} } = Astro.props;
+const file = src ?? (typeof props.src === 'string' ? props.src : undefined);
+const code = file?.endsWith('.cs') ? readCode(file, { optional: true }) : undefined;
+let data: string | undefined;
+
+try {
+  if (file === undefined || code !== undefined) {
+    data = JSON.stringify(code === undefined ? props : { ...props, code });
+  }
+} catch {
+  // Render the fallback when props cannot be serialized.
+}
+---
+
+<figure class="viz-figure not-content">
+  <cs-learn-viz data-id={id} data-props={data}>
+    <div class="viz-slot" data-viz-slot aria-busy={data !== undefined ? 'true' : undefined}>
+      {data === undefined ? '図を読み込めませんでした' : '図を読み込み中…'}
+    </div>
+  </cs-learn-viz>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<script>
+  import { mountViz } from '../viz';
+
+  class CsLearnViz extends HTMLElement {
+    private run?: AbortController;
+    private observer?: IntersectionObserver;
+
+    connectedCallback() {
+      const slot = this.querySelector<HTMLElement>('[data-viz-slot]');
+      const { id, props } = this.dataset;
+      if (!slot || props === undefined) return;
+
+      const run = new AbortController();
+      this.run = run;
+      slot.removeAttribute('data-loaded');
+      slot.setAttribute('aria-busy', 'true');
+      slot.textContent = '図を読み込み中…';
+
+      const start = async () => {
+        this.observer?.disconnect();
+        try {
+          await mountViz(slot, id ?? '', JSON.parse(props), run.signal);
+          if (!run.signal.aborted) slot.setAttribute('data-loaded', '');
+        } catch {
+          if (!run.signal.aborted) slot.textContent = '図を読み込めませんでした';
+        } finally {
+          if (!run.signal.aborted) slot.removeAttribute('aria-busy');
+        }
+      };
+
+      if (typeof IntersectionObserver === 'undefined') {
+        void start();
+      } else {
+        this.observer = new IntersectionObserver((entries) => {
+          if (!run.signal.aborted && entries.some((entry) => entry.isIntersecting)) void start();
+        });
+        this.observer.observe(this);
+      }
+    }
+
+    disconnectedCallback() {
+      this.observer?.disconnect();
+      this.run?.abort();
+    }
+  }
+
+  if (!customElements.get('cs-learn-viz')) customElements.define('cs-learn-viz', CsLearnViz);
+</script>
+
+<style>
+  .viz-figure {
+    margin-inline: 0;
+    min-width: 0;
+  }
+
+  cs-learn-viz {
+    display: block;
+    min-width: 0;
+  }
+
+  .viz-slot[aria-busy="true"] {
+    aspect-ratio: 16 / 9;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--sl-color-gray-5, #b9b6c5);
+    border-radius: 12px;
+    color: var(--sl-color-text, inherit);
+  }
+
+  .viz-figure figcaption {
+    margin-block-start: .5rem;
+    font-size: .875rem;
+  }
+</style>

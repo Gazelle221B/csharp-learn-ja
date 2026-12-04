@@ -1,0 +1,57 @@
+---
+title: 非同期処理とリソース管理
+description: using と IDisposable による後片付け、async/await による非同期処理、非同期ストリームとキャンセルを学ぶラーニングパスです。
+tldr:
+  - '🎯 後片付けと待ち時間の処理ができる!'
+  - '💡 `using` と `await` がこのパスの主役'
+  - '⚠️ 03 は 02 の内容を使うので順番に注意'
+sidebar:
+  order: 0
+  label: 概要
+references:
+  - title: "Microsoft Learn: using ステートメント - 破棄可能なオブジェクトが正しく使用されるようにする"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/statements/using
+  - title: "Microsoft Learn: async と await を使用した非同期プログラミング"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/asynchronous-programming/
+  - title: "Microsoft Learn: チュートリアル: C# と .NET を使用して非同期ストリームを生成して使用する"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/asynchronous-programming/generate-consume-asynchronous-stream
+  - title: "Microsoft Learn: マネージド スレッドでの取り消し"
+    url: https://learn.microsoft.com/ja-jp/dotnet/standard/threading/cancellation-in-managed-threads
+---
+import { PathProgress } from '../../../components';
+
+ファイルを開いたら閉じ、通信をつないだら切る必要があります。通信の返事を待つ間も、画面の操作は続けたいものです。このパスでは、後片付けと待ち時間を扱う仕組みを学びます。
+
+## このパスで身につくこと
+
+- 不要なオブジェクトのメモリを自動で回収する仕組み(ガベージコレクション、GC)を知る
+- GC で片付くものと、自分で片付けるものを区別できる
+- `IDisposable` と `using` で、開いたファイルなどを確実に片付けられる
+- `async` / `await` と `Task` で、待ち時間のある処理を書ける
+- 待ち時間のある処理で起きた例外を受け取り、複数の処理の完了を待てる
+- `IAsyncEnumerable<T>` と `await foreach` で、少しずつ届くデータを扱える
+- `CancellationToken` で、実行中の処理に中止を依頼できる
+- 時間内に終わらない処理を中止する、タイムアウトを設定できる
+
+## 対象読者と前提
+
+- 他のラーニングパスをひととおり終えている方が対象です。特に、[クラスとインターフェース](../oop/01-classes/)、[例外処理](../control-flow/07-exceptions/)、[デリゲートとラムダ式](../functional-and-linq/01-delegates-and-lambdas/)、[イテレーター](../functional-and-linq/04-iterators/)(`yield return`)の知識を使います。
+- 待ち時間のある処理を書くのが初めてでも読めます。`await` の前後で何が起きるかを順に説明します。
+
+## モジュール一覧
+
+| No | モジュール | 内容 | 所要時間 |
+|---|---|---|---|
+| 01 | [リソースの破棄](./01-dispose-and-using/) | GC が面倒を見ないもの、`IDisposable`、`using` 文と `using` 宣言 | 約 25 分 |
+| 02 | [非同期処理 async/await](./02-async-await/) | `Task`、`await` の仕組み、例外、`WhenAll` / `WhenAny` | 約 35 分 |
+| 03 | [非同期ストリームとキャンセル](./03-async-streams-and-cancellation/) | `await foreach`、`CancellationToken`、タイムアウト | 約 30 分 |
+
+01 → 02 → 03 の順に進めてください。03 は 02 の内容を前提にしています。
+
+:::note
+このサイトの実行環境は、ブラウザでコードを動かす WebAssembly を使います。命令を順に実行する流れ(スレッド)は 1 つです。この流れを止めずに待つため、実行例では `await` と `Task.Delay` を使います。流れを止める「悪い例」は、実行せずに読みます。
+:::
+
+## 進捗
+
+<PathProgress path="async-and-resources" />

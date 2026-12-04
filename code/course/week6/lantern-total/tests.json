@@ -1,0 +1,35 @@
+[
+  {
+    "name": "売り場ごとの個数を足す",
+    "files": {
+      "lanterns.csv": "booth,count\n金魚,12\n輪投げ,8\n"
+    },
+    "expected": "合計: 20 個\n除外: 0 行\n"
+  },
+  {
+    "name": "見出しだけなら零個",
+    "files": {
+      "lanterns.csv": "booth,count\n"
+    },
+    "expected": "合計: 0 個\n除外: 0 行\n"
+  },
+  {
+    "name": "零と上限の千個を受け付ける",
+    "files": {
+      "lanterns.csv": "booth,count\n入口,0\n出口,1000\n"
+    },
+    "expected": "合計: 1000 個\n除外: 0 行\n"
+  },
+  {
+    "name": "列不足と名前なしと数値の誤りを除く",
+    "files": {
+      "lanterns.csv": "booth,count\n金魚\n,3\n輪投げ,不明\n入口,-1\n出口,1001\n花,4,余分\n\n休憩所,2\n"
+    },
+    "expected": "合計: 2 個\n除外: 7 行\n"
+  },
+  {
+    "name": "入力ファイルがないことを知らせる",
+    "files": {},
+    "expected": "ファイルがありません\n"
+  }
+]

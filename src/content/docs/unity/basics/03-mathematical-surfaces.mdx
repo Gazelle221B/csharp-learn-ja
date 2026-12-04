@@ -1,0 +1,532 @@
+---
+title: 数学的な曲面（関数ライブラリ）
+description: 関数を別のクラスにまとめ、デリゲートと列挙型で切り替え、グラフを 3 次元の曲面・球・トーラスに広げます。
+tldr:
+  - '🎯 関数を切り替えて、波・球・ドーナツ形の曲面を描ける!'
+  - '💡 関数を`static`クラスにまとめ、`enum`で選ぶ'
+  - '⚠️ 配列と`enum`の並び順のずれに注意'
+sidebar:
+  order: 3
+module:
+  minutes: 60
+  level: 中級
+  objectives:
+    - static クラスにメソッドをまとめ、関数ライブラリとして分離できる
+    - デリゲートで「メソッドを値として」扱い、配列から選べる
+    - enum を使って、Inspector のドロップダウンで関数を切り替えられる
+    - u と v の 2 つのパラメーターから Vector3 を返す関数で、曲面を描ける
+    - 球とトーラス（ドーナツ形）をパラメーター式で表せる
+  prerequisites:
+    - "[グラフを作る](../02-building-a-graph/)"
+references:
+  - title: "Unity スクリプトリファレンス: Mathf.Sin(float)"
+    url: https://docs.unity.com/en-us/engine/6000.0/script-reference/unityengine/mathf/sin
+  - title: "Unity スクリプトリファレンス: Mathf.Cos(float)"
+    url: https://docs.unity.com/en-us/engine/6000.0/script-reference/unityengine/mathf/cos
+  - title: "Unity スクリプトリファレンス: Vector3"
+    url: https://docs.unity.com/en-us/engine/6000.0/script-reference/unityengine/vector3
+  - title: "Catlike Coding(原文): Mathematical Surfaces"
+    url: https://catlikecoding.com/unity/tutorials/basics/mathematical-surfaces/
+---
+import { Steps } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+
+:::note[出典とライセンス]
+このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Mathematical Surfaces](https://catlikecoding.com/unity/tutorials/basics/mathematical-surfaces/)」を日本語に翻案し、Unity 6 向けに更新したものです。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点: 日本語への翻案、Unity 6 対応、学習目標・確認問題の追加、構成の調整。このページも CC BY-NC-SA 4.0 で提供します。
+:::
+
+前回は `Graph` の中に、波の式を直接書きました。関数を増やすたびに `Graph` が膨らむのは、扱いにくいものです。このページでは、**関数を別のクラスに分けて、エディターで切り替えられる**ようにします。
+
+そのあと、グラフを 1 本の線から、広がりのある曲面へ広げます。最後に、球とドーナツ形（トーラス）まで描きます。
+
+## 関数ライブラリを作る
+
+### static クラスに分ける
+
+波の位置を求めるメソッドを、`FunctionLibrary` クラスにまとめます。繰り返し使う処理を集めたものを、ライブラリ（library）と呼びます。`static` クラスなら、`new` で個別のインスタンスを作る必要がありません。下のように `FunctionLibrary.Wave(…)` と、クラス名から呼びます。
+
+```csharp title="Assets/Scripts/FunctionLibrary.cs"
+using UnityEngine;
+using static UnityEngine.Mathf;
+
+public static class FunctionLibrary
+{
+    public static float Wave(float x, float t)
+    {
+        return Sin(PI * (x + t));
+    }
+}
+```
+
+`using static UnityEngine.Mathf;` を書くと、`Mathf.Sin` を `Sin`、`Mathf.PI` を `PI` と書けます。数式が読みやすくなります。
+
+`Graph` 側は、`Update` の中でこのメソッドを呼びます。
+
+```csharp title="Assets/Scripts/Graph.cs" del={1} ins={2}
+position.y = Mathf.Sin(Mathf.PI * (position.x + time));
+position.y = FunctionLibrary.Wave(position.x, time);
+```
+
+### 2 つ目の関数
+
+`MultiWave` は、波を重ねた関数です。波が 1 秒間に繰り返す回数を周波数、高さの最大の振れ幅を振幅と呼びます。下の式の 2 つ目の波は、同じ距離に 2 倍の山が入り、高さは半分です。元の波の高さに、この細かい波の高さを足します。
+
+```csharp title="Assets/Scripts/FunctionLibrary.cs"
+public static float MultiWave(float x, float t)
+{
+    float y = Sin(PI * (x + 0.5f * t));
+    y += 0.5f * Sin(2f * PI * (x + t));
+    return y * (2f / 3f);
+}
+```
+
+2 つの波を足した値は、-1.5 〜 1.5 の範囲に収まります。最後に `2/3` を掛けて、-1 〜 1 に収めます。
+
+### Ripple（さざ波）
+
+`Ripple` は、原点からの距離 `d` を使って、外へ広がる波を作ります。
+
+```csharp title="Assets/Scripts/FunctionLibrary.cs"
+public static float Ripple(float x, float t)
+{
+    float d = Abs(x);
+    float y = Sin(PI * (4f * d - t));
+    return y / (1f + 10f * d);
+}
+```
+
+`Abs(x)` は符号を取り除くので、X が -0.5 でも 0.5 でも距離は 0.5 です。`-t` なので、同じ高さの山が時間とともに外へ進みます。分母の `1 + 10d` で、原点では 1、距離 1 では 11 で高さを割ります。そのため、遠くへ行くほど波が低くなります。
+
+## デリゲートで関数を選ぶ
+
+### 関数を値として扱う
+
+関数が 3 つに増えたので、「どれを使うか」を選びたくなります。呼び出すメソッドを変数に登録し、その変数から呼ぶ方法があります。それがデリゲート（delegate）です。下の `functions` 配列では、0 番から `Wave`、`MultiWave`、`Ripple` を選べます。
+
+```csharp title="Assets/Scripts/FunctionLibrary.cs"
+public static class FunctionLibrary
+{
+    public delegate float Function(float x, float t);
+
+    static Function[] functions = { Wave, MultiWave, Ripple };
+
+    public static Function GetFunction(int index)
+    {
+        return functions[index];
+    }
+
+    // Wave, MultiWave, Ripple …
+}
+```
+
+`delegate float Function(float x, float t)` は、「float を 2 つ受け取って float を返す」メソッドの型です。この型の変数に、メソッド名（かっこなし）を代入できます。配列にも入れられます。
+
+配列に `public` を付けていないので、このクラスの外から中身を書き換えられません。このようにクラス内だけで使える状態を `private` と呼びます。
+
+`Graph` 側は、ループの外で一度だけ関数を取り出して、ループの中で呼びます。
+
+```csharp title="Assets/Scripts/Graph.cs"
+FunctionLibrary.Function f = FunctionLibrary.GetFunction(function);
+for (int i = 0; i < points.Length; i++)
+{
+    // …
+    position.y = f(position.x, time);
+}
+```
+
+### 列挙型で名前を付ける
+
+整数 `0, 1, 2` で選ぶのは分かりにくいので、列挙型（`enum`）で名前を付けます。
+
+```csharp title="Assets/Scripts/FunctionLibrary.cs"
+public enum FunctionName { Wave, MultiWave, Ripple }
+
+public static Function GetFunction(FunctionName name)
+{
+    return functions[(int)name];
+}
+```
+
+`enum` の各名前は、0 から順の整数です。`(int)name` で配列の番号に変えます。そのため、`functions` の並び順と `FunctionName` の並び順は、必ず一致させます。
+
+`Graph` の `function` フィールドを `FunctionLibrary.FunctionName` 型にします。すると Inspector に、名前の一覧から選ぶ欄（ドロップダウン）が出ます。
+
+```csharp title="Assets/Scripts/Graph.cs"
+[SerializeField]
+FunctionLibrary.FunctionName function;
+```
+
+## 3 次元の曲面にする
+
+### 平面に点を並べる
+
+今までは X 方向の 1 列でした。X と Z の両方に並べて、平面の格子（グリッド）にします。点の数は `resolution * resolution` です。
+
+関数は、2 つの座標 `u`, `v` と時間 `t` から**位置そのもの（`Vector3`）を返す**形にします。そうすると、平面を折り曲げて、球のような立体にもできます。
+
+```csharp title="Assets/Scripts/FunctionLibrary.cs"
+public delegate Vector3 Function(float u, float v, float t);
+```
+
+`u` は X 方向、`v` は Z 方向の座標です。範囲はどちらも -1 〜 1 です。
+
+### 波と波の重ね合わせ
+
+3 つの関数を書き直します。X、Y、Z の 3 成分を作って返す形にします。
+
+```csharp title="Assets/Scripts/FunctionLibrary.cs"
+public static Vector3 Wave(float u, float v, float t)
+{
+    Vector3 p;
+    p.x = u;
+    p.y = Sin(PI * (u + v + t));
+    p.z = v;
+    return p;
+}
+
+public static Vector3 MultiWave(float u, float v, float t)
+{
+    Vector3 p;
+    p.x = u;
+    p.y = Sin(PI * (u + 0.5f * t));
+    p.y += 0.5f * Sin(2f * PI * (v + t));
+    p.y += Sin(PI * (u + v + 0.25f * t));
+    p.y *= 1f / 2.5f;
+    p.z = v;
+    return p;
+}
+
+public static Vector3 Ripple(float u, float v, float t)
+{
+    float d = Sqrt(u * u + v * v);
+    Vector3 p;
+    p.x = u;
+    p.y = Sin(PI * (4f * d - t));
+    p.y /= 1f + 10f * d;
+    p.z = v;
+    return p;
+}
+```
+
+- `Wave` は、斜めに進む波です。`u + v` が同じ場所は高さも同じなので、波の山が斜めに並びます。
+- `MultiWave` は 3 つの波の和です。各波の最大の高さの合計は 2.5 です。`1 / 2.5` を掛けて、結果を -1〜1 に収めます。
+- `Ripple` は、原点からの距離 `Sqrt(u * u + v * v)` を使います。`Sqrt` は平方根を求める関数で、`Sqrt(9)` は 3 です。原点から同じ距離にある点は同じ高さなので、波の山が円形に並びます。
+
+`Vector3` を `Vector3 p;` と宣言して、`p.x`、`p.y`、`p.z` を全部代入すれば、`new Vector3(…)` を書かずに返せます。3 つ全部に代入し忘れるとコンパイルエラーになるので、安全です。
+
+### Graph を作り直す
+
+`Graph` は、`Awake` で立方体を作るだけにして、位置は `Update` で毎回決めます。
+
+```csharp title="Assets/Scripts/Graph.cs"
+using UnityEngine;
+
+public class Graph : MonoBehaviour
+{
+    [SerializeField]
+    Transform pointPrefab;
+
+    [SerializeField, Range(10, 100)]
+    int resolution = 10;
+
+    [SerializeField]
+    FunctionLibrary.FunctionName function;
+
+    Transform[] points;
+
+    void Awake()
+    {
+        float step = 2f / resolution;
+        var scale = Vector3.one * step;
+        points = new Transform[resolution * resolution];
+        for (int i = 0; i < points.Length; i++)
+        {
+            Transform point = points[i] = Instantiate(pointPrefab);
+            point.localScale = scale;
+            point.SetParent(transform, false);
+        }
+    }
+
+    void Update()
+    {
+        FunctionLibrary.Function f = FunctionLibrary.GetFunction(function);
+        float time = Time.time;
+        float step = 2f / resolution;
+        float v = 0.5f * step - 1f;
+        for (int i = 0, x = 0, z = 0; i < points.Length; i++, x++)
+        {
+            if (x == resolution)
+            {
+                x = 0;
+                z += 1;
+                v = (z + 0.5f) * step - 1f;
+            }
+            float u = (x + 0.5f) * step - 1f;
+            points[i].localPosition = f(u, v, time);
+        }
+    }
+}
+```
+
+`for` の中に、`i`、`x`、`z` の 3 つのカウンターを同時に置いています。`x` は 1 つの点ごとに増え、`resolution` に達したら 0 に戻って `z` が 1 増えます。「行が替わる」ときだけ `v` を計算し直すので、無駄な計算が減ります。`/` や `%` を使うより、軽く済みます。
+
+### シェーダーを 3 次元に対応させる
+
+Y 方向に動く曲面では、色にも Z を使ったほうがきれいです。前回のシェーダーを複製して、青（B）も位置から作ります。
+
+<Steps>
+
+1. `Assets/Shaders/PointURP.shader` を複製して、`PointURP3D.shader` にします。
+2. 1 行目のシェーダー名を `Graph/Point URP 3D` にします。名前が重なると、エラーになるので必ず変えます。
+3. `Frag` の `surfaceData.albedo = …` の行を、下のコードに置き換えます。
+4. 新しいマテリアルを作ってこのシェーダーを割り当て、`Point` プレハブに付け替えます。
+
+</Steps>
+
+```hlsl title="Assets/Shaders/PointURP3D.shader（変更する行）"
+surfaceData.albedo = saturate(input.positionWS * 0.5 + 0.5);
+```
+
+`positionWS` は、シーン全体での X・Y・Z の位置をまとめた値です。X を赤、Y を緑、Z を青の強さに対応させます。各値が -1 なら色の強さは 0、1 なら 1 になります。
+
+### 見やすくする
+
+点が `resolution²` 個になるので、100 × 100 なら 1 万個です。次のように設定しておくと見やすく、速くなります。
+
+- カメラを、斜め上から見下ろす位置に動かす（たとえば Position (0, 2, -3)、Rotation (35, 0, 0) あたり）。
+- `Directional Light`（太陽のように一定方向から照らす光）の向きを調整する。
+- `Game` ビューの垂直同期（VSync）を、オンにする。画面の更新のタイミングに合わせて絵を切り替え、表示のずれを抑える。
+- URP の設定を保存したファイル（設定アセット）を選ぶ。`Assets/Settings` 内の `PC_RPAsset` などが該当する。`Shadows` の `Max Distance`（影を描く距離）を短くする。`Cascade Count`（影を描く範囲の分割数）は 1 にする。
+
+:::note[Unity 6 での変更]
+原文では、影の設定を Project Settings の `Quality` で行います。URP では、**URP の設定アセット**（Render Pipeline Asset）で調整します。影を描く距離や、範囲を分割するカスケード（cascade）の数を設定できます。分割を増やすと、カメラに近い影に細かさを割り当てられます。
+:::
+
+## 球とトーラス
+
+### パラメーターで曲面を描く
+
+関数が `Vector3` を返すようになったので、平面を曲げられます。地球儀で横方向と縦方向の目盛りを決めると、表面の場所が 1 つ決まります。同じように、2 つの値 `u` と `v` から表面の位置を求めます。このような表し方を、パラメトリックな曲面と呼びます。
+
+### 球（UV 球）
+
+まず `u` の方向に円を描きます。`u` が -1 から 1 まで変わると、角度 `π * u` は -180 度から 180 度まで進みます。つまり、円を 1 周します。`Sin` と `Cos` を組み合わせて、円の上の位置を求めます。
+
+- 点の位置は `(sin(πu), 0, cos(πu))` で、半径 1 の円になります。
+- `v` を、高さ方向の角度（緯度）に使います。地球の南極が -90 度、赤道が 0 度、北極が 90 度に当たります。`v` が -1〜1 のとき、角度は `π/2 * v`（-90°〜90°）です。
+- 円の半径は緯度に応じて `cos(π/2 * v)` に縮め、高さは `sin(π/2 * v)` にします。`Cos` はコサイン関数で、0 度では 1、±90 度では 0 になります。赤道では円の半径が 1、南極と北極では 0 になる計算です。
+
+```csharp title="Assets/Scripts/FunctionLibrary.cs"
+public static Vector3 Sphere(float u, float v, float t)
+{
+    float r = 0.9f + 0.1f * Sin(PI * (6f * u + 4f * v + t));
+    float s = r * Cos(0.5f * PI * v);
+    Vector3 p;
+    p.x = s * Sin(PI * u);
+    p.y = r * Sin(0.5f * PI * v);
+    p.z = s * Cos(PI * u);
+    return p;
+}
+```
+
+`r` は各点の、球の中心からの距離です。`0.9` を中心に `±0.1` 揺れます。位置と時間を `Sin` に入れているので、球の表面が波打ちます。見出しの UV 球は、2 方向の値 `u` と `v` から位置を求める球のことです。
+
+### トーラス（ドーナツ形）
+
+トーラスは、「大きな円（半径 r1）の上を、小さな円（半径 r2）が回って作る形」です。
+
+```csharp title="Assets/Scripts/FunctionLibrary.cs"
+public static Vector3 Torus(float u, float v, float t)
+{
+    float r1 = 0.7f + 0.1f * Sin(PI * (6f * u + 0.5f * t));
+    float r2 = 0.15f + 0.05f * Sin(PI * (8f * u + 4f * v + 2f * t));
+    float s = r1 + r2 * Cos(PI * v);
+    Vector3 p;
+    p.x = s * Sin(PI * u);
+    p.y = r2 * Sin(PI * v);
+    p.z = s * Cos(PI * u);
+    return p;
+}
+```
+
+`s` は、中心の軸から、小さな円の点までの距離です。`r1` と `r2` の関係で、形が変わります。ここでは `r1 = 0.7`、`r2 = 0.15` あたりで、輪の穴が開いたトーラスになります。
+
+最後に、列挙型と配列に 2 つを追加します。配列と列挙型の**並び順をそろえる**のを忘れないでください。
+
+```csharp title="Assets/Scripts/FunctionLibrary.cs"
+public enum FunctionName { Wave, MultiWave, Ripple, Sphere, Torus }
+
+static Function[] functions = { Wave, MultiWave, Ripple, Sphere, Torus };
+```
+
+完成した `FunctionLibrary` の全体は、次のとおりです。
+
+```csharp title="Assets/Scripts/FunctionLibrary.cs"
+using UnityEngine;
+using static UnityEngine.Mathf;
+
+public static class FunctionLibrary
+{
+    public delegate Vector3 Function(float u, float v, float t);
+
+    public enum FunctionName { Wave, MultiWave, Ripple, Sphere, Torus }
+
+    static Function[] functions = { Wave, MultiWave, Ripple, Sphere, Torus };
+
+    public static Function GetFunction(FunctionName name)
+    {
+        return functions[(int)name];
+    }
+
+    public static Vector3 Wave(float u, float v, float t)
+    {
+        Vector3 p;
+        p.x = u;
+        p.y = Sin(PI * (u + v + t));
+        p.z = v;
+        return p;
+    }
+
+    public static Vector3 MultiWave(float u, float v, float t)
+    {
+        Vector3 p;
+        p.x = u;
+        p.y = Sin(PI * (u + 0.5f * t));
+        p.y += 0.5f * Sin(2f * PI * (v + t));
+        p.y += Sin(PI * (u + v + 0.25f * t));
+        p.y *= 1f / 2.5f;
+        p.z = v;
+        return p;
+    }
+
+    public static Vector3 Ripple(float u, float v, float t)
+    {
+        float d = Sqrt(u * u + v * v);
+        Vector3 p;
+        p.x = u;
+        p.y = Sin(PI * (4f * d - t));
+        p.y /= 1f + 10f * d;
+        p.z = v;
+        return p;
+    }
+
+    public static Vector3 Sphere(float u, float v, float t)
+    {
+        float r = 0.9f + 0.1f * Sin(PI * (6f * u + 4f * v + t));
+        float s = r * Cos(0.5f * PI * v);
+        Vector3 p;
+        p.x = s * Sin(PI * u);
+        p.y = r * Sin(0.5f * PI * v);
+        p.z = s * Cos(PI * u);
+        return p;
+    }
+
+    public static Vector3 Torus(float u, float v, float t)
+    {
+        float r1 = 0.7f + 0.1f * Sin(PI * (6f * u + 0.5f * t));
+        float r2 = 0.15f + 0.05f * Sin(PI * (8f * u + 4f * v + 2f * t));
+        float s = r1 + r2 * Cos(PI * v);
+        Vector3 p;
+        p.x = s * Sin(PI * u);
+        p.y = r2 * Sin(PI * v);
+        p.z = s * Cos(PI * u);
+        return p;
+    }
+}
+```
+
+プレイ中に、Inspector の `Function` を切り替えてみましょう。切り替えるたびに、同じ点の群れが別の形に変わります。
+
+:::note
+本サイトの確認用リポジトリでは、関連するクラスを名前空間にまとめています。`namespace CatlikeBasics.MathematicalSurfaces` が、そのまとまりの名前です。別の教材に同名のクラスがあっても区別できます。本文のコードでは省いています。
+:::
+
+同じ点の並びでも、位置を求める関数によって形が変わります。波・球・トーラスの曲面を見比べてみましょう。
+
+<Viz id="math-surfaces" caption="関数で切り替わる波・球・トーラスの曲面" />
+
+## 確認してみよう（課題）
+
+### 課題 1: 新しい関数を足す
+
+`FunctionLibrary` に、`Plane`（平らな面）を追加してください。`y` は常に 0 です。列挙型と配列にも追加します。そして、Inspector から選べることを確かめます。
+
+<details>
+<summary>ヒント</summary>
+
+`Wave` を参考に、`p.y` に 0 を代入します。`FunctionName` と `functions` の両方の、**同じ位置**に `Plane` を足します。
+
+</details>
+
+<details>
+<summary>解答例</summary>
+
+```csharp
+public enum FunctionName { Wave, MultiWave, Ripple, Sphere, Torus, Plane }
+
+static Function[] functions = { Wave, MultiWave, Ripple, Sphere, Torus, Plane };
+
+public static Vector3 Plane(float u, float v, float t)
+{
+    Vector3 p;
+    p.x = u;
+    p.y = 0f;
+    p.z = v;
+    return p;
+}
+```
+
+</details>
+
+### 課題 2: 円筒を作る
+
+`u` の方向に円を描き、`v` を高さにした円筒 `Cylinder` を作ってください。半径は 1、高さは `v` をそのまま使います。
+
+<details>
+<summary>ヒント</summary>
+
+球の `r` を 1 に固定し、`s` も `r` と同じ 1 にします。高さは `p.y = v` です。
+
+</details>
+
+<details>
+<summary>解答例</summary>
+
+```csharp
+public static Vector3 Cylinder(float u, float v, float t)
+{
+    Vector3 p;
+    p.x = Sin(PI * u);
+    p.y = v;
+    p.z = Cos(PI * u);
+    return p;
+}
+```
+
+球から、「円の半径を `v` で縮める」部分を無くした形です。`u` が -1〜1 で 1 周するので、円筒は閉じます。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-basics-03-quiz" questions={[
+  { q: "`delegate Vector3 Function(float u, float v, float t);` が表しているものはどれですか。", choices: ["`Function` という名前の変数", "float を 3 つ受け取って `Vector3` を返すメソッドの型", "`Vector3` の配列", "`Function` という名前のクラス"], answer: 1, explain: "デリゲートは、メソッドの引数と戻り値の形を決める型です。同じ形のメソッドを、この型の変数や配列に入れられます。" },
+  { q: "`using static UnityEngine.Mathf;` を書くと何ができますか。", choices: ["`Mathf` のメソッドを `Sin(x)` のように型名なしで呼べる", "`Mathf` を継承できる", "`Mathf` がインスタンスになる", "`Sin` が高速になる"], answer: 0, explain: "`using static` を書くと、`Mathf.Sin(x)` を `Sin(x)` と短く書けます。クラスの継承やインスタンスの作成は起こらず、計算の速度も変わりません。" },
+  { q: "`functions` 配列と `FunctionName` 列挙型の並び順が一致していないと、どうなりますか。", choices: ["コンパイルエラーになる", "選んだ名前と違う関数が呼ばれる", "どの関数も動かなくなる", "Inspector に何も表示されない"], answer: 1, explain: "`(int)name` が配列の番号になるので、並び順がずれると、別の関数が呼ばれます。コンパイルエラーにはなりません。" },
+  { q: "`Update` の `for` で、行が替わるときだけ `v` を計算し直す理由はどれですか。", choices: ["`v` を毎回計算すると、結果が変わるから", "同じ行の間は `v` が同じ値で、計算を減らせるから", "`v` が `static` だから", "`z` が使えないから"], answer: 1, explain: "同じ行（同じ `z`）の点は `v` が同じです。変わるときだけ計算すれば、毎回の無駄を省けます。" },
+  { q: "球の関数で、`r * Cos(0.5f * PI * v)` が表すのは何ですか。", choices: ["球の高さ", "緯度 `v` の位置にある円の半径", "球の中心", "時間による揺れ"], answer: 1, explain: "南極や北極に近づくほど、横に切った断面の円は小さくなります。`Cos` でその半径を、`Sin` で高さの `p.y` を求めます。中心や時間を表す式ではありません。" }
+]} />
+
+## まとめ
+
+<Summary>
+
+- 関連するメソッドは、`static` クラスにまとめると整理できます。
+- デリゲートを使うと、呼び出すメソッドを変数に登録できます。配列に入れて、番号や名前で選べます。
+- `enum` に名前を付けると、Inspector のドロップダウンで選べるようになります。配列との並び順に注意します。
+- `u`、`v`、`t` から `Vector3` を返す関数にすると、平面を曲げて、球やトーラスも描けます。
+- URP では、影の設定や見た目の調整が、Render Pipeline Asset に移っています。
+
+</Summary>
+
+次は、[パフォーマンスを測る](../04-measuring-performance/) で、1 秒に何枚の絵を描けるか（フレームレート）を表示します。関数の切り替えも自動化します。

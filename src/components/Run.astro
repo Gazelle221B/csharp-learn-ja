@@ -1,0 +1,12 @@
+---
+import CodePlayground from './CodePlayground.astro';
+import { companionFile, readCode } from '../lib/code';
+
+interface Props { src: string }
+const { src } = Astro.props;
+---
+<CodePlayground
+  source={readCode(src)}
+  stdin={readCode(companionFile(src, 'in'), { optional: true })}
+  filename={src.split('/').at(-1)!}
+/>

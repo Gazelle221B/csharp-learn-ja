@@ -1,0 +1,54 @@
+---
+import DefaultMarkdownContent from '@astrojs/starlight/components/MarkdownContent.astro';
+import { referencesHeading } from './referencesRouteData';
+import Checkpoint from './Checkpoint.astro';
+import { getProgressColumns } from '../lib/progress-pages';
+import { getCollection } from 'astro:content';
+import { learnedTitles } from '../lib/reading-order.mjs';
+import { getNavigationData, priorConceptNames } from '../../tools/navigation-data.mjs';
+
+const { entry } = Astro.locals.starlightRoute;
+const { id, data: { references } } = entry;
+const columns = await getProgressColumns();
+const pathPrefix = id.split('/')[0] + '/';
+const checkpoint = columns.unity.some((page) => page.id === id)
+  || columns.paths.filter((page) => page.id.startsWith(pathPrefix)).at(-1)?.id === id;
+const aiPage = {
+  title: entry.data.title,
+  description: entry.data.description ?? '',
+  objectives: entry.data.module?.objectives ?? [],
+  learnedTitles: learnedTitles(await getCollection('docs', ({ data }) => !data.draft || import.meta.env.DEV), entry.id),
+  concepts: priorConceptNames(getNavigationData().byPage.get(entry.id)?.prior ?? []),
+};
+---
+
+<script type="application/json" data-ai-page set:html={JSON.stringify(aiPage).replace(/</g, '\\u003c')} />
+
+<DefaultMarkdownContent>
+  <slot />
+  {checkpoint && <Checkpoint />}
+  {!!references?.length && (
+    <section aria-labelledby={referencesHeading.slug}>
+      <h2 id={referencesHeading.slug}>{referencesHeading.text}</h2>
+      <ul>
+        {references.map(({ title, url }) => (
+          <li>
+            <a href={url} target="_blank" rel="noopener noreferrer">
+              {title}<span class="external-link">（外部リンク・新しいタブ）</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+</DefaultMarkdownContent>
+
+<script>
+  import '../lib/recap-card';
+</script>
+
+<style>
+  .external-link {
+    font-size: 0.8em;
+  }
+</style>

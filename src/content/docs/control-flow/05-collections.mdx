@@ -1,0 +1,213 @@
+---
+title: コレクション
+description: 要素数を変えられる List、キーで引く Dictionary、重複しない HashSet、Queue と Stack、コレクション式の使い方を学びます。
+tldr:
+  - '🎯 用途に合ったコレクションを選べる!'
+  - '💡 要素数は配列の`Length`ではなく`Count`'
+  - '⚠️ 辞書の`foreach`は順序を当てにしないよう注意'
+sidebar:
+  order: 5
+module:
+  minutes: 30
+  level: 初級
+  objectives:
+    - List<T> で要素の追加・削除・検索ができる
+    - Dictionary<TKey, TValue> を TryGetValue で安全に引ける
+    - HashSet<T> で重複を除いたり、含まれるかを判定したりできる
+    - Queue<T> と Stack<T> の取り出し順の違いを説明できる
+    - コレクション式とスプレッドでコレクションを作れる
+  prerequisites:
+    - "[配列](../04-arrays/)"
+references:
+  - title: "Microsoft Learn: コレクションとデータ構造"
+    url: https://learn.microsoft.com/ja-jp/dotnet/standard/collections/
+  - title: "Microsoft Learn: List<T> クラス"
+    url: https://learn.microsoft.com/ja-jp/dotnet/api/system.collections.generic.list-1?view=net-10.0
+  - title: "Microsoft Learn: Dictionary<TKey,TValue> クラス"
+    url: https://learn.microsoft.com/ja-jp/dotnet/api/system.collections.generic.dictionary-2?view=net-10.0
+  - title: "Microsoft Learn: HashSet<T> クラス"
+    url: https://learn.microsoft.com/ja-jp/dotnet/api/system.collections.generic.hashset-1?view=net-10.0
+  - title: "Microsoft Learn: コレクション式 - C# 言語リファレンス"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/operators/collection-expressions
+---
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+
+配列は長さを変えられないので、「注文が入るたびに追加する」「取り消されたら外す」といった処理には向きません。
+複数の値をまとめて扱う入れ物を**コレクション**（collection）と呼びます。
+.NET に用意された道具集（標準ライブラリ）から、用途に合うものを選べます。
+このモジュールでは、よく使う 5 つ（`List<T>`、`Dictionary<TKey, TValue>`、`HashSet<T>`、`Queue<T>`、`Stack<T>`）と、それらを簡単に作れる**コレクション式**を学びます。
+
+`List<T>` のような `<T>` は、「どんな型の値を入れるか」を指定する仕組みで、**ジェネリック**と呼びます。`List<int>` は整数のリスト、`List<string>` は文字列のリストです。仕組みの詳細は[ジェネリック](../../oop/08-generics/)で学びます。ここでは「`<>` の中に入れる型を書く」と覚えておけば十分です。
+
+## List&lt;T&gt;: 増減できる配列
+
+`List<T>` は、配列のように添字で要素を読み書きできて、しかも**要素を後から追加・削除できる**コレクションです。配列では `Length` だったものが、`List<T>` では `Count` になります。
+`list.Count` のように、名前を指定して読み取る情報を**プロパティ**と呼びます。
+
+<Run src="control-flow/05-collections/list.cs" />
+
+よく使う操作を表にまとめます。
+
+| 操作 | 書き方 |
+|---|---|
+| 末尾に追加 | `list.Add(値)` |
+| 位置を指定して挿入 | `list.Insert(位置, 値)` |
+| 値を指定して削除 | `list.Remove(値)`（最初の 1 つだけ） |
+| 位置を指定して削除 | `list.RemoveAt(位置)` |
+| 含まれるか | `list.Contains(値)` |
+| 位置を調べる | `list.IndexOf(値)`（なければ -1） |
+| 並べ替え・逆順 | `list.Sort()`、`list.Reverse()` |
+
+型名を 2 回書かずに済むよう、`var` を使えます（`var numbers = new List<int>();`）。また、`new List<int> { 5, 2, 8, 1 }` のように、作るときに初期値を並べられます。
+
+:::caution
+`foreach` でリストを順に処理している最中に、そのリストへ `Add` や `Remove` をすると、実行時に `InvalidOperationException` が発生します。要素を削除したいときは、`for` を後ろから回す、条件に合うものを別のリストに集める、といった工夫が必要です。
+:::
+
+`Count` は実際に入っている要素数です。
+`Capacity` は、追加に備えて用意してある場所の数（容量）です。
+`List` は内部で配列を使い、場所が足りなくなると大きな配列へ中身を移します。
+要素を追加したとき、この二つがどう変わるかを見てみましょう。
+
+<Viz id="list-capacity" caption="List の要素数と内部配列の容量" />
+
+## Dictionary&lt;TKey, TValue&gt;: キーで引く辞書
+
+`Dictionary` は、探すための目印（**キー**）と、それに対応する**値**を組にして保存します。
+たとえば「りんご → 10 個」なら、商品名がキー、在庫数が値です。
+キーから値を素早く引けます。「ID からユーザー名」を探すときにも使えます。
+キーは重複できません。`TKey` にキーの型、`TValue` に値の型を書きます。
+
+<Run src="control-flow/05-collections/dictionary.cs" />
+
+ポイントは次のとおりです。
+
+- `dict[キー] = 値` は、追加または上書きです。`dict.Add(キー, 値)` は、同じキーがあると例外になります。
+- `dict[キー]` で読むとき、**キーが存在しないと `KeyNotFoundException`** が発生します。
+- 存在するかどうかわからないときは、**`TryGetValue`** を使います。見つかれば `true` を返し、`out` の変数に値が入ります。`out var` で型を省略することもできます。
+- `foreach` では、一組ずつ変数に受け取れます。`item.Key` でキー、`item.Value` で値を読み取ります。
+
+`TryGetValue` は型変換で学んだ `int.TryParse` と同じ「`Try` パターン」です。失敗しても例外にならず、`bool` で結果を伝えます。
+
+:::caution
+`Dictionary` の `foreach` が返す順序は、**ドキュメント上は保証されていません**。追加した順に出てくるように見える場合もありますが、そこに頼ったプログラムは書かないでください。順序が必要なときは、キーを並べ替えてから処理します。
+:::
+
+実践的な例として、単語の出現回数を数えてみましょう。
+
+<Run src="control-flow/05-collections/word-count.cs" />
+
+見つかれば 1 増やし、なければ 1 で新しく登録する、という形は `Dictionary` の定番です。
+
+辞書は、キーから数値（**ハッシュ値**）を計算します。
+その数値を手がかりに、値を探す場所（**バケット**）を絞ります。
+同じバケットに複数のキーが集まった場合は、キーを比べて目当ての値を探します。
+
+<Viz id="dictionary-hash" caption="キー・ハッシュ値・バケットをたどる辞書の検索" />
+
+## HashSet&lt;T&gt;: 重複しない集まり
+
+`HashSet<T>` は、**同じ値を 2 つ持てない**コレクションです。値が入っているかの判定（`Contains`）が速いのも特徴です。`Add` は、新しく追加できたら `true`、すでにあって追加しなかったら `false` を返します。
+
+<Run src="control-flow/05-collections/hashset.cs" />
+
+二つの集まりを一つにまとめる**和集合**（`UnionWith`）も作れます。
+両方にある値だけを残す**共通部分**（`IntersectWith`）も求められます。
+配列から `HashSet` を作ると、重複が取り除かれます。
+たとえば `[1, 1, 2]` から作ると、異なる値は 1 と 2 の 2 種類だと数えられます。
+
+`HashSet` には、`List` のような添字がありません。「何番目」という考え方がなく、要素の順序も当てにできないためです。
+
+## Queue&lt;T&gt; と Stack&lt;T&gt;
+
+順序を決めて取り出したいときのために、2 つのコレクションがあります。
+
+- **`Queue<T>`（キュー）**: **先に入れたものを先に**取り出す（FIFO）。窓口に並ぶ行列のイメージ。`Enqueue` で入れ、`Dequeue` で取り出す。
+- **`Stack<T>`（スタック）**: **後に入れたものを先に**取り出す（LIFO）。積み重ねた皿のイメージ。`Push` で入れ、`Pop` で取り出す。
+
+どちらも `Peek` で、取り出さずに次の要素を確認できます。
+
+<Run src="control-flow/05-collections/queue-stack.cs" />
+
+空のコレクションから取り出すと例外が発生します。取り出す前に `Count` を調べるか、`TryDequeue` / `TryPop` を使いましょう。キューは「処理待ちの仕事の列」、スタックは「元に戻す（Undo）の履歴」のような用途に使われます。
+
+## コレクション式とスプレッド
+
+`[1, 2, 3]` のような **コレクション式**（C# 12 以降）は、配列、`List<T>`、`HashSet<T>` などを同じ書き方で作れます。作る型は、代入先の型から決まります。空のコレクションは `[]` と書きます。
+
+別のコレクションの値を、一つずつ取り込む書き方が**スプレッド** `..` です。
+`a` が `[1, 2]` なら、`[..a, 3]` は `[1, 2, 3]` になります。
+複数のコレクションをつなげた新しいコレクションを、短く作れます。
+
+<Run src="control-flow/05-collections/collection-expr.cs" />
+
+`HashSet<int> set = [1, 2, 2, 3];` は、重複が取り除かれて 3 件になります。スプレッドは新しいコレクションを作るだけで、元のコレクションは変わりません。
+
+:::tip
+どのコレクションを使うか迷ったら、次の順に考えます。順番に並べて、位置で取り出す → `List<T>`。名前や ID などのキーで引く → `Dictionary`。重複を除く・含まれるか調べる → `HashSet`。取り出す順が重要 → `Queue` か `Stack`。長さが決まっていて変わらない → 配列。
+:::
+
+## 演習
+
+<Exercise id="cf-collections-1" title="リストの操作" starter="control-flow/05-collections/ex1.starter.cs" solution="control-flow/05-collections/ex1.cs" hints={["`names.Add(\"高橋\");` で末尾に追加します。", "`names.Remove(\"佐藤\");` で値を指定して削除します。", "`names.Insert(0, \"山田\");` で先頭に入れます。順番どおりに操作してください。"]}>
+`List<string>` の `names` に対して、次の操作を順に行い、結果を表示してください。
+
+1. 末尾に「高橋」を追加する
+2. 「佐藤」を削除する
+3. 先頭に「山田」を挿入する
+
+期待される出力:
+
+```text
+4 人: 山田, 田中, 鈴木, 高橋
+```
+</Exercise>
+
+<Exercise id="cf-collections-2" title="注文の合計金額" starter="control-flow/05-collections/ex2.starter.cs" solution="control-flow/05-collections/ex2.cs" hints={["`foreach (string item in order)` で注文を順に取り出します。", "`if (prices.TryGetValue(item, out int price))` が `true` なら `total += price;` です。", "`else` の側で、`Console.WriteLine($\"{item}はメニューにありません\");` と表示します。"]}>
+`Dictionary` の `prices` には、メニューの値段が入っています。注文 `order` の各品物の値段を足して、合計を表示してください。メニューにない品物があったときは、その名前を使って「◯◯はメニューにありません」と 1 行表示し、合計には足しません。
+
+期待される出力:
+
+```text
+ラーメンはメニューにありません
+合計: 1100 円
+```
+</Exercise>
+
+<Exercise id="cf-collections-3" title="重複を数えて、配列をつなぐ" starter="control-flow/05-collections/ex3.starter.cs" solution="control-flow/05-collections/ex3.cs" hints={["`new HashSet<int>(data)` で重複が消えます。`Count` が異なる値の個数です。", "コレクション式は `[-1, ..data]` のように書けます。`..` が展開（スプレッド）です。"]}>
+配列 `data` に対して、次の 2 つを行ってください。
+
+1. `HashSet<int>` を使い、含まれている異なる値の個数を数えて表示する。
+2. スプレッドを使って、先頭に `-1` を加えた新しい配列 `extended` を作り、その要素数を表示する。
+
+期待される出力:
+
+```text
+異なる値は 6 個
+extended は 11 個
+```
+</Exercise>
+
+## 知識チェック
+
+<Quiz id="cf-collections-quiz" questions={[
+  { q: "`List<int>` の要素数を調べる名前はどれですか。", choices: ["`Length`", "`Count`", "`Size`", "`Total`"], answer: 1, explain: "`List<T>` や `Dictionary`、`HashSet` の要素数は `Count` です。`Length` は配列と文字列で使います。" },
+  { q: "`Dictionary<string, int>` の `d[\"x\"]` を、キー `\"x\"` が未登録のまま読むとどうなりますか。", choices: ["0 が返る", "`null` が返る", "`KeyNotFoundException` が発生する", "自動でキーが追加される"], answer: 2, explain: "存在しないキーを `[]` で読むと例外になります。あるかどうかわからないときは `TryGetValue` か `ContainsKey` で確認します。" },
+  { q: "`var q = new Queue<int>(); q.Enqueue(1); q.Enqueue(2); q.Enqueue(3);` の後、`q.Dequeue()` が返す値はどれですか。", choices: ["1", "2", "3", "例外が発生する"], answer: 0, explain: "キューは先入れ先出しなので、最初に入れた 1 が返ります。`Stack<T>` なら最後に入れた 3 が返ります。" },
+  { q: "`HashSet<int> s = [1, 1, 2];` の `s.Count` はいくつですか。", choices: ["1", "2", "3", "コンパイルエラー"], answer: 1, explain: "`HashSet` は重複を持たないので、`1` は 1 つにまとまり、要素は 1 と 2 の 2 件になります。" },
+  { q: "`int[] a = [1, 2]; int[] b = [..a, 3];` の `b` の中身はどれですか。", choices: ["`[1, 2]`", "`[3]`", "`[1, 2, 3]`", "`[[1, 2], 3]`"], answer: 2, explain: "`..a` が `a` の要素を展開するので、`b` は `[1, 2, 3]` になります。入れ子にはなりません。" }
+]} />
+
+## まとめ
+
+<Summary>
+
+- `List<T>` は、追加・挿入・削除ができる配列のようなコレクションです。要素数は `Count` で得ます。
+- `Dictionary<TKey, TValue>` は、キーから値を引きます。存在が不確かなときは `TryGetValue` を使い、順序には頼りません。
+- `HashSet<T>` は、重複しない集まりです。重複の除去や、含まれるかの判定に向いています。
+- `Queue<T>` は先入れ先出し、`Stack<T>` は後入れ先出しです。空から取り出すと例外になります。
+- コレクション式 `[1, 2, 3]` と、スプレッド `..` で、いろいろなコレクションを同じ書き方で作れます。
+
+次は、処理をひとまとまりにして名前を付ける [メソッド](../06-methods/) を学びます。
+
+</Summary>

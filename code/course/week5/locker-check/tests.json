@@ -1,0 +1,42 @@
+[
+  {
+    "name": "30分ちょうどは100円",
+    "stdin": "30\n100\n",
+    "expected": "OK\n"
+  },
+  {
+    "name": "31分は次の料金になる",
+    "stdin": "31\n200\n",
+    "expected": "OK\n"
+  },
+  {
+    "name": "0分は無料",
+    "stdin": "0\n0\n",
+    "expected": "OK\n"
+  },
+  {
+    "name": "負の時間の例外を確認する",
+    "stdin": "-1\nERROR\n",
+    "expected": "OK\n"
+  },
+  {
+    "name": "例外を期待していなければ不合格",
+    "stdin": "-120\n100\n",
+    "expected": "NG 期待=100 実際=ERROR\n"
+  },
+  {
+    "name": "上限120分は400円",
+    "stdin": "120\n400\n",
+    "expected": "OK\n"
+  },
+  {
+    "name": "範囲外の時間を拒否する",
+    "stdin": "121\n500\n",
+    "expected": "入力エラー\n"
+  },
+  {
+    "name": "数字でない時間を拒否する",
+    "stdin": "半時間\n100\n",
+    "expected": "入力エラー\n"
+  }
+]

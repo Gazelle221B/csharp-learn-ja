@@ -1,0 +1,413 @@
+---
+title: ゲームオブジェクトとスクリプト（時計を作る）
+description: 基本図形で時計を組み立て、C# のスクリプトで針を現在時刻に合わせて回します。Unity の最初の一歩です。
+tldr:
+  - '🎯 立方体で時計を組み立て、針を今の時刻に動かせる!'
+  - '💡 針は空のピボットの子にして`localRotation`で回す'
+  - '⚠️ `Awake` は1回だけ。動かし続けるなら `Update`'
+sidebar:
+  order: 1
+module:
+  minutes: 45
+  level: 初級
+  objectives:
+    - ゲームオブジェクトと Transform の親子関係を使って、簡単な形を組み立てられる
+    - MonoBehaviour を継承したスクリプトを作り、ゲームオブジェクトに追加できる
+    - "[SerializeField] のフィールドをインスペクターから設定できる"
+    - Quaternion.Euler で回転を作り、Update で毎フレーム針を動かせる
+    - DateTime.Now.TimeOfDay から現在時刻を取り出せる
+  prerequisites:
+    - "Unity 6 と Unity Hub のインストール"
+    - "C# の基本文法（変数・メソッド・クラス）。未習なら [はじめての C#](../../get-started/) から"
+references:
+  - title: "Unity スクリプトリファレンス: Transform.localRotation"
+    url: https://docs.unity.com/en-us/engine/6000.0/script-reference/unityengine/transform/localrotation
+  - title: "Unity スクリプトリファレンス: Quaternion.Euler"
+    url: https://docs.unity.com/en-us/engine/6000.0/script-reference/unityengine/quaternion/euler
+  - title: "Unity スクリプトリファレンス: MonoBehaviour.Update()"
+    url: https://docs.unity.com/en-us/engine/6000.0/script-reference/unityengine/monobehaviour/update
+  - title: "Unity スクリプトリファレンス: SerializeField"
+    url: https://docs.unity.com/en-us/engine/6000.0/script-reference/unityengine/serializefield
+  - title: "Catlike Coding(原文): Game Objects and Scripts"
+    url: https://catlikecoding.com/unity/tutorials/basics/game-objects-and-scripts/
+---
+import { Steps } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+
+:::note[出典とライセンス]
+このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Game Objects and Scripts](https://catlikecoding.com/unity/tutorials/basics/game-objects-and-scripts/)」を日本語に翻案し、Unity 6 向けに更新したものです。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点: 日本語への翻案、Unity 6 対応、学習目標・確認問題の追加、構成の調整。このページも CC BY-NC-SA 4.0 で提供します。
+:::
+
+部屋に家具を置くように、Unity では物を置いてゲームの一場面を作ります。その一場面に置くものをまとめる単位が、シーン（scene）です。そこに置く文字盤や針が、ゲームオブジェクト（GameObject）です。
+
+ゲームオブジェクトに機能を足す部品を、コンポーネント（component）と呼びます。この回では円柱と直方体で時計を組み立てます。針を今の時刻に合わせて回す部品は、C# のコード（スクリプト）で作ります。
+
+## プロジェクトを作る
+
+最初に、Unity Hub から新しいプロジェクトを作ります。プロジェクトは、シーンやコードなど、作品のファイルをひとまとめにしたものです。作品を編集する画面を Unity エディター（Unity Editor）と呼びます。
+
+<Steps>
+
+1. Unity Hub で Unity 6（6000.0 LTS 以降）のエディターを選び、新しいプロジェクトを作ります。出発点にするひな型（テンプレート）には **Universal 3D** を選びます。名前は `Basics` など好きなものにします。
+2. エディターが開いたら、`Window > Layout > Default` で標準のレイアウトにします。
+3. `Edit > Project Settings > Player > Other Settings` を開きます。`Rendering` の `Color Space` が `Linear` か確かめます。`Linear` は光の強さに比例する数値で明るさを計算する設定です。Universal 3D では最初から `Linear` です。
+4. シーンに置いたものの一覧を、Hierarchy ウィンドウで確認します。最初のシーン `SampleScene` には、画面に映す範囲を決める `Main Camera` などがあります。`Directional Light` は太陽のように一定の向きから照らすライトです。カメラとライトを残し、サンプル用のオブジェクトは消してかまいません。
+
+</Steps>
+
+:::note[Unity 6 での変更]
+原文では、追加機能のまとまり（パッケージ）を Package Manager で整理しました。Unity 6 のひな型では、この手順を省けます。
+
+この教材では、物の形と光から画面を描く仕組みに [URP](../../) を使います。物の表面の色や光沢の設定を、マテリアル（material）と呼びます。たとえば、時計の目盛りを灰色にするには、マテリアルの `Base Map` の色を変えます。原文での項目名は `Albedo` です。
+:::
+
+## 時計を組み立てる
+
+時計は「文字盤」「12 個の目盛り」「3 本の針」でできています。部品を `Clock` の下にまとめると、時計を動かしたときに部品もついてきます。まとめる側の `Clock` を「親」、その下に入れた部品を「子」と呼びます。
+
+### 親になる空のオブジェクト
+
+シーンの一覧（Hierarchy）で物を選ぶと、Inspector にその設定が出ます。どのゲームオブジェクトにも、場所や向きを変える部品 `Transform` が付いています。下の例では `Clock` を出発点の位置に置き、大きさをそのままにします。
+
+位置は、横（X）、高さ（Y）、奥行き（Z）の順に指定します。`Transform` では、位置は Position、回転は Rotation、拡大率は Scale です。Scale の 1 は元の大きさ、2 は 2 倍という意味です。
+
+<Steps>
+
+1. `GameObject > Create Empty` で、形のないゲームオブジェクトを作ります。名前を `Clock` にします。
+2. Inspector の `Transform` で、Position を (0, 0, 0)、Rotation を (0, 0, 0)、Scale を (1, 1, 1) にします。
+
+</Steps>
+
+### 文字盤
+
+<Steps>
+
+1. `GameObject > 3D Object > Cylinder` で円柱を作り、名前を `Face` にします。
+2. `Capsule Collider` は、物がぶつかったかを判定する部品です。時計には不要なので、Inspector の右上の `⋮` から `Remove Component` を選びます。
+3. Scale を (10, 0.2, 10)、Rotation の X を 90 にします。円柱が横倒しになり、薄い円盤の面が Z の手前を向きます。
+4. Hierarchy で `Face` を `Clock` の上へドラッグして、子にします。
+
+</Steps>
+
+円柱は初期状態で高さが 2 です。Y の拡大率を 0.2 にすると、厚さは 0.4 になります。
+
+### 12 個の目盛り
+
+<Steps>
+
+1. `GameObject > 3D Object > Cube` で立方体を作り、名前を `Hour Indicator 12` にします。`Box Collider` を外し、`Clock` の子にします。
+2. Scale を (0.5, 1, 0.1)、Position を (0, 4, -0.25) にします。文字盤の手前側に、縦長の板が浮きます。
+3. 作品のファイルが並ぶ Project ウィンドウで、`Assets/Materials` フォルダーを作ります。そこで `Create > Material` を選び、マテリアルの名前を `Hour Indicator` にします。`Base Map` の色を `494949`（濃い灰色）にします。
+4. このマテリアルを `Hour Indicator 12` にドラッグして割り当てます。
+5. `Hour Indicator 12` を複製（`Ctrl+D`、Mac は `Cmd+D`）して、下の表の値で 11 個を作ります。名前は `Hour Indicator 1` のように時刻に合わせます。
+
+</Steps>
+
+| 時 | Position X | Position Y | Rotation Z |
+| --- | --- | --- | --- |
+| 1 | 2 | 3.464 | -30 |
+| 2 | 3.464 | 2 | -60 |
+| 3 | 4 | 0 | -90 |
+| 4 | 3.464 | -2 | -120 |
+| 5 | 2 | -3.464 | -150 |
+| 6 | 0 | -4 | 180 |
+| 7 | -2 | -3.464 | 150 |
+| 8 | -3.464 | -2 | 120 |
+| 9 | -4 | 0 | 90 |
+| 10 | -3.464 | 2 | 60 |
+| 11 | -2 | 3.464 | 30 |
+
+Position の Z は全部 `-0.25` のままです。目盛りは、時計の中心から半径 4 の円周上に 30 度ずつ並びます。
+
+たとえば 1 時の目盛りの方向は、右向きの線から 60 度上です。`sin`（サイン）は、角度から、半径に対する高さの割合を求める関数です。半径 4 を掛けた `4 × sin 60°` は、約 `3.464` です。
+
+### 3 本の針と「軸」
+
+立方体（Cube）で作った針をそのまま回すと、針の真ん中で回ります。時計の中心で回すために、中心に空のゲームオブジェクトを置き、針をその子にします。ここでは、回転の中心に使うこの親をピボット（pivot）と呼びます。
+
+<Steps>
+
+1. `Hour Indicator 12` を複製して、名前を `Hours Arm` にします。`Clock Arm` という新しいマテリアルを作り、`Base Map` の色を `000000`（黒）にして割り当てます。
+2. `Hours Arm` の Scale を (0.3, 2.5, 0.1)、Position を (0, 0.75, -0.25) にします。中心から上へ少し、下へ少し伸びる針になります。
+3. 空のゲームオブジェクト `Hours Arm Pivot` を作って `Clock` の子にします。Position と Rotation は 0、Scale は 1 です。
+4. `Hours Arm` を `Hours Arm Pivot` の子にします。
+5. `Hours Arm Pivot` を複製して `Minutes Arm Pivot` にします。子の腕は `Minutes Arm` に改名し、Scale を (0.2, 4, 0.1)、Position を (0, 1, -0.35) にします。
+6. もう 1 つ複製して `Seconds Arm Pivot` を作ります。子の腕は `Seconds Arm`。Scale を (0.1, 5, 0.1)、Position を (0, 1.25, -0.45) にします。`Seconds Arm` のマテリアルは `B30000`（暗い赤）の別マテリアルにします。
+7. ここまでのシーンを保存します。`Ctrl+S`（Mac は `Cmd+S`）です。
+
+</Steps>
+
+腕ごとに Z を少しずつ手前へずらしているのは、針同士が重なってちらつくのを避けるためです。
+
+```text
+Clock
+├─ Face
+├─ Hour Indicator 1 … 12
+├─ Hours Arm Pivot
+│   └─ Hours Arm
+├─ Minutes Arm Pivot
+│   └─ Minutes Arm
+└─ Seconds Arm Pivot
+    └─ Seconds Arm
+```
+
+ここまでで、見た目は完成です。物の配置を編集する画面を Scene ビューと呼びます。正面（-Z 側）から見ると、針が止まった状態の時計が見えます。
+
+親から見た子の位置を、ローカル座標（local coordinates）と呼びます。シーン全体の基準で見た位置が、ワールド座標（world coordinates）です。図では、秒針の先端を橙色の球で示します。針を回すと、ピボットから見た球の位置は同じでも、シーン内での位置は変わります。
+
+<Viz id="transform-hierarchy" caption="時計や秒針を回し、親から見た位置とシーン全体での位置を比べる" />
+
+## スクリプトを作る
+
+ここからは、針を動かすコンポーネントを C# で作ります。Unity が用意した `MonoBehaviour` を土台にすると、自分のクラスを部品として追加できます。別のクラスを土台にすることを [継承](../../../oop/05-inheritance/) と呼びます。
+
+<Steps>
+
+1. Project ウィンドウで `Assets/Scripts` フォルダーを作ります。
+2. そのフォルダーで `Create > Scripting > MonoBehaviour Script` を選び、名前を `Clock` にします。
+3. `Clock.cs` をダブルクリックして、エディターで開きます。
+
+</Steps>
+
+ファイル名とクラス名は同じにします。Unity は、ファイル名と同じ名前のクラスを、コンポーネントとして扱うからです。
+
+:::note[Unity 6 での変更]
+Unity 6 のスクリプトのひな型には、`Start` と `Update` の例があります。どちらも Unity が決まったタイミングで呼ぶメソッドです。ここでは原文と同じように、最初のコードを消して一から書きます。
+:::
+
+### コンポーネントの型を定義する
+
+次のコードが、最小のコンポーネントです。
+
+```csharp title="Assets/Scripts/Clock.cs"
+using UnityEngine;
+
+public class Clock : MonoBehaviour {}
+```
+
+`using UnityEngine;` を書くと、Unity の型の名前を短く書けます。たとえば `UnityEngine.MonoBehaviour` は `MonoBehaviour` になります。
+
+`Clock : MonoBehaviour` の `:` は、`Clock` が `MonoBehaviour` を継承する印です。`public` が付くと、別のコードからも `Clock` 型を使えます。
+
+保存したら、Unity に戻って `Clock` ゲームオブジェクトを選び、`Add Component` から `Clock` を追加します。Project ウィンドウの `Clock.cs` を Inspector へドラッグしても追加できます。
+
+### 針をつかむ
+
+針を回すには、どの `Transform` を動かすかコードに知らせます。その指定を保存するクラス内の変数が、`Transform` 型のフィールドです。各欄で選んだ部品を指す値を、参照（reference）と呼びます。
+
+```csharp title="Assets/Scripts/Clock.cs"
+using UnityEngine;
+
+public class Clock : MonoBehaviour
+{
+    [SerializeField]
+    Transform hoursPivot, minutesPivot, secondsPivot;
+}
+```
+
+`[SerializeField]` は、そのフィールドの値を Unity に保存させる印（属性）です。ここでは、`private` のまま Inspector に欄を出し、選んだ部品をシーンと一緒に保存できます。たとえば `hoursPivot` の欄に時針のピボットを入れると、コードからその部品を回せます。
+
+Unity に戻ると、`Clock` コンポーネントに 3 つの欄が出ます。Hierarchy の `Hours Arm Pivot`、`Minutes Arm Pivot`、`Seconds Arm Pivot` を、それぞれの欄へドラッグして入れます。
+
+### Awake で回す
+
+Unity は、特定の名前のメソッドを、決まったタイミングで自動的に呼びます。この時計では、シーンの読み込み時に `Awake` が 1 回呼ばれます。ゲームオブジェクトを無効にして始めた場合は、最初に有効になったときです。
+
+まず `Awake` で 1 時の位置まで回してみます。
+
+```csharp title="Assets/Scripts/Clock.cs" ins={8-11}
+using UnityEngine;
+
+public class Clock : MonoBehaviour
+{
+    [SerializeField]
+    Transform hoursPivot, minutesPivot, secondsPivot;
+
+    void Awake()
+    {
+        hoursPivot.localRotation = Quaternion.Euler(0f, 0f, -30f);
+    }
+}
+```
+
+`Quaternion.Euler(x, y, z)` に、X・Y・Z の回転角を度で渡します。Unity が使う回転の値が返ります。この値の型は `Quaternion`（四元数）です。
+
+時計を正面から見ると、Z に正の数を入れた回転は反時計回りです。右回りにするので、ここでは `-30f` を渡します。
+
+プレイボタンを押すと、カメラに映る絵が Game ビューに出ます。時計の時針が 1 時の位置に動きます。`localRotation` は「親に対する回転」です。`Clock` ごと動かしても、時計の形は崩れません。
+
+## 現在時刻で針を動かす
+
+現在時刻は `System.DateTime.Now` で取れます。まずは `Debug.Log` でコンソールに出してみましょう。
+
+```csharp title="Assets/Scripts/Clock.cs" ins={1,10}
+using System;
+using UnityEngine;
+
+public class Clock : MonoBehaviour
+{
+    [SerializeField]
+    Transform hoursPivot, minutesPivot, secondsPivot;
+
+    void Awake()
+    {
+        Debug.Log(DateTime.Now);
+        hoursPivot.localRotation = Quaternion.Euler(0f, 0f, -30f);
+    }
+}
+```
+
+プレイすると、Console ウィンドウに今の日時が出ます。`Debug.Log` は、値を確かめたいときの基本の道具です。
+
+### 時・分・秒から角度を求める
+
+時針は 1 時間で 30 度、分針と秒針は 1 分・1 秒あたり 6 度進みます。時針なら、時間に `-30` を掛けると今の角度が出ます。角度に直すために掛ける数（換算係数）を、定数として書いておきます。
+
+```csharp title="Assets/Scripts/Clock.cs" ins={6,11-18}
+using System;
+using UnityEngine;
+
+public class Clock : MonoBehaviour
+{
+    const float hoursToDegrees = -30f, minutesToDegrees = -6f, secondsToDegrees = -6f;
+
+    [SerializeField]
+    Transform hoursPivot, minutesPivot, secondsPivot;
+
+    void Awake()
+    {
+        var time = DateTime.Now;
+        hoursPivot.localRotation =
+            Quaternion.Euler(0f, 0f, hoursToDegrees * time.Hour);
+        minutesPivot.localRotation =
+            Quaternion.Euler(0f, 0f, minutesToDegrees * time.Minute);
+        secondsPivot.localRotation =
+            Quaternion.Euler(0f, 0f, secondsToDegrees * time.Second);
+    }
+}
+```
+
+`time` に `DateTime.Now` を 1 回だけ入れて、3 本の針で使っています。`DateTime.Now` を 3 回呼ぶと、呼ぶたびに値が違うかもしれないからです。`const` は変更できない定数、`f` は `float` を表す接尾辞です。
+
+### Update で毎フレーム動かす
+
+`Awake` は 1 回しか呼ばれないので、針が止まっています。ゲームは画面を何度も描き直して動きを見せます。この 1 回分をフレーム（frame）と呼びます。
+
+部品が有効な間は毎フレーム `Update` が呼ばれます。ここでは名前を変えるだけで、針が動き始めます。
+
+```csharp title="Assets/Scripts/Clock.cs" del={1} ins={2}
+void Awake()
+void Update()
+{
+    var time = DateTime.Now;
+    // …（以下は同じ）
+}
+```
+
+まだ秒針は「1 秒ごと」にぱちんぱちんと動きます。`time.Second` は整数なので、たとえば 10.5 秒でも 10 秒の位置を指します。分針や時針も、1 分・1 時間ごとに動きます。
+
+### なめらかに回す
+
+`DateTime.Now.TimeOfDay` は、その日の 0 時から経った時間を `TimeSpan` 型で返します。`TotalHours`、`TotalMinutes`、`TotalSeconds` で、時間・分・秒の好きな単位に直せます。
+
+たとえば `TotalHours` なら、午前 1 時 30 分は `1.5` 時間です。時針を 1 時と 2 時の中間に置けます。値は `double` なので、`(float)` で `Quaternion.Euler` が受け取れる型に直します。
+
+完成したコードは次のとおりです。
+
+```csharp title="Assets/Scripts/Clock.cs"
+using System;
+using UnityEngine;
+
+public class Clock : MonoBehaviour
+{
+    const float hoursToDegrees = -30f, minutesToDegrees = -6f, secondsToDegrees = -6f;
+
+    [SerializeField]
+    Transform hoursPivot, minutesPivot, secondsPivot;
+
+    void Update()
+    {
+        TimeSpan time = DateTime.Now.TimeOfDay;
+        hoursPivot.localRotation =
+            Quaternion.Euler(0f, 0f, hoursToDegrees * (float)time.TotalHours);
+        minutesPivot.localRotation =
+            Quaternion.Euler(0f, 0f, minutesToDegrees * (float)time.TotalMinutes);
+        secondsPivot.localRotation =
+            Quaternion.Euler(0f, 0f, secondsToDegrees * (float)time.TotalSeconds);
+    }
+}
+```
+
+プレイすると、今の時刻を指して、秒針がなめらかに回る時計が動きます。
+
+:::note
+このサイトでは、全回のコードを 1 つのプロジェクトに入れて確認しています。同じ名前のクラスを区別できるよう、回ごとに [名前空間](../../../oop/09-namespaces/) で分けています。例は `namespace CatlikeBasics.ClockDemo` です。1 回ごとに別のプロジェクトで進める場合は、本文のコードのままで動きます。
+:::
+
+## 確認してみよう（課題）
+
+### 課題 1: 秒針をカチッと動かす
+
+今は秒針がなめらかに回ります。秒針だけを、1 秒ごとにカチッと進む動きに変えてください。時針と分針はなめらかなままにします。
+
+<details>
+<summary>ヒント</summary>
+
+`time.TotalSeconds` の小数点以下を切り捨てると、たとえば 10.8 秒が 10 秒になります。この計算には `Mathf.Floor` が使えます。
+
+</details>
+
+<details>
+<summary>解答例</summary>
+
+```csharp title="Assets/Scripts/Clock.cs"
+secondsPivot.localRotation =
+    Quaternion.Euler(0f, 0f, secondsToDegrees * Mathf.Floor((float)time.TotalSeconds));
+```
+
+`TotalSeconds` は 0 時からの秒数です。数が大きいと、`float` では秒の細かい違いを区別しにくくなります。秒針は 60 秒で一周するので、`time.Seconds`（0〜59 の整数）を使う書き方もあります。
+
+</details>
+
+### 課題 2: 時計を傾ける
+
+`Clock` ゲームオブジェクト全体の Rotation を (0, 0, 20) にしてください。針が正しい時刻を指し続けるか、確かめます。そして、なぜそうなるのかを説明してください。
+
+<details>
+<summary>ヒント</summary>
+
+スクリプトは `localRotation` を設定しています。「ローカル」とは、親のオブジェクトから見た回転という意味です。
+
+</details>
+
+<details>
+<summary>解答例</summary>
+
+時計全体が傾いても、針は文字盤に対して正しい位置を指し続けます。針のピボットの `localRotation` は、親の `Clock` から見た回転です。`Clock` が傾けば、子の目盛りと針は一緒に傾きます。`rotation` はシーン全体を基準にした回転です。コードで毎回 `rotation` を設定すると、針の向きに文字盤の傾きが加わらず、時刻がずれます。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-basics-01-quiz" questions={[
+  { q: "自作のクラスをコンポーネントとして追加するには、どの書き方が必要ですか。", choices: ["クラス名を `Component` にする", "`MonoBehaviour` を継承する", "クラスを `static` にする", "ファイルを `Resources` フォルダーに置く"], answer: 1, explain: "`Clock : MonoBehaviour` と書くと、時計の部品として追加できます。`static` クラスからは、ゲームオブジェクトごとに使う個別の部品を作れません。`Component` という名前や `Resources` という置き場所を選んでも、部品にはなりません。" },
+  { q: "`private` のフィールドに `[SerializeField]` を付けると、何ができますか。", choices: ["他のクラスのコードから自由に書き換えられる", "Inspector で値を設定できる", "実行中は値を使えなくなる", "自動的に `public` になる"], answer: 1, explain: "Inspector で時針のピボットを選ぶと、その指定をシーンと一緒に保存できます。フィールドは `private` のままです。" },
+  { q: "針を中心まわりに回すために、針を空のピボットの子にしているのはなぜですか。", choices: ["子にすると自動で回り続けるから", "ピボットを回すと、針が時計の中心のまわりを回るから", "ピボットがないと `Transform` が使えないから", "当たり判定を外すため"], answer: 1, explain: "針だけを回すと、針の真ん中で回ります。時計の中心に置いた親を回すと、子の針は親について動き、時計の中心を軸に回ります。" },
+  { q: "この時計で、`Awake` と `Update` はいつ呼ばれますか。", choices: ["`Awake` は毎フレーム、`Update` は 1 回だけ", "どちらも毎フレーム", "`Awake` はシーンを読み込んだときに 1 回、`Update` は毎フレーム", "`Update` は終了時"], answer: 2, explain: "`Awake` に書いた処理で針を回すのは、時計が最初に動き出すときの 1 回だけです。`Update` に書くと、時計が動いている間は毎フレーム時刻を取り直せます。" },
+  { q: "時計の針をなめらかに回すために、`time.Hour` ではなく `time.TotalHours` を使う理由はどれですか。", choices: ["`TotalHours` のほうが計算が速いから", "`TotalHours` は小数まで持つので、時の途中の位置を表せるから", "`Hour` は使えなくなったから", "`TotalHours` は整数だから"], answer: 1, explain: "`Hour` は 0〜23 の整数で、1 時間ずつしか変わりません。`TotalHours` は小数なので、途中の角度が作れます。ただし `double` なので `float` への変換が要ります。" }
+]} />
+
+## まとめ
+
+<Summary>
+
+- Unity のシーンはゲームオブジェクトでできており、`Transform` が位置・回転・拡大率を持ちます。親子にすると、親の動きが子に伝わります。
+- 自作のコンポーネントは `MonoBehaviour` を継承したクラスです。ファイル名とクラス名を合わせます。
+- `[SerializeField]` の `private` フィールドを、Inspector から指定できます。
+- この時計では、`Awake` はシーンの読み込み時に 1 回呼ばれます。時計が有効な間、`Update` は毎フレーム呼ばれます。
+- `Quaternion.Euler` で回転を作り、`localRotation` に代入すると、親から見た回転になります。
+- `DateTime.Now.TimeOfDay` の `TotalHours` などを使うと、現在時刻からなめらかな角度が作れます。
+
+</Summary>
+
+次は、[グラフを作る](../02-building-a-graph/) で、たくさんの立方体を並べて関数のグラフを描きます。

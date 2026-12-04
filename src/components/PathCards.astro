@@ -1,0 +1,23 @@
+---
+import { getCollection } from 'astro:content';
+import { paths } from '../lib/paths.mjs';
+import PathProgress from './PathProgress.astro';
+
+const available = new Set((await getCollection('docs', ({ data }) =>
+  !data.draft || import.meta.env.DEV
+)).map(({ id }) => id));
+---
+<div class="path-grid">
+  {paths.map(({ slug, title, description }) => (
+    <section class="path-card">
+      <h3>{title}</h3>
+      <p>{description}</p>
+      <PathProgress path={slug} />
+      {available.has(slug) ? (
+        <a class="path-link" href={`${import.meta.env.BASE_URL}${slug}/`}>{slug === 'course' ? 'コースを開く' : '学習パスを開く'} <span aria-hidden="true">→</span></a>
+      ) : (
+        <span class="path-pending">準備中</span>
+      )}
+    </section>
+  ))}
+</div>

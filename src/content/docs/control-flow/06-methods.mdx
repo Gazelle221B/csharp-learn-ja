@@ -1,0 +1,252 @@
+---
+title: メソッド
+description: 処理に名前を付けて再利用するメソッドの定義と呼び出し、引数と戻り値、オーバーロード、省略可能な引数、params、再帰を学びます。
+tldr:
+  - '🎯 処理に名前を付けて何度も呼び出せる!'
+  - '💡 引数は値のコピーで渡される'
+  - '⚠️ 戻り値のあるメソッドは全経路で`return`を忘れがち'
+sidebar:
+  order: 6
+module:
+  minutes: 30
+  level: 初級
+  objectives:
+    - 引数と戻り値のあるメソッドを定義して呼び出せる
+    - void と戻り値のあるメソッドを使い分けられる
+    - オーバーロード、省略可能な引数、名前付き引数、params を使える
+    - 式形式のメソッドとローカル関数を書ける
+    - 簡単な再帰メソッドを書き、終了条件の必要性を説明できる
+  prerequisites:
+    - "[繰り返し](../03-loops/)"
+    - "[配列](../04-arrays/)"
+references:
+  - title: "Microsoft Learn: メソッド (C# プログラミング ガイド)"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/programming-guide/classes-and-structs/methods
+  - title: "Microsoft Learn: 名前付き引数と省略可能な引数 (C# プログラミング ガイド)"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/programming-guide/classes-and-structs/named-and-optional-arguments
+  - title: "Microsoft Learn: ローカル関数"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/fundamentals/building-software/local-functions
+  - title: "Microsoft Learn: メソッドのパラメーターと修飾子"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/keywords/method-parameters
+---
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+
+プログラムが大きくなると、同じ計算や表示を何か所にも書くことになります。**メソッド**（method）は、ひとまとまりの処理に名前を付けたものです。一度定義すれば、名前を書くだけで何度でも呼び出せます。
+ここまで `Console.WriteLine(...)` や `Array.Sort(...)` を、中身を知らずに使ってきました。それらもメソッドです。このモジュールでは、自分でメソッドを作る方法を学びます。
+
+:::note
+C# のメソッドは、処理などをまとめるクラスの中に書きます。
+クラスは[オブジェクト指向](../../oop/01-classes/)で詳しく学びます。ここでは次の 2 通りを使います。
+- ファイルに直接処理を書くトップレベルステートメントに、**ローカル関数**を置く。
+- `static class` の中に、`クラス名.メソッド名(...)` で呼べる静的メソッドを書く。
+ローカル関数は、置いた場所の内側からだけ呼べる、名前付きの処理です。
+この書き方なら、同じファイルに書いた処理から呼べます。
+どちらも、受け取る値と返す値の書き方は同じです。
+:::
+
+## メソッドの定義と呼び出し
+
+メソッドは、次の形で定義します。
+
+```csharp
+戻り値の型 メソッド名(型 パラメーター名, 型 パラメーター名)
+{
+    // 処理
+    return 戻り値;
+}
+```
+
+- **パラメーター**（parameter）: 受け取った値を入れる変数。`Add(int a, int b)` の `a` と `b`。
+- **引数**（argument）: 呼び出すときに渡す具体的な値。`Add(3, 4)` の `3` と `4`。
+- **戻り値**（return value）: 呼び出した場所へ返す値。`Add(3, 4)` なら計算結果の `7`。`return` で返し、その場で処理を終える。
+- 値を返さないメソッドは、戻り値の型を **`void`** にします。
+
+<Run src="control-flow/06-methods/basic.cs" />
+
+`Add(3, 4)` は式として値（7）を持つので、変数に代入したり、`Console.WriteLine` の中に直接書いたりできます。一方、`void` のメソッドは値を持たないので、`int x = Greet("花子");` のようには書けません。
+
+メソッド名は、処理を表す動詞で始め、`PascalCase`（単語の先頭を大文字）で書くのが C# の慣習です（`Add`、`IsEven`、`PrintReport`）。真偽値を返すメソッドは `Is…`、`Has…` のように名前を付けると、`if` の条件に書いたとき読みやすくなります。
+
+:::caution
+戻り値のあるメソッドは、**すべての経路で値を返さなければなりません**。`if` の中だけで `return` して、条件が成り立たない場合の `return` がないと、コンパイルエラー（CS0161）になります。また、パラメーターの数と合わない呼び出しは、CS7036 のようなエラーになります。
+:::
+
+<Run src="control-flow/06-methods/argument-return.cs" />
+
+引数がパラメーターへ渡り、戻り値が呼び出し元へ返る流れを追います。
+値を 2 倍するコードで、変数を使える範囲（**スコープ**）も確認します。
+`Double` の中に作る変数は、その中でだけ使えます。こうした変数を**ローカル変数**と呼びます。
+
+<Viz id="code-trace" src="control-flow/06-methods/argument-return.cs" caption="引数 4 と戻り値 8 の流れ" props={{ steps: [
+  {line: 1, vars: {number: 4}, note: "呼び出し元の number を 4 で初期化します。"},
+  {line: 2, vars: {number: 4}, note: "number の値 4 を Double に渡します。result への代入はまだ終わっていません。"},
+  {line: 5, vars: {number: 4, value: 4}, note: "パラメーター value が、引数のコピー 4 を受け取ります。"},
+  {line: 7, vars: {number: 4, value: 4, doubled: 8}, note: "value を 2 倍し、doubled に 8 を代入します。"},
+  {line: 8, vars: {number: 4, value: 4, doubled: 8}, note: "doubled の値 8 を呼び出し元に返します。"},
+  {line: 2, vars: {number: 4, result: 8}, note: "戻り値 8 が result に代入されます。Double のローカル変数のスコープは終わります。"},
+  {line: 3, vars: {number: 4, result: 8}, out: "8\n", note: "呼び出し元で result の値 8 を表示します。"}
+] }} />
+
+## 引数は値のコピーで渡される
+
+メソッドに渡した引数は、**値のコピー**です。パラメーターを書き換えても、呼び出し元の変数は変わりません。
+
+<Run src="control-flow/06-methods/pass-by-value.cs" />
+
+`TryChange` の中で `n` を 99 にしても、呼び出し元の `x` は 10 のままです。
+配列の場合は、[配列のページ](../04-arrays/)で学んだ参照型の仕組みを使います。
+配列そのものではなく、その置き場所を表す値（参照）をコピーして渡します。
+両方から同じ配列を使うので、`Fill` で要素を変えると、呼び出し元からも変化が見えます。
+
+値型と参照型の違いは、[値型と参照型](../../types/01-value-and-reference/)で、`ref` や `out` を使った渡し方とあわせて詳しく学びます。
+
+## オーバーロード
+
+引数の**型や個数が違えば**、同じ名前のメソッドを複数定義できます。これを**オーバーロード**（overload）と呼びます。呼び出すとき、コンパイラが引数に合うものを選びます。
+
+例の `public` は、クラスの外からメソッドを呼べるようにする指定です。
+ここでは、その指定を付けるとだけ覚えておきます。
+詳しくは[クラスとオブジェクト](../../oop/01-classes/)で学びます。
+
+<Run src="control-flow/06-methods/overload.cs" />
+
+`Describe.Of(42)` は `int` 版、`Describe.Of("hello")` は `string` 版が呼ばれます。「何かを文字列にして返す」のように、同じ意味の処理を型ごとに用意するときに便利です。
+
+:::caution
+同じ名前のメソッドを区別するには、たとえば**パラメーターの型や個数**を変えます。
+戻り値の型だけを変えても区別できません。同じ場所でローカル関数を同じ名前で二つ作ると、CS0128 のエラーになります。
+この例では、同じ名前のメソッドを `static class` の中に書いています。
+:::
+
+## 省略可能な引数と名前付き引数
+
+パラメーターに、省略したときに使う値（既定値）を書くと、その引数を**省略**できます。
+たとえば `int b = 10` と書けば、`b` に渡す引数を省略すると 10 が入ります。
+省略できるパラメーターは、`()` 内の並びの**末尾側**に置きます。
+
+呼び出し側では、`引数名: 値` の形で**名前付き引数**を使えます。順番を入れ替えたり、途中の省略可能な引数をとばして後ろの引数だけを指定したりできます。
+
+<Run src="control-flow/06-methods/optional-named.cs" />
+
+`Price(800, quantity: 2)` では、2 番目の `taxPercent` を省略して、3 番目の `quantity` だけを指定しています。`true` や `false` を渡す引数は、`Label("新製品", true)` では意味がわかりません。`bold: true` と名前を付けると読みやすくなります。
+
+## 引数の数が決まっていない: params
+
+引数を何個でも受け取りたいときは、最後のパラメーターに **`params`** を付けた配列を使います。呼び出し側は、配列を作らず値を並べるだけで済みます。`Console.WriteLine("{0} {1}", a, b)` のようなメソッドも、この仕組みです。
+
+<Run src="control-flow/06-methods/params.cs" />
+
+`params` には 3 つの決まりがあります。
+
+- 1 つのメソッドに 1 つだけ。
+- 必ずパラメーターリストの最後に置く。
+- 0 個の引数も許される（`Sum()` は空の配列を受け取る）。
+
+C# 13 以降では、配列以外のコレクション型（`params List<int> values` など）にも `params` を付けられます。まずは配列の形で覚えておけば十分です。
+
+## 式形式とローカル関数
+
+本体が 1 つの式だけのメソッドは、`{ return …; }` を **`=>`** に置き換えて短く書けます。これを**式形式**（expression-bodied）のメソッドと呼びます。
+
+```csharp
+int Square(int n) => n * n;
+```
+
+また、メソッドの中に、名前を付けた処理を定義できます。これも**ローカル関数**です。
+そのメソッドの内側からだけ呼べるので、補助的な計算をまとめるのに使えます。
+トップレベルステートメントに書いてきた名前付きの処理も、ローカル関数です。
+
+<Run src="control-flow/06-methods/expression-local.cs" />
+
+`Describe` の中の `Total` と `Average` は、`Describe` の外からは呼べません。また、外側の関数の変数（ここでは `values`）をそのまま使えます。
+
+## 再帰
+
+メソッドが**自分自身を呼ぶ**ことを**再帰**（recursion）と呼びます。
+たとえば、3 から 1 までを掛ける計算は、`3 × (2 から 1 までの積)` と分けられます。
+このように、1 までの整数を掛けた値を**階乗**と呼びます。
+次の例では、残りの計算を、数を一つ減らして自分自身に任せます。
+また、0 と 1 から始めて、直前の二つを足して次の数を作る例もあります。
+これは**フィボナッチ数列**で、0、1、1、2、3、5、… と続きます。
+
+<Run src="control-flow/06-methods/recursion.cs" />
+
+再帰メソッドには、次の 2 つが必要です。
+
+1. **終了条件**: これ以上分けずに答えを返す場合（`n <= 1` のとき 1 を返す、など）。
+2. **前に進む呼び出し**: 呼び出すたびに、問題が終了条件に近づくこと。
+
+:::danger
+終了条件がなかったり、問題が小さくならない呼び出しをしたりすると、メソッドが際限なく呼ばれ続けます。やがてプログラムが強制終了します。再帰を書くときは、まず終了条件から書きましょう。
+:::
+
+再帰で書けるものの多くは、ループでも書けます。深くなりすぎない範囲で、読みやすい書き方を選びます。
+
+再帰では、呼び出すたびに、引数や戻る場所を覚えておきます。
+その記録を積み重ねる場所を**呼び出しスタック**と呼びます。
+後から呼んだ処理の結果が先に返る点は、前のページの `Stack` に似ています。
+階乗の計算で、戻り値が呼び出し元へ返る順序を見てみましょう。
+
+<Viz id="call-stack" caption="階乗の再帰と呼び出しスタックの概念モデル" />
+
+## 演習
+
+<Exercise id="cf-methods-1" title="長方形の面積" starter="control-flow/06-methods/ex1.starter.cs" solution="control-flow/06-methods/ex1.cs" hints={["戻り値の型は `int` なので、`return` のあとに `int` の式を書きます。", "`return width * height;` です。"]}>
+長方形の面積（縦 × 横）を返すメソッド `Area` を完成させてください。呼び出し側のコードは、初期コードに書いてあります。
+
+期待される出力:
+
+```text
+12
+20
+```
+</Exercise>
+
+<Exercise id="cf-methods-2" title="平均を求める" starter="control-flow/06-methods/ex2.starter.cs" solution="control-flow/06-methods/ex2.cs" hints={["`values.Length == 0` のとき、先に `return 0;` で戻ります。", "合計を `foreach` で求め、`(double)sum / values.Length` で割ります。`int` 同士の割り算にならないようにキャストします。"]}>
+`params` で受け取った整数の平均を、`double` で返すメソッド `Average` を完成させてください。引数が 1 つもないときは 0 を返します。
+
+期待される出力:
+
+```text
+85
+85
+0
+```
+</Exercise>
+
+<Exercise id="cf-methods-3" title="累乗を再帰で" starter="control-flow/06-methods/ex3.starter.cs" solution="control-flow/06-methods/ex3.cs" hints={["終了条件は `exponent == 0` のときで、1 を返します。", "それ以外は `b * Power(b, exponent - 1)` を返します。"]}>
+`b` の `exponent` 乗を返す、再帰メソッド `Power` を完成させてください。自分自身を呼び出して求め、ループは使いません。
+
+期待される出力:
+
+```text
+1024
+125
+1
+```
+</Exercise>
+
+## 知識チェック
+
+<Quiz id="cf-methods-quiz" questions={[
+  { q: "値を返さないメソッドの戻り値の型として正しいものはどれですか。", choices: ["`null`", "`void`", "`none`", "`empty`"], answer: 1, explain: "値を返さないメソッドは `void` で宣言します。他の 3 つは C# の型名ではありません。" },
+  { q: "`void Inc(int n) { n++; }` を `int x = 5; Inc(x);` と呼んだあと、`x` はいくつですか。", choices: ["5", "6", "0", "コンパイルエラー"], answer: 0, explain: "引数は値のコピーが渡されるので、メソッド内で `n` を変えても `x` は 5 のままです。" },
+  { q: "オーバーロードとして定義できる組み合わせはどれですか。", choices: ["`int F(int a)` と `string F(int a)`", "`int F(int a)` と `int F(string a)`", "`int F(int a)` と `int F(int b)`", "`void F()` と `void F()`"], answer: 1, explain: "呼び出しを区別するには、パラメーターの型や個数を変えます。名前と型の並びなどを、シグネチャと呼びます。戻り値や変数名だけを変えても同じシグネチャとなり、区別できません。" },
+  { q: "`int Add(int a, int b = 10)` を `Add(5)` と呼ぶと、結果はいくつですか。", choices: ["5", "10", "15", "コンパイルエラー"], answer: 2, explain: "`b` を省略したので既定値 10 が使われ、5 + 10 で 15 になります。" },
+  { q: "再帰メソッドで最も重要なものはどれですか。", choices: ["戻り値を `void` にすること", "`static` を付けること", "終了条件を用意し、呼び出すたびに近づけること", "引数を 1 つにすること"], answer: 2, explain: "終了条件がないと、メソッドが際限なく呼ばれ続けてスタックがあふれ、プログラムが終了します。" }
+]} />
+
+## まとめ
+
+<Summary>
+
+- メソッドは、処理に名前を付けたものです。`戻り値の型 名前(パラメーター)` で定義し、`return` で値を返します。値を返さないときは `void` です。
+- 引数は値のコピーで渡されます。配列などの参照型では、データの置き場所を表す参照をコピーします。同じ配列の要素を変えるので、呼び出し元からも変化が見えます。
+- 引数の型や個数が違えば、同名のメソッドを定義できます（オーバーロード）。
+- 既定値で引数を省略でき、`名前: 値` で名前付き引数を使えます。`params` で、引数の個数が決まっていないメソッドも作れます。
+- 本体が式 1 つなら `=>` で短く書けます。メソッドの中にローカル関数を書くと、補助処理を隠せます。
+- 再帰には、終了条件と、終了条件に近づく呼び出しが必要です。
+
+次は、エラーが起きたときに安全に対処する [例外処理](../07-exceptions/) を学びます。
+
+</Summary>

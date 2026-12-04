@@ -1,0 +1,170 @@
+---
+title: 静的メンバー
+description: インスタンスではなくクラスに属する static フィールド・メソッド・プロパティと、static クラスの使い方を学びます。
+tldr:
+  - '🎯 クラス全体で共有する値を持てる!'
+  - '💡 `static`はクラス名から直接呼べる'
+  - '⚠️ staticメソッドではインスタンス値を使えない'
+sidebar:
+  order: 4
+module:
+  minutes: 20
+  level: 初級
+  objectives:
+    - インスタンスメンバーと static メンバーの違いを説明できる
+    - static フィールドで、全インスタンスに共有される値を持てる
+    - static メソッドと static プロパティを定義して呼び出せる
+    - static クラスを使うべき場面が分かる
+    - const と static readonly の違いを説明できる
+  prerequisites:
+    - "[カプセル化とプロパティ](../03-properties/)"
+references:
+  - title: "Microsoft Learn: 静的クラスと静的クラス メンバー (C# プログラミング ガイド)"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/programming-guide/classes-and-structs/static-classes-and-static-class-members
+  - title: "Microsoft Learn: const キーワード"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/keywords/const
+  - title: "Microsoft Learn: readonly (C# リファレンス)"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/keywords/readonly
+---
+import { Run, Exercise, Quiz, Summary } from '../../../components';
+
+`Math.Max(3, 8)` を呼ぶとき、`new Math()` とは書きません。
+`Console.WriteLine` も、`Console` のインスタンスを作らずに使えます。
+どちらも、`Math` や `Console` というクラス名から直接使えます。
+このように、作ったものを指定せずに使えるメンバーに `static` を付けます。
+
+## インスタンスメンバーと static メンバー
+来場者の名前は、一人ずつ別に記録します。このような項目が**インスタンスメンバー**です。
+来場者の合計は、全員で使う 1 つの値です。このような項目が**静的メンバー**(static member)です。
+
+| | インスタンスメンバー | static メンバー |
+|---|---|---|
+| 属する先 | 各インスタンス | クラス自身 |
+| 使い方 | `obj.Name` | `ClassName.Name` |
+| フィールドの値 | 一人ずつ別に持つ | 全員で同じ値を使う |
+
+static メンバーは、インスタンスを経由せず、クラス名で呼びます。
+
+## static フィールド
+インスタンスの数を数えたり、全員で共有する値を持ったりするときは、`static` フィールドを使います。
+
+<Run src="oop/04-static/shared.cs" />
+
+来場者を作るたびに、コンストラクターが同じ `Visitor.Total` を 1 増やします。
+3 人作ったあとは `来場者数: 3` と表示されます。
+`Name` と `Number` は一人ずつ別で、Ann は 1 番目、Cho は 3 番目です。
+
+:::note
+この例の `Total` は `public` なので、クラスの外からも書き換えられます。
+書き換える場所が増えると、どの処理が合計を変えたのか追いにくくなります。
+:::
+
+## static メソッド
+`static` メソッドは、`Math.Max(3, 8)` のように、引数だけで答えを出す処理に使えます。
+`this` がないので、特定のインスタンスの値を読むには、どれを使うか指定します。
+
+<Run src="oop/04-static/instance-vs-static.cs" />
+
+`Describe` は `d1.Describe()` のようにインスタンスから呼び、自分の `Sides` を使います。
+`Compare` は `Dice.Compare(d1, d2)` のようにクラス名から呼び、比べたい 2 つを引数で受け取ります。
+
+:::caution
+`Compare` の中で `Sides` とだけ書くと、どのサイコロの面の数か分かりません。
+そのため、コンパイルエラーになります(`CS0120`)。`x.Sides` のように、対象を指定します。
+:::
+
+次のような場合に、static メソッドが向いています。
+
+- 入力だけで結果が決まる計算(温度の変換、最大値の計算など)
+- インスタンスを作る前に呼びたい処理
+
+## static クラス
+`Temperature` のように、温度を変換する道具を集めたいときは `static class` と書けます。
+この書き方では、`new` で変換器を作らず、変換したい値をメソッドに渡します。
+`static class` には、個々のインスタンスが持つメンバーを書けません。
+ほかのクラスの土台に使うこと(継承)もできません。
+
+<Run src="oop/04-static/static-class.cs" />
+
+`Math` は標準ライブラリの static クラスです。
+自作の `Temperature` も同じ形で、関連する計算をまとめています。
+
+`static class` は道具箱のように使えます。`Temperature.ToFahrenheit(100)` を呼ぶと `212` が返ります。
+
+## static プロパティと定数
+プロパティにも `static` を付けられます。
+`private set` と組み合わせると、読み取りは外から、書き込みはクラスの中だけ、という入り口を作れます。
+
+<Run src="oop/04-static/static-property.cs" />
+
+`Ids.Last` は、外から読めますが書けません。
+値を変えられるのは `Ids.Next()` だけです。
+
+値が変わらないものは、次の 2 つで表します。
+
+- `const`: `10` のように実行前に決まる値。数値や文字列などに使え、`static` を付けなくてもクラス名から使える
+- `static readonly`: 実行してから値を決められる共有フィールド。準備が終わると、別の値を代入できない
+
+`Shop.TaxPercent` は `const` で、`Shop.TaxRate` は `static readonly` です。
+`const` の `Shop.TaxPercent` を使う式には、コンパイル時に値の `10` が入ります。
+`static readonly` は、フィールドを書く行か静的コンストラクターで値を入れます。
+静的コンストラクターは、クラスに共通する準備のために一度だけ実行される処理です。
+
+## 演習
+
+<Exercise id="oop-static-1" title="温度変換の static メソッド" starter="oop/04-static/ex1.starter.cs" solution="oop/04-static/ex1.cs" hints={["static メソッドの本体を書くだけです。引数 c を使います。", "return c * 9 / 5 + 32; と書きます。"]}>
+`Converter.ToFahrenheit` を完成させ、摂氏を華氏に変換してください。
+計算は整数のまま、`c * 9 / 5 + 32` で行います。
+
+期待される出力:
+
+```
+212
+32
+98
+```
+</Exercise>
+
+<Exercise id="oop-static-2" title="発行枚数を数える" starter="oop/04-static/ex2.starter.cs" solution="oop/04-static/ex2.cs" hints={["Issued は、すべてのチケットで共有する枚数です。作るたびに、同じ Issued を増やします。", "コンストラクターの中で Issued++; と書きます。"]}>
+`Ticket` クラスのコンストラクターで、作られるたびに `Issued` を 1 増やしてください。
+3 枚作ったあとの値を表示します。
+
+期待される出力:
+
+```
+発行数: 3
+```
+</Exercise>
+
+<Exercise id="oop-static-3" title="注文番号を自動で振る" starter="oop/04-static/ex3.starter.cs" solution="oop/04-static/ex3.cs" hints={["nextId は全注文で共有される static フィールドです。", "コンストラクターで、Id = nextId; と書いたあと、nextId++; と書きます。", "順序を逆にすると、最初の注文が 1002 になってしまいます。"]}>
+`Order` のコンストラクターで、`Id` に `nextId` の値を代入し、そのあと `nextId` を 1 増やしてください。
+最初の注文の番号は 1001 です。
+
+期待される出力:
+
+```
+1001
+1002
+1003
+```
+</Exercise>
+
+## 知識チェック
+
+<Quiz id="oop-static-quiz" questions={[
+  { q: "`static` フィールドについて正しいものはどれですか。", choices: ["インスタンスごとに 1 つずつある", "クラスに 1 つだけあり、全インスタンスで共有される", "インスタンスを作るたびに初期化される", "`static` メソッドからしか使えない"], answer: 1, explain: "static フィールドはクラスに 1 つだけです。インスタンスメソッドからも、static メソッドからも使えます。" },
+  { q: "`Counter` クラスの static メソッド `Reset` を呼ぶ正しい書き方はどれですか。", choices: ["`new Counter().Reset()`", "`Counter.Reset()`", "`Counter->Reset()`", "`this.Reset()`"], answer: 1, explain: "static メンバーは、クラス名を使って `Counter.Reset()` と呼びます。インスタンスを作る必要はありません。" },
+  { q: "`static` メソッドの中で、インスタンスフィールド `Count` を名前だけで使うとどうなりますか。", choices: ["0 として扱われる", "最後に作られたインスタンスの値が使われる", "コンパイルエラーになる", "実行時に例外が起きる"], answer: 2, explain: "static メソッドには `this` がなく、どのインスタンスの `Count` か決まりません。コンパイルエラーになります。" },
+  { q: "`static class` について正しいものはどれですか。", choices: ["`new` でインスタンスを作れる", "インスタンスは作れず、クラス名からメソッドを呼ぶ", "インスタンスメソッドを 1 つだけ持てる", "メソッドを 1 つしか書けない"], answer: 1, explain: "Temperature.ToFahrenheit(100) のように、クラス名でメソッドを呼びます。new Temperature() と書くとエラーになります。インスタンスメソッドは持てず、static メソッドは複数書けます。" },
+  { q: "`const` と `static readonly` の違いとして正しいものはどれですか。", choices: ["`const` は実行時に値を決められ、`static readonly` はコンパイル時に決まる", "`const` はコンパイル時に値が決まり、`static readonly` は実行時に決められる", "どちらも同じで、書き方が違うだけ", "`const` は変更でき、`static readonly` は変更できない"], answer: 1, explain: "TaxPercent は const なので、実行前に 10 と決まります。static readonly には、実行してから分かる値も使えます。" }
+]} />
+
+## まとめ
+
+<Summary>
+- `static` メンバーは、インスタンスではなくクラス自身に属し、`クラス名.メンバー名` で使います。
+- `static` フィールドは、クラスに 1 つだけあり、全インスタンスで共有されます。
+- `static` メソッドは `this` がないので、インスタンスメンバーを名前だけでは使えません。必要な値は引数で受け取ります。
+- `static class` は、`Math` のように、インスタンスを作らずに使う道具をまとめられます。
+- `const` の値は実行前に決まります。`static readonly` には、実行中に分かった値も入れられます。
+</Summary>

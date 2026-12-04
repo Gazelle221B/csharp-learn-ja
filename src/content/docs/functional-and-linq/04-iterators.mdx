@@ -1,0 +1,224 @@
+---
+title: イテレーター
+description: foreach の仕組みと、yield return で値を 1 つずつ作るイテレーター、遅延評価、無限シーケンスを学びます。
+tldr:
+  - '🎯 yield return で値を1つずつ渡せる!'
+  - '💡 `yield return` を書けば列挙子を自作しなくてよい'
+  - '⚠️ 終わりのない並びは `break` で止める'
+sidebar:
+  order: 4
+module:
+  minutes: 25
+  level: 中級
+  objectives:
+    - foreach が IEnumerable と IEnumerator で動く仕組みを説明できる
+    - yield return と yield break でイテレーターメソッドを書ける
+    - 遅延評価で、処理が取り出すまで始まらないことを確かめられる
+    - 無限シーケンスを作り、必要な分だけ取り出せる
+    - IEnumerable<T> を実装した自作コレクションを foreach で回せる
+  prerequisites:
+    - "[配列](../../control-flow/04-arrays/)"
+    - "[コレクション](../../control-flow/05-collections/)"
+    - "[デリゲートとラムダ式](../01-delegates-and-lambdas/)"
+references:
+  - title: "Microsoft Learn: Iterators"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/fundamentals/building-software/iterators
+  - title: "Microsoft Learn: yield ステートメント - 次の要素を指定する"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/statements/yield
+  - title: "Microsoft Learn: IEnumerable<T> インターフェイス"
+    url: https://learn.microsoft.com/ja-jp/dotnet/api/system.collections.generic.ienumerable-1?view=net-10.0
+---
+import { Run, Exercise, Quiz, Summary } from '../../../components';
+
+配列も `List<T>` も、`foreach` で 1 つずつ取り出せます。計算で作った値も、同じように 1 つずつ渡せます。
+たとえば、5 から 1 まで数えるなら、次の値を求められるたびに 5、4、3 と渡せます。こうして値を順に渡す仕組みを、イテレーター(iterator)と呼びます。
+このモジュールでは、まず `foreach` が値を受け取る仕組みを見ます。そのあと `yield return` で、値の並び(シーケンス、sequence)を作ります。
+
+## foreach の仕組み
+
+`foreach` は、並びから値を 1 つずつ取り出します。この取り出しを列挙(enumeration)と呼びます。
+
+次の手書きの例では、配列を `IEnumerable<int>` として扱います。`GetEnumerator()` で、今どこまで値を読んだかを覚えておく道具を受け取ります。これを列挙子(enumerator)と呼び、ここでは `IEnumerator<int>` 型です。
+
+列挙子で値を取り出すときは、次の 2 つを使います。
+
+- `MoveNext()`: 次の要素へ進む。進めたら `true`、もう無ければ `false`
+- `Current`: 今の要素
+
+<Run src="functional-and-linq/04-iterators/foreach-inside.cs" />
+
+どちらも `10`、`20`、`30` を順に表示します。手書きの例は、列挙子を 1 つ進めるたびに `Current` を読みます。`MoveNext()` が `false` になれば終了です。
+
+列挙子を使う `foreach` でも同じ手順で順に取り出します。配列を直接回す場合は、コンパイラが `[0]`、`[1]` のように位置を指定して取り出せます。
+
+## yield return でイテレーターを書く
+
+列挙子を手で書くのは面倒です。`yield return` を使うと、コンパイラが代わりに作ってくれます。
+
+メソッドの戻り値を `IEnumerable<T>` にして、本体の中で `yield return 値;` と書きます。値を返したあと、メソッドは**そこで一時停止**し、次の値が要求されたとき続きから再開します。
+
+<Run src="functional-and-linq/04-iterators/yield-basic.cs" />
+
+出力の順序をよく見てください。「1 を返す直前」の次に「受け取った: 1」、その後で「2 を返す直前」と進みます。メソッドが最後まで一気に実行されるのではなく、`foreach` と交互に動いています。
+
+`Range` のように、`for` ループの中で `yield return` を使えば、計算で作った値の並びを返せます。配列や `List<T>` を作ってまとめて返す必要がありません。
+
+:::note
+`yield return` を使うときは、戻り値の型にも決まりがあります。`IEnumerable<T>` や `IEnumerator<T>` を使います。要素の型 `T` を指定しない版(`IEnumerable` と `IEnumerator`)も使えます。`List<T>` は指定できません。
+:::
+
+## yield break で途中終了
+
+`yield break;` に達すると、次の値を渡さずに処理を終えます。たとえば次の例では、負の数が見つかったら、そこで取り出しを打ち切ります。
+
+<Run src="functional-and-linq/04-iterators/yield-break.cs" />
+
+`UntilNegative` は、`-1` に達するまでの `3,1,4` を返します。最初から負の数なら、1 つも返さない空のシーケンスです。
+`MultiplesOf` のように、`if` と組み合わせると、条件に合うものだけを返すフィルターが短く書けます。
+
+:::caution
+イテレーターメソッドの中では `return 値;` は使えません。値を返したいときは `yield return`、終わらせたいときは `yield break` です。また、`ref` や `out` の引数も受け取れません。
+:::
+
+## 遅延評価
+
+イテレーターの本体は、`foreach` などで実際に取り出すまで**実行されません**。これを遅延評価(lazy evaluation)と呼びます。
+
+<Run src="functional-and-linq/04-iterators/lazy.cs" />
+
+`var seq = Numbers();` を実行すると、あとで値を取り出せるものが `seq` に入ります。`Numbers` の本体が動き出すのは、最初の `foreach` のときです。`[開始]` が表示されてから `1` と `2` が並びます。2 回目の `foreach` でも、同じように最初から動きます。
+
+この性質のおかげで、次のことができます。
+
+- 全部の値を先に計算せず、必要な分だけ作る(メモリの節約)
+- 時間のかかる処理を、使われるまで遅らせる
+- 途中で `break` すれば、残りの計算はしない
+
+逆に、遅延評価には注意点もあります。同じシーケンスを何度も取り出すと、毎回計算し直しになります。計算結果を使い回したいときは、`foreach` で取り出した値をリストに保存します。
+
+## 無限シーケンス
+
+遅延評価なら、終わりのないシーケンスも作れます。`while (true)` の中で `yield return` し続ければよいのです。
+
+<Run src="functional-and-linq/04-iterators/infinite.cs" />
+
+`Fibonacci()` は `0,1,1,2,3` のように、前の 2 つを足して次の数を作ります。ループに終わりがないので、使う側で取り出す個数を決めます。例では `break` で 10 個で止める方法を試します。続いて先頭の 5 個をリストに保存し、まとめて表示します。
+
+:::caution
+`string.Join` は全要素を集めるため、終わりのない並びを渡すと結果を作り終えられません。必要な個数をリストに保存して `break` し、そのリストを渡してください。
+:::
+
+## 自作コレクションを foreach で回す
+
+自分のクラスを `foreach` で回せるようにするには、`IEnumerable<T>` を実装します。`GetEnumerator()` の中で `yield return` を使えば、列挙子の実装は不要です。
+
+<Run src="functional-and-linq/04-iterators/my-collection.cs" />
+
+`Shelf` は内部で `List<string>` を持ち、`GetEnumerator()` で 1 冊ずつ返します。`IEnumerable<T>` を実装したので、`string.Join` にもそのまま渡せます。
+要素の型を指定しない古い `IEnumerable` 用にも、取り出し方を書きます。それが `System.Collections.IEnumerable.GetEnumerator()` です。ここでは、上で書いた `GetEnumerator()` を呼び、同じように本を 1 冊ずつ渡します。
+
+## 演習
+
+<Exercise
+  id="fl-iter-1"
+  title="カウントダウン"
+  starter="functional-and-linq/04-iterators/ex1.starter.cs"
+  solution="functional-and-linq/04-iterators/ex1.cs"
+  hints={["for (int i = n; i >= 1; i--) の中で yield return i; と書きます。", "最後の yield break; は不要なので消してかまいません。"]}
+>
+`Countdown(n)` が、`n` から 1 まで 1 ずつ減らしながら値を返すイテレーターになるように書いてください。`Countdown(5)` なら次の出力になります。
+
+```text
+5
+4
+3
+2
+1
+```
+</Exercise>
+
+<Exercise
+  id="fl-iter-2"
+  title="空の文字列を飛ばす"
+  starter="functional-and-linq/04-iterators/ex2.starter.cs"
+  solution="functional-and-linq/04-iterators/ex2.cs"
+  hints={["foreach で source を 1 つずつ見て、条件に合うときだけ yield return します。", "条件は w != \"\" です。"]}
+>
+`NonEmpty(source)` が、空文字列 `""` を飛ばして、残りの文字列を元の順序のまま返すようにしてください。
+
+```text
+apple
+kiwi
+banana
+cherry
+```
+</Exercise>
+
+<Exercise
+  id="fl-iter-3"
+  title="倍々の無限シーケンス"
+  starter="functional-and-linq/04-iterators/ex3.starter.cs"
+  solution="functional-and-linq/04-iterators/ex3.cs"
+  hints={["値を保持する変数を用意し、while (true) の中で yield return します。", "返したあとに value *= 2; で次の値を作ります。"]}
+>
+`Powers()` が、1 から始めて 2 倍ずつ増える値(1, 2, 4, 8, …)を無限に返すように書いてください。呼び出し側は 100 未満の値だけを表示して `break` します。
+
+```text
+1
+2
+4
+8
+16
+32
+64
+```
+</Exercise>
+
+## 知識チェック
+
+<Quiz
+  id="fl-iter-quiz"
+  questions={[
+    {
+      q: "`foreach` の内部で、コンパイラが繰り返し呼ぶメソッドと読むプロパティの組み合わせはどれですか。",
+      choices: ["`MoveNext()` と `Current`", "`Next()` と `Value`", "`GetNext()` と `Item`"],
+      answer: 0,
+      explain: "列挙子の `MoveNext()` で 1 つ進み、`Current` でその位置の値を読みます。手書きの例でも、この 2 つを使って `10`、`20`、`30` を表示します。"
+    },
+    {
+      q: "`IEnumerable<int> seq = Numbers();` の行を実行した直後、`Numbers()`(`yield return` を含む)の本体はどうなっていますか。",
+      choices: ["最後まで実行されている", "まだ 1 行も実行されていない", "最初の `yield return` まで実行されている"],
+      answer: 1,
+      explain: "`Numbers()` を呼んだ直後は、まだ値を取り出していません。最初の `foreach` に進んでから、本体が動いて `[開始]` が表示されます。これが遅延評価です。"
+    },
+    {
+      q: "イテレーターメソッドの中で、シーケンスを途中で終わらせるにはどう書きますか。",
+      choices: ["`return;`", "`yield return null;`", "`yield break;`"],
+      answer: 2,
+      explain: "`yield break;` で終了します。イテレーターの中では `return;` は使えず、`yield return null;` は「`null` という値を 1 つ返す」意味になります。"
+    },
+    {
+      q: "終わりのない `Fibonacci()` から先頭の 10 個を取り出すのに、適切な方法はどれですか。",
+      choices: ["`string.Join` で全部を文字列にしてから 10 個選ぶ", "`foreach` の中で 10 個数えて `break` する", "`foreach` で最後まで数えてから個数を調べる"],
+      answer: 1,
+      explain: "10 個目を取り出したところで `break` すれば、その先は取り出しません。全部を文字列にする処理や、最後まで数える処理は、この並びでは終わりません。"
+    },
+    {
+      q: "同じイテレーターの結果を `foreach` で 2 回取り出したとき、本体の処理はどうなりますか。",
+      choices: ["1 回目の結果が再利用され、本体は 1 回しか実行されない", "2 回目は何も返ってこない", "取り出すたびに、本体が最初から実行される"],
+      answer: 2,
+      explain: "2 回目の `foreach` でも、本体が最初から動きます。1 回分の結果を使い回すには、`foreach` で取り出した値をリストに保存します。"
+    }
+  ]}
+/>
+
+## まとめ
+
+<Summary>
+- 列挙子を使う `foreach` は、`MoveNext()` で次へ進み、`Current` で値を読む
+- `yield return` を使うメソッドはイテレーターになり、値を 1 つ返すたびに一時停止して、次の要求で続きから再開する
+- `yield break` でシーケンスを途中で終わらせる。イテレーターの中で `return 値;` は使えない
+- 本体は、取り出し始めるまで実行されない(遅延評価)。取り出すたびに最初から実行し直される
+- 無限シーケンスも作れるが、必要な個数を取り出したら `break` で止める
+- `IEnumerable<T>` を実装して `GetEnumerator()` で `yield return` すれば、自作クラスを `foreach` で回せる
+</Summary>

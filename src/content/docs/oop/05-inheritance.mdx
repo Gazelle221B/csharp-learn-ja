@@ -1,0 +1,189 @@
+---
+title: 継承
+description: 基底クラスの機能を派生クラスに引き継ぐ継承の書き方、base、コンストラクターの呼ばれ順、protected、sealed、object を学びます。
+tldr:
+  - '🎯 共通の機能を親クラスにまとめられる!'
+  - '💡 `: 基底クラス名`で機能を引き継げる'
+  - '⚠️ `: base(...)`を忘れるとコンパイルエラー'
+sidebar:
+  order: 5
+module:
+  minutes: 25
+  level: 初級
+  objectives:
+    - 継承を使って、共通の機能を基底クラスにまとめられる
+    - 派生クラスから base でコンストラクターやメソッドを呼べる
+    - 継承時のコンストラクターの実行順を説明できる
+    - protected と sealed の意味を説明できる
+    - すべての型が object を基底に持つことを説明できる
+  prerequisites:
+    - "[静的メンバー](../04-static/)"
+references:
+  - title: "Microsoft Learn: 継承 - より特殊な動作を作成するための型の派生"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/fundamentals/object-oriented/inheritance
+  - title: "Microsoft Learn: base キーワード"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/keywords/base
+  - title: "Microsoft Learn: protected (C# リファレンス)"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/keywords/protected
+  - title: "Microsoft Learn: sealed (C# リファレンス)"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/keywords/sealed
+---
+import { Run, Exercise, Quiz, Summary } from '../../../components';
+
+犬も猫も「名前があって、食べる」という共通の性質を持っています。
+`Dog` と `Cat` のクラスに同じコードを書き写すと、直すときに両方を直さなければなりません。
+継承を使うと、共通の部分を 1 か所に書き、違う部分だけをそれぞれのクラスに足せます。
+
+## 基底クラスと派生クラス
+クラス名のあとに `: 基底クラス名` と書くと、そのクラスの機能を引き継げます。
+
+- **基底クラス**(base class): 引き継がれる側。親クラスとも呼ぶ
+- **派生クラス**(derived class): 引き継ぐ側。子クラスとも呼ぶ
+
+派生クラスは、基底クラスの `public` なメンバーを自分のメンバーとして使えます。
+そのうえで、独自のメンバーを足せます。
+
+<Run src="oop/05-inheritance/basic.cs" />
+
+`Dog` と `Cat` は `Name` と `Eat` を書いていませんが、`Animal` から引き継いでいます。
+`Bark` は `Dog` だけ、`Meow` は `Cat` だけのメソッドです。
+
+継承は「**is-a** 関係」を表すときに使います。
+「犬は動物である」は成り立つので、`Dog : Animal` は自然です。
+一方、「車はエンジンである」は成り立ちません。車はエンジンを持つので、`Car` が `Engine` 型のフィールドを持つ形で表します。
+
+:::note
+C# のクラスは、基底クラスを 1 つしか指定できません(単一継承)。
+複数の性質を組み合わせたいときは、[インターフェース](../07-interfaces/)を使います。
+:::
+
+派生クラスのインスタンスは、基底クラスの型の変数に入れられます(`Animal pet = dog;`)。
+ただし、`Animal` 型の変数からは、`Animal` が持つメンバーしか見えません。`pet.Bark()` はコンパイルエラーです。
+この性質を活かした書き方は、[多態性と抽象クラス](../06-polymorphism/)で扱います。
+
+## コンストラクターの呼ばれ方
+派生クラスのインスタンスを作ると、**基底クラスのコンストラクターが先**に実行されます。
+基底の部分を先に作ってから、派生の部分を作る流れです。
+
+どの基底コンストラクターを使うかは、`: base(...)` で指定します。
+
+<Run src="oop/05-inheritance/base-ctor.cs" />
+
+`new Car("N-1", 4)` では、`Vehicle(N-1)` が先に表示され、次に `Car(N-1, 4)` が表示されます。
+`Truck` は引数なしで作れますが、基底の `Vehicle` が `id` を必要とするので、`: base("T-0")` で固定の値を渡しています。
+
+`: base(...)` を書かなかったときは、引数なしの基底コンストラクターが自動で呼ばれます。
+
+:::caution
+基底クラスに引数なしのコンストラクターがないのに、派生クラスで `: base(...)` を書き忘れると、次のコンパイルエラーになります。
+
+```
+error CS7036: There is no argument given that corresponds to the
+required parameter 'x' of 'B.B(int)'
+```
+
+エラーが出る行は、派生クラスのコンストラクターです。
+基底クラスのコンストラクターの引数を確認して、`: base(...)` で渡してください。
+:::
+
+## protected と base
+`private` なメンバーは、派生クラスからも使えません。
+派生クラスには見せたいが、外には隠したいときは `protected` を使います。
+
+<Run src="oop/05-inheritance/protected-base.cs" />
+
+`balance` は `protected` なので、`Savings` の中からは使えますが、外の `s.balance` はエラーです。
+外から値を読みたいときは、`Balance` のようなプロパティを `public` で用意します。
+
+`base.Summary()` のように、`base.` を付けると、基底クラスのメンバーであることを明示して呼べます。
+ここでは `Summary` を `Savings` が上書きしていないので、`base.` を付けなくても同じ結果です。
+`base.` が必要になるのは、次のモジュールで扱う、派生クラスが同じ名前のメソッドを上書きするときです。
+
+`protected` のフィールドを派生クラスが直接使うとします。
+その名前や型を変えると、派生クラスも直す必要があります。
+このように、一方の書き方が他方にも影響する関係を依存と呼びます。
+迷ったら `private` にして、必要になったときだけ広げます。
+
+## sealed と object
+`sealed` を付けたクラスは、それ以上継承できません。
+
+```csharp
+sealed class Dog : Animal { }
+
+class Puppy : Dog { }   // CS0509: 'Puppy': cannot derive from sealed type 'Dog'
+```
+
+継承されたくないクラスや、継承を想定していない設計のクラスに付けます。
+標準ライブラリの `string` も `sealed` です。
+
+継承について、もう 1 つ重要なことがあります。
+基底クラスを書かなかったクラスは、自動的に `object` を継承します。
+`object` は、すべての型の出発点となる基底クラスです。
+
+<Run src="oop/05-inheritance/sealed-object.cs" />
+
+`Dog` に `ToString` を書いていないのに呼べたのは、`object` から引き継いだからです。
+`ToString`(文字列にする)、`GetType`(実際の型を調べる)、`Equals`(等しいかを調べる)などが、すべての型で使えます。
+
+`object` 型の変数には、どんな値でも入れられます。
+ただし、`object` 型の変数から使えるのは `object` のメンバーだけです。
+元の型の機能を使うには、型を確認して、その型として扱い直します。
+たとえば `(Dog)pet` のように型を指定する書き方をキャストと呼びます。
+これは[多態性と抽象クラス](../06-polymorphism/)で学びます。
+
+## 演習
+
+<Exercise id="oop-inherit-1" title="猫に鳴かせる" starter="oop/05-inheritance/ex1.starter.cs" solution="oop/05-inheritance/ex1.cs" hints={["Cat は Animal を継承しているので、Name がそのまま使えます。", "Console.WriteLine($\"{Name}: ニャー\"); と書きます。"]}>
+`Cat` クラスの `Meow` メソッドを完成させてください。
+`Name` は、基底クラスの `Animal` から引き継いだものを使います。
+
+期待される出力:
+
+```
+わたしはタマです
+タマ: ニャー
+```
+</Exercise>
+
+<Exercise id="oop-inherit-2" title="基底コンストラクターに渡す" starter="oop/05-inheritance/ex2.starter.cs" solution="oop/05-inheritance/ex2.cs" hints={["派生クラスのコンストラクターの : base(...) の中身を変えます。", "name と salary を、そのまま基底コンストラクターに渡します。 : base(name, salary) と書きます。"]}>
+`Manager` のコンストラクターが、受け取った `name` と `salary` を基底クラス `Employee` に渡すように直してください。
+
+期待される出力:
+
+```
+佐藤 給与 400000円 部下 5人
+```
+</Exercise>
+
+<Exercise id="oop-inherit-3" title="体力を回復する" starter="oop/05-inheritance/ex3.starter.cs" solution="oop/05-inheritance/ex3.cs" hints={["hp と MaxHp は基底クラスの protected メンバーです。Hero の中から使えます。", "hp に amount を足した値と MaxHp の小さいほうを、hp に代入します。", "hp = Math.Min(MaxHp, hp + amount); と書きます。"]}>
+`Hero` の `Heal` メソッドを完成させ、`hp` を `amount` だけ回復してください。
+ただし、`MaxHp`(100)を超えないようにします。
+
+期待される出力:
+
+```
+HP: 50
+HP: 80
+HP: 100
+```
+</Exercise>
+
+## 知識チェック
+
+<Quiz id="oop-inherit-quiz" questions={[
+  { q: "`class Dog : Animal` の `Animal` を何と呼びますか。", choices: ["派生クラス", "基底クラス", "静的クラス", "インスタンス"], answer: 1, explain: "引き継がれる側の `Animal` が基底クラス、引き継ぐ側の `Dog` が派生クラスです。" },
+  { q: "`new Car(...)` で、`Car` が `Vehicle` を継承しているとき、コンストラクターの実行順はどれですか。", choices: ["`Car` のあとに `Vehicle`", "`Vehicle` のあとに `Car`", "どちらか一方だけが実行される", "コンパイラが順序を自由に決める"], answer: 1, explain: "基底クラスのコンストラクターが先に実行されます。基底の部分を作り終えてから、派生の部分を作ります。" },
+  { q: "基底クラスに引数なしのコンストラクターがなく、派生クラスが `: base(...)` を書かなかったとき、どうなりますか。", choices: ["引数が 0 として渡される", "コンパイルエラーになる", "実行時に例外が起きる", "基底のコンストラクターは呼ばれない"], answer: 1, explain: "引数なしで呼べる基底コンストラクターがないので、コンパイルエラー(CS7036)になります。" },
+  { q: "`protected` なメンバーを使えるのはどれですか。", choices: ["どこからでも", "そのクラスの中だけ", "そのクラスと派生クラスの中", "同じファイルの中だけ"], answer: 2, explain: "`protected` は、そのクラスと派生クラスの中だけです。`private` は派生クラスからも使えません。" },
+  { q: "`sealed class A { }` のとき、`class B : A { }` と書くとどうなりますか。", choices: ["コンパイルエラーになる", "警告が出るが動く", "B は A のメンバーを使えない", "実行時に例外が起きる"], answer: 0, explain: "`sealed` は継承を禁止します。派生クラスを書くと、コンパイルエラーです。" }
+]} />
+
+## まとめ
+
+<Summary>
+- 継承は `class 派生 : 基底` で書き、基底クラスの機能を派生クラスに引き継ぎます。「is-a」関係のときに使います。
+- 派生クラスのインスタンスを作ると、基底クラスのコンストラクターが先に実行されます。`: base(...)` で渡す引数を決めます。
+- `protected` は、そのクラスと派生クラスだけに見せるアクセス修飾子です。広げすぎないようにします。
+- `sealed` を付けたクラスは、継承できません。
+- 基底を書かなければ、暗黙に `object` を継承します。すべての型で `ToString` や `GetType` が使えます。
+</Summary>

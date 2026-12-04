@@ -1,0 +1,205 @@
+---
+title: パターンマッチング
+description: 値の「形」を調べて分岐するパターンマッチングを学びます。型・定数・関係・論理・プロパティ・位置・リストの各パターンと、switch 式での組み合わせを扱います。
+tldr:
+  - '🎯 値の形で分岐をすっきり書ける!'
+  - '💡 `x is > 5 and < 10` のように条件を並べる!'
+  - '⚠️ 上から順に判定されるので、順序に注意!'
+sidebar:
+  order: 6
+module:
+  minutes: 30
+  level: 中級
+  objectives:
+    - 型パターンと定数パターンで値を判定できる
+    - 関係パターンと and / or / not で条件を組み立てられる
+    - プロパティパターンと位置パターンで、オブジェクトの中身を調べられる
+    - リストパターンで配列の形を判定できる
+    - switch 式でパターンを組み合わせて分岐を整理できる
+  prerequisites:
+    - "[switch 文と switch 式](../../control-flow/02-switch/)"
+    - "[レコード](../05-records/)"
+    - "[null の扱い](../03-nullable/)"
+references:
+  - title: "Microsoft Learn: パターン マッチングの概要"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/fundamentals/patterns/pattern-matching
+  - title: "Microsoft Learn: パターン マッチング - パターン内のis式とswitch式、および演算子and、or、およびnot"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/operators/patterns
+  - title: "Microsoft Learn: switch expression - switch キーワードを使用したパターン マッチング式"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/operators/switch-expression
+---
+import { Run, Exercise, Quiz, Summary } from '../../../components';
+
+`if (x == 3)` のように、値を直接比べる条件分岐は、これまでたくさん書いてきました。
+現実のデータでは、「注文額が 1 万円以上で、購入者が会員か」なども調べます。
+型や中身についての条件をまとめて書けるのが **パターンマッチング(pattern matching)** です。
+`is` 式と `switch` 式で使います。
+
+調べる手順を細かく書かず、満たしてほしい条件を並べます。
+このように条件を書くことを、宣言的に書くといいます。
+
+## 型・定数・関係・論理のパターン
+
+まず、基本の 4 種類を見ていきましょう。
+
+| パターン | 書き方の例 | 意味 |
+|---|---|---|
+| 型パターン | `int`、`string s` | その型である(変数に取り出せる) |
+| 定数パターン | `0`、`"abc"`、`null` | その値に等しい |
+| 関係パターン | `>= 90`、`< 0` | 比較の条件を満たす |
+| 論理パターン | `and`、`or`、`not` | パターンを組み合わせる |
+
+`switch` 式の中で、これらを並べて使えます。条件に合う最初の行が選ばれ、`when` を付けると追加の条件を書けます。
+
+<Run src="types/06-pattern-matching/type-const.cs" />
+
+実行結果から、次の点がわかります。
+
+- `int n when n < 0` のように、型パターンの後ろに `when` で条件を足せる。
+- `>= 70 and < 90` のように、関係パターンを `and` でつなぐと「範囲」になる。
+- `is not int` は、「`int` ではない」と読む。`!` ではなく `not` を使う。
+- `c is 'a' or 'e' or 'i' or 'o' or 'u'` と、`c == 'a' || c == 'e' ...` を何度も書かずに済む。
+
+:::caution
+`and` / `or` / `not` はパターンの中で使う **キーワード** です。条件式の `&&` / `||` / `!` とは、書く場所が違います。
+`x is > 5 && x < 10` のように混ぜるのは誤りではありませんが、`x is > 5 and < 10` の方がパターンとして一貫していて読みやすくなります。
+:::
+
+:::note
+`switch` 式は、すべての入力を網羅していなければなりません。漏れがあると警告(CS8509)が出て、漏れた値が来たときに実行時例外になります。迷ったら最後に `_ =>` を置きます。
+:::
+
+## プロパティパターンと位置パターン
+
+オブジェクトの **プロパティの値** で判定するのが、プロパティパターンです。`{ プロパティ名: パターン }` の形で書きます。
+プロパティの中のプロパティも、`Customer.IsMember` のようにドットでつなげて書けます。
+
+位置パターンは、前に学んだ分解と同じ並びで条件を書きます。
+たとえば `(0, _)` は、最初の値が 0 なら一致します。
+タプルや、`Deconstruct` を持つ型(record など)に使えます。
+
+<Run src="types/06-pattern-matching/property-pos.cs" />
+
+`ShippingFee` では、上から順に条件を判定し、最初に当てはまった行の結果を返します。順序が大切なので、特殊なものほど上に書きます。
+`_` は「何でもよい」を表す **破棄パターン** です。`(0, _)` は「X が 0 で、Y は何でも」と読めます。
+
+Janken の例のように、タプルをその場で作って `switch` に渡す書き方も実用的です。「2 つの値の組み合わせ」で分岐したいときに、`if` を入れ子にするより見通しがよくなります。
+
+:::tip
+プロパティパターンでは、プロパティが null かどうかも調べられます。`{ Address: null }` は「`Address` が null」、`{ Address: not null }` は「null でない」です。
+:::
+
+## リストパターン
+
+配列やリストの **並びの形** を調べるのが、リストパターンです。`[ ... ]` の中に、要素のパターンを並べます。
+
+- `[]`: 空
+- `[var only]`: 要素がちょうど 1 個で、その値を `only` に取り出す
+- `[1, 2]`: ちょうど 1、2 の 2 要素
+- `[var first, .., var last]`: 2 個以上で、先頭と末尾を取り出す(`..` は中の要素をまとめて飛ばす)
+- `[var first, .. var rest]`: 先頭と、残りの全部
+
+<Run src="types/06-pattern-matching/list-pattern.cs" />
+
+`..` は 1 つのリストパターンの中に 1 回だけ書けます。`.. var rest` のように名前を付けると、残りの部分を取り出せます。
+文字列も「文字のリスト」として扱えるので、最後の例のように `word is ['a', _]` と書けます。
+
+起動時に渡された文字列の並び(コマンドライン引数)を調べる場面でも使えます。
+たとえば `["add", "milk"]` なら、milk を追加する指示だと判断できます。
+
+## 実用的な使い方の整理
+
+パターンマッチングは、それぞれを単独で使うより、**組み合わせる** と効果的です。次のコードを読んでみてください。
+
+```csharp
+string Describe(object? o) => o switch
+{
+    null => "なし",
+    int n and > 0 => "正の整数",
+    string { Length: 0 } => "空文字列",
+    string { Length: > 10 } s => $"長い文字列({s.Length})",
+    Order { Total: >= 10000, Customer.IsMember: true } => "優良な注文",
+    _ => "その他",
+};
+```
+
+書いてある内容は、それぞれ「型」「プロパティ」「関係」「入れ子のプロパティ」のパターンです。
+`if` と `as`、キャストを組み合わせた長いコードより、「どんな形のとき何をするか」が一目で読み取れます。
+
+また、`is` 式で使えば、条件分岐の中で変数を宣言できます。
+
+```csharp
+if (obj is Order { Total: > 0 } order)
+{
+    Console.WriteLine(order.Id);   // ここでは order は null でも 0 円でもない
+}
+```
+
+:::caution
+パターンは上から順に判定されます。先に広いパターン(`int`)を書き、後に狭いパターン(`int n when n < 0`)を書くと、後ろには決して到達しません。コンパイラはこれをエラー(CS8120)として知らせてくれます。
+:::
+
+## 演習
+
+<Exercise id="types-pattern-1" title="気温を関係パターンで分類する" starter="types/06-pattern-matching/ex1.starter.cs" solution="types/06-pattern-matching/ex1.cs" hints={["`t switch { < 0 => \"凍える\", ... }` の形で書きます。", "上から順に判定されるので、`< 20`、`< 30` と小さい順に並べると、`and` が要りません。"]}>
+`Feel` メソッドを switch 式で完成させ、気温を分類してください。0 未満は「凍える」、0 以上 20 未満は「涼しい」、20 以上 30 未満は「快適」、30 以上は「暑い」です。
+
+期待される出力:
+
+```text
+-5: 凍える
+0: 涼しい
+12: 涼しい
+25: 快適
+37: 暑い
+```
+</Exercise>
+
+<Exercise id="types-pattern-2" title="プロパティパターンで料金を決める" starter="types/06-pattern-matching/ex2.starter.cs" solution="types/06-pattern-matching/ex2.cs" hints={["`{ Age: < 6 } => 0` のように、中かっこでプロパティを指定します。", "条件が重なるときは、上に書いたものが優先されます。"]}>
+`Price` メソッドを、プロパティパターンを使った switch 式で完成させてください。上から順に判定し、6 歳未満は 0 円、学生は 500 円、65 歳以上は 700 円、それ以外は 1000 円です。
+
+期待される出力:
+
+```text
+5 歳(学生: False) => 0 円
+30 歳(学生: False) => 1000 円
+70 歳(学生: False) => 700 円
+30 歳(学生: True) => 500 円
+```
+</Exercise>
+
+<Exercise id="types-pattern-3" title="リストパターンでコマンドを解析する" starter="types/06-pattern-matching/ex3.starter.cs" solution="types/06-pattern-matching/ex3.cs" hints={["`[\"help\"]` のように、要素の定数パターンを並べます。", "`[\"add\", .. var items]` で、`add` の後ろをまとめて取り出せます。", "`[\"add\", var item]` を、`.. var items` の行より先に書きます。"]}>
+`Run` メソッドを、リストパターンを使った switch 式で完成させてください。コマンドの並びごとの結果は、問題のコメントに書いてあります。
+
+期待される出力:
+
+```text
+[] => コマンドなし
+[help] => 使い方を表示
+[add milk] => 追加: milk
+[add bread butter] => まとめて追加: 2 個
+[remove milk] => 不明なコマンド
+```
+</Exercise>
+
+## 知識チェック
+
+<Quiz id="types-pattern-quiz" questions={[
+  { q: "`x is not null` と同じ意味になるのはどれですか。", choices: ["`x is null`", "`!(x is null)`", "`x == 0`"], answer: 1, explain: "`is not null` は、`!(x is null)` と同じ意味です。`not` パターンは、あとに続くパターンを否定します。" },
+  { q: "`n switch { >= 90 => \"A\", >= 70 => \"B\", _ => \"C\" }` で、`n` が 75 のときの結果はどれですか。", choices: ["`\"A\"`", "`\"B\"`", "`\"C\"`"], answer: 1, explain: "上から判定され、最初に合う行が選ばれます。75 は `>= 90` に合わず、`>= 70` に合うので `\"B\"` です。" },
+  { q: "`order is { Total: >= 1000 }` が `true` になるのはどの場合ですか。", choices: ["`order` が null で、`Total` が 1000 以上", "`order` が null でなく、`Total` が 1000 以上", "`order` が null でなければ常に"], answer: 1, explain: "まず order が null かを調べます。null なら Total を読まず false になります。null でない場合だけ Total が 1000 以上か調べます。" },
+  { q: "`[var first, .., var last]` に一致するのはどれですか。", choices: ["空の配列", "要素が 1 個の配列", "要素が 2 個以上の配列"], answer: 2, explain: "先頭と末尾を別々に取り出すので、少なくとも 2 要素が必要です。`..` は 0 個以上の要素に一致します。" },
+  { q: "`switch` 式の最後に `_ => ...` を置く主な理由はどれですか。", choices: ["`switch` 式は必ず `_` を持たなければならない文法だから", "どの行にも当てはまらない入力があると、警告や実行時例外のもとになるから", "`_` を置くと処理が速くなるから"], answer: 1, explain: "網羅されていない `switch` 式は、漏れた値が来たとき実行時に例外になります。文法上の必須ではなく、安全のための備えです。" }
+]} />
+
+## まとめ
+
+<Summary>
+
+- パターンマッチングは、値の型・値・形で分岐する仕組み。`is` と `switch` 式で使う。
+- 型パターン、定数パターン、関係パターン(`>= 90`)、論理パターン(`and` `or` `not`)が基本。
+- プロパティパターン `{ Total: >= 1000 }` と位置パターン `(0, _)` で、オブジェクトの中身を調べられる。
+- リストパターン `[var first, .., var last]` で、配列の並びの形を判定できる。
+- 上から順に判定される。特殊なものを先に書き、最後に `_` で漏れを防ぐ。
+
+</Summary>

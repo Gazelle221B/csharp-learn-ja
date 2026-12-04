@@ -1,0 +1,61 @@
+---
+title: 関数とデータ処理
+description: デリゲート・ラムダ式・イベント・拡張メソッド・イテレーターを学び、LINQ でデータを自在に処理できるようになるラーニングパスです。
+tldr:
+  - '🎯 関数とデータ処理の全体像がつかめる!'
+  - '💡 `n => n >= 60` のラムダ式が土台になる'
+  - '⚠️ 前提のパスを終えていないと用語につまずきがち'
+sidebar:
+  order: 0
+  label: 概要
+references:
+  - title: "Microsoft Learn: デリゲート (C# プログラミング ガイド)"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/programming-guide/delegates/
+  - title: "Microsoft Learn: ラムダ式と匿名関数"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/operators/lambda-expressions
+  - title: "Microsoft Learn: 拡張メンバー (C# プログラミング ガイド)"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/programming-guide/classes-and-structs/extension-methods
+  - title: "Microsoft Learn: yield ステートメント - 次の要素を指定する"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/statements/yield
+  - title: "Microsoft Learn: 言語統合クエリ (LINQ)"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/linq/
+---
+import { PathProgress } from '../../../components';
+
+このパスでは、メソッドを変数に入れ、あとから呼び出す書き方を学びます。配列やリストから必要なデータを選び、並べ替える練習もします。
+たとえば、60 点以上の点数だけを選ぶ条件は `n => n >= 60` と書けます。このように名前を付けずに処理を書くのがラムダ式です。LINQ を使うと、この条件に合う点数だけを配列から取り出せます。
+
+## このパスで身につくこと
+
+- 関数を変数に入れ、引数として渡し、戻り値として返せる(`Func`、`Action`、ラムダ式)
+- ラムダ式が外側の変数を取り込む仕組みと、ループでの落とし穴を説明できる
+- ボタンが押されたことなどを知らせるイベントを作れます。通知を受け取る登録(購読)と解除もできます
+- 元の型を書き換えずに、拡張メソッドを足せます。C# 14 の `extension` ブロックでは、拡張プロパティも足せます
+- `yield return` で、値を 1 つずつ渡す処理(イテレーター)を書けます。必要になるまで計算を待つ仕組みを遅延評価と呼びます
+- LINQ で、データを選んで並べ替えたり、種類ごとに数えたりできます。顧客と注文のように、別々の一覧を結び付けることもできます
+
+## 対象読者と前提
+
+次のパスを終えている人が対象です。
+
+- [はじめての C#](../get-started/)
+- [制御フローと構造化](../control-flow/)
+- [オブジェクト指向](../oop/)
+- [型をもっと知る](../types/)
+
+特に、メソッド、コレクション、ジェネリック、クラスの基本を使います。
+
+## モジュール一覧
+
+| モジュール | 内容 | 所要時間 |
+|---|---|---|
+| [01 デリゲートとラムダ式](./01-delegates-and-lambdas/) | メソッドを変数に入れる、外側の変数をラムダ式から使う(キャプチャ) | 30 分 |
+| [02 イベント](./02-events/) | `event`、`EventHandler<T>`、購読と解除 | 25 分 |
+| [03 拡張メソッド](./03-extension-methods/) | 既存の型に機能を足す、C# 14 の `extension` ブロック | 25 分 |
+| [04 イテレーター](./04-iterators/) | `foreach` の仕組み、`yield return`、遅延評価 | 25 分 |
+| [05 LINQ の基本](./05-linq-basics/) | `Where`、`Select`、`OrderBy`、集計、`ToList` | 30 分 |
+| [06 LINQ を使いこなす](./06-linq-advanced/) | `GroupBy`、`Join`、`SelectMany`、`from` で始まる書き方(クエリ式) | 30 分 |
+
+## 進捗
+
+<PathProgress path="functional-and-linq" />

@@ -1,0 +1,172 @@
+---
+title: switch 文と switch 式
+description: 1 つの値によって処理を選ぶ switch 文と、値を選んで返す switch 式の書き方と使い分けを学びます。
+tldr:
+  - '🎯 1 つの値で多くの分岐を switch で書ける!'
+  - '💡 switch 式は `値 => 結果` を並べ、最後に `_`'
+  - '⚠️ switch 文で `break` を忘れるとエラー'
+sidebar:
+  order: 2
+module:
+  minutes: 25
+  level: 初級
+  objectives:
+    - switch 文で case・break・default を使い分けられる
+    - 複数の case ラベルを重ねて同じ処理にまとめられる
+    - switch 式で値を選び、_ と when を使える
+    - if、switch 文、switch 式を場面に応じて選べる
+  prerequisites:
+    - "[条件分岐 if](../01-if/)"
+references:
+  - title: "Microsoft Learn: 選択ステートメント - if、 if-else、および switch"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/statements/selection-statements
+  - title: "Microsoft Learn: switch expression - switch キーワードを使用したパターン マッチング式"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/operators/switch-expression
+  - title: "Microsoft Learn: パターン マッチング - パターン内のis式とswitch式、および演算子and、or、およびnot"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/operators/patterns
+---
+import { Run, Exercise, Quiz, Summary } from '../../../components';
+
+`if` / `else if` を何本もつなげると、読むのが大変になります。「曜日の番号から曜日名を求める」のように、**1 つの値**によって処理を振り分けたい場合は、`switch` のほうがすっきり書けます。
+C# には、処理を実行する `switch` 文と、値を返す `switch` 式の 2 種類があります。このモジュールでは両方を学び、使い分けを考えます。
+
+## switch 文の基本
+
+`switch` 文は、調べたい値と候補を比べて、実行する文を選びます。`case 1:` のように候補に付けた目印が、`case` ラベルです。上から順に調べ、最初に一致した候補の処理を実行します。どれにも一致しなければ、`default` の処理を実行します。
+
+<Run src="control-flow/02-switch/switch-stmt.cs" />
+
+大事な点が 3 つあります。
+
+- **各 case の処理は `break` などで終わらせます。** `break` は、その `switch` の処理を終えて外へ進む命令です。次の case の処理まで続ける動きをフォールスルーと呼びます。C# ではこの動きを許さず、`break` などが無いとコンパイルエラーになります。
+- **case を重ねると、複数の値を同じ処理にまとめられます。** 上の例の `case 1:` から `case 5:` までがその例です。中身が空の case だけは、次の case へ続けてよいことになっています。
+- **`default` は省略できます。** 省略して一致しなければ、何も実行されません。
+
+文字列も `switch` の対象にできます。比較は大文字小文字を区別するので、`"Stop"` は `"stop"` に一致しません。
+
+:::caution
+`switch` では、整数・文字・文字列などを候補と比べられます。`double` のような小数には誤差があるため、値の完全な一致には注意が要ります。範囲で分けるなら `if` や、このページで学ぶ `>= 90` などの関係パターンを使います。
+:::
+
+## case の中の変数と goto case
+
+case の中で変数を宣言したいときは、波かっこで囲むのが安全です。変数名を使えるコードの範囲を、スコープと呼びます。囲まなければ、`switch` のブロック全体が同じスコープになります。そのため、別の case でも同じ名前の変数を宣言できません。
+
+<Run src="control-flow/02-switch/switch-block.cs" />
+
+`goto case` は、指定した別の case の処理へ移る書き方です。上の例では、レベル 2 の特典を表示した後、レベル 1 の特典も表示します。移動先を追う手間が増えるので、見かけたときに意味がわかれば十分です。
+
+## switch 式で値を選ぶ
+
+`if` に対する `?:` のように、`switch` にも「値を選ぶ」ための式の形があります。これが **switch 式**です。値がどの候補や条件に合うかを調べ、その条件をパターンと呼びます。`式 switch { パターン => 値, ... }` と書きます。
+
+<Run src="control-flow/02-switch/switch-expr.cs" />
+
+switch 文と比べて、次の違いがあります。
+
+- `case` や `break` は書かず、`パターン => 値` の形（これを「腕」と呼びます）をカンマで区切って並べます。
+- `_`（アンダースコア）は「それ以外すべて」を表します。switch 文の `default` に当たります。
+- 全体が式なので、結果を変数に代入したり、`Console.WriteLine` の引数に直接渡したりできます。
+- 複数の値をまとめるときは `or` を使います（`6 or 7 => "休日"`）。
+- `>= 90` は「90 以上なら一致」、`<= 500` は「500 以下なら一致」です。このように大小を比べる条件を**関係パターン**と呼びます。
+
+腕は上から順に調べられ、最初に一致したものが選ばれます。そのため、広い条件は後ろに、狭い条件は前に書きます。
+
+:::caution
+`switch` 式では、どの入力にも合う候補を用意しましょう。どこにも合わない値があると、コンパイラが警告（CS8509）を出します。
+
+その値で実行すると、`SwitchExpressionException` という例外が発生します。結果を選べないことを知らせる異常です。迷ったら最後に `_` を置いてください。
+:::
+
+## when で条件を足す
+
+パターンだけでは書けない条件は、`when` を付けて足せます。`int x when x < 0` は、「`int` の値を `x` として受け取り、`x < 0` のときだけ一致」という意味です。腕の右側（`=>` の後）でも、この `x` を使えます。
+
+<Run src="control-flow/02-switch/switch-when.cs" />
+
+2 つ目の例を見てください。`0` は偶数でもありますが、先に `0 => "ゼロ"` を書いているため、そちらが選ばれます。順番が結果を左右する点は、`else if` と同じです。
+
+`switch` 文のほうの `case` にも `when` は使えます（`case int x when x > 0:`）。ただし、`case` と `when` を重ねた複雑な `switch` 文は読みにくくなりがちです。こうした場面では `switch` 式のほうが短く書けます。
+
+値が候補や条件に合うかを調べる仕組みを、**パターンマッチング**と呼びます。`or`、関係パターン、`when` などを組み合わせて条件を書けます。[パターンマッチング](../../types/06-pattern-matching/)のモジュールで、より詳しく学びます。
+
+## 使い分け
+
+どれを使えばよいか迷ったら、次の目安で選びます。
+
+| 場面 | 選ぶもの |
+|---|---|
+| 値が違うだけ（2 通り） | 条件演算子 `?:` |
+| 実行する処理が違う（2〜3 通り） | `if` / `else if` |
+| 1 つの値で多数に分かれ、値を求めたい | `switch` 式 |
+| 1 つの値で多数に分かれ、複数の文を実行したい | `switch` 文 |
+| 複数の変数が絡む複雑な条件 | `if` |
+
+迷ったときは、まず「結果は 1 つの値ですか」と自分に問うてください。値なら `switch` 式、処理（表示や更新）なら `switch` 文か `if` です。
+
+## 演習
+
+<Exercise id="cf-switch-1" title="季節を表示する" starter="control-flow/02-switch/ex1.starter.cs" solution="control-flow/02-switch/ex1.cs" hints={["`case 3:` `case 4:` `case 5:` と重ねれば、同じ処理にまとめられます。", "結果の文字列を変数 `season` に入れておき、最後に 1 回だけ表示するとすっきり書けます。", "12 月、1 月、2 月の 3 つもまとめて冬にします。"]}>
+`switch` 文を使って、変数 `month` の月から季節を判定し、表示してください。
+
+- 3〜5 月: 春
+- 6〜8 月: 夏
+- 9〜11 月: 秋
+- 12〜2 月: 冬
+- それ以外: 範囲外
+
+期待される出力:
+
+```text
+4 月は春です
+```
+</Exercise>
+
+<Exercise id="cf-switch-2" title="信号の意味" starter="control-flow/02-switch/ex2.starter.cs" solution="control-flow/02-switch/ex2.cs" hints={["`signal switch { 0 => \"赤\", ... }` の形で書きます。", "最後の腕は `_ => \"故障\"` にします。"]}>
+`switch` 式を使って、信号の番号 `signal` を文字列 `meaning` に変換してください。0 は「赤」、1 は「黄」、2 は「青」、それ以外は「故障」とします。
+
+期待される出力:
+
+```text
+信号 2: 青
+```
+</Exercise>
+
+<Exercise id="cf-switch-3" title="荷物の送料" starter="control-flow/02-switch/ex3.starter.cs" solution="control-flow/02-switch/ex3.cs" hints={["`<= 500 => 200` のように、関係パターンを使います。", "小さい重さの条件から順に並べます。500 g の荷物が、送料 400 円になる「1000 g 以下」の腕で選ばれるのを防げます。", "3000 g を超える場合は、最後の `_` で受けます。"]}>
+荷物の重さ `weight`（グラム）から、送料 `fee` を `switch` 式で求めてください。
+
+- 500 g 以下: 200 円
+- 1000 g 以下: 400 円
+- 3000 g 以下: 700 円
+- 3000 g を超える: 1200 円
+
+期待される出力:
+
+```text
+2300 g の送料は 700 円
+```
+</Exercise>
+
+## 知識チェック
+
+<Quiz id="cf-switch-quiz" questions={[
+  { q: "`switch` 文の `case 1:` の後ろに処理だけを書き、`break` を付けませんでした。どうなりますか。", choices: ["次の case の処理も続けて実行される", "コンパイルエラーになる", "`default` に飛ぶ", "何事もなく終了する"], answer: 1, explain: "C# では、次の case の処理まで続けるフォールスルーはできません。処理の終わりに `break` などが必要です。処理を書かずに case ラベルだけを重ねる場合は、そのまま続けられます。" },
+  { q: "`switch` 式で、`default` に当たるものを書く記号はどれですか。", choices: ["`default`", "`else`", "`_`", "`*`"], answer: 2, explain: "switch 式では `_ => 値` と書き、それ以外のすべてを受けます。`default` は switch 文のキーワードです。" },
+  { q: "`n switch { int x when x >= 0 => \"以上\", int x when x > 10 => \"大\", _ => \"他\" }` で、`n` が 20 のとき結果はどれですか。", choices: ["以上", "大", "他", "例外が発生する"], answer: 0, explain: "腕は上から順に調べ、最初に一致したものが選ばれます。20 は `x >= 0` に一致します。`x > 10` の腕には到達しません。" },
+  { q: "`string s = \"Go\"; switch (s) { case \"go\": ... }` の `case \"go\":` は実行されますか。", choices: ["実行される", "実行されない", "コンパイルエラーになる", "警告が出て実行される"], answer: 1, explain: "文字列の比較は大文字小文字を区別します。`\"Go\"` と `\"go\"` は別の値なので一致しません。" },
+  { q: "「年齢が 20 以上のとき『成人』、それ以外は『未成年』という文字列を変数に入れる」という処理に、最も向いているのはどれですか。", choices: ["switch 文に case を 100 個並べる", "条件演算子 `?:`", "`goto case`", "`default` を 2 つ書く"], answer: 1, explain: "2 通りの値から 1 つを選ぶだけなので `?:` が最も短く書けます。switch 式でも書けますが、大げさになります。" }
+]} />
+
+## まとめ
+
+<Summary>
+
+- `switch` 文は、値と `case` を比べて実行する文を選びます。各 case は `break` などで終え、フォールスルーはできません。
+- case を重ねると複数の値を同じ処理にまとめられます。どれにも当たらないときは `default` が実行されます。
+- `switch` 式は値を返す式です。`パターン => 値` の腕を並べ、最後に `_` でそれ以外を受けます。
+- `or`、`>= 90` のような関係パターン、`when` で、より細かな条件を書けます。腕は上から順に調べられます。
+- 値を選ぶなら `?:` か `switch` 式、処理を選ぶなら `if` か `switch` 文、という目安で使い分けます。
+
+次は、同じ処理を繰り返す [繰り返し](../03-loops/) を学びます。
+
+</Summary>

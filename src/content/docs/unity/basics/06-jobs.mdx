@@ -1,0 +1,789 @@
+---
+title: ジョブ
+description: 回り続けるフラクタルを作り、GPU インスタンシングと C# Job System + Burst で数万個の部品を高速に動かします。
+tldr:
+  - '🎯 数万個の部品を配列とJobで高速に動かせる!'
+  - '💡 `IJobFor`で書き、最後に1回`Complete`'
+  - '⚠️ `NativeArray`の`Dispose`忘れに注意'
+sidebar:
+  order: 6
+module:
+  minutes: 70
+  level: 上級
+  objectives:
+    - 再帰的なオブジェクトの階層を、レベルごとの配列(フラットな構造)に作り替えられる
+    - 変換行列を計算し、ComputeBuffer 経由で GPU インスタンシングできる
+    - IJobFor と NativeArray で Job を書き、Schedule / ScheduleParallel で実行できる
+    - Burst と Unity.Mathematics で処理を高速化し、その効果を確かめられる
+  prerequisites:
+    - "[Compute Shaders(コンピュートシェーダー)](../05-compute-shaders/)"
+references:
+  - title: "Unity スクリプトリファレンス: IJobFor"
+    url: https://docs.unity.com/en-us/engine/6000.0/script-reference/unity/jobs/ijobfor
+  - title: "Unity スクリプトリファレンス: NativeArray<T>"
+    url: https://docs.unity.com/en-us/engine/6000.0/script-reference/unity/collections/nativearray1
+  - title: "Burst ドキュメント: Burst compiler"
+    url: https://docs.unity3d.com/Packages/com.unity.burst@1.8/manual/index.html
+  - title: "Mathematics ドキュメント: Unity Mathematics"
+    url: https://docs.unity3d.com/Packages/com.unity.mathematics@1.3/manual/index.html
+  - title: "Unity スクリプトリファレンス: Graphics.RenderMeshPrimitives(in RenderParams, Mesh, int, int)"
+    url: https://docs.unity.com/en-us/engine/6000.0/script-reference/unityengine/graphics/rendermeshprimitives
+  - title: "Catlike Coding(原文): Jobs"
+    url: https://catlikecoding.com/unity/tutorials/basics/jobs/
+---
+import { Steps } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+
+:::note[出典とライセンス]
+このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Jobs](https://catlikecoding.com/unity/tutorials/basics/jobs/)」を日本語に翻案し、Unity 6 向けに更新したものです。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点: 日本語への翻案、Unity 6 対応、学習目標・確認問題の追加、構成の調整。このページも CC BY-NC-SA 4.0 で提供します。
+:::
+
+この回では、大きな形の中に、よく似た小さな形が繰り返し現れる図形を作ります。これを **フラクタル** と呼びます。大きな球に小さな球を付け、さらに小さな球を付けて回し続けます。深さ 8 では約 10 万個になるため、処理を軽くする工夫が必要です。
+
+1. 部品をゲームオブジェクトにせず、**配列**で管理する。
+2. 変換行列を自分で計算し、前回の GPU インスタンシングで描く。
+3. 計算を分担する **Job System** と、計算用コードを高速化する **Burst** を使う。
+
+:::note[Unity 6 での変更]
+- 原文は、従来の描画方式 Built-in RP の Surface Shader を使います。これは、材質の計算を書くと、残りの描画処理を Unity が補う書き方です。部品を画面上でつなぐ Shader Graph の例もあります。ここでは前回と同じく、URP 用のシェーダーを HLSL で直接書きます。
+- 描画は `Graphics.RenderMeshPrimitives` と `RenderParams` を使います(前回と同じ)。
+- 追加機能のまとまりをパッケージと呼びます。今回は Burst 1.8 系、Mathematics 1.3 系、Collections 2 系を使います。`IJobFor` は、Unity 6 では追加パッケージなしで使えます。
+:::
+
+## フラクタルの形
+
+作る形は、次の規則でできています。
+
+- 球(部品)の上・右・左・前・後ろに、半分の大きさの球を 1 つずつ付ける(子は 5 つ)。
+- 付けた球にも、同じ規則を繰り返す。
+- 子は親に対して 90 度回した向きに付ける。親の「上」から見て、右の子は右へ、前の子は前へ伸びる。
+
+```
+        ○           深さ 1:  1 個
+      ○ ●  ○        深さ 2:  1 + 5 個
+        ○           深さ 3:  1 + 5 + 25 個
+```
+
+深さ `n` の部品の数は、`1 + 5 + 5² + … + 5^(n-1)` です。深さ 8 なら 97,656 個です。
+
+### まず再帰で作ってみる
+
+まず、`Instantiate(this)` で `Fractal` の付いた球を複製します。作った子も同じ処理で子を作る、この繰り返しを再帰と呼びます。深さ `depth` を子では 1 減らし、1 になったら子を作るのをやめます。`[SerializeField, Range(1, 8)]` で、深さを 1〜8 の範囲で設定します。
+
+`Quaternion` の `identity` は回転なしを表します。
+ここでは、子を親と同じ向きで取り付けます。[Unity の Quaternion.identity](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Quaternion-identity.html)
+
+```csharp
+void Start()
+{
+    name = "Fractal " + depth;
+    if (depth <= 1) return;
+
+    Fractal child = CreateChild(Vector3.up, Quaternion.identity);
+    // ... 同様に right / left / forward / back
+}
+
+Fractal CreateChild(Vector3 direction, Quaternion rotation)
+{
+    Fractal child = Instantiate(this);
+    child.depth = depth - 1;
+    child.transform.SetParent(transform, false);
+    child.transform.localPosition = 0.75f * direction; // 親の半径 0.5 + 子の半径 0.25
+    child.transform.localRotation = rotation;
+    child.transform.localScale = 0.5f * Vector3.one;
+    return child;
+}
+```
+
+:::caution[複製に注意]
+`Instantiate(this)` は子を含めて複製します。`Awake` で子を作ると、複製の中でまた子が作られて無限に増えます。`Start` を使うと、複製された時点では `Start` がまだ呼ばれていないので防げます。
+:::
+
+動きますが、深さ 6 〜 7 で時間がかかります。第 4 回のプロファイラーで測ると、CPU 側で部品を動かす処理に時間がかかっています。このように、全体の速さを制限する処理をボトルネックと呼びます。球を立方体に替えても、CPU が動かす部品の数は同じです。
+
+この方法は、ここまでとします。以降は、**ゲームオブジェクトを使わない作り** に置き換えます。
+
+## 部品を配列で持つ
+
+### 構造体 FractalPart
+
+部品 1 つぶんのデータを、構造体にまとめます。クラスではなく構造体にするのは、配列の中に値としてまとめて並べるためです(後で Job に渡せる形にもなります)。
+
+```csharp
+struct FractalPart
+{
+    public float3 direction, worldPosition;
+    public quaternion rotation, worldRotation;
+    public float spinAngle;
+}
+```
+
+- `direction`・`rotation`: 親から見た子の向き(作った時点で固定)。
+- `worldPosition`・`worldRotation`: シーン全体の原点や軸を基準にした位置と回転。これをワールド座標系で表した値と呼び、毎フレーム計算します。
+- `spinAngle`: 回転の角度。
+
+`Unity.Mathematics` は、位置や回転の計算に使う型やメソッドの集まりです。`float3` は、位置の x・y・z などを 3 個の `float` で持ちます。`quaternion` は、回転を 4 個の数値の組で表す型です。この表し方を四元数と呼び、`quaternion.RotateY(角度)` で Y 軸回りの回転を作れます。
+
+:::caution[回転を掛け続けない]
+四元数を掛け合わせると、2 つの回転を続けて行う回転を作れます。毎フレーム掛け続けると、数値の丸めによる誤差が溜まります。そこで、**回転角を `float` で持ち**、毎フレーム `quaternion.RotateY(spinAngle)` で作り直します。
+:::
+
+### レベルごとの配列
+
+球を付けた段をレベルと呼び、最初の球をレベル 0 とします。レベル `i` の部品数は `5^i` です。レベルごとに 1 本の配列を作ります。**親の番号 = 自分の番号 ÷ 5**(整数の割り算)で親子を結びます。
+
+```
+レベル 0:  [ 0 ]
+レベル 1:  [ 0 1 2 3 4 ]                  ← 親はすべて 0
+レベル 2:  [ 0 1 2 3 4 | 5 6 7 8 9 | … ]  ← 0〜4 の親は 0、5〜9 の親は 1 …
+```
+
+こうすると、レベル `i` の部品 `p` の親は、レベル `i - 1` の配列の `p / 5` 番目です。子は、同じ親を持つものが 5 つずつ連続して並びます。
+
+### 変換行列を自分で作る
+
+各部品の位置・回転・拡大率を、数値の表である **変換行列** にまとめます。メッシュの各頂点にこの表を使うと、部品を置いた後の位置を求められます。CPU で親の `worldRotation` を使い、子の位置と回転を計算します。
+
+```csharp
+part.worldRotation = mul(
+    parent.worldRotation,
+    mul(part.rotation, quaternion.RotateY(part.spinAngle))
+);
+part.worldPosition =
+    parent.worldPosition +
+    mul(parent.worldRotation, 1.5f * scale * part.direction);
+```
+
+`mul(q, v)` は、方向と距離を表すベクトル `v` を、回転 `q` に合わせて回します。`mul(親の回転, 子の回転)` では、子の回転の後に親の回転を行います。`scale` は子の直径で、親の半径も同じ大きさです。中心間の距離は両方の半径の和なので、`1.5 * scale` になります。
+
+## GPU インスタンシングで描く
+
+### 行列のバッファーとシェーダー
+
+レベルごとに `ComputeBuffer` を作り、`float3x4` の行列を入れます。これは、数値を縦に 3 行、横に 4 列並べた表です。今回使う 4 × 4 の変換行列は、最下行が常に `(0, 0, 0, 1)` です。この行を省けば、16 個の `float` が 12 個になり、25% 節約できます。
+
+```csharp
+int stride = 12 * 4;   // float3x4 は float 12 個
+matricesBuffers[i] = new ComputeBuffer(length, stride);
+```
+
+シェーダーでは、バッファーから行列を読み、`unity_ObjectToWorld` を組み立てます。第 5 回の `ConfigureProcedural` と同じ仕組みです。
+
+```hlsl title="Assets/Basics/06-jobs/Shaders/FractalURP.shader"
+// URP 向けの手書き HLSL シェーダー。
+// 各インスタンスの 3x4 変換行列を StructuredBuffer から読み、深さで明るさを変える。
+Shader "Basics/Jobs/Fractal"
+{
+    Properties
+    {
+        _BaseColor ("Base Color", Color) = (1, 1, 1, 1)
+    }
+
+    SubShader
+    {
+        Tags
+        {
+            "RenderType" = "Opaque"
+            "RenderPipeline" = "UniversalPipeline"
+            "Queue" = "Geometry"
+        }
+
+        HLSLINCLUDE
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+
+        CBUFFER_START(UnityPerMaterial)
+            float4 _BaseColor;
+        CBUFFER_END
+
+        #if defined(UNITY_PROCEDURAL_INSTANCING_ENABLED)
+            // C# の float3x4 は、列ごとに float3 を 4 つ並べたメモリ配置。
+            // 行列型の詰め方に頼らず、構造体で読む
+            struct FractalMatrix
+            {
+                float3 c0, c1, c2, c3;
+            };
+            StructuredBuffer<FractalMatrix> _Matrices;
+        #endif
+
+        void ConfigureProcedural ()
+        {
+        #if defined(UNITY_PROCEDURAL_INSTANCING_ENABLED)
+            FractalMatrix m = _Matrices[unity_InstanceID];
+
+            // 列 c0, c1, c2 が回転とスケール、c3 が位置
+            unity_ObjectToWorld = float4x4(
+                float4(m.c0.x, m.c1.x, m.c2.x, m.c3.x),
+                float4(m.c0.y, m.c1.y, m.c2.y, m.c3.y),
+                float4(m.c0.z, m.c1.z, m.c2.z, m.c3.z),
+                float4(0.0, 0.0, 0.0, 1.0)
+            );
+
+            // 回転 + 一様スケールの逆行列: 3x3 部分は「転置 / スケールの 2 乗」
+            float3x3 r = float3x3(m.c0, m.c1, m.c2); // 各行が c0, c1, c2 (= 転置した 3x3)
+            float s2 = dot(m.c0, m.c0);
+            r /= s2;
+            float3 t = mul(r, m.c3);
+            unity_WorldToObject = float4x4(
+                float4(r._m00_m01_m02, -t.x),
+                float4(r._m10_m11_m12, -t.y),
+                float4(r._m20_m21_m22, -t.z),
+                float4(0.0, 0.0, 0.0, 1.0)
+            );
+        #endif
+        }
+        ENDHLSL
+
+        Pass
+        {
+            Name "ForwardLit"
+            Tags { "LightMode" = "UniversalForward" }
+
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma multi_compile_instancing
+            #pragma instancing_options assumeuniformscaling procedural:ConfigureProcedural
+            #pragma editor_sync_compilation
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT
+
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+
+            struct Attributes
+            {
+                float4 positionOS : POSITION;
+                float3 normalOS : NORMAL;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+                float3 positionWS : TEXCOORD0;
+                float3 normalWS : TEXCOORD1;
+            };
+
+            Varyings vert (Attributes input)
+            {
+                Varyings output;
+                UNITY_SETUP_INSTANCE_ID(input);
+                output.positionWS = TransformObjectToWorld(input.positionOS.xyz);
+                output.normalWS = TransformObjectToWorldNormal(input.normalOS);
+                output.positionCS = TransformWorldToHClip(output.positionWS);
+                return output;
+            }
+
+            half4 frag (Varyings input) : SV_Target
+            {
+                float3 normalWS = normalize(input.normalWS);
+                Light mainLight = GetMainLight(TransformWorldToShadowCoord(input.positionWS));
+                half3 diffuse = mainLight.color * mainLight.shadowAttenuation *
+                    saturate(dot(normalWS, mainLight.direction));
+                half3 ambient = SampleSH(normalWS);
+                return half4(_BaseColor.rgb * (diffuse + ambient), 1.0);
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode" = "ShadowCaster" }
+
+            ZWrite On
+            ZTest LEqual
+            ColorMask 0
+
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma multi_compile_instancing
+            #pragma instancing_options assumeuniformscaling procedural:ConfigureProcedural
+            #pragma editor_sync_compilation
+            #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+
+            float3 _LightDirection;
+            float3 _LightPosition;
+
+            struct Attributes
+            {
+                float4 positionOS : POSITION;
+                float3 normalOS : NORMAL;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+            };
+
+            Varyings vert (Attributes input)
+            {
+                Varyings output;
+                UNITY_SETUP_INSTANCE_ID(input);
+                float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
+                float3 normalWS = TransformObjectToWorldNormal(input.normalOS);
+            #if _CASTING_PUNCTUAL_LIGHT_SHADOW
+                float3 lightDirectionWS = normalize(_LightPosition - positionWS);
+            #else
+                float3 lightDirectionWS = _LightDirection;
+            #endif
+                float4 positionCS = TransformWorldToHClip(
+                    ApplyShadowBias(positionWS, normalWS, lightDirectionWS)
+                );
+            #if UNITY_REVERSED_Z
+                positionCS.z = min(positionCS.z, UNITY_NEAR_CLIP_VALUE * positionCS.w);
+            #else
+                positionCS.z = max(positionCS.z, UNITY_NEAR_CLIP_VALUE * positionCS.w);
+            #endif
+                output.positionCS = positionCS;
+                return output;
+            }
+
+            half4 frag (Varyings input) : SV_Target
+            {
+                return 0;
+            }
+            ENDHLSL
+        }
+    }
+}
+```
+
+注意点を確認します。
+
+- C# の `float3x4` は、**縦 3 個の数値を、左の列から順に並べた 12 個の `float`** です。HLSL 側でも順番を合わせるため、`FractalMatrix` の 4 本の `float3` で読みます。その後、自分で行と列に並べ直します。
+- `unity_WorldToObject` は、シーン内の位置をメッシュ自身の位置に戻す逆行列です。ここでは、縦・横・奥行きを同じ倍率で拡大する一様スケールを使います。左上の 3×3 部分は、行と列を入れ替え、拡大率の 2 乗で割ると求まります。この入れ替えを転置と呼び、移動も打ち消す処理を続けます。
+
+### 描画の命令
+
+レベルごとに、バッファーを渡して描画します。バッファーは `MaterialPropertyBlock` で渡し、1 レベルにつき `RenderMeshPrimitives` を 1 回呼びます。
+
+```csharp
+var bounds = new Bounds(rootPart.worldPosition, 3f * objectScale * Vector3.one);
+for (int i = 0; i < matricesBuffers.Length; i++)
+{
+    ComputeBuffer buffer = matricesBuffers[i];
+    buffer.SetData(matrices[i]);
+    propertyBlock.SetBuffer(matricesId, buffer);
+
+    var renderParams = new RenderParams(material)
+    {
+        worldBounds = bounds,
+        matProps = propertyBlock
+    };
+    Graphics.RenderMeshPrimitives(renderParams, mesh, 0, buffer.count);
+}
+```
+
+各レベルの直径は 1, 1/2, 1/4, … と同じ割合で小さくなります。こうした数の並びを等比数列と呼び、これらを足すと 2 に近づきます。`bounds` の 3 は、全体が範囲に収まるよう、この和に余裕を持たせた値です。
+
+`propertyBlock` は、レベルごとに使い回して問題ありません。`RenderMeshPrimitives` を呼んだ時点の内容が、描画命令にコピーされるためです。
+
+## Job System と Burst で速くする
+
+### Job とは
+
+CPU 内で計算を担当する部分をコア、処理を進める流れをスレッドと呼びます。複数のコアに仕事を分担させ、同時に進めるのが並列実行です。**Job System** は、部品の更新などの仕事を分けて実行する Unity の仕組みです。その仕事 1 つをジョブ(Job)と呼びます。
+
+`Update` などを進める流れがメインスレッドです。ジョブは、仕事を引き受ける別の流れ、ワーカースレッドに任せられます。Job は構造体で、`IJobFor` などが指定するメソッドを書きます。同じデータの読み書きが重なる問題を、データ競合と呼びます。
+
+データを入れる容器をコンテナーと呼びます。Job では、読み書きを Unity が調べられる専用の配列 `NativeArray` などを使います。
+
+:::note
+`IJobFor` の `I` は、インターフェース(interface)の頭文字です。名前の `For` は、`for` ループの 1 回ぶんの処理を `Execute(int i)` に書く、という意味です。
+:::
+
+### NativeArray と Job
+
+通常の配列 `FractalPart[]` は、不要になったメモリを自動で片付ける仕組みが管理します。これをガベージコレクション(GC)、管理される側を managed と呼びます。Job には、Unity が読み書きの安全性を調べられる `NativeArray` を渡します。例えば、部品の配列は `NativeArray<FractalPart>` に置き換えます。
+
+`NativeArray` のデータを置くメモリは、GC が自動で片付ける対象から外れます。`Allocator.Persistent` は、そのメモリを複数のフレームにわたり使う指定です。不要になったら、`Dispose` で使っていたメモリを返します。
+
+```csharp
+parts[i] = new NativeArray<FractalPart>(length, Allocator.Persistent);
+// ...
+void OnDisable()
+{
+    // ComputeBuffer の Release と同じく、NativeArray も Dispose を忘れない
+    parts[i].Dispose();
+}
+```
+
+レベルごとの更新処理は、次の Job にまとめます。
+
+```csharp
+[BurstCompile(FloatPrecision.Standard, FloatMode.Fast, CompileSynchronously = true)]
+struct UpdateFractalLevelJob : IJobFor
+{
+    public float spinAngleDelta;
+    public float scale;
+
+    [ReadOnly]  public NativeArray<FractalPart> parents;
+    public NativeArray<FractalPart> parts;
+    [WriteOnly] public NativeArray<float3x4> matrices;
+
+    public void Execute(int i) { /* 1 部品ぶんの更新 */ }
+}
+```
+
+- `[ReadOnly]` と `[WriteOnly]` は、読むだけ・書くだけと宣言する属性です。同じ要素を同時に読み書きしてよいか、Unity の安全チェックが調べます。これらの属性は、その判断の手掛かりになります。例えば、複数の Job が同じ配列を読むだけなら、値は書き換わりません。
+- 親の配列 `parents` は、前のレベルの `parts` を読むだけなので `[ReadOnly]` にします。
+
+### スケジュールと依存関係
+
+Job は `Schedule` で実行を予約し、`Complete` で完了を待ちます。`ScheduleParallel` なら、要素ごとの処理を複数のワーカースレッドに分けます。レベル `i` は親の結果を読むので、前のレベルの Job を先に終える必要があります。こうした実行順序の決まりを依存関係と呼びます。
+
+`JobHandle` は、予約した Job の完了を待つための値です。前の Job の `JobHandle` を次の予約に渡すと、この順序を守れます。
+
+```csharp
+JobHandle jobHandle = default;
+for (int li = 1; li < parts.Length; li++)
+{
+    scale *= 0.5f;
+    jobHandle = new UpdateFractalLevelJob
+    {
+        spinAngleDelta = spinAngleDelta,
+        scale = scale,
+        parents = parts[li - 1],
+        parts = parts[li],
+        matrices = matrices[li]
+    }.ScheduleParallel(parts[li].Length, 5, jobHandle);
+}
+jobHandle.Complete();   // 全部つないでから、最後に 1 回だけ待つ
+```
+
+`ScheduleParallel` の第 2 引数は、仕事を小分けにする際の最小の要素数です。このような処理のまとまりをバッチと呼びます。小さすぎると分配の手間が増え、大きすぎると仕事を分けにくくなります。この例では 5(子 5 つぶん)を指定し、プロファイラーで速さを確かめます。
+
+メインスレッドとワーカーの仕事が、時間に沿ってどう並ぶかを見てみましょう。データの置き方も比較します。部品ごとに位置や回転をまとめるのが AoS、位置だけ、回転だけを別々に並べるのが SoA です。例えば、今回の `FractalPart` の配列は AoS です。
+
+<Viz id="jobs-timeline" caption="ジョブを実行する順序と、部品ごと(AoS)・項目ごと(SoA)のデータの並べ方" />
+
+### Burst と Mathematics
+
+Burst コンパイラは、計算用の C# コードを CPU が実行する命令へ変換する道具です。この命令を機械語と呼びます。`[BurstCompile]` を付けると、計算を速くする工夫を加えて変換します。例えば、複数の数値に同じ計算をまとめて行う SIMD 命令を使える場合があります。これは、複数の Job に仕事を分けることとは別の工夫です。
+
+Burst では使える型や機能に制限があります。`Unity.Mathematics` の `float3`、`quaternion`、`math` は Burst での計算に適しています。
+
+- `CompileSynchronously = true` は、エディターで Burst のコンパイルが終わるまで待つ設定です。外すと、最初のうちは通常の C# として遅く動くことがあります。
+- `FloatMode.Fast` は、少し精度を犠牲に高速化する指定です。
+- 変換行列の組み立ては、3×3 の回転行列に `scale` を掛け、4 列目に位置を入れます。
+
+```csharp
+float3x3 r = float3x3(part.worldRotation) * scale;
+matrices[i] = float3x4(r.c0, r.c1, r.c2, part.worldPosition);
+```
+
+:::note
+`using static Unity.Mathematics.math;` でメソッド名を短く書けます。たとえば `math.mul` は `mul`、`math.up()` は `up()` と書けます。
+
+`Vector3` と `float3`、`Quaternion` と `quaternion` の間では、型を自動で変換できます。例えば、`rootPart.worldPosition = transform.position;` と代入できます。このように変換を明示せずに書ける仕組みを、暗黙の型変換と呼びます。
+
+また、`quaternion()` メソッドと `quaternion` 型は同じ名前です。`using quaternion = Unity.Mathematics.quaternion;` で、型のほうに別名を付けます。これにより、コード中の `quaternion` を型名として使えます。
+:::
+
+## 完成形
+
+ルート(最初の 1 つ)は、`Transform` に追従させるため、メインスレッドで更新します。残りのレベルを Job に任せます。
+
+`OnValidate` は、エディターで設定を変えたときなどに Unity が呼ぶメソッドです。
+この例では、実行中に深さを変えたときに部品を作り直します。[Unity の OnValidate](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/MonoBehaviour.OnValidate.html)
+
+`Transform` の `lossyScale` は、親の拡大や縮小も含めたおおよその倍率です。
+ここでは X 軸の倍率を使って、枝の大きさを決めます。[Unity の Transform.lossyScale](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Transform-lossyScale.html)
+
+```csharp title="Assets/Basics/06-jobs/Scripts/Fractal.cs"
+using Unity.Burst;
+using Unity.Collections;
+using Unity.Jobs;
+using Unity.Mathematics;
+using UnityEngine;
+
+using static Unity.Mathematics.math;
+using quaternion = Unity.Mathematics.quaternion;
+
+namespace CatlikeBasics.Jobs
+{
+    public class Fractal : MonoBehaviour
+    {
+        // 1 つの部品。親からの相対的な向きと、計算済みのワールド座標・回転を持つ
+        struct FractalPart
+        {
+            public float3 direction, worldPosition;
+            public quaternion rotation, worldRotation;
+            public float spinAngle;
+        }
+
+        [BurstCompile(FloatPrecision.Standard, FloatMode.Fast, CompileSynchronously = true)]
+        struct UpdateFractalLevelJob : IJobFor
+        {
+            public float spinAngleDelta;
+            public float scale;
+
+            [ReadOnly]
+            public NativeArray<FractalPart> parents;
+
+            public NativeArray<FractalPart> parts;
+
+            [WriteOnly]
+            public NativeArray<float3x4> matrices;
+
+            public void Execute(int i)
+            {
+                // 1 つの親に子が 5 つ。親の番号は i / 5
+                FractalPart parent = parents[i / 5];
+                FractalPart part = parts[i];
+                part.spinAngle += spinAngleDelta;
+                part.worldRotation = mul(
+                    parent.worldRotation,
+                    mul(part.rotation, quaternion.RotateY(part.spinAngle))
+                );
+                part.worldPosition =
+                    parent.worldPosition +
+                    mul(parent.worldRotation, 1.5f * scale * part.direction);
+                parts[i] = part;
+
+                // 3x3 の回転行列に一様スケールを掛け、4 列目に位置を入れる (3 行 4 列)
+                float3x3 r = float3x3(part.worldRotation) * scale;
+                matrices[i] = float3x4(r.c0, r.c1, r.c2, part.worldPosition);
+            }
+        }
+
+        static readonly float3[] directions =
+        {
+            up(), right(), left(), forward(), back()
+        };
+
+        static readonly quaternion[] rotations =
+        {
+            quaternion.identity,
+            quaternion.RotateZ(-0.5f * PI), quaternion.RotateZ(0.5f * PI),
+            quaternion.RotateX(0.5f * PI), quaternion.RotateX(-0.5f * PI)
+        };
+
+        static readonly int matricesId = Shader.PropertyToID("_Matrices");
+
+        static MaterialPropertyBlock propertyBlock;
+
+        [SerializeField, Range(1, 8)]
+        int depth = 4;
+
+        [SerializeField]
+        Mesh mesh = default;
+
+        [SerializeField]
+        Material material = default;
+
+        NativeArray<FractalPart>[] parts;
+        NativeArray<float3x4>[] matrices;
+        ComputeBuffer[] matricesBuffers;
+
+        void OnEnable()
+        {
+            parts = new NativeArray<FractalPart>[depth];
+            matrices = new NativeArray<float3x4>[depth];
+            matricesBuffers = new ComputeBuffer[depth];
+            // float3x4 は float 12 個ぶん
+            int stride = 12 * 4;
+            for (int i = 0, length = 1; i < parts.Length; i++, length *= 5)
+            {
+                parts[i] = new NativeArray<FractalPart>(length, Allocator.Persistent);
+                matrices[i] = new NativeArray<float3x4>(length, Allocator.Persistent);
+                matricesBuffers[i] = new ComputeBuffer(length, stride);
+            }
+
+            parts[0][0] = CreatePart(0);
+            for (int li = 1; li < parts.Length; li++)
+            {
+                NativeArray<FractalPart> levelParts = parts[li];
+                for (int fpi = 0; fpi < levelParts.Length; fpi += 5)
+                {
+                    for (int ci = 0; ci < 5; ci++)
+                    {
+                        levelParts[fpi + ci] = CreatePart(ci);
+                    }
+                }
+            }
+
+            propertyBlock ??= new MaterialPropertyBlock();
+        }
+
+        void OnDisable()
+        {
+            for (int i = 0; i < matricesBuffers.Length; i++)
+            {
+                matricesBuffers[i].Release();
+                parts[i].Dispose();
+                matrices[i].Dispose();
+            }
+
+            parts = null;
+            matrices = null;
+            matricesBuffers = null;
+        }
+
+        void OnValidate()
+        {
+            // 実行中に depth などを変えたら、作り直す
+            if (parts != null && enabled)
+            {
+                OnDisable();
+                OnEnable();
+            }
+        }
+
+        FractalPart CreatePart(int childIndex) => new FractalPart
+        {
+            direction = directions[childIndex],
+            rotation = rotations[childIndex]
+        };
+
+        void Update()
+        {
+            float spinAngleDelta = 0.125f * PI * Time.deltaTime;
+
+            // ルートだけはメインスレッドで更新する。ゲームオブジェクトの Transform に追従する
+            FractalPart rootPart = parts[0][0];
+            rootPart.spinAngle += spinAngleDelta;
+            rootPart.worldRotation = mul(
+                transform.rotation,
+                mul(rootPart.rotation, quaternion.RotateY(rootPart.spinAngle))
+            );
+            rootPart.worldPosition = transform.position;
+            parts[0][0] = rootPart;
+
+            float objectScale = transform.lossyScale.x;
+            float3x3 r = float3x3(rootPart.worldRotation) * objectScale;
+            matrices[0][0] = float3x4(r.c0, r.c1, r.c2, rootPart.worldPosition);
+
+            // レベルごとのジョブを、前のレベルの完了に依存させてつなぐ
+            float scale = objectScale;
+            JobHandle jobHandle = default;
+            for (int li = 1; li < parts.Length; li++)
+            {
+                scale *= 0.5f;
+                jobHandle = new UpdateFractalLevelJob
+                {
+                    spinAngleDelta = spinAngleDelta,
+                    scale = scale,
+                    parents = parts[li - 1],
+                    parts = parts[li],
+                    matrices = matrices[li]
+                }.ScheduleParallel(parts[li].Length, 5, jobHandle);
+            }
+            jobHandle.Complete();
+
+            var bounds = new Bounds(rootPart.worldPosition, 3f * objectScale * Vector3.one);
+            for (int i = 0; i < matricesBuffers.Length; i++)
+            {
+                ComputeBuffer buffer = matricesBuffers[i];
+                buffer.SetData(matrices[i]);
+                propertyBlock.SetBuffer(matricesId, buffer);
+
+                var renderParams = new RenderParams(material)
+                {
+                    worldBounds = bounds,
+                    matProps = propertyBlock
+                };
+                Graphics.RenderMeshPrimitives(renderParams, mesh, 0, buffer.count);
+            }
+        }
+    }
+}
+```
+
+### シーンに組み立てる
+
+<Steps>
+1. **Window ▸ Package Manager** を開き、**Unity Registry** から、Burst、Mathematics、Collections が入っているか確認します(URP のプロジェクトでは、通常すでに入っています)。なければ追加します。
+2. Project ウィンドウで `FractalURP.shader` から、**Create ▸ Material** でマテリアルを作ります。
+3. 空のゲームオブジェクト `Fractal` に `Fractal` コンポーネントを付けます。
+4. `Mesh` に Unity 標準の Sphere、`Material` に手順 2 のマテリアルを割り当てます。
+5. 再生します。深さを 8 まで上げて、フレームレートを確認します。
+6. Profiler(第 4 回)で、`Fractal.Update` の時間と、Job が複数のスレッドに分かれている様子を見ます。
+</Steps>
+
+深さ 8 で、立方体のメッシュに替えても 100 fps を超えるのが目安です(GPU 次第)。更新(CPU)の時間は小さく、ボトルネックは描画(GPU)側に移ります。
+
+## 確認してみよう(課題)
+
+### 課題 1: 枝を 4 本に減らす
+
+子を 5 つではなく、上・右・左・前の 4 つにします。コードのどこを変えますか。
+
+<details>
+<summary>ヒント</summary>
+
+「5」という数が出てくる場所を探します。部品数、親の番号、方向と回転の配列を確認します。仕事をまとめる大きさ(バッチ)の指定も見てみましょう。
+
+</details>
+
+<details>
+<summary>解答例</summary>
+
+- `length *= 5` を `length *= 4` にする。
+- ジョブの `parents[i / 5]` を `parents[i / 4]` にする。
+- `for (int ci = 0; ci < 5; ...)` と `fpi += 5` を 4 にする。
+- `directions` と `rotations` の配列を、先頭の 4 要素だけにする。
+- `ScheduleParallel(…, 5, …)` は 4 にしてもよい。
+- 「5」を `const int childCount = 5;` のように 1 か所にまとめておくと、直しやすくなる。
+
+</details>
+
+### 課題 2: 回転の速さを変える
+
+ルートだけ速く回し、深いレベルほど遅く回すにはどうしますか。
+
+<details>
+<summary>ヒント</summary>
+
+`spinAngleDelta` は、全レベル共通の値です。レベルごとに、少し小さくした値を渡すとどうなるでしょう。
+
+</details>
+
+<details>
+<summary>解答例</summary>
+
+レベルを順に処理するループで、Job に渡す `spinAngleDelta` を小さくします。例えば、レベル 1 は元の値の 1/2、レベル 2 は 1/3 にします。
+
+```csharp
+for (int li = 1; li < parts.Length; li++)
+{
+    scale *= 0.5f;
+    float levelSpin = spinAngleDelta / (1f + li);   // 深いほど遅く
+    jobHandle = new UpdateFractalLevelJob
+    {
+        spinAngleDelta = levelSpin,
+        // ... ほかは同じ
+    }.ScheduleParallel(parts[li].Length, 5, jobHandle);
+}
+```
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-basics-06-quiz" questions={[
+  { q: "レベルごとの配列で、レベル 2 の部品 `i` の親は、レベル 1 の配列の何番目ですか。ただし子は 1 つの親に 5 つです。", choices: ["`i`", "`i * 5`", "`i / 5`(整数の割り算)", "`i % 5`"], answer: 2, explain: "同じ親の子が 5 つずつ連続して並ぶので、`i / 5` が親の番号です。`i % 5` は、親の中で何番目の子か、を表します。" },
+  { q: "回転を毎フレーム四元数に掛け続けず、`spinAngle`(float)を持つのはなぜですか。", choices: ["メモリを節約するため", "回転の掛け算を繰り返したときの誤差を避けるため", "`float` のほうが `quaternion` より速いから", "Job に四元数を渡せないから"], answer: 1, explain: "四元数を掛け続けると、数値の丸めによる誤差が溜まります。角度から作り直すと、この掛け算による誤差の蓄積を避けられます。メモリ節約や型の速さが目的ではなく、Job でも四元数を使えます。" },
+  { q: "`ScheduleParallel` に、前のレベルの `JobHandle` を渡す目的はどれですか。", choices: ["Job を遅らせるため", "前のレベルの Job が終わってから動かすという依存関係を作るため", "Job を 1 つのスレッドだけで動かすため", "`Complete` を省略するため"], answer: 1, explain: "子は親の計算結果を読むので、親の Job が終わるまで待つ必要があります。`JobHandle` を渡せば、予約のたびにメインスレッドで待たずに済みます。各 Job 内の並列実行は保たれ、結果を描く前には `Complete` が必要です。" },
+  { q: "`[ReadOnly]` を `NativeArray` に付ける利点として正しいものはどれですか。", choices: ["配列が小さくなる", "読むだけと宣言でき、他の Job と同時に読んでよいかを Unity が判断できる", "配列が自動で `Dispose` される", "Burst が不要になる"], answer: 1, explain: "複数の Job が同じ配列を読むだけなら、互いの値を書き換える心配がありません。`[ReadOnly]` はそれを Unity に伝えます。配列の大きさや片付け方は変わらず、高速化に使う Burst とは役割が違います。" },
+  { q: "`Allocator.Persistent` で作った `NativeArray` に必要なことはどれですか。", choices: ["何もしなくてよい", "不要になったら、自分で `Dispose` を呼ぶ", "毎フレーム作り直す", "`ComputeBuffer` に移す"], answer: 1, explain: "`Persistent` で確保したメモリは、不要になっても自動で返されません。これが残り続ける問題をメモリリークと呼びます。毎回作り直したり GPU に移したりせず、不要になったら `Dispose` で返します。" }
+]} />
+
+## まとめ
+
+<Summary>
+
+- 部品が多いときは、ゲームオブジェクトではなく、構造体の配列とレベルごとの構造にします。親の番号は `i / 5` で求まります。
+- 変換行列を自分で計算し、`float3x4` で GPU に送ります。描画は `RenderMeshPrimitives` を使います。
+- `IJobFor` と `NativeArray` で Job を書き、`JobHandle` でつないで、最後に 1 回だけ `Complete` します。`NativeArray` は `Dispose` が必要です。
+- `[BurstCompile]` と `Unity.Mathematics` で、同じ計算が大きく速くなります。更新の時間が小さくなり、ボトルネックは GPU に移ります。
+
+次の [Organic Variety](../07-organic-variety/) では、このフラクタルに、色、たるみ、さまざまな回転を加えて、自然な見た目にします。
+
+</Summary>

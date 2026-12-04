@@ -1,0 +1,49 @@
+{
+  "name": "csharp-learn-ja",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "test": "node --test",
+    "check:concepts": "node tools/check-concepts.mjs",
+    "verify": "node tools/verify-code.mjs",
+    "verify:browser": "node tools/verify-browser.mjs",
+    "verify:progress": "node tools/verify-progress.mjs",
+    "verify:ai": "node tools/verify-ai.mjs",
+    "verify:nav": "node tools/verify-nav.mjs",
+    "viz:dev": "vite --config viz-dev/vite.config.ts",
+    "viz:check": "node viz-dev/check.mjs",
+    "check:anchors": "node tools/check-anchors.cjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "@astrojs/starlight": "0.39.3",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/legacy-modes": "^6.5.5",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.2",
+    "@lezer/highlight": "^1.2.5",
+    "astro": "6.4.8",
+    "micromark": "^4.0.3",
+    "micromark-extension-gfm": "^3.0.0",
+    "three": "~0.174.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@mdx-js/mdx": "^3.1.1",
+    "@types/three": "~0.174.0",
+    "github-slugger": "^2.0.0",
+    "playwright": "^1.65.2",
+    "remark-frontmatter": "^5.0.0",
+    "typescript": "~5.9.3",
+    "vite": "7.3.8"
+  }
+}

@@ -1,0 +1,204 @@
+---
+title: イベント
+description: 「何かが起きたら知らせる」仕組みであるイベントの定義、購読と解除、発生させる側の書き方を学びます。
+tldr:
+  - '🎯 イベントを登録して通知できる!'
+  - '💡 `+=`で登録し`?.Invoke`で知らせる'
+  - '⚠️ 解除を忘れて残りがち'
+sidebar:
+  order: 2
+module:
+  minutes: 25
+  level: 中級
+  objectives:
+    - event を宣言して、購読(+=)と解除(-=)ができる
+    - EventHandler と EventHandler<T> を使ったイベントを定義できる
+    - ?.Invoke でイベントを安全に発生させられる
+    - イベントと単なるデリゲート型フィールドの違いを説明できる
+  prerequisites:
+    - "[デリゲートとラムダ式](../01-delegates-and-lambdas/)"
+    - "[クラスとオブジェクト](../../oop/01-classes/)"
+references:
+  - title: "Microsoft Learn: イベント (C# プログラミング ガイド)"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/programming-guide/events/
+  - title: "Microsoft Learn: イベントのサブスクリプションとサブスクリプション解除を行う方法 (C# プログラミング ガイド)"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/programming-guide/events/how-to-subscribe-to-and-unsubscribe-from-events
+  - title: "Microsoft Learn: EventHandler<TEventArgs> 代理人"
+    url: https://learn.microsoft.com/ja-jp/dotnet/api/system.eventhandler-1?view=net-10.0
+---
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+
+ボタンが押された、温度が変わった、ダウンロードが終わった。プログラムでは、こうした「何かが起きた」ことを他の部品に知らせたい場面がよくあります。
+ボタンのコードに通知先を一つずつ書くと、通知先を増やすたびにボタンのコードも直すことになります。通知を受けたい側が自分で登録できる仕組みを、イベント(event)と呼びます。たとえば、画面の表示と効果音をそれぞれ登録できます。
+このモジュールでは、デリゲートの上に作られたイベントの書き方を学びます。
+
+## イベントの基本形
+
+イベントには 2 つの役があります。
+
+- 発行する側(パブリッシャー、publisher)は、`event` を書いて通知を用意します。ボタンなら、押されたときに登録済みのメソッドを呼びます
+- 購読する側(サブスクライバー、subscriber)は、`+=` で呼んでほしいメソッドを登録します。この登録を購読と呼びます
+
+.NET では、通知で呼ぶメソッドの形を決めるのによく `EventHandler` を使います。受け取るのは、通知元の `sender` と、そのときの情報を渡す `e` です。戻り値はありません。次の例では、`sender` は「送信」ボタンで、追加の情報は `EventArgs.Empty` で空にしています。
+
+<Run src="functional-and-linq/02-events/basic.cs" />
+
+`Button` クラスは、`Clicked` イベントを公開しています。外部のコードは、`button.Clicked += OnClicked;` で購読します。ラムダ式も、メソッドグループも登録できます。
+`Click()` を呼ぶと `Clicked?.Invoke(this, EventArgs.Empty)` で、登録された全員に通知が届きます。登録した順に呼ばれることも、出力から確認できます。
+
+## 情報を運ぶ EventArgs
+
+「何が起きたか」だけでなく、「どう変わったか」まで伝えたいときは、`EventArgs` を継承したクラスに情報をまとめ、`EventHandler<T>` を使います。
+
+<Run src="functional-and-linq/02-events/event-args.cs" />
+
+この例では次のような書き方をしています。
+
+- `TemperatureChangedEventArgs` が、変更前と変更後の温度を持つ
+- イベントは `EventHandler<TemperatureChangedEventArgs>?` 型
+- 購読側は、ラムダ式の引数 `e` から `e.Old`、`e.New` を読む
+- 発生させる処理を `OnTemperatureChanged` という専用メソッドに分ける
+
+最後の `OnTemperatureChanged` は、登録したメソッドへ温度の変化を知らせる役です。`protected virtual` にすると、`Thermometer` を継承したクラスでこの処理を上書きできます。
+
+:::note
+`EventHandler<T>` は、以前は `T` が `EventArgs` の派生型であることを求めていました。今の .NET ではその制約がなく、`EventHandler<string>` のように、情報を直接渡す書き方もできます。ただし、将来項目を足せるように、専用の `EventArgs` クラスを作る流儀もよく使われます。
+:::
+
+## 購読の解除
+
+`+=` で登録したら、不要になったときに `-=` で解除します。
+
+<Run src="functional-and-linq/02-events/unsubscribe.cs" />
+
+たとえば、開いている画面を定期通知に登録したとします。画面を閉じても登録が残っていると、通知元はその画面のメソッドを呼び続けます。画面への参照が残るので、画面のオブジェクトもメモリから片付けられません。画面を閉じるときなどに、`-=` で解除してください。
+
+この例では、最後の登録を解除すると `Ticked` が `null` になります。そのまま呼ぶと、呼び出す相手がいないため `NullReferenceException` になります。`Ticked?.Invoke(...)` の `?.` は、`Ticked` が `null` のときに呼び出しを飛ばします。
+
+:::caution
+`+=` に書いたラムダ式を `-=` に書き直しても、同じ登録を指せるとは限りません。あとで解除したいときは、次のようにデリゲートを変数に入れます。その変数を `+=` と `-=` の両方に渡すと、同じ登録を解除できます。
+:::
+
+<Run src="functional-and-linq/02-events/lambda-unsubscribe.cs" />
+
+この例では、`ラムダ式 A` は解除できずに残り、`ラムダ式 B` だけが解除されています。
+
+発行側と購読者のつながりを見てみましょう。購読や解除によって、通知が届く相手が変わります。
+
+<Viz id="event-pubsub" caption="登録した相手に通知が届き、解除すると届かなくなる" />
+
+## event キーワードの役割
+
+ここまでの書き方では、クラスが登録されたメソッドをデリゲートにまとめて持っています。`public EventHandler? Clicked;` と書くと、クラスの外からもその値を直接扱えるフィールドになります。
+
+- 外部から `button.Clicked = null;` と書けてしまい、他の購読者を全員消せる
+- 外部から `button.Clicked(this, EventArgs.Empty);` と呼べてしまう。ボタンが押されていなくても通知が届く
+
+`event` を付けると、クラスの外から許される操作が `+=` と `-=` だけになります。イベントを発生させられるのは、宣言したクラスの中だけです。
+
+```csharp
+public event EventHandler? Clicked;   // 外からは += と -= だけ
+public EventHandler? Clicked2;        // 外から代入も呼び出しもできてしまう(非推奨)
+```
+
+通知先の登録と解除だけを公開したいときは、`event` を付けます。
+
+:::caution
+購読側は、`+=` の代わりに誤って `=` と書くと、コンパイルエラーになります(`event` が付いている場合)。逆に `event` を付け忘れたフィールドでは `=` が通ってしまい、他の購読者を上書きする不具合になります。
+:::
+
+## 演習
+
+<Exercise
+  id="fl-events-1"
+  title="ドアのイベントを購読する"
+  starter="functional-and-linq/02-events/ex1.starter.cs"
+  solution="functional-and-linq/02-events/ex1.cs"
+  hints={["door.Opened += (sender, e) => ...; の形で登録します。", "登録は door.Open() を呼ぶより前に行います。"]}
+>
+`door.Opened` イベントを購読して、ドアが開くたびに `ドアが開いた` と表示してください。`Open()` を 2 回呼んでいるので、2 行表示されます。
+
+```text
+ドアが開いた
+ドアが開いた
+```
+</Exercise>
+
+<Exercise
+  id="fl-events-2"
+  title="上限に達したら通知する"
+  starter="functional-and-linq/02-events/ex2.starter.cs"
+  solution="functional-and-linq/02-events/ex2.cs"
+  hints={["Increment の中で、Value が limit と等しいか調べます。", "等しいときに ReachedLimit?.Invoke(this, new LimitEventArgs(limit)); を呼びます。"]}
+>
+`Counter` の `Increment` で、`Value` がちょうど `limit` になった瞬間だけ `ReachedLimit` イベントを発生させてください。上限(3)を超えた 4 回目、5 回目では通知しません。
+
+```text
+上限 3 に到達
+最終値 5
+```
+</Exercise>
+
+<Exercise
+  id="fl-events-3"
+  title="購読を途中で解除する"
+  starter="functional-and-linq/02-events/ex3.starter.cs"
+  solution="functional-and-linq/02-events/ex3.cs"
+  hints={["速報 2 を知らせる行の後に -= を書きます。", "登録したときと同じ変数 reader を -= に渡します。"]}
+>
+`reader` の購読を、`速報 2` の後・`速報 3` の前に解除してください。解除後は読者に通知が届かなくなります。
+
+```text
+読者: 速報 1
+読者: 速報 2
+終了
+```
+</Exercise>
+
+## 知識チェック
+
+<Quiz
+  id="fl-events-quiz"
+  questions={[
+    {
+      q: "クラスの外のコードが、イベントに対してできる操作はどれですか。",
+      choices: ["`+=` と `-=` だけ", "`+=`、`-=`、呼び出しのすべて", "`=` による代入と呼び出しのみ"],
+      answer: 0,
+      explain: "`event` を付けると、購読(`+=`)と解除(`-=`)だけが外部に許されます。発生させられるのは宣言したクラスの中だけです。"
+    },
+    {
+      q: "イベントを発生させるとき、`Clicked?.Invoke(this, EventArgs.Empty)` と `?.` を付ける理由はどれですか。",
+      choices: ["実行速度を上げるため", "購読者が 1 人もいないと値が `null` になるため", "`Invoke` が `null` を返すため"],
+      answer: 1,
+      explain: "`Clicked` が `null` のとき、`?.` は `Invoke` を呼ばずに先へ進みます。そのまま呼ぶと `NullReferenceException` になります。"
+    },
+    {
+      q: "次のうち、購読を確実に解除できるのはどれですか。",
+      choices: ["`-=` に `null` を渡す", "`+=` と `-=` に、同じ見た目のラムダ式を別々に書く", "`+=` と `-=` に、変数に入れた同じデリゲートを渡す"],
+      answer: 2,
+      explain: "変数に入れた同じデリゲートを渡せば、どの登録を外すか指定できます。`null` や、同じ見た目の別のラムダ式では指定できません。"
+    },
+    {
+      q: "`EventHandler<T>` のデリゲートの形として正しいものはどれですか。",
+      choices: ["`void (object? sender, T e)`", "`void (T e)`", "`T (object? sender)`"],
+      answer: 0,
+      explain: "発行元を表す `sender` と、情報を運ぶ `e` の 2 引数で、戻り値はありません。"
+    },
+    {
+      q: "複数のメソッドを `+=` で登録したイベントを発生させると、どうなりますか。",
+      choices: ["最後に登録したメソッドだけが呼ばれる", "登録した順に、すべてのメソッドが呼ばれる", "ランダムな順で呼ばれる"],
+      answer: 1,
+      explain: "`+=` でメソッドを追加するたびに、呼び出す一覧の末尾に加わります。最初のボタンの例では、まず `OnClicked`、次にラムダ式が呼ばれます。"
+    }
+  ]}
+/>
+
+## まとめ
+
+<Summary>
+- イベントは、通知を受けたい側が自分で登録する仕組み。通知元に通知先を一つずつ書かずに済む
+- 発行側は `public event EventHandler<T>? Name;` で宣言し、`Name?.Invoke(this, e)` で発生させる
+- 購読側は `+=` で登録し、不要になったら `-=` で解除する。ラムダ式は変数に入れ、登録と解除に同じ値を渡す
+- `event` を付けると、外部からできる操作が `+=` と `-=` だけになり、発行側が守られる
+- 付随する情報は `EventArgs` を継承したクラスにまとめ、発生させる処理は `OnXxx` メソッドに分けるのが定番
+</Summary>
