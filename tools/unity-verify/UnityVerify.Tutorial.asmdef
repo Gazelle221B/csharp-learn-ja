@@ -1,0 +1,4 @@
+{
+  "name": "UnityVerify.Tutorial",
+  "references": ["Unity.Burst", "Unity.Collections", "Unity.Mathematics", "Unity.TextMeshPro"]
+}

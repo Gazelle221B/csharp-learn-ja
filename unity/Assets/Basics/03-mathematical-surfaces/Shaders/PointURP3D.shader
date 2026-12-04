@@ -64,11 +64,7 @@ Shader "Graph/Point URP 3D"
                 inputData.positionWS = input.positionWS;
                 inputData.normalWS = normalWS;
                 inputData.viewDirectionWS = GetWorldSpaceNormalizeViewDir(input.positionWS);
-                #if defined(_MAIN_LIGHT_SHADOWS_SCREEN)
-                    inputData.shadowCoord = ComputeScreenPos(input.positionCS);
-                #else
-                    inputData.shadowCoord = TransformWorldToShadowCoord(input.positionWS);
-                #endif
+                inputData.shadowCoord = TransformWorldToShadowCoord(input.positionWS);
                 inputData.bakedGI = SampleSH(normalWS);
                 inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(input.positionCS);
                 inputData.shadowMask = half4(1, 1, 1, 1);

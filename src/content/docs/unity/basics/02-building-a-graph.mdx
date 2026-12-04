@@ -243,11 +243,7 @@ Shader "Graph/Point URP"
                 inputData.positionWS = input.positionWS;
                 inputData.normalWS = normalWS;
                 inputData.viewDirectionWS = GetWorldSpaceNormalizeViewDir(input.positionWS);
-                #if defined(_MAIN_LIGHT_SHADOWS_SCREEN)
-                    inputData.shadowCoord = ComputeScreenPos(input.positionCS);
-                #else
-                    inputData.shadowCoord = TransformWorldToShadowCoord(input.positionWS);
-                #endif
+                inputData.shadowCoord = TransformWorldToShadowCoord(input.positionWS);
                 inputData.bakedGI = SampleSH(normalWS);
                 inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(input.positionCS);
                 inputData.shadowMask = half4(1, 1, 1, 1);
@@ -366,6 +362,8 @@ Shader "Graph/Point URP"
 - `Frag` の中の `surfaceData.albedo = …` が色を決める行です。`input.positionWS`（ワールド座標）の XY を 0〜1 に直し、B は 0 にしています。
 
 シェーダー内で、描く目的ごとに分けた処理をパス（pass）と呼びます。`ShadowCaster` は影を描くための処理です。`DepthOnly` は、カメラからの奥行き（深度）を記録します。前後の物体の重なりなどを扱うための情報です。
+
+影を受ける側では、`TransformWorldToShadowCoord` がワールド座標を、URP の影の方式に合った参照座標に変換します。Screen Space Shadows を使うときは、画面上のどこに影があるかを、この座標で調べます。
 
 プレイすると、左下が暗く、右上が黄色っぽい色のグラフになります。
 

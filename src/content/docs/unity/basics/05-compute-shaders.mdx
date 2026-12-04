@@ -507,6 +507,8 @@ Shader Graph は、計算の部品を線でつないでシェーダーを作る�
 
 `Wave` だけでは物足りません。残りの `MultiWave`、`Ripple`、`Sphere`、`Torus` も HLSL に移します。
 
+このとき `Sphere` と `Torus` は、第 3 回の C# 版より波を細かくします。たとえば `Sphere` の `6.0 * u + 4.0 * v` を `12.0 * u + 8.0 * v` にします。点の数が増えて、細かい模様まで見えるようになったからです。`Torus` のねじれは、そのぶん遅く見えるので、時間にかける数も少し大きくします。第 3 回と同じ形に戻したいときは、C# 版の数に戻してください。
+
 ```hlsl title="Assets/Basics/05-compute-shaders/Shaders/FunctionLibraryGPU.compute"
 // 並びは FunctionLibrary.FunctionName の順 (Wave, MultiWave, Ripple, Sphere, Torus)。
 // 「移行元」ごとに、移行先 5 種を並べる。移行元 = 移行先の位置は単独の関数。
@@ -588,6 +590,7 @@ float3 Ripple (float u, float v, float t) {
     return p;
 }
 
+// 点が多いので、Sphere と Torus は第 3 回の C# 版より波を細かくする (係数を大きくする)
 float3 Sphere (float u, float v, float t) {
     float r = 0.9 + 0.1 * sin(PI * (12.0 * u + 8.0 * v + t));
     float s = r * cos(0.5 * PI * v);
