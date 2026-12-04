@@ -29,7 +29,8 @@ for (const file of files) {
   const html = fs.readFileSync(file, 'utf8');
   const from = pageUrl(file);
   for (const m of html.matchAll(/<a\b[^>]*?\shref="([^"]+)"/g)) {
-    const href = m[1].replace(/&amp;/g, '&');
+    // Full URLs to this site are site links too.
+    const href = m[1].replace(/&amp;/g, '&').replace(/^https:\/\/gazelle221b\.github\.io(?=\/)/i, '');
     if (/^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith('//')) continue;
     const url = new URL(href, origin + from);
     if (url.origin !== origin || !url.pathname.startsWith(base)) continue;

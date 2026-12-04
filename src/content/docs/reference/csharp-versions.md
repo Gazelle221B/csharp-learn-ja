@@ -134,7 +134,7 @@ C# はコードを書く言葉、.NET はコードを動かす仕組みと道具
 | --- | --- | --- | --- |
 | `in` 引数 | コピーを抑え、呼び出し先からの書き換えを防ぎます。 | `void Inspect(in Point point) { }` | [値型と参照型](/csharp-learn-ja/types/01-value-and-reference/) |
 | `readonly struct` | 作った後に自分の中身を変えない構造体です。 | `readonly struct Point { }` | [値型と参照型](/csharp-learn-ja/types/01-value-and-reference/) |
-| `private protected` | 同じプロジェクト内の派生クラスに公開します。 | `private protected int count;` | [基礎・継承](/csharp-learn-ja/oop/05-inheritance/) |
+| `private protected` | 同じアセンブリ（ふつうは 1 つのプロジェクトから作られるまとまり）の中の、派生クラスにだけ公開します。 | `private protected int count;` | [基礎・継承](/csharp-learn-ja/oop/05-inheritance/) |
 
 ## C# 7.3
 
