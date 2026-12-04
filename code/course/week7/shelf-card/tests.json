@@ -1,0 +1,42 @@
+[
+  {
+    "name": "1文字の棚と1桁の番号を読む",
+    "stdin": "A-7\n",
+    "expected": "A棚 7番\n"
+  },
+  {
+    "name": "2文字の棚と先頭のゼロを読む",
+    "stdin": "BC-007\n",
+    "expected": "BC棚 7番\n"
+  },
+  {
+    "name": "ゼロ番を受け付ける",
+    "stdin": "Z-0\n",
+    "expected": "Z棚 0番\n"
+  },
+  {
+    "name": "3桁の上限を受け付ける",
+    "stdin": "ZZ-999\n",
+    "expected": "ZZ棚 999番\n"
+  },
+  {
+    "name": "長すぎる棚記号を断る",
+    "stdin": "ABC-1\n",
+    "expected": "札を確認してください\n"
+  },
+  {
+    "name": "4桁の番号を断る",
+    "stdin": "A-1000\n",
+    "expected": "札を確認してください\n"
+  },
+  {
+    "name": "小文字の棚記号を断る",
+    "stdin": "a-1\n",
+    "expected": "札を確認してください\n"
+  },
+  {
+    "name": "空の札を断る",
+    "stdin": "\n",
+    "expected": "札を確認してください\n"
+  }
+]

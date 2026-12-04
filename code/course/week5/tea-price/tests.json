@@ -1,0 +1,42 @@
+[
+  {
+    "name": "5杯ちょうどから割引する",
+    "stdin": "5\n",
+    "expected": "OK 0 杯\nOK 4 杯\nOK 5 杯\n代金: 800 円\n"
+  },
+  {
+    "name": "割引直前の4杯を確かめる",
+    "stdin": "4\n",
+    "expected": "OK 0 杯\nOK 4 杯\nOK 5 杯\n代金: 720 円\n"
+  },
+  {
+    "name": "0杯は0円",
+    "stdin": "0\n",
+    "expected": "OK 0 杯\nOK 4 杯\nOK 5 杯\n代金: 0 円\n"
+  },
+  {
+    "name": "上限100杯を計算する",
+    "stdin": "100\n",
+    "expected": "OK 0 杯\nOK 4 杯\nOK 5 杯\n代金: 17900 円\n"
+  },
+  {
+    "name": "負の杯数を拒否する",
+    "stdin": "-1\n",
+    "expected": "OK 0 杯\nOK 4 杯\nOK 5 杯\n入力エラー\n"
+  },
+  {
+    "name": "上限を超えた入力を拒否する",
+    "stdin": "101\n",
+    "expected": "OK 0 杯\nOK 4 杯\nOK 5 杯\n入力エラー\n"
+  },
+  {
+    "name": "数字でない入力を拒否する",
+    "stdin": "おかわり\n",
+    "expected": "OK 0 杯\nOK 4 杯\nOK 5 杯\n入力エラー\n"
+  },
+  {
+    "name": "空行を拒否する",
+    "stdin": "\n",
+    "expected": "OK 0 杯\nOK 4 杯\nOK 5 杯\n入力エラー\n"
+  }
+]

@@ -1,0 +1,73 @@
+---
+title: 貸出ボードの案内
+description: 列挙型で表された品の状態を、日本語の案内に変えます。
+sidebar:
+  order: 2
+problem:
+  week: 9
+  difficulty: やさしい
+---
+import { Problem } from '../../../../components';
+
+## 問題
+
+貸出会のボードに、品名と貸出状態を表示します。
+初期コードの `GetLabel` メソッドを完成させてください。
+受け取った `LoanState` の値に応じて、次の案内を返します。
+
+| 状態の名前 | 返す案内 |
+|---|---|
+| `Shelf` | `貸出できます` |
+| `Loaned` | `貸出中です` |
+| `Repair` | `点検中です` |
+
+入力は2行です。1行目に品名、2行目に状態の名前を入力します。
+入力を促す表示は出しません。
+品名の前後の空白を取り除き、空になれば `入力エラー` と表示します。
+状態は表の英字と完全に同じ綴りだけを受け付けます。
+
+初期コードには、入力の確認と列挙型への変換を用意してあります。
+`Enum.Parse` は、確認済みの文字列を対応する列挙型の値に変えます。
+たとえば `Shelf` は `LoanState.Shelf` になります。
+状態が表にない場合も、初期コードが `入力エラー` と表示します。
+
+正しい入力では、`品名: 案内` の形で1行表示します。
+区切りは半角の `:` と半角空白1個です。
+`GetLabel` は表示をせず、案内の文字列だけを返してください。
+`switch` 式で、状態ごとの戻り値を選んでみましょう。
+
+## 実行例
+
+入力
+
+```text
+紙芝居
+Shelf
+```
+
+出力
+
+```text
+紙芝居: 貸出できます
+```
+
+入力
+
+```text
+ けん玉 
+Repair
+```
+
+出力
+
+```text
+けん玉: 点検中です
+```
+
+## ヒント
+
+- `switch` 式では、`LoanState.Shelf` のように型名から状態を書きます。
+- メソッドの `return` と、画面への `Console.WriteLine` を分けて考えます。
+- 最後の `_` の分岐も用意すると、上で列挙した状態以外への備えになります。
+
+<Problem id="course-w9-loan-board" starter="course/week9/loan-board/starter.cs" solution="course/week9/loan-board/solution.cs" tests="course/week9/loan-board/tests.json" />

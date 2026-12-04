@@ -1,0 +1,52 @@
+---
+title: モザイク用タイルのシート
+description: 必要なタイルの枚数から、12 枚入りのシートが何枚要るかを求めます。
+sidebar:
+  order: 1
+problem:
+  week: 4
+  difficulty: やさしい
+---
+import { Problem } from '../../../../components';
+
+## 問題
+
+公民館の壁に貼る、小さなモザイクを作ります。タイルは 1 シートに 12 枚ずつ付いています。半分のシートは買えません。
+
+必要なタイルの枚数を整数で 1 行読み取ります。0 以上 1000 以下のとき、足りる最小のシート数を `シート 3 枚` の形で 1 行出してください。0 枚必要なら、シートも 0 枚です。
+
+範囲外の値や整数として読めない入力には、`入力エラー` とだけ出してください。入力を促すメッセージは出しません。
+
+## 実行例
+
+**入力**
+
+```text
+25
+```
+
+**出力**
+
+```text
+シート 3 枚
+```
+
+**入力**
+
+```text
+24
+```
+
+**出力**
+
+```text
+シート 2 枚
+```
+
+## ヒント
+
+- 25 枚と 24 枚で答えが違うのは、割り算に余りが出るかどうかです。
+- 端数を残すには、割り算の前に片方を小数も扱える型にします。
+- 小数の端数を上げる `Math` の道具を、講義ノートで探してみましょう。
+
+<Problem id="course-w4-mosaic-sheets" starter="course/week4/mosaic-sheets/starter.cs" solution="course/week4/mosaic-sheets/solution.cs" tests="course/week4/mosaic-sheets/tests.json" />
