@@ -1,0 +1,130 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { concepts } from '../src/data/concepts.mjs';
+import { checkLessons, orderLessons } from './check-concepts.mjs';
+import { parseLesson } from './concept-sources.mjs';
+
+function lesson(slug, body = '', order = 0) {
+  const file = 'src/content/docs/' + slug + '.mdx';
+  return { slug, file, order, ...parseLesson('---\ntitle: 例\nsidebar:\n  order: ' + order + '\n---\n\n' + body, file) };
+}
+
+function fence(body) {
+  return '```csharp\n' + body + '\n```';
+}
+
+test('sorts the C# paths, course weeks, and Unity series in their own reading order', () => {
+  const input = [
+    lesson('course/week9/first', '', -1),
+    lesson('get-started/first', '', 1),
+    lesson('course/week9'),
+    lesson('control-flow/first', '', 1),
+    lesson('course/week2/second', '', 2),
+    lesson('get-started/second', '', 2),
+    lesson('course/week2/first', '', 1),
+    lesson('course/final-project'),
+    lesson('unity/basics/second', '', 2),
+    lesson('unity/basics'),
+    lesson('unity/basics/first', '', 1),
+    lesson('course/week2'),
+  ];
+  const ordered = orderLessons(input);
+  assert.deepEqual(ordered.path.map(({ slug }) => slug), [
+    'get-started/first', 'get-started/second', 'control-flow/first',
+  ]);
+  assert.deepEqual(ordered.course.map(({ slug }) => slug), [
+    'course/week2', 'course/week2/first', 'course/week2/second',
+    'course/week9', 'course/week9/first', 'course/final-project',
+  ]);
+  assert.deepEqual(ordered.unity.map(({ slug }) => slug), [
+    'unity/basics', 'unity/basics/first', 'unity/basics/second',
+  ]);
+});
+
+test('applies previews on their page only and requires a link to the teaching page', () => {
+  const use = fence('foreach (int n in numbers) { }');
+  const preview = lesson('get-started/preview', '順に取り出します。[詳しい説明](../teach/)\n\n' + use);
+  const ordered = {
+    path: [preview, lesson('get-started/early', use), lesson('get-started/teach', use)],
+    course: [], unity: [],
+  };
+  const registry = [{
+    id: 'foreach', name: 'foreach', code: [/\bforeach\s*\(/],
+    preview: ['get-started/preview'], introducedIn: { path: 'get-started/teach' },
+  }];
+  const report = checkLessons(ordered, registry);
+  assert.deepEqual(report.findings.map(({ page, status }) => [page, status]), [
+    ['get-started/early', 'early'],
+  ]);
+  ordered.path[0] = lesson('get-started/preview', use);
+  assert.throws(() => checkLessons(ordered, registry), /学ぶページへのリンク/);
+});
+
+test('inherits the path into Unity and keeps course knowledge independent', () => {
+  const use = fence('foreach (int n in numbers) { }\nvoid OnValidate() {}');
+  const ordered = {
+    path: [lesson('get-started/teach', use)],
+    course: [lesson('course/week0', use), lesson('course/week2/teach', use)],
+    unity: [lesson('unity', use)],
+  };
+  const registry = [
+    { id: 'foreach', name: 'foreach', code: [/\bforeach\s*\(/],
+      introducedIn: { path: 'get-started/teach', course: 'course/week2/teach' } },
+    { id: 'callback', name: 'OnValidate', code: [/\bOnValidate\s*\(/], introducedIn: {} },
+    { id: 'path-only', name: 'path only', code: [/\bOnValidate\s*\(/],
+      introducedIn: { path: 'get-started/teach' } },
+  ];
+  const report = checkLessons(ordered, registry);
+  assert.deepEqual(report.findings.map(({ track, concept, status }) => [track, concept, status]), [
+    ['path', 'callback', 'untaught'],
+    ['course', 'foreach', 'early'],
+    ['course', 'callback', 'untaught'],
+    ['course', 'path-only', 'missing-track'],
+    ['course', 'callback', 'untaught'],
+    ['course', 'path-only', 'missing-track'],
+    ['unity', 'callback', 'untaught'],
+  ]);
+});
+
+test('distinguishes term links, physical lines, quiz snippets, and masked code', () => {
+  const use = [
+    '[デリゲート](../teach/)',
+    '',
+    fence('// foreach (x in xs)\nConsole.WriteLine("foreach (x in xs)");\nforeach (int x in xs) { }'),
+    '',
+    '<Quiz questions={[{q:"問題", choices:["`foreach (int n in numbers)`","いいえ"], explain:\n"foreach (int n in numbers) で順に読みます"}]} />',
+  ].join('\n');
+  const ordered = {
+    path: [lesson('get-started/early', use), lesson('get-started/teach')],
+    course: [], unity: [],
+  };
+  const registry = [{
+    id: 'foreach', name: 'foreach', code: [/\bforeach\s*\(/], terms: ['デリゲート'],
+    introducedIn: { path: 'get-started/teach' },
+  }];
+  const report = checkLessons(ordered, registry);
+  assert.deepEqual(report.findings.map(({ line, kind }) => [line, kind]), [[12, 'fence'], [15, 'quiz'], [16, 'quiz']]);
+  assert.equal(report.prose[0].link, '../teach/');
+  assert.equal(report.prose[0].line, 7);
+});
+
+test('matches typed tuples and lambdas without mistaking parameters or switch arms for them', () => {
+  const snippets = [
+    'int Add(int x, int y) => x + y;',
+    'int n = tag switch { 1 => 2, _ => 0 };',
+    '(int Left, int Right) pair = (1, 2);',
+    'foreach (var (name, count) in stock) { }',
+    'var names = items.Select(item => item.Name);',
+  ];
+  const ids = new Set(['tuple', 'lambda', 'expression-body', 'switch-expression']);
+  const registry = concepts.filter(({ id }) => ids.has(id)).map((item) => ({
+    ...item, introducedIn: { path: 'get-started/teach' }, preview: [],
+  }));
+  const report = checkLessons({
+    path: [lesson('get-started/early', fence(snippets.join('\n'))), lesson('get-started/teach')],
+    course: [], unity: [],
+  }, registry);
+  assert.deepEqual(report.findings.map(({ concept, line }) => [concept, line]), [
+    ['expression-body', 8], ['switch-expression', 9], ['tuple', 10], ['tuple', 11], ['lambda', 12],
+  ]);
+});

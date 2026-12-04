@@ -12,6 +12,7 @@
     "preview": "astro preview",
     "check": "astro check",
     "test": "node --test",
+    "check:concepts": "node tools/check-concepts.mjs",
     "verify": "node tools/verify-code.mjs",
     "verify:browser": "node tools/verify-browser.mjs",
     "viz:dev": "vite --config viz-dev/vite.config.ts",

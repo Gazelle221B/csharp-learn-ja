@@ -1,0 +1,134 @@
+# 概念の対応表
+
+この表は `src/data/concepts.mjs` から生成します。更新後は `node tools/check-concepts.mjs --write-doc` を実行してください。
+
+本文で概念の働きや書き方を説明する最初のページを載せています。コースは独立した順番で読みます。Unity は学習パスの概念を修得済みとして進みます。
+
+教材の検査は `npm run check:concepts` で実行します。`-- --json` を付けると JSON で出力します。`-- --strict` を付けると、コードに先取りまたは学ぶページが未設定の概念がある場合に終了コード 1 を返します。本文の用語は目視確認の候補です。
+
+## 学習パス
+
+| ページ | このページで初めて学ぶ概念 |
+| --- | --- |
+| [はじめての C#](../src/content/docs/get-started/index.mdx) | — |
+| [C# と .NET](../src/content/docs/get-started/01-what-is-csharp.mdx) | .NET・ランタイム・SDK、コンパイルと実行・文とセミコロン・文字列リテラル、Console.WriteLine、Console.ReadLine と標準入力 |
+| [開発環境を用意する](../src/content/docs/get-started/02-setup.mdx) | コンソールプロジェクトと dotnet run |
+| [はじめてのプログラム](../src/content/docs/get-started/03-hello-world.mdx) | Console.Write、トップレベルステートメントと Main、文字列の連結、null と値がない状態、null 許容参照型 string? |
+| [変数と型](../src/content/docs/get-started/04-variables-and-types.mdx) | 変数の宣言と代入、数値型 int・long・float・double・decimal、bool と true・false、char と文字リテラル、数値リテラルの接尾辞・基数・桁区切り、var による型推論、const 定数、変数のスコープ |
+| [文字列](../src/content/docs/get-started/05-strings.mdx) | 文字列補間、数値の書式指定とカルチャ、逐語的文字列とエスケープ、生文字列リテラル、プロパティの読み取りと Length、文字列の Trim・Replace、文字列の検索・切り出し・大文字小文字の変換・不変性、文字列の Split、string.Join |
+| [演算子](../src/content/docs/get-started/06-operators.mdx) | 算術演算と整数の割り算・剰余、比較演算子、論理演算子と短絡評価、複合代入、インクリメント・デクリメント |
+| [型変換](../src/content/docs/get-started/07-type-conversion.mdx) | 暗黙の型変換と明示的キャスト、桁あふれと checked・unchecked、数値型の Parse、数値型の TryParse、out で受け取る結果、ToString で文字列にする、Math.Round と丸め方 |
+| [制御フローと構造化](../src/content/docs/control-flow/index.mdx) | — |
+| [条件分岐 if](../src/content/docs/control-flow/01-if.mdx) | if・else による条件分岐、条件演算子 ?: |
+| [switch 文と switch 式](../src/content/docs/control-flow/02-switch.mdx) | switch 文・case・default、switch 式、break で抜ける |
+| [繰り返し](../src/content/docs/control-flow/03-loops.mdx) | while・do-while・for・continue |
+| [配列](../src/content/docs/control-flow/04-arrays.mdx) | 配列・要素・添字、foreach、末尾からの添字・範囲・Array.Sort など、コレクション式、参照型の代入とコピー、参照された変数を書き換える ref |
+| [コレクション](../src/content/docs/control-flow/05-collections.mdx) | List<T> とコレクション、Dictionary<TKey, TValue>、辞書の TryGetValue、HashSet<T>・Queue<T>・Stack<T>、コレクション式のスプレッド |
+| [メソッド](../src/content/docs/control-flow/06-methods.mdx) | メソッドの定義・引数・戻り値・ローカル関数、void の戻り値なし、名前付き引数と省略可能な引数、オーバーロードと可変個数の引数 params、式形式のメソッドとメンバー、再帰、static メンバー・static クラス |
+| [例外処理](../src/content/docs/control-flow/07-exceptions.mdx) | 例外と try・catch、finally と例外フィルター when、throw と再スロー、GetType で実際の型を調べる |
+| [オブジェクト指向](../src/content/docs/oop/index.mdx) | — |
+| [クラスとオブジェクト](../src/content/docs/oop/01-classes.mdx) | クラス宣言・フィールド・インスタンス、public による公開 |
+| [コンストラクター](../src/content/docs/oop/02-constructors.mdx) | コンストラクターと new、this とコンストラクターの連鎖、オブジェクト初期化子、プライマリコンストラクターと readonly フィールド |
+| [カプセル化とプロパティ](../src/content/docs/oop/03-properties.mdx) | private・internal とカプセル化、protected と継承先からのアクセス、プロパティの定義・get・set、プロパティの init・required・field、Math.Clamp |
+| [静的メンバー](../src/content/docs/oop/04-static.mdx) | Math の基本操作 |
+| [継承](../src/content/docs/oop/05-inheritance.mdx) | 継承・基底クラス・base、sealed と共通の基底型 object |
+| [多態性と抽象クラス](../src/content/docs/oop/06-polymorphism.mdx) | virtual・override・多態性、抽象クラスと abstract、is・as による型の判定と変換 |
+| [インターフェース](../src/content/docs/oop/07-interfaces.mdx) | インターフェース、IEnumerable<T> と列挙 |
+| [ジェネリック](../src/content/docs/oop/08-generics.mdx) | ジェネリックの定義と型パラメーター、where による型制約、typeof と型情報 |
+| [名前空間と複数ファイル](../src/content/docs/oop/09-namespaces.mdx) | 名前空間・namespace・using ディレクティブ、using static と using の別名、partial クラス |
+| [型をもっと知る](../src/content/docs/types/index.mdx) | — |
+| [値型と参照型](../src/content/docs/types/01-value-and-reference.mdx) | 構造体 struct・readonly struct、型の既定値を得る default |
+| [列挙型](../src/content/docs/types/02-enums.mdx) | 列挙型 enum、Flags 属性とビット演算、Enum.Parse・TryParse |
+| [null の扱い](../src/content/docs/types/03-nullable.mdx) | null 許容値型 int? など、null 合体演算子 ??、null 条件アクセス ?.・合体代入 ??=・免除 ! |
+| [タプルと分解](../src/content/docs/types/04-tuples.mdx) | タプルと分解 |
+| [レコード](../src/content/docs/types/05-records.mdx) | レコードと with 式 |
+| [パターンマッチング](../src/content/docs/types/06-pattern-matching.mdx) | パターンマッチング |
+| [等値性と演算子の定義](../src/content/docs/types/07-equality-and-operators.mdx) | 等値性・Equals・GetHashCode、演算子のオーバーロードとインデクサー |
+| [関数とデータ処理](../src/content/docs/functional-and-linq/index.mdx) | — |
+| [デリゲートとラムダ式](../src/content/docs/functional-and-linq/01-delegates-and-lambdas.mdx) | デリゲート・Func・Action、ラムダ式、ラムダ式のキャプチャとメソッドグループ |
+| [イベント](../src/content/docs/functional-and-linq/02-events.mdx) | イベント・購読・EventHandler |
+| [拡張メソッド](../src/content/docs/functional-and-linq/03-extension-methods.mdx) | 拡張メソッドと extension ブロック |
+| [イテレーター](../src/content/docs/functional-and-linq/04-iterators.mdx) | yield return・yield break、遅延評価 |
+| [LINQ の基本](../src/content/docs/functional-and-linq/05-linq-basics.mdx) | LINQ の抽出・射影・ソート・集計 |
+| [LINQ を使いこなす](../src/content/docs/functional-and-linq/06-linq-advanced.mdx) | LINQ のグループ化・結合・クエリ式、匿名型 new { ... } |
+| [非同期処理とリソース管理](../src/content/docs/async-and-resources/index.mdx) | — |
+| [リソースの破棄](../src/content/docs/async-and-resources/01-dispose-and-using.mdx) | ガベージコレクション、IDisposable と Dispose、リソースを片付ける using 文、リソースを片付ける using 宣言 |
+| [非同期処理 async/await](../src/content/docs/async-and-resources/02-async-await.mdx) | 非同期処理 async・await・Task、Task.WhenAll・WhenAny |
+| [非同期ストリームとキャンセル](../src/content/docs/async-and-resources/03-async-streams-and-cancellation.mdx) | 非同期ストリーム・await foreach・await using、CancellationToken とキャンセル |
+
+## コース
+
+| ページ | このページで初めて学ぶ概念 |
+| --- | --- |
+| [C# 入門コース](../src/content/docs/course/index.mdx) | — |
+| [第0週 関数と変数](../src/content/docs/course/week0/index.mdx) | コンパイルと実行・文とセミコロン・文字列リテラル、Console.WriteLine、Console.Write、Console.ReadLine と標準入力、トップレベルステートメントと Main、変数の宣言と代入、数値型 int・long・float・double・decimal、数値リテラルの接尾辞・基数・桁区切り、文字列の連結、文字列補間、文字列の Trim・Replace、算術演算と整数の割り算・剰余、数値型の Parse、メソッドの定義・引数・戻り値・ローカル関数、null と値がない状態、null 合体演算子 ?? |
+| [かさ札の名前を整える](../src/content/docs/course/week0/umbrella-tag.mdx) | — |
+| [回覧メモの目印を清書する](../src/content/docs/course/week0/notice-marks.mdx) | — |
+| [おやつの総数を数える](../src/content/docs/course/week0/snack-count.mdx) | — |
+| [銭湯の掃除時間をまとめる](../src/content/docs/course/week0/bathhouse-cleaning.mdx) | — |
+| [第1週 条件分岐](../src/content/docs/course/week1/index.mdx) | bool と true・false、比較演算子、論理演算子と短絡評価、if・else による条件分岐、switch 式 |
+| [花壇の水やり看板](../src/content/docs/course/week1/plant-sign.mdx) | — |
+| [読書会のブックカバー](../src/content/docs/course/week1/book-cover.mdx) | — |
+| [屋上観察会の受付](../src/content/docs/course/week1/rooftop-entry.mdx) | — |
+| [工作市の参加費](../src/content/docs/course/week1/craft-fee.mdx) | — |
+| [第2週 繰り返し](../src/content/docs/course/week2/index.mdx) | 変数のスコープ、プロパティの読み取りと Length、複合代入、インクリメント・デクリメント、while・do-while・for・continue、break で抜ける、配列・要素・添字、foreach、List<T> とコレクション、Dictionary<TKey, TValue> |
+| [スタンプ散歩の道しるべ](../src/content/docs/course/week2/stamp-trail.mdx) | — |
+| [返却本の棚卸し](../src/content/docs/course/week2/return-cart.mdx) | — |
+| [落とし物の掲示板](../src/content/docs/course/week2/lost-board.mdx) | — |
+| [おやつ会の投票箱](../src/content/docs/course/week2/snack-votes.mdx) | — |
+| [第3週 例外](../src/content/docs/course/week3/index.mdx) | 桁あふれと checked・unchecked、数値型の TryParse、out で受け取る結果、例外と try・catch、null 許容参照型 string? |
+| [植木鉢の持ち寄り受付](../src/content/docs/course/week3/plant-pots.mdx) | — |
+| [お弁当棚の番号確認](../src/content/docs/course/week3/lunch-shelf.mdx) | — |
+| [星空上映会の席予約](../src/content/docs/course/week3/festival-seats.mdx) | — |
+| [灯ろう募金の3件受付](../src/content/docs/course/week3/lantern-donations.mdx) | — |
+| [第4週 ライブラリ](../src/content/docs/course/week4/index.mdx) | コンソールプロジェクトと dotnet run、数値の書式指定とカルチャ、生文字列リテラル、暗黙の型変換と明示的キャスト、条件演算子 ?:、名前付き引数と省略可能な引数、Math.Clamp、Math の基本操作、名前空間・namespace・using ディレクティブ、リソースを片付ける using 宣言、Random と固定シード、JSON と JsonDocument、NuGet パッケージ |
+| [モザイク用タイルのシート](../src/content/docs/course/week4/mosaic-sheets.mdx) | — |
+| [ロッカーの引換札](../src/content/docs/course/week4/locker-ticket.mdx) | — |
+| [青インクの割合](../src/content/docs/course/week4/blue-ink.mdx) | Math.Round と丸め方 |
+| [工作コーナーのくじ引き](../src/content/docs/course/week4/corner-draw.mdx) | — |
+| [在庫から工作セットを作る](../src/content/docs/course/week4/stock-json.mdx) | — |
+| [第5週 単体テスト](../src/content/docs/course/week5/index.mdx) | void の戻り値なし、public による公開、private・internal とカプセル化、単体テストと xUnit |
+| [ラベルを比べる確認関数](../src/content/docs/course/week5/label-check.mdx) | — |
+| [お茶代の境界を確かめる](../src/content/docs/course/week5/tea-price.mdx) | — |
+| [学習バッジの失敗を知らせる](../src/content/docs/course/week5/badge-check.mdx) | — |
+| [材料袋の確認をまとめる](../src/content/docs/course/week5/bag-suite.mdx) | — |
+| [ロッカー料金と例外の確認](../src/content/docs/course/week5/locker-check.mdx) | throw と再スロー、nameof で名前を文字列にする |
+| [第6週 ファイル入出力](../src/content/docs/course/week6/index.mdx) | 文字列の Split、string.Join、リソースを片付ける using 文、ファイル入出力・CSV・StreamWriter と文字コード |
+| [お花見の受付名簿](../src/content/docs/course/week6/guest-list.mdx) | — |
+| [ちょうちんの個数表](../src/content/docs/course/week6/lantern-total.mdx) | — |
+| [掲示メモを清書する](../src/content/docs/course/week6/notice-copy.mdx) | — |
+| [工作棚の補充リスト](../src/content/docs/course/week6/shelf-restock.mdx) | — |
+| [夏祭りの売り場別報告書](../src/content/docs/course/week6/booth-report.mdx) | — |
+| [第7週 正規表現](../src/content/docs/course/week7/index.mdx) | 逐語的文字列とエスケープ、正規表現と Regex・グループ |
+| [受付スタンプの番号](../src/content/docs/course/week7/stamp-code.mdx) | — |
+| [おやつメモの袋数](../src/content/docs/course/week7/snack-note.mdx) | — |
+| [案内文のすき間](../src/content/docs/course/week7/notice-spaces.mdx) | — |
+| [道具棚の札を読む](../src/content/docs/course/week7/shelf-card.mdx) | — |
+| [送迎便の出発時刻](../src/content/docs/course/week7/departure-clock.mdx) | — |
+| [第8週 オブジェクト指向](../src/content/docs/course/week8/index.mdx) | 式形式のメソッドとメンバー、クラス宣言・フィールド・インスタンス、参照型の代入とコピー、コンストラクターと new、this とコンストラクターの連鎖、プロパティの定義・get・set、static メンバー・static クラス、継承・基底クラス・base、virtual・override・多態性、レコードと with 式 |
+| [本棚の読書カード](../src/content/docs/course/week8/reading-card.mdx) | — |
+| [ベランダの苗トレー](../src/content/docs/course/week8/seed-tray.mdx) | — |
+| [工作室の補充箱](../src/content/docs/course/week8/supply-box.mdx) | — |
+| [小さな展示室の入場券](../src/content/docs/course/week8/exhibit-ticket.mdx) | — |
+| [おでかけ候補を整理する](../src/content/docs/course/week8/picnic-plan.mdx) | — |
+| [第9週 一覧を扱う道具と非同期処理](../src/content/docs/course/week9/index.mdx) | IEnumerable<T> と列挙、列挙型 enum、パターンマッチング、ラムダ式、遅延評価、LINQ の抽出・射影・ソート・集計、非同期処理 async・await・Task |
+| [予算内のおやつ](../src/content/docs/course/week9/snack-budget.mdx) | — |
+| [貸出ボードの案内](../src/content/docs/course/week9/loan-board.mdx) | Enum.Parse・TryParse |
+| [散歩の歩数まとめ](../src/content/docs/course/week9/step-summary.mdx) | StringSplitOptions.RemoveEmptyEntries |
+| [お届け箱の仕分け](../src/content/docs/course/week9/parcel-sorting.mdx) | — |
+| [本の取り置きリスト](../src/content/docs/course/week9/book-reservations.mdx) | — |
+| [最終課題](../src/content/docs/course/final-project.mdx) | — |
+
+## Unity
+
+| ページ | このページで初めて学ぶ概念 |
+| --- | --- |
+| [Unity で学ぶ C#](../src/content/docs/unity/index.mdx) | GameObject・エディター・Inspector・Prefab、シェーダー・レンダーパイプライン・URP、Profiler |
+| [Basics シリーズ（概要）](../src/content/docs/unity/basics/index.mdx) | — |
+| [ゲームオブジェクトとスクリプト（時計を作る）](../src/content/docs/unity/basics/01-game-objects-and-scripts.mdx) | コンポーネント・MonoBehaviour・SerializeField、Transform・座標・親子関係・Quaternion.Euler、Awake・Update とフレーム・Debug.Log、DateTime・TimeSpan |
+| [グラフを作る（立方体で関数を描く）](../src/content/docs/unity/basics/02-building-a-graph.mdx) | Instantiate・SetParent・Vector3 による配置、Mathf.Sin・PI と Time.time、メッシュ・Shader Graph・HLSL |
+| [数学的な曲面（関数ライブラリ）](../src/content/docs/unity/basics/03-mathematical-surfaces.mdx) | パラメトリック曲面と Mathf.Cos・Sqrt・Abs |
+| [パフォーマンスを測る（フレームレートと関数の切り替え）](../src/content/docs/unity/basics/04-measuring-performance.mdx) | フレームレート・Frame Debugger・計測用 UI・GPU インスタンシング、補間 Lerp・SmoothStep と Random.Range |
+| [コンピュートシェーダー](../src/content/docs/unity/basics/05-compute-shaders.mdx) | ComputeShader・GPU カーネル・ComputeBuffer の確保と解放、RenderParams・Bounds・MaterialPropertyBlock |
+| [ジョブ](../src/content/docs/unity/basics/06-jobs.mdx) | Job System・IJobFor・JobHandle・NativeArray、Burst・Unity.Mathematics・SIMD |
+| [有機的なばらつき](../src/content/docs/unity/basics/07-organic-variety.mdx) | Gradient・Unity の Color・Vector4、Random.value・InitState とヴァイル数列 |
