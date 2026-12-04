@@ -7,3 +7,4 @@ runner/obj/
 *.user
 .vs/
 .DS_Store
+viz-dev/screenshots/
