@@ -173,11 +173,14 @@ async function verifyFile(file, buildOnly = file.endsWith('.starter.cs')) {
     }
     const stem = file.slice(0, -3);
     const input = await optionalText(stem + '.in') ?? '';
+    // Examples may write files (week 6 does). Run each one in its own folder so nothing lands in the repository.
+    const workingDirectory = await mkdtemp(path.join(tmpdir(), 'cslearn-example-'));
     const execution = await executeDotnet(
         ['run', '--file', file, '--no-build', '--no-launch-profile'],
         input,
         10_000,
-    );
+        workingDirectory,
+    ).finally(() => rm(workingDirectory, { recursive: true, force: true }));
     if (!execution.ok) {
         failures.push(label + ' の実行に失敗\n' + execution.output + execution.errors);
         return;
