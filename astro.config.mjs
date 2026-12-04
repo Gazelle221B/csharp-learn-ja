@@ -1,4 +1,5 @@
 import { defineConfig } from 'astro/config';
+import { unified } from '@astrojs/markdown-remark';
 import starlight from '@astrojs/starlight';
 import { paths } from './src/lib/paths.mjs';
 import { remarkCourseCheckpoint } from './tools/remark-course-checkpoint.mjs';
@@ -21,10 +22,13 @@ export default defineConfig({
   site: 'https://gazelle221b.github.io',
   base,
   trailingSlash: 'always',
-  // Starlight's MDX v5 reads the legacy flag instead of the processor default.
+  compressHTML: true,
+  scopedStyleStrategy: 'where',
   markdown: {
-    gfm: true,
-    remarkPlugins: [keepEmptyCodeBlocks, remarkCourseCheckpoint, excludeAIAnswers, [remarkConceptRecaps, { base }]],
+    processor: unified({
+      gfm: true,
+      remarkPlugins: [keepEmptyCodeBlocks, remarkCourseCheckpoint, excludeAIAnswers, [remarkConceptRecaps, { base }]],
+    }),
   },
   integrations: [
     starlight({

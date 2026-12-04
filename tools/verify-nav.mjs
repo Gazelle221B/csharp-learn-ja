@@ -281,7 +281,7 @@ async function runViewport(browser, site, fixture, width, theme) {
     });
     await check(`${prefix} sidebar navigation does not create a return ticket`, async () => {
       await reset();
-      if (width < 800) await page.locator('starlight-menu-button button').click();
+      if (width < 800) await page.locator('button[popovertarget="starlight__sidebar"]').click();
       const link = page.locator('#starlight__sidebar a[href$="/get-started/01-what-is-csharp/"]').first();
       await link.click();
       await page.waitForLoadState('networkidle');

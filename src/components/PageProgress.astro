@@ -22,7 +22,7 @@ const scope = column === 'course' ? 'コース' : column === 'unity' ? 'Unity' :
     data-map-launcher data-page-progress={column ? entry.id : undefined} data-column={column}>
     {column && (
       <div class="lesson-progress-copy">
-        <p>{caption} ・ <span class="lesson-progress-percent">{scope} <span data-progress-percent>0%</span></span></p>
+        <p>{caption} ・ <span class="lesson-progress-percent">{scope}<span data-progress-percent>0%</span></span></p>
         <progress aria-label={`${scope}の進み具合`} max="100" value="0"></progress>
       </div>
     )}

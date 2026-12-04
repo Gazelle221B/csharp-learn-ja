@@ -13,6 +13,13 @@ const columns = await getProgressColumns();
 const pathPrefix = id.split('/')[0] + '/';
 const checkpoint = columns.unity.some((page) => page.id === id)
   || columns.paths.filter((page) => page.id.startsWith(pathPrefix)).at(-1)?.id === id;
+const markdownCourse = entry.filePath?.endsWith('.md') && /^course\/week\d+$/.test(id);
+const courseContent = markdownCourse ? await Astro.slots.render('default') : undefined;
+const checkpointMarker = '<div data-course-checkpoint=""></div>';
+const checkpointOffset = courseContent?.indexOf(checkpointMarker) ?? -1;
+const courseParts = courseContent !== undefined && checkpointOffset >= 0
+  ? [courseContent.slice(0, checkpointOffset), courseContent.slice(checkpointOffset + checkpointMarker.length)]
+  : undefined;
 const aiPage = {
   title: entry.data.title,
   description: entry.data.description ?? '',
@@ -25,7 +32,7 @@ const aiPage = {
 <script type="application/json" data-ai-page set:html={JSON.stringify(aiPage).replace(/</g, '\\u003c')} />
 
 <DefaultMarkdownContent>
-  <slot />
+  {courseParts ? <><Fragment set:html={courseParts[0]} /><Checkpoint /><Fragment set:html={courseParts[1]} /></> : <slot />}
   {checkpoint && <Checkpoint />}
   {!!references?.length && (
     <section aria-labelledby={referencesHeading.slug}>

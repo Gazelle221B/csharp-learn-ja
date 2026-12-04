@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createProcessor } from '@mdx-js/mdx';
+import { createMarkdownProcessor } from '@astrojs/markdown-remark';
+import { remarkCourseCheckpoint } from './remark-course-checkpoint.mjs';
+import { excludeAIAnswers } from '../src/lib/ai/exclude-answers.mjs';
 import { addConceptRecaps, remarkConceptRecaps } from './remark-concept-recaps.mjs';
 
 function prior(id, peek = [id], terms = []) {
@@ -80,13 +83,50 @@ test('excluded containers also exclude deeply nested inline code and terms', () 
   assert.deepEqual(addConceptRecaps(tree, [item], recapData([item])), []);
 });
 
-test('the remark entry point attaches cards only to MDX documents', () => {
+test('the remark entry point attaches cards to Markdown and MDX documents', () => {
   const transform = remarkConceptRecaps();
   for (const extension of ['md', 'mdx']) {
     const tree = processor.parse('`Console.WriteLine` を使います。');
     transform(tree, { path: `/project/src/content/docs/get-started/04-variables-and-types.${extension}` });
-    assert.equal(triggers(tree).length, extension === 'mdx' ? 1 : 0, extension);
+    assert.equal(nodes(tree, (node) => node.attributes?.some(({ name }) => name === 'data-nav-recap')
+      || Object.hasOwn(node.data?.hProperties ?? {}, 'data-nav-recap')).length, 1, extension);
   }
+});
+
+test('plain Markdown renders recap buttons, GFM and answer exclusions together', async () => {
+  const markdown = await createMarkdownProcessor({
+    syntaxHighlight: false,
+    gfm: true,
+    remarkPlugins: [excludeAIAnswers, remarkConceptRecaps],
+  });
+  const result = await markdown.render([
+    '`Console.WriteLine` を使います。',
+    '| 名前 | 値 |\n| --- | --- |\n| 入力 | 1 |',
+    '出力\n\n```text\nANSWER\n```',
+    '<details><summary>解答例</summary>ANSWER</details>',
+  ].join('\n\n'), { fileURL: new URL('../src/content/docs/get-started/04-variables-and-types.md', import.meta.url) });
+  assert.match(result.code, /<button[^>]*data-nav-recap=/);
+  assert.match(result.code, /<aside[^>]*data-nav-card=/);
+  assert.match(result.code, /<table>/);
+  assert.match(result.code, /<div data-ai-exclude=""><pre><code class="language-text">ANSWER/);
+  assert.match(result.code, /<details data-ai-exclude=""><summary>解答例<\/summary>/);
+});
+
+test('plain Markdown course checkpoints preserve the heading and insertion position', async () => {
+  const markdown = await createMarkdownProcessor({ syntaxHighlight: false, remarkPlugins: [remarkCourseCheckpoint] });
+  const result = await markdown.render('はじめに。\n\n## 今週の課題\n\n課題です。', {
+    fileURL: new URL('../src/content/docs/course/week0/index.md', import.meta.url),
+  });
+  assert.match(result.code, /<div data-course-checkpoint=""><\/div>\s*<h2 id="今週の課題">/);
+});
+
+test('plain Markdown solution marking respects quoted attributes and existing exclusions', async () => {
+  const markdown = await createMarkdownProcessor({ syntaxHighlight: false, remarkPlugins: [excludeAIAnswers] });
+  const result = await markdown.render('<details title="a > b" data-ai-exclude><summary>解答例</summary>ANSWER</details>', {
+    fileURL: new URL('../src/content/docs/example.md', import.meta.url),
+  });
+  assert.equal((result.code.match(/data-ai-exclude/g) ?? []).length, 1);
+  assert.match(result.code, /title="a > b"/);
 });
 
 test('the first occurrence stays authoritative when its paragraph budget was used', () => {
