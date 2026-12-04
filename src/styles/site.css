@@ -312,7 +312,8 @@
 
   .tldr ul {
     margin: 0;
-    padding-inline-start: 1.35rem;
+    padding-inline-start: 0;
+    list-style: none;
   }
 
   .tldr li + li {

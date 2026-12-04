@@ -1,6 +1,10 @@
 ---
 title: コンピュートシェーダー
 description: 位置の計算を GPU に任せ、GPU インスタンシングで 100 万個の立方体を描画します。
+tldr:
+  - '🎯 計算と描画をGPUに任せ、100万個の立方体を動かせる!'
+  - '💡 位置はバッファーに置いたまま`Dispatch`で計算'
+  - '⚠️ バッファーの`Release`忘れに注意'
 sidebar:
   order: 5
 module:
