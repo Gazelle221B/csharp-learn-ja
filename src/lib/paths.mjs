@@ -7,6 +7,7 @@ export const paths = [
   { slug: 'functional-and-linq', title: '関数とデータ処理', description: 'ラムダ式と LINQ を使い、集めたデータを絞り込み、変換します。' },
   { slug: 'async-and-resources', title: '非同期処理とリソース管理', description: '待ち時間のある処理と、使い終えたリソースの扱い方を学びます。' },
   { slug: 'practice', title: '総合演習', description: 'これまでに学んだ書き方を組み合わせて、じゃんけんゲーム、ToDo リスト、家計簿の集計を作ります。' },
+  { slug: 'advanced', title: '発展', description: 'データのコピーを減らし、型を調べ、コードの生成や外部の関数、同時に進む処理を扱います。' },
   { slug: 'unity', title: 'Unity で学ぶ C#', description: '時計やグラフを作りながら、Unity 6 とゲーム開発の基本を全 7 回で学びます。' },
 ];
 

@@ -86,22 +86,29 @@ test('inherits the path into Unity and keeps course knowledge independent', () =
   ]);
 });
 
-test('accepts course prerequisites in practice and still checks untaught code', () => {
-  const use = fence('var random = new Random(42);\nSpan<int> values;');
+test('limits course prerequisites to the paths and lesson that use them', () => {
+  const use = fence('var random = new Random(42);\nvar pattern = new Regex("A");\nSpan<int> values;');
   const ordered = {
-    path: [lesson('get-started/first', use), lesson('practice/project', use)],
-    course: [lesson('course/week4')],
+    path: [
+      lesson('get-started/first', use), lesson('practice/project', use),
+      lesson('advanced/02-reflection-and-attributes', use), lesson('advanced/03-source-generators', use),
+    ],
+    course: [lesson('course/week4'), lesson('course/week7')],
     unity: [lesson('unity', use)],
   };
   const registry = [
     { id: 'random', name: 'Random', code: [/\bnew Random\b/],
       introducedIn: { course: 'course/week4' } },
+    { id: 'regex', name: 'Regex', code: [/\bnew Regex\b/],
+      introducedIn: { course: 'course/week7' } },
     { id: 'span', name: 'Span', code: [/\bSpan</], introducedIn: {} },
   ];
   assert.deepEqual(checkLessons(ordered, registry).findings.map(({ page, concept }) => [page, concept]), [
-    ['get-started/first', 'random'], ['get-started/first', 'span'],
-    ['practice/project', 'span'],
-    ['unity', 'random'], ['unity', 'span'],
+    ['get-started/first', 'random'], ['get-started/first', 'regex'], ['get-started/first', 'span'],
+    ['practice/project', 'regex'], ['practice/project', 'span'],
+    ['advanced/02-reflection-and-attributes', 'regex'], ['advanced/02-reflection-and-attributes', 'span'],
+    ['advanced/03-source-generators', 'span'],
+    ['unity', 'random'], ['unity', 'regex'], ['unity', 'span'],
   ]);
 });
 

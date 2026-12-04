@@ -101,19 +101,22 @@ function validateConcepts(registry, ordered, positions) {
   }
 }
 
-/** Course readings for the three tools used across the practice projects. */
-export function practiceCourseTarget(concept, page) {
-  return (page === 'practice' || page.startsWith('practice/'))
-    && ['random', 'json', 'file-io'].includes(concept.id)
-    ? concept.introducedIn.course
-    : undefined;
+/** Course readings used by these paths, including the tools reviewed in practice. */
+export function pathCourseTarget(concept, page) {
+  const [path] = page.split('/');
+  if (['practice', 'advanced'].includes(path) && ['random', 'json', 'file-io'].includes(concept.id)) {
+    return concept.introducedIn.course;
+  }
+  if (page === 'advanced/03-source-generators' && concept.id === 'regex') {
+    return concept.introducedIn.course;
+  }
 }
 
 export function conceptStatus(concept, page, track, positions) {
   const target = concept.introducedIn[track];
   if (track === 'unity' && concept.introducedIn.path) return null;
   if (target && positions[track].get(target) <= positions[track].get(page)) return null;
-  if (!target && practiceCourseTarget(concept, page)) return null;
+  if (!target && pathCourseTarget(concept, page)) return null;
   if (concept.preview?.includes(page)) return null;
   if (target) return { status: 'early', target };
   return {
@@ -263,7 +266,7 @@ export function renderConceptDoc(ordered, registry = concepts) {
   const lines = [
     '# 概念の対応表', '',
     'この表は `src/data/concepts.mjs` から生成します。更新後は `node tools/check-concepts.mjs --write-doc` を実行してください。', '',
-    '本文で概念の働きや書き方を説明する最初のページを載せています。コースは独立した順番で読みます。総合演習ではコース第4週の Random と JSON、第6週のファイル入出力も使います。Unity は学習パスの概念を修得済みとして進みます。', '',
+    '本文で概念の働きや書き方を説明する最初のページを載せています。コースは独立した順番で読みます。総合演習と発展ではコース第4週の Random と JSON、第6週のファイル入出力も使います。ソースジェネレーターでは第7週の正規表現も使います。Unity は学習パスの概念を修得済みとして進みます。', '',
     '教材の検査は `npm run check:concepts` で実行します。`-- --json` を付けると JSON で出力します。`-- --strict` を付けると、コードに先取りまたは学ぶページが未設定の概念がある場合に終了コード 1 を返します。本文の用語は目視確認の候補です。', '',
   ];
   for (const [track, pages] of Object.entries(ordered)) {
@@ -284,7 +287,7 @@ export function renderReport(report) {
     '# 教材の概念チェック', '',
     `${summary.pages} ページ、${summary.concepts} 概念、C# コードブロック ${summary.fences} 件、クイズ ${summary.quizComponents} 組 ${summary.quizQuestions} 問、外部 C# 参照 ${summary.references} 件（${summary.uniqueCodeFiles} ファイル）。`, '',
     'コードの件数はページ・ファイル・行・概念ごとに集計します。本文の用語と概要ページに並ぶ構文名は文脈を目視確認する候補です。', '',
-    '同じ列の後続ページで教える場合は「先取り」、別の列にだけ学ぶページがある場合は「この列で未教授」と表示します。総合演習ではコース第4週の Random と JSON、第6週のファイル入出力も既習とします。Unity では学習パスの内容を既習とします。', '',
+    '同じ列の後続ページで教える場合は「先取り」、別の列にだけ学ぶページがある場合は「この列で未教授」と表示します。総合演習と発展ではコース第4週の Random と JSON、第6週のファイル入出力も既習とします。ソースジェネレーターでは第7週の正規表現も使います。Unity では学習パスの内容を既習とします。', '',
     '| 列 | ページ数 | 先取り | この列で未教授 | 全列で未教授 | 用語の要確認 |',
     '| --- | ---: | ---: | ---: | ---: | ---: |',
   ];

@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import { conceptRecaps } from '../src/data/concept-recaps.mjs';
+import { concepts } from '../src/data/concepts.mjs';
 import { startStaticServer } from './static-server.mjs';
 
 const shots = process.env.NAV_SCREENSHOTS_DIR || path.join(os.tmpdir(), 'csharp-learn-shots-nav');
@@ -337,7 +338,7 @@ async function runViewport(browser, site, fixture, width, theme) {
     });
     await page.goto(`${site.url}glossary/`, { waitUntil: 'networkidle' });
     await check(`${prefix} the glossary contains all concepts with progress labels`, async () => {
-      assert.equal(await page.locator('[data-glossary-entry]').count(), 154);
+      assert.equal(await page.locator('[data-glossary-entry]').count(), concepts.length);
       assert.equal(await page.locator('[data-glossary-entry]#foreach').count(), 1);
       assert.match(await page.locator('[data-glossary-entry]#console-write-line').innerText(), /まだ/);
       const sidebar = page.locator('#starlight__sidebar a[href$="/glossary/"]').first();
@@ -352,13 +353,14 @@ async function runViewport(browser, site, fixture, width, theme) {
     await check(`${prefix} glossary filtering matches concepts and clears without navigation`, async () => {
       const filter = page.locator('[data-glossary-filter]');
       await filter.fill('Console.WriteLine');
-      await page.waitForFunction(() => document.querySelectorAll('[data-glossary-entry]:not([hidden])').length < 154);
+      await page.waitForFunction((total) =>
+        document.querySelectorAll('[data-glossary-entry]:not([hidden])').length < total, concepts.length);
       assert.equal(await page.locator('[data-glossary-entry]#console-write-line').isVisible(), true);
       assert.equal(await page.locator('[data-glossary-entry]#foreach').isVisible(), false);
       await filter.fill('該当しない用語の確認用文字列');
       assert.equal(await page.locator('[data-glossary-entry]:visible').count(), 0);
       await filter.fill('');
-      assert.equal(await page.locator('[data-glossary-entry]:not([hidden])').count(), 154);
+      assert.equal(await page.locator('[data-glossary-entry]:not([hidden])').count(), concepts.length);
     });
     await check(`${prefix} glossary responds to saved learning progress`, async () => {
       await page.evaluate(() => {
@@ -399,7 +401,7 @@ async function runFallbacks(browser, site, fixture) {
     const page = await plain.newPage();
     await check('the glossary keeps all concepts readable without JavaScript', async () => {
       await page.goto(`${site.url}glossary/`);
-      assert.equal(await page.locator('[data-glossary-entry]').count(), 154);
+      assert.equal(await page.locator('[data-glossary-entry]').count(), concepts.length);
       assert.equal(await page.locator('[data-glossary-entry][hidden]').count(), 0);
       await noOverflow(page, 'glossary without JavaScript');
     });

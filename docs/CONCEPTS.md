@@ -2,7 +2,7 @@
 
 この表は `src/data/concepts.mjs` から生成します。更新後は `node tools/check-concepts.mjs --write-doc` を実行してください。
 
-本文で概念の働きや書き方を説明する最初のページを載せています。コースは独立した順番で読みます。総合演習ではコース第4週の Random と JSON、第6週のファイル入出力も使います。Unity は学習パスの概念を修得済みとして進みます。
+本文で概念の働きや書き方を説明する最初のページを載せています。コースは独立した順番で読みます。総合演習と発展ではコース第4週の Random と JSON、第6週のファイル入出力も使います。ソースジェネレーターでは第7週の正規表現も使います。Unity は学習パスの概念を修得済みとして進みます。
 
 教材の検査は `npm run check:concepts` で実行します。`-- --json` を付けると JSON で出力します。`-- --strict` を付けると、コードに先取りまたは学ぶページが未設定の概念がある場合に終了コード 1 を返します。本文の用語は目視確認の候補です。
 
@@ -59,6 +59,12 @@
 | [じゃんけんゲーム](../src/content/docs/practice/01-janken.mdx) | — |
 | [ToDo リスト](../src/content/docs/practice/02-todo.mdx) | — |
 | [家計簿の集計](../src/content/docs/practice/03-kakeibo.mdx) | — |
+| [発展](../src/content/docs/advanced/index.mdx) | — |
+| [Span<T> と性能](../src/content/docs/advanced/01-span.mdx) | Span<T> と配列の窓、ReadOnlySpan<T>、stackalloc、Memory<T>、ref struct、Stopwatch で時間を測る |
+| [リフレクションと属性](../src/content/docs/advanced/02-reflection-and-attributes.mdx) | リフレクションと項目の読み取り、属性の定義と読み取り、トリミング |
+| [ソースジェネレーター](../src/content/docs/advanced/03-source-generators.mdx) | ソースジェネレーター、partial メソッド、GeneratedRegex、JSON のソース生成、LibraryImport、インクリメンタルジェネレーター |
+| [unsafe と相互運用](../src/content/docs/advanced/04-unsafe-and-interop.mdx) | unsafe、ポインター、fixed、DllImport、Marshal、BitConverter、呼び出し規約 |
+| [スレッドと同期](../src/content/docs/advanced/05-threads-and-sync.mdx) | スレッド、Task.Run、Parallel.For、データ競合、lock、Lock 型、Interlocked、ConcurrentDictionary、デッドロックの防ぎ方 |
 
 ## コース
 

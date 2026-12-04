@@ -136,6 +136,15 @@ export const knowledgeMap = [
     ],
   },
   {
+    id: 'advanced', label: 'C# の動き方を深く知る', nodes: [
+      { id: 'span', label: '元の一部分だけを見る', term: 'Span<T> と性能', pages: ['advanced/01-span'] },
+      { id: 'reflection', label: '型の情報と目印を読む', term: 'リフレクションと属性', pages: ['advanced/02-reflection-and-attributes'] },
+      { id: 'source-generators', label: '実行前にコードを用意する', term: 'ソースジェネレーター', pages: ['advanced/03-source-generators'] },
+      { id: 'interop', label: 'C# の外にある処理を使う', term: 'unsafe と相互運用', pages: ['advanced/04-unsafe-and-interop'] },
+      { id: 'threads', label: '同時に働く処理を調整する', term: 'スレッドと同期', pages: ['advanced/05-threads-and-sync'] },
+    ],
+  },
+  {
     id: 'unity', label: 'Unity で動かす', nodes: [
       { id: 'gameobjects', label: '物とスクリプト', term: 'GameObject とコンポーネント', pages: ['unity/basics/01-game-objects-and-scripts'] },
       { id: 'graphs', label: '点を並べてグラフにする', term: 'プレハブと繰り返し', pages: ['unity/basics/02-building-a-graph'] },

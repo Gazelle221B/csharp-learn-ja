@@ -124,3 +124,13 @@ test('practice reviews the course tools alongside the learning path', () => {
   assert.ok(byPage.get('async-and-resources/03-async-streams-and-cancellation')
     .prior.every(({ target }) => target.track === 'path'));
 });
+
+test('source generation reviews reflection and links to the course reading on regular expressions', () => {
+  const { prior } = byPage.get('advanced/03-source-generators');
+  assert.ok(prior.some(({ concept, target }) =>
+    concept.id === 'reflection' && target.slug === 'advanced/02-reflection-and-attributes'));
+  assert.ok(prior.some(({ concept, target }) =>
+    concept.id === 'regex' && target.slug === 'course/week7'));
+  assert.ok(!byPage.get('advanced/02-reflection-and-attributes').prior
+    .some(({ concept }) => concept.id === 'regex'));
+});

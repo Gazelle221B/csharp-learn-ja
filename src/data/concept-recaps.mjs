@@ -623,6 +623,133 @@ export const conceptRecaps = {
     example: "CancellationToken token = source.Token;\nsource.Cancel();",
     heading: { path: "CancellationToken で処理を途中でやめる" },
   },
+  "span": {
+    recap: "元の並びの一部分を指す窓です。窓から値を書き換えると、元の並びの同じ場所も変わります。",
+    example: "Span<int> window = numbers.AsSpan(1, 2);",
+    heading: { path: "最小の例 — 元の配列を指す窓" },
+  },
+  "readonly-span": {
+    recap: "元の並びの一部分を読む窓です。元の文字をコピーせずに、必要な範囲を読めます。",
+    heading: { path: "読むだけの窓で数字を取り出す" },
+  },
+  "stackalloc": {
+    recap: "その場で使い切る小さな作業場所を取り、Span で使えます。読み取る前に使う場所へ値を書きます。",
+    heading: { path: "その場で終わる小さな作業場所" },
+  },
+  "memory": {
+    recap: "元の並びの一部分を覚えておけます。待ち時間をまたいで持っておき、必要なときに Span を作れます。",
+    heading: { path: "待った後も使いたいとき" },
+  },
+  "ref-struct": {
+    recap: "値を使う場所を制限する型です。クラスの中に保存したり、await をまたいでその値を使ったりできません。",
+    heading: { path: "窓を持つ型を作る" },
+  },
+  "stopwatch": {
+    recap: "計りたい処理の直前に始め、直後に止めます。何回か測り、結果が同じ仕事の時間を比べます。",
+    heading: { path: "気をつけること — 速くなったかを測る" },
+  },
+  "reflection": {
+    recap: "実行中に型の項目名や型を調べるしくみです。項目の名前を先に並べておく手間を減らせます。",
+    example: "var properties = typeof(LoanCard).GetProperties();",
+    heading: { path: "GetProperties で項目を取り出す" },
+  },
+  "custom-attribute": {
+    recap: "属性は型や項目に付けられる目印です。Attribute を引き継いで、読み取れる目印を自分で作れます。",
+    heading: { path: "属性を定義する" },
+  },
+  "trimming": {
+    recap: "配るアプリを軽くするため、使っていないと判断された部分を取り除きます。実行中に探す項目には注意します。",
+    heading: { path: "気をつけること — 調べる手間と配布時の変化" },
+  },
+  "source-generator": {
+    recap: "コードを実行できる形に直す途中で働きます。目印などを読み取り、不足する C# のコードを書き足します。",
+    heading: { path: "なぜ必要か — 決まりが変わるたびに二か所を直す" },
+  },
+  "partial-method": {
+    recap: "メソッドの名前を書く行と、中身を書く行を別々に置けます。両方に partial を付けます。",
+    heading: { path: "最小の例 — 名前を書いて中身を別の場所に置く" },
+  },
+  "generated-regex": {
+    recap: "文字の並びの決まりを属性に書くと、その決まりを調べるメソッドの中身が実行前に用意されます。",
+    heading: { path: "札の確認に使うコードを生成する" },
+  },
+  "json-source-generation": {
+    recap: "JSON にする型を目印で指定すると、名前や型など、書き出す項目の情報を実行前に用意できます。",
+    heading: { path: "JSON に書き出す項目を先に伝える" },
+  },
+  "library-import": {
+    recap: ".NET の外にある関数を指定する目印です。値を渡して結果を受け取る処理が実行前に用意されます。",
+    heading: { path: "外にある関数への橋渡しも作れる" },
+  },
+  "incremental-generator": {
+    recap: "コードを作る仕事を組み立てる道具です。入力が変わらない工程では、前の結果を使い回せます。",
+    heading: { path: "自分のジェネレーターで受付の札を作る" },
+  },
+  "unsafe": {
+    recap: "保存場所を直接扱うなど、一部の安全確認を自分で引き受ける範囲に付ける目印です。",
+    heading: { path: "最小の例 — 保存場所を直接指す" },
+  },
+  "pointer": {
+    recap: "値が置かれている場所を持ちます。その場所を使って、中の値を読み取ったり書き換えたりできます。",
+    heading: { path: "最小の例 — 保存場所を直接指す" },
+  },
+  "fixed": {
+    recap: "配列などの置き場所を、中かっこの間だけ動かないようにします。その間に住所を使います。",
+    heading: { path: "配列の住所を使う間は fixed で止める" },
+  },
+  "dll-import": {
+    recap: ".NET の外にある部品の名前と、呼びたい関数の名前を伝える目印です。",
+    heading: { path: "LibraryImport で外の関数を呼ぶ" },
+  },
+  "marshal": {
+    recap: "C# と外の関数の間で値を受け渡す道具です。外に渡す値が何バイトになるかも調べられます。",
+    heading: { path: "まず C# の範囲で値と長さを確かめる" },
+  },
+  "bit-converter": {
+    recap: "数とバイトの並びを行き来できます。外から受け取るデータは、バイトの順番も確かめます。",
+    heading: { path: "まず C# の範囲で値と長さを確かめる" },
+  },
+  "calling-convention": {
+    recap: "外の関数と値をやり取りする約束です。呼ぶ側と呼ばれる側が同じ約束を使います。",
+    heading: { path: "LibraryImport で外の関数を呼ぶ" },
+  },
+  "threads": {
+    recap: "プログラムの中で命令を順番に進める道筋です。複数あれば、別々の仕事が同じ時間に進められます。",
+    heading: { path: "なぜ必要か — 仕事を分けると困る場面" },
+  },
+  "task-run": {
+    recap: "渡した処理を実行に回します。結果を使いたいときは、返ってきた Task を await で待ちます。",
+    example: "int area = await Task.Run(() => 4 * 7);",
+    heading: { path: "Task.Run で計算を頼む" },
+  },
+  "parallel-for": {
+    recap: "繰り返しを分担して実行します。何番目の回から終わるかに頼らなくてもよい計算に使います。",
+    heading: { path: "Parallel.For で独立した計算を分ける" },
+  },
+  "data-race": {
+    recap: "同じ場所を複数の仕事が読み書きし、進む順番によって更新が消えるなど、結果が変わることがあります。",
+    heading: { path: "まず更新が失われる隙間を見る" },
+  },
+  "lock": {
+    recap: "同じ鍵を使う仕事を順番に通します。先の仕事が中かっこから出るまで、次の仕事は待ちます。",
+    heading: { path: "lock で順番を守る" },
+  },
+  "threading-lock": {
+    recap: "lock に渡すための鍵です。同じデータを守る仕事には、同じ Lock を渡します。",
+    heading: { path: "lock で順番を守る" },
+  },
+  "interlocked": {
+    recap: "数を一つ増やす仕事などを、ほかの仕事が途中に割り込めない形で実行します。",
+    heading: { path: "Interlocked で1つの数を更新する" },
+  },
+  "concurrent-dictionary": {
+    recap: "複数の仕事が使える辞書です。AddOrUpdate で、項目がなければ追加し、あれば値を更新します。",
+    heading: { path: "ConcurrentDictionary で名前別に数える" },
+  },
+  "deadlock": {
+    recap: "仕事どうしが、相手が持っている鍵を待って止まることです。複数の鍵は全員が同じ順に取ります。",
+    heading: { path: "気をつけること — 待ち合ったままにしない" },
+  },
   random: {
     recap: "Random で、くじのように数を選べます。同じ実行環境で同じ初期値を使い、同じ順に呼ぶと数の並びを再現できます。",
     example: "Random draw = new Random(17);\nConsole.WriteLine(draw.Next(1, 7));",
