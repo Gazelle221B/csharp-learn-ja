@@ -571,7 +571,7 @@ async function main() {
         contentType: 'text/javascript',
         body: `export const isSupported = () => true;
           export async function run(code, stdin) {
-            const outputs = { '3\\n5': 'first-failed-output', '不明\\n7': 'second-failed-output', '0\\n0': 'ビスケット: 0個\\n', '1000\\n1000': 'ビスケット: 9000個\\n', '-1\\n1001': 'ビスケット: 0個\\n', '2': 'ビスケット: 16個\\n' };
+            const outputs = { '3\\n5': 'first-failed-output', '不明\\n7': 'second-failed-output', '0\\n0': 'ビスケット: 0個\\n', '1000\\n1000': 'ビスケット: 9000個\\n', '2 \\n 3': 'ビスケット: 19個\\n', '2\\n0': 'ビスケット: 16個\\n' };
             return { ok: true, stdout: outputs[stdin.trim()] ?? 'second-failed-output', stderr: '', diagnostics: [], timedOut: false, elapsedMs: 1 };
           }`,
       }));
