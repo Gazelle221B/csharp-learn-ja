@@ -19,7 +19,7 @@ references:
   - title: "Microsoft Learn: .NET SDK とは"
     url: https://learn.microsoft.com/ja-jp/dotnet/core/sdk
 ---
-import { Run, Exercise, Quiz, Summary } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 C# は、スマホアプリからゲーム、Web サービスまで幅広く使われているプログラミング言語です。
 このモジュールでは、C# で何が作れるのか、そして書いたコードがどうやって動くのかを大まかにつかみます。
@@ -74,6 +74,10 @@ C# のコードは、書いてすぐ動くわけではありません。次の�
 - **実行時エラー(例外)**: 実行してから起きる問題。たとえば 0 で割る、存在しない値を読む、など。
 
 次の単元で、さっそく動かして確かめます。
+
+書いたコードが機械語になるまでを、段階ごとに見比べます。コンパイラとランタイムが受け持つ処理を確認しましょう。
+
+<Viz id="compile-pipeline" caption="C# のソースから機械語までの流れ" />
 
 ## このサイトでコードを実行する
 このサイトのコードは、ブラウザの中でそのまま実行できます。インストールは要りません。

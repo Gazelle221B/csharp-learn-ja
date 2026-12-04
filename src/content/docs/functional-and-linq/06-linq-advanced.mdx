@@ -26,7 +26,7 @@ references:
   - title: "Microsoft Learn: 言語統合クエリ (LINQ)"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/linq/
 ---
-import { Run, Exercise, Quiz, Summary } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 前のモジュールでは、1 つのコレクションを絞り込み、並べ替え、集計する方法を学びました。実際のデータ処理では、「クラスごとの平均点を出す」「顧客と注文を結び付ける」のように、まとめたり、つなげたりする場面が多くあります。
 このモジュールでは、そうした処理に使う LINQ のメソッドと、SQL に似た書き方のクエリ式を扱います。最後に、遅延評価が原因で起きがちな落とし穴を整理します。
@@ -127,6 +127,10 @@ LINQ のメソッドは、結果を要求されるまで実行されません。
 :::caution
 副作用のある処理(画面への出力、ファイルの書き込み、リストへの追加など)を `Select` の中に書くのは避けてください。遅延評価と複数回列挙のせいで、何回実行されるか、いつ実行されるかが読みにくくなります。結果を作るだけの式にとどめ、副作用は `foreach` で行います。
 :::
+
+同じクエリをもう一度列挙すると、元のデータから処理が始まります。ToList で結果を保存する場合と見比べましょう。
+
+<Viz id="linq-lazy-pipeline" caption="再列挙と結果の保存による処理の違い" />
 
 ## 演習
 

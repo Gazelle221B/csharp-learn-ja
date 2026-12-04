@@ -25,7 +25,7 @@ references:
     url: https://catlikecoding.com/unity/tutorials/basics/mathematical-surfaces/
 ---
 import { Steps } from '@astrojs/starlight/components';
-import { Quiz, Summary } from '../../../../components';
+import { Quiz, Summary, Viz } from '../../../../components';
 
 :::note[出典とライセンス]
 このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Mathematical Surfaces](https://catlikecoding.com/unity/tutorials/basics/mathematical-surfaces/)」を日本語に翻案し、Unity 6 向けに更新したものです。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点: 日本語への翻案、Unity 6 対応、学習目標・確認問題の追加、構成の調整。このページも CC BY-NC-SA 4.0 で提供します。
@@ -436,6 +436,10 @@ public static class FunctionLibrary
 :::note
 本サイトの確認用リポジトリでは名前空間（`namespace CatlikeBasics.MathematicalSurfaces`）で囲んでいます。本文のコードでは省いています。
 :::
+
+同じ点の並びでも、位置を求める関数によって形が変わります。波・球・トーラスの曲面を見比べてみましょう。
+
+<Viz id="math-surfaces" caption="関数で切り替わる波・球・トーラスの曲面" />
 
 ## 確認してみよう（課題）
 

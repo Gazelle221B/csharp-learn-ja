@@ -21,7 +21,7 @@ references:
   - title: "Microsoft Learn: 型テスト演算子とキャスト式 - is、as、typeof、キャスト"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/operators/type-testing-and-cast
 ---
-import { Run, Exercise, Quiz, Summary } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 図形、動物、従業員のように「種類は違うが同じ操作ができるもの」を、まとめて扱いたい場面は多くあります。
 前のモジュールで学んだ継承を使うと、基底クラスの変数に派生クラスのインスタンスを入れられます。
@@ -78,6 +78,10 @@ Dog d = new Animal();   // エラー。Animal は Dog とは限らない
 `new` を付けずに同名のメソッドを定義すると、警告 CS0108(基底のメンバーを隠している)が出ます。
 意図して隠蔽するときだけ `new` を付けます。ただし、多くの場面では `virtual` / `override` を使うほうが意図が伝わります。
 :::
+
+基底型の変数から呼び出したとき、どのメソッドが選ばれるかを見比べます。override と new による隠蔽の違いを確認しましょう。
+
+<Viz id="virtual-dispatch" caption="実体の型と宣言された型によるメソッドの選択" />
 
 ## 抽象クラスと abstract メソッド
 

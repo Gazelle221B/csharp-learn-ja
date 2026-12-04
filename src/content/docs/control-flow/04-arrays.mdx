@@ -22,7 +22,7 @@ references:
   - title: "Microsoft Learn: Array クラス"
     url: https://learn.microsoft.com/ja-jp/dotnet/api/system.array?view=net-10.0
 ---
-import { Run, Exercise, Quiz, Summary } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 クラス全員の点数を扱うとき、`score1`、`score2`、… と変数を 40 個宣言するのは現実的ではありません。そこで、同じ型の値を**番号付きで並べて**扱う**配列**（array）を使います。
 このモジュールでは、配列の作り方、要素の読み書き、繰り返しとの組み合わせを学びます。配列は、次の[コレクション](../05-collections/)の土台にもなります。
@@ -73,6 +73,10 @@ import { Run, Exercise, Quiz, Summary } from '../../../components';
 範囲で取り出した結果は、**元の配列とは別の新しい配列**です。コピーの結果を書き換えても、元の配列には影響しません。
 
 範囲外の添字を指定しないためには、使う前に `Length` と比べるのが基本です。ここまでに学んだ `if` が役に立ちます。例外を受け止める方法は、[例外処理](../07-exceptions/)で学びます。
+
+添字と範囲が、配列のどの要素を指すかを見てみましょう。末尾から数える場合と、範囲の終端を含まない点を確認します。
+
+<Viz id="array-index-range" caption="配列の添字と範囲で選ばれる要素" />
 
 ## 配列を扱う便利なメソッド
 

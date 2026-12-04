@@ -26,7 +26,7 @@ references:
     url: https://catlikecoding.com/unity/tutorials/basics/organic-variety/
 ---
 import { Steps } from '@astrojs/starlight/components';
-import { Quiz, Summary } from '../../../../components';
+import { Quiz, Summary, Viz } from '../../../../components';
 
 :::note[出典とライセンス]
 このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Organic Variety](https://catlikecoding.com/unity/tutorials/basics/organic-variety/)」を日本語に翻案し、Unity 6 向けに更新したものです。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点: 日本語への翻案、Unity 6 対応、学習目標・確認問題の追加、構成の調整。このページも CC BY-NC-SA 4.0 で提供します。
@@ -43,6 +43,10 @@ import { Quiz, Summary } from '../../../../components';
 この回のコードは、前回の `Fractal` を拡張したものです。完成版は `unity/Assets/Basics/07-organic-variety/` にあります。
 
 ## 色を深さで変える
+
+親から子へ枝分かれする形を、深さごとに見比べます。深さを増やすと、部品の数が急に増えることを確認します。
+
+<Viz id="fractal-tree" caption="深さによるフラクタルの形と部品数の変化" />
 
 ### レベルごとのグラデーション
 

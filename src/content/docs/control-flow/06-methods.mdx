@@ -25,7 +25,7 @@ references:
   - title: "Microsoft Learn: メソッドのパラメーターと修飾子"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/keywords/method-parameters
 ---
-import { Run, Exercise, Quiz, Summary } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 プログラムが大きくなると、同じ計算や表示を何か所にも書くことになります。**メソッド**（method）は、ひとまとまりの処理に名前を付けたものです。一度定義すれば、名前を書くだけで何度でも呼び出せます。
 ここまで `Console.WriteLine(...)` や `Array.Sort(...)` を、中身を知らずに使ってきました。それらもメソッドです。このモジュールでは、自分でメソッドを作る方法を学びます。
@@ -63,6 +63,20 @@ C# では、メソッドは本来、クラスの中に書きます。クラス�
 :::caution
 戻り値のあるメソッドは、**すべての経路で値を返さなければなりません**。`if` の中だけで `return` して、条件が成り立たない場合の `return` がないと、コンパイルエラー（CS0161）になります。また、パラメーターの数と合わない呼び出しは、CS7036 のようなエラーになります。
 :::
+
+<Run src="control-flow/06-methods/argument-return.cs" />
+
+引数がパラメーターへ渡り、戻り値が呼び出し元へ返る流れを追います。値を 2 倍するコードで、変数のスコープも確認します。
+
+<Viz id="code-trace" src="control-flow/06-methods/argument-return.cs" caption="引数 4 と戻り値 8 の流れ" props={{ steps: [
+  {line: 1, vars: {number: 4}, note: "呼び出し元の number を 4 で初期化します。"},
+  {line: 2, vars: {number: 4}, note: "number の値 4 を Double に渡します。result への代入はまだ終わっていません。"},
+  {line: 5, vars: {number: 4, value: 4}, note: "パラメーター value が、引数のコピー 4 を受け取ります。"},
+  {line: 7, vars: {number: 4, value: 4, doubled: 8}, note: "value を 2 倍し、doubled に 8 を代入します。"},
+  {line: 8, vars: {number: 4, value: 4, doubled: 8}, note: "doubled の値 8 を呼び出し元に返します。"},
+  {line: 2, vars: {number: 4, result: 8}, note: "戻り値 8 が result に代入されます。Double のローカル変数のスコープは終わります。"},
+  {line: 3, vars: {number: 4, result: 8}, out: "8\n", note: "呼び出し元で result の値 8 を表示します。"}
+] }} />
 
 ## 引数は値のコピーで渡される
 
@@ -140,6 +154,10 @@ int Square(int n) => n * n;
 :::
 
 再帰で書けるものの多くは、ループでも書けます。深くなりすぎない範囲で、読みやすい書き方を選びます。
+
+再帰で呼び出しが重なると、各呼び出しの引数が保持されます。階乗の計算で、戻り値が呼び出し元へ返る順序を見てみましょう。
+
+<Viz id="call-stack" caption="階乗の再帰と呼び出しスタックの概念モデル" />
 
 ## 演習
 

@@ -22,7 +22,7 @@ references:
   - title: "Microsoft Learn: DisposeAsync メソッドの実装"
     url: https://learn.microsoft.com/ja-jp/dotnet/standard/garbage-collection/implementing-disposeasync
 ---
-import { Run, Exercise, Quiz, Summary } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 前のモジュールの `Task<T>` が返せるのは、値 1 つです。では、「ニュースが届くたびに 1 件ずつ」のように、値が時間をおいて次々に届く場合はどうするのでしょうか。また、時間がかかる処理を、ユーザーが「やめる」と言ったときに止めるには。このモジュールでは、非同期ストリームとキャンセルを学びます。
 
@@ -95,6 +95,10 @@ if (token.IsCancellationRequested) { /* 後片付けをして return など */ }
 :::
 
 `CancellationTokenSource` も `IDisposable` です。前のモジュールで学んだ `using` 宣言で破棄します(コードの `using var cts = ...` がそれです)。
+
+キャンセルの要求が、トークンを通じて各処理へ伝わる流れを見てみましょう。要求を受けた処理が確認して止まるまでを追います。
+
+<Viz id="cancellation-flow" caption="キャンセル要求と各非同期処理への伝達" />
 
 ## タイムアウトを作る
 

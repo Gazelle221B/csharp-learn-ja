@@ -21,7 +21,7 @@ references:
   - title: "Microsoft Learn: ラムダ式と匿名関数"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/operators/lambda-expressions
 ---
-import { Run, Exercise, Quiz, Summary } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 ここまでのプログラムでは、メソッドは「呼び出すもの」でした。C# では、メソッドを変数に入れたり、別のメソッドに渡したりもできます。
 この仕組みを使うと、「繰り返しの枠組み」と「そのつど変わる処理」を切り分けられます。並べ替えの規則や、条件に合うものの選び方を、呼び出す側が決められるようになります。
@@ -128,6 +128,10 @@ Console.WriteLine(add5(10));   // 15
 :::caution
 `for` ループの中でラムダ式を作って後から実行するときは、ループ変数を直接使わず、ループ内でコピーした変数を使ってください。`foreach` は今のバージョンの C# では 1 周ごとに別の変数なので、この問題は起きません。
 :::
+
+ラムダ式が捕まえる変数を、ループの各周回で見比べます。変数を共有する場合と、周回ごとにコピーする場合の違いを確認します。
+
+<Viz id="closure-capture" caption="ラムダ式が外側の変数を捕まえる仕組み" />
 
 ## メソッドグループ
 

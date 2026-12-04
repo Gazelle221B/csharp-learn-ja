@@ -22,7 +22,7 @@ references:
   - title: "Microsoft Learn: .NET での数値文字列の解析"
     url: https://learn.microsoft.com/ja-jp/dotnet/standard/base-types/parsing-numeric
 ---
-import { Run, Exercise, Quiz, Summary } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 入力は文字列で届き、計算は数値で行います。整数を小数に直したいときも、小数を整数に丸めたいときもあります。
 このモジュールでは、型を変えるときに何が起き、どこでつまずきやすいのかを学びます。ここまでの「はじめての C#」の総仕上げです。
@@ -58,6 +58,10 @@ import { Run, Exercise, Quiz, Summary } from '../../../components';
 `checked(…)` で囲んだ式は、桁あふれのときに `OverflowException` を出します。壊れた値を黙って使うよりも、止まって知らせてもらうほうが安全な場面で使います。
 キャストにも同じことが起きます。変数 `big`(300)を `(byte)big` と `byte` に変換すると、入りきらない上の桁が欠けて 44 になります(定数 `(byte)300` はコンパイルエラーです)。
 
+上限の近くで 1 を足すと、ビット列はどう変わるでしょうか。型ごとの桁数と桁あふれの関係を確認します。
+
+<Viz id="int-bits" caption="整数の桁数と桁あふれ" />
+
 ## 文字列を数値に変える
 `Console.ReadLine()` は文字列を返します。計算するには、数値に変えなければなりません。
 
@@ -89,6 +93,10 @@ import { Run, Exercise, Quiz, Summary } from '../../../components';
 :::note
 `decimal` は計算が遅く、範囲も `double` より狭いので、何にでも使うものではありません。「お金には decimal」と覚えておけば十分です。
 :::
+
+小数もビット列で表されます。0.1 の表現と計算結果を見て、double に誤差が生じる理由を確かめます。
+
+<Viz id="double-bits" caption="double の符号・指数・仮数と小数の誤差" />
 
 ## 演習
 

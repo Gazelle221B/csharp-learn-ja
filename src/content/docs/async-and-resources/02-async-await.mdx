@@ -23,7 +23,7 @@ references:
   - title: "Microsoft Learn: Task.WhenAll メソッド"
     url: https://learn.microsoft.com/ja-jp/dotnet/api/system.threading.tasks.task.whenall?view=net-10.0
 ---
-import { Run, Exercise, Quiz, Summary } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 通信の返事を待つ、ディスクの読み込みを待つ。こうした「待ち」の間、プログラム全体が固まっては困ります。C# の `async` / `await` を使うと、待ち時間のある処理を、普通の順番どおりの文章のように書けます。このモジュールでは、`await` の前後で実際に何が起きるのかを、出力を見ながら確かめます。
 
@@ -139,6 +139,10 @@ import { Run, Exercise, Quiz, Summary } from '../../../components';
 <Run src="async-and-resources/02-async-await/whenany.cs" />
 
 負けた方の `Task` は、止まりません。裏でそのまま動き続けます。止めたいときは、次のモジュールで学ぶ `CancellationToken` を使います。
+
+待っている時間と処理している時間を、時間軸で見比べます。await の前後と、WhenAll で複数の処理を待つ場合を確認します。
+
+<Viz id="async-timeline" caption="同期処理・await・WhenAll の時間軸の比較" />
 
 ## やってはいけない書き方
 

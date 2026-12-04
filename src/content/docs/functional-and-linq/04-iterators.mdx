@@ -24,7 +24,7 @@ references:
   - title: "Microsoft Learn: IEnumerable<T> インターフェイス"
     url: https://learn.microsoft.com/ja-jp/dotnet/api/system.collections.generic.ienumerable-1?view=net-10.0
 ---
-import { Run, Exercise, Quiz, Summary } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 配列も `List<T>` も、`foreach` で 1 つずつ取り出せます。では、自分で作ったクラスや、計算で作った値の並びも、同じ `foreach` で回せたら便利だと思いませんか。
 イテレーター(iterator)は、「値を 1 つずつ作って渡す」処理を、普通のメソッドのような書き味で書ける仕組みです。
@@ -87,6 +87,10 @@ import { Run, Exercise, Quiz, Summary } from '../../../components';
 - 途中で `break` すれば、残りの計算はしない
 
 逆に、遅延評価には注意点もあります。同じシーケンスを何度も取り出すと、毎回計算し直しになります。この話は、LINQ のモジュールで再び出てきます。
+
+要素が必要になったときだけ処理が進む様子を見てみましょう。Where と Select を通る要素を、1 個ずつ追います。
+
+<Viz id="linq-lazy-pipeline" caption="列挙で進む遅延評価のパイプライン" />
 
 ## 無限シーケンス
 

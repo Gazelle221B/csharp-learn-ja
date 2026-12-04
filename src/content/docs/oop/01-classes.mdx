@@ -23,7 +23,7 @@ references:
   - title: "Microsoft Learn: Object.ToString メソッド"
     url: https://learn.microsoft.com/ja-jp/dotnet/api/system.object.tostring?view=net-10.0
 ---
-import { Run, Exercise, Quiz, Summary } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 プログラムが大きくなると、「本のタイトルとページ数」「照明の名前と点灯状態」のように、いつも一緒に扱うデータが増えてきます。
 それらをばらばらの変数で持つと、どれがどれの値なのか分からなくなります。
@@ -109,6 +109,10 @@ Console.WriteLine(none.Count);   // NullReferenceException
 
 メソッドにオブジェクトを渡したときも、渡されるのは参照のコピーです。
 メソッドの中でフィールドを書き換えると、呼び出し元のオブジェクトも変わります。
+
+変数がどのインスタンスを指すかを見てみましょう。同じインスタンスを共有すると、変更も共有されることを確認します。
+
+<Viz id="class-instance" caption="クラスのインスタンスと参照の概念モデル" />
 
 ## ToString を上書きする
 `Console.WriteLine` にオブジェクトを渡すと、内部で `ToString` メソッドが呼ばれます。

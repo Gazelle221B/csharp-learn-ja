@@ -22,7 +22,7 @@ references:
   - title: "Microsoft Learn: ガベージ コレクションの基礎"
     url: https://learn.microsoft.com/ja-jp/dotnet/standard/garbage-collection/fundamentals
 ---
-import { Run, Exercise, Quiz, Summary } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 ファイルを開いたら閉じる。通信をつないだら切る。こうした「使い終わったら返すもの」を、返し忘れず、途中で失敗しても確実に返すための仕組みが `IDisposable` と `using` です。このモジュールでは、その基本の形を実際に動かして覚えます。
 
@@ -44,6 +44,10 @@ C# では、`new` で作ったオブジェクトのメモリを自分で解放�
 :::
 
 そこで、「いつ片付けるか」を自分で決められるように、`IDisposable` というインターフェースが用意されています。
+
+ルートからたどれるオブジェクトに印を付ける流れを見てみましょう。到達できなくなったオブジェクトが、回収の対象になります。
+
+<Viz id="gc-mark-sweep" caption="到達可能性と世代を示す GC の概念モデル" />
 
 ## IDisposable と Dispose
 

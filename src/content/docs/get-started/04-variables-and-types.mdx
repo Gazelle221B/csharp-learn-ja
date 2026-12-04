@@ -22,7 +22,7 @@ references:
   - title: "Microsoft Learn: const キーワード"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/keywords/const
 ---
-import { Run, Exercise, Quiz, Summary } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 計算結果や入力された値は、あとで使うために **変数** へしまっておきます。
 変数は「名前の付いた箱」で、箱には入れられる値の種類(型)が決まっています。
@@ -66,6 +66,10 @@ C# の変数には、型を必ず決めます。基本の型を、まず 1 つ�
 
 型が合わない代入はコンパイルエラーです。`int age = "20";` や `bool ok = 1;` はどちらも通りません。
 文字は `'C'`(シングルクォート)、文字列は `"C"`(ダブルクォート)と書き分けます。
+
+整数は、決まった数のビットで表されます。数値と型を変えて、使える範囲とビット列の関係を見てみましょう。
+
+<Viz id="int-bits" caption="整数の値とビット列の対応" />
 
 ## リテラル
 ソースコードに直接書いた値を **リテラル** と呼びます。数の書き方には、いくつかの便利な形があります。

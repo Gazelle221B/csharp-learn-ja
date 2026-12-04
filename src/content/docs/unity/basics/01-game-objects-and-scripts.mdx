@@ -28,7 +28,7 @@ references:
     url: https://catlikecoding.com/unity/tutorials/basics/game-objects-and-scripts/
 ---
 import { Steps } from '@astrojs/starlight/components';
-import { Quiz, Summary } from '../../../../components';
+import { Quiz, Summary, Viz } from '../../../../components';
 
 :::note[出典とライセンス]
 このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Game Objects and Scripts](https://catlikecoding.com/unity/tutorials/basics/game-objects-and-scripts/)」を日本語に翻案し、Unity 6 向けに更新したものです。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点: 日本語への翻案、Unity 6 対応、学習目標・確認問題の追加、構成の調整。このページも CC BY-NC-SA 4.0 で提供します。
@@ -142,6 +142,10 @@ Clock
 ```
 
 ここまでで、見た目は完成です。Scene ビューで正面（-Z 側）から見ると、時計が見えます。まだ針は動きません。
+
+時計の親子関係を、ローカル座標とワールド座標で見比べます。親の回転と、秒針自身の回転がどう組み合わさるかを確認しましょう。
+
+<Viz id="transform-hierarchy" caption="時計の親子関係とローカル・ワールド座標" />
 
 ## スクリプトを作る
 

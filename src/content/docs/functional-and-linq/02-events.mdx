@@ -22,7 +22,7 @@ references:
   - title: "Microsoft Learn: EventHandler<TEventArgs> 代理人"
     url: https://learn.microsoft.com/ja-jp/dotnet/api/system.eventhandler-1?view=net-10.0
 ---
-import { Run, Exercise, Quiz, Summary } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 ボタンが押された、温度が変わった、ダウンロードが終わった。プログラムでは、こうした「何かが起きた」ことを他の部品に知らせたい場面がよくあります。
 知らせる側が、知らされる側のクラスを直接呼ぶと、2 つが固く結びついてしまいます。イベント(event)を使うと、知らせる側は「起きたことを公開」するだけで、誰が聞いているかを知らなくて済みます。
@@ -78,6 +78,10 @@ import { Run, Exercise, Quiz, Summary } from '../../../components';
 <Run src="functional-and-linq/02-events/lambda-unsubscribe.cs" />
 
 この例では、`ラムダ式 A` は解除できずに残り、`ラムダ式 B` だけが解除されています。
+
+発行側と購読者のつながりを見てみましょう。購読や解除によって、通知が届く相手が変わります。
+
+<Viz id="event-pubsub" caption="イベントの購読・解除・通知の流れ" />
 
 ## event キーワードの役割
 

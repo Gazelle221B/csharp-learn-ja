@@ -26,7 +26,7 @@ references:
   - title: "Microsoft Learn: コレクション式 - C# 言語リファレンス"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/operators/collection-expressions
 ---
-import { Run, Exercise, Quiz, Summary } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 配列は長さを変えられないので、「注文が入るたびに追加する」「取り消されたら外す」といった処理には向きません。そこで、標準ライブラリには用途に応じた**コレクション**（collection、データをまとめて扱う型）が用意されています。
 このモジュールでは、よく使う 5 つ（`List<T>`、`Dictionary<TKey, TValue>`、`HashSet<T>`、`Queue<T>`、`Stack<T>`）と、それらを簡単に作れる**コレクション式**を学びます。
@@ -57,6 +57,10 @@ import { Run, Exercise, Quiz, Summary } from '../../../components';
 `foreach` でリストを順に処理している最中に、そのリストへ `Add` や `Remove` をすると、実行時に `InvalidOperationException` が発生します。要素を削除したいときは、`for` を後ろから回す、条件に合うものを別のリストに集める、といった工夫が必要です。
 :::
 
+要素を追加すると、Count と Capacity がそれぞれどう変わるかを見てみましょう。内部の配列を確保し直すタイミングも確認します。
+
+<Viz id="list-capacity" caption="List の要素数と内部配列の容量" />
+
 ## Dictionary&lt;TKey, TValue&gt;: キーで引く辞書
 
 `Dictionary` は、**キー**と**値**の組を保存します。キーから値を素早く引けます。「商品名から在庫数」「ID からユーザー名」のような対応づけに向いています。キーは重複できません。
@@ -81,6 +85,10 @@ import { Run, Exercise, Quiz, Summary } from '../../../components';
 <Run src="control-flow/05-collections/word-count.cs" />
 
 見つかれば 1 増やし、なければ 1 で新しく登録する、という形は `Dictionary` の定番です。
+
+辞書がキーから格納先を探す流れを見てみましょう。同じ格納先に複数のキーが集まる場合も確認します。
+
+<Viz id="dictionary-hash" caption="キー・ハッシュ値・バケットをたどる辞書の検索" />
 
 ## HashSet&lt;T&gt;: 重複しない集まり
 

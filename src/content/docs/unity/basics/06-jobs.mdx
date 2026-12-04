@@ -28,7 +28,7 @@ references:
     url: https://catlikecoding.com/unity/tutorials/basics/jobs/
 ---
 import { Steps } from '@astrojs/starlight/components';
-import { Quiz, Summary } from '../../../../components';
+import { Quiz, Summary, Viz } from '../../../../components';
 
 :::note[出典とライセンス]
 このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Jobs](https://catlikecoding.com/unity/tutorials/basics/jobs/)」を日本語に翻案し、Unity 6 向けに更新したものです。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点: 日本語への翻案、Unity 6 対応、学習目標・確認問題の追加、構成の調整。このページも CC BY-NC-SA 4.0 で提供します。
@@ -443,6 +443,10 @@ jobHandle.Complete();   // 全部つないでから、最後に 1 回だけ待�
 ```
 
 `ScheduleParallel(長さ, バッチ数, 依存)` の第 2 引数は、1 つのワーカースレッドが受け持つ要素の数(バッチ)です。小さすぎると管理の負荷が増え、大きすぎると分散できません。この例では 5(子 5 つぶん)が最も速くなります。環境で差が出るので、プロファイラーで試してください。
+
+ジョブを分けると、メインスレッドとワーカーの仕事がどう並ぶかを見てみましょう。データの並べ方も比較します。
+
+<Viz id="jobs-timeline" caption="ジョブの時間軸と AoS・SoA のデータ配置" />
 
 ### Burst と Mathematics
 

@@ -19,7 +19,7 @@ references:
   - title: "Microsoft Learn: ジャンプ ステートメント - break、 continue、 return、および goto"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/statements/jump-statements
 ---
-import { Run, Exercise, Quiz, Summary } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 「1 から 100 までを足す」「全員の点数を調べる」のように、同じ処理を何度も繰り返したい場面はよくあります。同じ文を 100 回書くわけにはいきません。
 繰り返しを書く構文を**ループ**（loop）と呼びます。C# には `while`、`do-while`、`for`、`foreach` があり、このモジュールでは最初の三つを学びます。`foreach` は次の[配列](../04-arrays/)で扱います。
@@ -90,6 +90,22 @@ for (初期化; 条件式; 更新)
 :::tip
 「0 から始めて `< 回数` で終わる」形（`for (int i = 0; i < n; i++)`）は、次の配列で何度も出てくる定番の書き方です。`<=` との違いで 1 回ずれる（off-by-one）バグが起きやすいので、境界の値で確かめる習慣をつけましょう。
 :::
+
+<Run src="control-flow/03-loops/for-sum.cs" />
+
+1 から 3 まで足すコードで、条件の判定と合計の変化を追います。各段階の値は、その行を実行した時点の状態です。
+
+<Viz id="code-trace" src="control-flow/03-loops/for-sum.cs" caption="for ループで 1 + 2 + 3 の合計を求める" props={{ steps: [
+  {line: 1, vars: {sum: 0}, note: "sum を 0 で初期化します。"},
+  {line: 2, vars: {sum: 0, i: 1}, note: "i は 1 です。1 <= 3 は true です。"},
+  {line: 4, vars: {sum: 1, i: 1}, note: "sum に 1 を足し、1 になります。"},
+  {line: 2, vars: {sum: 1, i: 2}, note: "i を 2 に増やします。2 <= 3 は true です。"},
+  {line: 4, vars: {sum: 3, i: 2}, note: "sum に 2 を足し、3 になります。"},
+  {line: 2, vars: {sum: 3, i: 3}, note: "i を 3 に増やします。3 <= 3 は true です。"},
+  {line: 4, vars: {sum: 6, i: 3}, note: "sum に 3 を足し、6 になります。"},
+  {line: 2, vars: {sum: 6, i: 4}, note: "i は 4 です。4 <= 3 は false なのでループを終えます。"},
+  {line: 6, vars: {sum: 6}, out: "6\n", note: "合計の 6 を表示します。i のスコープは for の中だけです。"}
+] }} />
 
 ## break と continue で流れを変える
 

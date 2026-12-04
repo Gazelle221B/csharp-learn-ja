@@ -25,7 +25,7 @@ references:
     url: https://catlikecoding.com/unity/tutorials/basics/building-a-graph/
 ---
 import { Steps } from '@astrojs/starlight/components';
-import { Quiz, Summary } from '../../../../components';
+import { Quiz, Summary, Viz } from '../../../../components';
 
 :::note[出典とライセンス]
 このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Building a Graph](https://catlikecoding.com/unity/tutorials/basics/building-a-graph/)」を日本語に翻案し、Unity 6 向けに更新したものです。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点: 日本語への翻案、Unity 6 対応、学習目標・確認問題の追加、構成の調整。このページも CC BY-NC-SA 4.0 で提供します。
@@ -423,6 +423,10 @@ public class Graph : MonoBehaviour
 - y には `Sin(π × (x + t))` を入れます。`Time.time` はゲーム開始からの秒数です。`time` を最初に 1 回だけ取り出すのは、ループの途中で値が変わるのを避け、呼び出しの手間も減らすためです。
 
 プレイすると、波が -X 方向へ流れるグラフになります。2 秒で 1 周期です。
+
+点の数と大きさを変えて、波の見え方を比べます。各点の高さを時間とともに更新する様子も確認します。
+
+<Viz id="graph-points" caption="解像度・点の大きさ・時間で動く sin 波" />
 
 ## 確認してみよう（課題）
 

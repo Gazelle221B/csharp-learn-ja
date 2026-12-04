@@ -27,7 +27,7 @@ references:
     url: https://catlikecoding.com/unity/tutorials/basics/compute-shaders/
 ---
 import { Steps } from '@astrojs/starlight/components';
-import { Quiz, Summary } from '../../../../components';
+import { Quiz, Summary, Viz } from '../../../../components';
 
 :::note[出典とライセンス]
 このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Compute Shaders](https://catlikecoding.com/unity/tutorials/basics/compute-shaders/)」を日本語に翻案し、Unity 6 向けに更新したものです。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点: 日本語への翻案、Unity 6 対応、学習目標・確認問題の追加、構成の調整。このページも CC BY-NC-SA 4.0 で提供します。
@@ -223,6 +223,10 @@ void UpdateFunctionOnGPU()
 `Shader.PropertyToID` は名前の文字列を整数 ID に変換します。毎フレーム文字列で指定するより速いので、`static readonly` のフィールドに 1 度だけ求めておきます。
 
 `Dispatch` の 2〜4 番目の引数は、各軸方向のグループ数です。解像度 100 なら 13 × 13 グループ(= 169 × 64 = 10,816 スレッド)で、100 × 100 点を覆います。
+
+CPU で順に計算する場合と、GPU にグループ単位で渡す場合を見比べます。解像度から必要なグループ数が決まることを確認します。
+
+<Viz id="gpu-threads" caption="CPU の逐次処理と GPU のスレッドグループ" />
 
 ## インスタンシングで描く
 

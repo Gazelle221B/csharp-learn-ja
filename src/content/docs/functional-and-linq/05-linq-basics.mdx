@@ -26,7 +26,7 @@ references:
   - title: "Microsoft Learn: Enumerable.OrderBy メソッド"
     url: https://learn.microsoft.com/ja-jp/dotnet/api/system.linq.enumerable.orderby?view=net-10.0
 ---
-import { Run, Exercise, Quiz, Summary } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 「このリストから 60 点以上だけを取り出して、点数の高い順に並べたい」。こうした処理を `for` と `if` と一時的なリストで書くと、数行から十数行になります。
 LINQ(Language Integrated Query、リンク)は、これを 1 本のメソッドの連なりで書ける仕組みです。実体は、`IEnumerable<T>` に足された拡張メソッドの集まりで、そこにラムダ式を渡して使います。
@@ -122,6 +122,10 @@ LINQ を使うには `System.Linq` の名前空間が必要ですが、最近の
 :::caution
 LINQ の結果を変数に入れたまま、元のコレクションを変更しないでください。意図せず結果が変わったり、「コレクションが変更されました」という例外の原因になったりします。結果を使うタイミングが先なら、`ToList()` で確定させる習慣を付けましょう。
 :::
+
+Where、Select、Take を要素が通る順序を見てみましょう。ToList の位置を変えると、処理される範囲も変わります。
+
+<Viz id="linq-lazy-pipeline" caption="Where・Select・Take と ToList の実行範囲" />
 
 ## 演習
 

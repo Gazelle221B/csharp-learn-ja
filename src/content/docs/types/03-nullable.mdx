@@ -23,7 +23,7 @@ references:
   - title: "Microsoft Learn: ?? 演算子と ??= 演算子 - null 結合演算子"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/operators/null-coalescing-operator
 ---
-import { Run, Exercise, Quiz, Summary } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 C# のプログラムで最も多いエラーの 1 つが、`NullReferenceException` です。「何も指していないものを使おうとした」ときに起きます。
 「該当なし」「未入力」「まだ決まっていない」を表したい場面は多いので、null そのものをなくすことはできません。
@@ -112,6 +112,10 @@ null かもしれない値を扱うための演算子が 3 つあります。
 :::note
 `??` は右側が必要なときだけ評価されます。左が null でなければ、右側の式は実行されません。
 :::
+
+null になった位置によって、評価がどこで止まるかを見てみましょう。最後に代わりの値が選ばれる流れも確認します。
+
+<Viz id="nullable-flow" caption="null 条件演算子と null 合体演算子の評価" />
 
 ## null の判定と ! 演算子
 
