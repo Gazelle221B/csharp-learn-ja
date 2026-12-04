@@ -9,6 +9,7 @@ import { getNavigationData, priorConceptNames } from '../../tools/navigation-dat
 
 const { entry } = Astro.locals.starlightRoute;
 const { id, data: { references } } = entry;
+const referencePage = id === 'reference' || id.startsWith('reference/');
 const columns = await getProgressColumns();
 const pathPrefix = id.split('/')[0] + '/';
 const checkpoint = columns.unity.some((page) => page.id === id)
@@ -48,6 +49,7 @@ const aiPage = {
       </ul>
     </section>
   )}
+  {referencePage && <div data-reference-tables hidden />}
 </DefaultMarkdownContent>
 
 <script>

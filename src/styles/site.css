@@ -53,6 +53,16 @@
     white-space: pre;
   }
 
+  @media (max-width: 37.5rem) {
+    .sl-markdown-content:has(> [data-reference-tables]) :is(th, td) {
+      min-inline-size: 7rem;
+    }
+
+    .sl-markdown-content:has(> [data-reference-tables]) td:not(:first-child):has(> code) {
+      min-inline-size: 9rem;
+    }
+  }
+
   [hidden] { display: none !important; }
 
   .hero {
