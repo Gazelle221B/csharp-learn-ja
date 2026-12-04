@@ -46,6 +46,7 @@ jobs:
       - run: npm test
       - run: npm run verify
       - run: npm run build
+      - run: npm run check:anchors
       - run: npm run verify:browser
       - run: npm run verify:progress
       - run: npm run verify:ai

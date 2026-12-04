@@ -49,7 +49,11 @@ for (const trigger of document.querySelectorAll<HTMLButtonElement>('[data-nav-re
   });
 
   card.addEventListener('beforetoggle', (event) => {
-    if ((event as ToggleEvent).newState !== 'closed') return;
+    // Record the open card synchronously; the toggle event runs later, and Escape may arrive first.
+    if ((event as ToggleEvent).newState === 'open') {
+      opened = { card, trigger };
+      return;
+    }
     if (opened?.card === card) opened = undefined;
     restoreOnClose = canRestoreFocus();
   });

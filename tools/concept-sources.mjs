@@ -13,8 +13,10 @@ export function parseLesson(source, file) {
   const definitions = new Map();
 
   function headingText(node) {
-    return ['text', 'inlineCode', 'mdxTextExpression'].includes(node.type)
+    // Headings such as `List&lt;T&gt;` render as `List<T>`, which is also what Starlight slugs.
+    const text = ['text', 'inlineCode', 'mdxTextExpression'].includes(node.type)
       ? node.value : (node.children ?? []).map(headingText).join('');
+    return text.replace(/&(lt|gt|amp|quot|#39);/g, (_, name) => ({ lt: '<', gt: '>', amp: '&', quot: '"', '#39': "'" })[name]);
   }
 
   function fail(node, message) {

@@ -24,7 +24,8 @@ export function teachingTargets(ordered, registry = concepts, recaps = conceptRe
     const slugger = new GithubSlugger();
     const headings = new Map();
     for (const heading of page.headings) {
-      const anchor = slugger.slug(heading);
+      // Astro's smartypants turns `---` and `--` into dashes before Starlight slugs the heading.
+      const anchor = slugger.slug(heading.replace(/---/g, '—').replace(/--/g, '–'));
       if (!headings.has(heading)) headings.set(heading, anchor);
     }
     return [page.slug, { ...page, headings }];

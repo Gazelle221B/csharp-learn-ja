@@ -177,13 +177,16 @@ async function runViewport(browser, site, fixture, width, theme) {
       }
       await trigger().click();
       await card().waitFor({ state: 'visible' });
-      await page.locator('#nav-test-focus input').focus();
+      // Focus without scrolling: on wide screens a scroll that hides the word also closes its card.
+      await page.locator('#nav-test-focus input').evaluate((input) => input.focus({ preventScroll: true }));
       await page.keyboard.press('Escape');
       await card().waitFor({ state: 'hidden' });
       assert.equal(await trigger().evaluate((button) => document.activeElement === button), true);
       await page.locator('#nav-test-focus').evaluate((element) => element.remove());
     });
     if (width >= 600) await check(`${prefix} the desktop card flips above the word and follows scrolling`, async () => {
+      // The fixture word can sit near the end of the page; leave room to scroll past it.
+      await page.evaluate(() => { document.body.style.paddingBottom = '100vh'; });
       await trigger().evaluate((button) => window.scrollBy(0, button.getBoundingClientRect().bottom - (innerHeight - 60)));
       await trigger().click();
       await page.waitForFunction((id) => document.getElementById(id).style.top !== '', fixture.trigger);
@@ -191,8 +194,12 @@ async function runViewport(browser, site, fixture, width, theme) {
       const box = await card().boundingBox();
       assert.ok(box && anchor && box.y + box.height <= anchor.y - 7, 'The card should sit above the word');
       await page.evaluate(() => window.scrollBy(0, 45));
-      await page.waitForFunction(({ id, y }) => document.getElementById(id).getBoundingClientRect().top < y - 35,
-        { id: fixture.trigger, y: box.y });
+      // Compare against the word, not the first measurement: the card can settle after it opens.
+      await page.waitForFunction(({ id, before }) => {
+        const word = document.querySelector(`[popovertarget="${id}"]`).getBoundingClientRect();
+        const card = document.getElementById(id).getBoundingClientRect();
+        return word.top < before - 35 && card.bottom <= word.top - 7 && card.bottom >= word.top - 16;
+      }, { id: fixture.trigger, before: anchor.y });
       const movedAnchor = await trigger().boundingBox();
       const moved = await card().boundingBox();
       assert.ok(moved && movedAnchor && moved.y + moved.height <= movedAnchor.y - 7, 'The scrolled card should still clear the word');

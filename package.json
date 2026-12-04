@@ -19,7 +19,8 @@
     "verify:ai": "node tools/verify-ai.mjs",
     "verify:nav": "node tools/verify-nav.mjs",
     "viz:dev": "vite --config viz-dev/vite.config.ts",
-    "viz:check": "node viz-dev/check.mjs"
+    "viz:check": "node viz-dev/check.mjs",
+    "check:anchors": "node tools/check-anchors.cjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
