@@ -1,0 +1,42 @@
+---
+title: 総合演習
+description: 第1期で学んだ書き方を使って、じゃんけんゲーム、ToDo リスト、家計簿の集計を段階ごとに作ります。
+tldr:
+  - '🎯 学んだ書き方で三つのアプリを作る!'
+  - '💡 前の段階を土台に、動きを一つずつ足す'
+  - '⚠️ ふつうの入力と間違った入力を両方試す'
+sidebar:
+  order: 0
+  label: 概要
+references:
+  - title: 'Microsoft Learn — Random.Next メソッド'
+    url: https://learn.microsoft.com/ja-jp/dotnet/api/system.random.next?view=net-10.0
+  - title: 'Microsoft Learn — JsonDocument クラス'
+    url: https://learn.microsoft.com/ja-jp/dotnet/api/system.text.json.jsondocument?view=net-10.0
+  - title: 'Microsoft Learn — Enumerable.GroupBy メソッド'
+    url: https://learn.microsoft.com/ja-jp/dotnet/api/system.linq.enumerable.groupby?view=net-10.0
+---
+import { PathProgress } from '../../../components';
+
+これまで書いた小さな処理をつないで、最後まで動くアプリにします。たとえば、じゃんけんでは手を読み取り、勝ち負けを決め、その結果を数えます。一つずつ動かしてから次の処理を足します。
+
+## 練習するアプリ
+
+1. [じゃんけんゲーム](./01-janken/) — 入力した手で何回か対戦し、勝ち負けを数えます。
+2. [ToDo リスト](./02-todo/) — 用事を登録し、済んだ印を付けてファイルに残します。
+3. [家計簿の集計](./03-kakeibo/) — 出費の記録を読み、費目ごとの合計を出します。
+
+第1期の六つの学習パスを終えた方が対象です。コースの道具を思い出したいときは、[第4週のくじと JSON](../course/week4/)と[第6週のファイルの読み書き](../course/week6/)を参照してください。
+
+## 進め方
+
+1. ページの最初にある完成版を「実行」で動かします。標準入力を少し変えると、どんな結果になるか確かめましょう。
+2. 段階ごとに初期コードを編集し、入力と出力の例を「実行」で試します。「チェック」を押すと、用意された入力やファイルで一度に確かめられます。
+3. 全テストに通ったら次の段階に進みます。次の初期コードには前の段階の解答例が入っています。自分のコードと違うところは、同じ入力を渡して動きを見比べましょう。
+4. 仕上げで自分でも入力を選んで試し、振り返りで迷った書き方を確認します。終えたらページ上部の「このモジュールを完了にする」を押します。
+
+ファイルを使う課題では、「チェック」が毎回、そのテスト用のファイルを用意します。書き出す課題ではファイルの中身も確認します。ブラウザの「実行」で作ったファイルは、その回の実行中に使えます。
+
+## 進捗
+
+<PathProgress path="practice" />

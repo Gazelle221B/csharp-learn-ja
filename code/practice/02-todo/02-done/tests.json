@@ -1,0 +1,32 @@
+[
+  {
+    "name": "登録した用事を完了にする",
+    "stdin": "add 3\nadd 1\ndone 1\nlist\nend\n",
+    "expected": "追加 片付け\n追加 水やり\n完了 水やり\n1 完了 水やり\n3 未完 片付け\n"
+  },
+  {
+    "name": "未登録の番号を完了にしない",
+    "stdin": "done 2\nlist\n",
+    "expected": "未登録です\n用事はありません\n"
+  },
+  {
+    "name": "同じ完了を繰り返しても一覧が増えない",
+    "stdin": "add 2\ndone 2\ndone 2\nadd 2\nlist\n",
+    "expected": "追加 読書\n完了 読書\n完了 読書\n追加済み\n2 完了 読書\n"
+  },
+  {
+    "name": "完了番号の誤入力と範囲外を断る",
+    "stdin": "done 0\ndone 4\ndone text\ndone\n",
+    "expected": "入力エラー\n入力エラー\n入力エラー\n入力エラー\n"
+  },
+  {
+    "name": "空の一覧を表示する",
+    "stdin": "list\nend\n",
+    "expected": "用事はありません\n"
+  },
+  {
+    "name": "下限と上限を両方完了にする",
+    "stdin": "add 1\nadd 3\ndone 1\ndone 3\nlist\n",
+    "expected": "追加 水やり\n追加 片付け\n完了 水やり\n完了 片付け\n1 完了 水やり\n3 完了 片付け\n"
+  }
+]

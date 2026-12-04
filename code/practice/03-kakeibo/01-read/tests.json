@@ -1,0 +1,39 @@
+[
+  {
+    "name": "標準入力の表を保存して3行読む",
+    "stdin": "category,amount\n食費,120.50\n交通,200\n食費,79.50\n",
+    "expected": "明細: 3 行\n"
+  },
+  {
+    "name": "見出しだけなら0行",
+    "files": {
+      "ledger.csv": "category,amount\n"
+    },
+    "expected": "明細: 0 行\n"
+  },
+  {
+    "name": "空のファイルの見出しを確認する",
+    "files": {
+      "ledger.csv": ""
+    },
+    "expected": "見出しを確認してください\n"
+  },
+  {
+    "name": "この段階では不正な明細も数える",
+    "files": {
+      "ledger.csv": "category,amount\n食費,不明\n\n"
+    },
+    "expected": "明細: 2 行\n"
+  },
+  {
+    "name": "入力ファイルがない場合",
+    "expected": "家計簿がありません\n"
+  },
+  {
+    "name": "見出しが違う場合",
+    "files": {
+      "ledger.csv": "item,amount\n食費,100\n"
+    },
+    "expected": "見出しを確認してください\n"
+  }
+]

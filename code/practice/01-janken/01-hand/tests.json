@@ -1,0 +1,32 @@
+[
+  {
+    "name": "グーを選ぶ",
+    "stdin": "0\n",
+    "expected": "あなた: グー\n"
+  },
+  {
+    "name": "チョキを選ぶ",
+    "stdin": "1\n",
+    "expected": "あなた: チョキ\n"
+  },
+  {
+    "name": "パーを選ぶ",
+    "stdin": "2\n",
+    "expected": "あなた: パー\n"
+  },
+  {
+    "name": "負の手を断る",
+    "stdin": "-1\n",
+    "expected": "手の入力エラー\n"
+  },
+  {
+    "name": "選択肢の上限を超える",
+    "stdin": "3\n",
+    "expected": "手の入力エラー\n"
+  },
+  {
+    "name": "空の入力を断る",
+    "stdin": "",
+    "expected": "手の入力エラー\n"
+  }
+]

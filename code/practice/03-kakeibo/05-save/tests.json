@@ -1,0 +1,69 @@
+[
+  {
+    "name": "費目別集計を保存して古い結果を置き換える",
+    "files": {
+      "ledger.csv": "category,amount\n食費,120.50\n交通,200\n食費,79.50\n",
+      "summary.csv": "古い結果\n"
+    },
+    "expected": "交通: 200.00 円\n食費: 200.00 円\n合計: 400.00 円\n除外: 0 行\nsummary.csv に保存しました\n",
+    "expectedFiles": {
+      "summary.csv": "category,total\n交通,200.00\n食費,200.00\n",
+      "ledger.csv": "category,amount\n食費,120.50\n交通,200\n食費,79.50\n"
+    }
+  },
+  {
+    "name": "明細が0行でも見出しを保存する",
+    "files": {
+      "ledger.csv": "category,amount\n"
+    },
+    "expected": "合計: 0.00 円\n除外: 0 行\nsummary.csv に保存しました\n",
+    "expectedFiles": {
+      "summary.csv": "category,total\n"
+    }
+  },
+  {
+    "name": "全行が不正でも空の集計を保存する",
+    "files": {
+      "ledger.csv": "category,amount\n食費,不明\n,12\n食費,-1\n"
+    },
+    "expected": "合計: 0.00 円\n除外: 3 行\nsummary.csv に保存しました\n",
+    "expectedFiles": {
+      "summary.csv": "category,total\n"
+    }
+  },
+  {
+    "name": "0円と上限額を小数2桁で保存する",
+    "stdin": "category,amount\n食費,0\n交通,1000000\n",
+    "expected": "交通: 1000000.00 円\n食費: 0.00 円\n合計: 1000000.00 円\n除外: 0 行\nsummary.csv に保存しました\n",
+    "expectedFiles": {
+      "summary.csv": "category,total\n交通,1000000.00\n食費,0.00\n",
+      "input.csv": "category,amount\n食費,0\n交通,1000000\n",
+      "ledger.csv": "category,amount\n保存済み,77\n"
+    },
+    "files": {
+      "ledger.csv": "category,amount\n保存済み,77\n"
+    }
+  },
+  {
+    "name": "入力がなければ前の出力を保つ",
+    "files": {
+      "summary.csv": "前の結果\n"
+    },
+    "expected": "家計簿がありません\n",
+    "expectedFiles": {
+      "summary.csv": "前の結果\n"
+    }
+  },
+  {
+    "name": "見出しが違えば前の出力を保つ",
+    "files": {
+      "ledger.csv": "amount,category\n10,食費\n",
+      "summary.csv": "前の結果\n"
+    },
+    "expected": "見出しを確認してください\n",
+    "expectedFiles": {
+      "summary.csv": "前の結果\n",
+      "ledger.csv": "amount,category\n10,食費\n"
+    }
+  }
+]

@@ -1,0 +1,53 @@
+[
+  {
+    "name": "未完と完了を保存する",
+    "stdin": "add 1\nadd 3\ndone 3\nsave\n",
+    "expectedFiles": {
+      "todo.json": "{\"water\":1,\"read\":0,\"tidy\":2}\n"
+    },
+    "expected": "追加 水やり\n追加 片付け\n完了 片付け\n保存しました\n"
+  },
+  {
+    "name": "空の一覧を保存する",
+    "stdin": "save\n",
+    "expectedFiles": {
+      "todo.json": "{\"water\":0,\"read\":0,\"tidy\":0}\n"
+    },
+    "expected": "保存しました\n"
+  },
+  {
+    "name": "既存ファイルを現在の一覧で置き換える",
+    "stdin": "add 2\nsave\n",
+    "files": {
+      "todo.json": "old"
+    },
+    "expectedFiles": {
+      "todo.json": "{\"water\":0,\"read\":1,\"tidy\":0}\n"
+    },
+    "expected": "追加 読書\n保存しました\n"
+  },
+  {
+    "name": "全て完了した一覧を保存する",
+    "stdin": "add 1\nadd 2\nadd 3\ndone 1\ndone 2\ndone 3\nsave\n",
+    "expectedFiles": {
+      "todo.json": "{\"water\":2,\"read\":2,\"tidy\":2}\n"
+    },
+    "expected": "追加 水やり\n追加 読書\n追加 片付け\n完了 水やり\n完了 読書\n完了 片付け\n保存しました\n"
+  },
+  {
+    "name": "誤入力で用事を追加せず保存する",
+    "stdin": "add bad\ndone 0\nsave\n",
+    "expectedFiles": {
+      "todo.json": "{\"water\":0,\"read\":0,\"tidy\":0}\n"
+    },
+    "expected": "入力エラー\n入力エラー\n保存しました\n"
+  },
+  {
+    "name": "繰り返し保存すると最新の状態が残る",
+    "stdin": "add 2\nsave\ndone 2\nsave\nlist\n",
+    "expectedFiles": {
+      "todo.json": "{\"water\":0,\"read\":2,\"tidy\":0}\n"
+    },
+    "expected": "追加 読書\n保存しました\n完了 読書\n保存しました\n2 完了 読書\n"
+  }
+]

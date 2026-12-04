@@ -3,6 +3,7 @@ import { access, mkdir, readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { getKnowledgeMap } from '../src/data/knowledge-map.mjs';
 import { startStaticServer } from './static-server.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -241,7 +242,9 @@ async function runViewport(browser, site, counts, width, theme, state) {
     await check(`${prefix} map page includes all regions and three progress columns`, async () => {
       assert.equal(await page.locator('[data-progress-overview] progress').count(), 3);
       assert.equal(await page.locator('[data-knowledge-map]').count(), 1);
-      assert.equal(await page.locator('[data-knowledge-map] [data-map-region]').count(), 9);
+      const regions = await page.locator('[data-knowledge-map] [data-map-region]')
+        .evaluateAll((elements) => elements.map((element) => element.dataset.mapRegion));
+      assert.deepEqual(regions, getKnowledgeMap().map(({ id }) => id));
       assert.ok(await page.locator('[data-knowledge-map]').evaluate((element) =>
         element.matches('ol, ul') || !!element.querySelector('ol, ul')));
       const mapLink = page.locator('#starlight__sidebar a[href$="/map/"]').first();

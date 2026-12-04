@@ -1,0 +1,47 @@
+[
+  {
+    "name": "保存済みの未完と完了を読み込む",
+    "stdin": "load\nlist\n",
+    "files": {
+      "todo.json": "{\"water\":1,\"read\":2,\"tidy\":0}\n"
+    },
+    "expected": "読み込みました\n1 未完 水やり\n2 完了 読書\n"
+  },
+  {
+    "name": "保存してから一覧を復元する",
+    "stdin": "add 1\nsave\nadd 3\nload\nlist\n",
+    "expectedFiles": {
+      "todo.json": "{\"water\":1,\"read\":0,\"tidy\":0}\n"
+    },
+    "expected": "追加 水やり\n保存しました\n追加 片付け\n読み込みました\n1 未完 水やり\n"
+  },
+  {
+    "name": "空の保存を読み込むと一覧が空になる",
+    "stdin": "add 2\nload\nlist\n",
+    "files": {
+      "todo.json": "{\"water\":0,\"read\":0,\"tidy\":0}"
+    },
+    "expected": "追加 読書\n読み込みました\n用事はありません\n"
+  },
+  {
+    "name": "保存がなくても今の一覧を保つ",
+    "stdin": "add 3\nload\nlist\n",
+    "expected": "追加 片付け\n保存がありません\n3 未完 片付け\n"
+  },
+  {
+    "name": "壊れたJSONを知らせ今の一覧を保つ",
+    "stdin": "add 2\nload\nlist\n",
+    "files": {
+      "todo.json": "{broken"
+    },
+    "expected": "追加 読書\n保存内容エラー\n2 未完 読書\n"
+  },
+  {
+    "name": "整数でない保存状態を断り今の一覧を保つ",
+    "stdin": "add 1\nload\nlist\n",
+    "files": {
+      "todo.json": "{\"water\":1,\"read\":\"2\",\"tidy\":3}"
+    },
+    "expected": "追加 水やり\n保存内容エラー\n1 未完 水やり\n"
+  }
+]

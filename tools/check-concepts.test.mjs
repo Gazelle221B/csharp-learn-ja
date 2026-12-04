@@ -86,6 +86,25 @@ test('inherits the path into Unity and keeps course knowledge independent', () =
   ]);
 });
 
+test('accepts course prerequisites in practice and still checks untaught code', () => {
+  const use = fence('var random = new Random(42);\nSpan<int> values;');
+  const ordered = {
+    path: [lesson('get-started/first', use), lesson('practice/project', use)],
+    course: [lesson('course/week4')],
+    unity: [lesson('unity', use)],
+  };
+  const registry = [
+    { id: 'random', name: 'Random', code: [/\bnew Random\b/],
+      introducedIn: { course: 'course/week4' } },
+    { id: 'span', name: 'Span', code: [/\bSpan</], introducedIn: {} },
+  ];
+  assert.deepEqual(checkLessons(ordered, registry).findings.map(({ page, concept }) => [page, concept]), [
+    ['get-started/first', 'random'], ['get-started/first', 'span'],
+    ['practice/project', 'span'],
+    ['unity', 'random'], ['unity', 'span'],
+  ]);
+});
+
 test('distinguishes term links, physical lines, quiz snippets, and masked code', () => {
   const use = [
     '[デリゲート](../teach/)',

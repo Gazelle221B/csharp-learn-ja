@@ -113,3 +113,14 @@ test('the glossary includes every concept once, and AI drops the oldest names at
   assert.ok(priorConceptNames(unity).join('\n').length <= 2000);
   assert.ok(priorConceptNames(unity).includes(unity.at(-1).concept.name));
 });
+
+test('practice reviews the course tools alongside the learning path', () => {
+  const janken = byPage.get('practice/01-janken').prior;
+  const courseReviews = janken.filter(({ target }) => target.track === 'course');
+  assert.deepEqual(courseReviews.map(({ concept, target }) => [concept.id, target.slug]), [
+    ['random', 'course/week4'], ['json', 'course/week4'], ['file-io', 'course/week6'],
+  ]);
+  assert.ok(janken.some(({ concept, target }) => concept.id === 'enum' && target.slug === 'types/02-enums'));
+  assert.ok(byPage.get('async-and-resources/03-async-streams-and-cancellation')
+    .prior.every(({ target }) => target.track === 'path'));
+});

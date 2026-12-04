@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { concepts } from '../src/data/concepts.mjs';
 import { conceptRecaps } from '../src/data/concept-recaps.mjs';
 import { getKnowledgeMap, getPageLocations } from '../src/data/knowledge-map.mjs';
-import { lessonPositions, loadLessons, usedConcepts } from './check-concepts.mjs';
+import { lessonPositions, loadLessons, practiceCourseTarget, usedConcepts } from './check-concepts.mjs';
 
 // Astro bundles this module below dist/.prerender during static rendering.
 // Walk from the module so both source and bundled imports find the same lessons.
@@ -98,6 +98,11 @@ export function buildNavigationData(projectRoot = root, { dev = import.meta.env?
     .map(([id, pages]) => [id, pages.filter(({ slug }) => published.has(slug))]));
   const codeCache = new Map();
   const byPage = new Map();
+  const practiceReview = concepts.flatMap((concept) => {
+    const slug = practiceCourseTarget(concept, 'practice');
+    const target = targets.get(concept.id)?.find((page) => page.slug === slug);
+    return target ? [{ concept, target, index: positions.course.get(target.slug) }] : [];
+  }).sort((a, b) => a.index - b.index);
   for (const track of /** @type {ReadingTrack[]} */ (['path', 'course', 'unity'])) {
     const inherited = track === 'unity' ? ordered.path.length : 0;
     const sequence = concepts.flatMap((concept) => {
@@ -111,6 +116,8 @@ export function buildNavigationData(projectRoot = root, { dev = import.meta.env?
 
     for (const [index, page] of ordered[track].entries()) {
       const prior = sequence.filter((item) => item.index < index + inherited);
+      prior.push(...practiceReview.filter(({ concept }) =>
+        !concept.introducedIn[track] && practiceCourseTarget(concept, page.slug)));
       const used = usedConcepts(page, track, prior.map(({ concept }) => concept), codeCache, projectRoot);
       const stumble = prior.filter(({ concept }) => used.has(concept.id)).slice(0, 8);
       byPage.set(page.slug, { prior, stumble });
