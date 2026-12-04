@@ -49,11 +49,15 @@ async function init() {
       headingBar.value = percent;
     }
     for (const { page, mark } of sidebar) mark.hidden = !isComplete(page, progress);
+    let totalDone = 0;
     for (const { pages, text, bar } of summary) {
       const done = countComplete(pages, progress);
       text.textContent = `${done} / ${pages.length}`;
       bar.value = done;
+      totalDone += done;
     }
+    // A first-time reader on the home page sees only the start button, not three empty bars.
+    if (overview?.hasAttribute('data-home')) overview.toggleAttribute('data-fresh', totalDone === 0);
     if (resume && resumeMessage) {
       const next = resumePage(columns, progress, readLastPage());
       resume.hidden = !next.id;

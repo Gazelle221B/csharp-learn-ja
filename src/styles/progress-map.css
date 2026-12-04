@@ -243,3 +243,6 @@ html:has(.map-dialog[open]) { overflow: hidden; }
 /* Each line already starts with an emoji, so a bullet would be a second marker. */
 .checkpoint-notes { list-style: none; padding-inline-start: 0; }
 .checkpoint-notes li + li { margin-block-start: .35rem; }
+
+/* Nothing finished yet: keep the home page to one clear next step. */
+.progress-overview[data-fresh] .progress-columns { display: none; }
