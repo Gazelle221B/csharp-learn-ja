@@ -58,7 +58,7 @@ test('system instructions cover beginner teaching, course boundaries, hints and 
 });
 
 test('system instructions make the assistant a mentor that guides instead of answering', () => {
-  for (const text of ['メンター', '答えをすぐに教えることではありません', '短い質問を 1 つだけ', '1 つずつ', '穴あき', '自分で確かめる', '答えだけ教えて', '正解の選択肢', '小さな問い']) assert.ok(systemPrompt.includes(text), text);
+  for (const text of ['メンター', '答えをすぐに教えることではありません', '短い質問を 1 つだけ', '1 つずつ', '穴あき', '自分で確かめる', '答えだけ教えて', '正解の選択肢', '小さな問い', '新しいことは 1 つ', '分かったつもり'])assert.ok(systemPrompt.includes(text), text);
 });
 
 test('learning path titles follow paths.mjs and sidebar module order', () => {

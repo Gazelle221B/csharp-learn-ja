@@ -172,6 +172,10 @@
     #ai-shortcut { display: none; }
   }
 
+  .ai-mentor-note { margin: 0; font-size: .9rem; color: var(--sl-color-gray-2); }
+  /* The note matters before the first question; afterwards the space goes to the conversation. */
+  .ai-chat:has(.ai-thread > article) .ai-mentor-note { display: none; }
+
   .ai-chat:has(.ai-thread > article) .ai-quick {
     display: flex;
     flex-wrap: nowrap;
