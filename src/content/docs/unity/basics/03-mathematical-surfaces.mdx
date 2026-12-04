@@ -156,6 +156,8 @@ public static Function GetFunction(FunctionName name)
 FunctionLibrary.FunctionName function;
 ```
 
+![Graph の Inspector にある Function 欄で、描く関数を選び、まず Wave に設定します。](../../../../assets/unity/basics/03-mathematical-surfaces/function-picker.png)
+
 ## 3 次元の曲面にする
 
 ### 平面に点を並べる
@@ -283,6 +285,8 @@ Y 方向に動く曲面では、色にも Z を使ったほうがきれいです
 
 </Steps>
 
+![3 次元用マテリアルの Inspector で、Shader に Graph/Point URP 3D が選ばれていることを確かめます。](../../../../assets/unity/basics/03-mathematical-surfaces/point-material-3d.png)
+
 ```hlsl title="Assets/Shaders/PointURP3D.shader（変更する行）"
 surfaceData.albedo = saturate(input.positionWS * 0.5 + 0.5);
 ```
@@ -299,6 +303,8 @@ surfaceData.albedo = saturate(input.positionWS * 0.5 + 0.5);
 - `Directional Light`（太陽のように一定方向から照らす光）の向きを調整する。
 - `Game` ビューの垂直同期（VSync）を、オンにする。画面の更新のタイミングに合わせて絵を切り替え、表示のずれを抑える。
 - URP の設定を保存したファイル（設定アセット）を選ぶ。`Assets/Settings` 内の `PC_RPAsset` などが該当する。`Shadows` の `Max Distance`（影を描く距離）を短くする。`Cascade Count`（影を描く範囲の分割数）は 1 にする。
+
+![URP 設定アセットの Inspector で Shadows を開き、Max Distance を短くして Cascade Count を 1 にします。](../../../../assets/unity/basics/03-mathematical-surfaces/urp-shadows.png)
 
 :::note[Unity 6 での変更]
 原文では、影の設定を Project Settings の `Quality` で行います。URP では、**URP の設定アセット**（Render Pipeline Asset）で調整します。影を描く距離や、範囲を分割するカスケード（cascade）の数を設定できます。分割を増やすと、カメラに近い影に細かさを割り当てられます。
@@ -438,6 +444,8 @@ public static class FunctionLibrary
 ```
 
 プレイ中に、Inspector の `Function` を切り替えてみましょう。切り替えるたびに、同じ点の群れが別の形に変わります。
+
+![Function を Sphere にした Game ビューで、色付きの点が球の表面に並ぶことを確かめます。](../../../../assets/unity/basics/03-mathematical-surfaces/sphere-game-view.png)
 
 :::note
 本サイトの確認用リポジトリでは、関連するクラスを名前空間にまとめています。`namespace CatlikeBasics.MathematicalSurfaces` が、そのまとまりの名前です。別の教材に同名のクラスがあっても区別できます。本文のコードでは省いています。

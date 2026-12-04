@@ -1,0 +1,184 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using Random = UnityEngine.Random;
+
+namespace UnityVerify
+{
+    internal sealed class Screenshot
+    {
+        internal readonly string Path;
+        internal readonly string WindowType;
+        internal readonly int Width;
+        internal readonly int Height;
+        internal readonly int CropHeight;
+        internal readonly Action Prepare;
+        internal readonly bool Play;
+        internal readonly Action<EditorWindow> ConfigureWindow;
+        internal readonly Action RestoreWindow;
+
+        internal Screenshot(string pathWithoutPng, string windowType, int width, int height, Action prepare,
+            bool play = false, Action<EditorWindow> configureWindow = null, Action restoreWindow = null,
+            int cropHeight = 0)
+        {
+            Path = pathWithoutPng + ".png";
+            WindowType = windowType;
+            Width = width;
+            Height = height;
+            CropHeight = cropHeight == 0 ? height : cropHeight;
+            Prepare = prepare;
+            Play = play;
+            ConfigureWindow = configureWindow;
+            RestoreWindow = restoreWindow;
+        }
+    }
+
+    public static class Screenshots
+    {
+        private static IEnumerator capture;
+        private static double resumeAt;
+        private static double deadline;
+
+        public static void Run()
+        {
+            if (Application.isBatchMode) throw new InvalidOperationException("Screenshot capture requires the Unity GUI.");
+            var output = Environment.GetEnvironmentVariable("UNITY_LESSON_SHOTS_DIR");
+            if (string.IsNullOrEmpty(output)) throw new InvalidOperationException("Missing UNITY_LESSON_SHOTS_DIR.");
+            capture = CaptureAll(output);
+            deadline = EditorApplication.timeSinceStartup + 15 * 60;
+            EditorApplication.update += Advance;
+        }
+
+        private static void Advance()
+        {
+            try
+            {
+                var now = EditorApplication.timeSinceStartup;
+                if (now > deadline) throw new TimeoutException("Screenshot capture did not finish.");
+                if (now < resumeAt) return;
+                if (capture.MoveNext())
+                {
+                    resumeAt = now + (capture.Current is double delay ? delay : 0);
+                    return;
+                }
+                Finish(0);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+                Finish(1);
+            }
+        }
+
+        private static void Finish(int code)
+        {
+            EditorApplication.update -= Advance;
+            (capture as IDisposable)?.Dispose();
+            EditorApplication.Exit(code);
+        }
+
+        private static IEnumerator CaptureAll(string output)
+        {
+            Setup.Configure();
+            if (!ScreenshotPerformanceLesson.HasTextResources)
+            {
+                ScreenshotPerformanceLesson.ImportTextResources();
+                var importDeadline = EditorApplication.timeSinceStartup + 60;
+                while (!ScreenshotPerformanceLesson.HasTextResources)
+                {
+                    if (EditorApplication.timeSinceStartup > importDeadline)
+                        throw new TimeoutException("TMP Essentials did not finish importing.");
+                    yield return 0.25;
+                }
+            }
+            EditorSettings.enterPlayModeOptionsEnabled = true;
+            EditorSettings.enterPlayModeOptions = EnterPlayModeOptions.DisableDomainReload;
+            var shots = ScreenshotEarlyLessons.Plan().Concat(ScreenshotPerformanceLesson.Plan())
+                .Concat(ScreenshotLaterLessons.Plan());
+            var written = new List<string>();
+            foreach (var shot in shots)
+            {
+                Debug.Log($"Capturing {shot.Path}");
+                Selection.activeObject = null;
+                var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+                shot.Prepare();
+                var sceneName = shot.Path.Split('/')[0];
+                EditorSceneManager.SaveScene(scene, $"{ScreenshotScene.Generated}/{sceneName}.unity");
+
+                if (shot.Play)
+                {
+                    Random.InitState(2026);
+                    Time.captureFramerate = 60;
+                    EditorApplication.playModeStateChanged += PauseOnPlay;
+                    EditorApplication.EnterPlaymode();
+                    while (!EditorApplication.isPlaying || !EditorApplication.isPaused) yield return null;
+                    EditorApplication.playModeStateChanged -= PauseOnPlay;
+                }
+
+                var type = TypeCache.GetTypesDerivedFrom<EditorWindow>().Single(type => type.Name == shot.WindowType);
+                var window = (EditorWindow)ScriptableObject.CreateInstance(type);
+                try
+                {
+                    window.ShowUtility();
+                    window.position = new Rect(100, 120, shot.Width, shot.Height);
+                    window.Focus();
+                    window.Repaint();
+                    yield return 0.4;
+                    shot.ConfigureWindow?.Invoke(window);
+                    window.Focus();
+                    window.Repaint();
+
+                    if (shot.Play)
+                    {
+                        // Render a fixed number of frames even when importing shaders takes longer.
+                        for (var frame = 0; frame < 8; frame++)
+                        {
+                            EditorApplication.Step();
+                            yield return 0.09;
+                        }
+                    }
+
+                    window.Repaint();
+                    yield return 0.5;
+                    var file = Path.Combine(output, shot.Path);
+                    Directory.CreateDirectory(Path.GetDirectoryName(file));
+                    var captured = false;
+                    for (var attempt = 0; attempt < 5 && !captured; attempt++)
+                    {
+                        window.Repaint();
+                        yield return 0.25;
+                        captured = ScreenshotPixels.TrySave(window, shot.Width, shot.CropHeight, file);
+                    }
+                    if (!captured) throw new InvalidOperationException($"The Unity window capture is blank: {shot.Path}");
+                    written.Add(shot.Path);
+                }
+                finally
+                {
+                    shot.RestoreWindow?.Invoke();
+                    if (window) window.Close();
+                }
+
+                if (shot.Play)
+                {
+                    EditorApplication.ExitPlaymode();
+                    while (EditorApplication.isPlayingOrWillChangePlaymode) yield return null;
+                    Time.captureFramerate = 0;
+                    yield return 0.2;
+                }
+            }
+
+            File.WriteAllText(Path.Combine(output, "shots.json"),
+                "[\n  \"" + string.Join("\",\n  \"", written) + "\"\n]\n");
+        }
+
+        private static void PauseOnPlay(PlayModeStateChange state)
+        {
+            if (state == PlayModeStateChange.EnteredPlayMode) EditorApplication.isPaused = true;
+        }
+    }
+}

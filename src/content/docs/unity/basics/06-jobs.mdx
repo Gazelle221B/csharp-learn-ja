@@ -701,9 +701,18 @@ namespace CatlikeBasics.Jobs
 <Steps>
 1. **Window ▸ Package Manager** を開き、**Unity Registry** から、Burst、Mathematics、Collections が入っているか確認します(URP のプロジェクトでは、通常すでに入っています)。なければ追加します。
 2. Project ウィンドウで `FractalURP.shader` から、**Create ▸ Material** でマテリアルを作ります。
+
+   ![フラクタル用マテリアルの Inspector で、Shader が Basics/Jobs/Fractal になっていることを確認します。](../../../../assets/unity/basics/06-jobs/fractal-material.png)
+
 3. 空のゲームオブジェクト `Fractal` に `Fractal` コンポーネントを付けます。
 4. `Mesh` に Unity 標準の Sphere、`Material` に手順 2 のマテリアルを割り当てます。
+
+   ![Fractal の Inspector で、Mesh に Sphere、Material に作成したマテリアルを割り当てます。](../../../../assets/unity/basics/06-jobs/fractal-inspector.png)
+
 5. 再生します。深さを 8 まで上げて、フレームレートを確認します。
+
+   ![再生直後の Depth 4 の Game ビューでは、大きな球の先に小さな球が枝分かれします。](../../../../assets/unity/basics/06-jobs/fractal-game.png)
+
 6. Profiler(第 4 回)で、`Fractal.Update` の時間と、Job が複数のスレッドに分かれている様子を見ます。
 </Steps>
 

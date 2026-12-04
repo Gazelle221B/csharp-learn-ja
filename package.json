@@ -19,6 +19,7 @@
     "verify:ai": "node tools/verify-ai.mjs",
     "verify:nav": "node tools/verify-nav.mjs",
     "verify:unity": "node tools/verify-unity.mjs",
+    "unity:screenshots": "node tools/unity-screenshots.mjs",
     "viz:dev": "vite --config viz-dev/vite.config.ts",
     "viz:check": "node viz-dev/check.mjs",
     "check:anchors": "node tools/check-anchors.cjs"

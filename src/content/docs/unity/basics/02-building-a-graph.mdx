@@ -54,6 +54,8 @@ import { Quiz, Summary, Viz } from '../../../../components';
 
 </Steps>
 
+![Project ウィンドウの Assets > Prefabs を開き、青い立方体のアイコンで Point プレハブを見つけます。](../../../../assets/unity/basics/02-building-a-graph/point-prefab.png)
+
 :::note[Unity 6 での変更]
 原文は、画面を描く手順に従来の Built-in パイプラインを使います。この教材は URP を使います。新しいシーンも、`Basic (URP)` などの URP 用のひな形から作ります。
 :::
@@ -143,6 +145,8 @@ public class Graph : MonoBehaviour
 
 プレイして `Resolution` を変えると、点の数が変わります。ただし、`Awake` は一度しか動かないので、**プレイ中にスライダーを動かしても反映されません**。止めて変えてから、もう一度プレイします。
 
+![Graph の Inspector で、Point Prefab に Point を割り当て、Resolution のスライダーで点の数を設定します。](../../../../assets/unity/basics/02-building-a-graph/graph-settings.png)
+
 ## 色を付ける
 
 立方体の形は、小さな三角形を組み合わせたデータ（メッシュ、mesh）で表します。その表面の色や光の当たり方を計算するのが、シェーダー（shader）です。今回は、右へ行くほど赤を強くする、といった色の決め方を書きます。
@@ -173,6 +177,8 @@ public class Graph : MonoBehaviour
 4. `Point` プレハブにこのマテリアルを割り当てます。
 
 </Steps>
+
+![Point URP マテリアルの Inspector で、Shader に Graph/Point URP が選ばれていることを確かめます。](../../../../assets/unity/basics/02-building-a-graph/point-material.png)
 
 シェーダーのコードは長めですが、まずは `surfaceData.albedo` の行に注目します。`albedo` は、光の明るさを加える前の、表面の基本の色を表します。
 
@@ -429,6 +435,8 @@ public class Graph : MonoBehaviour
 - y には `Sin(π × (x + t))` を入れます。`Mathf.Sin` は、入力が増えると -1〜1 を行き来するサイン関数です。角度はラジアンで指定し、`Mathf.PI`（π）は半回転の 180 度に当たります。`Time.time` はゲーム内の経過秒数です。同じフレームでは一定なので、最初に 1 回取り出して全ての点に使います。
 
 プレイすると、波が -X 方向へ流れるグラフになります。たとえば X が 0 の点は、0 秒で高さ 0、0.5 秒で高さ 1 です。2 秒ごとに同じ動きを繰り返します。この繰り返し 1 回の長さを周期と呼びます。
+
+![Game ビューで、色の付いた立方体が横一列に並び、波の形になることを確かめます。](../../../../assets/unity/basics/02-building-a-graph/graph-game-view.png)
 
 点の数と大きさを変えて、波の見え方を比べます。各点の高さを時間とともに更新する様子も確認します。
 
