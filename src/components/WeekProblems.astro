@@ -1,15 +1,13 @@
 ---
 import { getCollection } from 'astro:content';
 import { problemId } from '../lib/course';
+import { readingOrder } from '../lib/reading-order.mjs';
 
 interface Props { week: number }
 const { week } = Astro.props;
-const problems = (await getCollection('docs', ({ id, data }) =>
+const problems = readingOrder(await getCollection('docs', ({ id, data }) =>
   id.startsWith('course/') && data.problem?.week === week && (!data.draft || import.meta.env.DEV)
-)).sort((a, b) =>
-  (a.data.sidebar.order ?? Number.MAX_VALUE) - (b.data.sidebar.order ?? Number.MAX_VALUE)
-  || a.id.localeCompare(b.id, 'ja')
-);
+));
 ---
 {problems.length ? (
   <ul class="week-problems">

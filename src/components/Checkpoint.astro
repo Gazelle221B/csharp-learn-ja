@@ -1,0 +1,12 @@
+---
+import KnowledgeMap from './KnowledgeMap.astro';
+import { checkpointNotes } from '../data/checkpoints.mjs';
+
+const { id } = Astro.locals.starlightRoute.entry;
+const lines = checkpointNotes[id]?.filter((line) => line.trim());
+---
+<section class="learn-panel map-checkpoint" id="learning-checkpoint" data-checkpoint aria-labelledby="learning-checkpoint-title">
+  <h2 id="learning-checkpoint-title"><span aria-hidden="true">🧠</span> ここまでの整理</h2>
+  {!!lines?.length && <ul class="checkpoint-notes">{lines.map((line) => <li>{line}</li>)}</ul>}
+  <KnowledgeMap currentPage={id} compact />
+</section>

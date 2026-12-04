@@ -15,6 +15,7 @@
     "check:concepts": "node tools/check-concepts.mjs",
     "verify": "node tools/verify-code.mjs",
     "verify:browser": "node tools/verify-browser.mjs",
+    "verify:progress": "node tools/verify-progress.mjs",
     "viz:dev": "vite --config viz-dev/vite.config.ts",
     "viz:check": "node viz-dev/check.mjs"
   },

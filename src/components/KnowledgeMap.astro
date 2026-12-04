@@ -1,0 +1,64 @@
+---
+import { knowledgeMap } from '../data/knowledge-map.mjs';
+import { regionDescriptions } from '../data/checkpoints.mjs';
+import { getProgressColumns } from '../lib/progress-pages';
+import { columnEntries, columnForPage, progressColumnLabels } from '../lib/progress-model.mjs';
+import { pageHref } from '../lib/page-href';
+
+interface Props { currentPage?: string; compact?: boolean; descriptions?: boolean }
+const { currentPage, compact = false, descriptions = false } = Astro.props;
+const columns = await getProgressColumns();
+const column = columnForPage(columns, currentPage ?? null) ?? 'paths';
+const ordered = [...columns[column], ...columnEntries(columns).filter(([key]) => key !== column).flatMap(([, pages]) => pages)];
+---
+<div class:list={['knowledge-map', { 'knowledge-map-compact': compact }]} data-knowledge-map data-current-page={currentPage}>
+  <p class="map-column">進み具合の表示 <strong data-map-column>{progressColumnLabels[column]}</strong></p>
+  <ol class="map-regions" role="list" aria-label="知識マップの地域">
+    {knowledgeMap.map((region, index) => {
+      const current = !!currentPage && region.nodes.some((node) => node.pages.includes(currentPage));
+      const beyond = region.nodes.every((node) => node.url);
+      const expanded = !compact || current;
+      return (
+        <li class="map-region" id={descriptions ? `map-${region.id}` : undefined} style={`--map-row: ${Math.floor(index / 2) + 1}`}
+          data-map-region={region.id} data-current={current || undefined} data-beyond={beyond || undefined}>
+          <div class="map-region-heading">
+            {expanded ? <p class="map-region-title">{region.label}</p> :
+              <a class="map-region-title" href={`${pageHref('map')}#map-${region.id}`}>{region.label}<span aria-hidden="true">→</span></a>}
+          </div>
+          {descriptions && regionDescriptions[region.id] && <p class="map-description">{regionDescriptions[region.id]}</p>}
+          {expanded && (
+            <ul class="map-places" role="list" aria-label={region.label}>
+              {region.nodes.map((node) => {
+                const here = !!currentPage && node.pages.includes(currentPage);
+                const first = ordered.find(({ id }) => node.pages.includes(id));
+                const status = node.url ? 'external' : here ? 'current' : 'unstarted';
+                return (
+                  <li>
+                    <a class="map-place" href={node.url ?? (first ? pageHref(first.id) : undefined)}
+                      data-map-pages={node.url ? undefined : node.pages.join(' ')} data-state={status}>
+                      <strong>{node.label}</strong>
+                      <small>{node.term}</small>
+                      <span class="map-status" data-map-status>
+                        <span aria-hidden="true" data-map-icon>{node.url ? '↗' : here ? '📍' : '○'}</span>
+                        {' '}<span data-map-text>{node.url ? 'サイトの外' : here ? 'いまここ' : 'まだ'}</span>
+                      </span>
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </li>
+      );
+    })}
+  </ol>
+</div>
+<script>
+  import { loadProgressColumns } from '../lib/progress-client';
+  import { connectMap } from '../lib/map-view';
+
+  void loadProgressColumns().catch(() => undefined).then((columns) => {
+    if (!columns) return;
+    for (const map of document.querySelectorAll<HTMLElement>('[data-knowledge-map]')) connectMap(map, columns);
+  });
+</script>

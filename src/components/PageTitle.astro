@@ -2,6 +2,7 @@
 import DefaultPageTitle from '@astrojs/starlight/components/PageTitle.astro';
 import { micromark } from 'micromark';
 import { problemId } from '../lib/course';
+import PageProgress from './PageProgress.astro';
 
 const { entry } = Astro.locals.starlightRoute;
 const moduleInfo = entry.data.module;
@@ -11,6 +12,7 @@ const renderInline = (text: string) =>
   micromark(text).trim().replace(/^<p>([\s\S]*)<\/p>$/, '$1');
 ---
 <DefaultPageTitle />
+<PageProgress />
 {!!tldr?.length && (
   <aside class="tldr" aria-label="30秒まとめ">
     <p class="tldr-title">⚡ 30秒まとめ</p>

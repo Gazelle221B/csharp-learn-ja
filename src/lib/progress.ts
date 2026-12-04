@@ -1,4 +1,5 @@
 export const progressKey = 'cslearn:v1';
+const lastPageKey = 'cslearn:last';
 const changeEvent = 'cslearn:progress';
 
 interface Progress {
@@ -54,9 +55,25 @@ export function resetProgress() {
   return true;
 }
 
+export function readLastPage() {
+  try {
+    return localStorage.getItem(lastPageKey);
+  } catch {
+    return null;
+  }
+}
+
+export function rememberPage(id: string) {
+  try {
+    localStorage.setItem(lastPageKey, id);
+  } catch {
+    // Progress remains readable when storage is disabled or full.
+  }
+}
+
 export function onProgressChange(update: () => void) {
   window.addEventListener(changeEvent, update);
   window.addEventListener('storage', (event) => {
-    if (event.key === progressKey || event.key === null) update();
+    if (event.key === progressKey || event.key === lastPageKey || event.key === null) update();
   });
 }

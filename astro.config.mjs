@@ -1,6 +1,7 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import { paths } from './src/lib/paths.mjs';
+import { remarkCourseCheckpoint } from './tools/remark-course-checkpoint.mjs';
 
 function keepEmptyCodeBlocks() {
   /** @param {import('mdast').Nodes} node */
@@ -17,7 +18,7 @@ export default defineConfig({
   base: '/csharp-learn-ja',
   trailingSlash: 'always',
   // Starlight's MDX v5 reads the legacy flag instead of the processor default.
-  markdown: { gfm: true, remarkPlugins: [keepEmptyCodeBlocks] },
+  markdown: { gfm: true, remarkPlugins: [keepEmptyCodeBlocks, remarkCourseCheckpoint] },
   integrations: [
     starlight({
       title: 'C# ラーニング',
@@ -26,14 +27,16 @@ export default defineConfig({
       sidebar: [
         ...[...paths.filter(({ slug }) => slug === 'course'), ...paths.filter(({ slug }) => slug !== 'course')]
           .map(({ slug, title }) => ({ label: title, items: [{ autogenerate: { directory: slug } }] })),
+        { label: '知識マップ', slug: 'map' },
         { label: 'このサイトについて', slug: 'about' },
       ],
-      customCss: ['./src/styles/site.css'],
+      customCss: ['./src/styles/site.css', './src/styles/progress-map.css'],
       routeMiddleware: './src/components/referencesRouteData.ts',
       components: {
         MarkdownContent: './src/components/MarkdownContent.astro',
         PageTitle: './src/components/PageTitle.astro',
         Footer: './src/components/Footer.astro',
+        Sidebar: './src/components/Sidebar.astro',
       },
     }),
   ],

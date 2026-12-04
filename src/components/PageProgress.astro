@@ -1,0 +1,47 @@
+---
+import { getProgressColumns } from '../lib/progress-pages';
+import { columnForPage } from '../lib/progress-model.mjs';
+import { paths } from '../lib/paths.mjs';
+
+const { entry } = Astro.locals.starlightRoute;
+const columns = await getProgressColumns();
+const column = columnForPage(columns, entry.id);
+const path = paths.find(({ slug }) => entry.id.startsWith(`${slug}/`));
+const week = entry.data.problem?.week;
+const pages = column && path ? columns[column].filter(({ id, key }) =>
+  week !== undefined ? key !== undefined && id.startsWith(`course/week${week}/`)
+    : column === 'course' ? key === undefined : id.startsWith(`${path.slug}/`)
+) : [];
+const position = `${pages.findIndex(({ id }) => id === entry.id) + 1} / ${pages.length}`;
+const caption = entry.data.problem ? `第 ${week} 週の課題 ${position}`
+  : `${path?.title} ${position} ページ目`;
+const scope = column === 'course' ? 'コース' : column === 'unity' ? 'Unity' : '全体';
+---
+{entry.id !== 'map' && entry.id !== '404' && (
+  <div class:list={['lesson-progress', { 'lesson-map-access': !column }]}
+    data-map-launcher data-page-progress={column ? entry.id : undefined} data-column={column}>
+    {column && (
+      <div class="lesson-progress-copy">
+        <p>{caption} ・ <span class="lesson-progress-percent">{scope} <span data-progress-percent>0%</span></span></p>
+        <progress aria-label={`${scope}の進み具合`} max="100" value="0"></progress>
+      </div>
+    )}
+    <button type="button" class="learn-button" data-map-open aria-haspopup="dialog">
+      <span aria-hidden="true">🗺️</span> 地図
+    </button>
+    <dialog class="map-dialog" data-map-dialog aria-labelledby="lesson-map-title">
+      <div class="map-dialog-header">
+        <h2 id="lesson-map-title">知識マップ</h2>
+        <form method="dialog">
+          <button type="submit" class="learn-button" autofocus>閉じる</button>
+        </form>
+      </div>
+      <div data-map-body class="map-dialog-body">
+        <p data-map-message role="status"></p>
+      </div>
+    </dialog>
+  </div>
+)}
+<script>
+  import '../lib/map-dialog';
+</script>
