@@ -6,6 +6,8 @@ export default defineConfig({
   site: 'https://gazelle221b.github.io',
   base: '/csharp-learn-ja',
   trailingSlash: 'always',
+  // Starlight's MDX v5 reads the legacy flag instead of the processor default.
+  markdown: { gfm: true },
   integrations: [
     starlight({
       title: 'C# ラーニング',
