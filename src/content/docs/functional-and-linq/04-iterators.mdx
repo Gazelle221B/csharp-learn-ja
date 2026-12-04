@@ -26,22 +26,26 @@ references:
 ---
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
-配列も `List<T>` も、`foreach` で 1 つずつ取り出せます。では、自分で作ったクラスや、計算で作った値の並びも、同じ `foreach` で回せたら便利だと思いませんか。
-イテレーター(iterator)は、「値を 1 つずつ作って渡す」処理を、普通のメソッドのような書き味で書ける仕組みです。
-このモジュールでは、まず `foreach` の内側を覗き、その後 `yield return` で自作のシーケンスを作ります。LINQ の動きを理解する土台にもなります。
+配列も `List<T>` も、`foreach` で 1 つずつ取り出せます。計算で作った値も、同じように 1 つずつ渡せます。
+たとえば、5 から 1 まで数えるなら、次の値を求められるたびに 5、4、3 と渡せます。こうして値を順に渡す仕組みを、イテレーター(iterator)と呼びます。
+このモジュールでは、まず `foreach` が値を受け取る仕組みを見ます。そのあと `yield return` で、値の並び(シーケンス、sequence)を作ります。
 
 ## foreach の仕組み
 
-`foreach` で回せる型には、決まりがあります。`IEnumerable<T>` を実装していて、`GetEnumerator()` で `IEnumerator<T>` を返せることです。
+`foreach` は、並びから値を 1 つずつ取り出します。この取り出しを列挙(enumeration)と呼びます。
 
-`IEnumerator<T>` が持つのは、次の 2 つです。
+次の手書きの例では、配列を `IEnumerable<int>` として扱います。`GetEnumerator()` で、今どこまで値を読んだかを覚えておく道具を受け取ります。これを列挙子(enumerator)と呼び、ここでは `IEnumerator<int>` 型です。
+
+列挙子で値を取り出すときは、次の 2 つを使います。
 
 - `MoveNext()`: 次の要素へ進む。進めたら `true`、もう無ければ `false`
 - `Current`: 今の要素
 
 <Run src="functional-and-linq/04-iterators/foreach-inside.cs" />
 
-2 つの書き方は、同じ結果になります。`foreach` は、`GetEnumerator()` で列挙子を取り出し、`MoveNext()` が `true` の間 `Current` を読む、という繰り返しをコンパイラが書いてくれる構文です。
+どちらも `10`、`20`、`30` を順に表示します。手書きの例は、列挙子を 1 つ進めるたびに `Current` を読みます。`MoveNext()` が `false` になれば終了です。
+
+列挙子を使う `foreach` でも同じ手順で順に取り出します。配列を直接回す場合は、コンパイラが `[0]`、`[1]` のように位置を指定して取り出せます。
 
 ## yield return でイテレーターを書く
 
@@ -56,16 +60,16 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 `Range` のように、`for` ループの中で `yield return` を使えば、計算で作った値の並びを返せます。配列や `List<T>` を作ってまとめて返す必要がありません。
 
 :::note
-`yield return` を使うメソッドの戻り値は、`IEnumerable<T>`、`IEnumerator<T>`、またはそれらの非ジェネリック版に限られます。`List<T>` を返す型にはできません。
+`yield return` を使うときは、戻り値の型にも決まりがあります。`IEnumerable<T>` や `IEnumerator<T>` を使います。要素の型 `T` を指定しない版(`IEnumerable` と `IEnumerator`)も使えます。`List<T>` は指定できません。
 :::
 
 ## yield break で途中終了
 
-`yield break;` は、そこでシーケンスを終わらせます。`return` の、イテレーター版と考えてください。
+`yield break;` に達すると、次の値を渡さずに処理を終えます。たとえば次の例では、負の数が見つかったら、そこで取り出しを打ち切ります。
 
 <Run src="functional-and-linq/04-iterators/yield-break.cs" />
 
-`UntilNegative` は、負の数が来た時点で終了します。最初から負の数なら、1 つも返さない空のシーケンスです。
+`UntilNegative` は、`-1` に達するまでの `3,1,4` を返します。最初から負の数なら、1 つも返さない空のシーケンスです。
 `MultiplesOf` のように、`if` と組み合わせると、条件に合うものだけを返すフィルターが短く書けます。
 
 :::caution
@@ -78,7 +82,7 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 <Run src="functional-and-linq/04-iterators/lazy.cs" />
 
-`var seq = Numbers();` の時点では、`[開始]` は表示されません。メソッドを「呼んだ」のではなく、「実行の計画」を受け取っただけだからです。1 回目の `foreach` で初めて本体が動き、2 回目の `foreach` では**最初からもう一度**実行されます。
+`var seq = Numbers();` を実行すると、あとで値を取り出せるものが `seq` に入ります。`Numbers` の本体が動き出すのは、最初の `foreach` のときです。`[開始]` が表示されてから `1` と `2` が並びます。2 回目の `foreach` でも、同じように最初から動きます。
 
 この性質のおかげで、次のことができます。
 
@@ -88,9 +92,9 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 逆に、遅延評価には注意点もあります。同じシーケンスを何度も取り出すと、毎回計算し直しになります。この話は、LINQ のモジュールで再び出てきます。
 
-要素が必要になったときだけ処理が進む様子を見てみましょう。Where と Select を通る要素を、1 個ずつ追います。
+図では、次の要素を求められるたびに処理が進みます。`Where` で条件に合う値を選び、`Select` で別の値に変える様子を 1 個ずつ追います。
 
-<Viz id="linq-lazy-pipeline" caption="列挙で進む遅延評価のパイプライン" />
+<Viz id="linq-lazy-pipeline" caption="次の値を求められるたびに、選ぶ処理と変える処理が進む" />
 
 ## 無限シーケンス
 
@@ -98,10 +102,10 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 <Run src="functional-and-linq/04-iterators/infinite.cs" />
 
-`Fibonacci()` は、フィボナッチ数を永遠に返し続けます。使う側が `break` で止めるか、`Take(5)` のように個数を指定して取り出すことで、有限回で終わります。
+`Fibonacci()` は `0,1,1,2,3` のように、前の 2 つを足して次の数を作ります。ループに終わりがないので、使う側で取り出す個数を決めます。例では `break` で 10 個で止める方法と、`Take(5)` で先頭の 5 個だけを取る方法を試します。
 
 :::caution
-無限シーケンスを `string.Join` や `ToList()`、`Count()` に渡すと、永遠に終わらずメモリを使い果たします。必ず `break` や `Take` で取り出す個数に上限を付けてから使ってください。
+`string.Join` や `ToList()` は全要素を集めるため、終わりのない並びを渡すと結果を作り終えられません。要素を数える `Count()` も、最後まで読み進めようとします。`Take` などで先に取り出す個数を決めてから使ってください。
 :::
 
 ## 自作コレクションを foreach で回す
@@ -111,7 +115,7 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 <Run src="functional-and-linq/04-iterators/my-collection.cs" />
 
 `Shelf` は内部で `List<string>` を持ち、`GetEnumerator()` で 1 冊ずつ返します。`IEnumerable<T>` を実装したので、`string.Join` や LINQ にもそのまま渡せます。
-`System.Collections.IEnumerable.GetEnumerator()` は、古い非ジェネリック版との互換のための定型文です。そのまま書き写してかまいません。
+要素の型を指定しない古い `IEnumerable` 用にも、取り出し方を書きます。それが `System.Collections.IEnumerable.GetEnumerator()` です。ここでは、上で書いた `GetEnumerator()` を呼び、同じように本を 1 冊ずつ渡します。
 
 ## 演習
 
@@ -179,13 +183,13 @@ cherry
       q: "`foreach` の内部で、コンパイラが繰り返し呼ぶメソッドと読むプロパティの組み合わせはどれですか。",
       choices: ["`MoveNext()` と `Current`", "`Next()` と `Value`", "`GetNext()` と `Item`"],
       answer: 0,
-      explain: "`IEnumerator<T>` が持つのは `MoveNext()` と `Current` です。他の名前のメンバーは、列挙子にはありません。"
+      explain: "列挙子の `MoveNext()` で 1 つ進み、`Current` でその位置の値を読みます。手書きの例でも、この 2 つを使って `10`、`20`、`30` を表示します。"
     },
     {
       q: "`IEnumerable<int> seq = Numbers();` の行を実行した直後、`Numbers()`(`yield return` を含む)の本体はどうなっていますか。",
       choices: ["最後まで実行されている", "まだ 1 行も実行されていない", "最初の `yield return` まで実行されている"],
       answer: 1,
-      explain: "イテレーターは遅延評価で、`foreach` などで取り出し始めるまで本体は実行されません。"
+      explain: "`Numbers()` を呼んだ直後は、まだ値を取り出していません。最初の `foreach` に進んでから、本体が動いて `[開始]` が表示されます。これが遅延評価です。"
     },
     {
       q: "イテレーターメソッドの中で、シーケンスを途中で終わらせるにはどう書きますか。",
@@ -197,13 +201,13 @@ cherry
       q: "終わりのない `Fibonacci()` から先頭の 10 個を取り出すのに、適切な方法はどれですか。",
       choices: ["`Fibonacci().ToList()` の後で 10 個選ぶ", "`foreach` の中で 10 個数えて `break` する", "`Fibonacci().Count()` で個数を調べる"],
       answer: 1,
-      explain: "`ToList()` や `Count()` は全要素を必要とするので、無限シーケンスでは終わりません。`break` や `Take` で上限を付けます。"
+      explain: "10 個目を取り出したところで `break` すれば、その先は取り出しません。`ToList()` や `Count()` は最後まで読もうとするので、この並びには使えません。"
     },
     {
       q: "同じイテレーターの結果を `foreach` で 2 回取り出したとき、本体の処理はどうなりますか。",
       choices: ["1 回目の結果が再利用され、本体は 1 回しか実行されない", "2 回目は何も返ってこない", "取り出すたびに、本体が最初から実行される"],
       answer: 2,
-      explain: "イテレーターは結果を覚えず、取り出すたびに最初から実行し直します。結果を使い回したいときは `ToList()` で確定させます。"
+      explain: "2 回目の `foreach` でも、本体が最初から動きます。1 回分の結果を使い回すには、`ToList()` で取り出した値をリストに保存します。"
     }
   ]}
 />
@@ -211,7 +215,7 @@ cherry
 ## まとめ
 
 <Summary>
-- `foreach` は、`IEnumerable<T>` の `GetEnumerator()` で得た列挙子の `MoveNext()` と `Current` で動く
+- 列挙子を使う `foreach` は、`MoveNext()` で次へ進み、`Current` で値を読む
 - `yield return` を使うメソッドはイテレーターになり、値を 1 つ返すたびに一時停止して、次の要求で続きから再開する
 - `yield break` でシーケンスを途中で終わらせる。イテレーターの中で `return 値;` は使えない
 - 本体は、取り出し始めるまで実行されない(遅延評価)。取り出すたびに最初から実行し直される

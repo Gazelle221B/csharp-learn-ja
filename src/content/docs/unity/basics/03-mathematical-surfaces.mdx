@@ -39,7 +39,7 @@ import { Quiz, Summary, Viz } from '../../../../components';
 
 ### static クラスに分ける
 
-`FunctionLibrary` という `static` クラスを作ります。`static` クラスはインスタンスを作らず、メソッドを入れておくだけの入れ物です。
+波の位置を求めるメソッドを、`FunctionLibrary` クラスにまとめます。繰り返し使う処理を集めたものを、ライブラリ（library）と呼びます。`static` クラスなら、`new` で個別のインスタンスを作る必要がありません。下のように `FunctionLibrary.Wave(…)` と、クラス名から呼びます。
 
 ```csharp title="Assets/Scripts/FunctionLibrary.cs"
 using UnityEngine;
@@ -65,7 +65,7 @@ position.y = FunctionLibrary.Wave(position.x, time);
 
 ### 2 つ目の関数
 
-`MultiWave` は、波を重ねた関数です。周波数が 2 倍で振幅が半分の波を足します。
+`MultiWave` は、波を重ねた関数です。波が 1 秒間に繰り返す回数を周波数、高さの最大の振れ幅を振幅と呼びます。下の式の 2 つ目の波は、同じ距離に 2 倍の山が入り、高さは半分です。元の波の高さに、この細かい波の高さを足します。
 
 ```csharp title="Assets/Scripts/FunctionLibrary.cs"
 public static float MultiWave(float x, float t)
@@ -76,7 +76,7 @@ public static float MultiWave(float x, float t)
 }
 ```
 
-2 つの波を足すと、値の範囲が -1.5 〜 1.5 になります。最後に `2/3` を掛けて、-1 〜 1 に戻します。
+2 つの波を足した値は、-1.5 〜 1.5 の範囲に収まります。最後に `2/3` を掛けて、-1 〜 1 に収めます。
 
 ### Ripple（さざ波）
 
@@ -91,13 +91,13 @@ public static float Ripple(float x, float t)
 }
 ```
 
-`-t` なので、波は外へ向かって進みます。分母の `1 + 10d` で、遠くへ行くほど波が弱くなります。
+`Abs(x)` は符号を取り除くので、X が -0.5 でも 0.5 でも距離は 0.5 です。`-t` なので、同じ高さの山が時間とともに外へ進みます。分母の `1 + 10d` で、原点では 1、距離 1 では 11 で高さを割ります。そのため、遠くへ行くほど波が低くなります。
 
 ## デリゲートで関数を選ぶ
 
 ### 関数を値として扱う
 
-関数が 3 つに増えたので、「どれを使うか」を選びたくなります。`if` を並べてもよいのですが、**メソッドそのものを変数に入れて持ち回る**方法があります。それがデリゲート（delegate）です。
+関数が 3 つに増えたので、「どれを使うか」を選びたくなります。呼び出すメソッドを変数に登録し、その変数から呼ぶ方法があります。それがデリゲート（delegate）です。下の `functions` 配列では、0 番から `Wave`、`MultiWave`、`Ripple` を選べます。
 
 ```csharp title="Assets/Scripts/FunctionLibrary.cs"
 public static class FunctionLibrary
@@ -117,7 +117,7 @@ public static class FunctionLibrary
 
 `delegate float Function(float x, float t)` は、「float を 2 つ受け取って float を返す」メソッドの型です。この型の変数に、メソッド名（かっこなし）を代入できます。配列にも入れられます。
 
-配列を `private`（`static` だけで修飾子なし）にしているのは、外のコードが中身を書き換えられないようにするためです。
+配列に `public` を付けていないので、このクラスの外から中身を書き換えられません。このようにクラス内だけで使える状態を `private` と呼びます。
 
 `Graph` 側は、ループの外で一度だけ関数を取り出して、ループの中で呼びます。
 
@@ -145,7 +145,7 @@ public static Function GetFunction(FunctionName name)
 
 `enum` の各名前は、0 から順の整数です。`(int)name` で配列の番号に変えます。そのため、`functions` の並び順と `FunctionName` の並び順は、必ず一致させます。
 
-`Graph` の `function` フィールドを `FunctionLibrary.FunctionName` 型にすると、Inspector にドロップダウンが出ます。
+`Graph` の `function` フィールドを `FunctionLibrary.FunctionName` 型にします。すると Inspector に、名前の一覧から選ぶ欄（ドロップダウン）が出ます。
 
 ```csharp title="Assets/Scripts/Graph.cs"
 [SerializeField]
@@ -204,9 +204,9 @@ public static Vector3 Ripple(float u, float v, float t)
 }
 ```
 
-- `Wave` は、斜めに進む波です。`u + v` が波面の向きを斜めにします。
-- `MultiWave` は 3 つの波の和です。重ねた結果の最大値が 2.5 なので、`1 / 2.5` を掛けて収めます。
-- `Ripple` は、原点からの距離 `Sqrt(u * u + v * v)`（ピタゴラスの定理）を使い、同心円状の波を作ります。
+- `Wave` は、斜めに進む波です。`u + v` が同じ場所は高さも同じなので、波の山が斜めに並びます。
+- `MultiWave` は 3 つの波の和です。各波の最大の高さの合計は 2.5 です。`1 / 2.5` を掛けて、結果を -1〜1 に収めます。
+- `Ripple` は、原点からの距離 `Sqrt(u * u + v * v)` を使います。`Sqrt` は平方根を求める関数で、`Sqrt(9)` は 3 です。原点から同じ距離にある点は同じ高さなので、波の山が円形に並びます。
 
 `Vector3` を `Vector3 p;` と宣言して、`p.x`、`p.y`、`p.z` を全部代入すれば、`new Vector3(…)` を書かずに返せます。3 つ全部に代入し忘れるとコンパイルエラーになるので、安全です。
 
@@ -283,34 +283,34 @@ Y 方向に動く曲面では、色にも Z を使ったほうがきれいです
 surfaceData.albedo = saturate(input.positionWS * 0.5 + 0.5);
 ```
 
-`positionWS` は 3 成分の値なので、XYZ がそのまま RGB に対応します。
+`positionWS` は、シーン全体での X・Y・Z の位置をまとめた値です。X を赤、Y を緑、Z を青の強さに対応させます。各値が -1 なら色の強さは 0、1 なら 1 になります。
 
 ### 見やすくする
 
 点が `resolution²` 個になるので、100 × 100 なら 1 万個です。次のように設定しておくと見やすく、速くなります。
 
 - カメラを、斜め上から見下ろす位置に動かす（たとえば Position (0, 2, -3)、Rotation (35, 0, 0) あたり）。
-- `Directional Light` の向きを調整して、影の向きを見やすくする。
-- `Game` ビューの垂直同期（VSync）を、オンにする。
-- URP の設定アセット（`Assets/Settings` 内の `PC_RPAsset` など）で、`Shadows` の `Max Distance` を短くし、`Cascade Count` を 1 にする。
+- `Directional Light`（太陽のように一定方向から照らす光）の向きを調整する。
+- `Game` ビューの垂直同期（VSync）を、オンにする。画面の更新のタイミングに合わせて絵を切り替え、表示のずれを抑える。
+- URP の設定を保存したファイル（設定アセット）を選ぶ。`Assets/Settings` 内の `PC_RPAsset` などが該当する。`Shadows` の `Max Distance`（影を描く距離）を短くする。`Cascade Count`（影を描く範囲の分割数）は 1 にする。
 
 :::note[Unity 6 での変更]
-原文では、影の設定を Project Settings の `Quality` で行います。URP では、影の距離やカスケードは、**URP の設定アセット**（Render Pipeline Asset）に移っています。
+原文では、影の設定を Project Settings の `Quality` で行います。URP では、**URP の設定アセット**（Render Pipeline Asset）で調整します。影を描く距離や、範囲を分割するカスケード（cascade）の数を設定できます。分割を増やすと、カメラに近い影に細かさを割り当てられます。
 :::
 
 ## 球とトーラス
 
 ### パラメーターで曲面を描く
 
-関数が `Vector3` を返すようになったので、平面を曲げられます。`u` と `v` の 2 つのパラメーターから、立体の表面を描くのが、パラメトリックな曲面です。
+関数が `Vector3` を返すようになったので、平面を曲げられます。地球儀で横方向と縦方向の目盛りを決めると、表面の場所が 1 つ決まります。同じように、2 つの値 `u` と `v` から表面の位置を求めます。このような表し方を、パラメトリックな曲面と呼びます。
 
 ### 球（UV 球）
 
-まず `u` の方向に円を描きます。`u` が -1〜1 のとき、角度は `π * u` で、半周ずつ進みます。
+まず `u` の方向に円を描きます。`u` が -1 から 1 まで変わると、角度 `π * u` は -180 度から 180 度まで進みます。つまり、円を 1 周します。`Sin` と `Cos` を組み合わせて、円の上の位置を求めます。
 
 - 点の位置は `(sin(πu), 0, cos(πu))` で、半径 1 の円になります。
-- `v` を、高さ方向（緯度）にします。`v` が -1〜1 のとき、緯度は `π/2 * v`（-90°〜90°）です。
-- 円の半径は緯度に応じて `cos(π/2 * v)` に縮め、高さは `sin(π/2 * v)` にします。
+- `v` を、高さ方向の角度（緯度）に使います。地球の南極が -90 度、赤道が 0 度、北極が 90 度に当たります。`v` が -1〜1 のとき、角度は `π/2 * v`（-90°〜90°）です。
+- 円の半径は緯度に応じて `cos(π/2 * v)` に縮め、高さは `sin(π/2 * v)` にします。`Cos` はコサイン関数で、0 度では 1、±90 度では 0 になります。赤道では円の半径が 1、南極と北極では 0 になる計算です。
 
 ```csharp title="Assets/Scripts/FunctionLibrary.cs"
 public static Vector3 Sphere(float u, float v, float t)
@@ -325,7 +325,7 @@ public static Vector3 Sphere(float u, float v, float t)
 }
 ```
 
-`r` は球の半径で、`0.9` を中心に `±0.1` 揺れます。位置と時間を `Sin` に入れているので、球の表面が波打ちます。
+`r` は各点の、球の中心からの距離です。`0.9` を中心に `±0.1` 揺れます。位置と時間を `Sin` に入れているので、球の表面が波打ちます。見出しの UV 球は、2 方向の値 `u` と `v` から位置を求める球のことです。
 
 ### トーラス（ドーナツ形）
 
@@ -434,7 +434,7 @@ public static class FunctionLibrary
 プレイ中に、Inspector の `Function` を切り替えてみましょう。切り替えるたびに、同じ点の群れが別の形に変わります。
 
 :::note
-本サイトの確認用リポジトリでは名前空間（`namespace CatlikeBasics.MathematicalSurfaces`）で囲んでいます。本文のコードでは省いています。
+本サイトの確認用リポジトリでは、関連するクラスを名前空間にまとめています。`namespace CatlikeBasics.MathematicalSurfaces` が、そのまとまりの名前です。別の教材に同名のクラスがあっても区別できます。本文のコードでは省いています。
 :::
 
 同じ点の並びでも、位置を求める関数によって形が変わります。波・球・トーラスの曲面を見比べてみましょう。
@@ -507,10 +507,10 @@ public static Vector3 Cylinder(float u, float v, float t)
 
 <Quiz id="unity-basics-03-quiz" questions={[
   { q: "`delegate Vector3 Function(float u, float v, float t);` が表しているものはどれですか。", choices: ["`Function` という名前の変数", "float を 3 つ受け取って `Vector3` を返すメソッドの型", "`Vector3` の配列", "`Function` という名前のクラス"], answer: 1, explain: "デリゲートは、メソッドの引数と戻り値の形を決める型です。同じ形のメソッドを、この型の変数や配列に入れられます。" },
-  { q: "`using static UnityEngine.Mathf;` を書くと何ができますか。", choices: ["`Mathf` のメソッドを `Sin(x)` のように型名なしで呼べる", "`Mathf` を継承できる", "`Mathf` がインスタンスになる", "`Sin` が高速になる"], answer: 0, explain: "`using static` は、型の `static` メンバーを、型名の修飾なしで使えるようにします。速度は変わりません。" },
+  { q: "`using static UnityEngine.Mathf;` を書くと何ができますか。", choices: ["`Mathf` のメソッドを `Sin(x)` のように型名なしで呼べる", "`Mathf` を継承できる", "`Mathf` がインスタンスになる", "`Sin` が高速になる"], answer: 0, explain: "`using static` を書くと、`Mathf.Sin(x)` を `Sin(x)` と短く書けます。クラスの継承やインスタンスの作成は起こらず、計算の速度も変わりません。" },
   { q: "`functions` 配列と `FunctionName` 列挙型の並び順が一致していないと、どうなりますか。", choices: ["コンパイルエラーになる", "選んだ名前と違う関数が呼ばれる", "どの関数も動かなくなる", "Inspector に何も表示されない"], answer: 1, explain: "`(int)name` が配列の番号になるので、並び順がずれると、別の関数が呼ばれます。コンパイルエラーにはなりません。" },
   { q: "`Update` の `for` で、行が替わるときだけ `v` を計算し直す理由はどれですか。", choices: ["`v` を毎回計算すると、結果が変わるから", "同じ行の間は `v` が同じ値で、計算を減らせるから", "`v` が `static` だから", "`z` が使えないから"], answer: 1, explain: "同じ行（同じ `z`）の点は `v` が同じです。変わるときだけ計算すれば、毎回の無駄を省けます。" },
-  { q: "球の関数で、`r * Cos(0.5f * PI * v)` が表すのは何ですか。", choices: ["球の高さ", "緯度 `v` の位置にある円の半径", "球の中心", "時間による揺れ"], answer: 1, explain: "`v` が極に近いほど円が小さくなります。これを `cos(緯度)` で表しています。高さは `sin(緯度)` の `p.y` です。" }
+  { q: "球の関数で、`r * Cos(0.5f * PI * v)` が表すのは何ですか。", choices: ["球の高さ", "緯度 `v` の位置にある円の半径", "球の中心", "時間による揺れ"], answer: 1, explain: "南極や北極に近づくほど、横に切った断面の円は小さくなります。`Cos` でその半径を、`Sin` で高さの `p.y` を求めます。中心や時間を表す式ではありません。" }
 ]} />
 
 ## まとめ
@@ -518,11 +518,11 @@ public static Vector3 Cylinder(float u, float v, float t)
 <Summary>
 
 - 関連するメソッドは、`static` クラスにまとめると整理できます。
-- デリゲートは、メソッドを値として持ち回す型です。配列に入れて、番号や名前で選べます。
+- デリゲートを使うと、呼び出すメソッドを変数に登録できます。配列に入れて、番号や名前で選べます。
 - `enum` に名前を付けると、Inspector のドロップダウンで選べるようになります。配列との並び順に注意します。
 - `u`、`v`、`t` から `Vector3` を返す関数にすると、平面を曲げて、球やトーラスも描けます。
 - URP では、影の設定や見た目の調整が、Render Pipeline Asset に移っています。
 
 </Summary>
 
-次は、[パフォーマンスを測る](../04-measuring-performance/) で、フレームレートを表示し、関数の切り替えを自動化します。
+次は、[パフォーマンスを測る](../04-measuring-performance/) で、1 秒に何枚の絵を描けるか（フレームレート）を表示します。関数の切り替えも自動化します。

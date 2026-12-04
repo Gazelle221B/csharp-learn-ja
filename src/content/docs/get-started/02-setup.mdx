@@ -34,32 +34,39 @@ import { Run, Exercise, Quiz, Summary } from '../../../components';
 :::
 
 ## .NET 10 SDK をインストールする
-SDK(開発用の道具一式)を入れます。お使いの OS のタブを選んでください。
+SDK(プログラムを作るための道具一式)を入れます。Windows や macOS など、お使いの OS のタブを選んでください。
+コマンドは、パソコンに文字で伝える指示です。文字で指示を入力する画面を **ターミナル**(terminal)と呼びます。
 
 <Tabs>
 <TabItem label="Windows">
-PowerShell またはコマンドプロンプトで、Windows パッケージマネージャー(winget)を使います。
+スタートメニューから PowerShell またはコマンドプロンプトを開きます。
+`winget` は、名前を指定してソフトを入れるための道具です。このような道具を **パッケージマネージャー** と呼びます。
+次の指示を入力し、Enter キーを押して SDK を入れます。
 
 ```powershell
 winget install Microsoft.DotNet.SDK.10
 ```
 
-winget を使わない場合は、公式のダウンロードページ(https://dotnet.microsoft.com/download)からインストーラーを入手して実行します。
+`winget` の代わりに、[公式のダウンロードページ](https://dotnet.microsoft.com/download)も使えます。
+SDK を入れるためのファイル(インストーラー)を入手し、開いて画面の指示に従います。
 </TabItem>
 <TabItem label="macOS">
-Homebrew を使っている場合は、次のコマンドで入ります。
+Homebrew は、macOS でソフトを入れるための道具です。すでに使っている場合は、ターミナルで次の指示を実行します。
 
 ```bash
 brew install --cask dotnet-sdk
 ```
 
-Homebrew を使わない場合は、公式のダウンロードページ(https://dotnet.microsoft.com/download)から macOS 用のインストーラー(.pkg)を入手して実行します。
+この指示では Homebrew が現在配布している版が入ります。.NET 10 を指定して入れるには、[公式の .NET 10 ダウンロードページ](https://dotnet.microsoft.com/download/dotnet/10.0)を使います。
+macOS 用 SDK のインストーラー(末尾が `.pkg` のファイル)を開き、画面の指示に従います。
 </TabItem>
 <TabItem label="Linux">
-ディストリビューションごとのパッケージが用意されている場合は、それを使うのがいちばん手軽です。
-手順は、公式ドキュメントの「Linux に .NET をインストールする」(https://learn.microsoft.com/dotnet/core/install/linux)にディストリビューション別にまとまっています。
+Ubuntu など、普段使う道具をひとまとめにした Linux の種類を **ディストリビューション** と呼びます。
+お使いの種類向けに SDK が配布されていれば、その入れ方が手軽です。
+種類ごとの手順は、[Linux に .NET をインストールする](https://learn.microsoft.com/dotnet/core/install/linux)に載っています。
 
-どのディストリビューションでも使える方法として、Microsoft が配布しているインストールスクリプトもあります。
+Microsoft は、SDK を入れる手順をまとめたファイル(インストールスクリプト)も配布しています。
+次の 3 行で、ファイルを取得し、実行できるようにしてから動かします。
 
 ```bash
 curl -sSL https://dot.net/v1/dotnet-install.sh -o dotnet-install.sh
@@ -67,7 +74,9 @@ chmod +x dotnet-install.sh
 ./dotnet-install.sh --channel 10.0
 ```
 
-このスクリプトは既定でホームディレクトリの `.dotnet` に入れます。`DOTNET_ROOT` と `PATH` に、そのディレクトリを追加してください。
+保存先を変えなければ、自分の作業用フォルダー(ホームディレクトリ)の中に `.dotnet` ができます。
+`DOTNET_ROOT` には、.NET を入れた場所として `.dotnet` フォルダーを指定します。
+コマンドを探す場所の一覧 `PATH` にも、そのフォルダーを加えます。
 </TabItem>
 </Tabs>
 
@@ -78,22 +87,28 @@ dotnet --version
 ```
 
 `10.0.xxx` のように、10 で始まるバージョンが表示されれば成功です。
+新しい版が表示される場合は、`dotnet --list-sdks` で入っている SDK を一覧にできます。コースと同じ版が必要なら、一覧に `10.0.` で始まる番号があるか確認します。
 
 :::caution
-「`dotnet` は認識されません」「command not found」と出るときは、ターミナルを開いたままインストールしたため、古い設定のままになっていることが多いです。
-いったんターミナルを閉じて開き直してください。それでも直らないときは、`dotnet` のあるフォルダーが `PATH` に入っているかを確認します。
+「`dotnet` は認識されません」「command not found」は、`dotnet` が見つからないという意味です。
+インストール前からターミナルを開いていた場合は、設定が古いままかもしれません。
+いったん閉じて開き直します。それでも見つからなければ、`PATH` に `dotnet` のあるフォルダーが入っているか確認します。
 :::
 
 ## エディターを選ぶ
-プログラムはメモ帳でも書けますが、色分けや入力補完、エラー表示のあるエディターを使うと楽になります。
+プログラムはメモ帳でも書けます。コードを書くためのエディターなら、間違いの場所を示してくれます。
+書きかけの `Con` から `Console` などの候補を出す **入力補完** も使えます。
+コードを書く、動かす、問題を調べる道具を一つにまとめたものを、**統合開発環境**(IDE)と呼びます。
 
-- **Visual Studio Code**(無料・Windows / macOS / Linux): 拡張機能の「C# Dev Kit」を入れると、C# の補完・デバッグが使えます。軽くて、最初の 1 本に向いています。
-- **Visual Studio**(Windows、無料の Community 版あり): 機能がそろった統合開発環境です。.NET 10 を使うには、.NET 10 に対応した新しいバージョンの Visual Studio が必要です。インストール時に「.NET デスクトップ開発」などのワークロードを選びます。
+- **Visual Studio Code** は、Windows、macOS、Linux で使える無料のエディターです。「C# Dev Kit」という追加機能(拡張機能)を入れると、C# の入力補完が使えます。途中で動きを止めて原因を調べるデバッグもできます。
+- **Visual Studio**(Windows、無料の Community 版あり): 機能がそろった統合開発環境です。.NET 10 に対応した版を使います。インストール時に「.NET デスクトップ開発」など、目的に合った機能の組(ワークロード)を選びます。
 - **JetBrains Rider**: 有料(非商用は無料の場合あり)の統合開発環境です。
 
 迷ったら Visual Studio Code から始めてください。このコースのコードは、どのエディターでも同じように動きます。
 
 ## コンソールアプリを作って動かす
+ターミナルで文字を表示したり、入力を受け取ったりするプログラムを **コンソールアプリ** と呼びます。
+ここでは、`Hello, World!` と表示するコンソールアプリを作ります。
 ターミナルで、作業用のフォルダーに移動してから次のコマンドを実行します。
 
 ```bash
@@ -102,10 +117,13 @@ cd Hello
 dotnet run
 ```
 
-1 行目の `dotnet new console` が、コンソールアプリの雛形(テンプレート)を `Hello` フォルダーに作ります。
-`dotnet run` は、ビルド(コンパイル)してから実行します。画面に `Hello, World!` と出れば成功です。
+1 行目は、書き始めに使える見本(テンプレート)をもとに、必要なファイルを `Hello` フォルダーに作ります。
+`cd Hello` で、ターミナルの作業場所をそのフォルダーに移します。
+`dotnet run` は、ファイルをコンパイルして、動かせる形にそろえてから実行します。動かせる形にする作業を **ビルド**(build)と呼びます。
+画面に `Hello, World!` と出れば成功です。
 
-`Hello` フォルダーには、主に次の 2 つのファイルができています。
+1 つのアプリを作るのに使うコードと設定をまとめたものを **プロジェクト** と呼びます。
+`Hello` プロジェクトには、主に次の 2 つのファイルができています。
 
 | ファイル | 内容 |
 |---|---|
@@ -129,17 +147,17 @@ dotnet run app.cs
 ```
 
 このサイトの「実行」ボタンは、これと同じコードをブラウザの中で動かしています。
-サイトのコードをコピーして `.cs` ファイルに貼り付ければ、手元でも同じ結果になります。
+この例をコピーして `.cs` ファイルに貼り付け、上の指示で動かせば、手元でも同じ結果になります。
 
 :::tip
-1 ファイルの実行でも、プロジェクト作成のときと同じコンパイラが使われます。
-複数のファイルに分けたくなったら、そこで `dotnet new console` のプロジェクト形式に移ればよく、書き方は変わりません。
+1 ファイルでも、プロジェクトから動かすときと同じコンパイラを使います。
+コードをいくつかのファイルに分けたくなったら、`dotnet new console` でプロジェクトを用意できます。
 :::
 
 ## 演習
 環境が整っているか、ここでも確かめます。
 
-<Exercise id="gs-02-ex1" title="準備完了を表示する" starter="get-started/02-setup/ex1.starter.cs" solution="get-started/02-setup/ex1.cs" hints={["`Console.WriteLine` に渡す文字列を書き換えます。"]}>
+<Exercise id="gs-02-ex1" title="準備完了を表示する" starter="get-started/02-setup/ex1.starter.cs" solution="get-started/02-setup/ex1.cs" hints={["`Console.WriteLine` のかっこの中で、`\"` に囲まれた文字を書き換えます。"]}>
 次の 1 行を表示してください。手元の環境で `dotnet run ex1.cs` として動かしても構いません。
 
 ```text
@@ -150,8 +168,8 @@ dotnet run app.cs
 ## 知識チェック
 
 <Quiz id="gs-02-quiz" questions={[
-  { q: "インストールした SDK のバージョンを確認するコマンドはどれですか。", choices: ["dotnet --version", "dotnet new", "dotnet build"], answer: 0, explain: "`dotnet --version` が SDK のバージョンを表示します。`dotnet new` は雛形の作成、`dotnet build` はビルドです。" },
-  { q: "コンソールアプリの雛形を作るコマンドはどれですか。", choices: ["dotnet run", "dotnet new console", "dotnet install"], answer: 1, explain: "`dotnet new console` で雛形ができます。`dotnet run` は作ったものを実行するコマンドです。" },
+  { q: "インストールした SDK のバージョンを確認するコマンドはどれですか。", choices: ["dotnet --version", "dotnet new", "dotnet build"], answer: 0, explain: "`dotnet --version` は `10.0.xxx` のような番号を表示します。`dotnet new` は見本からファイルを作り、`dotnet build` はコードを動かせる形にします。" },
+  { q: "書き始めに使えるコンソールアプリのファイルを作るコマンドはどれですか。", choices: ["dotnet run", "dotnet new console", "dotnet install"], answer: 1, explain: "`dotnet new console` は見本から `Program.cs` と設定ファイルを作ります。できあがったアプリを動かすには `dotnet run` を使います。" },
   { q: "`dotnet run app.cs` について正しい説明はどれですか。", choices: [".csproj ファイルがないと実行できない", "app.cs の 1 ファイルだけで実行できる", "実行前に Visual Studio が必要になる"], answer: 1, explain: ".NET 10 では .cs ファイル 1 つだけを直接実行できます。プロジェクトファイルも Visual Studio も不要です。" },
   { q: "インストール直後に `dotnet` が認識されないとき、まず試すことはどれですか。", choices: ["パソコンを初期化する", "ターミナルを開き直す", "コードを書き直す"], answer: 1, explain: "古い環境設定のままのターミナルでは `dotnet` が見つからないことがあります。開き直すと反映されます。" },
   { q: "スマホだけで学習するとき、このサイトで足りないものはどれですか。", choices: ["コードを実行する機能", "演習の採点", "足りないものはない"], answer: 2, explain: "コードの実行も演習の採点もこのサイトの機能で行えるので、コースを進めるうえで不足はありません。" }
@@ -162,7 +180,7 @@ dotnet run app.cs
 <Summary>
 - OS に合わせて .NET 10 SDK を入れ、`dotnet --version` で確認します。
 - エディターは Visual Studio Code(C# Dev Kit)か Visual Studio が定番です。
-- `dotnet new console` で雛形を作り、`dotnet run` で実行します。
+- `dotnet new console` で見本をもとにファイルを作り、`dotnet run` で動かします。
 - .NET 10 では `dotnet run app.cs` で、1 ファイルだけのプログラムを動かせます。
 - 手元の環境がなくても、このサイトの実行機能でコースを進められます。
 </Summary>

@@ -24,7 +24,8 @@ references:
 ---
 import { Run, Exercise, Quiz, Summary } from '../../../components';
 
-`List<int>` や `Dictionary<string, int>` の山かっこの中身は、型引数(type argument)と呼ばれます。
+`List<int>` は整数を入れるリスト、`List<string>` は文字列を入れるリストです。
+この山かっこで指定する `int` や `string` を、型引数(type argument)と呼びます。
 同じ仕組みで「入れる型を後から決める」クラスやメソッドを、自分でも書けます。これがジェネリック(generics)です。
 このモジュールでは、まず「なぜ必要なのか」を確かめ、定義の書き方、制約、標準ライブラリでの使われ方まで順に学びます。
 
@@ -40,7 +41,8 @@ import { Run, Exercise, Quiz, Summary } from '../../../components';
 別の型を入れたり、別の型として取り出したりすれば、コンパイルの時点でエラーになります。
 
 型ごとに `IntBox`、`StringBox` と何種類も書く方法もありますが、同じコードのコピーが増えてしまいます。
-ジェネリックを使うと、コードを 1 つ書くだけで、型安全にあらゆる型へ対応できます。
+ジェネリックなら、箱のコードを 1 つ書いて、入れる型を使うときに決められます。
+その型と合わない使い方を実行前に見つけられることを、型安全と呼びます。
 
 ## ジェネリッククラス
 
@@ -51,10 +53,12 @@ import { Run, Exercise, Quiz, Summary } from '../../../components';
 
 使う側では `Box<int>` のように型引数を指定します。`Box<int>` と `Box<string>` は、別々の型として扱われます。
 型引数を複数取る `Pair<TFirst, TSecond>` や、`Box<List<int>>` のように入れ子にした指定もできます。
-`typeof(T)` を使うと、実際に指定された型の情報を取得できます。
+`typeof(T)` は、実際に指定された型についての情報を返します。
+この例の `typeof(T).Name` は、`int` なら `Int32`、`string` なら `String` になります。
 
 :::note
-`new(10)` のようなターゲット型の `new` は、左辺の型 `Box<int>` から型が決まるので、右辺で型引数を繰り返さずに済みます。
+`Box<int> number = new(10);` は、左辺から作る型が決まる書き方です。
+これをターゲット型の `new` と呼び、右辺で型名を繰り返さずに済みます。
 右辺に書く場合は `new Box<int>(10)` です。型引数を省略した `new Box(10)` は、通常のクラス `Box` を探してエラーになります。
 :::
 
@@ -62,9 +66,13 @@ import { Run, Exercise, Quiz, Summary } from '../../../components';
 
 メソッド単位でも型パラメーターを持てます。メソッド名の後ろに `<T>` を付けます。クラス自体はジェネリックでなくてもかまいません。
 
+次の `Swap` の `ref` は、変数そのものを渡し、メソッド内からその値を変えられる指定です。
+`Swap` の中で `left` と `right` を書き換えると、渡した変数の値も入れ替わります。
+
 <Run src="oop/08-generics/method.cs" />
 
-`Swap(ref a, ref b)` と呼ぶと、引数の型から `T` が `int` だとコンパイラが判断します。これを型推論(type inference)と呼びます。
+`Swap(ref a, ref b)` と呼ぶと、引数の型から `T` が `int` だとコンパイラが判断します。
+このように型名を省略した場所の型をコンパイラが決めることを、型推論と呼びます。
 そのため、呼び出し側は `Swap<int>(ref a, ref b)` と書かなくて済みます。
 `Last<double>([1.5, 2.5])` のように、明示的に書くこともできます。
 
@@ -78,7 +86,9 @@ import { Run, Exercise, Quiz, Summary } from '../../../components';
 
 ## 型パラメーターの制約
 
-`where` を使うと、型引数に指定できる型を制限できます。制限した分だけ、`T` に対してできる操作が増えます。
+`where` を使うと、「比べるメソッドがある型だけ」のように、使える型の条件を決められます。
+この条件を型パラメーターの制約(constraint)と呼びます。
+条件を満たす型なら持っているメソッドを、`T` 型の値に対して呼べるようになります。
 
 <Run src="oop/08-generics/constraints.cs" />
 
@@ -89,9 +99,9 @@ import { Run, Exercise, Quiz, Summary } from '../../../components';
 
 | 制約 | 意味 |
 |---|---|
-| `where T : class` | 参照型に限る |
-| `where T : struct` | 値型に限る(null 許容でないもの) |
-| `where T : new()` | 引数なしコンストラクターを持つ型に限る |
+| `where T : class` | クラスなど、同じオブジェクトを指す参照を代入する型に限る(参照型) |
+| `where T : struct` | `int` など、値をコピーして代入する型に限る(値型)。`int?` のように `null` も入る型は除く |
+| `where T : new()` | `new T()` で作れる型に限る。公開された引数なしコンストラクターがあり、抽象クラスではない |
 | `where T : 基底クラス名` | その型か、その派生クラスに限る |
 | `where T : インターフェース名` | そのインターフェースを実装する型に限る |
 
@@ -101,19 +111,26 @@ import { Run, Exercise, Quiz, Summary } from '../../../components';
 ## 標準ライブラリのジェネリック
 
 標準ライブラリのコレクションは、ほとんどがジェネリックです。
-`List<T>`、`Dictionary<TKey, TValue>`、`HashSet<T>`、デリゲートの `Func<...>` や `Action<...>`、null 許容値型の `Nullable<T>`(`int?` の正式な形)などが代表例です。
+`List<T>`、`Dictionary<TKey, TValue>`、`HashSet<T>` などが代表例です。
+ほかに、処理を変数に入れて後で呼ぶための型もあります。
+こうした型をデリゲートと呼び、`Func<...>` や `Action<...>` がその例です。
+整数に加えて「値がない」ことを表す `null` も入る `int?` は、`Nullable<int>` とも書けます。
+このような型を null 許容値型と呼びます。
 
 <Run src="oop/08-generics/stdlib.cs" />
 
 `numbers.Max()` は、ジェネリックメソッドです。配列の要素の型から `T` が推論されます。
-`Func<int, int>` は、最後の型引数が戻り値で、それより前が引数の型です。ラムダ式は、別のパスで詳しく扱います。
+`Func<int, int>` は整数を受け取り、整数を返す処理の型です。
+最後の型引数が戻り値の型、それより前が引数の型です。
+`x => x * 2` は「`x` を受け取り、2 倍にして返す処理」という意味です。
+こうした処理の書き方をラムダ式と呼び、後のパスで詳しく学びます。
 
 ジェネリックを自作する機会は、日常のコードではそれほど多くありません。
 まずは、標準ライブラリのジェネリックを型引数付きで正しく使えること、エラーの内容を読めることを目標にしてください。
 
 ## 演習
 
-<Exercise id="oop08-ex1" title="ジェネリックな箱にする" starter="oop/08-generics/ex1.starter.cs" solution="oop/08-generics/ex1.cs" hints={["class Box<T>(T value) のように、クラス名とプライマリコンストラクターの両方で T を使います。", "Value の型も T にします。object のままでは Box<int> を作れません。"]}>
+<Exercise id="oop08-ex1" title="ジェネリックな箱にする" starter="oop/08-generics/ex1.starter.cs" solution="oop/08-generics/ex1.cs" hints={["class Box<T>(T value) のように、クラス名とプライマリコンストラクターの両方で T を使います。", "Value の型も T にすると、取り出した値を指定した型のまま使えます。"]}>
 `Box` を `Box<T>` に書き換え、`Box<int>` と `Box<string>` の両方で動かして、次のように表示してください。
 
 ```text

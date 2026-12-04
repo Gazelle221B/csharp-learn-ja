@@ -24,11 +24,11 @@ references:
 ---
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
-前のモジュールの `Task<T>` が返せるのは、値 1 つです。では、「ニュースが届くたびに 1 件ずつ」のように、値が時間をおいて次々に届く場合はどうするのでしょうか。また、時間がかかる処理を、ユーザーが「やめる」と言ったときに止めるには。このモジュールでは、非同期ストリームとキャンセルを学びます。
+`Task<T>` は、完了したときに `T` の値を 1 つ返します。では、ニュースのように、時間をおいて届く値を 1 件ずつ受け取るにはどうするのでしょうか。途中でユーザーが「やめる」と言ったときに、止める方法も必要です。このモジュールでは、順次受け取る方法と中止を依頼する方法を学びます。
 
 ## 非同期ストリームとは
 
-同期のイテレーター(`IEnumerable<T>` と `yield return`)は、値を 1 つずつ作って返す仕組みでした。**非同期ストリーム** は、その非同期版です。値を 1 つ作るたびに待ちが入ってもよく、型は `IAsyncEnumerable<T>` を使います。
+イテレーター(`IEnumerable<T>` と `yield return`)は、値を 1 つずつ返す仕組みでした。次の値を受け取るまでに時間がかかる場合は、その間、スレッドを止めずに待てます。こうして値を順に受け取る仕組みを **非同期ストリーム** と呼びます。型は `IAsyncEnumerable<T>` です。
 
 | | 同期 | 非同期 |
 |---|---|---|
@@ -36,7 +36,7 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 | 作る側 | `yield return` | `async` + `yield return` |
 | 使う側 | `foreach` | `await foreach` |
 
-作る側は、`async` メソッドの中で `await` と `yield return` を両方書けます。
+作る側は、`async` メソッドの中で `await` と `yield return` を両方書けます。このように、待ちを挟みながら値を返すメソッドを **非同期イテレーター** と呼びます。次の例は、10 ミリ秒待つたびに、数を 1 つ返します。
 
 ```csharp
 async IAsyncEnumerable<int> CountdownAsync(int from)
@@ -75,7 +75,7 @@ await foreach (int n in CountdownAsync(3))
 - `CancellationTokenSource`: キャンセルを **依頼する側** が持つ。`Cancel()` を呼ぶ。
 - `CancellationToken`: キャンセルの依頼を **受け取る側** に渡す。`cts.Token` で取り出す。
 
-.NET のキャンセルは **協調的** です。依頼しても、処理が強制的に止められるわけではありません。処理を書く側が、区切りのよい場所で `token` を確認して、自分で止まります。
+処理を書く側が、区切りのよい場所で `token` を確認して、自分で止まります。依頼する側と、依頼を確認する側が協力するため、**協調的キャンセル** と呼びます。
 
 確認の方法は 2 つです。
 
@@ -84,33 +84,33 @@ token.ThrowIfCancellationRequested();   // 依頼されていたら OperationCan
 if (token.IsCancellationRequested) { /* 後片付けをして return など */ }
 ```
 
-通常は前者を使います。例外で上へ伝わるので、呼び出し側は `try` / `catch` で受けるだけです。次の例では、3 歩目の中でキャンセルを依頼しています(本物のアプリでは、ボタンのクリックなどが依頼します)。
+前者は、依頼を受けたことを `OperationCanceledException` で知らせます。呼び出し側は、この例外を `try` / `catch` で受け取ります。次の例では、3 歩目でキャンセルを依頼しています。実際のアプリでは、ボタンを押したときなどに依頼します。
 
 <Run src="async-and-resources/03-async-streams-and-cancellation/cancel-basic.cs" />
 
 3 歩目までは進み、4 歩目の頭で `ThrowIfCancellationRequested` が例外を投げています。依頼した直後ではなく、**次に確認したとき** に止まる点に注意してください。
 
 :::caution
-`OperationCanceledException` は、エラーではなく「依頼どおりに止まった」という正常な結果として扱います。ログにエラーとして出したり、他の例外と一緒に握りつぶしたりしないようにしてください。`catch (Exception)` のように広く受けると、キャンセルとエラーの区別が付かなくなります。
+依頼した処理の `OperationCanceledException` は、「依頼どおりに止まった」と扱います。実行の記録(ログ)にも、失敗とは分けて残します。`catch (Exception)` でまとめて受けて何もしないと、中止と失敗を見分けられません。
 :::
 
-`CancellationTokenSource` も `IDisposable` です。前のモジュールで学んだ `using` 宣言で破棄します(コードの `using var cts = ...` がそれです)。
+`CancellationTokenSource` も `IDisposable` です。例の `using var cts = ...` は、使い終えたときに後片付けする[using 宣言](../01-dispose-and-using/)です。
 
-キャンセルの要求が、トークンを通じて各処理へ伝わる流れを見てみましょう。要求を受けた処理が確認して止まるまでを追います。
+キャンセルの依頼は、各処理に渡した `CancellationToken`(トークン)で確認できます。次の図で、各処理が依頼に気づいて止まるまでを追います。
 
-<Viz id="cancellation-flow" caption="キャンセル要求と各非同期処理への伝達" />
+<Viz id="cancellation-flow" caption="Cancel で中止を依頼し、各処理がトークンを確認して止まるまで" />
 
 ## タイムアウトを作る
 
 「何秒たっても終わらなければやめる」というタイムアウトは、`CancelAfter` で作れます。指定した時間がたつと、自動的に `Cancel()` が呼ばれます。
 
-`Task.Delay` や、標準ライブラリの多くの非同期メソッドは、`CancellationToken` を受け取り、依頼されると `OperationCanceledException`(の派生の `TaskCanceledException`)を投げて止まります。
+`Task.Delay` など、多くの非同期メソッドには `CancellationToken` を渡せます。キャンセルされると、`OperationCanceledException` を投げて止まります。`Task.Delay` では、それを継承した `TaskCanceledException` を投げます。
 
 <Run src="async-and-resources/03-async-streams-and-cancellation/cancel-delay.cs" />
 
-前半の `Task.Delay(Timeout.Infinite, token)` は、本来は終わらない待ちです。トークンが取り消されたことで、30 ミリ秒後に中断されました。実際のコードでは、通信などの待ちを行うメソッドに `token` を渡します。
+前半の `Task.Delay(Timeout.Infinite, token)` は、本来は終わらない待ちです。`CancelAfter` で指定した時間がたつと、中止の依頼で待ちが終わります。この例では `TimeSpan.FromMilliseconds(30)` で 30 ミリ秒を指定しています。通信などを待つときも、そのメソッドに `token` を渡します。
 
-後半では、すでに取り消されたトークンで始めると、待たずに `Canceled` 状態の `Task` が返っています。
+後半は、すでに中止を依頼したトークンを渡す例です。`Task` は待たずに、キャンセル済みを表す `Canceled` 状態になります。
 
 自分で書く `async` メソッドでも、次の 2 つを心がけます。
 
@@ -121,9 +121,9 @@ if (token.IsCancellationRequested) { /* 後片付けをして return など */ }
 
 ## 非同期ストリームをキャンセルする
 
-終わりのない非同期ストリームは、使う側が止めない限り流れ続けます。この場合も `CancellationToken` で止めます。
+終わりのない非同期ストリームも、`CancellationToken` で止められます。使う側が次の値を求めるたびに、作る側が中止の依頼を確認するように書きます。
 
-使う側は、`WithCancellation` でトークンを渡せます。作る側は、引数に `[EnumeratorCancellation]` 属性を付けると、`WithCancellation` で渡されたトークンがその引数に届きます。
+使う側は、`WithCancellation` でトークンを渡せます。作る側では、トークンを受け取る引数の前に `[EnumeratorCancellation]` を書きます。こうした、コードに追加の情報を付ける目印を **属性** と呼びます。この属性があると、`WithCancellation` のトークンをその引数で受け取れます。
 
 <Run src="async-and-resources/03-async-streams-and-cancellation/stream-cancel.cs" />
 
@@ -135,9 +135,13 @@ if (token.IsCancellationRequested) { /* 後片付けをして return など */ }
 
 ## 非同期に破棄する: await using
 
-前のモジュールで学んだ `Dispose` は同期のメソッドです。破棄のときに、書き込み中のデータを送り切るなど、**待ちが必要な後片付け** がある場合は、`IAsyncDisposable` を実装して、`DisposeAsync` に書きます。使う側は、`using` の前に `await` を付けます。
+`Dispose` を呼ぶと、後片付けが終わるまで次の行へ進みません。データを送り切るなど、**待ちが必要な後片付け** もあります。その待ち時間にスレッドを止めずに済むのが、非同期の破棄です。
+
+この場合は `IAsyncDisposable` を実装し、`DisposeAsync` に後片付けを書きます。使う側は、`using` の前に `await` を付けます。次の例では、「S1: 後片付け完了」が出てから S2 が始まります。
 
 <Run src="async-and-resources/03-async-streams-and-cancellation/await-using.cs" />
+
+`DisposeAsync` が返す `ValueTask` も、完了を待つための型です。使う側は `Task` と同じように `await` できます。
 
 `using` 文と同じく、ブロックを抜けるとき(宣言の場合はスコープの終わり)に、`DisposeAsync` が呼ばれて `await` されます。ネットワークやファイルを扱う標準ライブラリの型には、`IDisposable` と `IAsyncDisposable` の両方を実装しているものも多くあります。
 
@@ -217,19 +221,19 @@ if (token.IsCancellationRequested) { /* 後片付けをして return など */ }
       q: "非同期ストリームを返すメソッドの戻り値の型はどれですか。",
       choices: ["`Task<IEnumerable<T>>`", "`IAsyncEnumerable<T>`", "`IEnumerable<Task<T>>`"],
       answer: 1,
-      explain: "`async` と `yield return` を組み合わせたメソッドは `IAsyncEnumerable<T>` を返します。`Task<IEnumerable<T>>` は「全部そろってからまとめて返す」型で、1 件ずつ受け取れません。"
+      explain: "`IAsyncEnumerable<T>` は、次の値を待ちながら 1 件ずつ受け取れます。`Task<IEnumerable<T>>` は、並びそのものを受け取るまで待ちます。`IEnumerable<Task<T>>` は、値ごとの `Task` を並べたものです。"
     },
     {
       q: "`CancellationTokenSource.Cancel()` を呼ぶと、実行中の処理はどうなりますか。",
       choices: ["その場で強制終了される", "処理側が `token` を確認したときに、止まれる", "何も起きず、新しい処理だけに影響する"],
       answer: 1,
-      explain: "キャンセルは協調的で、強制終了ではありません。`ThrowIfCancellationRequested` や、`token` を受け取る `Task.Delay` などが確認して初めて止まります。"
+      explain: "処理側が `token` を確認して、中止の依頼に気づいたときに止まります。実行中の処理にも依頼は届きます。`Task.Delay` なども、渡された `token` で依頼を確認します。"
     },
     {
       q: "キャンセルされたときに投げられる例外の型はどれですか。",
       choices: ["`TimeoutException`", "`InvalidOperationException`", "`OperationCanceledException`"],
       answer: 2,
-      explain: "`Task.Delay` なら派生の `TaskCanceledException` ですが、基底の `OperationCanceledException` で受けられます。`TimeoutException` は、キャンセルとは別の例外です。"
+      explain: "`Task.Delay` が投げるのは `TaskCanceledException` です。この例外は `OperationCanceledException` を継承しています。そのため、どちらの型でも `catch` で受け取れます。`TimeoutException` は別の例外です。"
     },
     {
       q: "「30 秒たっても終わらなければキャンセルする」を作るのに適した書き方はどれですか。",

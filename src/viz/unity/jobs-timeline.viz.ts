@@ -7,29 +7,29 @@ const WORKER_COUNTS = [2, 4, 6] as const;
 const STEPS: readonly VizStep[] = [
   {
     title: 'メインスレッドだけで計算する限界',
-    body: '通常の Update() はメインスレッド 1 本で全パーツを順番に更新します。フラクタルのように要素が増えると、1 フレームの処理時間が伸びて 60 FPS（16.6 ms）に収まりにくくなります。',
+    body: '通常の Update() は、主な処理の流れであるメインスレッドで動きます。ここでは全パーツを順番に更新しています。部品が増えると、画面 1 回分（1 フレーム）の計算時間も増えます。毎秒 60 回の表示（60 FPS）には、約 16.6 ms 以内が目安です。',
   },
   {
     title: 'Job System でワーカースレッドへ分割する',
-    body: 'IJobFor と ScheduleParallel を使うと、配列の更新を複数のワーカースレッドへ分配できます。メインスレッドはジョブを予約したあと、Complete() で合流します。',
+    body: 'IJobFor と ScheduleParallel で、配列の更新を分担させます。仕事を受け持つ別の処理の流れを、ワーカースレッドと呼びます。メインスレッドはジョブを予約し、Complete() で完了を待ちます。',
   },
   {
     title: 'ワーカー数とフレーム時間の短縮',
-    body: '複数の CPU コアが同時に同じレベルのパーツを計算するため、待ち時間が大きく短くなります。上のボタンでワーカー数（2・4・6）を切り替えて時間軸の差を比べられます。',
+    body: '同じ段のパーツの計算を複数の CPU コアで分担すると、時間を短くできます。上のボタンでワーカー数（2・4・6）を切り替えて比べましょう。図の時間は仕組みを示す仮の値で、実際の速さは処理や機器によって変わります。',
   },
   {
     title: 'メモリの並び: AoS と SoA の違い',
-    body: '構造体に位置・回転・速度をまとめた配列（AoS）では、位置だけ読むときも不要な項目がキャッシュに混ざります。項目ごとに配列を分ける（SoA）と必要なデータが連続し、キャッシュ効率が上がります。',
+    body: '位置・回転・速度を部品ごとにまとめて並べる形を AoS と呼びます。位置だけを並べた配列など、項目ごとに分ける形が SoA です。CPU は近くのデータも、手元の速い置き場（キャッシュ）に読み込みます。位置だけ計算するなら、SoA は 1 回で多くの位置を読み込めます。',
   },
   {
     title: '並列ジョブ × 連続メモリ（NativeArray + Burst）',
-    body: 'Unity の Jobs 編では、データを NativeArray などの連続配列（SoA 寄り）に揃え、Burst 最適化された並列ジョブで処理します。時間軸とメモリ図の両方を見比べてみましょう。',
+    body: 'NativeArray は、ジョブで使うデータを並べて保存する配列です。部品の構造体を入れれば AoS、項目別の配列に分ければ SoA にできます。Burst は、ジョブのコードを CPU が速く実行できる形に変換する道具です。処理の分担とデータの並べ方を、2 つの図で見比べましょう。',
   },
 ];
 
 const title = 'Job System の並列時間軸と AoS / SoA メモリ配置';
 const summary =
-  'メインスレッド単独実行とワーカースレッドへの並列ジョブ分割の時間軸（ガントチャート）を比較し、さらに AoS と SoA のメモリ配列の違いを解説する図解。';
+  '1 本の処理で順に計算する場合と、複数で分担する場合の時間を棒で比べます。部品ごとに並べる AoS と、項目ごとに並べる SoA も見比べます。';
 
 function mount(el: HTMLElement, ctx: VizContext): () => void {
   let stepIndex = 0;
@@ -111,8 +111,8 @@ function mount(el: HTMLElement, ctx: VizContext): () => void {
     chipJob.textContent = `Jobs (${workerCount} ワーカー): 約 ${jobMs.toFixed(1)} ms（約 ${speedup.toFixed(1)} 倍高速・概念モデル）`;
     chipMemory.textContent =
       stepIndex >= 3
-        ? 'メモリ配置: SoA（NativeArray 連続配置）でキャッシュ効率向上'
-        : '同期点: ScheduleParallel → 並列実行 → Complete()';
+        ? 'SoA：位置だけ並べて、まとめて読み込む'
+        : 'ScheduleParallel で予約 → 分担して実行 → Complete() で完了待ち';
   }
 
   function buildTimelineSection(
@@ -242,8 +242,8 @@ function mount(el: HTMLElement, ctx: VizContext): () => void {
       `<line data-playhead="1" x1="${headX.toFixed(1)}" y1="${axisY}" x2="${headX.toFixed(1)}" y2="${y0 + boxH - 18}" stroke="${palette.amber}" stroke-width="2" />`,
     );
     const legendText = narrow
-      ? '青: Schedule / 緑: 並列Job / 紫: Complete'
-      : '青: ScheduleParallel / 緑: 並列 Job 実行 / 紫: Complete() 同期';
+      ? '青: 予約 / 緑: 分担した計算 / 紫: 完了待ち'
+      : '青: ScheduleParallel で予約 / 緑: 分担した計算 / 紫: Complete() で完了待ち';
     parts.push(
       `<text x="${x0 + 12}" y="${y0 + boxH - 5}" font-size="12" fill="${palette.muted}">${legendText}</text>`,
     );
@@ -302,8 +302,8 @@ function mount(el: HTMLElement, ctx: VizContext): () => void {
 
     const drawSoA = (sx: number, sy: number, sw: number) => {
       const soaLabel = narrow
-        ? 'SoA（NativeArray）: Pos が連続配置'
-        : 'SoA（配列の構造体 / NativeArray）: Pos が連続配置';
+        ? 'SoA（項目別の配列）: Pos が並ぶ'
+        : 'SoA（項目別の配列）: 位置 Pos だけが並ぶ';
       parts.push(
         `<text x="${sx}" y="${sy}" font-size="12" font-weight="700" fill="${palette.teal}">${soaLabel}</text>`,
       );

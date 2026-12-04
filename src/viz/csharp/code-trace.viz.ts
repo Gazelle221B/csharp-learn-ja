@@ -2,7 +2,7 @@ import type { VizModule } from '../index';
 import { mountPlayer } from '../_lib/player';
 
 const title = 'コードを1段階ずつ追う';
-const summary = '実行中の行、変数の値、追加された出力を、指定された手順に沿って確認します。';
+const summary = '処理が進む順にコードを追い、変数の値がどう変わり、何が画面に表示されるかを見ます。';
 interface TraceStep {
   line: number;
   vars: Record<string, unknown>;
@@ -12,13 +12,13 @@ interface TraceStep {
 const exampleCode = 'int sum = 0;\nfor (int i = 1; i <= 3; i++)\n{\n    sum += i;\n}\nConsole.WriteLine(sum);';
 const exampleSteps: TraceStep[] = [
   { line: 1, vars: { sum: 0 }, note: '合計を入れる変数 sum を用意し、0 で始めます。まだ数は足していません。' },
-  { line: 2, vars: { sum: 0, i: 1 }, note: 'i を 1 で始め、i <= 3 を確かめます。条件は true なので、繰り返しの本体へ進みます。' },
+  { line: 2, vars: { sum: 0, i: 1 }, note: 'i を 1 で始め、i <= 3 を確かめます。条件は true なので、for の { } の中へ進みます。' },
   { line: 4, vars: { sum: 1, i: 1 }, note: 'sum に i の値 1 を足します。sum += i は sum = sum + i と同じ意味で、合計は 1 になります。' },
-  { line: 2, vars: { sum: 1, i: 2 }, note: 'i++ で i を 2 に増やし、条件を再び確かめます。2 <= 3 は true なので、もう一度本体を実行します。' },
+  { line: 2, vars: { sum: 1, i: 2 }, note: 'i++ で i を 2 に増やし、条件を再び確かめます。2 <= 3 は true なので、もう一度 { } の中を実行します。' },
   { line: 4, vars: { sum: 3, i: 2 }, note: '現在の sum は 1、i は 2 です。2 を足すと、合計は 3 になります。' },
   { line: 2, vars: { sum: 3, i: 3 }, note: 'i を 3 に増やします。3 <= 3 も true なので、最後の加算へ進みます。' },
   { line: 4, vars: { sum: 6, i: 3 }, note: 'sum に 3 を足して、合計は 6 になりました。繰り返すたびに、前の合計が次の計算へ引き継がれます。' },
-  { line: 2, vars: { sum: 6, i: 4 }, note: 'i を 4 に増やすと、4 <= 3 は false になります。for の本体へは進まず、繰り返しを終えます。' },
+  { line: 2, vars: { sum: 6, i: 4 }, note: 'i を 4 に増やすと、4 <= 3 は false になります。繰り返しを終えて、for の { } の次に進みます。' },
   { line: 6, vars: { sum: 6 }, out: '6\n', note: '合計 6 を表示します。for の中で宣言した i は、その外側からは使えません。' },
 ];
 
@@ -46,7 +46,7 @@ export default {
     const code = customCode ? props.code as string : props.src === undefined ? exampleCode : '';
     const suppliedSteps = readSteps(props.steps);
     const steps = suppliedSteps.length > 0 ? suppliedSteps : customCode || props.src !== undefined
-      ? [{ line: 1, vars: {}, note: 'このコードの steps を指定すると、実行する行と変数の変化を1段階ずつ確認できます。図解は指定された手順を表示します。' }]
+      ? [{ line: 1, vars: {}, note: 'このコードを追うための手順がありません。手順（steps）を指定すると、実行する行や変数の値を段階ごとに表示できます。' }]
       : exampleSteps;
     return mountPlayer(el, ctx, {
       title, summary,
@@ -74,7 +74,7 @@ export default {
         stage.append(heading, source);
         if (!code) {
           const missing = document.createElement('p');
-          missing.textContent = 'コードが渡されていません。Viz の src から読み込んだ code、または code 文字列を指定してください。';
+          missing.textContent = '表示するコードがありません。図解の src でファイルを指定するか、code にコードを書いてください。';
           stage.append(missing);
         } else if (step.line < 1 || step.line > lines.length) {
           const invalid = document.createElement('p');

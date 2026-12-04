@@ -29,27 +29,27 @@ references:
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 「このリストから 60 点以上だけを取り出して、点数の高い順に並べたい」。こうした処理を `for` と `if` と一時的なリストで書くと、数行から十数行になります。
-LINQ(Language Integrated Query、リンク)は、これを 1 本のメソッドの連なりで書ける仕組みです。実体は、`IEnumerable<T>` に足された拡張メソッドの集まりで、そこにラムダ式を渡して使います。
+たとえば `scores.Where(n => n >= 60)` と書くと、60 点以上の点数を選べます。`Where` に並べ替えのメソッドをつなげて、選んだ点数を並べられます。こうしたデータ処理を C# の中で書く仕組みを、LINQ(Language Integrated Query、リンク)と呼びます。ここでは、配列やリストに使える[拡張メソッド](../03-extension-methods/)を学びます。
 このモジュールでは、日常で一番よく使うメソッドを、1 つずつ動かして確かめます。
 
 :::note
-LINQ を使うには `System.Linq` の名前空間が必要ですが、最近のコンソールアプリでは暗黙の `using` で自動的に取り込まれます。このサイトのコードも、何も書かずに使えます。
+ここで使うメソッドは `System.Linq` にあります。このサイトでは[暗黙の using](../../oop/09-namespaces/) の設定で、`using System.Linq;` が自動で補われます。
 :::
 
 ## Where と Select
 
-`Where` は条件に合う要素だけを残し、`Select` は 1 つずつ別の値に変換します。どちらも元のコレクションは変更せず、新しいシーケンスを返します。
+`Where` は条件に合う要素だけを選びます。`Select` は元の要素から 1 つずつ結果の値を作ります。どちらも結果を別の並び(シーケンス)として返します。例では、元の配列の中身はそのままです。
 
 <Run src="functional-and-linq/05-linq-basics/where-select.cs" />
 
-`Where` に渡すのは、「要素を受け取って `bool` を返す」ラムダ式です。`Select` には「要素を受け取って別の値を返す」ラムダ式を渡します。
+`Where(n => n >= 10)` は、10 以上の数を選ぶので `12,21,16` と表示されます。`Select(n => n * 2)` は、各要素を 2 倍するので、元の先頭の 5 は出力では 10 になります。
 2 つは `.` でつなげて書けます。`numbers.Where(...).Select(...)` は、「偶数だけを選び、それを文字列に変換する」と、左から順に読めます。
 
 `Select` は、オブジェクトから一部のプロパティだけを取り出すのによく使います。例の `products.Select(p => p.Name)` は、商品の名前だけの並びを作ります。
 
 ## 並べ替え: OrderBy と ThenBy
 
-`OrderBy` は昇順、`OrderByDescending` は降順で並べ替えます。並べ替えの基準は、「要素から比較する値を取り出すラムダ式」で渡します。
+`OrderBy` は小さい順(昇順)、`OrderByDescending` は大きい順(降順)で並べ替えます。`p => p.Age` を渡すと、年齢を比べて並べます。比べる値をキー(key)と呼びます。
 
 <Run src="functional-and-linq/05-linq-basics/order.cs" />
 
@@ -58,35 +58,35 @@ LINQ を使うには `System.Linq` の名前空間が必要ですが、最近の
 覚えておいてほしい点が 2 つあります。
 
 - 元の配列(`people`)は並べ替わりません。結果は新しいシーケンスで返ります
-- `OrderBy` は**安定**です。基準が同じ要素は、元の順序のまま並びます
+- 年齢だけを `OrderBy` で並べると、同い年の鈴木と田中は元と同じ順番です。同じキーの順番が保たれることを、安定した並べ替え(stable sort)と呼びます
 
 :::caution
-`OrderBy(...).OrderBy(...)` のように `OrderBy` を 2 回つなげると、2 回目の基準だけで並べ直され、1 回目の基準は効きません。第 2 のキーは、必ず `ThenBy` で指定してください。
+`OrderBy` を 2 回つなげると、2 回目に指定したキーが先に比べられます。年齢を先に比べ、同じ年齢のときだけ名前を比べるなら、`OrderBy` のあとに `ThenBy` を使います。
 :::
 
 ## 要素の検索と判定
 
-先頭の要素や条件に合う最初の要素は `First`、見つからないときの扱いが違う `FirstOrDefault` で取り出します。条件を満たすかどうかの判定には `Any` と `All` を使います。
+`First` と `FirstOrDefault` は、先頭の要素を取り出すメソッドです。条件を書けば、最初に条件に合う要素を取り出します。見つからない場合に、例外にするか、代わりの値を返すかが違います。
 
 <Run src="functional-and-linq/05-linq-basics/elements.cs" />
 
 実行結果から、次のことが分かります。
 
 - `First(条件)` は、条件に合う最初の要素を返す。1 つも無いと `InvalidOperationException`
-- `FirstOrDefault(条件)` は、見つからなければ既定値を返す。`int` なら 0、参照型なら `null`
+- `FirstOrDefault(条件)` は、見つからなければ型ごとに決まった値(既定値)を返す。`int` なら 0、`string` などの[参照型](../../types/01-value-and-reference/)なら `null`
 - `FirstOrDefault(条件, 既定値)` なら、見つからないときの値を自分で決められる
 - `Any(条件)` は「1 つでも満たすか」、`All(条件)` は「すべて満たすか」
 - 条件なしの `Any()` は、「空でないか」を調べる
 
 :::caution
-`FirstOrDefault` が返す `0` は、「見つからなかった」のか、「本当に 0 だった」のか区別できません。参照型の戻り値は `null` かどうかを必ず確認し、値型で区別が必要なときは、既定値を指定するか `Any` で先に調べてください。
+`FirstOrDefault` が返した 0 は、検索結果が 0 の場合も、見つからなかった場合もあります。見分けるには、たとえば -1 のようにデータにない値を既定値に指定します。`Any` で先に調べる方法もあります。参照型の値を使う前は、`null` かどうかを確かめます。
 :::
 
-同じ仲間に、ちょうど 1 つだけを期待する `Single`/`SingleOrDefault`、最後の要素の `Last`/`LastOrDefault` があります。名前から使い方を想像できると思います。
+結果が 2 つ以上なら例外にしたいときは `Single` や `SingleOrDefault` が使えます。最後の要素を取り出す場合は、`Last` や `LastOrDefault` を使います。
 
 ## 集計: Count、Sum、Average、Max、Min
 
-要素の個数や合計は、集計メソッドで求めます。数値以外の要素には、値を取り出すラムダ式を渡します。
+要素の個数、合計、平均などを求めることを集計と呼びます。たとえば、買い物かごの商品代を合計するには、商品名に加えて記録した単価と個数を使います。
 
 <Run src="functional-and-linq/05-linq-basics/aggregate.cs" />
 
@@ -94,9 +94,9 @@ LINQ を使うには `System.Linq` の名前空間が必要ですが、最近の
 - `Sum(i => i.Price * i.Quantity)` のように、計算式をラムダ式で渡せる
 - `Average` は平均。`int` の並びでも、結果は `double`
 - `Max`、`Min` は最大値と最小値
-- 値ではなく「最大の要素そのもの」がほしいときは `MaxBy`、`MinBy`
+- `MaxBy` と `MinBy` は、比べた値に対応する要素を返す。たとえば `Max` で最高単価を求めると 400、`MaxBy` でその商品を探すと「ぶどう」が得られる
 
-空のシーケンスでは、`Sum` は 0 になりますが、`Max` と `Average` は `InvalidOperationException` になります。要素が空かもしれないときは、先に `Any()` で調べてください。
+例の空の `int` 配列では、`Sum` は 0 を返します。`Max` と `Average` は例外になります。例外の名前は `InvalidOperationException` です。必要なら先に `Any()` で要素があるか調べます。
 
 ## ToList、Distinct、Take、Skip
 
@@ -104,28 +104,28 @@ LINQ を使うには `System.Linq` の名前空間が必要ですが、最近の
 
 <Run src="functional-and-linq/05-linq-basics/convert-slice.cs" />
 
-- `Distinct()`: 重複を除く。最初に現れた順が保たれる
+- `Distinct()`: 同じ値を 1 つにする。順番も指定したいときは `OrderBy` をつなげる
 - `Take(n)`: 先頭の n 個。`Skip(n)`: 先頭の n 個を飛ばした残り
 - `Skip((page - 1) * pageSize).Take(pageSize)`: ページ分けの定番の書き方
 - `ToList()`: `List<T>` に変換。`ToArray()`: 配列に変換
 
-`Where` や `Select` の結果は `IEnumerable<T>` であり、`Add` はできません。要素を足したり、`Count` プロパティや添字 `[ ]` で読んだりしたいときは、`ToList()` や `ToArray()` で変換します。
+`Where` や `Select` の結果は、`IEnumerable<T>` として順に取り出せます。`Add` で値を足したいなら、`ToList()` でリストにします。`[0]` のように位置を指定して読みたいときは、リストか配列にします。
 
 ### 遅延評価に注意する
 
-`Where` や `Select` は、`yield return` を使ったイテレーターと同じ遅延評価です。呼んだ時点では何も計算せず、`foreach` や `ToList()`、`Sum()` などで結果が要求されたときに、初めて実行されます。
+`Where` や `Select` は、呼んだ時点では各要素を処理しません。`foreach` や `ToList()` などで結果が必要になってから処理します。この動きは、[イテレーター](../04-iterators/)で見た遅延評価と同じです。
 
 <Run src="functional-and-linq/05-linq-basics/lazy-pitfall.cs" />
 
-`query` を作った後で `data.Add(10)` すると、`query` の結果にも `10` が含まれます。結果は、列挙した時点のデータで決まるからです。「その時点の結果を残したい」ときは、`ToList()` で確定させます。2 つ目の `snapshot` は、後から `20` を足しても変わりません。
+`query` を作った後で `data.Add(10)` すると、表示は `2,3,10` になります。取り出す時点の `data` を使うので、追加した 10 も含まれます。`ToList()` は、その場で結果を取り出して別のリストに保存します。`data` に 20 を足した後も、保存した `snapshot` の表示は `2,3,10` のままです。
 
 :::caution
-LINQ の結果を変数に入れたまま、元のコレクションを変更しないでください。意図せず結果が変わったり、「コレクションが変更されました」という例外の原因になったりします。結果を使うタイミングが先なら、`ToList()` で確定させる習慣を付けましょう。
+表示する前に元のリストへ要素を足すと、上の例のように表示結果も変わります。`foreach` の途中に元のリストを変えると、例外になることがあります。変更前の結果が必要なら、先に `ToList()` で保存してください。
 :::
 
-Where、Select、Take を要素が通る順序を見てみましょう。ToList の位置を変えると、処理される範囲も変わります。
+`Where` で選び、`Select` で値を変え、`Take` で先頭から必要な個数だけを取ります。`ToList()` をどこで呼ぶかによって、どこまでの処理が先に済むかが変わります。
 
-<Viz id="linq-lazy-pipeline" caption="Where・Select・Take と ToList の実行範囲" />
+<Viz id="linq-lazy-pipeline" caption="ToList を呼ぶ場所によって、先に処理する要素が変わる" />
 
 ## 演習
 
@@ -148,7 +148,7 @@ Where、Select、Take を要素が通る順序を見てみましょう。ToList 
   title="文字数順に並べる"
   starter="functional-and-linq/05-linq-basics/ex2.starter.cs"
   solution="functional-and-linq/05-linq-basics/ex2.cs"
-  hints={["OrderBy(w => w.Length) で文字数の昇順に並べます。", "続けて .ThenBy(w => w, StringComparer.Ordinal) と書くと、同じ文字数のものがアルファベット順になります。"]}
+  hints={["OrderBy(w => w.Length) で文字数の少ない順に並べます。", "続けて .ThenBy(w => w, StringComparer.Ordinal) と書きます。例の小文字の単語は、同じ長さならアルファベット順になります。"]}
 >
 `words` を、文字数の少ない順に並べ、同じ文字数ならアルファベット順にして、1 行ずつ表示してください。
 
@@ -167,7 +167,7 @@ cherry
   title="高額注文の上位と合計"
   starter="functional-and-linq/05-linq-basics/ex3.starter.cs"
   solution="functional-and-linq/05-linq-basics/ex3.cs"
-  hints={["まず Where で 1000 円以上に絞り、ToList() で確定させておくと 2 回使えます。", "上位は OrderByDescending(o => o.Amount).Take(2)、合計は Sum(o => o.Amount) です。"]}
+  hints={["Where で 1000 円以上の注文を選び、ToList() でリストに保存します。", "同じリストから上位 2 件と合計を求めます。上位は OrderByDescending(o => o.Amount).Take(2)、合計は Sum(o => o.Amount) です。"]}
 >
 `orders` のうち、金額が 1000 円以上の注文だけを対象にします。金額の高い順に上位 2 件の番号を 1 行ずつ表示し、続けて対象の合計金額を `合計: 8300` の形で表示してください。
 
@@ -187,13 +187,13 @@ A-5
       q: "`numbers.Where(n => n > 5)` を実行したとき、`numbers` 自体はどうなりますか。",
       choices: ["5 以下の要素が削除される", "変更されず、結果は新しいシーケンスとして返る", "`numbers` の中身が、5 より大きい要素だけに置き換わる"],
       answer: 1,
-      explain: "LINQ のメソッドは元のコレクションを変更しません。結果は別のシーケンスとして返ります。"
+      explain: "`Where` は取り出す値を選びます。5 以下の値も、元の `numbers` に残ります。"
     },
     {
       q: "人のリストを、年齢の昇順で並べ、同じ年齢なら名前の昇順にするコードはどれですか。",
       choices: ["`people.OrderBy(p => p.Age).ThenBy(p => p.Name)`", "`people.OrderBy(p => p.Age).OrderBy(p => p.Name)`", "`people.ThenBy(p => p.Age).OrderBy(p => p.Name)`"],
       answer: 0,
-      explain: "第 2 のキーは `ThenBy` で指定します。`OrderBy` を 2 回書くと、2 回目の基準だけで並べ直されます。`ThenBy` は `OrderBy` の後にしか使えません。"
+      explain: "`OrderBy` で年齢を比べ、同じ年齢のときだけ `ThenBy` で名前を比べます。名前も `OrderBy` にすると、名前が先に比べられます。`ThenBy` は先に並べ替えた結果に使います。"
     },
     {
       q: "空の `int` 配列 `none` に対して、例外になるのはどれですか。",
@@ -209,9 +209,9 @@ A-5
     },
     {
       q: "`var q = list.Where(x => x > 0); list.Add(100); Console.WriteLine(q.Count());` で、100 が数に含まれるのはなぜですか。",
-      choices: ["`Where` は遅延評価で、`Count()` の時点で初めて実行されるから", "`Add` が `q` も更新するから", "`Count()` が元の `list` を数えるから"],
+      choices: ["`Count()` で数えるときに、初めて `Where` が要素を選ぶから", "`Add` が `q` も更新するから", "`Count()` が元の `list` を数えるから"],
       answer: 0,
-      explain: "`Where` は呼んだ時点では計算せず、`Count()` が結果を求めた時点のデータで実行されます。`ToList()` で確定させれば、後から追加した要素は含まれません。"
+      explain: "`Count()` が結果を求める時点で元のリストを読むので、100 も含まれます。追加前に `ToList()` で結果を保存すれば、そのリストの中身は変わりません。"
     }
   ]}
 />
@@ -219,10 +219,10 @@ A-5
 ## まとめ
 
 <Summary>
-- LINQ は `IEnumerable<T>` への拡張メソッドの集まり。ラムダ式を渡して、検索・変換・集計を 1 本のメソッドチェーンで書ける
+- LINQ では、配列やリストに対して検索・変換・集計をするメソッドをつなげて書ける。この書き方をメソッドチェーンと呼ぶ
 - `Where` で絞り込み、`Select` で変換する。元のコレクションは変更されない
 - 並べ替えは `OrderBy` / `OrderByDescending`、第 2 のキーは `ThenBy` を使う
 - `First` は見つからないと例外、`FirstOrDefault` は既定値。`Any` と `All` で判定する
-- `Count`、`Sum`、`Average`、`Max`、`Min` で集計できる。空のシーケンスでは `Max` と `Average` が例外になる
-- `Where` などは遅延評価。結果を残したいときは `ToList()` / `ToArray()` で確定させる
+- `Count`、`Sum`、`Average`、`Max`、`Min` で集計できる。空の `int` 配列では `Max` と `Average` が例外になる
+- `Where` などは、値を取り出すときに処理する(遅延評価)。結果を残すには `ToList()` や `ToArray()` で保存する
 </Summary>

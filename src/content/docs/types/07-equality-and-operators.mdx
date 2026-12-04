@@ -28,9 +28,11 @@ references:
 ---
 import { Run, Exercise, Quiz, Summary } from '../../../components';
 
-`1 + 2` や `a == b` は、`int` なら当然のように動きます。では、自分で作った `Money` や `Vector` を `+` で足したり、`==` で比べたりしたいとき、どうすればよいでしょうか。
+`1 + 2` や `a == b` のように、`int` では計算や比較ができます。
+自分で作った `Money` や `Vector` でも、`+` や `==` の動きを決められます。
 このモジュールでは、**等値性**(同じかどうか)と、**演算子の定義**、そして `obj[i]` と書ける **インデクサー** を学びます。
-前のモジュールの record は、これらを自動で用意してくれる仕組みでした。ここでは、その中身を自分で書けるようにします。
+[レコード](../05-records/)では、同じ値かを比べる処理が自動で作られました。
+ここでは、その処理や、足し算などの動きを自分で書けるようにします。
 
 ## 参照の等値性と値の等値性
 
@@ -56,7 +58,10 @@ import { Run, Exercise, Quiz, Summary } from '../../../components';
 ## Equals と GetHashCode はセットで
 
 値で比較したいクラスでは、`Equals` を上書きします。ところが、**`GetHashCode` も一緒に上書きしなければなりません**。
-`HashSet<T>` や `Dictionary<TKey, TValue>` は、まずハッシュコードで保存場所を決めるからです。
+`GetHashCode` は、検索する候補を絞るための整数を返します。
+この数値を **ハッシュコード(hash code)** と呼びます。
+`HashSet<T>` や `Dictionary<TKey, TValue>` は、まずこの数値で探す場所を絞ります。
+図書館で分類番号の棚を探してから、本の題名を確かめるような仕組みです。
 
 きまりは次のとおりです。
 
@@ -70,26 +75,31 @@ import { Run, Exercise, Quiz, Summary } from '../../../components';
 
 :::caution
 `Equals` で比べる値と `GetHashCode` の計算に使う値を、一致させてください。
-また、`HashSet` や `Dictionary` のキーにした後で、等値性に関わるプロパティを変更してはいけません。ハッシュコードが変わり、要素を見つけられなくなります。
+また、`HashSet` の要素や `Dictionary` のキーにした後は、比較に使う値を変えません。
+ハッシュコードが変わると、保存した場所と探す場所がずれてしまいます。
 :::
 
 ## IEquatable&lt;T&gt; と == / != を実装する
 
+`IEquatable<T>` は、「同じ T 型の値と比べる Equals を持つ」という約束です。
+たとえば `IEquatable<Point2>` なら、`Equals(Point2? other)` を用意します。
 値で比較できるクラスの定番の形を、次に示します。
 
-1. `IEquatable<T>` を実装し、型付きの `Equals(T? other)` を作る。
+1. `IEquatable<T>` を実装し、同じ T 型を引数に取る `Equals(T? other)` を作る。
 2. `Equals(object? obj)` を上書きし、1 に処理を任せる。
-3. `GetHashCode` を、`HashCode.Combine(...)` で作る。
+3. 比較する値からハッシュコードを計算する。複数の値は `HashCode.Combine(...)` でまとめる。
 4. `==` と `!=` を演算子として定義する(必ず対にする)。
 
 <Run src="types/07-equality-and-operators/iequatable.cs" />
 
 `==` は左辺が null かもしれないので、`left is null ? right is null : left.Equals(right)` と書きます。これで、null との比較でも例外が起きません。
-この一連のコードは、定型のわりに間違えやすい部分です。データを持ち運ぶだけの型なら、前のモジュールの `record` に任せるのが最も安全です。
+この一連のコードは、定型のわりに間違えやすい部分です。
+データを持ち運ぶだけの型なら、[レコード](../05-records/)で自動的に作れます。
 
 ## 演算子のオーバーロード
 
-`+`、`-`、`*`、`==`、`<` などの演算子は、`static` メソッドとして自分の型に定義できます。これを **演算子のオーバーロード** と呼びます。
+自分の型でも、`a + b` などで何を計算するかを決められます。
+`static` メソッドでその処理を書くことを **演算子のオーバーロード** と呼びます。
 
 ```csharp
 public static Vec operator +(Vec left, Vec right) => new(left.X + right.X, left.Y + right.Y);
@@ -98,11 +108,13 @@ public static Vec operator +(Vec left, Vec right) => new(left.X + right.X, left.
 書式は `public static 戻り値の型 operator 記号(引数, ...)` です。主なルールは次のとおりです。
 
 - 引数のうち少なくとも 1 つは、その型自身でなければならない。
-- 単項(`-v`)と二項(`a - b`)は、引数の数で書き分ける。
+- 値を 1 つ使う単項演算子(`-v`)は引数を 1 つにする。2 つ使う二項演算子(`a - b`)は引数を 2 つにする。
 - `==` と `!=`、`<` と `>`、`<=` と `>=` は、対で定義しないとコンパイルエラーになる。
 - `a * 3` と `3 * a` は別の演算子。両方使いたいなら、両方を定義する。
 
-型変換も、`implicit operator`(暗黙の変換)と `explicit operator`(キャストが必要な変換)で定義できます。
+型変換も、`implicit operator` と `explicit operator` で定義できます。
+`implicit` は、代入などで自動的に行う「暗黙の変換」です。
+`explicit` は、`(型名)値` のようにキャストを書いたときに行う変換です。
 
 <Run src="types/07-equality-and-operators/operators.cs" />
 
@@ -129,7 +141,8 @@ public int this[string name]
 
 <Run src="types/07-equality-and-operators/indexer.cs" />
 
-`Length` と `int` の引数のインデクサーを持つ型は、`week[^1]` のように末尾からの添字も使えます。
+`Length` と `int` の引数のインデクサーを持つ型は、末尾からも位置を指定できます。
+`week[^1]` は最後、`week[^2]` は最後から 2 番目の要素を表します。
 
 :::tip
 インデクサーは、「中に何かのまとまりを持つ型」(ゲーム盤、表、設定など)で使います。
@@ -163,7 +176,7 @@ False
 ```
 </Exercise>
 
-<Exercise id="types-equality-3" title="2 次元のインデクサー" starter="types/07-equality-and-operators/ex3.starter.cs" solution="types/07-equality-and-operators/ex3.cs" hints={["コンストラクターの引数 `width` は、インデクサーの中では使えません。フィールドに保存しておきます。", "配列の位置は `y * 幅 + x` です。`get` と `set` の両方で同じ式を使います。"]}>
+<Exercise id="types-equality-3" title="2 次元のインデクサー" starter="types/07-equality-and-operators/ex3.starter.cs" solution="types/07-equality-and-operators/ex3.cs" hints={["Grid のクラス名の後ろで受け取った width は、インデクサーの中でも使えます。", "配列の位置は `y * 幅 + x` です。`get` と `set` の両方で同じ式を使います。"]}>
 `Grid` クラスのインデクサー `this[int x, int y]` を完成させ、`grid[x, y]` でセルを読み書きできるようにしてください。
 
 期待される出力:
@@ -180,7 +193,7 @@ False
 
 <Quiz id="types-equality-quiz" questions={[
   { q: "何も上書きしていない `class` で、`new A(1) == new A(1)` の結果はどうなりますか。", choices: ["`true`(中身が同じだから)", "`false`(別のオブジェクトだから)", "コンパイルエラー"], answer: 1, explain: "既定の `==` は参照の比較です。別々に `new` したオブジェクトは、中身が同じでも `false` になります。" },
-  { q: "`Equals` だけを上書きして `GetHashCode` を上書きしないと、どんな問題が起きますか。", choices: ["コンパイルエラーになる", "`HashSet` や `Dictionary` が、等しい値を見つけられないことがある", "`Equals` が呼ばれなくなる"], answer: 1, explain: "コレクションはハッシュコードで場所を決めるため、等しいオブジェクトで異なるハッシュコードが出ると見つけられません。警告 CS0659 が出ます。" },
+  { q: "`Equals` だけを上書きして `GetHashCode` を上書きしないと、どんな問題が起きますか。", choices: ["コンパイルエラーになる", "`HashSet` や `Dictionary` が、等しい値を見つけられないことがある", "`Equals` が呼ばれなくなる"], answer: 1, explain: "ハッシュコードが違うと、保存した場所と探す場所がずれ、Equals で比べる前に見落とすことがあります。コンパイル時にはエラーではなく、警告 CS0659 が出ます。" },
   { q: "演算子のオーバーロードについて、正しい説明はどれですか。", choices: ["`==` だけを定義して、`!=` は省略できる", "メソッドは `static` で、少なくとも 1 つの引数がその型である必要がある", "どんな記号でも、新しい演算子を作れる"], answer: 1, explain: "`==` と `!=` は対で定義しないとエラーになります。また、新しい記号の演算子は作れず、既存のものだけをオーバーロードできます。" },
   { q: "`explicit operator` を使うのが適切なのは、どんな変換ですか。", choices: ["情報が失われたり、失敗したりしうる変換", "必ず成功して、情報が失われない変換", "どちらでも同じ"], answer: 0, explain: "暗黙の変換は気づかずに実行されるので、危険なものはキャストを必須にして、書き手に自覚させます。" },
   { q: "`public int this[string key] { get => ...; set => ...; }` は何の定義ですか。", choices: ["`this` という名前のプロパティ", "文字列のキーでアクセスするインデクサー", "コンストラクター"], answer: 1, explain: "`this[...]` の形がインデクサーです。`obj[\"key\"]` のように読み書きできます。" }

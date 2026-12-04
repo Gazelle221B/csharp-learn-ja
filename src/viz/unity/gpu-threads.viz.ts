@@ -7,29 +7,29 @@ const RESOLUTIONS = [8, 12, 16, 20, 24] as const;
 const STEPS: readonly VizStep[] = [
   {
     title: 'CPU の逐次計算（1 点ずつ順番に処理）',
-    body: 'CPU では二重ループで (0, 0) から 1 点ずつ順番に座標を計算します。解像度が上がると点の数は 2 乗で増えるため、計算の待ち時間が急激に伸びます。',
+    body: 'この CPU の例は、二重ループで (0, 0) から 1 点ずつ位置を計算します。横と縦の点の数（解像度）を 2 倍にすると、全体では 4 倍の点になります。点が増えるほど、計算に時間がかかります。',
   },
   {
     title: 'GPU のスレッドグループ（[numthreads(8, 8, 1)]）',
-    body: 'GPU のコンピュートシェーダーは、8×8 = 64 個のスレッドを 1 つの「スレッドグループ」として同時に実行します。同じ計算式を多数の点へ一斉に適用できます。',
+    body: 'GPU では、1 点分の計算を担当する単位をスレッドと呼びます。ここでは 8×8 = 64 個を、1 つのスレッドグループにまとめます。コンピュートシェーダーで、多数の点の計算を並行して進めます。図はグループごとに色を変えますが、実際の実行順や同時に動く数は機器によります。',
   },
   {
     title: 'ディスパッチ数 = 解像度 / 8 の切り上げ',
-    body: '解像度 16 なら CeilToInt(16 / 8f) = 2 となり、2×2 = 4 グループを Dispatch(0, 2, 2, 1) で起動します。全 256 点がグループ単位で並列に完了します。',
+    body: 'Dispatch は、指定した数のグループに計算を開始させる命令です。解像度 16 なら、各方向に 16 ÷ 8 = 2 グループ必要です。Dispatch(0, 2, 2, 1) で 2×2 = 4 グループを起動します。64 スレッドずつで、全 256 点の計算を受け持ちます。',
   },
   {
     title: '8 の倍数でないときの端数スレッド',
-    body: '解像度 12 のように 8 で割り切れない場合は切り上げて 2×2 グループ（16×16 = 256 スレッド）を起動します。範囲外の斜線部分は if (id.x < _Resolution && id.y < _Resolution) でスキップします。',
+    body: '解像度 12 では、12 ÷ 8 を切り上げて各方向に 2 グループ起動します。256 スレッドのうち、実際の点は 12×12 = 144 個です。斜線の部分には点がないので、if で番号を確かめて書き込みを飛ばします。',
   },
   {
     title: '解像度を変えてグループ数と端数を確かめる',
-    body: '上のボタンで解像度（8〜24）を切り替えてみましょう。8 の倍数を 1 つ超えるだけで必要なグループ数が増え、端数スレッドが発生することが分かります。',
+    body: '上のボタンで解像度（8〜24）を切り替えてみましょう。8 の倍数を超えると、必要なグループ数が増えます。その結果、点の範囲からはみ出して仕事をしない端数スレッドが生まれます。',
   },
 ];
 
 const title = 'CPU 逐次計算と GPU スレッドグループ（8×8）';
 const summary =
-  'CPU で 1 点ずつ計算する場合と、GPU のコンピュートシェーダーで 8×8 スレッドグループごとに並列計算する場合を比較し、ディスパッチ数の切り上げと範囲外スキップを解説する図解。';
+  'CPU で 1 点ずつ計算する例と、GPU で計算を分担する例を比べます。8×8 個の計算をまとめたスレッドグループの数と、点の範囲外に余る数を確かめます。';
 
 function mount(el: HTMLElement, ctx: VizContext): () => void {
   let stepIndex = 0;
@@ -224,7 +224,7 @@ function mount(el: HTMLElement, ctx: VizContext): () => void {
     const subText =
       kind === 'cpu'
         ? `計算済み: ${cpuDone} / ${totalValid} 点（1 点ずつ）`
-        : `実行グループ: ${gpuDoneGroups} / ${totalGroups}（1 グループ = 64 スレッド同時）`;
+        : `実行グループ: ${gpuDoneGroups} / ${totalGroups}（1 グループ = 64 スレッド）`;
 
     parts.push(
       `<text x="${originX + panelW / 2}" y="${gridY + gridPx + 24}" text-anchor="middle" font-size="12" font-weight="600" fill="${palette.muted}">${subText}</text>`,
@@ -263,7 +263,7 @@ function mount(el: HTMLElement, ctx: VizContext): () => void {
           <rect x="138" y="${legendY}" width="12" height="12" rx="2" fill="${palette.coral}" />
           <text x="156" y="${legendY + 11}">CPU 計算中(1点)</text>
           <rect x="278" y="${legendY}" width="12" height="12" rx="2" fill="${palette.teal}" />
-          <text x="296" y="${legendY + 11}">GPU 有効(8×8一斉)</text>
+          <text x="296" y="${legendY + 11}">GPU 有効(8×8ずつ表示)</text>
           <rect x="432" y="${legendY}" width="12" height="12" rx="2" fill="url(#uviz-gpu-hatch)" stroke="${palette.coral}" />
           <text x="450" y="${legendY + 11}">範囲外スキップ（id.x/y &gt;= _Resolution）</text>
         </g>`;

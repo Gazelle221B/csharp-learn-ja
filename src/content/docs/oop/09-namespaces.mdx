@@ -25,7 +25,8 @@ import { Run, Exercise, Quiz, Summary } from '../../../components';
 
 プログラムが大きくなると、クラスの数が増えて、同じ名前をつけたくなる場面が出てきます。
 たとえば「`Logger`」は、どのライブラリにも 1 つはありそうな名前です。
-名前空間(namespace)は、型に「住所」を付けて、名前の衝突を避けながら整理するための仕組みです。
+名前空間(namespace)は、型に「住所」を付けて整理する仕組みです。
+`Alpha.Logger` と `Beta.Logger` なら、同じ `Logger` という名前でも区別できます。
 このモジュールでは、名前空間の書き方と、ファイルを分けてプロジェクトを組み立てる方法を学びます。
 
 ## 名前空間で型をまとめる
@@ -33,14 +34,15 @@ import { Run, Exercise, Quiz, Summary } from '../../../components';
 これまでに使った `System`、`System.Collections.Generic`、`System.Linq` は、どれも名前空間です。
 `List<T>` の正式な名前は `System.Collections.Generic.List<T>` で、名前空間を含めた名前を**完全修飾名**と呼びます。
 
-自分の型も、`namespace` で名前空間に入れられます。ドットで区切ると、階層を表せます。
-名前空間の外にある型を使うには、`using` で取り込むか、完全修飾名で書きます。
+自分の型も、`namespace` で名前空間に入れられます。
+`Shop.Models` のように、ドットで大きな区分から細かな区分へ名前をつなげます。
+別の名前空間にある型を使うには、`using` で名前を短くするか、完全修飾名で書きます。
 
 <Run src="oop/09-namespaces/block.cs" />
 
 `Shop.Models.Product` の `Shop.Models` が名前空間です。型の完全名は `typeof(Product).FullName` で確認できます。
 `using Shop.Models;` と書くと、その名前空間の型を短い名前で書けます。
-なお、`using` ディレクティブは、ファイルの先頭(型の宣言より前)に置きます。
+この指定を `using` ディレクティブと呼び、ファイルの先頭(型の宣言より前)に置きます。
 
 :::note
 この例は 1 ファイルで動かすため、`namespace 名前 { … }` のブロック形式で複数の名前空間を並べています。
@@ -49,8 +51,9 @@ import { Run, Exercise, Quiz, Summary } from '../../../components';
 
 ## ファイルスコープの namespace
 
-ファイルの先頭に `namespace 名前;` と 1 行だけ書くと、そのファイル全体が名前空間に入ります。
-ブロック形式のようにインデントが 1 段深くならず、読みやすくなります。1 ファイルにつき 1 つしか書けません。
+ファイルの先頭に `namespace 名前;` と書くと、その後に書いた型がその名前空間に入ります。
+これをファイルスコープの名前空間と呼びます。1 ファイルにつき 1 つだけ書けます。
+型を波かっこで囲まないため、行頭の字下げも増えません。
 
 ```csharp title="Models/Person.cs"
 namespace MyApp.Models;
@@ -76,17 +79,23 @@ class Person(string name)
 
 - `using Shop.Models;` — 名前空間の型を、短い名前で使えるようにする。
 - `using static System.Math;` — 静的クラスの静的メンバーを、型名なしで呼べるようにする。
-- `using Point = (int X, int Y);` — 型に別名を付ける。タプルや長いジェネリック型にも使える。
+- `using Point = (int X, int Y);` — 型に別名を付ける。ここでは整数 2 つを組にする型を `Point` と呼ぶ。
 - `global using System.Text;` — プロジェクトの全ファイルで有効な `using` にする。
 
 <Run src="oop/09-namespaces/using.cs" />
 
-`Alpha.Logger` と `Beta.Logger` のように、同じ名前の型が 2 つあるとき、両方の名前空間を `using` するとあいまい(CS0104)になります。
+`Point p = (3, 4);` は、`X` に 3、`Y` に 4 を持つ組を作っています。
+このような組をタプルと呼び、[タプル](../../types/04-tuples/)のページで詳しく学びます。
+
+`Alpha.Logger` と `Beta.Logger` の両方の名前空間を `using` したとします。
+そのまま `Logger` と書くと、どちらを使うか決まらず、エラー(CS0104)になります。
 そのようなときは、別名で区別するか、完全修飾名で書きます。
 
 `global using` は、ファイルの先頭(通常の `using` より前)にしか書けません。
 プロジェクト全体で共通の `using` を、専用のファイル(たとえば `GlobalUsings.cs`)にまとめると、各ファイルの先頭が短くなります。
-`System`、`System.Linq` などは、プロジェクト設定の「暗黙の using(ImplicitUsings)」で自動的に有効になっているため、これまで書かなくても動いていました。
+`System`、`System.Linq` などの `using` は、プロジェクト設定で自動的に補われます。
+この設定を「暗黙の using(ImplicitUsings)」と呼びます。
+これまで `using System;` を省略できたのは、この設定のおかげです。
 
 ## プロジェクトに複数のファイルを置く
 
@@ -127,6 +136,10 @@ Cart cart = new();
 cart.Add(new Product("りんご", 120));
 Console.WriteLine(cart.Total());
 ```
+
+`Cart.Total()` の `_items.Sum(p => p.Price)` は、各商品の価格を足す処理です。
+`p => p.Price` は「商品 `p` を受け取り、その価格を返す」というラムダ式です。
+りんご 1 個の価格が 120 なので、このプログラムは `120` と表示します。
 
 プロジェクトの構成は、たとえば次のようになります。
 
@@ -179,7 +192,8 @@ partial class Report
 `partial` は、自動生成されるコードと手書きのコードを分けるために作られた機能です。
 ツールが生成したファイルを直接編集すると、再生成で上書きされてしまいます。
 そこで、生成側と手書き側を別ファイルにして、同じクラスとして使います。
-自分で書くコードでは、使う機会は多くありません。大きなクラスを分けたくなったら、まず責任ごとに別のクラスへ分けられないかを考えます。
+自分で書くコードでは、使う機会は多くありません。
+大きなクラスは、「注文を記録する」「メールを送る」のように、仕事ごとに分けられないか考えます。
 
 ## 演習
 

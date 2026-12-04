@@ -28,7 +28,9 @@ references:
 ---
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
-配列は長さを変えられないので、「注文が入るたびに追加する」「取り消されたら外す」といった処理には向きません。そこで、標準ライブラリには用途に応じた**コレクション**（collection、データをまとめて扱う型）が用意されています。
+配列は長さを変えられないので、「注文が入るたびに追加する」「取り消されたら外す」といった処理には向きません。
+複数の値をまとめて扱う入れ物を**コレクション**（collection）と呼びます。
+.NET に用意された道具集（標準ライブラリ）から、用途に合うものを選べます。
 このモジュールでは、よく使う 5 つ（`List<T>`、`Dictionary<TKey, TValue>`、`HashSet<T>`、`Queue<T>`、`Stack<T>`）と、それらを簡単に作れる**コレクション式**を学びます。
 
 `List<T>` のような `<T>` は、「どんな型の値を入れるか」を指定する仕組みで、**ジェネリック**と呼びます。`List<int>` は整数のリスト、`List<string>` は文字列のリストです。仕組みの詳細は[ジェネリック](../../oop/08-generics/)で学びます。ここでは「`<>` の中に入れる型を書く」と覚えておけば十分です。
@@ -36,6 +38,7 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 ## List&lt;T&gt;: 増減できる配列
 
 `List<T>` は、配列のように添字で要素を読み書きできて、しかも**要素を後から追加・削除できる**コレクションです。配列では `Length` だったものが、`List<T>` では `Count` になります。
+`list.Count` のように、名前を指定して読み取る情報を**プロパティ**と呼びます。
 
 <Run src="control-flow/05-collections/list.cs" />
 
@@ -57,13 +60,19 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 `foreach` でリストを順に処理している最中に、そのリストへ `Add` や `Remove` をすると、実行時に `InvalidOperationException` が発生します。要素を削除したいときは、`for` を後ろから回す、条件に合うものを別のリストに集める、といった工夫が必要です。
 :::
 
-要素を追加すると、Count と Capacity がそれぞれどう変わるかを見てみましょう。内部の配列を確保し直すタイミングも確認します。
+`Count` は実際に入っている要素数です。
+`Capacity` は、追加に備えて用意してある場所の数（容量）です。
+`List` は内部で配列を使い、場所が足りなくなると大きな配列へ中身を移します。
+要素を追加したとき、この二つがどう変わるかを見てみましょう。
 
 <Viz id="list-capacity" caption="List の要素数と内部配列の容量" />
 
 ## Dictionary&lt;TKey, TValue&gt;: キーで引く辞書
 
-`Dictionary` は、**キー**と**値**の組を保存します。キーから値を素早く引けます。「商品名から在庫数」「ID からユーザー名」のような対応づけに向いています。キーは重複できません。
+`Dictionary` は、探すための目印（**キー**）と、それに対応する**値**を組にして保存します。
+たとえば「りんご → 10 個」なら、商品名がキー、在庫数が値です。
+キーから値を素早く引けます。「ID からユーザー名」を探すときにも使えます。
+キーは重複できません。`TKey` にキーの型、`TValue` に値の型を書きます。
 
 <Run src="control-flow/05-collections/dictionary.cs" />
 
@@ -86,7 +95,9 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 見つかれば 1 増やし、なければ 1 で新しく登録する、という形は `Dictionary` の定番です。
 
-辞書がキーから格納先を探す流れを見てみましょう。同じ格納先に複数のキーが集まる場合も確認します。
+辞書は、キーから数値（**ハッシュ値**）を計算します。
+その数値を手がかりに、値を探す場所（**バケット**）を絞ります。
+同じバケットに複数のキーが集まった場合は、キーを比べて目当ての値を探します。
 
 <Viz id="dictionary-hash" caption="キー・ハッシュ値・バケットをたどる辞書の検索" />
 
@@ -96,7 +107,10 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 <Run src="control-flow/05-collections/hashset.cs" />
 
-和集合（`UnionWith`）や共通部分（`IntersectWith`）のような集合の演算もできます。配列から `HashSet` を作ると、重複が取り除かれるので、「異なる値が何種類あるか」を数えるのに使えます。
+二つの集まりを一つにまとめる**和集合**（`UnionWith`）も作れます。
+両方にある値だけを残す**共通部分**（`IntersectWith`）も求められます。
+配列から `HashSet` を作ると、重複が取り除かれます。
+たとえば `[1, 1, 2]` から作ると、異なる値は 1 と 2 の 2 種類だと数えられます。
 
 `HashSet` には、`List` のような添字がありません。「何番目」という考え方がなく、要素の順序も当てにできないためです。
 
@@ -117,7 +131,9 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 `[1, 2, 3]` のような **コレクション式**（C# 12 以降）は、配列、`List<T>`、`HashSet<T>` などを同じ書き方で作れます。作る型は、代入先の型から決まります。空のコレクションは `[]` と書きます。
 
-**スプレッド** `..` は、別のコレクションの要素をその場に展開して取り込みます。複数のコレクションをつなげた新しいコレクションを、簡潔に作れます。
+別のコレクションの値を、一つずつ取り込む書き方が**スプレッド** `..` です。
+`a` が `[1, 2]` なら、`[..a, 3]` は `[1, 2, 3]` になります。
+複数のコレクションをつなげた新しいコレクションを、短く作れます。
 
 <Run src="control-flow/05-collections/collection-expr.cs" />
 
@@ -171,7 +187,7 @@ extended は 11 個
 ## 知識チェック
 
 <Quiz id="cf-collections-quiz" questions={[
-  { q: "`List<int>` の要素数を取得するプロパティはどれですか。", choices: ["`Length`", "`Count`", "`Size`", "`Total`"], answer: 1, explain: "`List<T>` や `Dictionary`、`HashSet` の要素数は `Count` です。`Length` は配列と文字列で使います。" },
+  { q: "`List<int>` の要素数を調べる名前はどれですか。", choices: ["`Length`", "`Count`", "`Size`", "`Total`"], answer: 1, explain: "`List<T>` や `Dictionary`、`HashSet` の要素数は `Count` です。`Length` は配列と文字列で使います。" },
   { q: "`Dictionary<string, int>` の `d[\"x\"]` を、キー `\"x\"` が未登録のまま読むとどうなりますか。", choices: ["0 が返る", "`null` が返る", "`KeyNotFoundException` が発生する", "自動でキーが追加される"], answer: 2, explain: "存在しないキーを `[]` で読むと例外になります。あるかどうかわからないときは `TryGetValue` か `ContainsKey` で確認します。" },
   { q: "`var q = new Queue<int>(); q.Enqueue(1); q.Enqueue(2); q.Enqueue(3);` の後、`q.Dequeue()` が返す値はどれですか。", choices: ["1", "2", "3", "例外が発生する"], answer: 0, explain: "キューは先入れ先出しなので、最初に入れた 1 が返ります。`Stack<T>` なら最後に入れた 3 が返ります。" },
   { q: "`HashSet<int> s = [1, 1, 2];` の `s.Count` はいくつですか。", choices: ["1", "2", "3", "コンパイルエラー"], answer: 1, explain: "`HashSet` は重複を持たないので、`1` は 1 つにまとまり、要素は 1 と 2 の 2 件になります。" },

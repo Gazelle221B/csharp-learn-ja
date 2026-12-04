@@ -2,8 +2,8 @@ import type { VizModule } from '../index';
 import { mountPlayer } from '../_lib/player';
 import { box, canvas, label } from '../_lib/svg';
 
-const title = 'double の近似とビット列';
-const summary = 'double の符号 1 ビット、指数 11 ビット、仮数部 52 ビットと、小数の丸め誤差を見ます。';
+const title = 'double の丸め誤差とビット列';
+const summary = 'double は小数を 64 個の 0 と 1 で表します。0.1 と 0.2 を足して、小さなずれ（丸め誤差）が出る様子を見ます。';
 
 export default {
   title, summary,
@@ -14,12 +14,12 @@ export default {
       title, summary,
       steps: () => [
         input.trim() === '' ? '調べる数を入力してください。0.1 や 1e-3 のような表記で、double の 64 ビットを確認できます。'
-          : Number.isNaN(Number(input)) ? 'この入力は数値に変換できず、NaN（数ではない値）になりました。NaN も特別なビットパターンを持ち、通常の有限値とは区別されます。'
-          : '入力した数を double に変換したときの 64 ビットを表示します。例えば 0.1 は 2 進数では循環するため、有限の桁数に丸めた近似値として保存されます。',
-        '0.2 も 2 進数では有限の桁で書けません。符号 1 ビット、指数 11 ビット、仮数部 52 ビットという限られた領域で、最も近い値に丸めます。',
-        '0.1 + 0.2 の結果は 0.30000000000000004 になります。すでに近似された値どうしを足し、計算結果も double の桁数に丸めるためです。',
-        'double の 0.3 は、直前の加算結果と隣り合う別の値です。そのため 0.1 + 0.2 == 0.3 は false になり、同じ値だと比較できません。',
-        'C# の decimal で 0.1m + 0.2m を計算すると 0.3m になります。decimal は 10 進数を基に表現するのでこの例は正確ですが、1m / 3m のように丸めが必要な計算もあります。',
+          : Number.isNaN(Number(input)) ? 'この入力は数として読めません。図では「数ではない」を表す特別な値 NaN を、0 と 1 の並びで示します。'
+          : '入力した数を表す 64 ビットを表示します。たとえば 0.1 を 0 と 1 だけで書くと、小数点の右で同じ並びが続きます。使える桁数で最も近い値に丸めます。これを近似値と呼びます。',
+        '0.2 も 0 と 1 だけでは、決まった桁数に収まりません。たとえば 10 進数で 1 ÷ 3 が 0.333… と続くのと似ています。double では、表せる中で最も近い値に丸めて保存します。',
+        '0.1 + 0.2 の結果は 0.30000000000000004 になります。丸めて保存した 0.1 と 0.2 を足し、その答えも double で表せる値に丸めるためです。',
+        'double に保存した 0.3 は、直前の足し算の結果より 1 つ下の値です。そのため、等しいかを調べる 0.1 + 0.2 == 0.3 は false になります。',
+        'C# の decimal で 0.1m + 0.2m を計算すると、正確に 0.3m になります。decimal は 10 進数で値を保存します。1m / 3m のように、10 進数でも丸めが必要な計算はあります。',
       ],
       setup(controls, reset) {
         const field = document.createElement('label');
@@ -38,7 +38,7 @@ export default {
         const value = values()[index]!;
         if (!input.trim() && index === 0) {
           const help = document.createElement('p');
-          help.textContent = '小数または指数形式（例 1e-3）で値を入力してください。';
+          help.textContent = '0.001 や、それを短く書いた 1e-3（指数形式）などを入力してください。';
           stage.append(help);
           return;
         }
@@ -57,11 +57,11 @@ export default {
         });
         const exponent = Number.parseInt(bits.slice(1, 12), 2);
         const details = [
-          '符 = 符号（1ビット） / 指 = 指数（11ビット） / 仮 = 仮数部（52ビット）',
+          '符号（符）はプラスかマイナスかを示す 1 ビットです。指数（指）は小数点の位置を調整する 11 ビットです。仮数部（仮）は値の細かい桁を記録する 52 ビットです。',
           '通常の表示 = ' + (Object.is(value, -0) ? '-0' : String(value)),
-          '有効数字21桁の表示 = ' + value.toPrecision(21),
-          '指数の保存値 = ' + exponent + (exponent > 0 && exponent < 2047 ? '、2の指数 = ' + (exponent - 1023) : '（0 または 2047 はゼロ・非正規化数・無限大・NaN の特別な表現）'),
-          index === 4 ? '比較：double は 0.30000000000000004 / decimal は 0.3m' : '通常の有限値は (−1)^符号 × 1.仮数部 × 2^(指数−1023) で表します。',
+          '先頭の 0 を数えず 21 桁で表示（有効数字）= ' + value.toPrecision(21),
+          '指数の保存値 = ' + exponent + (exponent > 0 && exponent < 2047 ? '。1023 を引くと、2 の何乗を掛けるかが分かります。2 の指数 = ' + (exponent - 1023) : '。0 と 2047 は、ゼロや無限大、NaN などに使います。0 はゼロにごく近い値（非正規化数）にも使います。'),
+          index === 4 ? '比較：double は 0.30000000000000004 / decimal は 0.3m' : '指数の保存値が 1〜2046 のとき、仮数部の前に 1. を付けます。2 の指数が −3 なら、その値を 2 で 3 回割ります。最後に符号を付けます。',
         ];
         for (const text of details) {
           const p = document.createElement('p');
