@@ -1,0 +1,30 @@
+---
+import DefaultMarkdownContent from '@astrojs/starlight/components/MarkdownContent.astro';
+import { referencesHeading } from './referencesRouteData';
+
+const { references } = Astro.locals.starlightRoute.entry.data;
+---
+
+<DefaultMarkdownContent>
+  <slot />
+  {!!references?.length && (
+    <section aria-labelledby={referencesHeading.slug}>
+      <h2 id={referencesHeading.slug}>{referencesHeading.text}</h2>
+      <ul>
+        {references.map(({ title, url }) => (
+          <li>
+            <a href={url} target="_blank" rel="noopener noreferrer">
+              {title}<span class="external-link">（外部リンク・新しいタブ）</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+</DefaultMarkdownContent>
+
+<style>
+  .external-link {
+    font-size: 0.8em;
+  }
+</style>

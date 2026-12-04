@@ -16,7 +16,9 @@ export default defineConfig({
         { label: 'このサイトについて', slug: 'about' },
       ],
       customCss: ['./src/styles/site.css'],
+      routeMiddleware: './src/components/referencesRouteData.ts',
       components: {
+        MarkdownContent: './src/components/MarkdownContent.astro',
         PageTitle: './src/components/PageTitle.astro',
         Footer: './src/components/Footer.astro',
       },

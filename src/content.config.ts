@@ -8,6 +8,10 @@ export const collections = {
     loader: docsLoader(),
     schema: docsSchema({
       extend: z.object({
+        references: z.array(z.object({
+          title: z.string(),
+          url: z.url(),
+        })).optional(),
         module: z.object({
           minutes: z.number().int().positive(),
           level: z.enum(['初級', '中級', '上級']),
