@@ -3,6 +3,7 @@ const DEFAULT_TIMEOUT_MS = 10000;
 let worker = null;
 let readyPromise = null;
 let isReady = false;
+let hasLoadedRuntime = false;
 let nextRunId = 1;
 let runQueue = Promise.resolve();
 let activePending = null;
@@ -29,7 +30,9 @@ function ensureWorkerReady(onStatus) {
     return Promise.resolve();
   }
 
-  onStatus?.('C# 実行環境を読み込み中…');
+  onStatus?.(hasLoadedRuntime
+    ? 'C# 実行環境を再起動中…'
+    : 'C# 実行環境を読み込み中…（初回のみ。通信量 約 14 MB）');
 
   if (readyPromise) {
     return readyPromise;
@@ -58,6 +61,7 @@ function ensureWorkerReady(onStatus) {
         if (!settled) {
           settled = true;
           isReady = true;
+          hasLoadedRuntime = true;
           resolve();
         }
         return;

@@ -27,7 +27,7 @@ const { source, filename, stdin = '', exercise } = Astro.props;
     <summary>標準入力</summary>
     <textarea data-stdin data-initial-input={JSON.stringify(stdin)} aria-label="標準入力" spellcheck="false" autocapitalize="off" rows="3">{stdin}</textarea>
   </details>
-  <div class="learn-actions">
+  <div class="learn-actions not-content">
     <button type="button" data-active data-action="run" class:list={['learn-button', { 'learn-primary': !exercise }]} aria-label="実行">実行</button>
     {exercise ? (
       <button type="button" data-active data-action="grade" class="learn-button learn-primary" aria-label="採点">採点</button>

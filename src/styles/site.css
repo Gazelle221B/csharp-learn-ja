@@ -140,8 +140,6 @@
     margin-block: .75rem;
   }
 
-  .sl-markdown-content .learn-actions > * { margin: 0; }
-
   :is(button[data-open-modal], button[data-close-modal], #starlight__search .pagefind-ui__search-clear) {
     min-inline-size: 44px;
     min-block-size: 44px;

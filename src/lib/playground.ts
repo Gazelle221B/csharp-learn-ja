@@ -95,7 +95,7 @@ class CodePlayground extends HTMLElement {
       updateActions();
       result.hidden = true;
       diffGroup.hidden = true;
-      announce('C# 実行環境を読み込み中…');
+      announce('実行の準備中…');
 
       try {
         const runner = await checkRunner();
@@ -223,12 +223,10 @@ class CodePlayground extends HTMLElement {
         if (!entry?.isIntersecting) return;
         observer.disconnect();
         void loadEditor();
-        void checkRunner();
       }, { rootMargin: '160px' });
       observer.observe(this);
     } else {
       void loadEditor();
-      void checkRunner();
     }
   }
 }

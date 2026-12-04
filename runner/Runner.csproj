@@ -14,6 +14,8 @@
 
     <!-- Keep Roslyn and arbitrary user BCL calls working at runtime -->
     <PublishTrimmed>false</PublishTrimmed>
+    <!-- Preserve readable exception messages for learners and match console output -->
+    <UseSystemResourceKeys>false</UseSystemResourceKeys>
 
     <!-- No wasm-tools workload required (no AOT / native relinking) -->
     <RunAOTCompilation>false</RunAOTCompilation>
