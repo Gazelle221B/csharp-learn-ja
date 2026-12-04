@@ -2,6 +2,7 @@ import { gradeOutput, type DiffLine } from './grading.mjs';
 import { getProblemRunOptions, gradeProblemCase, parseProblemTests } from './problem-grading.mjs';
 import { onProgressChange, readProgress, saveProgress } from './progress';
 import { getRunner, mockEnabled, type RunResult } from './runner';
+import { registerEditor, touchEditor, recordEditorResult } from './ai/editor-context';
 
 function renderDiff(pre: HTMLElement, diff: DiffLine[]) {
   const lines = diff.map(({ kind, text }) => {
@@ -97,6 +98,17 @@ class CodePlayground extends HTMLElement {
     let available = true;
 
     const getCode = () => editor?.getCode() ?? source.value;
+    const precedingHeading = Array.from(document.querySelectorAll('h2,h3,h4'))
+      .filter((heading) => !!(heading.compareDocumentPosition(this) & Node.DOCUMENT_POSITION_FOLLOWING)).at(-1)?.textContent;
+    const editorHeading = this.closest('.learn-exercise')?.querySelector('.learn-panel-title')?.textContent
+      ?? precedingHeading ?? document.querySelector('h1')?.textContent ?? '';
+    registerEditor(this, getCode, `${editorHeading} / ${this.querySelector('.editor-header > span')?.textContent ?? ''}`);
+    const rememberResult = (output: RunResult, assessment?: string) => {
+      recordEditorResult(this, {
+        ok: output.ok, stdout: output.stdout, stderr: output.stderr,
+        diagnostics: output.diagnostics, timedOut: output.timedOut, assessment,
+      });
+    };
     const exitEditor = () => {
       const runButton = action('run');
       (runButton.hidden || runButton.disabled ? action('copy') : runButton).focus();
@@ -179,6 +191,7 @@ class CodePlayground extends HTMLElement {
       results.replaceChildren();
       problemResults.hidden = false;
       let passed = 0;
+      let firstFailure: RunResult | undefined;
       for (const [index, test] of tests.entries()) {
         const progress = `チェック中（${index + 1} / ${tests.length}）`;
         announce(progress);
@@ -189,6 +202,8 @@ class CodePlayground extends HTMLElement {
         const assessment = gradeProblemCase(test, output);
         results.append(renderTestResult(test.name, assessment, output));
         if (assessment.passed) passed++;
+        else firstFailure ??= { ...output, ok: false };
+        rememberResult(firstFailure ?? output, `${passed} / ${index + 1} 件合格（全 ${tests.length} 件）`);
       }
       if (passed === tests.length && !saveProgress('problems', problemId, true)) {
         clearedWithoutStorage = true;
@@ -201,6 +216,7 @@ class CodePlayground extends HTMLElement {
 
     const run = async (mode: 'run' | 'grade' | 'check') => {
       if (busy || !available) return;
+      touchEditor(this);
       busy = true;
       updateActions();
       result.hidden = true;
@@ -222,12 +238,14 @@ class CodePlayground extends HTMLElement {
           onStatus: announce,
         });
         showRunResult(output);
+        rememberResult(output);
         if (output.timedOut) {
           announce('✕ 実行時間の上限に達しました。');
         } else if (!output.ok) {
           announce('✕ 実行に失敗しました。');
         } else if (mode === 'grade' && expected && id) {
           const assessment = gradeOutput(expected.content.textContent ?? '', output.stdout);
+          rememberResult(output, assessment.correct ? '正解' : '不正解');
           if (assessment.correct) {
             const saved = saveProgress('exercises', id, true);
             announce(saved ? '✓ 正解' : '✓ 正解（進捗を保存できませんでした）');
@@ -241,6 +259,7 @@ class CodePlayground extends HTMLElement {
         }
       } catch (error) {
         announce(`✕ 実行に失敗しました。 ${error instanceof Error ? error.message : ''}`);
+        recordEditorResult(this, { ok: false, stdout: '', stderr: error instanceof Error ? error.message : '実行に失敗しました。', diagnostics: [], timedOut: false });
       } finally {
         busy = false;
         updateActions();

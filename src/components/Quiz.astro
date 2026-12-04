@@ -19,12 +19,12 @@ const inline = (text: string) => text.split(/`([^`]+)`/);
       <fieldset data-question data-answer={answer} hidden={index !== 0} disabled={index !== 0}>
         <legend tabindex="-1">{inline(q).map((part, i) => i % 2 ? <code>{part}</code> : part)}</legend>
         {choices.map((choice, i) => (
-          <label class="quiz-choice">
+          <label class="quiz-choice" data-ai-exclude>
             <input type="radio" name={`${id}-${index}`} value={i} required />
             <span>{inline(choice).map((part, j) => j % 2 ? <code>{part}</code> : part)}</span>
           </label>
         ))}
-        <p data-explanation hidden>{inline(explain).map((part, i) => i % 2 ? <code>{part}</code> : part)}</p>
+        <p data-explanation data-ai-exclude hidden>{inline(explain).map((part, i) => i % 2 ? <code>{part}</code> : part)}</p>
       </fieldset>
     ))}
     <p data-quiz-status role="status"></p>

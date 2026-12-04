@@ -3,13 +3,24 @@ import DefaultMarkdownContent from '@astrojs/starlight/components/MarkdownConten
 import { referencesHeading } from './referencesRouteData';
 import Checkpoint from './Checkpoint.astro';
 import { getProgressColumns } from '../lib/progress-pages';
+import { getCollection } from 'astro:content';
+import { learnedTitles } from '../lib/ai/reading-order.mjs';
 
-const { id, data: { references } } = Astro.locals.starlightRoute.entry;
+const { entry } = Astro.locals.starlightRoute;
+const { id, data: { references } } = entry;
 const columns = await getProgressColumns();
 const pathPrefix = id.split('/')[0] + '/';
 const checkpoint = columns.unity.some((page) => page.id === id)
   || columns.paths.filter((page) => page.id.startsWith(pathPrefix)).at(-1)?.id === id;
+const aiPage = {
+  title: entry.data.title,
+  description: entry.data.description ?? '',
+  objectives: entry.data.module?.objectives ?? [],
+  learnedTitles: learnedTitles(await getCollection('docs'), entry.id),
+};
 ---
+
+<script type="application/json" data-ai-page set:html={JSON.stringify(aiPage).replace(/</g, '\\u003c')} />
 
 <DefaultMarkdownContent>
   <slot />

@@ -1,0 +1,64 @@
+<button class="learn-button learn-primary ai-launcher" type="button" aria-haspopup="dialog" data-ai-launcher>
+  AI に質問
+</button>
+<span class="ai-launcher-status" role="status" data-ai-launcher-status hidden></span>
+
+<script>
+  const launcher = document.querySelector<HTMLButtonElement>('[data-ai-launcher]')!;
+  const status = document.querySelector<HTMLElement>('[data-ai-launcher-status]')!;
+  // Starlight's main pane and table of contents have separate stacking contexts.
+  document.body.append(launcher, status);
+
+  // Keep the reader's current selection until the dialog has opened.
+  launcher.addEventListener('mousedown', (event) => {
+    if (event.button === 0 && !window.getSelection()?.isCollapsed) event.preventDefault();
+  });
+  launcher.addEventListener('click', async () => {
+    if (launcher.getAttribute('aria-busy') === 'true') return;
+    launcher.setAttribute('aria-busy', 'true');
+    status.hidden = false;
+    status.textContent = '「AI に質問」を読み込み中…';
+    try {
+      const { openPanel } = await import('../lib/ai/panel');
+      openPanel(launcher);
+      status.hidden = true;
+      status.textContent = '';
+    } catch {
+      status.textContent = '「AI に質問」を開けませんでした。もう一度押してください。';
+    } finally {
+      launcher.removeAttribute('aria-busy');
+    }
+  });
+</script>
+
+<style>
+  .ai-launcher, .ai-launcher-status {
+    position: fixed;
+    z-index: calc(var(--sl-z-index-navbar) - 1);
+    inset-inline-end: max(1rem, env(safe-area-inset-right));
+    inset-block-end: max(1rem, env(safe-area-inset-bottom));
+  }
+
+  .ai-launcher {
+    min-block-size: 48px;
+    min-inline-size: 48px;
+    padding-inline: 1rem;
+    border-radius: 2rem;
+    box-shadow: 0 .2rem .8rem #0004;
+    font-weight: 700;
+  }
+
+  .ai-launcher-status {
+    inset-block-end: calc(max(1rem, env(safe-area-inset-bottom)) + 3.5rem);
+    max-inline-size: min(24rem, calc(100% - 2rem));
+    padding: .6rem .8rem;
+    border: 1px solid var(--sl-color-gray-4);
+    border-radius: .5rem;
+    background: var(--sl-color-bg);
+    color: var(--sl-color-white);
+  }
+
+  @media print {
+    .ai-launcher, .ai-launcher-status { display: none; }
+  }
+</style>

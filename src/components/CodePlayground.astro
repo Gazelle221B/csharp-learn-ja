@@ -59,18 +59,18 @@ const solution = exercise?.solution ?? problem?.solution;
       <p>チェック結果</p>
       <ul class="problem-results" data-test-results></ul>
     </section>
-    <template data-problem-tests>{problem.tests}</template>
+    <template data-problem-tests data-ai-exclude>{problem.tests}</template>
   </>}
   {solution !== undefined && (
     <div data-help>
       {exercise && <ol data-hints hidden>
         {exercise.hints.map((hint) => <li hidden>{hint}</li>)}
       </ol>}
-      <div data-solution hidden>
+      <div data-solution data-ai-exclude hidden>
         <p>解答例</p>
         <pre><code>{solution}</code></pre>
       </div>
-      {exercise && <template data-expected>{exercise.expected}</template>}
+      {exercise && <template data-expected data-ai-exclude>{exercise.expected}</template>}
     </div>
   )}
   <section class="run-result" aria-label="実行結果" data-result hidden>
@@ -78,7 +78,7 @@ const solution = exercise?.solution ?? problem?.solution;
     <div data-output hidden><p>標準出力</p><pre></pre></div>
     <div data-diagnostics hidden><p>コンパイル診断</p><ul></ul></div>
     <div data-errors hidden><p>標準エラー・実行時例外</p><pre></pre></div>
-    <div data-diff hidden>
+    <div data-diff data-ai-exclude hidden>
       <p>出力の差分（− 期待した行、＋ 実際の行）</p>
       <pre></pre>
     </div>
