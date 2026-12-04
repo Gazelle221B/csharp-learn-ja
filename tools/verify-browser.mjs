@@ -12,10 +12,11 @@ const display = (file) => path.relative(root, file).split(path.sep).join('/');
 
 async function sourceFiles(directory, extension = '.cs') {
   const entries = await readdir(directory, { withFileTypes: true });
+  if (entries.some((entry) => entry.isFile() && entry.name.endsWith('.local.csproj'))) return [];
   const files = await Promise.all(entries.map((entry) => {
     const file = path.join(directory, entry.name);
     if (entry.isDirectory()) return sourceFiles(file, extension);
-    return entry.isFile() && file.endsWith(extension) ? [file] : [];
+    return entry.isFile() && file.endsWith(extension) && !file.endsWith('.local.cs') ? [file] : [];
   }));
   return files.flat().sort();
 }

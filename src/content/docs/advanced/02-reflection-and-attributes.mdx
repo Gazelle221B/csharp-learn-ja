@@ -1,0 +1,259 @@
+---
+title: リフレクションと属性
+description: 型の項目を実行中に調べ、プロパティに付けた目印を読んで、日本語の見出し付き一覧を作ります。
+tldr:
+  - '🎯 型の項目と付けた目印を調べられる!'
+  - '💡 型を説明するカードから項目を取り出す'
+  - '⚠️ 目印を付けた後は読む処理も必要'
+sidebar:
+  order: 2
+module:
+  minutes: 30
+  level: 上級
+  objectives:
+    - typeof と GetType の使い分けを説明できる
+    - GetProperties で項目の一覧を取り出せる
+    - 自分で属性を定義して読み取れる
+    - 実行時に調べる手間と配布時の注意を説明できる
+  prerequisites:
+    - '[ジェネリック](../../oop/08-generics/)'
+    - '[カプセル化とプロパティ](../../oop/03-properties/)'
+    - '[LINQ の基本](../../functional-and-linq/05-linq-basics/)'
+references:
+  - title: 'Microsoft Learn: 属性とリフレクション'
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/advanced-topics/reflection-and-attributes/
+  - title: 'Microsoft Learn: Type.GetProperties'
+    url: https://learn.microsoft.com/ja-jp/dotnet/api/system.type.getproperties?view=net-10.0
+  - title: 'Microsoft Learn: リフレクションを使用した属性へのアクセス'
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/programming-guide/concepts/attributes/accessing-attributes-by-using-reflection
+  - title: 'Microsoft Learn: トリミング用にライブラリを準備する'
+    url: https://learn.microsoft.com/ja-jp/dotnet/core/deploying/trimming/prepare-libraries-for-trimming
+---
+import { Run, Exercise, Quiz, Summary } from '../../../components';
+
+## なぜ必要か — 項目が増えるたびに表示を直す
+
+本の貸出カードには、本の名前や貸出日数があります。
+表示する行を一つずつ書くと、項目を増やすたびに表示側も直します。
+直し忘れると、保存した項目の一部が画面から抜けてしまいます。
+
+**リフレクション(reflection)** は、動いているプログラムが、型の中に何があるかを調べる仕組みです。
+型に「どんな項目を持つか」が書かれた説明カードが付いている、と考えてください。
+カードを順に読めば、項目ごとに表示の命令を書く手間を減らせます。
+
+ここでは貸出カードを一つ用意し、項目の名前を取り出します。
+その後で日本語の見出しを添え、名前と値の一覧を作ります。
+どの例も、このページのブラウザ実行で確かめられます。
+
+## 最小の例 — 型の説明カードを読む
+
+### typeof と GetType を思い出す
+
+`typeof(LoanCard)` は、コードに書いた型の情報を返します。
+`card.GetType()` は、変数が今指している実物の型の情報を返します。
+得られる型情報を表す型の名前は `Type` です。
+どちらも `.Name` で型の短い名前を読めます。
+
+<Run src="advanced/02-reflection-and-attributes/type-card.cs" />
+
+最初の二行は、どちらも `LoanCard` です。
+最後の `True` は、同じ型の説明カードを得たことを示します。
+`card` の変数の型は `object` ですが、入っている実物は `LoanCard` です。
+`GetType()` は、その実物を調べています。
+
+型の名前がコードを書く時点で分かっていれば `typeof` を使えます。
+受け取った物の種類を実行中に確かめたいときは `GetType()` を使います。
+この後の例では、調べる型を `LoanCard` に固定します。
+
+### GetProperties で項目を取り出す
+
+`GetProperties()` は、型が公開しているプロパティの情報を配列で返します。
+配列の各要素は、一つの項目の説明カードです。
+その `.Name` を読むと、`Days` や `Title` という名前が分かります。
+まず値を読む前に、項目の名前だけを並べてみましょう。
+
+<Run src="advanced/02-reflection-and-attributes/properties.cs" />
+
+出力は `Days`、`Title` の順です。
+`OrderBy` で名前順に並べています。
+`StringComparer.Ordinal` は、文字に割り当てられた番号で比べる指定です。
+表示言語の設定に左右されず、同じ名前を同じ順番にできます。
+
+試しに、クラスへ `public int Renewals { get; set; }` を足してください。
+表示側を直さなくても、`Renewals` が名前の一覧に加わります。
+このように項目をたどると、型の形に合わせて動く道具を作れます。
+
+:::note
+引数のない `GetProperties()` は、公開されたプロパティを調べます。
+今回のクラスは、自分の値を持つ読み書き可能な項目だけにしています。
+公開された `static` のプロパティや、継承元の項目も含まれ得ます。
+使い回す道具を作るときは、どの項目を扱うか決めてから選びます。
+:::
+
+## 実用の例 — 日本語の目印を付けて一覧にする
+
+### 属性を定義する
+
+コードに説明の目印を添える仕組みを **属性(attribute)** と呼びます。
+ここでは `Title` に「本の名前」という見出しを付けます。
+本の名前そのものは、これまでどおりプロパティの値として保存します。
+
+自分の属性は、`Attribute` を継承したクラスとして作ります。
+まずは、渡された見出しを `Text` に保存するクラスを考えます。
+コンストラクターと読み取り専用のプロパティは、これまでの書き方です。
+
+```csharp
+class CaptionAttribute : Attribute
+{
+    public string Text { get; }
+
+    public CaptionAttribute(string text)
+    {
+        Text = text;
+    }
+}
+```
+
+この名前の末尾を `Attribute` にすると、使う場所で短く書けます。
+`[Caption("本の名前")]` を、対象のプロパティの直前に置きます。
+かっこ内の文字列は、属性のコンストラクターに渡されます。
+
+```csharp
+[Caption("本の名前")]
+public string Title { get; set; } = "星の図鑑";
+```
+
+次に、目印を付けてよい場所を制限します。
+`[AttributeUsage(AttributeTargets.Property)]` を属性のクラスに付けます。
+これで `Caption` は、プロパティに付ける目印になります。
+誤ってクラスなどへ付けると、コンパイル時に気づけます。
+
+ここまでで、「どこに、どんな情報を添えるか」が決まりました。
+この目印を読んで表示する処理を、次に書きます。
+
+### 付けた目印を読み取る
+
+`GetCustomAttribute<CaptionAttribute>()` は、その項目に付いた `Caption` を探します。
+見つかれば、その目印の内容を持つオブジェクトを返します。
+見つからなければ `null` です。
+使うには、先頭に `using System.Reflection;` を書きます。
+
+<Run src="advanced/02-reflection-and-attributes/captions.cs" />
+
+`caption?.Text` は、目印があるときに見出しを読みます。
+`?? property.Name` は、目印がなければ元の項目名を使う指定です。
+`Caption` の一行を消して実行すると、出力が `Title` に変わります。
+目印の有無に合わせた表示を、この一行で決めています。
+
+属性を付けただけで、表示が自動的に変わるわけではありません。
+上の例では、目印を探し、その `Text` を表示する命令が働いています。
+どこで目印を読むかまで追うと、属性の役割を確認できます。
+
+### GetValue で実物の値を読む
+
+項目の説明カードから値を読むには、`GetValue(card)` を使います。
+かっこの中に、値を取り出したい実物を渡します。
+同じ `Title` でも、どの貸出カードから読むかで値は変わるためです。
+
+<Run src="advanced/02-reflection-and-attributes/report.cs" />
+
+出力は `貸出日数=7` と `本の名前=星の図鑑` です。
+`GetCustomAttribute` で見出しを、`GetValue` で実物の値を読みました。
+項目を調べる処理と、値を持つ `card` の役割を分けて追ってください。
+
+試しに `Days = 7` を `Days = 10` に変えると、表示する日数が変わります。
+`Caption` の文字を変えると、見出しだけが変わります。
+一か所ずつ変えると、目印とデータの違いを確かめられます。
+
+### 保存やテストの道具での使いどころ
+
+**シリアライズ** は、オブジェクトの値を保存や送信用の形へ並べ直すことです。
+総合演習では、JSON という文字の形で ToDo を保存しました。
+項目を実行中に調べる方法なら、型ごとに名前の一覧を手書きする手間を減らせます。
+保存用の名前を属性で指定する道具もあります。
+
+正しく動くか調べるテストの道具にも、目印を使うものがあります。
+たとえば「このメソッドは確認用」という属性を読み、そのメソッドを実行します。
+今回の見出しと同じく、目印と、それを読む道具を組み合わせます。
+実際のテストの書き方は、[コース第5週](../../course/week5/)で学べます。
+
+今回の一覧は、貸出カード専用の小さな表示例です。
+値に改行が入る場合などの保存規則は、まだ用意していません。
+実際に保存するときは、総合演習で使った JSON の道具に任せられます。
+
+## 気をつけること — 調べる手間と配布時の変化
+
+型を調べ、名前から項目を探す処理には、手間がかかります。
+何千件ものカードを表示するたびに同じ一覧を探すと、その手間も積み重なります。
+型が同じなら、`GetProperties()` の結果を一度変数へ保存し、繰り返し使えます。
+実用例も、`foreach` の前で一覧を取り出しています。
+
+属性を読むたびに、属性のオブジェクトを作る処理が入る場合もあります。
+毎回同じ目印を読む場面なら、見出しも先に保存する方法を考えます。
+速さが問題になるかは、[前のページの計測](../01-span/)のように、同じ条件で測って判断します。
+項目が決まっている小さな処理なら、直接 `card.Title` と書く方法も選べます。
+
+`GetValue` は、対象のプロパティの `get` を実行します。
+`get` の中に計算や例外があれば、その影響も受けます。
+一覧表示のために読む項目は、読んでよい値かを先に確かめてください。
+パスワードなどの秘密を持つクラスへ、そのまま広げるのは避けます。
+
+:::caution
+**トリミング(trimming)** は、配布物を小さくするために、使われないと判断された部品を取り除く処理です。
+名前を実行中に組み立てて探すと、その部品が必要だと配布前の調査で分からない場合があります。
+必要な項目を残す指定や、配布後の動作確認が必要です。
+:::
+
+このページは `typeof(LoanCard)` のように、調べる型を直接書いています。
+実行中に文字列から型を探す道具へ広げると、配布時の確認も増えます。
+手元の `dotnet run` が通ることと、部品を減らした配布物が動くことは、別々に確かめます。
+トリミングの警告が出たら、先に必要な型や項目が残るかを調べてください。
+
+## 演習
+
+<Exercise id="advanced-reflection-1" title="返却箱の項目と値を表示する" starter="advanced/02-reflection-and-attributes/ex1.starter.cs" solution="advanced/02-reflection-and-attributes/ex1.cs" hints={["`property.Name` で項目名を読めます。", "`property.GetValue(box)` で、その箱の値を取り出します。"]}>
+`ReturnBox` の項目を名前順に表示してください。
+項目名と値の間は `=` 一つでつなぎ、空白を入れません。
+`foreach` の中に、表示の一行を書き足します。
+
+期待される出力は次のとおりです。
+
+```text
+Count=3
+Place=入口
+```
+</Exercise>
+
+<Exercise id="advanced-reflection-2" title="目印がある項目だけ日本語にする" starter="advanced/02-reflection-and-attributes/ex2.starter.cs" solution="advanced/02-reflection-and-attributes/ex2.cs" hints={["`Name` の直前に `[Caption(...)]` を付けます。", "`Number` には目印を付けず、元の名前を使う動きを残します。"]}>
+`Shelf` の `Name` プロパティに「棚の名前」という目印を付けてください。
+`Number` の表示はそのままにします。
+読み取る処理と属性のクラスは、初期コードに用意してあります。
+
+期待される出力は次のとおりです。
+
+```text
+棚の名前
+Number
+```
+</Exercise>
+
+## 知識チェック
+
+<Quiz id="advanced-reflection-quiz" questions={[
+  { q: "`object card = new LoanCard();` の `card.GetType().Name` は何ですか。", choices: ["`Object`", "`LoanCard`", "`Title`"], answer: 1, explain: "`GetType()` は実物の型を調べるので `LoanCard` です。変数の型の `Object` や、項目名の `Title` を返す操作ではありません。" },
+  { q: "`typeof(LoanCard).GetProperties()` から得られるものはどれですか。", choices: ["公開されたプロパティの情報の配列", "保存済みの全カード", "プロパティ名をまとめた一つの文字列"], answer: 0, explain: "各項目の説明を持つ配列です。実物の値を読むには `GetValue(card)` を使います。カードの保存や、一つの文字列への結合は別の処理です。" },
+  { q: "`CaptionAttribute` が付いていない項目を `GetCustomAttribute<CaptionAttribute>()` で調べると、何が返りますか。", choices: ["項目の名前", "空の属性が自動で付く", "`null`"], answer: 2, explain: "見つからなければ `null` です。項目名を代わりに使う動きは `?? property.Name` で書いています。属性が勝手に付くこともありません。" },
+  { q: "トリミングを使って配布するとき、実行中に名前で探す部品について何を確かめますか。", choices: ["属性の日本語を英語に変えたか", "必要な部品が配布物に残り、実際に動くか", "すべてのプロパティを private にしたか"], answer: 1, explain: "配布前の調査で必要性が分かりにくい部品は、残す指定と配布後の確認が要ります。見出しの言語や private への変更で解決する問題ではありません。" }
+]} />
+
+## まとめ
+
+<Summary>
+
+- リフレクションは、動いているプログラムが型の説明カードを読む仕組みです。
+- `GetProperties()` で項目を並べ、`GetValue(card)` で実物の値を読めます。
+- 属性はコードへ添える目印です。定義し、付け、読む処理を組み合わせます。
+- 同じ型を何度も調べる手間や、値を読むときの `get` の働きに気をつけます。
+- 配布時に部品を減らすなら、必要な項目が残ることを配布物で確かめます。
+
+</Summary>

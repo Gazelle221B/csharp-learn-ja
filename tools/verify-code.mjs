@@ -22,6 +22,11 @@ const display = (file) => path.relative(root, file).split(path.sep).join('/');
 
 async function filesIn(directory, extension) {
     const entries = await readdir(directory, { withFileTypes: true });
+    const projects = entries.filter((entry) => entry.isFile() && entry.name.endsWith('.local.csproj'));
+    if (projects.length) {
+        // The project owns the sources and build outputs below this directory.
+        return extension === '.local.csproj' ? projects.map((entry) => path.join(directory, entry.name)) : [];
+    }
     const nested = await Promise.all(entries.map(async (entry) => {
         const file = path.join(directory, entry.name);
         if (entry.isDirectory()) return filesIn(file, extension);
@@ -179,12 +184,13 @@ async function verifyFile(file, buildOnly = file.endsWith('.starter.cs')) {
         console.log('成功 ' + label + ' (ビルドのみ)');
         return;
     }
-    const stem = file.slice(0, -3);
+    const project = path.extname(file) === '.csproj';
+    const stem = file.slice(0, -path.extname(file).length);
     const input = await optionalText(stem + '.in') ?? '';
     // Examples may write files (week 6 does). Run each one in its own folder so nothing lands in the repository.
     const workingDirectory = await makeWorkingDirectory('cslearn-example-');
     const execution = await executeDotnet(
-        ['run', '--file', file, '--no-build', '--no-launch-profile'],
+        ['run', project ? '--project' : '--file', file, '--no-build', '--no-launch-profile'],
         input,
         10_000,
         workingDirectory,
@@ -257,16 +263,19 @@ async function main() {
     }
     await validateReferences();
     const allFiles = [...new Set((await Promise.all(scopes.map((scope) => filesIn(scope, '.cs')))).flat())].sort();
+    const projects = [...new Set((await Promise.all(scopes.map((scope) => filesIn(scope, '.local.csproj')))).flat())].sort();
     const testsFiles = [...new Set((await Promise.all(scopes.map((scope) => filesIn(scope, 'tests.json')))).flat())]
         .filter((file) => path.basename(file) === 'tests.json').sort();
     const problemSources = new Set(testsFiles.flatMap((file) =>
         ['starter.cs', 'solution.cs'].map((name) => path.join(path.dirname(file), name))));
     const jobs = [
-        ...allFiles.filter((file) => !problemSources.has(file)).map((file) => ({ file, verify: verifyFile })),
+        ...[...allFiles, ...projects].filter((file) => !problemSources.has(file))
+            .map((file) => ({ file, verify: verifyFile })),
         ...testsFiles.map((file) => ({ file, verify: verifyProblem })),
     ];
     const concurrency = Math.min(availableParallelism(), jobs.length, 8);
-    console.log('C# 検証 ' + allFiles.length + ' ファイル / 課題 ' + testsFiles.length + ' 件 / 並列数 ' + concurrency);
+    console.log('C# 検証 ' + allFiles.length + ' ファイル / プロジェクト ' + projects.length +
+        ' 件 / 課題 ' + testsFiles.length + ' 件 / 並列数 ' + concurrency);
     let next = 0;
     await Promise.all(Array.from({ length: concurrency }, async () => {
         while (next < jobs.length) {

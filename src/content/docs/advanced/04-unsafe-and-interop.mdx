@@ -1,0 +1,381 @@
+---
+title: unsafe と相互運用
+description: 保存場所を直接指す書き方と、OS 側の関数を呼ぶ方法を、長さと寿命を守る観点から学びます。
+tldr:
+  - '🎯 C# の外の関数へ値を渡す手順を説明できる!'
+  - '💡 渡す値の型と長さを先に確かめる'
+  - '⚠️ 保存場所を直接使う例は手元の PC で実行する'
+sidebar:
+  order: 4
+module:
+  minutes: 40
+  level: 上級
+  objectives:
+    - ポインターが値の保存場所を指すことを説明できる
+    - fixed の有効な範囲と、配列の長さを守る理由を説明できる
+    - LibraryImport と DllImport の例を手元で実行できる
+    - 外の関数へ渡す前に型と長さを確かめられる
+  prerequisites:
+    - '[Span<T> と性能](../01-span/)'
+    - '[リフレクションと属性](../02-reflection-and-attributes/)'
+    - '[ソースジェネレーター](../03-source-generators/)'
+references:
+  - title: 'Microsoft Learn: アンセーフコードとポインター'
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/unsafe-code
+  - title: 'Microsoft Learn: fixed ステートメント'
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/statements/fixed
+  - title: 'Microsoft Learn: プラットフォーム呼び出し用のソース生成'
+    url: https://learn.microsoft.com/ja-jp/dotnet/standard/native-interop/pinvoke-source-generation
+  - title: 'Microsoft Learn: ネイティブ相互運用のベストプラクティス'
+    url: https://learn.microsoft.com/ja-jp/dotnet/standard/native-interop/best-practices
+  - title: 'Microsoft Learn: Marshal.SizeOf'
+    url: https://learn.microsoft.com/ja-jp/dotnet/api/system.runtime.interopservices.marshal.sizeof?view=net-10.0
+  - title: 'Microsoft Learn: ファイルベースのアプリ'
+    url: https://learn.microsoft.com/ja-jp/dotnet/core/sdk/file-based-apps
+---
+import { Run, Exercise, Quiz, Summary } from '../../../components';
+
+## なぜ必要か — C# の外にある道具を使いたい
+
+測定器のメーカーが、C 言語で作った読み取り用の部品を配っているとします。
+C# からその部品を使うには、相手が決めた形で数や保存場所を渡します。
+このように、異なる仕組みで作ったプログラムをつなぐことを **相互運用** と呼びます。
+
+**ネイティブ関数** は、OS が直接動かせる形に用意された関数です。
+
+**バイト** は保存場所の大きさを数える単位です。
+1 バイトには 0〜255 の整数を入れられ、C# の `byte` がその範囲に対応します。
+たとえば `int` の数を保存するには 4 バイト使います。
+
+渡す値の型や、配列の長さは相手の説明書と合わせます。
+相手が 4 バイト読むのに 2 バイト分しか渡さないと、渡した範囲の外まで読んでしまいます。
+
+:::note
+このページの保存場所を直接操作する例と、ネイティブ関数の例は、手元の PC で動かします。
+ブラウザの実行環境では使えません。
+「実行」ボタンのある例と演習は、ブラウザでも確かめられます。
+:::
+
+## 最小の例 — 保存場所を直接指す
+
+**ポインター** は、値が入っている場所の住所を持つ変数です。
+`int* address` は「`int` がある場所を指す変数」です。
+同じ `*` でも、`*address` と式に書くと、その場所の値を読み書きします。
+
+`&count` は `count` の保存場所を取り出します。
+紙に書いた住所を手掛かりに家を訪ねるように、その場所へ進んで値を書き換えます。
+
+**`unsafe`** は、このような操作を使う範囲に付ける目印です。
+配列の添字のような安全確認が働かない操作を、自分の責任で扱えるようにします。
+次の例は、値を指す → その場所へ書く → 元の変数を見る、の順です。
+
+`code/advanced/04-unsafe-and-interop/pointer.local.cs` に保存しています。
+
+```csharp
+#:property AllowUnsafeBlocks=true
+
+unsafe
+{
+    int count = 12;
+    int* address = &count;
+    *address = 18;
+    Console.WriteLine(count);
+}
+```
+
+### 手元で動かす手順
+
+[開発環境の準備](../../get-started/02-setup/)で使った .NET 10 SDK を用意します。
+リポジトリのフォルダーで次のコマンドを実行してください。
+コードをコピーする場合は、先頭の設定行も含めて同名のファイルに保存します。
+
+```sh
+dotnet run code/advanced/04-unsafe-and-interop/pointer.local.cs
+```
+
+出力の例です。
+
+```text
+18
+```
+
+先頭の `#:property AllowUnsafeBlocks=true` は、ビルド時の設定です。
+保存場所を直接扱うコードのコンパイルを許可します。
+その設定に加えて、コード側にも `unsafe` の目印が必要です。
+
+**確かめましょう。** 最後の表示が `12` から `18` に変わったのはなぜでしょうか。
+`address` に別の整数を保存したのではなく、`count` と同じ場所へ書いたためです。
+
+## 実用の例 — 配列と外の関数をつなぐ準備
+
+### まず C# の範囲で値と長さを確かめる
+
+**`BitConverter`** は、数とバイトの並びを変換する道具です。
+`GetBytes` で数をバイト配列にし、`ToInt32` で `int` に戻せます。
+外の関数に渡すデータを考える前に、数が何バイトになったか確かめます。
+
+<Run src="advanced/04-unsafe-and-interop/bytes.cs" />
+
+`513` を戻すと、元と同じ数になります。
+数をバイトへ並べる順番は、動かす環境で違う場合があります。
+この例は同じ環境の道具で往復するので、元の数へ戻せます。
+
+**`Marshal`** は、C# の値と外の関数が使う形との受け渡しを助ける道具です。
+まず `Marshal.SizeOf<int>()` で、外へ渡す `int` の大きさを調べます。
+この操作は大きさを調べるだけなので、ポインターを書かずに使えます。
+
+<Run src="advanced/04-unsafe-and-interop/native-size.cs" />
+
+表示する単位はバイトです。
+この例では `short` が 2、`int` が 4、`long` が 8 になります。
+渡す側と受け取る側で、この大きさの約束が合っている必要があります。
+
+次は「整数 1 個分を受け取る」という約束で長さを調べます。
+入力が短いと分かった時点で、外の関数へ渡す処理を止められます。
+用意した配列は 3 バイトなので、不足を表示します。
+
+<Run src="advanced/04-unsafe-and-interop/check-buffer.cs" />
+
+`buffer` に要素を 1 個足すと、表示はどう変わるでしょうか。
+先に答えを考えてから動かしてください。
+長さが足りると分かっても、中身の意味まで正しいかは別に調べます。
+
+### 配列の住所を使う間は fixed で止める
+
+GC は、不要なものを片付けるときに配列の置き場所を移す場合があります。
+住所だけを手元に残すと、古い場所を指し続けてしまいます。
+GC 自体は[リソースの破棄](../../async-and-resources/01-dispose-and-using/)で学びました。
+
+**`fixed`** は、ブロックの間、対象の置き場所が動かないようにする書き方です。
+次の例では、配列の先頭を指し、各要素に 2 を足します。
+`first[index]` は、先頭から `index` 個先の整数を読み書きします。
+
+`code/advanced/04-unsafe-and-interop/fixed-array.local.cs` の全体です。
+
+```csharp
+#:property AllowUnsafeBlocks=true
+
+int[] readings = [10, 20, 30];
+unsafe
+{
+    fixed (int* first = readings)
+    {
+        for (int index = 0; index < readings.Length; index++)
+        {
+            first[index] += 2;
+        }
+    }
+}
+Console.WriteLine(string.Join(",", readings));
+```
+
+手元では、次のコマンドで動かします。
+
+```sh
+dotnet run code/advanced/04-unsafe-and-interop/fixed-array.local.cs
+```
+
+出力の例です。
+
+```text
+12,22,32
+```
+
+`fixed` は、操作する場所を配列の長さの内側に制限してくれません。
+繰り返しの条件で `index < readings.Length` を守っています。
+この処理そのものなら、通常の配列や前に学んだ `Span<int>` でも書けます。
+ここでは、外の関数へ配列の住所を渡すときの形を確かめています。
+
+### LibraryImport で外の関数を呼ぶ
+
+`[LibraryImport]` は、外の関数につなぐコードをビルド時に作るための属性です。
+前のページで学んだ「必要なコードを生成する」という考え方を使います。
+属性には部品の名前と、その中で呼ぶ関数の名前を指定します。
+
+ここでは C 言語の `abs` を呼びます。
+受け取る数の符号を外し、`-17` なら `17` を返す関数です。
+この計算は C# の `Math.Abs` でもできますが、結果を確かめやすいので練習に使います。
+
+**`[DllImport]`** も、外の関数を C# から呼ぶための属性です。
+こちらは `extern` を付け、「メソッドの中身は外にある」と示します。
+同じ関数を両方の書き方で呼んで、結果を比べます。
+
+部品名は OS ごとに違うので、`OperatingSystem.IsWindows()` などで調べて分けます。
+以下は Windows、macOS、一般的な Linux の C ライブラリがある環境向けです。
+Linux の最小構成などで C ライブラリが無ければ、見つからないエラーになります。
+
+`CallingConvention.Cdecl` は、C の関数へ引数を渡す手順を指定します。
+Windows 側の `UnmanagedCallConv` という属性も、同じ手順を生成側へ伝えます。
+相手の説明書にある約束に合わせる設定として読んでください。
+
+`code/advanced/04-unsafe-and-interop/native-abs.local.cs` の全体です。
+
+```csharp
+#:property AllowUnsafeBlocks=true
+
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+
+int generated;
+int traditional;
+if (OperatingSystem.IsWindows())
+{
+    generated = Native.WindowsAbs(-17);
+    traditional = Native.WindowsAbsOld(-17);
+}
+else if (OperatingSystem.IsMacOS())
+{
+    generated = Native.MacAbs(-17);
+    traditional = Native.MacAbsOld(-17);
+}
+else if (OperatingSystem.IsLinux())
+{
+    generated = Native.LinuxAbs(-17);
+    traditional = Native.LinuxAbsOld(-17);
+}
+else
+{
+    throw new PlatformNotSupportedException("Windows、macOS、Linux で実行してください。");
+}
+Console.WriteLine($"LibraryImport: {generated}");
+Console.WriteLine($"DllImport: {traditional}");
+
+static partial class Native
+{
+    [LibraryImport("msvcrt", EntryPoint = "abs")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    public static partial int WindowsAbs(int value);
+
+    [DllImport("msvcrt", EntryPoint = "abs", CallingConvention = CallingConvention.Cdecl)]
+    public static extern int WindowsAbsOld(int value);
+
+    [LibraryImport("libSystem.B.dylib", EntryPoint = "abs")]
+    public static partial int MacAbs(int value);
+
+    [DllImport("libSystem.B.dylib", EntryPoint = "abs", CallingConvention = CallingConvention.Cdecl)]
+    public static extern int MacAbsOld(int value);
+
+    [LibraryImport("libc", EntryPoint = "abs")]
+    public static partial int LinuxAbs(int value);
+
+    [DllImport("libc", EntryPoint = "abs", CallingConvention = CallingConvention.Cdecl)]
+    public static extern int LinuxAbsOld(int value);
+}
+```
+
+手元で次を実行します。追加のパッケージは不要です。
+
+```sh
+dotnet run code/advanced/04-unsafe-and-interop/native-abs.local.cs
+```
+
+出力の例です。
+
+```text
+LibraryImport: 17
+DllImport: 17
+```
+
+`partial` は、クラスやメソッドのコードを分けて用意する目印でした。
+`LibraryImport` 側の中身は、ビルド時に生成されるコードが補います。
+生成側が保存場所を扱うコードを作るため、この例にも `AllowUnsafeBlocks` の設定があります。
+
+## 気をつけること
+
+ポインターには「この場所から何個まで使える」という長さが付いていません。
+型の名前と保存場所が正しくても、範囲外の読み書きは起こせてしまいます。
+普通の配列で起きる範囲外例外を、同じようには期待できません。
+
+`fixed` の中で得た住所は、その範囲だけで使います。
+別の変数に保存したり、外の部品に後から使わせたりすると、移動後の古い場所を触る危険があります。
+呼び出しが終わった後も住所を覚えておく部品には、別の寿命管理が必要です。
+
+外の関数を使うときは、戻り値と引数の型も説明書と突き合わせます。
+同じ `long` という名前でも、C 言語側の大きさは OS で違う場合があります。
+C# の型名をそのまま写してよいとは限りません。
+
+`Marshal.SizeOf` が返すのは、外と受け渡すときの形の大きさです。
+すべての C# の値について、メモリ上の大きさと一致する道具ではありません。
+たとえば文字列や `bool` の受け渡しには、追加の約束が必要です。
+
+:::caution
+`unsafe` は速くする魔法でも、安全を確かめる検査でもありません。
+測定して困りごとが分かり、通常の配列や `Span<T>` で解決できない場面に絞ります。
+部品名・関数名・型・長さ・使ってよい期間を確かめてから、呼び出す部分を小さく書きます。
+:::
+
+<details>
+<summary>Marshal で自分で場所を借りる場合</summary>
+
+`Marshal.AllocHGlobal` は、.NET の通常の配列とは別に保存場所を借りる道具です。
+借りた場所は `Marshal.FreeHGlobal` で返す必要があります。
+この種の操作では、例外が起きた場合の片付けまで設計します。
+まずはこのページの、配列を `fixed` の間だけ使う形を覚えてください。
+
+</details>
+
+## 演習
+
+<Exercise
+  id="advanced-interop-1"
+  title="渡す前に長さを確かめる"
+  starter="advanced/04-unsafe-and-interop/ex1.starter.cs"
+  solution="advanced/04-unsafe-and-interop/ex1.cs"
+  hints={[
+    '必要な長さは `required` に入っています。`buffer.Length` と比べます。',
+    '`buffer.Length >= required` なら「準備完了」、それ以外なら「不足」です。'
+  ]}
+>
+用意された 3 つの配列は、外の関数へ整数 1 個分を渡すための候補です。
+`Marshal.SizeOf<int>()` 以上の長さがある場合は `準備完了`、短い場合は `不足` と表示してください。
+ネイティブ関数は呼ばず、呼ぶ前のチェックを完成させます。
+
+期待される出力です。各配列について 1 行ずつ表示します。
+
+```text
+不足
+準備完了
+不足
+```
+</Exercise>
+
+## 知識チェック
+
+<Quiz id="advanced-interop-quiz" questions={[
+  {
+    q: '`int* address = &count;` の後で `*address = 18;` と書くと、どこが変わりますか。',
+    choices: ['count の保存場所の値', 'address 自体に保存した住所', '新しく作られた配列'],
+    answer: 0,
+    explain: '`*address` は指している場所の値です。住所そのものを書き換える式ではなく、新しい配列も作りません。'
+  },
+  {
+    q: '`fixed` の主な役割はどれですか。',
+    choices: ['すべての範囲外アクセスを防ぐ', 'ブロックの間、対象の置き場所が移動しないようにする', '配列を永久に残す'],
+    answer: 1,
+    explain: '`fixed` は移動を止めます。長さの検査は自分で書き、ブロックを出た後まで場所が固定される保証はありません。'
+  },
+  {
+    q: '`LibraryImport` のメソッドの中身は、いつ用意されますか。',
+    choices: ['外の関数を初めて呼ぶ直前だけ', 'GC が配列を移動したとき', 'ビルド時に生成される'],
+    answer: 2,
+    explain: 'ソース生成で接続用のコードを用意します。実行時の初回呼び出しや、GC の移動が生成のきっかけではありません。'
+  },
+  {
+    q: '外の関数へ配列を渡す前に調べることはどれですか。',
+    choices: ['相手の型・長さ・使う期間の約束', '配列の変数名が説明書と同じか', 'unsafe を付ければ自動で正しくなるか'],
+    answer: 0,
+    explain: '正しい保存場所と長さを、使う期間中保つ必要があります。変数名は相手へ届かず、unsafe も安全確認を代行しません。'
+  }
+]} />
+
+## まとめ
+
+<Summary>
+- ポインターは値の保存場所を指します。`*` でその場所の値を読み書きします。
+- `unsafe` の中では、自分で長さと保存場所の寿命を守ります。
+- `fixed` はブロックの間、配列などの置き場所の移動を止めます。
+- `LibraryImport` と `DllImport` は、相手の決めた型に合わせて外の関数を呼びます。
+- `Marshal` は受け渡しを助けます。まず `SizeOf` と長さのチェックを確かめました。
+</Summary>
+
+次は [スレッドと同期](../05-threads-and-sync/) へ進みます。

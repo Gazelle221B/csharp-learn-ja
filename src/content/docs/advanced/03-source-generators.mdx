@@ -1,0 +1,282 @@
+---
+title: ソースジェネレーター
+description: コードの目印を読み取り、実行に必要なコードをコンパイル時に書き足す仕組みを学びます。
+sidebar:
+  order: 3
+module:
+  minutes: 30
+  level: 上級
+  objectives:
+    - コードが書き足される時期を説明できる
+    - 文字の形を調べる処理を目印で指定できる
+    - JSON を作るときに、前もって用意された型の情報を使うことができる
+    - 自作の生成例で、どのコードが書き足されたか説明できる
+  prerequisites:
+    - '[名前空間と複数ファイル](../../oop/09-namespaces/)'
+    - '[リフレクションと属性](../02-reflection-and-attributes/)'
+tldr:
+  - '🎯 実行前にコードを書き足すしくみを使う!'
+  - '💡 目印を付けると、必要なコードが補われる'
+  - '⚠️ 生成する例は手元の .NET で試す'
+references:
+  - title: 'Microsoft Learn — 正規表現のソース生成'
+    url: https://learn.microsoft.com/ja-jp/dotnet/standard/base-types/regular-expression-source-generators
+  - title: 'Microsoft Learn — System.Text.Json でソース生成を使う'
+    url: https://learn.microsoft.com/ja-jp/dotnet/standard/serialization/system-text-json/source-generation
+  - title: 'Microsoft Learn — 外部の関数を呼ぶコードのソース生成'
+    url: https://learn.microsoft.com/ja-jp/dotnet/standard/native-interop/pinvoke-source-generation
+  - title: 'Microsoft Learn — IIncrementalGenerator'
+    url: https://learn.microsoft.com/dotnet/api/microsoft.codeanalysis.iincrementalgenerator
+---
+import { Run, Exercise, Quiz, Summary } from '../../../components';
+
+## なぜ必要か — 決まりが変わるたびに二か所を直す
+
+工作室で使うロッカーの札には、`K-07` のような番号が付いています。
+札を受け付ける決まりが変わるたびに、決まりの文と、それを確かめる処理を両方直すと、片方を直し忘れることがあります。
+
+**ソースジェネレーター** (source generator) は、コードを実行できる形に直す途中で動く道具です。
+指定された目印などを読み取り、不足している C# のコードを書き足します。
+札なら「何を通すか」を書いておき、それを調べるための処理を用意してもらえます。
+
+## 最小の例 — 名前を書いて中身を別の場所に置く
+
+[複数ファイル](../../oop/09-namespaces/)では、`partial` を使って一つのクラスを二つの場所に分けました。
+メソッドも、名前や戻り値の型を書く行と、中身を書く行に分けられます。
+両方の行に `partial` を付け、同じクラスの中に置きます。
+
+<Run src="advanced/03-source-generators/partial-method.cs" />
+
+最初の宣言の `Badge();` は名前を書く行です。後ろの `Badge() => "準備中";` は中身を書く行です。
+「準備中」を「受付中」に変えて、呼び出す行を変えずに表示が変わることを確かめましょう。
+
+この例では二つとも手で書きました。次の例では中身の行を道具に書いてもらいます。
+
+## 実用の例 — 札の番号を調べる
+
+文字の並びの決まりを書いたものを **正規表現** (regular expression) と呼びます。
+札の決まりは、先頭から `K-` があり、続いて数字が二つあり、そこで終わることです。
+
+- `\A` は文字列の先頭、`\z` は末尾を表します。
+- `[0-9]` は数字一文字です。二つ続けて数字二文字を表します。
+
+`Regex` はこの決まりを使う道具です。`IsMatch` に札の文字を渡すと、合うかどうかが `bool` で返ります。
+
+<Run src="advanced/03-source-generators/locker-code.cs" />
+
+`K-07` は合うので `True`、`K-107` は数字が三つあるので `False` です。
+語頭だけ違う札や、数字が一つだけの札も試せます。文字の決まりをさらに学ぶには[コースの正規表現](../../course/week7/)を参照してください。
+
+### 札の確認に使うコードを生成する
+
+決まりをソースに書いておけるなら、`[GeneratedRegex]` という属性を使えます。
+`Code()` の名前の行に決まりを書いた目印を付けると、.NET SDK が `Regex` を返す中身を書き足します。
+呼び出す側は、手書きの中身を呼ぶときと同じように `Code()` と書きます。
+
+このサイトのブラウザ実行では、入力したコードに対してソースジェネレーターが動きません。
+目印から中身を作る次の例は、手元の .NET 10 SDK で動かします。
+
+```csharp
+using System.Text.RegularExpressions;
+
+Console.WriteLine(Locker.Code().IsMatch("K-07"));
+Console.WriteLine(Locker.Code().IsMatch("K-107"));
+
+partial class Locker
+{
+    [GeneratedRegex(@"\AK-[0-9][0-9]\z")]
+    public static partial Regex Code();
+}
+```
+
+リポジトリを開き、いちばん上のフォルダーから実行してください。
+表示したコードを `locker-code-generated.local.cs` として保存した場合は、保存先で `dotnet run locker-code-generated.local.cs` を実行できます。
+
+```shell
+dotnet run --file code/advanced/03-source-generators/locker-code-generated.local.cs
+```
+
+出力はブラウザの例と同じです。変わったのは、札を調べる道具を用意する時期です。
+
+```text
+True
+False
+```
+
+### JSON に書き出す項目を先に伝える
+
+[ToDo リスト](../../practice/02-todo/)では、データを文字にして保存しました。
+ここでは、棚の名前と箱の数を JSON にします。`JsonSerializer.Serialize` はデータを JSON の文字列にするメソッドです。
+
+次の例では、`DefaultJsonTypeInfoResolver` を指定し、必要な項目を実行中にリフレクションで調べます。
+棚の名前を変え、表示した JSON に反映されることを確かめましょう。
+
+<Run src="advanced/03-source-generators/packing-slip.cs" />
+
+JSON にする型が先に決まっているなら、`[JsonSerializable]` にその型を書けます。
+次の例では `PackingJson` に目印を付けます。
+`JsonSerializerContext` は、JSON にする型の情報を使うための土台です。生成された情報は `PackingJson.Default.PackingSlip` で取り出せます。
+
+```csharp
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+var slip = new PackingSlip("B2", 3);
+Console.WriteLine(JsonSerializer.Serialize(slip, PackingJson.Default.PackingSlip));
+
+record PackingSlip(string Shelf, int Boxes);
+
+[JsonSerializable(typeof(PackingSlip))]
+partial class PackingJson : JsonSerializerContext
+{
+}
+```
+
+.NET 10 SDK を使い、リポジトリのいちばん上から次を実行します。
+`PackingSlip` の項目を調べる仕事を、プログラムを作る段階で済ませています。
+
+```shell
+dotnet run --file code/advanced/03-source-generators/packing-slip-generated.local.cs
+```
+
+```text
+{"Shelf":"B2","Boxes":3}
+```
+
+### 外にある関数への橋渡しも作れる
+
+OS や C で書かれた部品には、.NET の外で動く関数があります。
+`[LibraryImport]` は、その関数を呼ぶメソッドに付ける目印です。
+どの部品のどの関数を呼ぶかを指定すると、そこへ値を渡して結果を受け取るコードを実行前に用意できます。
+使い方と手元で動かせるコードは[次のページ](../04-unsafe-and-interop/)で確かめます。
+
+### 自分のジェネレーターで受付の札を作る
+
+今度は、毎回同じ受付の札を作る小さな道具を書きます。
+アプリ本体は `WorkshopBadge.Text` を表示する一行です。`WorkshopBadge` の定義はジェネレーターが足します。
+
+ジェネレーターは本体とは別のプロジェクトに置きます。
+本体の設定で、別プロジェクトをコンパイル時に働く道具として渡します。
+ここで使う **インクリメンタルジェネレーター** (incremental generator) は、入力に変化がない工程の結果を使い回せる仕組みです。
+この最小例では、入力を受け取らず、決まったコードを登録するところまで試します。
+
+- `[Generator]` は、このクラスがコンパイル時に働く道具だという目印です。
+- `IIncrementalGenerator` を実装し、`Initialize` に生成の手順を書きます。
+- `RegisterPostInitializationOutput` に最初に足す処理を渡します。`AddSource` は、ファイル名と C# の文字列をコンパイラに渡します。
+
+```csharp
+using Microsoft.CodeAnalysis;
+
+[Generator]
+public sealed class BadgeGenerator : IIncrementalGenerator
+{
+    public void Initialize(IncrementalGeneratorInitializationContext context)
+    {
+        context.RegisterPostInitializationOutput(output =>
+            output.AddSource("WorkshopBadge.g.cs", """
+                internal static class WorkshopBadge
+                {
+                    public const string Text = "工作室の受付";
+                }
+                """));
+    }
+}
+```
+
+アプリ本体の `Program.cs` は、この生成されたクラスを使います。
+
+```csharp
+Console.WriteLine(WorkshopBadge.Text);
+```
+
+手元では `code/advanced/03-source-generators/badge-demo/` 一式を使います。
+.NET 10 SDK で、リポジトリのいちばん上から次を実行します。
+初回はコンパイラの機能を使うための部品を取得します。
+
+```shell
+dotnet run --project code/advanced/03-source-generators/badge-demo/badge-demo.local.csproj
+```
+
+```text
+工作室の受付
+```
+
+ジェネレーターの文字列を「材料の受け取り」に変えてもう一度動かすと、`Program.cs` の一行を変えなくても出力が変わります。
+
+## 気をつけること — どこで何を決めるか
+
+札の決まりを実行中に利用者が入力するなら、その値を `new Regex(...)` に渡します。
+`[GeneratedRegex]` は、実行前に決めておける文字の並びに使います。
+区別に迷ったら、コンパイルするときに決まりを読めるかを確認しましょう。
+
+:::caution
+中身が見つからないというコンパイルエラーが出たら、属性を付けた場所と `partial` を確認します。
+自作の例では、本体のプロジェクトがジェネレーターをコンパイル時の道具として参照しているかも確かめます。
+:::
+
+## 演習
+
+<Exercise
+  id="advanced-generator-ticket"
+  title="札を調べる決まりを別の場所に置く"
+  starter="advanced/03-source-generators/ex1.starter.cs"
+  solution="advanced/03-source-generators/ex1.cs"
+  hints={[
+    "数字が一つの決まりを、[0-9] が二つ続く決まりに変えます。",
+    "Ticket.Rule() で決まりを受け取り、IsMatch に札を一枚ずつ渡します。"
+  ]}
+>
+二つ目の `partial class Ticket` にある `Rule` の中身を直してください。
+`U-` に続けて数字が二つある札を受け付けます。
+
+`U-12` と `U-1` をその順に調べ、結果を一行ずつ表示してください。
+この演習では、書き足される側の中身を手で書いてブラウザで確かめます。
+
+期待される出力
+
+```text
+True
+False
+```
+
+</Exercise>
+
+## 知識チェック
+
+<Quiz id="advanced-generator-quiz" questions={[
+  {
+    q: "ソースジェネレーターが C# のコードを書き足すのはいつですか?",
+    choices: ["コンパイルするとき", "入力を受け取ったとき", "実行が終わるとき"],
+    answer: 0,
+    explain: "実行できる形に直している途中で書き足します。入力を待つ時点で、使うコードはできています。"
+  },
+  {
+    q: "利用者が実行中に決める文字の並びを調べるには、どの書き方を選びますか?",
+    choices: ["札の型に `[JsonSerializable]` を付ける", "受け取った決まりを `new Regex(...)` に渡す", "決まりを `[GeneratedRegex]` に渡す"],
+    answer: 1,
+    explain: "`new Regex(...)` にはその場で受け取った文字を渡せます。生成する目印には、先に決まっている値を書きます。"
+  },
+  {
+    q: "箱の記録の例で `PackingJson.Default.PackingSlip` が持っているのは何ですか?",
+    choices: ["保存先のフォルダー", "現在の箱の数", "`PackingSlip` を JSON にするための型の情報"],
+    answer: 2,
+    explain: "この値は、名前や型など JSON に書く項目の情報です。箱の数は、渡した記録に入っています。"
+  },
+  {
+    q: "受付の表示を変えたいとき、どこを変えて再実行しますか?",
+    choices: ["`AddSource` に渡す C# の文字列", "プロジェクトの名前", "`Console.WriteLine` の名前"],
+    answer: 0,
+    explain: "表示する値はジェネレーターが書くクラスの中にあります。本体の呼び出し方はそのまま使えます。"
+  }
+]} />
+
+## まとめ
+
+<Summary>
+
+- ソースジェネレーターは、コンパイル中に C# のコードを書き足します。
+- `[GeneratedRegex]` は決まった文字の並びを調べる処理を用意します。
+- `[JsonSerializable]` は、指定した型を JSON にするための情報を用意します。
+- `[LibraryImport]` は、.NET の外の関数を呼ぶためのコードを作ります。
+
+</Summary>

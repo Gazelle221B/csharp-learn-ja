@@ -1,0 +1,412 @@
+---
+title: スレッドと同期
+description: 仕事を分けて動かす方法と、同じ値を触る仕事がぶつからないように守る方法を学びます。
+tldr:
+  - '🎯 仕事を分け、共有する値を守れる!'
+  - '💡 同じ値の更新には順番を決める'
+  - '⚠️ 終わる順番に頼って書かない'
+sidebar:
+  order: 5
+module:
+  minutes: 45
+  level: 上級
+  objectives:
+    - スレッドと Task の役割を説明できる
+    - 同じ値の更新が失われる理由を説明できる
+    - lock と Interlocked で共有する値を守ることができる
+    - ConcurrentDictionary と Parallel.For の使いどころを説明できる
+    - 互いの完了を待ち続ける組み合わせを避けることができる
+  prerequisites:
+    - '[unsafe と相互運用](../04-unsafe-and-interop/)'
+    - '[非同期処理 async/await](../../async-and-resources/02-async-await/)'
+    - '[デリゲートとラムダ式](../../functional-and-linq/01-delegates-and-lambdas/)'
+references:
+  - title: 'Microsoft Learn: Task.Run メソッド'
+    url: https://learn.microsoft.com/ja-jp/dotnet/api/system.threading.tasks.task.run?view=net-10.0
+  - title: 'Microsoft Learn: lock ステートメント'
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/statements/lock
+  - title: 'Microsoft Learn: Interlocked クラス'
+    url: https://learn.microsoft.com/ja-jp/dotnet/api/system.threading.interlocked?view=net-10.0
+  - title: 'Microsoft Learn: ConcurrentDictionary クラス'
+    url: https://learn.microsoft.com/ja-jp/dotnet/api/system.collections.concurrent.concurrentdictionary-2?view=net-10.0
+  - title: 'Microsoft Learn: Parallel.For ループ'
+    url: https://learn.microsoft.com/ja-jp/dotnet/standard/parallel-programming/how-to-write-a-simple-parallel-for-loop
+---
+import { Run, Exercise, Quiz, Summary } from '../../../components';
+
+注文を2か所の窓口から受け付けるとします。
+窓口ごとに仕事が進めば便利ですが、同じ注文数を書き換えるときには工夫が要ります。
+このページでは、仕事を分けることと、共有する値を守ることを順に学びます。
+
+## なぜ必要か — 仕事を分けると困る場面
+
+**スレッド**は、プログラムの命令を順にたどる流れです。
+窓口の係員にたとえると、1人は一度に1つの作業を進めます。
+複数の流れがあると、それぞれが別の作業を進められます。
+パソコンに計算を進める場所が複数あれば、一つずつ別の仕事を受け持って同時に計算できます。
+
+前に学んだ `Task` は、仕事が終わったか、どんな結果になったかを受け取る引換券です。
+引換券を2枚作っても、係員が2人いるとは限りません。
+通信の返事を待つ仕事なら、1人の係員が待ち時間に別の仕事を進められます。
+計算を分担する話では、実際に命令をたどる流れも考えます。
+
+係員が2人とも「注文は今10件」と読み、各自が11件と書いたらどうなるでしょうか。
+注文は2件増えたのに、記録は1件分しか増えません。
+同じ場所を複数の仕事が順番を決めずに使い、少なくとも片方が書き込むことを**データ競合**と呼びます。
+「1増やす」という短い命令にも、読む、足す、書くという隙間があります。
+
+:::note
+このサイトのブラウザ実行は1スレッドです。
+このページの実行欄では、仕事を頼んで結果を受け取る形と、更新の書き方を確かめます。
+複数スレッドが実際に動く例は、手元の .NET 10 で実行します。
+ブラウザで結果が正しくても、複数の流れがぶつからない証明にはなりません。
+:::
+
+## 最小の例 — 仕事を頼み、結果を受け取る
+
+### Task.Run で計算を頼む
+
+`Task.Run` は、渡した処理を実行待ちの仕事として頼むメソッドです。
+普通のPC向けアプリでは、.NET が用意した仕事係のスレッドが処理します。
+係員の数や、どの係員に渡るかは、.NET と実行環境が決めます。
+仕事ごとに新しい係員を必ず作るわけではありません。
+
+次の例では、配列の合計だけを頼みます。
+頼んだ後は配列を書き換えず、計算結果を `await` してから表示します。
+途中で別の出力をしないので、表示順は1スレッドでも複数でも同じです。
+
+<Run src="advanced/05-threads-and-sync/task-run.cs" />
+
+ここで `await` しているのは、「合計の引換券」です。
+`await` 自体が別スレッドを作るわけではないことを思い出してください。
+小さな足し算を頼むと、仕事を渡す手間のほうが大きい場合があります。
+この例は動きの確認用です。速くなったかは、[性能の計測](../01-span/)と同様に測って決めます。
+
+### 二つのスレッドを手元で動かす
+
+`Thread` は、実行する流れを自分で作るためのクラスです。
+`Start()` で動かし始め、`Join()` でその流れの終了まで待ちます。
+次の例では、2人の係員が配列の別々の場所に結果を書きます。
+両方が終わってから表示するので、出力はいつも `9,16` になります。
+
+`code/advanced/05-threads-and-sync/thread.local.cs` の内容です。
+
+```csharp
+int[] results = new int[2];
+var first = new Thread(() => results[0] = 3 * 3);
+var second = new Thread(() => results[1] = 4 * 4);
+first.Start();
+second.Start();
+first.Join();
+second.Join();
+Console.WriteLine(string.Join(",", results));
+```
+
+手元で動かすには、リポジトリのフォルダで次を実行します。
+.NET 10 SDK が必要です。
+コードを別のフォルダへ保存した場合も、保存先を指定して実行できます。
+
+```sh
+dotnet run --file code/advanced/05-threads-and-sync/thread.local.cs
+```
+
+実行したときの出力の例です。
+
+```text
+9,16
+```
+
+`Join()` は待っているスレッドを止めます。
+この短いコンソールアプリでは、2つの計算が必ず終わるので使えます。
+画面操作を担当する流れや、このサイトの1スレッド実行で同じ待ち方をすると、処理が進めなくなるおそれがあります。
+`Task` を返す処理の完了は、前に学んだ `await` で待ちます。
+
+## 実用の例 — 共有する記録を守る
+
+### まず更新が失われる隙間を見る
+
+次は、同じ `count` を2つの流れから増やす例です。
+片方だけなら10000回なので、両方を合わせると20000を期待したくなります。
+しかし `count++` の途中に別の流れが入れます。
+同じ古い値を元に書き戻せば、片方の更新が失われます。
+
+`code/advanced/05-threads-and-sync/race.local.cs` の内容です。
+
+```csharp
+int count = 0;
+void Count()
+{
+    for (int i = 0; i < 10000; i++)
+    {
+        count++;
+    }
+}
+
+var first = new Thread(Count);
+var second = new Thread(Count);
+first.Start();
+second.Start();
+first.Join();
+second.Join();
+// count の値は決めず、両方が終わるところまでを検証します。
+Console.WriteLine("2 つの処理が終了");
+```
+
+手元で動かす手順です。
+
+```sh
+dotnet run --file code/advanced/05-threads-and-sync/race.local.cs
+```
+
+実行したときの出力の例です。
+
+```text
+2 つの処理が終了
+```
+
+値も調べるなら、手元のコピーで最後の行を `Console.WriteLine(count);` に変えて何回か動かしてください。
+値は毎回同じとは限らず、20000になる場合もあります。
+20000が一度出ても、更新の隙間がなくなったわけではありません。
+教材の検証では、変動する値を正解にせず、2つの処理が終了したという固定部分だけを比べています。
+
+### lock で順番を守る
+
+`lock` は、同じ目印を使う処理を1つずつ通す書き方です。
+部屋の鍵を1本だけ用意し、鍵を持つ係員だけが記録を直すと考えます。
+読み、足し、書くまでを同じ部屋の中で終えれば、途中に別の係員が入りません。
+`lock` の波かっこを抜けると、例外で抜けた場合も鍵は返されます。
+
+鍵の目印には、`System.Threading.Lock` 型を使えます。
+C# 13 から、この型を `lock` に直接渡せるようになりました。
+次の `gate` は1回だけ作り、両方の流れが同じものを使います。
+毎回別の鍵を作ると、互いに順番を待てません。
+
+`code/advanced/05-threads-and-sync/lock-counter.local.cs` の内容です。
+
+```csharp
+var gate = new System.Threading.Lock();
+int count = 0;
+void Count()
+{
+    for (int i = 0; i < 10000; i++)
+    {
+        lock (gate)
+        {
+            count++;
+        }
+    }
+}
+
+var first = new Thread(Count);
+var second = new Thread(Count);
+first.Start();
+second.Start();
+first.Join();
+second.Join();
+Console.WriteLine($"合計 {count}");
+```
+
+手元で動かす手順です。
+
+```sh
+dotnet run --file code/advanced/05-threads-and-sync/lock-counter.local.cs
+```
+
+実行したときの出力の例です。
+
+```text
+合計 20000
+```
+
+共有する値の読み書きは、関係するすべての流れが同じ鍵を使って守ります。
+片方だけが鍵を使い、もう片方が勝手に書けば、記録は守れません。
+残数を読み、注文できるか調べ、残数を減らすような複数の操作も、ひとかたまりとして囲みます。
+ただし、関係のない計算まで囲むと、待つ時間が長くなります。
+
+### Interlocked で1つの数を更新する
+
+`Interlocked` は、数を1増やすなどの操作を、他の流れに割り込まれずに済ませる道具です。
+`Increment(ref completed)` は、`completed` 自体を1増やします。
+`ref` は、値をコピーして渡す代わりに元の変数を書き換えてもらう印でした。
+次の例では、仕事の完了件数を1件ずつ記録します。
+
+<Run src="advanced/05-threads-and-sync/interlocked.cs" />
+
+2つの仕事が終わった後なので、件数は常に2です。
+`Interlocked.Add(ref completed, 3)` なら、一度に3増やせます。
+いくつかの変数をまとめて整える場合は、`lock` で一連の操作を囲みます。
+数の1回の更新を守るだけでは、別の変数とのつじつままでは守れません。
+
+### ConcurrentDictionary で名前別に数える
+
+`ConcurrentDictionary` は、複数の流れから項目を追加・更新できる辞書です。
+商品名ごとの注文数のように、名前と値を組にして持てます。
+普通の `Dictionary` を複数の流れから同時に書き換える場面では、読み書きを守る仕組みが必要です。
+この辞書は、そうした追加や更新のためのメソッドを用意しています。
+
+`AddOrUpdate` は、項目がなければ追加し、あれば新しい値を計算して更新します。
+次の `1` は最初に登録する数です。
+`(key, old) => old + 1` は、登録済みの名前と現在の数を受け取り、更新候補の数を返します。
+
+<Run src="advanced/05-threads-and-sync/dictionary.cs" />
+
+辞書の中が守られていても、`counts["本"]++` のように読みと書きを組み合わせるだけでは不十分です。
+その間に別の流れが更新できます。
+件数を増やす操作全体を `AddOrUpdate` へ渡すのが、この例の工夫です。
+複数の項目をまとめて変更する約束まで、自動で守られるわけではありません。
+
+:::caution
+`AddOrUpdate` に渡した計算は、他の更新とぶつかると繰り返される場合があります。
+`old + 1` のように値を計算するだけにします。
+計算の中でお金を引いたり、メールを送ったりすると、同じ仕事を複数回してしまいます。
+:::
+
+### Parallel.For で独立した計算を分ける
+
+`Parallel.For` は、指定した範囲の繰り返しを分担して進める道具です。
+`0` から始め、2番目の引数の直前までの番号を処理へ渡します。
+どの番号が先に処理されるかは決まっていません。
+各番号の計算が、他の番号の途中結果に頼らない場合に使います。
+
+次は、商品の単価を3倍し、対応する位置へ保存します。
+それぞれが別の要素へ書くので、共有する合計変数はありません。
+`Parallel.For` はすべての処理が終わってから戻ります。
+戻った後に配列を表示すれば、表示は配列の順になります。
+
+`code/advanced/05-threads-and-sync/parallel.local.cs` の内容です。
+
+```csharp
+int[] prices = [120, 180, 240];
+int[] totals = new int[prices.Length];
+Parallel.For(0, prices.Length, i =>
+{
+    totals[i] = prices[i] * 3;
+});
+Console.WriteLine(string.Join(",", totals));
+```
+
+手元で動かす手順です。
+
+```sh
+dotnet run --file code/advanced/05-threads-and-sync/parallel.local.cs
+```
+
+実行したときの出力の例です。
+
+```text
+360,540,720
+```
+
+この小さな計算では、普通の `for` のほうが速いこともあります。
+仕事を分け、終わりをまとめる手間が増えるからです。
+実行環境によっては1つのスレッドだけで進む場合もあります。
+何個の計算場所を使うか、各番号をどの順で処理するかに頼らずに書いてください。
+
+## 気をつけること — 待ち合ったままにしない
+
+**デッドロック**は、互いに相手が進むのを待ち続ける状態です。
+たとえば、係員Aが倉庫の鍵を持ってレジの鍵を待ちます。
+係員Bがレジの鍵を持って倉庫の鍵を待つと、どちらも動けません。
+複数の鍵が必要なら、全員が「倉庫、レジ」のように同じ順で取る約束を決めます。
+
+今回のカウンターでは鍵を1本にして、2本の取り合いを避けました。
+`lock` の中で通信や別の仕事の終了を待つことも避けます。
+相手が同じ鍵を必要としていれば、待っている自分が鍵を返さないため、相手は終われません。
+`lock` の中には `await` を書けないので、待つ処理は外で済ませ、必要な更新だけを囲みます。
+
+仕事が速いかどうかと、値が壊れないかどうかは、それぞれ確かめます。
+出力順を期待して数回動かすだけでは、珍しい順番で起きる問題を見逃します。
+「共有する値はどれか」「誰が書くか」「どこで同じ鍵を使うか」を先に紙へ書くと、確認しやすくなります。
+値を共有せず、各仕事が結果を返し、最後に集める形も検討してください。
+
+## 演習
+
+<Exercise
+  id="advanced-threads-1"
+  title="完了件数を安全に増やす"
+  starter="advanced/05-threads-and-sync/ex1.starter.cs"
+  solution="advanced/05-threads-and-sync/ex1.cs"
+  hints={[
+    "2つの TODO は、どちらも同じ completed を更新します。",
+    "1件増やすには Interlocked.Increment(ref completed) を使います。"
+  ]}
+>
+2つの仕事が、それぞれ `completed` を1増やすようにしてください。
+複数のスレッドで実行されても更新を失わない書き方にします。
+完了を待つ部分と表示する部分は用意してあります。
+
+期待される出力は次のとおりです。
+
+```text
+完了 2 件
+```
+</Exercise>
+
+<Exercise
+  id="advanced-threads-2"
+  title="名前別の件数を更新する"
+  starter="advanced/05-threads-and-sync/ex2.starter.cs"
+  solution="advanced/05-threads-and-sync/ex2.cs"
+  hints={[
+    "AddOrUpdate に、名前、最初の値、更新候補を計算する処理を渡します。",
+    "登録済みなら (key, old) => old + 1 で1増やせます。"
+  ]}
+>
+2つの仕事が、辞書にある `"茶"` の件数をそれぞれ1増やすようにしてください。
+未登録なら1で登録します。
+追加と更新の判断を `AddOrUpdate` に任せ、計算の中では他の変数を変更しないでください。
+表示部分の `TryGetValue` は、普通の辞書で学んだとおり、名前に対応する数を取り出します。
+
+期待される出力は次のとおりです。
+
+```text
+茶 2 件
+```
+</Exercise>
+
+## 知識チェック
+
+<Quiz
+  id="advanced-threads-quiz"
+  questions={[
+    {
+      q: "2つのスレッドが同じ変数を count++ で増やすと、どんな問題が起こりますか。",
+      choices: ["古い値を両方が読み、一方の増加が失われることがある", "必ず例外になる", "1行の命令なので必ず正しい合計になる"],
+      answer: 0,
+      explain: "読む、足す、書くの間に別の流れが入れます。例外で必ず知らせてくれる仕組みはなく、正しい合計が出る回があっても安全とは言えません。"
+    },
+    {
+      q: "lock で同じ値を守るとき、鍵の目印はどう用意しますか。",
+      choices: ["更新のたびに新しく作る", "関係する流れが同じ目印を使う", "変数名が同じなら別の目印でよい"],
+      answer: 1,
+      explain: "同じ目印を使う処理どうしが順番を待ちます。別々に作った目印では、名前をそろえても同じ鍵になりません。"
+    },
+    {
+      q: "AddOrUpdate に渡す更新候補の計算で、気をつけることは何ですか。",
+      choices: ["必ず画面に出力する", "共有する別の変数も必ず増やす", "繰り返されても困らないよう、値の計算だけにする"],
+      answer: 2,
+      explain: "他の更新とぶつかると計算をやり直す場合があります。出力や別の変数の更新を入れると、その作用も繰り返されるおそれがあります。"
+    },
+    {
+      q: "Parallel.For の処理で配列の結果をいつ表示すれば、番号の順で並べられますか。",
+      choices: ["各処理が自分の位置へ保存し、For が戻ってから配列を順に表示する", "各処理の先頭で表示すれば、常に番号順になる", "先の番号の終了を各処理の中で待つ"],
+      answer: 0,
+      explain: "処理の実行順は決まりません。独立して保存し、全体の終了後に集めます。先の番号を待つ書き方は、処理が進まなくなるおそれもあります。"
+    }
+  ]}
+/>
+
+## まとめ
+
+<Summary>
+- スレッドは命令を進める流れで、`Task` は仕事の完了や結果を受け取る引換券です。
+- 同じ値の読み書きが重なると、更新が失われる場合があります。
+- `lock` は同じ鍵を使う処理を順番に通し、`Interlocked` は1つの数の更新を守ります。
+- 名前ごとの追加と更新は `ConcurrentDictionary` のメソッドへ任せます。
+- `Parallel.For` では各回を独立させ、結果は終了後に決まった順で集めます。
+- 複数の鍵を取る順をそろえ、鍵を持ったまま別の仕事を待ち続けないようにします。
+</Summary>
+
+発展の5ページを終えました。
+コピー、調査、自動生成、外の関数、仕事の分担を、必要になった場面と結び付けて説明してみてください。
+[総合演習](../../practice/)で作ったアプリを見直すときも、まず困っている点を1つ決め、変更前後で結果を確かめます。
