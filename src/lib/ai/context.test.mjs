@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { extractText, assembleQuestion, systemPrompt } from './context.mjs';
-import { learnedTitles } from './reading-order.mjs';
+import { learnedTitles } from '../reading-order.mjs';
 import { excludeAIAnswers } from './exclude-answers.mjs';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';

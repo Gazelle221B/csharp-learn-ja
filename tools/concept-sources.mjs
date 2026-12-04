@@ -7,9 +7,15 @@ const processor = createProcessor({ remarkPlugins: [remarkFrontmatter] });
 export function parseLesson(source, file) {
   const tree = processor.parse(source);
   const lesson = {
-    title: '', order: Number.MAX_SAFE_INTEGER, code: [], prose: [], references: [], quizCount: 0, quizQuestions: 0,
+    title: '', order: Number.MAX_SAFE_INTEGER, code: [], prose: [], references: [], headings: [],
+    quizCount: 0, quizQuestions: 0,
   };
   const definitions = new Map();
+
+  function headingText(node) {
+    return ['text', 'inlineCode', 'mdxTextExpression'].includes(node.type)
+      ? node.value : (node.children ?? []).map(headingText).join('');
+  }
 
   function fail(node, message) {
     const line = node.position?.start.line ?? node.loc?.start.line ?? 1;
@@ -130,6 +136,7 @@ export function parseLesson(source, file) {
       return;
     }
     if (node.type === 'mdxjsEsm' || node.type === 'definition') return;
+    if (node.type === 'heading') lesson.headings.push(headingText(node));
     if (node.type === 'code') {
       if (/^(?:csharp|cs|c#)$/i.test(node.lang ?? '')) {
         lesson.code.push(entry(node.value, node.position.start.line + 1, 'fence'));

@@ -3,20 +3,25 @@ import DefaultPageTitle from '@astrojs/starlight/components/PageTitle.astro';
 import { micromark } from 'micromark';
 import { problemId } from '../lib/course';
 import PageProgress from './PageProgress.astro';
+import NavStumble from './NavStumble.astro';
+import { getNavigationData } from '../../tools/navigation-data.mjs';
 
 const { entry } = Astro.locals.starlightRoute;
 const moduleInfo = entry.data.module;
 const problem = entry.data.problem;
 const tldr = entry.data.tldr;
+const stumble = getNavigationData().byPage.get(entry.id)?.stumble ?? [];
 const renderInline = (text: string) =>
   micromark(text).trim().replace(/^<p>([\s\S]*)<\/p>$/, '$1');
 ---
 <DefaultPageTitle />
+{!tldr?.length && <NavStumble items={stumble} />}
 <PageProgress />
 {!!tldr?.length && (
   <aside class="tldr" aria-label="30秒まとめ">
     <p class="tldr-title">⚡ 30秒まとめ</p>
     <ul>{tldr.map((line) => <li set:html={renderInline(line)} />)}</ul>
+    <NavStumble items={stumble} />
   </aside>
 )}
 {problem && (

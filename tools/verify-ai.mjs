@@ -11,6 +11,7 @@ const fakeKey = 'ai-verification-invented-key';
 const shots = process.env.AI_SCREENSHOT_DIR || path.join(os.tmpdir(), 'csharp-learn-shots-ai');
 const lesson = 'get-started/04-variables-and-types/';
 const problem = 'course/week0/snack-count/';
+const introduction = 'get-started/01-what-is-csharp/';
 const firstPart = 'まず、値に名前を付けます。';
 const finalPart = '\n\n**小さく試しましょう。**\n\n[公式の説明](https://example.invalid/guide)\n\n<script>window.__aiUnsafe = true</script>';
 const endpoints = new WeakMap();
@@ -50,9 +51,11 @@ async function startAI() {
         response.once('close', () => { state.aborted = !response.writableEnded; resolve(); });
       });
     }
-    const ending = state.mode === 'visual'
-      ? '\n\nたとえば、`int count = 3;` と書くと、`count` という名前で整数の 3 を覚えられます。\n\n値を入れる箱を思い浮かべて、小さなコードから試しましょう。'
-      : finalPart;
+    const endings = {
+      visual: '\n\nたとえば、`int count = 3;` と書くと、`count` という名前で整数の 3 を覚えられます。\n\n値を入れる箱を思い浮かべて、小さなコードから試しましょう。',
+      detour: '\n\n[学んだページへ](../01-what-is-csharp/)',
+    };
+    const ending = endings[state.mode] ?? finalPart;
     const terminal = state.mode === 'truncated' ? 'data: {"choices":' : state.mode === 'finish-reason'
       ? 'data: {"choices":[{"delta":{},"finish_reason":"stop"}]}' : 'data: [DONE]\n\n';
     if (!response.destroyed) response.end(event(ending) + terminal);
@@ -206,6 +209,28 @@ async function main() {
       assert.equal(await page.evaluate(() => window.__aiUnsafe), undefined);
       assert.ok(!requests.some(({ request }) => /(?:provider-anthropic|MessageStream)/i.test(request.url())), 'OpenAI must not load the Anthropic SDK');
       ai.state.mode = 'answer';
+    }));
+    await test('以前の概念を送り、回答の教材リンクから続きに戻れる', () => fixture(async ({ page }) => {
+      ai.state.mode = 'detour';
+      await open(page);
+      await configure(page);
+      await ask(page);
+      const link = reply(page).getByRole('link', { name: '学んだページへ' });
+      await link.waitFor();
+      await answerComplete(page);
+      const content = ai.state.requests.at(-1).body.messages.at(-1).content;
+      const concepts = content.match(/学んだ概念\n([\s\S]*?)\n\nページ本文（資料）/)?.[1];
+      assert.ok(concepts?.split('\n').includes('Console.WriteLine'));
+      assert.ok(!concepts.includes('変数の宣言と代入'));
+      assert.ok(concepts.length <= 2000);
+      assert.equal(await link.getAttribute('target'), '_self');
+      await link.click();
+      await page.waitForURL(site.url + introduction);
+      const ticket = page.locator('[data-return-link]');
+      await ticket.waitFor();
+      await ticket.click();
+      await page.waitForURL(site.url + lesson);
+      await page.locator('[data-return-marker]').waitFor();
     }));
     await test('中止で実際のストリーム読み取りを止める', () => fixture(async ({ page }) => {
       ai.state.mode = 'abort';

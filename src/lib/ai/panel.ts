@@ -39,7 +39,11 @@ function renderMarkdown(element: HTMLElement, text: string, key: string) {
   for (const image of template.content.querySelectorAll('img')) image.replaceWith(image.alt);
   for (const link of template.content.querySelectorAll('a')) {
     if (key && hideKey(link.getAttribute('href') ?? '', key) !== link.getAttribute('href')) link.removeAttribute('href');
-    link.target = '_blank';
+    const href = link.getAttribute('href') ?? '';
+    const destination = URL.canParse(href, location.href) ? new URL(href, location.href) : undefined;
+    const internal = destination?.origin === location.origin && destination.pathname.startsWith(import.meta.env.BASE_URL);
+    link.target = internal ? '_self' : '_blank';
+    if (internal) link.dataset.navDetour = '';
     link.rel = 'noopener noreferrer';
   }
   element.replaceChildren(template.content);

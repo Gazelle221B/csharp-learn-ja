@@ -1,0 +1,76 @@
+.nav-recap-trigger {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-inline-size: 48px;
+  max-inline-size: 100%;
+  min-block-size: 48px;
+  vertical-align: middle;
+  padding: 0;
+  border: 0;
+  border-radius: .15rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-underline-offset: .22em;
+  overflow-wrap: anywhere;
+}
+
+.nav-recap-trigger:focus-visible {
+  outline: 2px solid var(--sl-color-text-accent);
+  outline-offset: 5px;
+}
+
+.nav-recap-mark {
+  display: inline-block;
+  margin-inline-start: .18em;
+  color: var(--sl-color-gray-2);
+  font-size: .7em;
+  vertical-align: super;
+  text-decoration: none;
+}
+
+.nav-recap-card {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: min(24rem, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  padding: 1.2rem;
+  border: 1px solid var(--sl-color-gray-4);
+  border-radius: .8rem;
+  background: var(--sl-color-bg);
+  color: var(--sl-color-text);
+  box-shadow: 0 .3rem 1.4rem #0003;
+  overflow-wrap: anywhere;
+}
+
+.nav-recap-card > * {
+  margin-block: 0 .8rem;
+}
+
+.nav-recap-card > :last-child { margin-block-end: 0; }
+.nav-recap-card .nav-recap-title { font-weight: 700; }
+.nav-recap-card > a { display: block; min-height: 48px; }
+.nav-recap-card > button { min-height: 48px; min-width: 48px; }
+.nav-recap-card pre { overflow-x: auto; padding: .7rem; border-radius: .4rem; background: var(--sl-color-gray-6); }
+.nav-recap-card code { white-space: pre; }
+
+@media (width < 600px) {
+  .nav-recap-card {
+    inset: auto 0 0;
+    width: 100%;
+    max-height: 70dvh;
+    border-radius: 1rem 1rem 0 0;
+    padding-bottom: max(1.2rem, env(safe-area-inset-bottom));
+  }
+}
+
+@media print {
+  .nav-recap-card, .nav-recap-mark { display: none; }
+  .nav-recap-trigger { text-decoration: none; }
+}

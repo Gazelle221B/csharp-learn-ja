@@ -1,0 +1,41 @@
+---
+import { teachingHref, teachingLocation, type TeachingTarget } from '../../tools/navigation-data.mjs';
+
+interface Props {
+  items: { concept: { name: string }; target: TeachingTarget }[];
+}
+
+const { items } = Astro.props;
+---
+{items.length > 0 && (
+  <details class="nav-stumble" data-nav-stumble data-pagefind-ignore>
+    <summary>🔙 つまずいたら: このページで使う、前に学んだこと</summary>
+    <ul>
+      {items.map(({ concept, target }) => (
+        <li><a href={teachingHref(target, import.meta.env.BASE_URL)} data-nav-detour>{concept.name} — {teachingLocation(target)}</a></li>
+      ))}
+    </ul>
+  </details>
+)}
+
+<style>
+  .nav-stumble {
+    color: var(--sl-color-gray-2);
+    font-size: var(--sl-text-sm);
+  }
+  .nav-stumble summary {
+    min-block-size: 48px;
+    align-content: center;
+    cursor: pointer;
+  }
+  .nav-stumble ul {
+    margin: 0;
+    padding-inline-start: 1.5rem;
+  }
+  .nav-stumble a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 48px;
+    overflow-wrap: anywhere;
+  }
+</style>

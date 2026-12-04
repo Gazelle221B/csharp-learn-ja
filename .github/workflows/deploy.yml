@@ -49,6 +49,7 @@ jobs:
       - run: npm run verify:browser
       - run: npm run verify:progress
       - run: npm run verify:ai
+      - run: npm run verify:nav
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3

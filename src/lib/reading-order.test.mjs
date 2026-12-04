@@ -5,7 +5,8 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { parseFrontmatter } from 'astro/markdown';
 import { getKnowledgeMap, getPageLocations } from '../data/knowledge-map.mjs';
-import { buildProgressColumns, readingOrder } from './reading-order.mjs';
+import { loadLessons } from '../../tools/check-concepts.mjs';
+import { buildProgressColumns, readingOrder, readingTracks } from './reading-order.mjs';
 import { columnEntries } from './progress-model.mjs';
 
 const docs = fileURLToPath(new URL('../content/docs/', import.meta.url));
@@ -83,4 +84,17 @@ test('reading order handles sidebar order, natural order, and folders without an
     course: [{ id: 'course/week0' }, { id: 'course/week0/problem', key: 'problem-key' }],
     unity: [{ id: 'unity/basics/lesson' }],
   });
+});
+
+test('concept checker and content entries match the published reading order in all three tracks', () => {
+  const tracks = readingTracks(entries);
+  const checked = loadLessons();
+  const official = readFileSync(new URL('../../docs/CONCEPTS.md', import.meta.url), 'utf8');
+  const sections = official.split(/^## /m).slice(1);
+  for (const [index, track] of Object.keys(tracks).entries()) {
+    const documented = [...sections[index].matchAll(/\]\(\.\.\/src\/content\/docs\/([^)]*)\.mdx?\)/g)]
+      .map(([, file]) => file.replace(/\/index$/, ''));
+    assert.deepEqual(checked[track].map(({ slug }) => slug), documented, track);
+    assert.deepEqual(tracks[track].map(({ id }) => id), documented, track);
+  }
 });
