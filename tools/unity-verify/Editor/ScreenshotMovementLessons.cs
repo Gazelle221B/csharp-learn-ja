@@ -55,6 +55,7 @@ namespace UnityVerify
             yield return new Screenshot(orbit + "obstruction", "SceneView", 850, 560,
                 () => OrbitScene(true), play: true, configureWindow: FrameObstruction);
             foreach (var screenshot in AdvancedPlan()) yield return screenshot;
+            foreach (var screenshot in FinalPlan()) yield return screenshot;
         }
 
         private static Material ColorMaterial(string name, Color color)

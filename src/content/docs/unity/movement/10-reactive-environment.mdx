@@ -1,0 +1,239 @@
+---
+title: 反応する仕掛けを作る
+description: 球が入ると押し上げる領域と、最初の入域・最後の退域を知らせる領域を作り、Inspector の通知で材質や動く床をつなぎます。
+tldr:
+  - '🎯 入ると動き、出ると戻る仕掛けを作れる!'
+  - '💡 領域の通知へ動かしたい相手をつなぐ'
+  - '⚠️ 一つ出ても、まだ中にいれば終わらない'
+sidebar:
+  order: 10
+module:
+  minutes: 75
+  level: 中級
+  objectives:
+    - 領域の上向きへ物を加速できる
+    - 最初の入域と最後の退域を区別できる
+    - Inspector で通知と動作をつなげられる
+    - 進み具合を使って床を往復させられる
+  prerequisites:
+    - "[水の中を泳ぐ](../09-swimming/)"
+references:
+  - title: "Catlike Coding（原文） Reactive Environment"
+    url: https://catlikecoding.com/unity/tutorials/movement/reactive-environment/
+  - title: "Unity 6000.6 UnityEvent<T0>"
+    url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/Events.UnityEvent_1.html
+  - title: "Unity 6000.6 Rigidbody.MovePosition"
+    url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/Rigidbody.MovePosition.html
+  - title: "Unity 6000.6 URP/Lit"
+    url: https://docs.unity3d.com/6000.6/Documentation/Manual/urp/lit-shader.html
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary } from '../../../../components';
+import sphereCode from '../../../../../unity/Assets/Movement/10-reactive-environment/Scripts/ReactiveSphere.cs?raw';
+import accelerationCode from '../../../../../unity/Assets/Movement/10-reactive-environment/Scripts/AccelerationZone.cs?raw';
+import detectionCode from '../../../../../unity/Assets/Movement/10-reactive-environment/Scripts/DetectionZone.cs?raw';
+import materialCode from '../../../../../unity/Assets/Movement/10-reactive-environment/Scripts/MaterialSelector.cs?raw';
+import sliderCode from '../../../../../unity/Assets/Movement/10-reactive-environment/Scripts/AutomaticSlider.cs?raw';
+import positionCode from '../../../../../unity/Assets/Movement/10-reactive-environment/Scripts/PositionInterpolator.cs?raw';
+
+:::note[出典とライセンス]
+このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Reactive Environment](https://catlikecoding.com/unity/tutorials/movement/reactive-environment/)」を日本語に翻案し、Unity 6 向けに更新したものです。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。日本語への翻案、Unity 6・URP 対応、学習目標・課題・確認問題の追加、完成コードのファイル分割を行いました。このページも CC BY-NC-SA 4.0 で提供します。
+:::
+
+前回は、水へ入ると球の動きが変わりました。今回は、球が入ると床が動く仕掛けを作ります。足で踏むスイッチのように、「中に何かいる」という知らせを、色の切り替えや床の移動へつなぎます。
+
+前回のシーンを別名で保存します。球の `SwimmingSphere` を外し、`ReactiveSphere` を追加します。共通のスクリプト、Input Space、重力源、物理の設定は引き継ぎます。`ReactiveSphere` は泳ぐ球を継承し、押し上げられた直後の接地補正を休む入口だけを足します。
+
+移動は WASD・矢印キーか左スティック、ジャンプは Space か下側のボタンです。登る操作と泳ぐ上下操作も前回までの Input System を使います。今回はプレイヤーの操作を増やさず、領域へ入ったことを動作のきっかけにします。まず通常の下向き重力と、広い床で確かめます。
+
+## 入った物を押し上げる
+
+### 目標の速さまで押す
+
+トリガーは、通り抜けられる見張りの範囲でした。Cube に Box Collider を付け、Is Trigger を有効にします。Position (0, 0.5, 2)、Scale (3, 1, 3) にし、`AccelerationZone` を追加します。球を歩かせて入りやすい高さです。
+
+`OnTriggerEnter` は入ったとき、`OnTriggerStay` は中にいる間に届きます。どちらも `attachedRigidbody` で相手の Rigidbody を受け取ります。Collider が子にあっても、親の Rigidbody を見つけられます。Rigidbody がある相手へだけ、押す処理を呼びます。
+
+領域の上向きに沿う速さを、Speed の10へ近づけます。すでに10以上で進んでいれば、そのまま返します。上から押し下げて減速させる処理を避けるためです。横へ進む速さも、そのまま残します。
+
+Acceleration を0にすると、入った瞬間に上向きの速さを10にします。ジャンプ台のような跳ね方です。10にすると、1秒に10ずつ速さを変えるよう `Mathf.MoveTowards` を使います。滞在中も呼ぶことで、ゆっくり持ち上げる領域になります。
+
+```csharp
+velocity.y = Mathf.MoveTowards(
+    velocity.y, speed, acceleration * Time.fixedDeltaTime);
+```
+
+Acceleration を0と10で切り替え、同じ速度で球を入れます。一気に跳ぶ場合と、少しずつ持ち上がる場合を比べてください。持ち上げる領域では、球の Max Air Acceleration を1ほどにすると、空中の横移動を調整しやすくなります。
+
+### 領域を回して押す方向を変える
+
+球の速度を `InverseTransformDirection` で領域から見た向きへ直します。その座標でYだけを変更し、`TransformDirection` でシーン全体の向きへ戻します。領域を傾けると、押す向きも傾きます。この二つの命令は、領域の大きさによって速さを変えません。
+
+見た目は URP/Lit の黄色にします。内部も見せる場合は Surface Type を Transparent にし、Base Map の色の A を0.3ほどへ下げます。領域をZ軸回りに傾けて入ってみます。黄色い箱の上方向へ球が押されることを確認してください。
+
+![加速領域の Inspector。トリガーの範囲と、Acceleration・Speed の設定を確認できます。](../../../../assets/unity/movement/10-reactive-environment/acceleration-zone.png)
+
+### 押し上げた直後の接地補正を休む
+
+第3回の接地補正は、床から少し離れた球を床へ戻します。そのままでは、ジャンプ台で得た速さを床に沿う方向へ変えてしまいます。押した直後に `PreventSnapToGround()` を呼び、`stepsSinceLastJump` を-1にします。ジャンプ直後と同様に、数回だけ補正を休みます。
+
+この処理は `jumpPhase` を変更しません。空中ジャンプの残り回数を回復させないためです。空中で別のジャンプ台へ当たっただけでは、新たな空中ジャンプを得られません。床へ着地したときの回復は、これまでどおりです。
+
+## 通知の行先を Inspector でつなぐ
+
+押す以外の仕掛けにも、入った・出たという知らせを使いたくなります。UnityEvent は、Inspector で呼び出し先を登録できる通知です。玄関の呼び鈴へ、照明やチャイムをつなぐように考えてください。`Invoke()` が呼び鈴を鳴らす命令に当たります。
+
+`DetectionZone` に、入ったときと出たときの二つの UnityEvent を用意します。通知先には `void` のメソッドや値を書き込めるプロパティを選べます。ここでは先に、色を切り替える相手を作ります。
+
+同じ Cube に `MaterialSelector` を追加します。Mesh Renderer に、この Cube の MeshRenderer を割り当てます。Materials の要素0へ赤、要素1へ緑の URP/Lit マテリアルを入れます。最初に表示する素材も赤にします。
+
+`Select(int index)` は、指定した番号の素材を `sharedMaterial` へ割り当てます。番号が範囲外なら何もしません。元の素材そのものの色を書き換えず、表示に使う素材を選び直します。赤と緑の二枚の札を取り替えるイメージです。
+
+## 最初に入ったときと最後に出たとき
+
+### 一つ出ても、残っていれば続ける
+
+Cube に `DetectionZone` を追加します。完成版の通知名は On First Enter と On Last Exit です。最初に入る物と最後に出る物だけを知らせます。球が二つ入って一つだけ出たとき、仕掛けを止めずに済みます。
+
+中にある Collider を `List<Collider>` へ記録します。入ってきたとき、リストが空なら最初の通知を出し、その Collider を追加します。出るときはリストから取り除きます。実際に取り除けて、さらに空になった場合にだけ、最後の通知を出します。
+
+```csharp
+if (colliders.Remove(other) && colliders.Count == 0)
+{
+    onLastExit.Invoke();
+    enabled = false;
+}
+```
+
+On First Enter の `+` を押し、この Cube を左側の欄へ入れます。関数の選択で `MaterialSelector.Select` を選び、引数を1にします。On Last Exit も同じ相手へつなぎ、引数を0にします。これで最初の入域は緑、最後の退域は赤になります。
+
+![検出領域の Inspector。最初に入ったときと最後に出たときの通知へ、動作を登録します。](../../../../assets/unity/movement/10-reactive-environment/detection-zone.png)
+
+球と Rigidbody を付けた箱を領域へ入れます。球だけを出しても緑のままか、最後に箱も出すと赤へ戻るか確認します。一つの物に複数の Collider がある場合も、それぞれを記録します。Rigidbody の数で数えると、まだ触れている部分を見落とすためです。
+
+### 中にある物が消えた場合を調べる
+
+物を領域内で非アクティブにしたり破棄したりすると、`OnTriggerExit` が届かない場合があります。毎回の物理更新でリストを確認し、消えた物と `activeInHierarchy` が偽の物を取り除きます。最後の一つがなくなれば、退域の通知を出します。Play 中に中の箱を非アクティブにして確かめます。
+
+空のときは `DetectionZone.enabled` を偽にし、この確認を休みます。トリガーの知らせは、コンポーネントが無効でも届くので、最初に入ったとき再び有効にできます。領域の GameObject 自体を非アクティブにした場合は、`OnDisable` が記録を空にして退域を知らせます。
+
+:::caution[領域の有効・無効は GameObject で切り替える]
+この仕組みでは、DetectionZone 自身が `enabled` を管理します。外からそのコンポーネントだけを無効にしたり、検出中の Collider だけを無効にしたりせず、GameObject ごと切り替えます。Play 中のコード再読み込みでは、コンポーネントと GameObject が両方有効なら `OnDisable` の片付けを休みます。原文と同じ判定を `#if UNITY_EDITOR` の内側へ置きます。
+:::
+
+通知の `+` を増やせば、複数の相手へつなげられます。たとえば加速領域の GameObject を On First Enter で `SetActive(false)`、On Last Exit で `SetActive(true)` にします。球が検出領域にいる間だけ、持ち上げる仕掛けを止められます。表示色と実際の動作が一致するか、行先を一つずつ確かめます。
+
+## 進み具合を0から1へ動かす
+
+床をある場所から別の場所へ動かす前に、進み具合だけを作ります。0なら出発、0.5なら途中、1なら到着です。`AutomaticSlider` は、この値を物理更新ごとに `Time.fixedDeltaTime / duration` ずつ進めます。Duration が2なら、2秒かけて端へ届きます。
+
+端を越えた値は1へそろえ、コンポーネントを無効にして止めます。On Value Changed は `UnityEvent<float>` なので、通知先へ現在の進み具合を渡せます。引数のない入域の通知へ、今度は小数の値が一つ付くわけです。
+
+Auto Reverse を有効にすると、端で折り返します。たとえば1を0.02越えたら、`2f - value` によって0.98へ戻します。0側を越えた場合は符号を反転します。非常に短い Duration でも範囲外へ出ないよう、その結果を0〜1に収めます。
+
+Smoothstep は、出発と到着をゆっくりにする選択です。元の進み具合を `3v² - 2v³` で変え、通知へ渡します。0と1はそのままで、両端の変化が緩やかになります。途中で Reversed を切り替える場合は、その瞬間の向きが反転します。
+
+## 進み具合を床の位置へ変える
+
+### 通知で床を動かす
+
+補間は、二つの値の間を割合で決める計算です。ここでは出発位置 From と到着位置 To の間を、進み具合だけ進みます。`PositionInterpolator.Interpolate(float t)` にその値を渡します。`Vector3.LerpUnclamped` は、渡された値を0〜1へ丸めずに位置を求めます。
+
+床にする Cube を (0, 0, 0)、Scale (4, 0.5, 4) に置きます。Rigidbody の Is Kinematic を有効にし、Use Gravity を外します。`AutomaticSlider` と `PositionInterpolator` を付け、Body へその Rigidbody を入れます。From は (0, 0, 0)、To は (0, 3, 0)、Duration は3にします。
+
+On Value Changed の `+` で床を入れ、**Dynamic float の `PositionInterpolator.Interpolate`** を選びます。数値欄へ固定の値を入れる項目と取り違えないようにします。Dynamic は、その回の通知が持つ値を受け取る選択です。Play すると床が3秒で上へ動きます。
+
+床の移動には `Rigidbody.MovePosition` を使います。Transform の位置を直接変えると、床が瞬間移動したように扱われる場合があります。物理更新に合わせて移動を伝えることで、第7回の球と床の接続も使えます。球が床と一緒に上がることを確認してください。
+
+次に AutomaticSlider のチェックを外し、最初は停止させます。検出領域の On First Enter に床を追加し、`AutomaticSlider.enabled` を有効にするよう設定します。領域へ入ったときだけ床が動き始めます。Auto Reverse を有効にすれば、到着後は往復します。
+
+![球を載せて動く床。進み具合を物理の移動へ渡し、床と球が一緒に移動します。](../../../../assets/unity/movement/10-reactive-environment/automatic-motion.png)
+
+### 出たら戻る動きにする
+
+往復し続ける代わりに、出たら閉じる扉も作れます。Auto Reverse を外します。On First Enter へ `Reversed=false`、続けて `enabled=true` を登録します。On Last Exit へ `Reversed=true`、続けて `enabled=true` を登録します。
+
+通知の中の行は、上から順に呼ばれます。先に向きを決め、それから動き出すようにします。途中で出れば、現在の進み具合から出発位置へ戻ります。端で停止したあとも `enabled=true` にするので、次の通知で再開できます。
+
+### 親を基準に置き直す
+
+同じ仕掛けを離れた場所へ複製したい場合は、Relative To に基準の Transform を入れます。From と To は、その基準から見た位置になります。たとえば別の親 GameObject を基準にし、From を (0, 0, 0)、To を (0, 3, 0) にします。親を移動しても、その場所から3だけ上がる仕掛けになります。
+
+`TransformPoint` は、基準から見た位置をシーン全体の位置へ直します。向きだけを扱った `TransformDirection` と違い、位置や大きさも反映します。Relative To を空にすれば、From と To をシーン全体の位置として使います。動かす床そのものを基準にすると基準も動くので、ここでは動かない親を使います。
+
+:::caution[床に挟まる場所を作らない]
+動く床と天井の間が狭まると、球が押し出されたり、Collider を突き抜けたりします。床の到着位置には球が入る隙間を残してください。原文では、斜めの面を使って横へ逃がす方法や、床の内側へ厚い Box Collider を置く方法も紹介しています。まず安全に通れる広さを確保してから、複雑な仕掛けを試します。
+:::
+
+## 完成版を確かめる
+
+:::note[Unity 6 での変更]
+- 速度の読み書きは `Rigidbody.linearVelocity` に更新します。物理の通知と `FixedUpdate` の時間は `Time.fixedDeltaTime` と明記します。元の処理内の `Time.deltaTime` と同じ物理の刻みです。加速度・速さの既定値10、即時変更の条件0、接地補正の待機、折り返しと平滑化の式は原文を保ちます。
+- 入力は既存の Input System を引き継ぎます。接地補正を休む入口は、この回の `ReactiveSphere` へ分けます。`OnTriggerEnter`・`OnTriggerStay`・`OnTriggerExit` を使い、領域は Is Trigger にします。`Physics.queriesHitTriggers` はレイキャストなどの問い合わせの設定で、これらの通知を止めるスイッチではありません。
+- 色の見本は URP/Lit の Base Map で作ります。半透明の領域は Surface Type を Transparent にします。`MaterialSelector` は `sharedMaterial` へ用意した素材を割り当てます。原文の `material` への代入と同じ素材を選び、素材の値そのものを変更しません。
+- Unity 6 は `UnityEvent<float>` を直接保存して Inspector に表示できます。原文の古い版で必要だった、イベントを継承する入れ子のクラスは省きます。入域・退域と値の通知は空のイベントで初期化し、接続前にも呼べるようにします。
+- 床はキネマティックの Rigidbody を `MovePosition` で動かします。元の位置補間・局所座標・Collider の記録・再読み込み時の判定を保持します。原文の折り返しの掲載コードにある `Mathf.Min€` という誤記は、`Mathf.Min` に直します。
+:::
+
+以下は完成版ファイルと同じ内容です。Inspector のイベントを設定する順番と、物理の値を更新する順番を見比べてください。加速領域へ入る、複数の物を出し入れする、途中で床を反転させる、の順に確かめると、どの部品が働いたか追いやすくなります。
+
+<Code code={sphereCode} lang="csharp" title="Assets/Movement/10-reactive-environment/Scripts/ReactiveSphere.cs" />
+
+<Code code={accelerationCode} lang="csharp" title="Assets/Movement/10-reactive-environment/Scripts/AccelerationZone.cs" />
+
+<Code code={materialCode} lang="csharp" title="Assets/Movement/10-reactive-environment/Scripts/MaterialSelector.cs" />
+
+<Code code={detectionCode} lang="csharp" title="Assets/Movement/10-reactive-environment/Scripts/DetectionZone.cs" />
+
+<Code code={sliderCode} lang="csharp" title="Assets/Movement/10-reactive-environment/Scripts/AutomaticSlider.cs" />
+
+<Code code={positionCode} lang="csharp" title="Assets/Movement/10-reactive-environment/Scripts/PositionInterpolator.cs" />
+
+## 確認してみよう（課題）
+
+### 課題1 二つの物でスイッチを保つ
+
+球と箱を同じ検出領域へ入れ、片方ずつ出してください。途中で赤に戻る場合、どの通知の考え方を直せばよいでしょうか。さらに、領域内で箱の GameObject を非アクティブにして確かめます。
+
+<details>
+<summary>解答例</summary>
+
+物が出るたびに赤へ戻すと、残った物を見落とします。Collider をリストへ記録し、取り除いたあとで空になったときだけ最後の通知を出します。箱が非アクティブになった場合も、物理更新で記録から取り除きます。
+
+</details>
+
+### 課題2 入ると開き、出ると閉じる床
+
+Auto Reverse を外し、入ると上へ、出ると下へ戻るようイベントを設定します。床が途中にあるときも試してください。端で停止したあと再び入る場合に、必要な設定を説明しましょう。
+
+<details>
+<summary>解答例</summary>
+
+入る通知では Reversed を偽、出る通知では真にします。どちらも続けて AutomaticSlider の enabled を真にします。端でコンポーネントが止まっていても、この再開の指定で動けます。進み具合を0へ戻す処理は加えず、現在の位置から反転します。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-movement-10-quiz" questions={[
+  { q: "Acceleration が0の加速領域へ入ると、目標未満の上向きの速さはどうなりますか。", choices: ["変わらない", "すぐ Speed になる", "Rigidbody の質量で決まる"], answer: 1, explain: "0は即時変更を選ぶ値です。0より大きい場合は少しずつ加速します。この仕掛けでは質量で加速度を変えません。" },
+  { q: "最初の入域と最後の退域だけを通知する理由は何ですか。", choices: ["中に物が残っている間、仕掛けを保つため", "一つ目以外を通り抜けさせないため", "通知の行先を一つに制限するため"], answer: 0, explain: "複数入ったあと一つ出ただけでは、まだ使用中です。Collider の通過や、登録できる行先の数は制限しません。" },
+  { q: "On Value Changed から位置補間へつなぐとき、どれを選びますか。", choices: ["固定の0を渡す項目", "GameObject.SetActive", "Dynamic float の Interpolate"], answer: 2, explain: "通知が持つ進み具合を受け取ります。固定の0では出発位置のままで、SetActive は位置を計算しません。" },
+  { q: "進み具合が1.03まで進み、自動で折り返すときの値はどれですか。", choices: ["1", "0.97", "0.03"], answer: 1, explain: "2から1.03を引いて0.97にし、越えた分だけ戻ります。1に止めず、0へ飛び直すこともしません。" },
+  { q: "中の物を GameObject ごと非アクティブにした場合、退域をどう補いますか。", choices: ["物理更新で記録を調べて取り除く", "必ず届く OnTriggerExit だけを待つ", "色だけ赤へ変えて記録は残す"], answer: 0, explain: "消えた物や非アクティブな物をリストから外します。退域の通知が届かない場合があり、色だけでは記録と仕掛けの状態が食い違います。" }
+]} />
+
+## まとめ
+
+<Summary>
+
+- 加速領域の上向きを基準に、目標未満の速さだけを増やします。
+- Collider を記録し、最初に入ったときと最後に出たときを知らせます。
+- UnityEvent へ行先をつなぎ、素材の選択や有効・無効を切り替えます。
+- 0〜1の進み具合を位置へ変え、MovePosition で床を動かします。
+- 往復、滑らかな出発と停止、基準から見た配置を選べます。
+
+</Summary>
+
+次は、最終回の[転がる見た目を作る](../11-rolling/)です。球の移動距離から、模様がどれだけ回るかを求めます。

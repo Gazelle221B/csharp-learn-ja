@@ -1,0 +1,241 @@
+---
+title: 球を転がす
+description: 速度の変え方をそろえ、移動距離と面の向きから球の見た目を回します。空中・水中・動く床にも合わせて、Movement を仕上げます。
+tldr:
+  - '🎯 速さに合わせて球を転がせる!'
+  - '💡 進んだ距離と半径から回す角度を求める'
+  - '⚠️ 当たり判定を持つ親と見た目の子を分ける'
+sidebar:
+  order: 11
+module:
+  minutes: 65
+  level: 中級
+  objectives:
+    - 速度の差をまとめて制限できる
+    - 見た目の球だけを回転できる
+    - 移動距離と半径から回転角を計算できる
+    - 床や壁の向きに合わせて回転軸を決められる
+    - 動く床と回る床で見た目を補正できる
+  prerequisites:
+    - "[反応する仕掛けを作る](../10-reactive-environment/)"
+references:
+  - title: "Catlike Coding（原文） Rolling"
+    url: https://catlikecoding.com/unity/tutorials/movement/rolling/
+  - title: "Unity 6000.6 Rigidbody.linearVelocity"
+    url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/Rigidbody-linearVelocity.html
+  - title: "Unity 6000.6 Rigidbody.angularVelocity"
+    url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/Rigidbody-angularVelocity.html
+  - title: "Unity 6000.6 URP の Lit シェーダー"
+    url: https://docs.unity3d.com/6000.6/Documentation/Manual/urp/lit-shader.html
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary } from '../../../../components';
+import sphereCode from '../../../../../unity/Assets/Movement/11-rolling/Scripts/RollingSphere.cs?raw';
+
+:::note[出典とライセンス]
+このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Rolling](https://catlikecoding.com/unity/tutorials/movement/rolling/)」を日本語に翻案し、Unity 6 向けに更新したものです。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。日本語への翻案、Unity 6・URP 対応、独自の球の模様、課題・確認問題、完成コードのファイル分割を追加しました。このページも CC BY-NC-SA 4.0 で提供します。
+:::
+
+これまでの球は、床の上を進んでも同じ面をこちらへ向けていました。最後の回では、模様の付いた球を転がします。まず止まり方を整え、次に進んだ距離だけ見た目を回します。
+
+前回のシーンを別名で保存します。球の `ReactiveSphere` を外し、今回の `RollingSphere` に替えます。第1・5・6・7・8・9・10回の共通スクリプトを残します。親の Rigidbody は Interpolate、回転は三方向とも固定、Linear Damping は0にします。
+
+操作は前回までと同じです。移動は WASD・矢印キーか左スティック、ジャンプは Space かパッドの下側のボタンです。壁登りは左 Shift か左側のボタンです。水中では Space か下側のボタンで浮上し、Xキーか右側のボタンで潜ります。最初は水や壁のない平らな床で動きを比べます。
+
+## 速度の差をまとめて制限する
+
+### 斜めに進んでから手を離す
+
+これまでの `Mathf.MoveTowards` は、横と前を別々に変えていました。たとえば現在の速度が横3、前4なら、両方から同じ量を引きます。横が先に0になるため、止まる直前に進む向きが変わります。床に斜めの目印を置き、その線に沿って進んでから入力を離すと分かります。
+
+今回は、目標との差を三つまとめた矢印 `adjustment` にします。右へどれだけ、前へどれだけ、上へどれだけ変えたいかを一つに束ねたものです。第9回で分けた `GetMovement` から、その場の速さ、加速度、面に沿う二方向を受け取ります。
+
+```csharp
+Vector3 relativeVelocity = velocity - connectionVelocity;
+Vector3 adjustment;
+adjustment.x = playerInput.x * speed - Vector3.Dot(relativeVelocity, xAxis);
+adjustment.z = playerInput.z * speed - Vector3.Dot(relativeVelocity, zAxis);
+adjustment.y = Swimming
+    ? playerInput.y * speed - Vector3.Dot(relativeVelocity, upAxis) : 0f;
+```
+
+第7回の接続の速度を引き、床や水を基準にします。上方向は泳いでいる間だけ含めます。入力の `x` は横、`y` は上下、`z` は前後です。ここでは入力を読む方法や、水・登り・地面を選ぶ順番は引き継ぎます。
+
+### 一回で変えられる量を決める
+
+第1回で使った `ClampMagnitude` は、矢印の長さに上限を付ける計算でした。今回は入力に加え、速度の差にも使います。差の向きを保ち、一回の物理更新で変えられる量だけに縮めます。
+
+```csharp
+adjustment = Vector3.ClampMagnitude(adjustment, acceleration * Time.fixedDeltaTime);
+velocity += xAxis * adjustment.x + zAxis * adjustment.z;
+if (Swimming) velocity += upAxis * adjustment.y;
+```
+
+これで斜めの速度でも、向きをそろえたまま減速できます。左右を交互に押すと、折れ曲がる動きがなめらかな曲線へ変わります。最高速のまま急に曲がりにくいときは、Max Acceleration を少しずつ上げて比べてください。まず加速度だけを変え、最高速はそのままにします。
+
+## 見た目の球を子にする
+
+### 当たり判定の親と、模様を見せる子
+
+親の球は、重力や接地を調べる基準です。見た目を回すために親まで回すと、その基準も動きます。そこで Hierarchy の親の下へ、見た目だけの Sphere を追加し、`Ball` と名付けます。
+
+親から Mesh Renderer と Mesh Filter を外します。親には Sphere Collider、Rigidbody、Rolling Sphere を残します。Ball の Sphere Collider を外し、Mesh Renderer と Mesh Filter を残します。Ball の Local Position は (0, 0, 0)、Local Scale は (1, 1, 1) にします。
+
+![Hierarchy で Player を開き、その下に見た目だけの Ball があることを確認します。物理を扱う親と、回転させる子を分けています。](../../../../assets/unity/movement/11-rolling/ball-hierarchy.png)
+
+Project で URP/Lit のマテリアルを作ります。Base Map の画像欄へ `Assets/Movement/11-rolling/Textures/rolling-ball.png` を入れ、隣の色を白にします。これは側面が赤と緑、中央が矢じりの帯になった、この教材用の画像です。白以外の色を掛けると、模様全体にもその色が付きます。
+
+Ball にマテリアルを割り当て、Local Rotation を (0, 0, 270) にします。球へ画像を巻くと上下の端で模様が縮みます。その端を左右へ向け、縮んでも目立ちにくい単色の部分へ置くための270度です。親の Rolling Sphere の Ball 欄へ、子の Ball をドラッグします。
+
+通常用、壁登り用、水泳用のマテリアルも同じ画像を使います。壁登り用は赤寄り、水泳用は青寄りの Base Map の色にします。Normal Material、Climbing Material、Swimming Material へ割り当ててください。完成版は子の Mesh Renderer を選び、登り、水泳、通常の順で素材を選びます。
+
+Play して、入力で球が進むことを確かめます。ここから先で回すのは Ball の Local Rotation だけです。親の位置と速度は、これまでと同じ物理更新が扱います。
+
+## 移動距離から見た目を転がす
+
+### 一周でどれだけ進むか
+
+タイヤへ印を付け、印が地面から一周して戻るまでを考えます。一周で進む距離は、その円の外周 `2 × π × 半径` です。半径0.5の球なら約3.14進むと一回転します。半分の約1.57なら180度です。
+
+Ball Radius は0.5にします。これは Scale が1の標準 Sphere と同じ半径です。見た目を大きくした場合は、実際の半径に合わせます。同じ距離なら、小さい球ほど多く回ります。
+
+描画の一回分の移動は、速度とその一回分の時間を掛けて見積もります。距離を角度へ直す式は次のようになります。`Mathf.PI` は円周率で、`180 / π` は角度の単位を度へ直す倍率です。
+
+```csharp
+float angle = distance * rotationFactor * (180f / Mathf.PI) / ballRadius;
+```
+
+物理の計算は `FixedUpdate`、見た目は `Update` で更新します。Rigidbody の Interpolate は、物理更新の合間の位置をなめらかに見せる設定でした。ここでも有効にします。見た目の回転は速度から見積もるため、物理の正確な回転そのものを求める処理ではありません。
+
+### 床に沿う回転軸を作る
+
+回転軸は、回る物へ串を刺したときの串の向きです。床の前へ進むなら左右向きの串、右へ進むなら前後向きの串が必要です。移動を距離で割って長さ1の向きを求め、第8回の外積で面の法線と両方に直角な向きを作ります。
+
+```csharp
+Vector3 rotationAxis = Vector3.Cross(rotationPlaneNormal, movement / distance);
+rotation = Quaternion.Euler(rotationAxis * angle) * rotation;
+```
+
+`Quaternion.Euler` は第4回で使った、回転を作る命令です。作った回転を左から掛け、今の回転へ積み重ねます。法線は物理更新の最後に消すため、消す直前に `lastContactNormal` へ残します。
+
+床へ向かう動きまで回す量へ入れると、真上にジャンプしただけでも模様が揺れます。移動から、法線に沿う分を引いておきます。距離が0.001未満なら回転の計算を終えます。ごく小さい揺れから、向きの定まらない軸を作るのを避ける境界です。
+
+床へ等間隔の目印を並べ、まっすぐ進みます。次に右へ曲がり、帯の回る向きも変わることを見ます。Ball Align Speed を0にすると、次の向き合わせを休み、転がる回転だけを観察できます。
+
+![等間隔の床の目印に沿って、矢じりの帯が付いた球が進む Game ビュー。進んだ距離に合わせて模様が回っています。](../../../../assets/unity/movement/11-rolling/rolling.png)
+
+## 回転軸へ模様をそろえる
+
+転がる向きを変え続けると、中央の帯が斜めを向くことがあります。帯を進行方向へそろえるため、Ball 自身の上向きを今回の回転軸へ近づけます。Z を270度回したので、この上向きが帯を回す串に当たります。
+
+二つの向きの内積を -1〜1へ収め、`Mathf.Acos` で間の角度を求めます。`Acos` は内積から角度を逆に求める計算です。数値の小さな誤差で範囲を外れないよう、先に `Mathf.Clamp` を使います。
+
+`Quaternion.FromToRotation` で、今の軸から目標の軸へ向ける回転を作ります。一度で全部回すと模様が急に跳ぶため、許された角度を越えるときは第5回の `SlerpUnclamped` で途中の回転にします。目的の回転へ何割だけ近づけるかを指定します。
+
+```csharp
+float maxAngle = ballAlignSpeed * traveledDistance;
+```
+
+Ball Align Speed の単位は、1進むごとの度数です。秒ごとの度数ではありません。180なら0.1進む間に最大18度近づけます。止まると向き合わせも止まり、速く進むと多く合わせます。
+
+まず0で曲がり、次に45と180を比べます。小さい値では帯がゆっくり追い付き、大きい値では早く進行方向へそろいます。向きをそろえる量は移動距離から決めるため、空中や水中で転がす倍率を変えても、この基準は保ちます。
+
+## 壁・空中・水中で回り方を変える
+
+壁を登っているときは壁の法線を使い、普通の速さで転がします。泳いでいるときは、水泳用の素材と Ball Swim Rotation を使います。既定値は原文と同じ2です。ひとかきずつ働いているように、同じ距離でも多く回ります。
+
+床に立っておらず、急な面に触れている場合は、最後の急な面の法線を使います。壁に沿って落ちる球なら、壁へ沿う向きに回ります。急な面もない空中では Ball Air Rotation を使います。既定値0.5なら地上の半分です。
+
+判定は登り、水泳、地面以外の順です。地面以外の場合に、急な面があるかを調べます。壁登りの途中や、水中で床から離れた場面へ、空中用の倍率を重ねないための順番です。
+
+ジャンプして、空中の模様がゆっくり回ることを確かめます。水へ入ったら倍率2、空中では0.5、床では1になるか比べます。それぞれ0へ変えると、その状態の転がる回転は止まります。模様を向ける処理も止めて比較したい場合は、Ball Align Speed も0にします。
+
+## 動く床に乗せる
+
+### 床との速度の差を使う
+
+横へ動く床に立っているだけでも、球の Rigidbody には速度があります。その速度を全部使うと、床の上で足踏みするように模様が回ります。第7回の接続の速度を残し、球の速度から引きます。
+
+```csharp
+Vector3 movement = (body.linearVelocity - lastConnectionVelocity) * deltaTime;
+```
+
+球と床が同じ速度なら差は0です。床の上を歩いた分だけ、見た目を転がせます。接続の速度も物理更新の最後に消すため、消す前に残します。第9回の動く水の中でも、同じ差を使います。
+
+### 床の回転を見た目へ渡す
+
+床そのものが回る場合は、足元の向きも回ります。Rigidbody の `angularVelocity` は、どの向きの串を軸に、毎秒どれだけ回るかを表す矢印です。角度の単位がラジアンなので、`Mathf.Rad2Deg` を掛けて度へ直します。
+
+```csharp
+rotation = Quaternion.Euler(lastConnectedBody.angularVelocity *
+    (Mathf.Rad2Deg * deltaTime)) * rotation;
+```
+
+同じ床との接続が続いているときだけ、この回転を先に加えます。床に初めて乗った瞬間には加えません。その後に歩いた分の転がる回転を重ねます。
+
+床に対する移動が0.001未満でも、床の回転は見た目へ保存します。そのため、止まっていても床と一緒に模様の向きが変わります。床が傾きながら回れば、その傾きも渡ります。上下に揺れる床、横へ動く床、回転する床を一つずつ試してください。
+
+![回転する床の上に、模様付きの球が乗った Game ビュー。床の移動分を除いて転がし、床の回転を球の見た目へ渡します。](../../../../assets/unity/movement/11-rolling/moving-platform.png)
+
+## 完成版を確かめる
+
+:::note[Unity 6 での変更]
+- 原文の旧 Input Manager の軸設定を、第1・8・9回の Input System の操作へ置き換えます。キーボードとゲームパッドの割り当てを引き継ぎます。原文の軸の重力・感度3000の設定は、値を直接読む今回の InputAction には加えません。
+- `Rigidbody.velocity` は `linearVelocity` を使います。`angularVelocity` の名前とラジアン毎秒という単位は引き継ぎます。物理更新では `Time.fixedDeltaTime`、見た目では `Time.deltaTime` を使います。
+- 原文の Built-in RP 用の素材を URP/Lit と Base Map へ置き換えます。独自の512×256画像を同梱し、色は URP の Base Color を使います。URP/Lit で模様を表示できるため、追加のシェーダーは必要ありません。素材の切り替えは子の `sharedMaterial` へ割り当てます。
+- 原文の球への追加を `RollingSphere : ReactiveSphere` に分けます。物理更新の最後に法線と接続の速度を残す仕組みに合わせ、接続先と一つ前の接続先も同時に残します。描画時に消去済みの接続先を読むことを避け、同じ床に続けて乗っている条件を保ちます。
+- 半径0.5、向き合わせ180度/距離、空中0.5、水中2、停止の境界0.001を原文から引き継ぎます。登り、水泳、急な面、空中の判定順、速度の差を一度だけ制限する計算、床の回転を先に加える順も保ちます。
+:::
+
+以下は完成版ファイルと同じ内容です。`UpdateBall(float deltaTime)` は、普通は `Update` から一回分の時間を受け取ります。自動テストでは時間を指定し、同じ移動距離なら同じ角度になることを確かめます。
+
+<Code code={sphereCode} lang="csharp" title="Assets/Movement/11-rolling/Scripts/RollingSphere.cs" />
+
+## 確認してみよう（課題）
+
+### 課題1 半径と回転数を比べる
+
+Ball Align Speed を0にします。半径0.5で距離約3.14進んだ場合と、半径1で同じ距離を進んだ場合について、回転角を予想します。見た目の大きさも設定した半径へ合わせ、床に距離の目印を置いて確かめてください。
+
+<details>
+<summary>解答例</summary>
+
+地上の倍率1なら、半径0.5で約360度、半径1で約180度です。外周が二倍になると、同じ距離で回る角度は半分になります。半径の設定だけ変えると、絵の大きさと転がり方が合わなくなります。
+
+</details>
+
+### 課題2 床に運ばれた分を見分ける
+
+横へ動く床の上で入力を離します。球の速度と床との接続の速度がほぼ同じとき、模様が回らない理由を説明してください。次に床を回し、歩かなくても模様の向きが変わる理由を説明します。
+
+<details>
+<summary>解答例</summary>
+
+横へ運ばれた分は接続の速度を引くと消えるため、床の上を歩いた距離はほぼ0です。床が回るときは、床の角速度から別に回転を作ります。同じ床への接続が続けば、止まっていてもその回転を保存します。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-movement-11-quiz" questions={[
+  { q: "横と前の速度の差を一つの矢印にして制限する理由はどれですか。", choices: ["横だけ先に0になる止まり方を抑えるため", "最高速を無限にするため", "重力を取り除くため"], answer: 0, explain: "差の向きを保って減速できます。最高速や重力の設定を消す計算ではありません。" },
+  { q: "半径0.5の球が地上で約3.14進むと、何度回りますか。", choices: ["90度", "180度", "360度"], answer: 2, explain: "距離が外周2πrに当たるため一周します。180度はその半分、90度は四分の一の距離です。" },
+  { q: "回転軸を作る二つの向きはどれですか。", choices: ["カメラの前と画面の上", "面の法線と面に沿う移動", "重力と球の色"], answer: 1, explain: "外積で両方に直角な軸を作ります。カメラの向きや色では、床や壁に沿う回転を決められません。" },
+  { q: "床と同じ速度で運ばれている球について、何を引いて転がる距離を求めますか。", choices: ["球の半径", "床の角度", "最後の接続の速度"], answer: 2, explain: "球と床の速度の差を使えば、運ばれた分を除けます。半径は回転角の計算に、角速度は床と一緒に回す処理に使います。" },
+  { q: "Ball Align Speed が45のとき、0.2進む間に最大何度向きを合わせますか。", choices: ["9度", "45度", "225度"], answer: 0, explain: "45×0.2で9度です。秒ごとの設定ではなく、進んだ距離へ掛けます。" }
+]} />
+
+## まとめ
+
+<Summary>
+
+- 速度の差をまとめて制限し、斜めに進んだ後も向きを保って止まれます。
+- 見た目の子だけを回し、移動距離と半径から回転角を求めます。
+- 面の法線と移動の外積から軸を作り、帯の向きも少しずつそろえます。
+- 登り・水泳・急な面・空中の順に、面と回転の倍率を選びます。
+- 床の速度を引き、同じ床の回転を先に加えて、動く足場へ合わせます。
+
+</Summary>
+
+Movement シリーズはこれで完結です。[シリーズの概要](../)で、入力、物理、接触、カメラ、重力、動く床、登り、水泳、仕掛け、見た目の回転がどうつながったか振り返りましょう。

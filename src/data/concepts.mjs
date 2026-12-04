@@ -64,6 +64,9 @@ const unity = {
   complexGravity: 'unity/movement/06-complex-gravity',
   movingGround: 'unity/movement/07-moving-the-ground',
   climbing: 'unity/movement/08-climbing',
+  swimming: 'unity/movement/09-swimming',
+  reactive: 'unity/movement/10-reactive-environment',
+  rolling: 'unity/movement/11-rolling',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -307,4 +310,20 @@ export const concepts = [
   concept('unity-climb-contact', '登れる壁との接触を見分ける', { unity: unity.climbing }, ['climbContactCount'], [/\bclimbContactCount\b/], ['Climb Mask']),
   concept('unity-wall-relative-input', '壁の上と横を入力の向きにする', { unity: unity.climbing }, ['Vector3.Cross(contactNormal, upAxis)'], [/\bmaxClimbSpeed\b/]),
   concept('unity-climb-adhesion', '壁に吸い付く力で角を回る', { unity: unity.climbing }, [], [/\bmaxClimbAcceleration\b/], ['吸い付き']),
+  concept('unity-water-volume', 'トリガーで水の範囲を調べる', { unity: unity.swimming }, ['OnTriggerEnter', 'OnTriggerStay', 'OnTriggerExit', 'QueryTriggerInteraction.Collide'], [/\bvoid\s+OnTrigger(?:Enter|Stay|Exit)\s*\(/], ['水の範囲']),
+  concept('unity-water-submergence', '水面まで測って沈んだ割合を求める', { unity: unity.swimming }, ['submergence', 'submergenceRange + 1f'], [], ['沈んだ割合']),
+  concept('unity-water-drag', '沈んだ割合だけ水の抵抗を受ける', { unity: unity.swimming }, [], [], ['水の抵抗', 'Water Drag']),
+  concept('unity-buoyancy', '浮力で重力の一部を打ち消す', { unity: unity.swimming }, [], [], ['浮力']),
+  concept('unity-swim-input', '水中で上と下へ泳ぐ', { unity: unity.swimming }, ['SwimInput.CreateSwim()', '1DAxis'], [/\bSwimInput\s*\./], ['Swim Threshold']),
+  concept('unity-water-connection', '動く水の速さに合わせて泳ぐ', { unity: unity.swimming }, [], [], ['動く水']),
+  concept('unity-stable-floating', '浮力を掛ける点を分けて箱を支える', { unity: unity.swimming }, ['StableFloatingBody', 'AddForceAtPosition', 'Physics.CheckSphere'], [/\.\s*AddForceAtPosition\s*\(/], ['Buoyancy Offsets', 'Safe Floating']),
+  concept('unity-acceleration-zone', '場所に入った物を押し上げる', { unity: unity.reactive }, ['AccelerationZone', 'PreventSnapToGround()'], [/\bAccelerationZone\b/], ['加速領域']),
+  concept('unity-detection-zone', '最初の入域と最後の退域を知らせる', { unity: unity.reactive }, ['DetectionZone'], [/\bDetectionZone\b/], ['On First Enter', 'On Last Exit']),
+  concept('unity-events', 'UnityEvent で通知の行先をつなぐ', { unity: unity.reactive }, ['UnityEvent<float>'], [/\bUnityEvent\b/], ['UnityEvent']),
+  concept('unity-automatic-slider', '進み具合を時間で進めて往復する', { unity: unity.reactive }, ['AutomaticSlider'], [/\bAutomaticSlider\b/], ['Auto Reverse']),
+  concept('unity-position-interpolation', '二つの位置の間で床を動かす', { unity: unity.reactive }, ['PositionInterpolator'], [/\bPositionInterpolator\b/]),
+  concept('unity-velocity-vector-adjustment', '速度の差をまとめて制限する', { unity: unity.rolling }, ['adjustment'], [], ['速度の差をまとめて制限']),
+  concept('unity-visual-rolling', '移動距離から球が回る角度を求める', { unity: unity.rolling }, ['UpdateBall(float deltaTime)', 'lastContactNormal'], [/\bballRadius\b/], ['転がる角度', 'Ball Radius']),
+  concept('unity-roll-alignment', '進行方向に合わせて模様をそろえる', { unity: unity.rolling }, [], [/\bballAlignSpeed\b/], ['Ball Align Speed']),
+  concept('unity-connected-rolling', '床の移動と回転に合わせて球を見せる', { unity: unity.rolling }, ['angularVelocity'], [/\blastConnectionVelocity\b/], ['床の回転に合わせる']),
 ];

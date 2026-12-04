@@ -161,6 +161,9 @@ export const knowledgeMap = [
       { id: 'complex-gravity', label: 'いくつもの重力を重ねる', term: '平面・球・箱の重力源', pages: ['unity/movement/06-complex-gravity'] },
       { id: 'moving-the-ground', label: '動く床に乗る', term: '床との接続と相対速度', pages: ['unity/movement/07-moving-the-ground'] },
       { id: 'climbing', label: '壁を登る', term: '登れる面と壁に吸い付く力', pages: ['unity/movement/08-climbing'] },
+      { id: 'swimming', label: '水の中を泳ぐ', term: '水面までの深さ・浮力・水の流れ', pages: ['unity/movement/09-swimming'] },
+      { id: 'reactive-environment', label: '反応する仕掛けを作る', term: '出入りの知らせと動く床', pages: ['unity/movement/10-reactive-environment'] },
+      { id: 'rolling', label: '球を転がす', term: '移動距離と回転軸', pages: ['unity/movement/11-rolling'] },
     ],
   },
   {
