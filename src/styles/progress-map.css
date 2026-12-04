@@ -1,0 +1,248 @@
+.lesson-progress {
+  display: flex;
+  align-items: center;
+  gap: .5rem 1rem;
+  margin-block: .7rem 0;
+  color: var(--learn-muted);
+  font-size: .9rem;
+  overflow-wrap: anywhere;
+}
+
+.lesson-progress-copy { flex: 1; min-inline-size: 0; }
+.lesson-progress-copy p { margin-block-end: .35rem; }
+.lesson-progress-percent { white-space: nowrap; }
+.lesson-map-access { justify-content: flex-end; }
+:is(.lesson-progress, .progress-overview) progress {
+  display: block;
+  inline-size: 100%;
+  block-size: .4rem;
+  margin-block: 0;
+  accent-color: var(--sl-color-accent);
+}
+
+:is(.lesson-progress, .progress-overview) .learn-button,
+:is(.map-link, .map-place, a.map-region-title) {
+  min-block-size: 48px;
+  min-inline-size: 48px;
+}
+
+.lesson-progress .learn-button { flex: none; }
+[data-sidebar-complete] { margin-inline-start: .45em; font-weight: 700; }
+
+.sl-markdown-content :is(.progress-overview, .map-checkpoint) > h2 {
+  margin: 0;
+  font-size: 1.2rem;
+  line-height: 1.35;
+  color: var(--sl-color-white);
+}
+
+.progress-overview .progress-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  list-style: none;
+  margin-block: .85rem;
+  padding: 0;
+  gap: .65rem 1.15rem;
+}
+
+.progress-overview .progress-columns li { margin: 0; }
+.progress-columns p {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 .5rem;
+  margin-block-end: .3rem;
+  font-size: .95rem;
+}
+
+[data-progress-count] { color: var(--learn-muted); font-variant-numeric: tabular-nums; }
+
+.progress-overview-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .4rem 1rem;
+}
+
+.progress-overview-actions > * { margin: 0; }
+.progress-overview-actions a { display: inline-flex; align-items: center; }
+.sl-markdown-content .progress-overview-actions .learn-primary {
+  color: var(--learn-on-primary);
+  text-decoration: none;
+}
+
+.map-link { display: inline-flex; align-items: center; gap: .35em; }
+[data-map-message]:empty { display: none; }
+[data-map-message] .map-link { margin-inline-start: .5em; }
+
+html:has(.map-dialog[open]) { overflow: hidden; }
+.map-dialog {
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  inline-size: min(68rem, calc(100% - 1.5rem));
+  max-inline-size: none;
+  block-size: min(52rem, calc(100dvh - 1.5rem));
+  max-block-size: none;
+  overflow: hidden;
+  padding: 0;
+  color: var(--sl-color-white);
+  background: var(--sl-color-bg);
+  border: 1px solid var(--learn-border);
+  border-radius: .9rem;
+}
+
+.map-dialog[open] { display: flex; flex-direction: column; }
+.map-dialog::backdrop { background: rgb(14 10 25 / .68); }
+.map-dialog-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  flex: none;
+  padding: .6rem clamp(.75rem, 3vw, 1.35rem);
+  border-block-end: 1px solid var(--learn-border);
+}
+
+.map-dialog-header h2 { font-size: 1.25rem; }
+.map-dialog-body {
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: .75rem clamp(.75rem, 3vw, 1.35rem) 1.25rem;
+}
+
+.knowledge-map {
+  container: knowledge-map / inline-size;
+  color: var(--sl-color-white);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.map-column {
+  color: var(--learn-muted);
+  font-size: .85rem;
+  margin-block: 0 .65rem;
+}
+
+.map-column strong { color: var(--sl-color-white); margin-inline-start: .4em; }
+.knowledge-map :is(.map-regions, .map-places) {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+
+.knowledge-map li { margin: 0; min-inline-size: 0; }
+.map-regions { gap: 1.7rem; }
+.map-region {
+  position: relative;
+  border: 1px solid var(--learn-border);
+  border-radius: .8rem;
+  background: var(--learn-surface);
+  padding: .7rem;
+}
+
+.map-region[data-current] { border-color: var(--sl-color-accent); }
+.map-region[data-beyond] { border-style: dashed; }
+.map-region:not(:last-child)::after {
+  content: '↓' / '';
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  color: var(--sl-color-accent);
+  font-size: 1.2rem;
+  line-height: 1.7rem;
+}
+
+.knowledge-map .map-region-title {
+  display: block;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.knowledge-map a.map-region-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  text-underline-offset: .2em;
+}
+
+.map-description { color: var(--learn-muted); font-size: .9rem; }
+.knowledge-map .map-places {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  margin-block-start: .55rem;
+  gap: .45rem;
+}
+
+.knowledge-map .map-place {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  block-size: 100%;
+  gap: .1rem;
+  border: 1px solid var(--learn-border);
+  border-radius: .7rem;
+  padding: .45rem .6rem;
+  background: var(--learn-editor);
+  color: var(--sl-color-white);
+  text-decoration: none;
+}
+
+.knowledge-map .map-place:hover strong { text-decoration: underline; text-underline-offset: .18em; }
+.knowledge-map .map-place[data-state="current"] {
+  background: var(--sl-color-accent-low);
+  border-color: var(--sl-color-accent);
+}
+
+.map-place strong { font-size: .9rem; }
+.map-place :is(small, .map-status) { color: var(--learn-muted); font-size: .8rem; }
+.map-status { font-weight: 650; align-self: flex-start; }
+.map-place[data-state="current"] .map-status { color: var(--sl-color-accent-high); }
+.map-place[data-state="complete"] .map-status { color: var(--learn-added); }
+:is(.map-place, .map-link, a.map-region-title):focus-visible {
+  outline: 2px solid var(--sl-color-accent);
+  outline-offset: 2px;
+}
+
+.knowledge-map-compact .map-region:not([data-current]) { padding-block: 0; }
+
+@media (min-width: 840px) {
+  @container knowledge-map (width >= 29rem) {
+    .map-regions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .map-region { grid-row: var(--map-row); }
+    .map-region:is(:nth-child(4n + 1), :nth-child(4n + 4)) { grid-column: 1; }
+    .map-region:is(:nth-child(4n + 2), :nth-child(4n + 3)) { grid-column: 2; }
+    .map-region:not(:last-child):is(:nth-child(4n + 1), :nth-child(4n + 3))::after {
+      inset-block-start: 50%;
+      transform: translateY(-50%);
+      text-align: center;
+      inline-size: 1.7rem;
+    }
+    .map-region:not(:last-child):nth-child(4n + 1)::after { content: '→' / ''; inset-inline-start: 100%; }
+    .map-region:nth-child(4n + 3)::after { content: '←' / ''; inset-inline-start: -1.7rem; }
+  }
+}
+
+/* In the checkpoint box only the current region is open; keep closed neighbours from stretching to its height. */
+.knowledge-map-compact .map-region { align-self: start; }
+@media (min-width: 840px) {
+  @container knowledge-map (width >= 29rem) {
+    .knowledge-map-compact .map-region:not(:last-child):is(:nth-child(4n + 1), :nth-child(4n + 3))::after {
+      inset-block-start: 1.5rem;
+      transform: none;
+    }
+  }
+}
+
+/* Each line already starts with an emoji, so a bullet would be a second marker. */
+.checkpoint-notes { list-style: none; padding-inline-start: 0; }
+.checkpoint-notes li + li { margin-block-start: .35rem; }
+
+/* Nothing finished yet: keep the home page to one clear next step. */
+.progress-overview[data-fresh] .progress-columns { display: none; }

@@ -1,0 +1,31 @@
+---
+import { getProgressColumns } from '../lib/progress-pages';
+import { columnEntries, progressColumnLabels } from '../lib/progress-model.mjs';
+import { pageHref } from '../lib/page-href';
+
+interface Props { home?: boolean }
+const { home = false } = Astro.props;
+const columns = await getProgressColumns();
+const first = columns.paths[0];
+---
+<section class="progress-overview learn-panel" data-progress-overview data-home={home ? '' : undefined} data-fresh={home ? '' : undefined} aria-labelledby="progress-overview-title">
+  <h2 id="progress-overview-title">あなたの進み具合</h2>
+  <ul class="progress-columns" role="list">
+    {columnEntries(columns).map(([column, pages]) => (
+      <li data-progress-column={column}>
+        <p>{progressColumnLabels[column]} <span data-progress-count>0 / {pages.length}</span></p>
+        <progress aria-label={`${progressColumnLabels[column]}の進み具合`} max={pages.length || 1} value="0"></progress>
+      </li>
+    ))}
+  </ul>
+  {home && (
+    <div class="progress-overview-actions">
+      {first && <a class="learn-button learn-primary" data-resume href={pageHref(first.id)}>はじめての C# から始める</a>}
+      <p data-resume-message hidden></p>
+      <a class="map-link" href={pageHref('map')}><span aria-hidden="true">🗺️</span> 知識マップを見る</a>
+    </div>
+  )}
+</section>
+<script>
+  import '../lib/progress-ui';
+</script>
