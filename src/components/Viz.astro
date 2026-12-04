@@ -1,4 +1,6 @@
 ---
+import { readCode } from '../lib/code';
+
 interface Props {
   id: string;
   caption?: string;
@@ -7,17 +9,16 @@ interface Props {
 }
 
 const { id, caption, src, props = {} } = Astro.props;
-const sources = import.meta.glob<string>('/code/**/*.cs', { query: '?raw', import: 'default' });
 const file = src ?? (typeof props.src === 'string' ? props.src : undefined);
-const read = file === undefined ? undefined : sources[`/code/${file}`];
+const code = file?.endsWith('.cs') ? readCode(file, { optional: true }) : undefined;
 let data: string | undefined;
 
 try {
-  if (file === undefined || read) {
-    data = JSON.stringify(file === undefined ? props : { ...props, code: await read?.() });
+  if (file === undefined || code !== undefined) {
+    data = JSON.stringify(code === undefined ? props : { ...props, code });
   }
 } catch {
-  // Render the fallback when the source cannot be read or serialized.
+  // Render the fallback when props cannot be serialized.
 }
 ---
 
@@ -90,12 +91,8 @@ try {
     min-width: 0;
   }
 
-  .viz-slot:is([aria-busy="true"], [data-loaded]) {
-    aspect-ratio: 16 / 9;
-    min-height: min-content;
-  }
-
   .viz-slot[aria-busy="true"] {
+    aspect-ratio: 16 / 9;
     display: grid;
     place-items: center;
     border: 1px solid var(--sl-color-gray-5, #b9b6c5);

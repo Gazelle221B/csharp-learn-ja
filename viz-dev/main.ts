@@ -64,11 +64,11 @@ async function show() {
   frame.replaceChildren();
   if (!id) {
     frame.removeAttribute('aria-busy');
-    document.title = 'C# ラーニング 図解プレビュー';
+    document.title = 'C# / Unity ラーニング 図解プレビュー';
     return;
   }
 
-  document.title = `${id} | C# ラーニング 図解プレビュー`;
+  document.title = `${id} | C# / Unity ラーニング 図解プレビュー`;
   const run = new AbortController();
   active = run;
   frame.setAttribute('aria-busy', 'true');

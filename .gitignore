@@ -1,5 +1,6 @@
 node_modules/
 dist/
+viz-dev/screenshots/
 .astro/
 public/runner/
 runner/bin/

@@ -13,7 +13,9 @@
     "check": "astro check",
     "test": "node --test",
     "verify": "node tools/verify-code.mjs",
-    "verify:browser": "node tools/verify-browser.mjs"
+    "verify:browser": "node tools/verify-browser.mjs",
+    "viz:dev": "vite --config viz-dev/vite.config.ts",
+    "viz:check": "node viz-dev/check.mjs"
   },
   "dependencies": {
     "@astrojs/starlight": "0.39.3",
@@ -24,13 +26,16 @@
     "@codemirror/view": "^6.44.2",
     "@lezer/highlight": "^1.2.5",
     "astro": "6.4.8",
-    "micromark": "^4.0.3"
+    "micromark": "^4.0.3",
+    "three": "~0.174.0"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@mdx-js/mdx": "^3.1.1",
+    "@types/three": "~0.174.0",
     "playwright": "^1.65.2",
     "remark-frontmatter": "^5.0.0",
-    "typescript": "~5.9.3"
+    "typescript": "~5.9.3",
+    "vite": "7.3.8"
   }
 }

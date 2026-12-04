@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { preview } from 'vite';
+import { createServer } from 'vite';
 
 const root = fileURLToPath(new URL('./', import.meta.url));
 const screenshots = new URL('./screenshots/', import.meta.url);
@@ -26,8 +26,8 @@ function press(player, key) {
 async function checkLayout(page, description) {
   const problems = await page.evaluate(() => {
     const viewport = document.documentElement;
-    const player = document.querySelector('.viz-player');
-    const stage = document.querySelector('.viz-stage');
+    const player = document.querySelector('.viz-player, .uviz-root');
+    const stage = document.querySelector('.viz-stage, .uviz-stage');
     const overflow = [viewport, player, stage].filter(
       (el) => el && el.scrollWidth > el.clientWidth + 1,
     ).map((el) => el.className || el.tagName);
@@ -45,17 +45,21 @@ async function checkLayout(page, description) {
 }
 
 async function stepThrough(page, description, screenshotName) {
-  const player = page.locator('.viz-player');
+  const unity = await page.locator('.uviz-root').count() > 0;
+  const player = page.locator(unity ? '.uviz-root' : '.viz-player');
   const next = player.getByRole('button', { name: '次の段階へ' });
-  const note = player.locator('.viz-note');
-  const [current, total] = (await player.locator('.viz-count').innerText()).split('/').map(Number);
+  const note = player.locator(unity ? '.uviz-caption' : '.viz-note');
+  const counter = player.locator(unity ? '.uviz-step-counter' : '.viz-count');
+  const [current, total] = (await counter.innerText()).split('/').map(Number);
   assert.equal(current, 1, description);
   assert.ok(total >= 1, description);
   assert.equal(await note.getAttribute('aria-live'), 'polite', description);
-  assert.equal(await player.getByRole('button', { name: '自動再生', exact: true }).isDisabled(), true);
+  if (!unity) {
+    assert.equal(await player.getByRole('button', { name: '自動再生', exact: true }).isDisabled(), true);
+  }
 
   for (let step = 1; step <= total; step += 1) {
-    assert.equal(await player.getAttribute('data-step'), String(step - 1), description);
+    assert.equal(Number((await counter.innerText()).split('/')[0]), step, description);
     assert.ok((await note.innerText()).trim(), `${description} 段階 ${step} の説明`);
     await checkLayout(page, `${description} 段階 ${step}`);
     if (screenshotName && step === Math.ceil(total / 2)) {
@@ -70,7 +74,8 @@ try {
   await mkdir(screenshots, { recursive: true });
   let url = process.env.VIZ_BASE_URL;
   if (!url) {
-    server = await preview({ root, configFile: false, preview: { host: '127.0.0.1', port: 4173 } });
+    server = await createServer({ root, configFile: fileURLToPath(new URL('./vite.config.ts', import.meta.url)) });
+    await server.listen();
     url = server.resolvedUrls.local[0];
   }
   browser = cdpUrl ? await chromium.connectOverCDP(cdpUrl, { timeout: 15000 }) : await chromium.launch();
@@ -85,7 +90,8 @@ try {
 
   await page.goto(url);
   const ids = await page.locator('[data-viz-id]').evaluateAll((links) => links.map((link) => link.dataset.vizId));
-  assert.ok(ids.length >= 18, '図解一覧に C# の 18 図解が必要です');
+  assert.equal(ids.length, 24, '図解一覧に C# 18 個と Unity 6 個が必要です');
+  assert.equal(new Set(ids).size, ids.length, '図解 ID は一意である必要があります');
 
   for (const width of widths) {
     await page.setViewportSize({ width, height: 900 });
@@ -95,18 +101,41 @@ try {
         await click(page.locator(`[data-width="${width}"]`));
         await click(page.locator(`[data-theme-value="${theme}"]`));
         await click(page.locator(`[data-viz-id="${id}"]`));
-        await page.locator(`.viz-player[data-viz-theme="${theme}"] .viz-stage > *`).first().waitFor();
+        await page.locator(`.viz-player[data-viz-theme="${theme}"] .viz-stage > *, .uviz-root[data-uviz-theme="${theme}"] .uviz-stage > *`).first().waitFor();
         assert.ok((await page.title()).startsWith(id));
         await stepThrough(page, `${id} ${width}px ${theme}`, `${id}-${width}-${theme}.png`);
 
+        if (id === 'math-surfaces') {
+          await click(page.getByRole('button', { name: 'Torus 曲面に切り替える', exact: true }));
+          assert.equal(await page.locator('.uviz-step-badge').innerText(), '段階 5 / 6');
+          assert.match(await page.locator('.uviz-step-title').innerText(), /^Torus/);
+          await click(page.getByRole('button', { name: 'Wave 曲面に切り替える', exact: true }));
+          assert.equal(await page.locator('.uviz-step-badge').innerText(), '段階 1 / 6');
+        }
+        if (id === 'transform-hierarchy') {
+          await page.locator('.uviz-range').nth(2).fill('20');
+          assert.match(await page.locator('.uviz-toolbar').innerText(), /20秒 \(-120°\)/);
+        }
+
         if (width === 375 && theme === 'light') {
-          const player = page.locator('.viz-player');
-          await press(player, 'Home');
-          assert.equal(await player.getAttribute('data-step'), '0');
-          await press(player, 'ArrowRight');
-          assert.equal(await player.getAttribute('data-step'), '1');
-          await press(player, 'ArrowLeft');
-          assert.equal(await player.getAttribute('data-step'), '0');
+          const unity = await page.locator('.uviz-root').count() > 0;
+          const player = page.locator(unity ? '.uviz-root' : '.viz-player');
+          if (unity) {
+            const restart = player.getByRole('button', { name: '最初からやり直す', exact: true });
+            if (!await restart.isDisabled()) await click(restart);
+            const controls = player.locator('.uviz-player');
+            await controls.dispatchEvent('keydown', { key: 'ArrowRight' });
+            assert.match(await player.locator('.uviz-step-counter').innerText(), /^2\s*\//);
+            await controls.dispatchEvent('keydown', { key: 'ArrowLeft' });
+            assert.match(await player.locator('.uviz-step-counter').innerText(), /^1\s*\//);
+          } else {
+            await press(player, 'Home');
+            assert.equal(await player.getAttribute('data-step'), '0');
+            await press(player, 'ArrowRight');
+            assert.equal(await player.getAttribute('data-step'), '1');
+            await press(player, 'ArrowLeft');
+            assert.equal(await player.getAttribute('data-step'), '0');
+          }
 
           // At 320 px, also exercise each input option and all of its steps.
           await page.setViewportSize({ width: 320, height: 900 });
