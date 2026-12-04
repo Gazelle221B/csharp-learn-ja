@@ -167,6 +167,31 @@ namespace UnityVerify
             Assert.That(rightHits, Is.GreaterThan(0));
         }
 
+        [Test]
+        public void Objects08_CompositeRejectsSavedSequentialIndexOutsideItsZones()
+        {
+            var first = Track(new GameObject("First")).AddComponent<L08.SphereSpawnZone>();
+            var second = Track(new GameObject("Second")).AddComponent<L08.SphereSpawnZone>();
+            var composite = Track(new GameObject("Composite")).AddComponent<L08.CompositeSpawnZone>();
+            Set(composite, "spawnZones", new L08.SpawnZone[] { first, second });
+            Set(composite, "sequential", true);
+
+            composite.Load(ReaderWithInt(1));
+            Assert.That(composite.NextSequentialIndex, Is.EqualTo(1));
+
+            Assert.Throws<InvalidDataException>(() => composite.Load(ReaderWithInt(2)));
+            Assert.Throws<InvalidDataException>(() => composite.Load(ReaderWithInt(-1)));
+            Assert.That(composite.NextSequentialIndex, Is.EqualTo(1));
+        }
+
+        static L06.GameDataReader ReaderWithInt(int value)
+        {
+            var stream = new MemoryStream();
+            using (var writer = new BinaryWriter(stream, System.Text.Encoding.UTF8, true)) writer.Write(value);
+            stream.Position = 0;
+            return new L06.GameDataReader(new BinaryReader(stream), 5);
+        }
+
         [UnityTest]
         public IEnumerator Objects05_LoadedLevelConnectsItsSpawnZoneToGame()
         {

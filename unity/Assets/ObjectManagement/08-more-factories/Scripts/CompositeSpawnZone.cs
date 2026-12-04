@@ -27,7 +27,7 @@ namespace CSharpLearn.ObjectManagement.Lesson08
         public override void Load(GameDataReader reader)
         {
             int saved = reader.ReadInt();
-            if (saved < 0) throw new InvalidDataException("順番の番号が不正です。");
+            if (saved < 0 || saved >= spawnZones.Length) throw new InvalidDataException("順番の番号が不正です。");
             nextSequentialIndex = saved;
         }
 
