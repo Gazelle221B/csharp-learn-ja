@@ -13,9 +13,14 @@ static class Extensions
     // 受け手に名前を付けない extension(int) は、static メンバー用
     extension(int)
     {
-        public static IEnumerable<int> Squares(int count)
+        public static List<int> Squares(int count)
         {
-            for (int i = 1; i <= count; i++) yield return i * i;
+            var squares = new List<int>();
+            for (int i = 1; i <= count; i++)
+            {
+                squares.Add(i * i);
+            }
+            return squares;
         }
     }
 

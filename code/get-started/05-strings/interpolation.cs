@@ -1,10 +1,10 @@
-// 文字列補間: 先頭に $ を付けると、{ } の中に式を書ける
+// 文字列補間: 先頭に $ を付けると、{ } に値を埋め込める
 string item = "ノート";
 int qty = 3;
 double price = 128.5;
 
 Console.WriteLine($"{item}を{qty}冊買いました");
-Console.WriteLine($"合計: {qty * price}");
+Console.WriteLine($"1 冊の価格: {price} 円");
 
 // 書式指定: { 式 : 書式 }
 Console.WriteLine($"小数 2 桁: {price:F2}");

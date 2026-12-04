@@ -7,11 +7,7 @@ Dictionary<string, int> votes = new Dictionary<string, int>
 int invalidCount = 0;
 while (true)
 {
-    string? line = Console.ReadLine();
-    if (line == null)
-    {
-        break;
-    }
+    string line = Console.ReadLine() ?? "おわり";
     string choice = line.Trim();
     if (choice == "おわり")
     {

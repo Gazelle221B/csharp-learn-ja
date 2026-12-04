@@ -1,11 +1,11 @@
-var items = new[]
+LoanItem[] items =
 {
     new LoanItem("紙芝居", LoanState.Shelf),
     new LoanItem("輪投げ", LoanState.Loaned),
     new LoanItem("けん玉", LoanState.Repair)
 };
 
-foreach (var item in items)
+foreach (LoanItem item in items)
 {
     string label = item.State switch
     {

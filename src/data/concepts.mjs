@@ -115,7 +115,8 @@ export const concepts = [
   concept('collection-expression', 'コレクション式', { path: path.arrays }, [/(?<![=!:<>])=[ \t]*\[(?!\s*\w+\s*:)/], ['コレクション式']),
   concept('spread', 'コレクション式のスプレッド', { path: path.collections }, [/=[ \t]*\[(?:[^\]\n]*?,)?[ \t]*\.\.[ \t]*[a-zA-Z_]/], ['スプレッド']),
   concept('methods', 'メソッドの定義・引数・戻り値・ローカル関数', { path: path.methods, course: w0 }, [/(?<!\byield[ \t])\breturn[ \t]+(?![=>])[\w("-]/], ['戻り値', 'パラメーター', 'ローカル関数']),
-  concept('void', 'void の戻り値なし', { path: path.methods, course: w5 }, [/\bvoid[ \t]+\w+\s*\(/]),
+  // Hello World explains void in one line and links to the methods lesson.
+  concept('void', 'void の戻り値なし', { path: path.methods, course: w5 }, [/\bvoid[ \t]+\w+\s*\(/], undefined, [path.hello]),
   concept('named-arguments', '名前付き引数と省略可能な引数', { path: path.methods, course: w4 }, [/[,(][ \t]*(?:minValue|maxValue|seed|ignoreCase|leaveOpen|append|encoding|newLine|count|startIndex|decimals|culture)[ \t]*:/], ['名前付き引数', '省略可能な引数']),
   concept('params', 'オーバーロードと可変個数の引数 params', { path: path.methods }, [/\bparams\s+(?:\w+\s*\[\s*\]|\w+\s*<)/], ['オーバーロード']),
   concept('expression-body', '式形式のメソッドとメンバー', { path: path.methods, course: w8 }, [/(?<!\.)\b(?:void|int|long|double|float|decimal|bool|char|string|[A-Z]\w*)[ \t]+\w+[ \t]*\([^;\n{}]*\)[ \t]*=>|\b(?:get|set|init)[ \t]*=>/], ['式形式', '式本体']),
@@ -125,13 +126,14 @@ export const concepts = [
   concept('throw', 'throw と再スロー', { path: path.exceptions, course: w5 + '/locker-check' }, [/\bthrow[ \t]+(?:new\b|\w+[ \t]*;)|\bthrow[ \t]*;/], ['再スロー']),
   concept('get-type', 'GetType で実際の型を調べる', { path: path.exceptions }, [/\.\s*GetType\s*\(/]),
   // These pages describe a class in place and link to the classes lesson.
-  concept('class', 'クラス宣言・フィールド・インスタンス', { path: path.classes, course: w8 }, [/(?<!\brecord[ \t])\bclass[ \t]+[A-Z]\w*/], ['インスタンス', 'フィールド'], [path.arrays, path.methods, path.exceptions]),
+  concept('class', 'クラス宣言・フィールド・インスタンス', { path: path.classes, course: w8 }, [/(?<!\brecord[ \t])\bclass[ \t]+[A-Z]\w*/], ['インスタンス', 'フィールド'], [path.hello, path.arrays, path.methods, path.exceptions, w5]),
   concept('reference-types', '参照型の代入とコピー', { path: path.arrays, course: w8 }, [], ['参照型']),
   concept('constructors', 'コンストラクターと new', { path: path.constructors, course: w8 }, [/\b(?:public|private|protected|internal)[ \t]+[A-Z]\w*[ \t]*\(/], ['コンストラクター']),
   concept('this', 'this とコンストラクターの連鎖', { path: path.constructors, course: w8 }, [/\bthis\s*\.|:[ \t]*this[ \t]*\(/]),
   concept('object-initializers', 'オブジェクト初期化子', { path: path.constructors }, [/\bnew[ \t]+[A-Z]\w*[ \t]*(?:\([^\n{};]*\)[ \t]*)?\{\s*\w+\s*=(?!=)/], ['オブジェクト初期化子']),
   concept('primary-constructors', 'プライマリコンストラクターと readonly フィールド', { path: path.constructors }, [/\bclass[ \t]+[A-Z]\w*[ \t]*\(|\breadonly[ \t]+(?!struct\b)\w+[ \t]+\w+/], ['プライマリコンストラクター']),
-  concept('public', 'public による公開', { path: path.classes, course: w5 }, [/\bpublic[ \t]+(?=\w)/]),
+  // The methods lesson explains public in one line and links to the classes lesson.
+  concept('public', 'public による公開', { path: path.classes, course: w5 }, [/\bpublic[ \t]+(?=\w)/], undefined, [path.methods]),
   concept('access', 'private・internal とカプセル化', { path: path.properties, course: w5 }, [/\b(?:private|internal)[ \t]+(?=\w)/], ['アクセス修飾子', 'カプセル化']),
   concept('protected', 'protected と継承先からのアクセス', { path: path.properties }, [/\bprotected[ \t]+(?=\w)/]),
   concept('properties', 'プロパティの定義・get・set', { path: path.properties, course: w8 }, [/\b(?:get|set)[ \t]*(?:;|=>|\{)/], ['自動実装プロパティ', '計算プロパティ']),
@@ -164,7 +166,7 @@ export const concepts = [
   concept('nullable-reference', 'null 許容参照型 string?', { path: path.hello, course: w3 }, [/\bstring\?(?![?.=])/], ['null 許容参照型']),
   concept('nullable-value', 'null 許容値型 int? など', { path: path.nullable }, [/\b(?:int|long|double|float|decimal|bool|char)\?(?![?.=])/], ['null 許容値型']),
   concept('null-coalescing', 'null 合体演算子 ??', { path: path.nullable, course: w0 }, [/\?\?(?!=)/], ['null 合体演算子']),
-  concept('null-operators', 'null 条件アクセス ?.・合体代入 ??=・免除 !', { path: path.nullable }, [/\?\?=|\?\.(?=[a-zA-Z_])|\?\[|(?:\w|\)|\])!(?=[ \t]*[.;,)\]])/], ['null 条件演算子', 'null 免除演算子']),
+  concept('null-operators', 'null 条件アクセス ?.・合体代入 ??=・免除 !', { path: path.nullable }, [/\?\?=|\?\.(?=[a-zA-Z_])|(?<!\bnew[ \t]+[\w.]+|\b(?:object|string|int|long|double|float|decimal|bool|char|[A-Z]\w*))\?\[(?!\])|(?:\w|\)|\])!(?=[ \t]*[.;,)\]])/], ['null 条件演算子', 'null 免除演算子']),
   concept('tuple', 'タプルと分解', { path: path.tuples }, [/(?<![\w)\]>])\([ \t]*(?:int|long|double|decimal|string|bool)(?:[ \t]+\w+)?[ \t]*,[ \t]*(?:int|long|double|decimal|string|bool)(?:[ \t]+\w+)?[ \t]*\)(?=[ \t]+\w+|[ \t]*;)|\bvar[ \t]+\(\s*\w+\s*,\s*\w+\s*\)[ \t]*(?:=|in\b)/], ['タプル', '分解代入'], [path.namespaces]),
   concept('record', 'レコードと with 式', { path: path.records, course: w8 }, [/\brecord[ \t]+(?:(?:struct|class)[ \t]+)?[A-Z]\w*|\bwith[ \t]*\{\s*\w+\s*=/], ['レコード', 'with 式']),
   // switch explains relational patterns and links to the fuller treatment.
@@ -217,8 +219,8 @@ export const concepts = [
   concept('burst', 'Burst・Unity.Mathematics・SIMD', { unity: unity.jobs }, [/\[\s*BurstCompile\b|\bUnity\.Mathematics\b|\bnew[ \t]+float3\s*\(/], ['Burst', 'SIMD']),
   concept('gradient', 'Gradient・Unity の Color・Vector4', { unity: unity.variety }, [/\b(?:Gradient|Vector4)[ \t]+\w+(?=[ \t]*[;=,)]|\s*\{)|\bnew[ \t]+(?:Color|Vector4)\s*\(/], ['グラデーション']),
   concept('unity-random', 'Random.value・InitState とヴァイル数列', { unity: unity.variety }, [/\bRandom\s*\.\s*(?:value|InitState)\b/], ['ヴァイル数列']),
-  concept('on-validate', 'OnValidate', {}, [/\bvoid[ \t]+OnValidate\s*\(/]),
-  concept('lossy-scale', 'Transform.lossyScale', {}, [/\.\s*lossyScale\b/]),
-  concept('min-attribute', 'Unity の Min 属性', {}, [/\[[^\]\n]*\bMin[ \t]*\(/]),
-  concept('rotation-identity', 'Quaternion.identity', {}, [/\bQuaternion\s*\.\s*identity\b/]),
+  concept('on-validate', 'OnValidate', { unity: unity.jobs }, [/\bvoid[ \t]+OnValidate\s*\(/]),
+  concept('lossy-scale', 'Transform.lossyScale', { unity: unity.jobs }, [/\.\s*lossyScale\b/]),
+  concept('min-attribute', 'Unity の Min 属性', { unity: unity.performance }, [/\[[^\]\n]*\bMin[ \t]*\(/]),
+  concept('rotation-identity', 'Quaternion.identity', { unity: unity.jobs }, [/\bQuaternion\s*\.\s*identity\b/]),
 ];

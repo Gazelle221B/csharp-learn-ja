@@ -1,6 +1,6 @@
-var counts = new List<int> { 2, 0, 3 };
-var planned = counts.Where(count => count > 0);
-var saved = planned.ToArray();
+List<int> counts = new List<int> { 2, 0, 3 };
+IEnumerable<int> planned = counts.Where(count => count > 0);
+int[] saved = planned.ToArray();
 
 counts.Add(4);
 

@@ -1,10 +1,6 @@
-string[] inputs = { "10", "abc", "7", "", "3" };
-int sum = 0;
-foreach (string s in inputs)
-{
-    if (int.TryParse(s, out int n))
-    {
-        sum += n;
-    }
-}
-Console.WriteLine($"合計: {sum}");
+string first = "10";
+string second = "abc";
+bool firstOk = int.TryParse(first, out int firstNumber);
+bool secondOk = int.TryParse(second, out int secondNumber);
+Console.WriteLine($"{firstOk} {firstNumber}");
+Console.WriteLine($"{secondOk} {secondNumber}");

@@ -1,4 +1,3 @@
-// 標準入力から名前を読み、あいさつを返す
+// 入力された文字を読み、そのまま表示する
 Console.WriteLine("名前を入力してください");
-string? name = Console.ReadLine();
-Console.WriteLine($"こんにちは、{name} さん");
+Console.WriteLine(Console.ReadLine());

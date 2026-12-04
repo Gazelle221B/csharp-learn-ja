@@ -1,7 +1,7 @@
 using System.Text;
 
 // 閉じたあとで読み直せるよう、書く範囲を中かっこで区切ります。
-using (var writer = new StreamWriter("lecture-card.txt", false,
+using (StreamWriter writer = new StreamWriter("lecture-card.txt", false,
     new UTF8Encoding(false)))
 {
     writer.NewLine = "\n";

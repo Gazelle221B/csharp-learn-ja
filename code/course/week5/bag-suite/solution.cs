@@ -1,20 +1,17 @@
-string[] counts = (Console.ReadLine() ?? "")
-    .Split(' ', StringSplitOptions.RemoveEmptyEntries);
-string[] expected = (Console.ReadLine() ?? "")
-    .Split(' ', StringSplitOptions.RemoveEmptyEntries);
-
-if (counts.Length != expected.Length || counts.Length > 6)
+if (!int.TryParse(Console.ReadLine(), out int caseCount)
+    || caseCount < 0 || caseCount > 6)
 {
     Console.WriteLine("入力エラー");
     return;
 }
-int[] items = new int[counts.Length];
-int[] answers = new int[counts.Length];
-for (int i = 0; i < counts.Length; i++)
+
+int[] items = new int[caseCount];
+int[] answers = new int[caseCount];
+for (int i = 0; i < caseCount; i++)
 {
-    if (!int.TryParse(counts[i], out items[i])
+    if (!int.TryParse(Console.ReadLine(), out items[i])
         || items[i] < 0 || items[i] > 100
-        || !int.TryParse(expected[i], out answers[i])
+        || !int.TryParse(Console.ReadLine(), out answers[i])
         || answers[i] < 0 || answers[i] > 25)
     {
         Console.WriteLine("入力エラー");

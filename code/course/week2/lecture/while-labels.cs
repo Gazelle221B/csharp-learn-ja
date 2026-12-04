@@ -1,8 +1,8 @@
 int count = 0;
 while (true)
 {
-    string? label = Console.ReadLine();
-    if (label == null || label == "おわり")
+    string label = Console.ReadLine() ?? "おわり";
+    if (label == "おわり")
     {
         break;
     }

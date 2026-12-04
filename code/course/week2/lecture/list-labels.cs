@@ -1,8 +1,8 @@
 List<string> labels = new List<string>();
 while (true)
 {
-    string? line = Console.ReadLine();
-    if (line == null || line == "おわり")
+    string line = Console.ReadLine() ?? "おわり";
+    if (line == "おわり")
     {
         break;
     }

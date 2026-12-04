@@ -3,7 +3,7 @@ if (!File.Exists("notes.txt"))
     Console.WriteLine("ファイルがありません");
     return;
 }
-var notices = new List<string>();
+List<string> notices = new List<string>();
 foreach (string line in File.ReadAllLines("notes.txt"))
 {
     string text = line.Trim();

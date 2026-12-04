@@ -39,6 +39,14 @@ namespace Shop.Services
 
         public void Add(Product product) => _items.Add(product);
 
-        public int Total() => _items.Sum(p => p.Price);
+        public int Total()
+        {
+            int total = 0;
+            foreach (Product item in _items)
+            {
+                total += item.Price;
+            }
+            return total;
+        }
     }
 }

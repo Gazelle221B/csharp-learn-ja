@@ -12,7 +12,11 @@ class Player(string name, int maxHp)
     // メソッドの中から、パラメーターを直接読める
     public void Hit(int damage)
     {
-        hp = Math.Max(0, hp - damage);
+        hp -= damage;
+        if (hp < 0)
+        {
+            hp = 0;
+        }
         Console.WriteLine($"{name} は {damage} のダメージ");
     }
 

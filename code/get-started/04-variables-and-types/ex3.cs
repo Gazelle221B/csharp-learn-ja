@@ -1,6 +1,5 @@
-int width = 12;
-int height = 5;
-var area = width * height;
-var perimeter = (width + height) * 2;
-Console.WriteLine("面積: " + area);
-Console.WriteLine("周: " + perimeter);
+var width = 12;
+var height = 5;
+width = 8;
+Console.WriteLine("幅: " + width);
+Console.WriteLine("高さ: " + height);

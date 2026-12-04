@@ -144,7 +144,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 <Run src="async-and-resources/02-async-await/whenany.cs" />
 
-負けた方の `Task` は、止まりません。裏でそのまま動き続けます。止めたいときは、次のモジュールで学ぶ `CancellationToken` を使います。
+先に終わった処理の結果を受け取っても、残りの処理は動き続けます。
+残りに中止を依頼する方法は、[次のモジュール](../03-async-streams-and-cancellation/)で学びます。
 
 待っている時間と処理している時間を、時間軸で見比べます。await の前後と、WhenAll で複数の処理を待つ場合を確認します。
 

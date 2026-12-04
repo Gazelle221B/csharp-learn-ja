@@ -6,14 +6,11 @@ Console.WriteLine(names.Count);
 Dictionary<string, int> stock = new() { ["りんご"] = 3, ["みかん"] = 5 };
 Console.WriteLine(stock["みかん"]);
 
-// ジェネリックメソッドも多い。ここでは T が int に推論される
+// 要素の型で T が決まるので、どちらも Array.Sort と書ける
 int[] numbers = [4, 9, 2];
-Console.WriteLine(numbers.Max());
+Array.Sort(numbers);
+Console.WriteLine(numbers[0]);
 
-// Func<引数の型, 戻り値の型> は、ジェネリックなデリゲート型
-Func<int, int> twice = x => x * 2;
-Console.WriteLine(twice(21));
-
-// Nullable<int> を表す int? も、ジェネリック型 Nullable<T> の別の書き方
-int? maybe = null;
-Console.WriteLine(maybe.HasValue);
+string[] labels = ["B", "A", "C"];
+Array.Sort(labels);
+Console.WriteLine(labels[0]);

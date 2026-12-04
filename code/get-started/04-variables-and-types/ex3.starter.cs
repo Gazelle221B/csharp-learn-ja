@@ -1,7 +1,4 @@
-// 長方形の幅と高さから、面積と周の長さを求める
-int width = 12;
-int height = 5;
-// TODO: var を使って area(面積)と perimeter(周の長さ)を計算し、
-//   面積: 60
-//   周: 34
-// の形で表示する
+var width = 12;
+// TODO: var を使って高さ height を宣言し、幅を 8 に変更する
+Console.WriteLine("幅: " + width);
+// TODO: 高さを表示する

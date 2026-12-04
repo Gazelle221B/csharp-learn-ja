@@ -4,11 +4,11 @@ if (!File.Exists("stock.csv"))
     return;
 }
 string[] lines = File.ReadAllLines("stock.csv");
-var orders = new List<string> { "name,order" };
+List<string> orders = new List<string> { "name,order" };
 int skipped = 0;
 for (int i = 1; i < lines.Length; i++)
 {
-    string[] cells = lines[i].Split(',');
+    string[] cells = lines[i].Split(",");
     if (cells.Length != 3 || cells[0].Trim() == "" ||
         !int.TryParse(cells[1], out int current) ||
         !int.TryParse(cells[2], out int target) ||

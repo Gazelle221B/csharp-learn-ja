@@ -125,8 +125,12 @@ Dog d = new Animal();   // エラー。Animal は Dog とは限らない
 - キャスト `(Dog)x`: 変換できなければ `InvalidCastException` が出る。
 
 `switch` 式の中で型を書く**型パターン**を使うと、型ごとの分岐をまとめて書けます。
+例の `object?` の `?` は、「`null`(何も入っていない)も入れてよい」という印です。詳しくは [null 許容型](../../types/03-nullable/) で学びます。
 
 <Run src="oop/06-polymorphism/patterns.cs" />
+
+配列の `object?` は、`null` も入ることを表します。
+[`string?`](../../get-started/03-hello-world/) と同じ `?` の目印です。
 
 `switch` 式の腕は上から順に評価されます。ここでは、型が合うかを調べることです。
 `Dog d` を `Animal a` より先に書いているので、犬には `Dog d` の処理が選ばれます。

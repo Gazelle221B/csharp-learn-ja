@@ -8,7 +8,7 @@ if (!int.TryParse(weightText, out int weight) || weight < 1 || weight > 20000
     return;
 }
 
-var parcel = new Parcel(weight, fragileText == "yes");
+Parcel parcel = new Parcel(weight, fragileText == "yes");
 string lane = parcel switch
 {
     { Fragile: true } => "手渡し窓口",

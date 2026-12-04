@@ -196,7 +196,8 @@ cd WorkshopChecks
 作成された `UnitTest1.cs` の中身を、次のコードに置き換えます。
 今回は、調べる計算と確認を同じファイルに入れます。
 `class` は、名前を付けて処理をまとめる書き方です。
-クラスの詳しい説明は第8週で扱うので、ここでは形をそのまま使います。
+ここでは、xUnit に確認を見つけてもらうために、この形を使います。
+詳しくは[第8週のクラスの説明](../week8/)で学びます。
 
 ```csharp
 using Xunit;
@@ -214,7 +215,7 @@ public class WorkshopChecks
         Assert.Equal(expected, actual);
     }
 
-    private static int WorkshopFee(int people)
+    private int WorkshopFee(int people)
     {
         int fee = people * 200;
         return people >= 5 ? fee - 100 : fee;
@@ -224,8 +225,6 @@ public class WorkshopChecks
 
 `public` は、ここでは xUnit が確認を見つけられるように付けます。
 `private` は、このクラスの中だけで使う計算に付けています。
-`static` は、計算を使うために新しい入れ物を作らずに呼ぶ指定です。
-この例は、関数をクラスの中に移しても、人数から料金を返す流れを保っています。
 
 `[Theory]` は、値を変えて繰り返す確認であることを xUnit に伝えます。
 `[InlineData(5, 900)]` は、人数5、期待値900の組です。

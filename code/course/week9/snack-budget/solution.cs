@@ -1,4 +1,4 @@
-var snacks = new[]
+Snack[] snacks =
 {
     new Snack("焼き団子", 120),
     new Snack("せんべい", 80),

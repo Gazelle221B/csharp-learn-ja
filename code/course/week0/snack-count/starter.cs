@@ -5,12 +5,5 @@ int looseBiscuits = ReadCount();
 
 static int ReadCount()
 {
-    // 数に直せない入力で練習が止まらないよう、0個として扱う。
-    string? line = Console.ReadLine();
-    if (int.TryParse(line, out int count) && count >= 0 && count <= 1000)
-    {
-        return count;
-    }
-
-    return 0;
+    return int.Parse(Console.ReadLine() ?? "0");
 }

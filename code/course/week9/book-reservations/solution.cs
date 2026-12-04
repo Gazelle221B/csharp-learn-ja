@@ -16,7 +16,7 @@ Book[] selected = books
     .ToArray();
 
 Console.WriteLine($"取り置き: {selected.Length}冊");
-foreach (var book in selected)
+foreach (Book book in selected)
 {
     Console.WriteLine(book.Title);
 }
@@ -25,7 +25,7 @@ static async Task<Book[]> ReadBooksAsync()
 {
     // 自分のブラウザだけで試せるように、一覧はコード内に用意します。
     await Task.Delay(10);
-    return new[]
+    return new Book[]
     {
         new Book("地図", "川べの散歩", LoanState.Shelf),
         new Book("絵本", "星のパン屋", LoanState.Shelf),

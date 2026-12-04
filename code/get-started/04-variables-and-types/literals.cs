@@ -12,5 +12,3 @@ Console.WriteLine(bin);
 Console.WriteLine(l);
 Console.WriteLine(f);
 Console.WriteLine(d);
-Console.WriteLine(7 / 2);    // 整数どうしの割り算は整数
-Console.WriteLine(7.0 / 2);  // 小数が混ざると小数

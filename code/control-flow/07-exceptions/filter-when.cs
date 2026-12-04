@@ -8,7 +8,7 @@ foreach (string v in values)
         int n = int.Parse(v);
         if (n < 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(v), "負の数は使えません");
+            throw new ArgumentOutOfRangeException("v", "負の数は使えません");
         }
         Console.WriteLine($"{v}: OK");
     }

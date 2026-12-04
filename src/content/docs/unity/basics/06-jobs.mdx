@@ -70,6 +70,9 @@ import { Quiz, Summary, Viz } from '../../../../components';
 
 まず、`Instantiate(this)` で `Fractal` の付いた球を複製します。作った子も同じ処理で子を作る、この繰り返しを再帰と呼びます。深さ `depth` を子では 1 減らし、1 になったら子を作るのをやめます。`[SerializeField, Range(1, 8)]` で、深さを 1〜8 の範囲で設定します。
 
+`Quaternion` の `identity` は回転なしを表します。
+ここでは、子を親と同じ向きで取り付けます。[Unity の Quaternion.identity](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Quaternion-identity.html)
+
 ```csharp
 void Start()
 {
@@ -486,6 +489,12 @@ matrices[i] = float3x4(r.c0, r.c1, r.c2, part.worldPosition);
 ## 完成形
 
 ルート(最初の 1 つ)は、`Transform` に追従させるため、メインスレッドで更新します。残りのレベルを Job に任せます。
+
+`OnValidate` は、エディターで設定を変えたときなどに Unity が呼ぶメソッドです。
+この例では、実行中に深さを変えたときに部品を作り直します。[Unity の OnValidate](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/MonoBehaviour.OnValidate.html)
+
+`Transform` の `lossyScale` は、親の拡大や縮小も含めたおおよその倍率です。
+ここでは X 軸の倍率を使って、枝の大きさを決めます。[Unity の Transform.lossyScale](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Transform-lossyScale.html)
 
 ```csharp title="Assets/Basics/06-jobs/Scripts/Fractal.cs"
 using Unity.Burst;

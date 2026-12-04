@@ -7,7 +7,5 @@ Console.WriteLine(full);
 int age = 30;
 Console.WriteLine(full + "さん(" + age + "歳)");
 
-// 数値どうしの + は足し算、文字列が混ざると連結
-Console.WriteLine(1 + 2);
+// 文字列の "1" に数値の 2 をつなぐと、文字列の "12" になる
 Console.WriteLine("1" + 2);
-Console.WriteLine(1 + 2 + "3");

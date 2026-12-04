@@ -25,5 +25,12 @@ Console.WriteLine($"住所の都市: {person2.Address?.City ?? "不明"}");
 int[]? numbers = null;
 Console.WriteLine($"先頭: [{numbers?[0]}]");
 
-record Address(string City);
-record Person(Address? Address);
+class Address(string city)
+{
+    public string City { get; } = city;
+}
+
+class Person(Address? address)
+{
+    public Address? Address { get; } = address;
+}

@@ -128,7 +128,15 @@ class Cart
 
     public void Add(Product product) => _items.Add(product);
 
-    public int Total() => _items.Sum(p => p.Price);
+    public int Total()
+    {
+        int total = 0;
+        foreach (Product item in _items)
+        {
+            total += item.Price;
+        }
+        return total;
+    }
 }
 ```
 
@@ -141,8 +149,7 @@ cart.Add(new Product("りんご", 120));
 Console.WriteLine(cart.Total());
 ```
 
-`Cart.Total()` の `_items.Sum(p => p.Price)` は、各商品の価格を足す処理です。
-`p => p.Price` は「商品 `p` を受け取り、その価格を返す」というラムダ式です。
+`Cart.Total()` は、`foreach` で商品を 1 つずつ取り出し、価格を足します。
 りんご 1 個の価格が 120 なので、このプログラムは `120` と表示します。
 
 プロジェクトの構成は、たとえば次のようになります。

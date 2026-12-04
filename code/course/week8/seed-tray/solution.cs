@@ -6,7 +6,7 @@ if (!int.TryParse(Console.ReadLine(), out int capacity)
     Console.WriteLine("入力エラー");
     return;
 }
-var tray = new SeedTray(capacity);
+SeedTray tray = new SeedTray(capacity);
 int extra = tray.Add(first);
 extra += tray.Add(second);
 Console.WriteLine($"入った苗{tray.Count}株");

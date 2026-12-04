@@ -67,7 +67,8 @@ import { Run, Viz, WeekProblems } from '../../../../components';
 どの名前を変えると、どの出力に反映されるかを追ってください。
 
 インスタンスを入れた変数を別の変数に代入すると、同じ一枚を扱います。
-例えば`var copy = first;`とした後に`copy.ReadPages`を変えると、`first.ReadPages`からも変更後の値が見えます。
+例えば `ReadingCard copy = first;` と書くと、同じカードを指します。
+`copy.ReadPages` を変えると、`first.ReadPages` からも変更後の値が見えます。
 別のカードを用意したいときは、`new`で新たに作ります。
 変数と実際の一枚の関係は、次の図でも確かめられます。
 

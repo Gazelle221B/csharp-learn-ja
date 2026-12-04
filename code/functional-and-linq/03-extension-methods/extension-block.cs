@@ -16,8 +16,18 @@ static class StringExtensions
         // 拡張プロパティ
         public bool IsBlank => string.IsNullOrWhiteSpace(s);
 
-        public int WordCount =>
-            s.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
+        public int WordCount
+        {
+            get
+            {
+                int count = 0;
+                foreach (string word in s.Split(' '))
+                {
+                    if (word != "") count++;
+                }
+                return count;
+            }
+        }
 
         // 拡張メソッド。this 引数の代わりに、ブロックの s を使う
         public string Shout() => s.ToUpper() + "!";

@@ -128,7 +128,7 @@
 | [ゲームオブジェクトとスクリプト（時計を作る）](../src/content/docs/unity/basics/01-game-objects-and-scripts.mdx) | コンポーネント・MonoBehaviour・SerializeField、Transform・座標・親子関係・Quaternion.Euler、Awake・Update とフレーム・Debug.Log、DateTime・TimeSpan |
 | [グラフを作る（立方体で関数を描く）](../src/content/docs/unity/basics/02-building-a-graph.mdx) | Instantiate・SetParent・Vector3 による配置、Mathf.Sin・PI と Time.time、メッシュ・Shader Graph・HLSL |
 | [数学的な曲面（関数ライブラリ）](../src/content/docs/unity/basics/03-mathematical-surfaces.mdx) | パラメトリック曲面と Mathf.Cos・Sqrt・Abs |
-| [パフォーマンスを測る（フレームレートと関数の切り替え）](../src/content/docs/unity/basics/04-measuring-performance.mdx) | フレームレート・Frame Debugger・計測用 UI・GPU インスタンシング、補間 Lerp・SmoothStep と Random.Range |
+| [パフォーマンスを測る（フレームレートと関数の切り替え）](../src/content/docs/unity/basics/04-measuring-performance.mdx) | フレームレート・Frame Debugger・計測用 UI・GPU インスタンシング、補間 Lerp・SmoothStep と Random.Range、Unity の Min 属性 |
 | [コンピュートシェーダー](../src/content/docs/unity/basics/05-compute-shaders.mdx) | ComputeShader・GPU カーネル・ComputeBuffer の確保と解放、RenderParams・Bounds・MaterialPropertyBlock |
-| [ジョブ](../src/content/docs/unity/basics/06-jobs.mdx) | Job System・IJobFor・JobHandle・NativeArray、Burst・Unity.Mathematics・SIMD |
+| [ジョブ](../src/content/docs/unity/basics/06-jobs.mdx) | Job System・IJobFor・JobHandle・NativeArray、Burst・Unity.Mathematics・SIMD、OnValidate、Transform.lossyScale、Quaternion.identity |
 | [有機的なばらつき](../src/content/docs/unity/basics/07-organic-variety.mdx) | Gradient・Unity の Color・Vector4、Random.value・InitState とヴァイル数列 |

@@ -9,10 +9,5 @@ Console.WriteLine(s);
 // 文字列は char の並び。添字 [ ] で 1 文字を読める(0 から数える)
 string word = "dotnet";
 char first = word[0];
-char last = word[word.Length - 1];
+char last = word[5];
 Console.WriteLine($"{first} {last}");
-
-foreach (char c in "abc")
-{
-    Console.WriteLine(c + 1);   // char に整数を足すと整数(文字コード)になる
-}

@@ -2,7 +2,7 @@
 title: 変数と型
 description: 値に名前を付ける変数と、基本的な型(int、double、decimal、bool、char、string)の使い分けを学びます。
 tldr:
-  - '🎯 値をしまって計算に使えるようになる!'
+  - '🎯 数や文字を変数にしまって表示できる!'
   - '💡 整数は`int`、お金は`decimal`'
   - '⚠️ 小数の`m`忘れに注意'
 sidebar:
@@ -95,19 +95,18 @@ C# の変数には、型を必ず決めます。基本の型を、まず 1 つ�
 - 数の末尾に付けて型を示す文字を **接尾辞** と呼びます。`10L` は `long`、`0.1m` は `decimal` です。
 - `1.5f` の `f` は、小数を約 7 桁の精度で扱う `float` を示します。何も付けない小数 `2.5` は `double` です。
 
-最後の 2 行に注目してください。`7 / 2` は 3、`7.0 / 2` は 3.5 になります。整数どうしの割り算は小数部が切り捨てられます。詳しくは「演算子」のモジュールで扱います。
-
 :::caution
 `decimal price = 1980.50;` と書くとコンパイルエラーになります。接尾辞なしの小数は `double` で、`double` と `decimal` は混ぜられないためです。`decimal` の値には `m` を付けて `1980.50m` と書きます。
 :::
 
 ## var と const
 型の名前の代わりに `var` と書くと、`=` の右側の値から型が決まります。
-これを **型推論** と呼びます。例えば `var n = 10;` なら `int` です。
+これを **型推論** と呼びます。例えば `var count = 10;` なら `int` です。
 
 <Run src="get-started/04-variables-and-types/var-const.cs" />
 
-`var` は型がなくなるわけではありません。`var n = 10;` の `n` は、最後まで `int` です。出力の `Int32` は、`int` の正式な型名です。
+最初に 10 を入れた `count` は、最後まで `int` です。
+12 に入れ直せますが、`"十二"` を入れようとするとコンパイルエラーになります。
 `var` を使えるのは、宣言と同時に値を入れるときだけです。`var x;` はエラーになります。
 
 `const` は、あとから書き換えられない値(定数)を作ります。税率や円周率のように、プログラム中で変わらない値に使います。
@@ -147,21 +146,23 @@ C# の変数には、型を必ず決めます。基本の型を、まず 1 つ�
 ```
 </Exercise>
 
-<Exercise id="gs-04-ex2" title="税込み価格を求める" starter="get-started/04-variables-and-types/ex2.starter.cs" solution="get-started/04-variables-and-types/ex2.cs" hints={["`decimal` の計算では、税率にも `m` を付けた値を使います。", "税込み価格は `price * (1 + 税率)` です。", "`const decimal TaxRate = 0.08m;` のように、定数を宣言します。"]}>
-価格 1200 円に税率 8% をかけて、税込み価格を求めます。次のように表示してください。金額は `decimal` で計算します。
+<Exercise id="gs-04-ex2" title="商品価格と一律送料を表示する" starter="get-started/04-variables-and-types/ex2.starter.cs" solution="get-started/04-variables-and-types/ex2.cs" hints={["送料は変わらないので、`const decimal` で宣言します。", "整数に見える送料にも `m` を付けると、`decimal` の値になります。"]}>
+商品価格は 1200.50 円、送料は一律 350 円です。
+送料を `decimal` の定数 `ShippingFee` にして、次の 2 行を表示してください。
 
 ```text
-税抜: 1200
-税込: 1296.00
+商品価格: 1200.50
+送料: 350
 ```
 </Exercise>
 
-<Exercise id="gs-04-ex3" title="長方形の面積と周の長さ" starter="get-started/04-variables-and-types/ex3.starter.cs" solution="get-started/04-variables-and-types/ex3.cs" hints={["面積は `width * height`、周の長さは `(width + height) * 2` です。", "計算結果は `var` で受け取れます。"]}>
-幅 12、高さ 5 の長方形の面積と周の長さを、`var` を使って求めて表示してください。
+<Exercise id="gs-04-ex3" title="長方形の寸法を更新する" starter="get-started/04-variables-and-types/ex3.starter.cs" solution="get-started/04-variables-and-types/ex3.cs" hints={["高さ `height` は、幅と同じように `var` で宣言します。", "幅を入れ直すときは、すでにある変数に `=` で代入します。"]}>
+高さ `height` を `var` で宣言し、5 を入れてください。
+幅 `width` を 12 から 8 に変更して、次の 2 行を表示してください。
 
 ```text
-面積: 60
-周: 34
+幅: 8
+高さ: 5
 ```
 </Exercise>
 

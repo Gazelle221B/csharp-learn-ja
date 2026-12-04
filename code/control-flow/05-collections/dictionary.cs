@@ -29,8 +29,8 @@ Console.WriteLine($"ぶどうはあるか: {stock.ContainsKey("ぶどう")}");
 stock.Remove("ぶどう");
 Console.WriteLine($"削除後の種類: {stock.Count}");
 
-// すべて取り出す。キーと値のペアを (key, value) に分けて受け取れる。
-foreach (var (name, count) in stock)
+// 一組ずつ取り出すと、Key で商品名、Value で在庫数を読める。
+foreach (var item in stock)
 {
-    Console.WriteLine($"{name}: {count}");
+    Console.WriteLine($"{item.Key}: {item.Value}");
 }

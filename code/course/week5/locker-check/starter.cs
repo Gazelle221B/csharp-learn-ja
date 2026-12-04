@@ -1,5 +1,3 @@
-using System.Globalization;
-
 if (!int.TryParse(Console.ReadLine(), out int minutes)
     || minutes < -120 || minutes > 120)
 {
@@ -20,7 +18,7 @@ void CheckPrice(int minutes, string expected)
     string actual;
     try
     {
-        actual = LockerPrice(minutes).ToString(CultureInfo.InvariantCulture);
+        actual = $"{LockerPrice(minutes)}";
     }
     catch (ArgumentOutOfRangeException)
     {

@@ -1,11 +1,11 @@
-var kits = new[]
+Kit[] kits =
 {
     new Kit("紙芝居", 2),
     new Kit("輪投げ", 0),
     new Kit("折り紙セット", 3)
 };
 
-var names = kits
+string[] names = kits
     .Where(kit => kit.Count > 0)
     .Select(kit => kit.Name)
     .ToArray();

@@ -1,4 +1,4 @@
-var card = new ReadingCard();
+ReadingCard card = new ReadingCard();
 card.Read(12);
 card.Read(-3);
 Console.WriteLine($"{card.ReadPages}ページ");

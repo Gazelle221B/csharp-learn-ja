@@ -9,7 +9,7 @@ int Price(Size s) => s switch
     Size.Small => 300,
     Size.Medium => 400,
     Size.Large => 500,
-    _ => throw new ArgumentOutOfRangeException(nameof(s)),
+    _ => throw new ArgumentOutOfRangeException("s"),
 };
 
 int Diameter(Size s)

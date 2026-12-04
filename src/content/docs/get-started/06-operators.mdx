@@ -83,8 +83,9 @@ import { Run, Exercise, Quiz, Summary } from '../../../components';
 
 <Run src="get-started/06-operators/shortcircuit.cs" />
 
-出力を見ると、`右 を評価` は一度も出ていません。
-この性質は、安全を確かめてから処理する書き方に使えます。最後の `divisor != 0 && 10 / divisor > 1` では、`divisor` が 0 のとき左が false になり、右の割り算が実行されません。もし右側を先に書くと、例外になります。
+`divisor` が 0 なので、`&&` の左側は `false`、`||` の左側は `true` です。
+どちらも左側だけで結果が決まり、右側の 0 で割る計算が省かれます。
+`divisor` を 5 に変えると、どちらも右側まで調べるので、表示が逆になります。
 
 なお、`bool` の値を `&` や `|` でつなぐと、両側の計算や呼び出しを行います。
 この段階では `&&` と `||` を使えば十分です。
@@ -140,14 +141,15 @@ import { Run, Exercise, Quiz, Summary } from '../../../components';
 </Exercise>
 
 <Exercise id="gs-06-ex2" title="うるう年を判定する" starter="get-started/06-operators/ex2.starter.cs" solution="get-started/06-operators/ex2.cs" hints={["条件は「4 で割り切れ、かつ 100 で割り切れない」です。", "例外として「400 で割り切れる」年もうるう年なので、`||` でつなぎます。", "割り切れるかは、`year % 4 == 0` で調べます。"]}>
-西暦 `year` がうるう年かどうかを判定します。4 で割り切れて 100 で割り切れない年、または 400 で割り切れる年がうるう年です。`years` の各年について、`true` か `false` を 1 行ずつ表示してください。
+西暦 `year` がうるう年かどうかを式で調べてください。
+4 で割り切れて 100 で割り切れない年と、400 で割り切れる年がうるう年です。
+式の結果を `Console.WriteLine` で 1 行に表示してください。2000 年の出力は次のとおりです。
 
 ```text
-False
 True
-True
-False
 ```
+
+`year` を 1900 に変えて実行すると、`False` になります。
 </Exercise>
 
 <Exercise id="gs-06-ex3" title="前置と後置の違いを確かめる" starter="get-started/06-operators/ex3.starter.cs" solution="get-started/06-operators/ex3.cs" hints={["`int x = a++;` は、a を増やす前の値を x に入れます。", "`int y = ++b;` は、b を増やしたあとの値を y に入れます。"]}>
@@ -164,7 +166,7 @@ a=6 b=6
 <Quiz id="gs-06-quiz" questions={[
   { q: "`Console.WriteLine(9 / 2);` の出力はどれですか。", choices: ["4.5", "4", "5"], answer: 1, explain: "整数どうしの割り算は小数部が切り捨てられるので 4 です。4.5 になるのは、`9 / 2.0` のようにどちらかが小数のときです。" },
   { q: "`17 % 5` の値はどれですか。", choices: ["2", "3", "12"], answer: 0, explain: "17 を 5 で割ると、商が 3 で余りが 2 です。`%` は余りを返します。" },
-  { q: "`bool r = false && Check();` で、メソッド `Check()` はどうなりますか。", choices: ["呼ばれる", "コンパイルエラー", "呼ばれない"], answer: 2, explain: "左側が false なので、&& の結果は右側によらず false です。短絡評価により、`Check()` を呼ぶ処理が省かれます。" },
+  { q: "`divisor` が 0 のとき、`divisor == 0 || 10 / divisor > 1` の結果はどれですか。", choices: ["`false`", "0 で割るため実行中に止まる", "`true`"], answer: 2, explain: "`||` の左側は `true` なので、式全体も `true` です。短絡評価により、右側の割り算は省かれます。" },
   { q: "`int n = 5; int m = n++;` のあとの `n` と `m` の値はどれですか。", choices: ["n=6, m=5", "n=5, m=6", "n=6, m=6"], answer: 0, explain: "後置の `n++` は、増やす前の 5 を式の値とし、そのあと n を 6 にします。" },
   { q: "`2 + 3 * 4 == 14 || false` の値はどれですか。", choices: ["true", "false", "14"], answer: 0, explain: "`3 * 4` が先に計算されて `2 + 12 == 14` が true になり、`||` の結果も true です。結果は数値ではなく bool です。" }
 ]} />

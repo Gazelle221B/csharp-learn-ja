@@ -20,7 +20,7 @@ else
     }
     else if (visits >= 5)
     {
-        fee -= 200;
+        fee = fee - 200;
     }
     Console.WriteLine($"参加費 {fee} 円");
 }

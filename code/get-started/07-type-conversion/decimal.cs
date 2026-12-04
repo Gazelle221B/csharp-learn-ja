@@ -2,7 +2,9 @@
 double x = 0.1 + 0.2;
 Console.WriteLine(x == 0.3);
 Console.WriteLine(x);
-Console.WriteLine(Math.Abs(x - 0.3) < 1e-9);   // 近さで比べる
+double difference = x - 0.3;
+double tolerance = 0.000000001;
+Console.WriteLine(-tolerance < difference && difference < tolerance);
 
 // decimal は 10 進数で計算するので、金額に向く
 decimal y = 0.1m + 0.2m;

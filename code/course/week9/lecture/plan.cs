@@ -1,4 +1,4 @@
-var kits = new[]
+Kit[] kits =
 {
     new Kit("紙芝居", 2),
     new Kit("輪投げ", 0),
@@ -6,13 +6,13 @@ var kits = new[]
     new Kit("けん玉", 2)
 };
 
-var display = kits
+Kit[] display = kits
     .Where(kit => kit.Count > 0)
     .OrderByDescending(kit => kit.Count)
     .Take(2)
     .ToArray();
 
-foreach (var kit in display)
+foreach (Kit kit in display)
 {
     Console.WriteLine($"{kit.Name}: {kit.Count}個");
 }

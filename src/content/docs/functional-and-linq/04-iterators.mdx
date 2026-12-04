@@ -4,7 +4,7 @@ description: foreach の仕組みと、yield return で値を 1 つずつ作る�
 tldr:
   - '🎯 yield return で値を1つずつ渡せる!'
   - '💡 `yield return` を書けば列挙子を自作しなくてよい'
-  - '⚠️ 終わりのない並びに `ToList` を使うと止まらない'
+  - '⚠️ 終わりのない並びは `break` で止める'
 sidebar:
   order: 4
 module:
@@ -28,7 +28,7 @@ references:
   - title: "Microsoft Learn: IEnumerable<T> インターフェイス"
     url: https://learn.microsoft.com/ja-jp/dotnet/api/system.collections.generic.ienumerable-1?view=net-10.0
 ---
-import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { Run, Exercise, Quiz, Summary } from '../../../components';
 
 配列も `List<T>` も、`foreach` で 1 つずつ取り出せます。計算で作った値も、同じように 1 つずつ渡せます。
 たとえば、5 から 1 まで数えるなら、次の値を求められるたびに 5、4、3 と渡せます。こうして値を順に渡す仕組みを、イテレーター(iterator)と呼びます。
@@ -94,11 +94,7 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 - 時間のかかる処理を、使われるまで遅らせる
 - 途中で `break` すれば、残りの計算はしない
 
-逆に、遅延評価には注意点もあります。同じシーケンスを何度も取り出すと、毎回計算し直しになります。この話は、LINQ のモジュールで再び出てきます。
-
-図では、次の要素を求められるたびに処理が進みます。`Where` で条件に合う値を選び、`Select` で別の値に変える様子を 1 個ずつ追います。
-
-<Viz id="linq-lazy-pipeline" caption="次の値を求められるたびに、選ぶ処理と変える処理が進む" />
+逆に、遅延評価には注意点もあります。同じシーケンスを何度も取り出すと、毎回計算し直しになります。計算結果を使い回したいときは、`foreach` で取り出した値をリストに保存します。
 
 ## 無限シーケンス
 
@@ -106,10 +102,10 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 <Run src="functional-and-linq/04-iterators/infinite.cs" />
 
-`Fibonacci()` は `0,1,1,2,3` のように、前の 2 つを足して次の数を作ります。ループに終わりがないので、使う側で取り出す個数を決めます。例では `break` で 10 個で止める方法と、`Take(5)` で先頭の 5 個だけを取る方法を試します。
+`Fibonacci()` は `0,1,1,2,3` のように、前の 2 つを足して次の数を作ります。ループに終わりがないので、使う側で取り出す個数を決めます。例では `break` で 10 個で止める方法を試します。続いて先頭の 5 個をリストに保存し、まとめて表示します。
 
 :::caution
-`string.Join` や `ToList()` は全要素を集めるため、終わりのない並びを渡すと結果を作り終えられません。要素を数える `Count()` も、最後まで読み進めようとします。`Take` などで先に取り出す個数を決めてから使ってください。
+`string.Join` は全要素を集めるため、終わりのない並びを渡すと結果を作り終えられません。必要な個数をリストに保存して `break` し、そのリストを渡してください。
 :::
 
 ## 自作コレクションを foreach で回す
@@ -118,7 +114,7 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 <Run src="functional-and-linq/04-iterators/my-collection.cs" />
 
-`Shelf` は内部で `List<string>` を持ち、`GetEnumerator()` で 1 冊ずつ返します。`IEnumerable<T>` を実装したので、`string.Join` や LINQ にもそのまま渡せます。
+`Shelf` は内部で `List<string>` を持ち、`GetEnumerator()` で 1 冊ずつ返します。`IEnumerable<T>` を実装したので、`string.Join` にもそのまま渡せます。
 要素の型を指定しない古い `IEnumerable` 用にも、取り出し方を書きます。それが `System.Collections.IEnumerable.GetEnumerator()` です。ここでは、上で書いた `GetEnumerator()` を呼び、同じように本を 1 冊ずつ渡します。
 
 ## 演習
@@ -203,15 +199,15 @@ cherry
     },
     {
       q: "終わりのない `Fibonacci()` から先頭の 10 個を取り出すのに、適切な方法はどれですか。",
-      choices: ["`Fibonacci().ToList()` の後で 10 個選ぶ", "`foreach` の中で 10 個数えて `break` する", "`Fibonacci().Count()` で個数を調べる"],
+      choices: ["`string.Join` で全部を文字列にしてから 10 個選ぶ", "`foreach` の中で 10 個数えて `break` する", "`foreach` で最後まで数えてから個数を調べる"],
       answer: 1,
-      explain: "10 個目を取り出したところで `break` すれば、その先は取り出しません。`ToList()` や `Count()` は最後まで読もうとするので、この並びには使えません。"
+      explain: "10 個目を取り出したところで `break` すれば、その先は取り出しません。全部を文字列にする処理や、最後まで数える処理は、この並びでは終わりません。"
     },
     {
       q: "同じイテレーターの結果を `foreach` で 2 回取り出したとき、本体の処理はどうなりますか。",
       choices: ["1 回目の結果が再利用され、本体は 1 回しか実行されない", "2 回目は何も返ってこない", "取り出すたびに、本体が最初から実行される"],
       answer: 2,
-      explain: "2 回目の `foreach` でも、本体が最初から動きます。1 回分の結果を使い回すには、`ToList()` で取り出した値をリストに保存します。"
+      explain: "2 回目の `foreach` でも、本体が最初から動きます。1 回分の結果を使い回すには、`foreach` で取り出した値をリストに保存します。"
     }
   ]}
 />
@@ -223,6 +219,6 @@ cherry
 - `yield return` を使うメソッドはイテレーターになり、値を 1 つ返すたびに一時停止して、次の要求で続きから再開する
 - `yield break` でシーケンスを途中で終わらせる。イテレーターの中で `return 値;` は使えない
 - 本体は、取り出し始めるまで実行されない(遅延評価)。取り出すたびに最初から実行し直される
-- 無限シーケンスも作れるが、`break` や `Take` で個数を制限してから使う
+- 無限シーケンスも作れるが、必要な個数を取り出したら `break` で止める
 - `IEnumerable<T>` を実装して `GetEnumerator()` で `yield return` すれば、自作クラスを `foreach` で回せる
 </Summary>

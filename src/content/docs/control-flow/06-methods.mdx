@@ -104,6 +104,10 @@ C# のメソッドは、処理などをまとめるクラスの中に書きま�
 
 引数の**型や個数が違えば**、同じ名前のメソッドを複数定義できます。これを**オーバーロード**（overload）と呼びます。呼び出すとき、コンパイラが引数に合うものを選びます。
 
+例の `public` は、クラスの外からメソッドを呼べるようにする指定です。
+ここでは、その指定を付けるとだけ覚えておきます。
+詳しくは[クラスとオブジェクト](../../oop/01-classes/)で学びます。
+
 <Run src="control-flow/06-methods/overload.cs" />
 
 `Describe.Of(42)` は `int` 版、`Describe.Of("hello")` は `string` 版が呼ばれます。「何かを文字列にして返す」のように、同じ意味の処理を型ごとに用意するときに便利です。
@@ -154,7 +158,7 @@ int Square(int n) => n * n;
 
 <Run src="control-flow/06-methods/expression-local.cs" />
 
-`Stats.Describe` の中の `Total` と `Average` は、`Describe` の外からは呼べません。また、外側のメソッドの変数（ここでは `values`）をそのまま使えます。
+`Describe` の中の `Total` と `Average` は、`Describe` の外からは呼べません。また、外側の関数の変数（ここでは `values`）をそのまま使えます。
 
 ## 再帰
 
@@ -173,7 +177,7 @@ int Square(int n) => n * n;
 2. **前に進む呼び出し**: 呼び出すたびに、問題が終了条件に近づくこと。
 
 :::danger
-終了条件がなかったり、問題が小さくならない呼び出しをしたりすると、メソッドが際限なく呼ばれ続け、`StackOverflowException` が発生してプログラムが強制終了します。この例外は `catch` で受け止めることもできません。再帰を書くときは、まず終了条件から書きましょう。
+終了条件がなかったり、問題が小さくならない呼び出しをしたりすると、メソッドが際限なく呼ばれ続けます。やがてプログラムが強制終了します。再帰を書くときは、まず終了条件から書きましょう。
 :::
 
 再帰で書けるものの多くは、ループでも書けます。深くなりすぎない範囲で、読みやすい書き方を選びます。
@@ -211,7 +215,7 @@ int Square(int n) => n * n;
 </Exercise>
 
 <Exercise id="cf-methods-3" title="累乗を再帰で" starter="control-flow/06-methods/ex3.starter.cs" solution="control-flow/06-methods/ex3.cs" hints={["終了条件は `exponent == 0` のときで、1 を返します。", "それ以外は `b * Power(b, exponent - 1)` を返します。"]}>
-`b` の `exponent` 乗を返す、再帰メソッド `Power` を完成させてください。ループや `Math.Pow` は使いません。
+`b` の `exponent` 乗を返す、再帰メソッド `Power` を完成させてください。自分自身を呼び出して求め、ループは使いません。
 
 期待される出力:
 

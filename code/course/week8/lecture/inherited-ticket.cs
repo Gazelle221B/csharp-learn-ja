@@ -1,4 +1,4 @@
-Ticket[] tickets = [new Ticket("通常券"), new JuniorTicket("子ども券")];
+Ticket[] tickets = { new Ticket("通常券"), new JuniorTicket("子ども券") };
 foreach (Ticket ticket in tickets)
 {
     Console.WriteLine($"{ticket.Name} {ticket.Price()}円");

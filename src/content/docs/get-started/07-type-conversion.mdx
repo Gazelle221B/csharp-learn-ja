@@ -62,12 +62,15 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 <Run src="get-started/07-type-conversion/overflow.cs" />
 
 `int.MaxValue` は、`int` に入る最大の整数です。
-上の例では、それを変数 `max` に入れてから 1 を足しています。
-結果は最小値に一周して戻ります。気付かないまま計算が狂うことがあります。
+`unchecked(…)` で囲むと、その中では桁あふれが起きても計算を続けます。
+最大値に 1 を足すと、結果は最小値に一周して戻ります。
 
-`checked(…)` で囲んだ式は、桁あふれを例外 `OverflowException` で知らせます。
-例の `catch` はその知らせを受け取り、「桁あふれを検出しました」と表示します。
-例外への対処は、後の「例外処理」で詳しく学びます。
+`checked(…)` で囲むと、結果が型の範囲を超えていないか調べます。
+例の `nearMax + 1` は範囲に収まるので、最大値が表示されます。
+`checked(max + 1)` に変えると、計算を続けられないという知らせが出ます。
+この知らせを **例外** と呼びます。桁あふれの場合は `OverflowException` です。
+知らせを受け取って対処する書き方は、[例外処理](../../control-flow/07-exceptions/) で学びます。
+
 キャストにも同じことが起きます。`byte` は 0〜255 の整数を入れる型です。
 例では、変数 `big` の 300 を `(byte)big` で変換すると、44 になります。
 256 ずつ一周するためです。定数 `(byte)300` はコンパイルエラーです。
@@ -89,9 +92,9 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 `out` は、メソッドに結果を入れてもらう変数を指定する書き方です。
 このように、呼び出す際にかっこの中へ渡す値や変数を **引数** と呼びます。
 入力が正しいとは限らない場合は、`TryParse` を使います。
-`if (条件) { … }` は、条件が `true` のときだけ `{ }` の中を実行します。
-例では、整数に直せたときだけ「成功」と数値を表示しています。
-`out int ok` の `int` は、`out var ok` と書いて型推論にまかせることもできます(`double.TryParse("2.5", out var value)` のように)。
+例では、成功したかどうかと、変換した値を横に並べています。
+`"456"` は `True 456` になり、`"12x"` は `False 0` になります。
+`out var value` のように書くと、型推論にまかせることもできます。
 
 逆に、数値から文字列にするのは `ToString()` です。文字列補間の `$"{x}"` も、内部で同じことをしています。
 
@@ -101,7 +104,9 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 <Run src="get-started/07-type-conversion/decimal.cs" />
 
 `0.1 + 0.2` は、`0.3` と等しくなりません(`0.30000000000000004`)。そのため、`double` の値を `==` で比べるのは避けます。
-差が十分に小さいかで比べるか、そもそも誤差が許されない値には `decimal` を使います。
+例では、差が `-0.000000001` と `0.000000001` の間に収まるかを調べます。
+この範囲に入れば、2 つの値は十分に近いと考えます。
+金額のように、誤差を許せない値には `decimal` を使います。
 
 - 科学計算、座標、ほとんどの用途: `double`(速くて、範囲が広い)。
 - 金額、数量など、10 進数の桁がそのまま意味を持つ値: `decimal`。
@@ -122,27 +127,32 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 ## 演習
 
-<Exercise id="gs-07-ex1" title="整数の割り算を小数で求める" starter="get-started/07-type-conversion/ex1.starter.cs" solution="get-started/07-type-conversion/ex1.cs" hints={["`counts[0] / counts[1]` のままだと整数の割り算で 3 になります。", "割られる側を `(double)counts[0]` と変換してから割ります。"]}>
-`counts[0]`(7)を `counts[1]`(2)で割った値を、小数のまま表示してください。
+<Exercise id="gs-07-ex1" title="整数の割り算を小数で求める" starter="get-started/07-type-conversion/ex1.starter.cs" solution="get-started/07-type-conversion/ex1.cs" hints={["`total / people` のままだと整数の割り算で 3 になります。", "割られる側を `(double)total` と変換してから割ります。"]}>
+`total`(7)を `people`(2)で割った値を、小数のまま表示してください。
 
 ```text
 3.5
 ```
 </Exercise>
 
-<Exercise id="gs-07-ex2" title="2 つの数を読んで合計する" starter="get-started/07-type-conversion/ex2.starter.cs" solution="get-started/07-type-conversion/ex2.cs" hints={["`ReadLine` が返す値は文字列です。`int.Parse` で整数に変えます。`null` は値がないことを表し、入力が終わると `ReadLine()` は `null` を返します。", "`string?` は、文字列に加えて `null` も入る型です。この演習では必ず 2 行入力します。`int.Parse(line1!)` の `!` で、`null` にならないことをコンパイラに伝えます。`!` 自体には値を確かめる働きはありません。"]}>
-標準入力から整数を 2 行読み取り、合計を表示してください。入力が `120` と `35` のとき、出力は次のとおりです。
+<Exercise id="gs-07-ex2" title="2 つの数を読んで合計する" starter="get-started/07-type-conversion/ex2.starter.cs" solution="get-started/07-type-conversion/ex2.cs" hints={["`ReadLine` で読んだ文字列を、1 行ずつ `int.TryParse` に渡します。", "今回は入力が必ず整数なので、`out` で受け取った 2 つの値を足します。"]}>
+標準入力から文字列を 2 行読み、`int.TryParse` で整数に直して合計してください。
+各行には必ず整数が入り、合計は `int` の範囲内です。
+1 行目が `120`、2 行目が `35` のとき、出力は次のとおりです。
 
 ```text
 合計: 155
 ```
 </Exercise>
 
-<Exercise id="gs-07-ex3" title="数字だけを足す" starter="get-started/07-type-conversion/ex3.starter.cs" solution="get-started/07-type-conversion/ex3.cs" hints={["`int.TryParse(s, out int n)` は、成功したときだけ true を返します。", "`if` の中で `sum += n;` とします。"]}>
-`inputs` の文字列のうち、整数に変換できるものだけを合計して表示してください。
+<Exercise id="gs-07-ex3" title="整数に変換できたか表示する" starter="get-started/07-type-conversion/ex3.starter.cs" solution="get-started/07-type-conversion/ex3.cs" hints={["2 つの文字列を、それぞれ `int.TryParse` に渡します。", "成功したかどうかは `bool` の変数へ、整数の結果は `out` で受け取ります。"]}>
+`first` と `second` を `int.TryParse` で整数に変換してください。
+変換できたかどうかと整数の結果を、半角の空白 1 つでつないで表示します。
+`first` の結果を 1 行目に、`second` の結果を 2 行目に表示してください。
 
 ```text
-合計: 20
+True 10
+False 0
 ```
 </Exercise>
 
@@ -151,7 +161,7 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 <Quiz id="gs-07-quiz" questions={[
   { q: "`int n = (int)3.99;` のあとの `n` の値はどれですか。", choices: ["3", "4", "3.99"], answer: 0, explain: "キャストは小数部を切り捨てます。四捨五入すると 4 ですが、キャストはそうしません。`int` に小数は入らないので 3.99 にはなりません。" },
   { q: "`double d = 7 / 2;` の `d` の値はどれですか。", choices: ["3.5", "3", "4"], answer: 1, explain: "`7 / 2` は整数どうしの割り算で 3 になり、そのあと `double` に変換されて 3(3.0)です。3.5 にしたいときは `7 / 2.0` とします。" },
-  { q: "上の例のように、`int.MaxValue` を変数に入れてから 1 を足すと、どうなりますか。", choices: ["例外が出る", "コンパイルエラーになる", "最小値に一周する"], answer: 2, explain: "この例の設定では、最大値の次は最小値に一周します。`checked` で囲むと桁あふれを例外で知らせます。`int.MaxValue + 1` と直接書くと、実行前の計算で範囲を超えるためコンパイルエラーになります。" },
+  { q: "`max` が `int.MaxValue` のとき、`unchecked(max + 1)` の結果はどうなりますか。", choices: ["例外が出る", "コンパイルエラーになる", "最小値に一周する"], answer: 2, explain: "`unchecked` では桁あふれが起きると値が一周します。`checked` なら、桁あふれを例外で知らせます。" },
   { q: "`int.TryParse(\"abc\", out int n)` について正しいものはどれですか。", choices: ["`false` を返し、`n` は 0 になる", "`FormatException` が出る", "`true` を返し、`n` は 0 になる"], answer: 0, explain: "`TryParse` は失敗しても例外を出さず、false を返します。そのとき `out` の値は 0 です。例外が出るのは `Parse` のほうです。" },
   { q: "`0.1 + 0.2 == 0.3`(`double` の場合)は、どうなりますか。", choices: ["true", "false", "コンパイルエラー"], answer: 1, explain: "`double` では 0.1 や 0.2 を、近い値に置き換えて保存します。そのため、合計は `0.30000000000000004` で、`0.3` と等しくなりません。`decimal` なら true です。" }
 ]} />
@@ -161,7 +171,7 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 <Summary>
 - `int` から `double` へは自動で変換されます。小数を整数へ変えるときは `(int)x` と書き、小数部を切り捨てます。
 - 整数どうしの割り算は整数になるので、小数にしたいときは割る前に変換します。
-- 桁あふれは黙って値が一周します。`checked` を使うと例外で気付けます。
+- `unchecked` では桁あふれで値が一周します。`checked` は例外で知らせます。
 - 入力の変換は、失敗しうるなら `TryParse` を使い、`Parse` は必ず正しい場合に限ります。
 - `double` は誤差を含むので `==` で比べず、金額には `decimal` を使います。
 </Summary>

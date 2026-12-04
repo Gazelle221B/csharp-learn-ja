@@ -155,7 +155,7 @@ static メンバーは、インスタンスを経由せず、クラス名で呼�
   { q: "`static` フィールドについて正しいものはどれですか。", choices: ["インスタンスごとに 1 つずつある", "クラスに 1 つだけあり、全インスタンスで共有される", "インスタンスを作るたびに初期化される", "`static` メソッドからしか使えない"], answer: 1, explain: "static フィールドはクラスに 1 つだけです。インスタンスメソッドからも、static メソッドからも使えます。" },
   { q: "`Counter` クラスの static メソッド `Reset` を呼ぶ正しい書き方はどれですか。", choices: ["`new Counter().Reset()`", "`Counter.Reset()`", "`Counter->Reset()`", "`this.Reset()`"], answer: 1, explain: "static メンバーは、クラス名を使って `Counter.Reset()` と呼びます。インスタンスを作る必要はありません。" },
   { q: "`static` メソッドの中で、インスタンスフィールド `Count` を名前だけで使うとどうなりますか。", choices: ["0 として扱われる", "最後に作られたインスタンスの値が使われる", "コンパイルエラーになる", "実行時に例外が起きる"], answer: 2, explain: "static メソッドには `this` がなく、どのインスタンスの `Count` か決まりません。コンパイルエラーになります。" },
-  { q: "`static class` について正しいものはどれですか。", choices: ["`new` でインスタンスを作れる", "インスタンスは作れず、クラス名からメソッドを呼ぶ", "インスタンスメソッドを 1 つだけ持てる", "ほかのクラスを継承しなければならない"], answer: 1, explain: "Temperature.ToFahrenheit(100) のように、クラス名でメソッドを呼びます。new Temperature() と書くとエラーになります。" },
+  { q: "`static class` について正しいものはどれですか。", choices: ["`new` でインスタンスを作れる", "インスタンスは作れず、クラス名からメソッドを呼ぶ", "インスタンスメソッドを 1 つだけ持てる", "メソッドを 1 つしか書けない"], answer: 1, explain: "Temperature.ToFahrenheit(100) のように、クラス名でメソッドを呼びます。new Temperature() と書くとエラーになります。インスタンスメソッドは持てず、static メソッドは複数書けます。" },
   { q: "`const` と `static readonly` の違いとして正しいものはどれですか。", choices: ["`const` は実行時に値を決められ、`static readonly` はコンパイル時に決まる", "`const` はコンパイル時に値が決まり、`static readonly` は実行時に決められる", "どちらも同じで、書き方が違うだけ", "`const` は変更でき、`static readonly` は変更できない"], answer: 1, explain: "TaxPercent は const なので、実行前に 10 と決まります。static readonly には、実行してから分かる値も使えます。" }
 ]} />
 

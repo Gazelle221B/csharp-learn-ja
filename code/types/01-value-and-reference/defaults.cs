@@ -6,7 +6,12 @@ string? s = default;
 Console.WriteLine($"int={i}, bool={b}, double={d}, string は null か: {s is null}");
 
 var cell = default(Cell);   // struct のすべてのフィールドが既定値になる
-Console.WriteLine($"Cell: Row={cell.Row}, Col={cell.Col}, Label={cell.Label ?? "(null)"}");
+string label = "(null)";
+if (cell.Label != null)
+{
+    label = cell.Label;
+}
+Console.WriteLine($"Cell: Row={cell.Row}, Col={cell.Col}, Label={label}");
 
 var cells = new Cell[3];    // 配列の要素も既定値で埋まる
 Console.WriteLine($"配列の先頭: Row={cells[0].Row}");

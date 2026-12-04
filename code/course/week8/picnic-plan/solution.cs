@@ -3,10 +3,10 @@ if (!int.TryParse(Console.ReadLine(), out int count) || count < 0 || count > 10)
     Console.WriteLine("入力エラー");
     return;
 }
-var plans = new List<OutingPlan>();
+List<OutingPlan> plans = new List<OutingPlan>();
 for (int i = 0; i < count; i++)
 {
-    string[] parts = (Console.ReadLine() ?? "").Split(',');
+    string[] parts = (Console.ReadLine() ?? "").Split(",");
     if (parts.Length != 2 || parts[0].Trim().Length == 0
         || !int.TryParse(parts[1].Trim(), out int minutes)
         || minutes < 1 || minutes > 600)
@@ -14,7 +14,7 @@ for (int i = 0; i < count; i++)
         Console.WriteLine("入力エラー");
         return;
     }
-    var plan = new OutingPlan(parts[0].Trim(), minutes);
+    OutingPlan plan = new OutingPlan(parts[0].Trim(), minutes);
     if (!plans.Contains(plan))
     {
         plans.Add(plan);

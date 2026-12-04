@@ -60,6 +60,6 @@ C# の文字列で試す場合は `\t` と書けます。
 
 - 角かっこの中で、認める2種類の文字を指定できます。
 - 置き換えは最初の1か所だけでなく、すべての箇所で必要です。
-- `Trim(' ')` で取り除くのは、両端の半角スペースです。
+- `\A` と `\z` を目印に、両端に残った半角スペースを空文字に置き換えます。
 
 <Problem id="course-w7-notice-spaces" starter="course/week7/notice-spaces/starter.cs" solution="course/week7/notice-spaces/solution.cs" tests="course/week7/notice-spaces/tests.json" />

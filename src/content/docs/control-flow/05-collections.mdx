@@ -85,7 +85,7 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 - `dict[キー] = 値` は、追加または上書きです。`dict.Add(キー, 値)` は、同じキーがあると例外になります。
 - `dict[キー]` で読むとき、**キーが存在しないと `KeyNotFoundException`** が発生します。
 - 存在するかどうかわからないときは、**`TryGetValue`** を使います。見つかれば `true` を返し、`out` の変数に値が入ります。`out var` で型を省略することもできます。
-- `foreach` では、`var (キー, 値)` のように分けて受け取れます。
+- `foreach` では、一組ずつ変数に受け取れます。`item.Key` でキー、`item.Value` で値を読み取ります。
 
 `TryGetValue` は型変換で学んだ `int.TryParse` と同じ「`Try` パターン」です。失敗しても例外にならず、`bool` で結果を伝えます。
 

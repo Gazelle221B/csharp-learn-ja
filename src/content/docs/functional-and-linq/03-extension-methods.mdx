@@ -154,7 +154,7 @@ True
   title="回文を判定する拡張プロパティ"
   starter="functional-and-linq/03-extension-methods/ex3.starter.cs"
   solution="functional-and-linq/03-extension-methods/ex3.cs"
-  hints={["extension(string s) のブロックの中に、プロパティを書きます。", "s.Reverse() は後ろから読んだ並びです。s.SequenceEqual(s.Reverse()) で、前から読んだ並びと比べます。"]}
+  hints={["extension(string s) のブロックの中に、get を持つプロパティを書きます。", "for で前半の位置 i を動かし、s[i] と s[s.Length - 1 - i] を比べます。違えば false、最後まで同じなら true を返します。"]}
 >
 `extension` ブロックを使って、`string` に拡張プロパティ `IsPalindrome` を足してください。前から読んでも後ろから読んでも同じ文字列(回文)なら `true` です。空文字列は回文として扱います。
 

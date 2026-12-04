@@ -1,11 +1,11 @@
-var kits = new[]
+Kit[] kits =
 {
     new Kit("紙芝居", 2),
     new Kit("輪投げ", 0),
     new Kit("折り紙セット", 3)
 };
 
-foreach (var kit in kits)
+foreach (Kit kit in kits)
 {
     string label = kit switch
     {

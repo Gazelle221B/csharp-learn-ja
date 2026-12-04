@@ -8,8 +8,14 @@ foreach (var f in Fibonacci())
 }
 Console.WriteLine();
 
-// LINQ の Take を使うと、取り出す個数を指定できる(次のモジュールで詳しく扱う)
-Console.WriteLine(string.Join(",", Fibonacci().Take(5)));
+// 必要な分だけリストに保存すれば、あとでまとめて表示できる
+var firstFive = new List<long>();
+foreach (long f in Fibonacci())
+{
+    firstFive.Add(f);
+    if (firstFive.Count == 5) break;
+}
+Console.WriteLine(string.Join(",", firstFive));
 
 static IEnumerable<long> Fibonacci()
 {

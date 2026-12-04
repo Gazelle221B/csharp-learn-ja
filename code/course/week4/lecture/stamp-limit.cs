@@ -1,5 +1,5 @@
 int dailyLimit = 5;
-int[] requests = [-2, 3, 8];
+int[] requests = { -2, 3, 8 };
 
 foreach (int request in requests)
 {

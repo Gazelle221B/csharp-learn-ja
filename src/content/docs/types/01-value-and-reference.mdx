@@ -157,6 +157,7 @@ struct のコピーは「別物になる」ので、コレクションの中の 
 - struct: すべてのフィールドがそれぞれの既定値
 
 配列を `new int[3]` で作ったときも、各要素は既定値です。参照型の配列なら `null` で埋まります。
+例の `string?` の `?` は、「`null` も入れてよい」という印です。詳しくは [null 許容型](../03-nullable/) で学びます。
 
 <Run src="types/01-value-and-reference/defaults.cs" />
 

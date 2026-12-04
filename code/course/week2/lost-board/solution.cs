@@ -1,11 +1,7 @@
 List<string> items = new List<string>();
 while (true)
 {
-    string? line = Console.ReadLine();
-    if (line == null)
-    {
-        break;
-    }
+    string line = Console.ReadLine() ?? "おわり";
     string item = line.Trim();
     if (item == "おわり")
     {

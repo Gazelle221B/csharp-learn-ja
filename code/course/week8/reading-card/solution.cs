@@ -8,7 +8,7 @@ if (title.Length == 0 || !int.TryParse(totalText, out int total)
     Console.WriteLine("入力エラー");
     return;
 }
-var card = new ReadingCard(title, total, read);
+ReadingCard card = new ReadingCard(title, total, read);
 Console.WriteLine($"{card.Title} 残り{card.Remaining}ページ");
 
 class ReadingCard

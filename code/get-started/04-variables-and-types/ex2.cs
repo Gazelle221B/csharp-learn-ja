@@ -1,5 +1,4 @@
-const decimal TaxRate = 0.08m;
-decimal price = 1200m;
-decimal withTax = price * (1 + TaxRate);
-Console.WriteLine("税抜: " + price);
-Console.WriteLine("税込: " + withTax);
+decimal price = 1200.50m;
+const decimal ShippingFee = 350m;
+Console.WriteLine("商品価格: " + price);
+Console.WriteLine("送料: " + ShippingFee);

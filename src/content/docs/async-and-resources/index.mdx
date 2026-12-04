@@ -28,7 +28,7 @@ import { PathProgress } from '../../../components';
 - GC で片付くものと、自分で片付けるものを区別できる
 - `IDisposable` と `using` で、開いたファイルなどを確実に片付けられる
 - `async` / `await` と `Task` で、待ち時間のある処理を書ける
-- 非同期処理の例外の伝わり方と、`Task.WhenAll` / `Task.WhenAny` の使い方が分かる
+- 待ち時間のある処理で起きた例外を受け取り、複数の処理の完了を待てる
 - `IAsyncEnumerable<T>` と `await foreach` で、少しずつ届くデータを扱える
 - `CancellationToken` で、実行中の処理に中止を依頼できる
 - 時間内に終わらない処理を中止する、タイムアウトを設定できる
@@ -36,7 +36,7 @@ import { PathProgress } from '../../../components';
 ## 対象読者と前提
 
 - 他のラーニングパスをひととおり終えている方が対象です。特に、[クラスとインターフェース](../oop/01-classes/)、[例外処理](../control-flow/07-exceptions/)、[デリゲートとラムダ式](../functional-and-linq/01-delegates-and-lambdas/)、[イテレーター](../functional-and-linq/04-iterators/)(`yield return`)の知識を使います。
-- 非同期処理が初めての方でも読めるように、`await` の前後で何が起きるかを順を追って説明します。
+- 待ち時間のある処理を書くのが初めてでも読めます。`await` の前後で何が起きるかを順に説明します。
 
 ## モジュール一覧
 

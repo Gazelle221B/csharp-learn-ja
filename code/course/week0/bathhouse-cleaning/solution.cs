@@ -14,12 +14,5 @@ static string FormatDuration(int seconds)
 
 static int ReadSeconds()
 {
-    // 入力が足りないときも、残りの表示を確かめられるようにする。
-    string? line = Console.ReadLine();
-    if (int.TryParse(line, out int seconds) && seconds >= 0 && seconds <= 3600)
-    {
-        return seconds;
-    }
-
-    return 0;
+    return int.Parse(Console.ReadLine() ?? "0");
 }

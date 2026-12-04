@@ -1,6 +1,6 @@
-object[] items = ["hello", 42, new Dog("ポチ"), new Cat("タマ"), null!];
+object?[] items = ["hello", 42, new Dog("ポチ"), new Cat("タマ"), null];
 
-foreach (object item in items)
+foreach (object? item in items)
 {
     // 型パターン: 判定と変数の宣言を同時に行う
     string text = item switch

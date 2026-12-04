@@ -237,6 +237,7 @@ public static FunctionName GetNextFunctionName(FunctionName name)
 最後の関数なら先頭（0）に戻ります。関数の数は `functions.Length` から得ているので、関数を増やしても直さなくて済みます。
 
 `Graph` には、切り替えの間隔と経過時間を足します。
+`Min(0f)` は、Inspector で設定する間隔の下限を 0 秒にします。[Unity の MinAttribute](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/MinAttribute.html)
 
 ```csharp title="Assets/Scripts/Graph.cs" ins={1-2,4-5,9-13}
 [SerializeField, Min(0f)]

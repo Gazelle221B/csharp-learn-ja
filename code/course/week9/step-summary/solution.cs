@@ -1,5 +1,5 @@
 string[] parts = (Console.ReadLine() ?? "")
-    .Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    .Split(" ", StringSplitOptions.RemoveEmptyEntries);
 
 if (parts.Length == 0)
 {
@@ -13,7 +13,7 @@ if (parts.Length > 7)
     return;
 }
 
-var steps = new List<int>();
+List<int> steps = new List<int>();
 foreach (string part in parts)
 {
     if (!int.TryParse(part, out int count) || count < 0 || count > 50000)

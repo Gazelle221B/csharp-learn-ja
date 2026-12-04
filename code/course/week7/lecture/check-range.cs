@@ -1,12 +1,12 @@
 using System.Text.RegularExpressions;
 
-string[] notes = ["りんご:07箱", "りんご:00箱", "りんご:99箱", "りんご:多め箱"];
+string[] notes = { "りんご:07箱", "りんご:00箱", "りんご:99箱", "りんご:多め箱" };
 foreach (string note in notes)
 {
     Console.WriteLine($"{note} → {Describe(note)}");
 }
 
-static string Describe(string note)
+string Describe(string note)
 {
     Match found = Regex.Match(note, @"\A(?<item>[^:]+):(?<count>[0-9]{2})箱\z");
     if (!found.Success)

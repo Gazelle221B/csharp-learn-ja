@@ -21,21 +21,12 @@ if (!hasTicket)
     Console.WriteLine("チケットを購入してください。");
 }
 
-// 右側の関数が呼ばれるかどうかを表示して、短絡評価を確かめる。
-bool Check(string name, bool result)
-{
-    Console.WriteLine($"  {name} を評価しました");
-    return result;
-}
+// 右側を調べた場合だけ count が増えるので、省略されたかを確かめられる。
+int count = 0;
+bool left = false;
+bool both = left && ++count > 0;
+Console.WriteLine($"false && ... の結果: {both}、count: {count}");
 
-Console.WriteLine("false && ... の場合:");
-if (Check("左", false) && Check("右", true))
-{
-    Console.WriteLine("  ここには来ません");
-}
-
-Console.WriteLine("true || ... の場合:");
-if (Check("左", true) || Check("右", true))
-{
-    Console.WriteLine("  どちらかが true でした");
-}
+left = true;
+bool either = left || ++count > 0;
+Console.WriteLine($"true || ... の結果: {either}、count: {count}");

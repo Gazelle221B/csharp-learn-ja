@@ -1,4 +1,4 @@
-string[] designs = ["星", "月", "雲"];
+string[] designs = { "星", "月", "雲" };
 Random first = new Random(42);
 Random replay = new Random(42);
 

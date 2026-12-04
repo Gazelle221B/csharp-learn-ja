@@ -1,5 +1,9 @@
 List<string> words = ["banana", "fig", "cherry", "kiwi"];
-List<Word> list = [.. words.Select(w => new Word(w))];
+List<Word> list = [];
+foreach (string word in words)
+{
+    list.Add(new Word(word));
+}
 
 list.Sort();
 

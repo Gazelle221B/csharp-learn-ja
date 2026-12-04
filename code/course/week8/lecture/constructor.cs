@@ -1,4 +1,4 @@
-var card = new ReadingCard("小さな森の散歩", 80);
+ReadingCard card = new ReadingCard("小さな森の散歩", 80);
 card.Read(25);
 Console.WriteLine($"{card.Title} 残り{card.Remaining}ページ");
 card.Read(100);

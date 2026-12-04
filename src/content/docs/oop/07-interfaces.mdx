@@ -14,7 +14,7 @@ module:
     - インターフェースを定義し、クラスに実装できる
     - 1 つのクラスに複数のインターフェースを実装できる
     - インターフェース型の変数や引数で、異なる型を同じように扱える
-    - IComparable<T>・IEnumerable<T>・IDisposable の役割を説明できる
+    - IComparable<T> と IEnumerable<T> の役割を説明できる
     - 抽象クラスとインターフェースを使い分けられる
   prerequisites:
     - "[多態性と抽象クラス](../06-polymorphism/)"
@@ -25,8 +25,6 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/api/system.icomparable-1?view=net-10.0
   - title: "Microsoft Learn: IEnumerable<T> インターフェイス"
     url: https://learn.microsoft.com/ja-jp/dotnet/api/system.collections.generic.ienumerable-1?view=net-10.0
-  - title: "Microsoft Learn: IDisposable インターフェイス"
-    url: https://learn.microsoft.com/ja-jp/dotnet/api/system.idisposable?view=net-10.0
 ---
 import { Run, Exercise, Quiz, Summary } from '../../../components';
 
@@ -91,7 +89,7 @@ USB の差込口は、機器の中身が何であっても「この形のもの�
 
 ## よく使う標準のインターフェース
 
-.NET の標準ライブラリには、多くのインターフェースが用意されています。ここでは、特によく出会う 3 つを紹介します。
+.NET の標準ライブラリには、多くのインターフェースがあります。ここでは、並べ替えと列挙に使う 2 つを紹介します。
 
 名前の `<T>` は、使うときに型名を入れる場所です。
 たとえば `IComparable<Word>` なら、`Word` 同士の並べ方を決めます。
@@ -117,16 +115,8 @@ USB の差込口は、機器の中身が何であっても「この形のもの�
 
 `HashSet` は重複した値を持たないので、`6` が 1 つだけ数えられ、合計が 13 になります。
 
-### IDisposable(予告)
-
-ファイルやネットワーク接続のように、使い終わったら閉じる必要のあるものを表します。`Dispose` メソッドを実装します。
-`using` 文や `using` 宣言と組み合わせると、ブロックの終わりで自動的に `Dispose` が呼ばれます。
-
-<Run src="oop/07-interfaces/dispose.cs" />
-
-`using Resource b = ...;` と書くと、その変数を使える範囲の終わりに `Dispose` が呼ばれます。
-この例ではプログラムの終わりに呼ばれ、後片付けをします。
-詳しい使い方は、後のモジュールで改めて扱います。
+使い終わったファイルなどを閉じるときも、標準のインターフェースを使います。
+使い方は[リソースの破棄](../../async-and-resources/01-dispose-and-using/)で学びます。
 
 ## 抽象クラスとの使い分け
 
@@ -181,7 +171,7 @@ cherry
 <Quiz id="oop07-quiz" questions={[
   { q: "インターフェースを実装するクラスについて、正しい説明はどれですか。", choices: ["基底クラスと同じく、1 つしか実装できない", "複数のインターフェースを実装できる", "インターフェースのメンバーをすべて `private` にしなければならない", "インターフェースは `new` でインスタンスを作れる"], answer: 1, explain: "インターフェースはカンマで区切っていくつでも実装できます。実装するメンバーは `public` にします。インターフェース自体は `new` できません。" },
   { q: "`Person` と `Robot` が継承関係にないとき、同じ `List<INamed>` に入れる条件はどれですか。", choices: ["両方が同じ基底クラスを持つこと", "両方が `INamed` を実装していること", "両方が `abstract` であること", "両方が同じファイルに書かれていること"], answer: 1, explain: "どちらも `DisplayName` を持つという `INamed` の約束を満たすので、同じリストに入れられます。基底クラスやファイルが同じでも、約束を満たすとは限りません。`abstract` かどうかも条件にはなりません。" },
-  { q: "`List<T>.Sort()` で、自作クラスの要素を並べ替えられるようにするために実装するものはどれですか。", choices: ["`IDisposable`", "`IEnumerable<T>`", "`IComparable<T>`", "`INamed`"], answer: 2, explain: "並べ替えの順序を決める `CompareTo` は `IComparable<T>` のメンバーです。`IDisposable` は後始末、`IEnumerable<T>` は列挙のためのものです。" },
+  { q: "`List<T>.Sort()` で、自作クラスの要素を並べ替えられるようにするために実装するものはどれですか。", choices: ["`ILogger`", "`IEnumerable<T>`", "`IComparable<T>`", "`INamed`"], answer: 2, explain: "`IComparable<T>` の `CompareTo` で並べ替えの順序を決めます。`IEnumerable<T>` は要素を取り出す約束です。`ILogger` はメッセージを記録し、`INamed` は表示名を取り出すために作りました。" },
   { q: "インターフェースが持てないものはどれですか。", choices: ["メソッドの宣言", "プロパティの宣言", "既定の実装", "インスタンスのフィールド"], answer: 3, explain: "インターフェースは状態(フィールド)を持てません。メソッドやプロパティの宣言、既定の実装は書けます。" },
   { q: "共通のフィールドや処理を共有する、同じ系統のクラスの土台を作りたいとき、まず考えるべきなのはどれですか。", choices: ["インターフェース", "抽象クラス", "`static` クラス", "`sealed` クラス"], answer: 1, explain: "フィールドやコンストラクターを持てるのは抽象クラスです。インターフェースは状態を持てないため、「できること」の約束に向いています。" }
 ]} />
@@ -193,6 +183,6 @@ cherry
 - 1 つのクラスに複数のインターフェースを実装できる。実装するメンバーは `public` にする。
 - インターフェース型の変数・引数を使うと、継承関係のない型を同じように扱える。
 - 既定の実装により、既存のクラスを壊さずにメンバーを追加できる。
-- `IComparable<T>`(並べ替え)、`IEnumerable<T>`(列挙)、`IDisposable`(後始末)は特によく使う。
+- `IComparable<T>` は並べ替え、`IEnumerable<T>` は列挙に使う。
 - 共通の状態や処理を共有するなら抽象クラス、能力や約束を表すならインターフェース。
 </Summary>
