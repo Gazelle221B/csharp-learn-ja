@@ -1,0 +1,39 @@
+[
+  {
+    "name": "離れた同名の費目をまとめて名前順にする",
+    "stdin": "category,amount\n食費,120.50\n交通,200\n食費,79.50\n日用品,300\n",
+    "expected": "交通: 200.00 円\n日用品: 300.00 円\n食費: 200.00 円\n合計: 700.00 円\n除外: 0 行\n"
+  },
+  {
+    "name": "前後の空白を除いた費目をまとめる",
+    "files": {
+      "ledger.csv": "category,amount\n 食費 ,0.10\n食費,0.20\n"
+    },
+    "expected": "食費: 0.30 円\n合計: 0.30 円\n除外: 0 行\n"
+  },
+  {
+    "name": "0円の費目も表示する",
+    "files": {
+      "ledger.csv": "category,amount\n食費,0\n交通,1000000\n"
+    },
+    "expected": "交通: 1000000.00 円\n食費: 0.00 円\n合計: 1000000.00 円\n除外: 0 行\n"
+  },
+  {
+    "name": "不正な行から費目を作らない",
+    "files": {
+      "ledger.csv": "category,amount\n日用品,-10\n食費,10\n交通,不明\n"
+    },
+    "expected": "食費: 10.00 円\n合計: 10.00 円\n除外: 2 行\n"
+  },
+  {
+    "name": "明細がなければ費目を表示しない",
+    "files": {
+      "ledger.csv": "category,amount\n"
+    },
+    "expected": "合計: 0.00 円\n除外: 0 行\n"
+  },
+  {
+    "name": "入力ファイルがない場合",
+    "expected": "家計簿がありません\n"
+  }
+]

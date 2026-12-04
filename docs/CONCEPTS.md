@@ -2,7 +2,7 @@
 
 この表は `src/data/concepts.mjs` から生成します。更新後は `node tools/check-concepts.mjs --write-doc` を実行してください。
 
-本文で概念の働きや書き方を説明する最初のページを載せています。コースは独立した順番で読みます。Unity は学習パスの概念を修得済みとして進みます。
+本文で概念の働きや書き方を説明する最初のページを載せています。コースは独立した順番で読みます。総合演習ではコース第4週の Random と JSON、第6週のファイル入出力も使います。Unity は学習パスの概念を修得済みとして進みます。
 
 教材の検査は `npm run check:concepts` で実行します。`-- --json` を付けると JSON で出力します。`-- --strict` を付けると、コードに先取りまたは学ぶページが未設定の概念がある場合に終了コード 1 を返します。本文の用語は目視確認の候補です。
 
@@ -55,6 +55,10 @@
 | [リソースの破棄](../src/content/docs/async-and-resources/01-dispose-and-using.mdx) | ガベージコレクション、IDisposable と Dispose、リソースを片付ける using 文、リソースを片付ける using 宣言 |
 | [非同期処理 async/await](../src/content/docs/async-and-resources/02-async-await.mdx) | 非同期処理 async・await・Task、Task.WhenAll・WhenAny |
 | [非同期ストリームとキャンセル](../src/content/docs/async-and-resources/03-async-streams-and-cancellation.mdx) | 非同期ストリーム・await foreach・await using、CancellationToken とキャンセル |
+| [総合演習](../src/content/docs/practice/index.mdx) | — |
+| [じゃんけんゲーム](../src/content/docs/practice/01-janken.mdx) | — |
+| [ToDo リスト](../src/content/docs/practice/02-todo.mdx) | — |
+| [家計簿の集計](../src/content/docs/practice/03-kakeibo.mdx) | — |
 
 ## コース
 

@@ -1,0 +1,39 @@
+[
+  {
+    "name": "0円と上限額を受け付ける",
+    "files": {
+      "ledger.csv": "category,amount\n食費,0\n交通,1000000\n"
+    },
+    "expected": "明細: 2 行\n除外: 0 行\n"
+  },
+  {
+    "name": "名前の空白を取り除く",
+    "stdin": "category,amount\n 食費 ,12.50\n交通,0.10\n",
+    "expected": "明細: 2 行\n除外: 0 行\n"
+  },
+  {
+    "name": "列数と空の費目と数値を検査する",
+    "files": {
+      "ledger.csv": "category,amount\n食費\n,10\n日用品,不明\n\n食費,10,20\n"
+    },
+    "expected": "明細: 0 行\n除外: 5 行\n"
+  },
+  {
+    "name": "負数と上限超過と小数3桁を除外する",
+    "files": {
+      "ledger.csv": "category,amount\n食費,-0.01\n交通,1000000.01\n日用品,1.234\n食費,1.230\n"
+    },
+    "expected": "明細: 1 行\n除外: 3 行\n"
+  },
+  {
+    "name": "見出しだけなら除外も0行",
+    "files": {
+      "ledger.csv": "category,amount\n"
+    },
+    "expected": "明細: 0 行\n除外: 0 行\n"
+  },
+  {
+    "name": "入力ファイルがない場合",
+    "expected": "家計簿がありません\n"
+  }
+]

@@ -129,6 +129,13 @@ export const knowledgeMap = [
     ],
   },
   {
+    id: 'practice', label: '組み合わせて作る', nodes: [
+      { id: 'janken', label: '手を出して遊ぶ', term: 'じゃんけんゲーム', pages: ['practice/01-janken'] },
+      { id: 'todo', label: '用事を残す', term: 'ToDo リスト', pages: ['practice/02-todo'] },
+      { id: 'kakeibo', label: '出費をまとめる', term: '家計簿の集計', pages: ['practice/03-kakeibo'] },
+    ],
+  },
+  {
     id: 'unity', label: 'Unity で動かす', nodes: [
       { id: 'gameobjects', label: '物とスクリプト', term: 'GameObject とコンポーネント', pages: ['unity/basics/01-game-objects-and-scripts'] },
       { id: 'graphs', label: '点を並べてグラフにする', term: 'プレハブと繰り返し', pages: ['unity/basics/02-building-a-graph'] },

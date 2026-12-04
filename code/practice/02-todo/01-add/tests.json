@@ -1,0 +1,32 @@
+[
+  {
+    "name": "登録した用事を番号順に表示する",
+    "stdin": "add 3\nadd 1\nlist\nend\n",
+    "expected": "追加 片付け\n追加 水やり\n1 水やり\n3 片付け\n"
+  },
+  {
+    "name": "空の一覧と入力の終わり",
+    "stdin": "list\n",
+    "expected": "用事はありません\n"
+  },
+  {
+    "name": "同じ用事を重ねて登録しない",
+    "stdin": "add 2\nadd 2\nlist\nend\n",
+    "expected": "追加 読書\n追加済み\n2 読書\n"
+  },
+  {
+    "name": "番号の下限と上限を受け付ける",
+    "stdin": "add 1\nadd 3\nlist\nend\n",
+    "expected": "追加 水やり\n追加 片付け\n1 水やり\n3 片付け\n"
+  },
+  {
+    "name": "範囲外と数値でない入力を断る",
+    "stdin": "add 0\nadd 4\nadd abc\nlist\nend\n",
+    "expected": "入力エラー\n入力エラー\n入力エラー\n用事はありません\n"
+  },
+  {
+    "name": "空行と余分な項目を断り終了後は読まない",
+    "stdin": "\nadd\nadd 1 extra\nunknown\nend\nadd 2\n",
+    "expected": "入力エラー\n入力エラー\n入力エラー\n入力エラー\n"
+  }
+]
