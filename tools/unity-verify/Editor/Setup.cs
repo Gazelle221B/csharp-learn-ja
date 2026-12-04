@@ -63,6 +63,7 @@ namespace UnityVerify
 
             GraphicsSettings.defaultRenderPipeline = pipeline;
             QualitySettings.renderPipeline = pipeline;
+            ObjectManagementTestScenes.Configure();
             AssetDatabase.SaveAssets();
         }
 

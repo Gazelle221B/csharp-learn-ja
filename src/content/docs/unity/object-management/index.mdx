@@ -1,0 +1,51 @@
+---
+title: Object Management シリーズ（概要）
+description: Catlike Coding の Object Management 第1〜4回を日本語に翻案し、Unity 6 で物の生成・保存・使い回し・シーンの切り替えを学びます。
+tldr:
+  - '🎯 作った物を保存し、あとで戻せる!'
+  - '💡 物を作る仕事と保存する仕事を分ける'
+  - '⚠️ 保存データの並び順は後からも守る'
+sidebar:
+  order: 2
+  label: 概要
+references:
+  - title: "Catlike Coding(原文): Object Management"
+    url: https://catlikecoding.com/unity/tutorials/object-management/
+  - title: "Unity: Application.persistentDataPath"
+    url: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Application-persistentDataPath.html
+---
+
+:::note[出典とライセンス]
+このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Object Management](https://catlikecoding.com/unity/tutorials/object-management/)」をもとに、日本語で構成した概要です。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点は日本語への翻案、第1〜4回の案内、Unity 6 対応です。このページも CC BY-NC-SA 4.0 で提供します。
+:::
+
+Object Management は、遊んでいる間に作った物を管理するシリーズです。机に並べた積み木を写真に残すように、物の位置や形をファイルへ記録します。ゲームを終了しても、その記録から同じ並びへ戻せます。
+
+形と色を増やしたあと、使い終えた物を取り置きして、もう一度使います。最後に、ゲーム全体で使う物と、レベルごとに変わる物を別々のシーンへ分けます。今回は原文の全12回のうち、最初の4回を扱います。
+
+## 進め方
+
+- 01 から順に進めます。前の回のシーンを別名で保存すると、作り替える前の状態をあとで確認できます。
+- 各回の終わりに、課題と知識チェックがあります。保存、読み込み、回収を実際に繰り返して確かめます。
+- [Unity の準備](../)と同じ URP のプロジェクトを使います。Unity 6000.6.10f1、URP 17.6、Input System 1.20 で確認します。
+- 完成版コードは、リポジトリの `unity/Assets/ObjectManagement/` にあります。各回の `Scripts` と、本文で指定した前の回のファイルを使います。
+- キーボードとゲームパッドの両方で操作できます。操作を追加する回で、その回専用の入力クラスに切り替えます。
+
+:::note[Unity 6 での変更]
+入力は Input System、描画は URP を使います。保存先には `Application.persistentDataPath` を使い、自動テストでは一時フォルダーへ切り替えます。シーンの登録手順は Build Profiles に合わせています。各回に、原文から変えた理由と操作の違いを書きます。
+:::
+
+## 回の一覧
+
+| 回 | 題材 | 学ぶこと |
+| --- | --- | --- |
+| [01 物を保存して戻す](./01-persisting-objects/) | 位置や大きさが異なる立方体 | 作った物を一覧で覚え、ファイルへ書いて同じ状態へ戻します。 |
+| [02 形と色を増やす](./02-object-variety/) | 立方体・球・カプセル | 工場から形を作り、種類と色を記録します。古い保存も読みます。 |
+| [03 物を使い回す](./03-reusing-objects/) | 増やしたり減らしたりする形 | 時間に合わせて生成と回収を進め、取り置きした形を再利用します。 |
+| [04 複数のシーンを使う](./04-multiple-scenes/) | 光の異なる二つのレベル | シーンを重ねて読み込み、切り替えを待ち、保存したレベルへ戻ります。 |
+
+## 前提
+
+- [Basics](../basics/) と [Movement](../movement/) までの、物の置き方、スクリプト、入力、色、計測を使います。
+- C# の書き方は、[C# の学習パス](../../get-started/)を読み終えている前提です。
+- Unity Hub と Unity 6 の準備は、[Unity で学ぶ C#](../)を参照してください。

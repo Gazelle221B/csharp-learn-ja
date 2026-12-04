@@ -8,7 +8,10 @@ import { findEditor, syncUnityProject, withUnityProject } from './unity-project.
 const root = fileURLToPath(new URL('../', import.meta.url));
 const cache = path.join(tmpdir(), 'csharp-learn-unity-screenshots');
 const executeMethod = 'UnityVerify.Screenshots.Run';
-const movementOnly = process.argv.includes('--movement-only');
+const selectedSeries = [
+    ['--movement-only', 'movement'],
+    ['--object-management-only', 'object-management'],
+].filter(([option]) => process.argv.includes(option)).map(([, series]) => series);
 
 function capture(editor, project, staging, log) {
     return new Promise((resolve, reject) => {
@@ -45,8 +48,9 @@ async function main() {
     const editor = await findEditor();
     const destination = path.join(root, 'src/assets/unity');
     const lessons = [];
-    for (const [series, total] of [['basics', 7], ['movement', 11]]) {
-        const folder = series === 'basics' ? 'Basics' : 'Movement';
+    for (const [series, folder, total] of [
+        ['basics', 'Basics', 7], ['movement', 'Movement', 11], ['object-management', 'ObjectManagement', 4],
+    ]) {
         const directories = (await readdir(path.join(root, 'unity/Assets', folder), { withFileTypes: true }))
             .filter((entry) => entry.isDirectory() && /^(?:0[1-9]|1[0-1])-.+/.test(entry.name))
             .map((entry) => entry.name).sort();
@@ -77,17 +81,17 @@ async function main() {
                 throw new Error('画像形式または横幅が想定と異なります。' + file);
             }
         }
-        if ([...counts].some(([lesson, count]) => count < 3 || count > (lesson.startsWith('movement/') ? 4 : 6))) {
-            throw new Error('Basics の各回は 3〜6 枚、Movement の各回は 3〜4 枚を撮影してください。');
+        if ([...counts].some(([lesson, count]) => count < 3 || count > (lesson.startsWith('basics/') ? 6 : 4))) {
+            throw new Error('Basics の各回は 3〜6 枚、Movement と Object Management の各回は 3〜4 枚を撮影してください。');
         }
         for (const lesson of lessons) await mkdir(path.join(destination, lesson), { recursive: true });
         let saved = 0;
         for (const file of unique) {
-            if (movementOnly && file.startsWith('basics/')) continue;
+            if (selectedSeries.length > 0 && !selectedSeries.includes(file.split('/')[0])) continue;
             await copyFile(path.join(staging, file), path.join(destination, file));
             saved++;
         }
-        console.log(`${unique.size} 枚を撮影・確認し、${movementOnly ? 'Movement の ' : ''}${saved} 枚を保存しました。${destination}`);
+        console.log(`${unique.size} 枚を撮影・確認し、${saved} 枚を保存しました。${destination}`);
     });
 }
 

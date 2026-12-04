@@ -164,6 +164,10 @@ export const knowledgeMap = [
       { id: 'swimming', label: '水の中を泳ぐ', term: '水面までの深さ・浮力・水の流れ', pages: ['unity/movement/09-swimming'] },
       { id: 'reactive-environment', label: '反応する仕掛けを作る', term: '出入りの知らせと動く床', pages: ['unity/movement/10-reactive-environment'] },
       { id: 'rolling', label: '球を転がす', term: '移動距離と回転軸', pages: ['unity/movement/11-rolling'] },
+      { id: 'persisting-objects', label: '物を保存して戻す', term: 'ファイルに数を順番に保存する', pages: ['unity/object-management/01-persisting-objects'] },
+      { id: 'object-variety', label: '形と色を増やす', term: '工場から形を作る', pages: ['unity/object-management/02-object-variety'] },
+      { id: 'reusing-objects', label: '物を使い回す', term: '使い終えた形をプールに戻す', pages: ['unity/object-management/03-reusing-objects'] },
+      { id: 'multiple-scenes', label: '複数のシーンを使う', term: 'シーンを重ねて読み込む', pages: ['unity/object-management/04-multiple-scenes'] },
     ],
   },
   {

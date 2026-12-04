@@ -1,0 +1,4 @@
+{
+  "name": "CSharpLearn.ObjectManagement",
+  "references": ["Unity.InputSystem"]
+}

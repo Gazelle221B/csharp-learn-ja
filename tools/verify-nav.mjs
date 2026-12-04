@@ -67,6 +67,45 @@ async function checkMovementLessons(browser, site, width) {
   }
 }
 
+async function checkObjectManagementLessons(browser, site, width) {
+  const slugs = ['', '01-persisting-objects', '02-object-variety', '03-reusing-objects', '04-multiple-scenes'];
+  const page = await browser.newPage({ viewport: { width, height: 900 } });
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  try {
+    for (const [index, slug] of slugs.entries()) {
+      await check(`${width}px Object Management ${slug || 'overview'} fits with screenshots loaded`, async () => {
+        const suffix = slug ? slug + '/' : '';
+        const response = await page.goto(`${site.url}unity/object-management/${suffix}`);
+        assert.equal(response?.status(), 200);
+        const images = await page.locator('main .sl-markdown-content img').evaluateAll(async (elements) =>
+          Promise.all(elements.map(async (image) => {
+            image.loading = 'eager';
+            await image.decode();
+            return image.alt.trim();
+          })));
+        if (slug) {
+          assert.ok(images.length >= 3 && images.length <= 4);
+          assert.ok(images.every(Boolean));
+        }
+        await noOverflow(page, slug || 'Object Management overview');
+        const sidebar = page.locator('#starlight__sidebar a[aria-current="page"]');
+        assert.equal(await sidebar.count(), 1);
+        assert.equal(await sidebar.getAttribute('href'), new URL(response.url()).pathname);
+        const previous = index === 0 ? 'movement/11-rolling/'
+          : slugs[index - 1] ? `object-management/${slugs[index - 1]}/` : 'object-management/';
+        assert.equal(await page.locator(`a[rel="prev"][href$="/unity/${previous}"]`).count(), 1);
+        if (slugs[index + 1]) {
+          assert.equal(await page.locator(`a[rel="next"][href$="/${slugs[index + 1]}/"]`).count(), 1);
+        }
+        assert.deepEqual(errors, []);
+      });
+    }
+  } finally {
+    await page.close();
+  }
+}
+
 async function noTicket(page) {
   assert.equal(await page.locator('[data-return-ticket]:visible').count(), 0);
 }
@@ -519,6 +558,7 @@ async function main() {
     for (const width of [375, 1280]) {
       for (const theme of ['dark', 'light']) await runViewport(browser, site, fixture, width, theme);
       await checkMovementLessons(browser, site, width);
+      await checkObjectManagementLessons(browser, site, width);
     }
     await runFallbacks(browser, site, fixture);
     console.log(`\n結果 ${passed} 成功 / 0 失敗 / スクリーンショット ${imageCount} 枚`);
