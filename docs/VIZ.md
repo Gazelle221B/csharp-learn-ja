@@ -1,0 +1,79 @@
+# 図解(ビジュアル解説)仕様
+
+抽象的・難解な仕組みを、動かして見られる図解で説明する。読むだけでは分かりにくい「メモリの中」「時間の流れ」「データの流れ」「空間」を見せることが目的。
+
+## 基本方針
+- 図解は**段階ごとに進められる**ことを基本にする(前へ / 次へ / 再生・一時停止 / 最初から)。各段階に日本語の説明文(1〜2 文)を付け、図の下に表示する。自動再生だけの飾りアニメーションにしない。
+- 2D は SVG(DOM 操作 + CSS transition / Web Animations API)。3D は Three.js(`three`)。それ以外のライブラリは原則足さない(足すなら理由を書く)。
+- 1 つの図解 = 1 ファイル `src/viz/<group>/<id>.viz.ts`。`id` はサイト全体で一意(ファイル名がそのまま id)。
+- `src/viz/index.ts` が `import.meta.glob('./**/*.viz.ts')` で全図解を遅延ロードできるようにする(登録表を手で編集しない)。
+
+## モジュールの形
+```ts
+export interface VizContext {
+  reducedMotion: boolean;                       // prefers-reduced-motion
+  getTheme(): 'light' | 'dark';
+  onThemeChange(cb: (t: 'light' | 'dark') => void): () => void;
+}
+export interface VizModule {
+  title: string;                                // 図のタイトル(日本語)
+  summary: string;                              // スクリーンリーダー向けの要約(aria-label)
+  mount(el: HTMLElement, ctx: VizContext, props?: Record<string, unknown>): () => void; // 戻り値は後始末
+}
+export default { title, summary, mount } satisfies VizModule;
+```
+- 共通部品(段階プレーヤー、SVG ヘルパー、色の取得、Three.js の初期化と後始末)は `src/viz/_lib/` に置き、各図解から使う。
+
+## 使い方(MDX)
+```mdx
+import { Viz } from '../../../components';
+<Viz id="value-vs-reference" caption="代入でコピーされるのは値か参照か" />
+<Viz id="code-trace" props={{ src: 'control-flow/03-loops/for-sum.cs', steps: [...] }} />
+```
+- `Viz.astro` はアスペクト比を保った枠を先に描き(レイアウトのずれを防ぐ)、画面に入ったら(IntersectionObserver)そのモジュールだけを読み込んで mount する。
+
+## 見た目と操作
+- 色は Starlight の CSS 変数(`--sl-color-text`、`--sl-color-accent`、`--sl-color-gray-5` など)から取り、ライト・ダーク切り替えに追従して描き直す。値型・参照型・ヒープ・スタックなどの色の意味はサイト全体で統一する(`_lib/palette.ts`)。色だけで区別せず、ラベルや形でも区別する。
+- 幅 320px〜本文最大幅で崩れないこと。スマホ幅で文字が 12px 未満にならないこと(viewBox の縮小で文字が小さくなりすぎるなら、幅に応じてレイアウトを切り替える)。
+- ボタンはタップ領域 44px 以上、キーボードで操作でき、aria-label を持つ。説明文の領域は `aria-live="polite"`。
+- `prefers-reduced-motion` のときは自動再生しない、移動アニメーションは瞬時に切り替える。
+- 3D: 画面外とタブ非表示のときは描画ループを止める。devicePixelRatio は最大 2。スマホでページのスクロールを奪わないよう、カメラ操作(OrbitControls)は「視点を動かす」ボタンを押して有効にしたときだけにする(既定は自動でゆっくり回るか静止)。WebGL が使えないときは説明文と静止画相当の SVG を出す。
+- 後始末(mount の戻り値)で、イベントリスナー・アニメーション・WebGL コンテキストをすべて解放する。
+
+## 図解の一覧(第1期)
+### C#(2D)
+| id | 置き場所 | 見せるもの |
+|---|---|---|
+| `compile-pipeline` | get-started/01 | ソース → コンパイラ(Roslyn) → IL(DLL) → ランタイム(JIT) → 機械語、の流れ。各段階の中身(コード片・IL の一部・機械語のイメージ)を段階ごとに表示 |
+| `int-bits` | get-started/04, 07 | 数値を入力すると `int`(32 ビット、2 の補数)のビット列を表示。+1 し続けて `int.MaxValue` を超えると負になる様子(桁あふれ)、`byte` / `long` の切り替え |
+| `double-bits` | get-started/07 | `double` の符号・指数・仮数のビット表示。0.1 が正確に表せないこと、0.1 + 0.2 の結果、`decimal` との比較 |
+| `code-trace` | control-flow 各所 | 汎用のステップ実行プレーヤー。props の `src`(code/ のファイル)と `steps`(`{ line, vars: {名前: 値}, out?: 追加出力, note?: 説明 }[]`)から、実行中の行のハイライト・変数表・出力欄を段階表示する |
+| `call-stack` | control-flow/06 | 再帰(例: 階乗)でスタックフレームが積まれて戻る様子。各フレームの引数とローカル変数、戻り値が返っていく流れ |
+| `array-index-range` | control-flow/04 | 配列の要素と添字。`^1`、`1..4`、`..^2` などを選ぶと該当範囲が強調され、結果の配列が下に出る(操作して試せる) |
+| `list-capacity` | control-flow/05 | `List<T>` に Add していくと Count と Capacity が変わり、容量が足りなくなると倍の配列に引っ越す様子 |
+| `dictionary-hash` | control-flow/05 | キー → ハッシュ値 → バケット、という流れ。衝突したときの様子、検索が速い理由 |
+| `class-instance` | oop/01 | クラス(設計図)から複数のインスタンスがヒープに作られ、変数が参照で指す様子。同じインスタンスを 2 つの変数が指すと片方の変更がもう片方から見えること |
+| `virtual-dispatch` | oop/06 | 基底型の変数から `virtual` メソッドを呼ぶと、実体の型のメソッドが選ばれる様子(メソッドテーブルを引くイメージ)。`new` による隠蔽との比較 |
+| `value-vs-reference` | types/01 | スタックとヒープの図。`struct` と `class` それぞれで代入・メソッドへの受け渡し・`ref` を段階表示し、何がコピーされるかを見せる |
+| `nullable-flow` | types/03 | `a?.b?.c ?? d` の評価を左から段階的に追い、どこで null になって打ち切られるかを見せる。入力(どこを null にするか)を切り替えられる |
+| `closure-capture` | functional-and-linq/01 | ラムダ式が外側の変数を「値ではなく変数そのもの」で捕まえる様子。ループ変数のキャプチャで全部同じ値になる例と、その直し方 |
+| `event-pubsub` | functional-and-linq/02 | 発行側と購読者の関係。購読(+=)・解除(-=)・発生(Invoke)で呼び出しが届く様子 |
+| `linq-lazy-pipeline` | functional-and-linq/04, 05, 06 | `Where` → `Select` → `Take` のパイプラインを要素が 1 個ずつ流れる様子(遅延評価)。`ToList()` の位置で何が変わるか、複数回列挙すると元から流れ直すこと |
+| `gc-mark-sweep` | async-and-resources/01 | ルート(スタックの変数・static)からたどれるオブジェクトに印を付け、たどれないものが回収される様子。世代(0/1/2)の簡単な説明 |
+| `async-timeline` | async-and-resources/02 | 同期で順に待つ場合と、`await` で待つ間に他の仕事が進む場合の時間軸(ガントチャート)の比較。`Task.WhenAll` で並べたときの短縮。`await` の前後で処理が分割される(続きが後で再開される)様子 |
+| `cancellation-flow` | async-and-resources/03 | `CancellationTokenSource` → token → 各非同期処理への伝わり方と、キャンセル要求後に処理が止まるまで |
+
+### Unity(3D・Three.js)
+| id | 置き場所 | 見せるもの |
+|---|---|---|
+| `transform-hierarchy` | unity/basics/01 | 親子関係のある GameObject(時計の盤と針)。親を回すと子が付いて回ること、ローカル座標とワールド座標の違い、Euler 角の軸 |
+| `graph-points` | unity/basics/02 | 立方体を並べて関数のグラフを作る様子。解像度(点の数)とスケールの関係、時間で動く sin 波 |
+| `math-surfaces` | unity/basics/03 | Wave / MultiWave / Ripple / Sphere / Torus を切り替え、変形していく 3D 曲面。関数の式も表示。切り替え時のモーフ |
+| `gpu-threads` | unity/basics/05 | CPU で 1 点ずつ計算する場合と、GPU でスレッドグループ(例 8×8)ごとに並列に計算する場合の比較(2D 図でよい)。ディスパッチ数 = 解像度 / 8 の切り上げ |
+| `jobs-timeline` | unity/basics/06 | メインスレッドだけで計算する場合と、ジョブをワーカースレッドに分ける場合の時間軸比較。データの並び(AoS と SoA)の図 |
+| `fractal-tree` | unity/basics/07 | 親から子へ一定の比率で縮小・回転しながら枝分かれする構造(深さを変えられる)。部品の数が深さに対して指数的に増えること |
+
+## 品質
+- 内容が正確であること(例: スタックとヒープの説明は「概念モデル」であることを図のキャプションか説明文で断る)。
+- 各図解は単独で開いて意味が分かること(説明文だけ読んでも流れが追える)。
+- `viz-dev/`(開発用ハーネス)で全図解を一覧表示・個別表示して確認できるようにする(サイトのビルドには含めない)。
