@@ -2,52 +2,29 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { extname, isAbsolute, join, posix, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { concepts } from '../src/data/concepts.mjs';
-import { courseWeeks, paths } from '../src/lib/paths.mjs';
+import { paths } from '../src/lib/paths.mjs';
+import { readingTracks } from '../src/lib/reading-order.mjs';
 import { maskCsharp } from './concept-code.mjs';
 import { parseLesson } from './concept-sources.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const docsRoot = join(root, 'src/content/docs');
 const codeRoot = join(root, 'code');
-const pathSlugs = paths.map(({ slug }) => slug).filter((slug) => slug !== 'course' && slug !== 'unity');
 const tracks = { path: '学習パス', course: 'コース', unity: 'Unity' };
 const kinds = {
   fence: 'コードブロック', inline: '本文のコード', quiz: 'クイズ', hint: 'ヒント',
   run: '実行例', starter: '初期コード', solution: '解答例', attribute: 'コンポーネントの表示文',
 };
 
-function compareSidebar(a, b) {
-  return (a.order ?? Infinity) - (b.order ?? Infinity) || a.slug.localeCompare(b.slug, 'en');
-}
-
-function orderSection(lessons, section) {
-  const index = lessons.filter(({ slug }) => slug === section);
-  const entries = lessons.filter(({ slug }) => slug.startsWith(section + '/'));
-  const direct = entries.filter(({ slug }) => !slug.slice(section.length + 1).includes('/'));
-  const subdirectories = new Set(entries.filter((page) => !direct.includes(page))
-    .map(({ slug }) => section + '/' + slug.slice(section.length + 1).split('/')[0]));
-  const groups = [...subdirectories].map((slug) => ({
-    slug, order: entries.find((page) => page.slug === slug)?.order,
-  }));
-  const rest = [...direct.filter(({ slug }) => !subdirectories.has(slug)), ...groups].sort(compareSidebar);
-  return [...index, ...rest.flatMap((page) =>
-    subdirectories.has(page.slug) ? orderSection(entries, page.slug) : [page])];
-}
-
 export function orderLessons(lessons) {
-  const weeks = courseWeeks.map((_, week) => 'course/week' + week);
-  return {
-    path: pathSlugs.flatMap((slug) => orderSection(lessons, slug)),
-    course: [
-      ...lessons.filter(({ slug }) => slug === 'course'),
-      ...weeks.flatMap((slug) => orderSection(lessons, slug)),
-      ...orderSection(lessons, 'course/final-project'),
-    ],
-    unity: orderSection(lessons, 'unity'),
-  };
+  const tracks = readingTracks(lessons.map((lesson) => ({
+    id: lesson.slug, data: { sidebar: { order: lesson.order } }, lesson,
+  })));
+  return Object.fromEntries(Object.entries(tracks).map(([track, pages]) =>
+    [track, pages.map(({ lesson }) => lesson)]));
 }
 
-function loadLessons() {
+export function loadLessons(projectRoot = root) {
+  const docsRoot = join(projectRoot, 'src/content/docs');
   const folderNames = paths.map(({ slug }) => slug);
   const lessons = folderNames.flatMap((folder) => {
     const directory = join(docsRoot, folder);
@@ -57,7 +34,7 @@ function loadLessons() {
         const absolute = join(entry.parentPath, entry.name);
         const slug = relative(docsRoot, absolute).split(sep).join('/')
           .replace(/\.mdx?$/i, '').replace(/\/index$/, '');
-        const file = relative(root, absolute).split(sep).join('/');
+        const file = relative(projectRoot, absolute).split(sep).join('/');
         const overview = /\/index\.mdx?$/i.test(file) && !/^course\/week\d+$/.test(slug);
         return { slug, file, overview, ...parseLesson(readFileSync(absolute, 'utf8'), file) };
       });
@@ -71,10 +48,10 @@ function loadLessons() {
   return ordered;
 }
 
-function loadReference(reference, page, cache) {
+function loadReference(reference, page, cache, directory = codeRoot) {
   const key = reference.path.replaceAll('\\', '/');
-  const absolute = resolve(codeRoot, key);
-  const fromCode = relative(codeRoot, absolute);
+  const absolute = resolve(directory, key);
+  const fromCode = relative(directory, absolute);
   if (isAbsolute(fromCode) || fromCode.startsWith('..' + sep) || extname(absolute) !== '.cs') {
     throw new Error(`${page.file}:${reference.line} の C# 参照が不正です: ${reference.path}`);
   }
@@ -158,12 +135,8 @@ function reportEntry(page, track, source, concept, status, line, match) {
   };
 }
 
-function scanLesson(page, track, registry, positions, cache) {
-  const applicable = registry.flatMap((concept) => {
-    const result = conceptStatus(concept, page.slug, track, positions);
-    return result ? [{ concept, result }] : [];
-  });
-  const code = [...page.code, ...page.references.map((reference) => loadReference(reference, page, cache))];
+function scanLesson(page, track, applicable, cache, directory) {
+  const code = [...page.code, ...page.references.map((reference) => loadReference(reference, page, cache, directory))];
   const findings = new Map();
   const prose = new Map();
   for (const source of code) {
@@ -203,6 +176,18 @@ function scanLesson(page, track, registry, positions, cache) {
   };
 }
 
+/** Read the same code sources and prose as the checker, for concepts already taught. */
+export function usedConcepts(page, track, registry, cache, projectRoot = root) {
+  if (!registry.length) return new Set();
+  const scan = scanLesson(page, track, registry.map((concept) => ({ concept, result: {} })),
+    cache, join(projectRoot, 'code'));
+  const inline = new Set(page.code.filter(({ kind }) => kind === 'inline').map(({ text }) => text));
+  return new Set([
+    ...[...scan.findings, ...scan.prose].map((entry) => entry.concept),
+    ...registry.filter(({ peek }) => peek?.some((value) => inline.has(value))).map(({ id }) => id),
+  ]);
+}
+
 function tally(findings) {
   return {
     early: findings.filter(({ status }) => status === 'early').length,
@@ -220,7 +205,11 @@ export function checkLessons(ordered, registry = concepts) {
   const pages = [];
   for (const [track, lessons] of Object.entries(ordered)) {
     for (const page of lessons) {
-      const scan = scanLesson(page, track, registry, positions, cache);
+      const applicable = registry.flatMap((concept) => {
+        const result = conceptStatus(concept, page.slug, track, positions);
+        return result ? [{ concept, result }] : [];
+      });
+      const scan = scanLesson(page, track, applicable, cache);
       findings.push(...scan.findings);
       prose.push(...scan.prose);
       pages.push({

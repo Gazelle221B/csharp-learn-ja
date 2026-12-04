@@ -7,6 +7,7 @@ import { CONNECTION_ERROR, errorMessage } from './errors';
 import { getSelectedText, readPageContext } from './page-context';
 import { listModels, sendMessage, type AIMessage } from './provider';
 import { DEFAULT_MAX_TOKENS, deleteSavedKey, loadSettings, requiresKey, sameConnection, saveSettings } from './settings';
+import { isSiteURL } from '../return-model.mjs';
 import markup from './panel.html?raw';
 import css from './panel.css?inline';
 
@@ -39,7 +40,12 @@ function renderMarkdown(element: HTMLElement, text: string, key: string) {
   for (const image of template.content.querySelectorAll('img')) image.replaceWith(image.alt);
   for (const link of template.content.querySelectorAll('a')) {
     if (key && hideKey(link.getAttribute('href') ?? '', key) !== link.getAttribute('href')) link.removeAttribute('href');
-    link.target = '_blank';
+    const href = link.getAttribute('href') ?? '';
+    if (!href.trim()) continue;
+    const destination = URL.canParse(href, location.href) ? new URL(href, location.href) : undefined;
+    const internal = destination && isSiteURL(destination.href, new URL(import.meta.env.BASE_URL, location.origin).href);
+    link.target = internal ? '_self' : '_blank';
+    if (internal) link.dataset.navDetour = '';
     link.rel = 'noopener noreferrer';
   }
   element.replaceChildren(template.content);

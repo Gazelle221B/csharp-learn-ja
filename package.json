@@ -17,8 +17,10 @@
     "verify:browser": "node tools/verify-browser.mjs",
     "verify:progress": "node tools/verify-progress.mjs",
     "verify:ai": "node tools/verify-ai.mjs",
+    "verify:nav": "node tools/verify-nav.mjs",
     "viz:dev": "vite --config viz-dev/vite.config.ts",
-    "viz:check": "node viz-dev/check.mjs"
+    "viz:check": "node viz-dev/check.mjs",
+    "check:anchors": "node tools/check-anchors.cjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
@@ -38,6 +40,7 @@
     "@astrojs/check": "^0.9.12",
     "@mdx-js/mdx": "^3.1.1",
     "@types/three": "~0.174.0",
+    "github-slugger": "^2.0.0",
     "playwright": "^1.65.2",
     "remark-frontmatter": "^5.0.0",
     "typescript": "~5.9.3",

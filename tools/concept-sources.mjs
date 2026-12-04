@@ -7,9 +7,17 @@ const processor = createProcessor({ remarkPlugins: [remarkFrontmatter] });
 export function parseLesson(source, file) {
   const tree = processor.parse(source);
   const lesson = {
-    title: '', order: Number.MAX_SAFE_INTEGER, code: [], prose: [], references: [], quizCount: 0, quizQuestions: 0,
+    title: '', draft: false, order: Number.MAX_SAFE_INTEGER, code: [], prose: [], references: [], headings: [],
+    quizCount: 0, quizQuestions: 0,
   };
   const definitions = new Map();
+
+  function headingText(node) {
+    // Headings such as `List&lt;T&gt;` render as `List<T>`, which is also what Starlight slugs.
+    const text = ['text', 'inlineCode', 'mdxTextExpression'].includes(node.type)
+      ? node.value : (node.children ?? []).map(headingText).join('');
+    return text.replace(/&(lt|gt|amp|quot|#39);/g, (_, name) => ({ lt: '<', gt: '>', amp: '&', quot: '"', '#39': "'" })[name]);
+  }
 
   function fail(node, message) {
     const line = node.position?.start.line ?? node.loc?.start.line ?? 1;
@@ -122,6 +130,7 @@ export function parseLesson(source, file) {
 
   function visit(node, link) {
     if (node.type === 'yaml') {
+      lesson.draft = /^draft:\s*true\s*(?:#.*)?$/m.test(node.value);
       const title = node.value.match(/^title:\s*(.+)$/m)?.[1];
       if (title) lesson.title = title.trim().replace(/^(['"])(.*)\1$/, '$2');
       const sidebar = node.value.match(/^sidebar:\s*\r?\n((?:[ \t]+[^\n]*(?:\n|$))*)/m)?.[1];
@@ -130,6 +139,7 @@ export function parseLesson(source, file) {
       return;
     }
     if (node.type === 'mdxjsEsm' || node.type === 'definition') return;
+    if (node.type === 'heading') lesson.headings.push(headingText(node));
     if (node.type === 'code') {
       if (/^(?:csharp|cs|c#)$/i.test(node.lang ?? '')) {
         lesson.code.push(entry(node.value, node.position.start.line + 1, 'fence'));

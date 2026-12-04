@@ -17,7 +17,7 @@ interface TextTree {
   hidden?: boolean;
 }
 
-const excluded = '[data-ai-exclude],template,script,style,button,input,textarea,select,learn-code,cs-learn-viz,footer,.not-content,.sr-only,[data-explanation],[data-quiz-status],[data-quiz-summary],[data-question-number],[data-quiz-complete]';
+const excluded = '[data-ai-exclude],template,script,style,button:not([data-nav-recap]),.nav-recap-mark,input,textarea,select,learn-code,cs-learn-viz,footer,.not-content,.sr-only,[data-explanation],[data-quiz-status],[data-quiz-summary],[data-question-number],[data-quiz-complete]';
 const blockTags = new Set(['P', 'DIV', 'SECTION', 'LI', 'UL', 'OL', 'PRE', 'H1', 'H2', 'H3', 'H4', 'TABLE', 'TR', 'BR', 'FIELDSET', 'LEGEND']);
 
 function isHidden(element: HTMLElement) {

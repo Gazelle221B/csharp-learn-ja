@@ -4,7 +4,8 @@ import { referencesHeading } from './referencesRouteData';
 import Checkpoint from './Checkpoint.astro';
 import { getProgressColumns } from '../lib/progress-pages';
 import { getCollection } from 'astro:content';
-import { learnedTitles } from '../lib/ai/reading-order.mjs';
+import { learnedTitles } from '../lib/reading-order.mjs';
+import { getNavigationData, priorConceptNames } from '../../tools/navigation-data.mjs';
 
 const { entry } = Astro.locals.starlightRoute;
 const { id, data: { references } } = entry;
@@ -16,7 +17,8 @@ const aiPage = {
   title: entry.data.title,
   description: entry.data.description ?? '',
   objectives: entry.data.module?.objectives ?? [],
-  learnedTitles: learnedTitles(await getCollection('docs'), entry.id),
+  learnedTitles: learnedTitles(await getCollection('docs', ({ data }) => !data.draft || import.meta.env.DEV), entry.id),
+  concepts: priorConceptNames(getNavigationData().byPage.get(entry.id)?.prior ?? []),
 };
 ---
 
@@ -40,6 +42,10 @@ const aiPage = {
     </section>
   )}
 </DefaultMarkdownContent>
+
+<script>
+  import '../lib/recap-card';
+</script>
 
 <style>
   .external-link {

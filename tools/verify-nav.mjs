@@ -1,0 +1,498 @@
+import assert from 'node:assert/strict';
+import { access, mkdir, readFile, readdir } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { chromium } from 'playwright';
+import { conceptRecaps } from '../src/data/concept-recaps.mjs';
+import { startStaticServer } from './static-server.mjs';
+
+const shots = process.env.NAV_SCREENSHOTS_DIR || path.join(os.tmpdir(), 'csharp-learn-shots-nav');
+const dist = new URL('../dist/', import.meta.url);
+let passed = 0;
+let imageCount = 0;
+
+async function check(name, run) {
+  await run();
+  passed++;
+  console.log(`成功 ${name}`);
+}
+
+async function screenshot(page, name) {
+  await noOverflow(page, name);
+  await page.screenshot({ path: path.join(shots, `${name}.png`), animations: 'disabled' });
+  imageCount++;
+}
+
+async function noOverflow(page, description) {
+  const dimensions = await page.evaluate(() => ({
+    scroll: document.documentElement.scrollWidth,
+    client: document.documentElement.clientWidth,
+  }));
+  assert.ok(dimensions.scroll <= dimensions.client + 1,
+    `${description}: horizontal overflow ${dimensions.scroll} > ${dimensions.client}`);
+}
+
+async function noTicket(page) {
+  assert.equal(await page.locator('[data-return-ticket]:visible').count(), 0);
+}
+
+async function position(page) {
+  return page.evaluate(() => {
+    const headings = [...document.querySelectorAll('main h1[id], main h2[id], main h3[id], main h4[id]')];
+    const heading = headings.filter((item) => item.getBoundingClientRect().top <= 1).at(-1);
+    return { y: window.scrollY, heading: heading?.id, offset: heading?.getBoundingClientRect().top };
+  });
+}
+
+async function returnTo(page, url, saved) {
+  await page.locator('[data-return-link]').click();
+  await page.waitForURL((current) => current.pathname === new URL(url).pathname);
+  await page.locator('[data-return-marker]').waitFor({ state: 'visible' });
+  await page.waitForFunction(({ heading, offset, y }) => {
+    const target = heading && document.getElementById(heading);
+    return Math.abs((target ? target.getBoundingClientRect().top : window.scrollY) - (target ? offset : y)) < 8;
+  }, saved);
+}
+
+async function findFixture(page, site) {
+  const files = await readdir(dist, { recursive: true });
+  const candidates = [];
+  for (const file of files.filter((file) => file.endsWith('index.html'))) {
+    const html = await readFile(new URL(file.replaceAll('\\', '/'), dist), 'utf8');
+    if (html.includes('data-nav-recap')) candidates.push(file.replaceAll('\\', '/').replace(/index\.html$/, ''));
+  }
+  for (const candidate of candidates) {
+    await page.goto(site.url + candidate, { waitUntil: 'networkidle' });
+    const links = await page.locator('[data-nav-recap]').evaluateAll((buttons) => buttons.map((button) => {
+      const card = document.getElementById(button.getAttribute('popovertarget'));
+      return { trigger: button.getAttribute('popovertarget'), href: card?.querySelector('a[href]')?.href };
+    }));
+    for (const link of links) {
+      if (!link.href) continue;
+      const destination = new URL(link.href).pathname.slice(new URL(site.url).pathname.length);
+      try {
+        const html = await readFile(new URL(`${destination.replace(/\/$/, '')}/index.html`, dist), 'utf8');
+        if (html.includes('data-nav-stumble')) return { url: site.url + candidate, ...link };
+      } catch {
+        // Another card may link to a page with prerequisites for the two-level test.
+      }
+    }
+  }
+  throw new Error('A real recap card linking to a lesson with earlier concepts is required.');
+}
+
+async function runViewport(browser, site, fixture, width, theme) {
+  const prefix = `${width}-${theme}`;
+  const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: theme, reducedMotion: 'reduce' });
+  await context.addInitScript((theme) => localStorage.setItem('starlight-theme', theme), theme);
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const trigger = () => page.locator(`[data-nav-recap][popovertarget="${fixture.trigger}"]`);
+  const card = () => page.locator(`[data-nav-card][id="${fixture.trigger}"]`);
+  const reset = async () => {
+    await page.goto(fixture.url, { waitUntil: 'networkidle' });
+    await page.evaluate(() => sessionStorage.clear());
+    await page.reload({ waitUntil: 'networkidle' });
+  };
+  try {
+    await reset();
+    await check(`${prefix} the inline recap has a 48 × 48 hit area and focuses the teaching link first`, async () => {
+      await noTicket(page);
+      await trigger().evaluate((button) => button.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      const hit = await trigger().evaluate((button) => {
+        const box = button.getBoundingClientRect();
+        const target = getComputedStyle(button, '::before');
+        const x = box.left + box.width / 2;
+        const y = box.top + box.height / 2;
+        const corners = [-23, 23].flatMap((dx) => [-23, 23].map((dy) => [x + dx, y + dy]));
+        return {
+          x, y: y + 23, boxHeight: box.height, display: getComputedStyle(button).display,
+          width: parseFloat(target.width), height: parseFloat(target.height),
+          hits: corners.every(([x, y]) => button.contains(document.elementFromPoint(x, y))),
+        };
+      });
+      assert.match(hit.display, /^inline(?:-block)?$/);
+      assert.ok(hit.boxHeight < 48 && hit.width >= 48 && hit.height >= 48 && hit.hits,
+        `Expected an inline word and a separate 48 × 48 hit area, got ${JSON.stringify(hit)}`);
+      await page.mouse.click(hit.x, hit.y);
+      await card().waitFor({ state: 'visible' });
+      assert.equal(await card().getAttribute('role'), 'dialog');
+      assert.ok(await card().getAttribute('aria-label') || await card().getAttribute('aria-labelledby'));
+      await page.waitForFunction((id) => document.getElementById(id)?.querySelector('a[href]') === document.activeElement, fixture.trigger);
+      await page.keyboard.press('Tab');
+      assert.equal(await card().getByRole('button', { name: '閉じる', exact: true }).evaluate((button) => document.activeElement === button), true);
+      await page.keyboard.press('Shift+Tab');
+      assert.equal(await card().locator('a[href]').evaluate((link) => document.activeElement === link), true);
+      const box = await card().boundingBox();
+      assert.ok(box && box.x >= -1 && box.y >= -1 && box.x + box.width <= width + 1 && box.y + box.height <= 901);
+      if (width < 600) assert.ok(box.y + box.height >= 898, 'Mobile recap should touch the bottom edge');
+      await screenshot(page, `${prefix}-card`);
+    });
+    await check(`${prefix} Escape closes the recap and restores trigger focus`, async () => {
+      await page.keyboard.press('Escape');
+      await card().waitFor({ state: 'hidden' });
+      await page.waitForFunction((id) => document.activeElement?.getAttribute('popovertarget') === id, fixture.trigger);
+      assert.equal(await trigger().evaluate((button) => document.activeElement === button), true);
+    });
+    await check(`${prefix} the labelled close button restores trigger focus`, async () => {
+      await trigger().click();
+      await card().getByRole('button', { name: '閉じる', exact: true }).click();
+      await card().waitFor({ state: 'hidden' });
+      await page.waitForFunction((id) => document.activeElement?.getAttribute('popovertarget') === id, fixture.trigger);
+      assert.equal(await trigger().evaluate((button) => document.activeElement === button), true);
+    });
+    await page.evaluate(() => {
+      const controls = document.createElement('div');
+      controls.id = 'nav-test-focus';
+      controls.style.cssText = 'position:fixed;top:70px;left:20px;z-index:9999;background:var(--sl-color-bg)';
+      controls.innerHTML = '<span>outside text</span><br><a href="#">outside link</a><br><input aria-label="outside input">';
+      controls.querySelector('a').addEventListener('click', (event) => event.preventDefault());
+      document.body.append(controls);
+    });
+    await check(`${prefix} clicking outside text closes the recap and returns focus`, async () => {
+      await trigger().click();
+      await card().waitFor({ state: 'visible' });
+      await page.locator('#nav-test-focus span').click();
+      await card().waitFor({ state: 'hidden' });
+      await page.waitForFunction((id) => document.activeElement?.getAttribute('popovertarget') === id, fixture.trigger);
+    });
+    await check(`${prefix} clicking an outside link or input keeps its focus`, async () => {
+      for (const selector of ['a', 'input']) {
+        await trigger().click();
+        await card().waitFor({ state: 'visible' });
+        const control = page.locator(`#nav-test-focus ${selector}`);
+        await card().evaluate((element) => {
+          delete element.dataset.testClosed;
+          function onToggle(event) {
+            if (event.newState !== 'closed') return;
+            element.dataset.testClosed = '';
+            element.removeEventListener('toggle', onToggle);
+          }
+          element.addEventListener('toggle', onToggle);
+        });
+        await control.click();
+        await card().and(page.locator('[data-test-closed]')).waitFor({ state: 'attached' });
+        assert.equal(await control.evaluate((element) => document.activeElement === element), true);
+      }
+      await trigger().click();
+      await card().waitFor({ state: 'visible' });
+      // Focus without scrolling: on wide screens a scroll that hides the word also closes its card.
+      await page.locator('#nav-test-focus input').evaluate((input) => input.focus({ preventScroll: true }));
+      await page.keyboard.press('Escape');
+      await card().waitFor({ state: 'hidden' });
+      assert.equal(await trigger().evaluate((button) => document.activeElement === button), true);
+      await page.locator('#nav-test-focus').evaluate((element) => element.remove());
+    });
+    if (width >= 600) await check(`${prefix} the desktop card flips above the word and follows scrolling`, async () => {
+      // The fixture word can sit near the end of the page; leave room to scroll past it.
+      await page.evaluate(() => { document.body.style.paddingBottom = '100vh'; });
+      await trigger().evaluate((button) => window.scrollBy(0, button.getBoundingClientRect().bottom - (innerHeight - 60)));
+      await trigger().click();
+      await page.waitForFunction((id) => document.getElementById(id).style.top !== '', fixture.trigger);
+      const anchor = await trigger().boundingBox();
+      const box = await card().boundingBox();
+      assert.ok(box && anchor && box.y + box.height <= anchor.y - 7, 'The card should sit above the word');
+      await page.evaluate(() => window.scrollBy(0, 45));
+      // Compare against the word, not the first measurement: the card can settle after it opens.
+      await page.waitForFunction(({ id, before }) => {
+        const word = document.querySelector(`[popovertarget="${id}"]`).getBoundingClientRect();
+        const card = document.getElementById(id).getBoundingClientRect();
+        return word.top < before - 35 && card.bottom <= word.top - 7 && card.bottom >= word.top - 16;
+      }, { id: fixture.trigger, before: anchor.y });
+      const movedAnchor = await trigger().boundingBox();
+      const moved = await card().boundingBox();
+      assert.ok(moved && movedAnchor && moved.y + moved.height <= movedAnchor.y - 7, 'The scrolled card should still clear the word');
+      await page.keyboard.press('Escape');
+    });
+    let original;
+    await check(`${prefix} a teaching link creates a return ticket without covering AI`, async () => {
+      await trigger().click();
+      original = await position(page);
+      await card().locator('a[href]').click();
+      await page.waitForURL(fixture.href);
+      await page.locator('[data-return-ticket]').waitFor({ state: 'visible' });
+      const ticket = await page.locator('[data-return-ticket]').boundingBox();
+      const ai = await page.locator('[data-ai-launcher]').boundingBox();
+      assert.ok(ticket && ai && ticket.height >= 48);
+      assert.ok(ticket.x + ticket.width <= ai.x || ai.x + ai.width <= ticket.x || ticket.y + ticket.height <= ai.y || ai.y + ai.height <= ticket.y,
+        'Return ticket overlaps AI launcher');
+      assert.match(await page.locator('[data-return-link]').innerText(), /続きに戻る/);
+      assert.ok(await page.locator('[data-return-label]').evaluate((label) => {
+        const caption = label.previousElementSibling;
+        return label.textContent.trim().length > 0 && label.getBoundingClientRect().top >= caption.getBoundingClientRect().bottom - 1;
+      }), 'The destination title should have its own line');
+      await screenshot(page, `${prefix}-return-ticket`);
+    });
+    await check(`${prefix} return restores the original heading and offset`, async () => {
+      await returnTo(page, fixture.url, original);
+      await noTicket(page);
+    });
+    await check(`${prefix} two detours return through both saved reading positions`, async () => {
+      await trigger().click();
+      const firstPosition = await position(page);
+      await card().locator('a[href]').click();
+      await page.waitForURL(fixture.href);
+      const secondUrl = page.url();
+      const stumble = page.locator('[data-nav-stumble]');
+      await stumble.locator('summary').click();
+      const next = stumble.locator('a[href]').filter({ hasNotText: /^$/ }).first();
+      const target = await next.getAttribute('href');
+      assert.ok(target);
+      const secondPosition = await position(page);
+      await next.click();
+      await page.waitForURL(new URL(target, secondUrl).href);
+      assert.match(await page.locator('[data-return-ticket]').innerText(), /ほかに\s*1\s*つ/);
+      assert.ok(await page.locator('[data-return-count]').evaluate((count) => {
+        const caption = count.previousElementSibling.getBoundingClientRect();
+        return count.getBoundingClientRect().top < caption.bottom;
+      }), 'The other-ticket count should be on the caption line');
+      await returnTo(page, secondUrl, secondPosition);
+      await page.locator('[data-return-marker]').waitFor({ state: 'hidden' });
+      await returnTo(page, fixture.url, firstPosition);
+      await noTicket(page);
+    });
+    await check(`${prefix} stumbled concepts are collapsed inside the summary`, async () => {
+      await page.goto(fixture.url, { waitUntil: 'networkidle' });
+      const stumble = page.locator('[data-nav-stumble]');
+      assert.equal(await stumble.getAttribute('open'), null);
+      assert.equal(await stumble.evaluate((element) => !!element.closest('.tldr')), true);
+      const links = stumble.locator('a');
+      assert.ok(await links.count() > 0 && await links.count() <= 8);
+      await stumble.locator('summary').click();
+      assert.equal(await links.evaluateAll((anchors) => {
+        const gaps = anchors.slice(1).map((link, index) => link.getBoundingClientRect().top - anchors[index].getBoundingClientRect().bottom);
+        return gaps.every((gap) => Math.abs(gap - gaps[0]) < 1) && anchors.every((link) => {
+          const [name, location] = link.children;
+          return name && location && link.getBoundingClientRect().height >= 48
+            && location.getBoundingClientRect().top >= name.getBoundingClientRect().bottom - 1
+            && parseFloat(getComputedStyle(location).fontSize) < parseFloat(getComputedStyle(name).fontSize);
+        });
+      }), true);
+      await stumble.scrollIntoViewIfNeeded();
+      await screenshot(page, `${prefix}-stumble`);
+    });
+    await check(`${prefix} next-page navigation does not create a return ticket`, async () => {
+      await reset();
+      const next = page.locator('a[rel="next"]').first();
+      await next.click();
+      await page.waitForLoadState('networkidle');
+      await noTicket(page);
+    });
+    await check(`${prefix} sidebar navigation does not create a return ticket`, async () => {
+      await reset();
+      if (width < 800) await page.locator('starlight-menu-button button').click();
+      const link = page.locator('#starlight__sidebar a[href$="/get-started/01-what-is-csharp/"]').first();
+      await link.click();
+      await page.waitForLoadState('networkidle');
+      await noTicket(page);
+    });
+    await check(`${prefix} a map place creates a return ticket`, async () => {
+      await reset();
+      await page.goto(`${site.url}get-started/05-strings/`, { waitUntil: 'networkidle' });
+      await page.locator('[data-map-open]').first().click();
+      const target = page.locator('dialog[data-map-dialog] a[data-map-pages]').first();
+      await target.waitFor({ state: 'visible' });
+      const href = await target.getAttribute('href');
+      await target.click();
+      await page.waitForURL(new URL(href, site.url).href);
+      await page.locator('[data-return-ticket]').waitFor({ state: 'visible' });
+      assert.match(await page.locator('[data-return-link]').innerText(), /文字列/);
+    });
+    await check(`${prefix} a real search result creates a return ticket`, async () => {
+      await reset();
+      await page.locator('site-search button[data-open-modal]').click();
+      await page.locator('.pagefind-ui__search-input').fill('変数');
+      const result = page.locator('.pagefind-ui__result-link').first();
+      await result.waitFor({ state: 'visible' });
+      const href = await result.getAttribute('href');
+      await result.click();
+      await page.waitForURL(new URL(href, site.url).href);
+      await page.locator('[data-return-ticket]').waitFor({ state: 'visible' });
+    });
+    await check(`${prefix} returning normally discards the matching ticket`, async () => {
+      await reset();
+      await trigger().click();
+      await card().locator('a[href]').click();
+      await page.waitForURL(fixture.href);
+      await page.goto(fixture.url, { waitUntil: 'networkidle' });
+      await noTicket(page);
+    });
+    await check(`${prefix} browser Back preserves normal navigation and clears the matching ticket`, async () => {
+      await reset();
+      await trigger().click();
+      await card().locator('a[href]').click();
+      await page.waitForURL(fixture.href);
+      await page.goBack({ waitUntil: 'networkidle' });
+      assert.equal(new URL(page.url()).pathname, new URL(fixture.url).pathname);
+      await noTicket(page);
+    });
+    await check(`${prefix} dismiss discards one ticket`, async () => {
+      await reset();
+      await trigger().click();
+      await card().locator('a[href]').click();
+      await page.waitForURL(fixture.href);
+      await page.getByRole('button', { name: '戻る札を消す', exact: true }).click();
+      await noTicket(page);
+    });
+    await page.goto(`${site.url}glossary/`, { waitUntil: 'networkidle' });
+    await check(`${prefix} the glossary contains all concepts with progress labels`, async () => {
+      assert.equal(await page.locator('[data-glossary-entry]').count(), 154);
+      assert.equal(await page.locator('[data-glossary-entry]#foreach').count(), 1);
+      assert.match(await page.locator('[data-glossary-entry]#console-write-line').innerText(), /まだ/);
+      const sidebar = page.locator('#starlight__sidebar a[href$="/glossary/"]').first();
+      assert.equal(await sidebar.evaluate((element) => {
+        const map = document.querySelector('#starlight__sidebar a[href$="/map/"]');
+        const about = document.querySelector('#starlight__sidebar a[href$="/about/"]');
+        return !!map && !!about && !!(map.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING)
+          && !!(element.compareDocumentPosition(about) & Node.DOCUMENT_POSITION_FOLLOWING);
+      }), true);
+      await screenshot(page, `${prefix}-glossary`);
+    });
+    await check(`${prefix} glossary filtering matches concepts and clears without navigation`, async () => {
+      const filter = page.locator('[data-glossary-filter]');
+      await filter.fill('Console.WriteLine');
+      await page.waitForFunction(() => document.querySelectorAll('[data-glossary-entry]:not([hidden])').length < 154);
+      assert.equal(await page.locator('[data-glossary-entry]#console-write-line').isVisible(), true);
+      assert.equal(await page.locator('[data-glossary-entry]#foreach').isVisible(), false);
+      await filter.fill('該当しない用語の確認用文字列');
+      assert.equal(await page.locator('[data-glossary-entry]:visible').count(), 0);
+      await filter.fill('');
+      assert.equal(await page.locator('[data-glossary-entry]:not([hidden])').count(), 154);
+    });
+    await check(`${prefix} glossary responds to saved learning progress`, async () => {
+      await page.evaluate(() => {
+        localStorage.setItem('cslearn:v1', JSON.stringify({ modules: { 'get-started/01-what-is-csharp': true } }));
+        window.dispatchEvent(new Event('cslearn:progress'));
+      });
+      await page.waitForFunction(() => document.getElementById('console-write-line')?.textContent?.includes('✓ 学んだ'));
+      assert.match(await page.locator('#foreach[data-glossary-entry]').innerText(), /まだ/);
+    });
+    await check(`${prefix} glossary filtering searches terms`, async () => {
+      await page.locator('[data-glossary-filter]').fill('.NET SDK');
+      assert.equal(await page.locator('#runtime[data-glossary-entry]').isVisible(), true);
+      assert.equal(await page.locator('#arrays[data-glossary-entry]').isVisible(), false);
+    });
+    await check(`${prefix} glossary filtering searches the recap sentence`, async () => {
+      await page.locator('[data-glossary-filter]').fill(conceptRecaps.variables.recap);
+      assert.equal(await page.locator('#variables[data-glossary-entry]').isVisible(), true);
+      assert.equal(await page.locator('#runtime[data-glossary-entry]').isVisible(), false);
+    });
+    await check(`${prefix} a glossary teaching link creates a return ticket`, async () => {
+      await page.locator('[data-glossary-filter]').fill('');
+      const target = page.locator('#console-write-line[data-glossary-entry] a').first();
+      const href = await target.getAttribute('href');
+      await target.click();
+      await page.waitForURL(new URL(href, site.url).href);
+      await page.locator('[data-return-ticket]').waitFor({ state: 'visible' });
+      assert.match(await page.locator('[data-return-link]').innerText(), /用語集/);
+    });
+    await check(`${prefix} rendered navigation reports no browser errors`, async () => assert.deepEqual(errors, []));
+  } finally {
+    await context.close();
+  }
+}
+
+async function runFallbacks(browser, site, fixture) {
+  const plain = await browser.newContext({ javaScriptEnabled: false });
+  try {
+    const page = await plain.newPage();
+    await check('the glossary keeps all concepts readable without JavaScript', async () => {
+      await page.goto(`${site.url}glossary/`);
+      assert.equal(await page.locator('[data-glossary-entry]').count(), 154);
+      assert.equal(await page.locator('[data-glossary-entry][hidden]').count(), 0);
+      await noOverflow(page, 'glossary without JavaScript');
+    });
+  } finally {
+    await plain.close();
+  }
+  const recoverable = await browser.newContext();
+  try {
+    const page = await recoverable.newPage();
+    await check('corrupt storage recovers and a detour saves its source without a fragment', async () => {
+      await page.goto(fixture.url, { waitUntil: 'networkidle' });
+      await page.evaluate(() => sessionStorage.setItem('cslearn:return', '{broken'));
+      await page.reload({ waitUntil: 'networkidle' });
+      await noTicket(page);
+      assert.deepEqual(await page.evaluate(() => JSON.parse(sessionStorage.getItem('cslearn:return'))), { stack: [] });
+      await page.evaluate(() => {
+        sessionStorage.setItem('cslearn:return', '{broken again');
+        history.replaceState(null, '', '#reading-position');
+      });
+      await page.locator(`[data-nav-recap][popovertarget="${fixture.trigger}"]`).click();
+      await page.locator(`[data-nav-card][id="${fixture.trigger}"] a[href]`).click();
+      await page.waitForURL(fixture.href);
+      await page.locator('[data-return-ticket]').waitFor({ state: 'visible' });
+      assert.equal(await page.locator('[data-return-link]').getAttribute('href'), fixture.url);
+      assert.deepEqual(await page.evaluate(() => JSON.parse(sessionStorage.getItem('cslearn:return')).stack.map(({ url }) => url)),
+        [fixture.url]);
+    });
+    await check('both ticket controls act on the latest stored stack', async () => {
+      const updated = `${site.url}glossary/`;
+      const added = `${site.url}map/`;
+      await page.evaluate(({ updated, added }) => {
+        const location = (url, title) => ({ url, title, heading: '', offset: 0, ratio: 0 });
+        sessionStorage.setItem('cslearn:return', JSON.stringify({ stack: [location(updated, '用語集'), location(added, '知識マップ')] }));
+      }, { updated, added });
+      await page.locator('[data-return-dismiss]').click();
+      assert.equal(await page.locator('[data-return-link]').getAttribute('href'), updated);
+      await page.evaluate((url) => {
+        const { stack } = JSON.parse(sessionStorage.getItem('cslearn:return'));
+        stack.push({ url, title: '知識マップ', heading: '', offset: 0, ratio: 0 });
+        sessionStorage.setItem('cslearn:return', JSON.stringify({ stack }));
+      }, added);
+      await page.locator('[data-return-link]').click();
+      await page.waitForURL(added);
+      await page.locator('[data-return-marker]').waitFor({ state: 'visible' });
+      assert.equal(await page.locator('[data-return-link]').getAttribute('href'), updated);
+    });
+  } finally {
+    await recoverable.close();
+  }
+  const unavailable = await browser.newContext();
+  await unavailable.addInitScript(() => {
+    Object.defineProperty(window, 'sessionStorage', { configurable: true, get() { throw new DOMException('Storage unavailable', 'SecurityError'); } });
+  });
+  try {
+    const page = await unavailable.newPage();
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await check('unavailable session storage preserves teaching links without a ticket', async () => {
+      await page.goto(fixture.url, { waitUntil: 'networkidle' });
+      await page.locator(`[data-nav-recap][popovertarget="${fixture.trigger}"]`).click();
+      await page.locator(`[data-nav-card][id="${fixture.trigger}"] a[href]`).click();
+      await page.waitForURL(fixture.href);
+      await noTicket(page);
+      assert.deepEqual(errors, []);
+    });
+  } finally {
+    await unavailable.close();
+  }
+}
+
+async function main() {
+  await access(new URL('index.html', dist));
+  await mkdir(shots, { recursive: true });
+  const site = await startStaticServer();
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage();
+    const fixture = await findFixture(page, site);
+    await page.close();
+    console.log(`教材 ${fixture.url} → ${fixture.href}`);
+    for (const width of [375, 1280]) {
+      for (const theme of ['dark', 'light']) await runViewport(browser, site, fixture, width, theme);
+    }
+    await runFallbacks(browser, site, fixture);
+    console.log(`\n結果 ${passed} 成功 / 0 失敗 / スクリーンショット ${imageCount} 枚`);
+    console.log(`保存先 ${shots}`);
+  } finally {
+    await browser.close();
+    await site.close();
+  }
+}
+
+main().catch((error) => {
+  console.error(`ナビゲーション検証に失敗しました (${passed} 成功後)。`, error);
+  process.exitCode = 1;
+});

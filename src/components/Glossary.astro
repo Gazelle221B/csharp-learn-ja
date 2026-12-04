@@ -1,0 +1,138 @@
+---
+import { getNavigationData, teachingHref, teachingLocation } from '../../tools/navigation-data.mjs';
+import { conceptRecaps } from '../data/concept-recaps.mjs';
+import { getProgressColumns } from '../lib/progress-pages';
+
+const { regions } = getNavigationData();
+const columns = await getProgressColumns();
+const pagesById = new Map(Object.values(columns).flat().map((page) => [page.id, page]));
+const trackLabels = { path: '学習パス', course: 'コース', unity: 'Unity' };
+---
+
+<div class="glossary">
+  <label class="glossary-filter" hidden>
+    用語を絞り込む
+    <input type="search" data-glossary-filter />
+  </label>
+  <p>「まだ」の用語は、先に読んでおく必要はありません。</p>
+  <p data-glossary-empty role="status" hidden>当てはまる用語が見つかりません。</p>
+  {regions.map(({ id, label, entries }) => (
+    <section class="glossary-region" data-glossary-region aria-labelledby={`glossary-${id}`}>
+      <h2 id={`glossary-${id}`}>{label}</h2>
+      {entries.map(({ concept, pages }) => {
+        const recap = conceptRecaps[concept.id];
+        return (
+          <article id={concept.id} data-glossary-entry data-glossary-search={[concept.name, ...(concept.terms ?? []), recap?.recap].filter(Boolean).join(' ')}>
+            <h3 id={`glossary-term-${concept.id}`}>{concept.name}</h3>
+            <span class="glossary-status" data-glossary-status>まだ</span>
+            {recap?.recap && <p>{recap.recap}</p>}
+            {recap?.example && <pre><code>{recap.example}</code></pre>}
+            <ul>
+              {pages.map((page) => (
+                <li>
+                  <a href={teachingHref(page, import.meta.env.BASE_URL)} data-glossary-page={page.slug} data-glossary-problem={pagesById.get(page.slug)?.key}>
+                    {trackLabels[page.track]} — {teachingLocation(page)}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </article>
+        );
+      })}
+    </section>
+  ))}
+</div>
+
+<script>
+  import { isComplete } from '../lib/progress-model.mjs';
+  import { onProgressChange, readProgress } from '../lib/progress';
+
+  const filter = document.querySelector<HTMLInputElement>('[data-glossary-filter]');
+  if (filter) {
+    const regions = Array.from(document.querySelectorAll<HTMLElement>('[data-glossary-region]'), (region) => ({
+      region,
+      entries: Array.from(region.querySelectorAll<HTMLElement>('[data-glossary-entry]'), (entry) => ({
+        entry,
+        search: (entry.dataset.glossarySearch ?? '').normalize('NFKC').toLowerCase(),
+        status: entry.querySelector<HTMLElement>('[data-glossary-status]')!,
+        pages: Array.from(entry.querySelectorAll<HTMLElement>('[data-glossary-page]'), (link) => ({
+          id: link.dataset.glossaryPage!,
+          key: link.dataset.glossaryProblem,
+        })),
+      })),
+    }));
+    const empty = document.querySelector<HTMLElement>('[data-glossary-empty]')!;
+    const applyFilter = () => {
+      const query = filter.value.normalize('NFKC').trim().toLowerCase();
+      for (const { region, entries } of regions) {
+        for (const { entry, search } of entries) entry.hidden = !search.includes(query);
+        region.hidden = entries.every(({ entry }) => entry.hidden);
+      }
+      empty.hidden = regions.some(({ region }) => !region.hidden);
+    };
+    const updateProgress = () => {
+      const progress = readProgress();
+      for (const { entries } of regions) {
+        for (const { pages, status } of entries) {
+          status.textContent = pages.some((page) => isComplete(page, progress)) ? '✓ 学んだ' : 'まだ';
+        }
+      }
+    };
+    filter.closest('label')!.hidden = false;
+    applyFilter();
+    updateProgress();
+    filter.addEventListener('input', applyFilter);
+    onProgressChange(updateProgress);
+    window.addEventListener('pageshow', () => {
+      applyFilter();
+      updateProgress();
+    });
+  }
+</script>
+
+<style>
+  .glossary-filter {
+    display: grid;
+    gap: .25rem;
+    max-inline-size: 28rem;
+  }
+  .glossary [hidden] {
+    display: none;
+  }
+  input {
+    inline-size: 100%;
+    min-block-size: 48px;
+    padding: .5rem;
+    color: var(--sl-color-white);
+    background: var(--sl-color-bg);
+    border: 1px solid var(--sl-color-gray-3);
+    border-radius: .35rem;
+    font-size: max(1rem, 16px);
+  }
+  .glossary-region {
+    margin-block-start: 2rem;
+  }
+  article {
+    border-block-start: 1px solid var(--sl-color-gray-5);
+    padding-block: .75rem;
+    overflow-wrap: anywhere;
+    scroll-margin-block-start: calc(var(--sl-nav-height) + 4rem);
+  }
+  article h3 {
+    margin: 0;
+    font-size: var(--sl-text-lg);
+  }
+  article ul {
+    margin-block: .25rem 0;
+  }
+  article a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 48px;
+    overflow-wrap: anywhere;
+  }
+  .glossary-status {
+    color: var(--sl-color-gray-2);
+    font-size: var(--sl-text-sm);
+  }
+</style>
