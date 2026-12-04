@@ -1,0 +1,73 @@
+---
+title: お花見の受付名簿
+description: ファイルの空行を除き、参加者の人数を数えます。
+sidebar:
+  order: 1
+problem:
+  week: 6
+  difficulty: やさしい
+---
+import { Problem } from '../../../../components';
+
+## 問題
+
+お花見の受付で、名前を1行ずつ書いた名簿を預かりました。
+`guests.txt` を読み、名前のある行数を数えてください。
+前後の空白を取り除いて空になる行は数えません。
+同じ名前が2行あれば、2人として数えます。
+
+標準入力は使いません。入力を促す表示も出しません。
+出力は `受付: N 人` の1行です。
+コロンの後ろと `人` の前には半角空白を1つ入れます。
+ファイルがなければ `ファイルがありません` の1行だけを表示して終了します。
+
+名前の行は最大100行です。空ファイルなら0人です。
+この課題ではファイルを書き出しません。
+
+## 実行例
+
+### 例1
+
+入力ファイル `guests.txt`
+
+```text
+さくら
+れん
+あおい
+```
+
+標準出力
+
+```text
+受付: 3 人
+```
+
+### 例2
+
+入力ファイル `guests.txt`
+
+内容は空です。
+
+標準出力
+
+```text
+受付: 0 人
+```
+
+### 例3
+
+入力ファイルがない場合です。
+
+標準出力
+
+```text
+ファイルがありません
+```
+
+## ヒント
+
+- ReadAllLines の戻り値を foreach で1行ずつ調べます。
+- Trim した結果が空文字列か確かめます。
+- 存在しないファイルを読む前に File.Exists で分岐します。
+
+<Problem id="course-w6-guest-list" starter="course/week6/guest-list/starter.cs" solution="course/week6/guest-list/solution.cs" tests="course/week6/guest-list/tests.json" />

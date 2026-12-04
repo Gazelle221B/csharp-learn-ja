@@ -1,0 +1,58 @@
+[
+  {
+    "name": "不足した品目だけを書き出す",
+    "files": {
+      "stock.csv": "name,current,target\n折り紙,3,10\nのり,8,5\nはさみ,4,4\n"
+    },
+    "expected": "発注: 1 品目\n除外: 0 行\n",
+    "expectedFiles": {
+      "order.csv": "name,order\n折り紙,7\n"
+    }
+  },
+  {
+    "name": "見出しだけの発注書を作る",
+    "files": {
+      "stock.csv": "name,current,target\n"
+    },
+    "expected": "発注: 0 品目\n除外: 0 行\n",
+    "expectedFiles": {
+      "order.csv": "name,order\n"
+    }
+  },
+  {
+    "name": "零と上限一万を扱う",
+    "files": {
+      "stock.csv": "name,current,target\n紙,0,10000\nペン,10000,0\n"
+    },
+    "expected": "発注: 1 品目\n除外: 0 行\n",
+    "expectedFiles": {
+      "order.csv": "name,order\n紙,10000\n"
+    }
+  },
+  {
+    "name": "不正な行を除いて名前を整える",
+    "files": {
+      "stock.csv": "name,current,target\n,1,2\n紙,-1,4\nペン,2,10001\nのり,不明,5\nはさみ,2\n 輪ゴム ,1,3\n"
+    },
+    "expected": "発注: 1 品目\n除外: 5 行\n",
+    "expectedFiles": {
+      "order.csv": "name,order\n輪ゴム,2\n"
+    }
+  },
+  {
+    "name": "既存の発注書を上書きする",
+    "files": {
+      "stock.csv": "name,current,target\n紙,5,5\n",
+      "order.csv": "古い発注書\n"
+    },
+    "expected": "発注: 0 品目\n除外: 0 行\n",
+    "expectedFiles": {
+      "order.csv": "name,order\n"
+    }
+  },
+  {
+    "name": "入力ファイルがないことを知らせる",
+    "files": {},
+    "expected": "ファイルがありません\n"
+  }
+]

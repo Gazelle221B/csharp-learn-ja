@@ -1,0 +1,32 @@
+[
+  {
+    "name": "同じ日本語のラベルは合格",
+    "stdin": "木工\n木工\n",
+    "expected": "OK\n"
+  },
+  {
+    "name": "違うラベルは不合格",
+    "stdin": "木工\n陶芸\n",
+    "expected": "NG\n"
+  },
+  {
+    "name": "空のラベルどうしは合格",
+    "stdin": "\n\n",
+    "expected": "OK\n"
+  },
+  {
+    "name": "大文字と小文字を区別する",
+    "stdin": "DIY\ndiy\n",
+    "expected": "NG\n"
+  },
+  {
+    "name": "前後の空白を区別する",
+    "stdin": "木工\n 木工\n",
+    "expected": "NG\n"
+  },
+  {
+    "name": "入力が終了した行は空として扱う",
+    "stdin": "",
+    "expected": "OK\n"
+  }
+]
