@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { availableParallelism, tmpdir } from 'node:os';
-import { mkdtemp, readFile, readdir, rm, stat } from 'node:fs/promises';
+import { copyFile, mkdtemp, readFile, readdir, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createProcessor } from '@mdx-js/mdx';
@@ -159,6 +159,14 @@ function executeDotnet(args, stdin = '', timeoutMs = 120_000, cwd = root) {
     });
 }
 
+// Runs happen outside the repository, where dotnet would not find global.json and could pick a newer SDK
+// than the build used. Copy it so every run uses the pinned SDK.
+async function makeWorkingDirectory(prefix) {
+    const directory = await mkdtemp(path.join(tmpdir(), prefix));
+    await copyFile(path.join(root, 'global.json'), path.join(directory, 'global.json'));
+    return directory;
+}
+
 async function verifyFile(file, buildOnly = file.endsWith('.starter.cs')) {
     const label = display(file);
     // Build separately so compiler warnings never become application stdout.
@@ -174,7 +182,7 @@ async function verifyFile(file, buildOnly = file.endsWith('.starter.cs')) {
     const stem = file.slice(0, -3);
     const input = await optionalText(stem + '.in') ?? '';
     // Examples may write files (week 6 does). Run each one in its own folder so nothing lands in the repository.
-    const workingDirectory = await mkdtemp(path.join(tmpdir(), 'cslearn-example-'));
+    const workingDirectory = await makeWorkingDirectory('cslearn-example-');
     const execution = await executeDotnet(
         ['run', '--file', file, '--no-build', '--no-launch-profile'],
         input,
@@ -206,7 +214,7 @@ async function verifyProblem(testsFile) {
     }
     for (const test of tests) {
         const label = display(testsFile) + ' / ' + test.name;
-        const workingDirectory = await mkdtemp(path.join(tmpdir(), 'cslearn-problem-'));
+        const workingDirectory = await makeWorkingDirectory('cslearn-problem-');
         try {
             const options = getProblemRunOptions(test);
             await stageProblemFiles(workingDirectory, options.files);
