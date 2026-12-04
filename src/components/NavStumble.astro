@@ -12,7 +12,12 @@ const { items } = Astro.props;
     <summary>🔙 つまずいたら: このページで使う、前に学んだこと</summary>
     <ul>
       {items.map(({ concept, target }) => (
-        <li><a href={teachingHref(target, import.meta.env.BASE_URL)} data-nav-detour>{concept.name} — {teachingLocation(target)}</a></li>
+        <li>
+          <a href={teachingHref(target, import.meta.env.BASE_URL)} data-nav-detour>
+            <span>{concept.name}</span>
+            <small>{teachingLocation(target)}</small>
+          </a>
+        </li>
       ))}
     </ul>
   </details>
@@ -29,13 +34,27 @@ const { items } = Astro.props;
     cursor: pointer;
   }
   .nav-stumble ul {
+    display: grid;
+    gap: .25rem;
     margin: 0;
-    padding-inline-start: 1.5rem;
+    padding: 0;
+    list-style: none;
+  }
+  .nav-stumble li {
+    margin: 0;
   }
   .nav-stumble a {
-    display: inline-flex;
-    align-items: center;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: .1rem;
     min-block-size: 48px;
+    padding: .35rem .5rem;
+    line-height: 1.4;
     overflow-wrap: anywhere;
+  }
+  .nav-stumble small {
+    color: var(--sl-color-gray-2);
+    font-size: var(--sl-text-xs);
   }
 </style>

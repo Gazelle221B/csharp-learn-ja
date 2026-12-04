@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { conceptRecaps } from '../src/data/concept-recaps.mjs';
 import { concepts } from '../src/data/concepts.mjs';
 import { loadLessons } from './check-concepts.mjs';
@@ -9,6 +13,44 @@ import { buildNavigationData, priorConceptNames, teachingTargets } from './navig
 const root = fileURLToPath(new URL('../', import.meta.url));
 const lessons = loadLessons(root);
 const { regions, byPage } = buildNavigationData(root);
+
+test('default navigation root is independent of the working directory', () => {
+  const moduleURL = new URL('./navigation-data.mjs', import.meta.url).href;
+  const result = spawnSync(process.execPath, ['--input-type=module', '-e',
+    `import { getNavigationData } from ${JSON.stringify(moduleURL)}; console.log(getNavigationData().byPage.size);`],
+  { cwd: tmpdir(), encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(Number(result.stdout.trim()), byPage.size);
+});
+
+test('draft pages and their teaching links are excluded in production and included in development', () => {
+  const fixtureRoot = mkdtempSync(join(tmpdir(), 'navigation-drafts-'));
+  try {
+    cpSync(join(root, 'src/content/docs'), join(fixtureRoot, 'src/content/docs'), { recursive: true });
+    cpSync(join(root, 'code'), join(fixtureRoot, 'code'), { recursive: true });
+    const page = join(fixtureRoot, 'src/content/docs/get-started/04-variables-and-types.mdx');
+    const content = readFileSync(page, 'utf8');
+    writeFileSync(page, content.replace(/^---\r?\n/, '---\ndraft: true # unpublished\n'));
+    const production = buildNavigationData(fixtureRoot, { dev: false });
+    const development = buildNavigationData(fixtureRoot, { dev: true });
+    assert.equal(production.byPage.has('get-started/04-variables-and-types'), false);
+    assert.equal(development.byPage.has('get-started/04-variables-and-types'), true);
+    for (const { prior, stumble } of production.byPage.values()) {
+      assert.ok([...prior, ...stumble].every(({ target }) => target.slug !== 'get-started/04-variables-and-types'));
+    }
+    const productionPages = production.regions.flatMap(({ entries }) => entries.flatMap(({ pages }) => pages));
+    assert.ok(productionPages.every(({ slug }) => slug !== 'get-started/04-variables-and-types'));
+    assert.ok(development.byPage.get('get-started/05-strings').prior.some(({ target }) => target.slug === 'get-started/04-variables-and-types'));
+    const productionConcepts = production.regions.flatMap(({ entries }) => entries);
+    assert.equal(productionConcepts.length, concepts.length);
+    const draftOnly = productionConcepts.find(({ concept }) => concept.id === 'characters');
+    assert.ok(draftOnly);
+    assert.deepEqual(draftOnly.pages, []);
+    assert.equal(draftOnly.region, regions.find(({ entries }) => entries.some(({ concept }) => concept.id === 'characters')).id);
+  } finally {
+    rmSync(fixtureRoot, { recursive: true, force: true });
+  }
+});
 
 test('recaps have real concept IDs, short text, and valid headings in their teaching tracks', () => {
   const targets = teachingTargets(lessons);

@@ -7,7 +7,7 @@ const processor = createProcessor({ remarkPlugins: [remarkFrontmatter] });
 export function parseLesson(source, file) {
   const tree = processor.parse(source);
   const lesson = {
-    title: '', order: Number.MAX_SAFE_INTEGER, code: [], prose: [], references: [], headings: [],
+    title: '', draft: false, order: Number.MAX_SAFE_INTEGER, code: [], prose: [], references: [], headings: [],
     quizCount: 0, quizQuestions: 0,
   };
   const definitions = new Map();
@@ -128,6 +128,7 @@ export function parseLesson(source, file) {
 
   function visit(node, link) {
     if (node.type === 'yaml') {
+      lesson.draft = /^draft:\s*true\s*(?:#.*)?$/m.test(node.value);
       const title = node.value.match(/^title:\s*(.+)$/m)?.[1];
       if (title) lesson.title = title.trim().replace(/^(['"])(.*)\1$/, '$2');
       const sidebar = node.value.match(/^sidebar:\s*\r?\n((?:[ \t]+[^\n]*(?:\n|$))*)/m)?.[1];

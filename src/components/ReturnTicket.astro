@@ -1,7 +1,7 @@
 <aside class="return-ticket" data-return-ticket aria-label="読んでいた場所" hidden>
   <a data-return-link href="#">
-    <span class="return-caption"><span aria-hidden="true">↩ </span><span data-return-label></span><span>の続きに戻る</span></span>
-    <small data-return-count hidden></small>
+    <span class="return-caption"><span><span aria-hidden="true">↩ </span>続きに戻る</span><small data-return-count hidden></small></span>
+    <span data-return-label></span>
   </a>
   <button type="button" data-return-dismiss aria-label="戻る札を消す">×</button>
 </aside>
@@ -18,7 +18,7 @@
     inset-inline-start: max(.75rem, env(safe-area-inset-left));
     inset-block-end: max(1rem, env(safe-area-inset-bottom));
     display: flex;
-    max-inline-size: min(36rem, calc(100vw - 10rem));
+    max-inline-size: min(36rem, calc(100vw - 8.5rem - env(safe-area-inset-left) - env(safe-area-inset-right)));
     min-inline-size: 0;
     border: 1px solid var(--sl-color-gray-4);
     border-radius: .6rem;
@@ -26,26 +26,31 @@
     color: var(--sl-color-text);
     box-shadow: 0 .2rem .8rem #0003;
   }
+  .return-ticket[hidden] { display: none; }
   .return-ticket a {
     display: flex;
     flex-direction: column;
     justify-content: center;
     min-inline-size: 0;
     min-block-size: 48px;
-    padding: .35rem .65rem;
+    padding: .3rem .5rem;
     color: inherit;
+    line-height: 1.35;
     text-decoration: none;
   }
   .return-caption {
     display: flex;
-    gap: .2em;
+    flex-wrap: wrap;
+    column-gap: .35em;
     align-items: baseline;
     font-size: var(--sl-text-sm);
     white-space: nowrap;
   }
-  .return-caption [data-return-label] {
+  .return-ticket [data-return-label] {
     overflow: hidden;
     text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--sl-text-sm);
   }
   .return-ticket small { font-size: .75rem; }
   .return-ticket button {

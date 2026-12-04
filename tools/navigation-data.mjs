@@ -1,8 +1,20 @@
 import GithubSlugger from 'github-slugger';
+import { existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { concepts } from '../src/data/concepts.mjs';
 import { conceptRecaps } from '../src/data/concept-recaps.mjs';
 import { getKnowledgeMap, getPageLocations } from '../src/data/knowledge-map.mjs';
 import { lessonPositions, loadLessons, usedConcepts } from './check-concepts.mjs';
+
+// Astro bundles this module below dist/.prerender during static rendering.
+// Walk from the module so both source and bundled imports find the same lessons.
+let root = dirname(fileURLToPath(import.meta.url));
+while (!existsSync(join(root, 'src/content/docs'))) {
+  const parent = dirname(root);
+  if (parent === root) throw new Error('教材の src/content/docs が見つかりません');
+  root = parent;
+}
 
 /** @typedef {import('../src/lib/reading-order.mjs').ReadingTrack} ReadingTrack */
 /** @typedef {{ slug: string, title: string, heading?: string, anchor?: string, track: ReadingTrack }} TeachingTarget */
@@ -72,11 +84,17 @@ export function teachingHref(target, base) {
   return `${base.replace(/\/$/, '')}/${target.slug}/${fragment}`;
 }
 
-/** @param {string} projectRoot */
-export function buildNavigationData(projectRoot) {
-  const ordered = loadLessons(projectRoot);
+/** @param {string} [projectRoot] @param {{ dev?: boolean }} [options] */
+export function buildNavigationData(projectRoot = root, { dev = import.meta.env?.DEV ?? false } = {}) {
+  const allLessons = loadLessons(projectRoot);
+  const ordered = Object.fromEntries(Object.entries(allLessons)
+    .map(([track, pages]) => [track, pages.filter((page) => !page.draft || dev)]));
   const positions = lessonPositions(ordered);
-  const targets = teachingTargets(ordered);
+  // Validate authored targets before omitting unpublished pages from navigation.
+  const published = new Set(Object.values(ordered).flat().map(({ slug }) => slug));
+  const allTargets = teachingTargets(allLessons);
+  const targets = new Map([...allTargets]
+    .map(([id, pages]) => [id, pages.filter(({ slug }) => published.has(slug))]));
   const codeCache = new Map();
   const byPage = new Map();
   for (const track of /** @type {ReadingTrack[]} */ (['path', 'course', 'unity'])) {
@@ -100,13 +118,13 @@ export function buildNavigationData(projectRoot) {
 
   const glossary = concepts.map((concept) => {
     const pages = targets.get(concept.id) ?? [];
-    const primary = pages[0];
+    const primary = allTargets.get(concept.id)?.[0];
     if (!primary) throw new Error(`${concept.id} の学ぶページが見つかりません`);
     const region = getPageLocations(primary.slug)[0]?.regionId ?? (primary.track === 'unity' ? 'unity' : undefined);
     if (!region) throw new Error(`${concept.id} の知識マップの地域が見つかりません: ${primary.slug}`);
     return { concept, pages, region, primary };
   });
-  const order = new Map([...ordered.path, ...ordered.course, ...ordered.unity]
+  const order = new Map([...allLessons.path, ...allLessons.course, ...allLessons.unity]
     .map(({ slug }, index) => [slug, index]));
   glossary.sort((a, b) => order.get(a.primary.slug) - order.get(b.primary.slug));
   const regions = getKnowledgeMap()
@@ -119,5 +137,5 @@ export function buildNavigationData(projectRoot) {
 let navigation;
 
 export function getNavigationData() {
-  return navigation ??= buildNavigationData(process.cwd());
+  return navigation ??= buildNavigationData();
 }

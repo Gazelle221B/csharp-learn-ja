@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createProcessor } from '@mdx-js/mdx';
-import { addConceptRecaps } from './remark-concept-recaps.mjs';
+import { addConceptRecaps, remarkConceptRecaps } from './remark-concept-recaps.mjs';
 
 function prior(id, peek = [id], terms = []) {
   return { concept: { id, name: id, peek, terms }, target: { slug: 'get-started/teach', title: '学ぶページ', heading: '見出し', anchor: '見出し' } };
@@ -60,6 +60,33 @@ test('oldest concepts win paragraph and page budgets, independently of occurrenc
   assert.deepEqual(addConceptRecaps(tree, items, recapData(items)), items.slice(0, 8).map(({ concept }) => concept.id));
   assert.equal(triggers(tree).length, 8);
   assert.equal(nodes(tree, (node) => node.name === 'aside').length, 8);
+});
+
+test('excluded containers also exclude deeply nested inline code and terms', () => {
+  const item = prior('foreach', ['foreach'], ['繰り返し']);
+  const containers = [
+    ['Quiz', ''], ['Exercise', ''], ['Problem', ''], ['summary', ''],
+    ['a', ' href="./"'], ['h2', ''], ['div', ' data-ai-exclude'],
+    ['aside', ' className="tldr"'], ['section', ' aria-label="学習目標"'],
+    ['Checkpoint', ''], ['LearningCheckpoint', ''], ['div', ' data-checkpoint'],
+    ['section', ' aria-label="ここまでの整理"'],
+  ];
+  for (const [name, attributes] of containers) {
+    const tree = processor.parse(`<${name}${attributes}>\n\n<div>\n\n<p><span><strong>繰り返し <code>foreach</code></strong></span></p>\n\n</div>\n\n</${name}>`);
+    assert.deepEqual(addConceptRecaps(tree, [item], recapData([item])), [], name);
+    assert.equal(triggers(tree).length, 0, name);
+  }
+  const tree = processor.parse('# **繰り返し**\n\n[**繰り返し** `foreach`](./)');
+  assert.deepEqual(addConceptRecaps(tree, [item], recapData([item])), []);
+});
+
+test('the remark entry point attaches cards only to MDX documents', () => {
+  const transform = remarkConceptRecaps();
+  for (const extension of ['md', 'mdx']) {
+    const tree = processor.parse('`Console.WriteLine` を使います。');
+    transform(tree, { path: `/project/src/content/docs/get-started/04-variables-and-types.${extension}` });
+    assert.equal(triggers(tree).length, extension === 'mdx' ? 1 : 0, extension);
+  }
 });
 
 test('the first occurrence stays authoritative when its paragraph budget was used', () => {

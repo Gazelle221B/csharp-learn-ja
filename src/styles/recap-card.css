@@ -1,22 +1,29 @@
 .nav-recap-trigger {
   position: relative;
-  display: inline-flex;
-  align-items: center;
-  min-inline-size: 48px;
+  display: inline;
   max-inline-size: 100%;
-  min-block-size: 48px;
-  vertical-align: middle;
   padding: 0;
   border: 0;
   border-radius: .15rem;
   background: transparent;
   color: inherit;
   font: inherit;
+  letter-spacing: inherit;
   text-align: inherit;
   cursor: pointer;
   text-decoration: underline dotted;
   text-underline-offset: .22em;
   overflow-wrap: anywhere;
+}
+
+.nav-recap-trigger::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  inline-size: max(100%, 48px);
+  block-size: max(100%, 48px);
+  translate: -50% -50%;
 }
 
 .nav-recap-trigger:focus-visible {
@@ -25,11 +32,11 @@
 }
 
 .nav-recap-mark {
-  display: inline-block;
+  position: relative;
+  inset-block-start: -.35em;
   margin-inline-start: .18em;
   color: var(--sl-color-gray-2);
   font-size: .7em;
-  vertical-align: super;
   text-decoration: none;
 }
 
@@ -73,4 +80,5 @@
 @media print {
   .nav-recap-card, .nav-recap-mark { display: none; }
   .nav-recap-trigger { text-decoration: none; }
+  .nav-recap-trigger::before { display: none; }
 }

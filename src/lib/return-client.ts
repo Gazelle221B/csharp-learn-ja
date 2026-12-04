@@ -25,6 +25,21 @@ function save(next: ReturnState) {
   }
 }
 
+function load() {
+  try {
+    const saved = sessionStorage.getItem(returnKey);
+    let value: unknown = null;
+    // Corrupt data can be replaced on the next save while storage remains usable.
+    try { value = JSON.parse(saved ?? 'null'); } catch { /* Treat invalid JSON as an empty stack. */ }
+    state = readReturnState(value, siteURL);
+    return true;
+  } catch {
+    available = false;
+    ticket.hidden = true;
+    return false;
+  }
+}
+
 function render() {
   const destination = state.stack.at(-1);
   ticket.hidden = !available || !destination;
@@ -42,7 +57,7 @@ function capturePosition(): ReturnLocation {
   const heading = headings.filter((item) => item.getBoundingClientRect().top <= top + 8).at(-1);
   const range = document.documentElement.scrollHeight - innerHeight;
   return {
-    url: location.href,
+    url: location.href.split('#')[0],
     title: document.querySelector('h1')?.textContent?.trim() || document.title,
     heading: heading?.id ?? '',
     offset: heading ? -heading.getBoundingClientRect().top : 0,
@@ -63,18 +78,13 @@ async function restorePosition(destination: ReturnLocation) {
 }
 
 function arrive() {
-  try {
-    state = readReturnState(JSON.parse(sessionStorage.getItem(returnKey) ?? 'null'), siteURL);
-    const pending = state.pending;
-    // A return request belongs only to the next matching destination.
-    const next = discardReturnedPage({ stack: state.stack }, location.href);
-    if (!save(next)) return;
-    render();
-    if (pending && returnPage(pending.url) === returnPage(location.href)) void restorePosition(pending);
-  } catch {
-    available = false;
-    ticket.hidden = true;
-  }
+  if (!load()) return;
+  const pending = state.pending;
+  // A return request belongs only to the next matching destination.
+  const next = discardReturnedPage({ stack: state.stack }, location.href);
+  if (!save(next)) return;
+  render();
+  if (pending && returnPage(pending.url) === returnPage(location.href)) void restorePosition(pending);
 }
 
 const searchResult = '#starlight__search .pagefind-ui__result-link';
@@ -91,19 +101,18 @@ document.addEventListener('click', (event) => {
     modified: event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey,
   })) return;
   // Refresh from storage because a document may have been restored from browser history.
-  try {
-    state = readReturnState(JSON.parse(sessionStorage.getItem(returnKey) ?? 'null'), siteURL);
-    save(pushReturn(state, capturePosition()));
-  } catch {
-    available = false;
-  }
+  if (load()) save(pushReturn(state, capturePosition()));
 }, { capture: true });
 
 link.addEventListener('click', (event) => {
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-  save(beginReturn(state));
+  if (!load()) { event.preventDefault(); return; }
+  render();
+  const hasDestination = state.stack.length > 0;
+  if (!save(beginReturn(state)) || !hasDestination) event.preventDefault();
 });
 dismiss.addEventListener('click', () => {
+  if (!load()) return;
   save({ stack: state.stack.slice(0, -1) });
   render();
   if (!ticket.hidden) link.focus();

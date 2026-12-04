@@ -3,6 +3,25 @@
 
 export const returnKey = 'cslearn:return';
 
+/** @param {string} value @param {string} siteURL */
+export function isSiteURL(value, siteURL) {
+  try {
+    const url = new URL(value);
+    const site = new URL(siteURL);
+    const base = site.pathname.replace(/\/+$/, '');
+    return url.origin === site.origin && (url.pathname === base || url.pathname.startsWith(base + '/'));
+  } catch {
+    return false;
+  }
+}
+
+/** @param {ReturnLocation} location @returns {ReturnLocation} */
+function withoutHash(location) {
+  const url = new URL(location.url);
+  url.hash = '';
+  return { ...location, url: url.href };
+}
+
 /** @param {string} value */
 export function returnPage(value) {
   const url = new URL(value);
@@ -26,21 +45,19 @@ function isLocation(value) {
  * @param {unknown} value @param {string} siteURL @returns {ReturnState}
  */
 export function readReturnState(value, siteURL) {
-  const site = new URL(siteURL);
   /** @param {unknown} item @returns {item is ReturnLocation} */
-  const allowed = (item) => isLocation(item) && new URL(item.url).origin === site.origin
-    && new URL(item.url).pathname.startsWith(site.pathname);
+  const allowed = (item) => isLocation(item) && isSiteURL(item.url, siteURL);
   if (!value || typeof value !== 'object') return { stack: [] };
   const state = /** @type {{stack?: unknown, pending?: unknown}} */ (value);
   return {
-    stack: Array.isArray(state.stack) ? state.stack.filter(allowed).slice(-5) : [],
-    ...(allowed(state.pending) ? { pending: state.pending } : {}),
+    stack: Array.isArray(state.stack) ? state.stack.filter(allowed).slice(-5).map(withoutHash) : [],
+    ...(allowed(state.pending) ? { pending: withoutHash(state.pending) } : {}),
   };
 }
 
 /** @param {ReturnState} state @param {ReturnLocation} location @returns {ReturnState} */
 export function pushReturn(state, location) {
-  return { stack: [...state.stack, location].slice(-5) };
+  return { stack: [...state.stack, withoutHash(location)].slice(-5) };
 }
 
 /** @param {ReturnState} state @param {string} url @returns {ReturnState} */
@@ -61,8 +78,7 @@ export function isDetour(link) {
   if (!link.eligible || link.excluded || link.download || link.modified || (link.target && link.target !== '_self')) return false;
   try {
     const destination = new URL(link.href, link.current);
-    const site = new URL(link.siteURL);
-    return destination.origin === site.origin && destination.pathname.startsWith(site.pathname)
+    return isSiteURL(destination.href, link.siteURL)
       && returnPage(destination.href) !== returnPage(link.current);
   } catch {
     return false;

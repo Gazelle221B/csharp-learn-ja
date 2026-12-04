@@ -54,6 +54,7 @@ async function startAI() {
     const endings = {
       visual: '\n\nたとえば、`int count = 3;` と書くと、`count` という名前で整数の 3 を覚えられます。\n\n値を入れる箱を思い浮かべて、小さなコードから試しましょう。',
       detour: '\n\n[学んだページへ](../01-what-is-csharp/)',
+      'link-safety': `\n\n[空のリンク]()\n\n[保護したリンク](?key=${fakeKey.replace('-', '&#45;')})\n\n[隣のサイト](/csharp-learn-ja-other/)`,
     };
     const ending = endings[state.mode] ?? finalPart;
     const terminal = state.mode === 'truncated' ? 'data: {"choices":' : state.mode === 'finish-reason'
@@ -231,6 +232,24 @@ async function main() {
       await ticket.click();
       await page.waitForURL(site.url + lesson);
       await page.locator('[data-return-marker]').waitFor();
+    }));
+    await test('空やキー保護済みのリンクとbaseに似た別サイトを寄り道対象にしない', () => fixture(async ({ page }) => {
+      ai.state.mode = 'link-safety';
+      await open(page);
+      await configure(page);
+      await ask(page);
+      await answerComplete(page);
+      const empty = reply(page).locator('a', { hasText: '空のリンク' });
+      const protectedLink = reply(page).locator('a', { hasText: '保護したリンク' });
+      assert.equal(await empty.getAttribute('href'), '');
+      assert.equal(await protectedLink.getAttribute('href'), null);
+      for (const link of [empty, protectedLink]) {
+        assert.equal(await link.getAttribute('data-nav-detour'), null);
+        assert.equal(await link.getAttribute('target'), null);
+      }
+      const sibling = reply(page).getByRole('link', { name: '隣のサイト' });
+      assert.equal(await sibling.getAttribute('data-nav-detour'), null);
+      assert.equal(await sibling.getAttribute('target'), '_blank');
     }));
     await test('中止で実際のストリーム読み取りを止める', () => fixture(async ({ page }) => {
       ai.state.mode = 'abort';

@@ -1,7 +1,7 @@
 import { getNavigationData, teachingHref } from './navigation-data.mjs';
 import { conceptRecaps } from '../src/data/concept-recaps.mjs';
 
-const excludedNames = new Set(['Quiz', 'Exercise', 'Problem', 'Checkpoint', 'LearningCheckpoint', 'pre', 'a', 'button', 'script', 'style', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6']);
+const excludedNames = new Set(['Quiz', 'Exercise', 'Problem', 'Checkpoint', 'LearningCheckpoint', 'summary', 'pre', 'a', 'button', 'script', 'style', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6']);
 const excludedTypes = new Set(['heading', 'code', 'link', 'linkReference', 'definition', 'yaml', 'mdxjsEsm']);
 
 function attribute(name, value) {
@@ -42,6 +42,7 @@ export function addConceptRecaps(tree, prior, recaps, base = '/csharp-learn-ja')
   const first = new Map();
   const available = prior.filter(({ concept }) => recaps[concept.id]?.recap?.trim());
   function visit(node, block) {
+    // Prune the entire subtree so nested paragraphs cannot re-enable recaps.
     if (excluded(node)) return;
     if (node.type === 'paragraph' || node.type === 'tableCell' || ['p', 'li', 'td', 'th'].includes(node.name)
       || (node.type === 'listItem' && !node.children?.some((child) => child.type === 'paragraph'))) block = node;
@@ -112,7 +113,7 @@ export function addConceptRecaps(tree, prior, recaps, base = '/csharp-learn-ja')
 
 export function remarkConceptRecaps({ base = '' } = {}) {
   return (tree, file) => {
-    const match = (file.path ?? '').replaceAll('\\', '/').match(/\/src\/content\/docs\/(.+)\.mdx?$/);
+    const match = (file.path ?? '').replaceAll('\\', '/').match(/\/src\/content\/docs\/(.+)\.mdx$/);
     if (!match) return;
     const slug = match[1].replace(/\/index$/, '').replace(/^index$/, '');
     const prior = getNavigationData().byPage.get(slug)?.prior ?? [];
