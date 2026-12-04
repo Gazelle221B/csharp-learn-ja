@@ -12,7 +12,9 @@ export function extractText(node, limit = 24000) {
     return item.text ?? (item.children ?? []).map(visit).join('');
   }
   const text = visit(node).replace(/\n[ \t]+/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
-  return text.length > limit ? `${text.slice(0, limit)}\n（ページ本文は ${limit.toLocaleString('en-US')} 文字で省略しました）` : text;
+  if (text.length <= limit) return text;
+  const notice = `\n（ページ本文は ${limit.toLocaleString('en-US')} 文字で省略しました）`;
+  return `${text.slice(0, Math.max(0, limit - notice.length))}${notice}`.slice(0, limit);
 }
 
 /** Include the page once, then only changed editor material in subsequent turns. */

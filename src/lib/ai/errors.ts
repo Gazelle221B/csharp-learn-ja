@@ -6,6 +6,12 @@ export class AIServiceError extends Error {
   }
 }
 
+export class UnexpectedResponseError extends Error {
+  constructor() {
+    super('接続先から思っていない形の返事が来ました');
+  }
+}
+
 export function redactKey(message: string, key: string): string {
   let safe = message;
   for (const secret of [key, encodeURIComponent(key)]) {

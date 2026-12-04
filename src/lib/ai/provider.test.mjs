@@ -10,7 +10,9 @@ function moduleURL(name, replacements = {}) {
   return `data:text/javascript,${encodeURIComponent(js).replaceAll("'", '%27')}`;
 }
 const load = (name) => import(moduleURL(name));
-const { readSSE } = await load('./sse.ts');
+const errorsURL = moduleURL('./errors.ts');
+const sseURL = moduleURL('./sse.ts', { './errors': errorsURL });
+const { readSSE } = await import(sseURL);
 const { normalizeBaseURL, PRESETS } = await load('./config.ts');
 const { AIServiceError, errorMessage, redactKey } = await load('./errors.ts');
 
@@ -30,8 +32,24 @@ test('SSE assembles split lines, CRLF, empty lines and comments and ignores reas
 test('SSE flushes an unterminated final line and reports malformed responses', () => {
   const state = { pending: '', done: false };
   assert.equal(readSSE(state, 'data: {"choices":[{"delta":{"content":"末尾"}}]}', true).text, '末尾');
-  assert.throws(() => readSSE(state, 'data: invalid\n'), SyntaxError);
+  assert.throws(() => readSSE(state, 'data: invalid\n'), /接続先から思っていない形の返事が来ました/);
   assert.throws(() => readSSE(state, 'data: {"error":{"message":"secret"}}\n'), /ストリームのエラー/);
+});
+
+test('SSE remembers finish_reason across chunks without requiring DONE', () => {
+  const first = readSSE({ pending: '', done: false }, 'data: {"choices":[{"delta":{"content":"回答"},"finish_reason":"stop"}]}\n');
+  assert.equal(first.text, '回答');
+  assert.equal(first.state.finished, true);
+  assert.equal(readSSE(first.state, 'data: {"choices":[],"usage":{}}\n', true).state.finished, true);
+});
+
+test('unexpected SSE shapes produce a format error instead of a communication error', () => {
+  for (const event of [null, [], 1, {}, { choices: {} }, { choices: [null] }, { choices: [{ delta: 1 }] }, { choices: [{ delta: { content: {} } }] }]) {
+    assert.throws(() => readSSE({ pending: '', done: false }, `data: ${JSON.stringify(event)}\n`), (error) => {
+      assert.equal(errorMessage(error), '接続先から思っていない形の返事が来ました');
+      return true;
+    });
+  }
 });
 
 test('Base URL accepts HTTPS and loopback HTTP with paths and rejects unsafe URLs', () => {
@@ -56,7 +74,10 @@ test('errors map status and redact literal and encoded credentials', () => {
   assert.match(errorMessage(new TypeError('fetch failed')), /OLLAMA_ORIGINS/);
 });
 
-const dependencies = { './config': moduleURL('./config.ts'), './errors': moduleURL('./errors.ts'), './sse': moduleURL('./sse.ts') };
+const dependencies = {
+  './config': moduleURL('./config.ts'), './errors': errorsURL, './sse': sseURL,
+  './model-list': moduleURL('./model-list.ts', { './errors': errorsURL }),
+};
 const anthropicURL = moduleURL('./provider-anthropic.ts', { ...dependencies, '@anthropic-ai/sdk': import.meta.resolve('@anthropic-ai/sdk') });
 const { sendMessage, listModels } = await import(moduleURL('./provider.ts', { ...dependencies, './provider-anthropic': anthropicURL }));
 const settings = { baseURL: 'http://localhost:1234/v1', protocol: 'openai', model: 'fake-model', apiKey: 'fake-key-for-test', maxTokens: 64000 };
@@ -86,6 +107,81 @@ test('OpenAI adapter sends only configured endpoint, blocks redirects and preser
   assert.deepEqual(request.messages, [{ role: 'system', content: '先生' }, { role: 'user', content: '質問' }]);
   assert.equal(request.stream, true);
   assert.equal(request.max_tokens, undefined);
+});
+
+test('OpenAI adapter preserves partial output and flags EOF without a completion marker', async (t) => {
+  const original = globalThis.fetch;
+  t.after(() => { globalThis.fetch = original; });
+  const event = 'data: {"choices":[{"delta":{"content":"途中まで"}}]}\n\n';
+  for (const [ending, incomplete] of [
+    ['', true],
+    ['data: {"choices":', true],
+    ['data: [DONE]\n', false],
+    ['data: {"choices":[{"delta":{},"finish_reason":"stop"}]}', false],
+  ]) {
+    globalThis.fetch = async () => new Response(event + ending);
+    const output = [];
+    const reply = await sendMessage(settings, [{ role: 'user', content: '質問' }], '先生', (text) => output.push(text), new AbortController().signal);
+    assert.equal(reply.assistant.content, '途中まで');
+    assert.equal(output.join(''), '途中まで');
+    assert.equal(reply.incomplete, incomplete);
+    assert.equal(reply.notice, incomplete ? '回答が途中で切れた可能性があります' : undefined);
+  }
+});
+
+test('OpenAI adapter preserves partial output when the response body disconnects', async (t) => {
+  const original = globalThis.fetch;
+  t.after(() => { globalThis.fetch = original; });
+  const event = 'data: {"choices":[{"delta":{"content":"途中まで"}}]}\n\n';
+  globalThis.fetch = async () => new Response(new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode(event));
+    },
+    pull(controller) {
+      controller.error(new TypeError('response body disconnected'));
+    },
+  }));
+  const output = [];
+  const reply = await sendMessage(settings, [], '先生', (part) => output.push(part), new AbortController().signal);
+  assert.deepEqual(output, ['途中まで']);
+  assert.equal(reply.assistant.content, '途中まで');
+  assert.equal(reply.incomplete, true);
+  assert.equal(reply.notice, '回答が途中で切れた可能性があります');
+});
+
+test('unexpected model list shapes report the Japanese format error for both protocols', async (t) => {
+  const original = globalThis.fetch;
+  t.after(() => { globalThis.fetch = original; });
+  for (const protocol of ['openai', 'anthropic']) {
+    for (const body of [null, {}, { data: {} }, { data: [null] }, { data: [{ id: 123 }] }]) {
+      globalThis.fetch = async () => Response.json(body);
+      await assert.rejects(listModels({ ...settings, protocol }), (error) => {
+        assert.equal(errorMessage(error), '接続先から思っていない形の返事が来ました');
+        return true;
+      });
+    }
+  }
+  globalThis.fetch = async () => new Response('not json');
+  await assert.rejects(listModels(settings), /接続先から思っていない形の返事が来ました/);
+});
+
+test('Anthropic model validation preserves SDK pagination and actual connection errors', async (t) => {
+  const original = globalThis.fetch;
+  t.after(() => { globalThis.fetch = original; });
+  const requests = [];
+  globalThis.fetch = async (url) => {
+    requests.push(String(url));
+    return Response.json(requests.length === 1
+      ? { data: [{ id: 'first-model' }], has_more: true, last_id: 'first-model' }
+      : { data: [{ id: 'second-model' }], has_more: false });
+  };
+  assert.deepEqual(await listModels({ ...settings, protocol: 'anthropic' }), ['first-model', 'second-model']);
+  assert.match(requests[1], /after_id=first-model/);
+  globalThis.fetch = async () => { throw new TypeError('fetch failed'); };
+  await assert.rejects(listModels({ ...settings, protocol: 'anthropic' }), (error) => {
+    assert.match(errorMessage(error), /接続先に届きませんでした/);
+    return true;
+  });
 });
 
 function anthropicResponse() {

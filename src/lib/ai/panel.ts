@@ -190,6 +190,12 @@ function createPanel(launcher: HTMLButtonElement) {
     clear.disabled = busy || (!thread.childElementCount && !question.value);
   }
 
+  function resizeQuestion() {
+    if (!dialog.open || chat.hidden) return;
+    question.style.height = '';
+    question.style.height = `${question.scrollHeight + question.offsetHeight - question.clientHeight}px`;
+  }
+
   function showChat() {
     if (!settings) return;
     maskKey();
@@ -199,6 +205,7 @@ function createPanel(launcher: HTMLButtonElement) {
     find('[data-ai-destination]').textContent = `質問・ページ本文・あなたのコード・実行結果を、${host} に送ります。キーも同じ接続先へ送ります。`;
     settingsForm.hidden = true;
     chat.hidden = false;
+    resizeQuestion();
     refreshChat();
     chatTitle.focus();
   }
@@ -208,6 +215,7 @@ function createPanel(launcher: HTMLButtonElement) {
     previousEditor = undefined;
     thread.replaceChildren();
     question.value = '';
+    resizeQuestion();
     showMessage(requestStatus);
     showMessage(requestError);
     refreshChat();
@@ -265,9 +273,13 @@ function createPanel(launcher: HTMLButtonElement) {
       if (controller.signal.aborted) {
         showMessage(requestStatus, '中止しました。');
       } else {
-        history.push(userMessage, result.assistant);
-        previousEditor = editor ?? null;
-        showMessage(requestStatus, result.notice ?? '回答を受け取りました。');
+        const content = result.assistant.content;
+        const hasContent = typeof content === 'string' ? Boolean(content.trim()) : content.length > 0;
+        if (!result.incomplete && hasContent) {
+          history.push(userMessage, result.assistant);
+          previousEditor = editor ?? null;
+        }
+        showMessage(requestStatus, result.notice ?? (hasContent ? '回答を受け取りました。' : '回答の本文がありませんでした。'));
       }
     } catch (error) {
       if (activeSend !== controller) return;
@@ -395,7 +407,11 @@ function createPanel(launcher: HTMLButtonElement) {
     showChat();
   });
 
-  question.addEventListener('input', refreshChat);
+  question.addEventListener('input', () => {
+    resizeQuestion();
+    refreshChat();
+  });
+  window.addEventListener('resize', resizeQuestion);
   question.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !event.isComposing) {
       event.preventDefault();
@@ -407,9 +423,13 @@ function createPanel(launcher: HTMLButtonElement) {
     const prompt = question.value.trim();
     if (!prompt || activeSend) return;
     question.value = '';
+    resizeQuestion();
     void ask(prompt);
   });
   for (const button of quickQuestions) {
+    button.addEventListener('focus', () => {
+      if (thread.childElementCount) button.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    });
     button.addEventListener('click', () => {
       const prompt = button.textContent!.trim();
       void ask(prompt, button.dataset.aiQuestion === 'selection' ? selected : '');

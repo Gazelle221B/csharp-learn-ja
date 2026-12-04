@@ -26,7 +26,8 @@ async function startAI() {
     for await (const chunk of request) body += chunk;
     state.requests.push({ url: request.url, headers: request.headers, body: body ? JSON.parse(body) : undefined });
     if (request.url === '/v1/models') {
-      return response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ data: [{ id: 'fixture-model' }] }));
+      const models = state.mode === 'unexpected' ? { data: [null] } : { data: [{ id: 'fixture-model' }] };
+      return response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(models));
     }
     if (state.mode === 'unauthorized') {
       return response.writeHead(401, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: { message: 'invented rejected credential' } }));
@@ -36,6 +37,7 @@ async function startAI() {
     }
     response.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' });
     state.closed = new Promise((resolve) => response.once('close', resolve));
+    if (state.mode === 'unexpected') return response.end('data: null\n\n');
     const event = (text) => `data: ${JSON.stringify({ choices: [{ delta: { content: text } }] })}\n\n`;
     // A split JSON line exercises the actual browser stream reader as well as unit tests.
     const initial = event(firstPart);
@@ -51,7 +53,9 @@ async function startAI() {
     const ending = state.mode === 'visual'
       ? '\n\nたとえば、`int count = 3;` と書くと、`count` という名前で整数の 3 を覚えられます。\n\n値を入れる箱を思い浮かべて、小さなコードから試しましょう。'
       : finalPart;
-    if (!response.destroyed) response.end(event(ending) + 'data: [DONE]\n\n');
+    const terminal = state.mode === 'truncated' ? 'data: {"choices":' : state.mode === 'finish-reason'
+      ? 'data: {"choices":[{"delta":{},"finish_reason":"stop"}]}' : 'data: [DONE]\n\n';
+    if (!response.destroyed) response.end(event(ending) + terminal);
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   return {
@@ -63,16 +67,18 @@ async function startAI() {
 
 function anthropicEvents(stopReason = 'end_turn') {
   const event = (type, body) => `event: ${type}\ndata: ${JSON.stringify({ type, ...body })}\n\n`;
-  return event('message_start', { message: { id: 'msg_fixture', type: 'message', role: 'assistant', model: 'claude-opus-5-5', content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 10, output_tokens: 0 } } })
-    + event('content_block_start', { index: 0, content_block: { type: 'thinking', thinking: '' } })
+  const start = event('message_start', { message: { id: 'msg_fixture', type: 'message', role: 'assistant', model: 'claude-opus-5-5', content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 10, output_tokens: 0 } } });
+  const end = event('message_delta', { delta: { stop_reason: stopReason, stop_sequence: null }, usage: { output_tokens: 20 } })
+    + event('message_stop', {});
+  if (stopReason === 'refusal') return start + end;
+  return start + event('content_block_start', { index: 0, content_block: { type: 'thinking', thinking: '' } })
     + event('content_block_delta', { index: 0, delta: { type: 'thinking_delta', thinking: 'invented-thinking' } })
     + event('content_block_delta', { index: 0, delta: { type: 'signature_delta', signature: 'invented-signature' } })
     + event('content_block_stop', { index: 0 })
     + event('content_block_start', { index: 1, content_block: { type: 'text', text: '' } })
     + event('content_block_delta', { index: 1, delta: { type: 'text_delta', text: 'Claude のテスト回答です。' } })
     + event('content_block_stop', { index: 1 })
-    + event('message_delta', { delta: { stop_reason: stopReason, stop_sequence: null }, usage: { output_tokens: 20 } })
-    + event('message_stop', {});
+    + end;
 }
 
 async function main() {
@@ -94,9 +100,9 @@ async function main() {
       console.error(`失敗 ${name}\n${String(error.stack).replaceAll(fakeKey, '[redacted]')}`);
     }
   }
-  async function fixture(run, { width = 1280, theme = 'light', pathname = lesson, storageBlocked = false } = {}) {
+  async function fixture(run, { width = 1280, height = 900, theme = 'light', pathname = lesson, storageBlocked = false } = {}) {
     ai.state.mode = 'answer';
-    const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: theme, reducedMotion: 'reduce' });
+    const context = await browser.newContext({ viewport: { width, height }, colorScheme: theme, reducedMotion: 'reduce' });
     const page = await context.newPage();
     const requests = [];
     const unexpected = [];
@@ -168,6 +174,10 @@ async function main() {
   async function textIncludes(locator, text) {
     await locator.filter({ hasText: text }).waitFor({ state: 'visible' });
   }
+  async function assertTouchTarget(locator) {
+    const box = await locator.boundingBox();
+    assert.ok(box?.width >= 48 && box?.height >= 48, `Small touch target: ${await locator.innerText()} (${box?.width} x ${box?.height})`);
+  }
   try {
     await test('開く前にはパネル・SDKを読み込まない', () => fixture(async ({ page, requests }) => {
       assert.equal(await page.locator('dialog[open]').count(), 0);
@@ -191,6 +201,7 @@ async function main() {
       assert.equal(await link.getAttribute('target'), '_blank');
       assert.ok((await link.getAttribute('rel')).includes('noopener'));
       assert.ok((await link.getAttribute('rel')).includes('noreferrer'));
+      await assertTouchTarget(link);
       assert.equal(await reply(page).locator('script').count(), 0);
       assert.equal(await page.evaluate(() => window.__aiUnsafe), undefined);
       assert.ok(!requests.some(({ request }) => /(?:provider-anthropic|MessageStream)/i.test(request.url())), 'OpenAI must not load the Anthropic SDK');
@@ -217,6 +228,51 @@ async function main() {
       assert.ok(!(await reply(page).innerText()).includes('小さく試しましょう'));
       ai.state.release?.();
       ai.state.mode = 'answer';
+    }));
+    await test('送信中は閉じて開き直しても設定に移れず中止後に開ける', () => fixture(async ({ page }) => {
+      ai.state.mode = 'abort';
+      await open(page);
+      await configure(page);
+      await ask(page);
+      await textIncludes(reply(page), firstPart);
+      const settings = dialog(page).getByRole('button', { name: '設定', exact: true });
+      const base = dialog(page).getByLabel('Base URL（接続先）', { exact: true });
+      for (const close of [
+        () => page.keyboard.press('Escape'),
+        () => dialog(page).getByRole('button', { name: '閉じる', exact: true }).click(),
+      ]) {
+        assert.equal(await settings.isDisabled(), true);
+        assert.equal(await base.isVisible(), false);
+        await close();
+        await open(page);
+      }
+      assert.equal(await settings.isDisabled(), true);
+      assert.equal(await base.isVisible(), false);
+      await dialog(page).getByRole('button', { name: '中止', exact: true }).click();
+      await answerComplete(page);
+      await settings.click();
+      await base.waitFor();
+    }));
+    await test('途中までの回答は表示だけ残しfinish_reasonで終わった回答は次の質問に引き継ぐ', () => fixture(async ({ page }) => {
+      await open(page);
+      await configure(page);
+      ai.state.mode = 'truncated';
+      await ask(page, '途中で終わる質問');
+      await textIncludes(reply(page), firstPart);
+      await answerComplete(page);
+      await textIncludes(dialog(page), '回答が途中で切れた可能性があります');
+      ai.state.mode = 'finish-reason';
+      await ask(page, '前の質問からやり直す');
+      await answerComplete(page);
+      await textIncludes(dialog(page), '回答を受け取りました。');
+      const retry = ai.state.requests.at(-1).body.messages;
+      assert.deepEqual(retry.map(({ role }) => role), ['system', 'user']);
+      assert.ok(retry.at(-1).content.includes('ページ本文（資料）'));
+      assert.ok(!retry.at(-1).content.includes('途中で終わる質問'));
+      ai.state.mode = 'answer';
+      await ask(page, '回答に続けて質問する');
+      await answerComplete(page);
+      assert.deepEqual(ai.state.requests.at(-1).body.messages.map(({ role }) => role), ['system', 'user', 'assistant', 'user']);
     }));
     await test('既定のキーはタブ内だけに保存する', () => fixture(async ({ page }) => {
       await open(page);
@@ -253,6 +309,38 @@ async function main() {
       await page.waitForFunction(() => Array.from(document.querySelectorAll('dialog datalist option')).some((option) => option.value === 'fixture-model'));
       assert.equal(ai.state.requests.at(-1).url, '/v1/models');
     }));
+    await test('想定外のSSEとモデル一覧を通信失敗と区別する', () => fixture(async ({ page }) => {
+      await open(page);
+      await configure(page);
+      ai.state.mode = 'unexpected';
+      await ask(page);
+      const message = '接続先から思っていない形の返事が来ました';
+      await textIncludes(dialog(page).locator('[data-ai-request-error]'), message);
+      await answerComplete(page);
+      await dialog(page).getByRole('button', { name: '設定', exact: true }).click();
+      const modelStatus = dialog(page).locator('#ai-model-status');
+      const list = dialog(page).getByRole('button', { name: 'モデル一覧を取得', exact: true });
+      await list.click();
+      await textIncludes(modelStatus, message);
+      await page.route(ai.origin + '/v1/models', (route) => route.abort('failed'));
+      await list.click();
+      await textIncludes(modelStatus, '接続先に届きませんでした。');
+      await assertTouchTarget(modelStatus.getByRole('link', { name: 'Ollama の設定手順' }));
+    }));
+    await test('カスタム接続先でもAnthropicはキーを入れるまで保存できない', () => fixture(async ({ page }) => {
+      await open(page);
+      const panel = dialog(page);
+      await panel.getByLabel('Base URL（接続先）', { exact: true }).fill(ai.origin);
+      await panel.getByLabel('プロトコル（送り方）', { exact: true }).selectOption('anthropic');
+      await panel.getByLabel('モデル名', { exact: true }).fill('fixture-model');
+      const save = panel.getByRole('button', { name: '設定を保存', exact: true });
+      await save.click();
+      await textIncludes(panel.locator('#ai-key-error'), 'この接続先の API キーを入力してください。');
+      assert.equal(await page.evaluate(() => localStorage.getItem('cslearn:ai:v1')), null);
+      await panel.getByLabel('API キー', { exact: true }).fill(fakeKey);
+      await save.click();
+      await panel.getByRole('button', { name: '送信', exact: true }).waitFor();
+    }));
     await test('選んだ本文を開いたときの質問に含める', () => fixture(async ({ page }) => {
       await open(page);
       await configure(page);
@@ -274,6 +362,30 @@ async function main() {
       await textIncludes(reply(page), firstPart);
       await answerComplete(page);
       assert.ok(ai.state.requests.at(-1).body.messages.at(-1).content.includes(selected));
+    }));
+    await test('閉じたdetailsのsummary以外を本文と選択文字の両方から除く', () => fixture(async ({ page }) => {
+      await page.evaluate(() => {
+        const wrapper = document.createElement('div');
+        wrapper.innerHTML = '<details open><summary>開いた外側の見出し</summary>開いた本文の目印<details>非表示の直書きの目印<summary>閉じた見出しの目印</summary><p>非表示の段落の目印</p><details open><summary>非表示の内側の見出し</summary></details></details></details>';
+        document.querySelector('.sl-markdown-content').prepend(wrapper);
+        const range = document.createRange();
+        range.selectNodeContents(wrapper);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+      });
+      await open(page);
+      await configure(page);
+      await dialog(page).getByRole('button', { name: '選んだ部分を説明', exact: true }).click();
+      await answerComplete(page);
+      const sent = ai.state.requests.at(-1).body.messages.at(-1).content;
+      const [body, selection] = sent.split('選んだ部分（資料）\n');
+      assert.ok(body.includes('ページ本文（資料）') && selection);
+      for (const text of [body, selection]) {
+        assert.ok(text.includes('開いた本文の目印'));
+        assert.ok(text.includes('閉じた見出しの目印'));
+        assert.ok(!text.includes('非表示の'));
+      }
     }));
     for (const pathname of [problem, lesson]) {
       await test(`${pathname}の表示済み解答・解説・期待出力を送らない`, () => fixture(async ({ page }) => {
@@ -380,6 +492,29 @@ async function main() {
         { type: 'text', text: 'Claude のテスト回答です。' },
       ]);
     }));
+    await test('Anthropicの空の拒否応答は次のリクエストに入らない', () => fixture(async ({ page }) => {
+      const calls = [];
+      await page.route('https://api.anthropic.com/v1/messages*', async (route) => {
+        const { messages } = route.request().postDataJSON();
+        calls.push(messages);
+        if (messages.some(({ role, content }) => role === 'assistant' && content.length === 0)) {
+          return route.fulfill({ status: 400, json: { error: { message: 'empty assistant content' } } });
+        }
+        await route.fulfill({ status: 200, contentType: 'text/event-stream', body: anthropicEvents(calls.length === 1 ? 'refusal' : 'end_turn') });
+      });
+      await open(page);
+      await configure(page, { anthropic: true });
+      await ask(page, '拒否される質問');
+      await answerComplete(page);
+      await textIncludes(dialog(page), 'この質問には答えられないと AI が判断しました');
+      await ask(page, '別の質問');
+      await textIncludes(reply(page), 'Claude のテスト回答です。');
+      await answerComplete(page);
+      assert.equal(calls.length, 2);
+      assert.deepEqual(calls[1].map(({ role }) => role), ['user']);
+      assert.ok(calls[1][0].content.includes('ページ本文（資料）'));
+      assert.ok(!calls[1][0].content.includes('拒否される質問'));
+    }));
     await test('Enterは改行しCtrl+Enterは質問を送信する', () => fixture(async ({ page }) => {
       await open(page);
       await configure(page);
@@ -431,6 +566,28 @@ async function main() {
       assert.ok(!latest.includes('fixture-current-code'));
       assert.ok(!latest.includes('fixture-current-output'));
     }));
+    await test('複数ケースの課題チェックは最初の失敗の出力と全体の合否を送る', () => fixture(async ({ page }) => {
+      await page.route('**/runner/runner.js', (route) => route.fulfill({
+        contentType: 'text/javascript',
+        body: `export const isSupported = () => true;
+          export async function run(code, stdin) {
+            const outputs = { '3\\n5': 'first-failed-output', '不明\\n7': 'second-failed-output', '0\\n0': 'ビスケット: 0個\\n', '1000\\n1000': 'ビスケット: 9000個\\n', '-1\\n1001': 'ビスケット: 0個\\n', '2': 'ビスケット: 16個\\n' };
+            return { ok: true, stdout: outputs[stdin.trim()] ?? 'second-failed-output', stderr: '', diagnostics: [], timedOut: false, elapsedMs: 1 };
+          }`,
+      }));
+      const editor = page.locator('learn-code[data-problem-id]');
+      await editor.locator('[data-action="check"]').click();
+      await textIncludes(editor.locator('[data-status]'), '4 / 6 件合格');
+      await open(page);
+      await configure(page);
+      await ask(page);
+      await answerComplete(page);
+      const sent = ai.state.requests.at(-1).body.messages.at(-1).content;
+      const result = JSON.parse(sent.split('直前の実行結果（資料）\n')[1].split('\n')[1]);
+      assert.equal(result.ok, false);
+      assert.equal(result.stdout, 'first-failed-output');
+      assert.ok(result.assessment.includes('4 / 6 件合格'));
+    }, { pathname: problem }));
     await test('ページを移ると会話が消える', () => fixture(async ({ page }) => {
       await open(page);
       await configure(page);
@@ -463,13 +620,53 @@ async function main() {
     await test('200%の文字サイズでも設定と会話が横にはみ出さない', () => fixture(async ({ page }) => {
       await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
       await open(page);
-      for (const state of ['settings', 'conversation']) {
+      for (const state of ['settings', 'conversation', 'reply']) {
         if (state === 'conversation') await configure(page);
+        if (state === 'reply') {
+          await ask(page);
+          await textIncludes(reply(page), firstPart);
+          await answerComplete(page);
+        }
         const dimensions = await dialog(page).evaluate((panel) => ({ scroll: panel.scrollWidth, client: panel.clientWidth }));
         assert.ok(dimensions.scroll <= dimensions.client, `${state} overflowed at 200%`);
         assert.equal(await dialog(page).getByRole('button', { name: '閉じる', exact: true }).isVisible(), true);
       }
     }, { width: 375 }));
+    await test('375pxの会話で質問チップを1行にまとめ入力欄を2〜6行に伸ばす', () => fixture(async ({ page }) => {
+      await open(page);
+      await configure(page);
+      const question = dialog(page).getByLabel('質問', { exact: true });
+      const thread = dialog(page).locator('[data-ai-thread]');
+      await ask(page);
+      await textIncludes(reply(page), firstPart);
+      await answerComplete(page);
+      const chips = dialog(page).locator('[data-ai-quick]');
+      const layout = await chips.evaluate((row) => ({
+        width: row.clientWidth,
+        scroll: row.scrollWidth,
+        top: Array.from(row.querySelectorAll('button:not([hidden])'), (button) => button.offsetTop),
+      }));
+      assert.equal(layout.top.length, 4);
+      assert.equal(new Set(layout.top).size, 1);
+      assert.ok(layout.scroll > layout.width);
+      await chips.getByRole('button', { name: 'このページを要約', exact: true }).focus();
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Tab');
+      const hint = chips.getByRole('button', { name: 'ヒントがほしい(答えは見ない)', exact: true });
+      assert.equal(await hint.evaluate((button) => button === document.activeElement), true);
+      assert.ok(await chips.evaluate((row) => row.scrollLeft > 0), 'Keyboard focus did not reveal the off-screen chip');
+      const threadHeight = (await thread.boundingBox()).height;
+      assert.ok(threadHeight >= 140, `Only ${threadHeight}px available for the conversation`);
+      const initial = (await question.boundingBox()).height;
+      const lineHeight = await question.evaluate((field) => parseFloat(getComputedStyle(field).lineHeight));
+      await question.fill('1行目\n2行目\n3行目');
+      assert.ok(Math.abs((await question.boundingBox()).height - initial - lineHeight) <= 1);
+      await question.fill('入力欄の確認\n'.repeat(10));
+      assert.ok(Math.abs((await question.boundingBox()).height - initial - 4 * lineHeight) <= 1);
+      assert.ok(await question.evaluate((field) => field.scrollHeight > field.clientHeight));
+      await question.fill('');
+      assert.equal((await question.boundingBox()).height, initial);
+    }, { width: 375, height: 667 }));
     await test('動きを減らす設定ではパネルを移動・フェードしない', () => fixture(async ({ page }) => {
       await open(page);
       const style = await dialog(page).evaluate((panel) => ({ transition: getComputedStyle(panel).transitionDuration, transform: getComputedStyle(panel).transform, opacity: getComputedStyle(panel).opacity }));
@@ -534,8 +731,7 @@ async function main() {
           assert.ok(dimensions.dialog <= dimensions.client, 'Panel has horizontal overflow');
           for (const button of await dialog(page).getByRole('button').all()) {
             if (!(await button.isVisible())) continue;
-            const box = await button.boundingBox();
-            assert.ok(box.width >= 48 && box.height >= 48, `Small touch target: ${await button.innerText()} (${box.width} x ${box.height})`);
+            await assertTouchTarget(button);
           }
           await page.keyboard.press('Escape');
           assert.equal(await dialog(page).isVisible(), false);

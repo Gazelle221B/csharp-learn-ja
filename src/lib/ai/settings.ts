@@ -11,7 +11,7 @@ export function sameConnection(first: Connection, second: Connection) {
 }
 
 export function requiresKey(connection: Connection) {
-  return PRESETS.some((preset) => preset.requiresKey && sameConnection(connection, preset));
+  return connection.protocol === 'anthropic' || PRESETS.some((preset) => preset.requiresKey && sameConnection(connection, preset));
 }
 
 function read(storage: StorageName, key: string) {

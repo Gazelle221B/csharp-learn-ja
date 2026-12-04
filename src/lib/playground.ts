@@ -191,6 +191,7 @@ class CodePlayground extends HTMLElement {
       results.replaceChildren();
       problemResults.hidden = false;
       let passed = 0;
+      let firstFailure: RunResult | undefined;
       for (const [index, test] of tests.entries()) {
         const progress = `チェック中（${index + 1} / ${tests.length}）`;
         announce(progress);
@@ -201,7 +202,8 @@ class CodePlayground extends HTMLElement {
         const assessment = gradeProblemCase(test, output);
         results.append(renderTestResult(test.name, assessment, output));
         if (assessment.passed) passed++;
-        rememberResult(output, `${passed} / ${index + 1} 件合格（全 ${tests.length} 件）`);
+        else firstFailure ??= { ...output, ok: false };
+        rememberResult(firstFailure ?? output, `${passed} / ${index + 1} 件合格（全 ${tests.length} 件）`);
       }
       if (passed === tests.length && !saveProgress('problems', problemId, true)) {
         clearedWithoutStorage = true;

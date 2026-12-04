@@ -3,7 +3,8 @@ import type { MessageParam } from '@anthropic-ai/sdk/resources/messages';
 import type { BetaMessageParam } from '@anthropic-ai/sdk/resources/beta/messages';
 import type { AISettings } from './config';
 import { normalizeBaseURL } from './config';
-import { AIServiceError, redactKey } from './errors';
+import { AIServiceError, UnexpectedResponseError, redactKey } from './errors';
+import { readModelNames } from './model-list';
 import type { AIMessage, AIReply } from './provider';
 
 const fallbackModels = new Set(['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-fable-5-2', 'claude-fable-5-1', 'claude-opus-5']);
@@ -20,19 +21,23 @@ function clientFor(settings: AISettings) {
     logLevel: 'off',
     openTelemetry: false,
     maxRetries: 0,
-    fetch: (input, init) => {
+    fetch: async (input, init) => {
       const target = new URL(input instanceof Request ? input.url : input.toString());
       if (target.origin !== allowed.origin || !target.pathname.startsWith(allowed.pathname)
         || (settings.apiKey && (target.href.includes(settings.apiKey) || target.href.includes(encodeURIComponent(settings.apiKey))))) {
         throw new TypeError('接続先の URL を確かめてください。');
       }
-      return fetch(input, { ...init, redirect: 'error', credentials: 'omit', referrerPolicy: 'no-referrer' });
+      const response = await fetch(input, { ...init, redirect: 'error', credentials: 'omit', referrerPolicy: 'no-referrer' });
+      // Validate before SDK pagination supplies defaults or accesses malformed data.
+      if (response.ok && target.pathname.endsWith('/models')) await readModelNames(response.clone());
+      return response;
     },
   });
 }
 
 function safeError(error: unknown, key: string): never {
   if (error instanceof Anthropic.APIUserAbortError) throw new DOMException('中止しました。', 'AbortError');
+  if (error instanceof Anthropic.APIConnectionError && error.cause instanceof UnexpectedResponseError) throw error.cause;
   if (error instanceof Anthropic.APIConnectionError) throw new TypeError('接続先に届きませんでした。');
   if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError
     || error instanceof Anthropic.NotFoundError || error instanceof Anthropic.RateLimitError
@@ -51,6 +56,7 @@ export async function listAnthropicModels(settings: AISettings, signal?: AbortSi
     return names;
   } catch (error) {
     if (signal?.aborted) throw new DOMException('中止しました。', 'AbortError');
+    if (error instanceof TypeError || error instanceof SyntaxError) throw new UnexpectedResponseError();
     return safeError(error, settings.apiKey);
   }
 }

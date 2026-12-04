@@ -60,13 +60,15 @@
 
 <div class="ai-chat" data-ai-chat hidden>
   <div class="ai-chat-context">
-    <h3 data-ai-chat-title tabindex="-1"></h3>
+    <div class="ai-chat-heading">
+      <h3 data-ai-chat-title tabindex="-1"></h3>
+      <div class="ai-actions">
+        <button type="button" class="learn-button" data-ai-edit-settings>設定</button>
+        <button type="button" class="learn-button" data-ai-clear>会話を消す</button>
+      </div>
+    </div>
     <p data-ai-destination></p>
     <p data-ai-storage-note role="status" hidden></p>
-    <div class="ai-actions">
-      <button type="button" class="learn-button" data-ai-edit-settings>設定</button>
-      <button type="button" class="learn-button" data-ai-clear>会話を消す</button>
-    </div>
   </div>
 
   <div class="ai-thread ai-panel-scroll" data-ai-thread tabindex="0" role="region" aria-label="会話"></div>
@@ -79,15 +81,15 @@
       <button type="button" class="learn-button" data-ai-question="error" aria-describedby="ai-error-hint">エラーの意味を教えて</button>
       <button type="button" class="learn-button" data-ai-question="selection" hidden>選んだ部分を説明</button>
     </div>
-    <p id="ai-error-hint">コードを実行してエラーが出ると、意味を質問できます。</p>
+    <p id="ai-error-hint">実行エラーが出ると、その意味を質問できます。</p>
     <p data-ai-request-status role="status" hidden></p>
     <p data-ai-request-error class="ai-error" role="alert" hidden></p>
     <label for="ai-question">質問</label>
-    <textarea id="ai-question" rows="2" aria-describedby="ai-shortcut"></textarea>
-    <div class="ai-actions">
+    <div class="ai-compose-input">
+      <textarea id="ai-question" rows="2" aria-describedby="ai-shortcut"></textarea>
       <button type="submit" class="learn-button learn-primary" data-ai-send>送信</button>
       <button type="button" class="learn-button" data-ai-stop hidden>中止</button>
-      <span id="ai-shortcut">Ctrl / ⌘ + Enter で送信</span>
     </div>
+    <span id="ai-shortcut">Ctrl / ⌘ + Enter で送信</span>
   </form>
 </div>

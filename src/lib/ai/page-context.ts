@@ -22,12 +22,20 @@ const blockTags = new Set(['P', 'DIV', 'SECTION', 'LI', 'UL', 'OL', 'PRE', 'H1',
 
 function isHidden(element: HTMLElement) {
   const style = getComputedStyle(element);
-  if (element.hidden || element.getAttribute('aria-hidden') === 'true' || style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse') return true;
-  const closedDetails = element.parentElement?.closest('details:not([open])');
-  return Boolean(closedDetails && !closedDetails.querySelector(':scope > summary')?.contains(element));
+  return element.hidden || element.getAttribute('aria-hidden') === 'true' || style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse';
+}
+
+function isInsideClosedDetails(node: Node) {
+  let parent = node.parentElement;
+  while (parent) {
+    if (parent.matches('details:not([open])') && !parent.querySelector(':scope > summary')?.contains(node)) return true;
+    parent = parent.parentElement;
+  }
+  return false;
 }
 
 function textTree(node: Node): TextTree {
+  if (isInsideClosedDetails(node)) return { hidden: true };
   if (node.nodeType === Node.TEXT_NODE) return { text: node.textContent ?? '' };
   if (!(node instanceof HTMLElement)) return { exclude: true };
   if (node.matches(excluded)) return { exclude: true };
@@ -64,6 +72,7 @@ export function getSelectedText(): string {
   let node: Node | null;
   while ((node = walker.nextNode())) {
     if (!range.intersectsNode(node)) continue;
+    if (isInsideClosedDetails(node)) continue;
     let parent = node.parentElement;
     let allowed = true;
     while (parent && parent !== root) {

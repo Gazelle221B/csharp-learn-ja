@@ -22,7 +22,8 @@ test('page extraction skips answer and hidden subtrees even when nested', () => 
 
 test('long page text is cut at 24000 characters with an explicit notice', () => {
   const text = extractText({ text: 'あ'.repeat(25000) });
-  assert.ok(text.startsWith('あ'.repeat(24000)));
+  assert.equal(text.length, 24000);
+  assert.ok(text.startsWith('あ'.repeat(23900)));
   assert.ok(text.endsWith('（ページ本文は 24,000 文字で省略しました）'));
   assert.equal(extractText({ text: 'あ'.repeat(24000) }), 'あ'.repeat(24000));
 });
@@ -71,6 +72,39 @@ test('learning path titles follow paths.mjs and sidebar module order', () => {
 test('course weeks begin at zero and precede their exercises', () => {
   const entries = ['course/week2', 'course/week0', 'course/week1', 'course/week0/quiz'].map((id) => ({ id, data: { title: id, sidebar: { order: 0 } } }));
   assert.deepEqual(learnedTitles(entries, 'course/week1'), ['course/week0', 'course/week0/quiz', 'course/week1']);
+});
+
+test('Unity basics includes the preceding learning path and lessons up to the current page', () => {
+  const entries = [
+    { id: 'unity/basics/02-building-a-graph', data: { title: 'グラフを描く', sidebar: { order: 2 } } },
+    { id: 'unity/basics/03-mathematical-surfaces', data: { title: '曲面', sidebar: { order: 3 } } },
+    { id: 'unity/basics', data: { title: 'Basics シリーズ（概要）', sidebar: { order: 0 } } },
+    { id: 'unity/basics/01-game-objects-and-scripts', data: { title: 'ゲームオブジェクトとスクリプト', sidebar: { order: 1 } } },
+    { id: 'unity', data: { title: 'Unity で学ぶ C#' } },
+    { id: 'get-started', data: { title: 'はじめての C#' } },
+    { id: 'course/week0', data: { title: 'コースの第0週' } },
+  ];
+  assert.deepEqual(learnedTitles(entries, 'unity/basics/02-building-a-graph'), [
+    'はじめての C#', 'Unity で学ぶ C#', 'Basics シリーズ（概要）',
+    'ゲームオブジェクトとスクリプト', 'グラフを描く',
+  ]);
+});
+
+test('folders without index pages recurse with sidebar order and natural sibling order', () => {
+  const entries = [
+    { id: 'unity/basics/group10/page1', data: { title: '後のグループ' } },
+    { id: 'unity/basics/group2/page10', data: { title: '10番目' } },
+    { id: 'unity/basics/group2/page2', data: { title: '2番目' } },
+    { id: 'unity/basics/group2/last-name', data: { title: '指定順で先頭', sidebar: { order: 1 } } },
+    { id: 'unity/advanced/first', data: { title: '別グループを先に', sidebar: { order: 0 } } },
+    { id: 'get-started', data: { title: 'はじめて' } },
+  ];
+  assert.deepEqual(learnedTitles(entries, 'unity/basics/group10/page1'), [
+    'はじめて', '別グループを先に', '指定順で先頭', '2番目', '10番目', '後のグループ',
+  ]);
+  assert.deepEqual(learnedTitles(entries, 'unity/basics/group2/page2'), [
+    'はじめて', '別グループを先に', '指定順で先頭', '2番目',
+  ]);
 });
 
 test('expected output code gains an exclusion wrapper without changing sample input or examples', () => {

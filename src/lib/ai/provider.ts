@@ -1,5 +1,6 @@
 import { normalizeBaseURL, type AISettings } from './config';
 import { AIServiceError, redactKey } from './errors';
+import { readModelNames } from './model-list';
 import { readSSE, type SSEState } from './sse';
 import type { ContentBlock } from '@anthropic-ai/sdk/resources/messages';
 import type { BetaContentBlock } from '@anthropic-ai/sdk/resources/beta/messages';
@@ -10,6 +11,7 @@ export type AIMessage = { role: 'user'; content: string }
 export interface AIReply {
   assistant: AIMessage;
   notice?: string;
+  incomplete?: boolean;
 }
 
 function endpoint(settings: AISettings): string {
@@ -48,8 +50,7 @@ export async function listModels(settings: AISettings, signal?: AbortSignal): Pr
       headers: headers(settings.apiKey), signal, redirect: 'error', credentials: 'omit', referrerPolicy: 'no-referrer',
     });
     await requireOK(response, settings.apiKey);
-    const body = await response.json() as { data?: { id?: unknown }[] };
-    names = (body.data ?? []).flatMap(({ id }) => typeof id === 'string' ? [id] : []);
+    names = await readModelNames(response);
   }
   return [...new Set(names)].filter((name) => name.length <= 300
     && (!settings.apiKey || (!name.includes(settings.apiKey) && !name.includes(encodeURIComponent(settings.apiKey)))));
@@ -84,7 +85,12 @@ export async function sendMessage(
   let content = '';
   try {
     while (!state.done) {
-      const chunk = await reader.read();
+      const chunk = await reader.read().catch((error: unknown) => {
+        if (signal.aborted || !(error instanceof TypeError)) throw error;
+        // Fetch reports a dropped response body as a TypeError after the response headers arrived.
+        return null;
+      });
+      if (!chunk) break;
       const parsed = readSSE(state, decoder.decode(chunk.value, { stream: !chunk.done }), chunk.done);
       state = parsed.state;
       if (parsed.text) {
@@ -97,5 +103,10 @@ export async function sendMessage(
     await reader.cancel().catch(() => {});
     reader.releaseLock();
   }
-  return { assistant: { role: 'assistant', content } };
+  const incomplete = !state.done && !state.finished;
+  return {
+    assistant: { role: 'assistant', content },
+    incomplete,
+    notice: incomplete ? '回答が途中で切れた可能性があります' : undefined,
+  };
 }

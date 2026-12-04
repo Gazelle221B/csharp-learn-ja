@@ -92,7 +92,10 @@
     font-size: max(16px, 1rem);
   }
   :root[data-theme=light] .ai-panel :is(select, textarea, input) { color-scheme: light; }
-  .ai-panel textarea { resize: vertical; }
+  .ai-panel textarea {
+    max-block-size: calc(6lh + .8rem + 2px);
+    resize: none;
+  }
   .ai-panel .learn-button, .ai-panel summary, .ai-check {
     min-inline-size: 48px;
     min-block-size: 48px;
@@ -128,6 +131,8 @@
 
   .ai-chat { display: flex; flex-direction: column; }
   .ai-chat-context { border-block-end: 1px solid var(--sl-color-gray-5); }
+  .ai-chat-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .35rem; }
+  .ai-chat-heading .ai-actions { margin: 0; }
   .ai-chat-context > p { margin-block-start: .25rem; }
   .ai-thread { flex: 1 1 auto; min-block-size: 5rem; }
   .ai-thread:empty { min-block-size: 1rem; }
@@ -137,7 +142,10 @@
   .ai-compose { border-block-start: 1px solid var(--sl-color-gray-5); }
   .ai-compose > :is(p, label) { margin-block: .35rem; }
   .ai-compose > label { display: block; }
+  .ai-compose-input { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; align-items: end; }
+  .ai-compose:has([data-ai-stop]:not([hidden])) [data-ai-send] { display: none; }
   #ai-shortcut { color: var(--sl-color-gray-2); font-size: .875rem; }
+  #ai-error-hint { font-size: .875rem; }
 
   .ai-reply > * + *, .ai-reply p + p { margin-block-start: .65rem; }
   .ai-reply :is(pre, table) {
@@ -147,7 +155,7 @@
   }
   .ai-reply pre { padding: .75rem; background: var(--sl-color-bg-inline-code); }
   .ai-reply :is(th, td) { border: 1px solid var(--sl-color-gray-4); padding: .25rem .5rem; }
-  .ai-reply a, .ai-error a {
+  .ai-panel a[href] {
     display: inline-flex;
     min-inline-size: 48px;
     min-block-size: 48px;
@@ -156,10 +164,28 @@
   }
 
   @media (max-width: 420px) {
+    .ai-panel-header, .ai-chat-context, .ai-thread, .ai-compose { padding-block: .5rem; }
     .ai-field-row { grid-template-columns: minmax(0, 1fr); }
     .ai-field-row button { justify-self: start; max-inline-size: 100%; }
     .ai-quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .ai-quick .learn-button { padding-inline: .35rem; font-size: .9rem; }
+    #ai-shortcut { display: none; }
+  }
+
+  .ai-chat:has(.ai-thread > article) .ai-quick {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 4px;
+    margin-inline: -4px;
+  }
+  .ai-chat:has(.ai-thread > article) .ai-quick .learn-button {
+    flex: none;
+    max-inline-size: none;
+    border-radius: 2rem;
+    padding-inline: .75rem;
+    font-size: .875rem;
+    white-space: nowrap;
   }
 
   @media print { .ai-panel, .ai-panel::backdrop { display: none !important; } }
