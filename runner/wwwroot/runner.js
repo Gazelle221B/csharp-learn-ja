@@ -149,14 +149,15 @@ export function preload() {
  * Compiles and executes C# source code in an isolated Web Worker.
  * @param {string} code
  * @param {string} [stdin]
- * @param {{ timeoutMs?: number, onStatus?: (status: string) => void }} [opts]
+ * @param {{ timeoutMs?: number, onStatus?: (status: string) => void, files?: Record<string, string>, collectFiles?: string[], compileOnly?: boolean }} [opts]
  * @returns {Promise<{
  *   ok: boolean,
  *   stdout: string,
  *   stderr: string,
  *   diagnostics: Array<{ severity: 'error' | 'warning', id: string, message: string, line: number, column: number }>,
  *   timedOut: boolean,
- *   elapsedMs: number
+ *   elapsedMs: number,
+ *   files: Record<string, string>
  * }>}
  */
 export function run(code, stdin = '', opts = {}) {
@@ -167,6 +168,7 @@ export function run(code, stdin = '', opts = {}) {
         stdout: '',
         stderr: 'この環境では WebAssembly または Web Worker が利用できません。',
         diagnostics: [],
+        files: {},
         timedOut: false,
         elapsedMs: 0,
       };
@@ -205,6 +207,7 @@ export function run(code, stdin = '', opts = {}) {
           stdout: '',
           stderr: '',
           diagnostics: [],
+          files: {},
           timedOut: true,
           elapsedMs: Math.round(performance.now() - startTime),
         });
@@ -219,6 +222,7 @@ export function run(code, stdin = '', opts = {}) {
             stdout: typeof raw?.stdout === 'string' ? raw.stdout : '',
             stderr: typeof raw?.stderr === 'string' ? raw.stderr : '',
             diagnostics: Array.isArray(raw?.diagnostics) ? raw.diagnostics : [],
+            files: raw?.files && typeof raw.files === 'object' ? raw.files : {},
             timedOut: false,
             elapsedMs: Math.round(performance.now() - startTime),
           });
@@ -229,6 +233,7 @@ export function run(code, stdin = '', opts = {}) {
             stdout: '',
             stderr: String(message),
             diagnostics: [],
+            files: {},
             timedOut: false,
             elapsedMs: Math.round(performance.now() - startTime),
           });
@@ -240,6 +245,9 @@ export function run(code, stdin = '', opts = {}) {
         id: runId,
         code: typeof code === 'string' ? code : '',
         stdin: typeof stdin === 'string' ? stdin : '',
+        files: opts?.files,
+        collectFiles: opts?.collectFiles,
+        compileOnly: opts?.compileOnly === true,
       });
     });
   };

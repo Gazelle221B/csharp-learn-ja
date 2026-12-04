@@ -179,6 +179,60 @@ async function main() {
 
     // Run all test cases
     const results = await page.evaluate(() => window.__runAllCases());
+    results.push(...await page.evaluate(async () => {
+      const cases = [
+        {
+          id: 'files-read-csv', name: 'CSV を読んで合計する',
+          code: 'Console.WriteLine(File.ReadAllLines("input/scores.csv").Skip(1).Sum(line => int.Parse(line.Split(\',\')[1])));',
+          options: { files: { 'input/scores.csv': 'name,score\nA,90\nB,80\n' } },
+          verify: r => r.ok && r.stdout.trim() === '170',
+        },
+        {
+          id: 'files-write-collect', name: 'ファイルを書いて内容を回収する',
+          code: 'Directory.CreateDirectory("output"); File.WriteAllText("output/result.txt", "合計: 170\\n"); Console.WriteLine(Directory.GetCurrentDirectory());',
+          options: { collectFiles: ['output/result.txt', 'missing.txt'] },
+          verify: r => r.ok && r.files['output/result.txt'] === '合計: 170\n' && !Object.hasOwn(r.files, 'missing.txt'),
+        },
+        {
+          id: 'files-clean-after-exception', name: '例外が起きても書いたファイルを回収する',
+          code: 'File.WriteAllText("before-error.txt", "saved"); throw new InvalidOperationException("test");',
+          options: { collectFiles: ['before-error.txt'] },
+          verify: r => !r.ok && r.files['before-error.txt'] === 'saved',
+        },
+        {
+          id: 'files-isolated', name: '前の実行のファイルが残らない',
+          code: 'Console.WriteLine(Directory.GetFiles(".", "*", SearchOption.AllDirectories).Length);',
+          options: {},
+          verify: r => r.ok && r.stdout.trim() === '0',
+        },
+        {
+          id: 'compile-only', name: 'コンパイルだけで実行しない',
+          code: 'throw new InvalidOperationException("must not execute");',
+          options: { compileOnly: true },
+          verify: r => r.ok && r.stdout === '' && r.stderr === '',
+        },
+        {
+          id: 'files-reject-traversal', name: '作業フォルダ外の入力パスを拒否する',
+          code: 'Console.WriteLine("must not execute");',
+          options: { files: { '../escape.txt': 'invalid' } },
+          verify: r => !r.ok && r.stdout === '' && r.stderr.includes('ArgumentException'),
+        },
+      ];
+      const results = [];
+      let previousDirectory;
+      for (const tc of cases) {
+        const statuses = [];
+        const start = performance.now();
+        const result = await window.__runner.run(tc.code, '', {
+          ...tc.options, onStatus: status => statuses.push(status),
+        });
+        if (tc.id === 'files-write-collect') previousDirectory = result.stdout.trim();
+        results.push({ id: tc.id, name: tc.name, passed: tc.verify(result), result, statuses, wallMs: Math.round(performance.now() - start) });
+      }
+      const result = await window.__runner.run(`Console.WriteLine(Directory.Exists(${JSON.stringify(previousDirectory)}));`);
+      results.push({ id: 'files-workdir-deleted', name: '実行後に作業フォルダを削除する', passed: result.ok && result.stdout.trim() === 'False', result, statuses: [], wallMs: result.elapsedMs });
+      return results;
+    }));
 
     let passedCount = 0;
     let failedCount = 0;

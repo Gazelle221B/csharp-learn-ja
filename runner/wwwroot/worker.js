@@ -56,7 +56,8 @@ self.addEventListener('message', async (event) => {
       activeRunId = id;
       const json = await runnerExports.RunAsync(
         typeof code === 'string' ? code : '',
-        typeof stdin === 'string' ? stdin : ''
+        typeof stdin === 'string' ? stdin : '',
+        JSON.stringify({ files: msg.files, collectFiles: msg.collectFiles, compileOnly: msg.compileOnly === true })
       );
       const parsed = JSON.parse(json);
       self.postMessage({
