@@ -228,3 +228,18 @@ html:has(.map-dialog[open]) { overflow: hidden; }
     .map-region:nth-child(4n + 3)::after { content: '←' / ''; inset-inline-start: -1.7rem; }
   }
 }
+
+/* In the checkpoint box only the current region is open; keep closed neighbours from stretching to its height. */
+.knowledge-map-compact .map-region { align-self: start; }
+@media (min-width: 840px) {
+  @container knowledge-map (width >= 29rem) {
+    .knowledge-map-compact .map-region:not(:last-child):is(:nth-child(4n + 1), :nth-child(4n + 3))::after {
+      inset-block-start: 1.5rem;
+      transform: none;
+    }
+  }
+}
+
+/* Each line already starts with an emoji, so a bullet would be a second marker. */
+.checkpoint-notes { list-style: none; padding-inline-start: 0; }
+.checkpoint-notes li + li { margin-block-start: .35rem; }
