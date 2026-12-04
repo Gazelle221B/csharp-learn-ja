@@ -287,6 +287,8 @@ Y 方向に動く曲面では、色にも Z を使ったほうがきれいです
 surfaceData.albedo = saturate(input.positionWS * 0.5 + 0.5);
 ```
 
+影を受け取る座標は、複製元と同じ `TransformWorldToShadowCoord(input.positionWS)` で求めます。
+
 `positionWS` は、シーン全体での X・Y・Z の位置をまとめた値です。X を赤、Y を緑、Z を青の強さに対応させます。各値が -1 なら色の強さは 0、1 なら 1 になります。
 
 ### 見やすくする
