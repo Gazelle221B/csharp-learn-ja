@@ -14,10 +14,12 @@
     "test": "node --test",
     "verify": "node tools/verify-code.mjs",
     "verify:browser": "node tools/verify-browser.mjs",
+    "verify:ai": "node tools/verify-ai.mjs",
     "viz:dev": "vite --config viz-dev/vite.config.ts",
     "viz:check": "node viz-dev/check.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "@astrojs/starlight": "0.39.3",
     "@codemirror/commands": "^6.11.2",
     "@codemirror/language": "^6.13.1",
@@ -27,6 +29,7 @@
     "@lezer/highlight": "^1.2.5",
     "astro": "6.4.8",
     "micromark": "^4.0.3",
+    "micromark-extension-gfm": "^3.0.0",
     "three": "~0.174.0"
   },
   "devDependencies": {

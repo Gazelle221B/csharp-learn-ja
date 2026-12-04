@@ -1,9 +1,20 @@
 ---
 import DefaultMarkdownContent from '@astrojs/starlight/components/MarkdownContent.astro';
 import { referencesHeading } from './referencesRouteData';
+import { getCollection } from 'astro:content';
+import { learnedTitles } from '../lib/ai/reading-order.mjs';
 
-const { references } = Astro.locals.starlightRoute.entry.data;
+const { entry } = Astro.locals.starlightRoute;
+const { references } = entry.data;
+const aiPage = {
+  title: entry.data.title,
+  description: entry.data.description ?? '',
+  objectives: entry.data.module?.objectives ?? [],
+  learnedTitles: learnedTitles(await getCollection('docs'), entry.id),
+};
 ---
+
+<script type="application/json" data-ai-page set:html={JSON.stringify(aiPage).replace(/</g, '\\u003c')} />
 
 <DefaultMarkdownContent>
   <slot />

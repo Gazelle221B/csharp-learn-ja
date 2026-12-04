@@ -1,5 +1,6 @@
 ---
 import DefaultFooter from '@astrojs/starlight/components/Footer.astro';
+import AILauncher from './AILauncher.astro';
 ---
 <DefaultFooter />
 <footer class="learn-footer">
@@ -7,6 +8,7 @@ import DefaultFooter from '@astrojs/starlight/components/Footer.astro';
   <button type="button" class="learn-button" aria-label="進捗をリセット" data-reset-progress>進捗をリセット</button>
   <span role="status" data-reset-message></span>
 </footer>
+<AILauncher />
 <script>
   import { resetProgress } from '../lib/progress';
 

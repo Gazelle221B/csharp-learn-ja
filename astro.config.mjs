@@ -1,6 +1,7 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import { paths } from './src/lib/paths.mjs';
+import { excludeAIAnswers } from './src/lib/ai/exclude-answers.mjs';
 
 function keepEmptyCodeBlocks() {
   /** @param {import('mdast').Nodes} node */
@@ -17,7 +18,7 @@ export default defineConfig({
   base: '/csharp-learn-ja',
   trailingSlash: 'always',
   // Starlight's MDX v5 reads the legacy flag instead of the processor default.
-  markdown: { gfm: true, remarkPlugins: [keepEmptyCodeBlocks] },
+  markdown: { gfm: true, remarkPlugins: [keepEmptyCodeBlocks, excludeAIAnswers] },
   integrations: [
     starlight({
       title: 'C# ラーニング',
