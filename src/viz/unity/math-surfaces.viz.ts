@@ -307,7 +307,8 @@ function mount(
     btn.setAttribute('aria-pressed', surf.id === toId ? 'true' : 'false');
     btn.setAttribute('aria-label', `${surf.label} 曲面に切り替える`);
     btn.addEventListener('click', () => {
-      transitionTo(surf.id, true);
+      shell.setPlaying(false);
+      shell.setStep(SURFACES.indexOf(surf));
     });
     surfaceButtons.set(surf.id, btn);
     btnWrap.appendChild(btn);

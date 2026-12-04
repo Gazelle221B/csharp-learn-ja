@@ -19,7 +19,7 @@ export default {
   mount(el, ctx) {
     return mountPlayer(el, ctx, { title, summary, steps: () => notes,
       render(stage, step, width) {
-        const svg = canvas(stage, width, 585, summary);
+        const svg = canvas(stage, width, 465, summary);
         label(svg, 12, 25, 'スタックのローカル変数（概念）', { bold: true });
         const half = (width - 36) / 2;
         box(svg, 12, 42, half, 70, ['struct a', `X = ${step >= 5 ? 30 : 1}`], 'value');
@@ -27,13 +27,12 @@ export default {
         box(svg, 12, 138, half, 70, ['class c', step >= 6 ? '→ 実体 B' : '→ 実体 A'], 'reference');
         box(svg, 24 + half, 138, half, 70, ['class d', step >= 2 ? '→ 実体 A' : '未作成'], 'reference');
         const param = step === 3 ? ['引数 p（コピー）', 'p.X = 20 / a.X = 1'] : step === 4 ? ['引数 q（参照のコピー）', 'q.X = 20'] : step === 5 ? ['引数 p（ref a）', 'p.X = 30 / a.X = 30'] : step === 6 ? ['引数 q（ref c）', 'q = new Counter()'] : ['メソッドの引数', '次へ進めて値渡しと ref を比較'];
-        box(svg, 12, 237, width - 24, 74, param, step >= 5 ? 'accent' : 'stack');
-        label(svg, 12, 348, 'ヒープ（class の実体）', { bold: true });
-        box(svg, 12, 367, width - 24, 66, ['実体 A', `X = ${step >= 4 ? 20 : step >= 2 ? 9 : 1}`], 'heap');
-        if (step >= 6) box(svg, 12, 453, width - 24, 64, ['実体 B（新規）', 'X = 0 / c だけが指す'], 'heap');
-        arrow(svg, 12 + half / 2, 208, step >= 6 ? 32 : width / 2, step >= 6 ? 453 : 367, 'reference');
-        if (step >= 2) arrow(svg, width - 12 - half / 2, 208, width - 30, 367, 'reference');
-        label(svg, 12, 560, step >= 5 ? 'ref は「変数そのもの」を渡す' : '値渡しでは「中身」をコピーする', { bold: true });
+        box(svg, 24 + half, 270, half, 66, ['実体 A（ヒープ）', `X = ${step >= 4 ? 20 : step >= 2 ? 9 : 1}`], 'heap');
+        if (step >= 6) box(svg, 12, 270, half, 66, ['実体 B（ヒープ）', 'X = 0'], 'heap');
+        arrow(svg, 12 + half / 2, 208, step >= 6 ? 12 + half / 2 : width - 12 - half / 2, 270, 'reference');
+        if (step >= 2) arrow(svg, width - 12 - half / 2, 208, width - 12 - half / 2, 270, 'reference');
+        box(svg, 12, 360, width - 24, 74, param, step >= 5 ? 'accent' : 'stack');
+        label(svg, 12, 451, step >= 5 ? 'ref は「変数そのもの」を渡す' : '値渡しでは「中身」をコピーする', { bold: true });
       },
     });
   },

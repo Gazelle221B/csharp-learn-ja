@@ -33,13 +33,13 @@ const STEPS: readonly VizStep[] = [
   },
 ];
 
-function buildFallbackSvg(palette: VizPalette, step: number): string {
+function buildFallbackSvg(palette: VizPalette, seconds: number): string {
   const accent = palette.accent;
   const muted = palette.muted;
   const text = palette.text;
   const border = palette.border;
   const surface = palette.surface;
-  const secAngle = step === 0 ? 0 : step === 1 ? 75 : step === 2 ? 120 : 165;
+  const secAngle = Math.round(seconds) * 6;
   const rad = ((secAngle - 90) * Math.PI) / 180;
   const sx = 140 + Math.cos(rad) * 58;
   const sy = 118 + Math.sin(rad) * 58;
@@ -132,18 +132,20 @@ function mount(
     parentXRange.value = String(Math.round(parentRotX));
     parentXVal.textContent = `${Math.round(parentRotX)}°`;
     secRange.value = String(Math.round(secondsValue));
-    secVal.textContent = `${Math.round(secondsValue)}秒 (${Math.round(-6 * secondsValue)}°)`;
+    const displayedSeconds = Math.round(secondsValue);
+    secVal.textContent = `${displayedSeconds}秒 (${-6 * displayedSeconds}°)`;
   }
 
   function applyTransforms(): void {
-    const hours = 10 + secondsValue / 3600;
-    const minutes = 10 + secondsValue / 60;
+    const seconds = Math.round(secondsValue);
+    const hours = 10 + seconds / 3600;
+    const minutes = 10 + seconds / 60;
 
     if (clockRoot && hoursPivot && minutesPivot && secondsPivot) {
       setUnityEulerDeg(clockRoot, parentRotX, parentRotY, 0);
       setUnityEulerDeg(hoursPivot, 0, 0, -30 * hours);
       setUnityEulerDeg(minutesPivot, 0, 0, -6 * minutes);
-      setUnityEulerDeg(secondsPivot, 0, 0, -6 * secondsValue);
+      setUnityEulerDeg(secondsPivot, 0, 0, -6 * seconds);
 
       if (eulerRingsGroup) {
         eulerRingsGroup.visible = stepIndex === 4;
@@ -164,7 +166,7 @@ function mount(
       }
     } else {
       // Fallback approximate world readout
-      const rzRad = (-6 * secondsValue * Math.PI) / 180;
+      const rzRad = (-6 * seconds * Math.PI) / 180;
       const ly = 1.35;
       const lx = -Math.sin(rzRad) * ly;
       const lyy = Math.cos(rzRad) * ly;
@@ -274,6 +276,7 @@ function mount(
       syncSliders();
       applyTransforms();
       stage?.requestRender();
+      stage?.updateFallback();
     });
 
     group.append(nameSpan, input, valEl);
@@ -317,7 +320,7 @@ function mount(
     cameraTarget: [0, 0, 0],
     continuous: !ctx.reducedMotion,
     forceFallback: props?.forceFallback === true,
-    fallbackSvg: (palette) => buildFallbackSvg(palette, stepIndex),
+    fallbackSvg: (palette) => buildFallbackSvg(palette, secondsValue),
     onFrame(dt) {
       if (dt <= 0 || manualOverride) return;
       animTime += dt;
