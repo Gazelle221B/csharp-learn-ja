@@ -1,12 +1,13 @@
 import { spawn } from 'node:child_process';
-import { access, lstat, mkdir, open, readFile, readdir, realpath, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { findEditor, syncUnityProject, withUnityProject } from './unity-project.mjs';
+
 const root = fileURLToPath(new URL('../', import.meta.url));
 const cache = path.join(tmpdir(), 'csharp-learn-unity-verify');
-const project = path.join(cache, 'project');
 const shots = path.resolve(process.env.UNITY_SHOTS_DIR || path.join(tmpdir(), 'csharp-learn-unity-shots'));
 const results = path.join(cache, 'results.xml');
 
@@ -19,51 +20,6 @@ async function expectedTestCount() {
         count += ((await readFile(path.join(folder, name), 'utf8')).match(/^\s*\[(?:Unity)?Test\]/gm) ?? []).length;
     }
     return count;
-}
-
-async function ensureWorkingDirectory(directory) {
-    await mkdir(directory, { recursive: true });
-    const expected = path.join(await realpath(tmpdir()), path.relative(tmpdir(), directory));
-    if (path.relative(expected, await realpath(directory)) !== '') {
-        throw new Error(`作業フォルダのリンク先が想定と異なります。${directory}`);
-    }
-}
-
-async function writeIfChanged(file, content) {
-    const existing = await lstat(file).catch((error) => {
-        if (error.code !== 'ENOENT') throw error;
-    });
-    if (existing && !existing.isFile()) throw new Error(`作業ファイルの種類が想定と異なります。${file}`);
-    if (!existing || !(await readFile(file)).equals(content)) await writeFile(file, content);
-}
-
-// Copy only changed bytes so Unity can reuse imported assets in Library.
-async function syncDirectory(source, destination, preserved = []) {
-    await ensureWorkingDirectory(destination);
-    const entries = await readdir(source, { withFileTypes: true });
-    const names = new Set(entries.map((entry) => entry.name));
-    for (const entry of await readdir(destination)) {
-        const generatedMeta = entry.endsWith('.meta') && names.has(entry.slice(0, -5));
-        if (!names.has(entry) && !generatedMeta && !preserved.includes(entry)) {
-            const stale = path.join(destination, entry);
-            const info = await lstat(stale);
-            if (info.isDirectory()) await ensureWorkingDirectory(stale);
-            await rm(stale, { recursive: info.isDirectory(), force: true });
-        }
-    }
-    for (const entry of entries) {
-        const from = path.join(source, entry.name);
-        const to = path.join(destination, entry.name);
-        if (entry.isDirectory()) {
-            const childPreserved = preserved.filter((name) => name.startsWith(`${entry.name}/`))
-                .map((name) => name.slice(entry.name.length + 1));
-            await syncDirectory(from, to, childPreserved);
-        } else if (entry.isFile()) {
-            await writeIfChanged(to, await readFile(from));
-        } else {
-            throw new Error(`同期元に対応していないファイルがあります。${from}`);
-        }
-    }
 }
 
 function decodeXml(text) {
@@ -116,7 +72,7 @@ export function parseResults(xml) {
     return { cases, result: runResult };
 }
 
-function runEditor(editor, arguments_, log) {
+function runEditor(editor, project, arguments_, log) {
     console.log(`Unity ログ ${log}`);
     return new Promise((resolve, reject) => {
         const child = spawn(editor, ['-batchmode', '-projectPath', project, ...arguments_, '-logFile', log], {
@@ -149,60 +105,22 @@ async function screenshotSnapshot() {
 }
 
 async function main() {
-    const versionText = await readFile(path.join(root, 'unity/ProjectSettings/ProjectVersion.txt'), 'utf8');
-    const version = versionText.match(/^m_EditorVersion:\s*(\S+)/m)?.[1];
-    if (!version) throw new Error('ProjectVersion.txt から Unity の版を取得できませんでした。');
-    const editor = process.env.UNITY_EDITOR || `C:/Program Files/Unity/Hub/Editor/${version}/Editor/Unity.exe`;
-    try {
-        await access(editor);
-    } catch {
-        throw new Error(`Unity エディタが見つかりません。${editor}\nUNITY_EDITOR に Unity.exe のパスを指定してください。`);
-    }
-
-    await ensureWorkingDirectory(cache);
-    const lockPath = path.join(cache, 'verify.lock');
-    let lock;
-    try {
-        lock = await open(lockPath, 'wx');
-    } catch (error) {
-        if (error.code !== 'EEXIST') throw error;
-        throw new Error(`別の検証が作業フォルダを使用しています。終了後に再実行してください。${lockPath}`);
-    }
-    try {
-        await lock.writeFile(String(process.pid));
+    const editor = await findEditor();
+    await withUnityProject(cache, async (project) => {
         console.log(`検証用プロジェクトを同期しています。${project}`);
-        await ensureWorkingDirectory(project);
-        for (const name of ['Assets', 'Packages', 'ProjectSettings']) {
-            const preserved = name === 'Assets' ? [
-                'UnityVerify', 'UnityVerify.meta',
-                'Basics/UnityVerify.Tutorial.asmdef', 'Basics/UnityVerify.Tutorial.asmdef.meta',
-            ] : [];
-            await syncDirectory(path.join(root, 'unity', name), path.join(project, name), preserved);
-        }
-        await syncDirectory(path.join(root, 'tools/unity-verify/Editor'), path.join(project, 'Assets/UnityVerify/Editor'));
-        await syncDirectory(path.join(root, 'tools/unity-verify/PlayMode'), path.join(project, 'Assets/UnityVerify/PlayMode'));
-        await writeIfChanged(path.join(project, 'Assets/Basics/UnityVerify.Tutorial.asmdef'),
-            await readFile(path.join(root, 'tools/unity-verify/UnityVerify.Tutorial.asmdef')));
-        const manifestPath = path.join(project, 'Packages/manifest.json');
-        const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
-        const packageLock = JSON.parse(await readFile(path.join(project, 'Packages/packages-lock.json'), 'utf8'));
-        const testVersion = packageLock.dependencies?.['com.unity.test-framework']?.version;
-        if (!testVersion) throw new Error('packages-lock.json に Unity Test Framework の版がありません。');
-        manifest.dependencies['com.unity.test-framework'] = testVersion;
-        manifest.dependencies['com.unity.modules.imageconversion'] = '1.0.0';
-        await writeIfChanged(manifestPath, Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`));
+        await syncUnityProject(project);
         await mkdir(shots, { recursive: true });
         const previousShots = await screenshotSnapshot();
         await rm(results, { force: true });
 
         console.log('1/2 URP アセットとレンダラーを作成しています。');
         const setupLog = path.join(cache, 'setup.log');
-        const setupExit = await runEditor(editor, ['-quit', '-executeMethod', 'UnityVerify.Setup.Configure'], setupLog);
+        const setupExit = await runEditor(editor, project, ['-quit', '-executeMethod', 'UnityVerify.Setup.Configure'], setupLog);
         if (setupExit !== 0) throw new Error(`Unity の準備に失敗しました。終了コード ${setupExit}。${setupLog}`);
 
         console.log('2/2 GPU 描画の PlayMode テストを実行しています。');
         const testLog = path.join(cache, 'playmode.log');
-        const testExit = await runEditor(editor, ['-runTests', '-testPlatform', 'PlayMode', '-assemblyNames', 'UnityVerify.PlayMode', '-testResults', results], testLog);
+        const testExit = await runEditor(editor, project, ['-runTests', '-testPlatform', 'PlayMode', '-assemblyNames', 'UnityVerify.PlayMode', '-testResults', results], testLog);
         let report;
         try {
             report = parseResults(await readFile(results, 'utf8'));
@@ -229,10 +147,7 @@ async function main() {
         if (counts.passed === 0) console.log('成功したテストがありません。');
         if (testExit !== 0 || counts.failed || !['Passed', 'Skipped'].includes(report.result)
             || report.cases.length < expected || counts.passed === 0) process.exitCode = 1;
-    } finally {
-        await lock.close();
-        await rm(lockPath, { force: true });
-    }
+    });
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

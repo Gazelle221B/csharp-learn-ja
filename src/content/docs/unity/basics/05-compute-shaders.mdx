@@ -490,12 +490,20 @@ Shader Graph は、計算の部品を線でつないでシェーダーを作る�
 
 <Steps>
 1. Project ウィンドウで、`PointGPU.shader` を右クリックして **Create ▸ Material** を選び、`Point GPU` というマテリアルを作ります。
+
+   ![Point GPU の Inspector で、Shader が Basics/ComputeShaders/Point GPU になっていることを確認します。](../../../../assets/unity/basics/05-compute-shaders/point-gpu-material.png)
+
 2. 新しい空のゲームオブジェクト `Graph` を作り、`GPUGraph` コンポーネントを付けます。
-3. `GPUGraph` の `Compute Shader` に `FunctionLibraryGPU`、`Material` に `Point GPU`、`Mesh` に Unity 標準の Cube を割り当てます。
+3. Inspector の `GPU Graph (Script)` で、`Compute Shader` に `FunctionLibraryGPU`、`Material` に `Point GPU`、`Mesh` に Unity 標準の Cube を割り当てます。
+
+   ![Graph の Inspector で、GPU Graph の Compute Shader に FunctionLibraryGPU、Material に Point GPU、Mesh に Cube を割り当てます。](../../../../assets/unity/basics/05-compute-shaders/graph-inspector.png)
+
 4. Game ビューで再生します。解像度のスライダーを動かして、点の数が変わることを確かめます。
 </Steps>
 
 プレイすると、CPU 版よりずっと高速に波が動きます。解像度 200(4 万点)なら、影つきでも 60 fps で動くはずです。GPU の性能次第ですが、解像度 1000(100 万点)でも動くことがあります。
+
+![Game ビューでは、Resolution を 200 にしたグラフが細かな立方体の集まりとして表示されます。](../../../../assets/unity/basics/05-compute-shaders/gpu-wave-game.png)
 
 :::caution[よくある問題]
 - シーンに何も出ない: `Mesh` が空でないか、マテリアルのシェーダーが `Basics/ComputeShaders/Point GPU` か確認します。
