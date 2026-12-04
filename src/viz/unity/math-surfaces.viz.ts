@@ -81,7 +81,7 @@ const SURFACES: readonly SurfaceDef[] = [
 const STEPS: readonly VizStep[] = [
   {
     title: 'Wave（u, v の 2 変数で作る曲面）',
-    body: '横 u と奥行き v の 2 次元格子から y = sin(π(u + v + t)) を計算すると、3D の波面になります。Three.js の Z 軸を反転し、Unity の左手系（Y 上・Z 奥）に合わせています。',
+    body: '横 u と奥行き v の方向に、点を碁盤の目のように並べます。各点の高さを y = sin(π(u + v + t)) にすると、波の形になります。t は経過した秒数で、増えるにつれて波が進みます。',
   },
   {
     title: 'MultiWave（複数の波を重ね合わせる）',
@@ -89,7 +89,7 @@ const STEPS: readonly VizStep[] = [
   },
   {
     title: 'Ripple（中心からの距離で波紋を描く）',
-    body: '原点からの距離 d = √(u² + v²) を使い、sin(π(4d - t)) / (1 + 10d) で広がる波紋を作ります。分母の 1 + 10d により、外へ行くほど振幅が減衰します。',
+    body: '中心からの距離 d = √(u² + v²) を使い、円状に広がる波紋を作ります。高さは sin(π(4d - t)) / (1 + 10d) です。中心から遠いほど大きな数で割るので、波の揺れ幅（振幅）が小さくなります。こうして揺れが弱くなることを減衰と呼びます。',
   },
   {
     title: 'Sphere（u, v を角度にして球面を作る）',
@@ -101,7 +101,7 @@ const STEPS: readonly VizStep[] = [
   },
   {
     title: 'モーフ（SmoothStep で曲面を切り替える）',
-    body: '切り替え元の関数と切り替え先の関数の結果を SmoothStep で補間（Lerp）すると、点群が滑らかに変形します。上のボタンで好きな曲面を選んで変形を試してみましょう。',
+    body: '各点を元の位置から次の位置へ少しずつ移すことを補間（Lerp）と呼びます。SmoothStep で移動の割合を変えると、動き始めと終わりがゆっくりになります。こうして形を滑らかに変えるのがモーフです。上のボタンで曲面を切り替えてみましょう。',
   },
 ];
 
@@ -155,7 +155,7 @@ function buildFallbackSvg(palette: VizPalette, currentId: SurfaceId): string {
 
 const title = '数式で描く 3D 曲面とモーフ';
 const summary =
-  'Wave、MultiWave、Ripple、Sphere、Torus の 5 種類の数式曲面を 3D 点群で描き、SmoothStep モーフで滑らかに変形させる様子を示す図解。';
+  'たくさんの点を数式で動かして、波・球・トーラス（ドーナツ形）を描きます。点を少しずつ移して形を切り替えるモーフも試せます。';
 
 function mount(
   el: HTMLElement,

@@ -3,7 +3,7 @@ import { mountPlayer } from '../_lib/player';
 import { box, canvas, label } from '../_lib/svg';
 
 const title = '整数のビットと桁あふれ';
-const summary = 'byte、int、long のビット列を調べ、unchecked の加算で最大値を越える様子を追います。';
+const summary = '整数を表す 0 と 1 の並び（ビット列）を見ます。1 ずつ足して、型に入る最大の値を超える桁あふれを確かめます。';
 type IntegerType = 'byte' | 'int' | 'long';
 const sizes: Record<IntegerType, number> = { byte: 8, int: 32, long: 64 };
 
@@ -30,11 +30,11 @@ export default {
         const raw = start + BigInt(i);
         const result = type === 'byte' ? BigInt.asUintN(8, raw) : BigInt.asIntN(sizes[type], raw);
         if (i === 0) return type === 'byte'
-          ? 'byte は 8 ビットの符号なし整数で、0〜255 を表します。各マスは 0 か 1 を保持し、右端が 1 の位です。'
-          : type + ' は ' + sizes[type] + ' ビットの符号付き整数です。負の値には 2 の補数を使い、先頭ビットが 1 になります。';
+          ? 'byte は 0〜255 を表す、8 ビットの符号なし整数です。各マスに 0 か 1 が入り、右端が 1 の位です。'
+          : type + ' は ' + sizes[type] + ' ビットで、負の数も表せます。このような型を符号付き整数と呼びます。左端が 1 なら負の数です。−1 は全マスが 1 になります。この表し方を 2 の補数と呼びます。';
         return raw === result
           ? '前の段階から 1 を足して ' + result + ' になりました。右端から加算し、1 にさらに 1 を足すと左へ桁上がりします。'
-          : '加算の数学上の結果は ' + raw + ' ですが、保持できるビット数を越えた部分が落ち、' + result + ' になります。ここでは unchecked を想定し、checked では例外になる点に注意してください。';
+          : '足し算の答え ' + raw + ' は選んだ型に入りません。unchecked では、使える桁だけで表して ' + result + ' になります。ここで足し算を checked で囲むと、実行時に桁あふれが例外として知らされます。';
       }),
       setup(controls, reset) {
         const field = document.createElement('label');
@@ -72,7 +72,7 @@ export default {
         const value = parse();
         if (value === undefined) {
           const message = document.createElement('p');
-          message.textContent = '入力を確認してください。byte は 0〜255、int と long はそれぞれの符号付き整数の範囲で指定します。';
+          message.textContent = '選んだ型に収まる整数を入力してください。byte なら 0〜255、int なら −2147483648〜2147483647 です。';
           stage.append(message);
           return;
         }
@@ -93,7 +93,7 @@ export default {
         resultText.style.overflowWrap = 'anywhere';
         resultText.textContent = type + ' の値 = ' + result + '（開始値に +' + index + '）';
         const legend = document.createElement('p');
-        legend.textContent = type === 'byte' ? '上の数字はビット位置。右端の位置 0 は 1 の位です。' : '上の数字はビット位置。先頭は符号を含み、残りと合わせて 2 の補数で値を表します。';
+        legend.textContent = type === 'byte' ? '上の数字はビット位置。右端の位置 0 は 1 の位です。' : '上の数字はビット位置です。いちばん左上が 1 なら負の数、0 なら 0 以上です。';
         stage.append(resultText, legend);
       },
     });

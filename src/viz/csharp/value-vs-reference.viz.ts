@@ -5,13 +5,13 @@ import { arrow, box, canvas, label } from '../_lib/svg';
 const title = '値型・参照型のコピーと ref';
 const summary = 'struct の値、class の参照、ref で渡す変数の違いを、代入とメソッド呼び出しで追います。';
 const notes = [
-  'Point を struct、Counter を class とします。図はローカル変数をスタック、実体をヒープに置く概念モデルで、値型もフィールドや配列要素としてヒープに置かれる場合があります。',
+  'Point を struct、Counter を class とします。図ではメソッド内の変数を置く領域をスタック、class の実体を置く領域をヒープと呼びます。配置は説明用に簡略化しています。値型も、フィールドや配列の中ではヒープに置かれる場合があります。',
   'struct の b = a は、a の値を b にコピーします。b.X = 9 としても、独立した a.X は 1 のままです。',
   'class の d = c は参照をコピーします。c と d は同じ Counter を指すので、d.X = 9 は c からも見えます。',
-  'Change(a) の引数 p は、値渡しされた Point のコピーです。メソッド内で p.X = 20 としても、呼び出し元の a.X は 1 のままです。',
-  'Change(c) では参照が引数 q にコピーされます。q.X = 20 は共有した実体を変えますが、q = new Counter() と引数を再代入しても c の参照は変わりません。',
-  'Change(ref a) の引数 p は、呼び出し元の変数 a そのものを参照します。p.X = 30 とすると a.X も 30 になり、値型でも元の変数を変更できます。',
-  'Replace(ref c) の引数 q から新しい Counter を代入すると、元の変数 c の参照も置き換わります。d は以前の実体を指し続けます。',
+  'Change(a) では、a の値をパラメーター p にコピーします。この渡し方を値渡しと呼びます。メソッド内で p.X = 20 としても、呼び出し元の a.X は 1 のままです。',
+  'Change(c) では、同じ Counter を指す参照がパラメーター q にコピーされます。q.X = 20 とすると、c から読む X も 20 になります。q = new Counter() としても、c が指す Counter は変わりません。',
+  'Change(ref a) では、パラメーター p から呼び出し元の変数 a を直接読み書きできます。p.X = 30 とすると、元の a.X が 30 になります。',
+  'Replace(ref c) でパラメーター q に新しい Counter を代入すると、c が指す先も変わります。d は以前と同じ Counter を指し続けます。',
 ];
 
 export default {

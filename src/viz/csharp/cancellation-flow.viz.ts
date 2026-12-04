@@ -3,7 +3,7 @@ import { mountPlayer } from '../_lib/player';
 import { arrow, box, canvas, label } from '../_lib/svg';
 
 const title = 'キャンセル要求が伝わるまで';
-const summary = 'CancellationTokenSource から二つの処理へ要求が伝わり、各処理が確認した場所で終了する協調的キャンセルです。';
+const summary = 'CancellationTokenSource から二つの処理へ中止の要求が伝わります。各処理が要求を確認して止まる仕組みを、協調的キャンセルと呼びます。';
 const notes = [
   'CancellationTokenSource がキャンセルを要求する役を持ちます。そこから取得した token を、止めたい非同期処理 A と B に渡します。',
   'A と B が処理を進めています。token を引数に渡しただけでは処理は止まらず、処理側も token を確認する必要があります。',
