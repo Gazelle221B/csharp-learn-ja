@@ -894,4 +894,93 @@ export const conceptRecaps = {
     example: "transform.localRotation =\n    Quaternion.identity;",
     heading: { unity: "まず再帰で作ってみる" },
   },
+  "trail-renderer": {
+    recap: "球が通った道に線を残す部品です。Time を 1 にすると、1 秒前より古い部分が消えます。",
+    heading: { unity: "通った道を残す" },
+  },
+  "input-action": {
+    recap: "キーやスティックを「移動」など一つの操作に結び付けます。操作を有効にしてから値を読みます。",
+    example: "moveAction.Enable();\nVector2 input = moveAction.ReadValue<Vector2>();",
+    heading: { unity: "入力を二つの数で受け取る" },
+  },
+  "movement-velocity": {
+    recap: "速度は 1 秒でどちらへどれだけ進むかです。たとえば右へ毎秒 3 なら、0.1 秒で右へ 0.3 進みます。",
+    example: "Vector3 step = velocity * Time.deltaTime;",
+    heading: { unity: "速さから位置を求める" },
+  },
+  "movement-acceleration": {
+    recap: "加速度は 1 秒での速度の変わり方です。目標との差を一度に埋めず、アクセルのように少しずつ増やします。",
+    heading: { unity: "少しずつ速くする" },
+  },
+  "movement-bounds": {
+    recap: "Rect に長方形の左下と幅・高さを入れられます。球の中心が入る範囲は、床より球の半径だけ内側です。",
+    example: "var area = new Rect(-4.5f, -4.5f, 9f, 9f);",
+    heading: { unity: "床の端で跳ね返す" },
+  },
+  "collider": {
+    recap: "物がどこで触れるかを決める形です。球の当たりを調べるには Sphere Collider を使えます。",
+    heading: { unity: "床と壁にぶつかる球" },
+  },
+  "rigidbody": {
+    recap: "重力やぶつかり方を見て、Unity が物を動かすための部品です。linearVelocity で移動の速度を扱えます。",
+    example: "Vector3 velocity = body.linearVelocity;",
+    heading: { unity: "床と壁にぶつかる球" },
+  },
+  "physics-material": {
+    recap: "表面がどれだけ滑り、ぶつかるとどれだけ跳ね返るかを決めます。氷のように滑らせるなら摩擦を小さくします。",
+    heading: { unity: "摩擦と跳ね返りをそろえる" },
+  },
+  "fixed-update": {
+    recap: "物の動きを計算する前に、Unity が一定の時間刻みで呼びます。前の計算から進む秒数は fixedDeltaTime です。",
+    heading: { unity: "物理の時計に合わせる" },
+  },
+  "contact-normal": {
+    recap: "触れた面からまっすぐ離れる向きです。平らな床なら上向き、垂直な壁なら真横です。",
+    example: "Vector3 normal = collision.GetContact(i).normal;",
+    heading: { unity: "地面の向きを調べる" },
+  },
+  "ground-angle": {
+    recap: "面から離れる矢印の上向きの強さで、床になるか決めます。ゆるい坂は床になり、急な壁は別の接触として扱えます。",
+    heading: { unity: "地面の向きを調べる" },
+  },
+  "sphere-jump": {
+    recap: "跳びたい高さと重力から、踏み切る速さを求めます。すでに上へ進む速さがあるときは、足りない分だけ加えます。",
+    heading: { unity: "高さからジャンプを作る" },
+  },
+  "unity-raycast": {
+    recap: "目に見えない直線を伸ばし、何に当たるかを調べます。球の中心から下へ伸ばすと近くの床を探せます。",
+    heading: { unity: "地面までの距離を測る" },
+  },
+  "unity-layers": {
+    recap: "物を目印のグループに分け、調べたいグループにチェックを入れます。床だけ選ぶと、球は床の候補から外れます。",
+    heading: { unity: "調べる物を選ぶ" },
+  },
+  "unity-snap-ground": {
+    recap: "床から離れた直後に近くの床を探し、進む向きを床に沿わせます。自分で跳んだ直後はこの補正を休みます。",
+    heading: { unity: "地面から離れた直後を調べる" },
+  },
+  "steep-contacts": {
+    recap: "V字の溝では、左右の急な面から離れる向きを足します。上向きが強く残るなら、球は両側から支えられています。",
+    heading: { unity: "急な面が2つあるとき" },
+  },
+  "unity-late-update": {
+    recap: "Update が済んでから Unity が呼びます。動いた後の球を見てカメラを置くと、球の動きに遅れにくくなります。",
+    heading: { unity: "球が動いたあとで追いかける" },
+  },
+  "body-interpolation": {
+    recap: "物理計算と次の計算の間を、前後の位置でつなぎます。画面に出る球の動きが、カメラから滑らかに見えます。",
+    heading: { unity: "注目する相手を指定する" },
+  },
+  "unity-orbit-camera": {
+    recap: "球の方を見たまま、周りから見る角度を変えます。たとえば横向きの角度を 90 度変えると、真横から見られます。",
+    heading: { unity: "見る角度を変える" },
+  },
+  "unity-camera-relative": {
+    recap: "カメラが見る先を球の前にします。同じキーでも、カメラが右を向けば球はその向きへ進みます。",
+    heading: { unity: "画面の奥へ進む" },
+  },
+  "unity-boxcast": {
+    recap: "線の代わりに箱を動かし、壁に当たるか調べます。カメラの画面の端で壁が切れるのを防ぐために使います。",
+    heading: { unity: "壁の手前で止める" },
+  },
 };

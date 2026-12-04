@@ -153,6 +153,10 @@ export const knowledgeMap = [
       { id: 'gpu', label: 'GPU に任せる', term: 'コンピュートシェーダー', pages: ['unity/basics/05-compute-shaders'] },
       { id: 'jobs', label: '同時に動かす', term: 'Job System と Burst', pages: ['unity/basics/06-jobs'] },
       { id: 'variety', label: '自然なばらつき', term: 'フラクタル', pages: ['unity/basics/07-organic-variety'] },
+      { id: 'sliding-sphere', label: '操作で球をすべらせる', term: '入力・速度・加速度', pages: ['unity/movement/01-sliding-a-sphere'] },
+      { id: 'sphere-physics', label: '球を跳ばせる', term: 'Rigidbody と物理の更新', pages: ['unity/movement/02-physics'] },
+      { id: 'surface-contact', label: '坂や段差に沿って進む', term: '接地とレイキャスト', pages: ['unity/movement/03-surface-contact'] },
+      { id: 'orbit-camera', label: '球の周りから見る', term: '追従カメラと壁の回避', pages: ['unity/movement/04-orbit-camera'] },
     ],
   },
   {

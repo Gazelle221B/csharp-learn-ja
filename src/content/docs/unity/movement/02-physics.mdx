@@ -1,0 +1,222 @@
+---
+title: 物理で球を動かす
+description: Rigidbody の速度を操作し、床や壁との衝突、地面の判定、ジャンプ、坂道での移動を作ります。
+tldr:
+  - '🎯 床や壁にぶつかり、坂から跳べる!'
+  - '💡 位置の計算をUnityに任せ、速度を調整する'
+  - '⚠️ 壁に触れただけでは接地にしない'
+sidebar:
+  order: 2
+module:
+  minutes: 75
+  level: 中級
+  objectives:
+    - Rigidbody の速度を FixedUpdate で調整できる
+    - 接触した面の向きから地面を判定できる
+    - 高さを指定したジャンプと坂に沿う移動を作れる
+  prerequisites:
+    - Movement 第 1 回
+references:
+  - title: "Catlike Coding(原文): Physics"
+    url: https://catlikecoding.com/unity/tutorials/movement/physics/
+  - title: "Unity: Rigidbody.linearVelocity"
+    url: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Rigidbody-linearVelocity.html
+  - title: "Unity: PhysicsMaterial"
+    url: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/PhysicsMaterial.html
+  - title: "Unity: MonoBehaviour.FixedUpdate"
+    url: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/MonoBehaviour.FixedUpdate.html
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary } from '../../../../components';
+import physicsSphereCode from '../../../../../unity/Assets/Movement/02-physics/Scripts/PhysicsSphere.cs?raw';
+
+:::note[出典とライセンス]
+このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Physics](https://catlikecoding.com/unity/tutorials/movement/physics/)」を日本語に翻案し、Unity 6 向けに更新したものです。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点: 日本語への翻案、Unity 6 対応、学習目標・確認問題の追加、構成の調整。このページも CC BY-NC-SA 4.0 で提供します。
+:::
+
+前回は四角い範囲の端をコードで決めました。今度は実際の壁や坂を置き、球が触れたときの動きを Unity に計算してもらいます。そのうえで、プレイヤーが操作する速さを調整します。
+
+## 床と壁にぶつかる球
+
+前のシーンを **Save As** で `PhysicsSphere` として保存します。Player の Sliding Sphere をコンポーネント右上のメニューから削除してください。前回の `MovementInput.cs` は引き続き使います。球と床の材質も URP/Lit のままです。
+
+物が落ちたり、ぶつかったりする動きを計算する部品が Rigidbody です。Player の **Add Component → Rigidbody** で追加します。Use Gravity をオン、Is Kinematic をオフ、Linear Damping を 0 にします。Constraints の **Freeze Rotation X・Y・Z** をすべてオンにしてください。今回は球を回転させず、滑らせます。
+
+物がどこでぶつかるかを決める形を Collider と呼びます。見た目の形に重ねた透明な型のようなものです。標準の Sphere には Sphere Collider、Plane には Mesh Collider が付いています。削除せず残し、Is Trigger はオフにします。Is Trigger をオンにすると、通過を知らせる用途になります。
+
+![Player の Rigidbody に重力が有効、Linear Damping が 0、回転の三方向が固定されていることを確かめます。](../../../../assets/unity/movement/02-physics/rigidbody.png)
+
+**この状態で再生します。** 球が床へ落ちて止まれば、重力と当たり判定が働いています。止めてから **3D Object → Cube** で壁を作ります。Position (0, 1, 5)、Scale (10, 2, 0.5) にしてください。Cube の Box Collider が壁の当たり判定になります。
+
+ここからは球の位置を直接書き換えません。Unity が衝突後の位置を決めます。こちらは「次はこの速度へ近付けて」と指定します。Unity とコードの双方が位置を動かすと、壁へ押し込む動きと押し戻す動きがぶつかり、振動の原因になります。
+
+### 摩擦と跳ね返りをそろえる
+
+床にこすれて遅くなる度合いが摩擦です。今回はコードで加速と停止を調整するため、こすれによる減速を 0 にそろえます。摩擦や跳ね返りを指定する専用の設定が Physics Material です。物の色を決める Material とは別の設定です。
+
+Project の **Create → Physics Material** で `Frictionless` を作ります。Dynamic Friction、Static Friction、Bounciness をすべて 0 にします。Friction Combine と Bounce Combine は **Minimum** にします。二つの物が触れたとき、小さい側の値を選ぶ設定です。
+
+Player の **Sphere Collider → Material** に Frictionless を割り当てます。床や壁にも同じものを割り当てると、どちら側の設定を見ても値がそろいます。後で別の材質を試すときは、組み合わせ方も確認してください。
+
+![Frictionless の摩擦と跳ね返りをすべて 0、Combine を Minimum に設定します。](../../../../assets/unity/movement/02-physics/physics-material.png)
+
+:::note[Unity 6 での変更]
+原文の `Rigidbody.velocity` は `linearVelocity`、`drag` は `linearDamping` に対応します。Inspector では Linear Damping を 0 にします。原文の Physic Material は Unity 6 の Physics Material（型名 `PhysicsMaterial`）です。入力は前回の Input System を引き継ぎます。原文の ProBuilder によるコース作りは、標準の Cube と Plane で再現します。教材の整理として、空中ジャンプ回数は空中で跳んだ分だけを直接数える形にしています。
+:::
+
+## 物理の時計に合わせる
+
+`Update` の間隔は画面を描く速さで変わります。一方、落下や衝突の計算は決まった時間幅で進みます。その計算の直前に Unity が呼ぶメソッドが `FixedUpdate` です。標準の時間幅は 0.02 秒で、1 秒に約 50 回です。
+
+たとえば画面を 1 秒に 100 回描いても、物理の更新回数がそのまま 100 回になるわけではありません。ある描き直しでは物理を更新せず、遅れたときは複数回進めることもあります。このため、入力を読む仕事と速度を変える仕事を分けます。
+
+`Update` で入力を読み、フィールドに保存します。`FixedUpdate` で保存した入力を使い、Rigidbody の速度を調整します。物理の 1 回分の秒数は `Time.fixedDeltaTime` です。
+
+```csharp
+velocity = body.linearVelocity;
+float change = maxAcceleration * Time.fixedDeltaTime;
+velocity.x = Mathf.MoveTowards(velocity.x, playerInput.x * maxSpeed, change);
+velocity.z = Mathf.MoveTowards(velocity.z, playerInput.y * maxSpeed, change);
+body.linearVelocity = velocity;
+```
+
+最初に今の速度を読みます。前の物理計算で壁にぶつかって速度が変わった可能性があるからです。X と Z だけを調整し、Y には重力で生じた落下の速度を残します。
+
+`Assets/Movement/02-physics/Scripts/PhysicsSphere.cs` を作り、後述の完成版を入れます。Player に Physics Sphere を追加し、Auto Input をオンにします。**再生して壁へ進み、壁の向こうへ抜けず、キーを反対に押すと離れることを確認します。** 薄い壁を非常に速く通過するときは、Rigidbody の Collision Detection を Continuous Dynamic にする方法もあります。今回は標準の速度で確認します。
+
+## 地面の向きを調べる
+
+ジャンプを加える前に、「地面に乗っている」を区別します。壁に横から触れただけで何度も跳べると、壁を伝って空へ登れてしまうからです。
+
+物に初めて触れたとき、Unity は `OnCollisionEnter` を呼びます。触れ続けている間は `OnCollisionStay` を呼びます。どちらも引数の `Collision` に、触れた場所の情報が入ります。`contactCount` 個の接触点を順に調べます。
+
+面から外へ向かって真っすぐ伸びる矢印を、法線と呼びます。床に立てた短い旗竿を思い浮かべてください。水平な床なら上向き、壁なら横向きです。`collision.GetContact(i).normal` で、接触した場所のこの矢印を読めます。
+
+矢印の長さは 1 です。水平な床なら Y が 1、垂直な壁なら Y が 0 です。坂が急になるほど、上向きの成分が小さくなります。これを使い、何度までを「立てる地面」と扱うか決めます。
+
+```csharp
+minGroundDotProduct = Mathf.Cos(maxGroundAngle * Mathf.Deg2Rad);
+```
+
+`maxGroundAngle` を 40 にすると、水平面から 40 度までを地面とします。角度から矢印の高さを求めるのが `Mathf.Cos` です。このメソッド用の角度の単位に合わせるため `Mathf.Deg2Rad` を掛けます。40 度では約 0.766 になります。
+
+```csharp
+if (normal.y >= minGroundDotProduct)
+{
+    groundContactCount += 1;
+    contactNormal += normal;
+}
+```
+
+複数の床に同時に触れる場合もあるので、地面の数と矢印の合計を記録します。次の物理更新で合計の長さを 1 に直し、共通の上向きとして使います。その更新の終わりに記録を空にし、次の衝突通知を待ちます。古い接触情報を残すと、床から離れても接地したままになります。
+
+坂の Cube を作り、Position (2, 0.5, 0)、Rotation (0, 0, 25)、Scale (4, 0.25, 3) にします。完成版を動かし、Max Ground Angle を 20 と 40 に変えて、同じ坂でジャンプできるか比べてください。確認は Play モード中の Player を選んで行います。再生中の変更は停止すると戻るので、採用する値は停止後にも設定します。
+
+![傾けた Cube が坂になり、球が床から坂へ移動できる配置を Scene ビューで確認します。](../../../../assets/unity/movement/02-physics/slope.png)
+
+### 坂に沿って速度を変える
+
+水平な向きのまま坂へ進もうとすると、球を坂へ押し込むことになります。進む矢印から、面を突き抜ける分を引き、坂の表面に沿わせます。懐中電灯で坂へ矢印の影を落とすような計算です。
+
+`Vector3.Dot(a, b)` は、二つの矢印が同じ向きにどれだけ重なるかを求めます。この計算を内積と呼びます。長さ 1 の法線と速度の内積なら、面に垂直な向きの速さが分かります。
+
+```csharp
+Vector3 ProjectOnContactPlane(Vector3 vector)
+{
+    return vector - contactNormal * Vector3.Dot(vector, contactNormal);
+}
+```
+
+右向きと前向きをそれぞれ坂に沿わせ、長さを 1 にします。今の速度がその方向へどれだけ進んでいるかを内積で調べ、目標との差だけを加えます。完成版の `AdjustVelocity` がこの仕事です。空中では地面の法線として真上を使うので、水平な操作になります。
+
+空中でも地面と同じ強さで向きを変えると、飛びながら急停止できます。そこで空中の加速度を `maxAirAcceleration` として分けます。まずは 1 にします。**坂を上り下りし、空中では向きを変えにくくなることを確かめます。** 摩擦が 0 なので、加速度が小さい急坂では滑ります。次の回で、地面への接触をさらに整えます。
+
+## 高さからジャンプを作る
+
+前回用意した `MovementInput.CreateJump()` は Space とゲームパッドの下側のボタンを読みます。`WasPressedThisFrame()` は、押し始めた描き直しで `true` になります。押し続けているだけで毎回跳ぶ操作にはしません。
+
+```csharp
+desiredJump |= jumpAction.WasPressedThisFrame();
+```
+
+「跳びたい」を `true` にしたら、次の `FixedUpdate` が処理するまで残します。入力の次の描き直しでボタンが押されていなくても、予定を消しません。これが `|=` を使う理由です。完成版では入力をまとめる `SetInput` の中で、この予定を保存しています。
+
+ジャンプは上向きの速度を足して始めます。指定した高さに届く初速は、重力と高さから求められます。平らな床で高さ 2、重力が毎秒約 9.81 ずつ速度を下げる場合、必要な初速は約 6.26 です。
+
+```csharp
+float jumpSpeed = Mathf.Sqrt(-2f * Physics.gravity.y * jumpHeight);
+```
+
+`Physics.gravity.y` は標準で -9.81 です。この教材は、重力が下向きで一定の場面を扱います。細かな時間幅に分けて動きを計算するため、測った高さは設定値より少し低くなります。
+
+<details>
+<summary>式が出てくる理由</summary>
+
+初速を v、重力の大きさを g とします。上昇中の速度は v から 0 へ一定の割合で減るので、平均は v / 2 です。頂点までの時間は v / g、進む高さはその積の v² / (2g) です。高さ h から v を求め直すと √(2gh) になります。
+
+</details>
+
+坂では法線の方向に初速を足します。地面から離れる向きなので、坂へ突き刺さる跳び方を避けられます。ただし Jump Height は水平な床での高さの目安です。坂からは斜めに跳ぶので、真上に上がる高さは小さくなります。
+
+すでに跳ぶ方向へ進んでいる場合は、その速さを差し引きます。上向きの速さへ毎回同じ初速を上乗せすると、続けて押したときに高くなりすぎるためです。落下中には差し引かず、上向きの速度を加えます。
+
+`maxAirJumps` は追加の空中ジャンプ回数です。標準の 0 なら地面からだけ跳べます。1 にすると、地上のジャンプに加えて空中でもう 1 回跳べます。`jumpPhase` は空中で跳んだ回数だけを数え、地面に戻ったら 0 に戻します。地面から歩いて落ちた場合も、許可した回数だけ空中で跳べます。
+
+![再生中の球が床から離れ、Space またはゲームパッドの下側ボタンで跳んだ軌跡を確認します。](../../../../assets/unity/movement/02-physics/jump.png)
+
+**平らな場所で 1 回跳び、空中で続けて押します。** Max Air Jumps が 0 なら追加のジャンプは起きません。1 に変えた場合も、無制限に上がれないことを確認します。
+
+## 完成版コード
+
+`MovementInput.cs` は第 1 回のファイルを使います。Player には Physics Sphere だけを付けます。Rigidbody、Sphere Collider、材質の設定は本文の手順で行ってください。`RequireComponent` は、指定した部品が不足していれば追加するための印です。数値の設定までは行いません。
+
+次の表示は完成版ファイルそのものです。テストでは Auto Input をオフにし、`SetInput` で同じ入力値とジャンプの予定を渡します。普段の操作では Auto Input をオンにします。
+
+<Code code={physicsSphereCode} lang="csharp" title="Assets/Movement/02-physics/Scripts/PhysicsSphere.cs" />
+
+## 確認してみよう（課題）
+
+### 課題 1　低いジャンプにする
+
+平らな床で、現在の半分の高さまで跳ぶようにしてください。初速も半分になるでしょうか。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+Jump Height を 2 から 1 にします。初速は平方根で求めるので、約 6.26 から約 4.43 になります。高さと初速は同じ割合では変わりません。
+
+</details>
+
+### 課題 2　空中では向きを変えない
+
+地上では操作でき、跳んだ後は操作で水平の速さを変えない設定にしてください。空中でキーを離すと、その場で止まるでしょうか。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+Max Air Acceleration を 0 にします。空中で変えてよい速さが 0 になるので、キーを離しても水平の動きは続きます。重力と衝突の働きは続きます。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-movement-02-quiz" questions={[
+  { q: "Rigidbody の速度を調整する場所はどれですか。", choices: ["OnDestroy", "FixedUpdate", "Inspector を開いたときだけ"], answer: 1, explain: "FixedUpdate は物理計算の直前に呼ばれます。OnDestroy は部品を取り除くときです。Inspector の表示中だけ動かすわけではありません。" },
+  { q: "ジャンプの予定を |= で残す理由はどれですか。", choices: ["ジャンプを毎回 2 回にするため", "重力を止めるため", "物理更新までに入力を忘れないため"], answer: 2, explain: "描き直しと物理更新の間隔は一致しません。次の FixedUpdate で使うまで予定を残します。回数や重力を変える演算ではありません。" },
+  { q: "水平な床から真上へ伸びる長さ 1 の法線はどれですか。", choices: ["(0, 1, 0)", "(1, 0, 0)", "(0, 0, -1)"], answer: 0, explain: "Unity の上向きは Y の正方向です。他の二つは横向きなので、床に立つ旗竿の向きになりません。" },
+  { q: "坂から跳ぶときに使う向きはどれですか。", choices: ["必ずワールドの右", "カメラの後ろ", "速度の逆向き", "接触した地面の法線"], answer: 3, explain: "法線は地面から離れる向きです。横や速度の逆向きへ一律に跳ぶと、坂へ入り込む場合があります。" }
+]} />
+
+## まとめ
+
+<Summary>
+
+- Rigidbody が落下と衝突を計算し、Collider がぶつかる形を決めます。
+- 入力は Update で保存し、速度は FixedUpdate で変えます。
+- 接触の法線の上向き成分から、壁と地面を区別します。
+- 進む向きを坂に沿わせ、地面から離れる向きへ跳びます。
+- 空中の加速度と追加ジャンプ回数は、地上と別に設定できます。
+
+</Summary>
+
+次は [地面との接触を保つ](../03-surface-contact/) で、坂の頂上や階段でも動きを整えます。

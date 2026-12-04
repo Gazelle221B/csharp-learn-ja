@@ -1,0 +1,48 @@
+---
+title: Movement シリーズ（概要）
+description: Catlike Coding の Movement シリーズの第 1〜4 回を日本語に翻案し、Unity 6 向けに更新した連続講座です。
+tldr:
+  - '🎯 手元で球を動かし、カメラで追いかけられる!'
+  - '💡 キーボードとゲームパッドのどちらでも試せる'
+  - '⚠️ 前の回で作った場面やコードを次の回でも使う'
+sidebar:
+  order: 1
+  label: 概要
+references:
+  - title: "Catlike Coding(原文): Movement"
+    url: https://catlikecoding.com/unity/tutorials/movement/
+  - title: "Unity マニュアル: Input System"
+    url: https://docs.unity3d.com/Packages/com.unity.inputsystem@1.20/manual/index.html
+---
+
+:::note[出典とライセンス]
+このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Movement](https://catlikecoding.com/unity/tutorials/movement/)」をもとに、日本語で構成した概要です。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点は日本語への翻案、第 1〜4 回の案内、Unity 6 対応です。このページも CC BY-NC-SA 4.0 で提供します。
+:::
+
+Movement は、手元の操作で物を動かすシリーズです。まず平らな床の上で球をすべらせます。次に、壁で止まる、床から跳ぶ、坂や段差に沿って進む動きを足します。最後に、球の周りを見回せるカメラを作ります。
+
+## 進め方
+
+- 01 から順に進めます。前の回で作った場面を別名で保存すると、変更する前の動きをあとで比べられます。
+- 各回の終わりに、課題と知識チェックがあります。
+- 全回、[URP を使う設定](../)で進めます。Unity 6000.6.10f1、URP 17.6、Input System 1.20 で確認します。
+- ページに載せたコードの完成版は、サイトのリポジトリの `unity/Assets/Movement/` にあります。各回の `Scripts` と、明記された前の回のファイルを使います。
+
+:::note[Unity 6 での変更]
+キーボードとゲームパッドの操作は、Unity の Input System で読みます。物の色や光の当たり方は URP で設定します。メニュー名やコードの違いは、各回の「Unity 6 での変更」で確認できます。
+:::
+
+## 回の一覧
+
+| 回 | 題材 | 学ぶこと |
+| --- | --- | --- |
+| [01 球を滑らせる](./01-sliding-a-sphere/) | 四角い床 | 手元の操作を読み、球を徐々に速くして、床のふちではね返します。 |
+| [02 物理で球を動かす](./02-physics/) | 壁と坂 | 壁で止まる動きを Unity に任せます。球が地面に着いたら跳べるようにします。 |
+| [03 地面との接触を保つ](./03-surface-contact/) | 坂の頂上と階段 | 球の下を調べ、近くの床に沿って進めるようにします。 |
+| [04 球の周りを回るカメラ](./04-orbit-camera/) | 球の周りと壁 | 見る向きを変え、壁が間に入ったらカメラを球に近づけます。 |
+
+## 前提
+
+- [Basics](../basics/) で扱う、シーンへの物の置き方とスクリプトの付け方を使います。
+- C# の書き方は、先に [C# の基礎](../../get-started/) で確かめられます。
+- Unity Hub と Unity 6 を用意します。新しいプロジェクトを作るときは、[はじめに](../)を参照してください。

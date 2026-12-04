@@ -13,6 +13,7 @@ const tracks = { path: '学習パス', course: 'コース', unity: 'Unity' };
 const kinds = {
   fence: 'コードブロック', inline: '本文のコード', quiz: 'クイズ', hint: 'ヒント',
   run: '実行例', starter: '初期コード', solution: '解答例', attribute: 'コンポーネントの表示文',
+  'unity-example': 'Unity の完成コード',
 };
 
 export function orderLessons(lessons) {
@@ -50,12 +51,16 @@ export function loadLessons(projectRoot = root) {
 
 function loadReference(reference, page, cache, directory = codeRoot) {
   const key = reference.path.replaceAll('\\', '/');
-  const absolute = resolve(directory, key);
-  const fromCode = relative(directory, absolute);
-  if (isAbsolute(fromCode) || fromCode.startsWith('..' + sep) || extname(absolute) !== '.cs') {
+  const unityExample = reference.kind === 'unity-example';
+  const projectRoot = resolve(directory, '..');
+  const sourceRoot = unityExample ? join(projectRoot, 'unity', 'Assets') : directory;
+  const from = unityExample ? join(projectRoot, posix.dirname(page.file)) : sourceRoot;
+  const absolute = resolve(from, key);
+  const fromSourceRoot = relative(sourceRoot, absolute);
+  if (isAbsolute(fromSourceRoot) || fromSourceRoot.startsWith('..' + sep) || extname(absolute) !== '.cs') {
     throw new Error(`${page.file}:${reference.line} の C# 参照が不正です: ${reference.path}`);
   }
-  const file = 'code/' + fromCode.split(sep).join('/');
+  const file = relative(projectRoot, absolute).split(sep).join('/');
   if (!cache.has(file)) {
     try {
       cache.set(file, readFileSync(absolute, 'utf8'));

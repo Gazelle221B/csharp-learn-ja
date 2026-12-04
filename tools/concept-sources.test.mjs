@@ -74,3 +74,15 @@ test('resolves reference links and reads display attributes without treating URL
   assert.equal(result.prose[0].link, '../delegates/');
   assert.deepEqual(result.code.map(({ text }) => text), ['GameObject']);
 });
+
+test('finds the Unity C# files displayed as raw imports', () => {
+  const source = [
+    'import { Code } from "@astrojs/starlight/components";',
+    'import sphere from "../../../../../unity/Assets/Movement/Sphere.cs?raw";', '',
+    '<Code code={sphere} lang="csharp" />',
+  ].join('\n');
+  const result = parseLesson(source, 'src/content/docs/unity/movement/lesson.mdx');
+  assert.deepEqual(result.references, [
+    { path: '../../../../../unity/Assets/Movement/Sphere.cs', kind: 'unity-example', line: 2 },
+  ]);
+});

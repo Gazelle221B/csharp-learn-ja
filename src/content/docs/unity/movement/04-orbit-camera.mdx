@@ -1,0 +1,215 @@
+---
+title: 球の周りを回るカメラ
+description: 球を追いかけるカメラを作り、手動と自動の回り込み、画面を基準にした移動、壁を避ける処理を学びます。
+tldr:
+  - '🎯 球を追い、周りを回るカメラを作れる!'
+  - '💡 球の移動が終わってからカメラを動かす'
+  - '⚠️ 壁の検出では画面の四隅も調べる'
+sidebar:
+  order: 4
+module:
+  minutes: 60
+  level: 中級
+  objectives:
+    - LateUpdate で球を追いかけるカメラを作れる
+    - 注目点をゆっくり球へ近づけられる
+    - キーと右スティックでカメラを回せる
+    - カメラの向きを基準に球を動かせる
+    - 画面の手前側が壁へ入るのを防げる
+  prerequisites:
+    - "[地面との接触を保つ](../03-surface-contact/)"
+references:
+  - title: "Catlike Coding（原文） Orbit Camera"
+    url: https://catlikecoding.com/unity/tutorials/movement/orbit-camera/
+  - title: "Unity MonoBehaviour.LateUpdate"
+    url: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/MonoBehaviour.LateUpdate.html
+  - title: "Unity Physics.BoxCast"
+    url: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Physics.BoxCast.html
+  - title: "Unity RigidbodyInterpolation"
+    url: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/RigidbodyInterpolation.html
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary } from '../../../../components';
+import cameraCode from '../../../../../unity/Assets/Movement/04-orbit-camera/Scripts/OrbitCamera.cs?raw';
+import sphereCode from '../../../../../unity/Assets/Movement/04-orbit-camera/Scripts/CameraRelativeSphere.cs?raw';
+
+:::note[出典とライセンス]
+このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Orbit Camera](https://catlikecoding.com/unity/tutorials/movement/orbit-camera/)」を日本語に翻案し、Unity 6 向けに更新したものです。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点: 日本語への翻案、Unity 6 対応、学習目標・確認問題の追加、構成の調整。このページも CC BY-NC-SA 4.0 で提供します。
+:::
+
+球を広い床で動かすと、固定したカメラの外へ出てしまいます。球を追い、必要なときは周りへ回り込むカメラを作りましょう。見る位置が変わっても、前への入力で画面の奥へ進めるようにします。
+
+前回のシーンを別名で保存し、床を広げます。完成版は `unity/Assets/Movement/04-orbit-camera/Scripts/` にあります。`OrbitCamera.cs` と `CameraRelativeSphere.cs` を使い、第1回の `MovementInput.cs` と第3回の `SurfaceSphere.cs` もプロジェクトに置きます。
+
+## 球が動いたあとで追いかける
+
+### 注目する相手を指定する
+
+Main Camera に `OrbitCamera` を追加します。Focus に球の Transform をドラッグします。Distance は5、Orbit Angles は (30, 0) にします。Camera の Projection は Perspective にします。これは、遠い物ほど小さく見える描き方です。Field of View は見渡せる角度で、60から始めます。描き始める手前の距離 Near は0.3にします。
+
+![Main Camera の Orbit Camera で Focus に球を割り当て、Distance と Orbit Angles を設定します。](../../../../assets/unity/movement/04-orbit-camera/focus.png)
+
+`focus.position` は球のシーン全体での位置です。カメラから見た前向き `lookDirection` に距離を掛け、球の位置から引きます。球からその距離だけ後ろへ下がれば、カメラは球を見る位置に置けます。
+
+```csharp
+Vector3 lookPosition = focusPoint - lookDirection * distance;
+```
+
+毎フレームの移動には `LateUpdate` を使います。これは、そのフレームの `Update` が済んでから呼ばれるメソッドです。人を追いかけて写真を撮るときも、人が動いた先へカメラを合わせます。球の移動に使う `Update` と同じ時点で撮影位置を決めると、まだ移動前の姿を追う可能性があります。
+
+物理の更新間隔は、画面の更新間隔と一致するとは限りません。球の Rigidbody で Interpolate を選びます。物理計算の間の見かけの位置を、前後の結果からつなぐ設定です。これを補間（interpolation）と呼ぶことは Basics でも学びました。実際の衝突の回数を増やす設定ではありません。
+
+![球の Rigidbody で Interpolate を選び、カメラが追う球の見かけの位置を滑らかにつなぎます。](../../../../assets/unity/movement/04-orbit-camera/interpolation.png)
+
+Play を押し、左右へ移動してみます。球を追って画面全体が動くときの細かな揺れを観察します。Interpolate を一時的に None へ戻して比べ、確認したら Interpolate へ戻してください。
+
+### 注目点を少し遅れて動かす
+
+球が少し動くたびに画面全体を動かすと、落ち着かない映像になります。カメラが見ている点を `focusPoint` に残し、球の位置と少しずれてもよいようにします。Focus Radius を1にすると、球と注目点の距離を1まで許す、という設定になります。
+
+ただし、許された範囲に入った瞬間に止まると、球が画面の端へ寄ったままになります。そこで、時間がたつほど注目点を球へ近づけます。Focus Centering が0.5なら、ずれをおおむね1秒で半分にします。1ならすぐ追いつき、0なら範囲内のずれをそのまま許します。
+
+```csharp
+float t = Mathf.Pow(1f - focusCentering, Time.unscaledDeltaTime);
+focusPoint = Vector3.Lerp(target, focusPoint, t);
+```
+
+`Mathf.Pow` は同じ値を何回掛けるかを指定する計算です。ここでは「1秒で残す割合」を、今回のフレームの長さに合わせて変えます。フレーム数が変わっても、同じ時間で似た近づき方になります。半分へ近づいたら、次は残りの半分へ進むので、目標の近くでは動きがゆっくりになります。
+
+`Time.unscaledDeltaTime` は、ゲーム内の時間の進み方を変えても、実際に過ぎた時間を返します。球の動きをスローモーションにしたときも、カメラの操作感を保つために使います。Focus Radius を0にして遅れをなくした状態とも比べ、最後は1へ戻します。
+
+## 見る角度を変える
+
+### 横と縦の角度を分ける
+
+球を中心にカメラが回る動きを、回り込み（orbit）と呼びます。観覧席から舞台を見る場所を変えるように、球との距離を保ちながら見る方向を変えます。縦の角度を `orbitAngles.x`、横を `orbitAngles.y` に記録します。
+
+縦30度は、水平より30度下を向いた状態です。横0度ならシーンのZ方向を見ます。角度を `Quaternion.Euler` に渡して向きを作る書き方は、時計の回で使いました。今回は、その向きに `Vector3.forward` を掛け、シーンの中でどちらを向くか求めます。
+
+```csharp
+Quaternion lookRotation = Quaternion.Euler(orbitAngles.x, orbitAngles.y, 0f);
+Vector3 lookDirection = lookRotation * Vector3.forward;
+```
+
+キーボードは I・K で上下、J・L で左右を向きます。ゲームパッドは右スティックを使います。左スティックは球の移動に使っているため、両方を独立して動かせます。Input System の `Look` に、これらの操作をまとめます。
+
+入力の横成分を横の角度へ足します。縦成分は符号を反転して縦の角度へ足します。正の縦入力で上を見るには、下を向く角度を小さくするためです。Rotation Speed は90なので、入力を最大にすると1秒で90度向きが変わります。
+
+床に Cube をいくつか置くと、向きが変わったことが分かりやすくなります。写真では色と高さの違う二つの Cube を目印にしています。
+
+![カメラを横へ回した Game ビュー。赤い球が中央にあり、黄色と青の目印が見えます。](../../../../assets/unity/movement/04-orbit-camera/orbit.png)
+
+縦へ回しすぎると、地面が逆さまになります。Min Vertical Angle を-30、Max Vertical Angle を60にし、`Mathf.Clamp` でその間に収めます。横の角度は一周できます。`Mathf.Repeat(angle, 360f)` を使うと、360度を越えても0〜360度の範囲へ戻せます。向きは変わらず、記録する値だけを小さく保てます。
+
+Iを押し続けて上を向ける限界で止まること、Lを押し続けると何周でも回れることを確かめます。パッドでも同じ確認をしてください。機器がない場合はキーで確認し、パッドの動作は接続してから試せます。
+
+### 進行方向へゆっくり回る
+
+手動操作をしていないときは、球が進んだ方向へ後ろから付いていくようにします。直前の注目点を `previousFocusPoint` に残し、今回の点との差を取ります。高さの差を除けば、床の上でどちらへ進んだか分かります。
+
+`Mathf.Atan2(x, z)` は、横と奥への進み方から角度を返す計算です。たとえば奥だけへ進めば0度、右だけへ進めば90度です。返ってくる数の単位を角度の度へ直すため、`Mathf.Rad2Deg` を掛けます。
+
+```csharp
+float heading = Mathf.Atan2(movement.x, movement.z) * Mathf.Rad2Deg;
+```
+
+すぐその角度へ切り替えると、画面が急に回ります。`Mathf.MoveTowardsAngle` で、現在の角度から少しずつ近づけます。このメソッドは359度と1度の間も、近い側の2度として扱います。普通の数の差では358になってしまう場面です。
+
+Align Smooth Range は、目標へ近づくほど回る速さを落とす範囲です。45度なら、その範囲でゆっくり合わせます。球がこちらへ向かってくるときも、向きのわずかなずれだけで左右に大きく回らないよう調整します。
+
+手で回した直後に自動で戻ると、見たい物を見られません。手動操作をした実際の時刻を残し、Align Delay の5秒が過ぎるまで自動回転を休ませます。球を右へ進めて自動回転を待ち、途中でJを押して待ち時間が始め直されることを確かめます。
+
+## 画面の奥へ進む
+
+カメラを半周させてからWを押します。シーンのZ方向へ進むままだと、画面では手前へ来ます。入力の「前」を、カメラから見た奥へ変えましょう。
+
+球の SurfaceSphere を外して、`CameraRelativeSphere` を追加します。Input Space に Main Camera をドラッグします。球のレイヤー、摩擦、Rigidbody の設定は前回と同じ値にし、Probe Mask と Stairs Mask も再確認します。別の部品へ入れ替えたので、Inspector の値を引き継いだと決めつけず確認します。
+
+`CameraRelativeSphere` は `SurfaceSphere` を継承しています。C# の継承は、既存クラスの処理を受け継ぐ書き方でした。今回は `GetDesiredVelocity` だけを置き換えます。接地やジャンプは、前回の処理をそのまま使います。
+
+カメラの右向き `right` と前向き `forward` を取り出します。斜め下を向いたカメラの前向きには、下向きの成分があります。`y` を0へ変え、長さを1へそろえれば、床の上の右と前になります。その2方向へ入力を掛けます。続いて第3回の処理が、求めた移動を地面に沿う向きへ合わせます。
+
+<Code code={sphereCode} lang="csharp" title="Assets/Movement/04-orbit-camera/Scripts/CameraRelativeSphere.cs" />
+
+横へ90度カメラを回し、Wまたは左スティックの上で画面の奥へ進むことを確かめます。ジャンプや階段も再度試してください。動かす向きの基準だけを変えたので、地面との関わり方は第3回と同じです。
+
+## 壁の手前で止める
+
+### 画面の広さも調べる
+
+球とカメラの間に壁を置くと、球が隠れます。Cube を Position (0, 1, -2)、Scale (5, 3, 0.3) に置き、Default レイヤーにします。カメラの Obstruction Mask は、Default と Stairs を含め、Agent、Detailed、Ignore Raycast を外します。球自身を壁の候補から外す設定です。
+
+![Scene ビューを横から見たところ。カメラの目印が青い壁の位置まで寄り、視野を示す線が球の側へ広がっています。](../../../../assets/unity/movement/04-orbit-camera/obstruction.png)
+
+線を1本伸ばすだけでは、画面の端が壁へ入ります。カメラは、点から見える物をすべて描くわけではありません。Near に設定した距離より手前は描きません。この最も手前の長方形を、近クリップ面（near clipping plane）と呼びます。カメラの前に、小さな窓が付いていると考えましょう。
+
+その窓の幅と高さを持つ箱を、球からカメラの予定位置へ動かして調べます。この命令が `Physics.BoxCast` です。前回の Raycast の線に、幅を持たせたものです。最初に壁へ当たる距離が分かれば、窓が壁の球側に収まる位置へカメラを寄せられます。
+
+Scene ビューでは、カメラの目印が壁に重なって見える場合があります。絵を描き始める窓が球の側に収まっていれば、Game ビューでは球を見られます。
+
+窓の高さは、Near と画角から求めます。`Mathf.Tan` は、角度から「奥への距離に対する高さの割合」を求める計算です。画角の半分を使うと、窓の半分の高さが出ます。横の広さは縦横比 `aspect` を掛けます。BoxCast は半分の大きさを受け取るので、そのまま渡せます。
+
+調査の始点には、遅れて動く注目点ではなく球の現在位置を使います。注目点の遅れによって線が壁の向こうへ出る場面を減らすためです。箱が最初から壁に重なる場合や、球自体が壁に埋まる場合は、この調査だけで取り出せません。球が壁に埋まらないシーン配置と衝突設定も必要です。
+
+壁の横へ球を動かし、カメラが近づいたあと、壁のない場所で Distance の5へ戻ることを確かめます。画面の左右へ壁が入る向きも試してください。視点の中心と四隅では、壁に触れるタイミングが違います。
+
+## 完成版を確かめる
+
+:::note[Unity 6 での変更]
+- 原文の旧 Input Manager のカメラ入力を Input System へ変更します。IJKL とゲームパッドの右スティックを同じ Look の操作へまとめます。
+- 球は第3回の `linearVelocity` を使う処理を受け継ぎます。Rigidbody の Interpolate を有効にし、見かけの位置をつなぎます。
+- URP の Perspective カメラを使います。壁と床の色は URP/Lit で設定し、近クリップ面の大きさで BoxCast を行います。
+- 角度の折り返しは `Mathf.Repeat`、進行方向の角度は `Mathf.Atan2` で求めます。原文の複数の条件分岐を、同じ目的の計算にまとめています。
+:::
+
+次のコードは完成版ファイルと同じ内容です。Focus が空の間は待機するため、追加後に Inspector から球を割り当てられます。`SetInput` はテスト用に右スティック相当の値を渡す入口です。通常の操作では呼ぶ必要はありません。
+
+<Code code={cameraCode} lang="csharp" title="Assets/Movement/04-orbit-camera/Scripts/OrbitCamera.cs" />
+
+## 確認してみよう（課題）
+
+### 課題1 注目点の遅れを比べる
+
+Focus Radius を0と1、Focus Centering を0と0.5で比べます。球を少し動かして止めたとき、カメラが止まる位置を説明してください。
+
+<details>
+<summary>解答例</summary>
+
+Radius が0なら注目点は球の位置になります。Radius が1で Centering が0なら、範囲内のずれを許して止まります。Centering が0.5なら、止まったあともずれを少しずつ縮めます。
+
+</details>
+
+### 課題2 遠くから見ながら壁へ近づく
+
+Distance を8へ変えます。球を壁の近くで動かし、壁のない場所でだけ離れた視点になることを確認します。壁を調査するのが球自身を含む設定だったら、何が困るかも考えます。
+
+<details>
+<summary>解答例</summary>
+
+壁へ当たる距離が短ければ、Distance より近くへ寄ります。壁がなくなると、指定した距離へ戻ります。Agent を含むと別の球も障害物に数えやすくなるため、動かす球と地形の札を分けます。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-movement-04-quiz" questions={[
+  { q: "カメラの追従に LateUpdate を使う理由はどれですか。", choices: ["物理計算を止めるため", "そのフレームの Update 後の位置を追うため", "入力を無効にするため"], answer: 1, explain: "移動後の位置から撮影位置を決めます。物理計算や入力を止めるメソッドではありません。" },
+  { q: "カメラの向きを基準に移動するとき、forward.y を0にするのはなぜですか。", choices: ["床の上で進む方向を作るため", "ジャンプを削除するため", "球を原点に戻すため"], answer: 0, explain: "斜め下向きのカメラから、高さ方向を除いて移動の基準を作ります。ジャンプと球の位置は別の処理です。" },
+  { q: "壁の調査に BoxCast を使う理由はどれですか。", choices: ["球を壁へ押し付けるため", "物理計算を速くするため", "画面の手前側の長方形も壁に入らないようにするため"], answer: 2, explain: "1本の線では中心しか調べられません。窓の幅を含めて調べると、画面端が壁へ入る場面を減らせます。" },
+  { q: "自動回転を5秒待たせる起点はどれですか。", choices: ["前の手動回転", "前のジャンプ", "球が地面に着いたとき"], answer: 0, explain: "手動で選んだ向きをしばらく保つためです。ジャンプや接地では待ち時間を始め直しません。" }
+]} />
+
+## まとめ
+
+<Summary>
+
+- LateUpdate で移動後の球を追い、Interpolate で見かけの揺れを減らします。
+- 注目点の遅れと、中心へ戻る速さを別々に調整します。
+- 横と縦の角度を持ち、手動操作後は自動回転を待たせます。
+- カメラの右と前を床へ下ろし、入力の移動方向を作ります。
+- 近クリップ面の大きさで壁を調べ、球が見える位置へ寄ります。
+
+</Summary>
+
+[Movement の概要](../)へ戻り、4回で球の動かし方がどう変わったか振り返りましょう。

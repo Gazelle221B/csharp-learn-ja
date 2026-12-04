@@ -1,0 +1,4 @@
+{
+  "name": "CSharpLearn.Movement",
+  "references": ["Unity.InputSystem"]
+}

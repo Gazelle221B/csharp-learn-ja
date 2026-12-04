@@ -1,0 +1,202 @@
+---
+title: 地面との接触を保つ
+description: 坂の頂上で球が浮く理由を調べ、近くの地面の検出、階段の当たり判定、急な面からのジャンプを実装します。
+tldr:
+  - '🎯 坂や階段に沿って球を動かせる!'
+  - '💡 地面を離れた直後だけ下を調べる'
+  - '⚠️ ジャンプ直後は地面へ戻さない'
+sidebar:
+  order: 3
+module:
+  minutes: 60
+  level: 中級
+  objectives:
+    - 接触の知らせが届く順番を説明できる
+    - Raycast で近くの地面を調べられる
+    - LayerMask で調べる物を選べる
+    - 階段の見た目と当たり判定を分けられる
+    - 複数の急な面に支えられている状態を判定できる
+  prerequisites:
+    - "[物理で球を動かす](../02-physics/)"
+references:
+  - title: "Catlike Coding（原文） Surface Contact"
+    url: https://catlikecoding.com/unity/tutorials/movement/surface-contact/
+  - title: "Unity Physics.Raycast"
+    url: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Physics.Raycast.html
+  - title: "Unity LayerMask"
+    url: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/LayerMask.html
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary } from '../../../../components';
+import surfaceCode from '../../../../../unity/Assets/Movement/03-surface-contact/Scripts/SurfaceSphere.cs?raw';
+
+:::note[出典とライセンス]
+このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Surface Contact](https://catlikecoding.com/unity/tutorials/movement/surface-contact/)」を日本語に翻案し、Unity 6 向けに更新したものです。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点: 日本語への翻案、Unity 6 対応、学習目標・確認問題の追加、構成の調整。このページも CC BY-NC-SA 4.0 で提供します。
+:::
+
+前回は、球を落とし、地面に乗せ、ジャンプさせました。今度は坂の上り下りを試します。上り坂の終わりで球が飛び出すと、方向を変えにくくなります。足元に地面が続いている間は、球の進む向きを地面に沿わせましょう。
+
+完成版は `unity/Assets/Movement/03-surface-contact/Scripts/SurfaceSphere.cs` です。前回のシーンを別名で保存します。最初は球の `PhysicsSphere` を付けたまま試し、坂で起きる動きを観察します。入力を作る `MovementInput.cs` は第1回のものを使います。
+
+## 地面から離れた直後を調べる
+
+### 坂の終わりで何が起きるか
+
+Cube を作り、Position を (0, 1, 4)、Rotation を (-25, 0, 0)、Scale を (4, 0.5, 6) にします。球は半径 0.5 のまま、Position を (0, 0.6, 0) に戻します。床には、中心 (0, -0.5, 0)、大きさ (20, 1, 20) の Cube を使います。25 度の坂を地面として扱えるように、球の Max Ground Angle は 30、Max Speed は 10 にします。
+
+坂の先に続く足場も Cube で作ります。Position は (0, 2.1, 8.5)、Scale は (4, 0.5, 4) にします。上面の高さは2.35です。坂を上りきった直後に足元を調べられるよう、坂の上端につなげます。低い床まで一気に落ちる配置では、長さ1の調査が届きません。
+
+![Scene ビューで、広い床の上に25度の坂と球を配置します。坂の上端には、少し低い踊り場が続きます。](../../../../assets/unity/movement/03-surface-contact/ramp.png)
+
+Play を押し、球を坂の上へ進めます。坂の頂上で入力を離しても、上向きの勢いが残ります。これは前回、速度を持たせた結果です。坂が途切れた瞬間に速度まで水平へ切り替わるわけではありません。
+
+動きを観察したら Play を止めます。球の `PhysicsSphere` を外し、今回の `SurfaceSphere` を追加します。Rigidbody と Sphere Collider、摩擦の設定は前回のものを使います。このあとの説明と完成版を確認しながら、同じ道で浮き上がり方を比べましょう。
+
+接触の知らせにも順番があります。`FixedUpdate` で速度を決めたあと、Unity が物を動かして衝突を調べます。その結果が `OnCollisionEnter` や `OnCollisionStay` に届き、次の `FixedUpdate` で使われます。したがって、いま使っている法線は、直前の物理計算の知らせです。
+
+`stepsSinceLastGrounded` に、地面の上と判断してから何回の物理更新が過ぎたかを入れます。毎回1を足し、地面が見つかったら0に戻します。接触がなくなった最初の1回だけ、足元を追加で調べます。長く空中にいる球まで引き戻すことを防げます。
+
+```csharp
+stepsSinceLastGrounded += 1;
+if (stepsSinceLastGrounded > 1) return false;
+```
+
+ここで立ち止まって、1回だけ調べる理由を説明してみてください。崖から落ちて何秒も過ぎた球を、地面があるという理由だけで接地扱いにしたくないためです。
+
+### 地面までの距離を測る
+
+まっすぐな線を伸ばして、最初に何へ当たるかを調べる命令が `Physics.Raycast` です。懐中電灯を真下へ向け、光がどこに当たるかを見ると考えましょう。この線は画面には描かれず、物を押す力もありません。
+
+```csharp
+Physics.Raycast(body.position, Vector3.down, out RaycastHit hit,
+    probeDistance, probeMask, QueryTriggerInteraction.Ignore)
+```
+
+最初の値は出発点、次の値は進む向きです。`RaycastHit` には当たった場所や法線が入ります。C# の `out` は、呼び出したメソッドから結果を受け取る書き方でした。戻り値の `bool` で当たったかを調べ、当たったときだけ `hit` を使います。
+
+`probeDistance` は線の長さです。今回は球の中心から1だけ下まで調べます。半径が0.5なので、球の底からさらに0.5の範囲です。Inspector の Probe Distance を1にし、球を高い場所へ移して試します。床まで届かない高さでは接地扱いにならないことを確かめます。
+
+最後の `QueryTriggerInteraction.Ignore` は、通り抜けながら侵入だけを知らせる当たり判定を、調査から外す指定です。この通り抜ける範囲をトリガー（trigger）と呼びます。ここでは、球を支える床を探すため、通り抜ける範囲を除いています。
+
+## 調べる物を選ぶ
+
+球の下に別の球があると、それを床として拾う可能性があります。物に分類札を付けて、調査の対象を選びましょう。この分類札がレイヤー（layer）です。Inspector の上部にある Layer から Add Layer を選びます。
+
+User Layer 8 に `Agent`、9 に `Stairs`、10 に `Detailed` を入力します。Agent は動かす球、Stairs は階段用の当たり判定、Detailed は階段の細かな見た目に使います。球を選んで Layer を Agent に変えます。床と通常の坂は Default のままです。
+
+![球の Inspector で Layer が Agent、Probe Mask が地形を調べる対象、Stairs Mask が階段用の対象になっていることを確認します。](../../../../assets/unity/movement/03-surface-contact/layers.png)
+
+調べたい札をまとめて選ぶ値が `LayerMask` です。SurfaceSphere の Probe Mask で Agent、Detailed、Ignore Raycast のチェックを外します。床の Default と階段用の Stairs は選びます。球同士が近くにあっても、球へ伸ばした線は接地の根拠に使わなくなります。
+
+レイヤーの選択は、整数を2進数で表した各桁に記録されています。`1 << layer` は、そのレイヤーに対応する1桁だけを1にした値です。`mask & (1 << layer)` が0なら、その札は選ばれていません。完成版の `GetMinDot` は、この調べ方で階段か通常の床かを選びます。
+
+線の調査と、物同士が押し合う設定は別々です。Edit → Project Settings → Physics の Layer Collision Matrix で、Agent と Detailed の組み合わせのチェックを外します。Agent と Default、Agent と Stairs は有効にします。球が見た目用の階段に引っ掛からず、坂状の当たり判定に乗れるようにするためです。
+
+## 進む向きを地面に沿わせる
+
+Raycast が当たっても、壁に近い急な面なら床にはできません。前回と同じく、法線の `y` を基準と比べます。角度から基準を作る `Mathf.Cos` の計算も前回と同じです。新しいのは、接触の知らせがなくても、近くの面を調べて向きを選べる点です。
+
+球が面から離れる向きの速度を持っていれば、その成分だけ取り除きます。`Vector3.Dot(velocity, hit.normal)` は、面から離れる方向へどれくらい進んでいるかを表します。正なら、法線と同じ側へ離れています。負なら、すでに地面へ向かっています。
+
+```csharp
+float leavingSpeed = Vector3.Dot(velocity, hit.normal);
+if (leavingSpeed > 0f)
+{
+    velocity = (velocity - hit.normal * leavingSpeed).normalized * speed;
+}
+```
+
+向きを変える前の速さを `speed` に残しています。不要な上向き分を引いたあと、長さ1の向きへ直して元の速さを掛けます。位置を床へ瞬間移動する処理はありません。次に進む向きを変えることで、坂の下り始めへつなぎます。
+
+この補助をスナップ（snap）と呼びます。ここでは「離れた直後の進む向きを、近くの床へ合わせる」という意味です。Max Snap Speed を12にし、Max Speed の10より少し大きくします。同じ値だと、細かな丸めの違いで働いたり働かなかったりしやすくなります。
+
+ジャンプでも球は地面から離れます。そこで `stepsSinceLastJump` も数え、ジャンプを始めたら0に戻します。2回以下の間はスナップを止めます。直前の接触の知らせが残る時間も含めて、上向きの速度を守ります。
+
+坂を上り、頂上を越える直前にキーを離します。続く足場へ進むときの浮き上がりを、最初の PhysicsSphere と比べます。足場を一時的に下げると、調査の届かない場所では球が空中へ出ることも確かめられます。確認後は足場の高さを戻します。
+
+Space またはゲームパッドの南側ボタンで跳びます。球がすぐ床へ戻るなら、ジャンプ直後の条件を確認してください。次に Max Snap Speed を小さくし、速く坂を越えると補助が止まることも確かめます。
+
+## 階段を坂として歩く
+
+Cube を6個並べ、幅を4、各段の奥行きを0.9にします。奥へ行くほど上面を高くし、全体が約25度の階段になるよう横から調整します。細かな段へ球をぶつけると、段の角で跳ねます。歩く物にとっては、滑らかな上り道があるほうが操作しやすくなります。
+
+階段の Cube は Detailed にします。その内側へ、幅4の傾いた Cube を置きます。斜めの上面が各段の高さの中ほどを通るよう、Scene ビューの横から調整します。この Cube は Stairs にして、Mesh Renderer のチェックを外します。Box Collider は有効に保ちます。
+
+![Scene ビューで、黄色い階段と、緑の輪郭で表示した坂状の当たり判定を見比べます。](../../../../assets/unity/movement/03-surface-contact/stairs.png)
+
+Stairs Mask は Stairs だけを選びます。Max Stairs Angle は50、Max Ground Angle は25にします。これで通常の急斜面は歩けないまま、階段用の坂は歩けます。Probe Mask に Stairs が含まれていることも確認します。
+
+見えている段と実際に球が乗る面には、小さなずれができます。足がある人物なら足先を段へ合わせる追加の工夫が必要です。この回では球を使い、まず操作の安定を確かめます。ProBuilder を追加せず、基本図形だけで見た目と当たり判定を組み立てています。
+
+### 急な面が2つあるとき
+
+V字の溝では、それぞれの面が急でも、左右から球を支えています。`steepNormal` に急な面の法線を足し、`steepContactCount` に数を残します。2面以上あるとき、合わせた向きが上を向くなら、まとめて床として扱います。天井は、この候補へ含めません。
+
+![2枚の急な面でできた溝に球を置き、左右の当たり判定が球を支える形を Scene ビューで確認します。](../../../../assets/unity/movement/03-surface-contact/contacts.png)
+
+左右の Cube を傾けて溝を作り、底に球を置いて跳んでみます。法線を足すと、横向きの部分が互いに打ち消され、上向きの部分が残ります。1枚の壁なら床にはしませんが、ジャンプの踏み切りに使います。壁の向きに上向きを足すと、真横へ押し出すだけのジャンプを避けられます。
+
+壁から跳んだときは、`jumpPhase` を0へ戻してから今回の1回を数えます。Max Air Jumps を1にすると、壁から跳んだあとに空中で1回跳べます。もう一度壁へ触れれば、壁を使ったジャンプから数え直せます。壁から離れている間は、許した回数を超えて跳べないことも確かめます。
+
+崖を歩いて降りた場合も数え方をそろえます。地面から跳ばずに落ちると `jumpPhase` は0ですが、空中で最初に跳ぶ際に1へ進めます。地面から跳ぶ分を空中へ持ち越さないためです。Max Air Jumps が0なら、その分岐へ入りません。完成版の `stepsSinceLastJump > 1` は、ジャンプ直後に残る接触の知らせで回数が0へ戻るのを防ぎます。
+
+## 完成版を確かめる
+
+:::note[Unity 6 での変更]
+- 入力は第1回の Input System の設定を使います。移動は WASD・矢印・左スティック、ジャンプは Space・南側ボタンです。
+- 速度は `Rigidbody.linearVelocity` で読み書きします。球の Linear Damping は0、摩擦と跳ね返りは第2回の Physics Material の設定を使います。
+- 原文の ProBuilder による階段を、Cube と非表示の坂の当たり判定へ置き換えます。色は URP/Lit の Base Map で設定します。
+- Raycast はトリガーを除外します。Agent、Stairs、Detailed の番号と対象を、この教材の手順に合わせています。
+:::
+
+次のコードはリポジトリの完成版ファイルをそのまま表示しています。`SurfaceSphere.cs` に保存し、第1回の `MovementInput.cs` と一緒に置きます。`SetInput` は自動確認で入力値を渡す入口です。一度呼ぶと、機器の入力を読む処理を休み、渡された値を使い続けます。
+
+<Code code={surfaceCode} lang="csharp" title="Assets/Movement/03-surface-contact/Scripts/SurfaceSphere.cs" />
+
+## 確認してみよう（課題）
+
+### 課題1 地面を遠くまで探したらどうなるか
+
+Probe Distance を1と3で比べてください。低い段差から降りる場合と、高い崖から落ちる場合で試します。どちらの値でもスナップを試すのが接触を失った直後だけである点に注目します。
+
+<details>
+<summary>解答例</summary>
+
+3では、球から遠い面まで候補になります。接触を失った最初の更新で、その面に沿う速度へ変わる可能性があります。見た目の距離と判断が合うよう、球の半径と段差の高さを基準に短い値から調整します。
+
+</details>
+
+### 課題2 階段だけを急にする
+
+Max Ground Angle を25のままにして、約40度の階段を作ってください。Stairs Mask と Max Stairs Angle を使い、同じ角度の通常の坂との違いを確かめます。
+
+<details>
+<summary>解答例</summary>
+
+階段の坂状の当たり判定を Stairs にし、Stairs Mask で選びます。Max Stairs Angle を50にすると、その階段は接地の候補になります。Default の40度の坂は、通常の25度の上限を超えるため候補になりません。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-movement-03-quiz" questions={[
+  { q: "スナップを試すのは、どのタイミングですか。", choices: ["空中にいる間ずっと", "接触を失った直後の更新だけ", "地面に触れた最初の1回だけ"], answer: 1, explain: "接触を失った直後だけ近くの床を探します。空中で毎回探すと、崖から離れた球まで接地扱いになりかねません。" },
+  { q: "Probe Distance はどこから測りますか。", choices: ["球の中心", "球の底", "カメラ"], answer: 0, explain: "Raycast の開始位置に body.position を渡しています。半径0.5の球で長さ1なら、球の底のさらに0.5下までです。" },
+  { q: "階段の段差を見せながら動きを滑らかにする設定はどれですか。", choices: ["各段の摩擦を大きくする", "毎回球を上へ移す", "見た目の段と、坂状の当たり判定を用意する"], answer: 2, explain: "球は滑らかな坂に乗り、画面には段を描きます。摩擦の増加や毎回の位置変更だけでは、段の角での衝突は解消しません。" },
+  { q: "ジャンプ直後にスナップを止めるのはなぜですか。", choices: ["上へ跳ぶ速度を消さないため", "接触の通知を止めるため", "入力を受け取らないため"], answer: 0, explain: "跳ぶための上向きの速度を守ります。通知や入力はそのまま届き、スナップだけを短い間休ませます。" }
+]} />
+
+## まとめ
+
+<Summary>
+
+- 接触の知らせは、直前の物理計算で分かったことです。
+- Raycast で近くの床を調べ、LayerMask で対象を選びます。
+- スナップは離れた直後だけ働かせ、ジャンプ直後と高速時は休ませます。
+- 階段は見た目と当たり判定を分けると、滑らかに歩けます。
+- 複数の急な面の法線を合わせると、溝で支えられる状態を判断できます。
+
+</Summary>
+
+次は、[球の周りを回るカメラ](../04-orbit-camera/)を作ります。
