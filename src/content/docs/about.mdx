@@ -3,7 +3,7 @@ title: このサイトについて
 description: C# ラーニングの使い方、ブラウザとローカルでの実行方法、学習進捗の保存先を紹介します。
 ---
 
-import { Run, Exercise, Quiz } from '../../components';
+import { Run, Exercise, Problem, Quiz } from '../../components';
 
 ## このサイトの使い方
 
@@ -39,6 +39,19 @@ import { Run, Exercise, Quiz } from '../../components';
 
 </Exercise>
 
+## 課題を試す
+
+空行と空白だけの行を除いて、残った行の数を表示してください。作業フォルダーに `entries.txt` があれば、そのファイルを読みます。ファイルがなければ標準入力を最後まで読みます。
+
+「実行」では標準入力を使って試せます。「チェック」では、ファイルを読む場合を含めて、用意された入力を順番に確かめます。
+
+<Problem
+  id="about-problem-sample"
+  starter="about/problem-sample/starter.cs"
+  solution="about/problem-sample/solution.cs"
+  tests="about/problem-sample/tests.json"
+/>
+
 ## 知識チェックを試す
 
 <Quiz id="about-quiz" questions={[
@@ -60,11 +73,13 @@ dotnet run app.cs
 
 ## 学習進捗の保存
 
-モジュールの完了、演習の合格、知識チェックの満点は、このブラウザだけに保存されます。別の端末やブラウザには引き継がれません。最初から学び直すときは、フッターの「進捗をリセット」を押してください。
+モジュールの完了、演習と課題の合格、知識チェックの満点は、このブラウザだけに保存されます。課題で編集中のコードも、同じブラウザで再び開けます。学習進捗を消すときは、フッターの「進捗をリセット」を押してください。
 
 ## 謝辞
 
 [未確認飛行 C（ufcpp.net）](https://ufcpp.net/study/csharp/)は、C# の学習パスのトピック構成を考える際に参考にした先行サイトです。C# を体系的に整理した学習資料に感謝します。Unity 以外の学習パスの本文・コード例・図・演習は独自に書き下ろしました。
+
+C# 入門コースは、週ごとの講義と課題を進めて最後に自由制作に取り組む形式を [CS50P](https://cs50.harvard.edu/python/) から学びました。講義の文章、問題、コードはこのコース用に書き下ろしました。
 
 ## Unity セクションの出典とライセンス
 

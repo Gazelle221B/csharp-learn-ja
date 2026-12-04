@@ -8,6 +8,10 @@ export const collections = {
     loader: docsLoader(),
     schema: docsSchema({
       extend: z.object({
+        problem: z.object({
+          week: z.number(),
+          difficulty: z.enum(['やさしい', 'ふつう', 'むずかしい']),
+        }).optional(),
         references: z.array(z.object({
           title: z.string(),
           url: z.url(),

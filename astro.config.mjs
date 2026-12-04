@@ -2,17 +2,29 @@ import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import { paths } from './src/lib/paths.mjs';
 
+function keepEmptyCodeBlocks() {
+  /** @param {import('mdast').Nodes} node */
+  function visit(node) {
+    // Expressive Code expects a text node even when an example shows empty input.
+    if (node.type === 'code' && node.value === '') node.value = '\n';
+    if ('children' in node) node.children.forEach(visit);
+  }
+  return visit;
+}
+
 export default defineConfig({
   site: 'https://gazelle221b.github.io',
   base: '/csharp-learn-ja',
   trailingSlash: 'always',
+  markdown: { remarkPlugins: [keepEmptyCodeBlocks] },
   integrations: [
     starlight({
       title: 'C# ラーニング',
       defaultLocale: 'root',
       locales: { root: { label: '日本語', lang: 'ja' } },
       sidebar: [
-        ...paths.map(({ slug, title }) => ({ label: title, items: [{ autogenerate: { directory: slug } }] })),
+        ...[...paths.filter(({ slug }) => slug === 'course'), ...paths.filter(({ slug }) => slug !== 'course')]
+          .map(({ slug, title }) => ({ label: title, items: [{ autogenerate: { directory: slug } }] })),
         { label: 'このサイトについて', slug: 'about' },
       ],
       customCss: ['./src/styles/site.css'],

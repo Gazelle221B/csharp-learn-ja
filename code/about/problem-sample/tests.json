@@ -1,0 +1,19 @@
+[
+  {
+    "name": "標準入力の空行を除いて数える",
+    "stdin": "りんご\n\nみかん\n",
+    "expected": "2\n"
+  },
+  {
+    "name": "空白だけの行なら 0 行になる",
+    "stdin": " \n\t\n",
+    "expected": "0\n"
+  },
+  {
+    "name": "ファイルにある空白以外の行を数える",
+    "files": {
+      "entries.txt": "読書\n \n散歩\n料理\n"
+    },
+    "expected": "3\n"
+  }
+]

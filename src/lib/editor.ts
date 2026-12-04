@@ -5,7 +5,13 @@ import { EditorState } from '@codemirror/state';
 import { EditorView, keymap, lineNumbers } from '@codemirror/view';
 import { classHighlighter } from '@lezer/highlight';
 
-export function mountEditor(parent: HTMLElement, source: string, run: () => void, exit: () => void) {
+export function mountEditor(
+  parent: HTMLElement,
+  source: string,
+  run: () => void,
+  exit: () => void,
+  onChange?: (code: string) => void,
+) {
   const view = new EditorView({
     parent,
     doc: source,
@@ -15,6 +21,9 @@ export function mountEditor(parent: HTMLElement, source: string, run: () => void
       EditorState.tabSize.of(4),
       StreamLanguage.define(csharp),
       syntaxHighlighting(classHighlighter),
+      EditorView.updateListener.of((update) => {
+        if (update.docChanged) onChange?.(update.state.doc.toString());
+      }),
       EditorView.contentAttributes.of({ 'aria-label': 'C# コード', spellcheck: 'false', autocapitalize: 'off' }),
       keymap.of([
         { key: 'Mod-Enter', run: () => { run(); return true; } },

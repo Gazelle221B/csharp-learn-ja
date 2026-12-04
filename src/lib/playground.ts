@@ -1,6 +1,61 @@
-import { gradeOutput } from './grading.mjs';
+import { gradeOutput, type DiffLine } from './grading.mjs';
+import { getProblemRunOptions, gradeProblemCase, parseProblemTests } from './problem-grading.mjs';
 import { onProgressChange, readProgress, saveProgress } from './progress';
 import { getRunner, mockEnabled, type RunResult } from './runner';
+
+function renderDiff(pre: HTMLElement, diff: DiffLine[]) {
+  const lines = diff.map(({ kind, text }) => {
+    const line = document.createElement('span');
+    line.className = `diff-${kind}`;
+    const marker = kind === 'removed' ? '−' : kind === 'added' ? '＋' : ' ';
+    line.textContent = `${marker} ${text}\n`;
+    return line;
+  });
+  pre.replaceChildren(...lines);
+}
+
+function diagnosticText({ line, column, severity, id, message }: RunResult['diagnostics'][number]) {
+  return `${line} 行 ${column} 列・${severity === 'error' ? 'エラー' : '警告'} ${id} — ${message}`;
+}
+
+function renderTestResult(
+  name: string,
+  { passed, mismatches }: ReturnType<typeof gradeProblemCase>,
+  output: RunResult,
+) {
+  const item = document.createElement('li');
+  const label = `${passed ? '✓' : '✗'} ${name}`;
+  if (passed) {
+    item.textContent = label;
+    return item;
+  }
+
+  const details = document.createElement('details');
+  const summary = document.createElement('summary');
+  summary.textContent = label;
+  details.append(summary);
+  if (!output.ok) {
+    const error = document.createElement('pre');
+    const diagnostics = output.diagnostics.map(diagnosticText).join('\n');
+    error.textContent = [diagnostics, output.stderr].filter(Boolean).join('\n')
+      || (output.timedOut ? '実行時間の上限に達しました。' : '実行に失敗しました。');
+    details.append(error);
+  }
+  for (const { name, actual, diff } of mismatches) {
+    const description = document.createElement('p');
+    description.textContent = actual === null
+      ? `${name}（ファイルが見つかりません）`
+      : `${name}の差分（− 期待した行、＋ 実際の行）`;
+    details.append(description);
+    if (diff.length) {
+      const pre = document.createElement('pre');
+      renderDiff(pre, diff);
+      details.append(pre);
+    }
+  }
+  item.append(details);
+  return item;
+}
 
 class CodePlayground extends HTMLElement {
   private initialized = false;
@@ -30,6 +85,12 @@ class CodePlayground extends HTMLElement {
     const completed = this.querySelector<HTMLElement>('[data-exercise-complete]');
     const expected = this.querySelector<HTMLTemplateElement>('[data-expected]');
     const id = this.dataset.exerciseId;
+    const problemId = this.dataset.problemId;
+    const problemComplete = this.querySelector<HTMLElement>('[data-problem-cleared]');
+    const problemResults = this.querySelector<HTMLElement>('[data-problem-results]');
+    const problemTests = this.querySelector<HTMLTemplateElement>('[data-problem-tests]');
+    const codeKey = problemId ? `cslearn:problem-code:${problemId}` : undefined;
+    let clearedWithoutStorage = false;
     let hintsShown = 0;
     let editor: ReturnType<typeof import('./editor')['mountEditor']> | undefined;
     let busy = false;
@@ -42,10 +103,32 @@ class CodePlayground extends HTMLElement {
     };
     const announce = (text: string) => { status.textContent = text; };
 
-    const updateProgress = () => {
-      if (id && completed) completed.hidden = readProgress().exercises[id] !== true;
+    const saveCode = (code: string) => {
+      if (!codeKey) return;
+      try {
+        if (code === source.defaultValue) localStorage.removeItem(codeKey);
+        else localStorage.setItem(codeKey, code);
+      } catch {
+        // The editor remains usable with storage disabled.
+      }
     };
-    if (id) {
+    if (codeKey) {
+      try {
+        source.value = localStorage.getItem(codeKey) ?? source.defaultValue;
+      } catch {
+        // Keep the starter code with storage disabled.
+      }
+      source.addEventListener('input', () => saveCode(source.value));
+    }
+
+    const updateProgress = () => {
+      const progress = readProgress();
+      if (id && completed) completed.hidden = progress.exercises[id] !== true;
+      if (problemId && problemComplete) {
+        problemComplete.hidden = !clearedWithoutStorage && progress.problems[problemId] !== true;
+      }
+    };
+    if (id || problemId) {
       updateProgress();
       onProgressChange(updateProgress);
     }
@@ -80,21 +163,49 @@ class CodePlayground extends HTMLElement {
       setOutput('[data-errors]', output.stderr);
       const diagnostics = result.querySelector<HTMLElement>('[data-diagnostics]')!;
       diagnostics.hidden = !output.diagnostics.length;
-      const items = output.diagnostics.map(({ line, column, severity, id, message }) => {
+      const items = output.diagnostics.map((diagnostic) => {
         const item = document.createElement('li');
-        item.textContent = `${line} 行 ${column} 列・${severity === 'error' ? 'エラー' : '警告'} ${id} — ${message}`;
+        item.textContent = diagnosticText(diagnostic);
         return item;
       });
       diagnostics.querySelector('ul')!.replaceChildren(...items);
     };
 
     const diffGroup = result.querySelector<HTMLElement>('[data-diff]')!;
-    const run = async (grade: boolean) => {
+    const checkProblem = async (runner: NonNullable<Awaited<ReturnType<typeof getRunner>>>, code: string) => {
+      if (!problemId || !problemResults || !problemTests) return;
+      const tests = parseProblemTests(problemTests.content.textContent ?? '');
+      const results = problemResults.querySelector('[data-test-results]')!;
+      results.replaceChildren();
+      problemResults.hidden = false;
+      let passed = 0;
+      for (const [index, test] of tests.entries()) {
+        const progress = `チェック中（${index + 1} / ${tests.length}）`;
+        announce(progress);
+        const output = await runner.run(code, test.stdin ?? '', {
+          ...getProblemRunOptions(test),
+          onStatus: (message) => announce(`${progress} ${message}`),
+        });
+        const assessment = gradeProblemCase(test, output);
+        results.append(renderTestResult(test.name, assessment, output));
+        if (assessment.passed) passed++;
+      }
+      if (passed === tests.length && !saveProgress('problems', problemId, true)) {
+        clearedWithoutStorage = true;
+        updateProgress();
+        announce(`${passed} / ${tests.length} 件合格（進捗を保存できませんでした）`);
+      } else {
+        announce(`${passed} / ${tests.length} 件合格`);
+      }
+    };
+
+    const run = async (mode: 'run' | 'grade' | 'check') => {
       if (busy || !available) return;
       busy = true;
       updateActions();
       result.hidden = true;
       diffGroup.hidden = true;
+      if (problemResults) problemResults.hidden = true;
       announce('実行の準備中…');
 
       try {
@@ -103,7 +214,11 @@ class CodePlayground extends HTMLElement {
           announce('');
           return;
         }
-        const output = await runner.run(getCode(), grade ? initialInput : stdin.value, {
+        if (mode === 'check') {
+          await checkProblem(runner, getCode());
+          return;
+        }
+        const output = await runner.run(getCode(), mode === 'grade' ? initialInput : stdin.value, {
           onStatus: announce,
         });
         showRunResult(output);
@@ -111,7 +226,7 @@ class CodePlayground extends HTMLElement {
           announce('✕ 実行時間の上限に達しました。');
         } else if (!output.ok) {
           announce('✕ 実行に失敗しました。');
-        } else if (grade && expected && id) {
+        } else if (mode === 'grade' && expected && id) {
           const assessment = gradeOutput(expected.content.textContent ?? '', output.stdout);
           if (assessment.correct) {
             const saved = saveProgress('exercises', id, true);
@@ -119,14 +234,7 @@ class CodePlayground extends HTMLElement {
           } else {
             announce('✕ 不正解');
             diffGroup.hidden = false;
-            const lines = assessment.diff.map(({ kind, text }) => {
-              const line = document.createElement('span');
-              line.className = `diff-${kind}`;
-              const marker = kind === 'removed' ? '−' : kind === 'added' ? '＋' : ' ';
-              line.textContent = `${marker} ${text}\n`;
-              return line;
-            });
-            diffGroup.querySelector('pre')!.replaceChildren(...lines);
+            renderDiff(diffGroup.querySelector('pre')!, assessment.diff);
           }
         } else {
           announce(`✓ 実行完了（${Math.round(output.elapsedMs)} ms）`);
@@ -144,10 +252,9 @@ class CodePlayground extends HTMLElement {
       if (!button || button.disabled) return;
       switch (button.dataset.action) {
         case 'run':
-          await run(false);
-          break;
         case 'grade':
-          await run(true);
+        case 'check':
+          await run(button.dataset.action);
           break;
         case 'copy':
           try {
@@ -160,8 +267,10 @@ class CodePlayground extends HTMLElement {
         case 'reset':
           if (editor) editor.setCode(source.defaultValue);
           source.value = source.defaultValue;
+          saveCode(source.value);
           stdin.value = initialInput;
           result.hidden = true;
+          if (problemResults) problemResults.hidden = true;
           hintsShown = 0;
           if (hintList) hintList.hidden = true;
           for (const hint of hints) hint.hidden = true;
@@ -179,7 +288,7 @@ class CodePlayground extends HTMLElement {
           break;
         }
         case 'solution':
-          if (solution && window.confirm('解答例を表示しますか？')) {
+          if (solution && (problemComplete?.hidden === false || window.confirm('解答例を表示しますか？'))) {
             solution.hidden = false;
             announce('解答例を表示しました。');
             updateActions();
@@ -194,10 +303,11 @@ class CodePlayground extends HTMLElement {
         exitEditor();
       } else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
         event.preventDefault();
-        void run(false);
+        void run('run');
       } else if (event.key === 'Tab' && !event.shiftKey) {
         event.preventDefault();
         source.setRangeText('    ', source.selectionStart, source.selectionEnd, 'end');
+        saveCode(source.value);
       }
     });
 
@@ -209,7 +319,7 @@ class CodePlayground extends HTMLElement {
         const { mountEditor } = await import('./editor');
         const focused = document.activeElement === source;
         editorHost.hidden = false;
-        editor = mountEditor(editorHost, source.value, () => { void run(false); }, exitEditor);
+        editor = mountEditor(editorHost, source.value, () => { void run('run'); }, exitEditor, codeKey ? saveCode : undefined);
         source.hidden = true;
         if (focused) editor.focus();
       } catch {

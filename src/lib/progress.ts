@@ -5,6 +5,7 @@ interface Progress {
   modules: Record<string, true>;
   exercises: Record<string, true>;
   quizzes: Record<string, number>;
+  problems: Record<string, true>;
 }
 
 function record(value: unknown) {
@@ -18,9 +19,10 @@ export function readProgress(): Progress {
       modules: record(data?.modules) as Progress['modules'],
       exercises: record(data?.exercises) as Progress['exercises'],
       quizzes: record(data?.quizzes) as Progress['quizzes'],
+      problems: record(data?.problems) as Progress['problems'],
     };
   } catch {
-    return { modules: {}, exercises: {}, quizzes: {} };
+    return { modules: {}, exercises: {}, quizzes: {}, problems: {} };
   }
 }
 
