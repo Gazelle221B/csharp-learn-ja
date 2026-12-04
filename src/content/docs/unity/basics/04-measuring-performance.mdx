@@ -74,6 +74,8 @@ Stats の FPS は CPU 側だけを見た値で、GPU が遅いと実際の FPS �
 
 `Window > Analysis > Frame Debugger` を開いて `Enable` を押すと、フレームの描画を 1 つずつ止めて見られます。点が 1 万個あるのに、描画コマンドが少ない場合、**まとめて描く仕組み**が効いています。
 
+![Frame Debugger の左上にある Enable ボタンを押すと、描画の記録を始められます。](../../../../assets/unity/basics/04-measuring-performance/frame-debugger.png)
+
 URP では、**SRP Batcher** が働きます。同じシェーダーを使うオブジェクトの描画設定をまとめ、CPU の準備を軽くします。たとえば、同じ描き方の立方体なら、設定を毎回用意し直す手間を省けます。描画コマンドの数が減らなくても、準備にかかる時間は短くなります。
 
 前回書いたシェーダーは、マテリアルの値を `UnityPerMaterial` にまとめてあります。このまとまりから値を読み出せるので、SRP Batcher に対応しています。
@@ -143,6 +145,8 @@ public class FrameRateCounter : MonoBehaviour
 - 使い終わって不要になった文字列などを、ガベージと呼びます。毎回新しい文字列を作ると、不要な文字列を後で片付ける手間が増えます。`SetText` に数値を渡す書き方は、この文字列の作成を抑えられます。
 
 `FrameRateCounter` を `Frame Rate Display` に付けて、`Display` 欄にそのオブジェクトをドラッグします。
+
+![Frame Rate Display の Inspector で、Frame Rate Counter の Display 欄に同じオブジェクトを割り当てます。](../../../../assets/unity/basics/04-measuring-performance/frame-rate-display.png)
 
 ### 平均・最良・最悪を出す
 
@@ -366,6 +370,8 @@ void Update()
 
 1. 通常の状態（`transitioning` が `false`）は、`functionDuration` 秒続きます。終わったら、いまの関数を `transitionFunction` に記憶し、`function` を次の関数にして、切り替え中に移ります。
 2. 切り替え中の状態は、`transitionDuration` 秒続きます。終わったら通常に戻ります。
+
+![Graph の Inspector では、Function Duration と Transition Duration をそれぞれ 1 秒に設定しています。](../../../../assets/unity/basics/04-measuring-performance/graph-transitions.png)
 
 どちらも、`duration -= …` で余りを繰り越します。
 

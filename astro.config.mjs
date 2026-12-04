@@ -40,6 +40,7 @@ export default defineConfig({
           .map(({ slug, title }) => ({ label: title, items: [{ autogenerate: { directory: slug } }] })),
         { label: '知識マップ', slug: 'map' },
         { label: '用語集', slug: 'glossary' },
+        { label: 'リファレンス', collapsed: true, items: [{ autogenerate: { directory: 'reference' } }] },
         { label: 'このサイトについて', slug: 'about' },
       ],
       customCss: ['./src/styles/site.css', './src/styles/progress-map.css', './src/styles/recap-card.css'],

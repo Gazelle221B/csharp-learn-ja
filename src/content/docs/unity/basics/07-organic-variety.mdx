@@ -716,11 +716,20 @@ Shader "Basics/OrganicVariety/Fractal"
 
 <Steps>
 1. 前回と同じく、`FractalURP.shader` のマテリアルを作ります(ここでは `Basics/OrganicVariety/Fractal` というシェーダー名です)。
+
+   ![今回のマテリアルの Inspector で、Shader が Basics/OrganicVariety/Fractal になっていることを確認します。](../../../../assets/unity/basics/07-organic-variety/fractal-material.png)
+
 2. 空のゲームオブジェクトに、この回の `Fractal` を付けます。
 3. `Mesh` に Sphere、`Leaf Mesh` に Cube を割り当てます。
 4. `Gradient A` に 茶色 → 緑 のような、`Gradient B` に 灰色 → 黄緑 のようなグラデーションを設定します。alpha を 0.5 前後(幹のつや)にします。
 5. `Leaf Color A` / `B` に、緑系の色を設定します。alpha は 0.2 前後にします。
-6. 再生して、Max Sag Angle(最大たるみ角)を変えます。Spin Speed(回転速度)、Reverse Spin Chance(逆回転の確率)も試します。
+
+   ![Fractal の Inspector で、Sphere と Cube、2 本のグラデーション、緑系の Leaf Color A と B を設定します。](../../../../assets/unity/basics/07-organic-variety/organic-inspector.png)
+
+6. 再生して、`Max Sag Angle A` / `B` (最大たるみ角)を変えます。`Spin Speed A` / `B` (回転速度)や `Reverse Spin Chance` (逆回転の確率)も試します。
+
+   ![Game ビューでは、球の枝に緑色の立方体の葉が付き、枝の色が先端へ向かって変わります。](../../../../assets/unity/basics/07-organic-variety/organic-game.png)
+
 </Steps>
 
 深さ 6〜7 では、部品ごとの回転の計算が増え、更新に時間がかかります。Burst と並列実行で計算時間を減らせます。実際のフレームレートは、[第 4 回](../04-measuring-performance/)の方法で確かめます。

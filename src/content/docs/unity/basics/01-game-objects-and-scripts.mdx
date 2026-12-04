@@ -18,7 +18,7 @@ module:
     - DateTime.Now.TimeOfDay から現在時刻を取り出せる
   prerequisites:
     - "Unity 6 と Unity Hub のインストール"
-    - "C# の基本文法（変数・メソッド・クラス）。未習なら [はじめての C#](../../get-started/) から"
+    - "C# の基本文法（変数・メソッド・クラス）。未習なら [はじめての C#](../../../get-started/) から"
 references:
   - title: "Unity スクリプトリファレンス: Transform.localRotation"
     url: https://docs.unity.com/en-us/engine/6000.0/script-reference/unityengine/transform/localrotation
@@ -78,6 +78,8 @@ import { Quiz, Summary, Viz } from '../../../../components';
 
 </Steps>
 
+![Clock の Inspector で、Position と Rotation をすべて 0、Scale をすべて 1 にします。](../../../../assets/unity/basics/01-game-objects-and-scripts/clock-transform.png)
+
 ### 文字盤
 
 <Steps>
@@ -136,6 +138,8 @@ Position の Z は全部 `-0.25` のままです。目盛りは、時計の中�
 7. ここまでのシーンを保存します。`Ctrl+S`（Mac は `Cmd+S`）です。
 
 </Steps>
+
+![Hierarchy で Clock を開き、Face、12 個の目盛り、3 つの Arm Pivot とその子の針が並ぶことを確かめます。](../../../../assets/unity/basics/01-game-objects-and-scripts/clock-hierarchy.png)
 
 腕ごとに Z を少しずつ手前へずらしているのは、針同士が重なってちらつくのを避けるためです。
 
@@ -208,6 +212,8 @@ public class Clock : MonoBehaviour
 `[SerializeField]` は、そのフィールドの値を Unity に保存させる印（属性）です。ここでは、`private` のまま Inspector に欄を出し、選んだ部品をシーンと一緒に保存できます。たとえば `hoursPivot` の欄に時針のピボットを入れると、コードからその部品を回せます。
 
 Unity に戻ると、`Clock` コンポーネントに 3 つの欄が出ます。Hierarchy の `Hours Arm Pivot`、`Minutes Arm Pivot`、`Seconds Arm Pivot` を、それぞれの欄へドラッグして入れます。
+
+![Clock の Inspector で、Hours Pivot、Minutes Pivot、Seconds Pivot にそれぞれ対応する Arm Pivot を割り当てます。](../../../../assets/unity/basics/01-game-objects-and-scripts/clock-arms.png)
 
 ### Awake で回す
 
@@ -339,6 +345,8 @@ public class Clock : MonoBehaviour
 ```
 
 プレイすると、今の時刻を指して、秒針がなめらかに回る時計が動きます。
+
+![時計を正面から見た Scene ビューで、灰色の目盛り、黒い時針と分針、赤い秒針の重なりを確かめます。](../../../../assets/unity/basics/01-game-objects-and-scripts/clock-scene.png)
 
 :::note
 このサイトでは、全回のコードを 1 つのプロジェクトに入れて確認しています。同じ名前のクラスを区別できるよう、回ごとに [名前空間](../../../oop/09-namespaces/) で分けています。例は `namespace CatlikeBasics.ClockDemo` です。1 回ごとに別のプロジェクトで進める場合は、本文のコードのままで動きます。
