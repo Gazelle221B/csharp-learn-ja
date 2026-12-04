@@ -1,0 +1,208 @@
+---
+title: 球を滑らせる
+description: キーボードとゲームパッドで球を動かし、速さ、加速、移動範囲、端での跳ね返りを作ります。
+tldr:
+  - '🎯 入力で球を動かし、端で跳ね返せる!'
+  - '💡 速さに経過した秒数を掛けて位置を進める'
+  - '⚠️ 斜め入力の長さは1以下にそろえる'
+sidebar:
+  order: 1
+module:
+  minutes: 60
+  level: 中級
+  objectives:
+    - Input System でキーボードとゲームパッドの入力を読める
+    - 速度と加速度を使って球を滑らかに動かせる
+    - 移動範囲を制限し、端で跳ね返せる
+  prerequisites:
+    - Basics シリーズと C# の学習パス
+references:
+  - title: "Catlike Coding(原文): Sliding a Sphere"
+    url: https://catlikecoding.com/unity/tutorials/movement/sliding-a-sphere/
+  - title: "Input System: Actions"
+    url: https://docs.unity3d.com/Packages/com.unity.inputsystem@1.20/manual/Actions.html
+  - title: "Unity: Vector2.ClampMagnitude"
+    url: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Vector2.ClampMagnitude.html
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary } from '../../../../components';
+import movementInputCode from '../../../../../unity/Assets/Movement/01-sliding-a-sphere/Scripts/MovementInput.cs?raw';
+import slidingSphereCode from '../../../../../unity/Assets/Movement/01-sliding-a-sphere/Scripts/SlidingSphere.cs?raw';
+
+:::note[出典とライセンス]
+このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Sliding a Sphere](https://catlikecoding.com/unity/tutorials/movement/sliding-a-sphere/)」を日本語に翻案し、Unity 6 向けに更新したものです。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点: 日本語への翻案、Unity 6 対応、学習目標・確認問題の追加、構成の調整。このページも CC BY-NC-SA 4.0 で提供します。
+:::
+
+机の上で消しゴムを滑らせるように、平らな床の上で球を動かします。まずキーを押した向きに動かし、次に動き出しと止まり方を調整します。最後に床の外へ出ないようにします。
+
+## 球と床を置く
+
+Basics と同じ Universal 3D のプロジェクトを使います。新しいシーンを `SlidingSphere` として保存してください。前の作品を開いている場合は、保存してから新しいシーンを作ります。
+
+1. Hierarchy の **3D Object → Plane** で床を作り、名前を `Ground` にします。Position と Rotation を (0, 0, 0)、Scale を (1, 1, 1) にします。標準の Plane は幅も奥行きも 10 です。
+2. **3D Object → Sphere** で球を作り、名前を `Player` にします。Position を (0, 0.5, 0)、Scale を (1, 1, 1) にします。半径が 0.5 なので、床の上にちょうど乗ります。
+3. Main Camera を Position (0, 10, -10)、Rotation (45, 0, 0) にします。Game ビューで球と床全体が見えるか確かめます。
+4. Project の **Create → Material** で床用と球用の材質を作ります。Shader は **Universal Render Pipeline/Lit**、Base Map の色は床を灰色、球を赤にします。それぞれ対応する物にドラッグします。
+
+![Scene ビューに灰色の床と、その中央に置いた赤い球があり、床全体を見渡せることを確かめます。](../../../../assets/unity/movement/01-sliding-a-sphere/arena.png)
+
+落下やぶつかり方を計算する部品は、第 2 回で追加します。位置を自分で計算するので、球は高さを保ちます。**再生し、球が止まったまま表示されることを確認してください。** ここを出発点にします。
+
+### 通った道を残す
+
+球の後ろに線を残す部品が Trail Renderer です。足跡を置くように、球がどこを通ったかが分かります。Player の **Add Component → Trail Renderer** で追加してください。
+
+Time を 1、Width の左右を 0.12、Min Vertex Distance を 0.1 にします。Time は線が消えるまでの秒数です。Min Vertex Distance は次の点を置くまでに進む距離です。小さくすると曲がり角の線が細かくなります。
+
+線用の Material を作り、Shader を **Universal Render Pipeline/Particles/Unlit** にします。Surface Type を Transparent、Base Map の色を赤にし、Trail Renderer の Materials に入れます。Trail Renderer の Color の帯を開き、始点の透明度を 255、終点を 0 にしてください。古い線ほど薄くなります。
+
+![Player の Trail Renderer。線の幅は 0.12、Time は 1、Color は赤から透明への帯です。](../../../../assets/unity/movement/01-sliding-a-sphere/trail.png)
+
+まだ球は動きません。いったん再生を止め、Scene ビューで Player を横に動かすと、線の幅と色を確認できます。位置を (0, 0.5, 0) に戻してください。
+
+## 入力を二つの数で受け取る
+
+押されたキーを、ゲームでの「移動」という操作に結び付けます。この結び付けを扱う仕組みが Input System です。Package Manager の **In Project** で Input System があることを確認します。この教材の確認版は 1.20.1 です。
+
+**Edit → Project Settings → Player → Other Settings → Active Input Handling** を **Input System Package (New)** にしてください。変更時に再起動を求められたら保存して再起動します。**Project Settings → Input System Package → Update Mode** は **Process Events In Dynamic Update** を使います。画面を更新するときに入力を受け取る設定です。
+
+:::note[Unity 6 での変更]
+原文の `Input.GetAxis` を Input System の `InputAction` に置き換えます。WASD・矢印キー・ゲームパッドの左スティックで操作できます。原文の Standard 材質を URP の Lit 材質と Particles/Unlit 材質に置き換え、色は Base Map で設定します。
+:::
+
+入力の結果は、左右と前後の二つの数です。右が 1、左が -1、何も押さないと 0 です。この二つをまとめるのが `Vector2` です。スティックを半分倒すと、0 と 1 の間の値になります。
+
+`Assets/Movement/01-sliding-a-sphere/Scripts` を作り、`MovementInput.cs` を作成します。操作の名前と、どの機器のどのボタンを読むかをまとめます。`InputAction` は「移動」など一つの操作を表す入れ物です。
+
+```csharp
+var action = new InputAction("Move", InputActionType.Value,
+    expectedControlType: "Vector2");
+action.AddCompositeBinding("2DVector")
+    .With("Up", "<Keyboard>/w")
+    .With("Down", "<Keyboard>/s")
+    .With("Left", "<Keyboard>/a")
+    .With("Right", "<Keyboard>/d");
+action.AddBinding("<Gamepad>/leftStick");
+```
+
+`AddCompositeBinding` は、四つのキーを一つの方向にまとめます。`With` は各キーの担当です。`AddBinding` は、同じ操作にもう一つの入力元を足します。機器が接続されていない入力元は、そのまま待機します。
+
+入力は `Enable()` で読み取りを開始し、`Disable()` で止めます。部品が有効になったときに Unity が呼ぶ `OnEnable` と、無効になったときの `OnDisable` に書きます。部品が取り除かれたときの `OnDestroy` では `Dispose()` を呼び、操作に使ったものを片付けます。
+
+次の完成版では、その開始と終了も含めています。`MovementInput` は機器の設定を作るだけなので `static` クラスです。Player に追加する部品は `SlidingSphere` です。同じシーンで後の回のコードと共存できるよう、両方を `CSharpLearn.Movement` という名前のまとまりに入れます。
+
+## 速さから位置を求める
+
+今いる場所が位置です。「1 秒でどちらへ、どれだけ進むか」を速度と呼びます。`Vector3(3, 0, 0)` という速度なら、1 秒で右に 3、0.1 秒で右に 0.3 進みます。
+
+画面が一度描き直されるまでの時間は `Time.deltaTime` で読めます。毎回同じ距離を足すと、描き直しが多い機器ほど速く進みます。速度に経過した秒数を掛けて、今回の移動距離を求めます。
+
+```csharp
+Vector3 desiredVelocity =
+    new Vector3(playerInput.x, 0f, playerInput.y) * maxSpeed;
+transform.localPosition += desiredVelocity * Time.deltaTime;
+```
+
+入力の前後を床の Z 軸に対応させています。高さの Y は 0 のままです。`maxSpeed` を 10 とすると、右を押し続けたときの目標は毎秒 10 になります。
+
+右と上を同時に押すと、未調整の入力は (1, 1) です。この矢印は (1, 0) より長いので、そのまま使うと斜めだけ速くなります。`Vector2.ClampMagnitude(input, 1f)` で、長さが 1 を超えた分だけ縮めます。半分倒したスティックの値はそのまま残せます。
+
+**問い**　入力が (0.3, 0) の場合も長さ 1 にそろえると、ゆっくり歩けるでしょうか。毎回長さを 1 にする `normalized` と、上限だけを決める `ClampMagnitude` の違いを説明してみてください。
+
+### 少しずつ速くする
+
+速度が 0 から一瞬で 10 に変わると、硬い動きに見えます。「1 秒で速度をどれだけ変えるか」を加速度と呼びます。アクセルを踏む強さのようなものです。速度の目標と、今の速度を別々に持ちます。
+
+```csharp
+float change = maxAcceleration * Time.deltaTime;
+velocity.x = Mathf.MoveTowards(velocity.x, desiredVelocity.x, change);
+velocity.z = Mathf.MoveTowards(velocity.z, desiredVelocity.z, change);
+```
+
+`Mathf.MoveTowards` は、現在の数を目標へ近付けます。3 番目の引数が今回変えてよい最大量です。目標を通り越さないので、速度が目標の前後を行き来しません。キーを離すと目標が 0 になり、同じ計算で減速します。
+
+完成版を入れたら、Player に Sliding Sphere を追加します。Max Speed と Max Acceleration を 10 にしてください。Auto Input はオンにします。これは普段のキー入力を読む設定です。オフでは、テスト用の `SetInput` から渡した値で動きます。
+
+![Player の Sliding Sphere で最高速度 10、加速度 10、跳ね返り 0.5 と移動範囲を設定します。](../../../../assets/unity/movement/01-sliding-a-sphere/controller.png)
+
+**再生して Game ビューをクリックし、WASD と矢印キーを試します。** ゲームパッドでは左スティックを少しだけ倒してください。Max Acceleration を 2 に下げると、動き出しも停止も時間がかかります。確認後は再生を止めます。
+
+## 床の端で跳ね返す
+
+幅 10 の床は、X と Z が -5 から 5 まであります。球の半径 0.5 も床に収めるため、球の中心を -4.5 から 4.5 に制限します。長方形を表す `Rect` に、左下の位置と縦横の幅を入れます。
+
+```csharp
+Rect allowedArea = new Rect(-4.5f, -4.5f, 9f, 9f);
+```
+
+`Rect` の二つの軸は X と Y という名前です。この教材では床の X と Z に読み替えます。`yMin` と `yMax` を球の Z に使う点を確認してください。Player を親のない状態で使うので、ここでは `localPosition` をそのまま床の座標として扱えます。
+
+移動後の位置をまず変数に入れ、はみ出した側だけ端に戻します。さらに、その方向の速度も変えます。位置だけを戻すと、外へ進もうとする速度が残り、キーを反対に押しても離れにくくなります。
+
+```csharp
+if (position.x > allowedArea.xMax)
+{
+    position.x = allowedArea.xMax;
+    velocity.x = -velocity.x * bounciness;
+}
+```
+
+マイナスを掛けると向きが逆になります。`bounciness` を 0 にすると端で停止し、0.5 なら半分の速さで跳ね返ります。横の端に当たったときは X だけを変えるので、端に沿って進む Z の動きは続きます。四つの端について同じ処理を書いたものが完成版です。
+
+![再生中の球に通った道が残り、床の端へ近付いても球全体が床の内側に収まります。](../../../../assets/unity/movement/01-sliding-a-sphere/play.png)
+
+**端へ斜めに進み、端に沿って滑るか確かめます。** Bounciness を 0 と 1 に変えると、線の折れ方はどう変わるでしょうか。線は 1 秒で消えるので、短い操作を繰り返して比べます。
+
+## 完成版コード
+
+次の表示はリポジトリの完成版ファイルを直接読み込んでいます。`MovementInput.cs` の `CreateJump` は、次の回で使う操作です。今は呼び出さないので、追加しただけでは球は跳びません。中身は Space とゲームパッドの下側のボタンを同じ「Jump」に結び付けています。
+
+<Code code={movementInputCode} lang="csharp" title="Assets/Movement/01-sliding-a-sphere/Scripts/MovementInput.cs" />
+
+<Code code={slidingSphereCode} lang="csharp" title="Assets/Movement/01-sliding-a-sphere/Scripts/SlidingSphere.cs" />
+
+## 確認してみよう（課題）
+
+### 課題 1　ゆっくり動き出す球
+
+Max Speed は 10 のまま、停止から最高速度まで約 2 秒かかるようにしてください。端に当たらない範囲で、短くキーを押したときの動きも比べます。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1 秒で速度を 5 ずつ変えると、0 から 10 まで約 2 秒です。Max Acceleration を 5 にします。キーを離したときも約 2 秒かけて止まります。
+
+</details>
+
+### 課題 2　床を小さくする
+
+Ground の Scale を (0.6, 1, 0.6) にし、球全体が床から出ない移動範囲を設定してください。球の Scale は変えません。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+床の幅は 6、端は -3 と 3 です。中心は -2.5 から 2.5 なので、Allowed Area は X と Y を -2.5、W と H を 5 にします。床を変えただけではコードの範囲は変わりません。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-movement-01-quiz" questions={[
+  { q: "速度が毎秒 4、経過時間が 0.25 秒なら、今回進む距離はいくつですか。", choices: ["16", "4", "1", "0.25"], answer: 2, explain: "4 × 0.25 = 1 です。4 は 1 秒分の距離です。秒数で割ると描き直しが速いほど飛び出してしまいます。" },
+  { q: "スティックを半分倒した入力を保ちながら、斜め入力の長さだけ制限するには何を使いますか。", choices: ["Vector2.ClampMagnitude", "入力に毎回 2 を掛ける", "必ず normalized にする"], answer: 0, explain: "ClampMagnitude は上限を超えた分だけ縮めます。normalized は小さい入力も長さ 1 にするため、半分倒す操作が残りません。" },
+  { q: "端に戻すとき、当たった側の速度も変える理由はどれですか。", choices: ["球の色を保つため", "床を広くするため", "描画回数を減らすため", "外へ進もうとする動きが残るため"], answer: 3, explain: "位置だけを戻しても速度は残ります。速度を 0 にすれば停止し、向きを逆にすれば跳ね返ります。色や床の広さは変わりません。" },
+  { q: "InputAction の読み取りを開始する呼び出しはどれですか。", choices: ["Dispose()", "Enable()", "Disable()"], answer: 1, explain: "Enable で開始します。Disable は一時停止、Dispose は操作に使ったものの片付けです。" }
+]} />
+
+## まとめ
+
+<Summary>
+
+- Input System で複数の機器を同じ移動操作に結び付けます。
+- 速度に経過した秒数を掛け、位置を進めます。
+- 加速度は速度の変わり方です。目標へ少しずつ近付けます。
+- 端では位置と速度を両方直すと、停止や跳ね返りを作れます。
+
+</Summary>
+
+次は [物理で球を動かす](../02-physics/) で、床や壁との衝突を Unity に任せます。

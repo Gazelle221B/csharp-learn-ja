@@ -138,7 +138,17 @@ export function parseLesson(source, file) {
       if (order !== undefined) lesson.order = Number(order);
       return;
     }
-    if (node.type === 'mdxjsEsm' || node.type === 'definition') return;
+    if (node.type === 'mdxjsEsm') {
+      for (const statement of node.data?.estree?.body ?? []) {
+        if (statement.type !== 'ImportDeclaration' || typeof statement.source.value !== 'string') continue;
+        const specifier = statement.source.value;
+        if (specifier.endsWith('.cs?raw')) {
+          lesson.references.push({ path: specifier.slice(0, -4), kind: 'unity-example', line: statement.loc.start.line });
+        }
+      }
+      return;
+    }
+    if (node.type === 'definition') return;
     if (node.type === 'heading') lesson.headings.push(headingText(node));
     if (node.type === 'code') {
       if (/^(?:csharp|cs|c#)$/i.test(node.lang ?? '')) {

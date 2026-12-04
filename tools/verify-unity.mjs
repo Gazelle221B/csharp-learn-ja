@@ -118,7 +118,7 @@ async function main() {
         const setupExit = await runEditor(editor, project, ['-quit', '-executeMethod', 'UnityVerify.Setup.Configure'], setupLog);
         if (setupExit !== 0) throw new Error(`Unity の準備に失敗しました。終了コード ${setupExit}。${setupLog}`);
 
-        console.log('2/2 GPU 描画の PlayMode テストを実行しています。');
+        console.log('2/2 描画と動作の PlayMode テストを実行しています。');
         const testLog = path.join(cache, 'playmode.log');
         const testExit = await runEditor(editor, project, ['-runTests', '-testPlatform', 'PlayMode', '-assemblyNames', 'UnityVerify.PlayMode', '-testResults', results], testLog);
         let report;
@@ -141,11 +141,11 @@ async function main() {
         const writtenShots = [...currentShots].filter(([name, modified]) => previousShots.get(name) !== modified).map(([name]) => name).sort();
         console.log(`今回保存された PNG ${writtenShots.length} 枚。保存先 ${shots}`);
         for (const name of writtenShots) console.log(`  ${path.join(shots, name)}`);
-        // A run where tests were not found or were all skipped must not count as success.
+        // A run that misses any tests or skips them must not count as success.
         const expected = await expectedTestCount();
         if (report.cases.length < expected) console.log(`想定 ${expected} 件のテストのうち ${report.cases.length} 件しか実行されていません。`);
         if (counts.passed === 0) console.log('成功したテストがありません。');
-        if (testExit !== 0 || counts.failed || !['Passed', 'Skipped'].includes(report.result)
+        if (testExit !== 0 || counts.failed || counts.skipped || report.result !== 'Passed'
             || report.cases.length < expected || counts.passed === 0) process.exitCode = 1;
     });
 }

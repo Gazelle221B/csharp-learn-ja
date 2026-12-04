@@ -21,10 +21,12 @@ namespace UnityVerify
         internal readonly bool Play;
         internal readonly Action<EditorWindow> ConfigureWindow;
         internal readonly Action RestoreWindow;
+        internal readonly int PlayFrames;
+        internal readonly Action<int> BeforePlayFrame;
 
         internal Screenshot(string pathWithoutPng, string windowType, int width, int height, Action prepare,
             bool play = false, Action<EditorWindow> configureWindow = null, Action restoreWindow = null,
-            int cropHeight = 0)
+            int cropHeight = 0, int playFrames = 8, Action<int> beforePlayFrame = null)
         {
             Path = pathWithoutPng + ".png";
             WindowType = windowType;
@@ -35,6 +37,8 @@ namespace UnityVerify
             Play = play;
             ConfigureWindow = configureWindow;
             RestoreWindow = restoreWindow;
+            PlayFrames = playFrames;
+            BeforePlayFrame = beforePlayFrame;
         }
     }
 
@@ -99,7 +103,7 @@ namespace UnityVerify
             EditorSettings.enterPlayModeOptionsEnabled = true;
             EditorSettings.enterPlayModeOptions = EnterPlayModeOptions.DisableDomainReload;
             var shots = ScreenshotEarlyLessons.Plan().Concat(ScreenshotPerformanceLesson.Plan())
-                .Concat(ScreenshotLaterLessons.Plan());
+                .Concat(ScreenshotLaterLessons.Plan()).Concat(ScreenshotMovementLessons.Plan());
             var written = new List<string>();
             foreach (var shot in shots)
             {
@@ -107,7 +111,8 @@ namespace UnityVerify
                 Selection.activeObject = null;
                 var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
                 shot.Prepare();
-                var sceneName = shot.Path.Split('/')[0];
+                var parts = shot.Path.Split('/');
+                var sceneName = parts.Length == 3 ? parts[0] + "-" + parts[1] : parts[0];
                 EditorSceneManager.SaveScene(scene, $"{ScreenshotScene.Generated}/{sceneName}.unity");
 
                 if (shot.Play)
@@ -136,8 +141,9 @@ namespace UnityVerify
                     if (shot.Play)
                     {
                         // Render a fixed number of frames even when importing shaders takes longer.
-                        for (var frame = 0; frame < 8; frame++)
+                        for (var frame = 0; frame < shot.PlayFrames; frame++)
                         {
+                            shot.BeforePlayFrame?.Invoke(frame);
                             EditorApplication.Step();
                             yield return 0.09;
                         }
@@ -145,7 +151,8 @@ namespace UnityVerify
 
                     window.Repaint();
                     yield return 0.5;
-                    var file = Path.Combine(output, shot.Path);
+                    var relativePath = shot.Path.StartsWith("movement/") ? shot.Path : "basics/" + shot.Path;
+                    var file = Path.Combine(output, relativePath);
                     Directory.CreateDirectory(Path.GetDirectoryName(file));
                     var captured = false;
                     for (var attempt = 0; attempt < 5 && !captured; attempt++)
@@ -155,7 +162,7 @@ namespace UnityVerify
                         captured = ScreenshotPixels.TrySave(window, shot.Width, shot.CropHeight, file);
                     }
                     if (!captured) throw new InvalidOperationException($"The Unity window capture is blank: {shot.Path}");
-                    written.Add(shot.Path);
+                    written.Add(relativePath);
                 }
                 finally
                 {
