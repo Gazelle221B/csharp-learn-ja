@@ -34,16 +34,16 @@ import { Quiz, Summary, Viz } from '../../../../components';
 このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Jobs](https://catlikecoding.com/unity/tutorials/basics/jobs/)」を日本語に翻案し、Unity 6 向けに更新したものです。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点: 日本語への翻案、Unity 6 対応、学習目標・確認問題の追加、構成の調整。このページも CC BY-NC-SA 4.0 で提供します。
 :::
 
-この回では、**フラクタル**(自分自身と相似な形が、何段にも繰り返される図形)を作り、回し続けます。深さ 8 では部品が約 10 万個になります。素朴な作り方では動きません。そこで、段階的に作り直します。
+この回では、大きな形の中に、よく似た小さな形が繰り返し現れる図形を作ります。これを **フラクタル** と呼びます。大きな球に小さな球を付け、さらに小さな球を付けて回し続けます。深さ 8 では約 10 万個になるため、処理を軽くする工夫が必要です。
 
 1. 部品をゲームオブジェクトにせず、**配列**で管理する。
 2. 変換行列を自分で計算し、前回の GPU インスタンシングで描く。
-3. 計算を **Job System** に移し、**Burst** コンパイラで高速化する。
+3. 計算を分担する **Job System** と、計算用コードを高速化する **Burst** を使う。
 
 :::note[Unity 6 での変更]
-- 原文は Built-in RP の Surface Shader / Shader Graph ですが、URP 用の手書き HLSL シェーダーにしました。
+- 原文は、従来の描画方式 Built-in RP の Surface Shader を使います。これは、材質の計算を書くと、残りの描画処理を Unity が補う書き方です。部品を画面上でつなぐ Shader Graph の例もあります。ここでは前回と同じく、URP 用のシェーダーを HLSL で直接書きます。
 - 描画は `Graphics.RenderMeshPrimitives` と `RenderParams` を使います(前回と同じ)。
-- Burst、Mathematics、Collections は、Unity 6 に付属する版(Burst 1.8 系、Mathematics 1.3 系、Collections 2 系)を前提にしています。`IJobFor` は、Unity 6 では追加パッケージなしで使えます。
+- 追加機能のまとまりをパッケージと呼びます。今回は Burst 1.8 系、Mathematics 1.3 系、Collections 2 系を使います。`IJobFor` は、Unity 6 では追加パッケージなしで使えます。
 :::
 
 ## フラクタルの形
@@ -64,7 +64,7 @@ import { Quiz, Summary, Viz } from '../../../../components';
 
 ### まず再帰で作ってみる
 
-`Fractal` スクリプトが、自分自身を `Instantiate` して子を作る方法が一番素直です。深さを `depth`(`[SerializeField, Range(1, 8)]`)で持ち、深さが 1 になるまで子を作ります。
+まず、`Instantiate(this)` で `Fractal` の付いた球を複製します。作った子も同じ処理で子を作る、この繰り返しを再帰と呼びます。深さ `depth` を子では 1 減らし、1 になったら子を作るのをやめます。`[SerializeField, Range(1, 8)]` で、深さを 1〜8 の範囲で設定します。
 
 ```csharp
 void Start()
@@ -92,7 +92,7 @@ Fractal CreateChild(Vector3 direction, Quaternion rotation)
 `Instantiate(this)` は子を含めて複製します。`Awake` で子を作ると、複製の中でまた子が作られて無限に増えます。`Start` を使うと、複製された時点では `Start` がまだ呼ばれていないので防げます。
 :::
 
-動きますが、深さ 6 〜 7 で重くなります。プロファイラー(第 4 回)で見ると、ボトルネックは GPU ではなく CPU です。球を立方体に替えても速度は変わりません。ゲームオブジェクトとコンポーネントの数が多すぎるのが原因です。
+動きますが、深さ 6 〜 7 で時間がかかります。第 4 回のプロファイラーで測ると、CPU 側で部品を動かす処理に時間がかかっています。このように、全体の速さを制限する処理をボトルネックと呼びます。球を立方体に替えても、CPU が動かす部品の数は同じです。
 
 この方法は、ここまでとします。以降は、**ゲームオブジェクトを使わない作り** に置き換えます。
 
@@ -112,18 +112,18 @@ struct FractalPart
 ```
 
 - `direction`・`rotation`: 親から見た子の向き(作った時点で固定)。
-- `worldPosition`・`worldRotation`: 毎フレーム計算するワールド座標系での位置と回転。
+- `worldPosition`・`worldRotation`: シーン全体の原点や軸を基準にした位置と回転。これをワールド座標系で表した値と呼び、毎フレーム計算します。
 - `spinAngle`: 回転の角度。
 
-型は `Unity.Mathematics` の `float3`・`quaternion` を使います。Burst と相性のよい数学ライブラリで、あとで効果が出ます。
+`Unity.Mathematics` は、位置や回転の計算に使う型やメソッドの集まりです。`float3` は、位置の x・y・z などを 3 個の `float` で持ちます。`quaternion` は、回転を 4 個の数値の組で表す型です。この表し方を四元数と呼び、`quaternion.RotateY(角度)` で Y 軸回りの回転を作れます。
 
 :::caution[回転を掛け続けない]
-回転(四元数)を毎フレーム掛け合わせて蓄積すると、計算の誤差が溜まって、回転として使えない値になります。そこで、**回転角を `float` で持ち**、毎フレーム `quaternion.RotateY(spinAngle)` で作り直します。
+四元数を掛け合わせると、2 つの回転を続けて行う回転を作れます。毎フレーム掛け続けると、数値の丸めによる誤差が溜まります。そこで、**回転角を `float` で持ち**、毎フレーム `quaternion.RotateY(spinAngle)` で作り直します。
 :::
 
 ### レベルごとの配列
 
-深さのレベル `i` の部品数は `5^i` です。レベルごとに 1 本の配列を作り、**親の番号 = 自分の番号 ÷ 5**(整数の割り算)という規則で親子を結びます。
+球を付けた段をレベルと呼び、最初の球をレベル 0 とします。レベル `i` の部品数は `5^i` です。レベルごとに 1 本の配列を作ります。**親の番号 = 自分の番号 ÷ 5**(整数の割り算)で親子を結びます。
 
 ```
 レベル 0:  [ 0 ]
@@ -135,7 +135,7 @@ struct FractalPart
 
 ### 変換行列を自分で作る
 
-各部品の位置・回転・スケールをまとめた **変換行列** を、CPU で計算します。親の `worldRotation` を使って、部品の位置と回転を決めます。
+各部品の位置・回転・拡大率を、数値の表である **変換行列** にまとめます。メッシュの各頂点にこの表を使うと、部品を置いた後の位置を求められます。CPU で親の `worldRotation` を使い、子の位置と回転を計算します。
 
 ```csharp
 part.worldRotation = mul(
@@ -147,13 +147,13 @@ part.worldPosition =
     mul(parent.worldRotation, 1.5f * scale * part.direction);
 ```
 
-`mul(q, v)` は、回転 `q` でベクトル `v` を回します。四元数同士の積は、**親 → 子の順** に掛けます(まず子の回転、その後に親の回転が掛かる)。`1.5 * scale` は、親と子の球の半径の合計(親 = 子の 2 倍の半径なので、子の半径の 3 倍が中心間の距離)で、`scale` は子の大きさです。
+`mul(q, v)` は、方向と距離を表すベクトル `v` を、回転 `q` に合わせて回します。`mul(親の回転, 子の回転)` では、子の回転の後に親の回転を行います。`scale` は子の直径で、親の半径も同じ大きさです。中心間の距離は両方の半径の和なので、`1.5 * scale` になります。
 
 ## GPU インスタンシングで描く
 
 ### 行列のバッファーとシェーダー
 
-レベルごとに `ComputeBuffer` を作り、`float3x4`(3 行 4 列)の行列を入れます。4 × 4 の行列の最下行は、いつも `(0, 0, 0, 1)` なので、送る必要がありません。12 個の float で足ります(25% の節約)。
+レベルごとに `ComputeBuffer` を作り、`float3x4` の行列を入れます。これは、数値を縦に 3 行、横に 4 列並べた表です。今回使う 4 × 4 の変換行列は、最下行が常に `(0, 0, 0, 1)` です。この行を省けば、16 個の `float` が 12 個になり、25% 節約できます。
 
 ```csharp
 int stride = 12 * 4;   // float3x4 は float 12 個
@@ -349,8 +349,8 @@ Shader "Basics/Jobs/Fractal"
 
 注意点を確認します。
 
-- C# の `float3x4` は、**3 要素のベクトルを 4 列分、列順に並べた 12 個の float** です。HLSL の行列型の詰め方に頼ると、行と列を取り違えやすいので、`FractalMatrix` という構造体で 4 本の `float3` として読み、自分で行列に並べ直します。
-- `unity_WorldToObject`(逆行列)は、回転 + 一様スケールだけという前提で、「3×3 部分を転置し、スケールの 2 乗で割る」と求まります。
+- C# の `float3x4` は、**縦 3 個の数値を、左の列から順に並べた 12 個の `float`** です。HLSL 側でも順番を合わせるため、`FractalMatrix` の 4 本の `float3` で読みます。その後、自分で行と列に並べ直します。
+- `unity_WorldToObject` は、シーン内の位置をメッシュ自身の位置に戻す逆行列です。ここでは、縦・横・奥行きを同じ倍率で拡大する一様スケールを使います。左上の 3×3 部分は、行と列を入れ替え、拡大率の 2 乗で割ると求まります。この入れ替えを転置と呼び、移動も打ち消す処理を続けます。
 
 ### 描画の命令
 
@@ -373,7 +373,7 @@ for (int i = 0; i < matricesBuffers.Length; i++)
 }
 ```
 
-`bounds` の 3 は、各レベルの直径が 1, 1/2, 1/4, … と半分ずつ小さくなる等比数列の和(約 2)に、余裕を持たせた値です。
+各レベルの直径は 1, 1/2, 1/4, … と同じ割合で小さくなります。こうした数の並びを等比数列と呼び、これらを足すと 2 に近づきます。`bounds` の 3 は、全体が範囲に収まるよう、この和に余裕を持たせた値です。
 
 `propertyBlock` は、レベルごとに使い回して問題ありません。`RenderMeshPrimitives` を呼んだ時点の内容が、描画命令にコピーされるためです。
 
@@ -381,7 +381,11 @@ for (int i = 0; i < matricesBuffers.Length; i++)
 
 ### Job とは
 
-**Job System** は、仕事(Job)を小さな単位に分け、複数のスレッド(CPU コア)で並列に実行する仕組みです。Job は構造体で、`IJobFor` などのインターフェースを実装します。データ競合を防ぐため、扱うデータは **`NativeArray`** のような専用のコンテナーに入れ、Job の中から使います。
+CPU 内で計算を担当する部分をコア、処理を進める流れをスレッドと呼びます。複数のコアに仕事を分担させ、同時に進めるのが並列実行です。**Job System** は、部品の更新などの仕事を分けて実行する Unity の仕組みです。その仕事 1 つをジョブ(Job)と呼びます。
+
+`Update` などを進める流れがメインスレッドです。ジョブは、仕事を引き受ける別の流れ、ワーカースレッドに任せられます。Job は構造体で、`IJobFor` などが指定するメソッドを書きます。同じデータの読み書きが重なる問題を、データ競合と呼びます。
+
+データを入れる容器をコンテナーと呼びます。Job では、読み書きを Unity が調べられる専用の配列 `NativeArray` などを使います。
 
 :::note
 `IJobFor` の `I` は、インターフェース(interface)の頭文字です。名前の `For` は、`for` ループの 1 回ぶんの処理を `Execute(int i)` に書く、という意味です。
@@ -389,7 +393,9 @@ for (int i = 0; i < matricesBuffers.Length; i++)
 
 ### NativeArray と Job
 
-managed な配列(`FractalPart[]`)を、`NativeArray<FractalPart>` に置き換えます。`NativeArray` は、GC の対象にならないメモリ領域で、`Allocator.Persistent` で作った場合は、自分で `Dispose` するまで残ります。
+通常の配列 `FractalPart[]` は、不要になったメモリを自動で片付ける仕組みが管理します。これをガベージコレクション(GC)、管理される側を managed と呼びます。Job には、Unity が読み書きの安全性を調べられる `NativeArray` を渡します。例えば、部品の配列は `NativeArray<FractalPart>` に置き換えます。
+
+`NativeArray` のデータを置くメモリは、GC が自動で片付ける対象から外れます。`Allocator.Persistent` は、そのメモリを複数のフレームにわたり使う指定です。不要になったら、`Dispose` で使っていたメモリを返します。
 
 ```csharp
 parts[i] = new NativeArray<FractalPart>(length, Allocator.Persistent);
@@ -418,12 +424,14 @@ struct UpdateFractalLevelJob : IJobFor
 }
 ```
 
-- `[ReadOnly]` と `[WriteOnly]` は、読むだけ・書くだけと宣言する属性です。安全チェックの精度が上がり、並列で動かすときの競合の検出に使われます。
+- `[ReadOnly]` と `[WriteOnly]` は、読むだけ・書くだけと宣言する属性です。同じ要素を同時に読み書きしてよいか、Unity の安全チェックが調べます。これらの属性は、その判断の手掛かりになります。例えば、複数の Job が同じ配列を読むだけなら、値は書き換わりません。
 - 親の配列 `parents` は、前のレベルの `parts` を読むだけなので `[ReadOnly]` にします。
 
 ### スケジュールと依存関係
 
-Job は `Schedule` / `ScheduleParallel` で予約し、`Complete` で完了を待ちます。レベル `i` は、レベル `i - 1` の結果を読むので、**前のレベルの Job が終わってから** 動かす必要があります。`JobHandle` を次の Job に渡すと、依存関係になります。
+Job は `Schedule` で実行を予約し、`Complete` で完了を待ちます。`ScheduleParallel` なら、要素ごとの処理を複数のワーカースレッドに分けます。レベル `i` は親の結果を読むので、前のレベルの Job を先に終える必要があります。こうした実行順序の決まりを依存関係と呼びます。
+
+`JobHandle` は、予約した Job の完了を待つための値です。前の Job の `JobHandle` を次の予約に渡すと、この順序を守れます。
 
 ```csharp
 JobHandle jobHandle = default;
@@ -442,15 +450,17 @@ for (int li = 1; li < parts.Length; li++)
 jobHandle.Complete();   // 全部つないでから、最後に 1 回だけ待つ
 ```
 
-`ScheduleParallel(長さ, バッチ数, 依存)` の第 2 引数は、1 つのワーカースレッドが受け持つ要素の数(バッチ)です。小さすぎると管理の負荷が増え、大きすぎると分散できません。この例では 5(子 5 つぶん)が最も速くなります。環境で差が出るので、プロファイラーで試してください。
+`ScheduleParallel` の第 2 引数は、仕事を小分けにする際の最小の要素数です。このような処理のまとまりをバッチと呼びます。小さすぎると分配の手間が増え、大きすぎると仕事を分けにくくなります。この例では 5(子 5 つぶん)を指定し、プロファイラーで速さを確かめます。
 
-ジョブを分けると、メインスレッドとワーカーの仕事がどう並ぶかを見てみましょう。データの並べ方も比較します。
+メインスレッドとワーカーの仕事が、時間に沿ってどう並ぶかを見てみましょう。データの置き方も比較します。部品ごとに位置や回転をまとめるのが AoS、位置だけ、回転だけを別々に並べるのが SoA です。例えば、今回の `FractalPart` の配列は AoS です。
 
-<Viz id="jobs-timeline" caption="ジョブの時間軸と AoS・SoA のデータ配置" />
+<Viz id="jobs-timeline" caption="ジョブを実行する順序と、部品ごと(AoS)・項目ごと(SoA)のデータの並べ方" />
 
 ### Burst と Mathematics
 
-`[BurstCompile]` を付けると、Job の C# コードを、Burst コンパイラが最適化された機械語(SIMD 命令を多用)に変換します。使える型や機能は制限されますが、`Unity.Mathematics`(`float3`、`quaternion`、`math`)は Burst 向けに作られています。
+Burst コンパイラは、計算用の C# コードを CPU が実行する命令へ変換する道具です。この命令を機械語と呼びます。`[BurstCompile]` を付けると、計算を速くする工夫を加えて変換します。例えば、複数の数値に同じ計算をまとめて行う SIMD 命令を使える場合があります。これは、複数の Job に仕事を分けることとは別の工夫です。
+
+Burst では使える型や機能に制限があります。`Unity.Mathematics` の `float3`、`quaternion`、`math` は Burst での計算に適しています。
 
 - `CompileSynchronously = true` は、エディターで Burst のコンパイルが終わるまで待つ設定です。外すと、最初のうちは通常の C# として遅く動くことがあります。
 - `FloatMode.Fast` は、少し精度を犠牲に高速化する指定です。
@@ -462,7 +472,11 @@ matrices[i] = float3x4(r.c0, r.c1, r.c2, part.worldPosition);
 ```
 
 :::note
-`using static Unity.Mathematics.math;` を書くと、`mul`、`up()`、`radians`、`float3x3(...)` などを、`math.` を付けずに呼べます。`Transform` の `Vector3` / `Quaternion` と `float3` / `quaternion` は、暗黙の型変換があるので、`rootPart.worldPosition = transform.position;` のように書けます。また、`using static Unity.Mathematics.math;` の `quaternion()` メソッドと型名が衝突するため、`using quaternion = Unity.Mathematics.quaternion;` と別名を付けて型名として使えるようにしています。
+`using static Unity.Mathematics.math;` でメソッド名を短く書けます。たとえば `math.mul` は `mul`、`math.up()` は `up()` と書けます。
+
+`Vector3` と `float3`、`Quaternion` と `quaternion` の間では、型を自動で変換できます。例えば、`rootPart.worldPosition = transform.position;` と代入できます。このように変換を明示せずに書ける仕組みを、暗黙の型変換と呼びます。
+
+また、`quaternion()` メソッドと `quaternion` 型は同じ名前です。`using quaternion = Unity.Mathematics.quaternion;` で、型のほうに別名を付けます。これにより、コード中の `quaternion` を型名として使えます。
 :::
 
 ## 完成形
@@ -691,7 +705,7 @@ namespace CatlikeBasics.Jobs
 <details>
 <summary>ヒント</summary>
 
-「5」という数が出てくる場所を探します。部品数、親の番号、バッチ数、方向の配列です。
+「5」という数が出てくる場所を探します。部品数、親の番号、方向と回転の配列を確認します。仕事をまとめる大きさ(バッチ)の指定も見てみましょう。
 
 </details>
 
@@ -721,7 +735,7 @@ namespace CatlikeBasics.Jobs
 <details>
 <summary>解答例</summary>
 
-レベルを回すループの中で、`spinAngleDelta` にレベルに応じた係数を掛けた値を Job に渡します。
+レベルを順に処理するループで、Job に渡す `spinAngleDelta` を小さくします。例えば、レベル 1 は元の値の 1/2、レベル 2 は 1/3 にします。
 
 ```csharp
 for (int li = 1; li < parts.Length; li++)
@@ -742,10 +756,10 @@ for (int li = 1; li < parts.Length; li++)
 
 <Quiz id="unity-basics-06-quiz" questions={[
   { q: "レベルごとの配列で、レベル 2 の部品 `i` の親は、レベル 1 の配列の何番目ですか。ただし子は 1 つの親に 5 つです。", choices: ["`i`", "`i * 5`", "`i / 5`(整数の割り算)", "`i % 5`"], answer: 2, explain: "同じ親の子が 5 つずつ連続して並ぶので、`i / 5` が親の番号です。`i % 5` は、親の中で何番目の子か、を表します。" },
-  { q: "回転を毎フレーム四元数に掛け続けず、`spinAngle`(float)を持つのはなぜですか。", choices: ["メモリを節約するため", "掛け続けると誤差が溜まり、回転として使えない値になるから", "`float` のほうが `quaternion` より速いから", "Job に四元数を渡せないから"], answer: 1, explain: "四元数の積を繰り返すと、浮動小数点の誤差で長さが 1 から外れます。角度から毎回作り直せば、誤差は溜まりません。" },
-  { q: "`ScheduleParallel` に、前のレベルの `JobHandle` を渡す目的はどれですか。", choices: ["Job を遅らせるため", "前のレベルの Job が終わってから動かすという依存関係を作るため", "Job を 1 つのスレッドだけで動かすため", "`Complete` を省略するため"], answer: 1, explain: "子のレベルは、親のレベルの計算結果を読みます。ハンドルをつなぐと、メインスレッドを止めずに順序だけを守れます。最後には `Complete` が必要です。" },
-  { q: "`[ReadOnly]` を `NativeArray` に付ける利点として正しいものはどれですか。", choices: ["配列が小さくなる", "読むだけと宣言でき、並列実行での競合を安全チェックが正しく判断できる", "配列が自動で `Dispose` される", "Burst が不要になる"], answer: 1, explain: "`[ReadOnly]` は安全チェックのための宣言です。Dispose の自動化や Burst の代わりにはなりません。" },
-  { q: "`Allocator.Persistent` で作った `NativeArray` に必要なことはどれですか。", choices: ["何もしなくてよい", "不要になったら、自分で `Dispose` を呼ぶ", "毎フレーム作り直す", "`ComputeBuffer` に移す"], answer: 1, explain: "`Persistent` は、自分で解放するまで残ります。`OnDisable` で `Dispose` を呼ばないと、メモリが漏れます。" }
+  { q: "回転を毎フレーム四元数に掛け続けず、`spinAngle`(float)を持つのはなぜですか。", choices: ["メモリを節約するため", "回転の掛け算を繰り返したときの誤差を避けるため", "`float` のほうが `quaternion` より速いから", "Job に四元数を渡せないから"], answer: 1, explain: "四元数を掛け続けると、数値の丸めによる誤差が溜まります。角度から作り直すと、この掛け算による誤差の蓄積を避けられます。メモリ節約や型の速さが目的ではなく、Job でも四元数を使えます。" },
+  { q: "`ScheduleParallel` に、前のレベルの `JobHandle` を渡す目的はどれですか。", choices: ["Job を遅らせるため", "前のレベルの Job が終わってから動かすという依存関係を作るため", "Job を 1 つのスレッドだけで動かすため", "`Complete` を省略するため"], answer: 1, explain: "子は親の計算結果を読むので、親の Job が終わるまで待つ必要があります。`JobHandle` を渡せば、予約のたびにメインスレッドで待たずに済みます。各 Job 内の並列実行は保たれ、結果を描く前には `Complete` が必要です。" },
+  { q: "`[ReadOnly]` を `NativeArray` に付ける利点として正しいものはどれですか。", choices: ["配列が小さくなる", "読むだけと宣言でき、他の Job と同時に読んでよいかを Unity が判断できる", "配列が自動で `Dispose` される", "Burst が不要になる"], answer: 1, explain: "複数の Job が同じ配列を読むだけなら、互いの値を書き換える心配がありません。`[ReadOnly]` はそれを Unity に伝えます。配列の大きさや片付け方は変わらず、高速化に使う Burst とは役割が違います。" },
+  { q: "`Allocator.Persistent` で作った `NativeArray` に必要なことはどれですか。", choices: ["何もしなくてよい", "不要になったら、自分で `Dispose` を呼ぶ", "毎フレーム作り直す", "`ComputeBuffer` に移す"], answer: 1, explain: "`Persistent` で確保したメモリは、不要になっても自動で返されません。これが残り続ける問題をメモリリークと呼びます。毎回作り直したり GPU に移したりせず、不要になったら `Dispose` で返します。" }
 ]} />
 
 ## まとめ

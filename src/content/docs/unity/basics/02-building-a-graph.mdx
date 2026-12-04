@@ -39,19 +39,19 @@ import { Quiz, Summary, Viz } from '../../../../components';
 
 ### プレハブを作る
 
-同じ形をたくさん置くには、「ひな形」になるプレハブ（prefab）を作ります。
+同じ形をたくさん置くには、「ひな形」になるプレハブ（prefab）を作ります。立方体の大きさや見た目を保存し、同じ設定の立方体を何個でも作れます。
 
 <Steps>
 
 1. 新しいシーンを作って保存します（`File > New Scene` で `Basic (URP)` などの URP 用のテンプレートを選びます）。続く 03・04 回でも同じシーンを育てます。
-2. `GameObject > 3D Object > Cube` で立方体を作り、`Box Collider` を外します。
+2. `GameObject > 3D Object > Cube` で立方体を作ります。当たり判定を担当する `Box Collider` は外します。
 3. Project ウィンドウの `Assets/Prefabs` フォルダーに、立方体をドラッグします。名前を `Point` にします。
 4. Hierarchy に残った立方体は削除します。
 
 </Steps>
 
 :::note[Unity 6 での変更]
-原文では Built-in パイプライン向けのテンプレートを前提にしています。Unity 6 の既定は URP です。新しいシーンは、`Basic (URP)` などの URP 用のテンプレートから作ってください。
+原文は、画面を描く手順に従来の Built-in パイプラインを使います。この教材は URP を使います。新しいシーンも、`Basic (URP)` などの URP 用のひな形から作ります。
 :::
 
 ### Graph コンポーネント
@@ -73,7 +73,7 @@ public class Graph : MonoBehaviour
 }
 ```
 
-Inspector の `Point Prefab` 欄に、`Point` プレハブをドラッグします。プレハブの型を `Transform` にしているのは、位置を動かすだけなら `Transform` で足りるからです。
+Inspector の `Point Prefab` 欄に、`Point` プレハブをドラッグします。ここで指定するのは、プレハブに付いている `Transform` です。`Instantiate(pointPrefab)` は立方体を作り、できた立方体の `Transform` を返します。その値を使って、立方体の位置を変えます。
 
 `Instantiate` は、与えたオブジェクトの複製を作ります。プレイすると、原点に立方体が出ます。
 
@@ -92,7 +92,7 @@ void Awake()
 }
 ```
 
-`Vector3.right` は (1, 0, 0) です。`i` を掛けると、X 方向に 1 ずつずれた位置になります。
+`Vector3` は、X・Y・Z の 3 つの数をまとめる型です。ここでは左右・上下・前後の位置を表します。`Vector3.right` は (1, 0, 0) です。`i` を掛けると、(0, 0, 0)、(1, 0, 0) と右へ並びます。
 
 ### x を -1 〜 1 に収める
 
@@ -133,7 +133,7 @@ public class Graph : MonoBehaviour
 }
 ```
 
-ここでは `y = x * x`、つまり f(x) = x² のグラフにしています。`SetParent(transform, false)` で、できた立方体を `Graph` の子にします。2 つ目の引数が `false` なら、ローカル位置がそのまま保たれます。これがないと、Hierarchy が立方体で埋まってしまいます。
+ここでは `y = x * x`、つまり f(x) = x² のグラフにしています。`SetParent(transform, false)` で、できた立方体を `Graph` の子にします。`false` なら、親を基準にした位置（ローカル位置）の値が保たれます。Hierarchy でも、立方体を `Graph` の下にまとめられます。
 
 `[Range]` は Inspector のスライダーを作るだけで、コードの中では値を制限しません。範囲外の値が入るのを防ぐ処理ではない点に注意してください。
 
@@ -141,15 +141,15 @@ public class Graph : MonoBehaviour
 
 ## 色を付ける
 
-立方体は真っ白です。位置に応じて色を変えるシェーダーを書きます。
+立方体の形は、小さな三角形を組み合わせたデータ（メッシュ、mesh）で表します。その表面の色や光の当たり方を計算するのが、シェーダー（shader）です。今回は、右へ行くほど赤を強くする、といった色の決め方を書きます。
 
 :::note[Unity 6 での変更]
-原文は、Built-in パイプラインの「Surface Shader」で色を付けています。Surface Shader は URP では使えません。このページでは、URP 向けに、**HLSL で書いた `.shader` ファイル**を使います。Shader Graph でも同じことができます（後述）。
+原文は、Built-in 用のシェーダーの書き方「Surface Shader」を使います。URP では、別の書き方が必要です。このページでは、シェーダー用の言語 **HLSL** で `.shader` ファイルを書きます。計算の部品を線でつなぐ Shader Graph という作り方も後で紹介します。
 :::
 
 ### 位置から色を決める
 
-色は、ワールド座標（シーン全体での位置）の XY から作ります。-1 〜 1 の座標を 0 〜 1 に直せば、赤と緑の強さになります。
+色は、ワールド座標（シーン全体での位置）の X と Y から作ります。色は赤（R）・緑（G）・青（B）の強さを組み合わせて表します。各色は 0 で最も弱く、1 で最も強くなります。X が -1 なら赤は 0、X が 1 なら赤は 1 になるように計算します。
 
 ```text
 色の R = x * 0.5 + 0.5
@@ -157,7 +157,7 @@ public class Graph : MonoBehaviour
 色の B = 0
 ```
 
-立方体は点の外へはみ出すので、値が 0〜1 を超えることがあります。`saturate`（0〜1 に切り詰める関数）で収めます。
+立方体は点の外へはみ出すので、値が 0〜1 を超えることがあります。`saturate` は、負の値を 0、1 より大きい値を 1 に直す関数です。たとえば -0.2 は 0、1.2 は 1 になります。
 
 ### シェーダーを作る
 
@@ -170,7 +170,7 @@ public class Graph : MonoBehaviour
 
 </Steps>
 
-シェーダーのコードは長めですが、最後の「色を決める」1 行以外は定型の部分です。そこだけ読めば足ります。
+シェーダーのコードは長めですが、まずは `surfaceData.albedo` の行に注目します。`albedo` は、光の明るさを加える前の、表面の基本の色を表します。
 
 ```hlsl title="Assets/Shaders/PointURP.shader"
 Shader "Graph/Point URP"
@@ -358,20 +358,24 @@ Shader "Graph/Point URP"
 
 読むところは 2 か所です。
 
-- `Properties { _Smoothness … }` は、マテリアルの Inspector に出るスライダーです。値は `CBUFFER_START(UnityPerMaterial)` の中の `_Smoothness` に入ります。このブロックにまとめておくと、URP の **SRP Batcher** が使え、たくさんのオブジェクトを速く描けます。
+- `Properties { _Smoothness … }` は、マテリアルの Inspector に出るスライダーです。値は `CBUFFER_START(UnityPerMaterial)` の中の `_Smoothness` に入ります。このブロックにまとめると、**SRP Batcher** という仕組みが使えます。同じシェーダーで描く物体の設定をまとめ、描画の準備を軽くします。
 - `Frag` の中の `surfaceData.albedo = …` が色を決める行です。`input.positionWS`（ワールド座標）の XY を 0〜1 に直し、B は 0 にしています。
 
-`ShadowCaster` と `DepthOnly` の 2 つのパスは、立方体が影を落とし、深度を書き込むために必要です。内容は URP の標準的な書き方で、今は読まなくて大丈夫です。
+シェーダー内で、描く目的ごとに分けた処理をパス（pass）と呼びます。`ShadowCaster` は影を描くための処理です。`DepthOnly` は、カメラからの奥行き（深度）を記録します。前後の物体の重なりなどを扱うための情報です。
 
 プレイすると、左下が暗く、右上が黄色っぽい色のグラフになります。
 
 :::note[Shader Graph で作る場合]
-HLSL を書きたくないときは、`Create > Shader Graph > URP > Lit Shader Graph` で作れます。`Position` ノード（Space は `World`）→ `Multiply`（0.5）→ `Add`（0.5）の出力から `Split` で R・G を取り出し、B を 0 にした `Combine` を、Fragment の `Base Color` につなぎます。さらに `Saturate` ノードを挟みます。`Smoothness` は Float のプロパティにして、Fragment の `Smoothness` につなぎます。
+Shader Graph では、計算をする箱（ノード）を線でつないで色を決めます。`Create > Shader Graph > URP > Lit Shader Graph` で作れます。
+
+`Position`（位置）の Space を `World` にします。`Multiply` で 0.5 を掛け、`Add` で 0.5 を足します。`Saturate` で 0〜1 に収め、`Split` で X と Y の値を取り出します。`Combine` で R に X、G に Y、B に 0 をまとめます。
+
+その結果を、表面の色などを決める Fragment 欄の `Base Color` につなぎます。`Smoothness` は滑らかさで、0 なら粗く、1 ならつやが強くなります。小数の設定項目（Float プロパティ）を作り、同名の入力につなぎます。
 :::
 
 ## グラフを動かす
 
-動かすには、毎フレーム立方体を移動させる必要があります。そのために、立方体への参照を配列に入れておきます。
+動かすには、毎フレーム立方体を移動させる必要があります。後から同じ立方体を動かせるように、各 `Transform` への参照を配列に保存します。`points[0]` からは、最初に作った立方体の位置を変えられます。
 
 ```csharp title="Assets/Scripts/Graph.cs"
 using UnityEngine;
@@ -420,13 +424,13 @@ public class Graph : MonoBehaviour
 
 - `Transform[] points` は、立方体の `Transform` を入れる配列です。`Awake` で作り、長さを `resolution` にします。`points[i] = Instantiate(…)` と、作ったものをそのまま配列に入れています。
 - `Update` では、各点の `localPosition` を読み、`y` だけ書き換えて、戻します。`localPosition` は `Vector3` という構造体で、取り出すと**コピー**になります。コピーの y を変えても、元には届かないので、最後に代入し直します。
-- y には `Sin(π × (x + t))` を入れます。`Time.time` はゲーム開始からの秒数です。`time` を最初に 1 回だけ取り出すのは、ループの途中で値が変わるのを避け、呼び出しの手間も減らすためです。
+- y には `Sin(π × (x + t))` を入れます。`Mathf.Sin` は、入力が増えると -1〜1 を行き来するサイン関数です。角度はラジアンで指定し、`Mathf.PI`（π）は半回転の 180 度に当たります。`Time.time` はゲーム内の経過秒数です。同じフレームでは一定なので、最初に 1 回取り出して全ての点に使います。
 
-プレイすると、波が -X 方向へ流れるグラフになります。2 秒で 1 周期です。
+プレイすると、波が -X 方向へ流れるグラフになります。たとえば X が 0 の点は、0 秒で高さ 0、0.5 秒で高さ 1 です。2 秒ごとに同じ動きを繰り返します。この繰り返し 1 回の長さを周期と呼びます。
 
 点の数と大きさを変えて、波の見え方を比べます。各点の高さを時間とともに更新する様子も確認します。
 
-<Viz id="graph-points" caption="解像度・点の大きさ・時間で動く sin 波" />
+<Viz id="graph-points" caption="点の数（解像度）・大きさ・時間で変わるサイン波" />
 
 ## 確認してみよう（課題）
 
@@ -474,10 +478,10 @@ position.y = 0.5f * Mathf.Sin(Mathf.PI * (position.x + 2f * time));
 
 <Quiz id="unity-basics-02-quiz" questions={[
   { q: "プレハブから同じオブジェクトをスクリプトで増やすとき、使うメソッドはどれですか。", choices: ["`Create`", "`Instantiate`", "`Clone`", "`Spawn`"], answer: 1, explain: "`Object.Instantiate` が、元のオブジェクトの複製を作ります。`Create`・`Clone`・`Spawn` という名前のメソッドは、この目的の標準 API ではありません。" },
-  { q: "`point.SetParent(transform, false)` の `false` の意味として正しいものはどれですか。", choices: ["親子関係を作らない", "ワールド座標を保たず、ローカル座標の値をそのまま使う", "オブジェクトを無効にする", "元のオブジェクトを削除する"], answer: 1, explain: "2 つ目の引数 `worldPositionStays` が `false` のとき、ローカルの位置・回転・拡大率の値が保たれます。親子関係は作られます。" },
+  { q: "`point.SetParent(transform, false)` の `false` の意味として正しいものはどれですか。", choices: ["親子関係を作らない", "ワールド座標を保たず、ローカル座標の値をそのまま使う", "オブジェクトを無効にする", "元のオブジェクトを削除する"], answer: 1, explain: "2 つ目の引数が `false` なら、親を基準にした位置・回転・拡大率の値を保ちます。親が変わるので、シーン全体で見た位置などは変わることがあります。親子関係は作られます。" },
   { q: "`Update` の中で `Vector3 position = point.localPosition; position.y = 1f;` と書いただけでは、立方体が動きません。理由はどれですか。", choices: ["`Update` では位置を変えられないから", "`position` はコピーで、`point.localPosition` に代入し直していないから", "`y` は読み取り専用だから", "`float` に変換していないから"], answer: 1, explain: "`Vector3` は値型（構造体）なので、取り出した時点でコピーです。変更したら `point.localPosition = position;` で書き戻します。" },
-  { q: "`[Range(10, 100)] int resolution` について、正しいものはどれですか。", choices: ["コードの中で 10〜100 以外の値が代入できなくなる", "Inspector にスライダーが表示される。コード側では制限されない", "100 を超えるとコンパイルエラーになる", "実行時に自動で整数に直される"], answer: 1, explain: "`Range` は Inspector 用の属性です。スクリプトから別の値を代入しても止めません。" },
-  { q: "URP で使えるシェーダーとして正しいものはどれですか。", choices: ["Built-in 用の Surface Shader", "URP 向けに書いた HLSL シェーダーや Shader Graph", "どのシェーダーも使える", "シェーダーは使えず、色はマテリアルだけで決まる"], answer: 1, explain: "Surface Shader は Built-in パイプライン専用です。URP では、URP のライブラリを使う HLSL シェーダーか Shader Graph を使います。" }
+  { q: "`[Range(10, 100)] int resolution` について、正しいものはどれですか。", choices: ["コードの中で 10〜100 以外の値が代入できなくなる", "Inspector で 10〜100 の値をつまみで選べる", "100 を超えるとコンパイルエラーになる", "実行時に自動で整数に直される"], answer: 1, explain: "`Range` は、Inspector に値を選ぶつまみ（スライダー）を出す目印です。この目印を属性と呼びます。コードから範囲外の数を代入することはできます。" },
+  { q: "URP で使えるシェーダーとして正しいものはどれですか。", choices: ["Built-in 用の Surface Shader", "URP 向けに書いた HLSL シェーダーや Shader Graph", "どのシェーダーも使える", "シェーダーは使えず、色はマテリアルだけで決まる"], answer: 1, explain: "Surface Shader は Built-in 用の書き方です。URP では、URP に合った HLSL コードか、計算の箱をつなぐ Shader Graph で作ります。どちらも、マテリアルから使うシェーダーを作れます。" }
 ]} />
 
 ## まとめ

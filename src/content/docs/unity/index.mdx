@@ -15,19 +15,24 @@ references:
 
 import { PathProgress } from '../../../components';
 
-このセクションでは、Unity 6 を使って、動くものを作りながら C# を学びます。時計やグラフのような小さな作品を通じて、ゲームオブジェクト、スクリプト、数学、シェーダー、性能の測り方まで、順に体験できます。
+このセクションでは、Unity 6 を使って、動くものを作りながら C# を学びます。時計の針を動かすところから始め、数式で形を作り、画面がどれだけなめらかに動くかを測ります。
 
 ## 学べること
 
-- Unity エディターの基本操作（ゲームオブジェクト、プレハブ、Inspector）
-- Unity で使う C#（`MonoBehaviour`、`Update`、`[SerializeField]`、デリゲート、`enum`）
-- 数式で形を作る方法と、URP 向けのシェーダー
-- Profiler などで、性能を測って改善する考え方
+- 時計の針など、ゲームの中に置くものを組み立てます。一つひとつをゲームオブジェクト（GameObject）と呼びます。
+- 作品は Unity エディター（Unity Editor）で編集します。選んだものの設定は Inspector に表示されます。同じ形を何度も作るためのひな型は、プレハブ（Prefab）と呼びます。
+- 針を動かす C# のコード（スクリプト）を書きます。`MonoBehaviour`、`Update`、`[SerializeField]` は時計を作る回で学びます。
+- 数式を切り替えて形を変えます。使う計算方法はデリゲートに入れ、形の候補には `enum` で名前を付けます。
+- 表面の色など、物の描き方を決めるプログラムを作ります。こうしたプログラムをシェーダー（shader）と呼びます。
+- どの処理に時間がかかるかを、Unity の測定ツール（Profiler）で調べます。
 
 ## 必要な環境
 
 - [Unity Hub](https://unity.com/download) と **Unity 6**（6000.0 LTS 以降。動作確認は 6000.6）
-- 新しいプロジェクトは **Universal 3D**（URP を使う 3D）テンプレートで作ります。既定のレンダーパイプラインは URP で、旧来の Built-in 向けの書き方は使いません。
+- 新しいプロジェクトは **Universal 3D** テンプレートで作ります。
+  Unity が物の形や光から画面を描くまでの一連の処理を、レンダーパイプライン（render pipeline）と呼びます。
+  Universal 3D では、その仕組みに URP（Universal Render Pipeline）が選ばれています。
+  この教材のコードは URP 向けです。Built-in は別のレンダーパイプラインです。
 - コードエディター（Visual Studio、Visual Studio Code、JetBrains Rider のいずれか）
 
 :::tip
@@ -38,7 +43,7 @@ C# の基本文法は、本サイトの他のパスで学べます。変数や�
 
 | シリーズ | 内容 |
 | --- | --- |
-| [Basics](./basics/) | 時計から始めて、関数のグラフ、曲面、GPU・並列計算まで。全 7 回 |
+| [Basics](./basics/) | 時計、関数のグラフ、曲面を作ります。後半では、画面を描くための計算が得意な機器（GPU）を使います。複数の計算を同時に進める並列計算も学びます。全 7 回です。 |
 
 <PathProgress path="unity/basics" />
 

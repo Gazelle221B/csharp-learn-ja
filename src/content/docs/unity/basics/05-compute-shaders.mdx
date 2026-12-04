@@ -33,10 +33,12 @@ import { Quiz, Summary, Viz } from '../../../../components';
 このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Compute Shaders](https://catlikecoding.com/unity/tutorials/basics/compute-shaders/)」を日本語に翻案し、Unity 6 向けに更新したものです。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点: 日本語への翻案、Unity 6 対応、学習目標・確認問題の追加、構成の調整。このページも CC BY-NC-SA 4.0 で提供します。
 :::
 
-第 3 回で作った数学的な曲面は、点 1 つにつき 1 個のゲームオブジェクトを置く方式でした。解像度を上げると、すぐに動かなくなります。この回では、点の位置の計算も描画も GPU に任せます。最後には、解像度 1000(100 万個の立方体)でも動くグラフになります。
+第 3 回で作った数学的な曲面は、点 1 つにつき 1 個のゲームオブジェクトを置く方式でした。解像度を上げて点を増やすと、画面の動きが遅くなります。この回では、点の位置の計算も描画も GPU に任せます。GPU に位置の計算などをさせるプログラムを、コンピュートシェーダーと呼びます。
+
+最後には、解像度 1000(100 万個の立方体)での動作にも挑戦します。
 
 :::note[Unity 6 での変更]
-- 原文は Built-in RP 向けの Surface Shader で書かれています。URP では Surface Shader が使えないので、このページでは **手書きの HLSL シェーダー**(`.shader` ファイル)で書きます。
+- 原文は、従来の描画の仕組み Built-in RP 向けに書かれています。そこで使う Surface Shader は、色や質感を書くと光の計算などを Unity が補う形式です。この形式は URP で使えないので、GPU 向けの言語 HLSL で書きます。**手書きのシェーダー**を `.shader` ファイルに保存します。
 - 描画には `Graphics.DrawMeshInstancedProcedural` ではなく、Unity 6 で推奨される `Graphics.RenderMeshPrimitives` と `RenderParams` を使います。
 :::
 
@@ -46,7 +48,7 @@ import { Quiz, Summary, Viz } from '../../../../components';
 
 1. 全ゲームオブジェクトの `Transform` を書き換える。
 2. Unity がそれらを並べ替え、描画をまとめる(バッチ処理)。
-3. 変換行列を点の数だけ GPU に送る。
+3. 位置・回転・拡大率をまとめた数の表を、点の数だけ GPU に送る。これを変換行列と呼びます。
 
 実際に解像度の上限を 200 に上げて第 4 回の方法で測ってみると、フレームレートは大きく落ちます。計算の本体(サイン波など)より、**CPU と GPU の間のデータのやりとり**が重いのです。
 
@@ -93,13 +95,15 @@ namespace CatlikeBasics.ComputeShaders
 }
 ```
 
-`FunctionName` の並び順は、あとで書くコンピュートシェーダーの `#pragma kernel` の並びと一致させる必要があります。順序を変えるときは両方を直してください。
+`FunctionName` の並び順は、GPU で実行する関数の登録順と合わせます。この実行の入口になる関数をカーネルと呼びます。あとで `#pragma kernel` という行で登録します。順序を変えるときは両方を直してください。
 
 次に `GPUGraph` という新しいコンポーネントを作ります。第 3 回の `Graph` とほぼ同じですが、点のプレハブも配列も持たず、関数の切り替えの管理だけを残します。完成形は後で示すので、まず部品を 1 つずつ見ていきます。
 
 ## ComputeBuffer: GPU 上の配列
 
-GPU のメモリ上に置く配列が **コンピュートバッファー**(`ComputeBuffer`)です。点の数は解像度の 2 乗で、1 点は `float3`(float 3 個 = 12 バイト)です。
+GPU のメモリに、計算結果を保存する場所を用意します。ここでは配列のように使い、点の位置を番号順に並べます。この入れ物が **コンピュートバッファー**(`ComputeBuffer`)です。
+
+点の数は解像度の 2 乗です。1 点の位置には、x・y・z の 3 つの小数を使います。HLSL ではこの組を `float3` と書き、12 バイトを使います。
 
 ```csharp
 const int maxResolution = 1000;
@@ -121,21 +125,24 @@ void OnDisable()
 
 ポイントは 3 つです。
 
-- **解放を忘れない。** `Release` を呼ばなくてもいずれガベージコレクションで片付きますが、いつになるかは分かりません。自分で解放します。
-- **`Awake` ではなく `OnEnable` / `OnDisable`。** スクリプトの再コンパイル(ホットリロード)で `OnDisable` → `OnEnable` が呼ばれるので、バッファーが失われても作り直せます。
+- **解放を忘れない。** 使い終えたら `Release` を呼び、GPU の保存場所を空けます。不要なデータを自動で片付けるガベージコレクションに任せず、自分で解放します。
+- **有効になったら作り、無効になったら解放する。** その処理を `OnEnable` / `OnDisable` に書きます。コード変更後の再コンパイル時は、無効化してから再び有効化されます。これで古いバッファーを解放し、作り直せます。
+  実行中のコードを入れ替える仕組みをホットリロードと呼びます。
 - **最大解像度で 1 回だけ確保する。** 実行中に解像度スライダーを動かしても、バッファーを作り直さずに済みます。使うのは先頭の `resolution * resolution` 個だけです。
 
 1000 × 1000 × 12 バイトは約 11.4 MiB です。MiB(メビバイト)は 1024 × 1024 バイトの単位で、MB(10 の 6 乗バイト)と区別して書きます。
 
 ## コンピュートシェーダーを書く
 
-**コンピュートシェーダー**は、描画ではなく汎用の計算を GPU でさせるためのプログラムです。GPU は同じ処理を大量のデータに対して並列に行うのが得意です。1 点 = 1 スレッドとして、全点の位置を一斉に計算します。
+**コンピュートシェーダー**では、たとえば波の式から点の位置を計算します。GPU は、多数の点に同じ計算を同時に進めるのが得意です。こうした進め方を並列処理と呼びます。
 
-Project ウィンドウで **Create ▸ Shader ▸ Compute Shader** を選び、`FunctionLibraryGPU.compute` を作ります。中身は HLSL(GPU 向けの C 風言語)で書きます。
+この例では、1 点の計算を担当する処理の単位をスレッドと呼びます。各スレッドが別々の点を受け持ちます。GPU は実行できる数ずつ処理を進めます。
+
+Project ウィンドウで **Create ▸ Shader ▸ Compute Shader** を選びます。ファイル名は `FunctionLibraryGPU.compute` にします。中身は、先ほど紹介した GPU 向けの言語 HLSL で書きます。
 
 ### カーネルとスレッド
 
-実行する関数を **カーネル**(kernel)と呼び、`#pragma kernel 名前` で宣言します。
+GPU で実行する入口の関数、**カーネル**(kernel)を登録します。`#pragma kernel WaveKernel` と書くと、C# から `WaveKernel` を選んで動かせます。
 
 ```hlsl
 #pragma kernel WaveKernel
@@ -146,12 +153,13 @@ void WaveKernel (uint3 id: SV_DispatchThreadID) {
 }
 ```
 
-- `[numthreads(8, 8, 1)]` は、1 つのグループに 8 × 8 × 1 = 64 スレッドを割り当てる指定です。GPU は 32 や 64 スレッドを 1 まとまり(ウェーブフロント / ワープ)で動かすので、64 は無駄の出にくい数です。2 次元の格子を扱うので、2 次元の並べ方にします。
+- 複数のスレッドを、まとめて実行を頼むためのグループに分けます。`[numthreads(8, 8, 1)]` は、横 8 × 縦 8 × 奥行き 1 の指定です。1 グループの 64 スレッドが、格子の 64 点を担当します。
+  GPU はグループ内のスレッドを、同じ命令をまとめて進める単位に分けます。この単位を、機種に応じてワープやウェーブフロントと呼びます。1 単位が 32 または 64 スレッドの GPU では、64 スレッドを余りなく分けられます。
 - `SV_DispatchThreadID` は、このスレッドが全体の何番目かを表す 3 次元の番号です。`id.x` と `id.y` を格子の座標として使います。
 
 ### UV 座標と位置の書き込み
 
-第 3 回と同じく、格子の座標を -1〜1 の範囲の `u`、`v` に直します。`_Step` は 1 マスの幅(`2 / resolution`)で、C# から渡します。
+第 3 回と同じく、格子の横・縦の位置を `u`、`v` の 2 つの数で表します。この組を UV 座標と呼び、ここでは -1〜1 の範囲を使います。`_Step` は 1 マスの幅(`2 / resolution`)で、C# から渡します。
 
 ```hlsl
 RWStructuredBuffer<float3> _Positions;
@@ -171,12 +179,12 @@ void SetPosition (uint3 id, float3 position) {
 ```
 
 - `RWStructuredBuffer<float3>` は「読み書きできる `float3` の配列」です。C# の `ComputeBuffer` がこれに対応します。
-- グループ数は 8 の倍数で切り上げて指定するので、解像度が 8 の倍数でないと、範囲外のスレッドが出ます。`SetPosition` の `if` で、そのスレッドの書き込みを捨てます。
+- 各方向を 8 点ずつのグループに分け、端数があれば 1 グループ足します。解像度が 8 の倍数でないと、担当する点がないスレッドも動きます。`SetPosition` の `if` で、そのスレッドには書き込ませません。
 - `_Time` は、描画用シェーダーには Unity が自動で用意しますが、コンピュートシェーダーには用意されません。自分で宣言して C# から渡します。
 
 ### 関数を HLSL に移す
 
-`Wave` を HLSL に移します。C# との違いは、型が `Vector3` → `float3`、`Mathf.Sin` → `sin`、数値リテラルの `f` が不要なことです。
+`Wave` を HLSL に移します。型は `Vector3` から `float3`、関数名は `Mathf.Sin` から `sin` に変えます。小数は、末尾の `f` を省いて `1.0` のように書けます。
 
 ```hlsl
 #define PI 3.14159265358979323846
@@ -192,7 +200,7 @@ float3 Wave (float u, float v, float t) {
 
 ## C# からカーネルを実行する(Dispatch)
 
-C# 側では、カーネルにバッファーをつなぎ、パラメーターを設定して **`Dispatch`** します。
+C# 側では、計算結果を書き込むバッファーと、解像度・時刻を渡します。**`Dispatch`** を呼ぶと、選んだカーネルの実行を GPU に頼めます。
 
 ```csharp
 [SerializeField]
@@ -226,7 +234,7 @@ void UpdateFunctionOnGPU()
 
 CPU で順に計算する場合と、GPU にグループ単位で渡す場合を見比べます。解像度から必要なグループ数が決まることを確認します。
 
-<Viz id="gpu-threads" caption="CPU の逐次処理と GPU のスレッドグループ" />
+<Viz id="gpu-threads" caption="CPU が順に点を計算する場合と、GPU が点をグループに分けて計算する場合" />
 
 ## インスタンシングで描く
 
@@ -234,9 +242,11 @@ CPU で順に計算する場合と、GPU にグループ単位で渡す場合を
 
 ### RenderMeshPrimitives
 
-点を 1 つずつゲームオブジェクトにする代わりに、**同じメッシュを 1 回の命令でインスタンス数ぶん描く** 方法を使います。
+**同じメッシュを、1 回の命令で指定した個数ぶん描く** 方法を使います。このように描く各立方体をインスタンスと呼びます。GPU インスタンシングでは、形のデータを共有し、位置などを個別に変えます。点ごとのゲームオブジェクトは作りません。
 
-原文は `Graphics.DrawMeshInstancedProcedural` を使っています。この API は Unity 6 でも残っていますが、Unity 2023 以降は `Graphics.Render…` 系(`RenderMeshInstanced`、`RenderMeshPrimitives` など)が推奨です。引数を `RenderParams` 構造体にまとめる設計で、レイヤーや影の設定も同じ構造体で指定します。このページでは `RenderMeshPrimitives` を使います。
+原文は `Graphics.DrawMeshInstancedProcedural` を使っています。Unity 6 では `Graphics.Render…` 系のメソッドが推奨です。ここでは、そのうちの `RenderMeshPrimitives` を使います。
+
+描画の設定は `RenderParams` 構造体にまとめます。影を描くかどうかや、描画対象を分けるグループ(レイヤー)もここで指定します。
 
 ```csharp
 [SerializeField] Material material = default;
@@ -258,20 +268,21 @@ Graphics.RenderMeshPrimitives(renderParams, mesh, 0, resolution * resolution);
 ```
 
 - `mesh` はインスペクターで、Unity 標準の Cube を割り当てます。
-- `worldBounds` は、描画する範囲の外接ボックスです。ゲームオブジェクトがないので、Unity は描いてよい範囲を知りません。この範囲が画面外なら描画をまとめて省略(カリング)します。グラフは -1〜1 の範囲にあり、点の大きさぶん(`2 / resolution`)だけ余裕を持たせます。
+- `worldBounds` は、すべての立方体を囲む箱の位置と大きさです。こうした箱を外接ボックスと呼びます。点ごとのゲームオブジェクトがないため、囲む範囲を自分で渡します。
+  カメラから見える範囲の外なら、描画をまとめて省きます。これをカリングと呼びます。グラフの -1〜1 の範囲に、点の大きさぶん(`2 / resolution`)の余裕を足します。
 - 第 4 引数がインスタンス数です。`resolution * resolution` 個を 1 回で描きます。
-- `propertyBlock` は、シェーダーのプロパティを一時的に渡すための入れ物です。位置のバッファーと `_Step` をここで渡します。
+- `propertyBlock` は、今回の描画に使うシェーダーの設定値を渡す入れ物です。こうした設定値をプロパティと呼びます。位置のバッファーと `_Step` をここで渡します。
 
 なお、`RenderMeshIndirect` は、インスタンス数が GPU 上で決まるときのための API です。ここでは CPU が数を知っているので、使いません。
 
 ### URP 用シェーダーで位置を読む
 
-描画用のシェーダーは、**インスタンス番号 `unity_InstanceID` で位置バッファーを引き、その位置と `_Step`(拡大率)から変換行列を組み立てる** ものにします。
+描画する立方体の番号が `unity_InstanceID` です。これを配列の番号にして、位置バッファーから x・y・z を取り出します。その位置と `_Step`(拡大率)を、変換行列という数の表に入れます。GPU はこの表を使い、元の立方体の各頂点を移動・拡大縮小します。
 
-URP の手書きシェーダーの骨組みは次のとおりです。
+シェーダーを、画面用・影用などの目的ごとの描画処理に分けます。各処理をパスと呼び、このシェーダーには次の 2 つを用意します。
 
 - `ForwardLit` パス: 色と光を計算して画面に描く。
-- `ShadowCaster` パス: 影を落とすための深度を描く。
+- `ShadowCaster` パス: 光から各面までの距離に対応する値(深度)を記録する。その値を比べて、光が遮られる場所を調べます。
 
 どちらも、位置の読み取りは共通の `PointGPU.hlsl` に書きます。
 
@@ -311,10 +322,11 @@ void ConfigureProcedural () {
 
 大事な行を確認します。
 
-- `#pragma instancing_options procedural:ConfigureProcedural`(シェーダー側に書く)で、インスタンスごとに `ConfigureProcedural` を呼ぶよう指定します。呼ばれるのは頂点シェーダーの `UNITY_SETUP_INSTANCE_ID` の中です。
-- `UNITY_PROCEDURAL_INSTANCING_ENABLED` が定義されているときだけ、`_Positions` を宣言して使います。インスタンシングを使わないシェーダーバリアントでは、何もしません。
-- 行列の 4 列目(`_m03_m13_m23`)に位置、対角線(`_m00_m11_m22`)に拡大率を入れます。これだけで「位置 + 一様なスケール」の行列です。
-- `unity_WorldToObject` は逆行列です。法線を正しく変換するのに必要です。一様スケールなので、対角は `1 / _Step`、移動は `-position / _Step` になります。
+- `#pragma instancing_options procedural:ConfigureProcedural` をシェーダーに書きます。これで、描く立方体に合わせて `ConfigureProcedural` を呼ぶよう指定できます。各頂点の位置などを計算する箇所が、頂点シェーダーです。その中の `UNITY_SETUP_INSTANCE_ID` が呼び出しを担当します。
+- 設定の組み合わせごとに用意されるシェーダーを、シェーダーバリアントと呼びます。このコードは、インスタンシングを使う設定でだけ `_Positions` を使います。コードでは `UNITY_PROCEDURAL_INSTANCING_ENABLED` の有無で判定します。
+- 行列の 4 列目(`_m03_m13_m23`)に位置、対角線(`_m00_m11_m22`)に拡大率を入れます。これで、指定の位置に置き、縦・横・奥行きを同じ倍率に変えられます。全方向を同じ倍率にすることを一様スケールと呼びます。
+- `unity_WorldToObject` は、移動・拡大縮小を元に戻す表で、逆行列と呼びます。面が向く方向を、法線と呼びます。形の向きや大きさを変えたときの法線を求めるのにも、この逆行列を使います。
+  全方向で同じ倍率なので、対角は `1 / _Step` です。移動の欄は `-position / _Step` になります。
 
 続いてシェーダー本体です。
 
@@ -461,10 +473,14 @@ Shader "Basics/ComputeShaders/Point GPU"
 ```
 
 :::note[Unity 6 での変更]
-Shader Graph でも同じことができます。その場合は、Custom Function ノードで `ConfigureProcedural` を呼ぶ HLSL ファイルを読み込み、`#pragma instancing_options` の行を、文字列(String)モードの Custom Function ノードで差し込みます。手順が長くなるので、このページでは手書きのシェーダーで説明しました。
+Shader Graph は、計算の部品を線でつないでシェーダーを作るツールです。その部品をノードと呼びます。HLSL の処理を組み込む Custom Function ノードでも、同じ描画を作れます。
+
+その場合は、`ConfigureProcedural` を呼ぶ HLSL ファイルを読み込みます。さらに文字列(String)モードの Custom Function ノードを使います。そこで `#pragma instancing_options` の行を差し込む必要があります。手順が長くなるので、このページでは手書きのシェーダーで説明しました。
 :::
 
-`#pragma target 4.5` は、必要な GPU の機能の水準です。DirectX 11 相当、または OpenGL ES 3.1 以降が必要で、古い GPU や WebGL(WebGL 2.0)は対象外です。`#pragma editor_sync_compilation` は、エディターでシェーダーのコンパイルが終わるのを待ってから描くよう指定します。非同期コンパイル中に描くと、手続き型の描画は固まったり落ちたりすることがあるためです。
+`#pragma target 4.5` は、このシェーダーが使う GPU 機能の水準を指定します。OS などから GPU に描画を頼む仕組みには、DirectX や OpenGL ES などがあります。ここでは DirectX 11 相当、または OpenGL ES 3.1 以降が必要です。古い GPU や、ブラウザー向けの WebGL 2.0 では動きません。
+
+シェーダーも、実行前に GPU が読める形に直すコンパイルが必要です。`#pragma editor_sync_compilation` は、その完了を待ってから描く指定です。裏でコンパイルしている間に描くと、停止する場合があるためです。今回のように、コードで位置を決める描き方を手続き型の描画と呼びます。
 
 ## シーンに組み立てる
 
@@ -643,7 +659,7 @@ KERNEL_MOVE_FUNCTION(Torus, Sphere)
 
 ### マクロでカーネルを量産する
 
-関数ごとに同じ形のカーネルを書くのは冗長です。HLSL のマクロ(`#define`)で、関数名から自動で作ります。ポイントは次のとおりです。
+同じ形のカーネルを、関数名だけ替えて何度も書く手間を省きます。HLSL では、コンパイル前に名前を決まったコードへ置き換えられます。この仕組みをマクロと呼び、`#define` で置き換え方を書きます。たとえば `KERNEL_FUNCTION(Wave)` が、`WaveKernel` の関数全体に変わります。ポイントは次のとおりです。
 
 - 行の終わりの `\` で、マクロの定義を次の行に続けます。
 - `function##Kernel` の `##` は、前後の文字列をつなげる演算子です。`Wave` を渡すと `WaveKernel` という名前になります。
@@ -651,7 +667,9 @@ KERNEL_MOVE_FUNCTION(Torus, Sphere)
 
 ### 関数の移行(モーフ)
 
-関数を切り替えるときに、形が滑らかに変わる移行も GPU で行います。`KERNEL_MOVE_FUNCTION(functionA, functionB)` は、2 つの関数の結果を `lerp`(線形補間)で混ぜます。
+関数を切り替えるときに、形が滑らかに変わる移行も GPU で行います。`KERNEL_MOVE_FUNCTION` では、2 つの関数から点の位置を求めます。次に、その 2 点の途中の位置を `lerp` で求めます。
+
+進み具合が 0 なら元の位置、1 なら移行先、0.5 なら中間の位置です。このように 2 点の間を割合で求める計算が、線形補間です。
 
 ```hlsl
 float3 position = lerp(
@@ -666,7 +684,9 @@ float3 position = lerp(
 カーネル番号 = 移行先の関数 + 移行元の関数 × 関数の数
 ```
 
-移行していないときは、移行元 = 移行先として、25 個の対角線上の単独カーネルを選びます。これが `GPUGraph` の `kernelIndex` の式です。移行の進み具合 `_TransitionProgress` は、C# 側で `Mathf.SmoothStep` を使って 0〜1 に直して渡します。
+移行していないときは、移行元と移行先に同じ関数の番号を入れます。すると、移行しない 5 個のカーネルのいずれかが選ばれます。これが `GPUGraph` の `kernelIndex` の式です。
+
+C# 側の `Mathf.SmoothStep` で、形が変わる速さを調整します。戻り値は 0〜1 で、移行の進み具合 `_TransitionProgress` として渡します。
 
 ## GPUGraph の完成形
 
@@ -864,7 +884,7 @@ var renderParams = new RenderParams(material)
 };
 ```
 
-影のパス(`ShadowCaster`)が描かれなくなるので、描画する頂点数がおよそ半分になり、フレームレートが大きく上がるのが普通です。
+影を作る描画処理(`ShadowCaster` パス)を省くぶん、頂点を計算する回数が減ります。影の描画に時間がかかっていた場合は、フレームレートが上がります。
 
 </details>
 
@@ -874,7 +894,7 @@ var renderParams = new RenderParams(material)
   { q: "この回で、解像度を上げても速いままでいられる最大の理由はどれですか。", choices: ["Mathf.Sin が速くなったから", "位置データを GPU 上に置いたままにし、CPU から GPU へ点ごとのデータを送らないから", "描く点の数が減るから", "シェーダーのコンパイルが速くなるから"], answer: 1, explain: "重かったのは、並べ替えと、点ごとの変換行列を毎フレーム GPU に送る処理です。位置を GPU に置けば、これが不要になります。計算が速くなったわけでも、点が減ったわけでもありません。" },
   { q: "`ComputeBuffer` を `OnEnable` で作り、`OnDisable` で解放するのはなぜですか。", choices: ["`Awake` が使えないから", "GPU メモリを確実に解放でき、スクリプトの再コンパイル後も作り直せるから", "`Update` より前に必ず呼ばれるから", "Dispatch の回数を減らせるから"], answer: 1, explain: "`OnEnable` / `OnDisable` は再コンパイルのときにも呼ばれるので、バッファーが失われても自動で作り直せます。`Awake` が使えないわけではありません。" },
   { q: "`[numthreads(8, 8, 1)]` のカーネルで、解像度 100 の格子を覆うには、`Dispatch` のグループ数を各軸にいくつにしますか。", choices: ["8", "12", "13", "100"], answer: 2, explain: "100 ÷ 8 = 12.5 なので切り上げて 13 です。12 では、端の点が計算されません。100 だと無駄に多くなります。余ったスレッドは `SetPosition` の範囲チェックで捨てます。" },
-  { q: "コンピュートシェーダーの `KERNEL_FUNCTION` マクロで、`function##Kernel` の `##` が行うことはどれですか。", choices: ["2 つの数を掛ける", "前後の文字列をつなげて 1 つの名前にする", "コメントにする", "型を変換する"], answer: 1, explain: "`##` はトークン連結演算子です。`Wave` を渡すと `WaveKernel` になります。" },
+  { q: "コンピュートシェーダーの `KERNEL_FUNCTION` マクロで、`function##Kernel` の `##` が行うことはどれですか。", choices: ["2 つの数を掛ける", "前後の文字列をつなげて 1 つの名前にする", "コメントにする", "型を変換する"], answer: 1, explain: "`##` はコード中の語をつなぎ、1 つの名前にします。これをトークン連結と呼びます。`Wave` を渡すと `WaveKernel` になります。数の掛け算や型の変換はしません。" },
   { q: "`RenderParams.worldBounds` を自分で指定する理由はどれですか。", choices: ["描画する頂点数を指定するため", "ゲームオブジェクトがなく、Unity が描画範囲を知らないので、カリングの判断に必要だから", "影の濃さを決めるため", "メッシュの大きさを変えるため"], answer: 1, explain: "インスタンスは GPU 上で位置が決まるので、CPU からは範囲が分かりません。範囲が画面外だと、描画全体が省略されます。頂点数や影、メッシュの大きさとは関係ありません。" }
 ]} />
 
@@ -887,6 +907,6 @@ var renderParams = new RenderParams(material)
 - 描画には `Graphics.RenderMeshPrimitives` と `RenderParams` を使います。URP の手書きシェーダーでは、`procedural:ConfigureProcedural` で、インスタンスごとの変換行列を組み立てます。
 - マクロ(`#define`、`##`)で、関数ごと・移行ごとのカーネルを量産できます。カーネルの並びは C# 側の列挙と合わせます。
 
-次は、同じ GPU 描画を使って、フラクタルを [Jobs](../06-jobs/) で動かします。
+次は、小さな枝分かれを繰り返す形、フラクタルを作ります。同じ GPU 描画を使い、CPU の計算を分担させる [Jobs](../06-jobs/) で動かします。
 
 </Summary>
