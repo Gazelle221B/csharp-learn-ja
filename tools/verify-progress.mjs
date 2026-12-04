@@ -34,7 +34,7 @@ async function screenshot(page, name, locator) {
   if (!screenshots) return;
   const options = { path: path.join(screenshots, `${name}.png`), animations: 'disabled' };
   if (locator) await locator.screenshot({ ...options,
-    style: 'header.header, mobile-starlight-toc, starlight-menu-button { visibility: hidden !important; }' });
+    style: 'header.header, mobile-starlight-toc, .sl-menu-button { visibility: hidden !important; }' });
   else await page.screenshot({ ...options, fullPage: false });
   imageCount++;
 }
@@ -122,7 +122,7 @@ async function runViewport(browser, site, counts, width, theme, state) {
       await screenshot(page, `${prefix}-page`);
     });
     await check(`${prefix} sidebar marks completed pages accessibly`, async () => {
-      if (width < 800) await page.locator('starlight-menu-button button').click();
+      if (width < 800) await page.locator('button[popovertarget="starlight__sidebar"]').click();
       const link = page.locator(`#starlight__sidebar a[href$="/${firstLesson}/"]`).first();
       const marker = link.locator('[data-sidebar-complete]');
       if (state === 'seeded') {
@@ -133,7 +133,7 @@ async function runViewport(browser, site, counts, width, theme, state) {
       }
       await link.scrollIntoViewIfNeeded();
       await screenshot(page, `${prefix}-sidebar`);
-      if (width < 800) await page.locator('starlight-menu-button button').click();
+      if (width < 800) await page.locator('button[popovertarget="starlight__sidebar"]').click();
     });
     await check(`${prefix} map opens lazily and exposes current and saved states`, async () => {
       const button = page.locator('[data-map-open]').first();
@@ -312,8 +312,7 @@ async function runStorageChecks(browser, site) {
       await blockedPage.locator('[data-map-open]').first().click();
       await blockedPage.locator('dialog[data-map-dialog] [data-knowledge-map]').waitFor({ state: 'visible' });
       await blockedPage.keyboard.press('Escape');
-      const knownThemeErrors = errors.filter((error) => error.message === 'Storage unavailable'
-        || error.message === 'StarlightThemeProvider is not defined');
+      const knownThemeErrors = errors.filter((error) => error.message === 'Storage unavailable');
       assert.deepEqual(errors.filter((error) => !knownThemeErrors.includes(error)), []);
       if (knownThemeErrors.length) console.log(`既存の Starlight テーマ処理 ${knownThemeErrors.length} 件が保存先の利用不可を報告`);
     });

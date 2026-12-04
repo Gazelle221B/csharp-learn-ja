@@ -24,9 +24,9 @@ function nodeText(node) {
 }
 
 function excluded(node) {
-  if (excludedTypes.has(node.type) || excludedNames.has(node.name)) return true;
+  if (excludedTypes.has(node.type) || excludedNames.has(node.name ?? node.data?.hName)) return true;
   const attributes = Array.isArray(node.attributes) ? node.attributes
-    : Object.entries(node.attributes ?? {}).map(([name, value]) => ({ name, value }));
+    : Object.entries(node.data?.hProperties ?? node.attributes ?? {}).map(([name, value]) => ({ name, value }));
   return attributes.some(({ name, value }) =>
     name === 'data-ai-exclude' || name === 'data-checkpoint'
     || (['class', 'className'].includes(name) && typeof value === 'string'
@@ -113,10 +113,23 @@ export function addConceptRecaps(tree, prior, recaps, base = '/csharp-learn-ja')
 
 export function remarkConceptRecaps({ base = '' } = {}) {
   return (tree, file) => {
-    const match = (file.path ?? '').replaceAll('\\', '/').match(/\/src\/content\/docs\/(.+)\.mdx$/);
+    const match = (file.path ?? '').replaceAll('\\', '/').match(/\/src\/content\/docs\/(.+)\.mdx?$/);
     if (!match) return;
     const slug = match[1].replace(/\/index$/, '').replace(/^index$/, '');
     const prior = getNavigationData().byPage.get(slug)?.prior ?? [];
     addConceptRecaps(tree, prior, conceptRecaps, base);
+    if (file.path.endsWith('.md')) {
+      // Plain Markdown uses remark-rehype's element metadata instead of MDX JSX.
+      function visit(node) {
+        if (node.type === 'mdxJsxFlowElement' || node.type === 'mdxJsxTextElement') {
+          node.type = 'paragraph';
+          node.data = { hName: node.name, hProperties: Object.fromEntries(node.attributes.map(({ name, value }) => [name, value])) };
+          delete node.name;
+          delete node.attributes;
+        }
+        node.children?.forEach(visit);
+      }
+      visit(tree);
+    }
   };
 }
