@@ -1051,4 +1051,68 @@ export const conceptRecaps = {
     recap: "球を壁のほうへ少しずつ押すと、外角でも壁から離れにくくなります。ジャンプ直後はこの押す力を止めます。",
     heading: { unity: "角を回り込む力を加える" },
   },
+  "unity-water-volume": {
+    recap: "Is Trigger を選んだ箱は、物を止めずに出入りを知らせます。水のレイヤーを目印にして、ほかの箱と区別します。",
+    heading: { unity: "水の体積を決める" },
+  },
+  "unity-water-submergence": {
+    recap: "球の上から下へ線を伸ばして水面を探します。水面が近いほど、球は深く沈んでいるとみなします。",
+    heading: { unity: "沈んだ割合を調べる" },
+  },
+  "unity-water-drag": {
+    recap: "水に深く入るほど、今の速度を多く減らします。水面を出ると、この減らし方は止まります。",
+    heading: { unity: "抵抗と浮力を加える" },
+  },
+  "unity-buoyancy": {
+    recap: "浮力は物を水の上へ押し返す働きです。浮力が重力より強くなると、物は水の中で上がります。",
+    heading: { unity: "抵抗と浮力を加える" },
+  },
+  "unity-swim-input": {
+    recap: "球が決めた割合まで沈むと、前後と左右に加えて上下へ動かせます。浅い間は地面を歩く操作が続きます。",
+    heading: { unity: "上下へ泳ぐ" },
+  },
+  "unity-water-connection": {
+    recap: "水の箱が動くときは、動く床と同じようにその速さを測ります。水の中では、その水から見た速度で泳ぎます。",
+    heading: { unity: "動く水と浮かぶ箱を作る" },
+  },
+  "unity-stable-floating": {
+    recap: "箱の四すみを水で支えると、深く沈んだ側が強く押されます。この力で、傾いた箱が水平へ戻りやすくなります。",
+    heading: { unity: "大きい箱を四点で支える" },
+  },
+  "unity-acceleration-zone": {
+    recap: "箱に入った物の速度を、箱の上向きだけ変えます。横向きの速さや、設定より速い上向きの速さはそのままです。",
+    heading: { unity: "入った物を押し上げる" },
+  },
+  "unity-detection-zone": {
+    recap: "中にいる物を記録し、空の状態から一つ入ったときと、最後の一つが出て空になったときだけ知らせます。",
+    heading: { unity: "最初に入ったときと最後に出たとき" },
+  },
+  "unity-events": {
+    recap: "UnityEvent は、Inspector で知らせの行先を登録する仕組みです。入った知らせに、色の切り替えをつなげます。",
+    heading: { unity: "通知の行先を Inspector でつなぐ" },
+  },
+  "unity-automatic-slider": {
+    recap: "進み具合を物理の更新ごとに足し引きします。端に着いたら止めるか、向きを逆にして往復させます。",
+    heading: { unity: "進み具合を0から1へ動かす" },
+  },
+  "unity-position-interpolation": {
+    recap: "進み具合が0なら出発点、1なら到着点です。途中では二点の間の位置を求め、床をそこへ動かします。",
+    heading: { unity: "進み具合を床の位置へ変える" },
+  },
+  "unity-velocity-vector-adjustment": {
+    recap: "今の速度と目標の差を一本の矢印にします。その長さだけを短くすれば、斜めに進むときも向きがずれません。",
+    heading: { unity: "速度の差をまとめて制限する" },
+  },
+  "unity-visual-rolling": {
+    recap: "進んだ距離と球の半径から、模様を何度回すかを求めます。同じ距離なら小さい球ほど多く回ります。",
+    heading: { unity: "移動距離から見た目を転がす" },
+  },
+  "unity-roll-alignment": {
+    recap: "面の上と進む向きから回る軸を決めます。曲がったら、タイヤの横をその軸へ少しずつ向けます。",
+    heading: { unity: "回転軸へ模様をそろえる" },
+  },
+  "unity-connected-rolling": {
+    recap: "床が運んだ分を球の動きから引きます。床が回るときは、球がその場に留まっていても床の回転に合わせます。",
+    heading: { unity: "動く床に乗せる" },
+  },
 };

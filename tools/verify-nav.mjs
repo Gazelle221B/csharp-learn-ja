@@ -34,10 +34,13 @@ async function noOverflow(page, description) {
 }
 
 async function checkMovementLessons(browser, site, width) {
-  const slugs = ['05-custom-gravity', '06-complex-gravity', '07-moving-the-ground', '08-climbing'];
+  const slugs = [
+    '05-custom-gravity', '06-complex-gravity', '07-moving-the-ground', '08-climbing',
+    '09-swimming', '10-reactive-environment', '11-rolling',
+  ];
   const page = await browser.newPage({ viewport: { width, height: 900 } });
   try {
-    for (const slug of slugs) {
+    for (const [index, slug] of slugs.entries()) {
       await check(`${width}px Movement ${slug} fits with screenshots loaded`, async () => {
         const response = await page.goto(`${site.url}unity/movement/${slug}/`);
         assert.equal(response?.status(), 200);
@@ -50,6 +53,13 @@ async function checkMovementLessons(browser, site, width) {
         assert.ok(images.length >= 3 && images.length <= 4);
         assert.ok(images.every(Boolean));
         await noOverflow(page, slug);
+        if (index >= slugs.indexOf('08-climbing')) {
+          const sidebar = page.locator(`#starlight__sidebar a[aria-current="page"][href$="/${slug}/"]`);
+          assert.equal(await sidebar.count(), 1);
+          if (slugs[index + 1]) {
+            assert.equal(await page.locator(`a[rel="next"][href$="/${slugs[index + 1]}/"]`).count(), 1);
+          }
+        }
       });
     }
   } finally {

@@ -1,0 +1,266 @@
+---
+title: 水の中を泳ぐ
+description: 水の範囲と沈んだ割合を調べ、抵抗と浮力を加えて、球が潜ったり浮かんだりできるようにします。
+tldr:
+  - '🎯 水へ潜り、上下に泳げる!'
+  - '💡 沈んだ割合で抵抗と浮力を変える'
+  - '⚠️ 水の判定と床の判定を分ける'
+sidebar:
+  order: 9
+module:
+  minutes: 75
+  level: 中級
+  objectives:
+    - 水の範囲と沈んだ割合を調べられる
+    - 沈み方に応じた抵抗と浮力を加えられる
+    - キーボードとパッドで上下に泳げる
+    - 動く水に運ばれる動きを作れる
+    - 複数の点で大きい箱を浮かせられる
+  prerequisites:
+    - "[壁を登る](../08-climbing/)"
+references:
+  - title: "Catlike Coding（原文） Swimming"
+    url: https://catlikecoding.com/unity/tutorials/movement/swimming/
+  - title: "Unity 6000.6 OnTriggerStay"
+    url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/MonoBehaviour.OnTriggerStay.html
+  - title: "Unity 6000.6 Physics.queriesHitTriggers"
+    url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/Physics-queriesHitTriggers.html
+  - title: "Unity 6000.6 Rigidbody.linearDamping"
+    url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/Rigidbody-linearDamping.html
+  - title: "Input System 1.20 Vector2Composite.Mode"
+    url: https://docs.unity3d.com/Packages/com.unity.inputsystem@1.20/api/UnityEngine.InputSystem.Composites.Vector2Composite.Mode.html
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary } from '../../../../components';
+import swimInputCode from '../../../../../unity/Assets/Movement/09-swimming/Scripts/SwimInput.cs?raw';
+import sphereCode from '../../../../../unity/Assets/Movement/09-swimming/Scripts/SwimmingSphere.cs?raw';
+import floatingCode from '../../../../../unity/Assets/Movement/09-swimming/Scripts/FloatingBody.cs?raw';
+import stableCode from '../../../../../unity/Assets/Movement/09-swimming/Scripts/StableFloatingBody.cs?raw';
+
+:::note[出典とライセンス]
+このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Swimming](https://catlikecoding.com/unity/tutorials/movement/swimming/)」を日本語に翻案し、Unity 6 向けに更新したものです。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。日本語への翻案、Unity 6 対応、学習目標・課題・確認問題の追加、完成コードのファイル分割を行いました。このページも CC BY-NC-SA 4.0 で提供します。
+:::
+
+前回は壁につかまりました。今回は、水に入ると動きが重くなり、体が浮く動きを作ります。浅い場所では歩き、深い場所では潜ったり浮かび上がったりします。
+
+第8回のシーンを別名で保存します。球の `ClimbingSphere` を外し、今回の `SwimmingSphere` を追加します。第1・5・6・7・8回の共通スクリプトも残します。重力源とカメラ、球の摩擦や回転の固定は前回と同じです。まず下向きの重力源一つで確かめます。登る速さと加速度は、今回の原文に合わせて Max Climb Speed を4、Max Climb Acceleration を40にします。
+
+今回は、水の範囲を物理エンジンへ伝え、浮く力は自分で計算します。透明な青い見た目を付けるだけでは、水中の動きは変わりません。見える水面と、濡れる場所の範囲を順に用意しましょう。
+
+## 水の体積を決める
+
+### 水面の下に透明な箱を置く
+
+地面を広げ、プールの底と周囲の壁を Cube で作ります。その内側へ、水の範囲を表す別の Cube を置きます。例えば Position を (0, 1, 3)、Scale を (8, 2, 6) にすると、底が高さ0、水面が高さ2の範囲になります。Mesh Renderer は無効にします。
+
+この箱の Box Collider の **Is Trigger** に印を付けます。トリガー（trigger）は、中へ入ったことを知らせる通り抜け可能な範囲です。駅の改札が通過を数えるように、球が水へ入ったことを知らせてもらいます。床のように球を押し返す用途とは分けます。
+
+箱の Layer を組み込みの `Water` にします。球の Water Mask は Water だけにします。Probe Mask と Climb Mask、カメラの Obstruction Mask からは Water を外します。球を水面の上へ吸い寄せたり、水を壁として登ったりすることを避けます。
+
+![Water レイヤーの水の箱を選んだ Inspector。Box Collider の Is Trigger を有効にし、見える水面とは別に水中の範囲を設定します。](../../../../assets/unity/movement/09-swimming/water-volume.png)
+
+### 見える水面を別に作る
+
+水の箱の上面と同じ高さへ Plane を置きます。Plane の Collider は外します。URP/Lit のマテリアルを作り、Surface Type を Transparent にします。Base Map を青系にし、不透明度を0.35程度へ下げて割り当てます。水面の下に置いた物が透けることを確認します。
+
+水の箱を複数使う場合は、境界を少し重ねて隙間を防ぎます。曲がる水路なら、箱を何個か並べて近い形にします。Mesh Collider をトリガーに使う場合は Convex も必要です。くぼみのある形を一つにまとめると、意図した水路の外まで水扱いになることがあります。
+
+球を水の箱へ入れ、すり抜けることを確かめます。この段階では、見える水面と通り抜ける範囲がそろえば次へ進めます。
+
+## 沈んだ割合を調べる
+
+### 入った知らせと中にいる知らせを受け取る
+
+`OnTriggerEnter` は範囲へ入ったとき、`OnTriggerStay` は中にいる間の物理更新で呼ばれます。どちらも、相手の Collider を引数で受け取ります。相手のレイヤーが Water Mask に入っていたら、どれだけ沈んでいるか調べます。
+
+```csharp
+protected virtual void OnTriggerEnter(Collider other) => EvaluateWater(other);
+protected virtual void OnTriggerStay(Collider other) => EvaluateWater(other);
+```
+
+出たときの知らせは `OnTriggerExit` です。この球では、毎回の力の計算後に水の記録を0へ戻します。次の `OnTriggerStay` が来なければ、そのまま水の外として扱えます。水が重なる境界で一つの箱から出ても、別の箱の知らせを受け取れます。
+
+これらの知らせには、少なくとも片方の物体に Rigidbody が必要です。今回の球はすでに持っています。水の箱へ Rigidbody を付けなくても、止まった水を検出できます。知らせは物理の進みに合わせて来るため、描画の一フレームと一対一にはなりません。
+
+### 水面までの距離を割合へ変える
+
+沈んだ割合を `submergence` に入れます。0なら水の外、1なら基準にした範囲がすべて水の中です。半分だけ浸かっている球へ、完全に潜ったときと同じ抵抗を加えずに済みます。
+
+球の中心から上へ Submergence Offset の0.5だけずらします。そこから重力の向きへ線を飛ばし、水面までの距離を調べます。Submergence Range は1です。直径1の球なら、球の一番上から一番下までを調べるイメージです。高さの方向には、シーンのYに固定せず `upAxis` を使います。
+
+```csharp
+submergence = 1f - hit.distance / submergenceRange;
+```
+
+水面まで0.25なら、割合は0.75です。水面まで0.75なら0.25になります。自分で二つの数値を式へ入れ、深い位置のほうが大きくなることを確かめてください。
+
+線の始点まで水中へ入ると、その水の Collider は線で検出できません。原文と同じく、当たらなかった場合は割合を1にします。線の長さは `submergenceRange + 1f` に延ばします。水を出る直前の知らせの遅れを補い、まだ下にある水面を見つけるためです。算出した割合が負になれば、水の外として扱います。
+
+床へ飛ばす線は `QueryTriggerInteraction.Ignore`、水面へ飛ばす線は `QueryTriggerInteraction.Collide` を明記します。前者は通り抜ける範囲を除き、後者は含めます。プロジェクト全体の `Physics.queriesHitTriggers` がどちらでも、目的に合う判定になります。前回までの床とカメラのコードには Ignore がすでに付いています。
+
+:::caution[水の真横や真下から触れる場合]
+この測り方は、球の中心の下に水がある形を想定します。空中に浮かぶ水の箱の側面や底だけへ触れると、割合がすぐ1になる場合があります。水の範囲の形を確認し、通常のプールから試します。
+:::
+
+## 抵抗と浮力を加える
+
+### 動きを少しずつ弱める
+
+水の抵抗は、進む速さを少しずつ減らす働きです。水をかき分けると、手を止めたあとすぐ動きが弱まる様子を思い浮かべてください。Water Drag は0〜10、最初は1にします。沈んだ割合が大きいほど、速度へ掛ける数を小さくします。
+
+```csharp
+velocity *= 1f - waterDrag * submergence * Time.fixedDeltaTime;
+```
+
+一回の物理更新が0.02秒、抵抗1、割合1なら、速度は0.98倍になります。割合0.5なら0.99倍です。この処理を入力による加速より先に置きます。先に弱めてから泳ぐ力を足すので、抵抗が強い場所でも入力に反応できます。
+
+### 重力を打ち消して浮かせる
+
+浮力（buoyancy）は、水が物を上へ押し戻す力です。湯船で空の洗面器を押し込むと、手を離したときに戻ります。その押し戻す強さを Buoyancy で決めます。0なら沈み、1なら完全に潜ったときに重力と釣り合います。1より大きければ上へ向かいます。
+
+```csharp
+velocity += gravity * ((1f - buoyancy * submergence) * Time.fixedDeltaTime);
+```
+
+浮力1、割合0.5なら、重力の半分が残ります。浮力2、割合1なら、重力と反対向きへ同じ強さで加速します。深くなるほどいつまでも強くする方式ではありません。割合1へ達したら、浮力の強さも一定になります。
+
+重力を加える分岐では、登る処理、水の浮力、坂での停止、登る準備、通常の重力の順にします。壁をつかんでいる間は、前回の吸い付く力を優先します。水中の処理を後から別に重ねると、意図した釣り合いが変わってしまいます。
+
+浮力を0、1、1.5へ順に変え、同じ位置から水へ落とします。沈む、深い所で沈まなくなる、水面へ戻るという違いを確認します。Water Drag を10へ変えたら、動き始めと止まり方も比べます。
+
+## 上下へ泳ぐ
+
+### 浅い場所と泳げる場所を分ける
+
+足首だけ濡れたときから泳ぐと、浅瀬を歩きにくくなります。Swim Threshold を0.5にし、沈んだ割合がこの境界以上なら `Swimming` を真にします。水に触れた `InWater` と、泳げる深さの `Swimming` を分けます。
+
+状態を調べる順番は、登る、泳ぐ、床の接触、接地補正、急な面です。泳いでいるなら床の接触数を0にし、面の向きを上へ戻します。水中で底に近づいても、接地補正によって底へ引き戻されなくなります。浅い水では、引き続き接地補正を使えます。
+
+水中の最高速と加速度は、それぞれ5を使います。浅瀬で突然切り替えず、`Mathf.Min(1f, submergence / swimThreshold)` で混ぜる割合を決めます。割合0なら今までの地上または空中の加速度、割合1なら泳ぐ加速度です。途中の値は `Mathf.LerpUnclamped` で両者の間を取ります。浅くなるほど、地上の操作へ滑らかに戻ります。
+
+### 泳いで浮かぶ操作を追加する
+
+今回のフォルダーへ `SwimInput.cs` を作ります。上下を一つの数で受け取るため、InputAction の `1DAxis` を使います。正側のボタンで1、負側で-1、離すと0になります。第8回の登る操作と同じく、この回で必要になった操作をこの回へ置きます。
+
+キーボードは Space で浮上、Xで潜水します。パッドは下側のボタンで浮上、右側のボタンで潜水します。Xbox 配置ならAとB、PlayStation 配置なら×と○です。横移動は WASD・矢印キー、または左スティックです。
+
+泳いでいる間だけ、上向きの入力を速度の調整へ加えます。斜め上でも最高速が増えないよう、横・前後・上下を合わせた `Vector3` の長さを1以下にします。完成コードの `playerInput` は、Xを横、Yを上下、Zを前後として読みます。
+
+長さをそろえるのは、三方向を足したあとに一度だけです。この回の移動操作では、`ApplyParameterOverride` でキーボードの合成を `Digital` にします。W・D・Space を同時に押すと、三方向が1でそろってから、同じ割合で小さくなります。
+
+```csharp
+playerInput = Vector3.ClampMagnitude(
+    new Vector3(moveInput.x, Swimming ? swimInput : 0f, moveInput.y), 1f);
+```
+
+球の Swimming Material へ紫色の URP/Lit の素材を割り当てます。深い場所で紫になったら Space とXを交互に押します。水面へ上がったら深い場所へ潜り直します。パッドでも同じ二つの操作を試してください。
+
+![紫色の球がプールの水面より下にいる Game ビュー。青い水面を透かして、上下へ泳ぐ球と周囲の壁を確認できます。](../../../../assets/unity/movement/09-swimming/swimming.png)
+
+泳いでいる間はジャンプ入力を受け付けず、登る希望も解除します。Space は上下移動へ使います。岸へ上がるには、登るボタンを押しながら浮上します。浅くなって泳ぐ判定が終わると、再び壁をつかめます。
+
+浅瀬のジャンプでは、飛び出す速さへ `Mathf.Max(0f, 1f - submergence / swimThreshold)` を掛けます。泳ぐ境界へ近づくほど、ジャンプが弱くなります。この倍率は、すでに上へ動いている速さを差し引く前に掛けます。同じ順番にすることで、上昇中の足し過ぎも防げます。
+
+## 動く水と浮かぶ箱を作る
+
+### 水の動きへ付いていく
+
+水の箱と水面を、空の親オブジェクトの子にします。親へ Rigidbody を付け、Is Kinematic を有効にします。Animator も親へ付け、Update Mode を第7回と同じ Fixed にします。親ごとゆっくり左右へ動かしてください。子の Collider の `attachedRigidbody` は、親の Rigidbody を返します。
+
+泳ぐ深さなら、水の Collider の `attachedRigidbody` を接続先へ保存します。床に乗る場合と同じく、前回からの接続点の移動量を一回分の時間で割って、水の速度を求めます。球の操作は、その速度を差し引いた状態で計算します。水が右へ運ぶ分を含めて、球が付いていきます。
+
+泳いでいる間は、通常の衝突から接続先を置き換える処理を休みます。水中で壁へ触れたときも、水への接続を保つためです。浅瀬では水の Rigidbody へ接続しません。入力を離して、水の移動についていく様子を確かめてください。
+
+ここで表す水の流れは、水の範囲全体の移動です。止まったプールの内部だけを循環する川の流れを作るには、別の流れの表し方が必要です。今回の完成版は原文と同じ範囲で、水の箱全体の移動を扱います。
+
+### 箱の一か所を押し上げる
+
+小さい Cube へ Rigidbody と `FloatingBody` を付けます。Use Gravity はスクリプトが無効にします。以前の `CustomGravityRigidbody` や `ComplexGravityRigidbody` は外します。重力を二度加えないためです。Water Mask は Water、Buoyancy は1.5程度から試します。
+
+球と同じ方法で沈んだ割合を調べ、並進の速度を `linearVelocity` で弱めます。回転の速さ `angularVelocity` にも同じ抵抗を掛けます。くるくる回した箱が、水中で回り続けるのを抑えます。箱の Linear Damping と Angular Damping は0にして、今回加えた抵抗を確認します。
+
+浮力を加える場所は Buoyancy Offset です。`transform.TransformPoint` で、箱から見たずれをシーン内の位置へ直します。`AddForceAtPosition` はその位置を押す命令です。箱の片側を指で持ち上げるように、中心から外れた点へ加えると箱を回す働きも生まれます。
+
+Yのずれを0.1ほどにしてみます。その点が上へ向く姿勢へ戻りやすくなります。大きくずらすと勢いよく揺れるため、小さい値から比べます。Float To Sleep は、第5回で扱った、ほとんど止まった物の計算を休む設定です。最初は無効にして浮力を観察します。
+
+小さい箱にカメラが何度も近づく場合は、User Layer 12 を `SeeThrough` にします。箱をそのレイヤーへ変え、カメラの Obstruction Mask からだけ外します。球の Probe Mask には残すので、箱の上へ乗れます。視界を遮っても追い越してよい、小さい物へ使います。
+
+## 大きい箱を四点で支える
+
+大きい板を中央の一点で浮かせると、端を押したときに大きく傾きます。端を四本の指で支えるように、浮力を四か所へ分けます。箱を複製し、`FloatingBody` を外して `StableFloatingBody` を付けます。Buoyancy Offsets の四つの点は、箱の四隅に寄せて設定します。
+
+各点で別々に沈んだ割合を求め、その場所へ浮力を加えます。合計の力を四倍にしないよう、浮力と抵抗の係数を点の数で割ります。完成版は、箱から見た座標 (±0.4, 0, ±0.4) の四点です。Transform の Scale を変えると、これらの点の間隔も変わります。
+
+![プールに浮かぶ大小の箱を映した画面。大きい箱は四つの浮力の点を使い、水面で姿勢を保ちます。](../../../../assets/unity/movement/09-swimming/floating.png)
+
+大きい箱を岸へ斜めに押し出します。水面より高く上がった点からの線が水へ届かないと、その点を完全に沈んだ扱いにしてしまう場合があります。これを防ぐ設定が **Safe Floating** です。有効にすると、線が当たらなかった点の周囲0.01の範囲に水があるか、`Physics.CheckSphere` で追加確認します。
+
+水がある点だけを割合1にします。追加の確認に時間が掛かるため、原文と同じく初期値は無効です。大きい箱や、岸へ押し上げられる箱では有効にしてください。点を増やした後も浮力の合計が同じになることと、水の外の角が浮き続けないことを確かめます。
+
+## 完成版を確かめる
+
+:::note[Unity 6 での変更]
+- 上下の泳ぎを、この回の `SwimInput.CreateSwim()` で作る InputAction へ変更します。Space・Xとパッドの下側・右側ボタンを使います。移動・ジャンプ・登る操作には、第1・8回の Input System のクラスを使います。この回のキーボード移動では合成を `Digital` にし、原文と同じく三方向を合わせてから長さを制限します。
+- 速度は `linearVelocity`、回転の速さは `angularVelocity` を使います。旧 `drag` に当たる名前は `linearDamping` ですが、水の抵抗は原文の割合付きの式で直接計算します。物理更新内の時間は `Time.fixedDeltaTime` と書きます。
+- `OnTriggerEnter`・`OnTriggerStay`・`OnTriggerExit` の役割は引き続き使えます。球の水の記録は原文どおり毎回消して、Enter と Stay で更新します。床とカメラの Ignore、水の Collide を明記し、`Physics.queriesHitTriggers` に左右されないようにします。
+- 水面は URP/Lit の Transparent と青い Base Map、球は URP/Lit の素材の切り替えで表示します。原文の一時的な沈み具合の色表示は、数値と水面の位置を比べる確認に置き換えました。
+- 第8回のファイルを保つため、登りの処理を含む `SwimmingSphere` を `PlatformSphere` の派生クラスとして追加します。箱は `FloatingBody` と `StableFloatingBody` に分けます。上下入力はX・Y・Zを横・上下・前後へ整理し、三方向をまとめて長さ1以下へ抑えます。判定順、抵抗と浮力の式、境界0.5、泳ぐ速さ・加速度5、登る速さ4・加速度40、線の延長1、追加確認の半径0.01は今回の原文と同じです。
+:::
+
+以下は完成ファイルと同じ内容です。球は `SwimmingSphere` 一つを使います。箱は一点で支える版か複数点で支える版の一つを選びます。複数点版では、基底クラスの Buoyancy Offset 一点の代わりに Buoyancy Offsets を使います。`SetInput`・`SetClimbInput`・`SetSwimInput` はテストや撮影から操作を渡す入口です。
+
+<Code code={swimInputCode} lang="csharp" title="Assets/Movement/09-swimming/Scripts/SwimInput.cs" />
+
+<Code code={sphereCode} lang="csharp" title="Assets/Movement/09-swimming/Scripts/SwimmingSphere.cs" />
+
+<Code code={floatingCode} lang="csharp" title="Assets/Movement/09-swimming/Scripts/FloatingBody.cs" />
+
+<Code code={stableCode} lang="csharp" title="Assets/Movement/09-swimming/Scripts/StableFloatingBody.cs" />
+
+## 確認してみよう（課題）
+
+### 課題1 浮力と抵抗を分けて比べる
+
+同じ深さへ球を置き、入力を離します。Buoyancy を0と1.5へ変え、次に Water Drag だけを1と10へ変えます。上へ戻る向きと、速度が弱まる程度を決める設定を、それぞれ説明してください。
+
+<details>
+<summary>解答例</summary>
+
+浮力0なら重力が残り、1.5なら深い場所で重力より上へ押す働きが大きくなります。抵抗はすでにある速度へ小さい数を掛け、速度を弱めます。抵抗だけを増やしても、それだけで上へ押す力は生まれません。
+
+</details>
+
+### 課題2 大きい箱の角を岸へ押し上げる
+
+Stable Floating Body の Safe Floating を有効にし、箱の一部を水から出します。浮力を点の数で割る理由と、高い位置の点で追加の確認が必要な理由を説明してください。
+
+<details>
+<summary>解答例</summary>
+
+点を増やしただけで浮力の合計が増えないように、一点分を点の数で割ります。水面から遠く上がった点では、線が当たらないことだけで水中とは決められません。点の周囲に水があることも確かめれば、空中の角を押し上げ続けずに済みます。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-movement-09-quiz" questions={[
+  { q: "水の箱の Is Trigger を有効にすると、何を受け取れますか。", choices: ["箱に入ったり、中にいたりする知らせ", "水面の自動描画", "自動で計算された浮力"], answer: 0, explain: "通り抜ける範囲との重なりを知らせます。見える水面と浮力は、それぞれ自分で用意します。" },
+  { q: "浮力1、沈んだ割合1の場合、重力はどうなりますか。", choices: ["二倍になる", "上向きに二倍になる", "浮力と釣り合う"], answer: 2, explain: "1 - 1 × 1 は0になり、合計の加速が0になります。重力や上向きの力が二倍になる設定ではありません。" },
+  { q: "泳いでいる球が、動く水に運ばれる速さはどう求めますか。", choices: ["水面の色から求める", "水の Rigidbody への接続点の移動から求める", "カメラの回転から求める"], answer: 1, explain: "第7回の接続点の移動量を使います。見た目の色とカメラの回転は、水そのものの移動速度を表しません。" },
+  { q: "四点で箱を浮かせるとき、各点の浮力を四で割る理由はどれですか。", choices: ["重力を消すため", "判定の回数を一回にするため", "点を増やしても最大の合計を同じにするため"], answer: 2, explain: "支える場所を分けても最大の強さを保ちます。各点の判定は行い、通常の重力も引き続き加えます。" }
+]} />
+
+## まとめ
+
+<Summary>
+
+- 通り抜ける箱で水の範囲を作り、水面までの距離から沈んだ割合を求めます。
+- 抵抗を先に加え、入力による加速、浮力を含む重力の順に計算します。
+- 深い場所で上下入力を加え、浅い場所では歩行と弱いジャンプへ戻します。
+- 水全体が動く場合は、その Rigidbody との接続の速度を使います。
+- 大きい箱は複数の点で支え、水の外へ出た点は追加確認で見分けます。
+
+</Summary>
+
+次は、[反応する仕掛けを作る](../10-reactive-environment/)へ進みます。入った知らせや出た知らせを、ジャンプ台や動く足場へつなぎます。

@@ -151,3 +151,6 @@
 | [いくつもの重力を重ねる](../src/content/docs/unity/movement/06-complex-gravity.mdx) | 重力の源を足し合わせる、平面を境に強さが変わる重力、Gizmos で重力が届く範囲を描く、カメラが上を向き直す速さ、球の重力と内外の届く範囲、箱の面や角の方へ引く重力 |
 | [動く床に乗る](../src/content/docs/unity/movement/07-moving-the-ground.mdx) | 力で押されずに動く床、Animation Clip と時刻ごとの目印、床との接続と接続の速度、回る床の上の一点を追う |
 | [壁を登る](../src/content/docs/unity/movement/08-climbing.mdx) | 登れる壁との接触を見分ける、壁の上と横を入力の向きにする、壁に吸い付く力で角を回る |
+| [水の中を泳ぐ](../src/content/docs/unity/movement/09-swimming.mdx) | トリガーで水の範囲を調べる、水面まで測って沈んだ割合を求める、沈んだ割合だけ水の抵抗を受ける、浮力で重力の一部を打ち消す、水中で上と下へ泳ぐ、動く水の速さに合わせて泳ぐ、浮力を掛ける点を分けて箱を支える |
+| [反応する仕掛けを作る](../src/content/docs/unity/movement/10-reactive-environment.mdx) | 場所に入った物を押し上げる、最初の入域と最後の退域を知らせる、UnityEvent で通知の行先をつなぐ、進み具合を時間で進めて往復する、二つの位置の間で床を動かす |
+| [球を転がす](../src/content/docs/unity/movement/11-rolling.mdx) | 速度の差をまとめて制限する、移動距離から球が回る角度を求める、進行方向に合わせて模様をそろえる、床の移動と回転に合わせて球を見せる |
