@@ -147,3 +147,7 @@
 | [物理で球を動かす](../src/content/docs/unity/movement/02-physics.mdx) | コライダーで当たりを調べる、Rigidbody と linearVelocity、Physics Material で滑り方を決める、FixedUpdate と物理の時間、接触の法線、地面とみなす角度・内積・面に沿う方向、重力からジャンプに必要な速さを求める |
 | [地面との接触を保つ](../src/content/docs/unity/movement/03-surface-contact.mdx) | レイキャストで下にある物を調べる、レイヤーと LayerMask で調べる物を選ぶ、接地補正で地面に沿う動きに戻す、複数の急な面に支えられる球 |
 | [球の周りを回るカメラ](../src/content/docs/unity/movement/04-orbit-camera.mdx) | LateUpdate で移動のあとに追いかける、Rigidbody の Interpolate、球の周りを回るカメラ、カメラの向きを基準にした移動、BoxCast で画面の手前まで壁を調べる |
+| [重力の向きを変える](../src/content/docs/unity/movement/05-custom-gravity.mdx) | 重力と上の向きを場所ごとに決める、その場所の上に合わせて歩く、重力に合わせてカメラの上を回す、Rigidbody に独自の重力を加える |
+| [いくつもの重力を重ねる](../src/content/docs/unity/movement/06-complex-gravity.mdx) | 重力の源を足し合わせる、平面を境に強さが変わる重力、Gizmos で重力が届く範囲を描く、カメラが上を向き直す速さ、球の重力と内外の届く範囲、箱の面や角の方へ引く重力 |
+| [動く床に乗る](../src/content/docs/unity/movement/07-moving-the-ground.mdx) | 力で押されずに動く床、Animation Clip と時刻ごとの目印、床との接続と接続の速度、回る床の上の一点を追う |
+| [壁を登る](../src/content/docs/unity/movement/08-climbing.mdx) | 登れる壁との接触を見分ける、壁の上と横を入力の向きにする、壁に吸い付く力で角を回る |

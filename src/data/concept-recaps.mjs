@@ -983,4 +983,72 @@ export const conceptRecaps = {
     recap: "線の代わりに箱を動かし、壁に当たるか調べます。カメラの画面の端で壁が切れるのを防ぐために使います。",
     heading: { unity: "壁の手前で止める" },
   },
+  "unity-custom-gravity": {
+    recap: "落ちる向きの反対が、その場所の上です。星の中心へ引くなら、星の反対側では上も逆になります。",
+    heading: { unity: "その場所の上を決める" },
+  },
+  "unity-gravity-relative-movement": {
+    recap: "カメラの右と前を、その場所の床に沿う向きへ写します。重力が傾いても、球を足元に沿って動かせます。",
+    heading: { unity: "新しい上に沿って動く" },
+  },
+  "unity-gravity-camera": {
+    recap: "カメラの上を、今いる場所の上へ回します。星を歩いて反対側まで行っても、足元が画面の下に見えます。",
+    heading: { unity: "カメラの上もそろえる" },
+  },
+  "unity-custom-gravity-body": {
+    recap: "Rigidbody の Use Gravity を切り、その場所で求めた重力を自分で足します。質量が違う物も同じ速さで落ち始めます。",
+    heading: { unity: "操作しない物体にも加える" },
+  },
+  "unity-gravity-sources": {
+    recap: "重力の源は、その場所で物を引く向きと強さを返します。届いた矢印をすべて足して、最後に上の向きを決めます。",
+    heading: { unity: "重力の源を足し合わせる" },
+  },
+  "unity-gravity-plane": {
+    recap: "板の表から裏へ向かう重力です。裏側では強さが一定で、表側では板から離れるほど弱くなります。",
+    heading: { unity: "平面から引く" },
+  },
+  "unity-gravity-gizmos": {
+    recap: "Scene ビューに確認用の線を描きます。重力の源では、どこまで力が届くかを色の違う枠で見られます。",
+    heading: { unity: "線で範囲を見えるようにする" },
+  },
+  "unity-gravity-camera-speed": {
+    recap: "上が急に変わっても、カメラは一度に少しだけ回ります。毎秒360度なら、上が逆になっても半秒かけて向き直ります。",
+    heading: { unity: "重力が変わったらゆっくり見上げる" },
+  },
+  "unity-gravity-sphere": {
+    recap: "中心までの距離で、引く力が一定の帯、弱まる帯、届かない場所を分けます。力の符号を変えると外向きになります。",
+    heading: { unity: "球の内側と外側を分ける" },
+  },
+  "unity-gravity-box": {
+    recap: "箱の外では近い面や角へ引きます。箱の中では近い面から離れる向きです。力の符号で向きが反対になります。",
+    heading: { unity: "箱の面と角へ引く" },
+  },
+  "unity-kinematic-platform": {
+    recap: "床を決めた道筋で動かすには Is Kinematic を選びます。床はぶつかっても押し返されず、触れた球は押されます。",
+    heading: { unity: "物理と同じ刻みで床を動かす" },
+  },
+  "unity-animation-clip": {
+    recap: "時刻とそのときの位置を目印として記録します。Unity が目印の間をつなぎ、床を行ったり来たりさせられます。",
+    heading: { unity: "時刻ごとの位置を記録する" },
+  },
+  "unity-connection-velocity": {
+    recap: "球の速度から床の速度を引くと、床に立つ人から見た球の動きが分かります。乗ったまま止まると、この差はゼロです。",
+    heading: { unity: "床と同じ速さを差し引く" },
+  },
+  "unity-moving-connection-point": {
+    recap: "床に付けた印を覚え、その印が次に来た場所との差を測ります。床が回ると、中心から遠い印ほど大きく動きます。",
+    heading: { unity: "回る床の上の一点を追う" },
+  },
+  "unity-climb-contact": {
+    recap: "球が触れた面の傾きと目印のグループを調べます。両方が条件を満たすと、登れる面として覚えます。",
+    heading: { unity: "登れる壁を見分ける" },
+  },
+  "unity-wall-relative-input": {
+    recap: "壁に沿う上と横を作り、入力の向きに使います。見ている向きが変わっても、上へ入れれば壁を登ります。",
+    heading: { unity: "壁の上と横を入力の向きにする" },
+  },
+  "unity-climb-adhesion": {
+    recap: "球を壁のほうへ少しずつ押すと、外角でも壁から離れにくくなります。ジャンプ直後はこの押す力を止めます。",
+    heading: { unity: "角を回り込む力を加える" },
+  },
 };

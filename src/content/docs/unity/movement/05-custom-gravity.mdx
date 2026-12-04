@@ -1,0 +1,198 @@
+---
+title: 重力の向きを変える
+description: 重力と反対の向きを上にし、入力・接地・ジャンプ・カメラをそろえて、小さな惑星の周りを歩きます。
+tldr:
+  - '🎯 球形の地面を一周できる!'
+  - '💡 重力と反対の向きを、その場所の上にする'
+  - '⚠️ 自分で重力を加える球は Use Gravity を切る'
+sidebar:
+  order: 5
+module:
+  minutes: 70
+  level: 中級
+  objectives:
+    - 重力の向きからその場所の上を求められる
+    - 重力に合わせて接地とジャンプを判定できる
+    - 入力とカメラの向きを新しい上へ合わせられる
+    - 原点へ引く重力で球形の地面を歩ける
+    - 操作しない物体にも同じ重力を加えられる
+  prerequisites:
+    - "[球の周りを回るカメラ](../04-orbit-camera/)"
+references:
+  - title: "Catlike Coding（原文） Custom Gravity"
+    url: https://catlikecoding.com/unity/tutorials/movement/custom-gravity/
+  - title: "Unity Rigidbody.linearVelocity"
+    url: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Rigidbody-linearVelocity.html
+  - title: "Unity Rigidbody.useGravity"
+    url: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Rigidbody-useGravity.html
+  - title: "Unity Quaternion.FromToRotation"
+    url: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Quaternion.FromToRotation.html
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary } from '../../../../components';
+import gravityCode from '../../../../../unity/Assets/Movement/05-custom-gravity/Scripts/CustomGravity.cs?raw';
+import sphereCode from '../../../../../unity/Assets/Movement/05-custom-gravity/Scripts/GravitySphere.cs?raw';
+import cameraCode from '../../../../../unity/Assets/Movement/05-custom-gravity/Scripts/GravityOrbitCamera.cs?raw';
+import bodyCode from '../../../../../unity/Assets/Movement/05-custom-gravity/Scripts/CustomGravityRigidbody.cs?raw';
+
+:::note[出典とライセンス]
+このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Custom Gravity](https://catlikecoding.com/unity/tutorials/movement/custom-gravity/)」を日本語に翻案し、Unity 6 向けに更新したものです。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。日本語への翻案、Unity 6 対応、学習目標・確認問題の追加、構成の調整を行いました。このページも CC BY-NC-SA 4.0 で提供します。
+:::
+
+小さな惑星を歩くと、出発した場所での下向きが、反対側では上向きになります。いつもシーンのY方向を上と考える処理を、その場所に合わせましょう。まず一方向の重力を裏返して確かめ、その後で原点へ引く重力に進みます。
+
+前回のシーンを別名で保存します。完成版は `unity/Assets/Movement/05-custom-gravity/Scripts/` にあります。このフォルダーの4ファイルと、第1回の `MovementInput.cs` を置きます。球の CameraRelativeSphere を `GravitySphere` に、Main Camera の OrbitCamera を `GravityOrbitCamera` に入れ替えます。
+
+球は Agent レイヤーにし、Rigidbody の Is Kinematic はオフにします。Linear Damping は0、Constraints の Freeze Rotation はX・Y・Zをすべてオンにします。摩擦0の Physics Material と、前回の Probe Mask・Stairs Mask も設定し直します。球の Input Space に Main Camera、カメラの Focus に球を割り当てます。
+
+## その場所の上を決める
+
+### まず一方向の重力で試す
+
+球とカメラの Spherical Gravity を、両方ともオフにします。この状態では `Physics.gravity` をそのまま使います。Edit → Project Settings → Physics の Gravity が (0, -9.81, 0) なら、これまでと同じ下向きです。Play で移動とジャンプを確かめます。
+
+![通常の床で使う球の Inspector。Gravity Sphere の Spherical Gravity がオフです。](../../../../assets/unity/movement/05-custom-gravity/up-axis.png)
+
+Gravity のYを9.81へ変えると、球は上へ落ちます。第3回までの接地処理は、下にある床へ球を戻そうとしていました。落ちる向きが変わるなら、床を調べる向きも変える必要があります。確認後はYを-9.81に戻してください。
+
+`upAxis` は、その場所で上を指す長さ1の矢印です。重力の矢印を長さ1へそろえ、符号を反転して求めます。下へ引かれているなら上、左へ引かれているなら右になります。`normalized` は矢印の長さだけを1にそろえる操作でした。
+
+球の `FixedUpdate` の最初で、その位置の重力と `upAxis` を求めます。接地していないときの面の向き、ジャンプへ足す上向き、地面を探す向きを、すべてこれにそろえます。Raycast は `-upAxis` へ伸ばします。球が逆さになっても、その足元を探せます。
+
+### 面のYだけを見る判定を直す
+
+第2回では、面から飛び出す矢印を接触の法線と呼びました。面が上を向いている程度は、法線と上向きの内積で調べられます。内積は、二つの矢印が同じ向きなら1、直角なら0になる計算です。上向きが変わった今回は、法線のY成分を読む所を `Vector3.Dot(upAxis, normal)` へ変えます。
+
+地面とみなす角度、階段用の角度、複数の急な面に支えられる判定で、同じ置き換えを使います。急な面の候補にする下限は、原文と同じ-0.01です。この小さな余裕があるので、ほぼ垂直な面も候補に含められます。
+
+重力を (9.81, 0, 0) にすると、右側が下になります。右側へ Cube の壁を置き、球がそこへ落ちるか確かめます。壁を地面として扱えても、まだカメラや入力が元の上向きのままなら、操作しにくくなります。次に、その基準をそろえます。
+
+## 新しい上に沿って動く
+
+### 矢印を面へ寝かせる
+
+カメラの前向きを移動に使うとき、第4回ではY成分を0にしました。今回は、上がY方向とは限りません。矢印に含まれる上向きの分を引けば、どんな向きの地面にも対応できます。この計算を、面への投影と呼びます。壁に斜めから光を当てて、壁の上へ影を落とすようなものです。
+
+`ProjectDirectionOnPlane` は、指定した面へ方向を寝かせ、最後に長さを1へそろえます。まずカメラの右と前を、`upAxis` に直角な面へ寝かせます。その後、速度を調整する段階で、実際に触れている面へもう一度寝かせます。平らな基準と、坂の傾きを順に扱うためです。
+
+入力の横と縦は、その二つの方向へ進みたい速さになります。WASD・矢印キー、またはゲームパッドの左スティックで操作します。カメラの方向が重力とまったく同じになると、その方向を寝かせた結果が0になります。カメラの上もそろえると、通常の見る角度ではその状態を避けられます。
+
+### ジャンプの速さを求める
+
+ジャンプには、重力に逆らって指定の高さまで登る速さが必要です。第2回の平方根の式で使っていたY成分を、重力全体の長さへ変えます。長さは常に0以上なので、式は `Mathf.Sqrt(2f * gravity.magnitude * jumpHeight)` です。
+
+飛ぶ向きは、接触の法線へ `upAxis` を足して長さを1へそろえます。壁際のジャンプが、完全な横向きにならないようにする計算です。すでに飛ぶ向きへ進んでいる速さは差し引きます。重力の方向が変わっても、第3回までのジャンプの順番を保ちます。
+
+右側の壁へ落ち着いたら、Space またはゲームパッドの南ボタンでジャンプします。壁から左へ離れ、再び壁へ戻れば、新しい上下に合わせたジャンプができています。確認後、Gravity は (0, -9.81, 0) へ戻します。
+
+## カメラの上もそろえる
+
+`gravityAlignment` は、カメラの上を重力へ合わせる回転です。最初は回転なしの `Quaternion.identity` を入れます。`Quaternion.FromToRotation` は、ある矢印を別の矢印へ向ける最小の回転を作ります。現在のカメラの上から、今回の `upAxis` への回転を求め、これまでの向きに重ねます。
+
+回転の掛け算は、適用する順番に意味があります。完成版では、`gravityAlignment` の右側へ `Quaternion.Euler` で作った回り込みの回転を掛けます。右側の回り込みを先に行い、その全体を重力に合わせます。I・KとJ・L、または右スティックで動かす角度を、重力用の回転と別に持つためです。
+
+自動回転は、進んだ方向を横から見た角度へ直していました。今回も同じ計算を使えるよう、球の移動の差へ `Quaternion.Inverse(gravityAlignment)` を掛けます。`Quaternion.Inverse` は、回転を元へ戻す回転です。机ごと傾けた地図を、いったん水平へ戻してから進路を測ると考えましょう。
+
+カメラを手で回し、重力の向きを変えても、見る角度の上限と下限が保たれるか確認します。壁の回避は前回と同じく近クリップ面の大きさで調べます。Obstruction Mask は Agent を外し、地形を含めてください。
+
+## 原点へ引く重力にする
+
+### 重力を求める窓口を作る
+
+`CustomGravity` は、位置を渡すと、その場所の重力を返すクラスです。球もカメラも同じ窓口へ尋ねます。`GetGravity` の `out` 引数では、重力と同時に上向きも受け取れます。`out` は、呼び出される側が結果を入れる引数として、C# と Raycast の回で使いました。
+
+自分で重力を加えるため、`Awake` で `body.useGravity = false` にします。球の速度を調整してジャンプを処理したあと、重力へ物理の1回分の時間を掛けて足します。最後に `linearVelocity` へ代入します。この順番で、重力の加速度を毎回の速さへ積み上げます。
+
+### 小さな惑星を置く
+
+Play を止め、通常の床を無効にします。Sphere を作り、名前を Planet、Position を (0, 0, 0)、Scale を (10, 10, 10) にします。Unity の標準 Sphere は直径1なので、惑星の半径は5です。Sphere Collider は残し、Rigidbody は追加しません。URP/Lit の緑のマテリアルを付けます。
+
+操作する球の Position を (0, 5.5, 0) にし、Scale は (1, 1, 1) にします。球とカメラの Spherical Gravity を両方オンにします。写真と同じ小さな惑星では、Max Speed を3へ下げて、ゆっくり歩く所から始めてください。
+
+![原点を中心とする緑の惑星の上に、操作する赤い球を配置します。惑星の半径は5、球の中心の高さは5.5です。](../../../../assets/unity/movement/05-custom-gravity/planet.png)
+
+原点から球の位置へ伸びる矢印を長さ1へそろえると、惑星の外向きになります。そこへ `Physics.gravity.y` の-9.81を掛けると、中心へ引く重力になります。この回は距離によって強さを変えません。どこへ移動しても、同じ強さで引きます。
+
+<Code code={gravityCode} lang="csharp" title="Assets/Movement/05-custom-gravity/Scripts/CustomGravity.cs" />
+
+Play を押し、球をゆっくり横へ歩かせます。カメラの Focus は操作する球のままにし、Distance を5、Orbit Angles を (30, 0) にします。球の Input Space には、そのカメラを指定します。
+
+![Game ビューで緑の惑星の表面と赤い球を見ます。カメラがその場所の上へ合わせて球を追いかけます。](../../../../assets/unity/movement/05-custom-gravity/camera.png)
+
+Wを押し続けるか、左スティックを前へ倒し、出発点の反対側まで歩きます。球にとっての足元が、画面でも下側へ来るか確かめてください。速く走って地面から離れると、落ちる間に横へ進み、人工衛星のように周回する場合があります。まず速度を下げて観察します。
+
+重力のYを正にすると、中心から外へ押す重力になります。その場合の上向きは中心側へ反転させます。内側を歩ける地形を用意すると、球形の部屋を作れます。標準 Sphere Collider は中身の詰まった形なので、内側の床には使えません。箱の内側へ床を並べる方法は、次の回で扱います。
+
+## 操作しない物体にも加える
+
+Cube を惑星の少し上へ置き、Rigidbody と `CustomGravityRigidbody` を追加します。この部品も Use Gravity を切り、位置に応じた重力を `AddForce` で加えます。`ForceMode.Acceleration` を指定すると、質量に関わらず同じ加速度になります。Linear Damping は0から始め、落ちた Cube を球で押してみましょう。
+
+動かなくなった物体の計算を休ませる仕組みを、物理のスリープと呼びます。毎回 `AddForce` を呼ぶと、休ませにくくなります。Float To Sleep をオンにすると、速度の二乗が0.0001未満の状態を数え、1秒続いた後は力を加える処理を休みます。`IsSleeping` が真なら、その時点でも休みます。
+
+1秒待つのは、空中で一瞬止まった物体にも重力を加えるためです。この設定は、同じ場所の重力が変わらない場面に向いています。重力を切り替える実験では Float To Sleep をオフにし、止まった物体にも毎回重力を計算します。初期値もオフです。
+
+<Code code={bodyCode} lang="csharp" title="Assets/Movement/05-custom-gravity/Scripts/CustomGravityRigidbody.cs" />
+
+## 完成版を確かめる
+
+:::note[Unity 6 での変更]
+- 移動とジャンプは第1回の `MovementInput` を使います。旧 Input Manager の読み取りを、WASD・矢印キー・左スティックと、Space・南ボタンの Input System 入力へ置き換えます。カメラは第4回と同じ IJKL・右スティックです。
+- 原文の `Rigidbody.velocity` は `linearVelocity`、Inspector の Drag は Linear Damping として扱います。操作する球の Is Kinematic はオフにします。自分で重力を加える前に `useGravity = false` にする手順は原文と同じです。
+- `Physics.gravity` は一方向モードでは全成分、球形モードでは原文と同じY成分を強さとして使います。途中の実験を完成版でも再現できるよう、Spherical Gravity の切り替えを加えています。
+- 補助物体が Is Kinematic の場合は `AddForce` を休みます。手動で位置を決める物体へ力を加える警告を避けるためです。Float To Sleep の0.0001・1秒という判定は原文と同じです。
+- 床と球のマテリアルを URP/Lit で作ります。惑星の中心は当たり判定の内側へ置き、操作する球とカメラの注目点が原点へ入らない配置で使います。
+:::
+
+以下は完成版ファイルを直接表示したものです。`SetInput` は自動テストから操作を渡すための入口です。通常は、作成した InputAction から入力を読みます。球へ同時に複数の移動用コンポーネントを付けないよう確認してください。
+
+<Code code={sphereCode} lang="csharp" title="Assets/Movement/05-custom-gravity/Scripts/GravitySphere.cs" />
+
+<Code code={cameraCode} lang="csharp" title="Assets/Movement/05-custom-gravity/Scripts/GravityOrbitCamera.cs" />
+
+## 確認してみよう（課題）
+
+### 課題1 右側へ落ちる部屋
+
+Spherical Gravity を球とカメラでオフにし、Gravity を (9.81, 0, 0) にします。右側の壁へ着地してジャンプします。このときの上向きと、床を探す向きを説明してください。確認後は Gravity を (0, -9.81, 0) へ戻します。
+
+<details>
+<summary>解答例</summary>
+
+上向きは左の (-1, 0, 0) です。Raycast は、その反対の右へ伸びます。ジャンプも左側へ離れる向きになります。面の法線と、この左向きの内積で接地を調べます。
+
+</details>
+
+### 課題2 惑星の裏側から跳ぶ
+
+球形モードへ戻し、ゆっくり惑星の裏へ歩きます。そこでジャンプし、出発点から見たY方向と、球にとっての上方向が違うことを観察します。球とカメラで違うモードを選ぶと、何が起きるかも比べてください。
+
+<details>
+<summary>解答例</summary>
+
+惑星の下側では、球の上はシーンの下向きになります。ジャンプは惑星の中心から離れる向きです。球とカメラのモードが違うと、地面を歩く基準と画面の上の基準がそろわず、操作しにくくなります。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-movement-05-quiz" questions={[
+  { q: "一方向の重力で上向きを求める式はどれですか。", choices: ["Physics.gravity.normalized", "-Physics.gravity.normalized", "Vector3.forward"], answer: 1, explain: "引かれる方向と逆へ向け、長さを1にします。符号をそのままにすると下向き、forward はシーンの前向きです。" },
+  { q: "自分で重力を速度へ加える球で、Use Gravity を切る理由はどれですか。", choices: ["Unity の一方向の重力も重ねて加わるのを防ぐため", "衝突を無効にするため", "カメラを止めるため"], answer: 0, explain: "追加した重力と標準の重力が両方働くのを防ぎます。衝突やカメラは、それぞれ別の設定で動きます。" },
+  { q: "球形モードの重力の強さは、原点から遠ざかるとどうなりますか。", choices: ["距離の二乗で増えます", "必ず0になります", "この回では同じ強さです"], answer: 2, explain: "位置の矢印の長さを1にして、一定の強さを掛けています。距離による増減は、この回の式には含めていません。" },
+  { q: "Float To Sleep で、小さな速度を見つけてから1秒待つ理由はどれですか。", choices: ["物体の質量を増やすため", "空中で一瞬止まった物体にも重力を加えるため", "入力を1秒遅らせるため"], answer: 1, explain: "作った直後や空中でも速さが0になることがあります。この待ち時間は、重力を加える処理を休むかどうかに使います。" }
+]} />
+
+## まとめ
+
+<Summary>
+
+- 重力と反対の向きを上にし、接地とジャンプの基準をそろえます。
+- カメラの右と前を面へ寝かせ、そこで進みたい速さを作ります。
+- カメラの回り込みへ重力用の回転を重ねます。
+- 原点へ引く一定の重力で、球形の地面を歩けます。
+- 操作しない Rigidbody にも、同じ位置で求めた加速度を加えます。
+
+</Summary>
+
+次は、[いくつもの重力を重ねる](../06-complex-gravity/)で、重力が届く範囲と形を作ります。

@@ -1,0 +1,244 @@
+---
+title: いくつもの重力を重ねる
+description: 平面・球・箱を重力の源にし、届く範囲と弱まり方を決めて、一つのシーンで組み合わせます。
+tldr:
+  - '🎯 平面・球・箱から引く重力を作れる!'
+  - '💡 その場所に届く重力の矢印を足し合わせる'
+  - '⚠️ 重力の範囲と当たり判定は別に用意する'
+sidebar:
+  order: 6
+module:
+  minutes: 90
+  level: 中級
+  objectives:
+    - 有効な重力の源を登録して足し合わせられる
+    - 平面の上で距離に応じて重力を弱められる
+    - 球の内側と外側に重力の範囲を作れる
+    - 箱の面・辺・角へ向かう重力を求められる
+    - 重力が切り替わるときのカメラの回転を遅くできる
+  prerequisites:
+    - "[重力の向きを変える](../05-custom-gravity/)"
+references:
+  - title: "Catlike Coding（原文） Complex Gravity"
+    url: https://catlikecoding.com/unity/tutorials/movement/complex-gravity/
+  - title: "Unity Gizmos"
+    url: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Gizmos.html
+  - title: "Unity Transform.InverseTransformDirection"
+    url: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Transform.InverseTransformDirection.html
+  - title: "Unity Quaternion.SlerpUnclamped"
+    url: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Quaternion.SlerpUnclamped.html
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary } from '../../../../components';
+import registryCode from '../../../../../unity/Assets/Movement/06-complex-gravity/Scripts/ComplexGravity.cs?raw';
+import sourceCode from '../../../../../unity/Assets/Movement/06-complex-gravity/Scripts/GravitySource.cs?raw';
+import planeCode from '../../../../../unity/Assets/Movement/06-complex-gravity/Scripts/GravityPlane.cs?raw';
+import gravitySphereCode from '../../../../../unity/Assets/Movement/06-complex-gravity/Scripts/GravitySphereSource.cs?raw';
+import boxCode from '../../../../../unity/Assets/Movement/06-complex-gravity/Scripts/GravityBox.cs?raw';
+import playerCode from '../../../../../unity/Assets/Movement/06-complex-gravity/Scripts/ComplexGravitySphere.cs?raw';
+import cameraCode from '../../../../../unity/Assets/Movement/06-complex-gravity/Scripts/ComplexGravityOrbitCamera.cs?raw';
+import bodyCode from '../../../../../unity/Assets/Movement/06-complex-gravity/Scripts/ComplexGravityRigidbody.cs?raw';
+
+:::note[出典とライセンス]
+このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Complex Gravity](https://catlikecoding.com/unity/tutorials/movement/complex-gravity/)」を日本語に翻案し、Unity 6 向けに更新したものです。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。日本語への翻案、Unity 6 対応、学習目標・確認問題の追加、構成の調整を行いました。このページも CC BY-NC-SA 4.0 で提供します。
+:::
+
+前回は、シーンの原点へ向かって引く重力を作りました。今度は惑星を別の場所へ置いたり、天井へ落ちる部屋を作ったりしましょう。どこから引くかと、どこまで届くかを、重力の源ごとに決めます。
+
+前回のシーンを別名で保存します。完成版は `unity/Assets/Movement/06-complex-gravity/Scripts/` にあります。このフォルダーのファイルに加え、第5回のファイルと、第1回の `MovementInput.cs` を置きます。球の移動用部品を `ComplexGravitySphere` へ、カメラを `ComplexGravityOrbitCamera` へ入れ替えます。入力・摩擦・レイヤー・Focus などは、第5回と同じように設定し直します。
+
+操作はWASD・矢印キーまたは左スティック、ジャンプはSpaceまたは南ボタンです。カメラはIJKLまたは右スティックで回します。
+
+この回の球とカメラは、登録された重力の源へ問い合わせます。Inspector に前回の Spherical Gravity が表示されていても、重力の設定はシーンに置く部品で行います。源を置くまでは、重力の合計が0です。
+
+## 重力の源を足し合わせる
+
+### 共通の呼び出し方を決める
+
+重力の源（gravity source）は、「ここにいる物を、どちらへ、どれだけ引くか」を返す部品です。共通の親クラスを `GravitySource` とします。基本の `GetGravity` は、位置に関わらず `Physics.gravity` を返します。空の GameObject を作り、この部品を付けると、いつもの下向きの重力を試せます。
+
+`GetGravity` は `virtual` にします。C# の多態性の回で学んだように、親と同じ呼び方のまま、子のクラスで処理を差し替えられます。平面・球・箱がそれぞれ `override` しても、呼び出す球は形を知る必要がありません。
+
+### 有効な源を一覧にする
+
+`ComplexGravity` のリストへ、働いている源を入れます。`OnEnable` は部品が有効になったときに呼ばれるので、そこで登録します。`OnDisable` は無効になるときに呼ばれるので、そこで一覧から外します。源の有効のチェックを切り替えて、球が落ち始めたり、今の速度で進み続けたりするか確かめましょう。
+
+`GetGravity` は0の矢印から始め、リストの先頭から各源の重力を足します。最後の矢印を長さ1にそろえ、反転した向きが上です。下へ5、右へ5引く源が重なれば、斜め右下へ引かれます。同じ強さで上下へ引けば、足した結果は0になります。
+
+`Debug.Assert` は、条件が成り立たないときに、開発中の Console へ知らせる命令です。同じ源を二重に登録すると強さまで二倍になるため、登録の重複を確認します。リストから外すときにも、登録されているか確認します。C# の例外処理とは別の、開発時の間違いを見つける目印です。
+
+<Code code={sourceCode} lang="csharp" title="Assets/Movement/06-complex-gravity/Scripts/GravitySource.cs" />
+
+<Code code={registryCode} lang="csharp" title="Assets/Movement/06-complex-gravity/Scripts/ComplexGravity.cs" />
+
+基本の GravitySource は、確認後に無効にしてください。これから追加する源と両方が有効だと、標準の下向きの重力も足されます。各形を覚える間は、一種類ずつ有効にして動きを確かめます。
+
+## 平面から引く
+
+### 平面までの距離を測る
+
+平面の重力は、広い床のどこでも、同じ向きへ引きます。`GravityPlane` の `transform.up` を上にし、その反対へ Gravity の強さで引きます。空の GameObject に追加するので、見た目の床と当たり判定は別に作ります。
+
+Cube を Position (0, -0.5, 0)、Scale (20, 1, 20) にして床にします。空の GameObject を Position (0, 0, 0) に置き、`GravityPlane` を付けます。Gravity は9.81、Range は4にします。球を (0, 0.5, 0) に置いて Play を押すと、普通の床で歩けます。
+
+![Gravity Plane の Gravity を9.81、Range を4に設定します。床に平行な面を基準に、重力が届く高さを決めます。](../../../../assets/unity/movement/06-complex-gravity/plane.png)
+
+平面の位置から球へ伸びる矢印と、平面の上向きの内積を取ります。これで「平面から上へどれだけ離れているか」が分かります。値が負なら下側です。Range を越えた上側には重力が届かず、下側には距離の制限がありません。
+
+平面より上で、Range 以内なら、強さへ `1f - distance / range` を掛けます。Range が4なら、高さ0で元の強さ、高さ2で半分、高さ4で0です。平面より下では、元の強さのままです。球を高さ2から落とし、近づくほど強く引かれる動きを観察します。
+
+### 線で範囲を見えるようにする
+
+Gizmos は、Scene ビューへ確認用の線や図形を描く仕組みです。`OnDrawGizmos` に描く処理を書くと、Play の前にも範囲を見られます。Scene ビューの Gizmos をオンにしてください。黄色が基準の平面、水色が上側の届く限界です。
+
+`Gizmos.matrix` は、これから描く線を、どこへ置き、どちらへ向け、どの大きさにするかまとめた値です。`Matrix4x4.TRS` へ位置・回転・大きさを渡して作ります。平面の横の広さは表示用で、重力そのものは横へ無限に続きます。Range の高さは、Transform の拡大率に影響されないように描きます。
+
+上下が逆の部屋を試すには、もう一つ床を高さ8へ置きます。天井側の GravityPlane も高さ8へ置き、Zの回転を180度、Range を4にします。二つの水色の面が高さ4で出会います。球がその高さを越えると、天井へ引かれます。十分高く飛べるよう、一時的に Jump Height を6へ上げて確かめます。
+
+<Code code={planeCode} lang="csharp" title="Assets/Movement/06-complex-gravity/Scripts/GravityPlane.cs" />
+
+## 重力が変わったらゆっくり見上げる
+
+上下が切り替わると、前回のカメラは一瞬で裏返ります。カメラの上を合わせる速さに上限を付けましょう。Up Alignment Speed は1秒で回せる角度です。初期値の360なら、180度の反転に約0.5秒かかります。
+
+現在の上向きと、新しい上向きの内積から、間の角度を求めます。`Mathf.Acos` は、内積で得た値から角度を戻す計算です。計算の小さな誤差で値が-1〜1の外へ出ると角度を求められないので、先に `Mathf.Clamp` でこの範囲へ収めます。
+
+今回回してよい角度より差が小さければ、目的の回転を使います。大きければ、許される分だけ `Quaternion.SlerpUnclamped` で近づけます。これは、向きを円弧に沿ってつなぐ計算です。回す角度を全体の角度で割った割合を使うので、一度に回しすぎずに済みます。
+
+天井へ移る動きを、Up Alignment Speed の90と360で比べます。球が新しい重力へ動き始めたあと、カメラの上が追いつくまでの時間に注目してください。180度ちょうどの反転では、回る道筋を一つに決められません。選ばれた向きへ回る動作を確認します。
+
+## 球の内側と外側を分ける
+
+### 中心と半径で範囲を決める
+
+`GravitySphereSource` は、その GameObject の位置を中心に引く源です。操作する球の `GravitySphere` と名前を分けています。前回と違って、中心を原点以外へ置けます。Transform の Scale で範囲を決めず、Inspector の半径を使います。
+
+平面の源を無効にします。半径5の惑星を原点に置き、同じ位置へ空の GameObject と `GravitySphereSource` を追加します。Gravity は9.81、Inner Falloff Radius は1、Inner Radius は5、Outer Radius は8、Outer Falloff Radius は12にします。球の中心を (0, 5.5, 0) に置きます。
+
+![球の重力源を惑星と同じ中心に置き、外側の二つの半径で強さを保つ範囲と0になる範囲を設定します。](../../../../assets/unity/movement/06-complex-gravity/sphere.png)
+
+Outer Radius は、元の強さで引く範囲の外端です。Outer Falloff Radius は、弱まり終わって0になる外端です。8から12なら、その間で直線的に弱めます。中心から10の位置では半分、12を越えれば0になります。
+
+中心へ向かう矢印は、源の位置から調べる位置を引いて求めます。距離で割って長さをそろえ、Gravity を掛けます。弱まる範囲では、さらに残す割合を掛けます。外側の距離を確認してから、内側の弱まりを調べる順番にします。
+
+### 中心の周りに重力のない空間を作る
+
+内側にも二つの半径を持たせます。Inner Falloff Radius より内側は0です。そこから Inner Radius へ向かって、0から元の強さまで増やします。内側の二つを1と3にした場合、中心から2の位置では半分の強さです。
+
+半径は、内側から順に小さい値で並べます。`OnValidate` でその順番を保ち、外側の限界が内側へ入り込まないようにします。Scene ビューでは、黄色が元の強さの範囲、水色が0になる境界です。中心の0になる部分は、小さな別の惑星を置く余地にもなります。
+
+Gravity を負にすると、中心から外へ押します。中に空洞のある球状の地形を別に用意すれば、内側を歩けます。通常の Sphere Collider は中身が詰まった当たり判定です。範囲を描く Gizmos と、体を支えるコライダーの違いも確認してください。
+
+惑星をもう一つ複製して中心を離し、それぞれに重力の源を置きます。源同士が届く場所では、二つの矢印が足されます。まず一方だけを有効にして歩き、もう一方も有効にしてジャンプを試します。両方に強く引かれる範囲を広くすると、長く周回する動きになる場合があります。
+
+<Code code={gravitySphereCode} lang="csharp" title="Assets/Movement/06-complex-gravity/Scripts/GravitySphereSource.cs" />
+
+## 箱の面と角へ引く
+
+### 箱にとっての位置へ直す
+
+箱の重力は、面の上では面へ、辺の外側では辺へ、角の外側では角へ引きます。`GravityBox` の Boundary Distance は、中心から各面までの距離です。値が (3, 2, 3) なら、箱全体の大きさは (6, 4, 6) です。これも Transform の Scale とは別に決めます。
+
+球の源を無効にし、Cube を Position (0, 0, 0)、Scale (6, 4, 6) に置きます。同じ位置の空の GameObject に `GravityBox` を追加します。Boundary Distance は (3, 2, 3)、Gravity は9.81、Inner Distance と Inner Falloff Distance は0、Outer Distance は1、Outer Falloff Distance は3にします。操作する球は (0, 2.5, 0) に置きます。
+
+![Gravity Box の Boundary Distance を (3, 2, 3) にし、箱の境界と外側の重力の範囲を線で確認します。](../../../../assets/unity/movement/06-complex-gravity/box.png)
+
+箱を回転できるように、まず調べる位置から箱の位置を引きます。次に `InverseTransformDirection` で、箱の向きから見た座標へ回します。この命令は大きさを変えません。計算後の重力は `TransformDirection` で、シーン全体の向きへ戻します。
+
+### 外側では、いちばん近い所へ引く
+
+X・Y・Zそれぞれで、位置が面を越えているか調べます。越えた成分には、面まで戻る差を入れます。たとえば境界がX=3、位置がX=4なら、X成分は-1です。越えていない成分は0のままにします。
+
+越えた向きが一つなら、矢印は面へ直角になります。二つなら辺、三つなら角へ向きます。その矢印の長さが、最寄りの場所までの距離です。一つだけなら、0でない成分の絶対値で同じ距離を求められます。二つ以上なら、矢印全体の長さを使います。
+
+Outer Distance までは元の強さにし、Outer Falloff Distance までで0へ弱めます。六つの平面の力を足す方法と違い、一つの矢印へ同じ強さを掛けます。箱の角でも、三方向の強さが足されて過大になりません。
+
+Scene ビューの外側の線は、丸みを帯びた範囲の目安です。角の目印には、距離へ0.5773502692を掛けた線も使います。これは三方向へ同じ量ずつ離れた角が、指定した距離になる割合です。平らな線の間にも、実際には滑らかにつながる範囲があります。
+
+### 内側では、近い面を一つ選ぶ
+
+内側では、中心からの各座標の絶対値を Boundary Distance から引きます。残りがいちばん小さい面を選び、その軸の重力だけを計算します。Gravity が正なら、近い面から箱の内側へ向かいます。同じ距離のときも、完成版の比較の順番で一つに決まります。内側の面の切り替えは急に起きます。
+
+Inner Distance までは元の強さです。そこから Inner Falloff Distance まで、箱の奥へ進むほど弱めます。二つが0の初期設定なら、箱の中に重力が働く厚みはありません。内側を歩く部屋では、六つの壁を別の Cube で作り、重力の源だけを中央へ置きます。
+
+その実験では Gravity を-9.81、Boundary Distance を (5, 5, 5)、Inner Distance を1、Inner Falloff Distance を3にします。負の重力が中心から面へ押すので、部屋の内側へ体を押し付けられます。壁際から奥へ3以上離れると、この箱の重力は0です。
+
+箱の外側を速く走ると、面の端から少し飛び出すことがあります。見た目とコライダーより Boundary Distance を少し小さくすると、端へ届く前から重力が曲がります。重力の届く外側の距離は、実際の角まで含むように設定します。まず速度3で、面・辺・角を順に試しましょう。
+
+<Code code={boxCode} lang="csharp" title="Assets/Movement/06-complex-gravity/Scripts/GravityBox.cs" />
+
+### 三種類を同じシーンで使う
+
+動きを確かめたら、平面・球・箱を互いに離して配置します。球と箱の範囲の線を見て、どこで重なるか調整します。平面は下側へ無限に届くので、置くだけで遠くの惑星へ影響する場合があります。無効にした場合とも比べ、合成された矢印を考えてください。
+
+![同じシーンに平面・球・箱の重力源を並べます。線で届く範囲を見ながら、それぞれが有効な場所と重なる場所を確かめます。](../../../../assets/unity/movement/06-complex-gravity/sources.png)
+
+## 完成版を確かめる
+
+:::note[Unity 6 での変更]
+- Input System の入力は第5回から引き継ぎます。WASD・矢印キー・左スティック、Space・南ボタン、IJKL・右スティックを使います。
+- 球の物理処理は `linearVelocity` と `useGravity = false` を使います。基本の GravitySource だけは `Physics.gravity` を返し、平面・球・箱は各部品の Gravity を使います。
+- 第5回の完成版も同じプロジェクトに残せるよう、源の一覧を `ComplexGravity`、重力用の球を `GravitySphereSource` と命名しています。操作する球・カメラ・補助物体は、その一覧へ問い合わせる部品を用意します。
+- URP/Lit の地形に、Unity の標準 Cube・Sphere のコライダーを使います。重力の Gizmos は描画パイプラインに依存しない Scene ビューの確認用表示です。
+- 球の半径と箱の距離の係数、箱の面を選ぶ比較の順番は原文に合わせています。球の源の中心は、初期値の Inner Falloff Radius が1の重力のない範囲へ入ります。この値を0にする実験では、中心そのものへ物体を置かないようにします。
+:::
+
+`ComplexGravitySphere` は、第5回の接地・入力・ジャンプを受け継ぎ、重力を求める窓口を差し替えます。`ComplexGravityOrbitCamera` は、同じ源を参照しながら上を合わせる速度を制限します。カメラの Focus と球の Input Space は、入れ替え後の部品で再確認してください。
+
+<Code code={playerCode} lang="csharp" title="Assets/Movement/06-complex-gravity/Scripts/ComplexGravitySphere.cs" />
+
+<Code code={cameraCode} lang="csharp" title="Assets/Movement/06-complex-gravity/Scripts/ComplexGravityOrbitCamera.cs" />
+
+操作しない Cube にも、この回では `ComplexGravityRigidbody` を使います。第5回の CustomGravityRigidbody から入れ替えると、登録された源の重力を受けられます。重力の源の有効・無効を切り替える実験では、Float To Sleep をオフにして確かめます。
+
+<Code code={bodyCode} lang="csharp" title="Assets/Movement/06-complex-gravity/Scripts/ComplexGravityRigidbody.cs" />
+
+## 確認してみよう（課題）
+
+### 課題1 平面からの距離で比べる
+
+Gravity が10、Range が4の GravityPlane を一つ置きます。平面の上側で、距離0・2・4・5の重力の強さを予想します。源だけを使うシーンで Cube を落とし、届く境界と弱まる範囲を確かめてください。
+
+<details>
+<summary>解答例</summary>
+
+強さは順に10・5・0・0です。Range 以内の上側で、残す割合を1から0へ変えます。平面より下側では、距離に関わらず強さ10になります。
+
+</details>
+
+### 課題2 箱の辺から離してみる
+
+GravityBox を一つ有効にします。箱の外側で、面の中央・辺の外・角の外から球を落とします。どの向きの成分が0になるか説明します。続いて箱をY方向へ45度回し、GravityBox の回転もそろえて試してください。
+
+<details>
+<summary>解答例</summary>
+
+箱から見た向きで、面の中央なら一つの成分だけが残ります。辺の外なら二つ、角の外なら三つが残ります。箱の向きへ位置を戻して計算し、最後に重力をシーンの向きへ戻すので、回した箱にも対応します。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-movement-06-quiz" questions={[
+  { q: "有効な重力の源が二つあるとき、最終的な重力をどう求めますか。", choices: ["先頭の源だけを使います", "最も近い源だけを使います", "それぞれの重力の矢印を足します"], answer: 2, explain: "届いている各源の結果を足します。距離や登録順で一つを選ぶ処理は入れていません。" },
+  { q: "GravityPlane の下側には、Range がどう働きますか。", choices: ["下側の距離は制限しません", "Range の半分までです", "下側は必ず重力0です"], answer: 0, explain: "Range は平面より上側に届く距離です。下側では元の強さを返します。半分へ制限する判定はありません。" },
+  { q: "球の源の Outer Radius が8、Outer Falloff Radius が12なら、距離10での強さはどうなりますか。", choices: ["元の強さです", "半分です", "0です"], answer: 1, explain: "8から12の中間なので、元の強さの半分です。12まで一定でも、8で突然0になる形でもありません。" },
+  { q: "箱の Boundary Distance が (3, 2, 3) のとき、箱の大きさはどれですか。", choices: ["(3, 2, 3)", "(1.5, 1, 1.5)", "(6, 4, 6)"], answer: 2, explain: "中心から片側の面までの距離を、それぞれ二倍にします。片側の距離や、その半分を全体の大きさにしないよう注意します。" },
+  { q: "重力の範囲を Gizmos で描くと、当たり判定はどうなりますか。", choices: ["別にコライダーを用意します", "線の場所に自動で作られます", "Range が自動で床の厚さになります"], answer: 0, explain: "Gizmos は確認用の表示です。体を支える形は別のコライダーで用意します。Range は重力の届く距離です。" }
+]} />
+
+## まとめ
+
+<Summary>
+
+- 有効な源の一覧を持ち、その位置で働く重力を足します。
+- 平面は上側の距離で弱め、下側には無限に届きます。
+- 球は中心からの半径で、内外の弱まる範囲を作ります。
+- 箱は内側で近い面を選び、外側では近い面・辺・角へ引きます。
+- Gizmos で範囲を確認し、実際の床にはコライダーを用意します。
+- カメラが上を合わせる角度に、時間あたりの上限を付けます。
+
+</Summary>
+
+次は、[動く床に乗る](../07-moving-the-ground/)で、足元が移動したり回転したりする場合を扱います。

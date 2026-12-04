@@ -45,10 +45,10 @@ async function main() {
     const editor = await findEditor();
     const destination = path.join(root, 'src/assets/unity');
     const lessons = [];
-    for (const [series, total] of [['basics', 7], ['movement', 4]]) {
+    for (const [series, total] of [['basics', 7], ['movement', 8]]) {
         const folder = series === 'basics' ? 'Basics' : 'Movement';
         const directories = (await readdir(path.join(root, 'unity/Assets', folder), { withFileTypes: true }))
-            .filter((entry) => entry.isDirectory() && /^0[1-7]-.+/.test(entry.name))
+            .filter((entry) => entry.isDirectory() && /^0[1-8]-.+/.test(entry.name))
             .map((entry) => entry.name).sort();
         if (directories.length !== total) throw new Error(`${series} の回数が想定と異なります。`);
         lessons.push(...directories.map((lesson) => `${series}/${lesson}`));

@@ -1,0 +1,213 @@
+---
+title: 動く床に乗る
+description: アニメーションで動く床を作り、床とのつながりとその場所の速度を使って、横移動や回転に球が付いていくようにします。
+tldr:
+  - '🎯 動いたり回ったりする床に乗れる!'
+  - '💡 球の速度から足元の床の速度を引く'
+  - '⚠️ 回る床では中心以外の点を追う'
+sidebar:
+  order: 7
+module:
+  minutes: 60
+  level: 中級
+  objectives:
+    - アニメーションと物理の更新時点をそろえられる
+    - 球を支える Rigidbody を記録できる
+    - 床を基準に球の速度を調整できる
+    - 回転する床の上の一点を追跡できる
+  prerequisites:
+    - "[いくつもの重力を重ねる](../06-complex-gravity/)"
+references:
+  - title: "Catlike Coding（原文） Moving the Ground"
+    url: https://catlikecoding.com/unity/tutorials/movement/moving-the-ground/
+  - title: "Unity 6000.6 AnimatorUpdateMode"
+    url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/AnimatorUpdateMode.html
+  - title: "Unity 6000.6 Animator.animatePhysics"
+    url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/Animator-animatePhysics.html
+  - title: "Unity 6000.6 Rigidbody.isKinematic"
+    url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/Rigidbody-isKinematic.html
+  - title: "Unity 6000.6 Rigidbody.MovePosition"
+    url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/Rigidbody.MovePosition.html
+  - title: "Unity アニメーションでの回転"
+    url: https://docs.unity3d.com/6000.6/Documentation/Manual/AnimationRotate.html
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary } from '../../../../components';
+import sphereCode from '../../../../../unity/Assets/Movement/07-moving-the-ground/Scripts/PlatformSphere.cs?raw';
+
+:::note[出典とライセンス]
+このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Moving the Ground](https://catlikecoding.com/unity/tutorials/movement/moving-the-ground/)」を日本語に翻案し、Unity 6 向けに更新したものです。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。日本語への翻案、Unity 6 対応、学習目標・課題・確認問題の追加、完成コードのファイル分割を行いました。このページも CC BY-NC-SA 4.0 で提供します。
+:::
+
+電車の中で立っていると、歩かなくても駅のホームから離れていきます。動く床の上でも、球に同じことをしてほしいところです。床の動く速さを調べ、床から見た球の速さを調整しましょう。
+
+前回のシーンを別名で保存します。球の `ComplexGravitySphere` を `PlatformSphere` に入れ替えます。入力、重力源、カメラは前回のものを使います。完成版は `unity/Assets/Movement/07-moving-the-ground/Scripts/PlatformSphere.cs` です。第5・6回のスクリプトと第1回の `MovementInput.cs` も必要です。
+
+最初は通常の下向き重力で試します。シーンに `GravitySource` を一つ置き、Project Settings > Physics の Gravity を (0, -9.81, 0) にします。ほかの重力源は無効にします。球の Input Space に Main Camera を指定し、球のレイヤーと Probe Mask を前回と同じにします。
+
+## 物理と同じ刻みで床を動かす
+
+### 力で動かない床を用意する
+
+Cube を作り、名前を `Up Down` にします。Position は (0, 0, 0)、Scale は (6, 0.5, 6) にします。球は (0, 0.75, 0) に置きます。Cube の上面の高さ0.25に、半径0.5の球が乗る配置です。周囲の床と重ならない場所へ置いてください。
+
+床に Rigidbody を追加し、Is Kinematic を有効にします。これは、力に押されて動く代わりに、こちらで指定した位置へ動かす設定です。キネマティック（kinematic）という名前は、この動かし方を表します。エレベーターの床が、乗った人に押されて勝手に落ちないようにするイメージです。
+
+![動く床の Rigidbody の Inspector。Is Kinematic を有効にし、床の位置をアニメーションで決める設定にします。](../../../../assets/unity/movement/07-moving-the-ground/kinematic.png)
+
+球の Is Kinematic は無効のままにします。球は衝突を受け、重力で落ちる側だからです。床と球の両方で Interpolate を選びます。球の Linear Damping は0、回転を止める Constraints と摩擦0の Physics Material は前回の設定を使います。
+
+### 時刻ごとの位置を記録する
+
+アニメーションは、時刻と位置などの組を記録し、その間の変化を Unity に任せる仕組みです。床を選び、Window > Animation > Animation を開きます。Create を押し、`Up Down Animation.anim` として保存します。
+
+位置の記録を入れるファイルを、アニメーションクリップ（animation clip）と呼びます。Create と同時に作られる Controller は、どのクリップを再生するかを決めるファイルです。床に追加された Animator の Controller に、自動で割り当てられます。今回は一つのクリップを繰り返します。
+
+Animation ウィンドウの赤い記録ボタンを押します。0秒で Position のYを0、2秒で3、4秒で0にします。時間を選んでから Inspector でYを変更すると、その時点の値が記録されます。記録できたら赤いボタンをもう一度押して止めます。クリップの Inspector で Loop Time を有効にします。
+
+各時点の記録をキーフレーム（keyframe）と呼びます。始点・折り返し・終点の三つがあることを確かめます。Animator の Update Mode は Fixed にし、Animate Physics も有効にします。物理計算と同じ間隔で値を進め、動く床の変化を物理へ伝えるためです。
+
+![上下する床の Animator の Inspector。Update Mode を Fixed にし、Animate Physics を有効にします。](../../../../assets/unity/movement/07-moving-the-ground/animation.png)
+
+Play を押し、球が床に押し上げられ、床と一緒に下がることを確認します。WASD・矢印キー、または左スティックで移動します。Space またはパッドの下側のボタンでジャンプします。カメラの Focus Radius を0にすると、足元の小さな揺れも観察しやすくなります。
+
+始点と終点の間は、通常ゆっくり動き出してゆっくり止まります。Animation の Curves では、その変わり方を曲線で確認できます。床の位置を記録したあとに別の場所へ移したい場合は、空の親オブジェクトを作って床を子にし、その親を動かします。記録済みの床の位置は再生によって戻されるからです。
+
+## 球を支える相手を記録する
+
+### 横に動くと置いていかれる
+
+今度は横に動く床を試します。上下する床を無効にし、同じ大きさの新しい床を用意します。最初の床と同じ手順で、新しいクリップと Controller を作ります。Xを0秒で-2、2秒で2、4秒で-2に記録し、Yは0にします。床の Is Kinematic、Interpolate、Animator の Fixed と Animate Physics も前と同じ設定です。
+
+床が上下するときは、球が床に押し上げられたり、重力で床を追いかけたりします。横に動くときは、摩擦0の球が横へ運ばれず、その場に残ります。
+
+`PlatformSphere` は、触れた相手の Rigidbody を `connectedBody` に保存します。これを接続先と呼びます。「今はどの床に支えられているか」を覚える変数です。
+
+地面とみなす接触があれば、その相手を選びます。急な面だけに触れた場合は、その相手を覚えます。ただし地面の接触が一つでもあれば、横の急な面で上書きしません。止まった床に乗りながら動く壁へ触れたとき、壁に連れていかれないようにする順番です。
+
+第3回の接地補正で見つけた床も候補に含めます。Raycast の `hit.rigidbody` から、その床の Rigidbody を取得できます。Rigidbody のない止まった床なら結果は `null` です。親に Rigidbody を持つ物体の子に触れた場合も、物理上の相手を取得します。
+
+床から離れたあとも前の接続先を使い続けると、空中で床の動きに追われてしまいます。毎回の計算が終わったら、今回の接続先を `previousConnectedBody` に残し、`connectedBody` を空にします。次の接触の知らせで、相手を選び直します。
+
+### 同じ床に乗り続けているか調べる
+
+床Aから床Bへ移った瞬間に、両者の位置の差を移動量と数えてはいけません。前回と今回の接続先が同じときだけ、動いた量を求めます。別の相手へ移った最初の回では、接続の速度を0にして、まず位置を記録します。
+
+軽い箱にも特別な注意が必要です。球より軽い箱を押したとき、その箱の移動へさらに球が追いつこうとすると、押す動きが増幅されます。相手がキネマティックか、相手の質量が球以上の場合だけ、接続の速度を計算します。原文と同じ選び方です。
+
+ここまでの設定で再生し、球を横移動の床へ乗せます。入力をやめても床に付いていくこと、床からジャンプしたら接続が切れることを観察します。接触の知らせは物理計算のあとに届くので、乗った瞬間の一回分と、その後を分けて見ましょう。
+
+## 床と同じ速さを差し引く
+
+床の上の点が、0.02秒の間に右へ0.04動いたなら、右への速度は2です。この値を接続の速度（connection velocity）として `connectionVelocity` に保存します。「動いた距離 ÷ かかった時間」という、第1回と同じ計算です。
+
+電車が右へ毎秒2進み、人も右へ毎秒2進んでいれば、車内から見た人は止まっています。球も同じように、球の速度から接続の速度を引きます。差を取った速度を、相対速度（relative velocity）と呼びます。何を基準に見た速さかを明らかにする名前です。
+
+```csharp
+Vector3 relativeVelocity = velocity - connectionVelocity;
+```
+
+`AdjustVelocity` では、この差を地面の右向きと前向きへ分けます。入力が0なら差を0へ近づけます。入力があれば、床の上をその方向へ歩く速さへ近づけます。最後に足すのは、これまでと同じ加速度による変更量です。
+
+床の移動量を球の位置へ直接足すと、床が急に速くなっても瞬時に追従します。今回の球は Max Acceleration の範囲で追いつきます。そのため動き始めに少しずれ、速く加速する床では置いていかれます。加速度の上限が、床への追いつき方にも効いています。
+
+横へ動く床に目印の Cube を置きます。球を乗せて入力をやめ、球と目印の間隔を見ます。続いて、床と同じ向きへ歩きます。シーン全体から見た速度は Max Speed を越えることがあります。Max Speed が表すのは、この床を基準にした歩く速さだからです。
+
+![横に動く床に乗った球と目印を Scene ビューで確認します。床の動きを基準に球の速度を調整します。](../../../../assets/unity/movement/07-moving-the-ground/connection.png)
+
+## 回る床の上の一点を追う
+
+### 床の中心だけでは動きが見えない
+
+横に動く床を無効にし、新しい床とクリップを作ります。回転を記録したら、Animation ウィンドウの Rotation で右クリックし、Interpolation で Euler Angles を選びます。角度で指定した一周分の動きを記録するための設定です。
+
+Y軸の回転を0秒で0度、4秒で360度にします。Curves で各キーを選び、接線を Linear にします。値を直線的に変える設定で、一周の途中で速さを変えずに回せます。Loop Time を有効にし、実際に一周することを確かめます。
+
+床の中心の位置は、回っても変わりません。中心の差から求めた速度は0になります。しかし端に置いた目印は、中心の周りを動いています。球が乗っている場所の動きを追う必要があります。
+
+第5・6回では、場所をシーン全体の物差しと、物体自身の物差しで扱いました。今回は球の位置 `body.position` をシーン全体での点として保存し、それを床から見た位置へ変えます。`InverseTransformPoint` は、この物差しの置き換えをします。
+
+```csharp
+connectionWorldPosition = body.position;
+connectionLocalPosition = connectedBody.transform.InverseTransformPoint(
+    connectionWorldPosition
+);
+```
+
+床の右端に印を付ければ、床が回っても「床の右端」という場所は同じです。この床側の点を次の計算まで残します。次に床の動いた量を調べるための印です。
+
+### 前の印が今どこへ来たか調べる
+
+次の物理更新では、保存した床側の点を `TransformPoint` でシーン全体の点へ戻します。床の現在の位置と回転が反映されるため、床が回った分だけ違う点になります。そこから、前回保存したシーン全体の点を引きます。
+
+得られた差を `Time.fixedDeltaTime` で割れば、その場所の接続の速度です。差を求め終えてから、現在の球の位置を新しい印として保存します。計算より先に記録を書き換えると、前回との差が失われます。
+
+球を中心から2ほど離して置き、動かさずに再生します。球が中心の周りへ運ばれることを確認します。床の目印と一緒に見ると、回転への追従を見分けられます。中心の真上だけで確かめると、回転を考慮しない実装でも同じように見えます。
+
+![回転する床の中心から離れた場所へ球と目印を置きます。中心の位置が動かなくても、乗っている場所は一周します。](../../../../assets/unity/movement/07-moving-the-ground/rotation.png)
+
+中心から遠いほど、同じ時間で進む円周は長くなります。球が追いつくために必要な速さも増えます。回転を速くしたり、外側へ進んだりすると滑り落ちることがあります。まず4秒で一周程度から試し、追従する範囲を観察してください。
+
+球自身の回転は引き続き固定します。床と一緒に球の向きを回す処理は加えません。床の動かし方がアニメーションでもスクリプトでも、同じ点の変化から接続の速度を求められます。Rigidbody を持つ床を、別の Rigidbody の子に置く構成は避け、移動をまとめたい場合は Rigidbody を持たない親を使います。
+
+## 完成版を確かめる
+
+:::note[Unity 6 での変更]
+- 原文の Animator の Update Mode「Animate Physics」は、Unity 6000.6 では「Fixed」を選びます。別の Animate Physics も有効にし、キネマティックな床の動きを物理へ伝えます。
+- 球の速度は `Rigidbody.linearVelocity`、減衰は `linearDamping` を使います。床の Is Kinematic を有効にし、球は無効にします。力に対する役割分担は原文と同じです。
+- スクリプトで床を動かす場合は、`FixedUpdate` からキネマティックな Rigidbody の `MovePosition` と `MoveRotation` を使えます。`MovePosition` の位置はシーン全体の座標です。瞬間的な移動には `position` を使います。このページの床は Animator で動かします。
+- 入力は第1回の Input System を再利用します。重力は第6回の重力源から受け取り、球の Use Gravity を無効にして二重加算を防ぎます。床と目印の色は URP/Lit を使います。
+- 原文の一つの球スクリプトへの追加を、`ComplexGravitySphere` を継承する `PlatformSphere` に分けました。接続先の選び方、質量の条件、同じ点の追跡、加速度の計算順は原文に合わせます。物理内の時間を `Time.fixedDeltaTime` と明記します。
+:::
+
+以下は完成版ファイルから読み込んだコードです。第6回の移動処理を受け継ぎ、接続の情報を追加します。球へ付ける移動コンポーネントは `PlatformSphere` 一つにします。以前の球スクリプトを同時に付けると、両方が同じ速度を書き換えてしまいます。
+
+<Code code={sphereCode} lang="csharp" title="Assets/Movement/07-moving-the-ground/Scripts/PlatformSphere.cs" />
+
+## 確認してみよう（課題）
+
+### 課題1 床の速さと歩く速さを分ける
+
+右へ毎秒2で動く床の上で、球が床から見て右へ毎秒3で歩くとします。シーン全体から見た速度はいくつですか。反対へ毎秒3で歩く場合も考えてください。
+
+<details>
+<summary>解答例</summary>
+
+同じ向きなら右へ毎秒5です。反対へ歩けば、右を正として `2 + (-3) = -1` なので、左へ毎秒1です。床から見た速さはどちらも3です。動く床では、どこから見た速度かをそろえて比べます。
+
+</details>
+
+### 課題2 回る床の中心と端を比べる
+
+同じ床の中心付近と端で、それぞれ球を止めて再生します。端で滑りやすくなる理由を説明してください。次に一周の時間を長くして、追従の違いを比べます。
+
+<details>
+<summary>解答例</summary>
+
+端ほど一周の道のりが長く、同じ一周の時間でも速く動きます。球は加速度の上限までしか追いつけません。一周の時間を長くすると、必要な速さが下がり、付いていきやすくなります。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-movement-07-quiz" questions={[
+  { q: "アニメーションで動かす床の Rigidbody は、どの設定にしますか。", choices: ["Is Kinematic を有効にする", "球を床の子にする", "球の衝突を無効にする"], answer: 0, explain: "床を指定した位置へ動かし、球へ衝突を伝えます。球は自分の Rigidbody で床からの衝突を受けます。" },
+  { q: "床から見た球の速度を求める式はどれですか。", choices: ["球の速度 + 床の速度", "球の速度 - 接続の速度", "床の位置 - 球の半径"], answer: 1, explain: "同じ速度で動く球と床なら差は0になります。足すと、立っているだけでも歩いていると数えてしまいます。位置と半径の差は速度になりません。" },
+  { q: "床Aから床Bへ移った最初の回に、接続の速度を0にする理由はどれですか。", choices: ["床を停止させるため", "重力を反転するため", "別の床同士の位置の差を移動量と数えないため"], answer: 2, explain: "同じ床の同じ点の変化だけを測ります。床Bに乗った最初の回では、次の計算に使う点を覚えます。" },
+  { q: "回転する床で中心から離れた点を追うのはなぜですか。", choices: ["床の質量を増やすため", "中心が止まっていても、端の点は動くため", "球のジャンプを無効にするため"], answer: 1, explain: "床側の位置を残し、次の回転後にどこへ来たかを調べます。質量やジャンプは、この座標の変換では変わりません。" }
+]} />
+
+## まとめ
+
+<Summary>
+
+- 床の Rigidbody をキネマティックにし、Animator を物理と同じ刻みで進めます。
+- 接触と接地補正で、球を支える Rigidbody を記録します。
+- 同じ床に乗り続けた場合だけ、接続の速度を求めます。
+- 球と床の速度の差を使い、床から見た歩く速さを調整します。
+- 床の上の一点を追うと、横移動と回転の両方に付いていけます。
+
+</Summary>
+
+次は、[壁を登る](../08-climbing/)動きを加えます。動く相手との接続を、そのまま壁にも使います。
