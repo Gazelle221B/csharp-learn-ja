@@ -1,0 +1,37 @@
+[
+  {
+    "name": "棚にある紙芝居の案内を表示する",
+    "stdin": "紙芝居\nShelf\n",
+    "expected": "紙芝居: 貸出できます\n"
+  },
+  {
+    "name": "貸出中の輪投げの案内を表示する",
+    "stdin": "輪投げ\nLoaned\n",
+    "expected": "輪投げ: 貸出中です\n"
+  },
+  {
+    "name": "名前の前後の空白を除いて点検中と表示する",
+    "stdin": " けん玉 \nRepair\n",
+    "expected": "けん玉: 点検中です\n"
+  },
+  {
+    "name": "空の品名を拒否する",
+    "stdin": "\nShelf\n",
+    "expected": "入力エラー\n"
+  },
+  {
+    "name": "未知の状態を拒否する",
+    "stdin": "紙芝居\nLost\n",
+    "expected": "入力エラー\n"
+  },
+  {
+    "name": "大文字小文字の違う状態を拒否する",
+    "stdin": "紙芝居\nshelf\n",
+    "expected": "入力エラー\n"
+  },
+  {
+    "name": "状態名の代わりに数値を入力しても拒否する",
+    "stdin": "紙芝居\n0\n",
+    "expected": "入力エラー\n"
+  }
+]

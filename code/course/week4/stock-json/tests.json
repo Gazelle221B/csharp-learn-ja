@@ -1,0 +1,42 @@
+[
+  {
+    "name": "リボンの数でセット数が決まる",
+    "stdin": "{\"paper\":18,\"ribbon\":7}\n",
+    "expected": "工作セット 7 組\n"
+  },
+  {
+    "name": "台紙が 0 枚ならセットも 0 組",
+    "stdin": "{\"ribbon\":9,\"paper\":0}\n",
+    "expected": "工作セット 0 組\n"
+  },
+  {
+    "name": "両方が上限なら 200 組できる",
+    "stdin": "{\"paper\":200,\"ribbon\":200,\"memo\":\"予備なし\"}\n",
+    "expected": "工作セット 200 組\n"
+  },
+  {
+    "name": "リボンの項目が欠けていれば入力エラー",
+    "stdin": "{\"paper\":8}\n",
+    "expected": "入力エラー\n"
+  },
+  {
+    "name": "数を文字列で書いたら入力エラー",
+    "stdin": "{\"paper\":\"8\",\"ribbon\":3}\n",
+    "expected": "入力エラー\n"
+  },
+  {
+    "name": "閉じかっこが欠けた JSON は入力エラー",
+    "stdin": "{\"paper\":8,\"ribbon\":2\n",
+    "expected": "入力エラー\n"
+  },
+  {
+    "name": "JSON の一番外側が配列なら入力エラー",
+    "stdin": "[8,3]\n",
+    "expected": "入力エラー\n"
+  },
+  {
+    "name": "在庫の数が範囲を超えたら入力エラー",
+    "stdin": "{\"paper\":201,\"ribbon\":3}\n",
+    "expected": "入力エラー\n"
+  }
+]

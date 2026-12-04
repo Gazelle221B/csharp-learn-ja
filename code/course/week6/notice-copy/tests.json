@@ -1,0 +1,48 @@
+[
+  {
+    "name": "前後の空白を整えて保存する",
+    "files": {
+      "notes.txt": " 受付は入口です \n ごみは持ち帰りましょう\n"
+    },
+    "expected": "保存: 2 行\n",
+    "expectedFiles": {
+      "notice.txt": "受付は入口です\nごみは持ち帰りましょう\n"
+    }
+  },
+  {
+    "name": "空ファイルから空の掲示を作る",
+    "files": {
+      "notes.txt": ""
+    },
+    "expected": "保存: 0 行\n",
+    "expectedFiles": {
+      "notice.txt": ""
+    }
+  },
+  {
+    "name": "空行と空白だけの行を除く",
+    "files": {
+      "notes.txt": "\n  \n 雨天中止 \n\t\n"
+    },
+    "expected": "保存: 1 行\n",
+    "expectedFiles": {
+      "notice.txt": "雨天中止\n"
+    }
+  },
+  {
+    "name": "既存の出力を上書きする",
+    "files": {
+      "notes.txt": "忘れ物は受付へ",
+      "notice.txt": "古いお知らせ\nもう不要\n"
+    },
+    "expected": "保存: 1 行\n",
+    "expectedFiles": {
+      "notice.txt": "忘れ物は受付へ\n"
+    }
+  },
+  {
+    "name": "入力ファイルがないことを知らせる",
+    "files": {},
+    "expected": "ファイルがありません\n"
+  }
+]

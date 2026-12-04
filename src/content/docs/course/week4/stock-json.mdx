@@ -1,0 +1,64 @@
+---
+title: 在庫から工作セットを作る
+description: JSON の在庫を確認し、台紙とリボンで作れる工作セットの数を求めます。
+sidebar:
+  order: 5
+problem:
+  week: 4
+  difficulty: むずかしい
+---
+import { Problem } from '../../../../components';
+
+## 問題
+
+台紙 1 枚とリボン 1 本で、工作セットを 1 組作ります。材料係から送られた JSON を読み、セットが何組作れるか答えてください。
+
+入力は 1 行です。JSON の一番外側は、波かっこで囲んだ項目のまとまりです。`"paper"` が台紙の枚数、`"ribbon"` がリボンの本数です。どちらも 0 以上 200 以下の整数で、引用符や小数点を付けずに書きます。項目の順番は自由です。項目名の重複はなく、ほかの項目があっても読み飛ばします。
+
+材料が両方そろう最大の組数を、`工作セット 7 組` の形で 1 行表示してください。JSON の書き方が間違っている場合、必要な項目がない場合、項目の値や一番外側が指定と違う場合は、`入力エラー` とだけ出します。入力を促すメッセージは出しません。
+
+## 実行例
+
+**入力**
+
+```text
+{"paper":18,"ribbon":7}
+```
+
+**出力**
+
+```text
+工作セット 7 組
+```
+
+**入力**
+
+```text
+{"ribbon":9,"paper":0}
+```
+
+**出力**
+
+```text
+工作セット 0 組
+```
+
+**入力**
+
+```text
+{"paper":"8","ribbon":3}
+```
+
+**出力**
+
+```text
+入力エラー
+```
+
+## ヒント
+
+- `Parse` が成功したら、まず `RootElement.ValueKind` が `JsonValueKind.Object` か確かめます。ここでの `Object` は、名前と値が波かっこの中に並ぶまとまりです。
+- `TryGetProperty` で項目を探します。値の種類が `JsonValueKind.Number` なら、`TryGetInt32` で整数として読めるか確かめられます。
+- 1 組作るたびに両方の材料が一つ減ります。先に足りなくなる方に注目しましょう。
+
+<Problem id="course-w4-stock-json" starter="course/week4/stock-json/starter.cs" solution="course/week4/stock-json/solution.cs" tests="course/week4/stock-json/tests.json" />

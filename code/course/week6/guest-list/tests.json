@@ -1,0 +1,35 @@
+[
+  {
+    "name": "名前のある行を数える",
+    "files": {
+      "guests.txt": "さくら\nれん\nあおい\n"
+    },
+    "expected": "受付: 3 人\n"
+  },
+  {
+    "name": "空ファイルは零人",
+    "files": {
+      "guests.txt": ""
+    },
+    "expected": "受付: 0 人\n"
+  },
+  {
+    "name": "空行と空白だけの行を除く",
+    "files": {
+      "guests.txt": " さくら \n\n   \n\t\nれん\n"
+    },
+    "expected": "受付: 2 人\n"
+  },
+  {
+    "name": "同じ名前も別の行なら数える",
+    "files": {
+      "guests.txt": "れん\nれん"
+    },
+    "expected": "受付: 2 人\n"
+  },
+  {
+    "name": "入力ファイルがないことを知らせる",
+    "files": {},
+    "expected": "ファイルがありません\n"
+  }
+]
