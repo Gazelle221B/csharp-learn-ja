@@ -1,0 +1,206 @@
+---
+title: ゲームの状態をもっと保存する
+description: 乱数の続き、生成と回収の速度や進み具合、回転する仕掛けや順番に出すゾーンの状態まで保存し、同じ流れを再現します。
+tldr:
+  - '🎯 読み込み後も同じ順番と位置で形を再現できる!'
+  - '💡 ファイルを先にメモリへ写すと読み込み待ちできる'
+  - '⚠️ 再現性を保つには FixedUpdate の固定刻みを使う'
+sidebar:
+  order: 8
+module:
+  minutes: 85
+  level: 中級
+  objectives:
+    - 乱数の状態を保存し、読み込み後に同じ並びを再現できる
+    - 保存データをメモリへ写し、シーン読み込みのあとで復元できる
+    - 順番に出す複合ゾーンと回転する仕掛けの状態をレベル単位で保存できる
+    - 生成と回収の速度・進み具合・スライダー表示をそろえて復元できる
+  prerequisites:
+    - 生成ゾーンを作る
+references:
+  - title: "Catlike Coding(原文): More Game State"
+    url: https://catlikecoding.com/unity/tutorials/object-management/more-game-state/
+  - title: "Unity: Random.State"
+    url: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Random.State.html
+  - title: "Unity: JsonUtility"
+    url: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/JsonUtility.html
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary } from '../../../../components';
+import objectInputCode from '../../../../../unity/Assets/ObjectManagement/06-more-game-state/Scripts/ObjectInput.cs?raw';
+import gameDataWriterCode from '../../../../../unity/Assets/ObjectManagement/06-more-game-state/Scripts/GameDataWriter.cs?raw';
+import gameDataReaderCode from '../../../../../unity/Assets/ObjectManagement/06-more-game-state/Scripts/GameDataReader.cs?raw';
+import persistableObjectCode from '../../../../../unity/Assets/ObjectManagement/06-more-game-state/Scripts/PersistableObject.cs?raw';
+import persistentStorageCode from '../../../../../unity/Assets/ObjectManagement/06-more-game-state/Scripts/PersistentStorage.cs?raw';
+import spawnZoneCode from '../../../../../unity/Assets/ObjectManagement/06-more-game-state/Scripts/SpawnZone.cs?raw';
+import sphereSpawnZoneCode from '../../../../../unity/Assets/ObjectManagement/06-more-game-state/Scripts/SphereSpawnZone.cs?raw';
+import cubeSpawnZoneCode from '../../../../../unity/Assets/ObjectManagement/06-more-game-state/Scripts/CubeSpawnZone.cs?raw';
+import compositeSpawnZoneCode from '../../../../../unity/Assets/ObjectManagement/06-more-game-state/Scripts/CompositeSpawnZone.cs?raw';
+import rotatingObjectCode from '../../../../../unity/Assets/ObjectManagement/06-more-game-state/Scripts/RotatingObject.cs?raw';
+import gameLevelCode from '../../../../../unity/Assets/ObjectManagement/06-more-game-state/Scripts/GameLevel.cs?raw';
+import gameCode from '../../../../../unity/Assets/ObjectManagement/06-more-game-state/Scripts/Game.cs?raw';
+
+:::note[出典とライセンス]
+このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[More Game State](https://catlikecoding.com/unity/tutorials/object-management/more-game-state/)」を日本語に翻案し、Unity 6 向けに更新したものです。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点は日本語への翻案、Unity 6 と Input System 対応、確認問題、読み込み時の検証と `IDisposable` による安全な解放の追加です。このページも CC BY-NC-SA 4.0 で提供します。
+:::
+
+前の回では形の位置とレベル番号を保存できました。けれど読み込み直してからもう一度形を作ると、保存前とは違う形が出てきます。回転している仕掛けがあれば、その角度も元へ戻ってしまいます。今回は、乱数の続きやレベル内の仕掛け、生成速度まで含めてゲームの状態を丸ごと保存します。
+
+## 乱数の続きを保存する
+
+Unity の `Random` が出す数は、計算式で作られた疑似乱数です。今の計算がどこまで進んでいるかを表すのが乱数の状態であり、`Random.State` 型として `Random.state` から読み書きできます。
+
+`Random.State` の中身は非公開の四つの整数なので、直接ファイルへは書けません。代わりに `JsonUtility.ToJson` で名前と数の組を波かっこで並べた文字列（JSON）へ変えてから書き込み、読むときは `JsonUtility.FromJson<Random.State>` で元の値へ戻します。
+
+```csharp
+public void Write(Random.State value) => writer.Write(JsonUtility.ToJson(value));
+```
+
+保存形式を 3 版へ上げ、個数のすぐ後ろに乱数の状態を書きます。読み込み後は同じ乱数の続きから進むため、保存後に作った形と、読み込み後に作った形が完全に一致します。
+
+### 新しいゲームごとに乱数を切り離す
+
+前のゲームを読み込んだあと、新しいゲームを始めたときに同じ並びが出てしまうと不自然です。そこで `Game` はゲーム全体用の `mainRandomState` を別に覚えます。
+
+`BeginNewGame` では、まず `mainRandomState` から新しい種を作り、それを `Random.InitState` へ渡します。さらに現在時刻 `Time.unscaledTime` を排他的論理和（`^`）で混ぜ、毎回違う流れにします。
+
+読み込み時に毎回新しい乱数へ振り直したい場面もあります。Inspector に `Reseed On Load` のチェックを用意し、オンのときは保存した乱数の状態を適用せず、新しい種で続けるようにします。
+
+## 読み込みが終わるまでデータを保つ
+
+今回の仕組みでは、`Game` にあった `Game.Instance` をやめ、代わりにレベル側に `GameLevel.Current` を置きます。`GameLevel` が有効になると自分自身を登録し、`Game` は `GameLevel.Current.SpawnPoint` で位置をもらいます。
+
+さらに `GameLevel` を `PersistableObject` の継承先にし、レベル自身の状態も保存できるようにします。保存の並びは次のようになります。
+
+```text
+-3 → 個数 → 乱数の状態 → 生成速度・進み具合 → 回収速度・進み具合 → レベル番号 → レベルの状態 → 各形の情報
+```
+
+ここで問題が起きます。レベルの状態は、そのレベルシーンを読み込み終えてからでないと復元できません。けれど前の回のように `using` の中でファイルを直接開いていると、コルーチンがシーンの読み込みを待つ間にファイルが閉じてしまいます。
+
+そこで `PersistentStorage` は、まず `File.ReadAllBytes` でファイル全体をバイト配列へ読み込み、すぐにファイルを閉じます。その配列を `MemoryStream` で包んで `BinaryReader` へ渡すのが、メモリへ写す読み込みです。これならシーンの読み込みを待ったあとでも続きを読めます。読み終えたら `finally` で `Dispose` を呼び、確実に片付けます。
+
+## レベルの順番と回転を保存する
+
+レベルの状態の例として、二つの仕組みを足します。一つ目は、`CompositeSpawnZone` に順番どおり切り替える `sequential` オプションを足すことです。次に使う番号 `nextSequentialIndex` を覚え、末尾まで行ったら 0 へ戻します。
+
+`SpawnZone` を `PersistableObject` から継承させ、`CompositeSpawnZone` の `Save` と `Load` で `nextSequentialIndex` を読み書きします。
+
+二つ目は、一定速度で回り続ける `RotatingObject` です。`PersistableObject` を継承しているため、位置・回転・拡大縮小がそのまま保存と復元の対象になります。
+
+```csharp
+public sealed class RotatingObject : PersistableObject
+{
+    [SerializeField] private Vector3 angularVelocity;
+
+    public void Step(float deltaTime) => transform.Rotate(angularVelocity * deltaTime);
+
+    private void FixedUpdate() => Step(Time.deltaTime);
+}
+```
+
+どの物を保存するかは、`GameLevel` の `Persistent Objects` 配列へ登録します。配列へ登録した順番で保存し、読み込み時も同じ順番で戻します。あとから末尾へ増やすのは大丈夫ですが、途中の順番を変えると古い保存とずれるため固定にしてください。
+
+1. `Level 3` の `Composite Spawn Zone` で **Sequential** をオンにし、`Game Level` の **Persistent Objects** にその複合ゾーンを登録します。
+2. `Level 4` シーンを新しく作り、Build Profiles の Scene List と `Game` の `Level Scenes` へ追加します。
+3. `Level 4` に `Y Rotator`（`RotatingObject`、Angular Velocity `(0, 90, 0)`）を置き、その子に `X Rotator`（Angular Velocity `(15, 0, 0)`）を置きます。
+4. さらにその子に `Composite Spawn Zone`（Sequential オン）を置き、Z 軸の前後へ離した二つの `SphereSpawnZone` を登録します。
+5. `Game Level` の **Persistent Objects** へ、`Y Rotator`、`X Rotator`、`Composite Spawn Zone` の三つを登録します。
+
+![Game Level の Inspector に Spawn Zone と、三つの要素が入った Persistent Objects の配列が表示されています。](../../../../assets/unity/object-management/06-more-game-state/level-inspector.png)
+
+キーボードの 4 またはゲームパッドのスタートボタンで `Level 4` を開くと、二つの球ゾーンが回転しながら交互に形を出し、二重のらせんのような軌跡を描きます。
+
+![二つの回転する生成ゾーンから交互に出た青とオレンジの形が、空中に二重のらせんを描いています。](../../../../assets/unity/object-management/06-more-game-state/reproducible.png)
+
+## 刻み時間とスライダーをそろえる
+
+形を自動で増やす処理が `Update` にあると、フレームごとの時間差によって、形が出る瞬間がわずかにずれます。回転する仕掛けと組み合わせると、同じ保存を読み込んでも位置がずれてしまいます。
+
+そこで、自動生成・自動回収と `RotatingObject` の回転をどちらも `FixedUpdate` へ移します。固定の時間刻み（標準は 0.02 秒）で進むため、読み込み後の軌跡まで一致します。
+
+さらに、生成速度・生成の進み具合・回収速度・回収の進み具合の四つの小数も保存へ加えます。新しいゲームを始めるとき（N キーまたは右ショルダー）は現在のレベルを読み込み直し、回転角や順番も初期状態へ戻します。
+
+読み込みで速度が変わったときは、画面のスライダーのつまみも動かします。`Game` の `Creation Speed Slider` と `Destruction Speed Slider` へ Canvas のスライダーを結び付けておくと、読み込みやリセットのたびに見た目も自動でそろいます。
+
+![左上に生成速度 6.5 と回収速度 2.0 を示すスライダーが表示され、背景に回転ゾーンから出た形の軌跡が見えています。](../../../../assets/unity/object-management/06-more-game-state/speed-sliders.png)
+
+**問い**　第4回の 2 版の保存ファイルを今回のコードで読み込むと、乱数の状態や速度はどう扱われるでしょうか。`reader.Version >= 3` の条件を見て確かめます。
+
+:::note[Unity 6 での変更]
+Level 4 の切り替えは、この回専用の `ObjectInput` にキーボードの 4 とゲームパッドのスタートボタン（`startButton`）を足しました。また、`GameDataReader` は `IDisposable` を実装し、`LoadGameState` コルーチンの `finally` で `MemoryStream` を確実に解放します。ファイル先頭やレベル番号の検証を `BeginNewGame` の前に行い、壊れたファイルや未来の版を読んでも現在の場面を消さないようにしています。
+:::
+
+## 完成版コード
+
+この回では第4回の `ShapeFactory` と第2回の `Shape` をそのまま使えます。保存の読み書き・生成ゾーン・レベル・ゲームの十二個のファイルを `06-more-game-state/Scripts` に置きます。
+
+<Code code={objectInputCode} lang="csharp" title="Assets/ObjectManagement/06-more-game-state/Scripts/ObjectInput.cs" />
+
+<Code code={gameDataWriterCode} lang="csharp" title="Assets/ObjectManagement/06-more-game-state/Scripts/GameDataWriter.cs" />
+
+<Code code={gameDataReaderCode} lang="csharp" title="Assets/ObjectManagement/06-more-game-state/Scripts/GameDataReader.cs" />
+
+<Code code={persistableObjectCode} lang="csharp" title="Assets/ObjectManagement/06-more-game-state/Scripts/PersistableObject.cs" />
+
+<Code code={persistentStorageCode} lang="csharp" title="Assets/ObjectManagement/06-more-game-state/Scripts/PersistentStorage.cs" />
+
+<Code code={spawnZoneCode} lang="csharp" title="Assets/ObjectManagement/06-more-game-state/Scripts/SpawnZone.cs" />
+
+<Code code={sphereSpawnZoneCode} lang="csharp" title="Assets/ObjectManagement/06-more-game-state/Scripts/SphereSpawnZone.cs" />
+
+<Code code={cubeSpawnZoneCode} lang="csharp" title="Assets/ObjectManagement/06-more-game-state/Scripts/CubeSpawnZone.cs" />
+
+<Code code={compositeSpawnZoneCode} lang="csharp" title="Assets/ObjectManagement/06-more-game-state/Scripts/CompositeSpawnZone.cs" />
+
+<Code code={rotatingObjectCode} lang="csharp" title="Assets/ObjectManagement/06-more-game-state/Scripts/RotatingObject.cs" />
+
+<Code code={gameLevelCode} lang="csharp" title="Assets/ObjectManagement/06-more-game-state/Scripts/GameLevel.cs" />
+
+<Code code={gameCode} lang="csharp" title="Assets/ObjectManagement/06-more-game-state/Scripts/Game.cs" />
+
+## 確認してみよう（課題）
+
+### 課題 1　保存した続きが同じになるか比べる
+
+`Level 4` で生成速度を 4 くらいにして S で保存します。そのまま数秒待ってから L で読み込み、`Reseed On Load` がオフのときとオンのときで、新しく現れる形の並びを見比べてください。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+オフのときは乱数の状態・回転角・進み具合・速度がすべて戻るため、読み込み直後から同じ軌跡に同じ形が出ます。オンのときは回転角と速度は戻りますが、乱数だけ新しく振り直されるため、軌跡の上に出る形の種類や色が変わります。
+
+</details>
+
+### 課題 2　リセットでレベルの回転も戻るか確かめる
+
+`Level 4` で回転するゾーンをしばらく動かしたあと、N キー（または右ショルダー）を押してください。形が消えるだけでなく、回転の向きや順番も最初へ戻るか確かめます。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+`RestartLevel` が現在のレベルを一度閉じて読み込み直すため、シーンに保存された初期の回転角と `nextSequentialIndex = 0` へ戻ります。生成速度と回収速度のスライダーも 0 へ戻ります。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-object-management-06-quiz" questions={[
+  { q: "Random.State を保存ファイルへ書くために使っている変換方法はどれですか。", choices: ["JsonUtility.ToJson で文字列にして書く", "Vector4 にキャストして書く", "配列の長さだけを書く"], answer: 0, explain: "Random.State の中身は非公開なので、JsonUtility.ToJson で JSON 文字列へ変えて書き、読むときは FromJson で戻します。" },
+  { q: "PersistentStorage が File.ReadAllBytes と MemoryStream を使う理由はどれですか。", choices: ["ファイルサイズを半分にするため", "シーンの非同期読み込みが終わるまで、ファイルを閉じたままデータを保つため", "ランダムな色を自動で作るため"], answer: 1, explain: "using でファイルを開いたままだとコルーチンが待つ前に閉じてしまいます。メモリへ写しておけば読み込み完了後も続きを読めます。" },
+  { q: "自動生成と RotatingObject の回転を FixedUpdate へ移した理由はどれですか。", choices: ["描画の速さが変わっても、同じ刻み時間で再現できるようにするため", "Inspector に表示するため", "キーボード入力を受け取るため"], answer: 0, explain: "Update の時間差はフレームごとに揺れます。一定刻みの FixedUpdate にそろえると、読み込み後も同じタイミングで形が出ます。" },
+  { q: "GameLevel の Persistent Objects 配列を編集するときの注意点はどれですか。", choices: ["毎回名前順に並べ替える", "すでに入れた項目の順番をあとから変えない", "1 個しか入れられない"], answer: 1, explain: "保存と読み込みは配列の順番で行います。途中の順番を変えると古い保存を別の物へ読み込んでしまうため、追加は末尾にします。" }
+]} />
+
+## まとめ
+
+<Summary>
+
+- `Random.state` を JSON 文字列で保存すると、読み込み後も同じ並びで形を再現できます。
+- `File.ReadAllBytes` と `MemoryStream` でデータをメモリへ写し、レベル読み込み後に続きを復元します。
+- `GameLevel.Current` がレベルの入り口となり、`Persistent Objects` に登録した順番や回転角を保存します。
+- 自動生成と回転を `FixedUpdate` にそろえ、速度と進み具合、スライダー表示まで一緒に復元します。
+
+</Summary>
+
+次は [形ごとに動きと色を設定する](../07-configuring-shapes/) へ進み、形を回転・移動させて、ゾーンごとの設定と Inspector の見た目を整えます。

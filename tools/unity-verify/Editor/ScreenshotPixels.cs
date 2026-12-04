@@ -28,8 +28,16 @@ namespace UnityVerify
             internal uint ColorsUsed, ColorsImportant;
         }
 
+        private delegate bool EnumWindowsProc(IntPtr window, IntPtr param);
+
         [DllImport("user32.dll")]
         private static extern IntPtr GetForegroundWindow();
+
+        [DllImport("user32.dll")]
+        private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr param);
+
+        [DllImport("user32.dll")]
+        private static extern bool IsWindowVisible(IntPtr window);
 
         [DllImport("user32.dll")]
         private static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
@@ -61,13 +69,11 @@ namespace UnityVerify
 
         internal static bool TrySave(EditorWindow window, int width, int height, string file)
         {
-            var handle = GetForegroundWindow();
-            GetWindowThreadProcessId(handle, out var processId);
-            var title = new StringBuilder(128);
-            GetWindowText(handle, title, title.Capacity);
             using var process = Process.GetCurrentProcess();
-            if (processId != process.Id || title.ToString() != window.titleContent.text)
-                throw new InvalidOperationException($"Bring the {window.titleContent.text} capture window to the foreground.");
+            var expectedTitle = window.titleContent.text;
+            var handle = FindWindowHandle((uint)process.Id, expectedTitle);
+            if (handle == IntPtr.Zero)
+                throw new InvalidOperationException($"Could not find the {expectedTitle} capture window.");
             if (!GetClientRect(handle, out var bounds))
                 throw new InvalidOperationException("Could not locate the Unity capture window.");
 
@@ -87,6 +93,31 @@ namespace UnityVerify
                 Object.DestroyImmediate(texture);
             }
             return true;
+        }
+
+        private static IntPtr FindWindowHandle(uint expectedProcessId, string expectedTitle)
+        {
+            bool Matches(IntPtr candidate)
+            {
+                if (candidate == IntPtr.Zero || !IsWindowVisible(candidate)) return false;
+                GetWindowThreadProcessId(candidate, out var pid);
+                if (pid != expectedProcessId) return false;
+                var buffer = new StringBuilder(128);
+                GetWindowText(candidate, buffer, buffer.Capacity);
+                return buffer.ToString() == expectedTitle;
+            }
+
+            var foreground = GetForegroundWindow();
+            if (Matches(foreground)) return foreground;
+
+            var found = IntPtr.Zero;
+            EnumWindows((candidate, _) =>
+            {
+                if (!Matches(candidate)) return true;
+                found = candidate;
+                return false;
+            }, IntPtr.Zero);
+            return found;
         }
 
         private static Color32[] ReadWindow(IntPtr window, int width, int height)

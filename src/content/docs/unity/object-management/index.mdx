@@ -1,6 +1,6 @@
 ---
 title: Object Management シリーズ（概要）
-description: Catlike Coding の Object Management 第1〜4回を日本語に翻案し、Unity 6 で物の生成・保存・使い回し・シーンの切り替えを学びます。
+description: Catlike Coding の Object Management 第1〜8回を日本語に翻案し、Unity 6 で物の生成・保存・使い回し・シーンの切り替え・生成ゾーン・状態保存・動きの設定・複数工場を学びます。
 tldr:
   - '🎯 作った物を保存し、あとで戻せる!'
   - '💡 物を作る仕事と保存する仕事を分ける'
@@ -16,12 +16,12 @@ references:
 ---
 
 :::note[出典とライセンス]
-このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Object Management](https://catlikecoding.com/unity/tutorials/object-management/)」をもとに、日本語で構成した概要です。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点は日本語への翻案、第1〜4回の案内、Unity 6 対応です。このページも CC BY-NC-SA 4.0 で提供します。
+このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Object Management](https://catlikecoding.com/unity/tutorials/object-management/)」をもとに、日本語で構成した概要です。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点は日本語への翻案、第1〜8回の案内、Unity 6 対応です。このページも CC BY-NC-SA 4.0 で提供します。
 :::
 
 Object Management は、遊んでいる間に作った物を管理するシリーズです。机に並べた積み木を写真に残すように、物の位置や形をファイルへ記録します。ゲームを終了しても、その記録から同じ並びへ戻せます。
 
-形と色を増やしたあと、使い終えた物を取り置きして、もう一度使います。最後に、ゲーム全体で使う物と、レベルごとに変わる物を別々のシーンへ分けます。今回は原文の全12回のうち、最初の4回を扱います。
+形と色を増やしたあと、使い終えた物を取り置きして、もう一度使います。続いて、ゲーム全体で使う物とレベルごとに変わる物を別々のシーンへ分け、生成ゾーン、乱数やレベルの状態保存、形ごとの動きと色の設定、複合シェイプと複数の工場へと広げます。現在は原文の全12回のうち、第1〜8回を公開しています。
 
 ## 進め方
 
@@ -43,6 +43,10 @@ Object Management は、遊んでいる間に作った物を管理するシリ�
 | [02 形と色を増やす](./02-object-variety/) | 立方体・球・カプセル | 工場から形を作り、種類と色を記録します。古い保存も読みます。 |
 | [03 物を使い回す](./03-reusing-objects/) | 増やしたり減らしたりする形 | 時間に合わせて生成と回収を進め、取り置きした形を再利用します。 |
 | [04 複数のシーンを使う](./04-multiple-scenes/) | 光の異なる二つのレベル | シーンを重ねて読み込み、切り替えを待ち、保存したレベルへ戻ります。 |
+| [05 生成ゾーンを作る](./05-spawn-zones/) | 球・箱・複合の生成範囲 | 生成場所を部品に分け、Gizmos で確かめ、レベルごとに差し替えます。 |
+| [06 ゲームの状態をもっと保存する](./06-more-game-state/) | 回転する仕掛けと再現できる軌跡 | 乱数の続き、順番や回転角、速度とスライダーまで丸ごと保存して再現します。 |
+| [07 形ごとに動きと色を設定する](./07-configuring-shapes/) | 向きや色の異なる形の流れ | 一括更新で形を動かし、ゾーン別の設定と 1 行の Inspector 表示を作ります。 |
+| [08 複数の工場と複合シェイプ](./08-more-factories/) | 多色の複合シェイプと二つの工場 | 部品ごとの色と工場番号を保存し、複数の工場で安全に回収します。 |
 
 ## 前提
 

@@ -1,0 +1,219 @@
+---
+title: 形ごとに動きと色を設定する
+description: すべての形をまとめて回転・移動させ、生成ゾーンごとに向き・速さ・大きさ・色の範囲を設定し、Inspector の表示を1行に整えます。
+tldr:
+  - '🎯 ゾーンごとに違う動きと色の形を出せる!'
+  - '💡 大量の形の更新は Game の1ループへまとめる'
+  - '⚠️ Editor スクリプトは専用フォルダーへ分ける'
+sidebar:
+  order: 9
+module:
+  minutes: 90
+  level: 中級
+  objectives:
+    - 形に回転速度と移動速度を持たせ、一括更新で動かせる
+    - 速度を含めた 4 版の保存形式を扱い、古い保存も読める
+    - 生成ゾーンごとに動きの向き・速さ・大きさ・色の範囲を設定できる
+    - PropertyDrawer と独自属性で Inspector の入力欄を1行とスライダーに整えられる
+  prerequisites:
+    - ゲームの状態をもっと保存する
+references:
+  - title: "Catlike Coding(原文): Configuring Shapes"
+    url: https://catlikecoding.com/unity/tutorials/object-management/configuring-shapes/
+  - title: "Unity: PropertyDrawer"
+    url: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/PropertyDrawer.html
+  - title: "Unity: EditorGUI.MinMaxSlider"
+    url: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/EditorGUI.MinMaxSlider.html
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary } from '../../../../components';
+import floatRangeCode from '../../../../../unity/Assets/ObjectManagement/07-configuring-shapes/Scripts/FloatRange.cs?raw';
+import floatRangeSliderAttributeCode from '../../../../../unity/Assets/ObjectManagement/07-configuring-shapes/Scripts/FloatRangeSliderAttribute.cs?raw';
+import colorRangeHSVCode from '../../../../../unity/Assets/ObjectManagement/07-configuring-shapes/Scripts/ColorRangeHSV.cs?raw';
+import shapeCode from '../../../../../unity/Assets/ObjectManagement/07-configuring-shapes/Scripts/Shape.cs?raw';
+import shapeFactoryCode from '../../../../../unity/Assets/ObjectManagement/07-configuring-shapes/Scripts/ShapeFactory.cs?raw';
+import spawnZoneCode from '../../../../../unity/Assets/ObjectManagement/07-configuring-shapes/Scripts/SpawnZone.cs?raw';
+import sphereSpawnZoneCode from '../../../../../unity/Assets/ObjectManagement/07-configuring-shapes/Scripts/SphereSpawnZone.cs?raw';
+import cubeSpawnZoneCode from '../../../../../unity/Assets/ObjectManagement/07-configuring-shapes/Scripts/CubeSpawnZone.cs?raw';
+import compositeSpawnZoneCode from '../../../../../unity/Assets/ObjectManagement/07-configuring-shapes/Scripts/CompositeSpawnZone.cs?raw';
+import gameLevelCode from '../../../../../unity/Assets/ObjectManagement/07-configuring-shapes/Scripts/GameLevel.cs?raw';
+import gameCode from '../../../../../unity/Assets/ObjectManagement/07-configuring-shapes/Scripts/Game.cs?raw';
+import floatRangeDrawerCode from '../../../../../unity/Assets/ObjectManagement/07-configuring-shapes/Editor/FloatRangeDrawer.cs?raw';
+import floatRangeSliderDrawerCode from '../../../../../unity/Assets/ObjectManagement/07-configuring-shapes/Editor/FloatRangeSliderDrawer.cs?raw';
+
+:::note[出典とライセンス]
+このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Configuring Shapes](https://catlikecoding.com/unity/tutorials/object-management/configuring-shapes/)」を日本語に翻案し、Unity 6 向けに更新したものです。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点は日本語への翻案、Unity 6（URP・asmdef による Editor 分離）対応、確認問題、`SpawnConfiguration` の初期値設定です。このページも CC BY-NC-SA 4.0 で提供します。
+:::
+
+これまでの形は、生まれた場所にずっと止まったままでした。今回は形に回転と移動を足し、さらに「青い形を上に吹き上げるゾーン」「暖色を四方へ広げるゾーン」のように、ゾーンごとの個性を Inspector から細かく設定できるようにします。
+
+## 形を回して動かす
+
+形が自分で回るようにするため、`Shape` に回転速度 `AngularVelocity` と移動速度 `Velocity` の二つのプロパティを足します。
+
+ここで性能の工夫をします。千個の形それぞれに `FixedUpdate` を書くと、Unity が千回別々に呼び出し処理を行うため負担が増えます。`Game` はすでに使用中の形を一覧で持っているため、`Shape` 側には普通のメソッド `GameUpdate` を作り、`Game` の `FixedUpdate` からループでまとめて呼びます。これが一括更新です。
+
+```csharp
+public void GameUpdate(float deltaTime)
+{
+    transform.Rotate(AngularVelocity * deltaTime);
+    transform.localPosition += Velocity * deltaTime;
+}
+```
+
+`Game` は `FixedUpdate` の先頭ですべての形を更新したあと、生成と回収を進めます。
+
+### 4 版の保存形式へ広げる
+
+形が動くようになると、回転速度と移動速度も保存しなければ、読み込み後に動きが止まったり使い回した前の速度が残ったりします。保存形式を 4 版へ上げ、色の後ろに `AngularVelocity` と `Velocity` を書き出します。
+
+```text
+各形: 形番号 → 材質番号 → 位置・回転・大きさ → 色 → 回転速度 → 移動速度
+```
+
+3 版以前の古い保存を読むときは、回転速度と移動速度に `Vector3.zero` を入れます。これにより前の回までに保存したファイルもそのまま読み込めます。
+
+## ゾーンごとに動きと色を設定する
+
+形の初期設定（位置・回転・大きさ・色・回転速度・移動速度）を `Game` から `SpawnZone` の `ConfigureSpawn` へ移します。`GameLevel` は `SpawnPoint` の代わりに `ConfigureSpawn` を中継します。
+
+これにより、各ゾーンが自分の向きや設定に合わせて形を仕立てられるようになります。設定項目は構造体 `SpawnConfiguration`（生成設定）へまとめます。
+
+- **Movement Direction**（動く向き）: ゾーンの前方 `Forward`、上向き `Upward`、中心から外側へ広がる `Outward`、ランダムな向き `Random` の四つを `enum` で選べます。
+- **Speed / Angular Speed / Scale**: 最小値と最大値を組にした構造体 `FloatRange` を使い、`RandomValueInRange` で範囲内の乱数を取り出します。
+- **Color**: 色相・彩度・明度の三つの `FloatRange` をまとめた `ColorRangeHSV` で、ゾーンごとに色合いの範囲を決められます。
+
+```csharp
+switch (spawnConfig.movementDirection)
+{
+    case SpawnConfiguration.MovementDirection.Upward:
+        direction = transform.up;
+        break;
+    case SpawnConfiguration.MovementDirection.Outward:
+        direction = (t.localPosition - transform.position).normalized;
+        break;
+    case SpawnConfiguration.MovementDirection.Random:
+        direction = Random.onUnitSphere;
+        break;
+    default:
+        direction = transform.forward;
+        break;
+}
+```
+
+`Outward` では、ゾーンが別の物の子になっている場合もあるため、ワールド座標の `transform.position` を引いて中心から外へ向く矢印を作ります。
+
+![左のゾーンから青い形が上へ昇り、中央から暖色の形が外へ広がり、右から緑の形が斜め前へ進んでいます。](../../../../assets/unity/object-management/07-configuring-shapes/movement-zones.png)
+
+### 複合ゾーンで子の設定を上書きする
+
+`CompositeSpawnZone` にも `SpawnConfiguration` があります。通常は選ばれた子ゾーンの `ConfigureSpawn` を呼びますが、`Override Config` をオンにすると、位置だけ子ゾーンから借りて、動きや色は親の複合ゾーンの設定でそろえられます。
+
+1. `CompositeSpawnZone` に三つの子ゾーンを並べ、**Sequential** と **Override Config** をオンにします。
+2. 親の `Spawn Config` で Movement Direction を **Upward**、Color の Hue を 0.04〜0.14（オレンジ系）に設定します。
+3. 再生すると、三つの場所からすべて同じ暖色の上昇する形が出てきます。
+
+![三つの子ゾーンすべてから、親の複合ゾーンの設定でそろえたオレンジ系の形が上向きに並んでいます。](../../../../assets/unity/object-management/07-configuring-shapes/override-config.png)
+
+## Inspector の表示を1行に整える
+
+`FloatRange` をそのまま Inspector へ出すと、折りたたみ見出し・Min・Max の三行を使ってしまい、設定が縦に長くなります。そこで、表示のしかたを自分で決めるプロパティドロワー（`PropertyDrawer`）を作ります。
+
+エディター専用のコードは `Editor` フォルダーへ置き、実行ファイル（ビルド）へ混ざらないようにします。`PropertyDrawer` を継承し、`[CustomPropertyDrawer(typeof(FloatRange))]` を付けると、すべての `FloatRange` 欄を1行で横に並べて描けます。
+
+描画では `EditorGUI.BeginProperty` と `EditorGUI.EndProperty` で挟み、`EditorGUI.PrefixLabel` で左側のラベル幅を引いた残りを半分ずつ Min と Max に配ります。途中で変えた `indentLevel` と `labelWidth` は最後に元の値へ戻します。
+
+### 色用の最小・最大スライダーを作る
+
+色相・彩度・明度は必ず 0〜1 の間に収まります。Unity 標準の `[Range(0f, 1f)]` は単一の小数にしか使えないため、`PropertyAttribute` を継承した独自の属性 `FloatRangeSliderAttribute` を作ります。
+
+```csharp
+[FloatRangeSlider(0f, 1f)]
+public FloatRange hue, saturation, value;
+```
+
+さらに `[CustomPropertyDrawer(typeof(FloatRangeSliderAttribute))]` を付けた `FloatRangeSliderDrawer` を作ります。左と右に数値入力欄を置き、中央に `EditorGUI.MinMaxSlider` を描きます。スライダーは二つの値を書き換えるため、`ref minValue, ref maxValue` と参照渡しにします。手入力で上限・下限をはみ出さないよう、最後にも範囲内へ収めます。
+
+![Sphere Spawn Zone の Inspector で、Speed・Angular Speed・Scale が1行に並び、Color の Hue・Saturation・Value が数値欄付きの最小・最大スライダーで表示されています。](../../../../assets/unity/object-management/07-configuring-shapes/spawn-config.png)
+
+**問い**　`FloatRange` には `FloatRangeDrawer` があり、色の欄にはさらに `[FloatRangeSlider(0f, 1f)]` も付いています。両方が当てはまるとき Unity はどちらの描画を使うでしょうか。属性向けと型向けの優先順位を確かめます。
+
+:::note[Unity 6 での変更]
+このシリーズでは `Assets/ObjectManagement/CSharpLearn.ObjectManagement.asmdef` でアセンブリを分けているため、`07-configuring-shapes/Editor/` にも Editor 専用のアセンブリ定義（`CSharpLearn.ObjectManagement.Editor.asmdef`、`includePlatforms: ["Editor"]`）を置いています。これにより `UnityEditor` を使う描画クラスがビルドに混ざりません。また、Unity 6 の Inspector は UI Toolkit ベースになりましたが、`PropertyDrawer.OnGUI` はそのまま動作します。新しく置いたゾーンで大きさが 0 にならないよう、`SpawnConfiguration` には初期値を入れています。
+:::
+
+## 完成版コード
+
+この回では第6回の保存の仕組み（`GameDataWriter`、`GameDataReader`、`PersistableObject`、`PersistentStorage`、`ObjectInput`）を引き継ぎます。下の十一ファイルを `07-configuring-shapes/Scripts` に、後ろの二ファイルを `07-configuring-shapes/Editor` に置きます。
+
+<Code code={floatRangeCode} lang="csharp" title="Assets/ObjectManagement/07-configuring-shapes/Scripts/FloatRange.cs" />
+
+<Code code={floatRangeSliderAttributeCode} lang="csharp" title="Assets/ObjectManagement/07-configuring-shapes/Scripts/FloatRangeSliderAttribute.cs" />
+
+<Code code={colorRangeHSVCode} lang="csharp" title="Assets/ObjectManagement/07-configuring-shapes/Scripts/ColorRangeHSV.cs" />
+
+<Code code={shapeCode} lang="csharp" title="Assets/ObjectManagement/07-configuring-shapes/Scripts/Shape.cs" />
+
+<Code code={shapeFactoryCode} lang="csharp" title="Assets/ObjectManagement/07-configuring-shapes/Scripts/ShapeFactory.cs" />
+
+<Code code={spawnZoneCode} lang="csharp" title="Assets/ObjectManagement/07-configuring-shapes/Scripts/SpawnZone.cs" />
+
+<Code code={sphereSpawnZoneCode} lang="csharp" title="Assets/ObjectManagement/07-configuring-shapes/Scripts/SphereSpawnZone.cs" />
+
+<Code code={cubeSpawnZoneCode} lang="csharp" title="Assets/ObjectManagement/07-configuring-shapes/Scripts/CubeSpawnZone.cs" />
+
+<Code code={compositeSpawnZoneCode} lang="csharp" title="Assets/ObjectManagement/07-configuring-shapes/Scripts/CompositeSpawnZone.cs" />
+
+<Code code={gameLevelCode} lang="csharp" title="Assets/ObjectManagement/07-configuring-shapes/Scripts/GameLevel.cs" />
+
+<Code code={gameCode} lang="csharp" title="Assets/ObjectManagement/07-configuring-shapes/Scripts/Game.cs" />
+
+<Code code={floatRangeDrawerCode} lang="csharp" title="Assets/ObjectManagement/07-configuring-shapes/Editor/FloatRangeDrawer.cs" />
+
+<Code code={floatRangeSliderDrawerCode} lang="csharp" title="Assets/ObjectManagement/07-configuring-shapes/Editor/FloatRangeSliderDrawer.cs" />
+
+## 確認してみよう（課題）
+
+### 課題 1　Outward と Forward の違いを比べる
+
+`SphereSpawnZone` の Surface Only をオンにし、Movement Direction を **Forward** と **Outward** で切り替えて形を出してください。ゾーンを Y 軸で 90 度回したとき、どちらがどう変わるかも確かめます。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+**Forward** はゾーンの青い矢印（`transform.forward`）の向きへ全部の形がそろって進みます。ゾーンを 90 度回すと進む向きも 90 度変わります。**Outward** は生まれた位置からゾーン中心を引いた向きへ広がるため、球面から四方へ花火のように散らばります。
+
+</details>
+
+### 課題 2　動きを途中で保存して戻す
+
+速度を付けた形がいくつか飛んでいる途中で S を押し、数秒後に L で読み込み直してください。位置だけでなく回転速度と移動速度も同じ向き・速さで再開するか確かめます。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+4 版の保存では各形の `AngularVelocity` と `Velocity` も記録します。読み込み後は `Game.FixedUpdate` が同じ速度で `GameUpdate` を呼び続けるため、保存した瞬間の飛ぶ方向と回転がそのまま再現されます。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-object-management-07-quiz" questions={[
+  { q: "Shape ごとに FixedUpdate を書かず、Game から GameUpdate をループで呼ぶ理由はどれですか。", choices: ["Shape は MonoBehaviour ではないため", "大量の形を Unity が個別に呼ぶ負担を減らせるため", "transform.Rotate が FixedUpdate で使えないため"], answer: 1, explain: "Unity の特別なイベントメソッドを多数の物体で呼ぶと管理の負担が増えます。一覧を持つ Game からまとめて呼ぶと軽くなります。" },
+  { q: "CompositeSpawnZone で Override Config をオンにするとどうなりますか。", choices: ["子ゾーンの位置を使わず必ず原点から出す", "位置は子ゾーンから得て、向きや色の設定は親の複合ゾーンを使う", "すべての子の保存を止める"], answer: 1, explain: "Override Config がオンのときは base.ConfigureSpawn を呼ぶため、SpawnPoint は子から選びつつ、設定は親の spawnConfig を使います。" },
+  { q: "FloatRangeDrawer を Editor フォルダーへ置く理由はどれですか。", choices: ["実行用ビルドへ UnityEditor 依存のコードを混ぜないため", "実行速度を2倍にするため", "Prefab へアタッチできるようにするため"], answer: 0, explain: "UnityEditor 名前空間はエディター専用です。Editor フォルダーと Editor 用 asmdef へ分けることで、ビルド時のエラーを防ぎます。" },
+  { q: "3 版以前の古い保存ファイルを 4 版のコードで読んだとき、形の速度はどうなりますか。", choices: ["読み込みエラーで中止される", "ランダムな速度が割り当てられる", "回転速度も移動速度も Vector3.zero になる"], answer: 2, explain: "Version >= 4 のときだけ速度を読み、それより古い版では Vector3.zero を入れます。これにより古い保存との互換性を保てます。" }
+]} />
+
+## まとめ
+
+<Summary>
+
+- `Shape` に `AngularVelocity` と `Velocity` を加え、`Game` から `GameUpdate` をまとめて呼んで動かします。
+- 4 版の保存形式に回転速度と移動速度を加え、3 版以前の保存は速度 0 として読み込みます。
+- `SpawnConfiguration`・`FloatRange`・`ColorRangeHSV` で、ゾーンごとの向き・速さ・大きさ・色の範囲を設定できます。
+- `PropertyDrawer` と `PropertyAttribute` を使うと、Inspector の範囲入力を1行やスライダーに整えられます。
+
+</Summary>
+
+次は [複数の工場と複合シェイプ](../08-more-factories/) へ進み、複数のパーツを組み合わせた形と、工場ごとの使い分け・回収・保存を作ります。

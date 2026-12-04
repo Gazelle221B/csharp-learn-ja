@@ -168,6 +168,10 @@ export const knowledgeMap = [
       { id: 'object-variety', label: '形と色を増やす', term: '工場から形を作る', pages: ['unity/object-management/02-object-variety'] },
       { id: 'reusing-objects', label: '物を使い回す', term: '使い終えた形をプールに戻す', pages: ['unity/object-management/03-reusing-objects'] },
       { id: 'multiple-scenes', label: '複数のシーンを使う', term: 'シーンを重ねて読み込む', pages: ['unity/object-management/04-multiple-scenes'] },
+      { id: 'spawn-zones', label: '生成ゾーンを作る', term: '球・箱・複合の生成ゾーン', pages: ['unity/object-management/05-spawn-zones'] },
+      { id: 'more-game-state', label: 'ゲームの状態をもっと保存する', term: '乱数・レベル状態・固定刻み', pages: ['unity/object-management/06-more-game-state'] },
+      { id: 'configuring-shapes', label: '形ごとに動きと色を設定する', term: '一括更新・生成設定・PropertyDrawer', pages: ['unity/object-management/07-configuring-shapes'] },
+      { id: 'more-factories', label: '複数の工場と複合シェイプ', term: '複数色の形と工場番号の保存', pages: ['unity/object-management/08-more-factories'] },
     ],
   },
   {

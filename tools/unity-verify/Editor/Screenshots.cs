@@ -104,7 +104,8 @@ namespace UnityVerify
             EditorSettings.enterPlayModeOptions = EnterPlayModeOptions.DisableDomainReload;
             var shots = ScreenshotEarlyLessons.Plan().Concat(ScreenshotPerformanceLesson.Plan())
                 .Concat(ScreenshotLaterLessons.Plan()).Concat(ScreenshotMovementLessons.Plan())
-                .Concat(ScreenshotObjectManagementLessons.Plan());
+                .Concat(ScreenshotObjectManagementLessons.Plan())
+                .Concat(ScreenshotObjectManagementMoreLessons.Plan());
             var written = new List<string>();
             foreach (var shot in shots)
             {

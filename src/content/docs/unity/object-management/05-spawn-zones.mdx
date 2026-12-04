@@ -1,0 +1,213 @@
+---
+title: 生成ゾーンを作る
+description: 形を出す範囲を球・箱・複合の生成ゾーンに分け、レベルごとに違う形へ並べて表示します。
+tldr:
+  - '🎯 レベルごとに形が出る範囲を自由に変えられる!'
+  - '💡 別シーンの物はゲームの入り口経由でつなぐ'
+  - '⚠️ シーンをまたぐ参照は保存すると切れる'
+sidebar:
+  order: 7
+module:
+  minutes: 75
+  level: 中級
+  objectives:
+    - 球や箱の生成ゾーンで形が出る位置と広がりを変えられる
+    - Gizmos を使って Scene ビューで生成範囲を確かめられる
+    - 別シーンにある生成ゾーンを GameLevel からゲームへつなげる
+    - 複数の生成ゾーンをまとめて複雑な範囲を作れる
+  prerequisites:
+    - 複数のシーンを使う
+references:
+  - title: "Catlike Coding(原文): Spawn Zones"
+    url: https://catlikecoding.com/unity/tutorials/object-management/spawn-zones/
+  - title: "Unity: Transform.TransformPoint"
+    url: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Transform.TransformPoint.html
+  - title: "Unity: Gizmos"
+    url: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Gizmos.html
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary } from '../../../../components';
+import objectInputCode from '../../../../../unity/Assets/ObjectManagement/05-spawn-zones/Scripts/ObjectInput.cs?raw';
+import spawnZoneCode from '../../../../../unity/Assets/ObjectManagement/05-spawn-zones/Scripts/SpawnZone.cs?raw';
+import sphereSpawnZoneCode from '../../../../../unity/Assets/ObjectManagement/05-spawn-zones/Scripts/SphereSpawnZone.cs?raw';
+import cubeSpawnZoneCode from '../../../../../unity/Assets/ObjectManagement/05-spawn-zones/Scripts/CubeSpawnZone.cs?raw';
+import compositeSpawnZoneCode from '../../../../../unity/Assets/ObjectManagement/05-spawn-zones/Scripts/CompositeSpawnZone.cs?raw';
+import gameLevelCode from '../../../../../unity/Assets/ObjectManagement/05-spawn-zones/Scripts/GameLevel.cs?raw';
+import gameCode from '../../../../../unity/Assets/ObjectManagement/05-spawn-zones/Scripts/Game.cs?raw';
+
+:::note[出典とライセンス]
+このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Spawn Zones](https://catlikecoding.com/unity/tutorials/object-management/spawn-zones/)」を日本語に翻案し、Unity 6 向けに更新したものです。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点は日本語への翻案、Unity 6 と Input System 対応、確認問題、読み込み時の安全確認の追加です。このページも CC BY-NC-SA 4.0 で提供します。
+:::
+
+これまでのレベルは、光の向きこそ違っても、形が出る場所はいつも原点まわりの球でした。箱やだ円、複数の島に分けて形を出せたら、レベルごとの個性が一気に増します。今回は、形が出る範囲を部品として分け、レベルごとに差し替えられるようにします。
+
+## 生成ゾーンで形を出す場所を決める
+
+生成ゾーンは、形を置く位置を毎回計算して返す部品です。これまで `Game` の中に固定で書いていた「半径5の球の内側」という計算を、別の GameObject へ移します。
+
+形を出す場所を返すだけの共通の土台として、抽象クラス `SpawnZone` を作ります。読み取り専用の `SpawnPoint` プロパティだけを持ち、具体的な計算は継承先のクラスに任せます。
+
+```csharp
+public abstract class SpawnZone : MonoBehaviour
+{
+    public abstract Vector3 SpawnPoint { get; }
+}
+```
+
+### 球の生成ゾーンと変形
+
+最初の種類として、`SpawnZone` を継承した `SphereSpawnZone` を作ります。`Random.insideUnitSphere` は半径1の球の内側、`Random.onUnitSphere` は表面の1点を返します。`surfaceOnly` をオンにすると、中が空洞の輪郭のように形が並びます。
+
+その点へ `transform.TransformPoint` をかけると、ゾーン自身の位置・回転・拡大縮小がそのまま反映されます。たとえば Scale を (4.5, 3.2, 4.5) にして少し傾けると、球ではなく傾いただ円体になります。
+
+Scene ビューで範囲を目で見て調整できるよう、`OnDrawGizmos` で水色の枠線を描きます。`Gizmos.matrix` へ `transform.localToWorldMatrix` を入れると、回転や拡大縮小も線にそろいます。
+
+```csharp
+private void OnDrawGizmos()
+{
+    Gizmos.color = Color.cyan;
+    Gizmos.matrix = transform.localToWorldMatrix;
+    Gizmos.DrawWireSphere(Vector3.zero, 1f);
+}
+```
+
+![少し傾いただ円体の表面に、色とりどりの立方体・球・カプセルが並んでいます。](../../../../assets/unity/object-management/05-spawn-zones/sphere-zone.png)
+
+**問い**　ゾーンの Scale を (10, 2, 5) にしたとき、半径5をコードの中に固定で掛ける必要がなくなるのはなぜでしょうか。`TransformPoint` が拡大縮小も含めて変換する点を考えます。
+
+## シーンをまたいでつなぐ
+
+生成ゾーンをレベルごとに変えるには、ゾーンの GameObject を `Main Scene` ではなく各レベルのシーンに置きます。ここで一つ注意点があります。
+
+Unity では、別のシーンにある GameObject を Inspector で直接つないでも保存できません。どのシーンが開いているかは実行時まで分からないため、保存時に参照が外れてしまいます。
+
+そこで、ゲーム全体に一つだけある `Game` へ外から届く入り口 `Game.Instance` を作ります。このように、一つだけの管理役へどこからでも届く入り口を用意する設計をシングルトン(singleton)と呼びます。
+
+```csharp
+public static Game Instance { get; private set; }
+```
+
+`Awake` と `OnEnable` の両方で `Instance = this` を設定します。再生中にスクリプトを保存して読み直されても、`OnEnable` が再び呼ばれて入り口が復活します。
+
+レベル側には専用の橋渡し役 `GameLevel` を置き、同じレベル内の生成ゾーンを Inspector で設定します。レベルが読み込まれて `Start` が動いたとき、`Game.Instance.SpawnZoneOfLevel` へ自分のゾーンを渡します。
+
+1. `Main Scene` の `Game` をこの回の完成版へ差し替え、Shape Factory と Storage を結び直します。Level Scenes には `Level 1`、`Level 2`、`Level 3` の三つを登録します。
+2. `Level 1` を開き、空の GameObject `Spawn Zone` を作って `SphereSpawnZone` を付けます。Position や Scale を調整し、必要なら Surface Only をオンにします。
+3. 同じ `Level 1` に空の GameObject `Game Level` を作り、`GameLevel` を付けて Spawn Zone 欄へドラッグします。
+
+この分担により、`SpawnZone` は `Game` の存在を知らずに済み、`Game` もレベルの中身をいちいち探さずに済みます。
+
+## 箱の生成ゾーンを作る
+
+球だけでは単調なので、箱の範囲に形を出す `CubeSpawnZone` を作ります。Unity には「単位立方体の内側」を返す標準プロパティがないため、x・y・z をそれぞれ `-0.5f` から `0.5f` の間で選びます。
+
+`surfaceOnly` がオンのときは、三つの軸からランダムに一つ選び、その成分だけを `-0.5f` か `0.5f` へ寄せます。元の値が負なら `-0.5f`、それ以外なら `0.5f` にすると、いちばん近い面の上へ移せます。
+
+```csharp
+if (surfaceOnly)
+{
+    int axis = Random.Range(0, 3);
+    p[axis] = p[axis] < 0f ? -0.5f : 0.5f;
+}
+```
+
+`Vector3` は配列のように `p[0]`・`p[1]`・`p[2]` で x・y・z を読み書きできます。最後に `transform.TransformPoint(p)` で箱の位置・向き・大きさを反映します。Scene ビューの枠線は `Gizmos.DrawWireCube(Vector3.zero, Vector3.one)` で描きます。
+
+`Level 2` にも `CubeSpawnZone` と `Game Level` を置き、Scale を広げて形を出してみてください。表面だけをオンにすると、箱の六つの面がくっきり浮かび上がります。
+
+![箱の表面に沿って色とりどりの形が並び、立方体の輪郭が浮かび上がっています。](../../../../assets/unity/object-management/05-spawn-zones/cube-zone.png)
+
+## 複数のゾーンを一つにまとめる
+
+球と箱を組み合わせたり、離れた複数の島から形を出したりするには、`CompositeSpawnZone`（複合ゾーン）を作ります。`SpawnZone[]` の配列を持ち、`SpawnPoint` が呼ばれたら配列からランダムに一つ選んで、そのゾーンの `SpawnPoint` を返します。
+
+```csharp
+public override Vector3 SpawnPoint
+{
+    get
+    {
+        int index = Random.Range(0, spawnZones.Length);
+        return spawnZones[index].SpawnPoint;
+    }
+}
+```
+
+子のゾーンを複合ゾーンの GameObject の子にしておくと、親を動かしたり回したりするだけで全体をまとめて動かせます。子にせず、同じシーン内の別の場所へ置くこともできます。
+
+1. `Level 2` を別名保存して `Level 3` を作り、Build Profiles の Scene List へ追加します。
+2. `Level 3` に空の GameObject `Composite Spawn Zone` を置き、`CompositeSpawnZone` を付けます。
+3. その子として、中身の詰まった球・表面だけの球・中身の詰まった箱・表面だけの箱の四つを作り、位置を左右にずらします。
+4. 複合ゾーンの Inspector 右上の鍵アイコンを押して表示を固定し、四つの子ゾーンをまとめて `Spawn Zones` 欄へドラッグします。終わったら鍵を外します。
+5. `Game Level` の Spawn Zone 欄へ複合ゾーンを設定します。
+
+キーボードの 3、またはゲームパッドの左ショルダー（LB / L1）で `Level 3` へ切り替えられます。四つのゾーンにまたがって形が現れることを確かめてください。
+
+![中身の詰まった球、表面だけの球、中身の詰まった箱、表面だけの箱の四つが横に並び、それぞれの形に小さな図形が集まっています。](../../../../assets/unity/object-management/05-spawn-zones/composite-zone.png)
+
+:::note[Unity 6 での変更]
+Level 3 の切り替え操作は、この回専用の `ObjectInput` に分けました。キーボードの 3 とゲームパッドの左ショルダーに対応し、1・2 は第4回の入力クラスをそのまま引き継ぎます。前の回のコードは書き換えていません。また、`Game.Awake` でも `Instance` を設定し、レベル切り替え直前に `SpawnZoneOfLevel` を初期化して古い参照が残らないようにしています。
+:::
+
+## 完成版コード
+
+この回では、第4回の `ShapeFactory` と第2回の `Shape`・`PersistentStorage`、第1・3・4回の入力クラスを引き継ぎます。下の七つのファイルを `05-spawn-zones/Scripts` へ追加してください。
+
+<Code code={objectInputCode} lang="csharp" title="Assets/ObjectManagement/05-spawn-zones/Scripts/ObjectInput.cs" />
+
+<Code code={spawnZoneCode} lang="csharp" title="Assets/ObjectManagement/05-spawn-zones/Scripts/SpawnZone.cs" />
+
+<Code code={sphereSpawnZoneCode} lang="csharp" title="Assets/ObjectManagement/05-spawn-zones/Scripts/SphereSpawnZone.cs" />
+
+<Code code={cubeSpawnZoneCode} lang="csharp" title="Assets/ObjectManagement/05-spawn-zones/Scripts/CubeSpawnZone.cs" />
+
+<Code code={compositeSpawnZoneCode} lang="csharp" title="Assets/ObjectManagement/05-spawn-zones/Scripts/CompositeSpawnZone.cs" />
+
+<Code code={gameLevelCode} lang="csharp" title="Assets/ObjectManagement/05-spawn-zones/Scripts/GameLevel.cs" />
+
+<Code code={gameCode} lang="csharp" title="Assets/ObjectManagement/05-spawn-zones/Scripts/Game.cs" />
+
+## 確認してみよう（課題）
+
+### 課題 1　複合ゾーンの中に複合ゾーンを入れる
+
+`CompositeSpawnZone` は `SpawnZone` を継承しています。二つの球ゾーンをまとめた複合ゾーンを、さらに別の複合ゾーンの配列へ入れるとどう動くか試してください。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+`CompositeSpawnZone` 自身も `SpawnZone` なので、そのまま配列へ入れられます。外側の複合ゾーンが内側の複合ゾーンを選ぶと、さらにその子から一つが選ばれます。入れ子にするほど、内側の各ゾーンが選ばれる確率は均等ではなくなる点も観察できます。
+
+</details>
+
+### 課題 2　Level 3 を保存して別のレベルから戻る
+
+Level 3 で形をいくつか作り、S で保存したあと 1 で Level 1 へ移り、L で読み込み直してください。Level 3 の複合ゾーンが再び使われるか、読み込み後に C を押して確かめます。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+保存形式は第4回と同じ2版で、Level 3 の登録番号が記録されます。L で Level 3 を読み込み直すと、そのシーンにある `GameLevel` の `Start` が再び動き、複合ゾーンが `Game.Instance.SpawnZoneOfLevel` へ結び直されます。そのため読み込み後の C でも複合ゾーンの位置に形が出ます。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-object-management-05-quiz" questions={[
+  { q: "別シーンの生成ゾーンを Game に直接 Inspector で結び付けられない理由はどれですか。", choices: ["GameObject は 1 シーンに 1 個しか置けないため", "別のシーンをまたぐ参照は保存できず外れてしまうため", "TransformPoint が別シーンで動かないため"], answer: 1, explain: "Unity はシーンをまたぐ直接参照を保存できません。そのため実行時に GameLevel から Game.Instance へ渡します。" },
+  { q: "CubeSpawnZone で Surface Only がオンのとき、点を面の上へ移す方法はどれですか。", choices: ["三つの軸すべてを 0.5 にする", "三つの軸から一つを選び、符号に合わせて -0.5 か 0.5 にする", "Random.onUnitSphere の値をそのまま使う"], answer: 1, explain: "一つの軸だけを -0.5 か 0.5 にすると立方体の六つの面のどこかに乗ります。三つ全部を 0.5 にすると一つの頂点だけになり、onUnitSphere は球面になります。" },
+  { q: "OnDrawGizmos でゾーンの回転や拡大縮小を枠線へ反映させる設定はどれですか。", choices: ["Gizmos.color = Color.cyan", "Gizmos.matrix = transform.localToWorldMatrix", "SceneManager.SetActiveScene(LevelScene)"], answer: 1, explain: "Gizmos.matrix に localToWorldMatrix を渡すと、その GameObject の位置・回転・拡大縮小が線へ反映されます。" },
+  { q: "Game.Instance を Start だけでなく OnEnable でも設定する理由はどれですか。", choices: ["再生中にスクリプトを読み直したあと、static な参照を戻すため", "毎フレーム位置を更新するため", "保存ファイルの版を 3 に上げるため"], answer: 0, explain: "エディターで再生中に再コンパイルすると static 変数が消えます。再有効化時に呼ばれる OnEnable で入れ直すと動き続けます。" }
+]} />
+
+## まとめ
+
+<Summary>
+
+- 抽象クラス `SpawnZone` で「生成位置を返す」仕事だけを切り出し、球・箱・複合へ広げられます。
+- `TransformPoint` と `Gizmos.matrix` を使うと、位置・回転・拡大縮小が生成結果と枠線の両方にそろいます。
+- 別シーンのゾーンは `GameLevel` から `Game.Instance` へ渡してつなぎます。
+- `CompositeSpawnZone` に複数のゾーンをまとめると、一つのレベルで多彩な配置を作れます。
+
+</Summary>
+
+次は [ゲームの状態をもっと保存する](../06-more-game-state/) へ進み、乱数の続き・レベルの順番・回転する仕掛け・生成速度まで丸ごと保存して再現します。

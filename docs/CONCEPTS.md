@@ -155,7 +155,11 @@
 | [反応する仕掛けを作る](../src/content/docs/unity/movement/10-reactive-environment.mdx) | 場所に入った物を押し上げる、最初の入域と最後の退域を知らせる、UnityEvent で通知の行先をつなぐ、進み具合を時間で進めて往復する、二つの位置の間で床を動かす |
 | [球を転がす](../src/content/docs/unity/movement/11-rolling.mdx) | 速度の差をまとめて制限する、移動距離から球が回る角度を求める、進行方向に合わせて模様をそろえる、床の移動と回転に合わせて球を見せる |
 | [Object Management シリーズ（概要）](../src/content/docs/unity/object-management/index.mdx) | — |
-| [物を保存して戻す](../src/content/docs/unity/object-management/01-persisting-objects.mdx) | ファイルに数を順番に保存する、保存先を決める、物ごとに保存と読み込みを任せる |
+| [物を保存して戻す](../src/content/docs/unity/object-management/01-persisting-objects.mdx) | ファイル入出力・CSV・StreamWriter と文字コード、ファイルに数を順番に保存する、保存先を決める、物ごとに保存と読み込みを任せる |
 | [形と色を増やす](../src/content/docs/unity/object-management/02-object-variety.mdx) | 工場から形を作る、設定を保存する ScriptableObject、形と材質の番号を記録する、保存形式の版を見分ける、形ごとの色を変える |
 | [物を使い回す](../src/content/docs/unity/object-management/03-reusing-objects.mdx) | 使い終えた形をプールに戻す、時間に合わせて生成と回収を進める |
 | [複数のシーンを使う](../src/content/docs/unity/object-management/04-multiple-scenes.mdx) | シーンを重ねて読み込む、シーンの読み込みを待つ、使い回す形を専用のシーンに置く、保存したレベルへ戻る |
+| [生成ゾーンを作る](../src/content/docs/unity/object-management/05-spawn-zones.mdx) | 形を出す範囲を決める生成ゾーン、別のシーンの物をつなぐ入り口、複数のゾーンをまとめる複合ゾーン |
+| [ゲームの状態をもっと保存する](../src/content/docs/unity/object-management/06-more-game-state.mdx) | 乱数の続きを保存して再現する、保存ファイルをメモリへ写して待つ、レベルに置いた物の状態を保存する |
+| [形ごとに動きと色を設定する](../src/content/docs/unity/object-management/07-configuring-shapes.mdx) | 大量の形の更新を一か所にまとめる、ゾーンごとに動きと色の範囲を決める、Inspector の表示を自分で整える |
+| [複数の工場と複合シェイプ](../src/content/docs/unity/object-management/08-more-factories.mdx) | 複数の部品を持つ形と複数色の保存、複数の工場を使い分けて回収する |

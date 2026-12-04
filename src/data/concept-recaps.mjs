@@ -1171,4 +1171,48 @@ export const conceptRecaps = {
     recap: "形の記録と一緒にレベル番号を保存します。そのレベルを読み込んでから、記録した形を戻します。",
     heading: { unity: "保存したレベルへ戻る" },
   },
+  "unity-spawn-zone": {
+    recap: "形を出す範囲を部品として分けます。位置・回転・拡大縮小を変えると、形が現れる範囲もそのまま変わります。",
+    heading: { unity: "生成ゾーンで形を出す場所を決める" },
+  },
+  "unity-singleton-level": {
+    recap: "別シーンの物は直接つなげません。ゲームに一つだけの入り口を用意し、読み込み後にレベルから渡します。",
+    heading: { unity: "シーンをまたいでつなぐ" },
+  },
+  "unity-composite-zone": {
+    recap: "複数の生成ゾーンを配列で持ち、その中から一つを選んで位置を返します。複雑な形の範囲を作れます。",
+    heading: { unity: "複数のゾーンを一つにまとめる" },
+  },
+  "unity-random-state": {
+    recap: "乱数の途中経過を取り出して JSON 文字列で保存します。読み込み後に戻すと、同じ並びで形が出ます。",
+    heading: { unity: "乱数の続きを保存する" },
+  },
+  "unity-buffered-load": {
+    recap: "ファイルを先に配列へ読み込んで閉じ、メモリの流れから順に取り出します。シーン読み込み後も続けられます。",
+    heading: { unity: "読み込みが終わるまでデータを保つ" },
+  },
+  "unity-level-state": {
+    recap: "回転する物や順番に出すゾーンをレベルの一覧へ登録します。シーンを開いたあと、同じ順で状態を戻します。",
+    heading: { unity: "レベルの順番と回転を保存する" },
+  },
+  "unity-centralized-update": {
+    recap: "形ごとに FixedUpdate を呼ばせず、一覧を持つ Game から順番に更新を呼ぶと処理の負担を減らせます。",
+    heading: { unity: "形を回して動かす" },
+  },
+  "unity-spawn-config": {
+    recap: "向き・速さ・回転・大きさ・色の範囲を構造体へまとめ、ゾーンごとに違う動きの形を出せます。",
+    heading: { unity: "ゾーンごとに動きと色を設定する" },
+  },
+  "unity-property-drawer": {
+    recap: "Editor フォルダーに描画クラスを置くと、最小と最大を1行やスライダーで編集しやすくできます。",
+    heading: { unity: "Inspector の表示を1行に整える" },
+  },
+  "unity-composite-shape": {
+    recap: "親子にした複数のメッシュを配列で管理し、部品ごとに違う色を塗れます。色の数も一緒に保存します。",
+    heading: { unity: "複数の部品を持つ形を作る" },
+  },
+  "unity-multi-factory": {
+    recap: "工場ごとに番号を振り、形は作り元の工場を覚えます。回収や保存でも正しい工場へ戻せます。",
+    heading: { unity: "複数の工場を使い分ける" },
+  },
 };
