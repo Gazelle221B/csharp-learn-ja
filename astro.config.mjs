@@ -5,8 +5,9 @@ import { paths } from './src/lib/paths.mjs';
 import { remarkCourseCheckpoint } from './tools/remark-course-checkpoint.mjs';
 import { excludeAIAnswers } from './src/lib/ai/exclude-answers.mjs';
 import { remarkConceptRecaps } from './tools/remark-concept-recaps.mjs';
+import { remarkSiteLinks } from './tools/remark-site-links.mjs';
 
-const base = '/csharp-learn-ja';
+const base = process.env.SITE_BASE ?? '/csharp-learn-ja';
 
 function keepEmptyCodeBlocks() {
   /** @param {import('mdast').Nodes} node */
@@ -19,7 +20,7 @@ function keepEmptyCodeBlocks() {
 }
 
 export default defineConfig({
-  site: 'https://gazelle221b.github.io',
+  site: process.env.SITE_URL ?? 'https://gazelle221b.github.io',
   base,
   trailingSlash: 'always',
   compressHTML: true,
@@ -27,7 +28,13 @@ export default defineConfig({
   markdown: {
     processor: unified({
       gfm: true,
-      remarkPlugins: [keepEmptyCodeBlocks, remarkCourseCheckpoint, excludeAIAnswers, [remarkConceptRecaps, { base }]],
+      remarkPlugins: [
+        keepEmptyCodeBlocks,
+        remarkCourseCheckpoint,
+        excludeAIAnswers,
+        [remarkSiteLinks, { base }],
+        [remarkConceptRecaps, { base }],
+      ],
     }),
   },
   integrations: [
