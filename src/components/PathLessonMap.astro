@@ -65,7 +65,7 @@ const mapLabel = isUnity ? `${caption} 「済」は${isSeriesMap ? '全回を' :
             {image && <Image class="lesson-preview" src={image} alt={outcome ?? title} widths={[256, 512]} sizes="(max-width: 600px) 85vw, 320px" loading="lazy" />}
             {outcome && <p class="lesson-outcome">{outcome}</p>}
             {description && <p class="lesson-description">{description}</p>}
-            {members.length > 0 && <p class="lesson-progress" data-map-progress>0 / {members.length} 回済</p>}
+            {members.length > 0 && <p class="lesson-progress" data-map-progress hidden>0 / {members.length} 回済</p>}
             {labels.length > 0 && (
               <ul class="lesson-topics" role="list">
                 {labels.map((label) => <li>{label}</li>)}
@@ -104,7 +104,10 @@ const mapLabel = isUnity ? `${caption} 「済」は${isSeriesMap ? '全回を' :
       const completed = lessons.map(({ id, members, progress }) => {
         if (!members.length) return modules[id] === true;
         const done = members.filter((member) => modules[member] === true).length;
-        if (progress) progress.textContent = done + ' / ' + members.length + ' 回済';
+        if (progress) {
+          progress.textContent = done + ' / ' + members.length + ' 回済';
+          progress.hidden = false;
+        }
         return done === members.length;
       });
       const next = completed.indexOf(false);
