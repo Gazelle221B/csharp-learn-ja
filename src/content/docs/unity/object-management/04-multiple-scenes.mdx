@@ -27,6 +27,8 @@ references:
 ---
 import { Code } from '@astrojs/starlight/components';
 import { Quiz, Summary } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { sceneDiagrams } from '../../../../viz/unity/ratio-13-object-management';
 import objectInputCode from '../../../../../unity/Assets/ObjectManagement/04-multiple-scenes/Scripts/ObjectInput.cs?raw';
 import shapeFactoryCode from '../../../../../unity/Assets/ObjectManagement/04-multiple-scenes/Scripts/ShapeFactory.cs?raw';
 import gameCode from '../../../../../unity/Assets/ObjectManagement/04-multiple-scenes/Scripts/Game.cs?raw';
@@ -55,6 +57,8 @@ SceneManager.MoveGameObjectToScene(shape.gameObject, scene);
 
 アクティブなシーンは、新しく作る物の標準の置き場所です。環境光など、場面全体の設定にも使われます。Hierarchy で見出しが太字になり、同時に開いた中から一つを選びます。
 
+<ConceptDiagram diagram={sceneDiagrams.travel} />
+
 ### スクリプトを読み直しても取り置きを探す
 
 エディターでは、再生中にスクリプトを保存すると、プログラムが読み直されます。工場の待機リストが消えても、シーンに形が残っている場合があります。新しいリストだけを作ると、残った形を再び使えません。
@@ -62,6 +66,8 @@ SceneManager.MoveGameObjectToScene(shape.gameObject, scene);
 工場はまず `GetSceneByName` で既存のプールシーンを探します。見つかったら `GetRootGameObjects` で一番上の物を調べ、無効な Shape を種類別の一覧へ戻します。作り元も調べ、ほかの工場の物を混ぜません。
 
 `TryGetComponent` は、指定した部品が付いていれば true を返し、その部品も渡します。ここでは Shape が付いた物だけを拾います。部品がない場合は、後ろの処理へ進みません。
+
+<ConceptDiagram diagram={sceneDiagrams.restorePool} />
 
 レベルの `Scene` の値自体も、読み直しのあとに取り直します。完成版は登録番号を覚え、`GetSceneByBuildIndex` から現在のシーンを調べます。置き場所を示す値と、そこにある実際の場面を混同しないためです。
 
@@ -85,6 +91,8 @@ Game を付け替えたら、Storage の欄も結び直します。二つの Sli
 
 シーンは、物の一覧と環境光の設定を持ちます。**Window → Rendering → Lighting** の Environment を開き、レベルごとの環境光を確認してください。Level 1 をアクティブにして、Game ビューで暗過ぎないか確かめます。
 
+<ConceptDiagram diagram={sceneDiagrams.ownership} />
+
 ### Build Profiles へ登録する
 
 エディターで開けても、アプリへ含めるシーンの一覧に登録しなければ、実行中に読み込めません。**File → Build Profiles** を開き、**Scene List** を表示します。Project の Main Scene、Level 1、Level 2 を一覧へドラッグし、チェックをオンにしてください。三つを開いた状態なら **Add Open Scenes** でも追加できます。
@@ -94,6 +102,8 @@ Game を付け替えたら、Storage の欄も結び直します。二つの Sli
 プロファイル専用の一覧を使う場合は **Override Global Scene List** の状態も確認します。実際に使うプロファイルの一覧に、必要なシーンが入っていることが大切です。Game の **Level Scenes** は、0番目を `Level 1`、1番目を `Level 2` にします。
 
 完成版は、この設定の名前から登録番号を調べます。名前の重複がある場合は、`Assets/.../Level 1.unity` のようにシーンのパスを指定できます。ゲーム内で1を選ぶことと、登録一覧の番号が1であることを、設定を通して対応させます。
+
+<ConceptDiagram diagram={sceneDiagrams.indexes} />
 
 ![Hierarchy に共通のシーンと追加で開いたレベルのシーンが並び、カメラと光を分けて置いています。](../../../../assets/unity/object-management/04-multiple-scenes/levels.png)
 
@@ -115,6 +125,8 @@ yield return SceneManager.LoadSceneAsync(index, LoadSceneMode.Additive);
 
 読み込み中は `IsLoading` を true にし、入力と自動生成を止めます。終わったら false に戻します。切り替えを連打しても、同時にいくつもの切り替えを始めないためです。
 
+<ConceptDiagram diagram={sceneDiagrams.load} />
+
 ![Level 1 の明るい光と床の上に、色の違う立方体・球・カプセルが表示されています。](../../../../assets/unity/object-management/04-multiple-scenes/loaded.png)
 
 **C で形を作り、Hierarchy で所属するシーンを確かめてください。** 形は今のレベルに入ります。X で回収すると、プールのシーンへ移って無効になります。見た目と、物の置き場所の両方を追います。
@@ -130,6 +142,8 @@ yield return SceneManager.UnloadSceneAsync(LevelScene);
 ```
 
 シーンを閉じると、そのシーンが持つ物も消えます。先に形をプールへ返すため、取り置きした物は残せます。レベルに直接置いた物は、次にそのレベルを開くと、保存されたシーンの初期状態から始まります。
+
+<ConceptDiagram diagram={sceneDiagrams.switching} />
 
 **2を押して光が変わり、使用中の形が空になるか確認してください。** 続けていくつか作り、もう一度2を押します。同じレベルを選んでも、閉じて読み直し、初期状態へ戻します。
 
@@ -149,7 +163,11 @@ yield return SceneManager.UnloadSceneAsync(LevelScene);
 
 0版と1版にはレベルの記録がないので、Level Scenes の最初のレベルを選びます。2版では保存した登録番号が設定済みのレベルを指すか調べます。存在しない番号なら、今の場面を変更する前に読み込みを断ります。
 
+<ConceptDiagram diagram={sceneDiagrams.savedLevel} />
+
 ファイルの形の情報も、先に全部 `ShapeData` へ読みます。検査に通ったら、今の形を回収し、保存されたレベルを読みます。**読み込みが終わってから**、記録した形を工場から取り出して配置します。
+
+<ConceptDiagram diagram={sceneDiagrams.savedShapes} />
 
 **Level 1 で形を作ってS、2で切り替えてからLを押してください。** Level 1 の光と、保存した形が一緒に戻るか確かめます。ゲームパッドでは、上側のボタン、右トリガー、左側のボタンでも同じ順に試します。
 
@@ -168,6 +186,8 @@ yield return SceneManager.UnloadSceneAsync(LevelScene);
 <Code code={shapeFactoryCode} lang="csharp" title="Assets/ObjectManagement/04-multiple-scenes/Scripts/ShapeFactory.cs" />
 
 <Code code={gameCode} lang="csharp" title="Assets/ObjectManagement/04-multiple-scenes/Scripts/Game.cs" />
+
+<ConceptDiagram diagram={sceneDiagrams.guards} />
 
 ## 確認してみよう（課題）
 

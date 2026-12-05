@@ -26,6 +26,8 @@ references:
 ---
 import { Code } from '@astrojs/starlight/components';
 import { Quiz, Summary } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { persistingDiagrams, transformApplyDiagram } from '../../../../viz/unity/ratio-13-object-management';
 import objectInputCode from '../../../../../unity/Assets/ObjectManagement/01-persisting-objects/Scripts/ObjectInput.cs?raw';
 import gameDataWriterCode from '../../../../../unity/Assets/ObjectManagement/01-persisting-objects/Scripts/GameDataWriter.cs?raw';
 import gameDataReaderCode from '../../../../../unity/Assets/ObjectManagement/01-persisting-objects/Scripts/GameDataReader.cs?raw';
@@ -84,6 +86,8 @@ transform.localPosition = Random.insideUnitSphere * 5f;
 
 `Random.rotation` は、どちらかへ偏らない向きを選びます。`Random.Range(0.1f, 1f)` で大きさを選び、`Vector3.one` に掛けます。三つの軸へ同じ数を使うので、細長くつぶれた箱にはなりません。
 
+<ConceptDiagram diagram={persistingDiagrams.placement} />
+
 ![再生中に作った立方体が、原点の周りに異なる位置・向き・大きさで並んでいます。](../../../../assets/unity/object-management/01-persisting-objects/created.png)
 
 **作った立方体を一つ選び、Transform を見てください。** X、Y、Z の大きさは同じで、位置と向きはほかの立方体と違うはずです。ぶつかり方は計算しないので、重なることもあります。
@@ -97,6 +101,8 @@ transform.localPosition = Random.insideUnitSphere * 5f;
 新しいゲームを始めるときは、一覧を先頭から見て `Destroy` を呼びます。渡すのは部品の `gameObject` です。部品だけを消すと、見た目の立方体が残ってしまいます。
 
 最後に `Clear()` で一覧を空にします。Unity の物を消すことと、C# の一覧から取り除くことは、両方必要です。**N、C、N の順に押し、毎回空の状態へ戻るか確認してください。**
+
+<ConceptDiagram diagram={persistingDiagrams.reset} />
 
 **問い**　立方体だけを消し、一覧を残したら、次の保存で何を数えるでしょうか。画面から消えた物を、一覧がまだ覚えている点を考えます。
 
@@ -115,6 +121,8 @@ writer.Write(shapes.Count);
 完成版の `sizeof(float)` は、小数一つのバイト数である4を返します。位置の三つ、回転の四つ、大きさの三つを足すと、小数は十個です。1個の立方体の置き方には、10 × 4 = 40バイト必要です。
 
 `RequireRecords` は、個数 × 40 とファイルの残りのバイト数を比べます。三つなら残りは120バイトです。数が合わなければ、書かれた個数が不正か、途中までしか記録されていないので、今の物を置き換える前に断ります。
+
+<ConceptDiagram diagram={persistingDiagrams.bytes} />
 
 ファイルを開く仕事は `File` が担当します。`File.Create` は、書き込み先を作って開きます。`File.OpenRead` は、すでにあるファイルを読み取り用に開きます。どちらも、使い終わったら閉じる必要があります。
 
@@ -153,6 +161,8 @@ Windows では通常、ユーザーフォルダー内の `AppData/LocalLow/<Comp
 
 `TransformData` は、読み終えた位置・回転・大きさを一時的に持つ入れ物です。ファイルの内容を全部確かめてから、ゲーム内の物へ適用します。読み込み途中で今の物を消すと、壊れた保存に出会ったときに、元の場面まで失ってしまうためです。
 
+<ConceptDiagram diagram={persistingDiagrams.read} />
+
 :::note[Unity 6 での変更]
 原文の `Input.GetKeyDown` を Input System に置き換え、キーボードとゲームパッドで同じ操作ができます。材質は URP/Lit を使います。保存の並びとランダムな配置は原文に沿います。壊れた保存で今の物を失わないよう、読み込みは `TransformData` へ全件読み終えてから適用します。このため原文の `PersistableObject.Load` と Game の継承を、読み取る処理と適用する処理へ分けました。書き込みも一時ファイルへ完了してから置き換えます。保存先を外から指定できるようにして、テストは一時フォルダーへ書きます。
 :::
@@ -163,6 +173,8 @@ Windows では通常、ユーザーフォルダー内の `AppData/LocalLow/<Comp
 
 読み込むと、保存時の状態へ置き換わります。L を二度押しても個数が二倍にならないことを確かめます。保存前の L や途中で切れたファイルでは、失敗を返し、今ある物を保ちます。
 
+<ConceptDiagram diagram={persistingDiagrams.replace} />
+
 ## 物に保存の仕事を任せる
 
 立方体の置き方を知っているのは `PersistableObject` です。`Save` では位置・回転・大きさを書きます。Game は一覧を巡って、各立方体へ保存を頼めば済みます。読み取りは `TransformData.Read`、適用は `ApplyTo` に分けています。
@@ -170,6 +182,8 @@ Windows では通常、ユーザーフォルダー内の `AppData/LocalLow/<Comp
 `virtual` は、引き継いだクラスが仕事の中身を取り替えられる指定です。`override` は、その取り替えを書きます。この回の `Save` に `virtual` を付けておくと、次の回で形を増やす際に、置き方に加えて色も保存できます。
 
 Game は保存したい処理を、ラムダ式で Storage へ渡します。`Action<GameDataWriter>` は、書き込み用の道具を一つ受け取る処理です。Storage がファイルを開いたあとで、その処理を呼びます。C# のデリゲートで学んだ、あとで呼ぶ仕事を渡す使い方です。
+
+<ConceptDiagram diagram={persistingDiagrams.delegate} />
 
 `Shapes` は、一覧を外から確認するためのプロパティです。戻り値の `IReadOnlyList` は、個数と中身を読める一覧を表します。追加や削除の操作を公開せず、Game が管理する入口を保ちます。
 
@@ -183,15 +197,23 @@ Game は保存したい処理を、ラムダ式で Storage へ渡します。`Ac
 
 <Code code={objectInputCode} lang="csharp" title="Assets/ObjectManagement/01-persisting-objects/Scripts/ObjectInput.cs" />
 
+<ConceptDiagram diagram={persistingDiagrams.input} />
+
 <Code code={gameDataWriterCode} lang="csharp" title="Assets/ObjectManagement/01-persisting-objects/Scripts/GameDataWriter.cs" />
+
+<ConceptDiagram diagram={persistingDiagrams.vector} />
 
 <Code code={gameDataReaderCode} lang="csharp" title="Assets/ObjectManagement/01-persisting-objects/Scripts/GameDataReader.cs" />
 
 <Code code={transformDataCode} lang="csharp" title="Assets/ObjectManagement/01-persisting-objects/Scripts/TransformData.cs" />
 
+<ConceptDiagram diagram={transformApplyDiagram} />
+
 <Code code={persistableObjectCode} lang="csharp" title="Assets/ObjectManagement/01-persisting-objects/Scripts/PersistableObject.cs" />
 
 <Code code={persistentStorageCode} lang="csharp" title="Assets/ObjectManagement/01-persisting-objects/Scripts/PersistentStorage.cs" />
+
+<ConceptDiagram diagram={persistingDiagrams.temporary} />
 
 <Code code={gameCode} lang="csharp" title="Assets/ObjectManagement/01-persisting-objects/Scripts/Game.cs" />
 

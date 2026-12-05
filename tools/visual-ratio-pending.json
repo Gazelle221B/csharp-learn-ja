@@ -10,21 +10,7 @@
     "oop/09-namespaces/",
     "practice/",
     "types/",
-    "types/07-equality-and-operators/",
-    "unity/basics/01-game-objects-and-scripts/",
-    "unity/basics/02-building-a-graph/",
-    "unity/basics/03-mathematical-surfaces/",
-    "unity/movement/02-physics/",
-    "unity/movement/03-surface-contact/",
-    "unity/movement/04-orbit-camera/",
-    "unity/movement/07-moving-the-ground/",
-    "unity/movement/08-climbing/",
-    "unity/movement/10-reactive-environment/",
-    "unity/movement/11-rolling/",
-    "unity/object-management/01-persisting-objects/",
-    "unity/object-management/03-reusing-objects/",
-    "unity/object-management/04-multiple-scenes/",
-    "unity/object-management/05-spawn-zones/"
+    "types/07-equality-and-operators/"
   ],
   "excluded": {
     "map-content/": "地図ダイアログに取り込む HTML 部品で、単独の学習ページではありません。"

@@ -29,6 +29,8 @@ references:
 
 import { Code } from '@astrojs/starlight/components';
 import { Quiz, Summary } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { climbingDiagrams } from '../../../../viz/unity/ratio-13-climbing';
 import sphereCode from '../../../../../unity/Assets/Movement/08-climbing/Scripts/ClimbingSphere.cs?raw';
 import climbInputCode from '../../../../../unity/Assets/Movement/08-climbing/Scripts/ClimbInput.cs?raw';
 
@@ -58,6 +60,8 @@ minClimbDotProduct = Mathf.Cos(maxClimbAngle * Mathf.Deg2Rad);
 
 壁が動く場合も考え、登れる接触を見つけたら、その相手の Rigidbody を接続先にします。第7回の接続の速度によって、動く壁にも付いていけます。毎回の計算後は、接触数と法線を空にして次の知らせを待ちます。
 
+<ConceptDiagram diagram={climbingDiagrams.contacts} />
+
 ### 登れない場所へ札を付ける
 
 Tags and Layers で User Layer 11 を `Unclimbable` にします。「登れない」という札です。球の Climb Mask から Unclimbable を外します。Probe Mask とカメラの Obstruction Mask には含めます。登れない壁でも、足元や視界を遮る物としては調べるためです。
@@ -67,6 +71,8 @@ Tags and Layers で User Layer 11 を `Unclimbable` にします。「登れな�
 接触した相手のレイヤーが Climb Mask に含まれるかを確認します。第3回と同じ `1 << layer` は、その札を表す一つのビットを立てる式です。角度を満たしても札が除かれていれば、登れる接触には数えません。
 
 壁を複製して右側へ置き、複製側だけ Unclimbable にします。見た目にも区別できるよう、複製側は URP/Lit のオレンジ色にします。色は人が判断する目印で、登れるかどうかを決めるのは角度とレイヤーの判定です。
+
+<ConceptDiagram diagram={climbingDiagrams.permission} />
 
 ## ボタンを押して壁をつかむ
 
@@ -83,6 +89,8 @@ Tags and Layers で User Layer 11 を `Unclimbable` にします。「登れな�
 床と壁へ同時に触れる場面では、登る接触を優先します。状態を更新するときは、登る判定、床の接触、接地補正、複数の急な面の順に調べます。この順番によって、壁をつかんでいるのに床向けの操作へ戻ることを防ぎます。
 
 登っている間は、接触面の法線として壁の法線を使います。通常の重力を加える処理も、登るための処理へ切り替えます。球へ今回どの加速を加えるかを、その状態に応じて選びます。
+
+<ConceptDiagram diagram={climbingDiagrams.order} />
 
 Project で通常用と登り用の二つのマテリアルを作ります。Shader は Universal Render Pipeline/Lit にし、Base Map の色を通常用は黒系、登り用は赤にします。球の Normal Material と Climbing Material へ割り当てます。壁をつかんでいる間は球が赤になります。
 
@@ -103,9 +111,13 @@ zAxis = upAxis;
 
 この二つの向きから壁へ食い込む成分を取り除き、長さを1へそろえます。張り出した壁では、上向きも壁に沿う斜めの向きへ変わります。壁から離れるジャンプや、カメラの上向きには、引き続き重力を基準にした向きを使います。
 
+<ConceptDiagram diagram={climbingDiagrams.axes} />
+
 カメラを横へ回すと、Dや右入力の見かけの向きは変わります。登る入力の横は壁を基準に決まるからです。まず壁を正面から見て操作を覚えます。カメラの IJKL、または右スティックで見やすい向きへ回してから登ってください。
 
 Max Climb Speed は2、Max Climb Acceleration は20にします。低い最高速と大きめの加速度で、狭い場所でも止まりやすくします。入力だけを `Update` に残し、どの最高速と加速度を使うかは、物理更新で登る状態を調べてから決めます。フレームと物理の間に状態が変わる場合にも、今回の状態を使えます。
+
+<ConceptDiagram diagram={climbingDiagrams.updates} />
 
 上下左右へ少しずつ動き、入力を離すと止まることを確認します。壁が動く場合は、第7回と同じく接続の速度を球の速度から引きます。登る速さ2は、動く壁を基準にした速さです。
 
@@ -134,6 +146,8 @@ velocity -= contactNormal *
 
 壁からジャンプした直後に同じ吸い付く加速を加えると、離れる速さを弱めます。`stepsSinceLastJump > 2` のときだけ、登っている状態を認めます。ジャンプ後の二回分は壁へ戻す処理を休む、第3回の接地補正と同じ考え方です。
 
+<ConceptDiagram diagram={climbingDiagrams.jump} />
+
 壁の途中で Shift を押したままジャンプします。球は壁から離れながら斜め上へ飛び出します。すぐ壁へ引き戻されないことを確かめます。
 
 壁の上端へ着くと通常の床操作へ切り替わります。ここでいきなり最高速10へ戻ると飛び出しやすくなります。床の上でも登るボタンを押していれば、最高速は Max Climb Speed の2を使います。さらに、登る準備をしたまま床を動く場合は、重力と床へ向かう吸い付きの両方を加えます。
@@ -146,9 +160,13 @@ velocity -= contactNormal *
 
 この分岐は、登っている判定の次、登る準備をした接地中の判定より先に置きます。原文と同じ順番です。止まっている坂では滑りを抑える処理を使い、動き始めたら通常の重力や吸い付きへ戻ります。
 
+<ConceptDiagram diagram={climbingDiagrams.gravity} />
+
 最後に、二枚の急な壁が作る溝を考えます。二つの法線を足すと、上向きになることがあります。第3回では、その合計を床として使いました。登る操作では、床のような合計を使うと横方向を作れず、抜け出しにくくなります。
 
 そこで、最後に調べた登れる面の法線を `lastClimbNormal` に残します。登れる接触が複数あり、その合計が床扱いになる場合だけ、最後の一枚の法線を使います。片方の壁を登れば、溝から出る方向を作れます。吸い付き、ジャンプ直後、坂で停止、登る準備、通常の重力の順を、完成コードと見比べてください。
+
+<ConceptDiagram diagram={climbingDiagrams.groove} />
 
 ## 完成版を確かめる
 

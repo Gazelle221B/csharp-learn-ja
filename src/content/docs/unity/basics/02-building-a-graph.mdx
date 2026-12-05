@@ -30,6 +30,8 @@ references:
 ---
 import { Steps } from '@astrojs/starlight/components';
 import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { graphDiagrams } from '../../../../viz/unity/ratio-13-graph';
 
 :::note[出典とライセンス]
 このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Building a Graph](https://catlikecoding.com/unity/tutorials/basics/building-a-graph/)」を日本語に翻案し、Unity 6 向けに更新したものです。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点: 日本語への翻案、Unity 6 対応、学習目標・確認問題の追加、構成の調整。このページも CC BY-NC-SA 4.0 で提供します。
@@ -100,6 +102,8 @@ void Awake()
 
 `Vector3` は、X・Y・Z の 3 つの数をまとめる型です。ここでは左右・上下・前後の位置を表します。`Vector3.right` は (1, 0, 0) です。`i` を掛けると、(0, 0, 0)、(1, 0, 0) と右へ並びます。
 
+<ConceptDiagram diagram={graphDiagrams.loop} />
+
 ### x を -1 〜 1 に収める
 
 グラフの定義域（x の範囲）を -1 〜 1 にそろえます。立方体の中心を、範囲を等分した各区間の真ん中に置くと、端がきれいに収まります。
@@ -141,9 +145,13 @@ public class Graph : MonoBehaviour
 
 ここでは `y = x * x`、つまり f(x) = x² のグラフにしています。`SetParent(transform, false)` で、できた立方体を `Graph` の子にします。`false` なら、親を基準にした位置（ローカル位置）の値が保たれます。Hierarchy でも、立方体を `Graph` の下にまとめられます。
 
+<ConceptDiagram diagram={graphDiagrams.square} />
+
 `[Range]` は Inspector のスライダーを作るだけで、コードの中では値を制限しません。範囲外の値が入るのを防ぐ処理ではない点に注意してください。
 
 プレイして `Resolution` を変えると、点の数が変わります。ただし、`Awake` は一度しか動かないので、**プレイ中にスライダーを動かしても反映されません**。止めて変えてから、もう一度プレイします。
+
+<ConceptDiagram diagram={graphDiagrams.bounds} />
 
 ![Graph の Inspector で、Point Prefab に Point を割り当て、Resolution のスライダーで点の数を設定します。](../../../../assets/unity/basics/02-building-a-graph/graph-settings.png)
 
@@ -166,6 +174,8 @@ public class Graph : MonoBehaviour
 ```
 
 立方体は点の外へはみ出すので、値が 0〜1 を超えることがあります。`saturate` は、負の値を 0、1 より大きい値を 1 に直す関数です。たとえば -0.2 は 0、1.2 は 1 になります。
+
+<ConceptDiagram diagram={graphDiagrams.colors} />
 
 ### シェーダーを作る
 
@@ -369,6 +379,8 @@ Shader "Graph/Point URP"
 
 シェーダー内で、描く目的ごとに分けた処理をパス（pass）と呼びます。`ShadowCaster` は影を描くための処理です。`DepthOnly` は、カメラからの奥行き（深度）を記録します。前後の物体の重なりなどを扱うための情報です。
 
+<ConceptDiagram diagram={graphDiagrams.shader} />
+
 影を受ける側では、`TransformWorldToShadowCoord` がワールド座標を、URP の影の方式に合った参照座標に変換します。Screen Space Shadows を使うときは、画面上のどこに影があるかを、この座標で調べます。
 
 プレイすると、左下が暗く、右上が黄色っぽい色のグラフになります。
@@ -428,11 +440,15 @@ public class Graph : MonoBehaviour
 }
 ```
 
+<ConceptDiagram diagram={graphDiagrams.references} />
+
 ポイントは次の 3 つです。
 
 - `Transform[] points` は、立方体の `Transform` を入れる配列です。`Awake` で作り、長さを `resolution` にします。`points[i] = Instantiate(…)` と、作ったものをそのまま配列に入れています。
 - `Update` では、各点の `localPosition` を読み、`y` だけ書き換えて、戻します。`localPosition` は `Vector3` という構造体で、取り出すと**コピー**になります。コピーの y を変えても、元には届かないので、最後に代入し直します。
 - y には `Sin(π × (x + t))` を入れます。`Mathf.Sin` は、入力が増えると -1〜1 を行き来するサイン関数です。角度はラジアンで指定し、`Mathf.PI`（π）は半回転の 180 度に当たります。`Time.time` はゲーム内の経過秒数です。同じフレームでは一定なので、最初に 1 回取り出して全ての点に使います。
+
+<ConceptDiagram diagram={graphDiagrams.copy} />
 
 プレイすると、波が -X 方向へ流れるグラフになります。たとえば X が 0 の点は、0 秒で高さ 0、0.5 秒で高さ 1 です。2 秒ごとに同じ動きを繰り返します。この繰り返し 1 回の長さを周期と呼びます。
 

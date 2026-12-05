@@ -27,6 +27,8 @@ references:
 ---
 import { Code } from '@astrojs/starlight/components';
 import { Quiz, Summary } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { reusingDiagrams } from '../../../../viz/unity/ratio-13-object-management';
 import objectInputCode from '../../../../../unity/Assets/ObjectManagement/03-reusing-objects/Scripts/ObjectInput.cs?raw';
 import shapeFactoryCode from '../../../../../unity/Assets/ObjectManagement/03-reusing-objects/Scripts/ShapeFactory.cs?raw';
 import gameCode from '../../../../../unity/Assets/ObjectManagement/03-reusing-objects/Scripts/Game.cs?raw';
@@ -59,6 +61,8 @@ shapes.RemoveAt(last);
 
 たとえば A、B、C、D から B を外すと、A、D、C になります。D を B の場所へ移してから、末尾を外しています。個数は一つ減り、残すべき A、C、D は一度ずつ残ります。
 
+<ConceptDiagram diagram={reusingDiagrams.remove} />
+
 **C を数回押し、X を個数より多く押してください。** 全部なくなったあとも、エラーが出ないことを確認します。次に一つ作って一つ減らし、一覧の最後を選んだ場合も確かめます。
 
 ## 時間に合わせて生成と回収を進める
@@ -81,6 +85,8 @@ while (creationProgress >= 1f)
 
 `while` にするのは、描き直しが遅れたときに二つ以上作るためです。2.3個分たまったら、二つ作って0.3を残します。`if` では、その回に一つしか作れません。
 
+<ConceptDiagram diagram={reusingDiagrams.progress} />
+
 回収も同じ計算です。`DestructionSpeed` と `destructionProgress` を別に持ちます。完成版の `Advance` は、まず作る分、次に回収する分を進めます。
 
 **問い**　毎秒2.5個で0.6秒進めると、何個作れて、何個分残るでしょうか。1.5個分なので、一つ作り、0.5個分を次へ持ち越します。
@@ -96,6 +102,8 @@ while (creationProgress >= 1f)
 5. CreationSpeed の **On Value Changed (Single)** に Game を登録し、**Dynamic float → SetCreationSpeed** を選びます。DestructionSpeed は **SetDestructionSpeed** を選びます。
 
 Dynamic float は、つまみの現在値を渡す指定です。数を直接入力する欄が出たら、固定の値を渡す方を選んでいます。動かすたびに今の値が Game へ届く方へ変えてください。
+
+<ConceptDiagram diagram={reusingDiagrams.slider} />
 
 ### Input System で UI も操作する
 
@@ -123,11 +131,15 @@ Input System UI Input Module の **Assign Default Actions** で標準の操作�
 
 プールが空なら、そのときだけプレハブを複製します。この判断も工場へ集まるので、Game は前と同じ `GetRandom()` を使えます。Recycle をオフにしたときは、実際に破棄する処理へ戻ります。
 
+<ConceptDiagram diagram={reusingDiagrams.take} />
+
 ### 使用中と待機中を混ぜない
 
 Game の一覧は、画面で使っている形を覚えます。工場の一覧は、次の出番を待つ形を覚えます。回収すると、Game の一覧から消え、工場の一覧へ移ります。
 
 N で全部片付けるときも、工場へ返します。保存するのは使用中の一覧だけです。待機中の形まで保存すると、読み込み時に画面の個数が増えてしまいます。
+
+<ConceptDiagram diagram={reusingDiagrams.lists} />
 
 同じ形を二度返すと、同じ物がプールへ二つ登録されます。完成版は、作り元が自分か、有効な形かを調べます。一度返して無効になった形は、もう一度登録しません。
 
@@ -159,9 +171,15 @@ X とゲームパッドの右側のボタンを、この回専用の Input Syste
 
 <Code code={objectInputCode} lang="csharp" title="Assets/ObjectManagement/03-reusing-objects/Scripts/ObjectInput.cs" />
 
+<ConceptDiagram diagram={reusingDiagrams.empty} />
+
 <Code code={shapeFactoryCode} lang="csharp" title="Assets/ObjectManagement/03-reusing-objects/Scripts/ShapeFactory.cs" />
 
+<ConceptDiagram diagram={reusingDiagrams.reclaim} />
+
 <Code code={gameCode} lang="csharp" title="Assets/ObjectManagement/03-reusing-objects/Scripts/Game.cs" />
+
+<ConceptDiagram diagram={reusingDiagrams.advance} />
 
 ## 確認してみよう（課題）
 

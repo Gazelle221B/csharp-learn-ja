@@ -27,6 +27,8 @@ references:
 ---
 import { Code } from '@astrojs/starlight/components';
 import { Quiz, Summary } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { zoneDiagrams } from '../../../../viz/unity/ratio-13-object-management';
 import objectInputCode from '../../../../../unity/Assets/ObjectManagement/05-spawn-zones/Scripts/ObjectInput.cs?raw';
 import spawnZoneCode from '../../../../../unity/Assets/ObjectManagement/05-spawn-zones/Scripts/SpawnZone.cs?raw';
 import sphereSpawnZoneCode from '../../../../../unity/Assets/ObjectManagement/05-spawn-zones/Scripts/SphereSpawnZone.cs?raw';
@@ -60,6 +62,8 @@ public abstract class SpawnZone : MonoBehaviour
 
 その点へ `transform.TransformPoint` をかけると、ゾーン自身の位置・回転・拡大縮小がそのまま反映されます。たとえば Scale を (4.5, 3.2, 4.5) にして少し傾けると、球ではなく傾いただ円体になります。
 
+<ConceptDiagram diagram={zoneDiagrams.sphere} />
+
 Scene ビューで範囲を目で見て調整できるよう、`OnDrawGizmos` で水色の枠線を描きます。`Gizmos.matrix` へ `transform.localToWorldMatrix` を入れると、回転や拡大縮小も線にそろいます。
 
 ```csharp
@@ -72,6 +76,8 @@ private void OnDrawGizmos()
 ```
 
 ![少し傾いただ円体の表面に、色とりどりの立方体・球・カプセルが並んでいます。](../../../../assets/unity/object-management/05-spawn-zones/sphere-zone.png)
+
+<ConceptDiagram diagram={zoneDiagrams.gizmo} />
 
 **問い**　ゾーンの Scale を (10, 2, 5) にしたとき、半径5をコードの中に固定で掛ける必要がなくなるのはなぜでしょうか。`TransformPoint` が拡大縮小も含めて変換する点を考えます。
 
@@ -97,6 +103,8 @@ public static Game Instance { get; private set; }
 
 この分担により、`SpawnZone` は `Game` の存在を知らずに済み、`Game` もレベルの中身をいちいち探さずに済みます。
 
+<ConceptDiagram diagram={zoneDiagrams.bridge} />
+
 ## 箱の生成ゾーンを作る
 
 球だけでは単調なので、箱の範囲に形を出す `CubeSpawnZone` を作ります。Unity には「単位立方体の内側」を返す標準プロパティがないため、x・y・z をそれぞれ `-0.5f` から `0.5f` の間で選びます。
@@ -112,6 +120,8 @@ if (surfaceOnly)
 ```
 
 `Vector3` は配列のように `p[0]`・`p[1]`・`p[2]` で x・y・z を読み書きできます。最後に `transform.TransformPoint(p)` で箱の位置・向き・大きさを反映します。Scene ビューの枠線は `Gizmos.DrawWireCube(Vector3.zero, Vector3.one)` で描きます。
+
+<ConceptDiagram diagram={zoneDiagrams.cube} />
 
 `Level 2` にも `CubeSpawnZone` と `Game Level` を置き、Scale を広げて形を出してみてください。表面だけをオンにすると、箱の六つの面がくっきり浮かび上がります。
 
@@ -134,6 +144,8 @@ public override Vector3 SpawnPoint
 
 子のゾーンを複合ゾーンの GameObject の子にしておくと、親を動かしたり回したりするだけで全体をまとめて動かせます。子にせず、同じシーン内の別の場所へ置くこともできます。
 
+<ConceptDiagram diagram={zoneDiagrams.parent} />
+
 1. `Level 2` を別名保存して `Level 3` を作り、Build Profiles の Scene List へ追加します。
 2. `Level 3` に空の GameObject `Composite Spawn Zone` を置き、`CompositeSpawnZone` を付けます。
 3. その子として、中身の詰まった球・表面だけの球・中身の詰まった箱・表面だけの箱の四つを作り、位置を左右にずらします。
@@ -141,6 +153,8 @@ public override Vector3 SpawnPoint
 5. `Game Level` の Spawn Zone 欄へ複合ゾーンを設定します。
 
 キーボードの 3、またはゲームパッドの左ショルダー（LB / L1）で `Level 3` へ切り替えられます。四つのゾーンにまたがって形が現れることを確かめてください。
+
+<ConceptDiagram diagram={zoneDiagrams.composite} />
 
 ![中身の詰まった球、表面だけの球、中身の詰まった箱、表面だけの箱の四つが横に並び、それぞれの形に小さな図形が集まっています。](../../../../assets/unity/object-management/05-spawn-zones/composite-zone.png)
 
@@ -164,13 +178,19 @@ Level 3 の切り替え操作は、この回専用の `ObjectInput` に分けま
 
 <Code code={gameLevelCode} lang="csharp" title="Assets/ObjectManagement/05-spawn-zones/Scripts/GameLevel.cs" />
 
+<ConceptDiagram diagram={zoneDiagrams.switching} />
+
 <Code code={gameCode} lang="csharp" title="Assets/ObjectManagement/05-spawn-zones/Scripts/Game.cs" />
+
+<ConceptDiagram diagram={zoneDiagrams.create} />
 
 ## 確認してみよう（課題）
 
 ### 課題 1　複合ゾーンの中に複合ゾーンを入れる
 
 `CompositeSpawnZone` は `SpawnZone` を継承しています。二つの球ゾーンをまとめた複合ゾーンを、さらに別の複合ゾーンの配列へ入れるとどう動くか試してください。
+
+<ConceptDiagram diagram={zoneDiagrams.nested} />
 
 <details>
 <summary>ヒントと解答例</summary>
