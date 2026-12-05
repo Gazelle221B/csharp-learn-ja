@@ -120,17 +120,49 @@ export async function preparePage(page) {
 // measure again instead of failing the whole run on that transient state.
 export const attempts = 3;
 
-export async function measurePage(page, url, width) {
+// page.evaluate has no timeout of its own. A stuck image decode or font load once
+// held a CI run for hours, so each attempt gets a hard limit and is retried.
+export const attemptTimeoutMs = 120_000;
+
+function withTimeout(promise, ms, label) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      const error = new Error(`Timeout ${ms}ms exceeded: ${label}`);
+      error.name = 'TimeoutError';
+      reject(error);
+    }, ms);
+  });
+  promise.catch(() => {});
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
+/**
+ * Measure one page at one width. `target` is a Page, or a slot `{ page, reopen }`
+ * whose page is closed and replaced before a retry, so an attempt that timed out
+ * cannot keep scrolling or evaluating on the page the next attempt uses.
+ */
+export async function measurePage(target, url, width, { timeoutMs = attemptTimeoutMs } = {}) {
+  const slot = typeof target?.reopen === 'function' ? target : { page: target };
   for (let attempt = 1; ; attempt++) {
+    const page = slot.page;
     try {
-      await page.setViewportSize({ width, height: 900 });
-      const response = await page.goto(url, { waitUntil: 'load' });
-      if (!response?.ok()) throw new Error(`HTTP ${response?.status()}`);
-      await preparePage(page);
-      return await page.evaluate(measureDocument);
+      return await withTimeout((async () => {
+        await page.setViewportSize({ width, height: 900 });
+        const response = await page.goto(url, { waitUntil: 'load' });
+        if (!response?.ok()) throw new Error(`HTTP ${response?.status()}`);
+        await preparePage(page);
+        return await page.evaluate(measureDocument);
+      })(), timeoutMs, `${url} ${width}px`);
     } catch (error) {
       const transient = error?.name === 'TimeoutError' || /Timeout \d+ms exceeded/.test(error?.message ?? '');
-      if (transient && attempt < attempts) continue;
+      if (transient && attempt < attempts) {
+        if (slot.reopen) {
+          await page.close().catch(() => {});
+          slot.page = await slot.reopen();
+        }
+        continue;
+      }
       throw new Error(`${url} (${width}px, ${attempt} 回目): ${error.message}`, { cause: error });
     }
   }
@@ -155,20 +187,24 @@ export async function measureSite({ distRoot = path.join(root, 'dist'), onPage =
     const results = [];
     let next = 0;
     await Promise.all(Array.from({ length: Math.min(4, routes.length) }, async () => {
-      const page = await browser.newPage({ reducedMotion: 'reduce', colorScheme: 'light' });
-      await page.addInitScript(() => localStorage.setItem('starlight-theme', 'light'));
+      const reopen = async () => {
+        const page = await browser.newPage({ reducedMotion: 'reduce', colorScheme: 'light' });
+        await page.addInitScript(() => localStorage.setItem('starlight-theme', 'light'));
+        return page;
+      };
+      const slot = { page: await reopen(), reopen };
       try {
         while (next < routes.length) {
           const route = routes[next++];
           const measurements = {};
-          for (const width of widths) measurements[width] = await measurePage(page, site.url + route, width);
+          for (const width of widths) measurements[width] = await measurePage(slot, site.url + route, width);
           const ratios = Object.fromEntries(widths.map((width) => [width, measurements[width].ratio]));
           const result = { route, ratios, ratio: Math.min(...Object.values(ratios)), measurements };
           results.push(result);
           onPage(result, results.length, routes.length);
         }
       } finally {
-        await page.close();
+        await slot.page.close();
       }
     }));
     return results.sort((a, b) => a.ratio - b.ratio || a.route.localeCompare(b.route, 'en'));

@@ -16,6 +16,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # A hung browser step once blocked the pages concurrency group for hours.
+    timeout-minutes: 90
     env:
       DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: '1'
       DOTNET_NOLOGO: '1'
