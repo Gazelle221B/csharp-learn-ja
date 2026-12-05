@@ -24,6 +24,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/whats-new/csharp-14
 ---
 import { Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { versionDiagrams } from '../../../viz/reference/version-diagrams';
 
 
 見かけた書き方が、いつから使えるかを調べるページです。
@@ -70,6 +72,8 @@ C# はコードを書く言葉、.NET はコードを動かす仕組みと道具
 | インターフェース | 型が備える操作の約束を書きます。 | `interface IOpenable { void Open(); }` | [インターフェース](/csharp-learn-ja/oop/07-interfaces/) |
 | デリゲート | 呼び出す処理を変数に入れるための型です。 | `delegate int Measure(string text);` | [デリゲート](/csharp-learn-ja/functional-and-linq/01-delegates-and-lambdas/) |
 
+{versionDiagrams['1.0'].map((diagram) => <ConceptDiagram diagram={diagram} />)}
+
 ## C# 2.0
 
 | 主な機能 | ひとことで言うと | 短い例 | 学ぶページ |
@@ -77,6 +81,8 @@ C# はコードを書く言葉、.NET はコードを動かす仕組みと道具
 | ジェネリック | 入れる値の型を後から選べる入れ物を作れます。 | `List<int> scores = new List<int>();` | [ジェネリック](/csharp-learn-ja/oop/08-generics/) |
 | null 許容値型 | 数値などにも「値がない」を入れられます。 | `int? floor = null;` | [null の扱い](/csharp-learn-ja/types/03-nullable/) |
 | イテレーター | 値を一つずつ渡す処理を書けます。 | `yield return 12;` | [イテレーター](/csharp-learn-ja/functional-and-linq/04-iterators/) |
+
+{versionDiagrams['2.0'].map((diagram) => <ConceptDiagram diagram={diagram} />)}
 
 ## C# 3.0
 
@@ -88,6 +94,8 @@ C# はコードを書く言葉、.NET はコードを動かす仕組みと道具
 | クエリ式 | 並んだデータから欲しい値を選ぶ書き方です。 | `from n in scores where n >= 60 select n` | [LINQ を使いこなす](/csharp-learn-ja/functional-and-linq/06-linq-advanced/) |
 | 自動実装プロパティ | 値を保存する部分を自動で用意します。 | `public string Label { get; set; }` | [プロパティ](/csharp-learn-ja/oop/03-properties/) |
 
+{versionDiagrams['3.0'].map((diagram) => <ConceptDiagram diagram={diagram} />)}
+
 ## C# 4.0
 
 | 主な機能 | ひとことで言うと | 短い例 | 学ぶページ |
@@ -95,6 +103,8 @@ C# はコードを書く言葉、.NET はコードを動かす仕組みと道具
 | `dynamic` | 呼べる処理かどうかの確認を実行時まで遅らせます。 | `dynamic item = "南口";` | [基礎・変数と型](/csharp-learn-ja/get-started/04-variables-and-types/) |
 | 省略可能な引数 | 渡さない場合に使う値を決められます。 | `void Ring(int times = 2) { }` | [メソッド](/csharp-learn-ja/control-flow/06-methods/) |
 | 名前付き引数 | 引数の名前を指定して値を渡せます。 | `Ring(times: 3);` | [メソッド](/csharp-learn-ja/control-flow/06-methods/) |
+
+{versionDiagrams['4.0'].map((diagram) => <ConceptDiagram diagram={diagram} />)}
 
 ## C# 5.0
 
@@ -106,6 +116,8 @@ C# はコードを書く言葉、.NET はコードを動かす仕組みと道具
 
 `async` と `await` は、一つの非同期処理の仕組みを、宣言側と使用側に分けて載せています。
 
+{versionDiagrams['5.0'].map((diagram) => <ConceptDiagram diagram={diagram} />)}
+
 ## C# 6.0
 
 | 主な機能 | ひとことで言うと | 短い例 | 学ぶページ |
@@ -114,6 +126,8 @@ C# はコードを書く言葉、.NET はコードを動かす仕組みと道具
 | null 条件アクセス | 値がある場合だけ、その先を読みます。 | `label?.Length` | [null の扱い](/csharp-learn-ja/types/03-nullable/) |
 | `nameof` | 変数や型などの名前を文字列にできます。 | `nameof(count)` | [基礎・変数と型](/csharp-learn-ja/get-started/04-variables-and-types/) |
 | 例外フィルター | エラーを受け止める条件を追加できます。 | `catch (Exception e) when (retry)` | [例外処理](/csharp-learn-ja/control-flow/07-exceptions/) |
+
+{versionDiagrams['6.0'].map((diagram) => <ConceptDiagram diagram={diagram} />)}
 
 ## C# 7.0
 
@@ -124,6 +138,8 @@ C# はコードを書く言葉、.NET はコードを動かす仕組みと道具
 | ローカル関数 | メソッドの中に、そこで使う処理を置けます。 | `int Twice(int n) { return n * 2; }` | [メソッド](/csharp-learn-ja/control-flow/06-methods/) |
 | 型パターン | 型の確認と、その型の変数への取り出しをまとめます。 | `if (item is string text) { }` | [パターンマッチング](/csharp-learn-ja/types/06-pattern-matching/) |
 
+{versionDiagrams['7.0'].map((diagram) => <ConceptDiagram diagram={diagram} />)}
+
 ## C# 7.1
 
 | 主な機能 | ひとことで言うと | 短い例 | 学ぶページ |
@@ -131,6 +147,8 @@ C# はコードを書く言葉、.NET はコードを動かす仕組みと道具
 | 非同期の `Main` | プログラムの入口で待てます。 | `static async Task Main() { await Task.Delay(20); }` | [非同期処理](/csharp-learn-ja/async-and-resources/02-async-await/) |
 | `default` リテラル | 型を繰り返さずに、その型の初期値を書けます。 | `int count = default;` | [値型と参照型](/csharp-learn-ja/types/01-value-and-reference/) |
 | タプルの要素名の推定 | 入れた変数の名前を、要素名に引き継げます。 | `var place = (row, column);` | [タプルと分解](/csharp-learn-ja/types/04-tuples/) |
+
+{versionDiagrams['7.1'].map((diagram) => <ConceptDiagram diagram={diagram} />)}
 
 ## C# 7.2
 
@@ -140,6 +158,8 @@ C# はコードを書く言葉、.NET はコードを動かす仕組みと道具
 | `readonly struct` | 作った後に自分の中身を変えない構造体です。 | `readonly struct Point { }` | [値型と参照型](/csharp-learn-ja/types/01-value-and-reference/) |
 | `private protected` | 同じアセンブリ（ふつうは 1 つのプロジェクトから作られるまとまり）の中の、派生クラスにだけ公開します。 | `private protected int count;` | [基礎・継承](/csharp-learn-ja/oop/05-inheritance/) |
 
+{versionDiagrams['7.2'].map((diagram) => <ConceptDiagram diagram={diagram} />)}
+
 ## C# 7.3
 
 | 主な機能 | ひとことで言うと | 短い例 | 学ぶページ |
@@ -147,6 +167,8 @@ C# はコードを書く言葉、.NET はコードを動かす仕組みと道具
 | タプルの等値比較 | 対応する要素を `==` でまとめて比べられます。 | `(2, 5) == (2, 5)` | [タプルと分解](/csharp-learn-ja/types/04-tuples/) |
 | `Enum` 制約 | 型を後から選ぶとき、列挙型だけを受け付けられます。 | `class Codes<T> where T : struct, Enum { }` | [基礎・ジェネリック](/csharp-learn-ja/oop/08-generics/) |
 | `ref` の再代入 | 変数が指している保存場所を変えられます。 | `slot = ref other;` | [基礎・値型と参照型](/csharp-learn-ja/types/01-value-and-reference/) |
+
+{versionDiagrams['7.3'].map((diagram) => <ConceptDiagram diagram={diagram} />)}
 
 ## C# 8.0
 
@@ -158,6 +180,8 @@ C# はコードを書く言葉、.NET はコードを動かす仕組みと道具
 | 非同期ストリーム | 次の値が届くのを待ちながら取り出せます。 | `await foreach (var item in ReadItems()) { }` | [非同期ストリーム](/csharp-learn-ja/async-and-resources/03-async-streams-and-cancellation/) |
 | 添字と範囲 | 後ろから数える位置や、一部分を指定できます。 | `label[1..^1]` | [配列](/csharp-learn-ja/control-flow/04-arrays/) |
 
+{versionDiagrams['8.0'].map((diagram) => <ConceptDiagram diagram={diagram} />)}
+
 ## C# 9.0
 
 | 主な機能 | ひとことで言うと | 短い例 | 学ぶページ |
@@ -166,6 +190,8 @@ C# はコードを書く言葉、.NET はコードを動かす仕組みと道具
 | `init` | 作るときだけ設定できる値を用意します。 | `public int Number { get; init; }` | [プロパティ](/csharp-learn-ja/oop/03-properties/) |
 | トップレベルステートメント | プログラムの入口の囲みを省略できます。 | `Console.WriteLine("出発");` | [はじめてのプログラム](/csharp-learn-ja/get-started/03-hello-world/) |
 | 関係・論理パターン | 大小の条件や条件の組み合わせを書けます。 | `count is >= 1 and <= 8` | [パターンマッチング](/csharp-learn-ja/types/06-pattern-matching/) |
+
+{versionDiagrams['9.0'].map((diagram) => <ConceptDiagram diagram={diagram} />)}
 
 ## C# 10
 
@@ -176,6 +202,8 @@ C# はコードを書く言葉、.NET はコードを動かす仕組みと道具
 | `record struct` | 中身で比べ、代入で中身をコピーする型です。 | `record struct Seat(int Row, int Column);` | [レコード](/csharp-learn-ja/types/05-records/) |
 | ラムダ式の型の推定を拡充 | 引数の型などから、処理を入れる型も決められます。 | `var twice = (int n) => n * 2;` | [基礎・ラムダ式](/csharp-learn-ja/functional-and-linq/01-delegates-and-lambdas/) |
 
+{versionDiagrams['10'].map((diagram) => <ConceptDiagram diagram={diagram} />)}
+
 ## C# 11
 
 | 主な機能 | ひとことで言うと | 短い例 | 学ぶページ |
@@ -184,6 +212,8 @@ C# はコードを書く言葉、.NET はコードを動かす仕組みと道具
 | `required` | 作る側に、値の設定を必須にできます。 | `public required string Label { get; init; }` | [プロパティ](/csharp-learn-ja/oop/03-properties/) |
 | リストパターン | 並んだ要素の形で条件を指定できます。 | `scores is [100, ..]` | [パターンマッチング](/csharp-learn-ja/types/06-pattern-matching/) |
 | ファイル内限定の型 | 同じファイルからだけ使える型を作れます。 | `file class Scratch { }` | [基礎・名前空間と複数ファイル](/csharp-learn-ja/oop/09-namespaces/) |
+
+{versionDiagrams['11'].map((diagram) => <ConceptDiagram diagram={diagram} />)}
 
 ## C# 12
 
@@ -199,6 +229,8 @@ C# はコードを書く言葉、.NET はコードを動かす仕組みと道具
 コレクション式には、入れ物の型が必要です。`int[] scores = [40, 70];` のように書きます。
 普通のクラスのプライマリコンストラクターは、引数と同名の公開プロパティを自動では作りません。
 
+{versionDiagrams['12'].map((diagram) => <ConceptDiagram diagram={diagram} />)}
+
 ## C# 13
 
 | 主な機能 | ひとことで言うと | 短い例 | 学ぶページ |
@@ -211,6 +243,8 @@ C# はコードを書く言葉、.NET はコードを動かす仕組みと道具
 
 `lock` 文自体は以前からあります。ここでの新機能は、`gate` が `System.Threading.Lock` 型のときに専用の仕組みで順番を守る点です。
 部分プロパティには、別途、動作を書く側の宣言が必要です。`ref struct` は、実装したインターフェース型の変数にそのまま入れることはできません。
+
+{versionDiagrams['13'].map((diagram) => <ConceptDiagram diagram={diagram} />)}
 
 ## C# 14
 
@@ -230,5 +264,7 @@ Span の例は、C# 14 で組み合わせられるようになった、要素型
 
 `field` は C# 13 では試験提供でした。この表では、正式に使えるようになった C# 14 に載せています。
 null 条件付き代入は、相手が `null` なら右側の計算も実行しません。
+
+{versionDiagrams['14'].map((diagram) => <ConceptDiagram diagram={diagram} />)}
 
 調べる対象を変えるときは、[キーワード一覧](/csharp-learn-ja/reference/keywords/)か[逆引き](/csharp-learn-ja/reference/howto/)へ進めます。

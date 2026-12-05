@@ -2,6 +2,8 @@
 import { getNavigationData, teachingHref, teachingLocation } from '../../tools/navigation-data.mjs';
 import { conceptRecaps } from '../data/concept-recaps.mjs';
 import { getProgressColumns } from '../lib/progress-pages';
+import ConceptDiagram from './ConceptDiagram.astro';
+import { glossaryDiagrams } from '../viz/reference/glossary-diagrams';
 
 const { regions } = getNavigationData();
 const columns = await getProgressColumns();
@@ -27,6 +29,7 @@ const trackLabels = { path: '学習パス', course: 'コース', unity: 'Unity' 
             <span class="glossary-status" data-glossary-status>まだ</span>
             {recap?.recap && <p>{recap.recap}</p>}
             {recap?.example && <pre><code>{recap.example}</code></pre>}
+            {glossaryDiagrams[concept.id] && <ConceptDiagram diagram={glossaryDiagrams[concept.id]} />}
             <ul>
               {pages.map((page) => (
                 <li>

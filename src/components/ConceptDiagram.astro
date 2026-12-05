@@ -1,0 +1,120 @@
+---
+import { palette } from '../viz/_lib/palette';
+import type { ConceptDiagram } from '../viz/reference/concept-diagram';
+import '../viz/csharp/step-diagram.css';
+
+interface Props {
+  diagram: ConceptDiagram;
+}
+
+const { summary, rows, edges = [] } = Astro.props.diagram;
+const center = (index: number, count: number) => (index + 0.5) / count * 100;
+const bands = rows.map((nodes, index) => {
+  const next = rows[index + 1];
+  const links = next ? edges.flatMap(([from, to]) => {
+    const start = nodes.findIndex((node) => node.id === from);
+    const end = next.findIndex((node) => node.id === to);
+    if (start < 0 || end < 0) return [];
+    return [{ start: center(start, nodes.length), end: center(end, next.length) }];
+  }) : [];
+  const destinations = [...new Set(links.map(({ end }) => end))];
+  return { nodes, links, destinations };
+});
+---
+
+<figure class="viz-figure concept-diagram not-content" data-concept-diagram>
+  <div class="step-diagram" role="img" aria-label={summary}>
+    {bands.map(({ nodes, links, destinations }) => (
+      <>
+        <div class="diagram-row" style={{ '--diagram-columns': nodes.length }}>
+          {nodes.map(({ label, detail, code, tone = 'neutral' }) => (
+            <div class="diagram-node" style={{ '--diagram-tone': palette[tone === 'danger' ? 'warning' : tone] }}>
+              <strong>{label}</strong>
+              {detail !== undefined && (code
+                ? <code class="diagram-value">{detail}</code>
+                : <span class="diagram-value">{detail}</span>)}
+            </div>
+          ))}
+        </div>
+        {links.length > 0 && (
+          <div class="diagram-links" aria-hidden="true">
+            <svg viewBox="0 0 100 22" preserveAspectRatio="none">
+              {links.map(({ start, end }) => (
+                <path d={`M ${start} 0 C ${start} 11, ${end} 11, ${end} 19`} vector-effect="non-scaling-stroke" />
+              ))}
+            </svg>
+            {destinations.map((end) => <span style={{ insetInlineStart: `${end}%` }} />)}
+          </div>
+        )}
+      </>
+    ))}
+  </div>
+  <figcaption aria-hidden="true">{summary}</figcaption>
+</figure>
+
+<style>
+  .concept-diagram {
+    --viz-surface: var(--sl-color-bg);
+    --viz-text: var(--sl-color-text);
+    --viz-neutral: var(--sl-color-gray-3);
+    --viz-accent: var(--sl-color-text-accent);
+    margin: 1rem 0;
+    min-inline-size: 0;
+  }
+
+  :global([data-theme="dark"]) .concept-diagram {
+    --viz-value: #7fe3c2;
+    --viz-reference: #a2c8ff;
+    --viz-stack: #d4b5ff;
+    --viz-heap: #ffc195;
+    --viz-success: #a3dfab;
+    --viz-warning: #ffafb7;
+  }
+
+  .concept-diagram .diagram-row {
+    gap: .35rem;
+  }
+
+  .concept-diagram .diagram-node {
+    width: 100%;
+    max-width: none;
+    font-size: max(.875rem, 14px);
+  }
+
+  .concept-diagram code {
+    background: transparent;
+    padding: 0;
+    font-size: max(.8125rem, 13px);
+  }
+
+  .diagram-links {
+    position: relative;
+    block-size: 22px;
+    color: var(--sl-color-gray-2);
+  }
+
+  .diagram-links svg {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+  }
+
+  .diagram-links span {
+    position: absolute;
+    inset-block-end: 1px;
+    transform: translateX(-50%);
+    border-inline: 4px solid transparent;
+    border-block-start: 5px solid currentColor;
+  }
+
+  .concept-diagram figcaption {
+    margin-block-start: .4rem;
+    color: var(--sl-color-gray-2);
+    font-size: max(.875rem, 14px);
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
+</style>
