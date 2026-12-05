@@ -93,6 +93,22 @@ namespace UnityVerify
         }
 
         [Test]
+        public void PM09_UVは丸め誤差で範囲外の高さでも有限になる()
+        {
+            var getTexCoord = typeof(CSharpLearn.ProceduralMeshes.Lesson09.GeoOctasphere)
+                .GetMethod("GetTexCoord", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+            Assert.That(getTexCoord, Is.Not.Null);
+            foreach (float y in new[] { -1.0000001f, 1.0000001f })
+            {
+                var uv = (Unity.Mathematics.float2)getTexCoord.Invoke(null,
+                    new object[] { new Unity.Mathematics.float3(0f, y, 0f) });
+                float expected = y < 0f ? 0f : 1f;
+                Assert.That(Unity.Mathematics.math.all(Unity.Mathematics.math.isfinite(uv)), Is.True);
+                Assert.That(uv.y, Is.EqualTo(expected));
+            }
+        }
+
+        [Test]
         public void PM09_単位球の法線接線UVと境界が正しい()
         {
             Mesh mesh = OwnMesh(Sphere09.Build(9));

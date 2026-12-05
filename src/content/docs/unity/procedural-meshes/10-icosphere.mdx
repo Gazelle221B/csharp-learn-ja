@@ -88,7 +88,7 @@ import source9 from '../../../../../unity/Assets/ProceduralMeshes/10-icosphere/S
 
 この平面上の点を正規化して半径 1 に移したものを、**二十面体球**（icosphere）と呼びます。r = 1 では十二個の角だけなので、まだ正二十面体の輪郭です。r を増やすと面の途中にも点が増え、球の輪郭へ近づきます。
 
-<Viz id="mesh-steps" props={{ diagram: icosphereSubdivisionSteps }} caption="一面ずつ点を増やし、番号を時計回りにつなぎます。平らな面の点を球へ移し、帯の境界でも同じ番号を使う様子を追います。" />
+<Viz id="mesh-steps" props={{ diagram: icosphereSubdivisionSteps }} caption="南極側の一面から帯の四面へ広げ、面の境目でつながった点を球の表面へ移します。" />
 
 帯の内側では、一つ左の列は頂点番号を `ResolutionV` 個戻した所です。最初の列は隣の帯の点を参照します。下側の最初の辺を進む間は、隣の列へ進むために `ResolutionV` 個ずつ番号を増やします。その辺を抜けたら、一個ずつ増やす形へ切り替えます。
 

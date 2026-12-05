@@ -159,7 +159,7 @@ namespace CSharpLearn.ProceduralMeshes.Lesson09
         {
             var texCoord = float2(
                 atan2(p.x, p.z) / (-2f * PI) + 0.5f,
-                asin(p.y) / PI + 0.5f
+                asin(clamp(p.y, -1f, 1f)) / PI + 0.5f
             );
             if (texCoord.x < 1e-6f)
             {

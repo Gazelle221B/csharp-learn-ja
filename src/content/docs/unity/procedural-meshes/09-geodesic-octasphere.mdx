@@ -125,6 +125,8 @@ Resolution を 4、12 と変えて、頂点の集まり方を観察します。�
 
 原文の子午線、横方向の割合、外積・内積と回転による配置を使います。丸め誤差で `acos` の入力が範囲を越えないよう、内積を `clamp` で −1〜1 に収めます。計算で一時的に 1 をわずかに越えても、角度を求められるようにするためです。
 
+丸め誤差で UV を求める `asin` の入力が範囲を越えないよう、回転後の Y も `clamp` で −1〜1 に収めます。
+
 書き込みは Unity 6000.6 の `Mesh.MeshData`、`Mesh.AllocateWritableMeshData`、`Mesh.ApplyAndDisposeWritableMeshData` です。`SetVertexBufferParams` と `SetIndexBufferParams` で領域を用意し、`SubMeshDescriptor` と `MeshUpdateFlags` で三角形の範囲と境界を渡します。
 
 模様と光には URP 17.6.0 の Lit 材質を使います。Job System は Unity 6000.6 同梱、Burst 2.0.0、Collections 6.6.0、Mathematics 1.4.0 です。頂点を動かす入力は要らず、Resolution は Inspector で変えます。

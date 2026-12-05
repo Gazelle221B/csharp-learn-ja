@@ -125,12 +125,73 @@ export const icosahedronStripSteps: MeshDiagram = {
 };
 
 const south: Point = [0, -1, 0];
+const north: Point = [0, 1, 0];
 function corner(id: number, sign: number): Point {
   return [0.4 * Math.sqrt(5) * Math.sin(0.2 * Math.PI * id), sign * 0.2 * Math.sqrt(5),
     -0.4 * Math.sqrt(5) * Math.cos(0.2 * Math.PI * id)];
 }
-// 南極の一面を見せます。辺の等分→球への移動を比較できます。
-function triangleGrid(resolution: number, sphericalPoints: boolean, geodesic = false): Pick<Step, 'vertices' | 'triangles'> {
+
+// 帯 0 を構成する七本の辺。中央の二面は midCenter を共有します。
+const lowLeft = corner(0, -1), lowRight = corner(2, -1);
+const highLeft = corner(9, 1), highRight = corner(1, 1);
+type Edge = [Point, Point];
+const bottomLeft: Edge = [south, lowLeft], bottomRight: Edge = [south, lowRight];
+const midLeft: Edge = [lowLeft, highLeft], midCenter: Edge = [lowLeft, highRight];
+const midRight: Edge = [lowRight, highRight];
+const topLeft: Edge = [highLeft, north], topRight: Edge = [highRight, north];
+
+function stripPoint(r: number, u: number, v: number, interpolate: typeof mix): Point {
+  if (v === 0) return interpolate(...bottomRight, u / r);
+  // 図では隣の帯と共有する境界も描くため、長さが 0 になる行の角を補います。
+  if (u === 0 && v === r) return lowLeft;
+  if (u === r && v === 2 * r) return north;
+
+  const h = u + v;
+  const acrossFace = (left: Edge, right: Edge, edgeScale: number, faceScale: number) =>
+    interpolate(interpolate(...right, edgeScale), interpolate(...left, edgeScale), faceScale);
+  if (v <= r - u) return acrossFace(bottomLeft, bottomRight, h / r, v / h);
+  if (v < r) return acrossFace(midCenter, midRight, h / r - 1, (r - u) / (2 * r - h));
+  if (v <= 2 * r - u) return acrossFace(midLeft, midCenter, h / r - 1, (v - r) / (h - r));
+  return acrossFace(topLeft, topRight, h / r - 2, (r - u) / (3 * r - h));
+}
+
+function projectStrip([x, y, z]: Point): Vertex {
+  // 帯の中央を正面にして、四面を同じ向きから正射影します。
+  const angle = 2 * Math.PI / 5;
+  return [0.50 + 0.50 * (Math.sin(angle) * x + Math.cos(angle) * z), 0.55 - 0.33 * y];
+}
+
+function stripGrid(r: number, placement: 'flat' | 'normalized' | 'geodesic'): Pick<Step, 'vertices' | 'triangles'> {
+  const vertices: Vertex[] = [];
+  const triangles: Triangle[] = [];
+  const stride = 2 * r + 1;
+  for (let u = 0; u <= r; u++) {
+    for (let v = 0; v < stride; v++) {
+      const point = stripPoint(r, u, v, placement === 'geodesic' ? spherical : mix);
+      vertices.push(projectStrip(placement === 'normalized' ? normalize(point) : point));
+      if (u === 0 || v === 2 * r) continue;
+      const current = u * stride + v;
+      const previous = current - stride;
+      triangles.push([current, previous, previous + 1], [current, previous + 1, current + 1]);
+    }
+  }
+  return { vertices, triangles };
+}
+
+const originalFace = [south, lowLeft, lowRight].map(projectStrip);
+const subdivisionResolution = 4;
+const normalizedGrid = stripGrid(subdivisionResolution, 'normalized');
+const geodesicGrid = stripGrid(subdivisionResolution, 'geodesic');
+const geodesicEdges = geodesicGrid.vertices.filter((_, i) => {
+  const r = subdivisionResolution;
+  const stride = 2 * r + 1;
+  const u = Math.floor(i / stride), v = i % stride;
+  return u === 0 || u === r || v === 0 || v === r || v === 2 * r;
+});
+
+// シリーズ概要では、従来どおり南極の一面を拡大して表示します。
+function overviewFace(): Pick<Step, 'vertices' | 'triangles'> {
+  const resolution = 6;
   const a = south, b = corner(2, -1), c = corner(0, -1);
   const vertices: Vertex[] = [];
   const triangles: Triangle[] = [];
@@ -139,10 +200,7 @@ function triangleGrid(resolution: number, sphericalPoints: boolean, geodesic = f
     offsets.push(vertices.length);
     for (let column = 0; column <= row; column++) {
       const t = row / resolution;
-      let point = mix(mix(a, b, t), mix(a, c, t), row === 0 ? 0 : column / row);
-      if (sphericalPoints) point = geodesic
-        ? spherical(spherical(a, b, t), spherical(a, c, t), row === 0 ? 0 : column / row)
-        : normalize(point);
+      const point = spherical(spherical(a, b, t), spherical(a, c, t), row === 0 ? 0 : column / row);
       // 南極の一面を正面から大きく見て、点の間隔を比較します。
       vertices.push([0.50 + 0.50 * point[0] + 0.35 * point[2],
         0.40 - 0.45 * point[1] + 0.25 * point[2]]);
@@ -157,17 +215,17 @@ function triangleGrid(resolution: number, sphericalPoints: boolean, geodesic = f
 }
 
 export const icosphereSubdivisionSteps: MeshDiagram = {
-  title: '一面の分割から、共有する球へ',
-  summary: '正二十面体の一面を細分化し、球の表面へ移す様子と、共有頂点数を確認します。',
+  title: '四面の分割から、共有する球へ',
+  summary: '帯の四面を細分化し、球の表面へ移す様子と、球全体の共有頂点数を確認します。',
   steps: [
-    { note: 'まず南極に接する一面だけを見ます。解像度 1 では元の三角形一枚です。三つの角はすでに半径 1 の球に触れています。',
-      ...triangleGrid(1, false), labels: [[0.50, 0.18, 'r=1 → 一面一枚']] },
-    { note: '各辺を四等分し、内側も同じ間隔で分けます。一面の三角形は 4²=16 枚になります。点はまだ平らな面の上です。',
-      ...triangleGrid(4, false), labels: [[0.50, 0.18, 'r=4 → 一面16枚']] },
+    { note: 'まず南極に接する一面だけを取り出して見せています。解像度 1 では元の三角形一枚です。三つの角はすでに半径 1 の球に触れています。',
+      vertices: originalFace, triangles: [[2, 0, 1]], labels: [[0.50, 0.11, 'r=1 → 一面一枚']] },
+    { note: '帯の四面を表示します。各辺を四等分し、面ごとの範囲に合わせて内側の点を置きます。一面は 4²=16 枚になり、点はまだ平らな面の上です。',
+      ...stripGrid(subdivisionResolution, 'flat'), labels: [[0.50, 0.11, 'r=4 → 一面16枚']] },
     { note: '中心から点へ伸びる矢印の長さを 1 にします。三角形をつなぐ番号を保ったまま、点が球の表面へ移ります。',
-      ...triangleGrid(4, true), labels: [[0.50, 0.18, '位置を normalize']] },
-    { note: '二十面すべてを分け、境目で番号を共有します。三角形は 20r² 枚、頂点は 10r²+2 個です。r=4 なら 320 枚と 162 頂点です。',
-      ...triangleGrid(4, true), labels: [[0.50, 0.18, '320 三角形・162 頂点']] },
+      ...normalizedGrid, labels: [[0.50, 0.11, '位置を normalize']] },
+    { note: '図は五本のうち一本の帯です。二十面すべてを分け、帯の境目で番号を共有すると、球全体では三角形が 20r² 枚、頂点が 10r²+2 個になります。',
+      ...normalizedGrid, labels: [[0.50, 0.11, '球全体 r=4 → 320 枚・162 頂点']] },
   ],
 };
 
@@ -179,14 +237,14 @@ export const geodesicIcosphereSteps: MeshDiagram = {
       vertices: strip, triangles: stripFaces,
       arrows: [[0.18, 0.79, 0.18, 0.56], [0.22, 0.79, 0.44, 0.68], [0.22, 0.52, 0.45, 0.28],
         [0.23, 0.52, 0.75, 0.40], [0.52, 0.62, 0.76, 0.41], [0.54, 0.23, 0.76, 0.12], [0.80, 0.34, 0.80, 0.14]] },
-    { note: '辺の両端と球の中心を通る平面を考えます。両端への外積で軸を作り、共通の辺角度 acos(1/√5) を等分して点を置きます。',
-      ...triangleGrid(4, true, true), labels: [[0.50, 0.18, 'まず両側の辺を等角度で分ける']] },
-    { note: 'その行が帯の何枚目にあるかで、左右の辺を選びます。次に両端の間も回転で分け、面の内側の点を置きます。',
-      ...triangleGrid(4, true, true), labels: [[0.50, 0.18, '次に行の両端の間を回す']] },
-    { note: '元の面を等分してから球へ移した場合です。次の段階と同じ面、同じ解像度で、角の近くの間隔を比べます。',
-      ...triangleGrid(6, true), labels: [[0.50, 0.18, '正規化による配置']] },
+    { note: '両端への外積から回転軸を作り、共通の辺角度 acos(1/√5) を等分します。ここでは七本の辺上に置いた点を表示します。',
+      vertices: geodesicEdges, labels: [[0.50, 0.11, '七本の辺を等角度で分ける']] },
+    { note: '帯の何枚目にいるかで左右の辺と角度の割合を選びます。両端の間も回転で分け、四面の内側まで点を置きます。',
+      ...geodesicGrid, labels: [[0.50, 0.11, '行の両端の間を回す']] },
+    { note: '帯の四面を解像度 6 で等分し、正規化で球へ移した配置です。次の段階と、角や面の境目に近い点の間隔を比べます。',
+      ...stripGrid(6, 'normalized'), labels: [[0.50, 0.11, '正規化による配置']] },
     { note: '辺と行を測地線に沿って分けた場合です。角の近くへの集まりが和らぎます。三角形の面積には差が残ります。',
-      ...triangleGrid(6, true, true), labels: [[0.50, 0.18, '測地線による配置']] },
+      ...stripGrid(6, 'geodesic'), labels: [[0.50, 0.11, '測地線による配置']] },
   ],
 };
 
@@ -197,6 +255,7 @@ export const geodesicOverviewSteps: MeshDiagram = {
     { ...geodesicMeridianSteps.steps[1], note: '第9回はまず子午線を角度で等分します。球の表面に沿った点の間隔をそろえます。' },
     { ...geodesicInterpolationSteps.steps[3], note: '子午線の間も、球の中心の周りを回転して分けます。八面体の角の近くへの集まりを和らげます。' },
     { ...icosahedronStripSteps.steps[2], note: '第10回は四つの三角形を一本の帯にします。五本を一周させ、二十面体を作ります。' },
-    { ...geodesicIcosphereSteps.steps[4], note: '二十面体の辺と面の内側にも測地線を使います。位置だけを持ち、境目で頂点を共有する球でシリーズを終えます。' },
+    { ...overviewFace(), labels: [[0.50, 0.18, '測地線による配置']],
+      note: '二十面体の辺と面の内側にも測地線を使います。位置だけを持ち、境目で頂点を共有する球でシリーズを終えます。' },
   ],
 };
