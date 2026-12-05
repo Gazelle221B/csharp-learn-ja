@@ -26,7 +26,7 @@ references:
   - title: "Microsoft Learn: 代入演算子 (C# リファレンス)"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/operators/assignment-operator
 ---
-import { Run, Exercise, Quiz, Summary } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 演算子は、値を計算したり比べたりするための記号です。足し算の `+` のように身近なものから、条件を組み立てる `&&` まで、プログラムのほとんどの処理は演算子で成り立っています。
 このモジュールでは、結果を正しく予想できるようになることを目標にします。
@@ -42,6 +42,22 @@ import { Run, Exercise, Quiz, Summary } from '../../../components';
 - **整数どうしの割り算は、小数部が切り捨てられます**。`7 / 3` は 2 です(2.33… ではありません)。どちらかが小数なら、小数の結果になります(`7.0 / 3`)。
 - **剰余 `%`** は、割った余りです。`7 % 3` は 1。負の数では、余りの符号は左辺と同じになります(`-7 % 2` は -1)。
 - 割り算の商と余りを組み合わせると、単位の繰り上げができます。135 分は `135 / 60` で 2 時間、`135 % 60` で 15 分です。
+
+<Viz id="step-diagram" caption="7 個を 3 個ずつに分けると、2 組できて 1 個余ります。正の整数で割り算と余りを比べた図です。" props={{
+  title: '割り算と余りを見る',
+  summary: '七つの丸を三つずつの二組と余り一つに分けます。7 / 3 は組の数の 2、7 % 3 は余った数の 1 です。',
+  rows: [
+    [{ id: 'all', label: '全部で 7 個', detail: '● ● ● ● ● ● ●' }],
+    [{ id: 'one', label: '1 組目', detail: '● ● ●', tone: 'value' }, { id: 'two', label: '2 組目', detail: '● ● ●', tone: 'value' }, { id: 'rest', label: '余り', detail: '●', tone: 'warning' }],
+    [{ id: 'divide', label: '整数の割り算 /', detail: '7 / 3 は 2', code: true }, { id: 'mod', label: '余り %', detail: '7 % 3 は 1', code: true }],
+  ],
+  edges: [['all', 'one'], ['all', 'two'], ['all', 'rest'], ['one', 'divide'], ['two', 'divide'], ['rest', 'mod']],
+  steps: [
+    { note: '7 個を、3 個ずつのまとまりに分けます。', active: ['all', 'one', 'two', 'rest'] },
+    { note: '3 個そろった組は二つです。整数どうしの 7 / 3 は 2 になります。', active: ['one', 'two', 'divide'] },
+    { note: '組に入らなかったのは 1 個です。7 % 3 は、この余りの 1 になります。', active: ['rest', 'mod'] },
+  ],
+}} />
 
 :::caution
 整数を 0 で割ると、計算を続けられないという知らせが出ます。

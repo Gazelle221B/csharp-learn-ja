@@ -28,7 +28,7 @@ references:
   - title: "Microsoft Learn: switch expression - switch キーワードを使用したパターン マッチング式"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/operators/switch-expression
 ---
-import { Run, Exercise, Quiz, Summary } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 `if (x == 3)` のように、値を直接比べる条件分岐は、これまでたくさん書いてきました。
 現実のデータでは、「注文額が 1 万円以上で、購入者が会員か」なども調べます。
@@ -52,6 +52,23 @@ import { Run, Exercise, Quiz, Summary } from '../../../components';
 `switch` 式の中で、これらを並べて使えます。条件に合う最初の行が選ばれ、`when` を付けると追加の条件を書けます。
 
 <Run src="types/06-pattern-matching/type-const.cs" />
+
+<Viz id="step-diagram" caption="75 点を上から調べ、最初に合う行で結果を決める流れです。" props={{
+  title: '最初に合う行で止まる',
+  summary: '75 は 90 以上には当てはまりません。次の 70 以上には当てはまるので B になります。最後の何でもよい行は使いません。',
+  rows: [
+    [{ id: 'score', label: '調べる値', detail: '75', tone: 'value' }],
+    [{ id: 'a', label: '1 行目', detail: '>= 90 → A', code: true }],
+    [{ id: 'b', label: '2 行目', detail: '>= 70 → B', code: true }],
+    [{ id: 'c', label: '3 行目', detail: '_ → C', code: true }],
+  ],
+  edges: [['score', 'a'], ['a', 'b'], ['b', 'c']],
+  steps: [
+    { note: '75 を最初の >= 90 と比べます。当てはまらないので、次の行へ進みます。', active: ['score', 'a'], values: { a: '>= 90 → 当てはまらない' } },
+    { note: '次の >= 70 に当てはまります。ここで結果は B に決まります。', active: ['a', 'b'], values: { a: '>= 90 → 当てはまらない', b: '>= 70 → B に決定' } },
+    { note: '最初に合った行が選ばれたので、最後の _ の行は使いません。条件の並びが結果を決めます。', active: ['b'], values: { a: '>= 90 → 当てはまらない', b: '>= 70 → B に決定', c: '_ → 今回は使わない' } },
+  ],
+}} />
 
 実行結果から、次の点がわかります。
 

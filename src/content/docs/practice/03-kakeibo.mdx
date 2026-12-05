@@ -28,7 +28,7 @@ references:
   - title: 'Microsoft Learn の Enumerable.GroupBy メソッド'
     url: https://learn.microsoft.com/ja-jp/dotnet/api/system.linq.enumerable.groupby?view=net-10.0
 ---
-import { Run, Problem } from '../../../components';
+import { Run, Problem, Viz } from '../../../components';
 
 ## 完成形の紹介
 
@@ -55,6 +55,24 @@ import { Run, Problem } from '../../../components';
 除外: 1 行
 summary.csv に保存しました
 ```
+
+<Viz id="step-diagram" caption="完成版の4行を、確認してから費目別に集めます。見出しと保存処理を省き、明細の流れに絞った図です。" props={{
+  title: '使える明細を集めて合計する',
+  summary: '食費120.50、交通200、食費79.50、金額が不明の4行を読みます。不明の行を除外すると、交通と食費はそれぞれ200円、全体は400円です。',
+  rows: [
+    [{ id: 'rows', label: '読み取った4行の明細', detail: '食費 120.50\n交通 200\n食費 79.50\n金額が不明の行' }],
+    [{ id: 'valid', label: '確認を通った明細', detail: '食費 120.50\n交通 200\n食費 79.50', tone: 'value' }, { id: 'invalid', label: '除外する明細', detail: '金額が不明の1行', tone: 'warning' }],
+    [{ id: 'groups', label: '同じ費目を集めて足す', detail: '交通 200.00 円\n食費 200.00 円', tone: 'reference' }],
+    [{ id: 'total', label: '全体の結果', detail: '合計 400.00 円\n除外 1 行', tone: 'success' }],
+  ],
+  edges: [['rows', 'valid'], ['rows', 'invalid'], ['valid', 'groups'], ['groups', 'total']],
+  steps: [
+    { note: 'まず4行を読みます。離れた行にある食費も、後で同じ費目に集めます。', active: ['rows'] },
+    { note: '金額を確かめ、使える3行だけを残します。「不明」の行は除外数に数えます。', active: ['rows', 'valid', 'invalid'] },
+    { note: '同じ費目を集めて足します。食費は120.50 + 79.50で200.00円です。', active: ['valid', 'groups'] },
+    { note: '交通200.00円と食費200.00円で、合計400.00円です。除外した1行は金額に入りません。', active: ['groups', 'total'] },
+  ],
+}} />
 
 このページでは、読み取り、明細の確認、全体の合計、費目別の合計、保存の5段階で作ります。
 各段階の初期コードは、直前の段階の解答例と同じです。

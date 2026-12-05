@@ -25,7 +25,7 @@ references:
   - title: "Microsoft Learn: 拡張宣言 (C# リファレンス)"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/keywords/extension
 ---
-import { Run, Exercise, Quiz, Summary } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 `"abc".ToUpper()` のように、文字列には便利なメソッドが最初から付いています。でも、「もう 1 つ、こんなメソッドがほしい」と思ったとき、`string` クラスの中身は書き換えられません。
 別のクラスに処理を書いて、`"hello".Shout()` のように文字列に続けて呼ぶ方法があります。この書き方で足したメソッドを、拡張メソッド(extension method)と呼びます。
@@ -42,6 +42,23 @@ import { Run, Exercise, Quiz, Summary } from '../../../components';
 <Run src="functional-and-linq/03-extension-methods/classic.cs" />
 
 `"hello".Shout()` と書くと、`"hello"` が `Shout` の最初の引数に入ります。`StringExtensions.Shout("hello")` と同じ呼び出しになり、`HELLO!` と表示されます。
+
+<Viz id="step-diagram" caption="点の前に書いた文字列が、拡張メソッドの最初の引数に入ります。" props={{
+  title: '文字列から最初の引数へ',
+  summary: 'hello に続けて Shout を呼ぶと、hello が引数 s に入り、大文字と感嘆符を付けた HELLO! が返る流れです。',
+  rows: [
+    [{ id: 'call', label: '呼び出す', detail: '"hello".Shout()', code: true }],
+    [{ id: 'argument', label: '最初の引数 s', detail: '"hello"', tone: 'value', code: true }],
+    [{ id: 'result', label: '返ってくる文字列', detail: '"HELLO!"', tone: 'success', code: true }],
+  ],
+  edges: [['call', 'argument'], ['argument', 'result']],
+  steps: [
+    { note: '点の前にある "hello" を使って、Shout を呼びます。', active: ['call'] },
+    { note: '"hello" が s に入ります。StringExtensions.Shout("hello") と同じ呼び出しです。', active: ['call', 'argument'] },
+    { note: 's.ToUpper() で大文字にし、"!" を付けた結果が返ります。', active: ['argument', 'result'] },
+  ],
+}} />
+
 `Repeat` も 2 通りの書き方で呼んでいます。実行結果には `ababab` が 2 行並びます。
 
 もう 1 つの例は、`nothing.OrDefault("(なし)")` です。`nothing` の値は `null` で、そのまま `OrDefault` の最初の引数に入ります。`OrDefault` がその値を調べ、代わりの文字列 `(なし)` を返します。

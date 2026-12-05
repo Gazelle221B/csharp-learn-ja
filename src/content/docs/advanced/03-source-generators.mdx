@@ -28,7 +28,7 @@ references:
   - title: 'Microsoft Learn — IIncrementalGenerator'
     url: https://learn.microsoft.com/dotnet/api/microsoft.codeanalysis.iincrementalgenerator
 ---
-import { Run, Exercise, Quiz, Summary } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 ## なぜ必要か — 決まりが変わるたびに二か所を直す
 
@@ -51,6 +51,24 @@ import { Run, Exercise, Quiz, Summary } from '../../../components';
 「準備中」を「受付中」に変えて、呼び出す行を変えずに表示が変わることを確かめましょう。
 
 この例では二つとも手で書きました。次の例では中身の行を道具に書いてもらいます。
+
+<Viz id="step-diagram" caption="コードを足すのはコンパイル中です。仕組みを簡略化し、生成される中身の詳細は省いています。" props={{
+  title: '実行前にコードを書き足す',
+  summary: '手書きのコードと目印をコンパイル中に読み、道具が必要なC#のコードを追加します。両方を実行できる形に直してから、アプリを実行します。',
+  rows: [
+    [{ id: 'source', label: '手で書く', detail: '呼び出す行と、生成を頼む目印' }],
+    [{ id: 'generated', label: 'コンパイル中に追加', detail: '目印を読んだ道具が中身を書く', tone: 'accent' }],
+    [{ id: 'program', label: '実行できる形に直す', detail: '手書きのコード ＋ 追加されたコード', tone: 'reference' }],
+    [{ id: 'run', label: 'アプリを実行', detail: '用意された中身を呼ぶ', tone: 'success' }],
+  ],
+  edges: [['source', 'generated'], ['generated', 'program'], ['program', 'run']],
+  steps: [
+    { note: '使いたい処理を呼ぶ行と、生成を頼む目印をコードに書きます。', active: ['source'] },
+    { note: 'コンパイルの途中で道具が目印を読み、必要なC#のコードを書き足します。', active: ['source', 'generated'] },
+    { note: '手書きの部分と追加された部分を合わせて、実行できる形に直します。', active: ['generated', 'program'] },
+    { note: 'アプリが動く時点で中身は用意されています。実行中は、その中身を呼んで処理を進めます。', active: ['program', 'run'] },
+  ],
+}} />
 
 ## 実用の例 — 札の番号を調べる
 

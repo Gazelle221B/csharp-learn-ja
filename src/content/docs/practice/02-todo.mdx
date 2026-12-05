@@ -29,7 +29,7 @@ references:
   - title: 'Microsoft Learn の JSON 読み取り'
     url: https://learn.microsoft.com/ja-jp/dotnet/standard/serialization/system-text-json/use-dom
 ---
-import { Run, Problem } from '../../../components';
+import { Run, Problem, Viz } from '../../../components';
 
 やることを紙に書いて、終わったら印を付けるリストを作ります。
 今回は「水やり」「読書」「片付け」から、今日の用事を選びます。
@@ -64,6 +64,24 @@ import { Run, Problem } from '../../../components';
 1 完了 水やり
 2 未完 読書
 ```
+
+<Viz id="step-diagram" caption="保存した時点の一覧と、操作中の一覧を比べます。完成版の save・load の働きを簡略化した図です。" props={{
+  title: '読み直すと、保存した時点へ戻る',
+  summary: '水やりが完了、読書が未完の状態を保存します。その後で片付けを追加しても、ファイルは保存時の2件のままです。load で操作中の一覧も2件へ戻します。',
+  rows: [
+    [{ id: 'command', label: '入力する指示', detail: 'save', code: true }],
+    [{ id: 'current', label: '保存前・追加後の一覧', detail: '1 完了 水やり\n2 未完 読書', tone: 'value' }],
+    [{ id: 'file', label: 'todo.json に保存した状態', detail: 'まだ保存していません', tone: 'reference' }],
+    [{ id: 'restored', label: '読み直した後の一覧', detail: 'まだ読み直していません', tone: 'value' }],
+  ],
+  edges: [['command', 'current'], ['current', 'file'], ['file', 'restored']],
+  steps: [
+    { note: '水やりを完了にした後、save を入力して今の状態を保存します。', active: ['current', 'file'], values: { file: '1 完了 水やり\n2 未完 読書' } },
+    { note: 'add 3 で片付けを追加します。ファイルの中身は、保存した時点のままです。', active: ['command', 'current'], values: { command: 'add 3', current: '1 完了 水やり\n2 未完 読書\n3 未完 片付け', file: '1 完了 水やり\n2 未完 読書' } },
+    { note: 'load でファイルを読み、保存内容が正しいことを確かめます。', active: ['file'], values: { command: 'load', current: '1 完了 水やり\n2 未完 読書\n3 未完 片付け', file: '1 完了 水やり\n2 未完 読書' } },
+    { note: '確認できた一覧で置き換えます。list を入力すると、保存時の2件が表示されます。', active: ['file', 'restored'], values: { command: 'list', current: '追加後は3件でした', file: '1 完了 水やり\n2 未完 読書', restored: '1 完了 水やり\n2 未完 読書' } },
+  ],
+}} />
 
 標準入力欄を開き、`done 2` を `save` の前に足してみましょう。
 読み直したあとに、読書も完了になっていれば予想どおりです。

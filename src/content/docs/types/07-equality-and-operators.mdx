@@ -30,7 +30,7 @@ references:
   - title: "Microsoft Learn: インデクサー"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/programming-guide/indexers/
 ---
-import { Run, Exercise, Quiz, Summary } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 `1 + 2` や `a == b` のように、`int` では計算や比較ができます。
 自分で作った `Money` や `Vector` でも、`+` や `==` の動きを決められます。
@@ -58,6 +58,21 @@ import { Run, Exercise, Quiz, Summary } from '../../../components';
 :::note
 `ReferenceEquals(x, y)` は、型が `==` や `Equals` を上書きしていても、「同じ参照か」だけを調べます。
 :::
+
+<Viz id="step-diagram" caption="比較を定義していない class の参照の概念図。箱の位置は実際のメモリ配置を示しません。" props={{
+  title: '中身が同じでも、指す先が違えば別のもの',
+  summary: 'a と c は同じオブジェクトを指します。b は同じ中身を持つ別のオブジェクトを指します。比較を定義していない class では a == c は True、a == b は False です。',
+  rows: [
+    [{ id: 'a', label: '変数 a', detail: '1 個目を指す', tone: 'reference' }, { id: 'c', label: '変数 c = a', detail: '1 個目を指す', tone: 'reference' }, { id: 'b', label: '変数 b', detail: '2 個目を指す', tone: 'reference' }],
+    [{ id: 'one', label: '1 個目のオブジェクト', detail: '値は 1', tone: 'heap' }, { id: 'two', label: '2 個目のオブジェクト', detail: '値は 1', tone: 'heap' }],
+    [{ id: 'result', label: '== の結果', detail: 'a == c → True', code: true }],
+  ],
+  edges: [['a', 'one'], ['c', 'one'], ['b', 'two']],
+  steps: [
+    { note: 'c = a で指す先をコピーします。a と c は同じ 1 個目を指すので、a == c は True です。', active: ['a', 'c', 'one', 'result'] },
+    { note: 'b は別の new で作った 2 個目を指します。値が同じ 1 でも、a == b は False です。', active: ['a', 'b', 'one', 'two', 'result'], values: { result: 'a == b → False' } },
+  ],
+}} />
 
 ## Equals と GetHashCode はセットで
 

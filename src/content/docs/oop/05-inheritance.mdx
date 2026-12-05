@@ -28,7 +28,7 @@ references:
   - title: "Microsoft Learn: sealed (C# リファレンス)"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/keywords/sealed
 ---
-import { Run, Exercise, Quiz, Summary } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 犬も猫も「名前があって、食べる」という共通の性質を持っています。
 `Dog` と `Cat` のクラスに同じコードを書き写すと、直すときに両方を直さなければなりません。
@@ -47,6 +47,21 @@ import { Run, Exercise, Quiz, Summary } from '../../../components';
 
 `Dog` と `Cat` は `Name` と `Eat` を書いていませんが、`Animal` から引き継いでいます。
 `Bark` は `Dog` だけ、`Meow` は `Cat` だけのメソッドです。
+
+<Viz id="step-diagram" caption="共通の機能を親にまとめ、子で違う機能を足す関係図です。" props={{
+  title: '共通の名前と食べる処理を引き継ぐ',
+  summary: 'Animal に Name と Eat を書きます。Dog はそれらを引き継いで Bark を足し、Cat はそれらを引き継いで Meow を足します。',
+  rows: [
+    [{ id: 'animal', label: '親 Animal', detail: '共通の Name と Eat()', code: true }],
+    [{ id: 'dog', label: '子 Dog : Animal', detail: 'Name・Eat() ＋ Bark()', code: true }, { id: 'cat', label: '子 Cat : Animal', detail: 'Name・Eat() ＋ Meow()', code: true }],
+  ],
+  edges: [['animal', 'dog'], ['animal', 'cat']],
+  steps: [
+    { note: 'どちらにも必要な名前と食べる処理を、親の Animal に書きます。', active: ['animal'] },
+    { note: 'Dog は Name と Eat を使えます。犬だけの Bark を足します。', active: ['animal', 'dog'] },
+    { note: 'Cat も同じ Name と Eat を使えます。猫だけの Meow を足します。', active: ['animal', 'cat'] },
+  ],
+}} />
 
 継承は「**is-a** 関係」を表すときに使います。
 「犬は動物である」は成り立つので、`Dog : Animal` は自然です。

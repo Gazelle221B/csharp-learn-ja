@@ -26,7 +26,7 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/core/tools/dotnet-run
 ---
 import { Tabs, TabItem } from '@astrojs/starlight/components';
-import { Run, Exercise, Quiz, Summary } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 このコースの演習は、このサイトだけで最後まで進められます。
 それでも自分のパソコンに環境を作っておくと、自作のプログラムを書いたり、ファイルを扱ったりできます。
@@ -135,6 +135,21 @@ dotnet run
 | `Hello.csproj` | プロジェクトの設定(使う .NET のバージョンなど) |
 
 `Program.cs` を開いて、表示する文字を書き換えて保存し、もう一度 `dotnet run` してみてください。変更が反映されます。
+
+<Viz id="step-diagram" caption="エディターで保存し、ターミナルで動かします。画面を模した図です。" props={{
+  title: '書く場所と動かす場所',
+  summary: 'エディターで Program.cs を保存し、同じ Hello フォルダーのターミナルで dotnet run を実行すると、書いた文字が出力されます。',
+  rows: [
+    [{ id: 'editor', label: 'エディター — Program.cs', detail: 'Console.WriteLine("こんにちは");', code: true, screen: true }],
+    [{ id: 'terminal', label: 'ターミナル — Hello フォルダー', detail: '> ▏', code: true, screen: true, tone: 'reference' }],
+  ],
+  edges: [['editor', 'terminal']],
+  steps: [
+    { note: 'Program.cs に表示したい文字を書き、保存します。', active: ['editor'] },
+    { note: 'ターミナルの作業場所が Hello フォルダーであることを確かめ、dotnet run を実行します。', active: ['editor', 'terminal'], values: { terminal: '> dotnet run' } },
+    { note: '保存したコードが動き、ターミナルに「こんにちは」と表示されます。', active: ['terminal'], values: { terminal: '> dotnet run\nこんにちは\n> ▏' } },
+  ],
+}} />
 
 ## 1 ファイルだけで動かす
 .NET 10 では、プロジェクトを作らなくても、`.cs` ファイル 1 つだけを直接実行できます。

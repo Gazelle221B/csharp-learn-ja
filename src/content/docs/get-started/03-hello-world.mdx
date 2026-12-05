@@ -26,7 +26,7 @@ references:
   - title: "Microsoft Learn: コード コメント - // と /* - */"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/tokens/comments
 ---
-import { Run, Exercise, Quiz, Summary } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 プログラムを学ぶ最初の一歩は、画面に文字を出すことです。
 このモジュールでは、`Console` を使った表示と入力、メモを残すコメントを書きます。
@@ -56,6 +56,23 @@ C# 9 以降では、ファイルに実行したい文をそのまま書き始め
 メソッドのかっこに書いて渡す値を **引数**(argument)と呼びます。
 たとえば `Console.Write("りんご")` の引数は `"りんご"` です。
 `Console.WriteLine()` のように引数を渡さなければ、改行だけを出力します。この例では、次の `ぶどう` が 2 行目に移ります。
+
+<Viz id="step-diagram" caption="Write は同じ行へ続け、WriteLine は次の行へ移ります。出力画面を模した図です。▏は次に文字を出す位置です。" props={{
+  title: '文字が出る位置を追う',
+  summary: 'りんご、読点、みかんを Write で同じ行に出し、WriteLine で改行してからぶどうを表示する流れです。',
+  rows: [
+    [{ id: 'code', label: '実行する文', detail: 'Console.Write("りんご");', code: true }],
+    [{ id: 'screen', label: '出力画面', detail: 'りんご▏', code: true, screen: true, tone: 'success' }],
+  ],
+  edges: [['code', 'screen']],
+  steps: [
+    { note: 'Write は「りんご」を出したあと、その右側にとどまります。', active: ['code', 'screen'] },
+    { note: '次の Write も同じ行へ続けます。', active: ['code', 'screen'], values: { code: 'Console.Write("、");', screen: 'りんご、▏' } },
+    { note: '三つ目の Write で、同じ行に「みかん」が続きます。', active: ['code', 'screen'], values: { code: 'Console.Write("みかん");', screen: 'りんご、みかん▏' } },
+    { note: '引数のない WriteLine は、文字を出さずに次の行へ移ります。', active: ['code', 'screen'], values: { code: 'Console.WriteLine();', screen: 'りんご、みかん\n▏' } },
+    { note: '「ぶどう」は二行目に出ます。WriteLine なので、表示後は三行目へ移ります。', active: ['code', 'screen'], values: { code: 'Console.WriteLine("ぶどう");', screen: 'りんご、みかん\nぶどう\n▏' } },
+  ],
+}} />
 
 ## コメントで意図を残す
 コメントは、コンパイラが無視するメモです。コードを読む人(未来の自分も含みます)に意図を伝えます。

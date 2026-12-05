@@ -26,7 +26,7 @@ references:
   - title: "Microsoft Learn: with式 - 非破壊的変更により、プロパティが変更された新しいオブジェクトが作成されます。"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/operators/with-expression
 ---
-import { Run, Exercise, Quiz, Summary } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 注文、座標、設定、書籍情報など、「値を持ち運ぶだけ」のデータは、プログラムの中にたくさん出てきます。
 クラスで書くと、プロパティ、コンストラクター、比較、表示用の `ToString` と、定型のコードが長くなりがちです。
@@ -79,6 +79,22 @@ var sale = original with { Price = 2000 };
 元の `original` は変わりません。このように、元を壊さずに変更後のものを得るやり方を **非破壊的変更** と呼びます。
 
 <Run src="types/05-records/with-expr.cs" />
+
+<Viz id="step-diagram" caption="with で変更版を作る流れ。この本のデータは文字列と整数だけなので、中のリストの共有は示していません。" props={{
+  title: '元の本を残して、価格だけ違う本を作る',
+  summary: 'original は入門 C#、山田、2800 円です。with でコピーし、sale の価格だけ 2000 円にします。original は 2800 円のままです。',
+  rows: [
+    [{ id: 'original', label: 'original', detail: '入門 C# ／ 山田 ／ 2800 円', tone: 'reference' }],
+    [{ id: 'copy', label: 'with でコピーを作る', detail: 'Price = 2000', code: true }],
+    [{ id: 'sale', label: 'sale（新しい本のデータ）', detail: 'まだ作っていません', tone: 'reference' }],
+  ],
+  edges: [['original', 'copy'], ['copy', 'sale']],
+  steps: [
+    { note: 'まず元の本のデータがあります。タイトル、著者、価格を覚えています。', active: ['original'] },
+    { note: 'with はコピーを作り、指定した価格だけを差し替えます。元の本の価格は変わりません。', active: ['copy', 'sale'], values: { sale: '入門 C# ／ 山田 ／ 2000 円' } },
+    { note: '元は 2800 円、変更版は 2000 円です。両方の本のデータを別々に使えます。', active: ['original', 'sale'], values: { sale: '入門 C# ／ 山田 ／ 2000 円' } },
+  ],
+}} />
 
 record は、値で比較できるので `List<T>.Contains` のような検索にもそのまま使えます。
 また、`var (title, author, price) = original;` のように、前のモジュールで学んだ分解もできます。

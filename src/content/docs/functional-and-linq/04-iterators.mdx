@@ -28,7 +28,7 @@ references:
   - title: "Microsoft Learn: IEnumerable<T> インターフェイス"
     url: https://learn.microsoft.com/ja-jp/dotnet/api/system.collections.generic.ienumerable-1?view=net-10.0
 ---
-import { Run, Exercise, Quiz, Summary } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 配列も `List<T>` も、`foreach` で 1 つずつ取り出せます。計算で作った値も、同じように 1 つずつ渡せます。
 たとえば、5 から 1 まで数えるなら、次の値を求められるたびに 5、4、3 と渡せます。こうして値を順に渡す仕組みを、イテレーター(iterator)と呼びます。
@@ -60,6 +60,23 @@ import { Run, Exercise, Quiz, Summary } from '../../../components';
 <Run src="functional-and-linq/04-iterators/yield-basic.cs" />
 
 出力の順序をよく見てください。「1 を返す直前」の次に「受け取った: 1」、その後で「2 を返す直前」と進みます。メソッドが最後まで一気に実行されるのではなく、`foreach` と交互に動いています。
+
+<Viz id="step-diagram" caption="yield return で値を渡したら一時停止し、次の要求で続きへ進みます。上の例の最初の2個を追います。" props={{
+  title: '一つ渡して、次を待つ',
+  summary: 'foreach が次の値を求めると、イテレーターが1を渡して止まります。foreach が1を表示し、次を求めると続きから2を渡します。',
+  rows: [
+    [{ id: 'request', label: 'foreach', detail: '次の値を求める' }],
+    [{ id: 'iterator', label: 'OneTwoThree の中', detail: 'yield return 1;', tone: 'reference', code: true }],
+    [{ id: 'receive', label: 'foreach の中で表示', detail: 'まだ受け取っていません', tone: 'value' }],
+  ],
+  edges: [['request', 'iterator'], ['iterator', 'receive']],
+  steps: [
+    { note: 'foreach が最初の値を求めると、OneTwoThree の本体が動き始めます。', active: ['request', 'iterator'] },
+    { note: 'yield return 1 で1を渡し、本体はここで一時停止します。foreach が受け取った1を表示します。', active: ['iterator', 'receive'], values: { iterator: '1を渡した所で一時停止', receive: '受け取った: 1' } },
+    { note: 'foreach が次の値を求めると、止まっていた所の続きから再開します。', active: ['request', 'iterator'], values: { iterator: 'yield return 2;', receive: '受け取った: 1' } },
+    { note: '2を渡して、また一時停止します。foreach が2を表示した後も、同じやり取りを続けます。', active: ['iterator', 'receive'], values: { iterator: '2を渡した所で一時停止', receive: '受け取った: 2' } },
+  ],
+}} />
 
 `Range` のように、`for` ループの中で `yield return` を使えば、計算で作った値の並びを返せます。配列や `List<T>` を作ってまとめて返す必要がありません。
 

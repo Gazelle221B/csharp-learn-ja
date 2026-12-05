@@ -26,7 +26,7 @@ references:
   - title: "Microsoft Learn: 型パラメーターの制約 (C# プログラミング ガイド)"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/programming-guide/generics/constraints-on-type-parameters
 ---
-import { Run, Exercise, Quiz, Summary } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 `List<int>` は整数を入れるリスト、`List<string>` は文字列を入れるリストです。
 この山かっこで指定する `int` や `string` を、型引数(type argument)と呼びます。
@@ -56,6 +56,23 @@ import { Run, Exercise, Quiz, Summary } from '../../../components';
 <Run src="oop/08-generics/class.cs" />
 
 使う側では `Box<int>` のように型引数を指定します。`Box<int>` と `Box<string>` は、別々の型として扱われます。
+
+<Viz id="step-diagram" caption="Box の型の空欄 T に、使う型を当てはめる概念図です。" props={{
+  title: '型の空欄 T を決めてから使う',
+  summary: 'Box<T> の T を int にすると Value の型は int です。T を string にすると Value の型は string です。同じ箱の書き方を、型を決めて使います。',
+  rows: [
+    [{ id: 'template', label: '共通の箱の書き方 Box<T>', detail: 'Value の型は T（ここが空欄）', code: true }],
+    [{ id: 'int', label: 'T に int を当てはめる', detail: '整数を入れる型に決める', tone: 'value' }, { id: 'string', label: 'T に string を当てはめる', detail: '文字列を入れる型に決める', tone: 'value' }],
+    [{ id: 'number', label: 'Box<int>', detail: 'Value は int ／ 10 を入れる', code: true }, { id: 'text', label: 'Box<string>', detail: 'Value は string ／ abc を入れる', code: true }],
+  ],
+  edges: [['template', 'int'], ['template', 'string'], ['int', 'number'], ['string', 'text']],
+  steps: [
+    { note: '箱のコードでは、まだ決めていない型の場所を T と書きます。', active: ['template'] },
+    { note: 'T を int に決めると、Value も int になります。文字列を入れようとすると、実行前にエラーが分かります。', active: ['template', 'int', 'number'] },
+    { note: 'T を string に決めれば、Value も string です。箱の仕組みを型ごとに書き写す必要はありません。', active: ['template', 'string', 'text'] },
+  ],
+}} />
+
 型引数を複数取る `Pair<TFirst, TSecond>` や、`Box<List<int>>` のように入れ子にした指定もできます。
 `typeof(T)` は、実際に指定された型についての情報を返します。
 この例の `typeof(T).Name` は、`int` なら `Int32`、`string` なら `String` になります。

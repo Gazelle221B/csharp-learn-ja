@@ -32,7 +32,7 @@ references:
   - title: 'Microsoft Learn: Parallel.For ループ'
     url: https://learn.microsoft.com/ja-jp/dotnet/standard/parallel-programming/how-to-write-a-simple-parallel-for-loop
 ---
-import { Run, Exercise, Quiz, Summary } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 注文を2か所の窓口から受け付けるとします。
 窓口ごとに仕事が進めば便利ですが、同じ注文数を書き換えるときには工夫が要ります。
@@ -180,6 +180,25 @@ dotnet run --file code/advanced/05-threads-and-sync/race.local.cs
 C# 13 から、この型を `lock` に直接渡せるようになりました。
 次の `gate` は1回だけ作り、両方の流れが同じものを使います。
 毎回別の鍵を作ると、互いに順番を待てません。
+
+<Viz id="step-diagram" caption="2人が1回ずつ数を増やす概念図です。更新が失われる一例と、両方が同じ鍵を使う場合を比べます。" props={{
+  title: '読む・足す・書くを一緒に守る',
+  summary: '二つの仕事が同じ10を読んで11を書くと、一回の増加が失われます。10からやり直し、同じ鍵で順番を守ると、一人目が11にしてから二人目が12にできます。',
+  rows: [
+    [{ id: 'a', label: '係員A', detail: '10を読む' }, { id: 'b', label: '係員B', detail: '10を読む' }],
+    [{ id: 'count', label: '共有する count', detail: '10', tone: 'value' }],
+    [{ id: 'gate', label: '両方が使う同じ gate', detail: 'まず鍵なしの順番を見る', tone: 'reference' }],
+  ],
+  edges: [['a', 'count'], ['b', 'count'], ['count', 'gate']],
+  steps: [
+    { note: '鍵を使わず、AもBも同じ古い値10を読みます。', active: ['a', 'b', 'count'] },
+    { note: 'Aは読んだ10に1を足し、11を書きます。Bの手元にはまだ10が残っています。', active: ['a', 'count'], values: { a: '11を書いた', b: '読んだ10を覚えている', count: '11' } },
+    { note: 'Bも読んだ10に1を足し、11を書きます。2人が増やしたのに、結果は11です。', active: ['b', 'count'], values: { a: '11を書いた', b: '11を書いた', count: '11（1回分を失った）' } },
+    { note: 'ここから10に戻して比べます。両方が同じ gate を使い、Aが先に鍵を取ります。', active: ['a', 'count', 'gate'], values: { a: '鍵を取って10を読む', b: '鍵が返るまで待つ', count: '10', gate: 'Aが鍵を持っている' } },
+    { note: 'Aは鍵を持ったまま、足して書くところまで終え、鍵を返します。', active: ['a', 'count', 'gate'], values: { a: '11を書いて鍵を返す', b: '鍵を待っている', count: '11', gate: '鍵が返った' } },
+    { note: 'Bが同じ鍵を取ると、今の11を読めます。1を足して12を書き、鍵を返します。', active: ['b', 'count', 'gate'], values: { a: '終了', b: '11を読み、12を書いた', count: '12（2回分が残った）', gate: 'Bも鍵を返した' } },
+  ],
+}} />
 
 `code/advanced/05-threads-and-sync/lock-counter.local.cs` の内容です。
 

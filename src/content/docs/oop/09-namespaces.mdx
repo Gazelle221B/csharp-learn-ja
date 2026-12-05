@@ -25,7 +25,7 @@ references:
   - title: "Microsoft Learn: 部分クラスとメンバー (C# プログラミング ガイド)"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/programming-guide/classes-and-structs/partial-classes-and-methods
 ---
-import { Run, Exercise, Quiz, Summary } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 プログラムが大きくなると、クラスの数が増えて、同じ名前をつけたくなる場面が出てきます。
 たとえば「`Logger`」は、どのライブラリにも 1 つはありそうな名前です。
@@ -47,6 +47,22 @@ import { Run, Exercise, Quiz, Summary } from '../../../components';
 `Shop.Models.Product` の `Shop.Models` が名前空間です。型の完全名は `typeof(Product).FullName` で確認できます。
 `using Shop.Models;` と書くと、その名前空間の型を短い名前で書けます。
 この指定を `using` ディレクティブと呼び、ファイルの先頭(型の宣言より前)に置きます。
+
+<Viz id="step-diagram" caption="Shop の名前空間を箱の住所のように表した概念図。フォルダーと一致させる決まりはありません。" props={{
+  title: '型の住所を、大きな区分からたどる',
+  summary: 'Shop の下に Models と Services を考えます。Models の Product は Shop.Models.Product、Services の Cart は Shop.Services.Cart と書きます。using Shop.Models で Product を短く書けます。',
+  rows: [
+    [{ id: 'shop', label: '大きな区分', detail: 'Shop' }],
+    [{ id: 'models', label: '商品のデータをまとめる区分', detail: 'Shop.Models' }, { id: 'services', label: '処理をまとめる区分', detail: 'Shop.Services' }],
+    [{ id: 'product', label: 'Product の住所', detail: 'Shop.Models.Product', code: true }, { id: 'cart', label: 'Cart の住所', detail: 'Shop.Services.Cart', code: true }],
+  ],
+  edges: [['shop', 'models'], ['shop', 'services'], ['models', 'product'], ['services', 'cart']],
+  steps: [
+    { note: 'Shop.Models.Product は、大きな区分の Shop から Models、Product へと住所をつなげた名前です。', active: ['shop', 'models', 'product'] },
+    { note: '別の区分の Cart は Shop.Services.Cart です。どこにある型かを名前で区別します。', active: ['shop', 'services', 'cart'] },
+    { note: 'using Shop.Models; を書くと、このファイルでは Product と短く書けます。型そのものの住所は変わりません。', active: ['models', 'product'], values: { product: 'Product と短く書ける' } },
+  ],
+}} />
 
 :::note
 この例は 1 ファイルで動かすため、`namespace 名前 { … }` のブロック形式で複数の名前空間を並べています。

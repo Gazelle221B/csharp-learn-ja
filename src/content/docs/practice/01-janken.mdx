@@ -26,7 +26,7 @@ references:
   - title: "Microsoft Learn: Random.Next メソッド"
     url: https://learn.microsoft.com/ja-jp/dotnet/api/system.random.next?view=net-10.0
 ---
-import { Run, Problem } from '../../../components';
+import { Run, Problem, Viz } from '../../../components';
 
 休み時間に遊べる、じゃんけんゲームを作ります。まず自分の手を表示し、相手との勝敗を付けます。最後に、何度も対戦して成績を残せる形にします。第1期で使った書き方を組み合わせる演習です。
 
@@ -41,6 +41,24 @@ import { Run, Problem } from '../../../components';
 `終了` を入れると、そこで対戦を終えます。入力した行をすべて読み終えたときも終了します。最後に `集計: 2勝 3敗 1分` のように成績を表示します。`分` は、あいこの回数です。
 
 手を間違えたときは `手の入力エラー` と表示して、次の行を読みます。その行では相手も手を出しません。シードを整数として読めないときは、`シードの入力エラー` とだけ表示して終えます。
+
+<Viz id="step-diagram" caption="シード42で「3、0、終了」と入力する完成版の流れです。誤入力を対戦数に含めないことを追います。" props={{
+  title: '正しい手だけで対戦する',
+  summary: 'シード42のあとに3を入れると入力エラーになり、対戦数は0のままです。0ならグーと相手のパーで負けになります。終了すると0勝1敗0分と表示します。',
+  rows: [
+    [{ id: 'input', label: '入力する行', detail: '3', code: true }],
+    [{ id: 'check', label: '手を確かめる', detail: '0〜2の範囲か調べる' }],
+    [{ id: 'error', label: '範囲外なら', detail: '手の入力エラー', tone: 'warning' }, { id: 'match', label: '正しい手なら', detail: '相手の手を選び、勝敗を決める', tone: 'reference' }],
+    [{ id: 'score', label: '最後の集計', detail: '0勝 0敗 0分', tone: 'value' }],
+  ],
+  edges: [['input', 'check'], ['check', 'error'], ['check', 'match'], ['match', 'score']],
+  steps: [
+    { note: 'シード42を読んだ後、最初の手の行は3です。範囲を確かめます。', active: ['input', 'check'] },
+    { note: '3は範囲外です。エラーを表示し、対戦数を増やさず次の行へ進みます。', active: ['check', 'error'] },
+    { note: '次の0はグーです。相手のパーと対戦し、負けが1回増えます。', active: ['check', 'match', 'score'], values: { input: '0', match: 'あなた グー ／ 相手 パー → 負け', score: '0勝 1敗 0分' } },
+    { note: '終了を読むと、集計: 0勝 1敗 0分 と表示して終わります。', active: ['input', 'score'], values: { input: '終了', match: '対戦は1回', score: '集計: 0勝 1敗 0分' } },
+  ],
+}} />
 
 <details>
 <summary>始める前に思い出すこと</summary>
