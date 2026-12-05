@@ -6,6 +6,9 @@
     "Unity.RenderPipelines.Universal.Runtime",
     "CSharpLearn.Movement",
     "CSharpLearn.ObjectManagement",
+    "CSharpLearn.ProceduralMeshes",
+    "Unity.Collections",
+    "Unity.Mathematics",
     "Unity.InputSystem",
     "Unity.InputSystem.TestFramework",
     "Unity.ugui"

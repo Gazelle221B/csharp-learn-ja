@@ -106,7 +106,8 @@ namespace UnityVerify
                 .Concat(ScreenshotLaterLessons.Plan()).Concat(ScreenshotMovementLessons.Plan())
                 .Concat(ScreenshotObjectManagementLessons.Plan())
                 .Concat(ScreenshotObjectManagementMoreLessons.Plan())
-                .Concat(ScreenshotObjectManagementFinalLessons.Plan());
+                .Concat(ScreenshotObjectManagementFinalLessons.Plan())
+                .Concat(ScreenshotProceduralMeshes.Plan());
             var written = new List<string>();
             foreach (var shot in shots)
             {
@@ -155,6 +156,7 @@ namespace UnityVerify
                     window.Repaint();
                     yield return 0.5;
                     var relativePath = shot.Path.StartsWith("movement/") || shot.Path.StartsWith("object-management/")
+                        || shot.Path.StartsWith("procedural-meshes/")
                         ? shot.Path : "basics/" + shot.Path;
                     var file = Path.Combine(output, relativePath);
                     Directory.CreateDirectory(Path.GetDirectoryName(file));

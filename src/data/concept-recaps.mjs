@@ -1279,4 +1279,64 @@ export const conceptRecaps = {
     recap: "欄の古い名前を書いておくと、前に保存したシーンを開いても新しい欄へ値を入れ直せます。",
     heading: { unity: "レベルの仕掛けを決めた順で動かす" },
   },
+  "unity-mesh-winding": {
+    recap: "頂点を番号で三つ選びます。表から見て時計回りに結ぶと、その側から三角形が見えます。",
+    heading: { unity: "点をつないで表を作る" },
+  },
+  "unity-mesh-normal": {
+    recap: "法線は面の外へ向く矢印です。光の方向との関係で面の明るさを計算します。",
+    heading: { unity: "光が当たる向きを決める" },
+  },
+  "unity-mesh-uv": {
+    recap: "画像の左下を (0, 0)、右上を (1, 1) と数えます。頂点ごとに画像のどこを置くかを決めます。",
+    heading: { unity: "画像を四角に貼る" },
+  },
+  "unity-mesh-tangent": {
+    recap: "画像の右へ進む向きを頂点に添えます。凹凸の画像を使うとき、面に沿う右の目印になります。",
+    heading: { unity: "光で細かな凹凸を見せる" },
+  },
+  "unity-mesh-data": {
+    recap: "値の型と個数を先に指定します。書き込みが終わったら、メッシュに渡して作業用の領域を片付けます。",
+    heading: { unity: "同じ四角を別の並べ方で作る" },
+  },
+  "unity-mesh-stream": {
+    recap: "一列なら一人の持ち物をまとめて並べます。別々の列なら、座標だけを続けて並べる列などを作ります。",
+    heading: { unity: "同じ四角を別の並べ方で作る" },
+  },
+  "unity-mesh-bounds": {
+    recap: "番号のどこからどこまで描くかを区切ります。その形を囲む箱で、画面に入りそうかを調べられます。",
+    heading: { unity: "同じ四角を別の並べ方で作る" },
+  },
+  "unity-grid-resolution": {
+    recap: "端から端までの幅を保ったまま、小さな正方形を縦横にいくつ並べるかを指定します。",
+    heading: { unity: "四角を床に並べる" },
+  },
+  "unity-mesh-generator": {
+    recap: "点を置いてつなぐ手順と、決まった値を保存する手順を分けます。値の並べ方だけを取り替えられます。",
+    heading: { unity: "形を決める仕事と書く仕事を分ける" },
+  },
+  "unity-mesh-row-job": {
+    recap: "一行分の長さから書き始める番号を決めます。どの行から書いても別の行の値を上書きしません。",
+    heading: { unity: "行ごとに書く場所を決める" },
+  },
+  "unity-shared-mesh-vertices": {
+    recap: "二つの四角が同じ角の番号を使います。解像度 4 なら、頂点は 5 × 5 個で足ります。",
+    heading: { unity: "境目の頂点を共用する" },
+  },
+  "unity-vertex-ripple": {
+    recap: "波の中心からの距離と時刻で点の高さを決め、描く直前に点を上下へ動かします。",
+    heading: { unity: "点の高さを波に合わせる" },
+  },
+  "unity-ripple-normal": {
+    recap: "右と奥へ少し進むときの坂を求めます。両方の坂に直角な向きを法線にします。",
+    heading: { unity: "波の坂に合わせて光を当てる" },
+  },
+  "unity-triangle-grid": {
+    recap: "隣の行を横へ半マスずらし、短い斜めの辺を選びます。奥行きの間隔を縮めて三辺をそろえます。",
+    heading: { unity: "行を半マスずらす" },
+  },
+  "unity-hexagon-grid": {
+    recap: "中心と六つの角を順に結びます。角と辺がかみ合う場所に次の六角形を並べます。",
+    heading: { unity: "正三角形を六枚つないで六角形にする" },
+  },
 };
