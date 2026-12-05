@@ -45,11 +45,12 @@ namespace UnityVerify
                 var game = owner.AddComponent<M.Game>();
                 game.Configure(3, 5, 1, 123);
                 game.PerformAction(0, false);
+                Assert.That(game.Board[0] & M.CellState.Marked, Is.EqualTo(M.CellState.MarkedSure));
                 Assert.That(game.UnknownMines, Is.Zero);
                 game.PerformAction(0, true);
                 Assert.That(game.Board[0] & M.CellState.Revealed, Is.EqualTo(M.CellState.Zero));
                 game.PerformAction(0, false);
-                Assert.That(game.Board[0] & M.CellState.MarkedUnsure, Is.Not.EqualTo(M.CellState.Zero));
+                Assert.That(game.Board[0] & M.CellState.Marked, Is.EqualTo(M.CellState.MarkedUnsure));
                 Assert.That(game.UnknownMines, Is.EqualTo(1));
                 game.PerformAction(0, true);
                 Assert.That(game.Board[0] & M.CellState.Revealed, Is.EqualTo(M.CellState.Zero));

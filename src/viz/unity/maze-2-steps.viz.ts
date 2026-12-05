@@ -52,13 +52,29 @@ export default {
           label(svg, width / 2, height - 30, '0のE ⇄ 1のW', { align: 'middle', bold: true });
         }
         if (kind === 'diagonal') {
-          const ns = 'http://www.w3.org/2000/svg';
-          const path = document.createElementNS(ns, 'path');
           const [x0, y0] = point(0, 0), [x1, y1] = point(1, 1);
-          path.setAttribute('d', `M ${x0} ${y0} L ${x1} ${y0} L ${x1} ${y1} L ${x0} ${y1}` + (step > 0 ? ' Z' : ''));
-          path.setAttribute('stroke', palette.reference); path.setAttribute('stroke-width', '4'); path.setAttribute('fill', 'none'); svg.append(path);
-          if (step === 2) arrow(svg, x0, y0, x1, y1, 'value');
-          label(svg, width / 2, height - 30, step === 0 ? '一辺が閉じている' : '四辺が開いた広場', { align: 'middle' });
+          const middleX = (x0 + x1) / 2, middleY = (y0 + y1) / 2;
+          const passage = cell / 5;
+          const open = document.createElementNS(svg.namespaceURI, 'path');
+          open.setAttribute('d', [
+            `M ${middleX - passage} ${y0} H ${middleX + passage}`,
+            `M ${x0} ${middleY - passage} V ${middleY + passage}`,
+            `M ${x1} ${middleY - passage} V ${middleY + passage}`,
+            ...(step > 0 ? [`M ${middleX - passage} ${y1} H ${middleX + passage}`] : []),
+          ].join(' '));
+          open.setAttribute('stroke', palette.reference);
+          open.setAttribute('stroke-width', '4');
+          svg.append(open);
+          if (step === 0) {
+            const wall = document.createElementNS(svg.namespaceURI, 'path');
+            wall.setAttribute('d', `M ${middleX} ${top} V ${middleY}`);
+            wall.setAttribute('stroke', palette.warning);
+            wall.setAttribute('stroke-width', '6');
+            svg.append(wall);
+            label(svg, middleX, top - 13, '壁', { align: 'middle', tone: 'warning', bold: true });
+          }
+          if (step === 2) arrow(svg, x0 + passage, y0 - passage, x1 - passage, y1 + passage, 'value');
+          label(svg, width / 2, height - 30, step === 0 ? '通路3本・壁1枚' : '通路4本・中央に壁なし', { align: 'middle' });
         }
         if (kind === 'scent') {
           const [x0, y] = point(0, 0), [x1] = point(1, 0), [x2] = point(2, 0);

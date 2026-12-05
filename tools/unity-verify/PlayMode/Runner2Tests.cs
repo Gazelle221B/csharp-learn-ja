@@ -59,7 +59,7 @@ namespace UnityVerify
             Assert.That(input.Pressed, Is.True);
             longJump.StartJumping();
             float shortPeak = 0f, longPeak = 0f;
-            for (int i = 0; i < 150; i++)
+            for (int i = 0; i < 180; i++)
             {
                 shortJump.Run(1f / 120f);
                 longJump.Run(1f / 120f);
@@ -70,6 +70,26 @@ namespace UnityVerify
             Assert.That(longPeak, Is.GreaterThan(shortPeak + 3f));
             Assert.That(shortJump.Grounded, Is.True);
             Assert.That(longJump.Grounded, Is.True);
+        }
+
+        [Test]
+        public void PR03_最後の刻みも上に加速し設定した時間分だけ速度が増える()
+        {
+            var runner = Runner(Platform(0f));
+            const float dt = 0.008f;
+            const float remaining = 0.002f;
+            runner.JumpDuration = new R.FloatRange(0.1f, 24 * dt + remaining);
+            runner.StartJumping();
+            float startSpeed = runner.Velocity.y;
+            for (int i = 0; i < 24; i++) Assert.That(runner.Run(dt), Is.True);
+
+            float speedBeforeFinalStep = runner.Velocity.y;
+            Assert.That(runner.Run(dt), Is.True);
+            Assert.That(runner.Velocity.y, Is.GreaterThan(speedBeforeFinalStep));
+            Assert.That(runner.Velocity.y - speedBeforeFinalStep,
+                Is.EqualTo(remaining * runner.JumpAcceleration).Within(0.0001f));
+            Assert.That(runner.Velocity.y - startSpeed,
+                Is.EqualTo(runner.JumpDuration.max * runner.JumpAcceleration).Within(0.0001f));
         }
 
         [Test]

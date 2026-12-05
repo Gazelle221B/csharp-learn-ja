@@ -26,13 +26,26 @@ namespace UnityVerify
         }
         [Test]
         public void Maze04_GenerationIsReproducibleConnectedAndReciprocal()
+            => CheckGeneration(0f, 0f, Is.EqualTo(126));
+
+        [Test]
+        public void Maze04_GenerationWithExtraPassagesIsReproducibleConnectedAndReciprocal()
+            => CheckGeneration(0.5f, 0.25f, Is.GreaterThan(126));
+
+        static void CheckGeneration(float openDeadEnd, float openArbitrary, NUnit.Framework.Constraints.IResolveConstraint expectedEdges)
         {
             var a = new M.Maze(new int2(8, 8));
             var b = new M.Maze(new int2(8, 8));
             try
             {
-                new M.GenerateMazeJob { Maze = a, Seed = 123, PickLastProbability = 0.5f }.Schedule().Complete();
-                new M.GenerateMazeJob { Maze = b, Seed = 123, PickLastProbability = 0.5f }.Schedule().Complete();
+                var job = new M.GenerateMazeJob
+                {
+                    Maze = a, Seed = 123, PickLastProbability = 0.5f,
+                    OpenDeadEndProbability = openDeadEnd, OpenArbitraryProbability = openArbitrary
+                };
+                job.Schedule().Complete();
+                job.Maze = b;
+                job.Schedule().Complete();
                 var reached = new System.Collections.Generic.HashSet<int> { 0 };
                 var pending = new System.Collections.Generic.Queue<int>();
                 pending.Enqueue(0);
@@ -52,7 +65,7 @@ namespace UnityVerify
                     }
                 }
                 Assert.That(reached.Count, Is.EqualTo(64));
-                Assert.That(edges, Is.EqualTo(126));
+                Assert.That(edges, expectedEdges);
             }
             finally { a.Dispose(); b.Dispose(); }
         }

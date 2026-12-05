@@ -58,8 +58,9 @@ namespace CSharpLearn.Prototypes.Runner2
             if (!Alive) return false;
             if (jumpRemaining > 0f)
             {
-                jumpRemaining -= dt;
-                velocity.y += JumpAcceleration * Mathf.Min(dt, jumpRemaining);
+                float jumpTime = Mathf.Clamp(dt, 0f, jumpRemaining);
+                velocity.y += JumpAcceleration * jumpTime;
+                jumpRemaining -= jumpTime;
             }
             else velocity.y -= Gravity * dt;
             if (grounded)
