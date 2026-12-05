@@ -1,0 +1,72 @@
+---
+title: Flow シリーズ（概要）
+description: Unity 6 の URP で水を描く全4回。模様のゆがみと向き、水面の波、水を透かして見える底を順に作ります。
+tldr:
+  - '🎯 水の模様、波、透け方を作る!'
+  - '💡 模様と水面の形を分けて考える'
+  - '⚠️ 底の見え方は水面からの距離で変わる'
+sidebar:
+  order: 8
+  label: 概要
+references:
+  - title: "Catlike Coding(原文): Flow"
+    url: https://catlikecoding.com/unity/tutorials/flow/
+---
+
+import { PathLessonMap, Viz } from '../../../../components';
+
+:::note[出典とライセンス]
+Jasper Flick の「Flow」をもとに、日本語の解説と図解を作り、Unity 6 向けに更新しました。このページは原文と同じ CC BY-NC-SA 4.0 で提供します。[Catlike Coding の公式一覧](https://catlikecoding.com/unity/tutorials/flow/)・[本文の CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードの MIT-0](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+水たまりをのぞくと、小さな光の筋が動きます。海では遠くからでも、水面の輪郭が上下するのが見えます。浅い場所では底の石がよく見え、深くなるほど水の色に隠れます。このシリーズでは、その三つの違いを Unity の描き方で作ります。
+
+## 水に見える手がかりを一つずつ作る
+
+四つの段階を進めて、何を動かすかを見比べます。最初の二回は、板に描く模様を動かします。第三回は板を組む点を動かし、第四回は板の向こうに見える色を変えます。
+
+<Viz id="flow-overview" caption="模様を動かす二つの回は上から、輪郭と底を確かめる二つの回は横から見ます。" />
+
+| 回 | 原文 | 作るもの |
+| --- | --- | --- |
+| [01 模様をゆがめて流れを描く](/unity/flow/01-texture-distortion/) | Texture Distortion | 模様を読む場所を少しずつずらすと、水が流れて見えます。 |
+| [02 流れる向きへ水面の模様をそろえる](/unity/flow/02-directional-flow/) | Directional Flow | 細長い波紋の向きを、場所ごとの流れにそろえます。 |
+| [03 頂点を動かして波を作る](/unity/flow/03-waves/) | Waves | 水面を組む点を動かし、横から見える山と谷を作ります。 |
+| [04 水の向こう側に霧とゆがみを重ねる](/unity/flow/04-looking-through-water/) | Looking Through Water | 底までの距離に応じて、底の色を水の色へ近づけます。 |
+
+### 平らな板の上で模様を流す
+
+第一回は、同じ板でも場所によって模様の流れ方が変わるようにします。写真では板の縁が直線のままです。動いているときは、縁を目印にして内側の光を追ってみてください。
+
+![縁がまっすぐな水面の内側で、細かな明暗が不規則な模様を作っています。](../../../../assets/unity/flow/01-texture-distortion/gameplay.png)
+
+第二回では、写真だけでも流れの向きが分かるように、筋のある模様を使います。離れた二か所の筋を見比べると、同じ板でも場所に応じて向きが変わります。
+
+![同じ水面の中で、細長い波紋の筋が場所ごとに違う向きに並んでいます。](../../../../assets/unity/flow/02-directional-flow/gameplay.png)
+
+### 横から山を見て、上から底をのぞく
+
+第三回の写真では、水面の縁が山と谷を描きます。水面の模様を見なくても、横から輪郭を見れば波の高さが分かります。
+
+![山と谷が重なる水面。水面の奥側の縁も波打ち、板そのものの形が変わっています。](../../../../assets/unity/flow/03-waves/gameplay.png)
+
+第四回では、手前と奥の物が水の色にどれだけ隠れるかを比べます。底の物の輪郭が小刻みにずれる様子も、水面越しに観察できます。
+
+![水面の下に置いた物が水越しに見え、底の深い所ほど輪郭と色が水にまぎれています。](../../../../assets/unity/flow/04-looking-through-water/gameplay.png)
+
+<details open>
+<summary>各回の完成写真と進み具合を見る</summary>
+
+<PathLessonMap path="unity/flow" />
+
+</details>
+
+## 手元で試す
+
+[C# の学習パス](/get-started/)と、[Unity の先行8シリーズ](/unity/)を読んだ人向けです。絵の位置を表す二つの数は、[メッシュを作る回](/unity/procedural-meshes/01-creating-a-mesh/)で復習できます。頂点の高さを変える話は、[球に山と谷を作る回](/unity/pseudorandom-surfaces/05-spherical-elevation/)につながります。
+
+Universal 3D のプロジェクトを作り、リポジトリの `unity/Assets/Flow/` から試したい回のフォルダーを `Assets` にコピーします。リポジトリの `unity` を直接開く場合は、Universal Renderer の URP アセットを作り、Project Settings の Graphics で割り当てます。各回の完成版を独立して試せます。空のシーンから組み立てる手順と、試したあとに見る場所は各回にあります。
+
+:::note[Unity 6 での変更]
+公式一覧の4回はすべて Unity 2017.4.4f1 版です。本教材では Unity 6000.6.10f1 と URP 17.6.0 を使います。元のサーフェスシェーダーを URP 用の HLSL に移しました。[第4回](/unity/flow/04-looking-through-water/)では、背景の色と距離を URP が用意する画像から読みます。流れと水面の模様に使う画像は教材コードで生成します。各回とも再生して観察するため、操作用の入力設定は要りません。
+:::

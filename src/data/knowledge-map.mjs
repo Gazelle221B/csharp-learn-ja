@@ -212,6 +212,10 @@ export const knowledgeMap = [
       { id: 'tower-ballistics', label: '砲弾を飛ばし、着弾地点の周りを攻撃する', term: '発射角、飛行時間、爆発の範囲', pages: ['unity/tower-defense/04-ballistics'] },
       { id: 'tower-scenarios', label: '敵の波を組み立て、勝敗を決める', term: '出現の列、波の進行、残りライフ', pages: ['unity/tower-defense/05-scenarios'] },
       { id: 'tower-animation', label: '敵の登場・移動・退場を動きでつなぐ', term: 'アニメーションの再生と混ぜ合わせ', pages: ['unity/tower-defense/06-animation'] },
+      { id: 'flow-texture-distortion', label: '模様を読む位置をずらして流す', term: 'フローマップと二つの位相の混ぜ合わせ', pages: ['unity/flow/01-texture-distortion'] },
+      { id: 'flow-directional', label: '場所ごとの流れる向きをそろえる', term: 'UV の回転と格子ごとの流れ', pages: ['unity/flow/02-directional-flow'] },
+      { id: 'flow-waves', label: '面の頂点を動かして波を作る', term: '正弦波とゲルストナー波', pages: ['unity/flow/03-waves'] },
+      { id: 'flow-underwater', label: '水を通して見える景色を描く', term: '深度の差、吸収、屈折', pages: ['unity/flow/04-looking-through-water'] },
     ],
   },
   {

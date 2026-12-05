@@ -44,6 +44,13 @@ const towerDefenseSeries = {
   previous: 'prototypes/07-bouncy-ball-shooter/',
   previewAlt: /登場・移動・退場/,
 };
+const flowSeries = {
+  directory: 'flow',
+  label: 'Flow',
+  lessons: ['01-texture-distortion', '02-directional-flow', '03-waves', '04-looking-through-water'],
+  previous: 'tower-defense/06-animation/',
+  previewAlt: /深さ.*景色/,
+};
 const finalMeshSlugs = proceduralMeshSlugs.slice(-2);
 let passed = 0;
 let imageCount = 0;
@@ -468,16 +475,32 @@ async function checkUnitySeries(browser, site, width, theme, series) {
           await diagram.locator('.viz-stage svg, .viz-stage canvas, .viz-stage .step-diagram').first().waitFor({ state: 'visible' });
           const note = diagram.locator('.viz-note');
           const checkLabels = async () => {
-            const outside = await diagram.locator('.viz-stage svg text').evaluateAll((labels) =>
-              labels.filter((label) => {
-                const text = label.getBoundingClientRect();
-                const view = label.ownerSVGElement.getBoundingClientRect();
-                return text.left < view.left - 1 || text.right > view.right + 1 ||
-                  text.top < view.top - 1 || text.bottom > view.bottom + 1;
-              }).map((label) => label.textContent));
+            const outside = await diagram.locator('.viz-stage svg').evaluateAll((figures) =>
+              figures.flatMap((figure) => {
+                const view = figure.getBoundingClientRect();
+                return [...figure.querySelectorAll('text')].filter((label) => {
+                  const text = label.getBoundingClientRect();
+                  return text.left < view.left - 1 || text.right > view.right + 1 ||
+                    text.top < view.top - 1 || text.bottom > view.bottom + 1;
+                }).map((label) => label.textContent);
+              }));
             assert.deepEqual(outside, [], `はみ出した図解のラベル (${slug})`);
           };
           await checkLabels();
+          if (directory === 'flow') {
+            const time = diagram.getByRole('slider');
+            if (await time.count() === 1) {
+              const svg = diagram.locator('.viz-stage svg');
+              const before = await svg.innerHTML();
+              const value = await time.inputValue();
+              await time.press('ArrowRight');
+              assert.notEqual(await time.inputValue(), value);
+              assert.notEqual(await svg.innerHTML(), before);
+              await time.fill(value);
+              await noOverflow(page, `${slug} time slider`);
+              await checkLabels();
+            }
+          }
           const next = diagram.getByRole('button', { name: '次の段階へ', exact: true });
           if (await next.count()) {
             const first = await note.innerText();
@@ -971,6 +994,7 @@ async function main() {
         await checkUnitySeries(browser, site, width, theme, surfaceSeries);
         await checkUnitySeries(browser, site, width, theme, prototypeSeries);
         await checkUnitySeries(browser, site, width, theme, towerDefenseSeries);
+        await checkUnitySeries(browser, site, width, theme, flowSeries);
       }
       if (width === 320) continue;
       await checkMovementLessons(browser, site, width);

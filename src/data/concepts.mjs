@@ -115,6 +115,10 @@ const unity = {
   towerBallistics: 'unity/tower-defense/04-ballistics',
   towerScenarios: 'unity/tower-defense/05-scenarios',
   towerAnimation: 'unity/tower-defense/06-animation',
+  flowDistortion: 'unity/flow/01-texture-distortion',
+  flowDirection: 'unity/flow/02-directional-flow',
+  flowWaves: 'unity/flow/03-waves',
+  flowWater: 'unity/flow/04-looking-through-water',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -530,4 +534,20 @@ export const concepts = [
   concept('tower-playable-graph', 'クリップから見た目へ動きを届ける PlayableGraph', { unity: unity.towerAnimation }, ['PlayableGraph'], [], ['PlayableGraph']),
   concept('tower-animation-blend', '二つの姿の割合を変えて動きを切り替える', { unity: unity.towerAnimation }, ['AnimationMixerPlayable'], [], ['ブレンド']),
   concept('tower-root-motion', '歩く動きでモデル自体を移動させるルートモーション', { unity: unity.towerAnimation }, ['applyRootMotion'], [], ['ルートモーション']),
+  concept('flow-uv-distortion', '画像を読む場所をずらして模様を流す', { unity: unity.flowDistortion }, [], [], ['UV のずらし', 'フローマップ']),
+  concept('flow-data-texture', '色補正をせずに画像から数を読む', { unity: unity.flowDistortion }, [], [], ['データ用の画像', 'データ用テクスチャ']),
+  concept('flow-two-phases', '二枚の模様を半周期ずらして重ねる', { unity: unity.flowDistortion }, [], [], ['二つの位相', '半周期']),
+  concept('flow-derivative-map', '高さの傾きを画像にしまい法線を求める', { unity: unity.flowDistortion }, [], [], ['微分マップ']),
+  concept('directional-flow-uv', '画像を読む位置と光の傾きを流れへ向ける', { unity: unity.flowDirection }, [], [], ['流れに合わせて回す']),
+  concept('tiled-directional-flow', '四組の区画を重ねて境目の線を消す', { unity: unity.flowDirection }, [], [], ['四組の区画']),
+  concept('dual-flow-grid', '四分の一区画ずらした格子で明るさのむらを散らす', { unity: unity.flowDirection }, [], [], ['二つの格子']),
+  concept('mipmap', '遠くに描くために小さくした画像を用意するミップマップ', { unity: unity.flowDirection }, [], [], ['ミップマップ']),
+  concept('gerstner-wave', '点を円に沿って動かして波の山を尖らせる', { unity: unity.flowWaves }, [], [], ['ゲルストナー波']),
+  concept('wave-steepness', '波長に合わせて山の鋭さを決める', { unity: unity.flowWaves }, [], [], ['波の急さ', '山の鋭さ']),
+  concept('wave-phase-speed', '波長から山が進む速さを決める', { unity: unity.flowWaves }, [], [], ['山が進む速さ']),
+  concept('unity-transparent-order', '背景を先に描いて半透明の水を重ねる', { unity: unity.flowWater }, [], [], ['半透明の描画順']),
+  concept('unity-depth-texture', '深度テクスチャから水の中を通る長さを求める', { unity: unity.flowWater }, ['SampleSceneDepth(uv)'], [], ['Depth Texture', '深度テクスチャ']),
+  concept('unity-opaque-texture', '描き終えた背景の色を画像として読む', { unity: unity.flowWater }, ['SampleSceneColor(uv)'], [], ['Opaque Texture']),
+  concept('unity-water-fog', '底までの長さに応じて水の色へ近づける', { unity: unity.flowWater }, [], [], ['水中の霧']),
+  concept('unity-screen-refraction', '水面の傾きで背景を読む場所をずらす', { unity: unity.flowWater }, [], [], ['画面上の屈折', '浅瀬の補正']),
 ];
