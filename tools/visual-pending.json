@@ -1,17 +1,1 @@
-[
-  "about.mdx",
-  "glossary.mdx",
-  "index.mdx",
-  "reference/csharp-versions.md",
-  "reference/from-cpp.md",
-  "reference/from-java.md",
-  "reference/from-javascript.md",
-  "reference/from-python.md",
-  "reference/howto.md",
-  "reference/index.md",
-  "reference/keywords.md",
-  "unity/basics/index.mdx",
-  "unity/index.mdx",
-  "unity/movement/index.mdx",
-  "unity/object-management/index.mdx"
-]
+[]

@@ -21,11 +21,16 @@ references:
   - title: 'Microsoft Learn: using ステートメント'
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/statements/using
 ---
+import { Viz } from '../../../components';
+import { javaStructCopy } from '../../../data/reference-comparisons';
+
 
 Java の書き方から、同じ目的で使う C# の書き方を探せます。
 表のコードは形を見比べるための断片です。
 `scores` は整数の一覧、`name` は文字列として読みます。
 必要な定義や使い方は、各行の「学ぶページ」で確かめられます。
+
+<Viz id="step-diagram" props={javaStructCopy} caption="Java の class と C# の struct で、代入後に片方を変えた結果を比べます。C# の class は Java 側と同じ共有になります。" />
 
 ## 値・文字列・条件
 

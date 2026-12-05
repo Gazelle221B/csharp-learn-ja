@@ -3,13 +3,34 @@ title: このサイトについて
 description: C# ラーニングの使い方、ブラウザとローカルでの実行方法、学習進捗の保存先を紹介します。
 ---
 
-import { Run, Exercise, Problem, Quiz } from '../../components';
+import { Run, Exercise, Problem, Quiz, Viz } from '../../components';
 
 ## このサイトの使い方
 
 学習パスを選び、モジュールを順番に読み進めます。例を実行したら、演習と知識チェックで理解を確かめます。読み終えたら「このモジュールを完了にする」を押してください。
 
 書き方を思い出したいときは、[リファレンス](/csharp-learn-ja/reference/) で使いたい機能やキーワードを探せます。
+
+<Viz id="step-diagram" caption="つまずいたところを試し直してから、次の回へ進みます。" props={{
+  title: '学習の進み方',
+  summary: '読んだ例を実行してから、手を動かして理解を確かめます。迷った書き方は読み返して試し直し、分かったら次の回に進みます。',
+  rows: [
+    [{ id: 'read', label: '説明を読む' }],
+    [{ id: 'try', label: '例を動かす', detail: '数字や文字を変える' }],
+    [{ id: 'check', label: '自分で確かめる', detail: '演習・課題・知識チェック' }],
+    [
+      { id: 'retry', label: '迷ったら', detail: '説明に戻って試し直す', tone: 'warning' },
+      { id: 'next', label: '分かったら', detail: '完了にして次の回へ', tone: 'success' },
+    ],
+  ],
+  edges: [['read', 'try'], ['try', 'check'], ['check', 'retry'], ['check', 'next']],
+  steps: [
+    { note: '説明を読み、例を動かします。数字や文字を変えると、結果がどう変わるか確かめられます。', active: ['read', 'try'] },
+    { note: '自分でコードを書いたり、問題に答えたりして、説明を見ずにできるか確かめます。', active: ['try', 'check'] },
+    { note: '結果が予想と違ったら、迷った箇所の説明を読み返します。例を動かすところから試し直します。', active: ['check', 'retry'] },
+    { note: '答えの理由や実行結果を自分で説明できたら、「このモジュールを完了にする」を押します。', active: ['check', 'next'] },
+  ],
+}} />
 
 ## ブラウザで実行する
 

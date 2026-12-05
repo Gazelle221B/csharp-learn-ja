@@ -19,9 +19,14 @@ references:
   - title: 'Microsoft Learn — LINQ クエリの概要'
     url: https://learn.microsoft.com/en-us/dotnet/csharp/linq/get-started/introduction-to-linq-queries
 ---
+import { Viz } from '../../../components';
+import { pythonDivision } from '../../../data/reference-comparisons';
+
 
 知っている Python の書き方を左側で探してください。C# 14 / .NET 10 を前提に、短い書き方と、このサイトで学べる場所を並べました。
 表のコードは書き方を比べる断片です。`text` は文字列、`items` は整数のリスト、`count` は整数として読みます。
+
+<Viz id="step-diagram" props={pythonDivision} caption="負の数を割ったとき、整数にする向きの違いを矢印で追います。商を丸める考え方の図です。" />
 
 ## 値と文字列
 

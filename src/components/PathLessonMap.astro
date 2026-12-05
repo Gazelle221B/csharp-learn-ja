@@ -1,5 +1,8 @@
 ---
 import { getCollection } from 'astro:content';
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import { unityMapPreviews } from '../data/unity-map-previews';
 import { concepts } from '../data/concepts.mjs';
 import { conceptLabels, practiceLabels } from '../data/lesson-map-labels.mjs';
 import { readingOrder } from '../lib/reading-order.mjs';
@@ -7,24 +10,50 @@ import { readingOrder } from '../lib/reading-order.mjs';
 interface Props { path: string }
 const { path } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const lessons = readingOrder(await getCollection('docs', ({ id, data }) =>
-  id.startsWith(`${path}/`) && !!data.module && (!data.draft || import.meta.env.DEV)
-)).map(({ id, data }) => {
+const isUnity = path === 'unity' || path.startsWith('unity/');
+const isSeriesMap = path === 'unity';
+const entries = readingOrder(await getCollection('docs', ({ id, data }) =>
+  id.startsWith(path + '/') && (isSeriesMap || !!data.module) && (!data.draft || import.meta.env.DEV)
+));
+const images = import.meta.glob<{ default: ImageMetadata }>('../assets/unity/**/*.png', { eager: true });
+function preview(entry: (typeof entries)[number]) {
+  const selected = unityMapPreviews[entry.id];
+  // New series can use a lesson's existing screenshot before curated previews are added.
+  const fallback = entry.body?.match(/!\[([^\]]*)\]\([^)]*assets\/(unity\/[^)]+\.png)\)/);
+  const imagePath = selected ? entry.id + '/' + selected.image + '.png' : fallback?.[2];
+  const image = imagePath ? images['../assets/' + imagePath]?.default : undefined;
+  return { image, outcome: selected?.outcome ?? (image ? fallback?.[1] : entry.data.description) };
+}
+const mapEntries = isSeriesMap ? entries.filter(({ id, data }) => id.split('/').length === 2 && !data.module) : entries;
+const lessons = mapEntries.map((entry) => {
+  const { id, data } = entry;
+  const members = isSeriesMap ? entries.filter((lesson) => lesson.id.startsWith(id + '/') && lesson.data.module) : [];
+  const result = isUnity ? preview(members.at(-1) ?? entry) : undefined;
   const introduced = concepts.filter(({ introducedIn }) => introducedIn.path === id);
   const highlights = introduced.flatMap(({ id }) =>
     (conceptLabels.get(id) ?? []).map((label) => ({ id, label }))
   ).slice(0, 3);
   const topics = highlights.length ? highlights : introduced.slice(0, 3).map(({ id, name }) => ({ id, label: name }));
   const more = introduced.length - new Set(topics.map(({ id }) => id)).size;
-  return { id, title: data.title, labels: topics.length ? topics.map(({ label }) => label) : practiceLabels.get(id) ?? [], more };
+  return {
+    id, title: data.title, labels: topics.length ? topics.map(({ label }) => label) : practiceLabels.get(id) ?? [], more,
+    image: result?.image, outcome: result?.outcome,
+    members: members.map(({ id }) => id),
+    description: isSeriesMap ? data.description : undefined,
+  };
 });
-const caption = path === 'practice' ? '各回で練習することと、あなたの進み具合' : '各回でできるようになることと、あなたの進み具合';
+const caption = isSeriesMap ? '矢印がシリーズを進む順番です。写真は各シリーズの最後に作る物です。'
+  : isUnity ? '矢印の順に作り足す物と、あなたの進み具合。写真は各回の作品です。'
+  : path === 'practice' ? '各回で練習することと、あなたの進み具合'
+  : '各回でできるようになることと、あなたの進み具合';
+const mapLabel = isUnity ? `${caption} 「済」は${isSeriesMap ? '全回を' : ''}読み終えた印です。`
+  : `${caption}が分かる学習地図です。済は読み終えた回です。`;
 ---
 
-<figure class="lesson-map not-content" data-lesson-map aria-label={`${caption}が分かる学習地図です。済は読み終えた回です。`}>
+<figure class="lesson-map not-content" data-lesson-map aria-label={mapLabel}>
   <ol class="lesson-order" role="list">
-    {lessons.map(({ id, title, labels, more }, index) => (
-      <li class="lesson" data-map-lesson={id} style={{ '--map-row': Math.floor(index / 2) + 1 }}>
+    {lessons.map(({ id, title, labels, more, image, outcome, members, description }, index) => (
+      <li class="lesson" data-map-lesson={id} data-map-members={members.length ? JSON.stringify(members) : undefined} style={{ '--map-row': Math.floor(index / 2) + 1 }}>
         <a class="lesson-link" href={`${base}/${id}/`} aria-current={index === 0 ? 'step' : undefined}>
           <span class="lesson-number" aria-hidden="true">{index + 1}</span>
           <div class="lesson-body">
@@ -33,6 +62,10 @@ const caption = path === 'practice' ? '各回で練習することと、あな�
               <strong class="lesson-title">{title}</strong>
               <span class="lesson-status" data-lesson-status hidden={index !== 0}>{index === 0 ? 'ここから' : ''}</span>
             </div>
+            {image && <Image class="lesson-preview" src={image} alt={outcome ?? title} widths={[256, 512]} sizes="(max-width: 600px) 85vw, 320px" loading="lazy" />}
+            {outcome && <p class="lesson-outcome">{outcome}</p>}
+            {description && <p class="lesson-description">{description}</p>}
+            {members.length > 0 && <p class="lesson-progress" data-map-progress hidden>0 / {members.length} 回済</p>}
             {labels.length > 0 && (
               <ul class="lesson-topics" role="list">
                 {labels.map((label) => <li>{label}</li>)}
@@ -58,6 +91,8 @@ const caption = path === 'practice' ? '各回で練習することと、あな�
   const maps = Array.from(document.querySelectorAll('[data-lesson-map]'), (map) =>
     Array.from(map.querySelectorAll<HTMLElement>('[data-map-lesson]'), (lesson) => ({
       id: lesson.dataset.mapLesson!,
+      members: JSON.parse(lesson.dataset.mapMembers ?? '[]') as string[],
+      progress: lesson.querySelector<HTMLElement>('[data-map-progress]'),
       link: lesson.querySelector('a')!,
       status: lesson.querySelector<HTMLElement>('[data-lesson-status]')!,
     }))
@@ -66,7 +101,15 @@ const caption = path === 'practice' ? '各回で練習することと、あな�
   const update = () => {
     const { modules } = readProgress();
     for (const lessons of maps) {
-      const completed = lessons.map(({ id }) => modules[id] === true);
+      const completed = lessons.map(({ id, members, progress }) => {
+        if (!members.length) return modules[id] === true;
+        const done = members.filter((member) => modules[member] === true).length;
+        if (progress) {
+          progress.textContent = done + ' / ' + members.length + ' 回済';
+          progress.hidden = false;
+        }
+        return done === members.length;
+      });
       const next = completed.indexOf(false);
       const nextLabel = completed.includes(true) ? '次はここ' : 'ここから';
 
@@ -132,6 +175,24 @@ const caption = path === 'practice' ? '各回で練習することと、あな�
   .lesson-link:hover .lesson-title, .lesson-link:focus-visible .lesson-title {
     text-decoration: underline;
   }
+
+  .lesson-preview {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    height: auto;
+    margin-block-start: .6rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: .25rem;
+  }
+
+  .lesson-outcome, .lesson-description, .lesson-progress {
+    margin: .45rem 0 0;
+    font-size: .8125rem;
+    line-height: 1.55;
+  }
+
+  .lesson-outcome { font-weight: 700; }
 
   .lesson-heading {
     display: flex;

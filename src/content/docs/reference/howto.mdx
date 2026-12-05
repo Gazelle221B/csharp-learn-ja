@@ -23,6 +23,9 @@ next: false
 sidebar:
   order: 4
 ---
+import { Viz } from '../../../components';
+import { howtoRoute } from '../../../viz/reference/guides';
+
 
 やりたいことを見つけたら、中央の書き方を手元のコードに当てはめます。
 右端のリンクで、仕組みや注意点を学べます。
@@ -31,6 +34,8 @@ sidebar:
 `text` は文字列、`n` は整数、`numbers` は整数の一覧とします。
 `price` は `decimal`、`name` は名前を入れた文字列です。
 通常のコンソールプロジェクトのように、`System`、`System.IO`、`System.Linq`、`System.Collections.Generic`、`System.Threading`、`System.Threading.Tasks` を使える前提です。
+
+<Viz id="step-diagram" props={howtoRoute} caption="入力と欲しい結果を分けると、似た言葉の表から目的の行を選べます。" />
 
 ## 入出力と文字列
 

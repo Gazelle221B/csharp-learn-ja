@@ -5,5 +5,28 @@ tableOfContents: false
 ---
 
 import Glossary from '../../components/Glossary.astro';
+import { Viz } from '../../components';
+
+<Viz id="step-diagram" caption="用語のつながりの例。クラスから作った本は、それぞれに題名を持ちます。" props={{
+  title: 'クラス・インスタンス・フィールド',
+  summary: '本の設計から二冊の本を作り、二冊が別々に題名を持つことを確かめます。',
+  rows: [
+    [{ id: 'class', label: 'クラス', detail: '本の設計。各本に題名を持たせる' }],
+    [
+      { id: 'book-a', label: 'インスタンス', detail: '作った本 A', tone: 'reference' },
+      { id: 'book-b', label: 'インスタンス', detail: '作った本 B', tone: 'reference' },
+    ],
+    [
+      { id: 'title-a', label: 'フィールド', detail: '題名「海」', tone: 'value' },
+      { id: 'title-b', label: 'フィールド', detail: '題名「空」', tone: 'value' },
+    ],
+  ],
+  edges: [['class', 'book-a'], ['class', 'book-b'], ['book-a', 'title-a'], ['book-b', 'title-b']],
+  steps: [
+    { note: 'クラスは設計です。同じ設計から作った本 A と本 B の一冊一冊を、インスタンスと呼びます。', active: ['class', 'book-a', 'book-b'] },
+    { note: '題名を入れる場所をフィールドと呼びます。本 A と本 B は、それぞれに題名を持ちます。', active: ['book-a', 'book-b', 'title-a', 'title-b'] },
+    { note: '本 A の題名を「星」に変えます。本 B の題名は「空」のままです。', active: ['book-a', 'title-a'], values: { 'title-a': '題名「星」' } },
+  ],
+}} />
 
 <Glossary />

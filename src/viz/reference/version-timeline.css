@@ -1,0 +1,25 @@
+.version-pairing {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .65rem;
+}
+
+.version-pairing > div {
+  display: grid;
+  align-content: start;
+  gap: .4rem;
+  padding: .65rem;
+  border: 1px solid var(--viz-border);
+  border-radius: .5rem;
+  background: var(--viz-panel);
+  color: var(--viz-text);
+  font-size: .875rem;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.version-pairing strong {
+  border-block-end: 2px solid var(--viz-accent);
+  padding-block-end: .3rem;
+}
+
