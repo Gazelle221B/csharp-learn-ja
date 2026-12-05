@@ -1,0 +1,198 @@
+---
+title: カメラの一枚を描く手順を作る
+description: Unity 6 の Render Graph で、カメラに映る物を選び、不透明な物、空、半透明な物を順に描く専用パイプラインを作ります。
+tldr:
+  - '🎯 カメラの一枚を自分の手順で描ける!'
+  - '💡 映る物を選び、描く仕事を登録する'
+  - '⚠️ 半透明な物は奥から手前へ重ねる'
+sidebar:
+  order: 9
+module:
+  minutes: 110
+  level: 上級
+  objectives:
+    - パイプラインの設定と描画する実体を分けられる
+    - カメラに映る候補を選んで描く一覧を作れる
+    - 画像の読み書きを知らせて描画の仕事を登録できる
+    - 不透明な物と半透明な物の順を説明できる
+  prerequisites:
+    - Flow シリーズ
+references:
+  - title: 'Catlike Coding（原文） Custom Render Pipeline'
+    url: https://catlikecoding.com/unity/tutorials/custom-srp/custom-render-pipeline/
+  - title: 'Catlike Coding Custom SRP 7.0.0'
+    url: https://catlikecoding.com/unity/custom-srp/7-0-0/
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import assetSource from '../../../../../unity/Assets/CustomSRP/01-custom-render-pipeline/Runtime/CustomRenderPipelineAsset.cs?raw';
+import pipelineSource from '../../../../../unity/Assets/CustomSRP/01-custom-render-pipeline/Runtime/CustomRenderPipeline.cs?raw';
+import sceneSource from '../../../../../unity/Assets/CustomSRP/01-custom-render-pipeline/Runtime/CustomSRPScene.cs?raw';
+import shaderSource from '../../../../../unity/Assets/CustomSRP/01-custom-render-pipeline/Runtime/Unlit.shader?raw';
+import presentSource from '../../../../../unity/Assets/CustomSRP/01-custom-render-pipeline/Runtime/Present.shader?raw';
+
+[Flow](/unity/flow/)では、URP に水面を渡して描きました。今回は、その「描いてもらう」部分を自分の C# で受け持ちます。まず光を計算しない色で物を並べ、カメラの一枚ができるまでを追います。球を丸く見せる明暗は、[第三回](/unity/custom-srp/03-directional-lights/)で加えます。
+
+![不透明な物と半透明な物が重なる完成画面。手前の輪郭が奥を隠し、半透明の部分では先に描いた色が透けて見えます。](../../../../assets/unity/custom-srp/01-custom-render-pipeline/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Custom Render Pipeline」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。公式一覧の第1回で、Unity 2019.2.6f1 の本文が2022.3.5f1へ更新された版を使います。描画の登録には更新記事5.1・6.0・7.0を反映します。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/custom-srp/custom-render-pipeline/)・[更新7.0](https://catlikecoding.com/unity/custom-srp/7-0-0/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 描画の手順を自分で受け持つ
+
+**描画パイプライン**（render pipeline）は、一枚の画面を作る仕事の順序です。「カメラに映る物を探す」「近い物が遠い物を隠すように描く」「透ける物を重ねる」といった仕事を組み合わせます。どの仕事をどの順で頼むかを C# で書ける仕組みが、SRP です。
+
+例えば、青い板の前に黄色い半透明の板を置きます。青を先に描けば、黄色は青を混ぜる相手にできます。黄色を先に描いてから青で全面を塗ると、その混ざった色は消えます。形や材質を用意するだけでは、一枚を完成させる順序は決まりません。
+
+最初に **パイプラインアセット**を作ります。これは Project ウィンドウに保存する設定です。[Object Management](/unity/object-management/02-object-variety/)で使った `ScriptableObject` と同じく、再生していない間も値を保存できます。基底クラスを `RenderPipelineAsset` にすると、Unity がこの設定を描画の入り口にできます。
+
+アセットの `CreatePipeline` が、実際に働く `RenderPipeline` を返します。設定のファイルと、毎フレーム仕事をする実体を分ける形です。Unity は実体の `Render` に、描くカメラの一覧を渡します。一つのシーンに二台あれば、二台ぶんの画面を順に作ります。
+
+<ConceptDiagram diagram={flow('保存された設定から、各カメラの画面を作る処理へ進みます。矢印を一段ずつ追ってください。', [
+  [['Project に保存する設定', 'CustomRenderPipelineAsset']],
+  [['設定から実体を作る', 'CreatePipeline → CustomRenderPipeline']],
+  [['毎フレームの入り口', 'Render がカメラの一覧を受け取る']],
+  [['カメラごとに一枚作る', '映る候補を選ぶ → 描く仕事を登録する']],
+])} />
+
+ここで二つのクラスを区別できるか確かめます。背景色を変えた画面を次のフレームにも描くのは、`Render` を持つ実体です。Project ウィンドウで選んで保存する物はアセットです。完成版コードの先頭で、この二つを見つけてください。
+
+## カメラに映る候補を選ぶ
+
+カメラの背後の箱まで描く必要はありません。**視錐台カリング**は、カメラが見渡す範囲の外にある物を、描く候補から外す処理です。カメラから広がる四角い視野を、横から切った形で考えます。手前と奥の距離の外側にある物も候補から外れます。
+
+カメラの範囲は `TryGetCullingParameters` で受け取ります。取り出せたときだけ `context.Cull` に渡します。`context` は Unity の描画処理へ仕事を渡す窓口です。ここでは、Unity に「このカメラの範囲で調べてください」と頼み、`CullingResults` に候補の情報を受け取ります。
+
+<Viz id="custom-srp-camera" props={{ kind: 'culling' }} caption="カメラの外にある物と、映る範囲に入る物を順に比べます。候補に残っても、手前の物に隠される部分はあります。" />
+
+**Culling Mask** でも、候補を選べます。[接地を調べる回](/unity/movement/03-surface-contact/)で使ったレイヤーと同じ仕分け札です。例えば Default だけを選べば、Ignore Raycast の物は視野の中にあっても映りません。カメラごとに違う札を選べるので、別の画面には同じ物を映せます。
+
+![カメラに映すレイヤーを変えた画面。舞台に置いた物のうち、選んだレイヤーの物だけが残り、位置を動かさずに描く候補を変えられます。](../../../../assets/unity/custom-srp/01-custom-render-pipeline/culling.png)
+
+次に、候補から今回の仕事で描く物だけを集めます。**Renderer List** は、その描く一覧です。不透明な材質だけ、対応した描き方の札だけ、といった条件を加えます。「映る範囲を調べる」と「今回の仕事で描く一覧を作る」を順に行います。
+
+材質のシェーダーは、描き方の単位である `Pass` に `LightMode` の札を付けられます。第一回では `SRPDefaultUnlit` を受け付けます。対応していない Built-in の Standard などは、別の一覧でエラー用の桃色へ置き換えます。無言で消える物を探すより、材質を直す場所が見つかります。
+
+## 一枚の画面に必要な仕事を登録する
+
+**コマンドバッファー**（command buffer）は、GPU に渡す描画指示をためる入れ物です。「この一覧を描く」と書いた時点で、CPU が画面の全画素を塗るわけではありません。描く指示を記録し、GPU が実行できるよう Unity に渡します。
+
+今回は **Render Graph** を使います。一つずつの仕事について、読む画像と書く画像を先に登録する仕組みです。例えば「不透明な物を色の画像へ描く」「半透明な物が、その色を残しながら上へ描く」と知らせます。Unity はそのつながりを見て、必要な画像を用意し、仕事を実行します。
+
+Render Graph の一つの仕事を **パス**と呼びます。材質に書く `Pass` は「この物の描き方」、Render Graph のパスは「画面を作る仕事の一段」です。例えば不透明な物を描く一段で、一覧に載る各物のシェーダーを使います。
+
+<ConceptDiagram diagram={flow('読む画像と書く画像を知らせてから、描画の仕事を実行します。', [
+  [['一枚を作り始める', 'BeginRecording']],
+  [['描く物の一覧を知らせる', 'UseRendererList']],
+  [['色と深度の行き先を知らせる', 'SetRenderAttachment / SetRenderAttachmentDepth']],
+  [['実行時にすることを登録する', 'SetRenderFunc → DrawRendererList']],
+  [['登録した仕事を実行する', 'EndRecordingAndExecute']],
+])} />
+
+`AddRasterRenderPass` で、三角形を画素へ描く仕事を登録します。`SetRenderAttachment` は「この色の画像に書く」、`SetRenderAttachmentDepth` は「この近さの記録を使う」という指定です。近さの記録は **深度バッファー**です。[水を通して見る回](/unity/flow/04-looking-through-water/)で読んだ深度の元になる物です。
+
+`SetRenderFunc` に渡す関数の中で、`RasterGraphContext.cmd.DrawRendererList` を呼びます。先ほど登録した一覧を描く指示です。関数の外は仕事の準備、関数の中は実行時の指示、と分けて読んでください。`using` の終わりで登録用の部品を閉じても、そこではまだ一枚は完成しません。
+
+カメラの位置や向きも、描く前に Unity へ知らせます。`SetupCameraProperties` が、ワールド座標をカメラの画面へ変える計算を整えます。これを別のカメラのままにすると、同じ箱でも違う位置へ映ります。候補を選ぶカメラと、描く向きを決めるカメラをそろえます。
+
+## 不透明な物から空と半透明へ進む
+
+**描画キュー**（render queue）は、材質がどの組で描かれるかを表す番号です。不透明な材質は通常2000、半透明な材質は3000です。番号は距離ではありません。まず材質の組を分け、その組の中で距離などによる順を決めます。
+
+不透明な物には `CommonOpaque` を使います。近い物を先に描く工夫を含み、奥の隠れた部分を塗る仕事を減らします。同時に、材質を切り替える回数も考えます。すべての物が、距離だけで厳密に一列へ並ぶという意味ではありません。
+
+<Viz id="custom-srp-camera" props={{ kind: 'ordering' }} caption="不透明な物で近さを記録し、空をすき間へ描き、その後で半透明な物を奥から重ねます。各段階で画面に残る色を見ます。" />
+
+不透明な物の次に **スカイボックス**を描きます。これは、遠くの空を包む背景です。不透明な物が先に書いた深度を読み、物に隠れていない場所だけに空が残ります。空のために近さを書き換える必要はありません。
+
+半透明な物には `CommonTransparent` を使い、奥から手前へ重ねます。黄色がアルファ0.5なら、通常の混ぜ方は「黄色を半分、既に描いた色を半分」です。混ぜる相手を用意するために、奥の物を先に描きます。色の混ぜ方は次回、自分のシェーダーへ書きます。
+
+:::caution[半透明な形の重なり]
+並べ替えの単位は描く物です。二つの半透明な形が互いに突き抜けると、一個ずつの前後だけでは全画素の順を決められません。今回も原文と同じ並べ方を使うので、比較用の物は奥と手前を分けて置きます。
+:::
+
+対応していない描き方の物を、最後にエラー用の色で見せます。Scene ウィンドウに必要な表示用の形も、候補を選ぶ前に Unity へ知らせます。Frame Debugger を開くと、不透明・空・半透明などの仕事を一段ずつ止め、完成画面までに何が増えたかを確かめられます。
+
+## 二台のカメラで同じ画像を描く
+
+二台のカメラでは、Depth の小さい方から順に描きます。この Depth はカメラの順番です。先ほどの深度バッファーに記録する物の近さとは使い道が違います。二台目も背景から全面を描けば、一台目の結果は覆われます。
+
+**Clear Flags** は、描き始める前に何を消すかの設定です。Solid Color は色と深度を消して背景色から始めます。Depth Only は色を残し、物の近さの記録を消します。Don't Clear は両方を残します。Skybox は深度を消し、空を描く手順へ進みます。
+
+<Viz id="custom-srp-camera" props={{ kind: 'clearing' }} caption="二台目のカメラで色も消す場合、色を残して近さだけ消す場合、両方残す場合を比べます。一台目の物が残る条件を追います。" />
+
+![二台のカメラで描いた完成画面。同じ舞台の物を別の表示範囲へ描き、それぞれのカメラが一枚を作る処理を持つことを見比べられます。](../../../../assets/unity/custom-srp/01-custom-render-pipeline/cameras.png)
+
+色や深度を消さない設定は、その画像に前の結果があることを前提にします。最初のカメラまで Don't Clear にすると、最初に見える色を自分で決めていない状態になります。まず一台目で背景から描き、二台目で残し方を変えて試してください。
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1 で新しい **3D（Built-In Render Pipeline）** のプロジェクトを作ります。Package Manager の「Install package by name」で `com.unity.render-pipelines.core` の17.6.0を追加します。Player Settings の Other Settings で Color Space を Linear にします。
+2. この回の `Runtime` フォルダーを、フォルダーごと `Assets/CustomSRP/01-custom-render-pipeline/` へ入れます。独立した新しいプロジェクトには、リポジトリの `CustomSRP` 用 `.asmdef` は不要です。C# とシェーダーを同じ組で入れてください。
+3. 同梱の `Runtime/CustomRenderPipeline.asset` を、Edit → Project Settings → Graphics の Default Render Pipeline へ割り当てます。自分で作る場合は Project ウィンドウで右クリックし、Create → Rendering → Custom SRP → 01 Custom Render Pipeline を選びます。Present Shader に `Present.shader`、Surface Shader に `Unlit.shader` を割り当てます。Quality の使用中の品質段階に別の Render Pipeline Asset があれば、Graphics の指定を使う状態にします。
+4. 新しいシーンを作り、最初からある Main Camera と Directional Light を削除します。空の GameObject を作り、名前を `Custom SRP Demo` にします。この回の `Runtime/CustomSRPScene.cs` をドラッグして付けます。Presentation を0にして再生すると、カメラと比較用の物を用意します。
+5. Presentation の1は、番号8のレイヤーをカメラの候補から外す比較です。2は二台のカメラです。再生前に値を選ぶか、再生中にコンポーネントのメニューから `Show presentation 0 / 1 / 2` を選びます。カメラの Culling Mask や、二台目の Clear Flags も一つずつ変えてください。
+6. Window → Analysis → Frame Debugger を開き、Enable を押します。不透明、空、半透明の仕事を選び、次の仕事へ進むと増える色を見ます。Window → Analysis → Render Graph Viewer では、画像を読む仕事と書く仕事のつながりを確かめられます。
+
+:::note[Unity 6 での変更]
+本文の土台は Unity 2022.3.5f1 へ更新された第1回です。Render Graph の書き方には、5.1「Raster Render Passes」、6.0「Unity 6.3」、7.0「Unity 6.5」を使い、Core RP 17.6.0 のソースで使える API を確認しています。`AddRasterRenderPass`、画像の読み書きの宣言、Renderer List を使って描く仕事を登録します。
+
+カメラの一覧を受け取る入り口から、カメラごとに候補を選び、不透明→空→半透明を描く順を保ちます。画面への出力先も Render Graph へ知らせます。7.0で変更された出力先の情報と、6.0からのカメラを識別する値・デバッグ情報の指定を反映します。カメラの候補を選ぶカリングと、使わない仕事を Graph が省く仕組みは別です。
+
+同じ出力先に描くカメラは、途中の色と深度を共用します。これで二台目の Clear Flags に従って一台目の結果を残せます。背景の色は、プロジェクトで選んだ色の扱いに合わせて渡します。
+
+Direct3D など画像の上端を原点にする環境では、`Present.shader` が途中の画像を画面に渡すときに上下をそろえます。画面側で必要なときは、計算に使った明るさを表示用の sRGB へ戻します。
+
+エディターで位置を示す目印は、選択中の物に付いたスクリプトからも描けます。そのスクリプトが出力先を一時的に替える場合があるため、目印の仕事だけは Render Graph の `AddUnsafePass` に登録し、使う色と深度を明示します。ゲームを構成する物と空には `AddRasterRenderPass` を使います。
+
+第一回にも最小の専用 Unlit シェーダーを同梱し、Core RP の共通計算で形を画面へ映します。これにより、新しいプロジェクトで比較画面をそろえられます。材質の準備の共用と一括描画は第二回で加えます。撮影とテストの切り替え処理は、終了時に元のパイプラインを復元します。読者の新しい専用プロジェクトでは、作ったアセットを明示的に選びます。
+:::
+
+## 完成版コード
+
+この回のファイルは、後の回を入れずに動きます。`CustomRenderPipelineAsset` から入り、`CustomRenderPipeline` のカメラごとの処理と、各パスの登録を追ってください。`Present.shader` は、作った画像をカメラの出力へ渡すために使います。
+
+<details><summary>Runtime/CustomRenderPipelineAsset.cs</summary><Code code={assetSource} lang="csharp" title="Runtime/CustomRenderPipelineAsset.cs" /></details>
+<details><summary>Runtime/CustomRenderPipeline.cs</summary><Code code={pipelineSource} lang="csharp" title="Runtime/CustomRenderPipeline.cs" /></details>
+<details><summary>Runtime/CustomSRPScene.cs</summary><Code code={sceneSource} lang="csharp" title="Runtime/CustomSRPScene.cs" /></details>
+<details><summary>Runtime/Unlit.shader</summary><Code code={shaderSource} lang="hlsl" title="Runtime/Unlit.shader" /></details>
+<details><summary>Runtime/Present.shader</summary><Code code={presentSource} lang="hlsl" title="Runtime/Present.shader" /></details>
+
+## 課題
+
+1. カメラの後ろの箱と、視野内で Ignore Raycast にある箱を置きます。Culling Mask が Default のみのとき、二つが候補から外れる理由をそれぞれ答えてください。
+2. 不透明な青い板と、その手前の半透明な黄色い板を置きます。Frame Debugger で、黄色を描く直前の画像に何が必要か確かめます。
+3. 二台目のカメラで、一台目の色を残しつつ、近さを調べ直したいとします。Clear Flags を選び、Solid Color にした場合との違いを説明してください。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 背後の箱はカメラの視野の外です。視野内の箱はレイヤーが選ばれていません。どちらも描く候補から外れますが、変えるべき設定は異なります。
+2. 青い板と、そのすき間に見える背景です。黄色がアルファで混ぜる相手を先に用意します。
+3. Depth Only です。色を残して深度を消します。Solid Color では色も背景色へ消すので、一台目の色を引き継ぎません。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-custom-srp-01-quiz" questions={[
+  { q: 'Project ウィンドウに保存する描画設定はどれですか？', choices: ['RenderPipelineAsset', '毎フレーム渡されるカメラの一覧', '色の画像の全画素'], answer: 0, explain: 'RenderPipelineAsset が保存する設定です。カメラの一覧は Render が受け取り、画素は描画の結果として作ります。' },
+  { q: 'Render Graph の仕事を登録するとき、先に知らせることは？', choices: ['実行後に必要だった画像', '読む画像と書く画像', '画面に映らないすべての頂点'], answer: 1, explain: '画像の読み書きを登録し、Unity が仕事のつながりを判断できるようにします。実行後では準備に使えず、全頂点を登録する処理でもありません。' },
+  { q: '半透明な物を通常の方法で混ぜる順は？', choices: ['手前から奥', '名前の辞書順', '奥から手前'], answer: 2, explain: '奥を先に描いて、手前の色を混ぜます。手前から奥では混ぜる相手が変わり、名前も前後関係を表しません。' },
+  { q: '二台目のカメラの Depth Only が消す物は？', choices: ['色だけ', '近さの記録だけ', '両方'], answer: 1, explain: '深度を消して色を残します。色まで消す Solid Color、両方残す Don’t Clear と区別します。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 保存する設定から描画する実体を作り、カメラごとに処理しました。
+- 視野とレイヤーから候補を選び、描く物の一覧を作りました。
+- Render Graph へ仕事と画像の読み書きを登録しました。
+- 不透明な物、空、半透明な物の順で一枚を作りました。
+- 二台目のカメラが色と深度を残す条件を確かめました。
+</Summary>
+
+次は[描画の準備と呼び出しをまとめる](/unity/custom-srp/02-draw-calls/)へ進みます。[シリーズの概要](/unity/custom-srp/)で三回の完成画面を見比べられます。

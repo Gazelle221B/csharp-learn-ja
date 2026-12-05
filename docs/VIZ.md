@@ -100,6 +100,10 @@ import { Viz } from '../../../components';
 | `flow-directional-grid` | unity/flow/02 | 流れに向けた模様の座標、重なる四組の区画の重み、四分の一区画ずれた格子を比べる |
 | `flow-waves` | unity/flow/03 | 一点の縦横の移動、波の向き、波を足す場所、格子の細かさを切り替える |
 | `flow-water-optics` | unity/flow/04 | 水面と背景の距離の差、霧の割合、背景をずらす量、手前の物を拾ったときの読み直し、画素の中央への丸めを追う |
+| `custom-srp-overview` | unity/custom-srp/概要 | カメラの範囲、4行4列の16個の物の命令のまとめ方、光を受ける面の向きという三つの仕事を切り替えて見る |
+| `custom-srp-camera` | unity/custom-srp/01 | 上から見たカメラの範囲と候補から外れる物、板を横から見た不透明・空・半透明の描く順、重ねるカメラの色と距離の消去を追う。`kind` は `culling`、`ordering`、`clearing` |
+| `custom-srp-draw-calls` | unity/custom-srp/02 | 完成例と同じ16個の物の描画命令と材料の準備を比べ、インスタンシングの共有条件、透明度0・0.25・0.5・1の画素の切り抜きと混色を見る。`kind` は `batcher`、`instancing`、`clipping` |
+| `custom-srp-lighting` | unity/custom-srp/03 | 法線と光の角度0・60・90・120度から明るさ1・0.5・0・0を求め、傾いた面の法線、二つの色の光の寄与を比べる。`kind` は `diffuse`、`normal`、`multiple` |
 
 ## 品質
 - 内容が正確であること(例: スタックとヒープの説明は「概念モデル」であることを図のキャプションか説明文で断る)。

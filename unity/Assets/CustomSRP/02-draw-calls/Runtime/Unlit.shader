@@ -1,0 +1,80 @@
+Shader "Custom SRP/02 Unlit"
+{
+    Properties
+    {
+        _BaseColor ("Color", Color) = (1,1,1,1)
+        _BaseMap ("Texture", 2D) = "white" {}
+        [Toggle(_CLIPPING)] _Clipping ("Alpha clipping", Float) = 0
+        _Cutoff ("Alpha cutoff", Range(0,1)) = 0.5
+        [Enum(UnityEngine.Rendering.BlendMode)] _SrcBlend ("Source blend", Float) = 1
+        [Enum(UnityEngine.Rendering.BlendMode)] _DstBlend ("Destination blend", Float) = 0
+        [Toggle] _ZWrite ("Write depth", Float) = 1
+    }
+    SubShader
+    {
+        Tags { "RenderType"="Opaque" }
+        Pass
+        {
+            Tags { "LightMode"="SRPDefaultUnlit" }
+            Blend [_SrcBlend] [_DstBlend]
+            ZWrite [_ZWrite]
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex Vertex
+            #pragma fragment Fragment
+            #pragma multi_compile_instancing
+            #pragma instancing_options assumeuniformscaling
+            #pragma shader_feature_local _CLIPPING
+            #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Common.hlsl"
+            CBUFFER_START(UnityPerDraw)
+                float4x4 unity_ObjectToWorld;
+                float4x4 unity_WorldToObject;
+                float4 unity_LODFade;
+                float4 unity_WorldTransformParams;
+            CBUFFER_END
+            float4x4 unity_MatrixVP;
+            #define UNITY_MATRIX_M unity_ObjectToWorld
+            #define UNITY_MATRIX_I_M unity_WorldToObject
+            #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/UnityInstancing.hlsl"
+            TEXTURE2D(_BaseMap);
+            SAMPLER(sampler_BaseMap);
+            UNITY_INSTANCING_BUFFER_START(UnityPerMaterial)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _BaseColor)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _BaseMap_ST)
+                UNITY_DEFINE_INSTANCED_PROP(float, _Cutoff)
+            UNITY_INSTANCING_BUFFER_END(UnityPerMaterial)
+            struct Attributes {
+                float3 positionOS : POSITION;
+                float2 uv : TEXCOORD0;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+            struct Varyings {
+                float4 positionCS : SV_POSITION;
+                float2 uv : TEXCOORD0;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+            Varyings Vertex(Attributes input)
+            {
+                UNITY_SETUP_INSTANCE_ID(input);
+                Varyings output;
+                UNITY_TRANSFER_INSTANCE_ID(input, output);
+                output.positionCS = mul(unity_MatrixVP, mul(UNITY_MATRIX_M, float4(input.positionOS, 1)));
+                float4 st = UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _BaseMap_ST);
+                output.uv = input.uv * st.xy + st.zw;
+                return output;
+            }
+            float4 Fragment(Varyings input) : SV_TARGET
+            {
+                UNITY_SETUP_INSTANCE_ID(input);
+                float4 color = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv) *
+                    UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _BaseColor);
+                #if defined(_CLIPPING)
+                    clip(color.a - UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _Cutoff));
+                #endif
+                return color;
+            }
+            ENDHLSL
+        }
+    }
+    CustomEditor "CSharpLearn.CustomSRP.DrawCalls.Editor.CustomShaderGUI"
+}

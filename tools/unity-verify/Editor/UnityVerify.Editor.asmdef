@@ -1,5 +1,5 @@
 {
   "name": "UnityVerify.Editor",
-  "references": ["Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime", "UnityVerify.Tutorial", "CSharpLearn.Movement", "CSharpLearn.ObjectManagement", "CSharpLearn.ProceduralMeshes", "CSharpLearn.PseudorandomNoise", "CSharpLearn.PseudorandomSurfaces", "CSharpLearn.Prototypes", "CSharpLearn.TowerDefense", "CSharpLearn.Flow", "Unity.Mathematics", "Unity.TextMeshPro", "Unity.ugui", "Unity.InputSystem"],
+  "references": ["Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime", "UnityVerify.Tutorial", "CSharpLearn.Movement", "CSharpLearn.ObjectManagement", "CSharpLearn.ProceduralMeshes", "CSharpLearn.PseudorandomNoise", "CSharpLearn.PseudorandomSurfaces", "CSharpLearn.Prototypes", "CSharpLearn.TowerDefense", "CSharpLearn.Flow", "CSharpLearn.CustomSRP", "Unity.Mathematics", "Unity.TextMeshPro", "Unity.ugui", "Unity.InputSystem"],
   "includePlatforms": ["Editor"]
 }

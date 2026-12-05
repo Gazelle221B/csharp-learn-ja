@@ -1,0 +1,210 @@
+---
+title: 平行光で面の明るさと光沢を描く
+description: 法線と平行光の向きから明るさを求め、四つまでの光を加算します。金属らしさと滑らかさで、広がる光と光沢を分けます。
+tldr:
+  - '🎯 光の向きから球の明暗を描ける!'
+  - '💡 面の向きと光へ向かう矢印を比べる'
+  - '⚠️ 面の向きは長さ1へそろえて使う'
+sidebar:
+  order: 11
+module:
+  minutes: 120
+  level: 上級
+  objectives:
+    - 法線と光へ向かう向きから明るさを求められる
+    - カメラに届く四つまでの平行光をシェーダーへ渡せる
+    - 金属らしさと滑らかさから反射の見た目を変えられる
+    - 透明さを変えても光沢を残す材質を作れる
+  prerequisites:
+    - 描画の準備と呼び出しをまとめる
+references:
+  - title: 'Catlike Coding（原文） Directional Lights'
+    url: https://catlikecoding.com/unity/tutorials/custom-srp/directional-lights/
+  - title: 'Catlike Coding Custom SRP 7.0.0'
+    url: https://catlikecoding.com/unity/custom-srp/7-0-0/
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import assetSource from '../../../../../unity/Assets/CustomSRP/03-directional-lights/Runtime/CustomRenderPipelineAsset.cs?raw';
+import pipelineSource from '../../../../../unity/Assets/CustomSRP/03-directional-lights/Runtime/CustomRenderPipeline.cs?raw';
+import sceneSource from '../../../../../unity/Assets/CustomSRP/03-directional-lights/Runtime/CustomSRPScene.cs?raw';
+import lightingSource from '../../../../../unity/Assets/CustomSRP/03-directional-lights/Runtime/Lighting.cs?raw';
+import shaderSource from '../../../../../unity/Assets/CustomSRP/03-directional-lights/Runtime/Lit.shader?raw';
+import unlitSource from '../../../../../unity/Assets/CustomSRP/03-directional-lights/Runtime/Unlit.shader?raw';
+import presentSource from '../../../../../unity/Assets/CustomSRP/03-directional-lights/Runtime/Present.shader?raw';
+import editorSource from '../../../../../unity/Assets/CustomSRP/03-directional-lights/Editor/CustomShaderGUI.cs?raw';
+
+[前回](/unity/custom-srp/02-draw-calls/)の Unlit シェーダーは、物の色をそのまま描きました。今回は、同じ球の上側が明るく、反対側が暗くなる理由を計算へ入れます。面の向きと光の向きの二本を比べ、次に材質と見る向きから光沢を加えます。
+
+![平行光で照らした球の完成画面。丸い面の向きに沿って明暗が変わり、材質の金属らしさによって色と光沢が変わります。](../../../../assets/unity/custom-srp/03-directional-lights/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Directional Lights」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。公式一覧の第3回で、Unity 2019.2.12f1 の本文が2022.3.5f1へ更新された版を使います。描画の登録には更新記事5.1・6.0・7.0を反映します。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/custom-srp/directional-lights/)・[更新7.0](https://catlikecoding.com/unity/custom-srp/7-0-0/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 遠くの光を向きで表す
+
+**平行光**（directional light）は、舞台のどこでも同じ向きから来る光です。太陽は遠くにあるので、教室の手前と奥で、光が来る向きを同じと考えられます。そのような光を、位置による距離の変化を省いて表します。Unity では Light の Type を Directional にします。
+
+平行光を動かしても、照らす向きは変わりません。回転させると変わります。シェーダーへは光の色と「面から光の来る方へ向かう向き」を渡します。Unity の Light の正面は光が進む方なので、`transform.forward` へマイナスを付けた向きに対応します。
+
+今回の材質は、`LightMode` の札を `CustomLit` にします。パイプラインは `SRPDefaultUnlit` に加えて、この札も Renderer List に受け付けます。光を計算する物と、そのままの色で描く物を同じカメラで扱えます。一つの材質に必要な描き方を、札で知らせます。
+
+## 二本の矢印から光の量を求める
+
+面の外へ垂直に伸びる、長さ1の矢印を **法線**と呼びます。[メッシュの回](/unity/procedural-meshes/01-creating-a-mesh/)で、頂点へ入れた値です。上向きの面なら `(0, 1, 0)`、右向きの面なら `(1, 0, 0)` です。まず、面がどちらを向くかだけを表す矢印として使います。
+
+光へ向かう矢印も長さ1へそろえます。二本の矢印の向きが同じなら、正面から光を受けます。直角なら、光が面を横切って進みます。逆向きなら、面の裏側から来ています。向きが合うほど多く、横へ向くほど少なく光を受ける計算にします。
+
+<Viz id="custom-srp-lighting" props={{ kind: 'diffuse' }} caption="法線と光へ向かう矢印の角度を0度、60度、90度、120度へ変えます。受ける光の割合は1、0.5、0、0です。" />
+
+ここで使う **内積**は、対応する成分を掛けて足す計算です。`dot(N, L)` は `N.x * L.x + N.y * L.y + N.z * L.z` です。[物理で球を動かす回](/unity/movement/02-physics/)では、床の向きの判定に使いました。今回は二本の長さを1にそろえ、向きの合い方を数にします。
+
+法線が `(0, 1, 0)`、光へ向かう矢印が `(0.866025, 0.5, 0)` なら、内積は `0 + 0.5 + 0 = 0.5` です。正面の半分の光を受けます。角度は60度です。`saturate` で0〜1へ収めるので、裏側の負の値は0になります。
+
+<ConceptDiagram diagram={flow('上向きの面へ60度から来る白い光を、まず光の量だけで比べます。', [
+  [['二本の長さを1へそろえる', 'N = (0, 1, 0)、L = (0.866025, 0.5, 0)']],
+  [['成分を掛けて足す', 'dot(N, L) = 0 × 0.866025 + 1 × 0.5 + 0 × 0 = 0.5']],
+  [['裏側の負の値を0へする', 'saturate(0.5) = 0.5']],
+  [['白い光の各色へ掛ける', '(1, 1, 1) × 0.5 = (0.5, 0.5, 0.5)']],
+])} />
+
+これは、まだ材質が反射する割合を掛ける前の光です。完成版では後で説明する光沢も足します。そのため、画面に出る最終の色を、内積の値そのものと取り違えないようにします。まず `Lighting.DiffuseFactor` で角度だけの結果を確かめられます。
+
+## 変形しても法線を面から離さない
+
+法線は、メッシュの中では物自身を基準にしています。光の向きはシーン内の向きなので、法線も同じ基準へ直します。物を回したとき、法線の矢印も一緒に回す必要があります。位置の移動は矢印の向きを変えないので、法線の計算へ平行移動は加えません。
+
+縦だけ2倍のように形を伸ばすと、法線を頂点と同じ倍率で伸ばすだけでは、面に垂直な向きからずれます。[ノイズの座標の回](/unity/pseudorandom-noise/02-hashing-space/)と同じく、逆の倍率を使う行列を向きを入れ替えて掛けます。完成版の `unity_WorldToObject` を使う計算が、その変換です。
+
+<Viz id="custom-srp-lighting" props={{ kind: 'normal' }} caption="横と縦を違う倍率で伸ばした面を見ます。頂点と同じように伸ばした矢印と、面に垂直な法線を比べます。" />
+
+頂点の法線は、三角形の内側でなめらかにつながるように値が混ざります。その途中の矢印は、長さ1から短くなることがあります。フラグメント処理で `normalize` を呼び、光の計算の前に長さ1へそろえ直します。長さの違いで、同じ向きの面が暗くなるのを防ぎます。
+
+![光の向きを変えた球の画面。明るい側が移動し、同時に滑らかさによる光沢の広がりの違いも見えます。](../../../../assets/unity/custom-srp/03-directional-lights/directions.png)
+
+## 四つまでの平行光を足す
+
+カメラのカリング結果には、その描画で使う光も入ります。`visibleLights` を調べ、種類が `LightType.Directional` のものだけを集めます。物が何個あるかと、光が何個あるかは別々です。一つの面へ、複数の光の寄与を足します。
+
+光の色には、色そのものと強度が掛かった `VisibleLight.finalColor` を使います。パイプラインは `lightsUseLinearIntensity` を有効にし、色を足し算できる扱いへそろえます。方向は `localToWorldMatrix` の第三列を逆向きにします。色と向きを、C# と HLSL で同じ長さ4の配列へ入れます。見つかった個数も一緒に渡し、その個数ぶんだけ計算します。
+
+<Viz id="custom-srp-lighting" props={{ kind: 'multiple' }} caption="正面から赤と緑の光を受けます。反射を掛ける前は(1, 1, 0)、白い非金属・滑らかさ0の材質での最終値は約(0.966667, 0.966667, 0)です。" />
+
+例えば赤の `(1, 0, 0)` と緑の `(0, 1, 0)` を正面で受ければ、反射を掛ける前の合計は `(1, 1, 0)` です。別々の光が届いた量を足します。両方を2倍の強度にすると、合計も2倍になります。図の最終値に使う材質の配分と光沢の式は、次の節で追います。
+
+この回の上限は、原文と同じ四つです。配列の長さも4へそろえ、四つ集まったら打ち切ります。Point や Spot の光は、この一覧に入れません。距離で弱まる光を足すには別の計算が要るため、このページで平行光の計算へ混ぜないようにします。
+
+![暖色と青の平行光を別方向から当てた球。二つの光の色がそれぞれ向きに応じて加わり、片側だけの光との違いが分かります。](../../../../assets/unity/custom-srp/03-directional-lights/colors.png)
+
+## 広がる光と光沢へ配分する
+
+紙を照らすと、見る位置を変えても広く色が見えます。磨いた面では、限られた向きに細い明るさも見えます。前者を **拡散反射**、後者を **鏡面反射**と呼びます。面へ届いた光を、この二つへどう配るかを材質で変えます。
+
+**BRDF** は、光が来る向きと見る向きから、どれだけの光をこちらへ返すか求める計算です。このページでは、原文と同じ二つの値を使います。`Metallic` は金属らしさ、`Smoothness` は滑らかさです。まず光の分け方を決め、次に光沢の広がりを求めます。
+
+金属らしさ0の材質では、拡散へ渡す色を `基本色 × 0.96` にします。光沢に使う色の最低値は白の0.04です。金属らしさ1では、拡散への値は0になり、光沢の色へ基本色を使います。金属の反射に、材質の色が付くことを表します。
+
+<ConceptDiagram diagram={flow('基本色(0.4, 0.2, 0.1)を、金属らしさ0と1で二つの反射へ分けます。値は完成版と同じ式です。', [
+  [['材質の基本色', '(0.4, 0.2, 0.1)']],
+  [['金属らしさ0', '拡散へ渡す割合0.96'], ['金属らしさ1', '拡散へ渡す割合0']],
+  [['拡散の色', '(0.384, 0.192, 0.096)'], ['拡散の色', '(0, 0, 0)']],
+  [['光沢の色', '(0.04, 0.04, 0.04)'], ['光沢の色', '(0.4, 0.2, 0.1)']],
+])} />
+
+金属らしさ0.5なら、その中間です。拡散へ渡す割合は `0.96 × (1 - 0.5) = 0.48`、光沢の色は白0.04と基本色の中間になります。光沢を足す前に、基本色を全部拡散へ使ってから同じ量をもう一度足さないように、配分を決めます。
+
+滑らかさからは `roughness = (1 - smoothness)²` を作ります。滑らかさ0.5なら粗さは0.25です。粗い面は明るさが広く、滑らかな面は狭く集まります。シェーダーでは、その粗さと、光・面・見る向きの関係から、光沢の強さを求めます。
+
+光へ向かう矢印と、カメラへ向かう矢印を足し、長さ1へそろえたものを **中間ベクトル**と呼びます。二本のちょうど間の向きです。法線がこの向きに近い場所ほど、光沢が強く見えます。完成版の `halfVector` がこの矢印で、反対向きの二本を足した場合も `SafeNormalize` で扱います。
+
+<ConceptDiagram diagram={flow('原文の光沢の式で使う値を、一段ずつ用意します。記号のNは法線、Lは光へ、Vはカメラへ向かう矢印です。', [
+  [['二本の向きから中間を作る', 'H = SafeNormalize(L + V)']],
+  [['面と光の向きの合い方', 'nh2 = saturate(dot(N, H))²、lh2 = saturate(dot(L, H))²']],
+  [['粗さから光沢の広がりを決める', 'r = (1 − smoothness)²、r2 = max(r, 0.0078125)²']],
+  [['原文の光沢の強さを求める', 'r2 ÷ ((nh2 × (r2 − 1) + 1.00001)² × max(0.1, lh2) × (4r + 2))']],
+  [['届く光を掛けて足す', '内積の割合 × 光の色 × (拡散の色 + 光沢の色 × 強さ)']],
+])} />
+
+上の計算は `Lighting.Evaluate` にも同じ形であります。光・法線・見る向きをすべて正面、基本色を `(0.4, 0.2, 0.1)`、金属らしさ0、滑らかさ0にすると、結果は約 `(0.390667, 0.198667, 0.102667)` です。拡散の `(0.384, 0.192, 0.096)` に、小さい白の光沢が加わります。
+
+:::note[今は直接届く光を計算する]
+この回は、光から面へ直接届く分を計算します。空や周囲の物から跳ね返った光はまだ加えません。金属らしさを1へすると、拡散が0になるので、光沢の向きから外れた部分は暗くなります。光のない側まで明るくなる環境の反射や、物が落とす影は、この三回の先の話題です。
+:::
+
+## 透明になっても光沢を残す
+
+第二回の通常の半透明では、最後の色全体をアルファ倍します。拡散だけでなく、細い光沢も同じ割合で消えます。一方、透明なガラスのような面では、向こうがよく見えても光沢が残る見た目を作りたいことがあります。
+
+**乗算済みアルファ**では、シェーダーの中で拡散の色だけを先にアルファ倍します。光沢の色には同じ減衰を掛けません。混ぜ方は `Blend One OneMinusSrcAlpha` にします。既にシェーダー内で減らした色へ、さらに SrcAlpha を掛けて二重に薄めないためです。
+
+例えばアルファ0.25なら、拡散は4分の1、光沢は元の強さで足します。背景は `1 - 0.25 = 0.75` 倍で残します。完成版の `_PREMULTIPLY_ALPHA` が、この拡散だけを減らす処理です。通常の Fade と切り替え、光沢の残り方を確かめます。
+
+材質のプリセットは、この設定を一組で変えるボタンです。Opaque は不透明、Clip は穴を開ける表示、Fade は色全体を薄くする表示、Transparent は光沢を残す半透明です。シェーダーの Inspector に専用の編集用クラスを指定し、キュー・深度の書き込み・混ぜ方・切り替えの札をまとめて変更します。
+
+## Unity で動かす
+
+1. [第一回](/unity/custom-srp/01-custom-render-pipeline/#unity-で動かす)で用意した、Built-in の専用プロジェクトを使います。この回のフォルダーを `Editor` と `Runtime` ごと入れ、同梱の `Runtime/CustomRenderPipeline.asset` を Graphics に割り当てます。自分でアセットを作る場合は Present Shader にこの回の `Present.shader`、Surface Shader に `Lit.shader` を割り当てます。
+2. 新しいシーンの Main Camera と Directional Light を削除します。空の GameObject を作り、この回の `Runtime/CustomSRPScene.cs` をドラッグして付けます。Presentation の0は白い平行光、1は向きと滑らかさの比較、2は暖色と青の二つの光です。再生前に選ぶか、再生中にコンポーネントのメニューから `Show presentation 0 / 1 / 2` を選びます。
+3. 生成された平行光を回転させ、球の明るい側が移ることを確かめます。位置だけを変えたときには、同じ向きから照らす結果を保ちます。
+4. 材質の Metallic を0、0.5、1へ変え、拡散が減って光沢の色が変わる様子を比べます。次に Smoothness だけを変え、光沢の広がりを見ます。一度に変える値を一つにします。
+5. 二つ目の Directional Light を違う向きと色で加えます。一方を無効にしてから戻し、どの側へどの色が増えるか確かめます。四つまでが計算の対象です。
+6. 材質の Fade と Transparent を比べ、アルファを下げても光沢が残る条件を見ます。Blend、キュー、深度の書き込みも一組で変わることを確かめてください。
+
+:::note[Unity 6 での変更]
+Unity 2022.3.5f1 へ更新された第3回の、法線の変換、内積から求める光の量、四つまでの平行光、金属らしさ・滑らかさ・見る向きから求める BRDF を引き継ぎます。描画と光の値を渡す指示は、第一回からの Render Graph に登録したラスターパスの中で実行します。グローバルな値を変更する仕事は、その変更を Graph へ知らせます。
+
+更新5.1・6.0・7.0を土台に、Core RP 17.6.0 の HLSL と API を使います。粗さが極端に0へ近づいたときは、二乗前の最低値を0.0078125にして光沢の計算が壊れないようにします。同じ式の C# 版を `Lighting.cs` に置き、説明の数値と GPU の画素を比較できます。配列の上限4、平行光だけを選ぶ条件、光の強度を含む色の加算を保ちます。
+
+後の回の影や環境反射を先取りせず、今回の完成形は直接届く光です。撮影は方向や色を再現できる配置で行い、光の違いを見比べられるようにします。
+:::
+
+## 完成版コード
+
+`Lighting.cs` は、光と面の向きや反射の式を C# で確かめるためのファイルです。実際の画素の色は `Lit.shader` が同じ式で求めます。`CustomRenderPipeline` では、カリング結果から平行光だけを集め、パスの実行時に配列と個数を渡す所を追ってください。
+
+<details><summary>Runtime/CustomRenderPipelineAsset.cs</summary><Code code={assetSource} lang="csharp" title="Runtime/CustomRenderPipelineAsset.cs" /></details>
+<details><summary>Runtime/CustomRenderPipeline.cs</summary><Code code={pipelineSource} lang="csharp" title="Runtime/CustomRenderPipeline.cs" /></details>
+<details><summary>Runtime/CustomSRPScene.cs</summary><Code code={sceneSource} lang="csharp" title="Runtime/CustomSRPScene.cs" /></details>
+<details><summary>Runtime/Lighting.cs</summary><Code code={lightingSource} lang="csharp" title="Runtime/Lighting.cs" /></details>
+<details><summary>Runtime/Lit.shader</summary><Code code={shaderSource} lang="hlsl" title="Runtime/Lit.shader" /></details>
+<details><summary>Runtime/Unlit.shader</summary><Code code={unlitSource} lang="hlsl" title="Runtime/Unlit.shader" /></details>
+<details><summary>Runtime/Present.shader</summary><Code code={presentSource} lang="hlsl" title="Runtime/Present.shader" /></details>
+<details><summary>Editor/CustomShaderGUI.cs</summary><Code code={editorSource} lang="csharp" title="Editor/CustomShaderGUI.cs" /></details>
+
+## 課題
+
+1. 法線 `(0, 1, 0)` と、光へ向かう向き `(0, -1, 0)` の内積を求め、光の量に使う値を答えてください。裏側の光で色を引いてしまわない理由も説明します。
+2. 基本色 `(0.4, 0.2, 0.1)`、金属らしさ0.5で、拡散の色と光沢の色を求めてください。いきなり最終の光沢の式へ進まず、配分だけを求めます。
+3. 同じ半透明な材質で、Fade と Transparent のアルファを0.25にします。光沢がどちらで残るか予想し、材質の設定と画面を比べてください。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 内積は−1で、`saturate` の後は0です。反対側から来る光を、表面から届く光として引き算しません。
+2. 拡散の割合は0.48なので `(0.192, 0.096, 0.048)` です。光沢の色は白0.04と基本色の中間で `(0.22, 0.12, 0.07)` です。
+3. Transparent です。拡散だけを先にアルファ倍し、光沢を残してから `One / OneMinusSrcAlpha` で混ぜます。Fade は最後の色全体を SrcAlpha 倍します。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-custom-srp-03-quiz" questions={[
+  { q: '平行光の照らす向きを変える操作は？', choices: ['Light の位置だけを変える', 'Light を回転させる', '球の名前を変える'], answer: 1, explain: '平行光は向きを使うので回転で変わります。位置による距離は計算せず、物の名前も影響しません。' },
+  { q: '長さ1の法線と光への向きが60度なら、内積の割合は？', choices: ['0.5', '1', '−1'], answer: 0, explain: '60度の内積は0.5です。同じ向きなら1、逆向きなら−1ですが、光の量には負の値を0へ直して使います。' },
+  { q: '三角形の内側で混ぜた法線へ normalize を使う理由は？', choices: ['必ず上向きにするため', '頂点の数を減らすため', '長さを1へそろえるため'], answer: 2, explain: '混ぜた矢印の長さを1へ戻し、向きだけで光を比べます。向きを上へ固定する処理でも、頂点を減らす処理でもありません。' },
+  { q: '金属らしさ1の材質で、基本色は主にどちらへ使いますか？', choices: ['拡散の色', '光沢の色', 'カメラの位置'], answer: 1, explain: '金属らしさ1では拡散は0で、基本色を光沢へ使います。カメラ位置は見る向きを求めるために別途使います。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 面と光へ向かう矢印を長さ1へそろえ、内積から光の量を求めました。
+- カリング結果から四つまでの平行光を集め、色と向きを渡しました。
+- 金属らしさで拡散と光沢へ配り、滑らかさと見る向きから光沢を求めました。
+- 乗算済みアルファで、薄くした面にも光沢を残しました。
+</Summary>
+
+今回の三回はここまでです。[シリーズの概要](/unity/custom-srp/)で、一枚の順序、描画のまとめ方、光の計算を見比べてください。[Unity の一覧](/unity/)から、形や水面の材質のシリーズにも戻れます。

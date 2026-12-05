@@ -216,6 +216,9 @@ export const knowledgeMap = [
       { id: 'flow-directional', label: '場所ごとの流れる向きをそろえる', term: 'UV の回転と格子ごとの流れ', pages: ['unity/flow/02-directional-flow'] },
       { id: 'flow-waves', label: '面の頂点を動かして波を作る', term: '正弦波とゲルストナー波', pages: ['unity/flow/03-waves'] },
       { id: 'flow-underwater', label: '水を通して見える景色を描く', term: '深度の差、吸収、屈折', pages: ['unity/flow/04-looking-through-water'] },
+      { id: 'srp-pipeline', label: 'カメラから見える物を順番に描く', term: 'Render Graph、視錐台カリング、描画リスト', pages: ['unity/custom-srp/01-custom-render-pipeline'] },
+      { id: 'srp-draw-calls', label: '同じ形をまとめて描く', term: '描画呼び出し、SRP Batcher、GPU インスタンシング', pages: ['unity/custom-srp/02-draw-calls'] },
+      { id: 'srp-directional-lights', label: '光の向きと材質から明るさを決める', term: '平行光、内積、光の返し方', pages: ['unity/custom-srp/03-directional-lights'] },
     ],
   },
   {

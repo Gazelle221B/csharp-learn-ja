@@ -1,0 +1,77 @@
+---
+title: Custom SRP シリーズ（概要）
+description: Unity 6 の Render Graph で描画の手順を組み立てる全3回。カメラに映る物を選び、描画の準備をまとめ、平行光を計算します。
+tldr:
+  - '🎯 カメラの一枚を自分の手順で描ける!'
+  - '💡 選ぶ、並べる、色を求めると進む'
+  - '⚠️ 専用の新しいプロジェクトで試す'
+sidebar:
+  order: 9
+  label: 概要
+references:
+  - title: 'Catlike Coding（原文） Custom SRP'
+    url: https://catlikecoding.com/unity/tutorials/custom-srp/
+  - title: 'Catlike Coding Custom SRP 7.0.0'
+    url: https://catlikecoding.com/unity/custom-srp/7-0-0/
+---
+
+import { PathLessonMap, Viz } from '../../../../components';
+
+:::note[出典とライセンス]
+Jasper Flick の「Custom SRP」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。公式一覧の最初の三回を、掲載順に学びます。このページは原文と同じ CC BY-NC-SA 4.0、完成版コードは MIT-0 で提供します。[Catlike Coding の公式一覧](https://catlikecoding.com/unity/tutorials/custom-srp/)・[本文の CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードの MIT-0](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+これまでのシリーズでは、用意された描画の仕組みに材質や形を渡しました。今回は、カメラの一枚を描く手順を自分で決めます。舞台に物を並べた後、「何が映るか」「どの順に描くか」「面を何色にするか」を一つずつ受け持ちます。
+
+## 一枚の画面を作る三つの段階
+
+最初は、光の影響を受けない色で物を描きます。次に同じ形や材質が多いときの準備を減らします。最後に光と面の向きから明るさを求め、球の丸みを見えるようにします。
+
+<Viz id="custom-srp-overview" caption="同じ舞台を、カメラに映る物の選択、描画のまとめ方、面に当たる光の三段階で見ます。" />
+
+| 回 | 原文 | 作るもの |
+| --- | --- | --- |
+| [01 カメラの一枚を描く手順を作る](/unity/custom-srp/01-custom-render-pipeline/) | Custom Render Pipeline | 不透明な物、空、半透明な物を順に描く仕組み。 |
+| [02 描画の準備と呼び出しをまとめる](/unity/custom-srp/02-draw-calls/) | Draw Calls | 同じ形や材質を利用して、描くための仕事を減らす仕組み。 |
+| [03 平行光で面の明るさと光沢を描く](/unity/custom-srp/03-directional-lights/) | Directional Lights | 光の向きと色から、面の明るさと光沢を求める仕組み。 |
+
+### 映る候補を選び、重ねる順を決める
+
+第一回の写真では、重なる物の前後と、すき間に見える背景を見ます。半透明な物は、先に描いた色へ自分の色を混ぜます。したがって、同じ物を置いた場面でも、描く順で結果が変わります。
+
+![不透明な物と半透明な物が同じ画面に並ぶ完成画面。輪郭の重なりと背景が透ける部分から、描く順を確かめられます。](../../../../assets/unity/custom-srp/01-custom-render-pipeline/gameplay.png)
+
+### 同じ形をまとめても、色は一個ずつ渡す
+
+第二回では、多数の物を少ない指示で描きます。写真の色が違う物も、同じ形を共有できます。形の資料は共用し、位置や色の一覧を別に渡すことで、個別の見た目を残します。
+
+![多数の形が違う色で並ぶ完成画面。同じ形を使いながら、一個ずつ位置と色を変えられることが分かります。](../../../../assets/unity/custom-srp/02-draw-calls/gameplay.png)
+
+### 面の向きと光の向きを比べる
+
+第三回の球には、明るい側と暗い側があります。同じ材質でも、光へ正面を向ける場所は明るく、横を向く場所は暗くなります。光沢の細い明るさには、見る向きも加わります。
+
+![平行光で照らした球。面の向きによる明暗と、材質ごとの光沢の広がりを見比べられます。](../../../../assets/unity/custom-srp/03-directional-lights/gameplay.png)
+
+<details open>
+<summary>各回の完成写真と進み具合を見る</summary>
+
+<PathLessonMap path="unity/custom-srp" />
+
+</details>
+
+## 手元で試す
+
+[C# の学習パス](/get-started/)と、[Unity の先行9シリーズ](/unity/)を読んだ人向けです。HLSL の頂点処理と画素の色を求める処理は、[Flow](/unity/flow/)で使った知識を引き継ぎます。描画の手順を受け持つクラスや Render Graph は、このシリーズの第一回で説明します。
+
+Unity 6000.6.10f1 で、新しい **3D（Built-In Render Pipeline）** のプロジェクトを作ります。空のプロジェクトから始める場合も同じです。Package Manager の名前指定で `com.unity.render-pipelines.core` の17.6.0を追加し、Player Settings の Color Space を Linear にします。各回のフォルダーをコピーし、その回のパイプラインアセットを選ぶ詳しい手順は、各ページにあります。
+
+:::note[Unity 6 での変更]
+教える順と描画の仕組みは、公式一覧の「Custom Render Pipeline」「Draw Calls」「Directional Lights」に従います。いずれも本文が Unity 2022.3.5f1 へ更新された版です。描画の登録方法は、更新記事の5.1「Raster Render Passes」、6.0「Unity 6.3」、7.0「Unity 6.5」を土台にし、Unity 6000.6.10f1 と Core RP 17.6.0 の API に合わせました。公式一覧の7.1〜7.3は影の更新なので、今回の三回には入りません。
+
+各仕事へ「読む画像」「書く画像」を知らせる Render Graph を使います。カメラに映る候補の選び方、不透明→空→半透明の順、材質の準備の共用、同じ形の一括描画、四つまでの平行光と反射の式を引き継ぎます。各回は、その回までの機能を丸ごと持つ独立した完成版です。
+
+この教材を管理するリポジトリでは、テストと撮影の間だけパイプラインを切り替え、終了時に元の設定へ戻します。読者は専用の新しいプロジェクトで、その回のアセットを Graphics に割り当てて試します。[5.1](https://catlikecoding.com/unity/custom-srp/5-1-0/)・[6.0](https://catlikecoding.com/unity/custom-srp/6-0-0/)・[7.0](https://catlikecoding.com/unity/custom-srp/7-0-0/)
+:::
+
+[第一回](/unity/custom-srp/01-custom-render-pipeline/)で、最初の一枚を描きます。
