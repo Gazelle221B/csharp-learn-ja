@@ -21,9 +21,13 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/linq/
 ---
 import { PathLessonMap, PathProgress } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { functionalOverviewDiagrams } from '../../../viz/csharp/ratio-7-entry-applications';
 
 このパスでは、メソッドを変数に入れ、あとから呼び出す書き方を学びます。配列やリストから必要なデータを選び、並べ替える練習もします。
 たとえば、60 点以上の点数だけを選ぶ条件は `n => n >= 60` と書けます。このように名前を付けずに処理を書くのがラムダ式です。LINQ を使うと、この条件に合う点数だけを配列から取り出せます。
+
+<ConceptDiagram diagram={functionalOverviewDiagrams.scores} />
 
 ## このパスで身につくこと
 
@@ -33,6 +37,8 @@ import { PathLessonMap, PathProgress } from '../../../components';
 - 元の型を書き換えずに、拡張メソッドを足せます。C# 14 の `extension` ブロックでは、拡張プロパティも足せます
 - `yield return` で、値を 1 つずつ渡す処理(イテレーター)を書けます。必要になるまで計算を待つ仕組みを遅延評価と呼びます
 - LINQ で、データを選んで並べ替えたり、種類ごとに数えたりできます。顧客と注文のように、別々の一覧を結び付けることもできます
+
+<ConceptDiagram diagram={functionalOverviewDiagrams.transform} />
 
 ## 対象読者と前提
 
@@ -44,6 +50,8 @@ import { PathLessonMap, PathProgress } from '../../../components';
 - [型をもっと知る](../types/)
 
 特に、メソッド、コレクション、ジェネリック、クラスの基本を使います。
+
+<ConceptDiagram diagram={functionalOverviewDiagrams.names} />
 
 ## モジュール一覧
 

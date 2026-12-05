@@ -1,7 +1,5 @@
 {
   "pages": [
-    "async-and-resources/",
-    "control-flow/",
     "course/",
     "course/week0/notice-marks/",
     "course/week0/snack-count/",
@@ -45,15 +43,6 @@
     "course/week9/loan-board/",
     "course/week9/parcel-sorting/",
     "course/week9/snack-budget/",
-    "functional-and-linq/",
-    "functional-and-linq/06-linq-advanced/",
-    "get-started/",
-    "get-started/07-type-conversion/",
-    "oop/",
-    "oop/09-namespaces/",
-    "practice/",
-    "types/",
-    "types/07-equality-and-operators/",
     "unity/basics/01-game-objects-and-scripts/",
     "unity/basics/02-building-a-graph/",
     "unity/basics/03-mathematical-surfaces/",
