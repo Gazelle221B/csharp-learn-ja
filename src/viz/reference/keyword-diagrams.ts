@@ -4,11 +4,11 @@ import type { ConceptDiagram } from './concept-diagram';
 export const keywordDiagrams = {
   values: [
     {
-      summary: 'byte の最大値255に1を足すと256となり、byteの箱には収まらず、intの箱には収まる様子です。',
+      summary: 'byte の最大値255に1を足した256は、0〜255のbyteの箱の範囲を越え、intの箱には収まる様子です。',
       rows: [
         [{ id: 'start', label: 'byte', detail: '255' }],
         [{ id: 'add', label: '＋ 1', detail: '256' }],
-        [{ id: 'small', label: 'byte へ', detail: '範囲外 ×', tone: 'danger' }, { id: 'large', label: 'int へ', detail: '入る ✓', tone: 'value' }],
+        [{ id: 'small', label: 'byte の範囲', detail: '0〜255 を越える', tone: 'danger' }, { id: 'large', label: 'int へ', detail: '入る ✓', tone: 'value' }],
       ],
       edges: [['start', 'add'], ['add', 'small'], ['add', 'large']],
     },

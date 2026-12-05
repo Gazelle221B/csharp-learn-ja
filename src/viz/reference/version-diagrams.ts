@@ -89,10 +89,10 @@ export const versionDiagrams: Record<string, ConceptDiagram[]> = {
   ],
   '5.0': [
     {
-      summary: 'await で待っている間は呼び出し元が動けて、待っていた処理が終わると続きが再開します。',
+      summary: 'await の時点で処理がまだ終わっていなければ呼び出し元へ戻り、終わると await の次から再開します。',
       rows: [
         [{ id: 'start', label: '待つ処理を始める' }],
-        [{ id: 'wait', label: 'await で待つ', tone: 'reference' }, { id: 'caller', label: '呼び出し元へ返す', detail: '別の操作ができる' }],
+        [{ id: 'wait', label: 'await で待つ', tone: 'reference' }, { id: 'caller', label: '未完了なら呼び出し元へ戻る', detail: '別の操作ができる' }],
         [{ id: 'done', label: '結果が届く', tone: 'success' }],
         [{ id: 'resume', label: 'await の次へ再開' }],
       ],

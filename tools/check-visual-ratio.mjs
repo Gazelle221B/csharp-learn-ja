@@ -46,8 +46,28 @@ export function measureDocument() {
         top: Math.max(box.top, bounds.top), bottom: Math.min(box.bottom, bounds.bottom),
       }), 0);
   };
-  const visualArea = outer.reduce((sum, element) =>
-    sum + Math.max(0, clippedArea(element.getBoundingClientRect()) - proseArea(element)), 0);
+  // A picture inside a clipping ancestor (overflow other than visible) is only
+  // as large as the part that ancestor shows.
+  const visibleBox = (element) => {
+    let clip = { left: bounds.left, right: bounds.right, top: bounds.top, bottom: bounds.bottom };
+    for (let node = element.parentElement; node && node !== body; node = node.parentElement) {
+      const style = getComputedStyle(node);
+      if (style.overflowX === 'visible' && style.overflowY === 'visible') continue;
+      const rect = node.getBoundingClientRect();
+      if (style.overflowX !== 'visible') clip = { ...clip, left: Math.max(clip.left, rect.left), right: Math.min(clip.right, rect.right) };
+      if (style.overflowY !== 'visible') clip = { ...clip, top: Math.max(clip.top, rect.top), bottom: Math.min(clip.bottom, rect.bottom) };
+    }
+    return clip;
+  };
+  const visualArea = outer.reduce((sum, element) => {
+    const clip = visibleBox(element);
+    const shown = clippedArea(element.getBoundingClientRect(), clip);
+    const rect = element.getBoundingClientRect();
+    const full = clippedArea(rect);
+    // Subtract prose only in proportion to the visible part of the figure.
+    const prose = full > 0 ? proseArea(element) * (shown / full) : 0;
+    return sum + Math.max(0, shown - prose);
+  }, 0);
   return { ratio: visualArea / bodyArea, visualArea, bodyArea, count: outer.length };
 }
 
@@ -169,6 +189,9 @@ export function checkVisualRatios(results, pending, routes = results.map(({ rout
   }
   for (const route of routes) {
     if (fragmentRoutes.has(route) && !Object.hasOwn(pending.excluded, route)) errors.push(`部品の対象外理由がありません: ${route}`);
+  }
+  for (const route of routes) {
+    if (!fragmentRoutes.has(route) && !measured.has(route)) errors.push(`計測されていないページがあります: ${route || '/'}`);
   }
   for (const { route, ratio } of results) {
     if (!Number.isFinite(ratio) || ratio < 0) errors.push(`計測値が不正です: ${route}`);

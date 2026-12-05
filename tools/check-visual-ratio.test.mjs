@@ -56,6 +56,19 @@ test('does not count captions or explanatory paragraphs inside a figure as pictu
   assert.equal(result.count, 1);
 });
 
+test('counts only the part of a picture that a clipping ancestor shows, and keeps short labels', async () => {
+  const clipped = await measure(`<main>
+    <div style="height:100px;overflow:hidden"><svg width="300" height="500" style="display:block"></svg></div>
+  </main>`);
+  assert.equal(clipped.visualArea, 300 * 100);
+  const labelled = await measure(`<main>
+    <figure class="viz-figure" style="margin:0;width:300px;height:200px">
+      <strong style="display:block;height:50px">ラベル</strong><span style="display:block;height:50px">値</span>
+    </figure>
+  </main>`);
+  assert.equal(labelled.visualArea, 300 * 200);
+});
+
 test('includes qualifying boundary sizes and map components, ignoring hidden ancestors', async () => {
   const result = await measure(`<main>
     <svg width="64" height="48"></svg>
@@ -80,6 +93,7 @@ test('pending entries fail when missing, duplicated, stale, unknown, or invalid'
   assert.match(checkVisualRatios(results, { ...pending, pages: ['later/', 'later/'] }).join('\n'), /重複/);
   assert.match(checkVisualRatios(results, { ...pending, pages: ['later/', 'absent/'] }).join('\n'), /存在しません/);
   assert.match(checkVisualRatios(results, []).join('\n'), /pages 配列/);
+  assert.match(checkVisualRatios(results, pending, [...results.map(({ route }) => route), 'unmeasured/']).join('\n'), /計測されていない.*unmeasured\//);
   assert.match(checkVisualRatios([{ route: 'broken/', ratio: NaN }], { pages: [], excluded: {} }).join('\n'), /不正/);
 });
 
