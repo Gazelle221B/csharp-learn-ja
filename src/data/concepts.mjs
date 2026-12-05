@@ -87,6 +87,8 @@ const unity = {
   cubeSphere: 'unity/procedural-meshes/06-cube-sphere',
   seamlessCubeSphere: 'unity/procedural-meshes/07-seamless-cube-sphere',
   octasphere: 'unity/procedural-meshes/08-octasphere',
+  geodesicOctasphere: 'unity/procedural-meshes/09-geodesic-octasphere',
+  icosphere: 'unity/procedural-meshes/10-icosphere',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -415,4 +417,10 @@ export const concepts = [
   concept('unity-mesh-optimization', 'メッシュの頂点と三角形を並べ替える', { unity: unity.seamlessCubeSphere }, ['OptimizeIndexBuffers', 'OptimizeReorderVertexBuffer'], [/\bOptimize(?:IndexBuffers|ReorderVertexBuffer)\b/]),
   concept('unity-octasphere', '八面体の四組の面から球を作る', { unity: unity.octasphere }, [], [/\bOctasphere\b/], ['八面体球']),
   concept('unity-sphere-inverse-angles', '球の位置から横と縦の角度を戻す', { unity: unity.octasphere }, ['asin', 'atan2'], [/\b(?:asin|atan2)\s*\(/]),
+  concept('unity-meridian', '南北の極を結ぶ子午線', { unity: unity.geodesicOctasphere }, [], [], ['子午線']),
+  concept('unity-geodesic-line', '球の表面を最短で結ぶ測地線', { unity: unity.geodesicOctasphere }, [], [], ['測地線']),
+  concept('unity-arc-angle', '内積から球の上で回す角度を求める', { unity: unity.geodesicOctasphere }, ['acos'], [/\bacos\s*\(/]),
+  concept('unity-icosahedron', '正三角形が20枚集まった正二十面体', { unity: unity.icosphere }, [], [], ['正二十面体']),
+  concept('unity-icosahedron-strip', '正二十面体の四枚の面を一つの帯として組む', { unity: unity.icosphere }, [], [], ['四枚の面を一つの帯']),
+  concept('unity-icosphere', '正二十面体の面を分けて二十面体球を作る', { unity: unity.icosphere }, [], [/\b(?:Icosphere|GeoIcosphere)\b/], ['二十面体球']),
 ];

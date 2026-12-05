@@ -1,0 +1,53 @@
+---
+import type { MeshPlate } from '../viz/unity/geodesic-plates';
+
+interface Props {
+  id: string;
+  plates: MeshPlate[];
+  caption: string;
+}
+
+const { id, plates, caption } = Astro.props;
+---
+
+<figure class="mesh-plates" aria-labelledby={`${id}-caption`}>
+  <div class="mesh-plate-grid">
+    {plates.map((plate, index) => (
+      <div class="mesh-plate">
+        <h3>{plate.title}</h3>
+        <svg data-mesh-plate viewBox="0 0 300 300" role="img" aria-label={plate.note}>
+          <defs>
+            <marker id={`${id}-${index}-arrow`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" />
+            </marker>
+          </defs>
+          {plate.faces?.map((face) => <polygon points={face.map((i) => `${plate.points[i][0]},${plate.points[i][1]}`).join(' ')} class="face" />)}
+          {plate.lines?.map(([x1, y1, x2, y2]) => <line x1={x1} y1={y1} x2={x2} y2={y2} class="edge" />)}
+          {plate.arrows?.map(([x1, y1, x2, y2]) => <line x1={x1} y1={y1} x2={x2} y2={y2} class="direction" marker-end={`url(#${id}-${index}-arrow)`} />)}
+          {plate.focus && <circle cx={plate.focus[0]} cy={plate.focus[1]} r="10" class="focus-point" />}
+          {plate.points.map(([x, y, text]) => <g><circle cx={x} cy={y} r="4" class="point" />{text && <text x={x + (x > 220 ? -9 : 9)} y={y - 8} text-anchor={x > 220 ? 'end' : 'start'}>{text}</text>}</g>)}
+          {plate.labels?.map(([x, y, text]) => <text x={x} y={y} text-anchor="middle">{text}</text>)}
+        </svg>
+        <p>{plate.note}</p>
+      </div>
+    ))}
+  </div>
+  <figcaption id={`${id}-caption`}>{caption}</figcaption>
+</figure>
+
+<style>
+  .mesh-plates { margin-block: 2rem; }
+  .mesh-plate-grid { display: grid; gap: 1.25rem; }
+  .mesh-plate { border-block: 1px solid var(--sl-color-hairline); padding-block: .75rem; min-width: 0; }
+  .mesh-plate h3 { margin: 0; font-size: 1rem; }
+  .mesh-plate svg { display: block; width: 100%; aspect-ratio: 1; margin-block: .5rem; overflow: visible; color: var(--sl-color-text); }
+  .mesh-plate text { fill: var(--sl-color-text); font-size: 16px; font-family: var(--sl-font); }
+  .face { fill: color-mix(in srgb, var(--sl-color-accent) 18%, transparent); stroke: var(--sl-color-accent); stroke-width: 2; }
+  .edge { stroke: var(--sl-color-gray-3); stroke-width: 1; }
+  .direction { stroke: var(--sl-color-accent); stroke-width: 2.5; color: var(--sl-color-accent); }
+  .point { fill: var(--sl-color-text); }
+  .focus-point { fill: none; stroke: var(--sl-color-accent); stroke-width: 3; }
+  .mesh-plate p { margin: 0; font-size: .9rem; line-height: 1.8; }
+  figcaption { color: var(--sl-color-gray-2); margin-top: .75rem; font-size: .9rem; }
+  @media (min-width: 50rem) { .mesh-plate-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>

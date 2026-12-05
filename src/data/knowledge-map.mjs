@@ -184,6 +184,8 @@ export const knowledgeMap = [
       { id: 'cube-sphere', label: '立方体から球を作る', term: '二通りの球への移し方', pages: ['unity/procedural-meshes/06-cube-sphere'] },
       { id: 'seamless-cube-sphere', label: '面の間で球の頂点を共用する', term: '位置だけの頂点と面をまたぐ番号', pages: ['unity/procedural-meshes/07-seamless-cube-sphere'] },
       { id: 'octasphere', label: '八面体から球を作る', term: 'ひし形の組み立てと位置から求める UV', pages: ['unity/procedural-meshes/08-octasphere'] },
+      { id: 'geodesic-octasphere', label: '球面の最短経路に沿って点を置く', term: '球の上を回る角度と点の間隔', pages: ['unity/procedural-meshes/09-geodesic-octasphere'] },
+      { id: 'icosphere', label: '正二十面体から球を作る', term: '二つの輪と四枚の面の組', pages: ['unity/procedural-meshes/10-icosphere'] },
     ],
   },
   {

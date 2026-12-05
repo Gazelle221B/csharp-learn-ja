@@ -17,7 +17,9 @@ references:
     url: https://docs.unity.com/en-us/engine/6000.0/manual/analysis/profiler
 ---
 
-import { PathProgress, PathLessonMap } from '../../../components';
+import { PathProgress, PathLessonMap, Viz } from '../../../components';
+import { meshOverview } from '../../../viz/unity/mesh-lesson-steps';
+import { geodesicOverviewSteps } from '../../../viz/unity/geodesic-lesson-steps';
 
 このセクションでは、Unity 6 を使って、動くものを作りながら C# を学びます。時計の針を動かすところから始め、数式で形を作り、画面がどれだけなめらかに動くかを測ります。そのあと、手元の操作で球を動かし、坂や段差を越えられるようにします。続いて、作った物を保存し、形や色を増やし、場面を切り替えます。さらに、点と三角形をつなぎ、格子や球そのものをコードで作ります。
 
@@ -45,9 +47,25 @@ C# の基本文法は、本サイトの他のパスで学べます。変数や�
 
 ## シリーズ一覧
 
+最後の [Procedural Meshes シリーズ](./procedural-meshes/) は全10回です。格子から始め、最終回では正三角形を20枚つないだ形から球を作ります。
+
 <PathLessonMap path="unity" />
 
 <PathProgress path="unity" />
+
+## 各シリーズで作るもの
+
+![Basics で計算した位置に部品を一つずつ置き、点の集まりで球の輪郭を描いた結果。](../../../assets/unity/basics/03-mathematical-surfaces/sphere-game-view.png)
+
+![Movement で作った小さな星。重力は星の中心を向き、球は星の表面に沿って移動します。](../../../assets/unity/movement/05-custom-gravity/planet.png)
+
+![Object Management で保存した状態を読み、色や位置を再現した形の並び。](../../../assets/unity/object-management/06-more-game-state/reproducible.png)
+
+## 点の集まりから面のある形へ
+
+<Viz id="mesh-steps" props={{ diagram: meshOverview }} caption="同じ点を使う二枚の三角形が、すき間のない一枚の面に見える仕組みを追います。" />
+
+<Viz id="mesh-steps" props={{ diagram: geodesicOverviewSteps }} caption="最終シリーズでは点を置く間隔も選びます。八面体と正二十面体から始める場合を見比べます。" />
 
 ## 出典と謝意
 
