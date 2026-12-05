@@ -95,6 +95,11 @@ import { Viz } from '../../../components';
 | `tower-ballistics` | unity/tower-defense/04 | 射程3.5・砲口の高さ1から決めた初速で、水平距離3へ飛ぶ砲弾の位置を追う。爆発半径1.5と半径0.125の敵が重なる境界も比べる。`kind` は `flight`、`blast` |
 | `tower-scenario-timing` | unity/tower-defense/05 | 小二体を0秒・0.5秒、大一体を1秒に出す二つの波へ、更新時間1.2秒を渡す。最後の敵を倒す・通す操作を切り替え、体力と敵の数から勝敗を追う。`kind` は `waves`、`outcome` |
 | `tower-animation-timing` | unity/tower-defense/06 | 0.2秒の切り替えで二つの動きの割合を追う。到着と撃破を選び、登場・移動・退場・回収と狙い点の有効期間を比べる。`kind` は `blend`、`states` |
+| `flow-overview` | unity/flow/概要 | 模様をゆがめる、模様の向きをそろえる、板自体を波打たせる、水を透かして底を見る、の四つを上と横から比べる |
+| `flow-texture-distortion` | unity/flow/01 | 時刻を動かして、読む位置、二つの重み、折り返し時の飛び先、傾きから作る法線を比べる |
+| `flow-directional-grid` | unity/flow/02 | 流れに向けた模様の座標、重なる四組の区画の重み、四分の一区画ずれた格子を比べる |
+| `flow-waves` | unity/flow/03 | 一点の縦横の移動、波の向き、波を足す場所、格子の細かさを切り替える |
+| `flow-water-optics` | unity/flow/04 | 水面と背景の距離の差、霧の割合、背景をずらす量、手前の物を拾ったときの読み直し、画素の中央への丸めを追う |
 
 ## 品質
 - 内容が正確であること(例: スタックとヒープの説明は「概念モデル」であることを図のキャプションか説明文で断る)。

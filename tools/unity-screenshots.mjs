@@ -17,9 +17,10 @@ const selectedSeries = [
     ['--pseudorandom-surfaces-only', 'pseudorandom-surfaces'],
     ['--prototypes-only', 'prototypes'],
     ['--tower-defense-only', 'tower-defense'],
+    ['--flow-only', 'flow'],
 ].filter(([option]) => process.argv.includes(option)).map(([, series]) => series);
 const captureSeries = process.argv.includes('--capture-all') ? [] : selectedSeries
-    .filter((series) => ['pseudorandom-noise', 'pseudorandom-surfaces', 'prototypes', 'tower-defense'].includes(series));
+    .filter((series) => ['pseudorandom-noise', 'pseudorandom-surfaces', 'prototypes', 'tower-defense', 'flow'].includes(series));
 
 function capture(editor, project, staging, log) {
     return new Promise((resolve, reject) => {
@@ -59,7 +60,7 @@ async function main() {
         throw new Error('撮影するシリーズは 1 つ指定してください。');
     }
     if (fromLesson !== undefined && (!captureSeries.length || !/^(?:[1-9]|1[0-2])$/.test(fromLesson))) {
-        throw new Error('--from-lesson にはノイズ、面、試作、または Tower Defense の --only オプションと回の番号 (1〜12) を指定してください。');
+        throw new Error('--from-lesson にはノイズ、面、試作、Tower Defense、Flow の --only オプションと回の番号 (1〜12) を指定してください。');
     }
     const editor = await findEditor();
     const destination = path.join(root, 'src/assets/unity');
@@ -71,6 +72,7 @@ async function main() {
         ['pseudorandom-surfaces', 'PseudorandomSurfaces', 6],
         ['prototypes', 'Prototypes', 7],
         ['tower-defense', 'TowerDefense', 6],
+        ['flow', 'Flow', 4],
     ]) {
         if (captureSeries.length && series !== captureSeries[0]) continue;
         const directories = (await readdir(path.join(root, 'unity/Assets', folder), { withFileTypes: true }))

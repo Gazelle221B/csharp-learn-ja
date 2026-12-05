@@ -122,7 +122,11 @@ namespace UnityVerify
                 .Concat(ScreenshotMatch3.Plan())
                 .Concat(ScreenshotBouncyBallShooter.Plan())
                 .Concat(ScreenshotTowerDefense.Plan())
-                .Concat(ScreenshotTowerDefenseMore.Plan());
+                .Concat(ScreenshotTowerDefenseMore.Plan())
+                .Concat(ScreenshotFlowTextureDistortion.Plan())
+                .Concat(ScreenshotFlowDirectionalFlow.Plan())
+                .Concat(ScreenshotFlowWaves.Plan())
+                .Concat(ScreenshotFlowLookingThroughWater.Plan());
             var selectedSeries = Environment.GetEnvironmentVariable("UNITY_LESSON_SHOTS_SERIES");
             if (!string.IsNullOrEmpty(selectedSeries))
                 shots = shots.Where(shot => shot.Path.StartsWith(selectedSeries + "/", StringComparison.Ordinal));
@@ -182,7 +186,7 @@ namespace UnityVerify
                     var relativePath = shot.Path.StartsWith("movement/") || shot.Path.StartsWith("object-management/")
                         || shot.Path.StartsWith("procedural-meshes/") || shot.Path.StartsWith("pseudorandom-noise/")
                         || shot.Path.StartsWith("pseudorandom-surfaces/")
-                        || shot.Path.StartsWith("tower-defense/")
+                        || shot.Path.StartsWith("tower-defense/") || shot.Path.StartsWith("flow/")
                         || prototypes
                         ? shot.Path : "basics/" + shot.Path;
                     var file = Path.Combine(output, relativePath);

@@ -17,6 +17,9 @@ namespace UnityVerify
             }
 
             var forward = CreateRenderer("Forward");
+            // 水面を重ねる前に不透明な物の深度を読めるようにします。
+            forward.copyDepthMode = CopyDepthMode.AfterOpaques;
+            EditorUtility.SetDirty(forward);
             var screenShadows = CreateRenderer("ScreenShadowVerification");
             screenShadows.intermediateTextureMode = IntermediateTextureMode.Always;
             screenShadows.copyDepthMode = CopyDepthMode.ForcePrepass;
@@ -58,6 +61,8 @@ namespace UnityVerify
             renderers.GetArrayElementAtIndex(0).objectReferenceValue = forward;
             renderers.GetArrayElementAtIndex(1).objectReferenceValue = screenShadows;
             serializedPipeline.FindProperty("m_MainLightShadowsSupported").boolValue = true;
+            // Flow の水面は深度と背景色を同じ画素にそろえて読みます。
+            serializedPipeline.FindProperty("m_OpaqueDownsampling").intValue = (int)Downsampling.None;
             serializedPipeline.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(pipeline);
 

@@ -66,4 +66,8 @@ export const unityMapPreviews: Record<string, { image: string; outcome: string }
   'unity/tower-defense/04-ballistics': { image: 'gameplay', outcome: '弧を描く砲弾と、着弾した場所の周囲へ広がる爆発' },
   'unity/tower-defense/05-scenarios': { image: 'gameplay', outcome: '大きさの異なる敵が、決めた波の順に現れる盤面' },
   'unity/tower-defense/06-animation': { image: 'gameplay', outcome: '登場・移動・退場の動きで、生き生きと進む敵' },
+  'unity/flow/01-texture-distortion': { image: 'gameplay', outcome: '二つの流れを交代させ、途切れずに動く水の模様' },
+  'unity/flow/02-directional-flow': { image: 'gameplay', outcome: '場所ごとの向きに沿って流れる、筋のそろった水面' },
+  'unity/flow/03-waves': { image: 'gameplay', outcome: '頂点が上下と横へ動き、山がせり上がる波' },
+  'unity/flow/04-looking-through-water': { image: 'gameplay', outcome: '深さで色が変わり、水面の向こうの景色がゆがむ水' },
 };

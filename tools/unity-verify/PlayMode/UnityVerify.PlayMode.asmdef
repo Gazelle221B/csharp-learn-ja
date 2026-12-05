@@ -10,6 +10,7 @@
     "CSharpLearn.PseudorandomSurfaces",
     "CSharpLearn.Prototypes",
     "CSharpLearn.TowerDefense",
+    "CSharpLearn.Flow",
     "Unity.Collections",
     "Unity.Mathematics",
     "Unity.InputSystem",
