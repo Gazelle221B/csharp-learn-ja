@@ -30,4 +30,8 @@ export const unityMapPreviews: Record<string, { image: string; outcome: string }
   'unity/object-management/10-satellites': { image: 'orbiting-shapes', outcome: '動く形の周りを回る衛星' },
   'unity/object-management/11-lifecycle': { image: 'growing-shapes', outcome: '生まれて育ち、やがて縮む形' },
   'unity/object-management/12-more-complex-levels': { image: 'life-zone', outcome: '範囲の中に残り、外で回収される形' },
+  'unity/procedural-meshes/01-creating-a-mesh': { image: 'quad-uv', outcome: '三角形 2 枚でできた模様つきの四角' },
+  'unity/procedural-meshes/02-square-grid': { image: 'grid-resolution', outcome: '四角を並べて作った床' },
+  'unity/procedural-meshes/03-modified-grid': { image: 'ripple-smooth', outcome: '点を共用してなめらかに波打つ床' },
+  'unity/procedural-meshes/04-triangle-grid': { image: 'pointy-hexagons', outcome: '三角形を並べて作った六角形' },
 };

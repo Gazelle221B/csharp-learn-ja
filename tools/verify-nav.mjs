@@ -101,14 +101,14 @@ async function checkObjectManagementLessons(browser, site, width) {
         assert.equal(await page.locator(`a[rel="prev"][href$="/unity/${previous}"]`).count(), 1);
         if (slugs[index + 1]) {
           assert.equal(await page.locator(`a[rel="next"][href$="/${slugs[index + 1]}/"]`).count(), 1);
-        } else {
+        } else if (index === slugs.length - 1) {
           const next = page.locator('main .sl-markdown-content').getByRole('link', {
-            name: 'Unity で学ぶ C# の概要',
+            name: 'Procedural Meshes シリーズ',
             exact: true,
           });
           assert.equal(await next.count(), 1);
           assert.equal(await next.evaluate((link) => new URL(link.href).pathname),
-            new URL('unity/', site.url).pathname);
+            new URL('unity/procedural-meshes/', site.url).pathname);
         }
         if (!slug) {
           const links = await page.locator('main .sl-markdown-content table tbody a').evaluateAll((items) =>
@@ -120,6 +120,75 @@ async function checkObjectManagementLessons(browser, site, width) {
     }
   } finally {
     await page.close();
+  }
+}
+
+async function checkProceduralMeshesLessons(browser, site, width, theme) {
+  const slugs = ['', '01-creating-a-mesh', '02-square-grid', '03-modified-grid', '04-triangle-grid'];
+  const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: theme, reducedMotion: 'reduce' });
+  await context.addInitScript((theme) => localStorage.setItem('starlight-theme', theme), theme);
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  try {
+    for (const [index, slug] of slugs.entries()) {
+      await check(`${width}px ${theme} Procedural Meshes ${slug || 'overview'} loads and diagrams advance`, async () => {
+        const suffix = slug ? slug + '/' : '';
+        const response = await page.goto(`${site.url}unity/procedural-meshes/${suffix}`);
+        assert.equal(response?.status(), 200);
+        const images = await page.locator('main .sl-markdown-content img').evaluateAll(async (elements) =>
+          Promise.all(elements.map(async (image) => {
+            image.loading = 'eager';
+            await image.decode();
+            return image.alt.trim();
+          })));
+        if (slug) assert.ok(images.length >= 3 && images.length <= 4);
+        assert.ok(images.every(Boolean));
+        const diagrams = page.locator('main cs-learn-viz[data-id="mesh-steps"]');
+        assert.ok(await diagrams.count() >= 1);
+        for (const diagram of await diagrams.all()) {
+          await diagram.scrollIntoViewIfNeeded();
+          const svg = diagram.locator('.viz-stage svg');
+          await svg.waitFor({ state: 'visible' });
+          assert.equal(await diagram.locator('.viz-player').getAttribute('data-viz-theme'), theme);
+          const note = diagram.locator('.viz-note');
+          const first = await note.innerText();
+          const next = diagram.getByRole('button', { name: '次の段階へ', exact: true });
+          let steps = 1;
+          while (await next.isEnabled()) {
+            const before = await note.innerText();
+            await next.focus();
+            await page.keyboard.press('Enter');
+            assert.notEqual(await note.innerText(), before);
+            assert.equal(await svg.isVisible(), true);
+            await noOverflow(page, `${slug || 'overview'} diagram step ${++steps}`);
+          }
+          assert.ok(steps >= 2);
+          await diagram.getByRole('button', { name: '最初から', exact: true }).click();
+          assert.equal(await note.innerText(), first);
+          await noOverflow(page, `${slug || 'overview'} diagram`);
+        }
+        const sidebar = page.locator('#starlight__sidebar a[aria-current="page"]');
+        assert.equal(await sidebar.count(), 1);
+        assert.equal(await sidebar.getAttribute('href'), new URL(response.url()).pathname);
+        const previous = index === 0 ? 'object-management/12-more-complex-levels/'
+          : slugs[index - 1] ? `procedural-meshes/${slugs[index - 1]}/` : 'procedural-meshes/';
+        assert.equal(await page.locator(`a[rel="prev"][href$="/unity/${previous}"]`).count(), 1);
+        if (slugs[index + 1]) {
+          assert.equal(await page.locator(`a[rel="next"][href$="/${slugs[index + 1]}/"]`).count(), 1);
+        }
+        if (!slug) {
+          const links = await page.locator('main .sl-markdown-content table tbody a').evaluateAll((items) =>
+            items.map((link) => new URL(link.href).pathname.split('/').at(-2)));
+          assert.deepEqual(links, slugs.slice(1));
+        }
+        await noOverflow(page, slug || 'Procedural Meshes overview');
+        await screenshot(page, `${width}-${theme}-procedural-meshes-${slug || 'overview'}`);
+        assert.deepEqual(errors, []);
+      });
+    }
+  } finally {
+    await context.close();
   }
 }
 
@@ -573,7 +642,10 @@ async function main() {
     await page.close();
     console.log(`教材 ${fixture.url} → ${fixture.href}`);
     for (const width of [375, 1280]) {
-      for (const theme of ['dark', 'light']) await runViewport(browser, site, fixture, width, theme);
+      for (const theme of ['dark', 'light']) {
+        await runViewport(browser, site, fixture, width, theme);
+        await checkProceduralMeshesLessons(browser, site, width, theme);
+      }
       await checkMovementLessons(browser, site, width);
       await checkObjectManagementLessons(browser, site, width);
     }

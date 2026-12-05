@@ -11,7 +11,7 @@ problem:
   week: 6
   difficulty: むずかしい
 ---
-import { Problem } from '../../../../components';
+import { Problem, Viz } from '../../../../components';
 
 ## 問題
 
@@ -42,6 +42,22 @@ UTF-8 で保存し、各行の末尾に改行を付けます。
 表示は全売り場の合計 `合計: N 円`、`除外: M 行` の2行です。
 数字の前後の空白は半角1つです。
 入力がなければ `ファイルがありません` だけを表示して終了し、出力ファイルに触れません。
+
+<Viz
+  id="io-example"
+  from="course/week6/booth-report.mdx"
+  caption="売り上げ CSV（sales.csv）を初出順で売り場別にまとめ、report.csv と標準出力へ出す流れ"
+  summary="夏祭りの売り場別報告書の入出力図。sales.csv の同じ売り場名をまとめて初出順に report.csv へ保存し、全売り場合計と除外行数を標準出力へ出す流れを示す。"
+  props={{
+    title: '売り上げ CSV の売り場別保存と標準出力',
+    mode: 'file',
+    showSpaces: true,
+    orderBadge: '売り場は初出順で保存',
+    inputRoles: ['1行目: 見出し行', '2行目以降: 売り場名・単価・個数'],
+    focusIn: '見出し行と、各行の「売り場名・単価・個数」の並びを確認します。',
+    focusOut: '全売り場合計と除外行数の標準出力と、初出順で保存される report.csv の両方を確認します。',
+  }}
+/>
 
 ## 実行例
 

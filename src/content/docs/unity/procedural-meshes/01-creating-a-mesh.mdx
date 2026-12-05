@@ -1,0 +1,179 @@
+---
+title: メッシュを作る
+description: 四つの点から四角を組み立て、表の向き、光の当たり方、画像の貼り方を調べます。
+tldr:
+  - "🎯 四つの点をつないで四角を作れる!"
+  - "💡 表から見て時計回りに点をつなぐ"
+  - "⚠️ 順番を逆にすると反対側が表になる"
+sidebar:
+  order: 4
+module:
+  minutes: 65
+  level: 中級
+  objectives:
+    - 頂点の番号を指定して三角形を作れる
+    - 光の向きと画像の四隅を頂点に記録できる
+    - 二通りのデータの並べ方で同じ形を作れる
+  prerequisites:
+    - C# の学習パスと Unity Basics・Movement・Object Management
+references:
+  - title: "Catlike Coding(原文): Creating a Mesh"
+    url: https://catlikecoding.com/unity/tutorials/procedural-meshes/creating-a-mesh/
+  - title: "Unity 6000.6: Mesh.MeshData"
+    url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/Mesh.MeshData.html
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import { meshWinding, meshCoordinates } from '../../../../viz/unity/mesh-lesson-steps';
+import source0 from '../../../../../unity/Assets/ProceduralMeshes/01-creating-a-mesh/Scripts/SimpleProceduralMesh.cs?raw';
+import source1 from '../../../../../unity/Assets/ProceduralMeshes/01-creating-a-mesh/Scripts/AdvancedMultiStreamProceduralMesh.cs?raw';
+import source2 from '../../../../../unity/Assets/ProceduralMeshes/01-creating-a-mesh/Scripts/AdvancedSingleStreamProceduralMesh.cs?raw';
+
+:::note[出典とライセンス]
+このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Creating a Mesh](https://catlikecoding.com/unity/tutorials/procedural-meshes/creating-a-mesh/)」をもとに、日本語で構成したUnity 6 向けの教材です。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点は日本語への翻案、Unity 6 対応、図解・確認問題の追加です。このページも CC BY-NC-SA 4.0 で提供します。
+:::
+
+今回は紙のような四角を一枚作ります。まず三角形を描き、どちらが表になるかを確認します。そのあと画像と光の情報を足し、同じ形を別の書き方でも作ります。
+
+## 点をつないで表を作る
+
+メッシュの角に置いた点を **頂点**（vertex）と呼びます。まず左下を原点にして、右へ 1、上へ 1 進んだところに点を置きます。位置を配列に入れた順に、左下が 0、右下が 1、左上が 2 です。
+
+~~~csharp
+var points = new[] { Vector3.zero, Vector3.right, Vector3.up };
+~~~
+
+次に、どの点を結ぶかを番号で伝えます。この番号を **インデックス**（index）と呼びます。三つの番号で三角形一枚を指定します。例えば `0, 2, 1` は、左下から左上、右下へ結ぶ指示です。
+
+Unity は、見る側から時計回りに並ぶ三角形を表として描きます。この例では位置 (0.5, 0.5, −2) のカメラから +Z へ見たときが表です。`0, 1, 2` に変えると右下から先にたどるため、反対側が表になります。裏は、今回の材質の既定設定では描かれません。
+
+<Viz id="mesh-steps" props={{ diagram: meshWinding }} caption="前へ・次へで、面ができる順と表の向きの変化を確かめます。" />
+
+1. [Unity の準備](../../)と同じ Universal 3D プロジェクトに、新しいシーンを作ります。
+2. 空の GameObject に完成版の `SimpleProceduralMesh` を付けます。必要な `MeshFilter` と `MeshRenderer` が追加されます。前者に形を渡し、後者で描きます。
+3. Material を作成して Shader を **Universal Render Pipeline/Lit** にし、Mesh Renderer に割り当てます。GameObject の位置・回転は 0、拡大率は 1 にします。
+4. Main Camera の位置を (0.5, 0.5, −2)、回転を (0, 0, 0) にします。Directional Light を置き、Play して四角が出ることを確かめます。
+5. 三角形一枚を試す間は、完成版の `triangles` の右側を `new[] { 0, 2, 1 }` にします。次に 2 と 1 を交換して、同じカメラから面が消えることを確かめます。
+
+![正面に三角形が一枚描かれ、四角の右上に当たる半分は背景の色のままです。](../../../../assets/unity/procedural-meshes/01-creating-a-mesh/triangle.png)
+
+四角を完成させるには、右上に頂点 3 を足し、`1, 2, 3` で二枚目を作ります。左上と右下は前の三角形と同じ番号です。辺を二枚で使い、頂点は合わせて四つです。
+
+## 光が当たる向きを決める
+
+面から突き出す矢印を **法線**（normal）と呼びます。光がどちらから当たると明るくなるかを決める目印です。例えば紙をライトの方へ向けると、紙を真横に向けたときより明るく見えます。
+
+今回の四角では、四つの頂点すべてに `Vector3.back`、つまり (0, 0, −1) を入れます。面の表を決める番号の順と、光の計算に使う法線は別々の情報です。法線だけを反対にしても、裏から見えるようにはなりません。法線を戻し、Directional Light を回して陰影を確かめます。
+
+## 画像を四角に貼る
+
+材質の Base Map に貼る画像では、右へ進む量を **U**、上へ進む量を **V** とします。この二つの値を合わせて **UV** と呼びます。画像の幅と高さをそれぞれ 1 と数えるので、画像の大きさが違っても同じ数で隅を指せます。
+
+頂点 0 に (0, 0)、頂点 1 に (1, 0)、頂点 2 に (0, 1)、頂点 3 に (1, 1) を割り当てます。二つの頂点の真ん中では、それぞれの値も真ん中になります。四隅を見分けられる画像を Base Map に設定し、画像の右上が頂点 3 に来ることを確認します。
+
+![四角にチェック画像が一度貼られ、赤い左辺と緑の下辺で画像の向きが分かります。](../../../../assets/unity/procedural-meshes/01-creating-a-mesh/quad-uv.png)
+
+## 光で細かな凹凸を見せる
+
+画像で小さな凹凸の向きを伝える方法を **法線マップ**（normal map）と呼びます。レンガの目地があるように光を当てられます。四角を遠くから見たときの輪郭は、元の形のままです。
+
+凹凸の画像も、どちらが右かを知る必要があります。その右向きの矢印を **接線**（tangent）と呼びます。今回の接線の最初の三つは (1, 0, 0) です。画像の右へ進むと形の X が増えます。
+
+最後の一つは、法線と接線から求めた向きを反転させるかどうかの印です。この面では `-1` を掛けると、画像の上が形の +Y にそろいます。URP/Lit の Normal Map 欄に、Texture Type を Normal map に設定した凹凸用の画像を入れ、ライトを回してみます。
+
+<Viz id="mesh-steps" props={{ diagram: meshCoordinates }} caption="面の外へ向く法線、面に沿う接線、画像上の四隅を順に重ねます。" />
+
+![四角の頂点から、面を出る青い法線と面に沿う橙の接線が伸びています。](../../../../assets/unity/procedural-meshes/01-creating-a-mesh/normals-tangents.png)
+
+## 同じ四角を別の並べ方で作る
+
+ここまでは `mesh.vertices` などへ配列を渡しました。Unity が、その値を描画用に並べ直します。次は `Mesh.AllocateWritableMeshData(1)` で一個分を確保します。その中の `Mesh.MeshData` へ、描画で読む並びに合わせて値を直接書きます。
+
+`SetVertexBufferParams` には、頂点の数と、頂点の各欄の型・数・置き場所を渡します。位置なら、小数三つです。接線と UV は、今回は 0、1、−1 を正確に表せるので、一つの値を 16 ビットにできます。原文の完成形と同じく、四項目の合計は頂点あたり 36 バイトです。
+
+ここで、連続して並べた一列を **ストリーム**（vertex stream）と呼びます。属性を分ける場合は、座標だけの列、法線だけの列、接線だけの列、UV だけの列を作ります。一列にまとめる場合は、頂点 0 の四項目を続けて書いてから、頂点 1 の四項目を書きます。後者の `StructLayout` は、構造体の欄の順を宣言とそろえます。
+
+`SetIndexBufferParams` では番号をいくつ持つかと、番号一つに使う幅を決めます。今回は最大が 3 なので、符号なし 16 ビットの `UInt16` で足ります。頂点が四つでも、三角形は二枚なので六つの番号を書きます。
+
+一つのメッシュを材質ごとに分けて描く区切りを **サブメッシュ**（submesh）と呼びます。今回は一つの材質なので一つです。`SubMeshDescriptor` に開始位置 0 と数 6 を渡し、番号の列の先頭から六つを描きます。
+
+形を囲む箱を **境界**（bounds）と呼びます。箱が画面に入るかを先に調べれば、描く必要のない形を早く判別できます。この四角の箱は、中心が (0.5, 0.5, 0)、幅と高さが 1 です。自分で箱を渡すので、`MeshUpdateFlags.DontRecalculateBounds` でサブメッシュの箱を計算し直さないようにします。全体の箱も `mesh.bounds` へ指定します。
+
+最後に `Mesh.ApplyAndDisposeWritableMeshData` で、書いた内容をメッシュへ移して書き込み領域を片付けます。書き込みに使った配列はここで使い終わりです。GameObject に付ける部品を一つずつ切り替え、同じ材質で三通りの四角が同じように見えるか比べます。
+
+:::note[Unity 6 での変更]
+
+原文も URP を使っています。今回は Unity 6000.6.10f1 の Universal 3D と URP/Lit 17.6.0 で、Base Map・Normal Map の効果を確認します。MeshData の呼び出しと、番号・属性の並びは原文と同じです。属性を書く一時配列は Collections 6.6.0、16 ビットの小数型は Mathematics 1.4.0 を使います。再有効化で前のメッシュが残らないよう、生成したメッシュを無効化のときに片付けます。三通りの生成処理は撮影とテストからも呼べます。
+
+:::
+
+## 完成版コード
+
+三つのファイルを同じ回のフォルダーに置き、GameObject には比較したい部品を一つだけ付けます。
+
+<details>
+<summary>SimpleProceduralMesh.cs</summary>
+
+<Code code={source0} lang="csharp" title="Assets/ProceduralMeshes/01-creating-a-mesh/Scripts/SimpleProceduralMesh.cs" />
+
+</details>
+
+<details>
+<summary>AdvancedMultiStreamProceduralMesh.cs</summary>
+
+<Code code={source1} lang="csharp" title="Assets/ProceduralMeshes/01-creating-a-mesh/Scripts/AdvancedMultiStreamProceduralMesh.cs" />
+
+</details>
+
+<details>
+<summary>AdvancedSingleStreamProceduralMesh.cs</summary>
+
+<Code code={source2} lang="csharp" title="Assets/ProceduralMeshes/01-creating-a-mesh/Scripts/AdvancedSingleStreamProceduralMesh.cs" />
+
+</details>
+
+## 確認してみよう（課題）
+
+### 課題 1　右上の三角形を裏返す
+
+二枚目だけ、最後の二つの番号を交換します。正面からどちらの三角形が消えるか、予想してから Play します。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+`1, 2, 3` を `1, 3, 2` にすると、右上だけが裏になります。頂点の位置と法線は同じです。
+
+</details>
+
+### 課題 2　画像を左右逆にする
+
+完成版の簡単な書き方で、四隅の UV のうち U だけを `1 - U` に置き換えます。凹凸の画像は外し、Base Map の左右が反転することを確かめます。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+左下は (1, 0)、右下は (0, 0) にします。上側も同じように U を交換します。面の数も向きも元のままです。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-procedural-meshes-01-quiz" questions={[
+  { q: "頂点が四つのとき、四角を作るには何個の番号を渡しますか。", choices: ["4 個","6 個","8 個"], answer: 1, explain: "一枚に三つ、二枚で六つです。同じ頂点の番号を別の三角形でも使えます。" },
+  { q: "表と裏を交換するには、何を変えますか。", choices: ["三角形の番号の順","画像の UV","接線の最後の値"], answer: 0, explain: "番号のうち二つを交換すると、点をたどる向きが逆になります。UV や接線では画像と光の向きが変わります。" },
+  { q: "面から外へ向き、光の当たり方の計算に使う値はどれですか。", choices: ["UV","頂点番号","法線"], answer: 2, explain: "法線は面から出る向きです。UV は画像の位置を表し、番号は点を選びます。" },
+  { q: "四列に分ける場合、位置の列の隣り合う要素は何ですか。", choices: ["頂点 0 の位置と法線","頂点 0 の位置と頂点 1 の位置","三角形一枚目と二枚目の番号"], answer: 1, explain: "位置の列には、各頂点の位置だけを順に並べます。番号にも別の列があります。" },
+]} />
+
+## まとめ
+
+<Summary>
+
+- 頂点の位置を決め、番号を三つずつ時計回りにつなぎます。
+- 光には法線と接線、画像の位置には UV を伝えます。
+- 同じ属性を一列にまとめても、属性ごとの列に分けても、同じ面を作れます。
+- 書いた内容を形式と範囲に合わせてメッシュへ渡します。
+
+</Summary>
+
+次は [正方形の格子を作る](../02-square-grid/) で、四角を何行も並べます。

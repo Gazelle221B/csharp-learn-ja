@@ -25,7 +25,7 @@ references:
   - title: "Microsoft Learn の Console.ReadLine"
     url: https://learn.microsoft.com/ja-jp/dotnet/api/system.console.readline?view=net-10.0
 ---
-import { Run, WeekProblems } from '../../../../components';
+import { Run, Viz, WeekProblems } from '../../../../components';
 
 園芸会で、持ち寄る植木鉢の数を受け付けることにします。
 これまでは数字が入力される前提でした。
@@ -205,5 +205,26 @@ import { Run, WeekProblems } from '../../../../components';
 入力を読んだ回数と、受け付けた回数を分けて考えると整理できます。
 
 ## 今週の課題
+
+<Viz
+  id="week-map"
+  caption="第3週で学ぶ4つの道具と、それぞれを使う課題の対応"
+  summary="第3週の道具（try / catch、int.TryParse、範囲の確認、null 判定と聞き直し）が4つの課題のどれで使われるかを段階ごとに結ぶ対応図。"
+  props={{
+    title: '第3週の道具と課題の対応',
+    tools: [
+      { name: 'try / catch', role: '変換失敗の理由を例外の種類ごとに分ける', note: '問1では文字の形違いと int 範囲外の失敗を受け止めて案内を出し分けます。', problems: [0] },
+      { name: 'int.TryParse と out', role: '例外を出さずに変換できたか調べる', note: '問2・問3・問4では変換できたかを bool で受け取り、失敗時の処理へ進みます。', problems: [1, 2, 3] },
+      { name: '変換後の範囲確認', role: '整数になったあとで有効な範囲を確かめる', note: '整数へ変換できた後に、受付できる数かどうかを調べる流れは4問すべてで使います。', problems: [0, 1, 2, 3] },
+      { name: 'null の確認と聞き直し', role: '空行と入力の終わりを分けて繰り返す', note: '問3は正しい1件が届くまで、問4は3件そろうまで聞き直し、入力終了の null で止めます。', problems: [2, 3] },
+    ],
+    problems: [
+      { title: '植木鉢の持ち寄り受付', difficulty: 'やさしい', goal: '例外の種類と範囲に応じて案内を出し分ける' },
+      { title: 'お弁当棚の番号確認', difficulty: 'ふつう', goal: 'TryParse と範囲確認のあとで棚から品名を読む' },
+      { title: '星空上映会の席予約', difficulty: 'ふつう', goal: '正しい人数が来るまで聞き直し、終了時は中止する' },
+      { title: '灯ろう募金の3件受付', difficulty: 'むずかしい', goal: '正しい寄付額だけを3件集めて合計を表示する' },
+    ],
+  }}
+/>
 
 <WeekProblems week={3} />

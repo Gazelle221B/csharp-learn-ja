@@ -1,0 +1,224 @@
+---
+title: 格子の並べ方を変える
+description: 隣り合う四角の頂点を共用し、同じ格子を細かく分けて波を描きます。
+tldr:
+  - "🎯 境目の点を共用して床を波打たせられる!"
+  - "💡 画像を一枚で貼るときは端を 0 と 1 にする"
+  - "⚠️ 少ない点では波の曲がり方が粗くなる"
+sidebar:
+  order: 6
+module:
+  minutes: 70
+  level: 中級
+  objectives:
+    - 頂点を共用する格子で必要な頂点数を求められる
+    - 格子全体に画像を一枚だけ貼れる
+    - 波に合わせて頂点と光の向きを調整できる
+  prerequisites:
+    - このシリーズの前の回
+references:
+  - title: "Catlike Coding(原文): Modified Grid"
+    url: https://catlikecoding.com/unity/tutorials/procedural-meshes/modified-grid/
+  - title: "Unity 6000.6: Mesh.MeshData"
+    url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/Mesh.MeshData.html
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import { meshShared } from '../../../../viz/unity/mesh-lesson-steps';
+import source0 from '../../../../../unity/Assets/ProceduralMeshes/03-modified-grid/Scripts/Vertex.cs?raw';
+import source1 from '../../../../../unity/Assets/ProceduralMeshes/03-modified-grid/Scripts/IMeshStreams.cs?raw';
+import source2 from '../../../../../unity/Assets/ProceduralMeshes/03-modified-grid/Scripts/SingleStream.cs?raw';
+import source3 from '../../../../../unity/Assets/ProceduralMeshes/03-modified-grid/Scripts/MultiStream.cs?raw';
+import source4 from '../../../../../unity/Assets/ProceduralMeshes/03-modified-grid/Scripts/IMeshGenerator.cs?raw';
+import source5 from '../../../../../unity/Assets/ProceduralMeshes/03-modified-grid/Scripts/SquareGrid.cs?raw';
+import source6 from '../../../../../unity/Assets/ProceduralMeshes/03-modified-grid/Scripts/SharedSquareGrid.cs?raw';
+import source7 from '../../../../../unity/Assets/ProceduralMeshes/03-modified-grid/Scripts/MeshJob.cs?raw';
+import source8 from '../../../../../unity/Assets/ProceduralMeshes/03-modified-grid/Scripts/ProceduralMesh.cs?raw';
+import source9 from '../../../../../unity/Assets/ProceduralMeshes/03-modified-grid/Shaders/ProceduralMesh.hlsl?raw';
+import source10 from '../../../../../unity/Assets/ProceduralMeshes/03-modified-grid/Shaders/RippleURP.shader?raw';
+
+:::note[出典とライセンス]
+このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Modified Grid](https://catlikecoding.com/unity/tutorials/procedural-meshes/modified-grid/)」をもとに、日本語で構成したUnity 6 向けの教材です。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点は日本語への翻案、Unity 6 対応、図解・確認問題の追加です。このページも CC BY-NC-SA 4.0 で提供します。
+:::
+
+前の回では、隣の四角が同じ位置に別々の点を持っていました。今回は、一つの点の番号を隣と共用します。次に格子を波打たせ、点を細かく配置する理由を見ていきます。
+
+## 境目の頂点を共用する
+
+解像度 4 の床は四角が 16 枚です。横に四つの区間があれば、区間の端は五つです。奥行きも同じなので、境目の点を共用する場合は頂点を 5 × 5 で 25 個置けば足ります。三角形の枚数は、前回と同じ 32 枚です。
+
+解像度を r と書くと、一行に r + 1 個の頂点を置きます。行 0 では点だけを並べます。行 1 以降では、並べた一行と直前の一行の間に三角形を二枚ずつ置きます。各行のジョブは、前の行の座標を読む必要がありません。前の行の番号だけを計算します。
+
+例えば r が 4 のとき、一行目は頂点 0〜4、二行目は 5〜9 です。最初の四角は左下 0、右下 1、左上 5、右上 6 です。右上から見ると、左上は −1、右下は −5、左下は −6 です。この差を使えば右へずれても、同じ計算を使えます。
+
+<Viz id="mesh-steps" props={{ diagram: meshShared }} caption="境目で二つあった番号を一つにすると、画像の座標も一つになります。" />
+
+## 画像を格子全体に張る
+
+前回の格子では、一つのマスの右端に U=1、隣のマスの左端に U=0 を置けました。共用した頂点には U を一つだけ置けます。横の番号を解像度で割ると、左端は 0、右端は 1 です。縦も同じで、端から端に一枚の画像を張れます。
+
+1. 前回と別のシーンで、空の GameObject にこの回の `ProceduralMesh` を付けます。
+2. URP/Lit の Base Map に、向きと端が分かる同じ画像を入れます。
+3. Play して Resolution を 4 にします。Type の Square Grid と Shared Square Grid を切り替え、同じ床で画像が何回現れるかを数えます。
+
+![独立した正方形16枚に模様が繰り返され、境目ごとに同じ色の枠が現れます。](../../../../assets/unity/procedural-meshes/03-modified-grid/independent-uv.png)
+
+![頂点を共用した正方形16枚に画像が一度だけ広がり、画像の枠が床の外周だけに現れます。](../../../../assets/unity/procedural-meshes/03-modified-grid/shared-uv.png)
+
+## 点の高さを波に合わせる
+
+[Basics の曲面](../../basics/03-mathematical-surfaces/)で使った水の波を思い出してください。中心から遠くなるにつれて、上がったり下がったりします。今回は、床の点を GPU で描く直前に持ち上げます。C# が毎フレーム頂点を作り直す必要はありません。
+
+`Ripple_float` は、頂点から波の中心までの距離 d を求めます。中心が床より上か下にあれば、その高さの差も距離に入ります。そこから、速さと時刻を掛けた分を引きます。時間が進むと同じ高さになる場所が外側へ移ります。
+
+`2π × Period × (d − Speed × Time)` が正弦の入力です。Period は原文の設定名で、一単位の距離に波が何回入るかを表します。その正弦に Amplitude を掛けると、高さの変化が −Amplitude から +Amplitude の間に収まります。
+
+1. この回の `Shaders` の二ファイルを置きます。Material の Shader に **ProceduralMeshes/ModifiedGrid/Ripple URP** を選び、Ripple をオンにします。
+2. Type を Shared Square Grid にします。カメラを斜めから床へ向け、Origin を (−1, 0, 1)、Period を 3、Amplitude を 0.1 にします。
+3. 解像度を 10 と 50 で比べます。同じ瞬間を見たいときは材質の Time を 0.8 にします。−1 に戻すと、シーンの時刻で波が動きます。
+
+![解像度10の格子では、波の山と谷の間を結ぶ面の折れが見えます。](../../../../assets/unity/procedural-meshes/03-modified-grid/ripple-low.png)
+
+![同じ波を解像度50で描くと、山から谷へ移る輪郭が滑らかになります。](../../../../assets/unity/procedural-meshes/03-modified-grid/ripple-smooth.png)
+
+## 波の坂に合わせて光を当てる
+
+頂点の高さが変わっても、元の法線はすべて真上です。そこで、点の近くでどちらへ行くと上がるかを調べます。X だけ、または Z だけを少し動かしたときの高さの変わり方を **偏微分**（partial derivative）と呼びます。例えば X の変わり方が正なら、その点から右へ進むと上り坂です。
+
+正弦の波では、斜面がいちばん急なところの余弦は ±1、山や谷の頂上では 0 です。そこで正弦の代わりに余弦を使い、波の高さと細かさで傾きを調整します。最後に、中心から見てどれだけ X と Z に向いているかを掛けます。距離で割るときに 0 を使わないよう、ごく小さい値を下限にします。
+
+X に沿う坂の矢印を (1, X の傾き, 0)、Z に沿う坂の矢印を (0, Z の傾き, 1) とします。二本とも波の面に沿っています。二本に直角な矢印を求める **外積**（cross product）で、上へ出る法線を作れます。Z 側、X 側の順に `cross` へ渡すと、平らなところで真上を向きます。
+
+画像の右は X 側なので、X に沿う坂の矢印が接線です。凹凸の画像もその向きに合わせます。材質の Normal Map に凹凸の画像を付け、ライトを回して見ます。Ripple を切ると、位置・法線・接線が元の値へ戻ります。
+
+:::note[Unity 6 での変更]
+
+原文も URP を使い、Shader Graph の Custom Function で位置・法線・接線をつないでいます。この回は同じ式を URP 17.6.0 の HLSL シェーダーへまとめ、材質の Ripple で切り替えます。Time は撮影や比較のために追加した設定です。GPU で上下に最大 0.5 動くため、CPU が使う境界の高さを 1 に広げています。Job System は Unity 6000.6 同梱、Burst は 2.0.0、Collections は 6.6.0、Mathematics は 1.4.0 です。
+
+:::
+
+## 完成版コード
+
+この回のファイルをすべて置きます。前回と同じ名前のファイルもこの回にそろっています。波を使う材質では、二つのシェーダーファイルを同じフォルダーに置きます。
+
+<details>
+<summary>Vertex.cs</summary>
+
+<Code code={source0} lang="csharp" title="Assets/ProceduralMeshes/03-modified-grid/Scripts/Vertex.cs" />
+
+</details>
+
+<details>
+<summary>IMeshStreams.cs</summary>
+
+<Code code={source1} lang="csharp" title="Assets/ProceduralMeshes/03-modified-grid/Scripts/IMeshStreams.cs" />
+
+</details>
+
+<details>
+<summary>SingleStream.cs</summary>
+
+<Code code={source2} lang="csharp" title="Assets/ProceduralMeshes/03-modified-grid/Scripts/SingleStream.cs" />
+
+</details>
+
+<details>
+<summary>MultiStream.cs</summary>
+
+<Code code={source3} lang="csharp" title="Assets/ProceduralMeshes/03-modified-grid/Scripts/MultiStream.cs" />
+
+</details>
+
+<details>
+<summary>IMeshGenerator.cs</summary>
+
+<Code code={source4} lang="csharp" title="Assets/ProceduralMeshes/03-modified-grid/Scripts/IMeshGenerator.cs" />
+
+</details>
+
+<details>
+<summary>SquareGrid.cs</summary>
+
+<Code code={source5} lang="csharp" title="Assets/ProceduralMeshes/03-modified-grid/Scripts/SquareGrid.cs" />
+
+</details>
+
+<details>
+<summary>SharedSquareGrid.cs</summary>
+
+<Code code={source6} lang="csharp" title="Assets/ProceduralMeshes/03-modified-grid/Scripts/SharedSquareGrid.cs" />
+
+</details>
+
+<details>
+<summary>MeshJob.cs</summary>
+
+<Code code={source7} lang="csharp" title="Assets/ProceduralMeshes/03-modified-grid/Scripts/MeshJob.cs" />
+
+</details>
+
+<details>
+<summary>ProceduralMesh.cs</summary>
+
+<Code code={source8} lang="csharp" title="Assets/ProceduralMeshes/03-modified-grid/Scripts/ProceduralMesh.cs" />
+
+</details>
+
+<details>
+<summary>ProceduralMesh.hlsl</summary>
+
+<Code code={source9} lang="hlsl" title="Assets/ProceduralMeshes/03-modified-grid/Shaders/ProceduralMesh.hlsl" />
+
+</details>
+
+<details>
+<summary>RippleURP.shader</summary>
+
+<Code code={source10} lang="hlsl" title="Assets/ProceduralMeshes/03-modified-grid/Shaders/RippleURP.shader" />
+
+</details>
+
+## 確認してみよう（課題）
+
+### 課題 1　頂点がいくつ減るかを求める
+
+解像度 10 で、Square Grid と Shared Square Grid の頂点数を予想します。Mesh の Inspector で数を比べ、三角形の数も確認します。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+独立した頂点は 4 × 10 × 10 = 400 個、共用すると 11 × 11 = 121 個です。三角形はどちらも 200 枚です。
+
+</details>
+
+### 課題 2　高さだけを大きくする
+
+同じ解像度と時刻で、Amplitude を 0.05 と 0.2 に変えます。波の間隔と高さのうち、どちらが変わるかを確かめます。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+高さは四倍になります。高さの変化を掛ける前に山・谷の位置が決まるので、間隔は同じです。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-procedural-meshes-03-quiz" questions={[
+  { q: "解像度 4 で頂点を共用すると、頂点は何個ですか。", choices: ["16","25","64"], answer: 1, explain: "各方向に 5 個の端があり、5 × 5 = 25 です。16 は四角の枚数、64 は共用しない場合の頂点数です。" },
+  { q: "前の行の位置をジョブで読む必要がないのはなぜですか。", choices: ["頂点番号を計算できるから","前の行にも同時に書くから","UV が 0 だから"], answer: 0, explain: "正しい番号を参照すれば、その点をつなげます。別の行への書き込みや UV は関係しません。" },
+  { q: "元の法線を使ったまま波打たせると、何がずれますか。", choices: ["三角形の枚数","画像の大きさ","坂と光の当たり方"], answer: 2, explain: "法線が元の平らな面を指すので、影や明るさが坂とそろいません。位置と法線は別の欄です。" },
+  { q: "波の山を高くし、間隔を保つ設定はどれですか。", choices: ["Period を増やす","Amplitude を増やす","Speed を増やす"], answer: 1, explain: "Amplitude は高さにだけ掛けます。Period は間隔、Speed は進む速さに関わります。" },
+]} />
+
+## まとめ
+
+<Summary>
+
+- 四角の境目の点は、同じ番号で共用できます。
+- 共用する格子では、UV を端から端まで 0 から 1 にします。
+- GPU で上下に動かし、坂に合わせて法線と接線も作ります。
+
+</Summary>
+
+次は [三角形の格子を作る](../04-triangle-grid/) で、面の向きによる波の見え方の差を減らします。

@@ -176,6 +176,10 @@ export const knowledgeMap = [
       { id: 'satellites', label: '形のまわりを回る衛星を作る', term: '衛星の軌道・親子関係の復元', pages: ['unity/object-management/10-satellites'] },
       { id: 'lifecycle', label: '形が育って消えるまでを作る', term: '成長と縮小・更新後の回収', pages: ['unity/object-management/11-lifecycle'] },
       { id: 'more-complex-levels', label: '自動で形が出入りするレベルを作る', term: '自動生成・出入りの回収・仕掛けの登録', pages: ['unity/object-management/12-more-complex-levels'] },
+      { id: 'creating-a-mesh', label: '点をつないで面を作る', term: '頂点・三角形・法線・UV', pages: ['unity/procedural-meshes/01-creating-a-mesh'] },
+      { id: 'square-grid', label: '正方形を並べる', term: 'MeshData とジョブによる格子生成', pages: ['unity/procedural-meshes/02-square-grid'] },
+      { id: 'modified-grid', label: '格子の並べ方を変える', term: '頂点の共有と波の変形', pages: ['unity/procedural-meshes/03-modified-grid'] },
+      { id: 'triangle-grid', label: '正三角形を並べる', term: '行のずれと六角形', pages: ['unity/procedural-meshes/04-triangle-grid'] },
     ],
   },
   {

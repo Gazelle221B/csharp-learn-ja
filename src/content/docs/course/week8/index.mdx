@@ -225,4 +225,27 @@ import { Run, Viz, WeekProblems } from '../../../../components';
 
 ## 今週の課題
 
+<Viz
+  id="week-map"
+  caption="第8週で学ぶ5つのオブジェクト指向の道具と、それぞれを使う課題の対応"
+  summary="第8週の道具（クラスとコンストラクター、private set とメソッド、static クラス、継承と override、record の比較）が5つの課題のどれで使われるかを段階ごとに結ぶ対応図。"
+  props={{
+    title: '第8週の道具と課題の対応',
+    tools: [
+      { name: 'クラス・プロパティ・コンストラクター', role: '関連する値と計算をひとまとめにする', note: '問1は読書カードの残りページ数、問2は苗トレーの容量と株数をクラスにまとめます。', problems: [0, 1] },
+      { name: 'private set と更新メソッド', role: '外からの直接書き換えを防いで状態を守る', note: '問2では Count を外から変えられないようにし、Add メソッド経由で安全に増やします。', problems: [1] },
+      { name: 'static クラスと static メソッド', role: '全体に共通する計算ルールをまとめる', note: '問3では不足数から必要箱数を求める共通ルールを static クラスに置きます。', problems: [2] },
+      { name: '継承と virtual / override', role: '共通の型から種類ごとの違いを上書きする', note: '問4では入場券を継承した子ども券で料金を変え、共通の変数から呼び出します。', problems: [3] },
+      { name: 'record の値の比較', role: '項目の中身が同じかをまとめて比べる', note: '問5では場所と分数をまとめたレコードを使い、同じ内容の重複を取り除きます。', problems: [4] },
+    ],
+    problems: [
+      { title: '本棚の読書カード', difficulty: 'やさしい', goal: '総ページ数と読んだページ数から残りを出す' },
+      { title: 'ベランダの苗トレー', difficulty: 'ふつう', goal: '容量の上限を守り入りきらない苗も数える' },
+      { title: '工作室の補充箱', difficulty: 'ふつう', goal: 'static メソッドで必要箱数と残りを求める' },
+      { title: '小さな展示室の入場券', difficulty: 'ふつう', goal: '継承と上書きで通常券と子ども券の合計を出す' },
+      { title: 'おでかけ候補を整理する', difficulty: 'むずかしい', goal: 'record の比較で重複候補を一つにまとめる' },
+    ],
+  }}
+/>
+
 <WeekProblems week={8} />

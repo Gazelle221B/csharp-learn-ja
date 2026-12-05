@@ -11,7 +11,7 @@ problem:
   week: 0
   difficulty: やさしい
 ---
-import { Problem } from '../../../../components';
+import { Problem, Viz } from '../../../../components';
 
 ## 問題
 
@@ -24,6 +24,20 @@ import { Problem } from '../../../../components';
 
 清書した結果を `回覧[本文]` の形で1行表示します。
 空の行を読んだ場合や、入力が1行もない場合は `回覧[]` と表示します。
+
+<Viz
+  id="io-example"
+  from="course/week0/notice-marks.mdx"
+  caption="半角の * と ~ だけが ★ と 〜 に変わり、回覧[…] で囲まれる流れ"
+  summary="回覧メモの目印を清書する問題の入出力図。入力に含まれる半角のアスタリスクとチルダがすべて目印に置き換わり、回覧の角かっこで囲まれて1行で出力される様子を示す。"
+  props={{
+    title: '下書き記号の置き換えと出力の形',
+    mode: 'lines',
+    highlightChars: ['*', '~'],
+    focusIn: '強調された半角の * と ~ が入力のどこに何度入っているかを確認します。',
+    focusOut: '案内文は出さず、対象記号がすべて置き換わって「回覧[…]」の1行になる点を確認します。',
+  }}
+/>
 
 ## 実行例
 

@@ -11,6 +11,7 @@ const executeMethod = 'UnityVerify.Screenshots.Run';
 const selectedSeries = [
     ['--movement-only', 'movement'],
     ['--object-management-only', 'object-management'],
+    ['--procedural-meshes-only', 'procedural-meshes'],
 ].filter(([option]) => process.argv.includes(option)).map(([, series]) => series);
 
 function capture(editor, project, staging, log) {
@@ -50,6 +51,7 @@ async function main() {
     const lessons = [];
     for (const [series, folder, total] of [
         ['basics', 'Basics', 7], ['movement', 'Movement', 11], ['object-management', 'ObjectManagement', 12],
+        ['procedural-meshes', 'ProceduralMeshes', 4],
     ]) {
         const directories = (await readdir(path.join(root, 'unity/Assets', folder), { withFileTypes: true }))
             .filter((entry) => entry.isDirectory() && /^(?:0[1-9]|1[0-2])-.+/.test(entry.name))
@@ -82,7 +84,7 @@ async function main() {
             }
         }
         if ([...counts].some(([lesson, count]) => count < 3 || count > (lesson.startsWith('basics/') ? 6 : 4))) {
-            throw new Error('Basics の各回は 3〜6 枚、Movement と Object Management の各回は 3〜4 枚を撮影してください。');
+            throw new Error('Basics の各回は 3〜6 枚、ほかの Unity シリーズの各回は 3〜4 枚を撮影してください。');
         }
         for (const lesson of lessons) await mkdir(path.join(destination, lesson), { recursive: true });
         let saved = 0;

@@ -30,7 +30,7 @@ references:
   - title: "Microsoft Learn: 非同期プログラミング"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/asynchronous-programming/
 ---
-import { Run, WeekProblems } from '../../../../components';
+import { Run, Viz, WeekProblems } from '../../../../components';
 
 町内の貸出会で、紙芝居や遊び道具の一覧を作るとします。
 在庫のある品だけを選び、残数や貸出状態を案内したいですね。
@@ -236,5 +236,27 @@ LINQ でも、集計の対象を意識することが大切です。[LINQ の基
 課題では入力の境界も確かめ、次の最終課題で使う道具を選びましょう。
 
 ## 今週の課題
+
+<Viz
+  id="week-map"
+  caption="第9週で学ぶ4つの道具と、それぞれを使う課題の対応"
+  summary="第9週の道具（LINQ の抽出・集計・並び替え、列挙型 enum、パターンマッチング、async と await）が5つの課題のどれで使われるかを段階ごとに結ぶ対応図。"
+  props={{
+    title: '第9週の道具と課題の対応',
+    tools: [
+      { name: 'LINQ（Where / Select / Sum / OrderByDescending）', role: '一覧の絞り込み・変換・集計・並べ替え', note: '問1は予算以下の品名を取り出し、問3は歩数を集計・並び替え、問5は条件に合う本を選びます。', problems: [0, 2, 4] },
+      { name: '列挙型（enum）', role: '決まった種類の状態を名前で表す', note: '問2は貸出状態から案内文を選び、問5は棚にある状態の本だけを絞り込みます。', problems: [1, 4] },
+      { name: 'パターンマッチング', role: 'プロパティと数の範囲を組み合わせて分ける', note: '問4では荷物の割れ物フラグと重さの範囲を組み合わせて、優先順に行き先を選びます。', problems: [3] },
+      { name: 'async / await', role: '読み込みが終わるのを待ってから次へ進む', note: '問5では入力確認後に非同期メソッドの完了を待ち、届いた一覧を絞り込みます。', problems: [4] },
+    ],
+    problems: [
+      { title: '予算内のおやつ', difficulty: 'やさしい', goal: '予算以下で買える品名を登録順に絞り込む' },
+      { title: '貸出ボードの案内', difficulty: 'やさしい', goal: '列挙型の状態を日本語の案内に変える' },
+      { title: '散歩の歩数まとめ', difficulty: 'ふつう', goal: '歩数の合計・達成日数・多い順をまとめて出す' },
+      { title: 'お届け箱の仕分け', difficulty: 'ふつう', goal: '割れ物優先と重さの範囲で行き先を分ける' },
+      { title: '本の取り置きリスト', difficulty: 'むずかしい', goal: 'await で受け取った一覧を分類と状態で絞る' },
+    ],
+  }}
+/>
 
 <WeekProblems week={9} />

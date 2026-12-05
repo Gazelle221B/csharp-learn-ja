@@ -11,7 +11,7 @@ problem:
   week: 9
   difficulty: ふつう
 ---
-import { Problem } from '../../../../components';
+import { Problem, Viz } from '../../../../components';
 
 ## 問題
 
@@ -40,6 +40,23 @@ import { Problem } from '../../../../components';
 3行目の数の間も、半角空白1個で区切ります。
 同じ歩数の項目も、入力された個数のまま残します。
 `Sum`、条件付きの `Count`、`OrderByDescending` を使ってみましょう。
+
+<Viz
+  id="io-example"
+  from="course/week9/step-summary.mdx"
+  caption="1行の歩数一覧から3行（合計・8000歩以上の達成日数・多い順）を出す流れと空行時の「記録なし」"
+  summary="散歩の歩数まとめの入出力図。半角空白区切りの1行入力から合計・8000歩ちょうどを含む達成日数・多い順の3行が出る対応と、空行入力では入力エラーではなく記録なしになる違いを示す。"
+  props={{
+    title: '歩数一覧の集計3行と空行（記録なし）の区別',
+    mode: 'lines',
+    showSpaces: true,
+    showEmptyLines: true,
+    orderBadge: '8000歩ちょうどを達成に含む',
+    outputRoles: ['全項目の合計', '8000歩以上の日数', '大きい順に半角空白区切り'],
+    focusIn: '半角空白区切りの歩数が1行で届くか、項目0個の空行かを確認します。',
+    focusOut: '3行の書式（各コロンの後の半角空白1個）と、空行時の「記録なし」を確認します。',
+  }}
+/>
 
 ## 実行例
 

@@ -1,0 +1,207 @@
+---
+title: 正方形の格子を作る
+description: 四角を行ごとに並べ、行を分担して書き込むジョブで格子を作ります。
+tldr:
+  - "🎯 四角を好きな行数に並べられる!"
+  - "💡 横一行ずつ、書く場所を分ける"
+  - "⚠️ 全部の行を書き終えてから描く"
+sidebar:
+  order: 5
+module:
+  minutes: 60
+  level: 中級
+  objectives:
+    - 行と列の番号から格子の位置を求められる
+    - 形を決める処理と値を書く処理を分けられる
+    - 行を分担して一枚のメッシュを作れる
+  prerequisites:
+    - このシリーズの前の回
+references:
+  - title: "Catlike Coding(原文): Square Grid"
+    url: https://catlikecoding.com/unity/tutorials/procedural-meshes/square-grid/
+  - title: "Unity 6000.6: Mesh.MeshData"
+    url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/Mesh.MeshData.html
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import { meshRow } from '../../../../viz/unity/mesh-lesson-steps';
+import source0 from '../../../../../unity/Assets/ProceduralMeshes/02-square-grid/Scripts/Vertex.cs?raw';
+import source1 from '../../../../../unity/Assets/ProceduralMeshes/02-square-grid/Scripts/IMeshStreams.cs?raw';
+import source2 from '../../../../../unity/Assets/ProceduralMeshes/02-square-grid/Scripts/SingleStream.cs?raw';
+import source3 from '../../../../../unity/Assets/ProceduralMeshes/02-square-grid/Scripts/MultiStream.cs?raw';
+import source4 from '../../../../../unity/Assets/ProceduralMeshes/02-square-grid/Scripts/IMeshGenerator.cs?raw';
+import source5 from '../../../../../unity/Assets/ProceduralMeshes/02-square-grid/Scripts/SquareGrid.cs?raw';
+import source6 from '../../../../../unity/Assets/ProceduralMeshes/02-square-grid/Scripts/MeshJob.cs?raw';
+import source7 from '../../../../../unity/Assets/ProceduralMeshes/02-square-grid/Scripts/ProceduralMesh.cs?raw';
+
+:::note[出典とライセンス]
+このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Square Grid](https://catlikecoding.com/unity/tutorials/procedural-meshes/square-grid/)」をもとに、日本語で構成したUnity 6 向けの教材です。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点は日本語への翻案、Unity 6 対応、図解・確認問題の追加です。このページも CC BY-NC-SA 4.0 で提供します。
+:::
+
+前の回で作った四角を、床のタイルのように並べます。横と奥に同じ数だけ並べて、正方形の格子にします。まず一枚を床に寝かせ、あとで行ごとに仕事を分けます。
+
+## 四角を床に並べる
+
+前の四角は XY 平面にありました。今回は Y を 0 にして XZ 平面へ置きます。X が横、Z が奥です。法線を (0, 1, 0) にすると、上からの光を受けます。接線は X の正の向きです。UV は一枚ずつ (0, 0) から (1, 1) まで貼ります。
+
+1. 新しいシーンに空の GameObject を作り、位置と回転を 0、拡大率を 1 にします。
+2. この回の完成版ファイルを置き、GameObject にこの回の `ProceduralMesh` を付けます。Mesh Renderer に URP/Lit の材質を渡します。Base Map に向きが分かる模様を入れます。
+3. カメラを (0, 2, 0)、回転を (90, 0, 0) にし、Projection を Orthographic、Size を 0.8 に設定します。真上から格子全体が入ります。
+4. Inspector の Resolution を 1 にし、Play します。Resolution を 4 に上げ、タイルが縦横に四つずつ並ぶことを確かめます。
+
+![斜め上から見た一枚の四角に、二枚の三角形を区切る辺が重なっています。](../../../../assets/unity/procedural-meshes/02-square-grid/single-quad.png)
+
+縦と横にいくつ並べるかを **解像度**（resolution）と呼びます。`Resolution` が 4 なら、四角は 4 × 4 で 16 枚です。一枚につき頂点が四つ、番号が六つなので、全部で頂点が 64 個、番号が 96 個になります。
+
+床全体の幅と奥行きは 1 のままにします。解像度 4 なら、端から 0、1、2、3、4 マス目の位置を 4 で割ります。そこから 0.5 を引くと、−0.5 から +0.5 の間に並びます。解像度を上げてもカメラを引く必要はありません。
+
+![同じ幅の床を横四つ、奥へ四つに分け、模様が各マスに繰り返し貼られています。](../../../../assets/unity/procedural-meshes/02-square-grid/grid-resolution.png)
+
+## 形を決める仕事と書く仕事を分ける
+
+前回の一列と四列では、格納の仕方が変わっても三角形の作り方は同じでした。今回は、点の位置を決める側を `IMeshGenerator`、決まった点を保存する側を `IMeshStreams` として分けます。
+
+- `SquareGrid` は、何個の点が必要かと、どの番号を結ぶかを決めます。位置と法線などを `Vertex` の欄に入れます。
+- `SingleStream` と `MultiStream` は、同じ値を一列または四列に保存します。両方とも `SetVertex` と `SetTriangle` で呼べます。
+
+作る側は `SetVertex` に頂点番号を渡します。`SetTriangle` に渡す番号は三角形の方の番号です。一枚目なら 0、二枚目なら 1 です。くっついた三つの頂点番号を一回で渡すため、`int3` を使います。保存する側は、その三つを `ushort` 三個として扱います。
+
+`Reinterpret<TriangleUInt16>(2)` は、2 バイトの番号が並ぶ領域を、三つずつのまとまりで見直します。例えば番号の欄 0〜2 が三角形 0 の欄になります。`implicit operator` で、渡した三つの整数をその欄の形に変換しています。
+
+再生中に Streams を Single から Multi に変えます。Inspector で格納の形を比べてください。Single の頂点一個分は 48 バイトです。Multi では 12、12、16、8 バイトの列へ分かれ、同じ合計になります。位置と光、画像の対応は同じです。
+
+![Multi で生成したメッシュの Inspector に、位置の列に続けて法線の stream 1、接線の stream 2、UV の stream 3 が表示されています。](../../../../assets/unity/procedural-meshes/02-square-grid/vertex-streams.png)
+
+## 行ごとに書く場所を決める
+
+[Basics のジョブ](../../basics/06-jobs/)では、計算を分担して一度に進めました。今回は横一行を一つの仕事とします。列の方向に四角を一枚作るたび、次の頂点番号を 4、次の三角形番号を 2 進めます。奥行きが同じ一行の中では、Z の値を使い回せます。
+
+解像度 2 では、一行に頂点が 8 個です。行 0 は 0〜7、行 1 は 8〜15 だけを書きます。同じ場所へ書く二人がいなければ、どちらの行を先に計算しても同じメッシュになります。
+
+<Viz id="mesh-steps" props={{ diagram: meshRow }} caption="同じ位置に置かれた別の番号と、次の行に渡す番号を確かめます。" />
+
+`MeshJob<G, S>` の G は形の作り方、S は値の並べ方を選ぶ欄です。`MeshJob<SquareGrid, SingleStream>` は、四角の格子を一列に書く組み合わせです。`IJobFor` が順番の番号を渡し、その番号を Z 方向の行として使います。
+
+Unity は通常、一つの仕事が自分の番号の欄へ書くように検査します。ここでは一行が複数の欄へ書くので、完成版では `NativeDisableContainerSafetyRestriction` で検査を外します。列の長さと開始番号を先に決めて、別の行と重ならないようにします。行 2 の最初の番号を紙で計算してから、下の式で確かめてください。
+
+~~~csharp
+int firstVertex = 4 * resolution * row;
+int firstTriangle = 2 * resolution * row;
+~~~
+
+## 書き終えた値をメッシュにする
+
+記録する領域を確保し、Job を始める前に `SetSubMesh` を呼びます。この時点では、描く番号はまだ埋まっていません。`MeshUpdateFlags.DontValidateIndices` でその呼び出しの番号の検査を省き、`DontRecalculateBounds` で箱の計算を省きます。箱は中心 (0, 0, 0)、幅 1、高さ 0、奥行き 1 と指定します。
+
+`Complete` で全行を書き終えたことを確かめてから、`ApplyAndDisposeWritableMeshData` を呼びます。生成を終えると部品自身の更新を止めます。再生中に Inspector の値を変えると `OnValidate` が更新を有効にし、次の `Update` で一度作り直します。
+
+:::note[Unity 6 での変更]
+
+Unity 6000.6 同梱の Job System と、Burst 2.0.0、Collections 6.6.0、Mathematics 1.4.0 を使います。書き込み前の `SetSubMesh` で使う二つのフラグ、行ごとの番号と形の計算は原文と同じです。URP/Lit 17.6.0 の Base Map で、格納方法を変えても模様が変わらないことを見ます。完成版では二つの列の構成を Inspector で選べます。作り直した後は、要らなくなった古いメッシュを片付けます。
+
+:::
+
+## 完成版コード
+
+この回のファイルをすべて置きます。GameObject に付ける部品は `ProceduralMesh` です。ほかのファイルは、部品から呼ぶ処理と値を定義します。
+
+<details>
+<summary>Vertex.cs</summary>
+
+<Code code={source0} lang="csharp" title="Assets/ProceduralMeshes/02-square-grid/Scripts/Vertex.cs" />
+
+</details>
+
+<details>
+<summary>IMeshStreams.cs</summary>
+
+<Code code={source1} lang="csharp" title="Assets/ProceduralMeshes/02-square-grid/Scripts/IMeshStreams.cs" />
+
+</details>
+
+<details>
+<summary>SingleStream.cs</summary>
+
+<Code code={source2} lang="csharp" title="Assets/ProceduralMeshes/02-square-grid/Scripts/SingleStream.cs" />
+
+</details>
+
+<details>
+<summary>MultiStream.cs</summary>
+
+<Code code={source3} lang="csharp" title="Assets/ProceduralMeshes/02-square-grid/Scripts/MultiStream.cs" />
+
+</details>
+
+<details>
+<summary>IMeshGenerator.cs</summary>
+
+<Code code={source4} lang="csharp" title="Assets/ProceduralMeshes/02-square-grid/Scripts/IMeshGenerator.cs" />
+
+</details>
+
+<details>
+<summary>SquareGrid.cs</summary>
+
+<Code code={source5} lang="csharp" title="Assets/ProceduralMeshes/02-square-grid/Scripts/SquareGrid.cs" />
+
+</details>
+
+<details>
+<summary>MeshJob.cs</summary>
+
+<Code code={source6} lang="csharp" title="Assets/ProceduralMeshes/02-square-grid/Scripts/MeshJob.cs" />
+
+</details>
+
+<details>
+<summary>ProceduralMesh.cs</summary>
+
+<Code code={source7} lang="csharp" title="Assets/ProceduralMeshes/02-square-grid/Scripts/ProceduralMesh.cs" />
+
+</details>
+
+## 確認してみよう（課題）
+
+### 課題 1　解像度 3 の数を数える
+
+四角の数、頂点の数、三角形の数をそれぞれ求めます。Play 中に生成した Mesh を Inspector で選び、頂点と三角形の数を確かめます。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+四角は 9 枚です。一枚に頂点が四つ、三角形が二つなので、頂点は 36、三角形は 18 枚になります。
+
+</details>
+
+### 課題 2　二つの格納方法を切り替える
+
+解像度を変えずに Streams を切り替えます。模様の位置や格子の端が変わるか、予想してから比べてください。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+変わるのは値の並べ方です。どの頂点を描くかと、位置・UV の値が同じなので、形と模様は変わりません。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-procedural-meshes-02-quiz" questions={[
+  { q: "解像度 2 のとき、横一行で頂点はいくつ使いますか。", choices: ["4","6","8"], answer: 2, explain: "四角が二枚あり、それぞれが頂点を四つ持ちます。6 は四角一枚の番号の数です。" },
+  { q: "二種類のストリームで同じ四角を作る役割はどれですか。", choices: ["SquareGrid","MeshRenderer","SingleStream"], answer: 0, explain: "SquareGrid が位置とつなぎ方を決めます。SingleStream は値の保管先です。" },
+  { q: "全行の値を書き終えるまで待つ呼び出しはどれですか。", choices: ["SetSubMesh","Complete","SetVertexBufferParams"], answer: 1, explain: "Complete が仕事の完了を待ちます。残りの二つは書く入れ物を準備します。" },
+  { q: "解像度を上げても床の幅が同じなのはなぜですか。", choices: ["番号が 16 ビットだから","法線を上へ向けたから","端の位置を解像度で割るから"], answer: 2, explain: "どの解像度でも、最後の端を解像度で割ると 1 です。格納の幅や法線で位置は変わりません。" },
+]} />
+
+## まとめ
+
+<Summary>
+
+- 四角は XZ 平面に置き、床全体を −0.5 から +0.5 に収めます。
+- 形を決める側と値を書く側を分けると、列の並べ方を差し替えられます。
+- 行ごとに書き始める欄を決め、全行が終わってからメッシュにします。
+
+</Summary>
+
+次は [格子の並べ方を変える](../03-modified-grid/) で、隣の四角と角の番号を共用します。

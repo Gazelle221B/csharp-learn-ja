@@ -11,7 +11,7 @@ problem:
   week: 2
   difficulty: ふつう
 ---
-import { Problem } from '../../../../components';
+import { Problem, Viz } from '../../../../components';
 
 ## 問題
 
@@ -32,6 +32,30 @@ import { Problem } from '../../../../components';
 棚数0のときは、追加の入力行はありません。
 本の合計も空の棚の数も0として表示します。
 本が入らない棚が一つある場合と、棚そのものがない場合を区別しましょう。
+
+<Viz
+  id="io-example"
+  from="course/week2/return-cart.mdx"
+  caption="1行目の棚数と続く冊数行の関係、および棚数0・範囲外の出力"
+  summary="返却本の棚卸しの入出力図。1行目の棚数が0〜10のとき続く冊数行を集計し、棚数0では追加行なしで2行表示、11以上では範囲外になる境目を数直線で示す。"
+  props={{
+    title: '棚数の範囲と続く入力行の対応',
+    mode: 'range',
+    inputRoles: ['1行目: 棚数（0〜10）', '2行目以降: 各棚の冊数'],
+    range: {
+      unit: '棚',
+      ticks: [0, 1, 10],
+      zones: [
+        { label: '0未満（範囲外）', to: 0, toInclusive: false, tone: 'warning' },
+        { label: '0棚（追加行なし）', from: 0, fromInclusive: true, to: 1, toInclusive: false, tone: 'reference' },
+        { label: '1〜10棚（冊数行あり）', from: 1, fromInclusive: true, to: 10, toInclusive: true, tone: 'success' },
+        { label: '11以上（範囲外）', from: 10, fromInclusive: false, tone: 'warning' },
+      ],
+    },
+    focusIn: '1行目の棚数と、その後に続く冊数の行数を確認します。',
+    focusOut: '棚数0の場合と、本が0冊の棚がある場合の違いを出力で確認します。',
+  }}
+/>
 
 ## 実行例
 

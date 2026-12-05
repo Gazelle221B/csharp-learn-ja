@@ -11,7 +11,7 @@ problem:
   week: 7
   difficulty: やさしい
 ---
-import { Problem } from '../../../../components';
+import { Problem, Viz } from '../../../../components';
 
 ## 問題
 
@@ -24,6 +24,24 @@ import { Problem } from '../../../../components';
 `S-0000` から `S-9999` まで、すべて受け付けます。
 前後の空白、小文字、全角数字、余分な文字は認めません。
 入力が空の場合も無効です。結果は1行だけ出力してください。
+
+<Viz
+  id="io-example"
+  from="course/week7/stamp-code.mdx"
+  caption="スタンプ番号の3部分（S・ハイフン・半角数字4文字）と全角・形違いの判定対応"
+  summary="受付スタンプの番号の入出力図。実行例の入力を先頭文字・区切り・番号部分の3パーツに分けて表示し、条件に合うときと合わないときの1行出力の対応を示す。"
+  props={{
+    title: '番号の形（3部分）の見え方と判定出力',
+    mode: 'parts',
+    partsSpec: {
+      kind: 'delimiter',
+      delimiter: '-',
+      labels: ['先頭文字（大文字 S）', '区切り（半角ハイフン）', '番号部分（半角数字4文字）'],
+    },
+    focusIn: '3つの部分がそれぞれ決められた文字種（半角・大文字・4文字）に合うかを見比べます。',
+    focusOut: '全体が条件に合えば受付案内、1か所でも違えば確認案内の1行が出ます。',
+  }}
+/>
 
 ## 実行例
 

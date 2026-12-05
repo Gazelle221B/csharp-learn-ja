@@ -11,7 +11,7 @@ problem:
   week: 5
   difficulty: むずかしい
 ---
-import { Problem } from '../../../../components';
+import { Problem, Viz } from '../../../../components';
 
 ## 問題
 
@@ -42,6 +42,33 @@ import { Problem } from '../../../../components';
 
 指定以外の例外までまとめて `ERROR` にしないでください。
 料金の戻り値と、決めた種類の例外の両方を確認する課題です。
+
+<Viz
+  id="io-example"
+  from="course/week5/locker-check.mdx"
+  caption="時間の区間（負は例外 ERROR・0分は0円・30分ごと100円）と期待値との比較"
+  summary="ロッカー料金と例外の確認の入出力図。負の時間はERROR、0分は0円、1〜30分は100円、31〜60分は200円となる区間を数直線で示し、期待値との比較結果の形式を示す。"
+  props={{
+    title: '料金の区切り・負の例外（ERROR）と期待値の比較',
+    mode: 'range',
+    showSpaces: true,
+    inputRoles: ['1行目: 時間（-120〜120分）', '2行目: 期待値（金額 または ERROR）'],
+    range: {
+      unit: '分',
+      ticks: [0, 30, 60],
+      continuingRight: true,
+      zones: [
+        { label: '負の時間（ERROR）', to: 0, toInclusive: false, tone: 'warning' },
+        { label: '0分（0円）', from: 0, fromInclusive: true, to: 0, toInclusive: true, tone: 'neutral' },
+        { label: '1〜30分（100円）', from: 0, fromInclusive: false, to: 30, toInclusive: true, tone: 'success' },
+        { label: '31〜60分（200円）', from: 30, fromInclusive: false, to: 60, toInclusive: true, tone: 'reference' },
+        { label: '61〜120分（30分ごと100円）', from: 60, fromInclusive: false, to: 120, toInclusive: true, tone: 'value' },
+      ],
+    },
+    focusIn: '1行目の時間が数直線のどの区間にあるか、2行目の期待値とあわせて確認します。',
+    focusOut: '一致すれば OK、違えば期待と実際を並べる1行表示になる点を確認します。',
+  }}
+/>
 
 ## 実行例
 

@@ -11,7 +11,7 @@ problem:
   week: 9
   difficulty: むずかしい
 ---
-import { Problem } from '../../../../components';
+import { Problem, Viz } from '../../../../components';
 
 ## 問題
 
@@ -58,6 +58,22 @@ import { Problem } from '../../../../components';
 この課題では、入力の確認、`await`、LINQ、列挙型を組み合わせます。
 `ReadBooksAsync` と型の定義はそのまま使い、呼び出す側を完成させましょう。
 冊数の行では、半角の `:` の後に半角空白を1個入れます。
+
+<Viz
+  id="io-example"
+  from="course/week9/book-reservations.mdx"
+  caption="2行の入力（分類・希望冊数）から「準備中」・取り置き冊数・題名一覧が出る対応"
+  summary="本の取り置きリストの入出力図。分類と希望冊数の2行入力に対し、正しい入力では準備中の行に続けて実際に選べた冊数と題名（0冊時は2行のみ）が出る対応を示す。"
+  props={{
+    title: '分類・希望冊数の入力と「準備中」からの出力対応',
+    mode: 'lines',
+    showSpaces: true,
+    inputRoles: ['1行目: 分類（地図／絵本／工作）', '2行目: 希望冊数（0〜5）'],
+    outputRoles: ['1行目: 準備中の表示', '2行目: 実際に選べた冊数', '3行目以降: 選んだ題名（登録順）'],
+    focusIn: '1行目の分類（完全一致）と2行目の希望冊数（0〜5）を確認します。',
+    focusOut: '「準備中」の次に「取り置き: N冊」（コロンの後に半角空白1個）と題名が続く構成を確認します。',
+  }}
+/>
 
 ## 実行例
 

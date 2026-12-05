@@ -79,6 +79,10 @@ const unity = {
   satellites: 'unity/object-management/10-satellites',
   lifecycle: 'unity/object-management/11-lifecycle',
   moreComplexLevels: 'unity/object-management/12-more-complex-levels',
+  creatingMesh: 'unity/procedural-meshes/01-creating-a-mesh',
+  squareGrid: 'unity/procedural-meshes/02-square-grid',
+  modifiedGrid: 'unity/procedural-meshes/03-modified-grid',
+  triangleGrid: 'unity/procedural-meshes/04-triangle-grid',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -379,4 +383,19 @@ export const concepts = [
   concept('unity-shape-layer-collision', '生成元のレイヤーを形に引き継ぐ', { unity: unity.moreComplexLevels }, [], [], ['生成した形には、出したゾーンと同じ Layer']),
   concept('unity-level-object-update', 'レベルの仕掛けを登録した順に更新する', { unity: unity.moreComplexLevels }, ['GameLevelObject'], [/\bGameLevelObject\b/], ['レベルの仕掛け']),
   concept('unity-former-field-name', '名前を変えた欄に古いシーンの値を戻す', { unity: unity.moreComplexLevels }, ['FormerlySerializedAs'], [/\bFormerlySerializedAs\b/], ['FormerlySerializedAs']),
+  concept('unity-mesh-winding', '頂点の番号と三角形の表', { unity: unity.creatingMesh }, [], [], ['インデックス', '時計回り']),
+  concept('unity-mesh-normal', '面から出る法線で光を受ける', { unity: unity.creatingMesh }, ['Vector3.back'], [], ['法線マップ']),
+  concept('unity-mesh-uv', 'UV で画像の位置を決める', { unity: unity.creatingMesh }, [], [], ['UV']),
+  concept('unity-mesh-tangent', '接線で画像の右を知らせる', { unity: unity.creatingMesh }, [], [], ['接線']),
+  concept('unity-mesh-data', '書き込み用の MeshData', { unity: unity.creatingMesh }, ['Mesh.MeshData', 'SetVertexBufferParams', 'SetIndexBufferParams', 'Mesh.ApplyAndDisposeWritableMeshData'], [/\b(?:SetVertexBufferParams|SetIndexBufferParams|ApplyAndDisposeWritableMeshData)\b/], ['MeshData']),
+  concept('unity-mesh-stream', '頂点の値を一列か属性別の列に並べる', { unity: unity.creatingMesh }, ['StructLayout'], [], ['ストリーム']),
+  concept('unity-mesh-bounds', 'サブメッシュと形を囲む境界', { unity: unity.creatingMesh }, ['SubMeshDescriptor', 'MeshUpdateFlags.DontRecalculateBounds'], [/\bSubMeshDescriptor\b/], ['サブメッシュ']),
+  concept('unity-grid-resolution', '解像度に合わせて格子を分ける', { unity: unity.squareGrid }, ['Resolution'], [], ['解像度']),
+  concept('unity-mesh-generator', '形を決める側と値を書く側を分ける', { unity: unity.squareGrid }, ['IMeshGenerator', 'IMeshStreams'], [/\b(?:IMeshGenerator|IMeshStreams)\b/]),
+  concept('unity-mesh-row-job', '行ごとにメッシュを書く欄を分ける', { unity: unity.squareGrid }, ['MeshJob<G, S>', 'MeshUpdateFlags.DontValidateIndices'], [/\bMeshJob\s*<|\bMeshUpdateFlags\s*\.\s*DontValidateIndices\b/]),
+  concept('unity-shared-mesh-vertices', '格子の境目で頂点を共用する', { unity: unity.modifiedGrid }, [], [/\bSharedSquareGrid\b/]),
+  concept('unity-vertex-ripple', '描く直前に頂点を波で動かす', { unity: unity.modifiedGrid }, ['Ripple_float'], [], ['頂点の波']),
+  concept('unity-ripple-normal', '波の傾きから法線と接線を求める', { unity: unity.modifiedGrid }, ['cross'], [], ['偏微分', '外積']),
+  concept('unity-triangle-grid', '行をずらして正三角形を並べる', { unity: unity.triangleGrid }, ['z & 1'], [/\bSharedTriangleGrid\b/], ['正三角形の格子']),
+  concept('unity-hexagon-grid', '中心に六枚集めて六角形を作る', { unity: unity.triangleGrid }, [], [/\b(?:PointyHexagonGrid|FlatHexagonGrid)\b/], ['六角形の格子']),
 ];

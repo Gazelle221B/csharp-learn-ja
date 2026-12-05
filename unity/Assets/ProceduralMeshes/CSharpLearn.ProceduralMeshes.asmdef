@@ -1,0 +1,4 @@
+{
+  "name": "CSharpLearn.ProceduralMeshes",
+  "references": ["Unity.Burst", "Unity.Collections", "Unity.Mathematics"]
+}

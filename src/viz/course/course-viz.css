@@ -1,0 +1,488 @@
+/* Shared styles for course visualizations. Inherits --viz-* theme tokens from _lib/player.css. */
+
+.viz-course {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .75rem;
+  min-width: 0;
+  font-size: .875rem;
+  line-height: 1.5;
+}
+
+.viz-course-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  align-items: center;
+}
+
+.viz-course-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  padding: .2rem .55rem;
+  border-radius: 999px;
+  border: 1px solid var(--viz-border);
+  background: var(--viz-panel);
+  color: var(--viz-text);
+  font-size: .8125rem;
+  font-weight: 500;
+}
+
+.viz-course-pill[data-active="true"] {
+  border-color: var(--viz-accent);
+  border-width: 2px;
+  background: color-mix(in srgb, var(--viz-accent) 13%, var(--viz-surface));
+  font-weight: 700;
+}
+
+.viz-course-badge {
+  display: inline-block;
+  padding: .12rem .45rem;
+  border-radius: 5px;
+  font-size: .75rem;
+  font-weight: 700;
+  border: 1px solid currentColor;
+  background: var(--viz-surface);
+  white-space: nowrap;
+}
+
+.viz-course-badge[data-tone="reference"] { color: var(--viz-reference); }
+.viz-course-badge[data-tone="accent"] { color: var(--viz-accent); }
+.viz-course-badge[data-tone="value"] { color: var(--viz-value); }
+.viz-course-badge[data-tone="success"] { color: var(--viz-success); }
+.viz-course-badge[data-tone="warning"] { color: var(--viz-warning); }
+.viz-course-badge[data-tone="neutral"] { color: var(--viz-neutral); }
+
+/* IO Pipeline */
+.viz-io-pipeline {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .5rem;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.viz-io-pipeline[data-layout="wide"] {
+  grid-template-columns: minmax(0, 1.15fr) auto minmax(0, .82fr) auto minmax(0, 1.15fr);
+  align-items: center;
+}
+
+.viz-io-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--viz-neutral);
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1;
+  user-select: none;
+}
+
+.viz-io-arrow[data-active="true"] {
+  color: var(--viz-accent);
+}
+
+.viz-io-card {
+  box-sizing: border-box;
+  min-width: 0;
+  display: grid;
+  gap: .4rem;
+  padding: .65rem .75rem;
+  border-radius: 10px;
+  border: 1.5px solid var(--viz-border);
+  background: var(--viz-panel);
+  color: var(--viz-text);
+}
+
+.viz-io-card[data-state="active-in"] {
+  border-color: var(--viz-reference);
+  border-width: 2px;
+  background: color-mix(in srgb, var(--viz-reference) 9%, var(--viz-surface));
+}
+
+.viz-io-card[data-state="active-box"] {
+  border-color: var(--viz-accent);
+  border-width: 2px;
+  background: color-mix(in srgb, var(--viz-accent) 9%, var(--viz-surface));
+}
+
+.viz-io-card[data-state="active-out"] {
+  border-color: var(--viz-success);
+  border-width: 2px;
+  background: color-mix(in srgb, var(--viz-success) 9%, var(--viz-surface));
+}
+
+.viz-io-card[data-state="active-warn"] {
+  border-color: var(--viz-warning);
+  border-width: 2px;
+  background: color-mix(in srgb, var(--viz-warning) 9%, var(--viz-surface));
+}
+
+.viz-io-card[data-state="waiting"] {
+  opacity: .72;
+  border-style: dashed;
+}
+
+.viz-io-card[data-kind="blackbox"] {
+  border-style: dashed;
+  text-align: center;
+  justify-items: center;
+  align-content: center;
+  padding-block: .8rem;
+}
+
+.viz-io-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .35rem;
+  font-weight: 700;
+  font-size: .875rem;
+}
+
+.viz-io-sub {
+  margin: 0;
+  font-size: .8125rem;
+  color: var(--viz-neutral);
+}
+
+.viz-io-pre {
+  margin: 0;
+  padding: .5rem .6rem;
+  border-radius: 6px;
+  border: 1px solid var(--viz-border);
+  background: var(--viz-surface);
+  color: var(--viz-text);
+  font-family: var(--sl-font-mono, Consolas, monospace);
+  font-size: .875rem;
+  line-height: 1.65;
+  overflow-x: auto;
+  max-width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.viz-io-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .4rem;
+  min-height: 1.5em;
+}
+
+.viz-io-line-num {
+  color: var(--viz-neutral);
+  font-size: .75rem;
+  user-select: none;
+  flex: none;
+}
+
+.viz-io-line-code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.viz-io-line-role {
+  color: var(--viz-neutral);
+  font-family: inherit;
+  font-size: .75rem;
+  margin-inline-start: auto;
+}
+
+.viz-io-empty-tag {
+  display: inline-block;
+  padding: 0 .35rem;
+  border-radius: 4px;
+  border: 1px dashed var(--viz-warning);
+  color: var(--viz-warning);
+  font-size: .75rem;
+  font-family: var(--sl-font, sans-serif);
+}
+
+/* Visible space indicator that keeps textContent verbatim as ASCII space */
+.viz-io-space {
+  display: inline;
+  background: color-mix(in srgb, var(--viz-warning) 22%, transparent);
+  border-bottom: 2px solid var(--viz-warning);
+  border-radius: 2px;
+}
+
+.viz-io-hl {
+  background: color-mix(in srgb, var(--viz-accent) 22%, transparent);
+  border-bottom: 2px solid var(--viz-accent);
+  border-radius: 2px;
+  font-weight: 700;
+}
+
+.viz-io-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .5rem;
+  min-width: 0;
+}
+
+/* Visual lens panel (table, parts, turns, legend) */
+.viz-lens {
+  box-sizing: border-box;
+  min-width: 0;
+  display: grid;
+  gap: .5rem;
+  padding: .65rem .75rem;
+  border-radius: 10px;
+  border: 1px solid var(--viz-border);
+  background: var(--viz-surface);
+}
+
+.viz-lens-title {
+  margin: 0;
+  font-size: .875rem;
+  font-weight: 700;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem;
+}
+
+.viz-lens > svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.viz-table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.viz-course-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .8125rem;
+}
+
+.viz-course-table th,
+.viz-course-table td {
+  padding: .4rem .5rem;
+  border-bottom: 1px solid var(--viz-border);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.viz-course-table th {
+  font-weight: 700;
+  background: var(--viz-panel);
+}
+
+.viz-course-table tr[data-active="true"] td {
+  background: color-mix(in srgb, var(--viz-accent) 13%, var(--viz-surface));
+  font-weight: 700;
+}
+
+.viz-course-table tr[data-active="true"] td:first-child {
+  box-shadow: inset 3px 0 0 var(--viz-accent);
+}
+
+/* Parts segmentation */
+.viz-parts-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  align-items: stretch;
+}
+
+.viz-part-slot {
+  display: grid;
+  gap: .2rem;
+  padding: .4rem .55rem;
+  border-radius: 8px;
+  border: 1.5px solid var(--viz-border);
+  background: var(--viz-panel);
+  min-width: 0;
+}
+
+.viz-part-slot[data-status="ok"] {
+  border-color: var(--viz-success);
+  background: color-mix(in srgb, var(--viz-success) 10%, var(--viz-surface));
+}
+
+.viz-part-slot[data-status="accent"] {
+  border-color: var(--viz-accent);
+  background: color-mix(in srgb, var(--viz-accent) 10%, var(--viz-surface));
+}
+
+.viz-part-slot[data-status="warn"] {
+  border-color: var(--viz-warning);
+  border-style: dashed;
+  background: color-mix(in srgb, var(--viz-warning) 10%, var(--viz-surface));
+}
+
+.viz-part-text {
+  font-family: var(--sl-font-mono, Consolas, monospace);
+  font-size: .9375rem;
+  font-weight: 700;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.viz-part-label {
+  font-size: .75rem;
+  color: var(--viz-text);
+}
+
+/* Turn-by-turn interaction timeline */
+.viz-turns-list {
+  display: grid;
+  gap: .35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.viz-turn-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem;
+  padding: .35rem .55rem;
+  border-radius: 7px;
+  border: 1px solid var(--viz-border);
+  background: var(--viz-panel);
+  font-size: .8125rem;
+}
+
+.viz-turn-item[data-who="in"] {
+  border-inline-start: 4px solid var(--viz-reference);
+  background: color-mix(in srgb, var(--viz-reference) 8%, var(--viz-surface));
+}
+
+.viz-turn-item[data-who="out"] {
+  border-inline-start: 4px solid var(--viz-success);
+  background: color-mix(in srgb, var(--viz-success) 7%, var(--viz-surface));
+}
+
+.viz-turn-item[data-who="sys"] {
+  border-inline-start: 4px solid var(--viz-warning);
+  border-style: dashed;
+  background: color-mix(in srgb, var(--viz-warning) 8%, var(--viz-surface));
+}
+
+.viz-turn-code {
+  font-family: var(--sl-font-mono, Consolas, monospace);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* Week map & roadmap */
+.viz-map-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .6rem;
+  min-width: 0;
+}
+
+.viz-map-col {
+  display: grid;
+  gap: .45rem;
+  align-content: start;
+  min-width: 0;
+}
+
+.viz-map-col-title {
+  margin: 0;
+  font-size: .8125rem;
+  font-weight: 700;
+  color: var(--viz-neutral);
+}
+
+.viz-map-card {
+  padding: .5rem .65rem;
+  border-radius: 8px;
+  border: 1.5px solid var(--viz-border);
+  background: var(--viz-panel);
+  display: grid;
+  gap: .2rem;
+  min-width: 0;
+}
+
+.viz-map-card[data-highlight="tool"] {
+  border-color: var(--viz-accent);
+  border-width: 2px;
+  background: color-mix(in srgb, var(--viz-accent) 12%, var(--viz-surface));
+}
+
+.viz-map-card[data-highlight="problem"] {
+  border-color: var(--viz-value);
+  border-width: 2px;
+  background: color-mix(in srgb, var(--viz-value) 11%, var(--viz-surface));
+}
+
+.viz-map-card[data-dim="true"] {
+  opacity: .58;
+}
+
+.viz-map-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .3rem;
+  font-weight: 700;
+  font-size: .875rem;
+}
+
+.viz-map-card-sub {
+  font-size: .8125rem;
+  color: var(--viz-text);
+  margin: 0;
+}
+
+.viz-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem .85rem;
+  font-size: .75rem;
+  color: var(--viz-neutral);
+}
+
+/* Proportional number line zone legend */
+.viz-range-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.viz-range-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  padding: .25rem .5rem;
+  border-radius: 7px;
+  border: 1px solid var(--viz-border);
+  background: var(--viz-panel);
+  color: var(--viz-text);
+  font-size: .8125rem;
+}
+
+.viz-range-chip[data-active="true"] {
+  border-width: 2px;
+  font-weight: 700;
+}
+
+.viz-range-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 10px;
+  border-radius: 3px;
+  border: 1.5px solid currentColor;
+  flex: none;
+}
+
+.viz-range-swatch[data-dashed="true"] {
+  border-style: dashed;
+}
