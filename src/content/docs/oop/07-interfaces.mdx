@@ -27,6 +27,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/api/system.collections.generic.ienumerable-1?view=net-10.0
 ---
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { interfacesDiagrams } from '../../../viz/csharp/ratio-3-oop';
 
 USB の差込口は、機器の中身が何であっても「この形のものなら使える」と決めています。
 プログラムにも同じ考え方があり、それがインターフェース(interface)です。
@@ -44,6 +46,10 @@ USB の差込口は、機器の中身が何であっても「この形のもの�
 
 <Run src="oop/07-interfaces/define.cs" />
 
+<ConceptDiagram diagram={interfacesDiagrams.abilities} />
+
+<ConceptDiagram diagram={interfacesDiagrams.publicContracts} />
+
 `Duck` は `IFlyable` と `ISwimmable` の両方を実装し、`Fish` は `ISwimmable` だけを実装しています。
 クラスの継承は 1 つの基底クラスしか選べませんが、インターフェースはいくつでも実装できます。
 
@@ -57,6 +63,10 @@ USB の差込口は、機器の中身が何であっても「この形のもの�
 インターフェースは型として使えます。そのインターフェースを実装していれば、どのクラスのインスタンスでも、その変数に代入できます。
 
 <Run src="oop/07-interfaces/variable.cs" />
+
+<ConceptDiagram diagram={interfacesDiagrams.greetCalls} />
+
+<ConceptDiagram diagram={interfacesDiagrams.namedVisits} />
 
 `Person` と `Robot` は、継承関係のないまったく別のクラスです。
 それでも `INamed` を実装しているので、`List<INamed>` にまとめて入れられ、`Greet` メソッドにも渡せます。
@@ -82,6 +92,8 @@ USB の差込口は、機器の中身が何であっても「この形のもの�
 インターフェース型の変数からは、そのインターフェースに宣言されたメンバーだけが見えます。
 `Duck` を `IFlyable` の変数に入れると `Swim()` は呼べません。必要なら型パターン(`is ISwimmable s`)で判定します。
 
+<ConceptDiagram diagram={interfacesDiagrams.visibleMembers} />
+
 ## 既定の実装
 
 インターフェースのメソッドには、共通で使う処理も書けます。
@@ -89,6 +101,10 @@ USB の差込口は、機器の中身が何であっても「この形のもの�
 クラスはその処理をそのまま使えますし、同じメソッドを自分で書いて動作を変えることもできます。
 
 <Run src="oop/07-interfaces/default.cs" />
+
+<ConceptDiagram diagram={interfacesDiagrams.defaultWarning} />
+
+<ConceptDiagram diagram={interfacesDiagrams.startupLogs} />
 
 `Warn` は `ILogger` の既定の実装があるので、`PlainLogger` は `Log` だけ書けば動きます。
 `TaggedLogger` は `Warn` を自分で実装して、既定の動作を置き換えています。
@@ -102,6 +118,8 @@ USB の差込口は、機器の中身が何であっても「この形のもの�
 `PlainLogger plain` と宣言すると、`Warn` は呼べません。
 `PlainLogger` のように、`new` で作れる具体的なクラスの型を具象型と呼びます。
 :::
+
+<ConceptDiagram diagram={interfacesDiagrams.warningVisibility} />
 
 ## よく使う標準のインターフェース
 
@@ -118,6 +136,10 @@ USB の差込口は、機器の中身が何であっても「この形のもの�
 
 <Run src="oop/07-interfaces/comparable.cs" />
 
+<ConceptDiagram diagram={interfacesDiagrams.scoreSort} />
+
+<ConceptDiagram diagram={interfacesDiagrams.nullComparison} />
+
 点数の高い順に並ぶように、比較の左右を入れ替えて `other.Score.CompareTo(Score)` としています。
 
 ### IEnumerable&lt;T&gt;
@@ -128,6 +150,12 @@ USB の差込口は、機器の中身が何であっても「この形のもの�
 引数を `IEnumerable<int>` にすると、整数の配列も `List<int>` も受け取れます。
 
 <Run src="oop/07-interfaces/enumerable.cs" />
+
+<ConceptDiagram diagram={interfacesDiagrams.sumSources} />
+
+<ConceptDiagram diagram={interfacesDiagrams.listSumTrace} />
+
+<ConceptDiagram diagram={interfacesDiagrams.setDedupTrace} />
 
 `HashSet` は重複した値を持たないので、`6` が 1 つだけ数えられ、合計が 13 になります。
 
@@ -162,6 +190,8 @@ Hello, Ken!
 ```
 </Exercise>
 
+<ConceptDiagram diagram={interfacesDiagrams.greeters} />
+
 <Exercise id="oop07-ex2" title="複数のインターフェースを実装する" starter="oop/07-interfaces/ex2.starter.cs" solution="oop/07-interfaces/ex2.cs" hints={["class Smartphone(string model) : ICamera, IPhone のように、カンマで区切って書きます。", "TakePhoto と Dial は public を付けて実装します。プライマリコンストラクターの model が使えます。"]}>
 `Smartphone` に `ICamera` と `IPhone` の両方を実装し、次のように表示してください。コメントアウトされた 4 行も有効にします。
 
@@ -170,6 +200,8 @@ Pixel で撮影
 Pixel から 0120 に発信
 ```
 </Exercise>
+
+<ConceptDiagram diagram={interfacesDiagrams.smartphone} />
 
 <Exercise id="oop07-ex3" title="文字数で並べ替える" starter="oop/07-interfaces/ex3.starter.cs" solution="oop/07-interfaces/ex3.cs" hints={["class Word(string text) : IComparable<Word> と書き、public int CompareTo(Word? other) を実装します。", "Text.Length.CompareTo(other.Text.Length) で、文字数を比べられます。other が null の場合も考えます。"]}>
 `Word` クラスに `IComparable<Word>` を実装し、`Sort()` で文字数の短い順に並べてください。
@@ -181,6 +213,8 @@ banana
 cherry
 ```
 </Exercise>
+
+<ConceptDiagram diagram={interfacesDiagrams.wordSort} />
 
 ## 知識チェック
 

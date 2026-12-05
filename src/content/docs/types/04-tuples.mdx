@@ -26,6 +26,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/fundamentals/patterns/deconstruct
 ---
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { tupleDiagrams, moreTupleDiagrams } from '../../../viz/csharp/ratio-3-types';
 
 「最小値と最大値を両方返したい」「名前と年齢を 1 組として持ち回りたい」。そのためだけにクラスを定義するのは、少し大げさです。
 **タプル(tuple)** を使えば、型を定義せずに、複数の値をその場でひとまとめにできます。
@@ -39,6 +41,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 (string, int) book = ("C# 入門", 2800);
 ```
 
+<ConceptDiagram diagram={tupleDiagrams.bookElements} />
+
 要素には `Item1`、`Item2` でアクセスできますが、意味がわかりにくくなります。**名前付き要素**にすると読みやすくなります。
 
 ```csharp
@@ -50,6 +54,12 @@ Console.WriteLine(item.Title);
 コンパイラが要素名を補う、この仕組みを名前の推論と呼びます。
 
 <Run src="types/04-tuples/basic.cs" />
+
+<ConceptDiagram diagram={tupleDiagrams.namedElements} />
+
+<ConceptDiagram diagram={tupleDiagrams.copiedPair} />
+
+<ConceptDiagram diagram={moreTupleDiagrams.compareElements} />
 
 実行結果から、次の性質を確かめられます。
 
@@ -77,6 +87,12 @@ Console.WriteLine(item.Title);
 
 <Run src="types/04-tuples/return-multi.cs" />
 
+<ConceptDiagram diagram={tupleDiagrams.analyzeValues} />
+
+<ConceptDiagram diagram={tupleDiagrams.discardValue} />
+
+<ConceptDiagram diagram={moreTupleDiagrams.existingVariables} />
+
 `var (min, max, _) = Analyze(...)` のように、分解して変数を宣言できます。要らない要素は `_`(**破棄**)で捨てます。
 `_` は変数ではないので、後から参照できません。
 
@@ -85,12 +101,16 @@ Console.WriteLine(item.Title);
 使わない要素があれば `_` で受けます。
 :::
 
+<ConceptDiagram diagram={moreTupleDiagrams.elementCount} />
+
 ## 分解と値の入れ替え
 
 分解は、タプルだけの機能ではありません。かっこで囲んだ変数の並びに代入すると、右辺のタプルの要素が順に入ります。
 この性質を使うと、一時変数なしの **値の入れ替え** が書けます。
 
 <Run src="types/04-tuples/swap.cs" />
+
+<ConceptDiagram diagram={tupleDiagrams.fibonacci} />
 
 `(x, y) = (y, x)` では、右辺のタプルが先に作られます。作られた時点の値が左辺に代入されるので、入れ替えが正しく動きます。
 フィボナッチ数列の例のように、「複数の変数を同時に更新する」処理が 1 行で書けます。
@@ -114,6 +134,8 @@ Console.WriteLine(item.Title);
 `Dictionary` の各要素は、キーと値を 1 組にした `KeyValuePair` です。
 これも、次に説明する `Deconstruct` メソッドで 2 つの変数に分けられます。
 
+<ConceptDiagram diagram={tupleDiagrams.dictionarySplit} />
+
 ## Deconstruct で自作の型も分解する
 
 自分で作った型も、`Deconstruct` という名前のメソッドを用意すれば、同じように分解できます。
@@ -132,6 +154,10 @@ public void Deconstruct(out int w, out int h)
 `User` も、自分で書いたメソッドで名前と年齢を取り出します。
 
 <Run src="types/04-tuples/deconstruct.cs" />
+
+<ConceptDiagram diagram={tupleDiagrams.deconstructRoutes} />
+
+<ConceptDiagram diagram={moreTupleDiagrams.userDeconstruct} />
 
 [レコード](../05-records/)では、型名の後ろのかっこにデータの名前と型を並べられます。
 この並びに合わせた `Deconstruct` が自動で作られます。

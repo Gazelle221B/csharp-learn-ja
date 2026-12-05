@@ -27,6 +27,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/programming-guide/generics/constraints-on-type-parameters
 ---
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { genericsDiagrams } from '../../../viz/csharp/ratio-3-oop';
 
 `List<int>` は整数を入れるリスト、`List<string>` は文字列を入れるリストです。
 この山かっこで指定する `int` や `string` を、型引数(type argument)と呼びます。
@@ -39,6 +41,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 ところが、取り出すときに元の型へキャストしなければならず、間違いが実行時まで見つかりません。
 
 <Run src="oop/08-generics/why.cs" />
+
+<ConceptDiagram diagram={genericsDiagrams.boxSafety} />
 
 `ObjectBox` では、`int` を入れて `string` として取り出す間違いをコンパイラが止められず、実行時の例外になります。
 `Box<T>` は、使うときに `Box<int>` と型を決めるので、`Value` は最初から `int` として扱えます。
@@ -77,11 +81,19 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 `typeof(T)` は、実際に指定された型についての情報を返します。
 この例の `typeof(T).Name` は、`int` なら `Int32`、`string` なら `String` になります。
 
+<ConceptDiagram diagram={genericsDiagrams.pairValues} />
+
+<ConceptDiagram diagram={genericsDiagrams.describeTypes} />
+
+<ConceptDiagram diagram={genericsDiagrams.nestedBox} />
+
 :::note
 `Box<int> number = new(10);` は、左辺から作る型が決まる書き方です。
 これをターゲット型の `new` と呼び、右辺で型名を繰り返さずに済みます。
 右辺に書く場合は `new Box<int>(10)` です。型引数を省略した `new Box(10)` は、通常のクラス `Box` を探してエラーになります。
 :::
+
+<ConceptDiagram diagram={genericsDiagrams.targetTypeNew} />
 
 ## ジェネリックメソッド
 
@@ -92,12 +104,18 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 <Run src="oop/08-generics/method.cs" />
 
+<ConceptDiagram diagram={genericsDiagrams.swapValues} />
+
+<ConceptDiagram diagram={genericsDiagrams.lastValues} />
+
 `Swap(ref a, ref b)` と呼ぶと、引数の型から `T` が `int` だとコンパイラが判断します。
 このように型名を省略した場所の型をコンパイラが決めることを、型推論と呼びます。
 そのため、呼び出し側は `Swap<int>(ref a, ref b)` と書かなくて済みます。
 `Last<double>([1.5, 2.5])` のように、明示的に書くこともできます。
 
 型推論が効かない場合もあります。たとえば、引数に型引数の手がかりがなく、戻り値の型だけで決まるメソッドは、`CreateTwo<List<int>>()` のように明示する必要があります。
+
+<ConceptDiagram diagram={genericsDiagrams.methodTypeSources} />
 
 :::caution
 型パラメーター `T` の値に対しては、何もわからない状態では `object` のメンバー(`ToString()` など)しか使えません。
@@ -112,6 +130,10 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 条件を満たす型なら持っているメソッドを、`T` 型の値に対して呼べるようになります。
 
 <Run src="oop/08-generics/constraints.cs" />
+
+<ConceptDiagram diagram={genericsDiagrams.largerValues} />
+
+<ConceptDiagram diagram={genericsDiagrams.createTwoValues} />
 
 `Larger<T>` は `where T : IComparable<T>` と書いたので、`a.CompareTo(b)` を呼べます。
 `int` も `string` も `IComparable<T>` を実装しているので、どちらも渡せます。
@@ -137,6 +159,10 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 <Run src="oop/08-generics/stdlib.cs" />
 
+<ConceptDiagram diagram={genericsDiagrams.libraryValues} />
+
+<ConceptDiagram diagram={genericsDiagrams.libraryContainers} />
+
 `Array.Sort(numbers)` では、整数の配列を渡すので `T` は `int` になります。
 `Array.Sort(labels)` では、文字列の配列を渡すので `T` は `string` になります。
 どちらも配列から `T` が決まるので、呼び出すときに型引数を省略できます。
@@ -155,6 +181,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 ```
 </Exercise>
 
+<ConceptDiagram diagram={genericsDiagrams.boxExercise} />
+
 <Exercise id="oop08-ex2" title="先頭または代わりの値" starter="oop/08-generics/ex2.starter.cs" solution="oop/08-generics/ex2.cs" hints={["T FirstOr<T>(List<T> list, T fallback) のように宣言します。", "list.Count が 0 より大きければ list[0]、そうでなければ fallback を返します。"]}>
 `FirstOr` を、型を問わず使えるジェネリックメソッドにしてください。リストが空なら 2 番目の引数を返します。
 
@@ -166,6 +194,8 @@ x
 ```
 </Exercise>
 
+<ConceptDiagram diagram={genericsDiagrams.firstExercise} />
+
 <Exercise id="oop08-ex3" title="小さいほうを返す" starter="oop/08-generics/ex3.starter.cs" solution="oop/08-generics/ex3.cs" hints={["T Smaller<T>(T a, T b) where T : IComparable<T> と書きます。", "a.CompareTo(b) が 0 以下なら a のほうが小さい(または同じ)です。"]}>
 2 つの値のうち小さいほうを返す `Smaller` を、`IComparable<T>` の制約付きジェネリックメソッドにしてください。
 
@@ -175,6 +205,8 @@ apple
 2.5
 ```
 </Exercise>
+
+<ConceptDiagram diagram={genericsDiagrams.smallerExercise} />
 
 ## 知識チェック
 

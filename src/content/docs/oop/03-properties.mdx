@@ -31,6 +31,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/keywords/field
 ---
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { propertiesDiagrams } from '../../../viz/csharp/ratio-3-oop';
 
 これまでの例では、フィールドを `public` にして、外から自由に書き換えていました。
 小さなプログラムなら動きますが、`Age = -5` のようなおかしな値が入っても、クラスは止められません。
@@ -58,6 +60,10 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 こうしてデータと処理をまとめ、外から使える操作を絞る設計を**カプセル化**(encapsulation)と呼びます。
 
 <Run src="oop/03-properties/access.cs" />
+
+<ConceptDiagram diagram={propertiesDiagrams.bankBalance} />
+
+<ConceptDiagram diagram={propertiesDiagrams.privateAccess} />
 
 `balance` は `private` なので、コメントアウトしている `account.balance = 999999;` はコンパイルエラーです。
 残高を変えるには `Deposit` で入金するか、`Withdraw` で引き出します。
@@ -108,6 +114,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 プロパティの名前は、先頭を大文字にするのが慣習です(`Target`)。
 バッキングフィールドは、先頭を小文字にします(`target`)。
 
+<ConceptDiagram diagram={propertiesDiagrams.targetRejected} />
+
 ## 自動実装プロパティ、init、required
 値を調べたり計算したりする必要がなければ、`{ get; set; }` とだけ書けます。
 値を保存するフィールドと読み書きの処理は、コンパイラが用意します。
@@ -121,6 +129,10 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 <Run src="oop/03-properties/auto.cs" />
 
+<ConceptDiagram diagram={propertiesDiagrams.memberSettings} />
+
+<ConceptDiagram diagram={propertiesDiagrams.visitsAccessors} />
+
 `Name` は `required` なので、`new Member { }` のように設定を忘れるとコンパイルエラーになります。
 `Level` は `init` なので、作成後に `m.Level = 4;` と書くと、これもコンパイルエラーです。
 
@@ -132,6 +144,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 作ったあとで変わらないデータは、`init` にしておくと安全です。
 `{ get; set; }` は、あとから変える必要があるデータだけに使います。
 
+<ConceptDiagram diagram={propertiesDiagrams.memberBoundaries} />
+
 ## field キーワード(C# 14)
 自動実装プロパティの `set` や `get` に、少しだけ処理を足したいことがあります。
 従来は、バッキングフィールドを自分で宣言して、プロパティ全体を書き直す必要がありました。
@@ -139,6 +153,12 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 C# 14 では、`field` キーワードで、コンパイラが用意した裏のフィールドを直接指せます。
 
 <Run src="oop/03-properties/field-keyword.cs" />
+
+<ConceptDiagram diagram={propertiesDiagrams.gaugeValues} />
+
+<ConceptDiagram diagram={propertiesDiagrams.trimmedLabel} />
+
+<ConceptDiagram diagram={propertiesDiagrams.rejectOrCorrect} />
 
 `Gauge.Level` の `set` は、`Math.Clamp` で範囲を超えた値を 0 または 100 に直します。
 その結果を `field` に保存し、読むときは `get;` が保存した値を返します。
@@ -156,6 +176,12 @@ C# 14 では、`field` キーワードで、コンパイラが用意した裏の
 `=> Radius * 2` と書くと、読んだときに `Radius * 2` の結果を返します。
 
 <Run src="oop/03-properties/computed.cs" />
+
+<ConceptDiagram diagram={propertiesDiagrams.circleCalculation} />
+
+<ConceptDiagram diagram={propertiesDiagrams.circumferenceRead} />
+
+<ConceptDiagram diagram={propertiesDiagrams.personComputedName} />
 
 `Radius` を `2` から `5` に変えると、`Diameter` は `4` から `10` に変わります。
 別々に保存すると、`Radius` だけ更新して `Diameter` を更新し忘れるような、ずれが起きます。
@@ -178,6 +204,8 @@ C# 14 では、`field` キーワードで、コンパイラが用意した裏の
 ```
 </Exercise>
 
+<ConceptDiagram diagram={propertiesDiagrams.fullNameExercise} />
+
 <Exercise id="oop-props-2" title="体力の範囲を守る" starter="oop/03-properties/ex2.starter.cs" solution="oop/03-properties/ex2.cs" hints={["get; は残し、set だけを変えます。value が範囲外なら、0 か 100 に直して保存します。", "set => field = Math.Clamp(value, 0, 100); と書きます。"]}>
 `Player` の `Hp` プロパティを、代入された値が常に 0 以上 100 以下になるように直してください。
 範囲を超えた値は、近い端の値に丸めます。
@@ -191,6 +219,8 @@ C# 14 では、`field` キーワードで、コンパイラが用意した裏の
 ```
 </Exercise>
 
+<ConceptDiagram diagram={propertiesDiagrams.hpExercise} />
+
 <Exercise id="oop-props-3" title="商品クラスを安全にする" starter="oop/03-properties/ex3.starter.cs" solution="oop/03-properties/ex3.cs" hints={["Name は public required string Name { get; init; } の形です。", "Price は set を init に変えるだけです。", "税込価格は Price * 110 / 100 で、整数のまま計算します。"]}>
 `Product` クラスを直してください。
 `Name` は必須で、作成時だけ設定できるようにします。
@@ -203,6 +233,8 @@ C# 14 では、`field` キーワードで、コンパイラが用意した裏の
 お茶: 200円 (税込 220円)
 ```
 </Exercise>
+
+<ConceptDiagram diagram={propertiesDiagrams.productExercise} />
 
 ## 知識チェック
 

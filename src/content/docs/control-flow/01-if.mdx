@@ -27,6 +27,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/operators/boolean-logical-operators
 ---
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { ifDiagrams } from '../../../viz/csharp/ratio-3-control-flow';
 
 これまでのプログラムは、書いた順に上から下へ実行されるだけでした。しかし実際のプログラムでは、「気温が高ければ半袖を勧め、低ければコートを勧める」のように、状況に応じて動きを変えたい場面がたくさんあります。
 このモジュールでは、条件によって実行する処理を選ぶ `if` 文と、値を選ぶ条件演算子 `?:` を学びます。
@@ -47,6 +49,8 @@ else
 ```
 
 条件式の型は **`bool` でなければなりません**。C# では `if (1)` や `if (name)` のように、数値や文字列を条件にはできません。比較演算子（`==`、`!=`、`<`、`<=`、`>`、`>=`）の結果は `bool` なので、条件式にはこれらをよく使います。
+
+<ConceptDiagram diagram={ifDiagrams.conditionType} />
 
 `{` から `}` までにまとめた文を、ブロックと呼びます。慣習として、ブロックの中身は 4 スペース分字下げします。字下げをすると、どの文が同じ処理のまとまりか読み取りやすくなります。実際にそのまとまりを決めるのは、字下げではなく波かっこです。
 
@@ -73,15 +77,21 @@ else
 比較の `==` を書くところで、代入の `=` を書いてしまう間違いに注意してください。`if (x = 3)` は代入になり、`int` は `bool` ではないのでコンパイルエラー（CS0029）になります。C# ではこの種の間違いが実行前に見つかります。
 :::
 
+<ConceptDiagram diagram={ifDiagrams.comparison} />
+
 ## else if で三つ以上に分ける
 
 分けたい場合が三つ以上あるときは、`else if` をつなげます。条件は上から順に調べられ、**最初に成り立った枝だけ**が実行されます。残りの枝は調べられません。
 
 <Run src="control-flow/01-if/if-basic.cs" />
 
+<ConceptDiagram diagram={ifDiagrams.temperature} />
+
 `temperature` が 18 のとき、最初の `>= 30` と次の `>= 20` は成り立たず、三つ目の `>= 10` で成り立ちます。このため「上着を持っていきましょう。」だけが表示されます。`temperature` の値を 35 や 5 に書き換えて、実行結果が変わることを確かめてください。
 
 条件を並べる順番も大切です。たとえば上の例で `>= 10` を先に書くと、気温が 35 のときも最初の枝に入ってしまいます。範囲で分けるときは、**狭い条件（または端の条件）から順に**書きます。
+
+<ConceptDiagram diagram={ifDiagrams.order} />
 
 ## 条件を組み立てる
 
@@ -95,11 +105,17 @@ else
 
 <Run src="control-flow/01-if/logic.cs" />
 
+<ConceptDiagram diagram={ifDiagrams.admission} />
+
 後半の実験に注目してください。`&&` は、左側が `false` なら、右側を調べずに結果を `false` にします。`||` も、左側が `true` なら右側を調べません。
 
 式の結果を求めることを評価と呼びます。こうして右側の処理を省くのが**短絡評価**です。どちらの結果でも `count` は 0 のままです。右側の `++count` が実行されなかったとわかります。
 
+<ConceptDiagram diagram={ifDiagrams.shortCircuit} />
+
 短絡評価は、安全な書き方にも使えます。`s.Length` は文字列 `s` の長さを調べる書き方です。値が無いことを表す `null` には使えません。`s != null && s.Length > 0` なら、`null` のときに長さを調べずに済みます。
+
+<ConceptDiagram diagram={ifDiagrams.nullGuard} />
 
 `&&` と `||` を混ぜるときは、`&&` のほうが先に計算されます。意図をはっきりさせるため、かっこで囲むのがおすすめです。
 
@@ -113,6 +129,8 @@ bool isLeap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
 
 <Run src="control-flow/01-if/dangling.cs" />
 
+<ConceptDiagram diagram={ifDiagrams.dangling} />
+
 1 つ目の `if` は、`value > 10` が `false` なのに「この行は if の外なので、いつも表示されます。」が表示されます。字下げでは if の中に見えますが、`if` に属するのは直後の 1 文だけだからです。
 
 :::caution
@@ -120,6 +138,8 @@ bool isLeap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
 :::
 
 また、`if (条件);` のように条件の直後にセミコロンを書くと、「何もしない文」が if の本体になり、続くブロックは常に実行されます。コンパイラが警告（CS0642）を出すので、見逃さないでください。
+
+<ConceptDiagram diagram={ifDiagrams.semicolon} />
 
 ## 条件演算子 ?: で値を選ぶ
 
@@ -131,9 +151,13 @@ bool isLeap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
 
 <Run src="control-flow/01-if/ternary.cs" />
 
+<ConceptDiagram diagram={ifDiagrams.ternary} />
+
 `?:` 全体からは、選ばれた 1 つの値が得られます。このように値を表すコードのまとまりが**式**です。結果は変数に入れたり、文字列補間の中に埋め込んだりできます。補間の中では、`:` が表示形式の指定と間違われないよう、式全体をかっこで囲みます。
 
 値を書く位置に、さらに別の `?:` を書くこともできます。このように、同じ形を内側に重ねる書き方を入れ子と呼びます。3 通り以上に分かれるときは、`else if` を使うと読みやすくなります。
+
+<ConceptDiagram diagram={ifDiagrams.nested} />
 
 :::tip
 次のように使い分けると読みやすくなります。**実行する処理が違う**なら `if`、**値が違うだけ**なら `?:` です。
@@ -166,6 +190,8 @@ bool isLeap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
 ```
 </Exercise>
 
+<ConceptDiagram diagram={ifDiagrams.ageFare} />
+
 <Exercise id="cf-if-3" title="うるう年の判定" starter="control-flow/01-if/ex3.starter.cs" solution="control-flow/01-if/ex3.cs" hints={["「4 で割り切れて、かつ 100 で割り切れない」と「400 で割り切れる」の 2 つの場合のどちらかです。", "`(year % 4 == 0 && year % 100 != 0) || year % 400 == 0` の形で書けます。"]}>
 西暦 `year` がうるう年かどうかを判定して表示してください。判定の規則は次のとおりです。
 
@@ -181,6 +207,8 @@ bool isLeap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
 1900 年はうるう年ではありません
 ```
 </Exercise>
+
+<ConceptDiagram diagram={ifDiagrams.leapYear} />
 
 ## 知識チェック
 
