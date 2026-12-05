@@ -65,7 +65,7 @@ async function main() {
         ['basics', 'Basics', 7], ['movement', 'Movement', 11], ['object-management', 'ObjectManagement', 12],
         ['procedural-meshes', 'ProceduralMeshes', 10],
         ['pseudorandom-noise', 'PseudorandomNoise', 7],
-        ['pseudorandom-surfaces', 'PseudorandomSurfaces', 4],
+        ['pseudorandom-surfaces', 'PseudorandomSurfaces', 6],
     ]) {
         if (noiseOnly && series !== 'pseudorandom-noise') continue;
         if (surfacesOnly && series !== 'pseudorandom-surfaces') continue;

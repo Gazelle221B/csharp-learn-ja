@@ -51,4 +51,6 @@ export const unityMapPreviews: Record<string, { image: string; outcome: string }
   'unity/pseudorandom-surfaces/02-simplex-derivatives': { image: 'analytic-normals', outcome: 'シンプレックスの値と傾きを一緒に求め、斜面に合う陰影を付けた面' },
   'unity/pseudorandom-surfaces/03-perlin-derivatives': { image: 'perlin', outcome: 'パーリンの補間と傾きから作った起伏と面の向き' },
   'unity/pseudorandom-surfaces/04-voronoi-derivatives': { image: 'worley', outcome: '近い点までの距離と傾きで作ったボロノイの起伏' },
+  'unity/pseudorandom-surfaces/05-spherical-elevation': { image: 'analytical-normals', outcome: 'ノイズで半径を変え、起伏に合う法線を付けた球' },
+  'unity/pseudorandom-surfaces/06-surface-flow': { image: 'sphere-curl', outcome: '起伏のある球で、同じ高さに沿って流れる粒子' },
 };

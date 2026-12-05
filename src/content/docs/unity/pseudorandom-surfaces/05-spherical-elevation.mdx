@@ -1,0 +1,387 @@
+---
+title: 球の起伏と法線
+description: ノイズで球の半径を変え、面に沿う傾きから接線と法線を求めます。
+tldr:
+  - "🎯 球の表面に山と谷を作れる!"
+  - "💡 頂点を中心から外へ、または内へ動かす"
+  - "⚠️ 動いた面に合わせて光の向きも直す"
+sidebar:
+  order: 10
+module:
+  minutes: 85
+  level: 中級
+  objectives:
+    - ノイズを足した半径で球の頂点を動かせる
+    - 動いた球の面に合わせて接線を直せる
+    - 面に沿う傾きから接線なしで法線を求められる
+    - 球の起伏を色で確認できる
+  prerequisites:
+    - 第2回 シンプレックスノイズの傾きを求める
+    - 第4回 ボロノイノイズの傾きを求める
+references:
+  - title: "Catlike Coding(原文): Spherical Elevation"
+    url: https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/spherical-elevation/
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import { geodesicOverviewSteps } from '../../../../viz/unity/geodesic-lesson-steps';
+import source0 from '../../../../../unity/Assets/PseudorandomSurfaces/05-spherical-elevation/Scripts/MathExtensions.cs?raw';
+import source1 from '../../../../../unity/Assets/PseudorandomSurfaces/05-spherical-elevation/Scripts/Meshes/CubeSphere.cs?raw';
+import source2 from '../../../../../unity/Assets/PseudorandomSurfaces/05-spherical-elevation/Scripts/Meshes/FlatHexagonGrid.cs?raw';
+import source3 from '../../../../../unity/Assets/PseudorandomSurfaces/05-spherical-elevation/Scripts/Meshes/GeoIcosphere.cs?raw';
+import source4 from '../../../../../unity/Assets/PseudorandomSurfaces/05-spherical-elevation/Scripts/Meshes/GeoOctasphere.cs?raw';
+import source5 from '../../../../../unity/Assets/PseudorandomSurfaces/05-spherical-elevation/Scripts/Meshes/IMeshGenerator.cs?raw';
+import source6 from '../../../../../unity/Assets/PseudorandomSurfaces/05-spherical-elevation/Scripts/Meshes/IMeshStreams.cs?raw';
+import source7 from '../../../../../unity/Assets/PseudorandomSurfaces/05-spherical-elevation/Scripts/Meshes/Icosphere.cs?raw';
+import source8 from '../../../../../unity/Assets/PseudorandomSurfaces/05-spherical-elevation/Scripts/Meshes/MeshJob.cs?raw';
+import source9 from '../../../../../unity/Assets/PseudorandomSurfaces/05-spherical-elevation/Scripts/Meshes/Octasphere.cs?raw';
+import source10 from '../../../../../unity/Assets/PseudorandomSurfaces/05-spherical-elevation/Scripts/Meshes/PointyHexagonGrid.cs?raw';
+import source11 from '../../../../../unity/Assets/PseudorandomSurfaces/05-spherical-elevation/Scripts/Meshes/SharedCubeSphere.cs?raw';
+import source12 from '../../../../../unity/Assets/PseudorandomSurfaces/05-spherical-elevation/Scripts/Meshes/SharedSquareGrid.cs?raw';
+import source13 from '../../../../../unity/Assets/PseudorandomSurfaces/05-spherical-elevation/Scripts/Meshes/SharedTriangleGrid.cs?raw';
+import source14 from '../../../../../unity/Assets/PseudorandomSurfaces/05-spherical-elevation/Scripts/Meshes/SingleStream.cs?raw';
+import source15 from '../../../../../unity/Assets/PseudorandomSurfaces/05-spherical-elevation/Scripts/Meshes/SquareGrid.cs?raw';
+import source16 from '../../../../../unity/Assets/PseudorandomSurfaces/05-spherical-elevation/Scripts/Meshes/UVSphere.cs?raw';
+import source17 from '../../../../../unity/Assets/PseudorandomSurfaces/05-spherical-elevation/Scripts/Meshes/Vertex.cs?raw';
+import source18 from '../../../../../unity/Assets/PseudorandomSurfaces/05-spherical-elevation/Scripts/Noise.Gradient.cs?raw';
+import source19 from '../../../../../unity/Assets/PseudorandomSurfaces/05-spherical-elevation/Scripts/Noise.Lattice.cs?raw';
+import source20 from '../../../../../unity/Assets/PseudorandomSurfaces/05-spherical-elevation/Scripts/Noise.Sample4.cs?raw';
+import source21 from '../../../../../unity/Assets/PseudorandomSurfaces/05-spherical-elevation/Scripts/Noise.Simplex.cs?raw';
+import source22 from '../../../../../unity/Assets/PseudorandomSurfaces/05-spherical-elevation/Scripts/Noise.Voronoi.Distance.cs?raw';
+import source23 from '../../../../../unity/Assets/PseudorandomSurfaces/05-spherical-elevation/Scripts/Noise.Voronoi.Function.cs?raw';
+import source24 from '../../../../../unity/Assets/PseudorandomSurfaces/05-spherical-elevation/Scripts/Noise.Voronoi.cs?raw';
+import source25 from '../../../../../unity/Assets/PseudorandomSurfaces/05-spherical-elevation/Scripts/Noise.cs?raw';
+import source26 from '../../../../../unity/Assets/PseudorandomSurfaces/05-spherical-elevation/Scripts/ProceduralSurface.cs?raw';
+import source27 from '../../../../../unity/Assets/PseudorandomSurfaces/05-spherical-elevation/Scripts/SmallXXHash.cs?raw';
+import source28 from '../../../../../unity/Assets/PseudorandomSurfaces/05-spherical-elevation/Scripts/SpaceTRS.cs?raw';
+import source29 from '../../../../../unity/Assets/PseudorandomSurfaces/05-spherical-elevation/Scripts/SurfaceJob.cs?raw';
+import source30 from '../../../../../unity/Assets/PseudorandomSurfaces/05-spherical-elevation/Shaders/Displacement.shader?raw';
+
+:::note[出典とライセンス]
+Jasper Flick の「Spherical Elevation」をもとに、日本語への翻案、Unity 6 対応、図解と確認問題を加えました。このページも原文と同じ CC BY-NC-SA 4.0 で提供します。[Catlike Coding の原文](https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/spherical-elevation/)・[本文の CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードの MIT-0](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+粘土の球に小さな山を作るとします。上にある点は上へ、横にある点は横へ引き出します。どちらも、球の中心から遠ざかる動きです。今回はノイズでその距離を変え、できた斜面に合わせて光の当たり方も直します。
+
+![三次元シンプレックスノイズで変形した正二十面体由来の球。起伏に合わせて陰影が付き、金色の法線の矢印が斜面ごとに傾いています。](../../../../assets/unity/pseudorandom-surfaces/05-spherical-elevation/analytical-normals.png)
+
+## 球の半径を変える
+
+[前回](/unity/pseudorandom-surfaces/04-voronoi-derivatives/)までは、頂点の Y 座標を高さへ置き換えました。球でもそれをすると、同じ X・Z の場所にあった上側と下側の点が重なります。球では、中心から点までの距離である半径を変えます。
+
+[正二十面体を球にしたとき](/unity/procedural-meshes/10-icosphere/)は、中心からの距離が1になるように頂点を置きました。その頂点を `p` とします。`p` は、中心から外を向く長さ1の矢印としても使えます。
+
+<Viz id="mesh-steps" props={{ diagram: geodesicOverviewSteps }} caption="三角形を分けて、できた点を中心から距離1にそろえた球を振り返ります。" />
+
+今回は、ノイズに `Displacement` を掛けた値を `h` とします。半径 `R` は `1 + h` です。位置 `p` の三つの成分を `R` 倍すると、同じ方向のまま中心からの距離を変えられます。
+
+<Viz id="surface-space" props={{ kind: 'radial' }} caption="位置 (0.6, 0.8, 0) を、中心と結んだ線に沿って半径1.25へ動かします。" />
+
+例えば `p = (0.6, 0.8, 0)` で `h = 0.25` なら、位置は `(0.75, 1, 0)` です。`h = −0.25` なら、同じ線の内側の `(0.45, 0.60, 0)` に移ります。ノイズを読む場所はどちらも元の `p` です。移動先でまた読み直すと、最初とは違う模様を拾います。
+
+<ConceptDiagram diagram={flow('ジョブは同じ場所で値と傾きを読み、形に合わせて値を使います。', [
+  [['変形前の頂点', '平面の点、または中心から距離1の点']],
+  [['ノイズを読む', '変位を掛けた値 h と三方向の傾き']],
+  [['平面の位置', 'Y に h を入れる'], ['球の位置', '位置の全成分に 1 + h を掛ける']],
+])} />
+
+`SurfaceJob` は `IsPlane` に対応する値を受け取ります。ノイズを読むところまでは共通です。値を取り出してから、平面の計算と球の計算を分けます。球では上下に加えて横にもふくらむので、描画に使う[境界](/unity/procedural-meshes/01-creating-a-mesh/)に X・Y・Z 全方向の余裕を持たせます。
+
+## 起伏を色で見る
+
+第1回のシェーダーは、元の平面からの高さを色にしました。球のてっぺんは、起伏がゼロでも Y が1です。そこで球では、`length(positionOS) - 1` で、中心からの距離が元の半径よりどれだけ増減したかを求めます。
+
+<ConceptDiagram diagram={{
+  ...flow('変形後の頂点から、色へ渡す増減分だけを取り出します。', [
+    [['平面の頂点', 'Y = 0.25'], ['球の頂点', '(0.75, 1, 0)']],
+    [['平面は Y を読む', '0.25'], ['球は中心からの距離を測る', '1.25 − 1 = 0.25']],
+    [['同じ変位色', '高さ0.25でも、半径の増加0.25でも同じ色を選ぶ']],
+  ]),
+  edges: [['r0-0', 'r1-0'], ['r0-1', 'r1-1'], ['r1-0', 'r2-0'], ['r1-1', 'r2-0']],
+}} />
+
+`ProceduralSurface` は各描画部品に `_IsPlane` を渡します。同じマテリアルを二つの物体で使っても、片方は Y、もう片方は半径の増減を読めます。写真では、球の横や下にも明るい山と赤い谷が現れます。
+
+![球の半径の増減で色を変えた表示。球の上側と下側の両方に、明るいふくらみと赤いへこみがあります。](../../../../assets/unity/pseudorandom-surfaces/05-spherical-elevation/radius-colors.png)
+
+## 接線を斜面に合わせる
+
+位置だけ動かしたときの球を見てみます。外形には起伏がありますが、法線は中心からまっすぐ外を向いたままです。法線が斜面に合っていないので、明るさに小さな山や谷の向きが表れません。
+
+![位置だけを変形した球。輪郭はでこぼこしていますが、金色の法線は元の球と同じ半径方向を向いています。](../../../../assets/unity/pseudorandom-surfaces/05-spherical-elevation/radial-normals.png)
+
+まず接線を考えます。[メッシュに画像を貼ったとき](/unity/procedural-meshes/01-creating-a-mesh/)の接線 `t` は、面に沿って画像の右へ進む矢印でした。平らな道を X へ1進む間に高さが0.3増えるなら、接線は `(1, 0.3, 0)` の向きです。球でも、その場所で増えた高さを外向きの矢印 `p` に足します。
+
+前の回と同じく、場所を回転・拡大してノイズを読む場合は、傾きも元の向きと縮尺に戻します。球の方向を表す `p` と、模様を読むために変換した座標は、ここでも別々に持ちます。
+
+<Viz id="noise-space" props={{ kind: 'domain' }} caption="形の座標と模様を読む座標を振り返ります。球でも、頂点そのものを回す操作と、模様だけを回す操作を分けます。" />
+
+元の球と変形後の球では、中心を同じ角度だけ回ったときに進む距離が異なります。半径1.25なら、同じ角度で進む距離も1.25倍です。同じ高さの差を長い距離で割るので、傾きも `1.25` で割ります。
+
+<ConceptDiagram diagram={flow('半径1.25の点で、画像の右へ進む接線を計算します。', [
+  [['半径で傾きを割る', '(0.375, 0.75, 0.5) ÷ 1.25 = (0.3, 0.6, 0.4)']],
+  [['接線の方向の傾きを内積で読む', '(1, 0, 0) と (0.3, 0.6, 0.4) → 0.3']],
+  [['外向き p の0.3倍を足す', '(1, 0, 0) + 0.3 × (0, 1, 0) = (1, 0.3, 0)']],
+  [['長さを1にする', 'およそ (0.958, 0.287, 0)']],
+])} />
+
+## もう一本の接線を立てる
+
+机の上に鉛筆を一本寝かせます。鉛筆一本では、机が鉛筆の周りにどれだけ傾いているかは分かりません。横向きにもう一本寝かせると、二本の向きで面が決まります。画像の右を指す接線と組になるもう一本を、**従接線**（bitangent）と呼びます。
+
+この例では、変形前の接線が X 方向、法線が Y 方向です。接線と法線の[外積](/unity/procedural-meshes/03-modified-grid/)を取ると、もう一本は Z 方向を向きます。その方向の傾きは0.4です。接線と同じ手順で外向きに0.4を足すと `(0, 0.4, 1)` になります。
+
+<Viz id="surface-space" props={{ kind: 'tangent' }} caption="接線 t と従接線 b のそれぞれに外向きの増え方を足し、変形後の面に沿わせます。" />
+
+今度は直した二本から法線を作ります。`b′ × t′` を計算すると `(-0.3, 1, -0.4)` です。これを長さ1にすると、斜面から垂直に立つ向きになります。この考え方は、球のどこでも使えます。
+
+![立方体から作った球の斜面。青い接線は斜面に沿い、金色の法線は斜面から離れる向きに伸びています。](../../../../assets/unity/pseudorandom-surfaces/05-spherical-elevation/cube-tangents.png)
+
+## 傾きを接平面へ写す
+
+正二十面体から作った球には、画像の右を示す接線が入っていません。それでも、面に垂直な向きは決められます。球に厚紙をそっと当てると、触れた点を通り、中心からの矢印と直角になる平らな面ができます。これを **接平面**（tangent plane）と呼びます。
+
+球の上端 `p = (0, 1, 0)` では、厚紙は X・Z 方向に広がっています。半径で割った傾き `d = (0.3, 0.6, 0.4)` のうち、厚紙を突き抜ける方向は Y の0.6です。この分 `(0, 0.6, 0)` を取り除くと、面に沿う傾き `(0.3, 0, 0.4)` が残ります。矢印を面の上へ写すことを、ここでは投影と呼びます。
+
+<Viz id="surface-space" props={{ kind: 'projection' }} caption="傾きの外向きの分を取り除き、残りを元の法線から引いて、新しい法線を作ります。" />
+
+上端以外では、外向きの分は Y 成分だけでは分かりません。内積 `dot(p, d)` を使うと、傾きが外向きへどれだけ伸びているかを一つの数で受け取れます。これに `p` を掛ければ、取り除く矢印が作れます。
+
+<ConceptDiagram diagram={flow('外向きの分だけを外すと、元の接線がなくても新しい法線が求まります。', [
+  [['半径で割った傾き', 'd = (0.3, 0.6, 0.4)、p = (0, 1, 0)']],
+  [['外向きの部分', 'dot(p, d) × p = 0.6 × p = (0, 0.6, 0)']],
+  [['接平面に残る部分', 'd − dot(p, d) × p = (0.3, 0, 0.4)']],
+  [['元の法線から引く', 'p − (0.3, 0, 0.4) = (−0.3, 1, −0.4)']],
+  [['長さを1にそろえる', 'およそ (−0.268, 0.894, −0.358)']],
+])} />
+
+斜面が上がる側から法線を遠ざけるため、面に沿う分を引きます。前の単元で二本の矢印から求めた値と同じです。完成版ではこの方法で先に法線を作り、接線を持つ頂点だけ接線も直します。四つずつノイズを読んでも、最後に頂点が一〜三個残る場合はその頂点まで書き込みます。
+
+## Unity で確かめる
+
+1. Unity 6000.6.10f1 の Universal 3D シーンに空の GameObject を置き、この回の `Scripts/ProceduralSurface.cs` を付けます。`Mesh Filter` と `Mesh Renderer` が追加されます。
+2. `Shape` を `Geo Icosphere`、`Resolution` を `32` にします。`Type` は `Simplex`、`Dimensions` は `3`、`Noise Settings` の `Frequency` は `3`、`Displacement` は `0.35` にします。`Recalculate Normals` と `Recalculate Tangents` はオフにし、式から求めた向きで描きます。
+3. `Mesh Renderer` へ URP/Lit のマテリアルを割り当てます。カメラを球の斜め前、Directional Light をカメラより高く置き、再生します。`Displacement` を0にすると球に戻り、増やすと輪郭と陰影の両方が変わります。
+4. 同じ物体に `CSharpLearn/PseudorandomSurfaces/SphericalElevation/Displacement` を選んだマテリアルを使い、明るい山と赤い谷を観察します。次に `Shape` を `Shared Square Grid` に変えると、同じマテリアルで平面の高さを表示できます。
+
+:::note[Unity 6 での変更]
+`Mesh.MeshData` と Jobs は Procedural Meshes の Unity 6 版から、ノイズのハッシュ・補間と微分は第4回から引き継ぎます。Burst 2.0.0、Collections 6.6.0、Mathematics 1.4.0、URP 17.6.0 を使います。ノイズは `float4` の四点組で読み、端数の頂点まで処理します。
+
+原文の Shader Graph とマテリアル複製は、URP 用シェーダーと `MaterialPropertyBlock` に替えます。これで同じマテリアルを使っても、描画部品ごとに `_IsPlane` を渡せます。操作は Inspector の値で行います。
+
+原文の接線の最終掲載例では Y 成分だけを代入しています。完成版は三成分すべてに外向きの変化を足し、立方体由来の球が元から持つ接線の Y 成分も反映します。半径がちょうど0で面が中心へつぶれる場合は、傾きを0で割る代わりに分母1で計算します。その点の法線は描画用の値です。
+:::
+
+## 完成版コード
+
+`unity/Assets/PseudorandomSurfaces/05-spherical-elevation/` の中だけで、この回のメッシュとノイズの計算がそろいます。`SurfaceJob.cs` で頂点の位置・法線・接線を更新し、`ProceduralSurface.cs` がメッシュ生成と描画をつなぎます。
+
+<details>
+<summary>この回の完成版ファイルをすべて見る</summary>
+
+<details>
+<summary>Scripts/MathExtensions.cs</summary>
+<Code code={source0} lang="csharp" title="Scripts/MathExtensions.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/CubeSphere.cs</summary>
+<Code code={source1} lang="csharp" title="Scripts/Meshes/CubeSphere.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/FlatHexagonGrid.cs</summary>
+<Code code={source2} lang="csharp" title="Scripts/Meshes/FlatHexagonGrid.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/GeoIcosphere.cs</summary>
+<Code code={source3} lang="csharp" title="Scripts/Meshes/GeoIcosphere.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/GeoOctasphere.cs</summary>
+<Code code={source4} lang="csharp" title="Scripts/Meshes/GeoOctasphere.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/IMeshGenerator.cs</summary>
+<Code code={source5} lang="csharp" title="Scripts/Meshes/IMeshGenerator.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/IMeshStreams.cs</summary>
+<Code code={source6} lang="csharp" title="Scripts/Meshes/IMeshStreams.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/Icosphere.cs</summary>
+<Code code={source7} lang="csharp" title="Scripts/Meshes/Icosphere.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/MeshJob.cs</summary>
+<Code code={source8} lang="csharp" title="Scripts/Meshes/MeshJob.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/Octasphere.cs</summary>
+<Code code={source9} lang="csharp" title="Scripts/Meshes/Octasphere.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/PointyHexagonGrid.cs</summary>
+<Code code={source10} lang="csharp" title="Scripts/Meshes/PointyHexagonGrid.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/SharedCubeSphere.cs</summary>
+<Code code={source11} lang="csharp" title="Scripts/Meshes/SharedCubeSphere.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/SharedSquareGrid.cs</summary>
+<Code code={source12} lang="csharp" title="Scripts/Meshes/SharedSquareGrid.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/SharedTriangleGrid.cs</summary>
+<Code code={source13} lang="csharp" title="Scripts/Meshes/SharedTriangleGrid.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/SingleStream.cs</summary>
+<Code code={source14} lang="csharp" title="Scripts/Meshes/SingleStream.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/SquareGrid.cs</summary>
+<Code code={source15} lang="csharp" title="Scripts/Meshes/SquareGrid.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/UVSphere.cs</summary>
+<Code code={source16} lang="csharp" title="Scripts/Meshes/UVSphere.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/Vertex.cs</summary>
+<Code code={source17} lang="csharp" title="Scripts/Meshes/Vertex.cs" />
+</details>
+
+<details>
+<summary>Scripts/Noise.Gradient.cs</summary>
+<Code code={source18} lang="csharp" title="Scripts/Noise.Gradient.cs" />
+</details>
+
+<details>
+<summary>Scripts/Noise.Lattice.cs</summary>
+<Code code={source19} lang="csharp" title="Scripts/Noise.Lattice.cs" />
+</details>
+
+<details>
+<summary>Scripts/Noise.Sample4.cs</summary>
+<Code code={source20} lang="csharp" title="Scripts/Noise.Sample4.cs" />
+</details>
+
+<details>
+<summary>Scripts/Noise.Simplex.cs</summary>
+<Code code={source21} lang="csharp" title="Scripts/Noise.Simplex.cs" />
+</details>
+
+<details>
+<summary>Scripts/Noise.Voronoi.Distance.cs</summary>
+<Code code={source22} lang="csharp" title="Scripts/Noise.Voronoi.Distance.cs" />
+</details>
+
+<details>
+<summary>Scripts/Noise.Voronoi.Function.cs</summary>
+<Code code={source23} lang="csharp" title="Scripts/Noise.Voronoi.Function.cs" />
+</details>
+
+<details>
+<summary>Scripts/Noise.Voronoi.cs</summary>
+<Code code={source24} lang="csharp" title="Scripts/Noise.Voronoi.cs" />
+</details>
+
+<details>
+<summary>Scripts/Noise.cs</summary>
+<Code code={source25} lang="csharp" title="Scripts/Noise.cs" />
+</details>
+
+<details>
+<summary>Scripts/ProceduralSurface.cs</summary>
+<Code code={source26} lang="csharp" title="Scripts/ProceduralSurface.cs" />
+</details>
+
+<details>
+<summary>Scripts/SmallXXHash.cs</summary>
+<Code code={source27} lang="csharp" title="Scripts/SmallXXHash.cs" />
+</details>
+
+<details>
+<summary>Scripts/SpaceTRS.cs</summary>
+<Code code={source28} lang="csharp" title="Scripts/SpaceTRS.cs" />
+</details>
+
+<details>
+<summary>Scripts/SurfaceJob.cs</summary>
+<Code code={source29} lang="csharp" title="Scripts/SurfaceJob.cs" />
+</details>
+
+<details>
+<summary>Shaders/Displacement.shader</summary>
+<Code code={source30} lang="hlsl" title="Shaders/Displacement.shader" />
+</details>
+
+</details>
+
+## 確認してみよう（課題）
+
+### 課題1　元の球の内側へ動かす
+
+元の頂点が `(0.6, 0.8, 0)` で、ノイズに変位を掛けた値が `−0.5` です。半径と新しい位置を求めます。
+
+<details>
+<summary>ヒントと解答例</summary>
+半径は `1 − 0.5 = 0.5` です。全成分を0.5倍すると `(0.3, 0.4, 0)` です。中心から見た方向は同じです。
+</details>
+
+### 課題2　外向きだけの傾きで法線を作る
+
+`p = (0, 1, 0)` で、半径で割った傾きが `(0, 0.6, 0)` です。接平面に残る傾きと新しい法線を、図と同じ順に求めます。
+
+<details>
+<summary>ヒントと解答例</summary>
+外向きの分は `(0, 0.6, 0)` です。全部が外向きなので、面に沿う傾きは `(0, 0, 0)` になります。元の法線から引いても `(0, 1, 0)` のままです。
+</details>
+
+### 課題3　球と平面を同じマテリアルで描く
+
+手順4で試した物体を複製し、片方だけ `Shape` を `Geo Icosphere` にします。カメラに二つが入るように離し、両方の `Displacement` を0にします。両者の表面の色から、何を読んでいるか説明します。
+
+<details>
+<summary>ヒントと解答例</summary>
+平面の Y と、球の半径から1を引いた値はどちらもおよそ0です。物体の形が違っても、どちらも境目の色になります。
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-pseudorandom-surfaces-05-quiz" questions={[
+  { q: '単位球で変位が0.25なら、中心からの距離は？', choices: ['0.25', '1.25', '1.0'], answer: 1, explain: '元の距離1に0.25を足します。0.25は増えた分で、1.0は増える前の距離です。' },
+  { q: '半径が大きい所で傾きを半径で割る理由は？', choices: ['同じ角度を回っても進む距離が長い', '頂点の数が増える', '光が強くなる'], answer: 0, explain: '傾きは距離あたりの高さの差です。頂点数やライトの強さで割るわけではありません。' },
+  { q: '接平面に沿う傾きを取り出すには？', choices: ['外向きの分だけ残す', 'どの点でも Y をゼロにする', 'その点の外向きの分を引く'], answer: 2, explain: '外向きは頂点ごとに異なります。その方向の分を引くと、面に沿う分が残ります。' },
+  { q: '画像の右を示す接線がない球で、法線は作れる？', choices: ['作れる。元の法線と面に沿う傾きを使う', '位置だけ動かせる', 'Y 方向なら作れる'], answer: 0, explain: '接平面に写した傾きを元の法線から引くので、画像用の接線は不要です。法線は斜面ごとに求まります。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 球の頂点を `1 + h` 倍し、中心と結んだ線に沿って動かしました。
+- 接線の方向の傾きを求め、球の外向きに足しました。
+- 接平面に写した傾きから、接線を持たない球でも法線を作りました。
+</Summary>
+
+[次の回](/unity/pseudorandom-surfaces/06-surface-flow/)では、この傾きを使って粒子を面に沿って動かします。

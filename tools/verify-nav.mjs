@@ -20,6 +20,7 @@ const pseudorandomNoiseSlugs = [
 ];
 const pseudorandomSurfaceSlugs = [
   '01-surface-elevation', '02-simplex-derivatives', '03-perlin-derivatives', '04-voronoi-derivatives',
+  '05-spherical-elevation', '06-surface-flow',
 ];
 const finalMeshSlugs = proceduralMeshSlugs.slice(-2);
 let passed = 0;
@@ -388,6 +389,10 @@ async function checkPseudorandomSurfacesLessons(browser, site, width, theme) {
   try {
     await check(`${width}px ${theme} Unity overview includes all ${pseudorandomSurfaceSlugs.length} surface lessons`, async () => {
       await page.goto(`${site.url}unity/`);
+      assert.equal(await page.locator('html').getAttribute('data-theme'), theme);
+      const overviewImages = await page.locator('main .sl-markdown-content img').evaluateAll(async (items) =>
+        Promise.all(items.map(async (image) => { image.loading = 'eager'; await image.decode(); return image.alt.trim(); })));
+      assert.ok(overviewImages.length > 0 && overviewImages.every(Boolean));
       const card = page.locator('[data-map-lesson="unity/pseudorandom-surfaces"]');
       assert.deepEqual(JSON.parse(await card.getAttribute('data-map-members') ?? 'null'),
         pseudorandomSurfaceSlugs.map((slug) => `unity/pseudorandom-surfaces/${slug}`));
@@ -398,6 +403,19 @@ async function checkPseudorandomSurfacesLessons(browser, site, width, theme) {
       await preview.scrollIntoViewIfNeeded();
       assert.match(await preview.evaluate(async (image) => { await image.decode(); return image.alt; }), /起伏/);
       await noOverflow(page, 'Unity overview with surface series');
+      for (const diagram of await page.locator('main cs-learn-viz').all()) {
+        await diagram.scrollIntoViewIfNeeded();
+        await diagram.locator('.viz-stage svg, .viz-stage canvas, .viz-stage .step-diagram').first().waitFor({ state: 'visible' });
+        const next = diagram.getByRole('button', { name: '次の段階へ', exact: true });
+        if (await next.count() && await next.isEnabled()) {
+          const note = diagram.locator('.viz-note');
+          const before = await note.innerText();
+          await next.press('Enter');
+          assert.notEqual(await note.innerText(), before);
+          await diagram.getByRole('button', { name: '最初から', exact: true }).click();
+        }
+      }
+      await screenshot(page, `${width}-${theme}-unity-overview`);
       await card.evaluate((entry) => {
         const completed = Object.fromEntries(JSON.parse(entry.dataset.mapMembers).map((id) => [id, true]));
         localStorage.setItem('cslearn:v1', JSON.stringify({ modules: completed }));

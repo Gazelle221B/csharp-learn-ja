@@ -197,6 +197,8 @@ export const knowledgeMap = [
       { id: 'simplex-derivatives', label: '角の影響から傾きも求める', term: 'シンプレックスノイズの微分と法線', pages: ['unity/pseudorandom-surfaces/02-simplex-derivatives'] },
       { id: 'perlin-derivatives', label: '補間の式から傾きを求める', term: '値ノイズとパーリンノイズの微分', pages: ['unity/pseudorandom-surfaces/03-perlin-derivatives'] },
       { id: 'voronoi-derivatives', label: '近い点までの距離から傾きを求める', term: 'ボロノイノイズの微分と境目', pages: ['unity/pseudorandom-surfaces/04-voronoi-derivatives'] },
+      { id: 'spherical-elevation', label: '球に起伏と面の向きを付ける', term: '半径の変位と接平面への写し方', pages: ['unity/pseudorandom-surfaces/05-spherical-elevation'] },
+      { id: 'surface-flow', label: '起伏のある面に沿って粒子を流す', term: '粒子システムと傾きから作る流れ', pages: ['unity/pseudorandom-surfaces/06-surface-flow'] },
     ],
   },
   {

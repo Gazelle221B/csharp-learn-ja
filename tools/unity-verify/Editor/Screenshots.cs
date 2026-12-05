@@ -111,7 +111,8 @@ namespace UnityVerify
                 .Concat(ScreenshotProceduralMeshes.PlanSpheres())
                 .Concat(ScreenshotProceduralMeshes.PlanGeodesicSpheres())
                 .Concat(ScreenshotPseudorandomNoise.Plan())
-                .Concat(ScreenshotPseudorandomSurfaces.Plan());
+                .Concat(ScreenshotPseudorandomSurfaces.Plan())
+                .Concat(ScreenshotSphericalSurfaceFlow.Plan());
             var selectedSeries = Environment.GetEnvironmentVariable("UNITY_LESSON_SHOTS_SERIES");
             if (!string.IsNullOrEmpty(selectedSeries))
                 shots = shots.Where(shot => shot.Path.StartsWith(selectedSeries + "/", StringComparison.Ordinal));
