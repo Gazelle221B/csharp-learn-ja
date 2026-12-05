@@ -17,7 +17,7 @@ export const asyncDiagrams = {
     rows: [
       [{ id: 'serial', label: '一つずつ待つ', detail: 'A を呼ぶ' }, { id: 'both', label: '先に両方を始める', detail: 'A と B を呼ぶ' }],
       [{ id: 'waitA', label: '最初の待ち', detail: 'A: 20 ms' }, { id: 'waitBoth', label: '重なる待ち', detail: 'A: 20 ms\nB: 20 ms' }],
-      [{ id: 'startB', label: 'A の後で B を呼ぶ', detail: 'Aのデータを受け取る' }, { id: 'all', label: 'WhenAll', detail: '両方の完了を待つ' }],
+      [{ id: 'startB', label: 'A の後で B を呼ぶ', detail: 'Aのデータを受け取る' }, { id: 'all', label: 'まとめて待つ', detail: 'WhenAll で\n両方の完了を待つ' }],
       [{ id: 'waitB', label: '次の待ち', detail: 'B: 20 ms' }, { id: 'doneBoth', label: '結果がそろう', detail: 'Aのデータ\nBのデータ', tone: 'success' }],
       [{ id: 'doneSerial', label: '結果がそろう', detail: 'Aのデータ\nBのデータ', tone: 'success' }],
     ],
