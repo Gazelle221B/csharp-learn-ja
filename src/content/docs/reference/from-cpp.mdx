@@ -19,11 +19,16 @@ references:
   - title: 'Microsoft Learn: 安全でないコードとポインター型'
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/unsafe-code
 ---
+import { Viz } from '../../../components';
+import { cppFileLifetime } from '../../../data/reference-comparisons';
+
 
 C++ で使っている書き方から、同じ目的の C# を探す表です。
 対象は C# 14 / .NET 10 です。
 コードは形を見比べるための断片で、`scores` は整数の一覧です。
 定義や前後の処理は「学ぶページ」で確認できます。
+
+<Viz id="step-diagram" props={cppFileLifetime} caption="同じ範囲の終わりでも、C# は using でファイルを閉じる時刻を決めます。" />
 
 ## 値・文字列・条件
 

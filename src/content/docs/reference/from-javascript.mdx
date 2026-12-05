@@ -21,9 +21,14 @@ references:
   - title: 'Microsoft Learn — 名前空間による型の整理'
     url: https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/namespaces/overview
 ---
+import { Viz } from '../../../components';
+import { javascriptEquality } from '../../../data/reference-comparisons';
+
 
 左側の JavaScript / TypeScript から、C# 14 / .NET 10 の書き方を探せます。型を書く例では、左側を TypeScript で示します。
 表のコードは書き方を比べる断片です。`text` は文字列、`items` は整数の配列またはリスト、`count` は整数として読みます。
+
+<Viz id="step-diagram" props={javascriptEquality} caption="文字列と数値を比べるとき、変換して進む道と実行前に止まる道をたどります。" />
 
 ## 値と文字列
 

@@ -9,7 +9,7 @@ const processors = Object.fromEntries(['md', 'mdx'].map((format) => [format,
   createProcessor({ format, remarkPlugins: [remarkFrontmatter] }),
 ]));
 // Components that render a teaching diagram in this site's page body.
-const visualComponents = new Set(['Viz', 'KnowledgeMap', 'PathLessonMap', 'Image', 'Picture']);
+const visualComponents = new Set(['Viz', 'KnowledgeMap', 'PathLessonMap', 'LearningPathMap', 'Image', 'Picture']);
 // Attribute that must be non-empty for the element to draw anything.
 const requiredAttribute = { Viz: 'id', Image: 'src', Picture: 'src', img: 'src' };
 const svgShapes = new Set(['path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'text', 'image', 'use']);

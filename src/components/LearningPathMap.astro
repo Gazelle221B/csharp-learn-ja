@@ -1,0 +1,82 @@
+---
+import { getCollection } from 'astro:content';
+import { paths } from '../lib/paths.mjs';
+import { pageHref } from '../lib/page-href';
+import PathProgress from './PathProgress.astro';
+
+const available = new Set((await getCollection('docs', ({ data }) =>
+  !data.draft || import.meta.env.DEV
+)).map(({ id }) => id));
+const next = new Set(['advanced', 'unity']);
+const groups = [
+  { label: '短い単元で順に学ぶ', series: paths.filter(({ slug }) => slug !== 'course' && !next.has(slug)), ordered: true },
+  { label: '週ごとの講義から始める', series: paths.filter(({ slug }) => slug === 'course'), ordered: false },
+  { label: '基礎を身に付けたあとに選ぶ', series: paths.filter(({ slug }) => next.has(slug)), ordered: false },
+];
+---
+<figure class="path-map" data-path-map aria-label="C# の学び方と読む順番の地図">
+  {groups.map(({ label, series, ordered }) => {
+    const List = ordered ? 'ol' : 'ul';
+    return (
+      <div class="path-map-group">
+        <p class="path-map-label">{label}</p>
+        <List class:list={['path-grid', { 'path-route': ordered }]} role="list" aria-label={label}>
+          {series.map(({ slug, title, description }, index) => (
+            <li class="path-card" style={ordered ? { '--route-row': Math.floor(index / 2) + 1 } : undefined}>
+              <h3>{ordered && <span class="path-step">{index + 1}.</span>} {title}</h3>
+              <p>{description}</p>
+              <PathProgress path={slug} />
+              {available.has(slug) ? (
+                <a class="path-link" href={pageHref(slug)} aria-label={`${title}を開く`}>
+                  {slug === 'course' ? 'コースを開く' : '学習パスを開く'} <span aria-hidden="true">→</span>
+                </a>
+              ) : (
+                <span class="path-pending">準備中</span>
+              )}
+              {ordered && index + 1 < series.length && (
+                <svg class="path-arrow" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+                  <path d="M10 2v15m-5-5 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              )}
+            </li>
+          ))}
+        </List>
+      </div>
+    );
+  })}
+  <figcaption>矢印は短い単元で学ぶときの読む順番です。各枠で進み具合が分かります。</figcaption>
+</figure>
+
+<style>
+  .path-map {
+    container-type: inline-size;
+    margin-inline: 0;
+    min-inline-size: 0;
+  }
+
+  .path-map-group { margin-block: 1.25rem; }
+  .path-map-label { margin-block-end: .5rem; font-weight: 700; }
+  .path-map .path-grid { margin-block-start: 0; padding: 0; list-style: none; }
+  .path-map .path-route { grid-template-columns: minmax(0, 1fr); gap: 1.75rem 2rem; }
+  .path-map .path-card { position: relative; gap: .55rem; padding: clamp(.75rem, 2vw, 1.25rem); }
+  .path-map .path-card > :global(*) { margin-block: 0; }
+  .path-map .path-card h3 { font-size: 1.125rem; line-height: 1.45; }
+  .path-map .path-link { min-inline-size: 44px; align-self: start; }
+  .path-step { color: var(--sl-color-accent-high); }
+  .path-arrow {
+    position: absolute;
+    inset-block-start: calc(100% + 4px);
+    inset-inline-start: calc(50% - 10px);
+    color: var(--sl-color-accent);
+  }
+  figcaption { font-size: .875rem; }
+
+  @container (min-width: 34rem) {
+    .path-map .path-route { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .path-route .path-card { grid-row: var(--route-row); grid-column: 1; }
+    .path-route .path-card:is(:nth-child(4n + 2), :nth-child(4n + 3)) { grid-column: 2; }
+    .path-card:nth-child(odd) .path-arrow { inset-block-start: calc(50% - 10px); }
+    .path-card:nth-child(4n + 1) .path-arrow { inset-inline-start: calc(100% + 7px); transform: rotate(-90deg); }
+    .path-card:nth-child(4n + 3) .path-arrow { inset-inline-start: -26px; transform: rotate(90deg); }
+  }
+</style>
