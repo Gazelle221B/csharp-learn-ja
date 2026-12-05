@@ -172,3 +172,7 @@
 | [正方形の格子を作る](../src/content/docs/unity/procedural-meshes/02-square-grid.mdx) | メッシュ生成の仕事を分ける、ジョブで正方形を並べる、分割数と頂点数、頂点データの並びを切り替える |
 | [格子の並べ方を変える](../src/content/docs/unity/procedural-meshes/03-modified-grid.mdx) | マスの間で頂点を共有する、GPU で波の高さを変える、傾きに合わせて法線と接線を変える |
 | [三角形の格子を作る](../src/content/docs/unity/procedural-meshes/04-triangle-grid.mdx) | 行をずらして正三角形を並べる、三角形の対角線を交互に切り替える、上が尖った六角形と横が尖った六角形を並べる、格子の形に合わせて UV と境界を求める |
+| [格子を巻いて球を作る](../src/content/docs/unity/procedural-meshes/05-uv-sphere.mdx) | UV 球の輪と極、模様の継ぎ目、sincos、緯度経度の画像、キューブマップ |
+| [立方体から球を作る](../src/content/docs/unity/procedural-meshes/06-cube-sphere.mdx) | 面の起点と二つの向き、立方体球、正規化と補正式、各マスの辺から求める法線と接線 |
+| [面の間で頂点を共用する球を作る](../src/content/docs/unity/procedural-meshes/07-seamless-cube-sphere.mdx) | 位置だけのストリーム、面をまたぐ頂点の共用、三角形と頂点の並べ替え |
+| [八面体から球を作る](../src/content/docs/unity/procedural-meshes/08-octasphere.mdx) | 八面体の四組のひし形と折れ目、位置から戻す角度、UV と接線 |

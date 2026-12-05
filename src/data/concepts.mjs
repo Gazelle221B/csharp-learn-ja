@@ -83,6 +83,10 @@ const unity = {
   squareGrid: 'unity/procedural-meshes/02-square-grid',
   modifiedGrid: 'unity/procedural-meshes/03-modified-grid',
   triangleGrid: 'unity/procedural-meshes/04-triangle-grid',
+  uvSphere: 'unity/procedural-meshes/05-uv-sphere',
+  cubeSphere: 'unity/procedural-meshes/06-cube-sphere',
+  seamlessCubeSphere: 'unity/procedural-meshes/07-seamless-cube-sphere',
+  octasphere: 'unity/procedural-meshes/08-octasphere',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -398,4 +402,17 @@ export const concepts = [
   concept('unity-ripple-normal', '波の傾きから法線と接線を求める', { unity: unity.modifiedGrid }, ['cross'], [], ['偏微分', '外積']),
   concept('unity-triangle-grid', '行をずらして正三角形を並べる', { unity: unity.triangleGrid }, ['z & 1'], [/\bSharedTriangleGrid\b/], ['正三角形の格子']),
   concept('unity-hexagon-grid', '中心に六枚集めて六角形を作る', { unity: unity.triangleGrid }, [], [/\b(?:PointyHexagonGrid|FlatHexagonGrid)\b/], ['六角形の格子']),
+  concept('unity-uv-sphere', '格子を巻いて UV 球を作る', { unity: unity.uvSphere }, [], [/\bUVSphere\b/], ['UV 球']),
+  concept('unity-sphere-poles', '球の極で三角形と模様をそろえる', { unity: unity.uvSphere }, [], [], ['球の極', '南極', '北極']),
+  concept('unity-sphere-seam', '模様の継ぎ目に同じ位置の点を置く', { unity: unity.uvSphere }, ['ExecuteSeam'], [/\bExecuteSeam\b/], ['模様の継ぎ目']),
+  concept('unity-sine-cosine', '一つの角度の正弦と余弦を同時に求める', { unity: unity.uvSphere }, ['sincos'], [/\bsincos\s*\(/]),
+  concept('unity-lat-lon-map', '球に緯度経度の画像を貼る', { unity: unity.uvSphere }, [], [/\bLatLonMap\b/], ['緯度経度の画像']),
+  concept('unity-cube-map', '箱の六面から方向で色を読む', { unity: unity.uvSphere }, [], [/\bSAMPLE_TEXTURECUBE\b/], ['キューブマップ']),
+  concept('unity-cube-sphere', '立方体の六面から球を作る', { unity: unity.cubeSphere }, [], [/\bCubeSphere\b/], ['立方体球']),
+  concept('unity-cube-equally-spaced', '球の上で点が集まりにくくする補正式', { unity: unity.cubeSphere }, []),
+  concept('unity-position-stream', '頂点には位置だけをしまう', { unity: unity.seamlessCubeSphere }, ['PositionStream'], [/\bPositionStream\b/]),
+  concept('unity-sphere-share-faces', '立方体の面をまたいで頂点を共用する', { unity: unity.seamlessCubeSphere }, ['seamStep'], [/\bSharedCubeSphere\b/]),
+  concept('unity-mesh-optimization', 'メッシュの頂点と三角形を並べ替える', { unity: unity.seamlessCubeSphere }, ['OptimizeIndexBuffers', 'OptimizeReorderVertexBuffer'], [/\bOptimize(?:IndexBuffers|ReorderVertexBuffer)\b/]),
+  concept('unity-octasphere', '八面体の四組の面から球を作る', { unity: unity.octasphere }, [], [/\bOctasphere\b/], ['八面体球']),
+  concept('unity-sphere-inverse-angles', '球の位置から横と縦の角度を戻す', { unity: unity.octasphere }, ['asin', 'atan2'], [/\b(?:asin|atan2)\s*\(/]),
 ];

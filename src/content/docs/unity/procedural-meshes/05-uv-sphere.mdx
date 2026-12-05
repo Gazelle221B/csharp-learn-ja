@@ -1,0 +1,211 @@
+---
+title: 格子を巻いて球を作る
+description: 正方形の格子を巻き、極を閉じて、地図のように模様を貼れる球を作ります。
+tldr:
+  - "🎯 四角い格子から模様つきの球を作れる!"
+  - "💡 横は一周、縦は半周の角度にする"
+  - "⚠️ 継ぎ目では同じ場所に二つの番号を置く"
+sidebar:
+  order: 8
+module:
+  minutes: 70
+  level: 中級
+  objectives:
+    - 格子の行と列から球の上の点を求められる
+    - 極で不要な三角形を省き、模様の向きを整えられる
+    - 緯度経度の画像と方向で引く画像を比べられる
+  prerequisites:
+    - このシリーズの前の回
+references:
+  - title: "Catlike Coding(原文): UV Sphere"
+    url: https://catlikecoding.com/unity/tutorials/procedural-meshes/uv-sphere/
+  - title: "Unity 6000.6: Mesh.MeshData"
+    url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/Mesh.MeshData.html
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import { uvSphereSteps } from '../../../../viz/unity/sphere-lesson-steps';
+import source0 from '../../../../../unity/Assets/ProceduralMeshes/05-uv-sphere/Scripts/UVSphere.cs?raw';
+import source1 from '../../../../../unity/Assets/ProceduralMeshes/05-uv-sphere/Scripts/ProceduralMesh.cs?raw';
+import source2 from '../../../../../unity/Assets/ProceduralMeshes/05-uv-sphere/Scripts/IMeshGenerator.cs?raw';
+import source3 from '../../../../../unity/Assets/ProceduralMeshes/05-uv-sphere/Scripts/IMeshStreams.cs?raw';
+import source4 from '../../../../../unity/Assets/ProceduralMeshes/05-uv-sphere/Scripts/MeshJob.cs?raw';
+import source5 from '../../../../../unity/Assets/ProceduralMeshes/05-uv-sphere/Scripts/MultiStream.cs?raw';
+import source6 from '../../../../../unity/Assets/ProceduralMeshes/05-uv-sphere/Scripts/SingleStream.cs?raw';
+import source7 from '../../../../../unity/Assets/ProceduralMeshes/05-uv-sphere/Shaders/SphereCubeURP.shader?raw';
+import source8 from '../../../../../unity/Assets/ProceduralMeshes/05-uv-sphere/Scripts/Vertex.cs?raw';
+
+:::note[出典とライセンス]
+このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[UV Sphere](https://catlikecoding.com/unity/tutorials/procedural-meshes/uv-sphere/)」をもとに、日本語で構成した Unity 6 向けの教材です。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードと画像素材は [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点は日本語への翻案、Unity 6 対応、図解・確認問題の追加です。このページも CC BY-NC-SA 4.0 で提供します。
+:::
+
+前の回まで、点の置き場所とつなぎ方を変えて床を作りました。今回は四角い格子のつなぎ方を使い、点の置き場所を曲げて球を作ります。方眼紙を筒にし、上下の端を一つずつつまむところから考えます。
+
+## 格子の横を一周させる
+
+格子を立てて、手前から見えるようにします。左から右へ数える列を U、下から上へ数える段を V とします。まず、U を位置の横幅から一周の中の角度へ置き換えます。列の左端が 0 度、中央が 180 度、右端が 360 度です。
+
+半径 1 の筒では、角度を a とすると X は `sin(a)`、Z は `-cos(a)` です。正面側の (0, 0, −1) から回ります。同じ列なら U は同じなので、上下どの頂点も X と Z を共用できます。V はまだ高さの割合のままです。U を 0 と 1 にしたとき、紙では両端ですが筒では前の同じ点に着きます。
+
+## 輪を上下の端でしぼる
+
+**UV 球**（UV sphere）は、丸い地球を横長の地図にする手順を逆にたどった球です。U の割合は一周の角度、V の割合は南から北までの半周の角度になります。例えば V が 0、0.5、1 のときは、下端、赤道、上端です。
+
+縦の角度を b とすると、輪の半径は `sin(b)`、高さは `-cos(b)` です。b が 90 度なら、輪の半径は 1 で高さは 0 です。b が 0 度なら、輪の半径は 0 で高さは −1 です。筒の X と Z にその輪の半径を掛けると、各列の点が球に乗ります。
+
+半径 1 の球では、中心から頂点までの矢印がそのまま法線です。普通の列の接線は U が増える方向です。筒の輪の向きを横に 90 度回した `(cos(a), 0, sin(a))` を使います。同じ列の点なら高さが変わっても接線は同じです。
+
+<Viz id="mesh-steps" props={{ diagram: uvSphereSteps }} caption="格子を巻いて両端をしぼり、球の位置と模様の座標がどこで分かれるか確かめます。" />
+
+解像度 r は球の 90 度分をいくつに割るかです。一周には 4r、半周には 2r 区間を取ります。解像度 1 でも赤道に四つの位置があり、上下を合わせた六つの位置を八枚の三角形でつなげます。Inspector の Resolution を 1 にして、赤道の四つの角を数えてみましょう。
+
+![解像度1の UV 球。赤道上の四つの角と、上下に集まる八枚の三角形が見えます。](../../../../assets/unity/procedural-meshes/05-uv-sphere/low-resolution.png)
+
+## 極では一枚だけ結ぶ
+
+球の一番下と一番上を**極**（pole）と呼びます。下の輪が一点になると、そこに接する四角には同じ場所の角が二つできます。その二つを含む三角形は面積が 0 です。下端では四角の上側の三角形だけ、上端では下側の三角形だけを登録します。どちらも今の列が持つ極の頂点を使います。
+
+模様の右端へ進んだ列の U をそのまま極に使うと、模様が片側に引っ張られます。極の U を今の列から半列戻し、三角形の底辺の中央にそろえます。接線を求める角度も同じだけ戻します。極の座標は同じでも、隣の三角形では模様の横の位置が変わります。
+
+![極の近くで、球の外へ出る法線と、円周に沿って列の中間を向く接線が見えます。](../../../../assets/unity/procedural-meshes/05-uv-sphere/pole-basis.png)
+
+## 継ぎ目で同じ位置に二つの番号を置く
+
+巻いた紙の左右が出会う線が**継ぎ目**（seam）です。左右はメッシュの上で同じ位置です。一枚の画像を左から右まで巻くには、そこで U = 0 と U = 1 を別の頂点にしまいます。左端の列だけは三角形を持たず、極も他の列が持つので不要です。
+
+完成版は左端の列を `ExecuteSeam`、残りを `ExecuteRegular` で作ります。縦の区間を V と書くと、左端には V − 1 頂点だけあります。左端に接する最初の列は、この短さに合わせて左側の番号までの差を変えます。残りの列では、左の同じ高さまで V + 1 頂点分戻ります。
+
+列と段の角度からは、正弦と余弦の両方を使います。`sincos` は一つの角度からその二つを一緒に求めます。`out` でどの変数にどちらの結果を入れるかを渡します。列の計算は列の先頭で済ませ、段のループでは輪の半径と高さを求めます。
+
+## 球に貼る画像を切り替える
+
+**緯度経度の画像**（lat/lon map）では、地図の横一本が球の輪、縦一本が極から極へ伸びる線です。横長の方眼を貼って上下を眺めると、同じ横幅のマスが極へ近づくほど細くなります。長方形の上端と下端をそれぞれ一点へ集めるためです。
+
+![横長の方眼を貼った UV 球。赤道では幅があるマスが、上下の極に向けて細くなっています。](../../../../assets/unity/procedural-meshes/05-uv-sphere/uv-checker.png)
+
+**キューブマップ**（cubemap）は、箱の六面に一枚ずつ画像を貼ったものです。箱の中心から矢印を伸ばし、当たった面の色を拾います。球の中心から頂点へ向く矢印を使えば、極でも同じ手順で色を拾えます。凹凸を表す画像を使う場合も、各色にしまった矢印を球自身の軸を基準に読み出せます。
+
+1. この回の `ProceduralMesh` をシーンの空の GameObject に追加します。Mesh Filter と Mesh Renderer には形と描き方が入ります。Play に入り、Resolution を 1、次に 8 にします。
+2. URP/Lit の Base Map に原文の [緯度経度のカラー画像](https://catlikecoding.com/unity/tutorials/procedural-meshes/uv-sphere/texturing-a-sphere/latlon-base-map.png) を入れます。[凹凸の画像](https://catlikecoding.com/unity/tutorials/procedural-meshes/uv-sphere/texturing-a-sphere/latlon-normal-map.png) は Texture Type を Normal map にし、Normal Map に入れます。
+3. [箱のカラー画像](https://catlikecoding.com/unity/tutorials/procedural-meshes/uv-sphere/texturing-a-sphere/cube-base-map.png) は Texture Shape を Cube にします。同じ設定で [箱の向きの画像](https://catlikecoding.com/unity/tutorials/procedural-meshes/uv-sphere/texturing-a-sphere/cube-normal-map.png) を読み込み、こちらは Texture Type を Default のままにし、sRGB をオフにします。色として明るさを変換すると、矢印の成分が変わってしまうためです。
+4. 新しい材質に **ProceduralMeshes/UVSphere/Cube Map URP** を選び、Base Cube Map と Object Space Normal Cube Map に二枚を設定します。Use Object Space Normal Map をオンにします。Mesh Renderer の材質を入れ替え、同じ位置から極を見比べます。
+
+![上と同じ視点から、箱の六面の模様を貼った UV 球。方向で色を読む方眼は極をまたぎます。](../../../../assets/unity/procedural-meshes/05-uv-sphere/cube-map.png)
+
+:::note[Unity 6 での変更]
+
+球の位置、極、継ぎ目を作る式と番号の並びは原文に従います。書き込みには Unity 6000.6 の MeshData を使います。Job System は Unity 6000.6 同梱、Burst 2.0.0、Collections 6.6.0、Mathematics 1.4.0 です。緯度経度の画像には URP/Lit を、六面から色と向きを読む原文の Shader Graph には URP 17.6.0 用のシェーダーファイルを使います。Scene ビューの Gizmos でも頂点・法線・接線を観察できます。
+
+:::
+
+## 完成版コード
+
+形を決めるファイルは `UVSphere.cs` です。前の回と同じように、列ごとに書く欄を分けます。MeshData に書く手順と材質のシェーダーも、この回のフォルダーにあります。
+
+<details>
+<summary>UVSphere.cs</summary>
+
+<Code code={source0} lang="csharp" title="Assets/ProceduralMeshes/05-uv-sphere/Scripts/UVSphere.cs" />
+
+</details>
+
+<details>
+<summary>ProceduralMesh.cs</summary>
+
+<Code code={source1} lang="csharp" title="Assets/ProceduralMeshes/05-uv-sphere/Scripts/ProceduralMesh.cs" />
+
+</details>
+
+<details>
+<summary>IMeshGenerator.cs</summary>
+
+<Code code={source2} lang="csharp" title="Assets/ProceduralMeshes/05-uv-sphere/Scripts/IMeshGenerator.cs" />
+
+</details>
+
+<details>
+<summary>IMeshStreams.cs</summary>
+
+<Code code={source3} lang="csharp" title="Assets/ProceduralMeshes/05-uv-sphere/Scripts/IMeshStreams.cs" />
+
+</details>
+
+<details>
+<summary>MeshJob.cs</summary>
+
+<Code code={source4} lang="csharp" title="Assets/ProceduralMeshes/05-uv-sphere/Scripts/MeshJob.cs" />
+
+</details>
+
+<details>
+<summary>MultiStream.cs</summary>
+
+<Code code={source5} lang="csharp" title="Assets/ProceduralMeshes/05-uv-sphere/Scripts/MultiStream.cs" />
+
+</details>
+
+<details>
+<summary>SingleStream.cs</summary>
+
+<Code code={source6} lang="csharp" title="Assets/ProceduralMeshes/05-uv-sphere/Scripts/SingleStream.cs" />
+
+</details>
+
+<details>
+<summary>SphereCubeURP.shader</summary>
+
+<Code code={source7} lang="hlsl" title="Assets/ProceduralMeshes/05-uv-sphere/Shaders/SphereCubeURP.shader" />
+
+</details>
+
+<details>
+<summary>Vertex.cs</summary>
+
+<Code code={source8} lang="csharp" title="Assets/ProceduralMeshes/05-uv-sphere/Scripts/Vertex.cs" />
+
+</details>
+
+## 確認してみよう（課題）
+
+### 課題 1　極の三角形を数える
+
+解像度 2 のとき、南極から一段上までの間に面積のある三角形が何枚あるかを予想します。次に図解と Scene ビューで、隣の列へ進むたびに増える枚数を確かめます。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+一周は 8 区間です。それぞれに底辺が一つあり、極に向かって一枚を作るので 8 枚です。同じ位置にある二つの極を結んだ三角形には面積がなく、番号の一覧にも書きません。
+
+</details>
+
+### 課題 2　切れ目の座標を調べる
+
+左端と右端の赤道で、頂点の位置と U、V を比べます。二つの点の番号を一つにまとめた場合、模様の継ぎ目の三角形で何が起きるか考えます。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+位置はどちらも (0, 0, −1) です。V は 0.5 で、U だけが 0 と 1 に分かれます。片側の U へ統一すると、その三角形の中で画像の横幅のほとんどを横切ってしまいます。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-procedural-meshes-05-quiz" questions={[
+  { q: "球の赤道になる V はどれですか。", choices: ["0", "0.5", "1"], answer: 1, explain: "0 と 1 は極です。途中の 0.5 では輪の半径が最大で高さが 0 になります。" },
+  { q: "極に触れる四角から何枚登録しますか。", choices: ["一枚", "二枚", "三枚"], answer: 0, explain: "角が二つ同じ位置に重なるので、面積を持つ三角形は片方だけです。" },
+  { q: "極の U を半列戻す理由は何ですか。", choices: ["球を小さくするため", "赤道を回すため", "底辺の中央に模様の位置をそろえるため"], answer: 2, explain: "変えるのは画像を読む横位置です。頂点の位置や球の大きさは変えません。" },
+  { q: "キューブマップから色を読む手がかりは何ですか。", choices: ["三角形の番号", "中心から外へ向く矢印", "画像の横幅だけ"], answer: 1, explain: "矢印が向く先の面とその面の位置で色が決まります。" },
+]} />
+
+## まとめ
+
+<Summary>
+
+- 格子の横を一周、縦を半周の角度にして球を組み立てます。
+- 極でつぶれた三角形を省き、極の U と接線を半列ずらします。
+- 継ぎ目に同じ位置の頂点を二つ置くと、画像の両端を使えます。
+
+</Summary>
+
+次は、点が極へ集まりにくい [立方体から作る球](../06-cube-sphere/) を試します。

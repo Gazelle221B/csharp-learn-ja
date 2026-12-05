@@ -1,0 +1,198 @@
+---
+title: 立方体から球を作る
+description: 独立した四角を立方体の六面に並べ、頂点の間隔を比べながら球へ移します。
+tldr:
+  - "🎯 立方体の六面から球を作れる!"
+  - "💡 六面の格子を作り、点を球の表面へ移す"
+  - "⚠️ 距離をそろえるだけだと角に点が寄る"
+sidebar:
+  order: 9
+module:
+  minutes: 70
+  level: 中級
+  objectives:
+    - 面の起点と二つの向きから立方体を作れる
+    - 二通りの式で頂点を球へ移し、間隔を比べられる
+    - 四角の辺から模様に合う法線と接線を求められる
+  prerequisites:
+    - このシリーズの前の回
+references:
+  - title: "Catlike Coding(原文): Cube Sphere"
+    url: https://catlikecoding.com/unity/tutorials/procedural-meshes/cube-sphere/
+  - title: "Unity 6000.6: Mesh.MeshData"
+    url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/Mesh.MeshData.html
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import { cubeSphereSteps } from '../../../../viz/unity/sphere-lesson-steps';
+import source0 from '../../../../../unity/Assets/ProceduralMeshes/06-cube-sphere/Scripts/CubeSphere.cs?raw';
+import source1 from '../../../../../unity/Assets/ProceduralMeshes/06-cube-sphere/Scripts/ProceduralMesh.cs?raw';
+import source2 from '../../../../../unity/Assets/ProceduralMeshes/06-cube-sphere/Scripts/IMeshGenerator.cs?raw';
+import source3 from '../../../../../unity/Assets/ProceduralMeshes/06-cube-sphere/Scripts/IMeshStreams.cs?raw';
+import source4 from '../../../../../unity/Assets/ProceduralMeshes/06-cube-sphere/Scripts/MeshJob.cs?raw';
+import source5 from '../../../../../unity/Assets/ProceduralMeshes/06-cube-sphere/Scripts/MultiStream.cs?raw';
+import source6 from '../../../../../unity/Assets/ProceduralMeshes/06-cube-sphere/Scripts/SingleStream.cs?raw';
+import source7 from '../../../../../unity/Assets/ProceduralMeshes/06-cube-sphere/Shaders/SphereCubeURP.shader?raw';
+import source8 from '../../../../../unity/Assets/ProceduralMeshes/06-cube-sphere/Scripts/Vertex.cs?raw';
+
+:::note[出典とライセンス]
+このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Cube Sphere](https://catlikecoding.com/unity/tutorials/procedural-meshes/cube-sphere/)」をもとに、日本語で構成した Unity 6 向けの教材です。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点は日本語への翻案、Unity 6 対応、図解・確認問題の追加です。このページも CC BY-NC-SA 4.0 で提供します。
+:::
+
+前の回の球は、上下の端へ向かうにつれて横の間隔が狭くなりました。箱なら、六面とも同じ大きさの方眼紙で包めます。その紙に置いた点を球へ移せば、上下だけに点が集まることを避けられます。
+
+## 六面に格子を置く
+
+一辺 2 の立方体を原点に置きます。まず Z = −1 の面に、左下が (−1, −1, −1) の方眼紙を貼ります。紙の右を U、上を V とします。この面の右へ渡る矢印は X に 2、上へ渡る矢印は Y に 2 です。紙の中ほどなら、二つの矢印を半分ずつ足して位置を出せます。
+
+他の面も、起点と右・上の矢印だけを差し替えて同じ計算を使います。例えば X = 1 の面では、紙の右は Z が増える方です。原文の配置では、Z が負、X が正、Y が負、Z が正、X が負、Y が正の順に面を数えます。こう並べると、原点から対角に離れた二つの角に面が三枚ずつ集まり、次の回で境目を追う目印になります。
+
+ジョブは六面の各列に一つです。各列の仕事は、自分の面にある r 枚の四角を下から積み上げます。同じ列で次の四角を作るときは、直前の上二点を新しい下二点の位置として使えます。番号は四角ごとに四つずつ進めます。各マスで画像を貼り直すため、同じ位置でも先の四角とは別の番号が必要です。
+
+<Viz id="mesh-steps" props={{ diagram: cubeSphereSteps }} caption="面ごとの格子と、立方体の同じ頂点を二通りの式で球の上へ移す様子を比べます。" />
+
+## 点までの距離を 1 にそろえる
+
+この立方体の点を球に移した形を**立方体球**（cube sphere）と呼びます。まず、中心から各点までの矢印を考えます。矢印の向きを保って長さを 1 にそろえる操作が**正規化**（normalization）です。`normalize(p)` は p の各成分を長さで割ります。例えば、(1, 1, 0) は (1/√2, 1/√2, 0) になります。
+
+正規化すると、すべての点が半径 1 の球に乗ります。三角形が使う頂点の番号は立方体のときと同じです。ただし球の上では、元の面の中心付近で間隔が広く、辺や角で間隔が狭くなります。
+
+![正規化した立方体球。各面の中央付近のマスに比べ、元の角の近くのマスが小さく見えます。](../../../../assets/unity/procedural-meshes/06-cube-sphere/normalized-projection.png)
+
+## 球の上の間隔をそろえやすくする
+
+正規化では中心から見た向きを保ちました。次の式では、三つの座標を別々の割合で縮めます。目標は、それぞれの座標を二乗して足すと 1 になることです。例えば立方体の表面では X、Y、Z のどれかが ±1 です。そこで `(1 − x²)(1 − y²)(1 − z²)` は、少なくとも一つのかっこが 0 なので、全体も 0 です。これを 1 から引いた式を、球の座標を考える土台にします。
+
+かっこを開くと、座標一つの項、二つの座標の積、三つの座標の積が出ます。二つの積の引き分は関係する二軸で半分ずつ、三つの積の足し分は三軸で三分の一ずつ分けます。X の移動先は `x × √(1 − (y² + z²)/2 + y²z²/3)` です。Y と Z も同じ形で、残り二軸を使います。X を平方根の外に置くと、元の X が負なら移動先も負になります。
+
+Resolution を同じ値にして、Normalized Cube Sphere と Cube Sphere を切り替えます。元の角付近がどちらで広くなるかを確かめます。すべてのマスが同じ大きさになるわけではありませんが、角への偏りが小さくなります。
+
+![同じ分割数で補正式を使った立方体球。正規化した球より、元の角の周りのマスが広がっています。](../../../../assets/unity/procedural-meshes/06-cube-sphere/equalized-projection.png)
+
+## 四角の辺を使って光の向きを決める
+
+前の回では模様を球全体に一枚貼りました。今回は四角ごとに (0, 0) から (1, 1) を使います。左下 A、右下 B、左上 C、右上 D とすると、下側で模様の右に進む接線は A から B の向きです。上側は C から D の向きです。点を球へ移すと二つは少し違った向きになります。
+
+法線には、その角の模様の上下方向も使います。左側なら C − A、右側なら D − B です。この矢印と接線の両方に直角な矢印を、前に使った外積で求めます。単位の長さにそろえると、四角を曲げた後も模様に沿って凹凸の向きを決められます。
+
+![解像度2の立方体球。各マスに模様が貼り直され、辺に沿う接線とマスの外へ出る法線が見えます。](../../../../assets/unity/procedural-meshes/06-cube-sphere/quad-basis.png)
+
+この回の `ProceduralMesh` を空の GameObject に追加し、Mesh Renderer に URP/Lit の材質を置きます。最初は Cube と解像度 1 を選び、六面に模様が一枚ずつ貼られることを確かめます。Cube Sphere に替えると、同じ並びの番号のまま、頂点が球に乗ります。解像度を上げ、元の角と面の中央を見比べます。
+
+:::note[Unity 6 での変更]
+
+立方体の六面の配置、二通りの球への移し方、四角ごとの UV・法線・接線は原文に従います。途中の立方体と正規化も完成版から切り替えて比較できます。URP 17.6.0 の Lit 材質で模様を貼り、Scene ビューの Gizmos で向きを確認します。書き込みには Unity 6000.6 の MeshData を使います。Job System は Unity 6000.6 同梱、Burst 2.0.0、Collections 6.6.0、Mathematics 1.4.0 です。
+
+:::
+
+## 完成版コード
+
+`CubeSphere.cs` に、六面の置き方と球の座標を求める計算があります。描く形は Inspector の Type で選べます。
+
+<details>
+<summary>CubeSphere.cs</summary>
+
+<Code code={source0} lang="csharp" title="Assets/ProceduralMeshes/06-cube-sphere/Scripts/CubeSphere.cs" />
+
+</details>
+
+<details>
+<summary>ProceduralMesh.cs</summary>
+
+<Code code={source1} lang="csharp" title="Assets/ProceduralMeshes/06-cube-sphere/Scripts/ProceduralMesh.cs" />
+
+</details>
+
+<details>
+<summary>IMeshGenerator.cs</summary>
+
+<Code code={source2} lang="csharp" title="Assets/ProceduralMeshes/06-cube-sphere/Scripts/IMeshGenerator.cs" />
+
+</details>
+
+<details>
+<summary>IMeshStreams.cs</summary>
+
+<Code code={source3} lang="csharp" title="Assets/ProceduralMeshes/06-cube-sphere/Scripts/IMeshStreams.cs" />
+
+</details>
+
+<details>
+<summary>MeshJob.cs</summary>
+
+<Code code={source4} lang="csharp" title="Assets/ProceduralMeshes/06-cube-sphere/Scripts/MeshJob.cs" />
+
+</details>
+
+<details>
+<summary>MultiStream.cs</summary>
+
+<Code code={source5} lang="csharp" title="Assets/ProceduralMeshes/06-cube-sphere/Scripts/MultiStream.cs" />
+
+</details>
+
+<details>
+<summary>SingleStream.cs</summary>
+
+<Code code={source6} lang="csharp" title="Assets/ProceduralMeshes/06-cube-sphere/Scripts/SingleStream.cs" />
+
+</details>
+
+<details>
+<summary>SphereCubeURP.shader</summary>
+
+<Code code={source7} lang="hlsl" title="Assets/ProceduralMeshes/06-cube-sphere/Shaders/SphereCubeURP.shader" />
+
+</details>
+
+<details>
+<summary>Vertex.cs</summary>
+
+<Code code={source8} lang="csharp" title="Assets/ProceduralMeshes/06-cube-sphere/Scripts/Vertex.cs" />
+
+</details>
+
+## 確認してみよう（課題）
+
+### 課題 1　底面の起点と向きを確かめる
+
+Y が −1 の紙は、U に沿って Z が増え、V に沿って X が増えます。起点が (−1, −1, −1) のとき、U = 1、V = 0 の角を紙に描き、Cube にしたメッシュで確かめます。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+起点に (0, 0, 2) を足し、V の矢印は足しません。結果は (−1, −1, 1) です。
+
+</details>
+
+### 課題 2　マスの数と点の数を予想する
+
+解像度 3 の Cube Sphere で、三角形と頂点をいくつ作るか予想し、実際のメッシュの Inspector で確かめます。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+六面に 9 マスずつあり、54 マスです。一マスに三角形は 2 枚、頂点は 4 個なので、108 枚と 216 個です。隣のマスへ進むと UV を貼り直すため、位置が同じ角も別々に数えます。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-procedural-meshes-06-quiz" questions={[
+  { q: "六面の格子で使い回す計算はどれですか。", choices: ["起点に U と V の矢印の一部を足す", "頂点の番号を全部 0 にする", "Z だけを変える"], answer: 0, explain: "起点と矢印を面ごとに決めれば、その同じ計算で六面に点を置けます。" },
+  { q: "正規化で変わるものはどれですか。", choices: ["向きだけ", "頂点の番号", "中心からの距離"], answer: 2, explain: "各成分を同じ長さで割るため、向きを保ったまま距離が 1 になります。" },
+  { q: "補正式ではなぜ座標の二乗の和を 1 にしますか。", choices: ["四角を一枚だけ描くため", "点を半径1の球に置くため", "模様を同じ色にするため"], answer: 1, explain: "中心からの距離の二乗が三つの座標の二乗の和です。" },
+  { q: "四角の上側の接線を求める二点はどれですか。", choices: ["左上と右上", "左下と左上", "左下と右上"], answer: 0, explain: "画像の右へ進む向きは、四角の同じ高さの左から右へ向きます。" },
+]} />
+
+## まとめ
+
+<Summary>
+
+- 起点と二つの向きを替えて、同じ手順で六面の格子を作ります。
+- 正規化と補正式で、半径 1 の球の上の点の間隔を比べます。
+- 各マスの辺に沿う接線と、辺に直角な法線を作ります。
+
+</Summary>
+
+次は [面の間で頂点を共用する球](../07-seamless-cube-sphere/) を作ります。

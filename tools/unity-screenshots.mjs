@@ -51,7 +51,7 @@ async function main() {
     const lessons = [];
     for (const [series, folder, total] of [
         ['basics', 'Basics', 7], ['movement', 'Movement', 11], ['object-management', 'ObjectManagement', 12],
-        ['procedural-meshes', 'ProceduralMeshes', 4],
+        ['procedural-meshes', 'ProceduralMeshes', 8],
     ]) {
         const directories = (await readdir(path.join(root, 'unity/Assets', folder), { withFileTypes: true }))
             .filter((entry) => entry.isDirectory() && /^(?:0[1-9]|1[0-2])-.+/.test(entry.name))
