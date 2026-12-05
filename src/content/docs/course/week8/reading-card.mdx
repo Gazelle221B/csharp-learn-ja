@@ -12,6 +12,8 @@ problem:
   difficulty: やさしい
 ---
 import { Problem, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { readingCardDiagrams } from '../../../../viz/course/ratio-10-first';
 
 ## 問題
 
@@ -60,6 +62,8 @@ import { Problem, Viz } from '../../../../components';
 小さな森の散歩 残り55ページ
 ```
 
+<ConceptDiagram diagram={readingCardDiagrams.card} />
+
 入力
 
 ```text
@@ -74,6 +78,8 @@ import { Problem, Viz } from '../../../../components';
 路地の地図 残り0ページ
 ```
 
+<ConceptDiagram diagram={readingCardDiagrams.finished} />
+
 入力
 
 ```text
@@ -87,6 +93,8 @@ import { Problem, Viz } from '../../../../components';
 ```text
 入力エラー
 ```
+
+<ConceptDiagram diagram={readingCardDiagrams.tooFar} />
 
 ## ヒント
 

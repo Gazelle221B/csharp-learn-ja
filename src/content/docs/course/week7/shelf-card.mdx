@@ -12,6 +12,8 @@ problem:
   difficulty: ふつう
 ---
 import { Problem, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { shelfCardDiagrams } from '../../../../viz/course/ratio-10-middle';
 
 ## 問題
 
@@ -67,6 +69,8 @@ BC-007
 BC棚 7番
 ```
 
+<ConceptDiagram diagram={shelfCardDiagrams.padded} />
+
 入力
 
 ```text
@@ -79,6 +83,8 @@ Z-0
 Z棚 0番
 ```
 
+<ConceptDiagram diagram={shelfCardDiagrams.zero} />
+
 入力
 
 ```text
@@ -90,6 +96,8 @@ ABC-1
 ```text
 札を確認してください
 ```
+
+<ConceptDiagram diagram={shelfCardDiagrams.invalid} />
 
 ## ヒント
 

@@ -12,6 +12,8 @@ problem:
   difficulty: むずかしい
 ---
 import { Problem, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { snackVotesDiagrams } from '../../../../viz/course/ratio-10-middle';
 
 ## 問題
 
@@ -81,6 +83,8 @@ import { Problem, Viz } from '../../../../components';
 無効: 0
 ```
 
+<ConceptDiagram diagram={snackVotesDiagrams.repeated} />
+
 入力
 
 ```text
@@ -99,6 +103,8 @@ import { Problem, Viz } from '../../../../components';
 無効: 2
 ```
 
+<ConceptDiagram diagram={snackVotesDiagrams.invalid} />
+
 入力
 
 ```text
@@ -113,6 +119,8 @@ import { Problem, Viz } from '../../../../components';
 ラムネ: 0
 無効: 0
 ```
+
+<ConceptDiagram diagram={snackVotesDiagrams.none} />
 
 ## ヒント
 

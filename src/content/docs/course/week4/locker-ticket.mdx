@@ -12,6 +12,8 @@ problem:
   difficulty: やさしい
 ---
 import { Problem, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { lockerTicketDiagrams } from '../../../../viz/course/ratio-10-late';
 
 ## 問題
 
@@ -57,6 +59,8 @@ import { Problem, Viz } from '../../../../components';
 L-007
 ```
 
+<ConceptDiagram diagram={lockerTicketDiagrams.padded} />
+
 **入力**
 
 ```text
@@ -69,6 +73,8 @@ L-007
 L-120
 ```
 
+<ConceptDiagram diagram={lockerTicketDiagrams.maximum} />
+
 **入力**
 
 ```text
@@ -80,6 +86,8 @@ L-120
 ```text
 入力エラー
 ```
+
+<ConceptDiagram diagram={lockerTicketDiagrams.rejected} />
 
 ## ヒント
 

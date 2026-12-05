@@ -12,6 +12,8 @@ problem:
   difficulty: やさしい
 ---
 import { Problem, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { plantPotsDiagrams } from '../../../../viz/course/ratio-10-middle';
 
 ## 問題
 
@@ -68,6 +70,8 @@ import { Problem, Viz } from '../../../../components';
 受付: 6 鉢
 ```
 
+<ConceptDiagram diagram={plantPotsDiagrams.accepted} />
+
 ### 例2
 
 入力
@@ -95,6 +99,12 @@ import { Problem, Viz } from '../../../../components';
 ```text
 int の範囲外です
 ```
+
+<ConceptDiagram diagram={plantPotsDiagrams.errors} />
+
+<ConceptDiagram diagram={plantPotsDiagrams.limits} />
+
+<ConceptDiagram diagram={plantPotsDiagrams.missing} />
 
 ## ヒント
 
