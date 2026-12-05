@@ -1,0 +1,358 @@
+---
+title: パーリンノイズの傾きを求める
+description: 五次の補間曲線と角の寄与の微分を合わせ、値ノイズとパーリンノイズの法線を直接求めます。
+tldr:
+  - "🎯 補間したノイズの坂を計算できる!"
+  - "💡 混ぜる重みと角の値の変化を足す"
+  - "⚠️ 値ノイズと同じ式だけでは足りない"
+sidebar:
+  order: 8
+module:
+  minutes: 90
+  level: 中級
+  objectives:
+    - 五次の補間曲線の傾きを求められる
+    - 二段と三段の補間の微分を追える
+    - 角の矢印が変える高さの傾きも足せる
+  prerequisites:
+    - 第2回 シンプレックスノイズの傾きを求める
+references:
+  - title: "Catlike Coding(原文): Perlin Derivatives"
+    url: https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/perlin-derivatives/
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import source0 from '../../../../../unity/Assets/PseudorandomSurfaces/03-perlin-derivatives/Scripts/MathExtensions.cs?raw';
+import source1 from '../../../../../unity/Assets/PseudorandomSurfaces/03-perlin-derivatives/Scripts/Meshes/CubeSphere.cs?raw';
+import source2 from '../../../../../unity/Assets/PseudorandomSurfaces/03-perlin-derivatives/Scripts/Meshes/FlatHexagonGrid.cs?raw';
+import source3 from '../../../../../unity/Assets/PseudorandomSurfaces/03-perlin-derivatives/Scripts/Meshes/GeoIcosphere.cs?raw';
+import source4 from '../../../../../unity/Assets/PseudorandomSurfaces/03-perlin-derivatives/Scripts/Meshes/GeoOctasphere.cs?raw';
+import source5 from '../../../../../unity/Assets/PseudorandomSurfaces/03-perlin-derivatives/Scripts/Meshes/IMeshGenerator.cs?raw';
+import source6 from '../../../../../unity/Assets/PseudorandomSurfaces/03-perlin-derivatives/Scripts/Meshes/IMeshStreams.cs?raw';
+import source7 from '../../../../../unity/Assets/PseudorandomSurfaces/03-perlin-derivatives/Scripts/Meshes/Icosphere.cs?raw';
+import source8 from '../../../../../unity/Assets/PseudorandomSurfaces/03-perlin-derivatives/Scripts/Meshes/MeshJob.cs?raw';
+import source9 from '../../../../../unity/Assets/PseudorandomSurfaces/03-perlin-derivatives/Scripts/Meshes/Octasphere.cs?raw';
+import source10 from '../../../../../unity/Assets/PseudorandomSurfaces/03-perlin-derivatives/Scripts/Meshes/PointyHexagonGrid.cs?raw';
+import source11 from '../../../../../unity/Assets/PseudorandomSurfaces/03-perlin-derivatives/Scripts/Meshes/SharedCubeSphere.cs?raw';
+import source12 from '../../../../../unity/Assets/PseudorandomSurfaces/03-perlin-derivatives/Scripts/Meshes/SharedSquareGrid.cs?raw';
+import source13 from '../../../../../unity/Assets/PseudorandomSurfaces/03-perlin-derivatives/Scripts/Meshes/SharedTriangleGrid.cs?raw';
+import source14 from '../../../../../unity/Assets/PseudorandomSurfaces/03-perlin-derivatives/Scripts/Meshes/SingleStream.cs?raw';
+import source15 from '../../../../../unity/Assets/PseudorandomSurfaces/03-perlin-derivatives/Scripts/Meshes/SquareGrid.cs?raw';
+import source16 from '../../../../../unity/Assets/PseudorandomSurfaces/03-perlin-derivatives/Scripts/Meshes/UVSphere.cs?raw';
+import source17 from '../../../../../unity/Assets/PseudorandomSurfaces/03-perlin-derivatives/Scripts/Meshes/Vertex.cs?raw';
+import source18 from '../../../../../unity/Assets/PseudorandomSurfaces/03-perlin-derivatives/Scripts/Noise.Gradient.cs?raw';
+import source19 from '../../../../../unity/Assets/PseudorandomSurfaces/03-perlin-derivatives/Scripts/Noise.Lattice.cs?raw';
+import source20 from '../../../../../unity/Assets/PseudorandomSurfaces/03-perlin-derivatives/Scripts/Noise.Sample4.cs?raw';
+import source21 from '../../../../../unity/Assets/PseudorandomSurfaces/03-perlin-derivatives/Scripts/Noise.Simplex.cs?raw';
+import source22 from '../../../../../unity/Assets/PseudorandomSurfaces/03-perlin-derivatives/Scripts/Noise.Voronoi.Distance.cs?raw';
+import source23 from '../../../../../unity/Assets/PseudorandomSurfaces/03-perlin-derivatives/Scripts/Noise.Voronoi.Function.cs?raw';
+import source24 from '../../../../../unity/Assets/PseudorandomSurfaces/03-perlin-derivatives/Scripts/Noise.Voronoi.cs?raw';
+import source25 from '../../../../../unity/Assets/PseudorandomSurfaces/03-perlin-derivatives/Scripts/Noise.cs?raw';
+import source26 from '../../../../../unity/Assets/PseudorandomSurfaces/03-perlin-derivatives/Scripts/ProceduralSurface.cs?raw';
+import source27 from '../../../../../unity/Assets/PseudorandomSurfaces/03-perlin-derivatives/Scripts/SmallXXHash.cs?raw';
+import source28 from '../../../../../unity/Assets/PseudorandomSurfaces/03-perlin-derivatives/Scripts/SpaceTRS.cs?raw';
+import source29 from '../../../../../unity/Assets/PseudorandomSurfaces/03-perlin-derivatives/Scripts/SurfaceJob.cs?raw';
+import source30 from '../../../../../unity/Assets/PseudorandomSurfaces/03-perlin-derivatives/Shaders/Displacement.shader?raw';
+
+:::note[出典とライセンス]
+Jasper Flick の「Perlin Derivatives」をもとに、日本語への翻案、Unity 6 対応、図解と確認問題を加えました。このページも原文と同じ CC BY-NC-SA 4.0 で提供します。[Catlike Coding の原文](https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/perlin-derivatives/)・[本文の CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードの MIT-0](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+値ノイズは、マスの角に置いた高さを、間でなめらかにつないで作りました。パーリンノイズは、角の矢印に沿う進み具合をつなぎました。今回はこの「つなぐ」計算を微分し、どちらの面でも高さと傾きを一緒に受け取れるようにします。
+
+![値ノイズの高さと、その微分から作った法線を使う面。格子の角付近で起伏が穏やかになります。](../../../../assets/unity/pseudorandom-surfaces/03-perlin-derivatives/value.png)
+
+## 補間の微分
+
+二つの数の間を、重み `t` でつなぐ式は `a + (b - a) * t` でした。`a = 0.2`、`b = 0.8` なら、重みが0.1増すたびに値は0.06増えます。重みが一単位増すと0.6増えるので、重みに対する傾きは `b - a` です。
+
+ここで知りたいのは、X を動かしたときの傾きです。重みも X から計算するため、[前回の連鎖律](/unity/pseudorandom-surfaces/02-simplex-derivatives/#倍率を追う連鎖律)を使います。つないだ値の傾きは、`(b - a) * t'(x)` です。`t'` は重みの傾きを表します。これを **補間の微分**と呼びます。
+
+<Viz id="surface-steps" props={{ kind: 'interpolation' }} caption="二つの角の値の差と、混ぜる重みの変わり方が、途中の坂を決めます。" />
+
+[値ノイズ](/unity/pseudorandom-noise/03-value-noise/)では、端で滑らかにつながる重みに `t(x) = 6x⁵ - 15x⁴ + 10x³` を使いました。ここでの X は、マスの左端からの0〜1の位置です。一つずつ微分すると `t'(x) = 30x⁴ - 60x³ + 30x²` になります。
+
+コードでは `x * x * (x * (x * 30 - 60) + 30)` と書けます。これは `30 * x² * (x - 1)²` と同じ数です。X が0か1なら傾きは0で、中央0.5なら1.875です。格子の端では重みの動きが止まり、途中で速く切り替わります。
+
+<ConceptDiagram diagram={flow('種0、周波数1、X=0.25の一次元値ノイズを、角の値と重みから求めます。', [
+  [['角の値', 'a = 7 / 255、b = 225 / 255']],
+  [['重みとその微分', 't = 0.103515625、t′ = 1.0546875']],
+  [['値', 'a + (b − a)t ≈ 0.11594669']],
+  [['X の微分', '(b − a)t′ ≈ 0.90165441']],
+])} />
+
+角のハッシュから0〜1の数を作ったあと、値ノイズでは2倍して1を引きます。この例の角は、ハッシュの下位バイト131と240から得た数です。131なら `2 * 131 / 255 - 1 = 7 / 255`、240なら `225 / 255` です。値だけでなく、微分にもこの2倍が含まれています。
+
+## 二段の補間を、一方向ずつ調べる
+
+二次元では四隅を使います。まず左側の二点と右側の二点を、それぞれ Z の重みでつなぎます。できた左右の値を X の重みでつなぐと、調べる点の高さになります。
+
+X の傾きを調べる間は、Z を固定します。したがって Z で混ぜ終えた左右の数は、X から見ると一定です。右の数と左の数の差に、X の重みの微分を掛ければ求まります。一次元と同じ手順を外側の補間へ使えます。
+
+<Viz id="noise-space" props={{ kind: 'cell' }} caption="四隅を Z 方向で二組につなぎ、その結果を X 方向でつなぐ順を振り返ります。" />
+
+Z の傾きは、先に左右それぞれの Z の補間を微分します。その二つの微分を、X の重みで混ぜます。X は固定しているので、この段階では X の重みの微分は加わりません。「どの軸だけを動かすか」を一回ずつ決めると、式を追えます。
+
+<ConceptDiagram diagram={flow('二次元の値ノイズを微分するとき、固定した軸の重みはそのまま使います。', [
+  [['左の列', 'Z で a と b を混ぜる'], ['右の列', 'Z で c と d を混ぜる']],
+  [['X の微分', '右の結果 − 左の結果'], ['Z の微分', '左と右をそれぞれ Z で微分']],
+  [['X の微分を仕上げる', '差へ X の t′ を掛ける'], ['Z の微分を仕上げる', '二つの微分を X の t で混ぜる']],
+  [['床の傾き', '両方へ周波数を掛ける']],
+])} />
+
+三次元では、立方体の八隅から始めます。Z、Y、X の順に混ぜるなら、X の微分は最後の二つの結果の差から求めます。Y の微分は真ん中の段を、Z の微分は最初の段を微分します。固定している軸の補間は、途中の数を混ぜる仕事として残します。
+
+座標に掛けた周波数を最後に微分へ掛けます。例えば Frequency が4なら、マスの中の座標は床の四倍の速さで変わります。値の式と微分の式で、どちらも同じ細かさの模様を表すためです。
+
+## 角の矢印が変える分も足す
+
+パーリンノイズでは、混ぜる手前の `a` と `b` も X とともに変わります。[角の矢印](/unity/pseudorandom-noise/04-perlin-noise/)と、角から点への差を掛けているからです。矢印が X に1、Z に−0.5なら、寄与は `1 * x - 0.5 * z` で、X の傾きは1、Z の傾きは−0.5です。
+
+前回の積の微分を、`a + (b - a) * t` へ使います。答えは `lerp(a', b', t) + (b - a) * t'` です。前半は「角の寄与自体が動く分」、後半は「混ぜる割合が替わる分」です。値ノイズでは角の寄与が一定だったので、前半が0でした。
+
+<ConceptDiagram diagram={flow('種0、周波数1、X=0.25の一次元パーリンノイズは、二つの変化を足して微分します。', [
+  [['角の寄与', 'a ≈ −0.378431、b ≈ 1.455882']],
+  [['重み', 't = 0.103515625、t′ = 1.0546875']],
+  [['寄与の動く分', 'lerp(a′, b′, t) ≈ −1.557973'], ['重みが替わる分', '(b − a)t′ ≈ 1.934628']],
+  [['二つを足す', 'dx ≈ 0.37665441、値は約 −0.18855124']],
+])} />
+
+二次元の四隅でも、X を調べるなら各角の X の微分を混ぜたものを加えます。Z を調べるときは各角の Z の微分を加えます。ひし形から作った角の矢印や出力の幅をそろえる倍率は、前のシリーズと同じです。矢印の成分を、そのまま寄与の微分として一緒に渡します。
+
+![パーリンノイズの値と微分から作った面。値ノイズとは違う位置に山と谷があり、その斜面に合う明暗が付いています。](../../../../assets/unity/pseudorandom-surfaces/03-perlin-derivatives/perlin.png)
+
+:::caution[重みの微分だけでは足りない]
+パーリンノイズへ値ノイズの微分だけを使うと、角の寄与が動く分を取り落とします。格子の角で重みの微分が0でも、矢印から来る傾きは残り得ます。「端だからすべて0」と決めないでください。
+:::
+
+## 回転しても同じ手順で法線を作る
+
+得られた `dx`・`dy`・`dz` は、前回と同じ `Sample4` へ入ります。層の重みを掛けて足し、変位を掛け、ドメインの変換を反映します。最後に `(-dx, 1, -dz)` を長さ1へそろえて、法線にします。
+
+<Viz id="surface-steps" props={{ kind: 'normal' }} caption="補間から得た傾きも、同じ二本の坂の矢印を使って法線へ変えられます。" />
+
+三次元ノイズを読むドメインを回すと、床の上に別の切り口が見えます。Y 方向の微分も運んでいるので、切り口の斜面に合った法線になります。回転を外したときだけ正しく見える場合は、微分の Y またはドメインの変換が抜けていないかを調べます。
+
+![ドメインを三軸で回したパーリンノイズの面。切り取る模様が変わっても、尾根と谷に沿う明暗が保たれます。](../../../../assets/unity/pseudorandom-surfaces/03-perlin-derivatives/rotated-domain.png)
+
+パーリンにも、前回の滑らかなタービュランスを使えます。角の補間と微分を済ませた一層ぶんの結果に、絶対値と Smoothstep を順に掛けます。そのあとで、複数の層を重ねます。先に層を足してから一回だけ折ると、原文とは別の山になります。
+
+![滑らかなタービュランスにしたパーリンノイズ。負の領域が上へ折り返され、谷底は丸くつながります。](../../../../assets/unity/pseudorandom-surfaces/03-perlin-derivatives/turbulence.png)
+
+## Unity で比べる
+
+1. 今回の `ProceduralSurface` を付け、**Universal Render Pipeline/Lit** の Material を設定します。Recalculate Normals と Recalculate Tangents を無効にし、Unity の再生ボタンを押します。
+2. Dimensions 1、Seed 0、Frequency 1、Octaves 1にします。Perlin Value と Perlin を切り替え、格子の角付近の坂を見ます。
+3. Dimensions を2、次に3へ替えます。Frequency を4にし、Domain の回転を付けて別の切り口を見ます。
+4. Perlin Smooth Turbulence を選び、折り返す前のパーリンと谷の形を比べます。Octaves は一層で比較してから増やします。
+
+:::note[Unity 6 での変更]
+第2回の `Mesh.MeshData`、URP 17.6.0 の描画と、値と微分を一緒に運ぶ仕組みを回専用にコピーします。格子の番号、ハッシュ、五次補間、角の矢印と補正倍率は Pseudorandom Noise の完成版を引き継ぎます。補間の微分には、原文の「寄与の微分を混ぜる分」と「重みの微分の分」を両方使います。
+
+Unity 6000.6 同梱の Job System、Burst 2.0.0、Collections 6.6.0、Mathematics 1.4.0 を使います。前回の座標変換と微分の行列を引き継ぎ、非一様な拡大と回転も同じ順序へそろえます。プロジェクトは Input System 1.20.1 の設定で、今回の観察には Inspector の値を使います。
+:::
+
+## 完成版コード
+
+各回のフォルダーを単独で使えます。以下は、この回の完成版ファイルそのものです。
+
+<details>
+<summary>この回の完成版ファイルをすべて見る</summary>
+
+<details>
+<summary>Scripts/MathExtensions.cs</summary>
+<Code code={source0} lang="csharp" title="Scripts/MathExtensions.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/CubeSphere.cs</summary>
+<Code code={source1} lang="csharp" title="Scripts/Meshes/CubeSphere.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/FlatHexagonGrid.cs</summary>
+<Code code={source2} lang="csharp" title="Scripts/Meshes/FlatHexagonGrid.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/GeoIcosphere.cs</summary>
+<Code code={source3} lang="csharp" title="Scripts/Meshes/GeoIcosphere.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/GeoOctasphere.cs</summary>
+<Code code={source4} lang="csharp" title="Scripts/Meshes/GeoOctasphere.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/IMeshGenerator.cs</summary>
+<Code code={source5} lang="csharp" title="Scripts/Meshes/IMeshGenerator.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/IMeshStreams.cs</summary>
+<Code code={source6} lang="csharp" title="Scripts/Meshes/IMeshStreams.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/Icosphere.cs</summary>
+<Code code={source7} lang="csharp" title="Scripts/Meshes/Icosphere.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/MeshJob.cs</summary>
+<Code code={source8} lang="csharp" title="Scripts/Meshes/MeshJob.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/Octasphere.cs</summary>
+<Code code={source9} lang="csharp" title="Scripts/Meshes/Octasphere.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/PointyHexagonGrid.cs</summary>
+<Code code={source10} lang="csharp" title="Scripts/Meshes/PointyHexagonGrid.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/SharedCubeSphere.cs</summary>
+<Code code={source11} lang="csharp" title="Scripts/Meshes/SharedCubeSphere.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/SharedSquareGrid.cs</summary>
+<Code code={source12} lang="csharp" title="Scripts/Meshes/SharedSquareGrid.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/SharedTriangleGrid.cs</summary>
+<Code code={source13} lang="csharp" title="Scripts/Meshes/SharedTriangleGrid.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/SingleStream.cs</summary>
+<Code code={source14} lang="csharp" title="Scripts/Meshes/SingleStream.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/SquareGrid.cs</summary>
+<Code code={source15} lang="csharp" title="Scripts/Meshes/SquareGrid.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/UVSphere.cs</summary>
+<Code code={source16} lang="csharp" title="Scripts/Meshes/UVSphere.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/Vertex.cs</summary>
+<Code code={source17} lang="csharp" title="Scripts/Meshes/Vertex.cs" />
+</details>
+
+<details>
+<summary>Scripts/Noise.Gradient.cs</summary>
+<Code code={source18} lang="csharp" title="Scripts/Noise.Gradient.cs" />
+</details>
+
+<details>
+<summary>Scripts/Noise.Lattice.cs</summary>
+<Code code={source19} lang="csharp" title="Scripts/Noise.Lattice.cs" />
+</details>
+
+<details>
+<summary>Scripts/Noise.Sample4.cs</summary>
+<Code code={source20} lang="csharp" title="Scripts/Noise.Sample4.cs" />
+</details>
+
+<details>
+<summary>Scripts/Noise.Simplex.cs</summary>
+<Code code={source21} lang="csharp" title="Scripts/Noise.Simplex.cs" />
+</details>
+
+<details>
+<summary>Scripts/Noise.Voronoi.Distance.cs</summary>
+<Code code={source22} lang="csharp" title="Scripts/Noise.Voronoi.Distance.cs" />
+</details>
+
+<details>
+<summary>Scripts/Noise.Voronoi.Function.cs</summary>
+<Code code={source23} lang="csharp" title="Scripts/Noise.Voronoi.Function.cs" />
+</details>
+
+<details>
+<summary>Scripts/Noise.Voronoi.cs</summary>
+<Code code={source24} lang="csharp" title="Scripts/Noise.Voronoi.cs" />
+</details>
+
+<details>
+<summary>Scripts/Noise.cs</summary>
+<Code code={source25} lang="csharp" title="Scripts/Noise.cs" />
+</details>
+
+<details>
+<summary>Scripts/ProceduralSurface.cs</summary>
+<Code code={source26} lang="csharp" title="Scripts/ProceduralSurface.cs" />
+</details>
+
+<details>
+<summary>Scripts/SmallXXHash.cs</summary>
+<Code code={source27} lang="csharp" title="Scripts/SmallXXHash.cs" />
+</details>
+
+<details>
+<summary>Scripts/SpaceTRS.cs</summary>
+<Code code={source28} lang="csharp" title="Scripts/SpaceTRS.cs" />
+</details>
+
+<details>
+<summary>Scripts/SurfaceJob.cs</summary>
+<Code code={source29} lang="csharp" title="Scripts/SurfaceJob.cs" />
+</details>
+
+<details>
+<summary>Shaders/Displacement.shader</summary>
+<Code code={source30} lang="hlsl" title="Shaders/Displacement.shader" />
+</details>
+
+</details>
+
+## 確認してみよう（課題）
+
+### 課題1　重みの端と中央
+
+`t'(x) = 30x²(x - 1)²` を使い、X が0、0.5、1のときの重みの傾きを求めます。どこがいちばん速く切り替わるでしょうか。
+
+<details>
+<summary>ヒントと解答例</summary>
+端の0と1では、掛ける数に0が含まれ、答えは0です。0.5なら `30 * 0.25 * 0.25 = 1.875` です。この三点では中央がいちばん大きくなります。
+</details>
+
+### 課題2　寄与も変わる補間
+
+ある点で `a = 0.2`、`b = 0.6`、`a' = 1`、`b' = -1`、`t = 0.5`、`t' = 1.875` とします。周波数は1です。パーリンの補間と同じ形で、値と微分を求めます。
+
+<details>
+<summary>ヒントと解答例</summary>
+値は0.4です。寄与の微分を混ぜると0、重みが替わる分は `(0.6 - 0.2) * 1.875 = 0.75` です。足した微分は0.75です。寄与の微分が0になるのは、今回の二つがちょうど打ち消し合うためです。
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-pseudorandom-surfaces-03-quiz" questions={[
+  { q: "一定の a と b を混ぜる値の、X の微分は？", choices: ["a + b", "(b − a) * t′", "a * b"], answer: 1, explain: "左右の差に、重みの変わる速さを掛けます。和や積だけでは重みの変化を数えられません。" },
+  { q: "五次補間の重みの微分は、マスの両端でいくつですか？", choices: ["1", "−1", "0"], answer: 2, explain: "30x²(x−1)² なので、0と1では0です。中央の値とは区別します。" },
+  { q: "パーリンで追加する必要がある項は？", choices: ["角の寄与の微分を補間した値", "メッシュの三角形数", "種の絶対値"], answer: 0, explain: "角の矢印に沿って寄与自体が変わります。頂点や種の数は、その変わり方を表しません。" },
+  { q: "Z を固定して X の微分を求めるとき、Z の重みは？", choices: ["必ず0にする", "一定の数として使う", "X の重みへ替える"], answer: 1, explain: "Z を動かさないので、Z の重みは変わりません。0にしたり X に替えたりすると違う点を調べます。" },
+]} />
+
+## まとめ
+
+<Summary>
+- 五次の補間曲線と、その微分を一緒に求めました。
+- 一方向を動かす間、ほかの方向の補間は一定として扱いました。
+- パーリンでは、角の寄与自体の微分も混ぜて足しました。
+</Summary>
+
+次は[ボロノイノイズの傾き](/unity/pseudorandom-surfaces/04-voronoi-derivatives/)を、近い点までの距離から求めます。

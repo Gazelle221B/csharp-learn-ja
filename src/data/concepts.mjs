@@ -96,6 +96,10 @@ const unity = {
   noiseVariants: 'unity/pseudorandom-noise/05-noise-variants',
   voronoiNoise: 'unity/pseudorandom-noise/06-voronoi-noise',
   simplexNoise: 'unity/pseudorandom-noise/07-simplex-noise',
+  surfaceElevation: 'unity/pseudorandom-surfaces/01-surface-elevation',
+  simplexDerivatives: 'unity/pseudorandom-surfaces/02-simplex-derivatives',
+  perlinDerivatives: 'unity/pseudorandom-surfaces/03-perlin-derivatives',
+  voronoiDerivatives: 'unity/pseudorandom-surfaces/04-voronoi-derivatives',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -275,7 +279,7 @@ export const concepts = [
   concept('json', 'JSON と JsonDocument', { course: w4 }, ['JsonDocument', 'JsonDocument.Parse', 'RootElement', 'TryGetProperty', 'TryGetInt32'], [/\bJsonDocument\s*\.\s*Parse\b/], ['JSON']),
   concept('nuget', 'NuGet パッケージ', { course: w4 }, ['Humanizer.Core'], [], ['NuGet']),
   concept('unit-test', '単体テストと xUnit', { course: w5 }, ['[Theory]', '[InlineData(5, 900)]', 'Assert.Equal(expected, actual)', 'dotnet test', 'dotnet new xunit'], [/\[\s*(?:Fact|Theory|InlineData)\b|\bAssert\s*\.\s*(?:Equal|True|False|Throws)\b/], ['単体テスト', 'xUnit']),
-  concept('nameof', 'nameof で名前を文字列にする', { course: w5 + '/locker-check' }, ['nameof(minutes)'], [/\bnameof\s*\(/]),
+  concept('nameof', 'nameof で名前を文字列にする', { course: w5 + '/locker-check', unity: unity.surfaceElevation }, ['nameof(minutes)', 'nameof(resolution)'], [/\bnameof\s*\(/]),
   concept('file-io', 'ファイル入出力・CSV・StreamWriter と文字コード', { course: w6, unity: unity.persisting }, ['File.WriteAllText', 'File.ReadAllLines', 'File.Exists', 'StreamWriter', 'new StreamWriter(...)', 'new UTF8Encoding(false)'], [/\bFile\s*\.\s*(?:Read\w*|Write\w*|Exists)\b|\bnew[ \t]+(?:StreamWriter|UTF8Encoding)[ \t]*\(/], ['ファイル入出力', 'CSV']),
   concept('regex', '正規表現と Regex・グループ', { course: w7 }, ['Regex', 'Regex.IsMatch(調べる文字列, パターン)', 'Regex.Match', 'Regex.Replace(元の文字列, パターン, 置き換える文字列)', 'found.Groups["item"].Value'], [/\bRegex\s*\.\s*(?:IsMatch|Match|Replace)\b|\bnew[ \t]+Regex[ \t]*\(/], ['正規表現']),
   concept('game-object', 'GameObject・エディター・Inspector・Prefab', { unity: unity.intro }, ['GameObject > Create Empty', 'GameObject > 3D Object > Cube', 'GameObject > 3D Object > Cylinder'], [/\bGameObject[ \t]+\w+/], ['ゲームオブジェクト', 'プレハブ']),
@@ -451,4 +455,14 @@ export const concepts = [
   concept('unity-voronoi-distance', '直線距離とチェビシェフ距離', { unity: unity.voronoiNoise }, ['Chebyshev'], [], ['チェビシェフ距離']),
   concept('unity-simplex-kernel', '角の影響を距離で薄めるカーネル', { unity: unity.simplexNoise }, [], [], ['カーネル']),
   concept('unity-simplex-grid', '三角形や四面体に分ける単体格子', { unity: unity.simplexNoise }, [], [], ['単体格子', 'シンプレックスノイズ']),
+  concept('unity-surface-displacement', '頂点の高さを変える変位', { unity: unity.surfaceElevation }, [], [], ['変位']),
+  concept('unity-noise-derivative', 'ノイズの値と微分を一組にする', { unity: unity.simplexDerivatives }, ['Sample4'], [/\bSample4\b/], ['微分']),
+  concept('unity-noise-product-rule', '変わる二つの数を掛けたときの微分', { unity: unity.simplexDerivatives }, [], [], ['積の微分']),
+  concept('unity-noise-chain-rule', '重なった計算の倍率を追う連鎖律', { unity: unity.simplexDerivatives }, [], [], ['連鎖律']),
+  concept('unity-analytic-normal', '傾きから解析的な法線を作る', { unity: unity.simplexDerivatives }, [], [], ['解析的な法線']),
+  concept('unity-smooth-turbulence', '折り返した谷を滑らかにする', { unity: unity.simplexDerivatives }, [], [], ['滑らかなタービュランス']),
+  concept('unity-interpolation-derivative', '値と混ぜる割合を追う補間の微分', { unity: unity.perlinDerivatives }, [], [], ['補間の微分']),
+  concept('unity-distance-derivative', '点から離れる速さを求める距離の微分', { unity: unity.voronoiDerivatives }, [], [], ['距離の微分']),
+  concept('unity-smooth-minimum', '候補の交代を丸める滑らかな最小値', { unity: unity.voronoiDerivatives }, [], [], ['滑らかな最小値']),
+  concept('unity-log-sum-exp', '指数と対数で近い距離を混ぜる Log-Sum-Exp', { unity: unity.voronoiDerivatives }, [], [], ['Log-Sum-Exp']),
 ];

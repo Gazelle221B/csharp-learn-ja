@@ -1,0 +1,352 @@
+---
+title: 面に高さを付ける
+description: MeshData で作った格子の頂点をパーリンノイズで上下に動かし、起伏に合わせて法線と接線を作り直します。
+tldr:
+  - "🎯 ノイズで一枚の床を山並みにできる!"
+  - "💡 頂点の Y にノイズの値を入れる"
+  - "⚠️ 持ち上げた範囲まで境界も広げる"
+sidebar:
+  order: 6
+module:
+  minutes: 75
+  level: 中級
+  objectives:
+    - メッシュの頂点にノイズの高さを設定できる
+    - 頂点数と模様の細かさを別々に調整できる
+    - 変形後の法線と接線を作り直せる
+  prerequisites:
+    - Pseudorandom Noise 全7回
+references:
+  - title: "Catlike Coding(原文): Surface Elevation"
+    url: https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/surface-elevation/
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import { meshShared } from '../../../../viz/unity/mesh-lesson-steps';
+import source0 from '../../../../../unity/Assets/PseudorandomSurfaces/01-surface-elevation/Scripts/MathExtensions.cs?raw';
+import source1 from '../../../../../unity/Assets/PseudorandomSurfaces/01-surface-elevation/Scripts/Meshes/CubeSphere.cs?raw';
+import source2 from '../../../../../unity/Assets/PseudorandomSurfaces/01-surface-elevation/Scripts/Meshes/FlatHexagonGrid.cs?raw';
+import source3 from '../../../../../unity/Assets/PseudorandomSurfaces/01-surface-elevation/Scripts/Meshes/GeoIcosphere.cs?raw';
+import source4 from '../../../../../unity/Assets/PseudorandomSurfaces/01-surface-elevation/Scripts/Meshes/GeoOctasphere.cs?raw';
+import source5 from '../../../../../unity/Assets/PseudorandomSurfaces/01-surface-elevation/Scripts/Meshes/IMeshGenerator.cs?raw';
+import source6 from '../../../../../unity/Assets/PseudorandomSurfaces/01-surface-elevation/Scripts/Meshes/IMeshStreams.cs?raw';
+import source7 from '../../../../../unity/Assets/PseudorandomSurfaces/01-surface-elevation/Scripts/Meshes/Icosphere.cs?raw';
+import source8 from '../../../../../unity/Assets/PseudorandomSurfaces/01-surface-elevation/Scripts/Meshes/MeshJob.cs?raw';
+import source9 from '../../../../../unity/Assets/PseudorandomSurfaces/01-surface-elevation/Scripts/Meshes/Octasphere.cs?raw';
+import source10 from '../../../../../unity/Assets/PseudorandomSurfaces/01-surface-elevation/Scripts/Meshes/PointyHexagonGrid.cs?raw';
+import source11 from '../../../../../unity/Assets/PseudorandomSurfaces/01-surface-elevation/Scripts/Meshes/SharedCubeSphere.cs?raw';
+import source12 from '../../../../../unity/Assets/PseudorandomSurfaces/01-surface-elevation/Scripts/Meshes/SharedSquareGrid.cs?raw';
+import source13 from '../../../../../unity/Assets/PseudorandomSurfaces/01-surface-elevation/Scripts/Meshes/SharedTriangleGrid.cs?raw';
+import source14 from '../../../../../unity/Assets/PseudorandomSurfaces/01-surface-elevation/Scripts/Meshes/SingleStream.cs?raw';
+import source15 from '../../../../../unity/Assets/PseudorandomSurfaces/01-surface-elevation/Scripts/Meshes/SquareGrid.cs?raw';
+import source16 from '../../../../../unity/Assets/PseudorandomSurfaces/01-surface-elevation/Scripts/Meshes/UVSphere.cs?raw';
+import source17 from '../../../../../unity/Assets/PseudorandomSurfaces/01-surface-elevation/Scripts/Meshes/Vertex.cs?raw';
+import source18 from '../../../../../unity/Assets/PseudorandomSurfaces/01-surface-elevation/Scripts/Noise.Gradient.cs?raw';
+import source19 from '../../../../../unity/Assets/PseudorandomSurfaces/01-surface-elevation/Scripts/Noise.Lattice.cs?raw';
+import source20 from '../../../../../unity/Assets/PseudorandomSurfaces/01-surface-elevation/Scripts/Noise.Simplex.cs?raw';
+import source21 from '../../../../../unity/Assets/PseudorandomSurfaces/01-surface-elevation/Scripts/Noise.Voronoi.Distance.cs?raw';
+import source22 from '../../../../../unity/Assets/PseudorandomSurfaces/01-surface-elevation/Scripts/Noise.Voronoi.Function.cs?raw';
+import source23 from '../../../../../unity/Assets/PseudorandomSurfaces/01-surface-elevation/Scripts/Noise.Voronoi.cs?raw';
+import source24 from '../../../../../unity/Assets/PseudorandomSurfaces/01-surface-elevation/Scripts/Noise.cs?raw';
+import source25 from '../../../../../unity/Assets/PseudorandomSurfaces/01-surface-elevation/Scripts/ProceduralSurface.cs?raw';
+import source26 from '../../../../../unity/Assets/PseudorandomSurfaces/01-surface-elevation/Scripts/SmallXXHash.cs?raw';
+import source27 from '../../../../../unity/Assets/PseudorandomSurfaces/01-surface-elevation/Scripts/SpaceTRS.cs?raw';
+import source28 from '../../../../../unity/Assets/PseudorandomSurfaces/01-surface-elevation/Scripts/SurfaceJob.cs?raw';
+import source29 from '../../../../../unity/Assets/PseudorandomSurfaces/01-surface-elevation/Shaders/Displacement.shader?raw';
+
+:::note[出典とライセンス]
+Jasper Flick の「Surface Elevation」をもとに、日本語への翻案、Unity 6 対応、図解と確認問題を加えました。このページも原文と同じ CC BY-NC-SA 4.0 で提供します。[Catlike Coding の原文](https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/surface-elevation/)・[本文の CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードの MIT-0](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+前のシリーズでは、小さな箱を並べてノイズの形を見ました。今度は、一枚の床そのものを変形します。床の点を上下へ動かし、点と点の間を三角形でつなぐと、歩けそうな山並みになります。
+
+![変位を0にした正方形の面。格子の各頂点は同じ高さにあります。](../../../../assets/unity/pseudorandom-surfaces/01-surface-elevation/flat-grid.png)
+
+## 頂点を作る仕事と動かす仕事
+
+[格子の並べ方](/unity/procedural-meshes/03-modified-grid/)で、隣の四角と頂点を共用しました。解像度を `r` とすると、正方形の格子の頂点数は `(r + 1) * (r + 1)`、三角形数は `2 * r * r` です。解像度4なら25頂点と32三角形です。
+
+頂点を置く仕事を終えてから、その位置でノイズを読む仕事へ渡します。二つのジョブを前後につなぐので、まだ位置が書かれていない点を読まずに済みます。最後のジョブの `Complete()` を待って、`Mesh.ApplyAndDisposeWritableMeshData` でメッシュへ反映します。
+
+<ConceptDiagram diagram={flow('先に格子を作り、そのジョブの完了を待ってから頂点の高さを書き換えます。', [
+  [['書き込み用 MeshData', '頂点と三角形を入れる場所を確保']],
+  [['格子のジョブ', '位置・法線・接線・UV と三角形の番号を書く']],
+  [['SurfaceJob', '元の位置でノイズを読み、Y を書き換える']],
+  [['Complete → ApplyAndDispose', '仕事を待ち、完成したメッシュを描く']],
+])} />
+
+頂点の位置だけを替えるので、三角形の番号はそのまま使えます。格子を生成する処理へ、ノイズの種類の判断を混ぜる必要もありません。どの点が隣り合うかを決める部分と、その点がどの高さになるかを決める部分を、一度ずつ確かめます。
+
+<Viz id="mesh-steps" props={{ diagram: meshShared }} caption="解像度4の格子は、共用する25個の頂点と、番号で結ぶ32枚の三角形から成ります。" />
+
+四点ずつ同じ計算をするため、頂点を四個ずつの組へ分けます。25個なら六組と、最後の一個です。最後の組の読み取りは末尾の点を再利用し、書き込みは実在する点だけにします。元の25頂点と32三角形を保ったまま、同じ四点ぶんのノイズ計算を使えます。
+
+## 高さを動かす変位
+
+元の場所から点を動かす量を **変位**（displacement）と呼びます。今回は上下だけへ動かします。平面の点 `(x, 0, z)` でノイズを読み、その数に `Displacement` を掛けた結果を Y に入れます。
+
+ノイズを読む座標には、[前のシリーズのドメイン](/unity/pseudorandom-noise/02-hashing-space/)を使います。例えばドメインの X を2倍すると、横へ同じ距離進む間に模様を2倍先まで読みます。メッシュの横幅は変わらず、横方向の模様が細かくなります。
+
+<Viz id="surface-steps" props={{ kind: 'elevation' }} caption="X と Z を保ったまま、各頂点をノイズが決めた Y へ移します。" />
+
+この回では二次元パーリンノイズを使います。[パーリンノイズ](/unity/pseudorandom-noise/04-perlin-noise/)で作ったハッシュと角の矢印、五次の補間曲線をそのまま使います。頂点の個数が変わっても、同じ種と同じ座標なら高さは同じです。
+
+![二次元パーリンノイズで持ち上げた面。赤い谷と明るい山が頂点から頂点へ続きます。](../../../../assets/unity/pseudorandom-surfaces/01-surface-elevation/elevated.png)
+
+`Displacement` を半分にすると高さも半分になります。負の値を入れると、山と谷が入れ替わります。模様の細かさを替える `Frequency` と、上下に動かす強さを替える `Displacement` を、一つずつ動かして確かめてください。
+
+## 粗い山に細かな山を重ねる
+
+[Noise Variants](/unity/pseudorandom-noise/05-noise-variants/)の重ね方を使います。一層目の振幅を1、次を0.5、その次を0.25とすると、合計の重みは1.75です。各層の高さにその重みを掛けて足し、最後に1.75で割ります。
+
+各層は種に層の番号を足します。周波数には `Lacunarity`、次の層の強さには `Persistence` を掛けます。細かい模様を増やしても全体が際限なく高くならないよう、最後に重みの合計で割る手順を保ちます。
+
+<ConceptDiagram diagram={flow('層の高さの重ね方は、Pseudorandom Noise で使った重み付き平均を受け継ぎます。', [
+  [['一層目', '周波数4、重み1'], ['二層目', '周波数8、重み0.5']],
+  [['重ねる', '高さ① × 1 + 高さ② × 0.5']],
+  [['大きさをそろえる', '合計を 1 + 0.5 = 1.5 で割る']],
+  [['面の高さ', '最後に Displacement を掛ける']],
+])} />
+
+![扁平にした二十面体球へ三層のノイズを適用した面。円形の外周を保ちながら、大きな起伏に小さな凹凸が加わります。](../../../../assets/unity/pseudorandom-surfaces/01-surface-elevation/fractal.png)
+
+元にする形は Shape で選べます。正方形、三角形、六角形の格子や、前のシリーズの球を使えます。球でも Y をノイズへ置き換えるので、上下を平たくした円盤のような面になります。この段階では、元の球の法線方向へ膨らませる処理はしません。
+
+解像度を増やすと、同じ山の途中を支える点が増えます。周波数を増やすと、同じ幅の中に山が増えます。高い周波数に少ない頂点を使うと、山頂や谷を飛び越して点を結ぶことがあります。まず周波数を固定し、解像度だけを増やすと、この違いを見分けられます。
+
+## 面の外周と光の向きを直す
+
+Unity は、描く物体を囲む箱で、画面に映る可能性を判断します。この箱が **境界**（bounds）でした。元の床の高さは0ですが、変形後は上下に広がります。Y の半幅へ `abs(Displacement)` を加えます。共有格子の元の半幅は0.5です。変位の強さが0.5なら、半幅は1になり、Y の −1 から +1 までを含みます。
+
+高さを替えた直後も、元の法線は真上のままです。`RecalculateNormals()` を呼ぶと、つながった三角形の向きから法線を作り直せます。頂点を共用している場所では、周囲の三角形の向きが一つにまとめられます。
+
+![変形後に法線を作り直した面。谷の壁と尾根の向きに応じて明るさが変わります。](../../../../assets/unity/pseudorandom-surfaces/01-surface-elevation/recalculated-normals.png)
+
+接線も作り直す場合は、法線を直したあとで `RecalculateTangents()` を呼びます。接線は、面に貼る画像の横方向を指す矢印でした。法線と UV を使うので、二つを逆の順番にしないようにします。
+
+<Viz id="surface-steps" props={{ kind: 'recalculate' }} caption="変形した三角形から法線を作り直すと、元の真上の矢印が、面に直角な向きへ替わります。" />
+
+:::caution[解像度と明るさ]
+法線の再計算は、実際にある三角形だけを見ます。点が少ないと、滑らかな山を粗い面で近似した向きになります。点を増やす前後で、輪郭と明るさの両方を見てください。
+:::
+
+## Unity で動かす
+
+1. 今回のフォルダーの `ProceduralSurface` を空の GameObject に付けます。Material の Shader を **CSharpLearn/PseudorandomSurfaces/SurfaceElevation/Displacement** にし、Mesh Renderer に設定します。
+2. Resolution を20、Seed を0、Frequency を4、Octaves を1、Domain Scale を (1, 1, 1) にします。Recalculate Normals と Recalculate Tangents を無効にし、斜め上からカメラを向けます。
+3. Unity の再生ボタンを押します。再生中に Inspector で Displacement を0から0.5へ動かし、平面が上下へ広がることを確かめます。Frequency を固定したまま Resolution を増やします。
+4. 法線と接線の再計算を有効にし、斜面に沿って光の当たり方が変わることを見ます。最後に Octaves を増やし、大きな山に小さな山が加わる様子を見ます。
+
+:::note[Unity 6 での変更]
+先行する Procedural Meshes の `Mesh.MeshData`、`MeshJob`、頂点ストリームを回専用にコピーしています。Pseudorandom Noise の完成版も、この回の名前空間へコピーしています。前のシリーズのファイルを上書きせずに、今回の完成版だけで動かせます。
+
+原文では頂点データを四の倍数まで増やします。この完成版では先行シリーズの頂点数を保ち、四点ずつの最後の組だけ読み書きの範囲を確かめます。四点をまとめる計算と、三角形が使う頂点は同じです。
+
+原文の Shader Graph による高さの色分けは、URP 17.6.0 の HLSL シェーダーへまとめています。頂点の Y から色を作り、渡された法線で光を計算します。ハッシュ、角の矢印、五次補間、層の重ね方と上下の変位は原文と同じです。
+
+Unity 6000.6 同梱の Job System、Burst 2.0.0、Collections 6.6.0、Mathematics 1.4.0 を使います。プロジェクトは Input System 1.20.1 の設定で、今回の操作は Inspector の値で確かめます。
+:::
+
+## 完成版コード
+
+この回のフォルダー内のファイルをそろえて使います。同名のクラスも、この回の名前空間に分けています。
+
+### 設定の名前をエラーに出す
+
+完成版では、設定が範囲外だったときに、その名前を例外へ渡します。`nameof(resolution)` は文字列 `"resolution"` を作ります。C# の名前をそのまま文字列へ替える書き方で、設定名を変更したときも、その名前を使うエラー表示を追従させられます。
+
+<details>
+<summary>この回の完成版ファイルをすべて見る</summary>
+
+<details>
+<summary>Scripts/MathExtensions.cs</summary>
+<Code code={source0} lang="csharp" title="Scripts/MathExtensions.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/CubeSphere.cs</summary>
+<Code code={source1} lang="csharp" title="Scripts/Meshes/CubeSphere.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/FlatHexagonGrid.cs</summary>
+<Code code={source2} lang="csharp" title="Scripts/Meshes/FlatHexagonGrid.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/GeoIcosphere.cs</summary>
+<Code code={source3} lang="csharp" title="Scripts/Meshes/GeoIcosphere.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/GeoOctasphere.cs</summary>
+<Code code={source4} lang="csharp" title="Scripts/Meshes/GeoOctasphere.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/IMeshGenerator.cs</summary>
+<Code code={source5} lang="csharp" title="Scripts/Meshes/IMeshGenerator.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/IMeshStreams.cs</summary>
+<Code code={source6} lang="csharp" title="Scripts/Meshes/IMeshStreams.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/Icosphere.cs</summary>
+<Code code={source7} lang="csharp" title="Scripts/Meshes/Icosphere.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/MeshJob.cs</summary>
+<Code code={source8} lang="csharp" title="Scripts/Meshes/MeshJob.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/Octasphere.cs</summary>
+<Code code={source9} lang="csharp" title="Scripts/Meshes/Octasphere.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/PointyHexagonGrid.cs</summary>
+<Code code={source10} lang="csharp" title="Scripts/Meshes/PointyHexagonGrid.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/SharedCubeSphere.cs</summary>
+<Code code={source11} lang="csharp" title="Scripts/Meshes/SharedCubeSphere.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/SharedSquareGrid.cs</summary>
+<Code code={source12} lang="csharp" title="Scripts/Meshes/SharedSquareGrid.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/SharedTriangleGrid.cs</summary>
+<Code code={source13} lang="csharp" title="Scripts/Meshes/SharedTriangleGrid.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/SingleStream.cs</summary>
+<Code code={source14} lang="csharp" title="Scripts/Meshes/SingleStream.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/SquareGrid.cs</summary>
+<Code code={source15} lang="csharp" title="Scripts/Meshes/SquareGrid.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/UVSphere.cs</summary>
+<Code code={source16} lang="csharp" title="Scripts/Meshes/UVSphere.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/Vertex.cs</summary>
+<Code code={source17} lang="csharp" title="Scripts/Meshes/Vertex.cs" />
+</details>
+
+<details>
+<summary>Scripts/Noise.Gradient.cs</summary>
+<Code code={source18} lang="csharp" title="Scripts/Noise.Gradient.cs" />
+</details>
+
+<details>
+<summary>Scripts/Noise.Lattice.cs</summary>
+<Code code={source19} lang="csharp" title="Scripts/Noise.Lattice.cs" />
+</details>
+
+<details>
+<summary>Scripts/Noise.Simplex.cs</summary>
+<Code code={source20} lang="csharp" title="Scripts/Noise.Simplex.cs" />
+</details>
+
+<details>
+<summary>Scripts/Noise.Voronoi.Distance.cs</summary>
+<Code code={source21} lang="csharp" title="Scripts/Noise.Voronoi.Distance.cs" />
+</details>
+
+<details>
+<summary>Scripts/Noise.Voronoi.Function.cs</summary>
+<Code code={source22} lang="csharp" title="Scripts/Noise.Voronoi.Function.cs" />
+</details>
+
+<details>
+<summary>Scripts/Noise.Voronoi.cs</summary>
+<Code code={source23} lang="csharp" title="Scripts/Noise.Voronoi.cs" />
+</details>
+
+<details>
+<summary>Scripts/Noise.cs</summary>
+<Code code={source24} lang="csharp" title="Scripts/Noise.cs" />
+</details>
+
+<details>
+<summary>Scripts/ProceduralSurface.cs</summary>
+<Code code={source25} lang="csharp" title="Scripts/ProceduralSurface.cs" />
+</details>
+
+<details>
+<summary>Scripts/SmallXXHash.cs</summary>
+<Code code={source26} lang="csharp" title="Scripts/SmallXXHash.cs" />
+</details>
+
+<details>
+<summary>Scripts/SpaceTRS.cs</summary>
+<Code code={source27} lang="csharp" title="Scripts/SpaceTRS.cs" />
+</details>
+
+<details>
+<summary>Scripts/SurfaceJob.cs</summary>
+<Code code={source28} lang="csharp" title="Scripts/SurfaceJob.cs" />
+</details>
+
+<details>
+<summary>Shaders/Displacement.shader</summary>
+<Code code={source29} lang="hlsl" title="Shaders/Displacement.shader" />
+</details>
+
+</details>
+
+## 確認してみよう（課題）
+
+### 課題1　点と三角形を数える
+
+解像度6の共用する正方形格子を考えます。面に必要な頂点、三角形、四点ずつ処理する組の数を求めてください。
+
+<details>
+<summary>ヒントと解答例</summary>
+端まで含めると一辺に7点なので、49頂点です。四角は36枚、三角形は72枚です。四点の組が12個と、最後の一点を処理する組で、計13組です。書き込むのは実在する49頂点だけです。
+</details>
+
+### 課題2　山を裏返す
+
+同じ種とドメインで Displacement を0.5から−0.5へ替えます。各頂点の高さと、境界の Y の半幅はどうなるでしょうか。実際の面と照らし合わせます。
+
+<details>
+<summary>ヒントと解答例</summary>
+高さは符号が反対になり、山と谷が入れ替わります。境界にはどちらも同じ0.5を加えるので、共有格子の半幅は1のままです。元の山の位置を覚えてから切り替えると確かめられます。
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-pseudorandom-surfaces-01-quiz" questions={[
+  { q: "Resolution を増やし、Frequency を固定すると何が増えますか？", choices: ["同じ山を支える頂点", "単位距離に入る山の数", "ノイズの層数"], answer: 0, explain: "Resolution はメッシュを細かくします。山の細かさは Frequency、層数は Octaves で替えます。" },
+  { q: "頂点が25個なら、四点ずつ扱う仕事は何組ですか？", choices: ["6", "25", "7"], answer: 2, explain: "24個を六組で処理し、残る一点を最後の組で処理します。六組では一点が余ります。" },
+  { q: "Displacement が−0.5のとき、境界に追加する Y の半幅はいくつですか？", choices: ["−0.5", "0.5", "0"], answer: 1, explain: "abs を使って0.5を追加します。負の幅や0では、持ち上がった面を囲めません。" },
+  { q: "法線と接線を両方作り直す順番は？", choices: ["接線のあと法線", "同じ頂点へ同時に書く", "法線のあと接線"], answer: 2, explain: "接線の再計算が法線と UV を使います。先に法線を完成させます。" },
+]} />
+
+## まとめ
+
+<Summary>
+- 平面の X と Z を使ってノイズを読み、Y に高さを設定しました。
+- 格子の細かさ、模様の細かさ、高さの強さを分けて調整しました。
+- 上下の変位を含めて境界を広げ、法線と接線を作り直しました。
+</Summary>
+
+次は[シンプレックスノイズの傾き](/unity/pseudorandom-surfaces/02-simplex-derivatives/)を、ノイズの式から直接求めます。

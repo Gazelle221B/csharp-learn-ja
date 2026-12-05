@@ -1,0 +1,4 @@
+{
+  "name": "CSharpLearn.PseudorandomSurfaces",
+  "references": ["Unity.Burst", "Unity.Collections", "Unity.Mathematics"]
+}

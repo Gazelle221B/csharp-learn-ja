@@ -186,3 +186,8 @@
 | [ノイズを重ねて模様を変える](../src/content/docs/unity/pseudorandom-noise/05-noise-variants.mdx) | 大きさの違う模様を重ねるフラクタルノイズ、上下を折り返すタービュランス、端の番号を戻して模様を繰り返す |
 | [ボロノイノイズ](../src/content/docs/unity/pseudorandom-noise/06-voronoi-noise.mdx) | マスに置いた点までの距離を使うボロノイノイズ、一番目と二番目の距離を使う、直線距離とチェビシェフ距離 |
 | [シンプレックスノイズ](../src/content/docs/unity/pseudorandom-noise/07-simplex-noise.mdx) | 角の影響を距離で薄めるカーネル、三角形や四面体に分ける単体格子 |
+| [疑似乱数サーフェス シリーズ（概要）](../src/content/docs/unity/pseudorandom-surfaces/index.mdx) | — |
+| [面に高さを付ける](../src/content/docs/unity/pseudorandom-surfaces/01-surface-elevation.mdx) | nameof で名前を文字列にする、頂点の高さを変える変位 |
+| [シンプレックスノイズの傾きを求める](../src/content/docs/unity/pseudorandom-surfaces/02-simplex-derivatives.mdx) | ノイズの値と微分を一組にする、変わる二つの数を掛けたときの微分、重なった計算の倍率を追う連鎖律、傾きから解析的な法線を作る、折り返した谷を滑らかにする |
+| [パーリンノイズの傾きを求める](../src/content/docs/unity/pseudorandom-surfaces/03-perlin-derivatives.mdx) | 値と混ぜる割合を追う補間の微分 |
+| [ボロノイノイズの傾きを求める](../src/content/docs/unity/pseudorandom-surfaces/04-voronoi-derivatives.mdx) | 点から離れる速さを求める距離の微分、候補の交代を丸める滑らかな最小値、指数と対数で近い距離を混ぜる Log-Sum-Exp |

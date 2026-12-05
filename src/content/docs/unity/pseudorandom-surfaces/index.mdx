@@ -1,0 +1,82 @@
+---
+title: 疑似乱数サーフェス シリーズ（概要）
+description: ノイズをメッシュの高さに変え、同じ計算から坂の傾きと光の向きを求める Unity 6 のシリーズです。
+tldr:
+  - "🎯 ノイズで起伏のある面を作れる!"
+  - "💡 高さと坂の傾きを一緒に計算する"
+  - "⚠️ 点を動かしたら光の向きも直す"
+sidebar:
+  order: 5
+  label: 概要
+references:
+  - title: "Catlike Coding(原文): Pseudorandom Surfaces"
+    url: https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/
+---
+import { PathLessonMap, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+
+:::note[出典とライセンス]
+Jasper Flick の「Pseudorandom Surfaces」をもとに、日本語の案内、Unity 6 対応、図解を加えました。このページも原文と同じ CC BY-NC-SA 4.0 で提供します。[Catlike Coding の原文](https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/)・[本文の CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードの MIT-0](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+紙の方眼の交点を、場所ごとに持ち上げると小さな山並みになります。交点の高さを決める数に、前のシリーズのノイズを使います。さらに、その山のどちら側が上り坂かも計算し、斜面に合った光を当てます。
+
+このシリーズでいう **サーフェス**（surface）は、頂点を三角形でつないだ面です。[Procedural Meshes](/unity/procedural-meshes/)で作った面と、[Pseudorandom Noise](/unity/pseudorandom-noise/)で作った数の模様を、一つの仕組みにつなぎます。
+
+![パーリンノイズで頂点を上下に動かした面。赤い谷と明るい尾根が一枚の面につながっています。](../../../../assets/unity/pseudorandom-surfaces/01-surface-elevation/elevated.png)
+
+## 点の高さを決め、斜面に光を当てる
+
+最初は、元の平面にある点からノイズを読みます。その数を Y 座標へ入れ、三角形のつながりを保ったまま起伏を付けます。ノイズの模様を細かくしても、面の点数は増えません。点を増やす設定と、模様の細かさを分けて考えます。
+
+<Viz id="surface-steps" props={{ kind: 'elevation' }} caption="平らな格子の点が、ノイズから受け取った高さへ移る順番を追います。" />
+
+第1回では、動かした三角形を見て法線を作り直します。法線は、面から垂直に立つ矢印でした。第2回からは、ノイズを計算した時点で坂の傾きも受け取り、その矢印を直接作ります。面の端でも、同じ場所を調べれば同じ向きが得られます。
+
+<ConceptDiagram diagram={flow('形の点を作る仕事と、模様を読む仕事をつなぎ、最後に光へ渡す向きを作ります。', [
+  [['平面を作る', '頂点の X・Z と三角形の番号']],
+  [['場所からノイズを読む', '高さの数と、その場所の傾き']],
+  [['面を変形する', 'Y を高さへ替え、傾きから法線を作る']],
+  [['URP で描く', '起伏に合った明るさを表示する']],
+])} />
+
+## 坂の傾きを一歩ずつ求める
+
+曲線上を少し右へ進んだとき、どれくらい高さが変わるかを考えます。山頂ではほぼ変わらず、斜面では大きく変わります。この変わり方を式から求める方法を、第2回で具体的な数と図から学びます。
+
+<Viz id="surface-steps" props={{ kind: 'derivative' }} caption="同じ曲線でも、山頂と斜面では高さの変わり方が違います。" />
+
+第3回では、格子の角をつなぐ値ノイズとパーリンノイズへ進みます。第4回では、近い点までの距離を使うボロノイノイズを扱います。作り方が変わっても、「高さと傾きを一組で運ぶ」という進め方は共通です。
+
+![シンプレックスノイズの傾きから法線を作った面。尾根から谷へ明るさが滑らかに移ります。](../../../../assets/unity/pseudorandom-surfaces/02-simplex-derivatives/analytic-normals.png)
+
+![距離を滑らかにつないだボロノイノイズの面。点の周りの谷と、丸くつながる尾根を比べられます。](../../../../assets/unity/pseudorandom-surfaces/04-voronoi-derivatives/smooth-worley.png)
+
+## 回の一覧
+
+原シリーズは6回あります。このサイトでは先頭の4回を、原文の順番で公開しています。
+
+| 回 | 原文 | 学ぶこと |
+| --- | --- | --- |
+| [01 面に高さを付ける](/unity/pseudorandom-surfaces/01-surface-elevation/) | Surface Elevation | 平面の頂点をノイズで持ち上げ、面から法線を作り直します。 |
+| [02 シンプレックスノイズの傾きを求める](/unity/pseudorandom-surfaces/02-simplex-derivatives/) | Simplex Derivatives | 高さと坂の傾きを一緒に返し、法線と接線を作ります。 |
+| [03 パーリンノイズの傾きを求める](/unity/pseudorandom-surfaces/03-perlin-derivatives/) | Perlin Derivatives | 補間の重みと、角の矢印の両方の変化を数えます。 |
+| [04 ボロノイノイズの傾きを求める](/unity/pseudorandom-surfaces/04-voronoi-derivatives/) | Voronoi Derivatives | 距離の傾きを求め、最短距離の選び方を滑らかにします。 |
+
+<details open>
+<summary>各回の完成写真と進み具合を見る</summary>
+
+<PathLessonMap path="unity/pseudorandom-surfaces" />
+
+</details>
+
+## 進め方
+
+[C# の学習パス](/get-started/)と Unity の先行5シリーズを読み終えた人向けです。特に、[頂点を共用する格子と波の法線](/unity/procedural-meshes/03-modified-grid/)、[ノイズを重ねる計算](/unity/pseudorandom-noise/05-noise-variants/)、[シンプレックスの距離の重み](/unity/pseudorandom-noise/07-simplex-noise/)を使います。
+
+Unity 6000.6.10f1、URP 17.6.0 の Universal 3D プロジェクトを使います。完成版は `unity/Assets/PseudorandomSurfaces/` の回ごとのフォルダーにそろっています。同じ名前の部品も、その回のフォルダーから使います。各回を別のシーンで試すと、前の段階との見比べができます。
+
+:::note[Unity 6 での変更]
+メッシュは先行シリーズの `Mesh.MeshData` と Job System を受け継ぎます。ノイズのハッシュ、格子、補間式も先行シリーズの完成版から引き継ぎます。表示は URP 17.6.0 向けのシェーダーで行います。Burst 2.0.0、Collections 6.6.0、Mathematics 1.4.0 を使います。プロジェクトの入力設定は Input System 1.20.1 で、今回の観察には Inspector の値を使います。
+:::
