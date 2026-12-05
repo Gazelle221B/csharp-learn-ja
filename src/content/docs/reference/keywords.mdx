@@ -29,6 +29,8 @@ sidebar:
 ---
 import { Viz } from '../../../components';
 import { keywordRoles } from '../../../viz/reference/guides';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { keywordDiagrams } from '../../../viz/reference/keyword-diagrams';
 
 
 **予約語**は、言語が使い道を決めている単語です。変数名にする場合は、`int @class = 4;` のように先頭へ `@` を付けます。
@@ -43,6 +45,8 @@ import { keywordRoles } from '../../../viz/reference/guides';
 ## 予約語
 
 ### 値と型
+
+{keywordDiagrams.values.slice(0, 2).map((diagram) => <ConceptDiagram diagram={diagram} />)}
 
 | キーワード | ひとことで言うと | 短い例 | 学ぶページ |
 | --- | --- | --- | --- |
@@ -65,7 +69,11 @@ import { keywordRoles } from '../../../viz/reference/guides';
 | <a id="kw-ulong"></a>`ulong` | 0 以上の、64ビットの整数です。 | `ulong total = 9_000_000_000UL;` | [変数と型](/csharp-learn-ja/get-started/04-variables-and-types/) |
 | <a id="kw-ushort"></a>`ushort` | 0〜65,535 の整数です。 | `ushort port = 8080;` | [変数と型](/csharp-learn-ja/get-started/04-variables-and-types/) |
 
+{keywordDiagrams.values.slice(2).map((diagram) => <ConceptDiagram diagram={diagram} />)}
+
 ### 分岐と繰り返し
+
+{keywordDiagrams.control.slice(0, 2).map((diagram) => <ConceptDiagram diagram={diagram} />)}
 
 | キーワード | ひとことで言うと | 短い例 | 学ぶページ |
 | --- | --- | --- | --- |
@@ -82,7 +90,11 @@ import { keywordRoles } from '../../../viz/reference/guides';
 | <a id="kw-switch"></a>`switch` | 値や条件に応じて処理や結果を選びます。 | `var fee = age switch { < 12 => 0, _ => 400 };` | [switch 文と switch 式](/csharp-learn-ja/control-flow/02-switch/) |
 | <a id="kw-while"></a>`while` | 条件に合っている間、繰り返します。 | `while (count > 0) count--;` | [繰り返し](/csharp-learn-ja/control-flow/03-loops/) |
 
+{keywordDiagrams.control.slice(2).map((diagram) => <ConceptDiagram diagram={diagram} />)}
+
 ### 型の設計と公開範囲
+
+{keywordDiagrams.design.slice(0, 2).map((diagram) => <ConceptDiagram diagram={diagram} />)}
 
 | キーワード | ひとことで言うと | 短い例 | 学ぶページ |
 | --- | --- | --- | --- |
@@ -106,7 +118,11 @@ import { keywordRoles } from '../../../viz/reference/guides';
 | <a id="kw-this"></a>`this` | 今の物自身を指します。拡張する相手の指定にも使います。 | `this.count = count;` | [コンストラクター](/csharp-learn-ja/oop/02-constructors/)・[拡張メソッド](/csharp-learn-ja/functional-and-linq/03-extension-methods/) |
 | <a id="kw-virtual"></a>`virtual` | 継承先で差し替えられる処理にします。 | `public virtual int Fee() => 400;` | [多態性と抽象クラス](/csharp-learn-ja/oop/06-polymorphism/) |
 
+{keywordDiagrams.design.slice(2).map((diagram) => <ConceptDiagram diagram={diagram} />)}
+
 ### メソッド・型の判定・受け渡し
+
+{keywordDiagrams.methods.slice(0, 2).map((diagram) => <ConceptDiagram diagram={diagram} />)}
 
 | キーワード | ひとことで言うと | 短い例 | 学ぶページ |
 | --- | --- | --- | --- |
@@ -125,7 +141,11 @@ import { keywordRoles } from '../../../viz/reference/guides';
 | <a id="kw-typeof"></a>`typeof` | 型についての情報を取り出します。 | `typeof(int).Name` | [ジェネリック](/csharp-learn-ja/oop/08-generics/) |
 | <a id="kw-void"></a>`void` | メソッドが値を返さないことを示します。 | `void Ring() { }` | [メソッド](/csharp-learn-ja/control-flow/06-methods/) |
 
+{keywordDiagrams.methods.slice(2).map((diagram) => <ConceptDiagram diagram={diagram} />)}
+
 ### 失敗への対応と後片付け
+
+{keywordDiagrams.cleanup.slice(0, 2).map((diagram) => <ConceptDiagram diagram={diagram} />)}
 
 | キーワード | ひとことで言うと | 短い例 | 学ぶページ |
 | --- | --- | --- | --- |
@@ -137,7 +157,11 @@ import { keywordRoles } from '../../../viz/reference/guides';
 | <a id="kw-unchecked"></a>`unchecked` | 整数の桁あふれを例外として扱わない範囲です。 | `unchecked(int.MaxValue + 1)` | [型変換](/csharp-learn-ja/get-started/07-type-conversion/) |
 | <a id="kw-using"></a>`using` | 使い終わりの後片付け、または名前空間の省略に使います。 | `using var reader = new StringReader("棚");` | [リソースの破棄](/csharp-learn-ja/async-and-resources/01-dispose-and-using/)・[名前空間](/csharp-learn-ja/oop/09-namespaces/) |
 
+{keywordDiagrams.cleanup.slice(2).map((diagram) => <ConceptDiagram diagram={diagram} />)}
+
 ### メモリ・外部連携・同時実行
+
+{keywordDiagrams.memory.slice(0, 2).map((diagram) => <ConceptDiagram diagram={diagram} />)}
 
 これらは第1期の範囲を超える使い方です。メモリは「プログラムが値を置く場所」、スレッドは「処理を進める係」と考えてください。
 ポインターは、メモリ上の位置を直接示す値です。`unsafe`・`fixed` の例には、プロジェクトで危険な操作を許可する設定も必要です。
@@ -152,12 +176,16 @@ import { keywordRoles } from '../../../viz/reference/guides';
 | <a id="kw-unsafe"></a>`unsafe` | ポインターなどを使える範囲を指定します。 | `unsafe { int* p = null; }` | [下準備・値型と参照型](/csharp-learn-ja/types/01-value-and-reference/) |
 | <a id="kw-volatile"></a>`volatile` | 共有する値の読み書きについて、一部の並べ替えを制限します。 | `volatile bool stopped;` | [下準備・非同期処理](/csharp-learn-ja/async-and-resources/02-async-await/) |
 
+{keywordDiagrams.memory.slice(2).map((diagram) => <ConceptDiagram diagram={diagram} />)}
+
 `volatile` だけでは `count++` のような複数の操作を安全にまとめられません。
 詳しくは公式の [unsafe コード](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/unsafe-code)、[lock 文](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/lock)、[volatile](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/volatile)、[extern](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/extern)、[goto 文](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/jump-statements#the-goto-statement)で確認できます。
 
 ## 主な文脈キーワード
 
 ### 変数・型・名前
+
+{keywordDiagrams.names.slice(0, 2).map((diagram) => <ConceptDiagram diagram={diagram} />)}
 
 | キーワード | ひとことで言うと | 短い例 | 学ぶページ |
 | --- | --- | --- | --- |
@@ -173,7 +201,11 @@ import { keywordRoles } from '../../../viz/reference/guides';
 | <a id="kw-alias"></a>`alias` | 外部参照に付けた別名を使う宣言です。 | `extern alias OldLibrary;` | [下準備・名前空間と複数ファイル](/csharp-learn-ja/oop/09-namespaces/) |
 | <a id="kw-nameof"></a>`nameof` | 変数や型などの名前を文字列にします。 | `nameof(count)` | [下準備・文字列](/csharp-learn-ja/get-started/05-strings/) |
 
+{keywordDiagrams.names.slice(2).map((diagram) => <ConceptDiagram diagram={diagram} />)}
+
 ### プロパティ・通知・拡張
+
+{keywordDiagrams.properties.slice(0, 2).map((diagram) => <ConceptDiagram diagram={diagram} />)}
 
 プロパティは、値を読む・入れる操作を、変数に近い書き方で使う窓口です。
 
@@ -189,7 +221,11 @@ import { keywordRoles } from '../../../viz/reference/guides';
 | <a id="kw-remove"></a>`remove` | 通知の受け取りを解除するときの処理です。 | `remove { handlers -= value; }` | [下準備・イベント](/csharp-learn-ja/functional-and-linq/02-events/) |
 | <a id="kw-extension"></a>`extension` | 既存の型へ追加する操作をまとめます。 | `extension(string text) { public bool IsBlank => text.Length == 0; }` | [拡張メソッド](/csharp-learn-ja/functional-and-linq/03-extension-methods/) |
 
+{keywordDiagrams.properties.slice(2).map((diagram) => <ConceptDiagram diagram={diagram} />)}
+
 ### 条件・非同期・順番に返す処理
+
+{keywordDiagrams.async.slice(0, 2).map((diagram) => <ConceptDiagram diagram={diagram} />)}
 
 | キーワード | ひとことで言うと | 短い例 | 学ぶページ |
 | --- | --- | --- | --- |
@@ -201,7 +237,11 @@ import { keywordRoles } from '../../../viz/reference/guides';
 | <a id="kw-await"></a>`await` | 処理の完了を待ち、結果があれば受け取ります。 | `await Task.Delay(20);` | [非同期処理 async/await](/csharp-learn-ja/async-and-resources/02-async-await/) |
 | <a id="kw-yield"></a>`yield` | 求められるたびに次の値を返す処理を作ります。 | `yield return 18;` | [イテレーター](/csharp-learn-ja/functional-and-linq/04-iterators/) |
 
+{keywordDiagrams.async.slice(2).map((diagram) => <ConceptDiagram diagram={diagram} />)}
+
 ### データを探す・並べる・まとめる
+
+{keywordDiagrams.query.slice(0, 2).map((diagram) => <ConceptDiagram diagram={diagram} />)}
 
 次の単語は、データを探して加工する LINQ のクエリ式で使います。表の例の `n` は、取り出した1個の値です。
 
@@ -221,7 +261,11 @@ import { keywordRoles } from '../../../viz/reference/guides';
 | <a id="kw-equals"></a>`equals` | 結び付ける2つの値が同じか調べます。 | `join b in books on a.BookId equals b.Id` | [LINQ を使いこなす](/csharp-learn-ja/functional-and-linq/06-linq-advanced/) |
 | <a id="kw-let"></a>`let` | 途中の計算結果に名前を付けます。 | `from n in numbers let twice = n * 2 select twice` | [LINQ を使いこなす](/csharp-learn-ja/functional-and-linq/06-linq-advanced/) |
 
+{keywordDiagrams.query.slice(2).map((diagram) => <ConceptDiagram diagram={diagram} />)}
+
 ### 型の条件と参照の制約
+
+{keywordDiagrams.constraints.slice(0, 2).map((diagram) => <ConceptDiagram diagram={diagram} />)}
 
 | キーワード | ひとことで言うと | 短い例 | 学ぶページ |
 | --- | --- | --- | --- |
@@ -229,6 +273,8 @@ import { keywordRoles } from '../../../viz/reference/guides';
 | <a id="kw-unmanaged"></a>`unmanaged` | 中に他の物への参照を含まない値型に限ります。 | `class Buffer<T> where T : unmanaged { }` | [下準備・ジェネリック](/csharp-learn-ja/oop/08-generics/) |
 | <a id="kw-allows"></a>`allows` | 型を後から選ぶとき、`ref struct` も受け入れます。 | `class Reader<T> where T : allows ref struct { }` | [下準備・ジェネリック](/csharp-learn-ja/oop/08-generics/) |
 | <a id="kw-scoped"></a>`scoped` | 渡された参照などを、その範囲の外へ持ち出させません。 | `void Show(scoped in Size size) { }` | [下準備・値型と参照型](/csharp-learn-ja/types/01-value-and-reference/) |
+
+{keywordDiagrams.constraints.slice(2).map((diagram) => <ConceptDiagram diagram={diagram} />)}
 
 `dynamic` の詳しい動作は [組み込み参照型](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/reference-types#the-dynamic-type)、型の条件は [型パラメーターの制約](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/generics/constraints-on-type-parameters)、参照を使える範囲は [変数の宣言](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/declarations#scoped-ref)に説明があります。
 

@@ -48,6 +48,7 @@ jobs:
       - run: npm run build
       - run: npm run check:anchors
       - run: npm run verify:browser
+      - run: npm run verify:visual-ratio
       - run: npm run verify:progress
       - run: npm run verify:ai
       - run: npm run verify:nav

@@ -15,6 +15,7 @@
     "check:concepts": "node tools/check-concepts.mjs",
     "verify": "node tools/verify-code.mjs",
     "verify:browser": "node tools/verify-browser.mjs",
+    "verify:visual-ratio": "node tools/check-visual-ratio.mjs",
     "verify:progress": "node tools/verify-progress.mjs",
     "verify:ai": "node tools/verify-ai.mjs",
     "verify:nav": "node tools/verify-nav.mjs",
