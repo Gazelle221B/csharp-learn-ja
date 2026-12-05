@@ -57,4 +57,7 @@ export const unityMapPreviews: Record<string, { image: string; outcome: string }
   'unity/prototypes/02-minecomb': { image: 'gameplay', outcome: '六角盤に配置された印と、安全なマスに現れる数字' },
   'unity/prototypes/03-runner-2': { image: 'gameplay', outcome: '層の異なる建物を背景に、屋上の間を跳ぶ走者' },
   'unity/prototypes/04-maze-2': { image: 'gameplay', outcome: '通路を照らすプレイヤーと、迷路の中を動く立方体' },
+  'unity/prototypes/05-serpensquares': { image: 'paths', outcome: 'タイルの橋が高さを変えて交差し、色が歩いた道を示す盤面' },
+  'unity/prototypes/06-match-3': { image: 'falling', outcome: 'そろえた列を消し、上から駒が落ちる8×8の盤面' },
+  'unity/prototypes/07-bouncy-ball-shooter': { image: 'gameplay', outcome: '画面を回り込む球と、後ろに弾を撃つプレイヤー' },
 };

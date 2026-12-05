@@ -198,3 +198,6 @@
 | [六つの隣を調べる Minecomb](../src/content/docs/unity/prototypes/02-minecomb.mdx) | 列のずれに合わせて六近傍を求める、ジョブの中で種から乱数を作る、35個の点に立方体でビットマップ記号を描く、フラッドフィルで地雷が隣にないマスから連続して開く |
 | [街の屋根を走り続ける](../src/content/docs/unity/prototypes/03-runner-2.mdx) | 押した長さでジャンプを変える、建物を列につなぎ再利用する、1フレームを短く刻んで当たりを調べる |
 | [迷路を歩き、追う・逃げる](../src/content/docs/unity/prototypes/04-maze-2.mdx) | カプセルに沿って壁に当たる人を歩かせる、通路を一本ずつ伸ばして全マスをつなぐ、匂いの数を開いた通路へ広げる、読む配列と書く配列を分けるダブルバッファー、匂いを比べて追う相手と逃げる相手を動かす |
+| [タイルを回して長い道をつなぐ](../src/content/docs/unity/prototypes/05-serpensquares.mdx) | 入り口の組と使用済みの橋を記録する、要素が増減する NativeList をジョブに渡す |
+| [三つそろえて連鎖する Match 3](../src/content/docs/unity/prototypes/06-match-3.mdx) | 盤面の計算と駒の表示を分ける、消去と落下から連鎖を作る、そろった列を数えて得点の倍率を上げる、仮交換で次に打てる手を探す |
+| [跳ねる球を割りながら生き残る](../src/content/docs/unity/prototypes/07-bouncy-ball-shooter.mdx) | 端をまたぐ近い差を求める、重なり量と重さで球を押し戻す、目標へ近づくほど速さを落とす SmoothDamp、NativeReference でジョブと1個の数を共有する、余り時間で表示位置を予測する |

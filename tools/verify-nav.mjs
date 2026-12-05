@@ -32,9 +32,10 @@ const surfaceSeries = {
 const prototypeSeries = {
   directory: 'prototypes',
   label: 'Prototypes',
-  lessons: ['01-paddle-square', '02-minecomb', '03-runner-2', '04-maze-2'],
+  lessons: ['01-paddle-square', '02-minecomb', '03-runner-2', '04-maze-2',
+    '05-serpensquares', '06-match-3', '07-bouncy-ball-shooter'],
   previous: 'pseudorandom-surfaces/06-surface-flow/',
-  previewAlt: /迷路/,
+  previewAlt: /球/,
 };
 const finalMeshSlugs = proceduralMeshSlugs.slice(-2);
 let passed = 0;
@@ -454,6 +455,7 @@ async function checkUnitySeries(browser, site, width, theme, series) {
         assert.ok(images.every(Boolean));
         const diagrams = page.locator('main cs-learn-viz');
         assert.ok(await diagrams.count() > 0, `${path}/${slug} has an interactive diagram`);
+        await noOverflow(page, `${label} ${slug || 'overview'}`);
         for (const diagram of await diagrams.all()) {
           await diagram.scrollIntoViewIfNeeded();
           await diagram.locator('.viz-stage svg, .viz-stage canvas, .viz-stage .step-diagram').first().waitFor({ state: 'visible' });

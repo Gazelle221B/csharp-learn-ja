@@ -117,7 +117,10 @@ namespace UnityVerify
                 .Concat(ScreenshotPaddleSquare.Plan())
                 .Concat(ScreenshotMinecomb.Plan())
                 .Concat(ScreenshotRunner2.Plan())
-                .Concat(ScreenshotMaze2.Plan());
+                .Concat(ScreenshotMaze2.Plan())
+                .Concat(ScreenshotSerpensquares.Plan())
+                .Concat(ScreenshotMatch3.Plan())
+                .Concat(ScreenshotBouncyBallShooter.Plan());
             var selectedSeries = Environment.GetEnvironmentVariable("UNITY_LESSON_SHOTS_SERIES");
             if (!string.IsNullOrEmpty(selectedSeries))
                 shots = shots.Where(shot => shot.Path.StartsWith(selectedSeries + "/", StringComparison.Ordinal));
@@ -184,9 +187,21 @@ namespace UnityVerify
                     var captured = false;
                     for (var attempt = 0; attempt < 5 && !captured; attempt++)
                     {
+                        if (attempt > 0) window.Focus();
                         window.Repaint();
                         yield return 0.25;
                         captured = ScreenshotPixels.TrySave(window, shot.Width, shot.CropHeight, file);
+                        if (captured || attempt != 1) continue;
+
+                        // Reopen an unresponsive floating window without advancing the game.
+                        window.Close();
+                        window = (EditorWindow)ScriptableObject.CreateInstance(type);
+                        window.ShowUtility();
+                        window.position = new Rect(100, 120, shot.Width, shot.Height);
+                        window.Focus();
+                        window.Repaint();
+                        yield return 0.4;
+                        shot.ConfigureWindow?.Invoke(window);
                     }
                     if (!captured) throw new InvalidOperationException($"The Unity window capture is blank: {shot.Path}");
                     written.Add(relativePath);

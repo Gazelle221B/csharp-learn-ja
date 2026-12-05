@@ -88,6 +88,7 @@ import { Viz } from '../../../components';
 | `step-diagram` と `ConceptDiagram.astro` | unity/prototypes/概要 | 板の操作から球の反射・得点までと、屋上を走るゲームで開始・プレイ・終了が切り替わる順を追う |
 | `paddle-square`、`minecomb-space` | unity/prototypes/01〜02 | 球の半幅から求める境界、接触時刻へ戻す計算、列の偶奇で変わる六近傍、0から広がる公開を追う |
 | `runner-2-space`、`maze-2-steps` | unity/prototypes/03〜04 | 屋上の並び替え、通れる高さ、長押しの跳躍、通路で広がる匂い、匂いを手がかりに進路を選ぶ順を比べる |
+| `serpensquares-space`、`match-three-space`、`bouncy-ball-steps`、`ConceptDiagram.astro` | unity/prototypes/05〜07 | タイルの入り口から次の入り口へ番号を渡す、交差した列の消去と得点から落下へ進む、画面の端をまたいだ距離と球の命中を具体的な数で追う |
 
 ## 品質
 - 内容が正確であること(例: スタックとヒープの説明は「概念モデル」であることを図のキャプションか説明文で断る)。

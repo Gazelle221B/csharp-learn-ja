@@ -68,7 +68,7 @@ async function main() {
         ['procedural-meshes', 'ProceduralMeshes', 10],
         ['pseudorandom-noise', 'PseudorandomNoise', 7],
         ['pseudorandom-surfaces', 'PseudorandomSurfaces', 6],
-        ['prototypes', 'Prototypes', 4],
+        ['prototypes', 'Prototypes', 7],
     ]) {
         if (captureSeries.length && series !== captureSeries[0]) continue;
         const directories = (await readdir(path.join(root, 'unity/Assets', folder), { withFileTypes: true }))
