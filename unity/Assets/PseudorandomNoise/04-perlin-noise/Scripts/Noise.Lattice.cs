@@ -1,0 +1,104 @@
+using Unity.Mathematics;
+
+using static Unity.Mathematics.math;
+
+namespace CSharpLearnJa.PseudorandomNoise.PerlinNoise
+{
+    public static partial class Noise
+    {
+        public struct LatticeSpan4
+        {
+            public int4 p0, p1;
+            public float4 g0, g1, t;
+        }
+
+        public static float4 Fade(float4 t)
+        {
+            return t * t * t * (t * (t * 6f - 15f) + 10f);
+        }
+
+        public static LatticeSpan4 GetLatticeSpan4(float4 coordinates)
+        {
+            float4 points = floor(coordinates);
+            float4 g0 = coordinates - points;
+            return new LatticeSpan4
+            {
+                p0 = (int4)points,
+                p1 = (int4)points + 1,
+                g0 = g0,
+                g1 = g0 - 1f,
+                t = Fade(g0)
+            };
+        }
+
+        public struct Lattice1D<G> : INoise where G : struct, IGradient
+        {
+            public float4 GetNoise4(float4x3 positions, SmallXXHash4 hash)
+            {
+                LatticeSpan4 x = GetLatticeSpan4(positions.c0);
+                G gradient = default;
+                return lerp(
+                    gradient.Evaluate(hash.Eat(x.p0), x.g0),
+                    gradient.Evaluate(hash.Eat(x.p1), x.g1), x.t
+                );
+            }
+        }
+
+        public struct Lattice2D<G> : INoise where G : struct, IGradient
+        {
+            public float4 GetNoise4(float4x3 positions, SmallXXHash4 hash)
+            {
+                LatticeSpan4 x = GetLatticeSpan4(positions.c0);
+                LatticeSpan4 z = GetLatticeSpan4(positions.c2);
+                SmallXXHash4 h0 = hash.Eat(x.p0), h1 = hash.Eat(x.p1);
+                G gradient = default;
+                return lerp(
+                    lerp(
+                        gradient.Evaluate(h0.Eat(z.p0), x.g0, z.g0),
+                        gradient.Evaluate(h0.Eat(z.p1), x.g0, z.g1), z.t
+                    ),
+                    lerp(
+                        gradient.Evaluate(h1.Eat(z.p0), x.g1, z.g0),
+                        gradient.Evaluate(h1.Eat(z.p1), x.g1, z.g1), z.t
+                    ), x.t
+                );
+            }
+        }
+
+        public struct Lattice3D<G> : INoise where G : struct, IGradient
+        {
+            public float4 GetNoise4(float4x3 positions, SmallXXHash4 hash)
+            {
+                LatticeSpan4 x = GetLatticeSpan4(positions.c0);
+                LatticeSpan4 y = GetLatticeSpan4(positions.c1);
+                LatticeSpan4 z = GetLatticeSpan4(positions.c2);
+                SmallXXHash4 h0 = hash.Eat(x.p0), h1 = hash.Eat(x.p1);
+                SmallXXHash4 h00 = h0.Eat(y.p0), h01 = h0.Eat(y.p1);
+                SmallXXHash4 h10 = h1.Eat(y.p0), h11 = h1.Eat(y.p1);
+                G gradient = default;
+                return lerp(
+                    lerp(
+                        lerp(
+                            gradient.Evaluate(h00.Eat(z.p0), x.g0, y.g0, z.g0),
+                            gradient.Evaluate(h00.Eat(z.p1), x.g0, y.g0, z.g1), z.t
+                        ),
+                        lerp(
+                            gradient.Evaluate(h01.Eat(z.p0), x.g0, y.g1, z.g0),
+                            gradient.Evaluate(h01.Eat(z.p1), x.g0, y.g1, z.g1), z.t
+                        ), y.t
+                    ),
+                    lerp(
+                        lerp(
+                            gradient.Evaluate(h10.Eat(z.p0), x.g1, y.g0, z.g0),
+                            gradient.Evaluate(h10.Eat(z.p1), x.g1, y.g0, z.g1), z.t
+                        ),
+                        lerp(
+                            gradient.Evaluate(h11.Eat(z.p0), x.g1, y.g1, z.g0),
+                            gradient.Evaluate(h11.Eat(z.p1), x.g1, y.g1, z.g1), z.t
+                        ), y.t
+                    ), x.t
+                );
+            }
+        }
+    }
+}

@@ -1,0 +1,152 @@
+---
+title: 空間の座標をハッシュにする
+description: 箱を置く空間と模様を読む空間を分け、平面、球、輪の模様を四点ずつ計算します。
+tldr:
+  - "🎯 球や輪の表面に同じ模様を重ねられる!"
+  - "💡 箱の位置から模様用の座標を求める"
+  - "⚠️ 負の小数も下の整数にそろえる"
+sidebar:
+  order: 6
+module:
+  minutes: 80
+  level: 中級
+  objectives:
+    - 形と模様の座標を別々に動かせる
+    - 平面・球・輪の位置と法線を求められる
+    - 四点を一組にしたハッシュを計算できる
+  prerequisites:
+    - 第1回 ハッシュでばらつきを作る
+references:
+  - title: "Catlike Coding(原文): Hashing Space"
+    url: https://catlikecoding.com/unity/tutorials/pseudorandom-noise/hashing-space/
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { sampleSpace, spaceLanes } from '../../../../viz/unity/noise-lesson-steps';
+import hash from '../../../../../unity/Assets/PseudorandomNoise/02-hashing-space/Scripts/SmallXXHash.cs?raw';
+import shapes from '../../../../../unity/Assets/PseudorandomNoise/02-hashing-space/Scripts/Shapes.cs?raw';
+import domain from '../../../../../unity/Assets/PseudorandomNoise/02-hashing-space/Scripts/SpaceTRS.cs?raw';
+import visualization from '../../../../../unity/Assets/PseudorandomNoise/02-hashing-space/Scripts/HashVisualization.cs?raw';
+import shader from '../../../../../unity/Assets/PseudorandomNoise/02-hashing-space/Shaders/HashGPU.shader?raw';
+import hlsl from '../../../../../unity/Assets/PseudorandomNoise/02-hashing-space/Shaders/HashGPU.hlsl?raw';
+
+:::note[出典とライセンス]
+Jasper Flick の「Hashing Space」をもとに、日本語への翻案、Unity 6 対応、図解と確認問題を加えました。このページも原文と同じ CC BY-NC-SA 4.0 で提供します。[Catlike Coding の原文](https://catlikecoding.com/unity/tutorials/pseudorandom-noise/hashing-space/)・[本文の CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードの MIT-0](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+前回は箱の番号が色を決めました。今回は、箱を三次元の色付きのマス目に置き、そこにある色を読みます。球を動かすと別のマスに入り、色も変わります。同じ場所を読めば、球でも輪でも同じ色になります。
+
+![平面に並んだ箱。複数の小箱が同じ色で、模様のマス目を作っています。](../../../../assets/unity/pseudorandom-noise/02-hashing-space/hashing-space.png)
+
+## 模様を読む場所を決める
+
+**ドメイン**（domain）は、ここでは模様を読むための座標の空間です。箱の位置にそのまま色を持たせる代わりに、世界の点を模様用の目盛りで読み直します。例えば世界で X が 0.125 の点は、目盛りを8倍にした模様では X が1です。
+
+平行移動・回転・拡大の設定を一つにまとめた形を **TRS** と呼びます。Translation、Rotation、Scale の頭文字です。今回の `SpaceTRS` は、Inspector にある三つの設定を、座標を書き換える計算表にまとめます。この計算表は行列（matrix）です。例えば動かす設定だけが X に1なら、X に1を足し、Y と Z はそのままです。
+
+`Transform` で箱を置く位置を決めます。その位置に `SpaceTRS` を適用し、模様だけが使う座標を求めます。点を8倍の数に写せば、模様の箱が8倍も大きくなるわけではありません。世界の同じ距離の間で、模様の目盛りを8倍進みます。
+
+<Viz id="noise-space" props={{ kind: 'domain' }} caption="形を回す場合と、形を固定して模様だけ細かくする場合を比べます。" />
+
+<ConceptDiagram diagram={sampleSpace} />
+
+どのマスに入ったかは、X・Y・Z それぞれを `floor` で下の整数にそろえて決めます。例えば −0.2 は −1 です。型を `int` に変えるだけだと 0 になり、原点を挟んだ二マスが一つにつながります。`Seed(seed).Eat(x).Eat(y).Eat(z)` の順を守れば、点をどの形から作ったかに関係なく同じマスの色を読みます。
+
+## 平面の点を球と輪に移す
+
+サンプルは、形を確かめるために選んだ点です。平面では、番号から出した二つの値を X と Z に使い、Y は0です。法線は面に立てた矢印です。平面では上向きの `(0, 1, 0)` にそろいます。箱をずらすときはこの矢印に沿って動かします。
+
+球の表面では、八面体の点を中心から外へ押し出す方法を使います。[八面体から球を作る回](/unity/procedural-meshes/08-octasphere/)と同じ発想です。今度は `(x, y)` が −0.5〜0.5 の正方形から出発し、`z = 0.5 - abs(x) - abs(y)` で山を作ります。Z が負の外側を内へ折り、八面体の裏面を閉じます。各点を中心から半径 0.5 の位置まで伸ばせば球になります。
+
+<Viz id="noise-space" props={{ kind: 'fold' }} caption="平らな正方形から、裏側を閉じた八面体を経て、球の点を作ります。" />
+
+![球の表面を構成する箱。同じ色が集まる場所が球の側面にもあります。](../../../../assets/unity/pseudorandom-noise/02-hashing-space/sphere.png)
+
+輪は、原点のまわりを一周する大きい円と、輪の断面を一周する小さい円から作ります。例えば解像度2の最初の点は `(0.375, 0.125, 0)` です。法線は、断面の円の中心から表面の点へ向きます。球なら、球の中心から表面の点への矢印です。
+
+![輪の外側と内側に色付きの箱が並びます。模様の境目が球とは別の向きで表面と交わります。](../../../../assets/unity/pseudorandom-noise/02-hashing-space/torus.png)
+
+形を横長に伸ばすと、法線にも調整が要ります。面と同じ倍率で矢印を伸ばすと、矢印が面に斜めに刺さる向きになります。そこで変形を戻す計算表を作り、その行と列を入れ替えたものを法線に使います。コードでは `transpose(inverse(trs))` です。変形後の長さを1にしてから、その方向に箱をずらします。確認するときは球の Scale の X だけを2にし、横長になっても箱が表面から外へ向かって離れるか見ます。
+
+## 四つの座標を一度に計算する
+
+[Basics の Fractal](/unity/basics/07-organic-variety/)で学んだように、同じ計算を四つの値へまとめてかけられます。ハッシュも、一点分の `uint` を四点分の `uint4` に入れ替えます。`SmallXXHash4` で四点をまとめても、一点版を四回呼んだ場合と同じ数字が出ます。
+
+形を保存するときは、点ごとに XYZ を隣に置きます。計算するときは、四つの X、四つの Y、四つの Z のように並べ替えます。この行と列を交換する操作を **転置**（transpose）と呼びます。四つの名前を一人ずつの名簿から姓の一覧と名の一覧に移すようなものです。
+
+<Viz id="step-diagram" props={spaceLanes} caption="値をまとめる前後で、どの桁に何を渡すかを追います。" />
+
+解像度が3なら、必要なのは9点です。四点ずつ2組では最後の1点が入りません。3組を用意して12点分の場所を取り、描画するときは9点だけ使います。ジョブには四点をまとめた配列を渡し、GPU に渡すときには一点ずつの並びとして読みます。
+
+## Unity で確かめる
+
+1. 新しいシーンに空の GameObject を置き、今回の `HashVisualization` を付けます。
+2. Instance Mesh に Cube のメッシュを入れ、Shader が `PseudorandomNoise/Hashing Space` の Material を割り当てます。Enable GPU Instancing を有効にします。
+3. Shape を Plane、Sphere、Torus の順に変えます。Seed を固定し、Domain の Scale と Rotation を動かします。形の位置が同じまま模様が変わります。
+4. GameObject の Transform を動かすと、今度は箱を置く位置が変わります。箱が別のマスへ入ったときの色を見ます。
+
+:::note[Unity 6 での変更]
+行の先頭が丸め誤差で一つ前の行に入らないよう、`floor` に足す補正を原文の 0.00001 から 0.0001 に調整します。
+
+[Basics の GPU 描画](/unity/basics/05-compute-shaders/)の URP シェーダーと HLSL の組をこの回にも置きます。描画は `RenderMeshPrimitives` と `RenderParams` を使います。描画範囲には、箱の大きさと法線方向のずれを含めます。Inspector の変更は描画更新時に反映します。Unity 6000.6 同梱の Job System と Burst 2.0.0、Collections 6.6.0、Mathematics 1.4.0 で、原文の四点処理と範囲外の点の扱いを保ちます。
+:::
+
+## 完成版コード
+
+<details>
+<summary>Shapes.cs と SpaceTRS.cs</summary>
+<Code code={shapes} lang="csharp" title="Shapes.cs" />
+<Code code={domain} lang="csharp" title="SpaceTRS.cs" />
+</details>
+
+<details>
+<summary>SmallXXHash.cs と HashVisualization.cs</summary>
+<Code code={hash} lang="csharp" title="SmallXXHash.cs" />
+<Code code={visualization} lang="csharp" title="HashVisualization.cs" />
+</details>
+
+<details>
+<summary>HashGPU.shader と HashGPU.hlsl</summary>
+<Code code={shader} lang="hlsl" title="HashGPU.shader" />
+<Code code={hlsl} lang="hlsl" title="HashGPU.hlsl" />
+</details>
+
+## 確認してみよう（課題）
+
+### 課題1　模様だけを細かくする
+
+球を原点に置き、Domain の Scale を (4, 4, 4) から (8, 8, 8) に変えます。箱の数と、一色の領域の広さはどうなるかを予想します。
+
+<details>
+<summary>ヒントと解答例</summary>
+箱の数は Resolution で決まります。模様の目盛りだけ細かいので、同じ色の領域は狭くなります。
+</details>
+
+### 課題2　四点で割り切れない解像度
+
+Resolution を5にします。箱を描く数と、四点の組をいくつ確保するかを出してから試します。
+
+<details>
+<summary>ヒントと解答例</summary>
+25点を描きます。6組では24点までしか入らないので7組を使います。最後の3点は描きません。
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-pseudorandom-noise-02-quiz" questions={[
+  { q: "模様の X 座標が −0.2 の点は、どのマスに入りますか？", choices: ["0", "−1", "−2"], answer: 1, explain: "床に下ろすつもりで、−0.2 より下で最も近い整数を選びます。" },
+  { q: "箱の位置を保ったまま模様を変える操作はどれですか？", choices: ["GameObject の位置を移す", "箱の数を0にする", "Domain の Scale を変える"], answer: 2, explain: "Domain は箱の場所から模様の場所を読む設定です。" },
+  { q: "輪の表面の法線はどちらへ向きますか？", choices: ["断面の円の中心から表面へ", "輪全体の中心へ", "どこでも同じく上へ"], answer: 0, explain: "輪の内側でも、その点を通る小さい円の中心から外側へ向きます。" },
+  { q: "四点版で、四つの X を同じ列に置く理由は何ですか？", choices: ["A バイトをなくすため", "四つの X に同じ計算を一度にかけるため", "四つの点を同じ位置に描くため"], answer: 1, explain: "例えば X の切り下げを四点分まとめて行えます。" },
+]} />
+
+## まとめ
+
+<Summary>
+- 箱を置く座標を作り、その座標を模様用に読み直しました。
+- 平面、球、輪のどこでも、箱はその点の法線に沿ってずれます。
+- 四点をまとめ、奇数の解像度では最後の組の空きを許します。
+</Summary>
+
+次は、隣のマスへ入ったときに数字が急に変わる状態から、[値ノイズ](/unity/pseudorandom-noise/03-value-noise/)へ進みます。

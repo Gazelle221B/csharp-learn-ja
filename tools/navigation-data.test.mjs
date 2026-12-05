@@ -7,6 +7,8 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { conceptRecaps } from '../src/data/concept-recaps.mjs';
 import { concepts } from '../src/data/concepts.mjs';
+import { checkpointNotes } from '../src/data/checkpoints.mjs';
+import { getKnowledgeMap } from '../src/data/knowledge-map.mjs';
 import { loadLessons } from './check-concepts.mjs';
 import { buildNavigationData, priorConceptNames, teachingTargets } from './navigation-data.mjs';
 
@@ -31,6 +33,7 @@ test('draft pages and their teaching links are excluded in production and includ
     cpSync(join(root, 'unity/Assets/Movement'), join(fixtureRoot, 'unity/Assets/Movement'), { recursive: true });
     cpSync(join(root, 'unity/Assets/ObjectManagement'), join(fixtureRoot, 'unity/Assets/ObjectManagement'), { recursive: true });
     cpSync(join(root, 'unity/Assets/ProceduralMeshes'), join(fixtureRoot, 'unity/Assets/ProceduralMeshes'), { recursive: true });
+    cpSync(join(root, 'unity/Assets/PseudorandomNoise'), join(fixtureRoot, 'unity/Assets/PseudorandomNoise'), { recursive: true });
     const page = join(fixtureRoot, 'src/content/docs/get-started/04-variables-and-types.mdx');
     const content = readFileSync(page, 'utf8');
     writeFileSync(page, content.replace(/^---\r?\n/, '---\ndraft: true # unpublished\n'));
@@ -136,4 +139,19 @@ test('source generation reviews reflection and links to the course reading on re
     concept.id === 'regex' && target.slug === 'course/week7'));
   assert.ok(!byPage.get('advanced/02-reflection-and-attributes').prior
     .some(({ concept }) => concept.id === 'regex'));
+});
+
+
+test('Unity includes 44 lessons and the four noise lessons follow the mesh series', () => {
+  const noise = ['01-hashing', '02-hashing-space', '03-value-noise', '04-perlin-noise']
+    .map((slug) => `unity/pseudorandom-noise/${slug}`);
+  assert.equal(lessons.unity.filter(({ overview }) => !overview).length, 44);
+  assert.deepEqual(lessons.unity.slice(-5).map(({ slug }) => slug), ['unity/pseudorandom-noise', ...noise]);
+  assert.equal(lessons.unity.at(-6).slug, 'unity/procedural-meshes/10-icosphere');
+  const nodes = getKnowledgeMap().find(({ id }) => id === 'unity').nodes;
+  for (const slug of noise) {
+    assert.ok(byPage.has(slug), slug);
+    assert.equal(nodes.filter(({ pages }) => pages.includes(slug)).length, 1, slug);
+    assert.equal(checkpointNotes[slug].length, 3, slug);
+  }
 });

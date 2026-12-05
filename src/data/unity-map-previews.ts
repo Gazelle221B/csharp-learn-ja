@@ -40,4 +40,8 @@ export const unityMapPreviews: Record<string, { image: string; outcome: string }
   'unity/procedural-meshes/08-octasphere': { image: 'uv-checker', outcome: '八面体を丸め、緯度経度の方眼を貼った球' },
   'unity/procedural-meshes/09-geodesic-octasphere': { image: 'geodesic-distribution', outcome: '球の表面を回る角度を分け、角への点の偏りを抑えた八面体球' },
   'unity/procedural-meshes/10-icosphere': { image: 'geodesic-subdivision', outcome: '正二十面体の20枚の面を細かく分け、辺に沿って点を置いた球' },
+  'unity/pseudorandom-noise/01-hashing': { image: 'displaced', outcome: '同じ座標から同じ色と高さを作る立方体の格子' },
+  'unity/pseudorandom-noise/02-hashing-space': { image: 'sphere', outcome: '球を通る空間のマス目から読んだ色' },
+  'unity/pseudorandom-noise/03-value-noise': { image: 'sphere', outcome: 'マス目の角の値をなめらかにつないだ起伏' },
+  'unity/pseudorandom-noise/04-perlin-noise': { image: 'sphere', outcome: 'マス目の角に置いた向きから作るなめらかな起伏' },
 };

@@ -89,6 +89,10 @@ const unity = {
   octasphere: 'unity/procedural-meshes/08-octasphere',
   geodesicOctasphere: 'unity/procedural-meshes/09-geodesic-octasphere',
   icosphere: 'unity/procedural-meshes/10-icosphere',
+  hashing: 'unity/pseudorandom-noise/01-hashing',
+  hashingSpace: 'unity/pseudorandom-noise/02-hashing-space',
+  valueNoise: 'unity/pseudorandom-noise/03-value-noise',
+  perlinNoise: 'unity/pseudorandom-noise/04-perlin-noise',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -423,4 +427,17 @@ export const concepts = [
   concept('unity-icosahedron', '正三角形が20枚集まった正二十面体', { unity: unity.icosphere }, [], [], ['正二十面体']),
   concept('unity-icosahedron-strip', '正二十面体の四枚の面を一つの帯として組む', { unity: unity.icosphere }, [], [], ['四枚の面を一つの帯']),
   concept('unity-icosphere', '正二十面体の面を分けて二十面体球を作る', { unity: unity.icosphere }, [], [/\b(?:Icosphere|GeoIcosphere)\b/], ['二十面体球']),
+  concept('unity-unsigned-bits', '符号なし整数 uint', { unity: unity.hashing }, ['uint', 'uint.MaxValue'], [], ['符号なし整数']),
+  concept('unity-bit-shift-xor', 'ビットをずらして回転・混合する', { unity: unity.hashing }, ['RotateLeft'], [], ['ビットシフト', 'ビットの回転']),
+  concept('unity-small-hash', '種と座標を混ぜる SmallXXHash', { unity: unity.hashing }, ['SmallXXHash', 'Seed(seed)'], [/\bSmallXXHash\b/], ['雪崩効果']),
+  concept('unity-noise-domain', '形の座標と模様を読むドメイン', { unity: unity.hashingSpace }, ['SpaceTRS'], [/\bSpaceTRS\b/], ['ドメイン']),
+  concept('unity-normal-transform', '拡大後も法線を面に垂直にする', { unity: unity.hashingSpace }, ['transpose(inverse(trs))'], [], ['法線にも調整']),
+  concept('unity-quad-hash', '点の行と列を交換して四点を計算する', { unity: unity.hashingSpace }, ['SmallXXHash4', 'uint4'], [/\bSmallXXHash4\b/]),
+  concept('unity-value-noise', '格子の角に数を置く値ノイズ', { unity: unity.valueNoise }, ['Floats01A'], [/\bFloats01A\b/], ['値ノイズ']),
+  concept('unity-lattice-blend', '双線形補間と三線形補間', { unity: unity.valueNoise }, ['LatticeSpan4'], [/\bLatticeSpan4\b/], ['双線形補間', '三線形補間']),
+  concept('unity-quintic-fade', '端をなめらかにつなぐ五次の補間曲線', { unity: unity.valueNoise }, ['t * t * t * (t * (t * 6 - 15) + 10)'], [], ['五次の補間曲線', '五次式の重み']),
+  concept('unity-noise-visualization', '形を描く部分と模様を作る部分を共用する', { unity: unity.valueNoise }, ['NoiseVisualization'], [/\bNoiseVisualization\b/]),
+  concept('unity-noise-gradient', '格子の角に置く勾配', { unity: unity.perlinNoise }, ['IGradient'], [/\bIGradient\b/], ['勾配の矢印']),
+  concept('unity-perlin-noise', '角から点への差で作るパーリンノイズ', { unity: unity.perlinNoise }, ['Noise.Perlin'], [], ['パーリンノイズ']),
+  concept('unity-perlin-amplitude', '最大値からパーリンノイズの幅をそろえる', { unity: unity.perlinNoise }, ['2 / 0.53528'], [], ['内積の倍率']),
 ];

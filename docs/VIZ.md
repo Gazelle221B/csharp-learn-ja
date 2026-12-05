@@ -81,6 +81,7 @@ import { Viz } from '../../../components';
 | `mesh-steps` + `sphere-lesson-steps.ts` | unity/procedural-meshes/概要・05〜08 | `uvSphereSteps` は円筒から球と極・UV、`cubeSphereSteps` は立方体から球と時計回りの接続、`seamlessSphereSteps` は境界の番号の共有、`octasphereSteps` はひし形を折る境界と球への移動を SVG の段階図で見せる。概要用は `sphereOverviewSteps` |
 | `mesh-steps` + `geodesic-lesson-steps.ts` | unity/procedural-meshes/概要・09〜10 | 球の表面をたどる角度、三角形の番号と法線・UV、正二十面体の帯と面の分割を段階ごとに比べる。概要用は `geodesicOverviewSteps` |
 | `MeshPlates.astro` + `geodesic-plates.ts` | unity/procedural-meshes/09〜10 | 同じ角度を分けた点、ひし形の行、帯の四面の境目、回転に使う辺を並べて、座標や式を見比べる |
+| `noise-space` と `noise-lesson-steps.ts` | unity/pseudorandom-noise/概要・01〜04 | 番号から格子の位置を求め、形と模様の座標を分け、四隅の値と補間曲線、角からの矢印を段階ごとに見る。数字の受け渡しには `ConceptDiagram`、四点のハッシュには `step-diagram` を使う |
 
 ## 品質
 - 内容が正確であること(例: スタックとヒープの説明は「概念モデル」であることを図のキャプションか説明文で断る)。

@@ -1,0 +1,65 @@
+---
+title: 疑似乱数ノイズ シリーズ（概要）
+description: 座標から同じ模様を何度でも作り、マス目の角の数や矢印から、なめらかな高さを作る Unity 6 の全4回です。
+tldr:
+  - "🎯 同じ場所に同じ模様を作れる!"
+  - "💡 マス目の角から間の高さを決める"
+  - "⚠️ 箱を置く場所と模様を読む場所を分ける"
+sidebar:
+  order: 4
+  label: 概要
+references:
+  - title: "Catlike Coding(原文): Pseudorandom Noise"
+    url: https://catlikecoding.com/unity/tutorials/pseudorandom-noise/
+---
+import { PathLessonMap, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { noiseOverview } from '../../../../viz/unity/noise-lesson-steps';
+
+:::note[出典とライセンス]
+このページは Jasper Flick の「Pseudorandom Noise」をもとにした概要です。日本語への翻案、Unity 6 対応、全4回の案内と図解を加えています。このページも原文と同じ CC BY-NC-SA 4.0 で提供します。[Catlike Coding の原文](https://catlikecoding.com/unity/tutorials/pseudorandom-noise/)・[本文の CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードの MIT-0](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+草原に小石をばらまきます。一度遠くへ行き、戻ってきても、同じ場所に同じ石が見えたら自然です。今回は、先に全部の場所を保存せず、場所の数字から毎回同じ結果を計算します。
+
+**疑似乱数**は、計算で作る、でたらめに見える数です。このシリーズで呼ぶ **ノイズ** は、場所ごとに数を変えて作る模様です。例えば数が大きい場所を持ち上げれば、石のごつごつした面を作れます。
+
+<ConceptDiagram diagram={noiseOverview} />
+
+## 一つの形に別の模様を重ねる
+
+第1回では箱ごとに色が変わり、第2回では三次元のマス目ごとに色が変わります。同じ球の点にも、どのマスに入るかで別の模様が付きます。
+
+<Viz id="noise-space" props={{ kind: 'domain' }} caption="形を固定して模様だけ細かくした場合と、格子を固定して形を回した場合を比べます。" />
+
+## 角をつなぎ、面のうねりを作る
+
+第3回ではマス目の角に高さを置き、その間をつなぎます。第4回では角に矢印を置き、点が矢印に沿ってどれだけ進んだかを使います。どちらも近くの点は似た高さになります。
+
+![二次元のパーリンノイズを真上から見た平面。負の値の赤と正の値の灰色が、流れるようにつながります。](../../../../assets/unity/pseudorandom-noise/04-perlin-noise/perlin-noise.png)
+
+:::note[Unity 6 での変更]
+[Basics の GPU 描画](/unity/basics/05-compute-shaders/)と同じ URP シェーダーの構成を使います。描画は `Graphics.RenderMeshPrimitives` で行います。Job System は Unity 6000.6 同梱、Burst は 2.0.0、Collections は 6.6.0、Mathematics は 1.4.0 です。
+:::
+
+## 回の一覧
+
+| 回 | 原文 | 学ぶこと |
+| --- | --- | --- |
+| [01 ハッシュでばらつきを作る](/unity/pseudorandom-noise/01-hashing/) | Hashing | 箱の住所をビットで混ぜて、色と高さを決めます。 |
+| [02 空間の座標をハッシュにする](/unity/pseudorandom-noise/02-hashing-space/) | Hashing Space | 模様を読む空間を作り、四つの点をまとめて計算します。 |
+| [03 値ノイズ](/unity/pseudorandom-noise/03-value-noise/) | Value Noise | マスの角の値から、その間の高さを求めます。 |
+| [04 パーリンノイズ](/unity/pseudorandom-noise/04-perlin-noise/) | Perlin Noise | 高さの代わりに矢印を置き、角から点への向きを使います。 |
+
+<details open>
+<summary>各回の完成写真と進み具合を見る</summary>
+
+<PathLessonMap path="unity/pseudorandom-noise" />
+
+</details>
+
+## 進め方
+
+[C# の学習パス](/get-started/)と Unity の先行4シリーズを読んだ人向けです。四点をまとめる書き方は [Basics の Fractal](/unity/basics/07-organic-variety/)を、八面体から球を作る考え方は [Procedural Meshes の八面体](/unity/procedural-meshes/08-octasphere/)を思い出してください。
+
+Unity 6000.6.10f1 と URP 17.6.0 の Universal 3D プロジェクトを使います。完成版は `unity/Assets/PseudorandomNoise/` にあります。回ごとのフォルダーに部品がそろっています。各回は別のシーンにし、Inspector の値を変えて観察します。
