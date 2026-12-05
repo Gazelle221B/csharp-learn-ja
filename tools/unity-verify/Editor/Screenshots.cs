@@ -108,7 +108,8 @@ namespace UnityVerify
                 .Concat(ScreenshotObjectManagementMoreLessons.Plan())
                 .Concat(ScreenshotObjectManagementFinalLessons.Plan())
                 .Concat(ScreenshotProceduralMeshes.Plan())
-                .Concat(ScreenshotProceduralMeshes.PlanSpheres());
+                .Concat(ScreenshotProceduralMeshes.PlanSpheres())
+                .Concat(ScreenshotProceduralMeshes.PlanGeodesicSpheres());
             var written = new List<string>();
             foreach (var shot in shots)
             {

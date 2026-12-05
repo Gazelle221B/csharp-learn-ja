@@ -109,6 +109,8 @@ import { spanDiagrams } from '../../../viz/csharp/ratio-advanced';
 
 <ConceptDiagram diagram={spanDiagrams.buffer} />
 
+<ConceptDiagram diagram={spanDiagrams.sum} />
+
 `Span<int>` の変数で受け取ると、これまでと同じように添字で書き込めます。この形なら、ブラウザでも実行できます。作業場所の中身は、最初から 0 と決まっているわけではありません。例では `Clear()` で全要素を 0 にそろえてから使います。
 
 三つとも代入しているこの例では、`Clear()` を外しても出力は同じです。ただし、代入を一つ忘れる変更を加えると、未設定の場所を読んでしまいます。使う範囲を全部代入するか、先にまとめて 0 にそろえるかを決めてください。
@@ -116,8 +118,6 @@ import { spanDiagrams } from '../../../viz/csharp/ratio-advanced';
 :::caution
 この作業場所には容量の限りがあります。大量の要素や、入力された大きさをそのまま `stackalloc` に渡すと、プログラムが停止する原因になります。繰り返しのたびに確保する使い方も避けます。少量で大きさが分かる場合に使い、大きい場合は配列を使ってください。
 :::
-
-<ConceptDiagram diagram={spanDiagrams.sum} />
 
 ## 待ち時間をまたぐ窓と、持ち出せる範囲
 

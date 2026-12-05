@@ -12,7 +12,9 @@ const dist = new URL('../dist/', import.meta.url);
 const proceduralMeshSlugs = [
   '01-creating-a-mesh', '02-square-grid', '03-modified-grid', '04-triangle-grid',
   '05-uv-sphere', '06-cube-sphere', '07-seamless-cube-sphere', '08-octasphere',
+  '09-geodesic-octasphere', '10-icosphere',
 ];
+const finalMeshSlugs = proceduralMeshSlugs.slice(-2);
 let passed = 0;
 let imageCount = 0;
 
@@ -35,6 +37,65 @@ async function noOverflow(page, description) {
   }));
   assert.ok(dimensions.scroll <= dimensions.client + 1,
     `${description}: horizontal overflow ${dimensions.scroll} > ${dimensions.client}`);
+}
+
+async function checkMeshDiagrams(page, label, theme) {
+  const diagrams = page.locator('main cs-learn-viz[data-id="mesh-steps"]');
+  assert.ok(await diagrams.count() >= 1);
+  for (const diagram of await diagrams.all()) {
+    await diagram.scrollIntoViewIfNeeded();
+    const svg = diagram.locator('.viz-stage svg');
+    await svg.waitFor({ state: 'visible' });
+    assert.equal(await diagram.locator('.viz-player').getAttribute('data-viz-theme'), theme);
+    const note = diagram.locator('.viz-note');
+    const first = await note.innerText();
+    const next = diagram.getByRole('button', { name: '次の段階へ', exact: true });
+    let steps = 1;
+    while (await next.isEnabled()) {
+      const before = await note.innerText();
+      await next.press('Enter');
+      assert.notEqual(await note.innerText(), before);
+      assert.equal(await svg.isVisible(), true);
+      await noOverflow(page, `${label} diagram step ${++steps}`);
+    }
+    assert.ok(steps >= 2);
+    await diagram.getByRole('button', { name: '最初から', exact: true }).click();
+    assert.equal(await note.innerText(), first);
+    await noOverflow(page, `${label} diagram`);
+  }
+}
+
+async function checkVisualHeight(page, width, theme, label) {
+  if (width === 320) return;
+  const { bodyHeight, visualHeight } = await page.locator('main .sl-markdown-content').evaluate(async (body) => {
+    await document.fonts.ready;
+    const visuals = [...body.querySelectorAll('img, .viz-stage > svg, svg[data-mesh-plate]')]
+      .filter((visual) => !visual.closest('details:not([open])') && visual.checkVisibility());
+    for (const image of visuals.filter((visual) => visual instanceof HTMLImageElement)) {
+      image.loading = 'eager';
+      await image.decode();
+    }
+    const bounds = body.getBoundingClientRect();
+    // The shared knowledge-map appendix follows the lesson's authored body.
+    const appendix = body.querySelector(':scope > [data-checkpoint]');
+    const end = appendix?.getBoundingClientRect().top ?? bounds.bottom;
+    const intervals = visuals.map((visual) => {
+      const box = visual.getBoundingClientRect();
+      return [Math.max(bounds.top, box.top), Math.min(end, box.bottom)];
+    }).sort(([topA], [topB]) => topA - topB);
+    // Images side by side occupy the same vertical space. Count that space once.
+    let visualHeight = 0;
+    let coveredTo = bounds.top;
+    for (const [top, bottom] of intervals) {
+      visualHeight += Math.max(0, bottom - Math.max(top, coveredTo));
+      coveredTo = Math.max(coveredTo, bottom);
+    }
+    return { bodyHeight: end - bounds.top, visualHeight };
+  });
+  const share = visualHeight / bodyHeight;
+  const report = `${width}px ${theme} ${label}: ${(share * 100).toFixed(1)}% (${Math.round(visualHeight)} / ${Math.round(bodyHeight)}px)`;
+  console.log(`絵の高さ ${report}`);
+  assert.ok(share >= 0.30, report);
 }
 
 async function checkMovementLessons(browser, site, width) {
@@ -150,8 +211,18 @@ async function checkProceduralMeshesLessons(browser, site, width, theme) {
       assert.match(await preview.evaluate(async (image) => {
         await image.decode();
         return image.alt;
-      }), /八面体/);
+      }), /正二十面体/);
+      await checkMeshDiagrams(page, 'Unity overview', theme);
+      await checkVisualHeight(page, width, theme, 'Unity overview');
       await screenshot(page, `${width}-${theme}-unity-overview`);
+      await card.evaluate((entry) => {
+        const completed = Object.fromEntries(JSON.parse(entry.dataset.mapMembers).map((id) => [id, true]));
+        localStorage.setItem('cslearn:v1', JSON.stringify({ modules: completed }));
+        window.dispatchEvent(new Event('cslearn:progress'));
+      });
+      assert.equal(await progress.innerText(), `${proceduralMeshSlugs.length} / ${proceduralMeshSlugs.length} 回済`);
+      assert.equal(await card.locator('[data-lesson-status]').innerText(), '済');
+      await page.evaluate(() => localStorage.removeItem('cslearn:v1'));
       await card.locator('a').click();
       assert.equal(page.url(), `${site.url}unity/procedural-meshes/`);
       assert.deepEqual(errors, []);
@@ -169,29 +240,15 @@ async function checkProceduralMeshesLessons(browser, site, width, theme) {
           })));
         if (slug) assert.ok(images.length >= 3 && images.length <= 4);
         assert.ok(images.every(Boolean));
-        const diagrams = page.locator('main cs-learn-viz[data-id="mesh-steps"]');
-        assert.ok(await diagrams.count() >= 1);
-        for (const diagram of await diagrams.all()) {
-          await diagram.scrollIntoViewIfNeeded();
-          const svg = diagram.locator('.viz-stage svg');
-          await svg.waitFor({ state: 'visible' });
-          assert.equal(await diagram.locator('.viz-player').getAttribute('data-viz-theme'), theme);
-          const note = diagram.locator('.viz-note');
-          const first = await note.innerText();
-          const next = diagram.getByRole('button', { name: '次の段階へ', exact: true });
-          let steps = 1;
-          while (await next.isEnabled()) {
-            const before = await note.innerText();
-            await next.focus();
-            await page.keyboard.press('Enter');
-            assert.notEqual(await note.innerText(), before);
-            assert.equal(await svg.isVisible(), true);
-            await noOverflow(page, `${slug || 'overview'} diagram step ${++steps}`);
-          }
-          assert.ok(steps >= 2);
-          await diagram.getByRole('button', { name: '最初から', exact: true }).click();
-          assert.equal(await note.innerText(), first);
-          await noOverflow(page, `${slug || 'overview'} diagram`);
+        await checkMeshDiagrams(page, slug || 'overview', theme);
+        if (finalMeshSlugs.includes(slug)) {
+          const plates = page.locator('main [data-mesh-plate]');
+          assert.ok(await plates.count() > 0);
+          assert.ok(await plates.evaluateAll((items) => items.every((svg) =>
+            svg.getBoundingClientRect().height > 0 && svg.getAttribute('aria-label')?.trim())));
+        }
+        if (!slug || finalMeshSlugs.includes(slug)) {
+          await checkVisualHeight(page, width, theme, slug || 'Procedural Meshes overview');
         }
         const sidebar = page.locator('#starlight__sidebar a[aria-current="page"]');
         assert.equal(await sidebar.count(), 1);
@@ -206,7 +263,12 @@ async function checkProceduralMeshesLessons(browser, site, width, theme) {
           const links = await page.locator('main .sl-markdown-content table tbody a').evaluateAll((items) =>
             items.map((link) => new URL(link.href).pathname.split('/').at(-2)));
           assert.deepEqual(links, slugs.slice(1));
-          await page.getByText('各回の完成写真と進み具合を見る', { exact: true }).click();
+          const mapToggle = page.getByText('各回の完成写真と進み具合を見る', { exact: true });
+          await mapToggle.click();
+          const map = page.locator('main [data-lesson-map]');
+          await map.waitFor({ state: 'hidden' });
+          await mapToggle.click();
+          await map.waitFor({ state: 'visible' });
           const lessonMap = page.locator('main [data-lesson-map] [data-map-lesson]');
           assert.deepEqual(await lessonMap.evaluateAll((items) => items.map((item) => item.getAttribute('data-map-lesson'))),
             proceduralMeshSlugs.map((lesson) => `unity/procedural-meshes/${lesson}`));
