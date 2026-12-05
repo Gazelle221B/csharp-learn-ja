@@ -234,15 +234,15 @@ export const sceneDiagrams = {
     edges: [['input', 'array'], ['array', 'name'], ['name', 'lookup'], ['lookup', 'load'], ['load', 'record']],
   },
   load: {
-    summary: 'LoadLevelはIsLoadingをtrueにして非同期の完了を待ち、レベルをアクティブにしてからIsLoadingをfalseへ戻します。',
+    summary: 'LoadLevelはIsLoadingをtrueにし、まだ開いていないレベルだけ非同期の完了を待って読み込み、レベルをアクティブにしてからIsLoadingをfalseへ戻します。',
     rows: [
       [{ id: 'lock', label: 'LoadLevel 開始', detail: 'IsLoading = true' }],
-      [{ id: 'wait', label: 'LoadSceneAsync(Additive)', detail: 'yield return で完了を待つ' }],
+      [{ id: 'wait', label: 'まだ開いていない', detail: 'LoadSceneAsync(Additive)\nyield return で完了を待つ' }, { id: 'skip', label: 'もう開いている', detail: 'scene.isLoaded\n読み込みを飛ばす' }],
       [{ id: 'activate', label: 'ActivateLevel', detail: 'SetActiveScene(scene)' }],
       [{ id: 'remember', label: '今のレベルを覚える', detail: '登録番号・CurrentLevel' }],
       [{ id: 'unlock', label: 'finally', detail: 'IsLoading = false', tone: 'success' }],
     ],
-    edges: [['lock', 'wait'], ['wait', 'activate'], ['activate', 'remember'], ['remember', 'unlock']],
+    edges: [['lock', 'wait'], ['lock', 'skip'], ['wait', 'activate'], ['skip', 'activate'], ['activate', 'remember'], ['remember', 'unlock']],
   },
   switching: {
     summary: '切り替えでは使用中の形を先に回収してから旧レベルを閉じ、完了後に新レベルを追加読み込みするので取り置きした形が残ります。',
@@ -250,7 +250,7 @@ export const sceneDiagrams = {
       [{ id: 'request', label: 'SwitchLevel', detail: '選択したレベルを検査' }],
       [{ id: 'reclaim', label: 'BeginNewGame', detail: '使用中の形をプールへ回収' }],
       [{ id: 'close', label: 'UnloadSceneAsync', detail: '旧レベルを閉じ終わるまで待つ' }],
-      [{ id: 'open', label: 'LoadSceneAsync(Additive)', detail: '次のレベルを開き終わるまで待つ' }],
+      [{ id: 'open', label: 'LoadSceneAsync(Additive)', detail: 'まだ開いていなければ\n次のレベルを開き終わるまで待つ' }],
       [{ id: 'activate', label: 'ActivateLevel', detail: '次のレベルを使う', tone: 'success' }],
     ],
     edges: [['request', 'reclaim'], ['reclaim', 'close'], ['close', 'open'], ['open', 'activate']],
