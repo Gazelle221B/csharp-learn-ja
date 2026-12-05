@@ -28,7 +28,7 @@ export const slidingDiagrams = {
       [
         { id: 'position', label: '位置を端に戻す', detail: 'position.x = 4.5' },
         { id: 'velocity', label: 'X の速度を逆向きに', detail: '−6 × 0.5 = −3', tone: 'value' },
-        { id: 'z', label: 'Z の速度は変えない', detail: 'Z へ動いていれば\n端に沿って続く' },
+        { id: 'z', label: 'X の判定は Z に触れない', detail: 'Z は Z の端の判定だけで\n変わる' },
       ],
       [{ id: 'apply', label: 'localPosition に書き戻す', detail: '球は床の内側に残る', tone: 'success' }],
     ],
