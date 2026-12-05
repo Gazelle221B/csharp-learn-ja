@@ -28,7 +28,7 @@ references:
   - title: "Microsoft Learn: String クラス"
     url: https://learn.microsoft.com/ja-jp/dotnet/api/system.string?view=net-10.0
 ---
-import { Run, Exercise, Quiz, Summary } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 画面の表示、メッセージ、入力されたデータなど、プログラムは文字列だらけです。
 このモジュールでは、文字列を組み立てる方法と、整える・切り出す・探す基本の操作を学びます。
@@ -129,6 +129,20 @@ Windows のパスは `C:\Users` のように `\` を使います。
 1 つ目の `s.ToUpper();` でも、大文字にした結果は作られます。
 ただし、結果を受け取らないため、`s` の表示は `hello` のままです。
 2 つ目のように `s = s.ToUpper();` と代入すると、表示が `HELLO` に変わります。
+
+<Viz id="code-trace" caption="大文字にした結果を変数へ入れ直すと、その変数を表示した結果も変わります。" props={{
+  title: '結果を受け取る前と後',
+  summary: 'ToUpper を呼ぶだけでは s は hello のままです。戻ってきた HELLO を s へ代入すると、次の出力が HELLO になります。',
+  wrap: true,
+  code: 'string s = "hello";\ns.ToUpper();\nConsole.WriteLine(s);\ns = s.ToUpper();\nConsole.WriteLine(s);',
+  steps: [
+    { line: 1, vars: { s: 'hello' }, note: '変数 s に文字列 hello を入れます。' },
+    { line: 2, vars: { s: 'hello', '作られた結果': 'HELLO' }, note: '大文字の HELLO が作られます。結果を受け取らないので、s は hello のままです。' },
+    { line: 3, vars: { s: 'hello' }, out: 'hello\n', note: 's を表示すると、小文字の hello が出ます。' },
+    { line: 4, vars: { s: 'HELLO' }, note: '今度は、大文字にした結果を s へ代入します。s に入る文字列が HELLO に替わります。' },
+    { line: 5, vars: { s: 'HELLO' }, out: 'HELLO\n', note: 'もう一度 s を表示すると、大文字の HELLO が出ます。' },
+  ],
+}} />
 
 また、文字列は `char` が並んだものです。
 `word[0]` のように、`[ ]` に位置を示す番号(添字)を書いて取り出せます。

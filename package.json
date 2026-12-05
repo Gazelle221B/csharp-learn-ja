@@ -11,7 +11,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
-    "test": "node --test",
+    "test": "node --test && node tools/check-visuals.mjs",
     "check:concepts": "node tools/check-concepts.mjs",
     "verify": "node tools/verify-code.mjs",
     "verify:browser": "node tools/verify-browser.mjs",

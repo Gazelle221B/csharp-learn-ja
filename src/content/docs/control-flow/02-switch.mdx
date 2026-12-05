@@ -25,7 +25,7 @@ references:
   - title: "Microsoft Learn: パターン マッチング - パターン内のis式とswitch式、および演算子and、or、およびnot"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/operators/patterns
 ---
-import { Run, Exercise, Quiz, Summary } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 `if` / `else if` を何本もつなげると、読むのが大変になります。「曜日の番号から曜日名を求める」のように、**1 つの値**によって処理を振り分けたい場合は、`switch` のほうがすっきり書けます。
 C# には、処理を実行する `switch` 文と、値を返す `switch` 式の 2 種類があります。このモジュールでは両方を学び、使い分けを考えます。
@@ -41,6 +41,25 @@ C# には、処理を実行する `switch` 文と、値を返す `switch` 式の
 - **各 case の処理は `break` などで終わらせます。** `break` は、その `switch` の処理を終えて外へ進む命令です。次の case の処理まで続ける動きをフォールスルーと呼びます。C# ではこの動きを許さず、`break` などが無いとコンパイルエラーになります。
 - **case を重ねると、複数の値を同じ処理にまとめられます。** 上の例の `case 1:` から `case 5:` までがその例です。中身が空の case だけは、次の case へ続けてよいことになっています。
 - **`default` は省略できます。** 省略して一致しなければ、何も実行されません。
+
+<Viz id="step-diagram" caption="曜日の番号に合う処理だけを選び、break で switch の外へ進みます。" props={{
+  title: 'switch の行き先を追う',
+  summary: 'day が 6 なら休日、2 なら平日、9 なら default の範囲外を表示します。各処理は break で同じ続きへ進みます。',
+  rows: [
+    [{ id: 'day', label: 'switch (day)', detail: 'day は 6', code: true }],
+    [{ id: 'work', label: 'case 1〜5', detail: '平日です。' }, { id: 'rest', label: 'case 6・7', detail: '休日です。', tone: 'success' }, { id: 'other', label: 'default', detail: '1〜7 の範囲外です。', tone: 'warning' }],
+    [{ id: 'after', label: 'break → switch の外', detail: '選ばれた処理を終え、続きを実行する' }],
+  ],
+  edges: [['day', 'work'], ['day', 'rest'], ['day', 'other'], ['work', 'after'], ['rest', 'after'], ['other', 'after']],
+  steps: [
+    { note: 'day は 6 です。case 6 に一致し、休日の処理へ進みます。', active: ['day', 'rest'] },
+    { note: '「休日です。」を表示したら、break で switch の外へ進みます。', active: ['rest', 'after'] },
+    { note: 'day を 2 に替えると、case 2 に一致します。case 1〜5 は同じ平日の処理につながっています。', active: ['day', 'work'], values: { day: 'day は 2' } },
+    { note: '平日の処理も、break で終わります。他の表示は実行しません。', active: ['work', 'after'], values: { day: 'day は 2' } },
+    { note: 'day が 9 の場合は、どの case にも一致しません。default で範囲外を表示します。', active: ['day', 'other'], values: { day: 'day は 9' } },
+    { note: 'default の処理を終えたら、同じく switch の外へ進みます。', active: ['other', 'after'], values: { day: 'day は 9' } },
+  ],
+}} />
 
 文字列も `switch` の対象にできます。比較は大文字小文字を区別するので、`"Stop"` は `"stop"` に一致しません。
 

@@ -26,7 +26,7 @@ references:
   - title: "Microsoft Learn: ブール論理演算子 - AND、OR、NOT、XOR"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/operators/boolean-logical-operators
 ---
-import { Run, Exercise, Quiz, Summary } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 これまでのプログラムは、書いた順に上から下へ実行されるだけでした。しかし実際のプログラムでは、「気温が高ければ半袖を勧め、低ければコートを勧める」のように、状況に応じて動きを変えたい場面がたくさんあります。
 このモジュールでは、条件によって実行する処理を選ぶ `if` 文と、値を選ぶ条件演算子 `?:` を学びます。
@@ -49,6 +49,25 @@ else
 条件式の型は **`bool` でなければなりません**。C# では `if (1)` や `if (name)` のように、数値や文字列を条件にはできません。比較演算子（`==`、`!=`、`<`、`<=`、`>`、`>=`）の結果は `bool` なので、条件式にはこれらをよく使います。
 
 `{` から `}` までにまとめた文を、ブロックと呼びます。慣習として、ブロックの中身は 4 スペース分字下げします。字下げをすると、どの文が同じ処理のまとまりか読み取りやすくなります。実際にそのまとまりを決めるのは、字下げではなく波かっこです。
+
+<Viz id="step-diagram" caption="if と else の二つの道を比べます。枠の「▶」が、その段階で通る場所です。" props={{
+  title: '条件で片方の道を選ぶ',
+  summary: '気温が 30 度以上なら if 側で半袖を勧め、それ以外なら else 側で上着を勧めます。35 度と 18 度の二例を順に追います。',
+  rows: [
+    [{ id: 'condition', label: 'temperature >= 30', detail: 'temperature は 35 → true', code: true }],
+    [{ id: 'yes', label: 'true → if の中', detail: '半袖を勧める', tone: 'success' }, { id: 'no', label: 'false → else の中', detail: '上着を勧める', tone: 'warning' }],
+    [{ id: 'after', label: 'if / else の後ろ', detail: '選ばれた側の処理のあと、ここへ進む' }],
+  ],
+  edges: [['condition', 'yes'], ['condition', 'no'], ['yes', 'after'], ['no', 'after']],
+  steps: [
+    { note: '気温 35 度で比べます。35 >= 30 は true です。', active: ['condition'] },
+    { note: 'true の道を通り、半袖を勧めます。else の中は実行しません。', active: ['condition', 'yes'] },
+    { note: '半袖を勧める処理が終わり、if / else の後ろへ進みます。', active: ['yes', 'after'] },
+    { note: '今度は気温 18 度で比べます。18 >= 30 は false です。', active: ['condition'], values: { condition: 'temperature は 18 → false' } },
+    { note: 'false の道を通り、上着を勧めます。if の中は実行しません。', active: ['condition', 'no'], values: { condition: 'temperature は 18 → false' } },
+    { note: '上着を勧める処理が終わったあとも、同じ続きへ進みます。', active: ['no', 'after'], values: { condition: 'temperature は 18 → false' } },
+  ],
+}} />
 
 :::caution
 比較の `==` を書くところで、代入の `=` を書いてしまう間違いに注意してください。`if (x = 3)` は代入になり、`int` は `bool` ではないのでコンパイルエラー（CS0029）になります。C# ではこの種の間違いが実行前に見つかります。

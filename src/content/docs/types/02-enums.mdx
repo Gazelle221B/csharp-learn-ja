@@ -27,7 +27,7 @@ references:
   - title: "Microsoft Learn: Enum.TryParse メソッド"
     url: https://learn.microsoft.com/ja-jp/dotnet/api/system.enum.tryparse?view=net-10.0
 ---
-import { Run, Exercise, Quiz, Summary } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 「曜日」「Sサイズ・Mサイズ・Lサイズ」「読み取り・書き込み権限」のように、取りうる値が決まっているものを数値や文字列で表すと、ミスのもとになります。
 `1` が何を表すのか、`"Large"` と `"large"` は同じなのか、といった疑問が出るからです。
@@ -67,6 +67,22 @@ enum は値型で、中身は整数です。何も指定しなければ、先頭
 ファイルや入力欄から読み込んだ数値は、`Enum.IsDefined` で項目にあるか確かめましょう。
 たとえば `42` はどの曜日にも当てはまらないため、`False` が返ります。
 :::
+
+<Viz id="step-diagram" caption="曜日の名前と、その中身の整数の対応。キャストだけでは定義済みか調べません。" props={{
+  title: '名前を付けても、定義外の整数は入る',
+  summary: 'Monday は 0、Tuesday は 1、Wednesday は 2 に対応します。42 を Weekday に変換しても、名前は付きません。Enum.IsDefined で定義済みか確認します。',
+  rows: [
+    [{ id: 'mon', label: 'Monday', detail: '0', tone: 'value' }, { id: 'tue', label: 'Tuesday', detail: '1', tone: 'value' }, { id: 'wed', label: 'Wednesday', detail: '2', tone: 'value' }],
+    [{ id: 'cast', label: '整数から Weekday へ', detail: '(Weekday)1', code: true }],
+    [{ id: 'check', label: '定義にある？', detail: 'Enum.IsDefined → True', tone: 'success' }],
+  ],
+  edges: [['tue', 'cast'], ['cast', 'check']],
+  steps: [
+    { note: '値を指定しない enum は、先頭から 0、1、2 と番号が付きます。Tuesday の中身は 1 です。', active: ['tue', 'cast', 'check'] },
+    { note: '42 も Weekday にキャストできます。ただし、42 に対応する名前はありません。', active: ['cast'], values: { cast: '(Weekday)42', check: 'まだ確認していません' } },
+    { note: 'Enum.IsDefined で確認すると False です。数に変換できても、決めた選択肢に入っているとは限りません。', active: ['cast', 'check'], values: { cast: '(Weekday)42', check: 'Enum.IsDefined → False' } },
+  ],
+}} />
 
 ## 値と基になる型を指定する
 

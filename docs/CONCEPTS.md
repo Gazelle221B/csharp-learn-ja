@@ -163,3 +163,7 @@
 | [ゲームの状態をもっと保存する](../src/content/docs/unity/object-management/06-more-game-state.mdx) | 乱数の続きを保存して再現する、保存ファイルをメモリへ写して待つ、レベルに置いた物の状態を保存する |
 | [形ごとに動きと色を設定する](../src/content/docs/unity/object-management/07-configuring-shapes.mdx) | 大量の形の更新を一か所にまとめる、ゾーンごとに動きと色の範囲を決める、Inspector の表示を自分で整える |
 | [複数の工場と複合シェイプ](../src/content/docs/unity/object-management/08-more-factories.mdx) | 複数の部品を持つ形と複数色の保存、複数の工場を使い分けて回収する |
+| [形の振る舞いを組み合わせる](../src/content/docs/unity/object-management/09-shape-behavior.mdx) | 形に必要な振る舞いだけを付ける、振る舞いを種類ごとに取り置く、年齢を使って形を往復させる |
+| [形のまわりを回る衛星を作る](../src/content/docs/unity/object-management/10-satellites.mdx) | 動く形のまわりを回る、形を借りたときの番号を覚える、保存番号から親を結び直す、レベルごとに形の数を制限する |
+| [形が育って消えるまでを作る](../src/content/docs/unity/object-management/11-lifecycle.mdx) | 育つ・成長後・縮む時間をつなぐ、一覧の更新後に形を回収する、縮み始めた形を先頭に集める |
+| [自動で形が出入りするレベルを作る](../src/content/docs/unity/object-management/12-more-complex-levels.mdx) | ゾーンが自動生成する進み具合を持つ、範囲に入った形を回収する、範囲を出た形を回収する、生成元のレイヤーを形に引き継ぐ、レベルの仕掛けを登録した順に更新する、名前を変えた欄に古いシーンの値を戻す |

@@ -33,7 +33,7 @@ references:
   - title: 'Microsoft Learn: ファイルベースのアプリ'
     url: https://learn.microsoft.com/ja-jp/dotnet/core/sdk/file-based-apps
 ---
-import { Run, Exercise, Quiz, Summary } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 ## なぜ必要か — C# の外にある道具を使いたい
 
@@ -105,6 +105,22 @@ dotnet run code/advanced/04-unsafe-and-interop/pointer.local.cs
 
 **確かめましょう。** 最後の表示が `12` から `18` に変わったのはなぜでしょうか。
 `address` に別の整数を保存したのではなく、`count` と同じ場所へ書いたためです。
+
+<Viz id="step-diagram" caption="住所そのものの数値や配置を省いた概念図です。ポインターを通して、元の count の保存場所へ書き込みます。" props={{
+  title: '住所をたどると、同じ保存場所へ届く',
+  summary: 'count の保存場所に12があります。address はその場所の住所を持ちます。星印を付けた address に18を書くと、同じ場所にある count も18になります。',
+  rows: [
+    [{ id: 'pointer', label: 'address が覚える住所', detail: 'int* address = &count;', tone: 'reference', code: true }],
+    [{ id: 'storage', label: 'count の保存場所', detail: '12', tone: 'value' }],
+    [{ id: 'output', label: 'count を表示', detail: 'まだ表示していません', tone: 'success' }],
+  ],
+  edges: [['pointer', 'storage'], ['storage', 'output']],
+  steps: [
+    { note: 'count に12を入れ、その保存場所の住所を address に覚えさせます。', active: ['pointer', 'storage'] },
+    { note: '*address = 18 は、住所をたどった先へ18を書く操作です。count の場所が書き換わります。', active: ['pointer', 'storage'], values: { pointer: '*address = 18;', storage: '18', output: 'まだ表示していません' } },
+    { note: 'count を読むと、同じ保存場所の18が表示されます。', active: ['storage', 'output'], values: { pointer: 'count の場所を指したまま', storage: '18', output: '18' } },
+  ],
+}} />
 
 ## 実用の例 — 配列と外の関数をつなぐ準備
 

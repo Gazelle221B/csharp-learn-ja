@@ -26,7 +26,7 @@ references:
   - title: "Microsoft Learn: IEnumerable<T> インターフェイス"
     url: https://learn.microsoft.com/ja-jp/dotnet/api/system.collections.generic.ienumerable-1?view=net-10.0
 ---
-import { Run, Exercise, Quiz, Summary } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 USB の差込口は、機器の中身が何であっても「この形のものなら使える」と決めています。
 プログラムにも同じ考え方があり、それがインターフェース(interface)です。
@@ -62,6 +62,22 @@ USB の差込口は、機器の中身が何であっても「この形のもの�
 それでも `INamed` を実装しているので、`List<INamed>` にまとめて入れられ、`Greet` メソッドにも渡せます。
 呼び出す側は `DisplayName` があることだけを知っていれば足り、具体的なクラスを知る必要はありません。
 これが、前のモジュールで見た多態性を、継承なしで実現する方法です。
+
+<Viz id="step-diagram" caption="同じ DisplayName の約束を通して、Person と Robot のそれぞれの処理を呼ぶ関係図です。" props={{
+  title: '同じ呼び方で、それぞれの名前を読む',
+  summary: 'INamed の約束は DisplayName を読めることです。Person を渡すと花子、Robot を渡すとロボット7号が、そのクラスの処理から返ります。',
+  rows: [
+    [{ id: 'caller', label: '呼ぶ側が知っている約束', detail: 'INamed の DisplayName', code: true }],
+    [{ id: 'person', label: 'Person の実装', detail: '名前を返す', tone: 'reference' }, { id: 'robot', label: 'Robot の実装', detail: '番号から名前を組み立てる', tone: 'reference' }],
+    [{ id: 'result', label: '読めた名前', detail: 'まだ読んでいません', tone: 'value' }],
+  ],
+  edges: [['caller', 'person'], ['caller', 'robot'], ['person', 'result'], ['robot', 'result']],
+  steps: [
+    { note: '呼ぶ側は、DisplayName を読めるという約束だけを使います。', active: ['caller'] },
+    { note: 'Person("花子") を渡すと、Person の処理で保存した名前を読みます。', active: ['caller', 'person', 'result'], values: { result: '花子' } },
+    { note: 'Robot(7) を渡すと、Robot の処理で番号を使った名前を作ります。呼び方は同じです。', active: ['caller', 'robot', 'result'], values: { result: 'ロボット7号' } },
+  ],
+}} />
 
 インターフェース型の変数からは、そのインターフェースに宣言されたメンバーだけが見えます。
 `Duck` を `IFlyable` の変数に入れると `Swim()` は呼べません。必要なら型パターン(`is ISwimmable s`)で判定します。

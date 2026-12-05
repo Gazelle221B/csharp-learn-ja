@@ -26,7 +26,7 @@ references:
   - title: "Microsoft Learn: クラスと構造体のプライマリ コンストラクターを宣言する"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/whats-new/tutorials/primary-constructors
 ---
-import { Run, Exercise, Quiz, Summary } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 前のモジュールでは、`new Book()` でインスタンスを作ってから、1 つずつフィールドに値を入れました。
 この書き方だと、値を入れ忘れたまま使ってしまうことがあります。
@@ -47,6 +47,22 @@ import { Run, Exercise, Quiz, Summary } from '../../../components';
 `new Person("Ann", 20)` で渡した値が、`Name` と `Age` に保存されます。
 その人の `Introduce()` を呼ぶと、`Ann (20 歳)` と表示されます。
 このクラスでは、名前と年齢の引数を省いて `new Person()` とは書けません。
+
+<Viz id="step-diagram" caption="new Person で渡した値が、新しく作る人のフィールドに入る流れです。" props={{
+  title: '作るときに、最初の値をそろえる',
+  summary: 'new Person に Ann と 20 を渡すと、コンストラクターが名前と年齢を受け取ります。Name に Ann、Age に 20 を保存した人が使えるようになります。',
+  rows: [
+    [{ id: 'new', label: '作るときに渡す', detail: 'new Person("Ann", 20)', code: true }],
+    [{ id: 'ctor', label: 'コンストラクターが受け取る', detail: 'name は Ann、age は 20' }],
+    [{ id: 'person', label: '作った人のフィールド', detail: 'Name と Age を準備中', tone: 'reference' }],
+  ],
+  edges: [['new', 'ctor'], ['ctor', 'person']],
+  steps: [
+    { note: 'new Person に名前と年齢を渡します。これから作る人に必要な値です。', active: ['new', 'ctor'] },
+    { note: 'コンストラクターが、受け取った値をその人のフィールドに保存します。', active: ['ctor', 'person'], values: { person: 'Name = Ann ／ Age = 20' } },
+    { note: '準備が終わった人の Introduce() を呼ぶと、保存した名前と年齢が表示されます。', active: ['person'], values: { person: 'Ann (20 歳) と表示できる' } },
+  ],
+}} />
 
 ## this でフィールドを指す
 `Person` のコンストラクターでは、`this.Name = name;` と書きました。

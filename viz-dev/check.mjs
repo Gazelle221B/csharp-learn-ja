@@ -90,7 +90,7 @@ try {
 
   await page.goto(url);
   const ids = await page.locator('[data-viz-id]').evaluateAll((links) => links.map((link) => link.dataset.vizId));
-  assert.equal(ids.length, 24, '図解一覧に C# 18 個と Unity 6 個が必要です');
+  assert.equal(ids.length, 25, '図解一覧に C# 19 個と Unity 6 個が必要です');
   assert.equal(new Set(ids).size, ids.length, '図解 ID は一意である必要があります');
 
   for (const width of widths) {

@@ -105,7 +105,8 @@ namespace UnityVerify
             var shots = ScreenshotEarlyLessons.Plan().Concat(ScreenshotPerformanceLesson.Plan())
                 .Concat(ScreenshotLaterLessons.Plan()).Concat(ScreenshotMovementLessons.Plan())
                 .Concat(ScreenshotObjectManagementLessons.Plan())
-                .Concat(ScreenshotObjectManagementMoreLessons.Plan());
+                .Concat(ScreenshotObjectManagementMoreLessons.Plan())
+                .Concat(ScreenshotObjectManagementFinalLessons.Plan());
             var written = new List<string>();
             foreach (var shot in shots)
             {
