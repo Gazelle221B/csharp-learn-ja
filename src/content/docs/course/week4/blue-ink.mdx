@@ -12,6 +12,8 @@ problem:
   difficulty: ふつう
 ---
 import { Problem, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { inkDiagrams } from '../../../../viz/course/ratio-9-week4-problems';
 
 ## 問題
 
@@ -38,6 +40,8 @@ import { Problem, Viz } from '../../../../components';
   }}
 />
 
+<ConceptDiagram diagram={inkDiagrams.limits} />
+
 ## 実行例
 
 **入力**
@@ -53,6 +57,8 @@ import { Problem, Viz } from '../../../../components';
 青 62.5%
 ```
 
+<ConceptDiagram diagram={inkDiagrams.fiveAndThree} />
+
 **入力**
 
 ```text
@@ -65,6 +71,8 @@ import { Problem, Viz } from '../../../../components';
 ```text
 青 6.3%
 ```
+
+<ConceptDiagram diagram={inkDiagrams.rounding} />
 
 ## ヒント
 

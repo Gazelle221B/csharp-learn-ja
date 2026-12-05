@@ -12,6 +12,8 @@ problem:
   difficulty: ふつう
 ---
 import { Problem, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { noticeSpacesDiagrams } from '../../../../viz/course/ratio-9-week7';
 
 ## 問題
 
@@ -58,6 +60,8 @@ C# の文字列で試す場合は `\t` と書けます。
 集合 青テント 前
 ```
 
+<ConceptDiagram diagram={noticeSpacesDiagrams.middle} />
+
 次の入力の前後には半角スペースが2個ずつあります。
 
 ```text
@@ -69,6 +73,10 @@ C# の文字列で試す場合は `\t` と書けます。
 ```text
 受付 こちら
 ```
+
+<ConceptDiagram diagram={noticeSpacesDiagrams.ends} />
+
+<ConceptDiagram diagram={noticeSpacesDiagrams.empty} />
 
 ## ヒント
 
