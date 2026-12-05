@@ -1,0 +1,238 @@
+---
+title: 光を先に計算して保存する
+description: 壁や床で跳ね返る光を再生前に計算します。光の画像、空間の点、焼くための描画をつなぎ、動く物と光る面も扱います。
+tldr:
+  - '🎯 箱の陰にも跳ね返った光を加えられる!'
+  - '💡 動かない面と動く物で保存先を分ける'
+  - '⚠️ 光や壁を変えたら光を焼き直す'
+sidebar:
+  order: 13
+module:
+  minutes: 150
+  level: 上級
+  objectives:
+    - 光を再生前に計算する利点と制約を説明できる
+    - 面へ保存した光を二組目のUVから読める
+    - 空間に保存した光を動く物へ使える
+    - 焼くための描画へ材質の色と発光を渡せる
+  prerequisites:
+    - 平行光が落とす影を描く
+references:
+  - title: 'Catlike Coding（原文） Baked Light'
+    url: https://catlikecoding.com/unity/tutorials/custom-srp/baked-light/
+  - title: 'Catlike Coding Custom SRP 7.3 Raster Shadow Passes'
+    url: https://catlikecoding.com/unity/custom-srp/7-3/
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import assetSource from '../../../../../unity/Assets/CustomSRP/05-baked-light/Runtime/CustomRenderPipelineAsset.cs?raw';
+import pipelineSource from '../../../../../unity/Assets/CustomSRP/05-baked-light/Runtime/CustomRenderPipeline.cs?raw';
+import sceneSource from '../../../../../unity/Assets/CustomSRP/05-baked-light/Runtime/CustomSRPScene.cs?raw';
+import lightingSource from '../../../../../unity/Assets/CustomSRP/05-baked-light/Runtime/Lighting.cs?raw';
+import settingsSource from '../../../../../unity/Assets/CustomSRP/05-baked-light/Runtime/ShadowSettings.cs?raw';
+import shadowsSource from '../../../../../unity/Assets/CustomSRP/05-baked-light/Runtime/Shadows.cs?raw';
+import shadowShaderSource from '../../../../../unity/Assets/CustomSRP/05-baked-light/Runtime/Shadows.hlsl?raw';
+import casterSource from '../../../../../unity/Assets/CustomSRP/05-baked-light/Runtime/ShadowCasterPass.hlsl?raw';
+import giSource from '../../../../../unity/Assets/CustomSRP/05-baked-light/Runtime/GI.hlsl?raw';
+import inputSource from '../../../../../unity/Assets/CustomSRP/05-baked-light/Runtime/ShaderInput.hlsl?raw';
+import metaSource from '../../../../../unity/Assets/CustomSRP/05-baked-light/Runtime/MetaPass.hlsl?raw';
+import shaderSource from '../../../../../unity/Assets/CustomSRP/05-baked-light/Runtime/Lit.shader?raw';
+import unlitSource from '../../../../../unity/Assets/CustomSRP/05-baked-light/Runtime/Unlit.shader?raw';
+import presentSource from '../../../../../unity/Assets/CustomSRP/05-baked-light/Runtime/Present.shader?raw';
+import meshBallSource from '../../../../../unity/Assets/CustomSRP/05-baked-light/Runtime/MeshBall.cs?raw';
+import editorSource from '../../../../../unity/Assets/CustomSRP/05-baked-light/Editor/CustomShaderGUI.cs?raw';
+import builderSource from '../../../../../unity/Assets/CustomSRP/05-baked-light/Editor/BakedLightSceneBuilder.cs?raw';
+
+[前回](/unity/custom-srp/04-directional-shadows/)の箱の陰は、直接の光が遮られて暗くなりました。実際の部屋では、床や壁で跳ね返った光も陰へ届きます。今回は、その光を再生前に計算し、画像や空間の点へ保存します。再生中は保存した結果を読み、前回までの直接光へ加えます。
+
+![保存した光を使う部屋の完成画面。床や壁の色が陰の中へ回り込み、動く球にも周囲に応じた光が付きます。](../../../../assets/unity/custom-srp/05-baked-light/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Baked Light」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。公式一覧の第5回で、Unity 2019.2.18f1 の本文が2022.3.5f1へ更新された版を使います。前回から引き継ぐ影の描画は、6000.5.8f1向けの更新7.3を土台にします。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/custom-srp/baked-light/)・[更新7.3](https://catlikecoding.com/unity/custom-srp/7-3/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 動かない光を先に計算する
+
+**間接光**は、床や壁などで跳ね返ってから届く光です。例えば白い箱を緑の床へ置くと、箱の下側に緑の光が届きます。光源から直接届く分に、この回り道の分が足されます。空や、自分から光る面から届く光も、周囲の明るさへ含めます。
+
+このような、周囲から届く光まで扱う仕組みを **グローバルイルミネーション**、略して GI と呼びます。今回の GI は、面へ広く返る光の分を扱います。鏡のように周囲が映り込む反射は、公式一覧の後の回で学びます。
+
+**ベイク**（bake）は、光の計算を再生前に済ませて保存することです。複雑な光の回り道を、毎フレーム調べる仕事から外せます。一方、保存した後に壁や光を動かしても、その結果は自動では変わりません。画像や点のデータを保存するので、ディスクとメモリーの使用量も増えます。
+
+<Viz id="custom-srp-baked-light" props={{ kind: 'bake' }} caption="光源から床へ届く光、床から別の面へ跳ね返る光、再生前の保存、再生中の読み取りを順に追います。" />
+
+Light の Mode は、何を保存するか決めます。Realtime は直接の光を再生中に計算します。Mixed で Baked Indirect を選ぶと、間接光を保存し、直接の光と影は再生中に計算します。Baked は直接の光も保存します。Baked の光を、再生中の平行光の一覧へもう一度足すと二重になるため、一覧から除きます。
+
+<ConceptDiagram diagram={flow('この回のMixedはBaked Indirectです。何を先に保存し、何を再生中に計算するかを比べます。', [
+  [['Light の Mode', 'Realtime / Mixed / Baked を選ぶ']],
+  [['Realtime', '再生中に直接光'], ['Mixed', '間接光を保存'], ['Baked', '直接光も間接光も保存']],
+  [['再生中の平行光の一覧', 'Realtime と Mixed を集める。Baked は加えない']],
+  [['面の最終の色', '直接光の反射 + 保存した光の反射 + 自分の発光']],
+])} />
+
+## 面ごとに保存先の場所を決める
+
+**ライトマップ**（lightmap）は、動かない面へ届く光を保存した画像です。色模様の画像とは別です。箱の外側と内側は同じ基本色でも、届く光が違います。それぞれの面に、重ならない保存先を用意します。
+
+メッシュの二組目の UV を、その保存先へ使います。一組目は Base Map の色模様へ使い続けます。立方体を紙の展開図へ開くように、面を画像の上へ広げます。別の面が同じ場所を使うと、明るい面の光を暗い面でも読んでしまいます。インポートしたメッシュでは、必要に応じて Generate Lightmap UVs を有効にします。
+
+一枚を複数の物で共有するため、各物の UV を縮めて移します。`unity_LightmapST.xy` が倍率、`.zw` がずらす量です。`UV × 倍率 + ずらす量` を一度だけ計算します。元の横の UV が0.25、倍率0.5、ずらす量0.5なら、読む横の位置は0.625です。
+
+<Viz id="custom-srp-baked-light" props={{ kind: 'uv' }} caption="UVを0.5倍して右へ0.5ずらします。元の(0.25, 0.5)は、光の画像の(0.625, 0.25)へ移ります。" />
+
+パイプラインは、Renderer List の `PerObjectData.Lightmaps` を有効にします。これで物ごとに、光の画像と読み取りの位置が渡されます。シェーダーには `LIGHTMAP_ON` の違いを用意します。この札がある場合だけ二組目の UV を受け取り、頂点から画素へ渡します。保存先を持たない動く物には、次の節の方法を使います。
+
+`GI.hlsl` は Core RP Library の `SampleSingleLightmap` を使います。保存形式に合わせて光を取り出すためです。頂点側で既に倍率と移動を適用しているので、この関数へは倍率1・移動0を渡します。同じ `unity_LightmapST` を二重に掛けないようにします。
+
+<ConceptDiagram diagram={flow('基本色0.8の白黒の面が、保存した光0.25を受ける例です。金属らしさ0なので、前回の拡散へ渡す割合0.96を使います。', [
+  [['光の画像を読む', '受け取る光 = 0.25']],
+  [['前回の材質の配分', '基本色0.8 × 非金属の割合0.96 = 0.768']],
+  [['保存した光を反射する', '0.25 × 0.768 = 0.192']],
+  [['直接光へ足す', '直接光が0でも、保存した光の分が残る']],
+])} />
+
+この回では、画像の Directional Mode を Non-Directional にします。これは、光の主な向きの追加画像を使わない設定です。まだ法線マップを扱っていないので、保存するデータを増やさず、届いた光の色から始めます。色として画面へ出す前の値と、画面の色の変換も区別して比べます。
+
+![再生中の太陽光を止めた部屋。ライトマップに保存した光だけでも、動かない床や壁の明るさと回り込む色が残ります。](../../../../assets/unity/custom-srp/05-baked-light/lightmap.png)
+
+## 動く物は空間の光を受け取る
+
+球を明るい場所から暗い場所へ動かすと、受ける光も変わります。床のように、ある面のための画像を球へ貼り付けると、移動しても同じ光が付いてきます。そこで、シーン内の決めた位置へ光を保存します。その点を **ライトプローブ**（light probe）と呼びます。
+
+Light Probe Group で点を置き、ライトマップと一緒に焼きます。点は球が通る高さにも置きます。床の上に平たく並べるだけでなく、上下にも段を作ります。明るい場所と箱の陰の両方へ置くと、その間を動く物へ光の変化を渡せます。
+
+Unity は物の位置の周りの点から、光を混ぜて渡します。シェーダーは面の向きに応じて、その光を取り出します。**球面調和関数**、略して SH は、周りの方向ごとの明るさを、少数の数へまとめる方法です。今回は色ごとの数の組を、Core RP の `SampleSH9` へ法線と一緒に渡します。遠くの風景を映す画像を作る仕組みとは、役目が違います。
+
+<Viz id="custom-srp-baked-light" props={{ kind: 'probes' }} caption="明るい側と暗い側へ保存した点から、動く物の光を求めます。長い物は、一点で受ける場合と、面の位置ごとに受ける場合を比べます。" />
+
+Renderer List に `PerObjectData.LightProbe` を加えます。`UnityPerDraw` には `unity_SHAr` など七つの4成分の組を、Core RP と同じ並びで置きます。名前が同じでも、値の並びが違うと、別の数を読んでしまいます。`SampleSH9` の結果は0以上に収めます。限られた数で周囲を近似すると、小さい負の値が出る場合があるためです。
+
+プロジェクトの Color Space が Gamma の場合、この Core RP の関数は、SHから求めた光を画面向けの色へ変換します。例えば0.3は約0.584になります。保存した数、関数が返す数、反射の割合を掛けた後の数を区別してください。先ほどのライトマップの0.192は、そこへ明示的に渡した光0.25から求めた値です。
+
+## 長い物は場所ごとに光を読む
+
+中央が箱の陰にあり、両端が日なたへ出る長い棒を考えます。物の中央一点だけで受ける光を選ぶと、棒全体が同じ暗さになります。棒の面の途中にも、周囲の光の違いを付けたい場合があります。
+
+**ライトプローブプロキシボリューム**（Light Probe Proxy Volume、LPPV）は、物を包む範囲の中へ、光を読む小さい点の並びを作る仕組みです。その中のどの位置の面かを使い、光を読み分けます。名前の Volume は、幅・高さ・奥行きを持つ範囲という意味です。
+
+長い物へ `LightProbeProxyVolume` を付け、Mesh Renderer の Light Probes を Use Proxy Volume にします。Renderer List には `PerObjectData.LightProbeProxyVolume` を追加します。シェーダーは `unity_ProbeVolumeParams.x` を見て使うか決め、物のシーン内の位置と法線から `SampleProbeVolumeSH4` を呼びます。
+
+<ConceptDiagram diagram={flow('光の画像を持つ面を最初に分けます。画像のない物は、LPPVの有無で読む方法を選びます。', [
+  [['この物に LIGHTMAP_ON があるか', 'ある → 光の画像を二組目のUVで読む']],
+  [['画像がない場合', 'unity_ProbeVolumeParams.x でLPPVの有無を確認']],
+  [['LPPV がある', '面の位置ごとに並んだ光を読む'], ['LPPV がない', '物へ渡されたSHの数から光を求める']],
+  [['共通の結果', '面へ届く、保存した光の色']],
+])} />
+
+再生中に作る多数の物も、プローブの光を受けられます。`MeshBall.cs` では、各位置の光を `LightProbes.CalculateInterpolatedLightAndOcclusionProbes` で求めます。`MaterialPropertyBlock` へ値を入れ、インスタンシングで描く各物へ渡します。同じメッシュをまとめて描いても、置かれた場所の光を一つへ固定しないためです。
+
+![保存したプローブの光を点ごとに示した部屋。灰色の輪は位置、中心の色はその場所で上向きの面が受ける実際の光です。陰の中と外の違いを確認できます。](../../../../assets/unity/custom-srp/05-baked-light/probes.png)
+
+## 焼くための材質の色を渡す
+
+緑の床から白い壁へ、緑の光が跳ね返るには、焼く計算へ床の材質を知らせる必要があります。**Meta パス**は、そのために、材質が返す色を取り出す描き方です。カメラへ見せる明暗を計算する `CustomLit` と、別の `LightMode = Meta` をシェーダーへ用意します。
+
+頂点は、シーン内でカメラへ写す位置から、光の画像の UV 上の位置へ広げます。`unity_MetaVertexControl` が、どの UV を使うか知らせます。面の向きで片側を消すと必要な情報が欠けるので、`Cull Off` にします。完成版の `MetaPass.hlsl` は、Core RP と同じ名前と並びで、Unity 6 のこの受け渡しを扱います。
+
+<Viz id="custom-srp-baked-light" props={{ kind: 'meta' }} caption="同じ材質から、画面用の色と、光を焼くための反射色・発光を取り出します。Metaはカメラの画面を作るパスへ加える必要はありません。" />
+
+反射へ渡す色は、前回の BRDF から求めます。原文と同じく、`拡散の色 + 光沢の色 × 粗さ × 0.5` です。粗い金属にも、広がった光沢による寄与を残します。さらに焼く側の指定に従って値を補正し、明るすぎる値を上限へ収めます。完成版の `MetaFragment` は、Core RP と同じ、補正の強さと上限を使います。
+
+`ShaderInput.hlsl` には、各パスで共通に読む材質の値を置きます。Base Map、Base Color、Metallic、Smoothness の宣言を分けて書くと、パスごとに読み方がずれます。影を描くパスも含めて、同じ材質の値の置き方へそろえます。前回の切り抜きにも、同じ画像とアルファを使い続けます。
+
+## 自分から光る面を作る
+
+**発光**（emission）は、その面自身から出す光です。ライトがなくても明るい看板を描くなら、反射の結果へ発光の色を足します。`Emission Map × Emission Color` が、その足す値です。Emission Color には1を超える強さも設定できるよう、`HDR` を付けます。
+
+画面の面へ発光を足しただけでは、隣の壁は明るくなりません。隣へ届く分は、焼く計算へ渡します。Meta パスでは `unity_MetaFragmentControl` の指定に応じ、反射する色と発光のどちらを返すかを選びます。材質の Global Illumination を Baked にし、発光を焼く対象へ含めます。
+
+<ConceptDiagram diagram={flow('発光する面自身の見え方と、ほかの面へ届く光を別々に計算します。光る色を変えたら、回り込む光は焼き直して確かめます。', [
+  [['材質の発光', 'Emission Map × Emission Color']],
+  [['再生中の画面', 'その面の反射の結果へ足す'], ['再生前のベイク', 'Meta から発光を取り出す']],
+  [['画面での結果', '光源がなくても、その面が明るい'], ['保存される結果', '周りの面やプローブへ届く光']],
+])} />
+
+Unlit は、光の影響を受けずに基本色を表示し続けます。その面を焼く対象へ含める場合は、Meta では基本色を発光として渡します。画面用の Unlit にライトマップの明るさを重ねると、光に左右されない表示という役目が変わるためです。
+
+:::caution[透明さを焼くときの値]
+Unity のベイクでは、透明さを材質の描画キューと `_MainTex`・`_Color`・`_Cutoff` から読みます。このため、完成版は `_BaseMap` と `_BaseColor` を、隠した `_MainTex` と `_Color` へ同期します。倍率とずらす量もコピーします。材質を編集したら、焼き直して光の通り方を確かめてください。物ごとの `MaterialPropertyBlock` の透明さは、このベイク用の読み方へ反映されません。
+:::
+
+## Unity で動かす
+
+1. [第一回](/unity/custom-srp/01-custom-render-pipeline/#unity-で動かす)の Built-in の専用プロジェクトを使います。この回の `Editor` と `Runtime` を入れ、Core RP Library を17.6系にします。同梱のパイプラインアセットを Graphics と、指定のある Quality へ割り当てます。前回の影のファイルも、この回の中にあります。
+2. シーンを保存します。床、壁、箱を置き、この回の Lit の材質を割り当てます。動かない物の Mesh Renderer で Contribute Global Illumination を有効にし、Receive Global Illumination は Lightmaps にします。インポートした形では、重ならない二組目の UV も用意します。
+3. Window → Rendering → Lighting を開き、Lighting Settings を用意します。Baked Global Illumination を有効にし、Lighting Mode を Baked Indirect、Directional Mode を Non-Directional にします。最初は Lightmap Resolution を20にし、対応する Progressive のベイク方法を選びます。Main Light は Directional、Mode は Mixed にします。
+4. Light Probe Group を置き、部屋の中と外、床の近くと球の高さに点を作ります。動く球の Light Probes は Blend Probes にします。長い物へ LPPV を付ける場合は、Use Proxy Volume に変えます。
+5. Generate Lighting を押して完了を待ちます。光の画像が生成されたことを確かめてから再生します。Mixed の光を一時的に無効にし、保存した間接光が残るか確かめます。次に Mode を Baked にして焼き直し、直接光まで保存する違いを比べます。
+6. 小さい箱へ Emission Color を設定し、材質の発光を Baked にします。その箱も Contribute GI に含め、再び Generate Lighting を押します。周りの床へ届く色が変わるか確かめます。発光色を変えた直後と、焼き直した後の違いも見てください。
+
+完成例の部屋は、メニューの Custom SRP → 05 Build and bake example で作れます。`Editor/BakedLightSceneBuilder.cs` が、`Assets/CustomSRP05Generated/BakedRoom.unity` と材質・光の設定を作り、CPUでベイクします。開いたシーンの `CustomSRPScene` の Presentation は、0が直接光と保存した光、1が直接の太陽光を止めた比較、2が保存したプローブの光を色で示す点の表示です。この生成処理を使う場合は、開いているシーンを先に保存してください。
+
+:::note[Unity 6 での変更]
+2022.3.5f1へ更新された第5回の、ライトマップ、二組目の UV、SH のライトプローブ、LPPV、Meta、発光、透明さの受け渡し、インスタンシングの物へ渡すプローブを引き継ぎます。直接光と影の順序は第4回のままで、Renderer List に Lightmaps・LightProbe・LightProbeProxyVolume の物ごとのデータを加えます。
+
+Render Graph は更新7.3を引き継ぎます。Core RP 17.6.0 の `EntityLighting.hlsl` を確かめ、この版の `SampleSingleLightmap` の引数で呼びます。最後の `true` は静的ライトマップを選ぶ指定です。原文の、圧縮の有無と復元用の値を別々に渡す形から更新しました。Meta は原文の小さい実装を引き継ぎ、Core RP と同じ `UnityMetaPass` の値の並びと、明るさの補正・色の変換を使います。
+
+学ぶ内容は従来の Light Probe Group と LPPV です。プローブを自動で広い範囲へ配置する別方式へ、今回の仕組みを置き換えません。自動テストでは既知の光の画像や SH の値を渡して、読み取りと反射の数値を確かめます。写真の部屋では、Editor のベイクで実際に保存した光を使います。テスト・撮影の間だけ、この回のパイプラインへ切り替えて元へ戻します。
+:::
+
+## 完成版コード
+
+`GI.hlsl` が、光の画像・プローブ・LPPV から受け取る光を一つの色へまとめます。`Lit.shader` は、その光の拡散反射を直接光へ足します。`MetaPass.hlsl` は焼く側へ渡す値、`CustomShaderGUI` は発光と透明さの編集を担当します。第4回の影のファイルも、同じ回のフォルダー内で独立に持ちます。
+
+<details><summary>Runtime/CustomRenderPipelineAsset.cs</summary><Code code={assetSource} lang="csharp" title="Runtime/CustomRenderPipelineAsset.cs" /></details>
+<details><summary>Runtime/CustomRenderPipeline.cs</summary><Code code={pipelineSource} lang="csharp" title="Runtime/CustomRenderPipeline.cs" /></details>
+<details><summary>Runtime/CustomSRPScene.cs</summary><Code code={sceneSource} lang="csharp" title="Runtime/CustomSRPScene.cs" /></details>
+<details><summary>Runtime/Lighting.cs</summary><Code code={lightingSource} lang="csharp" title="Runtime/Lighting.cs" /></details>
+<details><summary>Runtime/ShadowSettings.cs</summary><Code code={settingsSource} lang="csharp" title="Runtime/ShadowSettings.cs" /></details>
+<details><summary>Runtime/Shadows.cs</summary><Code code={shadowsSource} lang="csharp" title="Runtime/Shadows.cs" /></details>
+<details><summary>Runtime/Shadows.hlsl</summary><Code code={shadowShaderSource} lang="hlsl" title="Runtime/Shadows.hlsl" /></details>
+<details><summary>Runtime/ShadowCasterPass.hlsl</summary><Code code={casterSource} lang="hlsl" title="Runtime/ShadowCasterPass.hlsl" /></details>
+<details><summary>Runtime/GI.hlsl</summary><Code code={giSource} lang="hlsl" title="Runtime/GI.hlsl" /></details>
+<details><summary>Runtime/ShaderInput.hlsl</summary><Code code={inputSource} lang="hlsl" title="Runtime/ShaderInput.hlsl" /></details>
+<details><summary>Runtime/MetaPass.hlsl</summary><Code code={metaSource} lang="hlsl" title="Runtime/MetaPass.hlsl" /></details>
+<details><summary>Runtime/Lit.shader</summary><Code code={shaderSource} lang="hlsl" title="Runtime/Lit.shader" /></details>
+<details><summary>Runtime/Unlit.shader</summary><Code code={unlitSource} lang="hlsl" title="Runtime/Unlit.shader" /></details>
+<details><summary>Runtime/Present.shader</summary><Code code={presentSource} lang="hlsl" title="Runtime/Present.shader" /></details>
+<details><summary>Runtime/MeshBall.cs</summary><Code code={meshBallSource} lang="csharp" title="Runtime/MeshBall.cs" /></details>
+<details><summary>Editor/CustomShaderGUI.cs</summary><Code code={editorSource} lang="csharp" title="Editor/CustomShaderGUI.cs" /></details>
+<details><summary>Editor/BakedLightSceneBuilder.cs</summary><Code code={builderSource} lang="csharp" title="Editor/BakedLightSceneBuilder.cs" /></details>
+
+## 課題
+
+1. 金属らしさ0、基本色0.8、保存した光0.25なら、拡散反射の値を求めてください。直接光と発光は0とします。
+2. 一つの光を Mixed と Baked で焼き比べます。Baked の光を再生中の一覧へ加えない理由を、画面と計算の両方から説明してください。
+3. 発光する箱の Emission Color だけを変えます。箱自身の明るさと、隣の床の明るさが変わる時点を、焼き直す前と後で比べてください。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. `0.8 × 0.96 × 0.25 = 0.192` です。光の画像の値を、そのまま基本色へ足さず、反射する割合を掛けます。
+2. Baked は直接光も保存します。同じ光を再生中にも足すと、保存した直接光と、その場で計算した直接光が重なります。
+3. 箱自身は再生中の発光を足すので直後に変わります。床へ届く分は保存されているので、焼き直した後に変わります。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-custom-srp-05-quiz" questions={[
+  { q: '光をベイクした後で壁を動かした場合は？', choices: ['保存した光も必ず自動で変わる', '壁の名前だけ変えればよい', '配置に合わせて光を焼き直す'], answer: 2, explain: '保存済みの計算は、そのときの配置を使います。名前の変更や、再生中の移動だけでは回り込む光を計算し直しません。' },
+  { q: 'ライトマップに二組目のUVを使う主な理由は？', choices: ['面ごとに重ならない保存先を持つため', '基本色を必ず青くするため', '全ての物を同じ一画素へ集めるため'], answer: 0, explain: '光の届き方は面ごとに異なるので、重ならない場所を使います。一組目のUVは色模様へ使い続けます。' },
+  { q: '移動する球が周囲の保存した光を受ける方法は？', choices: ['床の画像を固定して貼る', '位置の周りのライトプローブから光を求める', '光を全て毎フレーム焼く'], answer: 1, explain: '位置の周りの点から光を混ぜます。床用の画像を固定すると移動に合わず、毎フレーム焼く方法も今回の仕組みでは使いません。' },
+  { q: 'Metaパスが焼く計算へ渡す主なものは？', choices: ['カメラの名前', '最終画面のスクリーンショット', '材質が反射する色と自分から出す光'], answer: 2, explain: '面からの反射と発光を取り出します。カメラの画面用の明暗や名前を渡す処理ではありません。' },
+  { q: '発光色を変えた直後、隣の床へ保存された光は？', choices: ['焼き直すまで前の結果を使う', '必ず同時に再計算される', '床の頂点数だけで決まる'], answer: 0, explain: '発光する面自身の色は変わっても、保存した間接光は焼き直しが必要です。床の頂点数で発光の変更を検出する仕組みではありません。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 光を先に計算し、動かない面は画像、動く物は空間の点から読みました。
+- 二組目の UV と物ごとの倍率・移動で、保存先を選びました。
+- ライトプローブと LPPV で、物の位置に応じた光を求めました。
+- Meta へ反射と発光を渡し、周囲へ回り込む光を焼きました。
+</Summary>
+
+今回追加する二回はここまでです。[Custom SRP の概要](/unity/custom-srp/)で、カメラの仕事から直接光、影、保存した光までのつながりを振り返ってください。[Unity の一覧](/unity/)から、形や水面を作った回にも戻れます。

@@ -73,4 +73,6 @@ export const unityMapPreviews: Record<string, { image: string; outcome: string }
   'unity/custom-srp/01-custom-render-pipeline': { image: 'gameplay', outcome: '透けない物、空、透ける板を順番に重ねた画面' },
   'unity/custom-srp/02-draw-calls': { image: 'gameplay', outcome: '同じ形をまとめて描き、一つずつ色を変えた球の並び' },
   'unity/custom-srp/03-directional-lights': { image: 'gameplay', outcome: '光の向きと材質に応じて、明るい場所と光沢が変わる球' },
+  'unity/custom-srp/04-directional-shadows': { image: 'gameplay', outcome: '光が物に遮られ、床に落ちた影' },
+  'unity/custom-srp/05-baked-light': { image: 'gameplay', outcome: '先に計算した光が届く床と球' },
 };

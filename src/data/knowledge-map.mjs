@@ -219,6 +219,8 @@ export const knowledgeMap = [
       { id: 'srp-pipeline', label: 'カメラから見える物を順番に描く', term: 'Render Graph、視錐台カリング、描画リスト', pages: ['unity/custom-srp/01-custom-render-pipeline'] },
       { id: 'srp-draw-calls', label: '同じ形をまとめて描く', term: '描画呼び出し、SRP Batcher、GPU インスタンシング', pages: ['unity/custom-srp/02-draw-calls'] },
       { id: 'srp-directional-lights', label: '光の向きと材質から明るさを決める', term: '平行光、内積、光の返し方', pages: ['unity/custom-srp/03-directional-lights'] },
+      { id: 'srp-directional-shadows', label: '光が遮られた場所を影にする', term: 'シャドウマップとカスケード', pages: ['unity/custom-srp/04-directional-shadows'] },
+      { id: 'srp-baked-light', label: '先に計算した光で物を照らす', term: 'ライトマップとライトプローブ', pages: ['unity/custom-srp/05-baked-light'] },
     ],
   },
   {

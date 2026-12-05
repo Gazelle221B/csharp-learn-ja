@@ -122,6 +122,8 @@ const unity = {
   srpPipeline: 'unity/custom-srp/01-custom-render-pipeline',
   srpDrawCalls: 'unity/custom-srp/02-draw-calls',
   srpLights: 'unity/custom-srp/03-directional-lights',
+  srpShadows: 'unity/custom-srp/04-directional-shadows',
+  srpBakedLight: 'unity/custom-srp/05-baked-light',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -571,4 +573,15 @@ export const concepts = [
   concept('light-incidence', '光と面の向きから受け取る光の量を求める', { unity: unity.srpLights }, [], [], ['光の入射量']),
   concept('brdf', 'BRDF で広がる光と光沢を計算する', { unity: unity.srpLights }, [], [], ['BRDF']),
   concept('premultiplied-alpha', '乗算済みアルファで光沢を残す', { unity: unity.srpLights }, [], [], ['乗算済みアルファ']),
+  concept('unity-shadow-map', '光から見た距離をシャドウマップに残す', { unity: unity.srpShadows }, [], [], ['シャドウマップ']),
+  concept('unity-shadow-atlas', '影の画像を一枚のアトラスに並べる', { unity: unity.srpShadows }, [], [], ['シャドウアトラス']),
+  concept('unity-shadow-cascades', '遠近で影の範囲をカスケードに分ける', { unity: unity.srpShadows }, [], [], ['シャドウカスケード', 'カスケード']),
+  concept('unity-shadow-bias', '比較する距離を少しずらして誤差を避ける', { unity: unity.srpShadows }, [], [], ['シャドウバイアス', '深度バイアス', '法線バイアス']),
+  concept('unity-shadow-pcf', '近くのマスでも比べて影の縁を柔らかくする', { unity: unity.srpShadows }, [], [], ['PCF']),
+  concept('unity-baked-light', '動かない光を先に計算して保存する', { unity: unity.srpBakedLight }, [], [], ['焼いた光', '焼き込み', 'ベイク']),
+  concept('unity-lightmap', '動かない面の光をライトマップに保存する', { unity: unity.srpBakedLight }, [], [], ['ライトマップ']),
+  concept('unity-light-probe', '空間の測定点から動く物に光を渡す', { unity: unity.srpBakedLight }, [], [], ['ライトプローブ']),
+  concept('unity-light-probe-proxy-volume', '大きな物の中に光を読む格子を置く', { unity: unity.srpBakedLight }, [], [], ['Light Probe Proxy Volume', 'LPPV']),
+  concept('unity-meta-pass', '事前計算に使う材質の色を Meta パスで渡す', { unity: unity.srpBakedLight }, [], [], ['Meta パス', 'Meta Pass']),
+  concept('unity-emission', '発光する面の光を焼き込みへ渡す', { unity: unity.srpBakedLight }, [], [], ['Emission Map', 'Emission Color']),
 ];

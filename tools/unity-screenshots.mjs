@@ -74,7 +74,7 @@ async function main() {
         ['prototypes', 'Prototypes', 7],
         ['tower-defense', 'TowerDefense', 6],
         ['flow', 'Flow', 4],
-        ['custom-srp', 'CustomSRP', 3],
+        ['custom-srp', 'CustomSRP', 5],
     ]) {
         if (captureSeries.length && series !== captureSeries[0]) continue;
         const directories = (await readdir(path.join(root, 'unity/Assets', folder), { withFileTypes: true }))

@@ -55,7 +55,7 @@ const flowSeries = {
 const customSrpSeries = {
   directory: 'custom-srp',
   label: 'Custom SRP',
-  lessons: ['01-custom-render-pipeline', '02-draw-calls', '03-directional-lights'],
+  lessons: ['01-custom-render-pipeline', '02-draw-calls', '03-directional-lights', '04-directional-shadows', '05-baked-light'],
   previous: 'flow/04-looking-through-water/',
   previewAlt: /光.*球/,
   checkSliders: true,

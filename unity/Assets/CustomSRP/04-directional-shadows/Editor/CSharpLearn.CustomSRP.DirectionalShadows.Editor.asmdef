@@ -1,0 +1,5 @@
+{
+  "name": "CSharpLearn.CustomSRP.DirectionalShadows.Editor",
+  "references": ["Unity.RenderPipelines.Core.Runtime"],
+  "includePlatforms": ["Editor"]
+}
