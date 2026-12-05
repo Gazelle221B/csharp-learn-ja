@@ -116,13 +116,7 @@ export const oopDiagrams = {
     ],
     edges: [
       ['itemRoutes-0-0', 'itemRoutes-1-0'],
-      ['itemRoutes-0-0', 'itemRoutes-1-1'],
-      ['itemRoutes-0-0', 'itemRoutes-1-2'],
-      ['itemRoutes-0-1', 'itemRoutes-1-0'],
       ['itemRoutes-0-1', 'itemRoutes-1-1'],
-      ['itemRoutes-0-1', 'itemRoutes-1-2'],
-      ['itemRoutes-0-2', 'itemRoutes-1-0'],
-      ['itemRoutes-0-2', 'itemRoutes-1-1'],
       ['itemRoutes-0-2', 'itemRoutes-1-2'],
       ['itemRoutes-1-0', 'itemRoutes-2-0'],
       ['itemRoutes-1-1', 'itemRoutes-2-0'],
