@@ -12,6 +12,8 @@ problem:
   difficulty: むずかしい
 ---
 import { Problem, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { bathhouseDiagrams } from '../../../../viz/course/ratio-8-early-problems';
 
 ## 問題
 
@@ -67,6 +69,10 @@ import { Problem, Viz } from '../../../../components';
 合計: 3分4秒
 ```
 
+<ConceptDiagram diagram={bathhouseDiagrams.places} />
+
+<ConceptDiagram diagram={bathhouseDiagrams.total} />
+
 入力
 
 ```text
@@ -81,6 +87,8 @@ import { Problem, Viz } from '../../../../components';
 洗い場: 1分0秒
 合計: 1分0秒
 ```
+
+<ConceptDiagram diagram={bathhouseDiagrams.zero} />
 
 ## ヒント
 

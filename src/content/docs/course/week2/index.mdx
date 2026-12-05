@@ -28,6 +28,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/api/system.collections.generic.dictionary-2?view=net-10.0
 ---
 import { Run, Viz, WeekProblems } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { earlyWeekDiagrams } from '../../../../viz/course/ratio-8-early-weeks';
 
 町内で、使わなくなったおもちゃや本の交換会を開きます。
 受付では品名を読み、席に番号を付け、品物の数をまとめます。
@@ -42,6 +44,8 @@ import { Run, Viz, WeekProblems } from '../../../../components';
 このような繰り返しを **ループ**(loop)と呼びます。
 
 <Run src="course/week2/lecture/while-labels.cs" />
+
+<ConceptDiagram diagram={earlyWeekDiagrams.whileLabels} />
 
 標準入力欄には、品名2行と、終了を表す `おわり` が入っています。
 例では `while (true)` と書き、まず繰り返しに入ります。
@@ -61,6 +65,8 @@ import { Run, Viz, WeekProblems } from '../../../../components';
 繰り返しの外にある `count` は、次の受付にも値を引き継ぎます。
 毎回0に戻すと、何件受けても合計が増えません。
 
+<ConceptDiagram diagram={earlyWeekDiagrams.whileEnding} />
+
 最後の表示は、ループの閉じかっこより後にあります。
 そのため、受付中には出ず、終了後に一度だけ出ます。
 繰り返す文と、終わってから実行する文の位置を分けましょう。
@@ -75,6 +81,8 @@ import { Run, Viz, WeekProblems } from '../../../../components';
 番号を数えながら作業するときに使いやすい形です。
 
 <Run src="course/week2/lecture/for-seats.cs" />
+
+<ConceptDiagram diagram={earlyWeekDiagrams.forSeats} />
 
 丸かっこの中は、`;` で三つに分かれています。
 最初の `int number = 1` は、ループに入る前に一度だけ実行します。
@@ -110,6 +118,8 @@ import { Run, Viz, WeekProblems } from '../../../../components';
 
 <Run src="course/week2/lecture/array-totals.cs" />
 
+<ConceptDiagram diagram={earlyWeekDiagrams.arrayPositions} />
+
 `int[] boxes = { 3, 0, 5 };` は、三つの整数が入った配列です。
 配列の中の一つ一つの値を **要素**(element)と呼びます。
 `boxes[1]` のように、角かっこの中の番号で一つ選べます。
@@ -130,6 +140,8 @@ import { Run, Viz, WeekProblems } from '../../../../components';
 今回の結果は、書き換えた後の3、2、5を足した10です。
 元の0を足した結果と比べて、変更が反映されたことを確かめましょう。
 
+<ConceptDiagram diagram={earlyWeekDiagrams.arrayTotal} />
+
 `boxes.Length` は、配列に入る要素の個数です。
 値に付いた、このような情報を **プロパティ**(property)と呼びます。
 `Length` を読むときには、メソッドと違って `()` を付けません。
@@ -149,6 +161,8 @@ import { Run, Viz, WeekProblems } from '../../../../components';
 山かっこの中の `string` が、入れる値の型を表しています。
 
 <Run src="course/week2/lecture/list-labels.cs" />
+
+<ConceptDiagram diagram={earlyWeekDiagrams.listLabels} />
 
 `new List<string>()` は、まだ何も入っていないリストを作ります。
 受け付けた品名を `labels.Add(label)` で末尾に追加します。
@@ -183,6 +197,8 @@ import { Run, Viz, WeekProblems } from '../../../../components';
 たとえば `絵本` を指定して、その個数を取り出せます。
 
 <Run src="course/week2/lecture/dictionary-counts.cs" />
+
+<ConceptDiagram diagram={earlyWeekDiagrams.dictionaryCounts} />
 
 探すために使う `絵本` などの値を **キー**(key)と呼びます。
 `counts["絵本"]` の角かっこには、番号の代わりにキーを書きます。

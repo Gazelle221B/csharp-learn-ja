@@ -33,6 +33,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/core/tools/dotnet-package-add
 ---
 import { Run, Viz, WeekProblems } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { libraryDiagrams } from '../../../../viz/course/ratio-8-week4';
 
 商店街の工作会で、受付用のプログラムを作ります。人数に合わせて材料を用意し、受付番号をそろえ、参加者が引くくじも準備します。どの作業にも、すでに .NET に備わっている道具を使えます。
 
@@ -52,11 +54,17 @@ import { Run, Viz, WeekProblems } from '../../../../components';
 
 <Run src="course/week4/lecture/sheet-count.cs" />
 
+<ConceptDiagram diagram={libraryDiagrams.sheetCount} />
+
 実行結果は 3 枚です。参加者を 24 人に変えると 2 枚、0 人なら 0 枚になります。余りが出るときと、ぴったり割り切れるときを両方試しましょう。端数を上げる場面で、いつも 1 を足していたら 24 人に何枚用意することになるかも考えてみてください。
+
+<ConceptDiagram diagram={libraryDiagrams.sheetEdges} />
 
 `(double)visitors` は、参加者の数を割り算の前に `double` に変えています。整数だけで `26 / 12` と書くと、その時点で 2 が返ります。あとで `Math.Ceiling` に渡しても端数は戻りません。詳しくは[型変換](../../get-started/07-type-conversion/)を参照してください。
 
 同じ `Math` には、二つの値から小さい方を返す `Min`、大きい方を返す `Max` もあります。たとえば、台紙が 18 枚で袋が 7 枚なら、セットにできるのは `Math.Min(18, 7)` で 7 組です。何の数を求めたいか、短い文にすると道具を選びやすくなります。
+
+<ConceptDiagram diagram={libraryDiagrams.materialSets} />
 
 ## スタンプの数を範囲に収める
 
@@ -64,11 +72,15 @@ import { Run, Viz, WeekProblems } from '../../../../components';
 
 <Run src="course/week4/lecture/stamp-limit.cs" />
 
+<ConceptDiagram diagram={libraryDiagrams.stampLimit} />
+
 `Math.Clamp(値, 下限, 上限)` は、範囲に入っている値をそのまま返します。範囲を外れた値は、近い方の端にそろえます。実行して、3 は 3 のまま、-2 は 0、8 は 5 になることを見てください。
 
 `requests` に 0 と 5 を追加すると、ちょうど端の値はそのまま返ります。上限を 4 に変更すると、今度は 5 も 4 になります。下限と上限の順番を逆にすると例外が起きるので、まず小さい方を書きます。
 
 範囲外をどう扱うかは、道具を呼ぶ前に決めます。多少の希望数のずれを受付で調整してよいなら `Clamp` が使えます。入場者数の欄に負の数が来たらエラーにしたいなら、`if` でおかしい入力を見つけて知らせます。どちらにするかは、その場の約束に合わせます。
+
+<ConceptDiagram diagram={libraryDiagrams.whatToClamp} />
 
 ## 受付番号と重さの見た目をそろえる
 
@@ -78,7 +90,11 @@ import { Run, Viz, WeekProblems } from '../../../../components';
 
 <Run src="course/week4/lecture/sticker-label.cs" />
 
+<ConceptDiagram diagram={libraryDiagrams.sticker} />
+
 `D3` は、整数を少なくとも 3 桁で表示します。7 は `007`、107 は `107`、1007 は `1007` です。先頭にゼロを補う書き方なので、長い番号の桁は落ちません。`F2` は、小数点以下を 2 桁で表示します。12.5 は `12.50` になります。
+
+<ConceptDiagram diagram={libraryDiagrams.formatWidths} />
 
 `decimal` は、12.5 のような 10 進数の小数を扱う型です。`12.5m` の末尾の `m` は、その数を `decimal` として扱う目印です。ここでは、元の値は 12.5 のままで、表示する文字列だけを `12.50` に整えます。別の計算に `grams` を使っても、書式の指定は計算に影響しません。
 
@@ -91,6 +107,8 @@ import { Run, Viz, WeekProblems } from '../../../../components';
 `new Random(42)` は、数を取り出す道具を一つ作ります。ここで渡す 42 は、数の並びを決める最初の値です。これを **シード**（seed）と呼びます。同じ .NET の実装で、同じシードから同じ順に呼ぶと、同じ数の並びを取り出せます。
 
 <Run src="course/week4/lecture/replay-draw.cs" />
+
+<ConceptDiagram diagram={libraryDiagrams.replay} />
 
 この例は、同じシードの道具を二つ作り、1 回ずつ同じ順番で呼びます。`Next(3)` が取り出すのは 0、1、2 のどれかです。上限の 3 は入らないので、3 個の要素がある[配列](../../control-flow/04-arrays/)から一つ選ぶのに使えます。
 
@@ -110,6 +128,8 @@ import { Run, Viz, WeekProblems } from '../../../../components';
 
 <Run src="course/week4/lecture/read-stock.cs" />
 
+<ConceptDiagram diagram={libraryDiagrams.stock} />
+
 C# で JSON の文字をそのまま書けるように、外側を引用符三つで囲みました。内側の引用符は JSON の一部です。この書き方は[文字列](../../get-started/05-strings/)の「生文字列リテラル」で詳しく扱っています。
 
 `System.Text.Json` は、JSON を扱う道具が入っている場所の名前です。こうした名前のまとまりを **名前空間**（namespace）と呼びます。ファイルの先頭に `using System.Text.Json;` と書くと、`JsonDocument` のような短い名前でその場所の道具を呼べます。
@@ -121,6 +141,8 @@ C# で JSON の文字をそのまま書けるように、外側を引用符三�
 入力の文字が壊れていれば、`Parse` は `JsonException` を出します。外から届いた文字を読むときは、[例外](../../control-flow/07-exceptions/)で学んだ `try` と `catch` を使えます。文法が合っていても、`"paper"` が入っているとは限りません。
 
 名前があるかは `TryGetProperty`、値の種類は `ValueKind` で調べられます。値が数字だと分かってから `TryGetInt32` を使うと、整数として読めるかも調べられます。例の `paper` を `"18"` に変えると、数字を囲む引用符が付いたため、JSON では文字列になります。
+
+<ConceptDiagram diagram={libraryDiagrams.stockChecks} />
 
 ## 自分のパソコンで NuGet の道具を追加する
 
@@ -149,6 +171,8 @@ Console.WriteLine($"3 {item.Pluralize(inputIsKnownToBeSingular: true)}");
 ```
 
 `Pluralize` は「複数を表す形にする」という意味です。かっこの中の `inputIsKnownToBeSingular: true` では、元の単語が一つを表す形だと伝えています。同じフォルダーで `dotnet run` を実行すると、`1 bookmark`、`3 bookmarks` の順に出力されます。
+
+<ConceptDiagram diagram={libraryDiagrams.packageAdd} />
 
 プロジェクトの設定を記録する `StickerLabels.csproj` を開くと、`Humanizer.Core` の名前と版を確認できます。パッケージを追加してよいか、名前や対応する .NET の版を確かめるときは、[NuGet Gallery の配布ページ](https://www.nuget.org/packages/Humanizer.Core/2.14.1)を見ます。
 

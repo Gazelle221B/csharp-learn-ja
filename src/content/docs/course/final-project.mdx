@@ -9,6 +9,8 @@ sidebar:
   order: 100
 ---
 import { Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { projectDiagrams } from '../../../viz/course/ratio-8-final-project';
 
 このコースで学んだことを組み合わせて、自分のパソコンでプログラムを 1 本作ります。まず「誰が何を入力すると、どんな結果が出るか」を 1 文で書きましょう。その 1 文が、最初に完成させる機能です。
 
@@ -24,6 +26,8 @@ import { Viz } from '../../../components';
 - **学園祭の休憩席案内**。場所ごとの空席数を登録し、グループの人数が入れる場所を表示します。
 
 例えば水やり記録なら、最初は決まった 2 鉢を扱えれば十分です。前回の水やりから 1 日の鉢と 4 日の鉢を登録し、3 日以上経った鉢だけを表示します。鉢を追加する操作は、その結果を確認してから足せます。
+
+<ConceptDiagram diagram={projectDiagrams.pots} />
 
 ## 要件
 
@@ -51,7 +55,11 @@ dotnet run
 
 `Hello, World!` と表示されたら準備はできています。`Program.cs` をエディターで開き、最初の機能を書きます。変更を保存してから `dotnet run` で試します。 [Microsoft Learn の `dotnet new` の説明](https://learn.microsoft.com/ja-jp/dotnet/core/tools/dotnet-new)
 
+<ConceptDiagram diagram={projectDiagrams.start} />
+
 機能を 1 つ作るたびに、入力と期待する出力をメモし、実際の出力と見比べます。動いた組み合わせは、あとで `README.md` に載せられます。
+
+<ConceptDiagram diagram={projectDiagrams.feature} />
 
 ## 提出前チェックリスト
 
@@ -81,6 +89,8 @@ Git はファイルの変更を記録する道具です。GitHub では、Git �
 
    コミット時に名前やメールアドレスを求められたら、同じフォルダーで `git config user.name "表示したい名前"` と `git config user.email "メールアドレス"` を実行します。メールを公開したくない場合は、GitHub のメール設定に表示される `noreply` アドレスを使えます。 [GitHub Docs のコミットメール設定](https://docs.github.com/ja/account-and-profile/how-tos/email-preferences/setting-your-commit-email-address)
 
+   <ConceptDiagram diagram={projectDiagrams.record} />
+
 3. GitHub にサインインし、「New repository」でリポジトリを作ります。公開範囲を「Public」に設定します。手元のファイルを載せるため、README、`.gitignore`、ライセンスの追加欄は空のまま作成します。 [GitHub Docs のリポジトリ作成手順](https://docs.github.com/ja/repositories/creating-and-managing-repositories/creating-a-new-repository)
 4. 作成した画面からリポジトリの HTTPS URL をコピーします。以下の例の URL を置き換え、プロジェクトのフォルダーで実行します。`push` は、手元の記録を GitHub に送るコマンドです。ログインを求められたら、表示された認証の手順に従います。 [GitHub Docs の認証手順](https://docs.github.com/ja/authentication/keeping-your-account-and-data-secure/about-authentication-to-github)
 
@@ -91,3 +101,5 @@ Git はファイルの変更を記録する道具です。GitHub では、Git �
    ```
 
 5. ブラウザでリポジトリを開き、`README.md`、`.csproj`、`.cs` がそろっていることを確かめます。共有するときは、そのリポジトリのページの URL を使います。 [GitHub Docs の公開手順](https://docs.github.com/ja/migrations/importing-source-code/using-the-command-line-to-import-source-code/adding-locally-hosted-code-to-github)
+
+<ConceptDiagram diagram={projectDiagrams.publish} />

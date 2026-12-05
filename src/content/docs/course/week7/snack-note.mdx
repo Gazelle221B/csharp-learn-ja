@@ -12,6 +12,8 @@ problem:
   difficulty: やさしい
 ---
 import { Problem, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { snackNoteDiagrams } from '../../../../viz/course/ratio-8-middle-problems';
 
 ## 問題
 
@@ -58,6 +60,8 @@ import { Problem, Viz } from '../../../../components';
 12袋
 ```
 
+<ConceptDiagram diagram={snackNoteDiagrams.middle} />
+
 入力
 
 ```text
@@ -70,6 +74,8 @@ import { Problem, Viz } from '../../../../components';
 3袋
 ```
 
+<ConceptDiagram diagram={snackNoteDiagrams.first} />
+
 入力
 
 ```text
@@ -81,6 +87,8 @@ import { Problem, Viz } from '../../../../components';
 ```text
 袋数なし
 ```
+
+<ConceptDiagram diagram={snackNoteDiagrams.gap} />
 
 ## ヒント
 

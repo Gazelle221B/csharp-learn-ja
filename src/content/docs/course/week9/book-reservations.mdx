@@ -12,6 +12,8 @@ problem:
   difficulty: むずかしい
 ---
 import { Problem, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { reservationDiagrams } from '../../../../viz/course/ratio-8-week9';
 
 ## 問題
 
@@ -29,6 +31,8 @@ import { Problem, Viz } from '../../../../components';
 冊数を整数に変換できない場合も同じです。
 この場合は `準備中` や本の名前を表示しません。
 入力を促す表示も出しません。
+
+<ConceptDiagram diagram={reservationDiagrams.inputGate} />
 
 正しい入力では、次の順番で処理します。
 
@@ -54,6 +58,8 @@ import { Problem, Viz } from '../../../../components';
 | 絵本 | 雲の配達 | Shelf |
 | 工作 | 小さな風車 | Loaned |
 | 地図 | 橋めぐり | Shelf |
+
+<ConceptDiagram diagram={reservationDiagrams.shelf} />
 
 この課題では、入力の確認、`await`、LINQ、列挙型を組み合わせます。
 `ReadBooksAsync` と型の定義はそのまま使い、呼び出す側を完成させましょう。
@@ -93,6 +99,8 @@ import { Problem, Viz } from '../../../../components';
 橋めぐり
 ```
 
+<ConceptDiagram diagram={reservationDiagrams.available} />
+
 入力
 
 ```text
@@ -106,6 +114,8 @@ import { Problem, Viz } from '../../../../components';
 準備中
 取り置き: 0冊
 ```
+
+<ConceptDiagram diagram={reservationDiagrams.zero} />
 
 ## ヒント
 
