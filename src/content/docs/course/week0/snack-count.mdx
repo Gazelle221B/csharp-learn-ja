@@ -11,7 +11,7 @@ problem:
   week: 0
   difficulty: ふつう
 ---
-import { Problem } from '../../../../components';
+import { Problem, Viz } from '../../../../components';
 
 ## 問題
 
@@ -30,6 +30,21 @@ import { Problem } from '../../../../components';
 
 結果は `ビスケット: 29個` のように1行で表示します。
 `:` の後ろに半角の空白を1つ入れます。
+
+<Viz
+  id="io-example"
+  from="course/week0/snack-count.mdx"
+  caption="2行の入力（袋の数・ばらの個数）が合計の1行にまとまる流れ"
+  summary="おやつの総数を数える問題の入出力図。1行目の袋の数と2行目のばらの個数がプログラムの箱に入り、コロンの後ろに半角空白1つを含む1行の結果になる様子を示す。"
+  props={{
+    title: '2行の入力と合計表示の書式',
+    mode: 'lines',
+    showSpaces: true,
+    inputRoles: ['1行目: 未開封の袋の数（1袋8個）', '2行目: ばらの個数'],
+    focusIn: '1行目が袋の数、2行目がばらの個数として2行で届く点を確認します。',
+    focusOut: 'コロンの直後に半角空白を1つ入れた1行の書式を確認します。',
+  }}
+/>
 
 ## 実行例
 

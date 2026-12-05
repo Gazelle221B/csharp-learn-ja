@@ -11,7 +11,7 @@ problem:
   week: 2
   difficulty: ふつう
 ---
-import { Problem } from '../../../../components';
+import { Problem, Viz } from '../../../../components';
 
 ## 問題
 
@@ -32,6 +32,21 @@ import { Problem } from '../../../../components';
 0件なら、件数の1行だけを表示します。
 `おわり` の後に行があっても、その行は登録しません。
 名前の途中にある空白は、そのまま残してください。
+
+<Viz
+  id="io-example"
+  from="course/week2/lost-board.mdx"
+  caption="届いた落とし物の空白削除・終了判定・新しい順（逆順）での表示"
+  summary="落とし物の掲示板の入出力図。前後空白の削除と終了の合図、最後に届いた名前から逆順に並ぶ出力、0件時や入力が尽きた場合の出力を示す。"
+  props={{
+    title: '落とし物の登録と新しい順（逆順）の出力',
+    mode: 'spaces',
+    showSpaces: true,
+    orderBadge: '新しい順（逆順）で表示',
+    focusIn: '前後空白の有無と、「おわり」の行があるか（または入力が尽きるか）を確認します。',
+    focusOut: '1行目の件数に続いて、後から届いた順に並ぶ出力の形を確認します。',
+  }}
+/>
 
 ## 実行例
 

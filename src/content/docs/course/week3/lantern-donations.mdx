@@ -11,7 +11,7 @@ problem:
   week: 3
   difficulty: むずかしい
 ---
-import { Problem } from '../../../../components';
+import { Problem, Viz } from '../../../../components';
 
 ## 問題
 
@@ -37,6 +37,20 @@ import { Problem } from '../../../../components';
 空の行、小数、文字、`int` に収まらない数は変換失敗として扱います。
 入力の終了は空の行と区別します。
 3件を受け付けたあとの行は読みません。
+
+<Viz
+  id="io-example"
+  from="course/week3/lantern-donations.mdx"
+  caption="正しい金額だけを3件数える往復と、3件未満で入力が尽きたときの受付中止"
+  summary="灯ろう募金の3件受付の入出力図。0円も含めて正しい金額だけを受け付け件数に数え、不正な入力では聞き直し、途中で入力が尽きると合計を出さず受付中止になる流れを示す。"
+  props={{
+    title: '受け付けた件数（3件目標）と聞き直しの流れ',
+    mode: 'turns',
+    turnsSpec: { kind: 'prompt', promptLine: '寄付額を入力してください' },
+    focusIn: '0円も1件に含め、正しい金額が3件そろうまで入力を読み続ける点を確認します。',
+    focusOut: '3件そろえば合計を出し、途中で入力が尽きたときは途中合計を出さず受付中止になります。',
+  }}
+/>
 
 ## 実行例
 

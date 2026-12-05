@@ -11,7 +11,7 @@ problem:
   week: 5
   difficulty: やさしい
 ---
-import { Problem } from '../../../../components';
+import { Problem, Viz } from '../../../../components';
 
 ## 問題
 
@@ -27,6 +27,22 @@ import { Problem } from '../../../../components';
 `Check` の中では画面に表示せず、文字列を返します。
 呼び出し側の `Console.WriteLine` がその戻り値を表示します。
 この形なら、別の確認からも同じ関数を呼べます。
+
+<Viz
+  id="io-example"
+  from="course/week5/label-check.mdx"
+  caption="2行（期待値・実際の値）の厳密な比較と、空行どうしが OK になる場面"
+  summary="ラベルを比べる確認関数の入出力図。1行目の期待値と2行目の実際の値が一致するとOK、異なるとNGになり、空行2行どうしの入力も一致としてOKになる様子を示す。"
+  props={{
+    title: '期待値と実際の値（2行）の比較結果',
+    mode: 'spaces',
+    showSpaces: true,
+    showEmptyLines: true,
+    inputRoles: ['1行目: 期待値', '2行目: 実際の値'],
+    focusIn: '1行目の期待値と2行目の実際の値を、空白・空行・大文字小文字も含めて見比べます。',
+    focusOut: '一致すれば OK、違えば NG の1行だけを返す点を確認します。',
+  }}
+/>
 
 ## 実行例
 

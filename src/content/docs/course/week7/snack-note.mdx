@@ -11,7 +11,7 @@ problem:
   week: 7
   difficulty: やさしい
 ---
-import { Problem } from '../../../../components';
+import { Problem, Viz } from '../../../../components';
 
 ## 問題
 
@@ -28,6 +28,21 @@ import { Problem } from '../../../../components';
 数字と `袋` の間の空白は認めません。
 全角数字だけの場合や空のメモでは、該当する部分がありません。
 たとえば `箱2、あめ12 袋` では袋数を取り出せません。
+
+<Viz
+  id="io-example"
+  from="course/week7/snack-note.mdx"
+  caption="文の途中から最初の「半角数字と袋」を取り出す対応と、間の空白の見え方"
+  summary="おやつメモの袋数の入出力図。文中の半角空白を可視化しつつ、左から最初の半角数字と袋の並びを取り出す対応と、見つからない場合の出力を示す。"
+  props={{
+    title: '文中の「半角数字と袋」の切り出し対応',
+    mode: 'spaces',
+    showSpaces: true,
+    orderBadge: '左から最初の1つだけ',
+    focusIn: '文の途中に「半角数字の直後に袋」が並ぶ箇所があるか、途中の半角空白にも注目します。',
+    focusOut: '左から最初に見つかった部分だけが出力され、該当がなければ「袋数なし」になります。',
+  }}
+/>
 
 ## 実行例
 

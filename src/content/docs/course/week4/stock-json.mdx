@@ -11,7 +11,7 @@ problem:
   week: 4
   difficulty: むずかしい
 ---
-import { Problem } from '../../../../components';
+import { Problem, Viz } from '../../../../components';
 
 ## 問題
 
@@ -20,6 +20,21 @@ import { Problem } from '../../../../components';
 入力は 1 行です。JSON の一番外側は、波かっこで囲んだ項目のまとまりです。`"paper"` が台紙の枚数、`"ribbon"` がリボンの本数です。どちらも 0 以上 200 以下の整数で、引用符や小数点を付けずに書きます。項目の順番は自由です。項目名の重複はなく、ほかの項目があっても読み飛ばします。
 
 材料が両方そろう最大の組数を、`工作セット 7 組` の形で 1 行表示してください。JSON の書き方が間違っている場合、必要な項目がない場合、項目の値や一番外側が指定と違う場合は、`入力エラー` とだけ出します。入力を促すメッセージは出しません。
+
+<Viz
+  id="io-example"
+  from="course/week4/stock-json.mdx"
+  caption="JSON の各項目（順番の違い・値の種類）と出力の対応"
+  summary="在庫から工作セットを作る問題の入出力図。JSON 内の各項目をパーツに分けて値の種類（数値か引用符付きの文字列か）を示し、順不同の入力やエラー時の出力対応を示す。"
+  props={{
+    title: 'JSON 入力の項目ごとの見え方と出力の対応',
+    mode: 'parts',
+    showSpaces: true,
+    partsSpec: { kind: 'json-object' },
+    focusIn: '各項目の順番と、値に引用符が付いていない整数かどうかを確認します。',
+    focusOut: '条件を満たせば組数表示、値の種類や形が違えば「入力エラー」になる点を確認します。',
+  }}
+/>
 
 ## 実行例
 

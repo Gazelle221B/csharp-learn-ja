@@ -27,7 +27,7 @@ references:
   - title: "Microsoft Learn の Dictionary クラス"
     url: https://learn.microsoft.com/ja-jp/dotnet/api/system.collections.generic.dictionary-2?view=net-10.0
 ---
-import { Run, WeekProblems } from '../../../../components';
+import { Run, Viz, WeekProblems } from '../../../../components';
 
 町内で、使わなくなったおもちゃや本の交換会を開きます。
 受付では品名を読み、席に番号を付け、品物の数をまとめます。
@@ -211,5 +211,26 @@ import { Run, WeekProblems } from '../../../../components';
 今週の課題では、この三つの件数を自分でも試しましょう。
 
 ## 今週の課題
+
+<Viz
+  id="week-map"
+  caption="第2週で学ぶ4つの道具と、それぞれを使う課題の対応"
+  summary="第2週の道具（for、while、配列と foreach、List と Dictionary）が4つの課題のどれで使われるかを段階ごとに結ぶ対応図。"
+  props={{
+    title: '第2週の道具と課題の対応',
+    tools: [
+      { name: 'for', role: '決まった回数や番号順・逆順で繰り返す', note: '問1の1から件数までの表示、問2の棚への読み込み、問3の末尾からの逆順表示で使います。', problems: [0, 1, 2] },
+      { name: '配列と foreach', role: '長さが決まった値を並べて順に読む', note: '問2では棚ごとの冊数を配列に入れ、foreach で合計と空の棚を数えます。', problems: [1] },
+      { name: 'while と終了条件', role: '合図や入力の終わりまで読み続ける', note: '問3と問4では「おわり」または入力が尽きるまで1行ずつ読み続けます。', problems: [2, 3] },
+      { name: 'List / Dictionary', role: '増える一覧と名前ごとの集計', note: '問3は List に落とし物をため、問4は Dictionary で3候補の票数を数えます。', problems: [2, 3] },
+    ],
+    problems: [
+      { title: 'スタンプ散歩の道しるべ', difficulty: 'やさしい', goal: '指定の件数だけ1番から順に表示する' },
+      { title: '返却本の棚卸し', difficulty: 'ふつう', goal: '配列に冊数を入れ合計と空の棚を数える' },
+      { title: '落とし物の掲示板', difficulty: 'ふつう', goal: '届いた名前をためて新しい順に表示する' },
+      { title: 'おやつ会の投票箱', difficulty: 'むずかしい', goal: '候補ごとの票数と無効票を固定順で集計する' },
+    ],
+  }}
+/>
 
 <WeekProblems week={2} />

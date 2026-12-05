@@ -11,7 +11,7 @@ problem:
   week: 2
   difficulty: やさしい
 ---
-import { Problem } from '../../../../components';
+import { Problem, Viz } from '../../../../components';
 
 ## 問題
 
@@ -27,6 +27,29 @@ import { Problem } from '../../../../components';
 
 `for` で番号を増やしながら表示してみましょう。
 1件のときに1だけが出るかも確認してください。
+
+<Viz
+  id="io-example"
+  from="course/week2/stamp-trail.mdx"
+  caption="件数の数直線（負・0・1〜20・21以上）と出力行数の切り替わり"
+  summary="スタンプ散歩の道しるべの入出力図。件数が負または21以上なら範囲外、0なら出発前の1行、1から20なら1番から件数までの複数行になる境目を数直線で示す。"
+  props={{
+    title: 'チェックポイント件数の境目と出力',
+    mode: 'range',
+    range: {
+      unit: '件',
+      ticks: [0, 1, 20],
+      zones: [
+        { label: '0未満（範囲外）', to: 0, toInclusive: false, tone: 'warning' },
+        { label: '0（出発前）', from: 0, fromInclusive: true, to: 1, toInclusive: false, tone: 'reference' },
+        { label: '1〜20件（番号表示）', from: 1, fromInclusive: true, to: 20, toInclusive: true, tone: 'success' },
+        { label: '21以上（範囲外）', from: 20, fromInclusive: false, tone: 'warning' },
+      ],
+    },
+    focusIn: '数直線上で、入力「{input}」がどの区間に当たるかを確認します。',
+    focusOut: '区間に応じた行数と、空白を入れない書式を確認します。',
+  }}
+/>
 
 ## 実行例
 

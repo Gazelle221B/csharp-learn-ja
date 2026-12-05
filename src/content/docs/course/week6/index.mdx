@@ -25,7 +25,7 @@ references:
   - title: "Microsoft Learn: using ステートメント"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/statements/using
 ---
-import { Run, WeekProblems } from '../../../../components';
+import { Run, Viz, WeekProblems } from '../../../../components';
 
 お花見の準備係になったつもりで、持ち物の表を整理しましょう。
 毎回キーボードから打ち直す代わりに、ファイルに書いた表を読みます。
@@ -211,5 +211,27 @@ CSV には、引用符で囲んだ項目や、項目内のカンマも扱う書�
 行の並び、0件の結果、不正な行の扱いまで確認すると、使う人が迷いにくくなります。
 
 ## 今週の課題
+
+<Viz
+  id="week-map"
+  caption="第6週で学ぶ4つのファイル操作と、それぞれを使う課題の対応"
+  summary="第6週の道具（File.Exists と ReadAllLines、CSV の分割と検査、WriteAllText、using と StreamWriter）が5つの課題のどれで使われるかを段階ごとに結ぶ対応図。"
+  props={{
+    title: '第6週の道具と課題の対応',
+    tools: [
+      { name: 'File.Exists / ReadAllLines', role: 'ファイルの有無を調べ、行ごとに読む', note: 'ファイルがない場合の分岐と行ごとの読み込みは、第6週の5問すべてで使います。', problems: [0, 1, 2, 3, 4] },
+      { name: 'CSV の Split と行の検査', role: '見出しを飛ばし、列数と数を確かめて集計', note: '問2・問4・問5ではカンマで列を分け、不正な行を除外数に数えながら集計します。', problems: [1, 3, 4] },
+      { name: 'File.WriteAllText と string.Join', role: '整えた行や CSV を別ファイルへ保存', note: '問3では清書したメモを、問4では不足分だけの発注 CSV を新しいファイルに書きます。', problems: [2, 3] },
+      { name: 'using 文と StreamWriter', role: 'UTF-8 で書き込み、確実にファイルを閉じる', note: '問5では売り場ごとの合計を、using 文で囲んだ StreamWriter で保存します。', problems: [4] },
+    ],
+    problems: [
+      { title: 'お花見の受付名簿', difficulty: 'やさしい', goal: '空行を除いて名簿の人数を数える' },
+      { title: 'ちょうちんの個数表', difficulty: 'ふつう', goal: 'CSV の有効な行だけを合計し除外行を数える' },
+      { title: '掲示メモを清書する', difficulty: 'ふつう', goal: '余分な空白と空行を除き別ファイルへ保存する' },
+      { title: '工作棚の補充リスト', difficulty: 'ふつう', goal: '不足する品目だけを新しい CSV に書き出す' },
+      { title: '夏祭りの売り場別報告書', difficulty: 'むずかしい', goal: '売り場ごとに集計し using 文で報告書を保存する' },
+    ],
+  }}
+/>
 
 <WeekProblems week={6} />

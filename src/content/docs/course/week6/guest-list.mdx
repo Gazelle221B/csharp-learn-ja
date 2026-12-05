@@ -11,7 +11,7 @@ problem:
   week: 6
   difficulty: やさしい
 ---
-import { Problem } from '../../../../components';
+import { Problem, Viz } from '../../../../components';
 
 ## 問題
 
@@ -27,6 +27,20 @@ import { Problem } from '../../../../components';
 
 名前の行は最大100行です。空ファイルなら0人です。
 この課題ではファイルを書き出しません。
+
+<Viz
+  id="io-example"
+  from="course/week6/guest-list.mdx"
+  caption="入力ファイル guests.txt の状態（データあり・空ファイル・ファイルなし）と標準出力"
+  summary="お花見の受付名簿の入出力図。標準入力ではなくファイル guests.txt を読み込み、名前のある行があるとき・空ファイルのとき・ファイルがないときで標準出力が変わる対応を示す。"
+  props={{
+    title: 'ファイルの状態（あり・空・なし）と標準出力',
+    mode: 'file',
+    showSpaces: true,
+    focusIn: '標準入力ではなくファイルの状態（データあり・空ファイル・ファイルなし）を確認します。',
+    focusOut: '数字前後の半角空白1つを含む書式と、空ファイルとファイルなしの案内差を確認します。',
+  }}
+/>
 
 ## 実行例
 

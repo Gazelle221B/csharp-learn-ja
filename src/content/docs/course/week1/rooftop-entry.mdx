@@ -11,7 +11,7 @@ problem:
   week: 1
   difficulty: ふつう
 ---
-import { Problem } from '../../../../components';
+import { Problem, Viz } from '../../../../components';
 
 ## 問題
 
@@ -30,6 +30,31 @@ import { Problem } from '../../../../components';
 メソッドは、入場できるときに `true`、それ以外に `false` を返します。
 入力と表示を担当する部分は初期コードにあります。
 出力は案内 1 行だけで、入力を促すメッセージは出しません。
+
+<Viz
+  id="io-example"
+  from="course/week1/rooftop-entry.mdx"
+  caption="時刻の入場範囲（14以上17未満）と予約の有無による結果の違い"
+  summary="屋上観察会の受付の入出力図。0から23時の数直線で14時以上17時未満の入場時間帯を示し、実行例の時刻と予約の組で出力が切り替わる様子を示す。"
+  props={{
+    title: '時刻の境目（14〜17未満）と予約の確認',
+    mode: 'range',
+    inputRoles: ['1行目: 時刻（0〜23）', '2行目: 予約（あり／なし）'],
+    range: {
+      unit: '時',
+      ticks: [0, 14, 17, 23],
+      zones: [
+        { label: '0未満（範囲外）', to: 0, toInclusive: false, tone: 'warning' },
+        { label: '0〜13時（時間外）', from: 0, fromInclusive: true, to: 14, toInclusive: false, tone: 'neutral' },
+        { label: '14〜16時（14以上17未満）', from: 14, fromInclusive: true, to: 17, toInclusive: false, tone: 'success' },
+        { label: '17〜23時（時間外）', from: 17, fromInclusive: true, to: 23, toInclusive: true, tone: 'neutral' },
+        { label: '24以上（範囲外）', from: 23, fromInclusive: false, tone: 'warning' },
+      ],
+    },
+    focusIn: '1行目の時刻が14以上17未満の区間にあるかと、2行目の予約の言葉を確認します。',
+    focusOut: '時刻の境目と予約の状態に応じて出力が切り替わる点を確認します。',
+  }}
+/>
 
 ## 実行例
 

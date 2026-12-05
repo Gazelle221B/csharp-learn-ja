@@ -32,7 +32,7 @@ references:
   - title: "Microsoft Learn: dotnet package add コマンド"
     url: https://learn.microsoft.com/ja-jp/dotnet/core/tools/dotnet-package-add
 ---
-import { Run, WeekProblems } from '../../../../components';
+import { Run, Viz, WeekProblems } from '../../../../components';
 
 商店街の工作会で、受付用のプログラムを作ります。人数に合わせて材料を用意し、受付番号をそろえ、参加者が引くくじも準備します。どの作業にも、すでに .NET に備わっている道具を使えます。
 
@@ -155,5 +155,27 @@ Console.WriteLine($"3 {item.Pluralize(inputIsKnownToBeSingular: true)}");
 今週の課題は標準ライブラリだけで解けます。まず、欲しい動きを短い文にします。それから道具を一つ選び、普通の値と範囲の端の値で試しましょう。
 
 ## 今週の課題
+
+<Viz
+  id="week-map"
+  caption="第4週で学ぶ4つの標準ライブラリの道具と、それぞれを使う課題の対応"
+  summary="第4週の道具（Math の丸め計算、書式指定とカルチャ、シード固定の Random、JsonDocument）が5つの課題のどれで使われるかを段階ごとに結ぶ対応図。"
+  props={{
+    title: '第4週の道具と課題の対応',
+    tools: [
+      { name: 'Math の道具と小数計算', role: '切り上げ・四捨五入・小さい方の選択', note: '問1では端数を切り上げ、問3では小数第1位へ丸め、問5では少ない材料に合わせます。', problems: [0, 2, 4] },
+      { name: '数値の書式指定', role: '桁ぞろえや小数点以下の表示を整える', note: '問2はゼロ埋めの3桁番号、問3は小数点以下1桁の百分率を地域設定に左右されず表示します。', problems: [1, 2] },
+      { name: 'シード固定の Random', role: '同じ条件で同じ並びの抽選を再現する', note: '問4ではシードを固定した Random から、範囲内のコーナー番号を順に引きます。', problems: [3] },
+      { name: 'JsonDocument', role: 'JSON 文字列から項目と値の型を確かめて読む', note: '問5では JSON の形と数値の項目を確かめ、作れる工作セットの数を求めます。', problems: [4] },
+    ],
+    problems: [
+      { title: 'モザイク用タイルのシート', difficulty: 'やさしい', goal: '12枚入りシートの必要枚数を切り上げて求める' },
+      { title: 'ロッカーの引換札', difficulty: 'やさしい', goal: '番号をゼロ付きの3桁にそろえて表示する' },
+      { title: '青インクの割合', difficulty: 'ふつう', goal: '割合を四捨五入して小数点以下1桁で表示する' },
+      { title: '工作コーナーのくじ引き', difficulty: 'ふつう', goal: 'シード固定の Random で再現できる抽選を作る' },
+      { title: '在庫から工作セットを作る', difficulty: 'むずかしい', goal: 'JSON の在庫を確かめて作れる組数を出す' },
+    ],
+  }}
+/>
 
 <WeekProblems week={4} />

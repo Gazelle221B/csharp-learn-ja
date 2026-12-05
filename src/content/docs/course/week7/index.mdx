@@ -27,7 +27,7 @@ references:
   - title: "Microsoft Learn Regex.Replace メソッド"
     url: https://learn.microsoft.com/ja-jp/dotnet/api/system.text.regularexpressions.regex.replace?view=net-10.0
 ---
-import { Run, WeekProblems } from '../../../../components';
+import { Run, Viz, WeekProblems } from '../../../../components';
 
 町内の催しで、箱の番号や品物のメモを整理するとします。
 「Kで始まり、ハイフンの後に数字が3文字」という形を調べたい場面です。
@@ -202,5 +202,27 @@ C# の文字列では `\t` と書けます。
 詳しい記号の一覧は、ページ先頭の Microsoft Learn の参照先で調べられます。
 
 ## 今週の課題
+
+<Viz
+  id="week-map"
+  caption="第7週で学ぶ4つの正規表現の道具と、それぞれを使う課題の対応"
+  summary="第7週の道具（Regex.IsMatch、Regex.Match、Regex.Replace、グループと数値範囲の確認）が5つの課題のどれで使われるかを段階ごとに結ぶ対応図。"
+  props={{
+    title: '第7週の道具と課題の対応',
+    tools: [
+      { name: 'Regex.IsMatch（全体の検証）', role: '文字列全体が決まった形に合うか判定', note: '問1では台紙の番号全体が、大文字・ハイフン・半角数字4桁の形かを調べます。', problems: [0] },
+      { name: 'Regex.Match（部分の発見）', role: '文の途中から最初に合う箇所を取り出す', note: '問2ではメモの文章中から、最初に現れる「数字＋袋」を取り出します。', problems: [1] },
+      { name: 'Regex.Replace（形の置き換え）', role: '続く空白やタブをまとめて置き換える', note: '問3では連続する半角スペースとタブを1つにまとめ、両端の空白も整えます。', problems: [2] },
+      { name: 'グループと数値範囲の確認', role: '記号や時分を分けて取り出し数も確認', note: '問4は札の記号と番号をグループで分け、問5は時と分を取り出して00〜23・00〜59を調べます。', problems: [3, 4] },
+    ],
+    problems: [
+      { title: '受付スタンプの番号', difficulty: 'やさしい', goal: '番号全体が決められた形に合うか判定する' },
+      { title: 'おやつメモの袋数', difficulty: 'やさしい', goal: '文の途中から最初の袋数を取り出す' },
+      { title: '案内文のすき間', difficulty: 'ふつう', goal: '連続する半角スペースとタブを整える' },
+      { title: '道具棚の札を読む', difficulty: 'ふつう', goal: '記号と番号をグループで分けて読みやすく表示' },
+      { title: '送迎便の出発時刻', difficulty: 'むずかしい', goal: '時刻の形と時・分の範囲を調べ分数へ直す' },
+    ],
+  }}
+/>
 
 <WeekProblems week={7} />

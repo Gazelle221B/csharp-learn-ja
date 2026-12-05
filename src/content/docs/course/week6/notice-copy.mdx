@@ -11,7 +11,7 @@ problem:
   week: 6
   difficulty: ふつう
 ---
-import { Problem } from '../../../../components';
+import { Problem, Viz } from '../../../../components';
 
 ## 問題
 
@@ -29,6 +29,20 @@ import { Problem } from '../../../../components';
 出力は `保存: N 行` の1行です。数字の前後は半角空白1つです。
 入力ファイルがなければ `ファイルがありません` だけを表示して終了し、出力ファイルに触れません。
 自動チェックでは、表示と保存したファイルの両方を確かめます。
+
+<Viz
+  id="io-example"
+  from="course/week6/notice-copy.mdx"
+  caption="入力ファイル notes.txt から「標準出力」と「保存後の notice.txt」の2つへ分かれる流れ"
+  summary="掲示メモを清書する問題の入出力図。入力ファイル notes.txt の前後空白を除いて notice.txt へ保存しつつ標準出力に行数を出し、入力ファイルがないときは出力ファイルに触れない様子を示す。"
+  props={{
+    title: '入力ファイル → 標準出力と保存ファイル（2つの出力）',
+    mode: 'file',
+    showSpaces: true,
+    focusIn: '入力ファイル各行の前後空白と、空ファイル・ファイルなしの違いを確認します。',
+    focusOut: '画面の標準出力と保存ファイルの両方の結果（ファイルなし時は保存に触れない点）を確認します。',
+  }}
+/>
 
 ## 実行例
 

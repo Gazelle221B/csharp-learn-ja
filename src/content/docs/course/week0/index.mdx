@@ -27,7 +27,7 @@ references:
   - title: "Microsoft Learn: ローカル関数"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/fundamentals/building-software/local-functions
 ---
-import { Run, Summary, WeekProblems } from '../../../../components';
+import { Run, Summary, Viz, WeekProblems } from '../../../../components';
 
 商店街の朝市で、手作りジャムを売ることになりました。
 売り場の札には品名を載せ、持ち運びには何箱用意すればよいかを調べます。
@@ -205,5 +205,26 @@ import { Run, Summary, WeekProblems } from '../../../../components';
 </Summary>
 
 ## 今週の課題
+
+<Viz
+  id="week-map"
+  caption="第0週で学ぶ4つの道具と、それぞれを使う課題の対応"
+  summary="第0週の道具（入力と表示、空白削除と置き換え、整数変換と計算、値を返すメソッド）が4つの課題のどれで使われるかを段階ごとに結ぶ対応図。"
+  props={{
+    title: '第0週の道具と課題の対応',
+    tools: [
+      { name: 'ReadLine / WriteLine と文字列補間', role: '1行を読み、決められた形で表示', note: '入力を1行読んで文字や数を埋め込んで表示する流れは、第0週の4問すべてで使います。', problems: [0, 1, 2, 3] },
+      { name: 'Trim / Replace', role: '前後の空白削除・記号の置き換え', note: 'Trim は問1のかさ札で両端の空白を整え、Replace は問2の回覧メモで記号を置き換えます。', problems: [0, 1] },
+      { name: 'int.Parse と割り算・余り', role: '数字を整数に変えて計算', note: '数字の文字を整数に直し、問3では掛け算と足し算、問4では60で割った結果と余りを使います。', problems: [2, 3] },
+      { name: '値を返すメソッド', role: '同じ変換を名前付きで呼び出す', note: '問4の掃除時間では、秒数を「分と秒」の文字列に変えるメソッドを作って3回呼び出します。', problems: [3] },
+    ],
+    problems: [
+      { title: 'かさ札の名前を整える', difficulty: 'やさしい', goal: '前後の空白だけを取り除き、途中の空白は残す' },
+      { title: '回覧メモの目印を清書する', difficulty: 'やさしい', goal: '半角の記号2種類だけを目印に置き換える' },
+      { title: 'おやつの総数を数える', difficulty: 'ふつう', goal: '袋の数とばらの数から合計個数を出す' },
+      { title: '銭湯の掃除時間をまとめる', difficulty: 'むずかしい', goal: '秒数を分と秒に分けるメソッドで3行表示' },
+    ],
+  }}
+/>
 
 <WeekProblems week={0} />

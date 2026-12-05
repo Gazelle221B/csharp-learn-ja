@@ -11,7 +11,7 @@ problem:
   week: 5
   difficulty: やさしい
 ---
-import { Problem } from '../../../../components';
+import { Problem, Viz } from '../../../../components';
 
 ## 問題
 
@@ -31,6 +31,31 @@ import { Problem } from '../../../../components';
 
 出力は、先に確認結果の3行、そのあとに代金または入力エラーの1行です。
 `Check` と呼び出し側の表示は初期コードのまま使えます。
+
+<Viz
+  id="io-example"
+  from="course/week5/tea-price.mdx"
+  caption="5杯以上の割引境界と、先頭3行の固定確認に続く4行目の出力構成"
+  summary="お茶代の境界を確かめる問題の入出力図。0〜4杯の通常料金と5〜100杯の割引区間を数直線で示し、先頭に固定の確認3行が出たあとに入力の代金または入力エラーが続く構成を示す。"
+  props={{
+    title: '割引の境目（5杯）と4行の出力構成',
+    mode: 'range',
+    showSpaces: true,
+    outputRoles: ['固定の確認1', '固定の確認2', '固定の確認3', '入力への結果'],
+    range: {
+      unit: '杯',
+      ticks: [0, 5, 100],
+      zones: [
+        { label: '0未満（入力エラー）', to: 0, toInclusive: false, tone: 'warning' },
+        { label: '0〜4杯（割引なし）', from: 0, fromInclusive: true, to: 5, toInclusive: false, tone: 'reference' },
+        { label: '5〜100杯（合計から100円引き）', from: 5, fromInclusive: true, to: 100, toInclusive: true, tone: 'success' },
+        { label: '101以上（入力エラー）', from: 100, fromInclusive: false, tone: 'warning' },
+      ],
+    },
+    focusIn: '数直線上で、入力「{input}」が5杯以上の割引区間か範囲外かを確認します。',
+    focusOut: '先頭に固定の確認3行が出たあと、4行目に入力の結果または入力エラーが出る構成を確認します。',
+  }}
+/>
 
 ## 実行例
 

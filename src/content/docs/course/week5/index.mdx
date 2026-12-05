@@ -25,7 +25,7 @@ references:
   - title: "Microsoft Learn の dotnet test コマンド"
     url: https://learn.microsoft.com/ja-jp/dotnet/core/tools/dotnet-test
 ---
-import { Run, WeekProblems } from '../../../../components';
+import { Run, Viz, WeekProblems } from '../../../../components';
 
 地域の工作教室で、参加費を集計するプログラムを作ります。
 計算結果を毎回目で確かめると、人数の入力を変えるたびに手間がかかります。
@@ -264,5 +264,27 @@ dotnet test
 問題文の決まりを関数にし、その関数を確認するコードを残してください。
 
 ## 今週の課題
+
+<Viz
+  id="week-map"
+  caption="第5週で学ぶ4つの確認の考え方と、それぞれを使う課題の対応"
+  summary="第5週の道具（期待と実際の比較、入出力と計算の分離、複数ケースの集計、例外の確認）が5つの課題のどれで使われるかを段階ごとに結ぶ対応図。"
+  props={{
+    title: '第5週の道具と課題の対応',
+    tools: [
+      { name: '期待値と実際値の比較', role: 'OK / NG や差分の内容を表示して返す', note: '期待値と実際の結果を比べる確認関数は、問1・問3・問4・問5の軸になります。', problems: [0, 2, 3, 4] },
+      { name: '入出力と計算の分離', role: '画面表示をせず戻り値だけを返す関数', note: '計算と表示を分けておくと、問2〜問5のように境目の値を何度でも確かめられます。', problems: [1, 2, 3, 4] },
+      { name: '境目の確認と複数集計', role: '切り替わる値の前後を続けて確かめる', note: '問2は割引の境目、問4は複数件を止めずに最後まで確認して合格数を数えます。', problems: [1, 3] },
+      { name: '例外が起きることの確認', role: '決めた例外が出たかを期待値と比べる', note: '問5では負の時間で決めた例外が出るかも含めて、料金と例外の両方を確認します。', problems: [4] },
+    ],
+    problems: [
+      { title: 'ラベルを比べる確認関数', difficulty: 'やさしい', goal: '2つの文字列を厳密に比べ OK / NG を返す' },
+      { title: 'お茶代の境界を確かめる', difficulty: 'やさしい', goal: '5杯以上の割引計算を境界テストに通す' },
+      { title: '学習バッジの失敗を知らせる', difficulty: 'ふつう', goal: '不一致のとき期待値と実際値の両方を表示する' },
+      { title: '材料袋の確認をまとめる', difficulty: 'ふつう', goal: '複数件をすべて確認して合格数を集計する' },
+      { title: 'ロッカー料金と例外の確認', difficulty: 'むずかしい', goal: '30分ごとの料金計算と負の時間の例外を確かめる' },
+    ],
+  }}
+/>
 
 <WeekProblems week={5} />

@@ -11,7 +11,7 @@ problem:
   week: 3
   difficulty: やさしい
 ---
-import { Problem } from '../../../../components';
+import { Problem, Viz } from '../../../../components';
 
 ## 問題
 
@@ -29,6 +29,28 @@ import { Problem } from '../../../../components';
 空の行や小数は、数字として読めない場合に含めます。
 `int` の範囲は `-2147483648` ～ `2147483647` です。
 たとえば `2147483648` は範囲外です。
+
+<Viz
+  id="io-example"
+  from="course/week3/plant-pots.mdx"
+  caption="0〜30の受付範囲と、数字でない入力・int範囲外の出力の違い"
+  summary="植木鉢の持ち寄り受付の入出力図。0から30の受付区間を数直線で示し、受付内の数・数字でない入力・int範囲外の入力で出力が分かれる様子を示す。"
+  props={{
+    title: '0〜30の受付範囲と変換エラーの区別',
+    mode: 'range',
+    range: {
+      unit: '鉢',
+      ticks: [0, 30],
+      zones: [
+        { label: '0未満（範囲外）', to: 0, toInclusive: false, tone: 'warning' },
+        { label: '0〜30（受付）', from: 0, fromInclusive: true, to: 30, toInclusive: true, tone: 'success' },
+        { label: '31以上（範囲外）', from: 30, fromInclusive: false, tone: 'warning' },
+      ],
+    },
+    focusIn: '入力「{input}」が int として読めるか、0〜30の内側にあるかを確認します。',
+    focusOut: '受付・0〜30の範囲外・数字でない入力・int範囲外の案内文の違いを確認します。',
+  }}
+/>
 
 ## 実行例
 

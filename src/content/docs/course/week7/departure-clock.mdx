@@ -11,7 +11,7 @@ problem:
   week: 7
   difficulty: むずかしい
 ---
-import { Problem } from '../../../../components';
+import { Problem, Viz } from '../../../../components';
 
 ## 問題
 
@@ -28,6 +28,24 @@ import { Problem } from '../../../../components';
 形が違う場合と、数値が範囲外の場合は、同じメッセージにします。
 `時刻を確認してください` と1行表示してください。
 正規表現のグループで時と分を分けてから、数の範囲を調べましょう。
+
+<Viz
+  id="io-example"
+  from="course/week7/departure-clock.mdx"
+  caption="時刻の2桁形（時:分）と数の範囲（00〜23時・00〜59分）の対応"
+  summary="送迎便の出発時刻の入出力図。入力を時・コロン・分の3パーツに分けて表示し、2桁の形と時分の範囲を満たすときは0時からの分数、範囲外や形違いのときは確認案内になる対応を示す。"
+  props={{
+    title: '時刻の形（2桁:2桁）と時・分の範囲対応',
+    mode: 'parts',
+    partsSpec: {
+      kind: 'delimiter',
+      delimiter: ':',
+      labels: ['時の部分（2桁・00〜23）', '区切り（半角コロン）', '分の部分（2桁・00〜59）'],
+    },
+    focusIn: '時と分がそれぞれ半角数字2桁か、さらに 00〜23・00〜59 の範囲内かを確認します。',
+    focusOut: '有効なら0時からの分数を1行で出し、形違いや範囲外では確認案内が出ます。',
+  }}
+/>
 
 ## 実行例
 
