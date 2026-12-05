@@ -115,15 +115,24 @@ export async function preparePage(page) {
   });
 }
 
+// The code editor's module import occasionally stalls under parallel load and the
+// page keeps its plain textarea (the site falls back on purpose). Reload and
+// measure again instead of failing the whole run on that transient state.
+export const attempts = 3;
+
 export async function measurePage(page, url, width) {
-  try {
-    await page.setViewportSize({ width, height: 900 });
-    const response = await page.goto(url, { waitUntil: 'load' });
-    if (!response?.ok()) throw new Error(`HTTP ${response?.status()}`);
-    await preparePage(page);
-    return await page.evaluate(measureDocument);
-  } catch (error) {
-    throw new Error(`${url} (${width}px): ${error.message}`, { cause: error });
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await page.setViewportSize({ width, height: 900 });
+      const response = await page.goto(url, { waitUntil: 'load' });
+      if (!response?.ok()) throw new Error(`HTTP ${response?.status()}`);
+      await preparePage(page);
+      return await page.evaluate(measureDocument);
+    } catch (error) {
+      const transient = error?.name === 'TimeoutError' || /Timeout \d+ms exceeded/.test(error?.message ?? '');
+      if (transient && attempt < attempts) continue;
+      throw new Error(`${url} (${width}px, ${attempt} 回目): ${error.message}`, { cause: error });
+    }
   }
 }
 
