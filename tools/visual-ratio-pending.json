@@ -119,6 +119,7 @@
     "types/05-records/",
     "types/06-pattern-matching/",
     "types/07-equality-and-operators/",
+    "unity/",
     "unity/basics/01-game-objects-and-scripts/",
     "unity/basics/02-building-a-graph/",
     "unity/basics/03-mathematical-surfaces/",

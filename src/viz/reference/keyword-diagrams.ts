@@ -79,6 +79,25 @@ export const keywordDiagrams = {
       ],
       edges: [['input', 'two'], ['other', 'default']],
     },
+    {
+      summary: 'countが最初から0のとき、whileは本体を通らず、doは一度減らしてから条件を調べるので結果が異なります。',
+      rows: [
+        [{ id: 'while-start', label: 'while の開始', detail: 'count = 0' }, { id: 'do-start', label: 'do の開始', detail: 'count = 0' }],
+        [{ id: 'while-test', label: '先に条件', detail: '0 > 0 は false' }, { id: 'do-body', label: '先に本体', detail: 'count-- → −1' }],
+        [{ id: 'while-end', label: '本体を通らず終了', detail: 'count = 0' }, { id: 'do-test', label: '条件を調べて終了', detail: '−1 > 0 は false', tone: 'value' }],
+      ],
+      edges: [['while-start', 'while-test'], ['do-start', 'do-body'], ['while-test', 'while-end'], ['do-body', 'do-test']],
+    },
+    {
+      summary: 'foreachは本の並びから一冊ずつ取り出し、その回のbookに入れて本体へ渡し、次の要素へ進みます。',
+      rows: [
+        [{ id: 'books', label: 'books', detail: '「海」・「空」' }],
+        [{ id: 'first', label: '1 回目の book', detail: '「海」→ Print' }],
+        [{ id: 'second', label: '2 回目の book', detail: '「空」→ Print' }],
+        [{ id: 'end', label: '次の要素なし', detail: '繰り返しを終了', tone: 'success' }],
+      ],
+      edges: [['books', 'first'], ['first', 'second'], ['second', 'end']],
+    },
   ],
   design: [
     {
@@ -135,6 +154,25 @@ export const keywordDiagrams = {
       ],
       edges: [['contract', 'receipt'], ['contract', 'ticket'], ['receipt', 'receipt-out'], ['ticket', 'ticket-out']],
     },
+    {
+      summary: 'readonlyの整数フィールドは各インスタンスのコンストラクターで別の値にでき、作成後のメソッドから再代入することはできません。',
+      rows: [
+        [{ id: 'a-ctor', label: 'A の初期準備', detail: 'capacity = 12' }, { id: 'b-ctor', label: 'B の初期準備', detail: 'capacity = 18' }],
+        [{ id: 'a', label: '作成した A', detail: '12', tone: 'value' }, { id: 'b', label: '作成した B', detail: '18', tone: 'value' }],
+        [{ id: 'a-write', label: '後で 24 を代入', detail: 'コンパイルエラー ×', tone: 'danger' }, { id: 'b-read', label: '後で読み取る', detail: '18 を使える ✓', tone: 'success' }],
+      ],
+      edges: [['a-ctor', 'a'], ['b-ctor', 'b'], ['a', 'a-write'], ['b', 'b-read']],
+    },
+    {
+      summary: 'enumで名前を付けた選択肢のうちSummerを選ぶと、対応する値1が変数に入り、Summerの場合の処理へ進みます。',
+      rows: [
+        [{ id: 'spring', label: 'Spring', detail: '値 0' }, { id: 'summer', label: 'Summer', detail: '値 1', tone: 'accent' }],
+        [{ id: 'season', label: 'Season の変数', detail: 'Summer を選ぶ' }],
+        [{ id: 'value', label: '入っている値', detail: '1', tone: 'value' }],
+        [{ id: 'case', label: 'case Season.Summer', detail: '夏の案内へ' }],
+      ],
+      edges: [['summer', 'season'], ['season', 'value'], ['value', 'case']],
+    },
   ],
   methods: [
     {
@@ -182,6 +220,25 @@ export const keywordDiagrams = {
         [{ id: 'sum', label: '合計', detail: '15' }],
       ],
       edges: [['one', 'params'], ['two', 'params'], ['three', 'params'], ['params', 'zero'], ['params', 'first'], ['params', 'second'], ['zero', 'sum'], ['first', 'sum'], ['second', 'sum']],
+    },
+    {
+      summary: 'delegate型の変数feeに入れる処理を替えると、同じ引数10で呼んでも、選ばれた処理に応じて戻り値が変わります。',
+      rows: [
+        [{ id: 'before', label: 'fee へ登録', detail: '子ども料金の処理' }, { id: 'after', label: 'fee を入れ替え', detail: '一律料金の処理' }],
+        [{ id: 'call-before', label: 'fee(10)', detail: '年齢 10 を渡す' }, { id: 'call-after', label: 'fee(10)', detail: '年齢 10 を渡す' }],
+        [{ id: 'child', label: '子ども料金', detail: '0 を返す', tone: 'value' }, { id: 'flat', label: '一律料金', detail: '400 を返す', tone: 'value' }],
+      ],
+      edges: [['before', 'call-before'], ['after', 'call-after'], ['call-before', 'child'], ['call-after', 'flat']],
+    },
+    {
+      summary: 'intからPriceへのimplicit変換とPriceからintへのexplicit変換を定義した場合、戻す方向では型名を明記する必要があります。',
+      rows: [
+        [{ id: 'integer', label: 'int の値', detail: '18' }],
+        [{ id: 'price', label: 'implicit → Price', detail: 'Yen = 18' }],
+        [{ id: 'automatic', label: 'そのまま int へ', detail: '変換できない ×', tone: 'danger' }, { id: 'cast', label: '(int) を明記', detail: 'explicit を使う' }],
+        [{ id: 'result', label: 'int の結果', detail: '18', tone: 'value' }],
+      ],
+      edges: [['integer', 'price'], ['price', 'automatic'], ['price', 'cast'], ['cast', 'result']],
     },
   ],
   cleanup: [
@@ -286,6 +343,16 @@ export const keywordDiagrams = {
       ],
       edges: [['variable', 'read'], ['variable', 'nameof'], ['read', 'number'], ['nameof', 'name']],
     },
+    {
+      summary: 'dynamicの相手への呼び出しは実行時に調べられ、文字列にあるToUpperは動き、存在しないFlyはその時点で失敗します。',
+      rows: [
+        [{ id: 'item', label: 'dynamic item', detail: '文字列「book」' }],
+        [{ id: 'upper', label: 'ToUpper()', detail: '呼び出す' }, { id: 'fly', label: 'Fly()', detail: '呼び出す' }],
+        [{ id: 'found', label: '実行時に見つかる', detail: '文字列の処理 ✓' }, { id: 'missing', label: '実行時に見つからない', detail: '呼び出し失敗 ×', tone: 'danger' }],
+        [{ id: 'result', label: '処理の結果', detail: '「BOOK」', tone: 'value' }],
+      ],
+      edges: [['item', 'upper'], ['item', 'fly'], ['upper', 'found'], ['fly', 'missing'], ['found', 'result']],
+    },
   ],
   properties: [
     {
@@ -388,6 +455,16 @@ export const keywordDiagrams = {
         [{ id: 'joined', label: 'join の結果', detail: '貸出記録 ＋ 森の本' }],
       ],
       edges: [['loan', 'equals'], ['book', 'equals'], ['equals', 'joined']],
+    },
+    {
+      summary: 'letで各要素の計算結果twiceを覚えると、whereで選んだ後も、元のnとtwiceの組をselectで使えます。',
+      rows: [
+        [{ id: 'two', label: 'n = 2' }, { id: 'three', label: 'n = 3' }],
+        [{ id: 'four', label: 'let twice = n * 2', detail: 'n = 2 ／ twice = 4' }, { id: 'six', label: 'let twice = n * 2', detail: 'n = 3 ／ twice = 6' }],
+        [{ id: 'drop', label: 'where twice > 4', detail: '除外 ×' }, { id: 'keep', label: 'where twice > 4', detail: '残る ✓', tone: 'success' }],
+        [{ id: 'result', label: 'select の結果', detail: 'n = 3 ／ twice = 6', tone: 'value' }],
+      ],
+      edges: [['two', 'four'], ['three', 'six'], ['four', 'drop'], ['six', 'keep'], ['keep', 'result']],
     },
   ],
   constraints: [
