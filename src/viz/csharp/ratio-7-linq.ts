@@ -7,11 +7,10 @@ export const linqDiagrams = {
       [{ id: 'input', label: '学生を順に読む', detail: '青木 A ／ 井上 B ／ 上田 A\n遠藤 C ／ 小川 B ／ 加藤 A' }],
       [{ id: 'key', label: 'Class を目印に振り分ける', detail: 'GroupBy(s => s.Class)' }],
       [{ id: 'a', label: 'Key = A', detail: '青木 82\n上田 91\n加藤 70', tone: 'value' }, { id: 'bc', label: 'Key = B ／ C', detail: 'B: 井上 64・小川 78\nC: 遠藤 55' }],
-      [{ id: 'count', label: 'A の学生を数える', detail: 'Count() → 3' }, { id: 'others', label: 'B と C も数える', detail: 'B → 2 人 ／ C → 1 人' }],
-      [{ id: 'average', label: 'A の点数で平均を求める', detail: '(82 + 91 + 70) ÷ 3' }],
+      [{ id: 'count', label: 'A の学生を数える', detail: 'Count() → 3' }, { id: 'average', label: 'A の点数で平均を求める', detail: '(82 + 91 + 70) ÷ 3' }, { id: 'others', label: 'B と C も数える', detail: 'B → 2 人 ／ C → 1 人' }],
       [{ id: 'result', label: 'Class と Average を表示', detail: 'A: 81.0', tone: 'success' }],
     ],
-    edges: [['input', 'key'], ['key', 'a'], ['key', 'bc'], ['a', 'count'], ['bc', 'others'], ['count', 'average'], ['average', 'result']],
+    edges: [['input', 'key'], ['key', 'a'], ['key', 'bc'], ['a', 'count'], ['bc', 'others'], ['a', 'average'], ['average', 'result']],
   },
   dictionary: {
     summary: '同じ社員一覧から辞書を二つ作ると、byId[102] は社員を返して Name を読み、nameById[103] は名前そのものを返します。',
@@ -101,7 +100,7 @@ export const linqDiagrams = {
       [{ id: 'title', label: '題名を取り出す', detail: '設計の考え方 → 入門 C#' }],
       [{ id: 'out', label: 'q1 と q2 の同じ出力', detail: '設計の考え方, 入門 C#', tone: 'success' }],
     ],
-    edges: [['input', 'query'], ['input', 'methods'], ['query', 'low1'], ['methods', 'low1'], ['methods', 'low2'], ['low1', 'sort'], ['sort', 'title'], ['title', 'out']],
+    edges: [['input', 'query'], ['input', 'methods'], ['query', 'low1'], ['query', 'low2'], ['methods', 'low1'], ['methods', 'low2'], ['low1', 'sort'], ['sort', 'title'], ['title', 'out']],
   },
   totals: {
     summary: 'q3 は本を分類でまとめ、技術の 2400・3200・2900 を 8500 に足し、各分類の合計が高い順に表示します。',
