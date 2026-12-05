@@ -12,6 +12,8 @@ problem:
   difficulty: ふつう
 ---
 import { Problem, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { exhibitTicketDiagrams } from '../../../../viz/course/ratio-10-late';
 
 ## 問題
 
@@ -29,6 +31,8 @@ import { Problem, Viz } from '../../../../components';
 正しい入力なら、種類に応じた券を作り、`Ticket`型の変数に入れましょう。
 その変数の`Price()`と枚数から合計を求めます。
 出力は`合計N円`の1行です。空白や桁区切りは入れません。
+
+<ConceptDiagram diagram={exhibitTicketDiagrams.zero} />
 
 <Viz
   id="io-example"
@@ -81,6 +85,8 @@ import { Problem, Viz } from '../../../../components';
 合計900円
 ```
 
+<ConceptDiagram diagram={exhibitTicketDiagrams.ticketPrices} />
+
 入力
 
 ```text
@@ -93,6 +99,8 @@ import { Problem, Viz } from '../../../../components';
 ```text
 入力エラー
 ```
+
+<ConceptDiagram diagram={exhibitTicketDiagrams.unknown} />
 
 ## ヒント
 

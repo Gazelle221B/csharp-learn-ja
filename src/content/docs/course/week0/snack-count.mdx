@@ -12,6 +12,8 @@ problem:
   difficulty: ふつう
 ---
 import { Problem, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { snackCountDiagrams } from '../../../../viz/course/ratio-9-week0-problems';
 
 ## 問題
 
@@ -61,6 +63,8 @@ import { Problem, Viz } from '../../../../components';
 ビスケット: 29個
 ```
 
+<ConceptDiagram diagram={snackCountDiagrams.groups} />
+
 入力
 
 ```text
@@ -73,6 +77,10 @@ import { Problem, Viz } from '../../../../components';
 ```text
 ビスケット: 7個
 ```
+
+<ConceptDiagram diagram={snackCountDiagrams.noPacks} />
+
+<ConceptDiagram diagram={snackCountDiagrams.limits} />
 
 ## ヒント
 

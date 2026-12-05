@@ -12,6 +12,8 @@ problem:
   difficulty: ふつう
 ---
 import { Problem, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { rooftopEntryDiagrams } from '../../../../viz/course/ratio-11-early';
 
 ## 問題
 
@@ -71,6 +73,8 @@ import { Problem, Viz } from '../../../../components';
 屋上へどうぞ
 ```
 
+<ConceptDiagram diagram={rooftopEntryDiagrams.accepted} />
+
 入力
 
 ```text
@@ -84,6 +88,8 @@ import { Problem, Viz } from '../../../../components';
 受付できません
 ```
 
+<ConceptDiagram diagram={rooftopEntryDiagrams.closed} />
+
 入力
 
 ```text
@@ -96,6 +102,8 @@ import { Problem, Viz } from '../../../../components';
 ```text
 入力を確認
 ```
+
+<ConceptDiagram diagram={rooftopEntryDiagrams.invalid} />
 
 ## ヒント
 

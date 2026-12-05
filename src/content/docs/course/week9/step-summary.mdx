@@ -12,6 +12,8 @@ problem:
   difficulty: ふつう
 ---
 import { Problem, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { stepSummaryDiagrams } from '../../../../viz/course/ratio-8-week9';
 
 ## 問題
 
@@ -29,6 +31,8 @@ import { Problem, Viz } from '../../../../components';
 8項目以上ある場合や、範囲外の数がある場合は `入力エラー` と表示します。
 整数に変換できない項目が1個でもある場合も同じです。
 その場合は、途中までの集計を表示しません。
+
+<ConceptDiagram diagram={stepSummaryDiagrams.validation} />
 
 正しい記録では、次の3行を表示してください。
 
@@ -73,6 +77,12 @@ import { Problem, Viz } from '../../../../components';
 達成: 2日
 多い順: 12000 8000 7999
 ```
+
+<ConceptDiagram diagram={stepSummaryDiagrams.total} />
+
+<ConceptDiagram diagram={stepSummaryDiagrams.goal} />
+
+<ConceptDiagram diagram={stepSummaryDiagrams.order} />
 
 入力が空の1行の場合
 

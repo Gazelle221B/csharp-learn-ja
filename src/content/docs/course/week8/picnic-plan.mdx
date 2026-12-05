@@ -12,6 +12,8 @@ problem:
   difficulty: むずかしい
 ---
 import { Problem, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { picnicPlanDiagrams } from '../../../../viz/course/ratio-9-week8';
 
 ## 問題
 
@@ -75,6 +77,10 @@ import { Problem, Viz } from '../../../../components';
 川辺 60分
 ```
 
+<ConceptDiagram diagram={picnicPlanDiagrams.equality} />
+
+<ConceptDiagram diagram={picnicPlanDiagrams.order} />
+
 入力
 
 ```text
@@ -86,6 +92,8 @@ import { Problem, Viz } from '../../../../components';
 ```text
 候補0件
 ```
+
+<ConceptDiagram diagram={picnicPlanDiagrams.zero} />
 
 入力
 
@@ -100,6 +108,8 @@ import { Problem, Viz } from '../../../../components';
 ```text
 入力エラー
 ```
+
+<ConceptDiagram diagram={picnicPlanDiagrams.invalid} />
 
 ## ヒント
 

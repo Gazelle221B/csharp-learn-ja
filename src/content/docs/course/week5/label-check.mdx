@@ -12,6 +12,8 @@ problem:
   difficulty: やさしい
 ---
 import { Problem, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { labelCheckDiagrams } from '../../../../viz/course/ratio-8-middle-problems';
 
 ## 問題
 
@@ -59,6 +61,8 @@ import { Problem, Viz } from '../../../../components';
 OK
 ```
 
+<ConceptDiagram diagram={labelCheckDiagrams.equal} />
+
 入力
 
 ```text
@@ -72,6 +76,8 @@ OK
 NG
 ```
 
+<ConceptDiagram diagram={labelCheckDiagrams.different} />
+
 入力
 
 ```text
@@ -84,6 +90,8 @@ NG
 ```text
 OK
 ```
+
+<ConceptDiagram diagram={labelCheckDiagrams.empty} />
 
 ## ヒント
 

@@ -12,6 +12,8 @@ problem:
   difficulty: むずかしい
 ---
 import { Problem, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { departureClockDiagrams } from '../../../../viz/course/ratio-10-first';
 
 ## 問題
 
@@ -61,6 +63,8 @@ import { Problem, Viz } from '../../../../components';
 出発は0時から515分後です
 ```
 
+<ConceptDiagram diagram={departureClockDiagrams.morning} />
+
 入力
 
 ```text
@@ -73,6 +77,8 @@ import { Problem, Viz } from '../../../../components';
 出発は0時から0分後です
 ```
 
+<ConceptDiagram diagram={departureClockDiagrams.midnight} />
+
 入力
 
 ```text
@@ -84,6 +90,8 @@ import { Problem, Viz } from '../../../../components';
 ```text
 時刻を確認してください
 ```
+
+<ConceptDiagram diagram={departureClockDiagrams.rejected} />
 
 ## ヒント
 

@@ -12,6 +12,8 @@ problem:
   difficulty: ふつう
 ---
 import { Problem, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { parcelSortingDiagrams } from '../../../../viz/course/ratio-11-week9';
 
 ## 問題
 
@@ -24,6 +26,8 @@ import { Problem, Viz } from '../../../../components';
 整数に変換できない場合や、範囲外の場合は `入力エラー` と表示します。
 2行目が `yes` と `no` のどちらでもない場合も同じです。
 英字の大文字小文字や、前後の空白は補いません。
+
+<ConceptDiagram diagram={parcelSortingDiagrams.rejected} />
 
 正しい入力では、初期コードの `Parcel` を使って荷物を表してください。
 `Weight` に重さ、`Fragile` に割れ物なら `true` を入れます。
@@ -39,6 +43,8 @@ import { Problem, Viz } from '../../../../components';
 割れ物なら、重さにかかわらず手渡し窓口へ案内します。
 `switch` 式とプロパティパターンで、この優先順を書いてみましょう。
 初期コードの `record` は、そのまま使えます。
+
+<ConceptDiagram diagram={parcelSortingDiagrams.boundaries} />
 
 <Viz
   id="io-example"
@@ -79,6 +85,8 @@ no
 中箱レーン
 ```
 
+<ConceptDiagram diagram={parcelSortingDiagrams.middle} />
+
 入力
 
 ```text
@@ -91,6 +99,8 @@ yes
 ```text
 手渡し窓口
 ```
+
+<ConceptDiagram diagram={parcelSortingDiagrams.fragile} />
 
 ## ヒント
 

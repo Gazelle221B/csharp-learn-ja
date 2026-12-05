@@ -28,6 +28,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/fundamentals/building-software/local-functions
 ---
 import { Run, Summary, Viz, WeekProblems } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { earlyWeekDiagrams } from '../../../../viz/course/ratio-8-early-weeks';
 
 商店街の朝市で、手作りジャムを売ることになりました。
 売り場の札には品名を載せ、持ち運びには何箱用意すればよいかを調べます。
@@ -45,6 +47,8 @@ import { Run, Summary, Viz, WeekProblems } from '../../../../components';
 下の例には、あらかじめ `あんずジャム` が入っています。
 
 <Run src="course/week0/lecture/read-product.cs" />
+
+<ConceptDiagram diagram={earlyWeekDiagrams.product} />
 
 コードは上から順に実行されます。
 `Console` は、文字の読み書きに使う道具をまとめたものです。
@@ -72,6 +76,8 @@ import { Run, Summary, Viz, WeekProblems } from '../../../../components';
 空の行を読んだときは、その行の文字列がもともと空です。
 :::
 
+<ConceptDiagram diagram={earlyWeekDiagrams.readLineEmpty} />
+
 `WriteLine` のほかに、表示後に改行しない `Write` もあります。
 末尾の `;` は、実行する一つの指示がそこで終わるという印です。
 出力の基本は [はじめてのプログラム](../../get-started/03-hello-world/)で、変数の書き方は [変数と型](../../get-started/04-variables-and-types/)で詳しく確認できます。
@@ -83,6 +89,8 @@ import { Run, Summary, Viz, WeekProblems } from '../../../../components';
 入力はそのまま残し、印刷する文字だけを作り直します。
 
 <Run src="course/week0/lecture/clean-label.cs" />
+
+<ConceptDiagram diagram={earlyWeekDiagrams.clean} />
 
 入力と札の文字を角かっこで囲むと、前後に空白があるか見えます。
 既定の入力では、札に `[あんず・りんご]` と出ます。
@@ -104,6 +112,8 @@ import { Run, Summary, Viz, WeekProblems } from '../../../../components';
 `Trim` の対象は両端だけで、`Replace` が探すのは `/` だけだからです。
 文字を組み立てたり整えたりする書き方は [文字列](../../get-started/05-strings/)にまとまっています。
 
+<ConceptDiagram diagram={earlyWeekDiagrams.insideSpaces} />
+
 ## 入力した数字でびんの合計を出す
 
 朝の便で12本、昼の便で7本のジャムが届きました。
@@ -111,6 +121,8 @@ import { Run, Summary, Viz, WeekProblems } from '../../../../components';
 まずはそのまま `+` を使った結果と、数に直してから `+` を使った結果を比べます。
 
 <Run src="course/week0/lecture/count-jars.cs" />
+
+<ConceptDiagram diagram={earlyWeekDiagrams.jars} />
 
 上の出力は `127` です。二つの文字列を `+` でつないだからです。
 下の出力は `19` です。こちらの `+` は足し算です。
@@ -145,6 +157,8 @@ import { Run, Summary, Viz, WeekProblems } from '../../../../components';
 
 <Run src="course/week0/lecture/pack-jars.cs" />
 
+<ConceptDiagram diagram={earlyWeekDiagrams.pack} />
+
 整数どうしに `/` を使うと、結果は整数です。
 どちらも正の整数なら、割り算の結果の小数部分を捨てます。
 `19 / 6` は `3` なので、満杯の箱は3箱です。
@@ -160,6 +174,8 @@ import { Run, Summary, Viz, WeekProblems } from '../../../../components';
 両方の出力を先に予想してから実行すると、`/` と `%` の役割を区別しやすくなります。
 箱に入る本数 `jarsPerBox` は、割る数なので1以上のままにしてください。
 
+<ConceptDiagram diagram={earlyWeekDiagrams.packBoundaries} />
+
 掛け算や足し算など、計算を指示する記号を**演算子**(operator)と呼びます。
 計算の順番や、`( )` で計算をまとめる書き方は [演算子](../../get-started/06-operators/)にあります。
 
@@ -170,6 +186,8 @@ import { Run, Summary, Viz, WeekProblems } from '../../../../components';
 計算に `CountFullBoxes` という名前を付け、使いたい場所から呼び出します。
 
 <Run src="course/week0/lecture/reuse-box-count.cs" />
+
+<ConceptDiagram diagram={earlyWeekDiagrams.calls} />
 
 上の `CountFullBoxes(19, 6)` では、19と6を渡しています。
 下にある `static int CountFullBoxes(int jars, int jarsPerBox)` が、名前の付いた処理の定義です。

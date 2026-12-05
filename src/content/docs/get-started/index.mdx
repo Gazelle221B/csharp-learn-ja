@@ -15,6 +15,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/fundamentals/types/
 ---
 import { PathLessonMap, PathProgress } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { entryBasicsDiagrams } from '../../../viz/reference/ratio-7-entry-basics';
 
 C# をまったく書いたことがない人のための入口です。
 プログラムは、文字を表示するなど、コンピューターにしてほしいことを伝える指示の集まりです。
@@ -29,6 +31,10 @@ C# をまったく書いたことがない人のための入口です。
 - 整数・小数・はい／いいえ・1 文字・文字の並びなど、扱うデータの種類(型)を使い分けられる
 - 文字の並び(文字列)をつなげたり、`+` などの記号(演算子)で計算したりできる
 - 入力された文字の `42` を計算に使える数の `42` に直すなど、型変換ができる
+
+<ConceptDiagram diagram={entryBasicsDiagrams.greeting} />
+
+<ConceptDiagram diagram={entryBasicsDiagrams.textAndNumber} />
 
 ## 対象読者と前提
 - プログラミングが初めての人。特別な知識は要りません。

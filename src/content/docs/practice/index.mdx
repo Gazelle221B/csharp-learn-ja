@@ -17,8 +17,12 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/api/system.linq.enumerable.groupby?view=net-10.0
 ---
 import { PathLessonMap, PathProgress } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { practiceOverviewDiagrams } from '../../../viz/csharp/ratio-7-entry-applications';
 
 これまで書いた小さな処理をつないで、最後まで動くアプリにします。たとえば、じゃんけんでは手を読み取り、勝ち負けを決め、その結果を数えます。一つずつ動かしてから次の処理を足します。
+
+<ConceptDiagram diagram={practiceOverviewDiagrams.janken} />
 
 ## 練習するアプリ
 
@@ -27,6 +31,10 @@ import { PathLessonMap, PathProgress } from '../../../components';
 1. [じゃんけんゲーム](./01-janken/) — 入力した手で何回か対戦し、勝ち負けを数えます。
 2. [ToDo リスト](./02-todo/) — 用事を登録し、済んだ印を付けてファイルに残します。
 3. [家計簿の集計](./03-kakeibo/) — 出費の記録を読み、費目ごとの合計を出します。
+
+<ConceptDiagram diagram={practiceOverviewDiagrams.todo} />
+
+<ConceptDiagram diagram={practiceOverviewDiagrams.totals} />
 
 第1期の六つの学習パスを終えた方が対象です。コースの道具を思い出したいときは、[第4週のくじと JSON](../course/week4/)と[第6週のファイルの読み書き](../course/week6/)を参照してください。
 

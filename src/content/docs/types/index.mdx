@@ -19,10 +19,16 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/fundamentals/patterns/pattern-matching
 ---
 import { PathLessonMap, PathProgress } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { entryBasicsDiagrams } from '../../../viz/reference/ratio-7-entry-basics';
 
 このパスでは、C# の「型」の仕組みを掘り下げます。
 `int` を代入したときに何がコピーされるか、`null` で値がないときにどう調べるかを学びます。
 さらに、複数の値をまとめたり、自分で作った型の値を比べたりします。
+
+<ConceptDiagram diagram={entryBasicsDiagrams.numberCopy} />
+
+<ConceptDiagram diagram={entryBasicsDiagrams.sharedBox} />
 
 ## このパスで身につくこと
 

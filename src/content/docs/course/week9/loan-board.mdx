@@ -12,6 +12,8 @@ problem:
   difficulty: やさしい
 ---
 import { Problem, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { loanBoardDiagrams } from '../../../../viz/course/ratio-11-week9';
 
 ## 問題
 
@@ -39,6 +41,8 @@ import { Problem, Viz } from '../../../../components';
 区切りは半角の `:` と半角空白1個です。
 `GetLabel` は表示をせず、案内の文字列だけを返してください。
 `switch` 式で、状態ごとの戻り値を選んでみましょう。
+
+<ConceptDiagram diagram={loanBoardDiagrams.rejected} />
 
 <Viz
   id="io-example"
@@ -79,6 +83,8 @@ Shelf
 紙芝居: 貸出できます
 ```
 
+<ConceptDiagram diagram={loanBoardDiagrams.shelf} />
+
 入力
 
 ```text
@@ -91,6 +97,8 @@ Repair
 ```text
 けん玉: 点検中です
 ```
+
+<ConceptDiagram diagram={loanBoardDiagrams.repair} />
 
 ## ヒント
 

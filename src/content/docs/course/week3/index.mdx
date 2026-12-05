@@ -26,6 +26,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/api/system.console.readline?view=net-10.0
 ---
 import { Run, Viz, WeekProblems } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { earlyWeekDiagrams } from '../../../../viz/course/ratio-8-early-weeks';
 
 園芸会で、持ち寄る植木鉢の数を受け付けることにします。
 これまでは数字が入力される前提でした。
@@ -54,6 +56,8 @@ import { Run, Viz, WeekProblems } from '../../../../components';
 `"三つ"` で失敗するのは、真ん中の変換です。
 失敗する場所が分かれば、そこで案内を出す方法を考えられます。
 
+<ConceptDiagram diagram={earlyWeekDiagrams.parseFailure} />
+
 ブラウザの標準入力欄には、入力する行だけを書いて実行します。
 プログラムが出す案内文を、入力欄へ書き写す必要はありません。
 以下の例には入力の初期値を用意しています。
@@ -72,6 +76,8 @@ import { Run, Viz, WeekProblems } from '../../../../components';
 英語のエラーメッセージをそのまま表示せず、案内を自分で決められます。
 
 <Run src="course/week3/lecture/catch-format.cs" />
+
+<ConceptDiagram diagram={earlyWeekDiagrams.catchFormat} />
 
 初期入力の `三つ` では、「整数で入力してください」と表示されます。
 `int.Parse` が失敗したため、`try` 内の「鉢」の表示へは進みません。
@@ -102,6 +108,8 @@ import { Run, Viz, WeekProblems } from '../../../../components';
 
 <Run src="course/week3/lecture/catch-overflow.cs" />
 
+<ConceptDiagram diagram={earlyWeekDiagrams.catchOverflow} />
+
 初期入力では「int の範囲外です」と表示されます。
 入力を `三つ` に変えると、最初の `catch` の案内になります。
 例外に合う `catch` へ進むため、2つの案内が続けて出るわけではありません。
@@ -126,6 +134,8 @@ import { Run, Viz, WeekProblems } from '../../../../components';
 
 <Run src="course/week3/lecture/try-parse.cs" />
 
+<ConceptDiagram diagram={earlyWeekDiagrams.tryParse} />
+
 `out int pots` は、変換した整数を受け取る変数の書き方です。
 `out` は、呼び出したメソッドから値を受け取る印として使います。
 この呼び出しからは、成否と変換結果の2つを受け取っています。
@@ -141,6 +151,8 @@ import { Run, Viz, WeekProblems } from '../../../../components';
 `"0"` は整数に変換でき、その結果も `0` だからです。
 成功の判断には、必ず `TryParse` が返した `bool` を使います。
 
+<ConceptDiagram diagram={earlyWeekDiagrams.parseZero} />
+
 ここでの整数入力は、半角の数字で書くものとします。
 前後の空白や先頭の `+`、`-` は `int.TryParse` が受け付けます。
 `1,000` のような桁区切りや、全角数字は今回の書き方では受け付けません。
@@ -154,6 +166,8 @@ import { Run, Viz, WeekProblems } from '../../../../components';
 文字列を読めることと、受付の条件を満たすことを順に確認します。
 
 <Run src="course/week3/lecture/check-range.cs" />
+
+<ConceptDiagram diagram={earlyWeekDiagrams.range} />
 
 最初の `!` は、`bool` の `true` と `false` を反転します。
 `!int.TryParse(...)` は、変換に失敗したときに `true` になります。
@@ -170,6 +184,8 @@ import { Run, Viz, WeekProblems } from '../../../../components';
 範囲の内側だけでなく、そのすぐ外側も試します。
 今回は `0`、`1`、`6`、`7` が、その確認に使えます。
 
+<ConceptDiagram diagram={earlyWeekDiagrams.lowerBoundary} />
+
 ## 正しい入力まで聞き直す
 
 案内を出したあと、もう一度入力できるようにしましょう。
@@ -178,6 +194,8 @@ import { Run, Viz, WeekProblems } from '../../../../components';
 入力が間違っていれば、`continue` で次の入力へ進みます。
 
 <Run src="course/week3/lecture/retry.cs" />
+
+<ConceptDiagram diagram={earlyWeekDiagrams.retry} />
 
 初期入力は、上から `ふたつ`、`0`、`2` の3行です。
 最初は変換の案内、次は範囲の案内が表示されます。
@@ -193,6 +211,8 @@ import { Run, Viz, WeekProblems } from '../../../../components';
 空の行を入力した場合は、変換に失敗するので聞き直します。
 読む行が尽きた場合は、終了の案内を出して `break` します。
 たとえば、初期入力を `ふたつ` の1行だけにすると、終了の道を通ります。
+
+<ConceptDiagram diagram={earlyWeekDiagrams.retryEnd} />
 
 ここで `ReadLine() ?? ""` と書くと、`null` も空の文字列になります。
 入力が尽きたあとも空の文字列を変換し続け、聞き直しが終わりません。

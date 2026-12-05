@@ -12,6 +12,8 @@ problem:
   difficulty: やさしい
 ---
 import { Problem, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { plantSignDiagrams } from '../../../../viz/course/ratio-11-early';
 
 ## 問題
 
@@ -67,6 +69,8 @@ import { Problem, Viz } from '../../../../components';
 水をあげましょう
 ```
 
+<ConceptDiagram diagram={plantSignDiagrams.dry} />
+
 入力
 
 ```text
@@ -79,6 +83,8 @@ import { Problem, Viz } from '../../../../components';
 水やりはお休み
 ```
 
+<ConceptDiagram diagram={plantSignDiagrams.wet} />
+
 入力
 
 ```text
@@ -90,6 +96,8 @@ import { Problem, Viz } from '../../../../components';
 ```text
 測定し直してください
 ```
+
+<ConceptDiagram diagram={plantSignDiagrams.invalid} />
 
 ## ヒント
 

@@ -12,6 +12,8 @@ problem:
   difficulty: ふつう
 ---
 import { Problem, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { lunchShelfDiagrams } from '../../../../viz/course/ratio-10-late';
 
 ## 問題
 
@@ -72,6 +74,8 @@ import { Problem, Viz } from '../../../../components';
 お弁当: 焼きそば
 ```
 
+<ConceptDiagram diagram={lunchShelfDiagrams.selected} />
+
 ### 例2
 
 入力
@@ -86,6 +90,8 @@ import { Problem, Viz } from '../../../../components';
 1～3 を選んでください
 ```
 
+<ConceptDiagram diagram={lunchShelfDiagrams.outside} />
+
 ### 例3
 
 入力
@@ -99,6 +105,8 @@ import { Problem, Viz } from '../../../../components';
 ```text
 番号が読めません
 ```
+
+<ConceptDiagram diagram={lunchShelfDiagrams.unreadable} />
 
 ## ヒント
 

@@ -26,6 +26,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/programming-guide/classes-and-structs/partial-classes-and-methods
 ---
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { namespaceDiagrams } from '../../../viz/csharp/ratio-7-namespaces';
 
 プログラムが大きくなると、クラスの数が増えて、同じ名前をつけたくなる場面が出てきます。
 たとえば「`Logger`」は、どのライブラリにも 1 つはありそうな名前です。
@@ -44,9 +46,13 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 <Run src="oop/09-namespaces/block.cs" />
 
+<ConceptDiagram diagram={namespaceDiagrams.cart} />
+
 `Shop.Models.Product` の `Shop.Models` が名前空間です。型の完全名は `typeof(Product).FullName` で確認できます。
 `using Shop.Models;` と書くと、その名前空間の型を短い名前で書けます。
 この指定を `using` ディレクティブと呼び、ファイルの先頭(型の宣言より前)に置きます。
+
+<ConceptDiagram diagram={namespaceDiagrams.fullName} />
 
 <Viz id="step-diagram" caption="Shop の名前空間を箱の住所のように表した概念図。フォルダーと一致させる決まりはありません。" props={{
   title: '型の住所を、大きな区分からたどる',
@@ -87,6 +93,8 @@ class Person(string name)
 名前空間の名前は、ふつうフォルダー構成と合わせます。`Models/Person.cs` なら `MyApp.Models` のようにします。
 これは慣習であり、コンパイラが強制するものではありません。
 
+<ConceptDiagram diagram={namespaceDiagrams.fileScope} />
+
 :::caution
 ファイルスコープの `namespace 名前;` は、トップレベルステートメントと同じファイルでは使えません。
 また、1 ファイルに `namespace 名前;` とブロック形式の `namespace { }` を混在させることもできません(CS8955)。
@@ -104,18 +112,28 @@ class Person(string name)
 
 <Run src="oop/09-namespaces/using.cs" />
 
+<ConceptDiagram diagram={namespaceDiagrams.math} />
+
 `Point p = (3, 4);` は、`X` に 3、`Y` に 4 を持つ組を作っています。
 このような組をタプルと呼び、[タプル](../../types/04-tuples/)のページで詳しく学びます。
+
+<ConceptDiagram diagram={namespaceDiagrams.point} />
 
 `Alpha.Logger` と `Beta.Logger` の両方の名前空間を `using` したとします。
 そのまま `Logger` と書くと、どちらを使うか決まらず、エラー(CS0104)になります。
 そのようなときは、別名で区別するか、完全修飾名で書きます。
+
+<ConceptDiagram diagram={namespaceDiagrams.collision} />
+
+<ConceptDiagram diagram={namespaceDiagrams.aliases} />
 
 `global using` は、ファイルの先頭(通常の `using` より前)にしか書けません。
 プロジェクト全体で共通の `using` を、専用のファイル(たとえば `GlobalUsings.cs`)にまとめると、各ファイルの先頭が短くなります。
 `System`、`System.Linq` などの `using` は、プロジェクト設定で自動的に補われます。
 この設定を「暗黙の using(ImplicitUsings)」と呼びます。
 これまで `using System;` を省略できたのは、この設定のおかげです。
+
+<ConceptDiagram diagram={namespaceDiagrams.text} />
 
 ## プロジェクトに複数のファイルを置く
 
@@ -132,6 +150,8 @@ class Product(string name, int price)
     public int Price { get; } = price;
 }
 ```
+
+<ConceptDiagram diagram={namespaceDiagrams.product} />
 
 ```csharp title="Services/Cart.cs"
 using Shop.Models;
@@ -168,6 +188,8 @@ Console.WriteLine(cart.Total());
 `Cart.Total()` は、`foreach` で商品を 1 つずつ取り出し、価格を足します。
 りんご 1 個の価格が 120 なので、このプログラムは `120` と表示します。
 
+<ConceptDiagram diagram={namespaceDiagrams.calls} />
+
 プロジェクトの構成は、たとえば次のようになります。
 
 ```text
@@ -183,6 +205,8 @@ Shop/
 `dotnet run` は、プロジェクトフォルダーで実行します。ファイルを足しても、`.csproj` に書き足す必要はありません。
 このサイトのブラウザ実行は 1 ファイル単位なので、複数ファイルのコードは、手元の環境でプロジェクトを作って試してください。
 
+<ConceptDiagram diagram={namespaceDiagrams.project} />
+
 :::tip
 `using Shop.Models;` を書いても `Product` が見つからないときは、2 つ確認します。
 名前空間のつづりが宣言側と一致しているか、型のアクセス修飾子が足りているか(別のプロジェクトからは `public` が必要)です。
@@ -195,6 +219,8 @@ Shop/
 同じクラスの宣言すべてに `partial` が必要で、同じ名前空間・同じアクセス修飾子でなければなりません。
 
 <Run src="oop/09-namespaces/partial.cs" />
+
+<ConceptDiagram diagram={namespaceDiagrams.partial} />
 
 この例は 1 ファイルに並べていますが、通常は別々のファイルに置きます。
 
@@ -240,6 +266,8 @@ partial class Report
 りんご=3
 ```
 </Exercise>
+
+<ConceptDiagram diagram={namespaceDiagrams.shortNames} />
 
 <Exercise id="oop09-ex3" title="partial で分ける" starter="oop/09-namespaces/ex3.starter.cs" solution="oop/09-namespaces/ex3.cs" hints={["クラスの宣言に partial を付け、同じ名前の partial クラスをもう 1 つ書きます。", "Describe メソッドを、2 つ目の宣言に移します。Count には、同じクラスなので 2 つ目の宣言からもアクセスできます。"]}>
 `Counter` クラスを `partial` にして、`Describe` メソッドを別の宣言に移してください。出力は変わりません。

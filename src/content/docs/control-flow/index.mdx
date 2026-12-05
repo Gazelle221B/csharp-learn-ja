@@ -17,10 +17,14 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/standard/collections/
 ---
 import { PathLessonMap, PathProgress } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { entryBasicsDiagrams } from '../../../viz/reference/ratio-7-entry-basics';
 
 年齢で料金を変えたり、全員の点数を順に調べたりするには、どの処理をどの順で動かすかを決めます。この流れを **制御フロー** と呼びます。
 処理が増えたら、たとえば料金を計算する部分を一か所にまとめます。このように、処理を役割ごとに組み立てるのが **構造化** です。
 このパスでは、データをまとめる方法や、エラーに備える方法も学びます。
+
+<ConceptDiagram diagram={entryBasicsDiagrams.fare} />
 
 ## このパスで身につくこと
 
@@ -29,6 +33,8 @@ import { PathLessonMap, PathProgress } from '../../../components';
 - 配列やコレクション（複数の値をまとめる入れ物）で、点数や名前を管理できる
 - ひとまとまりの処理をメソッドとして作り、名前で何度も呼び出せる
 - 実行中の異常を知らせる例外に、`try` / `catch` で備え、`throw` で異常を知らせられる
+
+<ConceptDiagram diagram={entryBasicsDiagrams.sum} />
 
 ## 対象読者と前提
 

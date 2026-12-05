@@ -26,6 +26,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/builtin-types/bool
 ---
 import { Run, Viz, WeekProblems } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { week1Diagrams } from '../../../../viz/course/ratio-9-week1';
 
 地域の工作イベントで、受付の案内を作ることにします。
 残りの席や選んだ材料によって、伝えたい内容が変わります。
@@ -45,6 +47,8 @@ import { Run, Viz, WeekProblems } from '../../../../components';
 たとえば残りの席が 4 なら、「席があるか」の答えは `true` です。
 
 <Run src="course/week1/lecture/compare.cs" />
+
+<ConceptDiagram diagram={week1Diagrams.compare} />
 
 実行すると `True` と `False` が 1 行ずつ表示されます。
 コードに書く値は小文字の `true` と `false` です。
@@ -66,6 +70,8 @@ import { Run, Viz, WeekProblems } from '../../../../components';
 たとえば `remaining = 0;` は席数を書き換えます。
 `remaining == 0` は席数を変えず、満席かどうかの答えを作ります。
 
+<ConceptDiagram diagram={week1Diagrams.assignment} />
+
 ## if で案内を切り替える
 
 判断の答えを使って、実行する部分を選びましょう。
@@ -74,6 +80,8 @@ import { Run, Viz, WeekProblems } from '../../../../components';
 `if` は、かっこの中が `true` のときに続く部分を実行します。
 
 <Run src="course/week1/lecture/reception.cs" />
+
+<ConceptDiagram diagram={week1Diagrams.reception} />
 
 `remaining` が 3 なので、「受付できます」が表示されます。
 `else` は、`if` の条件が `false` の場合を受け持ちます。
@@ -109,6 +117,8 @@ import { Run, Viz, WeekProblems } from '../../../../components';
 
 <Run src="course/week1/lecture/paper-stock.cs" />
 
+<ConceptDiagram diagram={week1Diagrams.paper} />
+
 紙が 5 枚のとき、最初の `paper == 0` は `false` です。
 次の `paper <= 5` が `true` になり、「残りわずか」を表示します。
 ここで一つを選び終えるので、最後の `else` は実行されません。
@@ -118,6 +128,8 @@ import { Run, Viz, WeekProblems } from '../../../../components';
 先に `paper <= 5` を調べると、0 枚もそこで選ばれます。
 「補充が必要」という特別な案内まで進めなくなります。
 どの値が先の条件に含まれるか、数字を書き出してみてください。
+
+<ConceptDiagram diagram={week1Diagrams.order} />
 
 条件をつなぐ `else` があると、一つの組から一つだけを選びます。
 別々の `if` を二つ書いた場合は、それぞれで条件を調べます。
@@ -129,6 +141,8 @@ import { Run, Viz, WeekProblems } from '../../../../components';
 5 を含むなら `<= 5`、含まないなら `< 5` と書きます。
 課題でも「以上」「未満」などの言葉を、記号と見比べてください。
 
+<ConceptDiagram diagram={week1Diagrams.paperBoundary} />
+
 ## switch 式で選んだ材料の値を決める
 
 次は材料名から、受付票に書く案内を求めます。
@@ -137,6 +151,8 @@ import { Run, Viz, WeekProblems } from '../../../../components';
 **式**(expression)は、計算や選択によって一つの値を作る書き方です。
 
 <Run src="course/week1/lecture/material.cs" />
+
+<ConceptDiagram diagram={week1Diagrams.material} />
 
 `material` の後ろに `switch` を書き、対応を囲みの中に並べます。
 `"紙" => "折り紙の机"` は、入力が「紙」なら右の文字列を答えにする決まりです。
@@ -152,6 +168,8 @@ import { Run, Viz, WeekProblems } from '../../../../components';
 「紙」と「 紙 」は空白の分だけ異なる文字列です。
 前後の空白を受け入れたい場合は、比較する前に `Trim()` を使えます。
 ただし、課題の入力の決まりに合わせて、空白を取り除くかを決めます。
+
+<ConceptDiagram diagram={week1Diagrams.fallback} />
 
 `switch` 式全体は、一つの文字列を作っています。
 そのため、選んだ後の表示は `WriteLine` の 1 か所にまとめられます。
@@ -172,10 +190,14 @@ import { Run, Viz, WeekProblems } from '../../../../components';
 
 <Run src="course/week1/lecture/open-hours.cs" />
 
+<ConceptDiagram diagram={week1Diagrams.hours} />
+
 実行すると、16 時には受付していないことが分かります。
 `hour` を 10 や 15 に変えると、受付中の案内になります。
 メソッドの呼び出しは答えを作り、`if` がその答えで表示を選びます。
 同じ時間の決まりを別の場所で使うときも、名前を呼んで確かめられます。
+
+<ConceptDiagram diagram={week1Diagrams.hourBoundary} />
 
 「どちらかを満たせばよい」は `||` と書きます。
 たとえば `hour < 0 || hour > 23` は、時刻の範囲から外れた場合です。

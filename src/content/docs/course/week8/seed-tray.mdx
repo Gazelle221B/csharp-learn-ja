@@ -12,6 +12,8 @@ problem:
   difficulty: ふつう
 ---
 import { Problem, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { seedTrayDiagrams } from '../../../../viz/course/ratio-8-middle-problems';
 
 ## 問題
 
@@ -70,6 +72,8 @@ import { Problem, Viz } from '../../../../components';
 あまった苗3株
 ```
 
+<ConceptDiagram diagram={seedTrayDiagrams.fills} />
+
 入力
 
 ```text
@@ -85,6 +89,8 @@ import { Problem, Viz } from '../../../../components';
 あまった苗0株
 ```
 
+<ConceptDiagram diagram={seedTrayDiagrams.zero} />
+
 入力
 
 ```text
@@ -98,6 +104,8 @@ import { Problem, Viz } from '../../../../components';
 ```text
 入力エラー
 ```
+
+<ConceptDiagram diagram={seedTrayDiagrams.invalid} />
 
 ## ヒント
 

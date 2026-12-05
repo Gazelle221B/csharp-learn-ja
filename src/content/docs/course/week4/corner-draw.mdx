@@ -12,6 +12,8 @@ problem:
   difficulty: ふつう
 ---
 import { Problem, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { drawDiagrams } from '../../../../viz/course/ratio-9-week4-problems';
 
 ## 問題
 
@@ -38,6 +40,8 @@ import { Problem, Viz } from '../../../../components';
   }}
 />
 
+<ConceptDiagram diagram={drawDiagrams.bounds} />
+
 ## 実行例
 
 **入力**
@@ -55,6 +59,8 @@ import { Problem, Viz } from '../../../../components';
 3 回目: 1
 ```
 
+<ConceptDiagram diagram={drawDiagrams.threeCorners} />
+
 **入力**
 
 ```text
@@ -68,6 +74,8 @@ import { Problem, Viz } from '../../../../components';
 1 回目: 1
 2 回目: 1
 ```
+
+<ConceptDiagram diagram={drawDiagrams.oneCorner} />
 
 ## ヒント
 

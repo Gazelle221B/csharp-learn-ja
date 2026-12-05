@@ -12,6 +12,8 @@ problem:
   difficulty: やさしい
 ---
 import { Problem, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { bookCoverDiagrams } from '../../../../viz/course/ratio-11-early';
 
 ## 問題
 
@@ -67,6 +69,8 @@ import { Problem, Viz } from '../../../../components';
 空の席
 ```
 
+<ConceptDiagram diagram={bookCoverDiagrams.blue} />
+
 入力
 
 ```text
@@ -79,6 +83,8 @@ import { Problem, Viz } from '../../../../components';
 森の席
 ```
 
+<ConceptDiagram diagram={bookCoverDiagrams.green} />
+
 入力
 
 ```text
@@ -90,6 +96,8 @@ import { Problem, Viz } from '../../../../components';
 ```text
 受付で相談
 ```
+
+<ConceptDiagram diagram={bookCoverDiagrams.other} />
 
 ## ヒント
 

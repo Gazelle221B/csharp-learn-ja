@@ -12,6 +12,8 @@ problem:
   difficulty: ふつう
 ---
 import { Problem, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { supplyBoxDiagrams } from '../../../../viz/course/ratio-8-middle-problems';
 
 ## 問題
 
@@ -64,6 +66,8 @@ import { Problem, Viz } from '../../../../components';
 残り7個
 ```
 
+<ConceptDiagram diagram={supplyBoxDiagrams.shortage} />
+
 入力
 
 ```text
@@ -78,6 +82,8 @@ import { Problem, Viz } from '../../../../components';
 残り6個
 ```
 
+<ConceptDiagram diagram={supplyBoxDiagrams.zero} />
+
 入力
 
 ```text
@@ -90,6 +96,8 @@ import { Problem, Viz } from '../../../../components';
 ```text
 入力エラー
 ```
+
+<ConceptDiagram diagram={supplyBoxDiagrams.invalid} />
 
 ## ヒント
 

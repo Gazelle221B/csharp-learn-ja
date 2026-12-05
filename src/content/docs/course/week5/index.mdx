@@ -26,6 +26,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/core/tools/dotnet-test
 ---
 import { Run, Viz, WeekProblems } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { testDiagrams } from '../../../../viz/course/ratio-8-week5';
 
 地域の工作教室で、参加費を集計するプログラムを作ります。
 計算結果を毎回目で確かめると、人数の入力を変えるたびに手間がかかります。
@@ -45,6 +47,8 @@ import { Run, Viz, WeekProblems } from '../../../../components';
 
 <Run src="course/week5/lecture/first-check.cs" />
 
+<ConceptDiagram diagram={testDiagrams.firstCheck} />
+
 `WorkshopFee(3)` は、3人分の参加費を返します。
 `expected` の600は、参加費の決まりを読んで自分で求めた値です。
 ここで `WorkshopFee(3)` の答えをそのまま期待値にすると、同じ結果どうしを比べるだけになります。
@@ -60,6 +64,8 @@ import { Run, Viz, WeekProblems } from '../../../../components';
 そのあと、元に戻して再実行します。
 間違いを入れたときに失敗することも、確認コードの働きを調べる方法です。
 
+<ConceptDiagram diagram={testDiagrams.changedFee} />
+
 テストが通るとは、用意した入力について期待どおりだったということです。
 まだ試していない人数の結果まで、まとめて確かめたことにはなりません。
 たとえば3人しか試していなければ、0人の計算が合うかは分かりません。
@@ -73,6 +79,8 @@ import { Run, Viz, WeekProblems } from '../../../../components';
 引数を読むだけで、何を確かめたいかが分かるようにします。
 
 <Run src="course/week5/lecture/check-function.cs" />
+
+<ConceptDiagram diagram={testDiagrams.checkFunction} />
 
 `Check` は結果を表示するため、戻り値の型を `void` にしています。
 `WorkshopFee` は計算結果を渡すため、戻り値の型が `int` です。
@@ -103,10 +111,14 @@ import { Run, Viz, WeekProblems } from '../../../../components';
 
 <Run src="course/week5/lecture/boundaries.cs" />
 
+<ConceptDiagram diagram={testDiagrams.boundaries} />
+
 4人は800円、5人は1000円から100円引いて900円です。
 6人は1200円から100円引いて1100円になります。
 人数が5人ちょうどのときも割引されるため、条件は `people >= 5` です。
 `>` に変えると、5人の確認だけが失敗します。
+
+<ConceptDiagram diagram={testDiagrams.changedBoundary} />
 
 境界の直前、境界そのもの、直後を選ぶと、こうした1つ違いの間違いを探せます。
 0人も大切です。参加者がいなければ料金は0円です。
@@ -132,10 +144,14 @@ import { Run, Viz, WeekProblems } from '../../../../components';
 
 <Run src="course/week5/lecture/failure-message.cs" />
 
+<ConceptDiagram diagram={testDiagrams.failure} />
+
 `NG 5 人 期待=1000 実際=900` は、プログラムが止まったという意味ではありません。
 2つの値が違うため、確認関数が失敗を知らせています。
 5人以上で100円引く決まりなので、この例は期待値を900円に直します。
 決まり、期待値、計算の3つを見比べて判断します。
+
+<ConceptDiagram diagram={testDiagrams.followRule} />
 
 実際の値に合わせて期待値を変える前に、必ず問題文を読み直してください。
 計算のほうが間違っている場合もあります。
@@ -146,6 +162,8 @@ import { Run, Viz, WeekProblems } from '../../../../components';
 つまり、以前困った入力を、次回も試せるように残します。
 5人ちょうどで割引されない間違いを直したなら、5人のケースを消さずに残します。
 将来、料金の決まりを変えるときも、そのケースが手掛かりになります。
+
+<ConceptDiagram diagram={testDiagrams.repeatChecks} />
 
 1件失敗しても次の確認へ進む形なら、同時に起きた間違いも見られます。
 失敗件数を数え、最後に合格件数を表示することもできます。
@@ -161,6 +179,8 @@ import { Run, Viz, WeekProblems } from '../../../../components';
 
 <Run src="course/week5/lecture/separate-io.cs" />
 
+<ConceptDiagram diagram={testDiagrams.separateIo} />
+
 この例では `people` に5を入れています。
 実際の受付では、この行を入力の読み取りに置き換えられます。
 `WorkshopFee` の中身を変えずに、画面からもテストからも同じ計算を使えます。
@@ -170,6 +190,8 @@ import { Run, Viz, WeekProblems } from '../../../../components';
 一方、「5人以上は100円引き」という決まりは計算側に置きます。
 役目を分けると、数字に直せない問題と、割引額が違う問題を別々に追えます。
 入力の扱いは、例外処理と `TryParse` の説明でも確認できます。[例外処理](../../control-flow/07-exceptions/)
+
+<ConceptDiagram diagram={testDiagrams.ioFailures} />
 
 関数の中で現在時刻や乱数を毎回取り出すと、同じ値を渡しても結果が変わります。
 結果が変わると、失敗が計算の間違いなのか判断しにくくなります。
@@ -236,6 +258,8 @@ public class WorkshopChecks
 今までの `Check` に渡していた期待値と実際の値を、ここでも同じ順番で渡します。
 `Assert` は、テストの結果が条件を満たすか調べるための部品の名前です。
 
+<ConceptDiagram diagram={testDiagrams.xunit} />
+
 続けて、同じフォルダーで次を実行します。
 
 ```bash
@@ -251,6 +275,8 @@ dotnet test
 `Console.WriteLine` を見ながら自分で合否を数える作業を、道具が担当します。
 最初の読み取りやパッケージ取得で止まった場合は、計算の失敗と分けて確認します。
 メッセージに出たファイル名やネット接続の状態を先に調べましょう。
+
+<ConceptDiagram diagram={testDiagrams.xunitRun} />
 
 :::note
 この節のコマンドは、ローカルのターミナルで実行します。

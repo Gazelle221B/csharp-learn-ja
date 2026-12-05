@@ -12,6 +12,8 @@ problem:
   difficulty: ふつう
 ---
 import { Problem, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { restockDiagrams } from '../../../../viz/course/ratio-9-week6-problems';
 
 ## 問題
 
@@ -80,6 +82,8 @@ name,order
 折り紙,7
 ```
 
+<ConceptDiagram diagram={restockDiagrams.choices} />
+
 ### 例2
 
 入力ファイル `stock.csv`
@@ -101,6 +105,8 @@ name,current,target
 name,order
 ```
 
+<ConceptDiagram diagram={restockDiagrams.header} />
+
 ### 例3
 
 入力ファイルがない場合です。
@@ -110,6 +116,8 @@ name,order
 ```text
 ファイルがありません
 ```
+
+<ConceptDiagram diagram={restockDiagrams.missing} />
 
 ## ヒント
 

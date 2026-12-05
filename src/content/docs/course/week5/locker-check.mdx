@@ -12,6 +12,8 @@ problem:
   difficulty: むずかしい
 ---
 import { Problem, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { lockerCheckDiagrams } from '../../../../viz/course/ratio-11-middle';
 
 ## 問題
 
@@ -42,6 +44,8 @@ import { Problem, Viz } from '../../../../components';
 
 指定以外の例外までまとめて `ERROR` にしないでください。
 料金の戻り値と、決めた種類の例外の両方を確認する課題です。
+
+<ConceptDiagram diagram={lockerCheckDiagrams.zeroAndMissing} />
 
 <Viz
   id="io-example"
@@ -85,6 +89,8 @@ import { Problem, Viz } from '../../../../components';
 OK
 ```
 
+<ConceptDiagram diagram={lockerCheckDiagrams.price} />
+
 入力
 
 ```text
@@ -98,6 +104,8 @@ ERROR
 OK
 ```
 
+<ConceptDiagram diagram={lockerCheckDiagrams.exception} />
+
 入力
 
 ```text
@@ -110,6 +118,8 @@ OK
 ```text
 NG 期待=100 実際=ERROR
 ```
+
+<ConceptDiagram diagram={lockerCheckDiagrams.mismatch} />
 
 ## ヒント
 

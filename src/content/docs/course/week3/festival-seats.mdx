@@ -12,6 +12,8 @@ problem:
   difficulty: ふつう
 ---
 import { Problem, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { festivalDiagrams } from '../../../../viz/course/ratio-8-early-problems';
 
 ## 問題
 
@@ -65,6 +67,8 @@ import { Problem, Viz } from '../../../../components';
 予約: 4 人
 ```
 
+<ConceptDiagram diagram={festivalDiagrams.accepted} />
+
 ### 例2
 
 入力
@@ -86,6 +90,8 @@ import { Problem, Viz } from '../../../../components';
 予約: 2 人
 ```
 
+<ConceptDiagram diagram={festivalDiagrams.retry} />
+
 ### 例3
 
 入力は `0` の1行だけです。
@@ -102,6 +108,8 @@ import { Problem, Viz } from '../../../../components';
 人数を入力してください
 受付を終了します
 ```
+
+<ConceptDiagram diagram={festivalDiagrams.exhausted} />
 
 ## ヒント
 
