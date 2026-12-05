@@ -35,38 +35,42 @@ export function measureDocument() {
     const height = Math.max(0, Math.min(clip.bottom, rect.bottom) - Math.max(clip.top, rect.top));
     return width * height;
   };
-  // Captions and explanatory paragraphs inside a figure are prose, not picture.
-  // Short labels inside the drawing (strong, span, code, text) still count.
-  const proseArea = (figure) => {
-    const box = figure.getBoundingClientRect();
-    const prose = [...figure.querySelectorAll('figcaption, p')].filter((element) => element.checkVisibility());
-    return prose.filter((element) => !prose.some((other) => other !== element && other.contains(element)))
-      .reduce((sum, element) => sum + clippedArea(element.getBoundingClientRect(), {
-        left: Math.max(box.left, bounds.left), right: Math.min(box.right, bounds.right),
-        top: Math.max(box.top, bounds.top), bottom: Math.min(box.bottom, bounds.bottom),
-      }), 0);
-  };
   // A picture inside a clipping ancestor (overflow other than visible) is only
-  // as large as the part that ancestor shows.
+  // as large as the part that ancestor shows. Overflow clips at the padding
+  // edge, so the ancestor's borders are removed from its rectangle.
   const visibleBox = (element) => {
     let clip = { left: bounds.left, right: bounds.right, top: bounds.top, bottom: bounds.bottom };
     for (let node = element.parentElement; node && node !== body; node = node.parentElement) {
       const style = getComputedStyle(node);
       if (style.overflowX === 'visible' && style.overflowY === 'visible') continue;
       const rect = node.getBoundingClientRect();
-      if (style.overflowX !== 'visible') clip = { ...clip, left: Math.max(clip.left, rect.left), right: Math.min(clip.right, rect.right) };
-      if (style.overflowY !== 'visible') clip = { ...clip, top: Math.max(clip.top, rect.top), bottom: Math.min(clip.bottom, rect.bottom) };
+      const padding = {
+        left: rect.left + parseFloat(style.borderLeftWidth), right: rect.right - parseFloat(style.borderRightWidth),
+        top: rect.top + parseFloat(style.borderTopWidth), bottom: rect.bottom - parseFloat(style.borderBottomWidth),
+      };
+      if (style.overflowX !== 'visible') clip = { ...clip, left: Math.max(clip.left, padding.left), right: Math.min(clip.right, padding.right) };
+      if (style.overflowY !== 'visible') clip = { ...clip, top: Math.max(clip.top, padding.top), bottom: Math.min(clip.bottom, padding.bottom) };
     }
     return clip;
+  };
+  // Captions and explanatory paragraphs inside a figure are prose, not picture.
+  // Short labels inside the drawing (strong, span, code, text) still count.
+  // Each prose block is cut by the same visible box as the figure, so only the
+  // prose that is actually shown is subtracted.
+  const proseArea = (figure, clip) => {
+    const box = figure.getBoundingClientRect();
+    const shownBox = {
+      left: Math.max(box.left, clip.left), right: Math.min(box.right, clip.right),
+      top: Math.max(box.top, clip.top), bottom: Math.min(box.bottom, clip.bottom),
+    };
+    const prose = [...figure.querySelectorAll('figcaption, p')].filter((element) => element.checkVisibility());
+    return prose.filter((element) => !prose.some((other) => other !== element && other.contains(element)))
+      .reduce((sum, element) => sum + clippedArea(element.getBoundingClientRect(), shownBox), 0);
   };
   const visualArea = outer.reduce((sum, element) => {
     const clip = visibleBox(element);
     const shown = clippedArea(element.getBoundingClientRect(), clip);
-    const rect = element.getBoundingClientRect();
-    const full = clippedArea(rect);
-    // Subtract prose only in proportion to the visible part of the figure.
-    const prose = full > 0 ? proseArea(element) * (shown / full) : 0;
-    return sum + Math.max(0, shown - prose);
+    return sum + Math.max(0, shown - proseArea(element, clip));
   }, 0);
   return { ratio: visualArea / bodyArea, visualArea, bodyArea, count: outer.length };
 }

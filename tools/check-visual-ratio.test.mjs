@@ -61,6 +61,24 @@ test('counts only the part of a picture that a clipping ancestor shows, and keep
     <div style="height:100px;overflow:hidden"><svg width="300" height="500" style="display:block"></svg></div>
   </main>`);
   assert.equal(clipped.visualArea, 300 * 100);
+  // overflow clips at the padding edge: a 10px border leaves 280 × 80 visible.
+  const bordered = await measure(`<main>
+    <div style="box-sizing:border-box;width:300px;height:100px;border:10px solid;overflow:hidden">
+      <svg width="300" height="500" style="display:block"></svg>
+    </div>
+  </main>`);
+  assert.equal(bordered.visualArea, 280 * 80);
+  // Only the shown prose is subtracted: the caption at the bottom is hidden,
+  // so the visible 300 × 100 of drawing counts in full.
+  const hiddenCaption = await measure(`<main>
+    <div style="height:100px;overflow:hidden">
+      <figure class="viz-figure" style="margin:0;width:300px;height:300px">
+        <svg width="300" height="200" style="display:block"></svg>
+        <figcaption style="height:100px">説明</figcaption>
+      </figure>
+    </div>
+  </main>`);
+  assert.equal(hiddenCaption.visualArea, 300 * 100);
   const labelled = await measure(`<main>
     <figure class="viz-figure" style="margin:0;width:300px;height:200px">
       <strong style="display:block;height:50px">ラベル</strong><span style="display:block;height:50px">値</span>
