@@ -20,15 +20,15 @@ export const slidingDiagrams = {
     edges: [['diagonal', 'shrink'], ['half', 'keep'], ['shrink', 'fast'], ['keep', 'slow']],
   },
   bounce: {
-    summary: '移動後の X が 4.7 で xMax の 4.5 を超えると、位置を 4.5 に戻し、X の速度だけを逆向きにして bounciness 0.5 倍の −3 にします。',
+    summary: 'MoveTowards の後の速度が 6 のとき、移動後の X が 4.7 で xMax の 4.5 を超えると、位置を 4.5 に戻し、X の速度だけを逆向きにして bounciness 0.5 倍の −3 にします。',
     rows: [
-      [{ id: 'before', label: '今回の速度で進める', detail: 'x = 4.4、velocity.x = 6\nTime.deltaTime = 0.05' }],
+      [{ id: 'before', label: 'MoveTowards で速度を変えた後', detail: 'x = 4.4、velocity.x = 6\nTime.deltaTime = 0.05' }],
       [{ id: 'moved', label: '移動後の位置を変数に入れる', detail: '4.4 + 6 × 0.05 = 4.7' }],
       [{ id: 'check', label: 'xMax を超えた？', detail: '4.7 > 4.5' }],
       [
         { id: 'position', label: '位置を端に戻す', detail: 'position.x = 4.5' },
         { id: 'velocity', label: 'X の速度を逆向きに', detail: '−6 × 0.5 = −3', tone: 'value' },
-        { id: 'z', label: 'Z は変えない', detail: '端に沿う動きは続く' },
+        { id: 'z', label: 'Z の速度は変えない', detail: 'Z へ動いていれば\n端に沿って続く' },
       ],
       [{ id: 'apply', label: 'localPosition に書き戻す', detail: '球は床の内側に残る', tone: 'success' }],
     ],
