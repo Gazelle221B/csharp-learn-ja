@@ -23,6 +23,8 @@ next: false
 sidebar:
   order: 4
 ---
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { howtoDiagrams } from '../../../viz/reference/ratio-6-howto';
 import { Viz } from '../../../components';
 import { howtoRoute } from '../../../viz/reference/guides';
 
@@ -55,6 +57,8 @@ import { howtoRoute } from '../../../viz/reference/guides';
 `text[..3]` は、長さが3以上の文字列に使います。
 絵文字などは複数の `char` でできているため、見た目の1文字と切り出す単位が一致しない場合があります。
 
+<ConceptDiagram diagram={howtoDiagrams.text} />
+
 ## 数値と変換
 
 | やりたいこと | 書き方 | 学ぶページ |
@@ -71,6 +75,8 @@ import { howtoRoute } from '../../../viz/reference/guides';
 `TryParse` が `true` を返したときに、読み取れた `count` を使います。
 `F2` で表示する小数点の記号は、実行環境の言語設定に従います。
 
+<ConceptDiagram diagram={howtoDiagrams.number} />
+
 ## 分岐と繰り返し
 
 | やりたいこと | 書き方 | 学ぶページ |
@@ -82,6 +88,8 @@ import { howtoRoute } from '../../../viz/reference/guides';
 | 条件を満たしたら繰り返しを終えたい | `if (n == 0) { break; }` | [繰り返し](/csharp-learn-ja/control-flow/03-loops/) |
 
 `break` の行は、`for` や `while` などの繰り返しの中に置きます。
+
+<ConceptDiagram diagram={howtoDiagrams.control} />
 
 ## 配列と一覧
 
@@ -99,6 +107,8 @@ import { howtoRoute } from '../../../viz/reference/guides';
 最後の要素を取る前に、一覧が空でないことを確かめます。
 辞書の例では、`seats` を `Dictionary<string, int>` とします。
 
+<ConceptDiagram diagram={howtoDiagrams.collection} />
+
 ## 一覧の絞り込みと集計
 
 LINQ は、一覧から必要なものを選び、並べたり合計したりする道具です。
@@ -115,6 +125,8 @@ LINQ は、一覧から必要なものを選び、並べたり合計したりす
 | 先頭の3件だけ欲しい | `var first = numbers.Take(3);` | [LINQ の基本](/csharp-learn-ja/functional-and-linq/05-linq-basics/) |
 | 偶数と奇数に分けたい | `var groups = numbers.GroupBy(x => x % 2 == 0);` | [LINQ を使いこなす](/csharp-learn-ja/functional-and-linq/06-linq-advanced/) |
 
+<ConceptDiagram diagram={howtoDiagrams.linq} />
+
 ## ファイル
 
 ファイル名は実行した場所を基準にします。
@@ -129,6 +141,8 @@ LINQ は、一覧から必要なものを選び、並べたり合計したりす
 
 `WriteAllText` と、この例の `StreamWriter` は、同名のファイルの中身を上書きします。
 `using var` は、宣言を含む `{}` の終わりなどでファイルを閉じます。
+
+<ConceptDiagram diagram={howtoDiagrams.file} />
 
 ## 日付と時間
 
@@ -147,6 +161,8 @@ LINQ は、一覧から必要なものを選び、並べたり合計したりす
 `AddDays` の結果は新しい値です。元の `day` の中身は、そのままです。
 日数の差は、同じ時刻の基準で作った値同士を比べます。
 
+<ConceptDiagram diagram={howtoDiagrams.date} />
+
 ## 値がない場合と例外
 
 | やりたいこと | 書き方 | 学ぶページ |
@@ -159,6 +175,8 @@ LINQ は、一覧から必要なものを選び、並べたり合計したりす
 
 `optionalName` は `string?` とします。
 `throw;` は `catch` の中に置きます。入力の失敗が予想できる場面では、数値の表にある `TryParse` も使えます。
+
+<ConceptDiagram diagram={howtoDiagrams.failure} />
 
 ## 非同期処理と後片付け
 
@@ -176,3 +194,5 @@ LINQ は、一覧から必要なものを選び、並べたり合計したりす
 `firstTask` と `secondTask` は開始済みの作業を表す `Task`、`token` はキャンセルの合図を受け取る `CancellationToken` です。
 作業側に `stop.Token` を渡しておくと、`Cancel()` の合図を受け取れます。
 `WhenAny` から戻った後も、残りの作業は続きます。
+
+<ConceptDiagram diagram={howtoDiagrams.async} />

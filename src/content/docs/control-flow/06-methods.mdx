@@ -30,6 +30,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/keywords/method-parameters
 ---
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { methodDiagrams } from '../../../viz/csharp/ratio-6-fundamentals';
 
 プログラムが大きくなると、同じ計算や表示を何か所にも書くことになります。**メソッド**（method）は、ひとまとまりの処理に名前を付けたものです。一度定義すれば、名前を書くだけで何度でも呼び出せます。
 ここまで `Console.WriteLine(...)` や `Array.Sort(...)` を、中身を知らずに使ってきました。それらもメソッドです。このモジュールでは、自分でメソッドを作る方法を学びます。
@@ -63,6 +65,8 @@ C# のメソッドは、処理などをまとめるクラスの中に書きま�
 
 <Run src="control-flow/06-methods/basic.cs" />
 
+<ConceptDiagram diagram={methodDiagrams.basic} />
+
 `Add(3, 4)` は式として値（7）を持つので、変数に代入したり、`Console.WriteLine` の中に直接書いたりできます。一方、`void` のメソッドは値を持たないので、`int x = Greet("花子");` のようには書けません。
 
 メソッド名は、処理を表す動詞で始め、`PascalCase`（単語の先頭を大文字）で書くのが C# の慣習です（`Add`、`IsEven`、`PrintReport`）。真偽値を返すメソッドは `Is…`、`Has…` のように名前を付けると、`if` の条件に書いたとき読みやすくなります。
@@ -70,6 +74,10 @@ C# のメソッドは、処理などをまとめるクラスの中に書きま�
 :::caution
 戻り値のあるメソッドは、**すべての経路で値を返さなければなりません**。`if` の中だけで `return` して、条件が成り立たない場合の `return` がないと、コンパイルエラー（CS0161）になります。また、パラメーターの数と合わない呼び出しは、CS7036 のようなエラーになります。
 :::
+
+<ConceptDiagram diagram={methodDiagrams.predicates} />
+
+<ConceptDiagram diagram={methodDiagrams.branches} />
 
 <Run src="control-flow/06-methods/argument-return.cs" />
 
@@ -93,6 +101,8 @@ C# のメソッドは、処理などをまとめるクラスの中に書きま�
 
 <Run src="control-flow/06-methods/pass-by-value.cs" />
 
+<ConceptDiagram diagram={methodDiagrams.copy} />
+
 `TryChange` の中で `n` を 99 にしても、呼び出し元の `x` は 10 のままです。
 配列の場合は、[配列のページ](../04-arrays/)で学んだ参照型の仕組みを使います。
 配列そのものではなく、その置き場所を表す値（参照）をコピーして渡します。
@@ -109,6 +119,8 @@ C# のメソッドは、処理などをまとめるクラスの中に書きま�
 詳しくは[クラスとオブジェクト](../../oop/01-classes/)で学びます。
 
 <Run src="control-flow/06-methods/overload.cs" />
+
+<ConceptDiagram diagram={methodDiagrams.overload} />
 
 `Describe.Of(42)` は `int` 版、`Describe.Of("hello")` は `string` 版が呼ばれます。「何かを文字列にして返す」のように、同じ意味の処理を型ごとに用意するときに便利です。
 
@@ -128,13 +140,21 @@ C# のメソッドは、処理などをまとめるクラスの中に書きま�
 
 <Run src="control-flow/06-methods/optional-named.cs" />
 
+<ConceptDiagram diagram={methodDiagrams.optional} />
+
 `Price(800, quantity: 2)` では、2 番目の `taxPercent` を省略して、3 番目の `quantity` だけを指定しています。`true` や `false` を渡す引数は、`Label("新製品", true)` では意味がわかりません。`bold: true` と名前を付けると読みやすくなります。
+
+<ConceptDiagram diagram={methodDiagrams.label} />
+
+<ConceptDiagram diagram={methodDiagrams.prices} />
 
 ## 引数の数が決まっていない: params
 
 引数を何個でも受け取りたいときは、最後のパラメーターに **`params`** を付けた配列を使います。呼び出し側は、配列を作らず値を並べるだけで済みます。`Console.WriteLine("{0} {1}", a, b)` のようなメソッドも、この仕組みです。
 
 <Run src="control-flow/06-methods/params.cs" />
+
+<ConceptDiagram diagram={methodDiagrams.params} />
 
 `params` には 3 つの決まりがあります。
 
@@ -143,6 +163,8 @@ C# のメソッドは、処理などをまとめるクラスの中に書きま�
 - 0 個の引数も許される（`Sum()` は空の配列を受け取る）。
 
 C# 13 以降では、配列以外のコレクション型（`params List<int> values` など）にも `params` を付けられます。まずは配列の形で覚えておけば十分です。
+
+<ConceptDiagram diagram={methodDiagrams.join} />
 
 ## 式形式とローカル関数
 
@@ -158,6 +180,10 @@ int Square(int n) => n * n;
 
 <Run src="control-flow/06-methods/expression-local.cs" />
 
+<ConceptDiagram diagram={methodDiagrams.expressions} />
+
+<ConceptDiagram diagram={methodDiagrams.local} />
+
 `Describe` の中の `Total` と `Average` は、`Describe` の外からは呼べません。また、外側の関数の変数（ここでは `values`）をそのまま使えます。
 
 ## 再帰
@@ -170,6 +196,10 @@ int Square(int n) => n * n;
 これは**フィボナッチ数列**で、0、1、1、2、3、5、… と続きます。
 
 <Run src="control-flow/06-methods/recursion.cs" />
+
+<ConceptDiagram diagram={methodDiagrams.countdown} />
+
+<ConceptDiagram diagram={methodDiagrams.fibonacci} />
 
 再帰メソッドには、次の 2 つが必要です。
 
@@ -202,6 +232,8 @@ int Square(int n) => n * n;
 ```
 </Exercise>
 
+<ConceptDiagram diagram={methodDiagrams.area} />
+
 <Exercise id="cf-methods-2" title="平均を求める" starter="control-flow/06-methods/ex2.starter.cs" solution="control-flow/06-methods/ex2.cs" hints={["`values.Length == 0` のとき、先に `return 0;` で戻ります。", "合計を `foreach` で求め、`(double)sum / values.Length` で割ります。`int` 同士の割り算にならないようにキャストします。"]}>
 `params` で受け取った整数の平均を、`double` で返すメソッド `Average` を完成させてください。引数が 1 つもないときは 0 を返します。
 
@@ -214,6 +246,8 @@ int Square(int n) => n * n;
 ```
 </Exercise>
 
+<ConceptDiagram diagram={methodDiagrams.average} />
+
 <Exercise id="cf-methods-3" title="累乗を再帰で" starter="control-flow/06-methods/ex3.starter.cs" solution="control-flow/06-methods/ex3.cs" hints={["終了条件は `exponent == 0` のときで、1 を返します。", "それ以外は `b * Power(b, exponent - 1)` を返します。"]}>
 `b` の `exponent` 乗を返す、再帰メソッド `Power` を完成させてください。自分自身を呼び出して求め、ループは使いません。
 
@@ -225,6 +259,8 @@ int Square(int n) => n * n;
 1
 ```
 </Exercise>
+
+<ConceptDiagram diagram={methodDiagrams.power} />
 
 ## 知識チェック
 

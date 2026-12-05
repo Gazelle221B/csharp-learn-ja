@@ -29,6 +29,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/api/system.linq.enumerable.groupby?view=net-10.0
 ---
 import { Run, Problem, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { kakeiboDiagrams } from '../../../viz/csharp/ratio-6-kakeibo';
 
 ## 完成形の紹介
 
@@ -91,6 +93,8 @@ summary.csv に保存しました
 `1.230` のような末尾の0は、値が `1.23` と同じなので受け付けます。
 `1.234` は受け付けません。千の区切りは付けません。
 
+<ConceptDiagram diagram={kakeiboDiagrams.cents} />
+
 費目と金額の前後の空白は取り除いて考えます。
 名前が同じかどうかは、大文字と小文字も含めて比べます。
 支出を集める道具なので、返金を表す負の値は今回の対象に含めません。
@@ -109,6 +113,8 @@ summary.csv に保存しました
 この決まりは、完成版とすべての段階で共通です。
 ブラウザの入力欄だけでも、保存と読み取りを続けて試せます。
 
+<ConceptDiagram diagram={kakeiboDiagrams.inputPath} />
+
 各課題の「チェック」は、テストごとに必要なファイルを用意します。
 「実行」で自分の表を試すときは、標準入力欄に見出しから貼り付けてください。
 ブラウザのファイル置き場は実行ごとに作り直されます。
@@ -120,6 +126,8 @@ summary.csv に保存しました
 標準入力の表を保存する処理を書き、そのあと `File.ReadAllLines` で読みます。
 ファイルがなければ `家計簿がありません` だけを表示して終了します。
 空ファイル、または先頭行が指定の見出しと違う場合は、`見出しを確認してください` だけを表示します。
+
+<ConceptDiagram diagram={kakeiboDiagrams.stopBeforeCounting} />
 
 見出しが正しければ、それより後ろの行数を `明細: N 行` と表示します。
 `N` の前後には半角空白を1つずつ入れます。
@@ -143,6 +151,8 @@ category,amount
 :::
 
 <Problem id="practice-kakeibo-read" starter="practice/03-kakeibo/01-read/starter.cs" solution="practice/03-kakeibo/01-read/solution.cs" tests="practice/03-kakeibo/01-read/tests.json" />
+
+<ConceptDiagram diagram={kakeiboDiagrams.rowCount} />
 
 行数が合ったら、入力から見出しを消して再実行してみてください。
 見出しの誤りを知らせて終了すれば、計算に進む前の確認ができています。
@@ -186,13 +196,19 @@ category,amount
 列が足りないときに `cells[1]` を先に読むと、そこで実行が止まります。
 条件に `||` を並べるなら、左が当てはまると右を調べない働きも使えます。
 
+<ConceptDiagram diagram={kakeiboDiagrams.columnGuard} />
+
 <Problem id="practice-kakeibo-validate" starter="practice/03-kakeibo/02-validate/starter.cs" solution="practice/03-kakeibo/02-validate/solution.cs" tests="practice/03-kakeibo/02-validate/tests.json" />
+
+<ConceptDiagram diagram={kakeiboDiagrams.validateRows} />
 
 解けたら、確認用の例も実行してください。
 入力の `-1` を `0` に直すと、明細が1行増え、除外が1行減るはずです。
 金額の合計を考える前に、どの行が残ったかをここで確かめます。
 
 <Run src="practice/03-kakeibo/02-validate/solution.cs" />
+
+<ConceptDiagram diagram={kakeiboDiagrams.zeroInsteadOfNegative} />
 
 ## 段階3　全体の支出を合計する
 
@@ -213,11 +229,15 @@ category,amount
 
 <Problem id="practice-kakeibo-total" starter="practice/03-kakeibo/03-total/starter.cs" solution="practice/03-kakeibo/03-total/solution.cs" tests="practice/03-kakeibo/03-total/tests.json" />
 
+<ConceptDiagram diagram={kakeiboDiagrams.keepFractions} />
+
 次の確認用コードでは、同じ費目の `0.10` と `0.20` を入力しています。
 出力の小数2桁と、除外された行数を確認してください。
 表示の書式だけを変えても、保存した金額そのものは変わりません。
 
 <Run src="practice/03-kakeibo/03-total/solution.cs" />
+
+<ConceptDiagram diagram={kakeiboDiagrams.total} />
 
 ## 段階4　費目ごとにまとめる
 
@@ -231,6 +251,8 @@ category,amount
 0円しかない費目も1行表示します。
 明細がない場合は、費目別の行を出さずに合計と除外数だけ表示します。
 
+<ConceptDiagram diagram={kakeiboDiagrams.zeroCategory} />
+
 たとえば、食費100円、交通200円、食費50円の順なら次の表示です。
 名前順は読み仮名の順ではなく、`OrderBy` が文字列を比較する順とします。
 このサイトの実行環境では、次の2つの名前は交通、食費の順になります。
@@ -243,6 +265,8 @@ category,amount
 ```
 
 <Problem id="practice-kakeibo-categories" starter="practice/03-kakeibo/04-categories/starter.cs" solution="practice/03-kakeibo/04-categories/solution.cs" tests="practice/03-kakeibo/04-categories/tests.json" />
+
+<ConceptDiagram diagram={kakeiboDiagrams.categoryOrder} />
 
 まとまりの名前は `Key`、中身はその費目の明細の並びでした。
 思い出せない箇所は、[LINQ を使いこなす](../../functional-and-linq/06-linq-advanced/)で確かめてください。
@@ -277,9 +301,13 @@ category,total
 
 <Problem id="practice-kakeibo-save" starter="practice/03-kakeibo/05-save/starter.cs" solution="practice/03-kakeibo/05-save/solution.cs" tests="practice/03-kakeibo/05-save/tests.json" />
 
+<ConceptDiagram diagram={kakeiboDiagrams.save} />
+
 この段階のチェックでは、画面の出力と保存したファイルの両方を確かめます。
 保存したふりをしてメッセージだけを出しても、合格にはなりません。
 入力側の表が残っていることと、前の結果を上書きすることも確認します。
+
+<ConceptDiagram diagram={kakeiboDiagrams.replaceResult} />
 
 ## 仕上げ
 
@@ -287,6 +315,8 @@ category,total
 完成版に、同じ費目の0円と小数の金額を追加して動かします。
 費目ごとの合計を自分でも足し、全体の合計と一致するか確かめます。
 次に、列を1つ消す、負の金額にする、見出しだけにする、の順で試してください。
+
+<ConceptDiagram diagram={kakeiboDiagrams.headerOnly} />
 
 読み込み、確認、集計、保存のどの部分が結果に影響したかを説明できれば仕上がりです。
 途中で結果が変わったら、最後に合格した段階に戻って比べます。

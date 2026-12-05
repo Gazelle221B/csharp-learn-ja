@@ -24,6 +24,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/core/sdk
 ---
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { introDiagrams } from '../../../viz/csharp/ratio-6-fundamentals';
 
 C# は、コンピューターへの指示を書くための決まりです。こうした決まりをプログラミング言語と呼びます。
 C# は、スマホアプリからゲーム、Web サービスまで幅広く使われています。
@@ -50,6 +52,8 @@ C# では、扱うデータの種類を **型**(type)と呼びます。整数や
 このように、動かす前に型が決まる仕組みを **静的型付け**(static typing)と呼びます。
 初心者のうちは、この「早めに間違いを見つけてもらえる」性質が助けになります。
 
+<ConceptDiagram diagram={introDiagrams.typeCheck} />
+
 ## C#、.NET、ランタイム、SDK
 似た名前が出てくるので、役割を整理しておきます。
 
@@ -65,9 +69,13 @@ C# では、扱うデータの種類を **型**(type)と呼びます。整数や
 たとえば、文字を表示するコードを自分で書いて動かすなら、.NET SDK を使います。
 SDK には、ランタイムとコンパイラも含まれます。できあがった .NET のプログラムを動かすだけなら、SDK は不要です。
 
+<ConceptDiagram diagram={introDiagrams.tools} />
+
 :::note
 このコースの例は、.NET 10 と C# 14 の組み合わせで動きます。
 :::
+
+<ConceptDiagram diagram={introDiagrams.sdkParts} />
 
 ## コードが動くまでの流れ
 C# のコードは、書いてすぐ動くわけではありません。次の順に処理されます。
@@ -82,6 +90,8 @@ C# のコードは、書いてすぐ動くわけではありません。次の�
 - **コンパイルエラー** は、動かす前に見つかります。たとえば、`Console.WriteLine("A");` の末尾の `;` を忘れたときです。
 - **実行時エラー** は、動かしてから起きます。たとえば、入力された人数でお菓子の個数を割ることを考えます。整数の割り算で人数が 0 だと、そこで計算が止まります。この異常を知らせる仕組みが **例外** です。
 
+<ConceptDiagram diagram={introDiagrams.errors} />
+
 次の単元で、さっそく動かして確かめます。
 
 書いたコードが機械語になるまでを、段階ごとに見比べます。コンパイラとランタイムが受け持つ処理を確認しましょう。
@@ -92,14 +102,20 @@ C# のコードは、書いてすぐ動くわけではありません。次の�
 このサイトのコードは、ブラウザの中でそのまま実行できます。インストールは要りません。
 下のコードを書き換えられる欄(エディター)で、「実行」を押してください。
 
+<ConceptDiagram diagram={introDiagrams.development} />
+
 <Run src="get-started/01-what-is-csharp/hello.cs" />
 
 `Console.WriteLine` は、かっこの中の内容を表示して次の行に移る命令です。
 この例では `Hello, C#!` と表示されます。このような文字の並びを **文字列**(string)と呼びます。
 コードに文字列を直接書くときは、`"Hello, C#!"` のように `"` で囲みます。
 
+<ConceptDiagram diagram={introDiagrams.hello} />
+
 エディタの中身は書き換えられます。`Hello, C#!` を好きな文字に変えて、もう一度実行してください。
 元に戻したいときは「元に戻す」を押します。スマホでは、エディタをタップするとキーボードが出ます。
+
+<ConceptDiagram diagram={introDiagrams.editRun} />
 
 :::tip
 PC では、エディタにカーソルがある状態で Ctrl+Enter(Mac は Cmd+Enter)を押しても実行できます。
@@ -110,6 +126,8 @@ PC では、エディタにカーソルがある状態で Ctrl+Enter(Mac は Cmd
 この例では、表示の指示 1 つが **文**(statement)です。文の終わりを示すため、セミコロン `;` を付けます。
 
 <Run src="get-started/01-what-is-csharp/flow.cs" />
+
+<ConceptDiagram diagram={introDiagrams.order} />
 
 行の順番を入れ替えて実行すると、出力の順番も変わります。試してみてください。
 
@@ -124,6 +142,8 @@ PC では、エディタにカーソルがある状態で Ctrl+Enter(Mac は Cmd
 
 <Run src="get-started/01-what-is-csharp/greet.cs" />
 
+<ConceptDiagram diagram={introDiagrams.input} />
+
 「標準入力」を開くと、プログラムに渡す文字を書けます。
 はじめは `Hanako` が入っているので、出力の 2 行目に `Hanako` と表示されます。
 別の名前に書き換えて実行し直しましょう。
@@ -133,6 +153,8 @@ PC では、エディタにカーソルがある状態で Ctrl+Enter(Mac は Cmd
 実行して「コンパイルエラー」と表示されたら、行番号とメッセージを読んでください。
 たいていは、セミコロンの付け忘れ、`"` の閉じ忘れ、大文字小文字の間違いです。C# は `Console` と `console` を別物として扱います。
 :::
+
+<ConceptDiagram diagram={introDiagrams.spelling} />
 
 ## 演習
 

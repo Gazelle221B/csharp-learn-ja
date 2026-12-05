@@ -3,6 +3,8 @@ title: このサイトについて
 description: C# ラーニングの使い方、ブラウザとローカルでの実行方法、学習進捗の保存先を紹介します。
 ---
 
+import ConceptDiagram from '../../components/ConceptDiagram.astro';
+import { aboutDiagrams } from '../../viz/reference/ratio-6-about';
 import { Run, Exercise, Problem, Quiz, Viz } from '../../components';
 
 ## このサイトの使い方
@@ -42,6 +44,8 @@ import { Run, Exercise, Problem, Quiz, Viz } from '../../components';
 
 エディタでは Ctrl（Mac では Command）＋ Enter で実行します。Tab で空白を 4 つ入力し、Esc でエディタから移動できます。
 
+<ConceptDiagram diagram={aboutDiagrams.run} />
+
 ## 演習を試す
 
 「採点」は標準出力を期待される出力と照合します。書き方に迷ったら「ヒント」を押してください。
@@ -62,6 +66,8 @@ import { Run, Exercise, Problem, Quiz, Viz } from '../../components';
 
 </Exercise>
 
+<ConceptDiagram diagram={aboutDiagrams.exercise} />
+
 ## 課題を試す
 
 空行と空白だけの行を除いて、残った行の数を表示してください。作業フォルダーに `entries.txt` があれば、そのファイルを読みます。ファイルがなければ標準入力を最後まで読みます。
@@ -75,6 +81,10 @@ import { Run, Exercise, Problem, Quiz, Viz } from '../../components';
   tests="about/problem-sample/tests.json"
 />
 
+<ConceptDiagram diagram={aboutDiagrams.problem} />
+
+<ConceptDiagram diagram={aboutDiagrams.checks} />
+
 ## 知識チェックを試す
 
 <Quiz id="about-quiz" questions={[
@@ -86,6 +96,7 @@ import { Run, Exercise, Problem, Quiz, Viz } from '../../components';
   },
 ]} />
 
+
 ## ローカルで実行する
 
 [.NET 10 SDK](https://dotnet.microsoft.com/ja-jp/download/dotnet/10.0) をインストールします。「コピー」で取得したコードを `app.cs` として保存してください。そのファイルのあるフォルダーで、ターミナルから次のコマンドを実行します。
@@ -94,9 +105,13 @@ import { Run, Exercise, Problem, Quiz, Viz } from '../../components';
 dotnet run app.cs
 ```
 
+<ConceptDiagram diagram={aboutDiagrams.local} />
+
 ## 学習進捗の保存
 
 モジュールの完了、演習と課題の合格、知識チェックの満点は、このブラウザだけに保存されます。課題で編集中のコードも、同じブラウザで再び開けます。学習進捗を消すときは、フッターの「進捗をリセット」を押してください。
+
+<ConceptDiagram diagram={aboutDiagrams.progress} />
 
 ## AI に質問する
 
@@ -104,7 +119,11 @@ dotnet run app.cs
 
 質問、今のページの本文、最後に触ったエディタのコードと実行結果を、ブラウザから設定した接続先へ直接送ります。キーも接続先へ直接送るため、このサイトの運営側には届きません。会話はページを移ると消えます。送信した内容の保存期間は接続先のサービスで確認してください。
 
+<ConceptDiagram diagram={aboutDiagrams.ai} />
+
 キーは既定で、タブを閉じるまでこのブラウザに保存します。タブを閉じた後も使いたいときは、設定の「この端末に保存する」をオンにします。共用の PC ではオンにしないでください。保存したキーは、設定の「キーを消す」で消せます。
+
+<ConceptDiagram diagram={aboutDiagrams.key} />
 
 自分の PC の Ollama を使うときは、`OLLAMA_ORIGINS` に `https://gazelle221b.github.io` を加えて、Ollama を起動し直します。`OLLAMA_ORIGINS` は接続を許可するサイトを指定する設定です。[Ollama の設定手順](https://docs.ollama.com/faq#how-can-i-allow-additional-web-origins-to-access-ollama)
 

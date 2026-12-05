@@ -33,6 +33,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/standard/parallel-programming/how-to-write-a-simple-parallel-for-loop
 ---
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { runtimeDiagrams } from '../../../viz/csharp/ratio-6-runtime';
 
 注文を2か所の窓口から受け付けるとします。
 窓口ごとに仕事が進めば便利ですが、同じ注文数を書き換えるときには工夫が要ります。
@@ -49,6 +51,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 引換券を2枚作っても、係員が2人いるとは限りません。
 通信の返事を待つ仕事なら、1人の係員が待ち時間に別の仕事を進められます。
 計算を分担する話では、実際に命令をたどる流れも考えます。
+
+<ConceptDiagram diagram={runtimeDiagrams.taskAndThread} />
 
 係員が2人とも「注文は今10件」と読み、各自が11件と書いたらどうなるでしょうか。
 注文は2件増えたのに、記録は1件分しか増えません。
@@ -77,6 +81,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 <Run src="advanced/05-threads-and-sync/task-run.cs" />
 
+<ConceptDiagram diagram={runtimeDiagrams.taskSum} />
+
 ここで `await` しているのは、「合計の引換券」です。
 `await` 自体が別スレッドを作るわけではないことを思い出してください。
 小さな足し算を頼むと、仕事を渡す手間のほうが大きい場合があります。
@@ -101,6 +107,8 @@ first.Join();
 second.Join();
 Console.WriteLine(string.Join(",", results));
 ```
+
+<ConceptDiagram diagram={runtimeDiagrams.threads} />
 
 手元で動かすには、リポジトリのフォルダで次を実行します。
 .NET 10 SDK が必要です。
@@ -151,6 +159,8 @@ second.Join();
 // count の値は決めず、両方が終わるところまでを検証します。
 Console.WriteLine("2 つの処理が終了");
 ```
+
+<ConceptDiagram diagram={runtimeDiagrams.race} />
 
 手元で動かす手順です。
 
@@ -225,6 +235,8 @@ second.Join();
 Console.WriteLine($"合計 {count}");
 ```
 
+<ConceptDiagram diagram={runtimeDiagrams.locked} />
+
 手元で動かす手順です。
 
 ```sh
@@ -251,6 +263,8 @@ dotnet run --file code/advanced/05-threads-and-sync/lock-counter.local.cs
 
 <Run src="advanced/05-threads-and-sync/interlocked.cs" />
 
+<ConceptDiagram diagram={runtimeDiagrams.increment} />
+
 2つの仕事が終わった後なので、件数は常に2です。
 `Interlocked.Add(ref completed, 3)` なら、一度に3増やせます。
 いくつかの変数をまとめて整える場合は、`lock` で一連の操作を囲みます。
@@ -269,6 +283,8 @@ dotnet run --file code/advanced/05-threads-and-sync/lock-counter.local.cs
 
 <Run src="advanced/05-threads-and-sync/dictionary.cs" />
 
+<ConceptDiagram diagram={runtimeDiagrams.books} />
+
 辞書の中が守られていても、`counts["本"]++` のように読みと書きを組み合わせるだけでは不十分です。
 その間に別の流れが更新できます。
 件数を増やす操作全体を `AddOrUpdate` へ渡すのが、この例の工夫です。
@@ -279,6 +295,8 @@ dotnet run --file code/advanced/05-threads-and-sync/lock-counter.local.cs
 `old + 1` のように値を計算するだけにします。
 計算の中でお金を引いたり、メールを送ったりすると、同じ仕事を複数回してしまいます。
 :::
+
+<ConceptDiagram diagram={runtimeDiagrams.contestedAddition} />
 
 ### Parallel.For で独立した計算を分ける
 
@@ -304,6 +322,8 @@ Parallel.For(0, prices.Length, i =>
 Console.WriteLine(string.Join(",", totals));
 ```
 
+<ConceptDiagram diagram={runtimeDiagrams.parallel} />
+
 手元で動かす手順です。
 
 ```sh
@@ -327,6 +347,8 @@ dotnet run --file code/advanced/05-threads-and-sync/parallel.local.cs
 たとえば、係員Aが倉庫の鍵を持ってレジの鍵を待ちます。
 係員Bがレジの鍵を持って倉庫の鍵を待つと、どちらも動けません。
 複数の鍵が必要なら、全員が「倉庫、レジ」のように同じ順で取る約束を決めます。
+
+<ConceptDiagram diagram={runtimeDiagrams.deadlock} />
 
 今回のカウンターでは鍵を1本にして、2本の取り合いを避けました。
 `lock` の中で通信や別の仕事の終了を待つことも避けます。
@@ -382,6 +404,8 @@ dotnet run --file code/advanced/05-threads-and-sync/parallel.local.cs
 茶 2 件
 ```
 </Exercise>
+
+<ConceptDiagram diagram={runtimeDiagrams.tea} />
 
 ## 知識チェック
 
