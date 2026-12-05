@@ -18,6 +18,9 @@ const pseudorandomNoiseSlugs = [
   '01-hashing', '02-hashing-space', '03-value-noise', '04-perlin-noise',
   '05-noise-variants', '06-voronoi-noise', '07-simplex-noise',
 ];
+const pseudorandomSurfaceSlugs = [
+  '01-surface-elevation', '02-simplex-derivatives', '03-perlin-derivatives', '04-voronoi-derivatives',
+];
 const finalMeshSlugs = proceduralMeshSlugs.slice(-2);
 let passed = 0;
 let imageCount = 0;
@@ -367,6 +370,98 @@ async function checkPseudorandomNoiseLessons(browser, site, width, theme) {
           pseudorandomNoiseSlugs.map((lesson) => `unity/pseudorandom-noise/${lesson}`));
         }
         await screenshot(page, `${width}-${theme}-pseudorandom-noise-${slug || 'overview'}`);
+        assert.deepEqual(errors, []);
+      });
+    }
+  } finally {
+    await context.close();
+  }
+}
+
+async function checkPseudorandomSurfacesLessons(browser, site, width, theme) {
+  const slugs = ['', ...pseudorandomSurfaceSlugs];
+  const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: theme, reducedMotion: 'reduce' });
+  await context.addInitScript((theme) => localStorage.setItem('starlight-theme', theme), theme);
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  try {
+    await check(`${width}px ${theme} Unity overview includes all ${pseudorandomSurfaceSlugs.length} surface lessons`, async () => {
+      await page.goto(`${site.url}unity/`);
+      const card = page.locator('[data-map-lesson="unity/pseudorandom-surfaces"]');
+      assert.deepEqual(JSON.parse(await card.getAttribute('data-map-members') ?? 'null'),
+        pseudorandomSurfaceSlugs.map((slug) => `unity/pseudorandom-surfaces/${slug}`));
+      const progress = card.locator('[data-map-progress]');
+      await progress.waitFor({ state: 'visible' });
+      assert.equal(await progress.innerText(), `0 / ${pseudorandomSurfaceSlugs.length} 回済`);
+      const preview = card.locator('img');
+      await preview.scrollIntoViewIfNeeded();
+      assert.match(await preview.evaluate(async (image) => { await image.decode(); return image.alt; }), /起伏/);
+      await noOverflow(page, 'Unity overview with surface series');
+      await card.evaluate((entry) => {
+        const completed = Object.fromEntries(JSON.parse(entry.dataset.mapMembers).map((id) => [id, true]));
+        localStorage.setItem('cslearn:v1', JSON.stringify({ modules: completed }));
+        window.dispatchEvent(new Event('cslearn:progress'));
+      });
+      assert.equal(await progress.innerText(), `${pseudorandomSurfaceSlugs.length} / ${pseudorandomSurfaceSlugs.length} 回済`);
+      assert.equal(await card.locator('[data-lesson-status]').innerText(), '済');
+      await page.evaluate(() => localStorage.removeItem('cslearn:v1'));
+      await card.locator('a').click();
+      assert.equal(page.url(), `${site.url}unity/pseudorandom-surfaces/`);
+    });
+    for (const [index, slug] of slugs.entries()) {
+      await check(`${width}px ${theme} Pseudorandom Surfaces ${slug || 'overview'} loads and diagrams work`, async () => {
+        const response = await page.goto(`${site.url}unity/pseudorandom-surfaces/${slug ? slug + '/' : ''}`);
+        assert.equal(response?.status(), 200);
+        assert.equal(await page.locator('html').getAttribute('data-theme'), theme);
+        const images = await page.locator('main .sl-markdown-content img').evaluateAll(async (items) =>
+          Promise.all(items.map(async (image) => { image.loading = 'eager'; await image.decode(); return image.alt.trim(); })));
+        if (slug) assert.ok(images.length >= 3 && images.length <= 4);
+        assert.ok(images.every(Boolean));
+        const diagrams = page.locator('main cs-learn-viz');
+        for (const diagram of await diagrams.all()) {
+          await diagram.scrollIntoViewIfNeeded();
+          await diagram.locator('.viz-stage svg, .viz-stage canvas, .viz-stage .step-diagram').first().waitFor({ state: 'visible' });
+          const note = diagram.locator('.viz-note');
+          const checkLabels = async () => {
+            const outside = await diagram.locator('.viz-stage svg text').evaluateAll((labels) =>
+              labels.filter((label) => {
+                const text = label.getBoundingClientRect();
+                const view = label.ownerSVGElement.getBoundingClientRect();
+                return text.left < view.left - 1 || text.right > view.right + 1 ||
+                  text.top < view.top - 1 || text.bottom > view.bottom + 1;
+              }).map((label) => label.textContent));
+            assert.deepEqual(outside, [], `はみ出した図解のラベル (${slug})`);
+          };
+          await checkLabels();
+          const next = diagram.getByRole('button', { name: '次の段階へ', exact: true });
+          if (await next.count()) {
+            const first = await note.innerText();
+            while (await next.isEnabled()) {
+              const before = await note.innerText();
+              await next.press('Enter');
+              assert.notEqual(await note.innerText(), before);
+              await noOverflow(page, `${slug} diagram`);
+              await checkLabels();
+            }
+            await diagram.getByRole('button', { name: '最初から', exact: true }).click();
+            assert.equal(await note.innerText(), first);
+          }
+        }
+        assert.ok(await page.locator('main .viz-figure').count() > 0);
+        const sidebar = page.locator('#starlight__sidebar a[aria-current="page"]');
+        assert.equal(await sidebar.count(), 1);
+        assert.equal(await sidebar.getAttribute('href'), new URL(response.url()).pathname);
+        const previous = index === 0 ? 'pseudorandom-noise/07-simplex-noise/'
+          : `pseudorandom-surfaces/${slugs[index - 1] ? slugs[index - 1] + '/' : ''}`;
+        assert.equal(await page.locator(`a[rel="prev"][href$="/unity/${previous}"]`).count(), 1);
+        if (slugs[index + 1]) assert.equal(await page.locator(`a[rel="next"][href$="/${slugs[index + 1]}/"]`).count(), 1);
+        if (!slug) {
+          assert.deepEqual(await page.locator('main [data-lesson-map] [data-map-lesson]').evaluateAll((items) =>
+            items.map((item) => item.getAttribute('data-map-lesson'))),
+          pseudorandomSurfaceSlugs.map((lesson) => `unity/pseudorandom-surfaces/${lesson}`));
+        }
+        await screenshot(page, `${width}-${theme}-pseudorandom-surfaces-${slug || 'overview'}`);
         assert.deepEqual(errors, []);
       });
     }
@@ -829,6 +924,7 @@ async function main() {
         if (width !== 320) await runViewport(browser, site, fixture, width, theme);
         await checkProceduralMeshesLessons(browser, site, width, theme);
         await checkPseudorandomNoiseLessons(browser, site, width, theme);
+        await checkPseudorandomSurfacesLessons(browser, site, width, theme);
       }
       if (width === 320) continue;
       await checkMovementLessons(browser, site, width);

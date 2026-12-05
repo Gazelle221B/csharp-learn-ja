@@ -1,0 +1,367 @@
+---
+title: シンプレックスノイズの傾きを求める
+description: シンプレックスノイズの値と微分を一緒に計算し、メッシュを作るジョブで法線と接線まで求めます。
+tldr:
+  - "🎯 高さと坂の向きを一緒に計算できる!"
+  - "💡 値を替える倍率は傾きにも掛ける"
+  - "⚠️ 模様を回したら傾きの向きも戻す"
+sidebar:
+  order: 7
+module:
+  minutes: 100
+  level: 中級
+  objectives:
+    - 値の式からその点の傾きを求められる
+    - 座標の拡大と回転を傾きへ反映できる
+    - 傾きから法線と接線を作れる
+    - 折り返したノイズの谷を滑らかにできる
+  prerequisites:
+    - 第1回 面に高さを付ける
+references:
+  - title: "Catlike Coding(原文): Simplex Derivatives"
+    url: https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/simplex-derivatives/
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import source0 from '../../../../../unity/Assets/PseudorandomSurfaces/02-simplex-derivatives/Scripts/MathExtensions.cs?raw';
+import source1 from '../../../../../unity/Assets/PseudorandomSurfaces/02-simplex-derivatives/Scripts/Meshes/CubeSphere.cs?raw';
+import source2 from '../../../../../unity/Assets/PseudorandomSurfaces/02-simplex-derivatives/Scripts/Meshes/FlatHexagonGrid.cs?raw';
+import source3 from '../../../../../unity/Assets/PseudorandomSurfaces/02-simplex-derivatives/Scripts/Meshes/GeoIcosphere.cs?raw';
+import source4 from '../../../../../unity/Assets/PseudorandomSurfaces/02-simplex-derivatives/Scripts/Meshes/GeoOctasphere.cs?raw';
+import source5 from '../../../../../unity/Assets/PseudorandomSurfaces/02-simplex-derivatives/Scripts/Meshes/IMeshGenerator.cs?raw';
+import source6 from '../../../../../unity/Assets/PseudorandomSurfaces/02-simplex-derivatives/Scripts/Meshes/IMeshStreams.cs?raw';
+import source7 from '../../../../../unity/Assets/PseudorandomSurfaces/02-simplex-derivatives/Scripts/Meshes/Icosphere.cs?raw';
+import source8 from '../../../../../unity/Assets/PseudorandomSurfaces/02-simplex-derivatives/Scripts/Meshes/MeshJob.cs?raw';
+import source9 from '../../../../../unity/Assets/PseudorandomSurfaces/02-simplex-derivatives/Scripts/Meshes/Octasphere.cs?raw';
+import source10 from '../../../../../unity/Assets/PseudorandomSurfaces/02-simplex-derivatives/Scripts/Meshes/PointyHexagonGrid.cs?raw';
+import source11 from '../../../../../unity/Assets/PseudorandomSurfaces/02-simplex-derivatives/Scripts/Meshes/SharedCubeSphere.cs?raw';
+import source12 from '../../../../../unity/Assets/PseudorandomSurfaces/02-simplex-derivatives/Scripts/Meshes/SharedSquareGrid.cs?raw';
+import source13 from '../../../../../unity/Assets/PseudorandomSurfaces/02-simplex-derivatives/Scripts/Meshes/SharedTriangleGrid.cs?raw';
+import source14 from '../../../../../unity/Assets/PseudorandomSurfaces/02-simplex-derivatives/Scripts/Meshes/SingleStream.cs?raw';
+import source15 from '../../../../../unity/Assets/PseudorandomSurfaces/02-simplex-derivatives/Scripts/Meshes/SquareGrid.cs?raw';
+import source16 from '../../../../../unity/Assets/PseudorandomSurfaces/02-simplex-derivatives/Scripts/Meshes/UVSphere.cs?raw';
+import source17 from '../../../../../unity/Assets/PseudorandomSurfaces/02-simplex-derivatives/Scripts/Meshes/Vertex.cs?raw';
+import source18 from '../../../../../unity/Assets/PseudorandomSurfaces/02-simplex-derivatives/Scripts/Noise.Gradient.cs?raw';
+import source19 from '../../../../../unity/Assets/PseudorandomSurfaces/02-simplex-derivatives/Scripts/Noise.Lattice.cs?raw';
+import source20 from '../../../../../unity/Assets/PseudorandomSurfaces/02-simplex-derivatives/Scripts/Noise.Sample4.cs?raw';
+import source21 from '../../../../../unity/Assets/PseudorandomSurfaces/02-simplex-derivatives/Scripts/Noise.Simplex.cs?raw';
+import source22 from '../../../../../unity/Assets/PseudorandomSurfaces/02-simplex-derivatives/Scripts/Noise.Voronoi.Distance.cs?raw';
+import source23 from '../../../../../unity/Assets/PseudorandomSurfaces/02-simplex-derivatives/Scripts/Noise.Voronoi.Function.cs?raw';
+import source24 from '../../../../../unity/Assets/PseudorandomSurfaces/02-simplex-derivatives/Scripts/Noise.Voronoi.cs?raw';
+import source25 from '../../../../../unity/Assets/PseudorandomSurfaces/02-simplex-derivatives/Scripts/Noise.cs?raw';
+import source26 from '../../../../../unity/Assets/PseudorandomSurfaces/02-simplex-derivatives/Scripts/ProceduralSurface.cs?raw';
+import source27 from '../../../../../unity/Assets/PseudorandomSurfaces/02-simplex-derivatives/Scripts/SmallXXHash.cs?raw';
+import source28 from '../../../../../unity/Assets/PseudorandomSurfaces/02-simplex-derivatives/Scripts/SpaceTRS.cs?raw';
+import source29 from '../../../../../unity/Assets/PseudorandomSurfaces/02-simplex-derivatives/Scripts/SurfaceJob.cs?raw';
+import source30 from '../../../../../unity/Assets/PseudorandomSurfaces/02-simplex-derivatives/Shaders/Displacement.shader?raw';
+
+:::note[出典とライセンス]
+Jasper Flick の「Simplex Derivatives」をもとに、日本語への翻案、Unity 6 対応、図解と確認問題を加えました。このページも原文と同じ CC BY-NC-SA 4.0 で提供します。[Catlike Coding の原文](https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/simplex-derivatives/)・[本文の CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードの MIT-0](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+前回は三角形を作り終えてから、周りの面を使って法線を作り直しました。今回は、ノイズを読むときに「ここから右へ行くと、どれだけ上がるか」も求めます。高さと一緒に運べば、面を作るジョブの中で光の向きまで仕上げられます。
+
+![シンプレックス値ノイズで作った起伏。角に置いた数から、距離に応じた高さが広がります。](../../../../assets/unity/pseudorandom-surfaces/02-simplex-derivatives/simplex-value.png)
+
+## 値と微分を一組にする
+
+山道の坂を、横へ進む距離に対する高さの増え方で表します。横へ0.1進んで0.2上がる直線なら、傾きは `0.2 / 0.1 = 2` です。負なら下り坂、0なら水平です。
+
+曲線では、測る区間を短くするほど、その場所の坂に近づきます。この「その点での変わり方」を式から求めることを **微分**（derivative）と呼びます。例えば高さが `x * x` なら、X を少し増やしたときの変わり方は `2 * x` です。X が0.5なら傾きは1になります。
+
+<Viz id="surface-steps" props={{ kind: 'derivative' }} caption="曲線の値と、その点に沿う短い直線を一緒に見ます。山頂では傾きが0になります。" />
+
+計算の確かめ方として、X の前後を少しだけ調べます。`ε` を0.001とすると、`(f(x + ε) - f(x - ε)) / (2 * ε)` で近い傾きを得られます。これは式から得た答えと照らし合わせる物差しです。描画用の傾きには、これから求める式の結果を使います。
+
+[波の法線](/unity/procedural-meshes/03-modified-grid/#波の坂に合わせて光を当てる)では、X だけ、Z だけを動かす偏微分を使いました。同じようにノイズの戻り値へ `v`、`dx`、`dy`、`dz` を入れます。`v` が高さ、残りが各軸だけを動かしたときの傾きです。`Sample4` の各フィールドは四点ぶんをまとめた `float4` です。
+
+足し算なら、高さも傾きもそれぞれ足せます。一定の数を掛けるなら、どちらにも同じ数を掛けます。例えば山の高さを半分にしたら、同じ距離で上がる量も半分になります。層を重ねるときも、値と傾きの両方へ同じ重みを使います。
+
+## 一つの角の重みを微分する
+
+[シンプレックスノイズ](/unity/pseudorandom-noise/07-simplex-noise/)の一次元の重みを思い出します。角からの差を `x` として、`k(x) = (1 - x²)³` でした。三角形を選ぶ前に、この一本の曲線で計算を確かめます。
+
+二乗の傾きは `2x` です。したがって `1 - x²` の傾きは `-2x` です。三乗する外側の傾きは、内側の値を二乗して3倍します。二つを掛けると、重みの傾きは `-6x(1 - x²)²` になります。
+
+<ConceptDiagram diagram={flow('一次元の角から0.5離れた場所で、重みの値と傾きを一つずつ計算します。', [
+  [['角からの差', 'x = 0.5']],
+  [['内側の値と傾き', '1 − 0.5² = 0.75、−2 × 0.5 = −1']],
+  [['三乗の値', '0.75³ = 0.421875'], ['三乗する外側の傾き', '3 × 0.75² = 1.6875']],
+  [['重みの傾き', '1.6875 × (−1) = −1.6875']],
+])} />
+
+角に置いた高さが一定の数 `g` なら、寄与の値も傾きも `g` 倍します。種0、周波数1の一次元シンプレックス値ノイズを X = 0.25 で読むと、二つの角を足した値は約0.09650735、傾きは約0.72380515です。後ろの角の重みの変化も足すので、一つの角だけの傾きとは違います。
+
+角に矢印を置くシンプレックスノイズでは、角からの寄与 `g(x)` 自体も変わります。二つの変わる数を掛けたときの傾きは、「前の傾き × 後ろの値」と「前の値 × 後ろの傾き」を足します。この **積の微分**を使い、`k' * g + k * g'` を計算します。片方だけ数えると、矢印に沿って増える分を落としてしまいます。
+
+<Viz id="noise-space" props={{ kind: 'kernel' }} caption="値に掛ける重みが端で0へ弱まる形を振り返ります。同じ重みから、傾きの式も作ります。" />
+
+二次元では `f = 0.5 - x² - z²`、重みは `8f³` です。X の傾きは `8f²(f * gx - 6x * g)`、Z も同じ形です。`gx` は寄与 `g` の X の傾きを表します。`f` が負なら値も傾きも0にします。三次元では Y の二乗と Y の傾きを一つ足します。
+
+## 倍率を追う連鎖律
+
+ノイズを読む座標を2倍にすると、同じ距離を進んでも模様の中では2倍進みます。元の模様で傾きが0.3なら、実際の床での傾きは0.6です。式へ別の計算結果を入れたとき、その内側の変わり方も掛ける決まりを **連鎖律**（chain rule）と呼びます。
+
+例えば `h(x) = (2x)²` を考えます。二乗の傾き `2 * (2x)` に、内側の `2x` の傾き2を掛けます。答えは `8x` です。先に式を `4x²` と開いても同じ答えになるので、倍率を一回ずつ数えたことが分かります。
+
+周波数を掛けた分も、微分へ掛け戻します。シンプレックスの二次元では `frequency / sqrt(3)`、三次元では `frequency * 0.6` でした。高さの値だけを見れば隠れていたこれらの倍率も、坂の急さに効きます。
+
+<ConceptDiagram diagram={flow('座標と高さへ掛けた倍率を、坂の傾きにも一段ずつ反映します。', [
+  [['元の場所の傾き', 'dx、dy、dz を受け取る']],
+  [['周波数', 'ノイズへ入れた座標の倍率を掛ける']],
+  [['高さの強さ', '値と傾きへ同じ Displacement を掛ける']],
+  [['ドメインの向きを戻す', '移動は無視し、回転と各軸の拡大を反映する']],
+])} />
+
+ドメインを回す場合は、三方向の傾きを床の X・Z の向きへ読み替えます。ドメインの座標変換の左上3×3を、行と列を入れ替えた行列で掛けます。各成分には「床を一歩動かすと、模様のどの軸がどれだけ動くか」が入っています。平行移動は一定量を足すだけなので、傾きの倍率には入りません。
+
+![ドメインを回転したシンプレックスノイズ。模様の向きが変わっても、法線は実際の斜面に合っています。](../../../../assets/unity/pseudorandom-surfaces/02-simplex-derivatives/rotated-domain.png)
+
+三次元ノイズを読むときは、元の床の Y が0でも `dy` を計算します。ドメインを X 軸や Z 軸の周りで回すと、床の X または Z の動きが、模様の Y の動きにもなるからです。Y の傾きを捨てると、回転後だけ明るさが合わなくなります。
+
+## 傾きから解析的な法線を作る
+
+周囲の三角形を調べず、式の傾きから直接作る法線を、ここでは **解析的な法線**と呼びます。X の傾きが `dx`、Z の傾きが `dz` なら、面に沿う二本の矢印は `(1, dx, 0)` と `(0, dz, 1)` です。二本に直角な上向きの矢印は `(-dx, 1, -dz)` になります。
+
+例えば `dx = 0.6`、`dz = 0.8` なら、法線の元は `(-0.6, 1, -0.8)` です。長さは `sqrt(0.36 + 1 + 0.64) = sqrt(2)` です。全成分をその長さで割ると、約 `(-0.424264, 0.707107, -0.565685)` になります。坂の上がる向きと逆側へ、法線が傾きます。
+
+<Viz id="surface-steps" props={{ kind: 'normal' }} caption="X と Z の坂に沿う矢印から、両方に直角な法線を作り、最後に長さを1へそろえます。" />
+
+接線は X の坂に沿う `(1, dx, 0)` を長さ1にしたものです。UV の横向きに合わせ、第四成分は原文と同じ−1です。高さ・法線・接線を同じジョブで書けば、完了後の再計算を省けます。別メッシュの端でも同じ座標と設定で調べるので、端だけ隣の三角形が足りない影響を受けません。
+
+![ノイズの式から法線を作った面。細かな谷や外周でも斜面に合わせた明暗が付いています。](../../../../assets/unity/pseudorandom-surfaces/02-simplex-derivatives/analytic-normals.png)
+
+## 滑らかなタービュランス
+
+[タービュランス](/unity/pseudorandom-noise/05-noise-variants/)は負の高さを上へ折り返しました。値が負だった所は、傾きの符号も反転します。絶対値へ替える前の高さを調べ、負なら `dx`・`dy`・`dz` を反転してから、高さを絶対値にします。
+
+折り返す地点は、左右からの傾きが違う尖った谷です。そこで `u = abs(v)` へ、`u * u * (3 - 2 * u)` を使います。これを **滑らかなタービュランス**と呼びます。0と1で傾きが0になるので、折り返しの谷底を丸くつなげられます。
+
+<ConceptDiagram diagram={flow('高さ−0.25、Xの傾き0.8の一標本を、折り返してから丸める計算です。', [
+  [['折り返す前', 'v = −0.25、dx = 0.8']],
+  [['絶対値と符号の反転', 'u = 0.25、dx = −0.8']],
+  [['丸める式', 'u²(3 − 2u) = 0.15625']],
+  [['傾きにも倍率', '6u(1 − u) = 1.125、dx = −0.9']],
+])} />
+
+![絶対値に滑らかな曲線を適用したシンプレックスノイズ。折り返しの谷の付近で明るさが穏やかに変わります。](../../../../assets/unity/pseudorandom-surfaces/02-simplex-derivatives/smooth-turbulence.png)
+
+## Unity で比べる
+
+1. 今回の `ProceduralSurface` を付け、写真と同じように **Universal Render Pipeline/Lit** の Material を設定します。Recalculate Normals と Recalculate Tangents を無効にし、Unity の再生ボタンを押します。
+2. Dimensions を1、Type を Simplex Value にします。Seed 0、Frequency 1、Octaves 1で、帯のような起伏を見ます。
+3. Dimensions を2へ替え、Simplex を選びます。Resolution を小さくしても、各頂点の法線は同じノイズの坂を向きます。
+4. Domain の回転、各軸の Scale を一つずつ替えます。最後に Simplex Smooth Turbulence を選び、谷底を見ます。
+
+:::note[Unity 6 での変更]
+メッシュと URP 描画は第1回の構成を回専用にコピーしています。原文と同じ `Sample4` に値と三軸の微分を持たせ、原文のシンプレックス格子、角の寄与、周波数補正、Smoothstep の式を受け継ぎます。
+
+座標変換と微分の変換は対になる行列から作ります。ドメインは先行シリーズと同じ `float4x4.TRS` で、拡大してから回転します。その3×3部分の行と列を入れ替えて微分へ使います。原文の例の座標変換とは拡大と回転の順序が違うため、微分もこの順序と対にして、非一様な拡大と回転で連鎖律を保ちます。
+
+Unity 6000.6 同梱の Job System、Burst 2.0.0、Collections 6.6.0、Mathematics 1.4.0 を使います。プロジェクトは Input System 1.20.1 の設定で、今回の観察には Inspector の値を使います。
+:::
+
+## 完成版コード
+
+各フィールドの四つの値は、同じ四頂点に対応します。以下はこの回の完成版そのものです。
+
+<details>
+<summary>この回の完成版ファイルをすべて見る</summary>
+
+<details>
+<summary>Scripts/MathExtensions.cs</summary>
+<Code code={source0} lang="csharp" title="Scripts/MathExtensions.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/CubeSphere.cs</summary>
+<Code code={source1} lang="csharp" title="Scripts/Meshes/CubeSphere.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/FlatHexagonGrid.cs</summary>
+<Code code={source2} lang="csharp" title="Scripts/Meshes/FlatHexagonGrid.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/GeoIcosphere.cs</summary>
+<Code code={source3} lang="csharp" title="Scripts/Meshes/GeoIcosphere.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/GeoOctasphere.cs</summary>
+<Code code={source4} lang="csharp" title="Scripts/Meshes/GeoOctasphere.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/IMeshGenerator.cs</summary>
+<Code code={source5} lang="csharp" title="Scripts/Meshes/IMeshGenerator.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/IMeshStreams.cs</summary>
+<Code code={source6} lang="csharp" title="Scripts/Meshes/IMeshStreams.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/Icosphere.cs</summary>
+<Code code={source7} lang="csharp" title="Scripts/Meshes/Icosphere.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/MeshJob.cs</summary>
+<Code code={source8} lang="csharp" title="Scripts/Meshes/MeshJob.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/Octasphere.cs</summary>
+<Code code={source9} lang="csharp" title="Scripts/Meshes/Octasphere.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/PointyHexagonGrid.cs</summary>
+<Code code={source10} lang="csharp" title="Scripts/Meshes/PointyHexagonGrid.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/SharedCubeSphere.cs</summary>
+<Code code={source11} lang="csharp" title="Scripts/Meshes/SharedCubeSphere.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/SharedSquareGrid.cs</summary>
+<Code code={source12} lang="csharp" title="Scripts/Meshes/SharedSquareGrid.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/SharedTriangleGrid.cs</summary>
+<Code code={source13} lang="csharp" title="Scripts/Meshes/SharedTriangleGrid.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/SingleStream.cs</summary>
+<Code code={source14} lang="csharp" title="Scripts/Meshes/SingleStream.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/SquareGrid.cs</summary>
+<Code code={source15} lang="csharp" title="Scripts/Meshes/SquareGrid.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/UVSphere.cs</summary>
+<Code code={source16} lang="csharp" title="Scripts/Meshes/UVSphere.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/Vertex.cs</summary>
+<Code code={source17} lang="csharp" title="Scripts/Meshes/Vertex.cs" />
+</details>
+
+<details>
+<summary>Scripts/Noise.Gradient.cs</summary>
+<Code code={source18} lang="csharp" title="Scripts/Noise.Gradient.cs" />
+</details>
+
+<details>
+<summary>Scripts/Noise.Lattice.cs</summary>
+<Code code={source19} lang="csharp" title="Scripts/Noise.Lattice.cs" />
+</details>
+
+<details>
+<summary>Scripts/Noise.Sample4.cs</summary>
+<Code code={source20} lang="csharp" title="Scripts/Noise.Sample4.cs" />
+</details>
+
+<details>
+<summary>Scripts/Noise.Simplex.cs</summary>
+<Code code={source21} lang="csharp" title="Scripts/Noise.Simplex.cs" />
+</details>
+
+<details>
+<summary>Scripts/Noise.Voronoi.Distance.cs</summary>
+<Code code={source22} lang="csharp" title="Scripts/Noise.Voronoi.Distance.cs" />
+</details>
+
+<details>
+<summary>Scripts/Noise.Voronoi.Function.cs</summary>
+<Code code={source23} lang="csharp" title="Scripts/Noise.Voronoi.Function.cs" />
+</details>
+
+<details>
+<summary>Scripts/Noise.Voronoi.cs</summary>
+<Code code={source24} lang="csharp" title="Scripts/Noise.Voronoi.cs" />
+</details>
+
+<details>
+<summary>Scripts/Noise.cs</summary>
+<Code code={source25} lang="csharp" title="Scripts/Noise.cs" />
+</details>
+
+<details>
+<summary>Scripts/ProceduralSurface.cs</summary>
+<Code code={source26} lang="csharp" title="Scripts/ProceduralSurface.cs" />
+</details>
+
+<details>
+<summary>Scripts/SmallXXHash.cs</summary>
+<Code code={source27} lang="csharp" title="Scripts/SmallXXHash.cs" />
+</details>
+
+<details>
+<summary>Scripts/SpaceTRS.cs</summary>
+<Code code={source28} lang="csharp" title="Scripts/SpaceTRS.cs" />
+</details>
+
+<details>
+<summary>Scripts/SurfaceJob.cs</summary>
+<Code code={source29} lang="csharp" title="Scripts/SurfaceJob.cs" />
+</details>
+
+<details>
+<summary>Shaders/Displacement.shader</summary>
+<Code code={source30} lang="hlsl" title="Shaders/Displacement.shader" />
+</details>
+
+</details>
+
+## 確認してみよう（課題）
+
+### 課題1　傾きの倍率を追う
+
+ノイズのある場所の X の傾きが0.3です。読む座標の X を2倍、高さの Displacement を0.5倍にすると、床の X 方向の傾きはいくつになるでしょうか。回転はありません。
+
+<details>
+<summary>ヒントと解答例</summary>
+座標の倍率2と、高さの倍率0.5を掛けます。`0.3 * 2 * 0.5 = 0.3` です。高さだけ半分にしても、同じ距離で2倍先の模様を読む分が加わります。
+</details>
+
+### 課題2　水平な場所の法線を作る
+
+`dx = 0`、`dz = 0` のとき、法線と接線の XYZ を求めます。両方の長さも確かめてください。
+
+<details>
+<summary>ヒントと解答例</summary>
+法線は `(0, 1, 0)`、接線は `(1, 0, 0)` です。どちらも二乗の合計が1で、長さ1です。平らな格子の元の向きと一致します。
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-pseudorandom-surfaces-02-quiz" questions={[
+  { q: "ノイズを一定の0.4倍にしたとき、微分は？", choices: ["そのまま", "0.4倍", "0へ戻す"], answer: 1, explain: "同じ距離で高さが変わる量も0.4倍です。そのままや0では、面の急さと合いません。" },
+  { q: "二つの変わる値 k と g の積の微分は？", choices: ["k' * g + k * g'", "k' * g'", "k + g"], answer: 0, explain: "両方の変わり方を一つずつ数えます。傾き同士を掛けるだけでは、元の値の影響が消えます。" },
+  { q: "法線の長さをそろえる前の形は？", choices: ["(dx, 0, dz)", "(1, dx, 0)", "(−dx, 1, −dz)"], answer: 2, explain: "上向き成分を1にし、坂と反対へ傾けます。(1, dx, 0) は面に沿う接線です。" },
+  { q: "負の値を絶対値へ折り返すとき、傾きは？", choices: ["すべて正にする", "符号を反転する", "元と同じ"], answer: 1, explain: "元の坂を上下反転するので符号も反転します。傾きの絶対値を取ると下り坂を表せません。" },
+]} />
+
+## まとめ
+
+<Summary>
+- 一点の高さと三方向の傾きを、四頂点ぶん一緒に計算しました。
+- 周波数、変位、ドメインの変換を、連鎖律で傾きにも反映しました。
+- 傾きから法線と接線を直接作り、折り返しの谷を滑らかにしました。
+</Summary>
+
+次は[パーリンノイズの傾き](/unity/pseudorandom-surfaces/03-perlin-derivatives/)へ進み、補間で値をつなぐ場合を調べます。

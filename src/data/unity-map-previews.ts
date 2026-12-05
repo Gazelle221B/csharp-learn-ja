@@ -47,4 +47,8 @@ export const unityMapPreviews: Record<string, { image: string; outcome: string }
   'unity/pseudorandom-noise/05-noise-variants': { image: 'three-octaves', outcome: '広いうねりに細かな凹凸を重ねた平面' },
   'unity/pseudorandom-noise/06-voronoi-noise': { image: 'worley-edges', outcome: '近い二点までの距離の差で浮かび上がる境目' },
   'unity/pseudorandom-noise/07-simplex-noise': { image: 'simplex-sphere', outcome: '四面体の角から寄与を集めて起伏を付けた球' },
+  'unity/pseudorandom-surfaces/01-surface-elevation': { image: 'elevated', outcome: 'ノイズで頂点を持ち上げ、起伏を作った一枚の面' },
+  'unity/pseudorandom-surfaces/02-simplex-derivatives': { image: 'analytic-normals', outcome: 'シンプレックスの値と傾きを一緒に求め、斜面に合う陰影を付けた面' },
+  'unity/pseudorandom-surfaces/03-perlin-derivatives': { image: 'perlin', outcome: 'パーリンの補間と傾きから作った起伏と面の向き' },
+  'unity/pseudorandom-surfaces/04-voronoi-derivatives': { image: 'worley', outcome: '近い点までの距離と傾きで作ったボロノイの起伏' },
 };

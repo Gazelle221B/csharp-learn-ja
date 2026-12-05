@@ -193,6 +193,10 @@ export const knowledgeMap = [
       { id: 'noise-variants', label: '粗い模様と細かい模様を重ねる', term: 'オクターブとタイル貼り', pages: ['unity/pseudorandom-noise/05-noise-variants'] },
       { id: 'voronoi-noise', label: '近い点から模様を作る', term: 'ボロノイノイズと二つの距離', pages: ['unity/pseudorandom-noise/06-voronoi-noise'] },
       { id: 'simplex-noise', label: '三角形の角から起伏を作る', term: '単体格子とカーネル', pages: ['unity/pseudorandom-noise/07-simplex-noise'] },
+      { id: 'surface-elevation', label: 'ノイズで一枚の面を持ち上げる', term: '頂点の高さと差分で求める傾き', pages: ['unity/pseudorandom-surfaces/01-surface-elevation'] },
+      { id: 'simplex-derivatives', label: '角の影響から傾きも求める', term: 'シンプレックスノイズの微分と法線', pages: ['unity/pseudorandom-surfaces/02-simplex-derivatives'] },
+      { id: 'perlin-derivatives', label: '補間の式から傾きを求める', term: '値ノイズとパーリンノイズの微分', pages: ['unity/pseudorandom-surfaces/03-perlin-derivatives'] },
+      { id: 'voronoi-derivatives', label: '近い点までの距離から傾きを求める', term: 'ボロノイノイズの微分と境目', pages: ['unity/pseudorandom-surfaces/04-voronoi-derivatives'] },
     ],
   },
   {

@@ -110,7 +110,8 @@ namespace UnityVerify
                 .Concat(ScreenshotProceduralMeshes.Plan())
                 .Concat(ScreenshotProceduralMeshes.PlanSpheres())
                 .Concat(ScreenshotProceduralMeshes.PlanGeodesicSpheres())
-                .Concat(ScreenshotPseudorandomNoise.Plan());
+                .Concat(ScreenshotPseudorandomNoise.Plan())
+                .Concat(ScreenshotPseudorandomSurfaces.Plan());
             var selectedSeries = Environment.GetEnvironmentVariable("UNITY_LESSON_SHOTS_SERIES");
             if (!string.IsNullOrEmpty(selectedSeries))
                 shots = shots.Where(shot => shot.Path.StartsWith(selectedSeries + "/", StringComparison.Ordinal));
@@ -166,6 +167,7 @@ namespace UnityVerify
                     yield return 0.5;
                     var relativePath = shot.Path.StartsWith("movement/") || shot.Path.StartsWith("object-management/")
                         || shot.Path.StartsWith("procedural-meshes/") || shot.Path.StartsWith("pseudorandom-noise/")
+                        || shot.Path.StartsWith("pseudorandom-surfaces/")
                         ? shot.Path : "basics/" + shot.Path;
                     var file = Path.Combine(output, relativePath);
                     Directory.CreateDirectory(Path.GetDirectoryName(file));

@@ -1,0 +1,369 @@
+---
+title: ボロノイノイズの傾きを求める
+description: 近い点までの距離とその微分を一組で選び、最短距離を滑らかに混ぜる二つの方法を作ります。
+tldr:
+  - "🎯 点までの距離から坂の向きを作れる!"
+  - "💡 距離を選ぶとき傾きも一緒に選ぶ"
+  - "⚠️ 最寄りの点が替わる尾根は尖る"
+sidebar:
+  order: 9
+module:
+  minutes: 100
+  level: 中級
+  objectives:
+    - 距離の微分の向きと大きさを求められる
+    - 一番目と二番目の距離を傾きとともに保存できる
+    - 距離の選び方を丸くつなげられる
+    - 二つの滑らかな最小値の違いを比べられる
+  prerequisites:
+    - 第3回 パーリンノイズの傾きを求める
+references:
+  - title: "Catlike Coding(原文): Voronoi Derivatives"
+    url: https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/voronoi-derivatives/
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import source0 from '../../../../../unity/Assets/PseudorandomSurfaces/04-voronoi-derivatives/Scripts/MathExtensions.cs?raw';
+import source1 from '../../../../../unity/Assets/PseudorandomSurfaces/04-voronoi-derivatives/Scripts/Meshes/CubeSphere.cs?raw';
+import source2 from '../../../../../unity/Assets/PseudorandomSurfaces/04-voronoi-derivatives/Scripts/Meshes/FlatHexagonGrid.cs?raw';
+import source3 from '../../../../../unity/Assets/PseudorandomSurfaces/04-voronoi-derivatives/Scripts/Meshes/GeoIcosphere.cs?raw';
+import source4 from '../../../../../unity/Assets/PseudorandomSurfaces/04-voronoi-derivatives/Scripts/Meshes/GeoOctasphere.cs?raw';
+import source5 from '../../../../../unity/Assets/PseudorandomSurfaces/04-voronoi-derivatives/Scripts/Meshes/IMeshGenerator.cs?raw';
+import source6 from '../../../../../unity/Assets/PseudorandomSurfaces/04-voronoi-derivatives/Scripts/Meshes/IMeshStreams.cs?raw';
+import source7 from '../../../../../unity/Assets/PseudorandomSurfaces/04-voronoi-derivatives/Scripts/Meshes/Icosphere.cs?raw';
+import source8 from '../../../../../unity/Assets/PseudorandomSurfaces/04-voronoi-derivatives/Scripts/Meshes/MeshJob.cs?raw';
+import source9 from '../../../../../unity/Assets/PseudorandomSurfaces/04-voronoi-derivatives/Scripts/Meshes/Octasphere.cs?raw';
+import source10 from '../../../../../unity/Assets/PseudorandomSurfaces/04-voronoi-derivatives/Scripts/Meshes/PointyHexagonGrid.cs?raw';
+import source11 from '../../../../../unity/Assets/PseudorandomSurfaces/04-voronoi-derivatives/Scripts/Meshes/SharedCubeSphere.cs?raw';
+import source12 from '../../../../../unity/Assets/PseudorandomSurfaces/04-voronoi-derivatives/Scripts/Meshes/SharedSquareGrid.cs?raw';
+import source13 from '../../../../../unity/Assets/PseudorandomSurfaces/04-voronoi-derivatives/Scripts/Meshes/SharedTriangleGrid.cs?raw';
+import source14 from '../../../../../unity/Assets/PseudorandomSurfaces/04-voronoi-derivatives/Scripts/Meshes/SingleStream.cs?raw';
+import source15 from '../../../../../unity/Assets/PseudorandomSurfaces/04-voronoi-derivatives/Scripts/Meshes/SquareGrid.cs?raw';
+import source16 from '../../../../../unity/Assets/PseudorandomSurfaces/04-voronoi-derivatives/Scripts/Meshes/UVSphere.cs?raw';
+import source17 from '../../../../../unity/Assets/PseudorandomSurfaces/04-voronoi-derivatives/Scripts/Meshes/Vertex.cs?raw';
+import source18 from '../../../../../unity/Assets/PseudorandomSurfaces/04-voronoi-derivatives/Scripts/Noise.Gradient.cs?raw';
+import source19 from '../../../../../unity/Assets/PseudorandomSurfaces/04-voronoi-derivatives/Scripts/Noise.Lattice.cs?raw';
+import source20 from '../../../../../unity/Assets/PseudorandomSurfaces/04-voronoi-derivatives/Scripts/Noise.Sample4.cs?raw';
+import source21 from '../../../../../unity/Assets/PseudorandomSurfaces/04-voronoi-derivatives/Scripts/Noise.Simplex.cs?raw';
+import source22 from '../../../../../unity/Assets/PseudorandomSurfaces/04-voronoi-derivatives/Scripts/Noise.Voronoi.Distance.cs?raw';
+import source23 from '../../../../../unity/Assets/PseudorandomSurfaces/04-voronoi-derivatives/Scripts/Noise.Voronoi.Function.cs?raw';
+import source24 from '../../../../../unity/Assets/PseudorandomSurfaces/04-voronoi-derivatives/Scripts/Noise.Voronoi.cs?raw';
+import source25 from '../../../../../unity/Assets/PseudorandomSurfaces/04-voronoi-derivatives/Scripts/Noise.cs?raw';
+import source26 from '../../../../../unity/Assets/PseudorandomSurfaces/04-voronoi-derivatives/Scripts/ProceduralSurface.cs?raw';
+import source27 from '../../../../../unity/Assets/PseudorandomSurfaces/04-voronoi-derivatives/Scripts/SmallXXHash.cs?raw';
+import source28 from '../../../../../unity/Assets/PseudorandomSurfaces/04-voronoi-derivatives/Scripts/SpaceTRS.cs?raw';
+import source29 from '../../../../../unity/Assets/PseudorandomSurfaces/04-voronoi-derivatives/Scripts/SurfaceJob.cs?raw';
+import source30 from '../../../../../unity/Assets/PseudorandomSurfaces/04-voronoi-derivatives/Shaders/Displacement.shader?raw';
+
+:::note[出典とライセンス]
+Jasper Flick の「Voronoi Derivatives」をもとに、日本語への翻案、Unity 6 対応、図解と確認問題を加えました。このページも原文と同じ CC BY-NC-SA 4.0 で提供します。[Catlike Coding の原文](https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/voronoi-derivatives/)・[本文の CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードの MIT-0](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+[ボロノイノイズ](/unity/pseudorandom-noise/06-voronoi-noise/)は、マスに置いた点までの距離から作りました。今回は、その距離がどちらへ進むと増えるかを一緒に受け取ります。最寄りの点が替わる所の折れも調べ、尾根を丸くつなぐ方法を加えます。
+
+![一番近い点までの直線距離を高さにした Worley ノイズ。点の周りの谷と、最寄りの点が替わる尾根が見えます。](../../../../assets/unity/pseudorandom-surfaces/04-voronoi-derivatives/worley.png)
+
+## 距離の微分
+
+平面上に点が一つあると考えます。その点に近づくと距離は減り、遠ざかると増えます。距離の増え方を各軸で求めたものが **距離の微分**です。一次元なら、点の左側から右へ進むと−1、右側から右へ進むと+1です。
+
+二次元では、点から調べる場所への差を `(x, z)` とします。距離は `sqrt(x² + z²)` です。X の微分は `x / distance`、Z の微分は `z / distance` になります。二つを並べると、点から外へ向かう長さ1の矢印です。
+
+<Viz id="surface-steps" props={{ kind: 'distance' }} caption="点から外へ進むほど距離が増えます。直線距離とチェビシェフ距離で、増える向きの違いを比べます。" />
+
+例えば点からの差が `(0.3, 0.4)` なら、距離は `sqrt(0.09 + 0.16) = 0.5` です。X の微分は0.6、Z の微分は0.8です。X へ0.001進んだときの距離の増え方は、およそ0.0006です。まっすぐ外へ進む向きが、いちばん距離を増やします。
+
+完成版の探索コードは、逆向きの「調べる場所から点への差」を持っています。そのため、割る前に符号を反転します。同じ例ならコードへ渡す差は `(−0.3, −0.4)` で、微分は `−(−0.3) / 0.5 = 0.6` と `0.8` です。差をどちら向きに取ったかをそろえると、符号を追えます。
+
+<ConceptDiagram diagram={flow('コードへ渡す「調べる場所から点への差」から、Worley の距離と微分を求めます。', [
+  [['点への差', 'X = −0.3、Z = −0.4']],
+  [['距離の二乗', '(−0.3)² + (−0.4)² = 0.25']],
+  [['平方根', '距離 = 0.5']],
+  [['向きを反転して距離で割る', 'dx = 0.6、dz = 0.8']],
+])} />
+
+三次元では Y の差と微分を足します。点からの距離がちょうど0では、外向きが一つに決まりません。今回の完成版では、その点の三つの微分を0として扱います。距離で割る処理から、無効な数が法線へ流れないようにします。
+
+## 最寄りを選ぶとき、傾きも選ぶ
+
+一番近い点の距離が `F1`、二番目が `F2` でした。今回は距離だけを保存せず、値と微分がそろった `Sample4` を二つ持ちます。新しい最小値を見つけたら、古い一番を微分ごと二番へ移し、新しい標本を一番へ入れます。
+
+高さには新しい点、傾きには古い点を使うと、別の斜面の光を当ててしまいます。選ぶ条件は値の大小です。`Sample4.Select` は、その条件で `v`・`dx`・`dy`・`dz` を一緒に切り替えます。
+
+<ConceptDiagram diagram={flow('一番と二番は、距離と同じ点の微分をひとまとまりで持ちます。', [
+  [['探索前', '一番 a、二番 b を保存する']],
+  [['新しい点が一番より近い', '新しい Sample4 の v < a.v']],
+  [['古い一番を二番へ', 'b = a、値と三軸の微分をまとめて移す']],
+  [['新しい点を一番へ', 'a = 新しい Sample4']],
+])} />
+
+Worley の二次元・三次元では、探索中は距離の二乗を比べます。平方根を取る回数を減らすためです。最後に選んだ二つだけ平方根を取り、微分もその距離で割って仕上げます。距離を1で頭打ちにした場所は、値が一定になるので微分を0にします。
+
+`F2 - F1` では、値を引くと同時に微分も引きます。近い二点の距離が同じになる場所では値が0です。その両側では、一番と二番を担当する点が入れ替わります。明るさにも、どの点が選ばれたかが現れます。
+
+![二番目の距離から一番目の距離を引いた面。近い二点が並ぶ境目が低くなり、細い溝としてつながります。](../../../../assets/unity/pseudorandom-surfaces/04-voronoi-derivatives/f2-minus-f1.png)
+
+## チェビシェフ距離の坂
+
+[チェビシェフ距離](/unity/pseudorandom-noise/06-voronoi-noise/)は、軸ごとの差の絶対値のうち、いちばん大きいものです。X が0.3、Z が0.4なら距離は0.4です。X を少し増やしても0.4を超えるまでは値が変わらず、X の微分は0です。Z を増やすと同じだけ増えるので、Z の微分は1です。
+
+<Viz id="noise-space" props={{ kind: 'neighbours' }} caption="マスに置いた候補の点を探す範囲を振り返ります。今回も候補の作り方と探索順は変わりません。" />
+
+三次元でも、いちばん大きな差を持つ一軸だけへ、向きに応じて+1か−1を入れます。残りの軸は0です。差が同じになる折れ目では微分の向きが一つに決まらないので、コードの比較順に従って一つを選びます。この角張りは、チェビシェフ距離の形そのものです。
+
+![チェビシェフ距離から作った面。軸に沿う平らな斜面と、角張った尾根が現れます。](../../../../assets/unity/pseudorandom-surfaces/04-voronoi-derivatives/chebyshev.png)
+
+## 滑らかな最小値
+
+Worley の谷と谷の間は、担当する最寄りの点が突然替わるため、尾根が尖ります。高さへ Smoothstep を一度掛けても、切り替わる距離は場所ごとに違います。そこで最小値を選ぶ操作自体を丸くつなぎます。これを **滑らかな最小値**と呼びます。
+
+一つ目は、近い距離を強く、遠い距離を弱く足す方法です。距離 `d` を `exp(-10 * d)` へ変え、候補すべてについて足します。`exp` は、約2.71828を土台に、入力を増やすほど一定の割合で大きくなる計算です。負の入力では、距離が増すほど小さい重みになります。
+
+例えば距離0.2なら `exp(-2)` で約0.1353、距離0.4なら `exp(-4)` で約0.0183です。近いほうが大きく効きます。合計を `log(sum) / -10` で距離の大きさへ戻します。`log` は `exp` を戻す計算で、`log(exp(x)) = x` です。この方法を **Log-Sum-Exp**、コードでは LSE と呼びます。
+
+<Viz id="surface-steps" props={{ kind: 'smooth-min' }} caption="同じ三点への距離を、最小値、指数の合計、二つずつの丸めで選んだ曲線を比べます。" />
+
+`exp(x)` の微分は元と同じ `exp(x)`、`log(x)` の微分は `1 / x` です。連鎖律で、重みの微分は `-10 * d' * exp(-10 * d)` になります。最後に `log(sum) / -10` を微分すると−10が打ち消し合い、各点の距離の微分を `exp(-10 * d)` の重みで平均した値が残ります。
+
+一点がかなり近ければ、その点の微分が強く効きます。二点が同じくらい近ければ、二つの方向が混ざります。値と微分の両方が、切り替わる地点へ向けて連続的に変わります。
+
+二つ目は、二つの距離の差が小さい所だけ、最小値を少し下げる方法です。丸める幅を `s = 0.25` とし、`h = max(0, 1 - abs(a - b) / s)` を作ります。答えは `min(a, b) - s * h² / 4` です。掛け算で表す **多項式**の方法なので、コードでは Poly と呼びます。
+
+<ConceptDiagram diagram={flow('二つの距離が同じ0.5なら、幅0.25の多項式で、折れた頂上を少し下げます。', [
+  [['二つの距離', 'a = 0.5、b = 0.5、s = 0.25']],
+  [['近さを比べる', 'h = 1 − |0.5 − 0.5| / 0.25 = 1']],
+  [['引く量', 's × h² / 4 = 0.0625']],
+  [['滑らかな最小値', '0.5 − 0.0625 = 0.4375']],
+])} />
+
+二つの差が0.25以上なら `h` は0で、普通の最小値になります。近い所だけ丸く混ざります。候補が三つ以上なら、保存した結果と次の距離を順に混ぜます。混ぜる順によって小さな違いが出るので、完成版は原文の候補を訪ねる順を保ちます。
+
+引く量 `s * h² / 4` の微分は `s * h * h' / 2` です。`h'` は、`a - b` が正か負かで符号を替えた `-(a' - b') / s` です。一定の幅 `s` は打ち消し合います。この引く量の微分も、選ばれた距離の微分から引きます。値だけ丸くして傾きを元のままにすると、尾根に尖った明暗が残ります。
+
+どちらの方法も、最後に範囲をそろえ、`v²(3 - 2v)` を使います。これで谷底と上端の傾きが0へ落ち着きます。範囲外の場所は、完成版の式に合わせて値と微分を0にします。滑らかな二種類は、最短距離 F1 の代わりとして使います。
+
+![多項式で最小値を丸めた Worley ノイズ。元の尖った尾根が、幅を持った丸い起伏へ替わっています。](../../../../assets/unity/pseudorandom-surfaces/04-voronoi-derivatives/smooth-worley.png)
+
+:::caution[滑らかにしても同じ高さではない]
+LSE と多項式は、近い候補を混ぜて最小値より少し低い値を作ります。元の F1 とぴったり同じ高さにはなりません。種・周波数・変位を固定し、尾根の高さと丸さの両方を比べます。
+:::
+
+## Unity で比べる
+
+1. 今回の `ProceduralSurface` を付け、**Universal Render Pipeline/Lit** の Material を設定します。Dimensions 2、Frequency 4、Octaves 1にし、Recalculate Normals と Recalculate Tangents を無効にして、Unity の再生ボタンを押します。
+2. Voronoi Worley F1、F2、F2 Minus F1 を順に選び、谷と尾根の位置を比べます。
+3. Voronoi Chebyshev F1 に替え、直線的な斜面を見ます。Dimensions 3にしてドメインを回すと、三次元模様の別の切り口になります。
+4. Voronoi Worley Smooth Exp と Smooth Poly を切り替えます。Exp が LSE の方法です。設定をそろえ、尖った F1 と丸い二種類の尾根を比べます。
+
+:::note[Unity 6 での変更]
+前回までの `Mesh.MeshData` と URP 17.6.0 の描画を、回専用にコピーしています。マスの候補、ハッシュ、F1・F2 の比較、LSE の係数10、多項式の幅0.25、最後の Smoothstep は原文と同じです。
+
+原文ページの三次元 SmoothWorley の表示コードには、Z の微分に Y の差を使う箇所があります。完成版では `dz = -z / distance` とし、Z の差を使います。Z だけ動かした小さな差分と一致するためです。点と同じ場所では外向きが決まらないため、距離0の微分を0にして無効な数を避けます。
+
+Unity 6000.6 同梱の Job System、Burst 2.0.0、Collections 6.6.0、Mathematics 1.4.0 を使います。ドメインの変換と微分の変換も、前回と同じ組み合わせです。プロジェクトは Input System 1.20.1 の設定で、今回の観察には Inspector の値を使います。
+:::
+
+## 完成版コード
+
+`VoronoiData` が保存する二つの標本は、普通の最短距離では一番と二番です。滑らかな種類では、指数の合計と多項式の途中の値として使います。以下のファイルが、この回の完成版です。
+
+<details>
+<summary>この回の完成版ファイルをすべて見る</summary>
+
+<details>
+<summary>Scripts/MathExtensions.cs</summary>
+<Code code={source0} lang="csharp" title="Scripts/MathExtensions.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/CubeSphere.cs</summary>
+<Code code={source1} lang="csharp" title="Scripts/Meshes/CubeSphere.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/FlatHexagonGrid.cs</summary>
+<Code code={source2} lang="csharp" title="Scripts/Meshes/FlatHexagonGrid.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/GeoIcosphere.cs</summary>
+<Code code={source3} lang="csharp" title="Scripts/Meshes/GeoIcosphere.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/GeoOctasphere.cs</summary>
+<Code code={source4} lang="csharp" title="Scripts/Meshes/GeoOctasphere.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/IMeshGenerator.cs</summary>
+<Code code={source5} lang="csharp" title="Scripts/Meshes/IMeshGenerator.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/IMeshStreams.cs</summary>
+<Code code={source6} lang="csharp" title="Scripts/Meshes/IMeshStreams.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/Icosphere.cs</summary>
+<Code code={source7} lang="csharp" title="Scripts/Meshes/Icosphere.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/MeshJob.cs</summary>
+<Code code={source8} lang="csharp" title="Scripts/Meshes/MeshJob.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/Octasphere.cs</summary>
+<Code code={source9} lang="csharp" title="Scripts/Meshes/Octasphere.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/PointyHexagonGrid.cs</summary>
+<Code code={source10} lang="csharp" title="Scripts/Meshes/PointyHexagonGrid.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/SharedCubeSphere.cs</summary>
+<Code code={source11} lang="csharp" title="Scripts/Meshes/SharedCubeSphere.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/SharedSquareGrid.cs</summary>
+<Code code={source12} lang="csharp" title="Scripts/Meshes/SharedSquareGrid.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/SharedTriangleGrid.cs</summary>
+<Code code={source13} lang="csharp" title="Scripts/Meshes/SharedTriangleGrid.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/SingleStream.cs</summary>
+<Code code={source14} lang="csharp" title="Scripts/Meshes/SingleStream.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/SquareGrid.cs</summary>
+<Code code={source15} lang="csharp" title="Scripts/Meshes/SquareGrid.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/UVSphere.cs</summary>
+<Code code={source16} lang="csharp" title="Scripts/Meshes/UVSphere.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/Vertex.cs</summary>
+<Code code={source17} lang="csharp" title="Scripts/Meshes/Vertex.cs" />
+</details>
+
+<details>
+<summary>Scripts/Noise.Gradient.cs</summary>
+<Code code={source18} lang="csharp" title="Scripts/Noise.Gradient.cs" />
+</details>
+
+<details>
+<summary>Scripts/Noise.Lattice.cs</summary>
+<Code code={source19} lang="csharp" title="Scripts/Noise.Lattice.cs" />
+</details>
+
+<details>
+<summary>Scripts/Noise.Sample4.cs</summary>
+<Code code={source20} lang="csharp" title="Scripts/Noise.Sample4.cs" />
+</details>
+
+<details>
+<summary>Scripts/Noise.Simplex.cs</summary>
+<Code code={source21} lang="csharp" title="Scripts/Noise.Simplex.cs" />
+</details>
+
+<details>
+<summary>Scripts/Noise.Voronoi.Distance.cs</summary>
+<Code code={source22} lang="csharp" title="Scripts/Noise.Voronoi.Distance.cs" />
+</details>
+
+<details>
+<summary>Scripts/Noise.Voronoi.Function.cs</summary>
+<Code code={source23} lang="csharp" title="Scripts/Noise.Voronoi.Function.cs" />
+</details>
+
+<details>
+<summary>Scripts/Noise.Voronoi.cs</summary>
+<Code code={source24} lang="csharp" title="Scripts/Noise.Voronoi.cs" />
+</details>
+
+<details>
+<summary>Scripts/Noise.cs</summary>
+<Code code={source25} lang="csharp" title="Scripts/Noise.cs" />
+</details>
+
+<details>
+<summary>Scripts/ProceduralSurface.cs</summary>
+<Code code={source26} lang="csharp" title="Scripts/ProceduralSurface.cs" />
+</details>
+
+<details>
+<summary>Scripts/SmallXXHash.cs</summary>
+<Code code={source27} lang="csharp" title="Scripts/SmallXXHash.cs" />
+</details>
+
+<details>
+<summary>Scripts/SpaceTRS.cs</summary>
+<Code code={source28} lang="csharp" title="Scripts/SpaceTRS.cs" />
+</details>
+
+<details>
+<summary>Scripts/SurfaceJob.cs</summary>
+<Code code={source29} lang="csharp" title="Scripts/SurfaceJob.cs" />
+</details>
+
+<details>
+<summary>Shaders/Displacement.shader</summary>
+<Code code={source30} lang="hlsl" title="Shaders/Displacement.shader" />
+</details>
+
+</details>
+
+## 確認してみよう（課題）
+
+### 課題1　二つの距離の傾きを比べる
+
+点から調べる場所への差が `(0.3, 0.4)` です。Worley とチェビシェフで、距離と X・Z の微分を求めます。
+
+<details>
+<summary>ヒントと解答例</summary>
+Worley は距離0.5、微分は X が0.6、Z が0.8です。チェビシェフは距離0.4、微分は X が0、Z が1です。どちらも点から外へ進む方向を正にします。
+</details>
+
+### 課題2　丸める範囲を確かめる
+
+多項式の幅が0.25のとき、距離 `a = 0.2` と `b = 0.6` を混ぜます。普通の最小値からどれだけ下がるでしょうか。
+
+<details>
+<summary>ヒントと解答例</summary>
+差は0.4で、幅0.25より大きくなります。`1 - 0.4 / 0.25` は負なので、h は0です。引く量も0で、答えは最小値と同じ0.2です。
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-pseudorandom-surfaces-04-quiz" questions={[
+  { q: "F1 に新しい点の距離を選ぶとき、微分は？", choices: ["前の点のまま", "いつも0", "新しい点のものを選ぶ"], answer: 2, explain: "距離と同じ点への向きが必要です。古い微分や0では、その距離の坂を表せません。" },
+  { q: "点からの差が (0.3, 0.4) の Worley 距離は？", choices: ["0.5", "0.4", "0.7"], answer: 0, explain: "二乗の和0.25の平方根で0.5です。0.4はチェビシェフ、0.7は絶対値の和です。" },
+  { q: "同じ差のチェビシェフ距離で、X の微分は？", choices: ["1", "0", "0.6"], answer: 1, explain: "Z の差0.4が大きいため、X を少し動かしても値は変わりません。0.6は直線距離の X の微分です。" },
+  { q: "多項式で二つの距離の差が幅 s 以上なら？", choices: ["必ず0になる", "大きい方を選ぶ", "普通の最小値になる"], answer: 2, explain: "h が0になり、引く量も0です。大きい方へ切り替えたり、距離を消したりはしません。" },
+]} />
+
+## まとめ
+
+<Summary>
+- 最寄りの点の距離と、その点に対応する微分を一緒に選びました。
+- 直線距離とチェビシェフ距離で、坂の向きの違いを比べました。
+- 指数の合計と多項式の二つの方法で、最小値を滑らかにつなぎました。
+</Summary>
+
+[シリーズの概要](/unity/pseudorandom-surfaces/)で、ここまでの4回の完成写真と読む順番を振り返れます。

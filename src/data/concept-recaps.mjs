@@ -772,7 +772,7 @@ export const conceptRecaps = {
   nameof: {
     recap: "nameof(変数名) と書くと、その名前を文字列で取り出せます。入力の間違いを知らせるときなどに使えます。",
     example: "int count = 3;\nConsole.WriteLine(nameof(count));",
-    heading: { course: "問題" },
+    heading: { course: "問題", unity: "設定の名前をエラーに出す" },
   },
   "file-io": {
     recap: "File で文字を保存し、行ごとに読めます。CSV はカンマで列を分け、StreamWriter で一行ずつ書けます。",
@@ -1498,5 +1498,45 @@ export const conceptRecaps = {
   "unity-simplex-grid": {
     recap: "斜めにずらした座標でマスを選び、どの軸の小数部分が大きいかで角を選びます。選んだ角を元の座標へ戻して距離を測ります。",
     heading: { unity: "三角形の三つの角を選ぶ" },
+  },
+  "unity-surface-displacement": {
+    recap: "各頂点の座標でノイズを読みます。値に変位の倍率を掛け、頂点の高さに使います。",
+    heading: { unity: "高さを動かす変位" },
+  },
+  "unity-noise-derivative": {
+    recap: "微分は、その点で横に少し進んだときの高さの変わり方です。高さと各軸の傾きを一組で返します。",
+    heading: { unity: "値と微分を一組にする" },
+  },
+  "unity-noise-product-rule": {
+    recap: "二つの数を掛けた結果の傾きは、前の傾きと後ろの値の積、前の値と後ろの傾きの積を足して求めます。",
+    heading: { unity: "一つの角の重みを微分する" },
+  },
+  "unity-noise-chain-rule": {
+    recap: "座標を2倍してから模様を読むと、同じ一歩で模様の中を2倍進みます。傾きにもその倍率を掛けます。",
+    heading: { unity: "倍率を追う連鎖律" },
+  },
+  "unity-analytic-normal": {
+    recap: "X と Z の傾きに負号を付け、間に上向きの1を入れます。長さを1にそろえると、面に垂直な矢印ができます。",
+    heading: { unity: "傾きから解析的な法線を作る" },
+  },
+  "unity-smooth-turbulence": {
+    recap: "絶対値で折り返した谷を三次式に通します。元の値が0に近づくほど傾きが小さくなり、谷底が丸くなります。",
+    heading: { unity: "滑らかなタービュランス" },
+  },
+  "unity-interpolation-derivative": {
+    recap: "二つの値を混ぜるときは、値そのものの変化と、混ぜる割合の変化を別々に求めて足します。",
+    heading: { unity: "補間の微分" },
+  },
+  "unity-distance-derivative": {
+    recap: "直線距離では、置いた点から調べる点への差を距離で割ります。各成分は、その方向へ進んだときの距離の傾きです。",
+    heading: { unity: "距離の微分" },
+  },
+  "unity-smooth-minimum": {
+    recap: "近い候補の値と傾きを混ぜます。いちばん近い点が替わる場所でも、傾きが急に反対向きになるのを防げます。",
+    heading: { unity: "滑らかな最小値" },
+  },
+  "unity-log-sum-exp": {
+    recap: "近い点ほど大きな重みになるよう、距離を指数へ変えます。重みを足してから対数を取り、距離の大きさへ戻します。",
+    heading: { unity: "滑らかな最小値" },
   },
 };

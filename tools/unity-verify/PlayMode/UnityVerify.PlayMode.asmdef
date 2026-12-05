@@ -7,6 +7,7 @@
     "CSharpLearn.Movement",
     "CSharpLearn.ObjectManagement",
     "CSharpLearn.ProceduralMeshes", "CSharpLearn.PseudorandomNoise",
+    "CSharpLearn.PseudorandomSurfaces",
     "Unity.Collections",
     "Unity.Mathematics",
     "Unity.InputSystem",
