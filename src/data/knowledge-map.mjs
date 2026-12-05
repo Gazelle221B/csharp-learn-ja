@@ -172,6 +172,10 @@ export const knowledgeMap = [
       { id: 'more-game-state', label: 'ゲームの状態をもっと保存する', term: '乱数・レベル状態・固定刻み', pages: ['unity/object-management/06-more-game-state'] },
       { id: 'configuring-shapes', label: '形ごとに動きと色を設定する', term: '一括更新・生成設定・PropertyDrawer', pages: ['unity/object-management/07-configuring-shapes'] },
       { id: 'more-factories', label: '複数の工場と複合シェイプ', term: '複数色の形と工場番号の保存', pages: ['unity/object-management/08-more-factories'] },
+      { id: 'shape-behavior', label: '形の振る舞いを組み合わせる', term: '振る舞いの使い回し・年齢と往復', pages: ['unity/object-management/09-shape-behavior'] },
+      { id: 'satellites', label: '形のまわりを回る衛星を作る', term: '衛星の軌道・親子関係の復元', pages: ['unity/object-management/10-satellites'] },
+      { id: 'lifecycle', label: '形が育って消えるまでを作る', term: '成長と縮小・更新後の回収', pages: ['unity/object-management/11-lifecycle'] },
+      { id: 'more-complex-levels', label: '自動で形が出入りするレベルを作る', term: '自動生成・出入りの回収・仕掛けの登録', pages: ['unity/object-management/12-more-complex-levels'] },
     ],
   },
   {

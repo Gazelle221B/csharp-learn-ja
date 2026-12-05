@@ -1,0 +1,34 @@
+using UnityEngine;
+namespace CSharpLearn.ObjectManagement.Lesson09
+{
+    public sealed class OscillationShapeBehavior : ShapeBehavior
+    {
+        public Vector3 Offset { get; set; }
+        public float Frequency { get; set; }
+        private float previousOscillation;
+        public override ShapeBehaviorType BehaviorType => ShapeBehaviorType.Oscillation;
+        public override void GameUpdate(Shape shape, float deltaTime)
+        {
+            float oscillation = Mathf.Sin(2f * Mathf.PI * Frequency * shape.Age);
+            shape.transform.localPosition += (oscillation - previousOscillation) * Offset;
+            previousOscillation = oscillation;
+        }
+        public override void Save(GameDataWriter writer)
+        {
+            writer.Write(Offset);
+            writer.Write(Frequency);
+            writer.Write(previousOscillation);
+        }
+        public override void Load(GameDataReader reader)
+        {
+            Offset = reader.ReadVector3();
+            Frequency = reader.ReadFloat();
+            previousOscillation = reader.ReadFloat();
+        }
+        public override void Recycle()
+        {
+            previousOscillation = 0f;
+            ShapeBehaviorPool<OscillationShapeBehavior>.Reclaim(this);
+        }
+    }
+}
