@@ -1,0 +1,233 @@
+---
+title: 球面の最短経路に沿って点を置く
+description: 八面体球の点を角度で並べ、球の表面に沿った回転で点の偏りを減らします。
+tldr:
+  - "🎯 球の表面に沿って点を並べられる!"
+  - "💡 辺を角度で分け、辺どうしの間も回す"
+  - "⚠️ 上半分では横に進む割合が変わる"
+sidebar:
+  order: 12
+module:
+  minutes: 75
+  level: 中級
+  objectives:
+    - 子午線に沿って点を等しい角度で置ける
+    - 外積と内積から回す軸と角度を求められる
+    - 三角形の接続を保ちながら球の頂点分布を変えられる
+  prerequisites:
+    - このシリーズの前の回
+references:
+  - title: "Catlike Coding(原文): Geodesic Octasphere"
+    url: https://catlikecoding.com/unity/tutorials/procedural-meshes/geodesic-octasphere/
+  - title: "Unity 6000.6: Mesh.MeshData"
+    url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/Mesh.MeshData.html
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import MeshPlates from '../../../../components/MeshPlates.astro';
+import { geodesicMeridianSteps, geodesicInterpolationSteps, geodesicBasisSteps } from '../../../../viz/unity/geodesic-lesson-steps';
+import { geodesicComparisonPlates, geodesicRowPlates } from '../../../../viz/unity/geodesic-plates';
+import source0 from '../../../../../unity/Assets/ProceduralMeshes/09-geodesic-octasphere/Scripts/GeoOctasphere.cs?raw';
+import source1 from '../../../../../unity/Assets/ProceduralMeshes/09-geodesic-octasphere/Scripts/ProceduralMesh.cs?raw';
+import source2 from '../../../../../unity/Assets/ProceduralMeshes/09-geodesic-octasphere/Scripts/IMeshGenerator.cs?raw';
+import source3 from '../../../../../unity/Assets/ProceduralMeshes/09-geodesic-octasphere/Scripts/IMeshStreams.cs?raw';
+import source4 from '../../../../../unity/Assets/ProceduralMeshes/09-geodesic-octasphere/Scripts/MeshJob.cs?raw';
+import source5 from '../../../../../unity/Assets/ProceduralMeshes/09-geodesic-octasphere/Scripts/SingleStream.cs?raw';
+import source6 from '../../../../../unity/Assets/ProceduralMeshes/09-geodesic-octasphere/Scripts/Vertex.cs?raw';
+
+:::note[出典とライセンス]
+このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Geodesic Octasphere](https://catlikecoding.com/unity/tutorials/procedural-meshes/geodesic-octasphere/)」をもとに、日本語で構成した Unity 6 向けの教材です。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点は日本語への翻案、Unity 6 対応、図解・確認問題の追加です。このページも CC BY-NC-SA 4.0 で提供します。
+:::
+
+[前の回](../08-octasphere/)では、八面体の面に置いた点を中心から押し出し、球にしました。出来上がった三角形を見ると、元の八面体の角付近に小さいものが集まります。今回は点を置く場所だけを替えます。球の表面に沿って等しい角度を進み、集まり方を和らげます。
+
+![八面体の面を等分して球へ移した頂点分布。元の角の近くと面の中央で、三角形の大きさに差があります。](../../../../assets/unity/procedural-meshes/09-geodesic-octasphere/normalized-distribution.png)
+
+## 子午線を等しい角度で分ける
+
+**子午線**（meridian）は、南極から北極まで球の表面を縦にたどる線です。地球儀の経度を表す線を思い浮かべてください。八面体には、赤道の四つの角を通る子午線があります。まずその線上の点を、[UV 球](../05-uv-sphere/)と同じ `sincos` で置きます。
+
+解像度を r とすると、南極から北極までは 2r 区間です。一段の角度は π / (2r) です。例えば r = 4 なら、一段進むたびに 22.5 度回ります。高さを等間隔にする方法とは異なり、球の表面に沿った移動量がそろいます。
+
+前の回と同じく、継ぎ目の列を最初の仕事で作ります。段の番号を v とすると、角度に `PI + PI * v / (2 * Resolution)` を使います。`sincos` の cosine を Y に、sine を Z に入れます。これで南極の下向きから、Z が負の赤道を通って北極まで進めます。
+
+この列では画像の V も段数から求められます。`v / (2f * Resolution)` なら南極が 0、赤道が 0.5、北極が 1 です。すでに半径 1 の位置を作っているので、位置と法線を同じ値にします。
+
+<Viz id="mesh-steps" props={{ diagram: geodesicMeridianSteps }} caption="面の辺を等分して押し出した点と、角度を等分した点を比較します。段を進め、同じ子午線に並ぶ番号を追ってください。" />
+
+次は普通の列の下端です。南極から右の赤道の角へ向かう角度を、列番号 u で決めます。横方向の sine は、右の角の向きに掛けます。四つのひし形で同じ計算を使えます。上側も同じように、赤道から北極へ進む角度を段数で決めます。
+
+ここで一度、r = 4 の球を考えます。南極から二段目は 45 度進んだ所です。Y は約 −0.707、赤道の角へ向かう横の長さは約 0.707 になります。中心からの距離を計算すると、二つの二乗の和が約 1 になることを確かめられます。
+
+## 左右の子午線の間を埋める
+
+ひし形の中の列番号 u と段番号 v を足し、`h = u + v` とします。ここで u は列を一つ進めた後の 1〜r です。ひし形を開いた図では、同じ h の点が横に並びます。左右の子午線で h 段目の点を求め、その間に今の頂点を置きます。
+
+最初は、右の点 `pRight` と左の点 `pLeft` を `lerp` で結んでみます。南半分では、その横一列の区間数が h です。右から v 区間進むため、割合は `v / h` になります。r = 4、u = 1、v = 2 なら h = 3、割合は 2/3 です。
+
+北半分は北極へ向かって列が短くなります。区間数は `2r − h`、右から進む区間数は `r − u` です。割合を `(r - u) / (2f * r - h)` に切り替えます。南北の境界は前の回と同じ `v <= r - u` です。
+
+<MeshPlates id="rhombus-rows" plates={geodesicRowPlates} caption="ひし形の中の同じ高さの列を追い、南半分と北半分で横に進む割合がどう変わるか確かめます。" />
+
+左右の間を直線で結んだ点は球の内側に入ります。そこで再び正規化して半径 1 へ戻します。この段階でも子午線沿いの間隔は改善します。赤道付近の横方向には、直線を球へ移したときの偏りが残ります。次は横方向にも角度を使います。
+
+## 球の上を最短で結ぶ
+
+**測地線**（geodesic line）は、表面から離れずに二点を最短で結ぶ道です。球では、二点と球の中心を通る平面で球を切ったときの円周に沿います。球の中心から右の点へ伸ばした矢印を、左の点へ真っすぐ回すと、この道をたどれます。
+
+円周の短い側を一定の割合で進めば、途中の点も半径 1 を保ちます。右から左までの角度が 60 度なら、割合 1/3 の点は右から 20 度進んだ場所です。この移動を、ひし形の各横一列に使います。
+
+<Viz id="mesh-steps" props={{ diagram: geodesicInterpolationSteps }} caption="左右の辺の点を選び、直線から球へ押し出す方法と、中心の周りを回す方法の違いを段階ごとに見ます。" />
+
+## 軸と角度から回転を作る
+
+回す向きを決めるには、回転の中心を貫く軸が必要です。観覧車なら車輪に垂直な棒が軸です。今回は左右の点と中心で作る平面に、まっすぐ立つ矢印を使います。この矢印を、[三角形の法線](../01-creating-a-mesh/)と同じ外積 `cross(pRight, pLeft)` で求めます。
+
+外積が返す矢印の長さは、二点の開き方によって変わります。`normalize` で長さを 1 にそろえて、回す向きだけを残します。右、左の順を入れ替えると、軸が反対を向きます。点を回す順番とセットで覚えましょう。
+
+次は回す角度です。長さ 1 の二本の矢印の内積 `dot` は、同じ向きなら 1、直角なら 0、反対向きなら −1 です。`acos` を使うと、その値を角度に戻せます。戻る単位はラジアンなので、そのまま Mathematics の回転へ渡せます。
+
+[Basics のたるみ](../../basics/07-organic-variety/#たるみの軸)で使った**軸と角度による回転**を思い出しましょう。「どの棒の周りを、どれだけ回すか」を一組にした指定です。`quaternion.AxisAngle(axis, angle)` がその指定から回転の値を作ります。これを `mul` で `pRight` に適用します。
+
+今回は内積から角度を求める `acos` を組み合わせます。その角度に先ほど求めた横方向の割合を掛けます。回転を指定する方法は同じまま、左右の点に応じて角度を決められます。
+
+```csharp
+float3 axis = normalize(cross(pRight, pLeft));
+float angle = acos(clamp(dot(pRight, pLeft), -1f, 1f)) * fraction;
+float3 position = mul(quaternion.AxisAngle(axis, angle), pRight);
+```
+
+ここで `fraction` は南半分の `v / h`、または北半分の `(r - u) / (2f * r - h)` です。回した位置を頂点と法線へ書きます。`quaternion` は小文字で始まる Mathematics の型です。`using quaternion = Unity.Mathematics.quaternion;` と書いて、この型を明示します。
+
+![測地線に沿って点を置いた八面体球。元の角へ集まっていた三角形の幅が改善し、球全体へ並びます。](../../../../assets/unity/procedural-meshes/09-geodesic-octasphere/geodesic-distribution.png)
+
+## 接続と模様を保って比較する
+
+頂点を作る順番と三角形の番号は、第8回を引き継ぎます。頂点数は `4r² + 2r + 7`、三角形数は `8r²` です。点の位置を動かしても、隣同士を結ぶ関係は同じです。画面写真と図で、外から見て時計回りになる三つの番号を確かめます。
+
+長方形の画像を巻く継ぎ目と、極で分けた点も残します。普通の頂点では、移動後の位置から `atan2` と `asin` で UV を取り直します。法線は中心から頂点へ向かい、接線は同じ高さで画像の U が増える向きを向きます。極ではひし形ごとの接線を使います。
+
+<Viz id="mesh-steps" props={{ diagram: geodesicBasisSteps }} caption="頂点番号を順につないで表の向きを確かめ、同じ位置を持つ継ぎ目の UV、外向きの法線、画像の横方向の接線を見ます。" />
+
+<MeshPlates id="meridian-positions" plates={geodesicComparisonPlates} caption="点を等分する二通りの方法を比べ、回転した位置から法線と模様を求める流れを振り返ります。" />
+
+![球へ巻いた緯度経度の方眼。球の上で点を移した後も、赤道と縦の模様が対応しています。](../../../../assets/unity/procedural-meshes/09-geodesic-octasphere/uv-checker.png)
+
+この回の `ProceduralMesh` を空の GameObject に付け、URP/Lit の材質を設定します。[第5回の画像の設定](../05-uv-sphere/#球に貼る画像を切り替える)と同じく、方眼や緯度経度の画像を Base Map に入れます。凹凸も比べるときは、Texture Type を Normal map にした画像を Normal Map に入れます。画像の継ぎ目では Wrap Mode を Repeat にします。
+
+Resolution を 4、12 と変えて、頂点の集まり方を観察します。前の回の球も隣に置くときは、それぞれの回のスクリプトを使います。どちらも同じ解像度、同じカメラの向きで比べます。
+
+![継ぎ目にある頂点の印と、外へ伸びる法線、横へ伸びる接線。両側の UV は異なり、球の表面の位置は一致します。](../../../../assets/unity/procedural-meshes/09-geodesic-octasphere/seam-basis.png)
+
+極の付近だけでなく、赤道と面の中央も見ましょう。測地線による配置でも、すべての三角形が同じ大きさになるわけではありません。赤道近くの横一列は縦に伸びる傾向があります。模様のマスの大きさと、メッシュの三角形の大きさも別々に観察します。
+
+:::note[Unity 6 での変更]
+
+原文の子午線、横方向の割合、外積・内積と回転による配置を使います。丸め誤差で `acos` の入力が範囲を越えないよう、内積を `clamp` で −1〜1 に収めます。計算で一時的に 1 をわずかに越えても、角度を求められるようにするためです。
+
+丸め誤差で UV を求める `asin` の入力が範囲を越えないよう、回転後の Y も `clamp` で −1〜1 に収めます。
+
+書き込みは Unity 6000.6 の `Mesh.MeshData`、`Mesh.AllocateWritableMeshData`、`Mesh.ApplyAndDisposeWritableMeshData` です。`SetVertexBufferParams` と `SetIndexBufferParams` で領域を用意し、`SubMeshDescriptor` と `MeshUpdateFlags` で三角形の範囲と境界を渡します。
+
+模様と光には URP 17.6.0 の Lit 材質を使います。Job System は Unity 6000.6 同梱、Burst 2.0.0、Collections 6.6.0、Mathematics 1.4.0 です。頂点を動かす入力は要らず、Resolution は Inspector で変えます。
+
+:::
+
+## 完成版コード
+
+この回のフォルダーだけで完成版を持ちます。`GeoOctasphere.cs` が点を測地線上へ置き、`SingleStream.cs` が位置・法線・接線・UV をメッシュへ書き込みます。
+
+<details>
+<summary>GeoOctasphere.cs</summary>
+
+<Code code={source0} lang="csharp" title="Assets/ProceduralMeshes/09-geodesic-octasphere/Scripts/GeoOctasphere.cs" />
+
+</details>
+
+<details>
+<summary>ProceduralMesh.cs</summary>
+
+<Code code={source1} lang="csharp" title="Assets/ProceduralMeshes/09-geodesic-octasphere/Scripts/ProceduralMesh.cs" />
+
+</details>
+
+<details>
+<summary>IMeshGenerator.cs</summary>
+
+<Code code={source2} lang="csharp" title="Assets/ProceduralMeshes/09-geodesic-octasphere/Scripts/IMeshGenerator.cs" />
+
+</details>
+
+<details>
+<summary>IMeshStreams.cs</summary>
+
+<Code code={source3} lang="csharp" title="Assets/ProceduralMeshes/09-geodesic-octasphere/Scripts/IMeshStreams.cs" />
+
+</details>
+
+<details>
+<summary>MeshJob.cs</summary>
+
+<Code code={source4} lang="csharp" title="Assets/ProceduralMeshes/09-geodesic-octasphere/Scripts/MeshJob.cs" />
+
+</details>
+
+<details>
+<summary>SingleStream.cs</summary>
+
+<Code code={source5} lang="csharp" title="Assets/ProceduralMeshes/09-geodesic-octasphere/Scripts/SingleStream.cs" />
+
+</details>
+
+<details>
+<summary>Vertex.cs</summary>
+
+<Code code={source6} lang="csharp" title="Assets/ProceduralMeshes/09-geodesic-octasphere/Scripts/Vertex.cs" />
+
+</details>
+
+## 確認してみよう（課題）
+
+### 課題 1　同じ角度になる位置を予想する
+
+解像度 4 の子午線で、南極から二段目の Y を予想します。図解の段を進め、半径と角度を確かめます。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+南極から赤道まで四区間です。二段目は 45 度進むので、Y は約 −0.707 です。高さは南極と赤道の中間の −0.5 にはなりません。
+
+</details>
+
+### 課題 2　北半分の割合を求める
+
+r = 4、u = 2、v = 3 の点について、横方向の割合を計算します。南半分の式をそのまま使った値と比べます。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+h = 5 で北半分です。割合は (4 − 2) / (8 − 5) = 2/3 です。南半分の式なら 3/5 となり、隣の点とそろう並びを作れません。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-procedural-meshes-09-quiz" questions={[
+  { q: "球の子午線で等しく分けるものは何ですか。", choices: ["頂点番号の桁数", "球の中心から見た角度", "Y 座標の差"], answer: 1, explain: "角度を等分すると球の表面に沿う間隔がそろいます。Y の差を等分すると極付近の間隔が変わり、番号の桁数は位置と関係しません。" },
+  { q: "右の点を左へ回す軸はどのように求めますか。", choices: ["二点の位置を足す", "二点の UV を引く", "右と左の位置の外積を正規化する"], answer: 2, explain: "外積は二本の矢印が作る平面に垂直な向きを返します。和は平面の中を向き、UV の差は球を回す軸を表しません。" },
+  { q: "長さ 1 の二本の矢印の内積から角度を得るものはどれですか。", choices: ["acos", "sincos", "頂点数"], answer: 0, explain: "acos は cosine の値を角度へ戻します。sincos は角度から値を求め、頂点数では二本の向きを求められません。" },
+  { q: "今回、三角形の数は前の回からどう変わりますか。", choices: ["二倍になる", "8r² 枚を保つ", "解像度に関係なく八枚になる"], answer: 1, explain: "位置の置き方を替えても同じ番号でつなぎます。頂点を追加して二倍にする処理はなく、八枚になるのは解像度 1 のときです。" },
+]} />
+
+## まとめ
+
+<Summary>
+
+- 子午線を等しい角度で分け、左右の辺の点を求めます。
+- 外積で軸、内積と acos で角度を求め、球の表面に沿って回します。
+- 三角形の番号と模様の継ぎ目を保ち、位置と UV を取り直します。
+- 点の集まり方は、極・赤道・面の中央で比較します。
+
+</Summary>
+
+次の [正二十面体から球を作る](../10-icosphere/) では、出発点の面を二十枚に増やし、同じ回転の考え方でシリーズ最後の球を作ります。

@@ -1,0 +1,264 @@
+---
+title: 正二十面体から球を作る
+description: 二十枚の三角形を五本の帯として分け、頂点を共用する球と測地線版を作ってシリーズを締めくくります。
+tldr:
+  - "🎯 二十枚の面から頂点を共用する球を作れる!"
+  - "💡 四枚の面を一組にして五本の帯で包む"
+  - "⚠️ 位置だけのメッシュに合う材質を使う"
+sidebar:
+  order: 13
+module:
+  minutes: 90
+  level: 中級
+  objectives:
+    - 正二十面体の十二個の角を球上に配置できる
+    - 四枚ずつの面を帯として分け、隣の帯とつなげられる
+    - 正規化する球と測地線で点を置く球を比較できる
+  prerequisites:
+    - このシリーズの前の回
+references:
+  - title: "Catlike Coding(原文): Icosphere"
+    url: https://catlikecoding.com/unity/tutorials/procedural-meshes/icosphere/
+  - title: "Unity 6000.6: Mesh.MeshData"
+    url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/Mesh.MeshData.html
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import MeshPlates from '../../../../components/MeshPlates.astro';
+import { icosahedronStripSteps, icosphereSubdivisionSteps, geodesicIcosphereSteps } from '../../../../viz/unity/geodesic-lesson-steps';
+import { icosphereFacePlates, icosphereRotationPlates } from '../../../../viz/unity/geodesic-plates';
+import source0 from '../../../../../unity/Assets/ProceduralMeshes/10-icosphere/Scripts/Icosphere.cs?raw';
+import source1 from '../../../../../unity/Assets/ProceduralMeshes/10-icosphere/Scripts/GeoIcosphere.cs?raw';
+import source2 from '../../../../../unity/Assets/ProceduralMeshes/10-icosphere/Scripts/ProceduralMesh.cs?raw';
+import source3 from '../../../../../unity/Assets/ProceduralMeshes/10-icosphere/Scripts/IMeshGenerator.cs?raw';
+import source4 from '../../../../../unity/Assets/ProceduralMeshes/10-icosphere/Scripts/IMeshStreams.cs?raw';
+import source5 from '../../../../../unity/Assets/ProceduralMeshes/10-icosphere/Scripts/MeshJob.cs?raw';
+import source6 from '../../../../../unity/Assets/ProceduralMeshes/10-icosphere/Scripts/PositionStream.cs?raw';
+import source7 from '../../../../../unity/Assets/ProceduralMeshes/10-icosphere/Scripts/TriangleUInt16.cs?raw';
+import source8 from '../../../../../unity/Assets/ProceduralMeshes/10-icosphere/Scripts/Vertex.cs?raw';
+import source9 from '../../../../../unity/Assets/ProceduralMeshes/10-icosphere/Shaders/PositionURP.shader?raw';
+
+:::note[出典とライセンス]
+このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Icosphere](https://catlikecoding.com/unity/tutorials/procedural-meshes/icosphere/)」をもとに、日本語で構成した Unity 6 向けの教材です。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点は日本語への翻案、Unity 6 対応、図解・確認問題の追加です。このページも CC BY-NC-SA 4.0 で提供します。
+:::
+
+[第8回](../08-octasphere/)では八枚の面から球を作り、[第9回](../09-geodesic-octasphere/)では球の表面に沿って点を動かしました。最後は、出発点の面を二十枚に増やします。一枚が受け持つ範囲が小さくなると、球へ移すときの偏りも小さくなります。これまでの頂点の共用と回転を組み合わせ、二種類の球を完成させます。
+
+## 継ぎ目を外して位置だけを持つ
+
+まず八面体球の頂点から、UV のために分けていた点を外します。南極と北極は、それぞれ番号 0 と 1 の一個ずつです。継ぎ目専用の列も外します。四組のひし形が r² 個ずつの点を持つので、この段階の頂点数は `4r² + 2` になります。
+
+位置だけの頂点を書き込む `PositionStream` は、[第7回](../07-seamless-cube-sphere/)と同じ考え方です。三角形は隣のひし形の点を使って閉じます。最初のひし形から見て一つ手前は、最後のひし形です。端まで行ったら一周して戻る番号に直します。
+
+これで長方形の地図を巻くための UV は持たなくなります。色はキューブマップで方向から読み、法線は中心から外への向きで求めます。後で面の数を増やすときも、この頂点の共用を引き継ぎます。
+
+## 正二十面体の角を二つの輪に置く
+
+**正二十面体**（icosahedron）は、同じ大きさの正三角形二十枚で囲んだ形です。角は十二個あります。南極と北極を一個ずつ置き、その間に五個ずつの角を並べた輪を二つ置きます。下の輪から見ると、上の輪は横に半区間ずれています。
+
+一つの輪を五等分する角度は 72 度です。上下の輪のずれはその半分の 36 度です。上下の輪を同じ向きで重ねると、目指す二十枚の正三角形につながりません。図で輪を一つずつ表示し、ずれを確かめます。
+
+角を半径 1 の球に載せると、輪の高さは `±sqrt(5) / 5`、横の半径は `2 * sqrt(5) / 5` です。およそ高さ ±0.447、半径 0.894 になります。高さと半径の二乗の和は 1 です。この値を使うと、輪の隣同士の辺と極へ向かう辺の長さがそろいます。
+
+角の番号を id、上下を `ySign` の −1 または 1 で指定します。`GetCorner` は、角度 `0.2f * PI * id` の sine と cosine に横の半径を掛け、Y に輪の高さを入れます。下の輪は偶数の番号、上の輪は奇数の番号を使います。
+
+![解像度1の正二十面体。南北の極と上下の五角の輪を結び、同じ大きさの三角形二十枚を作っています。](../../../../assets/unity/procedural-meshes/10-icosphere/icosahedron.png)
+
+## 四枚の面を一つの帯にする
+
+八面体では、上下二枚の三角形をひし形にしました。今回は南極から北極までつながる四枚をまとめます。この四枚一組を**帯**（strip）と呼びます。五本の帯で、二十枚の面をすべて受け持ちます。
+
+一本の帯には、南極側の一枚、下の輪から上の輪へ向かう一枚、その隣の一枚、北極側の一枚があります。`Strip` に保存するのは番号と、下の左右の角、上の左右の角です。南北の極は、どの帯にも共通です。
+
+`CreateStrip` が角を選びます。例えば帯 0 の下の角は番号 0 と 2、上の角は番号 9 と 1 です。9 は円周の最後から戻ってくる角です。帯 4 の次は帯 0 になるので、右の下の角も番号 0 へ戻します。
+
+<Viz id="mesh-steps" props={{ diagram: icosahedronStripSteps }} caption="十二個の角、上下でずれた輪、四面ずつの帯を順に表示します。五本をつなぐと、最後の帯が最初の帯へ戻ります。" />
+
+分割数は横に r、縦に 2r です。完成コードでは縦の分割数を `ResolutionV => 2 * Resolution` とします。一本の帯に置く点は `2r²` 個です。両極を合わせた全体の頂点数は `10r² + 2`、三角形数は `20r²` になります。
+
+帯の各列を一つの仕事にするので、仕事の数は `5r` です。仕事の番号 i を 5 で割ると列番号、余りが帯番号になります。各仕事が自分の列だけに書けば、同時に作っても同じ頂点を書き換えません。両極は最初の仕事が一度だけ書きます。
+
+## 面を分けて二十面体球へ移す
+
+列番号 u と段番号 v で、どの面を通っているか判定します。ここでの u は列を一つ進めた後の 1〜r です。南極側から順に、`v <= r - u`、`v < r`、`v <= 2r - u`、その残りです。それぞれ違う三角形に点を置きます。
+
+<MeshPlates id="strip-faces" plates={icosphereFacePlates} caption="南から北へ一列を追い、面の境目で使う角と番号がどこで変わるか確かめます。" />
+
+最初と最後の面は、第8回の上下の面に対応します。中央二枚には、下の輪と上の輪の角を使います。各面で列の両端を求め、`lerp` で間に点を並べます。上の二面では縦の割合から 1 を引き、その面に入った所を 0 にそろえます。
+
+この平面上の点を正規化して半径 1 に移したものを、**二十面体球**（icosphere）と呼びます。r = 1 では十二個の角だけなので、まだ正二十面体の輪郭です。r を増やすと面の途中にも点が増え、球の輪郭へ近づきます。
+
+<Viz id="mesh-steps" props={{ diagram: icosphereSubdivisionSteps }} caption="南極側の一面から帯の四面へ広げ、面の境目でつながった点を球の表面へ移します。" />
+
+帯の内側では、一つ左の列は頂点番号を `ResolutionV` 個戻した所です。最初の列は隣の帯の点を参照します。下側の最初の辺を進む間は、隣の列へ進むために `ResolutionV` 個ずつ番号を増やします。その辺を抜けたら、一個ずつ増やす形へ切り替えます。
+
+これが `firstColumn && v <= Resolution - u` の条件です。八面体から縦を二倍にしたときに、すべての段で列一つ分を足すと、中央の面を飛び越えてしまいます。列の途中で条件を変え、最後は北極の番号 1 で閉じます。
+
+![解像度を上げて正規化した二十面体球。三角形が各面を細かく分け、帯の境界をまたいでつながります。](../../../../assets/unity/procedural-meshes/10-icosphere/normalized-subdivision.png)
+
+## 辺に沿って回す軸を用意する
+
+次は測地線版の `GeoIcosphere` です。点の数と接続は `Icosphere` とそろえ、位置を決める部分を回転へ替えます。[前の回](../09-geodesic-octasphere/)では縦の辺が子午線でした。今回は輪の角を結ぶ辺も通るので、それぞれの辺について回転軸を求めます。
+
+一つの面の左右に一本ずつ軸が必要です。四面で八本に見えますが、中央二面は一本の辺を共用します。そこで一本の帯に七本を持たせます。下の左右、中央の左・中・右、上の左右です。各軸は、辺の始点と終点を向く矢印の外積を正規化して作ります。
+
+隣り合う角は、どの辺でも同じ角度だけ離れています。`EdgeRotationAngle` は北極 `up()` と上の輪の角から、その角度を求めます。列の最初の点は、南極を下の右軸の周りに `EdgeRotationAngle * u / r` だけ回した位置です。
+
+## 四枚の面に測地線を通す
+
+面の内部では、まず左右の辺の同じ段に二点を作ります。h は前の回と同じ `u + v` です。南極側の面では南極から始め、辺の角度の h/r 倍だけ回します。中央の面では下の輪から h/r − 1、北極側の面では上の輪から h/r − 2 の割合を使います。
+
+次は右の点から左の点への回転です。最初の面で横に進む割合は `v / h` です。二枚目は `(r - u) / (2r - h)`、三枚目は `(v - r) / (h - r)`、最後は `(r - u) / (3r - h)` です。各三角形の横一列の長さが、頂点へ近づくほど増えるか減るかで分母が変わります。
+
+<Viz id="mesh-steps" props={{ diagram: geodesicIcosphereSteps }} caption="帯の四面ごとに回す軸と出発点を選びます。左右の辺に点を置いてから、その間の円弧に沿って頂点を置きます。" />
+
+<MeshPlates id="strip-rotations" plates={icosphereRotationPlates} caption="面ごとに二本の辺を選び、辺の上と面の内側で、どの角度の割合を使うか見比べます。" />
+
+例えば r = 4、u = 1、v = 4 なら三枚目の面です。h = 5、辺の割合は 1/4、面の割合は 0 です。右の辺上から新しい面を描き始める点になります。条件と二つの割合を別々に求めると、面の境目を追いやすくなります。
+
+左右の二点を得た後は、外積で軸、内積と `acos` で角度を求めます。その角度に面の割合を掛け、`quaternion.AxisAngle` と `mul` で右の点を回します。球の内側を通る直線を使わずに、面の途中の点も球の上へ置けます。
+
+![測地線で点を並べた二十面体球。正規化版と同じ接続を使い、極や元の角の近くの間隔を変えています。](../../../../assets/unity/procedural-meshes/10-icosphere/geodesic-subdivision.png)
+
+## 二つの球を Unity で比べる
+
+この回の `ProceduralMesh` を空の GameObject へ付けます。Mesh Renderer に **ProceduralMeshes/Icosphere/Position URP** の材質を設定します。Base Color で色を選びます。Use Cube Map をオンにすると、Cube Map に指定した六面の画像を位置の向きから読めます。
+
+Resolution を 1 にして、十二個の角と二十枚の三角形を数えます。次に 4、12 へ上げ、同じ方向から見ます。Geodesic をオンにすると測地線版へ切り替わります。比較するときは解像度・カメラ・材質をそろえます。
+
+![位置だけを持つ二十面体球に、方向から読んだ模様と光を表示しています。UV の継ぎ目を持たずに球の表面を描けます。](../../../../assets/unity/procedural-meshes/10-icosphere/position-surface.png)
+
+法線・接線・UV の頂点欄は作りません。球の中心を基準にした位置から、シェーダーが外向きを求めます。長方形の画像を巻く場合は、第5回や第8・9回のように UV を持つ球を使います。目的と材質に合わせて、必要な頂点の値を選びましょう。
+
+測地線版では元の角付近の集まり方が和らぎます。正規化版には元の形を反映した対称な並びが残ります。解像度だけでなく、どこに点が欲しいかも比べます。これで、格子から始めた生成処理を、頂点を共用する球まで組み立てられました。
+
+:::note[Unity 6 での変更]
+
+原文の五本の帯、縦 2r の分割、帯の間の番号、正規化版と七本の軸を持つ測地線版を使います。測地線版では丸め誤差を受け止めるため、`acos` へ渡す内積を `clamp` で −1〜1 に収めます。点を配置する経路と分割数は原文に従います。
+
+Unity 6000.6 の `Mesh.MeshData` を使い、`SetVertexBufferParams` で位置だけの欄、`SetIndexBufferParams` で三角形の番号の欄を作ります。`SubMeshDescriptor` で範囲を設定し、`MeshUpdateFlags` で既知の境界を使います。確保は `Mesh.AllocateWritableMeshData`、適用と解放は `Mesh.ApplyAndDisposeWritableMeshData` です。
+
+描画には、この回に同梱した URP 17.6.0 用の Position URP シェーダーを使います。位置から光とキューブマップの向きを求め、原文の位置だけの球を観察します。模様に合わせて光の向きも変えるには、[第7回](../07-seamless-cube-sphere/)と同じく Object Space Normal Cube Map を設定します。Job System は Unity 6000.6 同梱、Burst 2.0.0、Collections 6.6.0、Mathematics 1.4.0 です。入力は Inspector からの設定で完結します。
+
+:::
+
+## 完成版コード
+
+`Icosphere.cs` と `GeoIcosphere.cs` は同じ頂点数と三角形の接続を使います。`ProceduralMesh.cs` が Geodesic の設定で生成する側を選びます。補助ファイルと材質用シェーダーも、この回のフォルダーにそろえます。
+
+<details>
+<summary>Icosphere.cs</summary>
+
+<Code code={source0} lang="csharp" title="Assets/ProceduralMeshes/10-icosphere/Scripts/Icosphere.cs" />
+
+</details>
+
+<details>
+<summary>GeoIcosphere.cs</summary>
+
+<Code code={source1} lang="csharp" title="Assets/ProceduralMeshes/10-icosphere/Scripts/GeoIcosphere.cs" />
+
+</details>
+
+<details>
+<summary>ProceduralMesh.cs</summary>
+
+<Code code={source2} lang="csharp" title="Assets/ProceduralMeshes/10-icosphere/Scripts/ProceduralMesh.cs" />
+
+</details>
+
+<details>
+<summary>IMeshGenerator.cs</summary>
+
+<Code code={source3} lang="csharp" title="Assets/ProceduralMeshes/10-icosphere/Scripts/IMeshGenerator.cs" />
+
+</details>
+
+<details>
+<summary>IMeshStreams.cs</summary>
+
+<Code code={source4} lang="csharp" title="Assets/ProceduralMeshes/10-icosphere/Scripts/IMeshStreams.cs" />
+
+</details>
+
+<details>
+<summary>MeshJob.cs</summary>
+
+<Code code={source5} lang="csharp" title="Assets/ProceduralMeshes/10-icosphere/Scripts/MeshJob.cs" />
+
+</details>
+
+<details>
+<summary>PositionStream.cs</summary>
+
+<Code code={source6} lang="csharp" title="Assets/ProceduralMeshes/10-icosphere/Scripts/PositionStream.cs" />
+
+</details>
+
+<details>
+<summary>TriangleUInt16.cs</summary>
+
+<Code code={source7} lang="csharp" title="Assets/ProceduralMeshes/10-icosphere/Scripts/TriangleUInt16.cs" />
+
+</details>
+
+<details>
+<summary>Vertex.cs</summary>
+
+<Code code={source8} lang="csharp" title="Assets/ProceduralMeshes/10-icosphere/Scripts/Vertex.cs" />
+
+</details>
+
+<details>
+<summary>PositionURP.shader</summary>
+
+<Code code={source9} lang="hlsl" title="Assets/ProceduralMeshes/10-icosphere/Shaders/PositionURP.shader" />
+
+</details>
+
+## 確認してみよう（課題）
+
+### 課題 1　頂点と三角形を数える
+
+解像度 3 で、頂点数と三角形数を予想します。Geodesic を切り替えたときに数が変わるかも考えます。生成した Mesh の Inspector で確かめます。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+頂点は 10 × 3² + 2 = 92 個、三角形は 20 × 3² = 180 枚です。Geodesic は位置の計算だけを替えるため、数は同じです。
+
+</details>
+
+### 課題 2　帯の面を選ぶ
+
+r = 4、u = 2 の列で、v = 1、3、5、7 の点がどの面に入るかを順に答えます。図解で帯を開き、面が切り替わる場所を確かめます。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+境界は r − u = 2、r = 4、2r − u = 6 です。v = 1 は南極側、3 は下の輪から上へ向かう面、5 は中央の上側、7 は北極側です。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-procedural-meshes-10-quiz" questions={[
+  { q: "正二十面体の角は、今回どのように並べますか。", choices: ["上下の極と、五個ずつの角を持つ二つの輪", "四つの角を持つ輪一つ", "同じ高さに二十個"], answer: 0, explain: "2 + 5 + 5 = 12 個の角です。四個の輪は八面体側の配置で、一つの高さに置くと立体を閉じられません。" },
+  { q: "一本の帯が受け持つ元の面は何枚ですか。", choices: ["二枚", "四枚", "五枚"], answer: 1, explain: "四枚を一組にして五本で二十枚を覆います。二枚は八面体のひし形で、五枚ずつでは今回の帯の分割と合いません。" },
+  { q: "解像度 r の二十面体球の頂点数はどれですか。", choices: ["20r²", "10r²", "10r² + 2"], answer: 2, explain: "五本の帯が 2r² 個ずつ持ち、両極の二個を加えます。20r² は三角形数で、10r² だけでは極が抜けます。" },
+  { q: "測地線版で一本の帯に七本の軸を用意する理由は何ですか。", choices: ["頂点を七個に減らすため", "四面の左右の辺のうち、中央の辺を共用するため", "法線を七方向に固定するため"], answer: 1, explain: "四面の二本ずつから共用する一本を引きます。頂点数は解像度で決まり、外向きの法線は位置から求めます。" },
+  { q: "位置だけのメッシュから模様を読む方法はどれですか。", choices: ["位置の向きでキューブマップを読む", "保存していない UV をそのまま読む", "三角形の番号を画像の縦位置にする"], answer: 0, explain: "キューブマップは方向で色を選べます。UV は用意しておらず、三角形の番号だけでは球の表面の方向を表せません。" },
+]} />
+
+## まとめ
+
+<Summary>
+
+- 正二十面体の角を上下の極と、ずらした二つの輪に配置します。
+- 四面ずつの五本の帯を分割し、隣の帯の頂点を共用します。
+- 平面の点の正規化と、辺・面を回す測地線の配置を比べます。
+- 位置だけの球は、位置から光と模様を求める材質で描きます。
+
+</Summary>
+
+Procedural Meshes はこの回で全10回の完結です。[シリーズ概要](../) に戻り、格子・UV 球・立方体球・八面体球・二十面体球の使い分けを振り返れます。[Unity の目次](../../) では、これまでに学んだシリーズと完成したものを確認できます。

@@ -168,11 +168,13 @@
 | [形が育って消えるまでを作る](../src/content/docs/unity/object-management/11-lifecycle.mdx) | 育つ・成長後・縮む時間をつなぐ、一覧の更新後に形を回収する、縮み始めた形を先頭に集める |
 | [自動で形が出入りするレベルを作る](../src/content/docs/unity/object-management/12-more-complex-levels.mdx) | ゾーンが自動生成する進み具合を持つ、範囲に入った形を回収する、範囲を出た形を回収する、生成元のレイヤーを形に引き継ぐ、レベルの仕掛けを登録した順に更新する、名前を変えた欄に古いシーンの値を戻す |
 | [Procedural Meshes シリーズ（概要）](../src/content/docs/unity/procedural-meshes/index.mdx) | — |
-| [メッシュを作る](../src/content/docs/unity/procedural-meshes/01-creating-a-mesh.mdx) | 頂点と三角形の番号・時計回りの表面、法線・接線・UV、MeshData と頂点・インデックスバッファー、サブメッシュと境界 |
-| [正方形の格子を作る](../src/content/docs/unity/procedural-meshes/02-square-grid.mdx) | メッシュ生成の仕事を分ける、ジョブで正方形を並べる、分割数と頂点数、頂点データの並びを切り替える |
-| [格子の並べ方を変える](../src/content/docs/unity/procedural-meshes/03-modified-grid.mdx) | マスの間で頂点を共有する、GPU で波の高さを変える、傾きに合わせて法線と接線を変える |
-| [三角形の格子を作る](../src/content/docs/unity/procedural-meshes/04-triangle-grid.mdx) | 行をずらして正三角形を並べる、三角形の対角線を交互に切り替える、上が尖った六角形と横が尖った六角形を並べる、格子の形に合わせて UV と境界を求める |
-| [格子を巻いて球を作る](../src/content/docs/unity/procedural-meshes/05-uv-sphere.mdx) | UV 球の輪と極、模様の継ぎ目、sincos、緯度経度の画像、キューブマップ |
-| [立方体から球を作る](../src/content/docs/unity/procedural-meshes/06-cube-sphere.mdx) | 面の起点と二つの向き、立方体球、正規化と補正式、各マスの辺から求める法線と接線 |
-| [面の間で頂点を共用する球を作る](../src/content/docs/unity/procedural-meshes/07-seamless-cube-sphere.mdx) | 位置だけのストリーム、面をまたぐ頂点の共用、三角形と頂点の並べ替え |
-| [八面体から球を作る](../src/content/docs/unity/procedural-meshes/08-octasphere.mdx) | 八面体の四組のひし形と折れ目、位置から戻す角度、UV と接線 |
+| [メッシュを作る](../src/content/docs/unity/procedural-meshes/01-creating-a-mesh.mdx) | 頂点の番号と三角形の表、面から出る法線で光を受ける、UV で画像の位置を決める、接線で画像の右を知らせる、書き込み用の MeshData、頂点の値を一列か属性別の列に並べる、サブメッシュと形を囲む境界 |
+| [正方形の格子を作る](../src/content/docs/unity/procedural-meshes/02-square-grid.mdx) | 解像度に合わせて格子を分ける、形を決める側と値を書く側を分ける、行ごとにメッシュを書く欄を分ける |
+| [格子の並べ方を変える](../src/content/docs/unity/procedural-meshes/03-modified-grid.mdx) | 格子の境目で頂点を共用する、描く直前に頂点を波で動かす、波の傾きから法線と接線を求める |
+| [三角形の格子を作る](../src/content/docs/unity/procedural-meshes/04-triangle-grid.mdx) | 行をずらして正三角形を並べる、中心に六枚集めて六角形を作る |
+| [格子を巻いて球を作る](../src/content/docs/unity/procedural-meshes/05-uv-sphere.mdx) | 格子を巻いて UV 球を作る、球の極で三角形と模様をそろえる、模様の継ぎ目に同じ位置の点を置く、一つの角度の正弦と余弦を同時に求める、球に緯度経度の画像を貼る、箱の六面から方向で色を読む |
+| [立方体から球を作る](../src/content/docs/unity/procedural-meshes/06-cube-sphere.mdx) | 立方体の六面から球を作る、球の上で点が集まりにくくする補正式 |
+| [面の間で頂点を共用する球を作る](../src/content/docs/unity/procedural-meshes/07-seamless-cube-sphere.mdx) | 頂点には位置だけをしまう、立方体の面をまたいで頂点を共用する、メッシュの頂点と三角形を並べ替える |
+| [八面体から球を作る](../src/content/docs/unity/procedural-meshes/08-octasphere.mdx) | 八面体の四組の面から球を作る、球の位置から横と縦の角度を戻す |
+| [球面の最短経路に沿って点を置く](../src/content/docs/unity/procedural-meshes/09-geodesic-octasphere.mdx) | 南北の極を結ぶ子午線、球の表面を最短で結ぶ測地線、内積から球の上で回す角度を求める |
+| [正二十面体から球を作る](../src/content/docs/unity/procedural-meshes/10-icosphere.mdx) | 正三角形が20枚集まった正二十面体、正二十面体の四枚の面を一つの帯として組む、正二十面体の面を分けて二十面体球を作る |

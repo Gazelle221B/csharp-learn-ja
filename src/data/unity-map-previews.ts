@@ -38,4 +38,6 @@ export const unityMapPreviews: Record<string, { image: string; outcome: string }
   'unity/procedural-meshes/06-cube-sphere': { image: 'equalized-projection', outcome: '立方体の角に点が集まりにくい球' },
   'unity/procedural-meshes/07-seamless-cube-sphere': { image: 'position-surface', outcome: '六面の間で点を共用し、位置だけで描いた球' },
   'unity/procedural-meshes/08-octasphere': { image: 'uv-checker', outcome: '八面体を丸め、緯度経度の方眼を貼った球' },
+  'unity/procedural-meshes/09-geodesic-octasphere': { image: 'geodesic-distribution', outcome: '球の表面を回る角度を分け、角への点の偏りを抑えた八面体球' },
+  'unity/procedural-meshes/10-icosphere': { image: 'geodesic-subdivision', outcome: '正二十面体の20枚の面を細かく分け、辺に沿って点を置いた球' },
 };
