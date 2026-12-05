@@ -10,8 +10,10 @@ test('counts rendered diagrams and both Markdown image syntaxes', () => {
     '![説明](./picture.png)',
     '![説明][view]\n\n[view]: ./picture.png',
     '<img src="picture.png" alt="説明" />',
-    '<svg role="img"><title>説明</title></svg>',
+    '<svg role="img"><title>説明</title><path d="M0 0h10" /></svg>',
+    '<Image src={picture} alt="説明" />',
   ]) assert.equal(hasVisual(source), true, source);
+  assert.equal(hasVisual('<svg role="img"><title>説明</title><rect width="4" height="4"></rect></svg>', 'page.md'), true);
   assert.equal(hasVisual('<img src="picture.png" alt="説明">', 'page.md'), true);
 });
 
@@ -25,7 +27,15 @@ test('examples, comments, imports and unresolved references do not hide missing 
     '![説明][missing]',
     '[image]: ./picture.png',
     '<Run src="sample.cs" />',
+    '<svg></svg>',
+    '<svg role="img"><title>説明だけ</title></svg>',
+    '<img alt="説明" />',
+    '<img src="" alt="説明" />',
+    '<Viz caption="id が無い" />',
   ]) assert.equal(hasVisual(source), false, source);
+  assert.equal(hasVisual('<svg></svg>', 'page.md'), false);
+  assert.equal(hasVisual('<img alt="説明">', 'page.md'), false);
+  assert.equal(hasVisual('<img src="" alt="説明">', 'page.md'), false);
   assert.equal(hasVisual('<!-- <img src="sample.png"> -->', 'page.md'), false);
 });
 

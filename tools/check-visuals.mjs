@@ -10,6 +10,34 @@ const processors = Object.fromEntries(['md', 'mdx'].map((format) => [format,
 ]));
 // Components that render a teaching diagram in this site's page body.
 const visualComponents = new Set(['Viz', 'KnowledgeMap', 'PathLessonMap', 'Image', 'Picture']);
+// Attribute that must be non-empty for the element to draw anything.
+const requiredAttribute = { Viz: 'id', Image: 'src', Picture: 'src', img: 'src' };
+const svgShapes = new Set(['path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'text', 'image', 'use']);
+const svgShapePattern = /<(?:path|rect|circle|ellipse|line|polyline|polygon|text|image|use)(?=[\s/>])/i;
+
+function attribute(node, name) {
+  const found = node.attributes?.find((item) => item.type === 'mdxJsxAttribute' && item.name === name);
+  if (!found) return undefined;
+  // An expression such as src={picture} counts when it is not empty.
+  return typeof found.value === 'string' ? found.value.trim() : found.value?.value?.trim();
+}
+
+function hasSvgShape(node) {
+  return (node.children ?? []).some((child) =>
+    ((child.type === 'mdxJsxFlowElement' || child.type === 'mdxJsxTextElement') && svgShapes.has(child.name))
+    || hasSvgShape(child));
+}
+
+/** Raw HTML: an <img> needs a non-empty src, an <svg> needs something to draw. */
+function htmlHasVisual(html) {
+  for (const [tag] of html.matchAll(/<img\b[^>]*>/gi)) {
+    if (/\ssrc\s*=\s*(?:"\s*[^"\s][^"]*"|'\s*[^'\s][^']*'|[^\s"'>]+)/i.test(tag)) return true;
+  }
+  for (const [svg] of html.matchAll(/<svg\b[\s\S]*?<\/svg>/gi)) {
+    if (svgShapePattern.test(svg)) return true;
+  }
+  return false;
+}
 
 /** Inspect rendered content, excluding code examples, imports and MDX expressions. */
 export function hasVisual(source, file = 'page.mdx') {
@@ -28,12 +56,20 @@ export function hasVisual(source, file = 'page.mdx') {
     if (['code', 'inlineCode', 'yaml', 'mdxjsEsm', 'mdxFlowExpression', 'mdxTextExpression'].includes(node.type)) return false;
     if (node.type === 'html') {
       const html = node.value.replace(/<!--[\s\S]*?-->/g, '');
-      return /<(?:img|svg)(?=[\s/>])/i.test(html);
+      return htmlHasVisual(html);
     }
     if (node.type === 'mdxJsxFlowElement' || node.type === 'mdxJsxTextElement') {
-      if (visualComponents.has(node.name) || node.name === 'img' || node.name === 'svg') return true;
+      if (node.name === 'svg') return hasSvgShape(node);
+      if (visualComponents.has(node.name) || node.name === 'img') {
+        const required = requiredAttribute[node.name];
+        return !required || Boolean(attribute(node, required));
+      }
     }
-    return (node.children ?? []).some(visit);
+    const children = node.children ?? [];
+    // Inline HTML splits <svg>…</svg> into several sibling nodes; judge them together.
+    const inlineHtml = children.filter((child) => child.type === 'html').map((child) => child.value).join('');
+    if (inlineHtml && htmlHasVisual(inlineHtml.replace(/<!--[\s\S]*?-->/g, ''))) return true;
+    return children.some(visit);
   }
   return visit(tree);
 }
