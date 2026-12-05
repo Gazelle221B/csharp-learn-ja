@@ -173,6 +173,70 @@ function curve(draw: Draw, step: number) {
   draw.text([100, 108], ['0.25', '0.15625', '0.103516'][step]!, 'value');
 }
 
+function folds(draw: Draw, step: number) {
+  const p = (x: number, v: number): Point => [48 + 205 * x, 139 - 100 * v];
+  const ease = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
+  // 種0、一次元の角1と2の下8ビットは240と16。
+  const samples = Array.from({ length: 81 }, (_, j) => {
+    const t = j / 80;
+    const hashValue = 2 * (240 + (16 - 240) * ease(t)) / 255 - 1;
+    return p(t, step === 0 ? hashValue : Math.abs(hashValue));
+  });
+  draw.path([[48, 49], [48, 221]], 'neutral');
+  draw.path([p(0, 0), p(1, 0)], 'neutral');
+  draw.path(samples, 'value');
+  draw.text([150, 22], step === 0 ? '種0の一次元の値ノイズ' : '絶対値で折り返す');
+  draw.text([150, 242], '周波数 1、区間 1〜2');
+}
+
+function neighbours(draw: Draw, step: number) {
+  const p = (x: number, z: number): Point => [150 + 124 * x, 193 - 124 * z];
+  const sample = p(0.05, 0.5);
+  const points = [p(121 / 255, 181 / 255), p(226 / 255, 165 / 255),
+    p(-1 + 239 / 255, 158 / 255)];
+  draw.path([p(0, 0), p(1, 0), p(1, 1), p(0, 1)], 'neutral', false, true);
+  if (step > 0) draw.path([p(-1, 0), p(0, 0), p(0, 1), p(-1, 1)], 'reference', false, true);
+  draw.text([150, 22], ['自分のマスの点を調べる', '左隣も探索する', '近い二点を選ぶ'][step]!);
+  draw.text([150, 222], step < 2 ? '調べる点 (0.05, 0.5)' : '左の点 0.16437、右の点 0.47353');
+  draw.text([150, 247], '種 0、周波数 1');
+  points.slice(0, step === 0 ? 2 : 3).forEach((point, i) => {
+    draw.point(point, i === 2 ? 'reference' : 'neutral');
+    if (step < 2 || i !== 1) draw.path([sample, point], i === 2 ? 'reference' : 'neutral', true);
+  });
+  draw.point(sample, 'value', 5);
+}
+
+function triangle(draw: Draw, step: number) {
+  const p = (x: number, z: number): Point => [88 + 150 * x, 198 - 150 * z];
+  const unskew = (3 - Math.sqrt(3)) / 6;
+  const corner = (x: number, z: number) => {
+    const offset = step === 2 ? (x + z) * unskew : 0;
+    return p(x - offset, z - offset);
+  };
+  const corners = [corner(0, 0), corner(0, 1), corner(1, 1), corner(1, 0)];
+  draw.path(corners, 'neutral', false, true);
+  if (step > 0) draw.path(corners.slice(0, 3), 'reference', false, true);
+  corners.slice(0, step === 0 ? 4 : 3).forEach((v) => draw.point(v, 'reference'));
+  const sample = step === 2 ? p(0.25 / Math.sqrt(3), 0.5 / Math.sqrt(3)) : p(0.302831, 0.447169);
+  if (step === 2) corners.slice(0, 3).forEach((v) => draw.path([sample, v], 'reference', true));
+  draw.point(sample, 'value', 6);
+  draw.text([150, 22], ['斜めに移した座標で探す', 'Z が大きい側の三角形', '角を元の空間へ戻す'][step]!);
+  draw.text([150, 229], step < 2 ? '点 ≈ (0.30283, 0.44717)' : '点 ≈ (0.14434, 0.28868)');
+  draw.text([150, 252], step === 0 ? '点を含む四角は (0, 0)' : '三つの角は 00・01・11');
+}
+
+function kernel(draw: Draw, step: number) {
+  const p = (x: number, y: number): Point => [46 + 209 * x, 205 - 146 * y];
+  const weight = (d: number) => (1 - d * d) ** 3;
+  draw.path([p(0, 1), p(0, 0), p(1, 0)], 'neutral');
+  draw.path(Array.from({ length: 81 }, (_, i) => p(i / 80, weight(i / 80))), 'value');
+  const distance = [0, 0.5, 1][step]!;
+  draw.path([p(distance, 0), p(distance, weight(distance))], 'reference', true);
+  draw.point(p(distance, weight(distance)), 'reference', 5);
+  draw.text([150, 22], '距離で薄まる角の影響');
+  draw.text([150, 239], ['距離 0、重み 1', '距離 0.5、重み 0.421875', '距離 1、重み 0'][step]!);
+}
+
 const demos = {
   grid: { title: '番号から箱の住所を求める', notes: ['解像度 8 の箱を真上から見ます。', '53 は第 6 行の第 5 列です。行と列は 0 から数えます。', '行と列から 4 を引くと、ハッシュへ渡す (1, 2) になります。'], draw: grid },
   domain: { title: '形と模様の境目', notes: ['緑の領域は形です。背景の線は模様を決める格子です。', '模様を読む座標を 2 倍すると、同じ距離に境目が 2 倍入ります。', '形を回すと、同じ格子を別の場所で横切ります。'], draw: domain },
@@ -181,6 +245,10 @@ const demos = {
   curve: { title: '同じ距離で重みを比べる', notes: ['直線では距離 0.25 がそのまま重み 0.25 です。', '三次式では距離 0.25 で重み 0.15625。両端で傾きが 0 になります。', '五次式では重みは約 0.103516。両端で傾きと傾きの変わり方が 0 になります。'], draw: curve },
   gradient: { title: '角の矢印と点までの差', notes: ['種 0 の左下の角から出る矢印は (−0.05098, 0.44902) です。', '同じ角から点までの差は (+0.25, +0.5) です。', '対応する成分を掛けて足すと約 0.21176。ここに 2 / 0.53528 を掛けます。'], draw: (d: Draw, i: number) => cell(d, i, true) },
   diamond: { title: '角のハッシュから矢印を作る', notes: ['種 0 の角 (1, 0) では下 8 ビットは 22 です。まず二本の斜めの辺の上に点を置きます。', 'X に 1 を足すと、ひし形の右下の辺に点が来ます。Z は変わりません。', '二つの座標を矢印の成分に使います。表示は小数第5位までです。'], draw: diamond },
+  folds: { title: '谷を折り返す', notes: ['種 0 で角 1 と 2 の間を読みます。左端は約 0.88235、右端は約 −0.87451 です。', '絶対値を取ると右端も約 0.87451 になり、もとの高さが 0 の所が谷になります。'], draw: folds },
+  neighbours: { title: '格子の境目を越えて点を探す', notes: ['この例では、二点を置いた自分のマスだけで暫定の一番と二番が決まります。', '八つの隣も調べます。図は、その中で一番近い点があった左隣を示します。', '近い順に並べ直すと、左の点が一番、元の一番が二番になります。'], draw: neighbours },
+  triangle: { title: '点を囲む三つの角を選ぶ', notes: ['点 (0.25, 0.5) を拡大率 1/√3 で縮め、両軸に同じ数を足します。', '四角の中で Z の小数部分が大きいので、左上の角 (0, 1) を選びます。', '角を元の空間に戻し、調べる点との差を三つの角で求めます。'], draw: triangle },
+  kernel: { title: '角から離れた所での重み', notes: ['角そのものでは重みが1なので、角の値がそのまま効きます。', '半マス離れると、1 から 0.5 の二乗を引いて三乗します。', '一マス離れると重みが0になります。これより遠くでは0のままです。'], draw: kernel },
 };
 
 export default {

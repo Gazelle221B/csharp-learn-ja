@@ -44,4 +44,7 @@ export const unityMapPreviews: Record<string, { image: string; outcome: string }
   'unity/pseudorandom-noise/02-hashing-space': { image: 'sphere', outcome: '球を通る空間のマス目から読んだ色' },
   'unity/pseudorandom-noise/03-value-noise': { image: 'sphere', outcome: 'マス目の角の値をなめらかにつないだ起伏' },
   'unity/pseudorandom-noise/04-perlin-noise': { image: 'sphere', outcome: 'マス目の角に置いた向きから作るなめらかな起伏' },
+  'unity/pseudorandom-noise/05-noise-variants': { image: 'three-octaves', outcome: '広いうねりに細かな凹凸を重ねた平面' },
+  'unity/pseudorandom-noise/06-voronoi-noise': { image: 'worley-edges', outcome: '近い二点までの距離の差で浮かび上がる境目' },
+  'unity/pseudorandom-noise/07-simplex-noise': { image: 'simplex-sphere', outcome: '四面体の角から寄与を集めて起伏を付けた球' },
 };

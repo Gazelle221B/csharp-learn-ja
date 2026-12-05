@@ -190,6 +190,9 @@ export const knowledgeMap = [
       { id: 'hashing-space', label: '空間に色のばらつきを置く', term: '座標の変換と四点ずつの計算', pages: ['unity/pseudorandom-noise/02-hashing-space'] },
       { id: 'value-noise', label: '角の値をつないで起伏を作る', term: '格子と補間', pages: ['unity/pseudorandom-noise/03-value-noise'] },
       { id: 'perlin-noise', label: '角の向きから起伏を作る', term: '勾配と内積', pages: ['unity/pseudorandom-noise/04-perlin-noise'] },
+      { id: 'noise-variants', label: '粗い模様と細かい模様を重ねる', term: 'オクターブとタイル貼り', pages: ['unity/pseudorandom-noise/05-noise-variants'] },
+      { id: 'voronoi-noise', label: '近い点から模様を作る', term: 'ボロノイノイズと二つの距離', pages: ['unity/pseudorandom-noise/06-voronoi-noise'] },
+      { id: 'simplex-noise', label: '三角形の角から起伏を作る', term: '単体格子とカーネル', pages: ['unity/pseudorandom-noise/07-simplex-noise'] },
     ],
   },
   {

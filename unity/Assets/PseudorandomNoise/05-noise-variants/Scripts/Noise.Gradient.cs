@@ -1,0 +1,80 @@
+using Unity.Mathematics;
+
+using static Unity.Mathematics.math;
+
+namespace CSharpLearnJa.PseudorandomNoise.NoiseVariants
+{
+    public static partial class Noise
+    {
+        public interface IGradient
+        {
+            float4 Evaluate(SmallXXHash4 hash, float4 x);
+            float4 Evaluate(SmallXXHash4 hash, float4 x, float4 y);
+            float4 Evaluate(SmallXXHash4 hash, float4 x, float4 y, float4 z);
+            float4 EvaluateAfterInterpolation(float4 value);
+        }
+
+        public struct Turbulence<G> : IGradient where G : struct, IGradient
+        {
+            public float4 Evaluate(SmallXXHash4 hash, float4 x) =>
+                default(G).Evaluate(hash, x);
+            public float4 Evaluate(SmallXXHash4 hash, float4 x, float4 y) =>
+                default(G).Evaluate(hash, x, y);
+            public float4 Evaluate(SmallXXHash4 hash, float4 x, float4 y, float4 z) =>
+                default(G).Evaluate(hash, x, y, z);
+            public float4 EvaluateAfterInterpolation(float4 value) =>
+                abs(default(G).EvaluateAfterInterpolation(value));
+        }
+
+        public struct Value : IGradient
+        {
+            public float4 EvaluateAfterInterpolation(float4 value) => value;
+
+            public float4 Evaluate(SmallXXHash4 hash, float4 x)
+            {
+                return hash.Floats01A * 2f - 1f;
+            }
+
+            public float4 Evaluate(SmallXXHash4 hash, float4 x, float4 y)
+            {
+                return hash.Floats01A * 2f - 1f;
+            }
+
+            public float4 Evaluate(SmallXXHash4 hash, float4 x, float4 y, float4 z)
+            {
+                return hash.Floats01A * 2f - 1f;
+            }
+        }
+
+        public struct Perlin : IGradient
+        {
+            public float4 EvaluateAfterInterpolation(float4 value) => value;
+
+            public float4 Evaluate(SmallXXHash4 hash, float4 x)
+            {
+                // 大きさを決める下位 8 ビットと、向きを決める次のビットを分ける。
+                return (1f + hash.Floats01A) *
+                    select(-x, x, ((uint4)hash & (1u << 8)) == 0);
+            }
+
+            public float4 Evaluate(SmallXXHash4 hash, float4 x, float4 y)
+            {
+                float4 gx = hash.Floats01A * 2f - 1f;
+                float4 gy = 0.5f - abs(gx);
+                gx -= floor(gx + 0.5f);
+                return (gx * x + gy * y) * (2f / 0.53528f);
+            }
+
+            public float4 Evaluate(SmallXXHash4 hash, float4 x, float4 y, float4 z)
+            {
+                float4 gx = hash.Floats01A * 2f - 1f;
+                float4 gy = hash.Floats01D * 2f - 1f;
+                float4 gz = 1f - abs(gx) - abs(gy);
+                float4 offset = max(-gz, 0f);
+                gx += select(-offset, offset, gx < 0f);
+                gy += select(-offset, offset, gy < 0f);
+                return (gx * x + gy * y + gz * z) * (1f / 0.56290f);
+            }
+        }
+    }
+}

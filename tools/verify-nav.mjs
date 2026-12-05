@@ -14,7 +14,10 @@ const proceduralMeshSlugs = [
   '05-uv-sphere', '06-cube-sphere', '07-seamless-cube-sphere', '08-octasphere',
   '09-geodesic-octasphere', '10-icosphere',
 ];
-const pseudorandomNoiseSlugs = ['01-hashing', '02-hashing-space', '03-value-noise', '04-perlin-noise'];
+const pseudorandomNoiseSlugs = [
+  '01-hashing', '02-hashing-space', '03-value-noise', '04-perlin-noise',
+  '05-noise-variants', '06-voronoi-noise', '07-simplex-noise',
+];
 const finalMeshSlugs = proceduralMeshSlugs.slice(-2);
 let passed = 0;
 let imageCount = 0;
@@ -300,14 +303,14 @@ async function checkPseudorandomNoiseLessons(browser, site, width, theme) {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   try {
-    await check(`${width}px ${theme} Unity overview includes all four noise lessons`, async () => {
+    await check(`${width}px ${theme} Unity overview includes all ${pseudorandomNoiseSlugs.length} noise lessons`, async () => {
       await page.goto(`${site.url}unity/`);
       const card = page.locator('[data-map-lesson="unity/pseudorandom-noise"]');
       assert.deepEqual(JSON.parse(await card.getAttribute('data-map-members') ?? 'null'),
         pseudorandomNoiseSlugs.map((slug) => `unity/pseudorandom-noise/${slug}`));
       const progress = card.locator('[data-map-progress]');
       await progress.waitFor({ state: 'visible' });
-      assert.equal(await progress.innerText(), '0 / 4 回済');
+      assert.equal(await progress.innerText(), `0 / ${pseudorandomNoiseSlugs.length} 回済`);
       const preview = card.locator('img');
       await preview.scrollIntoViewIfNeeded();
       assert.match(await preview.evaluate(async (image) => { await image.decode(); return image.alt; }), /起伏/);
@@ -317,7 +320,7 @@ async function checkPseudorandomNoiseLessons(browser, site, width, theme) {
         localStorage.setItem('cslearn:v1', JSON.stringify({ modules: completed }));
         window.dispatchEvent(new Event('cslearn:progress'));
       });
-      assert.equal(await progress.innerText(), '4 / 4 回済');
+      assert.equal(await progress.innerText(), `${pseudorandomNoiseSlugs.length} / ${pseudorandomNoiseSlugs.length} 回済`);
       assert.equal(await card.locator('[data-lesson-status]').innerText(), '済');
       await page.evaluate(() => localStorage.removeItem('cslearn:v1'));
       await card.locator('a').click();

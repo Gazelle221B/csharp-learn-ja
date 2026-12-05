@@ -114,6 +114,9 @@ namespace UnityVerify
             var selectedSeries = Environment.GetEnvironmentVariable("UNITY_LESSON_SHOTS_SERIES");
             if (!string.IsNullOrEmpty(selectedSeries))
                 shots = shots.Where(shot => shot.Path.StartsWith(selectedSeries + "/", StringComparison.Ordinal));
+            if (int.TryParse(Environment.GetEnvironmentVariable("UNITY_LESSON_SHOTS_FROM"), out var fromLesson))
+                shots = shots.Where(shot => int.TryParse(shot.Path.Split('/')[1].Split('-')[0], out var lesson)
+                    && lesson >= fromLesson);
             var written = new List<string>();
             foreach (var shot in shots)
             {

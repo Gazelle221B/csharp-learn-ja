@@ -9,6 +9,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const cache = path.join(tmpdir(), 'csharp-learn-unity-screenshots');
 const executeMethod = 'UnityVerify.Screenshots.Run';
 const noiseOnly = process.argv.includes('--pseudorandom-noise-only') && !process.argv.includes('--capture-all');
+const fromLesson = process.argv.find((argument) => argument.startsWith('--from-lesson='))?.split('=')[1];
 const selectedSeries = [
     ['--movement-only', 'movement'],
     ['--object-management-only', 'object-management'],
@@ -22,7 +23,8 @@ function capture(editor, project, staging, log) {
             '-projectPath', project, '-executeMethod', executeMethod, '-logFile', log,
         ], {
             env: { ...process.env, UNITY_LESSON_SHOTS_DIR: staging,
-                ...(noiseOnly ? { UNITY_LESSON_SHOTS_SERIES: 'pseudorandom-noise' } : {}) },
+                ...(noiseOnly ? { UNITY_LESSON_SHOTS_SERIES: 'pseudorandom-noise' } : {}),
+                ...(fromLesson ? { UNITY_LESSON_SHOTS_FROM: fromLesson } : {}) },
             stdio: 'ignore',
         });
         // Unity starts helper processes (shader compiler, package manager). Stop the whole tree on timeout;
@@ -49,21 +51,26 @@ function capture(editor, project, staging, log) {
 
 async function main() {
     if (process.platform !== 'win32') throw new Error('撮影には Windows の対話デスクトップが必要です。');
+    if (fromLesson !== undefined && (!noiseOnly || !/^(?:[1-9]|1[0-2])$/.test(fromLesson))) {
+        throw new Error('--from-lesson には --pseudorandom-noise-only と回の番号 (1〜12) を指定してください。');
+    }
     const editor = await findEditor();
     const destination = path.join(root, 'src/assets/unity');
     const lessons = [];
     for (const [series, folder, total] of [
         ['basics', 'Basics', 7], ['movement', 'Movement', 11], ['object-management', 'ObjectManagement', 12],
         ['procedural-meshes', 'ProceduralMeshes', 10],
-        ['pseudorandom-noise', 'PseudorandomNoise', 4],
+        ['pseudorandom-noise', 'PseudorandomNoise', 7],
     ]) {
         if (noiseOnly && series !== 'pseudorandom-noise') continue;
         const directories = (await readdir(path.join(root, 'unity/Assets', folder), { withFileTypes: true }))
             .filter((entry) => entry.isDirectory() && /^(?:0[1-9]|1[0-2])-.+/.test(entry.name))
             .map((entry) => entry.name).sort();
         if (directories.length !== total) throw new Error(`${series} の回数が想定と異なります。`);
-        lessons.push(...directories.map((lesson) => `${series}/${lesson}`));
+        lessons.push(...directories.filter((lesson) => !fromLesson || Number(lesson.slice(0, 2)) >= Number(fromLesson))
+            .map((lesson) => `${series}/${lesson}`));
     }
+    if (!lessons.length) throw new Error('指定した回以降に撮影する教材がありません。');
 
     await withUnityProject(cache, async (project) => {
         const staging = await mkdtemp(path.join(cache, 'capture-'));

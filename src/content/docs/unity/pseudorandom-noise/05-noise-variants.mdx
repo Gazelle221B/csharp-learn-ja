@@ -1,0 +1,213 @@
+---
+title: ノイズを重ねて模様を変える
+description: 大きなうねりに細かな模様を重ね、折り返したり、継ぎ目なく繰り返したりします。
+tldr:
+  - "🎯 大きさの違う模様を重ねられる!"
+  - "💡 細かな層ほど弱めてから足す"
+  - "⚠️ 繰り返すときは角の番号を端で戻す"
+sidebar:
+  order: 9
+module:
+  minutes: 75
+  level: 中級
+  objectives:
+    - 大きさと強さを変えて模様を重ねられる
+    - 負の高さを折り返して細い谷を作れる
+    - 模様の両端をつないで並べられる
+  prerequisites:
+    - 第4回 パーリンノイズ
+references:
+  - title: "Catlike Coding(原文): Noise Variants"
+    url: https://catlikecoding.com/unity/tutorials/pseudorandom-noise/noise-variants/
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { octaveSum, repeatIndices } from '../../../../viz/unity/noise-followup-steps';
+
+import source0 from '../../../../../unity/Assets/PseudorandomNoise/05-noise-variants/Scripts/Noise.cs?raw';
+import source1 from '../../../../../unity/Assets/PseudorandomNoise/05-noise-variants/Scripts/Noise.Lattice.cs?raw';
+import source2 from '../../../../../unity/Assets/PseudorandomNoise/05-noise-variants/Scripts/Noise.Gradient.cs?raw';
+import source3 from '../../../../../unity/Assets/PseudorandomNoise/05-noise-variants/Scripts/NoiseVisualization.cs?raw';
+import source4 from '../../../../../unity/Assets/PseudorandomNoise/05-noise-variants/Scripts/Visualization.cs?raw';
+import source5 from '../../../../../unity/Assets/PseudorandomNoise/05-noise-variants/Shaders/HashGPU.hlsl?raw';
+import source6 from '../../../../../unity/Assets/PseudorandomNoise/05-noise-variants/Shaders/HashGPU.shader?raw';
+import source7 from '../../../../../unity/Assets/PseudorandomNoise/05-noise-variants/Scripts/HashVisualization.cs?raw';
+import source8 from '../../../../../unity/Assets/PseudorandomNoise/05-noise-variants/Scripts/MathExtensions.cs?raw';
+import source9 from '../../../../../unity/Assets/PseudorandomNoise/05-noise-variants/Shaders/NoiseGPU.hlsl?raw';
+import source10 from '../../../../../unity/Assets/PseudorandomNoise/05-noise-variants/Shaders/NoiseGPU.shader?raw';
+import source11 from '../../../../../unity/Assets/PseudorandomNoise/05-noise-variants/Scripts/Shapes.cs?raw';
+import source12 from '../../../../../unity/Assets/PseudorandomNoise/05-noise-variants/Scripts/SmallXXHash.cs?raw';
+import source13 from '../../../../../unity/Assets/PseudorandomNoise/05-noise-variants/Scripts/SpaceTRS.cs?raw';
+
+:::note[出典とライセンス]
+Jasper Flick の「Noise Variants」をもとに、日本語への翻案、Unity 6 対応、図解と確認問題を加えました。このページも原文と同じ CC BY-NC-SA 4.0 で提供します。[Catlike Coding の原文](https://catlikecoding.com/unity/tutorials/pseudorandom-noise/noise-variants/)・[本文の CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードの MIT-0](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+遠くから見た丘には、大きなうねりがあります。近づくと、その斜面に石や小さな凹凸が見えます。[前回のパーリンノイズ](/unity/pseudorandom-noise/04-perlin-noise/)を一度使うだけだと、できる山や谷は似た大きさです。今回は同じ場所で大きさの違う模様を何度か読み、一つの高さにまとめます。
+
+![値ノイズを一層だけ読んだ斜めの平面。数個の広い山と谷で面ができています。](../../../../assets/unity/pseudorandom-noise/05-noise-variants/one-octave.png)
+
+## 大きな模様に細かな模様を重ねる
+
+**周波数**（frequency）は、模様用の座標で一歩進んだときに何マス通るかです。周波数が2なら、座標 0.125 は格子で 0.25 になります。周波数を4に上げると同じ点が格子で 0.5 になり、一歩に入るマスが2倍になります。
+
+大きさを替えて読んだ一つ分を **オクターブ**（octave）と呼びます。最初の模様がゆるい丘なら、次の模様は斜面の小さな起伏です。このように大小の模様を足した結果を **フラクタルノイズ**（fractal noise）と呼びます。
+
+各層を同じ強さで足すと、細かな起伏が大きな丘に埋もれず、面全体がとがって見えます。そこで各層に **振幅**（amplitude）を掛けます。ここでの振幅は、足す前にその層の高さをどれだけ残すかです。二層目を 0.5 にすると、その層の高さ 0.18 は 0.09 だけ効きます。
+
+<ConceptDiagram diagram={octaveSum} />
+
+周波数を何倍ずつ上げるかは `Lacunarity` で決めます。2なら 2、4、8 と増え、3なら 2、6、18 です。振幅を何倍ずつ残すかは `Persistence` で決めます。0.5なら 1、0.5、0.25、0なら最初の層だけになります。
+
+三層の高さを足したら、振幅の合計 1.75 で割ります。すべての層が仮に高さ1を返しても、結果は1です。種、最初の周波数、層数、二つの倍率は `Noise.Settings` にまとめ、Inspector の Noise Settings から変えます。
+
+同じ種を全層に使うと、模様の原点で粗い層と細かい層が同じ形を重ねます。層の番号をハッシュの途中の数に足す `hash + octave` で、層ごとに出発点をずらします。図では種0の計算を始めてから、0、1、2 を足しています。
+
+![同じ値ノイズを三層にした斜めの平面。最初の大きなうねりを残したまま、斜面に小さな隆起が増えています。](../../../../assets/unity/pseudorandom-noise/05-noise-variants/three-octaves.png)
+
+## 谷を上へ折り返す
+
+値が −0.6 なら +0.6 にし、すでに +0.6 ならそのままにします。この操作が絶対値です。グラフでは、横軸より下の部分を上へ折り返すように見えます。ノイズをこの形に変える種類を **タービュランス**（turbulence）と呼びます。
+
+<Viz id="noise-space" props={{ kind: 'folds' }} caption="同じハッシュから作った曲線を表示し、0より下だった部分だけが上へ移る様子を比べます。" />
+
+折り返すのは、一層の角をつないだ後です。例えば角の高さが −0.6 と +0.6 なら、半分でつないだ結果は0です。角を先に折ってしまうと、どちらも +0.6 になり、中央の谷が消えます。完成版では `Turbulence<G>` が、すでにある `Value` や `Perlin` に角の計算を任せ、一層の結果にだけ `abs` を掛けます。
+
+![三層のパーリンタービュランス。赤い負の領域がなく、丸い高まりの間に低く細い谷が走っています。](../../../../assets/unity/pseudorandom-noise/05-noise-variants/turbulence.png)
+
+## 左右の端で同じ番号を使う
+
+小さな床模様を何枚も敷き詰めるとき、隣り合う端の色と起伏をそろえたいものです。この敷き詰め方を **タイル貼り**（tiling）と呼びます。周波数が4なら、格子の角の番号を 0、1、2、3、0、1 と繰り返します。ハッシュに同じ番号を渡すので、4マスぶん離れた場所で同じ模様が出ます。
+
+<ConceptDiagram diagram={repeatIndices} />
+
+`LatticeTiling` は負の番号も 0〜3 へ戻します。例えば −1 の戻り先は3です。このとき、調べる点がマスのどこにいるかは、番号を戻す前の座標から求めます。戻した3から −0.5 までの差を取ると、マス内の距離 0.5 が壊れます。
+
+周波数と `Lacunarity` を整数にすると、どの層も模様用の座標で1進んだ所で繰り返します。Domain の拡大が2なら、形の上では半分進んだ所から同じ模様が始まります。Domain を回した場合、繰り返す向きも一緒に回ります。
+
+![値ノイズのタイルを縦横に二枚ずつ並べた平面。同じ赤と灰色の形が四か所に現れ、隣り合う端で模様が続いています。](../../../../assets/unity/pseudorandom-noise/05-noise-variants/tiling.png)
+
+## Unity で比べる
+
+1. 新しいシーンで今回の `NoiseVisualization` を空の GameObject に付けます。Cube のメッシュと、Shader が `PseudorandomNoise/Noise Variants` の Material を入れ、Enable GPU Instancing を選びます。
+2. Shape を Plane、Dimensions を2、Domain Scale を (1, 1, 1) にします。Noise Type を Value、Frequency を4、Displacement を 0.17 にし、Octaves だけを1から3へ変えます。
+3. Noise Type を Perlin、次に Perlin Turbulence に替えます。正の Displacement で谷になった部分が、負の Displacement ではどこへ来るか確かめます。
+4. Value に戻し、Tiling をオンにします。Scale を (2, 2, 2)、Displacement を0にして真上から見ます。拡大した四つの区画のどこで、同じ模様が始まるか探します。
+
+:::note[Unity 6 での変更]
+第1〜4回と同じ URP シェーダーと `Graphics.RenderMeshPrimitives` を使います。回ごとのシェーダーを用意し、描画範囲とバッファーは `RenderParams` に渡します。Inspector の変更は次の Update で反映します。形を並べる計算は第4回と同じ丸め補正を使います。
+
+Unity 6000.6 同梱の Job System、Burst 2.0.0、Collections 6.6.0、Mathematics 1.4.0 を使います。層を足す計算は `GetFractalNoise` にまとめ、ジョブと確認用コードから呼べるようにしました。種をずらす順、振幅で重みを付けて割る式、角の番号を戻す式は原文どおりです。
+:::
+
+## 完成版コード
+
+<details>
+<summary>Noise.cs</summary>
+<Code code={source0} lang="csharp" title="Scripts/Noise.cs" />
+</details>
+
+<details>
+<summary>Noise.Lattice.cs</summary>
+<Code code={source1} lang="csharp" title="Scripts/Noise.Lattice.cs" />
+</details>
+
+<details>
+<summary>Noise.Gradient.cs</summary>
+<Code code={source2} lang="csharp" title="Scripts/Noise.Gradient.cs" />
+</details>
+
+<details>
+<summary>NoiseVisualization.cs</summary>
+<Code code={source3} lang="csharp" title="Scripts/NoiseVisualization.cs" />
+</details>
+
+<details>
+<summary>Visualization.cs</summary>
+<Code code={source4} lang="csharp" title="Scripts/Visualization.cs" />
+</details>
+
+<details>
+<summary>HashGPU.hlsl</summary>
+<Code code={source5} lang="hlsl" title="Shaders/HashGPU.hlsl" />
+</details>
+
+<details>
+<summary>HashGPU.shader</summary>
+<Code code={source6} lang="hlsl" title="Shaders/HashGPU.shader" />
+</details>
+
+<details>
+<summary>HashVisualization.cs</summary>
+<Code code={source7} lang="csharp" title="Scripts/HashVisualization.cs" />
+</details>
+
+<details>
+<summary>MathExtensions.cs</summary>
+<Code code={source8} lang="csharp" title="Scripts/MathExtensions.cs" />
+</details>
+
+<details>
+<summary>NoiseGPU.hlsl</summary>
+<Code code={source9} lang="hlsl" title="Shaders/NoiseGPU.hlsl" />
+</details>
+
+<details>
+<summary>NoiseGPU.shader</summary>
+<Code code={source10} lang="hlsl" title="Shaders/NoiseGPU.shader" />
+</details>
+
+<details>
+<summary>Shapes.cs</summary>
+<Code code={source11} lang="csharp" title="Scripts/Shapes.cs" />
+</details>
+
+<details>
+<summary>SmallXXHash.cs</summary>
+<Code code={source12} lang="csharp" title="Scripts/SmallXXHash.cs" />
+</details>
+
+<details>
+<summary>SpaceTRS.cs</summary>
+<Code code={source13} lang="csharp" title="Scripts/SpaceTRS.cs" />
+</details>
+
+## 確認してみよう（課題）
+
+### 課題1　三層目だけ弱めてみる
+
+図の振幅を 1、0.5、0 にしたとき、最後に何で割るか予想します。次に Unity で Octaves を2にして、三層目の細かな模様が消えるか確かめます。
+
+<details>
+<summary>ヒントと解答例</summary>
+足して残る振幅は 1.5 です。三層目の寄与を0とするので、二層で計算する場合と同じ高さになります。
+</details>
+
+### 課題2　負の角の番号を戻す
+
+周波数4で、X = −0.375 と X = 0.625 を読みます。角の番号を戻した後、どちらもいくつからいくつの間になるか求めます。
+
+<details>
+<summary>ヒントと解答例</summary>
+4倍すると −1.5 と 2.5 です。左側の −2 と −1 は 2 と 3 に戻ります。どちらも左角から 0.5 の位置です。
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-pseudorandom-noise-05-quiz" questions={[
+  { q: "同じ座標の周波数を2倍にすると、模様はどうなりますか？", choices: ["1歩に2倍のマスが入る", "高さが一律で2倍になる", "種が2倍になる"], answer: 0, explain: "周波数は座標を格子に移す倍率です。高さに掛ける倍率は振幅です。" },
+  { q: "振幅が 1、0.5、0.25 のとき、和を何で割りますか？", choices: ["3", "1.75", "0.25"], answer: 1, explain: "使った重みの合計で割ります。層数や最後の層の強さを分母にすると、元の高さの範囲を保てません。" },
+  { q: "タービュランスはどの段階で絶対値を取りますか？", choices: ["角ごと", "全層を足した後", "一層の角をつないだ後"], answer: 2, explain: "各層の山と谷ができてから折ります。角ごとでは途中の0が消え、全層の後では一層ごとの谷が残りません。" },
+  { q: "周波数4で X の角番号は3の次にいくつへ戻りますか？", choices: ["0", "1", "4"], answer: 0, explain: "0から3までを繰り返します。次も0をハッシュに入れると、模様の端と端がそろいます。" },
+]} />
+
+## まとめ
+
+<Summary>
+- 周波数を上げて細かくし、振幅を下げて控えめに足しました。
+- 一層の値を絶対値で折り返し、低く細い谷を作りました。
+- 角の番号を端で戻し、反対側と同じ模様を出しました。
+</Summary>
+
+次は [ボロノイノイズ](/unity/pseudorandom-noise/06-voronoi-noise/)で、先にマスの中へ点を置き、その点までの距離で模様を作ります。
