@@ -30,6 +30,7 @@ test('draft pages and their teaching links are excluded in production and includ
     cpSync(join(root, 'code'), join(fixtureRoot, 'code'), { recursive: true });
     cpSync(join(root, 'unity/Assets/Movement'), join(fixtureRoot, 'unity/Assets/Movement'), { recursive: true });
     cpSync(join(root, 'unity/Assets/ObjectManagement'), join(fixtureRoot, 'unity/Assets/ObjectManagement'), { recursive: true });
+    cpSync(join(root, 'unity/Assets/ProceduralMeshes'), join(fixtureRoot, 'unity/Assets/ProceduralMeshes'), { recursive: true });
     const page = join(fixtureRoot, 'src/content/docs/get-started/04-variables-and-types.mdx');
     const content = readFileSync(page, 'utf8');
     writeFileSync(page, content.replace(/^---\r?\n/, '---\ndraft: true # unpublished\n'));

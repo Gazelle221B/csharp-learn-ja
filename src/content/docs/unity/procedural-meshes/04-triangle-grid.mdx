@@ -1,0 +1,242 @@
+---
+title: 三角形の格子を作る
+description: 行を半マスずらして正三角形を並べ、六枚を組み合わせて二種類の六角形の格子を作ります。
+tldr:
+  - "🎯 正三角形と六角形をすき間なく並べられる!"
+  - "💡 行を半マスずらして短い斜めを選ぶ"
+  - "⚠️ 斜めの辺は行ごとに向きを変える"
+sidebar:
+  order: 7
+module:
+  minutes: 75
+  level: 中級
+  objectives:
+    - 格子の行を半マスずらして正三角形を作れる
+    - 行に合わせて対角線と画像の位置を調整できる
+    - 二種類の向きの六角形を並べられる
+  prerequisites:
+    - このシリーズの前の回
+references:
+  - title: "Catlike Coding(原文): Triangle Grid"
+    url: https://catlikecoding.com/unity/tutorials/procedural-meshes/triangle-grid/
+  - title: "Unity 6000.6: Mesh.MeshData"
+    url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/Mesh.MeshData.html
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import { meshTriangles } from '../../../../viz/unity/mesh-lesson-steps';
+import source0 from '../../../../../unity/Assets/ProceduralMeshes/04-triangle-grid/Scripts/Vertex.cs?raw';
+import source1 from '../../../../../unity/Assets/ProceduralMeshes/04-triangle-grid/Scripts/IMeshStreams.cs?raw';
+import source2 from '../../../../../unity/Assets/ProceduralMeshes/04-triangle-grid/Scripts/SingleStream.cs?raw';
+import source3 from '../../../../../unity/Assets/ProceduralMeshes/04-triangle-grid/Scripts/MultiStream.cs?raw';
+import source4 from '../../../../../unity/Assets/ProceduralMeshes/04-triangle-grid/Scripts/IMeshGenerator.cs?raw';
+import source5 from '../../../../../unity/Assets/ProceduralMeshes/04-triangle-grid/Scripts/SquareGrid.cs?raw';
+import source6 from '../../../../../unity/Assets/ProceduralMeshes/04-triangle-grid/Scripts/SharedSquareGrid.cs?raw';
+import source7 from '../../../../../unity/Assets/ProceduralMeshes/04-triangle-grid/Scripts/SharedTriangleGrid.cs?raw';
+import source8 from '../../../../../unity/Assets/ProceduralMeshes/04-triangle-grid/Scripts/PointyHexagonGrid.cs?raw';
+import source9 from '../../../../../unity/Assets/ProceduralMeshes/04-triangle-grid/Scripts/FlatHexagonGrid.cs?raw';
+import source10 from '../../../../../unity/Assets/ProceduralMeshes/04-triangle-grid/Scripts/MeshJob.cs?raw';
+import source11 from '../../../../../unity/Assets/ProceduralMeshes/04-triangle-grid/Scripts/ProceduralMesh.cs?raw';
+import source12 from '../../../../../unity/Assets/ProceduralMeshes/04-triangle-grid/Shaders/ProceduralMesh.hlsl?raw';
+import source13 from '../../../../../unity/Assets/ProceduralMeshes/04-triangle-grid/Shaders/RippleURP.shader?raw';
+
+:::note[出典とライセンス]
+このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Triangle Grid](https://catlikecoding.com/unity/tutorials/procedural-meshes/triangle-grid/)」をもとに、日本語で構成したUnity 6 向けの教材です。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点は日本語への翻案、Unity 6 対応、図解・確認問題の追加です。このページも CC BY-NC-SA 4.0 で提供します。
+:::
+
+四角の格子には、同じ向きに走る斜めの辺がありました。波の山がその辺とそろうと、山の近くに点が並びます。波の山が辺を横切ると、少ない点で山をまたいでしまいます。三つの辺の長さをそろえると、波の向きによる差を減らせます。
+
+## 行を半マスずらす
+
+横の列に点を置き、次の列を半マス横へずらします。二つの行の点を交互に結ぶと、三角形が横に並びます。格子の中心が横に移らないよう、番号が偶数の行を 1/4 マス左、奇数の行を 1/4 マス右にずらします。隣り合う行の差は 1/2 マスです。
+
+横の辺と斜めの辺の長さをそろえるには、行の間隔も変えます。正三角形を真ん中で半分に割ると、斜めの辺が 1、横が 1/2 の直角三角形になります。ピタゴラスの定理から、もう一つの辺は √(1 − 1/4) = √3/2 です。Z をこの比で縮めます。
+
+## 短い方の対角線を選ぶ
+
+左下を A、右下を B、左上を C、右上を D とします。上の行が右に寄ると、B と C が近づきます。短い辺が内側になるように A → C → B、B → C → D と結びます。上の行が左に寄る場合は、内側の辺を A と D にします。
+
+完成版の `z & 1` は、整数を二進数で見たときの一番右の桁を取り出します。偶数なら 0、奇数なら 1 です。例えば 4 の右端は 0、5 の右端は 1 です。この値で上の行がどちらに寄るかを選び、三つの番号を決めます。
+
+<Viz id="mesh-steps" props={{ diagram: meshTriangles }} caption="行を移したあとに選ぶ辺と、六角形の最後の辺を確かめます。" />
+
+## 画像の縦横の比をそろえる
+
+互い違いにずらすと、格子の幅が半マス分広がります。解像度を r とすると、幅は 1 + 0.5/r です。U の横幅もこの広さに合わせます。V は点の Z を格子の幅で割り、0.5 を足します。こうすると、画像を縦だけ引き伸ばさずに中央へ置けます。画像の上下が一部使われなくても、四角い模様は四角の比を保ちます。
+
+1. 新しいシーンにこの回の `ProceduralMesh` を付け、Type を Shared Triangle Grid にします。カメラを真上に置くと、辺の向きを比べられます。
+2. Base Map に同じ画像を使います。真上から見て、横の辺の長さと斜めの辺の長さが同じか、模様が傾いていないかを確かめます。
+3. 波を試すときは Shader を **ProceduralMeshes/TriangleGrid/Ripple URP** にし、Ripple をオンにします。Resolution を 10 にして、同じ材質で Shared Square Grid と Shared Triangle Grid を比べます。Origin の X を 1 と −1 で変え、形によって波の見え方がどう変わるか観察します。
+
+![互い違いの行を結んだ床で、左右に傾く三角形が交互に並んでいます。](../../../../assets/unity/procedural-meshes/04-triangle-grid/triangle-grid.png)
+
+## 正三角形を六枚つないで六角形にする
+
+今度は、同じ大きさの三角形を中心に向けて六枚並べます。中心を 0、外の点を下から時計回りに 1〜6 と数えます。`0, 1, 2` から始め、最後の `0, 6, 1` で一周を閉じます。頂点は一枚の六角形につき七つです。隣の六角形とは別の番号を持つので、模様は一枚ずつ貼れます。
+
+上下に角がある形から作ります。中心から上と下の角までの距離は、横に 1 マス並べたときの基準で 0.5 にします。残りの角は Z が ±0.25、X は ±√3/4 です。これらの差を解像度で割り、六角形の中心に足します。
+
+隣へ置く中心は、横の幅 2h ずつ進めます。ここで h は √3/4 です。次の行の中心を横へ幅の半分だけずらし、奥行きへ 0.75 進めると、斜めの辺同士が接します。解像度 1 では、ずらさずに中心を原点へ置きます。
+
+![上下に角のある六角形が互い違いに並び、各マスに中心から六本の辺が伸びています。](../../../../assets/unity/procedural-meshes/04-triangle-grid/pointy-hexagons.png)
+
+## 横に角がある六角形を並べる
+
+上下が平らな六角形は、横へ角を向けます。先ほどの X と Z の役割を入れ替え、列を X 方向に進めます。座標を交換するだけだと、番号が逆回りになります。片方の差に付く符号も交換して、上から見た時計回りを保ちます。この回の完成版では、切り替えると画像の向きも生成方法に合わせて変わります。
+
+Type を Pointy Hexagon Grid と Flat Hexagon Grid で切り替えます。辺が接するところと、点が合うところを、真上から確かめます。解像度を 1 に下げると、一枚だけの輪郭と中心が見えます。
+
+![横に角のある六角形が並び、一枚ごとの上辺と下辺は水平になっています。](../../../../assets/unity/procedural-meshes/04-triangle-grid/flat-hexagons.png)
+
+:::note[Unity 6 での変更]
+
+原文の行・列のずらし方、三角形の順、UV の式を使います。この回だけのフォルダーに URP 17.6.0 用の波のシェーダーを置き、第3回と同じ材質の項目を使います。境界は三角形・六角形それぞれの横幅と奥行きに合わせ、波のために高さを 1 に広げます。Job System は Unity 6000.6 同梱、Burst は 2.0.0、Collections は 6.6.0、Mathematics は 1.4.0 です。
+
+:::
+
+## 完成版コード
+
+この回の `ProceduralMesh` にだけ、正三角形と二種類の六角形の選択肢があります。シェーダーも含めて、この回のファイルを使います。
+
+<details>
+<summary>Vertex.cs</summary>
+
+<Code code={source0} lang="csharp" title="Assets/ProceduralMeshes/04-triangle-grid/Scripts/Vertex.cs" />
+
+</details>
+
+<details>
+<summary>IMeshStreams.cs</summary>
+
+<Code code={source1} lang="csharp" title="Assets/ProceduralMeshes/04-triangle-grid/Scripts/IMeshStreams.cs" />
+
+</details>
+
+<details>
+<summary>SingleStream.cs</summary>
+
+<Code code={source2} lang="csharp" title="Assets/ProceduralMeshes/04-triangle-grid/Scripts/SingleStream.cs" />
+
+</details>
+
+<details>
+<summary>MultiStream.cs</summary>
+
+<Code code={source3} lang="csharp" title="Assets/ProceduralMeshes/04-triangle-grid/Scripts/MultiStream.cs" />
+
+</details>
+
+<details>
+<summary>IMeshGenerator.cs</summary>
+
+<Code code={source4} lang="csharp" title="Assets/ProceduralMeshes/04-triangle-grid/Scripts/IMeshGenerator.cs" />
+
+</details>
+
+<details>
+<summary>SquareGrid.cs</summary>
+
+<Code code={source5} lang="csharp" title="Assets/ProceduralMeshes/04-triangle-grid/Scripts/SquareGrid.cs" />
+
+</details>
+
+<details>
+<summary>SharedSquareGrid.cs</summary>
+
+<Code code={source6} lang="csharp" title="Assets/ProceduralMeshes/04-triangle-grid/Scripts/SharedSquareGrid.cs" />
+
+</details>
+
+<details>
+<summary>SharedTriangleGrid.cs</summary>
+
+<Code code={source7} lang="csharp" title="Assets/ProceduralMeshes/04-triangle-grid/Scripts/SharedTriangleGrid.cs" />
+
+</details>
+
+<details>
+<summary>PointyHexagonGrid.cs</summary>
+
+<Code code={source8} lang="csharp" title="Assets/ProceduralMeshes/04-triangle-grid/Scripts/PointyHexagonGrid.cs" />
+
+</details>
+
+<details>
+<summary>FlatHexagonGrid.cs</summary>
+
+<Code code={source9} lang="csharp" title="Assets/ProceduralMeshes/04-triangle-grid/Scripts/FlatHexagonGrid.cs" />
+
+</details>
+
+<details>
+<summary>MeshJob.cs</summary>
+
+<Code code={source10} lang="csharp" title="Assets/ProceduralMeshes/04-triangle-grid/Scripts/MeshJob.cs" />
+
+</details>
+
+<details>
+<summary>ProceduralMesh.cs</summary>
+
+<Code code={source11} lang="csharp" title="Assets/ProceduralMeshes/04-triangle-grid/Scripts/ProceduralMesh.cs" />
+
+</details>
+
+<details>
+<summary>ProceduralMesh.hlsl</summary>
+
+<Code code={source12} lang="hlsl" title="Assets/ProceduralMeshes/04-triangle-grid/Shaders/ProceduralMesh.hlsl" />
+
+</details>
+
+<details>
+<summary>RippleURP.shader</summary>
+
+<Code code={source13} lang="hlsl" title="Assets/ProceduralMeshes/04-triangle-grid/Shaders/RippleURP.shader" />
+
+</details>
+
+## 確認してみよう（課題）
+
+### 課題 1　短い辺を選ぶ
+
+図解の右へずれた行で、わざと A と D を結ぶとどちらの三角形が長くなるか、紙に描いて確認します。次に上の行を左へずらして、短い辺が変わることも確認します。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+A と D の横の距離は 1.5 マス、B と C の横の距離は 0.5 マスです。上の行を左へ移すと関係が逆になります。
+
+</details>
+
+### 課題 2　六角形の点を数える
+
+解像度 2 の Pointy Hexagon Grid で頂点と三角形の数を予想します。Flat Hexagon Grid へ替えたときも同じ数になるか、Mesh の Inspector で確かめます。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+六角形は 2 × 2 = 4 枚です。一枚につき頂点は 7、三角形は 6 なので、合わせて 28 頂点、24 三角形です。向きを変えても枚数は同じです。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-procedural-meshes-04-quiz" questions={[
+  { q: "正三角形を作るとき、行の間隔は一辺の何倍ですか。", choices: ["1/2","1","√3/2"], answer: 2, explain: "正三角形を半分に分けると、横が 1/2、斜めが 1 の直角三角形になります。その高さが √3/2 です。" },
+  { q: "上の行を右へ半マス寄せたとき、短い対角線はどれですか。", choices: ["右下と左上","左下と右上","左下と右下"], answer: 0, explain: "右下と左上が近づきます。左下と右下は四角の下辺です。" },
+  { q: "中心を含むこの六角形には頂点が何個ありますか。", choices: ["4","6","7"], answer: 2, explain: "外周が六つで、中心が一つです。一枚の三角形が使うのは、その中の三つです。" },
+  { q: "位置の X と Z だけを入れ替えたときに起きる問題はどれですか。", choices: ["頂点が倍になる","点をたどる向きが逆になる","全部の長さが倍になる"], answer: 1, explain: "軸だけを交換すると左右が反転した並びになります。片方の差の符号も変えると、上向きの表を保てます。" },
+]} />
+
+## まとめ
+
+<Summary>
+
+- 行を半マスずらし、奥行きの間隔を縮めて正三角形を作ります。
+- 行ごとに短い対角線を選び、UV は格子の広がりに合わせます。
+- 中心と六つの角を使い、二通りの向きの六角形を並べます。
+
+</Summary>
+
+[シリーズ概要](../) で、四角から六角形までのつながりを振り返れます。

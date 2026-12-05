@@ -1,0 +1,54 @@
+---
+title: Procedural Meshes シリーズ（概要）
+description: 三角形をつないで面を作り、正方形や三角形、六角形の格子を Unity 6 で組み立てます。
+tldr:
+  - "🎯 点をつないでゲームの中に面を作れる!"
+  - "💡 同じ点の番号を別の面からも使う"
+  - "⚠️ 点をつなぐ順番で面の表が決まる"
+sidebar:
+  order: 3
+  label: 概要
+references:
+  - title: "Catlike Coding(原文): Procedural Meshes"
+    url: https://catlikecoding.com/unity/tutorials/procedural-meshes/
+  - title: "Unity 6000.6: Mesh.MeshData"
+    url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/Mesh.MeshData.html
+---
+import { Viz } from '../../../../components';
+import { meshOverview } from '../../../../viz/unity/mesh-lesson-steps';
+
+:::note[出典とライセンス]
+このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Procedural Meshes](https://catlikecoding.com/unity/tutorials/procedural-meshes/)」をもとに、日本語で構成した概要です。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点は日本語への翻案、Unity 6 対応、最初の4回の案内と図解です。このページも CC BY-NC-SA 4.0 で提供します。
+:::
+
+Unity で立方体を置くときは、すでに用意された形を選びました。このシリーズでは、点の位置とつなぐ順番を自分で決めます。そうして形をコードから組み立てる方法を学びます。
+
+**メッシュ**（mesh）は、点をつないだ面の集まりです。例えば、紙の四角に斜めの線を引くと、同じ辺を使う二つの三角形に分かれます。ゲームの中でも、三角形を複数組み合わせて一枚の面に見せられます。
+
+<Viz id="mesh-steps" props={{ diagram: meshOverview }} caption="点を新しく足す場合と、同じ点を別の面から使う場合を比べます。" />
+
+## 進め方
+
+- 原文の順に第1〜4回を公開しています。第1回から順に進み、各回の課題で面の向きや模様を確かめます。
+- [Unity で学ぶ C#](../)と同じ URP のプロジェクトを使います。Unity 6000.6.10f1、URP 17.6.0 で確認します。
+- 完成版は `unity/Assets/ProceduralMeshes/` にあります。その回のフォルダーにあるファイルだけで動かせます。回を進めたら、前のシーンを別名で残し、新しい回の部品を付けます。
+- Inspector の数字や材質の設定を変えて試します。プレイ中にボタンで形を動かす操作はありません。
+
+:::note[Unity 6 での変更]
+
+原文と同じ URP を使い、Universal 3D で用意される設定から始めます。MeshData の処理は Unity 6000.6 の API で組みます。第2回以降の Job System は Unity 6000.6 同梱のものを使い、Burst 2.0.0、Collections 6.6.0、Mathematics 1.4.0 に合わせます。第3回以降の波は、原文の Shader Graph と同じ計算を URP のシェーダーファイルにまとめています。
+
+:::
+
+## 回の一覧
+
+| 回 | 原文 | 学ぶこと |
+| --- | --- | --- |
+| [01 メッシュを作る](./01-creating-a-mesh/) | Creating a Mesh | 三角形を二枚つなぎ、模様と光の向きを決めます。 |
+| [02 正方形の格子を作る](./02-square-grid/) | Square Grid | 四角の行を別々の仕事に分け、格子を作ります。 |
+| [03 格子の並べ方を変える](./03-modified-grid/) | Modified Grid | 境目の点を共用し、格子を波打たせます。 |
+| [04 三角形の格子を作る](./04-triangle-grid/) | Triangle Grid | 正三角形を並べ、向きの異なる六角形の格子を作ります。 |
+
+## 前提
+
+[C# の学習パス](../../get-started/)と、[Basics](../basics/)、[Movement](../movement/)、[Object Management](../object-management/) を終えた人向けです。第2回からは [Basics のジョブ](../basics/06-jobs/)で作ったように、同じ計算を小さな仕事に分けます。
