@@ -1,0 +1,195 @@
+---
+title: 敵を生み、道に沿って動かす
+description: 出現地点から敵を生み、タイルの境目をたどらせます。曲がる道の長さから時間を求め、体の大きさ・速度・道のずれを変えます。
+tldr:
+  - "🎯 出現地点から目的地へ敵を動かせる!"
+  - "💡 曲がる道も、長さ÷速さで時間を決める"
+  - "⚠️ 次の道はタイルへ入るときに読み直す"
+sidebar:
+  order: 8
+module:
+  minutes: 110
+  level: 上級
+  objectives:
+    - 出現地点と一秒あたりの数から敵を生める
+    - タイルの境目で次の道を選べる
+    - 円弧の長さに合わせて曲がる速さをそろえられる
+    - 大きさ・速度・道の横ずれを個体ごとに変えられる
+  prerequisites:
+    - Tower Defense 第1回
+references:
+  - title: "Catlike Coding（原文）: Enemies"
+    url: https://catlikecoding.com/unity/tutorials/tower-defense/enemies/
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import tileSource from '../../../../../unity/Assets/TowerDefense/02-enemies/Scripts/GameTile.cs?raw';
+import boardSource from '../../../../../unity/Assets/TowerDefense/02-enemies/Scripts/GameBoard.cs?raw';
+import viewSource from '../../../../../unity/Assets/TowerDefense/02-enemies/Scripts/BoardView.cs?raw';
+import inputSource from '../../../../../unity/Assets/TowerDefense/02-enemies/Scripts/GameInput.cs?raw';
+import gameSource from '../../../../../unity/Assets/TowerDefense/02-enemies/Scripts/Game.cs?raw';
+import directionSource from '../../../../../unity/Assets/TowerDefense/02-enemies/Scripts/Direction.cs?raw';
+import enemySource from '../../../../../unity/Assets/TowerDefense/02-enemies/Scripts/Enemy.cs?raw';
+import collectionSource from '../../../../../unity/Assets/TowerDefense/02-enemies/Scripts/EnemyCollection.cs?raw';
+import factorySource from '../../../../../unity/Assets/TowerDefense/02-enemies/Scripts/EnemyFactory.cs?raw';
+
+[前回](/unity/tower-defense/01-the-board/)の矢印を、青い立方体の敵にたどらせます。壁を編集すると、敵は次のタイルへ入ったところで新しい道を読みます。角では円を四分の一だけ回り、足を止めずに向きを変えます。
+
+![オレンジの出現地点から青い敵が並んで出て、壁を避けながら青い目的地へ向かう画面。敵ごとに大きさと道の中の位置が少し違います。](../../../../assets/unity/tower-defense/02-enemies/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Enemies」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。公式 Tower Defense 一覧の第2回で、原文の使用バージョンは Unity 2018.3.0f2 です。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。[Catlike Coding の原文](https://catlikecoding.com/unity/tutorials/tower-defense/enemies/)・[本文の CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードの MIT-0](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 敵が現れる場所を用意する
+
+タイルの中身へ `SpawnPoint` を加えます。**出現地点**は、そこから新しい敵を盤上へ置く場所です。オレンジの平たい印で示します。初期状態では、番号0の左下のタイルに一つ置きます。
+
+出現地点の一覧を `List<GameTile>` で持ちます。増やしたときは一覧へ加え、消したときは一覧から外します。最後の一つは消せません。出現地点は道をふさがないので、切り替えたときに距離を計算し直す必要はありません。
+
+![出現地点を複数置いた盤面。オレンジの印が敵の現れる候補を示し、青い目的地へ向かう経路をそれぞれから確認できます。](../../../../assets/unity/tower-defense/02-enemies/spawn-points.png)
+
+右クリックかEnter、ゲームパッドのBで、空のタイルと出現地点を切り替えます。目的地を切り替えるときは、左Shiftかゲームパッドの左肩ボタンを押しながら同じ操作をします。前回の左クリック・Space・Aは壁、V・Yは矢印、G・Xは格子です。
+
+まず出現地点を二つ作り、一方を消してみてください。残る一つを消そうとすると、その印が残ります。壁や目的地のあるタイルは、そのまま出現地点へ置き換えられません。空にしてから目的の種類を置きます。
+
+## 一秒あたりの数を少しずつためる
+
+`SpawnSpeed` は一秒あたりに生む敵の数です。1なら一秒に一体、4なら一秒に四体です。毎フレーム `spawnSpeed * deltaTime` を進み具合へ足します。1以上になるたびに1を引き、敵を一体生みます。
+
+<ConceptDiagram diagram={flow('毎秒4体、更新間隔0.3秒なら、一体ぶんを使って残り0.2を次へ持ち越します。', [
+  [['今回の増加', '4体/秒 × 0.3秒 = 1.2']],
+  [['1以上になった', '敵を一体生み、1を引く']],
+  [['残りを持つ', '1.2 − 1 = 0.2']],
+  [['次の更新', '0.2へ次の増加を足す']],
+])} />
+
+一度の更新が長くなると、進み具合が2や3を超える場合もあります。`while` で1以上の間だけ繰り返し、必要な数を生みます。一回だけの `if` だと、重いフレームが来るたびに出現数が減ってしまいます。
+
+出現地点は一覧から無作為に一つ選びます。敵を作る役が `EnemyFactory` です。[Object Management](/unity/object-management/)のファクトリーと同じく、「作る」「回収する」の窓口をまとめます。今回は回収したGameObjectを破棄し、次に出すときは新しい敵を作ります。
+
+生きている敵は `EnemyCollection` の一覧へ入れます。各敵の `GameUpdate` が `false` を返したら、その場所へ末尾の敵を移し、末尾を一つ消します。入れ替えた敵を飛ばさないよう、添字を一つ戻します。この並び順に、ゲーム上の優先順位は持たせません。
+
+## タイルの境から次の境へ進む
+
+敵には「どのタイルから来たか」「どのタイルへ向かうか」を覚えさせます。`GameTile` の道案内を毎フレーム読み直すと、壁を置いた瞬間に敵が別の場所へ飛ぶ場合があります。今の区間は最後まで進み、次の区間を始めるときに道を読みます。
+
+タイルの出口は、中心から進行方向へ0.5離れた境目です。北へ進むなら、中心のZへ0.5を足します。目的地だけは、その中心を出口にします。通常の区間は、入ってきた境目から出ていく境目までです。
+
+<Viz id="tower-enemy-space" props={{ kind: 'boundaries' }} caption="直線4マスの中心0から中心3までを進みます。最初と最後の半マス、途中の一マスを分け、どこで次の道を読むかを確かめます。" />
+
+**移動の状態**は、今している動きの種類です。この回は、出現直後・直進・右折・左折・反転・目的地へ入る動きを区別します。それぞれに開始位置、終点、向き、進み具合を用意します。出現直後は、出現地点の中心から最初の出口まで半マス進みます。
+
+進み具合0なら開始位置、1なら終点です。直進では `Vector3.LerpUnclamped` で二つの位置の間を求めます。速度1で一マス進む区間なら、0.25秒後の進み具合は0.25です。半マスだけの出現直後は、同じ速さで0.5秒後に終点へ着きます。
+
+<ConceptDiagram diagram={flow('速さ1で直線4マスを進むと、中心から中心まで合計3秒です。', [
+  [['出現直後', '最初の中心 → 境目、長さ0.5、時間0.5秒']],
+  [['途中の直進', '境目 → 次の境目、長さ1を二回、時間2秒']],
+  [['目的地へ入る', '境目 → 最後の中心、長さ0.5、時間0.5秒']],
+  [['目的地へ到着', '合計3秒、敵を回収して一覧から外す']],
+])} />
+
+壁を置き換えた直後には、敵が新しい壁の中を一度通る場合があります。すでに決めた区間を進み切るためです。前回、壁自身にも道案内を残したのは、この敵が次の区間へ抜けられるようにするためでした。壁の衝突で押し戻す処理は、この移動には使いません。
+
+## 曲がる道の長さで時間を決める
+
+向きは北・東・南・西を0・1・2・3で表します。北から東は右折、北から西は左折です。西から北も右折なので、差へ4を足して4で割った余りを調べます。差0は直進、1は右折、3は左折、2は反転になります。
+
+曲がるときは、二つの境目を結ぶ四分円を通ります。半径0.5の円の中心をタイルの角に置き、その中心のまわりで敵の親を回します。見た目の子は中心から0.5離しておきます。親を90度回すと、子が円弧に沿って移動します。
+
+<Viz id="tower-enemy-space" props={{ kind: 'turns' }} caption="半径0.5の四分円を、速さ1で約0.785398秒かけて曲がります。回す中心と敵の見た目の位置を別々に追います。" />
+
+半径をrとすると円周は `2 * π * r`、四分の一は `π * r / 2` です。rが0.5なら長さは約0.785398です。速さ1では、そのまま約0.785398秒かかります。直進と同じ一秒をかけると、角だけ遅くなります。
+
+完成版の `progressFactor` は、一秒あたりに進み具合をどれだけ増やすかです。速さを区間の長さで割ります。半径0.5、速さ1の右折なら、`1 / (π * 0.5 * 0.5)` で約1.27324になります。進み具合へ経過秒数とこの数を掛けて足します。
+
+![壁の角で青い敵が向きを変えている画面。体を斜めに向けた敵と、直進中の敵を見比べると、境目をつなぐ曲がり方を確認できます。](../../../../assets/unity/tower-defense/02-enemies/turns.png)
+
+一回の更新で区間を越えたら、余った進み具合を秒数へ戻します。次の区間の長さが違うため、そのまま足してはいけません。たとえば出現直後の進み具合が1.2なら、余り0.2を係数2で割って0.1秒へ戻します。次が直進なら、その0.1秒に係数1を掛けます。
+
+<ConceptDiagram diagram={flow('区間を越えた余りは、いったん秒数へ戻して次の区間へ渡します。', [
+  [['出現直後を越えた', '進み具合1.2、係数2']],
+  [['余った時間', '(1.2 − 1) ÷ 2 = 0.1秒']],
+  [['次は長さ1の直進', '新しい係数1を使う']],
+  [['新しい進み具合', '0.1秒 × 1 = 0.1']],
+])} />
+
+180度の反転は、その場で向きを回します。道から横へずれている敵は、小さな半円を描きます。横ずれが0でも瞬時に反転しないよう、時間の計算には最低半径0.2を使います。速さ1、ずれ0なら、反転時間は `π * 0.2` で約0.628319秒です。
+
+## 大きさ・速さ・横ずれを変える
+
+全員が同じ道を同じ速さで進むと、長い一本の列に見えます。そこで、作るときに体の倍率・速さ・道からの横ずれを選びます。選んだ値は、その敵が消えるまで持ち続けます。毎フレーム選び直すと体が伸び縮みし、道も揺れてしまいます。
+
+完成版の初期範囲は、大きさ0.5〜1、速さ0.75〜1.25、横ずれ−0.25〜0.25です。大きさ1の立方体は一辺0.5です。横ずれ0.25なら、中心のずれ0.25と体の半幅0.25を足して、タイルの半幅0.5へ収まります。
+
+<Viz id="tower-enemy-space" props={{ kind: 'offsets' }} caption="進行方向の右へ0.25ずらすと、右折半径は0.25、左折半径は0.75です。道が短くなる側と長くなる側の時間を比べます。" />
+
+横ずれは、進む向きから見た右向きを正にします。ずれ+0.25では、右折の半径が `0.5 - 0.25 = 0.25`、左折が `0.5 + 0.25 = 0.75` です。速さ1なら、右折は約0.392699秒、左折は約1.178097秒になります。曲がる側によって長さを変え、同じ移動速度を保ちます。
+
+体の倍率を1.5まで広げるなら、半幅は `0.25 * 1.5 = 0.375` になります。横ずれは `0.5 - 0.375 = 0.125` 以内へ狭める必要があります。大きさと横ずれは別々の値ですが、床からはみ出さない条件では一緒に考えます。
+
+![大きさの異なる青い敵が、道の左右へ少しずれて進む画面。同じ経路でも個体ごとに並ぶ位置が変わり、角を回る半径も違います。](../../../../assets/unity/tower-defense/02-enemies/varied-enemies.png)
+
+## Unity で動かす
+
+1. この回の九つのファイルを同じ `Scripts` フォルダーへ置きます。第1回から追加されたファイルだけでなく、この回の盤面と入力も使います。
+2. URPの空のシーンに、今回の名前空間の `Game` を付けます。カメラがある場合は盤面を見下ろす位置へ調整します。再生すると、左下から毎秒一体ずつ敵が出ます。
+3. Spawn Speedを4へ上げます。敵が増えたところで壁を置き、次の区間から新しい道へ向かう様子を見ます。
+4. 右クリックで出現地点を足します。左Shiftを押しながら右クリックで目的地を足し、近い目的地へ分かれるか確かめます。ゲームパッドでは左肩ボタンとBを使います。
+5. 再生し直し、敵が残らず、左下の出現地点と中央の目的地から始まることを確かめます。
+
+:::note[Unity 6 での変更]
+Built-in RPの敵の材質をURP 17.6のLitへ置き換え、青い立方体を描きます。原文の敵の親・見た目の親・半分の大きさの立方体という構造を、ファクトリーが実行時に準備します。プレハブを指定した場合は、そのプレハブからも作れます。
+
+範囲の設定は二つの数を持つ `Vector2` にまとめ、Xを下限、Yを上限として使います。原文の専用の範囲用Inspectorを追加せず、回単独で再現するためです。ファクトリー用の別シーンへ移す部分は、今回の `Game` の下へまとめる形にしています。出現・回収・経路変更への反応は同じです。
+
+入力は回専用の `GameInput` とInput System 1.20を使います。出現地点と目的地を分ける左Shift操作へ、ゲームパッドの左肩ボタンを割り当てます。移動処理は `GameUpdate(deltaTime)` とし、テストから決まった秒数を渡して位置と曲がる時間を確認します。
+:::
+
+## 完成版コード
+
+名前空間は `CSharpLearn.TowerDefense.Enemies` です。第1回のファイルにも変更があるため、この回の九ファイルを一組として使います。完成版には、初期状態へ戻す `ResetGame()` も用意しています。敵の一覧・出現の端数・盤面をまとめて初期化します。
+
+<details><summary>Scripts/GameTile.cs</summary><Code code={tileSource} lang="csharp" title="Scripts/GameTile.cs" /></details>
+<details><summary>Scripts/GameBoard.cs</summary><Code code={boardSource} lang="csharp" title="Scripts/GameBoard.cs" /></details>
+<details><summary>Scripts/BoardView.cs</summary><Code code={viewSource} lang="csharp" title="Scripts/BoardView.cs" /></details>
+<details><summary>Scripts/GameInput.cs</summary><Code code={inputSource} lang="csharp" title="Scripts/GameInput.cs" /></details>
+<details><summary>Scripts/Game.cs</summary><Code code={gameSource} lang="csharp" title="Scripts/Game.cs" /></details>
+<details><summary>Scripts/Direction.cs</summary><Code code={directionSource} lang="csharp" title="Scripts/Direction.cs" /></details>
+<details><summary>Scripts/Enemy.cs</summary><Code code={enemySource} lang="csharp" title="Scripts/Enemy.cs" /></details>
+<details><summary>Scripts/EnemyCollection.cs</summary><Code code={collectionSource} lang="csharp" title="Scripts/EnemyCollection.cs" /></details>
+<details><summary>Scripts/EnemyFactory.cs</summary><Code code={factorySource} lang="csharp" title="Scripts/EnemyFactory.cs" /></details>
+
+## 課題
+
+1. 速さ2、横ずれ0の敵が、出現地点から最初の境目へ着く時間と、半径0.5の右折にかかる時間を求めてください。二つの図で速さ1の場合と比べます。
+2. 体の倍率を1.5へ上げたい場合、横ずれの最大値をいくつにすればよいでしょうか。タイルの半幅と体の半幅を使って説明してください。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+出現直後は長さ0.5なので `0.5 / 2 = 0.25` 秒です。右折は長さ約0.785398なので約0.392699秒です。倍率1.5の体の半幅は0.375になり、横ずれは−0.125〜0.125に収めます。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-tower-defense-02-quiz" questions={[
+  { q: '毎秒4体、更新間隔0.3秒、端数0からなら、何体生み、端数はいくつ残りますか？', choices: ['一体、0.2', '四体、0', '一体、0'], answer: 0, explain: '4 × 0.3 = 1.2から一体ぶんの1を引きます。毎秒の数をそのまま一更新の数にはせず、端数も保存します。' },
+  { q: '移動中に壁を置くと、敵はいつ次の経路を読みますか？', choices: ['その場で瞬時に飛び直す', '次のタイルへ入って区間を用意するとき', '目的地へ着いた後'], answer: 1, explain: '今の区間を終えてから道案内を読みます。瞬間移動させず、到着後まで古い道を全部覚えてもいません。' },
+  { q: '速さ1、半径0.5の四分円を曲がる時間は？', choices: ['一秒', '約3.141593秒', '約0.785398秒'], answer: 2, explain: '四分円の長さはπ × 0.5 / 2です。一秒は長さ1の直進、約3.141593はこの円の一周ぶんです。' },
+  { q: '右へ0.25ずれた敵の右折半径と左折半径は？', choices: ['両方0.5', '右0.25、左0.75', '右0.75、左0.25'], answer: 1, explain: '右折は内側へ寄り、左折は外側へ寄ります。左右の半径を同じにはせず、引く側と足す側も逆にしません。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 出現地点を一覧にし、毎秒の数をためて敵を生みました。
+- 出口の境目で次の道を読み、目的地の中心で回収しました。
+- 曲がる区間の長さから、一定速度になる時間を求めました。
+- 大きさと道のずれの関係を確かめ、個体差を付けました。
+</Summary>
+
+次は[塔で敵を見つけ、レーザーを当てる](/unity/tower-defense/03-towers/)へ進みます。[シリーズの概要](/unity/tower-defense/)でも、ここまでの完成形を見比べられます。

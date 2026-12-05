@@ -89,6 +89,9 @@ import { Viz } from '../../../components';
 | `paddle-square`、`minecomb-space` | unity/prototypes/01〜02 | 球の半幅から求める境界、接触時刻へ戻す計算、列の偶奇で変わる六近傍、0から広がる公開を追う |
 | `runner-2-space`、`maze-2-steps` | unity/prototypes/03〜04 | 屋上の並び替え、通れる高さ、長押しの跳躍、通路で広がる匂い、匂いを手がかりに進路を選ぶ順を比べる |
 | `serpensquares-space`、`match-three-space`、`bouncy-ball-steps`、`ConceptDiagram.astro` | unity/prototypes/05〜07 | タイルの入り口から次の入り口へ番号を渡す、交差した列の消去と得点から落下へ進む、画面の端をまたいだ距離と球の命中を具体的な数で追う |
+| `tower-board-space` | unity/tower-defense/概要・01 | 5×5の盤面で列・行・配列番号を重ね、目的地から広がる距離と矢印、番号0を閉じ込める壁の取り消しを追う。`kind` は `overview`、`coordinates`、`breadth-first`、`rollback` |
+| `tower-enemy-space` | unity/tower-defense/02 | 中心から境目への半マス移動、境目の受け渡し、四分円を曲がる時間と横へのずれで変わる半径を追う。`kind` は `boundaries`、`turns`、`offsets` |
+| `tower-target-space` | unity/tower-defense/03 | 射程2.5に敵の半径0.125を足した境界、同じ相手を追い続ける条件、毎秒20の射撃で体力100が減る様子を追う。`kind` は `range`、`tracking`、`damage` |
 
 ## 品質
 - 内容が正確であること(例: スタックとヒープの説明は「概念モデル」であることを図のキャプションか説明文で断る)。

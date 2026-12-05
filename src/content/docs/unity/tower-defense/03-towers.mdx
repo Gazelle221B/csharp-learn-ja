@@ -1,0 +1,209 @@
+---
+title: 塔で敵を見つけ、レーザーを当てる
+description: 射程内の敵を物理の問い合わせで見つけ、一体を追い続けます。敵の見た目へ砲塔とレーザーを向け、経過時間に応じて体力を減らします。
+tldr:
+  - "🎯 射程に入った敵を塔から撃てる!"
+  - "💡 敵の移動→位置の同期→塔の順に進める"
+  - "⚠️ 敵の半径も射程の境目に含める"
+sidebar:
+  order: 9
+module:
+  minutes: 110
+  level: 上級
+  objectives:
+    - 道をふさぐ塔を置き、壁と交換できる
+    - 射程と敵の大きさから狙える境目を求められる
+    - 移動した敵の位置を物理の計算へ渡せる
+    - レーザーを狙い点へ伸ばし、時間の分だけ体力を減らせる
+  prerequisites:
+    - Tower Defense 第2回
+references:
+  - title: "Catlike Coding（原文）: Towers"
+    url: https://catlikecoding.com/unity/tutorials/tower-defense/towers/
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import tileSource from '../../../../../unity/Assets/TowerDefense/03-towers/Scripts/GameTile.cs?raw';
+import boardSource from '../../../../../unity/Assets/TowerDefense/03-towers/Scripts/GameBoard.cs?raw';
+import viewSource from '../../../../../unity/Assets/TowerDefense/03-towers/Scripts/BoardView.cs?raw';
+import inputSource from '../../../../../unity/Assets/TowerDefense/03-towers/Scripts/GameInput.cs?raw';
+import gameSource from '../../../../../unity/Assets/TowerDefense/03-towers/Scripts/Game.cs?raw';
+import directionSource from '../../../../../unity/Assets/TowerDefense/03-towers/Scripts/Direction.cs?raw';
+import enemySource from '../../../../../unity/Assets/TowerDefense/03-towers/Scripts/Enemy.cs?raw';
+import collectionSource from '../../../../../unity/Assets/TowerDefense/03-towers/Scripts/EnemyCollection.cs?raw';
+import factorySource from '../../../../../unity/Assets/TowerDefense/03-towers/Scripts/EnemyFactory.cs?raw';
+import targetSource from '../../../../../unity/Assets/TowerDefense/03-towers/Scripts/TargetPoint.cs?raw';
+import towerSource from '../../../../../unity/Assets/TowerDefense/03-towers/Scripts/Tower.cs?raw';
+
+[前回](/unity/tower-defense/02-enemies/)の敵を、塔からレーザーで撃ちます。塔は近くへ来た一体を選び、射程から出るか消えるまで追い続けます。壁で道を長くし、その道へ届く場所に塔を置くと、敵へ長くレーザーを当てられます。
+
+![壁と塔のある盤面で、砲塔から赤いレーザーが青い敵へ伸びる画面。敵の道と塔の置き場所を同時に見て、どの区間を撃てるか確かめられます。](../../../../assets/unity/tower-defense/03-towers/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Towers」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。公式 Tower Defense 一覧の第3回で、原文の使用バージョンは Unity 2018.3.0f2 です。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。[Catlike Coding の原文](https://catlikecoding.com/unity/tutorials/tower-defense/towers/)・[本文の CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードの MIT-0](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 壁と同じ場所へ塔を置く
+
+タイルの中身へ `Tower` を加えます。塔の土台は壁と同じ幅1・高さ0.5です。その上へ、一辺0.5の胴と、一辺0.5の砲塔を重ねます。砲塔は上の立方体で、敵のいる向きへ回ります。
+
+塔は壁と同じく道をふさぎます。`BlocksPath` を、壁か塔なら `true` を返す形へ変えます。新しい塔で道が途切れたら、第1回と同じく編集を元へ戻します。出現地点と目的地の上へは直接置けません。
+
+左Shiftを押しながら左クリック、またはSpaceで、空のタイルへ塔を置きます。ゲームパッドでは左肩ボタンを押しながらAです。同じ操作で塔を消せます。左Shiftを離した左クリックやAは、これまでどおり壁を切り替えます。
+
+壁のある場所へ塔を置いた場合は、その場で交換します。どちらも道をふさぐので、経路はそのまま使えます。いったん壁を消してから置き直すと、その一瞬に敵の道が短くなる場合があります。直接の交換なら、その隙間を作らずに済みます。
+
+<ConceptDiagram diagram={flow('壁から塔へ直接交換すると、ふさいでいるタイルの並びが同じまま射撃を追加できます。', [
+  [['編集前', 'タイルの中身はWall、道をふさぐ']],
+  [['塔の操作をする', '中身をTowerへ直接変える']],
+  [['編集後', '同じタイルが道をふさぎ、砲塔が敵を探す']],
+])} />
+
+## 敵の見た目へ狙い点を付ける
+
+敵の親の位置は、曲がる円の中心へ移る場合があります。そこへレーザーを向けると、体から離れた床を撃ってしまいます。そこで見た目の立方体へ、狙う場所を示す `TargetPoint` を付けます。狙い点の位置と、その持ち主の `Enemy` を取り出せるようにします。
+
+狙い点には `SphereCollider` も付けます。これは、中心と半径で丸い当たりの範囲を持つ部品です。塔が近くの敵を探すために使います。見た目の立方体の中心へ付けるので、レーザーも体の中央へ向かいます。
+
+敵の狙い点はレイヤー9へ置きます。レイヤーは、「敵」「床」といった問い合わせ先の組分けです。塔は `1 << 9` の印を渡し、敵の組だけを調べます。盤面をクリックするときはレイヤー0の印1を使い、床と壁の位置を調べます。
+
+![一つの塔が、出現地点の近くで斜めを向いた敵を撃つ画面。砲塔から伸びる赤いレーザーが、青い体の中央へ届いています。](../../../../assets/unity/tower-defense/03-towers/targeting.png)
+
+## 敵の大きさも射程に含める
+
+**射程**は、塔のあるタイルの中心からどれだけ離れた敵まで狙うかを表す長さです。完成版の初期値は1.5です。以下の図では、もう少し広い2.5を使います。床を上から見たXとZの距離で判定します。
+
+敵のColliderの半径は0.25です。付いている立方体が0.5倍なので、床上で使う半径は `0.25 * 0.5 = 0.125` です。さらに敵の体の倍率を掛けます。倍率1なら0.125、倍率0.5なら0.0625になります。
+
+<Viz id="tower-target-space" props={{ kind: 'range' }} caption="射程2.5と、倍率1の敵の半径0.125を合わせます。中心の距離2.625が、狙い続けられる境目になります。" />
+
+丸い敵の範囲が射程の円へ触れていれば、敵の中心は円の外にあっても狙えます。したがって、中心までの距離を比べるときは、射程へ敵の半径を足します。射程2.5、倍率1なら2.625です。この足し算を省くと、見つけた直後の敵を追跡の判定で手放してしまいます。
+
+距離を比べるときは、Xの差の二乗とZの差の二乗を足します。差が `(2.1, 1.575)` なら `4.41 + 2.480625 = 6.890625` です。境界の `2.625 * 2.625` も6.890625なので、その位置は射程内です。これより大きくなると追跡をやめます。
+
+<ConceptDiagram diagram={flow('敵の中心と塔の差を二乗し、半径を含めた境界の二乗と比べます。', [
+  [['射程と敵の倍率', '射程2.5、倍率1 → 有効な半径2.625']],
+  [['中心の差', 'X差2.1、Z差1.575']],
+  [['二乗して足す', '2.1² + 1.575² = 6.890625']],
+  [['境界と比べる', '2.625² = 6.890625、等しいので追跡を続ける']],
+])} />
+
+新しく敵を探すときは `Physics.OverlapCapsuleNonAlloc` を使います。上下二点を結んだ太いカプセルの中へ、敵の丸い範囲が重なるか調べる命令です。塔の床上の位置と、その2上の点を渡します。高さに幅を持たせ、床上を動く敵を横から見た距離で探せます。
+
+`NonAlloc` の付いた版には、結果を書き込む配列をこちらから渡します。完成版では100個入る配列を一度用意し、使い回します。返された件数の中から無作為に一体を選びます。候補が100体を超える場合は、返ってきた最大100体の中で選びます。
+
+![射程1.50の塔と、中心まで1.60離れた敵を真上から見た画面。敵の半径0.125を足すと境界は1.625になり、この敵にもレーザーが届きます。](../../../../assets/unity/tower-defense/03-towers/range.png)
+
+## 一体を見つけたら狙い続ける
+
+塔は毎フレーム相手を選び直しません。現在の相手が存在し、射程内ならそのまま狙います。`TrackTarget()` で追えるかを先に調べ、失敗したときだけ `AcquireTarget()` で次の一体を探します。`||` の左側が `true` なら右側を呼ばない、C#で学んだ条件の使い方です。
+
+<Viz id="tower-target-space" props={{ kind: 'tracking' }} caption="敵Aが射程内にいる間は、敵Bが近くへ来てもAを追います。Aが境界を越えた段階で、次の相手を探します。" />
+
+こうすると、目の前へ新しい敵が入るたびにレーザーが飛び回ることを避けられます。相手が目的地へ着いて消えた場合も、追跡に失敗して次の敵を探します。無作為に選ぶのは、相手を失ったときだけです。狙う順番を、出現した順や距離の近さでは決めていません。
+
+### 移動した位置を物理の計算へ渡す
+
+Transformを動かした直後、物理の問い合わせはまだ前の位置を使う場合があります。敵を原点で作って出現地点へ移すと、塔が原点にいる敵を見つけてしまうこともあります。画面に見える位置と、物理が調べる位置をそろえる必要があります。
+
+`Physics.SyncTransforms()` は、ここまでに動かした位置を物理の側へ渡す命令です。敵を全員動かした後、塔が探し始める前に一度呼びます。一体動くたびに呼ぶより、全員ぶんをまとめて渡せます。
+
+<ConceptDiagram diagram={flow('一フレームの中で、塔へ渡す敵の位置をそろえる順番です。', [
+  [['敵を生んで動かす', '出現地点へ配置し、全敵の区間を進める']],
+  [['Physics.SyncTransforms()', '動かしたTransformを物理の問い合わせへ反映']],
+  [['塔を更新する', '追跡 → 必要なら取得 → 狙い点へ射撃']],
+  [['次のフレームへ', '敵は受けたダメージを確かめてから動く']],
+])} />
+
+## レーザーの長さと位置を決める
+
+砲塔の `LookAt` へ、狙い点のワールド座標を渡します。砲塔の前向きが敵へそろいます。レーザー用の立方体にも同じ回転を入れ、Z方向の長さを砲塔から狙い点までの距離にします。XY方向の太さは0.2を保ちます。
+
+立方体の中心は、その形の中央です。砲塔の位置へそのまま置くと、半分が後ろへ伸びます。そこで、砲塔から前向きへ距離の半分だけ進めた場所へ置きます。距離が4なら、長さ4・中心は2先となり、両端が砲塔と敵へそろいます。
+
+<ConceptDiagram diagram={flow('長さ4のレーザーの両端を、砲塔と狙い点へ合わせます。', [
+  [['二つの点を得る', '砲塔の位置、敵の狙い点']],
+  [['向きと長さを設定', '前向きを狙い点へ、Zの長さを4にする']],
+  [['中心を置く', '砲塔から前向きへ4 × 0.5 = 2だけ進める']],
+  [['相手がいなくなったら', 'レーザーの大きさを0にして隠す']],
+])} />
+
+レーザーは砲塔と同じ親の下へ置きます。砲塔の子にすると、砲塔の0.5倍の大きさも引き継ぐからです。両者の向きはコードでそろえ、長さはワールド上の距離から決めます。壁越しでも、射程内の狙い点へレーザーが届く原文のルールです。
+
+## 一秒あたりのダメージを渡す
+
+敵は `100 * Scale` の体力を持ちます。倍率1なら100、倍率0.5なら50です。大きい敵ほど多くの射撃に耐えられます。レーザーを当てた時間に応じて、その体力を減らします。
+
+**毎秒のダメージ**は、一秒続けて当てたときに減る体力です。完成版の初期値は10です。図と撮影では20を使います。20なら0.25秒で `20 * 0.25 = 5`、体力100は95になります。フレームごとに20を引くと、速く描ける端末ほど強い塔になってしまいます。
+
+<Viz id="tower-target-space" props={{ kind: 'damage' }} caption="毎秒20のレーザーを、体力100の敵へ当てます。0.25秒で95、1秒で80、合計5秒で0になる計算を追います。" />
+
+体力が0以下になった瞬間は、数値だけを減らします。次の敵の更新の先頭で、敵を回収します。同じフレームに二つの塔が一体を撃っている場合、両方が同じ相手へダメージを渡せます。塔を処理する順番が、別の敵へ撃ち替えるきっかけにならないようにします。
+
+![二つの塔が、体力100だった同じ敵を毎秒20ずつ撃った画面。0.75秒で合計30のダメージを渡し、敵の残り体力は70です。](../../../../assets/unity/tower-defense/03-towers/damage.png)
+
+## Unity で動かす
+
+1. この回の十一ファイルを一組として入れます。URPの空のシーンへ、名前空間 `CSharpLearn.TowerDefense.Towers` の `Game` を付けます。
+2. 敵の通る道へ壁を置きます。左Shiftと左クリック、または左肩ボタンとAで、その壁を塔へ交換します。土台の上へ砲塔が現れます。
+3. 再生中のHierarchyで `Tower` と番号の付いた親を選びます。InspectorのTargeting Rangeを2.5、Damage Per Secondを20へ変えます。Sceneビューでは選択した塔の射程を黄色い線で見られます。
+4. 射程へ敵が来るとレーザーが伸び、砲塔が追うことを確かめます。敵を見失うと線が隠れ、次の一体を探します。
+5. 塔を複数置き、同じ敵を撃つ場面を作ります。再生を終えて始め直し、塔・敵・出現の端数が初期状態へ戻ることを確かめます。
+
+:::note[Unity 6 での変更]
+Built-in RPのStandard材質を、土台と砲塔にはURP 17.6のLit、レーザーにはUnlitの半透明材質へ置き換えます。レーザーは赤いHDR色で描き、影の投影と受け取りを切ります。原文の半透明で光る線と、砲塔から狙い点へ伸ばす目的に合わせています。
+
+第1・2回と同じく、部品は `BoardView` と `EnemyFactory` が実行時に作ります。狙い点とColliderも敵へ付けます。狙い点をレイヤー9のTriggerにし、問い合わせで `QueryTriggerInteraction.Collide` を指定します。体を押し合う処理を加えずに、敵を見つけられます。
+
+Input System 1.20の回専用 `GameInput` を使います。左Shiftと主操作を組み合わせる原文の塔の操作へ、左肩ボタンとAを割り当てます。塔の更新は表示を担当する `BoardView` がまとめ、敵の更新と `Physics.SyncTransforms()` の後で呼びます。狙い点の半径・追跡の境界・一更新遅らせる敵の回収は原文の計算です。
+:::
+
+## 完成版コード
+
+この回だけで動く十一ファイルです。名前空間を `CSharpLearn.TowerDefense.Towers` に分けています。表示するコードと、PlayModeテスト・画面写真に使うコードは同じファイルです。
+
+<details><summary>Scripts/GameTile.cs</summary><Code code={tileSource} lang="csharp" title="Scripts/GameTile.cs" /></details>
+<details><summary>Scripts/GameBoard.cs</summary><Code code={boardSource} lang="csharp" title="Scripts/GameBoard.cs" /></details>
+<details><summary>Scripts/BoardView.cs</summary><Code code={viewSource} lang="csharp" title="Scripts/BoardView.cs" /></details>
+<details><summary>Scripts/GameInput.cs</summary><Code code={inputSource} lang="csharp" title="Scripts/GameInput.cs" /></details>
+<details><summary>Scripts/Game.cs</summary><Code code={gameSource} lang="csharp" title="Scripts/Game.cs" /></details>
+<details><summary>Scripts/Direction.cs</summary><Code code={directionSource} lang="csharp" title="Scripts/Direction.cs" /></details>
+<details><summary>Scripts/Enemy.cs</summary><Code code={enemySource} lang="csharp" title="Scripts/Enemy.cs" /></details>
+<details><summary>Scripts/EnemyCollection.cs</summary><Code code={collectionSource} lang="csharp" title="Scripts/EnemyCollection.cs" /></details>
+<details><summary>Scripts/EnemyFactory.cs</summary><Code code={factorySource} lang="csharp" title="Scripts/EnemyFactory.cs" /></details>
+<details><summary>Scripts/TargetPoint.cs</summary><Code code={targetSource} lang="csharp" title="Scripts/TargetPoint.cs" /></details>
+<details><summary>Scripts/Tower.cs</summary><Code code={towerSource} lang="csharp" title="Scripts/Tower.cs" /></details>
+
+## 課題
+
+1. 射程2.5、倍率0.5の敵を考えます。中心までの距離はいくつまでなら追い続けられるでしょうか。倍率1の図と比べ、境目が狭くなる理由を説明してください。
+2. 倍率1の敵を、毎秒20の塔二つが0.25秒ずつ同じフレームで撃ちます。体力はいくつ残りますか。体力が0になったときに回収する時点も答えてください。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+敵の半径は `0.125 * 0.5 = 0.0625`、中心までの境界は2.5625です。二つの塔のダメージは `20 * 0.25 * 2 = 10` なので、体力は90です。体力が0以下になった敵は、次の敵の更新の先頭で回収します。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-tower-defense-03-quiz" questions={[
+  { q: '射程2.5、倍率1の敵の中心が距離2.625にあります。追跡は？', choices: ['続く', '距離2.5を超えたので終わる', '高さだけで決まる'], answer: 0, explain: '敵の半径0.125を足した境界と等しいので続きます。中心だけの2.5や高さで判定すると、取得と追跡の条件がそろいません。' },
+  { q: 'Physics.SyncTransforms()を呼ぶ位置は？', choices: ['塔を撃たせた後', '敵を全員動かした後、塔の更新の前', '新しいシーンを開いたときだけ'], answer: 1, explain: '移動した敵の位置を問い合わせへ渡してから塔が探します。射撃後や開始時だけでは、今回の移動が反映されません。' },
+  { q: '毎秒20の射撃を0.25秒当てると、体力はいくつ減りますか？', choices: ['20', '80', '5'], answer: 2, explain: '毎秒の値へ経過秒数を掛け、20 × 0.25 = 5です。固定で20を引いたり、秒数で割ったりしません。' },
+  { q: '狙っている敵が射程内にいて、別の敵が近くへ来たら？', choices: ['必ず近い方へ変える', '今の相手を狙い続ける', '両方へレーザーを分ける'], answer: 1, explain: '追跡を先に調べ、失敗したときだけ次を探します。近さで選び直す処理や、一塔で二体を撃つ処理はありません。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 壁を塔へ直接交換し、道をふさぐ状態のまま射撃を加えました。
+- 敵の見た目へ狙い点を付け、大きさを含めて射程を比べました。
+- 敵の移動を物理へ渡してから、塔が相手を追跡しました。
+- レーザーの向き・長さ・中心を合わせ、秒数の分だけ体力を減らしました。
+</Summary>
+
+今回の範囲はここまでです。[シリーズの概要](/unity/tower-defense/)で三段階の盤面を見比べ、[第1回](/unity/tower-defense/01-the-board/)へ戻って、塔の置き場所と経路の関係を調べられます。
