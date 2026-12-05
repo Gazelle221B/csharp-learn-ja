@@ -12,6 +12,8 @@ problem:
   difficulty: やさしい
 ---
 import { Problem, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { umbrellaTagDiagrams } from '../../../../viz/course/ratio-9-week0-problems';
 
 ## 問題
 
@@ -54,6 +56,8 @@ import { Problem, Viz } from '../../../../components';
 かさ札[ひなた]
 ```
 
+<ConceptDiagram diagram={umbrellaTagDiagrams.prompt} />
+
 入力
 
 ```text
@@ -66,6 +70,10 @@ import { Problem, Viz } from '../../../../components';
 持ち主の名前を入力してください。
 かさ札[のぞみ みなと]
 ```
+
+<ConceptDiagram diagram={umbrellaTagDiagrams.positions} />
+
+<ConceptDiagram diagram={umbrellaTagDiagrams.empty} />
 
 ## ヒント
 

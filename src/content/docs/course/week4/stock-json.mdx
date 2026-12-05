@@ -12,6 +12,8 @@ problem:
   difficulty: むずかしい
 ---
 import { Problem, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { stockDiagrams } from '../../../../viz/course/ratio-9-week4-problems';
 
 ## 問題
 
@@ -50,6 +52,8 @@ import { Problem, Viz } from '../../../../components';
 工作セット 7 組
 ```
 
+<ConceptDiagram diagram={stockDiagrams.sevenSets} />
+
 **入力**
 
 ```text
@@ -62,6 +66,8 @@ import { Problem, Viz } from '../../../../components';
 工作セット 0 組
 ```
 
+<ConceptDiagram diagram={stockDiagrams.noPaper} />
+
 **入力**
 
 ```text
@@ -73,6 +79,8 @@ import { Problem, Viz } from '../../../../components';
 ```text
 入力エラー
 ```
+
+<ConceptDiagram diagram={stockDiagrams.quotedNumber} />
 
 ## ヒント
 

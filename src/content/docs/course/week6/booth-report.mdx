@@ -12,6 +12,8 @@ problem:
   difficulty: むずかしい
 ---
 import { Problem, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { boothDiagrams } from '../../../../viz/course/ratio-9-week6-problems';
 
 ## 問題
 
@@ -87,6 +89,8 @@ booth,total
 金魚,400
 ```
 
+<ConceptDiagram diagram={boothDiagrams.merge} />
+
 ### 例2
 
 入力ファイル `sales.csv`
@@ -108,6 +112,8 @@ booth,price,quantity
 booth,total
 ```
 
+<ConceptDiagram diagram={boothDiagrams.header} />
+
 ### 例3
 
 入力ファイルがない場合です。
@@ -117,6 +123,8 @@ booth,total
 ```text
 ファイルがありません
 ```
+
+<ConceptDiagram diagram={boothDiagrams.missing} />
 
 ## ヒント
 

@@ -31,6 +31,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/asynchronous-programming/
 ---
 import { Run, Viz, WeekProblems } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { week9LectureDiagrams } from '../../../../viz/course/ratio-9-week9';
 
 町内の貸出会で、紙芝居や遊び道具の一覧を作るとします。
 在庫のある品だけを選び、残数や貸出状態を案内したいですね。
@@ -50,6 +52,8 @@ import { Run, Viz, WeekProblems } from '../../../../components';
 今回は `Where` と `Select` というメソッドから始めます。
 
 <Run src="course/week9/lecture/select-items.cs" />
+
+<ConceptDiagram diagram={week9LectureDiagrams.select} />
 
 `Kit` は、名前と残数を1組にした `record` です。
 前週と同じように、`new Kit("紙芝居", 2)` でデータを作ります。
@@ -75,6 +79,8 @@ import { Run, Viz, WeekProblems } from '../../../../components';
 同じ `=>` でも、受け取るメソッドに応じて役割が変わります。
 変数名 `kit` は自分で決められます。中身が分かる名前にしましょう。
 
+<ConceptDiagram diagram={week9LectureDiagrams.lambda} />
+
 結果には、紙芝居と折り紙セットが並びます。
 輪投げの残数を `1` に書き換えて、もう一度動かしてください。
 候補は増えますが、元の配列から輪投げが消えたりはしません。
@@ -93,6 +99,8 @@ LINQ は、このサイトではそのまま使えます。
 数が多い順には `OrderByDescending` を使います。
 
 <Run src="course/week9/lecture/plan.cs" />
+
+<ConceptDiagram diagram={week9LectureDiagrams.order} />
 
 `OrderByDescending(kit => kit.Count)` のラムダ式は残数を返します。
 ここでは `true` や `false` ではなく、並べ替えに使う数です。
@@ -120,6 +128,8 @@ LINQ は、このサイトではそのまま使えます。
 たとえば家計簿なら、「今月全体」と「食費だけ」で合計は変わります。
 LINQ でも、集計の対象を意識することが大切です。[LINQ の基本を詳しく読む](../../functional-and-linq/05-linq-basics/)
 
+<ConceptDiagram diagram={week9LectureDiagrams.totals} />
+
 ## 結果を取り出すタイミングを決める
 
 `Where` を変数に入れただけでは、結果の配列はできていません。
@@ -133,6 +143,8 @@ LINQ でも、集計の対象を意識することが大切です。[LINQ の基
 次の例の `ToArray` が、この袋へ入れる操作に当たります。
 
 <Run src="course/week9/lecture/snapshot.cs" />
+
+<ConceptDiagram diagram={week9LectureDiagrams.snapshot} />
 
 `planned` は、正の数を選ぶ手順を持ちます。
 `saved` は、その時点で取り出した `2` と `3` の配列です。
@@ -158,6 +170,8 @@ LINQ でも、集計の対象を意識することが大切です。[LINQ の基
 
 <Run src="course/week9/lecture/states.cs" />
 
+<ConceptDiagram diagram={week9LectureDiagrams.states} />
+
 `enum LoanState` の後ろに、使いたい状態の名前があります。
 `LoanItem` は、名前とその状態を持つ `record` です。
 この形なら、貸出状態と品名を別々の配列で管理する必要がありません。
@@ -182,6 +196,8 @@ LINQ でも、集計の対象を意識することが大切です。[LINQ の基
 
 <Run src="course/week9/lecture/patterns.cs" />
 
+<ConceptDiagram diagram={week9LectureDiagrams.patterns} />
+
 `{ Count: 0 }` は、品の `Count` プロパティが `0` かを調べます。
 このように、プロパティの値を調べる形を **プロパティパターン** と呼びます。
 `{ Count: >= 1 and <= 2 }` は、残数が1以上かつ2以下という条件です。
@@ -191,6 +207,8 @@ LINQ でも、集計の対象を意識することが大切です。[LINQ の基
 どの行にも当てはまらなければ、最後の `_` の案内を使います。
 紙芝居の残数を `3` に変え、案内が変わることを確かめてください。
 境界の `0`、`1`、`2`、`3` を試すと、条件の区切りが見えてきます。
+
+<ConceptDiagram diagram={week9LectureDiagrams.boundaries} />
 
 入力した数だけを調べるなら、`number is >= 1 and <= 2` とも書けます。
 `is` の右に、調べたい条件を置いています。
@@ -210,6 +228,8 @@ LINQ でも、集計の対象を意識することが大切です。[LINQ の基
 `await` を付けると、その完了を待ってから続きを実行します。
 
 <Run src="course/week9/lecture/await-list.cs" />
+
+<ConceptDiagram diagram={week9LectureDiagrams.await} />
 
 `ReadKitsAsync` は `async` を付けたメソッドです。
 その中で `await Task.Delay(10)` を使い、10ミリ秒だけ待ちます。

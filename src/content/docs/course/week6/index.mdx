@@ -26,6 +26,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/statements/using
 ---
 import { Run, Viz, WeekProblems } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { fileLessonDiagrams } from '../../../../viz/course/ratio-9-week6';
 
 お花見の準備係になったつもりで、持ち物の表を整理しましょう。
 毎回キーボードから打ち直す代わりに、ファイルに書いた表を読みます。
@@ -50,15 +52,21 @@ import { Run, Viz, WeekProblems } from '../../../../components';
 
 <Run src="course/week6/lecture/read-notes.cs" />
 
+<ConceptDiagram diagram={fileLessonDiagrams.notes} />
+
 `\n` は、文字列の中で改行を表す書き方です。
 保存した2行が、それぞれ別の要素として読めています。
 読み取った各文字列には、行を区切っていた改行文字は含まれません。
 末尾に改行が1つあっても、それだけで余分な空行が増えることはありません。
 
+<ConceptDiagram diagram={fileLessonDiagrams.lineEnds} />
+
 `ReadAllLines` の結果は、これまで使った配列と同じように扱えます。
 `lines.Length` は行数、`lines[0]` は最初の行です。
 空のファイルでは要素数が0なので、いきなり `lines[0]` を使うと失敗します。
 `foreach` なら、要素がない場合は中を1回も実行せずに終わります。
+
+<ConceptDiagram diagram={fileLessonDiagrams.emptyFile} />
 
 ファイルの場所を表す文字列を **パス**(path)と呼びます。
 `"notes.txt"` のようなパスは、今作業しているフォルダを基準にします。
@@ -86,10 +94,14 @@ import { Run, Viz, WeekProblems } from '../../../../components';
 
 <Run src="course/week6/lecture/read-csv.cs" />
 
+<ConceptDiagram diagram={fileLessonDiagrams.csv} />
+
 `Split(",")` は、カンマを境目にして1行を分けます。
 `紙皿,12` は、`"紙皿"` と `"12"` の2つの文字列になります。
 `cells[0]` が品名、`cells[1]` が個数です。
 個数も最初は文字列なので、足す前に整数へ変えます。
+
+<ConceptDiagram diagram={fileLessonDiagrams.columns} />
 
 この例では、ファイルの中身を自分で用意しています。
 そのため、2列あり、個数が整数である前提で `int.Parse` を使っています。
@@ -117,10 +129,14 @@ CSV には、引用符で囲んだ項目や、項目内のカンマも扱う書�
 
 <Run src="course/week6/lecture/validate-csv.cs" />
 
+<ConceptDiagram diagram={fileLessonDiagrams.validate} />
+
 最初に `cells.Length != 2` で列の数を確かめます。
 列数が違うときは、後ろの `cells[1]` を調べる前に条件全体が真になります。
 `||` は、左が真なら右側を調べないという働きでした。
 この順番にすることで、存在しない列を取り出す失敗を避けています。
+
+<ConceptDiagram diagram={fileLessonDiagrams.shortCircuit} />
 
 次に、品名の前後の空白を `Trim()` で取り除きます。
 その結果が `""` なら、品名が書かれていない行です。
@@ -131,6 +147,8 @@ CSV には、引用符で囲んだ項目や、項目内のカンマも扱う書�
 合計を足す行まで進まず、次の行を調べるという意味です。
 たとえば `紙コップ,不明` は除外されますが、その次の `花,0` は処理されます。
 0個は数として正しいので、除外する行には数えません。
+
+<ConceptDiagram diagram={fileLessonDiagrams.continue} />
 
 一方、ファイル自体がなければ、行の検査まで進めません。
 今週の課題では `File.Exists("名前")` で有無を調べます。
@@ -151,10 +169,14 @@ CSV には、引用符で囲んだ項目や、項目内のカンマも扱う書�
 
 <Run src="course/week6/lecture/write-report.cs" />
 
+<ConceptDiagram diagram={fileLessonDiagrams.boxes} />
+
 `report` は、出力する行を入れた `List<string>` です。
 最初に見出し `name,boxes` を入れ、計算した行を `Add` で追加します。
 `string.Join("\n", report)` は、行の間に改行を入れてつなげます。
 最後の `+ "\n"` は、最終行のあとにも改行を付けるためです。
+
+<ConceptDiagram diagram={fileLessonDiagrams.join} />
 
 `WriteAllText` は、同じ名前のファイルがあれば中身を上書きします。
 前の結果の後ろに追加する動作ではありません。
@@ -185,6 +207,8 @@ CSV には、引用符で囲んだ項目や、項目内のカンマも扱う書�
 
 <Run src="course/week6/lecture/using-writer.cs" />
 
+<ConceptDiagram diagram={fileLessonDiagrams.writer} />
+
 この例では、`using` の中で案内を書き、外で読み直しています。
 読むときには、書き込み用のファイルが閉じられています。
 `using` の中で例外が起きて外へ抜ける場合も、後片付けが呼ばれます。
@@ -204,6 +228,8 @@ CSV には、引用符で囲んだ項目や、項目内のカンマも扱う書�
 `using (StreamWriter writer = ...)` は、後片付けする範囲を決める文です。
 同じ単語でも役割が違うので、後ろに何が続くかを見てください。
 後片付けの仕組みを詳しく学ぶには、[リソースの破棄](../../async-and-resources/01-dispose-and-using/)へ進めます。
+
+<ConceptDiagram diagram={fileLessonDiagrams.usingRoles} />
 
 今週は、読む、確かめる、計算する、書く、の順に組み立てました。
 計算部分をメソッドに分ければ、前週の確認関数でも試せます。

@@ -12,6 +12,8 @@ problem:
   difficulty: むずかしい
 ---
 import { Problem, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { donationDiagrams } from '../../../../viz/course/ratio-9-week3-problems';
 
 ## 問題
 
@@ -73,6 +75,8 @@ import { Problem, Viz } from '../../../../components';
 合計: 350 円
 ```
 
+<ConceptDiagram diagram={donationDiagrams.zeroCounts} />
+
 ### 例2
 
 入力
@@ -98,6 +102,8 @@ import { Problem, Viz } from '../../../../components';
 合計: 350 円
 ```
 
+<ConceptDiagram diagram={donationDiagrams.rejectedEntries} />
+
 ### 例3
 
 入力は `100` の1行だけです。
@@ -113,6 +119,8 @@ import { Problem, Viz } from '../../../../components';
 寄付額を入力してください
 受付中止
 ```
+
+<ConceptDiagram diagram={donationDiagrams.stopped} />
 
 ## ヒント
 
