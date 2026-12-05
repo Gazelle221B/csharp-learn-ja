@@ -12,6 +12,8 @@ problem:
   difficulty: ふつう
 ---
 import { Problem, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { lanternTotalDiagrams } from '../../../../viz/course/ratio-10-middle';
 
 ## 問題
 
@@ -66,6 +68,8 @@ booth,count
 除外: 0 行
 ```
 
+<ConceptDiagram diagram={lanternTotalDiagrams.total} />
+
 ### 例2
 
 入力ファイル `lanterns.csv`
@@ -81,6 +85,8 @@ booth,count
 除外: 0 行
 ```
 
+<ConceptDiagram diagram={lanternTotalDiagrams.empty} />
+
 ### 例3
 
 入力ファイルがない場合です。
@@ -90,6 +96,8 @@ booth,count
 ```text
 ファイルがありません
 ```
+
+<ConceptDiagram diagram={lanternTotalDiagrams.missing} />
 
 ## ヒント
 

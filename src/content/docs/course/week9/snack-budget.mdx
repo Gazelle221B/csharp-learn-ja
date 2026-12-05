@@ -12,6 +12,8 @@ problem:
   difficulty: やさしい
 ---
 import { Problem, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { snackBudgetDiagrams } from '../../../../viz/course/ratio-10-first';
 
 ## 問題
 
@@ -37,6 +39,8 @@ import { Problem, Viz } from '../../../../components';
 買える品がなければ `候補なし` と1行表示します。
 複数の品の合計金額や、値段の表示は不要です。
 `Where` と `Select` を使って、条件に合う名前の配列を作ってみましょう。
+
+<ConceptDiagram diagram={snackBudgetDiagrams.validity} />
 
 <Viz
   id="io-example"
@@ -77,6 +81,8 @@ import { Problem, Viz } from '../../../../components';
 せんべい
 ```
 
+<ConceptDiagram diagram={snackBudgetDiagrams.boundary} />
+
 入力
 
 ```text
@@ -88,6 +94,8 @@ import { Problem, Viz } from '../../../../components';
 ```text
 候補なし
 ```
+
+<ConceptDiagram diagram={snackBudgetDiagrams.none} />
 
 ## ヒント
 

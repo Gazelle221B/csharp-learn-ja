@@ -12,6 +12,8 @@ problem:
   difficulty: やさしい
 ---
 import { Problem, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { stampCodeDiagrams } from '../../../../viz/course/ratio-10-late';
 
 ## 問題
 
@@ -24,6 +26,8 @@ import { Problem, Viz } from '../../../../components';
 `S-0000` から `S-9999` まで、すべて受け付けます。
 前後の空白、小文字、全角数字、余分な文字は認めません。
 入力が空の場合も無効です。結果は1行だけ出力してください。
+
+<ConceptDiagram diagram={stampCodeDiagrams.boundaries} />
 
 <Viz
   id="io-example"
@@ -57,6 +61,8 @@ S-1735
 受付できます
 ```
 
+<ConceptDiagram diagram={stampCodeDiagrams.accepted} />
+
 入力
 
 ```text
@@ -68,6 +74,8 @@ S-１２３４
 ```text
 番号を確認してください
 ```
+
+<ConceptDiagram diagram={stampCodeDiagrams.fullWidth} />
 
 ## ヒント
 

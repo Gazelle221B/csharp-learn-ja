@@ -12,6 +12,8 @@ problem:
   difficulty: ふつう
 ---
 import { Problem, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { bagSuiteDiagrams } from '../../../../viz/course/ratio-10-middle';
 
 ## 問題
 
@@ -71,6 +73,8 @@ import { Problem, Viz } from '../../../../components';
 合格: 3/3
 ```
 
+<ConceptDiagram diagram={bagSuiteDiagrams.full} />
+
 入力
 
 ```text
@@ -92,6 +96,8 @@ import { Problem, Viz } from '../../../../components';
 合格: 2/3
 ```
 
+<ConceptDiagram diagram={bagSuiteDiagrams.continue} />
+
 入力
 
 ```text
@@ -103,6 +109,8 @@ import { Problem, Viz } from '../../../../components';
 ```text
 合格: 0/0
 ```
+
+<ConceptDiagram diagram={bagSuiteDiagrams.none} />
 
 ## ヒント
 

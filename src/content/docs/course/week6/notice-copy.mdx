@@ -12,6 +12,8 @@ problem:
   difficulty: ふつう
 ---
 import { Problem, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { noticeCopyDiagrams } from '../../../../viz/course/ratio-10-first';
 
 ## 問題
 
@@ -29,6 +31,8 @@ import { Problem, Viz } from '../../../../components';
 出力は `保存: N 行` の1行です。数字の前後は半角空白1つです。
 入力ファイルがなければ `ファイルがありません` だけを表示して終了し、出力ファイルに触れません。
 自動チェックでは、表示と保存したファイルの両方を確かめます。
+
+<ConceptDiagram diagram={noticeCopyDiagrams.lineRules} />
 
 <Viz
   id="io-example"
@@ -68,6 +72,8 @@ import { Problem, Viz } from '../../../../components';
 ごみは持ち帰りましょう
 ```
 
+<ConceptDiagram diagram={noticeCopyDiagrams.file} />
+
 ### 例2
 
 入力ファイル `notes.txt`
@@ -84,6 +90,8 @@ import { Problem, Viz } from '../../../../components';
 
 内容は空です。
 
+<ConceptDiagram diagram={noticeCopyDiagrams.empty} />
+
 ### 例3
 
 入力ファイルがない場合です。
@@ -93,6 +101,8 @@ import { Problem, Viz } from '../../../../components';
 ```text
 ファイルがありません
 ```
+
+<ConceptDiagram diagram={noticeCopyDiagrams.missing} />
 
 ## ヒント
 

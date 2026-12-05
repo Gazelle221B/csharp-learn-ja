@@ -12,6 +12,8 @@ problem:
   difficulty: やさしい
 ---
 import { Problem, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { noticeMarksDiagrams } from '../../../../viz/course/ratio-10-first';
 
 ## 問題
 
@@ -24,6 +26,8 @@ import { Problem, Viz } from '../../../../components';
 
 清書した結果を `回覧[本文]` の形で1行表示します。
 空の行を読んだ場合や、入力が1行もない場合は `回覧[]` と表示します。
+
+<ConceptDiagram diagram={noticeMarksDiagrams.shapes} />
 
 <Viz
   id="io-example"
@@ -53,6 +57,8 @@ import { Problem, Viz } from '../../../../components';
 回覧[★もちもの〜軍手]
 ```
 
+<ConceptDiagram diagram={noticeMarksDiagrams.positions} />
+
 入力
 
 ```text
@@ -64,6 +70,10 @@ import { Problem, Viz } from '../../../../components';
 ```text
 回覧[★★雨天は中止〜詳細は掲示板〜]
 ```
+
+<ConceptDiagram diagram={noticeMarksDiagrams.repeated} />
+
+<ConceptDiagram diagram={noticeMarksDiagrams.empty} />
 
 ## ヒント
 
