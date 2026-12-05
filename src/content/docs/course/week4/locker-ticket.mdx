@@ -11,7 +11,7 @@ problem:
   week: 4
   difficulty: やさしい
 ---
-import { Problem } from '../../../../components';
+import { Problem, Viz } from '../../../../components';
 
 ## 問題
 
@@ -20,6 +20,28 @@ import { Problem } from '../../../../components';
 1 以上 120 以下の整数を 1 行受け取ります。先頭に半角の `L-` を付け、続けて番号を 3 桁で表示します。桁が足りないときは前に `0` を補います。空白は入れません。
 
 範囲外や整数として読めない入力には、`入力エラー` とだけ出してください。入力を促すメッセージは出しません。
+
+<Viz
+  id="io-example"
+  from="course/week4/locker-ticket.mdx"
+  caption="有効範囲（1〜120）の境目と、3桁ゼロ埋めの札表示の対応"
+  summary="ロッカーの引換札の入出力図。1〜120の有効区間と範囲外を数直線で示し、有効な番号は先頭に0を補った3桁表示、範囲外は入力エラーになる様子を示す。"
+  props={{
+    title: 'ロッカー番号の範囲（1〜120）と3桁表示',
+    mode: 'range',
+    range: {
+      unit: '番',
+      ticks: [1, 120],
+      zones: [
+        { label: '0以下（入力エラー）', to: 1, toInclusive: false, tone: 'warning' },
+        { label: '1〜120（3桁ゼロ埋め）', from: 1, fromInclusive: true, to: 120, toInclusive: true, tone: 'success' },
+        { label: '121以上（入力エラー）', from: 120, fromInclusive: false, tone: 'warning' },
+      ],
+    },
+    focusIn: '数直線上で、入力「{input}」が1〜120の内側か外側かを確認します。',
+    focusOut: '空白を入れず先頭を0で3桁にそろえた書式、または範囲外のエラー表示を確認します。',
+  }}
+/>
 
 ## 実行例
 

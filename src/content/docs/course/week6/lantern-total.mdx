@@ -11,7 +11,7 @@ problem:
   week: 6
   difficulty: ふつう
 ---
-import { Problem } from '../../../../components';
+import { Problem, Viz } from '../../../../components';
 
 ## 問題
 
@@ -31,6 +31,21 @@ import { Problem } from '../../../../components';
 数字の前後にある空白は、いずれも半角1つです。
 ファイルがなければ `ファイルがありません` だけを表示して終了します。
 この課題ではファイルを書き出しません。
+
+<Viz
+  id="io-example"
+  from="course/week6/lantern-total.mdx"
+  caption="見出し行付き CSV（lanterns.csv）の読み取りと、見出しのみ・ファイルなしの出力"
+  summary="ちょうちんの個数表の入出力図。先頭行を見出しとして扱う CSV から合計個数と除外行数の2行を出し、見出しだけの場合やファイルがない場合の出力対応を示す。"
+  props={{
+    title: 'CSV ファイルの見出し行と集計2行の出力',
+    mode: 'file',
+    showSpaces: true,
+    inputRoles: ['1行目: 見出し行（集計対象外）', '2行目以降: 売り場名と個数'],
+    focusIn: '1行目の見出し行と、それに続くデータ行の有無（またはファイルなし）を確認します。',
+    focusOut: '見出し行は除外行数に含めず、合計と除外の2行（ファイルなし時は案内1行）が出る点を確認します。',
+  }}
+/>
 
 ## 実行例
 

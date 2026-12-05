@@ -11,7 +11,7 @@ problem:
   week: 5
   difficulty: ふつう
 ---
-import { Problem } from '../../../../components';
+import { Problem, Viz } from '../../../../components';
 
 ## 問題
 
@@ -32,6 +32,31 @@ import { Problem } from '../../../../components';
 時間が整数に直せない場合や範囲外の場合は、`入力エラー` だけを表示して終了します。
 確認が不合格でも、プログラムは正しく動いている場合があります。
 期待値が計算の決まりと合っているかも、出力から読み取ってください。
+
+<Viz
+  id="io-example"
+  from="course/week5/badge-check.mdx"
+  caption="30分ちょうどの境目と、期待値が違うときの表示形式の対応"
+  summary="学習バッジの失敗を知らせる問題の入出力図。0〜29分がまだ・30〜180分が達成の境目を数直線で示し、期待値と一致すればOK、違えば期待と実際を並べて表示する形式を示す。"
+  props={{
+    title: '達成の境目（30分）と OK / NG の表示形式',
+    mode: 'range',
+    showSpaces: true,
+    inputRoles: ['1行目: 学習時間（0〜180分）', '2行目: 用意した期待値'],
+    range: {
+      unit: '分',
+      ticks: [0, 30, 180],
+      zones: [
+        { label: '0未満（入力エラー）', to: 0, toInclusive: false, tone: 'warning' },
+        { label: '0〜29分（まだ）', from: 0, fromInclusive: true, to: 30, toInclusive: false, tone: 'reference' },
+        { label: '30〜180分（達成）', from: 30, fromInclusive: true, to: 180, toInclusive: true, tone: 'success' },
+        { label: '181以上（入力エラー）', from: 180, fromInclusive: false, tone: 'warning' },
+      ],
+    },
+    focusIn: '1行目の時間が数直線のどの区間か、2行目の期待値と合わせて確認します。',
+    focusOut: '一致時は OK、不一致時は半角空白区切りで期待と実際を並べる書式を確認します。',
+  }}
+/>
 
 ## 実行例
 

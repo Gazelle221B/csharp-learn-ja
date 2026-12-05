@@ -11,7 +11,7 @@ problem:
   week: 0
   difficulty: やさしい
 ---
-import { Problem } from '../../../../components';
+import { Problem, Viz } from '../../../../components';
 
 ## 問題
 
@@ -23,6 +23,21 @@ import { Problem } from '../../../../components';
 結果は `かさ札[名前]` の形で1行表示します。
 空の行や空白だけの行を読んだ場合と、入力が1行もない場合は `かさ札[]` と表示します。
 名前の文字はそのまま使い、書き換えるのは前後の空白だけです。
+
+<Viz
+  id="io-example"
+  from="course/week0/umbrella-tag.mdx"
+  caption="両端の空白だけが消え、途中の空白と案内1行目がそのまま出る流れ"
+  summary="かさ札の名前を整える問題の入出力図。実行例の入力に含まれる半角空白のうち、両端だけが取り除かれて途中の空白と最初の案内行が残る対応を示す。"
+  props={{
+    title: 'かさ札の入力と出力（空白の扱い）',
+    mode: 'spaces',
+    showSpaces: true,
+    outputRoles: ['1行目: 最初の案内', '2行目: 整えた札'],
+    focusIn: '下線つきの半角空白が両端にあるか、途中にあるかに注目します。',
+    focusOut: '1行目の案内文と、両端の空白だけが消えた2行目の書式を確認します。',
+  }}
+/>
 
 ## 実行例
 

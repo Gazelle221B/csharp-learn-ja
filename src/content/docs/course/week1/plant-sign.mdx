@@ -11,7 +11,7 @@ problem:
   week: 1
   difficulty: やさしい
 ---
-import { Problem } from '../../../../components';
+import { Problem, Viz } from '../../../../components';
 
 ## 問題
 
@@ -29,6 +29,29 @@ import { Problem } from '../../../../components';
 - 70 以上なら `水やりはお休み`。
 
 入力を促すメッセージは出しません。
+
+<Viz
+  id="io-example"
+  from="course/week1/plant-sign.mdx"
+  caption="しめり具合の境目（0・30・70・100）を示す数直線と入出力の対応"
+  summary="花壇の水やり看板の入出力図。0未満・0から29・30から69・70から100・101以上の区間を値の大きさに合わせた数直線で示し、実行例の入力がどの区間の出力になるかを示す。"
+  props={{
+    title: 'しめり具合の境目と出力の対応',
+    mode: 'range',
+    range: {
+      ticks: [0, 30, 70, 100],
+      zones: [
+        { label: '0未満（範囲外）', to: 0, toInclusive: false, tone: 'warning' },
+        { label: '0〜29（30未満）', from: 0, fromInclusive: true, to: 30, toInclusive: false, tone: 'reference' },
+        { label: '30〜69（30以上70未満）', from: 30, fromInclusive: true, to: 70, toInclusive: false, tone: 'success' },
+        { label: '70〜100（70以上）', from: 70, fromInclusive: true, to: 100, toInclusive: true, tone: 'value' },
+        { label: '101以上（範囲外）', from: 100, fromInclusive: false, tone: 'warning' },
+      ],
+    },
+    focusIn: '数直線上で、入力「{input}」がどの区間に置かれるかを確認します。',
+    focusOut: '区間に対応して出力「{output}」が返る点を確認します。',
+  }}
+/>
 
 ## 実行例
 

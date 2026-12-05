@@ -11,7 +11,7 @@ problem:
   week: 6
   difficulty: ふつう
 ---
-import { Problem } from '../../../../components';
+import { Problem, Viz } from '../../../../components';
 
 ## 問題
 
@@ -37,6 +37,21 @@ import { Problem } from '../../../../components';
 表示は `発注: N 品目`、`除外: M 行` の2行です。数字の前後は半角空白1つです。
 入力がなければ `ファイルがありません` だけを表示して終了し、出力ファイルに触れません。
 自動チェックでは `order.csv` の中身も確かめます。
+
+<Viz
+  id="io-example"
+  from="course/week6/shelf-restock.mdx"
+  caption="在庫 CSV（stock.csv）から不足品目だけを order.csv へ書き出し、0品目でも見出しを残す流れ"
+  summary="工作棚の補充リストの入出力図。stock.csv のうち現在数が目標数より少ない品目だけを order.csv に保存し、0品目でも見出し行を保存すること、入力ファイルがないときは出力に触れないことを示す。"
+  props={{
+    title: '在庫 CSV から発注 CSV と標準出力の2つを作る流れ',
+    mode: 'file',
+    showSpaces: true,
+    inputRoles: ['1行目: 見出し行', '2行目以降: 品名・現在数・目標数'],
+    focusIn: '見出し行と、各品目の「品名・現在数・目標数」の並びを確認します。',
+    focusOut: '発注品目と除外行数の標準出力と、0品目でも見出し行が残る保存ファイルの両方を確認します。',
+  }}
+/>
 
 ## 実行例
 

@@ -11,7 +11,7 @@ problem:
   week: 0
   difficulty: むずかしい
 ---
-import { Problem } from '../../../../components';
+import { Problem, Viz } from '../../../../components';
 
 ## 問題
 
@@ -33,6 +33,22 @@ import { Problem } from '../../../../components';
 秒数を受け取り、`2分5秒` のような文字列を返すメソッド `FormatDuration` を完成させましょう。
 このメソッドを3回呼び出し、戻り値をそれぞれの行に使います。
 合計は二つの秒数を足してから、分と秒に分けます。
+
+<Viz
+  id="io-example"
+  from="course/week0/bathhouse-cleaning.mdx"
+  caption="2行の秒数から「脱衣所・洗い場・合計」の3行（分と秒）が出る流れ"
+  summary="銭湯の掃除時間をまとめる問題の入出力図。2行の秒数が脱衣所・洗い場・合計の3行に分と秒で出力され、0分や0秒や1桁の秒も省略せず表示されることを示す。"
+  props={{
+    title: '秒数の2行入力と「分・秒」3行出力',
+    mode: 'lines',
+    showSpaces: true,
+    inputRoles: ['1行目: 脱衣所の秒数', '2行目: 洗い場の秒数'],
+    outputRoles: ['脱衣所の時間', '洗い場の時間', '合計の時間'],
+    focusIn: '1行目が脱衣所、2行目が洗い場の秒数として2行で届く点を確認します。',
+    focusOut: 'コロンの後の半角空白1つ、0分・0秒を省かない点、1桁をそのまま出す書式を確認します。',
+  }}
+/>
 
 ## 実行例
 

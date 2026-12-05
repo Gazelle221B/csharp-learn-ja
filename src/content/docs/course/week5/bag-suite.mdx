@@ -11,7 +11,7 @@ problem:
   week: 5
   difficulty: ふつう
 ---
-import { Problem } from '../../../../components';
+import { Problem, Viz } from '../../../../components';
 
 ## 問題
 
@@ -33,6 +33,20 @@ import { Problem } from '../../../../components';
 一致すれば `1: OK`、違えば `1: NG` の形で表示し、一致したかを `bool` で返します。
 すべての確認を続け、最後に `合格: 2/3` の形で合格数と全件数を表示します。
 不合格があっても、次の確認を飛ばさないでください。
+
+<Viz
+  id="io-example"
+  from="course/week5/bag-suite.mdx"
+  caption="先頭の件数に続く「材料・期待値」の組ごとの出力と、不合格でも止めない集計"
+  summary="材料袋の確認をまとめる問題の入出力図。1行目の件数に続いて2行1組で材料個数と期待値が並び、途中でNGが出ても最後まで確認して最後に合格数を出す対応を示す。"
+  props={{
+    title: '件数と2行1組の入力、途切れずに続ける集計',
+    mode: 'turns',
+    turnsSpec: { kind: 'count-pairs', pairLabels: ['材料', '期待値'] },
+    focusIn: '1行目の件数と、それに続く「材料の個数・期待値」2行1組の並びを確認します。',
+    focusOut: '途中に NG があっても最後まで確認し、最後に合格数と全件数の1行が出る点を確認します。',
+  }}
+/>
 
 ## 実行例
 

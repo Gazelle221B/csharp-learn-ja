@@ -11,7 +11,7 @@ problem:
   week: 4
   difficulty: やさしい
 ---
-import { Problem } from '../../../../components';
+import { Problem, Viz } from '../../../../components';
 
 ## 問題
 
@@ -20,6 +20,33 @@ import { Problem } from '../../../../components';
 必要なタイルの枚数を整数で 1 行読み取ります。0 以上 1000 以下のとき、足りる最小のシート数を `シート 3 枚` の形で 1 行出してください。0 枚必要なら、シートも 0 枚です。
 
 範囲外の値や整数として読めない入力には、`入力エラー` とだけ出してください。入力を促すメッセージは出しません。
+
+<Viz
+  id="io-example"
+  from="course/week4/mosaic-sheets.mdx"
+  caption="12枚ごとの区切りを示す数直線と、必要なシート数の出力対応"
+  summary="モザイク用タイルのシートの入出力図。0枚・1〜12枚・13〜24枚・25〜36枚・37枚以上の区切りを数直線で示し、実行例の入力枚数がどの区間の出力になるかを示す。"
+  props={{
+    title: '12枚ごとの区切りと必要シート数',
+    mode: 'range',
+    showSpaces: true,
+    range: {
+      unit: '枚',
+      ticks: [0, 12, 24, 36],
+      continuingRight: true,
+      zones: [
+        { label: '0未満（入力エラー）', to: 0, toInclusive: false, tone: 'warning' },
+        { label: '0枚', from: 0, fromInclusive: true, to: 0, toInclusive: true, tone: 'neutral' },
+        { label: '1〜12枚', from: 0, fromInclusive: false, to: 12, toInclusive: true, tone: 'reference' },
+        { label: '13〜24枚', from: 12, fromInclusive: false, to: 24, toInclusive: true, tone: 'success' },
+        { label: '25〜36枚', from: 24, fromInclusive: false, to: 36, toInclusive: true, tone: 'value' },
+        { label: '37〜1000枚', from: 36, fromInclusive: false, to: 1000, toInclusive: true, tone: 'accent' },
+      ],
+    },
+    focusIn: '数直線上で、入力「{input}」が12枚ごとの区切りの内側か境目かを確認します。',
+    focusOut: '数字の前後に半角空白を1つずつ入れた「シート N 枚」の書式を確認します。',
+  }}
+/>
 
 ## 実行例
 

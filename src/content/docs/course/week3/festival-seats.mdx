@@ -11,7 +11,7 @@ problem:
   week: 3
   difficulty: ふつう
 ---
-import { Problem } from '../../../../components';
+import { Problem, Viz } from '../../../../components';
 
 ## 問題
 
@@ -31,6 +31,20 @@ import { Problem } from '../../../../components';
 空の行、小数、文字、`int` に収まらない数は、変換できない入力です。
 入力の終了は空の行と区別します。
 正しい人数が届いたあとの行は読みません。
+
+<Viz
+  id="io-example"
+  from="course/week3/festival-seats.mdx"
+  caption="案内表示と入力の往復、聞き直し、および入力が尽きたとき（null）の終了"
+  summary="星空上映会の席予約の入出力図。1行読む前の案内表示と入力行が交互に進み、変換失敗や範囲外で聞き直し、入力が尽きると受付を終了する流れを示す。"
+  props={{
+    title: '聞き直しの往復と入力終了（null）の動き',
+    mode: 'turns',
+    turnsSpec: { kind: 'prompt', promptLine: '人数を入力してください' },
+    focusIn: '読む直前の案内表示と、入力欄に用意された行を順に確認します。',
+    focusOut: '聞き直しのたびに案内文が出力に含まれ、入力が尽きると終了案内になる流れを確認します。',
+  }}
+/>
 
 ## 実行例
 

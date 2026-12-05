@@ -11,7 +11,7 @@ problem:
   week: 7
   difficulty: ふつう
 ---
-import { Problem } from '../../../../components';
+import { Problem, Viz } from '../../../../components';
 
 ## 問題
 
@@ -33,6 +33,25 @@ import { Problem } from '../../../../components';
 空入力、前後の空白、小文字、桁数の違いなど、形に合わない札は無効です。
 その場合は `札を確認してください` と1行表示します。
 正規表現のグループを使って、記号と番号を分けて取り出しましょう。
+
+<Viz
+  id="io-example"
+  from="course/week7/shelf-card.mdx"
+  caption="札の3部分（英大文字1〜2文字・ハイフン・数字1〜3文字）と先頭ゼロの扱い"
+  summary="道具棚の札を読む問題の入出力図。入力を棚の記号・区切り・番号の3パーツに分けて桁数の決まりと照らし合わせ、有効時の先頭ゼロ除去と無効時の案内を示す。"
+  props={{
+    title: '棚の記号・ハイフン・番号の3部分と出力の対応',
+    mode: 'parts',
+    showSpaces: true,
+    partsSpec: {
+      kind: 'delimiter',
+      delimiter: '-',
+      labels: ['棚の記号（英大文字1〜2文字）', '区切り（半角ハイフン）', '番号部分（半角数字1〜3文字）'],
+    },
+    focusIn: '記号の文字数（1〜2文字）と番号の桁数（1〜3文字）が指定内かを確認します。',
+    focusOut: '有効なら先頭ゼロを除き「棚」と番号の間に半角空白1個を入れた表示、無効なら確認案内になります。',
+  }}
+/>
 
 ## 実行例
 

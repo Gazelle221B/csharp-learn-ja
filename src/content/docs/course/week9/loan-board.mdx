@@ -11,7 +11,7 @@ problem:
   week: 9
   difficulty: やさしい
 ---
-import { Problem } from '../../../../components';
+import { Problem, Viz } from '../../../../components';
 
 ## 問題
 
@@ -39,6 +39,30 @@ import { Problem } from '../../../../components';
 区切りは半角の `:` と半角空白1個です。
 `GetLabel` は表示をせず、案内の文字列だけを返してください。
 `switch` 式で、状態ごとの戻り値を選んでみましょう。
+
+<Viz
+  id="io-example"
+  from="course/week9/loan-board.mdx"
+  caption="貸出状態の英字と日本語案内の対応表、および品名の前後空白の扱い"
+  summary="貸出ボードの案内の入出力図。Shelf・Loaned・Repair の3状態と日本語案内の対応表を示し、品名の前後空白を取り除いた上で「品名: 案内」の形で1行出力する対応を示す。"
+  props={{
+    title: '貸出状態の対応表と「品名: 案内」の出力',
+    mode: 'table',
+    showSpaces: true,
+    inputRoles: ['1行目: 品名（前後空白は除く）', '2行目: 状態名（英字の完全一致）'],
+    table: {
+      title: '状態の名前と返す案内の対応',
+      headers: ['状態の名前', '返す案内'],
+      rows: [
+        ['Shelf', '貸出できます'],
+        ['Loaned', '貸出中です'],
+        ['Repair', '点検中です'],
+      ],
+    },
+    focusIn: '1行目の品名に前後空白があるかと、2行目の状態名の綴りを確認します。',
+    focusOut: '品名の前後空白を除き、半角コロンと半角空白1個でつないだ1行出力を確認します。',
+  }}
+/>
 
 ## 実行例
 

@@ -25,7 +25,7 @@ references:
   - title: "Microsoft Learn bool"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/builtin-types/bool
 ---
-import { Run, WeekProblems } from '../../../../components';
+import { Run, Viz, WeekProblems } from '../../../../components';
 
 地域の工作イベントで、受付の案内を作ることにします。
 残りの席や選んだ材料によって、伝えたい内容が変わります。
@@ -200,6 +200,27 @@ import { Run, WeekProblems } from '../../../../components';
 数に変えられない文字への対処は、第3週で学びます。
 
 ## 今週の課題
+
+<Viz
+  id="week-map"
+  caption="第1週で学ぶ4つの道具と、それぞれを使う課題の対応"
+  summary="第1週の道具（比較と if / else if、switch 式、論理演算子、bool を返すメソッド）が4つの課題のどれで使われるかを段階ごとに結ぶ対応図。"
+  props={{
+    title: '第1週の道具と課題の対応',
+    tools: [
+      { name: '比較と if / else if', role: '数の範囲や条件で表示を切り替える', note: '範囲外の確認や境目ごとの分岐は、問1・問3・問4で使います。', problems: [0, 2, 3] },
+      { name: 'switch 式', role: '文字に合う答えを一覧から選ぶ', note: '問2ではカバーの色から席の名前を選び、問4ではコース名から基本料金を選びます。', problems: [1, 3] },
+      { name: '論理演算子（&& / ||）', role: '複数の条件を一つにつなぐ', note: '問3の時刻と予約の組み合わせや、問4の無料券と回数の条件を組み合わせるときに使います。', problems: [2, 3] },
+      { name: 'bool を返すメソッド', role: '判定に名前を付けて true / false を返す', note: '問3では入場できるかを判断する処理を切り出し、true か false を返します。', problems: [2] },
+    ],
+    problems: [
+      { title: '花壇の水やり看板', difficulty: 'やさしい', goal: '0〜100の範囲と30・70の境目で案内を切り替える' },
+      { title: '読書会のブックカバー', difficulty: 'やさしい', goal: '色ごとの席名とそれ以外の案内を選ぶ' },
+      { title: '屋上観察会の受付', difficulty: 'ふつう', goal: '時刻の範囲と予約の有無を判定メソッドで調べる' },
+      { title: '工作市の参加費', difficulty: 'むずかしい', goal: 'コースの基本料金に無料券と回数の決まりを重ねる' },
+    ],
+  }}
+/>
 
 <WeekProblems week={1} />
 
