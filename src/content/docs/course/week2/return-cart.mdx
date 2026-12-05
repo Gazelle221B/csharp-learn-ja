@@ -12,6 +12,8 @@ problem:
   difficulty: ふつう
 ---
 import { Problem, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { returnCartDiagrams } from '../../../../viz/course/ratio-11-early';
 
 ## 問題
 
@@ -75,6 +77,8 @@ import { Problem, Viz } from '../../../../components';
 空の棚: 1
 ```
 
+<ConceptDiagram diagram={returnCartDiagrams.shelves} />
+
 入力
 
 ```text
@@ -88,6 +92,8 @@ import { Problem, Viz } from '../../../../components';
 空の棚: 0
 ```
 
+<ConceptDiagram diagram={returnCartDiagrams.zero} />
+
 入力
 
 ```text
@@ -99,6 +105,8 @@ import { Problem, Viz } from '../../../../components';
 ```text
 棚数が範囲外です
 ```
+
+<ConceptDiagram diagram={returnCartDiagrams.invalid} />
 
 ## ヒント
 

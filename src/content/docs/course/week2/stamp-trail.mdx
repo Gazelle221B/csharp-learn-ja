@@ -12,6 +12,8 @@ problem:
   difficulty: やさしい
 ---
 import { Problem, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { stampTrailDiagrams } from '../../../../viz/course/ratio-11-early';
 
 ## 問題
 
@@ -67,6 +69,8 @@ import { Problem, Viz } from '../../../../components';
 第3チェックポイント
 ```
 
+<ConceptDiagram diagram={stampTrailDiagrams.three} />
+
 入力
 
 ```text
@@ -79,6 +83,8 @@ import { Problem, Viz } from '../../../../components';
 出発前
 ```
 
+<ConceptDiagram diagram={stampTrailDiagrams.zero} />
+
 入力
 
 ```text
@@ -90,6 +96,8 @@ import { Problem, Viz } from '../../../../components';
 ```text
 件数が範囲外です
 ```
+
+<ConceptDiagram diagram={stampTrailDiagrams.invalid} />
 
 ## ヒント
 
