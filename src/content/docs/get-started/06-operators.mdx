@@ -27,6 +27,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/operators/assignment-operator
 ---
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { operatorDiagrams } from '../../../viz/csharp/ratio-3-operators';
 
 演算子は、値を計算したり比べたりするための記号です。足し算の `+` のように身近なものから、条件を組み立てる `&&` まで、プログラムのほとんどの処理は演算子で成り立っています。
 このモジュールでは、結果を正しく予想できるようになることを目標にします。
@@ -37,11 +39,17 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 <Run src="get-started/06-operators/arithmetic.cs" />
 
+<ConceptDiagram diagram={operatorDiagrams.arithmetic} />
+
 注意したいのは `/` と `%` です。
 
 - **整数どうしの割り算は、小数部が切り捨てられます**。`7 / 3` は 2 です(2.33… ではありません)。どちらかが小数なら、小数の結果になります(`7.0 / 3`)。
 - **剰余 `%`** は、割った余りです。`7 % 3` は 1。負の数では、余りの符号は左辺と同じになります(`-7 % 2` は -1)。
 - 割り算の商と余りを組み合わせると、単位の繰り上げができます。135 分は `135 / 60` で 2 時間、`135 % 60` で 15 分です。
+
+<ConceptDiagram diagram={operatorDiagrams.decimalDivision} />
+
+<ConceptDiagram diagram={operatorDiagrams.division} />
 
 <Viz id="step-diagram" caption="7 個を 3 個ずつに分けると、2 組できて 1 個余ります。正の整数で割り算と余りを比べた図です。" props={{
   title: '割り算と余りを見る',
@@ -58,6 +66,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
     { note: '組に入らなかったのは 1 個です。7 % 3 は、この余りの 1 になります。', active: ['rest', 'mod'] },
   ],
 }} />
+
+<ConceptDiagram diagram={operatorDiagrams.time} />
 
 :::caution
 整数を 0 で割ると、計算を続けられないという知らせが出ます。
@@ -85,9 +95,15 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 <Run src="get-started/06-operators/compare-logic.cs" />
 
+<ConceptDiagram diagram={operatorDiagrams.conditions} />
+
+<ConceptDiagram diagram={operatorDiagrams.compareOrAssign} />
+
 `==` は「等しいか」を調べる比較で、`=` は代入です。この 2 つを混同すると、意図しない動きになります。
 文字列の `==` は、文字の並びが同じかを比べます。
 例えば `"abc" == "abc"` は `true` です。
+
+<ConceptDiagram diagram={operatorDiagrams.stringComparison} />
 
 ## 短絡評価
 式の計算や確認をして値を求めることを **評価** と呼びます。
@@ -99,9 +115,13 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 <Run src="get-started/06-operators/shortcircuit.cs" />
 
+<ConceptDiagram diagram={operatorDiagrams.shortCircuit} />
+
 `divisor` が 0 なので、`&&` の左側は `false`、`||` の左側は `true` です。
 どちらも左側だけで結果が決まり、右側の 0 で割る計算が省かれます。
 `divisor` を 5 に変えると、どちらも右側まで調べるので、表示が逆になります。
+
+<ConceptDiagram diagram={operatorDiagrams.shortCircuitWithFive} />
 
 なお、`bool` の値を `&` や `|` でつなぐと、両側の計算や呼び出しを行います。
 この段階では `&&` と `||` を使えば十分です。
@@ -113,6 +133,10 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 <Run src="get-started/06-operators/compound.cs" />
 
+<ConceptDiagram diagram={operatorDiagrams.compound} />
+
+<ConceptDiagram diagram={operatorDiagrams.standaloneChanges} />
+
 `++` は 1 増やし、`--` は 1 減らします。
 それぞれ **インクリメント**、**デクリメント** と呼びます。
 ほかの変数に代入するとき、記号の位置によって渡す値が変わります。
@@ -122,6 +146,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 出力の `b=5` と `d=6` が、その違いです。
 読みやすさのために、`++` は 1 つの文として単独で書き、他の計算と混ぜないのが無難です。`x = x++ + ++x;` のようなコードは、読み手を混乱させます。
+
+<ConceptDiagram diagram={operatorDiagrams.increment} />
 
 ## 優先順位
 1 つの式に複数の演算子があるとき、どれから計算するかには順序があります。おおまかには次のとおりです(上ほど先)。
@@ -139,6 +165,10 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 `2 + 3 * 4` は、算数と同じく 14 です。かっこ `( )` で囲むと、そこが先に計算されます。
 `1 > 2 && false` が `||` より先に計算されることも確認してください。
+
+<ConceptDiagram diagram={operatorDiagrams.numberOrder} />
+
+<ConceptDiagram diagram={operatorDiagrams.logicOrder} />
 
 順序を完全に暗記する必要はありません。迷うところ、読み手が迷いそうなところは、かっこを付けてください。
 

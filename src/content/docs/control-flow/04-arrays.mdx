@@ -27,6 +27,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/api/system.array?view=net-10.0
 ---
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { arrayDiagrams } from '../../../viz/csharp/ratio-3-control-flow';
 
 クラス全員の点数を扱うとき、`score1`、`score2`、… と変数を 40 個宣言するのは現実的ではありません。そこで、同じ型の値を**番号付きで並べて**扱う**配列**（array）を使います。
 配列に入っている一つひとつの値を**要素**と呼びます。
@@ -44,6 +46,12 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 <Run src="control-flow/04-arrays/declare.cs" />
 
+<ConceptDiagram diagram={arrayDiagrams.declare} />
+
+<ConceptDiagram diagram={arrayDiagrams.replaceFruit} />
+
+<ConceptDiagram diagram={arrayDiagrams.defaults} />
+
 要素には**添字**（index）で番号を付けて、`scores[0]` のように読み書きします。**添字は 0 から始まります。** 要素が 3 個の配列なら、有効な添字は 0、1、2 です。要素数は `Length` で得られます。
 
 配列は、作ったあとで**長さを変えられません**。要素を増減できる入れ物は、次の[コレクション](../05-collections/)で学びます。
@@ -60,6 +68,12 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 配列とループは、セットで使います。添字が必要なときは `for`、全要素を順に読むだけなら `foreach` が適しています。
 
 <Run src="control-flow/04-arrays/loop.cs" />
+
+<ConceptDiagram diagram={arrayDiagrams.forTrace} />
+
+<ConceptDiagram diagram={arrayDiagrams.sum} />
+
+<ConceptDiagram diagram={arrayDiagrams.maximum} />
 
 `foreach (int s in scores)` は、「`scores` の要素を先頭から順に `s` に取り出して、ブロックを実行する」という意味です。添字の管理が要らないので、範囲外のミスも起こりません。
 
@@ -82,7 +96,11 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 範囲で取り出した結果は、**元の配列とは別の新しい配列**です。コピーの結果を書き換えても、元の配列には影響しません。
 
+<ConceptDiagram diagram={arrayDiagrams.rangeCopy} />
+
 範囲外の添字を指定しないためには、使う前に `Length` と比べるのが基本です。ここまでに学んだ `if` が役に立ちます。例外を受け止める方法は、[例外処理](../07-exceptions/)で学びます。
+
+<ConceptDiagram diagram={arrayDiagrams.indexGuard} />
 
 添字と範囲が、配列のどの要素を指すかを見てみましょう。末尾から数える場合と、範囲の終端を含まない点を確認します。
 
@@ -97,6 +115,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 <Run src="control-flow/04-arrays/array-methods.cs" />
 
+<ConceptDiagram diagram={arrayDiagrams.sort} />
+
 | メソッド | はたらき |
 |---|---|
 | `Array.Sort(a)` | 配列そのものを小さい順（昇順）に並べ替える |
@@ -109,6 +129,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 `ref a` は、呼び出した側の変数 `a` も、新しい配列を使うように変える指定です。
 元の配列そのものの長さを変えるわけではありません。
 
+<ConceptDiagram diagram={arrayDiagrams.resize} />
+
 `int[] same = a;` と書いても、配列はもう一つ作られません。
 `a` と `same` の両方から、同じ配列を読み書きします。
 上の実行結果でも、`a[0]` を変えると `same[0]` も変わっています。
@@ -116,6 +138,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 その置き場所を表す値が**参照**です。
 独立した複製が必要なときは `Clone()` などを使います。
 詳しくは、後の[値型と参照型](../../types/01-value-and-reference/)で学びます。
+
+<ConceptDiagram diagram={arrayDiagrams.sameAndCopy} />
 
 :::tip
 コンソールに配列の中身を表示したいときは、`string.Join(", ", a)` が便利です。`Console.WriteLine(a)` と書くと、要素ではなく型名（`System.Int32[]`）が表示されます。
@@ -129,6 +153,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 - **ジャグ配列** `int[][]`: 配列の配列。行ごとに長さを変えられる。`jagged[行][列]` でアクセスする。
 
 <Run src="control-flow/04-arrays/multi.cs" />
+
+<ConceptDiagram diagram={arrayDiagrams.multi} />
 
 多次元配列では、`Length` は全要素の数になります。行数や列数は `GetLength(0)`、`GetLength(1)` で得ます。ジャグ配列は、行ごとに独立した配列を持つので、`jagged[i].Length` で行ごとの長さを調べられます。ジャグ配列は、`new int[3][]` で行の入れ物だけを作り、あとから各行の配列を作って入れる点に注意してください。
 
@@ -173,6 +199,8 @@ alpha
 合計: 840
 ```
 </Exercise>
+
+<ConceptDiagram diagram={arrayDiagrams.storeTotals} />
 
 ## 知識チェック
 

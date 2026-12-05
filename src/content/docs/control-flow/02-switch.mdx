@@ -26,6 +26,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/operators/patterns
 ---
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { switchDiagrams } from '../../../viz/csharp/ratio-3-control-flow';
 
 `if` / `else if` を何本もつなげると、読むのが大変になります。「曜日の番号から曜日名を求める」のように、**1 つの値**によって処理を振り分けたい場合は、`switch` のほうがすっきり書けます。
 C# には、処理を実行する `switch` 文と、値を返す `switch` 式の 2 種類があります。このモジュールでは両方を学び、使い分けを考えます。
@@ -36,11 +38,15 @@ C# には、処理を実行する `switch` 文と、値を返す `switch` 式の
 
 <Run src="control-flow/02-switch/switch-stmt.cs" />
 
+<ConceptDiagram diagram={switchDiagrams.groupedCases} />
+
 大事な点が 3 つあります。
 
 - **各 case の処理は `break` などで終わらせます。** `break` は、その `switch` の処理を終えて外へ進む命令です。次の case の処理まで続ける動きをフォールスルーと呼びます。C# ではこの動きを許さず、`break` などが無いとコンパイルエラーになります。
 - **case を重ねると、複数の値を同じ処理にまとめられます。** 上の例の `case 1:` から `case 5:` までがその例です。中身が空の case だけは、次の case へ続けてよいことになっています。
 - **`default` は省略できます。** 省略して一致しなければ、何も実行されません。
+
+<ConceptDiagram diagram={switchDiagrams.noDefault} />
 
 <Viz id="step-diagram" caption="曜日の番号に合う処理だけを選び、break で switch の外へ進みます。" props={{
   title: 'switch の行き先を追う',
@@ -63,6 +69,10 @@ C# には、処理を実行する `switch` 文と、値を返す `switch` 式の
 
 文字列も `switch` の対象にできます。比較は大文字小文字を区別するので、`"Stop"` は `"stop"` に一致しません。
 
+<ConceptDiagram diagram={switchDiagrams.command} />
+
+<ConceptDiagram diagram={switchDiagrams.caseSensitivity} />
+
 :::caution
 `switch` では、整数・文字・文字列などを候補と比べられます。`double` のような小数には誤差があるため、値の完全な一致には注意が要ります。範囲で分けるなら `if` や、このページで学ぶ `>= 90` などの関係パターンを使います。
 :::
@@ -71,15 +81,25 @@ C# には、処理を実行する `switch` 文と、値を返す `switch` 式の
 
 case の中で変数を宣言したいときは、波かっこで囲むのが安全です。変数名を使えるコードの範囲を、スコープと呼びます。囲まなければ、`switch` のブロック全体が同じスコープになります。そのため、別の case でも同じ名前の変数を宣言できません。
 
+<ConceptDiagram diagram={switchDiagrams.scopeConflict} />
+
 <Run src="control-flow/02-switch/switch-block.cs" />
 
+<ConceptDiagram diagram={switchDiagrams.scope} />
+
 `goto case` は、指定した別の case の処理へ移る書き方です。上の例では、レベル 2 の特典を表示した後、レベル 1 の特典も表示します。移動先を追う手間が増えるので、見かけたときに意味がわかれば十分です。
+
+<ConceptDiagram diagram={switchDiagrams.gotoCase} />
 
 ## switch 式で値を選ぶ
 
 `if` に対する `?:` のように、`switch` にも「値を選ぶ」ための式の形があります。これが **switch 式**です。値がどの候補や条件に合うかを調べ、その条件をパターンと呼びます。`式 switch { パターン => 値, ... }` と書きます。
 
 <Run src="control-flow/02-switch/switch-expr.cs" />
+
+<ConceptDiagram diagram={switchDiagrams.expressions} />
+
+<ConceptDiagram diagram={switchDiagrams.grade} />
 
 switch 文と比べて、次の違いがあります。
 
@@ -97,11 +117,17 @@ switch 文と比べて、次の違いがあります。
 その値で実行すると、`SwitchExpressionException` という例外が発生します。結果を選べないことを知らせる異常です。迷ったら最後に `_` を置いてください。
 :::
 
+<ConceptDiagram diagram={switchDiagrams.allInputs} />
+
 ## when で条件を足す
 
 パターンだけでは書けない条件は、`when` を付けて足せます。`int x when x < 0` は、「`int` の値を `x` として受け取り、`x < 0` のときだけ一致」という意味です。腕の右側（`=>` の後）でも、この `x` を使えます。
 
 <Run src="control-flow/02-switch/switch-when.cs" />
+
+<ConceptDiagram diagram={switchDiagrams.when} />
+
+<ConceptDiagram diagram={switchDiagrams.retake} />
 
 2 つ目の例を見てください。`0` は偶数でもありますが、先に `0 => "ゼロ"` を書いているため、そちらが選ばれます。順番が結果を左右する点は、`else if` と同じです。
 
@@ -165,6 +191,8 @@ switch 文と比べて、次の違いがあります。
 2300 g の送料は 700 円
 ```
 </Exercise>
+
+<ConceptDiagram diagram={switchDiagrams.shipping} />
 
 ## 知識チェック
 

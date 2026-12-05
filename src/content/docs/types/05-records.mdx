@@ -27,6 +27,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/operators/with-expression
 ---
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { recordDiagrams, moreRecordDiagrams } from '../../../viz/csharp/ratio-3-types';
 
 注文、座標、設定、書籍情報など、「値を持ち運ぶだけ」のデータは、プログラムの中にたくさん出てきます。
 クラスで書くと、プロパティ、コンストラクター、比較、表示用の `ToString` と、定型のコードが長くなりがちです。
@@ -51,6 +53,14 @@ record PersonRecord(string Name, int Age);
 - コピーを作るための `with` 式
 
 <Run src="types/05-records/basic.cs" />
+
+<ConceptDiagram diagram={recordDiagrams.personCreation} />
+
+<ConceptDiagram diagram={recordDiagrams.equality} />
+
+<ConceptDiagram diagram={moreRecordDiagrams.personDisplay} />
+
+<ConceptDiagram diagram={moreRecordDiagrams.referenceEquality} />
 
 実行結果に注目してください。
 
@@ -80,6 +90,8 @@ var sale = original with { Price = 2000 };
 
 <Run src="types/05-records/with-expr.cs" />
 
+<ConceptDiagram diagram={recordDiagrams.bookCopies} />
+
 <Viz id="step-diagram" caption="with で変更版を作る流れ。この本のデータは文字列と整数だけなので、中のリストの共有は示していません。" props={{
   title: '元の本を残して、価格だけ違う本を作る',
   summary: 'original は入門 C#、山田、2800 円です。with でコピーし、sale の価格だけ 2000 円にします。original は 2800 円のままです。',
@@ -99,6 +111,10 @@ var sale = original with { Price = 2000 };
 record は、値で比較できるので `List<T>.Contains` のような検索にもそのまま使えます。
 また、`var (title, author, price) = original;` のように、前のモジュールで学んだ分解もできます。
 
+<ConceptDiagram diagram={recordDiagrams.bookDeconstruct} />
+
+<ConceptDiagram diagram={recordDiagrams.shelfSearch} />
+
 :::caution
 `with` でコピーしても、中にあるリストなどは共有されます。
 たとえば片方の `List<int>` に値を追加すると、もう片方からも追加が見えます。
@@ -107,6 +123,10 @@ record は、値で比較できるので `List<T>.Contains` のような検索�
 比較も各データの型の `Equals` の決まりに従います。
 `List<int>` は中身を順に比べないため、別々のリストなら等しくないと判定されます。
 :::
+
+<ConceptDiagram diagram={recordDiagrams.sharedList} />
+
+<ConceptDiagram diagram={moreRecordDiagrams.listComparison} />
 
 ## record struct
 
@@ -124,6 +144,12 @@ readonly record struct Money(decimal Amount, string Currency);
 
 <Run src="types/05-records/record-struct.cs" />
 
+<ConceptDiagram diagram={recordDiagrams.pointChanges} />
+
+<ConceptDiagram diagram={moreRecordDiagrams.moneyCopy} />
+
+<ConceptDiagram diagram={recordDiagrams.rectangleArea} />
+
 最後の `Rectangle` のように、record の本体に `{ ... }` を書けば、メソッドや計算プロパティを追加できます。
 
 ## record とクラスの使い分け
@@ -138,6 +164,8 @@ readonly record struct Money(decimal Amount, string Currency);
 
 たとえば「注文の明細」「検索条件」「設定値」は record が向いています。
 「銀行口座」は、残高が同じでも別の口座として区別するので class が向いています。
+
+<ConceptDiagram diagram={moreRecordDiagrams.identityChoice} />
 
 :::tip
 迷ったときは「同じ内容の 2 つのオブジェクトを同じものとみなしてよいか」を考えます。みなしてよければ record、別々のものなら class です。

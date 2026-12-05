@@ -28,6 +28,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/api/system.enum.tryparse?view=net-10.0
 ---
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { enumDiagrams, moreEnumDiagrams } from '../../../viz/csharp/ratio-3-types';
 
 「曜日」「Sサイズ・Mサイズ・Lサイズ」「読み取り・書き込み権限」のように、取りうる値が決まっているものを数値や文字列で表すと、ミスのもとになります。
 `1` が何を表すのか、`"Large"` と `"large"` は同じなのか、といった疑問が出るからです。
@@ -53,6 +55,12 @@ enum は値型で、中身は整数です。何も指定しなければ、先頭
 `Console.WriteLine` や文字列補間で表示すると、数値ではなく **名前** が出ます。
 
 <Run src="types/02-enums/basic.cs" />
+
+<ConceptDiagram diagram={enumDiagrams.weekdayValue} />
+
+<ConceptDiagram diagram={enumDiagrams.undefinedValue} />
+
+<ConceptDiagram diagram={moreEnumDiagrams.enumerateDays} />
 
 実行結果から、次のことがわかります。
 
@@ -107,15 +115,23 @@ enum の既定値は、先頭の項目に関係なく 0 です。
 「未設定」を表す `None = 0` や `Unknown = 0` を用意しておくと、意図が伝わりやすくなります。
 :::
 
+<ConceptDiagram diagram={enumDiagrams.levelDefault} />
+
 ## switch と組み合わせる
 
 enum は、`switch` と組み合わせると効果を発揮します。名前で分岐できるので、数値のままより読みやすくなります。
 
 <Run src="types/02-enums/switch-enum.cs" />
 
+<ConceptDiagram diagram={enumDiagrams.sizeBranches} />
+
+<ConceptDiagram diagram={moreEnumDiagrams.priceCallReturn} />
+
 この例では、同じ分岐を switch 式と switch 文で書いています。値を返すだけなら、式の方が短く書けます。
 switch 式の最後の `_ => throw ...` は、前に述べた「定義外の値が来る可能性」への備えです。
 enum に項目を足したとき、`switch` の更新を忘れると、実行時にここで例外が出て気づけます。
+
+<ConceptDiagram diagram={moreEnumDiagrams.fallbackRoutes} />
 
 ## [Flags]: 複数の値を組み合わせる
 
@@ -141,19 +157,35 @@ enum に項目を足したとき、`switch` の更新を忘れると、実行時
 
 <Run src="types/02-enums/flags.cs" />
 
+<ConceptDiagram diagram={enumDiagrams.flagsChanges} />
+
+<ConceptDiagram diagram={moreEnumDiagrams.checkPermissionBits} />
+
+<ConceptDiagram diagram={enumDiagrams.flagsMask} />
+
 `[Flags]` を付けておくと、表示が `Read, Write` のように名前の列挙になります。付けないと `3` と数値で出てしまいます。
 `None = 0` と、よく使う組み合わせの `All = Read | Write | Execute` を定義しておくのが定番です。
+
+<ConceptDiagram diagram={moreEnumDiagrams.allPermissions} />
 
 :::caution
 `[Flags]` を付けても、値を 2 のべき乗にしてくれるわけではありません。
 `Read = 1, Write = 2, Execute = 3` のような値にすると、`Read | Write` と `Execute` が区別できなくなります。値の割り当ては自分で行います。
 :::
 
+<ConceptDiagram diagram={enumDiagrams.flagsCollision} />
+
 ## 文字列から enum へ変換する
 
 設定ファイルや入力された文字列から enum を作るには、`Enum.TryParse` を使います。`int.TryParse` と同じ形で、失敗しても例外にならず `false` を返します。
 
 <Run src="types/02-enums/parse.cs" />
+
+<ConceptDiagram diagram={enumDiagrams.parseGates} />
+
+<ConceptDiagram diagram={moreEnumDiagrams.caseSensitiveParse} />
+
+<ConceptDiagram diagram={moreEnumDiagrams.parseBranchFlow} />
 
 結果を見ると、次の点に気づきます。
 
