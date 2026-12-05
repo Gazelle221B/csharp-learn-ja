@@ -9,6 +9,7 @@
     "CSharpLearn.ProceduralMeshes", "CSharpLearn.PseudorandomNoise",
     "CSharpLearn.PseudorandomSurfaces",
     "CSharpLearn.Prototypes",
+    "CSharpLearn.TowerDefense",
     "Unity.Collections",
     "Unity.Mathematics",
     "Unity.InputSystem",

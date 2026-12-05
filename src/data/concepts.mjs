@@ -109,6 +109,9 @@ const unity = {
   serpensquares: 'unity/prototypes/05-serpensquares',
   match3: 'unity/prototypes/06-match-3',
   bouncyBallShooter: 'unity/prototypes/07-bouncy-ball-shooter',
+  towerBoard: 'unity/tower-defense/01-the-board',
+  towerEnemies: 'unity/tower-defense/02-enemies',
+  towerTowers: 'unity/tower-defense/03-towers',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -508,4 +511,10 @@ export const concepts = [
   concept('unity-smooth-damp', '目標へ近づくほど速さを落とす SmoothDamp', { unity: unity.bouncyBallShooter }, ['Vector2.SmoothDamp', 'SmoothDamp'], [/\bVector2\s*\.\s*SmoothDamp\b/], ['SmoothDamp']),
   concept('unity-render-extrapolation', '余り時間で表示位置を予測する', { unity: unity.bouncyBallShooter }, [], [], ['外挿']),
   concept('unity-native-reference', 'NativeReference でジョブと1個の数を共有する', { unity: unity.bouncyBallShooter }, ['NativeReference'], [/\bNativeReference\s*</], ['NativeReference']),
+  concept('tower-breadth-first-search', '近いマスから調べる幅優先探索', { unity: unity.towerBoard }, [], [], ['幅優先探索']),
+  concept('tower-tile-exit', 'タイルの境をつないで進む', { unity: unity.towerEnemies }, [], [], ['タイルの境']),
+  concept('tower-quarter-turn', '円の四分の一の長さで曲がる', { unity: unity.towerEnemies }, [], [], ['四分の一の円弧']),
+  concept('tower-target-range', '敵の大きさを含めて塔の射程を比べる', { unity: unity.towerTowers }, ['Physics.OverlapCapsuleNonAlloc'], [/\bOverlapCapsuleNonAlloc\b/], ['射程']),
+  concept('tower-physics-sync', '移動した位置を当たり判定へ伝える', { unity: unity.towerTowers }, ['Physics.SyncTransforms()'], [/\bPhysics\s*\.\s*SyncTransforms\b/]),
+  concept('tower-damage-rate', '時間の長さに合わせてダメージを引く', { unity: unity.towerTowers }, [], [], ['一秒あたりのダメージ']),
 ];

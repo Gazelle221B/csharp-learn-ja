@@ -206,6 +206,9 @@ export const knowledgeMap = [
       { id: 'serpensquares', label: 'タイルを回して橋をつなぐ', term: '入り口と出口の番号、歩いた橋の記録', pages: ['unity/prototypes/05-serpensquares'] },
       { id: 'match-3', label: '同じ駒をそろえて消す', term: '並びの検出と落下、連鎖の得点', pages: ['unity/prototypes/06-match-3'] },
       { id: 'bouncy-ball-shooter', label: '端を回り込んで跳ねる球を撃つ', term: '反対側へつながる距離と球の反発', pages: ['unity/prototypes/07-bouncy-ball-shooter'] },
+      { id: 'tower-board', label: '壁を避けて目的地への道を調べる', term: '幅優先探索と盤面の編集', pages: ['unity/tower-defense/01-the-board'] },
+      { id: 'tower-enemies', label: '敵を道に沿って動かす', term: 'タイルの境と曲がる道の長さ', pages: ['unity/tower-defense/02-enemies'] },
+      { id: 'tower-targeting', label: '塔が届く敵を見つけて撃つ', term: '射程、追跡、一秒あたりのダメージ', pages: ['unity/tower-defense/03-towers'] },
     ],
   },
   {

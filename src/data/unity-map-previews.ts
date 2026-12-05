@@ -60,4 +60,7 @@ export const unityMapPreviews: Record<string, { image: string; outcome: string }
   'unity/prototypes/05-serpensquares': { image: 'paths', outcome: 'タイルの橋が高さを変えて交差し、色が歩いた道を示す盤面' },
   'unity/prototypes/06-match-3': { image: 'falling', outcome: 'そろえた列を消し、上から駒が落ちる8×8の盤面' },
   'unity/prototypes/07-bouncy-ball-shooter': { image: 'gameplay', outcome: '画面を回り込む球と、後ろに弾を撃つプレイヤー' },
+  'unity/tower-defense/01-the-board': { image: 'gameplay', outcome: '壁を避けて目的地へ集まる、タイルごとの矢印' },
+  'unity/tower-defense/02-enemies': { image: 'gameplay', outcome: '出発地点から現れ、壁の間を曲がって進む敵' },
+  'unity/tower-defense/03-towers': { image: 'gameplay', outcome: '通りかかった敵を追い、レーザーを当てる塔' },
 };

@@ -37,6 +37,13 @@ const prototypeSeries = {
   previous: 'pseudorandom-surfaces/06-surface-flow/',
   previewAlt: /球/,
 };
+const towerDefenseSeries = {
+  directory: 'tower-defense',
+  label: 'Tower Defense',
+  lessons: ['01-the-board', '02-enemies', '03-towers'],
+  previous: 'prototypes/07-bouncy-ball-shooter/',
+  previewAlt: /レーザーを当てる塔/,
+};
 const finalMeshSlugs = proceduralMeshSlugs.slice(-2);
 let passed = 0;
 let imageCount = 0;
@@ -963,6 +970,7 @@ async function main() {
         await checkPseudorandomNoiseLessons(browser, site, width, theme);
         await checkUnitySeries(browser, site, width, theme, surfaceSeries);
         await checkUnitySeries(browser, site, width, theme, prototypeSeries);
+        await checkUnitySeries(browser, site, width, theme, towerDefenseSeries);
       }
       if (width === 320) continue;
       await checkMovementLessons(browser, site, width);
