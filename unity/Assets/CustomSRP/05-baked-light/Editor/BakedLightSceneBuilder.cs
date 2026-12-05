@@ -12,7 +12,13 @@ namespace CSharpLearn.CustomSRP.BakedLight.Editor
         public const string ScenePath = "Assets/CustomSRP05Generated/BakedRoom.unity";
         const string Folder = "Assets/CustomSRP05Generated";
 
+        // The example replaces the open scene, so offer to save unsaved changes first.
         [MenuItem("Custom SRP/05 Build and bake example")]
+        static void BuildAndBakeFromMenu()
+        {
+            if (EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) BuildAndBake();
+        }
+
         public static void BuildAndBake()
         {
             if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder("Assets", "CustomSRP05Generated");
