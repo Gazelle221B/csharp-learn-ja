@@ -19,7 +19,8 @@ const examples = {
       'カメラから同じ方向へ、青い不透明な板、緑と赤の半透明な板を置いた断面です。まだ何も描いていません。',
       '最初に不透明な板を描き、距離も記録します。同じ場所に重なる不透明な物は、手前側が残ります。',
       '次は空です。まだ物の距離を記録していない画素へ空を描きます。青い板は残ります。',
-      '半透明は奥から手前です。緑の板を先に、赤い板を後に重ねます。透明度はどちらも0.5。青(0,0,1)へ重ねると、画素は(0.5,0.25,0.25)になります。',
+      '半透明は奥から手前へ重ねます。まず青 (0, 0, 1) にアルファ0.5の緑を重ねると、画素は (0, 0.5, 0.5) になります。',
+      '続けてアルファ0.5の赤を重ねます。赤を半分、緑を重ねた後の色を半分ずつ足すと、画素は (0.5, 0.25, 0.25) になります。',
     ],
   },
   clearing: {
@@ -124,7 +125,7 @@ export default {
           label(svg, x, 226, names[i]!, { align: 'middle' });
           label(svg, x, 249, i === 2 ? '不透明' : 'α 0.5', { align: 'middle', size: 12 });
         }
-        const fill = ['#263247', '#0000ff', '#0000ff', '#804040'][step]!;
+        const fill = ['#263247', '#0000ff', '#0000ff', '#008080', '#804040'][step]!;
         const screen = document.createElementNS(svg.namespaceURI, 'rect');
         screen.setAttribute('x', String(left));
         screen.setAttribute('y', '287');
@@ -133,9 +134,9 @@ export default {
         screen.setAttribute('rx', '8');
         screen.setAttribute('fill', fill);
         svg.append(screen);
-        const screenLabel = label(svg, middle, 318, ['未描画', '青い板', '青い板はそのまま', '緑の上に赤が重なる'][step]!, { align: 'middle', bold: true });
+        const screenLabel = label(svg, middle, 318, ['未描画', '青い板', '青い板はそのまま', '(0, 0.5, 0.5)', '(0.5, 0.25, 0.25)'][step]!, { align: 'middle', bold: true });
         screenLabel.setAttribute('fill', '#fff');
-        label(svg, middle, 380, ['まず、距離のある板を用意', '1　不透明な物', '2　空', '3　半透明な物を奥から'][step]!, { align: 'middle', bold: true });
+        label(svg, middle, 380, ['まず、距離のある板を用意', '1　不透明な物', '2　空', '3　奥の緑を重ねる', '4　手前の赤を重ねる'][step]!, { align: 'middle', bold: true });
       },
     });
   },

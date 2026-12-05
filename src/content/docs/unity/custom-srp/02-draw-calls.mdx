@@ -146,7 +146,7 @@ HLSL の `clip(alpha - cutoff)` は、引数が負になった画素を捨てま
 
 1. [第一回](/unity/custom-srp/01-custom-render-pipeline/#unity-で動かす)と同じ、新しい Built-in の専用プロジェクトを使います。この回のフォルダーを `Editor` と `Runtime` ごと入れ、同梱の `Runtime/CustomRenderPipeline.asset` を Graphics へ割り当てます。自分でアセットを作る場合は Present Shader にこの回の `Present.shader`、Surface Shader に `Unlit.shader` を割り当てます。
 2. 新しいシーンの Main Camera と Directional Light を削除します。空の GameObject を作り、この回の `Runtime/CustomSRPScene.cs` をドラッグして付けます。Presentation の0は共有した材質と物ごとの色、1は材質ごとの色、2はインスタンシングの比較です。再生前に選ぶか、再生中にコンポーネントのメニューから `Show presentation 0 / 1 / 2` を選びます。
-3. SRP Batcher を有効にした比較では、Frame Debugger で材質の準備が続くまとまりを見ます。描画の指示が全部一回になったか、という数え方と区別します。
+3. Presentation の0と1では SRP Batcher が有効、GPU Instancing が無効です。2では SRP Batcher が無効、GPU Instancing が有効です。コンポーネントを無効にするか再生を終了すると、アセットの設定は元に戻ります。SRP Batcher を有効にした比較では、Frame Debugger で材質の準備が続くまとまりを見ます。描画の指示が全部一回になったか、という数え方と区別します。
 4. GPU インスタンシングの比較では、同じ形・同じ材質・有効なシェーダー・物ごとの値をそろえます。Frame Debugger の Instanced の表示と、各物の色を確かめます。
 5. 材質の画像と色のアルファを変え、通常の半透明とクリッピングを切り替えます。しきい値0.5の両側の値を試し、薄くなる場合と、完全な穴になる場合を比べます。
 6. 1023個の配列を試すときは、別の空のシーンを作ります。この回のパイプラインを選び、カメラを位置 `(0, 0, -15)`、回転 `(0, 0, 0)`、Orthographic、Size 6にします。空の GameObject に `MeshBall.cs` を付けます。Mesh に Sphere のメッシュ、Material にこの回の `Custom SRP/02 Unlit` を使う材質を入れ、材質の Enable GPU Instancing を有効にして再生します。

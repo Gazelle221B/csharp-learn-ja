@@ -12,6 +12,33 @@ namespace UnityVerify
         protected override RenderPipelineAsset CreatePipeline() => ScriptableObject.CreateInstance<S.CustomRenderPipelineAsset>();
         protected override string ShaderName => "Custom SRP/02 Unlit";
 
+        [Test]
+        public void CustomSRP02_Presentationは割り当て済みのアセットを変更し無効化で元に戻す()
+        {
+            var asset = (S.CustomRenderPipelineAsset)Pipeline;
+            asset.UseSRPBatcher = false;
+            asset.UseGPUInstancing = true;
+            Assert.That(GraphicsSettings.currentRenderPipeline, Is.SameAs(asset));
+            var owner = Track(new GameObject("Custom SRP 02 presentation"));
+            var scene = owner.AddComponent<S.CustomSRPScene>();
+            Assert.That(scene.Pipeline, Is.SameAs(asset));
+            Assert.That(asset.UseSRPBatcher, Is.True);
+            Assert.That(asset.UseGPUInstancing, Is.False);
+
+            scene.SetPresentation(2);
+            Assert.That(asset.UseSRPBatcher, Is.False);
+            Assert.That(asset.UseGPUInstancing, Is.True);
+
+            scene.SetPresentation(1);
+            Assert.That(asset.UseSRPBatcher, Is.True);
+            Assert.That(asset.UseGPUInstancing, Is.False);
+
+            scene.enabled = false;
+            Assert.That(GraphicsSettings.currentRenderPipeline, Is.SameAs(asset));
+            Assert.That(asset.UseSRPBatcher, Is.False);
+            Assert.That(asset.UseGPUInstancing, Is.True);
+        }
+
         [UnityTest]
         public IEnumerator CustomSRP02_SRPBatcherの設定を描画へ反映する()
         {

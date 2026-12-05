@@ -12,6 +12,7 @@ namespace CSharpLearn.CustomSRP.DirectionalLights
         readonly List<Material> materials = new();
         RenderPipelineAsset previousDefault, previousQuality;
         bool previousBatcher, switched, ownsPipeline;
+        bool previousAssetBatcher, previousAssetInstancing;
         GameObject content;
 
         void OnEnable()
@@ -27,6 +28,11 @@ namespace CSharpLearn.CustomSRP.DirectionalLights
                 Pipeline = ScriptableObject.CreateInstance<CustomRenderPipelineAsset>();
                 GraphicsSettings.defaultRenderPipeline = Pipeline;
                 QualitySettings.renderPipeline = Pipeline;
+            }
+            else
+            {
+                previousAssetBatcher = Pipeline.UseSRPBatcher;
+                previousAssetInstancing = Pipeline.UseGPUInstancing;
             }
             switched = true;
             var cameraObject = new GameObject("Custom SRP Camera");
@@ -52,11 +58,8 @@ namespace CSharpLearn.CustomSRP.DirectionalLights
             materials.Clear();
             content = new GameObject("Presentation " + mode);
             content.transform.SetParent(transform, false);
-            if (ownsPipeline)
-            {
-                Pipeline.UseSRPBatcher = mode != 2;
-                Pipeline.UseGPUInstancing = mode == 2;
-            }
+            Pipeline.UseSRPBatcher = mode != 2;
+            Pipeline.UseGPUInstancing = mode == 2;
             Build(mode);
         }
 
@@ -122,6 +125,11 @@ namespace CSharpLearn.CustomSRP.DirectionalLights
                 GraphicsSettings.defaultRenderPipeline = previousDefault;
                 QualitySettings.renderPipeline = previousQuality;
                 GraphicsSettings.useScriptableRenderPipelineBatching = previousBatcher;
+            }
+            else if (Pipeline != null)
+            {
+                Pipeline.UseSRPBatcher = previousAssetBatcher;
+                Pipeline.UseGPUInstancing = previousAssetInstancing;
             }
             switched = false;
             foreach (Material material in materials) if (material != null) Destroy(material);
