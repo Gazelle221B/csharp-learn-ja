@@ -129,4 +129,12 @@ test('parseCourseExamples and readCourseExamples throw on missing or unreadable 
   assert.throws(() => parseCourseExamples('# title\n\n## 問題\ntext\n'));
   assert.throws(() => parseCourseExamples('## 実行例\n\n本文のみ\n\n## ヒント\n'));
   assert.throws(() => readCourseExamples('course/week0/does-not-exist.mdx'));
+  // An unclosed fence must not swallow the rest of the page as example text.
+  assert.throws(() => parseCourseExamples('## 実行例\n\n### 例1\n\n入力\n\n```text\n3\n'), /閉じていません/);
+});
+
+test('a closing fence needs only backticks and at least the opening length', () => {
+  const source = '## 実行例\n\n### 例1\n\n入力\n\n````text\n```\n3\n````\n\n出力\n\n```text\nok\n```\n';
+  const [example] = parseCourseExamples(source);
+  assert.deepEqual(example.inputLines, ['```', '3']);
 });

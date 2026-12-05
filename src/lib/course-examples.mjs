@@ -66,9 +66,17 @@ export function parseCourseExamples(source) {
       const fence = fenceMatch[1];
       const body = [];
       i += 1;
-      while (i < lines.length && !lines[i].trim().startsWith(fence)) {
+      // A closing fence is only backticks, at least as many as the opening one (CommonMark).
+      const isClosingFence = (line) => {
+        const closing = line.trim();
+        return /^`+$/.test(closing) && closing.length >= fence.length;
+      };
+      while (i < lines.length && !isClosingFence(lines[i])) {
         body.push(lines[i]);
         i += 1;
+      }
+      if (i >= lines.length) {
+        throw new Error(`実行例のコードブロックが閉じていません: ${body.join('\\n')}`);
       }
       i += 1; // consume closing fence
       if (!current || !pendingTarget) {
