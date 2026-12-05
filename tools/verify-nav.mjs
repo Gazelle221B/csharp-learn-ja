@@ -40,9 +40,9 @@ const prototypeSeries = {
 const towerDefenseSeries = {
   directory: 'tower-defense',
   label: 'Tower Defense',
-  lessons: ['01-the-board', '02-enemies', '03-towers'],
+  lessons: ['01-the-board', '02-enemies', '03-towers', '04-ballistics', '05-scenarios', '06-animation'],
   previous: 'prototypes/07-bouncy-ball-shooter/',
-  previewAlt: /レーザーを当てる塔/,
+  previewAlt: /登場・移動・退場/,
 };
 const finalMeshSlugs = proceduralMeshSlugs.slice(-2);
 let passed = 0;

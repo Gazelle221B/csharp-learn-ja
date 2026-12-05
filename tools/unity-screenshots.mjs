@@ -70,7 +70,7 @@ async function main() {
         ['pseudorandom-noise', 'PseudorandomNoise', 7],
         ['pseudorandom-surfaces', 'PseudorandomSurfaces', 6],
         ['prototypes', 'Prototypes', 7],
-        ['tower-defense', 'TowerDefense', 3],
+        ['tower-defense', 'TowerDefense', 6],
     ]) {
         if (captureSeries.length && series !== captureSeries[0]) continue;
         const directories = (await readdir(path.join(root, 'unity/Assets', folder), { withFileTypes: true }))

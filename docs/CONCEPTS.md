@@ -205,3 +205,6 @@
 | [盤面を作り、目的地への道を調べる](../src/content/docs/unity/tower-defense/01-the-board.mdx) | 近いマスから調べる幅優先探索 |
 | [敵を生み、道に沿って動かす](../src/content/docs/unity/tower-defense/02-enemies.mdx) | タイルの境をつないで進む、円の四分の一の長さで曲がる |
 | [塔で敵を見つけ、レーザーを当てる](../src/content/docs/unity/tower-defense/03-towers.mdx) | 敵の大きさを含めて塔の射程を比べる、移動した位置を当たり判定へ伝える、時間の長さに合わせてダメージを引く |
+| [砲弾を飛ばして範囲にダメージを与える](../src/content/docs/unity/tower-defense/04-ballistics.mdx) | 横の進みと重力による落ち込みから弾道を求める、縦と横の比から床に届く発射角を求める、着弾時に爆発範囲へ一度だけダメージを渡す、時間ごとの大きさや透明さを決める AnimationCurve |
+| [敵の波を組み立てて勝敗を決める](../src/content/docs/unity/tower-defense/05-scenarios.mdx) | 出現列と波を並べて一試合を作る、待ち時間の余りを次の波へ渡す、突破と残りの敵から勝敗を決める |
+| [敵の登場・移動・退場をアニメーションでつなぐ](../src/content/docs/unity/tower-defense/06-animation.mdx) | クリップから見た目へ動きを届ける PlayableGraph、二つの姿の割合を変えて動きを切り替える、歩く動きでモデル自体を移動させるルートモーション |

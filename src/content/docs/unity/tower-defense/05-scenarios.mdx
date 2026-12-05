@@ -1,0 +1,207 @@
+---
+title: 敵の波を組み立てて勝敗を決める
+description: 三種類の敵を出す順番と間隔を決め、最後の敵と残り体力からゲームの勝敗を判定します。
+tldr:
+  - "🎯 敵を何組かに分けて出し、勝ち負けを決められる!"
+  - "💡 待ち時間の余りは次の組へ渡す"
+  - "⚠️ 全員を出しても、盤面に敵が残れば戦いは続く"
+sidebar:
+  order: 11
+module:
+  minutes: 110
+  level: 上級
+  objectives:
+    - 敵の大きさ、速さ、体力を種類ごとに設定できる
+    - 敵を出す列と波を組み合わせられる
+    - 更新の余り時間を次の列へ渡せる
+    - 突破数と残っている敵から勝敗を決められる
+    - 周回ごとの出現間隔を変えられる
+  prerequisites:
+    - Tower Defense 第4回
+references:
+  - title: "Catlike Coding（原文）: Scenarios"
+    url: https://catlikecoding.com/unity/tutorials/tower-defense/scenarios/
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import BoardViewSource from '../../../../../unity/Assets/TowerDefense/05-scenarios/Scripts/BoardView.cs?raw';
+import DirectionSource from '../../../../../unity/Assets/TowerDefense/05-scenarios/Scripts/Direction.cs?raw';
+import EnemySource from '../../../../../unity/Assets/TowerDefense/05-scenarios/Scripts/Enemy.cs?raw';
+import EnemyCollectionSource from '../../../../../unity/Assets/TowerDefense/05-scenarios/Scripts/EnemyCollection.cs?raw';
+import EnemyFactorySource from '../../../../../unity/Assets/TowerDefense/05-scenarios/Scripts/EnemyFactory.cs?raw';
+import EnemySpawnSequenceSource from '../../../../../unity/Assets/TowerDefense/05-scenarios/Scripts/EnemySpawnSequence.cs?raw';
+import EnemyTypeSource from '../../../../../unity/Assets/TowerDefense/05-scenarios/Scripts/EnemyType.cs?raw';
+import EnemyWaveSource from '../../../../../unity/Assets/TowerDefense/05-scenarios/Scripts/EnemyWave.cs?raw';
+import ExplosionSource from '../../../../../unity/Assets/TowerDefense/05-scenarios/Scripts/Explosion.cs?raw';
+import GameSource from '../../../../../unity/Assets/TowerDefense/05-scenarios/Scripts/Game.cs?raw';
+import GameBehaviorSource from '../../../../../unity/Assets/TowerDefense/05-scenarios/Scripts/GameBehavior.cs?raw';
+import GameBehaviorCollectionSource from '../../../../../unity/Assets/TowerDefense/05-scenarios/Scripts/GameBehaviorCollection.cs?raw';
+import GameBoardSource from '../../../../../unity/Assets/TowerDefense/05-scenarios/Scripts/GameBoard.cs?raw';
+import GameInputSource from '../../../../../unity/Assets/TowerDefense/05-scenarios/Scripts/GameInput.cs?raw';
+import GameOutcomeSource from '../../../../../unity/Assets/TowerDefense/05-scenarios/Scripts/GameOutcome.cs?raw';
+import GameScenarioSource from '../../../../../unity/Assets/TowerDefense/05-scenarios/Scripts/GameScenario.cs?raw';
+import GameTileSource from '../../../../../unity/Assets/TowerDefense/05-scenarios/Scripts/GameTile.cs?raw';
+import LaserTowerSource from '../../../../../unity/Assets/TowerDefense/05-scenarios/Scripts/LaserTower.cs?raw';
+import MortarTowerSource from '../../../../../unity/Assets/TowerDefense/05-scenarios/Scripts/MortarTower.cs?raw';
+import ShellSource from '../../../../../unity/Assets/TowerDefense/05-scenarios/Scripts/Shell.cs?raw';
+import TargetPointSource from '../../../../../unity/Assets/TowerDefense/05-scenarios/Scripts/TargetPoint.cs?raw';
+import TowerSource from '../../../../../unity/Assets/TowerDefense/05-scenarios/Scripts/Tower.cs?raw';
+import WarEntitySource from '../../../../../unity/Assets/TowerDefense/05-scenarios/Scripts/WarEntity.cs?raw';
+import WarFactorySource from '../../../../../unity/Assets/TowerDefense/05-scenarios/Scripts/WarFactory.cs?raw';
+
+[前回](/unity/tower-defense/04-ballistics/)までは、塔を試すために敵が出続けていました。今回は小・中・大の敵を決まった順に出します。速い敵を通すか、後ろの大きな敵を止めるか、同じ道でも塔の置き方を考える理由ができます。
+
+![三種類の敵と二種類の塔がある完成盤面。出撃の順を決めて、異なる速さの敵を迎え撃ちます。](../../../../assets/unity/tower-defense/05-scenarios/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Scenarios」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。公式 Tower Defense 一覧の第5回で、原文の使用バージョンは Unity 2018.4.6f1 です。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。[Catlike Coding の原文](https://catlikecoding.com/unity/tutorials/tower-defense/scenarios/)・[本文の CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードの MIT-0](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 大きさ・速さ・体力を別々に決める
+
+敵の工場へ小・中・大の設定を一つずつ用意します。設定には見た目の倍率、歩く速さ、道の中心からのずれ、体力を入れます。小は黄色、中は青、大は赤で、道の先にどの敵がいるか見分けられます。
+
+第3回は、大きさを変えると体力も変わりました。今回は体力を別の欄へ置きます。同じ倍率のまま体力だけ高い敵も作れます。三種類で歩くコードは共通なので、小さくて速い敵も大きくて遅い敵も、同じ矢印をたどります。
+
+## 列を波に、波をシナリオに並べる
+
+まず「小を2体、0.5秒間隔で出す」という短い指示を作ります。これを**出現列**と呼び、`EnemySpawnSequence` に入れます。一つの列では、使う工場・敵の種類・出す数・何秒待つかを決めます。
+
+**波**は、いくつかの出現列を順番に並べたものです。`EnemyWave` に小を2体出す列と中を3体出す列を並べると、二組を順に出す波になります。波が切り替わっても、前の波から歩いている敵は盤面に残ります。
+
+**シナリオ**は、一試合に使う波の順番をまとめたものです。「第一波で小を2体」「第二波で大を1体」という形で、`GameScenario` に波を並べます。しばらく間を空けたい場合は、前の列の最後に残る待ち時間も考えます。
+
+![出発地から黄・青・赤の敵が続く画面。列を切り替えても、先に出した敵は道の途中に残っています。](../../../../assets/unity/tower-defense/05-scenarios/waves.png)
+
+<ConceptDiagram diagram={flow('決めておく出現の順番と、遊ぶたびに変わる現在地を分けます。', [
+  [['出現列', '種類・体数・待ち時間を決める']],
+  [['波', 'どの出現列をどの順に使うかを決める']],
+  [['シナリオ', '波を並べ、周回する数を決める']],
+  [['プレイ中の状態', '今の周回・波・列の番号、出した数、余り秒数を持つ']],
+])} />
+
+「小を2体出す」は、遊んでいる途中で書き換えない設定です。「今は1体まで出した」は、再スタートするたびに0へ戻す記録です。設定とプレイ中の記録を別にすると、同じ波を使う二回目の試合も同じ指示から始められます。
+
+設定は、以前使った [ScriptableObject](/unity/object-management/02-object-variety/) に保存します。波とシナリオを Project ウィンドウに置いておけます。遊んでいる間は `State` に何体出したかを覚え、再スタートでは `Begin` でその記録を作り直します。
+
+## 余った時間を次の列へ渡す
+
+最初の敵は待たずに出します。小を2体、間隔0.5秒の列なら、0秒と0.5秒に一体ずつ出ます。最後の一体を出した後も0.5秒待つので、次の列が始まるのは1秒です。続く大1体の列の間隔も0.5秒なら、列の終わりは1.5秒です。
+
+一回の更新に1.2秒来たとしましょう。最初の波で1秒を使い、余った0.2秒で次の波へ進みます。大は始まる瞬間に出るので、残る待ち時間は0.3秒です。余りを毎回0へ捨てると、遅いフレームが続くほど出現が遅れていきます。
+
+<Viz id="tower-scenario-timing" props={{ kind: 'waves' }} caption="小を0秒と0.5秒、大を1秒に出します。更新の予算1.2秒を使ったところで、次に必要な時間を確かめます。" />
+
+このような**出現の余り時間**は、列から波へ、波からシナリオへ返します。終わりまで届かなかった段階は記録を持ち、次の更新で続きを進めます。一回の更新だけで複数の列が終わっても、渡した時間を使い切れます。
+
+<ConceptDiagram diagram={flow('1.2秒の更新が、二つの波をつなぎます。', [
+  [['第一波を始める', '時刻0で小を1体出す']],
+  [['第一波で1秒使う', '0.5秒で2体目、そのあと0.5秒待つ']],
+  [['第二波へ0.2秒渡す', '時刻1秒で大を1体出し、0.2秒待つ']],
+  [['次の更新を待つ', 'あと0.3秒で第二波が終わる']],
+])} />
+
+## 目的地へ抜けた敵を数え、勝敗を決める
+
+プレイヤーの体力は、敵に何回突破されると負けるかを表す整数です。敵が目的地へ着くたび1減らします。最初が2なら、1体目で1、2体目で0です。最初の値を0にしておくと敗北の判定を止められ、塔を置かずに波を観察できます。
+
+更新では先に敗北を調べます。まだ体力があれば、波を進めます。すべての波が終わり、盤面に敵が一体もいなくなったときに勝利です。最後の列を出し切っただけなら、塔は残った敵を撃ち続けます。
+
+<Viz id="tower-scenario-timing" props={{ kind: 'outcome' }} caption="同じ最後の一体でも、塔で倒したときと残り体力1で通したときでは、次の更新で選ぶ道が変わります。" />
+
+![勝利を記録した直後の盤面。敵をすべて処理した試合が終わり、次の試合の初期配置に戻ります。](../../../../assets/unity/tower-defense/05-scenarios/victory.png)
+
+![敵が目的地を突破し、最後の体力を失った盤面。目的地に印があり、次の更新で敗北と片づけが起きる直前です。](../../../../assets/unity/tower-defense/05-scenarios/defeat.png)
+
+勝敗を `GameOutcome` とConsoleへ記録すると、すぐ次の試合を始めます。敵・砲弾・爆発を片づけ、盤面を初期配置へ戻します。前の試合をやり直す操作でも同じ片づけを使います。
+
+## 同じ波を繰り返し、出る間隔を変える
+
+周回数が2なら、最後の波のあとに最初の波へ戻り、二周目まで出します。周回数が0なら終わらずに周り続けるので、生き残った時間を試せます。
+
+次の敵を出すまでの時計を、二周目以降は速く進めます。初回は1倍で、周回を終えるごとに0.5を足す設定なら二周目は1.5倍、三周目は2倍です。設定上0.6秒の待ち時間は、二周目に0.4秒、三周目に0.3秒で満ちます。歩いている敵の速さはそのままです。
+
+<ConceptDiagram diagram={flow('同じ列でも、周回が進むと出現の間が詰まります。', [
+  [['1周目', '0.6秒 ÷ 1 = 0.6秒']],
+  [['2周目', '0.6秒 ÷ 1.5 = 0.4秒']],
+  [['3周目', '0.6秒 ÷ 2 = 0.3秒']],
+])} />
+
+これとは別に、試合全体の再生を速めたり、一時停止したりできます。一時停止は全体の時計を止めるので、敵の移動や砲弾の飛行も止まります。
+
+## Unity で動かす
+
+1. この回のファイルを一組としてURPのプロジェクトへ入れます。カメラもライトもないシーンの空のGameObjectに `CSharpLearn.TowerDefense.Scenarios` の `Game` を付けて再生します。
+2. 敵の色と出る順を見ます。編集の主操作は左クリック、F、またはゲームパッドの下側のボタンです。[前回](/unity/tower-defense/04-ballistics/#unity-で動かす)と同じく、塔を選んでShiftか左肩ボタンを押しながら置けます。
+3. SpaceまたはゲームパッドのStartで一時停止し、同じ操作で再開します。BまたはSelectで新しい試合へ戻ります。
+4. 初期体力を1にすると、最初の敵を通した試合でConsoleに敗北が出ます。全波を出し終え、体力を残して盤面から敵がいなくなると勝利が出ます。勝敗のあと、盤面が初期配置へ戻ることを確認します。
+5. 別の波を試すには、Projectの Create → Tower Defense → Scenarios → Enemy Wave で波を作り、敵の種類・数・間隔を入れます。同じメニューから Game Scenario を作って波を並べ、`Game` の Scenario 欄へ入れます。Play Speed を2にして、敵の歩きと砲弾の飛行も2倍で進むことを確かめます。
+
+:::note[Unity 6 での変更]
+三種類の敵にはURP 17.6のLit材質を使います。砲弾、レーザー、爆発には前回のURP用の作り方をこの回のフォルダーへ引き継ぎます。勝敗を文字で確認する場所は原文と同じUnityのConsoleです。
+
+Input System 1.20の回専用 `GameInput` を使います。一時停止のSpaceと盤面の編集を分け、編集のキーはFへ移します。マウスでも編集でき、一時停止・再開・新しい試合にはゲームパッドの割り当てもあります。
+:::
+
+## 完成版コード
+
+この回だけで動くコードです。名前空間は `CSharpLearn.TowerDefense.Scenarios` です。下のファイルは、テストと画面写真に使う完成版と共通です。
+
+<details><summary>Scripts/BoardView.cs</summary><Code code={BoardViewSource} lang="csharp" title="Scripts/BoardView.cs" /></details>
+<details><summary>Scripts/Direction.cs</summary><Code code={DirectionSource} lang="csharp" title="Scripts/Direction.cs" /></details>
+<details><summary>Scripts/Enemy.cs</summary><Code code={EnemySource} lang="csharp" title="Scripts/Enemy.cs" /></details>
+<details><summary>Scripts/EnemyCollection.cs</summary><Code code={EnemyCollectionSource} lang="csharp" title="Scripts/EnemyCollection.cs" /></details>
+<details><summary>Scripts/EnemyFactory.cs</summary><Code code={EnemyFactorySource} lang="csharp" title="Scripts/EnemyFactory.cs" /></details>
+<details><summary>Scripts/EnemySpawnSequence.cs</summary><Code code={EnemySpawnSequenceSource} lang="csharp" title="Scripts/EnemySpawnSequence.cs" /></details>
+<details><summary>Scripts/EnemyType.cs</summary><Code code={EnemyTypeSource} lang="csharp" title="Scripts/EnemyType.cs" /></details>
+<details><summary>Scripts/EnemyWave.cs</summary><Code code={EnemyWaveSource} lang="csharp" title="Scripts/EnemyWave.cs" /></details>
+<details><summary>Scripts/Explosion.cs</summary><Code code={ExplosionSource} lang="csharp" title="Scripts/Explosion.cs" /></details>
+<details><summary>Scripts/Game.cs</summary><Code code={GameSource} lang="csharp" title="Scripts/Game.cs" /></details>
+<details><summary>Scripts/GameBehavior.cs</summary><Code code={GameBehaviorSource} lang="csharp" title="Scripts/GameBehavior.cs" /></details>
+<details><summary>Scripts/GameBehaviorCollection.cs</summary><Code code={GameBehaviorCollectionSource} lang="csharp" title="Scripts/GameBehaviorCollection.cs" /></details>
+<details><summary>Scripts/GameBoard.cs</summary><Code code={GameBoardSource} lang="csharp" title="Scripts/GameBoard.cs" /></details>
+<details><summary>Scripts/GameInput.cs</summary><Code code={GameInputSource} lang="csharp" title="Scripts/GameInput.cs" /></details>
+<details><summary>Scripts/GameOutcome.cs</summary><Code code={GameOutcomeSource} lang="csharp" title="Scripts/GameOutcome.cs" /></details>
+<details><summary>Scripts/GameScenario.cs</summary><Code code={GameScenarioSource} lang="csharp" title="Scripts/GameScenario.cs" /></details>
+<details><summary>Scripts/GameTile.cs</summary><Code code={GameTileSource} lang="csharp" title="Scripts/GameTile.cs" /></details>
+<details><summary>Scripts/LaserTower.cs</summary><Code code={LaserTowerSource} lang="csharp" title="Scripts/LaserTower.cs" /></details>
+<details><summary>Scripts/MortarTower.cs</summary><Code code={MortarTowerSource} lang="csharp" title="Scripts/MortarTower.cs" /></details>
+<details><summary>Scripts/Shell.cs</summary><Code code={ShellSource} lang="csharp" title="Scripts/Shell.cs" /></details>
+<details><summary>Scripts/TargetPoint.cs</summary><Code code={TargetPointSource} lang="csharp" title="Scripts/TargetPoint.cs" /></details>
+<details><summary>Scripts/Tower.cs</summary><Code code={TowerSource} lang="csharp" title="Scripts/Tower.cs" /></details>
+<details><summary>Scripts/WarEntity.cs</summary><Code code={WarEntitySource} lang="csharp" title="Scripts/WarEntity.cs" /></details>
+<details><summary>Scripts/WarFactory.cs</summary><Code code={WarFactorySource} lang="csharp" title="Scripts/WarFactory.cs" /></details>
+
+## 課題
+
+1. 0.5秒間隔で小を3体出す列を書きます。出る時刻と、次の列が始まる時刻を順に並べてください。
+2. 最後の波が終わった画面で、盤面に体力の残った敵が1体います。敵が倒れる場合と、体力1のプレイヤーが通す場合を比べてください。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+小は0秒、0.5秒、1秒に出て、次の列は1.5秒に始まります。盤面に敵がいる間は勝利を待ちます。倒して敵がいなくなれば勝利へ進みます。敵を通して体力が0になれば、次の更新の先頭で敗北になります。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-tower-defense-05-quiz" questions={[
+  { q: '小を2体、0.5秒間隔で出す列の次はいつ始まりますか？', choices: ['0.5秒', '1秒', '1.5秒'], answer: 1, explain: '二体目は0.5秒に出ます。そこからもう0.5秒を待つので1秒です。' },
+  { q: '列を終えて更新の時間が0.2秒残ったら？', choices: ['次の列へ渡す', '毎回0へ戻す', '敵の移動速度へ足す'], answer: 0, explain: '残りを次へ渡すと、フレームの長さが変わっても決めた出現時刻を保てます。' },
+  { q: 'すべての波が終わり、まだ一体歩いているときは？', choices: ['即座に勝利', '即座に敗北', '敵の処理が続く'], answer: 2, explain: '勝利には波の終了と盤面に敵がいないことの両方が要ります。敗北はプレイヤーの体力から判断します。' },
+  { q: '出現の時計が2倍で、設定上の待ち時間が0.6秒なら、何秒で待ち終えますか？', choices: ['1.2秒', '0.3秒', '0.6秒'], answer: 1, explain: '現実の1秒で時計が2秒進むので、0.6を2で割った0.3秒です。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 小・中・大の敵へ、倍率・歩く速さ・体力を別々に渡しました。
+- 出現列、波、シナリオをつなぎ、時間の余りを次の列へ送りました。
+- 勝敗を判定して盤面を片づけ、次の試合を開始しました。
+- 二周目以降に敵が現れる間隔を短くできるようにしました。
+</Summary>
+
+次は[敵の登場・移動・退場をアニメーションでつなぐ](/unity/tower-defense/06-animation/)へ進みます。

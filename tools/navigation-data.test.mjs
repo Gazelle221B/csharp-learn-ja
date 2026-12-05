@@ -145,13 +145,13 @@ test('source generation reviews reflection and links to the course reading on re
 });
 
 
-test('Unity includes 63 lessons and the seven noise lessons follow the mesh series', () => {
+test('Unity includes 66 lessons and the seven noise lessons follow the mesh series', () => {
   const noise = [
     '01-hashing', '02-hashing-space', '03-value-noise', '04-perlin-noise',
     '05-noise-variants', '06-voronoi-noise', '07-simplex-noise',
   ]
     .map((slug) => `unity/pseudorandom-noise/${slug}`);
-  assert.equal(lessons.unity.filter(({ overview }) => !overview).length, 63);
+  assert.equal(lessons.unity.filter(({ overview }) => !overview).length, 66);
   const start = lessons.unity.findIndex(({ slug }) => slug === 'unity/pseudorandom-noise');
   assert.deepEqual(lessons.unity.slice(start, start + noise.length + 1).map(({ slug }) => slug), ['unity/pseudorandom-noise', ...noise]);
   assert.equal(lessons.unity[start - 1].slug, 'unity/procedural-meshes/10-icosphere');
@@ -195,8 +195,8 @@ test('the seven prototypes follow surfaces and appear in the map and checkpoints
   }
 });
 
-test('the three Tower Defense lessons follow Prototypes and supply map and checkpoint entries', () => {
-  const towerDefense = ['01-the-board', '02-enemies', '03-towers']
+test('the six Tower Defense lessons follow Prototypes and supply map and checkpoint entries', () => {
+  const towerDefense = ['01-the-board', '02-enemies', '03-towers', '04-ballistics', '05-scenarios', '06-animation']
     .map((slug) => `unity/tower-defense/${slug}`);
   const start = lessons.unity.findIndex(({ slug }) => slug === 'unity/tower-defense');
   assert.deepEqual(lessons.unity.slice(start).map(({ slug }) => slug), ['unity/tower-defense', ...towerDefense]);

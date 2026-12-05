@@ -121,7 +121,8 @@ namespace UnityVerify
                 .Concat(ScreenshotSerpensquares.Plan())
                 .Concat(ScreenshotMatch3.Plan())
                 .Concat(ScreenshotBouncyBallShooter.Plan())
-                .Concat(ScreenshotTowerDefense.Plan());
+                .Concat(ScreenshotTowerDefense.Plan())
+                .Concat(ScreenshotTowerDefenseMore.Plan());
             var selectedSeries = Environment.GetEnvironmentVariable("UNITY_LESSON_SHOTS_SERIES");
             if (!string.IsNullOrEmpty(selectedSeries))
                 shots = shots.Where(shot => shot.Path.StartsWith(selectedSeries + "/", StringComparison.Ordinal));
