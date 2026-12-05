@@ -29,7 +29,7 @@ references:
   - title: 'Microsoft Learn: トリミング用にライブラリを準備する'
     url: https://learn.microsoft.com/ja-jp/dotnet/core/deploying/trimming/prepare-libraries-for-trimming
 ---
-import { Run, Exercise, Quiz, Summary } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 ## なぜ必要か — 項目が増えるたびに表示を直す
 
@@ -160,6 +160,23 @@ public string Title { get; set; } = "星の図鑑";
 出力は `貸出日数=7` と `本の名前=星の図鑑` です。
 `GetCustomAttribute` で見出しを、`GetValue` で実物の値を読みました。
 項目を調べる処理と、値を持つ `card` の役割を分けて追ってください。
+
+<Viz id="step-diagram" caption="見出しは属性から、値は実物の card から読みます。Title 一項目に絞った図です。" props={{
+  title: '目印と値を合わせて表示する',
+  summary: 'Title の項目情報から Caption 属性の本の名前を読み、card から星の図鑑を読みます。二つを合わせて本の名前=星の図鑑と表示します。',
+  rows: [
+    [{ id: 'property', label: 'Title の項目情報', detail: 'GetProperties() で見つける', tone: 'reference' }],
+    [{ id: 'caption', label: '属性から読む見出し', detail: '本の名前', tone: 'accent' }, { id: 'value', label: 'card から読む値', detail: '星の図鑑', tone: 'value' }],
+    [{ id: 'output', label: '画面に表示', detail: '本の名前=星の図鑑', tone: 'success' }],
+  ],
+  edges: [['property', 'caption'], ['property', 'value'], ['caption', 'output'], ['value', 'output']],
+  steps: [
+    { note: '型から取り出した項目情報のうち、Title を見ます。', active: ['property'] },
+    { note: 'GetCustomAttribute で Caption を探し、Text の「本の名前」を読みます。', active: ['property', 'caption'] },
+    { note: 'GetValue(card) で、その貸出カードに入っている「星の図鑑」を読みます。', active: ['property', 'value'] },
+    { note: '目印から読んだ見出しと、実物から読んだ値をつないで表示します。', active: ['caption', 'value', 'output'] },
+  ],
+}} />
 
 試しに `Days = 7` を `Days = 10` に変えると、表示する日数が変わります。
 `Caption` の文字を変えると、見出しだけが変わります。

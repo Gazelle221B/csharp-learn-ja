@@ -25,7 +25,7 @@ references:
   - title: "Microsoft Learn: タプルとその他の型を分解する"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/fundamentals/patterns/deconstruct
 ---
-import { Run, Exercise, Quiz, Summary } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 「最小値と最大値を両方返したい」「名前と年齢を 1 組として持ち回りたい」。そのためだけにクラスを定義するのは、少し大げさです。
 **タプル(tuple)** を使えば、型を定義せずに、複数の値をその場でひとまとめにできます。
@@ -94,6 +94,21 @@ Console.WriteLine(item.Title);
 
 `(x, y) = (y, x)` では、右辺のタプルが先に作られます。作られた時点の値が左辺に代入されるので、入れ替えが正しく動きます。
 フィボナッチ数列の例のように、「複数の変数を同時に更新する」処理が 1 行で書けます。
+
+<Viz id="step-diagram" caption="(x, y) = (y, x) の値の流れ。右側の値を先にそろえる概念図です。" props={{
+  title: '右側をそろえてから、左側に入れる',
+  summary: 'x が 1、y が 2 のとき、右辺のタプルは 2 と 1 です。その値を順に x と y に入れるため、x は 2、y は 1 になります。',
+  rows: [
+    [{ id: 'x', label: '入れ替える前の x', detail: '1', tone: 'value' }, { id: 'y', label: '入れ替える前の y', detail: '2', tone: 'value' }],
+    [{ id: 'pair', label: '先に右側 (y, x) をそろえる', detail: '(2, 1)', tone: 'value', code: true }],
+    [{ id: 'newx', label: '左側の x', detail: 'まだ 1', tone: 'value' }, { id: 'newy', label: '左側の y', detail: 'まだ 2', tone: 'value' }],
+  ],
+  edges: [['x', 'pair'], ['y', 'pair'], ['pair', 'newx'], ['pair', 'newy']],
+  steps: [
+    { note: '右側の y と x を読みます。この時点では x は 1、y は 2 です。', active: ['x', 'y', 'pair'] },
+    { note: 'そろえた (2, 1) を、左側の x と y に順に入れます。x を先に変えても、右側にそろえた 1 は変わりません。', active: ['pair', 'newx', 'newy'], values: { newx: '2', newy: '1' } },
+  ],
+}} />
 
 `foreach (var (name, age) in ages)` のように、ループの変数でも分解できます。
 `Dictionary` の各要素は、キーと値を 1 組にした `KeyValuePair` です。

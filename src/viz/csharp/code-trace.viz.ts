@@ -49,7 +49,8 @@ export default {
       ? [{ line: 1, vars: {}, note: 'このコードを追うための手順がありません。手順（steps）を指定すると、実行する行や変数の値を段階ごとに表示できます。' }]
       : exampleSteps;
     return mountPlayer(el, ctx, {
-      title, summary,
+      title: typeof props.title === 'string' ? props.title : title,
+      summary: typeof props.summary === 'string' ? props.summary : summary,
       steps: () => steps.map((step, index) => step.note || '段階 ' + (index + 1) + '。' + step.line + ' 行目を確認し、変数表と出力欄を見比べてください。'),
       render(stage, index) {
         const step = steps[index]!;
@@ -58,10 +59,15 @@ export default {
         const source = document.createElement('pre');
         source.setAttribute('aria-label', '行番号付きの C# コード');
         source.style.cssText = 'overflow-x:auto;max-width:100%;font-size:14px;line-height:1.8;padding:12px;background:var(--viz-surface);border:1px solid var(--viz-neutral);border-radius:8px;';
+        if (props.wrap === true) {
+          source.style.whiteSpace = 'pre-wrap';
+          source.style.overflowWrap = 'anywhere';
+        }
         const lines = code.replace(/\r\n?/g, '\n').split('\n');
         lines.forEach((line, i) => {
           const row = document.createElement('span');
           row.style.cssText = 'display:block;min-width:max-content;padding:2px 6px;';
+          if (props.wrap === true) row.style.minWidth = '0';
           if (i + 1 === step.line) {
             row.style.borderLeft = '4px solid var(--viz-accent)';
             row.style.background = 'var(--viz-accent-bg, var(--viz-surface))';

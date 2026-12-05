@@ -27,7 +27,7 @@ references:
   - title: "Microsoft Learn: 例外のベスト プラクティス"
     url: https://learn.microsoft.com/ja-jp/dotnet/standard/exceptions/best-practices-for-exceptions
 ---
-import { Run, Exercise, Quiz, Summary } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 `int.Parse("abc")` は、整数にできない文字を数値に変えようとしています。
 こうした問題が起きると、プログラムは**例外**（exception）を発生させます。
@@ -136,6 +136,24 @@ catch (例外の型)
 - まだ実装していない: `NotImplementedException`
 
 `catch` の中で記録だけして、同じ例外を呼び出し元に伝えたいときは、**`throw;`** と書きます（再スロー）。
+
+<Viz id="step-diagram" caption="Process 内で発生した例外が、再スローで呼び出し元へ伝わる流れです。後半の例だけを抜き出しています。" props={{
+  title: '例外を呼び出し元まで伝える',
+  summary: '呼び出し元から Process を呼びます。Process 内で InvalidOperationException が発生し、内側の catch が記録したあと throw で伝え直します。外側の catch が同じ例外を受け止めます。',
+  rows: [
+    [{ id: 'call', label: '呼び出し元の try', detail: 'Process();', code: true }],
+    [{ id: 'throw', label: 'Process の中で例外が発生', detail: '処理中に問題が起きました', tone: 'warning' }],
+    [{ id: 'inner', label: 'Process の catch', detail: '記録を残す → throw; で伝え直す' }],
+    [{ id: 'outer', label: '呼び出し元の catch', detail: '同じ例外を受け止め、説明文を表示する', tone: 'success' }],
+  ],
+  edges: [['call', 'throw'], ['throw', 'inner'], ['inner', 'outer']],
+  steps: [
+    { note: '呼び出し元の try から Process を呼びます。', active: ['call'] },
+    { note: 'Process の中で例外が発生し、通常の処理を中断します。', active: ['call', 'throw'] },
+    { note: 'Process 内の catch が受け止めます。記録を残してから throw; で同じ例外を伝え直します。', active: ['throw', 'inner'] },
+    { note: '例外が呼び出し元まで伝わり、外側の catch が受け止めます。', active: ['inner', 'outer'] },
+  ],
+}} />
 
 :::caution
 再スローで `throw ex;` と書いてはいけません。例外が発生した場所の記録（スタックトレース）が書き換わってしまい、元の原因を追いにくくなります。必ず `throw;` だけを書いてください。

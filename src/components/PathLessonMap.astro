@@ -1,0 +1,225 @@
+---
+import { getCollection } from 'astro:content';
+import { concepts } from '../data/concepts.mjs';
+import { conceptLabels, practiceLabels } from '../data/lesson-map-labels.mjs';
+import { readingOrder } from '../lib/reading-order.mjs';
+
+interface Props { path: string }
+const { path } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const lessons = readingOrder(await getCollection('docs', ({ id, data }) =>
+  id.startsWith(`${path}/`) && !!data.module && (!data.draft || import.meta.env.DEV)
+)).map(({ id, data }) => {
+  const introduced = concepts.filter(({ introducedIn }) => introducedIn.path === id);
+  const highlights = introduced.flatMap(({ id }) =>
+    (conceptLabels.get(id) ?? []).map((label) => ({ id, label }))
+  ).slice(0, 3);
+  const topics = highlights.length ? highlights : introduced.slice(0, 3).map(({ id, name }) => ({ id, label: name }));
+  const more = introduced.length - new Set(topics.map(({ id }) => id)).size;
+  return { id, title: data.title, labels: topics.length ? topics.map(({ label }) => label) : practiceLabels.get(id) ?? [], more };
+});
+const caption = path === 'practice' ? '各回で練習することと、あなたの進み具合' : '各回でできるようになることと、あなたの進み具合';
+---
+
+<figure class="lesson-map not-content" data-lesson-map aria-label={`${caption}が分かる学習地図です。済は読み終えた回です。`}>
+  <ol class="lesson-order" role="list">
+    {lessons.map(({ id, title, labels, more }, index) => (
+      <li class="lesson" data-map-lesson={id} style={{ '--map-row': Math.floor(index / 2) + 1 }}>
+        <a class="lesson-link" href={`${base}/${id}/`} aria-current={index === 0 ? 'step' : undefined}>
+          <span class="lesson-number" aria-hidden="true">{index + 1}</span>
+          <div class="lesson-body">
+            <div class="lesson-heading">
+              <span class="sr-only">{index + 1}回目。 </span>
+              <strong class="lesson-title">{title}</strong>
+              <span class="lesson-status" data-lesson-status hidden={index !== 0}>{index === 0 ? 'ここから' : ''}</span>
+            </div>
+            {labels.length > 0 && (
+              <ul class="lesson-topics" role="list">
+                {labels.map((label) => <li>{label}</li>)}
+                {more > 0 && <li class="lesson-more">ほか {more} 個</li>}
+              </ul>
+            )}
+          </div>
+        </a>
+        {index + 1 < lessons.length && (
+          <svg class="lesson-arrow" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+            <path d="M9 2v13m-4-4 4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        )}
+      </li>
+    ))}
+  </ol>
+  <figcaption>{caption}</figcaption>
+</figure>
+
+<script>
+  import { onProgressChange, readProgress } from '../lib/progress';
+
+  const maps = Array.from(document.querySelectorAll('[data-lesson-map]'), (map) =>
+    Array.from(map.querySelectorAll<HTMLElement>('[data-map-lesson]'), (lesson) => ({
+      id: lesson.dataset.mapLesson!,
+      link: lesson.querySelector('a')!,
+      status: lesson.querySelector<HTMLElement>('[data-lesson-status]')!,
+    }))
+  );
+
+  const update = () => {
+    const { modules } = readProgress();
+    for (const lessons of maps) {
+      const completed = lessons.map(({ id }) => modules[id] === true);
+      const next = completed.indexOf(false);
+      const nextLabel = completed.includes(true) ? '次はここ' : 'ここから';
+
+      lessons.forEach(({ link, status }, index) => {
+        const label = completed[index] ? '済' : index === next ? nextLabel : '';
+        status.textContent = label;
+        status.hidden = !label;
+        if (index === next) link.setAttribute('aria-current', 'step');
+        else link.removeAttribute('aria-current');
+      });
+    }
+  };
+  update();
+  onProgressChange(update);
+</script>
+
+<style>
+  .lesson-map {
+    container-type: inline-size;
+    margin-inline: 0;
+    min-width: 0;
+  }
+
+  .lesson-order {
+    display: grid;
+    gap: 1.5rem;
+    margin: 0;
+    padding: clamp(.65rem, 2vw, 1.15rem);
+    list-style: none;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 12px;
+  }
+
+  .lesson {
+    position: relative;
+    min-width: 0;
+  }
+
+  .lesson-link {
+    display: grid;
+    grid-template-columns: 1.75rem minmax(0, 1fr);
+    gap: .6rem;
+    align-items: start;
+    min-width: 48px;
+    min-height: 48px;
+    height: 100%;
+    box-sizing: border-box;
+    padding: .65rem .6rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: .5rem;
+    color: var(--sl-color-text);
+    background: var(--sl-color-bg-nav);
+    font-size: .9375rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+    text-decoration: none;
+  }
+
+  .lesson-link[aria-current="step"], .lesson-link:hover, .lesson-link:focus-visible {
+    border-color: var(--sl-color-accent);
+  }
+
+  .lesson-link:hover .lesson-title, .lesson-link:focus-visible .lesson-title {
+    text-decoration: underline;
+  }
+
+  .lesson-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .25rem .5rem;
+  }
+
+  .lesson-status {
+    padding: .05rem .5rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 1rem;
+    font-size: .8125rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .lesson-link[aria-current="step"] .lesson-status {
+    background: var(--sl-color-accent-low);
+    color: var(--sl-color-accent-high);
+    border-color: transparent;
+  }
+
+  .lesson-topics {
+    display: grid;
+    gap: .1rem;
+    margin: .3rem 0 0;
+    padding-inline-start: 1em;
+    font-size: .8125rem;
+  }
+
+  .lesson-more {
+    color: var(--sl-color-gray-2);
+    list-style: none;
+  }
+
+  .lesson-number {
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    background: var(--sl-color-accent-low);
+    color: var(--sl-color-accent-high);
+    font-size: .875rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .lesson-arrow {
+    position: absolute;
+    inset-inline-start: calc(1px + .6rem + .875rem - 9px);
+    inset-block-start: calc(100% + 3px);
+    color: var(--sl-color-accent);
+  }
+
+  figcaption {
+    margin-block-start: .5rem;
+    font-size: .875rem;
+  }
+
+  @container (min-width: 27rem) {
+    .lesson-order {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 2rem;
+    }
+
+    .lesson {
+      grid-row: var(--map-row);
+      grid-column: 1;
+    }
+
+    .lesson:nth-child(4n + 2), .lesson:nth-child(4n + 3) {
+      grid-column: 2;
+    }
+
+    .lesson:nth-child(odd) > .lesson-arrow {
+      inset-block-start: calc(50% - 9px);
+    }
+
+    .lesson:nth-child(4n + 1) > .lesson-arrow {
+      inset-inline-start: calc(100% + 7px);
+      transform: rotate(-90deg);
+    }
+
+    .lesson:nth-child(4n + 3) > .lesson-arrow {
+      inset-inline-start: -25px;
+      transform: rotate(90deg);
+    }
+  }
+</style>

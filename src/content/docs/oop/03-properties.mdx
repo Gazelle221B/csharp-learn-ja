@@ -30,7 +30,7 @@ references:
   - title: "Microsoft Learn: field - フィールドに基づくプロパティ宣言"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/keywords/field
 ---
-import { Run, Exercise, Quiz, Summary } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 これまでの例では、フィールドを `public` にして、外から自由に書き換えていました。
 小さなプログラムなら動きますが、`Age = -5` のようなおかしな値が入っても、クラスは止められません。
@@ -87,6 +87,23 @@ import { Run, Exercise, Quiz, Summary } from '../../../components';
 プロパティが値の保存に使うフィールドを**バッキングフィールド**(backing field)と呼びます。
 `t.Target = 80;` では、`set` が範囲外と判断し、`target` に保存しません。
 `t.Target` をもう一度読むと、`22` のままです。
+
+<Viz id="step-diagram" caption="Target の set で範囲を調べ、get で保存した値を読む流れです。" props={{
+  title: '値を保存する前に、入り口で確かめる',
+  summary: '22 は 10 以上 30 以下なので保存します。80 は範囲外なので保存しません。その後 get で読める値は 22 のままです。',
+  rows: [
+    [{ id: 'request', label: '外から代入する', detail: 't.Target = 22', code: true }],
+    [{ id: 'set', label: 'set の入り口', detail: '10 以上 30 以下？' }],
+    [{ id: 'field', label: '中の保存場所 target', detail: '最初は 20', tone: 'value' }],
+    [{ id: 'get', label: 'get で読む', detail: 'まだ読んでいません' }],
+  ],
+  edges: [['request', 'set'], ['set', 'field'], ['field', 'get']],
+  steps: [
+    { note: '22 を代入すると、set がまず 22 を value で受け取ります。', active: ['request', 'set'] },
+    { note: '22 は範囲内なので target に保存します。get は保存した 22 を返します。', active: ['set', 'field', 'get'], values: { set: '22 は範囲内 → 保存する', field: '22', get: '22 を返す' } },
+    { note: '次は 80 を渡します。set が範囲外と判断して保存を止めるので、target は 22 のままです。', active: ['request', 'set'], values: { request: 't.Target = 80', set: '80 は範囲外 → 保存しない', field: '22 のまま', get: 'もう一度読んでも 22' } },
+  ],
+}} />
 
 プロパティの名前は、先頭を大文字にするのが慣習です(`Target`)。
 バッキングフィールドは、先頭を小文字にします(`target`)。

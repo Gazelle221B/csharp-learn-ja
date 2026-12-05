@@ -31,6 +31,9 @@ import { Viz } from '../../../components';
 <Viz id="code-trace" props={{ src: 'control-flow/03-loops/for-sum.cs', steps: [...] }} />
 ```
 - `Viz.astro` はアスペクト比を保った枠を先に描き(レイアウトのずれを防ぐ)、画面に入ったら(IntersectionObserver)そのモジュールだけを読み込んで mount する。
+- 新しく置く図には `caption` と読み上げ用の要約を付ける。`step-diagram` と `code-trace` では `props.summary` で図ごとの要約を指定できる。
+- `step-diagram` は `rows` に箱を 1 行あたり 1〜4 個並べる。箱には `id`、`label`、必要に応じて `detail`、`tone` を指定する。`code` で詳細を等幅文字にし、`screen` で画面の見た目を再現する。`edges` は隣り合う行の箱の ID を `[出発点, 到着点]` の組でつなぐ。`steps` に各段階の `note`、注目する箱の ID を並べた `active`、必要に応じて表示を更新する `values` を渡す。`title` と `summary` は題材ごとに指定する。
+- 学習パスの概要には `<PathLessonMap path="get-started" />` を使う。公開する教材の一覧と読む順番から、矢印でつないだリンクを作る。
 
 ## 見た目と操作
 - 色は Starlight の CSS 変数(`--sl-color-text`、`--sl-color-accent`、`--sl-color-gray-5` など)から取り、ライト・ダーク切り替えに追従して描き直す。値型・参照型・ヒープ・スタックなどの色の意味はサイト全体で統一する(`_lib/palette.ts`)。色だけで区別せず、ラベルや形でも区別する。
@@ -48,6 +51,7 @@ import { Viz } from '../../../components';
 | `int-bits` | get-started/04, 07 | 数値を入力すると `int`(32 ビット、2 の補数)のビット列を表示。+1 し続けて `int.MaxValue` を超えると負になる様子(桁あふれ)、`byte` / `long` の切り替え |
 | `double-bits` | get-started/07 | `double` の符号・指数・仮数のビット表示。0.1 が正確に表せないこと、0.1 + 0.2 の結果、`decimal` との比較 |
 | `code-trace` | control-flow 各所 | 汎用のステップ実行プレーヤー。props の `src`(code/ のファイル)と `steps`(`{ line, vars: {名前: 値}, out?: 追加出力, note?: 説明 }[]`)から、実行中の行のハイライト・変数表・出力欄を段階表示する |
+| `step-diagram` | C# 各所・総合演習 | 箱、矢印、値の変化で、分岐やデータの流れを段階ごとに見せる汎用図解 |
 | `call-stack` | control-flow/06 | 再帰(例: 階乗)でスタックフレームが積まれて戻る様子。各フレームの引数とローカル変数、戻り値が返っていく流れ |
 | `array-index-range` | control-flow/04 | 配列の要素と添字。`^1`、`1..4`、`..^2` などを選ぶと該当範囲が強調され、結果の配列が下に出る(操作して試せる) |
 | `list-capacity` | control-flow/05 | `List<T>` に Add していくと Count と Capacity が変わり、容量が足りなくなると倍の配列に引っ越す様子 |
@@ -77,3 +81,4 @@ import { Viz } from '../../../components';
 - 内容が正確であること(例: スタックとヒープの説明は「概念モデル」であることを図のキャプションか説明文で断る)。
 - 各図解は単独で開いて意味が分かること(説明文だけ読んでも流れが追える)。
 - `viz-dev/`(開発用ハーネス)で全図解を一覧表示・個別表示して確認できるようにする(サイトのビルドには含めない)。
+- `npm test` で全教材に図があるか確かめる。図を足したページが `tools/visual-pending.json` にあれば一覧から削除する。
