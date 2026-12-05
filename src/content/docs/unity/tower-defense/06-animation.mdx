@@ -1,0 +1,226 @@
+---
+title: 敵の登場・移動・退場をアニメーションでつなぐ
+description: 敵の登場から退場までの動きを作り、狙える時間と姿が消える時間を分けます。
+tldr:
+  - "🎯 敵の登場から退場まで、姿を動かせる!"
+  - "💡 動きが切り替わる間は、前と次の姿を混ぜる"
+  - "⚠️ 塔が狙えるのは、敵が移動している間だけ"
+sidebar:
+  order: 12
+module:
+  minutes: 120
+  level: 上級
+  objectives:
+    - 高さや大きさを決める時刻を並べて動きを作れる
+    - 敵の大きさと歩く速さから動きの再生速度を決められる
+    - 二つの動きを割合で混ぜて切り替えられる
+    - 敵の状態に合わせて狙い点と回収の時点を決められる
+    - 別のモデルと動きへ置き換える準備ができる
+  prerequisites:
+    - Tower Defense 第5回
+references:
+  - title: "Catlike Coding（原文）: Animation"
+    url: https://catlikecoding.com/unity/tutorials/tower-defense/animation/
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import AnimationAssetsSource from '../../../../../unity/Assets/TowerDefense/06-animation/Scripts/AnimationAssets.cs?raw';
+import BoardViewSource from '../../../../../unity/Assets/TowerDefense/06-animation/Scripts/BoardView.cs?raw';
+import DirectionSource from '../../../../../unity/Assets/TowerDefense/06-animation/Scripts/Direction.cs?raw';
+import EnemySource from '../../../../../unity/Assets/TowerDefense/06-animation/Scripts/Enemy.cs?raw';
+import EnemyAnimationConfigSource from '../../../../../unity/Assets/TowerDefense/06-animation/Scripts/EnemyAnimationConfig.cs?raw';
+import EnemyAnimatorSource from '../../../../../unity/Assets/TowerDefense/06-animation/Scripts/EnemyAnimator.cs?raw';
+import EnemyCollectionSource from '../../../../../unity/Assets/TowerDefense/06-animation/Scripts/EnemyCollection.cs?raw';
+import EnemyFactorySource from '../../../../../unity/Assets/TowerDefense/06-animation/Scripts/EnemyFactory.cs?raw';
+import EnemySpawnSequenceSource from '../../../../../unity/Assets/TowerDefense/06-animation/Scripts/EnemySpawnSequence.cs?raw';
+import EnemyTypeSource from '../../../../../unity/Assets/TowerDefense/06-animation/Scripts/EnemyType.cs?raw';
+import EnemyWaveSource from '../../../../../unity/Assets/TowerDefense/06-animation/Scripts/EnemyWave.cs?raw';
+import ExplosionSource from '../../../../../unity/Assets/TowerDefense/06-animation/Scripts/Explosion.cs?raw';
+import GameSource from '../../../../../unity/Assets/TowerDefense/06-animation/Scripts/Game.cs?raw';
+import GameBehaviorSource from '../../../../../unity/Assets/TowerDefense/06-animation/Scripts/GameBehavior.cs?raw';
+import GameBehaviorCollectionSource from '../../../../../unity/Assets/TowerDefense/06-animation/Scripts/GameBehaviorCollection.cs?raw';
+import GameBoardSource from '../../../../../unity/Assets/TowerDefense/06-animation/Scripts/GameBoard.cs?raw';
+import GameInputSource from '../../../../../unity/Assets/TowerDefense/06-animation/Scripts/GameInput.cs?raw';
+import GameOutcomeSource from '../../../../../unity/Assets/TowerDefense/06-animation/Scripts/GameOutcome.cs?raw';
+import GameScenarioSource from '../../../../../unity/Assets/TowerDefense/06-animation/Scripts/GameScenario.cs?raw';
+import GameTileSource from '../../../../../unity/Assets/TowerDefense/06-animation/Scripts/GameTile.cs?raw';
+import LaserTowerSource from '../../../../../unity/Assets/TowerDefense/06-animation/Scripts/LaserTower.cs?raw';
+import MortarTowerSource from '../../../../../unity/Assets/TowerDefense/06-animation/Scripts/MortarTower.cs?raw';
+import ShellSource from '../../../../../unity/Assets/TowerDefense/06-animation/Scripts/Shell.cs?raw';
+import TargetPointSource from '../../../../../unity/Assets/TowerDefense/06-animation/Scripts/TargetPoint.cs?raw';
+import TowerSource from '../../../../../unity/Assets/TowerDefense/06-animation/Scripts/Tower.cs?raw';
+import WarEntitySource from '../../../../../unity/Assets/TowerDefense/06-animation/Scripts/WarEntity.cs?raw';
+import WarFactorySource from '../../../../../unity/Assets/TowerDefense/06-animation/Scripts/WarFactory.cs?raw';
+
+[前回](/unity/tower-defense/05-scenarios/)の敵は、出てくるとすぐ歩き、塔に撃たれて体力がなくなるとその場で消えました。今回は、地面から現れてから進み、倒れたり出口から離れたりする動きを加えます。画面を見て、いつ塔で狙えるかも分かるようにします。
+
+![大きさの違う敵が異なる高さに弾みながら、塔が並ぶ盤面を進んでいます。](../../../../assets/unity/tower-defense/06-animation/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Animation」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。公式 Tower Defense 一覧の第6回で、原文の使用バージョンは Unity 2018.4.9f1 です。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。[Catlike Coding の原文](https://catlikecoding.com/unity/tutorials/tower-defense/animation/)・[本文の CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードの MIT-0](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 時刻ごとに姿を決め、間をつなぐ
+
+[動く床](/unity/movement/07-moving-the-ground/)で使った **Animation Clip** には、時刻と、そのときの姿を書き込みます。時刻0で高さ0.25、0.5秒で0.75、1秒で0.25にすると、立方体は跳ねて元の高さに戻ります。姿を決める時刻の目印がキーフレームです。間の高さは、Unityが前後の目印と曲線をもとに決めます。
+
+登場の動きは0.5秒です。大きさを0から通常の値へ広げ、床の位置から少し浮かせます。出口へ着いた敵は1秒かけて、上へ進みながら回って小さくなります。体力がなくなった敵は、1秒かけて前へ倒れ、床へ沈みます。
+
+![登場の0.10秒、0.25秒、0.45秒の姿を左から並べた画面。敵が床から現れて大きくなります。](../../../../assets/unity/tower-defense/06-animation/spawning.png)
+
+敵の親はこれまでどおりマスの道を進み、子の見た目が上下します。アニメーションで道を上書きしないので、壁を編集して引き直した道もたどれます。移動のクリップは1秒で元の姿へ戻るので、続けて再生できます。
+
+## 動きと表示をつなぎ、再生の速さを変える
+
+`PlayableGraph` は、どの動きをどこへ届けるかをつないだ図のような部品です。クリップを読んで今の姿を出す部品、複数の姿を混ぜる部品、見た目の `Animator` へ結果を渡す出口をつなぎます。敵の行動はC#で選び、選んだ結果に合わせて姿を変えます。
+
+<ConceptDiagram diagram={flow('別々に作った動きを一つの姿へまとめ、見た目の子へ渡します。', [
+  [['クリップ', '登場・移動・到着・倒れる動きの時刻と姿']],
+  [['姿を読む部品', 'それぞれのクリップから、その時刻の姿を読む']],
+  [['混ぜる部品', '二つの姿が必要なら割合を使って合わせる']],
+  [['表示の出口', 'Animatorへ届け、子の見た目を更新する']],
+])} />
+
+歩く速さが毎秒1で大きさが1なら、移動のクリップを1倍速で流します。同じ速さで大きさが0.5なら、`1 / 0.5 = 2` 倍です。小さい敵の一歩は短いので、同じ距離でも足を忙しく動かします。登場や退場では、この倍率を使わずクリップの秒数のまま再生します。
+
+## 二つの姿を少しずつ混ぜる
+
+登場が終わった瞬間に別の姿へ入れ替えると、足の位置が跳ぶ場合があります。そこで、前の動きの割合を下げながら次の動きの割合を上げます。これを**ブレンド**と呼びます。カメラで二つの場面を重ね、片方をだんだん薄くするのと似ています。
+
+姿を混ぜる部品は `AnimationMixerPlayable` です。それぞれの動きを番号でつなぎ、今使う二つの割合を渡します。たとえば登場の割合を0.25、移動を0.75にすると、移動の姿に近い位置になります。
+
+切り替えの時間は0.2秒です。始めは前の動き100%、次の動き0%です。0.1秒経つと半分ずつを使い、0.2秒経つと次の動きだけになります。二つの割合の合計を1に保つので、切り替えの途中でも姿を一つに決められます。
+
+登場から移動に切り替えている間に倒れた場合は、登場の姿を混ぜるのをやめます。そのまま残すと、倒れる最中にも登場の動きで体が大きくなって見えます。
+
+<Viz id="tower-animation-timing" props={{ kind: 'blend' }} caption="登場から移動へ切り替えた時点を0秒とし、前のクリップと次のクリップの割合を追います。" />
+
+## 移動中だけ塔が狙えるようにする
+
+ゲームで使う敵の状態は、登場中、移動中、目的地への退場中、撃たれて倒れている途中です。敵がどの状態にいるかで、「道を進む」「次の状態へ移る」「回収する」のどれをするか決めます。
+
+出てくる途中の敵は塔に見つからないようにします。移動を始めると狙い点の当たり判定を有効にします。出口に入ったり体力が0になったりしたら当たり判定を止めます。レーザーが直前まで覚えていた相手についても、移動中かを調べ直します。
+
+<Viz id="tower-animation-timing" props={{ kind: 'states' }} caption="登場から移動へ進めてから、目的地へ着く場合と倒れる場合を選べます。姿があっても狙えない時間を確かめます。" />
+
+![体力を失ってから0.10秒、0.50秒、0.85秒の姿を左から並べた画面。敵は前へ倒れ、床へ沈みます。](../../../../assets/unity/tower-defense/06-animation/dying.png)
+
+目的地へ着いたとき、プレイヤーの体力を1減らします。その後の退場中は体力をもう減らしません。動きが終わるまで敵を盤面の一覧に残します。勝利は、全波の出現を終えたうえで、退場中も含めて敵がいなくなってからです。体力が先に0になった場合は、次の更新で敗北して試合の片づけが先に進みます。
+
+![目的地への到着後0.10秒、0.50秒、0.85秒の姿を左から並べた画面。敵は上へ浮きながら小さくなります。](../../../../assets/unity/tower-defense/06-animation/despawning.png)
+
+<ConceptDiagram diagram={flow('目的地へ入った一体の処理を、時間の順に追います。', [
+  [['移動中', '狙い点が有効。床の矢印をたどる']],
+  [['出口へ入る', 'プレイヤー体力を1減らす。狙い点を無効にする']],
+  [['退場を1秒再生', '道を進めず、姿が消える動きを出す']],
+  [['退場が終わる', '一覧から外す。次の勝利判定で残りの敵を数える']],
+])} />
+
+## 別のモデルへ動きを付け替える
+
+立方体の代わりに手持ちのモデルを使うときも、道を進める親と、動きを付ける子を分けます。モデルのImport Settingsで、動かす骨の形式を選びます。専用の骨で動くモデルならGeneric、人型の共通の骨へ割り当てるならHumanoidです。モデルと動きは同じ骨の設定で読み込みます。
+
+歩く動きがモデルを前へ運ぶ機能を、ルートモーションと呼びます。ここでは親が盤面の道に沿って移動するので、`applyRootMotion` をオフにして、子の位置を前へずらす機能を切ります。その場で足を動かすクリップを選び、必要なら歩幅に合わせて再生の倍率を調整します。
+
+骨の位置に歩いた距離が入っているクリップは、複製してから Animation ウィンドウで根元の骨の Position を探し、前進に使う曲線を外します。読み込んだ動きに他のゲーム用の呼び出しが入っていれば、Import Settings の Animation → Events で外します。足が床の上を滑る場合は、設定の Move Animation Speed を変えて、同じ時間に踏む歩数を合わせます。
+
+<details>
+<summary>手持ちのモデルを試合へ入れる手順</summary>
+
+1. 敵の親に `Enemy` を付けます。子の Model を Inspector の Model 欄に入れ、その一番目の子に読み込んだモデルを置きます。その子の Animator が、姿を受け取ります。
+2. モデルの重心付近に `TargetPoint` と `SphereCollider` を同じ GameObject に付けます。Layer を9にし、Is Trigger を有効にします。倍率1で半径0.125なら、既定の立方体と同じ幅で塔が狙います。子に倍率がある場合は、画面上での当たり判定の半径を確かめてください。
+3. Project の Create → Tower Defense → Animation → Enemy Animation で設定を作り、Move・Intro・Outro・Dying に使うクリップを入れます。Move の Loop Time を有効にし、設定を `Enemy` の Animation Config 欄へ渡します。
+4. 敵をプレハブとして保存します。同じ Create メニューで Enemy Factory を作り、該当する種類にプレハブを入れます。Enemy Wave の列へその工場を入れ、波を Game Scenario へ、シナリオを `Game` へ渡します。
+
+</details>
+
+登場や退場には、骨の動きとは別に、見た目全体を伸ばしたり縮めたりする短いクリップを重ねられます。大きさを変えないモデルの動きなら、付属の EnemyAppear と EnemyDisappear を設定の Appear・Disappear 欄に入れられます。たとえば倒れる動きが1秒、縮む動きが0.5秒なら、後半の0.5秒で縮ませます。
+
+<ConceptDiagram diagram={flow('1秒の倒れる動きに、0.5秒の縮む動きを重ねます。', [
+  [['開始から0秒', '倒れる動きが始まる。縮む動きは待つ']],
+  [['開始から0.5秒', '縮む動きを時刻0から重ねる']],
+  [['開始から1秒', '両方の動きが終わり、敵を回収する']],
+])} />
+
+再生中にスクリプトを読み直すと、UnityはC#の記録を戻せても、動きをつないだ部品は作り直す必要があります。たとえば退場の0.75秒で読み直したら、`IsValid` でつなぎ直しが必要か調べます。組み直した後、退場を0.75秒、0.5秒遅れて始める縮みを0.25秒から続けます。試合を片づけるときは、敵の見た目を動かす部品も破棄します。
+
+## Unity で動かす
+
+1. この回のスクリプトとアニメーション用のアセットを一組として入れます。URPのカメラもライトもないシーンで、空のGameObjectに `CSharpLearn.TowerDefense.Animation` の `Game` を付けて再生します。
+2. 出発地点と目的地を見ます。敵は登場の間その場に留まり、歩き始めると塔に狙われます。体力を失った敵と、塔を通り抜けた敵で姿が変わる様子を見比べます。
+3. 自分で跳ねる動きを録るときは、再生を停止して練習用の Cube を作り、Window → Animation → Animation を開きます。Createでクリップを作り、録画中に時刻0、0.5、1秒の高さを順に入れます。ループを有効にし、つなぎ目で高さがそろうかプレビューします。体の大きさも、開始と終了に同じ値を入れておきます。
+4. 動きを置き換える場合は、登場・移動・到着・撃たれたときの各クリップを敵のアニメーション設定へ入れます。敵の当たりは、動く子の見た目とは独立に、移動中の狙い点で判定します。
+
+:::note[Unity 6 での変更]
+立方体の動きは、この回に付属するクリップと `CubeAnimations` の設定で再現します。`AnimationAssets.cs` は設定がないときに Unity Editor で既定のクリップと設定を作ります。原文の Grenadier は手持ちのモデルで試せる手順に翻案しました。絵はURP 17.6で描き、前回までの敵・塔・砲弾・爆発の材質を引き継ぎます。
+
+短いクリップを重ねるときは、原文の `SetDelay` を使う箇所で、主な動きの時刻から待ち時間を引きます。同じ計算で、再生中にスクリプトを読み直した直後にも姿を戻せます。[Unity 6 の SetDelay](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Playables.PlayableExtensions.SetDelay.html)
+
+ゲームと姿を一緒に一時停止できるように、グラフをゲームから手動で進めます。切り替えの直後に0秒で一度姿を読み、次の更新から秒数を足します。操作はこの回専用のInput System 1.20の `GameInput` へ引き継ぎます。
+:::
+
+## 完成版コード
+
+この回だけで動くコードです。名前空間は `CSharpLearn.TowerDefense.Animation` です。下のファイルは、テストと画面写真に使う完成版と共通です。
+
+<details><summary>Scripts/AnimationAssets.cs</summary><Code code={AnimationAssetsSource} lang="csharp" title="Scripts/AnimationAssets.cs" /></details>
+<details><summary>Scripts/BoardView.cs</summary><Code code={BoardViewSource} lang="csharp" title="Scripts/BoardView.cs" /></details>
+<details><summary>Scripts/Direction.cs</summary><Code code={DirectionSource} lang="csharp" title="Scripts/Direction.cs" /></details>
+<details><summary>Scripts/Enemy.cs</summary><Code code={EnemySource} lang="csharp" title="Scripts/Enemy.cs" /></details>
+<details><summary>Scripts/EnemyAnimationConfig.cs</summary><Code code={EnemyAnimationConfigSource} lang="csharp" title="Scripts/EnemyAnimationConfig.cs" /></details>
+<details><summary>Scripts/EnemyAnimator.cs</summary><Code code={EnemyAnimatorSource} lang="csharp" title="Scripts/EnemyAnimator.cs" /></details>
+<details><summary>Scripts/EnemyCollection.cs</summary><Code code={EnemyCollectionSource} lang="csharp" title="Scripts/EnemyCollection.cs" /></details>
+<details><summary>Scripts/EnemyFactory.cs</summary><Code code={EnemyFactorySource} lang="csharp" title="Scripts/EnemyFactory.cs" /></details>
+<details><summary>Scripts/EnemySpawnSequence.cs</summary><Code code={EnemySpawnSequenceSource} lang="csharp" title="Scripts/EnemySpawnSequence.cs" /></details>
+<details><summary>Scripts/EnemyType.cs</summary><Code code={EnemyTypeSource} lang="csharp" title="Scripts/EnemyType.cs" /></details>
+<details><summary>Scripts/EnemyWave.cs</summary><Code code={EnemyWaveSource} lang="csharp" title="Scripts/EnemyWave.cs" /></details>
+<details><summary>Scripts/Explosion.cs</summary><Code code={ExplosionSource} lang="csharp" title="Scripts/Explosion.cs" /></details>
+<details><summary>Scripts/Game.cs</summary><Code code={GameSource} lang="csharp" title="Scripts/Game.cs" /></details>
+<details><summary>Scripts/GameBehavior.cs</summary><Code code={GameBehaviorSource} lang="csharp" title="Scripts/GameBehavior.cs" /></details>
+<details><summary>Scripts/GameBehaviorCollection.cs</summary><Code code={GameBehaviorCollectionSource} lang="csharp" title="Scripts/GameBehaviorCollection.cs" /></details>
+<details><summary>Scripts/GameBoard.cs</summary><Code code={GameBoardSource} lang="csharp" title="Scripts/GameBoard.cs" /></details>
+<details><summary>Scripts/GameInput.cs</summary><Code code={GameInputSource} lang="csharp" title="Scripts/GameInput.cs" /></details>
+<details><summary>Scripts/GameOutcome.cs</summary><Code code={GameOutcomeSource} lang="csharp" title="Scripts/GameOutcome.cs" /></details>
+<details><summary>Scripts/GameScenario.cs</summary><Code code={GameScenarioSource} lang="csharp" title="Scripts/GameScenario.cs" /></details>
+<details><summary>Scripts/GameTile.cs</summary><Code code={GameTileSource} lang="csharp" title="Scripts/GameTile.cs" /></details>
+<details><summary>Scripts/LaserTower.cs</summary><Code code={LaserTowerSource} lang="csharp" title="Scripts/LaserTower.cs" /></details>
+<details><summary>Scripts/MortarTower.cs</summary><Code code={MortarTowerSource} lang="csharp" title="Scripts/MortarTower.cs" /></details>
+<details><summary>Scripts/Shell.cs</summary><Code code={ShellSource} lang="csharp" title="Scripts/Shell.cs" /></details>
+<details><summary>Scripts/TargetPoint.cs</summary><Code code={TargetPointSource} lang="csharp" title="Scripts/TargetPoint.cs" /></details>
+<details><summary>Scripts/Tower.cs</summary><Code code={TowerSource} lang="csharp" title="Scripts/Tower.cs" /></details>
+<details><summary>Scripts/WarEntity.cs</summary><Code code={WarEntitySource} lang="csharp" title="Scripts/WarEntity.cs" /></details>
+<details><summary>Scripts/WarFactory.cs</summary><Code code={WarFactorySource} lang="csharp" title="Scripts/WarFactory.cs" /></details>
+
+## 課題
+
+1. 歩く速さが毎秒1.2で大きさが0.8の敵を作ります。移動のクリップを何倍速で流すとよいでしょうか。
+2. 初期体力を2にして、敵を一体だけ出口へ通します。体力が減る時点と、姿が消える時点を見比べてください。次に、初期体力1で同じ操作をし、敗北後の片づけを確かめます。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+移動の動きは `1.2 / 0.8 = 1.5` 倍速です。出口で体力を1減らし、その後で退場の動きを流します。初期体力1のときは体力が0になるため、次の更新で敗北し、退場を待たずに盤面ごと片づけます。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-tower-defense-06-quiz" questions={[
+  { q: '移動のクリップで上下させるのは？', choices: ['盤面全体', '敵の見た目の子', '道を決めているタイル'], answer: 1, explain: '道を進む親とは別に見た目の子を動かします。床やタイルを動かす必要はありません。' },
+  { q: '0.2秒で切り替える途中の0.1秒では、次の動きの割合は？', choices: ['0%', '100%', '50%'], answer: 2, explain: '切り替え時間の半分なので50%です。開始時が0%、終了時が100%です。' },
+  { q: '塔が新しく狙えるのは、どの状態の敵ですか？', choices: ['移動中', '登場中', '到着や撃破で退場中'], answer: 0, explain: '移動中のときだけ狙い点が有効です。登場と退場は姿だけを表示します。' },
+  { q: '1秒で倒れる敵を最後の0.5秒だけ縮めるには？', choices: ['両方を同時に始める', '倒れ始めて0.5秒後から縮める', '倒れ終わってから縮める'], answer: 1, explain: '0.5秒待ってから0.5秒かけて縮めると、倒れる動きの1秒と同時に終わります。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 時刻ごとの姿をクリップへ書き、組み合わせて敵の姿を動かしました。
+- 移動の動きは速さと大きさに合わせ、切り替えでは二つの姿を混ぜました。
+- 塔が狙える時間を移動中に限り、退場の表示が終わってから敵を回収しました。
+- 道を進む親と見た目を分け、別のモデルにも同じ状態の仕組みを使えるようにしました。
+</Summary>
+
+[シリーズの概要](/unity/tower-defense/)で、最初の盤面から完成形までを見比べられます。

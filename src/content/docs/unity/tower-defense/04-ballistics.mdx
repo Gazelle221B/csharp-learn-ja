@@ -1,0 +1,214 @@
+---
+title: 砲弾を飛ばして範囲にダメージを与える
+description: 迫撃砲の狙いから発射角と飛行時間を求め、着弾時に範囲内の敵をまとめて撃ちます。
+tldr:
+  - "🎯 塔から砲弾を飛ばし、着弾地点を攻撃できる!"
+  - "💡 横へ進む分と、重力で落ちる分を別々に求める"
+  - "⚠️ 爆発の見た目が残っても、体力を引くのは一度"
+sidebar:
+  order: 10
+module:
+  minutes: 120
+  level: 上級
+  objectives:
+    - レーザー塔と迫撃砲を置き分けられる
+    - 水平距離と高さから山なりの発射角を求められる
+    - 経過秒数から砲弾の位置を計算できる
+    - 爆発に触れる敵へ一度だけダメージを渡せる
+  prerequisites:
+    - Tower Defense 第3回
+references:
+  - title: "Catlike Coding（原文）: Ballistics"
+    url: https://catlikecoding.com/unity/tutorials/tower-defense/ballistics/
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import BoardViewSource from '../../../../../unity/Assets/TowerDefense/04-ballistics/Scripts/BoardView.cs?raw';
+import DirectionSource from '../../../../../unity/Assets/TowerDefense/04-ballistics/Scripts/Direction.cs?raw';
+import EnemySource from '../../../../../unity/Assets/TowerDefense/04-ballistics/Scripts/Enemy.cs?raw';
+import EnemyCollectionSource from '../../../../../unity/Assets/TowerDefense/04-ballistics/Scripts/EnemyCollection.cs?raw';
+import EnemyFactorySource from '../../../../../unity/Assets/TowerDefense/04-ballistics/Scripts/EnemyFactory.cs?raw';
+import ExplosionSource from '../../../../../unity/Assets/TowerDefense/04-ballistics/Scripts/Explosion.cs?raw';
+import GameSource from '../../../../../unity/Assets/TowerDefense/04-ballistics/Scripts/Game.cs?raw';
+import GameBehaviorSource from '../../../../../unity/Assets/TowerDefense/04-ballistics/Scripts/GameBehavior.cs?raw';
+import GameBehaviorCollectionSource from '../../../../../unity/Assets/TowerDefense/04-ballistics/Scripts/GameBehaviorCollection.cs?raw';
+import GameBoardSource from '../../../../../unity/Assets/TowerDefense/04-ballistics/Scripts/GameBoard.cs?raw';
+import GameInputSource from '../../../../../unity/Assets/TowerDefense/04-ballistics/Scripts/GameInput.cs?raw';
+import GameTileSource from '../../../../../unity/Assets/TowerDefense/04-ballistics/Scripts/GameTile.cs?raw';
+import LaserTowerSource from '../../../../../unity/Assets/TowerDefense/04-ballistics/Scripts/LaserTower.cs?raw';
+import MortarTowerSource from '../../../../../unity/Assets/TowerDefense/04-ballistics/Scripts/MortarTower.cs?raw';
+import ShellSource from '../../../../../unity/Assets/TowerDefense/04-ballistics/Scripts/Shell.cs?raw';
+import TargetPointSource from '../../../../../unity/Assets/TowerDefense/04-ballistics/Scripts/TargetPoint.cs?raw';
+import TowerSource from '../../../../../unity/Assets/TowerDefense/04-ballistics/Scripts/Tower.cs?raw';
+import WarEntitySource from '../../../../../unity/Assets/TowerDefense/04-ballistics/Scripts/WarEntity.cs?raw';
+import WarFactorySource from '../../../../../unity/Assets/TowerDefense/04-ballistics/Scripts/WarFactory.cs?raw';
+
+[前回](/unity/tower-defense/03-towers/)のレーザーは、一体に当て続ける攻撃でした。今回は、狙った床へ砲弾を山なりに投げる**迫撃砲**を加えます。発射してから敵は移動するので、敵がまとまって通る場所で使うと爆発に巻き込めます。
+
+![レーザー塔と迫撃砲のある盤面で、敵の集団に向かって砲弾を飛ばしています。](../../../../assets/unity/tower-defense/04-ballistics/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Ballistics」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。公式 Tower Defense 一覧の第4回で、原文の使用バージョンは Unity 2018.4.4f1 です。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。[Catlike Coding の原文](https://catlikecoding.com/unity/tutorials/tower-defense/ballistics/)・[本文の CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードの MIT-0](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 壁を二種類の塔に切り替える
+
+レーザー塔と迫撃砲には、置く場所と敵の探し方を共有させます。攻撃の仕方は各自で決めます。C#の[共通の型を作る方法](/oop/06-polymorphism/#抽象クラスと-abstract-メソッド)を使い、`Tower` を共通の設計図にします。`LaserTower` はレーザーを伸ばし、`MortarTower` は砲弾を作ります。
+
+どちらを建てるかは `TowerType` に覚えます。塔を置く操作をすると、選んだ種類を盤面に渡します。同じ種類の塔がすでにあれば取り除き、別の種類なら交換します。壁と塔の交換と同じく、交換中もそのタイルは道をふさぎます。
+
+![同じ盤面に置いた二種類の塔。赤い光を伸ばすレーザー塔と、太い砲身を上へ向けた迫撃砲を見分けられます。](../../../../assets/unity/tower-defense/04-ballistics/tower-types.png)
+
+## 横へ進む量と落ちる量を分ける
+
+ボールを投げると、前へ進みながら落ちていきます。空気の抵抗を考えないなら、横へ進む速さは一定です。毎秒3だけ横へ進む物は、0.5秒で1.5、1秒で3の位置に来ます。
+
+上向きの動きにもまず「速さ × 秒数」を使います。そこから重力による落ち込みを引きます。落ち込みは `9.81 * 秒数 * 秒数 / 2` です。最初は落ち方が小さく、その後は下へ進む速さも増えるため、秒数を二回掛けます。1秒で4.905、0.5秒ではその半分より小さい約1.226です。
+
+この、空中で通る道を**弾道**と呼びます。高さ1から横に毎秒3、上に毎秒4で放ったとします。0.5秒後の横の位置は1.5、高さは `1 + 4 * 0.5 - 1.226 ≈ 1.774` です。1秒後は横に3、高さは約0.095です。途中まで上がってから床へ向かう様子を、次の図の砲弾でも追えます。
+
+![横から見た砲弾と床までの軌道。飛ぶ向きが上向きから下向きへ変わる弧を、黄色の線で示しています。](../../../../assets/unity/tower-defense/04-ballistics/trajectory.png)
+
+<Viz id="tower-ballistics" props={{ kind: 'flight' }} caption="発射点から水平距離3の床を狙います。砲の角度を決めたら、時刻を一つ進めるごとに横の位置と高さを計算します。" />
+
+## 狙った床へ届く角度を求める
+
+砲をどちらへ向けるかは、上から見た床で決めます。狙い点のXとZから砲口のXとZを引くと、横に向けるための矢印ができます。その長さを `x` とします。次に、狙いの高さから砲口の高さを引いた差を `y` とします。砲口より床が低いので、`y` は負の値です。
+
+速さ `s` で角度 `θ` へ向けるとき、横の速さは `s * cos(θ)`、上の速さは `s * sin(θ)` です。前に[球を作ったとき](/unity/procedural-meshes/05-uv-sphere/)と同じく、斜めの長さを横と縦へ分けています。床へ届く時間は `x / (s * cos(θ))` です。
+
+これを高さの式へ入れると、角度だけが未知の値になります。ここで、直角三角形の「縦 ÷ 横」を表す `tan(θ)` を一つの数として扱います。縦と横が同じ45度なら `tan(θ) = 1` です。数から角度へ戻す命令は `Mathf.Atan` です。
+
+<details>
+<summary>角度の式が出るまでを追う</summary>
+
+高さの差を `y`、重力の大きさを `g` とすると、`y = s * sin(θ) * t - g * t² / 2` です。横の式から得た時間を入れます。最初の項は `x * sin(θ) / cos(θ)` なので、`u = tan(θ)` とすると `x * u` になります。
+
+残りの項には `1 / cos²(θ)` が出てきます。斜辺を1とした直角三角形では、横の二乗と縦の二乗を足すと1です。両辺を横の二乗で割ると `1 / cos²(θ) = 1 + u²` になります。これを入れると、`y = x * u - g * x² * (1 + u²) / (2 * s²)` です。
+
+`u²` と `u` を含む式は、平方根を使って二つまで答えを出せます。ここでは、整理して `r = s⁴ - g * (g * x² + 2 * y * s²)` と置きます。二つの答えは `(s² ± sqrt(r)) / (g * x)` です。大きい方を戻すと、山なりの弾道になります。
+
+</details>
+
+`r` が負なら、平方根を取れる実数がありません。その速さでは床の狙いまで届きません。そこで、射程の端で `r = 0` になる速さを計算します。`s = sqrt(g * (y + sqrt(x² + y²)))` です。これなら射程の端まで届き、必要もなく高く打ち上げずに済みます。
+
+敵の中心が少し外にあっても、体の端が射程に触れれば見つかります。最大倍率2の敵の半径は0.25です。速さを決めるときの距離には、丸めで境目を割らないための少量も含めて、射程に0.25001を足します。射程3.5なら、速さを決める距離は3.75001です。
+
+砲口の高さが1なら、この射程に届く速さは約5.316です。同じ速さで水平距離3の床を狙うと、角度は約59.69度、飛行時間は約1.118秒になります。図の0.5秒では、横に約1.342進み、高さは約2.068です。
+
+<ConceptDiagram diagram={flow('敵を見る円から、砲の初速と角度を順に決めます。', [
+  [['射程と砲口の高さ', '射程3.5に余裕0.25001を足す']],
+  [['射程の端まで届く速さ', '距離3.75001の床へ届く速さを出す']],
+  [['実際の狙い点', '敵の今のXとZを取り、狙う高さを0にする']],
+  [['山なりに飛ぶ角度', 'その速さで届く角度のうち、大きい方を使う']],
+])} />
+
+## 発射した砲弾を塔から独立させる
+
+発射の準備は、敵を出したときと同じように端数をためて進めます。毎秒1発なら、0.25秒の更新を4回進めると1発分です。相手がいなくて撃てなければ、準備を0.999にします。相手が来たとき、すぐ次の発射を試せます。
+
+発射時に、砲口の位置・向きと速さ・狙った床の位置を砲弾へ渡します。敵が歩いても狙った床は変わりません。塔を取り除いても、空中に出た砲弾は着地まで進みます。`WarFactory` が砲弾と爆発を作り、ゲームが敵とは別の一覧で更新するためです。
+
+`Shell.PositionAt` は、発射時の位置へ「横・上へ進む分」を足し、「重力で落ちる分」を引きます。更新の間に高さ0を越えていたら、計算しておいた狙いの床で爆発させます。計算した位置が床より下まで行っても、爆発の中心が次のタイルへずれません。
+
+砲弾の向きには、その瞬間に進む方向を使います。上向きの速さが発射時に毎秒4なら、0.5秒後は `4 - 9.81 * 0.5 = -0.905` です。横には進み続けますが、先端は少し下を向きます。飛行中に残す小さな光は、ダメージ0の爆発として同じ仕組みで描きます。
+
+<ConceptDiagram diagram={flow('一フレームの中で、移動した敵を見て攻撃します。', [
+  [['敵を動かす', '今の区間を進め、前回のダメージも調べる']],
+  [['位置をそろえる', '敵の位置を物理の問い合わせへ渡す']],
+  [['塔を動かす', '目標を選ぶ。迫撃砲は砲弾を別の一覧へ加える']],
+  [['砲弾・爆発を動かす', '着地したら範囲内の体力を引く']],
+])} />
+
+## 爆発の境目に触れた敵をまとめて撃つ
+
+**爆発範囲**は、着弾地点から攻撃が届く半径です。[レーザーと同じ探し方](/unity/tower-defense/03-towers/)で、床から上へ伸びる筒と敵の当たり判定の重なりを調べます。上から見ると円になります。
+
+半径1.5の爆発に、倍率1の敵の半径0.125を足すと、中心までの境目は1.625です。体力100の敵に15のダメージを渡すと、85が残ります。
+
+<Viz id="tower-ballistics" props={{ kind: 'blast' }} caption="中心が1.60と1.65の位置にある敵を見比べます。爆発の円と敵の手前の端が重なるかを確かめます。" />
+
+![着弾地点の黄色い円と、敵の当たり判定を示す白い円。左の体力は85、右は100です。](../../../../assets/unity/tower-defense/04-ballistics/explosion.png)
+
+ダメージを渡すのは爆発を作るときだけです。爆発の表示は0.5秒続きます。途中にそこへ入った敵へ、もう一度ダメージを渡すことはありません。
+
+見た目の大きさと透明さには、時間ごとの値を決められる `AnimationCurve` を使います。0.25秒は表示時間0.5秒の半分なので、曲線から0.5の位置を読みます。透明さは始めと終わりに0、途中で大きくします。
+
+表示の球は半径0.5なので、表示倍率は「半径の2倍 × 曲線から読んだ値」です。0.25秒では半径1.5の爆発の表示が直径2.775まで広がり、不透明度は0.3になります。
+
+<ConceptDiagram diagram={flow('ダメージを渡す一瞬と、爆発を見せる時間を分けます。', [
+  [['着地した瞬間', '半径1.5に触れる敵の体力から15を引く']],
+  [['0.25秒の表示', '0.25 ÷ 0.5 = 0.5で透明さと大きさを読む']],
+  [['0.5秒に到達', '球の表示を取り除く']],
+])} />
+
+## Unity で動かす
+
+1. この回のファイルを一組として、URPのプロジェクトへ入れます。カメラもライトもないシーンに空のGameObjectを作り、`CSharpLearn.TowerDefense.Ballistics` の `Game` を付けて再生します。
+2. キーボードの1・2、またはゲームパッドの左右トリガーで塔を選びます。Shiftを押しながら左クリックかSpaceで置きます。ゲームパッドでは十字キーでマスを選び、左肩ボタンを押しながら下側のボタンで置きます。レーザーと砲身の向きを見比べます。
+3. 迫撃砲の近くを敵が通ってから曲がるように、壁で道を整えます。砲弾が空中にある間の敵の位置と、着地したときの敵の位置を見比べます。
+4. 砲弾が出た直後に塔を外します。撃った砲弾がそのまま着地することを確かめます。
+
+:::note[Unity 6 での変更]
+塔と砲弾はURP 17.6のLit、レーザーと爆発は光源に左右されないUnlitで描きます。爆発の色を渡す欄はBuilt-in RPの `_Color` からURPの `_BaseColor` へ置き換えます。半透明の球が着地を示し、その大きさは攻撃範囲の直径まで広がります。
+
+前回と同様に、盤面の部品と敵は実行時に組み立てます。この回では塔と攻撃の部品もコードから作ります。Input System 1.20の回専用 `GameInput` で、マウス、キーボード、ゲームパッドを使えます。
+:::
+
+## 完成版コード
+
+この回だけで動くコードです。名前空間は `CSharpLearn.TowerDefense.Ballistics` です。下のファイルは、テストと画面写真に使う完成版と共通です。
+
+<details><summary>Scripts/BoardView.cs</summary><Code code={BoardViewSource} lang="csharp" title="Scripts/BoardView.cs" /></details>
+<details><summary>Scripts/Direction.cs</summary><Code code={DirectionSource} lang="csharp" title="Scripts/Direction.cs" /></details>
+<details><summary>Scripts/Enemy.cs</summary><Code code={EnemySource} lang="csharp" title="Scripts/Enemy.cs" /></details>
+<details><summary>Scripts/EnemyCollection.cs</summary><Code code={EnemyCollectionSource} lang="csharp" title="Scripts/EnemyCollection.cs" /></details>
+<details><summary>Scripts/EnemyFactory.cs</summary><Code code={EnemyFactorySource} lang="csharp" title="Scripts/EnemyFactory.cs" /></details>
+<details><summary>Scripts/Explosion.cs</summary><Code code={ExplosionSource} lang="csharp" title="Scripts/Explosion.cs" /></details>
+<details><summary>Scripts/Game.cs</summary><Code code={GameSource} lang="csharp" title="Scripts/Game.cs" /></details>
+<details><summary>Scripts/GameBehavior.cs</summary><Code code={GameBehaviorSource} lang="csharp" title="Scripts/GameBehavior.cs" /></details>
+<details><summary>Scripts/GameBehaviorCollection.cs</summary><Code code={GameBehaviorCollectionSource} lang="csharp" title="Scripts/GameBehaviorCollection.cs" /></details>
+<details><summary>Scripts/GameBoard.cs</summary><Code code={GameBoardSource} lang="csharp" title="Scripts/GameBoard.cs" /></details>
+<details><summary>Scripts/GameInput.cs</summary><Code code={GameInputSource} lang="csharp" title="Scripts/GameInput.cs" /></details>
+<details><summary>Scripts/GameTile.cs</summary><Code code={GameTileSource} lang="csharp" title="Scripts/GameTile.cs" /></details>
+<details><summary>Scripts/LaserTower.cs</summary><Code code={LaserTowerSource} lang="csharp" title="Scripts/LaserTower.cs" /></details>
+<details><summary>Scripts/MortarTower.cs</summary><Code code={MortarTowerSource} lang="csharp" title="Scripts/MortarTower.cs" /></details>
+<details><summary>Scripts/Shell.cs</summary><Code code={ShellSource} lang="csharp" title="Scripts/Shell.cs" /></details>
+<details><summary>Scripts/TargetPoint.cs</summary><Code code={TargetPointSource} lang="csharp" title="Scripts/TargetPoint.cs" /></details>
+<details><summary>Scripts/Tower.cs</summary><Code code={TowerSource} lang="csharp" title="Scripts/Tower.cs" /></details>
+<details><summary>Scripts/WarEntity.cs</summary><Code code={WarEntitySource} lang="csharp" title="Scripts/WarEntity.cs" /></details>
+<details><summary>Scripts/WarFactory.cs</summary><Code code={WarFactorySource} lang="csharp" title="Scripts/WarFactory.cs" /></details>
+
+## 課題
+
+1. 爆発の中心から1.7離れた場所に、倍率1と倍率2の敵がいます。半径1.5の爆発はどちらへ届くでしょうか。
+2. 迫撃砲から弾が出た直後に壁を外し、歩いていた敵を別の道へ向かわせます。敵と砲弾のどちらが、どの時点で進む先を変えるか確かめてください。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+境目は倍率1だと1.625、倍率2だと1.75です。1.7の距離では倍率2の敵に届きます。敵は次のタイルへ入ると新しい道を読みます。砲弾の行き先は発射したときの床に決まっています。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-tower-defense-04-quiz" questions={[
+  { q: '空気の抵抗を無視したとき、重力で変わるのはどの方向の動きですか？', choices: ['上下', '横だけ', '横と上下が同じ量だけ'], answer: 0, explain: '重力による落ち込みは上下に加わります。横は発射時の横向きの速さで進みます。' },
+  { q: '計算した r が負になったときは？', choices: ['角度が必ず0度', 'その速さでは狙いへ届かない', '必ず真上へ上がる'], answer: 1, explain: '平方根が実数で求まらないので、床へ届く角度がありません。0度や真上に決まるわけではありません。' },
+  { q: '高さ0を通り過ぎた更新で、爆発させる位置は？', choices: ['敵が現在いる位置', '砲塔の位置', '発射時に指定した床の位置'], answer: 2, explain: '最初に覚えた床の位置を使います。敵の歩みや塔の撤去で飛行中の行き先は変わりません。' },
+  { q: '着地の後、半透明の球へ新しい敵が入りました。体力は？', choices: ['入った瞬間に引く', 'この爆発からは引かない', '球が消えるときに引く'], answer: 1, explain: '体力を引くのは着地時です。その後は球の大きさと透明さを更新します。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 同じ盤面に二種類の塔を置き、既存の壁や塔と交換しました。
+- 横と上の速さを分け、重力による落ち込みを足して弾道を求めました。
+- 着地地点に触れる全員へ一度だけダメージを渡しました。
+- 爆発の球には、大きさと透明さが変わる時間を付けました。
+</Summary>
+
+次は[敵の波を組み立てて勝敗を決める](/unity/tower-defense/05-scenarios/)へ進みます。

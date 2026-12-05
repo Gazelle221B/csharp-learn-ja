@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7ec09b4ef7d64f829e19701d5314a0a3, type: 3}
+  m_Name: CubeAnimations
+  m_EditorClassIdentifier: CSharpLearn.TowerDefense::CSharpLearn.TowerDefense.Animation.EnemyAnimationConfig
+  move: {fileID: 7400000, guid: b6a3b540c3877d341bdb481105421b04, type: 2}
+  intro: {fileID: 7400000, guid: 782256cf63778864b9d1d83045519c7d, type: 2}
+  outro: {fileID: 7400000, guid: 4c4d1ba22b06e574d82ffb4ad6f024ba, type: 2}
+  dying: {fileID: 7400000, guid: 83929833cfbcd404088d378cca3bc478, type: 2}
+  appear: {fileID: 0}
+  disappear: {fileID: 0}
+  moveAnimationSpeed: 1

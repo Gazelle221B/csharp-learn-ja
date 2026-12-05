@@ -209,6 +209,9 @@ export const knowledgeMap = [
       { id: 'tower-board', label: '壁を避けて目的地への道を調べる', term: '幅優先探索と盤面の編集', pages: ['unity/tower-defense/01-the-board'] },
       { id: 'tower-enemies', label: '敵を道に沿って動かす', term: 'タイルの境と曲がる道の長さ', pages: ['unity/tower-defense/02-enemies'] },
       { id: 'tower-targeting', label: '塔が届く敵を見つけて撃つ', term: '射程、追跡、一秒あたりのダメージ', pages: ['unity/tower-defense/03-towers'] },
+      { id: 'tower-ballistics', label: '砲弾を飛ばし、着弾地点の周りを攻撃する', term: '発射角、飛行時間、爆発の範囲', pages: ['unity/tower-defense/04-ballistics'] },
+      { id: 'tower-scenarios', label: '敵の波を組み立て、勝敗を決める', term: '出現の列、波の進行、残りライフ', pages: ['unity/tower-defense/05-scenarios'] },
+      { id: 'tower-animation', label: '敵の登場・移動・退場を動きでつなぐ', term: 'アニメーションの再生と混ぜ合わせ', pages: ['unity/tower-defense/06-animation'] },
     ],
   },
   {

@@ -112,6 +112,9 @@ const unity = {
   towerBoard: 'unity/tower-defense/01-the-board',
   towerEnemies: 'unity/tower-defense/02-enemies',
   towerTowers: 'unity/tower-defense/03-towers',
+  towerBallistics: 'unity/tower-defense/04-ballistics',
+  towerScenarios: 'unity/tower-defense/05-scenarios',
+  towerAnimation: 'unity/tower-defense/06-animation',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -517,4 +520,14 @@ export const concepts = [
   concept('tower-target-range', '敵の大きさを含めて塔の射程を比べる', { unity: unity.towerTowers }, ['Physics.OverlapCapsuleNonAlloc'], [/\bOverlapCapsuleNonAlloc\b/], ['射程']),
   concept('tower-physics-sync', '移動した位置を当たり判定へ伝える', { unity: unity.towerTowers }, ['Physics.SyncTransforms()'], [/\bPhysics\s*\.\s*SyncTransforms\b/]),
   concept('tower-damage-rate', '時間の長さに合わせてダメージを引く', { unity: unity.towerTowers }, [], [], ['一秒あたりのダメージ']),
+  concept('tower-ballistic-path', '横の進みと重力による落ち込みから弾道を求める', { unity: unity.towerBallistics }, ['Shell.PositionAt'], [], ['弾道']),
+  concept('tower-launch-angle', '縦と横の比から床に届く発射角を求める', { unity: unity.towerBallistics }, ['Mathf.Atan'], [], ['発射角']),
+  concept('tower-blast-radius', '着弾時に爆発範囲へ一度だけダメージを渡す', { unity: unity.towerBallistics }, [], [], ['爆発範囲']),
+  concept('tower-animation-curve', '時間ごとの大きさや透明さを決める AnimationCurve', { unity: unity.towerBallistics }, ['AnimationCurve'], [], ['AnimationCurve']),
+  concept('tower-spawn-wave', '出現列と波を並べて一試合を作る', { unity: unity.towerScenarios }, ['EnemySpawnSequence', 'EnemyWave', 'GameScenario'], [], ['出現列']),
+  concept('tower-wave-remainder', '待ち時間の余りを次の波へ渡す', { unity: unity.towerScenarios }, [], [], ['出現の余り時間']),
+  concept('tower-game-outcome', '突破と残りの敵から勝敗を決める', { unity: unity.towerScenarios }, ['GameOutcome'], [], ['勝敗判定']),
+  concept('tower-playable-graph', 'クリップから見た目へ動きを届ける PlayableGraph', { unity: unity.towerAnimation }, ['PlayableGraph'], [], ['PlayableGraph']),
+  concept('tower-animation-blend', '二つの姿の割合を変えて動きを切り替える', { unity: unity.towerAnimation }, ['AnimationMixerPlayable'], [], ['ブレンド']),
+  concept('tower-root-motion', '歩く動きでモデル自体を移動させるルートモーション', { unity: unity.towerAnimation }, ['applyRootMotion'], [], ['ルートモーション']),
 ];

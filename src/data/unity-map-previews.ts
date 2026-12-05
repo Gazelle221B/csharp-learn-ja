@@ -63,4 +63,7 @@ export const unityMapPreviews: Record<string, { image: string; outcome: string }
   'unity/tower-defense/01-the-board': { image: 'gameplay', outcome: '壁を避けて目的地へ集まる、タイルごとの矢印' },
   'unity/tower-defense/02-enemies': { image: 'gameplay', outcome: '出発地点から現れ、壁の間を曲がって進む敵' },
   'unity/tower-defense/03-towers': { image: 'gameplay', outcome: '通りかかった敵を追い、レーザーを当てる塔' },
+  'unity/tower-defense/04-ballistics': { image: 'gameplay', outcome: '弧を描く砲弾と、着弾した場所の周囲へ広がる爆発' },
+  'unity/tower-defense/05-scenarios': { image: 'gameplay', outcome: '大きさの異なる敵が、決めた波の順に現れる盤面' },
+  'unity/tower-defense/06-animation': { image: 'gameplay', outcome: '登場・移動・退場の動きで、生き生きと進む敵' },
 };

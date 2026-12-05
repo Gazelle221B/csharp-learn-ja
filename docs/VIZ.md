@@ -92,6 +92,9 @@ import { Viz } from '../../../components';
 | `tower-board-space` | unity/tower-defense/概要・01 | 5×5の盤面で列・行・配列番号を重ね、目的地から広がる距離と矢印、番号0を閉じ込める壁の取り消しを追う。`kind` は `overview`、`coordinates`、`breadth-first`、`rollback` |
 | `tower-enemy-space` | unity/tower-defense/02 | 中心から境目への半マス移動、境目の受け渡し、四分円を曲がる時間と横へのずれで変わる半径を追う。`kind` は `boundaries`、`turns`、`offsets` |
 | `tower-target-space` | unity/tower-defense/03 | 射程2.5に敵の半径0.125を足した境界、同じ相手を追い続ける条件、毎秒20の射撃で体力100が減る様子を追う。`kind` は `range`、`tracking`、`damage` |
+| `tower-ballistics` | unity/tower-defense/04 | 射程3.5・砲口の高さ1から決めた初速で、水平距離3へ飛ぶ砲弾の位置を追う。爆発半径1.5と半径0.125の敵が重なる境界も比べる。`kind` は `flight`、`blast` |
+| `tower-scenario-timing` | unity/tower-defense/05 | 小二体を0秒・0.5秒、大一体を1秒に出す二つの波へ、更新時間1.2秒を渡す。最後の敵を倒す・通す操作を切り替え、体力と敵の数から勝敗を追う。`kind` は `waves`、`outcome` |
+| `tower-animation-timing` | unity/tower-defense/06 | 0.2秒の切り替えで二つの動きの割合を追う。到着と撃破を選び、登場・移動・退場・回収と狙い点の有効期間を比べる。`kind` は `blend`、`states` |
 
 ## 品質
 - 内容が正確であること(例: スタックとヒープの説明は「概念モデル」であることを図のキャプションか説明文で断る)。
