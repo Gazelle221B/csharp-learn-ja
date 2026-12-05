@@ -25,6 +25,8 @@ references:
 ---
 import { Code } from '@astrojs/starlight/components';
 import { Quiz, Summary } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { satellitesDiagrams } from '../../../../viz/unity/ratio-12-objects-late';
 import IntRangeCode from '../../../../../unity/Assets/ObjectManagement/10-satellites/Scripts/IntRange.cs?raw';
 import ShapeInstanceCode from '../../../../../unity/Assets/ObjectManagement/10-satellites/Scripts/ShapeInstance.cs?raw';
 import SatelliteShapeBehaviorCode from '../../../../../unity/Assets/ObjectManagement/10-satellites/Scripts/SatelliteShapeBehavior.cs?raw';
@@ -55,6 +57,10 @@ import GameCode from '../../../../../unity/Assets/ObjectManagement/10-satellites
 
 ![生成ゾーンの Satellite に、衛星の数、親に対する大きさ、回る半径と速さの最小値と最大値が表示されています。](../../../../assets/unity/object-management/10-satellites/satellite-config.png)
 
+<ConceptDiagram diagram={satellitesDiagrams.registration} />
+
+<ConceptDiagram diagram={satellitesDiagrams.scale} />
+
 ## 親を中心に円を描く
 
 `SatelliteShapeBehavior` が衛星の位置を決めます。円が載る面で直角に交わる二つの矢印を用意します。一つ目を `Cos`、二つ目を `Sin` で伸び縮みさせて足します。二つとも長さが同じなら、時計の針の先のように、中心からの距離を保ったまま回れます。
@@ -67,6 +73,14 @@ Vector3 position = focusPosition
 ```
 
 まず床に平らな円を想像します。右へ向く矢印と奥へ向く矢印で始めると、4 分の 1 周後には右へ行く分が 0、奥へ行く分が最大になります。そこへ親の現在位置を足すと、親が動いてもその場所を中心に回れます。
+
+<ConceptDiagram diagram={satellitesDiagrams.orbit} />
+
+<ConceptDiagram diagram={satellitesDiagrams.orbitPlane} />
+
+<ConceptDiagram diagram={satellitesDiagrams.tidal} />
+
+<ConceptDiagram diagram={satellitesDiagrams.initialPosition} />
 
 完成版では円を斜めにもします。ランダムな向きを回転軸にし、軸と別の矢印を `Vector3.Cross` に渡します。この外積（cross product）は、渡した二つの矢印の両方に直角な矢印を返します。二つがほぼ平行だと長さがほぼ 0 になるので、使える矢印が出るまで引き直します。次に、一つ目の矢印と軸でもう一度外積を取り、円の面にある二本目を求めます。
 
@@ -82,6 +96,8 @@ Vector3 position = focusPosition
 
 親がいなくなった直前の位置と、その一つ前の位置との差を固定刻みの秒数で割ると、離れた瞬間の速度になります。それを移動の振る舞いへ渡し、衛星の振る舞いは `false` を返して一覧から外れます。衛星は最後に進んでいた方向へ飛び続けます。生成直後に親が消えても飛び出さないように、初期位置と一つ前の位置は同じ値で始めます。
 
+<ConceptDiagram diagram={satellitesDiagrams.generation} />
+
 **問い**　親だけが回収され、同じ形が別の場所で借り直されたとします。衛星は新しい親を探すでしょうか。番号の比較と、振る舞いが `false` を返すところをたどってください。
 
 ## 全部読み終えてから親を探す
@@ -92,6 +108,8 @@ Vector3 position = focusPosition
 
 1. 工場からすべての形を借りて保存順に登録し、各形の位置と振る舞いを読みます。衛星は、親の番号だけを一時的に覚えます。
 2. 全員がそろってから `ResolveShapeInstances` を呼びます。衛星は番号の位置にいる形を探し、その形の現在の `InstanceId` と組にして覚え直します。
+
+<ConceptDiagram diagram={satellitesDiagrams.resolve} />
 
 たとえば 4 番に実在する形があれば、1 番から 4 番へのつながりが復元されます。−1 は「親なし」です。それより小さい値、一覧の外の値、自分自身を指す値は壊れた保存として断ります。保存形式は 6 版のままです。振る舞いの一覧が種類番号を持つため、末尾に衛星の番号 3 を追加できます。
 
@@ -105,6 +123,8 @@ Vector3 position = focusPosition
 
 上限を 8 にして、衛星が 3 個ずつ出る設定で三組出します。更新が進むと形は 8 個までに収まります。先に親が回収された衛星は、その時の速度で離れることも確かめます。
 
+<ConceptDiagram diagram={satellitesDiagrams.population} />
+
 :::note[Unity 6 での変更]
 この回専用の入力クラスで、Input System のキーボードとゲームパッド操作を引き継ぎます。描画は URP の共通材質と部品ごとの色指定を使い、工場のプール用シーンは `GetEntityId()` で区別します。複数シーンは Build Profiles に登録し、`LoadSceneAsync` を待ちます。保存した親の番号は、全員がそろってから範囲と参照先を調べ、誤った番号なら `InvalidDataException` で断ります。
 :::
@@ -115,9 +135,19 @@ Vector3 position = focusPosition
 
 <Code code={IntRangeCode} lang="csharp" title="Assets/ObjectManagement/10-satellites/Scripts/IntRange.cs" />
 
+<ConceptDiagram diagram={satellitesDiagrams.intRange} />
+
 <Code code={ShapeInstanceCode} lang="csharp" title="Assets/ObjectManagement/10-satellites/Scripts/ShapeInstance.cs" />
 
+<ConceptDiagram diagram={satellitesDiagrams.savedReference} />
+
+<ConceptDiagram diagram={satellitesDiagrams.invalidParent} />
+
 <Code code={SatelliteShapeBehaviorCode} lang="csharp" title="Assets/ObjectManagement/10-satellites/Scripts/SatelliteShapeBehavior.cs" />
+
+<ConceptDiagram diagram={satellitesDiagrams.departure} />
+
+<ConceptDiagram diagram={satellitesDiagrams.orbitSave} />
 
 <Code code={ShapeBehaviorCode} lang="csharp" title="Assets/ObjectManagement/10-satellites/Scripts/ShapeBehavior.cs" />
 
@@ -125,15 +155,45 @@ Vector3 position = focusPosition
 
 <Code code={ShapeCode} lang="csharp" title="Assets/ObjectManagement/10-satellites/Scripts/Shape.cs" />
 
+<ConceptDiagram diagram={satellitesDiagrams.removeBehavior} />
+
+<ConceptDiagram diagram={satellitesDiagrams.returnInstance} />
+
+<ConceptDiagram diagram={satellitesDiagrams.resolveEach} />
+
 <Code code={ShapeFactoryCode} lang="csharp" title="Assets/ObjectManagement/10-satellites/Scripts/ShapeFactory.cs" />
 
+<ConceptDiagram diagram={satellitesDiagrams.factoryRegister} />
+
+<ConceptDiagram diagram={satellitesDiagrams.poolOwnership} />
+
+<ConceptDiagram diagram={satellitesDiagrams.rebuildPool} />
+
 <Code code={SpawnZoneCode} lang="csharp" title="Assets/ObjectManagement/10-satellites/Scripts/SpawnZone.cs" />
+
+<ConceptDiagram diagram={satellitesDiagrams.satelliteSetup} />
+
+<ConceptDiagram diagram={satellitesDiagrams.countLoop} />
+
+<ConceptDiagram diagram={satellitesDiagrams.compositeChoice} />
+
+<ConceptDiagram diagram={satellitesDiagrams.nextZone} />
 
 <Code code={CompositeSpawnZoneCode} lang="csharp" title="Assets/ObjectManagement/10-satellites/Scripts/CompositeSpawnZone.cs" />
 
 <Code code={GameLevelCode} lang="csharp" title="Assets/ObjectManagement/10-satellites/Scripts/GameLevel.cs" />
 
+<ConceptDiagram diagram={satellitesDiagrams.levelLimit} />
+
 <Code code={GameCode} lang="csharp" title="Assets/ObjectManagement/10-satellites/Scripts/Game.cs" />
+
+<ConceptDiagram diagram={satellitesDiagrams.saveIndices} />
+
+<ConceptDiagram diagram={satellitesDiagrams.gameSave} />
+
+<ConceptDiagram diagram={satellitesDiagrams.loadGame} />
+
+<ConceptDiagram diagram={satellitesDiagrams.capTiming} />
 
 ## 確認してみよう（課題）
 

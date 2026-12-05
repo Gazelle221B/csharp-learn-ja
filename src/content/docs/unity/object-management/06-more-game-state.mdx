@@ -27,6 +27,8 @@ references:
 ---
 import { Code } from '@astrojs/starlight/components';
 import { Quiz, Summary } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { earlyObjectDiagrams } from '../../../../viz/unity/ratio-12-objects-early';
 import objectInputCode from '../../../../../unity/Assets/ObjectManagement/06-more-game-state/Scripts/ObjectInput.cs?raw';
 import gameDataWriterCode from '../../../../../unity/Assets/ObjectManagement/06-more-game-state/Scripts/GameDataWriter.cs?raw';
 import gameDataReaderCode from '../../../../../unity/Assets/ObjectManagement/06-more-game-state/Scripts/GameDataReader.cs?raw';
@@ -56,6 +58,8 @@ Unity の `Random` が出す数は、計算式で作られた疑似乱数です�
 public void Write(Random.State value) => writer.Write(JsonUtility.ToJson(value));
 ```
 
+<ConceptDiagram diagram={earlyObjectDiagrams.randomRoundtrip} />
+
 保存形式を 3 版へ上げ、個数のすぐ後ろに乱数の状態を書きます。読み込み後は同じ乱数の続きから進むため、保存後に作った形と、読み込み後に作った形が完全に一致します。
 
 ### 新しいゲームごとに乱数を切り離す
@@ -64,7 +68,11 @@ public void Write(Random.State value) => writer.Write(JsonUtility.ToJson(value))
 
 `BeginNewGame` では、まず `mainRandomState` から新しい種を作り、それを `Random.InitState` へ渡します。さらに現在時刻 `Time.unscaledTime` を排他的論理和（`^`）で混ぜ、毎回違う流れにします。
 
+<ConceptDiagram diagram={earlyObjectDiagrams.newSeed} />
+
 読み込み時に毎回新しい乱数へ振り直したい場面もあります。Inspector に `Reseed On Load` のチェックを用意し、オンのときは保存した乱数の状態を適用せず、新しい種で続けるようにします。
+
+<ConceptDiagram diagram={earlyObjectDiagrams.reseed} />
 
 ## 読み込みが終わるまでデータを保つ
 
@@ -80,11 +88,15 @@ public void Write(Random.State value) => writer.Write(JsonUtility.ToJson(value))
 
 そこで `PersistentStorage` は、まず `File.ReadAllBytes` でファイル全体をバイト配列へ読み込み、すぐにファイルを閉じます。その配列を `MemoryStream` で包んで `BinaryReader` へ渡すのが、メモリへ写す読み込みです。これならシーンの読み込みを待ったあとでも続きを読めます。読み終えたら `finally` で `Dispose` を呼び、確実に片付けます。
 
+<ConceptDiagram diagram={earlyObjectDiagrams.memory} />
+
 ## レベルの順番と回転を保存する
 
 レベルの状態の例として、二つの仕組みを足します。一つ目は、`CompositeSpawnZone` に順番どおり切り替える `sequential` オプションを足すことです。次に使う番号 `nextSequentialIndex` を覚え、末尾まで行ったら 0 へ戻します。
 
 `SpawnZone` を `PersistableObject` から継承させ、`CompositeSpawnZone` の `Save` と `Load` で `nextSequentialIndex` を読み書きします。
+
+<ConceptDiagram diagram={earlyObjectDiagrams.sequential} />
 
 二つ目は、一定速度で回り続ける `RotatingObject` です。`PersistableObject` を継承しているため、位置・回転・拡大縮小がそのまま保存と復元の対象になります。
 
@@ -101,11 +113,15 @@ public sealed class RotatingObject : PersistableObject
 
 どの物を保存するかは、`GameLevel` の `Persistent Objects` 配列へ登録します。配列へ登録した順番で保存し、読み込み時も同じ順番で戻します。あとから末尾へ増やすのは大丈夫ですが、途中の順番を変えると古い保存とずれるため固定にしてください。
 
+<ConceptDiagram diagram={earlyObjectDiagrams.levelOrder} />
+
 1. `Level 3` の `Composite Spawn Zone` で **Sequential** をオンにし、`Game Level` の **Persistent Objects** にその複合ゾーンを登録します。
 2. `Level 4` シーンを新しく作り、Build Profiles の Scene List と `Game` の `Level Scenes` へ追加します。
 3. `Level 4` に `Y Rotator`（`RotatingObject`、Angular Velocity `(0, 90, 0)`）を置き、その子に `X Rotator`（Angular Velocity `(15, 0, 0)`）を置きます。
 4. さらにその子に `Composite Spawn Zone`（Sequential オン）を置き、Z 軸の前後へ離した二つの `SphereSpawnZone` を登録します。
 5. `Game Level` の **Persistent Objects** へ、`Y Rotator`、`X Rotator`、`Composite Spawn Zone` の三つを登録します。
+
+<ConceptDiagram diagram={earlyObjectDiagrams.rotators} />
 
 ![Game Level の Inspector に Spawn Zone と、三つの要素が入った Persistent Objects の配列が表示されています。](../../../../assets/unity/object-management/06-more-game-state/level-inspector.png)
 
@@ -123,9 +139,15 @@ public sealed class RotatingObject : PersistableObject
 
 読み込みで速度が変わったときは、画面のスライダーのつまみも動かします。`Game` の `Creation Speed Slider` と `Destruction Speed Slider` へ Canvas のスライダーを結び付けておくと、読み込みやリセットのたびに見た目も自動でそろいます。
 
+<ConceptDiagram diagram={earlyObjectDiagrams.sliders} />
+
 ![左上に生成速度 6.5 と回収速度 2.0 を示すスライダーが表示され、背景に回転ゾーンから出た形の軌跡が見えています。](../../../../assets/unity/object-management/06-more-game-state/speed-sliders.png)
 
+<ConceptDiagram diagram={earlyObjectDiagrams.fixedProgress} />
+
 **問い**　第4回の 2 版の保存ファイルを今回のコードで読み込むと、乱数の状態や速度はどう扱われるでしょうか。`reader.Version >= 3` の条件を見て確かめます。
+
+<ConceptDiagram diagram={earlyObjectDiagrams.old06} />
 
 :::note[Unity 6 での変更]
 Level 4 の切り替えは、この回専用の `ObjectInput` にキーボードの 4 とゲームパッドのスタートボタン（`startButton`）を足しました。また、`GameDataReader` は `IDisposable` を実装し、`LoadGameState` コルーチンの `finally` で `MemoryStream` を確実に解放します。ファイル先頭やレベル番号の検証を `BeginNewGame` の前に行い、壊れたファイルや未来の版を読んでも現在の場面を消さないようにしています。
@@ -137,15 +159,25 @@ Level 4 の切り替えは、この回専用の `ObjectInput` にキーボード
 
 <Code code={objectInputCode} lang="csharp" title="Assets/ObjectManagement/06-more-game-state/Scripts/ObjectInput.cs" />
 
+<ConceptDiagram diagram={earlyObjectDiagrams.input06} />
+
 <Code code={gameDataWriterCode} lang="csharp" title="Assets/ObjectManagement/06-more-game-state/Scripts/GameDataWriter.cs" />
 
+<ConceptDiagram diagram={earlyObjectDiagrams.save06} />
+
 <Code code={gameDataReaderCode} lang="csharp" title="Assets/ObjectManagement/06-more-game-state/Scripts/GameDataReader.cs" />
+
+<ConceptDiagram diagram={earlyObjectDiagrams.readerDispose} />
 
 <Code code={persistableObjectCode} lang="csharp" title="Assets/ObjectManagement/06-more-game-state/Scripts/PersistableObject.cs" />
 
 <Code code={persistentStorageCode} lang="csharp" title="Assets/ObjectManagement/06-more-game-state/Scripts/PersistentStorage.cs" />
 
+<ConceptDiagram diagram={earlyObjectDiagrams.loadGate} />
+
 <Code code={spawnZoneCode} lang="csharp" title="Assets/ObjectManagement/06-more-game-state/Scripts/SpawnZone.cs" />
+
+<ConceptDiagram diagram={earlyObjectDiagrams.spawn06} />
 
 <Code code={sphereSpawnZoneCode} lang="csharp" title="Assets/ObjectManagement/06-more-game-state/Scripts/SphereSpawnZone.cs" />
 
@@ -157,7 +189,17 @@ Level 4 の切り替えは、この回専用の `ObjectInput` にキーボード
 
 <Code code={gameLevelCode} lang="csharp" title="Assets/ObjectManagement/06-more-game-state/Scripts/GameLevel.cs" />
 
+<ConceptDiagram diagram={earlyObjectDiagrams.levelCount} />
+
+<ConceptDiagram diagram={earlyObjectDiagrams.levelRegistry} />
+
 <Code code={gameCode} lang="csharp" title="Assets/ObjectManagement/06-more-game-state/Scripts/Game.cs" />
+
+<ConceptDiagram diagram={earlyObjectDiagrams.destroy06} />
+
+<ConceptDiagram diagram={earlyObjectDiagrams.restart} />
+
+<ConceptDiagram diagram={earlyObjectDiagrams.loadLifecycle} />
 
 ## 確認してみよう（課題）
 

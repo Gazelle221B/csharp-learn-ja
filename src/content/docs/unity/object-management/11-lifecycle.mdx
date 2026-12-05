@@ -21,6 +21,8 @@ references:
   - title: "Catlike Coding(原文): Lifecycle"
     url: https://catlikecoding.com/unity/tutorials/object-management/lifecycle/
 ---
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { lifecycleDiagrams } from '../../../../viz/unity/ratio-12-lifecycle-levels';
 import { Code } from '@astrojs/starlight/components';
 import { Quiz, Summary } from '../../../../components';
 import GrowingShapeBehaviorCode from '../../../../../unity/Assets/ObjectManagement/11-lifecycle/Scripts/GrowingShapeBehavior.cs?raw';
@@ -41,9 +43,13 @@ import GameCode from '../../../../../unity/Assets/ObjectManagement/11-lifecycle/
 
 `GrowingShapeBehavior` は、形が本来なるはずの大きさを覚えてから、最初の大きさを 0 にします。形が生まれてからの秒数を成長にかける秒数で割ると、0 から 1 まで進みます。1 に届いたら元の大きさを設定し、成長の振る舞いを取り外します。
 
+<ConceptDiagram diagram={lifecycleDiagrams.growStart} />
+
 ずっと同じ速さで大きくすると、最後に急に止まって見えます。前に学んだ **SmoothStep** と同じ曲線で、倍率を `3s² − 2s³` にします。たとえば進み具合 `s` が 0.25 なら倍率は約 0.16、0.5 なら 0.5 です。始めと終わりはゆっくり、途中は速く変わります。
 
 前回のレベルを複製して、この回の部品へ差し替えます。まずゾーンの **Lifecycle** で育つ時間を 2 秒に固定し、成長後の時間と縮む時間を 0 にします。**C** またはゲームパッドの下ボタンで形を少しずつ出し、大きさが異なる形を見比べます。
+
+<ConceptDiagram diagram={lifecycleDiagrams.growthCurve} />
 
 ![出たばかりの小さな形と、本来の大きさへ近づいた形が同じ場面に並んでいます。](../../../../assets/unity/object-management/11-lifecycle/growing-shapes.png)
 
@@ -52,6 +58,8 @@ import GameCode from '../../../../../unity/Assets/ObjectManagement/11-lifecycle/
 `DyingShapeBehavior` は、縮み始めた時の大きさと年齢を覚えます。今の年齢からその年齢を引けば、縮み始めてから何秒たったかが分かります。成長と同じ曲線を逆向きにたどって、縮む時間が終わったら回収を頼みます。
 
 試すときは成長と成長後の時間を 0 にし、縮む時間を 2 秒にします。出した形がすぐに縮み始め、2 秒ほどで消えることを見ます。その後も生成を続け、消えきった形が回収されることを確かめます。
+
+<ConceptDiagram diagram={lifecycleDiagrams.dyingClock} />
 
 ![同じ形が時間を追って小さくなり、工場へ返される直前にほとんど見えなくなっています。](../../../../assets/unity/object-management/11-lifecycle/dying-shapes.png)
 
@@ -63,11 +71,15 @@ import GameCode from '../../../../../unity/Assets/ObjectManagement/11-lifecycle/
 
 **問い**　3 個の形を前から更新し、最初の形が消えることになりました。すぐに末尾を先頭へ移した場合と、更新後に移した場合で、末尾の形が受ける更新の回数を比べてください。
 
+<ConceptDiagram diagram={lifecycleDiagrams.deferThree} />
+
 ## 成長後の時間を足して一生にする
 
 `LifecycleShapeBehavior` は、育つ・成長後・縮むという三つの時期をつなぎます。育つ時間があれば、最初に成長の振る舞いを足します。育つ時間と成長後の時間を足した年齢に届くと、縮む振る舞いを足します。縮む時間が 0 なら、回収を頼みます。
 
 たとえば 1 秒育ち、3 秒動き、1 秒かけて縮む設定なら、年齢 4 秒で縮み始めます。更新が固定刻みなので、調べた時点で 4 秒をわずかに過ぎることもあります。その分を縮む残り時間から引くと、設定した終わりの時刻に近づきます。
+
+<ConceptDiagram diagram={lifecycleDiagrams.lifeTimeline} />
 
 **Lifecycle** で育つ時間、成長後の時間、縮む時間を入れます。親と衛星で同じ時間を使う場合は **Uniform Lifecycles** をオンにします。オフにして範囲に幅を付けると別々の時間を選び、先に親が消えたときは前回と同じように衛星が離れます。
 
@@ -75,19 +87,27 @@ import GameCode from '../../../../../unity/Assets/ObjectManagement/11-lifecycle/
 
 衛星を作るのは、親を 0 の大きさにする前です。先に親を縮めてしまうと、親の大きさを元に衛星の大きさを決めるとき、衛星も 0 になってしまいます。
 
+<ConceptDiagram diagram={lifecycleDiagrams.satelliteBeforeGrowth} />
+
 ## 縮み始めた形を一覧の先頭へ集める
 
 手動の回収や個数制限でも、`Game` の **Destruction Duration** が正なら形を縮めてから返します。回収する候補から縮み途中の形を外すため、一つの一覧を二つに区切ります。先頭に縮んでいる形が並び、その後ろに残りの形が並びます。
 
 縮み始めた形は境目の形と交換します。たとえば `[縮むA, 縮むB, 元気C, 元気D]` で A を回収するなら、B を A の穴へ、末尾の D を B の穴へ移します。すると `[縮むB, 元気D, 元気C]` になります。移した形では、保存に使う番号も更新します。
 
+<ConceptDiagram diagram={lifecycleDiagrams.partitionRemoval} />
+
 個数の上限を調べるときは、全体から縮んでいる数を引きます。**Destruction Duration** を 1、**Population Limit** を 4 にして形を出し続けると、画面には一時的に 5 個以上見えても、縮み始めていない形は上限に収まります。`IsMarkedAsDying` で縮む予定があるか分かるので、同じ形に縮む振る舞いを重ねずに済みます。
+
+<ConceptDiagram diagram={lifecycleDiagrams.populationFour} />
 
 ## 縮む途中の状態を保存する
 
 振る舞いの一覧に、成長・縮む・一生を管理する三つの種類を末尾から足します。保存形式は 6 版のままです。成長は元の大きさと時間、縮む振る舞いは元の大きさと始まった年齢と時間を記録します。一生をつなぐ振る舞いは、成長後の時間、縮む予定の年齢、縮む時間を記録します。
 
 読み込み時は、まず形をファイルの順に並べ、衛星の親の番号を形に結び直します。その後で、縮む振る舞いがある形を先頭へ移します。先に並べ替えると、保存した番号が別の形を指してしまいます。**S** またはゲームパッドの上ボタンで縮み途中を保存し、**L** または左ボタンで戻して、続きから縮みきることを確かめます。
+
+<ConceptDiagram diagram={lifecycleDiagrams.restoreReferences} />
 
 :::note[Unity 6 での変更]
 各回の入力クラスで Input System のキーとボタンを読み、URP の共通材質と部品ごとの色設定を引き継ぎます。レベルは Build Profiles の Scene List と `LoadSceneAsync` を使います。この翻案では、読み込んだ形の振る舞いから縮み中の区切りを作り直します。先に親の番号を結び直すので、一覧の順が変わっても衛星の親は変わりません。
@@ -99,17 +119,47 @@ import GameCode from '../../../../../unity/Assets/ObjectManagement/11-lifecycle/
 
 <Code code={GrowingShapeBehaviorCode} lang="csharp" title="Assets/ObjectManagement/11-lifecycle/Scripts/GrowingShapeBehavior.cs" />
 
+<ConceptDiagram diagram={lifecycleDiagrams.growingState} />
+
 <Code code={DyingShapeBehaviorCode} lang="csharp" title="Assets/ObjectManagement/11-lifecycle/Scripts/DyingShapeBehavior.cs" />
+
+<ConceptDiagram diagram={lifecycleDiagrams.dyingRemain} />
 
 <Code code={LifecycleShapeBehaviorCode} lang="csharp" title="Assets/ObjectManagement/11-lifecycle/Scripts/LifecycleShapeBehavior.cs" />
 
+<ConceptDiagram diagram={lifecycleDiagrams.lifeOverrun} />
+
+<ConceptDiagram diagram={lifecycleDiagrams.lifeZero} />
+
 <Code code={ShapeBehaviorTypeCode} lang="csharp" title="Assets/ObjectManagement/11-lifecycle/Scripts/ShapeBehaviorType.cs" />
+
+<ConceptDiagram diagram={lifecycleDiagrams.behaviorTypes} />
 
 <Code code={ShapeCode} lang="csharp" title="Assets/ObjectManagement/11-lifecycle/Scripts/Shape.cs" />
 
+<ConceptDiagram diagram={lifecycleDiagrams.shapeUpdate} />
+
+<ConceptDiagram diagram={lifecycleDiagrams.shapeSave} />
+
+<ConceptDiagram diagram={lifecycleDiagrams.shapeRecycle} />
+
 <Code code={SpawnZoneCode} lang="csharp" title="Assets/ObjectManagement/11-lifecycle/Scripts/SpawnZone.cs" />
 
+<ConceptDiagram diagram={lifecycleDiagrams.setupLifecycle} />
+
+<ConceptDiagram diagram={lifecycleDiagrams.uniformTimes} />
+
 <Code code={GameCode} lang="csharp" title="Assets/ObjectManagement/11-lifecycle/Scripts/Game.cs" />
+
+<ConceptDiagram diagram={lifecycleDiagrams.gameStep} />
+
+<ConceptDiagram diagram={lifecycleDiagrams.markPending} />
+
+<ConceptDiagram diagram={lifecycleDiagrams.duplicateKill} />
+
+<ConceptDiagram diagram={lifecycleDiagrams.selectionRange} />
+
+<ConceptDiagram diagram={lifecycleDiagrams.loadFailure} />
 
 ## 確認してみよう（課題）
 

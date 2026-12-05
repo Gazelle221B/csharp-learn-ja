@@ -30,6 +30,8 @@ references:
 
 import { Code } from '@astrojs/starlight/components';
 import { Quiz, Summary } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { reactiveDiagrams } from '../../../../viz/unity/ratio-13-reactive-environment';
 import sphereCode from '../../../../../unity/Assets/Movement/10-reactive-environment/Scripts/ReactiveSphere.cs?raw';
 import accelerationCode from '../../../../../unity/Assets/Movement/10-reactive-environment/Scripts/AccelerationZone.cs?raw';
 import detectionCode from '../../../../../unity/Assets/Movement/10-reactive-environment/Scripts/DetectionZone.cs?raw';
@@ -55,6 +57,8 @@ import positionCode from '../../../../../unity/Assets/Movement/10-reactive-envir
 
 `OnTriggerEnter` は入ったとき、`OnTriggerStay` は中にいる間に届きます。どちらも `attachedRigidbody` で相手の Rigidbody を受け取ります。Collider が子にあっても、親の Rigidbody を見つけられます。Rigidbody がある相手へだけ、押す処理を呼びます。
 
+<ConceptDiagram diagram={reactiveDiagrams.trigger} />
+
 領域の上向きに沿う速さを、Speed の10へ近づけます。すでに10以上で進んでいれば、そのまま返します。上から押し下げて減速させる処理を避けるためです。横へ進む速さも、そのまま残します。
 
 Acceleration を0にすると、入った瞬間に上向きの速さを10にします。ジャンプ台のような跳ね方です。10にすると、1秒に10ずつ速さを変えるよう `Mathf.MoveTowards` を使います。滞在中も呼ぶことで、ゆっくり持ち上げる領域になります。
@@ -64,11 +68,15 @@ velocity.y = Mathf.MoveTowards(
     velocity.y, speed, acceleration * Time.fixedDeltaTime);
 ```
 
+<ConceptDiagram diagram={reactiveDiagrams.acceleration} />
+
 Acceleration を0と10で切り替え、同じ速度で球を入れます。一気に跳ぶ場合と、少しずつ持ち上がる場合を比べてください。持ち上げる領域では、球の Max Air Acceleration を1ほどにすると、空中の横移動を調整しやすくなります。
 
 ### 領域を回して押す方向を変える
 
 球の速度を `InverseTransformDirection` で領域から見た向きへ直します。その座標でYだけを変更し、`TransformDirection` でシーン全体の向きへ戻します。領域を傾けると、押す向きも傾きます。この二つの命令は、領域の大きさによって速さを変えません。
+
+<ConceptDiagram diagram={reactiveDiagrams.directions} />
 
 見た目は URP/Lit の黄色にします。内部も見せる場合は Surface Type を Transparent にし、Base Map の色の A を0.3ほどへ下げます。領域をZ軸回りに傾けて入ってみます。黄色い箱の上方向へ球が押されることを確認してください。
 
@@ -80,6 +88,8 @@ Acceleration を0と10で切り替え、同じ速度で球を入れます。一�
 
 この処理は `jumpPhase` を変更しません。空中ジャンプの残り回数を回復させないためです。空中で別のジャンプ台へ当たっただけでは、新たな空中ジャンプを得られません。床へ着地したときの回復は、これまでどおりです。
 
+<ConceptDiagram diagram={reactiveDiagrams.snap} />
+
 ## 通知の行先を Inspector でつなぐ
 
 押す以外の仕掛けにも、入った・出たという知らせを使いたくなります。UnityEvent は、Inspector で呼び出し先を登録できる通知です。玄関の呼び鈴へ、照明やチャイムをつなぐように考えてください。`Invoke()` が呼び鈴を鳴らす命令に当たります。
@@ -89,6 +99,8 @@ Acceleration を0と10で切り替え、同じ速度で球を入れます。一�
 同じ Cube に `MaterialSelector` を追加します。Mesh Renderer に、この Cube の MeshRenderer を割り当てます。Materials の要素0へ赤、要素1へ緑の URP/Lit マテリアルを入れます。最初に表示する素材も赤にします。
 
 `Select(int index)` は、指定した番号の素材を `sharedMaterial` へ割り当てます。番号が範囲外なら何もしません。元の素材そのものの色を書き換えず、表示に使う素材を選び直します。赤と緑の二枚の札を取り替えるイメージです。
+
+<ConceptDiagram diagram={reactiveDiagrams.material} />
 
 ## 最初に入ったときと最後に出たとき
 
@@ -112,11 +124,15 @@ On First Enter の `+` を押し、この Cube を左側の欄へ入れます。
 
 球と Rigidbody を付けた箱を領域へ入れます。球だけを出しても緑のままか、最後に箱も出すと赤へ戻るか確認します。一つの物に複数の Collider がある場合も、それぞれを記録します。Rigidbody の数で数えると、まだ触れている部分を見落とすためです。
 
+<ConceptDiagram diagram={reactiveDiagrams.occupancy} />
+
 ### 中にある物が消えた場合を調べる
 
 物を領域内で非アクティブにしたり破棄したりすると、`OnTriggerExit` が届かない場合があります。毎回の物理更新でリストを確認し、消えた物と `activeInHierarchy` が偽の物を取り除きます。最後の一つがなくなれば、退域の通知を出します。Play 中に中の箱を非アクティブにして確かめます。
 
 空のときは `DetectionZone.enabled` を偽にし、この確認を休みます。トリガーの知らせは、コンポーネントが無効でも届くので、最初に入ったとき再び有効にできます。領域の GameObject 自体を非アクティブにした場合は、`OnDisable` が記録を空にして退域を知らせます。
+
+<ConceptDiagram diagram={reactiveDiagrams.disappearance} />
 
 :::caution[領域の有効・無効は GameObject で切り替える]
 この仕組みでは、DetectionZone 自身が `enabled` を管理します。外からそのコンポーネントだけを無効にしたり、検出中の Collider だけを無効にしたりせず、GameObject ごと切り替えます。Play 中のコード再読み込みでは、コンポーネントと GameObject が両方有効なら `OnDisable` の片付けを休みます。原文と同じ判定を `#if UNITY_EDITOR` の内側へ置きます。
@@ -132,7 +148,11 @@ On First Enter の `+` を押し、この Cube を左側の欄へ入れます。
 
 Auto Reverse を有効にすると、端で折り返します。たとえば1を0.02越えたら、`2f - value` によって0.98へ戻します。0側を越えた場合は符号を反転します。非常に短い Duration でも範囲外へ出ないよう、その結果を0〜1に収めます。
 
+<ConceptDiagram diagram={reactiveDiagrams.reverse} />
+
 Smoothstep は、出発と到着をゆっくりにする選択です。元の進み具合を `3v² - 2v³` で変え、通知へ渡します。0と1はそのままで、両端の変化が緩やかになります。途中で Reversed を切り替える場合は、その瞬間の向きが反転します。
+
+<ConceptDiagram diagram={reactiveDiagrams.smoothing} />
 
 ## 進み具合を床の位置へ変える
 
@@ -146,6 +166,8 @@ On Value Changed の `+` で床を入れ、**Dynamic float の `PositionInterpol
 
 床の移動には `Rigidbody.MovePosition` を使います。Transform の位置を直接変えると、床が瞬間移動したように扱われる場合があります。物理更新に合わせて移動を伝えることで、第7回の球と床の接続も使えます。球が床と一緒に上がることを確認してください。
 
+<ConceptDiagram diagram={reactiveDiagrams.position} />
+
 次に AutomaticSlider のチェックを外し、最初は停止させます。検出領域の On First Enter に床を追加し、`AutomaticSlider.enabled` を有効にするよう設定します。領域へ入ったときだけ床が動き始めます。Auto Reverse を有効にすれば、到着後は往復します。
 
 ![球を載せて動く床。進み具合を物理の移動へ渡し、床と球が一緒に移動します。](../../../../assets/unity/movement/10-reactive-environment/automatic-motion.png)
@@ -156,11 +178,15 @@ On Value Changed の `+` で床を入れ、**Dynamic float の `PositionInterpol
 
 通知の中の行は、上から順に呼ばれます。先に向きを決め、それから動き出すようにします。途中で出れば、現在の進み具合から出発位置へ戻ります。端で停止したあとも `enabled=true` にするので、次の通知で再開できます。
 
+<ConceptDiagram diagram={reactiveDiagrams.door} />
+
 ### 親を基準に置き直す
 
 同じ仕掛けを離れた場所へ複製したい場合は、Relative To に基準の Transform を入れます。From と To は、その基準から見た位置になります。たとえば別の親 GameObject を基準にし、From を (0, 0, 0)、To を (0, 3, 0) にします。親を移動しても、その場所から3だけ上がる仕掛けになります。
 
 `TransformPoint` は、基準から見た位置をシーン全体の位置へ直します。向きだけを扱った `TransformDirection` と違い、位置や大きさも反映します。Relative To を空にすれば、From と To をシーン全体の位置として使います。動かす床そのものを基準にすると基準も動くので、ここでは動かない親を使います。
+
+<ConceptDiagram diagram={reactiveDiagrams.relative} />
 
 :::caution[床に挟まる場所を作らない]
 動く床と天井の間が狭まると、球が押し出されたり、Collider を突き抜けたりします。床の到着位置には球が入る隙間を残してください。原文では、斜めの面を使って横へ逃がす方法や、床の内側へ厚い Box Collider を置く方法も紹介しています。まず安全に通れる広さを確保してから、複雑な仕掛けを試します。

@@ -25,6 +25,8 @@ references:
 ---
 import { Code } from '@astrojs/starlight/components';
 import { Quiz, Summary } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { behaviorDiagrams } from '../../../../viz/unity/ratio-12-objects-late';
 import ObjectInputCode from '../../../../../unity/Assets/ObjectManagement/09-shape-behavior/Scripts/ObjectInput.cs?raw';
 import ShapeBehaviorCode from '../../../../../unity/Assets/ObjectManagement/09-shape-behavior/Scripts/ShapeBehavior.cs?raw';
 import ShapeBehaviorPoolCode from '../../../../../unity/Assets/ObjectManagement/09-shape-behavior/Scripts/ShapeBehaviorPool.cs?raw';
@@ -54,6 +56,8 @@ import GameCode from '../../../../../unity/Assets/ObjectManagement/09-shape-beha
 
 生成ゾーンの **Speed** の両端を 0 にし、**Angular Speed** の両端を 90 にします。再生して **C** またはゲームパッドの下ボタンで形を出し、その場で回ることを確かめます。次に **Speed** を 2 にすると、回りながら進みます。
 
+<ConceptDiagram diagram={behaviorDiagrams.choose} />
+
 ## 使い終えた振る舞いを取り置く
 
 形を工場へ返すときは、一覧の振る舞いも返します。そうしないと、次に借りた人が付けた移動と、前の人の移動が重なります。振る舞いを形から取り外して別の形で使うため、`MonoBehaviour` の部品としては追加しません。
@@ -65,6 +69,8 @@ import GameCode from '../../../../../unity/Assets/ObjectManagement/09-shape-beha
 再生中にスクリプトを保存すると、Unity エディターがコードを読み直すことがあります。エディターでは振る舞いを `ScriptableObject` として作り、使っている形とのつながりを残します。返却済みの印がある振る舞いは、読み直したときに `OnEnable` で山へ戻します。`#if UNITY_EDITOR` で囲んだ処理はエディター向けにだけ組み込まれます。
 
 **問い**　移動する形を **X** またはゲームパッドの右ボタンで返したあと、同じ形を移動なしのゾーンで借りたら、前の速度は使われるでしょうか。形が返されるときに振る舞いの一覧を空にするところを確認してください。
+
+<ConceptDiagram diagram={behaviorDiagrams.return} />
 
 ## 前回との差だけを足して往復させる
 
@@ -78,7 +84,11 @@ position += offset * (oscillation - previousOscillation);
 previousOscillation = oscillation;
 ```
 
+<ConceptDiagram diagram={behaviorDiagrams.delta} />
+
 たとえば振幅（中心から端までの距離）を 1、周波数（1 秒あたりの往復回数）を 1 にします。まず移動を止め、0.25 秒で片側の端、0.5 秒で中心、0.75 秒で反対側の端を通ることを確かめます。次に移動を戻すと、揺れの中心も進みます。
+
+<ConceptDiagram diagram={behaviorDiagrams.wave} />
 
 Inspector の **Spawn Config** で **Oscillation Direction**、**Oscillation Amplitude**、**Oscillation Frequency** を設定します。方向は最初は **Upward** にします。振幅か周波数のどちらかが 0 なら、往復の振る舞いを足しません。
 
@@ -100,6 +110,12 @@ Inspector の **Spawn Config** で **Oscillation Direction**、**Oscillation Amp
 
 読み込みは、番号から対象の振る舞いを借りて、その振る舞いに後ろの値を読ませます。番号は移動 0、回転 1、往復 2 です。新しい番号を追加するときは末尾に足します。未知の番号や不正な件数は `InvalidDataException` で断ります。
 
+<ConceptDiagram diagram={behaviorDiagrams.restore} />
+
+<ConceptDiagram diagram={behaviorDiagrams.enum} />
+
+<ConceptDiagram diagram={behaviorDiagrams.legacy} />
+
 4・5 版では年齢を 0 から始めます。色の後ろにある回転速度と移動速度をその順に読み、対応する振る舞いへ渡します。3 版以前の形には速度の記録がないので、動きを足さずに戻します。**S** またはゲームパッドの上ボタンで保存し、動きが進んでから **L** または左ボタンで読み直して、保存時の位置から動くことを確かめます。
 
 :::note[Unity 6 での変更]
@@ -116,23 +132,63 @@ Inspector の **Spawn Config** で **Oscillation Direction**、**Oscillation Amp
 
 <Code code={ObjectInputCode} lang="csharp" title="Assets/ObjectManagement/09-shape-behavior/Scripts/ObjectInput.cs" />
 
+<ConceptDiagram diagram={behaviorDiagrams.inputs} />
+
 <Code code={ShapeBehaviorCode} lang="csharp" title="Assets/ObjectManagement/09-shape-behavior/Scripts/ShapeBehavior.cs" />
 
+<ConceptDiagram diagram={behaviorDiagrams.entry} />
+
+<ConceptDiagram diagram={behaviorDiagrams.editorReturn} />
+
 <Code code={ShapeBehaviorPoolCode} lang="csharp" title="Assets/ObjectManagement/09-shape-behavior/Scripts/ShapeBehaviorPool.cs" />
+
+<ConceptDiagram diagram={behaviorDiagrams.pool} />
+
+<ConceptDiagram diagram={behaviorDiagrams.poolBorrow} />
 
 <Code code={ShapeBehaviorTypeCode} lang="csharp" title="Assets/ObjectManagement/09-shape-behavior/Scripts/ShapeBehaviorType.cs" />
 
 <Code code={MovementShapeBehaviorCode} lang="csharp" title="Assets/ObjectManagement/09-shape-behavior/Scripts/MovementShapeBehavior.cs" />
 
+<ConceptDiagram diagram={behaviorDiagrams.movement} />
+
+<ConceptDiagram diagram={behaviorDiagrams.movementSave} />
+
 <Code code={RotationShapeBehaviorCode} lang="csharp" title="Assets/ObjectManagement/09-shape-behavior/Scripts/RotationShapeBehavior.cs" />
+
+<ConceptDiagram diagram={behaviorDiagrams.rotation} />
+
+<ConceptDiagram diagram={behaviorDiagrams.rotationSave} />
 
 <Code code={OscillationShapeBehaviorCode} lang="csharp" title="Assets/ObjectManagement/09-shape-behavior/Scripts/OscillationShapeBehavior.cs" />
 
+<ConceptDiagram diagram={behaviorDiagrams.oscillation} />
+
+<ConceptDiagram diagram={behaviorDiagrams.phaseSave} />
+
+<ConceptDiagram diagram={behaviorDiagrams.reusedPhase} />
+
 <Code code={ShapeCode} lang="csharp" title="Assets/ObjectManagement/09-shape-behavior/Scripts/Shape.cs" />
+
+<ConceptDiagram diagram={behaviorDiagrams.shapeUpdate} />
+
+<ConceptDiagram diagram={behaviorDiagrams.saveShape} />
 
 <Code code={SpawnZoneCode} lang="csharp" title="Assets/ObjectManagement/09-shape-behavior/Scripts/SpawnZone.cs" />
 
+<ConceptDiagram diagram={behaviorDiagrams.spawnConditions} />
+
+<ConceptDiagram diagram={behaviorDiagrams.directions} />
+
+<ConceptDiagram diagram={behaviorDiagrams.generationStages} />
+
 <Code code={GameCode} lang="csharp" title="Assets/ObjectManagement/09-shape-behavior/Scripts/Game.cs" />
+
+<ConceptDiagram diagram={behaviorDiagrams.fixed} />
+
+<ConceptDiagram diagram={behaviorDiagrams.newGame} />
+
+<ConceptDiagram diagram={behaviorDiagrams.loadWait} />
 
 ## 確認してみよう（課題）
 

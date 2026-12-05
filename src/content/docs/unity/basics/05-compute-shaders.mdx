@@ -32,6 +32,8 @@ references:
 ---
 import { Steps } from '@astrojs/starlight/components';
 import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { computeDiagrams } from '../../../../viz/unity/ratio-12-performance-compute';
 
 :::note[出典とライセンス]
 このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Compute Shaders](https://catlikecoding.com/unity/tutorials/basics/compute-shaders/)」を日本語に翻案し、Unity 6 向けに更新したものです。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点: 日本語への翻案、Unity 6 対応、学習目標・確認問題の追加、構成の調整。このページも CC BY-NC-SA 4.0 で提供します。
@@ -62,6 +64,8 @@ import { Quiz, Summary, Viz } from '../../../../components';
 従来:   CPU が 4万個ぶんの行列を計算 ──送信──▶ GPU が描く
 今回:   CPU は「今の時刻」だけ送る ──▶ GPU が位置を計算 ──▶ GPU がそのまま描く
 ```
+
+<ConceptDiagram diagram={computeDiagrams.routeWork} />
 
 ## GPUGraph を作る
 
@@ -136,6 +140,10 @@ void OnDisable()
 
 1000 × 1000 × 12 バイトは約 11.4 MiB です。MiB(メビバイト)は 1024 × 1024 バイトの単位で、MB(10 の 6 乗バイト)と区別して書きます。
 
+<ConceptDiagram diagram={computeDiagrams.allocate} />
+
+<ConceptDiagram diagram={computeDiagrams.writeRange} />
+
 ## コンピュートシェーダーを書く
 
 **コンピュートシェーダー**では、たとえば波の式から点の位置を計算します。GPU は、多数の点に同じ計算を同時に進めるのが得意です。こうした進め方を並列処理と呼びます。
@@ -186,6 +194,10 @@ void SetPosition (uint3 id, float3 position) {
 - 各方向を 8 点ずつのグループに分け、端数があれば 1 グループ足します。解像度が 8 の倍数でないと、担当する点がないスレッドも動きます。`SetPosition` の `if` で、そのスレッドには書き込ませません。
 - `_Time` は、描画用シェーダーには Unity が自動で用意しますが、コンピュートシェーダーには用意されません。自分で宣言して C# から渡します。
 
+<ConceptDiagram diagram={computeDiagrams.gridGuard} />
+
+<ConceptDiagram diagram={computeDiagrams.uvCenters} />
+
 ### 関数を HLSL に移す
 
 `Wave` を HLSL に移します。型は `Vector3` から `float3`、関数名は `Mathf.Sin` から `sin` に変えます。小数は、末尾の `f` を省いて `1.0` のように書けます。
@@ -201,6 +213,8 @@ float3 Wave (float u, float v, float t) {
     return p;
 }
 ```
+
+<ConceptDiagram diagram={computeDiagrams.wavePoint} />
 
 ## C# からカーネルを実行する(Dispatch)
 
@@ -235,6 +249,8 @@ void UpdateFunctionOnGPU()
 `Shader.PropertyToID` は名前の文字列を整数 ID に変換します。毎フレーム文字列で指定するより速いので、`static readonly` のフィールドに 1 度だけ求めておきます。
 
 `Dispatch` の 2〜4 番目の引数は、各軸方向のグループ数です。解像度 100 なら 13 × 13 グループ(= 169 × 64 = 10,816 スレッド)で、100 × 100 点を覆います。
+
+<ConceptDiagram diagram={computeDiagrams.wireDispatch} />
 
 CPU で順に計算する場合と、GPU にグループ単位で渡す場合を見比べます。解像度から必要なグループ数が決まることを確認します。
 
@@ -279,9 +295,15 @@ Graphics.RenderMeshPrimitives(renderParams, mesh, 0, resolution * resolution);
 
 なお、`RenderMeshIndirect` は、インスタンス数が GPU 上で決まるときのための API です。ここでは CPU が数を知っているので、使いません。
 
+<ConceptDiagram diagram={computeDiagrams.renderSettings} />
+
+<ConceptDiagram diagram={computeDiagrams.bounds} />
+
 ### URP 用シェーダーで位置を読む
 
 描画する立方体の番号が `unity_InstanceID` です。これを配列の番号にして、位置バッファーから x・y・z を取り出します。その位置と `_Step`(拡大率)を、変換行列という数の表に入れます。GPU はこの表を使い、元の立方体の各頂点を移動・拡大縮小します。
+
+<ConceptDiagram diagram={computeDiagrams.reusePosition} />
 
 シェーダーを、画面用・影用などの目的ごとの描画処理に分けます。各処理をパスと呼び、このシェーダーには次の 2 つを用意します。
 
@@ -484,6 +506,12 @@ Shader Graph は、計算の部品を線でつないでシェーダーを作る�
 
 `#pragma target 4.5` は、このシェーダーが使う GPU 機能の水準を指定します。OS などから GPU に描画を頼む仕組みには、DirectX や OpenGL ES などがあります。ここでは DirectX 11 相当、または OpenGL ES 3.1 以降が必要です。古い GPU や、ブラウザー向けの WebGL 2.0 では動きません。
 
+<ConceptDiagram diagram={computeDiagrams.matrix} />
+
+<ConceptDiagram diagram={computeDiagrams.passes} />
+
+<ConceptDiagram diagram={computeDiagrams.forwardColor} />
+
 シェーダーも、実行前に GPU が読める形に直すコンパイルが必要です。`#pragma editor_sync_compilation` は、その完了を待ってから描く指定です。裏でコンパイルしている間に描くと、停止する場合があるためです。今回のように、コードで位置を決める描き方を手続き型の描画と呼びます。
 
 ## シーンに組み立てる
@@ -501,6 +529,8 @@ Shader Graph は、計算の部品を線でつないでシェーダーを作る�
 4. Game ビューで再生します。解像度のスライダーを動かして、点の数が変わることを確かめます。
 </Steps>
 
+<ConceptDiagram diagram={computeDiagrams.inspector} />
+
 プレイすると、CPU 版よりずっと高速に波が動きます。解像度 200(4 万点)なら、影つきでも 60 fps で動くはずです。GPU の性能次第ですが、解像度 1000(100 万点)でも動くことがあります。
 
 ![Game ビューでは、Resolution を 200 にしたグラフが細かな立方体の集まりとして表示されます。](../../../../assets/unity/basics/05-compute-shaders/gpu-wave-game.png)
@@ -510,6 +540,8 @@ Shader Graph は、計算の部品を線でつないでシェーダーを作る�
 - 立方体がすべて原点に重なる: `_Step` を `propertyBlock` に渡し忘れていないか確認します。
 - マテリアルが赤紫: シェーダーのコンパイルエラーです。シェーダーを選び、インスペクターの Compile and show code や Console を確認します。
 :::
+
+<ConceptDiagram diagram={computeDiagrams.useStep} />
 
 ## 関数ライブラリを GPU に移す
 
@@ -672,6 +704,10 @@ KERNEL_MOVE_FUNCTION(Torus, Ripple)
 KERNEL_MOVE_FUNCTION(Torus, Sphere)
 ```
 
+<ConceptDiagram diagram={computeDiagrams.sphere} />
+
+<ConceptDiagram diagram={computeDiagrams.torus} />
+
 ### マクロでカーネルを量産する
 
 同じ形のカーネルを、関数名だけ替えて何度も書く手間を省きます。HLSL では、コンパイル前に名前を決まったコードへ置き換えられます。この仕組みをマクロと呼び、`#define` で置き換え方を書きます。たとえば `KERNEL_FUNCTION(Wave)` が、`WaveKernel` の関数全体に変わります。ポイントは次のとおりです。
@@ -679,6 +715,8 @@ KERNEL_MOVE_FUNCTION(Torus, Sphere)
 - 行の終わりの `\` で、マクロの定義を次の行に続けます。
 - `function##Kernel` の `##` は、前後の文字列をつなげる演算子です。`Wave` を渡すと `WaveKernel` という名前になります。
 - `#pragma kernel` は、マクロが作るカーネルと **同じ名前を、自分で 1 行ずつ** 書く必要があります。
+
+<ConceptDiagram diagram={computeDiagrams.macros} />
 
 ### 関数の移行(モーフ)
 
@@ -693,6 +731,8 @@ float3 position = lerp(
 );
 ```
 
+<ConceptDiagram diagram={computeDiagrams.mix} />
+
 移行元 5 種 × 移行先 5 種のうち、同じもの同士(5 つ)は「移行しない単独の関数」、残り 20 個が移行カーネルです。合計 25 個のカーネルを、**移行元ごとに 5 個ずつ並べます**。すると、カーネルの番号は次の式で求まります。
 
 ```
@@ -702,6 +742,10 @@ float3 position = lerp(
 移行していないときは、移行元と移行先に同じ関数の番号を入れます。すると、移行しない 5 個のカーネルのいずれかが選ばれます。これが `GPUGraph` の `kernelIndex` の式です。
 
 C# 側の `Mathf.SmoothStep` で、形が変わる速さを調整します。戻り値は 0〜1 で、移行の進み具合 `_TransitionProgress` として渡します。
+
+<ConceptDiagram diagram={computeDiagrams.kernelIndex} />
+
+<ConceptDiagram diagram={computeDiagrams.gpuProgress} />
 
 ## GPUGraph の完成形
 
@@ -834,6 +878,10 @@ namespace CatlikeBasics.ComputeShaders
     }
 }
 ```
+
+<ConceptDiagram diagram={computeDiagrams.firstFrame} />
+
+<ConceptDiagram diagram={computeDiagrams.secondKernel} />
 
 カーネルの数や並びを変えたら、`FunctionLibrary.FunctionName` の並びと `#pragma kernel` の並びが合っているかを必ず確認してください。ずれると、別の関数に切り替わったように見えます。
 

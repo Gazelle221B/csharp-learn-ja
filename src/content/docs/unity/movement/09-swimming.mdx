@@ -33,6 +33,8 @@ references:
 
 import { Code } from '@astrojs/starlight/components';
 import { Quiz, Summary } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { swimmingDiagrams } from '../../../../viz/unity/ratio-12-movement';
 import swimInputCode from '../../../../../unity/Assets/Movement/09-swimming/Scripts/SwimInput.cs?raw';
 import sphereCode from '../../../../../unity/Assets/Movement/09-swimming/Scripts/SwimmingSphere.cs?raw';
 import floatingCode from '../../../../../unity/Assets/Movement/09-swimming/Scripts/FloatingBody.cs?raw';
@@ -68,6 +70,8 @@ import stableCode from '../../../../../unity/Assets/Movement/09-swimming/Scripts
 
 球を水の箱へ入れ、すり抜けることを確かめます。この段階では、見える水面と通り抜ける範囲がそろえば次へ進めます。
 
+<ConceptDiagram diagram={swimmingDiagrams.water} />
+
 ## 沈んだ割合を調べる
 
 ### 入った知らせと中にいる知らせを受け取る
@@ -82,6 +86,8 @@ protected virtual void OnTriggerStay(Collider other) => EvaluateWater(other);
 出たときの知らせは `OnTriggerExit` です。この球では、毎回の力の計算後に水の記録を0へ戻します。次の `OnTriggerStay` が来なければ、そのまま水の外として扱えます。水が重なる境界で一つの箱から出ても、別の箱の知らせを受け取れます。
 
 これらの知らせには、少なくとも片方の物体に Rigidbody が必要です。今回の球はすでに持っています。水の箱へ Rigidbody を付けなくても、止まった水を検出できます。知らせは物理の進みに合わせて来るため、描画の一フレームと一対一にはなりません。
+
+<ConceptDiagram diagram={swimmingDiagrams.events} />
 
 ### 水面までの距離を割合へ変える
 
@@ -103,6 +109,8 @@ submergence = 1f - hit.distance / submergenceRange;
 この測り方は、球の中心の下に水がある形を想定します。空中に浮かぶ水の箱の側面や底だけへ触れると、割合がすぐ1になる場合があります。水の範囲の形を確認し、通常のプールから試します。
 :::
 
+<ConceptDiagram diagram={swimmingDiagrams.depth} />
+
 ## 抵抗と浮力を加える
 
 ### 動きを少しずつ弱める
@@ -114,6 +122,8 @@ velocity *= 1f - waterDrag * submergence * Time.fixedDeltaTime;
 ```
 
 一回の物理更新が0.02秒、抵抗1、割合1なら、速度は0.98倍になります。割合0.5なら0.99倍です。この処理を入力による加速より先に置きます。先に弱めてから泳ぐ力を足すので、抵抗が強い場所でも入力に反応できます。
+
+<ConceptDiagram diagram={swimmingDiagrams.drag} />
 
 ### 重力を打ち消して浮かせる
 
@@ -129,6 +139,8 @@ velocity += gravity * ((1f - buoyancy * submergence) * Time.fixedDeltaTime);
 
 浮力を0、1、1.5へ順に変え、同じ位置から水へ落とします。沈む、深い所で沈まなくなる、水面へ戻るという違いを確認します。Water Drag を10へ変えたら、動き始めと止まり方も比べます。
 
+<ConceptDiagram diagram={swimmingDiagrams.buoyancy} />
+
 ## 上下へ泳ぐ
 
 ### 浅い場所と泳げる場所を分ける
@@ -138,6 +150,10 @@ velocity += gravity * ((1f - buoyancy * submergence) * Time.fixedDeltaTime);
 状態を調べる順番は、登る、泳ぐ、床の接触、接地補正、急な面です。泳いでいるなら床の接触数を0にし、面の向きを上へ戻します。水中で底に近づいても、接地補正によって底へ引き戻されなくなります。浅い水では、引き続き接地補正を使えます。
 
 水中の最高速と加速度は、それぞれ5を使います。浅瀬で突然切り替えず、`Mathf.Min(1f, submergence / swimThreshold)` で混ぜる割合を決めます。割合0なら今までの地上または空中の加速度、割合1なら泳ぐ加速度です。途中の値は `Mathf.LerpUnclamped` で両者の間を取ります。浅くなるほど、地上の操作へ滑らかに戻ります。
+
+<ConceptDiagram diagram={swimmingDiagrams.threshold} />
+
+<ConceptDiagram diagram={swimmingDiagrams.blend} />
 
 ### 泳いで浮かぶ操作を追加する
 
@@ -162,6 +178,8 @@ playerInput = Vector3.ClampMagnitude(
 
 浅瀬のジャンプでは、飛び出す速さへ `Mathf.Max(0f, 1f - submergence / swimThreshold)` を掛けます。泳ぐ境界へ近づくほど、ジャンプが弱くなります。この倍率は、すでに上へ動いている速さを差し引く前に掛けます。同じ順番にすることで、上昇中の足し過ぎも防げます。
 
+<ConceptDiagram diagram={swimmingDiagrams.jump} />
+
 ## 動く水と浮かぶ箱を作る
 
 ### 水の動きへ付いていく
@@ -173,6 +191,8 @@ playerInput = Vector3.ClampMagnitude(
 泳いでいる間は、通常の衝突から接続先を置き換える処理を休みます。水中で壁へ触れたときも、水への接続を保つためです。浅瀬では水の Rigidbody へ接続しません。入力を離して、水の移動についていく様子を確かめてください。
 
 ここで表す水の流れは、水の範囲全体の移動です。止まったプールの内部だけを循環する川の流れを作るには、別の流れの表し方が必要です。今回の完成版は原文と同じ範囲で、水の箱全体の移動を扱います。
+
+<ConceptDiagram diagram={swimmingDiagrams.waterConnection} />
 
 ### 箱の一か所を押し上げる
 
@@ -186,17 +206,23 @@ Yのずれを0.1ほどにしてみます。その点が上へ向く姿勢へ戻�
 
 小さい箱にカメラが何度も近づく場合は、User Layer 12 を `SeeThrough` にします。箱をそのレイヤーへ変え、カメラの Obstruction Mask からだけ外します。球の Probe Mask には残すので、箱の上へ乗れます。視界を遮っても追い越してよい、小さい物へ使います。
 
+<ConceptDiagram diagram={swimmingDiagrams.point} />
+
 ## 大きい箱を四点で支える
 
 大きい板を中央の一点で浮かせると、端を押したときに大きく傾きます。端を四本の指で支えるように、浮力を四か所へ分けます。箱を複製し、`FloatingBody` を外して `StableFloatingBody` を付けます。Buoyancy Offsets の四つの点は、箱の四隅に寄せて設定します。
 
 各点で別々に沈んだ割合を求め、その場所へ浮力を加えます。合計の力を四倍にしないよう、浮力と抵抗の係数を点の数で割ります。完成版は、箱から見た座標 (±0.4, 0, ±0.4) の四点です。Transform の Scale を変えると、これらの点の間隔も変わります。
 
+<ConceptDiagram diagram={swimmingDiagrams.fourPoints} />
+
 ![プールに浮かぶ大小の箱を映した画面。大きい箱は四つの浮力の点を使い、水面で姿勢を保ちます。](../../../../assets/unity/movement/09-swimming/floating.png)
 
 大きい箱を岸へ斜めに押し出します。水面より高く上がった点からの線が水へ届かないと、その点を完全に沈んだ扱いにしてしまう場合があります。これを防ぐ設定が **Safe Floating** です。有効にすると、線が当たらなかった点の周囲0.01の範囲に水があるか、`Physics.CheckSphere` で追加確認します。
 
 水がある点だけを割合1にします。追加の確認に時間が掛かるため、原文と同じく初期値は無効です。大きい箱や、岸へ押し上げられる箱では有効にしてください。点を増やした後も浮力の合計が同じになることと、水の外の角が浮き続けないことを確かめます。
+
+<ConceptDiagram diagram={swimmingDiagrams.safe} />
 
 ## 完成版を確かめる
 
@@ -212,11 +238,25 @@ Yのずれを0.1ほどにしてみます。その点が上へ向く姿勢へ戻�
 
 <Code code={swimInputCode} lang="csharp" title="Assets/Movement/09-swimming/Scripts/SwimInput.cs" />
 
+<ConceptDiagram diagram={swimmingDiagrams.input} />
+
+<ConceptDiagram diagram={swimmingDiagrams.controls} />
+
 <Code code={sphereCode} lang="csharp" title="Assets/Movement/09-swimming/Scripts/SwimmingSphere.cs" />
+
+<ConceptDiagram diagram={swimmingDiagrams.physics} />
+
+<ConceptDiagram diagram={swimmingDiagrams.waterProbe} />
+
+<ConceptDiagram diagram={swimmingDiagrams.priorities} />
 
 <Code code={floatingCode} lang="csharp" title="Assets/Movement/09-swimming/Scripts/FloatingBody.cs" />
 
+<ConceptDiagram diagram={swimmingDiagrams.bodyUpdate} />
+
 <Code code={stableCode} lang="csharp" title="Assets/Movement/09-swimming/Scripts/StableFloatingBody.cs" />
+
+<ConceptDiagram diagram={swimmingDiagrams.pointLoop} />
 
 ## 確認してみよう（課題）
 

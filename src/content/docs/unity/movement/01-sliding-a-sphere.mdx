@@ -26,6 +26,8 @@ references:
 ---
 import { Code } from '@astrojs/starlight/components';
 import { Quiz, Summary } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { slidingDiagrams } from '../../../../viz/unity/ratio-14-sliding';
 import movementInputCode from '../../../../../unity/Assets/Movement/01-sliding-a-sphere/Scripts/MovementInput.cs?raw';
 import slidingSphereCode from '../../../../../unity/Assets/Movement/01-sliding-a-sphere/Scripts/SlidingSphere.cs?raw';
 
@@ -107,6 +109,8 @@ transform.localPosition += desiredVelocity * Time.deltaTime;
 
 右と上を同時に押すと、未調整の入力は (1, 1) です。この矢印は (1, 0) より長いので、そのまま使うと斜めだけ速くなります。`Vector2.ClampMagnitude(input, 1f)` で、長さが 1 を超えた分だけ縮めます。半分倒したスティックの値はそのまま残せます。
 
+<ConceptDiagram diagram={slidingDiagrams.clamp} />
+
 **問い**　入力が (0.3, 0) の場合も長さ 1 にそろえると、ゆっくり歩けるでしょうか。毎回長さを 1 にする `normalized` と、上限だけを決める `ClampMagnitude` の違いを説明してみてください。
 
 ### 少しずつ速くする
@@ -148,6 +152,8 @@ if (position.x > allowedArea.xMax)
 ```
 
 マイナスを掛けると向きが逆になります。`bounciness` を 0 にすると端で停止し、0.5 なら半分の速さで跳ね返ります。横の端に当たったときは X だけを変えるので、端に沿って進む Z の動きは続きます。四つの端について同じ処理を書いたものが完成版です。
+
+<ConceptDiagram diagram={slidingDiagrams.bounce} />
 
 ![再生中の球に通った道が残り、床の端へ近付いても球全体が床の内側に収まります。](../../../../assets/unity/movement/01-sliding-a-sphere/play.png)
 

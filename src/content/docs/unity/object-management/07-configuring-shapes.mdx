@@ -27,6 +27,8 @@ references:
 ---
 import { Code } from '@astrojs/starlight/components';
 import { Quiz, Summary } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { earlyObjectDiagrams } from '../../../../viz/unity/ratio-12-objects-early';
 import floatRangeCode from '../../../../../unity/Assets/ObjectManagement/07-configuring-shapes/Scripts/FloatRange.cs?raw';
 import floatRangeSliderAttributeCode from '../../../../../unity/Assets/ObjectManagement/07-configuring-shapes/Scripts/FloatRangeSliderAttribute.cs?raw';
 import colorRangeHSVCode from '../../../../../unity/Assets/ObjectManagement/07-configuring-shapes/Scripts/ColorRangeHSV.cs?raw';
@@ -63,6 +65,8 @@ public void GameUpdate(float deltaTime)
 
 `Game` は `FixedUpdate` の先頭ですべての形を更新したあと、生成と回収を進めます。
 
+<ConceptDiagram diagram={earlyObjectDiagrams.centralUpdate} />
+
 ### 4 版の保存形式へ広げる
 
 形が動くようになると、回転速度と移動速度も保存しなければ、読み込み後に動きが止まったり使い回した前の速度が残ったりします。保存形式を 4 版へ上げ、色の後ろに `AngularVelocity` と `Velocity` を書き出します。
@@ -73,9 +77,13 @@ public void GameUpdate(float deltaTime)
 
 3 版以前の古い保存を読むときは、回転速度と移動速度に `Vector3.zero` を入れます。これにより前の回までに保存したファイルもそのまま読み込めます。
 
+<ConceptDiagram diagram={earlyObjectDiagrams.velocityVersion} />
+
 ## ゾーンごとに動きと色を設定する
 
 形の初期設定（位置・回転・大きさ・色・回転速度・移動速度）を `Game` から `SpawnZone` の `ConfigureSpawn` へ移します。`GameLevel` は `SpawnPoint` の代わりに `ConfigureSpawn` を中継します。
+
+<ConceptDiagram diagram={earlyObjectDiagrams.spawnDispatch} />
 
 これにより、各ゾーンが自分の向きや設定に合わせて形を仕立てられるようになります。設定項目は構造体 `SpawnConfiguration`（生成設定）へまとめます。
 
@@ -103,15 +111,21 @@ switch (spawnConfig.movementDirection)
 
 `Outward` では、ゾーンが別の物の子になっている場合もあるため、ワールド座標の `transform.position` を引いて中心から外へ向く矢印を作ります。
 
+<ConceptDiagram diagram={earlyObjectDiagrams.directions} />
+
 ![左のゾーンから青い形が上へ昇り、中央から暖色の形が外へ広がり、右から緑の形が斜め前へ進んでいます。](../../../../assets/unity/object-management/07-configuring-shapes/movement-zones.png)
 
 ### 複合ゾーンで子の設定を上書きする
 
 `CompositeSpawnZone` にも `SpawnConfiguration` があります。通常は選ばれた子ゾーンの `ConfigureSpawn` を呼びますが、`Override Config` をオンにすると、位置だけ子ゾーンから借りて、動きや色は親の複合ゾーンの設定でそろえられます。
 
+<ConceptDiagram diagram={earlyObjectDiagrams.childConfig} />
+
 1. `CompositeSpawnZone` に三つの子ゾーンを並べ、**Sequential** と **Override Config** をオンにします。
 2. 親の `Spawn Config` で Movement Direction を **Upward**、Color の Hue を 0.04〜0.14（オレンジ系）に設定します。
 3. 再生すると、三つの場所からすべて同じ暖色の上昇する形が出てきます。
+
+<ConceptDiagram diagram={earlyObjectDiagrams.overrideConfig} />
 
 ![三つの子ゾーンすべてから、親の複合ゾーンの設定でそろえたオレンジ系の形が上向きに並んでいます。](../../../../assets/unity/object-management/07-configuring-shapes/override-config.png)
 
@@ -123,6 +137,8 @@ switch (spawnConfig.movementDirection)
 
 描画では `EditorGUI.BeginProperty` と `EditorGUI.EndProperty` で挟み、`EditorGUI.PrefixLabel` で左側のラベル幅を引いた残りを半分ずつ Min と Max に配ります。途中で変えた `indentLevel` と `labelWidth` は最後に元の値へ戻します。
 
+<ConceptDiagram diagram={earlyObjectDiagrams.editorFlow} />
+
 ### 色用の最小・最大スライダーを作る
 
 色相・彩度・明度は必ず 0〜1 の間に収まります。Unity 標準の `[Range(0f, 1f)]` は単一の小数にしか使えないため、`PropertyAttribute` を継承した独自の属性 `FloatRangeSliderAttribute` を作ります。
@@ -133,6 +149,8 @@ public FloatRange hue, saturation, value;
 ```
 
 さらに `[CustomPropertyDrawer(typeof(FloatRangeSliderAttribute))]` を付けた `FloatRangeSliderDrawer` を作ります。左と右に数値入力欄を置き、中央に `EditorGUI.MinMaxSlider` を描きます。スライダーは二つの値を書き換えるため、`ref minValue, ref maxValue` と参照渡しにします。手入力で上限・下限をはみ出さないよう、最後にも範囲内へ収めます。
+
+<ConceptDiagram diagram={earlyObjectDiagrams.sliderFlow} />
 
 ![Sphere Spawn Zone の Inspector で、Speed・Angular Speed・Scale が1行に並び、Color の Hue・Saturation・Value が数値欄付きの最小・最大スライダーで表示されています。](../../../../assets/unity/object-management/07-configuring-shapes/spawn-config.png)
 
@@ -148,25 +166,53 @@ public FloatRange hue, saturation, value;
 
 <Code code={floatRangeCode} lang="csharp" title="Assets/ObjectManagement/07-configuring-shapes/Scripts/FloatRange.cs" />
 
+<ConceptDiagram diagram={earlyObjectDiagrams.floatRange} />
+
 <Code code={floatRangeSliderAttributeCode} lang="csharp" title="Assets/ObjectManagement/07-configuring-shapes/Scripts/FloatRangeSliderAttribute.cs" />
+
+<ConceptDiagram diagram={earlyObjectDiagrams.attribute07} />
 
 <Code code={colorRangeHSVCode} lang="csharp" title="Assets/ObjectManagement/07-configuring-shapes/Scripts/ColorRangeHSV.cs" />
 
+<ConceptDiagram diagram={earlyObjectDiagrams.hsv} />
+
 <Code code={shapeCode} lang="csharp" title="Assets/ObjectManagement/07-configuring-shapes/Scripts/Shape.cs" />
+
+<ConceptDiagram diagram={earlyObjectDiagrams.shapeSave4} />
+
+<ConceptDiagram diagram={earlyObjectDiagrams.rotateTranslate} />
 
 <Code code={shapeFactoryCode} lang="csharp" title="Assets/ObjectManagement/07-configuring-shapes/Scripts/ShapeFactory.cs" />
 
+<ConceptDiagram diagram={earlyObjectDiagrams.factory07} />
+
 <Code code={spawnZoneCode} lang="csharp" title="Assets/ObjectManagement/07-configuring-shapes/Scripts/SpawnZone.cs" />
+
+<ConceptDiagram diagram={earlyObjectDiagrams.outward} />
+
+<ConceptDiagram diagram={earlyObjectDiagrams.ranges} />
 
 <Code code={sphereSpawnZoneCode} lang="csharp" title="Assets/ObjectManagement/07-configuring-shapes/Scripts/SphereSpawnZone.cs" />
 
+<ConceptDiagram diagram={earlyObjectDiagrams.sphere07} />
+
 <Code code={cubeSpawnZoneCode} lang="csharp" title="Assets/ObjectManagement/07-configuring-shapes/Scripts/CubeSpawnZone.cs" />
+
+<ConceptDiagram diagram={earlyObjectDiagrams.cube07} />
 
 <Code code={compositeSpawnZoneCode} lang="csharp" title="Assets/ObjectManagement/07-configuring-shapes/Scripts/CompositeSpawnZone.cs" />
 
+<ConceptDiagram diagram={earlyObjectDiagrams.nextIndex07} />
+
 <Code code={gameLevelCode} lang="csharp" title="Assets/ObjectManagement/07-configuring-shapes/Scripts/GameLevel.cs" />
 
+<ConceptDiagram diagram={earlyObjectDiagrams.sphereCube} />
+
 <Code code={gameCode} lang="csharp" title="Assets/ObjectManagement/07-configuring-shapes/Scripts/Game.cs" />
+
+<ConceptDiagram diagram={earlyObjectDiagrams.load07} />
+
+<ConceptDiagram diagram={earlyObjectDiagrams.gameInput} />
 
 <Code code={floatRangeDrawerCode} lang="csharp" title="Assets/ObjectManagement/07-configuring-shapes/Editor/FloatRangeDrawer.cs" />
 

@@ -31,6 +31,8 @@ references:
 
 import { Code } from '@astrojs/starlight/components';
 import { Quiz, Summary } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { complexGravityDiagrams } from '../../../../viz/unity/ratio-12-movement';
 import registryCode from '../../../../../unity/Assets/Movement/06-complex-gravity/Scripts/ComplexGravity.cs?raw';
 import sourceCode from '../../../../../unity/Assets/Movement/06-complex-gravity/Scripts/GravitySource.cs?raw';
 import planeCode from '../../../../../unity/Assets/Movement/06-complex-gravity/Scripts/GravityPlane.cs?raw';
@@ -68,9 +70,15 @@ import bodyCode from '../../../../../unity/Assets/Movement/06-complex-gravity/Sc
 
 `Debug.Assert` は、条件が成り立たないときに、開発中の Console へ知らせる命令です。同じ源を二重に登録すると強さまで二倍になるため、登録の重複を確認します。リストから外すときにも、登録されているか確認します。C# の例外処理とは別の、開発時の間違いを見つける目印です。
 
+<ConceptDiagram diagram={complexGravityDiagrams.registry} />
+
 <Code code={sourceCode} lang="csharp" title="Assets/Movement/06-complex-gravity/Scripts/GravitySource.cs" />
 
+<ConceptDiagram diagram={complexGravityDiagrams.dispatch} />
+
 <Code code={registryCode} lang="csharp" title="Assets/Movement/06-complex-gravity/Scripts/ComplexGravity.cs" />
+
+<ConceptDiagram diagram={complexGravityDiagrams.sum} />
 
 基本の GravitySource は、確認後に無効にしてください。これから追加する源と両方が有効だと、標準の下向きの重力も足されます。各形を覚える間は、一種類ずつ有効にして動きを確かめます。
 
@@ -88,6 +96,8 @@ Cube を Position (0, -0.5, 0)、Scale (20, 1, 20) にして床にします。�
 
 平面より上で、Range 以内なら、強さへ `1f - distance / range` を掛けます。Range が4なら、高さ0で元の強さ、高さ2で半分、高さ4で0です。平面より下では、元の強さのままです。球を高さ2から落とし、近づくほど強く引かれる動きを観察します。
 
+<ConceptDiagram diagram={complexGravityDiagrams.plane} />
+
 ### 線で範囲を見えるようにする
 
 Gizmos は、Scene ビューへ確認用の線や図形を描く仕組みです。`OnDrawGizmos` に描く処理を書くと、Play の前にも範囲を見られます。Scene ビューの Gizmos をオンにしてください。黄色が基準の平面、水色が上側の届く限界です。
@@ -98,6 +108,8 @@ Gizmos は、Scene ビューへ確認用の線や図形を描く仕組みです�
 
 <Code code={planeCode} lang="csharp" title="Assets/Movement/06-complex-gravity/Scripts/GravityPlane.cs" />
 
+<ConceptDiagram diagram={complexGravityDiagrams.ceiling} />
+
 ## 重力が変わったらゆっくり見上げる
 
 上下が切り替わると、前回のカメラは一瞬で裏返ります。カメラの上を合わせる速さに上限を付けましょう。Up Alignment Speed は1秒で回せる角度です。初期値の360なら、180度の反転に約0.5秒かかります。
@@ -107,6 +119,8 @@ Gizmos は、Scene ビューへ確認用の線や図形を描く仕組みです�
 今回回してよい角度より差が小さければ、目的の回転を使います。大きければ、許される分だけ `Quaternion.SlerpUnclamped` で近づけます。これは、向きを円弧に沿ってつなぐ計算です。回す角度を全体の角度で割った割合を使うので、一度に回しすぎずに済みます。
 
 天井へ移る動きを、Up Alignment Speed の90と360で比べます。球が新しい重力へ動き始めたあと、カメラの上が追いつくまでの時間に注目してください。180度ちょうどの反転では、回る道筋を一つに決められません。選ばれた向きへ回る動作を確認します。
+
+<ConceptDiagram diagram={complexGravityDiagrams.camera} />
 
 ## 球の内側と外側を分ける
 
@@ -122,6 +136,8 @@ Outer Radius は、元の強さで引く範囲の外端です。Outer Falloff Ra
 
 中心へ向かう矢印は、源の位置から調べる位置を引いて求めます。距離で割って長さをそろえ、Gravity を掛けます。弱まる範囲では、さらに残す割合を掛けます。外側の距離を確認してから、内側の弱まりを調べる順番にします。
 
+<ConceptDiagram diagram={complexGravityDiagrams.radii} />
+
 ### 中心の周りに重力のない空間を作る
 
 内側にも二つの半径を持たせます。Inner Falloff Radius より内側は0です。そこから Inner Radius へ向かって、0から元の強さまで増やします。内側の二つを1と3にした場合、中心から2の位置では半分の強さです。
@@ -133,6 +149,10 @@ Gravity を負にすると、中心から外へ押します。中に空洞のあ
 惑星をもう一つ複製して中心を離し、それぞれに重力の源を置きます。源同士が届く場所では、二つの矢印が足されます。まず一方だけを有効にして歩き、もう一方も有効にしてジャンプを試します。両方に強く引かれる範囲を広くすると、長く周回する動きになる場合があります。
 
 <Code code={gravitySphereCode} lang="csharp" title="Assets/Movement/06-complex-gravity/Scripts/GravitySphereSource.cs" />
+
+<ConceptDiagram diagram={complexGravityDiagrams.sphere} />
+
+<ConceptDiagram diagram={complexGravityDiagrams.radiiValidation} />
 
 ## 箱の面と角へ引く
 
@@ -146,6 +166,8 @@ Gravity を負にすると、中心から外へ押します。中に空洞のあ
 
 箱を回転できるように、まず調べる位置から箱の位置を引きます。次に `InverseTransformDirection` で、箱の向きから見た座標へ回します。この命令は大きさを変えません。計算後の重力は `TransformDirection` で、シーン全体の向きへ戻します。
 
+<ConceptDiagram diagram={complexGravityDiagrams.boxSpace} />
+
 ### 外側では、いちばん近い所へ引く
 
 X・Y・Zそれぞれで、位置が面を越えているか調べます。越えた成分には、面まで戻る差を入れます。たとえば境界がX=3、位置がX=4なら、X成分は-1です。越えていない成分は0のままにします。
@@ -155,6 +177,8 @@ X・Y・Zそれぞれで、位置が面を越えているか調べます。越�
 Outer Distance までは元の強さにし、Outer Falloff Distance までで0へ弱めます。六つの平面の力を足す方法と違い、一つの矢印へ同じ強さを掛けます。箱の角でも、三方向の強さが足されて過大になりません。
 
 Scene ビューの外側の線は、丸みを帯びた範囲の目安です。角の目印には、距離へ0.5773502692を掛けた線も使います。これは三方向へ同じ量ずつ離れた角が、指定した距離になる割合です。平らな線の間にも、実際には滑らかにつながる範囲があります。
+
+<ConceptDiagram diagram={complexGravityDiagrams.boxOutside} />
 
 ### 内側では、近い面を一つ選ぶ
 
@@ -167,6 +191,10 @@ Inner Distance までは元の強さです。そこから Inner Falloff Distance
 箱の外側を速く走ると、面の端から少し飛び出すことがあります。見た目とコライダーより Boundary Distance を少し小さくすると、端へ届く前から重力が曲がります。重力の届く外側の距離は、実際の角まで含むように設定します。まず速度3で、面・辺・角を順に試しましょう。
 
 <Code code={boxCode} lang="csharp" title="Assets/Movement/06-complex-gravity/Scripts/GravityBox.cs" />
+
+<ConceptDiagram diagram={complexGravityDiagrams.boxInside} />
+
+<ConceptDiagram diagram={complexGravityDiagrams.boxFalloff} />
 
 ### 三種類を同じシーンで使う
 
@@ -193,6 +221,8 @@ Inner Distance までは元の強さです。そこから Inner Falloff Distance
 操作しない Cube にも、この回では `ComplexGravityRigidbody` を使います。第5回の CustomGravityRigidbody から入れ替えると、登録された源の重力を受けられます。重力の源の有効・無効を切り替える実験では、Float To Sleep をオフにして確かめます。
 
 <Code code={bodyCode} lang="csharp" title="Assets/Movement/06-complex-gravity/Scripts/ComplexGravityRigidbody.cs" />
+
+<ConceptDiagram diagram={complexGravityDiagrams.body} />
 
 ## 確認してみよう（課題）
 

@@ -33,6 +33,8 @@ references:
 ---
 import { Steps } from '@astrojs/starlight/components';
 import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { clockDiagrams } from '../../../../viz/unity/ratio-13-clock';
 
 :::note[出典とライセンス]
 このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Game Objects and Scripts](https://catlikecoding.com/unity/tutorials/basics/game-objects-and-scripts/)」を日本語に翻案し、Unity 6 向けに更新したものです。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点: 日本語への翻案、Unity 6 対応、学習目標・確認問題の追加、構成の調整。このページも CC BY-NC-SA 4.0 で提供します。
@@ -93,6 +95,8 @@ import { Quiz, Summary, Viz } from '../../../../components';
 
 円柱は初期状態で高さが 2 です。Y の拡大率を 0.2 にすると、厚さは 0.4 になります。
 
+<ConceptDiagram diagram={clockDiagrams.face} />
+
 ### 12 個の目盛り
 
 <Steps>
@@ -142,6 +146,8 @@ Position の Z は全部 `-0.25` のままです。目盛りは、時計の中�
 ![Hierarchy で Clock を開き、Face、12 個の目盛り、3 つの Arm Pivot とその子の針が並ぶことを確かめます。](../../../../assets/unity/basics/01-game-objects-and-scripts/clock-hierarchy.png)
 
 腕ごとに Z を少しずつ手前へずらしているのは、針同士が重なってちらつくのを避けるためです。
+
+<ConceptDiagram diagram={clockDiagrams.pivot} />
 
 ```text
 Clock
@@ -242,6 +248,8 @@ public class Clock : MonoBehaviour
 
 プレイボタンを押すと、カメラに映る絵が Game ビューに出ます。時計の時針が 1 時の位置に動きます。`localRotation` は「親に対する回転」です。`Clock` ごと動かしても、時計の形は崩れません。
 
+<ConceptDiagram diagram={clockDiagrams.awake} />
+
 ## 現在時刻で針を動かす
 
 現在時刻は `System.DateTime.Now` で取れます。まずは `Debug.Log` でコンソールに出してみましょう。
@@ -295,6 +303,8 @@ public class Clock : MonoBehaviour
 
 `time` に `DateTime.Now` を 1 回だけ入れて、3 本の針で使っています。`DateTime.Now` を 3 回呼ぶと、呼ぶたびに値が違うかもしれないからです。`const` は変更できない定数、`f` は `float` を表す接尾辞です。
 
+<ConceptDiagram diagram={clockDiagrams.sample} />
+
 ### Update で毎フレーム動かす
 
 `Awake` は 1 回しか呼ばれないので、針が止まっています。ゲームは画面を何度も描き直して動きを見せます。この 1 回分をフレーム（frame）と呼びます。
@@ -311,6 +321,8 @@ void Update()
 ```
 
 まだ秒針は「1 秒ごと」にぱちんぱちんと動きます。`time.Second` は整数なので、たとえば 10.5 秒でも 10 秒の位置を指します。分針や時針も、1 分・1 時間ごとに動きます。
+
+<ConceptDiagram diagram={clockDiagrams.frames} />
 
 ### なめらかに回す
 
@@ -345,6 +357,8 @@ public class Clock : MonoBehaviour
 ```
 
 プレイすると、今の時刻を指して、秒針がなめらかに回る時計が動きます。
+
+<ConceptDiagram diagram={clockDiagrams.smooth} />
 
 ![時計を正面から見た Scene ビューで、灰色の目盛り、黒い時針と分針、赤い秒針の重なりを確かめます。](../../../../assets/unity/basics/01-game-objects-and-scripts/clock-scene.png)
 

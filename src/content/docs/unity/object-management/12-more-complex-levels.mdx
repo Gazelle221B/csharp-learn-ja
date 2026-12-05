@@ -25,6 +25,8 @@ references:
   - title: "Unity: PrefabUtility.IsPartOfPrefabAsset"
     url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/PrefabUtility.IsPartOfPrefabAsset.html
 ---
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { levelDiagrams } from '../../../../viz/unity/ratio-12-lifecycle-levels';
 import { Code } from '@astrojs/starlight/components';
 import { Quiz, Summary } from '../../../../components';
 import GameLevelObjectCode from '../../../../../unity/Assets/ObjectManagement/12-more-complex-levels/Scripts/GameLevelObject.cs?raw';
@@ -50,11 +52,15 @@ import RegisterLevelObjectMenuItemCode from '../../../../../unity/Assets/ObjectM
 
 これまでは Game のスライダーや入力で形を出しました。今回は各ゾーンでも **Spawn Speed** を設定します。たとえば毎秒 2 回なら、0.5 秒ずつで 1 回分がたまります。毎回の更新で増えた分を足し、1 回分たまるたびに形を出して 1 を引きます。一度の更新で 2 回分たまれば 2 回出します。
 
+<ConceptDiagram diagram={levelDiagrams.spawnTwo} />
+
 第11回のレベルを複製し、この回の部品へ差し替えます。Game のレベル名を合わせ、**File → Build Profiles → Scene List** に共通シーンと使うレベルを登録します。レベル側の **Level Objects** に生成ゾーンを登録します。**Spawn Speed** を 2 にして再生し、入力を押さなくても形が出ることを見ます。**C** またはゲームパッドの下ボタンで出す操作も使えます。
 
 ![生成ゾーンの Inspector で、自動で形を出す速さを Spawn Speed の欄から設定しています。](../../../../assets/unity/object-management/12-more-complex-levels/automatic-spawn.png)
 
 進み具合 `SpawnProgress` が 0.8 のところで保存したら、読み込み後も 0.8 から始めます。7 版の単体ゾーンは、従来の位置・回転・大きさのあとに、進み具合を記録します。複合ゾーンは進み具合と、次に使うゾーンの番号を保存します。6 版以前の進み具合は 0 から始め、単体ゾーンの位置などと複合ゾーンの順番はこれまでどおりに読みます。
+
+<ConceptDiagram diagram={levelDiagrams.progressSave} />
 
 ## 入った形を回収する
 
@@ -68,6 +74,8 @@ import RegisterLevelObjectMenuItemCode from '../../../../../unity/Assets/ObjectM
 
 複合シェイプには、`Shape` と同じ GameObject に Collider を一つ置きます。たとえば複合カプセルは子の Collider を外し、根元に半径 0.9 の Sphere Collider を置きます。複合キューブなら半径 0.8 が目安です。見た目の細部までぴったり合わせなくても、ゾーンへの出入りを調べられます。
 
+<ConceptDiagram diagram={levelDiagrams.colliderOwner} />
+
 ## 出た形を回収する
 
 生存ゾーン（life zone）は、内側から外へ出た形を回収します。`LifeZone` は `OnTriggerExit` で境界から出た知らせを受け取ります。一度も中へ入っていない形には、出たという通知も来ません。
@@ -78,6 +86,8 @@ import RegisterLevelObjectMenuItemCode from '../../../../../unity/Assets/ObjectM
 
 次に、範囲の外にも生成ゾーンを置きます。外に生まれた形は、生存ゾーンへ一度入ってから出たときに回収されます。
 
+<ConceptDiagram diagram={levelDiagrams.outsideLife} />
+
 編集画面では、回収ゾーンの境界をマゼンタ、生存ゾーンを黄色の線で描きます。球の Collider は、横だけを 2 倍にしても楕円にはなりません。一番大きい拡大率で球全体が広がります。Gizmos の球にも同じ拡大率を使うと、線と実際の境界のずれを防げます。
 
 ## 反応する形をレイヤーで選ぶ
@@ -86,7 +96,11 @@ import RegisterLevelObjectMenuItemCode from '../../../../../unity/Assets/ObjectM
 
 Inspector 上部の **Layer → Add Layer** から A と B を作ります。片方の生成ゾーンを A、もう片方を B、回収ゾーンを A にします。[Movement 第3回](../../movement/03-surface-contact/#調べる物を選ぶ) と同じ **Edit → Project Settings → Physics → Layer Collision Matrix** で、A と B の交点をオフにします。これは、二つのグループの組み合わせごとに物理の通知を通すか決める表です。
 
+<ConceptDiagram diagram={levelDiagrams.layerRoutes} />
+
 7 版には、形ごとのレイヤー番号も記録します。読み込み後も同じゾーンに反応するためです。6 版以前を読むときは、工場から借りた形をプレハブのレイヤーに戻してから使います。
+
+<ConceptDiagram diagram={levelDiagrams.layerVersion} />
 
 **問い**　回収ゾーンを Default に置き、そのレイヤーが A と B の双方に反応する設定なら、どの形が回収されるでしょうか。札を付ける処理と、表のチェックを別々にたどってください。
 
@@ -94,7 +108,11 @@ Inspector 上部の **Layer → Add Layer** から A と B を作ります。片
 
 前回までの形と同じように、回転する仕掛けや生成ゾーンもまとめて更新できます。それらの共通の入り口を `GameLevelObject` に持たせ、`GameLevel` が一覧を前からたどります。先に今いる形を更新し、その後でレベルを更新します。自動生成された形が動くのは次の更新からです。
 
+<ConceptDiagram diagram={levelDiagrams.updateNext} />
+
 古いシーンでは登録欄の名前が `persistentObjects` でした。名前を変えても登録済みの一覧を読み取るため、`FormerlySerializedAs` に前の名前を書きます。同じ名前の欄に Unity が以前の値を入れ直す手掛かりです。この回の名前空間のコンポーネントに付け替える場合は、一覧の参照を Inspector で確認します。
+
+<ConceptDiagram diagram={levelDiagrams.oldField} />
 
 仕掛けを追加したら Hierarchy で選び、**GameObject → Object Management 12 → Register Level Object** を使います。一覧の末尾に登録され、複数選択にも使えます。シーン内の仕掛けを選びます。Project に置いたプレハブは、どのレベルの仕掛けか決まっていないので登録できません。
 
@@ -116,27 +134,69 @@ Inspector 上部の **Layer → Add Layer** から A と B を作ります。片
 
 <Code code={GameLevelObjectCode} lang="csharp" title="Assets/ObjectManagement/12-more-complex-levels/Scripts/GameLevelObject.cs" />
 
+<ConceptDiagram diagram={levelDiagrams.dispatch} />
+
 <Code code={RotatingObjectCode} lang="csharp" title="Assets/ObjectManagement/12-more-complex-levels/Scripts/RotatingObject.cs" />
+
+<ConceptDiagram diagram={levelDiagrams.rotationChild} />
 
 <Code code={SpawnZoneCode} lang="csharp" title="Assets/ObjectManagement/12-more-complex-levels/Scripts/SpawnZone.cs" />
 
+<ConceptDiagram diagram={levelDiagrams.spawnSaveOrder} />
+
+<ConceptDiagram diagram={levelDiagrams.spawnValidate} />
+
+<ConceptDiagram diagram={levelDiagrams.spawnLayerAssign} />
+
 <Code code={CompositeSpawnZoneCode} lang="csharp" title="Assets/ObjectManagement/12-more-complex-levels/Scripts/CompositeSpawnZone.cs" />
+
+<ConceptDiagram diagram={levelDiagrams.compositeConfig} />
+
+<ConceptDiagram diagram={levelDiagrams.sequentialNext} />
+
+<ConceptDiagram diagram={levelDiagrams.compositeState} />
 
 <Code code={KillZoneCode} lang="csharp" title="Assets/ObjectManagement/12-more-complex-levels/Scripts/KillZone.cs" />
 
+<ConceptDiagram diagram={levelDiagrams.killComponent} />
+
+<ConceptDiagram diagram={levelDiagrams.boxGizmo} />
+
 <Code code={LifeZoneCode} lang="csharp" title="Assets/ObjectManagement/12-more-complex-levels/Scripts/LifeZone.cs" />
+
+<ConceptDiagram diagram={levelDiagrams.lifeComponent} />
+
+<ConceptDiagram diagram={levelDiagrams.lifeSphere} />
 
 <Code code={ShapeCode} lang="csharp" title="Assets/ObjectManagement/12-more-complex-levels/Scripts/Shape.cs" />
 
+<ConceptDiagram diagram={levelDiagrams.shapeLayerSave} />
+
 <Code code={GameCode} lang="csharp" title="Assets/ObjectManagement/12-more-complex-levels/Scripts/Game.cs" />
+
+<ConceptDiagram diagram={levelDiagrams.gameOuterLoop} />
+
+<ConceptDiagram diagram={levelDiagrams.gameSaveFormat} />
 
 <Code code={GameLevelCode} lang="csharp" title="Assets/ObjectManagement/12-more-complex-levels/Scripts/GameLevel.cs" />
 
+<ConceptDiagram diagram={levelDiagrams.levelSave} />
+
+<ConceptDiagram diagram={levelDiagrams.currentLevel} />
+
 <Code code={GameLevelEditorCode} lang="csharp" title="Assets/ObjectManagement/12-more-complex-levels/Scripts/GameLevel.Editor.cs" />
+
+<ConceptDiagram diagram={levelDiagrams.registerAppend} />
+
+<ConceptDiagram diagram={levelDiagrams.removeHoles} />
 
 <Code code={GameLevelInspectorCode} lang="csharp" title="Assets/ObjectManagement/12-more-complex-levels/Editor/GameLevelInspector.cs" />
 
+<ConceptDiagram diagram={levelDiagrams.inspectorFlow} />
+
 <Code code={RegisterLevelObjectMenuItemCode} lang="csharp" title="Assets/ObjectManagement/12-more-complex-levels/Editor/RegisterLevelObjectMenuItem.cs" />
+
+<ConceptDiagram diagram={levelDiagrams.menuTarget} />
 
 ## 確認してみよう（課題）
 

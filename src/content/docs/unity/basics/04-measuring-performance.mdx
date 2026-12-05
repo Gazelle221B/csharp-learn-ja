@@ -34,6 +34,8 @@ references:
 ---
 import { Steps } from '@astrojs/starlight/components';
 import { Quiz, Summary } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { performanceDiagrams } from '../../../../viz/unity/ratio-12-performance-compute';
 
 :::note[出典とライセンス]
 このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Measuring Performance](https://catlikecoding.com/unity/tutorials/basics/measuring-performance/)」を日本語に翻案し、Unity 6 向けに更新したものです。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点: 日本語への翻案、Unity 6 対応、学習目標・確認問題の追加、構成の調整。このページも CC BY-NC-SA 4.0 で提供します。
@@ -57,6 +59,8 @@ import { Quiz, Summary } from '../../../../components';
 この時間内に、スクリプトの処理から絵を描く作業までを終える必要があります。絵を描く作業を**描画**と呼びます。間に合わないフレームがあると、動きがカクつきます。
 
 画面が 1 秒間に表示を更新する回数を、リフレッシュレートと呼びます。60 Hz の画面なら、1 秒間に 60 回更新します。垂直同期（VSync）は、この更新に合わせて絵を切り替える仕組みです。絵が間に合わないと次の更新を待つため、表示が遅れることがあります。
+
+<ConceptDiagram diagram={performanceDiagrams.sync} />
 
 ### 3 つの道具
 
@@ -86,6 +90,8 @@ URP では、**SRP Batcher** が働きます。同じシェーダーを使うオ
 URP では、SRP Batcher が既定で働きます。このシリーズでは、この仕組みで描画の準備を軽くします。ライトの明るさを計算するための描画も、URP はまとめて進められます。ここでの描画のひと区切りをパスと呼びます。
 :::
 
+<ConceptDiagram diagram={performanceDiagrams.batches} />
+
 ### Profiler
 
 `Window > Analysis > Profiler` で開きます。CPU の時間が、フレームごとに棒グラフになります。下の表示を `Hierarchy` にすると、どのメソッドがどれだけ時間を使ったかが分かります。
@@ -103,6 +109,8 @@ URP では、SRP Batcher が既定で働きます。このシリーズでは、�
 :::note[Unity 6 での変更]
 原文の `File > Build Settings` は、Unity 6 では `File > Build Profiles` に変わりました。ビルドの設定は、プラットフォームごとの「Build Profile」で管理します。
 :::
+
+<ConceptDiagram diagram={performanceDiagrams.profiler} />
 
 ## フレームレートを表示する
 
@@ -143,6 +151,8 @@ public class FrameRateCounter : MonoBehaviour
 - `Time.unscaledDeltaTime` は、前のフレームから経過した実時間です。`Time.deltaTime` と違い、`Time.timeScale`（ゲーム内の時間の進み方）の影響を受けません。計測には、こちらを使います。
 - `display.SetText("…{0:0}", 値)` は、文字列の中に値を差し込みます。`{0:0}` は 1 つ目の値を小数なしで出す、という意味です。たとえば、値が 60 なら、`FPS` の次の行に `60` と表示します。
 - 使い終わって不要になった文字列などを、ガベージと呼びます。毎回新しい文字列を作ると、不要な文字列を後で片付ける手間が増えます。`SetText` に数値を渡す書き方は、この文字列の作成を抑えられます。
+
+<ConceptDiagram diagram={performanceDiagrams.instantFps} />
 
 `FrameRateCounter` を `Frame Rate Display` に付けて、`Display` 欄にそのオブジェクトをドラッグします。
 
@@ -221,6 +231,12 @@ public class FrameRateCounter : MonoBehaviour
 - 平均は、フレーム数を経過時間で割った `frames / duration` です。たとえば、2 秒間で 120 フレームなら、`120 / 2` で 60 FPS です。
 - サンプル期間が終わったら、数え直しのために全部を初期値に戻します。最良の初期値は `float.MaxValue` にして、最初のフレームで必ず置き換わるようにします。
 
+<ConceptDiagram diagram={performanceDiagrams.extremes} />
+
+<ConceptDiagram diagram={performanceDiagrams.sample} />
+
+<ConceptDiagram diagram={performanceDiagrams.units} />
+
 メモリの確保とは、データを置く場所を新しく用意することです。エディターでは、テキストの更新時にこの確保が記録される場合があります。開発ビルドでも測り、この表示処理が毎回メモリを確保していないか確かめます。
 
 ## 関数を自動で切り替える
@@ -239,6 +255,8 @@ public static FunctionName GetNextFunctionName(FunctionName name)
 ```
 
 最後の関数なら先頭（0）に戻ります。関数の数は `functions.Length` から得ているので、関数を増やしても直さなくて済みます。
+
+<ConceptDiagram diagram={performanceDiagrams.cycling} />
 
 `Graph` には、切り替えの間隔と経過時間を足します。
 `Min(0f)` は、Inspector で設定する間隔の下限を 0 秒にします。[Unity の MinAttribute](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/MinAttribute.html)
@@ -263,6 +281,8 @@ void Update()
 
 `duration` をゼロにするのではなく、`functionDuration` ぶんを**引く**ところが大事です。引くと、余った時間が次の周期に繰り越されて、切り替わりのタイミングがずれません。
 
+<ConceptDiagram diagram={performanceDiagrams.carry} />
+
 位置を計算する部分は、`UpdateFunction` というメソッドに移します。中身は前回の `Update` と同じです。
 
 ### ランダムに切り替える
@@ -283,6 +303,8 @@ public static FunctionName GetRandomFunctionNameOtherThan(FunctionName name)
 `Random.Range(int, int)` は、2 つ目の値を**含みません**。`Random.Range(1, 5)` は 1 〜 4 の整数を返します。
 :::
 
+<ConceptDiagram diagram={performanceDiagrams.random} />
+
 `Graph` には、切り替え方式の `enum` を足します。
 
 ```csharp title="Assets/Scripts/Graph.cs"
@@ -298,6 +320,8 @@ void PickNextFunction()
         FunctionLibrary.GetRandomFunctionNameOtherThan(function);
 }
 ```
+
+<ConceptDiagram diagram={performanceDiagrams.modes} />
 
 ### 関数ごとの重さを測る
 
@@ -321,6 +345,8 @@ public static Vector3 Morph(
 - `Vector3.LerpUnclamped(a, b, s)` は、`s` が 0 なら `a`、1 なら `b` を返します。`s` が 0.5 なら、`a` と `b` のちょうど中間の位置です。`Lerp` は `s` を 0〜1 に制限します。ここでは `SmoothStep` がその範囲の値を返すので、制限なしの版で十分です。
 - `Mathf.SmoothStep(0, 1, progress)` は、始まりと終わりでゆっくり変わる値を返します。`progress` が 0、0.5、1 なら、戻り値もそれぞれ 0、0.5、1 です。途中の変わり方を調整することで、点の動き始めと止まり際がなめらかになります。
 - `from` と `to` には、呼び出す関数を入れた**デリゲート**を渡します。先に使う関数を選んでおけば、点ごとに配列から選び直す手間を省けます。
+
+<ConceptDiagram diagram={performanceDiagrams.morph} />
 
 ### 切り替え中の状態
 
@@ -375,6 +401,10 @@ void Update()
 
 どちらも、`duration -= …` で余りを繰り越します。
 
+<ConceptDiagram diagram={performanceDiagrams.enterTransition} />
+
+<ConceptDiagram diagram={performanceDiagrams.exitTransition} />
+
 ### 切り替え中の位置を決める
 
 ```csharp title="Assets/Scripts/Graph.cs"
@@ -403,6 +433,8 @@ void UpdateFunctionTransition()
 ```
 
 `progress` は、切り替え中の進み具合（0 から 1）です。切り替え中は 2 つの関数を両方計算するので、`Graph.Update` の時間が増えます。Profiler で、増え方を確かめてください。
+
+<ConceptDiagram diagram={performanceDiagrams.grid} />
 
 ### 完成コード（Graph.cs）
 
@@ -529,6 +561,8 @@ public class Graph : MonoBehaviour
 }
 ```
 
+<ConceptDiagram diagram={performanceDiagrams.awake} />
+
 `FunctionLibrary` には、前回の関数に加えて、`GetNextFunctionName`、`GetRandomFunctionNameOtherThan`、`Morph` が入っています。
 
 :::note
@@ -554,6 +588,8 @@ public class Graph : MonoBehaviour
 環境で値は違いますが、`Graph.Update` の CPU 時間は点の数にほぼ比例して増えます。解像度を 2 倍にすると点は 4 倍で、時間もおよそ 4 倍です。描画側（GPU）が先に限界になる場合は、FPS の落ち方が違います。Profiler で、CPU と GPU のどちらが長いかも調べましょう。
 
 </details>
+
+<ConceptDiagram diagram={performanceDiagrams.countWork} />
 
 ### 課題 2: 切り替えの時間を変える
 
