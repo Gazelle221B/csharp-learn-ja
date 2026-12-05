@@ -1,0 +1,332 @@
+import type { ConceptDiagram } from '../reference/concept-diagram';
+
+export const delegateDiagrams = {
+  namedOperation: {
+    summary: 'Operation 型の op に Math.Max を入れると、op(7, 4) が2つの引数を Math.Max へ渡し、大きい7が呼び出し元へ返ります。',
+    rows: [
+      [{ id: 'op', label: 'op に入れた関数', detail: 'Math.Max' }],
+      [{ id: 'call', label: 'op(7, 4)', detail: '2 つの int を渡す' }],
+      [{ id: 'args', label: 'Math.Max が受け取る', detail: '7 ／ 4', tone: 'value' }],
+      [{ id: 'choose', label: '大きいほうを選ぶ', detail: '7 > 4' }],
+      [{ id: 'return', label: 'op の戻り値', detail: '7', tone: 'success' }],
+    ],
+    edges: [['op', 'call'], ['call', 'args'], ['args', 'choose'], ['choose', 'return']],
+  },
+  replaceSquare: {
+    summary: '同じ square(5) でも、変数が指す関数を差し替えると、5 を2回掛けた25から3回掛けた125へ戻り値が変わります。',
+    rows: [
+      [{ id: 'first', label: '最初の square', detail: 'x を2回掛ける' }, { id: 'later', label: '差し替え後の square', detail: 'x を3回掛ける' }],
+      [{ id: 'call1', label: 'square(5)', detail: 'x = 5', tone: 'value' }, { id: 'call2', label: 'square(5)', detail: 'x = 5', tone: 'value' }],
+      [{ id: 'calc1', label: '関数の中', detail: '5 × 5' }, { id: 'calc2', label: '関数の中', detail: '5 × 5 × 5' }],
+      [{ id: 'return1', label: '戻り値', detail: '25', tone: 'success' }, { id: 'return2', label: '戻り値', detail: '125', tone: 'success' }],
+      [{ id: 'print1', label: '最初の表示', detail: '25' }, { id: 'print2', label: '差し替え後の表示', detail: '125' }],
+    ],
+    edges: [['first', 'call1'], ['later', 'call2'], ['call1', 'calc1'], ['call2', 'calc2'], ['calc1', 'return1'], ['calc2', 'return2'], ['return1', 'print1'], ['return2', 'print2']],
+  },
+  funcAndAction: {
+    summary: 'add は2と3を受け取って5を呼び出し元へ返し、greet は太郎を受け取ってその場であいさつを表示します。',
+    rows: [
+      [{ id: 'add', label: 'add(2, 3)', detail: 'Func<int, int, int>' }, { id: 'greet', label: 'greet("太郎")', detail: 'Action<string>' }],
+      [{ id: 'args', label: '受け取る値', detail: 'a = 2 ／ b = 3' }, { id: 'name', label: '受け取る値', detail: 'name = 太郎' }],
+      [{ id: 'sum', label: '足す', detail: '2 + 3 → 5', tone: 'value' }, { id: 'hello', label: '関数の中で表示', detail: 'こんにちは、太郎さん', tone: 'success' }],
+      [{ id: 'returned', label: '呼び出し元へ', detail: '5 を返す' }, { id: 'done', label: '呼び出し元へ', detail: '値を返さず戻る' }],
+      [{ id: 'print', label: '戻った値を表示', detail: '5', tone: 'success' }],
+    ],
+    edges: [['add', 'args'], ['greet', 'name'], ['args', 'sum'], ['name', 'hello'], ['sum', 'returned'], ['hello', 'done'], ['returned', 'print']],
+  },
+  describeBranches: {
+    summary: 'describe に渡した -5・0・8 は条件を上から調べ、最初に当てはまった場所から負・ゼロ・正を返します。',
+    rows: [
+      [{ id: 'minus', label: 'describe(-5)', detail: 'n = -5' }, { id: 'zero', label: 'describe(0)', detail: 'n = 0' }, { id: 'plus', label: 'describe(8)', detail: 'n = 8' }],
+      [{ id: 'negative', label: 'n < 0', detail: 'true' }, { id: 'notNegative0', label: 'n < 0', detail: 'false' }, { id: 'notNegative8', label: 'n < 0', detail: 'false' }],
+      [{ id: 'returnMinus', label: 'ここで返す', detail: '負', tone: 'success' }, { id: 'equal', label: 'n == 0', detail: 'true' }, { id: 'notEqual', label: 'n == 0', detail: 'false' }],
+      [{ id: 'returnZero', label: 'ここで返す', detail: 'ゼロ', tone: 'success' }, { id: 'returnPlus', label: '最後まで進む', detail: '正', tone: 'success' }],
+    ],
+    edges: [['minus', 'negative'], ['zero', 'notNegative0'], ['plus', 'notNegative8'], ['negative', 'returnMinus'], ['notNegative0', 'equal'], ['notNegative8', 'notEqual'], ['equal', 'returnZero'], ['notEqual', 'returnPlus']],
+  },
+  lambdaInputs: {
+    summary: 'twice と half は受け取った数を計算に使って42と2.5を返し、constant は渡された1と2を使わずに固定を返します。',
+    rows: [
+      [{ id: 'twice', label: 'twice(21)', detail: '21' }, { id: 'half', label: 'half(5)', detail: '5' }],
+      [{ id: 'double', label: '2 倍にする', detail: '21 × 2' }, { id: 'divide', label: '2 で割る', detail: '5 ÷ 2' }],
+      [{ id: 'fortyTwo', label: '戻り値', detail: '42', tone: 'success' }, { id: 'twoHalf', label: '戻り値', detail: '2.5', tone: 'success' }],
+      [{ id: 'constant', label: 'constant(1, 2)', detail: '引数は両方とも使わない' }],
+      [{ id: 'fixed', label: '戻り値', detail: '固定', tone: 'success' }],
+    ],
+    edges: [['twice', 'double'], ['half', 'divide'], ['double', 'fortyTwo'], ['divide', 'twoHalf'], ['constant', 'fixed']],
+  },
+  defaultName: {
+    summary: 'greet() は既定の名無しを使い、greet("花子") は渡された花子を使ってあいさつを返します。',
+    rows: [
+      [{ id: 'empty', label: 'greet()', detail: '引数を省く' }, { id: 'named', label: 'greet("花子")', detail: '引数を渡す' }],
+      [{ id: 'default', label: 'name に入る', detail: '名無し', tone: 'value' }, { id: 'given', label: 'name に入る', detail: '花子', tone: 'value' }],
+      [{ id: 'join1', label: 'あいさつに埋め込む', detail: 'やあ、 + 名無し' }, { id: 'join2', label: 'あいさつに埋め込む', detail: 'やあ、 + 花子' }],
+      [{ id: 'out1', label: '戻り値', detail: 'やあ、名無し', tone: 'success' }, { id: 'out2', label: '戻り値', detail: 'やあ、花子', tone: 'success' }],
+    ],
+    edges: [['empty', 'default'], ['named', 'given'], ['default', 'join1'], ['given', 'join2'], ['join1', 'out1'], ['join2', 'out2']],
+  },
+  transformFunctions: {
+    summary: 'Transform は同じ1から6を順に渡し、10倍する関数なら10から60、1を足す関数なら2から7を新しいリストへ入れます。',
+    rows: [
+      [{ id: 'source', label: 'numbers の各要素', detail: '1　2　3　4　5　6', tone: 'value' }],
+      [{ id: 'ten', label: '1 回目に渡す関数', detail: 'n を 10 倍' }, { id: 'one', label: '2 回目に渡す関数', detail: 'n に 1 を足す' }],
+      [{ id: 'firstTen', label: '最初の f(1)', detail: '10' }, { id: 'firstOne', label: '最初の f(1)', detail: '2' }],
+      [{ id: 'nextTen', label: 'f(2) から f(6)', detail: '20　30　40　50　60' }, { id: 'nextOne', label: 'f(2) から f(6)', detail: '3　4　5　6　7' }],
+      [{ id: 'resultTen', label: 'result に入る順', detail: '10　20　30　40　50　60', tone: 'success' }, { id: 'resultOne', label: 'result に入る順', detail: '2　3　4　5　6　7', tone: 'success' }],
+    ],
+    edges: [['source', 'ten'], ['source', 'one'], ['ten', 'firstTen'], ['one', 'firstOne'], ['firstTen', 'nextTen'], ['firstOne', 'nextOne'], ['nextTen', 'resultTen'], ['nextOne', 'resultOne']],
+  },
+  filterDecisions: {
+    summary: 'Filter は1から6のそれぞれを偶数か調べ、true になった2・4・6だけを result へ追加します。',
+    rows: [
+      [{ id: 'source', label: 'numbers を順に読む', detail: '1　2　3　4　5　6' }],
+      [{ id: 'odd', label: '1・3・5 を調べる', detail: '2 で割った余りが 1' }, { id: 'even', label: '2・4・6 を調べる', detail: '2 で割った余りが 0' }],
+      [{ id: 'false', label: 'predicate の戻り値', detail: 'false', tone: 'warning' }, { id: 'true', label: 'predicate の戻り値', detail: 'true', tone: 'success' }],
+      [{ id: 'skip', label: 'result に追加', detail: 'しない' }, { id: 'keep', label: 'result に追加', detail: '2 → 4 → 6' }],
+      [{ id: 'result', label: '返すリスト', detail: '2　4　6', tone: 'value' }],
+    ],
+    edges: [['source', 'odd'], ['source', 'even'], ['odd', 'false'], ['even', 'true'], ['false', 'skip'], ['true', 'keep'], ['keep', 'result']],
+  },
+  makeAdder: {
+    summary: 'MakeAdder(5) が返した関数は n の5を使い続け、後から add5(10) を呼ぶと10と5を足して15を返します。',
+    rows: [
+      [{ id: 'make', label: 'MakeAdder(5)', detail: 'n = 5', tone: 'value' }],
+      [{ id: 'function', label: '関数を作って返す', detail: '受け取った x に n を足す' }],
+      [{ id: 'add5', label: 'add5 に入る関数', detail: 'n = 5 を使う' }],
+      [{ id: 'call', label: '後から add5(10)', detail: 'x = 10' }],
+      [{ id: 'sum', label: '関数の中で足す', detail: '10 + 5' }],
+      [{ id: 'result', label: '呼び出し元へ返す', detail: '15', tone: 'success' }],
+    ],
+    edges: [['make', 'function'], ['function', 'add5'], ['add5', 'call'], ['call', 'sum'], ['sum', 'result']],
+  },
+  sharedCount: {
+    summary: 'increment を呼ぶたびに同じ外側の count を書き換えるため、0が1になり、次の呼び出しで2になります。',
+    rows: [
+      [{ id: 'count', label: '外側の count', detail: '0', tone: 'value' }],
+      [{ id: 'increment1', label: '1 回目の increment()', detail: '同じ count を増やす' }],
+      [{ id: 'one', label: 'count の中身', detail: '0 → 1', tone: 'value' }],
+      [{ id: 'increment2', label: '2 回目の increment()', detail: '同じ count を増やす' }],
+      [{ id: 'two', label: 'count の中身', detail: '1 → 2', tone: 'value' }],
+      [{ id: 'output', label: '外から表示', detail: 'count = 2', tone: 'success' }],
+    ],
+    edges: [['count', 'increment1'], ['increment1', 'one'], ['one', 'increment2'], ['increment2', 'two'], ['two', 'output']],
+  },
+  changedRate: {
+    summary: 'withRate は作ったときの10を保存するのでなく、呼ぶたびに rate を読むので、rate を20へ変えると500に対する結果が50から100へ変わります。',
+    rows: [
+      [{ id: 'before', label: '最初の rate', detail: '10', tone: 'value' }, { id: 'after', label: '書き換え後の rate', detail: '20', tone: 'value' }],
+      [{ id: 'call1', label: 'withRate(500)', detail: 'price = 500' }, { id: 'call2', label: 'withRate(500)', detail: 'price = 500' }],
+      [{ id: 'read1', label: 'その時点の rate を読む', detail: '10' }, { id: 'read2', label: 'その時点の rate を読む', detail: '20' }],
+      [{ id: 'calc1', label: '計算', detail: '500 × 10 ÷ 100' }, { id: 'calc2', label: '計算', detail: '500 × 20 ÷ 100' }],
+      [{ id: 'out1', label: '戻り値', detail: '50', tone: 'success' }, { id: 'out2', label: '戻り値', detail: '100', tone: 'success' }],
+    ],
+    edges: [['before', 'call1'], ['after', 'call2'], ['call1', 'read1'], ['call2', 'read2'], ['read1', 'calc1'], ['read2', 'calc2'], ['calc1', 'out1'], ['calc2', 'out2']],
+  },
+  independentCounters: {
+    summary: 'MakeCounter を2回呼ぶとそれぞれ別の n が残り、a を3回呼んでも、b の最初の呼び出しは1を返します。',
+    rows: [
+      [{ id: 'makeA', label: '1 回目の MakeCounter()', detail: 'a に関数を入れる' }, { id: 'makeB', label: '2 回目の MakeCounter()', detail: 'b に関数を入れる' }],
+      [{ id: 'nA', label: 'a だけが使う n', detail: '0', tone: 'value' }, { id: 'nB', label: 'b だけが使う n', detail: '0', tone: 'value' }],
+      [{ id: 'callA', label: 'a() を3回', detail: '0 → 1 → 2 → 3' }, { id: 'callB', label: 'b() を1回', detail: '0 → 1' }],
+      [{ id: 'returnA', label: '順に返る値', detail: '1　2　3', tone: 'success' }, { id: 'returnB', label: '返る値', detail: '1', tone: 'success' }],
+      [{ id: 'endA', label: '残る n', detail: '3' }, { id: 'endB', label: '残る n', detail: '1' }],
+    ],
+    edges: [['makeA', 'nA'], ['makeB', 'nB'], ['nA', 'callA'], ['nB', 'callB'], ['callA', 'returnA'], ['callB', 'returnB'], ['returnA', 'endA'], ['returnB', 'endB']],
+  },
+  foreachWords: {
+    summary: 'foreach の word は回ごとに別なので、後で3つの関数を呼んでも、それぞれが a・b・c を表示します。',
+    rows: [
+      [{ id: 'a', label: '1 周目の word', detail: 'a' }, { id: 'b', label: '2 周目の word', detail: 'b' }, { id: 'c', label: '3 周目の word', detail: 'c' }],
+      [{ id: 'fa', label: '1 個目の関数', detail: '1 周目の word を見る' }, { id: 'fb', label: '2 個目の関数', detail: '2 周目の word を見る' }, { id: 'fc', label: '3 個目の関数', detail: '3 周目の word を見る' }],
+      [{ id: 'list', label: 'fromForeach に残る順', detail: '1 個目 → 2 個目 → 3 個目' }],
+      [{ id: 'call', label: '繰り返しが終わってから', detail: '各関数を呼ぶ' }],
+      [{ id: 'output', label: '表示される順', detail: 'a　b　c', tone: 'success' }],
+    ],
+    edges: [['a', 'fa'], ['b', 'fb'], ['c', 'fc'], ['fa', 'list'], ['fb', 'list'], ['fc', 'list'], ['list', 'call'], ['call', 'output']],
+  },
+  measureWords: {
+    summary: 'Array.ConvertAll は apple・kiwi・banana を1つずつ Measure に渡し、文字数5・4・6を同じ位置の要素にした配列を返します。',
+    rows: [
+      [{ id: 'apple', label: 'words[0]', detail: 'apple' }, { id: 'kiwi', label: 'words[1]', detail: 'kiwi' }, { id: 'banana', label: 'words[2]', detail: 'banana' }],
+      [{ id: 'm1', label: 'Measure に渡す', detail: 'apple' }, { id: 'm2', label: 'Measure に渡す', detail: 'kiwi' }, { id: 'm3', label: 'Measure に渡す', detail: 'banana' }],
+      [{ id: 'l1', label: 's.Length', detail: '5', tone: 'value' }, { id: 'l2', label: 's.Length', detail: '4', tone: 'value' }, { id: 'l3', label: 's.Length', detail: '6', tone: 'value' }],
+      [{ id: 'lengths', label: 'lengths に返る配列', detail: '5　4　6' }],
+      [{ id: 'output', label: '区切って表示', detail: '5,4,6', tone: 'success' }],
+    ],
+    edges: [['apple', 'm1'], ['kiwi', 'm2'], ['banana', 'm3'], ['m1', 'l1'], ['m2', 'l2'], ['m3', 'l3'], ['l1', 'lengths'], ['l2', 'lengths'], ['l3', 'lengths'], ['lengths', 'output']],
+  },
+  shoutAndSort: {
+    summary: 'Shout は元の並びで大文字の表示を行い、ByLength を使った並べ替え後は文字数4・5・6の順に kiwi・apple・banana が並びます。',
+    rows: [
+      [{ id: 'words', label: '最初の words', detail: 'apple　kiwi　banana' }],
+      [{ id: 'shout', label: 'Array.ForEach', detail: 'Shout を1つずつ呼ぶ' }],
+      [{ id: 'output', label: 'この順に表示', detail: 'APPLE! → KIWI! → BANANA!', tone: 'success' }],
+      [{ id: 'sort', label: 'Array.Sort', detail: 'ByLength で文字数を比べる' }],
+      [{ id: 'length', label: '小さい文字数から', detail: '4 → 5 → 6', tone: 'value' }],
+      [{ id: 'result', label: 'words の新しい並び', detail: 'kiwi,apple,banana', tone: 'success' }],
+    ],
+    edges: [['words', 'shout'], ['shout', 'output'], ['output', 'sort'], ['sort', 'length'], ['length', 'result']],
+  },
+  composeOrder: {
+    summary: 'Compose の first と second を交換すると、5は先に1を足す場合に12、先に2倍する場合に11になり、0も2と1に分かれます。',
+    rows: [
+      [{ id: 'f', label: 'f に渡す値', detail: '5 ／ 0' }, { id: 'g', label: 'g に渡す値', detail: '5 ／ 0' }],
+      [{ id: 'addFirst', label: 'first は addOne', detail: '5 → 6 ／ 0 → 1' }, { id: 'doubleFirst', label: 'first は doubleIt', detail: '5 → 10 ／ 0 → 0' }],
+      [{ id: 'intermediateF', label: 'second へ渡る値', detail: '6 ／ 1', tone: 'value' }, { id: 'intermediateG', label: 'second へ渡る値', detail: '10 ／ 0', tone: 'value' }],
+      [{ id: 'doubleSecond', label: 'second は doubleIt', detail: '6 → 12 ／ 1 → 2' }, { id: 'addSecond', label: 'second は addOne', detail: '10 → 11 ／ 0 → 1' }],
+      [{ id: 'resultF', label: 'f の戻り値', detail: '12 ／ 2', tone: 'success' }, { id: 'resultG', label: 'g の戻り値', detail: '11 ／ 1', tone: 'success' }],
+    ],
+    edges: [['f', 'addFirst'], ['g', 'doubleFirst'], ['addFirst', 'intermediateF'], ['doubleFirst', 'intermediateG'], ['intermediateF', 'doubleSecond'], ['intermediateG', 'addSecond'], ['doubleSecond', 'resultF'], ['addSecond', 'resultG']],
+  },
+  tripleInputs: {
+    summary: '同じ triple に1・2・3を順に渡すと、呼ぶたびに引数が入り直し、3倍した3・6・9がそれぞれ返ります。',
+    rows: [
+      [{ id: 'triple', label: 'triple に入る関数', detail: '受け取った数を3倍にする' }],
+      [{ id: 'one', label: 'triple(1)', detail: 'x = 1' }, { id: 'two', label: 'triple(2)', detail: 'x = 2' }, { id: 'three', label: 'triple(3)', detail: 'x = 3' }],
+      [{ id: 'calc1', label: '関数の中', detail: '1 × 3' }, { id: 'calc2', label: '関数の中', detail: '2 × 3' }, { id: 'calc3', label: '関数の中', detail: '3 × 3' }],
+      [{ id: 'out1', label: '戻り値', detail: '3', tone: 'success' }, { id: 'out2', label: '戻り値', detail: '6', tone: 'success' }, { id: 'out3', label: '戻り値', detail: '9', tone: 'success' }],
+    ],
+    edges: [['triple', 'one'], ['triple', 'two'], ['triple', 'three'], ['one', 'calc1'], ['two', 'calc2'], ['three', 'calc3'], ['calc1', 'out1'], ['calc2', 'out2'], ['calc3', 'out3']],
+  },
+  multiplierSettings: {
+    summary: 'MakeMultiplier(3) と MakeMultiplier(10) が返す関数は別々の factor を使うため、同じ7を渡しても21と70に分かれます。',
+    rows: [
+      [{ id: 'make3', label: 'MakeMultiplier(3)', detail: 'factor = 3' }, { id: 'make10', label: 'MakeMultiplier(10)', detail: 'factor = 10' }],
+      [{ id: 'times3', label: '返した関数を times3 へ', detail: '3 を掛ける関数' }, { id: 'times10', label: '返した関数を times10 へ', detail: '10 を掛ける関数' }],
+      [{ id: 'call3', label: 'times3(7)', detail: 'x = 7' }, { id: 'call10', label: 'times10(7)', detail: 'x = 7' }],
+      [{ id: 'calc3', label: '保持した factor を使う', detail: '7 × 3' }, { id: 'calc10', label: '保持した factor を使う', detail: '7 × 10' }],
+      [{ id: 'out3', label: '戻り値', detail: '21', tone: 'success' }, { id: 'out10', label: '戻り値', detail: '70', tone: 'success' }],
+    ],
+    edges: [['make3', 'times3'], ['make10', 'times10'], ['times3', 'call3'], ['times10', 'call10'], ['call3', 'calc3'], ['call10', 'calc10'], ['calc3', 'out3'], ['calc10', 'out10']],
+  },
+} satisfies Record<string, ConceptDiagram>;
+
+export const eventDiagrams = {
+  buttonCalls: {
+    summary: '送信ボタンの Click は、登録順に OnClicked とラムダ式を呼び、同じボタンを sender に、空の追加情報を e に渡します。',
+    rows: [
+      [{ id: 'button', label: 'button', detail: 'Label = 送信', tone: 'reference' }],
+      [{ id: 'click', label: 'Click() を呼ぶ', detail: 'Click() を呼んだ' }],
+      [{ id: 'args', label: 'Clicked の通知に渡す', detail: 'sender = button\ne = EventArgs.Empty' }],
+      [{ id: 'first', label: '1 番目の登録へ', detail: 'OnClicked' }],
+      [{ id: 'firstOutput', label: 'sender の Label を表示', detail: '送信 ボタンが押された', tone: 'success' }],
+      [{ id: 'second', label: '2 番目の登録へ', detail: 'ラムダ式の購読者も呼ばれた', tone: 'success' }],
+    ],
+    edges: [['button', 'click'], ['click', 'args'], ['args', 'first'], ['first', 'firstOutput'], ['firstOutput', 'second']],
+  },
+  repeatedClicks: {
+    summary: '登録は Click の後も残るため、2回目の Click でも OnClicked とラムダ式の両方が同じ順に呼ばれます。',
+    rows: [
+      [{ id: 'register', label: '2 つの +=', detail: 'OnClicked → ラムダ式' }],
+      [{ id: 'click1', label: '1 回目の Click()', detail: '登録済みの2つへ通知' }],
+      [{ id: 'calls1', label: '呼び出す順', detail: 'OnClicked → ラムダ式' }],
+      [{ id: 'remain', label: '1 回目の後の登録', detail: '2 つとも残る', tone: 'reference' }],
+      [{ id: 'click2', label: '2 回目の Click()', detail: '同じ2つへ通知' }],
+      [{ id: 'calls2', label: '呼び出す順', detail: 'OnClicked → ラムダ式', tone: 'success' }],
+    ],
+    edges: [['register', 'click1'], ['click1', 'calls1'], ['calls1', 'remain'], ['remain', 'click2'], ['click2', 'calls2']],
+  },
+  temperatureChanges: {
+    summary: '最初の Set(20) は0から20、Set(23) は20から23への変化を情報に入れ、購読側は e.Old と e.New からそれぞれを読みます。',
+    rows: [
+      [{ id: 'set20', label: '最初の Set(20)', detail: '_value = 0' }, { id: 'set23', label: '最後の Set(23)', detail: '_value = 20' }],
+      [{ id: 'save0', label: 'old に保存', detail: '0' }, { id: 'save20', label: 'old に保存', detail: '20' }],
+      [{ id: 'new20', label: '_value を変更', detail: '0 → 20', tone: 'value' }, { id: 'new23', label: '_value を変更', detail: '20 → 23', tone: 'value' }],
+      [{ id: 'info1', label: '渡す e の中身', detail: 'Old = 0\nNew = 20' }, { id: 'info2', label: '渡す e の中身', detail: 'Old = 20\nNew = 23' }],
+      [{ id: 'receive1', label: '購読側の表示', detail: '0 度 -> 20 度', tone: 'success' }, { id: 'receive2', label: '購読側の表示', detail: '20 度 -> 23 度', tone: 'success' }],
+    ],
+    edges: [['set20', 'save0'], ['set23', 'save20'], ['save0', 'new20'], ['save20', 'new23'], ['new20', 'info1'], ['new23', 'info2'], ['info1', 'receive1'], ['info2', 'receive2']],
+  },
+  unchangedTemperature: {
+    summary: '2回目の Set(20) は保存済みの20と同じなので、先頭の条件で return し、情報を作る処理にも通知にも進みません。',
+    rows: [
+      [{ id: 'current', label: '2 回目を呼ぶ前', detail: '_value = 20', tone: 'value' }],
+      [{ id: 'set', label: 'Set(20)', detail: 'value = 20' }],
+      [{ id: 'compare', label: 'value == _value', detail: '20 == 20 → true' }],
+      [{ id: 'return', label: 'ここで return', detail: '_value は20のまま' }],
+      [{ id: 'noEvent', label: '通知先の呼び出し', detail: 'なし', tone: 'warning' }],
+    ],
+    edges: [['current', 'set'], ['set', 'compare'], ['compare', 'return'], ['return', 'noEvent']],
+  },
+  unsubscribe: {
+    summary: 'Log と Beep を登録した Tick は両方へ届き、Log を解除すると Beep だけに届き、最後の解除後は ?.Invoke が呼び出しを飛ばします。',
+    rows: [
+      [{ id: 'two', label: '最初の登録', detail: 'Log → Beep' }],
+      [{ id: 'tick1', label: '最初の Tick()', detail: 'Log → Beep を呼ぶ', tone: 'success' }],
+      [{ id: 'removeLog', label: '-= Log', detail: '残る登録は Beep' }],
+      [{ id: 'tick2', label: '次の Tick()', detail: 'Beep だけを呼ぶ', tone: 'success' }],
+      [{ id: 'removeBeep', label: '-= Beep', detail: 'Ticked は null' }],
+      [{ id: 'tick3', label: '最後の Tick()', detail: '?.Invoke が呼び出しを飛ばす' }],
+      [{ id: 'end', label: '処理が続く', detail: '終了', tone: 'success' }],
+    ],
+    edges: [['two', 'tick1'], ['tick1', 'removeLog'], ['removeLog', 'tick2'], ['tick2', 'removeBeep'], ['removeBeep', 'tick3'], ['tick3', 'end']],
+  },
+  lambdaIdentity: {
+    summary: '別々に書いたラムダ式 A は解除対象を指せず残り、同じ handler で登録と解除を行った B だけが外れるため、Fire は A だけを呼びます。',
+    rows: [
+      [{ id: 'addA', label: 'A を +=', detail: 'その場で関数を作る' }, { id: 'handler', label: 'handler に B を入れる', detail: '同じ関数を覚えておく' }],
+      [{ id: 'removeA', label: '別に書いた A を -=', detail: '登録した関数を指せない' }, { id: 'addB', label: 'handler を +=', detail: 'B を登録する' }],
+      [{ id: 'remainA', label: 'A の登録', detail: '残る', tone: 'warning' }, { id: 'removeB', label: '同じ handler を -=', detail: 'B の登録を外す', tone: 'success' }],
+      [{ id: 'fire', label: 'source.Fire()', detail: '残った登録へ通知' }],
+      [{ id: 'out', label: '表示', detail: 'ラムダ式 A', tone: 'success' }],
+    ],
+    edges: [['addA', 'removeA'], ['handler', 'addB'], ['removeA', 'remainA'], ['addB', 'removeB'], ['remainA', 'fire'], ['removeB', 'fire'], ['fire', 'out']],
+  },
+  eventBoundary: {
+    summary: 'event を付けた Clicked は外から登録と解除だけが通り、通知の呼び出しは Button の中で行うので、外から全登録を消したり通知を発生させたりできません。',
+    rows: [
+      [{ id: 'outside', label: 'Button の外', detail: '購読するコード' }],
+      [{ id: 'allowed', label: '外から通る操作', detail: '+= ／ -=', tone: 'success' }, { id: 'blocked', label: '外でコンパイルエラー', detail: '= null ／ Invoke', tone: 'warning' }],
+      [{ id: 'inside', label: 'Button の中の Clicked', detail: '登録されたメソッドを持つ' }],
+      [{ id: 'click', label: 'Button の中の Click()', detail: '?.Invoke(this, EventArgs.Empty)' }],
+      [{ id: 'notify', label: '通知先を呼ぶ', detail: '登録されている順', tone: 'success' }],
+    ],
+    edges: [['outside', 'allowed'], ['outside', 'blocked'], ['allowed', 'inside'], ['inside', 'click'], ['click', 'notify']],
+  },
+  fieldOverwrite: {
+    summary: 'event のない Clicked2 へ外から null を代入すると、持っていた通知先がなくなりますが、event の Clicked への同じ代入はコンパイル時に止められます。',
+    rows: [
+      [{ id: 'field', label: 'Clicked2 フィールド', detail: '外から値を扱える' }, { id: 'event', label: 'Clicked イベント', detail: '外から登録と解除だけ' }],
+      [{ id: 'fieldSet', label: '外から = null', detail: '代入が通る' }, { id: 'eventSet', label: '外から = null', detail: 'コンパイルエラー', tone: 'warning' }],
+      [{ id: 'fieldGone', label: '代入後の通知先', detail: 'すべて消える', tone: 'warning' }, { id: 'eventKept', label: '実行まで進むか', detail: 'ここで止まる' }],
+      [{ id: 'risk', label: '他の購読者の登録', detail: '外のコードで失われる' }],
+    ],
+    edges: [['field', 'fieldSet'], ['event', 'eventSet'], ['fieldSet', 'fieldGone'], ['eventSet', 'eventKept'], ['fieldGone', 'risk']],
+  },
+  doorTwice: {
+    summary: 'Opened へ先に登録した関数は2回の Open でそれぞれ呼ばれ、ドアが開いたという表示が2行になります。',
+    rows: [
+      [{ id: 'register', label: 'door.Opened に登録', detail: 'ドアが開いたと表示する関数' }],
+      [{ id: 'first', label: '1 回目の Open()', detail: 'Opened で通知する' }],
+      [{ id: 'line1', label: '登録した関数が表示', detail: 'ドアが開いた', tone: 'success' }],
+      [{ id: 'second', label: '2 回目の Open()', detail: '同じ登録へ通知する' }],
+      [{ id: 'line2', label: '登録した関数が表示', detail: 'ドアが開いた', tone: 'success' }],
+    ],
+    edges: [['register', 'first'], ['first', 'line1'], ['line1', 'second'], ['second', 'line2']],
+  },
+  limitOnce: {
+    summary: 'Value が1・2・3・4・5へ増える中で limit の3と等しいのは3回目だけなので、通知は1回で最終値は5になります。',
+    rows: [
+      [{ id: 'start', label: 'Counter(3) を作る', detail: 'Value = 0 ／ limit = 3' }],
+      [{ id: 'early', label: '1・2 回目の Increment', detail: 'Value は 1 → 2' }],
+      [{ id: 'earlyNo', label: 'Value == limit', detail: 'false → 通知しない' }],
+      [{ id: 'third', label: '3 回目の Increment', detail: 'Value = 3', tone: 'value' }],
+      [{ id: 'yes', label: 'Value == limit', detail: 'true → 上限 3 に到達', tone: 'success' }],
+      [{ id: 'late', label: '4・5 回目の Increment', detail: '4 → 5 ／ 通知しない' }],
+      [{ id: 'end', label: '繰り返しの後に表示', detail: '最終値 5', tone: 'success' }],
+    ],
+    edges: [['start', 'early'], ['early', 'earlyNo'], ['earlyNo', 'third'], ['third', 'yes'], ['yes', 'late'], ['late', 'end']],
+  },
+  newsUnsubscribe: {
+    summary: 'reader は速報1と速報2を受けた後で解除されるため、速報3では呼ばれず、最後に終了だけが表示されます。',
+    rows: [
+      [{ id: 'register', label: 'Published += reader', detail: '読者を登録する' }],
+      [{ id: 'one', label: '速報 1 を発行', detail: '読者: 速報 1', tone: 'success' }],
+      [{ id: 'two', label: '速報 2 を発行', detail: '読者: 速報 2', tone: 'success' }],
+      [{ id: 'remove', label: 'Published -= reader', detail: '読者へのつながりを外す' }],
+      [{ id: 'three', label: '速報 3 を発行', detail: 'reader は呼ばれない' }],
+      [{ id: 'end', label: '発行の後に表示', detail: '終了', tone: 'success' }],
+    ],
+    edges: [['register', 'one'], ['one', 'two'], ['two', 'remove'], ['remove', 'three'], ['three', 'end']],
+  },
+} satisfies Record<string, ConceptDiagram>;

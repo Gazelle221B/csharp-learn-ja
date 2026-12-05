@@ -27,6 +27,8 @@ references:
 ---
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { setupDiagrams } from '../../../viz/csharp/ratio-4-setup';
 
 このコースの演習は、このサイトだけで最後まで進められます。
 それでも自分のパソコンに環境を作っておくと、自作のプログラムを書いたり、ファイルを扱ったりできます。
@@ -37,9 +39,13 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 このサイトの実行・採点機能だけで、コースの内容はすべて試せます。後から必要になったときに戻ってきてください。
 :::
 
+<ConceptDiagram diagram={setupDiagrams.sdkTools} />
+
 ## .NET 10 SDK をインストールする
 SDK(プログラムを作るための道具一式)を入れます。Windows や macOS など、お使いの OS のタブを選んでください。
 コマンドは、パソコンに文字で伝える指示です。文字で指示を入力する画面を **ターミナル**(terminal)と呼びます。
+
+<ConceptDiagram diagram={setupDiagrams.installation} />
 
 <Tabs>
 <TabItem label="Windows">
@@ -84,6 +90,8 @@ chmod +x dotnet-install.sh
 </TabItem>
 </Tabs>
 
+<ConceptDiagram diagram={setupDiagrams.linuxFolders} />
+
 インストールが終わったら、**新しくターミナルを開き直して**、次のコマンドを実行します。
 
 ```bash
@@ -93,16 +101,22 @@ dotnet --version
 `10.0.xxx` のように、10 で始まるバージョンが表示されれば成功です。
 新しい版が表示される場合は、`dotnet --list-sdks` で入っている SDK を一覧にできます。コースと同じ版が必要なら、一覧に `10.0.` で始まる番号があるか確認します。
 
+<ConceptDiagram diagram={setupDiagrams.installedVersions} />
+
 :::caution
 「`dotnet` は認識されません」「command not found」は、`dotnet` が見つからないという意味です。
 インストール前からターミナルを開いていた場合は、設定が古いままかもしれません。
 いったん閉じて開き直します。それでも見つからなければ、`PATH` に `dotnet` のあるフォルダーが入っているか確認します。
 :::
 
+<ConceptDiagram diagram={setupDiagrams.terminalLookup} />
+
 ## エディターを選ぶ
 プログラムはメモ帳でも書けます。コードを書くためのエディターなら、間違いの場所を示してくれます。
 書きかけの `Con` から `Console` などの候補を出す **入力補完** も使えます。
 コードを書く、動かす、問題を調べる道具を一つにまとめたものを、**統合開発環境**(IDE)と呼びます。
+
+<ConceptDiagram diagram={setupDiagrams.completion} />
 
 - **Visual Studio Code** は、Windows、macOS、Linux で使える無料のエディターです。「C# Dev Kit」という追加機能(拡張機能)を入れると、C# の入力補完が使えます。途中で動きを止めて原因を調べるデバッグもできます。
 - **Visual Studio**(Windows、無料の Community 版あり): 機能がそろった統合開発環境です。.NET 10 に対応した版を使います。インストール時に「.NET デスクトップ開発」など、目的に合った機能の組(ワークロード)を選びます。
@@ -133,6 +147,8 @@ dotnet run
 |---|---|
 | `Program.cs` | プログラムの本体。ここを書き換えます |
 | `Hello.csproj` | プロジェクトの設定(使う .NET のバージョンなど) |
+
+<ConceptDiagram diagram={setupDiagrams.projectLocation} />
 
 `Program.cs` を開いて、表示する文字を書き換えて保存し、もう一度 `dotnet run` してみてください。変更が反映されます。
 
@@ -167,6 +183,8 @@ dotnet run app.cs
 
 このサイトの「実行」ボタンは、これと同じコードをブラウザの中で動かしています。
 この例をコピーして `.cs` ファイルに貼り付け、上の指示で動かせば、手元でも同じ結果になります。
+
+<ConceptDiagram diagram={setupDiagrams.singleFile} />
 
 :::tip
 1 ファイルでも、プロジェクトから動かすときと同じコンパイラを使います。

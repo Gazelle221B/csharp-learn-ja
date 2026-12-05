@@ -27,6 +27,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/api/system.eventhandler-1?view=net-10.0
 ---
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { eventDiagrams } from '../../../viz/csharp/ratio-4-functional';
 
 ボタンが押された、温度が変わった、ダウンロードが終わった。プログラムでは、こうした「何かが起きた」ことを他の部品に知らせたい場面がよくあります。
 ボタンのコードに通知先を一つずつ書くと、通知先を増やすたびにボタンのコードも直すことになります。通知を受けたい側が自分で登録できる仕組みを、イベント(event)と呼びます。たとえば、画面の表示と効果音をそれぞれ登録できます。
@@ -43,6 +45,10 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 <Run src="functional-and-linq/02-events/basic.cs" />
 
+<ConceptDiagram diagram={eventDiagrams.buttonCalls} />
+
+<ConceptDiagram diagram={eventDiagrams.repeatedClicks} />
+
 `Button` クラスは、`Clicked` イベントを公開しています。外部のコードは、`button.Clicked += OnClicked;` で購読します。ラムダ式も、メソッドグループも登録できます。
 `Click()` を呼ぶと `Clicked?.Invoke(this, EventArgs.Empty)` で、登録された全員に通知が届きます。登録した順に呼ばれることも、出力から確認できます。
 
@@ -51,6 +57,10 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 「何が起きたか」だけでなく、「どう変わったか」まで伝えたいときは、`EventArgs` を継承したクラスに情報をまとめ、`EventHandler<T>` を使います。
 
 <Run src="functional-and-linq/02-events/event-args.cs" />
+
+<ConceptDiagram diagram={eventDiagrams.temperatureChanges} />
+
+<ConceptDiagram diagram={eventDiagrams.unchangedTemperature} />
 
 この例では次のような書き方をしています。
 
@@ -71,6 +81,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 <Run src="functional-and-linq/02-events/unsubscribe.cs" />
 
+<ConceptDiagram diagram={eventDiagrams.unsubscribe} />
+
 たとえば、開いている画面を定期通知に登録したとします。画面を閉じても登録が残っていると、通知元はその画面のメソッドを呼び続けます。画面への参照が残るので、画面のオブジェクトもメモリから片付けられません。画面を閉じるときなどに、`-=` で解除してください。
 
 この例では、最後の登録を解除すると `Ticked` が `null` になります。そのまま呼ぶと、呼び出す相手がいないため `NullReferenceException` になります。`Ticked?.Invoke(...)` の `?.` は、`Ticked` が `null` のときに呼び出しを飛ばします。
@@ -80,6 +92,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 :::
 
 <Run src="functional-and-linq/02-events/lambda-unsubscribe.cs" />
+
+<ConceptDiagram diagram={eventDiagrams.lambdaIdentity} />
 
 この例では、`ラムダ式 A` は解除できずに残り、`ラムダ式 B` だけが解除されています。
 
@@ -100,6 +114,10 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 public event EventHandler? Clicked;   // 外からは += と -= だけ
 public EventHandler? Clicked2;        // 外から代入も呼び出しもできてしまう(非推奨)
 ```
+
+<ConceptDiagram diagram={eventDiagrams.eventBoundary} />
+
+<ConceptDiagram diagram={eventDiagrams.fieldOverwrite} />
 
 通知先の登録と解除だけを公開したいときは、`event` を付けます。
 
@@ -124,6 +142,8 @@ public EventHandler? Clicked2;        // 外から代入も呼び出しもでき
 ```
 </Exercise>
 
+<ConceptDiagram diagram={eventDiagrams.doorTwice} />
+
 <Exercise
   id="fl-events-2"
   title="上限に達したら通知する"
@@ -138,6 +158,8 @@ public EventHandler? Clicked2;        // 外から代入も呼び出しもでき
 最終値 5
 ```
 </Exercise>
+
+<ConceptDiagram diagram={eventDiagrams.limitOnce} />
 
 <Exercise
   id="fl-events-3"
@@ -154,6 +176,8 @@ public EventHandler? Clicked2;        // 外から代入も呼び出しもでき
 終了
 ```
 </Exercise>
+
+<ConceptDiagram diagram={eventDiagrams.newsUnsubscribe} />
 
 ## 知識チェック
 

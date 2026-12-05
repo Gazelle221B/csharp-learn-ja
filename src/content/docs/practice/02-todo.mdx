@@ -30,6 +30,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/standard/serialization/system-text-json/use-dom
 ---
 import { Run, Problem, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { todoDiagrams } from '../../../viz/csharp/ratio-4-todo';
 
 やることを紙に書いて、終わったら印を付けるリストを作ります。
 今回は「水やり」「読書」「片付け」から、今日の用事を選びます。
@@ -101,6 +103,8 @@ import { Run, Problem, Viz } from '../../../components';
 行の前後の空白は `Trim` で取り除き、`Split` で指示と番号を分けます。
 書き方を忘れたら、[文字列](../../get-started/05-strings/)へ戻れます。
 
+<ConceptDiagram diagram={todoDiagrams.input} />
+
 追加した用事を `List<Todo>` に入れます。
 `Todo` は用事の番号と完了の印を持つクラスです。
 この段階では完了の印をまだ表示せず、次の段階のために用意します。
@@ -138,6 +142,8 @@ end
 3 片付け
 ```
 
+<ConceptDiagram diagram={todoDiagrams.addOrder} />
+
 <Problem id="practice-todo-add" starter="practice/02-todo/01-add/starter.cs" solution="practice/02-todo/01-add/solution.cs" tests="practice/02-todo/01-add/tests.json" />
 
 ヒントが必要なら、追加の前に同じ番号があるか調べましょう。
@@ -148,6 +154,8 @@ end
 重複を含む入力で、同じ用事が増えないことを確かめてください。
 
 <Run src="practice/02-todo/01-add/solution.cs" />
+
+<ConceptDiagram diagram={todoDiagrams.duplicate} />
 
 ## 段階2 完了の印を付ける
 
@@ -185,6 +193,10 @@ end
 未登録です
 2 完了 読書
 ```
+
+<ConceptDiagram diagram={todoDiagrams.done} />
+
+<ConceptDiagram diagram={todoDiagrams.missing} />
 
 <Problem id="practice-todo-done" starter="practice/02-todo/02-done/starter.cs" solution="practice/02-todo/02-done/solution.cs" tests="practice/02-todo/02-done/tests.json" />
 
@@ -241,6 +253,10 @@ end
 この問題の「チェック」は画面への出力と、保存した内容の両方を確かめます。
 空の一覧でも3項目をすべて書き、値を0にしてください。
 
+<ConceptDiagram diagram={todoDiagrams.saveStates} />
+
+<ConceptDiagram diagram={todoDiagrams.saveFile} />
+
 <Problem id="practice-todo-save" starter="practice/02-todo/03-save/starter.cs" solution="practice/02-todo/03-save/solution.cs" tests="practice/02-todo/03-save/tests.json" />
 
 ヒントが必要なら、3要素の整数配列を0で用意しましょう。
@@ -282,6 +298,16 @@ end
 一つずつ今の一覧に書き足すと、途中で不正な値を見つけたときに困ります。
 別のリストに復元してから、今の一覧を置き換えられます。
 
+<ConceptDiagram diagram={todoDiagrams.restore} />
+
+<ConceptDiagram diagram={todoDiagrams.reject} />
+
+<ConceptDiagram diagram={todoDiagrams.emptyRestore} />
+
+<ConceptDiagram diagram={todoDiagrams.absentFile} />
+
+<ConceptDiagram diagram={todoDiagrams.brokenJson} />
+
 <Problem id="practice-todo-load" starter="practice/02-todo/04-load/starter.cs" solution="practice/02-todo/04-load/solution.cs" tests="practice/02-todo/04-load/tests.json" />
 
 ## 仕上げ
@@ -295,6 +321,8 @@ end
 `done abc`、`add 4`、`list` をこの順に入力してください。
 エラーが2回表示され、一覧がそのまま見えれば、誤入力で用事を失っていません。
 番号を検証する場所と、保存内容を検証する場所を自分のコードで指してみましょう。
+
+<ConceptDiagram diagram={todoDiagrams.finish} />
 
 ## 振り返り
 

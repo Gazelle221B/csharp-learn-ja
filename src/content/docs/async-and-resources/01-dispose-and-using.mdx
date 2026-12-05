@@ -27,6 +27,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/standard/garbage-collection/fundamentals
 ---
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { resourceDiagrams } from '../../../viz/csharp/ratio-4-resources';
 
 ファイルを開いたら閉じる。通信をつないだら切る。こうした「使い終わったら返すもの」を、返し忘れず、途中で失敗しても確実に返すための仕組みが `IDisposable` と `using` です。このモジュールでは、その基本の形を実際に動かして覚えます。
 
@@ -46,6 +48,8 @@ GC が回収するのは、.NET が管理するメモリです。これをマネ
 こうした、使った後に片付ける必要があるものを **リソース** と呼びます。OS のハンドルなど、.NET のメモリ管理の外にあるものは **アンマネージドリソース** です。
 
 GC は、ファイルを閉じる時期や、残ったデータを書き出す時期を約束しません。ファイルを開いたまま変数から使えなくしても、すぐ閉じるとは限りません。他のプログラムがそのファイルを使えない状態が続くこともあります。
+
+<ConceptDiagram diagram={resourceDiagrams.memoryAndFile} />
 
 :::note
 不要になったオブジェクトの後片付けを書く特別なメソッドもあります。これをファイナライザー(`~クラス名()`)と呼びます。たとえば、返し忘れた OS のハンドルを返すために使います。呼ばれる時期は決まらず、終了時などには呼ばれない場合もあります。
@@ -72,7 +76,11 @@ public interface IDisposable
 
 <Run src="async-and-resources/01-dispose-and-using/dispose-basic.cs" />
 
+<ConceptDiagram diagram={resourceDiagrams.manual} />
+
 これでも動きますが、弱点があります。`TurnOn` と `Dispose` の間で例外が起きると、`Dispose` の行まで進めず、片付けが飛んでしまいます。また、書き忘れてもコンパイラは何も言いません。
+
+<ConceptDiagram diagram={resourceDiagrams.manualFailure} />
 
 ## using 文で確実に片付ける
 
@@ -89,6 +97,8 @@ using (var lamp = new Lamp("机のライト"))
 
 <Run src="async-and-resources/01-dispose-and-using/using-statement.cs" />
 
+<ConceptDiagram diagram={resourceDiagrams.usingBlock} />
+
 `using` 文は、おおまかには次のコードに変換されます。「例外が起きても必ず片付ける」という `try` / `finally` の定型を、短く書ける記法だと考えてください。
 
 ```csharp
@@ -103,9 +113,13 @@ finally
 }
 ```
 
+<ConceptDiagram diagram={resourceDiagrams.finallyPaths} />
+
 実際に、ブロックの途中で例外が起きても片付けられることを確かめます。`catch` に入る前に「消灯して片付けた」が出ていることに注目してください。
 
 <Run src="async-and-resources/01-dispose-and-using/using-exception.cs" />
+
+<ConceptDiagram diagram={resourceDiagrams.exception} />
 
 ## using 宣言でもっと簡潔に
 
@@ -120,9 +134,13 @@ using var lamp = new Lamp("机のライト");
 
 <Run src="async-and-resources/01-dispose-and-using/using-decl.cs" />
 
+<ConceptDiagram diagram={resourceDiagrams.reverse} />
+
 :::caution
 `using` 宣言のスコープはメソッド全体のことが多く、「もう使い終わったのに、メソッドの最後まで解放されない」ことがあります。早く返したいときは、`using` 文のブロックか、`{ }` で囲んだスコープを使います。
 :::
+
+<ConceptDiagram diagram={resourceDiagrams.scopeEnd} />
 
 ## 標準ライブラリの IDisposable
 
@@ -131,6 +149,10 @@ using var lamp = new Lamp("机のライト");
 ブラウザ上ではファイルを使えないので、メモリ上で動く `MemoryStream` と `StringWriter` で、破棄後の状態を確認します。
 
 <Run src="async-and-resources/01-dispose-and-using/memory-stream.cs" />
+
+<ConceptDiagram diagram={resourceDiagrams.stream} />
+
+<ConceptDiagram diagram={resourceDiagrams.writer} />
 
 この例の `MemoryStream` は、破棄した後で書き込もうとすると例外を投げます。例外の名前は `ObjectDisposedException` です。「後片付けを終えたため、もうこの操作はできない」と知らせます。
 
@@ -144,12 +166,16 @@ using var lamp = new Lamp("机のライト");
 
 <Run src="async-and-resources/01-dispose-and-using/owner.cs" />
 
+<ConceptDiagram diagram={resourceDiagrams.owner} />
+
 `Dispose` の実装では、次の 2 点を守ります。
 
 1. **何度呼ばれても安全にする。** `using` と手動の `Dispose` が重なる場合があります。片付け済みかを `bool` の変数 `_disposed` に記録します。2 回目以降は、この状態の目印(フラグ)を見て何もせず戻ります。
 2. **破棄後の操作では `ObjectDisposedException` を投げる。** `ObjectDisposedException.ThrowIf(_disposed, this)` で 1 行で書けます。
 
 <Run src="async-and-resources/01-dispose-and-using/dispose-guard.cs" />
+
+<ConceptDiagram diagram={resourceDiagrams.guard} />
 
 :::note
 このモジュールのクラスは `sealed`(継承されない)にしています。継承されうるクラスでは、`protected virtual void Dispose(bool disposing)` を使う標準パターンがありますが、`sealed` なクラスなら上の形で十分です。まずはこの基本形を身につけてください。
@@ -179,6 +205,8 @@ using var lamp = new Lamp("机のライト");
 ```
 </Exercise>
 
+<ConceptDiagram diagram={resourceDiagrams.door} />
+
 <Exercise
   id="dispose-2"
   title="using 宣言と破棄の順序"
@@ -204,6 +232,8 @@ A 解放
 ```
 </Exercise>
 
+<ConceptDiagram diagram={resourceDiagrams.trays} />
+
 <Exercise
   id="dispose-3"
   title="二重に呼ばれても安全な Dispose"
@@ -224,6 +254,8 @@ A 解放
 2 回呼んでも安全
 ```
 </Exercise>
+
+<ConceptDiagram diagram={resourceDiagrams.connection} />
 
 ## 知識チェック
 
