@@ -33,6 +33,8 @@ references:
 ---
 import { Steps } from '@astrojs/starlight/components';
 import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { jobsFractalDiagrams } from '../../../../viz/unity/ratio-12-fractal';
 
 :::note[出典とライセンス]
 このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Jobs](https://catlikecoding.com/unity/tutorials/basics/jobs/)」を日本語に翻案し、Unity 6 向けに更新したものです。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点: 日本語への翻案、Unity 6 対応、学習目標・確認問題の追加、構成の調整。このページも CC BY-NC-SA 4.0 で提供します。
@@ -95,6 +97,10 @@ Fractal CreateChild(Vector3 direction, Quaternion rotation)
 }
 ```
 
+<ConceptDiagram diagram={jobsFractalDiagrams.recursiveStop} />
+
+<ConceptDiagram diagram={jobsFractalDiagrams.childTransform} />
+
 :::caution[複製に注意]
 `Instantiate(this)` は子を含めて複製します。`Awake` で子を作ると、複製の中でまた子が作られて無限に増えます。`Start` を使うと、複製された時点では `Start` がまだ呼ばれていないので防げます。
 :::
@@ -140,6 +146,8 @@ struct FractalPart
 
 こうすると、レベル `i` の部品 `p` の親は、レベル `i - 1` の配列の `p / 5` 番目です。子は、同じ親を持つものが 5 つずつ連続して並びます。
 
+<ConceptDiagram diagram={jobsFractalDiagrams.parentLookup} />
+
 ### 変換行列を自分で作る
 
 各部品の位置・回転・拡大率を、数値の表である **変換行列** にまとめます。メッシュの各頂点にこの表を使うと、部品を置いた後の位置を求められます。CPU で親の `worldRotation` を使い、子の位置と回転を計算します。
@@ -155,6 +163,10 @@ part.worldPosition =
 ```
 
 `mul(q, v)` は、方向と距離を表すベクトル `v` を、回転 `q` に合わせて回します。`mul(親の回転, 子の回転)` では、子の回転の後に親の回転を行います。`scale` は子の直径で、親の半径も同じ大きさです。中心間の距離は両方の半径の和なので、`1.5 * scale` になります。
+
+<ConceptDiagram diagram={jobsFractalDiagrams.rotationOrder} />
+
+<ConceptDiagram diagram={jobsFractalDiagrams.positionOrder} />
 
 ## GPU インスタンシングで描く
 
@@ -359,6 +371,10 @@ Shader "Basics/Jobs/Fractal"
 - C# の `float3x4` は、**縦 3 個の数値を、左の列から順に並べた 12 個の `float`** です。HLSL 側でも順番を合わせるため、`FractalMatrix` の 4 本の `float3` で読みます。その後、自分で行と列に並べ直します。
 - `unity_WorldToObject` は、シーン内の位置をメッシュ自身の位置に戻す逆行列です。ここでは、縦・横・奥行きを同じ倍率で拡大する一様スケールを使います。左上の 3×3 部分は、行と列を入れ替え、拡大率の 2 乗で割ると求まります。この入れ替えを転置と呼び、移動も打ち消す処理を続けます。
 
+<ConceptDiagram diagram={jobsFractalDiagrams.matrixTransfer} />
+
+<ConceptDiagram diagram={jobsFractalDiagrams.shadowShader} />
+
 ### 描画の命令
 
 レベルごとに、バッファーを渡して描画します。バッファーは `MaterialPropertyBlock` で渡し、1 レベルにつき `RenderMeshPrimitives` を 1 回呼びます。
@@ -383,6 +399,8 @@ for (int i = 0; i < matricesBuffers.Length; i++)
 各レベルの直径は 1, 1/2, 1/4, … と同じ割合で小さくなります。こうした数の並びを等比数列と呼び、これらを足すと 2 に近づきます。`bounds` の 3 は、全体が範囲に収まるよう、この和に余裕を持たせた値です。
 
 `propertyBlock` は、レベルごとに使い回して問題ありません。`RenderMeshPrimitives` を呼んだ時点の内容が、描画命令にコピーされるためです。
+
+<ConceptDiagram diagram={jobsFractalDiagrams.drawCapture} />
 
 ## Job System と Burst で速くする
 
@@ -414,6 +432,8 @@ void OnDisable()
 }
 ```
 
+<ConceptDiagram diagram={jobsFractalDiagrams.nativeLifetime} />
+
 レベルごとの更新処理は、次の Job にまとめます。
 
 ```csharp
@@ -433,6 +453,10 @@ struct UpdateFractalLevelJob : IJobFor
 
 - `[ReadOnly]` と `[WriteOnly]` は、読むだけ・書くだけと宣言する属性です。同じ要素を同時に読み書きしてよいか、Unity の安全チェックが調べます。これらの属性は、その判断の手掛かりになります。例えば、複数の Job が同じ配列を読むだけなら、値は書き換わりません。
 - 親の配列 `parents` は、前のレベルの `parts` を読むだけなので `[ReadOnly]` にします。
+
+<ConceptDiagram diagram={jobsFractalDiagrams.jobAccess} />
+
+<ConceptDiagram diagram={jobsFractalDiagrams.executeCopy} />
 
 ### スケジュールと依存関係
 
@@ -695,6 +719,12 @@ namespace CatlikeBasics.Jobs
     }
 }
 ```
+
+<ConceptDiagram diagram={jobsFractalDiagrams.rootUpdate} />
+
+<ConceptDiagram diagram={jobsFractalDiagrams.createGroups} />
+
+<ConceptDiagram diagram={jobsFractalDiagrams.validateRebuild} />
 
 ### シーンに組み立てる
 

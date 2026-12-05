@@ -27,6 +27,8 @@ references:
 ---
 import { Code } from '@astrojs/starlight/components';
 import { Quiz, Summary } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { factoriesDiagrams } from '../../../../viz/unity/ratio-12-objects-late';
 import shapeCode from '../../../../../unity/Assets/ObjectManagement/08-more-factories/Scripts/Shape.cs?raw';
 import shapeFactoryCode from '../../../../../unity/Assets/ObjectManagement/08-more-factories/Scripts/ShapeFactory.cs?raw';
 import spawnZoneCode from '../../../../../unity/Assets/ObjectManagement/08-more-factories/Scripts/SpawnZone.cs?raw';
@@ -58,6 +60,8 @@ import gameCode from '../../../../../unity/Assets/ObjectManagement/08-more-facto
 
 ![左から Cube With Sphere、Composite Capsule、Composite Cube の三つの複合シェイプが、部品ごとに異なる色で並んでいます。](../../../../assets/unity/object-management/08-more-factories/composite-shapes.png)
 
+<ConceptDiagram diagram={factoriesDiagrams.parts} />
+
 ### 色の数が将来変わっても読めるようにする
 
 保存形式を 5 版へ上げます。色の並びを書く前に `colors.Length`（色の個数）を書き出すことで、あとからプレハブの `meshRenderers` の数を増減させても古い保存が壊れないようにします。
@@ -79,6 +83,10 @@ else if (count < colors.Length)
 
 保存された色のほうが多ければ余分な色を読み飛ばし、少なければ足りない部品を白で埋めます。これで後続の回転速度や移動速度の読み取り位置がずれません。
 
+<ConceptDiagram diagram={factoriesDiagrams.colorRead} />
+
+<ConceptDiagram diagram={factoriesDiagrams.oldColor} />
+
 ## 複数の工場を使い分ける
 
 工場アセットを二つに分けます。単純な3種を入れる `Simple Shape Factory` と、複合シェイプ3種を入れる `Composite Shape Factory` です。
@@ -97,6 +105,8 @@ public void Recycle() => OriginFactory.Reclaim(this);
 
 工場側の `Reclaim` でも `shape.OriginFactory != this` を確認し、別の工場の物が混ざろうとしたらエラーを出して止めます。プール用のシーンも工場ごとに作られるため、待機中の形が混ざることはありません。
 
+<ConceptDiagram diagram={factoriesDiagrams.origin} />
+
 ### 工場に番号を振って保存する
 
 ファイルへ工場アセットそのものは書けません。そこで `Game` が使うすべての工場を配列 `Shape Factories` に登録し、その添字を `FactoryId` として各工場へ割り振ります。
@@ -113,6 +123,10 @@ public void Recycle() => OriginFactory.Reclaim(this);
 
 4 版以前の古い保存には工場番号がないため、読み込み時は自動的に `0` 番（先頭の `Simple Shape Factory`）を使います。プレハブの番号と同じく、`Shape Factories` の先頭や途中の順番はあとから変えないでください。
 
+<ConceptDiagram diagram={factoriesDiagrams.factoryLoad} />
+
+<ConceptDiagram diagram={factoriesDiagrams.sameFactory} />
+
 **問い**　あるゾーンの `Factories` 配列に、`Composite Shape Factory` を 2 つ、`Simple Shape Factory` を 1 つ入れたとき、複合シェイプが出る割合はいくつになるでしょうか。配列から一様に 1 要素を選ぶ仕組みから考えます。
 
 :::note[Unity 6 での変更]
@@ -125,19 +139,57 @@ public void Recycle() => OriginFactory.Reclaim(this);
 
 <Code code={shapeCode} lang="csharp" title="Assets/ObjectManagement/08-more-factories/Scripts/Shape.cs" />
 
+<ConceptDiagram diagram={factoriesDiagrams.paint} />
+
+<ConceptDiagram diagram={factoriesDiagrams.material} />
+
 <Code code={shapeFactoryCode} lang="csharp" title="Assets/ObjectManagement/08-more-factories/Scripts/ShapeFactory.cs" />
+
+<ConceptDiagram diagram={factoriesDiagrams.take} />
+
+<ConceptDiagram diagram={factoriesDiagrams.reclaimGuard} />
+
+<ConceptDiagram diagram={factoriesDiagrams.reclaimScene} />
+
+<ConceptDiagram diagram={factoriesDiagrams.preparePools} />
 
 <Code code={spawnZoneCode} lang="csharp" title="Assets/ObjectManagement/08-more-factories/Scripts/SpawnZone.cs" />
 
+<ConceptDiagram diagram={factoriesDiagrams.spawn} />
+
+<ConceptDiagram diagram={factoriesDiagrams.colorChoice} />
+
 <Code code={sphereSpawnZoneCode} lang="csharp" title="Assets/ObjectManagement/08-more-factories/Scripts/SphereSpawnZone.cs" />
+
+<ConceptDiagram diagram={factoriesDiagrams.spherePoint} />
 
 <Code code={cubeSpawnZoneCode} lang="csharp" title="Assets/ObjectManagement/08-more-factories/Scripts/CubeSpawnZone.cs" />
 
+<ConceptDiagram diagram={factoriesDiagrams.cubePoint} />
+
+<ConceptDiagram diagram={factoriesDiagrams.boxSurface} />
+
 <Code code={compositeSpawnZoneCode} lang="csharp" title="Assets/ObjectManagement/08-more-factories/Scripts/CompositeSpawnZone.cs" />
+
+<ConceptDiagram diagram={factoriesDiagrams.composite} />
+
+<ConceptDiagram diagram={factoriesDiagrams.sequential} />
 
 <Code code={gameLevelCode} lang="csharp" title="Assets/ObjectManagement/08-more-factories/Scripts/GameLevel.cs" />
 
+<ConceptDiagram diagram={factoriesDiagrams.levelSave} />
+
 <Code code={gameCode} lang="csharp" title="Assets/ObjectManagement/08-more-factories/Scripts/Game.cs" />
+
+<ConceptDiagram diagram={factoriesDiagrams.gameRestore} />
+
+<ConceptDiagram diagram={factoriesDiagrams.step} />
+
+<ConceptDiagram diagram={factoriesDiagrams.createCall} />
+
+<ConceptDiagram diagram={factoriesDiagrams.versionSave} />
+
+<ConceptDiagram diagram={factoriesDiagrams.factoryIds} />
 
 ## 確認してみよう（課題）
 

@@ -31,6 +31,8 @@ references:
 
 import { Code } from '@astrojs/starlight/components';
 import { Quiz, Summary } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { customGravityDiagrams } from '../../../../viz/unity/ratio-12-movement';
 import gravityCode from '../../../../../unity/Assets/Movement/05-custom-gravity/Scripts/CustomGravity.cs?raw';
 import sphereCode from '../../../../../unity/Assets/Movement/05-custom-gravity/Scripts/GravitySphere.cs?raw';
 import cameraCode from '../../../../../unity/Assets/Movement/05-custom-gravity/Scripts/GravityOrbitCamera.cs?raw';
@@ -60,6 +62,8 @@ Gravity のYを9.81へ変えると、球は上へ落ちます。第3回までの
 
 球の `FixedUpdate` の最初で、その位置の重力と `upAxis` を求めます。接地していないときの面の向き、ジャンプへ足す上向き、地面を探す向きを、すべてこれにそろえます。Raycast は `-upAxis` へ伸ばします。球が逆さになっても、その足元を探せます。
 
+<ConceptDiagram diagram={customGravityDiagrams.axes} />
+
 ### 面のYだけを見る判定を直す
 
 第2回では、面から飛び出す矢印を接触の法線と呼びました。面が上を向いている程度は、法線と上向きの内積で調べられます。内積は、二つの矢印が同じ向きなら1、直角なら0になる計算です。上向きが変わった今回は、法線のY成分を読む所を `Vector3.Dot(upAxis, normal)` へ変えます。
@@ -67,6 +71,8 @@ Gravity のYを9.81へ変えると、球は上へ落ちます。第3回までの
 地面とみなす角度、階段用の角度、複数の急な面に支えられる判定で、同じ置き換えを使います。急な面の候補にする下限は、原文と同じ-0.01です。この小さな余裕があるので、ほぼ垂直な面も候補に含められます。
 
 重力を (9.81, 0, 0) にすると、右側が下になります。右側へ Cube の壁を置き、球がそこへ落ちるか確かめます。壁を地面として扱えても、まだカメラや入力が元の上向きのままなら、操作しにくくなります。次に、その基準をそろえます。
+
+<ConceptDiagram diagram={customGravityDiagrams.contact} />
 
 ## 新しい上に沿って動く
 
@@ -78,6 +84,8 @@ Gravity のYを9.81へ変えると、球は上へ落ちます。第3回までの
 
 入力の横と縦は、その二つの方向へ進みたい速さになります。WASD・矢印キー、またはゲームパッドの左スティックで操作します。カメラの方向が重力とまったく同じになると、その方向を寝かせた結果が0になります。カメラの上もそろえると、通常の見る角度ではその状態を避けられます。
 
+<ConceptDiagram diagram={customGravityDiagrams.projection} />
+
 ### ジャンプの速さを求める
 
 ジャンプには、重力に逆らって指定の高さまで登る速さが必要です。第2回の平方根の式で使っていたY成分を、重力全体の長さへ変えます。長さは常に0以上なので、式は `Mathf.Sqrt(2f * gravity.magnitude * jumpHeight)` です。
@@ -85,6 +93,8 @@ Gravity のYを9.81へ変えると、球は上へ落ちます。第3回までの
 飛ぶ向きは、接触の法線へ `upAxis` を足して長さを1へそろえます。壁際のジャンプが、完全な横向きにならないようにする計算です。すでに飛ぶ向きへ進んでいる速さは差し引きます。重力の方向が変わっても、第3回までのジャンプの順番を保ちます。
 
 右側の壁へ落ち着いたら、Space またはゲームパッドの南ボタンでジャンプします。壁から左へ離れ、再び壁へ戻れば、新しい上下に合わせたジャンプができています。確認後、Gravity は (0, -9.81, 0) へ戻します。
+
+<ConceptDiagram diagram={customGravityDiagrams.jump} />
 
 ## カメラの上もそろえる
 
@@ -95,6 +105,8 @@ Gravity のYを9.81へ変えると、球は上へ落ちます。第3回までの
 自動回転は、進んだ方向を横から見た角度へ直していました。今回も同じ計算を使えるよう、球の移動の差へ `Quaternion.Inverse(gravityAlignment)` を掛けます。`Quaternion.Inverse` は、回転を元へ戻す回転です。机ごと傾けた地図を、いったん水平へ戻してから進路を測ると考えましょう。
 
 カメラを手で回し、重力の向きを変えても、見る角度の上限と下限が保たれるか確認します。壁の回避は前回と同じく近クリップ面の大きさで調べます。Obstruction Mask は Agent を外し、地形を含めてください。
+
+<ConceptDiagram diagram={customGravityDiagrams.camera} />
 
 ## 原点へ引く重力にする
 
@@ -114,7 +126,11 @@ Play を止め、通常の床を無効にします。Sphere を作り、名前�
 
 原点から球の位置へ伸びる矢印を長さ1へそろえると、惑星の外向きになります。そこへ `Physics.gravity.y` の-9.81を掛けると、中心へ引く重力になります。この回は距離によって強さを変えません。どこへ移動しても、同じ強さで引きます。
 
+<ConceptDiagram diagram={customGravityDiagrams.planet} />
+
 <Code code={gravityCode} lang="csharp" title="Assets/Movement/05-custom-gravity/Scripts/CustomGravity.cs" />
+
+<ConceptDiagram diagram={customGravityDiagrams.modes} />
 
 Play を押し、球をゆっくり横へ歩かせます。カメラの Focus は操作する球のままにし、Distance を5、Orbit Angles を (30, 0) にします。球の Input Space には、そのカメラを指定します。
 
@@ -132,6 +148,8 @@ Cube を惑星の少し上へ置き、Rigidbody と `CustomGravityRigidbody` を
 
 1秒待つのは、空中で一瞬止まった物体にも重力を加えるためです。この設定は、同じ場所の重力が変わらない場面に向いています。重力を切り替える実験では Float To Sleep をオフにし、止まった物体にも毎回重力を計算します。初期値もオフです。
 
+<ConceptDiagram diagram={customGravityDiagrams.sleep} />
+
 <Code code={bodyCode} lang="csharp" title="Assets/Movement/05-custom-gravity/Scripts/CustomGravityRigidbody.cs" />
 
 ## 完成版を確かめる
@@ -146,9 +164,21 @@ Cube を惑星の少し上へ置き、Rigidbody と `CustomGravityRigidbody` を
 
 以下は完成版ファイルを直接表示したものです。`SetInput` は自動テストから操作を渡すための入口です。通常は、作成した InputAction から入力を読みます。球へ同時に複数の移動用コンポーネントを付けないよう確認してください。
 
+<ConceptDiagram diagram={customGravityDiagrams.input} />
+
 <Code code={sphereCode} lang="csharp" title="Assets/Movement/05-custom-gravity/Scripts/GravitySphere.cs" />
 
+<ConceptDiagram diagram={customGravityDiagrams.physics} />
+
+<ConceptDiagram diagram={customGravityDiagrams.velocity} />
+
+<ConceptDiagram diagram={customGravityDiagrams.snap} />
+
 <Code code={cameraCode} lang="csharp" title="Assets/Movement/05-custom-gravity/Scripts/GravityOrbitCamera.cs" />
+
+<ConceptDiagram diagram={customGravityDiagrams.automatic} />
+
+<ConceptDiagram diagram={customGravityDiagrams.lateUpdate} />
 
 ## 確認してみよう（課題）
 

@@ -26,6 +26,8 @@ references:
 ---
 import { Code } from '@astrojs/starlight/components';
 import { Quiz, Summary } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { earlyObjectDiagrams } from '../../../../viz/unity/ratio-12-objects-early';
 import shapeCode from '../../../../../unity/Assets/ObjectManagement/02-object-variety/Scripts/Shape.cs?raw';
 import shapeFactoryCode from '../../../../../unity/Assets/ObjectManagement/02-object-variety/Scripts/ShapeFactory.cs?raw';
 import shapeDataCode from '../../../../../unity/Assets/ObjectManagement/02-object-variety/Scripts/ShapeData.cs?raw';
@@ -72,7 +74,11 @@ Shape の `[RequireComponent(typeof(MeshRenderer))]` は、見た目を描く部
 Shape shape = shapeFactory.Get(1, 0);
 ```
 
+<ConceptDiagram diagram={earlyObjectDiagrams.order} />
+
 `GetRandom()` は、配列の範囲から番号を選んで `Get` へ渡します。整数版の `Random.Range(0, 3)` が返すのは 0、1、2 です。上限の 3 を含まないので、そのまま三つの配列要素を選べます。
+
+<ConceptDiagram diagram={earlyObjectDiagrams.factoryRandom} />
 
 Game の部品をこの回の `Game` に置き換え、Shape Factory と Storage を結び直します。Storage も、この回の `PersistentStorage` に変えます。型が変わった欄は、前の設定が残っていると思わず Inspector で確認します。
 
@@ -85,6 +91,8 @@ Game の部品をこの回の `Game` に置き換え、Shape Factory と Storage
 `Shape` は `ShapeId` と `MaterialId` を覚えます。番号を決めるのは工場です。プレハブだけでは、どの工場の配列で何番に並ぶか決められないためです。
 
 工場は材質を割り当てる際に、形の番号、材質の番号、自分が作ったことも渡します。`OriginFactory` が作り元を覚えます。Game が全部片付けるときも、作り元の `Reclaim` へ返します。今はそこで `Destroy` します。
+
+<ConceptDiagram diagram={earlyObjectDiagrams.identity} />
 
 **問い**　工場の0番と1番を入れ替えると、以前「球」として保存した1番は何になるでしょうか。番号の意味を守る必要を、保存済みのファイルから考えます。
 
@@ -101,9 +109,13 @@ Game の部品をこの回の `Game` に置き換え、Shape Factory と Storage
 
 Storage が最初の整数を読み、版と個数に分けて Game へ渡します。Game や `ShapeData` が、それ以降に何を読むか決めます。知らない未来の版は、途中の数を誤って解釈する前に断ります。
 
+<ConceptDiagram diagram={earlyObjectDiagrams.header} />
+
 種類の番号は、置き方より前に書きます。球を作るのか、カプセルを作るのかを決めてから、その位置を設定するためです。材質の番号は種類の番号の次です。
 
 **前の回の保存を残した状態で L を押してください。** 0版には番号がないので、どの物も0番の立方体、0番の材質にします。位置・回転・大きさを読み、色は白にします。次に今回の三種類を保存し、S、N、L で種類も戻るか確かめます。
+
+<ConceptDiagram diagram={earlyObjectDiagrams.oldSave} />
 
 :::caution[配列の順番も保存形式の一部]
 保存した番号は、工場の配列へ戻るための手掛かりです。公開後に既存のプレハブや材質を並べ替えると、以前の記録が別の物に変わります。種類を増やすときは、既存の番号を保って後ろへ足します。
@@ -126,6 +138,8 @@ shape.SetColor(Random.ColorHSV(
 
 引数に名前を付けると、どの二つの数が明るさの範囲なのか読めます。形の色は `Shape` が覚えます。`Save` は `base.Save(writer)` で置き方を書いてから、色の四つの数を続けます。
 
+<ConceptDiagram diagram={earlyObjectDiagrams.create} />
+
 **保存してから片付け、読み込み直してください。** 種類と色が同じ状態へ戻るか確かめます。0版には色の記録がないので、そこだけは白で補います。
 
 ### 材質を増やさず、形ごとの色を渡す
@@ -133,6 +147,8 @@ shape.SetColor(Random.ColorHSV(
 材質そのものの色を書き換えると、共有している物へ影響したり、材質の複製が増えたりします。`MaterialPropertyBlock` は、「この物だけこの値で描いて」という指示を渡す入れ物でした。Basics の描画で使った考え方を、色へ使います。
 
 `Shape.SetColor` は、ブロックへ色を入れ、Mesh Renderer に `SetPropertyBlock` で渡します。渡した内容は Renderer にコピーされるので、作業用のブロック一つを使い回せます。色そのものは各 Shape が別々に覚えています。
+
+<ConceptDiagram diagram={earlyObjectDiagrams.color} />
 
 URP/Lit の基本色の名前は `_BaseColor` です。`Shader.PropertyToID` で名前を番号にして、一度調べた番号を使います。原文の Built-in RP 用の `_Color` を、そのまま渡しても同じ設定にはなりません。
 
@@ -145,6 +161,8 @@ GPU インスタンシングは、同じ形と材質の物を、まとめて描�
 完成版には URP 用の `InstancedShape` シェーダーがあります。Material の Shader を **CSharpLearn → URP Instanced Shape** へ変え、**Enable GPU Instancing** をオンにします。三つの材質の Smoothness と Metallic も設定します。
 
 このシェーダーは `_ShapeColor` を形ごとの色として受け取ります。Shape はその設定があるか調べ、あればそちらへ渡します。通常の URP/Lit で試すときは `_BaseColor` を使うため、同じ `SetColor` から呼べます。
+
+<ConceptDiagram diagram={earlyObjectDiagrams.shaderColor} />
 
 `#pragma multi_compile_instancing` は、まとめて描く場合にも使えるプログラムを用意する指定です。`UNITY_INSTANCING_BUFFER` の囲みへ、形ごとに異なる色を置きます。描く形の番号に合わせて、その形の色を取り出します。
 
@@ -164,13 +182,21 @@ Basics と同じ **Window → Analysis → Frame Debugger** で、同じ形と�
 
 <Code code={shapeCode} lang="csharp" title="Assets/ObjectManagement/02-object-variety/Scripts/Shape.cs" />
 
+<ConceptDiagram diagram={earlyObjectDiagrams.saveColors} />
+
 <Code code={shapeFactoryCode} lang="csharp" title="Assets/ObjectManagement/02-object-variety/Scripts/ShapeFactory.cs" />
 
 <Code code={shapeDataCode} lang="csharp" title="Assets/ObjectManagement/02-object-variety/Scripts/ShapeData.cs" />
 
+<ConceptDiagram diagram={earlyObjectDiagrams.shapeData} />
+
 <Code code={persistentStorageCode} lang="csharp" title="Assets/ObjectManagement/02-object-variety/Scripts/PersistentStorage.cs" />
 
+<ConceptDiagram diagram={earlyObjectDiagrams.readThenApply} />
+
 <Code code={gameCode} lang="csharp" title="Assets/ObjectManagement/02-object-variety/Scripts/Game.cs" />
+
+<ConceptDiagram diagram={earlyObjectDiagrams.reclaim02} />
 
 <Code code={instancedShapeCode} lang="hlsl" title="Assets/ObjectManagement/02-object-variety/Shaders/InstancedShape.shader" />
 
