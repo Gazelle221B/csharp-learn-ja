@@ -30,6 +30,7 @@ namespace CSharpLearn.TowerDefense.TheBoard
                 owner.transform.SetParent(transform, false);
                 View = owner.AddComponent<BoardView>();
             }
+            View.SelectedIndex = selectedIndex;
             View.Initialize(Board);
             Camera = UnityEngine.Camera.main;
             if (!Camera)

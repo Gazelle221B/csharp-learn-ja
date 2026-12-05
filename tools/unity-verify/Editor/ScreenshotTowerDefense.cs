@@ -40,6 +40,7 @@ namespace UnityVerify
             {
                 int size = mode == 0 ? 9 : 5;
                 game.Configure(size, size);
+                game.View.SelectedIndex = -1;
                 var board = game.Board;
                 board.ShowPaths = true;
                 if (mode == 0)
@@ -67,6 +68,7 @@ namespace UnityVerify
                 game.SpawnSpeed = 0f;
                 int size = mode == 0 ? 9 : 5;
                 game.Configure(size, size);
+                game.View.SelectedIndex = -1;
                 game.Board.ShowPaths = true;
                 if (mode == 0)
                 {
@@ -126,6 +128,7 @@ namespace UnityVerify
                 game.SpawnSpeed = 0f;
                 int size = mode == 0 ? 9 : 5;
                 game.Configure(size, size);
+                game.View.SelectedIndex = -1;
                 game.Board.ShowPaths = true;
                 if (mode == 0)
                 {

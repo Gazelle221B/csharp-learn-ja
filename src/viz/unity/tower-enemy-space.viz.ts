@@ -86,7 +86,7 @@ export default {
         arrow(svg, centerX - sign * 13, endY, centerX + sign * 15, endY, 'value');
         label(svg, width / 2, height - 76, kind === 'turns' ? `回転 ${step * 45}°` : ['ずれ 0', '右折・ずれ +0.25', '左折・ずれ +0.25'][step]!, { align: 'middle', bold: true });
         label(svg, width / 2, height - 50, `道の長さ = ${radius} × π ÷ 2`, { align: 'middle' });
-        label(svg, width / 2, height - 25, kind === 'turns' ? ['全体の時間 ≈ 0.785398秒', '経過時間 ≈ 0.392699秒', '経過時間 ≈ 0.785398秒'][step]! : `時間 ≈ ${[0.785398, 0.392699, 1.178097][step]}秒`, { align: 'middle' });
+        label(svg, width / 2, height - 25, kind === 'turns' ? ['経過時間 0秒(全体 ≈ 0.785398秒)', '経過時間 ≈ 0.392699秒', '経過時間 ≈ 0.785398秒'][step]! : `時間 ≈ ${[0.785398, 0.392699, 1.178097][step]}秒`, { align: 'middle' });
       },
     });
   },

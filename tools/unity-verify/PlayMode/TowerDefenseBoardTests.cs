@@ -97,5 +97,21 @@ namespace UnityVerify
             Assert.That(board.ShowPaths, Is.True);
             Assert.That(board.ShowGrid, Is.False);
         }
+
+        [Test]
+        public void TD01_組み立て直後から中央のタイルに選択枠が出る()
+        {
+            var owner = new GameObject("TD01 Game");
+            try
+            {
+                var game = owner.AddComponent<B.Game>();
+                game.Configure(5, 5);
+                Assert.That(game.View.SelectedIndex, Is.EqualTo(12));
+            }
+            finally
+            {
+                Object.DestroyImmediate(owner);
+            }
+        }
     }
 }
