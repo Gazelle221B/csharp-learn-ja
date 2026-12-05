@@ -2,11 +2,15 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine.UIElements;
 using UnityEngine.Rendering;
 using A = CSharpLearn.CustomSRP.CustomRenderPipeline;
 using B = CSharpLearn.CustomSRP.DrawCalls;
 using C = CSharpLearn.CustomSRP.DirectionalLights;
+using D = CSharpLearn.CustomSRP.DirectionalShadows;
+using E = CSharpLearn.CustomSRP.BakedLight;
+using F = CSharpLearn.CustomSRP.BakedLight.Editor;
 
 namespace UnityVerify
 {
@@ -17,6 +21,7 @@ namespace UnityVerify
         private static RenderPipelineAsset previousQuality;
         private static bool previousBatcher;
         private static bool previousLinearLightIntensity;
+        private static bool bakedSceneBuilt;
 
         internal static IEnumerable<Screenshot> Plan()
         {
@@ -26,9 +31,24 @@ namespace UnityVerify
                 mode => new GameObject("Custom SRP 02").AddComponent<B.CustomSRPScene>().SetPresentation(mode))) yield return shot;
             foreach (var shot in Lesson("03-directional-lights", new[] { "gameplay", "directions", "colors" },
                 mode => new GameObject("Custom SRP 03").AddComponent<C.CustomSRPScene>().SetPresentation(mode))) yield return shot;
+            foreach (var shot in Lesson("04-directional-shadows", new[] { "gameplay", "shadows", "cascades" },
+                mode => new GameObject("Custom SRP 04").AddComponent<D.CustomSRPScene>().SetPresentation(mode))) yield return shot;
+            foreach (var shot in Lesson("05-baked-light", new[] { "gameplay", "lightmap", "probes" },
+                mode => UnityEngine.Object.FindFirstObjectByType<E.CustomSRPScene>().SetPresentation(mode),
+                PrepareBakedScene)) yield return shot;
         }
 
-        private static IEnumerable<Screenshot> Lesson(string slug, string[] names, Action<int> build)
+        private static void PrepareBakedScene()
+        {
+            if (!bakedSceneBuilt)
+            {
+                F.BakedLightSceneBuilder.BuildAndBake();
+                bakedSceneBuilt = true;
+            }
+            EditorSceneManager.OpenScene(F.BakedLightSceneBuilder.ScenePath);
+        }
+
+        private static IEnumerable<Screenshot> Lesson(string slug, string[] names, Action<int> build, Action prepare = null)
         {
             for (int i = 0; i < names.Length; i++)
             {
@@ -42,8 +62,9 @@ namespace UnityVerify
                         previousBatcher = GraphicsSettings.useScriptableRenderPipelineBatching;
                         previousLinearLightIntensity = GraphicsSettings.lightsUseLinearIntensity;
                         saved = true;
-                        // Build in Play mode. The saved scene must retain the existing project pipeline.
-                        new GameObject("Custom SRP capture");
+                        prepare?.Invoke();
+                        // Runtime-built lessons use an empty marker scene; baked lessons retain their saved scene.
+                        if (prepare == null) new GameObject("Custom SRP capture");
                     }, play: true, playFrames: 8,
                     configureWindow: window =>
                     {

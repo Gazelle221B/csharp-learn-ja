@@ -11,7 +11,7 @@
     "CSharpLearn.Prototypes",
     "CSharpLearn.TowerDefense",
     "CSharpLearn.Flow",
-    "CSharpLearn.CustomSRP",
+    "CSharpLearn.CustomSRP", "CSharpLearn.CustomSRP.BakedLight",
     "Unity.RenderPipelines.Core.Runtime",
     "Unity.Collections",
     "Unity.Mathematics",

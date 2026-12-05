@@ -147,7 +147,9 @@ namespace UnityVerify
                 shot.Prepare();
                 var parts = shot.Path.Split('/');
                 var sceneName = parts.Length == 3 ? parts[0] + "-" + parts[1] : parts[0];
-                EditorSceneManager.SaveScene(scene, $"{ScreenshotScene.Generated}/{sceneName}.unity");
+                // A lesson can open its own saved scene in place of this scratch scene.
+                if (scene.IsValid() && scene.isLoaded)
+                    EditorSceneManager.SaveScene(scene, $"{ScreenshotScene.Generated}/{sceneName}.unity");
 
                 if (shot.Play)
                 {

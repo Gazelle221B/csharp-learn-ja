@@ -217,3 +217,5 @@
 | [カメラの一枚を描く手順を作る](../src/content/docs/unity/custom-srp/01-custom-render-pipeline.mdx) | 描画パイプラインと設定のアセット、Render Graph への作業の登録、コマンドバッファーと深度バッファー、カメラごとのカリング、描画リストとキュー、カメラの Clear Flags |
 | [描画の準備と呼び出しをまとめる](../src/content/docs/unity/custom-srp/02-draw-calls.mdx) | 描画呼び出し、SRP Batcher と定数バッファー、描画リストのインスタンシング、透明さの境目で切り抜く |
 | [平行光で面の明るさと光沢を描く](../src/content/docs/unity/custom-srp/03-directional-lights.mdx) | 見える平行光から向きと色を取り出す、内積から光の入射量を求める、BRDF で広がる光と光沢を計算する、乗算済みアルファで光沢を残す |
+| [平行光が落とす影を描く](../src/content/docs/unity/custom-srp/04-directional-shadows.mdx) | 光から見た距離をシャドウマップに残す、影の画像を一枚のアトラスに並べる、遠近で影の範囲をカスケードに分ける、比較する距離を少しずらして誤差を避ける、近くのマスでも比べて影の縁を柔らかくする |
+| [光を先に計算して保存する](../src/content/docs/unity/custom-srp/05-baked-light.mdx) | 動かない光を先に計算して保存する、動かない面の光をライトマップに保存する、空間の測定点から動く物に光を渡す、大きな物の中に光を読む格子を置く、事前計算に使う材質の色を Meta パスで渡す、発光する面の光を焼き込みへ渡す |

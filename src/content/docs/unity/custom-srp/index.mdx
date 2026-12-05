@@ -1,9 +1,9 @@
 ---
 title: Custom SRP シリーズ（概要）
-description: Unity 6 の Render Graph で描画の手順を組み立てる全3回。カメラに映る物を選び、描画の準備をまとめ、平行光を計算します。
+description: Unity 6 の Render Graph で描画の手順を組み立てる5回。映る物を選び、描画をまとめ、平行光と影、事前に計算した光を描きます。
 tldr:
   - '🎯 カメラの一枚を自分の手順で描ける!'
-  - '💡 選ぶ、並べる、色を求めると進む'
+  - '💡 光の向き、遮り方、跳ね返りを順に調べる'
   - '⚠️ 専用の新しいプロジェクトで試す'
 sidebar:
   order: 9
@@ -13,19 +13,21 @@ references:
     url: https://catlikecoding.com/unity/tutorials/custom-srp/
   - title: 'Catlike Coding Custom SRP 7.0.0'
     url: https://catlikecoding.com/unity/custom-srp/7-0-0/
+  - title: 'Catlike Coding Custom SRP 7.3 Raster Shadow Passes'
+    url: https://catlikecoding.com/unity/custom-srp/7-3/
 ---
 
 import { PathLessonMap, Viz } from '../../../../components';
 
 :::note[出典とライセンス]
-Jasper Flick の「Custom SRP」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。公式一覧の最初の三回を、掲載順に学びます。このページは原文と同じ CC BY-NC-SA 4.0、完成版コードは MIT-0 で提供します。[Catlike Coding の公式一覧](https://catlikecoding.com/unity/tutorials/custom-srp/)・[本文の CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードの MIT-0](https://catlikecoding.com/unity/tutorials/license/)
+Jasper Flick の「Custom SRP」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。公式一覧の最初の五回を、掲載順に学びます。このページは原文と同じ CC BY-NC-SA 4.0、完成版コードは MIT-0 で提供します。[Catlike Coding の公式一覧](https://catlikecoding.com/unity/tutorials/custom-srp/)・[本文の CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードの MIT-0](https://catlikecoding.com/unity/tutorials/license/)
 :::
 
 これまでのシリーズでは、用意された描画の仕組みに材質や形を渡しました。今回は、カメラの一枚を描く手順を自分で決めます。舞台に物を並べた後、「何が映るか」「どの順に描くか」「面を何色にするか」を一つずつ受け持ちます。
 
-## 一枚の画面を作る三つの段階
+## 一枚の画面に影と反射した光を足すまで
 
-最初は、光の影響を受けない色で物を描きます。次に同じ形や材質が多いときの準備を減らします。最後に光と面の向きから明るさを求め、球の丸みを見えるようにします。
+最初は、光の影響を受けない色で物を描き、同じ形や材質が多いときの準備を減らします。次に光と面の向きから明るさを求め、球の丸みを見せます。そのあと、箱が床へ落とす影と、壁に当たって跳ね返る光を加えます。
 
 <Viz id="custom-srp-overview" caption="同じ舞台を、カメラに映る物の選択、描画のまとめ方、面に当たる光の三段階で見ます。" />
 
@@ -34,6 +36,8 @@ Jasper Flick の「Custom SRP」をもとに、日本語の説明と図解を作
 | [01 カメラの一枚を描く手順を作る](/unity/custom-srp/01-custom-render-pipeline/) | Custom Render Pipeline | 不透明な物、空、半透明な物を順に描く仕組み。 |
 | [02 描画の準備と呼び出しをまとめる](/unity/custom-srp/02-draw-calls/) | Draw Calls | 同じ形や材質を利用して、描くための仕事を減らす仕組み。 |
 | [03 平行光で面の明るさと光沢を描く](/unity/custom-srp/03-directional-lights/) | Directional Lights | 光の向きと色から、面の明るさと光沢を求める仕組み。 |
+| [04 平行光が落とす影を描く](/unity/custom-srp/04-directional-shadows/) | Directional Shadows | 光から見た物までの距離を記録し、光が床に届くか調べる仕組み。 |
+| [05 光を先に計算して保存する](/unity/custom-srp/05-baked-light/) | Baked Light | 壁に当たって跳ね返った光を保存し、床や動く物を照らす仕組み。 |
 
 ### 映る候補を選び、重ねる順を決める
 
@@ -53,6 +57,22 @@ Jasper Flick の「Custom SRP」をもとに、日本語の説明と図解を作
 
 ![平行光で照らした球。面の向きによる明暗と、材質ごとの光沢の広がりを見比べられます。](../../../../assets/unity/custom-srp/03-directional-lights/gameplay.png)
 
+### 光が届く場所と届かない場所を見分ける
+
+第四回では、光の方から舞台を見て、光と床の間に物があるか調べます。箱の位置や光の向きを変えると、床のどの場所まで光が届くかも変わります。
+
+![床へ伸びる箱や球の影。床の明るい部分から、同じ面のうち物が光を遮った範囲を見分けられます。](../../../../assets/unity/custom-srp/04-directional-shadows/gameplay.png)
+
+<Viz id="custom-srp-shadows" props={{ kind: 'compare' }} caption="箱に当たって止まる光と、箱の脇を通って床に着く光を横から比べます。" />
+
+### 壁や床で跳ね返った光を先に調べる
+
+第五回では、色の付いた壁から床や球に届く光を先に計算します。床には場所ごとの明るさを保存し、動かせる球には近くの測定点から明るさを渡します。
+
+![事前に計算した光で照らす部屋。床に広がる光と、壁の近くに置いた球に届く光が見えます。](../../../../assets/unity/custom-srp/05-baked-light/gameplay.png)
+
+<Viz id="custom-srp-baked-light" props={{ kind: 'probes' }} caption="球が部屋を移動するとき、光の測定に使う点がどのように変わるかを横から見ます。" />
+
 <details open>
 <summary>各回の完成写真と進み具合を見る</summary>
 
@@ -67,11 +87,11 @@ Jasper Flick の「Custom SRP」をもとに、日本語の説明と図解を作
 Unity 6000.6.10f1 で、新しい **3D（Built-In Render Pipeline）** のプロジェクトを作ります。空のプロジェクトから始める場合も同じです。Package Manager の名前指定で `com.unity.render-pipelines.core` の17.6.0を追加し、Player Settings の Color Space を Linear にします。各回のフォルダーをコピーし、その回のパイプラインアセットを選ぶ詳しい手順は、各ページにあります。
 
 :::note[Unity 6 での変更]
-教える順と描画の仕組みは、公式一覧の「Custom Render Pipeline」「Draw Calls」「Directional Lights」に従います。いずれも本文が Unity 2022.3.5f1 へ更新された版です。描画の登録方法は、更新記事の5.1「Raster Render Passes」、6.0「Unity 6.3」、7.0「Unity 6.5」を土台にし、Unity 6000.6.10f1 と Core RP 17.6.0 の API に合わせました。公式一覧の7.1〜7.3は影の更新なので、今回の三回には入りません。
+教える順と仕組みは、公式一覧の最初の五回に従います。いずれも本文が Unity 2022.3.5f1 へ更新された版です。描画を登録する方法はプロジェクト更新版の 5.1「Raster Render Passes」、6.0「Unity 6.3」、7.0「Unity 6.5」を土台にし、影を描く方法は 7.3「Raster Shadow Passes」も参照しました。API は Unity 6000.6.10f1 と Core RP 17.6.0 に合わせました。
 
-各仕事へ「読む画像」「書く画像」を知らせる Render Graph を使います。カメラに映る候補の選び方、不透明→空→半透明の順、材質の準備の共用、同じ形の一括描画、四つまでの平行光と反射の式を引き継ぎます。各回は、その回までの機能を丸ごと持つ独立した完成版です。
+各仕事へ「読む画像」「書く画像」を知らせる Render Graph を使います。描画の順や平行光の計算を引き継ぎ、先に影の画像を作る仕事と、描画時に保存済みの光を読む処理を加えます。各回は、その回までの機能を丸ごと持つ独立した完成版です。
 
-この教材を管理するリポジトリでは、テストと撮影の間だけパイプラインを切り替え、終了時に元の設定へ戻します。読者は専用の新しいプロジェクトで、その回のアセットを Graphics に割り当てて試します。[5.1](https://catlikecoding.com/unity/custom-srp/5-1-0/)・[6.0](https://catlikecoding.com/unity/custom-srp/6-0-0/)・[7.0](https://catlikecoding.com/unity/custom-srp/7-0-0/)
+この教材を管理するリポジトリでは、テストと撮影の間だけパイプラインを切り替え、終了時に元の設定へ戻します。読者は専用の新しいプロジェクトで、その回のアセットを Graphics に割り当てて試します。[5.1](https://catlikecoding.com/unity/custom-srp/5-1-0/)・[6.0](https://catlikecoding.com/unity/custom-srp/6-0-0/)・[7.0](https://catlikecoding.com/unity/custom-srp/7-0-0/)・[7.3](https://catlikecoding.com/unity/custom-srp/7-3/)
 :::
 
 [第一回](/unity/custom-srp/01-custom-render-pipeline/)で、最初の一枚を描きます。

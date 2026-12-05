@@ -1,0 +1,17 @@
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace CSharpLearn.CustomSRP.BakedLight
+{
+    [CreateAssetMenu(menuName = "Rendering/Custom SRP/05 Custom Render Pipeline")]
+    public sealed class CustomRenderPipelineAsset : RenderPipelineAsset<CustomRenderPipeline>
+    {
+        public override string renderPipelineShaderTag => "CustomSRP";
+        public Shader PresentShader;
+        public Shader SurfaceShader;
+        public bool UseSRPBatcher = true;
+        public bool UseGPUInstancing = true;
+        public ShadowSettings Shadows = new();
+        protected override RenderPipeline CreatePipeline() => new CustomRenderPipeline(this);
+    }
+}

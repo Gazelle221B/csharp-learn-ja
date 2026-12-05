@@ -1,0 +1,225 @@
+---
+title: 平行光が落とす影を描く
+description: 光から見た距離を保存し、物の後ろへ光が届くか比べます。影を一枚に詰め、近くの細かさ、境目、誤差を調整します。
+tldr:
+  - '🎯 箱や球が地面へ落とす影を描ける!'
+  - '💡 光から見て手前の面までの距離を残す'
+  - '⚠️ 影を描いた後はカメラの向きへ戻す'
+sidebar:
+  order: 12
+module:
+  minutes: 150
+  level: 上級
+  objectives:
+    - 光から見た距離と面の位置を比べて影を求められる
+    - 複数の平行光の影を一枚の画像へ並べられる
+    - 近くと遠くへ影の細かさを配分できる
+    - 影の誤差と境目を調整する理由を説明できる
+  prerequisites:
+    - 平行光で面の明るさと光沢を描く
+references:
+  - title: 'Catlike Coding（原文） Directional Shadows'
+    url: https://catlikecoding.com/unity/tutorials/custom-srp/directional-shadows/
+  - title: 'Catlike Coding Custom SRP 7.3 Raster Shadow Passes'
+    url: https://catlikecoding.com/unity/custom-srp/7-3/
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import assetSource from '../../../../../unity/Assets/CustomSRP/04-directional-shadows/Runtime/CustomRenderPipelineAsset.cs?raw';
+import pipelineSource from '../../../../../unity/Assets/CustomSRP/04-directional-shadows/Runtime/CustomRenderPipeline.cs?raw';
+import sceneSource from '../../../../../unity/Assets/CustomSRP/04-directional-shadows/Runtime/CustomSRPScene.cs?raw';
+import lightingSource from '../../../../../unity/Assets/CustomSRP/04-directional-shadows/Runtime/Lighting.cs?raw';
+import settingsSource from '../../../../../unity/Assets/CustomSRP/04-directional-shadows/Runtime/ShadowSettings.cs?raw';
+import shadowsSource from '../../../../../unity/Assets/CustomSRP/04-directional-shadows/Runtime/Shadows.cs?raw';
+import shadowShaderSource from '../../../../../unity/Assets/CustomSRP/04-directional-shadows/Runtime/Shadows.hlsl?raw';
+import casterSource from '../../../../../unity/Assets/CustomSRP/04-directional-shadows/Runtime/ShadowCasterPass.hlsl?raw';
+import shaderSource from '../../../../../unity/Assets/CustomSRP/04-directional-shadows/Runtime/Lit.shader?raw';
+import unlitSource from '../../../../../unity/Assets/CustomSRP/04-directional-shadows/Runtime/Unlit.shader?raw';
+import presentSource from '../../../../../unity/Assets/CustomSRP/04-directional-shadows/Runtime/Present.shader?raw';
+import editorSource from '../../../../../unity/Assets/CustomSRP/04-directional-shadows/Editor/CustomShaderGUI.cs?raw';
+
+[前回](/unity/custom-srp/03-directional-lights/)は、光と面の向きから明るさを求めました。しかし、箱の裏にある床も、光を向いたままなら明るくなります。今回は「光と床の間に、先に光へ当たる物があるか」を調べます。光の向きから一度描いておき、その結果をカメラから描くときに読みます。
+
+![球と箱が床へ影を落とした完成画面。面自身の明暗に加え、ほかの物が光を遮った場所が暗くなります。](../../../../assets/unity/custom-srp/04-directional-shadows/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Directional Shadows」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。公式一覧の第4回で、Unity 2019 の本文が2022.3.5f1へ更新された版を使います。描画の組み立てには、Unity 6000.5.8f1 向けの更新7.3「Raster Shadow Passes」を反映します。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/custom-srp/directional-shadows/)・[更新7.3](https://catlikecoding.com/unity/custom-srp/7-3/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 光から見た距離を保存する
+
+**シャドウマップ**（shadow map）は、光の向きから見て、最初にぶつかる面までの近さを保存した画像です。紙の上へ箱を置き、真上から懐中電灯を当てると考えてください。箱の下の紙は、箱より奥にあります。その前後関係を、画像の一つ一つのマスへ残します。
+
+カメラで使った[深度バッファー](/unity/custom-srp/01-custom-render-pipeline/#一枚の画面に必要な仕事を登録する)と同じく、色の代わりに近さを比べます。まず光から見た近さを保存し、次にカメラで見える面を同じ光の基準へ移します。保存した面より奥なら、直接の光が遮られています。平行光なので、光から見る範囲は、遠くの物も同じ大きさで写る正投影にします。
+
+<Viz id="custom-srp-shadows" props={{ kind: 'compare' }} caption="光が上から届く断面です。箱の下の地面は、光から見て箱の上面より奥にあるので影になります。最後に影の強さを0.75へ変えます。" />
+
+影を受ける面の、直接光の届く割合を **減衰率**と呼びます。影の外は1、完全な影は0です。これを前回の光の色と内積の結果へ掛けます。反射の計算自体は前回のままです。影を黒い半透明の板として画面へ重ねると、どの光が遮られたかを区別できません。今回は光ごとに、届く分を減らします。
+
+Light の Shadow Strength が0.75なら、完全な影でも光の25%を残します。`lerp(1, shadow, strength)` は、1から比較結果へ指定割合だけ近づける式です。比較結果0なら `1 + (0 - 1) × 0.75 = 0.25` です。完成版の `ShadowSettings.Attenuation` も、この式を C# で確かめます。
+
+<ConceptDiagram diagram={flow('影の比較結果が0、Lightの影の強さが0.75の場合です。前回の面と光の向きの計算へ、届く割合0.25を掛けます。', [
+  [['光から見た距離を比べる', '保存した面より奥 → 比較結果 shadow = 0']],
+  [['Light の影の強さを読む', 'strength = 0.75']],
+  [['届く割合を求める', '1 + (0 − 1) × 0.75 = 0.25']],
+  [['直接届く光へ掛ける', '光の色 × saturate(dot(N, L)) × 0.25']],
+])} />
+
+## 一枚へ複数の影を詰める
+
+**シャドウアトラス**（shadow atlas）は、複数の影の画像を、区画に分けて一枚へ収めたものです。机の上へ写真を重ねずに並べるように、各光の保存先を決めます。同じ一枚をシェーダーへ渡し、光ごとに読む区画を変えられます。
+
+まず、カリング結果の平行光を調べます。Shadow Type が None でなく、強さが0より大きく、その光で影を落とせる物がある場合だけ予約します。`GetShadowCasterBounds` は、その光で影を作る物があるか確かめる命令です。光の一覧の番号と、影を予約した光の番号を区別します。影を持たない光もあるためです。
+
+<ConceptDiagram diagram={flow('カメラで物を描く前に、影を持つ光だけを選んで保存先を用意します。光の色と向きを集める条件は前回のままです。', [
+  [['カメラごとのカリング', '画面へ関係する物と光を得る']],
+  [['四つまでの平行光を集める', '色・向き・元の光の番号を残す']],
+  [['影を作れる光を予約する', '影が有効・強さが正・影を落とす物がある']],
+  [['影の区画を描くパス', '光から見た深度だけを書き込む']],
+  [['カメラで描くパス', '影の画像を読み、不透明 → 空 → 半透明']],
+])} />
+
+影だけを描くため、シェーダーへ `LightMode = ShadowCaster` のパスを足します。ここでは基本色や光沢を計算せず、形と必要な切り抜きだけを扱います。`ShadowDrawingSettings` に元の光の番号と、その区画の範囲を渡し、影用の Renderer List を作ります。画面の外の箱でも、画面内へ影を落とすなら必要です。画面用の描画リストを、そのまま影へ流用しません。
+
+光から見た座標は、画像を読む0〜1へ変換します。さらに、区画の列・行を足し、一辺の分割数で割ります。画像の端の向きと深度の増減は、使う描画方式に合わせます。完成版では `SystemInfo.usesReversedZBuffer` も確かめます。奥ほど値が小さくなる環境で、比較の向きを逆にしないためです。
+
+<Viz id="custom-srp-shadows" props={{ kind: 'atlas' }} caption="平行光二つ、各四段階なら八区画を予約します。一辺を4分割した画像で、二番目の光の三番目は区画6です。" />
+
+## 近くの影へ細かいマスを使う
+
+同じ1024マス幅の画像でも、幅10の床へ使うのと、幅100の床へ使うのでは、影の細かさが違います。広く写すほど、一マスが受け持つ床の範囲が大きくなります。遠近のあるカメラでは、近くの物ほど画面に大きく見えます。そこで、近くの影へ多くのマスを配ります。
+
+**カスケードシャドウ**は、一つの光について、近い範囲と広い範囲を別々に描く方法です。同じ大きさの区画を使い、最初は近くを拡大し、後の区画ほど広く写します。一つの光へ1〜4区画を割り当てます。最大距離40、分ける割合0.1・0.25・0.5なら、範囲を分ける距離の目安は4・10・20・40です。
+
+実際に読む区画は、その点がどの球の中に入るかで選びます。Unity の `ComputeDirectionalShadowMatricesAndCullingPrimitives` が、各範囲を包む球と、光から見るための行列を返します。球は、画面上で丸く描くための物ではありません。点が範囲内かを、中心からの距離で調べるために使います。
+
+<ConceptDiagram diagram={flow('二つ目の光で三番目のカスケードを読む例です。番号は0から数えます。小さい範囲から球の内側を調べます。', [
+  [['面のシーン内の位置', '小さい球から、中心との差の二乗を求める']],
+  [['最初に入った球を選ぶ', 'カスケード番号 = 2']],
+  [['光の区画の先頭へ足す', '光の番号1 × 4 + 2 = 区画6']],
+  [['区画6の行列を使う', '面の位置 → 影の画像を読む座標']],
+  [['深さを比べる', 'この光が、この面へ届く割合を得る']],
+])} />
+
+半径も距離も二乗して比べると、平方根を求めずに内外を判定できます。どの球にも入らなければ、影の強さを0にします。別の光の区画や、まだ描いていない区画を読まないようにします。カスケードを増やすと近くは細かくなりますが、同じ影を落とす物を何度も描く仕事も増えます。
+
+![同じ配置で影の境目を広い範囲から読んだ比較画面。完成例のPCF2に対し、この画面はPCF7で球と箱の影の境目をなだらかにします。](../../../../assets/unity/custom-srp/04-directional-shadows/shadows.png)
+
+遠くの影は、最大距離の直前から薄くします。距離40、Distance Fade が0.1なら、最後の4だけを使って影の強さを1から0へ減らします。距離38では0.5です。ここでの距離は、カメラの前向きに測った値です。斜めの点までの直線距離へ置き換えません。
+
+<Viz id="custom-srp-shadows" props={{ kind: 'distance' }} caption="完成版の DistanceStrength と同じ式です。最大距離40、薄める割合0.1で、距離36・38・40の影の強さを比べます。" />
+
+最後の球の端でも同じように薄めます。ただし、球の判定では距離の二乗を使いました。薄める割合を `f` とすると、二乗用には `1 - (1 - f)²` へ直します。`f = 0.1` なら0.19です。距離の二乗へ、元の0.1をそのまま使って幅を取り違えないようにします。
+
+## 面が自分に影を落とす誤差を減らす
+
+影の画像には、限られた数のマスしかありません。傾いた床の、一マスの中でも面までの距離は少しずつ変わります。保存した一つの深度と、描く点の深度に小さい差が出ます。その結果、床が自分自身に遮られたと判断され、まだらな縞が出ることがあります。これを **シャドウアクネ**と呼びます。
+
+**バイアス**は、その小さい比較の誤差を避けるために加えるずらしです。Slope Bias は、光から見て傾きの大きい面ほど、深度を大きくずらします。影を描く間だけ `SetGlobalDepthBias` を使い、終わったら0へ戻します。カメラから物を描くときまで同じずらしを残さないためです。
+
+Normal Bias は、影を読む点を法線の方向へ少し動かします。床からわずかに浮いた点で「床自身に隠れているか」を比べる考え方です。一マスが受け持つシーン内の幅に合わせ、カスケードごとにずらす量を調整します。近くと遠くへ、同じ大きなずらしを足さないようにします。
+
+<ConceptDiagram diagram={flow('影を描く側と、影を読む側で、異なるずらしを使います。大きくすればよい値ではなく、縞と影の離れを見比べます。', [
+  [['傾いた面で比較の誤差が出る', '同じマスの中にも、面までの距離の差がある']],
+  [['影を描く側', 'Slope Bias で傾きに応じて深度をずらす']],
+  [['影を読む側', 'Normal Bias で点を法線の向きへずらす']],
+  [['画面で確かめる', '縞が減るか、足元の影が離れないかを見る']],
+])} />
+
+ずらしすぎると、箱の足元から影が離れます。薄い物では、影が細くなったり、光が漏れたりします。まず影の画像の大きさと最大距離を決め、Bias を少しずつ増やしてください。物の Scale も含め、見た目で確認します。
+
+光から見て手前の境界より前にある頂点は、影を落とす役目を保つため、その境界へ押し戻します。これは原文の shadow pancaking に対応します。影用の頂点処理で、深度の向きに合わせて `min` または `max` を使います。Light の Near Plane は、この手前の境界を決める値です。大きな三角形が境界をまたぐ場合は、形のゆがみにも注意します。
+
+## 影の境目を数回比べて混ぜる
+
+一つの比較だけで影を決めると、画像のマス目が境目へ見えます。**PCF** は、近くの数点で深度を比べ、その結果を混ぜる方法です。例えば、同じ重みの四つの比較が0・0・1・1なら、届く割合は0.5です。深度そのものを先に平均すると、遮る面の位置が変わるため、比べた結果を混ぜます。
+
+<Viz id="custom-srp-shadows" props={{ kind: 'filter' }} caption="影の境目の0と1を混ぜ、中間の明るさを作ります。PCF3・5・7では中心を強く使う範囲が広がり、画像を読む回数も増えます。" />
+
+完成版は原文と同じ、2×2・3×3・5×5・7×7の範囲を選べます。Core RP Library の `ShadowSamplingTent.hlsl` に、中心ほど強く使う、読む位置と重みを用意する関数があります。3×3では4回、5×5では9回、7×7では16回読みます。2×2を一度に扱う読み方を組み合わせるため、範囲のマス数をそのまま回数にしません。
+
+範囲を広げると、カスケードの端から外を読みやすくなります。読む分だけ判定用の球を小さくし、端では次の広い範囲を使います。同時に、Normal Bias の量も読む幅へ合わせます。細い影がぼやけすぎるなら、画像を大きくするか、読む範囲を小さくして比べます。
+
+カスケードの切り替えにも三つの設定があります。Hard は範囲を即座に切り替えます。Soft は境目で二つの範囲を読み、割合で混ぜます。Dither は小さい点の模様で、どちらの範囲を使うか振り分けます。Soft は読み取りが増え、Dither は粒が見える場合があります。
+
+![広い範囲の影を見渡す完成画面。手前と奥の影を見比べ、カスケードの細かさと遠方で影が薄くなる範囲を確認できます。](../../../../assets/unity/custom-srp/04-directional-shadows/cascades.png)
+
+## 切り抜きと半透明の影を選ぶ
+
+色の透明さと、影を落とす描き方は別に設定します。今回の影は深度を残すので、そのマスを残すか捨てるかを選びます。On は形全体、Clip はアルファと Cutoff で切り抜き、Dither はアルファに応じて小さい点を間引き、Off は影用のパスを無効にします。
+
+Clip では、色を描くときと同じ Base Map・Base Color のアルファを使います。例えば葉の画像の、透明な背景が四角い影にならないようにできます。Dither では、点ごとに異なる0〜1の値とアルファを比べます。アルファ0.25なら、およそ四分の一の点だけが影へ残ります。
+
+影を受けるかどうかも材質で選べます。受け取らない設定では、他の物に隠れていても、この材質の直接光の割合を1とします。影を落とす設定と受ける設定を、一つのスイッチへまとめないようにします。半透明でも影を受け、影を落とす側だけ切り抜く、といった組み合わせが作れます。
+
+## Unity で動かす
+
+1. [第一回](/unity/custom-srp/01-custom-render-pipeline/#unity-で動かす)の Built-in の専用プロジェクトへ、この回の `Editor` と `Runtime` を入れます。Core RP Library は17.6系を使います。この回の `Runtime/CustomRenderPipeline.asset` を Graphics へ割り当てます。Quality 側にも指定があれば、この回へそろえます。
+2. 新しいシーンの既存の Main Camera と Directional Light を削除します。空の GameObject へ、この回の `CustomSRPScene` を付けて再生します。Presentation を0・1・2へ切り替え、影の条件と近く・遠くの違いを見ます。
+3. パイプラインアセットの Shadows で、Max Distance を40、Distance Fade を0.1にします。Atlas Size を512・1024へ変え、近くの影のマス目を比べます。次に Cascade Count を1・4へ変えます。画像の大きさと段階数を、同時に変えないようにします。
+4. 生成された Light の Shadow Strength を1・0.75・0へ変えます。完全な影の中でも、0.75なら直接光が25%残ります。次に Light の回転だけを変え、床の影が動くことを確かめます。
+5. Bias を小さくして縞を探し、少しずつ戻します。Filter を PCF2・PCF3・PCF5・PCF7へ変え、境目の幅と細い影を比べます。Blend は Hard・Soft・Dither を別々に確認します。
+6. 材質の Shadows を On・Clip・Dither・Offへ変えます。Receive Shadows も切り替え、「落とす」と「受ける」が別の設定であることを確かめます。
+
+:::note[Unity 6 での変更]
+教える順番と影の計算は、2022.3.5f1へ更新された第4回を土台にします。シャドウアトラス、四つまでの平行光、1〜4カスケード、距離と最後の球での薄め方、Slope Bias・Normal Bias、PCF、カスケードの混合、切り抜きと間引きの影を引き継ぎます。
+
+描画の登録は、6000.5.8f1向けの更新7.3に合わせ、Render Graph のラスターパスと影用の Renderer List へ置き換えます。`TextureDesc` で深度用の画像を作り、`SetRenderAttachmentDepth` で書く先を知らせます。影を読むパスには読み取りを宣言します。画像の寿命を Graph へ任せるため、原文の `GetTemporaryRT`・`ReleaseTemporaryRT` は使いません。
+
+この段階は四つの光までなので、値は前回と同じ固定長の配列で渡します。後の更新記事の、大量の光のためのバッファーへ学ぶ範囲を広げません。影のパス後には Bias を0へ戻し、カメラの行列と表示範囲も戻します。`ShadowSettings` の C# の式を使い、本文と図の数値を自動テストで確かめます。
+:::
+
+## 完成版コード
+
+この回は、第3回をコピーした独立の完成版です。`Shadows.cs` は光の予約と影用パス、`Shadows.hlsl` は読む区画と届く光の割合を担当します。`ShadowCasterPass.hlsl` は、色を描く処理から影だけを分けます。
+
+<details><summary>Runtime/CustomRenderPipelineAsset.cs</summary><Code code={assetSource} lang="csharp" title="Runtime/CustomRenderPipelineAsset.cs" /></details>
+<details><summary>Runtime/CustomRenderPipeline.cs</summary><Code code={pipelineSource} lang="csharp" title="Runtime/CustomRenderPipeline.cs" /></details>
+<details><summary>Runtime/CustomSRPScene.cs</summary><Code code={sceneSource} lang="csharp" title="Runtime/CustomSRPScene.cs" /></details>
+<details><summary>Runtime/Lighting.cs</summary><Code code={lightingSource} lang="csharp" title="Runtime/Lighting.cs" /></details>
+<details><summary>Runtime/ShadowSettings.cs</summary><Code code={settingsSource} lang="csharp" title="Runtime/ShadowSettings.cs" /></details>
+<details><summary>Runtime/Shadows.cs</summary><Code code={shadowsSource} lang="csharp" title="Runtime/Shadows.cs" /></details>
+<details><summary>Runtime/Shadows.hlsl</summary><Code code={shadowShaderSource} lang="hlsl" title="Runtime/Shadows.hlsl" /></details>
+<details><summary>Runtime/ShadowCasterPass.hlsl</summary><Code code={casterSource} lang="hlsl" title="Runtime/ShadowCasterPass.hlsl" /></details>
+<details><summary>Runtime/Lit.shader</summary><Code code={shaderSource} lang="hlsl" title="Runtime/Lit.shader" /></details>
+<details><summary>Runtime/Unlit.shader</summary><Code code={unlitSource} lang="hlsl" title="Runtime/Unlit.shader" /></details>
+<details><summary>Runtime/Present.shader</summary><Code code={presentSource} lang="hlsl" title="Runtime/Present.shader" /></details>
+<details><summary>Editor/CustomShaderGUI.cs</summary><Code code={editorSource} lang="csharp" title="Editor/CustomShaderGUI.cs" /></details>
+
+## 課題
+
+1. 比較結果0、Shadow Strength が0.5の場合に、直接光が届く割合を求めてください。Strength が0になった場合も答えます。
+2. Max Distance が40、Distance Fade が0.1のとき、距離39での影の強さを求め、距離38の図と比べてください。
+3. 同じカメラと光で Cascade Count を1・4へ変えます。手前の細い影を比べ、Frame Debugger の影を描くパスも確かめてください。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. `1 + (0 - 1) × 0.5 = 0.5` です。Strength が0なら1で、影による減衰は加わりません。
+2. `(1 - 39 / 40) / 0.1 = 0.25` です。38では0.5だった影響が、40へ近づくにつれて小さくなります。
+3. 四段階では、近い範囲を狭く写す区画へ多くのマスを使えます。同じ物を複数回描くので、光ごとの影用の描画も増えます。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-custom-srp-04-quiz" questions={[
+  { q: '影の画像へ最初に保存するものは？', choices: ['カメラから見た基本色', '光から見た手前の面までの近さ', '材質の名前'], answer: 1, explain: '光から最初に当たる面の近さを保存します。基本色や名前を比べても、光が遮られたかは分かりません。' },
+  { q: 'カメラの外にある箱を、影の描画へ残す場合がある理由は？', choices: ['画面の中へ影を落とすため', '常に全ての物を描く決まりだから', '箱の色を空へ使うため'], answer: 0, explain: '箱自身が写らなくても影は写る場合があります。影用の範囲で候補を選び、空の色とは分けて扱います。' },
+  { q: 'Normal Bias を大きくしすぎると起こり得ることは？', choices: ['球の頂点が増える', '影の描画が必ず速くなる', '足元と影が離れたり、光が漏れたりする'], answer: 2, explain: '影を読む点をずらしすぎると、実際の接触位置から比較が離れます。頂点数や描画速度を変える設定ではありません。' },
+  { q: 'PCF で混ぜるものは？', choices: ['複数の深度の平均だけ', '近くで深度を比べた結果', '光の名前'], answer: 1, explain: '各点で光が届くか比べてから混ぜます。深度だけを平均すると、遮る面の位置が変わってしまいます。' },
+  { q: '影を落とす Off と、影を受けない設定の違いは？', choices: ['前者は影用の描画を止め、後者は他の物の影の影響を止める', 'どちらもカメラを消す', 'どちらも同じ一つの設定'], answer: 0, explain: '落とす側と受ける側は別です。物やカメラを消さずに、それぞれを選べます。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 光から見た距離を保存し、奥にある面へ届く直接光を減らしました。
+- 複数の影を一枚へ詰め、近い範囲へ細かいマスを使いました。
+- 距離による薄め方、Bias、PCF、範囲の切り替えを調整しました。
+- 影を落とす描き方と、影を受ける設定を分けました。
+</Summary>
+
+次は[光を先に計算して保存する](/unity/custom-srp/05-baked-light/)へ進みます。箱の陰にも床や壁から跳ね返る光が届くようにします。

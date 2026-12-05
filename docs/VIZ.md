@@ -104,6 +104,8 @@ import { Viz } from '../../../components';
 | `custom-srp-camera` | unity/custom-srp/01 | 上から見たカメラの範囲と候補から外れる物、板を横から見た不透明・空・半透明の描く順、重ねるカメラの色と距離の消去を追う。`kind` は `culling`、`ordering`、`clearing` |
 | `custom-srp-draw-calls` | unity/custom-srp/02 | 完成例と同じ16個の物の描画命令と材料の準備を比べ、インスタンシングの共有条件、透明度0・0.25・0.5・1の画素の切り抜きと混色を見る。`kind` は `batcher`、`instancing`、`clipping` |
 | `custom-srp-lighting` | unity/custom-srp/03 | 法線と光の角度0・60・90・120度から明るさ1・0.5・0・0を求め、傾いた面の法線、二つの色の光の寄与を比べる。`kind` は `diffuse`、`normal`、`multiple` |
+| `custom-srp-shadows` | unity/custom-srp/概要・04 | 箱と床までの距離の比較、二つの光の八区画、距離36〜40の影の薄まり方、境目の深さの比較を追う。`kind` は `compare`、`atlas`、`distance`、`filter` |
+| `custom-srp-baked-light` | unity/custom-srp/概要・05 | 光を保存する順、面が画像の区画を読む位置、動く物の周囲で光を測る点、光を焼く計算へ渡す材質の値を追う。`kind` は `bake`、`uv`、`probes`、`meta` |
 
 ## 品質
 - 内容が正確であること(例: スタックとヒープの説明は「概念モデル」であることを図のキャプションか説明文で断る)。

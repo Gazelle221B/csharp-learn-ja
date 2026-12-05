@@ -147,13 +147,13 @@ test('source generation reviews reflection and links to the course reading on re
 });
 
 
-test('Unity includes 73 lessons and the seven noise lessons follow the mesh series', () => {
+test('Unity includes 75 lessons and the seven noise lessons follow the mesh series', () => {
   const noise = [
     '01-hashing', '02-hashing-space', '03-value-noise', '04-perlin-noise',
     '05-noise-variants', '06-voronoi-noise', '07-simplex-noise',
   ]
     .map((slug) => `unity/pseudorandom-noise/${slug}`);
-  assert.equal(lessons.unity.filter(({ overview }) => !overview).length, 73);
+  assert.equal(lessons.unity.filter(({ overview }) => !overview).length, 75);
   const start = lessons.unity.findIndex(({ slug }) => slug === 'unity/pseudorandom-noise');
   assert.deepEqual(lessons.unity.slice(start, start + noise.length + 1).map(({ slug }) => slug), ['unity/pseudorandom-noise', ...noise]);
   assert.equal(lessons.unity[start - 1].slug, 'unity/procedural-meshes/10-icosphere');
@@ -226,8 +226,8 @@ test('the four Flow lessons follow Tower Defense and supply map and checkpoint e
   }
 });
 
-test('the three Custom SRP lessons follow Flow and supply map, checkpoints and glossary entries', () => {
-  const customSrp = ['01-custom-render-pipeline', '02-draw-calls', '03-directional-lights']
+test('the five Custom SRP lessons follow Flow and supply map, checkpoints and glossary entries', () => {
+  const customSrp = ['01-custom-render-pipeline', '02-draw-calls', '03-directional-lights', '04-directional-shadows', '05-baked-light']
     .map((slug) => `unity/custom-srp/${slug}`);
   const start = lessons.unity.findIndex(({ slug }) => slug === 'unity/custom-srp');
   assert.deepEqual(lessons.unity.slice(start).map(({ slug }) => slug), ['unity/custom-srp', ...customSrp]);
