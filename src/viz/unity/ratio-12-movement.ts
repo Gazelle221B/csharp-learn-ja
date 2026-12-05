@@ -203,7 +203,7 @@ export const complexGravityDiagrams = {
       [{ id: 'list', label: '働いている源の一覧', detail: 'sources' }],
       [{ id: 'zero', label: '重力の合計を0にする', detail: 'Vector3.zero' }],
       [{ id: 'each', label: '先頭から最後まで', detail: '各源の GetGravity(position) を足す' }],
-      [{ id: 'up', label: '合計を反転して長さ1', detail: 'その場所の上向き' }],
+      [{ id: 'up', label: '合計を反転して長さ1', detail: 'その場所の上向き\n(合計が0なら上向きも0)' }],
     ],
     edges: [['enable', 'list'], ['disable', 'list'], ['list', 'zero'], ['zero', 'each'], ['each', 'up']],
   },
@@ -231,12 +231,11 @@ export const complexGravityDiagrams = {
     summary: 'Range が4の平面では上側の距離0・2・4で残す割合が1・半分・0となり、下側では元の強さが残ります。',
     rows: [
       [{ id: 'position', label: '位置 − 平面の位置', detail: '平面の上との内積 → distance' }],
-      [{ id: 'below', label: '平面の下側', detail: 'distance ≤ 0' }, { id: 'above', label: '上側・Range 以内', detail: '0 < distance ≤ 4' }],
+      [{ id: 'far', label: '最初の判定・Range より遠い', detail: 'distance > 4 → 重力0を返す' }, { id: 'below', label: '平面の下側', detail: 'distance ≤ 0' }, { id: 'above', label: '上側・Range 以内', detail: '0 < distance ≤ 4' }],
       [{ id: 'full', label: '元の強さ', detail: '9.81' }, { id: 'fade', label: '1 − distance / 4', detail: '距離0 → 1・2 → 0.5・4 → 0' }],
       [{ id: 'force', label: '平面の上と反対へ引く', detail: '−gravity × 残す割合 × up' }],
-      [{ id: 'out', label: '距離が4より大きい場合', detail: '最初の判定で重力0' }],
     ],
-    edges: [['position', 'below'], ['position', 'above'], ['below', 'full'], ['above', 'fade'], ['full', 'force'], ['fade', 'force']],
+    edges: [['position', 'far'], ['position', 'below'], ['position', 'above'], ['below', 'full'], ['above', 'fade'], ['full', 'force'], ['fade', 'force']],
   },
   ceiling: {
     summary: '高さ0と8に向かい合う平面を置くと、Range が4の限界同士が高さ4で出会います。',
