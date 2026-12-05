@@ -28,6 +28,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/standard/exceptions/best-practices-for-exceptions
 ---
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { exceptionDiagrams } from '../../../viz/csharp/ratio-6-fundamentals';
 
 `int.Parse("abc")` は、整数にできない文字を数値に変えようとしています。
 こうした問題が起きると、プログラムは**例外**（exception）を発生させます。
@@ -61,6 +63,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 整数の `/` で 0 で割ると `DivideByZeroException` が発生しますが、`double` の割り算は例外にならず、`Infinity`（無限大）や `NaN`（非数）になります。
 :::
 
+<ConceptDiagram diagram={exceptionDiagrams.family} />
+
 ## try / catch で受け止める
 
 例外が起きうる処理を `try` ブロックに書き、起きたときの対処を `catch` ブロックに書きます。
@@ -78,6 +82,8 @@ catch (例外の型)
 
 <Run src="control-flow/07-exceptions/try-catch.cs" />
 
+<ConceptDiagram diagram={exceptionDiagrams.catch} />
+
 `try` の中で例外が発生すると、その行より後ろの `try` の処理はとばして、合う `catch` へ移ります。`catch` の処理が終われば、`try` / `catch` の後ろから通常どおり続きます。例外が起きなければ `catch` は実行されません。
 
 `catch (DivideByZeroException ex)` のように書くと、例外を変数 `ex` で使えます。
@@ -94,11 +100,17 @@ catch (例外の型)
 受け止めるなら、対処できる例外の種類に絞り、必要なら記録を残します。
 :::
 
+<ConceptDiagram diagram={exceptionDiagrams.divisionInfo} />
+
+<ConceptDiagram diagram={exceptionDiagrams.unhandled} />
+
 ## 例外の種類で分ける
 
 `catch` は、種類ごとに複数並べられます。上から順に調べられ、**最初に合ったものだけ**が実行されます。
 
 <Run src="control-flow/07-exceptions/multi-catch.cs" />
+
+<ConceptDiagram diagram={exceptionDiagrams.multi} />
 
 `catch (Exception ex)` は、前の表のどの種類にも合うので、**最後**に置きます。
 先に置くと、その後ろの `catch (FormatException)` などには進めません。
@@ -110,16 +122,22 @@ catch (例外の型)
 
 <Run src="control-flow/07-exceptions/finally.cs" />
 
+<ConceptDiagram diagram={exceptionDiagrams.finally} />
+
 `try` に対して、`catch` と `finally` は、どちらか一方だけでも書けます。
 ただし、`try` だけで単独にはできません（CS1524）。
 開いたファイルなど、使い終えたら閉じる必要があるものを**リソース**と呼びます。
 その後片付けは、後の[リソースの破棄](../../async-and-resources/01-dispose-and-using/)で学ぶ `using` 文で短く書けます。
+
+<ConceptDiagram diagram={exceptionDiagrams.tryShapes} />
 
 ## when で条件を足す
 
 `catch` に **`when`** を付けると、その条件が成り立つときだけ、その `catch` が選ばれます。「同じ種類の例外でも、状況によって対処を変えたい」場合に使えます。
 
 <Run src="control-flow/07-exceptions/filter-when.cs" />
+
+<ConceptDiagram diagram={exceptionDiagrams.filter} />
 
 条件が `false` なら、その `catch` はなかったものとして、次の `catch` が調べられます。`when` は例外フィルターと呼ばれます。条件の中で例外が起きたら、その `catch` は不一致として扱われます。
 
@@ -128,6 +146,8 @@ catch (例外の型)
 例外は、自分のコードからも `throw` で発生させられます。「このメソッドにこの値を渡してはいけない」のような、呼び出し側のミスを知らせるために使います。
 
 <Run src="control-flow/07-exceptions/throw-rethrow.cs" />
+
+<ConceptDiagram diagram={exceptionDiagrams.divide} />
 
 標準の例外型の使い分けの目安は次のとおりです。
 
@@ -167,6 +187,8 @@ catch (例外の型)
 
 <Run src="control-flow/07-exceptions/custom.cs" />
 
+<ConceptDiagram diagram={exceptionDiagrams.balance} />
+
 `new InvalidOperationException(説明文)` で、問題を知らせる情報を作ります。
 `throw` で知らせ、`catch` で受け止めます。
 不足額は説明文に含め、受け止めた側で `ex.Message` を表示します。
@@ -176,6 +198,8 @@ catch (例外の型)
 例外は便利ですが、**よく起きる失敗や、予想できる失敗**には向いていません。例外を作って伝える処理は、通常の `if` よりずっと重く、コードの流れも追いにくくなるからです。
 
 <Run src="control-flow/07-exceptions/tryparse-vs-catch.cs" />
+
+<ConceptDiagram diagram={exceptionDiagrams.tryparse} />
 
 次の使い分けを目安にします。
 
@@ -204,6 +228,8 @@ abc は無視しました
 ```
 </Exercise>
 
+<ConceptDiagram diagram={exceptionDiagrams.skipInvalid} />
+
 <Exercise id="cf-exceptions-2" title="catch と finally" starter="control-flow/07-exceptions/ex2.starter.cs" solution="control-flow/07-exceptions/ex2.cs" hints={["`catch (Exception)` を `catch (IndexOutOfRangeException)` に書き換えて、ブロックの中で「範囲外でした」を表示します。", "`catch` ブロックのあとに `finally { ... }` を足し、「後片付け」を表示します。"]}>
 初期コードは、範囲外の添字にアクセスして例外が発生します。その例外を `IndexOutOfRangeException` で受け止めて「範囲外でした」と表示し、さらに `finally` で「後片付け」と表示してください。最後の「終了」が表示されることも確かめます。
 
@@ -218,6 +244,8 @@ abc は無視しました
 ```
 </Exercise>
 
+<ConceptDiagram diagram={exceptionDiagrams.arrayCleanup} />
+
 <Exercise id="cf-exceptions-3" title="年齢を検査する" starter="control-flow/07-exceptions/ex3.starter.cs" solution="control-flow/07-exceptions/ex3.cs" hints={["`Check` の中で、`age < 0 || age > 150` かどうかを `if` で調べます。", "範囲外なら `throw new ArgumentOutOfRangeException(\"age\");` とします。呼び出し側はすでに書いてあります。"]}>
 `Check` メソッドを完成させてください。`age` が 0〜150 の範囲外のとき、`ArgumentOutOfRangeException` を `throw` します。呼び出し側の `catch` と表示は書いてあります。
 
@@ -230,6 +258,8 @@ abc は無視しました
 18: OK
 ```
 </Exercise>
+
+<ConceptDiagram diagram={exceptionDiagrams.ages} />
 
 ## 知識チェック
 

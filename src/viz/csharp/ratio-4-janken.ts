@@ -1,0 +1,148 @@
+import type { ConceptDiagram } from '../reference/concept-diagram';
+
+export const jankenDiagrams = {
+  completed: {
+    summary: "完成版の六回の結果を負け・あいこ・負け・勝ち・負け・勝ちの順に数えると、2勝3敗1分になります。",
+    rows: [
+      [{ id: "start", label: "開始時", detail: "0勝 0敗 0分" }],
+      [{ id: "first", label: "1回目 グー対パー", detail: "負け → 0勝1敗0分" }],
+      [{ id: "second", label: "2回目 グー対グー", detail: "あいこ → 0勝1敗1分" }],
+      [{ id: "third", label: "3回目 チョキ対グー", detail: "負け → 0勝2敗1分" }],
+      [{ id: "fourth", label: "4回目 グー対チョキ", detail: "勝ち → 1勝2敗1分" }],
+      [{ id: "fifth", label: "5回目 チョキ対グー", detail: "負け → 1勝3敗1分" }],
+      [{ id: "sixth", label: "6回目 パー対グー", detail: "勝ち → 2勝3敗1分" }],
+      [{ id: "end", label: "終了後の集計", detail: "2勝 3敗 1分", tone: "success" }],
+    ],
+    edges: [["start","first"], ["first","second"], ["second","third"], ["third","fourth"], ["fourth","fifth"], ["fifth","sixth"], ["sixth","end"]],
+  },
+  hand: {
+    summary: "段階1の入力2は、整数と範囲の確認を通り、Hand.Paper、パーという表示名の順に変わります。",
+    rows: [
+      [{ id: "r0c0", label: "入力の1行", detail: "2" }],
+      [{ id: "r1c0", label: "整数に直せるか", detail: "TryParse → true" }],
+      [{ id: "r2c0", label: "0〜2の範囲か", detail: "2 → 範囲内" }],
+      [{ id: "r3c0", label: "手に直す", detail: "Hand.Paper", tone: "value" }],
+      [{ id: "r4c0", label: "HandName で名前を選ぶ", detail: "パー" }],
+      [{ id: "r5c0", label: "表示", detail: "あなた: パー", tone: "success" }],
+    ],
+    edges: [["r0c0","r1c0"], ["r1c0","r2c0"], ["r2c0","r3c0"], ["r3c0","r4c0"], ["r4c0","r5c0"]],
+  },
+  invalid: {
+    summary: "段階1で試す -1 と 3 は整数へ直せても範囲外で止まり、空の入力は整数に直す段階で止まります。",
+    rows: [
+      [{ id: "r0c0", label: "入力", detail: "-1" }, { id: "r0c1", label: "入力", detail: "3" }, { id: "r0c2", label: "入力", detail: "空" }],
+      [{ id: "r1c0", label: "整数に直す", detail: "成功" }, { id: "r1c1", label: "整数に直す", detail: "成功" }, { id: "r1c2", label: "整数に直す", detail: "失敗", tone: "warning" }],
+      [{ id: "r2c0", label: "範囲を確認", detail: "0より小さい", tone: "warning" }, { id: "r2c1", label: "範囲を確認", detail: "2より大きい", tone: "warning" }, { id: "r2c2", label: "以降へ進まない", detail: "手に変換しない" }],
+      [{ id: "r3c0", label: "表示", detail: "手の入力エラー", tone: "warning" }],
+      [{ id: "r4c0", label: "段階1の終わり", detail: "対戦へ進まない" }],
+    ],
+    edges: [["r0c0","r1c0"], ["r0c1","r1c1"], ["r0c2","r1c2"], ["r1c0","r2c0"], ["r1c1","r2c1"], ["r1c2","r2c2"], ["r2c0","r3c0"], ["r2c1","r3c0"], ["r2c2","r3c0"], ["r3c0","r4c0"]],
+  },
+  result: {
+    summary: "段階2の入力1はチョキになり、固定のグーと組にすると、あいこにも勝つ組にも合わず、負けに進みます。",
+    rows: [
+      [{ id: "r0c0", label: "自分", detail: "1 → チョキ" }, { id: "r0c1", label: "固定の相手", detail: "グー" }],
+      [{ id: "r1c0", label: "組にする順番", detail: "自分 チョキ ／ 相手 グー" }],
+      [{ id: "r2c0", label: "同じ手か", detail: "異なる → 次へ" }],
+      [{ id: "r3c0", label: "勝つ3組のどれか", detail: "当てはまらない" }],
+      [{ id: "r4c0", label: "残った組の行", detail: "_ → 負け" }],
+      [{ id: "r5c0", label: "結果", detail: "負け", tone: "warning" }],
+    ],
+    edges: [["r0c0","r1c0"], ["r0c1","r1c0"], ["r1c0","r2c0"], ["r2c0","r3c0"], ["r3c0","r4c0"], ["r4c0","r5c0"]],
+  },
+  win: {
+    summary: "段階2で相手をグーに固定すると、自分の手をグー・チョキ・パーに変えるだけで、あいこ・負け・勝ちの三つの経路を確かめられます。",
+    rows: [
+      [{ id: "r0c0", label: "自分の入力", detail: "0" }, { id: "r0c1", label: "自分の入力", detail: "1" }, { id: "r0c2", label: "自分の入力", detail: "2" }],
+      [{ id: "r1c0", label: "自分の手", detail: "グー" }, { id: "r1c1", label: "自分の手", detail: "チョキ" }, { id: "r1c2", label: "自分の手", detail: "パー" }],
+      [{ id: "r2c0", label: "相手との組", detail: "グー ／ グー" }, { id: "r2c1", label: "相手との組", detail: "チョキ ／ グー" }, { id: "r2c2", label: "相手との組", detail: "パー ／ グー" }],
+      [{ id: "r3c0", label: "選ばれる条件", detail: "同じ手" }, { id: "r3c1", label: "選ばれる条件", detail: "残りの組" }, { id: "r3c2", label: "選ばれる条件", detail: "勝つ組" }],
+      [{ id: "r4c0", label: "結果", detail: "あいこ" }, { id: "r4c1", label: "結果", detail: "負け", tone: "warning" }, { id: "r4c2", label: "結果", detail: "勝ち", tone: "success" }],
+    ],
+    edges: [["r0c0","r1c0"], ["r0c1","r1c1"], ["r0c2","r1c2"], ["r1c0","r2c0"], ["r1c1","r2c1"], ["r1c2","r2c2"], ["r2c0","r3c0"], ["r2c1","r3c1"], ["r2c2","r3c2"], ["r3c0","r4c0"], ["r3c1","r4c1"], ["r3c2","r4c2"]],
+  },
+  random: {
+    summary: "段階3の42と0は、シード42の相手を一つ作り、正しい自分の手を確かめてから Next(3) の2を相手のパーにします。",
+    rows: [
+      [{ id: "r0c0", label: "最初の行", detail: "42" }],
+      [{ id: "r1c0", label: "相手の手を選ぶ準備", detail: "new Random(42)" }],
+      [{ id: "r2c0", label: "次の行を確認", detail: "0 → 自分はグー" }],
+      [{ id: "r3c0", label: "この実装での最初の値", detail: "Next(3) → 2" }],
+      [{ id: "r4c0", label: "相手の手", detail: "2 → パー" }],
+      [{ id: "r5c0", label: "対戦結果", detail: "グー ／ パー → 負け", tone: "warning" }],
+    ],
+    edges: [["r0c0","r1c0"], ["r1c0","r2c0"], ["r2c0","r3c0"], ["r3c0","r4c0"], ["r4c0","r5c0"]],
+  },
+  repeat: {
+    summary: "段階4の42・3・0・終了では、3の行だけを飛ばし、0の行で初めて相手の手を選び、終了で繰り返しを抜けます。",
+    rows: [
+      [{ id: "r0c0", label: "繰り返しの前", detail: "Random(42) を一つ作る" }],
+      [{ id: "r1c0", label: "3 を読む", detail: "範囲外 → continue" }],
+      [{ id: "r2c0", label: "次の行へ", detail: "相手の手を選ばない" }],
+      [{ id: "r3c0", label: "0 を読む", detail: "正しい手 → Next(3)" }],
+      [{ id: "r4c0", label: "表示する結果", detail: "あなた グー ／ 相手 パー → 負け" }],
+      [{ id: "r5c0", label: "終了を読む", detail: "break → 繰り返しの外" }],
+    ],
+    edges: [["r0c0","r1c0"], ["r1c0","r2c0"], ["r2c0","r3c0"], ["r3c0","r4c0"], ["r4c0","r5c0"]],
+  },
+  sameSequence: {
+    summary: "段階4で誤入力3を挟んでも Next(3) を呼ばないため、正しい入力0に届く相手の最初の手は、挟まない場合と同じパーです。",
+    rows: [
+      [{ id: "r0c0", label: "入力の並び", detail: "42 → 0 → 終了" }, { id: "r0c1", label: "誤入力を挟む", detail: "42 → 3 → 0 → 終了" }],
+      [{ id: "r1c0", label: "準備", detail: "Random(42)" }, { id: "r1c1", label: "準備", detail: "Random(42)" }],
+      [{ id: "r2c0", label: "正しい手の前", detail: "まだ選んでいない" }, { id: "r2c1", label: "3 の行", detail: "選ばず次へ" }],
+      [{ id: "r3c0", label: "0 の行", detail: "最初の Next(3) → 2" }, { id: "r3c1", label: "0 の行", detail: "最初の Next(3) → 2" }],
+      [{ id: "r4c0", label: "相手の手", detail: "パー" }, { id: "r4c1", label: "相手の手", detail: "パー" }],
+      [{ id: "r5c0", label: "正しい対戦の結果", detail: "どちらも グー対パー → 負け", tone: "success" }],
+    ],
+    edges: [["r0c0","r1c0"], ["r0c1","r1c1"], ["r1c0","r2c0"], ["r1c1","r2c1"], ["r2c0","r3c0"], ["r2c1","r3c1"], ["r3c0","r4c0"], ["r3c1","r4c1"], ["r4c0","r5c0"], ["r4c1","r5c0"]],
+  },
+  score: {
+    summary: "段階5の例では開始時の三つの回数から、グー対パーの負けに当てはまる losses だけを1増やして集計します。",
+    rows: [
+      [{ id: "r0c0", label: "繰り返しの前", detail: "wins 0 ／ losses 0 ／ draws 0" }],
+      [{ id: "r1c0", label: "シード42、正しい手0", detail: "グー ／ パー" }],
+      [{ id: "r2c0", label: "勝敗の文字列", detail: "負け" }],
+      [{ id: "r3c0", label: "wins", detail: "0 のまま" }, { id: "r3c1", label: "losses", detail: "0 → 1", tone: "value" }, { id: "r3c2", label: "draws", detail: "0 のまま" }],
+      [{ id: "r4c0", label: "終了を読む", detail: "繰り返しの外へ" }],
+      [{ id: "r5c0", label: "集計", detail: "0勝 1敗 0分", tone: "success" }],
+    ],
+    edges: [["r0c0","r1c0"], ["r1c0","r2c0"], ["r2c0","r3c0"], ["r2c0","r3c1"], ["r2c0","r3c2"], ["r3c0","r4c0"], ["r3c1","r4c0"], ["r3c2","r4c0"], ["r4c0","r5c0"]],
+  },
+  noMatches: {
+    summary: "シード0のすぐ後に終了を読むテストでは、相手の手を一度も選ばず、初期値の0勝0敗0分を集計として表示します。",
+    rows: [
+      [{ id: "r0c0", label: "シードを読む", detail: "0" }],
+      [{ id: "r1c0", label: "三つの回数を用意", detail: "0 ／ 0 ／ 0" }],
+      [{ id: "r2c0", label: "次の行", detail: "終了" }],
+      [{ id: "r3c0", label: "対戦の前に抜ける", detail: "Next(3) も数の更新もしない" }],
+      [{ id: "r4c0", label: "残っている回数", detail: "0 ／ 0 ／ 0" }],
+      [{ id: "r5c0", label: "集計", detail: "0勝 0敗 0分", tone: "success" }],
+    ],
+    edges: [["r0c0","r1c0"], ["r1c0","r2c0"], ["r2c0","r3c0"], ["r3c0","r4c0"], ["r4c0","r5c0"]],
+  },
+  invalidSeed: {
+    summary: "完成版でシードを読めない場合は、Random や成績の変数を作る前に return し、集計に到達しません。",
+    rows: [
+      [{ id: "r0c0", label: "最初の行", detail: "入力なし" }],
+      [{ id: "r1c0", label: "整数へ直す", detail: "TryParse → false" }],
+      [{ id: "r2c0", label: "表示", detail: "シードの入力エラー", tone: "warning" }],
+      [{ id: "r3c0", label: "return", detail: "ここで終わる" }],
+      [{ id: "r4c0", label: "後ろの処理", detail: "相手の準備・対戦へ進まない" }],
+      [{ id: "r5c0", label: "集計の行", detail: "到達しない" }],
+    ],
+    edges: [["r0c0","r1c0"], ["r1c0","r2c0"], ["r2c0","r3c0"], ["r3c0","r4c0"], ["r4c0","r5c0"]],
+  },
+  invalidScore: {
+    summary: "成績のテストでは -1 と abc を数えず、次の正しい手2と相手のパーによるあいこだけを1回数えます。",
+    rows: [
+      [{ id: "r0c0", label: "シード42の後の入力", detail: "-1 → abc → 2 → 終了" }],
+      [{ id: "r1c0", label: "-1 の行", detail: "範囲外 → エラー" }, { id: "r1c1", label: "abc の行", detail: "整数にできない → エラー" }],
+      [{ id: "r2c0", label: "回数はまだ初期値", detail: "0勝 0敗 0分" }],
+      [{ id: "r3c0", label: "2 の行で初めて選ぶ", detail: "自分 パー ／ 相手 パー" }],
+      [{ id: "r4c0", label: "あいこを数える", detail: "draws: 0 → 1" }],
+      [{ id: "r5c0", label: "終了後の集計", detail: "0勝 0敗 1分", tone: "success" }],
+    ],
+    edges: [["r0c0","r1c0"], ["r0c0","r1c1"], ["r1c0","r2c0"], ["r1c1","r2c0"], ["r2c0","r3c0"], ["r3c0","r4c0"], ["r4c0","r5c0"]],
+  },
+} satisfies Record<string, ConceptDiagram>;

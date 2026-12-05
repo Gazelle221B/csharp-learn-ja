@@ -29,6 +29,8 @@ references:
     url: https://learn.microsoft.com/dotnet/api/microsoft.codeanalysis.iincrementalgenerator
 ---
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { generatorDiagrams } from '../../../viz/csharp/ratio-4-generators';
 
 ## なぜ必要か — 決まりが変わるたびに二か所を直す
 
@@ -46,6 +48,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 両方の行に `partial` を付け、同じクラスの中に置きます。
 
 <Run src="advanced/03-source-generators/partial-method.cs" />
+
+<ConceptDiagram diagram={generatorDiagrams.partial} />
 
 最初の宣言の `Badge();` は名前を書く行です。後ろの `Badge() => "準備中";` は中身を書く行です。
 「準備中」を「受付中」に変えて、呼び出す行を変えずに表示が変わることを確かめましょう。
@@ -82,6 +86,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 <Run src="advanced/03-source-generators/locker-code.cs" />
 
+<ConceptDiagram diagram={generatorDiagrams.locker} />
+
 `K-07` は合うので `True`、`K-107` は数字が三つあるので `False` です。
 語頭だけ違う札や、数字が一つだけの札も試せます。文字の決まりをさらに学ぶには[コースの正規表現](../../course/week7/)を参照してください。
 
@@ -107,6 +113,8 @@ partial class Locker
 }
 ```
 
+<ConceptDiagram diagram={generatorDiagrams.generatedRegex} />
+
 リポジトリを開き、いちばん上のフォルダーから実行してください。
 表示したコードを `locker-code-generated.local.cs` として保存した場合は、保存先で `dotnet run locker-code-generated.local.cs` を実行できます。
 
@@ -131,6 +139,8 @@ False
 
 <Run src="advanced/03-source-generators/packing-slip.cs" />
 
+<ConceptDiagram diagram={generatorDiagrams.jsonRuntime} />
+
 JSON にする型が先に決まっているなら、`[JsonSerializable]` にその型を書けます。
 次の例では `PackingJson` に目印を付けます。
 `JsonSerializerContext` は、JSON にする型の情報を使うための土台です。生成された情報は `PackingJson.Default.PackingSlip` で取り出せます。
@@ -150,6 +160,8 @@ partial class PackingJson : JsonSerializerContext
 }
 ```
 
+<ConceptDiagram diagram={generatorDiagrams.jsonGenerated} />
+
 .NET 10 SDK を使い、リポジトリのいちばん上から次を実行します。
 `PackingSlip` の項目を調べる仕事を、プログラムを作る段階で済ませています。
 
@@ -167,6 +179,8 @@ OS や C で書かれた部品には、.NET の外で動く関数があります
 `[LibraryImport]` は、その関数を呼ぶメソッドに付ける目印です。
 どの部品のどの関数を呼ぶかを指定すると、そこへ値を渡して結果を受け取るコードを実行前に用意できます。
 使い方と手元で動かせるコードは[次のページ](../04-unsafe-and-interop/)で確かめます。
+
+<ConceptDiagram diagram={generatorDiagrams.library} />
 
 ### 自分のジェネレーターで受付の札を作る
 
@@ -201,11 +215,15 @@ public sealed class BadgeGenerator : IIncrementalGenerator
 }
 ```
 
+<ConceptDiagram diagram={generatorDiagrams.badgeGeneration} />
+
 アプリ本体の `Program.cs` は、この生成されたクラスを使います。
 
 ```csharp
 Console.WriteLine(WorkshopBadge.Text);
 ```
+
+<ConceptDiagram diagram={generatorDiagrams.badgeCall} />
 
 手元では `code/advanced/03-source-generators/badge-demo/` 一式を使います。
 .NET 10 SDK で、リポジトリのいちばん上から次を実行します。
@@ -221,11 +239,15 @@ dotnet run --project code/advanced/03-source-generators/badge-demo/badge-demo.lo
 
 ジェネレーターの文字列を「材料の受け取り」に変えてもう一度動かすと、`Program.cs` の一行を変えなくても出力が変わります。
 
+<ConceptDiagram diagram={generatorDiagrams.badgeChange} />
+
 ## 気をつけること — どこで何を決めるか
 
 札の決まりを実行中に利用者が入力するなら、その値を `new Regex(...)` に渡します。
 `[GeneratedRegex]` は、実行前に決めておける文字の並びに使います。
 区別に迷ったら、コンパイルするときに決まりを読めるかを確認しましょう。
+
+<ConceptDiagram diagram={generatorDiagrams.ruleTiming} />
 
 :::caution
 中身が見つからないというコンパイルエラーが出たら、属性を付けた場所と `partial` を確認します。
@@ -258,6 +280,8 @@ False
 ```
 
 </Exercise>
+
+<ConceptDiagram diagram={generatorDiagrams.exercise} />
 
 ## 知識チェック
 

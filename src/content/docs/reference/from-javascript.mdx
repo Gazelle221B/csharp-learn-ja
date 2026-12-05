@@ -21,6 +21,8 @@ references:
   - title: 'Microsoft Learn — 名前空間による型の整理'
     url: https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/namespaces/overview
 ---
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { javascriptDiagrams } from '../../../viz/reference/ratio-6-javascript';
 import { Viz } from '../../../components';
 import { javascriptEquality } from '../../../data/reference-comparisons';
 
@@ -51,6 +53,8 @@ import { javascriptEquality } from '../../../data/reference-comparisons';
 | 値なしのとき補う | `name ?? "未記入"` | `name ?? "未記入"` | [null の扱い](/types/03-nullable/) |
 | null なら呼び出さない | `name?.trim()` | `name?.Trim()` | [null の扱い](/types/03-nullable/) |
 
+<ConceptDiagram diagram={javascriptDiagrams.division} />
+
 ## 分岐と入れ物
 
 | やりたいこと | JavaScript / TypeScript | C# | 学ぶページ |
@@ -68,6 +72,12 @@ import { javascriptEquality } from '../../../data/reference-comparisons';
 | 全要素を変えて配列化 | `items.map(n => n * 4)` | `items.Select(n => n * 4).ToArray()` | [LINQ の基本](/functional-and-linq/05-linq-basics/) |
 | 条件に合うものがあるか | `items.some(n => n > 12)` | `items.Any(n => n > 12)` | [LINQ の基本](/functional-and-linq/05-linq-basics/) |
 
+<ConceptDiagram diagram={javascriptDiagrams.add} />
+
+<ConceptDiagram diagram={javascriptDiagrams.filter} />
+
+<ConceptDiagram diagram={javascriptDiagrams.map} />
+
 ## 関数とクラス、待つ処理
 
 | やりたいこと | JavaScript / TypeScript | C# | 学ぶページ |
@@ -81,7 +91,9 @@ import { javascriptEquality } from '../../../data/reference-comparisons';
 | 複数の終了を待つ | `await Promise.all(jobs);` | `await Task.WhenAll(jobs);` | [非同期処理 async/await](/async-and-resources/02-async-await/) |
 | 別の場所の型を短く書く | `import { Ticket } from "./ticket.js";` | `using Port.Booking;`（型の所属先を指定） | [名前空間と複数ファイル](/oop/09-namespaces/) |
 
+
 ## つまずきやすい違い
+
 
 ### == は、値の型ごとに動きが決まります
 
@@ -90,6 +102,10 @@ C# に `===` はなく、`"9" == 9` は実行前の確認でエラーになり�
 ### 値がない場合は null を使います
 
 C# には JavaScript の `undefined` に相当する値がありません。辞書にキーがない場合は `TryGetValue` で確認でき、`prices["封筒"]` で存在しないキーを読むと例外になります。[コレクション](/control-flow/05-collections/)
+
+<ConceptDiagram diagram={javascriptDiagrams.missing} />
+
+<ConceptDiagram diagram={javascriptDiagrams.null} />
 
 ### 数値の種類を選びます
 
@@ -103,18 +119,28 @@ C# で完了と結果を受け取る代表的な型は `Task<T>` です。JavaSc
 
 `Promise.all` は 1 件が失敗するとすぐに失敗を返します。`await Task.WhenAll` では、渡したすべての作業が終わってから失敗が伝わります。[非同期処理 async/await](/async-and-resources/02-async-await/)
 
+<ConceptDiagram diagram={javascriptDiagrams.tasks} />
+
 ### クラスは、宣言された形で使います
 
 C# の通常のクラスには、使うフィールドやプロパティを先に宣言します。TypeScript の `interface` のように形が似ているだけでは足りず、C# のインターフェースは `class Ticket : IPrintable` のように対応を明示します。[クラスとオブジェクト](/oop/01-classes/)、[インターフェース](/oop/07-interfaces/)
+
+<ConceptDiagram diagram={javascriptDiagrams.shape} />
 
 ### 名前空間は、型の名前を整理します
 
 `using Port.Booking;` は、その所属の型を短い名前で使う指定です。別ファイルを読み込んで実行する JS の `import` と用途が異なり、C# のファイルはプロジェクトにまとめてビルドします。[名前空間と複数ファイル](/oop/09-namespaces/)
 
+<ConceptDiagram diagram={javascriptDiagrams.namespace} />
+
 ### var と const の範囲を確かめます
 
 C# の `var` は最初の値から固定の型を決めます。`const` に置けるのは実行前に決まる値で、配列や `new Ticket()` のようなオブジェクトは置けません。[変数と型](/get-started/04-variables-and-types/)
 
+<ConceptDiagram diagram={javascriptDiagrams.inferred} />
+
 ### LINQ の結果を使う時点を意識します
 
 配列の `filter`・`map` に対応させて結果を保存するなら、`Where`・`Select` の末尾に `ToArray()` を付けます。これらの LINQ の処理は、通常は要素を取り出すときに動きます。[LINQ を使いこなす](/functional-and-linq/06-linq-advanced/)
+
+<ConceptDiagram diagram={javascriptDiagrams.lazy} />

@@ -28,6 +28,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/api/system.object.tostring?view=net-10.0
 ---
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { classDiagrams } from '../../../viz/csharp/ratio-5-oop';
 
 プログラムが大きくなると、「本のタイトルとページ数」「照明の名前と点灯状態」のように、いつも一緒に扱うデータが増えてきます。
 それらをばらばらの変数で持つと、どれがどれの値なのか分からなくなります。
@@ -47,11 +49,15 @@ C# では、オブジェクトの設計図を**クラス**(class)として書き
 - **フィールド**(field)は、タイトルやページ数などを保存する変数です。
 - **メソッド**(method)は、保存した本の情報を表示するなどの処理です。
 
+<ConceptDiagram diagram={classDiagrams.bookMembers} />
+
 ## クラスを定義して使う
 次のコードは、`Book` クラスを定義して使う最小の例です。
 クラスは `class` キーワードで宣言し、波かっこの中にメンバーを書きます。
 
 <Run src="oop/01-classes/first-class.cs" />
+
+<ConceptDiagram diagram={classDiagrams.bookCreation} />
 
 `new Book()` で本を 1 冊作り、`book` という変数から使えるようにします。
 `book.Title` のように、ドット(`.`)の後ろに名前を書くとメンバーを使えます。
@@ -65,9 +71,13 @@ C# では、オブジェクトの設計図を**クラス**(class)として書き
 文の並びのあと、ファイルの末尾に型を書いてください。
 :::
 
+<ConceptDiagram diagram={classDiagrams.definitionOrder} />
+
 メソッドの中から、同じクラスのフィールドは名前だけで使えます。
 `book.PrintInfo()` を呼ぶと、`book` の `Title` と `Pages` が使われます。
 この例では `「C# 入門」は 320 ページです` と表示されます。
+
+<ConceptDiagram diagram={classDiagrams.bookPrint} />
 
 ## インスタンスは別々の状態を持つ
 同じクラスから作ったインスタンスは、それぞれ自分のフィールドを持ちます。
@@ -75,8 +85,12 @@ C# では、オブジェクトの設計図を**クラス**(class)として書き
 
 <Run src="oop/01-classes/instances.cs" />
 
+<ConceptDiagram diagram={classDiagrams.lightStates} />
+
 `kitchen.TurnOn()` を呼ぶと、`kitchen` の `IsOn` だけが `true` になります。
 `bedroom` の `IsOn` は初期値の `false` のままです。
+
+<ConceptDiagram diagram={classDiagrams.lightReport} />
 
 フィールドに初期値を書かなければ、数値は `0`、`bool` は `false` で始まります。
 `string` などの参照型は、まだ何も指していない `null` で始まります。
@@ -94,10 +108,16 @@ C# では、オブジェクトの設計図を**クラス**(class)として書き
 
 <Run src="oop/01-classes/reference.cs" />
 
+<ConceptDiagram diagram={classDiagrams.sharedCounter} />
+
+<ConceptDiagram diagram={classDiagrams.separateCounter} />
+
 `Counter b = a;` では、`a` が持つ参照を `b` にコピーします。
 2 つとも同じカウンターを指すため、`b.Count = 10;` のあとに `a.Count` を読むと `10` です。
 `ReferenceEquals` は、同じオブジェクトを指すかを調べます。
 `new` で作った `c` は別のカウンターです。数が同じ `10` でも、`ReferenceEquals(a, c)` は `False` です。
+
+<ConceptDiagram diagram={classDiagrams.noneCheck} />
 
 どこも指していない参照は `null` で表します。
 `null` の変数から `Count` を読もうとすると、読む相手がいません。
@@ -107,6 +127,8 @@ C# では、オブジェクトの設計図を**クラス**(class)として書き
 Counter? none = null;
 Console.WriteLine(none.Count);   // NullReferenceException
 ```
+
+<ConceptDiagram diagram={classDiagrams.nullCounter} />
 
 型名の後ろの `?` は、「この変数は `null` を持つかもしれない」ことをコンパイラに伝えます。
 この教材の設定では、`null` の可能性を確かめずに使うと、コンパイラが警告を出します。
@@ -134,6 +156,10 @@ Console.WriteLine(none.Count);   // NullReferenceException
 
 <Run src="oop/01-classes/tostring.cs" />
 
+<ConceptDiagram diagram={classDiagrams.pointString} />
+
+<ConceptDiagram diagram={classDiagrams.plainString} />
+
 `Point` は `(3, -2)` と表示され、上書きしていない `Plain` は `Plain` と表示されます。
 文字列補間 `$"座標は {p} です"` の `{p}` でも、`ToString` が使われます。
 
@@ -160,6 +186,8 @@ public override string ToString()
 ```
 </Exercise>
 
+<ConceptDiagram diagram={classDiagrams.areaExercise} />
+
 <Exercise id="oop-classes-2" title="財布クラス" starter="oop/01-classes/ex2.starter.cs" solution="oop/01-classes/ex2.cs" hints={["Pay の中で、まず amount が Balance より大きいかを if で調べます。", "足りないときは Console.WriteLine(\"残高不足\"); を呼び、return; で抜けます。", "足りるときは Balance -= amount; とします。"]}>
 `Wallet` クラスに、`amount` 円を支払う `Pay` メソッドを書いてください。
 残高が足りないときは `残高不足` と表示し、残高は変えません。
@@ -171,6 +199,8 @@ public override string ToString()
 残高: 600円
 ```
 </Exercise>
+
+<ConceptDiagram diagram={classDiagrams.walletExercise} />
 
 <Exercise id="oop-classes-3" title="参照とコピー" starter="oop/01-classes/ex3.starter.cs" solution="oop/01-classes/ex3.cs" hints={["ToString は public override string ToString() で始めます。中で $\"Score({Value})\" を返します。", "third に first を代入すると、同じオブジェクトを指してしまいます。new Score() で別のインスタンスを作ります。", "third = new Score(); のあとで third.Value = 20; を実行します。"]}>
 `Score` クラスの `ToString` を上書きして、`Score(値)` の形で表示されるようにしてください。
@@ -186,6 +216,8 @@ Score(99)
 Score(20)
 ```
 </Exercise>
+
+<ConceptDiagram diagram={classDiagrams.scoreExercise} />
 
 ## 知識チェック
 

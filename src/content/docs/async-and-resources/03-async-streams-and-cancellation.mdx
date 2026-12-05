@@ -27,6 +27,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/standard/garbage-collection/implementing-disposeasync
 ---
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { runtimeDiagrams } from '../../../viz/csharp/ratio-6-runtime';
 
 `Task<T>` は、完了したときに `T` の値を 1 つ返します。では、ニュースのように、時間をおいて届く値を 1 件ずつ受け取るにはどうするのでしょうか。途中でユーザーが「やめる」と言ったときに、止める方法も必要です。このモジュールでは、順次受け取る方法と中止を依頼する方法を学びます。
 
@@ -39,6 +41,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 | 型 | `IEnumerable<T>` | `IAsyncEnumerable<T>` |
 | 作る側 | `yield return` | `async` + `yield return` |
 | 使う側 | `foreach` | `await foreach` |
+
+<ConceptDiagram diagram={runtimeDiagrams.streamKinds} />
 
 作る側は、`async` メソッドの中で `await` と `yield return` を両方書けます。このように、待ちを挟みながら値を返すメソッドを **非同期イテレーター** と呼びます。次の例は、10 ミリ秒待つたびに、数を 1 つ返します。
 
@@ -62,9 +66,13 @@ await foreach (int n in CountdownAsync(3))
 }
 ```
 
+<ConceptDiagram diagram={runtimeDiagrams.countdown} />
+
 実際に動かして、作る側と使う側の出力が交互に出ることを確かめましょう。
 
 <Run src="async-and-resources/03-async-streams-and-cancellation/async-stream.cs" />
+
+<ConceptDiagram diagram={runtimeDiagrams.alternating} />
 
 「生成」と「受信」が 1 件ずつ交互に出ています。`await foreach` は、次の値が欲しくなったときに、作る側を 1 歩だけ進めます。リスト全体を作り終えるまで待たないので、最初の 1 件を早く使い始められ、メモリも節約できます。
 
@@ -92,6 +100,8 @@ if (token.IsCancellationRequested) { /* 後片付けをして return など */ }
 
 <Run src="async-and-resources/03-async-streams-and-cancellation/cancel-basic.cs" />
 
+<ConceptDiagram diagram={runtimeDiagrams.basicCancel} />
+
 3 歩目までは進み、4 歩目の頭で `ThrowIfCancellationRequested` が例外を投げています。依頼した直後ではなく、**次に確認したとき** に止まる点に注意してください。
 
 :::caution
@@ -112,6 +122,8 @@ if (token.IsCancellationRequested) { /* 後片付けをして return など */ }
 
 <Run src="async-and-resources/03-async-streams-and-cancellation/cancel-delay.cs" />
 
+<ConceptDiagram diagram={runtimeDiagrams.delayCancel} />
+
 前半の `Task.Delay(Timeout.Infinite, token)` は、本来は終わらない待ちです。`CancelAfter` で指定した時間がたつと、中止の依頼で待ちが終わります。この例では `TimeSpan.FromMilliseconds(30)` で 30 ミリ秒を指定しています。通信などを待つときも、そのメソッドに `token` を渡します。
 
 後半は、すでに中止を依頼したトークンを渡す例です。`Task` は待たずに、キャンセル済みを表す `Canceled` 状態になります。
@@ -123,6 +135,8 @@ if (token.IsCancellationRequested) { /* 後片付けをして return など */ }
 
 こうすると、キャンセルの依頼が呼び出しの奥まで届きます。渡し忘れた箇所は、キャンセルが効かなくなります。
 
+<ConceptDiagram diagram={runtimeDiagrams.tokenPath} />
+
 ## 非同期ストリームをキャンセルする
 
 終わりのない非同期ストリームも、`CancellationToken` で止められます。使う側が次の値を求めるたびに、作る側が中止の依頼を確認するように書きます。
@@ -130,6 +144,8 @@ if (token.IsCancellationRequested) { /* 後片付けをして return など */ }
 使う側は、`WithCancellation` でトークンを渡せます。作る側では、トークンを受け取る引数の前に `[EnumeratorCancellation]` を書きます。こうした、コードに追加の情報を付ける目印を **属性** と呼びます。この属性があると、`WithCancellation` のトークンをその引数で受け取れます。
 
 <Run src="async-and-resources/03-async-streams-and-cancellation/stream-cancel.cs" />
+
+<ConceptDiagram diagram={runtimeDiagrams.streamCancel} />
 
 3 を受け取った時点で `Cancel()` を呼ぶと、作る側が次の `Task.Delay(10, token)` で `OperationCanceledException` を投げ、ストリームが終わります。
 
@@ -144,6 +160,8 @@ if (token.IsCancellationRequested) { /* 後片付けをして return など */ }
 この場合は `IAsyncDisposable` を実装し、`DisposeAsync` に後片付けを書きます。使う側は、`using` の前に `await` を付けます。次の例では、「S1: 後片付け完了」が出てから S2 が始まります。
 
 <Run src="async-and-resources/03-async-streams-and-cancellation/await-using.cs" />
+
+<ConceptDiagram diagram={runtimeDiagrams.awaitUsing} />
 
 `DisposeAsync` が返す `ValueTask` も、完了を待つための型です。使う側は `Task` と同じように `await` できます。
 
@@ -172,6 +190,8 @@ if (token.IsCancellationRequested) { /* 後片付けをして return など */ }
 ```
 </Exercise>
 
+<ConceptDiagram diagram={runtimeDiagrams.squares} />
+
 <Exercise
   id="stream-2"
   title="非同期イテレーターを書く"
@@ -192,6 +212,8 @@ if (token.IsCancellationRequested) { /* 後片付けをして return など */ }
 偶数: 6
 ```
 </Exercise>
+
+<ConceptDiagram diagram={runtimeDiagrams.evens} />
 
 <Exercise
   id="stream-3"
@@ -215,6 +237,8 @@ if (token.IsCancellationRequested) { /* 後片付けをして return など */ }
 キャンセル
 ```
 </Exercise>
+
+<ConceptDiagram diagram={runtimeDiagrams.cancelFour} />
 
 ## 知識チェック
 

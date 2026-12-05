@@ -23,6 +23,8 @@ references:
 ---
 import { Viz } from '../../../components';
 import { javaStructCopy } from '../../../data/reference-comparisons';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { javaMigrationDiagrams } from '../../../viz/reference/ratio-5-migration';
 
 
 Java の書き方から、同じ目的で使う C# の書き方を探せます。
@@ -51,6 +53,10 @@ Java の書き方から、同じ目的で使う C# の書き方を探せます�
 | 条件に合うときだけ処理する | `if (count > 0) { count--; }` | `if (count > 0) { count--; }` | [条件分岐 if](/control-flow/01-if/) |
 | 型を調べて変数に受け取る | `value instanceof String text` | `value is string text` | [パターンマッチング](/types/06-pattern-matching/) |
 
+<ConceptDiagram diagram={javaMigrationDiagrams.substring} />
+
+<ConceptDiagram diagram={javaMigrationDiagrams.nullable} />
+
 ## 一覧とデータ処理
 
 | やりたいこと | Java | C# | 学ぶページ |
@@ -65,6 +71,10 @@ Java の書き方から、同じ目的で使う C# の書き方を探せます�
 | 条件に合う値を集める | `scores.stream().filter(x -> x >= 20).toList()` | `scores.Where(x => x >= 20).ToList()` | [LINQ の基本](/functional-and-linq/05-linq-basics/) |
 | 各要素から新しい値を作る | `scores.stream().map(x -> x * 2).toList()` | `scores.Select(x => x * 2).ToList()` | [LINQ の基本](/functional-and-linq/05-linq-basics/) |
 | 小さい順に並べた一覧を作る | `scores.stream().sorted().toList()` | `scores.OrderBy(x => x).ToList()` | [LINQ の基本](/functional-and-linq/05-linq-basics/) |
+
+<ConceptDiagram diagram={javaMigrationDiagrams.filter} />
+
+<ConceptDiagram diagram={javaMigrationDiagrams.map} />
 
 ## 型・メソッド・後片付け
 
@@ -88,6 +98,8 @@ Java の書き方から、同じ目的で使う C# の書き方を探せます�
 `item.Price` の裏では、値の検査や計算もできます。
 `public int Price { get; set; }` のように窓口を宣言します。[プロパティ](/oop/03-properties/)
 
+<ConceptDiagram diagram={javaMigrationDiagrams.property} />
+
 ### struct は代入で中身がコピーされます
 
 Java のクラスと同じ感覚で `struct` を代入すると、別の値ができます。
@@ -98,15 +110,21 @@ Java のクラスと同じ感覚で `struct` を代入すると、別の値が�
 両言語の `var count = 12;` は、右辺から整数型を決めます。
 C# で後から `count = "十二";` と書くとエラーになります。[変数と型](/get-started/04-variables-and-types/)
 
+<ConceptDiagram diagram={javaMigrationDiagrams.inferred} />
+
 ### 例外の処理を宣言で強制しません
 
 Java は一部の例外を捕まえるか `throws` で宣言するよう求めます。
 C# では、回復できる場所に `try` / `catch` を置きます。[例外処理](/control-flow/07-exceptions/)
 
+<ConceptDiagram diagram={javaMigrationDiagrams.exception} />
+
 ### 入れ物の型情報は実行中も残ります
 
 Java の型消去は、コンパイル後に多くの型引数の区別を取り除く仕組みです。
 C# の `List<int>` と `List<string>` は、実行中にも異なる型として区別できます。[ジェネリック](/oop/08-generics/)
+
+<ConceptDiagram diagram={javaMigrationDiagrams.generic} />
 
 ### LINQ は処理を組み立ててから値を取り出します
 
@@ -114,17 +132,25 @@ Java の Stream は結果を取り出す操作に 1 回だけ使います。
 C# のリストに対する `Where` や `Select` は、取り出すたびに処理が動きます。
 その時点の結果を保存するなら、`ToList()` を使います。[LINQ を使いこなす](/functional-and-linq/06-linq-advanced/)
 
+<ConceptDiagram diagram={javaMigrationDiagrams.repeated} />
+
 ### using 宣言は囲んでいる範囲の終わりで閉じます
 
 Java の try-with-resources のように、途中で例外が出ても後片付けします。
 `using var input = ...;` は、その宣言を含むブロックの終わりで `Dispose()` を呼びます。[リソースの破棄](/async-and-resources/01-dispose-and-using/)
+
+<ConceptDiagram diagram={javaMigrationDiagrams.close} />
 
 ### final と const の使える範囲は違います
 
 表の `const` は、コンパイル時に値が決まる定数の例です。
 実行時に決めたフィールドを後から差し替えさせない用途では `readonly` を使います。[静的メンバー](/oop/04-static/)
 
+<ConceptDiagram diagram={javaMigrationDiagrams.fixed} />
+
 ### 文字列の == は内容を比べます
 
 Java の文字列で使う `equals` と、C# の文字列の `==` は、どちらも内容の比較に使えます。
 C# の普通のクラスでは、`==` の既定の動作は同じオブジェクトかの比較です。[等値性と演算子の定義](/types/07-equality-and-operators/)
+
+<ConceptDiagram diagram={javaMigrationDiagrams.equality} />

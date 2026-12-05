@@ -27,6 +27,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/api/system.random.next?view=net-10.0
 ---
 import { Run, Problem, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { jankenDiagrams } from '../../../viz/csharp/ratio-4-janken';
 
 休み時間に遊べる、じゃんけんゲームを作ります。まず自分の手を表示し、相手との勝敗を付けます。最後に、何度も対戦して成績を残せる形にします。第1期で使った書き方を組み合わせる演習です。
 
@@ -71,6 +73,8 @@ import { Run, Problem, Viz } from '../../../components';
 
 五つの段階を順に進めます。段階2以降の初期コードは、一つ前の段階の解答例と同じです。先へ進むたびに、これまでの動きに一つの役割を足してください。出力の例にない案内文は、チェックのために追加しません。
 
+<ConceptDiagram diagram={jankenDiagrams.completed} />
+
 ## 段階1 手の名前を表示する
 
 最初の目標は、入力した手を読み間違えずに表示することです。この段階では一行だけ読みます。まだ相手の手も、シードの入力も使いません。
@@ -96,6 +100,10 @@ import { Run, Problem, Viz } from '../../../components';
 :::tip
 数から手に直す前に、範囲を確認します。列挙型への変換だけでは、`3` のような選択肢にない数を防げません。書き方を忘れたら、[型変換](../../get-started/07-type-conversion/)を見直せます。
 :::
+
+<ConceptDiagram diagram={jankenDiagrams.hand} />
+
+<ConceptDiagram diagram={jankenDiagrams.invalid} />
 
 <Problem id="practice-janken-hand" starter="practice/01-janken/01-hand/starter.cs" solution="practice/01-janken/01-hand/solution.cs" tests="practice/01-janken/01-hand/tests.json" />
 
@@ -131,6 +139,10 @@ import { Run, Problem, Viz } from '../../../components';
 
 まず、同じ手の組を調べましょう。次に勝つ組を三つ並べ、残りを負けと扱います。どちらの手を先に書くかを、途中で入れ替えないようにしてください。
 
+<ConceptDiagram diagram={jankenDiagrams.result} />
+
+<ConceptDiagram diagram={jankenDiagrams.win} />
+
 <Problem id="practice-janken-result" starter="practice/01-janken/02-result/starter.cs" solution="practice/01-janken/02-result/solution.cs" tests="practice/01-janken/02-result/tests.json" />
 
 相手がグーのとき、パーを入れて勝てましたか。チョキを入れて勝ちになったら、判定の向きを見直します。間違った入力への表示も、段階1のまま残っていることを確かめます。
@@ -162,6 +174,8 @@ import { Run, Problem, Viz } from '../../../components';
 :::caution
 この演習のチェックは、.NET 10 の同じ実装で結果をそろえます。別の .NET の版でも同じ並びになるとは限りません。シードの復習は、[第4週のライブラリ](../../course/week4/)でできます。
 :::
+
+<ConceptDiagram diagram={jankenDiagrams.random} />
 
 <Problem id="practice-janken-random" starter="practice/01-janken/03-random/starter.cs" solution="practice/01-janken/03-random/solution.cs" tests="practice/01-janken/03-random/tests.json" />
 
@@ -199,6 +213,10 @@ import { Run, Problem, Viz } from '../../../components';
 
 [繰り返し](../../control-flow/03-loops/)で使った `break` と `continue` を思い出しましょう。終了の行と、やり直したい行では、次に進む先が違います。`Random` を作る場所も、繰り返しの外に置きます。
 
+<ConceptDiagram diagram={jankenDiagrams.repeat} />
+
+<ConceptDiagram diagram={jankenDiagrams.sameSequence} />
+
 <Problem id="practice-janken-repeat" starter="practice/01-janken/04-repeat/starter.cs" solution="practice/01-janken/04-repeat/solution.cs" tests="practice/01-janken/04-repeat/tests.json" />
 
 同じシードで、誤入力を挟んだ場合と挟まない場合を比べてください。正しい手の並びが同じなら、相手の手の並びも同じになるはずです。この確認で、相手の手を選ぶ位置を確かめられます。
@@ -227,6 +245,12 @@ import { Run, Problem, Viz } from '../../../components';
 
 誤入力は三つの回数に含めません。シードの入力が間違っている場合も、集計を追加せずに終了します。[演算子](../../get-started/06-operators/)で使った `++` と、[if](../../control-flow/01-if/)を組み合わせて取り組めます。
 
+<ConceptDiagram diagram={jankenDiagrams.score} />
+
+<ConceptDiagram diagram={jankenDiagrams.noMatches} />
+
+<ConceptDiagram diagram={jankenDiagrams.invalidScore} />
+
 <Problem id="practice-janken-score" starter="practice/01-janken/05-score/starter.cs" solution="practice/01-janken/05-score/solution.cs" tests="practice/01-janken/05-score/tests.json" />
 
 ## 仕上げ
@@ -236,6 +260,8 @@ import { Run, Problem, Viz } from '../../../components';
 次に、シードのあとへすぐ `終了` を入れます。集計だけが出ることを確認したら、`終了` の行を消しても同じ結果になるか試しましょう。入力が尽きた場合も、安全に終えられることを確かめます。
 
 最後に、正しい手の間へ `3` と空行を一つずつ挟みます。エラーの行は増えても、対戦数は増えません。自分で変えた入力と、そのときの予想を一組メモすると、あとで同じ確認を繰り返せます。
+
+<ConceptDiagram diagram={jankenDiagrams.invalidSeed} />
 
 ## 振り返り
 

@@ -27,6 +27,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/keywords/const
 ---
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { variablesDiagrams } from '../../../viz/csharp/ratio-5-variables';
 
 計算結果や入力された値は、あとで使うために **変数** へしまっておきます。
 変数は「名前の付いた箱」で、箱には入れられる値の種類(型)が決まっています。
@@ -36,6 +38,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 変数を作ることを **宣言** と呼びます。「型 変数名 = 値;」の形で書きます。
 
 <Run src="get-started/04-variables-and-types/declare.cs" />
+
+<ConceptDiagram diagram={variablesDiagrams.ageAndNext} />
 
 `int age = 20;` は、「整数を入れる `age` という箱を作り、20 を入れる」という意味です。
 変数に値を入れることを **代入** と呼びます。
@@ -49,10 +53,18 @@ int score;
 Console.WriteLine(score);   // エラー: 代入されていない変数は使えない
 ```
 
+<ConceptDiagram diagram={variablesDiagrams.missingScore} />
+
 ## よく使う型
 C# の変数には、型を必ず決めます。基本の型を、まず 1 つずつ宣言して表示してみましょう。
 
 <Run src="get-started/04-variables-and-types/types.cs" />
+
+<ConceptDiagram diagram={variablesDiagrams.integers} />
+
+<ConceptDiagram diagram={variablesDiagrams.fractions} />
+
+<ConceptDiagram diagram={variablesDiagrams.displayValues} />
 
 | 型 | 入れるもの | 例 |
 |---|---|---|
@@ -77,6 +89,8 @@ C# の変数には、型を必ず決めます。基本の型を、まず 1 つ�
 型が合わない代入はコンパイルエラーです。`int age = "20";` や `bool ok = 1;` はどちらも通りません。
 文字は `'C'`(シングルクォート)、文字列は `"C"`(ダブルクォート)と書き分けます。
 
+<ConceptDiagram diagram={variablesDiagrams.incompatibleValues} />
+
 コンピューターは、整数を 0 と 1 の並びで表します。
 この 1 桁を **ビット**、桁の並びを **ビット列** と呼びます。
 型によって使える桁数が決まるため、表せる数にも限りがあります。
@@ -89,6 +103,12 @@ C# の変数には、型を必ず決めます。基本の型を、まず 1 つ�
 
 <Run src="get-started/04-variables-and-types/literals.cs" />
 
+<ConceptDiagram diagram={variablesDiagrams.groupedDigits} />
+
+<ConceptDiagram diagram={variablesDiagrams.placeValues} />
+
+<ConceptDiagram diagram={variablesDiagrams.suffixes} />
+
 - `1_000_000`: 桁区切りの `_` は無視されます。大きな数を読みやすくできます。
 - `0xFF`: 16 ずつ桁が上がる **16 進数** で、255 を表します。数字の 10〜15 は A〜F で書きます。
 - `0b1010`: 0 と 1 を使い、2 ずつ桁が上がる **2 進数** で、10 を表します。
@@ -99,11 +119,15 @@ C# の変数には、型を必ず決めます。基本の型を、まず 1 つ�
 `decimal price = 1980.50;` と書くとコンパイルエラーになります。接尾辞なしの小数は `double` で、`double` と `decimal` は混ぜられないためです。`decimal` の値には `m` を付けて `1980.50m` と書きます。
 :::
 
+<ConceptDiagram diagram={variablesDiagrams.decimalAssignment} />
+
 ## var と const
 型の名前の代わりに `var` と書くと、`=` の右側の値から型が決まります。
 これを **型推論** と呼びます。例えば `var count = 10;` なら `int` です。
 
 <Run src="get-started/04-variables-and-types/var-const.cs" />
+
+<ConceptDiagram diagram={variablesDiagrams.inferredTypes} />
 
 最初に 10 を入れた `count` は、最後まで `int` です。
 12 に入れ直せますが、`"十二"` を入れようとするとコンパイルエラーになります。
@@ -111,6 +135,8 @@ C# の変数には、型を必ず決めます。基本の型を、まず 1 つ�
 
 `const` は、あとから書き換えられない値(定数)を作ります。税率や円周率のように、プログラム中で変わらない値に使います。
 `const` の値を変更しようとするとコンパイルエラーになるので、うっかり書き換える事故を防げます。
+
+<ConceptDiagram diagram={variablesDiagrams.readConstant} />
 
 ## 名前の付け方
 変数名には決まりと慣習があります。
@@ -127,6 +153,8 @@ C# の変数には、型を必ず決めます。基本の型を、まず 1 つ�
 変数は、宣言した **ブロック**(`{` から `}` まで)の中でだけ使えます。この範囲をスコープと呼びます。
 
 <Run src="get-started/04-variables-and-types/scope.cs" />
+
+<ConceptDiagram diagram={variablesDiagrams.scope} />
 
 内側のブロックから、外側で宣言した変数は見えます。逆に、内側で宣言した変数は、ブロックを出ると使えません。
 後のモジュールで学ぶ `if` や `for` の `{ }` の中でも、同じルールが働きます。
@@ -156,6 +184,8 @@ C# の変数には、型を必ず決めます。基本の型を、まず 1 つ�
 ```
 </Exercise>
 
+<ConceptDiagram diagram={variablesDiagrams.shipping} />
+
 <Exercise id="gs-04-ex3" title="長方形の寸法を更新する" starter="get-started/04-variables-and-types/ex3.starter.cs" solution="get-started/04-variables-and-types/ex3.cs" hints={["高さ `height` は、幅と同じように `var` で宣言します。", "幅を入れ直すときは、すでにある変数に `=` で代入します。"]}>
 高さ `height` を `var` で宣言し、5 を入れてください。
 幅 `width` を 12 から 8 に変更して、次の 2 行を表示してください。
@@ -165,6 +195,8 @@ C# の変数には、型を必ず決めます。基本の型を、まず 1 つ�
 高さ: 5
 ```
 </Exercise>
+
+<ConceptDiagram diagram={variablesDiagrams.resize} />
 
 ## 知識チェック
 

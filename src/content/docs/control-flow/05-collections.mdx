@@ -31,6 +31,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/operators/collection-expressions
 ---
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { collectionDiagrams } from '../../../viz/csharp/ratio-4-collections';
 
 配列は長さを変えられないので、「注文が入るたびに追加する」「取り消されたら外す」といった処理には向きません。
 複数の値をまとめて扱う入れ物を**コレクション**（collection）と呼びます。
@@ -45,6 +47,10 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 `list.Count` のように、名前を指定して読み取る情報を**プロパティ**と呼びます。
 
 <Run src="control-flow/05-collections/list.cs" />
+
+<ConceptDiagram diagram={collectionDiagrams.listEdit} />
+
+<ConceptDiagram diagram={collectionDiagrams.listOrder} />
 
 よく使う操作を表にまとめます。
 
@@ -80,6 +86,10 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 <Run src="control-flow/05-collections/dictionary.cs" />
 
+<ConceptDiagram diagram={collectionDiagrams.stockChange} />
+
+<ConceptDiagram diagram={collectionDiagrams.stockLookup} />
+
 ポイントは次のとおりです。
 
 - `dict[キー] = 値` は、追加または上書きです。`dict.Add(キー, 値)` は、同じキーがあると例外になります。
@@ -93,9 +103,13 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 `Dictionary` の `foreach` が返す順序は、**ドキュメント上は保証されていません**。追加した順に出てくるように見える場合もありますが、そこに頼ったプログラムは書かないでください。順序が必要なときは、キーを並べ替えてから処理します。
 :::
 
+<ConceptDiagram diagram={collectionDiagrams.stockPairs} />
+
 実践的な例として、単語の出現回数を数えてみましょう。
 
 <Run src="control-flow/05-collections/word-count.cs" />
+
+<ConceptDiagram diagram={collectionDiagrams.wordCount} />
 
 見つかれば 1 増やし、なければ 1 で新しく登録する、という形は `Dictionary` の定番です。
 
@@ -111,10 +125,16 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 <Run src="control-flow/05-collections/hashset.cs" />
 
+<ConceptDiagram diagram={collectionDiagrams.tagAdd} />
+
 二つの集まりを一つにまとめる**和集合**（`UnionWith`）も作れます。
 両方にある値だけを残す**共通部分**（`IntersectWith`）も求められます。
 配列から `HashSet` を作ると、重複が取り除かれます。
 たとえば `[1, 1, 2]` から作ると、異なる値は 1 と 2 の 2 種類だと数えられます。
+
+<ConceptDiagram diagram={collectionDiagrams.setOperations} />
+
+<ConceptDiagram diagram={collectionDiagrams.uniqueValues} />
 
 `HashSet` には、`List` のような添字がありません。「何番目」という考え方がなく、要素の順序も当てにできないためです。
 
@@ -129,7 +149,11 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 <Run src="control-flow/05-collections/queue-stack.cs" />
 
+<ConceptDiagram diagram={collectionDiagrams.removeOrder} />
+
 空のコレクションから取り出すと例外が発生します。取り出す前に `Count` を調べるか、`TryDequeue` / `TryPop` を使いましょう。キューは「処理待ちの仕事の列」、スタックは「元に戻す（Undo）の履歴」のような用途に使われます。
+
+<ConceptDiagram diagram={collectionDiagrams.emptyQueue} />
 
 ## コレクション式とスプレッド
 
@@ -141,7 +165,13 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 <Run src="control-flow/05-collections/collection-expr.cs" />
 
+<ConceptDiagram diagram={collectionDiagrams.expressionTypes} />
+
+<ConceptDiagram diagram={collectionDiagrams.spreadArray} />
+
 `HashSet<int> set = [1, 2, 2, 3];` は、重複が取り除かれて 3 件になります。スプレッドは新しいコレクションを作るだけで、元のコレクションは変わりません。
+
+<ConceptDiagram diagram={collectionDiagrams.spreadList} />
 
 :::tip
 どのコレクションを使うか迷ったら、次の順に考えます。順番に並べて、位置で取り出す → `List<T>`。名前や ID などのキーで引く → `Dictionary`。重複を除く・含まれるか調べる → `HashSet`。取り出す順が重要 → `Queue` か `Stack`。長さが決まっていて変わらない → 配列。

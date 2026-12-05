@@ -19,6 +19,8 @@ references:
   - title: 'Microsoft Learn — LINQ クエリの概要'
     url: https://learn.microsoft.com/en-us/dotnet/csharp/linq/get-started/introduction-to-linq-queries
 ---
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { pythonDiagrams } from '../../../viz/reference/ratio-6-python';
 import { Viz } from '../../../components';
 import { pythonDivision } from '../../../data/reference-comparisons';
 
@@ -48,6 +50,10 @@ import { pythonDivision } from '../../../data/reference-comparisons';
 | 値なしを表す | `name = None` | `string? name = null;` | [null の扱い](/types/03-nullable/) |
 | 値なしのとき補う | `name if name is not None else "未記入"` | `name ?? "未記入"` | [null の扱い](/types/03-nullable/) |
 
+<ConceptDiagram diagram={pythonDiagrams.positiveDivision} />
+
+<ConceptDiagram diagram={pythonDiagrams.parse} />
+
 ## 分岐と繰り返し
 
 | やりたいこと | Python | C# | 学ぶページ |
@@ -59,6 +65,8 @@ import { pythonDivision } from '../../../data/reference-comparisons';
 | 回数を決めて繰り返す | `for i in range(4): print(i)` | `for (int i = 0; i < 4; i++) { Console.WriteLine(i); }` | [繰り返し](/control-flow/03-loops/) |
 | 条件が続く間繰り返す | `while count > 0: count -= 1` | `while (count > 0) { count--; }` | [繰り返し](/control-flow/03-loops/) |
 | 失敗を知らせる | `raise ValueError("範囲外")` | `throw new ArgumentException("範囲外");` | [例外処理](/control-flow/07-exceptions/) |
+
+<ConceptDiagram diagram={pythonDiagrams.loop} />
 
 ## 入れ物と処理
 
@@ -78,11 +86,20 @@ import { pythonDivision } from '../../../data/reference-comparisons';
 | 処理の完了を待つ | `await load()` | `await LoadAsync();` | [非同期処理 async/await](/async-and-resources/02-async-await/) |
 | 使い終わりに閉じる | `with open("memo.txt") as f:` | `using var reader = File.OpenText("memo.txt");` | [リソースの破棄](/async-and-resources/01-dispose-and-using/) |
 
+<ConceptDiagram diagram={pythonDiagrams.list} />
+
+<ConceptDiagram diagram={pythonDiagrams.filter} />
+
+<ConceptDiagram diagram={pythonDiagrams.map} />
+
 ## つまずきやすい違い
+
 
 ### 変数の型は、途中で変わりません
 
 `var count = 8;` でも、C# は最初の値から `int` と決めます。あとで `count = "八";` とすると、実行前の確認でエラーになります。[変数と型](/get-started/04-variables-and-types/)
+
+<ConceptDiagram diagram={pythonDiagrams.inferred} />
 
 ### 処理のまとまりは波かっこで囲みます
 
@@ -92,22 +109,33 @@ C# の `if` やループでは、`{ }` が処理の範囲を決めます。字�
 
 C# の `-7 / 4` は `-1`、Python の `-7 // 4` は `-2` です。C# で小数まで求めるときは、片方を `double` にして `-7.0 / 4` と書きます。[演算子](/get-started/06-operators/)
 
+
 ### null を入れられる型を意識します
 
 `int?` は整数か `null` を入れられる型です。`string?` は文字列がない可能性を知らせる印で、`string` に対する警告も実行時の安全を保証する仕組みではありません。[null の扱い](/types/03-nullable/)
+
+<ConceptDiagram diagram={pythonDiagrams.null} />
 
 ### 文字列を直すと、新しい文字列ができます
 
 Python と同じく、C# の文字列も作成後に中身を変更できません。`text.Replace("西", "東")` の結果を使うには、`text = text.Replace("西", "東");` と受け取ります。[文字列](/get-started/05-strings/)
 
+<ConceptDiagram diagram={pythonDiagrams.replace} />
+
 ### 配列の切り出しは、長さを先に確かめます
 
 Python の `numbers[:3]` は、要素が 2 個ならその 2 個を取り出します。C# の `numbers[..3]` は、その配列に要素が 3 個以上ないと例外になります。[配列](/control-flow/04-arrays/)
+
+<ConceptDiagram diagram={pythonDiagrams.slice} />
 
 ### LINQ は、取り出すときに処理する場合があります
 
 `Where` や `Select` だけでは、通常は結果がまだ保存されていません。リスト内包表記のようにその場の結果を持ちたいときは、末尾に `ToList()` を付けます。[LINQ を使いこなす](/functional-and-linq/06-linq-advanced/)
 
+<ConceptDiagram diagram={pythonDiagrams.lazy} />
+
 ### 条件には true か false を渡します
 
 Python の `if items:` に相当する確認は、C# では `if (items.Count > 0)` のように書きます。空かどうか、ゼロかどうかを式で明示します。[条件分岐 if](/control-flow/01-if/)
+
+<ConceptDiagram diagram={pythonDiagrams.condition} />

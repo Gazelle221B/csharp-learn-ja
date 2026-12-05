@@ -29,6 +29,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/operators/switch-expression
 ---
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { patternsDiagrams } from '../../../viz/csharp/ratio-4-patterns';
 
 `if (x == 3)` のように、値を直接比べる条件分岐は、これまでたくさん書いてきました。
 現実のデータでは、「注文額が 1 万円以上で、購入者が会員か」なども調べます。
@@ -52,6 +54,16 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 `switch` 式の中で、これらを並べて使えます。条件に合う最初の行が選ばれ、`when` を付けると追加の条件を書けます。
 
 <Run src="types/06-pattern-matching/type-const.cs" />
+
+<ConceptDiagram diagram={patternsDiagrams.typeInt} />
+
+<ConceptDiagram diagram={patternsDiagrams.typeString} />
+
+<ConceptDiagram diagram={patternsDiagrams.typeFallback} />
+
+<ConceptDiagram diagram={patternsDiagrams.score} />
+
+<ConceptDiagram diagram={patternsDiagrams.notOr} />
 
 <Viz id="step-diagram" caption="75 点を上から調べ、最初に合う行で結果を決める流れです。" props={{
   title: '最初に合う行で止まる',
@@ -97,6 +109,12 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 <Run src="types/06-pattern-matching/property-pos.cs" />
 
+<ConceptDiagram diagram={patternsDiagrams.shipping} />
+
+<ConceptDiagram diagram={patternsDiagrams.position} />
+
+<ConceptDiagram diagram={patternsDiagrams.janken} />
+
 `ShippingFee` では、上から順に条件を判定し、最初に当てはまった行の結果を返します。順序が大切なので、特殊なものほど上に書きます。
 `_` は「何でもよい」を表す **破棄パターン** です。`(0, _)` は「X が 0 で、Y は何でも」と読めます。
 
@@ -117,6 +135,12 @@ Janken の例のように、タプルをその場で作って `switch` に渡す
 - `[var first, .. var rest]`: 先頭と、残りの全部
 
 <Run src="types/06-pattern-matching/list-pattern.cs" />
+
+<ConceptDiagram diagram={patternsDiagrams.listExact} />
+
+<ConceptDiagram diagram={patternsDiagrams.listEnds} />
+
+<ConceptDiagram diagram={patternsDiagrams.word} />
 
 `..` は 1 つのリストパターンの中に 1 回だけ書けます。`.. var rest` のように名前を付けると、残りの部分を取り出せます。
 文字列も「文字のリスト」として扱えるので、最後の例のように `word is ['a', _]` と書けます。
@@ -140,6 +164,8 @@ string Describe(object? o) => o switch
 };
 ```
 
+<ConceptDiagram diagram={patternsDiagrams.combined} />
+
 書いてある内容は、それぞれ「型」「プロパティ」「関係」「入れ子のプロパティ」のパターンです。
 `if` と `as`、キャストを組み合わせた長いコードより、「どんな形のとき何をするか」が一目で読み取れます。
 
@@ -151,6 +177,8 @@ if (obj is Order { Total: > 0 } order)
     Console.WriteLine(order.Id);   // ここでは order は null でも 0 円でもない
 }
 ```
+
+<ConceptDiagram diagram={patternsDiagrams.orderIs} />
 
 :::caution
 パターンは上から順に判定されます。先に広いパターン(`int`)を書き、後に狭いパターン(`int n when n < 0`)を書くと、後ろには決して到達しません。コンパイラはこれをエラー(CS8120)として知らせてくれます。

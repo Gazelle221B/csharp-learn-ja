@@ -29,6 +29,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/keywords/method-parameters
 ---
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { valueReferenceDiagrams } from '../../../viz/csharp/ratio-5-types';
 
 `int` の変数を別の変数に代入すると、値がコピーされます。
 クラスの変数では、どのオブジェクトを使うかを示す情報がコピーされます。
@@ -52,11 +54,17 @@ C# の型は、大きく 2 種類に分かれます。
 
 <Run src="types/01-value-and-reference/copy.cs" />
 
+<ConceptDiagram diagram={valueReferenceDiagrams.structCopy} />
+
+<ConceptDiagram diagram={valueReferenceDiagrams.classCopy} />
+
 `struct` 版では `p2` を変更しても `p1` は 1 のままです。`class` 版では `c2` の変更が `c1` にも現れ、`ReferenceEquals` が `True` になります。
 
 :::note
 `string` は参照型ですが、中身を書き換えられない(不変)ので、値型のように振る舞います。`s2 = s1;` の後に `s2 += "!"` としても、`s1` は変わりません。
 :::
+
+<ConceptDiagram diagram={valueReferenceDiagrams.stringCopy} />
 
 ## struct を定義する
 
@@ -73,6 +81,8 @@ struct Money
     public string Currency;
 }
 ```
+
+<ConceptDiagram diagram={valueReferenceDiagrams.moneyFields} />
 
 struct と class のどちらにするかは、次の目安で考えます。
 
@@ -93,6 +103,8 @@ readonly struct Temperature(double celsius)
 }
 ```
 
+<ConceptDiagram diagram={valueReferenceDiagrams.temperature} />
+
 :::caution
 struct のコピーは「別物になる」ので、コレクションの中の struct を取り出して変更しても、元の要素は変わりません。
 `list[0].X = 5;` は `List<T>` の要素が struct だとコンパイルエラーになります。変更したいときは、取り出して直し、書き戻します。
@@ -104,6 +116,12 @@ struct のコピーは「別物になる」ので、コレクションの中の 
 引数は、既定では「値渡し」です。つまり、呼び出し元の変数の **コピー** がメソッドに渡されます。ここでも値型と参照型で動きが変わります。
 
 <Run src="types/01-value-and-reference/param-pass.cs" />
+
+<ConceptDiagram diagram={valueReferenceDiagrams.valueArgument} />
+
+<ConceptDiagram diagram={valueReferenceDiagrams.changeBox} />
+
+<ConceptDiagram diagram={valueReferenceDiagrams.replaceBox} />
 
 結果を見て、次の 4 点を押さえてください。
 
@@ -139,6 +157,12 @@ struct のコピーは「別物になる」ので、コレクションの中の 
 
 <Run src="types/01-value-and-reference/out-in.cs" />
 
+<ConceptDiagram diagram={valueReferenceDiagrams.divideSuccess} />
+
+<ConceptDiagram diagram={valueReferenceDiagrams.divideFailure} />
+
+<ConceptDiagram diagram={valueReferenceDiagrams.lengthIn} />
+
 :::caution
 `out` 引数は、メソッドから戻るまでに **すべての経路で** 代入しなければなりません。代入し忘れた経路があると、コンパイルエラー(CS0177)になります。
 また、`ref` に渡す変数は、先に値を代入しておく必要があります。`int x; F(ref x);` はコンパイルエラーです。
@@ -160,6 +184,12 @@ struct のコピーは「別物になる」ので、コレクションの中の 
 例の `string?` の `?` は、「`null` も入れてよい」という印です。詳しくは [null 許容型](../03-nullable/) で学びます。
 
 <Run src="types/01-value-and-reference/defaults.cs" />
+
+<ConceptDiagram diagram={valueReferenceDiagrams.scalarDefaults} />
+
+<ConceptDiagram diagram={valueReferenceDiagrams.cellDefaults} />
+
+<ConceptDiagram diagram={valueReferenceDiagrams.arrayDefaults} />
 
 `Cell c = default;` なら、左辺の `Cell` に合う既定値が選ばれます。
 `default` は値型にも参照型にも使えます。
@@ -191,6 +221,8 @@ x=8, y=3
 ```
 </Exercise>
 
+<ConceptDiagram diagram={valueReferenceDiagrams.swap} />
+
 <Exercise id="types-valref-3" title="out 引数で判定結果を返す" starter="types/01-value-and-reference/ex3.starter.cs" solution="types/01-value-and-reference/ex3.cs" hints={["`out` 引数 `label` には、`return` する前のすべての経路で代入します。", "0 のときは `label = \"\"; return false;` で終わらせます。"]}>
 `TrySign` メソッドを完成させてください。正の数なら `"正"`、負の数なら `"負"` を `label` に入れて `true` を返し、0 のときは `false` を返します。
 
@@ -202,6 +234,8 @@ x=8, y=3
 0: 判定なし
 ```
 </Exercise>
+
+<ConceptDiagram diagram={valueReferenceDiagrams.signOutputs} />
 
 ## 知識チェック
 

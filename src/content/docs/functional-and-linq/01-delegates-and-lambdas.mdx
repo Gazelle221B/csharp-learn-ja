@@ -26,6 +26,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/operators/lambda-expressions
 ---
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { delegateDiagrams } from '../../../viz/csharp/ratio-4-functional';
 
 ここまでのプログラムでは、メソッドは「呼び出すもの」でした。C# では、あとから呼び出したいメソッドを変数に入れたり、別のメソッドに渡したりもできます。このページでは、こうして渡したり呼び出したりできる処理を「関数」とも呼びます。
 たとえば、配列から値を選ぶとき、どの値を残すかだけを関数で渡せます。偶数を選ぶ場合も、3 の倍数を選ぶ場合も、配列を端から見る部分は共通です。
@@ -43,6 +45,12 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 たとえば `Func<int, int>` は「`int` を 1 つ受け取って `int` を返す関数」の型です。`Func<int, int, int>` なら「`int` を 2 つ受け取って `int` を返す関数」です。
 
 <Run src="functional-and-linq/01-delegates-and-lambdas/func-action.cs" />
+
+<ConceptDiagram diagram={delegateDiagrams.replaceSquare} />
+
+<ConceptDiagram diagram={delegateDiagrams.funcAndAction} />
+
+<ConceptDiagram diagram={delegateDiagrams.namedOperation} />
 
 変数に入れた関数は `square(5)` のように呼び出せます。最初は 5 を 2 乗する関数が入っているので、結果は 25 です。あとで 3 乗する関数に差し替えると、同じ `square(5)` が 125 を返します。
 最後の `Operation` のように、`delegate` キーワードで自分の型を定義することもできます。ただし、新しく書くコードでは、まず `Func` と `Action` で足りないか考えてください。
@@ -68,6 +76,12 @@ x => x * 2               // 引数 1 つ(かっこ省略可)
 
 <Run src="functional-and-linq/01-delegates-and-lambdas/lambda-forms.cs" />
 
+<ConceptDiagram diagram={delegateDiagrams.describeBranches} />
+
+<ConceptDiagram diagram={delegateDiagrams.lambdaInputs} />
+
+<ConceptDiagram diagram={delegateDiagrams.defaultName} />
+
 ここでは次の点を確認してください。
 
 - `var half = (double x) => x / 2;` のように、引数の型を書けば `var` で受けられます。型は `Func<double, double>` と推論されます
@@ -87,6 +101,10 @@ x => x * 2               // 引数 1 つ(かっこ省略可)
 
 <Run src="functional-and-linq/01-delegates-and-lambdas/pass-function.cs" />
 
+<ConceptDiagram diagram={delegateDiagrams.transformFunctions} />
+
+<ConceptDiagram diagram={delegateDiagrams.filterDecisions} />
+
 `Filter` に `x => x % 2 == 0` を渡すと、偶数だけが残り、`2 4 6` と表示されます。関数が `true` を返すと、その数を残す仕組みです。「条件に合うか」を `bool` で返す関数を、述語(predicate)と呼びます。[LINQ の `Where`](../05-linq-basics/) でも同じ形を使います。
 
 逆に、メソッドが関数を返すこともできます。`ex2` の演習でも扱いますが、形は次のとおりです。
@@ -101,6 +119,8 @@ var add5 = MakeAdder(5);
 Console.WriteLine(add5(10));   // 15
 ```
 
+<ConceptDiagram diagram={delegateDiagrams.makeAdder} />
+
 返された `add5` は、`MakeAdder` の実行が終わった後も `n` の値を覚えています。次の単元で、この仕組みを詳しく見ます。
 
 ## 変数のキャプチャ
@@ -110,6 +130,12 @@ Console.WriteLine(add5(10));   // 15
 大事なのは、**値のコピーではなく、変数そのもの**を取り込むことです。取り込んだ後に変数を書き換えると、ラムダ式からもその新しい値が見えます。
 
 <Run src="functional-and-linq/01-delegates-and-lambdas/capture.cs" />
+
+<ConceptDiagram diagram={delegateDiagrams.sharedCount} />
+
+<ConceptDiagram diagram={delegateDiagrams.changedRate} />
+
+<ConceptDiagram diagram={delegateDiagrams.independentCounters} />
 
 実行結果から、次のことが読み取れます。
 
@@ -124,6 +150,8 @@ Console.WriteLine(add5(10));   // 15
 キャプチャで一番つまずきやすいのが、`for` ループです。
 
 <Run src="functional-and-linq/01-delegates-and-lambdas/loop-capture.cs" />
+
+<ConceptDiagram diagram={delegateDiagrams.foreachWords} />
 
 最初のループでは、`0 1 2` ではなく `3 3 3` と出ます。`for` の `i` は、ループ全体で 1 つの変数だからです。ラムダ式は 3 つとも同じ `i` を見ていて、実行するころにはループが終わって `i` は 3 になっています。
 
@@ -142,6 +170,10 @@ Console.WriteLine(add5(10));   // 15
 すでにあるメソッドは、`Console.WriteLine` のように名前だけを書いて渡せます。この名前が指す同名のメソッドの候補を、メソッドグループ(method group)と呼びます。
 
 <Run src="functional-and-linq/01-delegates-and-lambdas/method-group.cs" />
+
+<ConceptDiagram diagram={delegateDiagrams.measureWords} />
+
+<ConceptDiagram diagram={delegateDiagrams.shoutAndSort} />
 
 `Action<string> print2 = Console.WriteLine;` は、`s => Console.WriteLine(s)` と同じ意味です。`Console.WriteLine` には多くのオーバーロードがありますが、代入先の `Action<string>` に合うものが自動で選ばれます。
 
@@ -165,6 +197,8 @@ Console.WriteLine(add5(10));   // 15
 ```
 </Exercise>
 
+<ConceptDiagram diagram={delegateDiagrams.tripleInputs} />
+
 <Exercise
   id="fl-delegates-2"
   title="倍率を覚えた関数を作る"
@@ -179,6 +213,8 @@ Console.WriteLine(add5(10));   // 15
 70
 ```
 </Exercise>
+
+<ConceptDiagram diagram={delegateDiagrams.multiplierSettings} />
 
 <Exercise
   id="fl-delegates-3"
@@ -196,6 +232,8 @@ Console.WriteLine(add5(10));   // 15
 1
 ```
 </Exercise>
+
+<ConceptDiagram diagram={delegateDiagrams.composeOrder} />
 
 ## 知識チェック
 

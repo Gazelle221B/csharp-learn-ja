@@ -29,6 +29,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/api/system.string?view=net-10.0
 ---
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { stringsDiagrams } from '../../../viz/csharp/ratio-5-strings';
 
 画面の表示、メッセージ、入力されたデータなど、プログラムは文字列だらけです。
 このモジュールでは、文字列を組み立てる方法と、整える・切り出す・探す基本の操作を学びます。
@@ -38,8 +40,12 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 <Run src="get-started/05-strings/concat.cs" />
 
+<ConceptDiagram diagram={stringsDiagrams.joinName} />
+
 最後の `"1" + 2` では、文字列の `"1"` に数値の `2` をつなげます。
 `2` が文字列に変わり、出力は `12` になります。
+
+<ConceptDiagram diagram={stringsDiagrams.joinNumber} />
 
 `+` は 1 つ増えるたびに読みにくくなります。次の文字列補間を使うほうが、たいていは読みやすくなります。
 
@@ -50,6 +56,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 <Run src="get-started/05-strings/interpolation.cs" />
 
+<ConceptDiagram diagram={stringsDiagrams.fillSlots} />
+
 `{ }` の中で変数や数のあとに `:` と書式を続けると、見た目を整えられます。
 
 | 書式 | 意味 | 例(値 → 結果) |
@@ -59,7 +67,11 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 | `D3` | 整数を 3 桁以上にゼロ埋め | `3` → `003` |
 | `P1` | パーセント(小数 1 桁) | `0.256` → `25.6 %` |
 
+<ConceptDiagram diagram={stringsDiagrams.formatDigits} />
+
 `,` と数を続けると、表示の幅をそろえられます。`{item,6}` は 6 文字幅で右寄せ、`{qty,-6}` は左寄せです。表のように縦をそろえたいときに便利です。
+
+<ConceptDiagram diagram={stringsDiagrams.formatAndAlign} />
 
 :::note
 パーセントの表記(`25.6 %` の空白の有無など)や桁区切りの記号は、実行環境の地域設定(カルチャ)によって変わることがあります。このサイトのブラウザ実行は、地域に依存しない設定で動きます。
@@ -70,6 +82,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 例えば `\"` で `"` を表します。これを **エスケープシーケンス** と呼びます。
 
 <Run src="get-started/05-strings/escape.cs" />
+
+<ConceptDiagram diagram={stringsDiagrams.controlCharacters} />
 
 よく使うエスケープは次のとおりです。
 
@@ -87,11 +101,17 @@ Windows のパスは `C:\Users` のように `\` を使います。
 - **逐語的文字列** `@"…"`: `\` をそのまま書けます。`"` を表したいときは `""` と 2 つ重ねます。
 - **生文字列リテラル** `"""…"""`: 引用符 3 つで囲みます。中では `\` も `"` もそのまま書け、複数行も書けます。
 
+<ConceptDiagram diagram={stringsDiagrams.escapedPath} />
+
+<ConceptDiagram diagram={stringsDiagrams.quotesInside} />
+
 `"name": "taro"` のように、項目名と値を組にしてデータを書ける形式を **JSON** と呼びます。
 生文字列リテラルなら、JSON に出てくる `"` をそのまま書けます。
 この例は文字の表示だけを試します。JSON として使うときは、パスの `\` を JSON の決まりに沿って `\\` と書きます。
 
 生文字列リテラルでは、閉じの `"""` の位置より左のインデント(行頭の空白)は、文字列から取り除かれます。上の例の出力では、`{` が左端にそろっています。
+
+<ConceptDiagram diagram={stringsDiagrams.rawIndent} />
 
 :::caution
 通常の文字列では、`\` とその後ろの文字をまとめて読もうとします。
@@ -99,10 +119,18 @@ Windows のパスは `C:\Users` のように `\` を使います。
 パスを書くときは `\\`、`@"…"`、生文字列のいずれかを使ってください。
 :::
 
+<ConceptDiagram diagram={stringsDiagrams.invalidPath} />
+
 ## よく使うメソッド
 文字列には、操作のためのメソッドがたくさん付いています。`変数名.メソッド名(…)` の形で呼び出します。
 
 <Run src="get-started/05-strings/methods.cs" />
+
+<ConceptDiagram diagram={stringsDiagrams.trimAndCase} />
+
+<ConceptDiagram diagram={stringsDiagrams.findAndCut} />
+
+<ConceptDiagram diagram={stringsDiagrams.findAndReplace} />
 
 | 書き方 | 働き |
 |---|---|
@@ -120,6 +148,8 @@ Windows のパスは `C:\Users` のように `\` を使います。
 絵文字などには、見た目の 1 文字に複数の `char` を使うものがあります。
 `Split` で分けた文字列は、`parts[1]` のように、`[ ]` に位置の番号を書いて取り出します。
 番号は 0 から始まるので、この例の `parts[1]` は 2 番目の `みかん` です。詳しくは [配列](../../control-flow/04-arrays/) で学びます。
+
+<ConceptDiagram diagram={stringsDiagrams.splitAndJoin} />
 
 ## 文字列は不変
 文字列は、一度作ると **中身を変えられません**(不変、immutable)。`ToUpper()` などのメソッドは、元の文字列を書き換えず、**新しい文字列を返します**。
@@ -150,6 +180,8 @@ Windows のパスは `C:\Users` のように `\` を使います。
 ただし、`word[0] = 'D';` のような代入はできません。
 文字列そのものの中身は変えられないためです。
 
+<ConceptDiagram diagram={stringsDiagrams.readPositions} />
+
 ## 演習
 
 <Exercise id="gs-05-ex1" title="得点を文字列補間で表示する" starter="get-started/05-strings/ex1.starter.cs" solution="get-started/05-strings/ex1.cs" hints={["`$\"…\"` の中で、`{name}` や `{score}` を使います。"]}>
@@ -168,6 +200,8 @@ APPLE | BANANA | CHERRY
 ```
 </Exercise>
 
+<ConceptDiagram diagram={stringsDiagrams.cleanupExercise} />
+
 <Exercise id="gs-05-ex3" title="割引価格を書式付きで表示する" starter="get-started/05-strings/ex3.starter.cs" solution="get-started/05-strings/ex3.cs" hints={["`price` は定価、`rate` は割引率、`discounted` は割引後の価格です。", "桁区切りは `N0`、小数 2 桁の桁区切りは `N2` です。", "`$\"定価: {price:N0} 円\"` のように書けます。"]}>
 用意された定価、割引率、割引後の価格を、文字列補間で次の 3 行に整えてください。
 
@@ -177,6 +211,8 @@ APPLE | BANANA | CHERRY
 価格: 16,830.00 円
 ```
 </Exercise>
+
+<ConceptDiagram diagram={stringsDiagrams.discountExercise} />
 
 ## 知識チェック
 

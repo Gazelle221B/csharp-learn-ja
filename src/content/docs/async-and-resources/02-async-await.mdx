@@ -28,6 +28,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/api/system.threading.tasks.task.whenall?view=net-10.0
 ---
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { asyncDiagrams } from '../../../viz/csharp/ratio-4-async';
 
 通信の返事を待つ、ディスクの読み込みを待つ。こうした「待ち」の間、プログラム全体が固まっては困ります。C# の `async` / `await` を使うと、待ち時間のある処理を、普通の順番どおりの文章のように書けます。このモジュールでは、`await` の前後で実際に何が起きるのかを、出力を見ながら確かめます。
 
@@ -48,6 +50,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 <Run src="async-and-resources/02-async-await/why-async.cs" />
 
+<ConceptDiagram diagram={asyncDiagrams.sequentialAndTogether} />
+
 前半は `A: 取得開始` → 待ち → `B: 取得開始` の順です。後半は、A と B を続けて始めてから、まとめて待っています。待ち時間が重なるので、全体の待ち時間は短くなります(この例の 20 ミリ秒は、本物の通信の代わりです)。
 
 ## Task と Task&lt;T&gt;
@@ -62,6 +66,10 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 `await` を付けると、引換券が「完了」になるのを待ち、`Task<T>` なら中の値を取り出します。
 
 <Run src="async-and-resources/02-async-await/task-result.cs" />
+
+<ConceptDiagram diagram={asyncDiagrams.taskResults} />
+
+<ConceptDiagram diagram={asyncDiagrams.ready} />
 
 `async` メソッドの中では、`return text.Length;` のように `int` をそのまま返せます。コンパイラが自動で `Task<int>` に包みます。
 
@@ -97,13 +105,19 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 もし待ち対象が `await` に着いた時点ですでに終わっていれば、中断せず、そのまま次の行へ進みます。
 
+<ConceptDiagram diagram={asyncDiagrams.awaitDecision} />
+
 番号付きの出力で確かめてください。「3」が「4」より先に出ることが、「`await` で呼び出し元へ戻る」ことの証拠です。
 
 <Run src="async-and-resources/02-async-await/await-flow.cs" />
 
+<ConceptDiagram diagram={asyncDiagrams.awaitFlow} />
+
 `await` が入れ子になると、「戻る」ことと「再開する」ことが連鎖します。`Main` が `A` を呼び、`A` が `B` を呼ぶ場合です。
 
 <Run src="async-and-resources/02-async-await/await-chain.cs" />
+
+<ConceptDiagram diagram={asyncDiagrams.chain} />
 
 出力を、上の 5 つの出来事に当てはめてみましょう。
 
@@ -115,11 +129,15 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 `await` は「別のスレッドで動かす」命令ではありません。「待ち対象が終わるまで、ここから先を後回しにして、呼び出し元へ戻る」という命令です。最初の `await` までのコードは、呼び出し元と同じ流れで同期的に動きます。
 :::
 
+<ConceptDiagram diagram={asyncDiagrams.beforeFirstAwait} />
+
 ## 例外の伝わり方
 
 `async` メソッドの中で投げられた例外は、呼び出した時点では出てきません。`Task` の中にしまわれ、**その `Task` を `await` したところで、もう一度投げ直されます**。そのため、普通の `try` / `catch` で受け取れます。
 
 <Run src="async-and-resources/02-async-await/exception.cs" />
+
+<ConceptDiagram diagram={asyncDiagrams.exception} />
 
 呼び出し直後の `Task` の状態は、まだ完了していない(`WaitingForActivation`)ことが分かります。例外が出るのは `await` の瞬間です。
 
@@ -136,6 +154,10 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 <Run src="async-and-resources/02-async-await/whenall.cs" />
 
+<ConceptDiagram diagram={asyncDiagrams.allOrder} />
+
+<ConceptDiagram diagram={asyncDiagrams.allFailures} />
+
 `WhenAll` に渡した `SquareAsync(3)` は、一番長く待ちますが、結果は先頭に入ります。結果の順序は、終わった順ではなく渡した順です。
 
 後半では、2 つのタスクが失敗しています。`await` で投げ直される例外は、そのうちの 1 つだけです。すべて調べるには、`WhenAll` が返した `Task` の `Exception` を使います。その `InnerExceptions` に、例外がまとめて入っています。
@@ -143,6 +165,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 `WhenAny` は、「最初の 1 つで十分」な場面で使います。
 
 <Run src="async-and-resources/02-async-await/whenany.cs" />
+
+<ConceptDiagram diagram={asyncDiagrams.any} />
 
 先に終わった処理の結果を受け取っても、残りの処理は動き続けます。
 残りに中止を依頼する方法は、[次のモジュール](../03-async-streams-and-cancellation/)で学びます。
@@ -167,6 +191,8 @@ async void SaveAsync()   // 悪い例: 戻り値が Task ではない
 SaveAsync();             // 呼び出し側は完了も例外も受け取れない
 ```
 
+<ConceptDiagram diagram={asyncDiagrams.asyncVoid} />
+
 `async void` は、呼び出し側が `await` できません。呼び出した側の `try` / `catch` では、中の例外を受け取れません。そのため、プログラムが異常終了することがあります。
 
 イベントに登録する処理(イベントハンドラー)は、求められる引数の型や並びに合わせます。名前や引数の型・並びなど、メソッドを区別する形をシグネチャと呼びます。
@@ -190,7 +216,11 @@ FetchAsync().Wait();
 string text = await FetchAsync();
 ```
 
+<ConceptDiagram diagram={asyncDiagrams.deadlock} />
+
 別のメソッドでも `FetchAsync()` の完了を待つなら、そのメソッドに `async` を付けて `await` します。その呼び出し元も、必要なら同じように待ちます。これを「async の伝染」と呼ぶことがあります。
+
+<ConceptDiagram diagram={asyncDiagrams.propagation} />
 
 ### 待ちを Thread.Sleep で書かない
 
@@ -198,6 +228,8 @@ string text = await FetchAsync();
 Thread.Sleep(1000);              // 悪い例: スレッドを止める
 await Task.Delay(1000);          // 良い例: スレッドを止めずに待つ
 ```
+
+<ConceptDiagram diagram={asyncDiagrams.sleep} />
 
 `Thread.Sleep` はその間スレッドを使い続けます。非同期のメソッドの中で待つときは、`Task.Delay` を `await` します。
 
@@ -227,6 +259,8 @@ await Task.Delay(1000);          // 良い例: スレッドを止めずに待つ
 ```
 </Exercise>
 
+<ConceptDiagram diagram={asyncDiagrams.exerciseAdd} />
+
 <Exercise
   id="async-2"
   title="まとめて待つ"
@@ -246,6 +280,8 @@ await Task.Delay(1000);          // 良い例: スレッドを止めずに待つ
 合計 14
 ```
 </Exercise>
+
+<ConceptDiagram diagram={asyncDiagrams.exerciseAll} />
 
 <Exercise
   id="async-3"
@@ -267,6 +303,8 @@ await Task.Delay(1000);          // 良い例: スレッドを止めずに待つ
 7 -> 14
 ```
 </Exercise>
+
+<ConceptDiagram diagram={asyncDiagrams.exerciseCatch} />
 
 ## 知識チェック
 
