@@ -1,0 +1,185 @@
+---
+title: 自動で形が出入りするレベルを作る
+description: 自動で形が出る場所と、入るか出るかで形を回収する場所を作ります。レベルの更新と保存の順番を一つの一覧で管理します。
+tldr:
+  - '🎯 自動で形が出入りするレベルを作れる!'
+  - '💡 出す場所と回収する場所を別々に置く'
+  - '⚠️ レベルの一覧では、公開済みの順番を守る'
+sidebar:
+  order: 14
+module:
+  minutes: 90
+  level: 中級
+  objectives:
+    - ゾーンが自動生成する速さと途中経過を設定できる
+    - 形が入ったとき、または出たときに回収する範囲を作れる
+    - レイヤーの設定で、ゾーンが反応する形を選べる
+    - レベルの仕掛けを順番に更新し、同じ順番で保存できる
+  prerequisites:
+    - 形が育って消えるまでを作る
+references:
+  - title: "Catlike Coding(原文): More Complex Levels"
+    url: https://catlikecoding.com/unity/tutorials/object-management/more-complex-levels/
+  - title: "Unity: OnTriggerEnter"
+    url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/Collider.OnTriggerEnter.html
+  - title: "Unity: PrefabUtility.IsPartOfPrefabAsset"
+    url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/PrefabUtility.IsPartOfPrefabAsset.html
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary } from '../../../../components';
+import GameLevelObjectCode from '../../../../../unity/Assets/ObjectManagement/12-more-complex-levels/Scripts/GameLevelObject.cs?raw';
+import RotatingObjectCode from '../../../../../unity/Assets/ObjectManagement/12-more-complex-levels/Scripts/RotatingObject.cs?raw';
+import SpawnZoneCode from '../../../../../unity/Assets/ObjectManagement/12-more-complex-levels/Scripts/SpawnZone.cs?raw';
+import CompositeSpawnZoneCode from '../../../../../unity/Assets/ObjectManagement/12-more-complex-levels/Scripts/CompositeSpawnZone.cs?raw';
+import KillZoneCode from '../../../../../unity/Assets/ObjectManagement/12-more-complex-levels/Scripts/KillZone.cs?raw';
+import LifeZoneCode from '../../../../../unity/Assets/ObjectManagement/12-more-complex-levels/Scripts/LifeZone.cs?raw';
+import ShapeCode from '../../../../../unity/Assets/ObjectManagement/12-more-complex-levels/Scripts/Shape.cs?raw';
+import GameCode from '../../../../../unity/Assets/ObjectManagement/12-more-complex-levels/Scripts/Game.cs?raw';
+import GameLevelCode from '../../../../../unity/Assets/ObjectManagement/12-more-complex-levels/Scripts/GameLevel.cs?raw';
+import GameLevelEditorCode from '../../../../../unity/Assets/ObjectManagement/12-more-complex-levels/Scripts/GameLevel.Editor.cs?raw';
+import GameLevelInspectorCode from '../../../../../unity/Assets/ObjectManagement/12-more-complex-levels/Editor/GameLevelInspector.cs?raw';
+import RegisterLevelObjectMenuItemCode from '../../../../../unity/Assets/ObjectManagement/12-more-complex-levels/Editor/RegisterLevelObjectMenuItem.cs?raw';
+
+:::note[出典とライセンス]
+このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[More Complex Levels](https://catlikecoding.com/unity/tutorials/object-management/more-complex-levels/)」を日本語に翻案し、Unity 6 向けに更新したものです。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。Unity 6 の設定と Editor API の更新、画面写真、確認問題、保存の検査を加えています。このページも CC BY-NC-SA 4.0 で提供します。
+:::
+
+形が絶えず出て、ある場所を通ったものだけ姿を消すと、配置だけで模様を作れます。今回は生成をゾーンに任せ、回収する範囲もシーンに置きます。最後に、レベルに置いた仕掛けを一つの一覧で更新する形へまとめます。
+
+## ゾーンが自分で形を出す
+
+これまでは Game のスライダーや入力で形を出しました。今回は各ゾーンでも **Spawn Speed** を設定します。たとえば毎秒 2 回なら、0.5 秒ずつで 1 回分がたまります。毎回の更新で増えた分を足し、1 回分たまるたびに形を出して 1 を引きます。一度の更新で 2 回分たまれば 2 回出します。
+
+第11回のレベルを複製し、この回の部品へ差し替えます。Game のレベル名を合わせ、**File → Build Profiles → Scene List** に共通シーンと使うレベルを登録します。レベル側の **Level Objects** に生成ゾーンを登録します。**Spawn Speed** を 2 にして再生し、入力を押さなくても形が出ることを見ます。**C** またはゲームパッドの下ボタンで出す操作も使えます。
+
+![生成ゾーンの Inspector で、自動で形を出す速さを Spawn Speed の欄から設定しています。](../../../../assets/unity/object-management/12-more-complex-levels/automatic-spawn.png)
+
+進み具合 `SpawnProgress` が 0.8 のところで保存したら、読み込み後も 0.8 から始めます。7 版の単体ゾーンは、従来の位置・回転・大きさのあとに、進み具合を記録します。複合ゾーンは進み具合と、次に使うゾーンの番号を保存します。6 版以前の進み具合は 0 から始め、単体ゾーンの位置などと複合ゾーンの順番はこれまでどおりに読みます。
+
+## 入った形を回収する
+
+回収ゾーン（kill zone）は、境界の中に入った形を工場へ返す場所です。通り抜けを調べる **Is Trigger** は Movement で使いました。`KillZone` は `OnTriggerEnter` が受け取った Collider から `Shape` を探し、見つかったときだけ回収を頼みます。
+
+レベルに空の GameObject を作り、**Box Collider** と **Kill Zone** を付けます。Collider の **Is Trigger** をオンにします。さらにゾーンへ **Rigidbody** を付け、**Is Kinematic** をオンにします。物理の通知を受け取るには触れ合うどちらかに Rigidbody が必要です。ゾーンに付けると、生成する形は軽いままです。
+
+![回収ゾーンの Inspector に Box Collider、Is Trigger、Is Kinematic をオンにした Rigidbody、Kill Zone が表示されています。](../../../../assets/unity/object-management/12-more-complex-levels/kill-zone.png)
+
+試すときは形が進む道に箱を置きます。**Dying Duration** が 0 なら箱に入るとすぐ回収されます。1 にすると第11回の縮む振る舞いが働き、すでに縮んでいる形に重ねて追加しません。回転する仕掛けの子に置くと、箱のほうから形を横切ることもできます。
+
+複合シェイプには、`Shape` と同じ GameObject に Collider を一つ置きます。たとえば複合カプセルは子の Collider を外し、根元に半径 0.9 の Sphere Collider を置きます。複合キューブなら半径 0.8 が目安です。見た目の細部までぴったり合わせなくても、ゾーンへの出入りを調べられます。
+
+## 出た形を回収する
+
+生存ゾーン（life zone）は、内側から外へ出た形を回収します。`LifeZone` は `OnTriggerExit` で境界から出た知らせを受け取ります。一度も中へ入っていない形には、出たという通知も来ません。
+
+箱の **Kill Zone** を **Life Zone** に置き換え、生成する場所を箱の内側へ移します。形が外へ出たときに消えるようになります。箱の代わりに **Sphere Collider** を使うと、写真のように球の内側へ形を残せます。
+
+![球形の生存ゾーンを示す円の中に小さな形が残り、外へ出た形は回収されています。](../../../../assets/unity/object-management/12-more-complex-levels/life-zone.png)
+
+次に、範囲の外にも生成ゾーンを置きます。外に生まれた形は、生存ゾーンへ一度入ってから出たときに回収されます。
+
+編集画面では、回収ゾーンの境界をマゼンタ、生存ゾーンを黄色の線で描きます。球の Collider は、横だけを 2 倍にしても楕円にはなりません。一番大きい拡大率で球全体が広がります。Gizmos の球にも同じ拡大率を使うと、線と実際の境界のずれを防げます。
+
+## 反応する形をレイヤーで選ぶ
+
+二つの生成ゾーンから別の色を出し、一方の形だけを箱に反応させます。レイヤーは、物をどのグループとして扱うかを決める札です。生成した形には、出したゾーンと同じ Layer を付けます。衛星にも同じ札を付けます。
+
+Inspector 上部の **Layer → Add Layer** から A と B を作ります。片方の生成ゾーンを A、もう片方を B、回収ゾーンを A にします。[Movement 第3回](../../movement/03-surface-contact/#調べる物を選ぶ) と同じ **Edit → Project Settings → Physics → Layer Collision Matrix** で、A と B の交点をオフにします。これは、二つのグループの組み合わせごとに物理の通知を通すか決める表です。
+
+7 版には、形ごとのレイヤー番号も記録します。読み込み後も同じゾーンに反応するためです。6 版以前を読むときは、工場から借りた形をプレハブのレイヤーに戻してから使います。
+
+**問い**　回収ゾーンを Default に置き、そのレイヤーが A と B の双方に反応する設定なら、どの形が回収されるでしょうか。札を付ける処理と、表のチェックを別々にたどってください。
+
+## レベルの仕掛けを決めた順で動かす
+
+前回までの形と同じように、回転する仕掛けや生成ゾーンもまとめて更新できます。それらの共通の入り口を `GameLevelObject` に持たせ、`GameLevel` が一覧を前からたどります。先に今いる形を更新し、その後でレベルを更新します。自動生成された形が動くのは次の更新からです。
+
+古いシーンでは登録欄の名前が `persistentObjects` でした。名前を変えても登録済みの一覧を読み取るため、`FormerlySerializedAs` に前の名前を書きます。同じ名前の欄に Unity が以前の値を入れ直す手掛かりです。この回の名前空間のコンポーネントに付け替える場合は、一覧の参照を Inspector で確認します。
+
+仕掛けを追加したら Hierarchy で選び、**GameObject → Object Management 12 → Register Level Object** を使います。一覧の末尾に登録され、複数選択にも使えます。シーン内の仕掛けを選びます。Project に置いたプレハブは、どのレベルの仕掛けか決まっていないので登録できません。
+
+一覧に空欄ができると Inspector にエラーが出ます。制作中のレベルでは空欄を詰めるボタンを使えます。公開済みのレベルでは、保存と読み込みが同じ順番を使うため、項目を削除したり途中に追加したりする前に保存形式の更新が必要です。
+
+登録や空欄の手入れはエディター専用です。以前学んだ `partial` を使い、`GameLevel.Editor.cs` にその部分を分けます。`#if UNITY_EDITOR` に囲まれた部分が加わっても、C# から見れば一つの `GameLevel` です。
+
+:::note[Unity 6 での変更]
+入力はこの回の Input System クラス、描画は URP の共通材質と部品ごとの色設定を使います。シーンは Build Profiles の Scene List に登録し、`LoadSceneAsync` で待ちます。
+
+廃止された `PrefabUtility.GetPrefabType` に代わり、`PrefabUtility.IsPartOfPrefabAsset` でアセットを見分けます。トリガーでは `TryGetComponent` で形を探します。球の線は Collider の中心を世界の位置に直し、最も大きい拡大率で描きます。
+
+単体ゾーンでは、前回まで保存していた位置・回転・大きさを 7 版も引き継ぎます。形はレイヤーを記録し、読み込み後も同じゾーンに反応します。進み具合、次のゾーン番号、レイヤー番号は読み込み時に範囲を確認します。
+:::
+
+## 完成版コード
+
+`Assets/ObjectManagement/12-more-complex-levels` がこの回の完成版です。`Scripts` のほか、一覧を編集する部品は `Editor` にあります。以下はゾーンとレベルの仕掛けを作る中心のファイルです。
+
+<Code code={GameLevelObjectCode} lang="csharp" title="Assets/ObjectManagement/12-more-complex-levels/Scripts/GameLevelObject.cs" />
+
+<Code code={RotatingObjectCode} lang="csharp" title="Assets/ObjectManagement/12-more-complex-levels/Scripts/RotatingObject.cs" />
+
+<Code code={SpawnZoneCode} lang="csharp" title="Assets/ObjectManagement/12-more-complex-levels/Scripts/SpawnZone.cs" />
+
+<Code code={CompositeSpawnZoneCode} lang="csharp" title="Assets/ObjectManagement/12-more-complex-levels/Scripts/CompositeSpawnZone.cs" />
+
+<Code code={KillZoneCode} lang="csharp" title="Assets/ObjectManagement/12-more-complex-levels/Scripts/KillZone.cs" />
+
+<Code code={LifeZoneCode} lang="csharp" title="Assets/ObjectManagement/12-more-complex-levels/Scripts/LifeZone.cs" />
+
+<Code code={ShapeCode} lang="csharp" title="Assets/ObjectManagement/12-more-complex-levels/Scripts/Shape.cs" />
+
+<Code code={GameCode} lang="csharp" title="Assets/ObjectManagement/12-more-complex-levels/Scripts/Game.cs" />
+
+<Code code={GameLevelCode} lang="csharp" title="Assets/ObjectManagement/12-more-complex-levels/Scripts/GameLevel.cs" />
+
+<Code code={GameLevelEditorCode} lang="csharp" title="Assets/ObjectManagement/12-more-complex-levels/Scripts/GameLevel.Editor.cs" />
+
+<Code code={GameLevelInspectorCode} lang="csharp" title="Assets/ObjectManagement/12-more-complex-levels/Editor/GameLevelInspector.cs" />
+
+<Code code={RegisterLevelObjectMenuItemCode} lang="csharp" title="Assets/ObjectManagement/12-more-complex-levels/Editor/RegisterLevelObjectMenuItem.cs" />
+
+## 確認してみよう（課題）
+
+### 課題 1　レイヤーで形の通り道を分ける
+
+A と B の生成ゾーンを隣り合わせに置き、A の回収ゾーンを両方の通り道へ重ねます。A と B の間の通知をオフにした状態と、オンにした状態を比べます。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+形は生まれたゾーンの札を持ちます。A と B の間をオフにしたときは、A の箱が受け取るのは A の形の通知だけです。
+
+</details>
+
+### 課題 2　自動生成を途中から戻す
+
+**Spawn Speed** を低くして、次の生成が近いところで **S** またはゲームパッドの上ボタンで保存します。**L** または左ボタンで読み直し、残り時間だけで次の形が出ることを見ます。複合ゾーンなら、次に使うゾーンの順番も確認します。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+7 版では、自動生成の途中経過と複合ゾーンの順番を続けて読みます。両方とも合っていれば、次の形は予定の場所と時刻に出ます。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-object-management-12-quiz" questions={[
+  { q: "自動生成が 0.8 回分まで進んだときに保存すると、7 版ではどこから再開しますか。", choices: ["1 回分から", "0 回分から", "0.8 回分から"], answer: 2, explain: "生成した個数だけでなく、次の生成までにたまった分もゾーンに記録します。" },
+  { q: "生存ゾーンの外で生まれ、一度も中へ入らなかった形には何が起こりますか。", choices: ["このゾーンからは回収されない", "生まれた瞬間に回収される", "同じ色の形が現れるまで縮む"], answer: 0, explain: "このゾーンが受け取るのは中から外へ出たという通知です。一度も中にいない形はその通知を起こしません。" },
+  { q: "生成ゾーンが新しい形を出した直後、その形はいつ初めて動きますか。", choices: ["同じ更新で、生成より前に動く", "次の固定刻みで動く", "保存して読み直すまで動かない"], answer: 1, explain: "今いる形の更新を終えたあとでレベルを動かすので、新しい形が動くのは次の更新です。" },
+  { q: "公開済みのレベルで、登録一覧の真ん中を詰めると何が起きますか。", choices: ["Layer 名が短くなる", "形の種類だけが変わる", "古い記録を違う仕掛けが読んでしまうことがある"], answer: 2, explain: "保存と読み込みは同じ順番を使います。途中を詰めると、その位置より後ろの記録に対応する相手が変わります。" }
+]} />
+
+## まとめ
+
+<Summary>
+
+- 自動生成の進み具合を少しずつ足し、7 版でその途中も保存します。
+- ゾーンに入る通知と出る通知を使って、形の回収を決めます。
+- 生成ゾーンのレイヤーを形にも付け、どの通知が通るかを表で設定します。
+- レベルの仕掛けは登録した順番で更新し、保存します。
+
+</Summary>
+
+Object Management はこれで完結です。次は [Unity で学ぶ C# の概要](../../) に戻り、形を動かす・保存する・使い回す仕組みのつながりを振り返りましょう。

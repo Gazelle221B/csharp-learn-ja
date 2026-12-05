@@ -1215,4 +1215,68 @@ export const conceptRecaps = {
     recap: "工場ごとに番号を振り、形は作り元の工場を覚えます。回収や保存でも正しい工場へ戻せます。",
     heading: { unity: "複数の工場を使い分ける" },
   },
+  "unity-shape-behavior": {
+    recap: "移動や回転を別々のクラスにします。形は必要な動きだけを一覧に持ち、順に呼びます。",
+    heading: { unity: "必要な振る舞いだけを形に付ける" },
+  },
+  "unity-behavior-pool": {
+    recap: "皿を重ねるように動きを種類ごとに積みます。借りるときは一番上から取り出します。",
+    heading: { unity: "使い終えた振る舞いを取り置く" },
+  },
+  "unity-shape-oscillation": {
+    recap: "生まれてからの秒数で波を進めます。位置には前回と今回のずれの差だけを足します。",
+    heading: { unity: "前回との差だけを足して往復させる" },
+  },
+  "unity-shape-orbit": {
+    recap: "二本の直角な矢印で円を描きます。親の今の位置へ、円を描く分を足します。",
+    heading: { unity: "親を中心に円を描く" },
+  },
+  "unity-shape-instance": {
+    recap: "形を返すたびに貸出番号を進めます。古い番号を持つ衛星は借り直された形を追いません。",
+    heading: { unity: "借り直された親から離れる" },
+  },
+  "unity-shape-link-save": {
+    recap: "ファイルには一覧の番号を書きます。全員を保存順に読み終えてから親を探します。",
+    heading: { unity: "全部読み終えてから親を探す" },
+  },
+  "unity-shape-population": {
+    recap: "形が増えて上限を超えたら、上限に収まるまで回収します。0 以下では上限を使いません。",
+    heading: { unity: "レベルで形の数に上限を付ける" },
+  },
+  "unity-shape-lifecycle": {
+    recap: "小さな形を育て、決めた年齢に届くと縮ませます。親と衛星で別々の時間も設定できます。",
+    heading: { unity: "成長後の時間を足して一生にする" },
+  },
+  "unity-deferred-removal": {
+    recap: "更新の途中では回収を控えておき、全員が終わってから貸出番号を確かめて返します。",
+    heading: { unity: "回収の頼みごとは、全員の更新が終わってから片付ける" },
+  },
+  "unity-dying-prefix": {
+    recap: "一つの一覧を前後に分けます。縮む形を先頭へ移し、後ろの形だけを個数制限に数えます。",
+    heading: { unity: "縮み始めた形を一覧の先頭へ集める" },
+  },
+  "unity-auto-spawn": {
+    recap: "あとどれだけで出すかをゾーンごとに覚えます。途中で保存しても残りの時間で出せます。",
+    heading: { unity: "ゾーンが自分で形を出す" },
+  },
+  "unity-shape-zone-entry": {
+    recap: "形がトリガーに入ったら回収を頼みます。縮んでから返す時間も設定できます。",
+    heading: { unity: "入った形を回収する" },
+  },
+  "unity-shape-zone-exit": {
+    recap: "形が範囲の内側から外へ出ると回収します。一度も中に入らなかった形は影響を受けません。",
+    heading: { unity: "出た形を回収する" },
+  },
+  "unity-shape-layer-collision": {
+    recap: "形に生成ゾーンと同じ札を付けます。札の組み合わせごとに触れた通知を通すか決めます。",
+    heading: { unity: "反応する形をレイヤーで選ぶ" },
+  },
+  "unity-level-object-update": {
+    recap: "形の更新が済んだら、登録しておいた回転台や生成ゾーンを一覧の前から動かします。",
+    heading: { unity: "レベルの仕掛けを決めた順で動かす" },
+  },
+  "unity-former-field-name": {
+    recap: "欄の古い名前を書いておくと、前に保存したシーンを開いても新しい欄へ値を入れ直せます。",
+    heading: { unity: "レベルの仕掛けを決めた順で動かす" },
+  },
 };

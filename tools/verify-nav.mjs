@@ -71,6 +71,7 @@ async function checkObjectManagementLessons(browser, site, width) {
   const slugs = [
     '', '01-persisting-objects', '02-object-variety', '03-reusing-objects', '04-multiple-scenes',
     '05-spawn-zones', '06-more-game-state', '07-configuring-shapes', '08-more-factories',
+    '09-shape-behavior', '10-satellites', '11-lifecycle', '12-more-complex-levels',
   ];
   const page = await browser.newPage({ viewport: { width, height: 900 } });
   const errors = [];
@@ -100,6 +101,19 @@ async function checkObjectManagementLessons(browser, site, width) {
         assert.equal(await page.locator(`a[rel="prev"][href$="/unity/${previous}"]`).count(), 1);
         if (slugs[index + 1]) {
           assert.equal(await page.locator(`a[rel="next"][href$="/${slugs[index + 1]}/"]`).count(), 1);
+        } else {
+          const next = page.locator('main .sl-markdown-content').getByRole('link', {
+            name: 'Unity で学ぶ C# の概要',
+            exact: true,
+          });
+          assert.equal(await next.count(), 1);
+          assert.equal(await next.evaluate((link) => new URL(link.href).pathname),
+            new URL('unity/', site.url).pathname);
+        }
+        if (!slug) {
+          const links = await page.locator('main .sl-markdown-content table tbody a').evaluateAll((items) =>
+            items.map((link) => new URL(link.href).pathname.split('/').at(-2)));
+          assert.deepEqual(links, slugs.slice(1));
         }
         assert.deepEqual(errors, []);
       });

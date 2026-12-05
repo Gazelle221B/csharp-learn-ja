@@ -1,0 +1,181 @@
+---
+title: 形の振る舞いを組み合わせる
+description: 移動・回転・往復を別々の部品として扱い、形に必要な動きだけを足せるようにします。形が生まれてからの時間と現在の動きを保存します。
+tldr:
+  - '🎯 移動しながら回り、往復する形を作れる!'
+  - '💡 形には必要な動きだけを足す'
+  - '⚠️ 往復では前回のずれを引いてから足す'
+sidebar:
+  order: 11
+module:
+  minutes: 80
+  level: 中級
+  objectives:
+    - 移動や回転を分けて、必要な動きだけを形に足せる
+    - 動きの種類ごとに取り置きし、次の形で再利用できる
+    - 形が生まれてからの時間を使って、往復を重ねられる
+    - 動きの種類と進み具合を保存し、古い速度の記録も読める
+  prerequisites:
+    - 複数の工場と複合シェイプ
+references:
+  - title: "Catlike Coding(原文): Shape Behavior"
+    url: https://catlikecoding.com/unity/tutorials/object-management/shape-behavior/
+  - title: "Unity: ScriptableObject.CreateInstance"
+    url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/ScriptableObject.CreateInstance.html
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary } from '../../../../components';
+import ObjectInputCode from '../../../../../unity/Assets/ObjectManagement/09-shape-behavior/Scripts/ObjectInput.cs?raw';
+import ShapeBehaviorCode from '../../../../../unity/Assets/ObjectManagement/09-shape-behavior/Scripts/ShapeBehavior.cs?raw';
+import ShapeBehaviorPoolCode from '../../../../../unity/Assets/ObjectManagement/09-shape-behavior/Scripts/ShapeBehaviorPool.cs?raw';
+import ShapeBehaviorTypeCode from '../../../../../unity/Assets/ObjectManagement/09-shape-behavior/Scripts/ShapeBehaviorType.cs?raw';
+import MovementShapeBehaviorCode from '../../../../../unity/Assets/ObjectManagement/09-shape-behavior/Scripts/MovementShapeBehavior.cs?raw';
+import RotationShapeBehaviorCode from '../../../../../unity/Assets/ObjectManagement/09-shape-behavior/Scripts/RotationShapeBehavior.cs?raw';
+import OscillationShapeBehaviorCode from '../../../../../unity/Assets/ObjectManagement/09-shape-behavior/Scripts/OscillationShapeBehavior.cs?raw';
+import ShapeCode from '../../../../../unity/Assets/ObjectManagement/09-shape-behavior/Scripts/Shape.cs?raw';
+import SpawnZoneCode from '../../../../../unity/Assets/ObjectManagement/09-shape-behavior/Scripts/SpawnZone.cs?raw';
+import GameCode from '../../../../../unity/Assets/ObjectManagement/09-shape-behavior/Scripts/Game.cs?raw';
+
+:::note[出典とライセンス]
+このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Shape Behavior](https://catlikecoding.com/unity/tutorials/object-management/shape-behavior/)」を日本語に翻案し、Unity 6 向けに更新したものです。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。Unity 6 の設定手順、画面写真、確認問題、保存の検査を加えています。このページも CC BY-NC-SA 4.0 で提供します。
+:::
+
+前回までの形は、回る仕事と移動する仕事を自分で持っていました。動きが一つ増えるたびに `Shape` を書き換えると、使わない動きの設定まで増えていきます。今回は、積み木に必要な付属品だけを取り付けるように、形ごとに使う動きを選びます。
+
+## 必要な振る舞いだけを形に付ける
+
+振る舞い（behavior）は、ここでは「形に何をさせるか」を一つずつ受け持つ小さなクラスです。移動なら、速度を覚えて、渡された形の位置を毎回少し進めます。回転なら、回す速さを覚えて角度を変えます。
+
+`ShapeBehavior` は、どの振る舞いにも必要な入り口を決めます。`GameUpdate` で形を更新し、`Save` と `Load` で自分の設定を読み書きします。中身はそれぞれのクラスが書きます。形は振る舞いの一覧を持ち、前から順に `GameUpdate` を呼びます。
+
+生成ゾーンで移動の速さが 0 なら、移動の振る舞いを足す必要がありません。回転も同じです。
+
+前回の共通シーン、レベル、プレハブを複製し、この回の部品へ付け替えます。共通シーンの `Game` に、この回の `PersistentStorage` を **Storage** 欄へ入れ、**Shape Factories** と二つの速度スライダーをつなぎ直します。レベル側では **Spawn Zone** と **Persistent Objects** を登録します。工場・プレハブ・材質・保存対象の並びは前回とそろえます。
+
+生成ゾーンの **Speed** の両端を 0 にし、**Angular Speed** の両端を 90 にします。再生して **C** またはゲームパッドの下ボタンで形を出し、その場で回ることを確かめます。次に **Speed** を 2 にすると、回りながら進みます。
+
+## 使い終えた振る舞いを取り置く
+
+形を工場へ返すときは、一覧の振る舞いも返します。そうしないと、次に借りた人が付けた移動と、前の人の移動が重なります。振る舞いを形から取り外して別の形で使うため、`MonoBehaviour` の部品としては追加しません。
+
+`ShapeBehaviorPool<T>` は、種類ごとに待機中の振る舞いを持ちます。ここでは皿の山と同じように、上に積んだ皿から取る `Stack<T>` を使います。`Push` で戻し、`Pop` で一つ借ります。空なら新しく作ります。
+
+`shape.AddBehavior<MovementShapeBehavior>()` は移動用の山から借りて、形の一覧へ足します。返すときも移動用の山です。具体的な振る舞いを `sealed` にすると、別の振る舞いが移動を引き継ぎ、同じ山に紛れ込むことを防げます。
+
+再生中にスクリプトを保存すると、Unity エディターがコードを読み直すことがあります。エディターでは振る舞いを `ScriptableObject` として作り、使っている形とのつながりを残します。返却済みの印がある振る舞いは、読み直したときに `OnEnable` で山へ戻します。`#if UNITY_EDITOR` で囲んだ処理はエディター向けにだけ組み込まれます。
+
+**問い**　移動する形を **X** またはゲームパッドの右ボタンで返したあと、同じ形を移動なしのゾーンで借りたら、前の速度は使われるでしょうか。形が返されるときに振る舞いの一覧を空にするところを確認してください。
+
+## 前回との差だけを足して往復させる
+
+往復の振る舞い（oscillation）を受け持つのが `OscillationShapeBehavior` です。波を表す `Mathf.Sin` は、入力を少しずつ増やすと 0 から 1、0、−1、0 へ戻ります。1 周の角度 `2π` に、1 秒あたりの往復回数と経過秒数を掛ければ、何周分進んだかが決まります。
+
+ずれの大きさを毎回そのまま足すと、右へ 1 の次に右へ 1 を足して合計 2 になってしまいます。毎回足すのは新旧の差だけです。前が右へ 1、今が右へ 0.5 なら 0.5 だけ左へ戻します。これで、移動で進んだ距離を残したまま、揺れの分だけ位置を直せます。
+
+```csharp
+float oscillation = Mathf.Sin(2f * Mathf.PI * frequency * age);
+position += offset * (oscillation - previousOscillation);
+previousOscillation = oscillation;
+```
+
+たとえば振幅（中心から端までの距離）を 1、周波数（1 秒あたりの往復回数）を 1 にします。まず移動を止め、0.25 秒で片側の端、0.5 秒で中心、0.75 秒で反対側の端を通ることを確かめます。次に移動を戻すと、揺れの中心も進みます。
+
+Inspector の **Spawn Config** で **Oscillation Direction**、**Oscillation Amplitude**、**Oscillation Frequency** を設定します。方向は最初は **Upward** にします。振幅か周波数のどちらかが 0 なら、往復の振る舞いを足しません。
+
+![生成ゾーンの Inspector に、往復の方向・中心からの距離・1 秒あたりの回数を決める欄が並んでいます。](../../../../assets/unity/object-management/09-shape-behavior/behavior-inspector.png)
+
+再生して移動をオンに戻し、回転速度も 0 以外にします。一つの形で三つの動きが同時に働くところを見ます。
+
+![ゾーンから出た色の異なる形が、回転しながら進み、上下へずれています。](../../../../assets/unity/object-management/09-shape-behavior/combined-behaviors.png)
+
+## 形の年齢と動きを記録する
+
+全部の形が同じ時計を見ると、後から生まれた形も同時に同じ側へ揺れます。そこで、形ごとに `Age` を持たせます。作りたては 0 で、一回の更新ごとに進んだ秒数を足します。工場へ返すときは 0 に戻します。
+
+再生して **C** を少し間を空けて押します。同じ設定で生まれた形でも、上下のどこにいるかがそれぞれ違います。
+
+![同じ往復設定で生まれた形が、年齢の違いによって波の別々の位置にいます。](../../../../assets/unity/object-management/09-shape-behavior/oscillation-phases.png)
+
+6 版では、第8回までの位置・回転・大きさと色に続けて、年齢と振る舞いの件数を保存します。振る舞いごとに `ShapeBehaviorType` の番号を書き、その後ろに各クラスの記録を並べます。たとえば往復なら、ずれの向きと大きさ、周波数、前回の波の値です。前回の値があれば、読み直した直後に同じずれを二重に足さずに済みます。
+
+読み込みは、番号から対象の振る舞いを借りて、その振る舞いに後ろの値を読ませます。番号は移動 0、回転 1、往復 2 です。新しい番号を追加するときは末尾に足します。未知の番号や不正な件数は `InvalidDataException` で断ります。
+
+4・5 版では年齢を 0 から始めます。色の後ろにある回転速度と移動速度をその順に読み、対応する振る舞いへ渡します。3 版以前の形には速度の記録がないので、動きを足さずに戻します。**S** またはゲームパッドの上ボタンで保存し、動きが進んでから **L** または左ボタンで読み直して、保存時の位置から動くことを確かめます。
+
+:::note[Unity 6 での変更]
+この回の入力クラスでは Input System の `wasPressedThisFrame` でキーボードとゲームパッドを扱います。
+
+描画は第8回と同じ URP です。`sharedMaterial` に共通の材質を置き、`MaterialPropertyBlock` で部品ごとの色を渡します。通常の URP/Lit には `_BaseColor` を使います。まとめて描く設定を試すときは、第2回の [URP Instanced Shape](../02-object-variety/) を使い、材質の **Enable GPU Instancing** をオンにします。この場合の色は `_ShapeColor` です。描画がどうまとまるかは **Frame Debugger** で確かめられます。
+
+プールのシーン名には `GetEntityId()` を使います。第4回と同様に、レベルを Build Profiles の **Scene List** に登録し、`LoadSceneAsync` の完了を待って形を戻します。
+:::
+
+## 完成版コード
+
+`Assets/ObjectManagement/09-shape-behavior` がこの回の完成版です。第6回の保存処理と第7回の範囲や色の設定も同じ回のフォルダーに入っています。以下は、この回で書き足す中心のファイルです。
+
+<Code code={ObjectInputCode} lang="csharp" title="Assets/ObjectManagement/09-shape-behavior/Scripts/ObjectInput.cs" />
+
+<Code code={ShapeBehaviorCode} lang="csharp" title="Assets/ObjectManagement/09-shape-behavior/Scripts/ShapeBehavior.cs" />
+
+<Code code={ShapeBehaviorPoolCode} lang="csharp" title="Assets/ObjectManagement/09-shape-behavior/Scripts/ShapeBehaviorPool.cs" />
+
+<Code code={ShapeBehaviorTypeCode} lang="csharp" title="Assets/ObjectManagement/09-shape-behavior/Scripts/ShapeBehaviorType.cs" />
+
+<Code code={MovementShapeBehaviorCode} lang="csharp" title="Assets/ObjectManagement/09-shape-behavior/Scripts/MovementShapeBehavior.cs" />
+
+<Code code={RotationShapeBehaviorCode} lang="csharp" title="Assets/ObjectManagement/09-shape-behavior/Scripts/RotationShapeBehavior.cs" />
+
+<Code code={OscillationShapeBehaviorCode} lang="csharp" title="Assets/ObjectManagement/09-shape-behavior/Scripts/OscillationShapeBehavior.cs" />
+
+<Code code={ShapeCode} lang="csharp" title="Assets/ObjectManagement/09-shape-behavior/Scripts/Shape.cs" />
+
+<Code code={SpawnZoneCode} lang="csharp" title="Assets/ObjectManagement/09-shape-behavior/Scripts/SpawnZone.cs" />
+
+<Code code={GameCode} lang="csharp" title="Assets/ObjectManagement/09-shape-behavior/Scripts/Game.cs" />
+
+## 確認してみよう（課題）
+
+### 課題 1　進むだけの形と、揺れながら進む形を見分ける
+
+二つのゾーンで移動の速さを同じにし、片方の **Oscillation Frequency** だけを 0 にします。二つのゾーンが交互に出すようにして、進み方を比べてください。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+振幅と周波数が両方とも 0 以外のゾーンだけが往復を足します。上下へ揺れても、移動が同じなら進む向きの速さは同じです。
+
+</details>
+
+### 課題 2　往復の途中から再開する
+
+一つの形を保存して数秒待ってから読み込み、元の位置の近くから揺れが続くか見ます。終点を観察しやすいよう、周波数を 0.25 にしても構いません。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+復元した位置には保存時のずれがすでに入っています。次の更新では、保存した波の値と新しい値の差だけを足します。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-object-management-09-quiz" questions={[
+  { q: "移動の速さの範囲を 0 だけにした形には、どのように移動を設定しますか。", choices: ["移動の振る舞いを二つ付ける", "移動の振る舞いを付けない", "回転の振る舞いに速度を入れる"], answer: 1, explain: "移動が必要な形だけが移動の振る舞いを持つので、止まっている形の一覧に移動は入りません。" },
+  { q: "前回は右へ 1、今回は右へ 0.5 ずらしたいとき、位置へ足す値はどれですか。", choices: ["−0.5", "0.5", "1.5"], answer: 0, explain: "位置には右へ 1 のずれがすでにあります。新しい 0.5 から古い 1 を引いた値を足すと、中心から右へ 0.5 になります。" },
+  { q: "形が生まれてからの時間を使う理由はどれですか。", choices: ["工場番号を選ぶため", "形を必ず同時に揺らすため", "生まれた時刻が違う形を別々に揺らし、保存後も続きを出すため"], answer: 2, explain: "時刻の違う形はそれぞれの Age で波を進めます。Age を保存するとその形の波の位置を再現できます。" },
+  { q: "新しい振る舞いの番号を末尾に足す理由はどれですか。", choices: ["元の番号で同じ動きを読み戻せるようにするため", "先に出た形だけを動かすため", "一覧を逆に読むため"], answer: 0, explain: "途中に足して番号がずれると、古い記録から違う振る舞いを作ることになります。" }
+]} />
+
+## まとめ
+
+<Summary>
+
+- 形には必要な動きを足し、前から順に更新します。
+- 使い終えた動きは種類ごとの山へ返します。
+- 往復には形の年齢を使い、新旧のずれの差だけを足します。
+- 6 版では、年齢・振る舞いの種類・その中身を記録します。
+
+</Summary>
+
+次は [形のまわりを回る衛星を作る](../10-satellites/) で、別の形を追いかける振る舞いを足します。

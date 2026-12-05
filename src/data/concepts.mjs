@@ -75,6 +75,10 @@ const unity = {
   moreGameState: 'unity/object-management/06-more-game-state',
   configuringShapes: 'unity/object-management/07-configuring-shapes',
   moreFactories: 'unity/object-management/08-more-factories',
+  shapeBehavior: 'unity/object-management/09-shape-behavior',
+  satellites: 'unity/object-management/10-satellites',
+  lifecycle: 'unity/object-management/11-lifecycle',
+  moreComplexLevels: 'unity/object-management/12-more-complex-levels',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -359,4 +363,20 @@ export const concepts = [
   concept('unity-property-drawer', 'Inspector の表示を自分で整える', { unity: unity.configuringShapes }, ['PropertyDrawer', 'PropertyAttribute', 'EditorGUI.MinMaxSlider'], [/\bPropertyDrawer\b|\bCustomPropertyDrawer\b|\bPropertyAttribute\b|\bMinMaxSlider\b/], ['プロパティドロワー']),
   concept('unity-composite-shape', '複数の部品を持つ形と複数色の保存', { unity: unity.moreFactories }, ['meshRenderers', 'ColorCount'], [/\bmeshRenderers\b|\bColorCount\b/], ['複合シェイプ']),
   concept('unity-multi-factory', '複数の工場を使い分けて回収する', { unity: unity.moreFactories }, ['FactoryId', 'NonSerialized'], [/\bFactoryId\b/], ['複数の工場']),
+  concept('unity-shape-behavior', '形に必要な振る舞いだけを付ける', { unity: unity.shapeBehavior }, ['ShapeBehavior'], [/\bShapeBehavior\b/], ['振る舞い']),
+  concept('unity-behavior-pool', '振る舞いを種類ごとに取り置く', { unity: unity.shapeBehavior }, ['ShapeBehaviorPool<T>'], [/\bShapeBehaviorPool\b/], ['振る舞いの取り置き']),
+  concept('unity-shape-oscillation', '年齢を使って形を往復させる', { unity: unity.shapeBehavior }, ['OscillationShapeBehavior'], [/\bOscillationShapeBehavior\b/], ['往復の振る舞い']),
+  concept('unity-shape-orbit', '動く形のまわりを回る', { unity: unity.satellites }, ['SatelliteShapeBehavior'], [/\bSatelliteShapeBehavior\b/], ['衛星の振る舞い']),
+  concept('unity-shape-instance', '形を借りたときの番号を覚える', { unity: unity.satellites }, ['ShapeInstance'], [/\bShapeInstance\b/], ['貸出番号']),
+  concept('unity-shape-link-save', '保存番号から親を結び直す', { unity: unity.satellites }, ['SaveIndex'], [/\bSaveIndex\b/], ['親の番号']),
+  concept('unity-shape-population', 'レベルごとに形の数を制限する', { unity: unity.satellites }, ['PopulationLimit'], [/\bPopulationLimit\b/], ['個数の上限']),
+  concept('unity-shape-lifecycle', '育つ・成長後・縮む時間をつなぐ', { unity: unity.lifecycle }, ['LifecycleShapeBehavior'], [/\bLifecycleShapeBehavior\b/], ['成長後の時間']),
+  concept('unity-deferred-removal', '一覧の更新後に形を回収する', { unity: unity.lifecycle }, ['KillImmediately'], [/\bKillImmediately\b/], ['あとで返す一覧']),
+  concept('unity-dying-prefix', '縮み始めた形を先頭に集める', { unity: unity.lifecycle }, ['IsMarkedAsDying'], [/\bIsMarkedAsDying\b/], ['縮み始めた形']),
+  concept('unity-auto-spawn', 'ゾーンが自動生成する進み具合を持つ', { unity: unity.moreComplexLevels }, ['SpawnProgress'], [/\bSpawnProgress\b/], ['Spawn Speed']),
+  concept('unity-shape-zone-entry', '範囲に入った形を回収する', { unity: unity.moreComplexLevels }, ['KillZone'], [/\bKillZone\b/], ['回収ゾーン']),
+  concept('unity-shape-zone-exit', '範囲を出た形を回収する', { unity: unity.moreComplexLevels }, ['LifeZone'], [/\bLifeZone\b/], ['生存ゾーン']),
+  concept('unity-shape-layer-collision', '生成元のレイヤーを形に引き継ぐ', { unity: unity.moreComplexLevels }, [], [], ['生成した形には、出したゾーンと同じ Layer']),
+  concept('unity-level-object-update', 'レベルの仕掛けを登録した順に更新する', { unity: unity.moreComplexLevels }, ['GameLevelObject'], [/\bGameLevelObject\b/], ['レベルの仕掛け']),
+  concept('unity-former-field-name', '名前を変えた欄に古いシーンの値を戻す', { unity: unity.moreComplexLevels }, ['FormerlySerializedAs'], [/\bFormerlySerializedAs\b/], ['FormerlySerializedAs']),
 ];
