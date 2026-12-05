@@ -1,0 +1,442 @@
+---
+title: 面に沿って粒子を流す
+description: ノイズの値で粒子を面へ戻し、傾きから坂を下る流れと同じ高さを回る流れを作ります。
+tldr:
+  - "🎯 平面と球の起伏に粒子を流せる!"
+  - "💡 傾きの向きを変えて速さに使う"
+  - "⚠️ 粒子と面は同じ座標でノイズを読む"
+sidebar:
+  order: 11
+module:
+  minutes: 100
+  level: 中級
+  objectives:
+    - 粒子の発生と寿命を設定できる
+    - 粒子の更新後に位置を面へ戻せる
+    - ノイズの傾きから坂を下る速度を作れる
+    - 平面と球で同じ高さを回る流れを作れる
+  prerequisites:
+    - 第5回 球の起伏と法線
+references:
+  - title: "Catlike Coding(原文): Surface Flow"
+    url: https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/surface-flow/
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import source0 from '../../../../../unity/Assets/PseudorandomSurfaces/06-surface-flow/Scripts/FlowJob.cs?raw';
+import source1 from '../../../../../unity/Assets/PseudorandomSurfaces/06-surface-flow/Scripts/MathExtensions.cs?raw';
+import source2 from '../../../../../unity/Assets/PseudorandomSurfaces/06-surface-flow/Scripts/Meshes/CubeSphere.cs?raw';
+import source3 from '../../../../../unity/Assets/PseudorandomSurfaces/06-surface-flow/Scripts/Meshes/FlatHexagonGrid.cs?raw';
+import source4 from '../../../../../unity/Assets/PseudorandomSurfaces/06-surface-flow/Scripts/Meshes/GeoIcosphere.cs?raw';
+import source5 from '../../../../../unity/Assets/PseudorandomSurfaces/06-surface-flow/Scripts/Meshes/GeoOctasphere.cs?raw';
+import source6 from '../../../../../unity/Assets/PseudorandomSurfaces/06-surface-flow/Scripts/Meshes/IMeshGenerator.cs?raw';
+import source7 from '../../../../../unity/Assets/PseudorandomSurfaces/06-surface-flow/Scripts/Meshes/IMeshStreams.cs?raw';
+import source8 from '../../../../../unity/Assets/PseudorandomSurfaces/06-surface-flow/Scripts/Meshes/Icosphere.cs?raw';
+import source9 from '../../../../../unity/Assets/PseudorandomSurfaces/06-surface-flow/Scripts/Meshes/MeshJob.cs?raw';
+import source10 from '../../../../../unity/Assets/PseudorandomSurfaces/06-surface-flow/Scripts/Meshes/Octasphere.cs?raw';
+import source11 from '../../../../../unity/Assets/PseudorandomSurfaces/06-surface-flow/Scripts/Meshes/PointyHexagonGrid.cs?raw';
+import source12 from '../../../../../unity/Assets/PseudorandomSurfaces/06-surface-flow/Scripts/Meshes/SharedCubeSphere.cs?raw';
+import source13 from '../../../../../unity/Assets/PseudorandomSurfaces/06-surface-flow/Scripts/Meshes/SharedSquareGrid.cs?raw';
+import source14 from '../../../../../unity/Assets/PseudorandomSurfaces/06-surface-flow/Scripts/Meshes/SharedTriangleGrid.cs?raw';
+import source15 from '../../../../../unity/Assets/PseudorandomSurfaces/06-surface-flow/Scripts/Meshes/SingleStream.cs?raw';
+import source16 from '../../../../../unity/Assets/PseudorandomSurfaces/06-surface-flow/Scripts/Meshes/SquareGrid.cs?raw';
+import source17 from '../../../../../unity/Assets/PseudorandomSurfaces/06-surface-flow/Scripts/Meshes/UVSphere.cs?raw';
+import source18 from '../../../../../unity/Assets/PseudorandomSurfaces/06-surface-flow/Scripts/Meshes/Vertex.cs?raw';
+import source19 from '../../../../../unity/Assets/PseudorandomSurfaces/06-surface-flow/Scripts/Noise.Gradient.cs?raw';
+import source20 from '../../../../../unity/Assets/PseudorandomSurfaces/06-surface-flow/Scripts/Noise.Lattice.cs?raw';
+import source21 from '../../../../../unity/Assets/PseudorandomSurfaces/06-surface-flow/Scripts/Noise.Sample4.cs?raw';
+import source22 from '../../../../../unity/Assets/PseudorandomSurfaces/06-surface-flow/Scripts/Noise.Simplex.cs?raw';
+import source23 from '../../../../../unity/Assets/PseudorandomSurfaces/06-surface-flow/Scripts/Noise.Voronoi.Distance.cs?raw';
+import source24 from '../../../../../unity/Assets/PseudorandomSurfaces/06-surface-flow/Scripts/Noise.Voronoi.Function.cs?raw';
+import source25 from '../../../../../unity/Assets/PseudorandomSurfaces/06-surface-flow/Scripts/Noise.Voronoi.cs?raw';
+import source26 from '../../../../../unity/Assets/PseudorandomSurfaces/06-surface-flow/Scripts/Noise.cs?raw';
+import source27 from '../../../../../unity/Assets/PseudorandomSurfaces/06-surface-flow/Scripts/ProceduralSurface.cs?raw';
+import source28 from '../../../../../unity/Assets/PseudorandomSurfaces/06-surface-flow/Scripts/SmallXXHash.cs?raw';
+import source29 from '../../../../../unity/Assets/PseudorandomSurfaces/06-surface-flow/Scripts/SpaceTRS.cs?raw';
+import source30 from '../../../../../unity/Assets/PseudorandomSurfaces/06-surface-flow/Scripts/SurfaceJob.cs?raw';
+import source31 from '../../../../../unity/Assets/PseudorandomSurfaces/06-surface-flow/Shaders/Displacement.shader?raw';
+import source32 from '../../../../../unity/Assets/PseudorandomSurfaces/06-surface-flow/Shaders/Particles.shader?raw';
+
+:::note[出典とライセンス]
+Jasper Flick の「Surface Flow」をもとに、日本語への翻案、Unity 6 対応、図解と確認問題を加えました。このページも原文と同じ CC BY-NC-SA 4.0 で提供します。[Catlike Coding の原文](https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/surface-flow/)・[本文の CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードの MIT-0](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+これまで作った起伏の上へ、小さな粒を散らします。まず粒を面の高さへ戻し、次に坂の傾きを移動の速さへ使います。最後は坂を下る向きを横へ回して、同じ高さを巡る流れを作ります。この第6回でシリーズは完結です。
+
+![起伏のある球の表面に沿って流れる粒子。球から離れず、山の周りを巡る流れが見えます。](../../../../assets/unity/pseudorandom-surfaces/06-surface-flow/sphere-curl.png)
+
+写真では形と粒の位置を見分けやすいよう、粒を小さくし、表示数を減らしています。
+
+## 粒子を生んで消す
+
+**粒子システム**(Particle System)は、小さな点や板をまとめて発生させ、動かし、寿命が来たものを消す仕組みです。水しぶきや煙にも使えます。今回は淡い色の小さな板を粒として描き、流れの向きを見えるようにします。
+
+一つずつ GameObject を作る代わりに、`ParticleSystem` コンポーネントが粒の位置・速度・残り時間をまとめて持ちます。画面に向いた板を描く設定が **Billboard** です。面が傾いていても、粒の板はカメラの方を向きます。
+
+Main は寿命などの基本設定、Emission は生む量、Shape は生まれる範囲です。Color over Lifetime は寿命の途中で色を変えます。このように役割ごとに分かれた設定のまとまりを、Particle System の **モジュール**と呼びます。
+
+<ConceptDiagram diagram={flow('寿命の間だけ粒を表示します。消えた分を生み直すので、同じ粒を永遠に動かす必要はありません。', [
+  [['発生', 'Shape の範囲から粒を生む']],
+  [['寿命を決める', '2秒から5秒の間']],
+  [['途中', '位置と速度を毎回更新する']],
+  [['寿命に達する', '消して、空いた枠を次の粒に使う']],
+])} />
+
+Main の Start Lifetime を2〜5秒、Start Size を0.1、Max Particles を1000にします。Emission の Rate over Time は1,000,000です。これは上限まで速やかに埋める設定です。表示する数の上限は1000のままです。
+
+Color over Lifetime は、生まれた直後と消える直前の透明度を0にします。寿命の15%と85%には、不透明な目印を置きます。Size over Lifetime は両端を0.5、寿命の25%を1とし、各目印の接線を水平にします。粒が突然現れたり消えたりする変化を和らげられます。
+
+形が平面なら Shape を Rectangle とし、X Rotation を90度にします。球なら Sphere とし、Radius Thickness を0にして表面から生みます。完成版の `ConfigureParticles` がこの設定を用意し、`UpdateFlow` が選んだ面に合わせて形を切り替えます。
+
+Main の Simulation Space は **Local** にします。これは GameObject を基準にした座標で粒を動かす設定です。メッシュのノイズも同じ座標を使うため、オブジェクトを移動しても粒と面の位置をそろえられます。
+
+## 粒子の位置と速さを更新する
+
+**粒子ジョブ**は、Particle System が持つ粒のデータへ、並列の計算を追加する仕組みです。今回の `IJobParticleSystemParallelForBatch` では、処理する先頭番号と個数を Unity から受け取ります。四粒ずつ扱えば、前の回までの `float4` を使ったノイズ計算をそのまま使えます。
+
+Unity が粒を動かしたあとで、`OnParticleUpdateJobScheduled` が呼ばれます。そこで `FlowJob` を予約します。粒が速度に従って進んだ位置を受け取り、その場所に合う高さへ戻す順番です。
+
+<ConceptDiagram diagram={flow('面へ戻す処理は、Unity が粒を移動したあとに置きます。高さを決めたあとで古い速度に動かされることを避けます。', [
+  [['Unity が粒を進める', '前の速度と経過時間から次の位置へ']],
+  [['更新後の通知', 'OnParticleUpdateJobScheduled']],
+  [['流れのジョブ', '現在位置からノイズの値と傾きを読む']],
+  [['面へ戻して速さを決める', '位置と次の速度を粒のデータへ書く']],
+])} />
+
+受け取る `ParticleSystemJobData` のデータは、X の配列、Y の配列、Z の配列に分かれています。`positions.y` は全粒の高さです。`velocities.x` は全粒の X 方向の速度です。位置と速度を混同しないよう、配列の名前を追ってから計算します。
+
+完成版では、配列から四粒の X を読み、四個の数を一組の `float4` へ入れます。Y と Z も同じように並べます。最後に一〜三粒だけ残った場合は、最後の粒の値で空いた欄を埋めます。四個分の計算をしたあと、実際に存在する粒の分だけ書き戻します。
+
+<ConceptDiagram diagram={flow('五粒なら、最初の四粒と最後の一粒に分かれます。最後の計算欄を埋めても、新しい粒は作りません。', [
+  [['生きている粒', '番号0・1・2・3・4の五粒']],
+  [['最初の一組', '0・1・2・3を四粒まとめて計算']],
+  [['最後の一組', '4・4・4・4として同じ式で計算']],
+  [['書き戻す', '最後は番号4の一粒分だけ']],
+])} />
+
+### 平面の高さへ戻す
+
+粒の現在位置を `(x, y, z)` としたら、ノイズを読む位置は `(x, 0, z)` です。メッシュを作るときと同じ、変形前の座標を使います。値へ Displacement を掛けた高さを `h` とし、粒の Y を `h + 0.05` へ戻します。
+
+0.05は、Start Size 0.1の半分です。粒の中心を面と同じ高さへ置くと板の半分が埋まるため、少し持ち上げます。これは Y 方向のずらしです。斜面の法線に沿って押し出す処理とは、移動する方向が違います。
+
+<Viz id="surface-space" props={{ kind: 'contact' }} caption="移動後の粒を、その X・Z で読んだノイズの高さへ戻します。持ち上げる0.05も分けて見ます。" />
+
+例えば粒が `(0.1, 0.3, 0.2)` に進み、その場所の高さが0.2なら、戻した位置は `(0.1, 0.25, 0.2)` です。完成版の `ApplyNoise` でも、この入力から同じ位置を得ます。ノイズを読む側で Y を0へそろえることが、面の高さと合わせる手掛かりです。
+
+![起伏のある平面を横から見た図。青い矢印は面から粒の中心までの持ち上げ幅を示し、金色の粒がくぼみに沿って並んでいます。](../../../../assets/unity/pseudorandom-surfaces/06-surface-flow/plane-sticking.png)
+
+X または Z の絶対値が0.5を超えた粒は、正方形の外です。`aliveTimePercent` を100へ設定し、次の粒子更新で消えるようにします。この値は、寿命のうち何パーセントを過ごしたかを 0〜100 で表します。100 は寿命を使い切ったことを意味します。正六角形など別の平面を選んだ場合も、完成版は原文と同じ正方形の範囲を使います。
+
+### 球の表面へ戻す
+
+球では現在位置を長さ1に戻し、その向きでノイズを読みます。元の球の半径1に高さ `h` を足したものが、面の半径です。粒はさらに0.05外側へ置き、`単位方向 × (1 + h + 0.05)` にします。
+
+<ConceptDiagram diagram={flow('北側の粒を、半径1.25の面より0.05外へ戻す計算です。面の半径と粒の半径を分けます。', [
+  [['現在位置の向き', '長さ1へ戻すと p = (0, 1, 0)']],
+  [['ノイズから面の高さ', 'h = 0.25、面の半径は1.25']],
+  [['粒の中心の半径', '1.25 + 0.05 = 1.30']],
+  [['書き込む位置', '(0, 1, 0) × 1.30 = (0, 1.30, 0)']],
+])} />
+
+## 斜面を下る速さを求める
+
+**面に沿う流れ**は、各場所のノイズの傾きから、そこでの粒の速度を決める方法です。平面では傾き `(dx, dz)` が、高さの増える方を指します。坂を下るなら符号を反転し、X の速度を `-dx`、Z の速度を `-dz` にします。
+
+例えば傾きが `(0.3, 0.4)` なら、下る速度は `(-0.3, -0.4)` です。0.1秒間なら、X は−0.03、Z は−0.04進む計算です。その後で新しい場所の高さへ戻します。Y の速度は0にし、Y の位置は毎回ノイズから決めます。
+
+<Viz id="surface-space" props={{ kind: 'downhill' }} caption="高さが増える矢印を逆へ向けると、下る速度になります。傾きが大きい所ほど速く進みます。" />
+
+速さは `sqrt(0.3² + 0.4²) = 0.5` です。長さ1へそろえず、その大きさも使います。急な所では速く、平らな所では遅くなります。谷底で傾きが0になると止まるため、時間を進めると谷へ粒が集まります。
+
+<ConceptDiagram diagram={flow('傾きの大きさを残したまま符号を変え、次のフレームで進む速度へ渡します。', [
+  [['高さが増える向き', 'dx = 0.3、dz = 0.4']],
+  [['符号を反転', 'vx = −0.3、vz = −0.4']],
+  [['速さを確認', '√(0.3² + 0.4²) = 0.5']],
+  [['0.1秒なら', 'X に−0.03、Z に−0.04進む']],
+])} />
+
+![坂を下る設定で動かした平面の粒子。時間がたつと、山から離れて低い谷へ集まります。](../../../../assets/unity/pseudorandom-surfaces/06-surface-flow/plane-downhill.png)
+
+これは、その場所での傾きを直ちに速度へ使う動きです。慣性や加速度を積み重ねる Rigidbody の移動とは、計算する量が違います。ノイズの種・周波数・ドメインの変換は、メッシュと粒でそろえます。回転や拡大を含むドメインでは、前回までと同じ微分用行列で傾きも変換します。
+
+### 球で外向きの成分を取り除く
+
+球では、[前回の法線](/unity/pseudorandom-surfaces/05-spherical-elevation/)と同様に、傾きを面の半径 `r = 1 + h` で割ります。粒を持ち上げた0.05は、この割り算に含めません。高さを作った球の上で、傾きがどれだけ変わるかを求めるためです。
+
+次に、単位方向 `p` に沿った成分を取り除きます。半径で割った傾きを `d` とすると、外向きの量は内積 `dot(p, d)` です。`d - dot(p, d) * p` を作ると、球の外へ向かう分がなくなり、球に触れる平面へ沿った矢印が残ります。その符号を反転して下る速度にします。
+
+<ConceptDiagram diagram={flow('球の北側で、半径の補正と外向きの成分を取り除く処理を一段ずつ追います。', [
+  [['ノイズから受け取る数', 'h = 0.25、傾き = (0.375, 0.75, 0.5)']],
+  [['面の半径1.25で割る', 'd = (0.3, 0.6, 0.4)']],
+  [['p = (0, 1, 0) の外向き分', 'dot(p, d) × p = (0, 0.6, 0)']],
+  [['外向き分を引く', 'd面 = (0.3, 0, 0.4)']],
+  [['符号を反転', '速度 = (−0.3, 0, −0.4)']],
+])} />
+
+## 傾きを横へ向けて流す
+
+**カールノイズ**(curl noise)は、ノイズから求めた矢印を横へ回し、渦のような流れを作る方法です。平面では `(dx, dz)` を90度回した `(dz, -dx)` を速度にします。傾き `(0.3, 0.4)` なら、速度は `(0.4, -0.3)` です。
+
+<Viz id="surface-space" props={{ kind: 'curl' }} caption="同じ傾きから、坂を下る向きと横へ回る向きを比べます。横の矢印は同じ高さをたどる向きです。" />
+
+進む方向に高さがどれだけ変わるかは、傾きと速度の内積で確かめられます。この例は `0.3 × 0.4 + 0.4 × (-0.3) = 0` です。つまり、ごく短い移動の間は高さを変えない向きです。地図の等高線のように、同じ高さをつないだ線に沿って流れます。
+
+<ConceptDiagram diagram={flow('横へ回した速度では、高くなる分と低くなる分が打ち消し合います。', [
+  [['高さの増え方', 'dx = 0.3、dz = 0.4']],
+  [['90度回した速度', 'vx = 0.4、vz = −0.3']],
+  [['進む方向の高さの変化', '0.3 × 0.4 + 0.4 × (−0.3)']],
+  [['結果', '0.12 − 0.12 = 0']],
+])} />
+
+連続した滑らかな面の上では、小さな領域へ入る量と出る量がつり合います。Unity の再生では、時間をフレームごとに進め、寿命を迎えた粒を入れ替えます。画面に見える粒の密度は、フレームの時間幅や新しい粒の数にも左右されます。
+
+![カールに切り替えた平面の粒子。谷底へ集まる動きから、山や谷の周囲を横へ巡る動きに変わります。](../../../../assets/unity/pseudorandom-surfaces/06-surface-flow/plane-curl.png)
+
+### 球では、その場所の外向きを軸に回す
+
+球の上では、場所ごとに「上」の方向が変わります。先ほど面へ沿わせた傾きを `d面` とし、単位方向 `p` との外積 `cross(p, d面)` を速度にします。外積は、二本の矢印の両方へ直角な矢印でした。ここでは面を離れず、坂を上がる方向にも直角な向きを作ります。
+
+<Viz id="surface-space" props={{ kind: 'sphere-curl' }} caption="球では各地点の外向きが回転の軸です。北側の具体的な数から、球に沿うカールの速度を確かめます。" />
+
+北側の `p = (0, 1, 0)` と `d面 = (0.3, 0, 0.4)` なら、外積は `(0.4, 0, -0.3)` です。平面の式と同じ結果になります。別の場所では、その場所の `p` を使うことで回転の軸も動きます。速度の符号をすべて反転すると、巡る向きが逆になります。
+
+## Unity で動かす
+
+1. Package Manager の Built-in にある **Particle System** を有効にします。この回専用の `ProceduralSurface` を付け、Mesh Renderer に **Universal Render Pipeline/Lit** の Material を設定します。粒子用コンポーネントと基本設定は、完成版が用意します。
+2. Shape を Shared Square Grid、Type を Simplex、Dimensions を2にします。Resolution は32、Frequency は4、Octaves は1、Displacement は0.2から始めます。Start Speed と Shape の Randomize Direction は0です。
+3. Unity の再生ボタンを押し、Flow を Downhill にします。谷へ粒が集まるまで数秒見ます。Curl に替えて、山や谷を巡る向きを比べます。
+4. Shape を Geo Icosphere、Dimensions を3に替えます。下る流れと回る流れを比べ、球の向こう側も Scene ビューで確かめます。大きな変位で半径が0へ近づかないよう、まず小さい起伏で確認します。
+5. Flow を Off にすると、粒をすべて消して放出も止めます。元へ戻すと再び発生します。面の表示と粒の流れを切り替えて観察できます。
+
+Editor では粒子用の Material が自動で作られます。実行ファイルとしてビルドする場合は、同梱の `CSharpLearn/PseudorandomSurfaces/SurfaceFlow/Particles` を選んだ Material を作り、**Particle Material** 欄へ設定します。ビルドに必要なシェーダーを含めるためです。
+
+:::note[Unity 6 での変更]
+前回の回専用コードをコピーし、`Mesh.MeshData`、URP 17.6.0、既存のノイズ計算を使います。ハッシュ、補間、ノイズの微分、面の半径で割る計算、平面の `(dz, -dx)` と球の外積は原文の手順です。
+
+原文の `NativeSlice` による四粒の読み出しを、四個の数を `float4` へ集める形へ替えました。原文が省略する最後の一〜三粒も、最後の値を複製して同じ式で計算し、実在する粒だけ書き戻します。粒の数が四の倍数でなくても、その粒だけ面から外れないようにするためです。
+
+最小構成のプロジェクトへ、Unity 同梱の Particle System モジュールを追加しています。粒の描画には URP 用のシェーダーを使います。ビルド用には Particle Material 欄へ保存した Material を設定します。
+
+基本設定は `ConfigureParticles` で再現し、粒の座標を Local にそろえて、面と同じ GameObject を基準にします。原文の途中で使う Start Speed 0.1 と Randomize Direction 1 は、完成版では両方0にします。生まれた後の速度を、最初からジョブが求めた向きにそろえるためです。原文と同様に Flow が Off の間はジョブを予約せず、消した粒の配列へアクセスすることを避けます。
+
+中心と同じ位置の粒は長さ1に戻せないため、上向きを代わりに使います。面の半径がちょうど0になる場所では、微分の割り算だけ分母を1とします。面が中心へ潰れて傾きが決まらない場合にも、無効な数を粒の配列へ書かないためです。
+
+Unity 6000.6 同梱の Job System、Burst 2.0.0、Collections 6.6.0、Mathematics 1.4.0 を使います。入力のある操作は Inspector の設定変更で、プロジェクトは Input System 1.20.1 の設定です。
+:::
+
+## 完成版コード
+
+`FlowJob` がノイズの値と傾きを使い、粒の位置と速度をまとめて更新します。`ProceduralSurface` は面の形と同じ種類のノイズを選び、粒のジョブを予約します。以下はこの回の完成版ファイルです。
+
+<details>
+<summary>この回の完成版ファイルをすべて見る</summary>
+
+<details>
+<summary>Scripts/FlowJob.cs</summary>
+<Code code={source0} lang="csharp" title="Scripts/FlowJob.cs" />
+</details>
+
+<details>
+<summary>Scripts/MathExtensions.cs</summary>
+<Code code={source1} lang="csharp" title="Scripts/MathExtensions.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/CubeSphere.cs</summary>
+<Code code={source2} lang="csharp" title="Scripts/Meshes/CubeSphere.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/FlatHexagonGrid.cs</summary>
+<Code code={source3} lang="csharp" title="Scripts/Meshes/FlatHexagonGrid.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/GeoIcosphere.cs</summary>
+<Code code={source4} lang="csharp" title="Scripts/Meshes/GeoIcosphere.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/GeoOctasphere.cs</summary>
+<Code code={source5} lang="csharp" title="Scripts/Meshes/GeoOctasphere.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/IMeshGenerator.cs</summary>
+<Code code={source6} lang="csharp" title="Scripts/Meshes/IMeshGenerator.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/IMeshStreams.cs</summary>
+<Code code={source7} lang="csharp" title="Scripts/Meshes/IMeshStreams.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/Icosphere.cs</summary>
+<Code code={source8} lang="csharp" title="Scripts/Meshes/Icosphere.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/MeshJob.cs</summary>
+<Code code={source9} lang="csharp" title="Scripts/Meshes/MeshJob.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/Octasphere.cs</summary>
+<Code code={source10} lang="csharp" title="Scripts/Meshes/Octasphere.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/PointyHexagonGrid.cs</summary>
+<Code code={source11} lang="csharp" title="Scripts/Meshes/PointyHexagonGrid.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/SharedCubeSphere.cs</summary>
+<Code code={source12} lang="csharp" title="Scripts/Meshes/SharedCubeSphere.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/SharedSquareGrid.cs</summary>
+<Code code={source13} lang="csharp" title="Scripts/Meshes/SharedSquareGrid.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/SharedTriangleGrid.cs</summary>
+<Code code={source14} lang="csharp" title="Scripts/Meshes/SharedTriangleGrid.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/SingleStream.cs</summary>
+<Code code={source15} lang="csharp" title="Scripts/Meshes/SingleStream.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/SquareGrid.cs</summary>
+<Code code={source16} lang="csharp" title="Scripts/Meshes/SquareGrid.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/UVSphere.cs</summary>
+<Code code={source17} lang="csharp" title="Scripts/Meshes/UVSphere.cs" />
+</details>
+
+<details>
+<summary>Scripts/Meshes/Vertex.cs</summary>
+<Code code={source18} lang="csharp" title="Scripts/Meshes/Vertex.cs" />
+</details>
+
+<details>
+<summary>Scripts/Noise.Gradient.cs</summary>
+<Code code={source19} lang="csharp" title="Scripts/Noise.Gradient.cs" />
+</details>
+
+<details>
+<summary>Scripts/Noise.Lattice.cs</summary>
+<Code code={source20} lang="csharp" title="Scripts/Noise.Lattice.cs" />
+</details>
+
+<details>
+<summary>Scripts/Noise.Sample4.cs</summary>
+<Code code={source21} lang="csharp" title="Scripts/Noise.Sample4.cs" />
+</details>
+
+<details>
+<summary>Scripts/Noise.Simplex.cs</summary>
+<Code code={source22} lang="csharp" title="Scripts/Noise.Simplex.cs" />
+</details>
+
+<details>
+<summary>Scripts/Noise.Voronoi.Distance.cs</summary>
+<Code code={source23} lang="csharp" title="Scripts/Noise.Voronoi.Distance.cs" />
+</details>
+
+<details>
+<summary>Scripts/Noise.Voronoi.Function.cs</summary>
+<Code code={source24} lang="csharp" title="Scripts/Noise.Voronoi.Function.cs" />
+</details>
+
+<details>
+<summary>Scripts/Noise.Voronoi.cs</summary>
+<Code code={source25} lang="csharp" title="Scripts/Noise.Voronoi.cs" />
+</details>
+
+<details>
+<summary>Scripts/Noise.cs</summary>
+<Code code={source26} lang="csharp" title="Scripts/Noise.cs" />
+</details>
+
+<details>
+<summary>Scripts/ProceduralSurface.cs</summary>
+<Code code={source27} lang="csharp" title="Scripts/ProceduralSurface.cs" />
+</details>
+
+<details>
+<summary>Scripts/SmallXXHash.cs</summary>
+<Code code={source28} lang="csharp" title="Scripts/SmallXXHash.cs" />
+</details>
+
+<details>
+<summary>Scripts/SpaceTRS.cs</summary>
+<Code code={source29} lang="csharp" title="Scripts/SpaceTRS.cs" />
+</details>
+
+<details>
+<summary>Scripts/SurfaceJob.cs</summary>
+<Code code={source30} lang="csharp" title="Scripts/SurfaceJob.cs" />
+</details>
+
+<details>
+<summary>Shaders/Displacement.shader</summary>
+<Code code={source31} lang="hlsl" title="Shaders/Displacement.shader" />
+</details>
+
+<details>
+<summary>Shaders/Particles.shader</summary>
+<Code code={source32} lang="hlsl" title="Shaders/Particles.shader" />
+</details>
+
+</details>
+
+## 確認してみよう（課題）
+
+### 課題1　坂を下る速度と回る速度を比べる
+
+平面の傾きが `dx = 0.3`、`dz = 0.4` です。Downhill と Curl の X・Z の速度を求め、速さを比べます。
+
+<details>
+<summary>ヒントと解答例</summary>
+Downhill は `(−0.3, −0.4)`、Curl は `(0.4, −0.3)` です。どちらも二乗の和が0.25なので、速さは0.5です。Curl と傾きの内積は0になり、同じ高さへ沿う向きだと確かめられます。
+</details>
+
+### 課題2　球の半径と持ち上げを分ける
+
+単位方向 `(0, 1, 0)`、高さ0.25、傾き `(0.375, 0.75, 0.5)` です。粒の位置と、半径で割ったあとに面へ沿わせた傾きを求めます。
+
+<details>
+<summary>ヒントと解答例</summary>
+面の半径は1.25、粒の半径は1.30なので、位置は `(0, 1.30, 0)` です。傾きを1.25で割ると `(0.3, 0.6, 0.4)` です。北側の外向き成分 `(0, 0.6, 0)` を引くと `(0.3, 0, 0.4)` が残ります。持ち上げた0.05は、微分を割る半径に足しません。
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-pseudorandom-surfaces-06-quiz" questions={[
+  { q: "平面の粒でノイズを読む座標は？", choices: ["現在の (x, y, z)", "変形前の (x, 0, z)", "いつも原点"], answer: 1, explain: "メッシュと同じ変形前の座標を使います。粒の Y や原点を使うと、面の高さとそろいません。" },
+  { q: "傾き (0.3, 0.4) の平面を下る速度は？", choices: ["(−0.3, −0.4)", "(0.3, 0.4)", "(0.4, −0.3)"], answer: 0, explain: "増える向きの符号を反転します。同じ符号なら上り、90度回すとカールの流れです。" },
+  { q: "球の傾きを割る半径は？", choices: ["粒の半径1 + h + 0.05", "いつも1", "面の半径1 + h"], answer: 2, explain: "面の大きさに合わせます。粒を浮かせる0.05は面の傾きに含めず、変形後も半径1のままにはしません。" },
+  { q: "球の上のカールで使う回転の軸は？", choices: ["いつもワールドの Y", "その場所の単位方向 p", "粒の速さの大きさ"], answer: 1, explain: "球の外向きは場所で変わります。固定の Y では球のどこでも面に沿う向きにならず、速さだけでは軸を決められません。" },
+]} />
+
+## まとめ
+
+<Summary>
+- 粒を生んで消し、Unity の移動後に面の高さへ戻しました。
+- ノイズの傾きを反転して、低い所へ集まる流れを作りました。
+- 球では半径を補正し、傾きから外向きの成分を引きました。
+- 傾きを90度回して、同じ高さを巡るカールノイズを作りました。
+</Summary>
+
+[シリーズの概要](/unity/pseudorandom-surfaces/)で、6回の完成写真と読む順番を振り返れます。

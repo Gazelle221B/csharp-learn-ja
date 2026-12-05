@@ -143,13 +143,13 @@ test('source generation reviews reflection and links to the course reading on re
 });
 
 
-test('Unity includes 51 lessons and the seven noise lessons follow the mesh series', () => {
+test('Unity includes 53 lessons and the seven noise lessons follow the mesh series', () => {
   const noise = [
     '01-hashing', '02-hashing-space', '03-value-noise', '04-perlin-noise',
     '05-noise-variants', '06-voronoi-noise', '07-simplex-noise',
   ]
     .map((slug) => `unity/pseudorandom-noise/${slug}`);
-  assert.equal(lessons.unity.filter(({ overview }) => !overview).length, 51);
+  assert.equal(lessons.unity.filter(({ overview }) => !overview).length, 53);
   const start = lessons.unity.findIndex(({ slug }) => slug === 'unity/pseudorandom-noise');
   assert.deepEqual(lessons.unity.slice(start, start + noise.length + 1).map(({ slug }) => slug), ['unity/pseudorandom-noise', ...noise]);
   assert.equal(lessons.unity[start - 1].slug, 'unity/procedural-meshes/10-icosphere');
@@ -161,12 +161,13 @@ test('Unity includes 51 lessons and the seven noise lessons follow the mesh seri
   }
 });
 
-test('the four surface lessons follow noise and appear in the map and checkpoints', () => {
+test('the six surface lessons follow noise and appear in the map and checkpoints', () => {
   const surfaces = [
     '01-surface-elevation', '02-simplex-derivatives', '03-perlin-derivatives', '04-voronoi-derivatives',
+    '05-spherical-elevation', '06-surface-flow',
   ].map((slug) => `unity/pseudorandom-surfaces/${slug}`);
-  assert.deepEqual(lessons.unity.slice(-5).map(({ slug }) => slug), ['unity/pseudorandom-surfaces', ...surfaces]);
-  assert.equal(lessons.unity.at(-6).slug, 'unity/pseudorandom-noise/07-simplex-noise');
+  assert.deepEqual(lessons.unity.slice(-7).map(({ slug }) => slug), ['unity/pseudorandom-surfaces', ...surfaces]);
+  assert.equal(lessons.unity.at(-8).slug, 'unity/pseudorandom-noise/07-simplex-noise');
   const nodes = getKnowledgeMap().find(({ id }) => id === 'unity').nodes;
   for (const slug of surfaces) {
     assert.ok(byPage.has(slug), slug);

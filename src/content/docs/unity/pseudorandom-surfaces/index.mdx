@@ -1,6 +1,6 @@
 ---
 title: 疑似乱数サーフェス シリーズ（概要）
-description: ノイズをメッシュの高さに変え、同じ計算から坂の傾きと光の向きを求める Unity 6 のシリーズです。
+description: ノイズで平面と球に起伏を作り、その傾きで光と粒子の流れを決める Unity 6 の全6回です。
 tldr:
   - "🎯 ノイズで起伏のある面を作れる!"
   - "💡 高さと坂の傾きを一緒に計算する"
@@ -53,9 +53,19 @@ Jasper Flick の「Pseudorandom Surfaces」をもとに、日本語の案内、U
 
 ![距離を滑らかにつないだボロノイノイズの面。点の周りの谷と、丸くつながる尾根を比べられます。](../../../../assets/unity/pseudorandom-surfaces/04-voronoi-derivatives/smooth-worley.png)
 
+## 球の起伏と、面を流れる粒子
+
+平面の点は上下へ、球の点は中心から外か内へ動かします。球では中心からの距離を変え、傾きから斜面に合う法線を作ります。
+
+<Viz id="surface-space" props={{ kind: 'radial' }} caption="元の球と変形後の点を比べると、方向を保ったまま半径を変える様子が分かります。" />
+
+最終回では、傾きが増える向きと、その横を向く矢印を使います。粒子を坂の下へ集めることも、同じ高さに沿って回すこともできます。
+
+![ノイズで変形した球の表面を流れる金色の粒子。斜めから見ると粒子が球の輪郭にも沿っています。](../../../../assets/unity/pseudorandom-surfaces/06-surface-flow/sphere-curl.png)
+
 ## 回の一覧
 
-原シリーズは6回あります。このサイトでは先頭の4回を、原文の順番で公開しています。
+原シリーズの全6回を、原文の順番で進めます。
 
 | 回 | 原文 | 学ぶこと |
 | --- | --- | --- |
@@ -63,6 +73,8 @@ Jasper Flick の「Pseudorandom Surfaces」をもとに、日本語の案内、U
 | [02 シンプレックスノイズの傾きを求める](/unity/pseudorandom-surfaces/02-simplex-derivatives/) | Simplex Derivatives | 高さと坂の傾きを一緒に返し、法線と接線を作ります。 |
 | [03 パーリンノイズの傾きを求める](/unity/pseudorandom-surfaces/03-perlin-derivatives/) | Perlin Derivatives | 補間の重みと、角の矢印の両方の変化を数えます。 |
 | [04 ボロノイノイズの傾きを求める](/unity/pseudorandom-surfaces/04-voronoi-derivatives/) | Voronoi Derivatives | 距離の傾きを求め、最短距離の選び方を滑らかにします。 |
+| [05 球の起伏と法線](/unity/pseudorandom-surfaces/05-spherical-elevation/) | Spherical Elevation | 中心からの距離を変え、球の斜面に合う法線を求めます。 |
+| [06 面に沿う粒子の流れ](/unity/pseudorandom-surfaces/06-surface-flow/) | Surface Flow | 粒を面へ戻し、坂を下る流れと同じ高さを回る流れを作ります。 |
 
 <details open>
 <summary>各回の完成写真と進み具合を見る</summary>
@@ -78,5 +90,5 @@ Jasper Flick の「Pseudorandom Surfaces」をもとに、日本語の案内、U
 Unity 6000.6.10f1、URP 17.6.0 の Universal 3D プロジェクトを使います。完成版は `unity/Assets/PseudorandomSurfaces/` の回ごとのフォルダーにそろっています。同じ名前の部品も、その回のフォルダーから使います。各回を別のシーンで試すと、前の段階との見比べができます。
 
 :::note[Unity 6 での変更]
-メッシュは先行シリーズの `Mesh.MeshData` と Job System を受け継ぎます。ノイズのハッシュ、格子、補間式も先行シリーズの完成版から引き継ぎます。表示は URP 17.6.0 向けのシェーダーで行います。Burst 2.0.0、Collections 6.6.0、Mathematics 1.4.0 を使います。プロジェクトの入力設定は Input System 1.20.1 で、今回の観察には Inspector の値を使います。
+メッシュは先行シリーズの `Mesh.MeshData` と Job System を受け継ぎます。ノイズのハッシュ、格子、補間式も先行シリーズの完成版から引き継ぎます。表示は URP 17.6.0 向けのシェーダーで行います。Burst 2.0.0、Collections 6.6.0、Mathematics 1.4.0 を使います。第6回は Unity の Particle System モジュールも使います。プロジェクトの入力設定は Input System 1.20.1 です。面と流れの切り替えには Inspector の値を使います。
 :::

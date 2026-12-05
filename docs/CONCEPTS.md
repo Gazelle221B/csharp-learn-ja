@@ -191,3 +191,5 @@
 | [シンプレックスノイズの傾きを求める](../src/content/docs/unity/pseudorandom-surfaces/02-simplex-derivatives.mdx) | ノイズの値と微分を一組にする、変わる二つの数を掛けたときの微分、重なった計算の倍率を追う連鎖律、傾きから解析的な法線を作る、折り返した谷を滑らかにする |
 | [パーリンノイズの傾きを求める](../src/content/docs/unity/pseudorandom-surfaces/03-perlin-derivatives.mdx) | 値と混ぜる割合を追う補間の微分 |
 | [ボロノイノイズの傾きを求める](../src/content/docs/unity/pseudorandom-surfaces/04-voronoi-derivatives.mdx) | 点から離れる速さを求める距離の微分、候補の交代を丸める滑らかな最小値、指数と対数で近い距離を混ぜる Log-Sum-Exp |
+| [球に起伏を付ける](../src/content/docs/unity/pseudorandom-surfaces/05-spherical-elevation.mdx) | ノイズで球の半径を変える、もう一本の接線を立てる従接線、傾きから球を離れる成分を引く |
+| [面に沿って粒子を流す](../src/content/docs/unity/pseudorandom-surfaces/06-surface-flow.mdx) | 小さな粒を生んで消す粒子システム、粒子の位置と速さをジョブで更新する、傾きから斜面を下る速さを求める、傾きを横へ向けるカールノイズ |

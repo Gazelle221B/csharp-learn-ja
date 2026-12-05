@@ -100,6 +100,8 @@ const unity = {
   simplexDerivatives: 'unity/pseudorandom-surfaces/02-simplex-derivatives',
   perlinDerivatives: 'unity/pseudorandom-surfaces/03-perlin-derivatives',
   voronoiDerivatives: 'unity/pseudorandom-surfaces/04-voronoi-derivatives',
+  sphericalElevation: 'unity/pseudorandom-surfaces/05-spherical-elevation',
+  surfaceFlow: 'unity/pseudorandom-surfaces/06-surface-flow',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -465,4 +467,11 @@ export const concepts = [
   concept('unity-distance-derivative', '点から離れる速さを求める距離の微分', { unity: unity.voronoiDerivatives }, [], [], ['距離の微分']),
   concept('unity-smooth-minimum', '候補の交代を丸める滑らかな最小値', { unity: unity.voronoiDerivatives }, [], [], ['滑らかな最小値']),
   concept('unity-log-sum-exp', '指数と対数で近い距離を混ぜる Log-Sum-Exp', { unity: unity.voronoiDerivatives }, [], [], ['Log-Sum-Exp']),
+  concept('unity-spherical-displacement', 'ノイズで球の半径を変える', { unity: unity.sphericalElevation }, [], [], ['球の半径']),
+  concept('unity-bitangent', 'もう一本の接線を立てる従接線', { unity: unity.sphericalElevation }, [], [], ['従接線']),
+  concept('unity-derivative-projection', '傾きから球を離れる成分を引く', { unity: unity.sphericalElevation }, [], [], ['接平面']),
+  concept('unity-particle-system', '小さな粒を生んで消す粒子システム', { unity: unity.surfaceFlow }, ['ParticleSystem'], [/\bParticleSystem\b/], ['粒子システム']),
+  concept('unity-particle-job', '粒子の位置と速さをジョブで更新する', { unity: unity.surfaceFlow }, ['IJobParticleSystemParallelForBatch', 'ParticleSystemJobData'], [/\b(?:IJobParticleSystemParallelForBatch|ParticleSystemJobData)\b/]),
+  concept('unity-surface-flow', '傾きから斜面を下る速さを求める', { unity: unity.surfaceFlow }, [], [], ['下降流']),
+  concept('unity-curl-noise', '傾きを横へ向けるカールノイズ', { unity: unity.surfaceFlow }, [], [], ['カールノイズ']),
 ];
