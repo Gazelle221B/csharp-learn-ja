@@ -69,7 +69,6 @@
     "practice/",
     "types/",
     "types/07-equality-and-operators/",
-    "unity/",
     "unity/basics/01-game-objects-and-scripts/",
     "unity/basics/02-building-a-graph/",
     "unity/basics/03-mathematical-surfaces/",
@@ -77,7 +76,6 @@
     "unity/basics/05-compute-shaders/",
     "unity/basics/06-jobs/",
     "unity/basics/07-organic-variety/",
-    "unity/movement/01-sliding-a-sphere/",
     "unity/movement/02-physics/",
     "unity/movement/03-surface-contact/",
     "unity/movement/04-orbit-camera/",
@@ -99,8 +97,7 @@
     "unity/object-management/09-shape-behavior/",
     "unity/object-management/10-satellites/",
     "unity/object-management/11-lifecycle/",
-    "unity/object-management/12-more-complex-levels/",
-    "unity/procedural-meshes/"
+    "unity/object-management/12-more-complex-levels/"
   ],
   "excluded": {
     "map-content/": "地図ダイアログに取り込む HTML 部品で、単独の学習ページではありません。"
