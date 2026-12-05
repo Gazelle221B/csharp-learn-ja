@@ -144,13 +144,13 @@ test('source generation reviews reflection and links to the course reading on re
 });
 
 
-test('Unity includes 57 lessons and the seven noise lessons follow the mesh series', () => {
+test('Unity includes 60 lessons and the seven noise lessons follow the mesh series', () => {
   const noise = [
     '01-hashing', '02-hashing-space', '03-value-noise', '04-perlin-noise',
     '05-noise-variants', '06-voronoi-noise', '07-simplex-noise',
   ]
     .map((slug) => `unity/pseudorandom-noise/${slug}`);
-  assert.equal(lessons.unity.filter(({ overview }) => !overview).length, 57);
+  assert.equal(lessons.unity.filter(({ overview }) => !overview).length, 60);
   const start = lessons.unity.findIndex(({ slug }) => slug === 'unity/pseudorandom-noise');
   assert.deepEqual(lessons.unity.slice(start, start + noise.length + 1).map(({ slug }) => slug), ['unity/pseudorandom-noise', ...noise]);
   assert.equal(lessons.unity[start - 1].slug, 'unity/procedural-meshes/10-icosphere');
@@ -179,11 +179,12 @@ test('the six surface lessons follow noise and appear in the map and checkpoints
   }
 });
 
-test('the four prototypes follow surfaces and appear in the map and checkpoints', () => {
-  const prototypes = ['01-paddle-square', '02-minecomb', '03-runner-2', '04-maze-2']
+test('the seven prototypes follow surfaces and appear in the map and checkpoints', () => {
+  const prototypes = ['01-paddle-square', '02-minecomb', '03-runner-2', '04-maze-2',
+    '05-serpensquares', '06-match-3', '07-bouncy-ball-shooter']
     .map((slug) => `unity/prototypes/${slug}`);
-  assert.deepEqual(lessons.unity.slice(-5).map(({ slug }) => slug), ['unity/prototypes', ...prototypes]);
-  assert.equal(lessons.unity.at(-6).slug, 'unity/pseudorandom-surfaces/06-surface-flow');
+  assert.deepEqual(lessons.unity.slice(-(prototypes.length + 1)).map(({ slug }) => slug), ['unity/prototypes', ...prototypes]);
+  assert.equal(lessons.unity.at(-(prototypes.length + 2)).slug, 'unity/pseudorandom-surfaces/06-surface-flow');
   const nodes = getKnowledgeMap().find(({ id }) => id === 'unity').nodes;
   for (const slug of prototypes) {
     assert.ok(byPage.has(slug), slug);

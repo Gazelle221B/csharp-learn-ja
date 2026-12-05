@@ -106,6 +106,9 @@ const unity = {
   minecomb: 'unity/prototypes/02-minecomb',
   runner2: 'unity/prototypes/03-runner-2',
   maze2: 'unity/prototypes/04-maze-2',
+  serpensquares: 'unity/prototypes/05-serpensquares',
+  match3: 'unity/prototypes/06-match-3',
+  bouncyBallShooter: 'unity/prototypes/07-bouncy-ball-shooter',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -494,4 +497,15 @@ export const concepts = [
   concept('maze-scent', '匂いの数を開いた通路へ広げる', { unity: unity.maze2 }, [], [], ['匂いの拡散']),
   concept('maze-double-buffering', '読む配列と書く配列を分けるダブルバッファー', { unity: unity.maze2 }, [], [], ['ダブルバッファー']),
   concept('maze-agent', '匂いを比べて追う相手と逃げる相手を動かす', { unity: unity.maze2 }, [], [], ['匂いを比べて追う']),
+  concept('unity-native-list', '要素が増減する NativeList をジョブに渡す', { unity: unity.serpensquares }, ['NativeList', 'new NativeList<PathSegment>(64, Allocator.Persistent)'], [/\bNativeList\s*</], ['NativeList']),
+  concept('unity-tile-path', '入り口の組と使用済みの橋を記録する', { unity: unity.serpensquares }, [], [/\b(?:StepToAdjacentTile|TryMoveThroughTile)\b/]),
+  concept('unity-match-board', '盤面の計算と駒の表示を分ける', { unity: unity.match3 }, ['Match3Game']),
+  concept('unity-match-cascade', '消去と落下から連鎖を作る', { unity: unity.match3 }, [], [], ['駒の連鎖']),
+  concept('unity-match-scoring', 'そろった列を数えて得点の倍率を上げる', { unity: unity.match3 }, []),
+  concept('unity-match-move-search', '仮交換で次に打てる手を探す', { unity: unity.match3 }, ['FindMove'], [], ['合法手']),
+  concept('unity-wrapped-distance', '端をまたぐ近い差を求める', { unity: unity.bouncyBallShooter }, [], [], ['端をまたぐ近い差']),
+  concept('unity-soft-bounce', '重なり量と重さで球を押し戻す', { unity: unity.bouncyBallShooter }, [], [], ['柔らかい反発']),
+  concept('unity-smooth-damp', '目標へ近づくほど速さを落とす SmoothDamp', { unity: unity.bouncyBallShooter }, ['Vector2.SmoothDamp', 'SmoothDamp'], [/\bVector2\s*\.\s*SmoothDamp\b/], ['SmoothDamp']),
+  concept('unity-render-extrapolation', '余り時間で表示位置を予測する', { unity: unity.bouncyBallShooter }, [], [], ['外挿']),
+  concept('unity-native-reference', 'NativeReference でジョブと1個の数を共有する', { unity: unity.bouncyBallShooter }, ['NativeReference'], [/\bNativeReference\s*</], ['NativeReference']),
 ];

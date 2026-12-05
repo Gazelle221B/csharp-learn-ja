@@ -1,6 +1,6 @@
 ---
 title: Prototypes シリーズ（概要）
-description: 立方体と文字を使い、打ち返し、地雷探し、屋上ラン、迷路の4本を Unity 6 で作ります。
+description: 打ち返しからタイルの道づくり、跳ねる球の射撃まで、7本の小さなゲームを Unity 6 で作ります。
 tldr:
   - "🎯 1回に1本、遊べるゲームを作れる!"
   - "💡 操作を読み、ルールで次を決める"
@@ -36,9 +36,19 @@ Jasper Flick の「Prototypes」をもとに、日本語の解説と図解を作
 
 <ConceptDiagram diagram={playCycle} />
 
-## 4本の試作を作る順番
+## 盤面の変化を見比べる
 
-公式の一覧の第1〜4回を順に作ります。最初の回では、球と板の位置から結果を出します。2回目以降は、盤面や街、通路を少しずつ組み立ててから、そこに遊ぶ人や相手の動きを加えます。
+Serpensquares は、タイルを置くたびに歩ける道が延びます。盤に置いたタイルと、これから置くタイルの形を見比べて、向きを決めます。
+
+![Serpensquares の盤面。置いたタイルに渡れる橋が並び、歩いた場所が色で残ります。](../../../../assets/unity/prototypes/05-serpensquares/paths.png)
+
+Match 3 は、そろった駒を消すたびに、同じ列の上にあった駒が穴へ落ちます。駒が止まると、そろった列がないかをもう一度調べます。
+
+![Match 3 の画面。駒を消した列では上の駒が落下し、盤の上から次の駒が入ります。](../../../../assets/unity/prototypes/06-match-3/falling.png)
+
+## 7本の試作を作る順番
+
+公式の一覧の7回を順に作ります。最初は球と板の位置から得点を決めます。盤面や街、迷路を組み立てたあとは、道を継ぎ足す盤と、消した場所に上から駒が落ちる盤を作ります。最後は画面の反対側につながる場所で、球をよけながら撃ちます。
 
 | 回 | 原文 | 作るもの |
 | --- | --- | --- |
@@ -46,6 +56,9 @@ Jasper Flick の「Prototypes」をもとに、日本語の解説と図解を作
 | [02 六角盤で地雷を探す](/unity/prototypes/02-minecomb/) | Minecomb | 隣の地雷の数を読み、安全な場所をすべて開きます。 |
 | [03 屋上を跳び越える](/unity/prototypes/03-runner-2/) | Runner 2 | 屋上の間を跳び、走った距離を伸ばします。 |
 | [04 迷路で追っ手を避ける](/unity/prototypes/04-maze-2/) | Maze 2 | 赤と青の追っ手を避け、逃げる黄色の立方体を捕まえます。 |
+| [05 タイルを回して道をつなぐ](/unity/prototypes/05-serpensquares/) | Serpensquares | 1〜4人でタイルを置き、歩いた道の長さを競います。 |
+| [06 同じ駒を3個以上そろえる](/unity/prototypes/06-match-3/) | Match 3 | 隣り合う駒を入れ替えて列をそろえ、消えた場所に上から駒を落とします。 |
+| [07 端がつながる場所で球を撃つ](/unity/prototypes/07-bouncy-ball-shooter/) | Bouncy Ball Shooter | 画面の反対側へ回り込み、跳ねる球をよけながら撃ちます。 |
 
 <details open>
 <summary>各回の完成写真と進み具合を見る</summary>
@@ -61,5 +74,5 @@ Jasper Flick の「Prototypes」をもとに、日本語の解説と図解を作
 Universal 3D のシーンを回ごとに作り、`unity/Assets/Prototypes/` の同じ回にあるスクリプトを使います。各回で Play を押し、まず操作を一度試します。そのあと、図の数で当たりや得点を予想してからコードを見ると、行の役割が分かります。
 
 :::note[Unity 6 での変更]
-原文の4回は Unity 2022.3.1f1 への更新版を使いました。Runner 2 と Maze 2 は公式一覧に載る後継の回です。本教材では Unity 6000.6.10f1、URP 17.6.0、Input System 1.20.1 を使います。描画と文字は、この環境の URP と Unity UI に含まれる TextMeshPro で設定します。すべての回をキーボードとゲームパッドで操作でき、Minecomb はマウスでもマスを選べます。
+原文は Unity 2022.3 系の版を使いました。Runner 2 と Maze 2 は公式一覧に載る後継の回です。本教材では Unity 6000.6.10f1、URP 17.6.0、Input System 1.20.1 を使います。描画と文字は、この環境の URP と Unity UI に含まれる TextMeshPro で設定します。すべての回をキーボードとゲームパッドで操作できます。Minecomb、Match 3、Bouncy Ball Shooter はマウス操作にも対応します。
 :::

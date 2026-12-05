@@ -72,10 +72,8 @@ namespace UnityVerify
             using var process = Process.GetCurrentProcess();
             var expectedTitle = window.titleContent.text;
             var handle = FindWindowHandle((uint)process.Id, expectedTitle);
-            if (handle == IntPtr.Zero)
-                throw new InvalidOperationException($"Could not find the {expectedTitle} capture window.");
-            if (!GetClientRect(handle, out var bounds))
-                throw new InvalidOperationException("Could not locate the Unity capture window.");
+            // Unity can recreate a floating window while switching to or from Play mode.
+            if (handle == IntPtr.Zero || !GetClientRect(handle, out var bounds)) return false;
 
             var scale = EditorGUIUtility.pixelsPerPoint;
             var w = Mathf.Min(1200, bounds.Right, Mathf.RoundToInt(width * scale));

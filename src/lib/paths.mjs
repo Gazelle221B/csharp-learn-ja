@@ -8,7 +8,7 @@ export const paths = [
   { slug: 'async-and-resources', title: '非同期処理とリソース管理', description: '待ち時間のある処理と、使い終えたリソースの扱い方を学びます。' },
   { slug: 'practice', title: '総合演習', description: 'これまでに学んだ書き方を組み合わせて、じゃんけんゲーム、ToDo リスト、家計簿の集計を作ります。' },
   { slug: 'advanced', title: '発展', description: 'データのコピーを減らし、型を調べ、コードの生成や外部の関数、同時に進む処理を扱います。' },
-  { slug: 'unity', title: 'Unity で学ぶ C#', description: 'Unity 6 で時計やグラフ、球の操作、保存、格子と起伏を学び、打ち返しや迷路など4本の小さなゲームを作ります。' },
+  { slug: 'unity', title: 'Unity で学ぶ C#', description: 'Unity 6 で時計やグラフ、球の操作、保存、格子と起伏を学び、打ち返しやパズルなど7本の小さなゲームを作ります。' },
 ];
 
 export const courseWeeks = [

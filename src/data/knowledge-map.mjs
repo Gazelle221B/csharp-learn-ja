@@ -203,6 +203,9 @@ export const knowledgeMap = [
       { id: 'minecomb', label: '六角盤の安全な場所を開く', term: '六近傍と連続公開', pages: ['unity/prototypes/02-minecomb'] },
       { id: 'runner-2', label: '屋上を跳び越えて走る', term: '建物の再利用と短い時間での当たり判定', pages: ['unity/prototypes/03-runner-2'] },
       { id: 'maze-2', label: '迷路で追っ手を避けて黄色を捕まえる', term: '通路の生成と匂いを手がかりにした移動', pages: ['unity/prototypes/04-maze-2'] },
+      { id: 'serpensquares', label: 'タイルを回して橋をつなぐ', term: '入り口と出口の番号、歩いた橋の記録', pages: ['unity/prototypes/05-serpensquares'] },
+      { id: 'match-3', label: '同じ駒をそろえて消す', term: '並びの検出と落下、連鎖の得点', pages: ['unity/prototypes/06-match-3'] },
+      { id: 'bouncy-ball-shooter', label: '端を回り込んで跳ねる球を撃つ', term: '反対側へつながる距離と球の反発', pages: ['unity/prototypes/07-bouncy-ball-shooter'] },
     ],
   },
   {
