@@ -249,8 +249,8 @@ export const testDiagrams = {
       [{ id: 'rule', label: '料金を見直す', detail: '5 人以上は 100 円引き' }],
       [{ id: 'result', label: '決まりから求める', detail: '5 × 200 − 100 = 900' }],
       [
-        { id: 'expected', label: '書かれていた期待値', detail: '1000 円' },
-        { id: 'actual', label: '実際に戻ってきた値', detail: '900 円' },
+        { id: 'expected', label: '900 円と比べる', detail: '書かれていた期待値\n1000 円' },
+        { id: 'actual', label: '900 円と比べる', detail: 'WorkshopFee(5) の戻り値\n900 円' },
       ],
       [
         { id: 'fix', label: '決まりと違う', detail: '期待値を 900 円へ', tone: 'warning' },

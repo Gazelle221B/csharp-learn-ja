@@ -1,17 +1,5 @@
 {
-  "pages": [
-    "async-and-resources/",
-    "control-flow/",
-    "functional-and-linq/",
-    "functional-and-linq/06-linq-advanced/",
-    "get-started/",
-    "get-started/07-type-conversion/",
-    "oop/",
-    "oop/09-namespaces/",
-    "practice/",
-    "types/",
-    "types/07-equality-and-operators/"
-  ],
+  "pages": [],
   "excluded": {
     "map-content/": "地図ダイアログに取り込む HTML 部品で、単独の学習ページではありません。"
   }

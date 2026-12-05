@@ -31,6 +31,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/programming-guide/indexers/
 ---
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { equalityDiagrams } from '../../../viz/csharp/ratio-7-equality';
 
 `1 + 2` や `a == b` のように、`int` では計算や比較ができます。
 自分で作った `Money` や `Vector` でも、`+` や `==` の動きを決められます。
@@ -48,6 +50,10 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 何も定義していない `class` では、`==` も `Equals` も **参照の等値性** です。中身が同じでも、`new` を 2 回していれば別物になります。
 
 <Run src="types/07-equality-and-operators/reference-equality.cs" />
+
+<ConceptDiagram diagram={equalityDiagrams.strings} />
+
+<ConceptDiagram diagram={equalityDiagrams.fields} />
 
 結果の読み方を整理します。
 
@@ -89,6 +95,10 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 <Run src="types/07-equality-and-operators/equals-hashcode.cs" />
 
+<ConceptDiagram diagram={equalityDiagrams.badHash} />
+
+<ConceptDiagram diagram={equalityDiagrams.goodHash} />
+
 `BadKey` は `Equals` だけを上書きしています。`Equals` は `True` なのに、`HashSet` には含まれていないと判定されました(コンパイル時にも警告 CS0659 が出ます)。
 `GoodKey` のように両方をそろえると、期待どおりに動きます。
 
@@ -110,6 +120,12 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 4. `==` と `!=` を演算子として定義する(必ず対にする)。
 
 <Run src="types/07-equality-and-operators/iequatable.cs" />
+
+<ConceptDiagram diagram={equalityDiagrams.version} />
+
+<ConceptDiagram diagram={equalityDiagrams.versionLookup} />
+
+<ConceptDiagram diagram={equalityDiagrams.nullComparison} />
 
 `==` は左辺が null かもしれないので、`left is null ? right is null : left.Equals(right)` と書きます。これで、null との比較でも例外が起きません。
 この一連のコードは、定型のわりに間違えやすい部分です。
@@ -137,6 +153,12 @@ public static Vec operator +(Vec left, Vec right) => new(left.X + right.X, left.
 
 <Run src="types/07-equality-and-operators/operators.cs" />
 
+<ConceptDiagram diagram={equalityDiagrams.addition} />
+
+<ConceptDiagram diagram={equalityDiagrams.multiplication} />
+
+<ConceptDiagram diagram={equalityDiagrams.conversion} />
+
 :::caution
 情報が失われる変換や、例外を起こしうる変換は、`implicit` ではなく `explicit` にします。
 また、意味が直感的でない演算子(たとえば、ユーザー情報の `+` で何かを連結するなど)は、読む人を混乱させます。数学的に自然な型(ベクトル、金額、分数など)に限って使いましょう。
@@ -159,6 +181,10 @@ public int this[string name]
 `get` だけを書けば、読み取り専用になります。
 
 <Run src="types/07-equality-and-operators/indexer.cs" />
+
+<ConceptDiagram diagram={equalityDiagrams.scores} />
+
+<ConceptDiagram diagram={equalityDiagrams.week} />
 
 `Length` と `int` の引数のインデクサーを持つ型は、末尾からも位置を指定できます。
 `week[^1]` は最後、`week[^2]` は最後から 2 番目の要素を表します。

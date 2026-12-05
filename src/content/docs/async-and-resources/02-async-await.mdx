@@ -129,6 +129,8 @@ import { asyncDiagrams } from '../../../viz/csharp/ratio-4-async';
 `await` は「別のスレッドで動かす」命令ではありません。「待ち対象が終わるまで、ここから先を後回しにして、呼び出し元へ戻る」という命令です。最初の `await` までのコードは、呼び出し元と同じ流れで同期的に動きます。
 :::
 
+<ConceptDiagram diagram={asyncDiagrams.beforeFirstAwait} />
+
 ## 例外の伝わり方
 
 `async` メソッドの中で投げられた例外は、呼び出した時点では出てきません。`Task` の中にしまわれ、**その `Task` を `await` したところで、もう一度投げ直されます**。そのため、普通の `try` / `catch` で受け取れます。

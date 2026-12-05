@@ -72,6 +72,17 @@ export const asyncDiagrams = {
     ],
     edges: [['main', 'a'], ['a', 'b'], ['b', 'back'], ['back', 'mainNext'], ['mainNext', 'bEnd'], ['bEnd', 'aEnd'], ['aEnd', 'mainEnd']],
   },
+  beforeFirstAwait: {
+    summary: 'await-chain.cs では、最初の await に着くまでに表示される 3 行が Main と同じ流れで順に出て、そこで初めて Main へ戻って「A から戻った」が表示されます。',
+    rows: [
+      [{ id: 'line1', label: '1 行目', detail: 'Main: A を呼ぶ' }],
+      [{ id: 'line2', label: '2 行目(同じ流れのまま)', detail: 'A: B を呼ぶ' }],
+      [{ id: 'line3', label: '3 行目(同じ流れのまま)', detail: 'B: 開始' }],
+      [{ id: 'first', label: '最初の await に着く', detail: 'await Task.Delay(20)\nここで呼び出し元へ戻る', tone: 'value' }],
+      [{ id: 'line4', label: '4 行目', detail: 'Main: A から戻った(A はまだ終わっていない)', tone: 'success' }],
+    ],
+    edges: [['line1', 'line2'], ['line2', 'line3'], ['line3', 'first'], ['first', 'line4']],
+  },
   exception: {
     summary: 'FailAsync の失敗は failing という Task に入り、await failing の行から catch に進んで「在庫がない」を受け取ります。',
     rows: [

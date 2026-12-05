@@ -19,8 +19,12 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/standard/threading/cancellation-in-managed-threads
 ---
 import { PathLessonMap, PathProgress } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { asyncOverviewDiagrams } from '../../../viz/csharp/ratio-7-entry-applications';
 
 ファイルを開いたら閉じ、通信をつないだら切る必要があります。通信の返事を待つ間も、画面の操作は続けたいものです。このパスでは、後片付けと待ち時間を扱う仕組みを学びます。
+
+<ConceptDiagram diagram={asyncOverviewDiagrams.cleanup} />
 
 ## このパスで身につくこと
 
@@ -32,6 +36,8 @@ import { PathLessonMap, PathProgress } from '../../../components';
 - `IAsyncEnumerable<T>` と `await foreach` で、少しずつ届くデータを扱える
 - `CancellationToken` で、実行中の処理に中止を依頼できる
 - 時間内に終わらない処理を中止する、タイムアウトを設定できる
+
+<ConceptDiagram diagram={asyncOverviewDiagrams.wait} />
 
 ## 対象読者と前提
 
@@ -49,6 +55,8 @@ import { PathLessonMap, PathProgress } from '../../../components';
 | 03 | [非同期ストリームとキャンセル](./03-async-streams-and-cancellation/) | `await foreach`、`CancellationToken`、タイムアウト | 約 30 分 |
 
 01 → 02 → 03 の順に進めてください。03 は 02 の内容を前提にしています。
+
+<ConceptDiagram diagram={asyncOverviewDiagrams.stop} />
 
 :::note
 このサイトの実行環境は、ブラウザでコードを動かす WebAssembly を使います。命令を順に実行する流れ(スレッド)は 1 つです。この流れを止めずに待つため、実行例では `await` と `Task.Delay` を使います。流れを止める「悪い例」は、実行せずに読みます。
