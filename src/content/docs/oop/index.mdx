@@ -17,9 +17,13 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/fundamentals/types/generics
 ---
 import { PathLessonMap, PathProgress } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { entryBasicsDiagrams } from '../../../viz/reference/ratio-7-entry-basics';
 
 本のタイトルやページ数と、その情報を表示する処理を、ひとまとめにできます。
 そのまとまりの設計図を**クラス**(class)と呼びます。
+
+<ConceptDiagram diagram={entryBasicsDiagrams.book} />
 本や照明などのまとまりを組み合わせてプログラムを作る考え方が、**オブジェクト指向**(object-oriented programming)です。
 
 ## このパスで身につくこと
@@ -30,6 +34,8 @@ import { PathLessonMap, PathProgress } from '../../../components';
 - 別々の型に同じ操作を頼むための約束(**インターフェース**)を書ける。
 - 整数用と文字列用で同じ入れ物の設計を使い回せる。この書き方が**ジェネリック**。
 - クラス名をグループに分ける**名前空間**を使い、複数のファイルでプログラムを組める。
+
+<ConceptDiagram diagram={entryBasicsDiagrams.lights} />
 
 ## 対象読者と前提
 プログラミングの基本を学んだ人が対象です。次の 2 つのパスを終えていることを前提にします。

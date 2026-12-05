@@ -31,6 +31,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/linq/
 ---
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { linqDiagrams } from '../../../viz/csharp/ratio-7-linq';
 
 前のモジュールでは、1 つのコレクションを絞り込み、並べ替え、集計する方法を学びました。実際のデータ処理では、「クラスごとの平均点を出す」「顧客と注文を結び付ける」のように、まとめたり、つなげたりする場面が多くあります。
 このモジュールでは、そうした処理に使う LINQ のメソッドを学びます。`from` から始めて条件を書くクエリ式も試します。最後に、同じ結果を何度も取り出すときの注意点を見ます。
@@ -40,6 +42,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 `GroupBy` は、同じ値を持つ要素をひとまとめにします。たとえば `s => s.Class` を渡すと、学生をクラス名ごとに分けられます。分ける目印になる値をキーと呼びます。各グループの `Key` にはクラス名が入り、グループからは学生を 1 人ずつ取り出せます。
 
 <Run src="functional-and-linq/06-linq-advanced/group-by.cs" />
+
+<ConceptDiagram diagram={linqDiagrams.groups} />
 
 最初の `foreach` は、`g.Key` と `g.Count()` から「クラス A: 3 人」のような見出しを出します。内側の `foreach` で、A 組の 3 人の名前と点数を出します。グループには学生が入っているので、`Count` で人数、`Average` で平均点を求められます。
 
@@ -55,17 +59,23 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 <Run src="functional-and-linq/06-linq-advanced/to-dictionary.cs" />
 
+<ConceptDiagram diagram={linqDiagrams.dictionary} />
+
 キーだけを指定した `byId[102]` では、社員番号 102 の社員が得られます。`e => e.Name` も渡して作った `nameById[103]` では、社員番号 103 の名前「中島」が得られます。
 
 :::caution
 同じ社員番号が 2 件あると、`ToDictionary` で `ArgumentException` が発生します。両方を残すなら、先に `GroupBy` で番号ごとにまとめます。例では、番号 1 を引くと `A,B` の 2 人が得られる辞書を作ります。
 :::
 
+<ConceptDiagram diagram={linqDiagrams.duplicate} />
+
 ## Join で 2 つのデータをつなぐ
 
 顧客一覧と注文一覧の両方に、顧客番号があるとします。`Join` は、同じ顧客番号を持つ顧客と注文を組にします。この目印の値が結合のキーです。
 
 <Run src="functional-and-linq/06-linq-advanced/join.cs" />
+
+<ConceptDiagram diagram={linqDiagrams.join} />
 
 `Join` には 4 つの引数を渡します。
 
@@ -83,15 +93,23 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 <Run src="functional-and-linq/06-linq-advanced/select-many.cs" />
 
+<ConceptDiagram diagram={linqDiagrams.flatten} />
+
 `rows.Select(r => r)` は 4 つの配列の並びで、`Count()` は 4 です。`rows.SelectMany(r => r)` は、6 つの文字が並んだ 1 本のシーケンスになります。空の配列は、何も足さずに消えます。
 
 文を単語に分ける例のように、「1 つの要素から複数の要素を作る」処理は `SelectMany` の出番です。各数字に `a` と `b` の両方を組み合わせると、`1a 1b 2a 2b` になります。このように、片方の各要素をもう片方の全要素と組にした結果を、直積(Cartesian product)と呼びます。
+
+<ConceptDiagram diagram={linqDiagrams.products} />
 
 ## Zip と Chunk
 
 `Zip` は、2 つのシーケンスを、同じ位置どうしで組にします。`Chunk` は、シーケンスを決まった個数ずつの配列に分割します。
 
 <Run src="functional-and-linq/06-linq-advanced/zip-chunk.cs" />
+
+<ConceptDiagram diagram={linqDiagrams.zip} />
+
+<ConceptDiagram diagram={linqDiagrams.chunks} />
 
 `Zip` は、季節と気温を先頭から順に組(タプル)にします。`var (name, temp)` で組を 2 つの値に分けると、先頭の組は `春: 15` と表示できます。結果の作り方をラムダ式で渡す書き方もあります。2 つの長さが違うと、短い方に合わせて打ち切られます。
 `Chunk(3)` に 7 個の値を渡すと、3 個、3 個、1 個を持つ配列に分かれます。画面に 3 件ずつ表示するような場面で使えます。
@@ -101,6 +119,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 `from … where … select …` は「どこから選ぶか」「どんな条件か」「何を取り出すか」を順に書けます。この形で LINQ を書く方法をクエリ式(query expression)と呼びます。コンパイラは、これを `Where` や `Select` などのメソッドの呼び出しに置き換えます。
 
 <Run src="functional-and-linq/06-linq-advanced/query-syntax.cs" />
+
+<ConceptDiagram diagram={linqDiagrams.query} />
 
 `q1` と `q2` は、どちらも 3000 円未満の技術書を価格の高い順に並べます。どちらの出力にも `設計の考え方, 入門 C#` が並びます。クエリ式の主な部品は次のとおりです。
 
@@ -113,11 +133,15 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 `q2` のように、メソッドを `.` でつなぐ書き方をメソッド構文(method syntax)と呼びます。`Take`、`Skip`、`Chunk`、`Zip` はこの形で呼びます。たとえば、クエリ式の結果から先頭の 3 件を選ぶなら、`q1.Take(3)` と書けます。
 
+<ConceptDiagram diagram={linqDiagrams.totals} />
+
 ## 遅延評価で起きる落とし穴
 
 `Select` や `Where` は、結果が必要になってから要素を調べたり計算したりします。この遅延評価によって起こる 2 つの例を見ます。
 
 <Run src="functional-and-linq/06-linq-advanced/multiple-enumeration.cs" />
+
+<ConceptDiagram diagram={linqDiagrams.enumeration} />
 
 **1. 結果を取り出すたびに計算し直される(複数回列挙)**
 
@@ -132,6 +156,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 :::caution
 画面への出力やリストへの追加など、外に残る変化を副作用と呼びます。`Select` の中で画面に出力すると、同じ並びを取り出し直すたびに出力されることがあります。`Select` では値を作り、いつ出力するかは `foreach` の中に書きます。
 :::
+
+<ConceptDiagram diagram={linqDiagrams.threshold} />
 
 同じ並びをもう一度取り出すと、元のデータから計算し直します。`ToList()` で保存した値を読み直す場合と見比べましょう。
 

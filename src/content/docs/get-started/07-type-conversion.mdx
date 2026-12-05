@@ -27,6 +27,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/standard/base-types/parsing-numeric
 ---
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { conversionDiagrams } from '../../../viz/csharp/ratio-7-conversion';
 
 入力は文字列で届き、計算は数値で行います。整数を小数に直したいときも、小数を整数に丸めたいときもあります。
 このモジュールでは、型を変えるときに何が起き、どこでつまずきやすいのかを学びます。ここまでの「はじめての C#」の総仕上げです。
@@ -39,6 +41,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 <Run src="get-started/07-type-conversion/implicit.cs" />
 
+<ConceptDiagram diagram={conversionDiagrams.widen} />
+
 `int` から `long` や `double` への変換は、値が欠けないので暗黙に行われます。
 
 計算の途中で `int` と `double` が混ざると、`double` にそろえて計算します。
@@ -46,11 +50,15 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 - `5 / 2.0` は `double` に合わせて 2.5。
 - `5 / 2 * 1.0` は、先に `5 / 2` が 2 になってから `1.0` を掛けるので、結果は 2 です。**小数にしたいときは、割り算の前** に変換します。
 
+<ConceptDiagram diagram={conversionDiagrams.division} />
+
 逆向き(`double` から `int` など)は、小数部が欠けるので、`(int)` のように型名をかっこで書きます。
 小数を整数へキャストすると、小数点より後を取り除きます。
 `(int)3.99` は 3、`(int)-3.99` は -3 です。
 これを小数部の **切り捨て** と呼びます。丸め方を変えたいときは `Math.Round` などを使います。
 `(double)7 / 2` は、キャストが `/` より先に効くので 3.5 になります。
+
+<ConceptDiagram diagram={conversionDiagrams.rounding} />
 
 :::caution
 `int n = 3.5;` はコンパイルエラーです。`double` から `int` へは暗黙に変換できないので、`(int)` を付けるか、`double` の変数に入れてください。
@@ -60,6 +68,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 整数の型には、入る値の範囲があります。`int` は約 -21 億から約 21 億までです。範囲を超えると **桁あふれ**(オーバーフロー)が起きます。
 
 <Run src="get-started/07-type-conversion/overflow.cs" />
+
+<ConceptDiagram diagram={conversionDiagrams.overflow} />
 
 `int.MaxValue` は、`int` に入る最大の整数です。
 `unchecked(…)` で囲むと、その中では桁あふれが起きても計算を続けます。
@@ -75,6 +85,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 例では、変数 `big` の 300 を `(byte)big` で変換すると、44 になります。
 256 ずつ一周するためです。定数 `(byte)300` はコンパイルエラーです。
 
+<ConceptDiagram diagram={conversionDiagrams.byte} />
+
 上限の近くで 1 を足すと、ビット列はどう変わるでしょうか。型ごとの桁数と桁あふれの関係を確認します。
 
 <Viz id="int-bits" caption="整数の桁数と桁あふれ" />
@@ -83,6 +95,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 `Console.ReadLine()` は文字列を返します。計算するには、数値に変えなければなりません。
 
 <Run src="get-started/07-type-conversion/parse.cs" />
+
+<ConceptDiagram diagram={conversionDiagrams.parse} />
 
 方法は 2 つあります。
 
@@ -96,12 +110,18 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 `"456"` は `True 456` になり、`"12x"` は `False 0` になります。
 `out var value` のように書くと、型推論にまかせることもできます。
 
+<ConceptDiagram diagram={conversionDiagrams.tryParse} />
+
 逆に、数値から文字列にするのは `ToString()` です。文字列補間の `$"{x}"` も、内部で同じことをしています。
+
+<ConceptDiagram diagram={conversionDiagrams.toText} />
 
 ## double の誤差と decimal
 `double` は 2 進数で小数を表すため、`0.1` のような 10 進数の小数を **正確には表せません**。計算を重ねると、小さな誤差が出ます。
 
 <Run src="get-started/07-type-conversion/decimal.cs" />
+
+<ConceptDiagram diagram={conversionDiagrams.precision} />
 
 `0.1 + 0.2` は、`0.3` と等しくなりません(`0.30000000000000004`)。そのため、`double` の値を `==` で比べるのは避けます。
 例では、差が `-0.000000001` と `0.000000001` の間に収まるかを調べます。
