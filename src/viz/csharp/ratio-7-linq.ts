@@ -135,4 +135,14 @@ export const linqDiagrams = {
     ],
     edges: [['initial', 'waiting'], ['waiting', 'change'], ['change', 'test'], ['test', 'out']],
   },
+  zipPairs: {
+    summary: "演習 2 では、ids の 1・2・3 と names の春・夏・秋が同じ位置どうしで組になり、3 行を表示したあと、同じ組から作った辞書でキー 3 を引くと秋が返ります。",
+    rows: [
+      [{ id: "ids", label: "ids", detail: "1　2　3" }, { id: "names", label: "names", detail: "春　夏　秋" }],
+      [{ id: "p1", label: "1 番目の組", detail: "1 と 春" }, { id: "p2", label: "2 番目の組", detail: "2 と 夏" }, { id: "p3", label: "3 番目の組", detail: "3 と 秋" }],
+      [{ id: "lines", label: "組ごとに 1 行", detail: "1=春\n2=夏\n3=秋", tone: "success" }],
+      [{ id: "lookup", label: "同じ組で作った辞書のキー 3", detail: "秋", tone: "success" }],
+    ],
+    edges: [["ids", "p1"], ["ids", "p2"], ["ids", "p3"], ["names", "p1"], ["names", "p2"], ["names", "p3"], ["p1", "lines"], ["p2", "lines"], ["p3", "lines"], ["lines", "lookup"]],
+  },
 } satisfies Record<string, ConceptDiagram>;
