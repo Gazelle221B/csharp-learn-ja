@@ -1,0 +1,158 @@
+---
+title: 形が育って消えるまでを作る
+description: 形が育ち、しばらく動き、ゆっくり縮んで消えるようにします。更新中の回収を後へ回し、縮み途中の形も保存します。
+tldr:
+  - '🎯 形が育ち、縮んで消えるまでを作れる!'
+  - '💡 育つ時間・動く時間・縮む時間を決める'
+  - '⚠️ 形を動かす途中の回収は後へ回す'
+sidebar:
+  order: 13
+module:
+  minutes: 85
+  level: 中級
+  objectives:
+    - 大きさを変えて形をなめらかに出し入れできる
+    - 育つ・成長後・縮むの三つの時期を設定できる
+    - 一覧をたどり終えてから回収や並べ替えができる
+    - 縮み途中を記録し、読み込み後に残り時間を進められる
+  prerequisites:
+    - 形のまわりを回る衛星を作る
+references:
+  - title: "Catlike Coding(原文): Lifecycle"
+    url: https://catlikecoding.com/unity/tutorials/object-management/lifecycle/
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary } from '../../../../components';
+import GrowingShapeBehaviorCode from '../../../../../unity/Assets/ObjectManagement/11-lifecycle/Scripts/GrowingShapeBehavior.cs?raw';
+import DyingShapeBehaviorCode from '../../../../../unity/Assets/ObjectManagement/11-lifecycle/Scripts/DyingShapeBehavior.cs?raw';
+import LifecycleShapeBehaviorCode from '../../../../../unity/Assets/ObjectManagement/11-lifecycle/Scripts/LifecycleShapeBehavior.cs?raw';
+import ShapeBehaviorTypeCode from '../../../../../unity/Assets/ObjectManagement/11-lifecycle/Scripts/ShapeBehaviorType.cs?raw';
+import ShapeCode from '../../../../../unity/Assets/ObjectManagement/11-lifecycle/Scripts/Shape.cs?raw';
+import SpawnZoneCode from '../../../../../unity/Assets/ObjectManagement/11-lifecycle/Scripts/SpawnZone.cs?raw';
+import GameCode from '../../../../../unity/Assets/ObjectManagement/11-lifecycle/Scripts/Game.cs?raw';
+
+:::note[出典とライセンス]
+このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Lifecycle](https://catlikecoding.com/unity/tutorials/object-management/lifecycle/)」を日本語に翻案し、Unity 6 向けに更新したものです。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。Unity 6 の設定手順、画面写真、確認問題、縮み途中を戻す処理を加えています。このページも CC BY-NC-SA 4.0 で提供します。
+:::
+
+作った形が急に現れたり消えたりすると、どこから来てどこへ行ったか見失いやすくなります。今回は、小さく生まれて育ち、しばらく動いたあと、縮んで消えるようにします。どの形が消えかけているか、ゲーム側でも覚えておきます。
+
+## 形を 0 から元の大きさへ戻す
+
+`GrowingShapeBehavior` は、形が本来なるはずの大きさを覚えてから、最初の大きさを 0 にします。形が生まれてからの秒数を成長にかける秒数で割ると、0 から 1 まで進みます。1 に届いたら元の大きさを設定し、成長の振る舞いを取り外します。
+
+ずっと同じ速さで大きくすると、最後に急に止まって見えます。前に学んだ **SmoothStep** と同じ曲線で、倍率を `3s² − 2s³` にします。たとえば進み具合 `s` が 0.25 なら倍率は約 0.16、0.5 なら 0.5 です。始めと終わりはゆっくり、途中は速く変わります。
+
+前回のレベルを複製して、この回の部品へ差し替えます。まずゾーンの **Lifecycle** で育つ時間を 2 秒に固定し、成長後の時間と縮む時間を 0 にします。**C** またはゲームパッドの下ボタンで形を少しずつ出し、大きさが異なる形を見比べます。
+
+![出たばかりの小さな形と、本来の大きさへ近づいた形が同じ場面に並んでいます。](../../../../assets/unity/object-management/11-lifecycle/growing-shapes.png)
+
+## 形が縮みきったら工場へ返す
+
+`DyingShapeBehavior` は、縮み始めた時の大きさと年齢を覚えます。今の年齢からその年齢を引けば、縮み始めてから何秒たったかが分かります。成長と同じ曲線を逆向きにたどって、縮む時間が終わったら回収を頼みます。
+
+試すときは成長と成長後の時間を 0 にし、縮む時間を 2 秒にします。出した形がすぐに縮み始め、2 秒ほどで消えることを見ます。その後も生成を続け、消えきった形が回収されることを確かめます。
+
+![同じ形が時間を追って小さくなり、工場へ返される直前にほとんど見えなくなっています。](../../../../assets/unity/object-management/11-lifecycle/dying-shapes.png)
+
+### 回収の頼みごとは、全員の更新が終わってから片付ける
+
+形の一覧を先頭から更新している途中で一つ消すと、末尾の形がその穴へ移ります。ループは次の番号へ進むので、穴へ移った形はその回の更新を受けられません。出席を取っている途中で席を詰めると、まだ名前を呼んでいない人が済んだ席へ移るのと同じです。
+
+更新中の `Kill` は、形を消す代わりに `ShapeInstance` を「あとで返す一覧」に足します。更新後に貸出番号を再確認し、`KillImmediately` で返します。同じ形が二回並んでも、一回目の回収で番号が変わるため、二回目は無効です。縮み始めた形を並べ替える頼みごとも、同じように後へ回します。
+
+**問い**　3 個の形を前から更新し、最初の形が消えることになりました。すぐに末尾を先頭へ移した場合と、更新後に移した場合で、末尾の形が受ける更新の回数を比べてください。
+
+## 成長後の時間を足して一生にする
+
+`LifecycleShapeBehavior` は、育つ・成長後・縮むという三つの時期をつなぎます。育つ時間があれば、最初に成長の振る舞いを足します。育つ時間と成長後の時間を足した年齢に届くと、縮む振る舞いを足します。縮む時間が 0 なら、回収を頼みます。
+
+たとえば 1 秒育ち、3 秒動き、1 秒かけて縮む設定なら、年齢 4 秒で縮み始めます。更新が固定刻みなので、調べた時点で 4 秒をわずかに過ぎることもあります。その分を縮む残り時間から引くと、設定した終わりの時刻に近づきます。
+
+**Lifecycle** で育つ時間、成長後の時間、縮む時間を入れます。親と衛星で同じ時間を使う場合は **Uniform Lifecycles** をオンにします。オフにして範囲に幅を付けると別々の時間を選び、先に親が消えたときは前回と同じように衛星が離れます。
+
+![生成ゾーンの Lifecycle に、育つ時間・成長後の時間・縮む時間を決める三つの範囲があります。](../../../../assets/unity/object-management/11-lifecycle/lifecycle-config.png)
+
+衛星を作るのは、親を 0 の大きさにする前です。先に親を縮めてしまうと、親の大きさを元に衛星の大きさを決めるとき、衛星も 0 になってしまいます。
+
+## 縮み始めた形を一覧の先頭へ集める
+
+手動の回収や個数制限でも、`Game` の **Destruction Duration** が正なら形を縮めてから返します。回収する候補から縮み途中の形を外すため、一つの一覧を二つに区切ります。先頭に縮んでいる形が並び、その後ろに残りの形が並びます。
+
+縮み始めた形は境目の形と交換します。たとえば `[縮むA, 縮むB, 元気C, 元気D]` で A を回収するなら、B を A の穴へ、末尾の D を B の穴へ移します。すると `[縮むB, 元気D, 元気C]` になります。移した形では、保存に使う番号も更新します。
+
+個数の上限を調べるときは、全体から縮んでいる数を引きます。**Destruction Duration** を 1、**Population Limit** を 4 にして形を出し続けると、画面には一時的に 5 個以上見えても、縮み始めていない形は上限に収まります。`IsMarkedAsDying` で縮む予定があるか分かるので、同じ形に縮む振る舞いを重ねずに済みます。
+
+## 縮む途中の状態を保存する
+
+振る舞いの一覧に、成長・縮む・一生を管理する三つの種類を末尾から足します。保存形式は 6 版のままです。成長は元の大きさと時間、縮む振る舞いは元の大きさと始まった年齢と時間を記録します。一生をつなぐ振る舞いは、成長後の時間、縮む予定の年齢、縮む時間を記録します。
+
+読み込み時は、まず形をファイルの順に並べ、衛星の親の番号を形に結び直します。その後で、縮む振る舞いがある形を先頭へ移します。先に並べ替えると、保存した番号が別の形を指してしまいます。**S** またはゲームパッドの上ボタンで縮み途中を保存し、**L** または左ボタンで戻して、続きから縮みきることを確かめます。
+
+:::note[Unity 6 での変更]
+各回の入力クラスで Input System のキーとボタンを読み、URP の共通材質と部品ごとの色設定を引き継ぎます。レベルは Build Profiles の Scene List と `LoadSceneAsync` を使います。この翻案では、読み込んだ形の振る舞いから縮み中の区切りを作り直します。先に親の番号を結び直すので、一覧の順が変わっても衛星の親は変わりません。
+:::
+
+## 完成版コード
+
+`Assets/ObjectManagement/11-lifecycle/Scripts` がこの回の完成版です。衛星とその参照を戻す処理もこの回のフォルダーに入っています。以下は、一生の設定と回収を加える中心のファイルです。
+
+<Code code={GrowingShapeBehaviorCode} lang="csharp" title="Assets/ObjectManagement/11-lifecycle/Scripts/GrowingShapeBehavior.cs" />
+
+<Code code={DyingShapeBehaviorCode} lang="csharp" title="Assets/ObjectManagement/11-lifecycle/Scripts/DyingShapeBehavior.cs" />
+
+<Code code={LifecycleShapeBehaviorCode} lang="csharp" title="Assets/ObjectManagement/11-lifecycle/Scripts/LifecycleShapeBehavior.cs" />
+
+<Code code={ShapeBehaviorTypeCode} lang="csharp" title="Assets/ObjectManagement/11-lifecycle/Scripts/ShapeBehaviorType.cs" />
+
+<Code code={ShapeCode} lang="csharp" title="Assets/ObjectManagement/11-lifecycle/Scripts/Shape.cs" />
+
+<Code code={SpawnZoneCode} lang="csharp" title="Assets/ObjectManagement/11-lifecycle/Scripts/SpawnZone.cs" />
+
+<Code code={GameCode} lang="csharp" title="Assets/ObjectManagement/11-lifecycle/Scripts/Game.cs" />
+
+## 確認してみよう（課題）
+
+### 課題 1　親と衛星が別々に消えるようにする
+
+衛星を付けた形を作り、**Uniform Lifecycles** をオフにします。成長後の時間の範囲を広げ、親が先に消えたときの衛星を観察してください。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+親と衛星に別々の秒数が選ばれるため、親が先に返されることがあります。親とのつながりが無効になると、衛星は直前の速度で進みます。
+
+</details>
+
+### 課題 2　遅い回収で上限を確かめる
+
+上限を 3、手動回収で縮む時間を 2 秒にして形を出し続けます。縮んでいる形がもう一度回収対象になるか確かめます。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+縮み始めた形は一覧の先頭側へ移ります。回収候補は後ろ側だけなので、同じ形の縮みが最初からやり直されることはありません。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-object-management-11-quiz" questions={[
+  { q: "成長の曲線で大きさが一番速く変わるのはいつですか。", choices: ["生まれた直後", "成長の途中", "成長が終わったあと"], answer: 1, explain: "SmoothStep は始めと終わりでゆっくり変わり、その間が一番速く進みます。" },
+  { q: "更新中に回収を頼まれたら、何をしますか。", choices: ["後で返す一覧へ貸出番号付きで入れる", "その場で末尾の形を穴へ移す", "頼まれた形を先頭へ移してもう一度更新する"], answer: 0, explain: "一覧の更新を終えてから返せば、末尾から移ってきた形の更新を飛ばさずに済みます。" },
+  { q: "育つ時間が 2 秒、成長後が 4 秒なら、何歳で縮み始めますか。", choices: ["2 秒", "4 秒", "6 秒"], answer: 2, explain: "生まれてから育つ期間と、育ったあとにそのままでいる期間を足します。" },
+  { q: "上限が 3 で、縮み中が 2 個、ほかが 3 個あるとき、上限でさらに回収を始めますか。", choices: ["始める。全体が 5 個あるため", "始めない。上限に数える形は 3 個のため", "縮み中の 2 個だけを再び回収にかける"], answer: 1, explain: "すでに縮み始めた形はやがて消えるので、個数制限が数えるのは残りの 3 個です。" }
+]} />
+
+## まとめ
+
+<Summary>
+
+- 形が育つときと縮むときに、始めと終わりがゆっくりな曲線を使います。
+- 形を更新している途中の回収や並べ替えは、全員の更新後に行います。
+- 縮む形を一覧の先頭にそろえ、それ以外の形だけに上限を使います。
+- 保存の読み込みでは、衛星の親を結び直してから縮む形を並べ替えます。
+
+</Summary>
+
+次は [自動で形が出入りするレベルを作る](../12-more-complex-levels/) で、形を出す場所と回収する場所を組み合わせます。

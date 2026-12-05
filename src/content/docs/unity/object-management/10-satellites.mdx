@@ -1,0 +1,182 @@
+---
+title: 形のまわりを回る衛星を作る
+description: 中心になる形と、そのまわりを回る衛星をまとめて作ります。形の関係を保存し、取り置きから出し直した形を誤って追わない仕組みを作ります。
+tldr:
+  - '🎯 動く形のまわりを回る衛星を作れる!'
+  - '💡 親の位置に、円を描くずれを足す'
+  - '⚠️ 保存した親は、すべての形を戻してから探す'
+sidebar:
+  order: 12
+module:
+  minutes: 90
+  level: 中級
+  objectives:
+    - 一度の生成で形と複数の衛星を登録できる
+    - 動く形の位置を中心として、別の形を公転させられる
+    - 使い回しで世代が変わった形から衛星を切り離せる
+    - 保存した順番の番号から、読み込み後に親子関係を戻せる
+  prerequisites:
+    - 形の振る舞いを組み合わせる
+references:
+  - title: "Catlike Coding(原文): Satellites"
+    url: https://catlikecoding.com/unity/tutorials/object-management/satellites/
+  - title: "Unity: Vector3.Cross"
+    url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/Vector3.Cross.html
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary } from '../../../../components';
+import IntRangeCode from '../../../../../unity/Assets/ObjectManagement/10-satellites/Scripts/IntRange.cs?raw';
+import ShapeInstanceCode from '../../../../../unity/Assets/ObjectManagement/10-satellites/Scripts/ShapeInstance.cs?raw';
+import SatelliteShapeBehaviorCode from '../../../../../unity/Assets/ObjectManagement/10-satellites/Scripts/SatelliteShapeBehavior.cs?raw';
+import ShapeBehaviorCode from '../../../../../unity/Assets/ObjectManagement/10-satellites/Scripts/ShapeBehavior.cs?raw';
+import ShapeBehaviorTypeCode from '../../../../../unity/Assets/ObjectManagement/10-satellites/Scripts/ShapeBehaviorType.cs?raw';
+import ShapeCode from '../../../../../unity/Assets/ObjectManagement/10-satellites/Scripts/Shape.cs?raw';
+import ShapeFactoryCode from '../../../../../unity/Assets/ObjectManagement/10-satellites/Scripts/ShapeFactory.cs?raw';
+import SpawnZoneCode from '../../../../../unity/Assets/ObjectManagement/10-satellites/Scripts/SpawnZone.cs?raw';
+import CompositeSpawnZoneCode from '../../../../../unity/Assets/ObjectManagement/10-satellites/Scripts/CompositeSpawnZone.cs?raw';
+import GameLevelCode from '../../../../../unity/Assets/ObjectManagement/10-satellites/Scripts/GameLevel.cs?raw';
+import GameCode from '../../../../../unity/Assets/ObjectManagement/10-satellites/Scripts/Game.cs?raw';
+
+:::note[出典とライセンス]
+このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Satellites](https://catlikecoding.com/unity/tutorials/object-management/satellites/)」を日本語に翻案し、Unity 6 向けに更新したものです。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。Unity 6 の設定手順、画面写真、確認問題、保存した参照先の検査を加えています。このページも CC BY-NC-SA 4.0 で提供します。
+:::
+
+衛星は、別の形のまわりを回る小さな形です。大きい形が移動しても、一緒についていきます。中心になる形を本文では「親」と呼びます。Unity の Hierarchy で親子にする操作は要らず、衛星の振る舞いが親の位置を読みます。
+
+## 一度の生成で親と衛星を登録する
+
+前回は、一回の生成で一つの形を返していました。今回は、親一つに衛星が 0 個のことも、3 個のこともあります。そこで `SpawnShapes` は、作った形を呼び出し元へ返さず、工場が借り出すたびに `Game` の一覧へ登録します。保存から戻すときも、工場から借りる時点で一回だけ登録します。
+
+親も衛星も、形と材質はゾーンに登録した工場から選びます。衛星の大きさは、親の大きさに **Relative Scale** の値を掛けて決めます。親が 2、倍率が 0.25 なら衛星は 0.5 です。
+
+前回のレベルを複製し、この回の部品へ差し替えます。まずゾーンの **Satellite → Amount** を 1〜1、**Relative Scale** を 0.3〜0.3 にします。**Orbit Radius** に親からの距離、**Orbit Frequency** に 1 秒あたりに回る回数を入れます。動きを追いやすい値は、距離 1.5、回数 0.5 です。
+
+**Amount** は整数の範囲 `IntRange` です。整数版の `Random.Range` は右端を含まないため、0〜3 個を選ぶには上限に 1 を足して渡します。最初に 1〜1 で一組だけ出し、次に 0〜3 に変えて親ごとに個数が違うことを確かめます。
+
+![生成ゾーンの Satellite に、衛星の数、親に対する大きさ、回る半径と速さの最小値と最大値が表示されています。](../../../../assets/unity/object-management/10-satellites/satellite-config.png)
+
+## 親を中心に円を描く
+
+`SatelliteShapeBehavior` が衛星の位置を決めます。円が載る面で直角に交わる二つの矢印を用意します。一つ目を `Cos`、二つ目を `Sin` で伸び縮みさせて足します。二つとも長さが同じなら、時計の針の先のように、中心からの距離を保ったまま回れます。
+
+```csharp
+float angle = 2f * Mathf.PI * frequency * age;
+Vector3 position = focusPosition
+    + cosineOffset * Mathf.Cos(angle)
+    + sineOffset * Mathf.Sin(angle);
+```
+
+まず床に平らな円を想像します。右へ向く矢印と奥へ向く矢印で始めると、4 分の 1 周後には右へ行く分が 0、奥へ行く分が最大になります。そこへ親の現在位置を足すと、親が動いてもその場所を中心に回れます。
+
+完成版では円を斜めにもします。ランダムな向きを回転軸にし、軸と別の矢印を `Vector3.Cross` に渡します。この外積（cross product）は、渡した二つの矢印の両方に直角な矢印を返します。二つがほぼ平行だと長さがほぼ 0 になるので、使える矢印が出るまで引き直します。次に、一つ目の矢印と軸でもう一度外積を取り、円の面にある二本目を求めます。
+
+衛星の同じ面を親へ向けるには、回り込む速さと同じ速さで衛星自体も回します。回転を取り付けるときは `InverseTransformDirection` で、世界の軸を衛星自身から見た向きへ直します。**C** またはゲームパッドの下ボタンで数組出し、親ごとに違う傾きの円を通る様子を見ます。
+
+![大小の形が複数組あり、小さい形が親ごとに異なる傾きで周囲を回っています。](../../../../assets/unity/object-management/10-satellites/orbiting-shapes.png)
+
+## 借り直された親から離れる
+
+プールに戻した形も Unity 上では残ります。そのため、衛星が形そのものだけを覚えると、その形が別の場所で再登場したときに飛び移ります。図書館で同じ本を借り直しても、貸出票は別になると考えてください。
+
+`ShapeInstance` は形と、その時の貸出番号にあたる `InstanceId` を組にして覚えます。形を返すたびに番号が進みます。`IsValid` で手元の番号と形の今の番号を比べ、違えば親を追うのをやめます。
+
+親がいなくなった直前の位置と、その一つ前の位置との差を固定刻みの秒数で割ると、離れた瞬間の速度になります。それを移動の振る舞いへ渡し、衛星の振る舞いは `false` を返して一覧から外れます。衛星は最後に進んでいた方向へ飛び続けます。生成直後に親が消えても飛び出さないように、初期位置と一つ前の位置は同じ値で始めます。
+
+**問い**　親だけが回収され、同じ形が別の場所で借り直されたとします。衛星は新しい親を探すでしょうか。番号の比較と、振る舞いが `false` を返すところをたどってください。
+
+## 全部読み終えてから親を探す
+
+ファイルに Unity の形そのものは書けません。代わりに、保存する一覧の添字を `SaveIndex` として使います。たとえば親が 4 番なら、衛星は 4 を書きます。形を削除して末尾の形が穴へ移ったときは、その形の `SaveIndex` も直します。すでに無効になった親には −1 を書きます。
+
+読み込みでは、衛星が一覧の 1 番、親が 4 番に並ぶこともあります。1 番を読んだ時点では 4 番がまだないため、そこで親を探すと失敗します。次の二段階で戻します。
+
+1. 工場からすべての形を借りて保存順に登録し、各形の位置と振る舞いを読みます。衛星は、親の番号だけを一時的に覚えます。
+2. 全員がそろってから `ResolveShapeInstances` を呼びます。衛星は番号の位置にいる形を探し、その形の現在の `InstanceId` と組にして覚え直します。
+
+たとえば 4 番に実在する形があれば、1 番から 4 番へのつながりが復元されます。−1 は「親なし」です。それより小さい値、一覧の外の値、自分自身を指す値は壊れた保存として断ります。保存形式は 6 版のままです。振る舞いの一覧が種類番号を持つため、末尾に衛星の番号 3 を追加できます。
+
+衛星が回っている途中を **S** またはゲームパッドの上ボタンで保存します。数組出すか回収して並びを変えたあと、**L** または左ボタンで読み直します。保存していた形が戻り、それぞれ元の親を中心に回る様子を確かめます。
+
+![保存から戻した親と衛星が並び、衛星が保存前と同じ親を中心に回り続けています。](../../../../assets/unity/object-management/10-satellites/restored-orbits.png)
+
+## レベルで形の数に上限を付ける
+
+生成一回に出る形の数が変わるため、生成と回収の速さをそろえても、形の数は一定になりません。レベルの `PopulationLimit` は、Inspector の **Population Limit** で設定します。正の上限を超えたら、上限へ戻るまで形を選んで回収します。0 以下なら上限はありません。
+
+上限を 8 にして、衛星が 3 個ずつ出る設定で三組出します。更新が進むと形は 8 個までに収まります。先に親が回収された衛星は、その時の速度で離れることも確かめます。
+
+:::note[Unity 6 での変更]
+この回専用の入力クラスで、Input System のキーボードとゲームパッド操作を引き継ぎます。描画は URP の共通材質と部品ごとの色指定を使い、工場のプール用シーンは `GetEntityId()` で区別します。複数シーンは Build Profiles に登録し、`LoadSceneAsync` を待ちます。保存した親の番号は、全員がそろってから範囲と参照先を調べ、誤った番号なら `InvalidDataException` で断ります。
+:::
+
+## 完成版コード
+
+`Assets/ObjectManagement/10-satellites` がこの回の完成版です。移動、回転、往復用の振る舞いも同じ回の `Scripts` にあります。以下は、衛星とその設定を加える中心のファイルです。
+
+<Code code={IntRangeCode} lang="csharp" title="Assets/ObjectManagement/10-satellites/Scripts/IntRange.cs" />
+
+<Code code={ShapeInstanceCode} lang="csharp" title="Assets/ObjectManagement/10-satellites/Scripts/ShapeInstance.cs" />
+
+<Code code={SatelliteShapeBehaviorCode} lang="csharp" title="Assets/ObjectManagement/10-satellites/Scripts/SatelliteShapeBehavior.cs" />
+
+<Code code={ShapeBehaviorCode} lang="csharp" title="Assets/ObjectManagement/10-satellites/Scripts/ShapeBehavior.cs" />
+
+<Code code={ShapeBehaviorTypeCode} lang="csharp" title="Assets/ObjectManagement/10-satellites/Scripts/ShapeBehaviorType.cs" />
+
+<Code code={ShapeCode} lang="csharp" title="Assets/ObjectManagement/10-satellites/Scripts/Shape.cs" />
+
+<Code code={ShapeFactoryCode} lang="csharp" title="Assets/ObjectManagement/10-satellites/Scripts/ShapeFactory.cs" />
+
+<Code code={SpawnZoneCode} lang="csharp" title="Assets/ObjectManagement/10-satellites/Scripts/SpawnZone.cs" />
+
+<Code code={CompositeSpawnZoneCode} lang="csharp" title="Assets/ObjectManagement/10-satellites/Scripts/CompositeSpawnZone.cs" />
+
+<Code code={GameLevelCode} lang="csharp" title="Assets/ObjectManagement/10-satellites/Scripts/GameLevel.cs" />
+
+<Code code={GameCode} lang="csharp" title="Assets/ObjectManagement/10-satellites/Scripts/Game.cs" />
+
+## 確認してみよう（課題）
+
+### 課題 1　親を動かしても距離を保つ
+
+親の移動を速くし、衛星の半径と周波数を固定します。親が動いている間も、小さな形が同じくらいの距離を保つか見ます。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+円を描く二本の矢印の長さは変わりません。毎回、親の現在位置を円の中心にしているので、親が進んでも円ごと動きます。
+
+</details>
+
+### 課題 2　親が後ろに並ぶ保存を読んでみる
+
+複数組を出し、回収してから保存します。後ろの形が空いた位置へ移るので、衛星が親より前に並ぶことがあります。保存を読み込み、元の組み合わせで回れるか確かめます。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+読んだその場では番号だけを保ちます。最後に一覧を見て親を探すので、衛星が一覧の先にいても同じ組を戻せます。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-object-management-10-quiz" questions={[
+  { q: "衛星が円を描く位置の計算には、何を足しますか。", choices: ["親の現在位置", "親の工場番号", "親の材質番号"], answer: 0, explain: "円を描く分は親からのずれです。親の現在位置にそのずれを足すと、親が進んだ分も反映されます。" },
+  { q: "親がプールから別の形として借り直されたことは、何で分かりますか。", choices: ["名前が変わる", "InstanceId が一致しなくなる", "材質が必ず変わる"], answer: 1, explain: "同じ形を使い回すので名前や材質では見分けられません。返却のたびに進む番号を比べます。" },
+  { q: "ファイルの親番号から形を探すのはいつですか。", choices: ["衛星を読み始めた直後", "次のレベルに進んだあと", "保存されたすべての形を一覧に登録したあと"], answer: 2, explain: "衛星より後ろの番号に親がいることがあります。全員がそろえば、どの番号でも探せます。" },
+  { q: "親が消えた衛星は、どの速さで離れますか。", choices: ["直前の位置の差を固定刻みの秒数で割った速さ", "形を出したときの大きさ", "親の回転速度"], answer: 0, explain: "直前の位置の差には、円を回った分と親が進んだ分が含まれます。秒数で割るとその時の速度になります。" }
+]} />
+
+## まとめ
+
+<Summary>
+
+- 親も衛星も、工場から形を借りるときに一覧へ登録します。
+- 親の現在位置へ円を描くずれを足すと、一緒に移動できます。
+- 貸出番号が変わった親を追わず、衛星は直前の速度で離れます。
+- 保存した一覧が全部そろってから番号で親を探します。
+
+</Summary>
+
+次は [形が育って消えるまでを作る](../11-lifecycle/) で、形が現れてから返却されるまでを三つの時期に分けます。

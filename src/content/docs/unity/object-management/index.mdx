@@ -1,6 +1,6 @@
 ---
 title: Object Management シリーズ（概要）
-description: Catlike Coding の Object Management 第1〜8回を日本語に翻案し、Unity 6 で物の生成・保存・使い回し・シーンの切り替え・生成ゾーン・状態保存・動きの設定・複数工場を学びます。
+description: Catlike Coding の Object Management 全12回を日本語に翻案し、Unity 6 で物の保存と使い回しから、衛星の動きや自動生成で形が出入りするレベルまでを作ります。
 tldr:
   - '🎯 作った物を保存し、あとで戻せる!'
   - '💡 物を作る仕事と保存する仕事を分ける'
@@ -16,19 +16,19 @@ references:
 ---
 
 :::note[出典とライセンス]
-このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Object Management](https://catlikecoding.com/unity/tutorials/object-management/)」をもとに、日本語で構成した概要です。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点は日本語への翻案、第1〜8回の案内、Unity 6 対応です。このページも CC BY-NC-SA 4.0 で提供します。
+このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Object Management](https://catlikecoding.com/unity/tutorials/object-management/)」をもとに、日本語で構成した概要です。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点は日本語への翻案、全12回の案内、Unity 6 対応です。このページも CC BY-NC-SA 4.0 で提供します。
 :::
 
 Object Management は、遊んでいる間に作った物を管理するシリーズです。机に並べた積み木を写真に残すように、物の位置や形をファイルへ記録します。ゲームを終了しても、その記録から同じ並びへ戻せます。
 
-形と色を増やしたあと、使い終えた物を取り置きして、もう一度使います。続いて、ゲーム全体で使う物とレベルごとに変わる物を別々のシーンへ分け、生成ゾーン、乱数やレベルの状態保存、形ごとの動きと色の設定、複合シェイプと複数の工場へと広げます。現在は原文の全12回のうち、第1〜8回を公開しています。
+形と色を増やしたあと、使い終えた物を取り置きして、もう一度使います。レベルを別々のシーンに分け、形を出す場所や色を設定します。後半では形の動きを組み合わせ、別の形のまわりを回る衛星や、育って縮む形を作ります。最後に、形が自動で現れ、決めた範囲で回収されるレベルを作ります。原文の全12回を公開しています。
 
 ## 進め方
 
 - 01 から順に進めます。前の回のシーンを別名で保存すると、作り替える前の状態をあとで確認できます。
 - 各回の終わりに、課題と知識チェックがあります。保存、読み込み、回収を実際に繰り返して確かめます。
 - [Unity の準備](../)と同じ URP のプロジェクトを使います。Unity 6000.6.10f1、URP 17.6、Input System 1.20 で確認します。
-- 完成版コードは、リポジトリの `unity/Assets/ObjectManagement/` にあります。各回の `Scripts` と、本文で指定した前の回のファイルを使います。
+- 完成版コードは、リポジトリの `unity/Assets/ObjectManagement/` にあります。第1〜8回は、各回の `Scripts` と本文で指定した前の回のファイルを使います。第9〜12回は、それぞれの回のフォルダーにコードをそろえています。
 - キーボードとゲームパッドの両方で操作できます。操作を追加する回で、その回専用の入力クラスに切り替えます。
 
 :::note[Unity 6 での変更]
@@ -47,6 +47,10 @@ Object Management は、遊んでいる間に作った物を管理するシリ�
 | [06 ゲームの状態をもっと保存する](./06-more-game-state/) | 回転する仕掛けと再現できる軌跡 | 乱数の続き、順番や回転角、速度とスライダーまで丸ごと保存して再現します。 |
 | [07 形ごとに動きと色を設定する](./07-configuring-shapes/) | 向きや色の異なる形の流れ | 一括更新で形を動かし、ゾーン別の設定と 1 行の Inspector 表示を作ります。 |
 | [08 複数の工場と複合シェイプ](./08-more-factories/) | 多色の複合シェイプと二つの工場 | 部品ごとの色と工場番号を保存し、複数の工場で安全に回収します。 |
+| [09 形の振る舞いを組み合わせる](./09-shape-behavior/) | 回転しながら進み、往復する形 | 形ごとに必要な動きを足し、年齢と動きの途中を保存します。 |
+| [10 形のまわりを回る衛星を作る](./10-satellites/) | 動く形とそのまわりの衛星 | 形を使い回しても古いつながりを追わず、読み込み後に元の親子を結び直します。 |
+| [11 形が育って消えるまでを作る](./11-lifecycle/) | 生まれ、育ち、縮む形 | 一覧をたどり終えてから回収し、縮み始めた形を区別します。 |
+| [12 自動で形が出入りするレベルを作る](./12-more-complex-levels/) | 自動生成と回収のゾーン | 場所やレイヤーで出入りを制御し、仕掛けを決めた順で動かします。 |
 
 ## 前提
 
