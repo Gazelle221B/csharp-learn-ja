@@ -30,7 +30,7 @@ export const bathhouseDiagrams = {
       [{ id: 'sum', label: '合計も60秒', detail: '0秒 ＋ 60秒' }],
       [{ id: 'sumOut', label: '3行目', detail: '合計: 1分0秒', tone: 'success' }],
     ],
-    edges: [['zero', 'zeroParts'], ['sixty', 'sixtyParts'], ['zeroParts', 'zeroOut'], ['sixtyParts', 'sixtyOut'], ['sum', 'sumOut']],
+    edges: [['zero', 'zeroParts'], ['sixty', 'sixtyParts'], ['zeroParts', 'zeroOut'], ['sixtyParts', 'sixtyOut'], ['zeroOut', 'sum'], ['sixtyOut', 'sum'], ['sum', 'sumOut']],
   },
 } satisfies Record<string, ConceptDiagram>;
 
