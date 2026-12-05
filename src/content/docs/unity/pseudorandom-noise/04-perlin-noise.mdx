@@ -1,0 +1,216 @@
+---
+title: パーリンノイズ
+description: マスの角に矢印を置き、各角から点を見た向きに応じて高さへの影響を変えます。
+tldr:
+  - "🎯 角の矢印から模様の高さを作れる!"
+  - "💡 矢印と角から点までの差を掛け合わせる"
+  - "⚠️ 角そのものでは点までの差が0になる"
+sidebar:
+  order: 8
+module:
+  minutes: 75
+  level: 中級
+  objectives:
+    - 角から点への差を使って高さを決められる
+    - 1D・2D・3D で矢印の作り方を変えられる
+    - 同じ設定で値ノイズとパーリンノイズを比べられる
+  prerequisites:
+    - 第3回 値ノイズ
+references:
+  - title: "Catlike Coding(原文): Perlin Noise"
+    url: https://catlikecoding.com/unity/tutorials/pseudorandom-noise/perlin-noise/
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { gradient2D, perlinCorners } from '../../../../viz/unity/noise-lesson-steps';
+import source0 from '../../../../../unity/Assets/PseudorandomNoise/04-perlin-noise/Scripts/Noise.Gradient.cs?raw';
+import source1 from '../../../../../unity/Assets/PseudorandomNoise/04-perlin-noise/Scripts/Noise.Lattice.cs?raw';
+import source2 from '../../../../../unity/Assets/PseudorandomNoise/04-perlin-noise/Scripts/Noise.cs?raw';
+import source3 from '../../../../../unity/Assets/PseudorandomNoise/04-perlin-noise/Scripts/NoiseVisualization.cs?raw';
+import source4 from '../../../../../unity/Assets/PseudorandomNoise/04-perlin-noise/Scripts/Visualization.cs?raw';
+import source5 from '../../../../../unity/Assets/PseudorandomNoise/04-perlin-noise/Scripts/HashVisualization.cs?raw';
+import source6 from '../../../../../unity/Assets/PseudorandomNoise/04-perlin-noise/Scripts/MathExtensions.cs?raw';
+import source7 from '../../../../../unity/Assets/PseudorandomNoise/04-perlin-noise/Scripts/Shapes.cs?raw';
+import source8 from '../../../../../unity/Assets/PseudorandomNoise/04-perlin-noise/Scripts/SmallXXHash.cs?raw';
+import source9 from '../../../../../unity/Assets/PseudorandomNoise/04-perlin-noise/Scripts/SpaceTRS.cs?raw';
+import source10 from '../../../../../unity/Assets/PseudorandomNoise/04-perlin-noise/Shaders/HashGPU.shader?raw';
+import source11 from '../../../../../unity/Assets/PseudorandomNoise/04-perlin-noise/Shaders/HashGPU.hlsl?raw';
+import source12 from '../../../../../unity/Assets/PseudorandomNoise/04-perlin-noise/Shaders/NoiseGPU.shader?raw';
+import source13 from '../../../../../unity/Assets/PseudorandomNoise/04-perlin-noise/Shaders/NoiseGPU.hlsl?raw';
+
+:::note[出典とライセンス]
+Jasper Flick の「Perlin Noise」をもとに、日本語への翻案、Unity 6 対応、図解と確認問題を加えました。このページも原文と同じ CC BY-NC-SA 4.0 で提供します。[Catlike Coding の原文](https://catlikecoding.com/unity/tutorials/pseudorandom-noise/perlin-noise/)・[本文の CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードの MIT-0](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+前回は、マス目の角につけた高さを、周りの点にも分けて使いました。今回は角を高さ0のままにして、角から坂を上る向きを決めます。坂の上る向きがまちまちだと、角と角の間でふくらみやくぼみができます。
+
+![二次元のパーリンノイズの平面。赤と灰色が入り交じり、四角い領域がそのまま残る箇所が少なくなります。](../../../../assets/unity/pseudorandom-noise/04-perlin-noise/perlin-noise.png)
+
+## 角の数を矢印に替える
+
+**勾配**（gradient）は、どちらに進むと値がどれだけ増えるかを示す矢印です。一本の道なら、右を向いた矢印で右へ進むと高さが増えます。同じ矢印のもとで左へ進むと高さが減ります。矢印が2倍なら、同じ一歩でも高さの差が2倍になります。
+
+X が0と1の間を考えます。見る点は X = 0.25 です。左の角からその点までは `+0.25`、右の角からは `-0.75` です。角にある矢印にこの差を掛けます。例えば左の矢印が `+1.5` なら、左の角から計算した数は `1.5 × 0.25 = 0.375` です。この数は矢印の仕組みを見るための例です。
+
+完成版で矢印の長さを決めるのは、ハッシュの下8ビットを0〜1に直し、1を足した数です。矢印の向きは右から9番目のビットで決めます。0なら右、1なら左です。`select` は各点の条件を見て、偽の場合の値と真の場合の値から一つを選びます。
+
+角そのものを調べると、角から点までの差は0なので、矢印がどちらを向いていても高さは0です。角の間の高さは、左右の角から計算した数を第3回と同じ五次式の重みでつなぎます。
+
+![X だけ読むパーリンノイズの平面を斜めから見た画面。帯の隆起とくぼみが交互に見えます。](../../../../assets/unity/pseudorandom-noise/04-perlin-noise/one-dimensional.png)
+
+## 四隅の矢印と点までの差を比べる
+
+平面では矢印に X と Z の二つの成分があります。角から点までの差にも二つの成分があります。[球が接地する角度を調べた回](/unity/movement/02-physics/)の **内積**（dot product）を使います。横どうし、縦どうしを掛けて足します。例えば両方が右向きなら正、片方が真上なら0です。
+
+`Noise.Perlin` は下8ビットから `gx` を −1〜1 の数にします。`gz = 0.5 - abs(gx)` とすると、中心が高い二本の辺ができます。そこから `gx -= floor(gx + 0.5)` で左右の外側を内へ移すと、矢印の先がひし形の辺に並びます。色を読み出す空間の X と Z を使うので、C# の二次元用メソッドで二つ目の引数が `y` でも、ここに渡すのは Z の差です。
+
+<Viz id="noise-space" props={{ kind: 'diamond' }} caption="角 (1, 0) の下8ビットから、ひし形の右下に向く矢印を作ります。" />
+
+<Viz id="noise-space" props={{ kind: 'gradient' }} caption="角 (0, 0) の矢印と、点 (0.25, 0.50) までの差は、同じ角から伸びます。" />
+
+<ConceptDiagram diagram={gradient2D} />
+
+別の三隅でも、同じ点への差をそれぞれの角から求めます。Z に沿って左右の辺をつなぎ、X に沿って結果をつなぎます。下の図の −1 を下回る値は、混ぜる前の一つの角の寄与です。この例ではほかの角も混ざり、最終結果は約 −0.08136 です。
+
+<ConceptDiagram diagram={perlinCorners} />
+
+## すべての方向の強さをそろえる
+
+矢印が軸に沿う場合の長さを1にするため、二次元の内積を2倍します。それだけだと模様の高さはおよそ −0.53528〜0.53528 です。原文では、二次元で最も高くなる角の向きを調べ、五次式でつないだときの最大値を約0.53528と求めています。その数で割り、おおよそ −1〜1 に広げます。これが式の `2 / 0.53528` です。矢印そのものを毎回長さ1にそろえる処理は要りません。
+
+## 八面体の辺と面で向きを作る
+
+三次元では、ハッシュの下と上の二つのバイトから X と Y の成分を −1〜1 にします。Z は `1 - abs(gx) - abs(gy)` です。`Z` が負になるところを、[第2回で八面体を閉じたとき](/unity/pseudorandom-noise/02-hashing-space/)と同じ要領で内へ折ります。こうすると矢印の先が八面体の表面に来ます。
+
+最後は `gx * x + gy * y + gz * z` で三方向の内積を求めます。原文が求めた最大値は約0.56290なので、その数で割ります。八隅から読み取った数は、前回と同じ Z、Y、X の順に混ぜます。球や輪も、けずるように内へ移すことと、ふくらませるように外へ移すことの両方ができます。
+
+![三次元のパーリンノイズを球に表示した画面。赤いくぼみと灰色のふくらみが、球の表面を回ってつながります。](../../../../assets/unity/pseudorandom-noise/04-perlin-noise/sphere.png)
+
+![三次元のパーリンノイズを輪に表示した画面。外周と穴の内側の両方に、曲がった高低の筋が見えます。](../../../../assets/unity/pseudorandom-noise/04-perlin-noise/torus.png)
+
+## 同じ格子で二つの種類を見比べる
+
+`IGradient` は、角からどんな数を返すかの約束です。`Noise.Value` は角のハッシュから高さを返します。`Noise.Perlin` は、角のハッシュと、角から点までの差から高さを返します。どちらを渡しても、格子をたどる順や曲線の重みは同じです。[インターフェイス](/oop/07-interfaces/)・[ジェネリック](/oop/08-generics/)
+
+1. 新しいシーンで、今回の `NoiseVisualization` を空の GameObject に付けます。
+2. Cube のメッシュと、Shader が `PseudorandomNoise/Perlin Noise` の Material を入れます。Enable GPU Instancing を有効にします。
+3. 同じ Plane、Seed 0、Domain Scale (8, 8, 8)、Dimensions 2 で Noise Type の Value と Perlin を切り替えます。色を比べる間は Displacement を0にします。
+4. Displacement を 0.2 に上げ、斜めから見ます。箱が動く方向と、色の違いを対応させます。負の値は赤、正の値は灰色で表します。
+
+:::note[Unity 6 での変更]
+行の先頭が丸め誤差で一つ前の行に入らないよう、`floor` に足す補正を原文の 0.00001 から 0.0001 に調整します。
+
+前回と同じ [Basics の GPU 描画](/unity/basics/05-compute-shaders/)の URP シェーダーと HLSL を回のフォルダーに置きます。`RenderMeshPrimitives` で箱を描き、描画範囲とバッファーを `RenderParams` に渡します。Inspector の変更は次の Update で反映します。Unity 6000.6 同梱の Job System と Burst 2.0.0、Collections 6.6.0、Mathematics 1.4.0 を使います。矢印を作る式、内積の倍率、五次式、つなぐ順番は原文どおりです。
+:::
+
+## 完成版コード
+
+<details>
+<summary>Noise.Gradient.cs</summary>
+<Code code={source0} lang="csharp" title="Scripts/Noise.Gradient.cs" />
+</details>
+
+<details>
+<summary>Noise.Lattice.cs</summary>
+<Code code={source1} lang="csharp" title="Scripts/Noise.Lattice.cs" />
+</details>
+
+<details>
+<summary>Noise.cs</summary>
+<Code code={source2} lang="csharp" title="Scripts/Noise.cs" />
+</details>
+
+<details>
+<summary>NoiseVisualization.cs</summary>
+<Code code={source3} lang="csharp" title="Scripts/NoiseVisualization.cs" />
+</details>
+
+<details>
+<summary>Visualization.cs</summary>
+<Code code={source4} lang="csharp" title="Scripts/Visualization.cs" />
+</details>
+
+<details>
+<summary>HashVisualization.cs</summary>
+<Code code={source5} lang="csharp" title="Scripts/HashVisualization.cs" />
+</details>
+
+<details>
+<summary>MathExtensions.cs</summary>
+<Code code={source6} lang="csharp" title="Scripts/MathExtensions.cs" />
+</details>
+
+<details>
+<summary>Shapes.cs</summary>
+<Code code={source7} lang="csharp" title="Scripts/Shapes.cs" />
+</details>
+
+<details>
+<summary>SmallXXHash.cs</summary>
+<Code code={source8} lang="csharp" title="Scripts/SmallXXHash.cs" />
+</details>
+
+<details>
+<summary>SpaceTRS.cs</summary>
+<Code code={source9} lang="csharp" title="Scripts/SpaceTRS.cs" />
+</details>
+
+<details>
+<summary>HashGPU.shader</summary>
+<Code code={source10} lang="hlsl" title="Shaders/HashGPU.shader" />
+</details>
+
+<details>
+<summary>HashGPU.hlsl</summary>
+<Code code={source11} lang="hlsl" title="Shaders/HashGPU.hlsl" />
+</details>
+
+<details>
+<summary>NoiseGPU.shader</summary>
+<Code code={source12} lang="hlsl" title="Shaders/NoiseGPU.shader" />
+</details>
+
+<details>
+<summary>NoiseGPU.hlsl</summary>
+<Code code={source13} lang="hlsl" title="Shaders/NoiseGPU.hlsl" />
+</details>
+
+## 確認してみよう（課題）
+
+### 課題1　角の高さを比べる
+
+種0で XZ の `(0, 0)` を調べます。値ノイズとパーリンノイズのどちらが0かを予想してから、コードの式を手でたどります。
+
+<details>
+<summary>ヒントと解答例</summary>
+値ノイズは121から作った約 −0.05098 を返します。パーリンノイズは、角から点までの差が両方向で0なので、内積も0になります。
+</details>
+
+### 課題2　矢印と逆の方向へ進む
+
+二次元の矢印を `(0.5, 0)` とします。同じ角から `(0.25, 0.5)`、`(-0.25, 0.5)` への差を使い、それぞれの内積を求めます。幅をそろえる倍率を掛ける前の値で答えてください。
+
+<details>
+<summary>ヒントと解答例</summary>
+Z の矢印の成分が0なので、Z の差は効きません。X どうしの積で、最初は 0.125、次は −0.125 です。
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-pseudorandom-noise-04-quiz" questions={[
+  { q: "一次元の矢印が右に向くかを決めるのはどれですか？", choices: ["下8ビットの大きさ", "右から9番目のビット", "解像度の偶数・奇数"], answer: 1, explain: "下8ビットには長さを担当させ、次のビット0なら右、1なら左にします。" },
+  { q: "点が角の真上にあり、勾配の矢印が右向きだけなら、その二つの内積は？", choices: ["正の値", "負の値", "0"], answer: 2, explain: "どちらの軸でも一方の成分が0なので、掛けて足した数も0です。" },
+  { q: "パーリンノイズで格子の角そのものの値が0になる理由は？", choices: ["角から点までの差が0", "種を0にするから", "四つの角を平均するから"], answer: 0, explain: "角の矢印がどちらを向いていても、差を掛けると0です。" },
+  { q: "値ノイズとパーリンノイズで共通の計算はどれですか？", choices: ["角の寄与を決める式", "点の距離から作る五次の重み", "角の高さが必ず0になること"], answer: 1, explain: "角の寄与を出す手順は変わります。そのあと同じ重みでつなぎます。" },
+]} />
+
+## まとめ
+
+<Summary>
+- 角に矢印を置き、角から点までの差との内積で寄与を求めました。
+- ひし形や八面体の表面から向きを選び、原文の最大値を使って出力の幅をそろえました。
+- 角をつなぐ処理を共用して、値ノイズとパーリンノイズを同じ場面で比べました。
+</Summary>
+
+ここまでの流れは [疑似乱数ノイズの概要](/unity/pseudorandom-noise/)で振り返れます。

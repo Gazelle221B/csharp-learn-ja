@@ -186,6 +186,10 @@ export const knowledgeMap = [
       { id: 'octasphere', label: '八面体から球を作る', term: 'ひし形の組み立てと位置から求める UV', pages: ['unity/procedural-meshes/08-octasphere'] },
       { id: 'geodesic-octasphere', label: '球面の最短経路に沿って点を置く', term: '球の上を回る角度と点の間隔', pages: ['unity/procedural-meshes/09-geodesic-octasphere'] },
       { id: 'icosphere', label: '正二十面体から球を作る', term: '二つの輪と四枚の面の組', pages: ['unity/procedural-meshes/10-icosphere'] },
+      { id: 'hashing', label: '座標からばらつきを作る', term: 'ビット演算と SmallXXHash', pages: ['unity/pseudorandom-noise/01-hashing'] },
+      { id: 'hashing-space', label: '空間に色のばらつきを置く', term: '座標の変換と四点ずつの計算', pages: ['unity/pseudorandom-noise/02-hashing-space'] },
+      { id: 'value-noise', label: '角の値をつないで起伏を作る', term: '格子と補間', pages: ['unity/pseudorandom-noise/03-value-noise'] },
+      { id: 'perlin-noise', label: '角の向きから起伏を作る', term: '勾配と内積', pages: ['unity/pseudorandom-noise/04-perlin-noise'] },
     ],
   },
   {

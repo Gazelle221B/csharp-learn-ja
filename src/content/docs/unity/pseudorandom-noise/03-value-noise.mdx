@@ -1,0 +1,216 @@
+---
+title: 値ノイズ
+description: マス目の四隅に数を置き、辺と面をまたいでもなめらかにつながる高さを求めます。
+tldr:
+  - "🎯 マスの角から中の点の高さを作れる!"
+  - "💡 四隅を縦につなぎ、次に横につなぐ"
+  - "⚠️ 直線で結ぶとマスの継ぎ目が折れる"
+sidebar:
+  order: 7
+module:
+  minutes: 75
+  level: 中級
+  objectives:
+    - 格子の角と点の小数部分を分けられる
+    - 補間で4隅と8隅の値をつなげられる
+    - 直線・三次式・五次式の重みを比べられる
+  prerequisites:
+    - 第2回 空間の座標をハッシュにする
+references:
+  - title: "Catlike Coding(原文): Value Noise"
+    url: https://catlikecoding.com/unity/tutorials/pseudorandom-noise/value-noise/
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { valueCorners, valuePipeline } from '../../../../viz/unity/noise-lesson-steps';
+import source0 from '../../../../../unity/Assets/PseudorandomNoise/03-value-noise/Scripts/Visualization.cs?raw';
+import source1 from '../../../../../unity/Assets/PseudorandomNoise/03-value-noise/Scripts/HashVisualization.cs?raw';
+import source2 from '../../../../../unity/Assets/PseudorandomNoise/03-value-noise/Scripts/NoiseVisualization.cs?raw';
+import source3 from '../../../../../unity/Assets/PseudorandomNoise/03-value-noise/Scripts/Shapes.cs?raw';
+import source4 from '../../../../../unity/Assets/PseudorandomNoise/03-value-noise/Scripts/SpaceTRS.cs?raw';
+import source5 from '../../../../../unity/Assets/PseudorandomNoise/03-value-noise/Scripts/MathExtensions.cs?raw';
+import source6 from '../../../../../unity/Assets/PseudorandomNoise/03-value-noise/Scripts/SmallXXHash.cs?raw';
+import source7 from '../../../../../unity/Assets/PseudorandomNoise/03-value-noise/Scripts/Noise.cs?raw';
+import source8 from '../../../../../unity/Assets/PseudorandomNoise/03-value-noise/Scripts/Noise.Lattice.cs?raw';
+import source9 from '../../../../../unity/Assets/PseudorandomNoise/03-value-noise/Shaders/HashGPU.shader?raw';
+import source10 from '../../../../../unity/Assets/PseudorandomNoise/03-value-noise/Shaders/HashGPU.hlsl?raw';
+import source11 from '../../../../../unity/Assets/PseudorandomNoise/03-value-noise/Shaders/NoiseGPU.shader?raw';
+import source12 from '../../../../../unity/Assets/PseudorandomNoise/03-value-noise/Shaders/NoiseGPU.hlsl?raw';
+
+:::note[出典とライセンス]
+Jasper Flick の「Value Noise」をもとに、日本語への翻案、Unity 6 対応、図解と確認問題を加えました。このページも原文と同じ CC BY-NC-SA 4.0 で提供します。[Catlike Coding の原文](https://catlikecoding.com/unity/tutorials/pseudorandom-noise/value-noise/)・[本文の CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードの MIT-0](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+前回は色の付いたタイルのように、隣のマスへ入ると色がぱっと変わりました。今回は山の斜面のように、近くの点どうしは似た高さにします。マス全体に一つの値を付ける代わりに、四隅に値を置いて、間をつなぎます。
+
+![二次元の値ノイズを平面に表示した画面。赤の負の値と灰色の正の値が、マスの境目を越えてつながります。](../../../../assets/unity/pseudorandom-noise/03-value-noise/value-noise.png)
+
+## 一本の線から始める
+
+同じ間隔に置いた点の並びを **格子**（lattice）と呼びます。ものさしの 0、1、2 のような、等間隔の目盛りです。初めは X の値だけを読みます。`x = -0.25` なら、左右の目盛りは −1 と0です。左を引くと `-0.25 - (-1) = 0.75` になり、左から右へ 75% 進んだ場所だと分かります。
+
+完成版の `LatticeSpan4` は、両端の目盛りと混ぜる割合を、四点分まとめて持つ入れ物です。
+
+**値ノイズ**（value noise）は、格子の点に数を置き、間の数を計算して作る模様です。角の数字はハッシュの下8ビットから取ります。`Floats01A` が255で割った値です。例えば 121 なら約0.47451です。`Lerp` は [Basics の関数の切り替え](/unity/basics/04-measuring-performance/)で使った、始点と終点の間を求める関数です。今回は最初を0、最後を1とした重みを渡します。
+
+重みが0なら左、1なら右、0.5なら真ん中です。最後に計算結果を2倍して1を引き、0〜1 を −1〜1 に移します。負なら箱を面の内側、正なら面の外側へ動かせます。X だけ読む間は、どの Z で見ても同じ並びになります。
+
+![X だけを使う値ノイズの平面を斜めから見た画面。Z に沿って一列の高さが続き、帯になります。](../../../../assets/unity/pseudorandom-noise/03-value-noise/one-dimensional.png)
+
+## 四隅から中の一点を求める
+
+X と Z でマスを区切ると、点を囲む角は四つになります。座標 `(0.25, 0.5)` が入るのは、X も Z も0と1で囲んだマスです。X を先にハッシュに入れた途中の値を二つ作ります。片方へ Z の0と1を入れると左の二隅になり、もう片方から右の二隅ができます。
+
+左辺と右辺で、まず Z に沿ってつなぎます。Z が0.5なので上下を半分ずつ混ぜます。次に、左右で求めた数を X に沿ってつなぎます。二方向の直線補間を重ねる方法を **双線形補間**（bilinear interpolation）と呼びます。座標の割合をそのまま重みに使う場合の名前です。この回の完成版は、次の節の式で割合を調整してから、同じ順に `lerp` します。
+
+<Viz id="noise-space" props={{ kind: 'cell' }} caption="四つの角から二本の辺を計算し、二本の辺から中の点を計算します。" />
+
+例えば上下の値が121と99なら、半分ずつ混ぜて110です。右辺は22と143から82.5です。255で割る前の数でも、混ぜる割合は同じです。次に出てくる曲線の重みを用いると、点の最終値は約 −0.15958 になります。
+
+<ConceptDiagram diagram={valueCorners} />
+
+## 端で急に折れないようにする
+
+直線で結ぶと、上り坂の終わりで急に下り坂へ切り替わることがあります。地面を歩くとき、坂の天辺だけ角張っていると考えてください。端に近づくほど高さの変化がゆっくりになる重みに替えると、そこで進む向きが急に変わらなくなります。
+
+最初に試すのは、`t * t * (3 - 2 * t)` です。0なら0、1なら1のままで、0.25 は 0.15625 になります。斜めの直線より、最初はゆっくり立ち上がります。途中でどれだけ値が変わるかを曲線の **傾き** と呼び、両端の傾きが0なら、隣の区間と水平な向きで出会えます。
+
+完成版は **五次の補間曲線** を使います。重みの式は `t * t * t * (t * (t * 6 - 15) + 10)` です。両端で傾きも、傾きの変わる速さも0になります。柔らかい道が次の道へつながるときに、曲がり方までそろえるイメージです。
+
+<Viz id="noise-space" props={{ kind: 'curve' }} caption="直線、三次式、五次式で、同じ距離 0.25 の重みと、曲線の端の形を比べます。" />
+
+確認です。0、0.5、1 で三つの式を試すと、どれも 0、0.5、1 です。差を見るには、0.25 のように端と中央の間を選びます。例えば五次式では約 0.103516 です。
+
+## 八つの角を使う
+
+Y を足すと格子のマスは立方体になります。まず Z に沿って4本の計算をし、それを Y に沿って2本にまとめます。最後に X に沿って1本にします。三方向の直線補間を重ねる方法を **三線形補間**（trilinear interpolation）と呼びます。二次元のときと同じように、完成版では各軸で五次式の重みを使います。
+
+![三次元の値ノイズを球に表示した画面。X・Y・Z で変わる数が球の表面にもなめらかに続きます。](../../../../assets/unity/pseudorandom-noise/03-value-noise/sphere.png)
+
+![三次元の値ノイズを輪に表示した画面。輪の穴の内側にも、正負の模様がつながって見えます。](../../../../assets/unity/pseudorandom-noise/03-value-noise/torus.png)
+
+## 形を描く部分を共用する
+
+どの模様でも、形の点と法線を用意し、箱を並べる処理は同じです。`Visualization` では、共通の仕事の途中で、種類ごとの処理を呼びます。例えば `HashVisualization` は整数を GPU に渡し、`NoiseVisualization` は小数を渡します。[抽象クラス](/oop/06-polymorphism/)の、実際に作る種類へ仕事を任せる部分です。
+
+<ConceptDiagram diagram={valuePipeline} />
+
+形を作るジョブが終わった点から、ノイズのジョブへ渡します。四点の箱を並べ替える `TransformVectors` は、`SpaceTRS` の行列から使える[拡張メソッド](/functional-and-linq/03-extension-methods/)にしました。ノイズの計算は `Noise.cs` と `Noise.Lattice.cs` に分かれます。`partial` で同じクラスを複数ファイルに書けます。[名前空間とファイル分け](/oop/09-namespaces/)
+
+1. 新しいシーンで空の GameObject に今回の `NoiseVisualization` を付けます。
+2. Instance Mesh に Cube のメッシュを入れます。Material に `PseudorandomNoise/Value Noise` を選び、Enable GPU Instancing を有効にします。
+3. Plane と Dimensions 1 で帯を見ます。Dimensions 2 では、その帯の長手方向にも変化が出ます。
+4. Sphere に替え、Dimensions 2 と3で上下の模様を比べます。横位置が同じでも、3では Y が違えば別の値にできます。
+
+:::note[Unity 6 での変更]
+行の先頭が丸め誤差で一つ前の行に入らないよう、`floor` に足す補正を原文の 0.00001 から 0.0001 に調整します。
+
+[Basics の GPU 描画](/unity/basics/05-compute-shaders/)の URP シェーダーと HLSL の組をこの回に置きます。`RenderMeshPrimitives` と `RenderParams` を使い、位置・法線・ノイズを GPU に渡します。奇数の解像度でも CPU 側は四点組の空きを取り、描画では必要な数を渡します。Inspector の変更は次の Update で反映します。Job System は Unity 6000.6 同梱、Burst は 2.0.0、Collections は 6.6.0、Mathematics は 1.4.0 です。重みの五次式とつなぐ順番は原文どおりです。
+:::
+
+## 完成版コード
+
+<details>
+<summary>Visualization.cs</summary>
+<Code code={source0} lang="csharp" title="Scripts/Visualization.cs" />
+</details>
+
+<details>
+<summary>HashVisualization.cs</summary>
+<Code code={source1} lang="csharp" title="Scripts/HashVisualization.cs" />
+</details>
+
+<details>
+<summary>NoiseVisualization.cs</summary>
+<Code code={source2} lang="csharp" title="Scripts/NoiseVisualization.cs" />
+</details>
+
+<details>
+<summary>Shapes.cs</summary>
+<Code code={source3} lang="csharp" title="Scripts/Shapes.cs" />
+</details>
+
+<details>
+<summary>SpaceTRS.cs</summary>
+<Code code={source4} lang="csharp" title="Scripts/SpaceTRS.cs" />
+</details>
+
+<details>
+<summary>MathExtensions.cs</summary>
+<Code code={source5} lang="csharp" title="Scripts/MathExtensions.cs" />
+</details>
+
+<details>
+<summary>SmallXXHash.cs</summary>
+<Code code={source6} lang="csharp" title="Scripts/SmallXXHash.cs" />
+</details>
+
+<details>
+<summary>Noise.cs</summary>
+<Code code={source7} lang="csharp" title="Scripts/Noise.cs" />
+</details>
+
+<details>
+<summary>Noise.Lattice.cs</summary>
+<Code code={source8} lang="csharp" title="Scripts/Noise.Lattice.cs" />
+</details>
+
+<details>
+<summary>HashGPU.shader</summary>
+<Code code={source9} lang="hlsl" title="Shaders/HashGPU.shader" />
+</details>
+
+<details>
+<summary>HashGPU.hlsl</summary>
+<Code code={source10} lang="hlsl" title="Shaders/HashGPU.hlsl" />
+</details>
+
+<details>
+<summary>NoiseGPU.shader</summary>
+<Code code={source11} lang="hlsl" title="Shaders/NoiseGPU.shader" />
+</details>
+
+<details>
+<summary>NoiseGPU.hlsl</summary>
+<Code code={source12} lang="hlsl" title="Shaders/NoiseGPU.hlsl" />
+</details>
+
+## 確認してみよう（課題）
+
+### 課題1　四隅で計算を止める
+
+種0でマス `(0, 0)` から `(1, 1)` を使います。点が左下なら、他の三隅が最終結果にどれだけ入るか考えます。
+
+<details>
+<summary>ヒントと解答例</summary>
+左右と上下の重みがどちらも0です。左下の121だけを取り、`121 / 255 × 2 − 1` で約 −0.05098 になります。
+</details>
+
+### 課題2　高さを外して色を比べる
+
+Plane で Displacement を0にし、Dimensions を1、2と切り替えます。真上から見て、赤と灰色の境目がどう変わるか説明します。
+
+<details>
+<summary>ヒントと解答例</summary>
+1では Z が値に影響しないので帯になります。2では X と Z の両方から値を求めるので、帯の途中でも色が変わります。
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-pseudorandom-noise-03-quiz" questions={[
+  { q: "X が −0.25 の点は、左の角からどれだけ進んだ場所ですか？", choices: ["−0.25", "0.25", "0.75"], answer: 2, explain: "左の角は −1 なので、−0.25 から −1 を引きます。" },
+  { q: "完成版が四隅の値をつなぐ順はどれですか？", choices: ["最初に Z、次に X", "最初に Y、次に X", "四隅をいつも平均する"], answer: 0, explain: "左と右の二辺で Z の値を出し、その間を X でつなぎます。" },
+  { q: "同じ距離を入れて重みの式の差が見えるのはどれですか？", choices: ["0", "0.25", "1"], answer: 1, explain: "0 と 1 はどの式も端の値です。途中の 0.25 では結果が変わります。" },
+  { q: "X と Z が同じで Y だけ違う点に、別の値が出るのはどの設定ですか？", choices: ["Dimensions 1", "Dimensions 2", "Dimensions 3"], answer: 2, explain: "この実装で Y が計算に入るのは三次元だけです。" },
+]} />
+
+## まとめ
+
+<Summary>
+- マスの角に小数の値を置き、点に近い角ほど強く効くようにつなぎました。
+- 重みを五次式に替えると、角の前後で傾きとその変わり方がそろいます。
+- X、XZ、XYZ のうち、いくつの方向を模様に使うかを切り替えられます。
+</Summary>
+
+次は角の値を出す方法を替え、角に置いた矢印を使う [パーリンノイズ](/unity/pseudorandom-noise/04-perlin-noise/)を作ります。

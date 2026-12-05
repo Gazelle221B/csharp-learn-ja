@@ -6,7 +6,7 @@
     "Unity.RenderPipelines.Universal.Runtime",
     "CSharpLearn.Movement",
     "CSharpLearn.ObjectManagement",
-    "CSharpLearn.ProceduralMeshes",
+    "CSharpLearn.ProceduralMeshes", "CSharpLearn.PseudorandomNoise",
     "Unity.Collections",
     "Unity.Mathematics",
     "Unity.InputSystem",

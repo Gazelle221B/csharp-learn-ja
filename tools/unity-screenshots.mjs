@@ -8,10 +8,12 @@ import { findEditor, syncUnityProject, withUnityProject } from './unity-project.
 const root = fileURLToPath(new URL('../', import.meta.url));
 const cache = path.join(tmpdir(), 'csharp-learn-unity-screenshots');
 const executeMethod = 'UnityVerify.Screenshots.Run';
+const noiseOnly = process.argv.includes('--pseudorandom-noise-only') && !process.argv.includes('--capture-all');
 const selectedSeries = [
     ['--movement-only', 'movement'],
     ['--object-management-only', 'object-management'],
     ['--procedural-meshes-only', 'procedural-meshes'],
+    ['--pseudorandom-noise-only', 'pseudorandom-noise'],
 ].filter(([option]) => process.argv.includes(option)).map(([, series]) => series);
 
 function capture(editor, project, staging, log) {
@@ -19,7 +21,8 @@ function capture(editor, project, staging, log) {
         const child = spawn(editor, [
             '-projectPath', project, '-executeMethod', executeMethod, '-logFile', log,
         ], {
-            env: { ...process.env, UNITY_LESSON_SHOTS_DIR: staging },
+            env: { ...process.env, UNITY_LESSON_SHOTS_DIR: staging,
+                ...(noiseOnly ? { UNITY_LESSON_SHOTS_SERIES: 'pseudorandom-noise' } : {}) },
             stdio: 'ignore',
         });
         // Unity starts helper processes (shader compiler, package manager). Stop the whole tree on timeout;
@@ -52,7 +55,9 @@ async function main() {
     for (const [series, folder, total] of [
         ['basics', 'Basics', 7], ['movement', 'Movement', 11], ['object-management', 'ObjectManagement', 12],
         ['procedural-meshes', 'ProceduralMeshes', 10],
+        ['pseudorandom-noise', 'PseudorandomNoise', 4],
     ]) {
+        if (noiseOnly && series !== 'pseudorandom-noise') continue;
         const directories = (await readdir(path.join(root, 'unity/Assets', folder), { withFileTypes: true }))
             .filter((entry) => entry.isDirectory() && /^(?:0[1-9]|1[0-2])-.+/.test(entry.name))
             .map((entry) => entry.name).sort();

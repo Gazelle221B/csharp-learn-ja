@@ -178,3 +178,8 @@
 | [八面体から球を作る](../src/content/docs/unity/procedural-meshes/08-octasphere.mdx) | 八面体の四組の面から球を作る、球の位置から横と縦の角度を戻す |
 | [球面の最短経路に沿って点を置く](../src/content/docs/unity/procedural-meshes/09-geodesic-octasphere.mdx) | 南北の極を結ぶ子午線、球の表面を最短で結ぶ測地線、内積から球の上で回す角度を求める |
 | [正二十面体から球を作る](../src/content/docs/unity/procedural-meshes/10-icosphere.mdx) | 正三角形が20枚集まった正二十面体、正二十面体の四枚の面を一つの帯として組む、正二十面体の面を分けて二十面体球を作る |
+| [疑似乱数ノイズ シリーズ（概要）](../src/content/docs/unity/pseudorandom-noise/index.mdx) | — |
+| [ハッシュでばらつきを作る](../src/content/docs/unity/pseudorandom-noise/01-hashing.mdx) | 符号なし整数 uint、ビットをずらして回転・混合する、種と座標を混ぜる SmallXXHash |
+| [空間の座標をハッシュにする](../src/content/docs/unity/pseudorandom-noise/02-hashing-space.mdx) | 形の座標と模様を読むドメイン、拡大後も法線を面に垂直にする、点の行と列を交換して四点を計算する |
+| [値ノイズ](../src/content/docs/unity/pseudorandom-noise/03-value-noise.mdx) | 格子の角に数を置く値ノイズ、双線形補間と三線形補間、端をなめらかにつなぐ五次の補間曲線、形を描く部分と模様を作る部分を共用する |
+| [パーリンノイズ](../src/content/docs/unity/pseudorandom-noise/04-perlin-noise.mdx) | 格子の角に置く勾配、角から点への差で作るパーリンノイズ、最大値からパーリンノイズの幅をそろえる |

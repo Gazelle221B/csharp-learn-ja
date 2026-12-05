@@ -1,0 +1,166 @@
+---
+title: ハッシュでばらつきを作る
+description: 箱の行と列を32ビットの数字に混ぜ、取り出した4バイトを色と上下のずれに使います。
+tldr:
+  - "🎯 同じ座標に同じ色の箱を置ける!"
+  - "💡 行と列は順番に混ぜる"
+  - "⚠️ 色に使うときは下の8ビットずつ読む"
+sidebar:
+  order: 5
+module:
+  minutes: 65
+  level: 中級
+  objectives:
+    - 箱の番号を行と列に分けられる
+    - 32ビットの数字に座標を混ぜられる
+    - 同じ種から色と高さを再現できる
+  prerequisites:
+    - C# の学習パスと Unity の先行4シリーズ
+references:
+  - title: "Catlike Coding(原文): Hashing"
+    url: https://catlikecoding.com/unity/tutorials/pseudorandom-noise/hashing/
+  - title: "Unity 6000.6: Graphics.RenderMeshPrimitives"
+    url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/Graphics.RenderMeshPrimitives.html
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { hashIndex, hashMix, hashFinish } from '../../../../viz/unity/noise-lesson-steps';
+import smallHash from '../../../../../unity/Assets/PseudorandomNoise/01-hashing/Scripts/SmallXXHash.cs?raw';
+import visualization from '../../../../../unity/Assets/PseudorandomNoise/01-hashing/Scripts/HashVisualization.cs?raw';
+import shader from '../../../../../unity/Assets/PseudorandomNoise/01-hashing/Shaders/HashGPU.shader?raw';
+import hlsl from '../../../../../unity/Assets/PseudorandomNoise/01-hashing/Shaders/HashGPU.hlsl?raw';
+
+:::note[出典とライセンス]
+Jasper Flick の「Hashing」をもとに、日本語への翻案、Unity 6 対応、図解と確認問題を加えました。このページも原文と同じ CC BY-NC-SA 4.0 で提供します。[Catlike Coding の原文](https://catlikecoding.com/unity/tutorials/pseudorandom-noise/hashing/)・[本文の CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードの MIT-0](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+石だたみを敷くとき、隣の石の色が少し違うと、機械で並べた感じが薄れます。今回は、石の代わりに小さな箱を並べます。箱の住所から色を計算するので、同じ場面を開くたびに同じ色を出せます。
+
+![種0の箱の格子を真上から見た画面。座標ごとに色が変わります。](../../../../assets/unity/pseudorandom-noise/01-hashing/hashing.png)
+
+## 箱を番号で置く
+
+列と行がそれぞれ8つなら、箱は64個です。GPU は箱を描くたびに、先頭から順に 0〜63 の番号を受け取ります。箱の位置を一つずつ保存しなくても、この番号から場所を求められます。
+
+番号を解像度で割り、`floor` で下の整数にそろえると行になります。例えば 53 を 8 で割ると、行は6です。そこまでの48個を引くと列は5です。箱を置くときはマスの中央に来るよう、各座標に 0.5 を足してから縮めます。
+
+<Viz id="noise-space" props={{ kind: 'grid' }} caption="53 番の箱を、行と列と中央からの住所で呼び分けます。" />
+
+住所には、格子の中央の番号を引いた値を使います。解像度が8なら、最初の列から最後の列は −4〜3 です。解像度だけを上げても、中央付近は同じ住所から同じ色を作ります。偶数と奇数を切り替えると箱自体の中心位置が半マスずれます。
+
+<ConceptDiagram diagram={hashIndex} />
+
+まず番号の下8ビットだけで明るさを決めると、256個ごとに同じ並びが戻ります。番号に 0.381 を掛け、小数部分だけを使っても、帯が現れます。行と列の積を使う方法では、例えば `1 × 6` と `2 × 3` が同じ明るさです。箱の住所を変えても同じ筋が出ないよう、二つの数字を順に混ぜます。
+
+## 32個の0と1を扱う
+
+**符号なし整数**（unsigned integer）の `uint` は、32個の0と1で 0〜4,294,967,295 を表します。いちばん左の桁も数の大きさに使います。最大値は `uint.MaxValue` で取り出せます。左からはみ出した桁を捨てる計算は、時計の針が一周で戻るのと似ています。例えば `unchecked(uint.MaxValue + 1u)` は 0 です。
+
+[列挙型で使ったビット演算](/types/02-enums/)では、`&` で必要な桁を残しました。下8ビットを残す数は `0b1111_1111`、つまり 255 です。例えば `0x49BD & 255u` の答えは `0xBD` です。先頭の `0x` は、数字を16進数で書く印です。
+
+**ビットシフト**（bit shift）は、0と1を列ごと横へずらす操作です。`0b0000_1011 << 1` は `0b0001_0110`。右から0が一つ入ります。左へ17桁ずらして空いた場所に、元の数を右へ15桁ずらした結果を `|` で合わせると、左端から落ちた桁が右へ回ります。`RotateLeft` は32ビットの輪を17目盛り回すつもりで読みます。
+
+**排他的論理和**（XOR）は、同じ位置の二つの桁が違うときに1を返します。`0b1100 ^ 0b1010` は `0b0110` です。ずらした数を元の数に `^` で重ねると、別の位置にあった桁の影響を持ち込めます。
+
+~~~csharp
+uint a = 0b1100;
+uint b = 0b1010;
+Debug.Log(a ^ b); // 6
+~~~
+
+確認です。右に8桁ずらしてから `& 255u` を使うと、元の数字のどこが残るでしょう。右から数えて2番目のバイトです。
+
+## 種と二つの座標を混ぜる
+
+**ハッシュ**（hash）は、いくつかの入力を決まった長さの数にまとめたものです。今回は座標を変えたときに見た目が大きく変わり、同じ入力からはいつも同じ値が出る仕組みとして使います。例えば、石の配置を保存する代わりに、同じ場所の石の色を毎回計算できます。
+
+**種**（seed）は、模様を作るときの出発点です。種を0に決めたままなら、同じ住所に前と同じ色が戻ります。別の地面の模様が欲しければ、種を1に変えます。同じ場所の数字でも、混ぜ始めの値が変わるので別の色になります。
+
+![種を1に変えた格子。上の種0の写真と箱の数は同じで、色の配置が変わっています。](../../../../assets/unity/pseudorandom-noise/01-hashing/seed-one.png)
+
+`SmallXXHash` は短い入力向けに原文が組んだ xxHash の簡略版です。まず `Seed(seed)` で種に定数 E を足します。次に、座標を一つ入れるごとに、その座標に定数 C を掛けて足し、ビットを左に17桁回し、定数 D を掛けます。負の座標も `uint` に変え、同じ32桁として計算します。
+
+<ConceptDiagram diagram={hashMix} />
+
+二つの座標を入れ終わってから、ずらす、XOR で混ぜる、掛けるという仕上げに入ります。例えば列だけが1増えたとき、その違いを32桁の広い範囲に広げます。この仕上げを雪崩効果（avalanche effect）と呼びます。
+
+<ConceptDiagram diagram={hashFinish} />
+
+`Eat` は元の値を保ったまま、混ぜた値を返します。`Seed(0).Eat(u).Eat(v)` は、まず種0で出発し、列を入れ、その戻り値に行を入れる、の順です。最後に `uint` へ代入したところで仕上げが動きます。[自分の型からの変換](/types/07-equality-and-operators/)と同じ `implicit operator` です。
+
+## 四つのバイトを画面で見る
+
+32ビットには8桁のまとまりが四つあります。右端から順に赤・緑・青を割り当て、各値を255で割ると、色の強さになります。最後の1バイトは箱の高さに使います。例えば最後が153なら `153 / 255 − 0.5 = 0.1`。解像度32、上下の倍率1なら `0.1 / 32 = 0.003125` 上がります。
+
+![種0のまま上下の倍率を2にし、格子を斜めから見た画面。高さと色の両方が箱ごとに違います。](../../../../assets/unity/pseudorandom-noise/01-hashing/displaced.png)
+
+1. [Unity の準備](/unity/)と同じ Universal 3D プロジェクトに、新しいシーンを作ります。
+2. Cube のメッシュと、新しい Material を用意します。Material の Shader に `PseudorandomNoise/Hashing/Hash GPU` を選び、Enable GPU Instancing を有効にします。
+3. 空の GameObject に `HashVisualization` を付けます。Inspector の Instance Mesh と Material に用意したものを入れます。
+4. カメラを原点付近へ向けて再生します。まず解像度32、Seed 0、Vertical Offset 1 で見ます。Seed を変えたあと 0 に戻して、配色が戻るか確認します。
+
+Job が `NativeArray<uint>` に数を入れます。計算が終わったらその配列を GPU 用のバッファーへ渡します。シェーダーは描画番号を使ってバッファーの同じ番号を読みます。毎フレームの描画と、設定を変えたときだけの計算を分けておくと、カメラを動かしてもハッシュを作り直さずに済みます。
+
+:::note[Unity 6 での変更]
+行の先頭が丸め誤差で一つ前の行に入らないよう、`floor` に足す補正を原文の 0.00001 から 0.0001 に調整します。
+
+原文の `DrawMeshInstancedProcedural` を `Graphics.RenderMeshPrimitives` に変更し、材質、値を渡す札、描画範囲を `RenderParams` にまとめます。Shader Graph の処理は [Basics の GPU 描画](/unity/basics/05-compute-shaders/)と同じ URP のシェーダーと HLSL の組に移しました。整数の桁あふれは `unchecked` で明示します。Inspector の変更は次の Update で反映し、上下のずれを描画範囲に含めます。ハッシュの定数と計算の順番は原文どおりです。Unity 6000.6 同梱の Job System と Burst 2.0.0、Collections 6.6.0、Mathematics 1.4.0 を使います。
+:::
+
+## 完成版コード
+
+<details>
+<summary>SmallXXHash.cs</summary>
+<Code code={smallHash} lang="csharp" title="SmallXXHash.cs" />
+</details>
+
+<details>
+<summary>HashVisualization.cs</summary>
+<Code code={visualization} lang="csharp" title="HashVisualization.cs" />
+</details>
+
+<details>
+<summary>HashGPU.shader と HashGPU.hlsl</summary>
+<Code code={shader} lang="hlsl" title="HashGPU.shader" />
+<Code code={hlsl} lang="hlsl" title="HashGPU.hlsl" />
+</details>
+
+## 確認してみよう（課題）
+
+### 課題1　模様の出発点を戻す
+
+Seed を 0、1、0 の順に変えてください。解像度と上下の倍率はそのままにします。中央近くの箱を三つ選び、元の色に戻るか見ます。
+
+<details>
+<summary>ヒントと解答例</summary>
+同じ種で同じ住所を入れるたびに同じ数になります。途中で別の種を試しても、0 に戻すと三つとも最初の色です。
+</details>
+
+### 課題2　上下のずれだけを裏返す
+
+Vertical Offset を 1 から −1 に変えてください。箱の色と高さのうち、何が変わるか予想してから試します。
+
+<details>
+<summary>ヒントと解答例</summary>
+色に使う3バイトは同じです。高さに使う式だけの符号が変わり、浮いていた箱は同じ距離だけ下へ移ります。
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-pseudorandom-noise-01-quiz" questions={[
+  { q: "種と座標がどちらも同じなら、ハッシュはどうなりますか？", choices: ["毎回同じになる", "毎回変わる", "必ず0になる"], answer: 0, explain: "決まった順番で計算するので、入力が同じなら同じ数字が戻ります。" },
+  { q: "0x49BD の右から2番目のバイトはどの式で取り出せますか？", choices: ["0x49BD & 255", "(0x49BD >> 8) & 255", "0x49BD << 8"], answer: 1, explain: "8桁を右へずらし、元の右から2番目をいちばん右へ持ってきます。" },
+  { q: "Vertical Offset だけを0にするとどうなりますか？", choices: ["箱が消える", "すべての箱の色が白になる", "箱の上下のずれがなくなる"], answer: 2, explain: "上下の倍率だけが0になるので、箱の色はそのままです。" },
+  { q: "二つの座標を混ぜ終えたあと、右シフトと XOR をする理由は何ですか？", choices: ["入力の違いを別の桁にも広げる", "行と列を交換する", "負の住所を取り除く"], answer: 0, explain: "ずらした桁を重ねると、元は離れていた桁どうしが結果に影響します。" },
+]} />
+
+## まとめ
+
+<Summary>
+- 箱の番号から行と列を出し、中央を基準にした住所へ変えました。
+- 種から始め、座標を一つずつ混ぜ、最後に0と1の影響を離れた場所にも広げました。
+- 取り出した4バイトで箱の色と上下のずれを決めました。
+</Summary>
+
+次は、箱の番号で決まった住所を離れ、[空間の座標をハッシュにする](/unity/pseudorandom-noise/02-hashing-space/)方法を試します。

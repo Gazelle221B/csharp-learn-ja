@@ -14,6 +14,7 @@ const proceduralMeshSlugs = [
   '05-uv-sphere', '06-cube-sphere', '07-seamless-cube-sphere', '08-octasphere',
   '09-geodesic-octasphere', '10-icosphere',
 ];
+const pseudorandomNoiseSlugs = ['01-hashing', '02-hashing-space', '03-value-noise', '04-perlin-noise'];
 const finalMeshSlugs = proceduralMeshSlugs.slice(-2);
 let passed = 0;
 let imageCount = 0;
@@ -283,6 +284,86 @@ async function checkProceduralMeshesLessons(browser, site, width, theme) {
         }
         await noOverflow(page, slug || 'Procedural Meshes overview');
         await screenshot(page, `${width}-${theme}-procedural-meshes-${slug || 'overview'}`);
+        assert.deepEqual(errors, []);
+      });
+    }
+  } finally {
+    await context.close();
+  }
+}
+
+async function checkPseudorandomNoiseLessons(browser, site, width, theme) {
+  const slugs = ['', ...pseudorandomNoiseSlugs];
+  const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: theme, reducedMotion: 'reduce' });
+  await context.addInitScript((theme) => localStorage.setItem('starlight-theme', theme), theme);
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  try {
+    await check(`${width}px ${theme} Unity overview includes all four noise lessons`, async () => {
+      await page.goto(`${site.url}unity/`);
+      const card = page.locator('[data-map-lesson="unity/pseudorandom-noise"]');
+      assert.deepEqual(JSON.parse(await card.getAttribute('data-map-members') ?? 'null'),
+        pseudorandomNoiseSlugs.map((slug) => `unity/pseudorandom-noise/${slug}`));
+      const progress = card.locator('[data-map-progress]');
+      await progress.waitFor({ state: 'visible' });
+      assert.equal(await progress.innerText(), '0 / 4 回済');
+      const preview = card.locator('img');
+      await preview.scrollIntoViewIfNeeded();
+      assert.match(await preview.evaluate(async (image) => { await image.decode(); return image.alt; }), /起伏/);
+      await noOverflow(page, 'Unity overview with noise series');
+      await card.evaluate((entry) => {
+        const completed = Object.fromEntries(JSON.parse(entry.dataset.mapMembers).map((id) => [id, true]));
+        localStorage.setItem('cslearn:v1', JSON.stringify({ modules: completed }));
+        window.dispatchEvent(new Event('cslearn:progress'));
+      });
+      assert.equal(await progress.innerText(), '4 / 4 回済');
+      assert.equal(await card.locator('[data-lesson-status]').innerText(), '済');
+      await page.evaluate(() => localStorage.removeItem('cslearn:v1'));
+      await card.locator('a').click();
+      assert.equal(page.url(), `${site.url}unity/pseudorandom-noise/`);
+    });
+    for (const [index, slug] of slugs.entries()) {
+      await check(`${width}px ${theme} Pseudorandom Noise ${slug || 'overview'} loads and diagrams work`, async () => {
+        const response = await page.goto(`${site.url}unity/pseudorandom-noise/${slug ? slug + '/' : ''}`);
+        assert.equal(response?.status(), 200);
+        assert.equal(await page.locator('html').getAttribute('data-theme'), theme);
+        const images = await page.locator('main .sl-markdown-content img').evaluateAll(async (items) =>
+          Promise.all(items.map(async (image) => { image.loading = 'eager'; await image.decode(); return image.alt.trim(); })));
+        if (slug) assert.ok(images.length >= 3 && images.length <= 4);
+        assert.ok(images.every(Boolean));
+        const diagrams = page.locator('main cs-learn-viz');
+        for (const diagram of await diagrams.all()) {
+          await diagram.scrollIntoViewIfNeeded();
+          await diagram.locator('.viz-stage svg, .viz-stage canvas, .viz-stage .step-diagram').first().waitFor({ state: 'visible' });
+          const note = diagram.locator('.viz-note');
+          const next = diagram.getByRole('button', { name: '次の段階へ', exact: true });
+          if (await next.count()) {
+            const first = await note.innerText();
+            while (await next.isEnabled()) {
+              const before = await note.innerText();
+              await next.press('Enter');
+              assert.notEqual(await note.innerText(), before);
+              await noOverflow(page, `${slug} diagram`);
+            }
+            await diagram.getByRole('button', { name: '最初から', exact: true }).click();
+            assert.equal(await note.innerText(), first);
+          }
+        }
+        assert.ok(await page.locator('main .viz-figure').count() > 0);
+        const sidebar = page.locator('#starlight__sidebar a[aria-current="page"]');
+        assert.equal(await sidebar.count(), 1);
+        assert.equal(await sidebar.getAttribute('href'), new URL(response.url()).pathname);
+        const previous = index === 0 ? 'procedural-meshes/10-icosphere/'
+          : `pseudorandom-noise/${slugs[index - 1] ? slugs[index - 1] + '/' : ''}`;
+        assert.equal(await page.locator(`a[rel="prev"][href$="/unity/${previous}"]`).count(), 1);
+        if (slugs[index + 1]) assert.equal(await page.locator(`a[rel="next"][href$="/${slugs[index + 1]}/"]`).count(), 1);
+        if (!slug) {
+          assert.deepEqual(await page.locator('main [data-lesson-map] [data-map-lesson]').evaluateAll((items) =>
+            items.map((item) => item.getAttribute('data-map-lesson'))),
+          pseudorandomNoiseSlugs.map((lesson) => `unity/pseudorandom-noise/${lesson}`));
+        }
+        await screenshot(page, `${width}-${theme}-pseudorandom-noise-${slug || 'overview'}`);
         assert.deepEqual(errors, []);
       });
     }
@@ -744,6 +825,7 @@ async function main() {
       for (const theme of ['dark', 'light']) {
         if (width !== 320) await runViewport(browser, site, fixture, width, theme);
         await checkProceduralMeshesLessons(browser, site, width, theme);
+        await checkPseudorandomNoiseLessons(browser, site, width, theme);
       }
       if (width === 320) continue;
       await checkMovementLessons(browser, site, width);
