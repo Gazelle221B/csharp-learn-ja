@@ -24,6 +24,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/statements/jump-statements
 ---
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { loopDiagrams } from '../../../viz/csharp/ratio-5-flow';
 
 「1 から 100 までを足す」「全員の点数を調べる」のように、同じ処理を何度も繰り返したい場面はよくあります。同じ文を 100 回書くわけにはいきません。
 同じ処理を繰り返す仕組みを**ループ**（loop）と呼びます。C# には `while`、`do-while`、`for`、`foreach` があり、このモジュールでは最初の三つを学びます。`foreach` は次の[配列](../04-arrays/)で扱います。
@@ -41,6 +43,12 @@ while (条件式)
 
 <Run src="control-flow/03-loops/while.cs" />
 
+<ConceptDiagram diagram={loopDiagrams.whileCount} />
+
+<ConceptDiagram diagram={loopDiagrams.whileZero} />
+
+<ConceptDiagram diagram={loopDiagrams.doubleUntil} />
+
 ループを書くときは、次の 3 点を意識してください。
 
 1. **開始の状態**: ループの前に `count = 1` と準備しておく。
@@ -48,6 +56,8 @@ while (条件式)
 3. **前に進める処理**: ループの中で `count++` を行い、条件がいつか `false` になるようにする。
 
 3 つ目を忘れると、条件がずっと `true` のままになる**無限ループ**になります。
+
+<ConceptDiagram diagram={loopDiagrams.missingUpdate} />
 
 :::caution
 無限ループでは、同じ処理が終わらず、次の処理へ進めなくなります。ブラウザ上の実行では、約 10 秒の制限時間を超えると停止します。これをタイムアウトと呼びます。
@@ -70,6 +80,8 @@ do
 
 <Run src="control-flow/03-loops/do-while.cs" />
 
+<ConceptDiagram diagram={loopDiagrams.doFirst} />
+
 条件が最初から `false` でも、`do-while` では「n = 10」が 1 回表示されます。同じ条件の `while` では 1 度も表示されません。「まず入力を受け取り、正しくなければもう一度」のように、先に 1 回やってから判断したい処理に向いています。ただし使う場面は `while` や `for` よりずっと少なくなります。
 
 ## for: 回数が決まった繰り返し
@@ -87,6 +99,12 @@ for (初期化; 条件式; 更新)
 
 <Run src="control-flow/03-loops/for.cs" />
 
+<ConceptDiagram diagram={loopDiagrams.forOrder} />
+
+<ConceptDiagram diagram={loopDiagrams.forUpdates} />
+
+<ConceptDiagram diagram={loopDiagrams.sumTen} />
+
 `for (int i = 1; i <= 5; i++)` は「`i` を 1 から始めて、5 以下の間、1 ずつ増やしながら回す」という意味です。更新は `i++` のほかに、`i += 5` や `i--`（逆順）も使えます。
 
 回数や位置を数える変数を、ループ変数と呼びます。名前には、慣習的に `i`、`j`、`k` を使います。行を数える `row` のように、意味のある名前のほうが読みやすい場面もあります。
@@ -96,6 +114,8 @@ for (初期化; 条件式; 更新)
 :::tip
 「0 から始めて `< 回数` で終わる」形（`for (int i = 0; i < n; i++)`）もよく使います。`n` が 3 なら、`i` が 0、1、2 の計 3 回繰り返します。`<=` にすると、3 のときも実行して 4 回になります。このように回数が 1 回ずれる間違いを off-by-one と呼びます。
 :::
+
+<ConceptDiagram diagram={loopDiagrams.forBoundary} />
 
 <Run src="control-flow/03-loops/for-sum.cs" />
 
@@ -122,6 +142,10 @@ for (初期化; 条件式; 更新)
 
 <Run src="control-flow/03-loops/break-continue.cs" />
 
+<ConceptDiagram diagram={loopDiagrams.skipAndStop} />
+
+<ConceptDiagram diagram={loopDiagrams.firstMultiple} />
+
 前半では、偶数を `continue` でとばし、7 を超えたら `break` で打ち切っています。後半は、条件を満たす最初の値を探す形です。見つけたあとは調べ続ける必要がないので、`break` で抜けます。
 
 ループの終わり方がはっきりしない場合には、次のように `while (true)` と `break` を組み合わせる書き方もあります。
@@ -143,11 +167,19 @@ Console.WriteLine($"{i} まで足して {total}");
 
 `while (true)` は、条件を調べるだけでは終わりません。上の例では、合計が 20 を超えると `break` で終わります。実際にたどり着く終了処理があるか、確認してから使いましょう。
 
+<ConceptDiagram diagram={loopDiagrams.totalExit} />
+
 ## ループの入れ子
 
 ループの中に別のループを書くことを、ループの入れ子と呼びます。**外側が 1 回進むごとに、内側が最初から最後まで回ります。** 表や図形を出力するときの基本形です。
 
 <Run src="control-flow/03-loops/nested.cs" />
+
+<ConceptDiagram diagram={loopDiagrams.nestedRows} />
+
+<ConceptDiagram diagram={loopDiagrams.multiplyWidth} />
+
+<ConceptDiagram diagram={loopDiagrams.innerBreak} />
 
 1 つ目の例では、外側の `row` が 1 のとき、内側の `col` が 1〜4 まで回ってから、改行します。改行は内側のループの外側に書きます。位置を間違えると、1 行にすべてが並んだり、1 文字ごとに改行されたりします。
 

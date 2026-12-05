@@ -31,6 +31,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/api/system.linq.enumerable.orderby?view=net-10.0
 ---
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { linqDiagrams } from '../../../viz/csharp/ratio-5-flow';
 
 「このリストから 60 点以上だけを取り出して、点数の高い順に並べたい」。こうした処理を `for` と `if` と一時的なリストで書くと、数行から十数行になります。
 たとえば `scores.Where(n => n >= 60)` と書くと、60 点以上の点数を選べます。`Where` に並べ替えのメソッドをつなげて、選んだ点数を並べられます。こうしたデータ処理を C# の中で書く仕組みを、LINQ(Language Integrated Query、リンク)と呼びます。ここでは、配列やリストに使える[拡張メソッド](../03-extension-methods/)を学びます。
@@ -46,6 +48,14 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 <Run src="functional-and-linq/05-linq-basics/where-select.cs" />
 
+<ConceptDiagram diagram={linqDiagrams.whereChoices} />
+
+<ConceptDiagram diagram={linqDiagrams.doubleValues} />
+
+<ConceptDiagram diagram={linqDiagrams.filterThenText} />
+
+<ConceptDiagram diagram={linqDiagrams.productNames} />
+
 `Where(n => n >= 10)` は、10 以上の数を選ぶので `12,21,16` と表示されます。`Select(n => n * 2)` は、各要素を 2 倍するので、元の先頭の 5 は出力では 10 になります。
 2 つは `.` でつなげて書けます。`numbers.Where(...).Select(...)` は、「偶数だけを選び、それを文字列に変換する」と、左から順に読めます。
 
@@ -56,6 +66,10 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 `OrderBy` は小さい順(昇順)、`OrderByDescending` は大きい順(降順)で並べ替えます。`p => p.Age` を渡すと、年齢を比べて並べます。比べる値をキー(key)と呼びます。
 
 <Run src="functional-and-linq/05-linq-basics/order.cs" />
+
+<ConceptDiagram diagram={linqDiagrams.ageSort} />
+
+<ConceptDiagram diagram={linqDiagrams.ageThenName} />
 
 同じ値のものがあるとき、さらに別の基準で並べたければ `ThenBy` / `ThenByDescending` をつなげます。この例では、年齢の昇順で並べ、同じ年齢なら名前の降順にしています。
 
@@ -73,6 +87,12 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 `First` と `FirstOrDefault` は、先頭の要素を取り出すメソッドです。条件を書けば、最初に条件に合う要素を取り出します。見つからない場合に、例外にするか、代わりの値を返すかが違います。
 
 <Run src="functional-and-linq/05-linq-basics/elements.cs" />
+
+<ConceptDiagram diagram={linqDiagrams.firstSearch} />
+
+<ConceptDiagram diagram={linqDiagrams.missingSearch} />
+
+<ConceptDiagram diagram={linqDiagrams.anyAndAll} />
 
 実行結果から、次のことが分かります。
 
@@ -94,6 +114,12 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 <Run src="functional-and-linq/05-linq-basics/aggregate.cs" />
 
+<ConceptDiagram diagram={linqDiagrams.cartTotal} />
+
+<ConceptDiagram diagram={linqDiagrams.priceAndItem} />
+
+<ConceptDiagram diagram={linqDiagrams.emptyAggregate} />
+
 - `Count()` は個数、`Count(条件)` は条件に合う個数
 - `Sum(i => i.Price * i.Quantity)` のように、計算式をラムダ式で渡せる
 - `Average` は平均。`int` の並びでも、結果は `double`
@@ -108,6 +134,12 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 <Run src="functional-and-linq/05-linq-basics/convert-slice.cs" />
 
+<ConceptDiagram diagram={linqDiagrams.distinctValues} />
+
+<ConceptDiagram diagram={linqDiagrams.slicePage} />
+
+<ConceptDiagram diagram={linqDiagrams.convertResult} />
+
 - `Distinct()`: 同じ値を 1 つにする。順番も指定したいときは `OrderBy` をつなげる
 - `Take(n)`: 先頭の n 個。`Skip(n)`: 先頭の n 個を飛ばした残り
 - `Skip((page - 1) * pageSize).Take(pageSize)`: ページ分けの定番の書き方
@@ -120,6 +152,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 `Where` や `Select` は、呼んだ時点では各要素を処理しません。`foreach` や `ToList()` などで結果が必要になってから処理します。この動きは、[イテレーター](../04-iterators/)で見た遅延評価と同じです。
 
 <Run src="functional-and-linq/05-linq-basics/lazy-pitfall.cs" />
+
+<ConceptDiagram diagram={linqDiagrams.queryAndSnapshot} />
 
 `query` を作った後で `data.Add(10)` すると、表示は `2,3,10` になります。取り出す時点の `data` を使うので、追加した 10 も含まれます。`ToList()` は、その場で結果を取り出して別のリストに保存します。`data` に 20 を足した後も、保存した `snapshot` の表示は `2,3,10` のままです。
 

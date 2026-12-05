@@ -21,6 +21,8 @@ references:
 ---
 import { Viz } from '../../../components';
 import { cppFileLifetime } from '../../../data/reference-comparisons';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { cppMigrationDiagrams } from '../../../viz/reference/ratio-5-migration';
 
 
 C++ で使っている書き方から、同じ目的の C# を探す表です。
@@ -48,6 +50,8 @@ C++ で使っている書き方から、同じ目的の C# を探す表です。
 | 回数を決めて繰り返す | `for (int i = 0; i < 4; ++i) { }` | `for (int i = 0; i < 4; i++) { }` | [繰り返し](/csharp-learn-ja/control-flow/03-loops/) |
 | 整数がない状態を表す | `std::optional<int> count = std::nullopt;` | `int? count = null;` | [null の扱い](/csharp-learn-ja/types/03-nullable/) |
 
+<ConceptDiagram diagram={cppMigrationDiagrams.slice} />
+
 ## 配列・入れ物・関数
 
 | やりたいこと | C++ | C# | 学ぶページ |
@@ -65,6 +69,10 @@ C++ で使っている書き方から、同じ目的の C# を探す表です。
 | 呼び出し元の変数を書き換える | `void add(int& x) { ++x; }` | `void Add(ref int x) { x++; }` | [値型と参照型](/csharp-learn-ja/types/01-value-and-reference/) |
 | 複数の値を分けて受け取る | `auto [x, y] = point;` | `var (x, y) = point;` | [タプルと分解](/csharp-learn-ja/types/04-tuples/) |
 
+<ConceptDiagram diagram={cppMigrationDiagrams.append} />
+
+<ConceptDiagram diagram={cppMigrationDiagrams.twice} />
+
 ## 型・名前・後片付け
 
 | やりたいこと | C++ | C# | 学ぶページ |
@@ -79,6 +87,8 @@ C++ で使っている書き方から、同じ目的の C# を探す表です。
 | 引数の問題を知らせる | `throw std::invalid_argument("count");` | `throw new ArgumentException("count");` | [例外処理](/csharp-learn-ja/control-flow/07-exceptions/) |
 | 読み終えたファイルを閉じる | `std::ifstream input("tide.txt");` | `using var input = File.OpenText("tide.txt");` | [リソースの破棄](/csharp-learn-ja/async-and-resources/01-dispose-and-using/) |
 
+<ConceptDiagram diagram={cppMigrationDiagrams.dispatch} />
+
 ## つまずきやすい違い
 
 ### 使わなくなったオブジェクトのメモリは自動で回収されます
@@ -86,10 +96,14 @@ C++ で使っている書き方から、同じ目的の C# を探す表です。
 C# の普通のクラスは、誰からも使われなくなると GC がメモリを回収します。
 GC は後片付け係ですが、回収の時刻をプログラム側で決める使い方には向きません。[リソースの破棄](/csharp-learn-ja/async-and-resources/01-dispose-and-using/)
 
+<ConceptDiagram diagram={cppMigrationDiagrams.collection} />
+
 ### class と struct はコピーの意味が違います
 
 C# の `class` の代入は同じオブジェクトを指す情報をコピーし、`struct` の代入は中身をコピーします。
 `struct` にクラス型のフィールドがあれば、そのフィールドが指す先は共有します。[値型と参照型](/csharp-learn-ja/types/01-value-and-reference/)
+
+<ConceptDiagram diagram={cppMigrationDiagrams.copy} />
 
 ### ポインターの利用には unsafe の指定が必要です
 
@@ -98,15 +112,21 @@ C# 14 のポインター宣言や操作は `unsafe` を付けた範囲で行い�
 
 第1期では `unsafe` 自体を扱っていません。設定と制約は公式資料で確認できます。[Microsoft Learn の unsafe の説明](https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/unsafe-code)
 
+<ConceptDiagram diagram={cppMigrationDiagrams.ref} />
+
 ### ヘッダーファイルを用意せず型を分けて書けます
 
 同じプロジェクト内の `.cs` ファイルは、まとめてコンパイルされます。
 `using Seaside;` は名前を省略する指定で、`#include` のようにファイルを読み込みません。[名前空間と複数ファイル](/csharp-learn-ja/oop/09-namespaces/)
 
+<ConceptDiagram diagram={cppMigrationDiagrams.compilation} />
+
 ### ジェネリックの中身は宣言時に検査されます
 
 C# の `Box<T>` の処理は、`T` に約束した条件の範囲で書きます。
 C++ テンプレートのような、整数値を渡す引数や特定の型向けの特殊化はありません。[ジェネリック](/csharp-learn-ja/oop/08-generics/)
+
+<ConceptDiagram diagram={cppMigrationDiagrams.generic} />
 
 ### ファイルを閉じる時刻は using で決めます
 
@@ -118,17 +138,25 @@ C# では `using` で範囲を決め、その範囲を出ると `IDisposable.Dis
 C# の `if` の条件は `bool` です。
 整数が 0 以外かを調べるなら、`if (count != 0)` と書きます。[条件分岐 if](/csharp-learn-ja/control-flow/01-if/)
 
+<ConceptDiagram diagram={cppMigrationDiagrams.condition} />
+
 ### 配列は代入すると同じ入れ物を共有します
 
 `int[] copy = scores;` と書いても、新しい配列は作られません。
 別の配列が必要なら `scores.ToArray()` のように要素をコピーします。[LINQ の基本](/csharp-learn-ja/functional-and-linq/05-linq-basics/)
+
+<ConceptDiagram diagram={cppMigrationDiagrams.array} />
 
 ### string は書き換えた文字列を新しく作ります
 
 C# の `string` は、`name[0] = 'S';` のように 1 文字を書き換えられません。
 `Replace` などで得た新しい文字列を変数に代入します。[文字列](/csharp-learn-ja/get-started/05-strings/)
 
+<ConceptDiagram diagram={cppMigrationDiagrams.replacement} />
+
 ### 文字列の長さは同じ単位とは限りません
 
 `std::string::size()` は `char` の個数、C# の `Length` は UTF-16 の 16 ビット単位の個数です。
 表の ASCII の例は同じ長さですが、絵文字などでは見た目の文字数とずれます。[文字列](/csharp-learn-ja/get-started/05-strings/)
+
+<ConceptDiagram diagram={cppMigrationDiagrams.length} />

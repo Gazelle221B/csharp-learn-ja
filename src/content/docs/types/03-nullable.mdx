@@ -28,6 +28,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/operators/null-coalescing-operator
 ---
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { nullableDiagrams } from '../../../viz/csharp/ratio-5-types';
 
 C# のプログラムで最も多いエラーの 1 つが、`NullReferenceException` です。「何も指していないものを使おうとした」ときに起きます。
 「該当なし」「未入力」「まだ決まっていない」を表したい場面は多いので、null そのものをなくすことはできません。
@@ -41,6 +43,8 @@ C# のプログラムで最も多いエラーの 1 つが、`NullReferenceExcept
 string? name = null;
 Console.WriteLine(name.Length);   // 実行時に NullReferenceException
 ```
+
+<ConceptDiagram diagram={nullableDiagrams.missingName} />
 
 `name` には実体がないので、`Length` を読もうとした時点で例外になります。
 通常の値型(`int` など)は null を持てません。
@@ -59,6 +63,12 @@ Console.WriteLine(name.Length);   // 実行時に NullReferenceException
 たとえば「テストの点数。欠席なら null」のように、0 点と未受験を区別したいときに使います。
 
 <Run src="types/03-nullable/nullable-value.cs" />
+
+<ConceptDiagram diagram={nullableDiagrams.scoreStates} />
+
+<ConceptDiagram diagram={nullableDiagrams.fallbackValue} />
+
+<ConceptDiagram diagram={nullableDiagrams.nullCalculation} />
 
 実行結果のポイントは次のとおりです。
 
@@ -94,6 +104,8 @@ string t = null;               // 警告 CS8600: null リテラルを null 非�
 Greet(null);                   // 警告 CS8625: null リテラルを null 非許容型に変換できません
 ```
 
+<ConceptDiagram diagram={nullableDiagrams.warning} />
+
 警告は、エラーではないのでプログラムは動きます。しかし、警告は「ここで落ちるかもしれない」という目印です。必ず確認して解消しましょう。
 
 :::tip
@@ -118,6 +130,14 @@ null かもしれない値を扱うための演算子が 3 つあります。
 
 <Run src="types/03-nullable/null-operators.cs" />
 
+<ConceptDiagram diagram={nullableDiagrams.optionalLength} />
+
+<ConceptDiagram diagram={nullableDiagrams.nickname} />
+
+<ConceptDiagram diagram={nullableDiagrams.city} />
+
+<ConceptDiagram diagram={nullableDiagrams.arrayAccess} />
+
 最後の `person.Address?.City ?? "不明"` が、実務でよく使う形です。「たどれなければ既定値」と読めます。
 
 :::note
@@ -140,6 +160,10 @@ null かどうかは `is null` / `is not null` で判定します。
 `if (text is not null)` の中では、コンパイラが「ここでは `text` は null ではない」と理解し、警告が出なくなります。
 
 <Run src="types/03-nullable/null-checks.cs" />
+
+<ConceptDiagram diagram={nullableDiagrams.checks} />
+
+<ConceptDiagram diagram={nullableDiagrams.nullForgiving} />
 
 3 つ目の例にある `maybe!.Length` の `!` は、**null 免除演算子**と呼ばれます。「この値は null ではないと私が保証する」とコンパイラに伝えて警告を消します。
 ただし、実際に null であれば、実行時に例外が発生します。コンパイラをだましただけなので、安全にはなっていません。
@@ -164,6 +188,8 @@ null かどうかは `is null` / `is not null` で判定します。
 ```
 </Exercise>
 
+<ConceptDiagram diagram={nullableDiagrams.scores} />
+
 <Exercise id="types-null-2" title="null を含む文字数の合計" starter="types/03-nullable/ex2.starter.cs" solution="types/03-nullable/ex2.cs" hints={["`w?.Length` は `int?` になります。", "`w?.Length ?? 0` で、null のとき 0 として足せます。"]}>
 `words` には null や空文字列が混じっています。null は 0 文字として、全体の文字数の合計を表示してください。
 
@@ -174,6 +200,8 @@ null かどうかは `is null` / `is not null` で判定します。
 ```
 </Exercise>
 
+<ConceptDiagram diagram={nullableDiagrams.wordTotal} />
+
 <Exercise id="types-null-3" title="変換できたものだけを集計する" starter="types/03-nullable/ex3.starter.cs" solution="types/03-nullable/ex3.cs" hints={["`int.TryParse(text, out int n) ? n : null` と書くと、`int?` を返せます。", "`if (value is int v)` で、null でないときだけ中の値 `v` を使えます。"]}>
 `ParseOrNull` を完成させ、変換できた数値の合計と、変換できなかった個数を表示してください。
 
@@ -183,6 +211,8 @@ null かどうかは `is null` / `is not null` で判定します。
 合計: 49, 失敗: 2
 ```
 </Exercise>
+
+<ConceptDiagram diagram={nullableDiagrams.parseResults} />
 
 ## 知識チェック
 
