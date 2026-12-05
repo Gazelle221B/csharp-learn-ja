@@ -1,0 +1,241 @@
+---
+title: シンプレックスノイズ
+description: 三角形と四面体で空間を分け、距離で弱まる角の影響を足して模様を作ります。
+tldr:
+  - "🎯 三角形の角から滑らかな起伏を作れる!"
+  - "💡 角から離れるほど値の影響を弱める"
+  - "⚠️ 距離は元の空間へ戻してから測る"
+sidebar:
+  order: 11
+module:
+  minutes: 90
+  level: 中級
+  objectives:
+    - 角からの距離で寄与を弱められる
+    - 三角形と四面体で調べる角を選べる
+    - 角の値と矢印の違いを出力で比べられる
+  prerequisites:
+    - 第6回 ボロノイノイズ
+references:
+  - title: "Catlike Coding(原文): Simplex Noise"
+    url: https://catlikecoding.com/unity/tutorials/pseudorandom-noise/simplex-noise/
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { triangleSum } from '../../../../viz/unity/noise-followup-steps';
+
+import source0 from '../../../../../unity/Assets/PseudorandomNoise/07-simplex-noise/Scripts/Noise.cs?raw';
+import source1 from '../../../../../unity/Assets/PseudorandomNoise/07-simplex-noise/Scripts/Noise.Lattice.cs?raw';
+import source2 from '../../../../../unity/Assets/PseudorandomNoise/07-simplex-noise/Scripts/Noise.Gradient.cs?raw';
+import source3 from '../../../../../unity/Assets/PseudorandomNoise/07-simplex-noise/Scripts/Noise.Voronoi.cs?raw';
+import source4 from '../../../../../unity/Assets/PseudorandomNoise/07-simplex-noise/Scripts/Noise.Voronoi.Distance.cs?raw';
+import source5 from '../../../../../unity/Assets/PseudorandomNoise/07-simplex-noise/Scripts/Noise.Voronoi.Function.cs?raw';
+import source6 from '../../../../../unity/Assets/PseudorandomNoise/07-simplex-noise/Scripts/Noise.Simplex.cs?raw';
+import source7 from '../../../../../unity/Assets/PseudorandomNoise/07-simplex-noise/Scripts/NoiseVisualization.cs?raw';
+import source8 from '../../../../../unity/Assets/PseudorandomNoise/07-simplex-noise/Scripts/Visualization.cs?raw';
+import source9 from '../../../../../unity/Assets/PseudorandomNoise/07-simplex-noise/Shaders/HashGPU.hlsl?raw';
+import source10 from '../../../../../unity/Assets/PseudorandomNoise/07-simplex-noise/Shaders/HashGPU.shader?raw';
+import source11 from '../../../../../unity/Assets/PseudorandomNoise/07-simplex-noise/Scripts/HashVisualization.cs?raw';
+import source12 from '../../../../../unity/Assets/PseudorandomNoise/07-simplex-noise/Scripts/MathExtensions.cs?raw';
+import source13 from '../../../../../unity/Assets/PseudorandomNoise/07-simplex-noise/Shaders/NoiseGPU.hlsl?raw';
+import source14 from '../../../../../unity/Assets/PseudorandomNoise/07-simplex-noise/Shaders/NoiseGPU.shader?raw';
+import source15 from '../../../../../unity/Assets/PseudorandomNoise/07-simplex-noise/Scripts/Shapes.cs?raw';
+import source16 from '../../../../../unity/Assets/PseudorandomNoise/07-simplex-noise/Scripts/SmallXXHash.cs?raw';
+import source17 from '../../../../../unity/Assets/PseudorandomNoise/07-simplex-noise/Scripts/SpaceTRS.cs?raw';
+
+:::note[出典とライセンス]
+Jasper Flick の「Simplex Noise」をもとに、日本語への翻案、Unity 6 対応、図解と確認問題を加えました。このページも原文と同じ CC BY-NC-SA 4.0 で提供します。[Catlike Coding の原文](https://catlikecoding.com/unity/tutorials/pseudorandom-noise/simplex-noise/)・[本文の CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードの MIT-0](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+机に何枚かの薄い色紙を置きます。紙の色は中心で濃く、端に近づくほど薄いとします。どこか一点の色は、その場所まで届いた紙の色を重ねると分かります。今回は、模様の高さも同じように、周りの角から届いた分を足して決めます。
+
+![二次元のシンプレックス値ノイズ。赤と灰色の丸みのある模様が、角の周りで重なっています。](../../../../assets/unity/pseudorandom-noise/07-simplex-noise/simplex-value.png)
+
+## 角から離れるほど薄くする
+
+角から届く範囲と、その中での弱まり方を **カーネル**（kernel）と呼びます。一つの角から調べる点までの距離を `d` とします。一次元では、まず `1 - d * d` を作ります。角そのものなら1、半マス離れれば0.75、一マス離れれば0です。
+
+この数を三乗します。半マスの値は `0.75 * 0.75 * 0.75` で0.421875です。一マスを超えた所は0にします。三乗を使うと、端で高さだけでなく傾きと傾きの変わり方も0まで弱まります。隣の範囲から角が入ってきても、急な段差や折れが出にくくなります。
+
+<Viz id="noise-space" props={{ kind: 'kernel' }} caption="角から半マス、一マスと離れながら、一次元の式が出す重みをグラフ上で追います。" />
+
+まずは値ノイズと同じく、角にハッシュで作った数を置き、距離から作った重みを掛けます。調べる点への寄与は、その積です。一次元なら点をはさんだ二つの角の寄与を足します。例えば種0、周波数1で X = 0.25 なら、およそ 0.09651 です。二つの重みは合計1へ直さないので、この足し方は[値ノイズの補間](/unity/pseudorandom-noise/03-value-noise/)とは異なります。模様の強弱には、角の値と重なり方の両方が現れます。
+
+## 三角形の三つの角を選ぶ
+
+平面を小さな三角形で埋めます。面を作れる最小の角数は三つです。奥行きのある空間で同じことをすると、四つの角を結んだ四面体になります。このような形を **単体**（simplex）、それを並べた目盛りを **単体格子**と呼びます。単体格子を使う今回の模様が **シンプレックスノイズ**です。
+
+平面のどの三角形に点が入るかは、まずその点を斜めに移して正方形の目盛りで調べます。周波数に `1 / sqrt(3)` を掛けた X と Z を用い、両方に `(X + Z) * (sqrt(3) - 1) / 2` を足します。切り下げた整数が四角の左下の番号です。
+
+四角を対角線で二つに分けます。左下と右上はどちらにもあります。残る一つは、X の小数部分が大きければ右下、それ以外は左上です。例えば調べる点 (0.25, 0.5)、周波数1なら、斜めに移した座標は約 (0.30283, 0.44717) です。Z のほうが大きいので左上を選びます。
+
+<Viz id="noise-space" props={{ kind: 'triangle' }} caption="正方形のどちら側かで三つ目の角を決め、角を元へ戻してから、点への距離を測ります。" />
+
+距離は、選んだ角を元の空間に戻して測ります。角の番号が `lx` と `lz` なら、`(lx + lz) * (3 - sqrt(3)) / 6` を両方から引きます。こうして戻すと、三角形が三辺とも同じ長さになります。ハッシュに渡すのは、正方形側で決めた整数の番号です。
+
+二次元では、角から点への X と Z の差を二乗して足します。これが距離の二乗です。重みは `8 * max(0, 0.5 - d * d)³` です。角と同じ場所では `8 * 0.5 * 0.5 * 0.5` が1になります。距離の二乗が0.5以上なら、その角は影響を足しません。
+
+<ConceptDiagram diagram={triangleSum} />
+
+## 立方体の中から四面体を選ぶ
+
+三次元では、X・Y・Z の端数を大きい順に考えます。例えば端数が X = 0.7、Y = 0.2、Z = 0.4 なら、順は X、Z、Y です。立方体の角 000 から X だけを増やすと 100、次に Z を増やすと 101 です。最後に 111 を加えた四つが、この点を囲む四面体の角です。
+
+大きい順は六通りなので、立方体が六つの四面体に分かれます。どの四面体も 000 と 111 を使います。座標を斜めに移すときは三軸の和に `1 / 3`、角を戻すときは角番号の和に `1 / 6` を掛けます。三次元では周波数に0.6を掛け、正方形や立方体の格子を使う模様と大きさを比べやすくします。距離を求める式には Y の差の二乗が増えます。
+
+![三次元シンプレックスノイズを表示した球。赤いくぼみと灰色の突起の大きさは様々で、球の側面にも起伏が続きます。](../../../../assets/unity/pseudorandom-noise/07-simplex-noise/simplex-sphere.png)
+
+## 角の値を矢印に替える
+
+角のハッシュから一つの高さを取り出すと、最初の写真のシンプレックス値ノイズになります。[第4回](/unity/pseudorandom-noise/04-perlin-noise/)のように角の矢印を使う場合は、矢印と点までの差を掛け合わせて角ごとの値を作ります。
+
+二次元の矢印はひし形から作り、長さを1にそろえて先を円の周りに置きます。三次元では八面体から作り、先を球の表面に置きます。長さをそろえた矢印と距離の重みを使うと、軸に沿った向きだけが強く効く偏りを抑えられます。最後に次元ごとに原文の倍率を掛けて出力の幅をそろえます。
+
+![比較用の二次元パーリンノイズ。赤と灰色の筋の一部に横または縦に延びる起伏が見えます。](../../../../assets/unity/pseudorandom-noise/07-simplex-noise/perlin-plane.png)
+
+![同じ平面と設定の二次元シンプレックスノイズ。赤と灰色の領域には、斜めにつながる小さなうねりや丸い島が見えます。](../../../../assets/unity/pseudorandom-noise/07-simplex-noise/simplex-plane.png)
+
+## Unity で比べる
+
+1. 今回の `NoiseVisualization` を空の GameObject に置きます。Cube のメッシュと Shader が `PseudorandomNoise/Simplex Noise` の Material を使い、Enable GPU Instancing を選びます。
+2. Plane、Dimensions 2、Seed 0、Frequency 8、Octaves 1、Domain Scale (1, 1, 1)、Displacement 0 で真上から見ます。
+3. Perlin と Simplex を替え、筋がどちらを向くかを見ます。次に Noise Type を Simplex Value にして、角に矢印を置いた場合と高さを置いた場合を見比べます。
+4. Simplex Turbulence を選び、層の値を折り返した形を確かめます。Tiling は、ここで追加したシンプレックスの種類には適用されません。
+
+:::note[Unity 6 での変更]
+第6回の URP 描画を受け継ぎ、回専用のシェーダーを `Graphics.RenderMeshPrimitives` と `RenderParams` で使います。形の丸め補正と、Inspector の変更を Update で反映する仕組みも引き継ぎます。
+
+Unity 6000.6 同梱の Job System、Burst 2.0.0、Collections 6.6.0、Mathematics 1.4.0 を使います。距離の重み、選ぶ角、勾配の作り方と各次元の補正値は原文どおりです。合計後を表す処理名を `EvaluateCombined` にし、角の補間でも寄与の足し算でも共用します。
+:::
+
+## 完成版コード
+
+<details>
+<summary>Noise.cs</summary>
+<Code code={source0} lang="csharp" title="Scripts/Noise.cs" />
+</details>
+
+<details>
+<summary>Noise.Lattice.cs</summary>
+<Code code={source1} lang="csharp" title="Scripts/Noise.Lattice.cs" />
+</details>
+
+<details>
+<summary>Noise.Gradient.cs</summary>
+<Code code={source2} lang="csharp" title="Scripts/Noise.Gradient.cs" />
+</details>
+
+<details>
+<summary>Noise.Voronoi.cs</summary>
+<Code code={source3} lang="csharp" title="Scripts/Noise.Voronoi.cs" />
+</details>
+
+<details>
+<summary>Noise.Voronoi.Distance.cs</summary>
+<Code code={source4} lang="csharp" title="Scripts/Noise.Voronoi.Distance.cs" />
+</details>
+
+<details>
+<summary>Noise.Voronoi.Function.cs</summary>
+<Code code={source5} lang="csharp" title="Scripts/Noise.Voronoi.Function.cs" />
+</details>
+
+<details>
+<summary>Noise.Simplex.cs</summary>
+<Code code={source6} lang="csharp" title="Scripts/Noise.Simplex.cs" />
+</details>
+
+<details>
+<summary>NoiseVisualization.cs</summary>
+<Code code={source7} lang="csharp" title="Scripts/NoiseVisualization.cs" />
+</details>
+
+<details>
+<summary>Visualization.cs</summary>
+<Code code={source8} lang="csharp" title="Scripts/Visualization.cs" />
+</details>
+
+<details>
+<summary>HashGPU.hlsl</summary>
+<Code code={source9} lang="hlsl" title="Shaders/HashGPU.hlsl" />
+</details>
+
+<details>
+<summary>HashGPU.shader</summary>
+<Code code={source10} lang="hlsl" title="Shaders/HashGPU.shader" />
+</details>
+
+<details>
+<summary>HashVisualization.cs</summary>
+<Code code={source11} lang="csharp" title="Scripts/HashVisualization.cs" />
+</details>
+
+<details>
+<summary>MathExtensions.cs</summary>
+<Code code={source12} lang="csharp" title="Scripts/MathExtensions.cs" />
+</details>
+
+<details>
+<summary>NoiseGPU.hlsl</summary>
+<Code code={source13} lang="hlsl" title="Shaders/NoiseGPU.hlsl" />
+</details>
+
+<details>
+<summary>NoiseGPU.shader</summary>
+<Code code={source14} lang="hlsl" title="Shaders/NoiseGPU.shader" />
+</details>
+
+<details>
+<summary>Shapes.cs</summary>
+<Code code={source15} lang="csharp" title="Scripts/Shapes.cs" />
+</details>
+
+<details>
+<summary>SmallXXHash.cs</summary>
+<Code code={source16} lang="csharp" title="Scripts/SmallXXHash.cs" />
+</details>
+
+<details>
+<summary>SpaceTRS.cs</summary>
+<Code code={source17} lang="csharp" title="Scripts/SpaceTRS.cs" />
+</details>
+
+## 確認してみよう（課題）
+
+### 課題1　次の角が届くか確かめる
+
+二次元で、角からの差が X = 0.5、Z = 0.5 の点を調べます。この角を足しても高さに影響があるか、式で確かめます。
+
+<details>
+<summary>ヒントと解答例</summary>
+二乗を足すと0.5です。0.5から引くと0になるので、三乗して8倍しても重みは0です。
+</details>
+
+### 課題2　四面体の角を選ぶ
+
+立方体の中で X = 0.3、Y = 0.8、Z = 0.6 の点を選びます。000 と 111 の間の二つの角を求めます。
+
+<details>
+<summary>ヒントと解答例</summary>
+Y、Z、X の順で端数が大きいので、010、011 を通ります。最初の三つは 000 → 010 → 011 です。
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-pseudorandom-noise-07-quiz" questions={[
+  { q: "一次元の角から一マス離れると重みはいくつですか？", choices: ["1", "0.5", "0"], answer: 2, explain: "距離の二乗が1で、1から引くと0です。角そのものの重みは1です。" },
+  { q: "正方形の中で Z の端数が X より大きいとき、どの角を選びますか？", choices: ["左上の角", "右下の角", "四角の中心"], answer: 0, explain: "左下と右上で分けた対角線の Z 側に点があり、残りは左上です。" },
+  { q: "四面体でまず増やす成分は？", choices: ["一番小さい端数の軸", "一番大きい端数の軸", "つねに X"], answer: 1, explain: "端数が大きい順に角を進みます。同じ軸を固定すると残りの四面体を選べません。" },
+  { q: "角への距離はどの空間で測りますか？", choices: ["正方形に移した空間", "角の番号を決めたあと元へ戻した空間", "ハッシュの整数の列"], answer: 1, explain: "正方形側は角を選ぶための目盛りです。距離は三角形を置いた空間で求めます。" },
+]} />
+
+## まとめ
+
+<Summary>
+- 角から離れるほど重みを弱め、届く寄与を足しました。
+- 三角形と四面体で、調べる角を三つまたは四つに絞りました。
+- 角に高さを置く場合と、向きを置く場合を比べました。
+</Summary>
+
+[シリーズの概要](/unity/pseudorandom-noise/)で、ここまでの模様の作り方を振り返れます。

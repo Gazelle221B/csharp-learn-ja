@@ -1,4 +1,5 @@
 import type { ConceptDiagram } from './concept-diagram';
+import { nearestTwo, octaveSum, repeatIndices, triangleSum } from '../unity/noise-followup-steps';
 
 // Each row is a state or a step. Arrows show the movement of values between rows.
 function flow(summary: string, ...rows: string[][]): ConceptDiagram {
@@ -519,4 +520,22 @@ export const glossaryDiagrams: Record<string, ConceptDiagram> = {
     ['二次元の上限の目安|0.53528', '三次元の上限の目安|0.56290'],
     ['二次元の倍率|1 / 0.53528', '三次元の倍率|1 / 0.56290'],
     ['調整後の上限の目安|約 1', '調整後の上限の目安|約 1']),
+  'unity-noise-octaves': octaveSum,
+  'unity-noise-turbulence': flow('種0、周波数1の値ノイズで、正負の値をどちらも上へ移します。',
+    ['X = 1|約 +0.88235', 'X = 2|約 −0.87451'],
+    ['絶対値|約 0.88235', '絶対値|約 0.87451']),
+  'unity-noise-tiling': repeatIndices,
+  'unity-voronoi-noise': nearestTwo,
+  'unity-voronoi-second': flow('種0、点 (0.05, 0.5) の近くで二番目との差を取り、境目までの目安にします。',
+    ['一番|約 0.16437', '二番|約 0.47353'],
+    ['二番から一番を引く|約 0.30916']),
+  'unity-voronoi-distance': flow('点 (0.05, 0.5) から最寄りの点 (−0.06275, 0.61961) までを二通りで測ります。',
+    ['軸ごとの差の絶対値|約 0.11275、0.11961'],
+    ['直線距離|二乗を足して平方根', 'チェビシェフ距離|大きい方を選ぶ'],
+    ['直線距離|約 0.16437', 'チェビシェフ距離|約 0.11961']),
+  'unity-simplex-kernel': flow('一次元の角から遠ざかると、距離だけで決まる重みが0に近づきます。',
+    ['角そのもの|d = 0', '半マス|d = 0.5', '一マス|d = 1'],
+    ['1 − d²|1', '1 − d²|0.75', '1 − d²|0'],
+    ['三乗|1', '三乗|0.421875', '三乗|0']),
+  'unity-simplex-grid': triangleSum,
 };

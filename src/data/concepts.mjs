@@ -93,6 +93,9 @@ const unity = {
   hashingSpace: 'unity/pseudorandom-noise/02-hashing-space',
   valueNoise: 'unity/pseudorandom-noise/03-value-noise',
   perlinNoise: 'unity/pseudorandom-noise/04-perlin-noise',
+  noiseVariants: 'unity/pseudorandom-noise/05-noise-variants',
+  voronoiNoise: 'unity/pseudorandom-noise/06-voronoi-noise',
+  simplexNoise: 'unity/pseudorandom-noise/07-simplex-noise',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -440,4 +443,12 @@ export const concepts = [
   concept('unity-noise-gradient', '格子の角に置く勾配', { unity: unity.perlinNoise }, ['IGradient'], [/\bIGradient\b/], ['勾配の矢印']),
   concept('unity-perlin-noise', '角から点への差で作るパーリンノイズ', { unity: unity.perlinNoise }, ['Noise.Perlin'], [], ['パーリンノイズ']),
   concept('unity-perlin-amplitude', '最大値からパーリンノイズの幅をそろえる', { unity: unity.perlinNoise }, ['2 / 0.53528'], [], ['内積の倍率']),
+  concept('unity-noise-octaves', '大きさの違う模様を重ねるフラクタルノイズ', { unity: unity.noiseVariants }, ['Noise.Settings'], [], ['オクターブ', 'フラクタルノイズ']),
+  concept('unity-noise-turbulence', '上下を折り返すタービュランス', { unity: unity.noiseVariants }, [], [], ['タービュランス']),
+  concept('unity-noise-tiling', '端の番号を戻して模様を繰り返す', { unity: unity.noiseVariants }, [], [], ['タイル貼り', '繰り返し格子']),
+  concept('unity-voronoi-noise', 'マスに置いた点までの距離を使うボロノイノイズ', { unity: unity.voronoiNoise }, [], [], ['ボロノイノイズ']),
+  concept('unity-voronoi-second', '一番目と二番目の距離を使う', { unity: unity.voronoiNoise }, ['F2MinusF1'], [], ['二番目に近い距離']),
+  concept('unity-voronoi-distance', '直線距離とチェビシェフ距離', { unity: unity.voronoiNoise }, ['Chebyshev'], [], ['チェビシェフ距離']),
+  concept('unity-simplex-kernel', '角の影響を距離で薄めるカーネル', { unity: unity.simplexNoise }, [], [], ['カーネル']),
+  concept('unity-simplex-grid', '三角形や四面体に分ける単体格子', { unity: unity.simplexNoise }, [], [], ['単体格子', 'シンプレックスノイズ']),
 ];

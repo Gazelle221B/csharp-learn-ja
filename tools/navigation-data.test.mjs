@@ -142,12 +142,15 @@ test('source generation reviews reflection and links to the course reading on re
 });
 
 
-test('Unity includes 44 lessons and the four noise lessons follow the mesh series', () => {
-  const noise = ['01-hashing', '02-hashing-space', '03-value-noise', '04-perlin-noise']
+test('Unity includes 47 lessons and the seven noise lessons follow the mesh series', () => {
+  const noise = [
+    '01-hashing', '02-hashing-space', '03-value-noise', '04-perlin-noise',
+    '05-noise-variants', '06-voronoi-noise', '07-simplex-noise',
+  ]
     .map((slug) => `unity/pseudorandom-noise/${slug}`);
-  assert.equal(lessons.unity.filter(({ overview }) => !overview).length, 44);
-  assert.deepEqual(lessons.unity.slice(-5).map(({ slug }) => slug), ['unity/pseudorandom-noise', ...noise]);
-  assert.equal(lessons.unity.at(-6).slug, 'unity/procedural-meshes/10-icosphere');
+  assert.equal(lessons.unity.filter(({ overview }) => !overview).length, 47);
+  assert.deepEqual(lessons.unity.slice(-noise.length - 1).map(({ slug }) => slug), ['unity/pseudorandom-noise', ...noise]);
+  assert.equal(lessons.unity.at(-noise.length - 2).slug, 'unity/procedural-meshes/10-icosphere');
   const nodes = getKnowledgeMap().find(({ id }) => id === 'unity').nodes;
   for (const slug of noise) {
     assert.ok(byPage.has(slug), slug);

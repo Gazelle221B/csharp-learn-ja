@@ -183,3 +183,6 @@
 | [空間の座標をハッシュにする](../src/content/docs/unity/pseudorandom-noise/02-hashing-space.mdx) | 形の座標と模様を読むドメイン、拡大後も法線を面に垂直にする、点の行と列を交換して四点を計算する |
 | [値ノイズ](../src/content/docs/unity/pseudorandom-noise/03-value-noise.mdx) | 格子の角に数を置く値ノイズ、双線形補間と三線形補間、端をなめらかにつなぐ五次の補間曲線、形を描く部分と模様を作る部分を共用する |
 | [パーリンノイズ](../src/content/docs/unity/pseudorandom-noise/04-perlin-noise.mdx) | 格子の角に置く勾配、角から点への差で作るパーリンノイズ、最大値からパーリンノイズの幅をそろえる |
+| [ノイズを重ねて模様を変える](../src/content/docs/unity/pseudorandom-noise/05-noise-variants.mdx) | 大きさの違う模様を重ねるフラクタルノイズ、上下を折り返すタービュランス、端の番号を戻して模様を繰り返す |
+| [ボロノイノイズ](../src/content/docs/unity/pseudorandom-noise/06-voronoi-noise.mdx) | マスに置いた点までの距離を使うボロノイノイズ、一番目と二番目の距離を使う、直線距離とチェビシェフ距離 |
+| [シンプレックスノイズ](../src/content/docs/unity/pseudorandom-noise/07-simplex-noise.mdx) | 角の影響を距離で薄めるカーネル、三角形や四面体に分ける単体格子 |

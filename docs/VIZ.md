@@ -82,6 +82,7 @@ import { Viz } from '../../../components';
 | `mesh-steps` + `geodesic-lesson-steps.ts` | unity/procedural-meshes/概要・09〜10 | 球の表面をたどる角度、三角形の番号と法線・UV、正二十面体の帯と面の分割を段階ごとに比べる。概要用は `geodesicOverviewSteps` |
 | `MeshPlates.astro` + `geodesic-plates.ts` | unity/procedural-meshes/09〜10 | 同じ角度を分けた点、ひし形の行、帯の四面の境目、回転に使う辺を並べて、座標や式を見比べる |
 | `noise-space` と `noise-lesson-steps.ts` | unity/pseudorandom-noise/概要・01〜04 | 番号から格子の位置を求め、形と模様の座標を分け、四隅の値と補間曲線、角からの矢印を段階ごとに見る。数字の受け渡しには `ConceptDiagram`、四点のハッシュには `step-diagram` を使う |
+| `noise-space` と `noise-followup-steps.ts` | unity/pseudorandom-noise/概要・05〜07 | 絶対値で折る曲線、隣のマスの探索、三角形の角の選択と距離の重みを段階図で見る。層の重み、二番目の距離、三角形の寄与は `ConceptDiagram` で数を追う |
 
 ## 品質
 - 内容が正確であること(例: スタックとヒープの説明は「概念モデル」であることを図のキャプションか説明文で断る)。

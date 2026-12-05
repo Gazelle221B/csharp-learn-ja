@@ -6,6 +6,9 @@ using H = CSharpLearnJa.PseudorandomNoise.Hashing;
 using S = CSharpLearnJa.PseudorandomNoise.HashingSpace;
 using V = CSharpLearnJa.PseudorandomNoise.ValueNoise;
 using P = CSharpLearnJa.PseudorandomNoise.PerlinNoise;
+using N = CSharpLearnJa.PseudorandomNoise.NoiseVariants;
+using C = CSharpLearnJa.PseudorandomNoise.VoronoiNoise;
+using X = CSharpLearnJa.PseudorandomNoise.SimplexNoise;
 
 namespace UnityVerify
 {
@@ -29,6 +32,18 @@ namespace UnityVerify
             yield return Shot("04-perlin-noise/one-dimensional", () => Perlin(P.Shape.Plane, 1, 0.2f));
             yield return Shot("04-perlin-noise/sphere", () => Perlin(P.Shape.Sphere, 3, 0.1f));
             yield return Shot("04-perlin-noise/torus", () => Perlin(P.Shape.Torus, 3, 0.06f));
+            yield return Shot("05-noise-variants/one-octave", () => Variants(1, N.NoiseVisualization.NoiseType.Value));
+            yield return Shot("05-noise-variants/three-octaves", () => Variants(3, N.NoiseVisualization.NoiseType.Value));
+            yield return Shot("05-noise-variants/turbulence", () => Variants(3, N.NoiseVisualization.NoiseType.PerlinTurbulence));
+            yield return Shot("05-noise-variants/tiling", () => Variants(3, N.NoiseVisualization.NoiseType.Value, true));
+            yield return Shot("06-voronoi-noise/worley-f1", () => Voronoi(C.NoiseVisualization.NoiseType.VoronoiWorleyF1, "Worley F1"));
+            yield return Shot("06-voronoi-noise/worley-f2", () => Voronoi(C.NoiseVisualization.NoiseType.VoronoiWorleyF2, "Worley F2"));
+            yield return Shot("06-voronoi-noise/worley-edges", () => Voronoi(C.NoiseVisualization.NoiseType.VoronoiWorleyF2MinusF1, "Worley F2 - F1"));
+            yield return Shot("06-voronoi-noise/chebyshev-edges", () => Voronoi(C.NoiseVisualization.NoiseType.VoronoiChebyshevF2MinusF1, "Chebyshev F2 - F1"));
+            yield return Shot("07-simplex-noise/simplex-value", () => Simplex(X.NoiseVisualization.NoiseType.SimplexValue, "Simplex Value"));
+            yield return Shot("07-simplex-noise/perlin-plane", () => Simplex(X.NoiseVisualization.NoiseType.Perlin, "Perlin"));
+            yield return Shot("07-simplex-noise/simplex-plane", () => Simplex(X.NoiseVisualization.NoiseType.Simplex, "Simplex"));
+            yield return Shot("07-simplex-noise/simplex-sphere", () => Simplex(X.NoiseVisualization.NoiseType.Simplex, "Simplex", true));
         }
 
         private static Screenshot Shot(string name, Action prepare) =>
@@ -88,6 +103,44 @@ namespace UnityVerify
                 Material("PseudorandomNoise/Perlin Noise", "PerlinNoise"), 128, shape, offset);
             item.ConfigureNoise(0, dimensions, new P.SpaceTRS { scale = 8f });
             Caption($"{dimensions}D Perlin noise   |   {shape}   |   scale 8   |   red < 0, gray > 0");
+        }
+
+        private static void Variants(int octaves, N.NoiseVisualization.NoiseType type, bool tiled = false)
+        {
+            View(tiled);
+            var item = new GameObject("Noise Variants").AddComponent<N.NoiseVisualization>();
+            item.Configure(ScreenshotScene.PrimitiveMesh(PrimitiveType.Cube),
+                Material("PseudorandomNoise/Noise Variants", "NoiseVariants"), 160, N.Shape.Plane, tiled ? 0f : 0.17f);
+            var settings = N.Noise.Settings.Default;
+            settings.octaves = octaves;
+            item.ConfigureNoise(settings, 2, new N.SpaceTRS { scale = tiled ? 2f : 1f }, type, tiled);
+            Caption(tiled ? "Tiled value noise   |   2 x 2 repetitions"
+                : $"2D {type}   |   {octaves} octave(s)   |   frequency 4");
+        }
+
+        private static void Voronoi(C.NoiseVisualization.NoiseType type, string label)
+        {
+            View(true);
+            var item = new GameObject("Voronoi Noise").AddComponent<C.NoiseVisualization>();
+            item.Configure(ScreenshotScene.PrimitiveMesh(PrimitiveType.Cube),
+                Material("PseudorandomNoise/Voronoi Noise", "VoronoiNoise"), 160, C.Shape.Plane, 0f);
+            var settings = C.Noise.Settings.Default;
+            settings.frequency = 6;
+            item.ConfigureNoise(settings, 2, new C.SpaceTRS { scale = 1f }, type);
+            Caption($"2D {label}   |   seed 0   |   frequency 6");
+        }
+
+        private static void Simplex(X.NoiseVisualization.NoiseType type, string label, bool sphere = false)
+        {
+            View(!sphere);
+            var item = new GameObject("Simplex Noise").AddComponent<X.NoiseVisualization>();
+            item.Configure(ScreenshotScene.PrimitiveMesh(PrimitiveType.Cube),
+                Material("PseudorandomNoise/Simplex Noise", "SimplexNoise"), 160,
+                sphere ? X.Shape.Sphere : X.Shape.Plane, sphere ? 0.1f : 0f);
+            var settings = X.Noise.Settings.Default;
+            settings.frequency = 8;
+            item.ConfigureNoise(settings, sphere ? 3 : 2, new X.SpaceTRS { scale = 1f }, type);
+            Caption($"{(sphere ? 3 : 2)}D {label}   |   seed 0   |   frequency 8");
         }
 
         private static void Caption(string value)

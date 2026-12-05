@@ -1,6 +1,6 @@
 ---
 title: 疑似乱数ノイズ シリーズ（概要）
-description: 座標から同じ模様を何度でも作り、マス目の角の数や矢印から、なめらかな高さを作る Unity 6 の全4回です。
+description: 座標から同じ模様を作り、重ね方や距離の測り方を変えて面に起伏を付ける Unity 6 のシリーズです。
 tldr:
   - "🎯 同じ場所に同じ模様を作れる!"
   - "💡 マス目の角から間の高さを決める"
@@ -17,7 +17,7 @@ import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { noiseOverview } from '../../../../viz/unity/noise-lesson-steps';
 
 :::note[出典とライセンス]
-このページは Jasper Flick の「Pseudorandom Noise」をもとにした概要です。日本語への翻案、Unity 6 対応、全4回の案内と図解を加えています。このページも原文と同じ CC BY-NC-SA 4.0 で提供します。[Catlike Coding の原文](https://catlikecoding.com/unity/tutorials/pseudorandom-noise/)・[本文の CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードの MIT-0](https://catlikecoding.com/unity/tutorials/license/)
+このページは Jasper Flick の「Pseudorandom Noise」をもとにした概要です。日本語への翻案、Unity 6 対応、各回の案内と図解を加えています。このページも原文と同じ CC BY-NC-SA 4.0 で提供します。[Catlike Coding の原文](https://catlikecoding.com/unity/tutorials/pseudorandom-noise/)・[本文の CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードの MIT-0](https://catlikecoding.com/unity/tutorials/license/)
 :::
 
 草原に小石をばらまきます。一度遠くへ行き、戻ってきても、同じ場所に同じ石が見えたら自然です。今回は、先に全部の場所を保存せず、場所の数字から毎回同じ結果を計算します。
@@ -38,6 +38,18 @@ import { noiseOverview } from '../../../../viz/unity/noise-lesson-steps';
 
 ![二次元のパーリンノイズを真上から見た平面。負の値の赤と正の値の灰色が、流れるようにつながります。](../../../../assets/unity/pseudorandom-noise/04-perlin-noise/perlin-noise.png)
 
+## 重ね方とマスの形を変える
+
+第5回では、目の粗い模様の上に、小さくて弱い模様を重ねます。同じ模様を敷き詰めても、端がそろう設定も作ります。
+
+![大きなうねりの上に細かな高低を重ねた平面。色と立体の影で二つの大きさを見比べられます。](../../../../assets/unity/pseudorandom-noise/05-noise-variants/three-octaves.png)
+
+第6回ではマスの中に点を置き、近い二点までの距離から、敷石の目地を描きます。第7回では四角いマスを三角形に替え、角から届いた影響だけを足します。同じように色を付けても、模様の輪郭が変わります。
+
+![近い二点までの距離の差を表示した平面。暗い筋が灰色の領域を石のように区切っています。](../../../../assets/unity/pseudorandom-noise/06-voronoi-noise/worley-edges.png)
+
+<Viz id="noise-space" props={{ kind: 'triangle' }} caption="三角形を使うと、点の周りでどの三つの角が使われるか確かめられます。" />
+
 :::note[Unity 6 での変更]
 [Basics の GPU 描画](/unity/basics/05-compute-shaders/)と同じ URP シェーダーの構成を使います。描画は `Graphics.RenderMeshPrimitives` で行います。Job System は Unity 6000.6 同梱、Burst は 2.0.0、Collections は 6.6.0、Mathematics は 1.4.0 です。
 :::
@@ -50,6 +62,9 @@ import { noiseOverview } from '../../../../viz/unity/noise-lesson-steps';
 | [02 空間の座標をハッシュにする](/unity/pseudorandom-noise/02-hashing-space/) | Hashing Space | 模様を読む空間を作り、四つの点をまとめて計算します。 |
 | [03 値ノイズ](/unity/pseudorandom-noise/03-value-noise/) | Value Noise | マスの角の値から、その間の高さを求めます。 |
 | [04 パーリンノイズ](/unity/pseudorandom-noise/04-perlin-noise/) | Perlin Noise | 高さの代わりに矢印を置き、角から点への向きを使います。 |
+| [05 ノイズを重ねて模様を変える](/unity/pseudorandom-noise/05-noise-variants/) | Noise Variants | 大きさの違う模様を重ね、端をそろえて並べます。 |
+| [06 ボロノイノイズ](/unity/pseudorandom-noise/06-voronoi-noise/) | Voronoi Noise | マスに置いた点までの距離を比べ、模様の境目を描きます。 |
+| [07 シンプレックスノイズ](/unity/pseudorandom-noise/07-simplex-noise/) | Simplex Noise | 三角形や四面体の角から届く分を足します。 |
 
 <details open>
 <summary>各回の完成写真と進み具合を見る</summary>

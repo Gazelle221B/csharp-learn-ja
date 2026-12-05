@@ -1,0 +1,229 @@
+---
+title: ボロノイノイズ
+description: マスに点を置き、近い二つの点までの距離で、ひび割れや敷石のような模様を作ります。
+tldr:
+  - "🎯 点までの距離で敷石の模様を作れる!"
+  - "💡 近い点が隣のマスにある場合も調べる"
+  - "⚠️ 距離の測り方で模様の輪郭も変わる"
+sidebar:
+  order: 10
+module:
+  minutes: 75
+  level: 中級
+  objectives:
+    - ハッシュからマスの中に点を置ける
+    - 隣を含めて近い順に二点を選べる
+    - 二つの距離の差と測り方の違いを表示できる
+  prerequisites:
+    - 第5回 ノイズを重ねて模様を変える
+references:
+  - title: "Catlike Coding(原文): Voronoi Noise"
+    url: https://catlikecoding.com/unity/tutorials/pseudorandom-noise/voronoi-noise/
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { nearestTwo } from '../../../../viz/unity/noise-followup-steps';
+
+import source0 from '../../../../../unity/Assets/PseudorandomNoise/06-voronoi-noise/Scripts/Noise.cs?raw';
+import source1 from '../../../../../unity/Assets/PseudorandomNoise/06-voronoi-noise/Scripts/Noise.Lattice.cs?raw';
+import source2 from '../../../../../unity/Assets/PseudorandomNoise/06-voronoi-noise/Scripts/Noise.Gradient.cs?raw';
+import source3 from '../../../../../unity/Assets/PseudorandomNoise/06-voronoi-noise/Scripts/Noise.Voronoi.cs?raw';
+import source4 from '../../../../../unity/Assets/PseudorandomNoise/06-voronoi-noise/Scripts/Noise.Voronoi.Distance.cs?raw';
+import source5 from '../../../../../unity/Assets/PseudorandomNoise/06-voronoi-noise/Scripts/Noise.Voronoi.Function.cs?raw';
+import source6 from '../../../../../unity/Assets/PseudorandomNoise/06-voronoi-noise/Scripts/NoiseVisualization.cs?raw';
+import source7 from '../../../../../unity/Assets/PseudorandomNoise/06-voronoi-noise/Scripts/Visualization.cs?raw';
+import source8 from '../../../../../unity/Assets/PseudorandomNoise/06-voronoi-noise/Shaders/HashGPU.hlsl?raw';
+import source9 from '../../../../../unity/Assets/PseudorandomNoise/06-voronoi-noise/Shaders/HashGPU.shader?raw';
+import source10 from '../../../../../unity/Assets/PseudorandomNoise/06-voronoi-noise/Scripts/HashVisualization.cs?raw';
+import source11 from '../../../../../unity/Assets/PseudorandomNoise/06-voronoi-noise/Scripts/MathExtensions.cs?raw';
+import source12 from '../../../../../unity/Assets/PseudorandomNoise/06-voronoi-noise/Shaders/NoiseGPU.hlsl?raw';
+import source13 from '../../../../../unity/Assets/PseudorandomNoise/06-voronoi-noise/Shaders/NoiseGPU.shader?raw';
+import source14 from '../../../../../unity/Assets/PseudorandomNoise/06-voronoi-noise/Scripts/Shapes.cs?raw';
+import source15 from '../../../../../unity/Assets/PseudorandomNoise/06-voronoi-noise/Scripts/SmallXXHash.cs?raw';
+import source16 from '../../../../../unity/Assets/PseudorandomNoise/06-voronoi-noise/Scripts/SpaceTRS.cs?raw';
+
+:::note[出典とライセンス]
+Jasper Flick の「Voronoi Noise」をもとに、日本語への翻案、Unity 6 対応、図解と確認問題を加えました。このページも原文と同じ CC BY-NC-SA 4.0 で提供します。[Catlike Coding の原文](https://catlikecoding.com/unity/tutorials/pseudorandom-noise/voronoi-noise/)・[本文の CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードの MIT-0](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+近所にパン屋がいくつかあるとします。道の長さを一旦忘れ、地図の上の直線だけで一番近い店を選びます。同じ店が一番近い場所を同じ色で塗ると、地図が店ごとの区画に分かれます。
+
+**ボロノイノイズ**（Voronoi noise）は、店の代わりに置いた点までの距離を、模様の値として使います。同じ点が一番近い範囲が一つの区画です。距離を色にすると、区画を分ける線と、区画の中での高さの変化が見えます。
+
+![二次元の Worley F1。置いた点の近くが黒く、点から離れた所が明るい灰色に見えます。](../../../../assets/unity/pseudorandom-noise/06-voronoi-noise/worley-f1.png)
+
+## 隣のマスに近い点がある
+
+一次元では、マスの番号をハッシュに混ぜ、`Floats01A` で0〜1の数にして、そのマスの中へ一点を置きます。例えば左端が3でその数が0.6なら、置く点は3.6です。(3.4) を調べると距離は 0.2 になります。
+
+マスの左端の近くに立つと、左隣の点のほうが近い場合があります。そこで一次元では、自分の区間と左右の区間の三つを読みます。二次元では自分のマスと周りの八つ、三次元では上下の段も加えた27マスを調べます。
+
+<Viz id="noise-space" props={{ kind: 'neighbours' }} caption="中央のマスで見つけた点よりも、境目の向こうの点が近い例です。図を進めて順位を確かめます。" />
+
+点の位置を毎回保存する必要はありません。二次元では32ビットを四つのバイトに分けます。下から二つを一つ目の点の X と Z にし、残り二つを二つ目にします。例えば種0、マス (0, 0) では、始めの二つが121と181です。255で割ると約 (0.47451, 0.70980) に点が置けます。
+
+三次元で二点を置くには六つの数が要ります。一つに8ビットを使うと48ビット必要なので、完成版では一つに5ビットずつ使います。30ビットに六つの数が収まり、各数を31で割ると0〜1にそろいます。
+
+### タイルの端でも隣を探す
+
+[前回の繰り返し格子](/unity/pseudorandom-noise/05-noise-variants/)では、周波数4ならマスの番号は0〜3です。マス0から左のマスを調べるときは、`ValidateSingleStep` で −1 を3に戻してからハッシュを作ります。ただし距離を測るときは、点をマス3ではなく、左隣(−1)のマスに置いたものとして測ります。ハッシュに使う番号だけを折り返し、点の位置は折り返さないので、目の前の点が三マス先へ飛ぶことを防げます。
+
+## 二番目も覚えて境目を出す
+
+一番近い距離を **F1**、二番目に近い距離を **F2** と呼びます。近い順に全候補を並べる必要はありません。たとえば今までの一番が 0.47、二番が 0.82 で、新しい距離が 0.16 なら、0.47を二番に移してから0.16を一番に入れます。新しい距離が一番と二番の間に来たら、二番だけを書き換えます。
+
+<ConceptDiagram diagram={nearestTwo} />
+
+![Worley F2。同じ種でも最寄りの点が黒い穴には見えず、二番目になる点が入れ替わる場所で明暗の向きが変わります。](../../../../assets/unity/pseudorandom-noise/06-voronoi-noise/worley-f2.png)
+
+二つの点までの距離が等しくなる場所が、その間の境目です。そこで二番から一番を引く `F2MinusF1` を表示すると、境目は0になり、内側に入るにつれて明るくなります。点の位置によって値の上がり方が違うため、縁の太さは場所ごとに変わります。
+
+![Worley F2−F1。暗い筋がつながり、灰色の石を一枚ずつ分ける目地のように見えます。](../../../../assets/unity/pseudorandom-noise/06-voronoi-noise/worley-edges.png)
+
+## 定規とチェスの王で比べる
+
+斜めの長さを定規で測る方法では、横に3、縦に4離れた点の距離は `sqrt(3 * 3 + 4 * 4)` で5です。完成版の `Worley` はこの距離を使います。候補を比べる間は二乗した長さで順位を決め、残った二つにだけ平方根を使います。二次元と三次元では、それぞれの二乗値を最大1にそろえてから平方根を取ります。
+
+チェスの王は、斜めにも一度に一マス進めます。横に3、縦に4なら、斜めに3歩と縦に1歩で着きます。このように、各方向の差のうち一番大きな数を使う方法を **チェビシェフ距離**（Chebyshev distance）と呼びます。X と Z が −0.3 と +0.4 なら、`Chebyshev` は絶対値の大きい 0.4 を返します。一次元ではどちらの測り方でも絶対値になるため、同じジョブを使えます。
+
+![チェビシェフ距離の F2−F1。明暗の境目に水平、垂直、斜めの線が目立ち、定規で測った場合より角ばっています。](../../../../assets/unity/pseudorandom-noise/06-voronoi-noise/chebyshev-edges.png)
+
+## Unity で比べる
+
+1. 新しいシーンで今回の `NoiseVisualization` を空の GameObject に付けます。Cube のメッシュ、Shader が `PseudorandomNoise/Voronoi Noise` の Material を入れ、Enable GPU Instancing を選びます。
+2. Shape を Plane、Dimensions を2、Domain Scale を (1, 1, 1)、Seed を0、Frequency を6、Octaves を1、Displacement を0にし、真上から見ます。
+3. Noise Type を Voronoi Worley F1、Voronoi Worley F2、Voronoi Worley F2 Minus F1 の順に替えます。最初の写真で黒かった点と、最後の写真で暗い線が通る場所を見比べます。
+4. Voronoi Chebyshev F2 Minus F1 に替えます。角ばった線を探します。Dimensions を1にして、同じ設定の Worley に戻すと、両者の模様が一致します。
+
+:::note[Unity 6 での変更]
+第5回と同じ URP の描き方を受け継ぎ、専用シェーダーを `Graphics.RenderMeshPrimitives` と `RenderParams` で使います。形の丸め補正と、Inspector の変更を Update で反映する仕組みも引き継ぎます。
+
+Unity 6000.6 同梱の Job System、Burst 2.0.0、Collections 6.6.0、Mathematics 1.4.0 を使います。点の作り方、隣のマスを読む範囲、距離と順位の計算は原文どおりです。
+:::
+
+## 完成版コード
+
+<details>
+<summary>Noise.cs</summary>
+<Code code={source0} lang="csharp" title="Scripts/Noise.cs" />
+</details>
+
+<details>
+<summary>Noise.Lattice.cs</summary>
+<Code code={source1} lang="csharp" title="Scripts/Noise.Lattice.cs" />
+</details>
+
+<details>
+<summary>Noise.Gradient.cs</summary>
+<Code code={source2} lang="csharp" title="Scripts/Noise.Gradient.cs" />
+</details>
+
+<details>
+<summary>Noise.Voronoi.cs</summary>
+<Code code={source3} lang="csharp" title="Scripts/Noise.Voronoi.cs" />
+</details>
+
+<details>
+<summary>Noise.Voronoi.Distance.cs</summary>
+<Code code={source4} lang="csharp" title="Scripts/Noise.Voronoi.Distance.cs" />
+</details>
+
+<details>
+<summary>Noise.Voronoi.Function.cs</summary>
+<Code code={source5} lang="csharp" title="Scripts/Noise.Voronoi.Function.cs" />
+</details>
+
+<details>
+<summary>NoiseVisualization.cs</summary>
+<Code code={source6} lang="csharp" title="Scripts/NoiseVisualization.cs" />
+</details>
+
+<details>
+<summary>Visualization.cs</summary>
+<Code code={source7} lang="csharp" title="Scripts/Visualization.cs" />
+</details>
+
+<details>
+<summary>HashGPU.hlsl</summary>
+<Code code={source8} lang="hlsl" title="Shaders/HashGPU.hlsl" />
+</details>
+
+<details>
+<summary>HashGPU.shader</summary>
+<Code code={source9} lang="hlsl" title="Shaders/HashGPU.shader" />
+</details>
+
+<details>
+<summary>HashVisualization.cs</summary>
+<Code code={source10} lang="csharp" title="Scripts/HashVisualization.cs" />
+</details>
+
+<details>
+<summary>MathExtensions.cs</summary>
+<Code code={source11} lang="csharp" title="Scripts/MathExtensions.cs" />
+</details>
+
+<details>
+<summary>NoiseGPU.hlsl</summary>
+<Code code={source12} lang="hlsl" title="Shaders/NoiseGPU.hlsl" />
+</details>
+
+<details>
+<summary>NoiseGPU.shader</summary>
+<Code code={source13} lang="hlsl" title="Shaders/NoiseGPU.shader" />
+</details>
+
+<details>
+<summary>Shapes.cs</summary>
+<Code code={source14} lang="csharp" title="Scripts/Shapes.cs" />
+</details>
+
+<details>
+<summary>SmallXXHash.cs</summary>
+<Code code={source15} lang="csharp" title="Scripts/SmallXXHash.cs" />
+</details>
+
+<details>
+<summary>SpaceTRS.cs</summary>
+<Code code={source16} lang="csharp" title="Scripts/SpaceTRS.cs" />
+</details>
+
+## 確認してみよう（課題）
+
+### 課題1　新しい距離を二つの欄に入れる
+
+F1 が 0.3、F2 が 0.7 のところに 0.5、次に 0.2 が来ます。各回の二つの欄を書き出します。
+
+<details>
+<summary>ヒントと解答例</summary>
+0.5 は二番へ入って、欄は (0.3, 0.5) です。次は 0.2 が一番になり、元の 0.3 が下がって (0.2, 0.3) になります。
+</details>
+
+### 課題2　同じ点を二つの方法で測る
+
+調べる位置から X に −0.3、Z に +0.4 離れた点へ、二通りの距離を求めます。
+
+<details>
+<summary>ヒントと解答例</summary>
+直線距離は 0.09 と 0.16 を足し、平方根を取って0.5です。チェビシェフ距離は 0.3 と 0.4 の大きい方なので0.4です。
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-pseudorandom-noise-06-quiz" questions={[
+  { q: "なぜ隣のマスも調べるのですか？", choices: ["種が一つでは足りないから", "境目の向こうの点が一番近いことがあるから", "マスを大きくするから"], answer: 1, explain: "種とマス幅はそのままです。候補を隣まで広げると、境目をまたいで近い点を見つけられます。" },
+  { q: "新しい点が一番近いとき、元の一番の距離は？", choices: ["二番へ移す", "捨てる", "新しい一番と平均する"], answer: 0, explain: "新しい点だけが元の一番を追い越しました。元の一番は新しい二番です。" },
+  { q: "F2 − F1 が境目で0になるのはなぜですか？", choices: ["周波数も0になるから", "両方の点を消すから", "二つの距離が等しくなるから"], answer: 2, explain: "境目には等しい距離に二つの候補があります。その差は0です。" },
+  { q: "横に0.3、縦に0.4の差のチェビシェフ距離は？", choices: ["0.5", "0.4", "0.7"], answer: 1, explain: "一番大きい成分を使います。0.5は定規で測った直線の距離です。" },
+]} />
+
+## まとめ
+
+<Summary>
+- ハッシュを分けてマスの中に点を置きました。
+- 隣も調べ、近い二つの距離の差で境目を描きました。
+- 距離の測り方を替えると、同じ点の並びでも境目の形が変わりました。
+</Summary>
+
+次は [シンプレックスノイズ](/unity/pseudorandom-noise/07-simplex-noise/)で、三角形の角に影響を置き、その影響が届く範囲を使います。
