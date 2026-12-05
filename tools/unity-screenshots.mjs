@@ -8,8 +8,6 @@ import { findEditor, syncUnityProject, withUnityProject } from './unity-project.
 const root = fileURLToPath(new URL('../', import.meta.url));
 const cache = path.join(tmpdir(), 'csharp-learn-unity-screenshots');
 const executeMethod = 'UnityVerify.Screenshots.Run';
-const noiseOnly = process.argv.includes('--pseudorandom-noise-only') && !process.argv.includes('--capture-all');
-const surfacesOnly = process.argv.includes('--pseudorandom-surfaces-only') && !process.argv.includes('--capture-all');
 const fromLesson = process.argv.find((argument) => argument.startsWith('--from-lesson='))?.split('=')[1];
 const selectedSeries = [
     ['--movement-only', 'movement'],
@@ -17,7 +15,10 @@ const selectedSeries = [
     ['--procedural-meshes-only', 'procedural-meshes'],
     ['--pseudorandom-noise-only', 'pseudorandom-noise'],
     ['--pseudorandom-surfaces-only', 'pseudorandom-surfaces'],
+    ['--prototypes-only', 'prototypes'],
 ].filter(([option]) => process.argv.includes(option)).map(([, series]) => series);
+const captureSeries = process.argv.includes('--capture-all') ? [] : selectedSeries
+    .filter((series) => ['pseudorandom-noise', 'pseudorandom-surfaces', 'prototypes'].includes(series));
 
 function capture(editor, project, staging, log) {
     return new Promise((resolve, reject) => {
@@ -25,8 +26,7 @@ function capture(editor, project, staging, log) {
             '-projectPath', project, '-executeMethod', executeMethod, '-logFile', log,
         ], {
             env: { ...process.env, UNITY_LESSON_SHOTS_DIR: staging,
-                ...(noiseOnly ? { UNITY_LESSON_SHOTS_SERIES: 'pseudorandom-noise' } : {}),
-                ...(surfacesOnly ? { UNITY_LESSON_SHOTS_SERIES: 'pseudorandom-surfaces' } : {}),
+                ...(captureSeries.length ? { UNITY_LESSON_SHOTS_SERIES: captureSeries[0] } : {}),
                 ...(fromLesson ? { UNITY_LESSON_SHOTS_FROM: fromLesson } : {}) },
             stdio: 'ignore',
         });
@@ -54,9 +54,11 @@ function capture(editor, project, staging, log) {
 
 async function main() {
     if (process.platform !== 'win32') throw new Error('撮影には Windows の対話デスクトップが必要です。');
-    if (noiseOnly && surfacesOnly) throw new Error('撮影するシリーズは 1 つ指定してください。');
-    if (fromLesson !== undefined && (!(noiseOnly || surfacesOnly) || !/^(?:[1-9]|1[0-2])$/.test(fromLesson))) {
-        throw new Error('--from-lesson にはノイズか面のシリーズの --only オプションと回の番号 (1〜12) を指定してください。');
+    if (captureSeries.length > 1) {
+        throw new Error('撮影するシリーズは 1 つ指定してください。');
+    }
+    if (fromLesson !== undefined && (!captureSeries.length || !/^(?:[1-9]|1[0-2])$/.test(fromLesson))) {
+        throw new Error('--from-lesson にはノイズ、面、または試作のシリーズの --only オプションと回の番号 (1〜12) を指定してください。');
     }
     const editor = await findEditor();
     const destination = path.join(root, 'src/assets/unity');
@@ -66,9 +68,9 @@ async function main() {
         ['procedural-meshes', 'ProceduralMeshes', 10],
         ['pseudorandom-noise', 'PseudorandomNoise', 7],
         ['pseudorandom-surfaces', 'PseudorandomSurfaces', 6],
+        ['prototypes', 'Prototypes', 4],
     ]) {
-        if (noiseOnly && series !== 'pseudorandom-noise') continue;
-        if (surfacesOnly && series !== 'pseudorandom-surfaces') continue;
+        if (captureSeries.length && series !== captureSeries[0]) continue;
         const directories = (await readdir(path.join(root, 'unity/Assets', folder), { withFileTypes: true }))
             .filter((entry) => entry.isDirectory() && /^(?:0[1-9]|1[0-2])-.+/.test(entry.name))
             .map((entry) => entry.name).sort();

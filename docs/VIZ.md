@@ -85,6 +85,9 @@ import { Viz } from '../../../components';
 | `noise-space` と `noise-followup-steps.ts` | unity/pseudorandom-noise/概要・05〜07 | 絶対値で折る曲線、隣のマスの探索、三角形の角の選択と距離の重みを段階図で見る。層の重み、二番目の距離、三角形の寄与は `ConceptDiagram` で数を追う |
 | `surface-steps` | unity/pseudorandom-surfaces/概要・01〜04 | 頂点の高さ、曲線の値と傾き、二方向の傾きと法線、補間と距離の微分、滑らかな最小値を実際の出力値で追う |
 | `surface-space` | unity/pseudorandom-surfaces/概要・05〜06 | 球の半径、二本の接線、傾きの投影、粒子を置く高さ、坂を下る速度と90度回す速度を、完成版のテストで使う数で追う |
+| `step-diagram` と `ConceptDiagram.astro` | unity/prototypes/概要 | 板の操作から球の反射・得点までと、屋上を走るゲームで開始・プレイ・終了が切り替わる順を追う |
+| `paddle-square`、`minecomb-space` | unity/prototypes/01〜02 | 球の半幅から求める境界、接触時刻へ戻す計算、列の偶奇で変わる六近傍、0から広がる公開を追う |
+| `runner-2-space`、`maze-2-steps` | unity/prototypes/03〜04 | 屋上の並び替え、通れる高さ、長押しの跳躍、通路で広がる匂い、匂いを手がかりに進路を選ぶ順を比べる |
 
 ## 品質
 - 内容が正確であること(例: スタックとヒープの説明は「概念モデル」であることを図のキャプションか説明文で断る)。

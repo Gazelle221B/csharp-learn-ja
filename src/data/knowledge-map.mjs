@@ -199,6 +199,10 @@ export const knowledgeMap = [
       { id: 'voronoi-derivatives', label: '近い点までの距離から傾きを求める', term: 'ボロノイノイズの微分と境目', pages: ['unity/pseudorandom-surfaces/04-voronoi-derivatives'] },
       { id: 'spherical-elevation', label: '球に起伏と面の向きを付ける', term: '半径の変位と接平面への写し方', pages: ['unity/pseudorandom-surfaces/05-spherical-elevation'] },
       { id: 'surface-flow', label: '起伏のある面に沿って粒子を流す', term: '粒子システムと傾きから作る流れ', pages: ['unity/pseudorandom-surfaces/06-surface-flow'] },
+      { id: 'paddle-square', label: '球を打ち返して3点を取る', term: '衝突点と勝負の進行', pages: ['unity/prototypes/01-paddle-square'] },
+      { id: 'minecomb', label: '六角盤の安全な場所を開く', term: '六近傍と連続公開', pages: ['unity/prototypes/02-minecomb'] },
+      { id: 'runner-2', label: '屋上を跳び越えて走る', term: '建物の再利用と短い時間での当たり判定', pages: ['unity/prototypes/03-runner-2'] },
+      { id: 'maze-2', label: '迷路で追っ手を避けて黄色を捕まえる', term: '通路の生成と匂いを手がかりにした移動', pages: ['unity/prototypes/04-maze-2'] },
     ],
   },
   {

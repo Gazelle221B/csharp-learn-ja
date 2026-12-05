@@ -35,6 +35,7 @@ test('draft pages and their teaching links are excluded in production and includ
     cpSync(join(root, 'unity/Assets/ProceduralMeshes'), join(fixtureRoot, 'unity/Assets/ProceduralMeshes'), { recursive: true });
     cpSync(join(root, 'unity/Assets/PseudorandomNoise'), join(fixtureRoot, 'unity/Assets/PseudorandomNoise'), { recursive: true });
     cpSync(join(root, 'unity/Assets/PseudorandomSurfaces'), join(fixtureRoot, 'unity/Assets/PseudorandomSurfaces'), { recursive: true });
+    cpSync(join(root, 'unity/Assets/Prototypes'), join(fixtureRoot, 'unity/Assets/Prototypes'), { recursive: true });
     const page = join(fixtureRoot, 'src/content/docs/get-started/04-variables-and-types.mdx');
     const content = readFileSync(page, 'utf8');
     writeFileSync(page, content.replace(/^---\r?\n/, '---\ndraft: true # unpublished\n'));
@@ -143,13 +144,13 @@ test('source generation reviews reflection and links to the course reading on re
 });
 
 
-test('Unity includes 53 lessons and the seven noise lessons follow the mesh series', () => {
+test('Unity includes 57 lessons and the seven noise lessons follow the mesh series', () => {
   const noise = [
     '01-hashing', '02-hashing-space', '03-value-noise', '04-perlin-noise',
     '05-noise-variants', '06-voronoi-noise', '07-simplex-noise',
   ]
     .map((slug) => `unity/pseudorandom-noise/${slug}`);
-  assert.equal(lessons.unity.filter(({ overview }) => !overview).length, 53);
+  assert.equal(lessons.unity.filter(({ overview }) => !overview).length, 57);
   const start = lessons.unity.findIndex(({ slug }) => slug === 'unity/pseudorandom-noise');
   assert.deepEqual(lessons.unity.slice(start, start + noise.length + 1).map(({ slug }) => slug), ['unity/pseudorandom-noise', ...noise]);
   assert.equal(lessons.unity[start - 1].slug, 'unity/procedural-meshes/10-icosphere');
@@ -166,10 +167,25 @@ test('the six surface lessons follow noise and appear in the map and checkpoints
     '01-surface-elevation', '02-simplex-derivatives', '03-perlin-derivatives', '04-voronoi-derivatives',
     '05-spherical-elevation', '06-surface-flow',
   ].map((slug) => `unity/pseudorandom-surfaces/${slug}`);
-  assert.deepEqual(lessons.unity.slice(-7).map(({ slug }) => slug), ['unity/pseudorandom-surfaces', ...surfaces]);
-  assert.equal(lessons.unity.at(-8).slug, 'unity/pseudorandom-noise/07-simplex-noise');
+  const start = lessons.unity.findIndex(({ slug }) => slug === 'unity/pseudorandom-surfaces');
+  assert.deepEqual(lessons.unity.slice(start, start + surfaces.length + 1).map(({ slug }) => slug),
+    ['unity/pseudorandom-surfaces', ...surfaces]);
+  assert.equal(lessons.unity[start - 1].slug, 'unity/pseudorandom-noise/07-simplex-noise');
   const nodes = getKnowledgeMap().find(({ id }) => id === 'unity').nodes;
   for (const slug of surfaces) {
+    assert.ok(byPage.has(slug), slug);
+    assert.equal(nodes.filter(({ pages }) => pages.includes(slug)).length, 1, slug);
+    assert.equal(checkpointNotes[slug].length, 3, slug);
+  }
+});
+
+test('the four prototypes follow surfaces and appear in the map and checkpoints', () => {
+  const prototypes = ['01-paddle-square', '02-minecomb', '03-runner-2', '04-maze-2']
+    .map((slug) => `unity/prototypes/${slug}`);
+  assert.deepEqual(lessons.unity.slice(-5).map(({ slug }) => slug), ['unity/prototypes', ...prototypes]);
+  assert.equal(lessons.unity.at(-6).slug, 'unity/pseudorandom-surfaces/06-surface-flow');
+  const nodes = getKnowledgeMap().find(({ id }) => id === 'unity').nodes;
+  for (const slug of prototypes) {
     assert.ok(byPage.has(slug), slug);
     assert.equal(nodes.filter(({ pages }) => pages.includes(slug)).length, 1, slug);
     assert.equal(checkpointNotes[slug].length, 3, slug);

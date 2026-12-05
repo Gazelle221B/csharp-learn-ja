@@ -191,5 +191,10 @@
 | [シンプレックスノイズの傾きを求める](../src/content/docs/unity/pseudorandom-surfaces/02-simplex-derivatives.mdx) | ノイズの値と微分を一組にする、変わる二つの数を掛けたときの微分、重なった計算の倍率を追う連鎖律、傾きから解析的な法線を作る、折り返した谷を滑らかにする |
 | [パーリンノイズの傾きを求める](../src/content/docs/unity/pseudorandom-surfaces/03-perlin-derivatives.mdx) | 値と混ぜる割合を追う補間の微分 |
 | [ボロノイノイズの傾きを求める](../src/content/docs/unity/pseudorandom-surfaces/04-voronoi-derivatives.mdx) | 点から離れる速さを求める距離の微分、候補の交代を丸める滑らかな最小値、指数と対数で近い距離を混ぜる Log-Sum-Exp |
-| [球に起伏を付ける](../src/content/docs/unity/pseudorandom-surfaces/05-spherical-elevation.mdx) | ノイズで球の半径を変える、もう一本の接線を立てる従接線、傾きから球を離れる成分を引く |
+| [球の起伏と法線](../src/content/docs/unity/pseudorandom-surfaces/05-spherical-elevation.mdx) | ノイズで球の半径を変える、もう一本の接線を立てる従接線、傾きから球を離れる成分を引く |
 | [面に沿って粒子を流す](../src/content/docs/unity/pseudorandom-surfaces/06-surface-flow.mdx) | 小さな粒を生んで消す粒子システム、粒子の位置と速さをジョブで更新する、傾きから斜面を下る速さを求める、傾きを横へ向けるカールノイズ |
+| [Prototypes シリーズ（概要）](../src/content/docs/unity/prototypes/index.mdx) | — |
+| [パドルで四角い球を打ち返す](../src/content/docs/unity/prototypes/01-paddle-square.mdx) | 球が板に当たった位置を打点係数で表す、遊びの場面とフレーム内の順番を決める、HDR と Bloom で明るい物のまわりをにじませる、ばねのようにカメラを元の位置へ戻す |
+| [六つの隣を調べる Minecomb](../src/content/docs/unity/prototypes/02-minecomb.mdx) | 列のずれに合わせて六近傍を求める、ジョブの中で種から乱数を作る、35個の点に立方体でビットマップ記号を描く、フラッドフィルで地雷が隣にないマスから連続して開く |
+| [街の屋根を走り続ける](../src/content/docs/unity/prototypes/03-runner-2.mdx) | 押した長さでジャンプを変える、建物を列につなぎ再利用する、1フレームを短く刻んで当たりを調べる |
+| [迷路を歩き、追う・逃げる](../src/content/docs/unity/prototypes/04-maze-2.mdx) | カプセルに沿って壁に当たる人を歩かせる、通路を一本ずつ伸ばして全マスをつなぐ、匂いの数を開いた通路へ広げる、読む配列と書く配列を分けるダブルバッファー、匂いを比べて追う相手と逃げる相手を動かす |
