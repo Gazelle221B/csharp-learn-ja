@@ -11,7 +11,7 @@ using Object = UnityEngine.Object;
 
 namespace UnityVerify
 {
-    internal static class ScreenshotProceduralMeshes
+    internal static partial class ScreenshotProceduralMeshes
     {
         private const string Prefix = "procedural-meshes/";
 

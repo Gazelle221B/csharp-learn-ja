@@ -9,6 +9,10 @@ import { startStaticServer } from './static-server.mjs';
 
 const shots = process.env.NAV_SCREENSHOTS_DIR || path.join(os.tmpdir(), 'csharp-learn-shots-nav');
 const dist = new URL('../dist/', import.meta.url);
+const proceduralMeshSlugs = [
+  '01-creating-a-mesh', '02-square-grid', '03-modified-grid', '04-triangle-grid',
+  '05-uv-sphere', '06-cube-sphere', '07-seamless-cube-sphere', '08-octasphere',
+];
 let passed = 0;
 let imageCount = 0;
 
@@ -124,13 +128,34 @@ async function checkObjectManagementLessons(browser, site, width) {
 }
 
 async function checkProceduralMeshesLessons(browser, site, width, theme) {
-  const slugs = ['', '01-creating-a-mesh', '02-square-grid', '03-modified-grid', '04-triangle-grid'];
+  const slugs = ['', ...proceduralMeshSlugs];
   const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: theme, reducedMotion: 'reduce' });
   await context.addInitScript((theme) => localStorage.setItem('starlight-theme', theme), theme);
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   try {
+    await check(`${width}px ${theme} Unity overview shows all ${proceduralMeshSlugs.length} mesh lessons`, async () => {
+      const response = await page.goto(`${site.url}unity/`);
+      assert.equal(response?.status(), 200);
+      assert.equal(await page.locator('html').getAttribute('data-theme'), theme);
+      const card = page.locator('[data-map-lesson="unity/procedural-meshes"]');
+      assert.deepEqual(JSON.parse(await card.getAttribute('data-map-members') ?? 'null'),
+        proceduralMeshSlugs.map((slug) => `unity/procedural-meshes/${slug}`));
+      const progress = card.locator('[data-map-progress]');
+      await progress.waitFor({ state: 'visible' });
+      assert.match(await progress.innerText(), new RegExp(`^0 / ${proceduralMeshSlugs.length} 回済$`));
+      const preview = card.locator('img');
+      await preview.scrollIntoViewIfNeeded();
+      assert.match(await preview.evaluate(async (image) => {
+        await image.decode();
+        return image.alt;
+      }), /八面体/);
+      await screenshot(page, `${width}-${theme}-unity-overview`);
+      await card.locator('a').click();
+      assert.equal(page.url(), `${site.url}unity/procedural-meshes/`);
+      assert.deepEqual(errors, []);
+    });
     for (const [index, slug] of slugs.entries()) {
       await check(`${width}px ${theme} Procedural Meshes ${slug || 'overview'} loads and diagrams advance`, async () => {
         const suffix = slug ? slug + '/' : '';
@@ -181,6 +206,18 @@ async function checkProceduralMeshesLessons(browser, site, width, theme) {
           const links = await page.locator('main .sl-markdown-content table tbody a').evaluateAll((items) =>
             items.map((link) => new URL(link.href).pathname.split('/').at(-2)));
           assert.deepEqual(links, slugs.slice(1));
+          await page.getByText('各回の完成写真と進み具合を見る', { exact: true }).click();
+          const lessonMap = page.locator('main [data-lesson-map] [data-map-lesson]');
+          assert.deepEqual(await lessonMap.evaluateAll((items) => items.map((item) => item.getAttribute('data-map-lesson'))),
+            proceduralMeshSlugs.map((lesson) => `unity/procedural-meshes/${lesson}`));
+          assert.deepEqual(await lessonMap.locator('img').evaluateAll(async (images) => {
+            await Promise.all(images.map((image) => {
+              image.loading = 'eager';
+              return image.decode();
+            }));
+            return images.map((image) => Boolean(image.alt.trim()));
+          }), proceduralMeshSlugs.map(() => true));
+          await noOverflow(page, 'Procedural Meshes lesson map');
         }
         await noOverflow(page, slug || 'Procedural Meshes overview');
         await screenshot(page, `${width}-${theme}-procedural-meshes-${slug || 'overview'}`);
@@ -641,11 +678,12 @@ async function main() {
     const fixture = await findFixture(page, site);
     await page.close();
     console.log(`教材 ${fixture.url} → ${fixture.href}`);
-    for (const width of [375, 1280]) {
+    for (const width of [320, 375, 1280]) {
       for (const theme of ['dark', 'light']) {
-        await runViewport(browser, site, fixture, width, theme);
+        if (width !== 320) await runViewport(browser, site, fixture, width, theme);
         await checkProceduralMeshesLessons(browser, site, width, theme);
       }
+      if (width === 320) continue;
       await checkMovementLessons(browser, site, width);
       await checkObjectManagementLessons(browser, site, width);
     }

@@ -1,0 +1,186 @@
+---
+title: 八面体から球を作る
+description: 三角形二枚をひし形一組として扱い、点を球へ移してから緯度経度の模様を貼ります。
+tldr:
+  - "🎯 八面体の面を分け、模様つきの球を作れる!"
+  - "💡 三角形二枚を一組にして、点を球へ移す"
+  - "⚠️ 継ぎ目と極では模様の位置ごとに点を持つ"
+sidebar:
+  order: 11
+module:
+  minutes: 75
+  level: 中級
+  objectives:
+    - 八面体の三角形を四組に分けて扱える
+    - ひし形の折れ目をはさんで点を置き、球へ移せる
+    - 球の上の位置から画像の座標と接線を求められる
+  prerequisites:
+    - このシリーズの前の回
+references:
+  - title: "Catlike Coding(原文): Octasphere"
+    url: https://catlikecoding.com/unity/tutorials/procedural-meshes/octasphere/
+  - title: "Unity 6000.6: Mesh.MeshData"
+    url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/Mesh.MeshData.html
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import { octasphereSteps } from '../../../../viz/unity/sphere-lesson-steps';
+import source0 from '../../../../../unity/Assets/ProceduralMeshes/08-octasphere/Scripts/Octasphere.cs?raw';
+import source1 from '../../../../../unity/Assets/ProceduralMeshes/08-octasphere/Scripts/ProceduralMesh.cs?raw';
+import source2 from '../../../../../unity/Assets/ProceduralMeshes/08-octasphere/Scripts/IMeshGenerator.cs?raw';
+import source3 from '../../../../../unity/Assets/ProceduralMeshes/08-octasphere/Scripts/IMeshStreams.cs?raw';
+import source4 from '../../../../../unity/Assets/ProceduralMeshes/08-octasphere/Scripts/MeshJob.cs?raw';
+import source5 from '../../../../../unity/Assets/ProceduralMeshes/08-octasphere/Scripts/SingleStream.cs?raw';
+import source6 from '../../../../../unity/Assets/ProceduralMeshes/08-octasphere/Scripts/Vertex.cs?raw';
+
+:::note[出典とライセンス]
+このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Octasphere](https://catlikecoding.com/unity/tutorials/procedural-meshes/octasphere/)」をもとに、日本語で構成した Unity 6 向けの教材です。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点は日本語への翻案、Unity 6 対応、図解・確認問題の追加です。このページも CC BY-NC-SA 4.0 で提供します。
+:::
+
+[UV 球](../05-uv-sphere/)には地図を貼れました。[面の間で点を共用した球](../07-seamless-cube-sphere/)は、同じ位置に点を何度も置かずに済みました。今回はこの二つを合わせます。模様のために必要な点だけを分けて残します。
+
+## 三角形を上下二枚ずつ組にする
+
+**八面体**（octahedron）は、正三角形八枚で囲んだ形です。赤道に四角を置き、その中心の真上と真下に一つずつ点を置きます。赤道の一辺と上の点で三角形一枚、同じ辺と下の点で一枚作れます。赤道の四辺でこれを行うと形が閉じます。
+
+上下を合わせた二枚を一組として開くと、斜めを向いた四角に見えます。この組を**ひし形**（rhombus）として扱います。各組の角は下の極、上の極、赤道の左右です。赤道は中央を斜めに横切る線です。作る仕事は四組の各列と、極・継ぎ目を作る最初の一つです。
+
+![解像度1の八面体。赤道に四つの角があり、その上下にそれぞれ四枚の面が集まっています。](../../../../assets/unity/procedural-meshes/08-octasphere/octahedron.png)
+
+## 折れ目をはさんで位置を求める
+
+ひし形を平らに開いて見ます。南極を (0, 0)、北極を (1, 1) とし、赤道の左右の角を (0, 1)、(1, 0) にします。ここでの二つの数はひし形の中の位置で、画像を読む UV は後で別に求めます。ひし形の折れ目は、この二つの数を足して 1 になる場所です。
+
+列を一つ選んで下から上へ点を置きます。折れ目までなら南極側の三角形の上を進みます。折れ目を過ぎたら北極側の三角形の上に進みます。例えば解像度 4 の列 1 なら、段 3 が折れ目で、段 4 はその上です。こうすると列の中で三角形が切り替わっても、同じ赤道の辺で出会います。
+
+二つの点の間を一定の割合で進む計算には `lerp` を使います。例えば (0, −1, 0) から (1, 0, 0) へ半分進むと (0.5, −0.5, 0) です。
+
+位置を求めたら、立方体球と同じ正規化で距離を 1 にします。このように八面体の各面を割り、点を球に移した形を**八面体球**（octasphere）と呼びます。距離が 1 の位置をそのまま法線として使います。
+
+<Viz id="mesh-steps" props={{ diagram: octasphereSteps }} caption="赤道を折れ目にしてひし形を二面に置き、点を球へ寄せて画像の座標を取り直します。" />
+
+## 共用する点と分ける点を決める
+
+隣のひし形が持っている角の番号を参照して、はじめの列をつなぎます。三角形を作るたび、外から見て時計回りになる三つの番号を選びます。一つのひし形には r² 枚の四角があり、その一枚を二つの三角形に分けます。全体では 8r² 枚です。
+
+長方形の画像を巻く場所だけは、第5回と同じように頂点を分けます。継ぎ目は南極から Z が負の赤道の点を通って北極まで続きます。そこに並ぶ、両極を除いた 2r − 1 点に U = 0 を持たせます。反対側で同じ位置を指す点には U = 1 を持たせます。
+
+極の U は、ひし形一組が受け持つ横幅の中央です。全周を四つに分けるので、最初の極の U は 1/8、次は 3/8 になります。南極と北極は四つずつ、最初の八つの番号に書きます。残りの 4r² 個はひし形の列が持ちます。
+
+![継ぎ目を正面にした球。赤道を通る線と上下の極で、同じ位置に集まる点や異なる接線の向きを観察できます。](../../../../assets/unity/procedural-meshes/08-octasphere/seam-poles.png)
+
+## 球の位置から模様の場所を求める
+
+UV 球では、あらかじめ決めた角度から位置を作りました。今回の点は先に八面体の面に置きました。そこで球へ移した位置から角度を取り出します。高さ Y から縦の角度を求めるのが `asin` です。例えば Y = 0 なら角度 0、Y = 1 なら 90 度を返します。角度を π で割って 0.5 を足すと、赤道の V が 0.5、北極が 1 になります。
+
+横の角度には `atan2` を使います。X と Z の両方を見るので、赤道を上から眺めたときの矢印が手前側か奥側かも分かります。Z が負の線を U の両端にして、第5回と同じ向きに回るようにします。普通の列で計算した U が 0 にきわめて近い場合は、継ぎ目の反対側なので 1 にします。U = 0 の列は別の仕事が受け持ちます。
+
+普通の点の接線は、水平方向の矢印 (X, Z) を 90 度回した (−Z, X) です。この二つを長さ 1 にそろえます。極では X と Z がどちらも 0 なので、代わりにひし形の真ん中の向きを使います。隣のひし形へ進むたびに 90 度回します。
+
+この回の `ProceduralMesh` を空の GameObject へ付け、URP/Lit の材質に第5回の緯度経度の画像を設定します。Play に入り、Resolution が 1 のときの輪郭と、8 にしたときの輪郭を比べます。模様は長方形を巻いているので、球の点の置き方と模様のマスの大きさは別々に確かめましょう。
+
+![解像度8の八面体球に緯度経度の方眼を貼っています。輪郭が丸くなり、模様の縦横の線が球に沿います。](../../../../assets/unity/procedural-meshes/08-octasphere/uv-checker.png)
+
+:::note[Unity 6 での変更]
+
+原文のひし形の折れ目、頂点の共用、球への移し方、UV と接線の計算を使います。書き込みには Unity 6000.6 の MeshData を、緯度経度の模様と凹凸には URP 17.6.0 の Lit 材質を使います。Job System は Unity 6000.6 同梱、Burst 2.0.0、Collections 6.6.0、Mathematics 1.4.0 です。
+
+:::
+
+## 完成版コード
+
+`Octasphere.cs` の最初の仕事が八つの極と継ぎ目を用意します。他の仕事はひし形の列を作ります。列ごとに出力する範囲は重なりません。
+
+<details>
+<summary>Octasphere.cs</summary>
+
+<Code code={source0} lang="csharp" title="Assets/ProceduralMeshes/08-octasphere/Scripts/Octasphere.cs" />
+
+</details>
+
+<details>
+<summary>ProceduralMesh.cs</summary>
+
+<Code code={source1} lang="csharp" title="Assets/ProceduralMeshes/08-octasphere/Scripts/ProceduralMesh.cs" />
+
+</details>
+
+<details>
+<summary>IMeshGenerator.cs</summary>
+
+<Code code={source2} lang="csharp" title="Assets/ProceduralMeshes/08-octasphere/Scripts/IMeshGenerator.cs" />
+
+</details>
+
+<details>
+<summary>IMeshStreams.cs</summary>
+
+<Code code={source3} lang="csharp" title="Assets/ProceduralMeshes/08-octasphere/Scripts/IMeshStreams.cs" />
+
+</details>
+
+<details>
+<summary>MeshJob.cs</summary>
+
+<Code code={source4} lang="csharp" title="Assets/ProceduralMeshes/08-octasphere/Scripts/MeshJob.cs" />
+
+</details>
+
+<details>
+<summary>SingleStream.cs</summary>
+
+<Code code={source5} lang="csharp" title="Assets/ProceduralMeshes/08-octasphere/Scripts/SingleStream.cs" />
+
+</details>
+
+<details>
+<summary>Vertex.cs</summary>
+
+<Code code={source6} lang="csharp" title="Assets/ProceduralMeshes/08-octasphere/Scripts/Vertex.cs" />
+
+</details>
+
+## 確認してみよう（課題）
+
+### 課題 1　解像度 2 の球に使う点を数える
+
+四つのひし形、継ぎ目の列、二つの極でそれぞれ何個の頂点を登録するかを予想します。Mesh の Inspector で合計を確かめます。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+ひし形は 4 × 2 × 2 = 16 個、継ぎ目は 2 × 2 − 1 = 3 個、両極で 8 個です。合計は 27 個です。
+
+</details>
+
+### 課題 2　赤道の高さと画像の V を確かめる
+
+画像の V が 0.5 になる点は、球の上のどこかを予想します。色付きの方眼を貼り、縦の真ん中の色がどこを通るか観察します。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+高さ Y が 0 なら `asin(0)` も 0 なので、V が 0.5 になります。この高さを一周する線が赤道です。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-procedural-meshes-08-quiz" questions={[
+  { q: "ひし形一組に含まれる八面体の面は何枚ですか。", choices: ["一枚", "四枚", "二枚"], answer: 2, explain: "赤道の一辺をはさんで、南極へ向かう三角形と北極へ向かう三角形が一枚ずつあります。" },
+  { q: "ひし形を開いた図で、赤道の折れ目はどこですか。", choices: ["二つの位置の割合の和が 1", "二つの位置の割合の和が 0", "二つの位置の割合の和が 2"], answer: 0, explain: "赤道の端は (0, 1) と (1, 0) です。その間の点でも二つの割合を足すと 1 です。" },
+  { q: "球の上の高さから V を求めるときに使うものは何ですか。", choices: ["頂点の番号", "高さを角度に戻す asin", "面の数"], answer: 1, explain: "同じ高さの点は同じ角度を返します。角度を 0〜1 の範囲に戻して V を決めます。" },
+  { q: "同じ北極に頂点が四つある理由は何ですか。", choices: ["ひし形ごとに画像の横位置と接線を決めるため", "北極が四か所にあるため", "球を回しても頂点数を変えるため"], answer: 0, explain: "位置と法線が同じでも、四組それぞれに画像の右向きと中央が必要です。" },
+]} />
+
+## まとめ
+
+<Summary>
+
+- 八面体の上下の三角形をひし形にまとめ、折れ目を境に点を置きます。
+- 点を半径 1 の球へ移し、位置から法線・接線と画像の座標を求めます。
+- 多くの点を共用し、模様のために継ぎ目と極の点を分けます。
+
+</Summary>
+
+[シリーズ概要](../) で、四つの球の出発点と、境目の扱いを比べられます。

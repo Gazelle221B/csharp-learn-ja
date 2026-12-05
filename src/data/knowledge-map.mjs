@@ -180,6 +180,10 @@ export const knowledgeMap = [
       { id: 'square-grid', label: '正方形を並べる', term: 'MeshData とジョブによる格子生成', pages: ['unity/procedural-meshes/02-square-grid'] },
       { id: 'modified-grid', label: '格子の並べ方を変える', term: '頂点の共有と波の変形', pages: ['unity/procedural-meshes/03-modified-grid'] },
       { id: 'triangle-grid', label: '正三角形を並べる', term: '行のずれと六角形', pages: ['unity/procedural-meshes/04-triangle-grid'] },
+      { id: 'uv-sphere', label: '格子を巻いて球を作る', term: '極と継ぎ目の UV', pages: ['unity/procedural-meshes/05-uv-sphere'] },
+      { id: 'cube-sphere', label: '立方体から球を作る', term: '二通りの球への移し方', pages: ['unity/procedural-meshes/06-cube-sphere'] },
+      { id: 'seamless-cube-sphere', label: '面の間で球の頂点を共用する', term: '位置だけの頂点と面をまたぐ番号', pages: ['unity/procedural-meshes/07-seamless-cube-sphere'] },
+      { id: 'octasphere', label: '八面体から球を作る', term: 'ひし形の組み立てと位置から求める UV', pages: ['unity/procedural-meshes/08-octasphere'] },
     ],
   },
   {

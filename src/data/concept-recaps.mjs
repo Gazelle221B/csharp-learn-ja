@@ -1339,4 +1339,56 @@ export const conceptRecaps = {
     recap: "中心と六つの角を順に結びます。角と辺がかみ合う場所に次の六角形を並べます。",
     heading: { unity: "正三角形を六枚つないで六角形にする" },
   },
+  "unity-uv-sphere": {
+    recap: "格子の横を一周、縦を半周にします。縦の位置に合わせて輪の半径と高さを変えると球になります。",
+    heading: { unity: "輪を上下の端でしぼる" },
+  },
+  "unity-sphere-poles": {
+    recap: "球の上下では面積がある三角形だけを残します。模様の横の位置を底辺の中央にそろえます。",
+    heading: { unity: "極では一枚だけ結ぶ" },
+  },
+  "unity-sphere-seam": {
+    recap: "長方形を巻くと左右の端が重なります。同じ場所の頂点を分けて、画像の両端を使います。",
+    heading: { unity: "継ぎ目で同じ位置に二つの番号を置く" },
+  },
+  "unity-sine-cosine": {
+    recap: "同じ角度の正弦と余弦をまとめて計算します。結果を入れたい二つの変数を渡します。",
+    heading: { unity: "継ぎ目で同じ位置に二つの番号を置く" },
+  },
+  "unity-lat-lon-map": {
+    recap: "横長の地図を球へ巻きます。画像の横線は球の輪、縦線は極から極へ伸びる線になります。",
+    heading: { unity: "球に貼る画像を切り替える" },
+  },
+  "unity-cube-map": {
+    recap: "六面に画像を貼った箱を考えます。中心から矢印を伸ばし、当たった面の色を拾います。",
+    heading: { unity: "球に貼る画像を切り替える" },
+  },
+  "unity-cube-sphere": {
+    recap: "箱の表面に格子を作り、一つずつ半径1の球の上へ移します。六面の並びは同じままです。",
+    heading: { unity: "点までの距離を 1 にそろえる" },
+  },
+  "unity-cube-equally-spaced": {
+    recap: "三つの座標を別々の割合で縮めます。球の半径を保ちながら、元の箱の角への偏りを減らします。",
+    heading: { unity: "球の上の間隔をそろえやすくする" },
+  },
+  "unity-position-stream": {
+    recap: "頂点に位置だけを保存します。球の中心からその位置までの向きで、光と模様を計算できます。",
+    heading: { unity: "位置だけを頂点にしまう" },
+  },
+  "unity-sphere-share-faces": {
+    recap: "面に点を一度だけ書きます。境目の三角形は隣の面の番号も使い、同じ場所の点を重ねずに結びます。",
+    heading: { unity: "隣の面を参照して四角を閉じる" },
+  },
+  "unity-mesh-optimization": {
+    recap: "三角形の組や頂点が並ぶ順を変えます。三角形が同じ場所を指すようにするので、形は保たれます。",
+    heading: { unity: "三角形を並べる順番を比べる" },
+  },
+  "unity-octasphere": {
+    recap: "八面体の面を二枚ずつ組にし、赤道で折った四枚のひし形と考えます。点を球へ移して丸くします。",
+    heading: { unity: "折れ目をはさんで位置を求める" },
+  },
+  "unity-sphere-inverse-angles": {
+    recap: "球の高さから縦の角度、水平の向きから横の角度を取り出して、画像の位置を決めます。",
+    heading: { unity: "球の位置から模様の場所を求める" },
+  },
 };

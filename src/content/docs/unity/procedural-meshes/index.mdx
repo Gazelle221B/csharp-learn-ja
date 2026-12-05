@@ -1,6 +1,6 @@
 ---
 title: Procedural Meshes シリーズ（概要）
-description: 三角形をつないで面を作り、正方形や三角形、六角形の格子を Unity 6 で組み立てます。
+description: Unity 6 で三角形から格子と球を組み立てます。四つの球を作り、点の間隔や画像の貼り方を比べます。
 tldr:
   - "🎯 点をつないでゲームの中に面を作れる!"
   - "💡 同じ点の番号を別の面からも使う"
@@ -14,11 +14,12 @@ references:
   - title: "Unity 6000.6: Mesh.MeshData"
     url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/Mesh.MeshData.html
 ---
-import { Viz } from '../../../../components';
+import { PathLessonMap, Viz } from '../../../../components';
 import { meshOverview } from '../../../../viz/unity/mesh-lesson-steps';
+import { sphereOverviewSteps } from '../../../../viz/unity/sphere-lesson-steps';
 
 :::note[出典とライセンス]
-このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Procedural Meshes](https://catlikecoding.com/unity/tutorials/procedural-meshes/)」をもとに、日本語で構成した概要です。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点は日本語への翻案、Unity 6 対応、最初の4回の案内と図解です。このページも CC BY-NC-SA 4.0 で提供します。
+このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Procedural Meshes](https://catlikecoding.com/unity/tutorials/procedural-meshes/)」をもとに、日本語で構成した概要です。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点は日本語への翻案、Unity 6 対応、第1〜8回の案内と図解です。このページも CC BY-NC-SA 4.0 で提供します。
 :::
 
 Unity で立方体を置くときは、すでに用意された形を選びました。このシリーズでは、点の位置とつなぐ順番を自分で決めます。そうして形をコードから組み立てる方法を学びます。
@@ -27,16 +28,24 @@ Unity で立方体を置くときは、すでに用意された形を選びま�
 
 <Viz id="mesh-steps" props={{ diagram: meshOverview }} caption="点を新しく足す場合と、同じ点を別の面から使う場合を比べます。" />
 
+## 格子から球へ進む
+
+第5回からは、同じ球の表面を違う形から組み立てます。格子を巻くと、長方形の画像を貼れます。立方体や八面体から始めると、表面の点を別の間隔で並べられます。模様のために点を分ける場所と、番号を共用できる場所を比べます。
+
+<Viz id="mesh-steps" props={{ diagram: sphereOverviewSteps }} caption="四つの球の出発点と、表面のどこで頂点を使い回すかを比べます。" />
+
 ## 進め方
 
-- 原文の順に第1〜4回を公開しています。第1回から順に進み、各回の課題で面の向きや模様を確かめます。
+- 原文の順に第1〜8回を公開しています。第1〜4回で格子を作り、第5〜8回で四通りの球を作ります。
 - [Unity で学ぶ C#](../)と同じ URP のプロジェクトを使います。Unity 6000.6.10f1、URP 17.6.0 で確認します。
 - 完成版は `unity/Assets/ProceduralMeshes/` にあります。その回のフォルダーにあるファイルだけで動かせます。回を進めたら、前のシーンを別名で残し、新しい回の部品を付けます。
 - Inspector の数字や材質の設定を変えて試します。プレイ中にボタンで形を動かす操作はありません。
 
 :::note[Unity 6 での変更]
 
-原文と同じ URP を使い、Universal 3D で用意される設定から始めます。MeshData の処理は Unity 6000.6 の API で組みます。第2回以降の Job System は Unity 6000.6 同梱のものを使い、Burst 2.0.0、Collections 6.6.0、Mathematics 1.4.0 に合わせます。第3回以降の波は、原文の Shader Graph と同じ計算を URP のシェーダーファイルにまとめています。
+原文と同じ URP を使い、Universal 3D で用意される設定から始めます。MeshData の処理は Unity 6000.6 の API で組みます。第2回以降の Job System は Unity 6000.6 同梱のものを使い、Burst 2.0.0、Collections 6.6.0、Mathematics 1.4.0 に合わせます。波や六面から色を読む材質は、原文の Shader Graph の処理を URP のシェーダーファイルにまとめています。
+
+`Mesh.AllocateWritableMeshData` で作業用の場所を取り、`SetVertexBufferParams` と `SetIndexBufferParams` で値の並びを決めます。`SubMeshDescriptor` には描く番号の範囲と形を囲む箱を入れます。書き終わったら `Mesh.ApplyAndDisposeWritableMeshData` で渡し、`MeshUpdateFlags.DontRecalculateBounds` で用意した箱を使います。
 
 :::
 
@@ -48,6 +57,17 @@ Unity で立方体を置くときは、すでに用意された形を選びま�
 | [02 正方形の格子を作る](./02-square-grid/) | Square Grid | 四角の行を別々の仕事に分け、格子を作ります。 |
 | [03 格子の並べ方を変える](./03-modified-grid/) | Modified Grid | 境目の点を共用し、格子を波打たせます。 |
 | [04 三角形の格子を作る](./04-triangle-grid/) | Triangle Grid | 正三角形を並べ、向きの異なる六角形の格子を作ります。 |
+| [05 格子を巻いて球を作る](./05-uv-sphere/) | UV Sphere | 格子を巻いて極を閉じ、長方形の地図を貼ります。 |
+| [06 立方体から球を作る](./06-cube-sphere/) | Cube Sphere | 六面を球に移し、二つの式で点の間隔を比べます。 |
+| [07 面の間で頂点を共用する球を作る](./07-seamless-cube-sphere/) | Seamless Cube Sphere | 六面が出会う辺で頂点を共用し、位置だけで描きます。 |
+| [08 八面体から球を作る](./08-octasphere/) | Octasphere | 三角形を上下二枚ずつ扱い、模様のための点を残します。 |
+
+<details>
+<summary>各回の完成写真と進み具合を見る</summary>
+
+<PathLessonMap path="unity/procedural-meshes" />
+
+</details>
 
 ## 前提
 

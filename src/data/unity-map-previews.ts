@@ -34,4 +34,8 @@ export const unityMapPreviews: Record<string, { image: string; outcome: string }
   'unity/procedural-meshes/02-square-grid': { image: 'grid-resolution', outcome: '四角を並べて作った床' },
   'unity/procedural-meshes/03-modified-grid': { image: 'ripple-smooth', outcome: '点を共用してなめらかに波打つ床' },
   'unity/procedural-meshes/04-triangle-grid': { image: 'pointy-hexagons', outcome: '三角形を並べて作った六角形' },
+  'unity/procedural-meshes/05-uv-sphere': { image: 'uv-checker', outcome: '巻いた格子の両端を閉じた、地図を貼れる球' },
+  'unity/procedural-meshes/06-cube-sphere': { image: 'equalized-projection', outcome: '立方体の角に点が集まりにくい球' },
+  'unity/procedural-meshes/07-seamless-cube-sphere': { image: 'position-surface', outcome: '六面の間で点を共用し、位置だけで描いた球' },
+  'unity/procedural-meshes/08-octasphere': { image: 'uv-checker', outcome: '八面体を丸め、緯度経度の方眼を貼った球' },
 };
