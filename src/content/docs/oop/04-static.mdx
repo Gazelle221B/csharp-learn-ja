@@ -27,6 +27,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/keywords/readonly
 ---
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { oopDiagrams } from '../../../viz/csharp/ratio-oop';
 
 `Math.Max(3, 8)` を呼ぶとき、`new Math()` とは書きません。
 `Console.WriteLine` も、`Console` のインスタンスを作らずに使えます。
@@ -75,19 +77,27 @@ static メンバーは、インスタンスを経由せず、クラス名で呼�
 書き換える場所が増えると、どの処理が合計を変えたのか追いにくくなります。
 :::
 
+<ConceptDiagram diagram={oopDiagrams.sharedMutation} />
+
 ## static メソッド
 `static` メソッドは、`Math.Max(3, 8)` のように、引数だけで答えを出す処理に使えます。
 `this` がないので、特定のインスタンスの値を読むには、どれを使うか指定します。
 
 <Run src="oop/04-static/instance-vs-static.cs" />
 
+<ConceptDiagram diagram={oopDiagrams.diceDescribe} />
+
 `Describe` は `d1.Describe()` のようにインスタンスから呼び、自分の `Sides` を使います。
 `Compare` は `Dice.Compare(d1, d2)` のようにクラス名から呼び、比べたい 2 つを引数で受け取ります。
+
+<ConceptDiagram diagram={oopDiagrams.diceCompare} />
 
 :::caution
 `Compare` の中で `Sides` とだけ書くと、どのサイコロの面の数か分かりません。
 そのため、コンパイルエラーになります(`CS0120`)。`x.Sides` のように、対象を指定します。
 :::
+
+<ConceptDiagram diagram={oopDiagrams.missingDice} />
 
 次のような場合に、static メソッドが向いています。
 
@@ -102,7 +112,11 @@ static メンバーは、インスタンスを経由せず、クラス名で呼�
 
 <Run src="oop/04-static/static-class.cs" />
 
+<ConceptDiagram diagram={oopDiagrams.temperatureFlow} />
+
 `Math` は標準ライブラリの static クラスです。
+
+<ConceptDiagram diagram={oopDiagrams.mathResults} />
 自作の `Temperature` も同じ形で、関連する計算をまとめています。
 
 `static class` は道具箱のように使えます。`Temperature.ToFahrenheit(100)` を呼ぶと `212` が返ります。
@@ -113,8 +127,14 @@ static メンバーは、インスタンスを経由せず、クラス名で呼�
 
 <Run src="oop/04-static/static-property.cs" />
 
+<ConceptDiagram diagram={oopDiagrams.idsFlow} />
+
 `Ids.Last` は、外から読めますが書けません。
 値を変えられるのは `Ids.Next()` だけです。
+
+<ConceptDiagram diagram={oopDiagrams.shopFlow} />
+
+<ConceptDiagram diagram={oopDiagrams.propertyGate} />
 
 値が変わらないものは、次の 2 つで表します。
 
@@ -125,6 +145,8 @@ static メンバーは、インスタンスを経由せず、クラス名で呼�
 `const` の `Shop.TaxPercent` を使う式には、コンパイル時に値の `10` が入ります。
 `static readonly` は、フィールドを書く行か静的コンストラクターで値を入れます。
 静的コンストラクターは、クラスに共通する準備のために一度だけ実行される処理です。
+
+<ConceptDiagram diagram={oopDiagrams.constantPreparation} />
 
 ## 演習
 
@@ -141,6 +163,8 @@ static メンバーは、インスタンスを経由せず、クラス名で呼�
 ```
 </Exercise>
 
+<ConceptDiagram diagram={oopDiagrams.converterExercise} />
+
 <Exercise id="oop-static-2" title="発行枚数を数える" starter="oop/04-static/ex2.starter.cs" solution="oop/04-static/ex2.cs" hints={["Issued は、すべてのチケットで共有する枚数です。作るたびに、同じ Issued を増やします。", "コンストラクターの中で Issued++; と書きます。"]}>
 `Ticket` クラスのコンストラクターで、作られるたびに `Issued` を 1 増やしてください。
 3 枚作ったあとの値を表示します。
@@ -151,6 +175,8 @@ static メンバーは、インスタンスを経由せず、クラス名で呼�
 発行数: 3
 ```
 </Exercise>
+
+<ConceptDiagram diagram={oopDiagrams.ticketCount} />
 
 <Exercise id="oop-static-3" title="注文番号を自動で振る" starter="oop/04-static/ex3.starter.cs" solution="oop/04-static/ex3.cs" hints={["nextId は全注文で共有される static フィールドです。", "コンストラクターで、Id = nextId; と書いたあと、nextId++; と書きます。", "順序を逆にすると、最初の注文が 1002 になってしまいます。"]}>
 `Order` のコンストラクターで、`Id` に `nextId` の値を代入し、そのあと `nextId` を 1 増やしてください。
@@ -164,6 +190,10 @@ static メンバーは、インスタンスを経由せず、クラス名で呼�
 1003
 ```
 </Exercise>
+
+<ConceptDiagram diagram={oopDiagrams.orderExercise} />
+
+<ConceptDiagram diagram={oopDiagrams.orderTiming} />
 
 ## 知識チェック
 

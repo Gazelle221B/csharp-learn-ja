@@ -33,6 +33,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/api/system.diagnostics.stopwatch?view=net-10.0
 ---
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { spanDiagrams } from '../../../viz/csharp/ratio-advanced';
 
 家計簿では、一行を分けて数字を読み取りました。数行なら十分でも、何十万行も読むと、切り出すたびに作る文字列が負担になることがあります。このページでは、元のデータの一部をそのまま見て、余分なコピーを減らします。
 
@@ -45,6 +47,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 配列の変数を代入するだけなら、同じ配列を指すことを[値型と参照型](../../types/01-value-and-reference/)で学びました。ただし、それだけでは「途中から二つ分」という範囲を一緒に渡せません。開始位置と長さを別々の引数で渡すと、取り違える箇所も増えます。
 
 ここで使う **`Span<T>` は、元の配列の一部を指す窓**です。窓は「どこから何個」という情報を持ちます。窓を作るだけでは、要素を別の配列へ写しません。`T` には、これまでの `List<T>` と同じように、中に入る型を書きます。
+
+<ConceptDiagram diagram={spanDiagrams.range} />
 
 ## 最小の例 — 元の配列を指す窓
 
@@ -87,6 +91,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 <Run src="advanced/01-span/string-window.cs" />
 
+<ConceptDiagram diagram={spanDiagrams.string} />
+
 `line.AsSpan(3)` は、位置 3 から最後までを指します。`箱`、`数`、`=` が位置 0〜2 なので、窓には数字の 42 が入ります。これまでの `Substring(3)` なら数字部分の文字列を作りますが、この窓なら元の文字列をそのまま読めます。
 
 `int.Parse` には、この読むだけの窓を受け取る形もあります。同じ名前で引数の型が違う形を用意する、オーバーロードです。数字として読めない場合の例外も、文字列を渡したときと同じです。入力が不確かな場合は、学んだ `int.TryParse` に窓を渡す方法も使えます。
@@ -100,6 +106,10 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 **`stackalloc` は、メソッドの実行中だけ使う小さな作業場所を用意する書き方**です。メソッドから戻ると、その場所も使い終わります。作った配列を後で回収する負担を減らせます。ここでは、三種類の箱の個数を一時的に置きます。
 
 <Run src="advanced/01-span/stack-buffer.cs" />
+
+<ConceptDiagram diagram={spanDiagrams.buffer} />
+
+<ConceptDiagram diagram={spanDiagrams.sum} />
 
 `Span<int>` の変数で受け取ると、これまでと同じように添字で書き込めます。この形なら、ブラウザでも実行できます。作業場所の中身は、最初から 0 と決まっているわけではありません。例では `Clear()` で全要素を 0 にそろえてから使います。
 
@@ -117,6 +127,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 <Run src="advanced/01-span/memory-await.cs" />
 
+<ConceptDiagram diagram={spanDiagrams.memory} />
+
 `saved` は待ち時間の後まで残ります。実際に要素を読むときに、`.Span` で窓を取り出します。例では待った後、窓の先頭を書き換えています。その変更が元の配列に届く点は、前の窓の例と同じです。
 
 この例で、待っている間も元の配列は使える状態です。受け取った範囲の控えだけで、誰がいつ書き換えてよいかまでは決まりません。実際のアプリでは、渡した相手が使い終わるまで中身を変えない、などの約束も必要です。
@@ -127,17 +139,23 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 <Run src="advanced/01-span/ref-window.cs" />
 
+<ConceptDiagram diagram={spanDiagrams.ref} />
+
 この例では、窓を作り、合計を読み、その場で使い終えています。`CountWindow` の `ref` を外すと、窓をフィールドに持てなくなり、コンパイルエラーになります。実行する前に、持ち出せる範囲の間違いが見つかる仕組みです。
 
 窓を普通のクラスのフィールドや配列の要素にしたり、`object` に入れたりすることはできません。ラムダ式で外の窓を覚えさせる使い方もできません。また、窓を `await` の前に作り、その同じ窓を待った後で使うこともできません。
 
 待ち時間をまたぐときは、先ほどの `Memory<T>` を残します。待ち時間が終わってから `.Span` を取り出せば、窓の使用を短い区間に収められます。必要な寿命に合わせて、持つものを選んでください。
 
+<ConceptDiagram diagram={spanDiagrams.lifetime} />
+
 ## 気をつけること — 速くなったかを測る
 
 **`Stopwatch` は、処理の始めから終わりまでの時間を測る時計**です。「窓に変えたから速い」と決める前に、同じ入力で同じ答えを出す二つの処理を測ります。表示にかかる時間が混ざらないよう、結果の表示は時計を止めた後に置きます。
 
 <Run src="advanced/01-span/measure.cs" />
+
+<ConceptDiagram diagram={spanDiagrams.measure} />
 
 `StartNew()` で計測を始め、`Stop()` で止めます。`ElapsedTicks` は、時計の細かな目盛りで数えた経過量です。`Restart()` は、それまでの値を 0 に戻して計測を始め直します。一回の処理が短いので、同じ仕事を 10,000 回行っています。
 
@@ -148,6 +166,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 出力例では、合計が両方とも 420000 になることと、計測が終了したことを確認します。所要時間の数値は、端末や実行のたびに変わるため、採点する出力には含めていません。ブラウザと手元のアプリでは動かす仕組みも異なるので、使う場所で測ることが大切です。
 
 窓を文字列に戻すために `ToString()` を呼べば、その分の文字列を作ります。窓の先で呼ぶ処理も窓を受け取れると、コピーを減らす効果がつながります。また、短い一行なら差が目立たないこともあります。まず読めるコードを作り、実際に時間がかかる部分に絞って見直しましょう。
+
+<ConceptDiagram diagram={spanDiagrams.parsePaths} />
 
 ## 演習
 
@@ -161,6 +181,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 ```
 </Exercise>
 
+<ConceptDiagram diagram={spanDiagrams.stock} />
+
 <Exercise id="advanced-span-digits" title="数字だけを窓で読む" starter="advanced/01-span/ex2.starter.cs" solution="advanced/01-span/ex2.cs" hints={["数字は位置 3 から始まります。`line.AsSpan(3)` を使います。", "読むだけの窓を `int.Parse` に渡し、結果を表示します。"]}>
 `個数=27` の数字部分を、`ReadOnlySpan<char>` で取り出してください。`Substring` と `ToString` は使わず、窓を `int.Parse` に渡します。出力のコロンの後には、半角空白を一つ入れます。
 
@@ -170,6 +192,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 個数: 27
 ```
 </Exercise>
+
+<ConceptDiagram diagram={spanDiagrams.digits} />
 
 ## 知識チェック
 

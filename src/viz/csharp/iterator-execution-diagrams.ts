@@ -1,0 +1,165 @@
+import type { ConceptDiagram } from '../reference/concept-diagram';
+
+export const iteratorExecutionDiagrams = {
+  arrayAndEnumerator: {
+    summary: '配列を直接回す場合も手書きの列挙子を使う場合も、同じ位置の10、20、30を同じ順で読みます。',
+    rows: [
+      [{ id: 'array', label: '配列を直接回す', detail: 'numbers', code: true }, { id: 'enumerator', label: '列挙子で回す', detail: 'e', code: true }],
+      [{ id: 'index0', label: '[0] を読む', detail: '10', tone: 'value' }, { id: 'current0', label: '最初に進んで Current', detail: '10', tone: 'value' }],
+      [{ id: 'index1', label: '[1] を読む', detail: '20', tone: 'value' }, { id: 'current1', label: '次に進んで Current', detail: '20', tone: 'value' }],
+      [{ id: 'index2', label: '[2] を読む', detail: '30', tone: 'value' }, { id: 'current2', label: '次に進んで Current', detail: '30', tone: 'value' }],
+      [{ id: 'out', label: 'どちらの表示も同じ', detail: '10 → 20 → 30', tone: 'success' }],
+    ],
+    edges: [['array', 'index0'], ['enumerator', 'current0'], ['index0', 'index1'], ['current0', 'current1'], ['index1', 'index2'], ['current1', 'current2'], ['index2', 'out'], ['current2', 'out']],
+  },
+  shelfEntrances: {
+    summary: 'Shelf は要素の型を指定した取り出し口と古い取り出し口を同じ GetEnumerator に合流させ、本の順序を共通にします。',
+    rows: [
+      [{ id: 'typed', label: 'IEnumerable<string>', detail: 'string として読む', code: true }, { id: 'old', label: '古い IEnumerable', detail: '要素の型を指定しない' }],
+      [{ id: 'direct', label: 'GetEnumerator()', detail: '直接呼ぶ', code: true }, { id: 'forward', label: 'IEnumerable.GetEnumerator()', detail: 'GetEnumerator() へ渡す', code: true }],
+      [{ id: 'shared', label: '同じ取り出し方', detail: 'Shelf.GetEnumerator()', code: true }],
+      [{ id: 'books', label: '同じ本を順に渡す', detail: 'C# 入門 → LINQ 入門 → 設計の本', tone: 'success' }],
+    ],
+    edges: [['typed', 'direct'], ['old', 'forward'], ['direct', 'shared'], ['forward', 'shared'], ['shared', 'books']],
+  },
+  enumerator: {
+    summary: '列挙子は値を読む前に MoveNext で進み、10、20、30の後の false で読み取りを終えます。',
+    rows: [
+      [{ id: 'start', label: 'GetEnumerator()', detail: 'まだ要素の前' }],
+      [{ id: 'first', label: 'MoveNext() → true', detail: 'Current → 10', code: true }],
+      [{ id: 'second', label: 'MoveNext() → true', detail: 'Current → 20', code: true }],
+      [{ id: 'third', label: 'MoveNext() → true', detail: 'Current → 30', code: true }],
+      [{ id: 'end', label: 'MoveNext() → false', detail: 'Current は読まず終了', tone: 'warning' }],
+    ],
+    edges: [['start', 'first'], ['first', 'second'], ['second', 'third'], ['third', 'end']],
+  },
+  range: {
+    summary: 'Range(5, 4) は i が0から3まで進むたびに5を足して渡し、i が4になると終わります。',
+    rows: [
+      [{ id: 'args', label: 'Range(5, 4)', detail: 'start = 5 / count = 4', code: true }],
+      [{ id: 'zero', label: 'i = 0', detail: '5 + 0 → 5', code: true }],
+      [{ id: 'one', label: 'i = 1', detail: '5 + 1 → 6', code: true }],
+      [{ id: 'two', label: 'i = 2', detail: '5 + 2 → 7', code: true }],
+      [{ id: 'three', label: 'i = 3', detail: '5 + 3 → 8', code: true }],
+      [{ id: 'stop', label: 'i = 4 → 条件が false', detail: '5,6,7,8 で終了', tone: 'success' }],
+    ],
+    edges: [['args', 'zero'], ['zero', 'one'], ['one', 'two'], ['two', 'three'], ['three', 'stop']],
+  },
+  negative: {
+    summary: 'UntilNegative は3、1、4を順に渡し、-1で止まるので、その後の5と9には進みません。',
+    rows: [
+      [{ id: 'input', label: '受け取った並び', detail: '[3, 1, 4, -1, 5, 9]', code: true }],
+      [{ id: 'three', label: '3 は負ではない', detail: '3 を渡す', tone: 'success' }],
+      [{ id: 'one', label: '1 は負ではない', detail: '1 を渡す', tone: 'success' }],
+      [{ id: 'four', label: '4 は負ではない', detail: '4 を渡す', tone: 'success' }],
+      [{ id: 'stop', label: '-1 は負', detail: 'yield break → 終了', tone: 'warning', code: true }],
+      [{ id: 'unread', label: '残りの 5, 9', detail: '調べる前に終了' }],
+    ],
+    edges: [['input', 'three'], ['three', 'one'], ['one', 'four'], ['four', 'stop']],
+  },
+  multiples: {
+    summary: 'MultiplesOf(3, 20) は1から20を調べ、3で割り切れるときだけ値を渡します。',
+    rows: [
+      [{ id: 'start', label: 'step = 3 / limit = 20', detail: 'i = 1 から調べる', code: true }],
+      [{ id: 'firstSkip', label: 'i = 1, 2', detail: '余りあり → 渡さない' }, { id: 'firstPass', label: 'i = 3', detail: '余り0 → 3を渡す', tone: 'success' }],
+      [{ id: 'secondSkip', label: 'i = 4, 5', detail: '余りあり → 渡さない' }, { id: 'secondPass', label: 'i = 6', detail: '余り0 → 6を渡す', tone: 'success' }],
+      [{ id: 'rest', label: '同じ判定を続ける', detail: '9 → 12 → 15 → 18', tone: 'success' }],
+      [{ id: 'end', label: '19, 20 も渡さず、21で終了', detail: '3,6,9,12,15,18', tone: 'success' }],
+    ],
+    edges: [['start', 'firstSkip'], ['start', 'firstPass'], ['firstSkip', 'secondSkip'], ['firstPass', 'secondPass'], ['secondSkip', 'rest'], ['secondPass', 'rest'], ['rest', 'end']],
+  },
+  empty: {
+    summary: '先頭が -2 の場合は最初の判定で終わり、7も読まないので、つなぐ文字列は空になります。',
+    rows: [
+      [{ id: 'input', label: 'UntilNegative([-2, 7])', detail: '先頭は -2', code: true }],
+      [{ id: 'negative', label: '-2 < 0', detail: 'true → yield break', code: true, tone: 'warning' }],
+      [{ id: 'none', label: '渡した値', detail: '0個' }],
+      [{ id: 'join', label: 'string.Join の結果', detail: '""', code: true }],
+      [{ id: 'out', label: '角かっこを付けて表示', detail: '[]', tone: 'success' }],
+    ],
+    edges: [['input', 'negative'], ['negative', 'none'], ['none', 'join'], ['join', 'out']],
+  },
+  lazy: {
+    summary: 'Numbers を呼ぶだけでは本体は始まらず、1回目も2回目も取り出すときに開始して1と2を渡します。',
+    rows: [
+      [{ id: 'call', label: 'seq = Numbers()', detail: '本体はまだ動かない', code: true }],
+      [{ id: 'before', label: '先に表示する', detail: 'Numbers() を呼んだ' }],
+      [{ id: 'first', label: '1 回目の foreach', detail: '[開始] → 1 → 2', tone: 'success' }],
+      [{ id: 'between', label: '1回目の取り出し終了', detail: '結果のリストは作っていない' }],
+      [{ id: 'second', label: '2 回目の foreach', detail: '[開始] → 1 → 2', tone: 'success' }],
+    ],
+    edges: [['call', 'before'], ['before', 'first'], ['first', 'between'], ['between', 'second']],
+  },
+  fibonacci: {
+    summary: 'Fibonacci の a と b は同時に入れ替わり、a を渡すたびに次の2個の組へ進みます。',
+    rows: [
+      [{ id: 's0', label: '最初の組', detail: 'a = 0 / b = 1 → 0を渡す', code: true }],
+      [{ id: 's1', label: 'b と a+b へ入れ替え', detail: 'a = 1 / b = 1 → 1を渡す', code: true }],
+      [{ id: 's2', label: '次の要求で再開', detail: 'a = 1 / b = 2 → 1を渡す', code: true }],
+      [{ id: 's3', label: '次の要求で再開', detail: 'a = 2 / b = 3 → 2を渡す', code: true }],
+      [{ id: 's4', label: '次の要求で再開', detail: 'a = 3 / b = 5 → 3を渡す', code: true }],
+      [{ id: 'continue', label: '要求があれば続ける', detail: '5 → 8 → 13 → 21 → 34 → …' }],
+    ],
+    edges: [['s0', 's1'], ['s1', 's2'], ['s2', 's3'], ['s3', 's4'], ['s4', 'continue']],
+  },
+  limits: {
+    summary: '同じ Fibonacci から取り出しても、呼び出し側が10個で表示を止める場合と5個を保存する場合があります。',
+    rows: [
+      [{ id: 'print', label: '最初の foreach', detail: 'printed = 0', code: true }, { id: 'save', label: '次の foreach', detail: 'firstFive = []', code: true }],
+      [{ id: 'firstPrint', label: '先頭の5個を表示', detail: '0 1 1 2 3' }, { id: 'firstSave', label: '先頭の5個を保存', detail: '[0, 1, 1, 2, 3]', code: true }],
+      [{ id: 'more', label: 'さらに5個を表示', detail: '5 8 13 21 34' }, { id: 'saveStop', label: 'Count == 5 → break', detail: '6個目は求めない', code: true, tone: 'warning' }],
+      [{ id: 'printStop', label: 'printed == 10 → break', detail: '11個目は求めない', code: true, tone: 'warning' }, { id: 'join', label: '保存したリストをつなぐ', detail: '0,1,1,2,3', tone: 'success' }],
+    ],
+    edges: [['print', 'firstPrint'], ['save', 'firstSave'], ['firstPrint', 'more'], ['firstSave', 'saveStop'], ['more', 'printStop'], ['saveStop', 'join']],
+  },
+  shelf: {
+    summary: 'Shelf の内部の本を GetEnumerator が1冊ずつ渡すため、foreach と string.Join の両方から同じ順で取り出せます。',
+    rows: [
+      [{ id: 'books', label: 'Shelf の _books', detail: 'C# 入門 → LINQ 入門 → 設計の本' }],
+      [{ id: 'get', label: 'GetEnumerator()', detail: '先頭から順に読む' }],
+      [{ id: 'one', label: '1冊目を渡す', detail: 'C# 入門', tone: 'value' }],
+      [{ id: 'two', label: '次の要求で2冊目', detail: 'LINQ 入門', tone: 'value' }],
+      [{ id: 'three', label: '次の要求で3冊目', detail: '設計の本', tone: 'value' }],
+      [{ id: 'foreach', label: 'foreach で使う', detail: '1冊ずつ表示' }, { id: 'join', label: 'string.Join で使う', detail: ' | を挟んで表示' }],
+    ],
+    edges: [['books', 'get'], ['get', 'one'], ['one', 'two'], ['two', 'three'], ['three', 'foreach'], ['three', 'join']],
+  },
+  countdown: {
+    summary: 'Countdown(5) の期待する動きは、値を一つ渡すたびに1減らし、1を渡し終えたら終了する流れです。',
+    rows: [
+      [{ id: 'start', label: 'Countdown(5)', detail: '5から開始' }],
+      [{ id: 'five', label: '1回目の要求', detail: '5を渡す' }],
+      [{ id: 'four', label: '2回目の要求', detail: '4を渡す' }],
+      [{ id: 'three', label: '3回目の要求', detail: '3を渡す' }],
+      [{ id: 'two', label: '4回目の要求', detail: '2を渡す' }],
+      [{ id: 'one', label: '5回目の要求', detail: '1を渡す' }],
+      [{ id: 'end', label: '次の要求', detail: '0は渡さず終了', tone: 'warning' }],
+    ],
+    edges: [['start', 'five'], ['five', 'four'], ['four', 'three'], ['three', 'two'], ['two', 'one'], ['one', 'end']],
+  },
+  nonEmpty: {
+    summary: 'NonEmpty の演習では、空文字列の位置を飛ばしても残る4語の順序は変わりません。',
+    rows: [
+      [{ id: 'start', label: 'words の先頭', detail: 'apple → "" → kiwi → banana → "" → cherry', code: true }],
+      [{ id: 'apple', label: 'apple', detail: '1語目として渡す', tone: 'success' }],
+      [{ id: 'skip1', label: '空文字列', detail: '渡さず次へ', tone: 'warning' }],
+      [{ id: 'kiwi', label: 'kiwi', detail: '2語目として渡す', tone: 'success' }],
+      [{ id: 'banana', label: 'banana', detail: '3語目として渡す', tone: 'success' }],
+      [{ id: 'skip2', label: '空文字列', detail: '渡さず次へ', tone: 'warning' }],
+      [{ id: 'cherry', label: 'cherry', detail: '4語目として渡す', tone: 'success' }],
+    ],
+    edges: [['start', 'apple'], ['apple', 'skip1'], ['skip1', 'kiwi'], ['kiwi', 'banana'], ['banana', 'skip2'], ['skip2', 'cherry']],
+  },
+  powers: {
+    summary: 'Powers の演習では値を倍にして渡し、呼び出し側は128を受け取った時点で表示せずに止めます。',
+    rows: [
+      [{ id: 'start', label: 'Powers から渡る', detail: '1 → 2 → 4 → 8' }],
+      [{ id: 'small', label: '100未満なので表示', detail: '1 → 2 → 4 → 8', tone: 'success' }],
+      [{ id: 'next', label: 'さらに倍にして渡る', detail: '16 → 32 → 64' }],
+      [{ id: 'large', label: '100未満なので表示', detail: '16 → 32 → 64', tone: 'success' }],
+      [{ id: 'limit', label: '次は128を渡す', detail: '128 >= 100 → true', code: true }],
+      [{ id: 'stop', label: '表示より先に break', detail: '128は表示しない', tone: 'warning' }],
+    ],
+    edges: [['start', 'small'], ['small', 'next'], ['next', 'large'], ['large', 'limit'], ['limit', 'stop']],
+  },
+} satisfies Record<string, ConceptDiagram>;
