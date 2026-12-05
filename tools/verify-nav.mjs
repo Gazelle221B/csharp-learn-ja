@@ -22,6 +22,20 @@ const pseudorandomSurfaceSlugs = [
   '01-surface-elevation', '02-simplex-derivatives', '03-perlin-derivatives', '04-voronoi-derivatives',
   '05-spherical-elevation', '06-surface-flow',
 ];
+const surfaceSeries = {
+  directory: 'pseudorandom-surfaces',
+  label: 'Pseudorandom Surfaces',
+  lessons: pseudorandomSurfaceSlugs,
+  previous: 'pseudorandom-noise/07-simplex-noise/',
+  previewAlt: /起伏/,
+};
+const prototypeSeries = {
+  directory: 'prototypes',
+  label: 'Prototypes',
+  lessons: ['01-paddle-square', '02-minecomb', '03-runner-2', '04-maze-2'],
+  previous: 'pseudorandom-surfaces/06-surface-flow/',
+  previewAlt: /迷路/,
+};
 const finalMeshSlugs = proceduralMeshSlugs.slice(-2);
 let passed = 0;
 let imageCount = 0;
@@ -379,30 +393,32 @@ async function checkPseudorandomNoiseLessons(browser, site, width, theme) {
   }
 }
 
-async function checkPseudorandomSurfacesLessons(browser, site, width, theme) {
-  const slugs = ['', ...pseudorandomSurfaceSlugs];
+async function checkUnitySeries(browser, site, width, theme, series) {
+  const { directory, label, lessons, previous, previewAlt } = series;
+  const path = `unity/${directory}`;
+  const slugs = ['', ...lessons];
   const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: theme, reducedMotion: 'reduce' });
   await context.addInitScript((theme) => localStorage.setItem('starlight-theme', theme), theme);
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   try {
-    await check(`${width}px ${theme} Unity overview includes all ${pseudorandomSurfaceSlugs.length} surface lessons`, async () => {
+    await check(`${width}px ${theme} Unity overview includes all ${lessons.length} ${label} lessons`, async () => {
       await page.goto(`${site.url}unity/`);
       assert.equal(await page.locator('html').getAttribute('data-theme'), theme);
       const overviewImages = await page.locator('main .sl-markdown-content img').evaluateAll(async (items) =>
         Promise.all(items.map(async (image) => { image.loading = 'eager'; await image.decode(); return image.alt.trim(); })));
       assert.ok(overviewImages.length > 0 && overviewImages.every(Boolean));
-      const card = page.locator('[data-map-lesson="unity/pseudorandom-surfaces"]');
+      const card = page.locator(`[data-map-lesson="${path}"]`);
       assert.deepEqual(JSON.parse(await card.getAttribute('data-map-members') ?? 'null'),
-        pseudorandomSurfaceSlugs.map((slug) => `unity/pseudorandom-surfaces/${slug}`));
+        lessons.map((slug) => `${path}/${slug}`));
       const progress = card.locator('[data-map-progress]');
       await progress.waitFor({ state: 'visible' });
-      assert.equal(await progress.innerText(), `0 / ${pseudorandomSurfaceSlugs.length} 回済`);
+      assert.equal(await progress.innerText(), `0 / ${lessons.length} 回済`);
       const preview = card.locator('img');
       await preview.scrollIntoViewIfNeeded();
-      assert.match(await preview.evaluate(async (image) => { await image.decode(); return image.alt; }), /起伏/);
-      await noOverflow(page, 'Unity overview with surface series');
+      assert.match(await preview.evaluate(async (image) => { await image.decode(); return image.alt; }), previewAlt);
+      await noOverflow(page, `Unity overview with ${label}`);
       for (const diagram of await page.locator('main cs-learn-viz').all()) {
         await diagram.scrollIntoViewIfNeeded();
         await diagram.locator('.viz-stage svg, .viz-stage canvas, .viz-stage .step-diagram').first().waitFor({ state: 'visible' });
@@ -415,21 +431,21 @@ async function checkPseudorandomSurfacesLessons(browser, site, width, theme) {
           await diagram.getByRole('button', { name: '最初から', exact: true }).click();
         }
       }
-      await screenshot(page, `${width}-${theme}-unity-overview`);
+      await screenshot(page, `${width}-${theme}-unity-overview-${directory}`);
       await card.evaluate((entry) => {
         const completed = Object.fromEntries(JSON.parse(entry.dataset.mapMembers).map((id) => [id, true]));
         localStorage.setItem('cslearn:v1', JSON.stringify({ modules: completed }));
         window.dispatchEvent(new Event('cslearn:progress'));
       });
-      assert.equal(await progress.innerText(), `${pseudorandomSurfaceSlugs.length} / ${pseudorandomSurfaceSlugs.length} 回済`);
+      assert.equal(await progress.innerText(), `${lessons.length} / ${lessons.length} 回済`);
       assert.equal(await card.locator('[data-lesson-status]').innerText(), '済');
       await page.evaluate(() => localStorage.removeItem('cslearn:v1'));
       await card.locator('a').click();
-      assert.equal(page.url(), `${site.url}unity/pseudorandom-surfaces/`);
+      assert.equal(page.url(), `${site.url}${path}/`);
     });
     for (const [index, slug] of slugs.entries()) {
-      await check(`${width}px ${theme} Pseudorandom Surfaces ${slug || 'overview'} loads and diagrams work`, async () => {
-        const response = await page.goto(`${site.url}unity/pseudorandom-surfaces/${slug ? slug + '/' : ''}`);
+      await check(`${width}px ${theme} ${label} ${slug || 'overview'} loads and diagrams work`, async () => {
+        const response = await page.goto(`${site.url}${path}/${slug ? slug + '/' : ''}`);
         assert.equal(response?.status(), 200);
         assert.equal(await page.locator('html').getAttribute('data-theme'), theme);
         const images = await page.locator('main .sl-markdown-content img').evaluateAll(async (items) =>
@@ -437,6 +453,7 @@ async function checkPseudorandomSurfacesLessons(browser, site, width, theme) {
         if (slug) assert.ok(images.length >= 3 && images.length <= 4);
         assert.ok(images.every(Boolean));
         const diagrams = page.locator('main cs-learn-viz');
+        assert.ok(await diagrams.count() > 0, `${path}/${slug} has an interactive diagram`);
         for (const diagram of await diagrams.all()) {
           await diagram.scrollIntoViewIfNeeded();
           await diagram.locator('.viz-stage svg, .viz-stage canvas, .viz-stage .step-diagram').first().waitFor({ state: 'visible' });
@@ -470,16 +487,16 @@ async function checkPseudorandomSurfacesLessons(browser, site, width, theme) {
         const sidebar = page.locator('#starlight__sidebar a[aria-current="page"]');
         assert.equal(await sidebar.count(), 1);
         assert.equal(await sidebar.getAttribute('href'), new URL(response.url()).pathname);
-        const previous = index === 0 ? 'pseudorandom-noise/07-simplex-noise/'
-          : `pseudorandom-surfaces/${slugs[index - 1] ? slugs[index - 1] + '/' : ''}`;
-        assert.equal(await page.locator(`a[rel="prev"][href$="/unity/${previous}"]`).count(), 1);
+        const previousPage = index === 0 ? previous
+          : `${directory}/${slugs[index - 1] ? slugs[index - 1] + '/' : ''}`;
+        assert.equal(await page.locator(`a[rel="prev"][href$="/unity/${previousPage}"]`).count(), 1);
         if (slugs[index + 1]) assert.equal(await page.locator(`a[rel="next"][href$="/${slugs[index + 1]}/"]`).count(), 1);
         if (!slug) {
           assert.deepEqual(await page.locator('main [data-lesson-map] [data-map-lesson]').evaluateAll((items) =>
             items.map((item) => item.getAttribute('data-map-lesson'))),
-          pseudorandomSurfaceSlugs.map((lesson) => `unity/pseudorandom-surfaces/${lesson}`));
+          lessons.map((lesson) => `${path}/${lesson}`));
         }
-        await screenshot(page, `${width}-${theme}-pseudorandom-surfaces-${slug || 'overview'}`);
+        await screenshot(page, `${width}-${theme}-${directory}-${slug || 'overview'}`);
         assert.deepEqual(errors, []);
       });
     }
@@ -942,7 +959,8 @@ async function main() {
         if (width !== 320) await runViewport(browser, site, fixture, width, theme);
         await checkProceduralMeshesLessons(browser, site, width, theme);
         await checkPseudorandomNoiseLessons(browser, site, width, theme);
-        await checkPseudorandomSurfacesLessons(browser, site, width, theme);
+        await checkUnitySeries(browser, site, width, theme, surfaceSeries);
+        await checkUnitySeries(browser, site, width, theme, prototypeSeries);
       }
       if (width === 320) continue;
       await checkMovementLessons(browser, site, width);

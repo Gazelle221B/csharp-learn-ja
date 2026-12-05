@@ -1,0 +1,65 @@
+---
+title: Prototypes シリーズ（概要）
+description: 立方体と文字を使い、打ち返し、地雷探し、屋上ラン、迷路の4本を Unity 6 で作ります。
+tldr:
+  - "🎯 1回に1本、遊べるゲームを作れる!"
+  - "💡 操作を読み、ルールで次を決める"
+  - "⚠️ 数を変える順番で勝敗も変わる"
+sidebar:
+  order: 6
+  label: 概要
+references:
+  - title: "Catlike Coding(原文): Prototypes"
+    url: https://catlikecoding.com/unity/tutorials/prototypes/
+---
+import { PathLessonMap, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { playCycle, moveCycle } from '../../../../viz/unity/prototypes-overview';
+
+:::note[出典とライセンス]
+Jasper Flick の「Prototypes」をもとに、日本語の解説と図解を作り、Unity 6 向けに更新しました。このページは原文と同じ CC BY-NC-SA 4.0 で提供します。[Catlike Coding の原文](https://catlikecoding.com/unity/tutorials/prototypes/)・[本文の CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードの MIT-0](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+プロトタイプ（prototype）は、遊び方を試すために作る小さな版です。このシリーズでは、球を打ち返せるか、地雷の場所を推理できるかなどを、手元で試せるところまで作ります。画面の部品は主に立方体と文字です。
+
+![Paddle Square のコート。球が当たった下側の板は白く光り、接触した場所に黄色の粒が集まっています。](../../../../assets/unity/prototypes/01-paddle-square/contact.png)
+
+## 操作から画面までをつなぐ
+
+ボタンを押すと板が動きます。板が球に届くと打ち返せます。届かなければ相手に点が入ります。どちらの結果も、そのフレームの最後に画面へ反映します。フレームは、一枚分の画面を作り直す区切りです。
+
+<Viz id="step-diagram" props={moveCycle} caption="板を動かす操作が、球の向きや得点として画面に返るまでを追います。" />
+
+## 遊んでいる間と遊び終えた後
+
+扱える操作は、ゲームの場面で変わります。走るゲームでは、待っている間にジャンプのボタンを押すとスタートします。走り出した後、同じボタンがジャンプに使われます。落下して画面の外に出たら、ボタンを押して走者と街を初期位置から始め直せます。
+
+<ConceptDiagram diagram={playCycle} />
+
+## 4本の試作を作る順番
+
+公式の一覧の第1〜4回を順に作ります。最初の回では、球と板の位置から結果を出します。2回目以降は、盤面や街、通路を少しずつ組み立ててから、そこに遊ぶ人や相手の動きを加えます。
+
+| 回 | 原文 | 作るもの |
+| --- | --- | --- |
+| [01 球を打ち返す](/unity/prototypes/01-paddle-square/) | Paddle Square | 2枚の板で球を打ち返し、先に3点を取ります。 |
+| [02 六角盤で地雷を探す](/unity/prototypes/02-minecomb/) | Minecomb | 隣の地雷の数を読み、安全な場所をすべて開きます。 |
+| [03 屋上を跳び越える](/unity/prototypes/03-runner-2/) | Runner 2 | 屋上の間を跳び、走った距離を伸ばします。 |
+| [04 迷路で追っ手を避ける](/unity/prototypes/04-maze-2/) | Maze 2 | 赤と青の追っ手を避け、逃げる黄色の立方体を捕まえます。 |
+
+<details open>
+<summary>各回の完成写真と進み具合を見る</summary>
+
+<PathLessonMap path="unity/prototypes" />
+
+</details>
+
+## 手元で試す
+
+[C# の学習パス](/get-started/)と Unity の先行6シリーズを読み終えた人向けです。[速度を使う球の操作](/unity/movement/01-sliding-a-sphere/)、[物を再利用する仕組み](/unity/object-management/03-reusing-objects/)、[六角形の格子](/unity/procedural-meshes/04-triangle-grid/)を思い出してから進むと、各回で使う座標を追いやすくなります。
+
+Universal 3D のシーンを回ごとに作り、`unity/Assets/Prototypes/` の同じ回にあるスクリプトを使います。各回で Play を押し、まず操作を一度試します。そのあと、図の数で当たりや得点を予想してからコードを見ると、行の役割が分かります。
+
+:::note[Unity 6 での変更]
+原文の4回は Unity 2022.3.1f1 への更新版を使いました。Runner 2 と Maze 2 は公式一覧に載る後継の回です。本教材では Unity 6000.6.10f1、URP 17.6.0、Input System 1.20.1 を使います。描画と文字は、この環境の URP と Unity UI に含まれる TextMeshPro で設定します。すべての回をキーボードとゲームパッドで操作でき、Minecomb はマウスでもマスを選べます。
+:::

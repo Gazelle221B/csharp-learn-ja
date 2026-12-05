@@ -6,6 +6,7 @@ using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 using Random = UnityEngine.Random;
 
 namespace UnityVerify
@@ -112,7 +113,11 @@ namespace UnityVerify
                 .Concat(ScreenshotProceduralMeshes.PlanGeodesicSpheres())
                 .Concat(ScreenshotPseudorandomNoise.Plan())
                 .Concat(ScreenshotPseudorandomSurfaces.Plan())
-                .Concat(ScreenshotSphericalSurfaceFlow.Plan());
+                .Concat(ScreenshotSphericalSurfaceFlow.Plan())
+                .Concat(ScreenshotPaddleSquare.Plan())
+                .Concat(ScreenshotMinecomb.Plan())
+                .Concat(ScreenshotRunner2.Plan())
+                .Concat(ScreenshotMaze2.Plan());
             var selectedSeries = Environment.GetEnvironmentVariable("UNITY_LESSON_SHOTS_SERIES");
             if (!string.IsNullOrEmpty(selectedSeries))
                 shots = shots.Where(shot => shot.Path.StartsWith(selectedSeries + "/", StringComparison.Ordinal));
@@ -123,6 +128,9 @@ namespace UnityVerify
             foreach (var shot in shots)
             {
                 Debug.Log($"Capturing {shot.Path}");
+                var prototypes = shot.Path.StartsWith("prototypes/", StringComparison.Ordinal);
+                if (QualitySettings.renderPipeline is UniversalRenderPipelineAsset pipeline)
+                    pipeline.supportsHDR = prototypes;
                 Selection.activeObject = null;
                 var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
                 shot.Prepare();
@@ -169,6 +177,7 @@ namespace UnityVerify
                     var relativePath = shot.Path.StartsWith("movement/") || shot.Path.StartsWith("object-management/")
                         || shot.Path.StartsWith("procedural-meshes/") || shot.Path.StartsWith("pseudorandom-noise/")
                         || shot.Path.StartsWith("pseudorandom-surfaces/")
+                        || prototypes
                         ? shot.Path : "basics/" + shot.Path;
                     var file = Path.Combine(output, relativePath);
                     Directory.CreateDirectory(Path.GetDirectoryName(file));

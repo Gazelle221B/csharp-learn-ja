@@ -102,6 +102,10 @@ const unity = {
   voronoiDerivatives: 'unity/pseudorandom-surfaces/04-voronoi-derivatives',
   sphericalElevation: 'unity/pseudorandom-surfaces/05-spherical-elevation',
   surfaceFlow: 'unity/pseudorandom-surfaces/06-surface-flow',
+  paddleSquare: 'unity/prototypes/01-paddle-square',
+  minecomb: 'unity/prototypes/02-minecomb',
+  runner2: 'unity/prototypes/03-runner-2',
+  maze2: 'unity/prototypes/04-maze-2',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -474,4 +478,20 @@ export const concepts = [
   concept('unity-particle-job', '粒子の位置と速さをジョブで更新する', { unity: unity.surfaceFlow }, ['IJobParticleSystemParallelForBatch', 'ParticleSystemJobData'], [/\b(?:IJobParticleSystemParallelForBatch|ParticleSystemJobData)\b/]),
   concept('unity-surface-flow', '傾きから斜面を下る速さを求める', { unity: unity.surfaceFlow }, [], [], ['下降流']),
   concept('unity-curl-noise', '傾きを横へ向けるカールノイズ', { unity: unity.surfaceFlow }, [], [], ['カールノイズ']),
+  concept('prototypes-hit-factor', '球が板に当たった位置を打点係数で表す', { unity: unity.paddleSquare }, ['HitBall'], [/\bHitBall\b/], ['打点係数']),
+  concept('prototypes-game-loop', '遊びの場面とフレーム内の順番を決める', { unity: unity.paddleSquare }, [], [], ['ゲームループ']),
+  concept('prototypes-reactive-light', 'HDR と Bloom で明るい物のまわりをにじませる', { unity: unity.paddleSquare }, [], [], ['HDR', 'Bloom', 'トーンマッピング']),
+  concept('prototypes-spring-camera', 'ばねのようにカメラを元の位置へ戻す', { unity: unity.paddleSquare }, [], [], ['ばねのように']),
+  concept('unity-hex-neighbors', '列のずれに合わせて六近傍を求める', { unity: unity.minecomb }, [], [], ['六近傍']),
+  concept('unity-job-random', 'ジョブの中で種から乱数を作る', { unity: unity.minecomb }, ['Unity.Mathematics.Random', 'NextInt'], [/\bnew\s+Unity\.Mathematics\.Random\s*\(/]),
+  concept('unity-bitmap-symbol', '35個の点に立方体でビットマップ記号を描く', { unity: unity.minecomb }, ['1UL', 'ulong'], [/\bulong\b/], ['ビットマップ記号']),
+  concept('unity-flood-fill', 'フラッドフィルで地雷が隣にないマスから連続して開く', { unity: unity.minecomb }, [], [], ['フラッドフィル']),
+  concept('unity-variable-jump', '押した長さでジャンプを変える', { unity: unity.runner2 }, [], [], ['長押しジャンプ']),
+  concept('unity-skyline-pooling', '建物を列につなぎ再利用する', { unity: unity.runner2 }, [], [], ['建物の再利用']),
+  concept('unity-substep-collision', '1フレームを短く刻んで当たりを調べる', { unity: unity.runner2 }, [], [], ['時間の刻み']),
+  concept('unity-character-controller', 'カプセルに沿って壁に当たる人を歩かせる', { unity: unity.maze2 }, [], [/\bCharacterController\b/], ['CharacterController']),
+  concept('maze-growing-tree', '通路を一本ずつ伸ばして全マスをつなぐ', { unity: unity.maze2 }, [], [], ['成長木']),
+  concept('maze-scent', '匂いの数を開いた通路へ広げる', { unity: unity.maze2 }, [], [], ['匂いの拡散']),
+  concept('maze-double-buffering', '読む配列と書く配列を分けるダブルバッファー', { unity: unity.maze2 }, [], [], ['ダブルバッファー']),
+  concept('maze-agent', '匂いを比べて追う相手と逃げる相手を動かす', { unity: unity.maze2 }, [], [], ['匂いを比べて追う']),
 ];

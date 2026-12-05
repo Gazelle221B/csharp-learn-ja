@@ -1,0 +1,259 @@
+---
+title: パドルで四角い球を打ち返す
+description: パドルと球の動きを数で判定し、得点・待ち時間・光とカメラの反応を持つ Paddle Square を作ります。
+tldr:
+  - "🎯 得点と試合終了のあるゲームを作る!"
+  - "💡 接触した瞬間の位置で打点を調べる"
+  - "⚠️ 球の半幅も当たる範囲に含める"
+sidebar:
+  order: 6
+module:
+  minutes: 90
+  level: 中級
+  objectives:
+    - 球と壁とパドルの接触を数で判定できる
+    - 得点と次の試合までの待ち時間をつなげられる
+    - 衝突に合わせて光とカメラを反応させられる
+  prerequisites:
+    - C# の学習パス
+    - Unity の前の6シリーズ
+references:
+  - title: "Catlike Coding（原文）Paddle Square"
+    url: https://catlikecoding.com/unity/tutorials/prototypes/paddle-square/
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import ball from '../../../../../unity/Assets/Prototypes/01-paddle-square/Scripts/Ball.cs?raw';
+import paddle from '../../../../../unity/Assets/Prototypes/01-paddle-square/Scripts/Paddle.cs?raw';
+import game from '../../../../../unity/Assets/Prototypes/01-paddle-square/Scripts/Game.cs?raw';
+import input from '../../../../../unity/Assets/Prototypes/01-paddle-square/Scripts/GameInput.cs?raw';
+import camera from '../../../../../unity/Assets/Prototypes/01-paddle-square/Scripts/LivelyCamera.cs?raw';
+import scene from '../../../../../unity/Assets/Prototypes/01-paddle-square/Scripts/PrototypeScene.cs?raw';
+import particles from '../../../../../unity/Assets/Prototypes/01-paddle-square/Resources/PaddleSquareParticles.shader?raw';
+
+:::note[出典とライセンス]
+Jasper Flick の「Paddle Square」をもとに、日本語への翻案、Unity 6 対応、図解と確認問題を加えました。原文の Unity 2022.3.1f1 対応版を使います。このページも原文と同じ CC BY-NC-SA 4.0 で提供します。[Catlike Coding の原文](https://catlikecoding.com/unity/tutorials/prototypes/paddle-square/)・[本文の CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードの MIT-0](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+四角い球を、下側の横長の板で打ち返します。この板を **パドル** と呼びます。上側の相手は、球を見て自動で動きます。部品は立方体と文字だけですが、待つ、遊ぶ、得点する、終了する流れを一つのゲームにまとめます。
+
+![黒い背景の正方形のアリーナ。下側の人のパドルと上側の自動パドルの間を、黄色く光る四角い球が進みます。](../../../../assets/unity/prototypes/01-paddle-square/gameplay.png)
+
+## 完成版を動かす
+
+Unity 6000.6.10f1 の URP プロジェクトへ、この回のフォルダーを丸ごとコピーします。Input System 1.20 を有効にしたプロジェクトを使います。別の回のスクリプトを参照しないので、このフォルダーだけで動かせます。
+
+新しい空のシーンで、初期の Camera と Directional Light を削除します。空の GameObject を作り、`Game` を追加してください。Play を押すと `PrototypeScene` がアリーナとカメラ、文字、粒子を組み立てます。シーンに参照をドラッグする手順は、この回ではコードにまとめています。
+
+文字が初めてのプロジェクトでは、GameObject → 3D Object → Text - TextMeshPro を一度選び、Import TMP Essentials を実行します。確認用に作った文字は削除して構いません。[文字表示を使った回](/unity/basics/04-measuring-performance/)の TextMeshPro を、今回はゲームの床に寝かせて配置します。
+
+左右矢印または A・D で下のパドルを動かせます。ゲームパッドなら左スティックか十字キーを使います。待ち時間にもパドルを動かせるので、球が現れる前に位置を決められます。接続されていない入力機器は `null` か確かめてから読むため、キーボードだけでも遊べます。
+
+:::note[Unity 6 での変更]
+- 原文も URP です。URP 17.6 の Lit 材質の Emission、カメラの Post Processing と FXAA、Global Volume の Bloom と ACES でネオンの見た目を作ります。URP Asset の HDR を有効にしてください。
+- 旧 `Input.GetKey` を Input System 1.20 の `Keyboard.current` と `Gamepad.current` へ置き換え、ゲームパッドの操作を追加しました。
+- Shader Graph で作る粒子材質を、同じ加算合成と頂点色を使う URP 用シェーダーファイルにしました。パドルとゴールの一秒間の発光は Lit の Emission へ `MaterialPropertyBlock` で渡します。
+- 原文の手作業によるシーン設定を `PrototypeScene` にまとめました。得点・当たり判定・縮む幅・待ち時間の規則は原文を引き継ぎます。TextMeshPro は引き続き立体空間の文字を使います。
+- この回では Jobs・Burst・Mathematics を直接使いません。既習の粒子システムを通常のコンポーネントとして動かします。
+:::
+
+## 球の中心が進める端を求める
+
+アリーナは XZ 平面の中央を原点にした20×20の正方形です。左右の壁の内側は X が−10と10です。上と下は Z が−10と10です。幅1の立方体の壁は、中心を±10.5へ置くと、その内側が±10になります。
+
+球も幅1の立方体なので、中心から端までは0.5です。この半分の幅を `Extents` に入れます。右の壁に触れるとき、球の中心は `10 - 0.5 = 9.5` にあります。球の半幅を引いてから境界を調べると、球全体が壁の内側に収まります。
+
+<Viz id="paddle-square" props={{ kind: 'reflection' }} caption="半幅0.5の球が、中心の境界9.5を越えて10.2へ進んだ場合を順に追います。" />
+
+`Ball` は位置と速度を `Vector2` に持ちます。この二つ目の数は、画面の上下に対応する Z として扱います。描く直前だけ `(position.x, 0, position.y)` へ変換します。毎回 Transform を読む代わりに、判定中は手元の数を何度でも直せます。
+
+一秒に8進む球なら、0.1秒では0.8進みます。位置へ `velocity * deltaTime` を足す動かし方は前のシリーズと同じです。壁を越えたら、その壁の位置へ止めるだけでは、越えた時間のぶんを失います。そこで、越えた距離を内側へ折り返します。
+
+右側の中心の境界9.5に対し、移動後が10.2なら、0.7行き過ぎています。結果は `2 * 9.5 - 10.2 = 8.8` です。横速度の符号も反対にします。縦の位置と速度には触れないので、左右の壁でも斜めの動きが続きます。
+
+図を最後まで進めたら、境界を−9.5、移動後を−10.2に替えて紙で計算してください。結果が−8.8なら、左側にも同じ式が使えると確かめられます。
+
+## パドルのどこへ当たったかを数にする
+
+パドルの中心と球の中心が離れていても、端どうしが重なれば当たります。パドルの半幅4と球の半幅0.5を足すと4.5です。中心どうしの距離が4.5以内なら接触しています。
+
+この差を半幅の合計で割った数を **打点係数** と呼びます。中央なら0、右端なら1、左端なら−1です。例えば球の中心がパドルより2右なら、`2 / 4.5` で約0.44444になります。`HitBall` は命中したかを返し、係数は `out` の引数で渡します。
+
+<Viz id="paddle-square" props={{ kind: 'hit' }} caption="端で触れる4.5と、わずかに離れる4.501を分けます。図の最後の隙間は見分けるために拡大しています。" />
+
+命中の条件は `-1 <= factor && factor <= 1` です。ちょうど端も含めます。命中後の横速度を `20 * factor` にすると、中央なら横へ動かず、右へ寄せて打つほど右へ速く進みます。縦速度の大きさは10のままなので、上下の往復にかかる時間は一定です。
+
+パドルの半幅を引いた範囲に位置を制限します。最大の半幅4なら、中心は−6から6までです。上の自動パドルは一秒に5、下の人のパドルは一秒に10進みます。自動パドルは球の横位置へ近づきますが、完全に中央を狙わないよう、半幅の最大0.75倍だけ狙う位置をずらします。
+
+ずらす量は試合の開始時と、球を打とうとしたときに選び直します。毎フレーム乱数を作ると、狙いが落ち着かなくなります。一回の接近の途中では同じ狙いを使うことで、読者も動きの理由を追えます。人が操作するパドルにはこの狙いのずれを使いません。
+
+## 接触の瞬間まで時刻を戻す
+
+一フレーム進めた時点で、球が下の境界を越えているとします。移動後の横位置で命中を調べると、壁に触れた瞬間より先の位置を使ってしまいます。速く横へ動くほど、当たるはずの球を外したと判定しやすくなります。
+
+そこで、まず境界を通ってから何秒たったかを求めます。縦の行き過ぎを縦速度で割った数です。図では移動後の Z が−10、境界が−9.5、縦速度が−10なので、接触したのは0.05秒前です。その時間ぶん、横位置も戻します。
+
+<Viz id="paddle-square" props={{ kind: 'rewind' }} caption="PlayMode テストと同じ開始位置(1.6,−9)、速度(8,−10)、一フレーム0.1秒を使います。" />
+
+接触位置は X が2です。半幅4のパドルの中央が0なら、係数は2÷4.5です。横速度は約8.88889になります。残りの0.05秒をこの速度で進め直すと、最終的な X は約2.44444です。縦は折り返して−9へ戻ります。
+
+同じフレームで横の壁にも触れることがあります。先に接触時点の横位置を調べ、その時点までに横の壁を越えていれば横の反射を済ませます。その後、横の接触位置を計算し直してからパドルを判定します。画面の角で球を追うと、この順番が必要な理由が見えます。
+
+![下側のパドル付近で反射する球。接触位置から黄色い立方体の粒子が広がり、パドルが白く発光しています。](../../../../assets/unity/prototypes/01-paddle-square/contact.png)
+
+<ConceptDiagram diagram={flow('Game.Tick は一フレームの判定をこの順で進めます。', [
+  [['パドルを動かす', '入力と、移動前の球の横位置を使う']],
+  [['待ち時間か確認する', '待っている間は球を動かさない']],
+  [['球を動かす', '位置 += 速度 × 今回の秒数']],
+  [['上下を判定する', '接触時刻へ戻し、必要なら横壁を先に反射']],
+  [['残る横壁の反射 → 描画', 'すべて直した位置を Transform へ渡す']],
+])} />
+
+## 得点から次の試合までをつなぐ
+
+打ち返せなかったら、相手に1点を加えます。このゲームでは、その場で球を中央へ戻しません。球は壁で反射し、そのまま次の打ち合いへ進みます。3点を先に取ると試合が終わります。途中の失点と、試合全体の終了を区別して確かめましょう。
+
+得点した側のパドルは短くなります。下側は半幅4から1、上側は4から3.5へ変わります。下側の1点では半幅2.5、2点では1です。勝ちに近づいた側が次を守りにくくなる、原文の規則です。`Mathf.Lerp` へ渡す割合は `score / (pointsToWin - 1f)` です。
+
+<Viz id="paddle-square" props={{ kind: 'shrink' }} caption="3点先取の人のパドルでは、0点・1点・2点の全幅が8・5・2へ変わります。" />
+
+得点の数を `ToString()` で文字にして、TextMeshPro の `text` へ入れます。3D の文字も Transform を持ち、X に90度回すとアリーナの床へ寝かせられます。カメラが動くと、床と文字の見え方が一緒に変わります。
+
+得点の文字色は、その人の色に `score / pointsToWin` を掛けます。0点では黒で見えず、勝利したときに全体の明るさになります。下側は緑、上側は赤です。片方が外すようにパドルを避け、点が入る側と文字の色を照らし合わせてください。
+
+![上側の相手へ1点が入った画面。赤い得点文字が現れ、失点した下側のゴールが赤く光っています。](../../../../assets/unity/prototypes/01-paddle-square/scored.png)
+
+待ち時間が残る間は、パドルだけを動かします。開始直後の表示は GET READY です。残り秒数を `Mathf.Ceil` で切り上げると、2、1の順に表示できます。0以下になったら文字を隠し、得点と幅を戻して球を中央へ出します。
+
+<ConceptDiagram diagram={flow('開始と終了の待ち時間を同じ秒数の欄で扱います。', [
+  [['起動', '残り3秒、GET READY、球を隠す']],
+  [['残り0秒', '得点0・元の幅・球を中央へ戻す']],
+  [['試合中', '失点なら相手に1点、球は反射して続行']],
+  [['どちらかが3点', 'GAME OVER、球を隠し、残り3秒へ']],
+  [['待ち時間が終わる', '次の試合の得点0と幅へ戻る']],
+])} />
+
+試合終了時は球の横位置を0にして隠します。自動パドルは待ち時間にも球の横位置を見ているので、中央へ戻れます。終了表示が消えるまで勝った側の得点は残します。次の試合を始める `StartNewGame` で両方を0へ戻します。
+
+![上側が3点を取った試合終了画面。中央にGAME OVER、床に最終得点が残り、球が隠れています。](../../../../assets/unity/prototypes/01-paddle-square/game-over.png)
+
+## 光とカメラで接触を伝える
+
+普通の白より強い明るさを数として持たせるのが **HDR** です。黄色の明るさを8倍にしても、画面上はそのまま8倍明るい黄色を表示できません。それでも、計算の途中ではこの強い明るさを持ち続けられます。
+
+強い所の光を周りへ広げるのが **Bloom** です。球の周囲がにじみ、光ったように見えます。Bloom を無効にして、球の周囲だけがどう変わるか確かめてください。
+
+Global Volume は画面全体に掛ける見た目の設定を入れる箱です。その中で Bloom の強さを1にし、High Quality Filtering を有効にします。
+
+最後に **トーンマッピング** で強い光を画面に収まる明るさへ置き換えます。ここでは原文と同じ ACES を選びます。これも一度無効にして、強い光の色を比べます。
+
+球には黄色の Point Light を付け、強さ20、届く距離100にします。周りの材質は URP Lit なので、球が近づくと表面に光が当たります。太陽役の Directional Light は置きません。暗い環境光を少し残すと、球が隠れた待ち時間にもアリーナの形が分かります。
+
+実行時に作る場面では、周囲から来る明るさを `RenderSettings.ambientProbe` へ渡します。`SphericalHarmonicsL2` は、その明るさを向きごとの数として入れる箱です。`AddAmbientLight` で同じ明るさを全方向へ入れると、壁の向きが違っても周囲の光を受けられます。
+
+パドルは命中時、ゴールは相手の得点時に光ります。最後に光った時刻を保存し、`Clamp01(1 - 経過秒数)` を明るさへ掛けます。直後は1、0.5秒後は0.5、一秒後は0です。`MaterialPropertyBlock` は、その物体だけに渡す材質の値のメモです。共用する材質を増やさずに、命中した物体だけを光らせます。
+
+<ConceptDiagram diagram={flow('得点した瞬間を保存すると、その後の光の弱まりを時間から求められます。', [
+  [['得点時刻', 'goalTime = Time.time']],
+  [['0.5秒後', '経過秒数 = Time.time − goalTime = 0.5']],
+  [['残る明るさ', 'Clamp01(1 − 0.5) = 0.5']],
+  [['そのゴールへ渡す', '緑または赤の発光色 × 0.5']],
+])} />
+
+反射の瞬間には20個、開始時には100個の立方体の粒子を出します。[面に粒子を流した回](/unity/pseudorandom-surfaces/06-surface-flow/)の粒子システムを使い、今回は接触場所へ形の位置と向きを合わせて `Emit` します。粒子は黄色から赤へ変わりながら小さくなります。加算合成は、重なった所をさらに明るくする重ね方です。
+
+軌跡の粒子は距離1進むごとに2個出します。球を隠した後も古い粒子を見せるため、球の子にせず、位置だけ合わせます。試合終了で新しい粒を止め、再開時には中央へ移してから `Play` します。中央へ戻る瞬間を長い軌跡で結ばないようにする手順です。
+
+カメラも衝突で押します。元の位置へ引く強さを「元との位置の差×100」、動きを弱める強さを「速度×10」にします。前者から後者を引いた数を加速度にします。ばねで元へ引かれ、空気に抵抗される台を想像してください。
+
+<Viz id="paddle-square" props={{ kind: 'spring' }} caption="元のYが20、上向き速度40の最初の二段を、完成版と同じ1/60秒ずつ計算します。" />
+
+この計算を長い秒数で一度に進めると、戻す力が強くなり過ぎて揺れが増えることがあります。`LivelyCamera` は1/60秒以内へ分け、残りの短い時間も計算します。0.2秒なら約12回です。カメラは `LateUpdate` で動かすので、そのフレームの衝突による押しを全部受け取ってから位置を決められます。
+
+## 完成版コード
+
+以下は、この回の完成版ファイルそのものです。`Game.Tick` の秒数を引数にしたため、テストは0.1秒や0.02秒を固定して接触を再現できます。通常の入口では `Update` が `Time.deltaTime` を渡します。
+
+<details>
+<summary>完成版を開く（Scripts 6ファイル・シェーダー1ファイル）</summary>
+<details>
+<summary>Scripts/Game.cs</summary>
+<Code code={game} lang="csharp" title="Scripts/Game.cs" />
+</details>
+
+<details>
+<summary>Scripts/Ball.cs</summary>
+<Code code={ball} lang="csharp" title="Scripts/Ball.cs" />
+</details>
+
+<details>
+<summary>Scripts/Paddle.cs</summary>
+<Code code={paddle} lang="csharp" title="Scripts/Paddle.cs" />
+</details>
+
+<details>
+<summary>Scripts/GameInput.cs</summary>
+<Code code={input} lang="csharp" title="Scripts/GameInput.cs" />
+</details>
+
+<details>
+<summary>Scripts/LivelyCamera.cs</summary>
+<Code code={camera} lang="csharp" title="Scripts/LivelyCamera.cs" />
+</details>
+
+<details>
+<summary>Scripts/PrototypeScene.cs</summary>
+<Code code={scene} lang="csharp" title="Scripts/PrototypeScene.cs" />
+</details>
+
+<details>
+<summary>Resources/PaddleSquareParticles.shader</summary>
+<Code code={particles} lang="hlsl" title="Resources/PaddleSquareParticles.shader" />
+</details>
+</details>
+
+## 確認してみよう（課題）
+
+### 課題1　端の接触を調べる
+
+パドルの中心が2、半幅が2.5、球の半幅が0.5です。球の中心が5のときの打点係数と、命中後の横速度を求めてください。球の中心が5.001の場合も比べます。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+係数は `(5 - 2) / (2.5 + 0.5) = 1` なので命中します。横速度は20です。5.001では係数が1を越えるので外れます。球の半幅を忘れると、端で触れた球も外れたと扱ってしまいます。
+
+</details>
+
+### 課題2　縮む幅を予想する
+
+下側の勝利条件を5点にした場合、2点のときの半幅を求めてください。半幅の最大4、最小1はそのままにします。`pointsToWin` を5へ変えて結果と比べます。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+割合は `2 / (5 - 1) = 0.5` なので半幅2.5です。4点で最小の1になります。分母を5にすると、勝利直前に最小へ到達しません。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-prototypes-01-quiz" questions={[
+  { q: '球の半幅0.5、壁の内側X=10なら、球の中心が壁に触れるXは？', choices: ['10', '9.5', '10.5'], answer: 1, explain: '10から球の半幅0.5を引きます。10と10.5では球の端が壁へ入ります。' },
+  { q: 'パドルを外して、相手がまだ勝利条件に届かない場合は？', choices: ['球を中央へ戻す', '得点を両方0へ戻す', '相手へ1点を足し、球は反射して続く'], answer: 2, explain: 'このゲームの規則はラリーの続行です。中央へ戻して得点を消すのは次の試合の開始時です。' },
+  { q: '接触した時刻まで横位置を戻す理由は？', choices: ['実際に触れた場所で命中を調べるため', '球の縦速度を毎回増やすため', 'パドルを移動させないため'], answer: 0, explain: '移動後の横位置では接触位置を行き過ぎています。縦速度の大きさやパドルの移動規則は替えません。' },
+  { q: '最後の命中から0.75秒なら発光に掛ける割合は？', choices: ['0.75', '1.75', '0.25'], answer: 2, explain: '1から経過秒数を引くので0.25です。経過秒数そのものや、加えた値では時間とともに弱まりません。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 球の半幅を引いた境界で、越えた分を反射させました。
+- 接触時刻へ戻し、打点係数から横速度を決めました。
+- 得点、縮むパドル、終了後の待ち時間を一つの流れにしました。
+- 発光、立方体の粒子、ばねで戻るカメラで接触を見せました。
+</Summary>
+
+次は[六角形の盤面で地雷を探す Minecomb](/unity/prototypes/02-minecomb/)を作ります。

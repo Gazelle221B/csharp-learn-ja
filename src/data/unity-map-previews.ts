@@ -53,4 +53,8 @@ export const unityMapPreviews: Record<string, { image: string; outcome: string }
   'unity/pseudorandom-surfaces/04-voronoi-derivatives': { image: 'worley', outcome: '近い点までの距離と傾きで作ったボロノイの起伏' },
   'unity/pseudorandom-surfaces/05-spherical-elevation': { image: 'analytical-normals', outcome: 'ノイズで半径を変え、起伏に合う法線を付けた球' },
   'unity/pseudorandom-surfaces/06-surface-flow': { image: 'sphere-curl', outcome: '起伏のある球で、同じ高さに沿って流れる粒子' },
+  'unity/prototypes/01-paddle-square': { image: 'gameplay', outcome: 'ネオンの四角いコートで球を打ち返す2枚の板' },
+  'unity/prototypes/02-minecomb': { image: 'gameplay', outcome: '六角盤に配置された印と、安全なマスに現れる数字' },
+  'unity/prototypes/03-runner-2': { image: 'gameplay', outcome: '層の異なる建物を背景に、屋上の間を跳ぶ走者' },
+  'unity/prototypes/04-maze-2': { image: 'gameplay', outcome: '通路を照らすプレイヤーと、迷路の中を動く立方体' },
 };
