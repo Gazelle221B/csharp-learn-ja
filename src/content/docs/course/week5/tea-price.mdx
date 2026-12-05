@@ -12,6 +12,8 @@ problem:
   difficulty: やさしい
 ---
 import { Problem, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { teaPriceDiagrams } from '../../../../viz/course/ratio-11-middle';
 
 ## 問題
 
@@ -31,6 +33,8 @@ import { Problem, Viz } from '../../../../components';
 
 出力は、先に確認結果の3行、そのあとに代金または入力エラーの1行です。
 `Check` と呼び出し側の表示は初期コードのまま使えます。
+
+<ConceptDiagram diagram={teaPriceDiagrams.checks} />
 
 <Viz
   id="io-example"
@@ -74,6 +78,8 @@ OK 5 杯
 代金: 800 円
 ```
 
+<ConceptDiagram diagram={teaPriceDiagrams.accepted} />
+
 入力
 
 ```text
@@ -88,6 +94,8 @@ OK 4 杯
 OK 5 杯
 入力エラー
 ```
+
+<ConceptDiagram diagram={teaPriceDiagrams.rejected} />
 
 ## ヒント
 

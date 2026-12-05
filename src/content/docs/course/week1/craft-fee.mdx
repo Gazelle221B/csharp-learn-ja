@@ -12,6 +12,8 @@ problem:
   difficulty: むずかしい
 ---
 import { Problem, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { craftFeeDiagrams } from '../../../../viz/course/ratio-11-early';
 
 ## 問題
 
@@ -79,6 +81,8 @@ import { Problem, Viz } from '../../../../components';
 参加費 300 円
 ```
 
+<ConceptDiagram diagram={craftFeeDiagrams.discount} />
+
 入力
 
 ```text
@@ -93,6 +97,8 @@ import { Problem, Viz } from '../../../../components';
 参加費 0 円
 ```
 
+<ConceptDiagram diagram={craftFeeDiagrams.free} />
+
 入力
 
 ```text
@@ -106,6 +112,8 @@ import { Problem, Viz } from '../../../../components';
 ```text
 入力を確認
 ```
+
+<ConceptDiagram diagram={craftFeeDiagrams.invalid} />
 
 ## ヒント
 

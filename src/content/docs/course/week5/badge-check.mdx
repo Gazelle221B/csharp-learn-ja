@@ -12,6 +12,8 @@ problem:
   difficulty: ふつう
 ---
 import { Problem, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { badgeCheckDiagrams } from '../../../../viz/course/ratio-11-middle';
 
 ## 問題
 
@@ -32,6 +34,10 @@ import { Problem, Viz } from '../../../../components';
 時間が整数に直せない場合や範囲外の場合は、`入力エラー` だけを表示して終了します。
 確認が不合格でも、プログラムは正しく動いている場合があります。
 期待値が計算の決まりと合っているかも、出力から読み取ってください。
+
+<ConceptDiagram diagram={badgeCheckDiagrams.limits} />
+
+<ConceptDiagram diagram={badgeCheckDiagrams.empty} />
 
 <Viz
   id="io-example"
@@ -85,6 +91,8 @@ OK
 ```text
 NG 期待=まだ 実際=達成
 ```
+
+<ConceptDiagram diagram={badgeCheckDiagrams.compare} />
 
 ## ヒント
 

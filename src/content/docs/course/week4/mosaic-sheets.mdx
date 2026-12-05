@@ -12,6 +12,8 @@ problem:
   difficulty: やさしい
 ---
 import { Problem, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { mosaicSheetsDiagrams } from '../../../../viz/course/ratio-11-middle';
 
 ## 問題
 
@@ -20,6 +22,10 @@ import { Problem, Viz } from '../../../../components';
 必要なタイルの枚数を整数で 1 行読み取ります。0 以上 1000 以下のとき、足りる最小のシート数を `シート 3 枚` の形で 1 行出してください。0 枚必要なら、シートも 0 枚です。
 
 範囲外の値や整数として読めない入力には、`入力エラー` とだけ出してください。入力を促すメッセージは出しません。
+
+<ConceptDiagram diagram={mosaicSheetsDiagrams.zero} />
+
+<ConceptDiagram diagram={mosaicSheetsDiagrams.invalid} />
 
 <Viz
   id="io-example"
@@ -73,6 +79,8 @@ import { Problem, Viz } from '../../../../components';
 ```text
 シート 2 枚
 ```
+
+<ConceptDiagram diagram={mosaicSheetsDiagrams.boundary} />
 
 ## ヒント
 
