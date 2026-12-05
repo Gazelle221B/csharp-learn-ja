@@ -30,6 +30,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/core/deploying/trimming/prepare-libraries-for-trimming
 ---
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { reflectionDiagrams } from '../../../viz/csharp/ratio-advanced';
 
 ## なぜ必要か — 項目が増えるたびに表示を直す
 
@@ -56,6 +58,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 <Run src="advanced/02-reflection-and-attributes/type-card.cs" />
 
+<ConceptDiagram diagram={reflectionDiagrams.type} />
+
 最初の二行は、どちらも `LoanCard` です。
 最後の `True` は、同じ型の説明カードを得たことを示します。
 `card` の変数の型は `object` ですが、入っている実物は `LoanCard` です。
@@ -74,6 +78,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 <Run src="advanced/02-reflection-and-attributes/properties.cs" />
 
+<ConceptDiagram diagram={reflectionDiagrams.properties} />
+
 出力は `Days`、`Title` の順です。
 `OrderBy` で名前順に並べています。
 `StringComparer.Ordinal` は、文字に割り当てられた番号で比べる指定です。
@@ -82,6 +88,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 試しに、クラスへ `public int Renewals { get; set; }` を足してください。
 表示側を直さなくても、`Renewals` が名前の一覧に加わります。
 このように項目をたどると、型の形に合わせて動く道具を作れます。
+
+<ConceptDiagram diagram={reflectionDiagrams.addedProperty} />
 
 :::note
 引数のない `GetProperties()` は、公開されたプロパティを調べます。
@@ -114,6 +122,8 @@ class CaptionAttribute : Attribute
 }
 ```
 
+<ConceptDiagram diagram={reflectionDiagrams.attribute} />
+
 この名前の末尾を `Attribute` にすると、使う場所で短く書けます。
 `[Caption("本の名前")]` を、対象のプロパティの直前に置きます。
 かっこ内の文字列は、属性のコンストラクターに渡されます。
@@ -123,6 +133,8 @@ class CaptionAttribute : Attribute
 public string Title { get; set; } = "星の図鑑";
 ```
 
+<ConceptDiagram diagram={reflectionDiagrams.separate} />
+
 次に、目印を付けてよい場所を制限します。
 `[AttributeUsage(AttributeTargets.Property)]` を属性のクラスに付けます。
 これで `Caption` は、プロパティに付ける目印になります。
@@ -130,6 +142,8 @@ public string Title { get; set; } = "星の図鑑";
 
 ここまでで、「どこに、どんな情報を添えるか」が決まりました。
 この目印を読んで表示する処理を、次に書きます。
+
+<ConceptDiagram diagram={reflectionDiagrams.targets} />
 
 ### 付けた目印を読み取る
 
@@ -139,6 +153,8 @@ public string Title { get; set; } = "星の図鑑";
 使うには、先頭に `using System.Reflection;` を書きます。
 
 <Run src="advanced/02-reflection-and-attributes/captions.cs" />
+
+<ConceptDiagram diagram={reflectionDiagrams.captions} />
 
 `caption?.Text` は、目印があるときに見出しを読みます。
 `?? property.Name` は、目印がなければ元の項目名を使う指定です。
@@ -156,6 +172,8 @@ public string Title { get; set; } = "星の図鑑";
 同じ `Title` でも、どの貸出カードから読むかで値は変わるためです。
 
 <Run src="advanced/02-reflection-and-attributes/report.cs" />
+
+<ConceptDiagram diagram={reflectionDiagrams.report} />
 
 出力は `貸出日数=7` と `本の名前=星の図鑑` です。
 `GetCustomAttribute` で見出しを、`GetValue` で実物の値を読みました。
@@ -182,6 +200,8 @@ public string Title { get; set; } = "星の図鑑";
 `Caption` の文字を変えると、見出しだけが変わります。
 一か所ずつ変えると、目印とデータの違いを確かめられます。
 
+<ConceptDiagram diagram={reflectionDiagrams.metadataValue} />
+
 ### 保存やテストの道具での使いどころ
 
 **シリアライズ** は、オブジェクトの値を保存や送信用の形へ並べ直すことです。
@@ -205,6 +225,8 @@ public string Title { get; set; } = "星の図鑑";
 型が同じなら、`GetProperties()` の結果を一度変数へ保存し、繰り返し使えます。
 実用例も、`foreach` の前で一覧を取り出しています。
 
+<ConceptDiagram diagram={reflectionDiagrams.reuse} />
+
 属性を読むたびに、属性のオブジェクトを作る処理が入る場合もあります。
 毎回同じ目印を読む場面なら、見出しも先に保存する方法を考えます。
 速さが問題になるかは、[前のページの計測](../01-span/)のように、同じ条件で測って判断します。
@@ -214,6 +236,8 @@ public string Title { get; set; } = "星の図鑑";
 `get` の中に計算や例外があれば、その影響も受けます。
 一覧表示のために読む項目は、読んでよい値かを先に確かめてください。
 パスワードなどの秘密を持つクラスへ、そのまま広げるのは避けます。
+
+<ConceptDiagram diagram={reflectionDiagrams.getter} />
 
 :::caution
 **トリミング(trimming)** は、配布物を小さくするために、使われないと判断された部品を取り除く処理です。
@@ -225,6 +249,8 @@ public string Title { get; set; } = "星の図鑑";
 実行中に文字列から型を探す道具へ広げると、配布時の確認も増えます。
 手元の `dotnet run` が通ることと、部品を減らした配布物が動くことは、別々に確かめます。
 トリミングの警告が出たら、先に必要な型や項目が残るかを調べてください。
+
+<ConceptDiagram diagram={reflectionDiagrams.trimming} />
 
 ## 演習
 
@@ -241,6 +267,8 @@ Place=入口
 ```
 </Exercise>
 
+<ConceptDiagram diagram={reflectionDiagrams.returnBox} />
+
 <Exercise id="advanced-reflection-2" title="目印がある項目だけ日本語にする" starter="advanced/02-reflection-and-attributes/ex2.starter.cs" solution="advanced/02-reflection-and-attributes/ex2.cs" hints={["`Name` の直前に `[Caption(...)]` を付けます。", "`Number` には目印を付けず、元の名前を使う動きを残します。"]}>
 `Shelf` の `Name` プロパティに「棚の名前」という目印を付けてください。
 `Number` の表示はそのままにします。
@@ -253,6 +281,8 @@ Place=入口
 Number
 ```
 </Exercise>
+
+<ConceptDiagram diagram={reflectionDiagrams.shelf} />
 
 ## 知識チェック
 

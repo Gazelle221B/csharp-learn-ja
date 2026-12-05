@@ -1,0 +1,79 @@
+---
+import { pageHref } from '../lib/page-href';
+
+const summary = '見つからなかったページから、学び方を選ぶトップ、単元をたどる知識マップ、言葉で探すサイト内検索へ進めます。';
+---
+
+<figure class="viz-figure recovery-map not-content" data-recovery-map aria-labelledby="recovery-map-caption">
+  <div class="recovery-origin">現在地（404）</div>
+  <svg viewBox="0 0 300 42" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M150 0v36m0-24H50v24m100-24h100v24M45 32l5 6 5-6m90 0 5 6 5-6m90 0 5 6 5-6" vector-effect="non-scaling-stroke" />
+  </svg>
+  <nav class="recovery-choices" aria-label="次に進める場所">
+    <div><span>学び方を選ぶ</span><a class="learn-button" href={pageHref('')}>トップ</a></div>
+    <div><span>単元をたどる</span><a class="learn-button" href={pageHref('map')}>知識マップ</a></div>
+    <div><span>言葉で探す</span><button class="learn-button" type="button" data-recovery-search aria-label="サイト内検索" disabled>検索</button></div>
+  </nav>
+  <figcaption id="recovery-map-caption">{summary}</figcaption>
+</figure>
+
+<script>
+  const search = document.querySelector<HTMLButtonElement>('[data-recovery-search]');
+  if (search) {
+    void customElements.whenDefined('site-search').then(() => {
+      const opener = document.querySelector<HTMLButtonElement>('site-search button[data-open-modal]');
+      if (!opener) return;
+      search.disabled = false;
+      search.addEventListener('click', (event) => {
+        event.stopPropagation();
+        opener.click();
+      });
+    });
+  }
+</script>
+
+<style>
+  .recovery-map { max-width: 48rem; margin-inline: auto; color: var(--sl-color-text); }
+  .recovery-origin {
+    width: fit-content;
+    margin-inline: auto;
+    padding: .5rem .75rem;
+    border: 1px solid var(--sl-color-accent);
+    border-radius: .5rem;
+    font-weight: 700;
+  }
+  svg {
+    display: block;
+    width: 100%;
+    height: 42px;
+    fill: none;
+    stroke: var(--sl-color-gray-2);
+    stroke-width: 1.5;
+  }
+  .recovery-choices {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .3rem;
+    text-align: center;
+  }
+  .recovery-choices > div {
+    display: grid;
+    grid-template-rows: 1fr auto;
+    gap: .35rem;
+    min-width: 0;
+    padding: .4rem .2rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: .5rem;
+    background: var(--sl-color-bg-sidebar);
+    font-size: max(.875rem, 14px);
+    overflow-wrap: anywhere;
+  }
+  .recovery-choices .learn-button {
+    min-width: 44px;
+    min-height: 44px;
+    padding-inline: .15rem;
+    font-size: max(.8125rem, 13px);
+    text-decoration: none;
+  }
+  figcaption { margin-block-start: .4rem; font-size: max(.875rem, 14px); }
+</style>

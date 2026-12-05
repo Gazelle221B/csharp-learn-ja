@@ -26,6 +26,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/keywords/extension
 ---
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { extensionExecutionDiagrams } from '../../../viz/csharp/extension-execution-diagrams';
 
 `"abc".ToUpper()` のように、文字列には便利なメソッドが最初から付いています。でも、「もう 1 つ、こんなメソッドがほしい」と思ったとき、`string` クラスの中身は書き換えられません。
 別のクラスに処理を書いて、`"hello".Shout()` のように文字列に続けて呼ぶ方法があります。この書き方で足したメソッドを、拡張メソッド(extension method)と呼びます。
@@ -40,6 +42,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 - 最初の引数に `this` を付ける。この引数の型が、メソッドを足す対象の型
 
 <Run src="functional-and-linq/03-extension-methods/classic.cs" />
+
+<ConceptDiagram diagram={extensionExecutionDiagrams.trimShout} />
 
 `"hello".Shout()` と書くと、`"hello"` が `Shout` の最初の引数に入ります。`StringExtensions.Shout("hello")` と同じ呼び出しになり、`HELLO!` と表示されます。
 
@@ -61,7 +65,11 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 `Repeat` も 2 通りの書き方で呼んでいます。実行結果には `ababab` が 2 行並びます。
 
+<ConceptDiagram diagram={extensionExecutionDiagrams.repeat} />
+
 もう 1 つの例は、`nothing.OrDefault("(なし)")` です。`nothing` の値は `null` で、そのまま `OrDefault` の最初の引数に入ります。`OrDefault` がその値を調べ、代わりの文字列 `(なし)` を返します。
+
+<ConceptDiagram diagram={extensionExecutionDiagrams.fallback} />
 
 :::note
 拡張メソッドを呼ぶには、定義したクラスが呼び出し側から見えている必要があります。クラスが別の名前空間にあるなら、`using` でその名前空間を取り込んでください。見えていないと、メソッドが「存在しない」というエラーになります。
@@ -72,6 +80,14 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 整数の配列にも文字列のリストにも、同じ拡張メソッドを使えるようにできます。次の例では、最初の引数を `IEnumerable<T>` にします。配列や `List<T>` のように、この[インターフェース](../../oop/07-interfaces/)で順番に要素を取り出せる型を受け取れます。要素の型 `T` は、呼び出すときに決まります。
 
 <Run src="functional-and-linq/03-extension-methods/generic-ext.cs" />
+
+<ConceptDiagram diagram={extensionExecutionDiagrams.joinNumbers} />
+
+<ConceptDiagram diagram={extensionExecutionDiagrams.joinNames} />
+
+<ConceptDiagram diagram={extensionExecutionDiagrams.numberCount} />
+
+<ConceptDiagram diagram={extensionExecutionDiagrams.nameCount} />
 
 `CountIf<T>` に渡すのは「この要素を数えるか」を `true` か `false` で返す関数(述語)です。例では、3 より大きい数が 3 個、3 文字の名前が 2 個と数えられます。
 LINQ の `Where` や `Count` も、配列やリストなどに同じ形で使えます。
@@ -85,6 +101,8 @@ LINQ の `Where` や `Count` も、配列やリストなどに同じ形で使え
 - フィールドやイベントは足せない
 
 <Run src="functional-and-linq/03-extension-methods/priority.cs" />
+
+<ConceptDiagram diagram={extensionExecutionDiagrams.priority} />
 
 `greeter.Hello()` は、`Greeter` クラスの中にある `Hello()` を呼びます。実行すると「インスタンスメソッドの Hello」と表示されます。
 一方、`greeter.Hello("世界")` は、引数が合うインスタンスメソッドがないので拡張メソッドが呼ばれます。
@@ -101,6 +119,12 @@ C# 14 では、`extension` ブロックという新しい書き方が使える�
 
 <Run src="functional-and-linq/03-extension-methods/extension-block.cs" />
 
+<ConceptDiagram diagram={extensionExecutionDiagrams.blockShout} />
+
+<ConceptDiagram diagram={extensionExecutionDiagrams.blank} />
+
+<ConceptDiagram diagram={extensionExecutionDiagrams.words} />
+
 `IsBlank` と `WordCount` が、拡張プロパティです。`title.IsBlank` のように、カッコなしで読み出します。`Shout()` は、`this` 引数を使った従来の書き方と同じ意味の拡張メソッドを、ブロックの中に書いたものです。
 
 拡張プロパティには、制限があります。
@@ -113,6 +137,10 @@ C# 14 では、`extension` ブロックという新しい書き方が使える�
 個々の値に続けて呼ぶ代わりに、`int` のような型名に続けて呼ぶ機能も足せます。このときは、ブロックの先頭に `extension(int)` と型だけを書きます。
 
 <Run src="functional-and-linq/03-extension-methods/extension-static.cs" />
+
+<ConceptDiagram diagram={extensionExecutionDiagrams.squares} />
+
+<ConceptDiagram diagram={extensionExecutionDiagrams.emptyList} />
 
 `int.Squares(4)` は `1,4,9,16` の並びを返します。`string.Dash` は `----` を返します。
 同じ例の `IsEmpty` は、個々のリストに対して使うプロパティです。`extension<T>(List<T> list)` と書くので、整数のリストにも文字列のリストにも使えます。
@@ -150,6 +178,8 @@ True
 ```
 </Exercise>
 
+<ConceptDiagram diagram={extensionExecutionDiagrams.even} />
+
 <Exercise
   id="fl-ext-2"
   title="長い文字列を切り詰める"
@@ -166,6 +196,8 @@ True
 ```
 </Exercise>
 
+<ConceptDiagram diagram={extensionExecutionDiagrams.truncate} />
+
 <Exercise
   id="fl-ext-3"
   title="回文を判定する拡張プロパティ"
@@ -181,6 +213,8 @@ False
 True
 ```
 </Exercise>
+
+<ConceptDiagram diagram={extensionExecutionDiagrams.palindrome} />
 
 ## 知識チェック
 

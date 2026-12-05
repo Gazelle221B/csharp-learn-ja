@@ -27,6 +27,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/whats-new/tutorials/primary-constructors
 ---
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { oopDiagrams } from '../../../viz/csharp/ratio-oop';
 
 前のモジュールでは、`new Book()` でインスタンスを作ってから、1 つずつフィールドに値を入れました。
 この書き方だと、値を入れ忘れたまま使ってしまうことがあります。
@@ -43,6 +45,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 - 戻り値の型を書かない(`void` も書かない)
 
 <Run src="oop/02-constructors/basic.cs" />
+
+<ConceptDiagram diagram={oopDiagrams.separatePeople} />
 
 `new Person("Ann", 20)` で渡した値が、`Name` と `Age` に保存されます。
 その人の `Introduce()` を呼ぶと、`Ann (20 歳)` と表示されます。
@@ -64,6 +68,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
   ],
 }} />
 
+<ConceptDiagram diagram={oopDiagrams.creationBoundary} />
+
 ## this でフィールドを指す
 `Person` のコンストラクターでは、`this.Name = name;` と書きました。
 `this` は、このコンストラクターで準備している人 1 人を指します。
@@ -81,11 +87,17 @@ public Person(string name, int age)
 }
 ```
 
+<ConceptDiagram diagram={oopDiagrams.thisFields} />
+
+<ConceptDiagram diagram={oopDiagrams.thisScope} />
+
 :::caution
 クラスにインスタンスを作るコンストラクターを書かなければ、引数なしのものが自動で用意されます。
 この例では名前と年齢を受け取るものを書いたので、`new Person()` は使えません。
 引数なしでも作りたいときは、引数なしのコンストラクターも書けます。
 :::
+
+<ConceptDiagram diagram={oopDiagrams.constructorArguments} />
 
 ## オーバーロードと this(...) の連鎖
 名前だけで作る `new Item("袋")` と、価格も渡す `new Item("袋", 100)` を使い分けられます。
@@ -98,6 +110,8 @@ public Person(string name, int age)
 
 <Run src="oop/02-constructors/chain.cs" />
 
+<ConceptDiagram diagram={oopDiagrams.bagChain} />
+
 `new Item("袋")` は、次の順で呼ばれます。
 
 1. `Item(string name)` が `this(name, 0)` を呼ぶ
@@ -107,12 +121,16 @@ public Person(string name, int age)
 
 `: this(...)` で呼んだ先のコンストラクターは、呼び出し元の本体よりも先に実行されます。
 
+<ConceptDiagram diagram={oopDiagrams.itemRoutes} />
+
 ## オブジェクト初期化子
 `new Settings { Title = "メモ帳" }` のように、作るときに `{ }` で設定を並べられます。
 `{ }` の中では、コンストラクターが実行されたあとに入れる値を指定します。
 この書き方を**オブジェクト初期化子**(object initializer)と呼びます。
 
 <Run src="oop/02-constructors/initializer.cs" />
+
+<ConceptDiagram diagram={oopDiagrams.settingsInit} />
 
 初期化子は、`new Settings()` のあとに `s.Title = ...;` と 1 つずつ代入するのと同じ意味です。
 指定しなかったメンバーは、フィールドに書いた初期値のままです(`Title = "無題"` など)。
@@ -125,11 +143,15 @@ public Person(string name, int age)
 
 両方を組み合わせて、`new Person("Ann", 20) { Nickname = "A" }` のように書くこともできます。
 
+<ConceptDiagram diagram={oopDiagrams.combinedInitialization} />
+
 ## プライマリコンストラクター
 C# 12 からは、`class Player(string name, int maxHp)` のように書けます。
 クラス名の後ろに受け取る値を並べる書き方が、**プライマリコンストラクター**(primary constructor)です。
 
 <Run src="oop/02-constructors/primary.cs" />
+
+<ConceptDiagram diagram={oopDiagrams.heroDamage} />
 
 `maxHp` は `int hp = maxHp;` で、体力の初期値に使っています。
 `name` は `Show` の中で使い、実行結果の最後に `勇者: HP 0` と表示されます。
@@ -139,6 +161,8 @@ C# 12 からは、`class Player(string name, int maxHp)` のように書けま�
 - `name` はクラスの中で使うパラメーターです。外から `hero.name` と書いても読めません。
 - `Show` をあとから呼んでも名前を使えるように、C# は `name` を保存します。これを**キャプチャ**(capture)と呼びます。
 - `maxHp` は `hp` の初期値に使うだけです。そのため、`maxHp` 用の保存場所は作られません。
+
+<ConceptDiagram diagram={oopDiagrams.primaryStorage} />
 
 :::note
 クラスと同じようにデータと処理をまとめる `struct` (構造体)にも、この書き方を使えます。
@@ -164,6 +188,8 @@ C# 12 からは、`class Player(string name, int maxHp)` のように書けま�
 ```
 </Exercise>
 
+<ConceptDiagram diagram={oopDiagrams.petExercise} />
+
 <Exercise id="oop-ctors-2" title="チケットのコンストラクター連鎖" starter="oop/02-constructors/ex2.starter.cs" solution="oop/02-constructors/ex2.cs" hints={["席数を省略したときは 1、価格も省略したときは 0 になるようにします。", "2 引数のコンストラクターは : this(eventName, price, 1) とします。", "1 引数のコンストラクターは : this(eventName, 0) とします。2 引数のほうに任せます。"]}>
 `Ticket` の 2 つのコンストラクターを書き換えて、引数を省略したときの値を補ってください。
 席数を省略したら 1 席、価格も省略したら 0 円とします。
@@ -177,6 +203,8 @@ C# 12 からは、`class Player(string name, int maxHp)` のように書けま�
 ```
 </Exercise>
 
+<ConceptDiagram diagram={oopDiagrams.ticketExercise} />
+
 <Exercise id="oop-ctors-3" title="プライマリコンストラクターで数える" starter="oop/02-constructors/ex3.starter.cs" solution="oop/02-constructors/ex3.cs" hints={["Next を呼ぶたびに、total が step ずつ増えていきます。", "total += step; のあと、return total; とします。"]}>
 `Stepper` はプライマリコンストラクターで、増やす量 `step` を受け取ります。
 `Next` を呼ぶたびに合計が `step` ずつ増え、増えたあとの合計を返すようにしてください。
@@ -189,6 +217,8 @@ C# 12 からは、`class Player(string name, int maxHp)` のように書けま�
 15
 ```
 </Exercise>
+
+<ConceptDiagram diagram={oopDiagrams.stepperExercise} />
 
 ## 知識チェック
 

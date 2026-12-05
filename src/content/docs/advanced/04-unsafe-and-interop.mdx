@@ -34,6 +34,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/core/sdk/file-based-apps
 ---
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { interopDiagrams } from '../../../viz/csharp/ratio-advanced';
 
 ## なぜ必要か — C# の外にある道具を使いたい
 
@@ -82,6 +84,8 @@ unsafe
     Console.WriteLine(count);
 }
 ```
+
+<ConceptDiagram diagram={interopDiagrams.pointer} />
 
 ### 手元で動かす手順
 
@@ -132,15 +136,21 @@ dotnet run code/advanced/04-unsafe-and-interop/pointer.local.cs
 
 <Run src="advanced/04-unsafe-and-interop/bytes.cs" />
 
+<ConceptDiagram diagram={interopDiagrams.bytes} />
+
 `513` を戻すと、元と同じ数になります。
 数をバイトへ並べる順番は、動かす環境で違う場合があります。
 この例は同じ環境の道具で往復するので、元の数へ戻せます。
+
+<ConceptDiagram diagram={interopDiagrams.byteOrder} />
 
 **`Marshal`** は、C# の値と外の関数が使う形との受け渡しを助ける道具です。
 まず `Marshal.SizeOf<int>()` で、外へ渡す `int` の大きさを調べます。
 この操作は大きさを調べるだけなので、ポインターを書かずに使えます。
 
 <Run src="advanced/04-unsafe-and-interop/native-size.cs" />
+
+<ConceptDiagram diagram={interopDiagrams.sizes} />
 
 表示する単位はバイトです。
 この例では `short` が 2、`int` が 4、`long` が 8 になります。
@@ -151,6 +161,8 @@ dotnet run code/advanced/04-unsafe-and-interop/pointer.local.cs
 用意した配列は 3 バイトなので、不足を表示します。
 
 <Run src="advanced/04-unsafe-and-interop/check-buffer.cs" />
+
+<ConceptDiagram diagram={interopDiagrams.check} />
 
 `buffer` に要素を 1 個足すと、表示はどう変わるでしょうか。
 先に答えを考えてから動かしてください。
@@ -185,6 +197,10 @@ unsafe
 Console.WriteLine(string.Join(",", readings));
 ```
 
+<ConceptDiagram diagram={interopDiagrams.fixed} />
+
+<ConceptDiagram diagram={interopDiagrams.loop} />
+
 手元では、次のコマンドで動かします。
 
 ```sh
@@ -201,6 +217,8 @@ dotnet run code/advanced/04-unsafe-and-interop/fixed-array.local.cs
 繰り返しの条件で `index < readings.Length` を守っています。
 この処理そのものなら、通常の配列や前に学んだ `Span<int>` でも書けます。
 ここでは、外の関数へ配列の住所を渡すときの形を確かめています。
+
+<ConceptDiagram diagram={interopDiagrams.bounds} />
 
 ### LibraryImport で外の関数を呼ぶ
 
@@ -279,6 +297,8 @@ static partial class Native
 }
 ```
 
+<ConceptDiagram diagram={interopDiagrams.native} />
+
 手元で次を実行します。追加のパッケージは不要です。
 
 ```sh
@@ -296,6 +316,8 @@ DllImport: 17
 `LibraryImport` 側の中身は、ビルド時に生成されるコードが補います。
 生成側が保存場所を扱うコードを作るため、この例にも `AllowUnsafeBlocks` の設定があります。
 
+<ConceptDiagram diagram={interopDiagrams.imports} />
+
 ## 気をつけること
 
 ポインターには「この場所から何個まで使える」という長さが付いていません。
@@ -305,6 +327,8 @@ DllImport: 17
 `fixed` の中で得た住所は、その範囲だけで使います。
 別の変数に保存したり、外の部品に後から使わせたりすると、移動後の古い場所を触る危険があります。
 呼び出しが終わった後も住所を覚えておく部品には、別の寿命管理が必要です。
+
+<ConceptDiagram diagram={interopDiagrams.lifetime} />
 
 外の関数を使うときは、戻り値と引数の型も説明書と突き合わせます。
 同じ `long` という名前でも、C 言語側の大きさは OS で違う場合があります。
@@ -354,6 +378,8 @@ C# の型名をそのまま写してよいとは限りません。
 不足
 ```
 </Exercise>
+
+<ConceptDiagram diagram={interopDiagrams.candidates} />
 
 ## 知識チェック
 

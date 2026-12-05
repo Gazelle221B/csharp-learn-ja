@@ -29,6 +29,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/keywords/sealed
 ---
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { oopDiagrams } from '../../../viz/csharp/ratio-oop';
 
 犬も猫も「名前があって、食べる」という共通の性質を持っています。
 `Dog` と `Cat` のクラスに同じコードを書き写すと、直すときに両方を直さなければなりません。
@@ -44,6 +46,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 そのうえで、独自のメンバーを足せます。
 
 <Run src="oop/05-inheritance/basic.cs" />
+
+<ConceptDiagram diagram={oopDiagrams.animalCalls} />
 
 `Dog` と `Cat` は `Name` と `Eat` を書いていませんが、`Animal` から引き継いでいます。
 `Bark` は `Dog` だけ、`Meow` は `Cat` だけのメソッドです。
@@ -67,6 +71,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 「犬は動物である」は成り立つので、`Dog : Animal` は自然です。
 一方、「車はエンジンである」は成り立ちません。車はエンジンを持つので、`Car` が `Engine` 型のフィールドを持つ形で表します。
 
+<ConceptDiagram diagram={oopDiagrams.inheritOrContain} />
+
 :::note
 C# のクラスは、基底クラスを 1 つしか指定できません(単一継承)。
 複数の性質を組み合わせたいときは、[インターフェース](../07-interfaces/)を使います。
@@ -74,6 +80,8 @@ C# のクラスは、基底クラスを 1 つしか指定できません(単一�
 
 派生クラスのインスタンスは、基底クラスの型の変数に入れられます(`Animal pet = dog;`)。
 ただし、`Animal` 型の変数からは、`Animal` が持つメンバーしか見えません。`pet.Bark()` はコンパイルエラーです。
+
+<ConceptDiagram diagram={oopDiagrams.animalView} />
 この性質を活かした書き方は、[多態性と抽象クラス](../06-polymorphism/)で扱います。
 
 ## コンストラクターの呼ばれ方
@@ -84,8 +92,14 @@ C# のクラスは、基底クラスを 1 つしか指定できません(単一�
 
 <Run src="oop/05-inheritance/base-ctor.cs" />
 
+<ConceptDiagram diagram={oopDiagrams.carConstruction} />
+
 `new Car("N-1", 4)` では、`Vehicle(N-1)` が先に表示され、次に `Car(N-1, 4)` が表示されます。
 `Truck` は引数なしで作れますが、基底の `Vehicle` が `id` を必要とするので、`: base("T-0")` で固定の値を渡しています。
+
+<ConceptDiagram diagram={oopDiagrams.truckConstruction} />
+
+<ConceptDiagram diagram={oopDiagrams.oneCar} />
 
 `: base(...)` を書かなかったときは、引数なしの基底コンストラクターが自動で呼ばれます。
 
@@ -101,14 +115,20 @@ required parameter 'x' of 'B.B(int)'
 基底クラスのコンストラクターの引数を確認して、`: base(...)` で渡してください。
 :::
 
+<ConceptDiagram diagram={oopDiagrams.missingBase} />
+
 ## protected と base
 `private` なメンバーは、派生クラスからも使えません。
 派生クラスには見せたいが、外には隠したいときは `protected` を使います。
 
 <Run src="oop/05-inheritance/protected-base.cs" />
 
+<ConceptDiagram diagram={oopDiagrams.interestFlow} />
+
 `balance` は `protected` なので、`Savings` の中からは使えますが、外の `s.balance` はエラーです。
 外から値を読みたいときは、`Balance` のようなプロパティを `public` で用意します。
+
+<ConceptDiagram diagram={oopDiagrams.balanceAccess} />
 
 `base.Summary()` のように、`base.` を付けると、基底クラスのメンバーであることを明示して呼べます。
 ここでは `Summary` を `Savings` が上書きしていないので、`base.` を付けなくても同じ結果です。
@@ -128,6 +148,8 @@ sealed class Dog : Animal { }
 class Puppy : Dog { }   // CS0509: 'Puppy': cannot derive from sealed type 'Dog'
 ```
 
+<ConceptDiagram diagram={oopDiagrams.sealedBoundary} />
+
 継承されたくないクラスや、継承を想定していない設計のクラスに付けます。
 標準ライブラリの `string` も `sealed` です。
 
@@ -137,8 +159,12 @@ class Puppy : Dog { }   // CS0509: 'Puppy': cannot derive from sealed type 'Dog'
 
 <Run src="oop/05-inheritance/sealed-object.cs" />
 
+<ConceptDiagram diagram={oopDiagrams.sameDog} />
+
 `Dog` に `ToString` を書いていないのに呼べたのは、`object` から引き継いだからです。
 `ToString`(文字列にする)、`GetType`(実際の型を調べる)、`Equals`(等しいかを調べる)などが、すべての型で使えます。
+
+<ConceptDiagram diagram={oopDiagrams.objectMembers} />
 
 `object` 型の変数には、どんな値でも入れられます。
 ただし、`object` 型の変数から使えるのは `object` のメンバーだけです。
@@ -160,6 +186,8 @@ class Puppy : Dog { }   // CS0509: 'Puppy': cannot derive from sealed type 'Dog'
 ```
 </Exercise>
 
+<ConceptDiagram diagram={oopDiagrams.catExercise} />
+
 <Exercise id="oop-inherit-2" title="基底コンストラクターに渡す" starter="oop/05-inheritance/ex2.starter.cs" solution="oop/05-inheritance/ex2.cs" hints={["派生クラスのコンストラクターの : base(...) の中身を変えます。", "name と salary を、そのまま基底コンストラクターに渡します。 : base(name, salary) と書きます。"]}>
 `Manager` のコンストラクターが、受け取った `name` と `salary` を基底クラス `Employee` に渡すように直してください。
 
@@ -169,6 +197,8 @@ class Puppy : Dog { }   // CS0509: 'Puppy': cannot derive from sealed type 'Dog'
 佐藤 給与 400000円 部下 5人
 ```
 </Exercise>
+
+<ConceptDiagram diagram={oopDiagrams.managerExercise} />
 
 <Exercise id="oop-inherit-3" title="体力を回復する" starter="oop/05-inheritance/ex3.starter.cs" solution="oop/05-inheritance/ex3.cs" hints={["hp と MaxHp は基底クラスの protected メンバーです。Hero の中から使えます。", "hp に amount を足した値と MaxHp の小さいほうを、hp に代入します。", "hp = Math.Min(MaxHp, hp + amount); と書きます。"]}>
 `Hero` の `Heal` メソッドを完成させ、`hp` を `amount` だけ回復してください。
@@ -182,6 +212,8 @@ HP: 80
 HP: 100
 ```
 </Exercise>
+
+<ConceptDiagram diagram={oopDiagrams.healExercise} />
 
 ## 知識チェック
 

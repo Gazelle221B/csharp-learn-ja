@@ -29,6 +29,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/api/system.collections.generic.ienumerable-1?view=net-10.0
 ---
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { iteratorExecutionDiagrams } from '../../../viz/csharp/iterator-execution-diagrams';
 
 配列も `List<T>` も、`foreach` で 1 つずつ取り出せます。計算で作った値も、同じように 1 つずつ渡せます。
 たとえば、5 から 1 まで数えるなら、次の値を求められるたびに 5、4、3 と渡せます。こうして値を順に渡す仕組みを、イテレーター(iterator)と呼びます。
@@ -47,9 +49,13 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 <Run src="functional-and-linq/04-iterators/foreach-inside.cs" />
 
+<ConceptDiagram diagram={iteratorExecutionDiagrams.enumerator} />
+
 どちらも `10`、`20`、`30` を順に表示します。手書きの例は、列挙子を 1 つ進めるたびに `Current` を読みます。`MoveNext()` が `false` になれば終了です。
 
 列挙子を使う `foreach` でも同じ手順で順に取り出します。配列を直接回す場合は、コンパイラが `[0]`、`[1]` のように位置を指定して取り出せます。
+
+<ConceptDiagram diagram={iteratorExecutionDiagrams.arrayAndEnumerator} />
 
 ## yield return でイテレーターを書く
 
@@ -80,6 +86,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 `Range` のように、`for` ループの中で `yield return` を使えば、計算で作った値の並びを返せます。配列や `List<T>` を作ってまとめて返す必要がありません。
 
+<ConceptDiagram diagram={iteratorExecutionDiagrams.range} />
+
 :::note
 `yield return` を使うときは、戻り値の型にも決まりがあります。`IEnumerable<T>` や `IEnumerator<T>` を使います。要素の型 `T` を指定しない版(`IEnumerable` と `IEnumerator`)も使えます。`List<T>` は指定できません。
 :::
@@ -89,6 +97,12 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 `yield break;` に達すると、次の値を渡さずに処理を終えます。たとえば次の例では、負の数が見つかったら、そこで取り出しを打ち切ります。
 
 <Run src="functional-and-linq/04-iterators/yield-break.cs" />
+
+<ConceptDiagram diagram={iteratorExecutionDiagrams.negative} />
+
+<ConceptDiagram diagram={iteratorExecutionDiagrams.empty} />
+
+<ConceptDiagram diagram={iteratorExecutionDiagrams.multiples} />
 
 `UntilNegative` は、`-1` に達するまでの `3,1,4` を返します。最初から負の数なら、1 つも返さない空のシーケンスです。
 `MultiplesOf` のように、`if` と組み合わせると、条件に合うものだけを返すフィルターが短く書けます。
@@ -102,6 +116,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 イテレーターの本体は、`foreach` などで実際に取り出すまで**実行されません**。これを遅延評価(lazy evaluation)と呼びます。
 
 <Run src="functional-and-linq/04-iterators/lazy.cs" />
+
+<ConceptDiagram diagram={iteratorExecutionDiagrams.lazy} />
 
 `var seq = Numbers();` を実行すると、あとで値を取り出せるものが `seq` に入ります。`Numbers` の本体が動き出すのは、最初の `foreach` のときです。`[開始]` が表示されてから `1` と `2` が並びます。2 回目の `foreach` でも、同じように最初から動きます。
 
@@ -119,6 +135,10 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 <Run src="functional-and-linq/04-iterators/infinite.cs" />
 
+<ConceptDiagram diagram={iteratorExecutionDiagrams.fibonacci} />
+
+<ConceptDiagram diagram={iteratorExecutionDiagrams.limits} />
+
 `Fibonacci()` は `0,1,1,2,3` のように、前の 2 つを足して次の数を作ります。ループに終わりがないので、使う側で取り出す個数を決めます。例では `break` で 10 個で止める方法を試します。続いて先頭の 5 個をリストに保存し、まとめて表示します。
 
 :::caution
@@ -131,8 +151,12 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 
 <Run src="functional-and-linq/04-iterators/my-collection.cs" />
 
+<ConceptDiagram diagram={iteratorExecutionDiagrams.shelf} />
+
 `Shelf` は内部で `List<string>` を持ち、`GetEnumerator()` で 1 冊ずつ返します。`IEnumerable<T>` を実装したので、`string.Join` にもそのまま渡せます。
 要素の型を指定しない古い `IEnumerable` 用にも、取り出し方を書きます。それが `System.Collections.IEnumerable.GetEnumerator()` です。ここでは、上で書いた `GetEnumerator()` を呼び、同じように本を 1 冊ずつ渡します。
+
+<ConceptDiagram diagram={iteratorExecutionDiagrams.shelfEntrances} />
 
 ## 演習
 
@@ -154,6 +178,8 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 ```
 </Exercise>
 
+<ConceptDiagram diagram={iteratorExecutionDiagrams.countdown} />
+
 <Exercise
   id="fl-iter-2"
   title="空の文字列を飛ばす"
@@ -170,6 +196,8 @@ banana
 cherry
 ```
 </Exercise>
+
+<ConceptDiagram diagram={iteratorExecutionDiagrams.nonEmpty} />
 
 <Exercise
   id="fl-iter-3"
@@ -190,6 +218,8 @@ cherry
 64
 ```
 </Exercise>
+
+<ConceptDiagram diagram={iteratorExecutionDiagrams.powers} />
 
 ## 知識チェック
 

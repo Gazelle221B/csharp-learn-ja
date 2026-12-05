@@ -27,6 +27,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/tokens/comments
 ---
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { helloWorldDiagrams } from '../../../viz/csharp/hello-world-diagrams';
 
 プログラムを学ぶ最初の一歩は、画面に文字を出すことです。
 このモジュールでは、`Console` を使った表示と入力、メモを残すコメントを書きます。
@@ -46,6 +48,10 @@ C# 9 以降では、ファイルに実行したい文をそのまま書き始め
 
 ここでは `"はじめまして、C#"` のように、表示する文字をコードに直接書いています。
 この書き方では `"` で囲むと、C# が表示する文字の並びとして読み取れます。
+
+<ConceptDiagram diagram={helloWorldDiagrams.firstLines} />
+
+<ConceptDiagram diagram={helloWorldDiagrams.statement} />
 
 ## 改行する Write、しない Write
 `Console.WriteLine` は表示のあとで改行しますが、`Console.Write` は改行しません。
@@ -74,10 +80,14 @@ C# 9 以降では、ファイルに実行したい文をそのまま書き始め
   ],
 }} />
 
+<ConceptDiagram diagram={helloWorldDiagrams.lastLines} />
+
 ## コメントで意図を残す
 コメントは、コンパイラが無視するメモです。コードを読む人(未来の自分も含みます)に意図を伝えます。
 
 <Run src="get-started/03-hello-world/comments.cs" />
+
+<ConceptDiagram diagram={helloWorldDiagrams.comments} />
 
 書き方は 3 種類あります。
 
@@ -89,6 +99,8 @@ C# 9 以降では、ファイルに実行したい文をそのまま書き始め
 
 3 番目の `///` は、説明したいメソッドなどの直前に書きます。
 たとえば `WriteLine` にマウスを乗せたときに出る説明は、エディターがこのような説明を表示する例です。
+
+<ConceptDiagram diagram={helloWorldDiagrams.commentOrText} />
 
 コメントは、コードを読めば分かること(「1 足す」など)ではなく、**なぜそうしたか** を書くと役に立ちます。
 
@@ -102,11 +114,17 @@ C# 9 以降では、ファイルに実行したい文をそのまま書き始め
 読み取った文字列は、`food` という名前の **変数** に入ります。`string` は文字列を表す型の名前です。
 `+` で文字列をつなぐと、入力が `カレー` の場合は `あなたの好物は カレー ですね` と表示されます。
 
+<ConceptDiagram diagram={helloWorldDiagrams.readLine} />
+
+<ConceptDiagram diagram={helloWorldDiagrams.readLineScreen} />
+
 :::note
 `string?` の `?` は、文字列が入っていない状態もあり得ることを示します。その状態を `null` と呼びます。
 `ReadLine()` を使う時点で、入力の末尾まで読み終えていれば `null` が返ります。
 空の行を読めた場合は、文字が 0 個の文字列 `""` が返ります。
 :::
+
+<ConceptDiagram diagram={helloWorldDiagrams.inputEnd} />
 
 ## Main メソッドとの関係
 プログラムには、どこから動かすかを示す開始場所が要ります。
@@ -120,6 +138,8 @@ C# 9 以降では、ファイルに実行したい文をそのまま書き始め
 
 この例では `Main` の中から実行し、`Main メソッドから始まります` と表示します。
 トップレベルステートメントでも、コンパイラが開始場所になるメソッドを作ります。ファイルに直接書いた文は、そこから実行されます。
+
+<ConceptDiagram diagram={helloWorldDiagrams.main} />
 
 :::caution
 1 つのプロジェクトで、実行する文をファイルに直接書けるのは 1 ファイルだけです。
@@ -145,8 +165,16 @@ Console.WriteLine("こんにちは")
 Console.WriteLine("さようなら");
 ```
 
+<ConceptDiagram diagram={helloWorldDiagrams.compiler} />
+
 エラーが指す位置は「ここまで読んだところで困った」場所です。「`;` が必要です」と言われたら、報告された行の行末を確かめてください。
 複数のエラーが出たときは、いちばん上から直します。最初の誤りが原因で、後ろのエラーが連鎖して出ていることがよくあるからです。
+
+<ConceptDiagram diagram={helloWorldDiagrams.repair} />
+
+<ConceptDiagram diagram={helloWorldDiagrams.caseSensitive} />
+
+<ConceptDiagram diagram={helloWorldDiagrams.unclosedText} />
 
 ## 演習
 
@@ -160,6 +188,8 @@ Console.WriteLine("さようなら");
 ```
 </Exercise>
 
+<ConceptDiagram diagram={helloWorldDiagrams.seasons} />
+
 <Exercise id="gs-03-ex2" title="同じ行につなげて表示する" starter="get-started/03-hello-world/ex2.starter.cs" solution="get-started/03-hello-world/ex2.cs" hints={["`Write` は改行しないので、同じ行に続けて表示されます。", "最後の 1 つだけ `WriteLine` にすると、行の終わりで改行されます。"]}>
 `Console.Write` を使って、次の 1 行を表示してください。`-` も 1 つずつ別に出力します。
 
@@ -168,6 +198,8 @@ Console.WriteLine("さようなら");
 ```
 </Exercise>
 
+<ConceptDiagram diagram={helloWorldDiagrams.cities} />
+
 <Exercise id="gs-03-ex3" title="名前を読んであいさつする" starter="get-started/03-hello-world/ex3.starter.cs" solution="get-started/03-hello-world/ex3.cs" hints={["`name` の前後を `+` でつなげます。", "「こんにちは、」の後ろと「さん!」の前に、`name` を挟みます。"]}>
 標準入力から名前を 1 行読み取り、あいさつを表示してください。入力が `ゆうき` のとき、出力は次のとおりです。
 
@@ -175,6 +207,8 @@ Console.WriteLine("さようなら");
 こんにちは、ゆうきさん!
 ```
 </Exercise>
+
+<ConceptDiagram diagram={helloWorldDiagrams.greeting} />
 
 ## 知識チェック
 

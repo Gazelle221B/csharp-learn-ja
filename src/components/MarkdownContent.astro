@@ -2,6 +2,7 @@
 import DefaultMarkdownContent from '@astrojs/starlight/components/MarkdownContent.astro';
 import { referencesHeading } from './referencesRouteData';
 import Checkpoint from './Checkpoint.astro';
+import NotFoundMap from './NotFoundMap.astro';
 import { getProgressColumns } from '../lib/progress-pages';
 import { getCollection } from 'astro:content';
 import { learnedTitles } from '../lib/reading-order.mjs';
@@ -34,6 +35,7 @@ const aiPage = {
 
 <DefaultMarkdownContent>
   {courseParts ? <><Fragment set:html={courseParts[0]} /><Checkpoint /><Fragment set:html={courseParts[1]} /></> : <slot />}
+  {id === '404' && <NotFoundMap />}
   {checkpoint && <Checkpoint />}
   {!!references?.length && (
     <section aria-labelledby={referencesHeading.slug}>
