@@ -75,4 +75,6 @@ export const unityMapPreviews: Record<string, { image: string; outcome: string }
   'unity/custom-srp/03-directional-lights': { image: 'gameplay', outcome: '光の向きと材質に応じて、明るい場所と光沢が変わる球' },
   'unity/custom-srp/04-directional-shadows': { image: 'gameplay', outcome: '光が物に遮られ、床に落ちた影' },
   'unity/custom-srp/05-baked-light': { image: 'gameplay', outcome: '先に計算した光が届く床と球' },
+  'unity/custom-srp/06-shadow-masks': { image: 'gameplay', outcome: '保存した影と動く物の影を合わせて描いた床と球' },
+  'unity/custom-srp/07-lod-and-reflections': { image: 'gameplay', outcome: '距離で細かさが変わる形と、周囲の光を映す球' },
 };

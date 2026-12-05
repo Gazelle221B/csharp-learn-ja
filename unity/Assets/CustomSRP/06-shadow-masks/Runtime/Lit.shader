@@ -1,0 +1,146 @@
+Shader "Custom SRP/06 Lit"
+{
+    Properties
+    {
+        [ToggleOff(_RECEIVE_SHADOWS_OFF)] _ReceiveShadows ("Receive shadows", Float) = 1
+        [KeywordEnum(On, Clip, Dither, Off)] _Shadows ("Shadows", Float) = 0
+        _BaseColor ("Color", Color) = (1,1,1,1)
+        [NoScaleOffset] _EmissionMap ("Emission map", 2D) = "white" {}
+        [HDR] _EmissionColor ("Emission", Color) = (0,0,0,0)
+        _BaseMap ("Texture", 2D) = "white" {}
+        [HideInInspector] _MainTex ("Lightmapper texture", 2D) = "white" {}
+        [HideInInspector] _Color ("Lightmapper color", Color) = (1,1,1,1)
+        [Toggle(_CLIPPING)] _Clipping ("Alpha clipping", Float) = 0
+        _Metallic ("Metallic", Range(0,1)) = 0
+        _Smoothness ("Smoothness", Range(0,1)) = 0.5
+        [Toggle(_PREMULTIPLY_ALPHA)] _PremultiplyAlpha ("Premultiply alpha", Float) = 0
+        _Cutoff ("Alpha cutoff", Range(0,1)) = 0.5
+        [Enum(UnityEngine.Rendering.BlendMode)] _SrcBlend ("Source blend", Float) = 1
+        [Enum(UnityEngine.Rendering.BlendMode)] _DstBlend ("Destination blend", Float) = 0
+        [Toggle] _ZWrite ("Write depth", Float) = 1
+    }
+    SubShader
+    {
+        Tags { "RenderType"="Opaque" }
+        Pass
+        {
+            Tags { "LightMode"="CustomLit" }
+            Blend [_SrcBlend] [_DstBlend]
+            ZWrite [_ZWrite]
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex Vertex
+            #pragma fragment Fragment
+            #pragma multi_compile_instancing
+            #pragma multi_compile _ LIGHTMAP_ON
+            #pragma multi_compile _ _SHADOW_MASK_ALWAYS _SHADOW_MASK_DISTANCE
+            #pragma shader_feature_local _CLIPPING
+            #pragma shader_feature_local _RECEIVE_SHADOWS_OFF
+            #pragma shader_feature_local _PREMULTIPLY_ALPHA
+            #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Common.hlsl"
+            #include "ShaderInput.hlsl"
+            #include "GI.hlsl"
+            int _DirectionalLightCount;
+            int _DebugShadowMask;
+            float4 _DirectionalLightColors[4];
+            float4 _DirectionalLightDirections[4];
+            struct Attributes {
+                float3 positionOS : POSITION;
+                float3 normalOS : NORMAL;
+                float2 uv : TEXCOORD0;
+                float2 lightmapUV : TEXCOORD1;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+            struct Varyings {
+                float4 positionCS : SV_POSITION;
+                float3 positionWS : TEXCOORD1;
+                float3 normalWS : TEXCOORD2;
+                float2 uv : TEXCOORD0;
+                float2 lightmapUV : TEXCOORD3;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+            Varyings Vertex(Attributes input)
+            {
+                UNITY_SETUP_INSTANCE_ID(input);
+                Varyings output;
+                UNITY_TRANSFER_INSTANCE_ID(input, output);
+                output.positionWS = mul(UNITY_MATRIX_M, float4(input.positionOS, 1)).xyz;
+                output.positionCS = mul(unity_MatrixVP, float4(output.positionWS, 1));
+                output.normalWS = mul(input.normalOS, (float3x3)UNITY_MATRIX_I_M);
+                float4 st = UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _BaseMap_ST);
+                output.uv = input.uv * st.xy + st.zw;
+                output.lightmapUV = input.lightmapUV * unity_LightmapST.xy + unity_LightmapST.zw;
+                return output;
+            }
+            #include "Shadows.hlsl"
+            float Square(float value) { return value * value; }
+            float4 Fragment(Varyings input) : SV_TARGET
+            {
+                UNITY_SETUP_INSTANCE_ID(input);
+                float4 color = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv) *
+                    UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _BaseColor);
+                #if defined(_CLIPPING)
+                    clip(color.a - UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _Cutoff));
+                #endif
+                float metallic = UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _Metallic);
+                float smoothness = UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _Smoothness);
+                float3 diffuse = color.rgb * (0.96 * (1.0 - metallic));
+                float3 specular = lerp(0.04.xxx, color.rgb, metallic);
+                #if defined(_PREMULTIPLY_ALPHA)
+                    diffuse *= color.a;
+                #endif
+                float roughness = Square(1.0 - smoothness);
+                float roughness2 = Square(max(roughness, 0.0078125));
+                float3 normal = normalize(input.normalWS);
+                float3 view = normalize(_WorldSpaceCameraPos - input.positionWS);
+                float4 shadowMask = SampleBakedShadows(input.lightmapUV, input.positionWS);
+                if (_DebugShadowMask != 0) return float4(shadowMask.rgb, 1);
+                float3 result = SampleBakedGI(input.lightmapUV, input.positionWS, normal) * diffuse;
+                for (int i = 0; i < _DirectionalLightCount; i++)
+                {
+                    float3 light = _DirectionalLightDirections[i].xyz;
+                    float3 halfVector = SafeNormalize(light + view);
+                    float nh2 = Square(saturate(dot(normal, halfVector)));
+                    float lh2 = Square(saturate(dot(light, halfVector)));
+                    float d2 = Square(nh2 * (roughness2 - 1.0) + 1.00001);
+                    float strength = roughness2 / (d2 * max(0.1, lh2) * (roughness * 4.0 + 2.0));
+                    result += DirectionalShadow(input.positionWS, normal, input.positionCS.xy, i, shadowMask) * saturate(dot(normal, light)) * _DirectionalLightColors[i].rgb *
+                        (diffuse + specular * strength);
+                }
+                result += GetEmission(input.uv);
+                return float4(result, color.a);
+            }
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode"="ShadowCaster" }
+            ColorMask 0
+            ZWrite On
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex ShadowVertex
+            #pragma fragment ShadowFragment
+            #pragma multi_compile_instancing
+            #pragma shader_feature_local _SHADOWS_CLIP _SHADOWS_DITHER
+            #include "ShadowCasterPass.hlsl"
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "Meta"
+            Tags { "LightMode"="Meta" }
+            Cull Off
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex MetaVertex
+            #pragma fragment MetaFragment
+            #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Common.hlsl"
+            #include "ShaderInput.hlsl"
+            #include "MetaPass.hlsl"
+            ENDHLSL
+        }
+    }
+    CustomEditor "CSharpLearn.CustomSRP.ShadowMasks.Editor.CustomShaderGUI"
+}

@@ -221,6 +221,8 @@ export const knowledgeMap = [
       { id: 'srp-directional-lights', label: '光の向きと材質から明るさを決める', term: '平行光、内積、光の返し方', pages: ['unity/custom-srp/03-directional-lights'] },
       { id: 'srp-directional-shadows', label: '光が遮られた場所を影にする', term: 'シャドウマップとカスケード', pages: ['unity/custom-srp/04-directional-shadows'] },
       { id: 'srp-baked-light', label: '先に計算した光で物を照らす', term: 'ライトマップとライトプローブ', pages: ['unity/custom-srp/05-baked-light'] },
+      { id: 'srp-shadow-masks', label: '保存した影と動く影を合わせる', term: 'シャドウマスクと混合ライト', pages: ['unity/custom-srp/06-shadow-masks'] },
+      { id: 'srp-lod-reflections', label: '距離で形を替え、周囲を映す', term: 'LODと反射プローブ', pages: ['unity/custom-srp/07-lod-and-reflections'] },
     ],
   },
   {
