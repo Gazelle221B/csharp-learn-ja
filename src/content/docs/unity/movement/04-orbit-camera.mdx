@@ -31,6 +31,8 @@ references:
 
 import { Code } from '@astrojs/starlight/components';
 import { Quiz, Summary } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { cameraDiagrams } from '../../../../viz/unity/ratio-13-movement-contact-camera';
 import cameraCode from '../../../../../unity/Assets/Movement/04-orbit-camera/Scripts/OrbitCamera.cs?raw';
 import sphereCode from '../../../../../unity/Assets/Movement/04-orbit-camera/Scripts/CameraRelativeSphere.cs?raw';
 
@@ -64,6 +66,8 @@ Vector3 lookPosition = focusPoint - lookDirection * distance;
 
 Play を押し、左右へ移動してみます。球を追って画面全体が動くときの細かな揺れを観察します。Interpolate を一時的に None へ戻して比べ、確認したら Interpolate へ戻してください。
 
+<ConceptDiagram diagram={cameraDiagrams.follow} />
+
 ### 注目点を少し遅れて動かす
 
 球が少し動くたびに画面全体を動かすと、落ち着かない映像になります。カメラが見ている点を `focusPoint` に残し、球の位置と少しずれてもよいようにします。Focus Radius を1にすると、球と注目点の距離を1まで許す、という設定になります。
@@ -78,6 +82,8 @@ focusPoint = Vector3.Lerp(target, focusPoint, t);
 `Mathf.Pow` は同じ値を何回掛けるかを指定する計算です。ここでは「1秒で残す割合」を、今回のフレームの長さに合わせて変えます。フレーム数が変わっても、同じ時間で似た近づき方になります。半分へ近づいたら、次は残りの半分へ進むので、目標の近くでは動きがゆっくりになります。
 
 `Time.unscaledDeltaTime` は、ゲーム内の時間の進み方を変えても、実際に過ぎた時間を返します。球の動きをスローモーションにしたときも、カメラの操作感を保つために使います。Focus Radius を0にして遅れをなくした状態とも比べ、最後は1へ戻します。
+
+<ConceptDiagram diagram={cameraDiagrams.focus} />
 
 ## 見る角度を変える
 
@@ -120,6 +126,8 @@ Align Smooth Range は、目標へ近づくほど回る速さを落とす範囲�
 
 手で回した直後に自動で戻ると、見たい物を見られません。手動操作をした実際の時刻を残し、Align Delay の5秒が過ぎるまで自動回転を休ませます。球を右へ進めて自動回転を待ち、途中でJを押して待ち時間が始め直されることを確かめます。
 
+<ConceptDiagram diagram={cameraDiagrams.rotate} />
+
 ## 画面の奥へ進む
 
 カメラを半周させてからWを押します。シーンのZ方向へ進むままだと、画面では手前へ来ます。入力の「前」を、カメラから見た奥へ変えましょう。
@@ -131,6 +139,8 @@ Align Smooth Range は、目標へ近づくほど回る速さを落とす範囲�
 カメラの右向き `right` と前向き `forward` を取り出します。斜め下を向いたカメラの前向きには、下向きの成分があります。`y` を0へ変え、長さを1へそろえれば、床の上の右と前になります。その2方向へ入力を掛けます。続いて第3回の処理が、求めた移動を地面に沿う向きへ合わせます。
 
 <Code code={sphereCode} lang="csharp" title="Assets/Movement/04-orbit-camera/Scripts/CameraRelativeSphere.cs" />
+
+<ConceptDiagram diagram={cameraDiagrams.input} />
 
 横へ90度カメラを回し、Wまたは左スティックの上で画面の奥へ進むことを確かめます。ジャンプや階段も再度試してください。動かす向きの基準だけを変えたので、地面との関わり方は第3回と同じです。
 
@@ -153,6 +163,8 @@ Scene ビューでは、カメラの目印が壁に重なって見える場合�
 調査の始点には、遅れて動く注目点ではなく球の現在位置を使います。注目点の遅れによって線が壁の向こうへ出る場面を減らすためです。箱が最初から壁に重なる場合や、球自体が壁に埋まる場合は、この調査だけで取り出せません。球が壁に埋まらないシーン配置と衝突設定も必要です。
 
 壁の横へ球を動かし、カメラが近づいたあと、壁のない場所で Distance の5へ戻ることを確かめます。画面の左右へ壁が入る向きも試してください。視点の中心と四隅では、壁に触れるタイミングが違います。
+
+<ConceptDiagram diagram={cameraDiagrams.obstruction} />
 
 ## 完成版を確かめる
 

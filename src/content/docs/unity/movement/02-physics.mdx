@@ -28,6 +28,8 @@ references:
 ---
 import { Code } from '@astrojs/starlight/components';
 import { Quiz, Summary } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { physicsDiagrams } from '../../../../viz/unity/ratio-13-movement-contact-camera';
 import physicsSphereCode from '../../../../../unity/Assets/Movement/02-physics/Scripts/PhysicsSphere.cs?raw';
 
 :::note[出典とライセンス]
@@ -84,6 +86,8 @@ body.linearVelocity = velocity;
 
 `Assets/Movement/02-physics/Scripts/PhysicsSphere.cs` を作り、後述の完成版を入れます。Player に Physics Sphere を追加し、Auto Input をオンにします。**再生して壁へ進み、壁の向こうへ抜けず、キーを反対に押すと離れることを確認します。** 薄い壁を非常に速く通過するときは、Rigidbody の Collision Detection を Continuous Dynamic にする方法もあります。今回は標準の速度で確認します。
 
+<ConceptDiagram diagram={physicsDiagrams.clock} />
+
 ## 地面の向きを調べる
 
 ジャンプを加える前に、「地面に乗っている」を区別します。壁に横から触れただけで何度も跳べると、壁を伝って空へ登れてしまうからです。
@@ -114,6 +118,8 @@ if (normal.y >= minGroundDotProduct)
 
 ![傾けた Cube が坂になり、球が床から坂へ移動できる配置を Scene ビューで確認します。](../../../../assets/unity/movement/02-physics/slope.png)
 
+<ConceptDiagram diagram={physicsDiagrams.contacts} />
+
 ### 坂に沿って速度を変える
 
 水平な向きのまま坂へ進もうとすると、球を坂へ押し込むことになります。進む矢印から、面を突き抜ける分を引き、坂の表面に沿わせます。懐中電灯で坂へ矢印の影を落とすような計算です。
@@ -130,6 +136,8 @@ Vector3 ProjectOnContactPlane(Vector3 vector)
 右向きと前向きをそれぞれ坂に沿わせ、長さを 1 にします。今の速度がその方向へどれだけ進んでいるかを内積で調べ、目標との差だけを加えます。完成版の `AdjustVelocity` がこの仕事です。空中では地面の法線として真上を使うので、水平な操作になります。
 
 空中でも地面と同じ強さで向きを変えると、飛びながら急停止できます。そこで空中の加速度を `maxAirAcceleration` として分けます。まずは 1 にします。**坂を上り下りし、空中では向きを変えにくくなることを確かめます。** 摩擦が 0 なので、加速度が小さい急坂では滑ります。次の回で、地面への接触をさらに整えます。
+
+<ConceptDiagram diagram={physicsDiagrams.plane} />
 
 ## 高さからジャンプを作る
 
@@ -165,6 +173,8 @@ float jumpSpeed = Mathf.Sqrt(-2f * Physics.gravity.y * jumpHeight);
 ![再生中の球が床から離れ、Space またはゲームパッドの下側ボタンで跳んだ軌跡を確認します。](../../../../assets/unity/movement/02-physics/jump.png)
 
 **平らな場所で 1 回跳び、空中で続けて押します。** Max Air Jumps が 0 なら追加のジャンプは起きません。1 に変えた場合も、無制限に上がれないことを確認します。
+
+<ConceptDiagram diagram={physicsDiagrams.jump} />
 
 ## 完成版コード
 

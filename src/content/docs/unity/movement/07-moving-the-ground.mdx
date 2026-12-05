@@ -34,6 +34,8 @@ references:
 
 import { Code } from '@astrojs/starlight/components';
 import { Quiz, Summary } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { platformDiagrams } from '../../../../viz/unity/ratio-13-movement-contact-camera';
 import sphereCode from '../../../../../unity/Assets/Movement/07-moving-the-ground/Scripts/PlatformSphere.cs?raw';
 
 :::note[出典とライセンス]
@@ -90,6 +92,8 @@ Play を押し、球が床に押し上げられ、床と一緒に下がること
 
 床から離れたあとも前の接続先を使い続けると、空中で床の動きに追われてしまいます。毎回の計算が終わったら、今回の接続先を `previousConnectedBody` に残し、`connectedBody` を空にします。次の接触の知らせで、相手を選び直します。
 
+<ConceptDiagram diagram={platformDiagrams.change} />
+
 ### 同じ床に乗り続けているか調べる
 
 床Aから床Bへ移った瞬間に、両者の位置の差を移動量と数えてはいけません。前回と今回の接続先が同じときだけ、動いた量を求めます。別の相手へ移った最初の回では、接続の速度を0にして、まず位置を記録します。
@@ -97,6 +101,8 @@ Play を押し、球が床に押し上げられ、床と一緒に下がること
 軽い箱にも特別な注意が必要です。球より軽い箱を押したとき、その箱の移動へさらに球が追いつこうとすると、押す動きが増幅されます。相手がキネマティックか、相手の質量が球以上の場合だけ、接続の速度を計算します。原文と同じ選び方です。
 
 ここまでの設定で再生し、球を横移動の床へ乗せます。入力をやめても床に付いていくこと、床からジャンプしたら接続が切れることを観察します。接触の知らせは物理計算のあとに届くので、乗った瞬間の一回分と、その後を分けて見ましょう。
+
+<ConceptDiagram diagram={platformDiagrams.connection} />
 
 ## 床と同じ速さを差し引く
 
@@ -115,6 +121,8 @@ Vector3 relativeVelocity = velocity - connectionVelocity;
 横へ動く床に目印の Cube を置きます。球を乗せて入力をやめ、球と目印の間隔を見ます。続いて、床と同じ向きへ歩きます。シーン全体から見た速度は Max Speed を越えることがあります。Max Speed が表すのは、この床を基準にした歩く速さだからです。
 
 ![横に動く床に乗った球と目印を Scene ビューで確認します。床の動きを基準に球の速度を調整します。](../../../../assets/unity/movement/07-moving-the-ground/connection.png)
+
+<ConceptDiagram diagram={platformDiagrams.relative} />
 
 ## 回る床の上の一点を追う
 
@@ -150,6 +158,8 @@ connectionLocalPosition = connectedBody.transform.InverseTransformPoint(
 中心から遠いほど、同じ時間で進む円周は長くなります。球が追いつくために必要な速さも増えます。回転を速くしたり、外側へ進んだりすると滑り落ちることがあります。まず4秒で一周程度から試し、追従する範囲を観察してください。
 
 球自身の回転は引き続き固定します。床と一緒に球の向きを回す処理は加えません。床の動かし方がアニメーションでもスクリプトでも、同じ点の変化から接続の速度を求められます。Rigidbody を持つ床を、別の Rigidbody の子に置く構成は避け、移動をまとめたい場合は Rigidbody を持たない親を使います。
+
+<ConceptDiagram diagram={platformDiagrams.point} />
 
 ## 完成版を確かめる
 

@@ -30,6 +30,8 @@ references:
 ---
 import { Steps } from '@astrojs/starlight/components';
 import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { surfaceDiagrams } from '../../../../viz/unity/ratio-13-surfaces';
 
 :::note[出典とライセンス]
 このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Mathematical Surfaces](https://catlikecoding.com/unity/tutorials/basics/mathematical-surfaces/)」を日本語に翻案し、Unity 6 向けに更新したものです。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点: 日本語への翻案、Unity 6 対応、学習目標・確認問題の追加、構成の調整。このページも CC BY-NC-SA 4.0 で提供します。
@@ -67,6 +69,8 @@ position.y = Mathf.Sin(Mathf.PI * (position.x + time));
 position.y = FunctionLibrary.Wave(position.x, time);
 ```
 
+<ConceptDiagram diagram={surfaceDiagrams.waveCall} />
+
 ### 2 つ目の関数
 
 `MultiWave` は、波を重ねた関数です。波が 1 秒間に繰り返す回数を周波数、高さの最大の振れ幅を振幅と呼びます。下の式の 2 つ目の波は、同じ距離に 2 倍の山が入り、高さは半分です。元の波の高さに、この細かい波の高さを足します。
@@ -82,6 +86,8 @@ public static float MultiWave(float x, float t)
 
 2 つの波を足した値は、-1.5 〜 1.5 の範囲に収まります。最後に `2/3` を掛けて、-1 〜 1 に収めます。
 
+<ConceptDiagram diagram={surfaceDiagrams.multiWave} />
+
 ### Ripple（さざ波）
 
 `Ripple` は、原点からの距離 `d` を使って、外へ広がる波を作ります。
@@ -96,6 +102,8 @@ public static float Ripple(float x, float t)
 ```
 
 `Abs(x)` は符号を取り除くので、X が -0.5 でも 0.5 でも距離は 0.5 です。`-t` なので、同じ高さの山が時間とともに外へ進みます。分母の `1 + 10d` で、原点では 1、距離 1 では 11 で高さを割ります。そのため、遠くへ行くほど波が低くなります。
+
+<ConceptDiagram diagram={surfaceDiagrams.ripple} />
 
 ## デリゲートで関数を選ぶ
 
@@ -157,6 +165,8 @@ FunctionLibrary.FunctionName function;
 ```
 
 ![Graph の Inspector にある Function 欄で、描く関数を選び、まず Wave に設定します。](../../../../assets/unity/basics/03-mathematical-surfaces/function-picker.png)
+
+<ConceptDiagram diagram={surfaceDiagrams.selection} />
 
 ## 3 次元の曲面にする
 
@@ -270,7 +280,11 @@ public class Graph : MonoBehaviour
 }
 ```
 
+<ConceptDiagram diagram={surfaceDiagrams.coordinates} />
+
 `for` の中に、`i`、`x`、`z` の 3 つのカウンターを同時に置いています。`x` は 1 つの点ごとに増え、`resolution` に達したら 0 に戻って `z` が 1 増えます。「行が替わる」ときだけ `v` を計算し直すので、無駄な計算が減ります。`/` や `%` を使うより、軽く済みます。
+
+<ConceptDiagram diagram={surfaceDiagrams.row} />
 
 ### シェーダーを 3 次元に対応させる
 
@@ -339,6 +353,8 @@ public static Vector3 Sphere(float u, float v, float t)
 
 `r` は各点の、球の中心からの距離です。`0.9` を中心に `±0.1` 揺れます。位置と時間を `Sin` に入れているので、球の表面が波打ちます。見出しの UV 球は、2 方向の値 `u` と `v` から位置を求める球のことです。
 
+<ConceptDiagram diagram={surfaceDiagrams.sphere} />
+
 ### トーラス（ドーナツ形）
 
 トーラスは、「大きな円（半径 r1）の上を、小さな円（半径 r2）が回って作る形」です。
@@ -358,6 +374,8 @@ public static Vector3 Torus(float u, float v, float t)
 ```
 
 `s` は、中心の軸から、小さな円の点までの距離です。`r1` と `r2` の関係で、形が変わります。ここでは `r1 = 0.7`、`r2 = 0.15` あたりで、輪の穴が開いたトーラスになります。
+
+<ConceptDiagram diagram={surfaceDiagrams.torus} />
 
 最後に、列挙型と配列に 2 つを追加します。配列と列挙型の**並び順をそろえる**のを忘れないでください。
 

@@ -29,6 +29,8 @@ references:
 
 import { Code } from '@astrojs/starlight/components';
 import { Quiz, Summary } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { surfaceDiagrams } from '../../../../viz/unity/ratio-13-movement-contact-camera';
 import surfaceCode from '../../../../../unity/Assets/Movement/03-surface-contact/Scripts/SurfaceSphere.cs?raw';
 
 :::note[出典とライセンス]
@@ -64,6 +66,8 @@ if (stepsSinceLastGrounded > 1) return false;
 
 ここで立ち止まって、1回だけ調べる理由を説明してみてください。崖から落ちて何秒も過ぎた球を、地面があるという理由だけで接地扱いにしたくないためです。
 
+<ConceptDiagram diagram={surfaceDiagrams.notice} />
+
 ### 地面までの距離を測る
 
 まっすぐな線を伸ばして、最初に何へ当たるかを調べる命令が `Physics.Raycast` です。懐中電灯を真下へ向け、光がどこに当たるかを見ると考えましょう。この線は画面には描かれず、物を押す力もありません。
@@ -79,6 +83,8 @@ Physics.Raycast(body.position, Vector3.down, out RaycastHit hit,
 
 最後の `QueryTriggerInteraction.Ignore` は、通り抜けながら侵入だけを知らせる当たり判定を、調査から外す指定です。この通り抜ける範囲をトリガー（trigger）と呼びます。ここでは、球を支える床を探すため、通り抜ける範囲を除いています。
 
+<ConceptDiagram diagram={surfaceDiagrams.ray} />
+
 ## 調べる物を選ぶ
 
 球の下に別の球があると、それを床として拾う可能性があります。物に分類札を付けて、調査の対象を選びましょう。この分類札がレイヤー（layer）です。Inspector の上部にある Layer から Add Layer を選びます。
@@ -92,6 +98,8 @@ User Layer 8 に `Agent`、9 に `Stairs`、10 に `Detailed` を入力します
 レイヤーの選択は、整数を2進数で表した各桁に記録されています。`1 << layer` は、そのレイヤーに対応する1桁だけを1にした値です。`mask & (1 << layer)` が0なら、その札は選ばれていません。完成版の `GetMinDot` は、この調べ方で階段か通常の床かを選びます。
 
 線の調査と、物同士が押し合う設定は別々です。Edit → Project Settings → Physics の Layer Collision Matrix で、Agent と Detailed の組み合わせのチェックを外します。Agent と Default、Agent と Stairs は有効にします。球が見た目用の階段に引っ掛からず、坂状の当たり判定に乗れるようにするためです。
+
+<ConceptDiagram diagram={surfaceDiagrams.layers} />
 
 ## 進む向きを地面に沿わせる
 
@@ -117,6 +125,8 @@ if (leavingSpeed > 0f)
 
 Space またはゲームパッドの南側ボタンで跳びます。球がすぐ床へ戻るなら、ジャンプ直後の条件を確認してください。次に Max Snap Speed を小さくし、速く坂を越えると補助が止まることも確かめます。
 
+<ConceptDiagram diagram={surfaceDiagrams.snap} />
+
 ## 階段を坂として歩く
 
 Cube を6個並べ、幅を4、各段の奥行きを0.9にします。奥へ行くほど上面を高くし、全体が約25度の階段になるよう横から調整します。細かな段へ球をぶつけると、段の角で跳ねます。歩く物にとっては、滑らかな上り道があるほうが操作しやすくなります。
@@ -140,6 +150,10 @@ V字の溝では、それぞれの面が急でも、左右から球を支えて�
 壁から跳んだときは、`jumpPhase` を0へ戻してから今回の1回を数えます。Max Air Jumps を1にすると、壁から跳んだあとに空中で1回跳べます。もう一度壁へ触れれば、壁を使ったジャンプから数え直せます。壁から離れている間は、許した回数を超えて跳べないことも確かめます。
 
 崖を歩いて降りた場合も数え方をそろえます。地面から跳ばずに落ちると `jumpPhase` は0ですが、空中で最初に跳ぶ際に1へ進めます。地面から跳ぶ分を空中へ持ち越さないためです。Max Air Jumps が0なら、その分岐へ入りません。完成版の `stepsSinceLastJump > 1` は、ジャンプ直後に残る接触の知らせで回数が0へ戻るのを防ぎます。
+
+<ConceptDiagram diagram={surfaceDiagrams.groove} />
+
+<ConceptDiagram diagram={surfaceDiagrams.jumpCount} />
 
 ## 完成版を確かめる
 

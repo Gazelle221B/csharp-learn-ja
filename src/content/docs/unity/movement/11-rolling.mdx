@@ -31,6 +31,8 @@ references:
 
 import { Code } from '@astrojs/starlight/components';
 import { Quiz, Summary } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { rollingDiagrams } from '../../../../viz/unity/ratio-13-rolling';
 import sphereCode from '../../../../../unity/Assets/Movement/11-rolling/Scripts/RollingSphere.cs?raw';
 
 :::note[出典とライセンス]
@@ -74,6 +76,8 @@ if (Swimming) velocity += upAxis * adjustment.y;
 
 これで斜めの速度でも、向きをそろえたまま減速できます。左右を交互に押すと、折れ曲がる動きがなめらかな曲線へ変わります。最高速のまま急に曲がりにくいときは、Max Acceleration を少しずつ上げて比べてください。まず加速度だけを変え、最高速はそのままにします。
 
+<ConceptDiagram diagram={rollingDiagrams.adjustment} />
+
 ## 見た目の球を子にする
 
 ### 当たり判定の親と、模様を見せる子
@@ -83,6 +87,8 @@ if (Swimming) velocity += upAxis * adjustment.y;
 親から Mesh Renderer と Mesh Filter を外します。親には Sphere Collider、Rigidbody、Rolling Sphere を残します。Ball の Sphere Collider を外し、Mesh Renderer と Mesh Filter を残します。Ball の Local Position は (0, 0, 0)、Local Scale は (1, 1, 1) にします。
 
 ![Hierarchy で Player を開き、その下に見た目だけの Ball があることを確認します。物理を扱う親と、回転させる子を分けています。](../../../../assets/unity/movement/11-rolling/ball-hierarchy.png)
+
+<ConceptDiagram diagram={rollingDiagrams.hierarchy} />
 
 Project で URP/Lit のマテリアルを作ります。Base Map の画像欄へ `Assets/Movement/11-rolling/Textures/rolling-ball.png` を入れ、隣の色を白にします。これは側面が赤と緑、中央が矢じりの帯になった、この教材用の画像です。白以外の色を掛けると、模様全体にもその色が付きます。
 
@@ -106,6 +112,8 @@ Ball Radius は0.5にします。これは Scale が1の標準 Sphere と同じ�
 float angle = distance * rotationFactor * (180f / Mathf.PI) / ballRadius;
 ```
 
+<ConceptDiagram diagram={rollingDiagrams.circumference} />
+
 物理の計算は `FixedUpdate`、見た目は `Update` で更新します。Rigidbody の Interpolate は、物理更新の合間の位置をなめらかに見せる設定でした。ここでも有効にします。見た目の回転は速度から見積もるため、物理の正確な回転そのものを求める処理ではありません。
 
 ### 床に沿う回転軸を作る
@@ -120,6 +128,8 @@ rotation = Quaternion.Euler(rotationAxis * angle) * rotation;
 `Quaternion.Euler` は第4回で使った、回転を作る命令です。作った回転を左から掛け、今の回転へ積み重ねます。法線は物理更新の最後に消すため、消す直前に `lastContactNormal` へ残します。
 
 床へ向かう動きまで回す量へ入れると、真上にジャンプしただけでも模様が揺れます。移動から、法線に沿う分を引いておきます。距離が0.001未満なら回転の計算を終えます。ごく小さい揺れから、向きの定まらない軸を作るのを避ける境界です。
+
+<ConceptDiagram diagram={rollingDiagrams.normal} />
 
 床へ等間隔の目印を並べ、まっすぐ進みます。次に右へ曲がり、帯の回る向きも変わることを見ます。Ball Align Speed を0にすると、次の向き合わせを休み、転がる回転だけを観察できます。
 
@@ -139,6 +149,8 @@ float maxAngle = ballAlignSpeed * traveledDistance;
 
 Ball Align Speed の単位は、1進むごとの度数です。秒ごとの度数ではありません。180なら0.1進む間に最大18度近づけます。止まると向き合わせも止まり、速く進むと多く合わせます。
 
+<ConceptDiagram diagram={rollingDiagrams.alignment} />
+
 まず0で曲がり、次に45と180を比べます。小さい値では帯がゆっくり追い付き、大きい値では早く進行方向へそろいます。向きをそろえる量は移動距離から決めるため、空中や水中で転がす倍率を変えても、この基準は保ちます。
 
 ## 壁・空中・水中で回り方を変える
@@ -148,6 +160,8 @@ Ball Align Speed の単位は、1進むごとの度数です。秒ごとの度�
 床に立っておらず、急な面に触れている場合は、最後の急な面の法線を使います。壁に沿って落ちる球なら、壁へ沿う向きに回ります。急な面もない空中では Ball Air Rotation を使います。既定値0.5なら地上の半分です。
 
 判定は登り、水泳、地面以外の順です。地面以外の場合に、急な面があるかを調べます。壁登りの途中や、水中で床から離れた場面へ、空中用の倍率を重ねないための順番です。
+
+<ConceptDiagram diagram={rollingDiagrams.states} />
 
 ジャンプして、空中の模様がゆっくり回ることを確かめます。水へ入ったら倍率2、空中では0.5、床では1になるか比べます。それぞれ0へ変えると、その状態の転がる回転は止まります。模様を向ける処理も止めて比較したい場合は、Ball Align Speed も0にします。
 
@@ -178,6 +192,8 @@ rotation = Quaternion.Euler(lastConnectedBody.angularVelocity *
 
 ![回転する床の上に、模様付きの球が乗った Game ビュー。床の移動分を除いて転がし、床の回転を球の見た目へ渡します。](../../../../assets/unity/movement/11-rolling/moving-platform.png)
 
+<ConceptDiagram diagram={rollingDiagrams.platform} />
+
 ## 完成版を確かめる
 
 :::note[Unity 6 での変更]
@@ -189,6 +205,8 @@ rotation = Quaternion.Euler(lastConnectedBody.angularVelocity *
 :::
 
 以下は完成版ファイルと同じ内容です。`UpdateBall(float deltaTime)` は、普通は `Update` から一回分の時間を受け取ります。自動テストでは時間を指定し、同じ移動距離なら同じ角度になることを確かめます。
+
+<ConceptDiagram diagram={rollingDiagrams.updates} />
 
 <Code code={sphereCode} lang="csharp" title="Assets/Movement/11-rolling/Scripts/RollingSphere.cs" />
 
