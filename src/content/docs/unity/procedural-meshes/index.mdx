@@ -1,6 +1,6 @@
 ---
 title: Procedural Meshes シリーズ（概要）
-description: Unity 6 で三角形から格子と球を組み立てます。四つの球を作り、点の間隔や画像の貼り方を比べます。
+description: Unity 6 で三角形から格子と球を組み立てます。全10回で、点の間隔や画像の貼り方を比べ、正二十面体から球を作ります。
 tldr:
   - "🎯 点をつないでゲームの中に面を作れる!"
   - "💡 同じ点の番号を別の面からも使う"
@@ -17,9 +17,10 @@ references:
 import { PathLessonMap, Viz } from '../../../../components';
 import { meshOverview } from '../../../../viz/unity/mesh-lesson-steps';
 import { sphereOverviewSteps } from '../../../../viz/unity/sphere-lesson-steps';
+import { geodesicOverviewSteps } from '../../../../viz/unity/geodesic-lesson-steps';
 
 :::note[出典とライセンス]
-このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Procedural Meshes](https://catlikecoding.com/unity/tutorials/procedural-meshes/)」をもとに、日本語で構成した概要です。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点は日本語への翻案、Unity 6 対応、第1〜8回の案内と図解です。このページも CC BY-NC-SA 4.0 で提供します。
+このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Procedural Meshes](https://catlikecoding.com/unity/tutorials/procedural-meshes/)」をもとに、日本語で構成した概要です。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点は日本語への翻案、Unity 6 対応、全10回の案内と図解です。このページも CC BY-NC-SA 4.0 で提供します。
 :::
 
 Unity で立方体を置くときは、すでに用意された形を選びました。このシリーズでは、点の位置とつなぐ順番を自分で決めます。そうして形をコードから組み立てる方法を学びます。
@@ -30,13 +31,23 @@ Unity で立方体を置くときは、すでに用意された形を選びま�
 
 ## 格子から球へ進む
 
-第5回からは、同じ球の表面を違う形から組み立てます。格子を巻くと、長方形の画像を貼れます。立方体や八面体から始めると、表面の点を別の間隔で並べられます。模様のために点を分ける場所と、番号を共用できる場所を比べます。
+第5〜8回では、同じ球の表面を違う形から組み立てます。格子を巻くと、長方形の画像を貼れます。立方体や八面体から始めると、表面の点を別の間隔で並べられます。模様のために点を分ける場所と、番号を共用できる場所を比べます。
 
 <Viz id="mesh-steps" props={{ diagram: sphereOverviewSteps }} caption="四つの球の出発点と、表面のどこで頂点を使い回すかを比べます。" />
 
+## 球の上で点の間隔を比べる
+
+第9回では、球の表面に沿って回転し、曲がった道を同じ角度で分けます。最終回では、正三角形が20枚集まった形から球を作ります。同じ分割数のまま点の置き方を切り替え、角の近くの三角形を見比べます。
+
+<Viz id="mesh-steps" props={{ diagram: geodesicOverviewSteps }} caption="八面体から作る球の点の置き方と、最後に使う20枚の面のまとまりを見ます。" />
+
+![第9回で八面体の辺と面の上を等しい角度で分けた球。赤道を挟む頂点の間隔を見比べられます。](../../../../assets/unity/procedural-meshes/09-geodesic-octasphere/geodesic-distribution.png)
+
+![第10回で上下にずれた輪をもとに点を置いた球。面の分け方が変わり、正二十面体の角には三角形が五枚集まります。](../../../../assets/unity/procedural-meshes/10-icosphere/geodesic-subdivision.png)
+
 ## 進め方
 
-- 原文の順に第1〜8回を公開しています。第1〜4回で格子を作り、第5〜8回で四通りの球を作ります。
+- 全10回を原文の順に読み進めます。第1〜4回で格子を作り、第5〜10回で球の組み立て方と点の置き方を比べます。
 - [Unity で学ぶ C#](../)と同じ URP のプロジェクトを使います。Unity 6000.6.10f1、URP 17.6.0 で確認します。
 - 完成版は `unity/Assets/ProceduralMeshes/` にあります。その回のフォルダーにあるファイルだけで動かせます。回を進めたら、前のシーンを別名で残し、新しい回の部品を付けます。
 - Inspector の数字や材質の設定を変えて試します。プレイ中にボタンで形を動かす操作はありません。
@@ -61,8 +72,10 @@ Unity で立方体を置くときは、すでに用意された形を選びま�
 | [06 立方体から球を作る](./06-cube-sphere/) | Cube Sphere | 六面を球に移し、二つの式で点の間隔を比べます。 |
 | [07 面の間で頂点を共用する球を作る](./07-seamless-cube-sphere/) | Seamless Cube Sphere | 六面が出会う辺で頂点を共用し、位置だけで描きます。 |
 | [08 八面体から球を作る](./08-octasphere/) | Octasphere | 三角形を上下二枚ずつ扱い、模様のための点を残します。 |
+| [09 球面の最短経路に沿って点を置く](./09-geodesic-octasphere/) | Geodesic Octasphere | 球の表面をたどる角度を分け、点の偏りを抑えます。 |
+| [10 正二十面体から球を作る](./10-icosphere/) | Icosphere | 四枚の面を一組にしてつなぎ、二通りの点の置き方を比べます。 |
 
-<details>
+<details open>
 <summary>各回の完成写真と進み具合を見る</summary>
 
 <PathLessonMap path="unity/procedural-meshes" />
