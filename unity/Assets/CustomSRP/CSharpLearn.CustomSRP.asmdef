@@ -1,0 +1,4 @@
+{
+  "name": "CSharpLearn.CustomSRP",
+  "references": ["Unity.RenderPipelines.Core.Runtime"]
+}

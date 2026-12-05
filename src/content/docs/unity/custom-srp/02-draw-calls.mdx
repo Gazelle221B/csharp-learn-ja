@@ -1,0 +1,209 @@
+---
+title: 描画の準備と呼び出しをまとめる
+description: 自分の HLSL シェーダーに SRP Batcher と GPU インスタンシングを組み込み、物ごとの色、半透明、アルファクリッピングを扱います。
+tldr:
+  - '🎯 同じ形を違う色でまとめて描ける!'
+  - '💡 材質の準備と描画回数を分けて数える'
+  - '⚠️ 半透明の混ぜ方と描く順をそろえる'
+sidebar:
+  order: 10
+module:
+  minutes: 110
+  level: 上級
+  objectives:
+    - 頂点の位置と材質の色をシェーダーへ渡せる
+    - SRP Batcher が減らす仕事を説明できる
+    - 同じ形と材質を使って一括描画できる
+    - 半透明と穴を開ける材質を作り分けられる
+  prerequisites:
+    - カメラの一枚を描く手順を作る
+references:
+  - title: 'Catlike Coding（原文） Draw Calls'
+    url: https://catlikecoding.com/unity/tutorials/custom-srp/draw-calls/
+  - title: 'Catlike Coding Custom SRP 7.0.0'
+    url: https://catlikecoding.com/unity/custom-srp/7-0-0/
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import assetSource from '../../../../../unity/Assets/CustomSRP/02-draw-calls/Runtime/CustomRenderPipelineAsset.cs?raw';
+import pipelineSource from '../../../../../unity/Assets/CustomSRP/02-draw-calls/Runtime/CustomRenderPipeline.cs?raw';
+import sceneSource from '../../../../../unity/Assets/CustomSRP/02-draw-calls/Runtime/CustomSRPScene.cs?raw';
+import shaderSource from '../../../../../unity/Assets/CustomSRP/02-draw-calls/Runtime/Unlit.shader?raw';
+import presentSource from '../../../../../unity/Assets/CustomSRP/02-draw-calls/Runtime/Present.shader?raw';
+import editorSource from '../../../../../unity/Assets/CustomSRP/02-draw-calls/Editor/CustomShaderGUI.cs?raw';
+import meshBallSource from '../../../../../unity/Assets/CustomSRP/02-draw-calls/Runtime/MeshBall.cs?raw';
+
+[前回](/unity/custom-srp/01-custom-render-pipeline/)は、カメラの一枚を描く順を作りました。今回は、同じ形がたくさんある場面で、描くための仕事を減らします。まず自分のシェーダーへ位置と色を渡し、材質の準備を共用する方法、同じ形をまとめる方法の順に試します。
+
+![多数の形を違う色で並べた完成画面。同じメッシュを共有しながら、物ごとの位置と色を変えて描けます。](../../../../assets/unity/custom-srp/02-draw-calls/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Draw Calls」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。公式一覧の第2回で、Unity 2019.2.9f1 の本文が2022.3.5f1へ更新された版を使います。Render Graph は更新記事5.1・6.0・7.0を土台にします。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/custom-srp/draw-calls/)・[更新7.0](https://catlikecoding.com/unity/custom-srp/7-0-0/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 一回の描画指示を数える
+
+**ドローコール**（draw call）は、CPU が GPU へ渡す「この形を、この描き方で描いて」という一回の指示です。画面の画素数とは異なります。箱が小さく映っていても、別々に描けばそれぞれ指示が必要です。一つの物でも複数の描き方を使えば、指示が増える場合があります。
+
+完成版と同じ球16個で考えます。個別に描けば、球について16回の指示になります。16個を一括で描ければ1回です。一方で「16回の指示を残し、材質の準備だけを共用する」減らし方もあります。画面が同じでも、何の仕事が減ったかを分けて見ます。
+
+Frame Debugger を使うと、描画の指示と、その指示が使った材質やシェーダーを見られます。Game ウィンドウの Stats は全体を数える入り口です。背景や別の表示も含まれるので、球だけの回数を比べるときは、同じ仕事の範囲で確認してください。
+
+## 頂点の位置と材質の色を渡す
+
+HLSL の役割は、[Flow](/unity/flow/)で使った二段階を引き継ぎます。**頂点処理**は、メッシュの点をどこへ映すか決めます。**フラグメント処理**は、その三角形が覆う画素へ何色を渡すか決めます。この回は Unlit なので、色へ光の明るさを掛けません。
+
+メッシュの頂点の位置は、物自身を基準にしています。`mul(UNITY_MATRIX_M, float4(positionOS, 1))` でシーン内の位置へ直します。次に `mul(unity_MatrixVP, ...)` で、カメラの画面へ映せる値へ直します。`mul` は行列と位置を掛ける関数です。物を動かしてもカメラを動かしても、映る位置が対応して変わります。
+
+`float3` は三つの小数を持つ組、`float4` は四つの組です。`POSITION` は入力が頂点の位置であるという札、`SV_POSITION` は出力が画面へ映す位置であるという札です。`SV_TARGET` は画素へ渡す色を表します。札を付けると、Unity と GPU が値の使い道を区別できます。
+
+<ConceptDiagram diagram={flow('同じ頂点が、物の中の位置から画面へ映す値に変わり、材質の色で塗られます。', [
+  [['メッシュから受け取る', 'POSITION → 物自身を基準にした頂点の位置']],
+  [['シーン内へ置く', 'mul(UNITY_MATRIX_M, float4(positionOS, 1))']],
+  [['カメラの画面へ映す', 'mul(unity_MatrixVP, ...) → SV_POSITION']],
+  [['覆われる画素の色を決める', '画像の色 × 材質の色 → SV_TARGET']],
+])} />
+
+`#include` は、別のファイルの中身をその場所へ入れる指定です。C# の `using` のように名前を短くする操作とは役割が違います。共通ファイルでは `#ifndef`、`#define`、`#endif` で、一度入れた内容を重ねて入れないようにします。同じ関数が二回定義されるのを防ぎます。
+
+材質からは `_BaseColor` の赤・緑・青・アルファを受け取ります。画像も使うなら `_BaseMap` と、その画像の読み方である `sampler_BaseMap` を用意します。頂点から渡した UV で画像を読み、材質の色を掛けます。画像が白なら、掛けても材質の色はそのままです。
+
+画像を貼る位置の拡大と移動も、材質から渡します。`_BaseMap_ST` の最初の二つが拡大、後の二つが移動です。UV へ前者を掛け、後者を足します。Flow のように時間で動かす前の、材質ごとの貼り方の調整です。
+
+## 材質の準備を繰り返さずに済ませる
+
+**SRP Batcher** は、同じシェーダーの描き方が続くとき、材質の値を GPU に用意し直す仕事を減らす仕組みです。16個を個別に描く例では、描画の指示は16回のままでも、各回の準備を軽くできます。名前にある「まとめる」が、すべての物を一回で描く意味とは限りません。
+
+そのために、値のしまい場所をそろえます。材質ごとの値は `UnityPerMaterial`、物ごとの位置を変える行列などは `UnityPerDraw` へ置きます。定数バッファーは、一緒に GPU へ渡す値をまとめた入れ物です。物が変わるたびに、どの入れ物の値を取り替えるかを Unity が判断できます。
+
+<Viz id="custom-srp-draw-calls" props={{ kind: 'batcher' }} caption="16個を描く指示を残しながら、同じシェーダー用の材質の準備を共用します。減るのは準備の手間です。" />
+
+パイプライン側では `GraphicsSettings.useScriptableRenderPipelineBatching` を有効にします。シェーダー側の入れ物が対応していなければ、この設定だけでは働きません。Shader の Inspector と Frame Debugger で、対応の表示と、連続する描画のまとまりを確かめます。
+
+![同じシェーダーを使う16色の材質で形を並べた画面。Stats の SRP Batcher は16回、画面全体の Draw Calls は18回です。](../../../../assets/unity/custom-srp/02-draw-calls/batcher.png)
+
+この方法では、別の材質も同じシェーダーの同じ組み合わせであれば、準備を続けて扱えます。ただしシェーダーの処理を切り替える指定が違うと、別のまとまりになることがあります。Frame Debugger の回数だけでなく、まとまりがどこで分かれたかも見てください。
+
+## 同じ形を一度の指示で並べる
+
+[Basics の計測](/unity/basics/04-measuring-performance/)で使った **GPU インスタンシング**は、同じ形と同じ材質で描く物をまとめます。形の資料を一組にし、置く位置などを一覧にして渡します。今度は自分のパイプラインでも、その描き方を受け付けるようにします。
+
+Renderer List を作る設定の `enableInstancing` を有効にします。材質も Enable GPU Instancing を有効にし、シェーダーに `#pragma multi_compile_instancing` を書きます。これは、一個ずつ描く版と、一覧で描く版を用意する指定です。片方の設定だけでは、一括描画の条件がそろいません。
+
+<Viz id="custom-srp-draw-calls" props={{ kind: 'instancing' }} caption="同じ形と材質の16個へ、番号ごとの位置と色を渡します。一つの形と16組の値を使い、描く指示をまとめます。" />
+
+一覧の何番の物を描くかを、**インスタンス ID**で区別します。頂点の入力へ `UNITY_VERTEX_INPUT_INSTANCE_ID` を加え、`UNITY_SETUP_INSTANCE_ID` でその番号を使える状態にします。フラグメント処理でも色を選ぶなら、番号をそちらへ引き継ぎます。
+
+色を一個ずつ変えるには、`UNITY_DEFINE_INSTANCED_PROP` で番号ごとの値を宣言します。読むときは `UNITY_ACCESS_INSTANCED_PROP` を使います。16色が並ぶ一覧から、今描く番号の一つを取り出す仕組みです。全員が一つの `_BaseColor` だけを読む状態から、一歩進めます。
+
+![同じ形を違う色で一括描画した画面。Stats の Standard Instanced は16個を1回、画面全体の Draw Calls は3回です。](../../../../assets/unity/custom-srp/02-draw-calls/instancing.png)
+
+二枚の写真では、球の指示が16回から1回へ減っています。画面全体には、背景色を消す仕事と、完成した画像を出力する仕事の2回もあります。そのため Stats の全体は18回と3回です。図では球だけを数え、写真ではその内訳と全体を照合できます。
+
+C# からは `MaterialPropertyBlock` で物ごとの色を渡せます。この値を使う物は SRP Batcher の対象から外れるため、二つのまとめ方を比較できます。同じ材質を共有し、インスタンシングが有効な値だけを渡す条件をそろえます。材質を一個ずつ複製すると、まとめる条件も変わります。
+
+さらに大量に並べるときは、位置を変える行列と色の配列を用意し、同じメッシュをまとめて描けます。完成版の `MeshBall` は、原文と同じ1023個の位置と色を配列へ入れます。1023個の GameObject を作る代わりに、一つのメッシュとその配列を `Graphics.RenderMeshInstanced` へ渡します。
+
+一回で渡せる個数には上限があります。今回は縦横を同じ倍率で拡大し、シェーダーへ `assumeuniformscaling` を指定して1023個を渡せる条件にします。通常は位置を変える行列に加え、法線のために逆向きの変換も送るため、上限が511個になる場合があります。拡大の条件を変えるときは、まとめられる個数も確かめます。
+
+`MeshBall` の Seed は221です。乱数を使っても同じ配置と色を作り、再生し直して比較できます。乱数の状態を一度保存し、配列を作った後で戻すので、ほかの処理の乱数の続きを変えません。まず16個の比較で条件を確かめ、その後でこの配列による描画を試してください。
+
+<details>
+<summary>原文にある動的バッチングについて</summary>
+
+**動的バッチング**は、小さいメッシュの頂点を CPU 側でまとめる方法です。元の第2回には比較用の設定があります。後の更新3.0では、この切り替えを取り除いています。この翻案も新しい版に合わせ、SRP Batcher と GPU インスタンシングを比較します。[更新3.0の設定の変更](https://catlikecoding.com/unity/custom-srp/3-0-0/)
+
+</details>
+
+## 透明に混ぜるか穴を開けるか選ぶ
+
+アルファは、色と一緒に持つ0〜1の値です。通常の半透明では、`Blend SrcAlpha OneMinusSrcAlpha` と書きます。新しい色をアルファ倍、元の色を `1 - アルファ` 倍して足します。アルファ0.25なら、新しい色が4分の1、元の色が4分の3です。
+
+半透明の材質では、描画キューを3000にし、`ZWrite Off` にします。深度の比較は続けますが、この材質を描いた場所の近さは書き込みません。奥の半透明な物を描く前に近さをふさいでしまわないためです。描く順を決める仕事と、色を混ぜる仕事をそろえます。
+
+**アルファクリッピング**は、しきい値より小さいアルファの画素を描かず、穴を開ける方法です。しきい値0.5なら、0.3の画素を捨て、0.8の画素を残します。残した画素は普通の不透明な面として扱えるので、深度も書きます。草の葉や網のように、輪郭を切り抜く場合に向きます。
+
+<Viz id="custom-srp-draw-calls" props={{ kind: 'clipping' }} caption="同じアルファの並びで、背景へ薄く混ぜる結果と、しきい値0.5で穴を開ける結果を比べます。" />
+
+HLSL の `clip(alpha - cutoff)` は、引数が負になった画素を捨てます。ちょうど0の画素は残ります。しきい値0.5でアルファ0.5なら、引き算は0なので残ります。条件の境目も、この引き算から予想できます。
+
+<ConceptDiagram diagram={flow('アルファ0.3としきい値0.5で、画素を描くか判断します。', [
+  [['画像と材質から求めたアルファ', '0.3']],
+  [['しきい値を引く', '0.3 − 0.5 = −0.2']],
+  [['clip が負の値を受け取る', 'この画素を捨てる']],
+  [['画面へ残る色', '既に描いた奥の物や背景']],
+])} />
+
+穴を開ける材質は通常 AlphaTest の2450へ置きます。不透明な物の組の中ですが、完全に塗る材質より後です。残すか捨てるかを画素ごとに調べるので、手前の不透明な物で既に隠れた部分は、余分な仕事を省けます。
+
+:::caution[設定を一組で変える]
+材質のアルファだけを下げても、描画キューや Blend が不透明用のままなら透けません。半透明では混ぜ方・キュー・深度の書き込みを合わせます。穴を開ける場合はクリッピングを有効にし、残した面の深度を書きます。
+:::
+
+## Unity で動かす
+
+1. [第一回](/unity/custom-srp/01-custom-render-pipeline/#unity-で動かす)と同じ、新しい Built-in の専用プロジェクトを使います。この回のフォルダーを `Editor` と `Runtime` ごと入れ、同梱の `Runtime/CustomRenderPipeline.asset` を Graphics へ割り当てます。自分でアセットを作る場合は Present Shader にこの回の `Present.shader`、Surface Shader に `Unlit.shader` を割り当てます。
+2. 新しいシーンの Main Camera と Directional Light を削除します。空の GameObject を作り、この回の `Runtime/CustomSRPScene.cs` をドラッグして付けます。Presentation の0は共有した材質と物ごとの色、1は材質ごとの色、2はインスタンシングの比較です。再生前に選ぶか、再生中にコンポーネントのメニューから `Show presentation 0 / 1 / 2` を選びます。
+3. Presentation の0と1では SRP Batcher が有効、GPU Instancing が無効です。2では SRP Batcher が無効、GPU Instancing が有効です。コンポーネントを無効にするか再生を終了すると、アセットの設定は元に戻ります。SRP Batcher を有効にした比較では、Frame Debugger で材質の準備が続くまとまりを見ます。描画の指示が全部一回になったか、という数え方と区別します。
+4. GPU インスタンシングの比較では、同じ形・同じ材質・有効なシェーダー・物ごとの値をそろえます。Frame Debugger の Instanced の表示と、各物の色を確かめます。
+5. 材質の画像と色のアルファを変え、通常の半透明とクリッピングを切り替えます。しきい値0.5の両側の値を試し、薄くなる場合と、完全な穴になる場合を比べます。
+6. 1023個の配列を試すときは、別の空のシーンを作ります。この回のパイプラインを選び、カメラを位置 `(0, 0, -15)`、回転 `(0, 0, 0)`、Orthographic、Size 6にします。空の GameObject に `MeshBall.cs` を付けます。Mesh に Sphere のメッシュ、Material にこの回の `Custom SRP/02 Unlit` を使う材質を入れ、材質の Enable GPU Instancing を有効にして再生します。
+
+:::note[Unity 6 での変更]
+Unity 2022.3.5f1 へ更新された第2回を土台に、描画の登録は第一回と同じ Render Graph のネイティブなラスターパスへ移しています。Renderer List の設定へ、インスタンシングの選択を渡します。SRP Batcher のための値の配置、番号ごとの色、画像と UV、半透明とクリッピングの仕組みを引き継ぎます。
+
+動的バッチングの切り替えは、更新3.0の削除に合わせて省きました。GPU インスタンシングの切り替えは、効果を比較する教材のために残します。原文の座標変換を助ける関数と同じ二段階を、シェーダーの `mul` で直接書き、物からシーンへ、シーンからカメラへ値が進む所を見えるようにしました。材質のプリセットは第二回から用意し、混ぜ方とキューの設定を一組で変えられるようにします。
+
+Core RP Library 17.6.0 の HLSL を使います。各回のシェーダーはその回のフォルダーに置き、同じ名前の後の回へ依存しません。比較用の配置と色は再現できる値を使い、テストや写真で、設定の違いを同じ場面から比べられるようにしました。Render Graph の土台は更新5.1・6.0・7.0です。
+
+原文の1023個の行列と色を配列で渡す例も残し、古い `Graphics.DrawMeshInstanced` を `Graphics.RenderMeshInstanced` へ置き換えました。縦横同じ倍率の拡大を使い、1023個を一度に渡すための `assumeuniformscaling` を明示します。写真では個数と設定を数えやすい16個の盤面を使い、大量の配列による例は `MeshBall` として別に試せます。[Unity 6000.6 の RenderMeshInstanced](https://docs.unity3d.com/6000.6/Documentation/ScriptReference/Graphics.RenderMeshInstanced.html)
+:::
+
+## 完成版コード
+
+`Unlit.shader` で、頂点の位置、物の番号、色の読み出しの順に追ってください。パイプライン側の設定と、材質・シェーダー側の条件を対にして読みます。ファイルはこの回の完成版を、そのまま表示しています。
+
+<details><summary>Runtime/CustomRenderPipelineAsset.cs</summary><Code code={assetSource} lang="csharp" title="Runtime/CustomRenderPipelineAsset.cs" /></details>
+<details><summary>Runtime/CustomRenderPipeline.cs</summary><Code code={pipelineSource} lang="csharp" title="Runtime/CustomRenderPipeline.cs" /></details>
+<details><summary>Runtime/CustomSRPScene.cs</summary><Code code={sceneSource} lang="csharp" title="Runtime/CustomSRPScene.cs" /></details>
+<details><summary>Runtime/MeshBall.cs</summary><Code code={meshBallSource} lang="csharp" title="Runtime/MeshBall.cs" /></details>
+<details><summary>Runtime/Unlit.shader</summary><Code code={shaderSource} lang="hlsl" title="Runtime/Unlit.shader" /></details>
+<details><summary>Runtime/Present.shader</summary><Code code={presentSource} lang="hlsl" title="Runtime/Present.shader" /></details>
+<details><summary>Editor/CustomShaderGUI.cs</summary><Code code={editorSource} lang="csharp" title="Editor/CustomShaderGUI.cs" /></details>
+
+## 課題
+
+1. 同じシェーダーを使う16個を SRP Batcher で描きます。描画の指示が16回のままでも、どの仕事を減らせるか説明してください。
+2. 同じ形の16個を一括描画したいとします。材質を16個へ複製する方法と、一個を共有して物ごとの色を渡す方法を、Frame Debugger で比べてください。
+3. しきい値0.5のクリッピングへ、アルファ0.3、0.5、0.8の画素を渡します。残る画素を予想し、実際に画像を変えて確かめてください。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 材質の値を GPU に用意し直す仕事を減らします。描画回数と準備の負担は別々に数えます。
+2. GPU インスタンシングには同じ材質が必要です。一個を共有し、番号ごとの色を渡すと、その条件を保てます。
+3. 0.3は捨て、0.5と0.8は残します。引き算の結果は−0.2、0、0.3で、`clip` が捨てるのは負の値です。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-custom-srp-02-quiz" questions={[
+  { q: 'SRP Batcher が主に減らす仕事は？', choices: ['球の頂点数', '材質の値を用意し直す仕事', '画面の解像度'], answer: 1, explain: '材質の値を用意し直す負担を減らします。形の細かさや画面の画素数は、この設定では変わりません。' },
+  { q: '同じ形を GPU インスタンシングでまとめる条件は？', choices: ['同じ材質を共有し、シェーダーと描画設定が対応する', '色が全員同じであれば材質は自由', 'カメラが必ず一台だけ'], answer: 0, explain: '形・材質の共有と対応した設定が必要です。色は番号ごとに変えられ、カメラの台数だけで決まる仕組みでもありません。' },
+  { q: '通常の半透明でアルファ0.25なら、新しい色の割合は？', choices: ['全部', '4分の3', '4分の1'], answer: 2, explain: 'SrcAlpha が0.25なので4分の1です。残りの4分の3は既に描いた色から受け取ります。' },
+  { q: 'clip(0.5 − 0.5) は、その画素をどうしますか？', choices: ['捨てる', '残す', '必ず半透明にする'], answer: 1, explain: '引数0は負ではないので残します。clip 自体は色を混ぜる処理ではなく、負の場合に画素を捨てます。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 頂点の位置を画面へ変え、画像と材質の色を掛けました。
+- SRP Batcher で、材質の準備を繰り返す負担を減らしました。
+- 同じ形と材質へ番号ごとの値を渡し、一括描画しました。
+- 半透明で混ぜる方法と、クリッピングで穴を開ける方法を分けました。
+</Summary>
+
+次は[平行光で面の明るさと光沢を描く](/unity/custom-srp/03-directional-lights/)へ進みます。[シリーズの概要](/unity/custom-srp/)へ戻ると、描く対象と色の計算のつながりを見直せます。

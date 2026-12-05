@@ -119,6 +119,9 @@ const unity = {
   flowDirection: 'unity/flow/02-directional-flow',
   flowWaves: 'unity/flow/03-waves',
   flowWater: 'unity/flow/04-looking-through-water',
+  srpPipeline: 'unity/custom-srp/01-custom-render-pipeline',
+  srpDrawCalls: 'unity/custom-srp/02-draw-calls',
+  srpLights: 'unity/custom-srp/03-directional-lights',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -550,4 +553,22 @@ export const concepts = [
   concept('unity-opaque-texture', '描き終えた背景の色を画像として読む', { unity: unity.flowWater }, ['SampleSceneColor(uv)'], [], ['Opaque Texture']),
   concept('unity-water-fog', '底までの長さに応じて水の色へ近づける', { unity: unity.flowWater }, [], [], ['水中の霧']),
   concept('unity-screen-refraction', '水面の傾きで背景を読む場所をずらす', { unity: unity.flowWater }, [], [], ['画面上の屈折', '浅瀬の補正']),
+  concept('render-pipeline', 'カメラごとの描画パイプラインを組み立てる', { unity: unity.srpPipeline }, [], [], ['描画パイプライン']),
+  concept('render-pipeline-asset', '保存したパイプラインアセットから描画を始める', { unity: unity.srpPipeline }, ['CreatePipeline'], [], ['パイプラインアセット']),
+  concept('render-graph', 'Render Graph へ描く作業と読み書きを登録する', { unity: unity.srpPipeline }, [], [], ['Render Graph']),
+  concept('command-buffer', '描く命令をコマンドバッファーにためる', { unity: unity.srpPipeline }, [], [], ['コマンドバッファー']),
+  concept('depth-buffer', '深度バッファーに手前の物までの近さを残す', { unity: unity.srpPipeline }, [], [], ['深度バッファー']),
+  concept('culling', 'カメラから外れた物を候補から外す', { unity: unity.srpPipeline }, [], [], ['視錐台カリング']),
+  concept('renderer-list', '描く物と順番を描画リストにまとめる', { unity: unity.srpPipeline }, [], [], ['描画リスト', 'Renderer List']),
+  concept('render-queue', '描画キューの番号で物を分ける', { unity: unity.srpPipeline }, [], [], ['描画キュー']),
+  concept('camera-clear-flags', '二台目のカメラが色と深度を残すか決める', { unity: unity.srpPipeline }, [], [], ['Clear Flags']),
+  concept('draw-call', '一回の描画呼び出しで形を描くよう指示する', { unity: unity.srpDrawCalls }, [], [], ['描画呼び出し', 'ドローコール']),
+  concept('srp-batcher', 'SRP Batcher で描く前の準備を減らす', { unity: unity.srpDrawCalls }, [], [], ['SRP Batcher']),
+  concept('shader-constant-buffer', '材質ごとの値を定数バッファーにまとめる', { unity: unity.srpDrawCalls }, ['UnityPerMaterial', 'UnityPerDraw'], [], ['定数バッファー']),
+  concept('srp-instancing', '描画リストで同じ形をまとめて描く', { unity: unity.srpDrawCalls }, [], [], ['描画リストのインスタンシング']),
+  concept('alpha-clipping', '透明さの境目で絵を切り抜く', { unity: unity.srpDrawCalls }, [], [], ['アルファクリッピング', 'アルファクリップ']),
+  concept('directional-light', '見える平行光から向きと色を取り出す', { unity: unity.srpLights }, [], [], ['平行光の向き', '平行光を集め']),
+  concept('light-incidence', '光と面の向きから受け取る光の量を求める', { unity: unity.srpLights }, [], [], ['光の入射量']),
+  concept('brdf', 'BRDF で広がる光と光沢を計算する', { unity: unity.srpLights }, [], [], ['BRDF']),
+  concept('premultiplied-alpha', '乗算済みアルファで光沢を残す', { unity: unity.srpLights }, [], [], ['乗算済みアルファ']),
 ];

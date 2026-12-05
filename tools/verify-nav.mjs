@@ -50,6 +50,15 @@ const flowSeries = {
   lessons: ['01-texture-distortion', '02-directional-flow', '03-waves', '04-looking-through-water'],
   previous: 'tower-defense/06-animation/',
   previewAlt: /深さ.*景色/,
+  checkSliders: true,
+};
+const customSrpSeries = {
+  directory: 'custom-srp',
+  label: 'Custom SRP',
+  lessons: ['01-custom-render-pipeline', '02-draw-calls', '03-directional-lights'],
+  previous: 'flow/04-looking-through-water/',
+  previewAlt: /光.*球/,
+  checkSliders: true,
 };
 const finalMeshSlugs = proceduralMeshSlugs.slice(-2);
 let passed = 0;
@@ -409,7 +418,7 @@ async function checkPseudorandomNoiseLessons(browser, site, width, theme) {
 }
 
 async function checkUnitySeries(browser, site, width, theme, series) {
-  const { directory, label, lessons, previous, previewAlt } = series;
+  const { directory, label, lessons, previous, previewAlt, checkSliders } = series;
   const path = `unity/${directory}`;
   const slugs = ['', ...lessons];
   const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: theme, reducedMotion: 'reduce' });
@@ -487,19 +496,17 @@ async function checkUnitySeries(browser, site, width, theme, series) {
             assert.deepEqual(outside, [], `はみ出した図解のラベル (${slug})`);
           };
           await checkLabels();
-          if (directory === 'flow') {
-            const time = diagram.getByRole('slider');
-            if (await time.count() === 1) {
-              const svg = diagram.locator('.viz-stage svg');
-              const before = await svg.innerHTML();
-              const value = await time.inputValue();
-              await time.press('ArrowRight');
-              assert.notEqual(await time.inputValue(), value);
-              assert.notEqual(await svg.innerHTML(), before);
-              await time.fill(value);
-              await noOverflow(page, `${slug} time slider`);
-              await checkLabels();
-            }
+          for (const slider of checkSliders ? await diagram.getByRole('slider').all() : []) {
+            const stage = diagram.locator('.viz-stage');
+            const before = await stage.innerHTML();
+            const value = await slider.inputValue();
+            const direction = value === await slider.getAttribute('max') ? 'ArrowLeft' : 'ArrowRight';
+            await slider.press(direction);
+            assert.notEqual(await slider.inputValue(), value);
+            assert.notEqual(await stage.innerHTML(), before);
+            await slider.fill(value);
+            await noOverflow(page, `${slug} slider`);
+            await checkLabels();
           }
           const next = diagram.getByRole('button', { name: '次の段階へ', exact: true });
           if (await next.count()) {
@@ -523,6 +530,10 @@ async function checkUnitySeries(browser, site, width, theme, series) {
           : `${directory}/${slugs[index - 1] ? slugs[index - 1] + '/' : ''}`;
         assert.equal(await page.locator(`a[rel="prev"][href$="/unity/${previousPage}"]`).count(), 1);
         if (slugs[index + 1]) assert.equal(await page.locator(`a[rel="next"][href$="/${slugs[index + 1]}/"]`).count(), 1);
+        if (slug) {
+          assert.equal(await page.locator(`[data-page-progress="${path}/${slug}"][data-column="unity"]`).count(), 1);
+          assert.equal(await page.locator('[data-checkpoint]').count(), 1);
+        }
         if (!slug) {
           assert.deepEqual(await page.locator('main [data-lesson-map] [data-map-lesson]').evaluateAll((items) =>
             items.map((item) => item.getAttribute('data-map-lesson'))),
@@ -995,6 +1006,7 @@ async function main() {
         await checkUnitySeries(browser, site, width, theme, prototypeSeries);
         await checkUnitySeries(browser, site, width, theme, towerDefenseSeries);
         await checkUnitySeries(browser, site, width, theme, flowSeries);
+        await checkUnitySeries(browser, site, width, theme, customSrpSeries);
       }
       if (width === 320) continue;
       await checkMovementLessons(browser, site, width);

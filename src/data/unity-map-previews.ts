@@ -70,4 +70,7 @@ export const unityMapPreviews: Record<string, { image: string; outcome: string }
   'unity/flow/02-directional-flow': { image: 'gameplay', outcome: '場所ごとの向きに沿って流れる、筋のそろった水面' },
   'unity/flow/03-waves': { image: 'gameplay', outcome: '頂点が上下と横へ動き、山がせり上がる波' },
   'unity/flow/04-looking-through-water': { image: 'gameplay', outcome: '深さで色が変わり、水面の向こうの景色がゆがむ水' },
+  'unity/custom-srp/01-custom-render-pipeline': { image: 'gameplay', outcome: '透けない物、空、透ける板を順番に重ねた画面' },
+  'unity/custom-srp/02-draw-calls': { image: 'gameplay', outcome: '同じ形をまとめて描き、一つずつ色を変えた球の並び' },
+  'unity/custom-srp/03-directional-lights': { image: 'gameplay', outcome: '光の向きと材質に応じて、明るい場所と光沢が変わる球' },
 };

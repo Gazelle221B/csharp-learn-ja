@@ -38,6 +38,7 @@ test('draft pages and their teaching links are excluded in production and includ
     cpSync(join(root, 'unity/Assets/Prototypes'), join(fixtureRoot, 'unity/Assets/Prototypes'), { recursive: true });
     cpSync(join(root, 'unity/Assets/TowerDefense'), join(fixtureRoot, 'unity/Assets/TowerDefense'), { recursive: true });
     cpSync(join(root, 'unity/Assets/Flow'), join(fixtureRoot, 'unity/Assets/Flow'), { recursive: true });
+    cpSync(join(root, 'unity/Assets/CustomSRP'), join(fixtureRoot, 'unity/Assets/CustomSRP'), { recursive: true });
     const page = join(fixtureRoot, 'src/content/docs/get-started/04-variables-and-types.mdx');
     const content = readFileSync(page, 'utf8');
     writeFileSync(page, content.replace(/^---\r?\n/, '---\ndraft: true # unpublished\n'));
@@ -146,13 +147,13 @@ test('source generation reviews reflection and links to the course reading on re
 });
 
 
-test('Unity includes 70 lessons and the seven noise lessons follow the mesh series', () => {
+test('Unity includes 73 lessons and the seven noise lessons follow the mesh series', () => {
   const noise = [
     '01-hashing', '02-hashing-space', '03-value-noise', '04-perlin-noise',
     '05-noise-variants', '06-voronoi-noise', '07-simplex-noise',
   ]
     .map((slug) => `unity/pseudorandom-noise/${slug}`);
-  assert.equal(lessons.unity.filter(({ overview }) => !overview).length, 70);
+  assert.equal(lessons.unity.filter(({ overview }) => !overview).length, 73);
   const start = lessons.unity.findIndex(({ slug }) => slug === 'unity/pseudorandom-noise');
   assert.deepEqual(lessons.unity.slice(start, start + noise.length + 1).map(({ slug }) => slug), ['unity/pseudorandom-noise', ...noise]);
   assert.equal(lessons.unity[start - 1].slug, 'unity/procedural-meshes/10-icosphere');
@@ -215,12 +216,29 @@ test('the four Flow lessons follow Tower Defense and supply map and checkpoint e
   const flow = ['01-texture-distortion', '02-directional-flow', '03-waves', '04-looking-through-water']
     .map((slug) => `unity/flow/${slug}`);
   const start = lessons.unity.findIndex(({ slug }) => slug === 'unity/flow');
-  assert.deepEqual(lessons.unity.slice(start).map(({ slug }) => slug), ['unity/flow', ...flow]);
+  assert.deepEqual(lessons.unity.slice(start, start + flow.length + 1).map(({ slug }) => slug), ['unity/flow', ...flow]);
   assert.equal(lessons.unity[start - 1].slug, 'unity/tower-defense/06-animation');
   const nodes = getKnowledgeMap().find(({ id }) => id === 'unity').nodes;
   for (const slug of flow) {
     assert.ok(byPage.has(slug), slug);
     assert.equal(nodes.filter(({ pages }) => pages.includes(slug)).length, 1, slug);
     assert.equal(checkpointNotes[slug].length, 3, slug);
+  }
+});
+
+test('the three Custom SRP lessons follow Flow and supply map, checkpoints and glossary entries', () => {
+  const customSrp = ['01-custom-render-pipeline', '02-draw-calls', '03-directional-lights']
+    .map((slug) => `unity/custom-srp/${slug}`);
+  const start = lessons.unity.findIndex(({ slug }) => slug === 'unity/custom-srp');
+  assert.deepEqual(lessons.unity.slice(start).map(({ slug }) => slug), ['unity/custom-srp', ...customSrp]);
+  assert.equal(lessons.unity[start - 1].slug, 'unity/flow/04-looking-through-water');
+  const nodes = getKnowledgeMap().find(({ id }) => id === 'unity').nodes;
+  const glossary = regions.flatMap(({ entries }) => entries);
+  for (const slug of customSrp) {
+    assert.ok(byPage.has(slug), slug);
+    assert.equal(nodes.filter(({ pages }) => pages.includes(slug)).length, 1, slug);
+    assert.equal(checkpointNotes[slug].length, 3, slug);
+    assert.ok(glossary.some(({ concept, pages }) => concept.introducedIn.unity === slug &&
+      pages.some((page) => page.slug === slug)), slug);
   }
 });

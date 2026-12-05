@@ -213,3 +213,7 @@
 | [流れる向きへ水面の模様をそろえる](../src/content/docs/unity/flow/02-directional-flow.mdx) | 画像を読む位置と光の傾きを流れへ向ける、四組の区画を重ねて境目の線を消す、四分の一区画ずらした格子で明るさのむらを散らす、遠くに描くために小さくした画像を用意するミップマップ |
 | [頂点を動かして波を作る](../src/content/docs/unity/flow/03-waves.mdx) | 点を円に沿って動かして波の山を尖らせる、波長に合わせて山の鋭さを決める、波長から山が進む速さを決める |
 | [水の向こう側に霧とゆがみを重ねる](../src/content/docs/unity/flow/04-looking-through-water.mdx) | 背景を先に描いて半透明の水を重ねる、深度テクスチャから水の中を通る長さを求める、描き終えた背景の色を画像として読む、底までの長さに応じて水の色へ近づける、水面の傾きで背景を読む場所をずらす |
+| [Custom SRP シリーズ（概要）](../src/content/docs/unity/custom-srp/index.mdx) | — |
+| [カメラの一枚を描く手順を作る](../src/content/docs/unity/custom-srp/01-custom-render-pipeline.mdx) | 描画パイプラインと設定のアセット、Render Graph への作業の登録、コマンドバッファーと深度バッファー、カメラごとのカリング、描画リストとキュー、カメラの Clear Flags |
+| [描画の準備と呼び出しをまとめる](../src/content/docs/unity/custom-srp/02-draw-calls.mdx) | 描画呼び出し、SRP Batcher と定数バッファー、描画リストのインスタンシング、透明さの境目で切り抜く |
+| [平行光で面の明るさと光沢を描く](../src/content/docs/unity/custom-srp/03-directional-lights.mdx) | 見える平行光から向きと色を取り出す、内積から光の入射量を求める、BRDF で広がる光と光沢を計算する、乗算済みアルファで光沢を残す |

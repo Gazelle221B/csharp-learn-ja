@@ -1,0 +1,5 @@
+{
+  "name": "CSharpLearn.CustomSRP.DrawCalls.Editor",
+  "references": ["Unity.RenderPipelines.Core.Runtime"],
+  "includePlatforms": ["Editor"]
+}
