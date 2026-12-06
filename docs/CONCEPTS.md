@@ -236,3 +236,5 @@
 | [セルの色をつなぐ](../src/content/docs/unity/hex-map/02-blending-cell-colors.mdx) | 六方向の隣を両側からたどれるようにする、色を混ぜる範囲をセルの周りに絞る、二つのセルを二色の橋でつなぐ、三セルの間に三色の三角形を置く、方角で分担して境目の面を一度だけ作る |
 | [高さと段々の斜面](../src/content/docs/unity/hex-map/03-elevation-and-terraces.mdx) | セルの標高、辺の高さの分類、横と縦を別々に進む段の補間、段と崖が同じ点で出会う角 |
 | [規則的な形をゆがめる](../src/content/docs/unity/hex-map/04-irregularity.mdx) | ノイズ画像で頂点をずらす、色の模様でセル全体の高さをずらす、辺の三分割、ずらした端から角の境目を決める |
+| [広い地図を区切る](../src/content/docs/unity/hex-map/05-larger-maps.mdx) | セルを区画に分ける、描き直す区画を予約してまとめる、カメラを支える親子の組、六角形の距離で塗る範囲を決める |
+| [川を流す](../src/content/docs/unity/hex-map/06-rivers.mdx) | 川の入口と出口を対で記録する、辺の中央を下げて川底を掘る、川底の上に別の水面を張る、川の入口に合わせて水面の模様を動かす、メッシュ用のリストを借りて返す |

@@ -140,6 +140,8 @@ const unity = {
   hexBlend: 'unity/hex-map/02-blending-cell-colors',
   hexTerraces: 'unity/hex-map/03-elevation-and-terraces',
   hexIrregular: 'unity/hex-map/04-irregularity',
+  hexLargerMaps: 'unity/hex-map/05-larger-maps',
+  hexRivers: 'unity/hex-map/06-rivers',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -672,4 +674,13 @@ export const concepts = [
   concept('unity-hex-level-cell', '色の模様でセル全体の高さをずらす', { unity: unity.hexIrregular }, []),
   concept('unity-hex-edge-subdivision', '辺の三分割', { unity: unity.hexIrregular }, ['EdgeVertices']),
   concept('unity-hex-perturbed-boundary', 'ずらした端から角の境目を決める', { unity: unity.hexIrregular }, []),
+  concept('unity-hex-chunk', 'セルを区画に分ける', { unity: unity.hexLargerMaps }, ['HexGridChunk'], [], ['チャンク']),
+  concept('unity-hex-chunk-refresh', '描き直す区画を予約してまとめる', { unity: unity.hexLargerMaps }, []),
+  concept('unity-hex-camera-rig', 'カメラを支える親子の組', { unity: unity.hexLargerMaps }, ['HexMapCamera']),
+  concept('unity-hex-brush', '六角形の距離で塗る範囲を決める', { unity: unity.hexLargerMaps }, ['BrushSize']),
+  concept('unity-hex-river-link', '川の入口と出口を対で記録する', { unity: unity.hexRivers }, ['SetOutgoingRiver']),
+  concept('unity-hex-river-bed', '辺の中央を下げて川底を掘る', { unity: unity.hexRivers }, ['StreamBedY']),
+  concept('unity-hex-river-surface', '川底の上に別の水面を張る', { unity: unity.hexRivers }, ['RiverSurfaceY']),
+  concept('unity-hex-river-flow', '川の入口に合わせて水面の模様を動かす', { unity: unity.hexRivers }, []),
+  concept('unity-hex-mesh-list-pool', 'メッシュ用のリストを借りて返す', { unity: unity.hexRivers }, ['ListPool'], [], ['リストプール']),
 ];

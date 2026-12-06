@@ -5,6 +5,8 @@ using A = CSharpLearn.HexMap.CreatingAHexagonalGrid;
 using B = CSharpLearn.HexMap.BlendingCellColors;
 using C = CSharpLearn.HexMap.ElevationAndTerraces;
 using D = CSharpLearn.HexMap.Irregularity;
+using E = CSharpLearn.HexMap.LargerMaps;
+using F = CSharpLearn.HexMap.Rivers;
 
 namespace UnityVerify
 {
@@ -79,6 +81,14 @@ namespace UnityVerify
                 IrregularSample(3, 2, new[] { 0, 1, 2, 0, 2, 3 }));
             yield return Shot("04-irregularity", "junction", () =>
                 IrregularSample(2, 2, new[] { 0, 1, 3, 2 }));
+            yield return Shot("05-larger-maps", "gameplay", () => LargerSample(4, 3, "gameplay"));
+            yield return Shot("05-larger-maps", "overview", () => LargerSample(4, 3, "overview"));
+            yield return Shot("05-larger-maps", "detail", () => LargerSample(2, 1, "detail"));
+            yield return Shot("05-larger-maps", "comparison", () => LargerSample(2, 2, "comparison"));
+            yield return Shot("06-rivers", "gameplay", () => RiverSample("gameplay"));
+            yield return Shot("06-rivers", "overview", () => RiverSample("overview"));
+            yield return Shot("06-rivers", "detail", () => RiverSample("detail"));
+            yield return Shot("06-rivers", "comparison", () => RiverSample("comparison"));
         }
 
         private static void TerracedSample(int width, int height, int[] elevations, bool controls = false, bool labels = false)
@@ -123,12 +133,121 @@ namespace UnityVerify
             if (neutral != null) Object.Destroy(neutral);
         }
 
+        private static void LargerSample(int chunksX, int chunksZ, string shot)
+        {
+            bool controls = shot == "gameplay";
+            var grid = E.HexMapScene.Build(chunksX, chunksZ, false, controls);
+            Color[] chunkColors = { new(0.80f, 0.62f, 0.24f), new(0.31f, 0.66f, 0.39f),
+                new(0.23f, 0.53f, 0.75f), new(0.69f, 0.72f, 0.78f) };
+            for (int row = 0; row < grid.Height; row++)
+            for (int column = 0; column < grid.Width; column++)
+            {
+                var cell = grid.Cells[column + row * grid.Width];
+                int chunkColor = (column / 5 + 2 * (row / 5)) % 4;
+                if (shot == "overview")
+                    cell.Color = chunkColors[chunkColor] * ((column + row) % 2 == 0 ? 1f : 0.80f);
+                else if (shot == "comparison")
+                    cell.Color = E.HexMapEditor.Palette[1];
+                else
+                {
+                    float ridge = 1.5f + Mathf.Sin(column * 0.52f + row * 0.35f) * 1.7f;
+                    cell.Elevation = Mathf.Max(0, Mathf.RoundToInt(ridge));
+                    cell.Color = (controls ? E.HexMapEditor.Palette : chunkColors)[cell.Elevation];
+                }
+            }
+            var middle = grid.Cells[grid.Width / 2 + (grid.Height / 2) * grid.Width];
+            if (shot == "comparison")
+            {
+                // Mark the cells inside the real brush result so adjacent yellow cells can be counted.
+                var brush = grid.gameObject.AddComponent<E.HexMapEditor>();
+                brush.Grid = grid;
+                brush.SetBrushSize(2);
+                brush.ApplyElevation = false;
+                brush.EditCell(middle);
+                OutlineBrush(grid);
+            }
+            if (controls) grid.GetComponent<E.HexMapEditor>().SetBrushSize(2);
+            if (shot == "detail")
+            {
+                middle.Color = chunkColors[0];
+                middle.Elevation = 4;
+            }
+            grid.Refresh();
+            Bounds frame = shot is "detail" or "comparison"
+                ? new Bounds(middle.Position, new Vector3(shot == "detail" ? 61 : 99, 14, shot == "detail" ? 52 : 91))
+                : new Bounds(new Vector3((grid.Width - 0.5f) * E.HexMetrics.InnerRadius, 5, (grid.Height - 1) * 7.5f),
+                    new Vector3(grid.Width * E.HexMetrics.InnerRadius * 2 + 10, 12, grid.Height * 15 + 8));
+            FrameTerrain(grid.gameObject, frame, controls, shot == "comparison" ? 83 : 61, controls ? 0.38f : 0);
+        }
+
+        private static void OutlineBrush(E.HexGrid grid)
+        {
+            var material = grid.GetComponentInChildren<MeshRenderer>().sharedMaterial;
+            foreach (var cell in grid.Cells)
+            {
+                if (cell.Color != E.HexMapEditor.Palette[0]) continue;
+                var outline = new GameObject("Painted cell outline", typeof(LineRenderer));
+                outline.transform.SetParent(grid.transform, false);
+                var line = outline.GetComponent<LineRenderer>();
+                line.sharedMaterial = material;
+                line.useWorldSpace = false;
+                line.loop = true;
+                line.widthMultiplier = 0.55f;
+                line.startColor = line.endColor = new Color(0.08f, 0.12f, 0.12f);
+                line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                line.positionCount = 18;
+                for (int index = 0; index < line.positionCount; index++)
+                {
+                    Vector3 a = E.HexMetrics.GetCorner(index / 3);
+                    Vector3 b = E.HexMetrics.GetCorner(index / 3 + 1);
+                    Vector3 point = cell.Position + Vector3.Lerp(a, b, (index % 3) / 3f) * E.HexMetrics.SolidFactor;
+                    line.SetPosition(index, E.HexMetrics.Perturb(point) + Vector3.up * 0.48f);
+                }
+            }
+        }
+
+        private static void RiverSample(string shot)
+        {
+            bool controls = shot == "gameplay";
+            var grid = F.HexMapScene.Build(2, 2, false, controls);
+            for (int row = 0; row < grid.Height; row++)
+            for (int column = 0; column < grid.Width; column++)
+            {
+                var cell = grid.Cells[column + row * grid.Width];
+                cell.Elevation = shot == "comparison" ? 2 : column < 4 ? 4 : column < 6 ? 3 : 1;
+                cell.Color = controls
+                    ? F.HexMapEditor.Palette[column < 4 ? 3 : 1]
+                    : new Color(0.65f - row * 0.019f, 0.73f, 0.43f + column * 0.018f);
+            }
+            var spring = grid.Cells[2 + 4 * grid.Width];
+            var river = spring;
+            foreach (F.HexDirection direction in new[] {
+                F.HexDirection.E, F.HexDirection.E, F.HexDirection.NE, F.HexDirection.E,
+                F.HexDirection.SE, F.HexDirection.E, F.HexDirection.SE,
+            })
+            {
+                river.SetOutgoingRiver(direction);
+                river = river.GetNeighbor(direction);
+            }
+            grid.Refresh();
+            Vector3 center = (river.Position + spring.Position) * 0.5f;
+            Bounds frame = shot switch
+            {
+                "detail" => new Bounds(grid.Cells[5 + 5 * grid.Width].Position, new Vector3(56, 18, 50)),
+                "comparison" => new Bounds(center, new Vector3(132, 13, 57)),
+                _ => new Bounds(new Vector3(83, 8, 67), new Vector3(180, 16, 154)),
+            };
+            FrameTerrain(grid.gameObject, frame, controls, shot == "detail" ? 43 : shot == "comparison" ? 84 : 65,
+                controls ? 0.43f : 0);
+        }
+
         private static int SampleColor(int index, int width) => (index % width + 2 * (index / width)) % 4;
 
-        private static void FrameTerrain(GameObject root, Bounds bounds, bool controls)
+        private static void FrameTerrain(GameObject root, Bounds bounds, bool controls, float pitch = 55,
+            float panelFraction = 0)
         {
             var camera = root.GetComponentInChildren<Camera>();
-            var rotation = Quaternion.Euler(55, -15, 0);
+            var rotation = Quaternion.Euler(pitch, -15, 0);
             var inverse = Quaternion.Inverse(rotation);
             float halfWidth = 0, halfHeight = 0;
             for (int x = -1; x <= 1; x += 2)
@@ -140,8 +259,15 @@ namespace UnityVerify
                 halfHeight = Mathf.Max(halfHeight, Mathf.Abs(corner.y));
             }
             Vector3 target = bounds.center - rotation * Vector3.up * (controls ? halfHeight * 0.12f : 0f);
+            float size = Mathf.Max(halfWidth / 1.2f, halfHeight) * (controls ? 1.18f : 1.08f);
+            if (panelFraction > 0)
+            {
+                size = Mathf.Max(size, halfHeight / (0.9f - panelFraction));
+                target = bounds.center - rotation * Vector3.up * (size * panelFraction);
+            }
             camera.transform.SetPositionAndRotation(target - rotation * Vector3.forward * 150f, rotation);
-            camera.orthographicSize = Mathf.Max(halfWidth / 1.2f, halfHeight) * (controls ? 1.18f : 1.08f);
+            camera.orthographic = true;
+            camera.orthographicSize = size;
             root.GetComponentInChildren<Light>().transform.rotation = Quaternion.Euler(46, -55, 0);
         }
 

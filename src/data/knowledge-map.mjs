@@ -237,6 +237,8 @@ export const knowledgeMap = [
       { id: 'hex-color-blending', label: '隣り合うマスの色をつなぐ', term: '六方向の隣接、二色の橋、三色の角', pages: ['unity/hex-map/02-blending-cell-colors'] },
       { id: 'hex-elevation-and-terraces', label: '高さの差から段や崖を作る', term: '高さの番号、段の途中の点、段と崖の境目', pages: ['unity/hex-map/03-elevation-and-terraces'] },
       { id: 'hex-irregularity', label: '地形の輪郭を少しずつ変える', term: '位置で読む模様、三分割した辺、ずらした点をつなぐ順', pages: ['unity/hex-map/04-irregularity'] },
+      { id: 'hex-larger-maps', label: '広い盤の編集を区画に分ける', term: 'チャンク、描き直す予約、六角形のブラシ', pages: ['unity/hex-map/05-larger-maps'] },
+      { id: 'hex-rivers', label: '六角形の盤に川を通す', term: '川の入口と出口、川底と水面、流れの向き', pages: ['unity/hex-map/06-rivers'] },
     ],
   },
   {

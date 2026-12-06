@@ -1,0 +1,110 @@
+using System;
+using UnityEngine;
+namespace CSharpLearn.HexMap.LargerMaps
+{
+    public sealed class HexGrid : MonoBehaviour
+    {
+        public int Width { get; private set; }
+        public int Height { get; private set; }
+        public int ChunkCountX { get; private set; }
+        public int ChunkCountZ { get; private set; }
+        public HexCell[] Cells { get; private set; }
+        public HexGridChunk[] Chunks { get; private set; }
+        public Mesh Mesh => Chunks[0].Mesh;
+        Material ownedMaterial;
+        [SerializeField] Texture2D noiseTexture;
+        public Texture2D NoiseTexture => noiseTexture;
+        public void Initialize(int chunkCountX = 4, int chunkCountZ = 3, Material material = null, Texture2D noiseTexture = null)
+        {
+            if (chunkCountX < 1 || chunkCountZ < 1 || (long)chunkCountX * chunkCountZ > 400)
+                throw new ArgumentOutOfRangeException(nameof(chunkCountX), "Use 1 to 400 chunks.");
+            if (Cells != null) throw new InvalidOperationException("The grid is already initialized.");
+            this.noiseTexture = noiseTexture != null ? noiseTexture : Resources.Load<Texture2D>("HexMapLargerMapsNoise");
+            if (NoiseTexture == null || !NoiseTexture.isReadable)
+                throw new InvalidOperationException("Assign a readable linear repeating noise texture.");
+            HexMetrics.NoiseSource = NoiseTexture;
+            ChunkCountX = chunkCountX;
+            ChunkCountZ = chunkCountZ;
+            Width = chunkCountX * HexMetrics.ChunkSizeX;
+            Height = chunkCountZ * HexMetrics.ChunkSizeZ;
+            Cells = new HexCell[Width * Height];
+            if (material == null)
+            {
+                ownedMaterial = new Material(Shader.Find("CSharpLearn/HexMap/LargerMaps/VertexColors"));
+                material = ownedMaterial;
+            }
+            Chunks = new HexGridChunk[chunkCountX * chunkCountZ];
+            for (int i = 0; i < Chunks.Length; i++)
+            {
+                var chunkObject = new GameObject("Chunk " + i);
+                chunkObject.transform.SetParent(transform, false);
+                HexGridChunk chunk = Chunks[i] = chunkObject.AddComponent<HexGridChunk>();
+                chunk.Initialize(this, material);
+            }
+            for (int row = 0, index = 0; row < Height; row++)
+            {
+                for (int column = 0; column < Width; column++, index++)
+                {
+                    var cellObject = new GameObject($"Cell {column}, {row}");
+                    cellObject.transform.SetParent(transform, false);
+                    cellObject.transform.localPosition = HexMetrics.Position(column, row);
+                    HexCell cell = Cells[index] = cellObject.AddComponent<HexCell>();
+                    cell.Coordinates = HexCoordinates.FromOffsetCoordinates(column, row);
+                    cell.Elevation = 0;
+                    if (column > 0) cell.SetNeighbor(HexDirection.W, Cells[index - 1]);
+                    if (row > 0)
+                    {
+                        if ((row & 1) == 0)
+                        {
+                            cell.SetNeighbor(HexDirection.SE, Cells[index - Width]);
+                            if (column > 0) cell.SetNeighbor(HexDirection.SW, Cells[index - Width - 1]);
+                        }
+                        else
+                        {
+                            cell.SetNeighbor(HexDirection.SW, Cells[index - Width]);
+                            if (column < Width - 1) cell.SetNeighbor(HexDirection.SE, Cells[index - Width + 1]);
+                        }
+                    }
+                    int chunkX = column / HexMetrics.ChunkSizeX;
+                    int chunkZ = row / HexMetrics.ChunkSizeZ;
+                    int localX = column - chunkX * HexMetrics.ChunkSizeX;
+                    int localZ = row - chunkZ * HexMetrics.ChunkSizeZ;
+                    Chunks[chunkX + chunkZ * ChunkCountX].AddCell(localX + localZ * HexMetrics.ChunkSizeX, cell);
+                }
+            }
+            Refresh();
+        }
+        public HexCell GetCell(Vector3 worldPosition) => GetCell(HexCoordinates.FromPosition(transform.InverseTransformPoint(worldPosition)));
+        public HexCell GetCell(HexCoordinates coordinates)
+        {
+            int row = coordinates.Z;
+            int column = coordinates.X + row / 2;
+            if (row < 0 || row >= Height || column < 0 || column >= Width) return null;
+            return Cells[column + row * Width];
+        }
+        public bool ColorCell(Vector3 worldPosition, Color color)
+        {
+            HexCell cell = GetCell(worldPosition);
+            if (cell == null) return false;
+            cell.Color = color;
+            return true;
+        }
+        public void Refresh()
+        {
+            foreach (HexGridChunk chunk in Chunks) chunk.Refresh();
+            Flush();
+        }
+        public void Flush()
+        {
+            foreach (HexGridChunk chunk in Chunks) chunk.Flush();
+        }
+        void OnEnable()
+        {
+            if (NoiseTexture != null) HexMetrics.NoiseSource = NoiseTexture;
+        }
+        void OnDestroy()
+        {
+            if (ownedMaterial != null) Destroy(ownedMaterial);
+        }
+    }
+}

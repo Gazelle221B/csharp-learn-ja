@@ -1,0 +1,203 @@
+---
+title: 広い地図を区切る
+description: 5×5セルを一組にして大きな地図を作り、変えた所だけ面を作り直します。カメラで見回し、六角形のブラシでまとめて色や高さを変えます。
+tldr:
+  - '🎯 広い地図を動かしながら編集できる!'
+  - '💡 5×5セルを一組にし、変更をまとめる'
+  - '⚠️ 境目を変えたら隣の組も更新する'
+sidebar:
+  order: 15
+module:
+  minutes: 110
+  level: 中級
+  objectives:
+    - セルを5×5の組へ振り分けられる
+    - 変えた組と隣の組だけを作り直せる
+    - カメラを移動し回転とズームができる
+    - 六角形のブラシで複数のセルを編集できる
+  prerequisites:
+    - 規則的な形をゆがめる
+references:
+  - title: 'Catlike Coding（原文） Larger Maps'
+    url: https://catlikecoding.com/unity/tutorials/hex-map/part-5/
+  - title: 'Catlike Coding Hex Map 2.0 URP'
+    url: https://catlikecoding.com/unity/hex-map/2-0-0/
+  - title: 'Catlike Coding Hex Map 5.0 New Input System'
+    url: https://catlikecoding.com/unity/hex-map/5-0-0/
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import metricsSource from '../../../../../unity/Assets/HexMap/05-larger-maps/Scripts/HexMetrics.cs?raw';
+import coordinatesSource from '../../../../../unity/Assets/HexMap/05-larger-maps/Scripts/HexCoordinates.cs?raw';
+import cellSource from '../../../../../unity/Assets/HexMap/05-larger-maps/Scripts/HexCell.cs?raw';
+import gridSource from '../../../../../unity/Assets/HexMap/05-larger-maps/Scripts/HexGrid.cs?raw';
+import chunkSource from '../../../../../unity/Assets/HexMap/05-larger-maps/Scripts/HexGridChunk.cs?raw';
+import meshSource from '../../../../../unity/Assets/HexMap/05-larger-maps/Scripts/HexMesh.cs?raw';
+import inputSource from '../../../../../unity/Assets/HexMap/05-larger-maps/Scripts/HexMapEditor.cs?raw';
+import cameraSource from '../../../../../unity/Assets/HexMap/05-larger-maps/Scripts/HexMapCamera.cs?raw';
+import sceneSource from '../../../../../unity/Assets/HexMap/05-larger-maps/Scripts/HexMapScene.cs?raw';
+import drawerSource from '../../../../../unity/Assets/HexMap/05-larger-maps/Editor/HexCoordinatesDrawer.cs?raw';
+import shaderSource from '../../../../../unity/Assets/HexMap/05-larger-maps/Shaders/VertexColors.shader?raw';
+import materialSource from '../../../../../unity/Assets/HexMap/05-larger-maps/HexCells.mat?raw';
+import prefabSource from '../../../../../unity/Assets/HexMap/05-larger-maps/HexMap.prefab?raw';
+import directionSource from '../../../../../unity/Assets/HexMap/05-larger-maps/Scripts/HexDirection.cs?raw';
+import edgeTypeSource from '../../../../../unity/Assets/HexMap/05-larger-maps/Scripts/HexEdgeType.cs?raw';
+import edgeVerticesSource from '../../../../../unity/Assets/HexMap/05-larger-maps/Scripts/EdgeVertices.cs?raw';
+
+[前回](/unity/hex-map/04-irregularity/)は、平らなセルを保って地形の輪郭をゆがめました。今回は盤を広げます。大きな紙を小さな板へ分けるように、地図を一定の大きさへ区切り、塗り直した板の面を作り直します。
+
+![第5回の完成画面。広い六角形の盤に色の違う丘と段々が並び、操作パネルで色、高さ、ブラシの大きさを選べる。](../../../../assets/unity/hex-map/05-larger-maps/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Larger Maps」（公式一覧の第5回）をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。ノイズ画像は第4回の原文に由来します。[原文](https://catlikecoding.com/unity/tutorials/hex-map/part-5/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 5×5セルを一組にする
+
+前回は、地図全体の頂点と三角形を一つのメッシュへ入れました。セルを一つ塗るたびに、遠くの山も含めて作り直します。セルが数千個へ増えると、変えた場所に比べて作業が大きくなります。
+
+そこで **チャンク** を作ります。決まった数のセルを受け持つ、小さな地図の一組です。ここでは横5セル・縦5セルの25セルにします。各組が自分のメッシュと当たり判定を持ち、`HexGrid` は組を並べて地図全体を管理します。
+
+<Viz id="hex-chunk-space" props={{ kind: 'address' }} caption="列6・行7のセルを、5×5の組へ振り分けます。組の番号と、組の中の位置を一段ずつ追えます。" />
+
+組を選ぶ計算には、半マスずれる前の列と行を使います。列6・行7なら、整数の割り算で `6 / 5 = 1`、`7 / 5 = 1` なので、組の列1・行1です。組の左下は列5・行5です。そこから引くと、組の中では列1・行2になります。
+
+組の中も横へ順に数えます。列1・行2の番号は `1 + 2 × 5` の11です。セルを置く座標、隣のセル、段々やゆらぎの計算は前回から引き継ぎます。セルを渡す先が、地図全体の一枚から小さな組の一枚へ変わります。
+
+![大きな盤を上から見た画面。隣り合う5×5セルの組が違う色で塗られ、一組の大きさと地図全体への並び方が分かる。](../../../../assets/unity/hex-map/05-larger-maps/overview.png)
+
+`HexGridChunk.AddCell` は、組の中の番号にセルを入れ、セルにも所属する組を覚えさせます。どの組の面を直すか、編集されたセルからたどれるようになります。初期化中に色や高さを渡すときは、組がまだ決まっていない場合もあるので、更新の依頼前に割り当て済みか確かめます。
+
+セルの標高は初めに `int.MinValue` にしておきます。これは整数で使える最も小さい値です。最初の標高0を渡したときにも「前と違う値」と判断でき、高さのゆらぎを計算できます。同じ標高を再び渡した場合は、計算と更新の依頼を省けます。
+
+## 境目の向こうにも変更を伝える
+
+セルの色と高さは、自分の一色の面だけに使う値ではありません。隣へ渡る橋と、三セルが集まる角にも使います。組の境目で一セルを高くしたら、別の組が作る橋も新しい高さへ届く必要があります。
+
+`HexCell` の更新では、まず自分の組へ依頼します。その後で六方向の隣を調べ、別の組に所属していればそちらにも依頼します。すぐ隣でも同じ組なら、すでに依頼した面へ含まれます。地図の外には隣のセルがないので、その方向は飛ばします。
+
+<Viz id="hex-chunk-space" props={{ kind: 'refresh' }} caption="組の境目の一セルを変え、自分と隣の組へ更新を予約します。同じ組へ何度依頼しても、最後の組み立ては一回です。" />
+
+依頼を受けるたびに面を作ると、ブラシで25セルを塗った際に同じ組を何度も作ってしまいます。そこで **更新予約** にします。「この組は直す必要がある」と印を付け、今の画面一枚分の編集が終わってから作ります。
+
+この印にはコンポーネントの `enabled` を使います。`Refresh` で `true` にし、`LateUpdate` で面を作ったら `false` に戻します。`LateUpdate` は、その画面一枚分の `Update` が済んだ後に呼ばれます。編集側が先に変更を集めるための順番です。
+
+<ConceptDiagram diagram={flow('同じ組の三セルを塗っても、面の作り直しを最後の一回へまとめます。', [
+  [['Update でセルを編集する', '色と高さを変え、所属する組へ依頼']],
+  [['Refresh で印を付ける', 'enabled = true、何度呼んでも同じ印']],
+  [['LateUpdate で面を作る', 'その組の25セルを一回まとめて読む']],
+  [['予約を解除する', 'enabled = false、次の変更まで待つ']],
+])} />
+
+頂点、色、三角形番号のリストは、組み立て中だけ使う作業台です。この回では組を順に作るので、`static` の同じリストを使えます。作業台の内容をメッシュへ渡してから空にし、次の組で使います。全組の作業用リストを別々に確保する量を減らせます。
+
+![二つの組の境目で色と標高を変えた近景。高いセルの面から隣の段々と色の橋まで連続し、組の境界にも背景の見える裂け目がない。](../../../../assets/unity/hex-map/05-larger-maps/detail.png)
+
+## カメラの支点から地図を見回す
+
+地図が広くなると、一か所から全体と細部の両方を見るのが難しくなります。地図の上を移動する親、見下ろす角度を決める子、距離を決める孫、その先のカメラという親子を作ります。このようにカメラを動かすための組を **リグ** と呼びます。根元の `HexMapCamera` が操作を読みます。
+
+根元を地図上で動かすと、カメラも同じだけ移動します。根元を Y 軸の周りに回すと、見る方角が変わります。子の `Swivel` で下向きの角度、孫の `Stick` の Z で支点からの距離を変えます。一つの Transform へ全てを詰めず、それぞれの役目を親子へ分けます。
+
+<Viz id="hex-chunk-space" props={{ kind: 'camera' }} caption="ズーム0・0.5・1で、支点からの距離と見下ろす角度が一緒に変わります。根元の回転は、画面に沿う移動方向にも使います。" />
+
+ズームは0〜1の数です。0では遠く、1では近くにします。距離は−250から−45、角度は90度から45度へ `Mathf.Lerp` で混ぜます。真ん中の0.5なら、距離は−147.5、角度は67.5度です。遠いときは真上に近い角度で全体を見て、近いときは斜面の高さも見ます。
+
+移動速度も遠いときの400から近いときの100へ混ぜます。入力の方向を長さ1へそろえ、`Time.deltaTime` を掛けます。斜めだけ速くならず、一秒間に進む距離をそろえられます。ゲームパッドの小さな傾きは、入力の強さも掛けてゆっくり動かします。
+
+回転後の「前」は、地図の北と一致するとは限りません。入力から作った方向へ、根元の回転を掛けます。これで画面の上へ進める操作を保てます。最後に X と Z を地図の範囲へ収め、支点が盤から遠くへ抜けないようにします。
+
+## 六角形のブラシでまとめて塗る
+
+塗る中心から何歩まで届くかを **ブラシの半径** とします。コードでは `BrushSize` に入れます。半径0なら中心一セル、半径1なら周りの六セルを足して7セル、半径2なら外の十二セルも足して19セルです。六方向へ同じ歩数で広げます。
+
+<Viz id="hex-chunk-space" props={{ kind: 'brush' }} caption="半径2のブラシを、下から3・4・5・4・3セルの行として数えます。合計19セルが同じ編集を受けます。" />
+
+使うのは第1回の立方体座標の X と Z です。中心を `(0, 0, 0)` として半径2なら、Z=−2の行は X=0〜2の三セル、Z=−1は X=−1〜2の四セルです。中央の Z=0は X=−2〜2の五セルです。上側も四セル、三セルと減らします。
+
+下から中央までと、上から中央の手前までの二つの繰り返しに分けます。中央を両方で数えると五セルを二度塗るので、片方だけに含めます。中心が地図の端へ近づくと、ブラシの一部は地図の外に出ます。`GetCell` は列と行を確かめ、外なら `null` を返します。実在するセルだけを編集します。
+
+![半径2のブラシで塗った十九セルの近景。中央の五セルを挟んで四セルと三セルの行が並び、六角形の範囲を作っている。](../../../../assets/unity/hex-map/05-larger-maps/comparison.png)
+
+写真では数を追いやすいよう、塗った各セルに黒い輪郭を重ねています。
+
+色と高さは、適用するかを別々に選べます。色を適用して高さを外せば、作った丘へ模様を付けられます。高さだけを適用すれば、塗り分けた色を保って地形を動かせます。座標の文字も表示を切り替え、数を調べるときだけ見せます。
+
+## Unity で動かす
+
+1. [第1回の準備](/unity/hex-map/01-creating-a-hexagonal-grid/#unity-で動かす)に従い、Unity 6000.6.10f1 の新しい **Universal 3D** プロジェクトを作ります。URP 17.6、Input System 1.20、TextMeshPro を用意し、Active Input Handling を **Input System Package (New)** にします。
+2. 完成版の `unity/Assets/HexMap/05-larger-maps/` を、`Resources` と `.meta` ごと `Assets` へ入れます。第4回のコードへ上書きせず、この回のフォルダーを使います。ノイズ画像は第4回と同じく sRGB オフ、Read/Write オン、Repeat、Bilinear、Compression None です。
+3. カメラと光を片付けた新しいシーンへ、この回の **HexMap.prefab** を置きます。Transform を初期値にして再生します。まず盤の中央をクリックし、ブラシ半径0で一セルの色を変えます。パレットの色とセルの中心の色を比べます。
+4. ブラシの半径を2へ変え、端から離れた場所を一回塗ります。十九セルの範囲を数えます。高さの適用を外して別の色を塗り、形がそのまま続くことも確かめます。
+5. `WASD` でカメラを移動し、`Q`・`E` で回転、マウスホイールでズームします。色と高さの適用を選び直し、組の境目をまたぐ丘を作ります。座標の表示も切り替え、離れた場所を編集できることを確認します。
+
+マウスではセルを押して塗ります。キーボードは矢印でセルを選び、Space で適用します。`C` は色の適用、`H` は高さの適用、`-`・`=` は高さ、`[`・`]` はブラシ半径、`L` は座標の表示を変えます。`E` はカメラの回転なので、高さの切り替えには `H` を使います。
+
+ゲームパッドでは左スティックか十字キーでセルを選び、南ボタン（A・×）で塗ります。LB・RBで色、LT・RTで高さ、X・□で色の適用、Y・△で高さの適用を変えます。左スティック押し込みでブラシ半径、Startで座標表示を変えます。右スティックでカメラを動かし、右スティックを押しながら左右へ倒すと回転します。Select はズームです。
+
+:::note[Unity 6 での変更]
+形を教える順番は元の連載の第5回です。5×5のチャンク、隣の組への更新予約、`LateUpdate` で一回へまとめる処理、支点・角度・距離を分けるカメラ、六角形のブラシを引き継ぎます。色と高さを別々に適用する操作は、第3回から使ってきたパネルへまとめます。
+
+動かし方の土台は Unity 6000.3.1f1 を使う更新版 5.0「New Input System」です。Unity 6000.6.10f1 と Input System 1.20 に合わせ、マウス・キーボード・ゲームパッドを読みます。描画は更新版 2.0 の URP 移行を参照した URP 17.6 用 HLSL、操作パネルは uGUI と TextMeshPro です。
+
+原文のチャンクごとの Canvas は、所属セルの TextMeshPro の文字をまとめて表示・非表示にする形へ置き換えます。文字はセルの子なので、標高にも付いて動きます。入力と UI はこの回のフォルダーから作られ、新しい URP プロジェクトへプレハブを置いて試せます。[2.0 URP](https://catlikecoding.com/unity/hex-map/2-0-0/)・[5.0 New Input System](https://catlikecoding.com/unity/hex-map/5-0-0/)
+:::
+
+## 完成版コード
+
+`HexGrid` でセルを組へ渡し、`HexCell` の変更から `HexGridChunk.Refresh` へ進みます。次にカメラと編集側を読むと、広くなった地図を扱う仕組みがつながります。下の表示はこの回の完成版ファイルを直接読み込んでいます。
+
+<details><summary>Scripts/HexMetrics.cs</summary><Code code={metricsSource} lang="csharp" title="Scripts/HexMetrics.cs" /></details>
+<details><summary>Scripts/HexCoordinates.cs</summary><Code code={coordinatesSource} lang="csharp" title="Scripts/HexCoordinates.cs" /></details>
+<details><summary>Scripts/HexCell.cs</summary><Code code={cellSource} lang="csharp" title="Scripts/HexCell.cs" /></details>
+<details><summary>Scripts/HexGrid.cs</summary><Code code={gridSource} lang="csharp" title="Scripts/HexGrid.cs" /></details>
+<details><summary>Scripts/HexGridChunk.cs</summary><Code code={chunkSource} lang="csharp" title="Scripts/HexGridChunk.cs" /></details>
+<details><summary>Scripts/HexMesh.cs</summary><Code code={meshSource} lang="csharp" title="Scripts/HexMesh.cs" /></details>
+<details><summary>Scripts/HexMapCamera.cs</summary><Code code={cameraSource} lang="csharp" title="Scripts/HexMapCamera.cs" /></details>
+<details><summary>Scripts/HexMapEditor.cs</summary><Code code={inputSource} lang="csharp" title="Scripts/HexMapEditor.cs" /></details>
+<details><summary>Scripts/HexMapScene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/HexMapScene.cs" /></details>
+<details><summary>Editor/HexCoordinatesDrawer.cs</summary><Code code={drawerSource} lang="csharp" title="Editor/HexCoordinatesDrawer.cs" /></details>
+<details><summary>Shaders/VertexColors.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/VertexColors.shader" /></details>
+<details><summary>HexCells.mat</summary><Code code={materialSource} lang="yaml" title="HexCells.mat" /></details>
+<details><summary>HexMap.prefab</summary><Code code={prefabSource} lang="yaml" title="HexMap.prefab" /></details>
+<details><summary>Scripts/HexDirection.cs</summary><Code code={directionSource} lang="csharp" title="Scripts/HexDirection.cs" /></details>
+<details><summary>Scripts/HexEdgeType.cs</summary><Code code={edgeTypeSource} lang="csharp" title="Scripts/HexEdgeType.cs" /></details>
+<details><summary>Scripts/EdgeVertices.cs</summary><Code code={edgeVerticesSource} lang="csharp" title="Scripts/EdgeVertices.cs" /></details>
+
+## 課題
+
+1. 列12・行8のセルについて、所属する組の列と行、組の中の列と行、組の中の配列番号を求めます。一組は5×5です。
+2. 半径1・2・3のブラシで、地図の端から離れた場所を塗ります。それぞれのセルの数を数え、端で塗ると何が変わるか確かめます。
+3. 組の境目で高さを変えます。自分の組だけを作り直した場合、どこに古い高さの面が残るか説明します。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 組は列2・行1、組の左下は列10・行5です。組の中は列2・行3、番号は `2 + 3 × 5` の17です。
+2. 7・19・37セルです。半径が一つ増えるたびに、外側へ6・12・18セルを足します。端では地図の外へ届いた分を飛ばすので数が減ります。
+3. 別の組が持つ橋や角が古い高さのまま残ります。隣セルの所属先へも更新を予約すると、同じ新しい高さで境目を作れます。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-hex-map-05-quiz" questions={[
+  { q: '5×5セルの一組には何セル入りますか？', choices: ['10', '25', '50'], answer: 1, explain: '横5に縦5を掛けて25セルです。10は辺の数を足した値、50は二組分です。' },
+  { q: '同じ組へ一画面の間に三回 Refresh を呼ぶと？', choices: ['LateUpdate で一回作る', 'その場で三回作る', '三画面待って作る'], answer: 0, explain: 'enabled に更新が要るという印を付け、LateUpdate で一回作ります。依頼の回数を作成回数や待ち時間にはしません。' },
+  { q: '半径2のブラシが端から離れた所で塗る数は？', choices: ['7セル', '25セル', '19セル'], answer: 2, explain: '中心1、周り6、外側12で19セルです。7は半径1、25は5×5の四角い範囲です。' },
+  { q: '地図の端でブラシが外へ出たときは？', choices: ['外の番号でも配列を読む', '外なら null を返して飛ばす', '反対側の端を塗る'], answer: 1, explain: '列と行を確かめて実在するセルだけ編集します。範囲外の配列参照は例外になり、反対側へ戻す処理は今回の地図にはありません。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 5×5セルを一組に分け、組ごとにメッシュを持たせました。
+- 自分と隣の組へ変更を予約し、LateUpdate で一回へまとめました。
+- 親子の支点、角度、距離を分け、広い盤を見回せるようにしました。
+- 六角形のブラシでまとめて塗り、色と高さの適用を選びました。
+</Summary>
+
+[次回](/unity/hex-map/06-rivers/)は、セルの入口と出口をつなぎ、地形に川を流します。
