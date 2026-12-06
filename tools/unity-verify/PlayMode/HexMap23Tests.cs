@@ -59,6 +59,9 @@ namespace UnityVerify
             generator.GenerateMap(40, 30);
             Assert.That(grid.Cells.Select(cell => cell.Elevation), Is.EqualTo(heights));
             Assert.That(grid.Cells.Select(cell => cell.TerrainTypeIndex), Is.EqualTo(textures));
+            // Water level 3: the seabed is blue (2); land from elevation 3 is 0, 1, 4, then 3.
+            Assert.That(textures, Is.EqualTo(heights.Select(height =>
+                height < 3 ? 2 : height == 3 ? 0 : height == 4 ? 1 : height == 5 ? 4 : 3)));
             Assert.That(heights.Min(), Is.GreaterThanOrEqualTo(-2));
             Assert.That(heights.Max(), Is.LessThanOrEqualTo(8));
             Assert.That(grid.Cells.All(cell => cell.WaterLevel == 3 && cell.SearchPhase == 0), Is.True);

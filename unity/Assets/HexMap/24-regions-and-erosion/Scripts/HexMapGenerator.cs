@@ -53,6 +53,11 @@ namespace CSharpLearn.HexMap.RegionsAndErosion
         [Range(0, 100)]
         public int ErosionPercentage = 50;
 
+        // The blue texture is kept for the seabed, so land never looks like a lake.
+        const int SeabedTerrain = 2;
+
+        static readonly int[] LandTerrain = { 0, 1, 4, 3 };
+
         HexCellPriorityQueue searchFrontier;
 
         int searchFrontierPhase;
@@ -429,10 +434,8 @@ namespace CSharpLearn.HexMap.RegionsAndErosion
             for (int i = 0; i < cellCount; i++)
             {
                 HexCell cell = Grid.Cells[i];
-                if (!cell.IsUnderwater)
-                {
-                    cell.TerrainTypeIndex = Mathf.Min(cell.Elevation - cell.WaterLevel, HexGrid.Palette.Count - 1);
-                }
+                cell.TerrainTypeIndex = cell.IsUnderwater ? SeabedTerrain :
+                    LandTerrain[Mathf.Min(cell.Elevation - cell.WaterLevel, LandTerrain.Length - 1)];
             }
         }
 

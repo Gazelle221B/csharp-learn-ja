@@ -47,8 +47,13 @@ namespace UnityVerify
                 throw new InvalidOperationException("Generated-land capture requires sea, land, and different elevations.");
             Vector3 center = (grid.Cells[0].Position + grid.Cells[^1].Position) * 0.5f;
             center.y = 12;
-            FrameGeneratedMap(grid.gameObject, shot == "detail" ? new Vector3(highest.Position.x, 12, highest.Position.z + 65) : center,
-                shot == "detail" ? 145 : 340);
+            if (shot == "detail")
+            {
+                // Look from the side, so slopes and cliffs show their height.
+                FrameGameplay(grid.gameObject, highest.Position, 78);
+                grid.GetComponentInChildren<Light>().intensity = 0.65f;
+            }
+            else FrameGeneratedMap(grid.gameObject, center, 340);
             if (shot != "detail") editor.Menu.OpenNew();
             Debug.Log($"Hex Map 23 {shot} seed={generator.Seed} requested={generator.LandPercentage}% cells={grid.Cells.Length} land={land} min={min} max={max} highest={highest.Coordinates} center(20,15)={grid.Cells[20 + 15 * grid.Width].Elevation}");
         }
