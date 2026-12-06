@@ -1,0 +1,224 @@
+---
+title: 道をつなぐ
+description: 六方向の道を隣同士で記録し、平地と段に沿う道を組み立てます。川の岸へ道を寄せ、ノイズで土の道の端をなじませます。
+tldr:
+  - '🎯 分かれ道を作り、川沿いに道を通せる!'
+  - '💡 道の有無を向かい合う辺へ同時に記録'
+  - '⚠️ 川のある辺や高さの差2以上を避ける'
+sidebar:
+  order: 17
+module:
+  minutes: 130
+  level: 中級
+  objectives:
+    - 道の追加と削除を両側のセルへ伝えられる
+    - 辺の五点を使って道と分かれ道を組み立てられる
+    - 川の形に合わせて道の中心を移せる
+    - 道の端を薄くして地形へなじませられる
+  prerequisites:
+    - 川を流す
+references:
+  - title: 'Catlike Coding（原文） Roads'
+    url: https://catlikecoding.com/unity/tutorials/hex-map/part-7/
+  - title: 'Catlike Coding Hex Map 2.0 URP'
+    url: https://catlikecoding.com/unity/hex-map/2-0-0/
+  - title: 'Catlike Coding Hex Map 5.0 New Input System'
+    url: https://catlikecoding.com/unity/hex-map/5-0-0/
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import metricsSource from '../../../../../unity/Assets/HexMap/07-roads/Scripts/HexMetrics.cs?raw';
+import coordinatesSource from '../../../../../unity/Assets/HexMap/07-roads/Scripts/HexCoordinates.cs?raw';
+import cellSource from '../../../../../unity/Assets/HexMap/07-roads/Scripts/HexCell.cs?raw';
+import gridSource from '../../../../../unity/Assets/HexMap/07-roads/Scripts/HexGrid.cs?raw';
+import chunkSource from '../../../../../unity/Assets/HexMap/07-roads/Scripts/HexGridChunk.cs?raw';
+import meshSource from '../../../../../unity/Assets/HexMap/07-roads/Scripts/HexMesh.cs?raw';
+import poolSource from '../../../../../unity/Assets/HexMap/07-roads/Scripts/ListPool.cs?raw';
+import inputSource from '../../../../../unity/Assets/HexMap/07-roads/Scripts/HexMapEditor.cs?raw';
+import cameraSource from '../../../../../unity/Assets/HexMap/07-roads/Scripts/HexMapCamera.cs?raw';
+import sceneSource from '../../../../../unity/Assets/HexMap/07-roads/Scripts/HexMapScene.cs?raw';
+import drawerSource from '../../../../../unity/Assets/HexMap/07-roads/Editor/HexCoordinatesDrawer.cs?raw';
+import shaderSource from '../../../../../unity/Assets/HexMap/07-roads/Shaders/VertexColors.shader?raw';
+import riverShaderSource from '../../../../../unity/Assets/HexMap/07-roads/Shaders/River.shader?raw';
+import materialSource from '../../../../../unity/Assets/HexMap/07-roads/HexCells.mat?raw';
+import riverMaterialSource from '../../../../../unity/Assets/HexMap/07-roads/River.mat?raw';
+import prefabSource from '../../../../../unity/Assets/HexMap/07-roads/HexMap.prefab?raw';
+import directionSource from '../../../../../unity/Assets/HexMap/07-roads/Scripts/HexDirection.cs?raw';
+import edgeTypeSource from '../../../../../unity/Assets/HexMap/07-roads/Scripts/HexEdgeType.cs?raw';
+import edgeVerticesSource from '../../../../../unity/Assets/HexMap/07-roads/Scripts/EdgeVertices.cs?raw';
+import roadShaderSource from '../../../../../unity/Assets/HexMap/07-roads/Shaders/Road.shader?raw';
+import roadMaterialSource from '../../../../../unity/Assets/HexMap/07-roads/Road.mat?raw';
+
+[前回](/unity/hex-map/06-rivers/)は、地形に川を通しました。今回は村と村を結ぶように、セルの間へ道を引きます。平地と段をまたぎ、三方向以上へ分かれる道も、六つの向きを同じ決まりで調べて作ります。
+
+![第7回の完成画面。色と高さを変えた六角形の地形に土色の道が伸び、画面下の操作パネルで道と川の編集を選べます。](../../../../assets/unity/hex-map/07-roads/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Roads」（公式一覧の第7回）をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。地形と道に使うノイズ画像は第4回の原文に由来します。[原文](https://catlikecoding.com/unity/tutorials/hex-map/part-7/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 六方向の道を両側へ記録する
+
+道は、辺の中央を通って隣へ進みます。一セルから伸びる道は0〜6本です。川で使った入口と出口に加え、ここでは各方向に道があるかを六つの `bool` へ記録します。`roads[0]` は北東、`roads[1]` は東、続いて時計回りです。
+
+東へ道を作るときは、自分の東と、東隣の西を両方 `true` にします。削除するときも両方を `false` にします。**道の有無を両側へ記録** すれば、隣から見ても同じ道をたどれます。川と違って進む向きを持たないので、一つの道を往復に使えます。
+
+`HasRoadThroughEdge` は指定した一方向を調べます。`HasRoads` は六方向を順に調べ、一つでも道があれば `true` を返します。面を作るときには「この辺を通るか」と「このセルのどこかを通るか」の両方が必要になります。
+
+追加の窓口 `AddRoad` では、まず隣の存在を確かめます。次に、その辺へ既に道があるか、川が通っているかを調べます。最後に標高の差を求め、差0か1なら道を作ります。差2以上は、第3回で崖にした辺です。
+
+<ConceptDiagram diagram={flow('標高2のAから東隣へ道を引くとき、条件を確かめて二つのセルを同時に変えます。', [
+  [['道を引く辺を選ぶ', 'Aの東隣をBとする']],
+  [['川と標高を確かめる', '川なし、Aは2・Bは3 → 差1']],
+  [['両側に同じ値を書く', 'Aの東=true、Bの西=true']],
+  [['面の作り直しを予約', 'AとBが所属する組を更新']],
+])} />
+
+標高2と3の差は1なので、段に沿う道を引けます。2と4の差は2なので追加しません。先に道を作ってから高さを変えた場合も、六方向を調べ直します。差が2以上になった辺だけ、両側の道を消します。
+
+川を追加したときは、その辺の道を消します。地形の編集で約束が崩れたら、その場で接続も直すためです。`SetRoad` に両側の記録と作り直しをまとめると、追加・削除・高さの変更で同じ処理を使えます。
+
+## なぞった隣へ道を引く
+
+操作欄には、道の「そのまま（Road: Ignore）」「追加（Road: Add）」「削除（Road: Remove）」を用意します。追加は前のセルから隣へなぞったときに働きます。同じセル上の移動や離れたセルへの飛び移りは、接続の追加に使いません。
+
+川の編集で使った `DragEdit` から、同じ方向を道にも渡します。色と高さの適用を外し、川をそのまま、道を追加にすれば、地形の形を保ちながら道を引けます。道を削除にすると、ブラシが触れたセルの道を六方向とも外します。
+
+![小さな盤を広く見た画面。土色の道が分かれ道を作り、一段だけ高いセルへ段に沿ってつながっています。](../../../../assets/unity/hex-map/07-roads/overview.png)
+
+最初はブラシ半径0で一辺ずつ試します。半径を広げた場合は、触れた各セルから同じ方向へ道を引きます。三方向以上へ追加しても、それぞれの `bool` が独立しているので、以前の道を残したまま枝を増やせます。
+
+## 中心から辺へ道幅をつなぐ
+
+道の面は、地形とは別の `HexMesh` に入れます。地形と同じ点を使い、上に土色の模様を重ねます。道のために川底のような溝を掘る処理は要りません。
+
+辺は前回と同じ五点 `V1`〜`V5` です。道に使うのは中央の三点 `V2`・`V3`・`V4` です。東の辺なら、ゆらぎを加える前のXは約6.928、Zは2・0・−2になります。隣への帯は、左半分と右半分の四角形二枚でできます。
+
+<Viz id="hex-road-space" props={{ kind: 'strip' }} caption="東へ伸びる道を、中心、中心と辺の中間、辺、隣への帯の順に作ります。道幅の三点へU=0・1・0を渡します。" />
+
+道幅の真ん中を U=1、左右の端を U=0 とします。今回は流れを表さないのでVは0です。Uは後で「地形がどれだけ透けるか」を決める目印になります。画像の端から端へ読むときとは違い、左右の端が同じ0になる点を確かめます。
+
+セルの中では、中心と辺の両端の中間に二点を置きます。さらに二点の真ん中を加え、そこから辺の三点へ四角形二枚を伸ばします。中心と中間の三点の間は、三角形二枚で埋めます。これで中心から辺までがつながります。
+
+道が通らない方向にも、セル内の道の端が必要です。その扇形には、中心と左右の中間点で三角形一枚を置きます。中心のUは1、ほかの二点は0です。六方向を同じ手順で回すと、行き止まりや分かれ道の周囲も閉じます。
+
+ただし、全方向の中間点を常に半分へ置くと、道のない方向へ丸く膨らみます。そこで `GetRoadInterpolators` は、隣り合う方向に道がある側だけ0.5、なければ0.25を返します。今の辺を道が通る場合は左右とも0.5です。道の続く側を広げ、途切れる側を中心へ寄せます。
+
+隣への斜面も、地形と同じ五つの区間を使います。`TriangulateEdgeTerraces` から各帯へ道の有無を渡し、同じ高さの点で道をつなぎます。地形が段になる所では道も段になり、地形の下へ沈む直線の道を避けられます。
+
+![上下に並ぶ二つの接続。標高2から3への差1では段の上を道がつなぎ、標高2から4への差2では崖への道が途切れています。](../../../../assets/unity/hex-map/07-roads/comparison.png)
+
+## 川の岸へ道を寄せる
+
+川のあるセルでは、道の中心を岸側へ移します。川の始点か終点なら、川がある辺の反対側へ寄せます。移動量は、その方向の地形の辺の中央までの1/3です。まずこの形で、道が水面を覆わずに端を回り込めることを確かめます。
+
+川が一直線にセルを横切る場合は、左右の岸で道のつながりを分けます。今作っている扇形から見て、川が前の方向にあるか、次の方向にあるかを調べます。川から離れる角を選び、道の中心をその角までの半分へ寄せます。
+
+<Viz id="hex-road-space" props={{ kind: 'river' }} caption="一直線の川を挟む二つの岸で、道の中心を別々に移します。角までの0.5倍が道の中心、0.25倍が岸を埋める中心の移動量です。" />
+
+川の脇を埋める三角形には、中心を角までの1/4へ動かした点を使います。同じ岸の二方向を調べて、どちらにも道がなければ、その岸の道の面を作りません。これにより、水際に小さな道の切れ端が浮くのを防ぎます。
+
+鋭く折れる川では、入口の向きの角から離れる方向へ0.2倍移します。使う角は曲がる向きで変えます。緩く曲がる川の内側では、辺の中央へ `InnerToOuter` を掛けた移動量を使います。これは内半径から外半径へ長さをそろえる倍率で、約1.155です。その0.7倍へ道の中心、0.5倍へ岸を埋める中心を移し、狭い岸へ収めます。
+
+緩い曲がりの外側には、連続する三つの扇形が残ります。その真ん中の方向を選び、地形の辺の中央までの0.25倍だけ道の中心を動かします。三方向のどれにも道がなければ面を作りません。川の形ごとに中心を決めた後は、先ほどの道幅と三角形の処理を使えます。
+
+![川と道を近くから見た画面。青い川の左右に土色の道が続き、それぞれの岸で枝分かれしています。](../../../../assets/unity/hex-map/07-roads/detail.png)
+
+## 道の端をノイズで薄くする
+
+地形と道を同じ位置へ描くと、どちらが手前かの計算が揺れ、しま模様やちらつきが出ます。道の描画では深度への小さな補正を使い、地形より手前として比べます。URPでは、地形を描いた後に半透明の道を重ねます。
+
+道の中央ははっきり残し、端だけ透かします。`smoothstep(0.4, 0.7, U)` は、Uが0.4以下なら0、0.7以上なら1を返します。間はなだらかに変わります。例えばU=0.55はちょうど中間なので、透ける割合を決める値は0.5です。
+
+地図のX・Zを0.025倍した場所でノイズ画像を読みます。その赤の値に0.5を足し、Uへ掛けてから `smoothstep` へ渡します。画像の値が0.5なら倍率は1です。値が場所ごとに変わるため、道の端の線が少しずつ入り込みます。
+
+道の色には、ノイズの緑へ0.75を掛け、0.25を足した倍率を掛けます。緑0なら元の色の1/4、緑1なら元の色です。形を曲げるノイズに加え、端の透け方と色の濃さも変えると、土の道のようなむらが出ます。
+
+<ConceptDiagram diagram={flow('Uが0.55、ノイズの赤が0.5、緑が0.6の点で、透け方と道の色の倍率を求めます。', [
+  [['道幅とノイズを読む', 'U=0.55、赤=0.5、緑=0.6']],
+  [['端の判定をずらす', '0.55 × (0.5 + 0.5) = 0.55']],
+  [['透ける割合を求める', 'smoothstep(0.4, 0.7, 0.55) = 0.5']],
+  [['道の色を暗くする', '色の倍率は 0.6 × 0.75 + 0.25 = 0.7']],
+])} />
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1 で **Universal 3D** の新しいプロジェクトを作ります。[第5回の準備](/unity/hex-map/05-larger-maps/#unity-で動かす)と同じ URP 17.6、Input System 1.20、uGUI、TextMeshPro を使います。Active Input Handling は **Input System Package (New)** です。
+2. `unity/Assets/HexMap/07-roads/` を `.meta` と `Resources` ごと `Assets` へ入れます。新しい空のシーンで初めのカメラと光を片付け、この回の `HexMap.prefab` を置き、Transformを初期値へ戻して再生します。
+3. ブラシ半径0、色と高さの適用を外し、川をそのまま、道を追加にします。盤の中央から隣の中心へなぞり、三方向に分かれる道を作ります。カメラを近づけ、辺の中央で道がつながることを見ます。
+4. 道をそのままへ戻し、一つのセルへ標高1を塗ります。道を追加へ戻して標高0の隣と結び、段の上に道が付くことを確かめます。次に標高2へ変え、標高0への道が消えることを確かめます。
+5. 色と高さの適用を外し、川を追加、道をそのままにします。道がある辺へ川を引くと道が消えます。川をそのまま、道を追加へ戻し、川沿いの別の辺へ道を引きます。両岸の道と川が重ならないことを見ます。
+
+選んだセルからキーボードで道を引くときは、Spaceを押したまま矢印で隣へ進みます。ゲームパッドは南ボタン（A・×）を押したまま十字キーで進みます。`T` またはゲームパッドのSelectで、道を「そのまま→追加→削除」と切り替えます。カメラ、色、高さ、川の操作は[前回](/unity/hex-map/06-rivers/#unity-で動かす)を引き継ぎます。
+
+:::note[Unity 6 での変更]
+教える順番と形の計算は、元の連載の第7回です。六方向の道、標高差1までの接続、川による削除、五点の辺の中央三点、段へ沿う帯、川ごとの中心の移動、Uとノイズで薄くする端を引き継ぎます。
+
+描画は更新版 2.0「URP」の移行方針を土台にし、Surface ShaderをURP 17.6用のHLSLへ書き直します。道は `Transparent-10` で地形の後、水面の前へ描きます。`Offset -1, -1` で深度を補正します。第5〜6回と同じ落ち着いたパレットを使います。
+
+入力はUnity 6000.3.1f1の更新版 5.0「New Input System」を土台に、Input System 1.20へ合わせます。uGUIとTextMeshProの操作欄を作り、マウスのドラッグ、キーボード、ゲームパッドから同じ接続の処理を呼びます。セルを一つずつ持つ構成を保ち、回ごとに名前空間と完成版を分けます。[2.0 URP](https://catlikecoding.com/unity/hex-map/2-0-0/)・[5.0 New Input System](https://catlikecoding.com/unity/hex-map/5-0-0/)
+:::
+
+## 完成版コード
+
+`HexCell` の道の配列と `AddRoad` から読みます。次に `HexGridChunk` で道の帯、セル内の扇形、川の脇の中心を追います。最後に `Road.shader` のUとノイズを確かめます。下の表示はこの回の完成版ファイルと同じ内容です。
+
+<details><summary>Scripts/HexMetrics.cs</summary><Code code={metricsSource} lang="csharp" title="Scripts/HexMetrics.cs" /></details>
+<details><summary>Scripts/HexCoordinates.cs</summary><Code code={coordinatesSource} lang="csharp" title="Scripts/HexCoordinates.cs" /></details>
+<details><summary>Scripts/HexCell.cs</summary><Code code={cellSource} lang="csharp" title="Scripts/HexCell.cs" /></details>
+<details><summary>Scripts/HexGrid.cs</summary><Code code={gridSource} lang="csharp" title="Scripts/HexGrid.cs" /></details>
+<details><summary>Scripts/HexGridChunk.cs</summary><Code code={chunkSource} lang="csharp" title="Scripts/HexGridChunk.cs" /></details>
+<details><summary>Scripts/HexMesh.cs</summary><Code code={meshSource} lang="csharp" title="Scripts/HexMesh.cs" /></details>
+<details><summary>Scripts/ListPool.cs</summary><Code code={poolSource} lang="csharp" title="Scripts/ListPool.cs" /></details>
+<details><summary>Scripts/HexMapCamera.cs</summary><Code code={cameraSource} lang="csharp" title="Scripts/HexMapCamera.cs" /></details>
+<details><summary>Scripts/HexMapEditor.cs</summary><Code code={inputSource} lang="csharp" title="Scripts/HexMapEditor.cs" /></details>
+<details><summary>Scripts/HexMapScene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/HexMapScene.cs" /></details>
+<details><summary>Editor/HexCoordinatesDrawer.cs</summary><Code code={drawerSource} lang="csharp" title="Editor/HexCoordinatesDrawer.cs" /></details>
+<details><summary>Shaders/VertexColors.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/VertexColors.shader" /></details>
+<details><summary>Shaders/River.shader</summary><Code code={riverShaderSource} lang="hlsl" title="Shaders/River.shader" /></details>
+<details><summary>HexCells.mat</summary><Code code={materialSource} lang="yaml" title="HexCells.mat" /></details>
+<details><summary>River.mat</summary><Code code={riverMaterialSource} lang="yaml" title="River.mat" /></details>
+<details><summary>HexMap.prefab</summary><Code code={prefabSource} lang="yaml" title="HexMap.prefab" /></details>
+<details><summary>Scripts/HexDirection.cs</summary><Code code={directionSource} lang="csharp" title="Scripts/HexDirection.cs" /></details>
+<details><summary>Scripts/HexEdgeType.cs</summary><Code code={edgeTypeSource} lang="csharp" title="Scripts/HexEdgeType.cs" /></details>
+<details><summary>Scripts/EdgeVertices.cs</summary><Code code={edgeVerticesSource} lang="csharp" title="Scripts/EdgeVertices.cs" /></details>
+<details><summary>Shaders/Road.shader</summary><Code code={roadShaderSource} lang="hlsl" title="Shaders/Road.shader" /></details>
+<details><summary>Road.mat</summary><Code code={roadMaterialSource} lang="yaml" title="Road.mat" /></details>
+
+## 課題
+
+1. 標高2のセルから、標高1・3・4の隣へ道を作れるか答えます。作った後で自分を標高4へ変えた場合も考えます。
+2. 同じ高さの三方向へ道を引き、一方向だけに川を追加します。どの道が残ったか、両側のセルの記録で確かめます。
+3. `Road.shader` の端の範囲を0.4〜0.7から0.2〜0.8へ変え、同じカメラ位置で比べます。地形が透ける帯の広さを説明します。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 標高1と3への差は1なので作れます。4への差は2なので作れません。自分を4へ変えると、1への道が消え、3への道は残ります。
+2. 川を通した辺だけ、道が両側から消えます。ほかの二方向は残ります。六方向の記録を一つずつ持つため、一本の変更をほかへ広げずに済みます。
+3. 変化する範囲がUの0.3幅から0.6幅へ広がります。中央がはっきり残る範囲が狭まり、端は広くなだらかに透けます。形の頂点の数は変わりません。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-hex-map-07-quiz" questions={[
+  { q: 'Aの東へ道を作るとき、東隣のBへ記録する辺は？', choices: ['東', '西', '北東'], answer: 1, explain: 'Bから見てAは西です。Aの東とBの西を同時に変えます。東や北東は別の隣へ向かう辺です。' },
+  { q: '標高2から道を作れる隣は？', choices: ['標高1と3', '標高4だけ', '標高0と4'], answer: 0, explain: '標高の差が0か1なら作れます。4との差も0との差も2なので、どちらも崖として追加を止めます。' },
+  { q: '辺の五点から道に使う点は？', choices: ['端のV1とV5だけ', '五点すべて', '中央のV2・V3・V4'], answer: 2, explain: '中央の三点で道幅を作り、四角形二枚を並べます。端の二点は地形の左右の範囲を含みます。' },
+  { q: 'ノイズを加える前の道のUは？', choices: ['左0・中心1・右0', '左0・中心0.5・右1', 'どの点も1'], answer: 0, explain: '中心の1を濃く残し、両端の0を薄くします。0から1への一方向の並びでは片側しか薄くならず、すべて1では端を区別できません。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 道の有無を六方向へ持ち、隣の反対側と同時に変えました。
+- 標高差と川を調べ、地形の編集後も接続を整えました。
+- 辺の中央三点とセル内の面で、道と分かれ道を作りました。
+- 川から道の中心を離し、ノイズで土の道の端をなじませました。
+</Summary>
+
+[次回](/unity/hex-map/08-water/)は、地形を水へ沈め、湖の水面と泡立つ岸を作ります。

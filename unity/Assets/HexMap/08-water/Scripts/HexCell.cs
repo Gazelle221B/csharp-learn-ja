@@ -1,0 +1,156 @@
+using UnityEngine;
+namespace CSharpLearn.HexMap.Water
+{
+    public sealed class HexCell : MonoBehaviour
+    {
+        public HexCoordinates Coordinates;
+        public HexGridChunk Chunk { get; internal set; }
+        [SerializeField] Color color = Color.white;
+        public Color Color
+        {
+            get => color;
+            set
+            {
+                if (color == value) return;
+                color = value;
+                Refresh();
+            }
+        }
+        public Vector3 Position => transform.localPosition;
+        [SerializeField] int elevation = int.MinValue;
+        public int Elevation
+        {
+            get => elevation;
+            set
+            {
+                if (elevation == value) return;
+                elevation = value;
+                Vector3 position = transform.localPosition;
+                position.y = value * HexMetrics.ElevationStep;
+                HexMetrics.NoiseSource = GetComponentInParent<HexGrid>().NoiseTexture;
+                position.y += (HexMetrics.SampleNoise(position).y * 2f - 1f) * HexMetrics.ElevationPerturbStrength;
+                transform.localPosition = position;
+                ValidateRivers();
+                for (int i = 0; i < roads.Length; i++)
+                    if (roads[i] && GetElevationDifference((HexDirection)i) > 1) SetRoad(i, false);
+                Refresh();
+            }
+        }
+        [SerializeField] bool[] roads = new bool[6];
+        public bool HasRoads => System.Array.Exists(roads, road => road);
+        public bool HasRoadThroughEdge(HexDirection direction) => roads[(int)direction];
+        public int GetElevationDifference(HexDirection direction) =>
+            Mathf.Abs(elevation - GetNeighbor(direction).elevation);
+        public void AddRoad(HexDirection direction)
+        {
+            HexCell neighbor = GetNeighbor(direction);
+            if (neighbor != null && !roads[(int)direction] && !HasRiverThroughEdge(direction) &&
+                GetElevationDifference(direction) <= 1) SetRoad((int)direction, true);
+        }
+        public void RemoveRoads()
+        {
+            for (int i = 0; i < roads.Length; i++)
+                if (roads[i]) SetRoad(i, false);
+        }
+        void SetRoad(int index, bool state)
+        {
+            roads[index] = state;
+            HexCell neighbor = neighbors[index];
+            neighbor.roads[(int)((HexDirection)index).Opposite()] = state;
+            neighbor.Chunk?.Refresh();
+            Chunk?.Refresh();
+        }
+        public HexDirection RiverBeginOrEndDirection => hasIncomingRiver ? incomingRiver : outgoingRiver;
+        [SerializeField] bool hasIncomingRiver, hasOutgoingRiver;
+        [SerializeField] HexDirection incomingRiver, outgoingRiver;
+        public bool HasIncomingRiver => hasIncomingRiver;
+        public bool HasOutgoingRiver => hasOutgoingRiver;
+        public bool HasRiver => hasIncomingRiver || hasOutgoingRiver;
+        public bool HasRiverBeginOrEnd => hasIncomingRiver != hasOutgoingRiver;
+        public HexDirection IncomingRiver => incomingRiver;
+        public HexDirection OutgoingRiver => outgoingRiver;
+        public float StreamBedY => (elevation + HexMetrics.StreamBedElevationOffset) * HexMetrics.ElevationStep;
+        public float RiverSurfaceY => (elevation + HexMetrics.WaterElevationOffset) * HexMetrics.ElevationStep;
+        public bool HasRiverThroughEdge(HexDirection direction) =>
+            hasIncomingRiver && incomingRiver == direction || hasOutgoingRiver && outgoingRiver == direction;
+        public void SetOutgoingRiver(HexDirection direction)
+        {
+            if (hasOutgoingRiver && outgoingRiver == direction) return;
+            HexCell neighbor = GetNeighbor(direction);
+            if (!IsValidRiverDestination(neighbor)) return;
+            RemoveOutgoingRiver();
+            if (hasIncomingRiver && incomingRiver == direction) RemoveIncomingRiver();
+            hasOutgoingRiver = true;
+            outgoingRiver = direction;
+            Chunk?.Refresh();
+            neighbor.RemoveIncomingRiver();
+            neighbor.hasIncomingRiver = true;
+            neighbor.incomingRiver = direction.Opposite();
+            neighbor.Chunk?.Refresh();
+            SetRoad((int)direction, false);
+        }
+        public void RemoveOutgoingRiver()
+        {
+            if (!hasOutgoingRiver) return;
+            hasOutgoingRiver = false;
+            Chunk?.Refresh();
+            HexCell neighbor = GetNeighbor(outgoingRiver);
+            neighbor.hasIncomingRiver = false;
+            neighbor.Chunk?.Refresh();
+        }
+        public void RemoveIncomingRiver()
+        {
+            if (!hasIncomingRiver) return;
+            hasIncomingRiver = false;
+            Chunk?.Refresh();
+            HexCell neighbor = GetNeighbor(incomingRiver);
+            neighbor.hasOutgoingRiver = false;
+            neighbor.Chunk?.Refresh();
+        }
+        public void RemoveRiver()
+        {
+            RemoveOutgoingRiver();
+            RemoveIncomingRiver();
+        }
+        void Refresh()
+        {
+            if (Chunk == null) return;
+            Chunk.Refresh();
+            foreach (HexCell neighbor in neighbors)
+                if (neighbor != null && neighbor.Chunk != null && neighbor.Chunk != Chunk) neighbor.Chunk.Refresh();
+        }
+        public HexEdgeType GetEdgeType(HexDirection direction) => GetEdgeType(GetNeighbor(direction));
+        public HexEdgeType GetEdgeType(HexCell other) => HexMetrics.GetEdgeType(elevation, other.elevation);
+        [SerializeField] HexCell[] neighbors = new HexCell[6];
+        public HexCell GetNeighbor(HexDirection direction) => neighbors[(int)direction];
+        public void SetNeighbor(HexDirection direction, HexCell cell)
+        {
+            neighbors[(int)direction] = cell;
+            cell.neighbors[(int)direction.Opposite()] = this;
+        }
+
+        [SerializeField] int waterLevel;
+        public int WaterLevel
+        {
+            get => waterLevel;
+            set
+            {
+                if (waterLevel == value) return;
+                waterLevel = value;
+                ValidateRivers();
+                Refresh();
+            }
+        }
+        public bool IsUnderwater => waterLevel > elevation;
+        public float WaterSurfaceY => (waterLevel + HexMetrics.WaterElevationOffset) * HexMetrics.ElevationStep;
+
+        bool IsValidRiverDestination(HexCell neighbor) =>
+            neighbor != null && (elevation >= neighbor.elevation || waterLevel == neighbor.elevation);
+
+        void ValidateRivers()
+        {
+            if (hasOutgoingRiver && !IsValidRiverDestination(GetNeighbor(outgoingRiver))) RemoveOutgoingRiver();
+            if (hasIncomingRiver && !GetNeighbor(incomingRiver).IsValidRiverDestination(this)) RemoveIncomingRiver();
+        }
+    }
+}

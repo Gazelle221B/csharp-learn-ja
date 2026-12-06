@@ -1,9 +1,9 @@
 ---
 title: Hex Map シリーズ（概要）
-description: 六角形を並べて色を塗り、高さの差で段や崖を作ります。地図を広げて川を流すところまで、元の連載の第1〜6回を Unity 6 と URP で学びます。
+description: 六角形を並べて色を塗り、高さの差で段や崖を作ります。地図を広げ、道と湖を作るところまで、元の連載の第1〜8回を Unity 6 と URP で学びます。
 tldr:
-  - '🎯 六角形の広い地図に丘と川を作れる!'
-  - '💡 地形を組へ分け、川の入口と出口を結ぶ'
+  - '🎯 六角形の地図に川と道と湖を作れる!'
+  - '💡 セルと隣を結び、地形へ水面を重ねる'
   - '⚠️ 新しい URP プロジェクトで試す'
 sidebar:
   order: 10
@@ -24,7 +24,7 @@ references:
 import { PathLessonMap, Viz } from '../../../../components';
 
 :::note[出典とライセンス]
-Jasper Flick の「Hex Map」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。公式一覧にある元の連載の第1〜6回を掲載順に学びます。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。[Catlike Coding の公式一覧](https://catlikecoding.com/unity/tutorials/hex-map/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+Jasper Flick の「Hex Map」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。公式一覧にある元の連載の第1〜8回を掲載順に学びます。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。[Catlike Coding の公式一覧](https://catlikecoding.com/unity/tutorials/hex-map/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
 :::
 
 盤を正方形で作ると、辺を渡る一歩と、角を斜めに渡る一歩の長さが違います。六角形なら、辺でつながる六つのマスへ同じ距離で移れます。このシリーズでは、六角形のマスを **セル** と呼びます。
@@ -67,6 +67,20 @@ Jasper Flick の「Hex Map」をもとに、日本語の説明と図解を作り
 
 ![第6回の完成画面。岸に囲まれた青い水面がセルを横切り、曲がりながら地形の間を流れます。](../../../../assets/unity/hex-map/06-rivers/gameplay.png)
 
+## 道をつなぎ、湖と岸を作る
+
+第7回では、六つの辺へ道の有無を持たせます。川や崖を避け、平地と段に沿って道を伸ばします。三方向以上へ分かれる道も同じ決まりで作り、川のあるセルでは道の中心を岸へ寄せます。
+
+<Viz id="hex-road-space" props={{ kind: 'strip' }} caption="道幅の中央三点を使い、セルの中から隣への帯までつなぎます。端と中心のUを、道を薄くする目印として使います。" />
+
+![第7回の完成画面。六角形の地形を土色の道が結び、平地と段の上へ分かれ道が伸びます。](../../../../assets/unity/hex-map/07-roads/gameplay.png)
+
+第8回では、地面の標高とは別に水位を持たせ、湖を作ります。水のセル同士をつなぎ、陸との境目へ泡の出る帯を置きます。川は河口へ広がり、高い所から落ちる滝は湖面で切りそろえます。
+
+<Viz id="hex-water-space" props={{ kind: 'shore' }} caption="水面と陸の間へ四枚の帯を渡し、水側0・岸側1の値から泡を描く場所を決めます。" />
+
+![第8回の完成画面。陸地の間に青い湖が広がり、白い泡が岸の線に沿っています。](../../../../assets/unity/hex-map/08-water/gameplay.png)
+
 ## 学ぶ順番
 
 | 回 | 原文 | 作るもの |
@@ -77,6 +91,8 @@ Jasper Flick の「Hex Map」をもとに、日本語の説明と図解を作り
 | [04 規則的な形をゆがめる](/unity/hex-map/04-irregularity/) | Irregularity | 平らなセルと段を保ちながら、輪郭を曲げた地形。 |
 | [05 広い地図を区切る](/unity/hex-map/05-larger-maps/) | Larger Maps | 組ごとに作り直し、見回してまとめて塗れる大きな地図。 |
 | [06 川を流す](/unity/hex-map/06-rivers/) | Rivers | セルの入口と出口を結び、岸の間へ水面を重ねた川。 |
+| [07 道をつなぐ](/unity/hex-map/07-roads/) | Roads | 川を避け、平地と段を通って分かれる土の道。 |
+| [08 水面と岸を作る](/unity/hex-map/08-water/) | Water | 湖面と泡立つ岸、川が広がる河口と湖へ落ちる滝。 |
 
 <details>
 <summary>完成画面から回を探す</summary>
@@ -89,12 +105,12 @@ Jasper Flick の「Hex Map」をもとに、日本語の説明と図解を作り
 
 [C# の学習パス](/get-started/)と、[Unity の先行10シリーズ](/unity/)を読んだ人向けです。[Procedural Meshes](/unity/procedural-meshes/)で作った三角形のメッシュと、[Movement](/unity/movement/)で使った入力や当たり判定を再利用します。
 
-Unity 6000.6.10f1 で新しい **Universal 3D** プロジェクトを作ります。URP 17.6 と Input System 1.20 を使います。各回の完成フォルダーは独立しています。第6回だけ動かす場合は、その回のフォルダーを選べます。共通設定は第1回、高さの選び方は第3回、大きな地図の操作は第5回で確認します。
+Unity 6000.6.10f1 で新しい **Universal 3D** プロジェクトを作ります。URP 17.6 と Input System 1.20 を使います。各回の完成フォルダーは独立しています。第8回だけ動かす場合は、その回のフォルダーを選べます。共通設定は第1回、高さの選び方は第3回、大きな地図の操作は第5回で確認します。
 
 :::note[Unity 6 での変更]
-座標と面の組み立ては、元の連載の第1〜6回の順で学びます。動かし方は Unity 6 を使う更新版 5.0 の Input System を土台とし、更新版 2.0 の URP 移行を参照しました。URP の HLSL で頂点の色に平行光と周囲の光を掛けて描き、水面には半透明の専用シェーダーを使います。色と高さと川を選ぶ欄には uGUI、座標の札には TextMeshPro を使います。
+座標と面の組み立ては、元の連載の第1〜8回の順で学びます。動かし方は Unity 6 を使う更新版 5.0 の Input System を土台とし、更新版 2.0 の URP 移行を参照しました。URP の HLSL で頂点の色に平行光と周囲の光を掛けて描き、水面には半透明の専用シェーダーを使います。色と高さ、川と道、水位を選ぶ欄には uGUI、座標の札には TextMeshPro を使います。
 
-更新版 3.0 は Unity 2022.3 と URP 14.0.9 を使い、セルをまとめて管理します。更新版 5.8 は川を作る計算を Mathematics と Burst のジョブへ移しています。ここでは、セル一つずつの高さと三角形を追えるように、セルの GameObject を使い、5×5の組へ振り分けます。川の条件と形も元の第6回の順に組み立てます。[2.0 URP](https://catlikecoding.com/unity/hex-map/2-0-0/)・[3.0 No More Cell Game Objects](https://catlikecoding.com/unity/hex-map/3-0-0/)・[5.0 New Input System](https://catlikecoding.com/unity/hex-map/5-0-0/)・[5.8 Create Rivers Burst Job](https://catlikecoding.com/unity/hex-map/5-8/)
+更新版 3.0 は Unity 2022.3 と URP 14.0.9 を使い、セルをまとめて管理します。更新版 5.8 は川を作る計算を Mathematics と Burst のジョブへ移しています。ここでは、セル一つずつの高さと三角形を追えるように、セルの GameObject を使い、5×5の組へ振り分けます。川・道・湖の条件と形も、元の第6〜8回の順に組み立てます。[2.0 URP](https://catlikecoding.com/unity/hex-map/2-0-0/)・[3.0 No More Cell Game Objects](https://catlikecoding.com/unity/hex-map/3-0-0/)・[5.0 New Input System](https://catlikecoding.com/unity/hex-map/5-0-0/)・[5.8 Create Rivers Burst Job](https://catlikecoding.com/unity/hex-map/5-8/)
 :::
 
 [第1回](/unity/hex-map/01-creating-a-hexagonal-grid/)で、まず六角形を一枚作ります。

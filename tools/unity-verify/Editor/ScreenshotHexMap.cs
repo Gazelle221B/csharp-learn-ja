@@ -10,7 +10,7 @@ using F = CSharpLearn.HexMap.Rivers;
 
 namespace UnityVerify
 {
-    internal static class ScreenshotHexMap
+    internal static partial class ScreenshotHexMap
     {
         internal static IEnumerable<Screenshot> Plan()
         {
@@ -89,6 +89,7 @@ namespace UnityVerify
             yield return Shot("06-rivers", "overview", () => RiverSample("overview"));
             yield return Shot("06-rivers", "detail", () => RiverSample("detail"));
             yield return Shot("06-rivers", "comparison", () => RiverSample("comparison"));
+            foreach (var shot in PlanRoadsAndWater()) yield return shot;
         }
 
         private static void TerracedSample(int width, int height, int[] elevations, bool controls = false, bool labels = false)

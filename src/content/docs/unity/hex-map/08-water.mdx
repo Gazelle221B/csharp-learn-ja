@@ -1,0 +1,229 @@
+---
+title: 水面と岸を作る
+description: セルごとの水位で湖を作り、水面と岸をつなぎます。岸へ寄せた泡と広がる河口の流れを描き、滝を湖の高さで切りそろえます。
+tldr:
+  - '🎯 湖と泡立つ岸、河口と滝を作れる!'
+  - '💡 地面の標高と水位を別々に持つ'
+  - '⚠️ つながる水のセルは同じ水位にする'
+sidebar:
+  order: 18
+module:
+  minutes: 150
+  level: 中級
+  objectives:
+    - 標高と水位から水没と水面の高さを求められる
+    - 水のセル同士と岸の面を組み立てられる
+    - 岸からの距離に合わせて泡と波を混ぜられる
+    - 川を河口へつなぎ、滝を水面で切りそろえられる
+  prerequisites:
+    - 道をつなぐ
+references:
+  - title: 'Catlike Coding（原文） Water'
+    url: https://catlikecoding.com/unity/tutorials/hex-map/part-8/
+  - title: 'Catlike Coding Hex Map 2.0 URP'
+    url: https://catlikecoding.com/unity/hex-map/2-0-0/
+  - title: 'Catlike Coding Hex Map 5.0 New Input System'
+    url: https://catlikecoding.com/unity/hex-map/5-0-0/
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import metricsSource from '../../../../../unity/Assets/HexMap/08-water/Scripts/HexMetrics.cs?raw';
+import coordinatesSource from '../../../../../unity/Assets/HexMap/08-water/Scripts/HexCoordinates.cs?raw';
+import cellSource from '../../../../../unity/Assets/HexMap/08-water/Scripts/HexCell.cs?raw';
+import gridSource from '../../../../../unity/Assets/HexMap/08-water/Scripts/HexGrid.cs?raw';
+import chunkSource from '../../../../../unity/Assets/HexMap/08-water/Scripts/HexGridChunk.cs?raw';
+import meshSource from '../../../../../unity/Assets/HexMap/08-water/Scripts/HexMesh.cs?raw';
+import poolSource from '../../../../../unity/Assets/HexMap/08-water/Scripts/ListPool.cs?raw';
+import inputSource from '../../../../../unity/Assets/HexMap/08-water/Scripts/HexMapEditor.cs?raw';
+import cameraSource from '../../../../../unity/Assets/HexMap/08-water/Scripts/HexMapCamera.cs?raw';
+import sceneSource from '../../../../../unity/Assets/HexMap/08-water/Scripts/HexMapScene.cs?raw';
+import drawerSource from '../../../../../unity/Assets/HexMap/08-water/Editor/HexCoordinatesDrawer.cs?raw';
+import shaderSource from '../../../../../unity/Assets/HexMap/08-water/Shaders/VertexColors.shader?raw';
+import riverShaderSource from '../../../../../unity/Assets/HexMap/08-water/Shaders/River.shader?raw';
+import materialSource from '../../../../../unity/Assets/HexMap/08-water/HexCells.mat?raw';
+import riverMaterialSource from '../../../../../unity/Assets/HexMap/08-water/River.mat?raw';
+import prefabSource from '../../../../../unity/Assets/HexMap/08-water/HexMap.prefab?raw';
+import directionSource from '../../../../../unity/Assets/HexMap/08-water/Scripts/HexDirection.cs?raw';
+import edgeTypeSource from '../../../../../unity/Assets/HexMap/08-water/Scripts/HexEdgeType.cs?raw';
+import edgeVerticesSource from '../../../../../unity/Assets/HexMap/08-water/Scripts/EdgeVertices.cs?raw';
+import roadShaderSource from '../../../../../unity/Assets/HexMap/08-water/Shaders/Road.shader?raw';
+import roadMaterialSource from '../../../../../unity/Assets/HexMap/08-water/Road.mat?raw';
+import waterSource from '../../../../../unity/Assets/HexMap/08-water/Shaders/Water.hlsl?raw';
+import waterShaderSource from '../../../../../unity/Assets/HexMap/08-water/Shaders/Water.shader?raw';
+import shoreShaderSource from '../../../../../unity/Assets/HexMap/08-water/Shaders/WaterShore.shader?raw';
+import estuaryShaderSource from '../../../../../unity/Assets/HexMap/08-water/Shaders/Estuary.shader?raw';
+import waterMaterialSource from '../../../../../unity/Assets/HexMap/08-water/Water.mat?raw';
+import shoreMaterialSource from '../../../../../unity/Assets/HexMap/08-water/WaterShore.mat?raw';
+import estuaryMaterialSource from '../../../../../unity/Assets/HexMap/08-water/Estuary.mat?raw';
+
+[前回](/unity/hex-map/07-roads/)は、川を避けながら道をつなぎました。今回は地形の低い所へ水面を張り、湖を作ります。水だけの場所、岸、川の出入り口を順に作り、最後に一つの水辺としてつなぎます。
+
+![第8回の完成画面。段のある陸地の間に青い湖が広がり、岸に白い泡が見えます。画面下の操作欄で水位を選べます。](../../../../assets/unity/hex-map/08-water/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Water」（公式一覧の第8回）をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。地形と水に使うノイズ画像は第4回の原文に由来します。[原文](https://catlikecoding.com/unity/tutorials/hex-map/part-8/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 標高と水位を別々に持つ
+
+セルには地面の標高 `Elevation` があります。ここへ、水の高さの番号である **水位** `WaterLevel` を足します。例えば標高1、水位2なら地面が水へ沈みます。`IsUnderwater` は `WaterLevel > Elevation` を返します。同じ番号なら沈んでいない扱いです。
+
+水面のY座標を返す `WaterSurfaceY` は、川と同じく番号から0.5を引き、一段の高さ3を掛けます。水位2なら `(2 − 0.5) × 3` で4.5です。標高2の地面の基本高さ6より1.5低いため、標高と水位が同じセルは水面の上へ出ます。
+
+<ConceptDiagram diagram={flow('標高1、水位2のセルで、水没の判定と面の高さを順に求めます。', [
+  [['地面と水の番号を持つ', 'Elevation=1、WaterLevel=2']],
+  [['水没しているか調べる', '2 > 1 → IsUnderwater=true']],
+  [['番号を高さへ直す', '(2 − 0.5) × 3 = 4.5']],
+  [['水面を作る', '中心と周囲の点のYを4.5へそろえる']],
+])} />
+
+地表には第4回の高さのゆらぎがあります。水面にはそれを足さず、同じ水位なら同じ高さへそろえます。水の下の地形や道は残ります。水位を下げれば、再びその地面が見えます。
+
+編集欄に、水位のスライダーと適用するかの切り替えを足します。水だけ変えるときは、色と高さの適用を外します。`WaterLevel` を変えたら、自分と隣の組へ面の作り直しを予約します。隣にできる岸の形も変わるためです。
+
+## 水のセル同士をつなぐ
+
+水面にも専用の `HexMesh` を使います。まず、水没したセルの中心から、六方向へ三角形を一枚ずつ置きます。水面用の六角形は、外半径10の角を0.6倍した形です。地形に使う0.8倍より小さくし、その周囲に岸の帯を広く取ります。
+
+東の辺はXが約5.196、Zが3と−3です。隣の水面へ渡す幅は、二つの角の合計へ0.4を掛けます。東ならX方向へ約6.928です。東隣の手前の辺は、約5.196に6.928を足した約12.124になります。
+
+<Viz id="hex-water-space" props={{ kind: 'surface' }} caption="水位2の面をY=4.5へ置き、半径0.6倍の六角形と、隣へ渡す帯を順に作ります。東の水面の辺はX約5.196、隣側は約12.124です。" />
+
+隣も水没していれば、両端を対応させて四角形一枚でつなぎます。三つの水のセルが集まる角には、三角形一枚を足します。地形と同じ方向の分担を使い、辺は北東・東・南東、角は北東・東から作ります。
+
+この作り方は、つながる水のセルの水位が同じことを前提にします。隣のセルへ水位を自動で広げる処理は、元の第8回でも読者の編集に委ねています。一つの湖は同じ水位で塗り、離れた湖だけ別の水位にします。水位の違うセルをつなぐと、境目の水面が不自然になることを覚えておきます。
+
+![段のある陸地に囲まれた湖を広く見た画面。複数の水のセルが一枚の水面につながり、陸地との境目には白い泡が並びます。](../../../../assets/unity/hex-map/08-water/overview.png)
+
+## 岸に近いほど泡を増やす
+
+隣が水没していない場合は、水面と陸の間に **岸の水の帯** を作ります。水側の辺を五点へ分け、陸のセルの向かい側の辺も五点へ分けます。陸側の五点もYだけ水面の高さへそろえ、対応する点の間へ四角形を四枚並べます。水の中心から水側の五点へも、三角形を四枚張ります。岸と沖が同じ五点を使うので、ゆらぎを足した後も合います。
+
+地形の辺は0.8倍、水の辺は0.6倍です。この差で、崖へ向かう岸でも泡を置く幅が残ります。三つのセルが集まる角には三角形を足します。三番目が水なら水用の角、陸なら地形用の角を使い、三者の間の穴を閉じます。
+
+<Viz id="hex-water-space" props={{ kind: 'shore' }} caption="水側の五点から陸側の五点へ四枚の帯を渡します。水側のV=0から岸側のV=1へ進み、三番目のセルに合わせて角も埋めます。" />
+
+岸には専用のメッシュ `WaterShore` を使います。泡の強さを渡すため、水側をV=0、陸側をV=1にします。Uは0です。三角形の角でも、頂点が水にあるか陸にあるかでVを0か1にします。途中の点には、三角形の中で混ざった値が届きます。
+
+まずVをそのまま白さへ使うと、岸へ近いほど白くなります。次に `sin` の二乗で白い帯を並べます。二乗すれば、波の値が負になった区間も白さに使えます。岸の値は `sqrt` で変え、例えば0.25を0.5にして、岸に近い泡の範囲を広げます。最後に0.9倍して、広く見える泡が強くなりすぎるのを抑えます。完成値では0.25から0.45になります。
+
+ノイズは地図のX・Zから読み、岸の値が小さいほど模様を大きくずらします。岸に近いほどずれを弱めるので、泡が岸の線へ沿います。時間を引く波と、時間に2を足して逆へ進める波を作り、後者は0.7倍へ弱めます。二つの大きいほうへ岸の値を掛けると、寄せて返す泡になります。
+
+湖の沖には、二組のノイズを別方向へ動かす波を描きます。XとZと時刻から作る `sin` の二乗で、読む成分の混ぜ方も変えます。原文の `Waves` と `Foam` の計算を、共通の `Water.hlsl` に置きます。同じ波を沖と岸の両方で使い、岸に近づくほど波を弱め、泡と大きいほうを選びます。
+
+## 川を湖へ注ぎ、滝を水面で切る
+
+水没したセルの上へは、川の水面を重ねません。水位2の湖の中にある標高1の川なら、川の水面1.5は湖面4.5より下です。地形の川底と接続の情報は残し、見える水面を湖へ任せます。
+
+川と湖が出会う所を **河口** と呼びます。湖側から見て、隣の陸へ川が通る辺に作ります。岸の左右へ三角形を一枚ずつ置き、その間を四角形二枚と中央の三角形一枚で埋めます。川幅が湖側へ広がる形です。
+
+![川が湖へ注ぐ所の近景。左の陸から来る細い川が右の湖へ開き、河口の左右には岸の泡が見えます。](../../../../assets/unity/hex-map/08-water/detail.png)
+
+河口は、岸からの距離と川の流れを同時に描く場所です。そこで、頂点へ **二組のUV** を渡します。一組目は従来の `mesh.uv`、二組目は `mesh.uv2` です。同じ点に、用途の違う二枚の住所札を付けると考えます。
+
+一組目のVは、岸の泡の計算に使います。一組目のUは、岸の見た目と川の見た目を混ぜる割合です。二組目は川の模様を読む場所です。シェーダーでは `TEXCOORD0` と `TEXCOORD1` で別々に受け取り、流れのUVと岸のVを取り違えないようにします。
+
+湖へ入る流れの中央は、川の辺でV=0.8、湖側で1.1へ進みます。左右の外側はUを1.5と−0.5へ広げ、湖側の端は0.7と0.3へ寄せます。外側のVは1、湖側の端は1.15です。0〜1を越える値も使い、流れが開きながら曲がる見た目を作ります。
+
+湖から流れ出す川では、二組目のUを左右反転します。Vも0.8から0、1から−0.2、1.1から−0.3、1.15から−0.35へ変えます。画像をRepeatで読むため、負のVも使えます。水が湖へ入るか出るかに合わせ、同じ模様の動く向きをそろえます。
+
+流れ出す条件も直します。川の行き先は、これまでどおり自分以下の標高か、**自分の水位と同じ標高** の隣です。標高1、水位2の湖から標高2の陸へは出られます。標高3へは出られません。高さや水位を変えるたび `ValidateRivers` で条件を調べ、崩れた入口と出口を対で消します。
+
+高い陸の川が湖へ落ちる場合は、滝を作ります。上端を高い側の川面、下端を低い側の川面へ合わせてから、下端を湖面まで引き上げます。Yだけ動かすと崖から離れるため、元の斜めの線に沿って位置を進めます。
+
+<Viz id="hex-water-space" props={{ kind: 'waterfall' }} caption="標高4の川面10.5、標高1の川面1.5、湖面4.5を使います。下端から上端へ1/3進めた点で滝を切り、崖へ沿う傾きを保ちます。" />
+
+進める割合は `(湖面 − 下端) ÷ (上端 − 下端)` です。今回の数なら `(4.5 − 1.5) ÷ (10.5 − 1.5)` で1/3です。下端のX・Y・Zを上端へ1/3ずつ進めると、滝の傾きを保ってY=4.5へ届きます。
+
+位置のゆらぎは、この移動より先に加えます。移動後の新しい場所でノイズを読み直すと、元の崖と別のずれになります。四点を動かしてから切り、`AddQuadUnperturbed` でそのまま面へ渡します。既に動かした点を二度動かさないためです。
+
+![高い緑の陸地から青い湖へ落ちる滝の近景。細い川の水面が崖に沿って下り、湖の水面の高さで終わっています。](../../../../assets/unity/hex-map/08-water/comparison.png)
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1 の新しい **Universal 3D** プロジェクトを使います。[第5回の準備](/unity/hex-map/05-larger-maps/#unity-で動かす)と同じ URP 17.6、Input System 1.20、uGUI、TextMeshPro を用意します。Active Input Handling は **Input System Package (New)** です。
+2. `unity/Assets/HexMap/08-water/` を `.meta` と `Resources` ごと `Assets` へ入れます。この回の水、岸、河口のシェーダーと材質も含めます。新しい空のシーンへ、この回の `HexMap.prefab` を置き、Transformを初期値へ戻して再生します。初めのカメラと光は片付けます。
+3. 川と道をそのまま、色と高さの適用を外します。水位の適用を有効にし、水位2、ブラシ半径1で低い地面を塗ります。同じ湖を同じ水位で塗り、水面がつながることを確かめます。
+4. 水位の適用を外し、隣の陸を標高2へ変えます。川を追加へ切り替え、陸から湖へなぞります。河口の左右の泡と、広がる流水を見ます。逆に湖から標高2の陸へ川を引き、出ていく流れも確かめます。
+5. 湖に隣り合う陸を標高4へ変え、そこから水位2の湖へ川を引きます。カメラを近づけ、滝が湖面で終わることを見ます。水位を3へ変える場合は湖全体へ同じ値を塗り、滝の下端の高さの変化を比べます。
+
+水位はPageUp・PageDown、適用は `V` で切り替えられます。ゲームパッドは右スティック押し込みで水位を順に変えます。右スティックを押し込みながら北ボタン（Y・△）を押すと、水位の適用を切り替えます。セルを選ぶ操作と川・道の追加は[前回](/unity/hex-map/07-roads/#unity-で動かす)を使います。水だけ変えた後は、水位の適用を外してから別の編集へ移ります。
+
+:::note[Unity 6 での変更]
+学ぶ順番と計算は元の第8回です。水位と標高の比較、0.6倍の水面、岸の五点とV、波と泡、二組のUVを持つ河口、流れ出す条件、ゆらぎを加えてから切る滝を引き継ぎます。隣り合う水のセルを同じ水位で塗る前提も原文と同じです。
+
+描画は更新版2.0「URP」を土台に、URP 17.6用のHLSLへ書き直します。沖・岸・河口・川は専用の半透明材質を使い、川を最後へ描きます。波・泡・流水の共通処理は `Water.hlsl` にまとめます。岸の強さはメッシュのUVから求めるので、この回に深度テクスチャの設定は要りません。
+
+入力はUnity 6000.3.1f1の更新版5.0「New Input System」を土台に、Input System 1.20、uGUI、TextMeshProへ合わせます。水位の適用と値を別々に選べる欄を作り、マウス・キーボード・ゲームパッドで編集できます。地形・道路の計算をこの回のフォルダーへ引き継ぎます。[2.0 URP](https://catlikecoding.com/unity/hex-map/2-0-0/)・[5.0 New Input System](https://catlikecoding.com/unity/hex-map/5-0-0/)
+:::
+
+## 完成版コード
+
+`HexCell` の `WaterLevel` と `ValidateRivers` から読みます。`HexGridChunk` では水面、岸、河口、滝の順に追います。シェーダーの `Water.hlsl` と二組のUVを照らすと、形から水の模様までつながります。下の表示はこの回の完成版ファイルと同じ内容です。
+
+<details><summary>Scripts/HexMetrics.cs</summary><Code code={metricsSource} lang="csharp" title="Scripts/HexMetrics.cs" /></details>
+<details><summary>Scripts/HexCoordinates.cs</summary><Code code={coordinatesSource} lang="csharp" title="Scripts/HexCoordinates.cs" /></details>
+<details><summary>Scripts/HexCell.cs</summary><Code code={cellSource} lang="csharp" title="Scripts/HexCell.cs" /></details>
+<details><summary>Scripts/HexGrid.cs</summary><Code code={gridSource} lang="csharp" title="Scripts/HexGrid.cs" /></details>
+<details><summary>Scripts/HexGridChunk.cs</summary><Code code={chunkSource} lang="csharp" title="Scripts/HexGridChunk.cs" /></details>
+<details><summary>Scripts/HexMesh.cs</summary><Code code={meshSource} lang="csharp" title="Scripts/HexMesh.cs" /></details>
+<details><summary>Scripts/ListPool.cs</summary><Code code={poolSource} lang="csharp" title="Scripts/ListPool.cs" /></details>
+<details><summary>Scripts/HexMapCamera.cs</summary><Code code={cameraSource} lang="csharp" title="Scripts/HexMapCamera.cs" /></details>
+<details><summary>Scripts/HexMapEditor.cs</summary><Code code={inputSource} lang="csharp" title="Scripts/HexMapEditor.cs" /></details>
+<details><summary>Scripts/HexMapScene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/HexMapScene.cs" /></details>
+<details><summary>Editor/HexCoordinatesDrawer.cs</summary><Code code={drawerSource} lang="csharp" title="Editor/HexCoordinatesDrawer.cs" /></details>
+<details><summary>Shaders/VertexColors.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/VertexColors.shader" /></details>
+<details><summary>Shaders/River.shader</summary><Code code={riverShaderSource} lang="hlsl" title="Shaders/River.shader" /></details>
+<details><summary>HexCells.mat</summary><Code code={materialSource} lang="yaml" title="HexCells.mat" /></details>
+<details><summary>River.mat</summary><Code code={riverMaterialSource} lang="yaml" title="River.mat" /></details>
+<details><summary>HexMap.prefab</summary><Code code={prefabSource} lang="yaml" title="HexMap.prefab" /></details>
+<details><summary>Scripts/HexDirection.cs</summary><Code code={directionSource} lang="csharp" title="Scripts/HexDirection.cs" /></details>
+<details><summary>Scripts/HexEdgeType.cs</summary><Code code={edgeTypeSource} lang="csharp" title="Scripts/HexEdgeType.cs" /></details>
+<details><summary>Scripts/EdgeVertices.cs</summary><Code code={edgeVerticesSource} lang="csharp" title="Scripts/EdgeVertices.cs" /></details>
+<details><summary>Shaders/Road.shader</summary><Code code={roadShaderSource} lang="hlsl" title="Shaders/Road.shader" /></details>
+<details><summary>Road.mat</summary><Code code={roadMaterialSource} lang="yaml" title="Road.mat" /></details>
+<details><summary>Shaders/Water.hlsl</summary><Code code={waterSource} lang="hlsl" title="Shaders/Water.hlsl" /></details>
+<details><summary>Shaders/Water.shader</summary><Code code={waterShaderSource} lang="hlsl" title="Shaders/Water.shader" /></details>
+<details><summary>Shaders/WaterShore.shader</summary><Code code={shoreShaderSource} lang="hlsl" title="Shaders/WaterShore.shader" /></details>
+<details><summary>Shaders/Estuary.shader</summary><Code code={estuaryShaderSource} lang="hlsl" title="Shaders/Estuary.shader" /></details>
+<details><summary>Water.mat</summary><Code code={waterMaterialSource} lang="yaml" title="Water.mat" /></details>
+<details><summary>WaterShore.mat</summary><Code code={shoreMaterialSource} lang="yaml" title="WaterShore.mat" /></details>
+<details><summary>Estuary.mat</summary><Code code={estuaryMaterialSource} lang="yaml" title="Estuary.mat" /></details>
+
+## 課題
+
+1. 標高2、水位2のセルは水没するか答えます。水位を3へ変えたときの水面のY座標も求めます。
+2. 標高1、水位2の湖から標高2の陸へ流れ出す川を作ります。湖の水位を1へ下げた後、入口と出口がどうなるか確かめます。
+3. 上端10.5、下端1.5の滝を湖面7.5で切るとき、下端から進める割合を求めます。位置のゆらぎを先に加える理由も説明します。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 同じ番号では `WaterLevel > Elevation` が `false` なので水没しません。水位3なら水面は `(3 − 0.5) × 3` の7.5です。
+2. 湖の地面が標高1なら、標高2の陸への接続が消えます。水位と相手の標高が等しい例外が成立せず、地面からも上りになるためです。隣の入口も同時に消えます。
+3. `(7.5 − 1.5) ÷ (10.5 − 1.5)` の2/3です。ゆらぎを先に加えてから元の線に沿って切ると、地形と同じずれを保てます。切った点から読み直すと、別のずれが入り隙間の原因になります。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-hex-map-08-quiz" questions={[
+  { q: '標高1、水位2、一段の高さ3なら、水面のYは？', choices: ['6', '3', '4.5'], answer: 2, explain: '(2−0.5)×3で4.5です。6はずれを引く前の水位の高さ、3は地面の基本高さです。' },
+  { q: '岸の水側と陸側へ渡すVは？', choices: ['水側0、陸側1', '水側1、陸側0', '両方0'], answer: 0, explain: 'Vが岸に近いほど大きくなるように渡します。逆にすると泡が沖へ寄り、両方0では岸を区別できません。' },
+  { q: '河口で二組目のUVが必要な理由は？', choices: ['頂点を二倍に増やすため', '岸の値とは別に流水の読む場所を持つため', '当たり判定を作るため'], answer: 1, explain: '一組目で泡と混ぜ方、二組目で流れを扱います。UVを足しても頂点は増えず、当たり判定にも使いません。' },
+  { q: '滝の下端を湖面で切る順は？', choices: ['Yだけ上げてからゆらす', '切った点を二度ゆらす', '四点をゆらしてから斜めの線に沿って切る'], answer: 2, explain: '元の崖と同じずれを保ち、線の傾きを変えずに短くします。Yだけ上げると崖から離れ、二度ゆらすと地形との位置が合いません。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 標高と水位を別々に持ち、水没と水面の高さを求めました。
+- 水のセルをつなぎ、五点の辺から岸の帯を作りました。
+- 岸のVを使って泡を増やし、沖と同じ波へ混ぜました。
+- 河口の二組のUVで出入りの流れを描き、滝を湖面で切りました。
+</Summary>
+
+[シリーズの概要](/unity/hex-map/)で、第1回から第8回までの完成画面と読む順番を確認できます。
