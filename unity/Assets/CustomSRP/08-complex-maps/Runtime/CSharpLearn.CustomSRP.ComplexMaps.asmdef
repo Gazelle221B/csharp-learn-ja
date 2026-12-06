@@ -1,0 +1,7 @@
+{
+  "name": "CSharpLearn.CustomSRP.ComplexMaps",
+  "references": [
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.Collections"
+  ]
+}

@@ -55,9 +55,9 @@ const flowSeries = {
 const customSrpSeries = {
   directory: 'custom-srp',
   label: 'Custom SRP',
-  lessons: ['01-custom-render-pipeline', '02-draw-calls', '03-directional-lights', '04-directional-shadows', '05-baked-light', '06-shadow-masks', '07-lod-and-reflections'],
+  lessons: ['01-custom-render-pipeline', '02-draw-calls', '03-directional-lights', '04-directional-shadows', '05-baked-light', '06-shadow-masks', '07-lod-and-reflections', '08-complex-maps', '09-point-and-spot-lights'],
   previous: 'flow/04-looking-through-water/',
-  previewAlt: /光.*球/,
+  previewAlt: /距離.*角度.*光/,
   checkSliders: true,
 };
 const finalMeshSlugs = proceduralMeshSlugs.slice(-2);

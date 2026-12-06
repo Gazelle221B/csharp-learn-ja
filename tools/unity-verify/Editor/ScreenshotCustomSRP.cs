@@ -15,6 +15,10 @@ using G = CSharpLearn.CustomSRP.ShadowMasks;
 using H = CSharpLearn.CustomSRP.ShadowMasks.Editor;
 using I = CSharpLearn.CustomSRP.LodAndReflections;
 using J = CSharpLearn.CustomSRP.LodAndReflections.Editor;
+using K = CSharpLearn.CustomSRP.ComplexMaps;
+using L = CSharpLearn.CustomSRP.ComplexMaps.Editor;
+using M = CSharpLearn.CustomSRP.PointAndSpotLights;
+using N = CSharpLearn.CustomSRP.PointAndSpotLights.Editor;
 
 namespace UnityVerify
 {
@@ -29,6 +33,8 @@ namespace UnityVerify
         private static bool bakedSceneBuilt;
         private static bool shadowMasksSceneBuilt;
         private static bool reflectionsSceneBuilt;
+        private static bool complexMapsSceneBuilt;
+        private static bool localLightsSceneBuilt;
 
         internal static IEnumerable<Screenshot> Plan()
         {
@@ -51,6 +57,14 @@ namespace UnityVerify
                 mode => UnityEngine.Object.FindFirstObjectByType<I.CustomSRPScene>().SetPresentation(mode),
                 () => OpenBakedScene(ref reflectionsSceneBuilt, J.LodAndReflectionsSceneBuilder.BuildAndBake,
                     J.LodAndReflectionsSceneBuilder.ScenePath))) yield return shot;
+            foreach (var shot in Lesson("08-complex-maps", new[] { "gameplay", "masks", "normals", "detail" },
+                mode => UnityEngine.Object.FindFirstObjectByType<K.CustomSRPScene>().SetPresentation(mode),
+                () => OpenBakedScene(ref complexMapsSceneBuilt, L.ComplexMapsSceneBuilder.Build,
+                    L.ComplexMapsSceneBuilder.ScenePath))) yield return shot;
+            foreach (var shot in Lesson("09-point-and-spot-lights", new[] { "gameplay", "point", "spot" },
+                mode => UnityEngine.Object.FindFirstObjectByType<M.CustomSRPScene>().SetPresentation(mode),
+                () => OpenBakedScene(ref localLightsSceneBuilt, N.PointAndSpotLightsSceneBuilder.BuildAndBake,
+                    N.PointAndSpotLightsSceneBuilder.ScenePath))) yield return shot;
         }
 
         private static void PrepareBakedScene() => OpenBakedScene(ref bakedSceneBuilt,
