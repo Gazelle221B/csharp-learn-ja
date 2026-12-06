@@ -71,10 +71,12 @@ namespace UnityVerify
             Assert.That(edge.V3.x, Is.EqualTo(6));
             H.HexGrid grid = Grid(2, 1, ConstantNoise(new Color(0.5f, 0.5f, 0.5f, 1)));
             Assert.That(grid.Mesh.vertexCount, Is.EqualTo(120));
+            // 平らなとき: 十八枚×2セル + 橋六枚 = 42枚。番号は三角形一枚に3つで126。
             Assert.That(grid.Mesh.triangles.Length, Is.EqualTo(126));
             grid.Cells[1].Elevation = 1;
             grid.Refresh();
             Assert.That(grid.Mesh.vertexCount, Is.EqualTo(168));
+            // 坂にしたとき: 十八枚×2セル + 坂三十枚 = 66枚。番号は198。
             Assert.That(grid.Mesh.triangles.Length, Is.EqualTo(198));
         }
 

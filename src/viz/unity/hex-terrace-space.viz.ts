@@ -104,7 +104,7 @@ export default {
             point(svg, x!, y!, 'heap');
             label(svg, x! + 8, y! + 15, 'D Y=5', { size: 12, tone: 'heap' });
           }
-          label(svg, middle, 24, step < 2 ? 'AB 一段差 / AC 一段差' : 'AB 一段差 / AC 二段差', { align: 'middle', size: 13 });
+          label(svg, middle, 24, step < 2 ? 'AB 一段差 / AC 一段差' : 'AB 一段差 / BC 一段差 / AC 二段差', { align: 'middle', size: 13 });
           box(svg, 12, 345, width - 24, 76, step < 2
             ? ['低い点を始点にそろえる', '最初の三角形 + 四角形4枚']
             : ['D = A + (C−A)×0.5', 'Y = 0 + (10−0)×0.5 = 5'], 'value');
