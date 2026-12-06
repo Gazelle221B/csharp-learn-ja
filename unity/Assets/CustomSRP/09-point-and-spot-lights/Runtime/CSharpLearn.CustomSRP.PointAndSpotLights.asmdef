@@ -1,0 +1,7 @@
+{
+  "name": "CSharpLearn.CustomSRP.PointAndSpotLights",
+  "references": [
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.Collections"
+  ]
+}

@@ -13,6 +13,7 @@
     "CSharpLearn.Flow",
     "CSharpLearn.CustomSRP", "CSharpLearn.CustomSRP.BakedLight",
     "CSharpLearn.CustomSRP.ShadowMasks", "CSharpLearn.CustomSRP.LodAndReflections",
+    "CSharpLearn.CustomSRP.ComplexMaps", "CSharpLearn.CustomSRP.PointAndSpotLights",
     "Unity.RenderPipelines.Core.Runtime",
     "Unity.Collections",
     "Unity.Mathematics",

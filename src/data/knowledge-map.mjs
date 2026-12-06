@@ -223,6 +223,8 @@ export const knowledgeMap = [
       { id: 'srp-baked-light', label: '先に計算した光で物を照らす', term: 'ライトマップとライトプローブ', pages: ['unity/custom-srp/05-baked-light'] },
       { id: 'srp-shadow-masks', label: '保存した影と動く影を合わせる', term: 'シャドウマスクと混合ライト', pages: ['unity/custom-srp/06-shadow-masks'] },
       { id: 'srp-lod-reflections', label: '距離で形を替え、周囲を映す', term: 'LODと反射プローブ', pages: ['unity/custom-srp/07-lod-and-reflections'] },
+      { id: 'srp-complex-maps', label: '画像から場所ごとの質感を読む', term: 'マスクマップ、ディテールマップ、法線マップ', pages: ['unity/custom-srp/08-complex-maps'] },
+      { id: 'srp-local-lights', label: '光の位置と照らす範囲を決める', term: '点光源、スポットライト、距離による減衰', pages: ['unity/custom-srp/09-point-and-spot-lights'] },
     ],
   },
   {

@@ -1,0 +1,211 @@
+---
+title: 複数のマップで質感を描く
+description: 一枚の板に金属と塗料の質感を載せます。色、滑らかさ、細かな傷、光が当たる向きを画像から別々に読みます。
+tldr:
+  - '🎯 平らな板に金属の筋や細かな傷を描く!'
+  - '💡 色とは別に、光の返し方も画像から読む'
+  - '⚠️ 数を詰めた画像には色補正をかけない'
+sidebar:
+  order: 16
+module:
+  minutes: 150
+  level: 上級
+  objectives:
+    - 一枚の画像の四つの成分を別々の材質の値に使える
+    - 大きな模様と小さな傷の繰り返しを別々に設定できる
+    - 面の向きを画像から読み、光が当たる向きに合わせられる
+    - 質感に使う値を変えても影の形が変わらない理由を説明できる
+  prerequisites:
+    - 距離で形を替え、周囲の景色を映す
+references:
+  - title: 'Catlike Coding（原文） Complex Maps'
+    url: https://catlikecoding.com/unity/tutorials/custom-srp/complex-maps/
+  - title: 'Catlike Coding Custom SRP 7.3 Raster Shadow Passes'
+    url: https://catlikecoding.com/unity/custom-srp/7-3/
+---
+import { Code } from '@astrojs/starlight/components';
+import CSharpLearnCustomSRPComplexMapsasmdefSource from '../../../../../unity/Assets/CustomSRP/08-complex-maps/Runtime/CSharpLearn.CustomSRP.ComplexMaps.asmdef?raw';
+import CustomRenderPipelineassetSource from '../../../../../unity/Assets/CustomSRP/08-complex-maps/Runtime/CustomRenderPipeline.asset?raw';
+import CustomRenderPipelinecsSource from '../../../../../unity/Assets/CustomSRP/08-complex-maps/Runtime/CustomRenderPipeline.cs?raw';
+import CustomRenderPipelineAssetcsSource from '../../../../../unity/Assets/CustomSRP/08-complex-maps/Runtime/CustomRenderPipelineAsset.cs?raw';
+import CustomSRPScenecsSource from '../../../../../unity/Assets/CustomSRP/08-complex-maps/Runtime/CustomSRPScene.cs?raw';
+import GIhlslSource from '../../../../../unity/Assets/CustomSRP/08-complex-maps/Runtime/GI.hlsl?raw';
+import LightingcsSource from '../../../../../unity/Assets/CustomSRP/08-complex-maps/Runtime/Lighting.cs?raw';
+import LitshaderSource from '../../../../../unity/Assets/CustomSRP/08-complex-maps/Runtime/Lit.shader?raw';
+import LODhlslSource from '../../../../../unity/Assets/CustomSRP/08-complex-maps/Runtime/LOD.hlsl?raw';
+import MeshBallcsSource from '../../../../../unity/Assets/CustomSRP/08-complex-maps/Runtime/MeshBall.cs?raw';
+import MetaPasshlslSource from '../../../../../unity/Assets/CustomSRP/08-complex-maps/Runtime/MetaPass.hlsl?raw';
+import PresentshaderSource from '../../../../../unity/Assets/CustomSRP/08-complex-maps/Runtime/Present.shader?raw';
+import ShaderInputhlslSource from '../../../../../unity/Assets/CustomSRP/08-complex-maps/Runtime/ShaderInput.hlsl?raw';
+import ShadowCasterPasshlslSource from '../../../../../unity/Assets/CustomSRP/08-complex-maps/Runtime/ShadowCasterPass.hlsl?raw';
+import ShadowscsSource from '../../../../../unity/Assets/CustomSRP/08-complex-maps/Runtime/Shadows.cs?raw';
+import ShadowshlslSource from '../../../../../unity/Assets/CustomSRP/08-complex-maps/Runtime/Shadows.hlsl?raw';
+import ShadowSettingscsSource from '../../../../../unity/Assets/CustomSRP/08-complex-maps/Runtime/ShadowSettings.cs?raw';
+import UnlitshaderSource from '../../../../../unity/Assets/CustomSRP/08-complex-maps/Runtime/Unlit.shader?raw';
+import ComplexMapsSceneBuildercsSource from '../../../../../unity/Assets/CustomSRP/08-complex-maps/Editor/ComplexMapsSceneBuilder.cs?raw';
+import CSharpLearnCustomSRPComplexMapsEditorasmdefSource from '../../../../../unity/Assets/CustomSRP/08-complex-maps/Editor/CSharpLearn.CustomSRP.ComplexMaps.Editor.asmdef?raw';
+import CustomShaderGUIcsSource from '../../../../../unity/Assets/CustomSRP/08-complex-maps/Editor/CustomShaderGUI.cs?raw';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+
+工作用の基板には、色の付いた板と磨いた金属の筋が並びます。色だけ描き分けると、板も筋も同じように光を返します。今回は場所ごとに光の返し方を変えます。板の頂点を動かさずに、細い溝が光を横へ返すようにもできます。
+
+![複数のマップを使った完成画面。基板の色の模様に沿って金属の反射と細かな凹凸が見える。](../../../../assets/unity/custom-srp/08-complex-maps/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Complex Maps」をもとに、日本語の説明、図解、比較用の材質を作り、Unity 6 向けに翻案しました。公式一覧の第8回で、Unity 2019.2.21f1 から 2022.3.5f1 に更新された版を使います。描画の組み立ては Unity 6000.5.8f1 向けの更新7.3を参照します。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/custom-srp/complex-maps/)・[更新7.3](https://catlikecoding.com/unity/custom-srp/7-3/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 模様の色と光る場所を別々に読む
+
+メッシュの UV は、板のどこに画像のどの場所を貼るかを表します。まず Base Map から下地や金属の色を読みます。この地の色を **アルベド**（albedo）と呼びます。影を描き込まず、白い光を当てたときに面が返す色を用意します。暗い溝を色の画像に描き込むと、光の向きを変えてもその溝の暗い場所が同じ所に残ります。
+
+電源のランプのように、光を受けなくても見える場所は Emission Map に描きます。黒い場所では足す光が0です。ランプだけ青く塗ると、そこへ青い光を足せます。Base Map と同じ貼り方を使うので、ランプの色を下地の印と合わせられます。周囲を照らす分は、[第5回のベイク](/unity/custom-srp/05-baked-light/)のように先に計算します。
+
+## 一枚の画像から光の返し方を読む
+
+どの場所を金属にするかを、白が1、黒が0の画像で指定できます。同じように、滑らかさも場所ごとに指定できます。四つの白黒画像を別々に持つ代わりに、一枚の赤・緑・青・アルファへ入れます。どこで何を効かせるかをしまった画像が **マスクマップ**（mask map）です。
+
+| 成分 | 読んだ値の用途 | 0 と 1 の違い |
+| --- | --- | --- |
+| R | 金属らしさ | 0 は塗料のような光の返し方、1 は Metallic の設定をそのまま使う |
+| G | 回り込んだ光が通る割合 | 0 は遮る値、1 は通す値。効き目は Occlusion で調節 |
+| B | 細かな模様を重ねる割合 | 0 は重ねない、1 は模様の強さをそのまま使う |
+| A | 滑らかさ | 0 は最も粗い、1 は Smoothness の設定をそのまま使う |
+
+データ用の画像では、sRGB の読み替えをオフにします。赤へ0.5をしまったら0.5の手がかりとして使うためです。例えば Metallic が0.8で、読んだ赤が0.25なら、金属らしさは0.2です。Smoothness が0.8でアルファが0.5なら滑らかさは0.4になります。
+
+回り込んだ光が通る割合は、緑の値までどこまで近づけるかで求めます。Occlusion が0.5で緑が0.25なら、1と0.25の真ん中の0.625を使います。間接光をそこまで弱めます。平行光で照らした分には掛けません。手元で Occlusion だけを変え、直接光が当たる面と影側を比べてください。
+
+<ConceptDiagram diagram={flow('一枚の画像から読んだ赤と緑が、それぞれ違う式に入る所を追います。', [
+  [['画像を一か所読む', 'R = 0.25、G = 0.25、B = 0.8、A = 0.5']],
+  [['金属らしさ', '0.8 × 0.25'], ['回り込む光', '1 から 0.25 へ半分進む']],
+  [['金属らしさ 0.2', '広がる光と光沢へ配分'], ['通る割合 0.625', '間接光だけに掛ける']],
+])} />
+
+![同じ色の模様を持つ材質で、マスクによる光沢や間接光の違いを比べる。](../../../../assets/unity/custom-srp/08-complex-maps/masks.png)
+
+## 傷は地の模様より細かく繰り返す
+
+同じ基板を近くで見ると、金属の筋の上に細い傷が見えます。遠くから見ても筋の並びは分かります。筋と傷を別の画像にすると、筋は一度、傷は四度と繰り返しの回数を分けられます。この上から重ねる画像を **ディテールマップ**（detail map）と呼びます。
+
+元の頂点の UV から、Base Map と Detail Map に渡す座標を別々に求めます。Base Map を横へ動かしても、傷の貼り始めは変わりません。例えば元の横位置が0.375なら、Base の横の繰り返しが1で0.375、Detail が4で1.5です。Repeat では1を越えるたびに画像の最初へ戻るので、傷は二番目の一周の半分を読みます。
+
+<Viz id="custom-srp-complex-maps" props={{ kind: 'uv' }} caption="板の同じ地点から大きな筋と細かな傷を読みます。板の上の印を動かさずに、二枚の画像の読み先だけを比べます。" />
+
+傷で地の色を変えるときに使うのは、ディテールマップの赤です。0.5を変化なし、0を暗くする側、1を明るくする側と決めます。2倍して1を引けば、0.25は−0.5、0.75は+0.5です。青は同じ決め方で、滑らかさを粗くする側か滑らかにする側へ動かします。
+
+色はまず平方根を取ります。その値から黒か白へ一定の割合で近づけ、最後に二乗して元の明るさの尺度へ戻します。例えば色が0.25で傷の赤が0.75なら、+0.5の側を使います。傷の強さが0.5、マスクの青が0.8なら、白へ進む割合は0.2です。平方根の0.5は0.6になり、色は0.36になります。滑らかさは平方根を取らず、そのまま0か1へ近づけます。
+
+<ConceptDiagram diagram={flow('マスクの青が0.8の地点で、傷の赤が地の色0.25を少し明るくします。', [
+  [['どちらへ動かすか', '赤 0.75 × 2 − 1 = +0.5。白へ']],
+  [['どこまで動かすか', '0.5 × 傷の強さ 0.5 × マスクの青 0.8 = 0.2']],
+  [['地の色を取り出す', '平方根を取ると √0.25 = 0.5']],
+  [['白へ進んで色を戻す', '0.5 → 0.6。二乗して 0.36']],
+])} />
+
+![細かな模様を重ねた比較。大きな金属の筋を保ちながら、選んだ場所に小さな明暗や光沢の変化が加わる。](../../../../assets/unity/custom-srp/08-complex-maps/detail.png)
+
+遠くから一画素にたくさんの傷が入ると、カメラが少し動いただけで模様がちらつきます。完成例はディテールマップの粗いミップレベルほど、変化がない灰色の0.5に近づけます。遠くから見える金属の筋を残しながら、小さすぎる傷を消せます。
+
+## 溝の向きを画像から読み取る
+
+板の溝を横から照らすと、溝の右と左では光の当たり方が違います。ここでは板の形をそのまま描き、光を計算する矢印だけを画素ごとに傾けます。矢印を保存した画像が **法線マップ**（normal map）です。輪郭が平らなままでも、光が動くと表面の筋に沿って明暗が移ります。
+
+ある場所で矢印を「画像の右へ0.6、画像の上へ0、板の正面へ0.8」とします。板を回せば、画像の右や板の正面が世界のどちらを向くかも変わります。画像の右、画像の上、面の正面の三本を基準にした数え方が **接線空間**（tangent space）です。
+
+頂点では右に当たる接線と、板の正面に当たる法線を渡します。画素では、二本に直角なもう一本を外積で求めます。UV の左右を反転した場所や物を鏡写しに伸ばした場合も、符号を合わせて三本の向きをそろえます。三本へ0.6、0、0.8を掛けて足すと、世界の向きに換算した矢印を求められます。
+
+<Viz id="custom-srp-complex-maps" props={{ kind: 'normal' }} caption="板を横から見て、右と正面の二本を使って矢印を組み立てます。板を回しても、画像で右へ傾く矢印はその板に沿って回ります。" />
+
+ベースの法線マップに加え、もっと細かく繰り返す法線マップも重ねられます。先に大きな溝の斜面を決め、その斜面の上で小さな傷の向きを合わせます。まっすぐな矢印を細かな側へ渡すと、元の斜面を保ちます。単純に平均すると、何も彫っていない場所でも斜面が半分だけ戻ってしまいます。
+
+<ConceptDiagram diagram={flow('大きな溝の上へ、小さな傷の向きを重ねてから光へ渡します。', [
+  [['法線マップ', '板を基準にした大きな溝の向き'], ['細かな法線マップ', '傷の向き。強さにマスクの青を掛ける']],
+  [['傷の向きを溝に合わせる', '傷が平らなら元の向きが残る']],
+  [['板の三本を使う', '右・上・正面の成分を足して世界の向きを求める']],
+  [['光と景色を調べる', 'この矢印で光の当たり方と反射を求める']],
+])} />
+
+![凹凸の向きを使った材質の比較。光が当たる方向に応じて、板の細い筋の片側が明るく見える。](../../../../assets/unity/custom-srp/08-complex-maps/normals.png)
+
+影が自分自身に重なる誤差を減らすときは、メッシュの法線を使います。表面の色を決める向きで影の比較位置をずらすと、画像の溝に沿って影の境目まで波打つことがあるからです。アルファで切り抜く所は Base Map が決め、影を描く処理も同じ場所を残します。
+
+## Unity で三つの違いを見分ける
+
+1. Unity 6000.6.10f1 で新しい空の 3D または Built-in プロジェクトを作ります。[第1回の準備](/unity/custom-srp/01-custom-render-pipeline/)と同じように Core RP Library 17.6 を入れ、色空間を Linear にします。
+2. `08-complex-maps` フォルダーと対応する `.meta` を `Assets` の下へコピーします。手で場面を組むなら、Graphics の Default Render Pipeline と、必要なら現在の Quality の Render Pipeline Asset に、この回の `CustomRenderPipeline.asset` を割り当てます。
+3. 球か板を作り、`Custom SRP/08 Lit` の材質を付けます。最初は Base Map（材質の Texture 欄）だけを設定し、平行光を横から当てます。マスク用の画像は sRGB をオフにし、材質の Mask に割り当てて Mask map をオンにします。
+4. Detail 用の画像も sRGB をオフにし、Wrap Mode を Repeat にします。材質の Detail maps をオンにします。Base の Tiling は (1, 1) のまま、Detail の Tiling を (4, 4) にします。遠くで見える筋と近くで見える模様を比べます。
+5. 法線用の画像は Texture Type を Normal map にします。材質の Normals に割り当てて Normal map をオンにします。Normal scale を0と1に切り替え、板を回して明るい側を比べます。使わないマップの設定を切ると、その画像を読む処理も省けます。
+
+完成例は、作業中のシーンを保存してから `Custom SRP → 08 Build example` で作れます。空のプロジェクトで Image Conversion が外れている場合は、内蔵の `com.unity.modules.imageconversion` も有効にします。生成したシーンの `CustomSRPScene` の Presentation は、0が全体、1がマスク、2が法線、3が細かな模様の比較です。
+
+:::note[Unity 6 での変更]
+材質の計算は Unity 2022.3.5f1 更新版が土台です。カメラの色と深度、平行光の影は、更新7.3を参照して第7回で組んだ Render Graph のパスを引き継ぎます。新しい画像は色を描くパスで材質から読みます。ベイクの Meta パスへも、同じ材質の色と発光を渡します。
+
+Core RP 17.6 の `UnpackNormalScale` で画像から向きを読み戻し、長さを1にそろえます。`BlendNormalRNM` で大きな溝の上に傷の向きを重ねます。描画に使う向きと、影の比較を少しずらす向きを分けます。比較用の画像は Editor のコードで生成し、Unity 標準の Image Conversion で PNG に保存します。
+:::
+
+## 完成版コード
+
+この回のフォルダーにはパイプライン、材質を読むシェーダー、比較用のシーンを組むコードが入っています。次の一覧は各ファイルをそのまま表示したものです。
+
+<details><summary>Runtime/CSharpLearn.CustomSRP.ComplexMaps.asmdef</summary><Code code={CSharpLearnCustomSRPComplexMapsasmdefSource} lang="json" title="Runtime/CSharpLearn.CustomSRP.ComplexMaps.asmdef" /></details>
+<details><summary>Runtime/CustomRenderPipeline.asset</summary><Code code={CustomRenderPipelineassetSource} lang="yaml" title="Runtime/CustomRenderPipeline.asset" /></details>
+<details><summary>Runtime/CustomRenderPipeline.cs</summary><Code code={CustomRenderPipelinecsSource} lang="csharp" title="Runtime/CustomRenderPipeline.cs" /></details>
+<details><summary>Runtime/CustomRenderPipelineAsset.cs</summary><Code code={CustomRenderPipelineAssetcsSource} lang="csharp" title="Runtime/CustomRenderPipelineAsset.cs" /></details>
+<details><summary>Runtime/CustomSRPScene.cs</summary><Code code={CustomSRPScenecsSource} lang="csharp" title="Runtime/CustomSRPScene.cs" /></details>
+<details><summary>Runtime/GI.hlsl</summary><Code code={GIhlslSource} lang="hlsl" title="Runtime/GI.hlsl" /></details>
+<details><summary>Runtime/Lighting.cs</summary><Code code={LightingcsSource} lang="csharp" title="Runtime/Lighting.cs" /></details>
+<details><summary>Runtime/Lit.shader</summary><Code code={LitshaderSource} lang="hlsl" title="Runtime/Lit.shader" /></details>
+<details><summary>Runtime/LOD.hlsl</summary><Code code={LODhlslSource} lang="hlsl" title="Runtime/LOD.hlsl" /></details>
+<details><summary>Runtime/MeshBall.cs</summary><Code code={MeshBallcsSource} lang="csharp" title="Runtime/MeshBall.cs" /></details>
+<details><summary>Runtime/MetaPass.hlsl</summary><Code code={MetaPasshlslSource} lang="hlsl" title="Runtime/MetaPass.hlsl" /></details>
+<details><summary>Runtime/Present.shader</summary><Code code={PresentshaderSource} lang="hlsl" title="Runtime/Present.shader" /></details>
+<details><summary>Runtime/ShaderInput.hlsl</summary><Code code={ShaderInputhlslSource} lang="hlsl" title="Runtime/ShaderInput.hlsl" /></details>
+<details><summary>Runtime/ShadowCasterPass.hlsl</summary><Code code={ShadowCasterPasshlslSource} lang="hlsl" title="Runtime/ShadowCasterPass.hlsl" /></details>
+<details><summary>Runtime/Shadows.cs</summary><Code code={ShadowscsSource} lang="csharp" title="Runtime/Shadows.cs" /></details>
+<details><summary>Runtime/Shadows.hlsl</summary><Code code={ShadowshlslSource} lang="hlsl" title="Runtime/Shadows.hlsl" /></details>
+<details><summary>Runtime/ShadowSettings.cs</summary><Code code={ShadowSettingscsSource} lang="csharp" title="Runtime/ShadowSettings.cs" /></details>
+<details><summary>Runtime/Unlit.shader</summary><Code code={UnlitshaderSource} lang="hlsl" title="Runtime/Unlit.shader" /></details>
+<details><summary>Editor/ComplexMapsSceneBuilder.cs</summary><Code code={ComplexMapsSceneBuildercsSource} lang="csharp" title="Editor/ComplexMapsSceneBuilder.cs" /></details>
+<details><summary>Editor/CSharpLearn.CustomSRP.ComplexMaps.Editor.asmdef</summary><Code code={CSharpLearnCustomSRPComplexMapsEditorasmdefSource} lang="json" title="Editor/CSharpLearn.CustomSRP.ComplexMaps.Editor.asmdef" /></details>
+<details><summary>Editor/CustomShaderGUI.cs</summary><Code code={CustomShaderGUIcsSource} lang="csharp" title="Editor/CustomShaderGUI.cs" /></details>
+
+## 課題
+
+1. マスクの赤が0.75、Metallic が0.8です。その場所の金属らしさを求めます。
+2. 傷の赤が0.75のまま、マスクの青を0にします。地の色0.25が何になるか、途中の値も追ってください。
+3. 法線マップを使った板に光を横から当てます。法線の強さだけを0と1に替え、面の明暗と輪郭を比べます。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 二つの値を掛けて0.6です。画像の赤だけでは決まりません。
+2. 白へ進む割合が0です。平方根の0.5から動かず、二乗して元の0.25が残ります。
+3. 光の当たり方を決める矢印が変わり、明るい筋が変わります。板の頂点は動かないので、輪郭は同じです。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-custom-srp-08-quiz" questions={[
+  { q: 'マスクマップの緑が調整するのはどれですか？', choices: ['板の高さ', '回り込んで届く光', 'Base Map の繰り返し'], answer: 1, explain: '緑は間接光を弱めるために使います。板の頂点も、画像を読む位置も変えません。' },
+  { q: 'Base Map を横へずらしたら、傷の位置はどうなりますか？', choices: ['同じ量ずれる', '傷の赤が反転する', '傷の座標を元の UV から別に求めるので変わらない'], answer: 2, explain: '地と傷は、それぞれが元の UV に自分の繰り返しとずれを当てはめます。色の値にはその操作をしません。' },
+  { q: '傷の赤が0.5なら地の色はどうなりますか？', choices: ['地の色のまま', '黒になる', '明るさが半分になる'], answer: 0, explain: '2倍して1を引くと0です。黒にも白にも近づかず、色は保たれます。' },
+  { q: '法線マップの右向きの成分は、板を回すとどうなりますか？', choices: ['いつも世界の X を向く', '板の右に合わせて回る', '面の正面の成分に置き換わる'], answer: 1, explain: '画像でいう右は、板の接線が向く方向です。三本の基準を使って世界の向きへ移します。' },
+  { q: '影の比較位置をずらすときの矢印はどれですか？', choices: ['カメラの上向き', '傷の模様の矢印', 'メッシュの法線'], answer: 2, explain: '影の比較には元の面の向きを使います。傷の向きは、表面が光をどう返すかを決めます。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 四つの成分を、金属らしさ、間接光、細かな模様、滑らかさへ振り分けました。
+- 二枚の画像の座標を分け、細かな模様だけをたくさん繰り返しました。
+- 板に沿う向きと板の正面を使い、法線マップの矢印を世界の向きに移しました。
+- 光の当たり方を変えながら、影は元の面の向きで比べました。
+</Summary>
+
+[第9回 点光源とスポットライト](/unity/custom-srp/09-point-and-spot-lights/)では、面ごとに向きが変わる光を当てます。

@@ -126,6 +126,8 @@ const unity = {
   srpBakedLight: 'unity/custom-srp/05-baked-light',
   srpShadowMasks: 'unity/custom-srp/06-shadow-masks',
   srpLodAndReflections: 'unity/custom-srp/07-lod-and-reflections',
+  srpComplexMaps: 'unity/custom-srp/08-complex-maps',
+  srpPointAndSpotLights: 'unity/custom-srp/09-point-and-spot-lights',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -594,4 +596,12 @@ export const concepts = [
   concept('unity-reflection-probe', '周囲の六方向を撮って面に映す', { unity: unity.srpLodAndReflections }, [], [], ['反射プローブ']),
   concept('unity-reflection-mip', '面の粗さに合うぼかしの段を選ぶ', { unity: unity.srpLodAndReflections }, [], [], ['ミップレベル']),
   concept('unity-fresnel-reflection', '横から見る面の映り込みを強める', { unity: unity.srpLodAndReflections }, [], [], ['フレネル反射']),
+  concept('unity-albedo-map', '光を受ける前の地の色を画像から読む', { unity: unity.srpComplexMaps }, [], [], ['アルベド']),
+  concept('unity-material-mask-map', '一枚の画像の四つの成分を材質の設定に使う', { unity: unity.srpComplexMaps }, [], [], ['マスクマップ']),
+  concept('unity-detail-map', '地の色とは別の繰り返しで細かな模様を重ねる', { unity: unity.srpComplexMaps }, [], [], ['ディテールマップ']),
+  concept('unity-tangent-space', '面に沿う二方向と正面で矢印を表す', { unity: unity.srpComplexMaps }, [], [], ['接線空間']),
+  concept('unity-point-light', '光源と面を結んで光が届く向きを調べる', { unity: unity.srpPointAndSpotLights }, [], [], ['点光源']),
+  concept('unity-inverse-square', '光の強さを距離の二乗で割って弱める', { unity: unity.srpPointAndSpotLights }, [], [], ['逆二乗']),
+  concept('unity-spot-light', '光が進む向きから離れるほど弱める', { unity: unity.srpPointAndSpotLights }, [], [], ['スポットライト']),
+  concept('unity-per-object-light-list', '物ごとに影響する光の番号を選ぶ', { unity: unity.srpPointAndSpotLights }, [], [], ['物ごとのライトリスト']),
 ];

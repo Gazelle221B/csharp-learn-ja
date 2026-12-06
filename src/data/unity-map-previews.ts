@@ -77,4 +77,6 @@ export const unityMapPreviews: Record<string, { image: string; outcome: string }
   'unity/custom-srp/05-baked-light': { image: 'gameplay', outcome: '先に計算した光が届く床と球' },
   'unity/custom-srp/06-shadow-masks': { image: 'gameplay', outcome: '保存した影と動く物の影を合わせて描いた床と球' },
   'unity/custom-srp/07-lod-and-reflections': { image: 'gameplay', outcome: '距離で細かさが変わる形と、周囲の光を映す球' },
+  'unity/custom-srp/08-complex-maps': { image: 'gameplay', outcome: '画像で金属らしさや滑らかさ、細かな凹凸を変えた面' },
+  'unity/custom-srp/09-point-and-spot-lights': { image: 'gameplay', outcome: '距離と照らす角度に応じて、光が届く範囲が変わる床と物' },
 };

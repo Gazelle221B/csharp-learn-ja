@@ -1,0 +1,5 @@
+{
+  "name": "CSharpLearn.CustomSRP.PointAndSpotLights.Editor",
+  "references": ["Unity.RenderPipelines.Core.Runtime", "CSharpLearn.CustomSRP.PointAndSpotLights"],
+  "includePlatforms": ["Editor"]
+}

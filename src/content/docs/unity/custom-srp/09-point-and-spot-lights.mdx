@@ -1,0 +1,216 @@
+---
+title: 点光源とスポットライト
+description: 光が出る場所から面へ届く向きと強さを求めます。照らす範囲を絞り、光を物ごとに選ぶ方法を比べます。
+tldr:
+  - '🎯 電球と懐中電灯の光を描く!'
+  - '💡 面までの距離を調べ、離れるほど弱める'
+  - '⚠️ 懐中電灯では光の向きからのずれも見る'
+sidebar:
+  order: 17
+module:
+  minutes: 150
+  level: 上級
+  objectives:
+    - 光と面の座標から面が光を見る向きを求められる
+    - 距離と Range を使い照らす範囲の端で光を弱められる
+    - スポットライトの照らす輪の内側と外側を指定できる
+    - ベイクと毎フレームの描画で近くの光を扱える
+    - 物ごとに調べる光の番号を選ぶ理由を説明できる
+  prerequisites:
+    - 複数のマップで質感を描く
+references:
+  - title: 'Catlike Coding（原文） Point and Spot Lights'
+    url: https://catlikecoding.com/unity/tutorials/custom-srp/point-and-spot-lights/
+  - title: 'Catlike Coding Custom SRP 7.3 Raster Shadow Passes'
+    url: https://catlikecoding.com/unity/custom-srp/7-3/
+---
+import { Code } from '@astrojs/starlight/components';
+import CSharpLearnCustomSRPPointAndSpotLightsasmdefSource from '../../../../../unity/Assets/CustomSRP/09-point-and-spot-lights/Runtime/CSharpLearn.CustomSRP.PointAndSpotLights.asmdef?raw';
+import CustomRenderPipelineassetSource from '../../../../../unity/Assets/CustomSRP/09-point-and-spot-lights/Runtime/CustomRenderPipeline.asset?raw';
+import CustomRenderPipelinecsSource from '../../../../../unity/Assets/CustomSRP/09-point-and-spot-lights/Runtime/CustomRenderPipeline.cs?raw';
+import CustomRenderPipelineEditorcsSource from '../../../../../unity/Assets/CustomSRP/09-point-and-spot-lights/Runtime/CustomRenderPipeline.Editor.cs?raw';
+import CustomRenderPipelineAssetcsSource from '../../../../../unity/Assets/CustomSRP/09-point-and-spot-lights/Runtime/CustomRenderPipelineAsset.cs?raw';
+import CustomSRPScenecsSource from '../../../../../unity/Assets/CustomSRP/09-point-and-spot-lights/Runtime/CustomSRPScene.cs?raw';
+import GIhlslSource from '../../../../../unity/Assets/CustomSRP/09-point-and-spot-lights/Runtime/GI.hlsl?raw';
+import LightingcsSource from '../../../../../unity/Assets/CustomSRP/09-point-and-spot-lights/Runtime/Lighting.cs?raw';
+import LitshaderSource from '../../../../../unity/Assets/CustomSRP/09-point-and-spot-lights/Runtime/Lit.shader?raw';
+import LODhlslSource from '../../../../../unity/Assets/CustomSRP/09-point-and-spot-lights/Runtime/LOD.hlsl?raw';
+import MeshBallcsSource from '../../../../../unity/Assets/CustomSRP/09-point-and-spot-lights/Runtime/MeshBall.cs?raw';
+import MetaPasshlslSource from '../../../../../unity/Assets/CustomSRP/09-point-and-spot-lights/Runtime/MetaPass.hlsl?raw';
+import OtherLightshlslSource from '../../../../../unity/Assets/CustomSRP/09-point-and-spot-lights/Runtime/OtherLights.hlsl?raw';
+import PresentshaderSource from '../../../../../unity/Assets/CustomSRP/09-point-and-spot-lights/Runtime/Present.shader?raw';
+import ShaderInputhlslSource from '../../../../../unity/Assets/CustomSRP/09-point-and-spot-lights/Runtime/ShaderInput.hlsl?raw';
+import ShadowCasterPasshlslSource from '../../../../../unity/Assets/CustomSRP/09-point-and-spot-lights/Runtime/ShadowCasterPass.hlsl?raw';
+import ShadowscsSource from '../../../../../unity/Assets/CustomSRP/09-point-and-spot-lights/Runtime/Shadows.cs?raw';
+import ShadowshlslSource from '../../../../../unity/Assets/CustomSRP/09-point-and-spot-lights/Runtime/Shadows.hlsl?raw';
+import ShadowSettingscsSource from '../../../../../unity/Assets/CustomSRP/09-point-and-spot-lights/Runtime/ShadowSettings.cs?raw';
+import UnlitshaderSource from '../../../../../unity/Assets/CustomSRP/09-point-and-spot-lights/Runtime/Unlit.shader?raw';
+import CSharpLearnCustomSRPPointAndSpotLightsEditorasmdefSource from '../../../../../unity/Assets/CustomSRP/09-point-and-spot-lights/Editor/CSharpLearn.CustomSRP.PointAndSpotLights.Editor.asmdef?raw';
+import CustomLightEditorcsSource from '../../../../../unity/Assets/CustomSRP/09-point-and-spot-lights/Editor/CustomLightEditor.cs?raw';
+import CustomShaderGUIcsSource from '../../../../../unity/Assets/CustomSRP/09-point-and-spot-lights/Editor/CustomShaderGUI.cs?raw';
+import PointAndSpotLightsSceneBuildercsSource from '../../../../../unity/Assets/CustomSRP/09-point-and-spot-lights/Editor/PointAndSpotLightsSceneBuilder.cs?raw';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+
+机に電球を置くと、すぐ横の箱が明るくなります。離れた箱には弱い光が、別の向きから届きます。懐中電灯では、近くても横に外れた箱には光が届きません。これまでの平行光に、この二つの光を足します。
+
+![完成画面。位置から広がる点光源と、向けた先だけを照らすスポットライトが同じ部屋に当たる。](../../../../assets/unity/custom-srp/09-point-and-spot-lights/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Point and Spot Lights」をもとに、日本語の説明、図解、比較用のシーンを作り、Unity 6 向けに翻案しました。公式一覧の第9回で、Unity 2019.2.21f1 から 2022.3.5f1 に更新された版を使います。描画の組み立ては Unity 6000.5.8f1 向けの更新7.3を参照します。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/custom-srp/point-and-spot-lights/)・[更新7.3](https://catlikecoding.com/unity/custom-srp/7-3/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 電球と面を結んで光の向きを求める
+
+一点からどの方向にも広がる光を **点光源**（point light）と呼びます。濁りのない空気の中では、電球の横だけに光が集まるわけではありません。ただし同じ電球でも、置いた所から床までと、置いた所から天井まででは、光が届く向きも距離も違います。
+
+平行光は、どの面にも同じ向きを渡しました。点光源ではカリング結果から光源の色と位置を取り出し、その位置から画素の世界座標を引きます。例えば光が (0, 2, 0)、床が (0, 0, 0) なら差は (0, 2, 0) です。長さで割ると、床が光を見る向きは (0, 1, 0) になります。床の法線も上を向けば、[第3回の内積](/unity/custom-srp/03-directional-lights/#二本の矢印から光の量を求める)と同様に入射の割合は1です。
+
+## 離れた面へ届く光を弱める
+
+同じ光が広がる面積は、距離が2倍なら4倍になります。同じ広さの紙で受け取る分は四分の一です。このように距離の二乗で割る薄まり方を **逆二乗**（inverse square）と呼びます。光源と画素が同じ所に来たときに0で割らないよう、分母には小さな下限を置きます。
+
+ゲームでは、どこまで照らすかを Range で決めます。範囲いっぱいまで同じ式で進んで急に光を消すと、床に硬い輪が見えます。そこで範囲の端へ近づくにつれてもう一段弱めます。距離を `d`、Range を `r` とすると、`d² / r²` を二乗し、1から引きます。0未満は0にします。この値をさらに二乗してから、距離の二乗で割った強さに掛けます。
+
+<Viz id="custom-srp-local-lights" props={{ kind: 'point' }} caption="Range が4の点光源から1、2、4離れた三点を比べます。矢印は各点が光源を見る向きです。" />
+
+距離2で Range が4の場合、比は `4 / 16 = 0.25` です。端で消す係数は `(1 − 0.25²)² ≈ 0.879` になり、最後の強さは `0.879 / 4 ≈ 0.220` です。Range まで離れると比は1で、最後まで進むと0になります。
+
+<ConceptDiagram diagram={flow('距離2、Range 4の地点で、光の距離による係数を1つ求めます。', [
+  [['光源からの距離の二乗', '2² = 4'], ['届く範囲の二乗', '4² = 16']],
+  [['範囲の中での比', '4 ÷ 16 = 0.25']],
+  [['範囲の端で弱める', '(1 − 0.25²)² ≈ 0.879']],
+  [['距離の二乗で割る', '0.879 ÷ 4 ≈ 0.220']],
+])} />
+
+![点光源だけにした部屋。左の光源の近くでは床と球が橙に色付き、離れた右の床では光が薄くなる。](../../../../assets/unity/custom-srp/09-point-and-spot-lights/point.png)
+
+## 懐中電灯は中心の向きから外れると弱める
+
+**スポットライト**（spot light）は、光の進む範囲を円すいに絞った光です。Inspector の Spot Angle は円すいの端から反対の端までの開き方です。開きが80度なら、真ん中の向きから端までは40度です。Inner Spot Angle が40度なら、その半分の20度までは角度で弱めません。
+
+光源が面を見る向きと、円すいの中心が向く先を比べます。完成版は二本とも逆向きにそろえて比べます。二本の長さを1にすると、内積は間の角度のコサインになります。内側の角度のコサインを1、外側の角度のコサインを0とするように数え直し、その値を0から1の間に収めて二乗します。
+
+<Viz id="custom-srp-local-lights" props={{ kind: 'spot' }} caption="光源からの距離が同じ三点を、中心・内外の境目の間・外側の端へ順に置きます。距離の係数は同じで、角度の係数だけが変わります。" />
+
+二つの境目のコサインのちょうど中間では、0から1へ数え直した値は0.5です。二乗すると0.25です。これは角度を度で測ったときの真ん中とわずかにずれます。シェーダーは角度を度に戻さず、内積の値のまま混ぜます。
+
+<ConceptDiagram diagram={flow('同じ距離の点を円すいの端へ寄せると、距離の係数を角度の割合でさらに弱めます。', [
+  [['距離から求めた係数', '距離2、Range 4なら約0.220'], ['内積を数え直す', '境目のコサインの中間なら0.5']],
+  [['角度でも弱める', '0.5 × 0.5 = 0.25']],
+  [['面へ届く光', '約0.220 × 0.25 ≈ 0.055。ここに入射量と光の色を掛ける']],
+])} />
+
+![スポットライトだけにした部屋。右側の床に青い光が集まり、照らす範囲の縁で暗くなる。](../../../../assets/unity/custom-srp/09-point-and-spot-lights/spot.png)
+
+## 近くの光も先に保存する
+
+点光源やスポットライトも、第5回と同じように Light の Mode を Baked にできます。動かない床はライトマップから読み、動く物は周りの Light Probe から受け取ります。スポットライトの向きや Range を変えた場合は、保存した光も計算し直します。
+
+毎フレームの描画とは別に、Unity が光を焼く際に呼ぶ処理を用意します。点光源とスポットライトのデータへ、距離の二乗で弱まる指定を入れます。スポットライトには、角度をどう比べるかも渡します。これで、焼いた光に切り替えたときも、中心と縁の明るさの関係が近くなります。光を保存する計算には、壁から跳ね返る分も入ります。
+
+Mixed の光では、直接光の色を毎フレーム計算し、遮られる割合を先に保存できます。第6回と同じ Shadowmask の成分を読み、対応する光へ掛けます。リアルタイムで点光源とスポットライトが落とす影は、公式一覧の次回の範囲です。この回では方向光の影と、近くの光の保存済みの影を使います。
+
+<ConceptDiagram diagram={flow('固定した床にライトマップを使い、動く物には近くの測定点を使います。', [
+  [['ベイク用の光を渡す', '点光源の距離、スポットライトの距離と角度']],
+  [['動かない床', '場所ごとの光を画像へ保存'], ['動く箱の周囲', '空間の測定点へ光を保存']],
+  [['床を描く', '面の UV で保存した光を読む'], ['箱を描く', '近くの測定点の値を混ぜる']],
+])} />
+
+## 物ごとに、候補にする光を減らす
+
+小さな電球が離れた二つの部屋に一つずつあるとき、左の部屋の箱を描く際に右の電球まで計算する必要はありません。カメラに見える光を全部調べる代わりに、Unity が物に関連付けた番号を使えます。この選び方を **物ごとのライトリスト**（per-object light list）と呼びます。
+
+カリング結果では、平行光も含めて一つの番号で光を指します。完成版は点光源とスポットライトの表を別に持ちます。例えば元の表が平行光、点光源、スポットライトの順なら、番号の対応は −1、0、1 です。−1はこの表では扱わない印です。この対応を描画リストを作る前に Unity へ返します。色を描くシェーダーへは、新しい番号が物ごとに届きます。
+
+<ConceptDiagram diagram={flow('例として、右の箱に届くスポットライトへ表の番号1を渡します。', [
+  [['カリング結果', '0 平行光、1 点光源、2 スポットライト']],
+  [['近くの光の表に合わせる', '元の0 → −1、1 → 0、2 → 1']],
+  [['右の箱の候補', '近くの光は、元の番号2 → 新しい番号1']],
+  [['色のパスで参照', '表の1にあるスポットライトを計算。平行光は別に足す']],
+])} />
+
+一つのカメラで表に入れる点光源とスポットライトは合わせて最大64個です。物ごとの設定では、そのうち最大8個を物に渡します。大きな床がたくさんの光にまたがると、一部が候補から外れます。全部調べる設定ではその光も計算できます。床と小さな箱で設定を切り替え、光の数による違いを見てください。
+
+## Unity で距離と向きを別々に変える
+
+1. Unity 6000.6.10f1 の空の 3D または Built-in プロジェクトに Core RP Library 17.6 を入れ、色空間を Linear にします。`09-point-and-spot-lights` フォルダーと対応する `.meta` を `Assets` の下へコピーします。
+2. 手で場面を作る場合は Graphics の Default Render Pipeline と、必要なら現在の Quality にこの回の `CustomRenderPipeline.asset` を指定します。床と箱へ `Custom SRP/09 Lit` の材質を付けます。
+3. GameObject → Light → Point Light で電球を置き、Mode を Realtime、Range を4にします。光源を床から1、2、4離して、真下の明るさを比べます。比較中は他の光を消しておくと色の違いを追えます。
+4. Spot Light を置き、Inner Spot Angle を40、Spot Angle を80にします。高さを保ったままライトを回します。床に映る明るい中心と、ゆっくり消える境目を比べます。
+5. ベイクを試すなら固定物に Contribute GI を設定し、ライトを Baked にして Lighting から Generate Lighting を選びます。動く箱の周囲に Light Probe Group を置いておくと、箱にも保存した光が届きます。
+6. Pipeline Asset の Lights Per Object の設定を切り替えます。光が少ない場面で絵が同じになることを確かめ、多数の光にまたがる大きな床でも違いを見ます。
+
+完成例は、作業中のシーンを保存してから `Custom SRP → 09 Build and bake example` で作れます。生成したシーンの `CustomSRPScene` の Presentation は、0が両方の光、1が点光源のみ、2がスポットライトのみです。1と2では壁や床に保存した光を一時的に外します。照らす範囲を見分けやすくするため、点光源は2倍、スポットライトは4倍の強さで写しています。
+
+:::note[Unity 6 での変更]
+光の向き、距離と角度の計算、物ごとに候補へ番号を振る手順は Unity 2022.3.5f1 更新版が土台です。Render Graph の構成は更新7.3を参照し、第8回のカメラ、描画順、材質、平行光の影を引き継ぎます。光の数と色はグラフ内で GPU へ渡します。色のパスを登録するときに描画リストへ光の番号を含めます。
+
+新しい更新版で使う Forward+ は、画面を小さな区画に分けて区画ごとに光を調べる方式です。今回は公式の第9回で扱う、物ごとに選ぶ方式を設定で比較できるように残します。Unity 6000.6 は、物ごとのライト番号を二つずつ一つの値に詰めて渡します。シェーダーでこれを16ビットずつに分けて番号へ戻します。ベイクには Lightmapping の光を渡す処理を使い、処理の登録は切り替え前の状態へ戻します。[Unity の CullingResults.SetLightIndexMap](https://docs.unity.com/en-us/engine/6000.6/script-reference/unityengine/rendering/cullingresults/setlightindexmap)・[Unity の Lightmapping.SetDelegate](https://docs.unity.com/en-us/engine/6000.6/script-reference/unityengine/experimental/globalillumination/lightmapping/setdelegate)
+:::
+
+## 完成版コード
+
+光源の場所と色を準備する C# と、画素ごとに距離や角度を比べるシェーダーを分けます。次の一覧はこの回のフォルダーに含まれるファイルそのものです。
+
+<details><summary>Runtime/CSharpLearn.CustomSRP.PointAndSpotLights.asmdef</summary><Code code={CSharpLearnCustomSRPPointAndSpotLightsasmdefSource} lang="json" title="Runtime/CSharpLearn.CustomSRP.PointAndSpotLights.asmdef" /></details>
+<details><summary>Runtime/CustomRenderPipeline.asset</summary><Code code={CustomRenderPipelineassetSource} lang="yaml" title="Runtime/CustomRenderPipeline.asset" /></details>
+<details><summary>Runtime/CustomRenderPipeline.cs</summary><Code code={CustomRenderPipelinecsSource} lang="csharp" title="Runtime/CustomRenderPipeline.cs" /></details>
+<details><summary>Runtime/CustomRenderPipeline.Editor.cs</summary><Code code={CustomRenderPipelineEditorcsSource} lang="csharp" title="Runtime/CustomRenderPipeline.Editor.cs" /></details>
+<details><summary>Runtime/CustomRenderPipelineAsset.cs</summary><Code code={CustomRenderPipelineAssetcsSource} lang="csharp" title="Runtime/CustomRenderPipelineAsset.cs" /></details>
+<details><summary>Runtime/CustomSRPScene.cs</summary><Code code={CustomSRPScenecsSource} lang="csharp" title="Runtime/CustomSRPScene.cs" /></details>
+<details><summary>Runtime/GI.hlsl</summary><Code code={GIhlslSource} lang="hlsl" title="Runtime/GI.hlsl" /></details>
+<details><summary>Runtime/Lighting.cs</summary><Code code={LightingcsSource} lang="csharp" title="Runtime/Lighting.cs" /></details>
+<details><summary>Runtime/Lit.shader</summary><Code code={LitshaderSource} lang="hlsl" title="Runtime/Lit.shader" /></details>
+<details><summary>Runtime/LOD.hlsl</summary><Code code={LODhlslSource} lang="hlsl" title="Runtime/LOD.hlsl" /></details>
+<details><summary>Runtime/MeshBall.cs</summary><Code code={MeshBallcsSource} lang="csharp" title="Runtime/MeshBall.cs" /></details>
+<details><summary>Runtime/MetaPass.hlsl</summary><Code code={MetaPasshlslSource} lang="hlsl" title="Runtime/MetaPass.hlsl" /></details>
+<details><summary>Runtime/OtherLights.hlsl</summary><Code code={OtherLightshlslSource} lang="hlsl" title="Runtime/OtherLights.hlsl" /></details>
+<details><summary>Runtime/Present.shader</summary><Code code={PresentshaderSource} lang="hlsl" title="Runtime/Present.shader" /></details>
+<details><summary>Runtime/ShaderInput.hlsl</summary><Code code={ShaderInputhlslSource} lang="hlsl" title="Runtime/ShaderInput.hlsl" /></details>
+<details><summary>Runtime/ShadowCasterPass.hlsl</summary><Code code={ShadowCasterPasshlslSource} lang="hlsl" title="Runtime/ShadowCasterPass.hlsl" /></details>
+<details><summary>Runtime/Shadows.cs</summary><Code code={ShadowscsSource} lang="csharp" title="Runtime/Shadows.cs" /></details>
+<details><summary>Runtime/Shadows.hlsl</summary><Code code={ShadowshlslSource} lang="hlsl" title="Runtime/Shadows.hlsl" /></details>
+<details><summary>Runtime/ShadowSettings.cs</summary><Code code={ShadowSettingscsSource} lang="csharp" title="Runtime/ShadowSettings.cs" /></details>
+<details><summary>Runtime/Unlit.shader</summary><Code code={UnlitshaderSource} lang="hlsl" title="Runtime/Unlit.shader" /></details>
+<details><summary>Editor/CSharpLearn.CustomSRP.PointAndSpotLights.Editor.asmdef</summary><Code code={CSharpLearnCustomSRPPointAndSpotLightsEditorasmdefSource} lang="json" title="Editor/CSharpLearn.CustomSRP.PointAndSpotLights.Editor.asmdef" /></details>
+<details><summary>Editor/CustomLightEditor.cs</summary><Code code={CustomLightEditorcsSource} lang="csharp" title="Editor/CustomLightEditor.cs" /></details>
+<details><summary>Editor/CustomShaderGUI.cs</summary><Code code={CustomShaderGUIcsSource} lang="csharp" title="Editor/CustomShaderGUI.cs" /></details>
+<details><summary>Editor/PointAndSpotLightsSceneBuilder.cs</summary><Code code={PointAndSpotLightsSceneBuildercsSource} lang="csharp" title="Editor/PointAndSpotLightsSceneBuilder.cs" /></details>
+
+## 課題
+
+1. 端で消す分を考える前に、距離1と距離3で同じ光の強さを比べます。
+2. 光の正面から離れる角度を調べます。Inner Spot Angle が40度、Spot Angle が80度なら、20度と40度で角度の係数はそれぞれいくつですか？
+3. 光の元の表がスポットライト、平行光、点光源の順です。近くの光だけの表に入れたとき、元の三つの番号をどう置き換えますか？
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 距離3では9で割るので九分の一です。Range の端に近ければさらに弱くなります。
+2. 内側の端の20度では1、外側の端の40度では0です。二つの境目の間で薄まります。
+3. 0、−1、1です。スポットライトと点光源を順に入れ、平行光は別の表で扱います。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-custom-srp-09-quiz" questions={[
+  { q: '点光源で、面が光を見る向きを求めるには？', choices: ['光源から面の位置を引いて長さを1にする', '面の高さだけを使う', '光源の向きをそのまま使う'], answer: 0, explain: '光と面を結ぶ矢印を作ります。光源の向きをそのまま使うと、床と壁が同じ方向から照らされます。' },
+  { q: '端で弱める分を除き、距離が2倍になると光はどうなりますか？', choices: ['半分になる', '四分の一になる', '変わらない'], answer: 1, explain: '距離の二乗で割ります。2倍離れると分母は4倍になります。' },
+  { q: 'Spot Angle が80度のとき、中心から端までの角度は？', choices: ['80度', '160度', '40度'], answer: 2, explain: '設定は一方の端から反対の端までの開きです。中心から片方の端まではその半分です。' },
+  { q: 'カリング結果を書き換えるとき、平行光を−1とする理由は？', choices: ['近くの光の表に入らず、別に足すから', '光を全部消すから', '平行光を一番後ろの番号で読むから'], answer: 0, explain: '−1は近くの光の表から外す印です。平行光は別の表を使います。' },
+  { q: 'Baked にしたスポットライトの向きを変えた後、床の光を変えるには？', choices: ['カメラだけを動かす', '光を焼き直す', 'Base Map を読み直す'], answer: 1, explain: '前の向きで床に届いた光が保存されています。新しい向きで光を計算して保存し直します。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 光が出る場所から面までを結び、面が光を見る向きを求めました。
+- 離れるほど光を弱め、届く範囲の端で滑らかに消しました。
+- スポットライトは向きから外れるほど光をさらに弱めました。
+- 近くの光を保存する方法と、物ごとに調べる光の数を減らす方法を試しました。
+</Summary>
+
+[Custom SRP の概要](/unity/custom-srp/)でカメラの仕事、材質、光の計算のつながりを振り返れます。

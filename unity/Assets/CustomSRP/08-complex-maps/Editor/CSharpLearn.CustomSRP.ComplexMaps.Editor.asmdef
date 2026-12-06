@@ -1,0 +1,5 @@
+{
+  "name": "CSharpLearn.CustomSRP.ComplexMaps.Editor",
+  "references": ["Unity.RenderPipelines.Core.Runtime", "CSharpLearn.CustomSRP.ComplexMaps"],
+  "includePlatforms": ["Editor"]
+}
