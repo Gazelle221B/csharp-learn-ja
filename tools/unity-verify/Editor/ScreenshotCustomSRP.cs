@@ -19,6 +19,10 @@ using K = CSharpLearn.CustomSRP.ComplexMaps;
 using L = CSharpLearn.CustomSRP.ComplexMaps.Editor;
 using M = CSharpLearn.CustomSRP.PointAndSpotLights;
 using N = CSharpLearn.CustomSRP.PointAndSpotLights.Editor;
+using O = CSharpLearn.CustomSRP.PointAndSpotShadows;
+using P = CSharpLearn.CustomSRP.PointAndSpotShadows.Editor;
+using Q = CSharpLearn.CustomSRP.PostProcessing;
+using R = CSharpLearn.CustomSRP.PostProcessing.Editor;
 
 namespace UnityVerify
 {
@@ -35,6 +39,8 @@ namespace UnityVerify
         private static bool reflectionsSceneBuilt;
         private static bool complexMapsSceneBuilt;
         private static bool localLightsSceneBuilt;
+        private static bool localShadowsSceneBuilt;
+        private static bool postProcessingSceneBuilt;
 
         internal static IEnumerable<Screenshot> Plan()
         {
@@ -65,6 +71,14 @@ namespace UnityVerify
                 mode => UnityEngine.Object.FindFirstObjectByType<M.CustomSRPScene>().SetPresentation(mode),
                 () => OpenBakedScene(ref localLightsSceneBuilt, N.PointAndSpotLightsSceneBuilder.BuildAndBake,
                     N.PointAndSpotLightsSceneBuilder.ScenePath))) yield return shot;
+            foreach (var shot in Lesson("10-point-and-spot-shadows", new[] { "gameplay", "point", "spot" },
+                mode => UnityEngine.Object.FindFirstObjectByType<O.CustomSRPScene>().SetPresentation(mode),
+                () => OpenBakedScene(ref localShadowsSceneBuilt, P.PointAndSpotShadowsSceneBuilder.BuildAndBake,
+                    P.PointAndSpotShadowsSceneBuilder.ScenePath))) yield return shot;
+            foreach (var shot in Lesson("11-post-processing", new[] { "gameplay", "without-bloom", "threshold", "broad-bloom" },
+                mode => UnityEngine.Object.FindFirstObjectByType<Q.CustomSRPScene>().SetPresentation(mode),
+                () => OpenBakedScene(ref postProcessingSceneBuilt, R.PostProcessingSceneBuilder.BuildAndBake,
+                    R.PostProcessingSceneBuilder.ScenePath))) yield return shot;
         }
 
         private static void PrepareBakedScene() => OpenBakedScene(ref bakedSceneBuilt,

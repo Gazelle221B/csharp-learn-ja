@@ -1,0 +1,210 @@
+---
+title: 点光源とスポットライトの影
+description: 光源から見た距離を別の画像へ描き、点光源の六方向とスポットライトの影を一枚に並べます。
+tldr:
+  - '🎯 電球と懐中電灯が落とす影を描く!'
+  - '💡 光から見た最初の面と、描く面を比べる'
+  - '⚠️ 電球一つの影には六枚の画像が要る'
+sidebar:
+  order: 18
+module:
+  minutes: 160
+  level: 上級
+  objectives:
+    - 点光源とスポットライトの影を別のアトラスへ描ける
+    - 距離で広がる影の画像から正しい位置を読める
+    - 点光源へ六区画をまとめて予約する理由を説明できる
+    - 影の区画の境目と誤差による縞を調整できる
+    - 保存した影と毎フレーム描く影を組み合わせられる
+  prerequisites:
+    - 点光源とスポットライト
+references:
+  - title: 'Catlike Coding（原文） Point and Spot Shadows'
+    url: https://catlikecoding.com/unity/tutorials/custom-srp/point-and-spot-shadows/
+  - title: 'Catlike Coding Custom SRP 7.3 Raster Shadow Passes'
+    url: https://catlikecoding.com/unity/custom-srp/7-3/
+---
+import { Code } from '@astrojs/starlight/components';
+import EditorCSharpLearnCustomSRPPointAndSpotShadowsEditorasmdefSource from '../../../../../unity/Assets/CustomSRP/10-point-and-spot-shadows/Editor/CSharpLearn.CustomSRP.PointAndSpotShadows.Editor.asmdef?raw';
+import EditorCustomLightEditorcsSource from '../../../../../unity/Assets/CustomSRP/10-point-and-spot-shadows/Editor/CustomLightEditor.cs?raw';
+import EditorCustomShaderGUIcsSource from '../../../../../unity/Assets/CustomSRP/10-point-and-spot-shadows/Editor/CustomShaderGUI.cs?raw';
+import EditorPointAndSpotShadowsSceneBuildercsSource from '../../../../../unity/Assets/CustomSRP/10-point-and-spot-shadows/Editor/PointAndSpotShadowsSceneBuilder.cs?raw';
+import RuntimeCSharpLearnCustomSRPPointAndSpotShadowsasmdefSource from '../../../../../unity/Assets/CustomSRP/10-point-and-spot-shadows/Runtime/CSharpLearn.CustomSRP.PointAndSpotShadows.asmdef?raw';
+import RuntimeCustomRenderPipelineassetSource from '../../../../../unity/Assets/CustomSRP/10-point-and-spot-shadows/Runtime/CustomRenderPipeline.asset?raw';
+import RuntimeCustomRenderPipelinecsSource from '../../../../../unity/Assets/CustomSRP/10-point-and-spot-shadows/Runtime/CustomRenderPipeline.cs?raw';
+import RuntimeCustomRenderPipelineEditorcsSource from '../../../../../unity/Assets/CustomSRP/10-point-and-spot-shadows/Runtime/CustomRenderPipeline.Editor.cs?raw';
+import RuntimeCustomRenderPipelineAssetcsSource from '../../../../../unity/Assets/CustomSRP/10-point-and-spot-shadows/Runtime/CustomRenderPipelineAsset.cs?raw';
+import RuntimeCustomSRPScenecsSource from '../../../../../unity/Assets/CustomSRP/10-point-and-spot-shadows/Runtime/CustomSRPScene.cs?raw';
+import RuntimeGIhlslSource from '../../../../../unity/Assets/CustomSRP/10-point-and-spot-shadows/Runtime/GI.hlsl?raw';
+import RuntimeLightingcsSource from '../../../../../unity/Assets/CustomSRP/10-point-and-spot-shadows/Runtime/Lighting.cs?raw';
+import RuntimeLitshaderSource from '../../../../../unity/Assets/CustomSRP/10-point-and-spot-shadows/Runtime/Lit.shader?raw';
+import RuntimeLODhlslSource from '../../../../../unity/Assets/CustomSRP/10-point-and-spot-shadows/Runtime/LOD.hlsl?raw';
+import RuntimeMeshBallcsSource from '../../../../../unity/Assets/CustomSRP/10-point-and-spot-shadows/Runtime/MeshBall.cs?raw';
+import RuntimeMetaPasshlslSource from '../../../../../unity/Assets/CustomSRP/10-point-and-spot-shadows/Runtime/MetaPass.hlsl?raw';
+import RuntimeOtherLightshlslSource from '../../../../../unity/Assets/CustomSRP/10-point-and-spot-shadows/Runtime/OtherLights.hlsl?raw';
+import RuntimeOtherShadowscsSource from '../../../../../unity/Assets/CustomSRP/10-point-and-spot-shadows/Runtime/OtherShadows.cs?raw';
+import RuntimeOtherShadowshlslSource from '../../../../../unity/Assets/CustomSRP/10-point-and-spot-shadows/Runtime/OtherShadows.hlsl?raw';
+import RuntimePresentshaderSource from '../../../../../unity/Assets/CustomSRP/10-point-and-spot-shadows/Runtime/Present.shader?raw';
+import RuntimeShaderInputhlslSource from '../../../../../unity/Assets/CustomSRP/10-point-and-spot-shadows/Runtime/ShaderInput.hlsl?raw';
+import RuntimeShadowCasterPasshlslSource from '../../../../../unity/Assets/CustomSRP/10-point-and-spot-shadows/Runtime/ShadowCasterPass.hlsl?raw';
+import RuntimeShadowscsSource from '../../../../../unity/Assets/CustomSRP/10-point-and-spot-shadows/Runtime/Shadows.cs?raw';
+import RuntimeShadowshlslSource from '../../../../../unity/Assets/CustomSRP/10-point-and-spot-shadows/Runtime/Shadows.hlsl?raw';
+import RuntimeShadowSettingscsSource from '../../../../../unity/Assets/CustomSRP/10-point-and-spot-shadows/Runtime/ShadowSettings.cs?raw';
+import RuntimeUnlitshaderSource from '../../../../../unity/Assets/CustomSRP/10-point-and-spot-shadows/Runtime/Unlit.shader?raw';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+
+机に置いた電球と箱を考えます。箱の後ろの床は、電球を直接見られません。前回は光の届く向きと強さを計算しました。今回は途中で光を止める物を調べ、床へ影を落とします。
+
+![完成画面。点光源とスポットライトで照らした床に、球がそれぞれの光源から離れる向きへ影を落とす。](../../../../assets/unity/custom-srp/10-point-and-spot-shadows/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Point and Spot Shadows」をもとに、日本語の説明、図解、比較用のシーンを作り、Unity 6 向けに翻案しました。公式一覧の第10回で、Unity 2019.4.1f1 から 2022.3.5f1 に更新された版を使います。描画の組み立ては Unity 6000.5.8f1 向けの更新7.3を土台にします。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/custom-srp/point-and-spot-shadows/)・[更新7.3](https://catlikecoding.com/unity/custom-srp/7-3/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## スポットライトの位置から距離を描く
+
+[平行光の影](/unity/custom-srp/04-directional-shadows/)では、光の側から見た最初の面までの距離を画像へ残しました。同じ方向にある床がその面より遠ければ、床は影の中です。スポットライトでも比較の仕方は同じです。光源の位置にカメラを置くつもりで、円すいの中を写します。
+
+平行光の画像は、遠くでも同じ横幅を写しました。近くに置く光では、距離に合わせて写す横幅を広げます。この写し方を **透視投影**（perspective projection）と呼びます。窓枠から見る景色と同じで、離れた物ほど画像の中で小さくなります。
+
+Unity の `ComputeSpotShadowMatricesAndCullingPrimitives` から、光の位置と向きに合わせた行列を得ます。同時に、影を落とす候補を絞る範囲も得ます。カメラから見えない箱でも、見えている床へ影を落とせるため、カメラに見える物の一覧をそのまま使うことはできません。
+
+<ConceptDiagram diagram={flow('光のカリング番号を使い、スポットライトから見える最初の面を先に描きます。', [
+  [['カリング結果の光', '平行光を含む元の番号でスポットライトを選ぶ']],
+  [['光からの見方と範囲', '位置・向き・円すいから行列と候補の範囲を得る']],
+  [['影の描画リスト', 'ShadowCaster を持ち、この光を遮る候補を登録']],
+  [['近くの光のアトラス', '割り当てた一区画へ最初の面の距離を描く']],
+])} />
+
+## 遠くほど広く写る位置を読み戻す
+
+行列を掛けた座標には `x`、`y`、`z` のほかに `w` があります。光から離れると、この `w` も大きくなります。画像を読む前に、前三つを `w` で割ります。この計算を **透視除算**（perspective divide）と呼びます。例えば90度の見方で横へ1、前へ2進む点と、横へ2、前へ4進む点は、どちらも横の値が0.5になります。
+
+<Viz id="custom-srp-local-shadows" props={{ kind: 'perspective' }} caption="同じ光の筋にある二点は、光からの距離が違っても画像の同じ場所へ写ります。横の座標を距離に対応するwで割る手順を追います。" />
+
+この二点は、画像を読む横位置が同じです。保存する深さは違うので、手前の箱と奥の床を区別できます。平行光で使った座標を、そのまま割らずに使うと、奥へ行くほど別の場所の影を読みます。完成版はアトラス内の座標へ移した後も `w` を保ち、比較の直前で割ります。
+
+平行光の影では、光の手前へ出た頂点を近い面へ押し戻しました。スポットライトで同じ処理をすると、光源をまたぐ三角形が大きくゆがみます。完成版は `_ShadowPancaking` を切り替え、この押し戻しを平行光の影を描く間だけ使います。
+
+![スポットライトだけで照らした場面。円すいの中の球が光を遮り、床へ広がる影と照らす範囲の縁を比べられる。](../../../../assets/unity/custom-srp/10-point-and-spot-shadows/spot.png)
+
+## 点光源には六方向が必要
+
+電球は正面だけでなく、後ろにも光を出します。一方向だけを写すと、反対側にある箱の影を残せません。そこで右・左・上・下・前・後ろの六方向から距離を描きます。六枚を組にして周囲を覆う考え方は、[周囲の景色を映したとき](/unity/custom-srp/07-lod-and-reflections/)と同じです。
+
+<Viz id="custom-srp-local-shadows" props={{ kind: 'faces' }} caption="点光源の周りを覆う六枚を展開して見ます。次へ進むと、描く向きと面番号が一枚ずつ対応します。" />
+
+各方向は `ComputePointShadowMatricesAndCullingPrimitives` で作ります。六方向のうち、画素がどの面を見るかは、光源から画素へ向かう矢印で決めます。絶対値が最も大きい成分がXで、符号が正なら右の面です。絶対値が最も大きい成分がYなら上下、Zなら前後です。
+
+点光源の一つの面は90度を写します。影の縁を柔らかくするため隣の画素を読んだり、比較位置を少しずらしたりすると、端の外まで必要になります。描く際の開きを少し広げて、その分も保存します。面ごとの行列では上下の向きもそろえ、六枚の境目で影が裏返らないようにします。
+
+![点光源だけで照らした場面。光源を中心として違う方向へ伸びる複数の影から、一枚だけでは周囲を覆えないことが分かる。](../../../../assets/unity/custom-srp/10-point-and-spot-shadows/point.png)
+
+## 六枚をまとめて予約する
+
+近くの光の影には、平行光とは別に最大16区画のアトラスを用意します。スポットライトは一区画、点光源は連続する六区画を使います。点光源一つとスポットライト一つなら七区画です。4行4列に分けるため、1024画素四方の画像では一区画が256画素四方になります。
+
+<Viz id="custom-srp-local-shadows" props={{ kind: 'atlas' }} caption="点光源、スポットライト、点光源の順に予約します。色と区画番号を追い、残り三つへ次の点光源を入れられない理由を確かめます。" />
+
+カリング結果に並んだ順に予約し、途中までの六枚だけを入れることはしません。残りが足りない光は、毎フレーム描く影の対象から外します。Shadowmask を持つ Mixed の光なら、保存した影は引き続き使えます。完成版は影の強さを負にして、その使い分けをシェーダーへ伝えます。
+
+## 縁と面の誤差を別々に調整する
+
+画素を比べる位置が面そのものと近すぎると、丸めた距離の差が細かい縞になります。[第4回のバイアス](/unity/custom-srp/04-directional-shadows/)と同じように、面の法線に沿って位置をずらします。光から遠い所ほど影の一画素が広い場所を覆うので、ずらす幅も大きくします。斜めの面でもそろうよう、光を中心とした平面までの距離を使います。
+
+位置をずらしたり、隣の画素を読んだりすると、隣の光の区画へはみ出すことがあります。そこで各区画の端を半画素だけ内側へ寄せ、その中に読み取り位置を収めます。1024画素の画像なら半画素は `0.5 / 1024` です。隣の光の影を混ぜずに、自分の区画の端を読みます。
+
+<ConceptDiagram diagram={flow('一つの面の影を読む直前に、ずらす量と読む範囲を決めます。', [
+  [['光からの距離', '距離に合う幅だけ、面の法線に沿って比較位置をずらす']],
+  [['影の行列で変換', 'アトラスの区画へ移し、xyzをwで割る']],
+  [['区画の端を守る', '各端から半画素内側の範囲に読み取り位置を収める']],
+  [['深さを比較する', '近くの画素の結果も混ぜ、境目を柔らかくする']],
+])} />
+
+近くと遠くの影の切り替えは、第6回の Shadowmask の規則を引き継ぎます。最大距離の手前で毎フレームの影を薄め、保存した影へつなぎます。平行光のカスケードがある場合は、その外側でも同じ強さへそろえます。平行光の影がない場合には、存在しないカスケードで近くの光の影まで消さず、距離だけで薄めます。
+
+## Unity で二つの影を比べる
+
+1. Unity 6000.6.10f1 の空の3Dまたは Built-in プロジェクトに Core RP Library 17.6 を入れ、色空間を Linear にします。`10-point-and-spot-shadows` フォルダーと対応する `.meta` を `Assets` の下へコピーします。
+2. Graphics の Default Render Pipeline と、必要なら現在の Quality に、この回の `CustomRenderPipeline.asset` を指定します。床と箱へ `Custom SRP/10 Lit` の材質を付けます。
+3. Point Light を置き、Mode を Realtime、Shadows を Hard Shadows にします。箱を床から少し上へ動かし、光源を左右へ移します。影が光源と反対側へ伸びることを確かめます。
+4. Spot Light にも影を付けます。同じ箱へ向け、Spot Angle を変えます。円すいの中の影と、照らす範囲の外を分けて見ます。
+5. Pipeline Asset の Shadows にある近くの光のアトラスの大きさとフィルターを変えます。影の縁の細かさを比べてから、Light の Bias と Normal Bias を少しずつ調整します。
+6. 点光源を三つ置き、すべてに影を付けます。六区画ずつ必要なので、同時に16区画へ入る点光源は二つまでです。光を一つ消し、どの影が復活するかを見ます。
+
+完成例は、作業中のシーンを保存してから `Custom SRP → 10 Build and bake example` で作れます。`CustomSRPScene` の Presentation は、0が両方の光、1が点光源のみ、2がスポットライトのみです。比較用の1と2では保存した光を外し、影を見分けやすくしています。
+
+:::note[Unity 6 での変更]
+影を予約する順番、16区画、点光源の六枚、距離で広がる投影、バイアス、区画の端の制限、Shadowmask の混合は Unity 2022.3.5f1 更新版を土台にします。描画の登録は、Unity 6000.5.8f1 向け更新7.3の Raster Shadow Passes を参照します。Unity 6000.6.10f1 と Core RP Library 17.6 の API に合わせ、影の描画リストを作り、Render Graph の各パスへ登録します。影の画像には `SetRenderAttachmentDepth`、色のパスからの読み取りには `UseTexture` を使います。
+
+新しい更新版の Structured Buffer と Forward+ は、後の回の内容も含みます。この回は第9回の光の表と物ごとの光の選び方を引き継ぎます。近くの光の影を別のファイルへ分け、各描画パスの入力と出力をグラフへ伝えます。グラフが画像を作り、使い終えた時点で回収します。テストと撮影では一時的にパイプラインを切り替え、終了処理で元の設定へ戻します。[Unity の点光源の影の行列](https://docs.unity3d.com/6000.6/Documentation/ScriptReference/Rendering.CullingResults.ComputePointShadowMatricesAndCullingPrimitives.html)・[Unity の Render Graph の画像の読み書き](https://docs.unity.com/en-us/engine/6000.6/manual/render-pipelines/universal-render-pipeline/customizing-urp/render-graph/working-with-textures/read-write-texture)
+:::
+
+## 完成版コード
+
+この回は第9回の完成版を複製し、名前空間とシェーダー名を第10回用へ変えています。近くの光の影は `OtherShadows.cs` と `OtherShadows.hlsl` で準備と読み取りを分担します。次の一覧は完成版ファイルそのものです。
+
+<details><summary>Editor/CSharpLearn.CustomSRP.PointAndSpotShadows.Editor.asmdef</summary><Code code={EditorCSharpLearnCustomSRPPointAndSpotShadowsEditorasmdefSource} lang="json" title="Editor/CSharpLearn.CustomSRP.PointAndSpotShadows.Editor.asmdef" /></details>
+<details><summary>Editor/CustomLightEditor.cs</summary><Code code={EditorCustomLightEditorcsSource} lang="csharp" title="Editor/CustomLightEditor.cs" /></details>
+<details><summary>Editor/CustomShaderGUI.cs</summary><Code code={EditorCustomShaderGUIcsSource} lang="csharp" title="Editor/CustomShaderGUI.cs" /></details>
+<details><summary>Editor/PointAndSpotShadowsSceneBuilder.cs</summary><Code code={EditorPointAndSpotShadowsSceneBuildercsSource} lang="csharp" title="Editor/PointAndSpotShadowsSceneBuilder.cs" /></details>
+<details><summary>Runtime/CSharpLearn.CustomSRP.PointAndSpotShadows.asmdef</summary><Code code={RuntimeCSharpLearnCustomSRPPointAndSpotShadowsasmdefSource} lang="json" title="Runtime/CSharpLearn.CustomSRP.PointAndSpotShadows.asmdef" /></details>
+<details><summary>Runtime/CustomRenderPipeline.asset</summary><Code code={RuntimeCustomRenderPipelineassetSource} lang="yaml" title="Runtime/CustomRenderPipeline.asset" /></details>
+<details><summary>Runtime/CustomRenderPipeline.cs</summary><Code code={RuntimeCustomRenderPipelinecsSource} lang="csharp" title="Runtime/CustomRenderPipeline.cs" /></details>
+<details><summary>Runtime/CustomRenderPipeline.Editor.cs</summary><Code code={RuntimeCustomRenderPipelineEditorcsSource} lang="csharp" title="Runtime/CustomRenderPipeline.Editor.cs" /></details>
+<details><summary>Runtime/CustomRenderPipelineAsset.cs</summary><Code code={RuntimeCustomRenderPipelineAssetcsSource} lang="csharp" title="Runtime/CustomRenderPipelineAsset.cs" /></details>
+<details><summary>Runtime/CustomSRPScene.cs</summary><Code code={RuntimeCustomSRPScenecsSource} lang="csharp" title="Runtime/CustomSRPScene.cs" /></details>
+<details><summary>Runtime/GI.hlsl</summary><Code code={RuntimeGIhlslSource} lang="hlsl" title="Runtime/GI.hlsl" /></details>
+<details><summary>Runtime/Lighting.cs</summary><Code code={RuntimeLightingcsSource} lang="csharp" title="Runtime/Lighting.cs" /></details>
+<details><summary>Runtime/Lit.shader</summary><Code code={RuntimeLitshaderSource} lang="hlsl" title="Runtime/Lit.shader" /></details>
+<details><summary>Runtime/LOD.hlsl</summary><Code code={RuntimeLODhlslSource} lang="hlsl" title="Runtime/LOD.hlsl" /></details>
+<details><summary>Runtime/MeshBall.cs</summary><Code code={RuntimeMeshBallcsSource} lang="csharp" title="Runtime/MeshBall.cs" /></details>
+<details><summary>Runtime/MetaPass.hlsl</summary><Code code={RuntimeMetaPasshlslSource} lang="hlsl" title="Runtime/MetaPass.hlsl" /></details>
+<details><summary>Runtime/OtherLights.hlsl</summary><Code code={RuntimeOtherLightshlslSource} lang="hlsl" title="Runtime/OtherLights.hlsl" /></details>
+<details><summary>Runtime/OtherShadows.cs</summary><Code code={RuntimeOtherShadowscsSource} lang="csharp" title="Runtime/OtherShadows.cs" /></details>
+<details><summary>Runtime/OtherShadows.hlsl</summary><Code code={RuntimeOtherShadowshlslSource} lang="hlsl" title="Runtime/OtherShadows.hlsl" /></details>
+<details><summary>Runtime/Present.shader</summary><Code code={RuntimePresentshaderSource} lang="hlsl" title="Runtime/Present.shader" /></details>
+<details><summary>Runtime/ShaderInput.hlsl</summary><Code code={RuntimeShaderInputhlslSource} lang="hlsl" title="Runtime/ShaderInput.hlsl" /></details>
+<details><summary>Runtime/ShadowCasterPass.hlsl</summary><Code code={RuntimeShadowCasterPasshlslSource} lang="hlsl" title="Runtime/ShadowCasterPass.hlsl" /></details>
+<details><summary>Runtime/Shadows.cs</summary><Code code={RuntimeShadowscsSource} lang="csharp" title="Runtime/Shadows.cs" /></details>
+<details><summary>Runtime/Shadows.hlsl</summary><Code code={RuntimeShadowshlslSource} lang="hlsl" title="Runtime/Shadows.hlsl" /></details>
+<details><summary>Runtime/ShadowSettings.cs</summary><Code code={RuntimeShadowSettingscsSource} lang="csharp" title="Runtime/ShadowSettings.cs" /></details>
+<details><summary>Runtime/Unlit.shader</summary><Code code={RuntimeUnlitshaderSource} lang="hlsl" title="Runtime/Unlit.shader" /></details>
+
+## 課題
+
+1. 点光源二つとスポットライト四つで、影の区画はいくつ必要ですか。さらにスポットライトを一つ足せますか。
+2. 90度の投影で横へ3、前へ6進む点は、図のAと同じ横位置へ写りますか。
+3. 影の縁を読む位置が隣の区画へ入ると、どのような間違いが見えますか。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. `6 × 2 + 4 = 16` で全部埋まります。もう一つのスポットライトの毎フレームの影は入りません。
+2. `3 / 6 = 0.5` なので同じです。深さは違い、途中の面で遮られているかを別に比較します。
+3. 別の光源から見た物の距離を読んでしまいます。関係のない影が区画の端に入り込みます。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-custom-srp-10-quiz" questions={[
+  { q: '点光源一つの影が使う区画はいくつですか？', choices: ['1', '4', '6'], answer: 2, explain: '右・左・上・下・前・後ろの六方向を描きます。一方向だけでは光源の反対側を保存できません。' },
+  { q: '透視投影の影を読む直前に、xyzを何で割りますか？', choices: ['w', 'Range', '画面の幅'], answer: 0, explain: '行列を掛けたときのwで割ります。同じ光の筋の上にある遠近の点を、画像の同じ場所へ対応させます。' },
+  { q: '残り三つの区画へ、新しい点光源の影を予約できますか？', choices: ['三方向だけを予約する', '六つをまとめて確保できるまで予約しない', 'スポットライトとして予約する'], answer: 1, explain: '点光源には連続する六区画が必要です。足りないときも、保存したShadowmaskがあれば利用できます。' },
+  { q: '読み取り位置を区画の内側へ制限する目的は？', choices: ['影の数を増やす', '光の色を変える', '隣の光の影を読み込むのを防ぐ'], answer: 2, explain: 'ぼかしやバイアスでは読む場所が動きます。区画の端を守ると、別の光の距離が混ざりません。' },
+  { q: '平行光の影がない場合、近くの光の影をどう薄めますか？', choices: ['存在しないカスケードの外として全部消す', 'カメラからの距離で薄める', '最大距離を無限にする'], answer: 1, explain: 'カスケードの数は0として扱います。共通の最大距離と距離による薄まり方は引き続き使います。' },
+]} />
+
+## まとめ
+
+<Summary>
+- スポットライトの位置から距離を描き、wで割って影を読む場所を求めました。
+- 点光源では六方向を写し、一つの光へ六区画を予約しました。
+- 比較位置のずれを距離に合わせ、区画の端から他の光の影が混ざるのを防ぎました。
+- 保存した影と毎フレームの影を、共通の距離の規則でつなぎました。
+</Summary>
+
+[次の回](/unity/custom-srp/11-post-processing/)では、描き終えた画像に明るい部分のにじみを重ねます。

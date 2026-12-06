@@ -14,6 +14,7 @@
     "CSharpLearn.CustomSRP", "CSharpLearn.CustomSRP.BakedLight",
     "CSharpLearn.CustomSRP.ShadowMasks", "CSharpLearn.CustomSRP.LodAndReflections",
     "CSharpLearn.CustomSRP.ComplexMaps", "CSharpLearn.CustomSRP.PointAndSpotLights",
+    "CSharpLearn.CustomSRP.PointAndSpotShadows", "CSharpLearn.CustomSRP.PostProcessing",
     "Unity.RenderPipelines.Core.Runtime",
     "Unity.Collections",
     "Unity.Mathematics",

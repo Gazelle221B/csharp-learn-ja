@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bd028874766546009ac25c67f55dcf05, type: 3}
+  m_Name: Custom SRP Pipeline
+  m_EditorClassIdentifier:
+  PresentShader: {fileID: 4800000, guid: 1abdf57c1b1e4fb9a894133a9dfe98a3, type: 3}
+  SurfaceShader: {fileID: 4800000, guid: 1dc525e3b2c64160859198eebafe51d0, type: 3}
+  UseSRPBatcher: 1
+  UseGPUInstancing: 1
+  UseLightsPerObject: 1

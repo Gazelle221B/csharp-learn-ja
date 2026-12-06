@@ -1,6 +1,6 @@
 ---
 title: Custom SRP シリーズ（概要）
-description: Unity 6 の Render Graph で描画の手順を組み立てる9回。映る物を選び、光と影を描き、画像で質感を変え、点光源とスポットライトを加えます。
+description: Unity 6 の Render Graph で描画の手順を組み立てる11回。映る物を選び、光と影を描き、質感や映り込みを加え、描いた画像に光のにじみを足します。
 tldr:
   - '🎯 カメラの一枚を自分の手順で描ける!'
   - '💡 光の向き、遮り方、跳ね返りを順に調べる'
@@ -15,19 +15,21 @@ references:
     url: https://catlikecoding.com/unity/custom-srp/7-0-0/
   - title: 'Catlike Coding Custom SRP 7.3 Raster Shadow Passes'
     url: https://catlikecoding.com/unity/custom-srp/7-3/
+  - title: 'Catlike Coding Custom SRP 2.4 Post FX Passes'
+    url: https://catlikecoding.com/unity/custom-srp/2-4-0/
 ---
 
 import { PathLessonMap, Viz } from '../../../../components';
 
 :::note[出典とライセンス]
-Jasper Flick の「Custom SRP」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。公式一覧の最初の九回を、掲載順に学びます。このページは原文と同じ CC BY-NC-SA 4.0、完成版コードは MIT-0 で提供します。[Catlike Coding の公式一覧](https://catlikecoding.com/unity/tutorials/custom-srp/)・[本文の CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードの MIT-0](https://catlikecoding.com/unity/tutorials/license/)
+Jasper Flick の「Custom SRP」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。公式一覧の最初の十一回を、掲載順に学びます。このページは原文と同じ CC BY-NC-SA 4.0、完成版コードは MIT-0 で提供します。[Catlike Coding の公式一覧](https://catlikecoding.com/unity/tutorials/custom-srp/)・[本文の CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードの MIT-0](https://catlikecoding.com/unity/tutorials/license/)
 :::
 
 これまでのシリーズでは、用意された描画の仕組みに材質や形を渡しました。今回は、カメラの一枚を描く手順を自分で決めます。舞台に物を並べた後、「何が映るか」「どの順に描くか」「面を何色にするか」を一つずつ受け持ちます。
 
-## 一枚の画面に影と反射した光を足すまで
+## 一枚の画面に光と影、光のにじみを足すまで
 
-最初は、光の影響を受けない色で物を描き、同じ形や材質が多いときの準備を減らします。次に光と面の向きから明るさを求め、球の丸みを見せます。そのあと、箱が床へ落とす影と、壁に当たって跳ね返る光を加えます。保存した影と動く物の影を合わせ、遠くの形を軽くし、周囲の景色を映します。第八回では画像から細かな質感を読み、第九回では電球や懐中電灯のような光を加えます。
+最初は、光の影響を受けない色で物を描き、同じ形や材質が多いときの準備を減らします。次に光と面の向きから明るさを求め、球の丸みを見せます。そのあと、箱が床へ落とす影と、壁に当たって跳ね返る光を加えます。保存した影と動く物の影を合わせ、遠くの形を軽くし、周囲の景色を映します。第八回では画像から細かな質感を読み、第九回では電球や懐中電灯のような光を加えます。第十回はその光が物に遮られる場所を描き、第十一回は描き終えた画像の明るい所を周りへにじませます。
 
 <Viz id="custom-srp-overview" caption="同じ舞台を、カメラに映る物の選択、描画のまとめ方、面に当たる光の三段階で見ます。" />
 
@@ -42,6 +44,8 @@ Jasper Flick の「Custom SRP」をもとに、日本語の説明と図解を作
 | [07 距離で形を替え、周囲の景色を映す](/unity/custom-srp/07-lod-and-reflections/) | LOD and Reflections | 遠くの形を軽くし、保存した周囲の景色を面に映す仕組み。 |
 | [08 複数のマップで質感を描く](/unity/custom-srp/08-complex-maps/) | Complex Maps | 画像から金属らしさや細かな凹凸を読み、面の場所ごとに質感を変える仕組み。 |
 | [09 点光源とスポットライト](/unity/custom-srp/09-point-and-spot-lights/) | Point and Spot Lights | 光源からの距離と照らす角度で、面へ届く光を変える仕組み。 |
+| [10 点光源とスポットライトの影](/unity/custom-srp/10-point-and-spot-shadows/) | Point and Spot Shadows | 光源から見た距離を一方向または六方向に記録し、光が届くか調べる仕組み。 |
+| [11 描いた画像に光のにじみを足す](/unity/custom-srp/11-post-processing/) | Post Processing | 描き終えた画像の明るい所を取り出し、周囲へぼかして重ねる仕組み。 |
 
 ### 映る候補を選び、重ねる順を決める
 
@@ -109,6 +113,22 @@ Jasper Flick の「Custom SRP」をもとに、日本語の説明と図解を作
 
 <Viz id="custom-srp-local-lights" props={{ kind: 'spot' }} caption="照らす角度の中心から端へ移るとき、面へ届く光がどのように弱まるかを追います。" />
 
+### 位置を持つ光から影を描く
+
+第十回では、懐中電灯の向きから一枚の影の画像を作ります。周囲へ広がる電球の光は、上下左右前後の六方向に分けて記録します。光から見た近さを床の近さと比べ、間に物がある場所を暗くします。
+
+![点光源とスポットライトで描いた影。光源の位置に応じて影が伸びる方向が変わり、物が床へ届く光を遮った範囲が見えます。](../../../../assets/unity/custom-srp/10-point-and-spot-shadows/gameplay.png)
+
+<Viz id="custom-srp-local-shadows" props={{ kind: 'atlas' }} caption="スポットライトの一方向と点光源の六方向に、影の画像の区画を割り当てる順を追います。" />
+
+### 描いた画像へ光のにじみを重ねる
+
+第十一回では、描き終えた画像を一度保存します。そこから明るい部分を取り出し、小さな画像でぼかして元の画像へ足します。物の輪郭の外へ広がる明るさから、光がにじむ範囲を確かめられます。
+
+![描いた画像の明るい所から周りへ光をにじませた完成画面。形の輪郭の外側にも明るさが広がり、加工前の画像との違いが見えます。](../../../../assets/unity/custom-srp/11-post-processing/gameplay.png)
+
+<Viz id="custom-srp-post-processing" props={{ kind: 'pyramid' }} caption="画像を段ごとに小さくしてから、広げながらにじみを足し戻す順を追います。" />
+
 <details open>
 <summary>各回の完成写真と進み具合を見る</summary>
 
@@ -123,11 +143,11 @@ Jasper Flick の「Custom SRP」をもとに、日本語の説明と図解を作
 Unity 6000.6.10f1 で、新しい **3D（Built-In Render Pipeline）** のプロジェクトを作ります。空のプロジェクトから始める場合も同じです。Package Manager の名前指定で `com.unity.render-pipelines.core` の17.6.0を追加し、Player Settings の Color Space を Linear にします。各回のフォルダーをコピーし、その回のパイプラインアセットを選ぶ詳しい手順は、各ページにあります。
 
 :::note[Unity 6 での変更]
-教える順と仕組みは、公式一覧の最初の九回に従います。いずれも本文が Unity 2022.3.5f1 へ更新された版です。描画を登録する方法はプロジェクト更新版の 5.1「Raster Render Passes」、6.0「Unity 6.3」、7.0「Unity 6.5」を土台にし、影を描く方法は 7.3「Raster Shadow Passes」も参照しました。API は Unity 6000.6.10f1 と Core RP 17.6.0 に合わせました。
+教える順と仕組みは、公式一覧の最初の十一回に従います。いずれも本文が Unity 2022.3.5f1 へ更新された版です。描画を登録する方法はプロジェクト更新版の 5.1「Raster Render Passes」、6.0「Unity 6.3」、7.0「Unity 6.5」を土台にし、影を描く方法は 7.3「Raster Shadow Passes」も参照しました。画像の加工では2.4「Post FX Passes」の仕事の分け方も引き継ぎます。API は Unity 6000.6.10f1 と Core RP 17.6.0 に合わせました。
 
-各仕事へ「読む画像」「書く画像」を知らせる Render Graph を使います。描画の順や平行光の計算を引き継ぎ、先に影の画像を作る仕事と、描画時に保存済みの光と影を読む処理を加えます。形の切り替えと周囲の映り込み、画像から読む質感、位置を持つ光も、同じ描画の流れへ組み込みます。各回は、その回までの機能を丸ごと持つ独立した完成版です。
+各仕事へ「読む画像」「書く画像」を知らせる Render Graph を使います。描画の順や平行光の計算を引き継ぎ、先に影の画像を作る仕事と、描画時に保存済みの光と影を読む処理を加えます。形の切り替えと周囲の映り込み、画像から読む質感、位置を持つ光と影も、同じ描画の流れへ組み込みます。描き終えた画像の加工も、読み元と書き先を別々に登録します。各回は、その回までの機能を丸ごと持つ独立した完成版です。
 
-この教材を管理するリポジトリでは、テストと撮影の間だけパイプラインを切り替え、終了時に元の設定へ戻します。読者は専用の新しいプロジェクトで、その回のアセットを Graphics に割り当てて試します。[5.1](https://catlikecoding.com/unity/custom-srp/5-1-0/)・[6.0](https://catlikecoding.com/unity/custom-srp/6-0-0/)・[7.0](https://catlikecoding.com/unity/custom-srp/7-0-0/)・[7.3](https://catlikecoding.com/unity/custom-srp/7-3/)
+この教材を管理するリポジトリでは、テストと撮影の間だけパイプラインを切り替え、終了時に元の設定へ戻します。読者は専用の新しいプロジェクトで、その回のアセットを Graphics に割り当てて試します。[2.4](https://catlikecoding.com/unity/custom-srp/2-4-0/)・[5.1](https://catlikecoding.com/unity/custom-srp/5-1-0/)・[6.0](https://catlikecoding.com/unity/custom-srp/6-0-0/)・[7.0](https://catlikecoding.com/unity/custom-srp/7-0-0/)・[7.3](https://catlikecoding.com/unity/custom-srp/7-3/)
 :::
 
 [第一回](/unity/custom-srp/01-custom-render-pipeline/)で、最初の一枚を描きます。

@@ -128,6 +128,8 @@ const unity = {
   srpLodAndReflections: 'unity/custom-srp/07-lod-and-reflections',
   srpComplexMaps: 'unity/custom-srp/08-complex-maps',
   srpPointAndSpotLights: 'unity/custom-srp/09-point-and-spot-lights',
+  srpPointAndSpotShadows: 'unity/custom-srp/10-point-and-spot-shadows',
+  srpPostProcessing: 'unity/custom-srp/11-post-processing',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -604,4 +606,14 @@ export const concepts = [
   concept('unity-inverse-square', '光の強さを距離の二乗で割って弱める', { unity: unity.srpPointAndSpotLights }, [], [], ['逆二乗']),
   concept('unity-spot-light', '光が進む向きから離れるほど弱める', { unity: unity.srpPointAndSpotLights }, [], [], ['スポットライト']),
   concept('unity-per-object-light-list', '物ごとに影響する光の番号を選ぶ', { unity: unity.srpPointAndSpotLights }, [], [], ['物ごとのライトリスト']),
+  concept('unity-local-shadows', '位置を持つ光の影を一方向または六方向から描く', { unity: unity.srpPointAndSpotShadows }, [], [], ['点光源の影', 'スポットライトの影']),
+  concept('unity-perspective-projection', '離れた物ほど小さく写す', { unity: unity.srpPointAndSpotShadows }, [], [], ['透視投影']),
+  concept('unity-perspective-divide', '遠近を付けた座標を最後の成分で割る', { unity: unity.srpPointAndSpotShadows }, [], [], ['透視除算']),
+  concept('unity-post-processing', '描き終えた画像を表示前に加工する', { unity: unity.srpPostProcessing }, [], [], ['ポストプロセス', 'ポストプロセッシング', 'ポストエフェクト']),
+  concept('unity-fullscreen-triangle', '画面を覆う三角形で各画素を加工する', { unity: unity.srpPostProcessing }, [], [], ['画面を覆う三角形']),
+  concept('unity-bloom', '明るい所の色を周りへにじませる', { unity: unity.srpPostProcessing }, [], [], ['ブルーム']),
+  concept('unity-bloom-pyramid', '小さくした画像を重ねて広いにじみを作る', { unity: unity.srpPostProcessing }, [], [], ['ブルームピラミッド']),
+  concept('unity-bloom-threshold', 'にじみを取り出す明るさの境目を滑らかにする', { unity: unity.srpPostProcessing }, [], [], ['Threshold', 'Threshold Knee']),
+  concept('unity-gaussian-blur', '中央を多く混ぜて周りをぼかす', { unity: unity.srpPostProcessing }, [], [], ['ガウスぼかし']),
+  concept('unity-bicubic-upsampling', '小さい画像を周囲の色で滑らかに拡大する', { unity: unity.srpPostProcessing }, [], [], ['Bicubic Upsampling']),
 ];

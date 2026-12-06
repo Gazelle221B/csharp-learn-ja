@@ -223,3 +223,5 @@
 | [距離で形を替え、周囲の景色を映す](../src/content/docs/unity/custom-srp/07-lod-and-reflections.mdx) | 画面での大きさに応じて形の細かさを選ぶ、二つの形に描く画素を分ける、周囲の六方向を撮って面に映す、面の粗さに合うぼかしの段を選ぶ、横から見る面の映り込みを強める |
 | [複数のマップで質感を描く](../src/content/docs/unity/custom-srp/08-complex-maps.mdx) | 光を受ける前の地の色を読むアルベド、材質の値を一枚に詰めるマスクマップ、別の繰り返しで細部を重ねるディテールマップ、面を基準に向きを表す接線空間 |
 | [点光源とスポットライト](../src/content/docs/unity/custom-srp/09-point-and-spot-lights.mdx) | 光源と面を結ぶ点光源、距離の二乗で光を弱める逆二乗、照らす向きからのずれで弱めるスポットライト、物ごとのライトリスト |
+| [点光源とスポットライトの影](../src/content/docs/unity/custom-srp/10-point-and-spot-shadows.mdx) | 位置を持つ光の影を一方向または六方向から描く、離れた物ほど小さく写す透視投影、遠近を付けた座標を最後の成分で割る透視除算 |
+| [描いた画像に光のにじみを重ねる](../src/content/docs/unity/custom-srp/11-post-processing.mdx) | 描き終えた画像を表示前に加工するポストプロセス、画面を覆う三角形、明るい所を周りへにじませるブルーム、小さくした画像を重ねるブルームピラミッド、明るさの境目を決めるThresholdとKnee、中央を多く混ぜるガウスぼかし、周囲の色で滑らかに拡大するBicubic Upsampling |
