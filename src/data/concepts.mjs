@@ -152,6 +152,8 @@ const unity = {
   hexTextures: 'unity/hex-map/14-terrain-textures',
   hexDistances: 'unity/hex-map/15-distances',
   hexPathfinding: 'unity/hex-map/16-pathfinding',
+  hexLimitedMovement: 'unity/hex-map/17-limited-movement',
+  hexUnits: 'unity/hex-map/18-units',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -736,4 +738,8 @@ export const concepts = [
   concept('unity-hex-path-predecessor', '来たセルを覚えて目的地から道筋を戻る', { unity: unity.hexPathfinding }, ['PathFrom']),
   concept('unity-hex-search-heuristic', '使った費用と残りの見積もりで探索する', { unity: unity.hexPathfinding }, ['SearchHeuristic', 'SearchPriority'], [], ['A*', 'ヒューリスティック']),
   concept('unity-hex-priority-queue', '優先度の小さいセルを先に取り出す', { unity: unity.hexPathfinding }, ['HexCellPriorityQueue'], [], ['優先度付きキュー']),
+  concept('unity-hex-turn-budget', 'ターンごとの移動枠で道筋を区切る', { unity: unity.hexLimitedMovement }, [], [], ['移動枠']),
+  concept('unity-hex-search-phase', '番号で今回の探索と調べ終わったセルを見分ける', { unity: unity.hexLimitedMovement }, [], [], ['探索の段階番号']),
+  concept('unity-hex-unit-occupancy', 'ユニットといるセルを互いに記録する', { unity: unity.hexUnits }, [], [], ['セルの占有']),
+  concept('unity-hex-unit-persistence', 'ユニットの位置と向きを保存して戻す', { unity: unity.hexUnits }, []),
 ];

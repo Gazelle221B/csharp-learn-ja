@@ -1,0 +1,250 @@
+---
+title: ユニットを置いて動かす
+description: 盤に駒を置き、セルの空きを調べて行き先を決めます。座標と向きも地図と一緒に保存します。
+tldr:
+  - '🎯 盤に駒を置き、行き先を選んで動かせる!'
+  - '💡 駒は立つセルを、セルはそこにいる駒を覚える'
+  - '⚠️ 水中や別の駒がいるセルは通れない'
+sidebar:
+  order: 28
+module:
+  minutes: 135
+  level: 中級
+  objectives:
+    - プレハブから駒を作り、セルの位置と高さへ合わせられる
+    - 駒とセルの両側の記録をそろえられる
+    - 駒の座標と向きを保存して読み戻せる
+    - 選んだ駒の道筋を表示し、行き先を確定できる
+  prerequisites:
+    - 1ターンで進める距離
+references:
+  - title: 'Catlike Coding（原文） Units'
+    url: https://catlikecoding.com/unity/tutorials/hex-map/part-18/
+  - title: Catlike Coding Hex Map 2.0 URP
+    url: https://catlikecoding.com/unity/hex-map/2-0-0/
+  - title: Catlike Coding Hex Map 3.2 Separating Search Data
+    url: https://catlikecoding.com/unity/hex-map/3-2-0/
+  - title: Catlike Coding Hex Map 5.0 New Input System
+    url: https://catlikecoding.com/unity/hex-map/5-0-0/
+  - title: Catlike Coding Hex Map 5.2 Save and Load Menu
+    url: https://catlikecoding.com/unity/hex-map/5-2-0/
+  - title: Catlike Coding Hex Map 5.3 Storing the Found Path
+    url: https://catlikecoding.com/unity/hex-map/5-3-0/
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import completedSource0 from '../../../../../unity/Assets/HexMap/18-units/Scripts/HexUnit.cs?raw';
+import completedSource1 from '../../../../../unity/Assets/HexMap/18-units/Scripts/HexGameUI.cs?raw';
+import completedSource2 from '../../../../../unity/Assets/HexMap/18-units/Scripts/HexGrid.cs?raw';
+import completedSource3 from '../../../../../unity/Assets/HexMap/18-units/Scripts/HexCell.cs?raw';
+import completedSource4 from '../../../../../unity/Assets/HexMap/18-units/Scripts/HexMapFile.cs?raw';
+import completedSource5 from '../../../../../unity/Assets/HexMap/18-units/Scripts/HexMapSearch.cs?raw';
+import completedSource6 from '../../../../../unity/Assets/HexMap/18-units/Resources/HexMapUnits/Unit.prefab?raw';
+import completedSource7 from '../../../../../unity/Assets/HexMap/18-units/Resources/HexMapUnits/Materials/UnitBody.mat?raw';
+import completedSource8 from '../../../../../unity/Assets/HexMap/18-units/Resources/HexMapUnits/Materials/UnitFoot.mat?raw';
+import completedSource9 from '../../../../../unity/Assets/HexMap/18-units/Editor/HexCoordinatesDrawer.cs?raw';
+import completedSource10 from '../../../../../unity/Assets/HexMap/18-units/Editor/TerrainTextureAssets.cs?raw';
+import completedSource11 from '../../../../../unity/Assets/HexMap/18-units/Editor/TextureArrayWizard.cs?raw';
+import completedSource12 from '../../../../../unity/Assets/HexMap/18-units/Estuary.mat?raw';
+import completedSource13 from '../../../../../unity/Assets/HexMap/18-units/HexCells.mat?raw';
+import completedSource14 from '../../../../../unity/Assets/HexMap/18-units/HexMap.prefab?raw';
+import completedSource15 from '../../../../../unity/Assets/HexMap/18-units/River.mat?raw';
+import completedSource16 from '../../../../../unity/Assets/HexMap/18-units/Road.mat?raw';
+import completedSource17 from '../../../../../unity/Assets/HexMap/18-units/Scripts/EdgeVertices.cs?raw';
+import completedSource18 from '../../../../../unity/Assets/HexMap/18-units/Scripts/HexCellPriorityQueue.cs?raw';
+import completedSource19 from '../../../../../unity/Assets/HexMap/18-units/Scripts/HexCellSaveData.cs?raw';
+import completedSource20 from '../../../../../unity/Assets/HexMap/18-units/Scripts/HexCoordinates.cs?raw';
+import completedSource21 from '../../../../../unity/Assets/HexMap/18-units/Scripts/HexDirection.cs?raw';
+import completedSource22 from '../../../../../unity/Assets/HexMap/18-units/Scripts/HexEdgeType.cs?raw';
+import completedSource23 from '../../../../../unity/Assets/HexMap/18-units/Scripts/HexFeatureCatalog.cs?raw';
+import completedSource24 from '../../../../../unity/Assets/HexMap/18-units/Scripts/HexFeatureManager.cs?raw';
+import completedSource25 from '../../../../../unity/Assets/HexMap/18-units/Scripts/HexGridChunk.cs?raw';
+import completedSource26 from '../../../../../unity/Assets/HexMap/18-units/Scripts/HexHash.cs?raw';
+import completedSource27 from '../../../../../unity/Assets/HexMap/18-units/Scripts/HexMapCamera.cs?raw';
+import completedSource28 from '../../../../../unity/Assets/HexMap/18-units/Scripts/HexMapEditor.cs?raw';
+import completedSource29 from '../../../../../unity/Assets/HexMap/18-units/Scripts/HexMapMenu.cs?raw';
+import completedSource30 from '../../../../../unity/Assets/HexMap/18-units/Scripts/HexMapScene.cs?raw';
+import completedSource31 from '../../../../../unity/Assets/HexMap/18-units/Scripts/HexMesh.cs?raw';
+import completedSource32 from '../../../../../unity/Assets/HexMap/18-units/Scripts/HexMetrics.cs?raw';
+import completedSource33 from '../../../../../unity/Assets/HexMap/18-units/Scripts/HexSearchHighlight.cs?raw';
+import completedSource34 from '../../../../../unity/Assets/HexMap/18-units/Scripts/HexSearchOverlay.cs?raw';
+import completedSource35 from '../../../../../unity/Assets/HexMap/18-units/Scripts/ListPool.cs?raw';
+import completedSource36 from '../../../../../unity/Assets/HexMap/18-units/Shaders/Estuary.shader?raw';
+import completedSource37 from '../../../../../unity/Assets/HexMap/18-units/Shaders/River.shader?raw';
+import completedSource38 from '../../../../../unity/Assets/HexMap/18-units/Shaders/Road.shader?raw';
+import completedSource39 from '../../../../../unity/Assets/HexMap/18-units/Shaders/VertexColors.shader?raw';
+import completedSource40 from '../../../../../unity/Assets/HexMap/18-units/Shaders/Water.hlsl?raw';
+import completedSource41 from '../../../../../unity/Assets/HexMap/18-units/Shaders/Water.shader?raw';
+import completedSource42 from '../../../../../unity/Assets/HexMap/18-units/Shaders/WaterShore.shader?raw';
+import completedSource43 from '../../../../../unity/Assets/HexMap/18-units/Water.mat?raw';
+import completedSource44 from '../../../../../unity/Assets/HexMap/18-units/WaterShore.mat?raw';
+
+[前回](/unity/hex-map/17-limited-movement/)は、出発地と目的地を選んで到着ターンを出しました。今回は、出発地を「選んだ駒が立っているセル」に置き換えます。盤に立つ駒を **ユニット** と呼びます。
+
+![移動先に立ったユニットと、下端に移動結果を表示する操作パネル。](../../../../assets/unity/hex-map/18-units/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Units」（公式一覧の第18回）をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。地形の模様とユニットの見た目はこの教材用に作成し、頂点をずらすノイズ画像は第4回の原文に由来します。[原文](https://catlikecoding.com/unity/tutorials/hex-map/part-18/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## セルの中心に駒を置く
+
+駒の形と材質、置く位置を扱う `HexUnit` を一つのプレハブにまとめます。地図を編集するとき、指した場所に対応するセルを前回と同じレイで調べ、空いていれば盤の子として駒を作ります。駒の位置にセルの中心を使うと、列のずれや標高による高さも盤とそろいます。プレハブの原点は台座の底に置きます。
+
+![草地、砂地、雪の地形に立つ三つのユニット。濃紺の本体と明るい台座で地形の模様から見分けられます。](../../../../assets/unity/hex-map/18-units/overview.png)
+
+駒が向く方向は、上から見た角度で覚えます。地面が上がったときは位置を合わせ直し、角度はそのまま使います。駒の足元が、斜めから見ても地面とそろうか確かめます。
+
+<ConceptDiagram diagram={flow('標高の変更は、セルの現在位置を通して駒の足元へ伝わります。', [
+  [['駒がいるセルを編集する', 'セルの標高を上げる']],
+  [['セルの中心位置を更新する', '盤が持つ高さとゆらぎを使う']],
+  [['駒に位置の見直しを知らせる', '駒の置き場所をセルの中心へ合わせる']],
+  [['地面の上に立たせる', '保存した向きはそのまま使う']],
+])} />
+
+![標高が違う三つのセルに駒が立ち、斜めから足元と段差を確認できる盤。](../../../../assets/unity/hex-map/18-units/comparison.png)
+
+## ユニットといるセルを互いに記録する
+
+駒は「自分が立っているセル」を `Location` に、セルは「自分の上にいる駒」を `Unit` に覚えます。席札のように、セルを見ただけで空いているか分かります。一つのセルに一つの駒が場所を取ることを **セルの占有** と呼びます。
+
+駒がセルAからセルBへ移るとき、まずBが空いているか確かめます。次にAの持つ駒の記録を外し、駒が立つセルをBへ切り替えます。最後にBにその駒を記録し、見た目の位置を合わせます。駒の取り除きと新しい地図への切り替えでも、駒とセルのつながりを片付けます。片付けのあとには、前に駒がいたセルをもう一度使えます。
+
+<ConceptDiagram diagram={flow('移動が決まったら、出発地と目的地の席札が入れ替わります。', [
+  [['移動前', 'Aには駒がいる、Bは空き']],
+  [['Aの駒の記録を外す', 'A.Unitを空にする']],
+  [['駒の立つセルをBへ替える', 'B.Unitへ駒を入れる']],
+  [['Bの中心へ位置を合わせる', '次の探索でAが通れる']],
+])} />
+
+## 駒を選んで道筋を出す
+
+編集を終えたら、駒が立つセルを選びます。空きセルへ指を移すと、選んだ駒の位置から、そのセルへの道筋を調べます。第17回と同じ費用の計算に、隣のセルを通ってよいかという確認を加えます。水中と、別の駒が立つ場所は候補に入れません。途中に駒がいれば、空いているセルを通ります。
+
+<Viz id="hex-turn-and-unit" props={{ kind: 'units' }} caption="隣を候補に入れるときに占有を調べるので、目的地が空いていても途中の駒を避けます。" />
+
+![同じ行の中央に立つ駒を避け、一行上を経由して空いている目的地へ進む道筋。](../../../../assets/unity/hex-map/18-units/detail.png)
+
+セルが変わったときだけ道筋を探し直します。右クリックで道筋を確定すると、その駒を目的地へ移し、道筋の印を消します。この回では、位置の更新が見えるように直接目的地へ移します。編集中は地形や駒の配置、プレイ中は選択と移動を扱います。
+
+## ユニットの位置と向きを保存して戻す
+
+地形を保存する並びの後ろへ、駒の数と、駒ごとの記録を足します。駒1個分は六角座標の `X` と `Z`、上から見た角度です。例えば列3・行4なら `X = 3 - 4 / 2 = 1`、`Z = 4` です。向きが90度なら `1, 4, 90f` を書きます。画面で見える位置は、その座標のセルを読み直すことで決まります。
+
+<ConceptDiagram diagram={flow('列3・行4を向き90度で保存し、同じ場所に駒を作り直します。', [
+  [['地形の末尾に駒の数を書く', '駒が1個ならInt32で1']],
+  [['駒の座標と上から見た角度を書く', 'Int32の1と4、Singleの90']],
+  [['地形を読んでから駒の記録を読む', 'X=1、Z=4は列3・行4']],
+  [['見つけたセルに同じ向きで置く', 'セルの占有と駒の位置を合わせる']],
+])} />
+
+以前の地図には駒の記録がありません。ファイルの先頭の番号で区別し、版0と1は地形だけ、版2は地形に続いて駒も読みます。読み込みの前に記録を調べると、途中で切れたファイルや同じセルに駒が重なるファイルから、表示中の地図を守れます。
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1 の **Universal 3D** で新しいプロジェクトを作り、[第17回の準備](/unity/hex-map/17-limited-movement/#unity-で動かす)と同じ URP 17.6、Input System 1.20、uGUI、TextMeshPro を用意します。**Active Input Handling** は **Input System Package (New)** です。
+2. `unity/Assets/HexMap/18-units/` を `.meta`・`Resources`・材質・プレハブごと `Assets` へコピーします。空のシーンへこの回の `HexMap.prefab` を置き、Transform を初期値に戻します。**Hex Map Scene → Chunk Count X / Z** を両方2にして再生します。駒のプレハブは `Resources/HexMapUnits/Unit.prefab` から読み込まれます。
+3. **Edit** をオンにし、列3・行4を指してUを押します。列4・行4にも同じように駒を置きます。同じセルへもう一度置く操作をし、1個のままか確認します。取り除くときは Shift+U を使います。
+4. **Edit** をオフにして列3・行4の駒をクリックし、列5・行4へマウスを移します。途中にいる駒を回る道筋を見てから、右クリックで移動します。前のセルが空き、新しいセルに駒が立ちます。
+5. 下端の地図管理から名前を付けて保存します。新しい地図を作って駒が消えたことを確かめ、保存した地図を読み直します。駒の位置と向きがそろったら確認用の地図を削除します。保存先は `Application.persistentDataPath` の下です。
+
+キーボードは矢印でセルを選び、プレイ中は Space で駒を選択、Enter で移動します。ゲームパッドは方向パッドか左スティックでセルを選び、プレイ中は A で駒を選択、B で移動します。編集中は B で置き、左トリガー+B で取り除きます。編集とプレイの切り替えは Tab、または右スティック押し込み+X です。
+
+:::note[Unity 6 での変更]
+教える順番は元の第18回です。Unity 6.3 の公式更新版5.0の入力と、5.3の「行き先が変わったときにだけ探す」方針を土台にしました。URP は2.0、保存と読み込みの操作は5.2を参照し、第13回からのuGUIの地図管理を引き継ぎます。移動枠には第19回で修正された境目の式を使います。[2.0 URP](https://catlikecoding.com/unity/hex-map/2-0-0/)・[5.0 入力](https://catlikecoding.com/unity/hex-map/5-0-0/)・[5.2 保存メニュー](https://catlikecoding.com/unity/hex-map/5-2-0/)・[5.3 道筋の保持](https://catlikecoding.com/unity/hex-map/5-3-0/)
+
+操作は Input System 1.20 のマウス・キーボード・ゲームパッドで行います。駒は地形に重なっても分かるよう、濃紺の本体と明るい台座を持つ専用の URP 用プレハブにしました。表示はuGUIとTextMeshProです。地形と駒の読み込みを確かめてから盤を入れ替え、以前の版のファイルも読める形にします。名前空間は `CSharpLearn.HexMap.Units` です。
+:::
+
+## 完成版のファイル
+
+`HexUnit` は駒とセルのつながりを保ち、`HexGameUI` は選択・道筋の下見・移動を扱います。`HexGrid` は盤上の駒をまとめ、`HexMapFile` が保存と読み込みの並びを扱います。
+
+<details>
+<summary>完成版のソースを開く</summary>
+
+<details><summary>Scripts/HexUnit.cs</summary><Code code={completedSource0} lang="csharp" title="Scripts/HexUnit.cs" /></details>
+<details><summary>Scripts/HexGameUI.cs</summary><Code code={completedSource1} lang="csharp" title="Scripts/HexGameUI.cs" /></details>
+<details><summary>Scripts/HexGrid.cs</summary><Code code={completedSource2} lang="csharp" title="Scripts/HexGrid.cs" /></details>
+<details><summary>Scripts/HexCell.cs</summary><Code code={completedSource3} lang="csharp" title="Scripts/HexCell.cs" /></details>
+<details><summary>Scripts/HexMapFile.cs</summary><Code code={completedSource4} lang="csharp" title="Scripts/HexMapFile.cs" /></details>
+<details><summary>Scripts/HexMapSearch.cs</summary><Code code={completedSource5} lang="csharp" title="Scripts/HexMapSearch.cs" /></details>
+<details><summary>Resources/HexMapUnits/Unit.prefab</summary><Code code={completedSource6} lang="yaml" title="Resources/HexMapUnits/Unit.prefab" /></details>
+<details><summary>Resources/HexMapUnits/Materials/UnitBody.mat</summary><Code code={completedSource7} lang="yaml" title="Resources/HexMapUnits/Materials/UnitBody.mat" /></details>
+<details><summary>Resources/HexMapUnits/Materials/UnitFoot.mat</summary><Code code={completedSource8} lang="yaml" title="Resources/HexMapUnits/Materials/UnitFoot.mat" /></details>
+<details><summary>Editor/HexCoordinatesDrawer.cs</summary><Code code={completedSource9} lang="csharp" title="Editor/HexCoordinatesDrawer.cs" /></details>
+<details><summary>Editor/TerrainTextureAssets.cs</summary><Code code={completedSource10} lang="csharp" title="Editor/TerrainTextureAssets.cs" /></details>
+<details><summary>Editor/TextureArrayWizard.cs</summary><Code code={completedSource11} lang="csharp" title="Editor/TextureArrayWizard.cs" /></details>
+<details><summary>Estuary.mat</summary><Code code={completedSource12} lang="yaml" title="Estuary.mat" /></details>
+<details><summary>HexCells.mat</summary><Code code={completedSource13} lang="yaml" title="HexCells.mat" /></details>
+<details><summary>HexMap.prefab</summary><Code code={completedSource14} lang="yaml" title="HexMap.prefab" /></details>
+<details><summary>River.mat</summary><Code code={completedSource15} lang="yaml" title="River.mat" /></details>
+<details><summary>Road.mat</summary><Code code={completedSource16} lang="yaml" title="Road.mat" /></details>
+<details><summary>Scripts/EdgeVertices.cs</summary><Code code={completedSource17} lang="csharp" title="Scripts/EdgeVertices.cs" /></details>
+<details><summary>Scripts/HexCellPriorityQueue.cs</summary><Code code={completedSource18} lang="csharp" title="Scripts/HexCellPriorityQueue.cs" /></details>
+<details><summary>Scripts/HexCellSaveData.cs</summary><Code code={completedSource19} lang="csharp" title="Scripts/HexCellSaveData.cs" /></details>
+<details><summary>Scripts/HexCoordinates.cs</summary><Code code={completedSource20} lang="csharp" title="Scripts/HexCoordinates.cs" /></details>
+<details><summary>Scripts/HexDirection.cs</summary><Code code={completedSource21} lang="csharp" title="Scripts/HexDirection.cs" /></details>
+<details><summary>Scripts/HexEdgeType.cs</summary><Code code={completedSource22} lang="csharp" title="Scripts/HexEdgeType.cs" /></details>
+<details><summary>Scripts/HexFeatureCatalog.cs</summary><Code code={completedSource23} lang="csharp" title="Scripts/HexFeatureCatalog.cs" /></details>
+<details><summary>Scripts/HexFeatureManager.cs</summary><Code code={completedSource24} lang="csharp" title="Scripts/HexFeatureManager.cs" /></details>
+<details><summary>Scripts/HexGridChunk.cs</summary><Code code={completedSource25} lang="csharp" title="Scripts/HexGridChunk.cs" /></details>
+<details><summary>Scripts/HexHash.cs</summary><Code code={completedSource26} lang="csharp" title="Scripts/HexHash.cs" /></details>
+<details><summary>Scripts/HexMapCamera.cs</summary><Code code={completedSource27} lang="csharp" title="Scripts/HexMapCamera.cs" /></details>
+<details><summary>Scripts/HexMapEditor.cs</summary><Code code={completedSource28} lang="csharp" title="Scripts/HexMapEditor.cs" /></details>
+<details><summary>Scripts/HexMapMenu.cs</summary><Code code={completedSource29} lang="csharp" title="Scripts/HexMapMenu.cs" /></details>
+<details><summary>Scripts/HexMapScene.cs</summary><Code code={completedSource30} lang="csharp" title="Scripts/HexMapScene.cs" /></details>
+<details><summary>Scripts/HexMesh.cs</summary><Code code={completedSource31} lang="csharp" title="Scripts/HexMesh.cs" /></details>
+<details><summary>Scripts/HexMetrics.cs</summary><Code code={completedSource32} lang="csharp" title="Scripts/HexMetrics.cs" /></details>
+<details><summary>Scripts/HexSearchHighlight.cs</summary><Code code={completedSource33} lang="csharp" title="Scripts/HexSearchHighlight.cs" /></details>
+<details><summary>Scripts/HexSearchOverlay.cs</summary><Code code={completedSource34} lang="csharp" title="Scripts/HexSearchOverlay.cs" /></details>
+<details><summary>Scripts/ListPool.cs</summary><Code code={completedSource35} lang="csharp" title="Scripts/ListPool.cs" /></details>
+<details><summary>Shaders/Estuary.shader</summary><Code code={completedSource36} lang="hlsl" title="Shaders/Estuary.shader" /></details>
+<details><summary>Shaders/River.shader</summary><Code code={completedSource37} lang="hlsl" title="Shaders/River.shader" /></details>
+<details><summary>Shaders/Road.shader</summary><Code code={completedSource38} lang="hlsl" title="Shaders/Road.shader" /></details>
+<details><summary>Shaders/VertexColors.shader</summary><Code code={completedSource39} lang="hlsl" title="Shaders/VertexColors.shader" /></details>
+<details><summary>Shaders/Water.hlsl</summary><Code code={completedSource40} lang="hlsl" title="Shaders/Water.hlsl" /></details>
+<details><summary>Shaders/Water.shader</summary><Code code={completedSource41} lang="hlsl" title="Shaders/Water.shader" /></details>
+<details><summary>Shaders/WaterShore.shader</summary><Code code={completedSource42} lang="hlsl" title="Shaders/WaterShore.shader" /></details>
+<details><summary>Water.mat</summary><Code code={completedSource43} lang="yaml" title="Water.mat" /></details>
+<details><summary>WaterShore.mat</summary><Code code={completedSource44} lang="yaml" title="WaterShore.mat" /></details>
+
+</details>
+
+## 課題
+
+1. 駒を一つ置き、下のセルの標高を一段上げます。斜めから見て、地面と足元の位置を確かめます。
+2. 同じ行の3セルを使い、中央の駒を置く前と後で道筋を比べます。移動を決めたあと、最初にいたセルを別の駒が使えるかも確かめます。
+3. 列7・行4に置いた駒の向きが180度です。1個分の記録にどの値を書くか求めます。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. セルの中心が上がり、駒の足元も上がります。向きは保存していた角度のままです。
+2. 中央が空なら費用10の二歩です。中央が埋まると隣の行を通る三歩が候補になります。移動時に出発地の占有を外すので、前の場所は空きです。
+3. `X = 7 - 4 / 2 = 5`、`Z = 4`、角度は `180f` です。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-hex-map-18-quiz" questions={[
+  { q: 'AからBへ駒を移した直後、Aの駒の記録はどうなりますか？', choices: ['空になる', '同じ駒を指し続ける', 'Bを指す'], answer: 0, explain: '出発したセルの記録を外すと、その場所を次に使えます。' },
+  { q: '途中のセルに別の駒が立っている場合、探索はどうしますか？', choices: ['その駒を取り除く', 'そのセルを候補から外す', 'そのセルの費用を0にする'], answer: 1, explain: '候補に入れなければ、どの道筋も占有中のセルを通りません。' },
+  { q: '版2のファイルで駒を一つ戻すのに読む値は何ですか？', choices: ['画面の位置と色', '到着ターンと移動費用', '六角座標のXとZ、上から見た角度'], answer: 2, explain: '盤上で位置を決める値と、駒が向く方向を保存します。' },
+  { q: 'セルの標高を変えたとき、駒の足元はどこから決めますか？', choices: ['変化後のセルの中心', '保存した角度', '盤の原点'], answer: 0, explain: '駒の位置をセルの現在位置に合わせると、標高が変わっても地面に立ちます。' },
+]} />
+
+## まとめ
+
+<Summary>
+- プレハブから駒を作り、セルの中心に合わせます。
+- 駒はセルを、セルはその駒を覚え、移動時に両側の記録をそろえます。
+- 選んだ駒から道筋を探し、占有中や水中のセルを避けます。
+- 駒の数、座標、向きを地形の後ろに保存します。
+</Summary>
+
+[シリーズの一覧](/unity/hex-map/)から、地形を保存する並びや道の移動費用を見直せます。

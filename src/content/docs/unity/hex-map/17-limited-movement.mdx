@@ -1,0 +1,249 @@
+---
+title: 1ターンで進める距離
+description: 使い切れなかった移動枠を含めて道筋を選び、到着するターンを盤に表示します。
+tldr:
+  - '🎯 道筋のセルに到着ターンを表示できる!'
+  - '💡 次の一歩が入らなければ、次のターンに回す'
+  - '⚠️ 枠をちょうど使い切る一歩は今のターンに入る'
+sidebar:
+  order: 27
+module:
+  minutes: 120
+  level: 中級
+  objectives:
+    - 一歩の費用と残りの移動枠から到着ターンを求められる
+    - 使い切れなかった枠を経路の比較に反映できる
+    - 探索の番号から候補の状態を判定できる
+    - 見つけた道筋だけに数字と輪郭を示せる
+  prerequisites:
+    - 道筋を見つける
+references:
+  - title: 'Catlike Coding（原文） Limited Movement'
+    url: https://catlikecoding.com/unity/tutorials/hex-map/part-17/
+  - title: Catlike Coding Hex Map 2.0 URP
+    url: https://catlikecoding.com/unity/hex-map/2-0-0/
+  - title: Catlike Coding Hex Map 3.2 Separating Search Data
+    url: https://catlikecoding.com/unity/hex-map/3-2-0/
+  - title: Catlike Coding Hex Map 5.0 New Input System
+    url: https://catlikecoding.com/unity/hex-map/5-0-0/
+  - title: Catlike Coding Hex Map 5.3 Storing the Found Path
+    url: https://catlikecoding.com/unity/hex-map/5-3-0/
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import completedSource0 from '../../../../../unity/Assets/HexMap/17-limited-movement/Scripts/HexMapSearch.cs?raw';
+import completedSource1 from '../../../../../unity/Assets/HexMap/17-limited-movement/Scripts/HexSearchOverlay.cs?raw';
+import completedSource2 from '../../../../../unity/Assets/HexMap/17-limited-movement/Scripts/HexMapEditor.cs?raw';
+import completedSource3 from '../../../../../unity/Assets/HexMap/17-limited-movement/Scripts/HexCell.cs?raw';
+import completedSource4 from '../../../../../unity/Assets/HexMap/17-limited-movement/Scripts/HexGrid.cs?raw';
+import completedSource5 from '../../../../../unity/Assets/HexMap/17-limited-movement/Scripts/HexMapScene.cs?raw';
+import completedSource6 from '../../../../../unity/Assets/HexMap/17-limited-movement/Editor/HexCoordinatesDrawer.cs?raw';
+import completedSource7 from '../../../../../unity/Assets/HexMap/17-limited-movement/Editor/TerrainTextureAssets.cs?raw';
+import completedSource8 from '../../../../../unity/Assets/HexMap/17-limited-movement/Editor/TextureArrayWizard.cs?raw';
+import completedSource9 from '../../../../../unity/Assets/HexMap/17-limited-movement/Estuary.mat?raw';
+import completedSource10 from '../../../../../unity/Assets/HexMap/17-limited-movement/HexCells.mat?raw';
+import completedSource11 from '../../../../../unity/Assets/HexMap/17-limited-movement/HexMap.prefab?raw';
+import completedSource12 from '../../../../../unity/Assets/HexMap/17-limited-movement/River.mat?raw';
+import completedSource13 from '../../../../../unity/Assets/HexMap/17-limited-movement/Road.mat?raw';
+import completedSource14 from '../../../../../unity/Assets/HexMap/17-limited-movement/Scripts/EdgeVertices.cs?raw';
+import completedSource15 from '../../../../../unity/Assets/HexMap/17-limited-movement/Scripts/HexCellPriorityQueue.cs?raw';
+import completedSource16 from '../../../../../unity/Assets/HexMap/17-limited-movement/Scripts/HexCellSaveData.cs?raw';
+import completedSource17 from '../../../../../unity/Assets/HexMap/17-limited-movement/Scripts/HexCoordinates.cs?raw';
+import completedSource18 from '../../../../../unity/Assets/HexMap/17-limited-movement/Scripts/HexDirection.cs?raw';
+import completedSource19 from '../../../../../unity/Assets/HexMap/17-limited-movement/Scripts/HexEdgeType.cs?raw';
+import completedSource20 from '../../../../../unity/Assets/HexMap/17-limited-movement/Scripts/HexFeatureCatalog.cs?raw';
+import completedSource21 from '../../../../../unity/Assets/HexMap/17-limited-movement/Scripts/HexFeatureManager.cs?raw';
+import completedSource22 from '../../../../../unity/Assets/HexMap/17-limited-movement/Scripts/HexGridChunk.cs?raw';
+import completedSource23 from '../../../../../unity/Assets/HexMap/17-limited-movement/Scripts/HexHash.cs?raw';
+import completedSource24 from '../../../../../unity/Assets/HexMap/17-limited-movement/Scripts/HexMapCamera.cs?raw';
+import completedSource25 from '../../../../../unity/Assets/HexMap/17-limited-movement/Scripts/HexMapFile.cs?raw';
+import completedSource26 from '../../../../../unity/Assets/HexMap/17-limited-movement/Scripts/HexMapMenu.cs?raw';
+import completedSource27 from '../../../../../unity/Assets/HexMap/17-limited-movement/Scripts/HexMesh.cs?raw';
+import completedSource28 from '../../../../../unity/Assets/HexMap/17-limited-movement/Scripts/HexMetrics.cs?raw';
+import completedSource29 from '../../../../../unity/Assets/HexMap/17-limited-movement/Scripts/HexSearchHighlight.cs?raw';
+import completedSource30 from '../../../../../unity/Assets/HexMap/17-limited-movement/Scripts/ListPool.cs?raw';
+import completedSource31 from '../../../../../unity/Assets/HexMap/17-limited-movement/Shaders/Estuary.shader?raw';
+import completedSource32 from '../../../../../unity/Assets/HexMap/17-limited-movement/Shaders/River.shader?raw';
+import completedSource33 from '../../../../../unity/Assets/HexMap/17-limited-movement/Shaders/Road.shader?raw';
+import completedSource34 from '../../../../../unity/Assets/HexMap/17-limited-movement/Shaders/VertexColors.shader?raw';
+import completedSource35 from '../../../../../unity/Assets/HexMap/17-limited-movement/Shaders/Water.hlsl?raw';
+import completedSource36 from '../../../../../unity/Assets/HexMap/17-limited-movement/Shaders/Water.shader?raw';
+import completedSource37 from '../../../../../unity/Assets/HexMap/17-limited-movement/Shaders/WaterShore.shader?raw';
+import completedSource38 from '../../../../../unity/Assets/HexMap/17-limited-movement/Water.mat?raw';
+import completedSource39 from '../../../../../unity/Assets/HexMap/17-limited-movement/WaterShore.mat?raw';
+
+[前回](/unity/hex-map/16-pathfinding/)は一歩ずつ費用を足し、合計の小さい道筋を求めました。今回は、順番が一巡するまでに使える費用に上限を設けます。盤には、各セルへ着くまで何回順番を待つかを出します。
+
+![青い輪郭の出発地から湖を回り、赤い輪郭の目的地へ着く盤。下端の操作パネルで開始と目的地を指定できます。](../../../../assets/unity/hex-map/17-limited-movement/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Limited Movement」（公式一覧の第17回）をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。地形の模様はこの教材用に作成し、頂点をずらすノイズ画像は第4回の原文に由来します。[原文](https://catlikecoding.com/unity/tutorials/hex-map/part-17/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 一歩に必要な分をまとめて払う
+
+ボードゲームで自分の番が来るたびに、24枚の券を受け取ると考えます。券はセルに入るたびに使います。道は1枚、道のない平地は5枚、道のない坂は10枚から始まります。必要な枚数を一度に使って一歩進みます。この「自分の番」を**ターン**、毎回受け取る枚数を**ターンごとの移動枠**と呼びます。今の番を0、次の番を1と数えます。
+
+平地を四歩進むと20使い、4残ります。次の一歩には5必要です。残り4は次の番まで持ち越さず、次の番の24から5を払います。先に未使用の4まで数えるので、探索に使う累計は25から29に増えます。
+
+<Viz id="hex-turn-and-unit" props={{ kind: 'turns' }} caption="列2から列7まで、盤に使う費用5と移動枠24で追います。セルの中は探索に使う累計です。" />
+
+![同じ行の平地を五歩進む道筋。四歩目までの数字は0、目的地だけ1です。](../../../../assets/unity/hex-map/17-limited-movement/overview.png)
+
+## 枠を最後まで使う
+
+費用1の道と移動枠3を使って、小さい例で境目を見ます。費用3ちょうどで着くセルには今の番の券だけで届きます。1〜3をターン0、4〜6をターン1にするには、正の累計から1を引いてから3で割ります。C#の整数どうしの割り算は、小数の部分を残しません。出発地の累計0はターン0として扱います。
+
+<Viz id="hex-turn-and-unit" props={{ kind: 'boundary' }} caption="道を三歩進んで枠を使い切り、四歩目から次のターンに入ります。" />
+
+隣への仮の累計を `今の累計 + 一歩の費用` で求め、ターン番号が増えたら入るセルの費用を新しい枠の頭から数えます。一歩に必要な費用が一枠より大きい辺は、次のターンにも払えないので候補に加えません。道のある辺や低い坂を回れば着ける場合があります。
+
+<ConceptDiagram diagram={flow('平地の五歩目でターンが変わるときの計算です。', [
+  [['現在地までに20使う', '今のターンは0']],
+  [['次の費用5を仮に足す', '25から1を引き、24で割る']],
+  [['ターン番号が1に増える', '残り4を使わず次の枠を開く']],
+  [['新しい枠で一歩進む', '累計を1×24+5=29にする']],
+])} />
+
+## 同じ両端でも道筋が変わる
+
+枠を12にした道なしの平地では、二歩で10を使います。次の一歩に5必要なので、残り2は使えません。六歩進む例では、到着の累計は `0 → 5 → 10 → 17 → 22 → 29 → 34` です。目的地の数字は2になります。
+
+![水で上下を挟んだ細い平地の道筋。六歩の途中で表示が0、1、2に変わります。](../../../../assets/unity/hex-map/17-limited-movement/detail.png)
+
+両端をそのまま使い、一行上を回る道を作ると費用1で八歩です。同じ枠12で、今の番に着きます。道筋を比べるとき、歩数と費用が違う結果を出す理由が見えます。
+
+![両端は平地の例と同じで、一行上の道を八歩回る盤。道筋に0が並びます。](../../../../assets/unity/hex-map/17-limited-movement/comparison.png)
+
+## 次の探索の番号を2進める
+
+前回は候補の棚を空にし、全セルに未訪問の値を書いてから始めました。ここでは、セルに**探索の段階番号**を持たせます。図の最初の探索では、棚に入れたセルへ2、棚から取り出したセルへ3を付けます。次の探索は4から始まるので、古い2と3はどちらも「今回まだ棚に入れていない」と読めます。
+
+<ConceptDiagram diagram={flow('棚の番号が2から4へ変わると、前の記録を残したまま探索を始められます。', [
+  [['探索1を始める', '棚の番号は2']],
+  [['候補を入れて取り出す', '入れたセルは2、取り出したセルは3']],
+  [['探索2を始める', '棚の番号は4']],
+  [['隣の番号を棚の番号と比べる', '2・3は未訪問、4は候補、5は確定']],
+])} />
+
+候補の番号が棚の番号より小さければ、今回の費用と直前のセルを書きます。同じ番号なら、もっと安く届いたときに棚を移します。大きければ、すでに棚から取り出したセルです。前回と同じ小さめの見積もりを使い、そこへもう一度入る計算を省きます。
+
+## 道筋を見つけてから描く
+
+候補を一つずつ取り出していた待ち時間を外します。目的地を取り出した時点で、記録した「直前のセル」をたどって道筋を取り出します。開始と目的地、道筋に含まれるセルだけを表示に渡し、途中のセルには到着ターンを出します。道が見つからないときは両端の印だけが残ります。
+
+<ConceptDiagram diagram={flow('探索と表示の順を分けると、描く場所は答えの道筋で決まります。', [
+  [['開始と目的地を選ぶ', '前の道筋の表示を片付ける']],
+  [['優先度の小さい候補から調べる', '候補の数字はまだ描かない']],
+  [['目的地から開始まで戻る', '直前のセルを順にたどる']],
+  [['残った道筋を描く', '輪郭と到着ターンを置く']],
+])} />
+
+同じ両端でボタンを押したままにしても、同じ探索を毎フレームやり直す必要はありません。新しい地図へ切り替えたりファイルを読み込んだりするときは、前の地図を指す道筋を先に消します。
+
+探索時間を比べるときは、広い盤の端から反対側の端まで探す処理を `System.Diagnostics.Stopwatch` で囲み、数回測ります。地図の描画時間と分けるため、タイマーを置く位置をそろえます。エディターとビルド後のアプリで数字が変わるため、両方の条件を記録します。
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1 の **Universal 3D** で新しいプロジェクトを作ります。URP 17.6、Input System 1.20、uGUI、TextMeshPro を用意します。**Project Settings → Player → Active Input Handling** は **Input System Package (New)** にします。Input System の変更を求められたらエディターを再起動します。
+2. `unity/Assets/HexMap/17-limited-movement/` を `.meta`・`Resources`・材質・シェーダーごと `Assets` へコピーします。空のシーンに、この回の `HexMap.prefab` を置き、Transform を初期値に戻します。プレハブがカメラと照明を作ります。**Hex Map Scene → Chunk Count X / Z** を両方2にして再生すると10×10セルです。
+3. **Edit** をオフにして、Shiftを押しながら列2・行4をクリックし、列7・行4を普通にクリックします。列と行は0から数え、セル番号は `列 + 行 × 10` です。下端の **Start**、**Goal** でも選んだセルを指定できます。費用5の平地なら四つの0の次に、目的地の1が出ます。
+4. **Edit** をオンにし、**Brush size** を0にします。**Road: Add** を押し、列2・行4から列2・行5、列7・行5、列7・行4の順に、マウスを押したまま隣へ移して道を引きます。**Edit** をオフにして同じ両端を選び直し、道筋と数字を比べます。**Clear** で道筋が消えることも確認します。
+
+写真の枠12を地図で試すには、再生を止めて `HexMapSearch.FindPath` の引数 `speed = 24` を `speed = 12` に替えます。列2・行4から列8・行4へ道なしで進み、次に一行上に道を引いて、目的地の数字を比べます。
+
+キーボードでは矢印でセルを選び、Shift+Spaceで開始、Spaceで目的地を指定します。ゲームパッドでは方向パッドか左スティックで選び、左トリガー+Aで開始、Aで目的地を指定します。
+
+:::note[Unity 6 での変更]
+教える順番は元の第17回です。入力は Unity 6.3 の公式更新版5.0を土台とし、地形は2.0の URP 方針を引き継いだ HLSL を URP 17.6 で使います。探索は3.2の段階番号と、5.3の行き先が変わったときだけ計算して見つけた道筋を持つ方針を参照しました。第16回からつなげられるよう、探索の記録はセルと優先度の棚に置きます。[2.0 URP](https://catlikecoding.com/unity/hex-map/2-0-0/)・[3.2 探索データ](https://catlikecoding.com/unity/hex-map/3-2-0/)・[5.0 入力](https://catlikecoding.com/unity/hex-map/5-0-0/)・[5.3 道筋の保持](https://catlikecoding.com/unity/hex-map/5-3-0/)
+
+移動枠を使い切る一歩が今の番に入るよう、公式の第19回で直された `(累計 - 1) / 移動枠` を先に使います。入力は Input System 1.20 でマウス・キーボード・ゲームパッドを読みます。輪郭はuGUIの二重線、数字はTextMeshProと暗い下地で描き、カメラは全画面、操作パネルは下端約3割に置きます。名前空間は `CSharpLearn.HexMap.LimitedMovement` です。[公式の境目の修正](https://catlikecoding.com/unity/tutorials/hex-map/part-19/#turn-bug)
+:::
+
+## 完成版のファイル
+
+`HexMapSearch` が到着ターンと道筋を求め、`HexSearchOverlay` が数字と輪郭を描きます。以下はこの回の完成版に含まれるファイルです。地形を組み立てる処理、材質、プレハブも同じフォルダーからコピーできます。
+
+<details>
+<summary>完成版のソースを開く</summary>
+
+<details><summary>Scripts/HexMapSearch.cs</summary><Code code={completedSource0} lang="csharp" title="Scripts/HexMapSearch.cs" /></details>
+<details><summary>Scripts/HexSearchOverlay.cs</summary><Code code={completedSource1} lang="csharp" title="Scripts/HexSearchOverlay.cs" /></details>
+<details><summary>Scripts/HexMapEditor.cs</summary><Code code={completedSource2} lang="csharp" title="Scripts/HexMapEditor.cs" /></details>
+<details><summary>Scripts/HexCell.cs</summary><Code code={completedSource3} lang="csharp" title="Scripts/HexCell.cs" /></details>
+<details><summary>Scripts/HexGrid.cs</summary><Code code={completedSource4} lang="csharp" title="Scripts/HexGrid.cs" /></details>
+<details><summary>Scripts/HexMapScene.cs</summary><Code code={completedSource5} lang="csharp" title="Scripts/HexMapScene.cs" /></details>
+<details><summary>Editor/HexCoordinatesDrawer.cs</summary><Code code={completedSource6} lang="csharp" title="Editor/HexCoordinatesDrawer.cs" /></details>
+<details><summary>Editor/TerrainTextureAssets.cs</summary><Code code={completedSource7} lang="csharp" title="Editor/TerrainTextureAssets.cs" /></details>
+<details><summary>Editor/TextureArrayWizard.cs</summary><Code code={completedSource8} lang="csharp" title="Editor/TextureArrayWizard.cs" /></details>
+<details><summary>Estuary.mat</summary><Code code={completedSource9} lang="yaml" title="Estuary.mat" /></details>
+<details><summary>HexCells.mat</summary><Code code={completedSource10} lang="yaml" title="HexCells.mat" /></details>
+<details><summary>HexMap.prefab</summary><Code code={completedSource11} lang="yaml" title="HexMap.prefab" /></details>
+<details><summary>River.mat</summary><Code code={completedSource12} lang="yaml" title="River.mat" /></details>
+<details><summary>Road.mat</summary><Code code={completedSource13} lang="yaml" title="Road.mat" /></details>
+<details><summary>Scripts/EdgeVertices.cs</summary><Code code={completedSource14} lang="csharp" title="Scripts/EdgeVertices.cs" /></details>
+<details><summary>Scripts/HexCellPriorityQueue.cs</summary><Code code={completedSource15} lang="csharp" title="Scripts/HexCellPriorityQueue.cs" /></details>
+<details><summary>Scripts/HexCellSaveData.cs</summary><Code code={completedSource16} lang="csharp" title="Scripts/HexCellSaveData.cs" /></details>
+<details><summary>Scripts/HexCoordinates.cs</summary><Code code={completedSource17} lang="csharp" title="Scripts/HexCoordinates.cs" /></details>
+<details><summary>Scripts/HexDirection.cs</summary><Code code={completedSource18} lang="csharp" title="Scripts/HexDirection.cs" /></details>
+<details><summary>Scripts/HexEdgeType.cs</summary><Code code={completedSource19} lang="csharp" title="Scripts/HexEdgeType.cs" /></details>
+<details><summary>Scripts/HexFeatureCatalog.cs</summary><Code code={completedSource20} lang="csharp" title="Scripts/HexFeatureCatalog.cs" /></details>
+<details><summary>Scripts/HexFeatureManager.cs</summary><Code code={completedSource21} lang="csharp" title="Scripts/HexFeatureManager.cs" /></details>
+<details><summary>Scripts/HexGridChunk.cs</summary><Code code={completedSource22} lang="csharp" title="Scripts/HexGridChunk.cs" /></details>
+<details><summary>Scripts/HexHash.cs</summary><Code code={completedSource23} lang="csharp" title="Scripts/HexHash.cs" /></details>
+<details><summary>Scripts/HexMapCamera.cs</summary><Code code={completedSource24} lang="csharp" title="Scripts/HexMapCamera.cs" /></details>
+<details><summary>Scripts/HexMapFile.cs</summary><Code code={completedSource25} lang="csharp" title="Scripts/HexMapFile.cs" /></details>
+<details><summary>Scripts/HexMapMenu.cs</summary><Code code={completedSource26} lang="csharp" title="Scripts/HexMapMenu.cs" /></details>
+<details><summary>Scripts/HexMesh.cs</summary><Code code={completedSource27} lang="csharp" title="Scripts/HexMesh.cs" /></details>
+<details><summary>Scripts/HexMetrics.cs</summary><Code code={completedSource28} lang="csharp" title="Scripts/HexMetrics.cs" /></details>
+<details><summary>Scripts/HexSearchHighlight.cs</summary><Code code={completedSource29} lang="csharp" title="Scripts/HexSearchHighlight.cs" /></details>
+<details><summary>Scripts/ListPool.cs</summary><Code code={completedSource30} lang="csharp" title="Scripts/ListPool.cs" /></details>
+<details><summary>Shaders/Estuary.shader</summary><Code code={completedSource31} lang="hlsl" title="Shaders/Estuary.shader" /></details>
+<details><summary>Shaders/River.shader</summary><Code code={completedSource32} lang="hlsl" title="Shaders/River.shader" /></details>
+<details><summary>Shaders/Road.shader</summary><Code code={completedSource33} lang="hlsl" title="Shaders/Road.shader" /></details>
+<details><summary>Shaders/VertexColors.shader</summary><Code code={completedSource34} lang="hlsl" title="Shaders/VertexColors.shader" /></details>
+<details><summary>Shaders/Water.hlsl</summary><Code code={completedSource35} lang="hlsl" title="Shaders/Water.hlsl" /></details>
+<details><summary>Shaders/Water.shader</summary><Code code={completedSource36} lang="hlsl" title="Shaders/Water.shader" /></details>
+<details><summary>Shaders/WaterShore.shader</summary><Code code={completedSource37} lang="hlsl" title="Shaders/WaterShore.shader" /></details>
+<details><summary>Water.mat</summary><Code code={completedSource38} lang="yaml" title="Water.mat" /></details>
+<details><summary>WaterShore.mat</summary><Code code={completedSource39} lang="yaml" title="WaterShore.mat" /></details>
+
+</details>
+
+## 課題
+
+1. 移動枠24で、ここまで20使い、次の一歩に4必要です。到着の累計とターンを求めます。次の一歩が5の場合と比べます。
+2. 棚の番号が6になったとき、段階番号5・6・7のセルをそれぞれどう扱うか説明します。
+3. 同じ両端で、費用5の平地と費用1の道を切り替え、目的地に表示される数字を盤で確認します。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 費用4なら累計24、ターン0です。費用5なら残り4を使わず、累計29、ターン1になります。
+2. 5は今回まだ棚に入れていません。6は棚にあり、安い費用が見つかれば棚を移します。7は取り出し済みです。
+3. 移動枠24なら平地五歩の到着はターン1です。同じ辺がすべて道なら費用5で、ターン0になります。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-hex-map-17-quiz" questions={[
+  { q: '移動枠24で累計がちょうど24のとき、到着ターンはいくつですか？', choices: ['0', '1', '24'], answer: 0, explain: '残りを使い切る一歩まで、今のターンに入ります。' },
+  { q: '20まで進んで次の平地に5必要なとき、探索で使う累計はいくつですか？', choices: ['25', '29', '48'], answer: 1, explain: '次の枠が始まる24に、一歩の費用5を足します。' },
+  { q: '次の探索の棚番号を2進めるのはなぜですか？', choices: ['一歩の費用を2にするため', '盤を2マス動かすため', '前回の候補と取り出し済みを両方とも古い番号にするため'], answer: 2, explain: '一回につき棚にある番号と取り出し済みの番号を使います。' },
+  { q: '到着ターンを表示する数字はどこに必要ですか？', choices: ['見つけた道筋の途中と目的地', '候補に入れたすべてのセル', '盤の中央のセル'], answer: 0, explain: '経路を求めてから、通るセルの数字だけを出します。' },
+]} />
+
+## まとめ
+
+<Summary>
+- ターンの残りで払えない一歩は次の番に回します。
+- ちょうど使い切る一歩は今の番に入り、残した枠は累計に含めます。
+- 棚の番号を進めて、同じセルの探索記録を使い直します。
+- 取り出した道筋だけに到着ターンを描きます。
+</Summary>
+
+[次回はユニットを置き](/unity/hex-map/18-units/)、立っているセルからこの道筋を探します。

@@ -70,9 +70,10 @@ const hexMapSeries = {
     '11-more-features', '12-saving-and-loading',
     '13-managing-maps', '14-terrain-textures',
     '15-distances', '16-pathfinding',
+    '17-limited-movement', '18-units',
   ],
   previous: 'custom-srp/17-fxaa/',
-  previewAlt: /出発地と目的地を選び、費用の小さい道筋を輪郭で示す盤/,
+  previewAlt: /ユニットを選んで目的地へ動かせる盤/,
   checkSliders: true,
 };
 const finalMeshSlugs = proceduralMeshSlugs.slice(-2);

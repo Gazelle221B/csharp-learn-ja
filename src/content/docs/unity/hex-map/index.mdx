@@ -1,9 +1,9 @@
 ---
 title: Hex Map シリーズ（概要）
-description: 六角形を並べ、段や崖、川と道、塔と橋を作ります。大きさの違う地図を名前で保存し、移動費用から道筋を探すまで、元の連載の第1〜16回を Unity 6 と URP で学びます。
+description: 六角形を並べ、段や崖、川と道、塔と橋を作ります。大きさの違う地図を名前で保存し、ターンごとの道筋を探し、ユニットを動かすまで、元の連載の第1〜18回を Unity 6 と URP で学びます。
 tldr:
-  - '🎯 六角形の地図を作り、道筋を探せる!'
-  - '💡 隣へ渡る費用を足して道筋を比べる'
+  - '🎯 六角形の地図でユニットを動かせる!'
+  - '💡 毎ターン進める分で道筋を区切る'
   - '⚠️ 新しい URP プロジェクトで試す'
 sidebar:
   order: 10
@@ -15,6 +15,10 @@ references:
     url: https://catlikecoding.com/unity/tutorials/hex-map/part-15/
   - title: 'Catlike Coding Hex Map 16 Pathfinding'
     url: https://catlikecoding.com/unity/tutorials/hex-map/part-16/
+  - title: 'Catlike Coding Hex Map 17 Limited Movement'
+    url: https://catlikecoding.com/unity/tutorials/hex-map/part-17/
+  - title: 'Catlike Coding Hex Map 18 Units'
+    url: https://catlikecoding.com/unity/tutorials/hex-map/part-18/
   - title: 'Catlike Coding Hex Map 2.0 URP'
     url: https://catlikecoding.com/unity/hex-map/2-0-0/
   - title: 'Catlike Coding Hex Map 3.0 No More Cell Game Objects'
@@ -32,7 +36,7 @@ references:
 import { PathLessonMap, Viz } from '../../../../components';
 
 :::note[出典とライセンス]
-Jasper Flick の「Hex Map」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。公式一覧にある元の連載の第1〜16回を掲載順に学びます。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。[Catlike Coding の公式一覧](https://catlikecoding.com/unity/tutorials/hex-map/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+Jasper Flick の「Hex Map」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。公式一覧にある元の連載の第1〜18回を掲載順に学びます。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。[Catlike Coding の公式一覧](https://catlikecoding.com/unity/tutorials/hex-map/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
 :::
 
 盤を正方形で作ると、辺を渡る一歩と、角を斜めに渡る一歩の長さが違います。六角形なら、辺でつながる六つのマスへ同じ距離で移れます。このシリーズでは、六角形のマスを **セル** と呼びます。
@@ -129,6 +133,16 @@ Jasper Flick の「Hex Map」をもとに、日本語の説明と図解を作り
 
 ![第16回の完成画面。出発地と目的地の輪郭と、その間をつなぐ道筋を見比べられます。](../../../../assets/unity/hex-map/16-pathfinding/gameplay.png)
 
+## ターンごとに進む分を決め、ユニットを動かす
+
+第17回では、一回の手番で使える費用を決めます。残りの枠で次のセルへ進めないときは、その分を使い切って次の手番へ持ち越します。道筋に手番の番号を付け、いつ目的地へ着くかを示します。
+
+![第17回の完成画面。出発地から目的地への道筋に、到着するターンの番号が表示されています。](../../../../assets/unity/hex-map/17-limited-movement/gameplay.png)
+
+第18回では、盤に置く駒をユニットと呼びます。ユニットのいるセルを記録し、ほかのユニットがいるセルを避けて道筋を探します。選んだ駒を目的地へ動かし、位置と向きも地図に保存します。
+
+![第18回の完成画面。地形の上に見分けやすいユニットが立ち、選んだユニットの移動先を確認できます。](../../../../assets/unity/hex-map/18-units/gameplay.png)
+
 ## 学ぶ順番
 
 | 回 | 原文 | 作るもの |
@@ -149,6 +163,8 @@ Jasper Flick の「Hex Map」をもとに、日本語の説明と図解を作り
 | [14 地形の模様](/unity/hex-map/14-terrain-textures/) | Terrain Textures | 草や土、岩の模様がセルの辺と角でつながる地図。 |
 | [15 距離](/unity/hex-map/15-distances/) | Distances | 地形と道を通る費用を各セルに示す地図。 |
 | [16 経路探索](/unity/hex-map/16-pathfinding/) | Pathfinding | 出発地と目的地を結ぶ、費用の小さい道筋。 |
+| [17 1ターンで進める距離](/unity/hex-map/17-limited-movement/) | Limited Movement | 手番ごとの移動枠を守り、到着するターンを示す道筋。 |
+| [18 ユニットを置いて動かす](/unity/hex-map/18-units/) | Units | 駒のいるセルを避けて進み、位置と向きも保存できる盤。 |
 
 <details>
 <summary>完成画面から回を探す</summary>
@@ -161,15 +177,17 @@ Jasper Flick の「Hex Map」をもとに、日本語の説明と図解を作り
 
 [C# の学習パス](/get-started/)と、[Unity の先行10シリーズ](/unity/)を読んだ人向けです。[Procedural Meshes](/unity/procedural-meshes/)で作った三角形のメッシュと、[Movement](/unity/movement/)で使った入力や当たり判定を再利用します。
 
-Unity 6000.6.10f1 で新しい **Universal 3D** プロジェクトを作ります。URP 17.6 と Input System 1.20 を使います。各回の完成フォルダーは独立しています。道筋を探す最終版を動かす場合は、第16回のフォルダーを選びます。共通設定は第1回、カメラとブラシの操作は第5回で確認します。
+Unity 6000.6.10f1 で新しい **Universal 3D** プロジェクトを作ります。URP 17.6 と Input System 1.20 を使います。各回の完成フォルダーは独立しています。ユニットを動かす版を試す場合は、第18回のフォルダーを選びます。共通設定は第1回、カメラとブラシの操作は第5回で確認します。
 
 :::note[Unity 6 での変更]
-座標と面の組み立て、移動費用と道筋の探索は、元の連載の第1〜16回の順で学びます。動かし方は Unity 6 を使う更新版 5.0 の Input System を土台とし、更新版 2.0 の URP 移行を参照しました。URP の HLSL で地面に平行光と周囲の光を掛けて描き、水面には半透明の専用シェーダーを使います。地図の編集・保存の操作欄には uGUI、座標の札には TextMeshPro を使います。
+座標と面の組み立て、移動費用と道筋の探索は、元の連載の第1〜18回の順で学びます。動かし方は Unity 6 を使う更新版 5.0 の Input System を土台とし、更新版 2.0 の URP 移行を参照しました。URP の HLSL で地面に平行光と周囲の光を掛けて描き、水面には半透明の専用シェーダーを使います。地図の編集・保存の操作欄には uGUI、座標の札には TextMeshPro を使います。
 
 更新版 3.0 は Unity 2022.3 と URP 14.0.9 を使い、セルをまとめて管理します。更新版 5.8 は川を作る計算を Mathematics と Burst のジョブへ移しています。ここでは、セル一つずつの高さと三角形を追えるように、セルの GameObject を使い、5×5の組へ振り分けます。川・道・湖の条件と形も、元の第6〜8回の順に組み立てます。[2.0 URP](https://catlikecoding.com/unity/hex-map/2-0-0/)・[3.0 No More Cell Game Objects](https://catlikecoding.com/unity/hex-map/3-0-0/)・[5.0 New Input System](https://catlikecoding.com/unity/hex-map/5-0-0/)・[5.8 Create Rivers Burst Job](https://catlikecoding.com/unity/hex-map/5-8/)
 
 Unity 6000.3 向けの更新版 5.1 と 5.2 を参考に、新しい地図の大きさを選ぶ操作と、複数の地図を保存して読み戻す操作を作ります。保存先には `Application.persistentDataPath` を使います。第14回では、更新版 2.0 の URP への移し方を参考に、頂点の色を使って三枚の模様を混ぜます。[5.1 New Map Menu](https://catlikecoding.com/unity/hex-map/5-1-0/)・[5.2 Save and Load Menu](https://catlikecoding.com/unity/hex-map/5-2-0/)
 第15・16回の探索は、元の連載の Distances と Pathfinding を土台にします。数字を暗い背景へ白く描き、セルの輪郭を画面へ重ねます。操作は更新版5.0に合わせて Input System で受け取ります。[15 Distances](https://catlikecoding.com/unity/tutorials/hex-map/part-15/)・[16 Pathfinding](https://catlikecoding.com/unity/tutorials/hex-map/part-16/)
+
+第17・18回では、元の Limited Movement と Units の移動枠、セルの占有、位置と向きの保存を引き継ぎます。描画は更新版2.0のURP、入力は更新版5.0のInput Systemを土台にします。セルの札と操作欄は先の回と同じTextMeshProとuGUIを使い、新しい操作も画面下端へまとめます。[17 Limited Movement](https://catlikecoding.com/unity/tutorials/hex-map/part-17/)・[18 Units](https://catlikecoding.com/unity/tutorials/hex-map/part-18/)
 :::
 
 [第1回](/unity/hex-map/01-creating-a-hexagonal-grid/)で、まず六角形を一枚作ります。

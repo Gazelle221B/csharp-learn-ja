@@ -103,4 +103,6 @@ export const unityMapPreviews: Record<string, { image: string; outcome: string }
   'unity/hex-map/14-terrain-textures': { image: 'gameplay', outcome: '草や土、岩の模様がセルの辺と角で混ざる盤' },
   'unity/hex-map/15-distances': { image: 'gameplay', outcome: '選んだセルからの移動費用を数字で確かめる盤' },
   'unity/hex-map/16-pathfinding': { image: 'gameplay', outcome: '出発地と目的地を選び、費用の小さい道筋を輪郭で示す盤' },
+  'unity/hex-map/17-limited-movement': { image: 'gameplay', outcome: '毎ターン進める分を区切り、到着するターンを示す道筋' },
+  'unity/hex-map/18-units': { image: 'gameplay', outcome: 'ユニットを選んで目的地へ動かせる盤' },
 };
