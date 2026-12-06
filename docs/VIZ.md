@@ -138,6 +138,8 @@ import { Viz } from '../../../components';
 | `hex-turn-and-unit` | unity/hex-map/17〜18 | 費用5の五歩目が累計29になる盤、枠をちょうど使い切る道、別の駒がいるセルを回る盤を追う。`kind` は `turns`、`boundary`、`units` |
 | `hex-travel-and-fog` | unity/hex-map/19〜20 | 外径10のセルの中点と二次ベジェ曲線、接線、区間を越えた時間、視界人数2→1→0、半径3の37セル、番号13の画素中心UV、霧の配分を追う。`kind` は `reservation`、`midpoint`、`curve`、`tangent`、`clock`、`overlap`、`radius`、`pixel`、`blend`、`visionTravel` |
 
+| `hex-exploration-vision` | unity/hex-map/概要・21〜22 | 一度見たセルのR・G、セル13の画素中心、未探索を避ける道、形式3の12バイト、0.25秒ごとのRの変化、見渡す高さと最短距離、20×15の盤の外周66セルを追う。`kind` は `memory`、`channels`、`route`、`save`、`transition`、`elevation`、`shortest`、`border` |
+
 ## 品質
 - 内容が正確であること(例: スタックとヒープの説明は「概念モデル」であることを図のキャプションか説明文で断る)。
 - 各図解は単独で開いて意味が分かること(説明文だけ読んでも流れが追える)。

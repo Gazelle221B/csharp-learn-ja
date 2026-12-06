@@ -2447,4 +2447,24 @@ export const conceptRecaps = {
     recap: 'セル番号から画像の一画素を選び、Rに見えるかどうか、Aに地形の模様の番号を書きます。描くときはその値を読み戻します。',
     heading: { unity: '一セルを画像の一画素へ写す' },
   },
+  'unity-hex-exploration': {
+    recap: '駒が一度でもセルを見たら、探索済みの印を付けます。駒が離れてもこの印を残し、そのセルの地形を暗く描きます。',
+    heading: { unity: '今見える場所と、一度見た場所' },
+  },
+  'unity-hex-exploration-save': {
+    recap: '形式3では、一つのセルの記録の末尾に探索済みの印を1バイト書きます。形式0〜2では、その1バイトを読まずに次のセルへ進みます。',
+    heading: { unity: '探索の記録を保存する' },
+  },
+  'unity-hex-visibility-transition': {
+    recap: '見えるかどうかは直ちに決めます。描画に使うRとGは、目的の値へ少しずつ近づけます。',
+    heading: { unity: '見える印と、表示の明るさを分ける' },
+  },
+  'unity-hex-advanced-vision': {
+    recap: '駒からの歩数と相手の高さを足し、駒の視界3と足元の高さの合計と比べます。遮られた場所を回り込む、余計な歩数の道筋は候補から外します。',
+    heading: { unity: '高さで届く距離を変える' },
+  },
+  'unity-hex-explorable-border': {
+    recap: '盤の四辺に接するセルを、視界を探す候補から外します。普段は背景色に溶ける帯になり、編集するときに地形を確かめられます。',
+    heading: { unity: '外周を探索できない帯にする' },
+  },
 };

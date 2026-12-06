@@ -107,4 +107,6 @@ export const unityMapPreviews: Record<string, { image: string; outcome: string }
   'unity/hex-map/18-units': { image: 'gameplay', outcome: 'ユニットを選んで目的地へ動かせる盤' },
   'unity/hex-map/19-animating-movement': { image: 'gameplay', outcome: '駒が道筋に沿って曲がりながら進む盤' },
   'unity/hex-map/20-fog-of-war': { image: 'gameplay', outcome: '駒が見渡せる範囲を明るく描く盤' },
+  'unity/hex-map/21-exploration': { image: 'gameplay', outcome: '一度見た地形を暗く残し、未探索の地形を隠す盤' },
+  'unity/hex-map/22-advanced-vision': { image: 'gameplay', outcome: '地形の高さに合わせて駒の視界が変わる盤' },
 };

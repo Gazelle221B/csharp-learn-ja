@@ -253,3 +253,5 @@
 | [ユニットを置いて動かす](../src/content/docs/unity/hex-map/18-units.mdx) | ユニットとセルの相互記録、ほかの駒のいるセルを避ける道筋、位置と向きの保存と読み戻し |
 | [道筋に沿ってユニットを動かす](../src/content/docs/unity/hex-map/19-animating-movement.mdx) | 道筋の受け渡しと目的地の予約、二次ベジェ曲線、曲線に沿った向き |
 | [見える範囲を霧で表す](../src/content/docs/unity/hex-map/20-fog-of-war.mdx) | セルを見ているユニットの数、セルデータ画像と明暗 |
+| [一度見た場所を覚える](../src/content/docs/unity/hex-map/21-exploration.mdx) | 探索済みの記録、未探索を隠す描画、保存形式3 |
+| [高さに合わせて視界を広げる](../src/content/docs/unity/hex-map/22-advanced-vision.mdx) | 見た目だけの段階的な変化、高さと最短距離による視界、探索できない外周 |

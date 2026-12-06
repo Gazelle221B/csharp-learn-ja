@@ -1,0 +1,9 @@
+{
+  "name": "CSharpLearn.HexMap.AdvancedVision.Editor",
+  "references": [
+    "CSharpLearn.HexMap.AdvancedVision"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}
