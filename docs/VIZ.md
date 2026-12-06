@@ -106,6 +106,8 @@ import { Viz } from '../../../components';
 | `custom-srp-lighting` | unity/custom-srp/03 | 法線と光の角度0・60・90・120度から明るさ1・0.5・0・0を求め、傾いた面の法線、二つの色の光の寄与を比べる。`kind` は `diffuse`、`normal`、`multiple` |
 | `custom-srp-shadows` | unity/custom-srp/概要・04 | 箱と床までの距離の比較、二つの光の八区画、距離36〜40の影の薄まり方、境目の深さの比較を追う。`kind` は `compare`、`atlas`、`distance`、`filter` |
 | `custom-srp-baked-light` | unity/custom-srp/概要・05 | 光を保存する順、面が画像の区画を読む位置、動く物の周囲で光を測る点、光を焼く計算へ渡す材質の値を追う。`kind` は `bake`、`uv`、`probes`、`meta` |
+| `custom-srp-shadow-masks` | unity/custom-srp/概要・06 | 近くと遠くで保存した影と毎フレーム描く影を使い分け、動く物が周囲の点から遮られる割合を読む流れを追う。`kind` は `distance`、`probes` |
+| `custom-srp-lod-reflections` | unity/custom-srp/概要・07 | 画面で小さく映る形から部品を外し、切り替え中の二つの形で四画素を分ける。面で折り返した向きが周囲の画像に当たる所も追う。`kind` は `lod`、`dither`、`reflection` |
 
 ## 品質
 - 内容が正確であること(例: スタックとヒープの説明は「概念モデル」であることを図のキャプションか説明文で断る)。

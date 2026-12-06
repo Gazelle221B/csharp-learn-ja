@@ -11,6 +11,10 @@ using C = CSharpLearn.CustomSRP.DirectionalLights;
 using D = CSharpLearn.CustomSRP.DirectionalShadows;
 using E = CSharpLearn.CustomSRP.BakedLight;
 using F = CSharpLearn.CustomSRP.BakedLight.Editor;
+using G = CSharpLearn.CustomSRP.ShadowMasks;
+using H = CSharpLearn.CustomSRP.ShadowMasks.Editor;
+using I = CSharpLearn.CustomSRP.LodAndReflections;
+using J = CSharpLearn.CustomSRP.LodAndReflections.Editor;
 
 namespace UnityVerify
 {
@@ -21,7 +25,10 @@ namespace UnityVerify
         private static RenderPipelineAsset previousQuality;
         private static bool previousBatcher;
         private static bool previousLinearLightIntensity;
+        private static ShadowmaskMode previousShadowmaskMode;
         private static bool bakedSceneBuilt;
+        private static bool shadowMasksSceneBuilt;
+        private static bool reflectionsSceneBuilt;
 
         internal static IEnumerable<Screenshot> Plan()
         {
@@ -36,16 +43,27 @@ namespace UnityVerify
             foreach (var shot in Lesson("05-baked-light", new[] { "gameplay", "lightmap", "probes" },
                 mode => UnityEngine.Object.FindFirstObjectByType<E.CustomSRPScene>().SetPresentation(mode),
                 PrepareBakedScene)) yield return shot;
+            foreach (var shot in Lesson("06-shadow-masks", new[] { "gameplay", "distance", "mask" },
+                mode => UnityEngine.Object.FindFirstObjectByType<G.CustomSRPScene>().SetPresentation(mode),
+                () => OpenBakedScene(ref shadowMasksSceneBuilt, H.ShadowMasksSceneBuilder.BuildAndBake,
+                    H.ShadowMasksSceneBuilder.ScenePath))) yield return shot;
+            foreach (var shot in Lesson("07-lod-and-reflections", new[] { "gameplay", "lod", "reflections" },
+                mode => UnityEngine.Object.FindFirstObjectByType<I.CustomSRPScene>().SetPresentation(mode),
+                () => OpenBakedScene(ref reflectionsSceneBuilt, J.LodAndReflectionsSceneBuilder.BuildAndBake,
+                    J.LodAndReflectionsSceneBuilder.ScenePath))) yield return shot;
         }
 
-        private static void PrepareBakedScene()
+        private static void PrepareBakedScene() => OpenBakedScene(ref bakedSceneBuilt,
+            F.BakedLightSceneBuilder.BuildAndBake, F.BakedLightSceneBuilder.ScenePath);
+
+        private static void OpenBakedScene(ref bool built, Action build, string path)
         {
-            if (!bakedSceneBuilt)
+            if (!built)
             {
-                F.BakedLightSceneBuilder.BuildAndBake();
-                bakedSceneBuilt = true;
+                build();
+                built = true;
             }
-            EditorSceneManager.OpenScene(F.BakedLightSceneBuilder.ScenePath);
+            EditorSceneManager.OpenScene(path);
         }
 
         private static IEnumerable<Screenshot> Lesson(string slug, string[] names, Action<int> build, Action prepare = null)
@@ -61,6 +79,7 @@ namespace UnityVerify
                         previousQuality = QualitySettings.renderPipeline;
                         previousBatcher = GraphicsSettings.useScriptableRenderPipelineBatching;
                         previousLinearLightIntensity = GraphicsSettings.lightsUseLinearIntensity;
+                        previousShadowmaskMode = QualitySettings.shadowmaskMode;
                         saved = true;
                         prepare?.Invoke();
                         // Runtime-built lessons use an empty marker scene; baked lessons retain their saved scene.
@@ -92,6 +111,7 @@ namespace UnityVerify
             QualitySettings.renderPipeline = previousQuality;
             GraphicsSettings.useScriptableRenderPipelineBatching = previousBatcher;
             GraphicsSettings.lightsUseLinearIntensity = previousLinearLightIntensity;
+            QualitySettings.shadowmaskMode = previousShadowmaskMode;
             saved = false;
         }
     }

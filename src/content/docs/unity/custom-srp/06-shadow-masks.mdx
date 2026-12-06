@@ -1,0 +1,199 @@
+---
+title: 保存した影と動く影を合わせる
+description: 動かない物が落とす影を先に保存し、再生中の影と組み合わせます。床と球で読み方を分け、光ごとの影を取り出します。
+tldr:
+  - '🎯 影を描く距離の外にも、屋根の影を残せる!'
+  - '💡 床は画像、動く球は近くの点から影を読む'
+  - '⚠️ 影を焼いた光や屋根を動かしたら焼き直す'
+sidebar:
+  order: 14
+module:
+  minutes: 145
+  level: 上級
+  objectives:
+    - 光を遮る割合を保存し、直接光に使える
+    - 距離と光源ごとの強さを分けて影を計算できる
+    - 保存した四つの値から光に対応する値を選べる
+    - 二つの影の合わせ方を画面で比べられる
+  prerequisites:
+    - 光を先に計算して保存する
+references:
+  - title: 'Catlike Coding（原文） Shadow Masks'
+    url: https://catlikecoding.com/unity/tutorials/custom-srp/shadow-masks/
+  - title: 'Catlike Coding Custom SRP 7.3 Raster Shadow Passes'
+    url: https://catlikecoding.com/unity/custom-srp/7-3/
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import CSharpLearnCustomSRPShadowMasksAsmdefSource from '../../../../../unity/Assets/CustomSRP/06-shadow-masks/Runtime/CSharpLearn.CustomSRP.ShadowMasks.asmdef?raw';
+import CustomRenderPipelineAssetSource from '../../../../../unity/Assets/CustomSRP/06-shadow-masks/Runtime/CustomRenderPipeline.asset?raw';
+import CustomRenderPipelineCsSource from '../../../../../unity/Assets/CustomSRP/06-shadow-masks/Runtime/CustomRenderPipeline.cs?raw';
+import CustomRenderPipelineAssetCsSource from '../../../../../unity/Assets/CustomSRP/06-shadow-masks/Runtime/CustomRenderPipelineAsset.cs?raw';
+import CustomSRPSceneCsSource from '../../../../../unity/Assets/CustomSRP/06-shadow-masks/Runtime/CustomSRPScene.cs?raw';
+import GIHlslSource from '../../../../../unity/Assets/CustomSRP/06-shadow-masks/Runtime/GI.hlsl?raw';
+import LightingCsSource from '../../../../../unity/Assets/CustomSRP/06-shadow-masks/Runtime/Lighting.cs?raw';
+import LitShaderSource from '../../../../../unity/Assets/CustomSRP/06-shadow-masks/Runtime/Lit.shader?raw';
+import MeshBallCsSource from '../../../../../unity/Assets/CustomSRP/06-shadow-masks/Runtime/MeshBall.cs?raw';
+import MetaPassHlslSource from '../../../../../unity/Assets/CustomSRP/06-shadow-masks/Runtime/MetaPass.hlsl?raw';
+import PresentShaderSource from '../../../../../unity/Assets/CustomSRP/06-shadow-masks/Runtime/Present.shader?raw';
+import ShaderInputHlslSource from '../../../../../unity/Assets/CustomSRP/06-shadow-masks/Runtime/ShaderInput.hlsl?raw';
+import ShadowCasterPassHlslSource from '../../../../../unity/Assets/CustomSRP/06-shadow-masks/Runtime/ShadowCasterPass.hlsl?raw';
+import ShadowsCsSource from '../../../../../unity/Assets/CustomSRP/06-shadow-masks/Runtime/Shadows.cs?raw';
+import ShadowsHlslSource from '../../../../../unity/Assets/CustomSRP/06-shadow-masks/Runtime/Shadows.hlsl?raw';
+import ShadowSettingsCsSource from '../../../../../unity/Assets/CustomSRP/06-shadow-masks/Runtime/ShadowSettings.cs?raw';
+import UnlitShaderSource from '../../../../../unity/Assets/CustomSRP/06-shadow-masks/Runtime/Unlit.shader?raw';
+import CSharpLearnCustomSRPShadowMasksEditorAsmdefSource from '../../../../../unity/Assets/CustomSRP/06-shadow-masks/Editor/CSharpLearn.CustomSRP.ShadowMasks.Editor.asmdef?raw';
+import CustomShaderGUICsSource from '../../../../../unity/Assets/CustomSRP/06-shadow-masks/Editor/CustomShaderGUI.cs?raw';
+import ShadowMasksSceneBuilderCsSource from '../../../../../unity/Assets/CustomSRP/06-shadow-masks/Editor/ShadowMasksSceneBuilder.cs?raw';
+
+[前回](/unity/custom-srp/05-baked-light/)は、部屋の陰にも回り込む光を保存しました。今度は長い床の上に屋根を置き、影を計算する距離を短くします。部屋の奥まで見えているのに、ある所から先では屋根の影が消えます。今回は、毎回描く影の外にも屋根の影を残します。
+
+![屋根のある部屋と床。屋根の下や壁の脇が暗く、外の床と球に光が当たっている完成画面。](../../../../assets/unity/custom-srp/06-shadow-masks/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Shadow Masks」をもとに、説明、例、図解と撮影用の部屋を作り、Unity 6 向けに翻案しました。公式一覧の第6回で、Unity 2019.2.21f1 から 2022.3.5f1 に更新された版です。影の描画には、Unity 6000.5.8f1 向けの更新7.3の構成を引き継ぎます。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/custom-srp/shadow-masks/)・[更新7.3](https://catlikecoding.com/unity/custom-srp/7-3/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 屋根が直接光を遮る割合を保存する
+
+前回のライトマップには、壁や床で跳ね返って届く光を入れました。今回は別の画像に、光源からまっすぐ来る光をどれだけ通すか保存します。この保存先を **シャドウマスク**（shadow mask）と呼びます。屋根の真下で光が届かなければ0、屋根の外で全部届けば1です。
+
+この値は光の色や強さと別です。例えば床の赤い成分へ届く直接光が0.8で、通る割合が0.25なら、床へ届く直接光の赤は0.2です。そのあと床の材質と面の向きを使い、返す光を求めます。ライトマップから読んだ間接光は、前回と同じく別に足します。
+
+照明の設定で Mixed Lighting の Lighting Mode を Shadowmask にし、平行光の Mode を Mixed にして焼きます。動かない床と屋根には Contribute GI を付けます。床用のライトマップとシャドウマスクは同じ場所の割り当てを使います。前回と同じ二組目のUVから、床の一点が読む場所を求められます。
+
+<ConceptDiagram diagram={flow('床の同じ一点について、間接光と直接光を通す割合の両方を読みます。', [
+  [['床の二組目のUV', '光の画像の中で、この面の場所を選ぶ']],
+  [['ライトマップ', '跳ね返った光'], ['シャドウマスク', 'まっすぐ来る光を通す割合']],
+  [['画面の色を求める', '焼いた間接光を足し、直接光に影を掛ける']],
+])} />
+
+屋根を焼いた後で移動すると、画像には古い屋根の影が残ります。光源を回したときも同じです。光の強さを変えて試すと、焼いた影の位置はそのままで、再生中の直接光の明るさが変わります。壁から跳ね返った光の色や強さも合わせたいときは焼き直します。
+
+## 動く球は周りの点から読む
+
+球が床のUVを借りると、部屋を出ても元の場所の影を読み続けます。前回のライトプローブは、空間へ置いた点の周りから光を拾う仕組みでした。今回は同じ点に、直接光が通る割合も保存します。この影の記録を **遮蔽プローブ**（occlusion probe）と呼びます。
+
+<Viz id="custom-srp-shadow-masks" props={{ kind: 'probes' }} caption="床と球が同じ屋根の影を受けます。床は面の場所、球は今いる場所で、読む値を変えます。" />
+
+小さな球は、一つの物に一組の値を渡しても自然に見えます。屋根の内外にまたがる長い板では、中央一点だけを使うと板全体が同じ影になります。前回使った LPPV を付ければ、小さな点を並べた箱から面の位置ごとに読めます。シェーダーでは、前回と同じ位置の変換を `SampleProbeOcclusion` に渡します。
+
+Renderer List にはライトマップとライトプローブに加え、`ShadowMask`、`OcclusionProbe`、`OcclusionProbeProxyVolume` を要求します。同じメッシュをまとめて描く `MeshBall` にも、球の位置ごとの遮蔽の値を渡します。球一つの値を全員で使うと、箱の中と外にある球が同じ暗さになります。
+
+## 距離に合わせて影を渡す
+
+カメラ近くでは、動く箱が落とす影も見たいので、その場で作った影を使います。設定した距離に近づくほど保存した影を多く混ぜ、外では保存分だけにします。この合わせ方が **Distance Shadowmask** です。
+
+<Viz id="custom-srp-shadow-masks" props={{ kind: 'distance' }} caption="再生中の影を使う割合を1、0.5、0と変えます。影を通した後の値は、光源の Shadow Strength が0.8の場合です。" />
+
+`lerp` は最初の値から二番目の値へ、指定した割合だけ進みます。保存した値が0.25、その場の値が0.75、半分ずつなら0.50です。光源の Shadow Strength が0.8のときは、影なしの1から0.50へ0.8だけ進み、出力は0.60です。距離による重みと、光源が指定した影の強さを別々に使います。
+
+もう一つの **Shadowmask** では、近くでも保存した影を使います。その場の影を距離に応じて1へ戻し、保存した値と比べ、小さい方を選びます。先ほどと同じ数なら、その場の値は0.875、保存した値は0.25です。0.25を選び、影の強さ0.8を最後に使って0.40になります。毎回描く影は動く物に限れるので、動かない物が多い部屋で描く量を減らせます。
+
+![影を描く距離を短くした部屋。画面の奥にも、ベイクで保存した屋根と壁に対応する暗い部分が残る。](../../../../assets/unity/custom-srp/06-shadow-masks/distance.png)
+
+<ConceptDiagram diagram={flow('同じ床の値を Distance Shadowmask と Shadowmask の二通りで計算します。', [
+  [['同じ入力', '保存 0.25・その場 0.75・距離による重み 0.5']],
+  [['Distance', '0.25 と 0.75 を半分ずつ → 0.50'], ['Shadowmask', 'その場を1へ半分戻す → 0.875']],
+  [['光源の強さ 0.8 を適用', 'Distance は 0.60、Shadowmask は小さい0.25を使って 0.40']],
+])} />
+
+その場で影を描く相手がいない場合も、保存した値は使えます。C# は光に割り当てられた番号を先に読みます。影の画像に区画を取れなければ、強さの数に負の印を付けて渡します。シェーダーは区画を読まず、保存した値と、符号を取った強さだけを使います。
+
+## 一つの画像に四つの光を入れる
+
+画像の一画素に入る赤、緑、青、透明度の四つの数字を **チャンネル**（channel）と呼びます。シャドウマスクでは各数字を、一つの光が通る割合に使います。例えば赤の数字が0.25、緑が0.75なら、赤の場所を借りた光と緑の場所を借りた光で、同じ床でも遮られ方が違います。
+
+![部屋に貼られたシャドウマスクの確認画面。床と壁の模様が、焼いたときに光が通った場所と遮られた場所を示す。](../../../../assets/unity/custom-srp/06-shadow-masks/mask.png)
+
+Unity が焼いたときの番号は `Light.bakingOutput.occlusionMaskChannel` から読めます。光を無効にすると、描く光の一覧では順番が詰まります。焼いた画像の中では緑を使う光が急に赤へ移ることはありません。そこで光の情報と一緒に、焼いたときの番号を GPU へ渡します。番号 −1 は、画像を読む必要のない光です。
+
+<ConceptDiagram diagram={flow('再生中の光の並びが変わっても、焼いたときの番号は同じです。', [
+  [['焼いた記録', '赤の番号0を光Aに、緑の番号1を光Bに割り当てる']],
+  [['光Aを無効にする', '描く一覧の先頭は光Bになる']],
+  [['光Bの bakingOutput を読む', '番号1なので、画像の緑の値を選ぶ']],
+  [['光Bの色に掛ける', '緑の場所に保存した0.75を使う']],
+])} />
+
+同じ床に届く Mixed の平行光を重ねると、四つで保存先が埋まります。この回の描画も平行光を四つまで扱います。光を二つに増やすときは、向きと色を変えて焼き直してください。一方を無効にし、もう一方の影が同じ位置に残るかを比べられます。
+
+## Unity で部屋を作って確かめる
+
+1. Unity 6000.6.10f1 で空か Built-in の 3D プロジェクトを作ります。[第1回の準備](/unity/custom-srp/01-custom-render-pipeline/)と同じく Package Manager で Core RP Library 17.6 を入れ、色空間を Linear にします。
+2. 完成版の `06-shadow-masks` フォルダーを `Assets` の下へコピーします。手で組み立てるときは Project Settings → Graphics の Default Render Pipeline に、同梱の `CustomRenderPipeline.asset` を入れます。Quality で別のアセットが選ばれている場合は、今の品質段に同じアセットを入れます。
+3. Cube を伸ばして床と屋根を作り、それぞれに `Custom SRP/06 Lit` の材質を付けます。Contribute GI を有効にし、Receive Global Illumination を Lightmaps にします。動く球は Contribute GI を外し、Light Probes を Blend Probes にします。
+4. Window → Rendering → Lighting を開き、Lighting Settings を作ります。Baked Global Illumination を有効にし、Lighting Mode を Shadowmask、Directional Mode を Non-Directional にします。Mixed の平行光を斜めから当て、Light Probe Group の点を屋根の内外と異なる高さに置きます。Generate Lighting で焼きます。
+5. Quality の Shadowmask Mode を Distance Shadowmask にし、アセットの Max Distance を部屋の途中まで下げます。再生して床の影を見ます。次は Shadowmask を選び、カメラ近くの球が落とす影と屋根の影を比べます。二つのモードで同じ焼き上がりを使えます。
+
+完成例は `Custom SRP → 06 Build and bake example` で作れます。開いているシーンを保存し、メニューを実行してください。再生前に `CustomSRPScene` の Presentation を0、1、2のいずれかへ設定し、再生します。0は通常、1は短い影の距離、2はマスクの赤・緑・青を画面へ出します。
+
+:::note[Unity 6 での変更]
+影の混ぜ方、光ごとの番号、画像とプローブから読む手順は 2022.3.5f1 更新版が土台です。影を描く部分は更新7.3を参照し、前回と同じように Render Graph の描画パスと Renderer List に登録します。Unity 6000.6 では物ごとの影データを Renderer List に要求し、保存データの有無と品質の方式を描画パスからシェーダーへ伝えます。影の区画を一つも作らないカメラでも、床を描くパスでこの値を設定します。
+
+この回では Core RP 17.6 と、前回の Light Probe Group と LPPV を使います。Unity 6000.6 では LPPV が非推奨ですが、原文と同じように長い物の各位置で影を読むため、ここでは引き継ぎます。完成例は撮影マシンの GPU ベイク機能に依存しないよう、Editor の Progressive CPU で焼きます。この方式も Unity 6000.6 では非推奨です。
+
+撮影とテストでは実行中に設定を切り替え、終了時に元へ戻します。撮影は実際に焼いた影を使います。テストでは値を決めた画像とプローブも渡し、画面の画素が計算どおり変わるか確かめます。
+:::
+
+## 完成版コード
+
+`Shadows.cs` が光ごとに焼いた番号と影の区画を整理します。`GI.hlsl` が面と球で読む場所を変え、`Shadows.hlsl` が二つの影を合わせます。次のファイルは、この回のフォルダーの内容です。
+
+<details><summary>Runtime/CSharpLearn.CustomSRP.ShadowMasks.asmdef</summary><Code code={CSharpLearnCustomSRPShadowMasksAsmdefSource} lang="json" title="Runtime/CSharpLearn.CustomSRP.ShadowMasks.asmdef" /></details>
+<details><summary>Runtime/CustomRenderPipeline.asset</summary><Code code={CustomRenderPipelineAssetSource} lang="yaml" title="Runtime/CustomRenderPipeline.asset" /></details>
+<details><summary>Runtime/CustomRenderPipeline.cs</summary><Code code={CustomRenderPipelineCsSource} lang="csharp" title="Runtime/CustomRenderPipeline.cs" /></details>
+<details><summary>Runtime/CustomRenderPipelineAsset.cs</summary><Code code={CustomRenderPipelineAssetCsSource} lang="csharp" title="Runtime/CustomRenderPipelineAsset.cs" /></details>
+<details><summary>Runtime/CustomSRPScene.cs</summary><Code code={CustomSRPSceneCsSource} lang="csharp" title="Runtime/CustomSRPScene.cs" /></details>
+<details><summary>Runtime/GI.hlsl</summary><Code code={GIHlslSource} lang="hlsl" title="Runtime/GI.hlsl" /></details>
+<details><summary>Runtime/Lighting.cs</summary><Code code={LightingCsSource} lang="csharp" title="Runtime/Lighting.cs" /></details>
+<details><summary>Runtime/Lit.shader</summary><Code code={LitShaderSource} lang="hlsl" title="Runtime/Lit.shader" /></details>
+<details><summary>Runtime/MeshBall.cs</summary><Code code={MeshBallCsSource} lang="csharp" title="Runtime/MeshBall.cs" /></details>
+<details><summary>Runtime/MetaPass.hlsl</summary><Code code={MetaPassHlslSource} lang="hlsl" title="Runtime/MetaPass.hlsl" /></details>
+<details><summary>Runtime/Present.shader</summary><Code code={PresentShaderSource} lang="hlsl" title="Runtime/Present.shader" /></details>
+<details><summary>Runtime/ShaderInput.hlsl</summary><Code code={ShaderInputHlslSource} lang="hlsl" title="Runtime/ShaderInput.hlsl" /></details>
+<details><summary>Runtime/ShadowCasterPass.hlsl</summary><Code code={ShadowCasterPassHlslSource} lang="hlsl" title="Runtime/ShadowCasterPass.hlsl" /></details>
+<details><summary>Runtime/Shadows.cs</summary><Code code={ShadowsCsSource} lang="csharp" title="Runtime/Shadows.cs" /></details>
+<details><summary>Runtime/Shadows.hlsl</summary><Code code={ShadowsHlslSource} lang="hlsl" title="Runtime/Shadows.hlsl" /></details>
+<details><summary>Runtime/ShadowSettings.cs</summary><Code code={ShadowSettingsCsSource} lang="csharp" title="Runtime/ShadowSettings.cs" /></details>
+<details><summary>Runtime/Unlit.shader</summary><Code code={UnlitShaderSource} lang="hlsl" title="Runtime/Unlit.shader" /></details>
+<details><summary>Editor/CSharpLearn.CustomSRP.ShadowMasks.Editor.asmdef</summary><Code code={CSharpLearnCustomSRPShadowMasksEditorAsmdefSource} lang="json" title="Editor/CSharpLearn.CustomSRP.ShadowMasks.Editor.asmdef" /></details>
+<details><summary>Editor/CustomShaderGUI.cs</summary><Code code={CustomShaderGUICsSource} lang="csharp" title="Editor/CustomShaderGUI.cs" /></details>
+<details><summary>Editor/ShadowMasksSceneBuilder.cs</summary><Code code={ShadowMasksSceneBuilderCsSource} lang="csharp" title="Editor/ShadowMasksSceneBuilder.cs" /></details>
+
+## 課題
+
+1. 保存値0.30、その場の値0.70で、距離の重みを0にします。光源の影の強さが0.5の場合、直接光を通す割合を求めてください。
+2. 屋根の内外に長い板を置きます。Blend Probes と Use Proxy Volume を切り替え、板の途中で明るさが変わるかを比べてください。
+3. 色の違う Mixed の平行光を二つ置いて焼きます。一方を無効にし、残る光が同じチャンネルを読む理由を説明してください。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 重み0では保存値0.30を使います。1から0.30へ半分進むと0.65です。
+2. Blend Probes は板の位置を代表する一組の値を使います。LPPV を割り当てると、屋根の外側と内側で読む場所が変わります。
+3. 焼いた番号は光の `bakingOutput` にあります。描く一覧の番号が動いても、焼いたときの番号を読み続けます。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-custom-srp-06-quiz" questions={[
+  { q: 'シャドウマスクの0.25は何を表しますか？', choices: ['床の基本色', 'その光の直接光を四分の一通す', '焼いた間接光を四分の一だけ読む'], answer: 1, explain: '光源からまっすぐ来る分を通す割合です。床の色と回り込んだ光にはそれぞれ別の値を使います。' },
+  { q: 'Distance Shadowmask で影を描く距離を越えると何を読みますか？', choices: ['保存した影', '今のフレームの影だけ', 'カメラが直前に消した色'], answer: 0, explain: '遠くでは焼いた影が残ります。その場にだけある動く物の影は、描く範囲の外へは続きません。' },
+  { q: '動く球が屋根の外へ出ると、どこから影を読みますか？', choices: ['屋根の材質', '床の一か所', '球の今の位置の周りにある点'], answer: 2, explain: '球は周りの遮蔽プローブの値を使います。床の画像は、焼いたときから位置が変わらない面で使います。' },
+  { q: '緑の場所に影を焼いた光が、再生中の一覧の先頭へ移ると？', choices: ['赤を読む', '緑を読み続ける', '全チャンネルを平均する'], answer: 1, explain: '画像の入れ物は焼いたときに決まります。光からその番号を読めば、一覧の順序に依存しません。' },
+  { q: 'その場の影を一つも描けないと、床はどうなりますか？', choices: ['保存した値と光源の強さで影を付けられる', '必ず真っ白にする', '前のカメラの影の区画を読む'], answer: 0, explain: '保存した値はその場の区画と独立です。区画がなくても、光に割り当てられた番号から保存分を読めます。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 屋根などが直接光を通す割合を焼き、床の影を距離の外にも残しました。
+- 動く物の位置では、近くの遮蔽プローブから影を読みました。
+- 二つの方式で影を合わせ、光源の強さを最後に掛けました。
+- 光ごとの番号で、保存した四つの値から一つを選びました。
+</Summary>
+
+[次回](/unity/custom-srp/07-lod-and-reflections/)は、小さく見える物の形を替える方法と、面へ周囲の景色を映す方法を学びます。

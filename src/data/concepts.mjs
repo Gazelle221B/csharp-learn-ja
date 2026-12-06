@@ -124,6 +124,8 @@ const unity = {
   srpLights: 'unity/custom-srp/03-directional-lights',
   srpShadows: 'unity/custom-srp/04-directional-shadows',
   srpBakedLight: 'unity/custom-srp/05-baked-light',
+  srpShadowMasks: 'unity/custom-srp/06-shadow-masks',
+  srpLodAndReflections: 'unity/custom-srp/07-lod-and-reflections',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -584,4 +586,12 @@ export const concepts = [
   concept('unity-light-probe-proxy-volume', '大きな物の中に光を読む格子を置く', { unity: unity.srpBakedLight }, [], [], ['Light Probe Proxy Volume', 'LPPV']),
   concept('unity-meta-pass', '事前計算に使う材質の色を Meta パスで渡す', { unity: unity.srpBakedLight }, [], [], ['Meta パス', 'Meta Pass']),
   concept('unity-emission', '発光する面の光を焼き込みへ渡す', { unity: unity.srpBakedLight }, [], [], ['Emission Map', 'Emission Color']),
+  concept('unity-shadow-mask', '直接光が通る割合を先に保存する', { unity: unity.srpShadowMasks }, [], [], ['シャドウマスク']),
+  concept('unity-occlusion-probe', '影の値を動く物の周りから読む', { unity: unity.srpShadowMasks }, [], [], ['遮蔽プローブ']),
+  concept('unity-distance-shadow-mask', '距離で保存した影へ切り替える', { unity: unity.srpShadowMasks }, [], [], ['Distance Shadowmask']),
+  concept('unity-lod-group', '画面での大きさに応じて形の細かさを選ぶ', { unity: unity.srpLodAndReflections }, ['LODGroup'], [], ['LOD Group']),
+  concept('unity-lod-crossfade', '二つの形に描く画素を分ける', { unity: unity.srpLodAndReflections }, ['unity_LODFade.x'], [], ['クロスフェード']),
+  concept('unity-reflection-probe', '周囲の六方向を撮って面に映す', { unity: unity.srpLodAndReflections }, [], [], ['反射プローブ']),
+  concept('unity-reflection-mip', '面の粗さに合うぼかしの段を選ぶ', { unity: unity.srpLodAndReflections }, [], [], ['ミップレベル']),
+  concept('unity-fresnel-reflection', '横から見る面の映り込みを強める', { unity: unity.srpLodAndReflections }, [], [], ['フレネル反射']),
 ];

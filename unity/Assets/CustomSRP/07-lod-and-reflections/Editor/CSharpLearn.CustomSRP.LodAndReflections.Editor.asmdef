@@ -1,0 +1,5 @@
+{
+  "name": "CSharpLearn.CustomSRP.LodAndReflections.Editor",
+  "references": ["Unity.RenderPipelines.Core.Runtime", "CSharpLearn.CustomSRP.LodAndReflections"],
+  "includePlatforms": ["Editor"]
+}

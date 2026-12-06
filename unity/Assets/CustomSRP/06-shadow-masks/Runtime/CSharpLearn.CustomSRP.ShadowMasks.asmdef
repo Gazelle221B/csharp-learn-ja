@@ -1,0 +1,7 @@
+{
+  "name": "CSharpLearn.CustomSRP.ShadowMasks",
+  "references": [
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.Collections"
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "name": "CSharpLearn.CustomSRP.ShadowMasks.Editor",
+  "references": ["Unity.RenderPipelines.Core.Runtime", "CSharpLearn.CustomSRP.ShadowMasks"],
+  "includePlatforms": ["Editor"]
+}

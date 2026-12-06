@@ -1,0 +1,7 @@
+{
+  "name": "CSharpLearn.CustomSRP.LodAndReflections",
+  "references": [
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.Collections"
+  ]
+}

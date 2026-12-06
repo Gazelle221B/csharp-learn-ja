@@ -1,0 +1,208 @@
+---
+title: 距離で形を替え、周囲の景色を映す
+description: 画面に占める大きさに合わせて描く形を選びます。六面に保存した周囲の景色から、面の向きと滑らかさに合う色を取り出します。
+tldr:
+  - '🎯 離れると形を簡略にし、金属に景色を映す!'
+  - '💡 形を替える途中は画素を二つの形に分ける'
+  - '⚠️ 粗い面では、映り込みの細かさも落とす'
+sidebar:
+  order: 15
+module:
+  minutes: 150
+  level: 上級
+  objectives:
+    - 画面での大きさに応じて描く部品を選べる
+    - 切り替える二つの形と影へ同じ画素の判定を使える
+    - 折り返す向きと面の粗さから周囲の色を読める
+    - 横から見たときに強くなる映り込みを調整できる
+  prerequisites:
+    - 保存した影と動く影を合わせる
+references:
+  - title: 'Catlike Coding（原文） LOD and Reflections'
+    url: https://catlikecoding.com/unity/tutorials/custom-srp/lod-and-reflections/
+  - title: 'Catlike Coding Custom SRP 7.3 Raster Shadow Passes'
+    url: https://catlikecoding.com/unity/custom-srp/7-3/
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import CSharpLearnCustomSRPLodAndReflectionsAsmdefSource from '../../../../../unity/Assets/CustomSRP/07-lod-and-reflections/Runtime/CSharpLearn.CustomSRP.LodAndReflections.asmdef?raw';
+import CustomRenderPipelineAssetSource from '../../../../../unity/Assets/CustomSRP/07-lod-and-reflections/Runtime/CustomRenderPipeline.asset?raw';
+import CustomRenderPipelineCsSource from '../../../../../unity/Assets/CustomSRP/07-lod-and-reflections/Runtime/CustomRenderPipeline.cs?raw';
+import CustomRenderPipelineAssetCsSource from '../../../../../unity/Assets/CustomSRP/07-lod-and-reflections/Runtime/CustomRenderPipelineAsset.cs?raw';
+import CustomSRPSceneCsSource from '../../../../../unity/Assets/CustomSRP/07-lod-and-reflections/Runtime/CustomSRPScene.cs?raw';
+import GIHlslSource from '../../../../../unity/Assets/CustomSRP/07-lod-and-reflections/Runtime/GI.hlsl?raw';
+import LightingCsSource from '../../../../../unity/Assets/CustomSRP/07-lod-and-reflections/Runtime/Lighting.cs?raw';
+import LitShaderSource from '../../../../../unity/Assets/CustomSRP/07-lod-and-reflections/Runtime/Lit.shader?raw';
+import LODHlslSource from '../../../../../unity/Assets/CustomSRP/07-lod-and-reflections/Runtime/LOD.hlsl?raw';
+import MeshBallCsSource from '../../../../../unity/Assets/CustomSRP/07-lod-and-reflections/Runtime/MeshBall.cs?raw';
+import MetaPassHlslSource from '../../../../../unity/Assets/CustomSRP/07-lod-and-reflections/Runtime/MetaPass.hlsl?raw';
+import PresentShaderSource from '../../../../../unity/Assets/CustomSRP/07-lod-and-reflections/Runtime/Present.shader?raw';
+import ShaderInputHlslSource from '../../../../../unity/Assets/CustomSRP/07-lod-and-reflections/Runtime/ShaderInput.hlsl?raw';
+import ShadowCasterPassHlslSource from '../../../../../unity/Assets/CustomSRP/07-lod-and-reflections/Runtime/ShadowCasterPass.hlsl?raw';
+import ShadowsCsSource from '../../../../../unity/Assets/CustomSRP/07-lod-and-reflections/Runtime/Shadows.cs?raw';
+import ShadowsHlslSource from '../../../../../unity/Assets/CustomSRP/07-lod-and-reflections/Runtime/Shadows.hlsl?raw';
+import ShadowSettingsCsSource from '../../../../../unity/Assets/CustomSRP/07-lod-and-reflections/Runtime/ShadowSettings.cs?raw';
+import UnlitShaderSource from '../../../../../unity/Assets/CustomSRP/07-lod-and-reflections/Runtime/Unlit.shader?raw';
+import CSharpLearnCustomSRPLodAndReflectionsEditorAsmdefSource from '../../../../../unity/Assets/CustomSRP/07-lod-and-reflections/Editor/CSharpLearn.CustomSRP.LodAndReflections.Editor.asmdef?raw';
+import CustomShaderGUICsSource from '../../../../../unity/Assets/CustomSRP/07-lod-and-reflections/Editor/CustomShaderGUI.cs?raw';
+import LodAndReflectionsSceneBuilderCsSource from '../../../../../unity/Assets/CustomSRP/07-lod-and-reflections/Editor/LodAndReflectionsSceneBuilder.cs?raw';
+
+部屋を引いて眺めると、小さい飾りの形は見分けにくくなります。そこで、画面で小さく見える物を簡略な形に替えます。次にカメラを球へ近づけ、表面へ周囲の景色を映します。前回までの影や回り込む光に加え、つるつるの金属らしい映り込みが見えるようにします。
+
+![完成した部屋。段ごとに異なる形の飾りが並び、手前の金属球には周囲の景色が映る。](../../../../assets/unity/custom-srp/07-lod-and-reflections/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「LOD and Reflections」をもとに、説明、例、図解と撮影用の部屋を作り、Unity 6 向けに翻案しました。公式一覧の第7回で、Unity 2019.2.21f1 から 2022.3.5f1 に更新された版です。描画には Unity 6000.5.8f1 向けの更新7.3の構成を引き継ぎます。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/custom-srp/lod-and-reflections/)・[更新7.3](https://catlikecoding.com/unity/custom-srp/7-3/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 小さく見える物は簡略な形に替える
+
+看板を近くから見ると、角の金具まで見えます。遠くから見ると、板の輪郭さえあれば看板だと分かります。そこで一つの物に、細かさが異なる複数の形を用意します。この段を **LOD**（level of detail）と呼びます。段0が最も細かい形です。
+
+`LODGroup` には、それぞれの段で描く Renderer を登録します。大小はカメラからの距離だけで決めません。画面に占める物の高さを目安にします。透視カメラでは同じ物から離れると、その高さの割合が小さくなります。拡大すると、距離が同じでも割合は大きくなります。
+
+完成例では、段0を60%、段1を30%、段2を10%に設定します。LOD Bias が1なら70%では段0、40%では段1、20%では段2です。10%を下回れば描く候補から外れます。Bias は、この比較の前に、高さの割合をまとめて何倍にするかの設定です。例えば2なら40%を80%として扱います。
+
+<Viz id="custom-srp-lod-reflections" props={{ kind: 'lod' }} caption="台は三つの段すべてに、胴体は段0と1だけに登録した例です。小さく映るにつれて使う部品を減らします。" />
+
+同じ Renderer を複数の段に登録できます。台を残しながら細かい部品だけ消すなら、台を描き直した別メッシュを各段に用意する必要はありません。別のメッシュへ形ごと替える場合は、段ごとに違う Renderer を登録します。Unity のカリングが各段を選ぶので、パイプラインは選ばれた候補を今までと同じ順で描きます。
+
+## 切り替えの途中は二つの形で画素を分ける
+
+境目をまたいで形を即座に替えると、角が一度に消えます。`Fade Mode` を `Cross Fade` にすると、境目の幅の中で二つの形が候補に入ります。この切り替えの重なりを **クロスフェード**（cross-fade）と呼びます。両方の段に同じ Renderer を登録しているときは、その物を二重に切り替えません。
+
+切り替えの幅は、その段が受け持つ範囲の中で決めます。段0の下限が60%で幅が0.2なら、100%から60%までの五分の一が重なりに使われ、68%から混ざり始めます。`Animate Cross-fading` を使うと、境目を越えてからの経過時間で混ぜる方式に替わります。
+
+各画素には画面の座標で決まる、0から1のしきい値を付けます。小さな点の並びで途中の割合を表す方法を **ディザ**（dithering）と呼びます。Unity は消える形へ正の値、現れる形へ負の値を `unity_LODFade.x` で渡します。半分ずつなら、消える方が +0.5、現れる方が −0.5 です。
+
+<Viz id="custom-srp-lod-reflections" props={{ kind: 'dither' }} caption="二つの形が重なる四画素を選び、しきい値と切り替えの値を比べます。次へ進むと、描く側が入れ替わります。" />
+
+消える形では「0.5 − しきい値」、現れる形では「−0.5 + しきい値」を求め、負なら `clip` でその画素を捨てます。同じ画素で同じしきい値を使うので、片方が空けた所をもう片方が描けます。形が重ならない所では片方の点だけが見え、だんだん輪郭が替わります。
+
+影の画像を作る `ShadowCaster` にも同じ判定を入れます。カメラの画面で形が消えたあとまで、古い輪郭の影が居残るのを防ぎます。色を描くときは画面の画素、影を描くときは影の画像の画素の位置からしきい値を決めます。
+
+![LOD の各段を固定した比較。球、円柱、箱を並べ、形を三段階で入れ替えたときの違いが見える。](../../../../assets/unity/custom-srp/07-lod-and-reflections/lod.png)
+
+## 折り返した向きの景色を読む
+
+第5回は、跳ね返った光が面全体へ広がる分を使いました。つるつるの金属では、カメラの向きによって別の景色が映ります。鏡を見る位置を右へずらすと、別の壁が見えるのと同じです。
+
+面の正面を向く矢印が法線です。カメラから面へ向かう矢印を、法線を挟んで反対側へ折り返します。`reflect(-viewDirection, normalWS)` がその向きを求めます。前に使ったキューブマップは、箱の六面に画像を貼り、向きを指定して色を読む仕組みでした。今回もこの箱へ折り返す向きを渡します。
+
+<Viz id="custom-srp-lod-reflections" props={{ kind: 'reflection' }} caption="面で折り返した矢印が箱のどこへ向かうかを、横から一段ずつ追います。" />
+
+部屋の中へ **反射プローブ**（reflection probe）を置くと、その位置から撮った六面の景色を保存できます。完成例では物ごとに選ばれた一つを使います。球は反射プローブの近くに置くと、映った壁と球の位置のずれを小さくできます。Reflection Probes の選択で Simple を使い、壁の内と外で違う景色が必要なら、壁の内外を別の物に分けます。
+
+色用の Renderer List には `PerObjectData.ReflectionProbes` を足します。シェーダーは `unity_SpecCube0` を読み、`DecodeHDREnvironment` で保存形式から明るさを戻します。何も置かない場所では、既定の環境の映り込みを使います。周囲が動くたびに反射プローブを撮り直すと、六つの向きの描画が必要です。今回は部屋を先に撮って保存します。
+
+## 面の粗さと見る角度で、映り込みを変える
+
+磨いた球では、壁の明暗の境目がはっきり見えます。粗い球は別々の方向の光をまとめて返すので、境目がぼけます。キューブマップには、細かい画像とぼかした画像の段があります。画像の細かさの段を **ミップレベル**（mip level）と呼びます。形の LOD を入れ替える処理とは別に、画像を読むときに段を選びます。
+
+`PerceptualRoughnessToMipmapLevel` には、1から Smoothness を引いた値を渡します。例えば Smoothness が1、0.5、0なら、Core RP の式が選ぶ段は0、4.05、6です。4.05のような途中の値では、隣り合う段から混ぜて読めます。色の強さを求めるときは、1から Smoothness を引いた値を二乗し、その粗さを用いて映り込みをさらに弱めます。
+
+<ConceptDiagram diagram={flow('滑らかさ0.5の面で、景色の色を一つ取り出すまでを追います。', [
+  [['面に当たる向き', 'カメラから面へ進む矢印と、面の法線']],
+  [['景色を読む向き', 'reflect で面の反対側へ折り返す']],
+  [['画像の細かさ', '1 − 0.5 = 0.5。ミップレベルは約4.05']],
+  [['景色の色を取り出す', '六面の画像から読み、保存形式から明るさを戻す']],
+])} />
+
+![左から滑らかさ0.2、0.6、1の金属球。滑らかな球では映った景色の境目が明瞭で、粗い球では境目が広くぼける。](../../../../assets/unity/custom-srp/07-lod-and-reflections/reflections.png)
+
+比較画面では、カメラの後ろに置いた青と金の板の映り方に注目します。平行光を一時的に消して、板の映り込みを見分けやすくしています。
+
+水面を目の高さに近い所から見ると、正面から見下ろしたときより、景色が強く映ることがあります。ここで扱う **フレネル反射**（Fresnel reflection）は、面を横から見るほど映り込みを強める計算です。球ではこちらを向く中央より、輪郭に近い面で効果が大きくなります。
+
+法線とこちらを向く矢印の内積は、正面で1、60度で0.5です。シェーダーでは1から内積を引き、同じ値を四回掛けます。Fresnel が1の材質では、60度で `0.5 × 0.5 × 0.5 × 0.5 = 0.0625` です。その割合だけ、材質の光沢の色から明るい色へ近づけます。Fresnel を0にすれば角度の上乗せがなくなり、元の環境の映り込みを比べられます。
+
+<ConceptDiagram diagram={flow('60度の視線が、映り込みに使う色を少し変えます。', [
+  [['法線と視線の内積', '60度なら0.5']],
+  [['角度から重みを作る', 'Fresnel が1なら (1 − 0.5) の4乗 → 0.0625']],
+  [['光沢の色を選ぶ', '光沢の色から、滑らかさに応じた明るい色へ0.0625進む']],
+  [['映り込みを加える', '景色の色を掛け、粗さで弱めてから他の光へ足す']],
+])} />
+
+## Unity で形と映り込みを確かめる
+
+1. Unity 6000.6.10f1 で空か Built-in の 3D プロジェクトを作ります。[第1回の準備](/unity/custom-srp/01-custom-render-pipeline/)と同じく Core RP Library 17.6 を入れ、色空間を Linear にします。
+2. `07-lod-and-reflections` フォルダーを `Assets` の下へコピーします。手で組む場合は、Project Settings → Graphics の Default Render Pipeline と、必要なら現在の Quality に、同梱の `CustomRenderPipeline.asset` を指定します。
+3. 空の物に LOD Group を付け、子に三つの形を作ります。各段の Renderers に形を一つずつ登録します。LOD Bias を1にし、透視カメラを前後させます。Cross Fade を指定し、画面と床の影が途中の段を描くか確かめます。
+4. 周囲に色の違う壁を置きます。Reflection Probe を部屋の中に作り、Type は Baked にします。壁に Reflection Probe Static を設定し、範囲が球を囲むように Box Size を調整して Bake します。
+5. 球に `Custom SRP/07 Lit` の材質を付け、Metallic を1にし、Smoothness だけが異なる球を並べます。Mesh Renderer の Reflection Probes を Simple にし、球の映り込みを比べます。Fresnel を0と1に変えて輪郭を見てください。
+
+完成例は、開いているシーンを保存してから `Custom SRP → 07 Build and bake example` を実行します。影のデータを焼いたあと、部屋の六面の景色も保存します。再生前の Presentation は0が部屋全体、1が形の三段階、2が金属球の比較です。
+
+:::note[Unity 6 での変更]
+LOD の選択と画素の判定、六面の景色、粗さと角度による反射は 2022.3.5f1 更新版が土台です。更新7.3を参照した Render Graph の色と影のパスへ、同じクロスフェード判定を入れます。Unity 6000.6 ではインスタンシングでも `unity_LODFade` を受け取れるよう指定します。
+
+Core RP 17.6 の `PerceptualRoughnessToMipmapLevel` と `DecodeHDREnvironment` を使います。Unity 6000.6 のベイクでは、六方向のカメラがそれぞれ一時的な二次元画像へ描きます。Render Graph にそのカメラの `targetTexture` を取り込み、色を渡します。途中の色も1を超える明るさを残せる形式にして、光る箱などの強い光を保存します。
+
+完成例は部屋の影と間接光を前回と同じ CPU 方式で焼きます。そのシーンを保存して開き直し、別のパイプラインの実体で反射を焼いて EXR に保存します。照明を焼いた直後の描画状態を引き継いで、背景だけが保存されるのを防ぐためです。生成した EXR をプローブの Custom に明示して、シーンを開き直した後も使えるようにします。
+
+画面を描くときは物ごとに一つのプローブを選び、SRP Batcher の構成を引き継ぎます。[Unity 6000.6 の反射プローブのベイク](https://docs.unity3d.com/6000.6/Documentation/ScriptReference/Lightmapping.BakeReflectionProbe.html)
+:::
+
+## 完成版コード
+
+`LOD.hlsl` が切り替え中の画素を選びます。`GI.hlsl` が折り返した向きの景色を読み、`Lit.shader` が空間から受け取った光と直接光を足します。次のファイルは、この回のフォルダーの内容です。
+
+<details><summary>Runtime/CSharpLearn.CustomSRP.LodAndReflections.asmdef</summary><Code code={CSharpLearnCustomSRPLodAndReflectionsAsmdefSource} lang="json" title="Runtime/CSharpLearn.CustomSRP.LodAndReflections.asmdef" /></details>
+<details><summary>Runtime/CustomRenderPipeline.asset</summary><Code code={CustomRenderPipelineAssetSource} lang="yaml" title="Runtime/CustomRenderPipeline.asset" /></details>
+<details><summary>Runtime/CustomRenderPipeline.cs</summary><Code code={CustomRenderPipelineCsSource} lang="csharp" title="Runtime/CustomRenderPipeline.cs" /></details>
+<details><summary>Runtime/CustomRenderPipelineAsset.cs</summary><Code code={CustomRenderPipelineAssetCsSource} lang="csharp" title="Runtime/CustomRenderPipelineAsset.cs" /></details>
+<details><summary>Runtime/CustomSRPScene.cs</summary><Code code={CustomSRPSceneCsSource} lang="csharp" title="Runtime/CustomSRPScene.cs" /></details>
+<details><summary>Runtime/GI.hlsl</summary><Code code={GIHlslSource} lang="hlsl" title="Runtime/GI.hlsl" /></details>
+<details><summary>Runtime/Lighting.cs</summary><Code code={LightingCsSource} lang="csharp" title="Runtime/Lighting.cs" /></details>
+<details><summary>Runtime/Lit.shader</summary><Code code={LitShaderSource} lang="hlsl" title="Runtime/Lit.shader" /></details>
+<details><summary>Runtime/LOD.hlsl</summary><Code code={LODHlslSource} lang="hlsl" title="Runtime/LOD.hlsl" /></details>
+<details><summary>Runtime/MeshBall.cs</summary><Code code={MeshBallCsSource} lang="csharp" title="Runtime/MeshBall.cs" /></details>
+<details><summary>Runtime/MetaPass.hlsl</summary><Code code={MetaPassHlslSource} lang="hlsl" title="Runtime/MetaPass.hlsl" /></details>
+<details><summary>Runtime/Present.shader</summary><Code code={PresentShaderSource} lang="hlsl" title="Runtime/Present.shader" /></details>
+<details><summary>Runtime/ShaderInput.hlsl</summary><Code code={ShaderInputHlslSource} lang="hlsl" title="Runtime/ShaderInput.hlsl" /></details>
+<details><summary>Runtime/ShadowCasterPass.hlsl</summary><Code code={ShadowCasterPassHlslSource} lang="hlsl" title="Runtime/ShadowCasterPass.hlsl" /></details>
+<details><summary>Runtime/Shadows.cs</summary><Code code={ShadowsCsSource} lang="csharp" title="Runtime/Shadows.cs" /></details>
+<details><summary>Runtime/Shadows.hlsl</summary><Code code={ShadowsHlslSource} lang="hlsl" title="Runtime/Shadows.hlsl" /></details>
+<details><summary>Runtime/ShadowSettings.cs</summary><Code code={ShadowSettingsCsSource} lang="csharp" title="Runtime/ShadowSettings.cs" /></details>
+<details><summary>Runtime/Unlit.shader</summary><Code code={UnlitShaderSource} lang="hlsl" title="Runtime/Unlit.shader" /></details>
+<details><summary>Editor/CSharpLearn.CustomSRP.LodAndReflections.Editor.asmdef</summary><Code code={CSharpLearnCustomSRPLodAndReflectionsEditorAsmdefSource} lang="json" title="Editor/CSharpLearn.CustomSRP.LodAndReflections.Editor.asmdef" /></details>
+<details><summary>Editor/CustomShaderGUI.cs</summary><Code code={CustomShaderGUICsSource} lang="csharp" title="Editor/CustomShaderGUI.cs" /></details>
+<details><summary>Editor/LodAndReflectionsSceneBuilder.cs</summary><Code code={LodAndReflectionsSceneBuilderCsSource} lang="csharp" title="Editor/LodAndReflectionsSceneBuilder.cs" /></details>
+
+## 課題
+
+1. LOD Bias が1で同じ物の高さが画面の45%です。段の境目が60%、30%、10%ならどの段を使いますか。Bias を2にした場合も考えてください。
+2. しきい値0.7の画素へ、+0.5と−0.5を渡して、どちらが画素を描くか確かめます。
+3. 同じ金属の球を二つ置き、Smoothness だけを変えます。球に映った壁の境目と、球の輪郭付近の明るさを比べてください。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 45%は段1です。Bias が2なら90%として扱い、段0に入ります。
+2. 消える方は0.5 − 0.7で負になり、画素を捨てます。現れる方は−0.5 + 0.7で正になり、画素を描きます。
+3. 滑らかな球は景色の境目がはっきりします。粗い球は境目がぼけて色も弱くなります。Fresnel を0にすると、見る角度で明るい色へ近づける効果を分けて比べられます。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-custom-srp-07-quiz" questions={[
+  { q: 'カメラ位置を変えずに拡大すると、LOD の選び方はどうなりますか？', choices: ['画面で大きく見えるので細かい段を選ぶことがある', '距離が同じなので必ず同じ段になる', 'プローブの色で段が決まる'], answer: 0, explain: '段を選ぶ手がかりは画面上の大きさです。拡大で画面に占める割合が変わります。' },
+  { q: '形を捨てる判定を影のパスにも入れる理由は？', choices: ['ライトマップの場所を動かすため', '切り替えた形の影も少しずつ変えるため', '影を常に真っ黒にするため'], answer: 1, explain: '色だけ切り替えると、元の形が落とす影が残ります。影の画像にも画素を捨てる判定を通します。' },
+  { q: '周囲の景色を読む向きはどのように決めますか？', choices: ['ライトの色の赤成分を使う', '物の名前で六面を選ぶ', '法線を境に、カメラから面へ進む矢印を折り返す'], answer: 2, explain: '光沢に映る方向は、見る向きと面の向きで変わります。色や名前は方向の計算に入りません。' },
+  { q: '同じ景色を粗い面と滑らかな面で比べると？', choices: ['粗い面はぼかした画像の段を読む', '粗い面ほど細かい画像の段を読む', '粗さが形の LOD も決める'], answer: 0, explain: '粗い面には、いくつかの向きから来た光を混ぜた画像の段を使います。描く形の選択は別の処理です。' },
+  { q: '球の中央より輪郭近くで強くなるのはどの効果ですか？', choices: ['画面の消去', 'フレネル反射', '光源の影の区画の予約'], answer: 1, explain: '輪郭に近い面は横から見る角度になります。法線との内積が小さくなり、映り込みの上乗せが強くなります。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 一つの物に細かさが違う形を用意し、画面に占める大きさで選びました。
+- 色と影の両方で、切り替え中にどの画素を描くか決めました。
+- 面で折り返した向きから周囲の景色を読み、粗さでぼかしました。
+- 横から見る面の映り込みを、フレネルの重みで調整しました。
+</Summary>
+
+[Custom SRP の概要](/unity/custom-srp/)で、カメラの仕事から光と影、映り込みまでを振り返れます。
