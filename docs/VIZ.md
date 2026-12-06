@@ -122,6 +122,8 @@ import { Viz } from '../../../components';
 | `hex-blend-space` | unity/hex-map/概要・02 | 六方向と反対向きの接続、0.75倍で残す中心、幅4.330の二色の橋、RGB三色の角と重心の各1/3、橋と角を一度だけ作る方向を追う。`kind` は `overview`、`neighbors`、`solid`、`bridge`、`corner`、`ownership` |
 | `hex-terrace-space` | unity/hex-map/概要・03 | 高さ一段5、横と高さで異なる五区間の進み方、高さ番号の差0・1・2の橋、二斜面の角と崖の半分へ集める境界点を追う。`kind` は `profile`、`edges`、`corner` |
 | `hex-irregular-space` | unity/hex-map/04 | 位置の0.003倍で画像を読む場所、試験値から強さ4と1.5で求める位置、0.8倍の六角形の辺の三分割、動かした崖の両端から求める境界点を追う。`kind` は `noise`、`subdivision`、`junction` |
+| `hex-chunk-space` | unity/hex-map/05 | 5×5の区画と列6行7の区画内番号11、境目の変更を隣の区画へ知らせる順、半径2で19セルのブラシ、zoom 0・0.5・1の棒の長さと首の角度を追う。`kind` は `address`、`refresh`、`brush`、`camera` |
+| `hex-river-space` | unity/hex-map/06 | 東の辺の五点とセル間の四枚の橋、高さ番号2の地表6・川底0.75・水面4.5、川幅のUと流れる方向のVを追う。`kind` は `edges`、`channel`、`uv` |
 
 ## 品質
 - 内容が正確であること(例: スタックとヒープの説明は「概念モデル」であることを図のキャプションか説明文で断る)。

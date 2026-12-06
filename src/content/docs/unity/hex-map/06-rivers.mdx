@@ -1,0 +1,219 @@
+---
+title: 川を流す
+description: セルの入口と出口を結び、川底を掘って水面を重ねます。直線と曲がり、始点と終点を作り、流れの向きへノイズ模様を動かします。
+tldr:
+  - '🎯 地形を下る川を描いて編集できる!'
+  - '💡 出口と隣の入口を対で記録する'
+  - '⚠️ 地表のゆらぎを川の高さへ足さない'
+sidebar:
+  order: 16
+module:
+  minutes: 130
+  level: 中級
+  objectives:
+    - 川の入口と出口を両側のセルへ記録できる
+    - 辺の五点から川底と岸を組み立てられる
+    - 直線と曲がりに合わせて水面をつなげられる
+    - 川の向きへ画像を読む位置を動かせる
+  prerequisites:
+    - 広い地図を区切る
+references:
+  - title: 'Catlike Coding（原文） Rivers'
+    url: https://catlikecoding.com/unity/tutorials/hex-map/part-6/
+  - title: 'Catlike Coding Hex Map 2.0 URP'
+    url: https://catlikecoding.com/unity/hex-map/2-0-0/
+  - title: 'Catlike Coding Hex Map 5.0 New Input System'
+    url: https://catlikecoding.com/unity/hex-map/5-0-0/
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import metricsSource from '../../../../../unity/Assets/HexMap/06-rivers/Scripts/HexMetrics.cs?raw';
+import coordinatesSource from '../../../../../unity/Assets/HexMap/06-rivers/Scripts/HexCoordinates.cs?raw';
+import cellSource from '../../../../../unity/Assets/HexMap/06-rivers/Scripts/HexCell.cs?raw';
+import gridSource from '../../../../../unity/Assets/HexMap/06-rivers/Scripts/HexGrid.cs?raw';
+import chunkSource from '../../../../../unity/Assets/HexMap/06-rivers/Scripts/HexGridChunk.cs?raw';
+import meshSource from '../../../../../unity/Assets/HexMap/06-rivers/Scripts/HexMesh.cs?raw';
+import poolSource from '../../../../../unity/Assets/HexMap/06-rivers/Scripts/ListPool.cs?raw';
+import inputSource from '../../../../../unity/Assets/HexMap/06-rivers/Scripts/HexMapEditor.cs?raw';
+import cameraSource from '../../../../../unity/Assets/HexMap/06-rivers/Scripts/HexMapCamera.cs?raw';
+import sceneSource from '../../../../../unity/Assets/HexMap/06-rivers/Scripts/HexMapScene.cs?raw';
+import drawerSource from '../../../../../unity/Assets/HexMap/06-rivers/Editor/HexCoordinatesDrawer.cs?raw';
+import shaderSource from '../../../../../unity/Assets/HexMap/06-rivers/Shaders/VertexColors.shader?raw';
+import riverShaderSource from '../../../../../unity/Assets/HexMap/06-rivers/Shaders/River.shader?raw';
+import materialSource from '../../../../../unity/Assets/HexMap/06-rivers/HexCells.mat?raw';
+import riverMaterialSource from '../../../../../unity/Assets/HexMap/06-rivers/River.mat?raw';
+import prefabSource from '../../../../../unity/Assets/HexMap/06-rivers/HexMap.prefab?raw';
+import directionSource from '../../../../../unity/Assets/HexMap/06-rivers/Scripts/HexDirection.cs?raw';
+import edgeTypeSource from '../../../../../unity/Assets/HexMap/06-rivers/Scripts/HexEdgeType.cs?raw';
+import edgeVerticesSource from '../../../../../unity/Assets/HexMap/06-rivers/Scripts/EdgeVertices.cs?raw';
+
+[前回](/unity/hex-map/05-larger-maps/)は、大きな地図を小さな組へ分け、まとめて編集できるようにしました。今回は地形に川を通します。まず水の通り道を記録し、地面を掘り、最後にその上へ流れる模様を重ねます。
+
+![第6回の完成画面。左の黄色い高台から右の緑の低地へ、青い川が曲がりながら流れる。下の操作パネルに川の編集モードと標高・ブラシ半径のスライダーがある。](../../../../assets/unity/hex-map/06-rivers/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Rivers」（公式一覧の第6回）をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。地形と流水に使うノイズ画像は第4回の原文に由来します。[原文](https://catlikecoding.com/unity/tutorials/hex-map/part-6/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 川の入口と出口を対にする
+
+一セルには、川が入る辺を一つ、出る辺を一つ記録します。入口だけなら川の終点、出口だけなら始点です。両方なら途中、どちらもなければ川のないセルです。六方向のうちどちらを通るかは、既習の `HexDirection` で覚えます。
+
+例えばAの東側へ川を作ると、Aの出口は東です。東隣のBから見ると、Aは西にあります。そこでBの入口は西にします。片側だけ書くと、Aには川があるのにBにはない状態になるので、**入口と出口を対で記録** します。
+
+<ConceptDiagram diagram={flow('Aから東隣のBへ流すとき、存在と標高を確かめて両側へ向きを残します。', [
+  [['Aの東へ川を設定する', 'SetOutgoingRiver(E)、東隣はB']],
+  [['流せる相手か調べる', 'Bが存在し、Aの標高がB以上']],
+  [['古い接続を片付ける', 'Aの前の出口と、Bの前の入口を外す']],
+  [['両側に接続を記録する', 'Aは出口E、Bは入口W']],
+])} />
+
+`SetOutgoingRiver` は、相手が地図の中にあり、自分の標高が相手以上なら川を作ります。標高2から2や1へは流せます。1から2へは流せません。第4回の見た目の高さには小さなゆらぎがありますが、この判定には整数の標高を使います。
+
+出口を付け替えるときは、前の隣の入口も外します。新しい相手に別の入口があるなら、その古い相手の出口も外します。同じ辺へ逆向きの川が残る場合も片付けます。`RemoveRiver` は入口と出口を両方外し、接続先にも伝えます。各セルが持つ入口一つ・出口一つという約束を保ちます。
+
+高さを編集した後にも条件を調べます。下流を高くして上り坂になったら、その接続を外します。向きだけ残したままでは、見た目と流せる条件が食い違うためです。まず同じ標高の二セルで追加と削除を試し、それから標高の違うセルを結びます。
+
+## 隣のセルへなぞって川を作る
+
+川の操作は「そのまま（River: Ignore）」「追加（River: Add）」「削除（River: Remove）」の三つです。そのままなら、色や高さの編集に川の変更を加えません。追加では、押したセルから隣へなぞった方向へ川を作ります。削除では、ブラシが触れたセルの入口と出口を外します。
+
+前のセルと今のセルを比べ、六方向のどの隣へ移ったかを探します。隣へ移ったときだけ川を結びます。同じセル上の移動や、離れたセルへの飛び移りには向きが決まりません。操作を離したり UI の上へ移ったりしたら、前のセルを忘れ、次の操作を新しい始点から始めます。
+
+![直線の区間と、曲がる区間がつながった川を広く見た画面。一本の流路を上流から下流までたどれ、途中のセルごとに川の向きが変わる。](../../../../assets/unity/hex-map/06-rivers/overview.png)
+
+ブラシを広げた場合は、触れた各セルから同じ向きの隣へ接続を作ります。まず半径0で一本の川を作ると、入口と出口の関係を追えます。色と高さの適用を外して川だけ編集すると、作った地形の形や色を保てます。
+
+## 辺の中央を下げて川底を掘る
+
+第4回の辺は両端を含む四点でした。ここへ中央の点を足し、五点へ変えます。端から0・1/4・1/2・3/4・1の場所です。東の辺なら、Xは約6.928のままで、Zは4・2・0・−2・−4になります。川が通る辺では中央の `V3` を下げます。
+
+<Viz id="hex-river-space" props={{ kind: 'edges' }} caption="東の辺を五点へ分け、中央の点を川底へ下げます。隣へ渡る四つの帯も、同じ五点を対応させてつなぎます。" />
+
+五点の隣り合う組は四つあるので、中心側は三角形四枚、橋は四角四枚です。川のない孤立した一セルなら `6 × 4` の二十四枚の三角形になります。橋の両岸で同じ中央の点を下げると、組の境目を越えても溝が続きます。
+
+**川底** は、水の下にある地形の底です。`StreamBedY` では標高から1.75段引き、一段の高さ3を掛けます。標高2なら `(2 − 1.75) × 3` の0.75です。地表の高さは6にゆらぎを加えますが、川底は同じ標高なら同じ高さにします。小さなゆらぎで川底が上り下りするのを避けられます。
+
+次に **水面** の高さを決めます。`RiverSurfaceY` では標高から0.5段引いて3を掛けます。標高2なら `(2 − 0.5) × 3` の4.5です。川底0.75との間には3.75の高さがあります。地表の緑のノイズが0.5なら、高さのゆらぎは0なので、地表6・水面4.5・川底0.75という順に並びます。
+
+<Viz id="hex-river-space" props={{ kind: 'channel' }} caption="標高2と緑の値0.5を使い、地表Y=6、水面Y=4.5、川底Y=0.75を横から見ます。水面は地形とは別の面です。" />
+
+川底を下げると、その両隣の点から斜めの岸ができます。水面を岸の途中へ重ねるため、水面用の端が地面へ少し入っていても、上からは岸との交点が見えます。地形と水面の両方へ同じ X・Z のゆらぎを使い、輪郭を一緒に動かします。
+
+![岸と水面を拡大した画面。左右の地表から川底へ下る斜めの面の途中に青い水面があり、二つの地形の間を川が連続して通っている。](../../../../assets/unity/hex-map/06-rivers/detail.png)
+
+## 直線と曲がりで中心側の幅を決める
+
+川がセルを横切る所でも、底が中心の一点へ集まると溝が閉じてしまいます。中心を左右の二点へ広げ、その間に川幅を作ります。さらに中心と辺の途中へもう一組の五点を置き、短い面をつなぎます。長い面一枚へゆらぎを加えた場合より、途中の曲がりを表せます。
+
+入口と出口が反対向きなら直線です。中心の両側へ点を置き、左右から川底へ下ろします。入口と出口が一方向だけ離れていれば鋭い曲がりです。片方の点を中心へ残し、もう片方を共有する角へ2/3進めます。1/2まででは内側が細く詰まるので、幅を広げます。
+
+二方向離れた緩い曲がりでは、角の代わりに内側の辺の中央へ進めます。辺の中央までの長さは、角までの長さの約0.866倍です。そのままでは幅が狭くなるので、`InnerToOuter` の約1.155を掛け、距離をそろえます。`Next2` と `Previous2` は、六方向の番号を二つ進める・戻すための入口です。
+
+始点と終点は、川が一辺だけを通る形です。中心自体を川底へ下げず、途中の五点の中央だけを下げます。水面の中心側は三角形で閉じます。川が通らない扇形の部分も、隣に溝があるかに合わせて中心を少し動かし、岸に背景の見える穴が残らないように埋めます。
+
+![川の始点と終点、途中の曲がりを近くから見た画面。水面の端はセル内で閉じ、方向が変わる所でも川幅が続いている。](../../../../assets/unity/hex-map/06-rivers/comparison.png)
+
+## 地形と水面を別々に組み立てる
+
+地形には頂点色と当たり判定が要り、水面には模様を読む座標が要ります。そこで一組に `Terrain` と `Rivers` の二つのメッシュを作ります。どの三角形を置くかは `HexGridChunk` が決め、`HexMesh` は点と色や座標を受け取って面へまとめます。
+
+前回の一つの `static` リストを二つのメッシュで共有すると、片方を作っている間にもう片方の頂点が混ざります。ここでは **リストのプール** を `ListPool` で作ります。使い終えた空のリストを棚へ戻し、次の仕事でまた借りる仕組みです。
+
+`ListPool<T>.Get` は棚に残っていれば取り出し、空なら新しく作ります。`Add` は中身を消して棚へ戻します。`Stack<List<T>>` は、リストそのものを積む入れ物です。後から戻したリストを先に取り出せます。型ごとに棚があるので、頂点のリストと三角形番号のリストが混ざることもありません。
+
+`HexMesh.Clear` で必要なリストを借り、`Apply` でメッシュへ値を渡してから返します。地形と水面を同時に作る間は、それぞれが自分のリストを持ちます。次の組では返却済みのリストを使えます。水面には当たり判定を作らないので、川を押したときも下の地形を選べます。
+
+## 川の向きへ模様を流す
+
+模様を読む UV は、画像の横と縦の場所を表す二つの数でした。今回は U を川幅、V を川の進む向きへ合わせます。下流を見ると左岸が U=0、右岸が1です。これが **川の向きに沿う UV** です。地図上で曲がっても、水面の点に同じ決まりを渡します。
+
+<Viz id="hex-river-space" props={{ kind: 'uv' }} caption="下流へ向かう区間のVを0.4・0.6・0.8・1.0と進めます。入口側はUVを反転し、見た目の流れを同じ下流へそろえます。" />
+
+中心から途中、辺、隣への橋で、Vを0.2ずつ進めます。出口側は0.4・0.6・0.8・1.0です。入口側は中心から外へ向かって作る面の順と、川の流れが逆になります。そのためUを左右反転し、Vは0.4・0.2・0・−0.2と戻します。画像が Repeat なら、V=−0.2と0.8は同じ場所を読めます。
+
+水面の点を毎回動かす代わりに、[Flow](/unity/flow/01-texture-distortion/)で使ったように、画像を読む場所を時間で動かします。`_Time.y` は再生してからの秒数です。一つ目はVから秒数の0.25倍を引くので、四秒で画像一周分進みます。Uは1/16へ縮め、横には細い範囲を読みます。
+
+一つの模様だけでは、同じ形が滑っていることが目立ちます。二つ目は別の成分を読み、Vを毎秒0.23、横を反対へ毎秒0.0052動かします。一つ目の横移動は毎秒0.005です。二つの値を掛けると、流れながら少しずつ模様も変わります。
+
+最後に、ノイズの積を水の基本色へ足し、`saturate` で0〜1へ収めます。半透明で背景へ重ねると、暗い所では底が透け、明るい模様は白く浮かびます。水面の描画では深度を書かず、地形を描いた後へ重ねます。岸と水のどちらが手前かは、既に描いた地形の深度と比べます。
+
+## Unity で動かす
+
+1. [第5回の準備](/unity/hex-map/05-larger-maps/#unity-で動かす)と同じ Unity 6000.6.10f1 の **Universal 3D** プロジェクトを使います。完成版の `unity/Assets/HexMap/06-rivers/` を、`Resources` と `.meta` ごと `Assets` へ入れます。地形と水面のシェーダー、二つの材質もこの回のものを使います。
+2. カメラと光を片付けた新しいシーンへ、この回の **HexMap.prefab** を置き、Transform を初期値にして再生します。最初はブラシ半径0にします。色と高さの適用を外し、川の操作を追加へ切り替えます。
+3. 盤の中央のセルを押し、隣の中心へなぞります。さらに一セル進め、両端と途中の違いを見ます。次に向きを変えて、鋭い曲がりと緩い曲がりを作ります。`R` でも川の操作を順に切り替えられます。
+4. 川の操作をそのままへ戻し、上流側へ高い標高を塗ります。川の操作を追加にし、高い側から低い側へなぞります。逆向きにも試し、上りへ川を作れないことを確かめます。高さを編集する前に、適用する高さの値を確かめます。
+5. 川の操作を削除へ変え、途中のセルを塗ります。そのセルの入口と出口が消え、接続していた隣の端も閉じることを確認します。カメラを近づけ、岸の隙間と水面のつながりを見ます。
+
+キーボードで川を描く場合は、Space を押したまま矢印で隣のセルへ進みます。ゲームパッドでは南ボタン（A・×）を押したまま十字キーで進みます。東ボタン（B・○）は川の操作を切り替えます。カメラや色、高さ、ブラシの操作は[前回](/unity/hex-map/05-larger-maps/#unity-で動かす)と同じです。
+
+:::note[Unity 6 での変更]
+学ぶ順番と川の計算は元の連載の第6回です。入口・出口の対、上りへ流さない条件、辺の五点、直線と曲がり、地形と水面の二枚、リストの貸出と返却、流れに沿う UV と二つのノイズを引き継ぎます。川底を1.75段、水面を0.5段下げる値は原文の完成値です。
+
+描画は更新版 2.0 の URP 移行方針を土台にし、元の Surface Shader を URP 17.6 用 HLSL へ書き直しました。流水は `Core.hlsl` の時間と画像の読み取りを使い、半透明の描画順、`Blend SrcAlpha OneMinusSrcAlpha`、`ZWrite Off` を指定します。川は背景の深度画像を読む処理を使わない構成です。
+
+入力の土台は Unity 6000.3.1f1 の更新版 5.0「New Input System」です。Unity 6000.6.10f1、Input System 1.20、uGUI・TextMeshPro に合わせ、マウスのドラッグに加え、キーボードとゲームパッドでも隣のセルを順に結べます。セルの GameObject と元の三角形の作り方を保ち、一セルの入口から面まで追える構成にしました。[2.0 URP](https://catlikecoding.com/unity/hex-map/2-0-0/)・[5.0 New Input System](https://catlikecoding.com/unity/hex-map/5-0-0/)
+:::
+
+## 完成版コード
+
+`HexCell.SetOutgoingRiver` で両側の値を確かめ、`HexGridChunk` の川のある扇形、隣への橋、水面の順に読みます。最後に `River.shader` の二組の UV を追うと、時間で流れる見た目までつながります。下の表示はこの回の完成版ファイルと同じ内容です。
+
+<details><summary>Scripts/HexMetrics.cs</summary><Code code={metricsSource} lang="csharp" title="Scripts/HexMetrics.cs" /></details>
+<details><summary>Scripts/HexCoordinates.cs</summary><Code code={coordinatesSource} lang="csharp" title="Scripts/HexCoordinates.cs" /></details>
+<details><summary>Scripts/HexCell.cs</summary><Code code={cellSource} lang="csharp" title="Scripts/HexCell.cs" /></details>
+<details><summary>Scripts/HexGrid.cs</summary><Code code={gridSource} lang="csharp" title="Scripts/HexGrid.cs" /></details>
+<details><summary>Scripts/HexGridChunk.cs</summary><Code code={chunkSource} lang="csharp" title="Scripts/HexGridChunk.cs" /></details>
+<details><summary>Scripts/HexMesh.cs</summary><Code code={meshSource} lang="csharp" title="Scripts/HexMesh.cs" /></details>
+<details><summary>Scripts/ListPool.cs</summary><Code code={poolSource} lang="csharp" title="Scripts/ListPool.cs" /></details>
+<details><summary>Scripts/HexMapCamera.cs</summary><Code code={cameraSource} lang="csharp" title="Scripts/HexMapCamera.cs" /></details>
+<details><summary>Scripts/HexMapEditor.cs</summary><Code code={inputSource} lang="csharp" title="Scripts/HexMapEditor.cs" /></details>
+<details><summary>Scripts/HexMapScene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/HexMapScene.cs" /></details>
+<details><summary>Editor/HexCoordinatesDrawer.cs</summary><Code code={drawerSource} lang="csharp" title="Editor/HexCoordinatesDrawer.cs" /></details>
+<details><summary>Shaders/VertexColors.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/VertexColors.shader" /></details>
+<details><summary>Shaders/River.shader</summary><Code code={riverShaderSource} lang="hlsl" title="Shaders/River.shader" /></details>
+<details><summary>HexCells.mat</summary><Code code={materialSource} lang="yaml" title="HexCells.mat" /></details>
+<details><summary>River.mat</summary><Code code={riverMaterialSource} lang="yaml" title="River.mat" /></details>
+<details><summary>HexMap.prefab</summary><Code code={prefabSource} lang="yaml" title="HexMap.prefab" /></details>
+<details><summary>Scripts/HexDirection.cs</summary><Code code={directionSource} lang="csharp" title="Scripts/HexDirection.cs" /></details>
+<details><summary>Scripts/HexEdgeType.cs</summary><Code code={edgeTypeSource} lang="csharp" title="Scripts/HexEdgeType.cs" /></details>
+<details><summary>Scripts/EdgeVertices.cs</summary><Code code={edgeVerticesSource} lang="csharp" title="Scripts/EdgeVertices.cs" /></details>
+
+## 課題
+
+1. 標高3のセルについて、川底と水面の Y 座標を求めます。地表の高さへだけゆらぎを足す理由も説明します。
+2. 同じ標高の三セルを順に結び、真ん中の出口を別の隣へ付け替えます。元の下流の入口が消えたことを確かめます。
+3. 半径0で川を作り、途中の下流セルを上流より高くします。消えた接続を調べ、上りへ流れない約束と照らします。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 川底は `(3 − 1.75) × 3` の3.75、水面は `(3 − 0.5) × 3` の7.5です。同じ標高の川底と水面を一定にすると、小さな地表のゆらぎで水が上り坂へ向かう形を避けられます。
+2. 真ん中の出口と元の下流の入口は一対です。出口を付け替える前に古い一対を外し、新しい下流の入口と結びます。上流から真ん中へ入る川は続きます。
+3. 高くしたセルへ入る接続が消えます。上流の出口も同時に外れるので、片側だけ川を持つ状態を残しません。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-hex-map-06-quiz" questions={[
+  { q: 'Aから東隣のBへ流れるとき、Bの入口は？', choices: ['東', '西', '入口は不要'], answer: 1, explain: 'Bから見るとAは西にあります。Aの出口が東、Bの入口が西で一対です。東を入口にすると別の辺を指します。' },
+  { q: '標高2から川を作れる相手は？', choices: ['標高2と1の隣', '標高3の隣だけ', '地図の外だけ'], answer: 0, explain: '同じ高さか低い隣へ作れます。高い隣は上りになり、地図の外には入口を記録するセルがありません。' },
+  { q: '辺に五点を置くと、隣へ渡る四角い帯は何枚ですか？', choices: ['3枚', '5枚', '4枚'], answer: 2, explain: '五点の隣り合う組は四つです。3枚は前回の四点の辺、5は点の数です。' },
+  { q: '標高2、一段の高さ3、水面のずれ−0.5なら水面のYは？', choices: ['6', '4.5', '0.75'], answer: 1, explain: '(2−0.5)×3で4.5です。6は地表の基本高さ、0.75は川底の高さです。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 出口と隣の入口を対で記録し、追加・削除・高さの変更に合わせました。
+- 辺の五点の中央を下げ、直線と曲がりに沿う川底と岸を作りました。
+- 地形と水面を別々に組み立て、作業用リストを借りて返しました。
+- 川の向きへ UV をそろえ、二組のノイズを動かして水を流しました。
+</Summary>
+
+[シリーズの概要](/unity/hex-map/)で、第1回から第6回までの完成画面と読む順番を確認できます。

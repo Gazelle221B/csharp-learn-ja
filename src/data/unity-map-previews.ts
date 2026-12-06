@@ -91,4 +91,6 @@ export const unityMapPreviews: Record<string, { image: string; outcome: string }
   'unity/hex-map/02-blending-cell-colors': { image: 'gameplay', outcome: '隣り合うマスの色が辺と角でなめらかにつながる盤' },
   'unity/hex-map/03-elevation-and-terraces': { image: 'gameplay', outcome: '高さが異なるマスの間に段や崖ができる盤' },
   'unity/hex-map/04-irregularity': { image: 'gameplay', outcome: '曲がった辺に沿って段と崖がつながる盤' },
+  'unity/hex-map/05-larger-maps': { image: 'gameplay', outcome: '広い盤の色、高さ、ブラシの半径を選べる編集画面' },
+  'unity/hex-map/06-rivers': { image: 'gameplay', outcome: '起伏のある六角形の盤に川が流れる画面' },
 };

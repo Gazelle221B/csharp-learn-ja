@@ -76,7 +76,7 @@ async function main() {
         ['tower-defense', 'TowerDefense', 6],
         ['flow', 'Flow', 4],
         ['custom-srp', 'CustomSRP', 17],
-        ['hex-map', 'HexMap', 4],
+        ['hex-map', 'HexMap', 6],
     ]) {
         if (captureSeries.length && series !== captureSeries[0]) continue;
         const directories = (await readdir(path.join(root, 'unity/Assets', folder), { withFileTypes: true }))
