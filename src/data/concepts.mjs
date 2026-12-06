@@ -130,6 +130,8 @@ const unity = {
   srpPointAndSpotLights: 'unity/custom-srp/09-point-and-spot-lights',
   srpPointAndSpotShadows: 'unity/custom-srp/10-point-and-spot-shadows',
   srpPostProcessing: 'unity/custom-srp/11-post-processing',
+  srpHdr: 'unity/custom-srp/12-hdr',
+  srpColorGrading: 'unity/custom-srp/13-color-grading',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -616,4 +618,19 @@ export const concepts = [
   concept('unity-bloom-threshold', 'にじみを取り出す明るさの境目を滑らかにする', { unity: unity.srpPostProcessing }, [], [], ['Threshold', 'Threshold Knee']),
   concept('unity-gaussian-blur', '中央を多く混ぜて周りをぼかす', { unity: unity.srpPostProcessing }, [], [], ['ガウスぼかし']),
   concept('unity-bicubic-upsampling', '小さい画像を周囲の色で滑らかに拡大する', { unity: unity.srpPostProcessing }, [], [], ['Bicubic Upsampling']),
+  concept('unity-hdr', '1を超える明るさを途中の画像へ保存する', { unity: unity.srpHdr }, [], [], ['HDR', 'LDR', 'ハイダイナミックレンジ']),
+  concept('unity-fireflies', '小さな強い光がにじみに与えるちらつきを弱める', { unity: unity.srpHdr }, [], [], ['ファイアフライ', 'Fade Fireflies']),
+  concept('unity-luminance', '赤・緑・青から見た目の明るさを求める', { unity: unity.srpHdr }, ['Luminance'], [], ['輝度']),
+  concept('unity-scattering-bloom', '元の光を減らしながら周囲へ散らす', { unity: unity.srpHdr }, [], [], ['散乱ブルーム', '散乱型ブルーム', '加算型ブルーム']),
+  concept('unity-tone-mapping', '大きな明るさを表示できる範囲へ収める', { unity: unity.srpHdr }, [], [], ['トーンマッピング']),
+  concept('unity-color-grading', '画面全体の色を整える', { unity: unity.srpColorGrading }, [], [], ['カラーグレーディング']),
+  concept('unity-post-exposure', '描いた画像の明るさを二倍や半分へ変える', { unity: unity.srpColorGrading }, [], [], ['露出', 'Post Exposure']),
+  concept('unity-color-contrast', '基準の明るさからの差を広げる', { unity: unity.srpColorGrading }, [], [], ['コントラスト']),
+  concept('unity-white-balance', '白に見せる基準をそろえる', { unity: unity.srpColorGrading }, [], [], ['ホワイトバランス']),
+  concept('unity-hue-saturation', '色合いと鮮やかさを変える', { unity: unity.srpColorGrading }, [], [], ['色相', '彩度']),
+  concept('unity-split-toning', '暗い所と明るい所を別々の色へ寄せる', { unity: unity.srpColorGrading }, [], [], ['スプリットトーニング']),
+  concept('unity-channel-mixer', '赤・緑・青を混ぜ直して出力の色を作る', { unity: unity.srpColorGrading }, [], [], ['チャンネルミキサー']),
+  concept('unity-shadows-midtones-highlights', '暗部・中間・明部を違う割合で調整する', { unity: unity.srpColorGrading }, [], [], ['Shadows Midtones Highlights']),
+  concept('unity-color-lut', '入力の色に対応する出力を変換表から読む', { unity: unity.srpColorGrading }, [], [], ['LUT', '色の変換表']),
+  concept('unity-log-color', '大きな明るさまで変換表の範囲へ入れる', { unity: unity.srpColorGrading }, [], [], ['Log C', 'LogC']),
 ];

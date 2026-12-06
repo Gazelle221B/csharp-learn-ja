@@ -1,0 +1,265 @@
+---
+title: 画面の色を整えて雰囲気を作る
+description: 明るさや白の基準、暗い所と明るい所の色を調整します。色の変換を3Dの表へ保存し、画面の各画素から読みます。
+tldr:
+  - '🎯 色を調整して場面の雰囲気を作れる!'
+  - '💡 色を整えてから画面の明るさへ収める'
+  - '⚠️ 一つの設定だけ変えて前後を比べる'
+sidebar:
+  order: 21
+module:
+  minutes: 180
+  level: 上級
+  objectives:
+    - 露出と色の設定を一つずつ調整できる
+    - 暗い所と明るい所へ異なる色を与えられる
+    - RGBの材料を組み替えて色を変えられる
+    - 色の変換表を作り画面の各画素へ適用できる
+  prerequisites:
+    - 1を超える光を残して画面へ収める
+references:
+  - title: 'Catlike Coding（原文） Color Grading'
+    url: https://catlikecoding.com/unity/tutorials/custom-srp/color-grading/
+  - title: 'Catlike Coding Custom SRP 5.1 Raster Render Passes'
+    url: https://catlikecoding.com/unity/custom-srp/5-1-0/
+  - title: 'Catlike Coding Custom SRP 6.1 Showing Color LUT'
+    url: https://catlikecoding.com/unity/custom-srp/6-1-0/
+  - title: 'Catlike Coding Custom SRP 6.2 3D Color LUT'
+    url: https://catlikecoding.com/unity/custom-srp/6-2-0/
+  - title: 'Catlike Coding Custom SRP 7.0 Unity 6.5'
+    url: https://catlikecoding.com/unity/custom-srp/7-0-0/
+---
+import { Code } from '@astrojs/starlight/components';
+import EditorCSharpLearnCustomSRPColorGradingEditorasmdefSource from '../../../../../unity/Assets/CustomSRP/13-color-grading/Editor/CSharpLearn.CustomSRP.ColorGrading.Editor.asmdef?raw';
+import EditorCustomLightEditorcsSource from '../../../../../unity/Assets/CustomSRP/13-color-grading/Editor/CustomLightEditor.cs?raw';
+import EditorCustomShaderGUIcsSource from '../../../../../unity/Assets/CustomSRP/13-color-grading/Editor/CustomShaderGUI.cs?raw';
+import RuntimeCSharpLearnCustomSRPColorGradingasmdefSource from '../../../../../unity/Assets/CustomSRP/13-color-grading/Runtime/CSharpLearn.CustomSRP.ColorGrading.asmdef?raw';
+import RuntimeColorLUTcomputeSource from '../../../../../unity/Assets/CustomSRP/13-color-grading/Runtime/ColorLUT.compute?raw';
+import RuntimeColorLUTPasscsSource from '../../../../../unity/Assets/CustomSRP/13-color-grading/Runtime/ColorLUTPass.cs?raw';
+import RuntimeCustomRenderPipelineEditorcsSource from '../../../../../unity/Assets/CustomSRP/13-color-grading/Runtime/CustomRenderPipeline.Editor.cs?raw';
+import RuntimeCustomRenderPipelineassetSource from '../../../../../unity/Assets/CustomSRP/13-color-grading/Runtime/CustomRenderPipeline.asset?raw';
+import RuntimeCustomRenderPipelinecsSource from '../../../../../unity/Assets/CustomSRP/13-color-grading/Runtime/CustomRenderPipeline.cs?raw';
+import RuntimeCustomRenderPipelineAssetcsSource from '../../../../../unity/Assets/CustomSRP/13-color-grading/Runtime/CustomRenderPipelineAsset.cs?raw';
+import RuntimeCustomSRPScenecsSource from '../../../../../unity/Assets/CustomSRP/13-color-grading/Runtime/CustomSRPScene.cs?raw';
+import RuntimeGIhlslSource from '../../../../../unity/Assets/CustomSRP/13-color-grading/Runtime/GI.hlsl?raw';
+import RuntimeLODhlslSource from '../../../../../unity/Assets/CustomSRP/13-color-grading/Runtime/LOD.hlsl?raw';
+import RuntimeLightingcsSource from '../../../../../unity/Assets/CustomSRP/13-color-grading/Runtime/Lighting.cs?raw';
+import RuntimeLitshaderSource from '../../../../../unity/Assets/CustomSRP/13-color-grading/Runtime/Lit.shader?raw';
+import RuntimeMeshBallcsSource from '../../../../../unity/Assets/CustomSRP/13-color-grading/Runtime/MeshBall.cs?raw';
+import RuntimeMetaPasshlslSource from '../../../../../unity/Assets/CustomSRP/13-color-grading/Runtime/MetaPass.hlsl?raw';
+import RuntimeOtherLightshlslSource from '../../../../../unity/Assets/CustomSRP/13-color-grading/Runtime/OtherLights.hlsl?raw';
+import RuntimeOtherShadowscsSource from '../../../../../unity/Assets/CustomSRP/13-color-grading/Runtime/OtherShadows.cs?raw';
+import RuntimeOtherShadowshlslSource from '../../../../../unity/Assets/CustomSRP/13-color-grading/Runtime/OtherShadows.hlsl?raw';
+import RuntimePostFXSettingsassetSource from '../../../../../unity/Assets/CustomSRP/13-color-grading/Runtime/PostFXSettings.asset?raw';
+import RuntimePostFXSettingscsSource from '../../../../../unity/Assets/CustomSRP/13-color-grading/Runtime/PostFXSettings.cs?raw';
+import RuntimePostFXStackcsSource from '../../../../../unity/Assets/CustomSRP/13-color-grading/Runtime/PostFXStack.cs?raw';
+import RuntimePostFXStackshaderSource from '../../../../../unity/Assets/CustomSRP/13-color-grading/Runtime/PostFXStack.shader?raw';
+import RuntimePresentshaderSource from '../../../../../unity/Assets/CustomSRP/13-color-grading/Runtime/Present.shader?raw';
+import RuntimeShaderInputhlslSource from '../../../../../unity/Assets/CustomSRP/13-color-grading/Runtime/ShaderInput.hlsl?raw';
+import RuntimeShadowCasterPasshlslSource from '../../../../../unity/Assets/CustomSRP/13-color-grading/Runtime/ShadowCasterPass.hlsl?raw';
+import RuntimeShadowSettingscsSource from '../../../../../unity/Assets/CustomSRP/13-color-grading/Runtime/ShadowSettings.cs?raw';
+import RuntimeShadowscsSource from '../../../../../unity/Assets/CustomSRP/13-color-grading/Runtime/Shadows.cs?raw';
+import RuntimeShadowshlslSource from '../../../../../unity/Assets/CustomSRP/13-color-grading/Runtime/Shadows.hlsl?raw';
+import RuntimeUnlitshaderSource from '../../../../../unity/Assets/CustomSRP/13-color-grading/Runtime/Unlit.shader?raw';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+
+同じ部屋でも、冷たい青と暖かい橙では受ける印象が変わります。ライトや材質を一つずつ編集するほかに、描いた一枚の色を調整する方法があります。今回は、その調整を自分のパイプラインへ足します。
+
+![色を整えた完成画面。床と暗い所に青、壁と白い物の明るい所に黄色が効き、同じ形と光のまま場面の雰囲気を変えている。](../../../../assets/unity/custom-srp/13-color-grading/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Color Grading」をもとに、日本語の説明、図解、比較用のシーンを作り、Unity 6 向けに翻案しました。公式一覧の第13回で、Unity 2019.4.10f1 から 2022.3.5f1 に更新された本文を土台にします。色の表は、新しい Unity 6000.3.11f1 向け更新6.2の3D Color LUTを採用します。Render Graph は更新5.1と7.0、引き継ぐ影は更新7.3も参照します。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/custom-srp/color-grading/)・[更新6.2](https://catlikecoding.com/unity/custom-srp/6-2-0/)・[更新5.1](https://catlikecoding.com/unity/custom-srp/5-1-0/)・[更新7.0](https://catlikecoding.com/unity/custom-srp/7-0-0/)・[更新7.3](https://catlikecoding.com/unity/custom-srp/7-3/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 色を整えてから明るさを収める
+
+画像全体の色を調整して、見せたい雰囲気へ近づける処理を **カラーグレーディング**（color grading）と呼びます。たとえば、暗い所へ青を足し、明るい所へ橙を足すと、光と影の印象を一枚まとめて変えられます。カメラが描き終えた色が入力です。
+
+色を調整する位置は、前回のトーンマッピングの直前です。HDRの値を使って色を整え、その結果を画面の範囲へ収めます。トーンマッピングを None にしても、色の調整は使えます。ブルームを有効にした場合は、その合成結果から色を整えます。
+
+<ConceptDiagram diagram={flow('物を描く計算の後で色を整え、最後に表示できる明るさへ収めます。', [
+  [['カメラの画像', '光・影・半透明まで描き、必要ならブルーム']],
+  [['色を調整', '露出・白の基準・色の配分を変える']],
+  [['トーンマッピング', '1を超える光を画面の範囲へ収める']],
+  [['完成画像', 'カメラの表示範囲へ渡す']],
+])} />
+
+比較するときは、最初に全設定を変化のない値へ戻します。露出、コントラスト、色相のずらし、彩度は0です。掛ける色は白、RGBの組み替えは元の成分をそのまま通します。そこから一つだけ動かすと、どの設定が結果を変えたかを追えます。
+
+![色の調整を無効にした比較画面。壁が灰色から青灰色に見える。同じカメラ、物、光、Neutralの変換で、色を整える前の姿を見られる。](../../../../assets/unity/custom-srp/13-color-grading/ungraded.png)
+
+## 露出とコントラストを変える
+
+画像を一枚まとめて明るく、または暗くする調整を **ポスト露出**（post exposure）と呼びます。Post Exposure が1増えるごとに明るさは2倍です。＋1なら2倍、＋2なら4倍、−1なら半分になります。C#で `2` の指定した乗数を求め、RGBすべてに同じ倍率を掛けます。
+
+<Viz id="custom-srp-color-grading" props={{ kind: 'exposure' }} caption="RGBが(0.2,0.4,0.8)の画素を、Post Exposureの0、＋1、−1で比較します。＋1の青は1.6となり、HDRの値を使って後の調整へ進みます。" />
+
+**コントラスト**（contrast）は、ある中間の明るさからの差を広げたり縮めたりする調整です。差を広げると、暗い所はさらに暗く、明るい所はさらに明るくなります。Contrast の0は差をそのまま使い、100なら差を2倍、−100なら差を0へ近づけます。
+
+ただし、HDRの値をそのまま使って一定の中間値から引くと、暗い所が負の数になりやすくなります。そこで、強い光ほど目盛りが詰まる表し方へ一度変えます。この表し方が **Log C** です。明るさを何倍にしたかを追いやすい目盛りで、完成版では Core RP Library の変換関数を使います。
+
+Log Cへ変え、中間の目盛りからの差へ Contrast の倍率を掛け、元の明るさへ戻します。ACESの場合は、その変換に合う ACEScc の目盛りを使います。最初はNeutralで調整し、Contrastだけを変えて暗い床と明るい面を比べます。
+
+![ポスト露出を＋1にした比較画面。他の色の設定を変えず、入力の明るさを2倍にしてから画面の範囲へ収めている。](../../../../assets/unity/custom-srp/13-color-grading/exposure.png)
+
+## 白の基準と色の鮮やかさを選ぶ
+
+白い紙を電球の下で撮ると暖かい色へ、青空の下では冷たい色へ寄ることがあります。画像で白をどう扱うかを調整するのが **ホワイトバランス**（white balance）です。Temperatureで暖色と寒色の方向へ寄せ、Tintで緑と赤紫の方向を微調整します。二つとも0なら元の基準です。
+
+白の基準には、目が光の色を受け取る三つの応答へ置き換えた値を使います。この三つをまとめてLMSと呼びます。Core RP Library の `ColorUtils.ColorBalanceToLMSCoeffs` が設定から倍率を作ります。シェーダーではRGBをLMSへ変換して倍率を掛け、RGBへ戻します。
+
+Color Filter はRGBへ色を掛ける調整です。白の `(1,1,1)` ならそのまま通り、青を弱めると暖かい方向へ寄ります。Inspectorで選んだ色は、光を計算するLinearの値へ変換してから渡します。ホワイトバランスと役割を一つずつ比べてください。
+
+**色相**（hue）は、赤、黄、緑、青と巡る色の種類です。Hue Shiftはその巡りの位置を角度でずらします。360度で一周するので、180度なら半周です。シェーダーはRGBを色相を含む三つの値へ置き換え、色相だけを動かしてRGBへ戻します。
+
+**彩度**（saturation）は、同じ明るさの灰色からどれだけ離れているかを表します。Saturationが−100なら、RGBを同じ輝度へそろえて灰色にします。0なら元の色、100なら灰色からの差を2倍にします。計算で負になった成分は0へ収めます。
+
+<ConceptDiagram diagram={flow('彩度は、元の色と同じ明るさの灰色からの差で考えます。', [
+  [['入力のRGB', 'Luminanceで明るさを一つ求める']],
+  [['同じ明るさの灰色', 'RGBをすべてその明るさへそろえる']],
+  [['灰色からの差に倍率', '−100は0倍、0は1倍、100は2倍']],
+  [['灰色へ差を戻す', '色の鮮やかさを変えたRGB']],
+])} />
+
+## 暗い所と明るい所を別々に染める
+
+画像の暗い所と明るい所へ、別々の色を混ぜる調整を **スプリットトーニング**（split toning）と呼びます。Shadowsへ青、Highlightsへ橙を指定すると、暗い面は青へ、明るい面は橙へ寄ります。二つの色の境目はBalanceで動かします。
+
+この処理は、人が見る明るさに近い目盛りで色を混ぜます。完成版は一度その目盛りへ変え、弱く染める Soft Light の計算を二回使い、Linearへ戻します。変化しない色は `(0.5,0.5,0.5)` です。掛け算の白と異なるため、設定を初期化するときに確認します。
+
+暗い方の色も明るい方の色も、画像全体へ同じ強さで混ぜるわけではありません。輝度とBalanceから割合を求め、対象から離れるほど変化しない色へ近づけます。まずBalanceを0にし、暗い方の色だけ変えて効果を確かめます。
+
+## 赤・緑・青の材料を混ぜ直す
+
+出力するRGBを、入力の赤・緑・青から別の配合で作るのが **チャンネルミキサー**（channel mixer）です。たとえば出力の赤に、入力の赤を全部、緑を半分使えます。緑の光にも赤が加わり、黄色の方向へ寄ります。
+
+Channel Mixer のRed、Green、Blueは、出力する成分ごとの配合です。それぞれのX、Y、Zが、入力の赤、緑、青へ掛ける倍率です。Redが `(1,0,0)`、Greenが `(0,1,0)`、Blueが `(0,0,1)` なら、元のRGBをそのまま通します。
+
+<Viz id="custom-srp-color-grading" props={{ kind: 'mixer' }} caption="入力(0.2,0.4,0.8)から、出力の赤へ緑の半分を加えます。完成版と同じ行ごとの掛け算を、赤の一行だけ変えて追います。" />
+
+![赤と青を入れ替えるチャンネルミキサーの比較画面。青緑の球が黄緑へ、黄土色の球が青へ変わっている。](../../../../assets/unity/custom-srp/13-color-grading/channel-mixer.png)
+
+負の倍率も使えるため、配合によっては結果の成分が負になります。次の色の処理へ渡す前に0へ収めます。最初は一つの成分へ正の値を足す調整から試し、その後で交換や引き算を比べます。
+
+## 暗部・中間・明部の割合を分ける
+
+暗い所、中くらいの所、明るい所へ、それぞれ色を掛ける調整が **Shadows Midtones Highlights** です。ここでいう暗部は、影の画像を調べて決める場所ではありません。完成画像の画素の輝度から、三つの色を使う割合を決めます。
+
+Shadows StartからShadows Endの間で、暗部の割合を1から0へ減らします。Highlights StartからHighlights Endの間では、明部の割合を0から1へ増やします。どちらにも属さない残りが中間の割合です。境目には、値を滑らかに動かすSmoothStepを使います。
+
+<Viz id="custom-srp-color-grading" props={{ kind: 'regions' }} caption="暗部0〜0.3、明部0.55〜1の設定で、輝度0、0.4、1を追います。間にある0.4は、中間の色だけが効きます。" />
+
+各範囲は、始まりより終わりを大きくします。暗部の終わりと明部の始まりを離しておくと、中間の範囲を残せます。元の色へそれぞれの色と割合を掛けて足すので、変化のない色は白です。スプリットトーニングの0.5と使い分けます。
+
+ACESを選んだ場合、完成版はその方式に合わせた色の表し方で主な調整を進めます。輝度の計算も、その表し方に合う関数を使います。色を整えた後でACESのトーンマッピングへ渡し、最初から最後まで同じ方式につながるようにします。
+
+## 色の変換表を先に作る
+
+画面の全画素で、ここまでの色の計算を毎回すべて実行すると、同じ色にも同じ計算を繰り返します。そこで、入力の色に対応する出力をあらかじめ表へ記入します。この色の変換表を **カラーLUT**（color lookup table）と呼びます。LUTは「表を引いて結果を読む」という意味です。
+
+色の入力には赤・緑・青があるので、三方向の表にします。各方向32段なら `32 × 32 × 32 = 32768` 個の色です。Compute Shaderで各マスの入力色を作り、露出からトーンマッピングまでを計算して、そのマスへ出力色を書きます。表を作る仕事もRender Graphへ登録します。
+
+<Viz id="custom-srp-color-grading" props={{ kind: 'lut' }} caption="三方向の表に32段ずつ色を並べ、4×4×4個を一組として計算します。図の格子は向きを見るための概略で、実際の各方向は32段です。" />
+
+表の中へ入れる入力は、各方向の番号を `31` で割った0〜1です。HDRでトーンマッピングも使う場合は、この目盛りをLog Cとして解釈し、強い光も表の中へ割り当てます。表を読むときにも入力色をLog Cへ変えます。作るときと読むときの目盛りを一致させます。
+
+一つの計算の組は `4 × 4 × 4` 個です。32段なら各方向へ8組を実行します。表ができた後、画面の各画素では、入力色に対応する場所から変換済みの色を読みます。段の間にある色は、近くの八つのマスを距離に応じて混ぜます。
+
+<ConceptDiagram diagram={flow('同じ色の調整を表へまとめ、画面では対応する結果を読みます。', [
+  [['先に3Dの表を作る', '32768色へ色の調整とトーンマッピング']],
+  [['Render Graphで受け渡す', 'Computeで書き終えたLUTを読む画像へ']],
+  [['カメラの各画素', 'RGBを表の座標へ変え、変換済みの色を読む']],
+  [['別の出力画像', '画面全体に同じ調整を適用する']],
+])} />
+
+表を細かくすると、色の変わり目をより細かく保存できます。各方向を32から64へ倍にすると、表のマスは8倍になります。設定を変えた結果をそのフレームの表へ反映し、別のカメラの色の調整と混ざらないようにします。
+
+## Unityで一つずつ色を変える
+
+1. Compute Shaderに対応した環境で、Unity 6000.6.10f1 の空の3Dまたは Built-in プロジェクトへ Core RP Library 17.6を入れ、色空間をLinearにします。`13-color-grading` フォルダーと対応する `.meta` を `Assets` の下へコピーします。
+2. 空のシーンからテンプレートのカメラとライトを削除します。空のGameObjectへこの回の `CustomSRPScene` を付け、Source Pipelineへ同じフォルダーの `Runtime/CustomRenderPipeline.asset` を指定します。
+3. Playに入ります。Presentation 0は暗部・中間・明部の色を調整した画面、1は色の調整なし、2は他の色の調整を戻して露出＋1、3は赤と青の交換です。比較用のブルームは無効です。同じカメラで変化を比べます。
+4. Playを抜けて、この回の Post FX Settings で Post Exposure を＋1へ変えます。もう一度Playに入り、Presentation 1で見ます。同じ手順で−1、0を比べます。0へ戻してから Saturation を−100にし、灰色になることを確認します。比較用コンポーネントはPlayへ入るとき設定を複製するため、変更はPlayの前に行います。
+5. Color LUT Compute Shaderに同じ回の `ColorLUT.compute` が指定されていることを確認します。Color LUT Resolutionを32にし、Render Graph Viewerで表を作るパスと適用するパスのつながりを見ます。Playを抜けると元のパイプラインへ戻ります。
+
+:::note[Unity 6 での変更]
+色の調整の種類と順番は Unity 2022.3.5f1 更新版の第13回を土台にします。元の横長の2D LUTは、Unity 6000.3.11f1 向け更新6.2の実際の3D LUTへ変更します。Compute Shaderが三方向の表へ書き、`AddComputePass` でその仕事を登録します。読む側は更新5.1の `AddRasterRenderPass` と `UseTexture` を使い、Computeの書き込みから描画の読み取りまでの依存関係を宣言します。Core RP Library 17.6の画像とComputeのAPIに合わせます。
+
+表には色の調整とトーンマッピングを一緒に記録します。表の範囲が入力の明るさを決めるため、原文の第13回と更新6.2と同じく、第12回で使った60の上限は外します。更新6.1のようなLUTのデバッグ表示は参考にし、この回では表を作る流れを図で追います。3Dの表を作るにはCompute Shaderへの対応が必要です。対応していない場合やCompute Shaderの指定がない場合は、色の調整とトーンマッピングを省き、その前までの画像を表示します。
+
+カメラのHDR設定が途中で変わる場合の色と距離の引き継ぎ、Reflection ProbeのHDR形式、光、影、SRP Batcher、インスタンシングは第12回を引き継ぎます。自分の新しいプロジェクトでパイプラインを選べるよう、必要なファイルを回のフォルダーへそろえます。比較用コンポーネント、テスト、撮影はGraphicsとQualityの元のパイプラインを保存し、終了処理で戻します。[更新6.2の3D LUT](https://catlikecoding.com/unity/custom-srp/6-2-0/)・[UnityのRender Graphの画像の受け渡し](https://docs.unity.com/en-us/engine/6000.6/manual/render-pipelines/universal-render-pipeline/customizing-urp/render-graph/working-with-textures/pass-textures-between-passes/add-texture-to-frame-data)
+:::
+
+## 完成版コード
+
+第12回の完成版を複製し、この回の名前空間へ分けています。色の設定、3Dの表を作るCompute Shaderとパス、表を読む処理を加えました。次の一覧は完成版ファイルそのものです。
+
+<details><summary>Editor/CSharpLearn.CustomSRP.ColorGrading.Editor.asmdef</summary><Code code={EditorCSharpLearnCustomSRPColorGradingEditorasmdefSource} lang="json" title="Editor/CSharpLearn.CustomSRP.ColorGrading.Editor.asmdef" /></details>
+<details><summary>Editor/CustomLightEditor.cs</summary><Code code={EditorCustomLightEditorcsSource} lang="csharp" title="Editor/CustomLightEditor.cs" /></details>
+<details><summary>Editor/CustomShaderGUI.cs</summary><Code code={EditorCustomShaderGUIcsSource} lang="csharp" title="Editor/CustomShaderGUI.cs" /></details>
+<details><summary>Runtime/CSharpLearn.CustomSRP.ColorGrading.asmdef</summary><Code code={RuntimeCSharpLearnCustomSRPColorGradingasmdefSource} lang="json" title="Runtime/CSharpLearn.CustomSRP.ColorGrading.asmdef" /></details>
+<details><summary>Runtime/ColorLUT.compute</summary><Code code={RuntimeColorLUTcomputeSource} lang="hlsl" title="Runtime/ColorLUT.compute" /></details>
+<details><summary>Runtime/ColorLUTPass.cs</summary><Code code={RuntimeColorLUTPasscsSource} lang="csharp" title="Runtime/ColorLUTPass.cs" /></details>
+<details><summary>Runtime/CustomRenderPipeline.Editor.cs</summary><Code code={RuntimeCustomRenderPipelineEditorcsSource} lang="csharp" title="Runtime/CustomRenderPipeline.Editor.cs" /></details>
+<details><summary>Runtime/CustomRenderPipeline.asset</summary><Code code={RuntimeCustomRenderPipelineassetSource} lang="yaml" title="Runtime/CustomRenderPipeline.asset" /></details>
+<details><summary>Runtime/CustomRenderPipeline.cs</summary><Code code={RuntimeCustomRenderPipelinecsSource} lang="csharp" title="Runtime/CustomRenderPipeline.cs" /></details>
+<details><summary>Runtime/CustomRenderPipelineAsset.cs</summary><Code code={RuntimeCustomRenderPipelineAssetcsSource} lang="csharp" title="Runtime/CustomRenderPipelineAsset.cs" /></details>
+<details><summary>Runtime/CustomSRPScene.cs</summary><Code code={RuntimeCustomSRPScenecsSource} lang="csharp" title="Runtime/CustomSRPScene.cs" /></details>
+<details><summary>Runtime/GI.hlsl</summary><Code code={RuntimeGIhlslSource} lang="hlsl" title="Runtime/GI.hlsl" /></details>
+<details><summary>Runtime/LOD.hlsl</summary><Code code={RuntimeLODhlslSource} lang="hlsl" title="Runtime/LOD.hlsl" /></details>
+<details><summary>Runtime/Lighting.cs</summary><Code code={RuntimeLightingcsSource} lang="csharp" title="Runtime/Lighting.cs" /></details>
+<details><summary>Runtime/Lit.shader</summary><Code code={RuntimeLitshaderSource} lang="hlsl" title="Runtime/Lit.shader" /></details>
+<details><summary>Runtime/MeshBall.cs</summary><Code code={RuntimeMeshBallcsSource} lang="csharp" title="Runtime/MeshBall.cs" /></details>
+<details><summary>Runtime/MetaPass.hlsl</summary><Code code={RuntimeMetaPasshlslSource} lang="hlsl" title="Runtime/MetaPass.hlsl" /></details>
+<details><summary>Runtime/OtherLights.hlsl</summary><Code code={RuntimeOtherLightshlslSource} lang="hlsl" title="Runtime/OtherLights.hlsl" /></details>
+<details><summary>Runtime/OtherShadows.cs</summary><Code code={RuntimeOtherShadowscsSource} lang="csharp" title="Runtime/OtherShadows.cs" /></details>
+<details><summary>Runtime/OtherShadows.hlsl</summary><Code code={RuntimeOtherShadowshlslSource} lang="hlsl" title="Runtime/OtherShadows.hlsl" /></details>
+<details><summary>Runtime/PostFXSettings.asset</summary><Code code={RuntimePostFXSettingsassetSource} lang="yaml" title="Runtime/PostFXSettings.asset" /></details>
+<details><summary>Runtime/PostFXSettings.cs</summary><Code code={RuntimePostFXSettingscsSource} lang="csharp" title="Runtime/PostFXSettings.cs" /></details>
+<details><summary>Runtime/PostFXStack.cs</summary><Code code={RuntimePostFXStackcsSource} lang="csharp" title="Runtime/PostFXStack.cs" /></details>
+<details><summary>Runtime/PostFXStack.shader</summary><Code code={RuntimePostFXStackshaderSource} lang="hlsl" title="Runtime/PostFXStack.shader" /></details>
+<details><summary>Runtime/Present.shader</summary><Code code={RuntimePresentshaderSource} lang="hlsl" title="Runtime/Present.shader" /></details>
+<details><summary>Runtime/ShaderInput.hlsl</summary><Code code={RuntimeShaderInputhlslSource} lang="hlsl" title="Runtime/ShaderInput.hlsl" /></details>
+<details><summary>Runtime/ShadowCasterPass.hlsl</summary><Code code={RuntimeShadowCasterPasshlslSource} lang="hlsl" title="Runtime/ShadowCasterPass.hlsl" /></details>
+<details><summary>Runtime/ShadowSettings.cs</summary><Code code={RuntimeShadowSettingscsSource} lang="csharp" title="Runtime/ShadowSettings.cs" /></details>
+<details><summary>Runtime/Shadows.cs</summary><Code code={RuntimeShadowscsSource} lang="csharp" title="Runtime/Shadows.cs" /></details>
+<details><summary>Runtime/Shadows.hlsl</summary><Code code={RuntimeShadowshlslSource} lang="hlsl" title="Runtime/Shadows.hlsl" /></details>
+<details><summary>Runtime/Unlit.shader</summary><Code code={RuntimeUnlitshaderSource} lang="hlsl" title="Runtime/Unlit.shader" /></details>
+
+## 課題
+
+1. RGBが `(0.1,0.2,0.3)` の画素へ、Post Exposure ＋2を使うと、トーンマッピング前の値はいくつですか。
+2. 赤と青を交換し、緑は元のままにしたいとき、Channel Mixerの三行をどうしますか。
+3. LUTの各方向を16から32へ増やすと、記入する色の総数は何倍ですか。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 倍率は4です。`(0.4,0.8,1.2)` になります。1.2も、この段階ではHDRの値として残ります。
+2. Redを `(0,0,1)`、Greenを `(0,1,0)`、Blueを `(1,0,0)` にします。行は出力、行の中の三つは入力の赤・緑・青です。
+3. 三方向とも2倍なので、`2 × 2 × 2 = 8` 倍です。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-custom-srp-13-quiz" questions={[
+  { q: '色の調整はどこで使いますか？', choices: ['影の距離を保存する前', '色を描く前', 'トーンマッピングの前'], answer: 2, explain: 'HDRの色を整えてから表示範囲へ収めます。影の画像や描く前の段階には、加工する完成画像がありません。' },
+  { q: 'Post Exposureを＋1にすると？', choices: ['明るさが2倍になる', 'RGBへ1を足す', '明るさが半分になる'], answer: 0, explain: '倍率は2の指定した乗数です。＋1なら2倍、−1なら半分で、RGBへ一定値を加える調整ではありません。' },
+  { q: 'Saturationを−100にすると？', choices: ['画面が上下逆になる', '同じ輝度の灰色になる', '赤と青が交換される'], answer: 1, explain: '灰色からの差を0倍にします。画像の向きは変えず、RGBの交換はChannel Mixerで指定します。' },
+  { q: 'Channel MixerのRedのYは何ですか？', choices: ['出力の緑を決める明るさ', '入力の青の倍率', '出力の赤に使う入力の緑の倍率'], answer: 2, explain: 'Redの行が出力の赤、XYZが入力のRGBです。出力の緑はGreenの行、青を使う倍率はZに置きます。' },
+  { q: 'カラーLUTを使う理由は？', choices: ['色の計算結果を表へ記録して再利用するため', '画面の物の数を減らすため', 'カメラの距離を変更するため'], answer: 0, explain: '入力色に対応する結果を読みます。物の数やカメラの位置を変える処理ではありません。' },
+]} />
+
+## まとめ
+
+<Summary>
+- HDRの画像の色を整え、最後にトーンマッピングを適用しました。
+- 露出、白の基準、色相、彩度を一つずつ調整しました。
+- 暗い所と明るい所の色、RGBの配合を変えました。
+- Compute Shaderで3Dの色の表を作り、画面の各画素から読みました。
+</Summary>
+
+[Custom SRPの概要](/unity/custom-srp/)で、カメラの一枚を描くところから仕上げまでを振り返れます。

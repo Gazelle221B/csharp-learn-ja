@@ -23,6 +23,8 @@ using O = CSharpLearn.CustomSRP.PointAndSpotShadows;
 using P = CSharpLearn.CustomSRP.PointAndSpotShadows.Editor;
 using Q = CSharpLearn.CustomSRP.PostProcessing;
 using R = CSharpLearn.CustomSRP.PostProcessing.Editor;
+using S = CSharpLearn.CustomSRP.Hdr;
+using T = CSharpLearn.CustomSRP.ColorGrading;
 
 namespace UnityVerify
 {
@@ -79,6 +81,23 @@ namespace UnityVerify
                 mode => UnityEngine.Object.FindFirstObjectByType<Q.CustomSRPScene>().SetPresentation(mode),
                 () => OpenBakedScene(ref postProcessingSceneBuilt, R.PostProcessingSceneBuilder.BuildAndBake,
                     R.PostProcessingSceneBuilder.ScenePath))) yield return shot;
+            foreach (var shot in Lesson("12-hdr", new[] { "gameplay", "ldr", "fireflies", "additive" },
+                mode => StartRuntimeScene<S.CustomSRPScene, S.CustomRenderPipelineAsset>("12-hdr",
+                    (scene, asset) => { scene.SourcePipeline = asset; scene.Presentation = mode; }))) yield return shot;
+            foreach (var shot in Lesson("13-color-grading", new[] { "gameplay", "ungraded", "exposure", "channel-mixer" },
+                mode => StartRuntimeScene<T.CustomSRPScene, T.CustomRenderPipelineAsset>("13-color-grading",
+                    (scene, asset) => { scene.SourcePipeline = asset; scene.Presentation = mode; }))) yield return shot;
+        }
+
+        static void StartRuntimeScene<TScene, TAsset>(string slug, Action<TScene, TAsset> configure)
+            where TScene : MonoBehaviour where TAsset : RenderPipelineAsset
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<TAsset>($"Assets/CustomSRP/{slug}/Runtime/CustomRenderPipeline.asset");
+            if (asset == null) throw new InvalidOperationException("Missing lesson pipeline asset for " + slug);
+            var instance = new GameObject("Custom SRP " + slug);
+            instance.SetActive(false);
+            configure(instance.AddComponent<TScene>(), asset);
+            instance.SetActive(true);
         }
 
         private static void PrepareBakedScene() => OpenBakedScene(ref bakedSceneBuilt,

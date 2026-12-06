@@ -1,0 +1,5 @@
+{
+  "name": "CSharpLearn.CustomSRP.Hdr.Editor",
+  "references": ["Unity.RenderPipelines.Core.Runtime", "CSharpLearn.CustomSRP.Hdr"],
+  "includePlatforms": ["Editor"]
+}

@@ -1,0 +1,235 @@
+---
+title: 1を超える光を残して画面へ収める
+description: 強い光を途中の画像へ保存します。孤立した点のちらつきを抑え、光を散らしてから画面で表示できる明るさへ変換します。
+tldr:
+  - '🎯 強い光の違いを残して表示できる!'
+  - '💡 途中では1を超える明るさも保存する'
+  - '⚠️ にじみの途中の画像も同じ範囲にそろえる'
+sidebar:
+  order: 20
+module:
+  minutes: 150
+  level: 上級
+  objectives:
+    - カメラとパイプラインの設定からHDRを選べる
+    - 孤立した明るい点の影響を弱められる
+    - 加算型と散乱型のにじみを比較できる
+    - 強い光を画面の明るさへ収められる
+  prerequisites:
+    - 描いた画像に光のにじみを重ねる
+references:
+  - title: 'Catlike Coding（原文） HDR'
+    url: https://catlikecoding.com/unity/tutorials/custom-srp/hdr/
+  - title: 'Catlike Coding Custom SRP 5.1 Raster Render Passes'
+    url: https://catlikecoding.com/unity/custom-srp/5-1-0/
+  - title: 'Catlike Coding Custom SRP 7.0 Unity 6.5'
+    url: https://catlikecoding.com/unity/custom-srp/7-0-0/
+---
+import { Code } from '@astrojs/starlight/components';
+import EditorCSharpLearnCustomSRPHdrEditorasmdefSource from '../../../../../unity/Assets/CustomSRP/12-hdr/Editor/CSharpLearn.CustomSRP.Hdr.Editor.asmdef?raw';
+import EditorCustomLightEditorcsSource from '../../../../../unity/Assets/CustomSRP/12-hdr/Editor/CustomLightEditor.cs?raw';
+import EditorCustomShaderGUIcsSource from '../../../../../unity/Assets/CustomSRP/12-hdr/Editor/CustomShaderGUI.cs?raw';
+import RuntimeCSharpLearnCustomSRPHdrasmdefSource from '../../../../../unity/Assets/CustomSRP/12-hdr/Runtime/CSharpLearn.CustomSRP.Hdr.asmdef?raw';
+import RuntimeCustomRenderPipelineEditorcsSource from '../../../../../unity/Assets/CustomSRP/12-hdr/Runtime/CustomRenderPipeline.Editor.cs?raw';
+import RuntimeCustomRenderPipelineassetSource from '../../../../../unity/Assets/CustomSRP/12-hdr/Runtime/CustomRenderPipeline.asset?raw';
+import RuntimeCustomRenderPipelinecsSource from '../../../../../unity/Assets/CustomSRP/12-hdr/Runtime/CustomRenderPipeline.cs?raw';
+import RuntimeCustomRenderPipelineAssetcsSource from '../../../../../unity/Assets/CustomSRP/12-hdr/Runtime/CustomRenderPipelineAsset.cs?raw';
+import RuntimeCustomSRPScenecsSource from '../../../../../unity/Assets/CustomSRP/12-hdr/Runtime/CustomSRPScene.cs?raw';
+import RuntimeGIhlslSource from '../../../../../unity/Assets/CustomSRP/12-hdr/Runtime/GI.hlsl?raw';
+import RuntimeLODhlslSource from '../../../../../unity/Assets/CustomSRP/12-hdr/Runtime/LOD.hlsl?raw';
+import RuntimeLightingcsSource from '../../../../../unity/Assets/CustomSRP/12-hdr/Runtime/Lighting.cs?raw';
+import RuntimeLitshaderSource from '../../../../../unity/Assets/CustomSRP/12-hdr/Runtime/Lit.shader?raw';
+import RuntimeMeshBallcsSource from '../../../../../unity/Assets/CustomSRP/12-hdr/Runtime/MeshBall.cs?raw';
+import RuntimeMetaPasshlslSource from '../../../../../unity/Assets/CustomSRP/12-hdr/Runtime/MetaPass.hlsl?raw';
+import RuntimeOtherLightshlslSource from '../../../../../unity/Assets/CustomSRP/12-hdr/Runtime/OtherLights.hlsl?raw';
+import RuntimeOtherShadowscsSource from '../../../../../unity/Assets/CustomSRP/12-hdr/Runtime/OtherShadows.cs?raw';
+import RuntimeOtherShadowshlslSource from '../../../../../unity/Assets/CustomSRP/12-hdr/Runtime/OtherShadows.hlsl?raw';
+import RuntimePostFXSettingsassetSource from '../../../../../unity/Assets/CustomSRP/12-hdr/Runtime/PostFXSettings.asset?raw';
+import RuntimePostFXSettingscsSource from '../../../../../unity/Assets/CustomSRP/12-hdr/Runtime/PostFXSettings.cs?raw';
+import RuntimePostFXStackcsSource from '../../../../../unity/Assets/CustomSRP/12-hdr/Runtime/PostFXStack.cs?raw';
+import RuntimePostFXStackshaderSource from '../../../../../unity/Assets/CustomSRP/12-hdr/Runtime/PostFXStack.shader?raw';
+import RuntimePresentshaderSource from '../../../../../unity/Assets/CustomSRP/12-hdr/Runtime/Present.shader?raw';
+import RuntimeShaderInputhlslSource from '../../../../../unity/Assets/CustomSRP/12-hdr/Runtime/ShaderInput.hlsl?raw';
+import RuntimeShadowCasterPasshlslSource from '../../../../../unity/Assets/CustomSRP/12-hdr/Runtime/ShadowCasterPass.hlsl?raw';
+import RuntimeShadowSettingscsSource from '../../../../../unity/Assets/CustomSRP/12-hdr/Runtime/ShadowSettings.cs?raw';
+import RuntimeShadowscsSource from '../../../../../unity/Assets/CustomSRP/12-hdr/Runtime/Shadows.cs?raw';
+import RuntimeShadowshlslSource from '../../../../../unity/Assets/CustomSRP/12-hdr/Runtime/Shadows.hlsl?raw';
+import RuntimeUnlitshaderSource from '../../../../../unity/Assets/CustomSRP/12-hdr/Runtime/Unlit.shader?raw';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+
+夜の看板も、強い照明も、白い画素だけでは明るさの差が分かりません。前回のにじみを使うと、輪郭の外側にも光が広がりました。今回は画像の途中に強い光の値を残し、にじみに使った後で、画面へ表示できる範囲に収めます。
+
+![HDRの完成画面。暗い壁に橙と水色の発光する棒があり、白い球にも明るさの段階が残っている。](../../../../assets/unity/custom-srp/12-hdr/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「HDR」をもとに、日本語の説明、図解、比較用のシーンを作り、Unity 6 向けに翻案しました。公式一覧の第12回です。本文の土台は Unity 2019.4.8f1 から 2022.3.5f1 に更新された版です。描画の登録方法は Unity 6 向け更新5.1と7.0、第11回から引き継ぐ影のパスは更新7.3も参照します。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/custom-srp/hdr/)・[更新5.1](https://catlikecoding.com/unity/custom-srp/5-1-0/)・[更新7.0](https://catlikecoding.com/unity/custom-srp/7-0-0/)・[更新7.3](https://catlikecoding.com/unity/custom-srp/7-3/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 1を超える明るさを保存する
+
+赤・緑・青の成分を0〜1へ収める画像では、シェーダーが4を返しても、保存される値は1です。この通常の範囲を **LDR**（low dynamic range）と呼びます。1と4が同じ値になるため、後からにじみを作っても元の差を取り戻せません。
+
+1を超える明るさも残せる広い範囲を **HDR**（high dynamic range）と呼びます。ここでは、描く途中の画像へ小数の値を保存します。0.5、1、4をそのまま残すと、同じ大きさの点でも4の点から強いにじみを作れます。最後に通常の画面へ渡すまで、この違いを持ち続けます。
+
+<Viz id="custom-srp-hdr" props={{ kind: 'range' }} caption="シェーダーが返す0.5、1、4を、通常の画像とHDR画像へ保存して比べます。保存した段階で消えた違いは、後の処理では復元できません。" />
+
+HDRを使うかどうかは、カメラごとに決めます。パイプラインの Allow HDR と、カメラの Allow HDR が両方有効なときだけ選びます。カメラで許可しただけでは画像の形式は変わりません。`CustomRenderPipeline` が条件を調べ、カメラの色の画像を作るときに形式を渡します。
+
+<ConceptDiagram diagram={flow('二つの許可から保存形式を決め、その形式をにじみの途中まで受け渡します。', [
+  [['パイプラインのAllow HDR', 'カメラのAllow HDRも調べる']],
+  [['両方が有効', '1を超える値を保存できる形式を選ぶ']],
+  [['カメラの色を描く', '不透明 → 空 → 半透明の順']],
+  [['にじみの画像を作る', '取り出す・縮める・ぼかす画像もHDR']],
+])} />
+
+途中の形式は `R16G16B16A16_SFloat` を使います。赤・緑・青・透明度に、それぞれ16ビットの小数を保存するという名前です。四つを合わせると一画素64ビットです。通常の一画素32ビットの画像より、同じ大きさで使う容量が増えます。カメラの画像には同じ形式に対応する `RenderTextureFormat.ARGBHalf` を指定します。
+
+ブルームの途中だけLDRへ戻すと、そこで1を超える値が失われます。明るい部分を取り出す画像、横と縦のぼかし、小さい段から戻す画像も同じHDR形式にします。Frame Debugger で、カメラの色だけでなく、ブルームの各段の Render Target の形式を確認してください。
+
+![カメラのHDRを切った同じ場面。棒の色が黄緑と青緑へ平たくなり、白い球の強く光る部分の明るさの差も減っている。](../../../../assets/unity/custom-srp/12-hdr/ldr.png)
+
+この回では、通常の画面へ表示します。HDRは途中の光を計算するために使います。Reflection Probe で明るい景色を保存する場合も、その画像のHDRを有効にします。反射を弱めた先に強い光を残すには、周囲を保存する画像にも元の値が必要です。
+
+## 点のちらつきを弱める
+
+HDRでは、暗い画素の間に非常に明るい一点が現れることがあります。小さい光沢がカメラの移動で一画素へ入ったり外れたりすると、にじみの広さも急に変わります。この孤立した明るい点を **ファイアフライ**（firefly）と呼びます。英語ではホタルで、暗い所に点が光る様子を表します。
+
+まず、明るい所を取り出す段で、中央と斜めの四点を読みます。読む場所を広げるだけでは強い光を平均して広げることになるため、明るい点を弱く混ぜます。各点の重みを `1 / (明るさ + 1)` にします。明るさ0の重みは1、1なら0.5、10なら約0.091です。
+
+ここでの明るさは、赤・緑・青を目で感じる明るさへまとめた値です。これを **輝度**（luminance）と呼びます。ブルームの境目に使った「RGBで最も大きい成分」と使い分けます。Core RP Library の `Luminance` を使うと、緑と青などの見え方の違いを含めた重みが得られます。
+
+<Viz id="custom-srp-hdr" props={{ kind: 'fireflies' }} caption="Thresholdを0にした白黒の五点で、10の一点が平均を押し上げる様子を追います。重み付きの結果は10÷45、約0.222です。完成版と同じ重みの式を使います。" />
+
+色に重みを掛けた合計を、重みの合計で割ります。単に五点の数で割ると、全部が同じ明るさの場所まで暗くなります。重みの合計で割れば、同じ明るさの五点は元の値へ戻ります。孤立した強い点は周りの暗い点に対して弱く混ざります。
+
+![ファイアフライを弱める設定を切った比較画面。二本の棒の間にある白い小さな点の周りへ、完成画面より強い光の輪が広がっている。](../../../../assets/unity/custom-srp/12-hdr/fireflies.png)
+
+Fade Fireflies を有効にし、細い光の周りを比べます。これは点の影響を減らす処理なので、すべてのちらつきを消す保証にはなりません。点の大きさを変え、ゆっくりカメラを動かして、強い点が現れる瞬間を観察します。後の横・縦のぼかしも続けて使います。
+
+## 光を足す量と散らす量を分ける
+
+前回のブルームは、元画像へぼかした光を足しました。この **加算型ブルーム**（additive bloom）では、段を増やすほど合計の光も増えます。発光の強さを演出しやすい一方、段の数と明るさの関係を意識する必要があります。
+
+光の一部を周囲へ移して混ぜる方法を **散乱型ブルーム**（scattering bloom）と呼びます。小さい段から戻すとき、二つの画像を足す代わりに割合で混ぜます。Scatter を0.7にすると、大きい段を0.3、小さい段から拡大した画像を0.7の割合で使います。広いにじみに渡す割合を、段ごとに同じ設定で選べます。
+
+<Viz id="custom-srp-hdr" props={{ kind: 'scatter' }} caption="大きい段の0.8と小さい段の0.2を、加算とScatter 0.7で比べます。散乱型の中間段は0.38となり、光を混ぜる割合を追えます。" />
+
+最後に元画像と混ぜる割合は Intensity です。Scatter は小さい画像の段同士、Intensity は元画像へ戻す最後の一回に使います。散乱型の Intensity は最大0.95へ収め、元の輪郭も残します。加算型では Intensity を1より大きくして、光を強く足すこともできます。
+
+明るい所だけを取り出す Threshold は、散乱型でも使えます。ただし、取り出さなかった暗い部分まで元画像から減らすと、画面全体が暗くなります。最後の合成では元画像から「取り出した光」を引いた残りも補います。この残りと、ぼかした光を合わせてから元画像と混ぜます。
+
+<ConceptDiagram diagram={flow('Thresholdで取り出さなかった光を最後に補い、暗い場所まで失わないようにします。', [
+  [['元の一画素', 'Thresholdを使って光を取り出す']],
+  [['元の値から取り出した値を引く', 'にじみに回さなかった光を残す']],
+  [['ぼかした光を加える', '残した光＋周囲から届く光']],
+  [['元画像と割合で混ぜる', 'Intensityで散乱させる量を決める']],
+])} />
+
+![加算型ブルームに切り替えた同じ場面。散乱型の完成画面より、発光の周りの壁や球が明るくなっている。](../../../../assets/unity/custom-srp/12-hdr/additive.png)
+
+画面の端では、画像の外側を最も近い端の画素で埋めて読みます。そのため、端まで含む光の総量が厳密に一定になるわけではありません。原文と同じく、この回ではにじみの仕組みと二つの合成を扱います。
+
+## 明るさを画面の範囲へ収める
+
+HDR画像をそのまま通常の画面へ送ると、最後に1を超える成分が上限へ達します。そこで、強い光の差を残しながら0〜1へ収めます。この変換を **トーンマッピング**（tone mapping）と呼びます。暗い物も見える状態で、明るい看板の色や形を残すための処理です。
+
+Reinhard は、各成分を `色 / (色 + 1)` で変換します。0.5は約0.333、1は0.5、4は0.8です。元の値が大きいほど1へ近づきます。全部を同じ倍率で暗くする場合と比べ、暗い部分を残しやすくなります。
+
+<Viz id="custom-srp-hdr" props={{ kind: 'tone' }} caption="同じ0.5、1、4にReinhardの式を適用します。強い光の差を、表示できる範囲に持ち込むまでを追います。" />
+
+完成版では None、ACES、Neutral、Reinhard を選べます。None は変換を省きます。Neutral は色の変化を抑えながら強い光を収めます。ACES は映像制作の色の扱いに沿った変換で、明るさの差や色の見え方も変わります。二つの計算には Core RP Library の関数を使います。None以外では、原文と同じく変換前の成分を最大60へ収めてから計算します。
+
+トーンマッピングはブルームの後です。先に0〜1へ収めると、にじませる光の強さまで弱くなります。ブルームを切っても、この変換は必要です。完成版は、にじみの有無を選んだ後、同じ最後の段へ進みます。
+
+<ConceptDiagram diagram={flow('光の強さをにじみに使い終えてから、画面の範囲へ収めます。', [
+  [['HDRでカメラの一枚を完成', '1より強い光も残す']],
+  [['ブルームを選ぶ', '有効ならにじみを合成、無効なら元画像']],
+  [['トーンマッピング', '強い光の差を0〜1へ収める']],
+  [['カメラの出力へ', '表示する長方形へ完成画像を渡す']],
+])} />
+
+## Unityで明るさの違いを比べる
+
+1. Unity 6000.6.10f1 の空の3Dまたは Built-in プロジェクトへ Core RP Library 17.6を入れ、色空間を Linear にします。完成版の `12-hdr` フォルダーと対応する `.meta` を `Assets` の下へコピーします。
+2. 空のシーンを作ります。テンプレートのカメラとライトを削除し、空の GameObject にこの回の `CustomSRPScene` を付けます。Source Pipeline に同じフォルダーの `Runtime/CustomRenderPipeline.asset` を指定します。
+3. Playに入ると、この回のカメラと比較用の物が作られます。Presentation 0がHDRと散乱型、1がカメラのHDRを無効、2が Fade Fireflies を無効、3が加算型です。一つずつ切り替えて比べます。Playを抜けると切り替え前のパイプラインへ戻ります。
+4. 自分で設定を変える場合は、別のシーンへカメラ、ライト、床、球を置きます。この回のパイプラインを Graphics と現在の Quality に指定し、`Custom SRP/12 Lit` の材質を使います。比較用コンポーネントは、このシーンへ付けません。明るい発光色を選び、カメラとパイプラインの Allow HDR を一方ずつ切り替えます。
+5. そのシーンで Post FX Settings の Tone Mapping を Neutral から Reinhard、ACESへ切り替えます。明るい物だけでなく、暗い床の見え方も比べます。Noneにすると強い光の差が最後に失われる場所を確かめられます。
+
+:::note[Unity 6 での変更]
+HDRの許可、重み付きの五点、加算型と散乱型、最後の補償、四つのトーンマッピングは Unity 2022.3.5f1 更新版の第12回を土台にします。Unity 6 向け更新5.1にならい、画像の加工を `AddRasterRenderPass` へ登録します。読む画像は `UseTexture`、書く画像は `SetRenderAttachment` で宣言します。画像形式は Render Graph の `TextureDesc` へ渡し、Core RP Library 17.6のAPIに合わせます。更新7.0のように、カメラの出力を取り込むときは大きさと形式も明示します。
+
+画面へ出す直前までHDR形式を保ちます。旧式の一時画像の確保・解放はグラフの管理へ移します。同じ出力先へ重ねるカメラのHDR設定が異なる場合は、形式を変えるときだけ前の色を別の描画パスで移し、距離の画像も引き継ぎます。Reflection Probeの色は第11回と同じHDR形式を保ちます。カメラごとの候補の選び方、不透明・空・半透明の順、SRP Batcher、インスタンシング、光と影の計算は第11回を引き継ぎます。比較用コンポーネント、テスト、撮影は元の Graphics と Quality のパイプラインを保存し、終了処理で戻します。[UnityのRender Graphの画像](https://docs.unity.cn/6000.6/Documentation/Manual/urp/render-graph-create-a-texture.html)
+:::
+
+## 完成版コード
+
+第11回の完成版を複製して、この回の名前空間へ分けました。次の一覧は、この回の完成版ファイルそのものです。
+
+<details><summary>Editor/CSharpLearn.CustomSRP.Hdr.Editor.asmdef</summary><Code code={EditorCSharpLearnCustomSRPHdrEditorasmdefSource} lang="json" title="Editor/CSharpLearn.CustomSRP.Hdr.Editor.asmdef" /></details>
+<details><summary>Editor/CustomLightEditor.cs</summary><Code code={EditorCustomLightEditorcsSource} lang="csharp" title="Editor/CustomLightEditor.cs" /></details>
+<details><summary>Editor/CustomShaderGUI.cs</summary><Code code={EditorCustomShaderGUIcsSource} lang="csharp" title="Editor/CustomShaderGUI.cs" /></details>
+<details><summary>Runtime/CSharpLearn.CustomSRP.Hdr.asmdef</summary><Code code={RuntimeCSharpLearnCustomSRPHdrasmdefSource} lang="json" title="Runtime/CSharpLearn.CustomSRP.Hdr.asmdef" /></details>
+<details><summary>Runtime/CustomRenderPipeline.Editor.cs</summary><Code code={RuntimeCustomRenderPipelineEditorcsSource} lang="csharp" title="Runtime/CustomRenderPipeline.Editor.cs" /></details>
+<details><summary>Runtime/CustomRenderPipeline.asset</summary><Code code={RuntimeCustomRenderPipelineassetSource} lang="yaml" title="Runtime/CustomRenderPipeline.asset" /></details>
+<details><summary>Runtime/CustomRenderPipeline.cs</summary><Code code={RuntimeCustomRenderPipelinecsSource} lang="csharp" title="Runtime/CustomRenderPipeline.cs" /></details>
+<details><summary>Runtime/CustomRenderPipelineAsset.cs</summary><Code code={RuntimeCustomRenderPipelineAssetcsSource} lang="csharp" title="Runtime/CustomRenderPipelineAsset.cs" /></details>
+<details><summary>Runtime/CustomSRPScene.cs</summary><Code code={RuntimeCustomSRPScenecsSource} lang="csharp" title="Runtime/CustomSRPScene.cs" /></details>
+<details><summary>Runtime/GI.hlsl</summary><Code code={RuntimeGIhlslSource} lang="hlsl" title="Runtime/GI.hlsl" /></details>
+<details><summary>Runtime/LOD.hlsl</summary><Code code={RuntimeLODhlslSource} lang="hlsl" title="Runtime/LOD.hlsl" /></details>
+<details><summary>Runtime/Lighting.cs</summary><Code code={RuntimeLightingcsSource} lang="csharp" title="Runtime/Lighting.cs" /></details>
+<details><summary>Runtime/Lit.shader</summary><Code code={RuntimeLitshaderSource} lang="hlsl" title="Runtime/Lit.shader" /></details>
+<details><summary>Runtime/MeshBall.cs</summary><Code code={RuntimeMeshBallcsSource} lang="csharp" title="Runtime/MeshBall.cs" /></details>
+<details><summary>Runtime/MetaPass.hlsl</summary><Code code={RuntimeMetaPasshlslSource} lang="hlsl" title="Runtime/MetaPass.hlsl" /></details>
+<details><summary>Runtime/OtherLights.hlsl</summary><Code code={RuntimeOtherLightshlslSource} lang="hlsl" title="Runtime/OtherLights.hlsl" /></details>
+<details><summary>Runtime/OtherShadows.cs</summary><Code code={RuntimeOtherShadowscsSource} lang="csharp" title="Runtime/OtherShadows.cs" /></details>
+<details><summary>Runtime/OtherShadows.hlsl</summary><Code code={RuntimeOtherShadowshlslSource} lang="hlsl" title="Runtime/OtherShadows.hlsl" /></details>
+<details><summary>Runtime/PostFXSettings.asset</summary><Code code={RuntimePostFXSettingsassetSource} lang="yaml" title="Runtime/PostFXSettings.asset" /></details>
+<details><summary>Runtime/PostFXSettings.cs</summary><Code code={RuntimePostFXSettingscsSource} lang="csharp" title="Runtime/PostFXSettings.cs" /></details>
+<details><summary>Runtime/PostFXStack.cs</summary><Code code={RuntimePostFXStackcsSource} lang="csharp" title="Runtime/PostFXStack.cs" /></details>
+<details><summary>Runtime/PostFXStack.shader</summary><Code code={RuntimePostFXStackshaderSource} lang="hlsl" title="Runtime/PostFXStack.shader" /></details>
+<details><summary>Runtime/Present.shader</summary><Code code={RuntimePresentshaderSource} lang="hlsl" title="Runtime/Present.shader" /></details>
+<details><summary>Runtime/ShaderInput.hlsl</summary><Code code={RuntimeShaderInputhlslSource} lang="hlsl" title="Runtime/ShaderInput.hlsl" /></details>
+<details><summary>Runtime/ShadowCasterPass.hlsl</summary><Code code={RuntimeShadowCasterPasshlslSource} lang="hlsl" title="Runtime/ShadowCasterPass.hlsl" /></details>
+<details><summary>Runtime/ShadowSettings.cs</summary><Code code={RuntimeShadowSettingscsSource} lang="csharp" title="Runtime/ShadowSettings.cs" /></details>
+<details><summary>Runtime/Shadows.cs</summary><Code code={RuntimeShadowscsSource} lang="csharp" title="Runtime/Shadows.cs" /></details>
+<details><summary>Runtime/Shadows.hlsl</summary><Code code={RuntimeShadowshlslSource} lang="hlsl" title="Runtime/Shadows.hlsl" /></details>
+<details><summary>Runtime/Unlit.shader</summary><Code code={RuntimeUnlitshaderSource} lang="hlsl" title="Runtime/Unlit.shader" /></details>
+
+## 課題
+
+1. 明るさ8をLDRへ保存すると、後で「元は4だった画素」と見分けられますか。どの段階の画像を変える必要がありますか。
+2. Threshold 0の白黒の五点が、すべて明るさ10だった場合、重み付きの平均はいくつになりますか。
+3. Scatter を0.7にした中間段で、大きい段が0.4、小さい段が0.2なら、合成する明るさはいくつですか。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 両方とも1に収まるため、見分けられません。カメラの途中の画像と、にじみの途中の画像をHDR形式にします。
+2. 重みはすべて1/11です。色の合計50/11を重みの合計5/11で割るため、10へ戻ります。
+3. `0.4 × 0.3 + 0.2 × 0.7 = 0.26` です。Scatter は段同士を混ぜる割合です。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-custom-srp-12-quiz" questions={[
+  { q: 'HDRへ切り替える条件は？', choices: ['パイプラインとカメラが両方許可する', '光が一つでもあれば切り替える', 'カメラだけで決まる'], answer: 0, explain: '二つの許可を調べて画像の形式を選びます。光の数では決まらず、カメラの設定だけでも形式は変わりません。' },
+  { q: '孤立した強い点の重みはどうしますか？', choices: ['明るいほど大きくする', 'すべて必ず1にする', '明るいほど小さくする'], answer: 2, explain: '1÷(輝度＋1)にするため、強い点ほど弱く混ざります。大きくすると点の影響が増え、すべて1なら通常の平均になります。' },
+  { q: '散乱型のScatterは何を決めますか？', choices: ['カメラの画角', '小さい段と大きい段を混ぜる割合', '影の距離'], answer: 1, explain: '画像の段同士を混ぜる割合です。カメラの画角や影の範囲は、この設定では変えません。' },
+  { q: 'Reinhardで明るさ4を変換すると？', choices: ['0.8', '4', '0.25'], answer: 0, explain: '4÷(4＋1)で0.8です。4のままでは表示範囲を超え、逆数を取る処理でもありません。' },
+  { q: 'トーンマッピングを置く順番は？', choices: ['物を描く前', 'HDRのにじみを合成した後', '光と影を調べる前'], answer: 1, explain: '強い光をにじみに使ってから範囲を収めます。物を描く前や光を調べる前には、加工する画像が完成していません。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 1を超える光を、カメラとにじみの途中の画像へ保存しました。
+- 明るい点の重みを弱め、孤立した点の影響を抑えました。
+- 加算型と散乱型を、光を足す量と混ぜる割合で比べました。
+- にじみを合成してから、画面へ表示できる明るさへ収めました。
+</Summary>
+
+次は[画面の色を整えて雰囲気を作ります](/unity/custom-srp/13-color-grading/)。
