@@ -134,6 +134,7 @@ import { Viz } from '../../../components';
 
 | `hex-manage-space` | unity/hex-map/概要・13 | 20×15・40×30・80×60セルと5×5区画、22列で余る二列、地図を縮めた後の根元(600,400)から(337.750,210)への補正、形式1の先頭12バイトとセル146の開始1618を追う。`kind` は `sizes`、`chunks`、`camera`、`header` |
 | `hex-texture-space` | unity/hex-map/概要・14 | 三角形の割合(0.5,0.5,0)と各1/3、画像番号の組(0,2,4)、段々一段目の割合(0.8,0.2,0)、XZ×0.02で読む位置、64×64画素の五層を追う。`kind` は `weights`、`indices`、`terraces`、`projection`、`array` |
+| `hex-search-space` | unity/hex-map/15〜16 | 列3・行4から列7・行4の座標距離4、六辺の道の費用6と道なし四辺の20、六方向の候補、A*の見積もり、優先度の棚と鎖の移し替えを追う。`kind` は `coordinates`、`frontier`、`costs`、`relaxation`、`path`、`heuristic`、`buckets`、`change` |
 
 ## 品質
 - 内容が正確であること(例: スタックとヒープの説明は「概念モデル」であることを図のキャプションか説明文で断る)。

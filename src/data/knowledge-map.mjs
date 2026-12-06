@@ -247,6 +247,8 @@ export const knowledgeMap = [
       { id: 'hex-saving-and-loading', label: '地図を保存して読み戻す', term: '地形の種類、セルの保存順、ファイルの版、六方向の道の印', pages: ['unity/hex-map/12-saving-and-loading'] },
       { id: 'hex-managing-maps', label: '大きさの違う地図を管理する', term: '地図の作り直し、寸法の保存、名前付きのファイル一覧', pages: ['unity/hex-map/13-managing-maps'] },
       { id: 'hex-terrain-textures', label: '地形の模様を辺と角で混ぜる', term: 'テクスチャ配列、三枚の画像番号、頂点の三つの重み', pages: ['unity/hex-map/14-terrain-textures'] },
+      { id: 'hex-distances', label: '地形を通る費用をセルごとに調べる', term: '座標の距離、探索の前線、移動コスト、ダイクストラ法', pages: ['unity/hex-map/15-distances'] },
+      { id: 'hex-pathfinding', label: '出発地から目的地への道筋を探す', term: '来たセルの記録、A*、残りの見積もり、優先度付きキュー', pages: ['unity/hex-map/16-pathfinding'] },
     ],
   },
   {

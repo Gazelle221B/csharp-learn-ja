@@ -150,6 +150,8 @@ const unity = {
   hexSaving: 'unity/hex-map/12-saving-and-loading',
   hexManaging: 'unity/hex-map/13-managing-maps',
   hexTextures: 'unity/hex-map/14-terrain-textures',
+  hexDistances: 'unity/hex-map/15-distances',
+  hexPathfinding: 'unity/hex-map/16-pathfinding',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -726,4 +728,12 @@ export const concepts = [
   concept('unity-hex-texture-array', '同じ大きさの模様を重ねたテクスチャ配列', { unity: unity.hexTextures }, ['Texture2DArray'], [], ['テクスチャ配列']),
   concept('unity-hex-texture-indices', '同じ面の頂点へ同じ三つの地形番号を渡す', { unity: unity.hexTextures }, ['TEXCOORD2']),
   concept('unity-hex-texture-projection', '地面を真上から測って模様を読む', { unity: unity.hexTextures }, []),
+  concept('unity-hex-coordinate-distance', '三つの座標の差から六角形の歩数を数える', { unity: unity.hexDistances }, ['DistanceTo']),
+  concept('unity-hex-grid-keyword', '材質の印で地面の格子を切り替える', { unity: unity.hexDistances }, ['GRID_ON']),
+  concept('unity-hex-search-frontier', '調べる候補を並べて隣へ探索を広げる', { unity: unity.hexDistances }, [], [], ['探索の前線']),
+  concept('unity-hex-move-cost', '地形と道に合わせて一歩の費用を変える', { unity: unity.hexDistances }, [], [], ['移動コスト']),
+  concept('unity-hex-dijkstra', '費用が小さい候補から距離を確定する', { unity: unity.hexDistances }, [], [], ['ダイクストラ法']),
+  concept('unity-hex-path-predecessor', '来たセルを覚えて目的地から道筋を戻る', { unity: unity.hexPathfinding }, ['PathFrom']),
+  concept('unity-hex-search-heuristic', '使った費用と残りの見積もりで探索する', { unity: unity.hexPathfinding }, ['SearchHeuristic', 'SearchPriority'], [], ['A*', 'ヒューリスティック']),
+  concept('unity-hex-priority-queue', '優先度の小さいセルを先に取り出す', { unity: unity.hexPathfinding }, ['HexCellPriorityQueue'], [], ['優先度付きキュー']),
 ];

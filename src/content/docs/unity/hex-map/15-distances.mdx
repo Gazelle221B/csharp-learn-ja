@@ -1,0 +1,280 @@
+---
+title: セルまでの距離
+description: 六角形の座標から歩数を求め、水や崖を避けながら道と地形の費用を数えます。
+tldr:
+  - '🎯 選んだセルからの移動費用を表示できる!'
+  - '💡 小さい費用の候補から隣へ広げる'
+  - '⚠️ 初めて届いた費用は後から小さくなる'
+sidebar:
+  order: 25
+module:
+  minutes: 150
+  level: 中級
+  objectives:
+    - 三つの座標の差から最小の歩数を求められる
+    - 調べる候補を並べて隣へ探索を広げられる
+    - 道と標高と飾りから移動費用を求められる
+    - より安い行き方を見つけて距離を更新できる
+  prerequisites:
+    - 地形の模様
+references:
+  - title: 'Catlike Coding（原文） Distances'
+    url: https://catlikecoding.com/unity/tutorials/hex-map/part-15/
+  - title: Catlike Coding Hex Map 2.0 URP
+    url: https://catlikecoding.com/unity/hex-map/2-0-0/
+  - title: Catlike Coding Hex Map 5.0 New Input System
+    url: https://catlikecoding.com/unity/hex-map/5-0-0/
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import completedSource0 from '../../../../../unity/Assets/HexMap/15-distances/Editor/HexCoordinatesDrawer.cs?raw';
+import completedSource1 from '../../../../../unity/Assets/HexMap/15-distances/Editor/TerrainTextureAssets.cs?raw';
+import completedSource2 from '../../../../../unity/Assets/HexMap/15-distances/Editor/TextureArrayWizard.cs?raw';
+import completedSource3 from '../../../../../unity/Assets/HexMap/15-distances/Estuary.mat?raw';
+import completedSource4 from '../../../../../unity/Assets/HexMap/15-distances/HexCells.mat?raw';
+import completedSource5 from '../../../../../unity/Assets/HexMap/15-distances/HexMap.prefab?raw';
+import completedSource6 from '../../../../../unity/Assets/HexMap/15-distances/River.mat?raw';
+import completedSource7 from '../../../../../unity/Assets/HexMap/15-distances/Road.mat?raw';
+import completedSource8 from '../../../../../unity/Assets/HexMap/15-distances/Scripts/EdgeVertices.cs?raw';
+import completedSource9 from '../../../../../unity/Assets/HexMap/15-distances/Scripts/HexCell.cs?raw';
+import completedSource10 from '../../../../../unity/Assets/HexMap/15-distances/Scripts/HexCellSaveData.cs?raw';
+import completedSource11 from '../../../../../unity/Assets/HexMap/15-distances/Scripts/HexCoordinates.cs?raw';
+import completedSource12 from '../../../../../unity/Assets/HexMap/15-distances/Scripts/HexDirection.cs?raw';
+import completedSource13 from '../../../../../unity/Assets/HexMap/15-distances/Scripts/HexEdgeType.cs?raw';
+import completedSource14 from '../../../../../unity/Assets/HexMap/15-distances/Scripts/HexFeatureCatalog.cs?raw';
+import completedSource15 from '../../../../../unity/Assets/HexMap/15-distances/Scripts/HexFeatureManager.cs?raw';
+import completedSource16 from '../../../../../unity/Assets/HexMap/15-distances/Scripts/HexGrid.cs?raw';
+import completedSource17 from '../../../../../unity/Assets/HexMap/15-distances/Scripts/HexGridChunk.cs?raw';
+import completedSource18 from '../../../../../unity/Assets/HexMap/15-distances/Scripts/HexHash.cs?raw';
+import completedSource19 from '../../../../../unity/Assets/HexMap/15-distances/Scripts/HexMapCamera.cs?raw';
+import completedSource20 from '../../../../../unity/Assets/HexMap/15-distances/Scripts/HexMapEditor.cs?raw';
+import completedSource21 from '../../../../../unity/Assets/HexMap/15-distances/Scripts/HexMapFile.cs?raw';
+import completedSource22 from '../../../../../unity/Assets/HexMap/15-distances/Scripts/HexMapMenu.cs?raw';
+import completedSource23 from '../../../../../unity/Assets/HexMap/15-distances/Scripts/HexMapScene.cs?raw';
+import completedSource24 from '../../../../../unity/Assets/HexMap/15-distances/Scripts/HexMapSearch.cs?raw';
+import completedSource25 from '../../../../../unity/Assets/HexMap/15-distances/Scripts/HexMesh.cs?raw';
+import completedSource26 from '../../../../../unity/Assets/HexMap/15-distances/Scripts/HexMetrics.cs?raw';
+import completedSource27 from '../../../../../unity/Assets/HexMap/15-distances/Scripts/HexSearchOverlay.cs?raw';
+import completedSource28 from '../../../../../unity/Assets/HexMap/15-distances/Scripts/ListPool.cs?raw';
+import completedSource29 from '../../../../../unity/Assets/HexMap/15-distances/Shaders/Estuary.shader?raw';
+import completedSource30 from '../../../../../unity/Assets/HexMap/15-distances/Shaders/River.shader?raw';
+import completedSource31 from '../../../../../unity/Assets/HexMap/15-distances/Shaders/Road.shader?raw';
+import completedSource32 from '../../../../../unity/Assets/HexMap/15-distances/Shaders/VertexColors.shader?raw';
+import completedSource33 from '../../../../../unity/Assets/HexMap/15-distances/Shaders/Water.hlsl?raw';
+import completedSource34 from '../../../../../unity/Assets/HexMap/15-distances/Shaders/Water.shader?raw';
+import completedSource35 from '../../../../../unity/Assets/HexMap/15-distances/Shaders/WaterShore.shader?raw';
+import completedSource36 from '../../../../../unity/Assets/HexMap/15-distances/Water.mat?raw';
+import completedSource37 from '../../../../../unity/Assets/HexMap/15-distances/WaterShore.mat?raw';
+
+[前回](/unity/hex-map/14-terrain-textures/)は、地面に草や土の模様を付けました。今回は、選んだセルから他のセルへ行くために、どれだけ進む必要があるかを表示します。まず何も妨げるものがない盤を考え、次に湖や崖、道を加えます。
+
+![第15回の操作画面。地面に開始セルからの移動費用が並び、下端に距離の調べ方を選ぶCube・Steps・Costの操作があります。](../../../../assets/unity/hex-map/15-distances/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Distances」（公式一覧の第15回）をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。地形の模様はこの教材用に作成し、頂点をずらすノイズ画像は第4回の原文に由来します。[原文](https://catlikecoding.com/unity/tutorials/hex-map/part-15/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 地図を変える操作と調べる操作を切り替える
+
+これまでは、セルを押すと地形が変わりました。距離を調べるときにも地形が変わると、比較ができません。そこで **Edit** が有効なときは地形を塗り、無効なときは開始セルを選ぶようにします。完成版は距離を調べる状態から始まります。
+
+セルの上の数字は、開始セルからの距離を表します。開始自身は0です。まだ届いていないセルの内部の値には `int.MaxValue` を使い、画面では大きな数字をそのまま出さずに空欄にします。開始を選び直したら、前の数字を消してから計算します。
+
+同じ模様のセルが続いても区切りが分かるように、**Grid** で六角形の格子を表示します。数字は暗い背景に白で描き、地形の模様と見分けます。格子は、次の手順で地面へ重ねます。
+
+## 地面に六角形の格子を重ねる
+
+格子の画像は、白い面の周りに暗い六角形の線を描いたものです。地形の色へ画像の値を掛けると、白い所は元の色、線の所は暗くなります。[前回](/unity/hex-map/14-terrain-textures/#真上から地面に模様を貼る)と同じく、地面のXとZから画像を読む位置を求めます。
+
+画像の繰り返しは、X方向に約34.641016、Z方向に30の間隔です。これは横二セル分、奥二行分の並びに合わせた長さです。地面の座標をそれぞれの長さで割ると、読む位置になります。たとえば `(X,Z)=(34.641016,30)` は `(U,V)=(1,1)` で、一周して画像の先頭に戻ります。
+
+<ConceptDiagram diagram={flow('格子用の位置を地形の模様とは別に求め、読み取った明るさを地面の色へ掛けます。', [
+  [['地面のXとZ', '34.641016、30']],
+  [['格子の繰り返し幅で割る', 'U=1、V=1 → 繰り返しで先頭へ']],
+  [['格子の画像を読む', '白い面は1、暗い線は1より小さい値']],
+  [['地形の色に掛ける', '線の所だけ地面が暗くなる']],
+])} />
+
+格子を使うかどうかは、材質の `GRID_ON` という印で切り替えます。シェーダーの `#if` で囲んだ画像の読み取りと掛け算が、この印のあるときに働きます。`HexGrid.SetGridVisible` が印を付け外しします。実行中の材質を使うので、再生を止めても格子の状態を材質アセットへ持ち越しません。
+
+## 三つの座標から歩数を数える
+
+[第1回](/unity/hex-map/01-creating-a-hexagonal-grid/)で、六角形を三つの数 `(X, Y, Z)` で表しました。三つを足すと0です。列3・行4のセルなら、Xは `3 − 4 / 2 = 1`、Zは4です。Yは `−1 − 4 = −5` なので、座標は `(1, −5, 4)` です。
+
+同じ行の列7では `(5, −9, 4)` になります。一歩右へ進むとXが1増え、Yが1減ります。六方向のどちらへ進んでも、一歩で二つの数が1ずつ変わり、残る一つは同じです。
+
+<Viz id="hex-search-space" props={{ kind: 'coordinates' }} caption="列3・行4から列7・行4への四歩を、X・Y・Zの変化として追います。" />
+
+二つのセルの座標の差を、符号を取って足します。この例では `4 + 4 + 0 = 8` です。一歩を二回ずつ数えているので、最後に2で割ると4歩になります。これが、**座標から求める距離（coordinate distance）** です。[第5回](/unity/hex-map/05-larger-maps/)のブラシで使った六角形の範囲と同じ数え方を、`HexCoordinates.DistanceTo` にまとめます。
+
+```csharp
+public int DistanceTo(HexCoordinates other)
+{
+    return (Mathf.Abs(X - other.X) +
+        Mathf.Abs(Y - other.Y) + Mathf.Abs(Z - other.Z)) / 2;
+}
+```
+
+完成版の **Cube** は、この値を全セルへ表示します。途中に湖があっても値は変わりません。「間を通れるか」は、この式が使う座標には入っていないからです。地面の凹凸でセルの中心が少しずれていても、セルの番号から求める歩数は変わりません。
+
+![Cubeで調べた盤。列3・行4の開始から同じ行を右へ進むと数字が一つずつ増え、列7・行4では4になります。](../../../../assets/unity/hex-map/15-distances/overview.png)
+
+## 候補を並べて隣へ広げる
+
+湖を避けるには、今いるセルから実際に渡れる辺を一つずつ調べます。まず一歩の費用をすべて1にそろえます。開始の0から直接渡れるセルを1、その先を2として広げます。この、近い輪から広げる調べ方を **幅優先探索（breadth-first search）** と呼びます。[Tower Defense 第1回](/unity/tower-defense/01-the-board/)で目的地から広げた距離を、今度は六方向で数えます。
+
+次に調べるセルを、候補の列に入れます。この列が **探索の境界（search frontier）** です。店の順番待ちのように、先に並んだセルを先に取り出し、新しく見つけたセルを末尾へ足します。開始を取り出した時点で距離1のセルが並ぶので、その後ろへ距離2のセルを入れられます。
+
+<Viz id="hex-search-space" props={{ kind: 'frontier' }} caption="中央の0から六つの1、その外側の2へ広がる順を、候補の列と一緒に見ます。" />
+
+原文は、全セルを繰り返し調べる方法から始め、次に候補を蓄える方法へ進みます。全セルを回る方法では、遠くのセルまで毎回調べ直します。候補の列なら、今まさに距離が分かったセルから先を調べられます。完成版の `FindStepsTo` は、この列を `Queue<HexCell>` で表します。
+
+<ConceptDiagram diagram={flow('すべての一歩が1のときに、距離1のセルから未訪問の隣へ2を渡す順です。', [
+  [['候補の先頭を取り出す', '現在のセルの距離は1']],
+  [['六方向の隣を調べる', '盤の外・水中・崖は飛ばす']],
+  [['未訪問の隣に書く', '1 + 1 = 2']],
+  [['候補の末尾へ入れる', '先に並んだ距離1のセルを先に調べる']],
+])} />
+
+セルが盤の外なら隣はありません。水位が標高より高いセルも、今回の陸上移動では入れません。辺の標高差が2以上なら崖なので渡れません。まずは、この二つの妨げを調べます。
+
+列5の行2〜6を水中にした10×10の盤を考えます。開始は列3・行4、目的地は列7・行4です。**Cube** の4に対し、水中を避ける **Steps** では7歩になります。画面で水中セルの数字が空欄になり、その上下へ回り道する距離が増えることを確かめます。
+
+![列5の行2から6が水中になった盤。Stepsの数字は水中を避けて広がり、列7・行4までの歩数が7になります。](../../../../assets/unity/hex-map/15-distances/detail.png)
+
+## 一歩の費用を地形で変える
+
+平地と坂を同じ一歩として数えるだけでは、遠回りしてでも道を通る利点が出ません。そこで **移動費用（movement cost）** を使います。これは一つの辺を渡るために払う点数です。小さいほど楽に渡れる、と考えてください。
+
+原文の最終段階と同じく、道は1、道のない平地は5、道のない坂は10とします。道のない辺では、さらに入るセルの建物・畑・植物の段階を足します。平地で建物2、畑1、植物3なら `5 + 2 + 1 + 3 = 11` です。出発するセルの飾りは足しません。
+
+<Viz id="hex-search-space" props={{ kind: 'costs' }} caption="道1、平地5、坂10と、入るセルの飾りを足す順、通れない辺を見比べます。" />
+
+道がある場合は飾りの点数を足さずに1です。壁の境目でも道の門を通れます。水中や崖の確認は道より先に済ませます。[第7回](/unity/hex-map/07-roads/)で道を急な崖へ引けなくした条件とも合います。
+
+同じ行を四辺進む、道のない平地なら費用は20です。一行上へ出て道を六辺進むなら6です。歩数が増えても必要な費用が減ります。**Cost** では、この合計費用を数字にします。
+
+![水中のない盤で一行上を通る六辺の道を置いた画面。道沿いに費用1から6が並び、道なしの四辺を進む費用20より小さくなります。](../../../../assets/unity/hex-map/15-distances/comparison.png)
+
+## 費用が小さい候補から調べる
+
+一歩の値が違うと、先に見つけた行き方が最安とは限りません。隣り合うA・B・Cを考えます。A→Cは道なし平地で5、A→BとB→Cは道で各1です。Aを調べるとCの値は一度5になります。その後Bを通れば2へ下げられます。
+
+<Viz id="hex-search-space" props={{ kind: 'relaxation' }} caption="三つの隣り合うセルで、Cへの費用5が、Bを通る1+1=2へ更新される順を追います。" />
+
+候補を費用の小さい順に並べ、一番小さいセルを取り出します。新しい行き方の費用が記録済みの値より小さければ、値を直して並べ直します。すべての辺の費用が正なら、最小として取り出したセルへ後からもっと安く届くことはありません。この調べ方が **ダイクストラ法（Dijkstra's algorithm）** です。
+
+第15回では、候補を `List<HexCell>` に入れ、`Sort` で並べ直します。`CompareTo` は、小さい・同じ・大きいのどれかを整数で返す比較です。距離が小さいものを先頭にするため、二つのセルの `Distance` を比較します。
+
+<ConceptDiagram diagram={flow('候補のCへもっと小さい費用で行けると分かったときの更新です。', [
+  [['取り出したBの費用', '1'], ['BからCへ渡る費用', '道なので1']],
+  [['新しい合計を作る', '1 + 1 = 2']],
+  [['記録済みの5と比べる', '2 < 5 なのでCを2にする']],
+  [['候補を費用順に戻す', 'Cを二重に追加せず、値を直す']],
+])} />
+
+探索を一度で終えると、数字がどの順に付いたか分かりにくくなります。完成版はコルーチンで候補の取り出しを区切り、途中の数字も描きます。開始を変えたときは進行中の探索を止めて記録を消します。新しい盤を作るときや読み込みをするときも、古いセルへの記録を片付けます。
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1の **Universal 3D** で新しいプロジェクトを作ります。[第14回の準備](/unity/hex-map/14-terrain-textures/#unity-で動かす)と同じURP 17.6、Input System 1.20、uGUI、TextMeshProを用意します。Active Input Handlingは **Input System Package (New)** にします。
+2. `unity/Assets/HexMap/15-distances/` を、`.meta`、`Resources`、材質、シェーダーを含めて `Assets` 内へコピーします。空のシーンにこの回の `HexMap.prefab` を置き、Transformを初期値に戻します。Inspectorの **Hex Map Scene → Chunk Count X / Z** を両方2にして再生すると、写真と同じ10×10セルです。
+3. セルの番号は `列 + 行 × 10` です。下端の **Cell** で選択中の番号を確認できます。開始の列3・行4は43、目的地の列7・行4は47です。**Cube** を選び43を押すと、47に4が出ます。**Grid** で格子を表示すると一歩ずつ追えます。
+4. **Edit** で編集へ切り替え、**Brush size** を0、**Elevation** を0、**Water level** を1にします。**Water** のチェックを有効にして25・35・45・55・65を塗ると、列5の行2〜6が水中になります。編集を終え、**Steps** で43を選ぶと47は7です。
+5. 編集に戻り、Water levelを0にして同じ五セルを塗り戻します。**Road: Add** を押し、43→53→54→55→56→57→47の順で、マウスを押したまま隣へ動かして道を引きます。編集を終え、**Cost** で43を選ぶと47は6です。道を消した同じ平地では20になることも比べます。
+
+マウスではセルを押して選びます。キーボードでは矢印で選択を動かし、Spaceで調べます。Tabは編集、Lは輪郭、F2はCube→Steps→Costの切り替えです。ゲームパッドでは方向パッドか左スティックで選び、Aで調べ、Yで調べ方、Startで輪郭を切り替えます。編集は右スティック押し込みとXの組み合わせです。
+
+:::note[Unity 6 での変更]
+公式更新版5.0「New Input System」（Unity 6000.3）を入力の土台とし、更新版2.0「URP」の描画方針を第14回から引き継ぎます。教える順番と計算は元の第15回です。座標の距離、同じ一歩での探索、費用順の探索へ進み、道1・平地5・坂10と入るセルの飾り、壁・水中・崖の条件を保ちます。
+
+格子は原文と同じく、地面のXZから求めた位置で画像を繰り返します。横約34.641016・奥30の幅と `GRID_ON` の切り替えを保ち、256×256画素の格子画像を用意し、URP用HLSLで地形の色へ掛けます。距離表示は暗い背景に白いTextMeshProで重ね、375pxでも模様から数字を見分けやすくします。`HexSearchOverlay` は数字を担当します。原文で順に置き換える三つの計算はCube・Steps・Costとして残し、違いを操作で比べられるようにします。
+
+入力はInput Systemだけで読み、マウス・キーボード・ゲームパッドとuGUIを使います。下端約3割に操作をまとめ、カメラは全画面へ描きます。探索の途中の値は保存ファイルへ加えません。名前空間は `CSharpLearn.HexMap.Distances` です。[5.0の入力](https://catlikecoding.com/unity/hex-map/5-0-0/)・[2.0 URP](https://catlikecoding.com/unity/hex-map/2-0-0/)
+:::
+
+## 完成版のファイル
+
+`HexCoordinates.DistanceTo` で座標だけの距離を求め、`HexMapSearch` で通れる辺と費用を調べます。`HexSearchOverlay` は数字と輪郭を表示します。下のコードは、この回の完成版ファイルをそのまま読み込んでいます。
+
+<details>
+<summary>完成版のソースと材質を開く</summary>
+
+<details><summary>Editor/HexCoordinatesDrawer.cs</summary><Code code={completedSource0} lang="csharp" title="Editor/HexCoordinatesDrawer.cs" /></details>
+<details><summary>Editor/TerrainTextureAssets.cs</summary><Code code={completedSource1} lang="csharp" title="Editor/TerrainTextureAssets.cs" /></details>
+<details><summary>Editor/TextureArrayWizard.cs</summary><Code code={completedSource2} lang="csharp" title="Editor/TextureArrayWizard.cs" /></details>
+<details><summary>Estuary.mat</summary><Code code={completedSource3} lang="yaml" title="Estuary.mat" /></details>
+<details><summary>HexCells.mat</summary><Code code={completedSource4} lang="yaml" title="HexCells.mat" /></details>
+<details><summary>HexMap.prefab</summary><Code code={completedSource5} lang="yaml" title="HexMap.prefab" /></details>
+<details><summary>River.mat</summary><Code code={completedSource6} lang="yaml" title="River.mat" /></details>
+<details><summary>Road.mat</summary><Code code={completedSource7} lang="yaml" title="Road.mat" /></details>
+<details><summary>Scripts/EdgeVertices.cs</summary><Code code={completedSource8} lang="csharp" title="Scripts/EdgeVertices.cs" /></details>
+<details><summary>Scripts/HexCell.cs</summary><Code code={completedSource9} lang="csharp" title="Scripts/HexCell.cs" /></details>
+<details><summary>Scripts/HexCellSaveData.cs</summary><Code code={completedSource10} lang="csharp" title="Scripts/HexCellSaveData.cs" /></details>
+<details><summary>Scripts/HexCoordinates.cs</summary><Code code={completedSource11} lang="csharp" title="Scripts/HexCoordinates.cs" /></details>
+<details><summary>Scripts/HexDirection.cs</summary><Code code={completedSource12} lang="csharp" title="Scripts/HexDirection.cs" /></details>
+<details><summary>Scripts/HexEdgeType.cs</summary><Code code={completedSource13} lang="csharp" title="Scripts/HexEdgeType.cs" /></details>
+<details><summary>Scripts/HexFeatureCatalog.cs</summary><Code code={completedSource14} lang="csharp" title="Scripts/HexFeatureCatalog.cs" /></details>
+<details><summary>Scripts/HexFeatureManager.cs</summary><Code code={completedSource15} lang="csharp" title="Scripts/HexFeatureManager.cs" /></details>
+<details><summary>Scripts/HexGrid.cs</summary><Code code={completedSource16} lang="csharp" title="Scripts/HexGrid.cs" /></details>
+<details><summary>Scripts/HexGridChunk.cs</summary><Code code={completedSource17} lang="csharp" title="Scripts/HexGridChunk.cs" /></details>
+<details><summary>Scripts/HexHash.cs</summary><Code code={completedSource18} lang="csharp" title="Scripts/HexHash.cs" /></details>
+<details><summary>Scripts/HexMapCamera.cs</summary><Code code={completedSource19} lang="csharp" title="Scripts/HexMapCamera.cs" /></details>
+<details><summary>Scripts/HexMapEditor.cs</summary><Code code={completedSource20} lang="csharp" title="Scripts/HexMapEditor.cs" /></details>
+<details><summary>Scripts/HexMapFile.cs</summary><Code code={completedSource21} lang="csharp" title="Scripts/HexMapFile.cs" /></details>
+<details><summary>Scripts/HexMapMenu.cs</summary><Code code={completedSource22} lang="csharp" title="Scripts/HexMapMenu.cs" /></details>
+<details><summary>Scripts/HexMapScene.cs</summary><Code code={completedSource23} lang="csharp" title="Scripts/HexMapScene.cs" /></details>
+<details><summary>Scripts/HexMapSearch.cs</summary><Code code={completedSource24} lang="csharp" title="Scripts/HexMapSearch.cs" /></details>
+<details><summary>Scripts/HexMesh.cs</summary><Code code={completedSource25} lang="csharp" title="Scripts/HexMesh.cs" /></details>
+<details><summary>Scripts/HexMetrics.cs</summary><Code code={completedSource26} lang="csharp" title="Scripts/HexMetrics.cs" /></details>
+<details><summary>Scripts/HexSearchOverlay.cs</summary><Code code={completedSource27} lang="csharp" title="Scripts/HexSearchOverlay.cs" /></details>
+<details><summary>Scripts/ListPool.cs</summary><Code code={completedSource28} lang="csharp" title="Scripts/ListPool.cs" /></details>
+<details><summary>Shaders/Estuary.shader</summary><Code code={completedSource29} lang="hlsl" title="Shaders/Estuary.shader" /></details>
+<details><summary>Shaders/River.shader</summary><Code code={completedSource30} lang="hlsl" title="Shaders/River.shader" /></details>
+<details><summary>Shaders/Road.shader</summary><Code code={completedSource31} lang="hlsl" title="Shaders/Road.shader" /></details>
+<details><summary>Shaders/VertexColors.shader</summary><Code code={completedSource32} lang="hlsl" title="Shaders/VertexColors.shader" /></details>
+<details><summary>Shaders/Water.hlsl</summary><Code code={completedSource33} lang="hlsl" title="Shaders/Water.hlsl" /></details>
+<details><summary>Shaders/Water.shader</summary><Code code={completedSource34} lang="hlsl" title="Shaders/Water.shader" /></details>
+<details><summary>Shaders/WaterShore.shader</summary><Code code={completedSource35} lang="hlsl" title="Shaders/WaterShore.shader" /></details>
+<details><summary>Water.mat</summary><Code code={completedSource36} lang="yaml" title="Water.mat" /></details>
+<details><summary>WaterShore.mat</summary><Code code={completedSource37} lang="yaml" title="WaterShore.mat" /></details>
+
+</details>
+
+## 課題
+
+1. `(1, −5, 4)` と `(4, −6, 2)` の座標だけの距離を求めます。一歩で二つの数が変わることも説明してください。
+2. 道のない坂へ入り、入るセルの建物が1、畑が0、植物が2なら、一歩の費用はいくつですか。同じ辺に道があればどうなりますか。
+3. 三つの隣り合うセルで、直接の費用5より、二辺の道を通る費用2が選ばれることを確認します。数字が更新される前後も見てください。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 差の絶対値は3、1、2です。合計6を2で割るので3歩です。隣へ一歩進むと一つの数が増え、別の一つが減るため二回ずつ数えています。
+2. 坂10に1と0と2を足して13です。道があれば飾りの費用を足さずに1になります。
+3. 最初のセルからは一度5と表示されても、費用1の候補を取り出した後で2へ変わります。小さい候補から取り出し、より小さな値を見つけたら直します。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-hex-map-15-quiz" questions={[
+  { q: '三つの座標の差の絶対値を足した後、2で割るのはなぜですか？', choices: ['六方向の半分だけ調べるから', '一歩で二つの座標が1ずつ変わるから', '標高が二倍だから'], answer: 1, explain: '一歩を二回ずつ数えているためです。六方向すべてを調べ、標高はこの式に入れません。' },
+  { q: '湖を避ける歩数を求めるとき、候補の列へどう追加しますか？', choices: ['未訪問の隣を末尾へ入れる', '全セルを毎回先頭へ入れる', '水中セルだけを入れる'], answer: 0, explain: '先に並んだ近いセルから調べられます。全セルの追加は重複を生み、水中セルは今回の陸上移動では飛ばします。' },
+  { q: '道なし平地へ入り、建物2・畑1・植物3なら費用はいくつですか？', choices: ['1', '6', '11'], answer: 2, explain: '平地5に入るセルの6を足します。1は道の費用、6は飾りの分だけの合計です。' },
+  { q: '費用が違う辺を調べるとき、初めて届いた値をどう扱いますか？', choices: ['その時点で確定する', 'より小さい行き方が見つかれば更新する', '必ず1を足し続ける'], answer: 1, explain: '小さい費用の候補から取り出すまでに値を直せます。初めて届いただけでは確定せず、足す量は辺ごとの費用です。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 六角形の三つの座標の差から、地形を無視した歩数を求めました。
+- 候補を順に取り出し、水中や崖を避ける歩数を表示しました。
+- 道・平地・坂と、入るセルの飾りから移動費用を決めました。
+- 小さい費用の候補から調べ、より小さい行き方で値を更新しました。
+</Summary>
+
+次は[道筋を見つける](/unity/hex-map/16-pathfinding/)へ進み、開始と目的地を結ぶセルを表示します。

@@ -247,3 +247,5 @@
 | [地図の保存と読み込み](../src/content/docs/unity/hex-map/12-saving-and-loading.mdx) | 地形番号と共通の色の配列、一セル11バイトの記録、川の128足しと道の六つの欄、全セルを一時配列へ読み確認後に適用する |
 | [地図の管理](../src/content/docs/unity/hex-map/13-managing-maps.mdx) | セルの列と行から作る区画、操作を一つに絞るモーダル画面、保存形式ごとの地図の大きさ、名前付きの保存と一覧からの選択 |
 | [地形の模様](../src/content/docs/unity/hex-map/14-terrain-textures.mdx) | 頂点のRGBを配分に使うスプラットマップ、同じ大きさの画像を束ねるテクスチャ配列、面の頂点へ共通の三つの番号を渡す、地面のXとZから模様を読む |
+| [距離](../src/content/docs/unity/hex-map/15-distances.mdx) | 三つの座標の差から歩数を数える、材質の印で格子を切り替える、調べる候補から隣へ探索を広げる、地形と道の移動コスト、費用の小さい候補から確定するダイクストラ法 |
+| [経路探索](../src/content/docs/unity/hex-map/16-pathfinding.mdx) | 来たセルの記録から道筋を戻る、使った費用と残りの見積もりを足すA*、優先度付きキューで候補を取り出す |

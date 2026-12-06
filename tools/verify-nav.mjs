@@ -69,9 +69,10 @@ const hexMapSeries = {
     '07-roads', '08-water', '09-terrain-features', '10-walls',
     '11-more-features', '12-saving-and-loading',
     '13-managing-maps', '14-terrain-textures',
+    '15-distances', '16-pathfinding',
   ],
   previous: 'custom-srp/17-fxaa/',
-  previewAlt: /草や土、岩の模様がセルの辺と角で混ざる盤/,
+  previewAlt: /出発地と目的地を選び、費用の小さい道筋を輪郭で示す盤/,
   checkSliders: true,
 };
 const finalMeshSlugs = proceduralMeshSlugs.slice(-2);
