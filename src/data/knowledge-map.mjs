@@ -253,6 +253,8 @@ export const knowledgeMap = [
       { id: 'hex-units', label: 'ユニットを置いて動かす', term: 'セルの占有、位置と向きの保存、駒の片付け', pages: ['unity/hex-map/18-units'] },
       { id: 'hex-animating-movement', label: '駒を曲線に沿って動かす', term: '道筋の受け渡し、二次ベジェ曲線、進む向き', pages: ['unity/hex-map/19-animating-movement'] },
       { id: 'hex-fog-of-war', label: '駒が見渡せる範囲を描く', term: '視界の人数、セルデータ画像、地形の明るさ', pages: ['unity/hex-map/20-fog-of-war'] },
+      { id: 'hex-exploration', label: '一度見た場所を覚える', term: '探索済みの印、三つの明暗、探索の記録の保存', pages: ['unity/hex-map/21-exploration'] },
+      { id: 'hex-advanced-vision', label: '高さに合わせて視界を広げる', term: '視界に使う高さ、表示の切り替え、探索できない外周', pages: ['unity/hex-map/22-advanced-vision'] },
     ],
   },
   {

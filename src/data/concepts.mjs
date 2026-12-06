@@ -156,6 +156,8 @@ const unity = {
   hexUnits: 'unity/hex-map/18-units',
   hexAnimatingMovement: 'unity/hex-map/19-animating-movement',
   hexFogOfWar: 'unity/hex-map/20-fog-of-war',
+  hexExploration: 'unity/hex-map/21-exploration',
+  hexAdvancedVision: 'unity/hex-map/22-advanced-vision',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -748,4 +750,9 @@ export const concepts = [
   concept('unity-hex-bezier-travel', '辺の中点を二次ベジェ曲線でつなぐ', { unity: unity.hexAnimatingMovement }, [], [], ['二次ベジェ曲線']),
   concept('unity-hex-cell-visibility', 'セルを見ているユニットの数を数える', { unity: unity.hexFogOfWar }, [], [], ['視界の人数']),
   concept('unity-hex-cell-data-texture', 'セルの値を画像の一画素に書く', { unity: unity.hexFogOfWar }, [], [], ['セルデータ画像']),
+  concept('unity-hex-exploration', '一度見たセルを覚える', { unity: unity.hexExploration }, [], [], ['探索済み']),
+  concept('unity-hex-exploration-save', '探索済みの印を保存する', { unity: unity.hexExploration }, []),
+  concept('unity-hex-visibility-transition', '表示の明るさを少しずつ変える', { unity: unity.hexAdvancedVision }, [], [], ['視界の切り替わり']),
+  concept('unity-hex-advanced-vision', '高さと最短距離で視界を決める', { unity: unity.hexAdvancedVision }, [], [], ['視界に使う高さ']),
+  concept('unity-hex-explorable-border', '外周を探索できない帯にする', { unity: unity.hexAdvancedVision }, [], [], ['探索できない外周']),
 ];

@@ -1,0 +1,293 @@
+---
+title: 一度見た場所を覚える
+description: 今見えているセルと、一度見たセルを分けます。未知の地形を隠し、知っている場所だけを通る道筋と探索の保存を作ります。
+tldr:
+  - '🎯 未知・探索済み・視界内を描き分けられる!'
+  - '💡 一度付いた探索済みの印を残す'
+  - '⚠️ 編集中に見せても探索の記録は増やさない'
+sidebar:
+  order: 31
+module:
+  minutes: 165
+  level: 中級
+  objectives:
+    - 今見える場所と一度見た場所を分けて記録できる
+    - 未探索の地形と水面と飾りを隠せる
+    - 探索済みのセルだけを通る道筋を探せる
+    - 以前の地図も読みながら探索の記録を保存できる
+  prerequisites:
+    - 見える範囲を霧で表す
+references:
+  - title: 'Catlike Coding（原文） Exploration'
+    url: https://catlikecoding.com/unity/tutorials/hex-map/part-21/
+  - title: Catlike Coding Hex Map 2.0 URP
+    url: https://catlikecoding.com/unity/hex-map/2-0-0/
+  - title: Catlike Coding Hex Map 5.0 New Input System
+    url: https://catlikecoding.com/unity/hex-map/5-0-0/
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+
+import completedSource0 from '../../../../../unity/Assets/HexMap/21-exploration/Scripts/HexUnit.cs?raw';
+import completedSource1 from '../../../../../unity/Assets/HexMap/21-exploration/Scripts/HexGameUI.cs?raw';
+import completedSource2 from '../../../../../unity/Assets/HexMap/21-exploration/Scripts/HexGrid.cs?raw';
+import completedSource3 from '../../../../../unity/Assets/HexMap/21-exploration/Scripts/HexCell.cs?raw';
+import completedSource4 from '../../../../../unity/Assets/HexMap/21-exploration/Scripts/HexMapFile.cs?raw';
+import completedSource5 from '../../../../../unity/Assets/HexMap/21-exploration/Scripts/HexMapSearch.cs?raw';
+import completedSource6 from '../../../../../unity/Assets/HexMap/21-exploration/Resources/HexMapExploration/Unit.prefab?raw';
+import completedSource7 from '../../../../../unity/Assets/HexMap/21-exploration/Resources/HexMapExploration/Materials/UnitBody.mat?raw';
+import completedSource8 from '../../../../../unity/Assets/HexMap/21-exploration/Resources/HexMapExploration/Materials/UnitFoot.mat?raw';
+import completedSource9 from '../../../../../unity/Assets/HexMap/21-exploration/Editor/HexCoordinatesDrawer.cs?raw';
+import completedSource10 from '../../../../../unity/Assets/HexMap/21-exploration/Editor/TerrainTextureAssets.cs?raw';
+import completedSource11 from '../../../../../unity/Assets/HexMap/21-exploration/Editor/TextureArrayWizard.cs?raw';
+import completedSource12 from '../../../../../unity/Assets/HexMap/21-exploration/Estuary.mat?raw';
+import completedSource13 from '../../../../../unity/Assets/HexMap/21-exploration/HexCells.mat?raw';
+import completedSource14 from '../../../../../unity/Assets/HexMap/21-exploration/HexMap.prefab?raw';
+import completedSource15 from '../../../../../unity/Assets/HexMap/21-exploration/River.mat?raw';
+import completedSource16 from '../../../../../unity/Assets/HexMap/21-exploration/Road.mat?raw';
+import completedSource17 from '../../../../../unity/Assets/HexMap/21-exploration/Scripts/EdgeVertices.cs?raw';
+import completedSource18 from '../../../../../unity/Assets/HexMap/21-exploration/Scripts/HexCellPriorityQueue.cs?raw';
+import completedSource19 from '../../../../../unity/Assets/HexMap/21-exploration/Scripts/HexCellSaveData.cs?raw';
+import completedSource20 from '../../../../../unity/Assets/HexMap/21-exploration/Scripts/HexCoordinates.cs?raw';
+import completedSource21 from '../../../../../unity/Assets/HexMap/21-exploration/Scripts/HexDirection.cs?raw';
+import completedSource22 from '../../../../../unity/Assets/HexMap/21-exploration/Scripts/HexEdgeType.cs?raw';
+import completedSource23 from '../../../../../unity/Assets/HexMap/21-exploration/Scripts/HexFeatureCatalog.cs?raw';
+import completedSource24 from '../../../../../unity/Assets/HexMap/21-exploration/Scripts/HexFeatureManager.cs?raw';
+import completedSource25 from '../../../../../unity/Assets/HexMap/21-exploration/Scripts/HexGridChunk.cs?raw';
+import completedSource26 from '../../../../../unity/Assets/HexMap/21-exploration/Scripts/HexHash.cs?raw';
+import completedSource27 from '../../../../../unity/Assets/HexMap/21-exploration/Scripts/HexMapCamera.cs?raw';
+import completedSource28 from '../../../../../unity/Assets/HexMap/21-exploration/Scripts/HexMapEditor.cs?raw';
+import completedSource29 from '../../../../../unity/Assets/HexMap/21-exploration/Scripts/HexMapMenu.cs?raw';
+import completedSource30 from '../../../../../unity/Assets/HexMap/21-exploration/Scripts/HexMapScene.cs?raw';
+import completedSource31 from '../../../../../unity/Assets/HexMap/21-exploration/Scripts/HexMesh.cs?raw';
+import completedSource32 from '../../../../../unity/Assets/HexMap/21-exploration/Scripts/HexMetrics.cs?raw';
+import completedSource33 from '../../../../../unity/Assets/HexMap/21-exploration/Scripts/HexSearchHighlight.cs?raw';
+import completedSource34 from '../../../../../unity/Assets/HexMap/21-exploration/Scripts/HexSearchOverlay.cs?raw';
+import completedSource35 from '../../../../../unity/Assets/HexMap/21-exploration/Scripts/ListPool.cs?raw';
+import completedSource36 from '../../../../../unity/Assets/HexMap/21-exploration/Shaders/Estuary.shader?raw';
+import completedSource37 from '../../../../../unity/Assets/HexMap/21-exploration/Shaders/River.shader?raw';
+import completedSource38 from '../../../../../unity/Assets/HexMap/21-exploration/Shaders/Road.shader?raw';
+import completedSource39 from '../../../../../unity/Assets/HexMap/21-exploration/Shaders/VertexColors.shader?raw';
+import completedSource40 from '../../../../../unity/Assets/HexMap/21-exploration/Shaders/Water.hlsl?raw';
+import completedSource41 from '../../../../../unity/Assets/HexMap/21-exploration/Shaders/Water.shader?raw';
+import completedSource42 from '../../../../../unity/Assets/HexMap/21-exploration/Shaders/WaterShore.shader?raw';
+import completedSource43 from '../../../../../unity/Assets/HexMap/21-exploration/Water.mat?raw';
+import completedSource44 from '../../../../../unity/Assets/HexMap/21-exploration/WaterShore.mat?raw';
+import completedSource45 from '../../../../../unity/Assets/HexMap/21-exploration/Scripts/Bezier.cs?raw';
+import completedSource46 from '../../../../../unity/Assets/HexMap/21-exploration/Scripts/HexCellShaderData.cs?raw';
+import completedSource47 from '../../../../../unity/Assets/HexMap/21-exploration/Shaders/HexCellData.hlsl?raw';
+import completedSource48 from '../../../../../unity/Assets/HexMap/21-exploration/Shaders/Feature.shader?raw';
+
+[前回](/unity/hex-map/20-fog-of-war/)は、駒から見えるセルを明るくしました。今回は、駒が離れた後も「ここを見た」という記録を残します。旅先で地図に印を付けるように、歩くほど分かっている土地が広がります。
+
+![ユニットの周りは明るく、前に見た土地は暗く、まだ見ていない範囲は背景の色に溶け込んだ盤。](../../../../assets/unity/hex-map/21-exploration/overview.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Exploration」（公式一覧の第21回）をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。地形の模様と駒の見た目はこの教材用に作成しました。頂点をずらすノイズ画像は第4回の原文に由来します。[原文](https://catlikecoding.com/unity/tutorials/hex-map/part-21/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 今見える場所と、一度見た場所
+
+第20回の `VisibilityCount` は、そのセルを今見ている人数です。0になると視界から外れます。この人数だけでは、一度も見ていないセルと、さっき見たセルを区別できません。そこで、セルに `IsExplored` という「探索済みの印」を足します。
+
+最初の印は `false` です。人数が0から1になったときに `true` にします。その後に人数が0へ戻っても、印を残します。二体が同じ場所を見た場合も、人数を数える仕組みは前回と同じです。
+
+<Viz id="hex-exploration-vision" props={{ kind: 'memory' }} caption="同じセルを時間順に追います。人数は増減しますが、一度付いた探索済みの印は残ります。" />
+
+三つの状態を、駒が一体の場面で確かめます。駒を置く前は「人数0・未探索」です。三歩以内へ入ると「人数1・探索済み」、離れると「人数0・探索済み」です。前に見た場所が分かるので、次にどちらへ進むかを決められます。
+
+探索済みの印を外から自由に変えられるようにすると、移動とは無関係な処理でも消せてしまいます。完成版では、視界の更新と読み込みの処理がこの記録を扱います。描画する側は結果を読むだけです。**人数が減っても探索の印を消さない**ことを、最初に確かめましょう。
+
+<ConceptDiagram diagram={flow('駒が離れたとき、人数と記憶は違う変わり方をします。', [
+  [['初めて視界に入る', '人数が0から1になる']],
+  [['探索済みの印を付ける', 'IsExploredがtrueになる']],
+  [['駒が遠ざかる', '人数は1から0に戻る']],
+  [['探索済みの印を残す', '前に見た土地として描ける']],
+])} />
+
+## RとGで三つの状態を描く
+
+前回作ったセルデータ画像は、一画素が一セルの記録です。Rは今見える印、Aは地形番号でした。空けていたGへ、探索済みなら255、未探索なら0を書きます。例えば、草地の地形番号が1なら、前に見た草地の値は `(R,G,B,A)=(0,255,0,1)` です。
+
+```csharp
+data[cell.Index].r = cell.IsVisible ? (byte)255 : (byte)0;
+data[cell.Index].g = cell.IsExplored ? (byte)255 : (byte)0;
+```
+
+シェーダーで読むと、RとGの255は1になります。Rが1なら通常の明るさ、0なら4分の1の明るさにします。Gが0なら、地形の色をカメラの背景色へ置き換えます。Gが1のセルは、Rの明るさで地形を描きます。
+
+<Viz id="hex-exploration-vision" props={{ kind: 'channels' }} caption="RとGの組を三つの見た目へ対応させます。画像のRとGは、それぞれ今の視界と探索の記録です。" />
+
+地形の境目は、第14回の配分をそのまま使います。三セルのGを、頂点が持つRGBの配分で混ぜます。配分が `(0.5,0.25,0.25)` で、最初のセルだけ探索済みなら、混ぜたGは0.5です。背景と地形の間がなだらかにつながり、セルの形を急に切り抜いた境目を作らずに済みます。
+
+ただし、未探索の地形を黒くするだけでは、高さが光で分かってしまいます。完成版のURP用HLSLは、地形や建物の最終的な色を背景色へ近づけます。未探索の割合が1なら、陰影を含む色の代わりに背景色を返します。カメラも同じ単色の背景を使い、未知の土地が続くように見せます。
+
+水面、川、岸、河口、道は透明さを使って重なる面です。これらは探索の割合を透明さにも掛けます。未探索なら0になり、下の背景色だけが見えます。地形と水面で同じGを読むので、未知の湖だけが浮かび上がることも防げます。
+
+建物、植物、壁は前回と同じく、位置から所属セルの値を読みます。地形と同じ背景へ近づけることで、未知の場所の建物も隠れます。盤の三角形や当たり判定は残るので、編集へ戻ったら再び操作できます。
+
+## 編集する間は全体を見せる
+
+探索していない場所を隠すと、地形を作る作業も難しくなります。**Edit** をオンにした間は、画像を読んだ直後のRとGを両方1として扱います。地図の記録は書き換えず、描くときの値だけを変えます。
+
+完成版は、盤が持つ各材質の `_HexMapEditMode` へ編集の印を渡します。`HexCellData.hlsl` の共通処理でRとGをそろえるため、地形だけでなく水面や飾りも同時に表示できます。新しく地図を作った直後も編集をオンにすれば、未知の土地を確認できます。
+
+![Editをオンにして全体を表示した盤。探索の有無によらず地形と水面が見え、下端に編集の操作パネルがあります。](../../../../assets/unity/hex-map/21-exploration/comparison.png)
+
+ここで **Edit** をオフにします。編集前の探索の範囲に戻れば成功です。編集のために見せた土地へ探索済みの印を付けると、戻した後も地図全体が分かってしまいます。「画面に見せる」と「ユニットが発見する」を、別の処理として扱います。
+
+<ConceptDiagram diagram={flow('編集は描画する値だけを変えます。', [
+  [['Editをオンにする', '材質へ編集の印を渡す']],
+  [['セルデータ画像を読む', '元の探索の記録は保つ']],
+  [['描画用のRとGを1にする', 'すべての面を表示できる']],
+  [['Editをオフにする', '再び元のRとGで描く']],
+])} />
+
+## 知っているセルだけで道筋を探す
+
+見えない場所をマウスで指すと、以前の道探しはそこまでの道筋も求められました。地図の配列には地形が入っているためです。今回は、**探索済みであること**を行き先の条件へ加えます。現在の視界から外れた土地も、一度見ていれば行き先にできます。
+
+原文に合わせ、`HexUnit.IsValidDestination` が行き先の条件を、`GetMoveCost` が一歩の費用を扱います。水中や別の駒がいるセルを避ける条件も引き継ぎます。道探しは隣のセルごとにこの条件を使います。目的地だけを確かめると、途中の未知の土地を通れてしまうためです。
+
+<Viz id="hex-exploration-vision" props={{ kind: 'route' }} caption="一歩で進める隣でも、未探索なら候補から外します。探索済みのセルをつないだ道筋だけが残ります。" />
+
+例えば、目的地は探索済みでも、直行する途中に未探索のセルがあれば、その経路を使えません。既知の土地を回ってつながる道があれば、そちらを選びます。すべての道が未知の土地で切れていれば到着できません。駒を未知の境目まで近づけ、新しく見えた範囲から次の行き先を選びます。
+
+![探索済みの陸地に道筋を表示した盤。道筋のセルに到着ターンの数字が付き、未知の範囲を通らずに進めます。](../../../../assets/unity/hex-map/21-exploration/detail.png)
+
+探索が進むと短い道が見つかる場合もあります。移動を始めた駒は、第19回で渡した道筋を最後まで使います。途中で新しい道探しを自動で繰り返すと、見た目の進む向きが突然変わるからです。次の命令で、その時点の既知の地形から道筋を求めます。
+
+## 探索の記録を保存する
+
+今見える人数は、読み込んだユニットの位置から数え直せます。一方、前に見た土地は、現在の駒の位置からは分かりません。そこで、保存する一セルの末尾へ探索済みの印を一バイト足します。第12回からの十一バイトに続け、0なら未探索、1なら探索済みとします。
+
+保存形式の番号は3へ進めます。形式3の一セルは十二バイト、形式0〜2は従来どおり十一バイトです。読むときは先頭の番号を見て、一セルあたりの長さを切り替えます。古い地図に探索の一バイトがあると思って読むと、次のセルの地形番号を探索の印と取り違えてしまいます。
+
+<Viz id="hex-exploration-vision" props={{ kind: 'save' }} caption="保存形式3は、従来の十一バイトの後ろへ探索の一バイトを追加します。旧形式を読む位置は動かしません。" />
+
+古い地図を読むときは、探索済みの印をいったんすべて `false` にします。形式2にユニットが入っていれば、その視界に入ったセルが探索済みになります。形式0と1には駒の記録もありません。編集をオンにして土地を確認し、駒を置いて探索を始められます。
+
+保存するのはセルの記録で、編集用の見せ方は入りません。編集で全体を見せたまま保存しても、プレイへ戻したときの既知の土地は同じです。保存前後で「前に見た暗い土地」が残るかも確認します。今見える範囲だけを比べると、探索の保存を忘れていても気づけません。
+
+<ConceptDiagram diagram={flow('読む長さを先頭の形式番号から決めます。', [
+  [['地図の先頭を読む', '形式番号が0から3か確かめる']],
+  [['セルごとの長さを決める', '形式3は12、それ以前は11バイト']],
+  [['全体の値を先に確かめる', '探索の印は0か1だけを認める']],
+  [['セルとユニットを戻す', '現在の視界を数え直す']],
+])} />
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1の **Universal 3D** で新規プロジェクトを作ります。[第18回の準備](/unity/hex-map/18-units/#unity-で動かす)と同じURP 17.6、Input System 1.20、uGUI、TextMeshProを用意します。**Active Input Handling** は **Input System Package (New)** です。
+2. `unity/Assets/HexMap/21-exploration/` を `.meta`、`Resources`、材質、プレハブごと `Assets` へコピーします。この回の `HexMap.prefab` を空のシーンへ置き、Transformを初期値へ戻します。**Hex Map Scene → Chunk Count X / Z** を両方2にします。
+3. 再生して **Edit** をオンにし、陸地を指してUで駒を置きます。**Edit** をオフにすると、三歩以内が明るく、その外が背景色になります。駒をクリックし、見える範囲の端へ右クリックで動かします。
+4. 移動後の盤で、前に見た土地が暗く残り、新しい土地が見えることを確かめます。既知の暗い土地へは道筋が付き、未知の場所へは進めないことも比べます。選択中の駒は水色の印と下端の文字で確認します。
+5. 名前を付けて地図を保存し、読み直します。前に見た暗い土地も復元されれば成功です。保存先は `Application.persistentDataPath` の下です。確認用の地図は地図管理の一覧から削除します。
+
+キーボードは矢印でセルを選び、Spaceで駒を選択、Enterで移動します。ゲームパッドは方向パッドか左スティックでセルを選び、Aで駒を選択、Bで移動します。編集時はBで配置、左トリガー+Bで取り除きます。Tab、または右スティック押し込み+Xで編集とプレイを切り替えます。下端のパネルへマウスを動かした間は盤の操作が止まり、道筋を保ったまま **Save** などのボタンを押せます。
+
+![保存した地図を読み戻したプレイ画面。前に見た暗い土地が残り、ユニットの選択の印と道筋、下端の読み込み結果が見えます。](../../../../assets/unity/hex-map/21-exploration/gameplay.png)
+
+:::note[Unity 6 での変更]
+教える順番と探索の記録・既知の土地だけを通る道筋は、元の第21回を土台にします。描画は公式更新版2.0のURP移行、入力はUnity 6向けの5.0を参照します。第20回のURP用HLSLとInput System 1.20、uGUI、TextMeshProを引き継ぎます。公式2.0のShader Graphが扱う探索の値を、この教材では読めるHLSLにまとめています。[2.0 URP](https://catlikecoding.com/unity/hex-map/2-0-0/)・[5.0 入力](https://catlikecoding.com/unity/hex-map/5-0-0/)
+
+原文の全体共通の編集キーワードは、盤ごとの材質が持つ `_HexMapEditMode` へ替えます。複数の盤が互いの表示を変えないためです。未探索の不透明な面は陰影を計算した後で背景色へ合わせ、透明な面は探索の割合を透明さへ掛けます。セル番号から行を求める式は第20回と同じ「0.5を足してから掛ける」形です。保存形式3では探索の一バイトを追加し、0〜2も読み分けます。名前空間は `CSharpLearn.HexMap.Exploration` です。
+:::
+
+## 完成版のファイル
+
+`HexCell` が探索済みの記録、`HexCellShaderData` がRとG、各シェーダーが未知の土地の見せ方を扱います。`HexUnit` と `HexMapSearch` が行き先を制限し、`HexMapFile` が保存形式を読み分けます。以下はこの回の完成版ファイルそのものです。
+
+<details>
+<summary>完成版のソースを開く</summary>
+
+<details><summary>Scripts/HexUnit.cs</summary><Code code={completedSource0} lang="csharp" title="Scripts/HexUnit.cs" /></details>
+<details><summary>Scripts/HexGameUI.cs</summary><Code code={completedSource1} lang="csharp" title="Scripts/HexGameUI.cs" /></details>
+<details><summary>Scripts/HexGrid.cs</summary><Code code={completedSource2} lang="csharp" title="Scripts/HexGrid.cs" /></details>
+<details><summary>Scripts/HexCell.cs</summary><Code code={completedSource3} lang="csharp" title="Scripts/HexCell.cs" /></details>
+<details><summary>Scripts/HexMapFile.cs</summary><Code code={completedSource4} lang="csharp" title="Scripts/HexMapFile.cs" /></details>
+<details><summary>Scripts/HexMapSearch.cs</summary><Code code={completedSource5} lang="csharp" title="Scripts/HexMapSearch.cs" /></details>
+<details><summary>Resources/HexMapExploration/Unit.prefab</summary><Code code={completedSource6} lang="yaml" title="Resources/HexMapExploration/Unit.prefab" /></details>
+<details><summary>Resources/HexMapExploration/Materials/UnitBody.mat</summary><Code code={completedSource7} lang="yaml" title="Resources/HexMapExploration/Materials/UnitBody.mat" /></details>
+<details><summary>Resources/HexMapExploration/Materials/UnitFoot.mat</summary><Code code={completedSource8} lang="yaml" title="Resources/HexMapExploration/Materials/UnitFoot.mat" /></details>
+<details><summary>Editor/HexCoordinatesDrawer.cs</summary><Code code={completedSource9} lang="csharp" title="Editor/HexCoordinatesDrawer.cs" /></details>
+<details><summary>Editor/TerrainTextureAssets.cs</summary><Code code={completedSource10} lang="csharp" title="Editor/TerrainTextureAssets.cs" /></details>
+<details><summary>Editor/TextureArrayWizard.cs</summary><Code code={completedSource11} lang="csharp" title="Editor/TextureArrayWizard.cs" /></details>
+<details><summary>Estuary.mat</summary><Code code={completedSource12} lang="yaml" title="Estuary.mat" /></details>
+<details><summary>HexCells.mat</summary><Code code={completedSource13} lang="yaml" title="HexCells.mat" /></details>
+<details><summary>HexMap.prefab</summary><Code code={completedSource14} lang="yaml" title="HexMap.prefab" /></details>
+<details><summary>River.mat</summary><Code code={completedSource15} lang="yaml" title="River.mat" /></details>
+<details><summary>Road.mat</summary><Code code={completedSource16} lang="yaml" title="Road.mat" /></details>
+<details><summary>Scripts/EdgeVertices.cs</summary><Code code={completedSource17} lang="csharp" title="Scripts/EdgeVertices.cs" /></details>
+<details><summary>Scripts/HexCellPriorityQueue.cs</summary><Code code={completedSource18} lang="csharp" title="Scripts/HexCellPriorityQueue.cs" /></details>
+<details><summary>Scripts/HexCellSaveData.cs</summary><Code code={completedSource19} lang="csharp" title="Scripts/HexCellSaveData.cs" /></details>
+<details><summary>Scripts/HexCoordinates.cs</summary><Code code={completedSource20} lang="csharp" title="Scripts/HexCoordinates.cs" /></details>
+<details><summary>Scripts/HexDirection.cs</summary><Code code={completedSource21} lang="csharp" title="Scripts/HexDirection.cs" /></details>
+<details><summary>Scripts/HexEdgeType.cs</summary><Code code={completedSource22} lang="csharp" title="Scripts/HexEdgeType.cs" /></details>
+<details><summary>Scripts/HexFeatureCatalog.cs</summary><Code code={completedSource23} lang="csharp" title="Scripts/HexFeatureCatalog.cs" /></details>
+<details><summary>Scripts/HexFeatureManager.cs</summary><Code code={completedSource24} lang="csharp" title="Scripts/HexFeatureManager.cs" /></details>
+<details><summary>Scripts/HexGridChunk.cs</summary><Code code={completedSource25} lang="csharp" title="Scripts/HexGridChunk.cs" /></details>
+<details><summary>Scripts/HexHash.cs</summary><Code code={completedSource26} lang="csharp" title="Scripts/HexHash.cs" /></details>
+<details><summary>Scripts/HexMapCamera.cs</summary><Code code={completedSource27} lang="csharp" title="Scripts/HexMapCamera.cs" /></details>
+<details><summary>Scripts/HexMapEditor.cs</summary><Code code={completedSource28} lang="csharp" title="Scripts/HexMapEditor.cs" /></details>
+<details><summary>Scripts/HexMapMenu.cs</summary><Code code={completedSource29} lang="csharp" title="Scripts/HexMapMenu.cs" /></details>
+<details><summary>Scripts/HexMapScene.cs</summary><Code code={completedSource30} lang="csharp" title="Scripts/HexMapScene.cs" /></details>
+<details><summary>Scripts/HexMesh.cs</summary><Code code={completedSource31} lang="csharp" title="Scripts/HexMesh.cs" /></details>
+<details><summary>Scripts/HexMetrics.cs</summary><Code code={completedSource32} lang="csharp" title="Scripts/HexMetrics.cs" /></details>
+<details><summary>Scripts/HexSearchHighlight.cs</summary><Code code={completedSource33} lang="csharp" title="Scripts/HexSearchHighlight.cs" /></details>
+<details><summary>Scripts/HexSearchOverlay.cs</summary><Code code={completedSource34} lang="csharp" title="Scripts/HexSearchOverlay.cs" /></details>
+<details><summary>Scripts/ListPool.cs</summary><Code code={completedSource35} lang="csharp" title="Scripts/ListPool.cs" /></details>
+<details><summary>Shaders/Estuary.shader</summary><Code code={completedSource36} lang="hlsl" title="Shaders/Estuary.shader" /></details>
+<details><summary>Shaders/River.shader</summary><Code code={completedSource37} lang="hlsl" title="Shaders/River.shader" /></details>
+<details><summary>Shaders/Road.shader</summary><Code code={completedSource38} lang="hlsl" title="Shaders/Road.shader" /></details>
+<details><summary>Shaders/VertexColors.shader</summary><Code code={completedSource39} lang="hlsl" title="Shaders/VertexColors.shader" /></details>
+<details><summary>Shaders/Water.hlsl</summary><Code code={completedSource40} lang="hlsl" title="Shaders/Water.hlsl" /></details>
+<details><summary>Shaders/Water.shader</summary><Code code={completedSource41} lang="hlsl" title="Shaders/Water.shader" /></details>
+<details><summary>Shaders/WaterShore.shader</summary><Code code={completedSource42} lang="hlsl" title="Shaders/WaterShore.shader" /></details>
+<details><summary>Water.mat</summary><Code code={completedSource43} lang="yaml" title="Water.mat" /></details>
+<details><summary>WaterShore.mat</summary><Code code={completedSource44} lang="yaml" title="WaterShore.mat" /></details>
+<details><summary>Scripts/Bezier.cs</summary><Code code={completedSource45} lang="csharp" title="Scripts/Bezier.cs" /></details>
+<details><summary>Scripts/HexCellShaderData.cs</summary><Code code={completedSource46} lang="csharp" title="Scripts/HexCellShaderData.cs" /></details>
+<details><summary>Shaders/HexCellData.hlsl</summary><Code code={completedSource47} lang="hlsl" title="Shaders/HexCellData.hlsl" /></details>
+<details><summary>Shaders/Feature.shader</summary><Code code={completedSource48} lang="hlsl" title="Shaders/Feature.shader" /></details>
+
+</details>
+
+## 課題
+
+1. 未探索のセルを二体が見た後、一体ずつ離れます。各段階の人数、探索済みの印、画像のRとGを書き出します。
+2. 探索済みの目的地への直行路に、未探索のセルが一つあります。迂回路も未探索なら、なぜ道筋が出ないか説明します。
+3. **Edit** をオンにして保存し、読み込んでからオフにします。編集前の探索の範囲が残るか、前に見た暗い土地も含めて確認します。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 最初は0・false・R=0/G=0です。一体目で1・true・255/255、二体目で2・true・255/255、離れると1・true・255/255、最後は0・true・0/255です。
+2. 道探しは途中の各セルにも探索済みの条件を使います。目的地を知っていても、その間をつなぐ既知の土地が必要です。
+3. 編集の印は描画の値だけを替えます。保存する探索の記録が同じなら、元の範囲へ戻ります。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-hex-map-21-quiz" questions={[
+  { q: '最後のユニットが離れた探索済みセルの記録は？', choices: ['人数0、探索済みはtrue', '人数0、探索済みはfalse', '人数1、探索済みはtrue'], answer: 0, explain: '人数は0に戻り、一度見た記録は残ります。探索済みを消すと未探索へ戻り、人数1では今も見ていることになります。' },
+  { q: '前に見たが今は見えないセルのRとGは？', choices: ['R=255、G=0', 'R=0、G=0', 'R=0、G=255'], answer: 2, explain: 'Rは現在の視界、Gは一度見た記録です。両方0は未探索、Rだけ255では現在見えるのに未探索という食い違いになります。' },
+  { q: '編集で全体を見せるとき、探索の記録はどうしますか？', choices: ['すべてtrueにする', '記録を保ち、描画用の値を替える', '毎回保存し直す'], answer: 1, explain: '描画用のRとGを1として使います。記録を全部trueにすると編集後も未知の土地が分かり、保存し直す必要もありません。' },
+  { q: '形式2の一セルを読む長さは？', choices: ['12バイト', '11バイト', '探索済みなら12バイト'], answer: 1, explain: '形式0〜2は11バイトです。形式3から12バイトになり、探索済みの値が0でも1でも長さは同じです。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 視界の人数と、一度見た土地の記録を別に持ちます。
+- Rは今見える割合、Gは探索済みの割合として描画へ渡します。
+- 編集は描画用の値を替え、元の探索の記録を保ちます。
+- 道筋の途中にも探索済みの条件を使い、未知の土地を避けます。
+- 保存形式3へ探索の一バイトを足し、以前の形式も読み分けます。
+</Summary>
+
+[次回](/unity/hex-map/22-advanced-vision/)は、視界の明暗を徐々に変え、高い場所から遠くまで見えるようにします。

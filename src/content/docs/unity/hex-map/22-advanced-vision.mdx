@@ -1,0 +1,297 @@
+---
+title: 高さに合わせて視界を広げる
+description: 視界の明暗を徐々に変え、高い場所から遠くを見られるようにします。山の裏への遠回りを防ぎ、地図の端を未知の範囲へ隠します。
+tldr:
+  - '🎯 高い土地から遠くを見られる!'
+  - '💡 歩数に見る先の高さを足して比べる'
+  - '⚠️ 見える判定と画面の明るさを分ける'
+sidebar:
+  order: 32
+module:
+  minutes: 175
+  level: 中級
+  objectives:
+    - 見える判定を保ちながら表示の明暗を徐々に変えられる
+    - 見る側と見られる側の高さから視界を求められる
+    - 最短の歩数で届く場合だけ視界を広げられる
+    - 外周を探索できないセルにして地図の端を隠せる
+  prerequisites:
+    - 一度見た場所を覚える
+references:
+  - title: 'Catlike Coding（原文） Advanced Vision'
+    url: https://catlikecoding.com/unity/tutorials/hex-map/part-22/
+  - title: Catlike Coding Hex Map 2.0 URP
+    url: https://catlikecoding.com/unity/hex-map/2-0-0/
+  - title: Catlike Coding Hex Map 5.0 New Input System
+    url: https://catlikecoding.com/unity/hex-map/5-0-0/
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+
+import completedSource0 from '../../../../../unity/Assets/HexMap/22-advanced-vision/Scripts/HexUnit.cs?raw';
+import completedSource1 from '../../../../../unity/Assets/HexMap/22-advanced-vision/Scripts/HexGameUI.cs?raw';
+import completedSource2 from '../../../../../unity/Assets/HexMap/22-advanced-vision/Scripts/HexGrid.cs?raw';
+import completedSource3 from '../../../../../unity/Assets/HexMap/22-advanced-vision/Scripts/HexCell.cs?raw';
+import completedSource4 from '../../../../../unity/Assets/HexMap/22-advanced-vision/Scripts/HexMapFile.cs?raw';
+import completedSource5 from '../../../../../unity/Assets/HexMap/22-advanced-vision/Scripts/HexMapSearch.cs?raw';
+import completedSource6 from '../../../../../unity/Assets/HexMap/22-advanced-vision/Resources/HexMapAdvancedVision/Unit.prefab?raw';
+import completedSource7 from '../../../../../unity/Assets/HexMap/22-advanced-vision/Resources/HexMapAdvancedVision/Materials/UnitBody.mat?raw';
+import completedSource8 from '../../../../../unity/Assets/HexMap/22-advanced-vision/Resources/HexMapAdvancedVision/Materials/UnitFoot.mat?raw';
+import completedSource9 from '../../../../../unity/Assets/HexMap/22-advanced-vision/Editor/HexCoordinatesDrawer.cs?raw';
+import completedSource10 from '../../../../../unity/Assets/HexMap/22-advanced-vision/Editor/TerrainTextureAssets.cs?raw';
+import completedSource11 from '../../../../../unity/Assets/HexMap/22-advanced-vision/Editor/TextureArrayWizard.cs?raw';
+import completedSource12 from '../../../../../unity/Assets/HexMap/22-advanced-vision/Estuary.mat?raw';
+import completedSource13 from '../../../../../unity/Assets/HexMap/22-advanced-vision/HexCells.mat?raw';
+import completedSource14 from '../../../../../unity/Assets/HexMap/22-advanced-vision/HexMap.prefab?raw';
+import completedSource15 from '../../../../../unity/Assets/HexMap/22-advanced-vision/River.mat?raw';
+import completedSource16 from '../../../../../unity/Assets/HexMap/22-advanced-vision/Road.mat?raw';
+import completedSource17 from '../../../../../unity/Assets/HexMap/22-advanced-vision/Scripts/EdgeVertices.cs?raw';
+import completedSource18 from '../../../../../unity/Assets/HexMap/22-advanced-vision/Scripts/HexCellPriorityQueue.cs?raw';
+import completedSource19 from '../../../../../unity/Assets/HexMap/22-advanced-vision/Scripts/HexCellSaveData.cs?raw';
+import completedSource20 from '../../../../../unity/Assets/HexMap/22-advanced-vision/Scripts/HexCoordinates.cs?raw';
+import completedSource21 from '../../../../../unity/Assets/HexMap/22-advanced-vision/Scripts/HexDirection.cs?raw';
+import completedSource22 from '../../../../../unity/Assets/HexMap/22-advanced-vision/Scripts/HexEdgeType.cs?raw';
+import completedSource23 from '../../../../../unity/Assets/HexMap/22-advanced-vision/Scripts/HexFeatureCatalog.cs?raw';
+import completedSource24 from '../../../../../unity/Assets/HexMap/22-advanced-vision/Scripts/HexFeatureManager.cs?raw';
+import completedSource25 from '../../../../../unity/Assets/HexMap/22-advanced-vision/Scripts/HexGridChunk.cs?raw';
+import completedSource26 from '../../../../../unity/Assets/HexMap/22-advanced-vision/Scripts/HexHash.cs?raw';
+import completedSource27 from '../../../../../unity/Assets/HexMap/22-advanced-vision/Scripts/HexMapCamera.cs?raw';
+import completedSource28 from '../../../../../unity/Assets/HexMap/22-advanced-vision/Scripts/HexMapEditor.cs?raw';
+import completedSource29 from '../../../../../unity/Assets/HexMap/22-advanced-vision/Scripts/HexMapMenu.cs?raw';
+import completedSource30 from '../../../../../unity/Assets/HexMap/22-advanced-vision/Scripts/HexMapScene.cs?raw';
+import completedSource31 from '../../../../../unity/Assets/HexMap/22-advanced-vision/Scripts/HexMesh.cs?raw';
+import completedSource32 from '../../../../../unity/Assets/HexMap/22-advanced-vision/Scripts/HexMetrics.cs?raw';
+import completedSource33 from '../../../../../unity/Assets/HexMap/22-advanced-vision/Scripts/HexSearchHighlight.cs?raw';
+import completedSource34 from '../../../../../unity/Assets/HexMap/22-advanced-vision/Scripts/HexSearchOverlay.cs?raw';
+import completedSource35 from '../../../../../unity/Assets/HexMap/22-advanced-vision/Scripts/ListPool.cs?raw';
+import completedSource36 from '../../../../../unity/Assets/HexMap/22-advanced-vision/Shaders/Estuary.shader?raw';
+import completedSource37 from '../../../../../unity/Assets/HexMap/22-advanced-vision/Shaders/River.shader?raw';
+import completedSource38 from '../../../../../unity/Assets/HexMap/22-advanced-vision/Shaders/Road.shader?raw';
+import completedSource39 from '../../../../../unity/Assets/HexMap/22-advanced-vision/Shaders/VertexColors.shader?raw';
+import completedSource40 from '../../../../../unity/Assets/HexMap/22-advanced-vision/Shaders/Water.hlsl?raw';
+import completedSource41 from '../../../../../unity/Assets/HexMap/22-advanced-vision/Shaders/Water.shader?raw';
+import completedSource42 from '../../../../../unity/Assets/HexMap/22-advanced-vision/Shaders/WaterShore.shader?raw';
+import completedSource43 from '../../../../../unity/Assets/HexMap/22-advanced-vision/Water.mat?raw';
+import completedSource44 from '../../../../../unity/Assets/HexMap/22-advanced-vision/WaterShore.mat?raw';
+import completedSource45 from '../../../../../unity/Assets/HexMap/22-advanced-vision/Scripts/Bezier.cs?raw';
+import completedSource46 from '../../../../../unity/Assets/HexMap/22-advanced-vision/Scripts/HexCellShaderData.cs?raw';
+import completedSource47 from '../../../../../unity/Assets/HexMap/22-advanced-vision/Shaders/HexCellData.hlsl?raw';
+import completedSource48 from '../../../../../unity/Assets/HexMap/22-advanced-vision/Shaders/Feature.shader?raw';
+
+[前回](/unity/hex-map/21-exploration/)は、一度見た土地を覚えるようにしました。今回は、高い丘に立つと遠くまで見えるようにします。駒が進むたびに切り替わっていた明暗も、少しずつ変えて動きへなじませます。
+
+![高い土地に立つユニットから、低い土地へ広く視界が届いた盤。探索済みの範囲の外側は背景色になります。](../../../../assets/unity/hex-map/22-advanced-vision/overview.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Advanced Vision」（公式一覧の第22回）をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。地形の模様と駒の見た目はこの教材用に作成しました。頂点をずらすノイズ画像は第4回の原文に由来します。[原文](https://catlikecoding.com/unity/tutorials/hex-map/part-22/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 見える印と、表示の明るさを分ける
+
+駒の視界へ入ったセルは、その瞬間から見える判定になります。前回は画像のRとGも、すぐ0か255へ替えていました。今回は、**判定はすぐ変え、画像の値は目標へ少しずつ近づける**形にします。照明のつまみを徐々に回すように、明暗の変化へ時間をかけます。
+
+Rの目標は、見えるなら255、見えないなら0です。Gは、一度探索した後は255を目指します。移動先を決める処理は `IsExplored` を読むので、Gが増えている途中でも発見したセルを選べます。表示の途中の数から移動の許可を決める必要はありません。
+
+<Viz id="hex-exploration-vision" props={{ kind: 'transition' }} caption="見える判定が切り替わった後、RとGが目標へ近づきます。一秒あたり255を目安に増減し、0と255で止めます。" />
+
+変える量は `Time.deltaTime` に255を掛け、整数へ直して求めます。0.5秒なら127です。あまりに短い時間で0になったときは、1として進めます。画面更新が遅れて一度の量が255を越えた場合も、値を0から255へ収めてから `byte` に直します。
+
+例えばRが240で、今回の量が30なら、合計は270です。これをそのまま `byte` に直すと255を越えた分が別の小さな値になります。先に255で止めれば、明るくなったセルが急に暗く戻ることを防げます。減らす場合も、0より下へ行かないようにします。
+
+<ConceptDiagram diagram={flow('表示の値だけを、毎回少しずつ更新します。', [
+  [['セルの判定を読む', 'Rの目標は見えるなら255、他は0']],
+  [['今回の変化量を求める', '経過秒×255、最低でも1']],
+  [['現在値を目標へ近づける', '0から255の間へ収める']],
+  [['画像を描画へ送る', '未完了なら次の画面でも続ける']],
+])} />
+
+変化中のセルはリストへ集めます。同じセルが明るくなり終わる前に視界から外れる場合もあります。そのたびにリストへ足すと、一枚の画面で二回更新され、変化が速くなります。空いていた画像のBへ255を入れ、「このセルはもうリストにいる」という印にします。
+
+終わったセルはBを0へ戻し、リストから外します。順序に意味はないので、最後のセルを空いた位置へ移してから末尾を取り除きます。これで、後ろの全セルを一つずつ詰め直す作業を避けられます。Aの地形番号は、R・G・Bを変える間も保ちます。
+
+![視界の切り替えから0.5秒で止めた盤。前に見えた左側はRが128まで下がり、新しく見える右側は明るくなる途中です。ユニットと通常の操作パネルも見えます。](../../../../assets/unity/hex-map/22-advanced-vision/comparison.png)
+
+地図を読み込むときは、保存時にすでに見えていた状態を戻します。`ImmediateMode` を一時的にオンにし、RとGを直接目標へ合わせます。読み終えたら、元のモードへ戻します。新しい地図の初期化では、前の地図の変化中リストも空にします。
+
+## 高さで届く距離を変える
+
+これまでは、どの土地でも三歩先まで見えていました。ここへ高さを加えます。セルの「視界に使う高さ」を `ViewElevation` と呼びます。陸地なら地面の標高、水中なら水面の高さです。地面が1、水位が3なら、視界の高さは3になります。
+
+```csharp
+public int ViewElevation => Mathf.Max(elevation, waterLevel);
+```
+
+見通せる上限は、駒の基本の三歩へ、出発セルの高さを足した数です。候補のセルについて、そこまでの歩数へ、そのセルの高さを足して比べます。つまり `歩数 + 相手の高さ <= 3 + 自分の高さ` なら候補にできます。
+
+<Viz id="hex-exploration-vision" props={{ kind: 'elevation' }} caption="基本の範囲3へ見る側の高さを足し、歩数と見る先の高さの合計を比べます。双方が同じ高さなら、範囲は三歩のままです。" />
+
+例えば、見る側が高さ2、見る先が高さ0なら、上限は5です。途中を通れるときは、五歩先の低地まで届きます。見る先も高さ2なら、三歩先で `3+2=5` です。全体を同じだけ持ち上げても、見える歩数は変わりません。
+
+反対に、見る側が高さ0で、隣が高さ3なら `1+3=4` です。上限3を越えるので、そのセルから先へ探索を広げません。山の上面のセルは見えなくても、隣の見えるセルにつながる斜面は見えることがあります。ここで判定している単位は、地形の点一つずつではなくセルです。
+
+![低い土地のユニットと、その先にある高い尾根。尾根の向こう側へ視界が広がらない様子を確認できます。](../../../../assets/unity/hex-map/22-advanced-vision/detail.png)
+
+このルールは、ゲーム上の見通しを予測しやすくするための近似です。カメラから線を飛ばして、各三角形に当たるかを一つずつ調べる方式とは計算結果が異なります。原文と同じく、今回の森、建物、壁の大きさは視界の高さへ加えません。
+
+## 遠回りして見通さない
+
+山のセルを候補から外すだけでは、視界の探索が山の脇から回り込む場合があります。道探しなら、その遠回りは役立ちます。視界では、曲がった通路をたどって山の裏を知ることになります。そこで、原点から最短の歩数で届く候補だけに絞ります。
+
+第15回の `HexCoordinates.DistanceTo` は、障害物がない六角形の盤で必要な最小の歩数を返します。探索がたどった歩数がそれを越えた候補は、遠回りなので捨てます。高さの条件と、この歩数の条件を両方満たしたセルだけを広げます。
+
+<Viz id="hex-exploration-vision" props={{ kind: 'shortest' }} caption="障害物のない最短の歩数と、探索が実際にたどった歩数を比べます。山を回って余分に歩く候補を捨てます。" />
+
+原点を立方体座標 `(0,0,0)`、二セル東の目的を `(2,-2,0)` とします。座標の差の絶対値は2、2、0なので、最短は `(2+2+0)/2=2` 歩です。高い中間セルを避けて三歩で届いた候補は、3が2を越えるので採りません。図のように歩数を一段ずつ増やすと、捨てる場所を確かめられます。
+
+<ConceptDiagram diagram={flow('候補を広げる前に、二つの条件を順に確かめます。', [
+  [['隣のセルを取り出す', '現在の歩数へ1を足す']],
+  [['相手の高さを足す', '範囲と自分の高さの合計以内か']],
+  [['座標から最短の歩数を求める', '今回の歩数がそれを越えないか']],
+  [['両方に通った候補を追加する', 'さらにその隣を調べられる']],
+])} />
+
+最短の経路が複数あるときは、そのどれかが条件を満たせば視界が届きます。遠くでは経路の組み合わせが増えるため、山際で少し回り込んで見える場合も残ります。原文の三歩程度の視界を使い、どのセルが見えるかをこの規則で説明できるようにします。
+
+## 地形を変えたら視界を数え直す
+
+編集で山を下げると、その裏が見えるようになる場合があります。逆に水位を上げると、視界に使う高さが変わります。高さが変わったセルだけの人数を直しても、その先のセルへの影響を拾えません。そこで、視界全体を数え直す予定を立てます。
+
+`Elevation` または `WaterLevel` を変更する前後で `ViewElevation` を比べます。変わっていたら再計算の印を付けます。一度の編集で十セルを塗っても、次の `LateUpdate` で一回だけ処理します。同じ画面の途中で何度も全体を数え直すことを避けられます。
+
+再計算では、全セルの見ている人数を0へ戻し、各ユニットの視界を順に足します。探索済みの印は消しません。山を高くして見えなくなった土地も、「以前見た場所」として残るためです。移動中は、予約済みの目的地と現在の視界の中心を分けていた第20回の仕組みも保ちます。
+
+<ConceptDiagram diagram={flow('高さの編集をまとめてから、視界の人数を作り直します。', [
+  [['標高か水位を変更する', '視界の高さが変わったか比べる']],
+  [['数え直しの予定を付ける', '複数セルの編集をまとめる']],
+  [['全セルの人数を0へ戻す', '探索済みの記録は残す']],
+  [['各駒の現在の視界を足す', '重なるセルは二人以上になる']],
+])} />
+
+## 外周を探索できない帯にする
+
+地図の端では、地形が急に途切れます。外側の一列と一行ずつを、いつも未知のままにすると、その途切れ目を背景へ隠せます。セルの `Explorable` は「ここを探索の対象にできるか」という印です。地図を作るとき、四辺のセルを `false` にします。
+
+20列×15行なら、探索できる列は1〜18、行は1〜13です。内側は `18×13=234` セル、外周は `300-234=66` セルです。外周にも三角形や隣セルのつながりは作ります。表示する記録の `IsVisible` と `IsExplored` で、この印も確かめます。
+
+<Viz id="hex-exploration-vision" props={{ kind: 'border' }} caption="20×15の盤の外周66セルを探索の対象から外します。プレイで分かる土地は、内側の18×13セルです。" />
+
+視界の探索でも、`Explorable` が `false` の隣へ進みません。探索できない帯を通って、その先へ視界を渡すことを防げます。道探しは探索済みの条件を使うため、プレイ中の行き先にも選べません。編集をオンにした間は、この帯も全体と一緒に確認できます。
+
+探索できる範囲は、読み込む地図の列数と行数から毎回決めます。外周の印自体を保存する欄は増やしません。読み込んだ古い地図に端の駒があっても、その配置を保ちながら、外周の地形を見せることを避けられます。
+
+![盤の端へ近づいても外周が背景色へ溶け込む通常の画面。内側の探索済みの地形と下端の操作パネルが見えます。](../../../../assets/unity/hex-map/22-advanced-vision/gameplay.png)
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1の **Universal 3D** で新規プロジェクトを作ります。[第18回の準備](/unity/hex-map/18-units/#unity-で動かす)に従い、URP 17.6、Input System 1.20、uGUI、TextMeshProを用意します。**Active Input Handling** は **Input System Package (New)** です。
+2. `unity/Assets/HexMap/22-advanced-vision/` を `.meta`、`Resources`、材質、プレハブごと `Assets` へコピーします。この回の `HexMap.prefab` を空のシーンへ置きます。Transformを初期値へ戻し、**Hex Map Scene → Chunk Count X / Z** を両方2にします。
+3. **Edit** で内側に高さ0の陸地と、高さ2の丘を作ります。丘にUで駒を置き、**Edit** をオフにします。低い土地へは三歩より遠くまで届き、同じ高さの丘へは三歩までになるか観察します。
+4. 次に低地へ駒を置き、間に高い尾根を作って比べます。編集を終えたときに視界が数え直されることと、前に見た土地が暗く残ることを確かめます。視界の端へ駒を動かすと、明暗は約一秒かけて変わります。
+5. 地図を保存して読み直します。読み込みでは視界の明暗がすぐ戻り、その後の移動では徐々に変われば成功です。確認用の地図は地図管理の一覧から削除します。保存先は `Application.persistentDataPath` の下です。
+
+キーボードは矢印でセルを選び、Spaceで駒を選択、Enterで移動します。ゲームパッドは方向パッドか左スティックでセルを選び、Aで駒を選択、Bで移動します。編集時はBで配置、左トリガー+Bで取り除きます。Tab、または右スティック押し込み+Xで編集とプレイを切り替えます。マウスを下端の操作パネルへ動かした間は盤の操作が止まり、道筋を保ったまま **Save** などのボタンを押せます。
+
+:::note[Unity 6 での変更]
+教える順番と、段階的な明暗・高さと最短距離による視界・探索できない外周は、元の第22回を土台にします。描画の土台は公式更新版2.0のURP移行、入力の土台はUnity 6向けの5.0です。URP 17.6用HLSL、Input System 1.20、uGUIとTextMeshProは前回から引き継ぎます。[2.0 URP](https://catlikecoding.com/unity/hex-map/2-0-0/)・[5.0 入力](https://catlikecoding.com/unity/hex-map/5-0-0/)
+
+原文の一秒あたり255、Bによる重複防止、`max(標高,水位)`、最短の歩数の制限は同じです。表示の値を進める処理を `AdvanceTransitions` にまとめ、通常の更新と固定時刻の撮影・テストで同じ計算を使います。高さを変えた後の人数は、移動中の視界の中心を含めて数え直します。読み込みは一時的に即時モードへ替え、元のモードを戻します。保存形式3と旧形式0〜2の読み分け、セル番号へ0.5を足してから行を求める式も保ちます。名前空間は `CSharpLearn.HexMap.AdvancedVision` です。
+:::
+
+## 完成版のファイル
+
+`HexCellShaderData` が変化中のセルとR・G・B、`HexCell` が視界の高さと探索の可否を扱います。`HexGrid` が高さと最短距離で候補を絞り、地形変更後に人数を数え直します。以下はこの回の完成版ファイルそのものです。
+
+<details>
+<summary>完成版のソースを開く</summary>
+
+<details><summary>Scripts/HexUnit.cs</summary><Code code={completedSource0} lang="csharp" title="Scripts/HexUnit.cs" /></details>
+<details><summary>Scripts/HexGameUI.cs</summary><Code code={completedSource1} lang="csharp" title="Scripts/HexGameUI.cs" /></details>
+<details><summary>Scripts/HexGrid.cs</summary><Code code={completedSource2} lang="csharp" title="Scripts/HexGrid.cs" /></details>
+<details><summary>Scripts/HexCell.cs</summary><Code code={completedSource3} lang="csharp" title="Scripts/HexCell.cs" /></details>
+<details><summary>Scripts/HexMapFile.cs</summary><Code code={completedSource4} lang="csharp" title="Scripts/HexMapFile.cs" /></details>
+<details><summary>Scripts/HexMapSearch.cs</summary><Code code={completedSource5} lang="csharp" title="Scripts/HexMapSearch.cs" /></details>
+<details><summary>Resources/HexMapAdvancedVision/Unit.prefab</summary><Code code={completedSource6} lang="yaml" title="Resources/HexMapAdvancedVision/Unit.prefab" /></details>
+<details><summary>Resources/HexMapAdvancedVision/Materials/UnitBody.mat</summary><Code code={completedSource7} lang="yaml" title="Resources/HexMapAdvancedVision/Materials/UnitBody.mat" /></details>
+<details><summary>Resources/HexMapAdvancedVision/Materials/UnitFoot.mat</summary><Code code={completedSource8} lang="yaml" title="Resources/HexMapAdvancedVision/Materials/UnitFoot.mat" /></details>
+<details><summary>Editor/HexCoordinatesDrawer.cs</summary><Code code={completedSource9} lang="csharp" title="Editor/HexCoordinatesDrawer.cs" /></details>
+<details><summary>Editor/TerrainTextureAssets.cs</summary><Code code={completedSource10} lang="csharp" title="Editor/TerrainTextureAssets.cs" /></details>
+<details><summary>Editor/TextureArrayWizard.cs</summary><Code code={completedSource11} lang="csharp" title="Editor/TextureArrayWizard.cs" /></details>
+<details><summary>Estuary.mat</summary><Code code={completedSource12} lang="yaml" title="Estuary.mat" /></details>
+<details><summary>HexCells.mat</summary><Code code={completedSource13} lang="yaml" title="HexCells.mat" /></details>
+<details><summary>HexMap.prefab</summary><Code code={completedSource14} lang="yaml" title="HexMap.prefab" /></details>
+<details><summary>River.mat</summary><Code code={completedSource15} lang="yaml" title="River.mat" /></details>
+<details><summary>Road.mat</summary><Code code={completedSource16} lang="yaml" title="Road.mat" /></details>
+<details><summary>Scripts/EdgeVertices.cs</summary><Code code={completedSource17} lang="csharp" title="Scripts/EdgeVertices.cs" /></details>
+<details><summary>Scripts/HexCellPriorityQueue.cs</summary><Code code={completedSource18} lang="csharp" title="Scripts/HexCellPriorityQueue.cs" /></details>
+<details><summary>Scripts/HexCellSaveData.cs</summary><Code code={completedSource19} lang="csharp" title="Scripts/HexCellSaveData.cs" /></details>
+<details><summary>Scripts/HexCoordinates.cs</summary><Code code={completedSource20} lang="csharp" title="Scripts/HexCoordinates.cs" /></details>
+<details><summary>Scripts/HexDirection.cs</summary><Code code={completedSource21} lang="csharp" title="Scripts/HexDirection.cs" /></details>
+<details><summary>Scripts/HexEdgeType.cs</summary><Code code={completedSource22} lang="csharp" title="Scripts/HexEdgeType.cs" /></details>
+<details><summary>Scripts/HexFeatureCatalog.cs</summary><Code code={completedSource23} lang="csharp" title="Scripts/HexFeatureCatalog.cs" /></details>
+<details><summary>Scripts/HexFeatureManager.cs</summary><Code code={completedSource24} lang="csharp" title="Scripts/HexFeatureManager.cs" /></details>
+<details><summary>Scripts/HexGridChunk.cs</summary><Code code={completedSource25} lang="csharp" title="Scripts/HexGridChunk.cs" /></details>
+<details><summary>Scripts/HexHash.cs</summary><Code code={completedSource26} lang="csharp" title="Scripts/HexHash.cs" /></details>
+<details><summary>Scripts/HexMapCamera.cs</summary><Code code={completedSource27} lang="csharp" title="Scripts/HexMapCamera.cs" /></details>
+<details><summary>Scripts/HexMapEditor.cs</summary><Code code={completedSource28} lang="csharp" title="Scripts/HexMapEditor.cs" /></details>
+<details><summary>Scripts/HexMapMenu.cs</summary><Code code={completedSource29} lang="csharp" title="Scripts/HexMapMenu.cs" /></details>
+<details><summary>Scripts/HexMapScene.cs</summary><Code code={completedSource30} lang="csharp" title="Scripts/HexMapScene.cs" /></details>
+<details><summary>Scripts/HexMesh.cs</summary><Code code={completedSource31} lang="csharp" title="Scripts/HexMesh.cs" /></details>
+<details><summary>Scripts/HexMetrics.cs</summary><Code code={completedSource32} lang="csharp" title="Scripts/HexMetrics.cs" /></details>
+<details><summary>Scripts/HexSearchHighlight.cs</summary><Code code={completedSource33} lang="csharp" title="Scripts/HexSearchHighlight.cs" /></details>
+<details><summary>Scripts/HexSearchOverlay.cs</summary><Code code={completedSource34} lang="csharp" title="Scripts/HexSearchOverlay.cs" /></details>
+<details><summary>Scripts/ListPool.cs</summary><Code code={completedSource35} lang="csharp" title="Scripts/ListPool.cs" /></details>
+<details><summary>Shaders/Estuary.shader</summary><Code code={completedSource36} lang="hlsl" title="Shaders/Estuary.shader" /></details>
+<details><summary>Shaders/River.shader</summary><Code code={completedSource37} lang="hlsl" title="Shaders/River.shader" /></details>
+<details><summary>Shaders/Road.shader</summary><Code code={completedSource38} lang="hlsl" title="Shaders/Road.shader" /></details>
+<details><summary>Shaders/VertexColors.shader</summary><Code code={completedSource39} lang="hlsl" title="Shaders/VertexColors.shader" /></details>
+<details><summary>Shaders/Water.hlsl</summary><Code code={completedSource40} lang="hlsl" title="Shaders/Water.hlsl" /></details>
+<details><summary>Shaders/Water.shader</summary><Code code={completedSource41} lang="hlsl" title="Shaders/Water.shader" /></details>
+<details><summary>Shaders/WaterShore.shader</summary><Code code={completedSource42} lang="hlsl" title="Shaders/WaterShore.shader" /></details>
+<details><summary>Water.mat</summary><Code code={completedSource43} lang="yaml" title="Water.mat" /></details>
+<details><summary>WaterShore.mat</summary><Code code={completedSource44} lang="yaml" title="WaterShore.mat" /></details>
+<details><summary>Scripts/Bezier.cs</summary><Code code={completedSource45} lang="csharp" title="Scripts/Bezier.cs" /></details>
+<details><summary>Scripts/HexCellShaderData.cs</summary><Code code={completedSource46} lang="csharp" title="Scripts/HexCellShaderData.cs" /></details>
+<details><summary>Shaders/HexCellData.hlsl</summary><Code code={completedSource47} lang="hlsl" title="Shaders/HexCellData.hlsl" /></details>
+<details><summary>Shaders/Feature.shader</summary><Code code={completedSource48} lang="hlsl" title="Shaders/Feature.shader" /></details>
+
+</details>
+
+## 課題
+
+1. Rが240、変化量が30です。見えるセルの次のRはいくつか、255を越えた値をそのまま入れてはいけない理由とともに答えます。
+2. 基本の範囲3、見る側の高さ2です。高さ0の五歩先と、高さ2の四歩先を見通せるか比べます。途中には遮るセルがないものとします。
+3. 20列×15行の地図で、探索できるセル数と探索できない外周の数を求めます。**Edit** を切り替え、帯がどこにあるか確かめます。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 次は255です。合計270を先に255へ収めます。`byte` に直した後では、大きい値が小さい値へ戻る場合があります。
+2. 上限は `3+2=5` です。高さ0の五歩先は `5+0=5` で届き、高さ2の四歩先は `4+2=6` で届きません。
+3. 内側は `(20-2)×(15-2)=234`、外周は `300-234=66` です。角のセルを二度数えないようにします。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-hex-map-22-quiz" questions={[
+  { q: 'Gが255へ変化している途中、探索済みのセルへ移動できる条件は？', choices: ['Gが128を越えること', 'IsExploredなど行き先の条件を満たすこと', '一秒待つこと'], answer: 1, explain: '判定はセルの記録を使います。画像のGや経過秒数は見た目のための値で、移動の条件に加えません。' },
+  { q: '標高1、水位3のセルの視界の高さは？', choices: ['1', '4', '3'], answer: 2, explain: '地面と水面の高い方の3を使います。足した4でも、水底の1でもありません。' },
+  { q: '座標から最短2歩のセルへ、山を回って3歩で届いた候補は？', choices: ['視界では候補から外す', '見える人数を3増やす', '近いので必ず見える'], answer: 0, explain: '実際の歩数が最短を越えたので外します。人数はユニットの数であり、遠回りして届いたことだけでは見える判定になりません。' },
+  { q: '外周をExplorable=falseにすると、プレイ中の扱いは？', choices: ['三角形を作らない', '一度見れば明るくする', '探索済みと見える印を返さず、視界も通さない'], answer: 2, explain: '地形は作ったまま、探索と視界の対象から外します。編集では全体を確認できますが、プレイで探索済みに変えることはありません。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 見える判定をすぐ変え、画像のRとGだけを徐々に変えます。
+- 画像のBに変化中の印を入れ、同じセルを二回追加することを防ぎます。
+- 歩数と見る先の高さを、基本の範囲と見る側の高さの合計へ比べます。
+- 最短の歩数を越える候補を外し、山の裏への遠回りを防ぎます。
+- 地形変更後は人数を数え直し、探索済みの記録を保ちます。
+- 外周を探索の対象から外し、地形の途切れ目を未知の範囲へ隠します。
+</Summary>
+
+ここまでで、地図を見つけて記録し、高さに合わせて見通せるようになりました。[シリーズの一覧](/unity/hex-map/)から、探索の保存と視界の条件を振り返れます。
