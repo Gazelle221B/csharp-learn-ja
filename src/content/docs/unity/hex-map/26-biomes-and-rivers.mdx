@@ -1,0 +1,573 @@
+---
+title: 気候に合わせた土地と川
+description: 湿って高い場所から川を流し、行き止まりを湖に変えます。南北の位置と高さから気温を求め、水分と組み合わせて砂・草・雪や植物の量を決めます。
+tldr:
+  - '🎯 気候に合わせて土地と川を作れる!'
+  - '💡 高く湿った所から低い隣へ川を延ばす'
+  - '⚠️ 気温の値は摂氏の度数とは別の尺度'
+sidebar:
+  order: 36
+module:
+  minutes: 210
+  level: 中級
+  objectives:
+    - 水分と高さから川の始点候補を選べる
+    - 低い方へ進む川と行き止まりの湖を作れる
+    - 南北の位置と標高から気温の値を求められる
+    - 気温と水分の表で地形と植物を選べる
+  prerequisites:
+    - 水を巡らせて気候を作る
+references:
+  - title: 'Catlike Coding（原文） Biomes and Rivers'
+    url: https://catlikecoding.com/unity/tutorials/hex-map/part-26/
+  - title: Catlike Coding Hex Map 5.7 Set Terrain Type Burst Job
+    url: https://catlikecoding.com/unity/hex-map/5-7/
+  - title: Catlike Coding Hex Map 5.8 Create Rivers Burst Job
+    url: https://catlikecoding.com/unity/hex-map/5-8/
+  - title: Catlike Coding Hex Map 2.0 URP
+    url: https://catlikecoding.com/unity/hex-map/2-0-0/
+  - title: Catlike Coding Hex Map 5.0 New Input System
+    url: https://catlikecoding.com/unity/hex-map/5-0-0/
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+
+import completedSource0 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/Scripts/HexUnit.cs?raw';
+import completedSource1 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/Scripts/HexGameUI.cs?raw';
+import completedSource2 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/Scripts/HexGrid.cs?raw';
+import completedSource3 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/Scripts/HexCell.cs?raw';
+import completedSource4 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/Scripts/HexMapFile.cs?raw';
+import completedSource5 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/Scripts/HexMapSearch.cs?raw';
+import completedSource6 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/Resources/HexMapBiomesAndRivers/Unit.prefab?raw';
+import completedSource7 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/Resources/HexMapBiomesAndRivers/Materials/UnitBody.mat?raw';
+import completedSource8 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/Resources/HexMapBiomesAndRivers/Materials/UnitFoot.mat?raw';
+import completedSource9 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/Editor/HexCoordinatesDrawer.cs?raw';
+import completedSource10 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/Editor/TerrainTextureAssets.cs?raw';
+import completedSource11 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/Editor/TextureArrayWizard.cs?raw';
+import completedSource12 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/Estuary.mat?raw';
+import completedSource13 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/HexCells.mat?raw';
+import completedSource14 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/HexMap.prefab?raw';
+import completedSource15 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/River.mat?raw';
+import completedSource16 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/Road.mat?raw';
+import completedSource17 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/Scripts/EdgeVertices.cs?raw';
+import completedSource18 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/Scripts/HexCellPriorityQueue.cs?raw';
+import completedSource19 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/Scripts/HexCellSaveData.cs?raw';
+import completedSource20 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/Scripts/HexCoordinates.cs?raw';
+import completedSource21 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/Scripts/HexDirection.cs?raw';
+import completedSource22 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/Scripts/HexEdgeType.cs?raw';
+import completedSource23 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/Scripts/HexFeatureCatalog.cs?raw';
+import completedSource24 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/Scripts/HexFeatureManager.cs?raw';
+import completedSource25 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/Scripts/HexGridChunk.cs?raw';
+import completedSource26 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/Scripts/HexHash.cs?raw';
+import completedSource27 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/Scripts/HexMapCamera.cs?raw';
+import completedSource28 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/Scripts/HexMapEditor.cs?raw';
+import completedSource29 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/Scripts/HexMapMenu.cs?raw';
+import completedSource30 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/Scripts/HexMapScene.cs?raw';
+import completedSource31 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/Scripts/HexMesh.cs?raw';
+import completedSource32 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/Scripts/HexMetrics.cs?raw';
+import completedSource33 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/Scripts/HexSearchHighlight.cs?raw';
+import completedSource34 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/Scripts/HexSearchOverlay.cs?raw';
+import completedSource35 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/Scripts/ListPool.cs?raw';
+import completedSource36 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/Shaders/Estuary.shader?raw';
+import completedSource37 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/Shaders/River.shader?raw';
+import completedSource38 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/Shaders/Road.shader?raw';
+import completedSource39 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/Shaders/VertexColors.shader?raw';
+import completedSource40 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/Shaders/Water.hlsl?raw';
+import completedSource41 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/Shaders/Water.shader?raw';
+import completedSource42 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/Shaders/WaterShore.shader?raw';
+import completedSource43 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/Water.mat?raw';
+import completedSource44 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/WaterShore.mat?raw';
+import completedSource45 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/Scripts/Bezier.cs?raw';
+import completedSource46 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/Scripts/HexCellShaderData.cs?raw';
+import completedSource47 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/Shaders/HexCellData.hlsl?raw';
+import completedSource48 from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/Shaders/Feature.shader?raw';
+
+import generatorSource from '../../../../../unity/Assets/HexMap/26-biomes-and-rivers/Scripts/HexMapGenerator.cs?raw';
+
+
+[前回](/unity/hex-map/25-water-cycle/)は、雲と地面の水分を巡らせました。今回は、その結果を使って川の始点を選びます。川を作った後、寒さと湿り方を組み合わせて、砂地・草地・雪や植物を割り当てます。
+
+![編集をオンにした40列×30行の地図。シード12345、川の割合10%で、気候に合わせた砂地・草地・雪と、その間を流れる川を全体から見渡せます。](../../../../assets/unity/hex-map/26-biomes-and-rivers/overview.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Biomes and Rivers」（公式一覧の第26回）をもとに、日本語の説明と図解を作り、Unity 6向けに翻案しました。本文はCC BY-NC-SA 4.0、完成版コードはMIT-0に従います。地形の模様と駒はこの教材用に作成し、頂点をずらすノイズ画像は第4回の原文に由来します。[原文](https://catlikecoding.com/unity/tutorials/hex-map/part-26/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 高く湿った場所から川を始める
+
+川には水の供給元と、下りる先が必要です。水分が多く、海面から高いセルほど始点に選ばれやすくします。始点の重みは、抽選に入れる口数を決める数です。水分に、海面からの高さの割合を掛けて求めます。
+
+水位3、標高の上限8なら、高さの幅は5です。標高7、水分0.8のセルの重みは `0.8 × (7−3) ÷ (8−3) = 0.64` です。同じ高さでも水分0.2なら0.16へ下がります。高いだけ、湿っているだけの場所へ偏らないよう、二つを掛け合わせます。
+
+原文の完成形では、重みが0.25を超えたら一口、0.5を超えたら二口、0.75を超えたら四口を候補リストへ入れます。0.64のセルは二口です。二回とも同じセルを入れることで、ほかの一口のセルより選ばれやすくできます。水中のセルは候補へ入れません。
+
+<ConceptDiagram diagram={flow('標高7、水位3、上限8、水分0.8のセルを、二口の始点候補へ変えます。', [
+  [['海面より高い割合', '(7 − 3) ÷ (8 − 3) = 0.8']],
+  [['水分を掛ける', '0.8 × 0.8 = 0.64']],
+  [['境目と比べる', '0.5より大きく、0.75以下']],
+  [['始点候補へ入れる', '同じセルを二口分']],
+])} />
+
+候補を選んだ後は、その周囲も調べます。川や水中のセルがすぐ隣にあれば、その候補を見送ります。川が密集したり、海岸から一歩だけの短い川ばかりできたりするのを抑えるためです。見送った口も取り除き、同じ候補を無制限に引き直さないようにします。
+
+川の割合10%は、川を十本作る指定ではありません。陸を作ったときの数に0.1を掛け、川を通したいセル数の目標を求めます。陸600セルなら60セルが目安です。候補が尽きた場合は、その時点で終えます。
+
+## 低い方を選びながら川を延ばす
+
+第6回で、川には入口一つと出口一つを記録しました。今回は、始点から六方向を調べて出口を一つ選び、次のセルへ進みます。高い隣、川の入口を既に持つ隣、いま作っている川の始点は候補から外します。入口を二本に増やさず、始点へ戻る輪も防げます。
+
+行き先は均等な抽選にせず、下り坂へ進みやすくします。低い方向を候補へ三口追加し、最後に基本の一口を入れます。さらに、最初の一歩か、急に二方向分曲がらない向きなら一口を足します。同じ方向を複数回入れる方法は、始点を選んだときと同じです。
+
+<Viz id="hex-climate-flow" props={{ lesson: 26, kind: 'river' }} caption="隣の高さを比べて、上りを外し、下りへ多くの口数を与えます。具体的なセルの並びを一歩ずつ進め、入口と出口の記録を確かめます。" />
+
+最初の一歩では、低い方向は合計五口、同じ高さは二口です。低い向きが二つ、平らな向きが一つなら、全部で十二口になります。低い向き一つの確率は十二分の五です。最短の道を探す処理とは違い、選ばれやすさを変えて川の形へ幅を持たせます。
+
+入口を持たず出口だけを持つ隣へ出会ったら、その川の始点へつなげて終えます。既存の川の途中へ二本目の入口を足さず、長い一本の川として延ばせます。辺を作るときは、引き続き `SetOutgoingRiver` を使います。両側の入口と出口を一緒に更新する仕組みを再利用します。
+
+![シード12345を固定し、川の割合だけ0%へ変えた近景。緑と赤茶の地面が海岸まで続き、列6・行12に川や湖がありません。](../../../../assets/unity/hex-map/26-biomes-and-rivers/gameplay.png)
+
+川を作る前までは、同じシードと設定で同じ土地と気候を作ります。その後の川は、くぼみの水位や植物の量も変えます。二枚を見るときは、海岸線を目印に川の有無を確かめ、その近くの植物へ目を移します。川の処理で乱数を使うので、気温のゆらぎに選ばれる画像の成分が変わる場合もあります。
+
+## 行き止まりを一セルの湖にする
+
+川を下へ延ばしても、くぼみへ入ると出口がなくなります。始点で止まった場合は川を作れないので長さ0として返します。既に一歩以上流れた先なら、周囲で最も低い標高を調べます。その値が今の標高以上なら、水をためられます。
+
+今の標高4、周囲で最も低い標高5なら、水位を5へ上げます。地面4より水面5が上に来るので、一セルの湖です。周囲の最低が同じ4なら、水位を4にして地面を3へ下げます。水面と地面が同じままにならないよう、一段分の深さを作ります。
+
+<Viz id="hex-climate-flow" props={{ lesson: 26, kind: 'basin' }} caption="行き止まりのセルと周囲の高さを比べ、水位を上げる順を追います。同じ高さなら地面を一段下げ、一セル分の湖面を作ります。" />
+
+川が先へ進める場合でも、周囲の最低が今の標高以上なら湖を加えられます。既定の追加確率は0.25です。条件を満たした場所の四回に一回程度を選ぶ値で、地図全体の四分の一を湖にする指定にはなりません。抽選結果はシードから再現できます。
+
+![川の割合10%の地図の近景。前の0%の写真と同じ向きで、列6・行12の一セルの湖、岸の段差、周りを流れる細い青い川が見えます。](../../../../assets/unity/hex-map/26-biomes-and-rivers/detail.png)
+
+海面は水位3でも、山の中の湖は水位4や5を持てます。各セルが水位を持つ第8回の作りが、ここでも役立ちます。地形の模様を決めるのは川と湖を作った後です。下げた地面へ、先に決めた陸の模様を残さないようにします。
+
+## 南北と高さから気温を求める
+
+気温を求める `DetermineTemperature` では、寒い0から暖かい1までの値を使います。例えば0.6は、この地図の気温の幅の中で暖かい側に寄った値です。摂氏の温度をそのまま入れる欄としては使いません。最初に南北の位置から基準を求め、次に高さの分だけ冷やします。
+
+行番号Zを行数で割ると、下から上へ0〜1に近づく値になります。30行の行15なら0.5です。両半球を選んだ場合はこれを二倍し、1を超えたら2から引きます。中央の行15が暖かく、上下の端へ近づくほど寒くなります。
+
+南半球なら、この割り算の結果をそのまま使います。北半球なら1から引きます。続いて低い気温と高い気温の間を、この割合で選びます。両方を同じ数にすれば南北差をなくせるので、高さだけの影響を確かめることもできます。
+
+<Viz id="hex-climate-flow" props={{ lesson: 26, kind: 'temperature' }} caption="行番号から南北の暖かさを求め、その後で高さの割合を掛けます。気温を決める二つの段階を、具体的な数で確かめます。" />
+
+高さで掛ける値は `1 − (見える高さ − 水位) ÷ (標高の上限 − 水位 + 1)` です。水位3、上限8、見える高さ6なら `1−3÷6=0.5` になります。南北から得た気温0.8なら、高さを加味した値は0.4です。最高点でも完全な0に落ち切らないよう、分母へ1を足します。
+
+<ConceptDiagram diagram={flow('南北の位置で得た気温0.8を、標高6の高さに合わせて冷やします。', [
+  [['海面と上限', '水位3、標高の上限8']],
+  [['高さで掛ける割合', '1 − (6 − 3) ÷ (8 − 3 + 1) = 0.5']],
+  [['高さを反映する', '気温0.8 × 0.5 = 0.4']],
+  [['近くのゆらぎを加える', 'ノイズの値を−1〜1へ直して強さを掛ける']],
+])} />
+
+最後に第4回のノイズ画像を使い、近い場所では似た小さなゆらぎを足します。画像の一成分を二倍して1を引くと、0〜1から−1〜1になります。これに既定の強さ0.1を掛け、気温へ足します。使う成分は地図ごとに一つ抽選し、同じシードで再現します。
+
+![気温を濃い紺から薄い黄で表示した地図。暗い場所ほど寒く、明るい場所ほど暖かく、南北の位置と山の高さの両方による違いが見えます。](../../../../assets/unity/hex-map/26-biomes-and-rivers/comparison.png)
+
+この写真の薄い黄は暖かさを表します。前回の水分や雲の表示と見た目が似ているので、画面の表示名を確かめます。通常の地形へ戻した写真と並べると、寒い範囲で雪が選ばれることや、暖かく湿った所で草が増えることを読めます。診断中は水面と川を隠し、その下にある地面の値も示します。
+
+## 気温と水分の表で地形と植物を選ぶ
+
+バイオームは、似た気候のもとで土地と植物がまとまって現れる地域です。ここでは、寒く湿った所なら雪、暖かく湿った所なら草、乾いた所なら砂という組にします。地形番号と植物の量を一つにまとめる型が `Biome` です。気温だけ、水分だけで決めず、二つの値から表の一マスを選びます。
+
+気温の境目は0.1、0.3、0.6、水分の境目は0.12、0.28、0.85です。それぞれ四つの帯へ分けるので、表は四行×四列の16マスになります。気温の帯を `t`、水分の帯を `m` とすると、一列に並べた配列の番号は `t × 4 + m` です。二つの値を一つの配列番号へ直す方法は、セル番号を求めたときと同じです。
+
+<ConceptDiagram diagram={{
+  summary: '上から寒い順に気温の帯0〜3、左から乾いた順に水分の帯0〜3です。各マスに地形と植物の量を示します。',
+  rows: [
+    [{ id: 'b0', label: '砂', detail: '番号0・植物0' }, { id: 'b1', label: '雪', detail: '番号1・植物0' }, { id: 'b2', label: '雪', detail: '番号2・植物0' }, { id: 'b3', label: '雪', detail: '番号3・植物0' }],
+    [{ id: 'b4', label: '砂', detail: '番号4・植物0' }, { id: 'b5', label: '寒い土地', detail: '番号5・植物0' }, { id: 'b6', label: '寒い土地', detail: '番号6・植物1' }, { id: 'b7', label: '寒い土地', detail: '番号7・植物2' }],
+    [{ id: 'b8', label: '砂', detail: '番号8・植物0' }, { id: 'b9', label: '草', detail: '番号9・植物0' }, { id: 'b10', label: '草', detail: '番号10・植物1' }, { id: 'b11', label: '草', detail: '番号11・植物2' }],
+    [{ id: 'b12', label: '砂', detail: '番号12・植物0' }, { id: 'b13', label: '草', detail: '番号13・植物1' }, { id: 'b14', label: '草', detail: '番号14・植物2' }, { id: 'b15', label: '草', detail: '番号15・植物3' }],
+  ],
+  edges: [],
+}} />
+
+図の番号は表の配列番号です。材質へ渡す地形番号とは分けて読みます。例えば配列番号10のマスに入る値は、地形番号1の草と植物1です。境目とちょうど同じ値は次の帯へ進むので、気温0.3も帯2へ入ります。
+
+例えば気温0.4、水分0.5なら、どちらも帯2です。配列番号は `2×4+2=10` となり、草と植物の量1を選びます。植物の量は、第9回で作った0〜3の値です。川を持つセルでは、雪以外の植物を最大3まで一段増やします。
+
+<ConceptDiagram diagram={flow('気温0.4、水分0.5の陸に川がある場合、草と植物の量2を設定します。', [
+  [['帯を求める', '気温の帯2、水分の帯2']],
+  [['表の番号を求める', '2 × 4 + 2 = 10']],
+  [['地形と植物を読む', '草、植物の量1']],
+  [['川のある場所を補う', '植物の量1 → 2、上限は3']],
+])} />
+
+いちばん寒い行では、乾いた列だけ砂で、残りは雪と植物0です。その次の気温帯では、湿り方に応じて植物0、1、2の寒い土地へ分けます。暖かい二行では草を使い、最も暖かく湿ったマスで植物3になります。砂と雪が同じ見た目にならないよう、砂は黄、雪は白っぽい灰へ割り当てます。
+
+表から選んだ後にも、高さによる調整を加えます。水位3、上限8なら、岩の砂漠へ変える線は `8−(8−3)÷2=6` です。ここは整数の割り算なので、5÷2は2です。標高6以上の砂を岩へ替え、砂以外で最高点8なら雪を載せます。
+
+雪へ変えたセルは、植物を0へ戻します。寒い土地と岩は同じ番号でも、寒い土地には表に従う植物、乾いた岩には植物0を与えて区別します。地形の色だけでなく、標高と植物の量も一緒に観察します。水中には陸の植物を置きません。
+
+海底にも浅さと岸の形を反映します。海面の一段下なら、海岸の隣が坂か崖かを数えます。陸が四方向以上なら入り江、崖に接すれば岩、坂に接すれば砂浜、それ以外は浅い水底を選びます。海面より高い湖の底と、標高が負の深い海底も分け、最も寒い水底へ緑を残さないようにします。
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1の **Universal 3D** で新規プロジェクトを作ります。[第18回の準備](/unity/hex-map/18-units/#unity-で動かす)に従い、URP 17.6、Input System 1.20、uGUI、TextMeshProを用意します。**Active Input Handling** は **Input System Package (New)** にします。
+2. `unity/Assets/HexMap/26-biomes-and-rivers/` を `.meta`、`Resources`、材質、プレハブごとコピーし、この回の `HexMap.prefab` を空のシーンへ置きます。Transformを初期値へ戻して再生し、**Edit** と **Grid** をオンにします。
+3. **New** を開き、固定シード12345、**Land %** 50、**Regions** 1、**Erosion %** 50、**River %** 10で **Medium 40 x 30** を生成します。海へ続く川と内陸の水面を探します。
+4. 塗り替えの **Terrain**、**Height**、**Water** をオフにしてから、列20・行15の中央のセルをクリックします。**Climate**、**Temperature** の順に押します。既定では両半球なので、南北の中央付近と端の暗さを比べます。**Terrain**、**Close** の順に戻し、寒い場所の白っぽい灰と、乾いた場所の黄を確かめます。
+5. **New** を開き、**River %** だけ0へ変えて **Medium 40 x 30** を押します。同じ海岸を目印に川の有無を比べます。盤から生成や表示のボタンへマウスを動かし、実際に押して表示名も変わることを確認します。
+
+川10%では1200セルのうち陸は608セル、川の入口か出口のあるセルは61個です。列6・行12は標高4・水位5の湖になります。川0%では陸が611セル、川のあるセルは0個です。気温表示で調べた列20・行15の値は約0.178です。
+
+地図全体では気候の帯と川の配置、近景では出口と水位を追います。川の目標が余った場合も、生成済みの地図を編集して使えます。
+
+キーボードの **K**、ゲームパッドの左右スティック押し込みでも、前回と同じように **Climate** を開けます。ゲームパッドでは右を先に押したまま左を押します。
+
+:::note[Unity 6 での変更]
+Unity 6000.3.23f1向け公式更新版5.7「Set Terrain Type Burst Job」と、続く5.8「Create Rivers Burst Job」を参照し、描画は公式2.0、入力は公式5.0を土台にします。説明は元の第26回の川、湖、気温、バイオームの順です。第24〜25回のセルとリストへつなげ、川の重み付き抽選と二つの気候の値から表を引く仕組みを受け継ぎます。公式5.8のMathematicsの乱数への移行は、ここでは既存の固定シードとUnityEngine.Randomへ合わせています。[5.7 地形](https://catlikecoding.com/unity/hex-map/5-7/)・[5.8 川](https://catlikecoding.com/unity/hex-map/5-8/)・[2.0 URP](https://catlikecoding.com/unity/hex-map/2-0-0/)・[5.0 入力](https://catlikecoding.com/unity/hex-map/5-0-0/)
+
+URP 17.6用HLSL、Input System 1.20、uGUIとTextMeshProを使い、名前空間は `CSharpLearn.HexMap.BiomesAndRivers` です。番号2の青は海底用に保ち、陸の表では原文の雪4を3、寒い土地2を4へ読み替えます。砂0と草1を保ち、乾いた高い岩は4へ割り当てます。雪の灰、岩の赤茶、砂の黄を見分けるためです。植物の量、雪で植物を消す処理、川で一段増やす処理は地形の意味へ合わせます。水底の浅さと岸の判定は原文の順で行い、模様番号はこの教材のパレットへ合わせます。
+:::
+
+## 完成版のファイル
+
+`HexMapGenerator` で川を作ってから気温と地形を決めます。川と湖は従来のセルの値へ記録するので、前回までの保存と読み込みを使えます。以下はこの回の完成版ファイルそのものです。
+
+<details>
+<summary>Scripts/HexMapGenerator.cs</summary>
+
+<Code code={generatorSource} lang="csharp" title="Scripts/HexMapGenerator.cs" />
+
+</details>
+<details>
+<summary>完成版のソースを開く</summary>
+
+<details>
+<summary>Scripts/HexUnit.cs</summary>
+
+<Code code={completedSource0} lang="csharp" title="Scripts/HexUnit.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexGameUI.cs</summary>
+
+<Code code={completedSource1} lang="csharp" title="Scripts/HexGameUI.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexGrid.cs</summary>
+
+<Code code={completedSource2} lang="csharp" title="Scripts/HexGrid.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexCell.cs</summary>
+
+<Code code={completedSource3} lang="csharp" title="Scripts/HexCell.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexMapFile.cs</summary>
+
+<Code code={completedSource4} lang="csharp" title="Scripts/HexMapFile.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexMapSearch.cs</summary>
+
+<Code code={completedSource5} lang="csharp" title="Scripts/HexMapSearch.cs" />
+
+</details>
+<details>
+<summary>Resources/HexMapBiomesAndRivers/Unit.prefab</summary>
+
+<Code code={completedSource6} lang="yaml" title="Resources/HexMapBiomesAndRivers/Unit.prefab" />
+
+</details>
+<details>
+<summary>Resources/HexMapBiomesAndRivers/Materials/UnitBody.mat</summary>
+
+<Code code={completedSource7} lang="yaml" title="Resources/HexMapBiomesAndRivers/Materials/UnitBody.mat" />
+
+</details>
+<details>
+<summary>Resources/HexMapBiomesAndRivers/Materials/UnitFoot.mat</summary>
+
+<Code code={completedSource8} lang="yaml" title="Resources/HexMapBiomesAndRivers/Materials/UnitFoot.mat" />
+
+</details>
+<details>
+<summary>Editor/HexCoordinatesDrawer.cs</summary>
+
+<Code code={completedSource9} lang="csharp" title="Editor/HexCoordinatesDrawer.cs" />
+
+</details>
+<details>
+<summary>Editor/TerrainTextureAssets.cs</summary>
+
+<Code code={completedSource10} lang="csharp" title="Editor/TerrainTextureAssets.cs" />
+
+</details>
+<details>
+<summary>Editor/TextureArrayWizard.cs</summary>
+
+<Code code={completedSource11} lang="csharp" title="Editor/TextureArrayWizard.cs" />
+
+</details>
+<details>
+<summary>Estuary.mat</summary>
+
+<Code code={completedSource12} lang="yaml" title="Estuary.mat" />
+
+</details>
+<details>
+<summary>HexCells.mat</summary>
+
+<Code code={completedSource13} lang="yaml" title="HexCells.mat" />
+
+</details>
+<details>
+<summary>HexMap.prefab</summary>
+
+<Code code={completedSource14} lang="yaml" title="HexMap.prefab" />
+
+</details>
+<details>
+<summary>River.mat</summary>
+
+<Code code={completedSource15} lang="yaml" title="River.mat" />
+
+</details>
+<details>
+<summary>Road.mat</summary>
+
+<Code code={completedSource16} lang="yaml" title="Road.mat" />
+
+</details>
+<details>
+<summary>Scripts/EdgeVertices.cs</summary>
+
+<Code code={completedSource17} lang="csharp" title="Scripts/EdgeVertices.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexCellPriorityQueue.cs</summary>
+
+<Code code={completedSource18} lang="csharp" title="Scripts/HexCellPriorityQueue.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexCellSaveData.cs</summary>
+
+<Code code={completedSource19} lang="csharp" title="Scripts/HexCellSaveData.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexCoordinates.cs</summary>
+
+<Code code={completedSource20} lang="csharp" title="Scripts/HexCoordinates.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexDirection.cs</summary>
+
+<Code code={completedSource21} lang="csharp" title="Scripts/HexDirection.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexEdgeType.cs</summary>
+
+<Code code={completedSource22} lang="csharp" title="Scripts/HexEdgeType.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexFeatureCatalog.cs</summary>
+
+<Code code={completedSource23} lang="csharp" title="Scripts/HexFeatureCatalog.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexFeatureManager.cs</summary>
+
+<Code code={completedSource24} lang="csharp" title="Scripts/HexFeatureManager.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexGridChunk.cs</summary>
+
+<Code code={completedSource25} lang="csharp" title="Scripts/HexGridChunk.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexHash.cs</summary>
+
+<Code code={completedSource26} lang="csharp" title="Scripts/HexHash.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexMapCamera.cs</summary>
+
+<Code code={completedSource27} lang="csharp" title="Scripts/HexMapCamera.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexMapEditor.cs</summary>
+
+<Code code={completedSource28} lang="csharp" title="Scripts/HexMapEditor.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexMapMenu.cs</summary>
+
+<Code code={completedSource29} lang="csharp" title="Scripts/HexMapMenu.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexMapScene.cs</summary>
+
+<Code code={completedSource30} lang="csharp" title="Scripts/HexMapScene.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexMesh.cs</summary>
+
+<Code code={completedSource31} lang="csharp" title="Scripts/HexMesh.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexMetrics.cs</summary>
+
+<Code code={completedSource32} lang="csharp" title="Scripts/HexMetrics.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexSearchHighlight.cs</summary>
+
+<Code code={completedSource33} lang="csharp" title="Scripts/HexSearchHighlight.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexSearchOverlay.cs</summary>
+
+<Code code={completedSource34} lang="csharp" title="Scripts/HexSearchOverlay.cs" />
+
+</details>
+<details>
+<summary>Scripts/ListPool.cs</summary>
+
+<Code code={completedSource35} lang="csharp" title="Scripts/ListPool.cs" />
+
+</details>
+<details>
+<summary>Shaders/Estuary.shader</summary>
+
+<Code code={completedSource36} lang="hlsl" title="Shaders/Estuary.shader" />
+
+</details>
+<details>
+<summary>Shaders/River.shader</summary>
+
+<Code code={completedSource37} lang="hlsl" title="Shaders/River.shader" />
+
+</details>
+<details>
+<summary>Shaders/Road.shader</summary>
+
+<Code code={completedSource38} lang="hlsl" title="Shaders/Road.shader" />
+
+</details>
+<details>
+<summary>Shaders/VertexColors.shader</summary>
+
+<Code code={completedSource39} lang="hlsl" title="Shaders/VertexColors.shader" />
+
+</details>
+<details>
+<summary>Shaders/Water.hlsl</summary>
+
+<Code code={completedSource40} lang="hlsl" title="Shaders/Water.hlsl" />
+
+</details>
+<details>
+<summary>Shaders/Water.shader</summary>
+
+<Code code={completedSource41} lang="hlsl" title="Shaders/Water.shader" />
+
+</details>
+<details>
+<summary>Shaders/WaterShore.shader</summary>
+
+<Code code={completedSource42} lang="hlsl" title="Shaders/WaterShore.shader" />
+
+</details>
+<details>
+<summary>Water.mat</summary>
+
+<Code code={completedSource43} lang="yaml" title="Water.mat" />
+
+</details>
+<details>
+<summary>WaterShore.mat</summary>
+
+<Code code={completedSource44} lang="yaml" title="WaterShore.mat" />
+
+</details>
+<details>
+<summary>Scripts/Bezier.cs</summary>
+
+<Code code={completedSource45} lang="csharp" title="Scripts/Bezier.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexCellShaderData.cs</summary>
+
+<Code code={completedSource46} lang="csharp" title="Scripts/HexCellShaderData.cs" />
+
+</details>
+<details>
+<summary>Shaders/HexCellData.hlsl</summary>
+
+<Code code={completedSource47} lang="hlsl" title="Shaders/HexCellData.hlsl" />
+
+</details>
+<details>
+<summary>Shaders/Feature.shader</summary>
+
+<Code code={completedSource48} lang="hlsl" title="Shaders/Feature.shader" />
+
+</details>
+
+</details>
+
+
+## 課題
+
+1. 水位3、上限8、標高6、水分0.8の始点の重みを求め、候補へ何口入れるか答えます。
+2. 標高4の行き止まりへ川が流れ込み、周囲の最低標高も4です。水位と標高をどう変えるか答えます。
+3. 気温0.4、水分0.5、最高点以外の陸に川があります。表の配列番号と、草地の植物の量を求めます。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. `0.8×(6−3)÷(8−3)=0.48` です。0.25を超え0.5以下なので、一口入れます。
+2. 水位を4、標高を3にします。地面より一段高い水面になり、一セルの湖を作れます。
+3. 気温と水分はどちらも帯2です。配列番号10で草と植物1を選び、川があるので植物2にします。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-hex-map-26-quiz" questions={[
+  { q: '始点の候補で重みを上げる組み合わせは？', choices: ['海底が深く乾いている', '高く水分が多い', 'セル番号が大きい'], answer: 1, explain: '水分と海面からの高さを掛けます。海底は候補から外し、セル番号は重みに使いません。' },
+  { q: '川が進める隣は？', choices: ['高くても入口がなければよい', '必ず一番低い隣だけ', '同じ高さか低い隣'], answer: 2, explain: '上りを候補から外し、下りの口数を増やします。一番低い隣だけへ固定する処理ではありません。' },
+  { q: '両半球で30行の地図を作ると、南北の基準が最も暖かい行は？', choices: ['行15', '行0', '行29'], answer: 0, explain: '中央の15÷30を二倍すると1です。上下の端では0へ近づき、この後で高さとノイズも反映します。' },
+  { q: '気温の帯2、水分の帯3を、四列の表から読む番号は？', choices: ['5', '11', '14'], answer: 1, explain: '2×4+3で11です。足すだけでは行を飛ばせず、3×4+2では行と列が逆になります。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 高く湿ったセルへ多くの口数を与え、川の始点を抽選します。
+- 低い方を選びやすくし、急な曲がりを減らしながら川を延ばします。
+- 行き止まりでは周囲の高さを確かめ、一セルの湖を作ります。
+- 南北の位置と高さから気温を求め、近くで似たゆらぎを足します。
+- 気温と水分の四行四列表から地形と植物を選びます。
+</Summary>
+
+[シリーズの一覧](/unity/hex-map/)から、川の描画や水面と岸の仕組みも振り返れます。

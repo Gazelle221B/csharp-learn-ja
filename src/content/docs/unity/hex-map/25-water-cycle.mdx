@@ -1,0 +1,552 @@
+---
+title: 水を巡らせて気候を作る
+description: 雲と地面の水分を別々に記録し、蒸発、雨、低い隣への流れ、風と山による乾き方を六角形の地図で確かめます。
+tldr:
+  - '🎯 雲と水分から土地の乾き方を作れる!'
+  - '💡 今の値を読み、次の値へ足し込む'
+  - '⚠️ 北西の風は南東へ雲を運ぶ'
+sidebar:
+  order: 35
+module:
+  minutes: 180
+  level: 中級
+  objectives:
+    - 雲と地面の水分の間で水を移せる
+    - 隣の高さに合わせて流れとしみ込みを分けられる
+    - 風と山から雨の多い側と少ない側を作れる
+    - 今と次の二組の値で気候を一段ずつ更新できる
+  prerequisites:
+    - 陸を分けて崖をならす
+references:
+  - title: 'Catlike Coding（原文） Water Cycle'
+    url: https://catlikecoding.com/unity/tutorials/hex-map/part-25/
+  - title: Catlike Coding Hex Map 5.6 Create Climate Burst Job
+    url: https://catlikecoding.com/unity/hex-map/5-6/
+  - title: Catlike Coding Hex Map 2.0 URP
+    url: https://catlikecoding.com/unity/hex-map/2-0-0/
+  - title: Catlike Coding Hex Map 5.0 New Input System
+    url: https://catlikecoding.com/unity/hex-map/5-0-0/
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+
+import completedSource0 from '../../../../../unity/Assets/HexMap/25-water-cycle/Scripts/HexUnit.cs?raw';
+import completedSource1 from '../../../../../unity/Assets/HexMap/25-water-cycle/Scripts/HexGameUI.cs?raw';
+import completedSource2 from '../../../../../unity/Assets/HexMap/25-water-cycle/Scripts/HexGrid.cs?raw';
+import completedSource3 from '../../../../../unity/Assets/HexMap/25-water-cycle/Scripts/HexCell.cs?raw';
+import completedSource4 from '../../../../../unity/Assets/HexMap/25-water-cycle/Scripts/HexMapFile.cs?raw';
+import completedSource5 from '../../../../../unity/Assets/HexMap/25-water-cycle/Scripts/HexMapSearch.cs?raw';
+import completedSource6 from '../../../../../unity/Assets/HexMap/25-water-cycle/Resources/HexMapWaterCycle/Unit.prefab?raw';
+import completedSource7 from '../../../../../unity/Assets/HexMap/25-water-cycle/Resources/HexMapWaterCycle/Materials/UnitBody.mat?raw';
+import completedSource8 from '../../../../../unity/Assets/HexMap/25-water-cycle/Resources/HexMapWaterCycle/Materials/UnitFoot.mat?raw';
+import completedSource9 from '../../../../../unity/Assets/HexMap/25-water-cycle/Editor/HexCoordinatesDrawer.cs?raw';
+import completedSource10 from '../../../../../unity/Assets/HexMap/25-water-cycle/Editor/TerrainTextureAssets.cs?raw';
+import completedSource11 from '../../../../../unity/Assets/HexMap/25-water-cycle/Editor/TextureArrayWizard.cs?raw';
+import completedSource12 from '../../../../../unity/Assets/HexMap/25-water-cycle/Estuary.mat?raw';
+import completedSource13 from '../../../../../unity/Assets/HexMap/25-water-cycle/HexCells.mat?raw';
+import completedSource14 from '../../../../../unity/Assets/HexMap/25-water-cycle/HexMap.prefab?raw';
+import completedSource15 from '../../../../../unity/Assets/HexMap/25-water-cycle/River.mat?raw';
+import completedSource16 from '../../../../../unity/Assets/HexMap/25-water-cycle/Road.mat?raw';
+import completedSource17 from '../../../../../unity/Assets/HexMap/25-water-cycle/Scripts/EdgeVertices.cs?raw';
+import completedSource18 from '../../../../../unity/Assets/HexMap/25-water-cycle/Scripts/HexCellPriorityQueue.cs?raw';
+import completedSource19 from '../../../../../unity/Assets/HexMap/25-water-cycle/Scripts/HexCellSaveData.cs?raw';
+import completedSource20 from '../../../../../unity/Assets/HexMap/25-water-cycle/Scripts/HexCoordinates.cs?raw';
+import completedSource21 from '../../../../../unity/Assets/HexMap/25-water-cycle/Scripts/HexDirection.cs?raw';
+import completedSource22 from '../../../../../unity/Assets/HexMap/25-water-cycle/Scripts/HexEdgeType.cs?raw';
+import completedSource23 from '../../../../../unity/Assets/HexMap/25-water-cycle/Scripts/HexFeatureCatalog.cs?raw';
+import completedSource24 from '../../../../../unity/Assets/HexMap/25-water-cycle/Scripts/HexFeatureManager.cs?raw';
+import completedSource25 from '../../../../../unity/Assets/HexMap/25-water-cycle/Scripts/HexGridChunk.cs?raw';
+import completedSource26 from '../../../../../unity/Assets/HexMap/25-water-cycle/Scripts/HexHash.cs?raw';
+import completedSource27 from '../../../../../unity/Assets/HexMap/25-water-cycle/Scripts/HexMapCamera.cs?raw';
+import completedSource28 from '../../../../../unity/Assets/HexMap/25-water-cycle/Scripts/HexMapEditor.cs?raw';
+import completedSource29 from '../../../../../unity/Assets/HexMap/25-water-cycle/Scripts/HexMapMenu.cs?raw';
+import completedSource30 from '../../../../../unity/Assets/HexMap/25-water-cycle/Scripts/HexMapScene.cs?raw';
+import completedSource31 from '../../../../../unity/Assets/HexMap/25-water-cycle/Scripts/HexMesh.cs?raw';
+import completedSource32 from '../../../../../unity/Assets/HexMap/25-water-cycle/Scripts/HexMetrics.cs?raw';
+import completedSource33 from '../../../../../unity/Assets/HexMap/25-water-cycle/Scripts/HexSearchHighlight.cs?raw';
+import completedSource34 from '../../../../../unity/Assets/HexMap/25-water-cycle/Scripts/HexSearchOverlay.cs?raw';
+import completedSource35 from '../../../../../unity/Assets/HexMap/25-water-cycle/Scripts/ListPool.cs?raw';
+import completedSource36 from '../../../../../unity/Assets/HexMap/25-water-cycle/Shaders/Estuary.shader?raw';
+import completedSource37 from '../../../../../unity/Assets/HexMap/25-water-cycle/Shaders/River.shader?raw';
+import completedSource38 from '../../../../../unity/Assets/HexMap/25-water-cycle/Shaders/Road.shader?raw';
+import completedSource39 from '../../../../../unity/Assets/HexMap/25-water-cycle/Shaders/VertexColors.shader?raw';
+import completedSource40 from '../../../../../unity/Assets/HexMap/25-water-cycle/Shaders/Water.hlsl?raw';
+import completedSource41 from '../../../../../unity/Assets/HexMap/25-water-cycle/Shaders/Water.shader?raw';
+import completedSource42 from '../../../../../unity/Assets/HexMap/25-water-cycle/Shaders/WaterShore.shader?raw';
+import completedSource43 from '../../../../../unity/Assets/HexMap/25-water-cycle/Water.mat?raw';
+import completedSource44 from '../../../../../unity/Assets/HexMap/25-water-cycle/WaterShore.mat?raw';
+import completedSource45 from '../../../../../unity/Assets/HexMap/25-water-cycle/Scripts/Bezier.cs?raw';
+import completedSource46 from '../../../../../unity/Assets/HexMap/25-water-cycle/Scripts/HexCellShaderData.cs?raw';
+import completedSource47 from '../../../../../unity/Assets/HexMap/25-water-cycle/Shaders/HexCellData.hlsl?raw';
+import completedSource48 from '../../../../../unity/Assets/HexMap/25-water-cycle/Shaders/Feature.shader?raw';
+
+import generatorSource from '../../../../../unity/Assets/HexMap/25-water-cycle/Scripts/HexMapGenerator.cs?raw';
+
+
+[前回](/unity/hex-map/24-regions-and-erosion/)は、陸を分けて崖をならしました。今回は、同じ高さでも海に近い場所と山の裏側で乾き方を変えます。地面の水が雲へ移り、雨で地面へ戻る様子を、六角形一セルずつ計算します。
+
+![編集をオンにした40列×30行の地図。シード12345で作った陸に、乾き方の違いを表す砂・土・草の模様が付き、海は青く見えます。](../../../../assets/unity/hex-map/25-water-cycle/overview.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Water Cycle」（公式一覧の第25回）をもとに、日本語の説明と図解を作り、Unity 6向けに翻案しました。本文はCC BY-NC-SA 4.0、完成版コードはMIT-0に従います。地形の模様と駒はこの教材用に作成し、頂点をずらすノイズ画像は第4回の原文に由来します。[原文](https://catlikecoding.com/unity/tutorials/hex-map/part-25/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 見えない水分を明るさで見る
+
+気候は、その場所の暖かさや湿り方の傾向です。今回は湿り方から始めます。目で見える水面とは別に、地面が含む水分を0〜1の数で持ちます。0は乾いた状態、1は十分に湿った状態です。
+
+雲も一セルにつき一つの数で持ちます。水分0.4と雲0.2なら、地面側に0.4、空側に0.2あります。この二つを `ClimateData` にまとめ、セル番号と同じ並びのリストに入れます。地形の生成中だけ使う値なので、地形の保存形式を増やす必要はありません。
+
+値を見るときは、地形の模様を濃い紺から薄い黄までの色へ切り替えます。濃い紺が0、薄い黄が1で、その間は明るさも少しずつ変わります。画面の見出しにもこの対応を示します。水分の写真と地形の写真では、見出しと凡例を一緒に確かめます。
+
+![水分を濃い紺から薄い黄で表示した地図。暗いセルほど乾き、明るいセルほど湿っています。風は北西から、強さは4です。](../../../../assets/unity/hex-map/25-water-cycle/comparison.png)
+
+前に作ったセルデータ画像は、視界と探索の変化に使います。今回の診断表示には専用の画像を用意し、そのRの欄へ小数のまま値を入れます。色の配分と同じ三セルの重みを使うので、境目でも値がなめらかにつながります。水面と川は診断中だけ隠し、地面の値を読めるようにします。
+
+<ConceptDiagram diagram={flow('水分の値を地形の模様と同じセルの重みで混ぜ、明るさへ変えます。', [
+  [['生成器の値', 'セルごとの水分0〜1']],
+  [['気候専用の画像', 'セル番号に対応する画素のRへ入れる']],
+  [['地面の三セルを混ぜる', '頂点のRGBを配分に使う']],
+  [['水分の表示', '濃い紺0 → 薄い黄1']],
+])} />
+
+## 蒸発と雨で水を移す
+
+蒸発は、地面や水面の水が空へ移ることです。ここでは水蒸気を別に持たず、移った水をすぐ雲に加えます。陸なら水分に蒸発の割合を掛け、同じ量を水分から引いて雲へ足します。割合0.5、水分0.4なら、0.2が雲へ移ります。
+
+水中のセルは、毎回の水分を1へ戻してから雲へ0.5を足します。海の水位そのものは減りません。広い海から水を供給する役を、この一つの規則で表します。そのため計算全体の水量は、毎回同じになるとは限りません。
+
+次に雨を降らせます。雲に降水の割合0.25を掛け、その量を雲から引いて水分へ足します。雲0.5なら雨は0.125、残る雲は0.375です。雨を消すだけにせず、地面側へ戻すことで次の蒸発につながります。
+
+<Viz id="hex-climate-flow" props={{ lesson: 25, kind: 'water' }} caption="オフセット座標(2,2)の水中セルから一回分を追います。雲0.5のうち0.125が雨となり、残った0.375を六方向へ配ります。" />
+
+この図の計算は、最初の水分と雲を0にした小さな確認用の地図です。生成する地図の既定値では、陸にも最初の水分0.1を持たせます。海へ届きにくい内陸が、最初から完全に乾き切るのを避けるためです。次の値を書き込む側は、常に0から始めます。
+
+<ConceptDiagram diagram={flow('陸の一セルにある水分0.4、雲0から、蒸発と雨だけを追った例です。', [
+  [['蒸発する量', '0.4 × 0.5 = 0.2']],
+  [['蒸発の直後', '水分0.2、雲0.2']],
+  [['雨になる量', '0.2 × 0.25 = 0.05']],
+  [['雨の直後', '水分0.25、雲0.15']],
+])} />
+
+0.25と0.15を足すと、最初の0.4へ戻ります。蒸発と雨だけなら、水がある場所を移すだけです。この後に隣への移動と上限を加えるので、実際の最終値はこの途中の例から変わります。一つずつ規則を確かめてから組み合わせます。
+
+## 低い隣へ流し、同じ高さへしみ込ませる
+
+地面の水は、低い方へ流れます。流れの割合が0.25なら、六方向すべてが低いときに水分の合計25%を外へ渡します。一方向に渡す量は `水分 × 0.25 ÷ 6` です。低い隣が二つだけなら、この量を二回渡します。
+
+比較に使う高さは `ViewElevation` です。地面が水面より低いときは水位、それ以外は標高になります。海底の標高0と海岸の標高3でも、水位が3なら見える高さは同じ3です。海底の深さだけを使うと、海岸から必要以上の水が海へ抜けてしまいます。
+
+同じ高さの隣には、しみ込む水を渡します。既定の割合0.125を六方向に分けるので、一方向は `水分 × 0.125 ÷ 6` です。低い隣への流れと、同じ高さへのしみ込みは一つの辺で同時には使いません。高い隣へは地面の水を渡しません。
+
+図の中央は標高2・水位3なので、見える高さは3です。東隣は標高2・水位0で高さ2、残り五つは標高3・水位0で高さ3にします。雨の直後の水分1.125から、東へ0.046875、同じ高さの隣へ一つずつ0.0234375を渡します。この値を完成版コードの一回分の計算でも確かめます。
+
+## 風が雲を運ぶ向きを決める
+
+雲は、地面の高さに関係なく六方向へ渡します。風の強さ1なら各方向へ六分の一ずつです。北西の風は、北西から南東へ吹きます。設定で選んだ方角の反対側を、雲が多く進む向きにします。
+
+風の強さ4なら、南東へ四口、ほかの五方向へ一口ずつ配ります。合計九口なので、一口は `雲 ÷ (5 + 4)` です。雲0.375なら、一口は約0.041667、南東へは約0.166667です。六方向へ同じ量を出してから、さらに四倍を足す計算にしないようにします。
+
+![同じシード12345の地図で、風の強さだけ1へ変えた水分表示。六方向へ均等に雲を配るため、強さ4の写真と湿る範囲が変わっています。](../../../../assets/unity/hex-map/25-water-cycle/gameplay.png)
+
+この二枚では、土地の高さと海岸線を保ち、風の強さだけを変えています。設定を二つ以上同時に変えると、どちらが湿り方へ効いたのか分からなくなります。まず同じ山と海岸を目印にし、明るい範囲がどちらへ伸びるかを比べます。
+
+地図の端に隣がない方向へ出た雲は失われます。端で雲を反射させたり、反対側へ渡したりする処理は加えません。今回の地図には端があるためです。風の向きと、六方向の隣があるかの確認を分けて書きます。
+
+## 山の向こうへ渡す雲を減らす
+
+山へ吹き付ける空気から雨が落ちると、反対側へ届く水が少なくなります。この乾きやすい側を雨陰と呼びます。山の高さで雲の上限を下げ、上限を超えた分を追加の雨へ変えます。風だけでは作れない、山の両側の差ができます。
+
+雲の上限は `1 − 見える高さ ÷ (標高の上限 + 1)` です。上限8、高さ6なら `1−6÷9` で約0.333333です。雨の後の雲が0.6なら、約0.266667を地面へ戻し、約0.333333だけを隣へ渡します。最も高い所でも少し雲が越えられるよう、分母へ1を足します。
+
+<Viz id="hex-climate-flow" props={{ lesson: 25, kind: 'shadow' }} caption="高いセルほど、隣へ渡す前に多くの雲を雨へ戻します。風上から届いた雲と、山の向こうへ残る量を順に確かめます。" />
+
+![雲の値を濃い紺から薄い黄で表示した高台と海岸の近景。高い所の段差と、周囲の雲の明るさを斜めから見比べられます。](../../../../assets/unity/hex-map/25-water-cycle/detail.png)
+
+水分の写真と雲の写真では、同じ明るい色でも表すものが違います。水分の明るいセルは地面側に水が多い状態、雲の明るいセルは空側に水が多い状態です。雲を雨へ戻した場所では、雲が減り、水分が増えます。画面の表示名と本文の説明を合わせて読みます。
+
+## 今と次の二組で更新する
+
+隣へ渡した雲をその場で使うと、先に調べたセルと後に調べたセルで進み方が変わります。例えばAからBへ渡した直後にBを更新すると、その雲が同じ回にCまで進みます。逆の順に調べるとCへ進めません。地図の走査順が風の代わりをしてしまいます。
+
+そこで、今の値を読むリストと、次の値を足し込むリストを用意します。[迷路の匂い](/unity/prototypes/04-maze-2/)で使った、ダブルバッファーと同じ方法です。全セルを調べ終わってから二組を入れ替えます。同じ回に届いた雲が再び移るのは、次の回です。
+
+<ConceptDiagram diagram={flow('一回の途中では今の雲と水分を読み、届く量は次の組へまとめます。', [
+  [['今の値を読む', '全セルで同じ回の開始時点を使う']],
+  [['蒸発・雨・山の上限を計算', '地面と雲の間で水を移す']],
+  [['自分と隣の次の値へ足す', '雲の移動、流れ、しみ込み']],
+  [['全セルが終わったら交代', '40回進めて乾き方を作る']],
+])} />
+
+次の水分には、自分に残った分と、隣から届いた分を足します。水分の上限は1です。使い終わった今の欄を0へ戻しておくと、次の交代で前々回の値が混ざりません。既定では、この処理を40回進めます。
+
+最後に水分の境目0.05、0.12、0.28、0.85で陸の模様を選びます。境目とちょうど同じ値は、その次の帯へ入ります。例えば0.12は砂の帯を抜け、0.28は草の帯へ入ります。湿り方の違いを模様で見分けつつ、分布は診断表示、選んだセルの値は画面の数で確かめます。水分0.85以上の草地には植物3を加え、その手前の植物0の草地と見分けます。
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1の **Universal 3D** で新規プロジェクトを作ります。[第18回の準備](/unity/hex-map/18-units/#unity-で動かす)に従い、URP 17.6、Input System 1.20、uGUI、TextMeshProを用意します。**Active Input Handling** は **Input System Package (New)** にします。
+2. `unity/Assets/HexMap/25-water-cycle/` を `.meta`、`Resources`、材質、プレハブごとコピーし、この回の `HexMap.prefab` を空のシーンへ置きます。Transformを初期値へ戻して再生し、**Edit** と **Grid** をオンにします。
+3. **New** を開き、固定シード12345、**Land %** 50、**Regions** 1、**Erosion %** 50、生成をオンにして **Medium 40 x 30** を押します。まず通常の地形で海岸と山の位置を覚えます。
+4. 塗り替えの **Terrain**、**Height**、**Water** をオフにしてから、列20・行15の中央のセルをクリックします。**Climate** を開いて **Moisture** を押します。風は **Wind: NW**、**Wind strength** は4です。強さだけ1へ変えて **Run 40 cycles** を押し、同じ海岸の内陸側にある明るい範囲を比べます。**Clouds** を押すと空側の水の分布へ切り替わります。
+5. **Terrain**、**Close** の順に押して通常の地形表示へ戻します。塗り替えの **Height** と **Water** をオンにし、**Brush radius** を0、標高を−2、水位を3へ設定します。左から3番目・下から3番目のセル、オフセット座標 `(2,2)` をクリックすると、この一セルが水中になります。気候を作った後も、セルの高さや水位は前回と同じ操作で編集できます。
+
+この設定で作ると、1200セルのうち陸は611セルです。列20・行15のセルは標高8です。風の強さ4では水分が約0.098、強さ1では約0.053になります。海岸線の位置を保ったまま、内陸へ届く水分が変わります。
+
+盤から **New** や気候の表示ボタンへマウスを動かして押します。途中で盤へ書き込まれず、押した後の表示名が変わることを確かめます。診断表示を観察するときも **Edit** をオンにし、探索の有無による暗さを混ぜないようにします。
+
+キーボードでは **K**、ゲームパッドでは右スティックを押し込んだまま左スティックを押し込むと **Climate** が開きます。最初は **Moisture** が選ばれます。ゲームパッドの **A** で水分を表示し、**B** で閉じます。
+
+:::note[Unity 6 での変更]
+Unity 6000.3.23f1向け公式更新版5.6「Create Climate Burst Job」で気候の計算を確認し、描画は公式2.0、入力は公式5.0を土台にします。説明は元の第25回の順です。第24回のセル構造へ合わせ、二組のリストで進める完成形の気候計算を使います。公式5.6のNativeArrayとBurstへ置き換える部分は、今回の気候の規則を追える形へ整理しています。[5.6 気候](https://catlikecoding.com/unity/hex-map/5-6/)・[2.0 URP](https://catlikecoding.com/unity/hex-map/2-0-0/)・[5.0 入力](https://catlikecoding.com/unity/hex-map/5-0-0/)
+
+URP 17.6用HLSLへ診断表示を加え、Input System 1.20とuGUIのボタンで地形・水分・雲を切り替えます。名前空間は `CSharpLearn.HexMap.WaterCycle` です。原文はセルデータ画像のBへ値を詰めますが、この教材では気候専用の小数を保持する画像へ分けます。視界の変化を示すBの255との衝突を避け、表示を切り替えても元の気候の値を保つためです。水面と川は診断中だけ隠し、凡例を濃い紺0・薄い黄1にします。セル番号から画像の行を求める式は、第20回と同じく0.5を足してから掛けます。原文の地形番号2は泥の模様ですが、この教材では青い海底なので水中だけに使います。陸の最も湿った帯は草の番号1と植物3へ割り当て、湿った草地を見分けられるようにします。乾いた帯は4の赤茶、0の砂、3の灰、1の草という境目を受け継ぎます。
+:::
+
+## 完成版のファイル
+
+`HexMapGenerator` に雲と水分の計算が増えます。二組のリスト、風の重み、山で落とす雨の順を本文と照らし合わせてください。以下はこの回の完成版ファイルそのものです。
+
+<details>
+<summary>Scripts/HexMapGenerator.cs</summary>
+
+<Code code={generatorSource} lang="csharp" title="Scripts/HexMapGenerator.cs" />
+
+</details>
+<details>
+<summary>完成版のソースを開く</summary>
+
+<details>
+<summary>Scripts/HexUnit.cs</summary>
+
+<Code code={completedSource0} lang="csharp" title="Scripts/HexUnit.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexGameUI.cs</summary>
+
+<Code code={completedSource1} lang="csharp" title="Scripts/HexGameUI.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexGrid.cs</summary>
+
+<Code code={completedSource2} lang="csharp" title="Scripts/HexGrid.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexCell.cs</summary>
+
+<Code code={completedSource3} lang="csharp" title="Scripts/HexCell.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexMapFile.cs</summary>
+
+<Code code={completedSource4} lang="csharp" title="Scripts/HexMapFile.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexMapSearch.cs</summary>
+
+<Code code={completedSource5} lang="csharp" title="Scripts/HexMapSearch.cs" />
+
+</details>
+<details>
+<summary>Resources/HexMapWaterCycle/Unit.prefab</summary>
+
+<Code code={completedSource6} lang="yaml" title="Resources/HexMapWaterCycle/Unit.prefab" />
+
+</details>
+<details>
+<summary>Resources/HexMapWaterCycle/Materials/UnitBody.mat</summary>
+
+<Code code={completedSource7} lang="yaml" title="Resources/HexMapWaterCycle/Materials/UnitBody.mat" />
+
+</details>
+<details>
+<summary>Resources/HexMapWaterCycle/Materials/UnitFoot.mat</summary>
+
+<Code code={completedSource8} lang="yaml" title="Resources/HexMapWaterCycle/Materials/UnitFoot.mat" />
+
+</details>
+<details>
+<summary>Editor/HexCoordinatesDrawer.cs</summary>
+
+<Code code={completedSource9} lang="csharp" title="Editor/HexCoordinatesDrawer.cs" />
+
+</details>
+<details>
+<summary>Editor/TerrainTextureAssets.cs</summary>
+
+<Code code={completedSource10} lang="csharp" title="Editor/TerrainTextureAssets.cs" />
+
+</details>
+<details>
+<summary>Editor/TextureArrayWizard.cs</summary>
+
+<Code code={completedSource11} lang="csharp" title="Editor/TextureArrayWizard.cs" />
+
+</details>
+<details>
+<summary>Estuary.mat</summary>
+
+<Code code={completedSource12} lang="yaml" title="Estuary.mat" />
+
+</details>
+<details>
+<summary>HexCells.mat</summary>
+
+<Code code={completedSource13} lang="yaml" title="HexCells.mat" />
+
+</details>
+<details>
+<summary>HexMap.prefab</summary>
+
+<Code code={completedSource14} lang="yaml" title="HexMap.prefab" />
+
+</details>
+<details>
+<summary>River.mat</summary>
+
+<Code code={completedSource15} lang="yaml" title="River.mat" />
+
+</details>
+<details>
+<summary>Road.mat</summary>
+
+<Code code={completedSource16} lang="yaml" title="Road.mat" />
+
+</details>
+<details>
+<summary>Scripts/EdgeVertices.cs</summary>
+
+<Code code={completedSource17} lang="csharp" title="Scripts/EdgeVertices.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexCellPriorityQueue.cs</summary>
+
+<Code code={completedSource18} lang="csharp" title="Scripts/HexCellPriorityQueue.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexCellSaveData.cs</summary>
+
+<Code code={completedSource19} lang="csharp" title="Scripts/HexCellSaveData.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexCoordinates.cs</summary>
+
+<Code code={completedSource20} lang="csharp" title="Scripts/HexCoordinates.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexDirection.cs</summary>
+
+<Code code={completedSource21} lang="csharp" title="Scripts/HexDirection.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexEdgeType.cs</summary>
+
+<Code code={completedSource22} lang="csharp" title="Scripts/HexEdgeType.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexFeatureCatalog.cs</summary>
+
+<Code code={completedSource23} lang="csharp" title="Scripts/HexFeatureCatalog.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexFeatureManager.cs</summary>
+
+<Code code={completedSource24} lang="csharp" title="Scripts/HexFeatureManager.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexGridChunk.cs</summary>
+
+<Code code={completedSource25} lang="csharp" title="Scripts/HexGridChunk.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexHash.cs</summary>
+
+<Code code={completedSource26} lang="csharp" title="Scripts/HexHash.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexMapCamera.cs</summary>
+
+<Code code={completedSource27} lang="csharp" title="Scripts/HexMapCamera.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexMapEditor.cs</summary>
+
+<Code code={completedSource28} lang="csharp" title="Scripts/HexMapEditor.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexMapMenu.cs</summary>
+
+<Code code={completedSource29} lang="csharp" title="Scripts/HexMapMenu.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexMapScene.cs</summary>
+
+<Code code={completedSource30} lang="csharp" title="Scripts/HexMapScene.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexMesh.cs</summary>
+
+<Code code={completedSource31} lang="csharp" title="Scripts/HexMesh.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexMetrics.cs</summary>
+
+<Code code={completedSource32} lang="csharp" title="Scripts/HexMetrics.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexSearchHighlight.cs</summary>
+
+<Code code={completedSource33} lang="csharp" title="Scripts/HexSearchHighlight.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexSearchOverlay.cs</summary>
+
+<Code code={completedSource34} lang="csharp" title="Scripts/HexSearchOverlay.cs" />
+
+</details>
+<details>
+<summary>Scripts/ListPool.cs</summary>
+
+<Code code={completedSource35} lang="csharp" title="Scripts/ListPool.cs" />
+
+</details>
+<details>
+<summary>Shaders/Estuary.shader</summary>
+
+<Code code={completedSource36} lang="hlsl" title="Shaders/Estuary.shader" />
+
+</details>
+<details>
+<summary>Shaders/River.shader</summary>
+
+<Code code={completedSource37} lang="hlsl" title="Shaders/River.shader" />
+
+</details>
+<details>
+<summary>Shaders/Road.shader</summary>
+
+<Code code={completedSource38} lang="hlsl" title="Shaders/Road.shader" />
+
+</details>
+<details>
+<summary>Shaders/VertexColors.shader</summary>
+
+<Code code={completedSource39} lang="hlsl" title="Shaders/VertexColors.shader" />
+
+</details>
+<details>
+<summary>Shaders/Water.hlsl</summary>
+
+<Code code={completedSource40} lang="hlsl" title="Shaders/Water.hlsl" />
+
+</details>
+<details>
+<summary>Shaders/Water.shader</summary>
+
+<Code code={completedSource41} lang="hlsl" title="Shaders/Water.shader" />
+
+</details>
+<details>
+<summary>Shaders/WaterShore.shader</summary>
+
+<Code code={completedSource42} lang="hlsl" title="Shaders/WaterShore.shader" />
+
+</details>
+<details>
+<summary>Water.mat</summary>
+
+<Code code={completedSource43} lang="yaml" title="Water.mat" />
+
+</details>
+<details>
+<summary>WaterShore.mat</summary>
+
+<Code code={completedSource44} lang="yaml" title="WaterShore.mat" />
+
+</details>
+<details>
+<summary>Scripts/Bezier.cs</summary>
+
+<Code code={completedSource45} lang="csharp" title="Scripts/Bezier.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexCellShaderData.cs</summary>
+
+<Code code={completedSource46} lang="csharp" title="Scripts/HexCellShaderData.cs" />
+
+</details>
+<details>
+<summary>Shaders/HexCellData.hlsl</summary>
+
+<Code code={completedSource47} lang="hlsl" title="Shaders/HexCellData.hlsl" />
+
+</details>
+<details>
+<summary>Shaders/Feature.shader</summary>
+
+<Code code={completedSource48} lang="hlsl" title="Shaders/Feature.shader" />
+
+</details>
+
+</details>
+
+
+## 課題
+
+1. 陸の水分0.6、雲0、蒸発0.5、降水0.25です。隣への移動を始める前の水分と雲を求めます。
+2. 雲0.9、北西の風、強さ4です。山の上限に掛からないとき、南東と東へ渡す量をそれぞれ求めます。
+3. 標高上限8、見える高さ6、雨の後の雲0.6です。山で追加の雨となる量を求め、今と次のリストを分ける理由も説明します。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 蒸発は0.3です。残る水分0.3、雲0.3から雨0.075を移し、水分0.375、雲0.225になります。
+2. 一口は `0.9÷9=0.1` です。南東へ四口の0.4、東へ一口の0.1を渡します。
+3. 雲の上限は `1−6÷9` で約0.333333、追加の雨は約0.266667です。リストを分けると、その回に届いた雲が同じ回でさらに先へ進むことを防げます。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-hex-map-25-quiz" questions={[
+  { q: '蒸発で陸の水分が0.2減ったとき、雲はどうする？', choices: ['0.2を足す', '0.2を引く', '必ず1にする'], answer: 0, explain: '地面から空へ移った同じ量を足します。引くと水を二重に失い、1へ固定すると移動量が合わなくなります。' },
+  { q: '水中の隣へ水が流れるかを比べる高さは？', choices: ['地面の標高だけ', 'セルの番号', '地面と水面の高い方'], answer: 2, explain: '見える高さで比べます。海底だけを使うと海岸から水が抜け過ぎ、番号には高さの情報がありません。' },
+  { q: '北西の風、強さ4の雲の配り方は？', choices: ['北西へ四倍', '南東へ四口、ほかへ一口ずつ', '全方向へ四倍'], answer: 1, explain: '風が来る方角の反対へ多く運びます。全体を九口に分けるので、ほかの二案では向きや配分が変わります。' },
+  { q: '次のリストを使う理由は？', choices: ['セル数を半分にするため', '気候を保存するため', '更新順で雲の進む距離が変わるのを防ぐため'], answer: 2, explain: '同じ回の開始値だけを読みます。セル数は保ち、生成中の気候は地図の保存データへ追加しません。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 地面の水分と雲を別の数にし、蒸発と雨で同じ量を移します。
+- 低い隣へ流し、同じ高さの隣へしみ込ませます。
+- 風が来る方角の反対へ多く雲を運びます。
+- 高い所では雲の上限を下げ、余りを雨へ戻します。
+- 今と次の二組を交代し、40回の計算で湿り方を作ります。
+</Summary>
+
+次の[気候に合わせた土地と川](/unity/hex-map/26-biomes-and-rivers/)では、水分から川の始点を選び、気温も使って土地を決めます。
