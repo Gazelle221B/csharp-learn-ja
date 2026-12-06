@@ -129,6 +129,9 @@ import { Viz } from '../../../components';
 | `hex-feature-space` | unity/hex-map/09 | 三角形の三点の平均で求める候補X≈4.619、位置(−4,8)から表の番号767を読む順、判定値0.52と密度三段階で変わる飾りを追う。`kind` は `placement`、`hash`、`thresholds` |
 | `hex-wall-space` | unity/hex-map/10 | 壁の中心X≈8.660・根元Y=1・高さ3・厚み0.75、辺の中央に空ける幅4の通り道、三セルの角と崖へ伸ばす形の頂点11個・三角形5枚を追う。`kind` は `cross-section`、`opening`、`corner` |
 
+| `hex-more-features-space` | unity/hex-map/11 | 壁の根元0と上端4、塔の抽選E<0.5、両岸(0,0,0)と(6,0,8)から橋の中心(3,0,4)とZ倍率10/7、特別番号と川・道の優先順を追う。`kind` は `tower`、`bridge`、`special` |
+| `hex-save-space` | unity/hex-map/12 | 地形番号から色を読む、一セル11バイトと形式番号4バイト、セル146の開始位置1610、NWの川133とE・Wの道18、全セル確認後の適用を追う。`kind` は `palette`、`layout`、`rivers`、`restore` |
+
 ## 品質
 - 内容が正確であること(例: スタックとヒープの説明は「概念モデル」であることを図のキャプションか説明文で断る)。
 - 各図解は単独で開いて意味が分かること(説明文だけ読んでも流れが追える)。

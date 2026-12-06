@@ -146,6 +146,8 @@ const unity = {
   hexWater: 'unity/hex-map/08-water',
   hexFeatures: 'unity/hex-map/09-terrain-features',
   hexWalls: 'unity/hex-map/10-walls',
+  hexMoreFeatures: 'unity/hex-map/11-more-features',
+  hexSaving: 'unity/hex-map/12-saving-and-loading',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -705,4 +707,13 @@ export const concepts = [
   concept('unity-hex-wall-grounding', '壁の底を低い側から三分の一の高さへ下ろす', { unity: unity.hexWalls }, ['WallLerp']),
   concept('unity-hex-wall-opening', '道と川の所へ壁の通り道を開ける', { unity: unity.hexWalls }, ['AddWallCap'], [], ['開口']),
   concept('unity-hex-wall-corner', '三セルの角をつなぎ壁の端を閉じる', { unity: unity.hexWalls }, ['AddWallWedge'], [], ['くさび形']),
+  concept('unity-hex-wall-tower', '同じ高さの壁の角を選んで塔を置く', { unity: unity.hexMoreFeatures }, ["WallTowerThreshold"]),
+  concept('unity-hex-wall-sink', '壁の根元を下げて上端を保つ', { unity: unity.hexMoreFeatures }, ["WallYOffset"]),
+  concept('unity-hex-road-bridge', '両岸の道から橋の位置と向きと長さを求める', { unity: unity.hexMoreFeatures }, ["AddBridge","BridgeDesignLength"]),
+  concept('unity-hex-special-feature', '特別番号でセルの中央を大きく使う', { unity: unity.hexMoreFeatures }, ["SpecialIndex","IsSpecial","AddSpecialFeature"]),
+  concept('unity-hex-terrain-index', '地形番号から共通の色を読み直す', { unity: unity.hexSaving }, ["TerrainTypeIndex"]),
+  concept('unity-hex-cell-save', '一セルの値を十一バイトへ並べる', { unity: unity.hexSaving }, ["HexCellSaveData","WriteSave","ApplySave"]),
+  concept('unity-hex-river-byte', '川の有無と方向を一バイトへまとめる', { unity: unity.hexSaving }, []),
+  concept('unity-hex-road-byte', '六方向の道を一バイトの欄へまとめる', { unity: unity.hexSaving }, []),
+  concept('unity-hex-staged-load', '全セルを確かめてから地図へ戻す', { unity: unity.hexSaving }, ["HexMapFile"]),
 ];
