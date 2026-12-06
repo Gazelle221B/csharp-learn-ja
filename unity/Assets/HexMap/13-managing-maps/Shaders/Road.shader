@@ -1,0 +1,51 @@
+Shader "CSharpLearn/HexMap/ManagingMaps/Road"
+{
+    Properties
+    {
+        _MainTex ("Road noise", 2D) = "white" {}
+        _Color ("Road color", Color) = (0.55, 0.36, 0.20, 1)
+    }
+    SubShader
+    {
+        Tags { "RenderType"="Transparent" "Queue"="Transparent-10" "RenderPipeline"="UniversalPipeline" }
+        Pass
+        {
+            Tags { "LightMode"="UniversalForward" }
+            Blend SrcAlpha OneMinusSrcAlpha
+            ZWrite Off
+            Offset -1, -1
+            HLSLPROGRAM
+            #pragma vertex Vertex
+            #pragma fragment Fragment
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            TEXTURE2D(_MainTex);
+            SAMPLER(sampler_MainTex);
+            CBUFFER_START(UnityPerMaterial)
+                half4 _Color;
+            CBUFFER_END
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; };
+            struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; half3 normalWS : TEXCOORD1; float2 uv : TEXCOORD2; };
+            Varyings Vertex(Attributes input)
+            {
+                Varyings output;
+                output.positionWS = TransformObjectToWorld(input.positionOS.xyz);
+                output.positionCS = TransformWorldToHClip(output.positionWS);
+                output.normalWS = TransformObjectToWorldNormal(input.normalOS);
+                output.uv = input.uv;
+                return output;
+            }
+            half4 Fragment(Varyings input) : SV_Target
+            {
+                half4 noise = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.positionWS.xz * 0.025);
+                half3 color = _Color.rgb * (noise.y * 0.75 + 0.25);
+                half alpha = smoothstep(0.4, 0.7, input.uv.x * (noise.x + 0.5));
+                Light light = GetMainLight();
+                half diffuse = saturate(dot(normalize(input.normalWS), light.direction));
+                color *= 0.35 + light.color * diffuse * 0.65;
+                return half4(color, alpha * _Color.a);
+            }
+            ENDHLSL
+        }
+    }
+}

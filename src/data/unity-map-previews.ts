@@ -99,4 +99,6 @@ export const unityMapPreviews: Record<string, { image: string; outcome: string }
   'unity/hex-map/10-walls': { image: 'gameplay', outcome: '厚みのある壁がセルを囲み、道と川の通り道が開いた盤' },
   'unity/hex-map/11-more-features': { image: 'overview', outcome: '壁の角に塔を立て、川へ橋を渡し、特別な建物を置いた盤' },
   'unity/hex-map/12-saving-and-loading': { image: 'overview', outcome: '保存した地形と川、道、建物を読み戻した盤' },
+  'unity/hex-map/13-managing-maps': { image: 'comparison', outcome: '名前を付けた地図を一覧から選ぶ読み込み画面' },
+  'unity/hex-map/14-terrain-textures': { image: 'gameplay', outcome: '草や土、岩の模様がセルの辺と角で混ざる盤' },
 };

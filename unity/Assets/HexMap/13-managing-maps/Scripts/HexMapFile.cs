@@ -1,0 +1,96 @@
+using System;
+using System.IO;
+
+namespace CSharpLearn.HexMap.ManagingMaps
+{
+    public static class HexMapFile
+    {
+        public const int FormatVersion = 1;
+        public static int GetFileSize(HexGrid grid) => 12 + grid.Cells.Length * HexCellSaveData.Size;
+
+        public static void Save(HexGrid grid, string path)
+        {
+            string destination = Path.GetFullPath(path);
+            string folder = Path.GetDirectoryName(destination);
+            Directory.CreateDirectory(folder);
+            string temporary = Path.Combine(folder, Guid.NewGuid().ToString("N") + ".tmp");
+            try
+            {
+                using (var writer = new BinaryWriter(File.Open(temporary, FileMode.CreateNew)))
+                {
+                    writer.Write(FormatVersion);
+                    writer.Write(grid.Width);
+                    writer.Write(grid.Height);
+                    foreach (HexCell cell in grid.Cells) cell.WriteSave(writer);
+                }
+                if (File.Exists(destination)) File.Replace(temporary, destination, null);
+                else File.Move(temporary, destination);
+            }
+            finally { File.Delete(temporary); }
+        }
+
+        public static void Load(HexGrid grid, string path)
+        {
+            int width = 20, height = 15;
+            HexCellSaveData[] cells;
+            using (var reader = new BinaryReader(File.OpenRead(path)))
+            {
+                if (reader.BaseStream.Length < 4) throw new InvalidDataException("Missing map header.");
+                int version = reader.ReadInt32();
+                if (version != 0 && version != FormatVersion)
+                    throw new InvalidDataException("Unsupported map version.");
+                if (version == 1)
+                {
+                    if (reader.BaseStream.Length < 12) throw new InvalidDataException("Missing map size.");
+                    width = reader.ReadInt32();
+                    height = reader.ReadInt32();
+                }
+                if (!HexGrid.IsValidMapSize(width, height) ||
+                    reader.BaseStream.Length != (version == 0 ? 4 : 12) + (long)width * height * HexCellSaveData.Size)
+                    throw new InvalidDataException("Unexpected map size.");
+                cells = new HexCellSaveData[width * height];
+                for (int i = 0; i < cells.Length; i++) cells[i] = HexCellSaveData.Read(reader);
+            }
+            // Check shared edges using coordinates before replacing the current map.
+            for (int i = 0; i < cells.Length; i++) ValidateEdges(i, width, height, cells);
+            if (grid.Width != width || grid.Height != height) grid.CreateMap(width, height);
+            for (int i = 0; i < cells.Length; i++) grid.Cells[i].ApplySave(cells[i]);
+            grid.Refresh();
+        }
+
+        static void ValidateEdges(int index, int width, int height, HexCellSaveData[] cells)
+        {
+            int column = index % width, row = index / width;
+            HexCellSaveData data = cells[index];
+            for (HexDirection direction = HexDirection.NE; direction <= HexDirection.NW; direction++)
+            {
+                int riverCode = 128 + (int)direction;
+                bool road = data.HasRoad(direction);
+                bool incoming = data.Incoming == riverCode;
+                bool outgoing = data.Outgoing == riverCode;
+                if (!road && !incoming && !outgoing) continue;
+                int neighborColumn = column, neighborRow = row;
+                switch (direction)
+                {
+                    case HexDirection.NE: neighborColumn += row & 1; neighborRow++; break;
+                    case HexDirection.E: neighborColumn++; break;
+                    case HexDirection.SE: neighborColumn += row & 1; neighborRow--; break;
+                    case HexDirection.SW: neighborColumn -= 1 - (row & 1); neighborRow--; break;
+                    case HexDirection.W: neighborColumn--; break;
+                    case HexDirection.NW: neighborColumn -= 1 - (row & 1); neighborRow++; break;
+                }
+                if (neighborColumn < 0 || neighborColumn >= width || neighborRow < 0 || neighborRow >= height)
+                    throw new InvalidDataException("An edge leads outside the map.");
+                HexCellSaveData other = cells[neighborColumn + neighborRow * width];
+                HexDirection opposite = direction.Opposite();
+                int reverse = 128 + (int)opposite;
+                if (road && !other.HasRoad(opposite) || incoming && other.Outgoing != reverse ||
+                    outgoing && other.Incoming != reverse)
+                    throw new InvalidDataException("The two cells disagree about their shared edge.");
+                if (road && (incoming || outgoing || Math.Abs(data.Elevation - other.Elevation) > 1) ||
+                    outgoing && data.Elevation < other.Elevation && data.Water != other.Elevation)
+                    throw new InvalidDataException("The shared edge can't carry this road or river.");
+            }
+        }
+    }
+}

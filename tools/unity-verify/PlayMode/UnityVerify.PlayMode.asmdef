@@ -22,7 +22,7 @@
     "CSharpLearn.HexMap.TerrainFeatures",
     "CSharpLearn.HexMap.Walls",
     "CSharpLearn.HexMap.MoreFeatures",
-    "CSharpLearn.HexMap.SavingAndLoading",
+    "CSharpLearn.HexMap.SavingAndLoading", "CSharpLearn.HexMap.ManagingMaps", "CSharpLearn.HexMap.TerrainTextures",
     "CSharpLearn.CustomSRP", "CSharpLearn.CustomSRP.BakedLight",
     "CSharpLearn.CustomSRP.ShadowMasks", "CSharpLearn.CustomSRP.LodAndReflections",
     "CSharpLearn.CustomSRP.ComplexMaps", "CSharpLearn.CustomSRP.PointAndSpotLights",

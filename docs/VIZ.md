@@ -132,6 +132,9 @@ import { Viz } from '../../../components';
 | `hex-more-features-space` | unity/hex-map/11 | 壁の根元0と上端4、塔の抽選E<0.5、両岸(0,0,0)と(6,0,8)から橋の中心(3,0,4)とZ倍率10/7、特別番号と川・道の優先順を追う。`kind` は `tower`、`bridge`、`special` |
 | `hex-save-space` | unity/hex-map/12 | 地形番号から色を読む、一セル11バイトと形式番号4バイト、セル146の開始位置1610、NWの川133とE・Wの道18、全セル確認後の適用を追う。`kind` は `palette`、`layout`、`rivers`、`restore` |
 
+| `hex-manage-space` | unity/hex-map/概要・13 | 20×15・40×30・80×60セルと5×5区画、22列で余る二列、地図を縮めた後の根元(600,400)から(337.750,210)への補正、形式1の先頭12バイトとセル146の開始1618を追う。`kind` は `sizes`、`chunks`、`camera`、`header` |
+| `hex-texture-space` | unity/hex-map/概要・14 | 三角形の割合(0.5,0.5,0)と各1/3、画像番号の組(0,2,4)、段々一段目の割合(0.8,0.2,0)、XZ×0.02で読む位置、64×64画素の五層を追う。`kind` は `weights`、`indices`、`terraces`、`projection`、`array` |
+
 ## 品質
 - 内容が正確であること(例: スタックとヒープの説明は「概念モデル」であることを図のキャプションか説明文で断る)。
 - 各図解は単独で開いて意味が分かること(説明文だけ読んでも流れが追える)。
