@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &100000
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 400000}
+  - component: {fileID: 11400000}
+  m_Layer: 0
+  m_Name: HexMap
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &400000
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 100000}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 100000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c948f6609ed948b4831fb2d0f309b4f6, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  cellMaterial: {fileID: 2100000, guid: 3c2095fbab6d4ebd8c15a7dbc7c1a64a, type: 2}
+  chunkCountX: 8
+  chunkCountZ: 6
+  noiseTexture: {fileID: 2800000, guid: d58e6ccaf3cb46008b84bc8766dc6dd3, type: 3}
+  riverMaterial: {fileID: 2100000, guid: 49e754b4cb044dbe9ae9b959702f6465, type: 2}
+  roadMaterial: {fileID: 2100000, guid: 57ffcb2ca7dd405ea8962b965cb22bba, type: 2}
+  waterMaterial: {fileID: 2100000, guid: b799a52ab85e4176b5cedcd49e10f2d0, type: 2}
+  waterShoreMaterial: {fileID: 2100000, guid: c1a5bc629561483b8afd375cce5f209e, type: 2}
+  estuaryMaterial: {fileID: 2100000, guid: e4c0e9494c9448de956bdc764921ec50, type: 2}
+  featureCatalog: {fileID: 11400000, guid: ce57f571e2b34371be33208edd2958e9, type: 2}
+  seed: 1234
+  wallMaterial: {fileID: 2100000, guid: 2b49344d46b64fd69f69b434bd70eba8, type: 2}

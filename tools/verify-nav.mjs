@@ -74,10 +74,10 @@ const hexMapSeries = {
     '19-animating-movement', '20-fog-of-war',
     '21-exploration', '22-advanced-vision',
     '23-generating-land', '24-regions-and-erosion',
-    '25-water-cycle', '26-biomes-and-rivers',
+    '25-water-cycle', '26-biomes-and-rivers', '27-wrapping',
   ],
   previous: 'custom-srp/17-fxaa/',
-  previewAlt: /気温と水分で砂や草を分け、川を流した地図/,
+  previewAlt: /東西の端をつなぎ、川や道が継ぎ目を越える地図/,
   checkSliders: true,
 };
 const finalMeshSlugs = proceduralMeshSlugs.slice(-2);

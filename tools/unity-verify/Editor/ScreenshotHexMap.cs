@@ -99,6 +99,7 @@ namespace UnityVerify
             foreach (var shot in PlanExplorationAndVision()) yield return shot;
             foreach (var shot in PlanLandAndErosion()) yield return shot;
             foreach (var shot in PlanClimateAndRivers()) yield return shot;
+            foreach (var shot in PlanWrapping()) yield return shot;
         }
 
         private static void TerracedSample(int width, int height, int[] elevations, bool controls = false, bool labels = false)

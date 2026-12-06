@@ -259,3 +259,4 @@
 | [陸を分けて崖をならす](../src/content/docs/unity/hex-map/24-regions-and-erosion.mdx) | 陸の中心を選ぶ生成領域、外周と領域の間隔、土を隣へ移す侵食 |
 | [水を巡らせて気候を作る](../src/content/docs/unity/hex-map/25-water-cycle.mdx) | 見えない水分を明るさで見る、地面の水分と雲の間で水を巡らせる、風と山の高さから雨陰を作る、今と次の二組で気候を更新する |
 | [気候に合わせた土地と川](../src/content/docs/unity/hex-map/26-biomes-and-rivers.mdx) | 高く湿った場所から川を始める、低い方向を選びやすくして川を延ばす、行き止まりに水をためて湖を作る、南北の位置と高さから気温を求める、気温と水分の表から地形と植物を選ぶ |
+| [地図の東西をつなぐ](../src/content/docs/unity/hex-map/27-wrapping.mdx) | 東端と西端を隣にする、遠い区画の列を反対側へ運ぶ、地図一周で同じノイズの値に戻る、地図の幅を足し引きして短い距離を選ぶ |

@@ -1,0 +1,560 @@
+---
+title: 東西をつなぐ地図
+description: 地図の東と西をつなぎ、継ぎ目を越えて地形、川、道、視界とユニットが続く世界を作ります。Hex Map 全27回の最終回です。
+tldr:
+  - '🎯 東西を一周できる地図を作れる!'
+  - '💡 隣の関係と見せる位置を両方つなぐ'
+  - '⚠️ 南北の端はつながない'
+sidebar:
+  order: 37
+module:
+  minutes: 210
+  level: 中級
+  objectives:
+    - 東西と斜めの隣を地図の両端でつなげる
+    - 組の列を移してカメラの周囲に地図を保てる
+    - 継ぎ目を越える距離と移動と視界を求められる
+    - 東西をつなぐ設定を保存し以前の地図も読める
+  prerequisites:
+    - 気候に合わせた土地と川
+references:
+  - title: 'Catlike Coding（原文） Wrapping'
+    url: https://catlikecoding.com/unity/tutorials/hex-map/part-27/
+  - title: Catlike Coding Hex Map project
+    url: https://catlikecoding.com/unity/hex-map/
+  - title: Catlike Coding Hex Map 2.0 URP
+    url: https://catlikecoding.com/unity/hex-map/2-0-0/
+  - title: Catlike Coding Hex Map 5.0 New Input System
+    url: https://catlikecoding.com/unity/hex-map/5-0-0/
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+
+import completedSource0 from '../../../../../unity/Assets/HexMap/27-wrapping/Scripts/HexUnit.cs?raw';
+import completedSource1 from '../../../../../unity/Assets/HexMap/27-wrapping/Scripts/HexGameUI.cs?raw';
+import completedSource2 from '../../../../../unity/Assets/HexMap/27-wrapping/Scripts/HexGrid.cs?raw';
+import completedSource3 from '../../../../../unity/Assets/HexMap/27-wrapping/Scripts/HexCell.cs?raw';
+import completedSource4 from '../../../../../unity/Assets/HexMap/27-wrapping/Scripts/HexMapFile.cs?raw';
+import completedSource5 from '../../../../../unity/Assets/HexMap/27-wrapping/Scripts/HexMapSearch.cs?raw';
+import completedSource6 from '../../../../../unity/Assets/HexMap/27-wrapping/Resources/HexMapWrapping/Unit.prefab?raw';
+import completedSource7 from '../../../../../unity/Assets/HexMap/27-wrapping/Resources/HexMapWrapping/Materials/UnitBody.mat?raw';
+import completedSource8 from '../../../../../unity/Assets/HexMap/27-wrapping/Resources/HexMapWrapping/Materials/UnitFoot.mat?raw';
+import completedSource9 from '../../../../../unity/Assets/HexMap/27-wrapping/Editor/HexCoordinatesDrawer.cs?raw';
+import completedSource10 from '../../../../../unity/Assets/HexMap/27-wrapping/Editor/TerrainTextureAssets.cs?raw';
+import completedSource11 from '../../../../../unity/Assets/HexMap/27-wrapping/Editor/TextureArrayWizard.cs?raw';
+import completedSource12 from '../../../../../unity/Assets/HexMap/27-wrapping/Estuary.mat?raw';
+import completedSource13 from '../../../../../unity/Assets/HexMap/27-wrapping/HexCells.mat?raw';
+import completedSource14 from '../../../../../unity/Assets/HexMap/27-wrapping/HexMap.prefab?raw';
+import completedSource15 from '../../../../../unity/Assets/HexMap/27-wrapping/River.mat?raw';
+import completedSource16 from '../../../../../unity/Assets/HexMap/27-wrapping/Road.mat?raw';
+import completedSource17 from '../../../../../unity/Assets/HexMap/27-wrapping/Scripts/EdgeVertices.cs?raw';
+import completedSource18 from '../../../../../unity/Assets/HexMap/27-wrapping/Scripts/HexCellPriorityQueue.cs?raw';
+import completedSource19 from '../../../../../unity/Assets/HexMap/27-wrapping/Scripts/HexCellSaveData.cs?raw';
+import completedSource20 from '../../../../../unity/Assets/HexMap/27-wrapping/Scripts/HexCoordinates.cs?raw';
+import completedSource21 from '../../../../../unity/Assets/HexMap/27-wrapping/Scripts/HexDirection.cs?raw';
+import completedSource22 from '../../../../../unity/Assets/HexMap/27-wrapping/Scripts/HexEdgeType.cs?raw';
+import completedSource23 from '../../../../../unity/Assets/HexMap/27-wrapping/Scripts/HexFeatureCatalog.cs?raw';
+import completedSource24 from '../../../../../unity/Assets/HexMap/27-wrapping/Scripts/HexFeatureManager.cs?raw';
+import completedSource25 from '../../../../../unity/Assets/HexMap/27-wrapping/Scripts/HexGridChunk.cs?raw';
+import completedSource26 from '../../../../../unity/Assets/HexMap/27-wrapping/Scripts/HexHash.cs?raw';
+import completedSource27 from '../../../../../unity/Assets/HexMap/27-wrapping/Scripts/HexMapCamera.cs?raw';
+import completedSource28 from '../../../../../unity/Assets/HexMap/27-wrapping/Scripts/HexMapEditor.cs?raw';
+import completedSource29 from '../../../../../unity/Assets/HexMap/27-wrapping/Scripts/HexMapMenu.cs?raw';
+import completedSource30 from '../../../../../unity/Assets/HexMap/27-wrapping/Scripts/HexMapScene.cs?raw';
+import completedSource31 from '../../../../../unity/Assets/HexMap/27-wrapping/Scripts/HexMesh.cs?raw';
+import completedSource32 from '../../../../../unity/Assets/HexMap/27-wrapping/Scripts/HexMetrics.cs?raw';
+import completedSource33 from '../../../../../unity/Assets/HexMap/27-wrapping/Scripts/HexSearchHighlight.cs?raw';
+import completedSource34 from '../../../../../unity/Assets/HexMap/27-wrapping/Scripts/HexSearchOverlay.cs?raw';
+import completedSource35 from '../../../../../unity/Assets/HexMap/27-wrapping/Scripts/ListPool.cs?raw';
+import completedSource36 from '../../../../../unity/Assets/HexMap/27-wrapping/Shaders/Estuary.shader?raw';
+import completedSource37 from '../../../../../unity/Assets/HexMap/27-wrapping/Shaders/River.shader?raw';
+import completedSource38 from '../../../../../unity/Assets/HexMap/27-wrapping/Shaders/Road.shader?raw';
+import completedSource39 from '../../../../../unity/Assets/HexMap/27-wrapping/Shaders/VertexColors.shader?raw';
+import completedSource40 from '../../../../../unity/Assets/HexMap/27-wrapping/Shaders/Water.hlsl?raw';
+import completedSource41 from '../../../../../unity/Assets/HexMap/27-wrapping/Shaders/Water.shader?raw';
+import completedSource42 from '../../../../../unity/Assets/HexMap/27-wrapping/Shaders/WaterShore.shader?raw';
+import completedSource43 from '../../../../../unity/Assets/HexMap/27-wrapping/Water.mat?raw';
+import completedSource44 from '../../../../../unity/Assets/HexMap/27-wrapping/WaterShore.mat?raw';
+import completedSource45 from '../../../../../unity/Assets/HexMap/27-wrapping/Scripts/Bezier.cs?raw';
+import completedSource46 from '../../../../../unity/Assets/HexMap/27-wrapping/Scripts/HexCellShaderData.cs?raw';
+import completedSource47 from '../../../../../unity/Assets/HexMap/27-wrapping/Shaders/HexCellData.hlsl?raw';
+import completedSource48 from '../../../../../unity/Assets/HexMap/27-wrapping/Shaders/Feature.shader?raw';
+
+import generatorSource from '../../../../../unity/Assets/HexMap/27-wrapping/Scripts/HexMapGenerator.cs?raw';
+
+
+
+[前回](/unity/hex-map/26-biomes-and-rivers/)までで、気候と川のある地図を自動で作れるようになりました。今回は東へ進み続けると西から戻ってくる世界を作ります。紙の左右を合わせて筒にするように、東西だけをつなぎます。南と北には端が残ります。
+
+![東西をつないだ地図を継ぎ目の近くから斜めに見た画面。両端だった列の間にも地形と川が続き、下端に編集の操作欄があります。](../../../../assets/unity/hex-map/27-wrapping/overview.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Wrapping」（公式一覧の第27回、元の連載の最終回）をもとに、日本語の説明と図解を作り、Unity 6向けに翻案しました。本文はCC BY-NC-SA 4.0、完成版コードはMIT-0に従います。地形の模様と駒はこの教材用に作成し、頂点をずらすノイズ画像は第4回の原文に由来します。[原文](https://catlikecoding.com/unity/tutorials/hex-map/part-27/)・[公式一覧](https://catlikecoding.com/unity/tutorials/hex-map/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 東西をつなぐか選ぶ
+
+ラッピング（wrapping）は、端を越えた位置を反対側へ戻すことです。時計の針が12を越えると1へ進むのと似ています。全20列なら、列19の次は列0です。セルを追加せず、同じ20列を一周します。
+
+新しい地図の画面に **Wrapping** を足します。オンなら東西をつなぎ、オフなら前回と同じ端のある地図を作ります。この選択は地形の高さとは別に覚えます。川を描く前にも、ユニットを置く前にも、隣のセルがどこかを決める必要があるためです。
+
+保存形式の番号を4から5へ上げます。縦横のセル数の後に、つなぐかどうかを表す真偽値を一つ書きます。読み込みでは形式5のときだけ、その一つを読みます。形式0〜4ではオフとして扱うので、以前のセルの値を一つずらして読む事故を防げます。
+
+<ConceptDiagram diagram={flow('形式を先に読み、必要なときだけ東西の設定を取り出します。', [
+  [['形式の番号', '0〜4か、5かを調べる']],
+  [['地図の大きさ', '形式0は20×15、形式1以上は保存値']],
+  [['東西をつなぐ設定', '形式5だけ読む。以前の形式はオフ']],
+  [['地図を用意してセルを読む', '大きさや設定が違えば作り直す']],
+])} />
+
+同じ40×30でも、つなぐ設定が違えば隣の関係も違います。読み込んだ幅と高さだけで再利用を決めず、Wrappingも比べます。設定が違うときは盤を作り直してから、セルと駒の記録を戻します。
+
+## 組の列をカメラの周りへ移す
+
+東西をつないでも、描かれた盤の端はまだ見えます。そこで第5回の5×5セルの組を、縦の列ごとにまとめます。全20列なら、組の列は四本です。カメラから遠くなった一本を、横幅一周分だけ反対側へ移します。
+
+<Viz id="hex-wrapping" props={{ kind: 'columns' }} caption="20列を5列ずつの四本へ分けます。カメラが端へ近づくと、遠い組の列を反対側へ移します。番号は元の列を表します。" />
+
+六角形の横幅は、内径 `2×10×0.866025404`、約17.320508です。20列の横幅は約346.410になります。組を移す量は、この横幅です。三角形の頂点を毎回組み直さず、組をまとめた親の位置を変えます。
+
+カメラ自身も、一周分を越えたら同じ範囲へ戻します。たとえば全20列で横位置が350なら、一周分を引いて約3.590へ戻します。南北の位置は、これまでどおり地図の範囲へ収めます。
+
+組を移したとき、地面の模様まで急に変わると移動が見えてしまいます。模様を読む位置にも、組の幅に合う繰り返しを使います。原文の基準は約0.00866025404です。地面と岸の泡はその二倍、道と水の波は三倍を使い、一周の移動前後で模様の位置をそろえます。
+
+この時点では、盤を移して見せる準備ができただけです。実際に一歩で渡るには、両端のセルを隣どうしにします。
+
+## 横と斜めの隣をつなぐ
+
+列19を作るとき、その東の隣に同じ行の列0を設定します。`SetNeighbor` は、相手側の西も同時に設定します。これで片道だけの関係になるのを防げます。
+
+六角形では斜めの二方向にも隣があります。偶数行の列0の南西は、下の行の最後の列です。奇数行の最後の列の南東は、下の行の列0です。行のずれ方は第1回のまま保ち、境目でだけ相手の列を戻します。
+
+<Viz id="hex-wrapping" props={{ kind: 'neighbors' }} caption="全20列の盤で、行6の東西と、行5・行7へ渡る斜めの関係を追います。図の括弧は列と行です。" />
+
+隣の関係ができれば、川と道、壁の条件は同じセル同士で調べられます。第6〜11回の処理を継ぎ目にも使います。ただし岸を作るときのように、隣の位置そのものを読む場所には補正が要ります。列0から見た列19は、そのままでは盤の反対側に遠く離れています。
+
+そこで隣の位置を、一周分だけ近い側へ移してから使います。水面の辺だけでなく、三セルが集まる岸の角にも同じ補正をします。位置を直すのは面を作る計算の間だけです。記録しているセルの座標や高さは変えません。
+
+![東西をつながない地図を同じ向きから見た比較画面。端の先には背景が見え、継ぎ目のある完成画面との差を比べられます。](../../../../assets/unity/hex-map/27-wrapping/comparison.png)
+
+最初の完成画面とこの比較画面は、同じ位置から同じ向きで見ています。どちらも画面の中央が、列39と列0の境目です。比較画面では中央から左が背景になり、湖、壁、川が途中で切れます。
+
+頂点をずらすノイズも、両端で同じ値へつなぎます。継ぎ目付近では、その位置と一周先の二か所を読みます。横位置をセルの横幅で割り、0.5を引いた割合で混ぜます。セル半分の位置から一つ半の位置まで、幅一セルの帯で切り替えます。
+
+<Viz id="hex-wrapping" props={{ kind: 'noise' }} caption="横幅dのセルで、0.5dから1.5dまでノイズを混ぜます。図の0、0.5、1は混ぜる割合で、ノイズの値そのものとは別です。" />
+
+帯を半セルずらすのは、六角形の角が中心より西へ出るためです。中心だけで判断すると、端にある頂点の値が合いません。第4回の形のゆらぎを保ちながら、同じ境目で段差が出るのを防ぎます。この読み方は気温の小さなゆらぎにも共通です。
+
+クリックした位置も一周の範囲へ戻します。世界の位置から六角形の座標へ直した後、いったん列へ戻して東西を確かめます。全20列なら列−1は列19、列20は列0です。南北にはセルがない場合があるので、行の範囲を確認してからセルを返します。
+
+## 継ぎ目を越える距離で陸を育てる
+
+隣をつないでも、距離の計算が以前のままだと、陸のかたまりは継ぎ目で育ちにくくなります。第23回では起点から近いセルを先に持ち上げました。両端の隣を遠いと数えると、処理の順が食い違うためです。
+
+同じ行6の列0と列19を比べます。第1回の座標へ直すと、列0は `(-3,6)`、列19は `(16,6)` です。通常の距離は19歩です。しかし目的地を西へ20列ずらすと `(-4,6)` になり、距離は1歩です。
+
+<Viz id="hex-wrapping" props={{ kind: 'distance' }} caption="同じ行の列0と列19は、通常の並びでは19歩、東西をつなぐと1歩です。三軸の差を足して2で割る式は第15回と同じです。" />
+
+通常の目的地、西へ一周ずらした目的地、東へ一周ずらした目的地の三つを比べ、最小の距離を採ります。距離の基本式を変えず、同じ目的地の置き方を三通り試します。道探しで残りの距離を見積もるときも、視界を広げるときも、この距離を使います。
+
+<ConceptDiagram diagram={flow('全20列の同じ行で、列0から列19へ進む距離を求めます。', [
+  [['座標へ直す', '出発(-3,6)、目的地(16,6)']],
+  [['三つの置き方を比べる', '通常19歩、西へ一周1歩、東へ一周39歩']],
+  [['最小を選ぶ', '1歩']],
+  [['生成・道探し・視界へ渡す', '継ぎ目の向こうも近い隣として扱う']],
+])} />
+
+領域の分け方にも、東西をつなぐ設定を反映します。一領域なら東西の余白を0にし、陸を継ぎ目まで育てられます。領域が東西に分かれる場合は、第24回の領域間の余白を保ちます。南北に二分する場合は、東西を空ける必要がないので0にします。
+
+水分と雲は、既に六方向の隣を通って移ります。つないだ隣を使えば、風も流れも継ぎ目を越えます。川も同じ関係を使います。気温の南北の基準は変えず、東西のノイズだけをつないで、気候の表示にも急な切れ目を作らないようにします。
+
+![東西をつないで自動生成した地図の継ぎ目付近を、編集状態の気温表示で見ています。選択した列0・行15の値1.002が下端に表示され、淡い黄と暗い色で近くの寒暖を比べられます。](../../../../assets/unity/hex-map/27-wrapping/detail.png)
+
+気温表示は、暗い色を0、淡い黄を1として見せます。1を越える値も、表示色は1の色へ収めます。写真の列0・行15は1.002なので淡い黄です。高い近隣のセルほど暗くなる様子と、継ぎ目で表示が切れないことを比べます。
+
+## 駒と視界を一周させる
+
+東西の列を探索できない外周のままにすると、駒は継ぎ目を越えられません。つなぐ地図では南北の最初と最後の行だけを探索対象から外します。東西をつながない地図では、前回までの四辺の外周を保ちます。
+
+建物や木も、移した後の位置で正しいセルの視界を読む必要があります。セルの値を渡す画像は、横方向を繰り返し、縦方向を端に留めます。横だけ一周する盤と同じ読み方です。セル番号から行を求める場合は、第20回の「0.5を足してから掛ける」式を引き継ぎます。
+
+ユニットも、そのセルが所属する組の列の子にします。組が移ると駒も一緒に移ります。移動して別の組へ入ったら親を付け替えます。列39から列0へ進むときには、曲線の制御点を近い側へ一周分ずらし、盤全体を横切る長い移動になるのを防ぎます。
+
+最初に向きを変える処理も、近い側の目的地を見ます。途中の視界は、今通っているセルから増減します。見た目の移動を短くしても、視界を元の列に置き忘れないよう、位置と所属の更新を一緒に扱います。
+
+![ユニットの道筋が東西の継ぎ目を越える画面。列38から39、0、1へ進む短い道筋が示され、選択した駒の印を確かめられます。](../../../../assets/unity/hex-map/27-wrapping/gameplay.png)
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1の **Universal 3D** で新規プロジェクトを作ります。[第18回の準備](/unity/hex-map/18-units/#unity-で動かす)に従ってURP 17.6、Input System 1.20、uGUIとTextMeshProを用意します。**Active Input Handling** は **Input System Package (New)** にします。
+2. `unity/Assets/HexMap/27-wrapping/` を、`.meta`、`Resources`、材質、プレハブごとコピーします。この回の `HexMap.prefab` を空のシーンへ置き、Transformを初期値へ戻して再生します。
+3. **Edit** と **Grid** をオンにします。**New** を開き、固定シード12345、**Land %** 50、**Regions** 1、**Erosion %** 50、**River %** 10、**Wrapping** をオンにして **Medium 40 x 30** を生成します。
+4. カメラを西へ動かし、列0のさらに西に列39が続くことを確かめます。列0・行15の西の隣は列39・行15です。さらに西へ進めても同じ地図が続きます。北か南へ進めたときは端で止まります。
+5. **New** で **Wrapping** だけオフにし、同じ大きさを作ります。西へ動かすと背景の見える端へ着きます。再びオンにした地図を作り、名前を付けて保存し、読み戻して東西を越えられることを確かめます。
+
+続いて、地形に邪魔されない小さな盤で、一歩の移動を確かめます。
+
+1. **New** を開き、**Generate: Off**、**Wrapping: On** にして **Small 20 x 15** を押します。自動生成を止めた、平らな盤になります。
+2. カメラを西へ寄せ、列19と列0が隣に見える位置へ移します。**Edit** と **Grid** をオンにし、列19・行7をクリックします。下の表示の列と行を確かめてから、マウスをそのセルへ戻して **U** を押し、駒を置きます。
+3. **Tab** で遊ぶ状態へ切り替えます。駒をクリックして選び、隣の列0・行7へマウスを移します。一辺だけの道筋が現れ、列0に到着ターンの `0` が出ます。平地を進む費用は5なので、1ターンの移動枠に収まります。盤を逆向きに回ると19歩かかり、`0` にはなりません。
+4. 列0・行7を右クリックします。駒が継ぎ目を越えてそのセルへ着き、盤を一周する長い移動にならないことを確かめます。
+
+完成写真では、同じ仕組みを40×30の盤で見せています。列38、39、0、1の間に道を敷くと、三辺の費用は3です。上の小さな盤の手順は、道のない平地で一辺の費用5を確かめる操作です。
+
+マウスを盤から **New** や **Wrapping** へ動かして押します。盤を指している間の操作と、ボタンを押す操作が切り替わることを確認します。キーボードとゲームパッドのカメラ操作は第5回と同じです。
+
+:::note[Unity 6 での変更]
+土台は、元の最終回27「Wrapping」の仕組みを受け継いだ公式更新版2.0「URP」です。現在の公式プロジェクト一覧も確認し、Unity 6向け更新版5.0「New Input System」の入力へ合わせます。教える順番と東西の隣、組の列、ノイズの混合、距離、移動、形式5の保存は元の第27回に従います。更新版3.x以降のセルの集約や5.6〜5.8のジョブ化を一度に導入せず、第26回の完成版へつなぎます。[公式プロジェクト](https://catlikecoding.com/unity/hex-map/)・[2.0 URP](https://catlikecoding.com/unity/hex-map/2-0-0/)・[5.0 入力](https://catlikecoding.com/unity/hex-map/5-0-0/)
+
+URP 17.6のHLSL、Input System 1.20、uGUIとTextMeshProを使います。公式2.0のShader Graphと同じセル画像の読み方を、既存のHLSLへ組み込みます。名前空間は `CSharpLearn.HexMap.Wrapping` です。第26回の色の割り当てを受け継ぎ、陸は砂0、草1、雪3、土や岩4、深い海底は青2です。設定の保存先には `Application.persistentDataPath` を使います。組の列が偶数本の場合は、カメラを二本の間に収める位置へ列を振り分けます。小さな地図でも移し替える端が見えないよう、カメラを引ける範囲を地図の横幅に合わせます。模様は原文の基準倍率を使い、任意の幅でも横方向の繰り返し回数が整数になるよう近い値へ調整します。東西をつながない地図では、前回の倍率を使います。
+:::
+
+## 完成版のファイル
+
+以下はこの回の完成版ファイルそのものです。第26回のフォルダーをコピーし、この回専用の名前空間、材質とシェーダー、Resourcesへ分けています。東西をつなぐ設定は地図が持ち、距離を求める場所にも渡します。
+<details>
+<summary>Scripts/HexMapGenerator.cs</summary>
+
+<Code code={generatorSource} lang="csharp" title="Scripts/HexMapGenerator.cs" />
+
+</details>
+<details>
+<summary>完成版のソースを開く</summary>
+
+<details>
+<summary>Scripts/HexUnit.cs</summary>
+
+<Code code={completedSource0} lang="csharp" title="Scripts/HexUnit.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexGameUI.cs</summary>
+
+<Code code={completedSource1} lang="csharp" title="Scripts/HexGameUI.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexGrid.cs</summary>
+
+<Code code={completedSource2} lang="csharp" title="Scripts/HexGrid.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexCell.cs</summary>
+
+<Code code={completedSource3} lang="csharp" title="Scripts/HexCell.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexMapFile.cs</summary>
+
+<Code code={completedSource4} lang="csharp" title="Scripts/HexMapFile.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexMapSearch.cs</summary>
+
+<Code code={completedSource5} lang="csharp" title="Scripts/HexMapSearch.cs" />
+
+</details>
+<details>
+<summary>Resources/HexMapWrapping/Unit.prefab</summary>
+
+<Code code={completedSource6} lang="yaml" title="Resources/HexMapWrapping/Unit.prefab" />
+
+</details>
+<details>
+<summary>Resources/HexMapWrapping/Materials/UnitBody.mat</summary>
+
+<Code code={completedSource7} lang="yaml" title="Resources/HexMapWrapping/Materials/UnitBody.mat" />
+
+</details>
+<details>
+<summary>Resources/HexMapWrapping/Materials/UnitFoot.mat</summary>
+
+<Code code={completedSource8} lang="yaml" title="Resources/HexMapWrapping/Materials/UnitFoot.mat" />
+
+</details>
+<details>
+<summary>Editor/HexCoordinatesDrawer.cs</summary>
+
+<Code code={completedSource9} lang="csharp" title="Editor/HexCoordinatesDrawer.cs" />
+
+</details>
+<details>
+<summary>Editor/TerrainTextureAssets.cs</summary>
+
+<Code code={completedSource10} lang="csharp" title="Editor/TerrainTextureAssets.cs" />
+
+</details>
+<details>
+<summary>Editor/TextureArrayWizard.cs</summary>
+
+<Code code={completedSource11} lang="csharp" title="Editor/TextureArrayWizard.cs" />
+
+</details>
+<details>
+<summary>Estuary.mat</summary>
+
+<Code code={completedSource12} lang="yaml" title="Estuary.mat" />
+
+</details>
+<details>
+<summary>HexCells.mat</summary>
+
+<Code code={completedSource13} lang="yaml" title="HexCells.mat" />
+
+</details>
+<details>
+<summary>HexMap.prefab</summary>
+
+<Code code={completedSource14} lang="yaml" title="HexMap.prefab" />
+
+</details>
+<details>
+<summary>River.mat</summary>
+
+<Code code={completedSource15} lang="yaml" title="River.mat" />
+
+</details>
+<details>
+<summary>Road.mat</summary>
+
+<Code code={completedSource16} lang="yaml" title="Road.mat" />
+
+</details>
+<details>
+<summary>Scripts/EdgeVertices.cs</summary>
+
+<Code code={completedSource17} lang="csharp" title="Scripts/EdgeVertices.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexCellPriorityQueue.cs</summary>
+
+<Code code={completedSource18} lang="csharp" title="Scripts/HexCellPriorityQueue.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexCellSaveData.cs</summary>
+
+<Code code={completedSource19} lang="csharp" title="Scripts/HexCellSaveData.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexCoordinates.cs</summary>
+
+<Code code={completedSource20} lang="csharp" title="Scripts/HexCoordinates.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexDirection.cs</summary>
+
+<Code code={completedSource21} lang="csharp" title="Scripts/HexDirection.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexEdgeType.cs</summary>
+
+<Code code={completedSource22} lang="csharp" title="Scripts/HexEdgeType.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexFeatureCatalog.cs</summary>
+
+<Code code={completedSource23} lang="csharp" title="Scripts/HexFeatureCatalog.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexFeatureManager.cs</summary>
+
+<Code code={completedSource24} lang="csharp" title="Scripts/HexFeatureManager.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexGridChunk.cs</summary>
+
+<Code code={completedSource25} lang="csharp" title="Scripts/HexGridChunk.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexHash.cs</summary>
+
+<Code code={completedSource26} lang="csharp" title="Scripts/HexHash.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexMapCamera.cs</summary>
+
+<Code code={completedSource27} lang="csharp" title="Scripts/HexMapCamera.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexMapEditor.cs</summary>
+
+<Code code={completedSource28} lang="csharp" title="Scripts/HexMapEditor.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexMapMenu.cs</summary>
+
+<Code code={completedSource29} lang="csharp" title="Scripts/HexMapMenu.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexMapScene.cs</summary>
+
+<Code code={completedSource30} lang="csharp" title="Scripts/HexMapScene.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexMesh.cs</summary>
+
+<Code code={completedSource31} lang="csharp" title="Scripts/HexMesh.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexMetrics.cs</summary>
+
+<Code code={completedSource32} lang="csharp" title="Scripts/HexMetrics.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexSearchHighlight.cs</summary>
+
+<Code code={completedSource33} lang="csharp" title="Scripts/HexSearchHighlight.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexSearchOverlay.cs</summary>
+
+<Code code={completedSource34} lang="csharp" title="Scripts/HexSearchOverlay.cs" />
+
+</details>
+<details>
+<summary>Scripts/ListPool.cs</summary>
+
+<Code code={completedSource35} lang="csharp" title="Scripts/ListPool.cs" />
+
+</details>
+<details>
+<summary>Shaders/Estuary.shader</summary>
+
+<Code code={completedSource36} lang="hlsl" title="Shaders/Estuary.shader" />
+
+</details>
+<details>
+<summary>Shaders/River.shader</summary>
+
+<Code code={completedSource37} lang="hlsl" title="Shaders/River.shader" />
+
+</details>
+<details>
+<summary>Shaders/Road.shader</summary>
+
+<Code code={completedSource38} lang="hlsl" title="Shaders/Road.shader" />
+
+</details>
+<details>
+<summary>Shaders/VertexColors.shader</summary>
+
+<Code code={completedSource39} lang="hlsl" title="Shaders/VertexColors.shader" />
+
+</details>
+<details>
+<summary>Shaders/Water.hlsl</summary>
+
+<Code code={completedSource40} lang="hlsl" title="Shaders/Water.hlsl" />
+
+</details>
+<details>
+<summary>Shaders/Water.shader</summary>
+
+<Code code={completedSource41} lang="hlsl" title="Shaders/Water.shader" />
+
+</details>
+<details>
+<summary>Shaders/WaterShore.shader</summary>
+
+<Code code={completedSource42} lang="hlsl" title="Shaders/WaterShore.shader" />
+
+</details>
+<details>
+<summary>Water.mat</summary>
+
+<Code code={completedSource43} lang="yaml" title="Water.mat" />
+
+</details>
+<details>
+<summary>WaterShore.mat</summary>
+
+<Code code={completedSource44} lang="yaml" title="WaterShore.mat" />
+
+</details>
+<details>
+<summary>Scripts/Bezier.cs</summary>
+
+<Code code={completedSource45} lang="csharp" title="Scripts/Bezier.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexCellShaderData.cs</summary>
+
+<Code code={completedSource46} lang="csharp" title="Scripts/HexCellShaderData.cs" />
+
+</details>
+<details>
+<summary>Shaders/HexCellData.hlsl</summary>
+
+<Code code={completedSource47} lang="hlsl" title="Shaders/HexCellData.hlsl" />
+
+</details>
+<details>
+<summary>Shaders/Feature.shader</summary>
+
+<Code code={completedSource48} lang="hlsl" title="Shaders/Feature.shader" />
+
+</details>
+
+</details>
+
+
+
+## 課題
+
+1. 全20列で、同じ行の列1から列19へ進む最短の歩数を求めます。通常の向きと継ぎ目を越える向きを比べます。
+2. 20列×15行の地図で東西をつなぎます。列0・行6と、列0・行0は探索対象にできるか答えます。
+3. 形式4の保存ファイルを読むとき、Wrappingの真偽値を一つ読むと何が起こるか説明します。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 通常は18歩です。列1から0、19へ進めば2歩なので、最短は2歩です。
+2. 行6は探索対象です。行0は南の端なので外します。東西をつなぐときも南北の端は残ります。
+3. 形式4にはその値がありません。次のセルの記録を先に読んでしまい、後続の値の位置がずれます。形式5のときだけ読みます。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-hex-map-27-quiz" questions={[
+  { q: '全20列の東西をつなぐと、列19の東の隣は？', choices: ['列0', '列18', '新しい列20'], answer: 0, explain: '同じ20列を使い、最後の次を最初へ戻します。列18は西の隣で、セルは追加しません。' },
+  { q: 'カメラが移ったとき、遠くの組の列をどれだけ移す？', choices: ['セル一つの横幅', '地図一周の横幅', 'カメラの高さ'], answer: 1, explain: '同じ列が一周先で隣につながるよう、地図の横幅を加減します。一セル分では列の位置が合いません。' },
+  { q: '同じ行の列0と列19の距離は、全20列をつなぐと？', choices: ['19歩', '20歩', '1歩'], answer: 2, explain: '西の境目を一度越えれば着きます。19歩は通常の並びで数えた距離です。' },
+  { q: '形式0〜4の地図を読み込んだときのWrappingは？', choices: ['オフとして扱う', '次の一バイトから読む', '必ずオンにする'], answer: 0, explain: '以前の形式は端のある地図です。形式5だけがWrappingの値を持つため、古い記録から読み取ることはできません。' },
+]} />
+
+## 全27回で作ったもの
+
+<Summary>
+- 六角形の座標から三角形を並べ、色と模様を隣のセルへつなぎました。
+- 高さと段々、川と道、水と岸、建物や壁を一つの地図へ重ねました。
+- 地図を保存し、費用の小さい道を探して、駒を曲線に沿って動かしました。
+- 今見える場所と探索した記録を分け、見える地形を描きました。
+- 陸と海、水の循環、気温と川を同じシードから作りました。
+- 最後に東西をつなぎ、生成、描画、移動と視界が一周する世界にしました。
+</Summary>
+
+Hex Map の元の連載は、この第27回で完結です。[シリーズの一覧](/unity/hex-map/)で完成画面を振り返り、自分の地図で変えたい仕組みの回へ戻れます。

@@ -162,6 +162,7 @@ const unity = {
   hexRegionsAndErosion: 'unity/hex-map/24-regions-and-erosion',
   hexWaterCycle: 'unity/hex-map/25-water-cycle',
   hexBiomesAndRivers: 'unity/hex-map/26-biomes-and-rivers',
+  hexWrapping: 'unity/hex-map/27-wrapping',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -774,4 +775,8 @@ export const concepts = [
   concept('unity-hex-generated-lakes', '行き止まりに水をためて湖を作る', { unity: unity.hexBiomesAndRivers }, [], [], ['生成する湖']),
   concept('unity-hex-temperature', '南北の位置と高さから気温を求める', { unity: unity.hexBiomesAndRivers }, ['DetermineTemperature'], [], ['気温の帯']),
   concept('unity-hex-biomes', '気温と水分の表から地形と植物を選ぶ', { unity: unity.hexBiomesAndRivers }, ['Biome'], [], ['バイオーム']),
+  concept('unity-hex-wrapping', '地図の東端と西端を隣どうしにする', { unity: unity.hexWrapping }, [], [], ['Wrapping']),
+  concept('unity-hex-wrapped-columns', '画面から遠い区画の列を反対側へ運ぶ', { unity: unity.hexWrapping }, [], [], ['区画の列']),
+  concept('unity-hex-periodic-noise', '地図一周で同じノイズの値に戻る', { unity: unity.hexWrapping }, [], [], ['周期的なノイズ']),
+  concept('unity-hex-wrapped-distance', '地図の幅を足し引きして短い距離を選ぶ', { unity: unity.hexWrapping }, [], [], ['継ぎ目をまたぐ距離']),
 ];

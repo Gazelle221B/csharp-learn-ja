@@ -259,6 +259,7 @@ export const knowledgeMap = [
       { id: 'hex-regions-and-erosion', label: '陸を分けて崖をならす', term: '生成領域、浸食、土の移し替え', pages: ['unity/hex-map/24-regions-and-erosion'] },
       { id: 'hex-water-cycle', label: '雲と水分を隣へ運ぶ', term: '蒸発、降水、流出、しみ出し、風と雨陰', pages: ['unity/hex-map/25-water-cycle'] },
       { id: 'hex-biomes-and-rivers', label: '気温と水分で地形と川を作る', term: '気温、バイオーム、川の源流、低い方への流れ', pages: ['unity/hex-map/26-biomes-and-rivers'] },
+      { id: 'hex-wrapping', label: '地図の東西をつなぐ', term: '折り返す座標、区画の列、継ぎ目のノイズ、短い道筋', pages: ['unity/hex-map/27-wrapping'] },
     ],
   },
   {
