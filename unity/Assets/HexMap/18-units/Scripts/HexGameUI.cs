@@ -21,13 +21,19 @@ namespace CSharpLearn.HexMap.Units
             Grid.Search.Clear();
             Changed?.Invoke();
         }
-        public void SelectUnit(HexCell cell)
+        // Keep the selected unit's cell outlined when there is no path to show.
+        void ClearPath()
         {
             Grid.Search.Clear();
+            if (SelectedUnit != null) Grid.Search.SelectStart(SelectedUnit.Location);
+        }
+        public void SelectUnit(HexCell cell)
+        {
             CurrentCell = cell;
             if (Editor != null && cell != null && Grid.GetCell(cell.Coordinates) == cell)
                 Editor.SelectedCell = Array.IndexOf(Grid.Cells, cell);
             SelectedUnit = cell != null && Grid.GetCell(cell.Coordinates) == cell ? cell.Unit : null;
+            ClearPath();
             Changed?.Invoke();
         }
         public void PreviewPath(HexCell cell)
@@ -36,7 +42,7 @@ namespace CSharpLearn.HexMap.Units
             CurrentCell = cell;
             if (SelectedUnit != null && SelectedUnit.IsValidDestination(cell))
                 Grid.Search.FindPath(SelectedUnit.Location, cell, 24);
-            else Grid.Search.Clear();
+            else ClearPath();
             Changed?.Invoke();
         }
         public void MoveSelectedUnit()
@@ -45,7 +51,7 @@ namespace CSharpLearn.HexMap.Units
                 Grid.Search.StartCell != SelectedUnit.Location ||
                 !SelectedUnit.IsValidDestination(CurrentCell)) return;
             SelectedUnit.Location = CurrentCell;
-            Grid.Search.Clear();
+            ClearPath();
             Changed?.Invoke();
         }
         void Update()

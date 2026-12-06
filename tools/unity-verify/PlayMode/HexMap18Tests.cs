@@ -2,7 +2,9 @@ using System;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
+using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 using H = CSharpLearn.HexMap.Units;
 using Object = UnityEngine.Object;
 
@@ -109,6 +111,48 @@ namespace UnityVerify
             Assert.That(grid.Search.GetPath(), Is.Empty);
             game.SelectUnit(start);
             Assert.That(game.SelectedUnit, Is.Null);
+        }
+
+        [Test]
+        public void HM18_選んだ駒のセルに印が付き行き先を外しても移動しても駒に付いていく()
+        {
+            H.HexGrid grid = Grid();
+            H.HexCell start = Cell(grid, 1), goal = Cell(grid, 3);
+            grid.CreateUnit(start);
+            var game = owner.AddComponent<H.HexGameUI>();
+            game.Grid = grid;
+            game.SelectUnit(start);
+            Assert.That(grid.Search.StartCell, Is.SameAs(start));
+            game.PreviewPath(goal);
+            game.PreviewPath(null);
+            Assert.That(grid.Search.StartCell, Is.SameAs(start));
+            Assert.That(grid.Search.GoalCell, Is.Null);
+            game.PreviewPath(goal);
+            game.MoveSelectedUnit();
+            Assert.That(grid.Search.StartCell, Is.SameAs(goal));
+            Assert.That(grid.Search.GoalCell, Is.Null);
+            game.SelectUnit(start);
+            Assert.That(grid.Search.StartCell, Is.Null);
+        }
+
+        [Test]
+        public void HM18_Clearを押すと選択と盤の印と画面の表示が消え駒は残る()
+        {
+            H.HexGrid grid = Grid();
+            H.HexUnit unit = grid.CreateUnit(Cell(grid, 1));
+            var editor = owner.AddComponent<H.HexMapEditor>();
+            editor.Grid = grid;
+            editor.BuildControls();
+            editor.SetEditMode(false);
+            editor.GameUI.SelectUnit(unit.Location);
+            string Status() => Object.FindObjectsByType<TextMeshProUGUI>()
+                .Single(text => text.text.StartsWith("Units ")).text;
+            Assert.That(Status(), Does.Contain("Selected " + unit.Location.Coordinates));
+            Object.FindObjectsByType<Button>().Single(button => button.name == "Clear").onClick.Invoke();
+            Assert.That(editor.GameUI.SelectedUnit, Is.Null);
+            Assert.That(grid.Search.StartCell, Is.Null);
+            Assert.That(Status(), Does.Contain("Selected none"));
+            Assert.That(grid.Units, Is.EqualTo(new[] { unit }));
         }
 
         [Test]

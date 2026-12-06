@@ -407,7 +407,7 @@ namespace CSharpLearn.HexMap.Units
             editToggle.SetIsOnWithoutNotify(EditMode);
             BuildMapFileButton(canvas, "Add unit", 50, CreateUnit);
             BuildMapFileButton(canvas, "Remove", 132, DestroyUnit);
-            BuildMapFileButton(canvas, "Move", 214, () => GameUI.MoveSelectedUnit());
+            BuildMapFileButton(canvas, "Clear", 214, ClearSearch);
         }
         TextMeshProUGUI fileStatus;
 
