@@ -9,7 +9,13 @@ namespace CSharpLearn.HexMap.LargerMaps
     [DefaultExecutionOrder(100)]
     public sealed class HexMapEditor : MonoBehaviour
     {
-        public static readonly Color[] Palette = { Color.yellow, Color.green, Color.blue, Color.white };
+        public static readonly Color[] Palette =
+        {
+            new Color(0.80f, 0.80f, 0.24f),
+            new Color(0.26f, 0.76f, 0.26f),
+            new Color(0.28f, 0.28f, 0.78f),
+            new Color(0.80f, 0.80f, 0.80f),
+        };
         public HexGrid Grid;
         public Camera InputCamera;
         public int SelectedColor { get; private set; }
@@ -219,6 +225,7 @@ namespace CSharpLearn.HexMap.LargerMaps
             elevationSlider.handleRect = handle;
             elevationSlider.targetGraphic = handleObject.GetComponent<Image>();
             elevationSlider.onValueChanged.AddListener(SetElevation);
+            BuildCaption(rect, "Elevation");
             colorToggle = BuildToggle(canvas, "Color", -220, value => ApplyColor = value);
             elevationToggle = BuildToggle(canvas, "Height", 220, value => ApplyElevation = value);
         }
@@ -244,6 +251,7 @@ namespace CSharpLearn.HexMap.LargerMaps
             brushSlider.handleRect = handle;
             brushSlider.targetGraphic = handleObject.GetComponent<Image>();
             brushSlider.onValueChanged.AddListener(SetBrushSize);
+            BuildCaption(rect, "Brush size");
             labelsToggle = BuildToggle(canvas, "Labels", 330, SetLabelsVisible);
             labelsToggle.SetIsOnWithoutNotify(false);
         }
@@ -266,6 +274,11 @@ namespace CSharpLearn.HexMap.LargerMaps
             toggle.navigation = new Navigation { mode = Navigation.Mode.None };
             toggle.isOn = true;
             toggle.onValueChanged.AddListener(changed);
+            BuildCaption(rect, caption);
+            return toggle;
+        }
+        static void BuildCaption(RectTransform rect, string caption)
+        {
             var textObject = new GameObject("Caption", typeof(RectTransform), typeof(TextMeshProUGUI));
             textObject.transform.SetParent(rect, false);
             textObject.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 29);
@@ -276,7 +289,6 @@ namespace CSharpLearn.HexMap.LargerMaps
             label.alignment = TextAlignmentOptions.Center;
             label.color = Color.white;
             label.raycastTarget = false;
-            return toggle;
         }
         void UpdateStatus()
         {

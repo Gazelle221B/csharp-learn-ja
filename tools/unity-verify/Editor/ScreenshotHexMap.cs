@@ -148,11 +148,20 @@ namespace UnityVerify
                     cell.Color = chunkColors[chunkColor] * ((column + row) % 2 == 0 ? 1f : 0.80f);
                 else if (shot == "comparison")
                     cell.Color = E.HexMapEditor.Palette[1];
+                else if (controls)
+                {
+                    float hills = 2.5f + 2 * Mathf.Sin(column * 0.42f) + Mathf.Cos(row * 0.59f);
+                    cell.Elevation = Mathf.Clamp(Mathf.RoundToInt(hills), 0, 6);
+                    // A low basin cuts into the nearest hillside and exposes the cliff above it.
+                    if (row < 4 && column >= 2 && column <= 8) cell.Elevation = 0;
+                    int colorIndex = cell.Elevation switch { 0 => 2, 1 or 2 => 1, 3 or 4 => 0, _ => 3 };
+                    cell.Color = E.HexMapEditor.Palette[colorIndex];
+                }
                 else
                 {
                     float ridge = 1.5f + Mathf.Sin(column * 0.52f + row * 0.35f) * 1.7f;
                     cell.Elevation = Mathf.Max(0, Mathf.RoundToInt(ridge));
-                    cell.Color = (controls ? E.HexMapEditor.Palette : chunkColors)[cell.Elevation];
+                    cell.Color = chunkColors[cell.Elevation];
                 }
             }
             var middle = grid.Cells[grid.Width / 2 + (grid.Height / 2) * grid.Width];
@@ -177,7 +186,9 @@ namespace UnityVerify
                 ? new Bounds(middle.Position, new Vector3(shot == "detail" ? 61 : 99, 14, shot == "detail" ? 52 : 91))
                 : new Bounds(new Vector3((grid.Width - 0.5f) * E.HexMetrics.InnerRadius, 5, (grid.Height - 1) * 7.5f),
                     new Vector3(grid.Width * E.HexMetrics.InnerRadius * 2 + 10, 12, grid.Height * 15 + 8));
-            FrameTerrain(grid.gameObject, frame, controls, shot == "comparison" ? 83 : 61, controls ? 0.38f : 0);
+            FrameTerrain(grid.gameObject, frame, controls, shot == "comparison" ? 83 : controls ? 49 : 61,
+                controls ? 0.35f : 0);
+            if (controls) grid.GetComponentInChildren<Light>().intensity = 0.70f;
         }
 
         private static void OutlineBrush(E.HexGrid grid)
@@ -216,7 +227,7 @@ namespace UnityVerify
                 var cell = grid.Cells[column + row * grid.Width];
                 cell.Elevation = shot == "comparison" ? 2 : column < 4 ? 4 : column < 6 ? 3 : 1;
                 cell.Color = controls
-                    ? F.HexMapEditor.Palette[column < 4 ? 3 : 1]
+                    ? F.HexMapEditor.Palette[column < 4 ? 0 : 1]
                     : new Color(0.65f - row * 0.019f, 0.73f, 0.43f + column * 0.018f);
             }
             var spring = grid.Cells[2 + 4 * grid.Width];
@@ -237,8 +248,9 @@ namespace UnityVerify
                 "comparison" => new Bounds(center, new Vector3(132, 13, 57)),
                 _ => new Bounds(new Vector3(83, 8, 67), new Vector3(180, 16, 154)),
             };
-            FrameTerrain(grid.gameObject, frame, controls, shot == "detail" ? 43 : shot == "comparison" ? 84 : 65,
-                controls ? 0.43f : 0);
+            FrameTerrain(grid.gameObject, frame, controls, shot == "detail" ? 43 : shot == "comparison" ? 84 : controls ? 54 : 65,
+                controls ? 0.41f : 0);
+            if (controls) grid.GetComponentInChildren<Light>().intensity = 0.70f;
         }
 
         private static int SampleColor(int index, int width) => (index % width + 2 * (index / width)) % 4;

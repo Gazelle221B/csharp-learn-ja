@@ -49,7 +49,7 @@ import edgeVerticesSource from '../../../../../unity/Assets/HexMap/05-larger-map
 
 [前回](/unity/hex-map/04-irregularity/)は、平らなセルを保って地形の輪郭をゆがめました。今回は盤を広げます。大きな紙を小さな板へ分けるように、地図を一定の大きさへ区切り、塗り直した板の面を作り直します。
 
-![第5回の完成画面。広い六角形の盤に色の違う丘と段々が並び、操作パネルで色、高さ、ブラシの大きさを選べる。](../../../../assets/unity/hex-map/05-larger-maps/gameplay.png)
+![第5回の完成画面。広い六角形の盤に段々のある丘が並び、手前の青い低地に崖が面している。下の操作パネルに色の見本と標高・ブラシ半径のスライダーがある。](../../../../assets/unity/hex-map/05-larger-maps/gameplay.png)
 
 :::note[出典とライセンス]
 Jasper Flick の「Larger Maps」（公式一覧の第5回）をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。ノイズ画像は第4回の原文に由来します。[原文](https://catlikecoding.com/unity/tutorials/hex-map/part-5/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
@@ -131,7 +131,7 @@ Jasper Flick の「Larger Maps」（公式一覧の第5回）をもとに、日�
 1. [第1回の準備](/unity/hex-map/01-creating-a-hexagonal-grid/#unity-で動かす)に従い、Unity 6000.6.10f1 の新しい **Universal 3D** プロジェクトを作ります。URP 17.6、Input System 1.20、TextMeshPro を用意し、Active Input Handling を **Input System Package (New)** にします。
 2. 完成版の `unity/Assets/HexMap/05-larger-maps/` を、`Resources` と `.meta` ごと `Assets` へ入れます。第4回のコードへ上書きせず、この回のフォルダーを使います。ノイズ画像は第4回と同じく sRGB オフ、Read/Write オン、Repeat、Bilinear、Compression None です。
 3. カメラと光を片付けた新しいシーンへ、この回の **HexMap.prefab** を置きます。Transform を初期値にして再生します。まず盤の中央をクリックし、ブラシ半径0で一セルの色を変えます。パレットの色とセルの中心の色を比べます。
-4. ブラシの半径を2へ変え、端から離れた場所を一回塗ります。十九セルの範囲を数えます。高さの適用を外して別の色を塗り、形がそのまま続くことも確かめます。
+4. 「Brush size」でブラシの半径を2へ変え、端から離れた場所を一回塗ります。十九セルの範囲を数えます。「Elevation」で塗る標高を選びます。「Height」を外して別の色を塗り、地形の高さが保たれることも確かめます。
 5. `WASD` でカメラを移動し、`Q`・`E` で回転、マウスホイールでズームします。色と高さの適用を選び直し、組の境目をまたぐ丘を作ります。座標の表示も切り替え、離れた場所を編集できることを確認します。
 
 マウスではセルを押して塗ります。キーボードは矢印でセルを選び、Space で適用します。`C` は色の適用、`H` は高さの適用、`-`・`=` は高さ、`[`・`]` はブラシ半径、`L` は座標の表示を変えます。`E` はカメラの回転なので、高さの切り替えには `H` を使います。

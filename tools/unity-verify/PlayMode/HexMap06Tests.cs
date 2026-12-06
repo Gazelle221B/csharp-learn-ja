@@ -135,7 +135,8 @@ namespace UnityVerify
             H.HexGrid grid = Grid();
             var editor = owner.AddComponent<H.HexMapEditor>();
             editor.Grid = grid;
-            editor.ApplyColor = false;
+            editor.BuildControls();
+            editor.SelectColor(0);
             editor.ApplyElevation = false;
             editor.SetRiverMode(1);
             editor.DragEdit(grid.Cells[0], grid.Cells[2]);
@@ -143,6 +144,9 @@ namespace UnityVerify
             editor.DragEdit(grid.Cells[0], grid.Cells[1]);
             Assert.That(grid.Cells[0].HasOutgoingRiver, Is.True);
             Assert.That(grid.Cells[1].HasIncomingRiver, Is.True);
+            var swatch = owner.transform.Find("Palette/Color 1").GetComponent<UnityEngine.UI.Image>();
+            Assert.That(swatch.color, Is.EqualTo(H.HexMapEditor.Palette[0]));
+            Assert.That(grid.Cells[1].Color, Is.EqualTo(swatch.color));
             editor.SetRiverMode(2);
             editor.DragEdit(null, grid.Cells[1]);
             Assert.That(grid.Cells[0].HasRiver, Is.False);
