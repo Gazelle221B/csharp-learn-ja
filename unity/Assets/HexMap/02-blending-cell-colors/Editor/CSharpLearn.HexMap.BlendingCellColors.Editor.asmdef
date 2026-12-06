@@ -1,0 +1,9 @@
+{
+  "name": "CSharpLearn.HexMap.BlendingCellColors.Editor",
+  "references": [
+    "CSharpLearn.HexMap.BlendingCellColors"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}

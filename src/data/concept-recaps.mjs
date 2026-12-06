@@ -2139,4 +2139,40 @@ export const conceptRecaps = {
     recap: "境目に沿って両方向へ進み、端までの距離から混ぜる量を求めます。品質の設定で、探す回数と歩幅を選びます。",
     heading: { unity: "長い縁の端まで調べる" },
   },
+  "unity-hex-radii": {
+    recap: "中心から角までが外半径、辺の中点までが内半径です。外半径10なら、内半径は約8.66です。",
+    heading: { unity: "中心から六つの角を決める" },
+  },
+  "unity-hex-offset-coordinates": {
+    recap: "奇数行が右へ半マスずれても、各行の先頭から列を0、1、2と数えます。",
+    heading: { unity: "行を半マスずらす" },
+  },
+  "unity-hex-cube-coordinates": {
+    recap: "六角形を合計0の三つの数で表します。隣へ行くと、一つを1増やし、もう一つを1減らします。",
+    heading: { unity: "斜めの列にも番号を振る" },
+  },
+  "unity-hex-cube-rounding": {
+    recap: "三つの数を丸めた合計が0から外れたら、一番変化が大きい数を残り二つから作り直します。",
+    heading: { unity: "押した位置をセルの番号へ直す" },
+  },
+  "unity-hex-shared-neighbors": {
+    recap: "右のセルを東の隣に登録したら、右のセルにも自分を西の隣として登録します。",
+    heading: { unity: "隣のセルへ方角を付ける" },
+  },
+  "unity-hex-solid-region": {
+    recap: "角まで10の六角形を7.5へ縮めて、一色の中心を作ります。空いた周りで隣の色と混ぜます。",
+    heading: { unity: "混ぜる場所を辺の近くに絞る" },
+  },
+  "unity-hex-edge-bridge": {
+    recap: "縮めた六角形の向かい合う二辺を四角形で結びます。両側の端に、それぞれのセルの色を置きます。",
+    heading: { unity: "四角い橋で二色をつなぐ" },
+  },
+  "unity-hex-corner-blend": {
+    recap: "三つのセルが集まる角を三角形で埋めます。各頂点に一色を置くと、中央では三色が等しく混ざります。",
+    heading: { unity: "角の空きを三色で埋める" },
+  },
+  "unity-hex-connection-ownership": {
+    recap: "東の橋をこちらで作ったら、西から同じ橋を作る必要はありません。橋を描く方角を三つに絞ります。",
+    heading: { unity: "一つの隙間を一度だけ作る" },
+  },
 };

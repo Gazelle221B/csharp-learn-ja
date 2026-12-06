@@ -1,0 +1,188 @@
+---
+title: 六角形の盤を作る
+description: 行を半マスずらして六角形を並べ、三つの数字でセルを表します。押した場所からセルを見つけ、選んだ色で塗ります。
+tldr:
+  - '🎯 六角形の盤を作って好きな色で塗れる!'
+  - '💡 六角形は中心から六枚の三角形で描く'
+  - '⚠️ 三つの番号を丸めたら合計を確かめる'
+sidebar:
+  order: 11
+module:
+  minutes: 90
+  level: 中級
+  objectives:
+    - 中心と六つの角から六角形を作れる
+    - 行と列を六角形の位置と番号に変えられる
+    - 押した場所からセルを見つけて塗れる
+  prerequisites:
+    - Procedural Meshes
+    - Movement
+references:
+  - title: 'Catlike Coding（原文） Creating a Hexagonal Grid'
+    url: https://catlikecoding.com/unity/tutorials/hex-map/part-1/
+  - title: 'Catlike Coding Hex Map 2.0 URP'
+    url: https://catlikecoding.com/unity/hex-map/2-0-0/
+  - title: 'Catlike Coding Hex Map 5.0 New Input System'
+    url: https://catlikecoding.com/unity/hex-map/5-0-0/
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import metricsSource from '../../../../../unity/Assets/HexMap/01-creating-a-hexagonal-grid/Scripts/HexMetrics.cs?raw';
+import coordinatesSource from '../../../../../unity/Assets/HexMap/01-creating-a-hexagonal-grid/Scripts/HexCoordinates.cs?raw';
+import cellSource from '../../../../../unity/Assets/HexMap/01-creating-a-hexagonal-grid/Scripts/HexCell.cs?raw';
+import gridSource from '../../../../../unity/Assets/HexMap/01-creating-a-hexagonal-grid/Scripts/HexGrid.cs?raw';
+import meshSource from '../../../../../unity/Assets/HexMap/01-creating-a-hexagonal-grid/Scripts/HexMesh.cs?raw';
+import inputSource from '../../../../../unity/Assets/HexMap/01-creating-a-hexagonal-grid/Scripts/HexMapEditor.cs?raw';
+import sceneSource from '../../../../../unity/Assets/HexMap/01-creating-a-hexagonal-grid/Scripts/HexMapScene.cs?raw';
+import drawerSource from '../../../../../unity/Assets/HexMap/01-creating-a-hexagonal-grid/Editor/HexCoordinatesDrawer.cs?raw';
+import shaderSource from '../../../../../unity/Assets/HexMap/01-creating-a-hexagonal-grid/Shaders/VertexColors.shader?raw';
+import materialSource from '../../../../../unity/Assets/HexMap/01-creating-a-hexagonal-grid/HexCells.mat?raw';
+import prefabSource from '../../../../../unity/Assets/HexMap/01-creating-a-hexagonal-grid/HexMap.prefab?raw';
+
+ボードゲームの駒を隣のマスへ動かします。正方形では、斜めの一歩は横の一歩より長くなります。六角形なら、六つの辺のどれを渡っても、次のマスの中心まで同じ距離です。この回では、六角形を敷き詰め、押したマスに色を付けます。
+
+![六列六行の六角形の盤を、下のパレットにある黄・緑・青・白で塗った完成画面。色の境目はセルの辺に沿っている。](../../../../assets/unity/hex-map/01-creating-a-hexagonal-grid/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Creating a Hexagonal Grid」（公式一覧の第1回）をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/hex-map/part-1/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 中心から六つの角を決める
+
+盤の一マスを **セル** と呼びます。中心から角までの距離を **外半径**、中心から辺の真ん中までの距離を **内半径** と呼びます。中心と隣り合う角を結ぶと、一辺が10の正三角形ができます。これを半分に分けると、斜めの辺が10、短い辺が5の直角三角形です。残りの辺が内半径で、`√(10² − 5²) = 5√3 ≈ 8.660254` です。
+
+<Viz id="hex-grid-space" props={{ kind: 'radii' }} caption="10と5から内半径を求め、中心を基準に六つの角の位置を読みます。図の縦は Unity の Z 方向です。" />
+
+盤は Unity の XZ 平面に置きます。最初の角は真上の `(0, 0, 10)` です。上から見て時計回りに数えると、次は右上の `(8.660254, 0, 5)`、その次は右下の `(8.660254, 0, −5)` です。左側の二角では X の符号が逆になります。
+
+`HexMetrics` では、`OuterRadius` が10、`InnerRadius` が約8.66です。角の並びと図の番号を照らし合わせ、下の角が `(0, 0, −10)` に来ることを確かめます。
+
+## 行を半マスずらす
+
+隣と接するには、同じ行の中心どうしを内半径の2倍、約17.32だけ離します。次の行は Z へ15進めます。行を一つ進むたびに右へ約8.66ずらすと、全体が斜めに伸びます。二行進むたびに横へ一マス戻せば、行0・2は同じ位置から、行1・3は半マス右から始まります。
+
+**オフセット座標**は、このずれを考えずに行と列でセルを呼ぶ番号です。例えば `(0, 1)` は、少し右に出た行1の先頭です。完成版の横位置は `(列 + 行 * 0.5f - 行 / 2) * (2 * 内半径)` で求めます。`行 / 2` は整数同士の割り算なので、行1では0、行2では1です。
+
+<Viz id="hex-grid-space" props={{ kind: 'offset' }} caption="行0、1、2を見比べます。一行で Z は15進み、二行進むと X のずれは再び0です。" />
+
+図で行1の先頭を探してください。横に約8.66、奥に15の位置です。その右に一マス進んだ `(1, 1)` の中心は横に約25.98です。幅6の配列では、行1の先頭が6番、その次が7番です。セルは左から右へ入れ、行が変わるたびに次の行の先頭へ進みます。
+
+## 六枚の三角形を並べる
+
+[メッシュを作る回](/unity/procedural-meshes/01-creating-a-mesh/)と同じく、点を置き、三つの番号を一組にして面を作ります。六角形の最初の三角形には、中心、角0、角1を渡します。次は中心、角1、角2です。最後の組だけが角5から角0へ戻ります。上から見たときに表が見える順番を、全部の組でそろえます。
+
+<Viz id="hex-grid-space" props={{ kind: 'triangles' }} caption="中心から時計回りに面を足し、六枚で一周します。最後の面は角5と角0を使います。" />
+
+![中心から六つの角に線が伸び、一枚の六角形が六枚の三角形に分かれている。](../../../../assets/unity/hex-map/01-creating-a-hexagonal-grid/triangles.png)
+
+完成版は一枚の三角形につき三つの位置を入れます。同じ位置が別の三角形に現れるときも、もう一度登録します。だから六角形1個につき18頂点、幅6・高さ6なら648頂点と216枚の三角形です。色も位置と同じ順で並べ、三つの頂点に同じ色を入れると面全体がその色になります。隣の面は自分の頂点を持つので、境目の両側へ違う色を置けます。
+
+## 斜めの列にも番号を振る
+
+行と列は、配列からセルを出すときに使いやすい番号です。動く向きを調べるときは、横にずれた行をまたぐたびに列番号の扱いが変わります。そこで、横一方向と斜め二方向の三つに沿って番号をそろえます。三つの数で表すこの番号を **立方体座標** と呼びます。盤は平らなままです。
+
+`HexCoordinates` の最初の数字は `列 - 行 / 2`、最後は `行` です。真ん中は、三つの合計が0になるよう `−X − Z` で求めます。例えば列2・行2なら、最初が `2 − 1 = 1`、最後が2、真ん中が `−1 − 2 = −3` なので `(1, −3, 2)` です。一辺を渡ると、三つのうち一つを1増やし、別の一つを1減らします。
+
+<Viz id="hex-grid-space" props={{ kind: 'cube' }} caption="同じ盤に行と列の番号、三つの番号を重ねます。セルを一つずらし、どの二つの数が変わるか見ます。" />
+
+![淡い3色で境目を見分けられる、行ごとに半マスずれた六角形の盤。各セルに立方体座標の三つの数字が表示されている。](../../../../assets/unity/hex-map/01-creating-a-hexagonal-grid/coordinates.png)
+
+表示用の Y はセルの番号です。Unity の上下位置は地面にそろえて `y = 0` のままです。行・列へ戻すときは `列 = X + Z / 2`、`行 = Z` です。先ほどの `(1, −3, 2)` から、列2と行2に戻ることを確かめてください。
+
+再生中に Hierarchy の `Hex Grid` を開いてセルを選ぶと、Inspector でも三つの数が読めます。`HexCoordinatesDrawer` は、Inspector の値の見せ方を差し替える **プロパティドロワー** です。実際に保存した X と Z を読むときに Y を計算し、一行の編集できない札として表示します。
+
+## 押した位置をセルの番号へ直す
+
+押した点から [レイキャスト](/unity/movement/03-surface-contact/)で盤に当たった位置を取ります。画面から盤へ糸を伸ばし、最初に触れた点を読むイメージです。当たる形には、表示と同じメッシュを `MeshCollider` に渡します。盤をシーン内で動かしても計算できるように、当たった位置を盤自身が原点の座標に戻します。
+
+まず、横の位置を六角形の幅 `2 * 内半径` で割り、仮の X を出します。仮の Y はその符号を反対にした値です。縦の位置から `z / 30` を計算し、仮の X と Y の両方から引きます。最後に `Z = −X − Y` を出すと、三つの値の合計は0です。今度はこの三つを、近い整数へ丸めます。
+
+<ConceptDiagram diagram={flow('シーンの点 (9, 0, 6) からセルを求めます。小数は四捨五入して表示しています。', [
+  [['盤上の位置', 'x = 9、z = 6']],
+  [['幅と行のずれで割る', '横の比 ≈ 0.5196、引くずれ = 0.2']],
+  [['三つの数を作る', '(0.3196, −0.7196, 0.4)']],
+  [['近い整数へ丸める', '(0, −1, 0)。合計が−1']],
+  [['一番変わった Z を求め直す', '(0, −1, 1)。セルの番号が決まる']],
+])} />
+
+整数に丸めると、合計が0から外れる場所があります。**立方体座標の丸め直し**では、丸める前から一番大きく変わった数を、残る二つの数から作り直します。例の X は約0.3196、Y は約0.2804、Z は0.4変わりました。よって Z を `−X − Y = 1` にします。完成版は X と Z を保存し、Y は後で求めるので、Y を直す場合は二つの保存値をそのまま使えます。
+
+<Viz id="hex-grid-space" props={{ kind: 'picking' }} caption="中心から外れた点でも、三つの数を丸め直して一つのセルへ戻します。" />
+
+配列番号に変える前に、行と列を別々に調べます。例えば列6は幅6の盤の外です。配列番号だけで確かめると、行0の列6を行1の先頭と取り違えます。盤の外なら色を変えず、盤の中ならセルの色を置き換えて同じメッシュを組み直します。
+
+## 色を選んで盤を塗る
+
+選んだ色は、入力を受け取るクラスが覚えます。マウスの位置は当たり判定に使い、キーボードやゲームパッドは塗りたいセルを移動して指定します。パレットに重なった指示は UI で受け取り、下の盤へは渡しません。
+
+メッシュに登録した色を画面に出すには、シェーダーから色を読みます。[粒を描く回](/unity/custom-srp/15-particles/)で使った `COLOR` で、位置とは別に色を受け取ります。三つの頂点が同じ色なら、三角形の内側も同じ色です。最後に、[平行光の回](/unity/custom-srp/03-directional-lights/)と同じように、面の向きから求めた明るさを掛けます。
+
+![パレットの先頭にある黄色を塗った例。塗ったセルだけが黄色になり、周りのセルは白いまま。](../../../../assets/unity/hex-map/01-creating-a-hexagonal-grid/editing.png)
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1 の **Universal 3D** テンプレートで新規プロジェクトを作ります。Package Manager で Universal RP 17.6.0、Input System 1.20.1、Unity UI 2.6.0 を確認します。Input System がなければ Add package by name で `com.unity.inputsystem` を追加します。
+2. `Edit > Project Settings > Player > Other Settings` の Active Input Handling を **Input System Package (New)** にして、Unity を再起動します。`Window > TextMeshPro > Import TMP Essential Resources` で、札とパレットに使うフォントを取り込みます。
+3. 完成版の `unity/Assets/HexMap/01-creating-a-hexagonal-grid/` を、フォルダーと `.meta` ごと新しいプロジェクトの `Assets` に入れます。新しいシーンを作り、既定のカメラや光がある場合は取り除きます。
+4. Project から **HexMap.prefab** を Hierarchy にドラッグします。Transform を初期値にし、Play を押します。プレハブの `HexMapScene` が、盤、真上から見るカメラ、平行光、座標の札、パレットを作ります。Game ビューで6列6行と三つの座標を確認します。
+5. パレットのボタンで色を選び、盤の上を左クリックするか、押したまま動かします。キーボードでは数字キー1〜4で色を選び、矢印キーでセルを移動し、Spaceで塗ります。ゲームパッドでは左右の肩ボタンで色、十字キーか左スティックでセル、下側のボタン（XboxのA）で塗ります。Game ビュー下部の Cell と Color が移動先と選んだ色の番号です。
+6. Play を止めて HexMap の Width と Height を4と3に変え、もう一度再生します。座標の札の行のずれと、盤の内外でクリックしたときの違いを確かめます。
+
+:::note[Unity 6 での変更]
+Unity 5.3.1 の元の第1回から、半径10、行のずれ、六枚の三角形、当たり位置からの丸め直しを引き継ぎます。原文の Surface Shader は、面の色を渡すと古い描画方式が光の計算を補う書き方です。更新版 2.0 の URP 移行を土台に、URP 17.6 の HLSL へ置き換えました。頂点色に平行光と周囲の光を掛け、色の境目へ影が入り込まないよう、作例の光で影を無効にしています。
+
+入力は Unity 6000.3.1f1 の更新版 5.0 を土台に、Input System 1.20 で扱います。この作例では機器から直接、ボタンの状態とポインターの位置を読みます。マウスに加えてキーボードとゲームパッドでも塗れるようにしました。パレットは uGUI のボタンにまとめ、座標は TextMeshPro で盤上に表示します。配列の外を指定したときは、その場で処理を終えます。[2.0 URP](https://catlikecoding.com/unity/hex-map/2-0-0/)・[5.0 New Input System](https://catlikecoding.com/unity/hex-map/5-0-0/)
+:::
+
+## 完成版コード
+
+形から読み始めるなら `HexMetrics`、`HexGrid`、`HexMesh` の順です。押した位置がどの色になるか追うときは、`HexMapEditor` から `HexCoordinates` を経由して、`HexGrid.ColorCell` に戻ります。
+
+<details><summary>Scripts/HexMetrics.cs</summary><Code code={metricsSource} lang="csharp" title="Scripts/HexMetrics.cs" /></details>
+<details><summary>Scripts/HexCoordinates.cs</summary><Code code={coordinatesSource} lang="csharp" title="Scripts/HexCoordinates.cs" /></details>
+<details><summary>Scripts/HexCell.cs</summary><Code code={cellSource} lang="csharp" title="Scripts/HexCell.cs" /></details>
+<details><summary>Scripts/HexGrid.cs</summary><Code code={gridSource} lang="csharp" title="Scripts/HexGrid.cs" /></details>
+<details><summary>Scripts/HexMesh.cs</summary><Code code={meshSource} lang="csharp" title="Scripts/HexMesh.cs" /></details>
+<details><summary>Scripts/HexMapEditor.cs</summary><Code code={inputSource} lang="csharp" title="Scripts/HexMapEditor.cs" /></details>
+<details><summary>Scripts/HexMapScene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/HexMapScene.cs" /></details>
+<details><summary>Editor/HexCoordinatesDrawer.cs</summary><Code code={drawerSource} lang="csharp" title="Editor/HexCoordinatesDrawer.cs" /></details>
+<details><summary>Shaders/VertexColors.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/VertexColors.shader" /></details>
+<details><summary>HexCells.mat</summary><Code code={materialSource} lang="yaml" title="HexCells.mat" /></details>
+<details><summary>HexMap.prefab</summary><Code code={prefabSource} lang="yaml" title="HexMap.prefab" /></details>
+
+## 課題
+
+1. 列0・行3の中心の X と Z を計算してください。行1の先頭と横の位置を比べます。
+2. 幅4・高さ3の盤を作り、三角形が何枚になるか予想します。座標の札で最後の列と行も確認します。
+3. 盤の一番右のセルだけを塗ります。すぐ右の盤外やパレットを押しても別のセルが変わらないことを確かめてください。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. X は `(0 + 1.5 − 1) × 17.320508 ≈ 8.66`、Z は45です。行1の先頭と同じ X になります。
+2. 12セルに各6枚なので72枚です。最後の列・行は `(3, 2)` で、立方体座標は `(2, −4, 2)` です。
+3. 盤の外へ伸ばした糸はコライダーに当たりません。パレットの範囲で押した操作は、盤へ向ける前に止まります。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-hex-map-01-quiz" questions={[
+  { q: '外半径10のセルで、真横の隣までの中心間の距離は？', choices: ['10', '約17.32', '15'], answer: 1, explain: '共有する辺まで両側から内半径ずつ進みます。10は外半径、15は次の行までの Z の差です。' },
+  { q: '行2の先頭は X 方向にどこへ来ますか？', choices: ['行0と同じ', '行0より半マス右', '行0より一マス右'], answer: 0, explain: '二行で半マスずつ進めた分を一マス引きます。半マス右は奇数行です。' },
+  { q: '三つの番号を丸めた合計が0から外れたら、どの数を求め直しますか？', choices: ['常に X', '丸めた後で一番大きい値', '丸める前と比べて一番変わった値'], answer: 2, explain: 'X・Y・Z の丸めの差を比べます。丸めた後の値の大きさを比べると、変化が小さい値まで直してしまいます。' },
+  { q: '一枚の六角形に使う三角形は何枚ですか？', choices: ['3枚', '6枚', '18枚'], answer: 1, explain: '中心と辺を結んで一枚ずつ作ります。辺が6本なので6枚、完成版の頂点記録の数は18個です。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 外半径10と内半径約8.66から、角と隣の中心の位置を求めました。
+- 奇数行を半マスずらし、六枚の三角形で一つのセルを描きました。
+- 盤に当たった位置を三つの数に直し、配列から塗るセルを取り出しました。
+</Summary>
+
+[第2回](/unity/hex-map/02-blending-cell-colors/)では、今はくっきり分かれている二色を、辺と角でなだらかにつなぎます。[シリーズの概要](/unity/hex-map/)から各回の完成画面を探せます。

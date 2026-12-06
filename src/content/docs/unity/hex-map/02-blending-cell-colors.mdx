@@ -1,0 +1,175 @@
+---
+title: セルの色をつなぐ
+description: 六角形の隣を方角でたどり、二つのセルの間には四角い橋、三つのセルが集まる場所には三角形を一枚作って色をつなぎます。
+tldr:
+  - '🎯 隣り合うセルの色をなだらかにつなげる!'
+  - '💡 辺は二色の帯、角は三色の三角形'
+  - '⚠️ 同じ境目の面を二重に作らない'
+sidebar:
+  order: 12
+module:
+  minutes: 80
+  level: 中級
+  objectives:
+    - 行の偶奇に応じて隣のセルを結べる
+    - 一色の中心、二色の帯、三色の角を作れる
+    - 継ぎ目の面を一度ずつ作れる
+  prerequisites:
+    - 六角形の盤を作る
+references:
+  - title: 'Catlike Coding（原文） Blending Cell Colors'
+    url: https://catlikecoding.com/unity/tutorials/hex-map/part-2/
+  - title: 'Catlike Coding Hex Map 2.0 URP'
+    url: https://catlikecoding.com/unity/hex-map/2-0-0/
+  - title: 'Catlike Coding Hex Map 5.0 New Input System'
+    url: https://catlikecoding.com/unity/hex-map/5-0-0/
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import metricsSource from '../../../../../unity/Assets/HexMap/02-blending-cell-colors/Scripts/HexMetrics.cs?raw';
+import coordinatesSource from '../../../../../unity/Assets/HexMap/02-blending-cell-colors/Scripts/HexCoordinates.cs?raw';
+import cellSource from '../../../../../unity/Assets/HexMap/02-blending-cell-colors/Scripts/HexCell.cs?raw';
+import gridSource from '../../../../../unity/Assets/HexMap/02-blending-cell-colors/Scripts/HexGrid.cs?raw';
+import meshSource from '../../../../../unity/Assets/HexMap/02-blending-cell-colors/Scripts/HexMesh.cs?raw';
+import inputSource from '../../../../../unity/Assets/HexMap/02-blending-cell-colors/Scripts/HexMapEditor.cs?raw';
+import sceneSource from '../../../../../unity/Assets/HexMap/02-blending-cell-colors/Scripts/HexMapScene.cs?raw';
+import drawerSource from '../../../../../unity/Assets/HexMap/02-blending-cell-colors/Editor/HexCoordinatesDrawer.cs?raw';
+import shaderSource from '../../../../../unity/Assets/HexMap/02-blending-cell-colors/Shaders/VertexColors.shader?raw';
+import materialSource from '../../../../../unity/Assets/HexMap/02-blending-cell-colors/HexCells.mat?raw';
+import prefabSource from '../../../../../unity/Assets/HexMap/02-blending-cell-colors/HexMap.prefab?raw';
+import directionSource from '../../../../../unity/Assets/HexMap/02-blending-cell-colors/Scripts/HexDirection.cs?raw';
+
+[第1回](/unity/hex-map/01-creating-a-hexagonal-grid/)では、黄色いセルと青いセルが並ぶと、境目で色がぱっと変わりました。今回は、セルの真ん中は元の色のまま残します。紙のタイルを少し離して並べ、その隙間に色をつなぐ紙を入れるように、辺と角を埋めます。
+
+![下のパレットにある黄・緑・青・白で塗った六角形の盤。セルの中心に塗った色が残り、色の異なるセルの間で色がなだらかに移り変わる。](../../../../assets/unity/hex-map/02-blending-cell-colors/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Blending Cell Colors」（公式一覧の第2回）をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/hex-map/part-2/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 隣のセルへ方角を付ける
+
+[Minecomb](/unity/prototypes/02-minecomb/)で調べた **六近傍**を思い出します。六角形から辺を渡って一歩で行ける六つのセルです。右上から時計回りに、`NE`、`E`、`SE`、`SW`、`W`、`NW` と名前を付けます。C# の [列挙型](/types/02-enums/)で0から5までの順に使うと、`NE` の反対は三つ先の `SW`、`SW` の反対は三つ前の `NE` です。
+
+盤は手前の行から、左から右へ作ります。現在のセルには、すでにある左・左下・右下の相手だけを登録します。その際、相手にも反対向きで自分を登録します。例えば右のセルが `W` に左のセルをしまうとき、左のセルにも `E` に右のセルをしまいます。一度の登録でどちらからでも行き来でき、`GetNeighbor` に `HexDirection` の方角を一つ渡すと相手を読めます。
+
+<Viz id="hex-blend-space" props={{ kind: 'neighbors' }} caption="偶数行と奇数行を切り替え、先に作った行のどの列が左下・右下に来るか確かめます。" />
+
+幅3、列1の例で比べます。行1のセルは配列の4番です。奇数行では右へ半マスずれているので、左下は前の行の同じ列の1番、右下は右の列の2番です。行2の7番では、左下は前の行の左の列の3番、右下は同じ列の4番です。盤の端から外へ出る方角にはセルがありません。
+
+完成版は既習の [ビット演算](/types/02-enums/)を使い、`row & 1` で行番号の一番右の桁を読みます。2を二進数で書くと `10` なので結果は0、3は `11` なので結果は1です。0のときは偶数行の手順へ進みます。
+
+## 混ぜる場所を辺の近くに絞る
+
+前回の六角形を使い、中心を赤、外の二頂点を隣の青にすると、真ん中の外側まで青が入り込みます。そのうえ、接する面は反対から同じ辺へ色を渡すため、同じ辺に別の色が届きます。途中の案では、両側から同じ二色の平均を渡して辺を合わせます。角に届く色も、そこに集まる三セルの平均にそろえます。
+
+両側の境目は合いますが、セル全体で色が変わり、どこまでが一色か見分けにくくなります。そこで、角まで10だった六角形を中心に向けて縮め、角まで7.5にします。半径の75%を残すので、縮めた六角形は全部同じ色です。残りの25%を、周りとつなぐ空間に使います。
+
+<Viz id="hex-blend-space" props={{ kind: 'solid' }} caption="角まで10と7.5の二つの輪郭を比べ、元の色が残る範囲を確かめます。" />
+
+![中心の色が残った六角形が並ぶ。隣との色の変化は中心を囲む狭い帯に収まっている。](../../../../assets/unity/hex-map/02-blending-cell-colors/solid-regions.png)
+
+元の辺と縮めた辺の間は台形です。その四つの角を使うと、二色でつなぎたい辺の中まで、両側の角に集まる三色目が入り込みます。台形の左右を切り離して四角い帯と三角形に分けると、辺の途中と角で使う色を決められます。
+
+## 四角い橋で二色をつなぐ
+
+二つのセルの向かい合う辺を渡す帯を **辺の橋** と呼びます。東の辺では、元の右上・右下の角を足すと `(17.320508, 0, 0)` です。この25%の `(4.330127, 0, 0)` が橋を渡る距離です。左のセルの縮めた右辺の X は約6.49519です。そこから `GetBridge` が返す距離だけ渡ると、右のセルの縮めた左辺の X 約10.82532に着きます。
+
+<Viz id="hex-blend-space" props={{ kind: 'bridge' }} caption="東向きの橋です。縮めた右辺の二頂点を X へ約4.33ずらして、相手の左辺まで渡します。" />
+
+四角い橋は、斜めに切って二枚の三角形にします。自分側の二点に自分の色、向こう側の二点に相手の色を渡します。頂点から頂点へ、途中の色はシェーダーに届くまでに混ざります。例えば赤 `(1, 0, 0)` と緑 `(0, 1, 0)` を結ぶ橋の真ん中では、半分ずつの `(0.5, 0.5, 0)` です。半分の色だけを持つ点を足さなくても、両岸の色が決まれば途中の色が出ます。
+
+![盤の面の線を重ねた表示。向かい合う縮んだ六角形の辺を結ぶ細長い四角が、斜めの線で二枚の三角形に分かれている。](../../../../assets/unity/hex-map/02-blending-cell-colors/bridges.png)
+
+## 角の空きを三色で埋める
+
+辺だけをつなぐと、三つのセルが近づく場所に三角形の空きができます。これを **角のつなぎ目** と呼びます。右上と右の隣を例にすると、手前の頂点は縮めた右上の角です。同じ位置から右上の橋を渡った所が二頂点目、右の橋を渡った所が三頂点目です。各頂点は、それが乗っているセルと同じ色にします。
+
+<Viz id="hex-blend-space" props={{ kind: 'corner' }} caption="赤・緑・青の三つの頂点から、辺の中点と三角形の中央に届く色を比べます。" />
+
+<ConceptDiagram diagram={flow('右上と右の隣とのすき間へ、三つのセルの色を一色ずつ渡します。', [
+  [['三つのセルから色を読む', '赤 (1, 0, 0)・緑 (0, 1, 0)・青 (0, 0, 1)']],
+  [['縮めた角と橋の先に色を置く', '三角形の一頂点につき一色']],
+  [['中央と辺の中点で比べる', '中央 (1/3, 1/3, 1/3)、赤と緑の辺 (1/2, 1/2, 0)']],
+])} />
+
+三角形の中央で三色が等しい割合になるのは、三頂点の位置を足して3で割った点です。例えば自分の中心が原点なら、右上と右の間の角のつなぎ目の中央は X が約8.660254、Z が5です。辺の途中ではその両端の色だけが届くので、橋から角へ渡る境目でも色が続きます。
+
+![赤・緑・青で塗ったセルの拡大。二色が混じる帯が集まる所に三色が混じる小さな三角形がある。](../../../../assets/unity/hex-map/02-blending-cell-colors/corners.png)
+
+## 一つの隙間を一度だけ作る
+
+東のセルへ橋を作ったら、相手から見た西の橋は同じものです。そこで、各セルは `NE`・`E`・`SE` の橋だけを作ります。反対の `SW`・`W`・`NW` は相手の番です。相手がいないときは橋を作りません。盤の外側には縮めたセルの辺がそのまま現れます。
+
+角は `NE` とその次の `E` の間、`E` とその次の `SE` の間の二か所だけを担当します。三セルがそろうときだけ一枚を作ります。`NE` と `E` の間を自分が作れば、右側のセルの `NW` と `W` の間は同じ場所です。右側のセルは、その向きの角を作らないので、面が重なりません。
+
+<Viz id="hex-blend-space" props={{ kind: 'ownership' }} caption="橋を作る三方向と、角を埋める二か所を切り替え、同じ場所に担当が二つないことを確かめます。" />
+
+3列3行なら、中心は9個で54枚です。隣り合う辺は16組あるので橋は32枚、三セルの角は8か所で8枚です。合わせて94枚になります。まず盤の中央を見て、色を変えたセルの周りの帯と角にも新しい色が届くか確認します。
+
+## Unity で動かす
+
+1. [第1回の手順](/unity/hex-map/01-creating-a-hexagonal-grid/#unity-で動かす)で、URP、Input System と TextMeshPro を用意します。完成版の `unity/Assets/HexMap/02-blending-cell-colors/` を、フォルダーと `.meta` ごとプロジェクトの `Assets` へ入れます。
+2. カメラと光を片付けた新しいシーンに、この回の **HexMap.prefab** を置きます。Transform を初期値にし、Play を押します。パレットと行・列の操作は第1回と同じです。
+3. 左から二番目のセルを黄に、その右をマゼンタに塗ります。隣り合う二色の中心と、橋の中の色を見比べます。さらにその上に接するセルをシアンに塗り、三つの色が集まる角を探します。
+4. Play を止めて Width と Height を1にし、再生します。隣がいないときは、縮めた一色の六角形が一枚だけ描かれます。3と3に戻し、橋が盤の内側にだけ現れることを確かめます。
+
+:::note[Unity 6 での変更]
+元の連載の第2回に沿い、75%の中心、二色を結ぶ四角い橋、三色を結ぶ三角形を使います。一つの接続を一度だけ作る方角の分担も同じです。URP 側は更新版 2.0 の移行方針を土台にしました。第1回と同じ URP 17.6 の HLSL で、頂点の色を混ぜてから面の明るさを掛けます。
+
+パレットと盤の入力は第1回と同じ uGUI・TextMeshPro・Input System 1.20 です。入力の土台は Unity 6000.3.1f1 の更新版 5.0 です。新たに描画の設定を足さずに、同じシーン構成で第1回との違いを比較できます。[2.0 URP](https://catlikecoding.com/unity/hex-map/2-0-0/)・[5.0 New Input System](https://catlikecoding.com/unity/hex-map/5-0-0/)
+:::
+
+## 完成版コード
+
+`HexGrid` では行の偶奇で左下と右下の相手を選びます。`HexMesh` の `TriangulateConnection` へ進むと、橋の両岸と、角の三つ目の頂点をどこへ置くか分かります。
+
+<details><summary>Scripts/HexMetrics.cs</summary><Code code={metricsSource} lang="csharp" title="Scripts/HexMetrics.cs" /></details>
+<details><summary>Scripts/HexCoordinates.cs</summary><Code code={coordinatesSource} lang="csharp" title="Scripts/HexCoordinates.cs" /></details>
+<details><summary>Scripts/HexCell.cs</summary><Code code={cellSource} lang="csharp" title="Scripts/HexCell.cs" /></details>
+<details><summary>Scripts/HexGrid.cs</summary><Code code={gridSource} lang="csharp" title="Scripts/HexGrid.cs" /></details>
+<details><summary>Scripts/HexMesh.cs</summary><Code code={meshSource} lang="csharp" title="Scripts/HexMesh.cs" /></details>
+<details><summary>Scripts/HexMapEditor.cs</summary><Code code={inputSource} lang="csharp" title="Scripts/HexMapEditor.cs" /></details>
+<details><summary>Scripts/HexMapScene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/HexMapScene.cs" /></details>
+<details><summary>Editor/HexCoordinatesDrawer.cs</summary><Code code={drawerSource} lang="csharp" title="Editor/HexCoordinatesDrawer.cs" /></details>
+<details><summary>Shaders/VertexColors.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/VertexColors.shader" /></details>
+<details><summary>HexCells.mat</summary><Code code={materialSource} lang="yaml" title="HexCells.mat" /></details>
+<details><summary>HexMap.prefab</summary><Code code={prefabSource} lang="yaml" title="HexMap.prefab" /></details>
+<details><summary>Scripts/HexDirection.cs</summary><Code code={directionSource} lang="csharp" title="Scripts/HexDirection.cs" /></details>
+
+## 課題
+
+1. パレットの黄と青で隣り合うセルを塗ります。色の境目が、完成版の第1回と第2回でどう違うか確かめます。
+2. 角の図で、赤・緑・青のセルが集まる所を見ます。赤の頂点から青の頂点へ向かう辺の中点では、緑がいくつ入るか答えます。
+3. `SolidFactor` を0.5に変えて再生します。セルの中心の広さと、二色の橋の長さがどう変わるか確認します。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 第1回では辺の線で黄から青に切り替わります。第2回では黄と青それぞれの中心が残り、橋の途中で徐々に色が変わります。
+2. 緑は0です。辺の両端に緑が無いので、混ざるのは赤0.5と青0.5です。三角形の内側へ進むと、緑も入ります。
+3. 中心の角までの距離は5になります。残りの割合は0.5なので、東向きの橋は約8.66になり、約4.33だったときより幅が広がります。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-hex-map-02-quiz" questions={[
+  { q: '東の隣を登録したとき、相手のセルへ自分をどの向きで登録しますか？', choices: ['東', '西', '北東'], answer: 1, explain: '自分からの東は、相手からの西です。両側の方角の番号は三つ離れています。' },
+  { q: '外半径10で SolidFactor が0.75のとき、一色の部分の角までの距離は？', choices: ['7.5', '2.5', '10'], answer: 0, explain: '10の75%なので7.5です。2.5は縮めた距離、10は元の外半径です。' },
+  { q: '赤・緑・青の頂点をもつ三角形の中央の RGB は？', choices: ['(1, 1, 1)', '(0.5, 0.5, 0)', '(1/3, 1/3, 1/3)'], answer: 2, explain: '三色を等しく混ぜるので、各色は1/3です。0.5ずつになるのは二色の間の中点です。' },
+  { q: '東向きの橋を作るとき、相手から西向きにも橋を作らない理由は？', choices: ['相手の色が変わるから', '同じ面が重なるから', '盤が離れるから'], answer: 1, explain: '一つの橋が両側の端まで届きます。反対から作ると同じ場所に二枚が重なります。' },
+]} />
+
+## まとめ
+
+<Summary>
+- セルを作るときに、すでにある隣と反対向きまで結びました。
+- 中心は元の色のまま、辺は二色、角は三色でつなぎました。
+- 方角で担当を決め、橋も角の三角形も一度ずつ作りました。
+</Summary>
+
+[シリーズの概要](/unity/hex-map/)で二回の完成画面を見比べられます。元の連載は、セルに高さと段差を加える第3回へ続きます。[Elevation and Terraces（原文）](https://catlikecoding.com/unity/tutorials/hex-map/part-3/)

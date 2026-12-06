@@ -136,6 +136,8 @@ const unity = {
   srpParticles: 'unity/custom-srp/15-particles',
   srpRenderScale: 'unity/custom-srp/16-render-scale',
   srpFxaa: 'unity/custom-srp/17-fxaa',
+  hexGrid: 'unity/hex-map/01-creating-a-hexagonal-grid',
+  hexBlend: 'unity/hex-map/02-blending-cell-colors',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -651,4 +653,13 @@ export const concepts = [
   concept('unity-image-aliasing', '細かい形が限られた画素で段差に見える', { unity: unity.srpFxaa }, [], [], ['エイリアシング']),
   concept('unity-fxaa-subpixel', '近くの平均から色を混ぜる量を求める', { unity: unity.srpFxaa }, [], [], ['サブピクセルブレンド']),
   concept('unity-fxaa-edge-search', '境目の端を探して混ぜる量を決める', { unity: unity.srpFxaa }, [], [], ['エッジ探索']),
+  concept('unity-hex-radii', '正六角形の外半径と内半径', { unity: unity.hexGrid }, ['OuterRadius', 'InnerRadius'], [], ['外半径', '内半径']),
+  concept('unity-hex-offset-coordinates', '半マスずれる行に行と列の番号を付ける', { unity: unity.hexGrid }, [], [], ['オフセット座標']),
+  concept('unity-hex-cube-coordinates', '六角形を合計0の三つの数で表す', { unity: unity.hexGrid }, ['HexCoordinates'], [], ['立方体座標']),
+  concept('unity-hex-cube-rounding', '丸めた三つの数の合計を0へ戻す', { unity: unity.hexGrid }, [], [], ['立方体座標の丸め直し']),
+  concept('unity-hex-shared-neighbors', '六方向の隣を両側からたどれるようにする', { unity: unity.hexBlend }, ['HexDirection', 'GetNeighbor'], [], ['反対向きで自分を登録']),
+  concept('unity-hex-solid-region', '色を混ぜる範囲をセルの周りに絞る', { unity: unity.hexBlend }, ['SolidFactor']),
+  concept('unity-hex-edge-bridge', '二つのセルを二色の橋でつなぐ', { unity: unity.hexBlend }, ['GetBridge'], [], ['辺の橋']),
+  concept('unity-hex-corner-blend', '三セルの間に三色の三角形を置く', { unity: unity.hexBlend }, [], [], ['角のつなぎ目']),
+  concept('unity-hex-connection-ownership', '方角で分担して境目の面を一度だけ作る', { unity: unity.hexBlend }, []),
 ];
