@@ -1,0 +1,281 @@
+---
+title: 道筋を見つける
+description: 出発地と目的地を選び、移動費用が小さくなる道筋を、来たセルの記録と優先度の棚で求めます。
+tldr:
+  - '🎯 費用の小さい道筋を盤に表示できる!'
+  - '💡 来たセルを覚え、目的地から戻る'
+  - '⚠️ 目的地を候補から取り出すまで調べる'
+sidebar:
+  order: 26
+module:
+  minutes: 150
+  level: 中級
+  objectives:
+    - 出発地と目的地を輪郭で区別できる
+    - 直前のセルの記録から道筋を戻せる
+    - 残りの最小歩数を探索の優先度へ加えられる
+    - 同じ優先度の候補をつなぎ取り出せる
+    - 費用が下がった候補を別の棚へ移せる
+  prerequisites:
+    - セルまでの距離
+references:
+  - title: 'Catlike Coding（原文） Pathfinding'
+    url: https://catlikecoding.com/unity/tutorials/hex-map/part-16/
+  - title: Catlike Coding Hex Map 2.0 URP
+    url: https://catlikecoding.com/unity/hex-map/2-0-0/
+  - title: Catlike Coding Hex Map 3.2 Separating Search Data
+    url: https://catlikecoding.com/unity/hex-map/3-2-0/
+  - title: Catlike Coding Hex Map 5.0 New Input System
+    url: https://catlikecoding.com/unity/hex-map/5-0-0/
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import completedSource0 from '../../../../../unity/Assets/HexMap/16-pathfinding/Editor/HexCoordinatesDrawer.cs?raw';
+import completedSource1 from '../../../../../unity/Assets/HexMap/16-pathfinding/Editor/TerrainTextureAssets.cs?raw';
+import completedSource2 from '../../../../../unity/Assets/HexMap/16-pathfinding/Editor/TextureArrayWizard.cs?raw';
+import completedSource3 from '../../../../../unity/Assets/HexMap/16-pathfinding/Estuary.mat?raw';
+import completedSource4 from '../../../../../unity/Assets/HexMap/16-pathfinding/HexCells.mat?raw';
+import completedSource5 from '../../../../../unity/Assets/HexMap/16-pathfinding/HexMap.prefab?raw';
+import completedSource6 from '../../../../../unity/Assets/HexMap/16-pathfinding/River.mat?raw';
+import completedSource7 from '../../../../../unity/Assets/HexMap/16-pathfinding/Road.mat?raw';
+import completedSource8 from '../../../../../unity/Assets/HexMap/16-pathfinding/Scripts/EdgeVertices.cs?raw';
+import completedSource9 from '../../../../../unity/Assets/HexMap/16-pathfinding/Scripts/HexCell.cs?raw';
+import completedSource10 from '../../../../../unity/Assets/HexMap/16-pathfinding/Scripts/HexCellPriorityQueue.cs?raw';
+import completedSource11 from '../../../../../unity/Assets/HexMap/16-pathfinding/Scripts/HexCellSaveData.cs?raw';
+import completedSource12 from '../../../../../unity/Assets/HexMap/16-pathfinding/Scripts/HexCoordinates.cs?raw';
+import completedSource13 from '../../../../../unity/Assets/HexMap/16-pathfinding/Scripts/HexDirection.cs?raw';
+import completedSource14 from '../../../../../unity/Assets/HexMap/16-pathfinding/Scripts/HexEdgeType.cs?raw';
+import completedSource15 from '../../../../../unity/Assets/HexMap/16-pathfinding/Scripts/HexFeatureCatalog.cs?raw';
+import completedSource16 from '../../../../../unity/Assets/HexMap/16-pathfinding/Scripts/HexFeatureManager.cs?raw';
+import completedSource17 from '../../../../../unity/Assets/HexMap/16-pathfinding/Scripts/HexGrid.cs?raw';
+import completedSource18 from '../../../../../unity/Assets/HexMap/16-pathfinding/Scripts/HexGridChunk.cs?raw';
+import completedSource19 from '../../../../../unity/Assets/HexMap/16-pathfinding/Scripts/HexHash.cs?raw';
+import completedSource20 from '../../../../../unity/Assets/HexMap/16-pathfinding/Scripts/HexMapCamera.cs?raw';
+import completedSource21 from '../../../../../unity/Assets/HexMap/16-pathfinding/Scripts/HexMapEditor.cs?raw';
+import completedSource22 from '../../../../../unity/Assets/HexMap/16-pathfinding/Scripts/HexMapFile.cs?raw';
+import completedSource23 from '../../../../../unity/Assets/HexMap/16-pathfinding/Scripts/HexMapMenu.cs?raw';
+import completedSource24 from '../../../../../unity/Assets/HexMap/16-pathfinding/Scripts/HexMapScene.cs?raw';
+import completedSource25 from '../../../../../unity/Assets/HexMap/16-pathfinding/Scripts/HexMapSearch.cs?raw';
+import completedSource26 from '../../../../../unity/Assets/HexMap/16-pathfinding/Scripts/HexMesh.cs?raw';
+import completedSource27 from '../../../../../unity/Assets/HexMap/16-pathfinding/Scripts/HexMetrics.cs?raw';
+import completedSource28 from '../../../../../unity/Assets/HexMap/16-pathfinding/Scripts/HexSearchHighlight.cs?raw';
+import completedSource29 from '../../../../../unity/Assets/HexMap/16-pathfinding/Scripts/HexSearchOverlay.cs?raw';
+import completedSource30 from '../../../../../unity/Assets/HexMap/16-pathfinding/Scripts/ListPool.cs?raw';
+import completedSource31 from '../../../../../unity/Assets/HexMap/16-pathfinding/Shaders/Estuary.shader?raw';
+import completedSource32 from '../../../../../unity/Assets/HexMap/16-pathfinding/Shaders/River.shader?raw';
+import completedSource33 from '../../../../../unity/Assets/HexMap/16-pathfinding/Shaders/Road.shader?raw';
+import completedSource34 from '../../../../../unity/Assets/HexMap/16-pathfinding/Shaders/VertexColors.shader?raw';
+import completedSource35 from '../../../../../unity/Assets/HexMap/16-pathfinding/Shaders/Water.hlsl?raw';
+import completedSource36 from '../../../../../unity/Assets/HexMap/16-pathfinding/Shaders/Water.shader?raw';
+import completedSource37 from '../../../../../unity/Assets/HexMap/16-pathfinding/Shaders/WaterShore.shader?raw';
+import completedSource38 from '../../../../../unity/Assets/HexMap/16-pathfinding/Water.mat?raw';
+import completedSource39 from '../../../../../unity/Assets/HexMap/16-pathfinding/WaterShore.mat?raw';
+
+[前回](/unity/hex-map/15-distances/)は、一つのセルから全体へ移動費用を広げました。今回は「ここから、あそこへ行く」という二つのセルを選びます。費用の小さい道筋を輪郭で示し、必要な範囲を先に調べるようにします。
+
+![第16回の操作画面。開始と目的地の間を結ぶ道筋が輪郭で示され、下端にStart・Goal・Clearの操作があります。](../../../../assets/unity/hex-map/16-pathfinding/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Pathfinding」（公式一覧の第16回）をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。地形の模様はこの教材用に作成し、頂点をずらすノイズ画像は第4回の原文に由来します。[原文](https://catlikecoding.com/unity/tutorials/hex-map/part-16/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 出発地と目的地を輪郭で示す
+
+一つ目のセルを出発地、二つ目を目的地として覚えます。開始の輪郭は青、目的地は赤です。途中のセルは白で示します。セルの上には累計の費用も出るので、輪郭の色と数字を一緒に読めます。
+
+原文ではセルの数字の子に六角形の画像を置き、どの地形よりも後に描く材質を使います。完成版でも、地形の下へ輪郭が隠れないようにします。画面に重ねるuGUIの上で、カメラから見たセルの位置へ輪郭を置きます。黒い太線の上へ細い色線を重ね、草や岩の明るい模様の上でも区切りが読めるようにします。
+
+開始を選び直したら、前の輪郭を消します。目的地も選んであれば、新しい開始から調べ直します。**Clear** は道筋と選択を消します。編集へ切り替えたとき、新しい地図を作ったとき、地図を読み込んだときも古い探索を片付けます。
+
+![開始と目的地を選んだ盤。青と赤の両端の間を、白い輪郭が一行上の道に沿って結びます。](../../../../assets/unity/hex-map/16-pathfinding/overview.png)
+
+## 来たセルを覚えて道筋を戻る
+
+目的地の費用が6だと分かっても、途中のセルが分からなければ移動を見せられません。隣へ新しい費用を渡すときに「どこから来たか」も覚えます。この一つ前のセルを **前のセル（predecessor）** と呼び、`PathFrom` に入れます。開始自身には前のセルがありません。
+
+たとえば開始の列3・行4から、一行上の列3・行5へ進みます。そのセルの `PathFrom` は開始です。さらに列4・行5へ進めば、その `PathFrom` は列3・行5です。このように、一つ前へ戻る印が連なります。
+
+<Viz id="hex-search-space" props={{ kind: 'path' }} caption="列3・行4から一行上の道を通り、列7・行4まで費用6で届きます。矢印を目的地から逆にたどります。" />
+
+目的地を取り出したら、その `PathFrom`、さらにその `PathFrom` と戻ります。開始まで戻ったら終わりです。この例では、列7・行4から列7・行5、列6・行5へ戻り、最後に列3・行4へ着きます。集めた順を逆にすると、開始から目的地までの順になります。
+
+より小さい費用の行き方を見つけたときには、`Distance` と `PathFrom` の両方を更新します。費用だけを直すと、数字は最安でも、輪郭が古い回り道を示してしまいます。前回の三セルの例なら、Cの費用が5から2へ変わるとき、Cの前のセルもAからBへ変わります。
+
+<ConceptDiagram diagram={flow('Cへの費用を5から2へ直すとき、道筋の記録もBへ差し替えます。', [
+  [['これまでのC', 'Distance=5 / PathFrom=A']],
+  [['Bからの新しい費用', 'Bの1 + 道の1 = 2']],
+  [['費用と前のセルを一緒に直す', 'Distance=2 / PathFrom=B']],
+  [['目的地から戻る', 'C → B → A']],
+])} />
+
+## 目的地を取り出したら探索を終える
+
+前回は、開始から届く全セルを調べました。今回は一つの目的地へ着けば十分です。そこで候補を取り出した直後に、目的地と同じセルかを調べます。同じなら道筋を戻して終えます。
+
+目的地を初めて候補へ入れただけでは、まだ終われません。前回と同じく、安い回り道が後から見つかることがあるためです。費用順に取り出した目的地なら、その値を確定できます。届かないときは候補が空になるまで調べ、道筋を表示しません。
+
+開始と目的地を同じにした場合も扱います。必要な移動は0です。前のセルをたどる処理へ入る前に、この場合を終えれば、存在しない前のセルを読まずに済みます。
+
+次の盤には道がなく、列5の行2〜6が湖です。どの一歩も費用は5なので、湖を回る七歩で35になります。右端の近くに数字のないセルが残っています。目的地を取り出した時点で探索を終えたので、そこまでは調べていません。湖のセルに数字がないのは、入れないためです。
+
+![湖を上から回り込む道筋を白い輪郭で示した盤。青い開始の0から5ずつ増え、赤い目的地で35になります。湖のセルと、右端の近くのセルには数字がありません。](../../../../assets/unity/hex-map/16-pathfinding/detail.png)
+
+## 残りの費用を見積もる
+
+費用の小さい候補から選ぶだけだと、目的地から離れていく道も先に調べます。候補から目的地までの残りも考えます。まだ実際の道筋は分からないので、地形を無視した座標の距離を使います。これが **残りの見積もり（search heuristic）** です。
+
+前回の `DistanceTo` が3なら、どれだけ都合よく道が続いていても最低三歩です。一歩の最小費用は道の1なので、残りの費用を3と見積もれます。湖や坂を避ける分はここへ足しません。実際に必要な費用を超えない、小さめの見積もりにします。
+
+<Viz id="hex-search-space" props={{ kind: 'heuristic' }} caption="撮影した盤の列4・行5では費用2+残り3=5、列4・行4では費用5+残り3=8です。小さい5を先に選びます。" />
+
+次に調べる順番には、ここまでの費用 `Distance` と、残りの見積もり `SearchHeuristic` の合計を使います。この合計が **探索の優先度（search priority）** で、`SearchPriority` に表します。値が小さい候補ほど先に取り出します。目的地に近く、ここまでの費用も小さい候補が選ばれやすくなります。
+
+```csharp
+public int SearchPriority => Distance + SearchHeuristic;
+```
+
+この、ここまでの実際の費用と、残りの小さめの見積もりを足す探索を **A*（エースター）** と呼びます。残りの見積もりを0にすれば、前回のダイクストラ法と同じ順番です。今回の座標の距離は、最安の一歩1に合わせた値なので、必要な費用を大きく見積もりません。
+
+目的地では残りの距離が0になります。最小の優先度として目的地を取り出した時点で、その費用が最安です。見積もりを何倍にもすると早く目的地へ向かうことがありますが、安い回り道を調べる前に終わる恐れがあります。今回は座標の距離をそのまま使います。
+
+<ConceptDiagram diagram={flow('A*で使う二つの値は、更新する場面が違います。', [
+  [['候補へ初めて届く', '目的地までの座標の距離を求める']],
+  [['残りの見積もりを覚える', '同じ候補と目的地なら値は一定']],
+  [['より安く届いたら費用を直す', 'DistanceとPathFromを更新する']],
+  [['合計の小さい候補を取り出す', 'SearchPriority = Distance + SearchHeuristic']],
+])} />
+
+## 優先度の小さい候補を取り出す
+
+候補を毎回すべて並べ直すと、広い地図では同じ比較を何度も繰り返します。そこで優先度5の棚、6の棚というように、値ごとの置き場所を作ります。小さい番号の棚から一つ取り出せば、全体を並べ直さずに選べます。こうした入れ物を **優先度付きキュー（priority queue）** と呼びます。
+
+`HexCellPriorityQueue` は、`List<HexCell>` の番号を棚の番号に使います。優先度5の候補なら番号5の棚へ置きます。必要な番号まで棚がなければ、空の要素を足して広げます。空の棚は `null` です。
+
+<Viz id="hex-search-space" props={{ kind: 'buckets' }} caption="優先度5のBを同じ棚のAの前へつなぎ、B・A・優先度6のCの順で取り出します。" />
+
+同じ優先度のセルは一つとは限りません。Bを棚5へ足すとき、棚5の先頭AをBの `NextWithSamePriority` に入れます。それから棚の先頭をBに替えます。BからAへ一本ずつつながる、**連結リスト（linked list）** という形です。ここでは「次のセルの参照を一つ持つ鎖」として使います。
+
+取り出すときは、棚の先頭Bを返し、先頭をBの次のAへ替えます。Aの後ろが空なら、次にAを取り出した時点で棚5も空になります。空でない最小の棚を探して続けます。毎回0から探し直さず、現在の最小番号を覚えておきます。
+
+同じ棚では後から入れたセルを先に取り出します。最安の道筋が複数あるとき、どれを選ぶかはこの順番にも左右されます。輪郭の曲がり方が変わっても、合計費用が同じなら最安という条件は満たします。
+
+## 候補の費用が下がったら棚を移す
+
+候補へもっと安く届いたときは、優先度も下がります。棚8にA→B→Cが並んでいて、Bの優先度が5になったとします。Bを新しい棚へ追加する前に、古い棚8から外す必要があります。これが `Change` の役目です。
+
+古い棚の先頭からBを探し、Bの直前Aの次を、Bの次のCへ替えます。古い棚はA→Cになります。Bが先頭だった場合は、棚の先頭そのものをBの次へ替えます。それから新しい棚5へBを入れます。
+
+<Viz id="hex-search-space" props={{ kind: 'change' }} caption="Bの古い棚8からの取り外しと、新しい棚5への追加を分けて追います。" />
+
+更新前の優先度を先に保存し、費用を書き換えてから `Change` へ渡します。現在の優先度だけでは、どの古い棚から外すか分からないためです。棚を移しただけなので、候補全体の数は変えません。古い棚にBを残すと、同じセルを二度取り出してしまいます。
+
+探索を始め直すときは、棚と候補数、最小番号を空の状態へ戻します。セルの `PathFrom` や見積もりも前の探索の値を使わないようにします。地図の保存では、これらの途中の記録を保存しません。読み込んだ地形で、選んだ両端から改めて計算します。
+
+![同じ開始と目的地で道を外した盤。最短は同じ行の四辺になり、平地の費用5を四回足した20が目的地に表示されます。](../../../../assets/unity/hex-map/16-pathfinding/comparison.png)
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1の **Universal 3D** で新しいプロジェクトを作ります。[前回の準備](/unity/hex-map/15-distances/#unity-で動かす)と同じURP 17.6、Input System 1.20、uGUI、TextMeshProを用意します。Active Input Handlingは **Input System Package (New)** にします。
+2. `unity/Assets/HexMap/16-pathfinding/` を、各 `.meta` と `Resources`、材質、シェーダーを含めて `Assets` 内へコピーします。空のシーンにこの回の `HexMap.prefab` を置き、Transformを初期値へ戻します。Inspectorの **Hex Map Scene → Chunk Count X / Z** を両方2にして再生すると、写真と同じ10×10セルです。
+3. **Edit** が無効な状態で、Shiftを押しながらセルを押し、開始を選びます。別のセルを普通に押すと目的地になります。下端の **Start** と **Goal** でも選択中のセルを両端へ指定できます。セル番号は `列 + 行 × 10` なので、開始の列3・行4は43、目的地の列7・行4は47です。選択中の番号は下端の **Cell** で確認できます。
+4. **Edit** で編集へ切り替え、**Brush size** は0、**Elevation** と **Water level** は0にします。道のない平地で43と47を両端に選ぶと費用20です。編集へ戻り **Road: Add** を押し、43→53→54→55→56→57→47の順で、マウスを押したまま隣へ動かして道を引きます。編集を終え、同じ両端を選ぶと道筋が一行上へ曲がって費用6になります。
+5. 途中を水中にする、道のない壁で囲むなどして、届かない組み合わせを試します。前の道筋が消えることを確かめます。**Clear** で選択を消し、開始から選び直せることも試します。
+
+キーボードでは矢印でセルを選び、Shift+Spaceで開始、Spaceで目的地にします。Tabで編集、Lで輪郭を切り替えます。ゲームパッドでは方向パッドか左スティックで選び、左トリガー+Aで開始、Aで目的地です。Startで輪郭を切り替え、右スティック押し込みとXで編集へ切り替えます。
+
+:::note[Unity 6 での変更]
+公式更新版5.0「New Input System」（Unity 6000.3）を入力の土台とし、2.0「URP」の描画方針を引き継ぎます。元の第16回と同じく、両端の選択、前のセルの記録、A*、優先度ごとの棚へ進みます。更新版3.2「Separating Search Data」でも使う、小さい棚から取り出し、同じ棚では後入れ先出しにする方針を確認しています。この教材では前回から追いやすいよう、探索の記録をセルに置きます。
+
+原文の地形より手前に描くスプライトは、セルの位置を画面へ写して重ねるuGUIに置き換えます。輪郭を黒と色の二重線にし、数字にはTextMeshProと暗い背景を使い、模様の上でも読めるようにします。uGUIは描画パイプラインと独立して重ねられるので、輪郭用のBuilt-in専用シェーダーを移植する手順は不要です。
+
+入力はInput Systemで読み、マウス・キーボード・ゲームパッドに対応します。下端約3割のパネルと全画面のカメラは前回の形です。地形用HLSLはURP 17.6の完成版をこの回へコピーします。名前空間は `CSharpLearn.HexMap.Pathfinding` です。[5.0の入力](https://catlikecoding.com/unity/hex-map/5-0-0/)・[3.2の探索](https://catlikecoding.com/unity/hex-map/3-2-0/)・[2.0 URP](https://catlikecoding.com/unity/hex-map/2-0-0/)
+:::
+
+## 完成版のファイル
+
+`HexMapSearch` は、候補へ渡す費用と前のセル、残りの見積もりを扱います。`HexCellPriorityQueue` は候補を棚へ入れ、`HexSearchOverlay` と `HexSearchHighlight` は数字と輪郭を描きます。下には、この回の完成版ファイルをそのまま表示します。
+
+<details>
+<summary>完成版のソースと材質を開く</summary>
+
+<details><summary>Editor/HexCoordinatesDrawer.cs</summary><Code code={completedSource0} lang="csharp" title="Editor/HexCoordinatesDrawer.cs" /></details>
+<details><summary>Editor/TerrainTextureAssets.cs</summary><Code code={completedSource1} lang="csharp" title="Editor/TerrainTextureAssets.cs" /></details>
+<details><summary>Editor/TextureArrayWizard.cs</summary><Code code={completedSource2} lang="csharp" title="Editor/TextureArrayWizard.cs" /></details>
+<details><summary>Estuary.mat</summary><Code code={completedSource3} lang="yaml" title="Estuary.mat" /></details>
+<details><summary>HexCells.mat</summary><Code code={completedSource4} lang="yaml" title="HexCells.mat" /></details>
+<details><summary>HexMap.prefab</summary><Code code={completedSource5} lang="yaml" title="HexMap.prefab" /></details>
+<details><summary>River.mat</summary><Code code={completedSource6} lang="yaml" title="River.mat" /></details>
+<details><summary>Road.mat</summary><Code code={completedSource7} lang="yaml" title="Road.mat" /></details>
+<details><summary>Scripts/EdgeVertices.cs</summary><Code code={completedSource8} lang="csharp" title="Scripts/EdgeVertices.cs" /></details>
+<details><summary>Scripts/HexCell.cs</summary><Code code={completedSource9} lang="csharp" title="Scripts/HexCell.cs" /></details>
+<details><summary>Scripts/HexCellPriorityQueue.cs</summary><Code code={completedSource10} lang="csharp" title="Scripts/HexCellPriorityQueue.cs" /></details>
+<details><summary>Scripts/HexCellSaveData.cs</summary><Code code={completedSource11} lang="csharp" title="Scripts/HexCellSaveData.cs" /></details>
+<details><summary>Scripts/HexCoordinates.cs</summary><Code code={completedSource12} lang="csharp" title="Scripts/HexCoordinates.cs" /></details>
+<details><summary>Scripts/HexDirection.cs</summary><Code code={completedSource13} lang="csharp" title="Scripts/HexDirection.cs" /></details>
+<details><summary>Scripts/HexEdgeType.cs</summary><Code code={completedSource14} lang="csharp" title="Scripts/HexEdgeType.cs" /></details>
+<details><summary>Scripts/HexFeatureCatalog.cs</summary><Code code={completedSource15} lang="csharp" title="Scripts/HexFeatureCatalog.cs" /></details>
+<details><summary>Scripts/HexFeatureManager.cs</summary><Code code={completedSource16} lang="csharp" title="Scripts/HexFeatureManager.cs" /></details>
+<details><summary>Scripts/HexGrid.cs</summary><Code code={completedSource17} lang="csharp" title="Scripts/HexGrid.cs" /></details>
+<details><summary>Scripts/HexGridChunk.cs</summary><Code code={completedSource18} lang="csharp" title="Scripts/HexGridChunk.cs" /></details>
+<details><summary>Scripts/HexHash.cs</summary><Code code={completedSource19} lang="csharp" title="Scripts/HexHash.cs" /></details>
+<details><summary>Scripts/HexMapCamera.cs</summary><Code code={completedSource20} lang="csharp" title="Scripts/HexMapCamera.cs" /></details>
+<details><summary>Scripts/HexMapEditor.cs</summary><Code code={completedSource21} lang="csharp" title="Scripts/HexMapEditor.cs" /></details>
+<details><summary>Scripts/HexMapFile.cs</summary><Code code={completedSource22} lang="csharp" title="Scripts/HexMapFile.cs" /></details>
+<details><summary>Scripts/HexMapMenu.cs</summary><Code code={completedSource23} lang="csharp" title="Scripts/HexMapMenu.cs" /></details>
+<details><summary>Scripts/HexMapScene.cs</summary><Code code={completedSource24} lang="csharp" title="Scripts/HexMapScene.cs" /></details>
+<details><summary>Scripts/HexMapSearch.cs</summary><Code code={completedSource25} lang="csharp" title="Scripts/HexMapSearch.cs" /></details>
+<details><summary>Scripts/HexMesh.cs</summary><Code code={completedSource26} lang="csharp" title="Scripts/HexMesh.cs" /></details>
+<details><summary>Scripts/HexMetrics.cs</summary><Code code={completedSource27} lang="csharp" title="Scripts/HexMetrics.cs" /></details>
+<details><summary>Scripts/HexSearchHighlight.cs</summary><Code code={completedSource28} lang="csharp" title="Scripts/HexSearchHighlight.cs" /></details>
+<details><summary>Scripts/HexSearchOverlay.cs</summary><Code code={completedSource29} lang="csharp" title="Scripts/HexSearchOverlay.cs" /></details>
+<details><summary>Scripts/ListPool.cs</summary><Code code={completedSource30} lang="csharp" title="Scripts/ListPool.cs" /></details>
+<details><summary>Shaders/Estuary.shader</summary><Code code={completedSource31} lang="hlsl" title="Shaders/Estuary.shader" /></details>
+<details><summary>Shaders/River.shader</summary><Code code={completedSource32} lang="hlsl" title="Shaders/River.shader" /></details>
+<details><summary>Shaders/Road.shader</summary><Code code={completedSource33} lang="hlsl" title="Shaders/Road.shader" /></details>
+<details><summary>Shaders/VertexColors.shader</summary><Code code={completedSource34} lang="hlsl" title="Shaders/VertexColors.shader" /></details>
+<details><summary>Shaders/Water.hlsl</summary><Code code={completedSource35} lang="hlsl" title="Shaders/Water.hlsl" /></details>
+<details><summary>Shaders/Water.shader</summary><Code code={completedSource36} lang="hlsl" title="Shaders/Water.shader" /></details>
+<details><summary>Shaders/WaterShore.shader</summary><Code code={completedSource37} lang="hlsl" title="Shaders/WaterShore.shader" /></details>
+<details><summary>Water.mat</summary><Code code={completedSource38} lang="yaml" title="Water.mat" /></details>
+<details><summary>WaterShore.mat</summary><Code code={completedSource39} lang="yaml" title="WaterShore.mat" /></details>
+
+</details>
+
+## 課題
+
+1. ここまでの費用7、目的地までの座標の距離3なら優先度はいくつですか。道の最小費用を1として答えてください。
+2. 棚8のA→B→CでBを棚5へ移します。棚8のどの参照を替えますか。Bが先頭の場合も考えます。
+3. 道なし平地の四辺と、道を通る六辺を比べます。費用と道筋がどう変わるか予想し、盤で確かめます。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. `7 + 3 = 10` です。残りの3は、すべて道なら最低限必要な費用です。湖などの回り道があれば実際には増えます。
+2. Aの次をCに替えます。Bが棚の先頭なら棚の先頭をCへ替えます。その後Bを棚5へ入れ、候補全体の数は同じにします。
+3. 道なしは `4 × 5 = 20`、道は `6 × 1 = 6` です。辺の数が増えても、道を回るほうが小さい費用になります。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-hex-map-16-quiz" questions={[
+  { q: 'もっと安くCへ届いたら、何を直しますか？', choices: ['Cの輪郭だけ', 'Cの費用だけ', 'Cの費用と前のセルの両方'], answer: 2, explain: '数字と道筋を同じ行き方にそろえます。輪郭だけでは計算が変わらず、費用だけでは古い道筋が残ります。' },
+  { q: '目的地への探索を終える時点はいつですか？', choices: ['目的地を最小優先度として取り出したとき', '目的地を初めて候補へ入れたとき', '全セルの模様を読み終えたとき'], answer: 0, explain: '今回の小さめの見積もりなら、取り出した費用を確定できます。候補へ入れた時点では安い行き方が残り、模様は探索の停止条件に関係しません。' },
+  { q: '残りの見積もりに座標の距離をそのまま使えるのはなぜですか？', choices: ['どの辺も費用5だから', '最安の一歩が1で、座標の距離は最低限の歩数だから', '必ず直線の道があるから'], answer: 1, explain: '最も都合のよい行き方でも必要な分を見積もります。道1や坂10もあり、直線の道がある保証はありません。' },
+  { q: '同じ優先度の棚へBを追加するときはどうしますか？', choices: ['先頭を消してBだけ残す', 'Bをすべての棚へ入れる', 'Bの次を今の先頭にし、棚の先頭をBにする'], answer: 2, explain: '次の参照で候補を鎖につなぎます。元の先頭を消すと候補を失い、すべての棚へ入れると重複します。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 開始と目的地を選び、輪郭と費用で状態を示しました。
+- 前のセルを覚え、目的地から戻って道筋を作りました。
+- ここまでの費用と残りの最小歩数を足して優先度にしました。
+- 優先度の棚と同じ棚の鎖で候補を取り出しました。
+- 費用が小さくなった候補を、古い棚から新しい棚へ移しました。
+</Summary>
+
+[シリーズの一覧](/unity/hex-map/)から、道・壁と移動費用の関係も見直せます。

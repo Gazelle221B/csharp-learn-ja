@@ -1,0 +1,232 @@
+using System;
+using System.IO;
+using System.Linq;
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+
+namespace CSharpLearn.HexMap.Distances
+{
+    public sealed class HexMapMenu : MonoBehaviour
+    {
+        public HexMapEditor Editor { get; private set; }
+        public string DirectoryPath { get; set; }
+        public bool IsOpen { get; private set; }
+        public string SelectedName { get; private set; } = "";
+        public string[] MapNames { get; private set; } = Array.Empty<string>();
+        GameObject panel;
+        Transform list;
+        TMP_InputField nameInput;
+        TextMeshProUGUI message;
+        HexMapCamera rig;
+        bool saveMode;
+
+        public void Initialize(HexMapEditor editor)
+        {
+            Editor = editor;
+            DirectoryPath = Path.Combine(Application.persistentDataPath, "HexMaps");
+            rig = editor.Grid.GetComponentInChildren<HexMapCamera>();
+        }
+        public string GetPath(string mapName)
+        {
+            if (string.IsNullOrWhiteSpace(mapName) || mapName.Length > 64 ||
+                mapName != mapName.Trim() || mapName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ||
+                mapName.Contains('.') || mapName.Contains('/') || mapName.Contains('\\'))
+                throw new ArgumentException("Use a map name without dots or path separators.");
+            return Path.Combine(DirectoryPath, mapName + ".map");
+        }
+        public void RefreshList()
+        {
+            Directory.CreateDirectory(DirectoryPath);
+            MapNames = Directory.GetFiles(DirectoryPath, "*.map")
+                .Select(Path.GetFileNameWithoutExtension).OrderBy(name => name, StringComparer.Ordinal).ToArray();
+            if (list == null) return;
+            foreach (Transform child in list)
+            {
+                child.gameObject.SetActive(false);
+                Destroy(child.gameObject);
+            }
+            for (int i = 0; i < MapNames.Length; i++)
+            {
+                string name = MapNames[i];
+                Button button = MakeButton(list, name, new Vector2(0, -18 - 36 * i), new Vector2(412, 32), () => SelectMap(name));
+                var rect = (RectTransform)button.transform;
+                rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 1);
+            }
+            ((RectTransform)list).sizeDelta = new Vector2(0, Mathf.Max(96, MapNames.Length * 36));
+        }
+        public void SelectMap(string name)
+        {
+            SelectedName = name;
+            if (nameInput != null) nameInput.SetTextWithoutNotify(name);
+        }
+        public void SaveSelected()
+        {
+            HexMapFile.Save(Editor.Grid, GetPath(SelectedName));
+            RefreshList();
+        }
+        public void LoadSelected()
+        {
+            HexMapFile.Load(Editor.Grid, GetPath(SelectedName));
+            Editor.ResetSelection();
+            rig?.ValidatePosition();
+        }
+        public void DeleteSelected()
+        {
+            File.Delete(GetPath(SelectedName));
+            SelectMap("");
+            RefreshList();
+        }
+        public void OpenNew()
+        {
+            OpenPanel("Create a new map (all cells start empty)");
+            MakeButton(panel.transform, "Small 20 x 15", new Vector2(-300, 110), new Vector2(210, 44), () => CreateMap(20, 15));
+            MakeButton(panel.transform, "Medium 40 x 30", new Vector2(-70, 110), new Vector2(210, 44), () => CreateMap(40, 30));
+            MakeButton(panel.transform, "Large 80 x 60", new Vector2(160, 110), new Vector2(210, 44), () => CreateMap(80, 60));
+            Button cancel = MakeButton(panel.transform, "Cancel", new Vector2(378, 42), new Vector2(150, 44), Close);
+            EventSystem.current?.SetSelectedGameObject(cancel.gameObject);
+        }
+        public void CreateMap(int width, int height)
+        {
+            if (!Editor.Grid.CreateMap(width, height)) return;
+            Editor.ResetSelection();
+            Close();
+        }
+        public void Open(bool saving)
+        {
+            saveMode = saving;
+            OpenPanel(saving ? "Save a named map" : "Load a named map");
+            BuildList();
+            BuildNameInput();
+            MakeButton(panel.transform, saving ? "Save" : "Load", new Vector2(45, 42), new Vector2(130, 44), () => RunAction(() =>
+            {
+                if (saveMode) SaveSelected(); else LoadSelected();
+                Close();
+            }));
+            MakeButton(panel.transform, "Delete", new Vector2(195, 42), new Vector2(130, 44), () => RunAction(DeleteSelected));
+            Button cancel = MakeButton(panel.transform, "Cancel", new Vector2(360, 42), new Vector2(160, 44), Close);
+            try { RefreshList(); }
+            catch (Exception error) when (IsFileError(error)) { message.text = error.Message; }
+            EventSystem.current?.SetSelectedGameObject(cancel.gameObject);
+        }
+        void RunAction(Action action)
+        {
+            try { action(); }
+            catch (Exception error) when (IsFileError(error)) { message.text = "Could not complete action. Check the map name or file."; }
+        }
+        static bool IsFileError(Exception error) => error is IOException || error is UnauthorizedAccessException ||
+            error is ArgumentException || error is InvalidOperationException || error is OverflowException;
+        void OpenPanel(string title)
+        {
+            Close();
+            Editor.ResetDrag();
+            IsOpen = true;
+            if (rig != null) rig.Locked = true;
+            panel = new GameObject("Map menu", typeof(RectTransform), typeof(Image));
+            var rect = (RectTransform)panel.transform;
+            rect.SetParent(transform, false);
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.right;
+            rect.pivot = new Vector2(0.5f, 0);
+            rect.sizeDelta = new Vector2(0, 216);
+            panel.GetComponent<Image>().color = new Color(0.055f, 0.08f, 0.12f);
+            message = MakeText(rect, title, new Vector2(0, 188), new Vector2(900, 30), 18);
+        }
+        public void Close()
+        {
+            IsOpen = false;
+            if (rig != null) rig.Locked = false;
+            list = null;
+            nameInput = null;
+            if (panel != null)
+            {
+                panel.SetActive(false);
+                Destroy(panel);
+            }
+            panel = null;
+            EventSystem.current?.SetSelectedGameObject(null);
+        }
+        void Update()
+        {
+            if (IsOpen && (Keyboard.current?.escapeKey.wasPressedThisFrame == true ||
+                Gamepad.current?.buttonEast.wasPressedThisFrame == true)) Close();
+        }
+        void OnDisable() { Close(); }
+        void BuildList()
+        {
+            var view = new GameObject("Saved maps", typeof(RectTransform), typeof(Image), typeof(Mask), typeof(ScrollRect));
+            var rect = (RectTransform)view.transform;
+            rect.SetParent(panel.transform, false);
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0);
+            rect.anchoredPosition = new Vector2(-230, 90);
+            rect.sizeDelta = new Vector2(430, 144);
+            view.GetComponent<Image>().color = new Color(0.09f, 0.13f, 0.18f);
+            var content = new GameObject("Map names", typeof(RectTransform));
+            var contentRect = (RectTransform)content.transform;
+            contentRect.SetParent(rect, false);
+            contentRect.anchorMin = Vector2.up;
+            contentRect.anchorMax = Vector2.one;
+            contentRect.pivot = new Vector2(0.5f, 1);
+            contentRect.sizeDelta = new Vector2(0, 96);
+            list = contentRect;
+            ScrollRect scroll = view.GetComponent<ScrollRect>();
+            scroll.viewport = rect;
+            scroll.content = contentRect;
+            scroll.horizontal = false;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+        }
+        void BuildNameInput()
+        {
+            MakeText(panel.transform, "Map name (select a file or type a new name)", new Vector2(210, 146), new Vector2(450, 28), 16);
+            var inputObject = new GameObject("Map name", typeof(RectTransform), typeof(Image), typeof(TMP_InputField));
+            var rect = (RectTransform)inputObject.transform;
+            rect.SetParent(panel.transform, false);
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0);
+            rect.anchoredPosition = new Vector2(210, 104);
+            rect.sizeDelta = new Vector2(450, 44);
+            inputObject.GetComponent<Image>().color = new Color(0.15f, 0.21f, 0.28f);
+            TextMeshProUGUI text = MakeText(rect, SelectedName, Vector2.zero, new Vector2(426, 40), 18);
+            text.rectTransform.anchorMin = text.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            nameInput = inputObject.GetComponent<TMP_InputField>();
+            nameInput.textViewport = rect;
+            nameInput.textComponent = text;
+            nameInput.characterLimit = 64;
+            nameInput.lineType = TMP_InputField.LineType.SingleLine;
+            nameInput.SetTextWithoutNotify(SelectedName);
+            nameInput.onValueChanged.AddListener(value => SelectedName = value);
+        }
+        static Button MakeButton(Transform parent, string caption, Vector2 position, Vector2 size, UnityEngine.Events.UnityAction action)
+        {
+            var control = new GameObject(caption, typeof(RectTransform), typeof(Image), typeof(Button));
+            var rect = (RectTransform)control.transform;
+            rect.SetParent(parent, false);
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0);
+            rect.anchoredPosition = position;
+            rect.sizeDelta = size;
+            control.GetComponent<Image>().color = new Color(0.12f, 0.24f, 0.32f);
+            Button button = control.GetComponent<Button>();
+            button.onClick.AddListener(action);
+            TextMeshProUGUI text = MakeText(rect, caption, Vector2.zero, size, 17);
+            text.rectTransform.anchorMin = text.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            return button;
+        }
+        static TextMeshProUGUI MakeText(Transform parent, string value, Vector2 position, Vector2 size, int fontSize)
+        {
+            var label = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
+            var rect = (RectTransform)label.transform;
+            rect.SetParent(parent, false);
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0);
+            rect.anchoredPosition = position;
+            rect.sizeDelta = size;
+            var text = label.GetComponent<TextMeshProUGUI>();
+            text.text = value;
+            text.color = Color.white;
+            text.fontSize = fontSize;
+            text.alignment = TextAlignmentOptions.Center;
+            text.raycastTarget = false;
+            return text;
+        }
+    }
+}
