@@ -88,7 +88,7 @@ namespace UnityVerify
         static void FogOfWarSample(string shot)
         {
             bool controls = shot == "gameplay";
-            var grid = F20.HexMapScene.Build(2, 2, false, controls,
+            var grid = F20.HexMapScene.Build(2, 2, true, controls,
                 noiseTexture: MutedCaptureNoise("HexMapFogOfWarNoise"));
             F20.HexCell Cell(int column, int row) => grid.Cells[column + row * grid.Width];
             foreach (var cell in grid.Cells)

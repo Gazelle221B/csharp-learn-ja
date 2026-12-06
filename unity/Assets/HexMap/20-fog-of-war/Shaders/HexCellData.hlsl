@@ -6,7 +6,8 @@ float4 _HexCellData_TexelSize;
 float _HexMapEditMode;
 float4 GetCellData(float index)
 {
-    float row = floor(index * _HexCellData_TexelSize.x);
+    // Half a cell keeps rounding from moving column 0 to the previous row.
+    float row = floor((index + 0.5) * _HexCellData_TexelSize.x);
     float2 uv = float2(index - row * _HexCellData_TexelSize.z + 0.5, row + 0.5) * _HexCellData_TexelSize.xy;
     float4 data = SAMPLE_TEXTURE2D_LOD(_HexCellData, sampler_HexCellData, uv, 0);
     data.r = lerp(data.r, 1, _HexMapEditMode);
