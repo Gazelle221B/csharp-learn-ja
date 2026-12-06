@@ -26,6 +26,8 @@ using Q = CSharpLearn.CustomSRP.PostProcessing;
 using R = CSharpLearn.CustomSRP.PostProcessing.Editor;
 using S = CSharpLearn.CustomSRP.Hdr;
 using T = CSharpLearn.CustomSRP.ColorGrading;
+using U = CSharpLearn.CustomSRP.MultipleCameras;
+using V = CSharpLearn.CustomSRP.Particles;
 
 namespace UnityVerify
 {
@@ -87,6 +89,12 @@ namespace UnityVerify
                     (scene, asset) => { scene.SourcePipeline = asset; scene.Presentation = mode; }))) yield return shot;
             foreach (var shot in Lesson("13-color-grading", new[] { "gameplay", "ungraded", "exposure", "channel-mixer" },
                 mode => StartRuntimeScene<T.CustomSRPScene, T.CustomRenderPipelineAsset>("13-color-grading",
+                    (scene, asset) => { scene.SourcePipeline = asset; scene.Presentation = mode; }))) yield return shot;
+            foreach (var shot in Lesson("14-multiple-cameras", new[] { "gameplay", "split-screen", "overlay", "rendering-layers" },
+                mode => StartRuntimeScene<U.CustomSRPScene, U.CustomRenderPipelineAsset>("14-multiple-cameras",
+                    (scene, asset) => { scene.SourcePipeline = asset; scene.Presentation = mode; }))) yield return shot;
+            foreach (var shot in Lesson("15-particles", new[] { "gameplay", "flipbook", "soft-particles", "distortion" },
+                mode => StartRuntimeScene<V.CustomSRPScene, V.CustomRenderPipelineAsset>("15-particles",
                     (scene, asset) => { scene.SourcePipeline = asset; scene.Presentation = mode; }))) yield return shot;
         }
 

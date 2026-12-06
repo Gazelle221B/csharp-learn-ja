@@ -1,0 +1,249 @@
+---
+title: 複数のカメラの画像を分けて重ねる
+description: カメラごとに画像を加工し、左右や小窓へ配置します。透明さを残して重ね、描画用の印で映る物と届く光を選びます。
+tldr:
+  - '🎯 二台の画像を左右や小窓へ並べられる!'
+  - '💡 一台ずつ仕上げて最後に重ねる'
+  - '⚠️ 最初のカメラで出力の色を確定する'
+sidebar:
+  order: 22
+module:
+  minutes: 180
+  level: 上級
+  objectives:
+    - カメラの表示範囲へ加工済みの画像を配置できる
+    - 透明さを残したカメラの画像を重ねられる
+    - カメラごとに画像の加工と出力先を選べる
+    - 描画用の印で物と光を選べる
+  prerequisites:
+    - 画面の色を整えて雰囲気を作る
+references:
+  - title: 'Catlike Coding（原文） Multiple Cameras'
+    url: https://catlikecoding.com/unity/tutorials/custom-srp/multiple-cameras/
+  - title: 'Catlike Coding Custom SRP 2.2 Camera Textures'
+    url: https://catlikecoding.com/unity/custom-srp/2-2-0/
+  - title: 'Catlike Coding Custom SRP 5.1 Raster Render Passes'
+    url: https://catlikecoding.com/unity/custom-srp/5-1-0/
+  - title: 'Catlike Coding Custom SRP 7.0 Unity 6.5'
+    url: https://catlikecoding.com/unity/custom-srp/7-0-0/
+---
+import { Code } from '@astrojs/starlight/components';
+import EditorCSharpLearnCustomSRPMultipleCamerasEditorasmdefSource from '../../../../../unity/Assets/CustomSRP/14-multiple-cameras/Editor/CSharpLearn.CustomSRP.MultipleCameras.Editor.asmdef?raw';
+import EditorCustomLightEditorcsSource from '../../../../../unity/Assets/CustomSRP/14-multiple-cameras/Editor/CustomLightEditor.cs?raw';
+import EditorCustomShaderGUIcsSource from '../../../../../unity/Assets/CustomSRP/14-multiple-cameras/Editor/CustomShaderGUI.cs?raw';
+import RuntimeCSharpLearnCustomSRPMultipleCamerasasmdefSource from '../../../../../unity/Assets/CustomSRP/14-multiple-cameras/Runtime/CSharpLearn.CustomSRP.MultipleCameras.asmdef?raw';
+import RuntimeCameraSettingscsSource from '../../../../../unity/Assets/CustomSRP/14-multiple-cameras/Runtime/CameraSettings.cs?raw';
+import RuntimeColorLUTcomputeSource from '../../../../../unity/Assets/CustomSRP/14-multiple-cameras/Runtime/ColorLUT.compute?raw';
+import RuntimeColorLUTPasscsSource from '../../../../../unity/Assets/CustomSRP/14-multiple-cameras/Runtime/ColorLUTPass.cs?raw';
+import RuntimeCustomRenderPipelineEditorcsSource from '../../../../../unity/Assets/CustomSRP/14-multiple-cameras/Runtime/CustomRenderPipeline.Editor.cs?raw';
+import RuntimeCustomRenderPipelineassetSource from '../../../../../unity/Assets/CustomSRP/14-multiple-cameras/Runtime/CustomRenderPipeline.asset?raw';
+import RuntimeCustomRenderPipelinecsSource from '../../../../../unity/Assets/CustomSRP/14-multiple-cameras/Runtime/CustomRenderPipeline.cs?raw';
+import RuntimeCustomRenderPipelineAssetcsSource from '../../../../../unity/Assets/CustomSRP/14-multiple-cameras/Runtime/CustomRenderPipelineAsset.cs?raw';
+import RuntimeCustomRenderPipelineCameracsSource from '../../../../../unity/Assets/CustomSRP/14-multiple-cameras/Runtime/CustomRenderPipelineCamera.cs?raw';
+import RuntimeCustomSRPScenecsSource from '../../../../../unity/Assets/CustomSRP/14-multiple-cameras/Runtime/CustomSRPScene.cs?raw';
+import RuntimeGIhlslSource from '../../../../../unity/Assets/CustomSRP/14-multiple-cameras/Runtime/GI.hlsl?raw';
+import RuntimeLODhlslSource from '../../../../../unity/Assets/CustomSRP/14-multiple-cameras/Runtime/LOD.hlsl?raw';
+import RuntimeLightingcsSource from '../../../../../unity/Assets/CustomSRP/14-multiple-cameras/Runtime/Lighting.cs?raw';
+import RuntimeLitshaderSource from '../../../../../unity/Assets/CustomSRP/14-multiple-cameras/Runtime/Lit.shader?raw';
+import RuntimeMeshBallcsSource from '../../../../../unity/Assets/CustomSRP/14-multiple-cameras/Runtime/MeshBall.cs?raw';
+import RuntimeMetaPasshlslSource from '../../../../../unity/Assets/CustomSRP/14-multiple-cameras/Runtime/MetaPass.hlsl?raw';
+import RuntimeOtherLightshlslSource from '../../../../../unity/Assets/CustomSRP/14-multiple-cameras/Runtime/OtherLights.hlsl?raw';
+import RuntimeOtherShadowscsSource from '../../../../../unity/Assets/CustomSRP/14-multiple-cameras/Runtime/OtherShadows.cs?raw';
+import RuntimeOtherShadowshlslSource from '../../../../../unity/Assets/CustomSRP/14-multiple-cameras/Runtime/OtherShadows.hlsl?raw';
+import RuntimePostFXSettingsassetSource from '../../../../../unity/Assets/CustomSRP/14-multiple-cameras/Runtime/PostFXSettings.asset?raw';
+import RuntimePostFXSettingscsSource from '../../../../../unity/Assets/CustomSRP/14-multiple-cameras/Runtime/PostFXSettings.cs?raw';
+import RuntimePostFXStackcsSource from '../../../../../unity/Assets/CustomSRP/14-multiple-cameras/Runtime/PostFXStack.cs?raw';
+import RuntimePostFXStackshaderSource from '../../../../../unity/Assets/CustomSRP/14-multiple-cameras/Runtime/PostFXStack.shader?raw';
+import RuntimePresentshaderSource from '../../../../../unity/Assets/CustomSRP/14-multiple-cameras/Runtime/Present.shader?raw';
+import RuntimeShaderInputhlslSource from '../../../../../unity/Assets/CustomSRP/14-multiple-cameras/Runtime/ShaderInput.hlsl?raw';
+import RuntimeShadowCasterPasshlslSource from '../../../../../unity/Assets/CustomSRP/14-multiple-cameras/Runtime/ShadowCasterPass.hlsl?raw';
+import RuntimeShadowSettingscsSource from '../../../../../unity/Assets/CustomSRP/14-multiple-cameras/Runtime/ShadowSettings.cs?raw';
+import RuntimeShadowscsSource from '../../../../../unity/Assets/CustomSRP/14-multiple-cameras/Runtime/Shadows.cs?raw';
+import RuntimeShadowshlslSource from '../../../../../unity/Assets/CustomSRP/14-multiple-cameras/Runtime/Shadows.hlsl?raw';
+import RuntimeUIshaderSource from '../../../../../unity/Assets/CustomSRP/14-multiple-cameras/Runtime/UI.shader?raw';
+import RuntimeUnlitshaderSource from '../../../../../unity/Assets/CustomSRP/14-multiple-cameras/Runtime/Unlit.shader?raw';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+
+二人で遊ぶ画面を左右に分けたり、監視カメラの映像を小さなモニターへ映したりします。そのためには、カメラの画像を一台ずつ仕上げて、決めた場所へ置く必要があります。今回は、前回の色の調整を保ったまま、複数のカメラを組み合わせます。
+
+![複数のカメラを使った完成画面。大きな画面の中に、別のカメラで撮った場面を映す小さなモニターが置かれている。](../../../../assets/unity/custom-srp/14-multiple-cameras/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Multiple Cameras」をもとに、説明、図解、比較用のシーンを日本語で作り直しました。公式一覧の第14回で、Unity 2019.4.12f1から2022.3.5f1へ更新された本文を使います。画像の管理は更新2.2、描画の登録は更新5.1とUnity 6.5向けの更新7.0を土台にし、Unity 6000.6.10f1とCore RP Library 17.6へ合わせます。本文はCC BY-NC-SA 4.0、完成版コードはMIT-0に従います。[原文](https://catlikecoding.com/unity/tutorials/custom-srp/multiple-cameras/)・[更新2.2](https://catlikecoding.com/unity/custom-srp/2-2-0/)・[更新5.1](https://catlikecoding.com/unity/custom-srp/5-1-0/)・[更新7.0](https://catlikecoding.com/unity/custom-srp/7-0-0/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 一台ずつ描いて左右へ置く
+
+カメラを増やすと、映る物を選ぶカリング、光の収集、影の描画も繰り返します。二台目は、最後の画像を置くだけの仕事ではありません。必要な視点だけを増やし、同じ画面を一台で作れるときはカメラをまとめます。
+
+カメラが画面のどこを使うかは、Cameraの **Viewport Rect** で決めます。横と縦を0〜1で表す長方形です。左半分ならXを0、Widthを0.5にします。右半分ならXを0.5、Widthを0.5にします。Yは0、Heightは1です。
+
+800×450画素の出力なら、加工する二台は400×450画素ずつの画像を描きます。各画像でブルームと色の調整を終え、最後の出力だけ左または右へ置きます。右カメラを描くとき、左に置いた完成画像へもう一度色を掛けないようにします。
+
+<Viz id="custom-srp-multiple-cameras" props={{ kind: 'viewport' }} caption="800×450の出力を400×450ずつに分けます。二台目の最終描画は、左側を保って右側だけを更新します。" />
+
+原文の注意点は、画像を描く先を変えると表示範囲も戻ることです。完成版では、Render Graphで書き先を登録し、その仕事の中で `SetViewport` を呼びます。途中の画像には原点からの範囲を使い、画面への最終描画には `camera.pixelRect` を使います。
+
+出力の一部だけを描く場合、その外側にある色も残します。`SetRenderAttachment` の `AccessFlags.ReadWrite` は、「すでにある色を読み、その上へ書く」と知らせる指定です。すべてを上書きする指定を使うと、左右の境目の外に前の画像を残せない機器があります。
+
+![二台のカメラで画面を左右に分けた比較画面。左と右で視点や画像の色合いが異なり、それぞれの長方形に収まっている。](../../../../assets/unity/custom-srp/14-multiple-cameras/split-screen.png)
+
+## カメラの画像を最後に重ねる
+
+二台の表示範囲を重ねると、小窓や透ける表示を作れます。最後に画像を重ねるときの掛ける割合を **最終ブレンド**（final blend）と呼びます。第2回で物の色を混ぜた方法を、今度はカメラの一枚全体へ使います。
+
+`One` と `Zero` は、「新しい画像を1倍、出力済みの画像を0倍」です。最初のカメラはこの組で描き、出力する色を決めます。二台目で同じ組を使うと、そのカメラの長方形の内側を入れ替えます。
+
+下を透かす場合は、`One` と `OneMinusSrcAlpha` を使います。前の画像を、上の画像のαが0なら全部、αが0.5なら半分、αが1なら0だけ残します。上のRGBには、すでに透明さの割合が掛かっている **乗算済みアルファ** の色を渡します。これは第3回で光沢を残すためにも使った表し方です。
+
+<Viz id="custom-srp-multiple-cameras" props={{ kind: 'blend' }} caption="乗算済みの赤(0.5,0,0)、α0.5を青(0,0,1)へ重ねます。上を1倍、下を0.5倍し、(0.5,0,0.5)になります。" />
+
+透かすカメラの背景は、RGBとαをすべて0にします。`(0,0,0,0)` なら、上に何も描かなかった場所で下の色がそのまま残ります。ブルームのぼかした画像のαを足すと、何もない背景まで覆ってしまいます。完成版は、光のにじみをRGBへ加え、αは元の画像から引き継ぎます。
+
+色の変換表を読む処理でもαを残します。表へ入れるのはRGBなので、αは加工前の画像から別に受け取ります。ブルームのにじみにはRGBがあってαが0の場所もあります。最終ブレンドで上のRGBをさらにα倍すると、そのにじみが消えるため、乗算済みの組を使います。
+
+<ConceptDiagram diagram={flow('上のカメラだけを加工し、透明さを保って最後に合成します。', [
+  [['上のカメラ', '背景のαを0にして物を描く']],
+  [['光のにじみと色の調整', 'RGBを加工し、元のαを残す']],
+  [['上を1倍、下を1−α倍', '下の完成画像はこの段で読む']],
+  [['出力', '小窓の外側の色も保持する']],
+])} />
+
+![背景を透かすカメラを重ねた比較画面。上のカメラの物と光のにじみが見え、その周りでは下のカメラの場面が見える。](../../../../assets/unity/custom-srp/14-multiple-cameras/overlay.png)
+
+## カメラ別に加工と出力先を選ぶ
+
+Cameraへ追加する `CustomRenderPipelineCamera` は、このパイプライン専用の設定を置く部品です。通常はパイプライン全体のPost FXを使います。`Override Post FX` を有効にすると、そのカメラの `Post FX` へ指定した設定へ替えます。指定を空にすると、そのカメラの加工を止められます。
+
+一台目を暖色、二台目を寒色にすれば、同じ場所でも見せ方を分けられます。比較するときはカメラの向きと物をそろえ、最初はPost Exposureだけを変えます。別々の画像で加工してから出力するため、後のカメラの設定が前の完成画像へ重なることを避けられます。
+
+出力先には、表示画面のほかに **Render Texture** を指定できます。これは、カメラが描いた色をほかの材質から読める画像です。第7回の周囲の映り込みでは六方向を保存しましたが、ここでは一台の平らな画像を、モニターの板へ貼って使います。
+
+ProjectでCreate → Render Textureを選び、たとえば200×100にします。撮影カメラのTarget Textureへ指定し、板の材質のBase Mapへ同じ画像を指定します。Unityから渡るカメラの順に従い、画像へ描くカメラを先に処理します。そうすると、メインカメラはこのフレームの完成したモニター画像を読めます。
+
+<Viz id="custom-srp-multiple-cameras" props={{ kind: 'texture' }} caption="撮影カメラが200×100の画像を作り、メインカメラがそれを貼った板を描きます。画像を使う側より先に、画像を作る側を終えます。" />
+
+Unity UIへ映したい場合は、CanvasへRaw Imageを足し、Textureへ同じ画像を指定します。透明な縁やブルームも保つなら、この回のUI用シェーダーで混ぜ方を設定します。通常のRaw Imageの混ぜ方はRGBをもう一度α倍するため、乗算済みの色には `One` と `OneMinusSrcAlpha` を選びます。
+
+## 描く物と光へ同じ印を付ける
+
+カメラの `Culling Mask` は、GameObjectのLayerを使って物を選びます。Layerは物理の衝突判定などにも使い、一つの物は一つへ属します。画面に映す物だけを分けたいときには、描画専用の印が便利です。
+
+その印の組を **描画レイヤーマスク**（rendering layer mask）と呼びます。32個のスイッチを一つの整数へしまったものです。一つの物へ複数の印を付けられます。たとえば01と10の二種類があるとき、11は両方の印を持ちます。
+
+カメラと物に共通の印が一個でもあれば描きます。コードの `&` は、同じ桁が両方とも1の所だけを残す計算です。`(cameraMask & objectMask) != 0` で、共通の印があるか調べられます。完成版では `FilteringSettings` の `renderingLayerMask` が描画リストを絞ります。
+
+<Viz id="custom-srp-multiple-cameras" props={{ kind: 'layers' }} caption="カメラ01に対し、物Aの01と物Cの11は共通の印を持ちます。物Bの10は共通の印がなく、カメラの色には描きません。" />
+
+同じ印をLightにも付けます。物と光の印が重なる場合だけ、シェーダーでその光の明るさを足します。平行光、点光源、スポットライトすべてで調べます。光の向きと面の向きから明るさを求める式は、第3回と第9回のままです。
+
+物の印は、物ごとにUnityが渡す `UnityPerDraw` の `unity_RenderingLayer` から読みます。インスタンシング時も印を受け取るため、`#pragma instancing_options renderinglayer` を使います。整数の32個の印を浮動小数点の一個の数へ変換すると、小さな桁が失われる場合があります。光の印は16桁ずつ二つの数へ分けて渡し、シェーダーで組み直します。
+
+影を描く側でも、物と光の印が重なるかを調べます。カメラに映らない物でも、光の印と重なれば影を落とせます。カメラが映す物と、光を遮る物を別々に選べるためです。光の `Culling Mask` だけでは、平行光の直接の明るさをこの仕組みで選べない点にも注意します。
+
+![描画レイヤーを選んだ比較画面。物やライトの印の組み合わせによって、映る物と明るくなる場所が分かれている。](../../../../assets/unity/custom-srp/14-multiple-cameras/rendering-layers.png)
+
+## カメラごとに届く光も選ぶ
+
+`Mask Lights` を有効にすると、カメラの印は物の選択に加え、ライトの一覧にも使われます。キャラクターの顔を映す小窓だけに専用のライトを使う、といった分け方ができます。無効なら、カメラの印でライトを除外しません。
+
+たとえば物を11、赤い光を01、青い光を10にします。左カメラを01、右カメラを10にして、両方のMask Lightsを有効にします。両側に物は映りますが、左は赤、右は青で照らされます。物ごとのライトリストを使う場合も、一覧の番号を詰め直し、除外した光の番号が残らないようにします。
+
+<Viz id="custom-srp-multiple-cameras" props={{ kind: 'lights' }} caption="物は二つの印を持ち、カメラだけで使う光を切り替えます。シーンのライトを途中で書き換えずに、二つの見え方を作れます。" />
+
+この指定が選ぶのは、そのフレームで計算する光です。ライトマップへ保存済みの光や、Mixedの光の保存済みの間接光は、カメラの印では取り消せません。光を焼く前に、同じ保存結果を使ってよい場所かを決めます。
+
+## Unityで二台を比べる
+
+1. Unity 6000.6.10f1の新しい3D（Built-In Render Pipeline）または空のプロジェクトで、Core RP Library 17.6を追加し、Color SpaceをLinearにします。`14-multiple-cameras` と対応する `.meta` をAssetsへコピーします。
+2. 空のシーンからテンプレートのカメラとライトを削除します。空のGameObjectへ、この回の名前空間の `CustomSRPScene` を追加します。Source Pipelineへ同じ回の `Runtime/CustomRenderPipeline.asset` を指定します。
+3. Playへ入り、Presentation 0のモニターを見ます。1は左右の画面、2は透ける重ね合わせ、3は描画レイヤーの比較です。一度に一つを選び、写真と比べます。
+4. Play中に生成された二台のCameraでViewport Rectと専用カメラ設定を見ます。左右のWidthが0.5、右のXが0.5であることを確認します。最終ブレンド、Override Post FX、Rendering Layer Maskを一つずつ比べます。
+5. 自分のシーンへ移すときは、この回のパイプラインアセットをGraphicsのDefault Render Pipelineへ割り当てます。QualityのRender Pipeline Assetに別のアセットがあれば、同じ回を指定するか空にします。比較用コンポーネントは、Playを抜けると切り替え前のパイプラインへ戻します。
+
+:::note[Unity 6 での変更]
+教える順と合成の仕組みはUnity 2022.3.5f1更新版の第14回に従います。画像は更新2.2のようにRender Graphへ登録し、更新5.1と7.0の `AddRasterRenderPass`、`UseTexture`、`SetRenderAttachment` で読み書きを宣言します。Core RP Library 17.6のAPIへ合わせ、加工する途中の画像をカメラごとの大きさに分けます。これにより、先のカメラの完成画像へ後のカメラの色調整が重なることを防ぎます。
+
+最終合成には `camera.pixelRect` を使い、出力先ごとのLinearの画像へ重ねます。部分描画や混色で必要な色と、後のカメラに渡す深度を保持します。加工しない通常のカメラは、この共通の画像へ直接描き、DepthやNothingの消去指定を引き継ぎます。ブルームと色の調整はαを残し、加工するカメラの合成倍率を専用設定から渡します。
+
+描画レイヤーは現在の物・光・影のAPIで選び、光の計算、SRP Batcher、描画リストのGPUインスタンシングは前回を引き継ぎます。光の32個の印は16桁ずつ分けて渡し、浮動小数点の数へ変換する際の桁落ちを避けます。
+
+この教材の管理用プロジェクトでは、比較用コンポーネント、テスト、撮影の間だけGraphicsとQualityを切り替え、終了処理で元へ戻します。読者は専用の新しいプロジェクトで試します。[更新2.2](https://catlikecoding.com/unity/custom-srp/2-2-0/)・[更新5.1](https://catlikecoding.com/unity/custom-srp/5-1-0/)・[更新7.0](https://catlikecoding.com/unity/custom-srp/7-0-0/)
+:::
+
+## 完成版コード
+
+第13回を複製し、名前空間を `CSharpLearn.CustomSRP.MultipleCameras` へ分けました。カメラごとの設定と出力の合成、物と光の印を加えています。次の一覧は、この回の完成版ファイルそのものです。
+
+<details><summary>Editor/CSharpLearn.CustomSRP.MultipleCameras.Editor.asmdef</summary><Code code={EditorCSharpLearnCustomSRPMultipleCamerasEditorasmdefSource} lang="json" title="Editor/CSharpLearn.CustomSRP.MultipleCameras.Editor.asmdef" /></details>
+<details><summary>Editor/CustomLightEditor.cs</summary><Code code={EditorCustomLightEditorcsSource} lang="csharp" title="Editor/CustomLightEditor.cs" /></details>
+<details><summary>Editor/CustomShaderGUI.cs</summary><Code code={EditorCustomShaderGUIcsSource} lang="csharp" title="Editor/CustomShaderGUI.cs" /></details>
+<details><summary>Runtime/CSharpLearn.CustomSRP.MultipleCameras.asmdef</summary><Code code={RuntimeCSharpLearnCustomSRPMultipleCamerasasmdefSource} lang="json" title="Runtime/CSharpLearn.CustomSRP.MultipleCameras.asmdef" /></details>
+<details><summary>Runtime/CameraSettings.cs</summary><Code code={RuntimeCameraSettingscsSource} lang="csharp" title="Runtime/CameraSettings.cs" /></details>
+<details><summary>Runtime/ColorLUT.compute</summary><Code code={RuntimeColorLUTcomputeSource} lang="hlsl" title="Runtime/ColorLUT.compute" /></details>
+<details><summary>Runtime/ColorLUTPass.cs</summary><Code code={RuntimeColorLUTPasscsSource} lang="csharp" title="Runtime/ColorLUTPass.cs" /></details>
+<details><summary>Runtime/CustomRenderPipeline.Editor.cs</summary><Code code={RuntimeCustomRenderPipelineEditorcsSource} lang="csharp" title="Runtime/CustomRenderPipeline.Editor.cs" /></details>
+<details><summary>Runtime/CustomRenderPipeline.asset</summary><Code code={RuntimeCustomRenderPipelineassetSource} lang="yaml" title="Runtime/CustomRenderPipeline.asset" /></details>
+<details><summary>Runtime/CustomRenderPipeline.cs</summary><Code code={RuntimeCustomRenderPipelinecsSource} lang="csharp" title="Runtime/CustomRenderPipeline.cs" /></details>
+<details><summary>Runtime/CustomRenderPipelineAsset.cs</summary><Code code={RuntimeCustomRenderPipelineAssetcsSource} lang="csharp" title="Runtime/CustomRenderPipelineAsset.cs" /></details>
+<details><summary>Runtime/CustomRenderPipelineCamera.cs</summary><Code code={RuntimeCustomRenderPipelineCameracsSource} lang="csharp" title="Runtime/CustomRenderPipelineCamera.cs" /></details>
+<details><summary>Runtime/CustomSRPScene.cs</summary><Code code={RuntimeCustomSRPScenecsSource} lang="csharp" title="Runtime/CustomSRPScene.cs" /></details>
+<details><summary>Runtime/GI.hlsl</summary><Code code={RuntimeGIhlslSource} lang="hlsl" title="Runtime/GI.hlsl" /></details>
+<details><summary>Runtime/LOD.hlsl</summary><Code code={RuntimeLODhlslSource} lang="hlsl" title="Runtime/LOD.hlsl" /></details>
+<details><summary>Runtime/Lighting.cs</summary><Code code={RuntimeLightingcsSource} lang="csharp" title="Runtime/Lighting.cs" /></details>
+<details><summary>Runtime/Lit.shader</summary><Code code={RuntimeLitshaderSource} lang="hlsl" title="Runtime/Lit.shader" /></details>
+<details><summary>Runtime/MeshBall.cs</summary><Code code={RuntimeMeshBallcsSource} lang="csharp" title="Runtime/MeshBall.cs" /></details>
+<details><summary>Runtime/MetaPass.hlsl</summary><Code code={RuntimeMetaPasshlslSource} lang="hlsl" title="Runtime/MetaPass.hlsl" /></details>
+<details><summary>Runtime/OtherLights.hlsl</summary><Code code={RuntimeOtherLightshlslSource} lang="hlsl" title="Runtime/OtherLights.hlsl" /></details>
+<details><summary>Runtime/OtherShadows.cs</summary><Code code={RuntimeOtherShadowscsSource} lang="csharp" title="Runtime/OtherShadows.cs" /></details>
+<details><summary>Runtime/OtherShadows.hlsl</summary><Code code={RuntimeOtherShadowshlslSource} lang="hlsl" title="Runtime/OtherShadows.hlsl" /></details>
+<details><summary>Runtime/PostFXSettings.asset</summary><Code code={RuntimePostFXSettingsassetSource} lang="yaml" title="Runtime/PostFXSettings.asset" /></details>
+<details><summary>Runtime/PostFXSettings.cs</summary><Code code={RuntimePostFXSettingscsSource} lang="csharp" title="Runtime/PostFXSettings.cs" /></details>
+<details><summary>Runtime/PostFXStack.cs</summary><Code code={RuntimePostFXStackcsSource} lang="csharp" title="Runtime/PostFXStack.cs" /></details>
+<details><summary>Runtime/PostFXStack.shader</summary><Code code={RuntimePostFXStackshaderSource} lang="hlsl" title="Runtime/PostFXStack.shader" /></details>
+<details><summary>Runtime/Present.shader</summary><Code code={RuntimePresentshaderSource} lang="hlsl" title="Runtime/Present.shader" /></details>
+<details><summary>Runtime/ShaderInput.hlsl</summary><Code code={RuntimeShaderInputhlslSource} lang="hlsl" title="Runtime/ShaderInput.hlsl" /></details>
+<details><summary>Runtime/ShadowCasterPass.hlsl</summary><Code code={RuntimeShadowCasterPasshlslSource} lang="hlsl" title="Runtime/ShadowCasterPass.hlsl" /></details>
+<details><summary>Runtime/ShadowSettings.cs</summary><Code code={RuntimeShadowSettingscsSource} lang="csharp" title="Runtime/ShadowSettings.cs" /></details>
+<details><summary>Runtime/Shadows.cs</summary><Code code={RuntimeShadowscsSource} lang="csharp" title="Runtime/Shadows.cs" /></details>
+<details><summary>Runtime/Shadows.hlsl</summary><Code code={RuntimeShadowshlslSource} lang="hlsl" title="Runtime/Shadows.hlsl" /></details>
+<details><summary>Runtime/UI.shader</summary><Code code={RuntimeUIshaderSource} lang="hlsl" title="Runtime/UI.shader" /></details>
+<details><summary>Runtime/Unlit.shader</summary><Code code={RuntimeUnlitshaderSource} lang="hlsl" title="Runtime/Unlit.shader" /></details>
+
+## 課題
+
+1. 1200×600の出力を左右に二分するとき、右のViewport Rectと、右へ置く長方形の画素数を答えてください。
+2. 乗算済みの上のRGBが `(0,0.25,0)`、αが0.25、下が `(1,0,0)` です。OneとOneMinusSrcAlphaで重ねたRGBはいくつですか。
+3. カメラが01、物が11、光が10です。物は映りますか。Mask Lightsが有効な場合、その光は使われますか。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. `(0.5,0,0.5,1)` で、左端600、幅600、高さ600画素です。
+2. 上へ、下を0.75倍して足します。RGBは `(0.75,0.25,0)` です。
+3. カメラと物には01の共通の印があるので映ります。カメラと光には共通の印がないため、その光は一覧から外れます。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-custom-srp-14-quiz" questions={[
+  { q: '画像の加工を使う二台のカメラは、どの順で合成しますか？', choices: ['二台を重ねてから二回加工する', '各カメラを加工してから出力へ置く', '前の画像を次の影へ保存する'], answer: 1, explain: 'カメラごとに加工を終えると設定を分けられます。重ねた後の二回の加工は、先の画像も変えてしまいます。影は光からの距離を記録する別の画像です。' },
+  { q: '最初のカメラの標準の最終ブレンドは？', choices: ['OneとZero', 'ZeroとOne', 'OneとOne'], answer: 0, explain: '新しい画像で出力を確定します。ZeroとOneは前の色をそのまま残し、OneとOneは二つを加算します。' },
+  { q: 'ブルームの最終処理で残すαは？', choices: ['ぼかした画像のαだけ', '常に1', '元のカメラ画像のα'], answer: 2, explain: '背景の透明さを残すため、元のαを使います。ぼかしたαや常に1では、透かす場所まで覆う原因になります。' },
+  { q: 'カメラ01と物11には共通の描画用の印がありますか？', choices: ['ない', 'ある', '物の位置だけで決まる'], answer: 1, explain: '01 & 11は01で0以外です。印の比較は位置の比較とは別に行います。' },
+  { q: 'Mask Lightsでカメラ別に取り消せるものは？', choices: ['そのフレームで使うライト', 'ライトマップへ保存した色', '物の頂点'], answer: 0, explain: 'ライトの一覧を絞ります。保存済みの色を作り直したり、物の形を変えたりする処理ではありません。' },
+]} />
+
+## まとめ
+
+<Summary>
+- カメラごとに描画と画像の加工を終え、表示範囲へ置きました。
+- 元のαを保ち、乗算済みの色でカメラの画像を重ねました。
+- カメラ別の加工とRender Textureへの出力を選びました。
+- 共通の描画用の印で、物、光、影を選びました。
+</Summary>
+
+[次の回](/unity/custom-srp/15-particles/)では、粒の絵を動かし、壁のそばで薄くしたり、背景をゆがめたりします。

@@ -132,6 +132,8 @@ const unity = {
   srpPostProcessing: 'unity/custom-srp/11-post-processing',
   srpHdr: 'unity/custom-srp/12-hdr',
   srpColorGrading: 'unity/custom-srp/13-color-grading',
+  srpMultipleCameras: 'unity/custom-srp/14-multiple-cameras',
+  srpParticles: 'unity/custom-srp/15-particles',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -633,4 +635,9 @@ export const concepts = [
   concept('unity-shadows-midtones-highlights', '暗部・中間・明部を違う割合で調整する', { unity: unity.srpColorGrading }, [], [], ['Shadows Midtones Highlights']),
   concept('unity-color-lut', '入力の色に対応する出力を変換表から読む', { unity: unity.srpColorGrading }, [], [], ['LUT', '色の変換表']),
   concept('unity-log-color', '大きな明るさまで変換表の範囲へ入れる', { unity: unity.srpColorGrading }, [], [], ['Log C', 'LogC']),
+  concept('unity-camera-final-blend', '別々に描いたカメラの画像を最後に重ねる', { unity: unity.srpMultipleCameras }, [], [], ['最終ブレンド', 'Final Blend']),
+  concept('unity-camera-rendering-layers', '描く物と照らす光を共通の目印で選ぶ', { unity: unity.srpMultipleCameras }, [], [], ['描画レイヤー', 'Rendering Layer Mask']),
+  concept('unity-particle-flipbook', '並べた粒の絵を切り替えて動きを作る', { unity: unity.srpParticles }, [], [], ['フリップブック', 'Flipbook']),
+  concept('unity-particle-soft-fade', 'カメラや壁に近い粒を距離に応じて薄くする', { unity: unity.srpParticles }, [], [], ['近距離フェード', 'ソフトパーティクル']),
+  concept('unity-particle-distortion', '保存した背景をずらして粒の向こうをゆがめる', { unity: unity.srpParticles }, [], [], ['パーティクルのゆがみ']),
 ];
