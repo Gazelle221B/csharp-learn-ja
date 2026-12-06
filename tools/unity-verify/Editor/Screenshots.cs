@@ -24,10 +24,12 @@ namespace UnityVerify
         internal readonly Action RestoreWindow;
         internal readonly int PlayFrames;
         internal readonly Action<int> BeforePlayFrame;
+        internal readonly Action<string> AfterCapture;
 
         internal Screenshot(string pathWithoutPng, string windowType, int width, int height, Action prepare,
             bool play = false, Action<EditorWindow> configureWindow = null, Action restoreWindow = null,
-            int cropHeight = 0, int playFrames = 8, Action<int> beforePlayFrame = null)
+            int cropHeight = 0, int playFrames = 8, Action<int> beforePlayFrame = null,
+            Action<string> afterCapture = null)
         {
             Path = pathWithoutPng + ".png";
             WindowType = windowType;
@@ -40,6 +42,7 @@ namespace UnityVerify
             RestoreWindow = restoreWindow;
             PlayFrames = playFrames;
             BeforePlayFrame = beforePlayFrame;
+            AfterCapture = afterCapture;
         }
     }
 
@@ -216,6 +219,7 @@ namespace UnityVerify
                         shot.ConfigureWindow?.Invoke(window);
                     }
                     if (!captured) throw new InvalidOperationException($"The Unity window capture is blank: {shot.Path}");
+                    shot.AfterCapture?.Invoke(file);
                     written.Add(relativePath);
                 }
                 finally

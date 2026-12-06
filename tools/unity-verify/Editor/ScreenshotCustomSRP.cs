@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using UnityEngine;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -147,7 +148,54 @@ namespace UnityVerify
                         if (captureWindow != null)
                             captureWindow.rootVisualElement.Q<Foldout>("DrawsFoldout")?.SetValueWithoutNotify(true);
                     },
-                    restoreWindow: RestoreActive);
+                    restoreWindow: RestoreActive,
+                    afterCapture: slug == "12-hdr" && names[i] == "fireflies" ? SaveFireflyComparison : null);
+            }
+        }
+
+        private static void SaveFireflyComparison(string file)
+        {
+            // Gameplay has Fade Fireflies on. The comparison shot uses the same view with it off.
+            var enabled = new Texture2D(2, 2);
+            var disabled = new Texture2D(2, 2);
+            Texture2D comparison = null;
+            try
+            {
+                var gameplay = Path.Combine(Path.GetDirectoryName(file), "gameplay.png");
+                if (!enabled.LoadImage(File.ReadAllBytes(gameplay)) || !disabled.LoadImage(File.ReadAllBytes(file)) ||
+                    enabled.width != disabled.width || enabled.height != disabled.height)
+                    throw new InvalidOperationException("The HDR comparison requires two matching Game View captures.");
+
+                // The crop surrounds the row of white emitters between the colored strips.
+                // Express its bottom-left coordinates in the reference Game View (1040 x 840).
+                var crop = new Rect(472f / 1040f, 577f / 840f, 378f / 1040f, 164f / 840f);
+                int width = enabled.width;
+                int panelHeight = Mathf.RoundToInt(crop.height * enabled.height / crop.width);
+                int divider = Mathf.Max(1, width / 48);
+                comparison = new Texture2D(width, panelHeight * 2 + divider, TextureFormat.RGB24, false);
+                CopyPanel(disabled, 0);
+                CopyPanel(enabled, panelHeight + divider);
+                var dividerPixels = new Color[width * divider];
+                Array.Fill(dividerPixels, new Color32(36, 41, 53, 255));
+                comparison.SetPixels(0, panelHeight, width, divider, dividerPixels);
+                File.WriteAllBytes(file, comparison.EncodeToPNG());
+
+                void CopyPanel(Texture2D source, int bottom)
+                {
+                    var pixels = new Color[width * panelHeight];
+                    for (int y = 0; y < panelHeight; y++)
+                    for (int x = 0; x < width; x++)
+                        pixels[y * width + x] = source.GetPixelBilinear(
+                            crop.x + (x + 0.5f) / width * crop.width,
+                            crop.y + (y + 0.5f) / panelHeight * crop.height);
+                    comparison.SetPixels(0, bottom, width, panelHeight, pixels);
+                }
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(comparison);
+                UnityEngine.Object.DestroyImmediate(disabled);
+                UnityEngine.Object.DestroyImmediate(enabled);
             }
         }
 
