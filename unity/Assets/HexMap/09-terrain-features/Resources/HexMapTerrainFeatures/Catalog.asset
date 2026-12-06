@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: 078610f165f14a298be13cc1e29ed059, type: 3}
+  m_Name: Catalog
+  m_EditorClassIdentifier:
+  urban:
+  - prefabs:
+    - {fileID: 100001, guid: 19b731e7b81d4cc0860a556781ec6bb7, type: 3}
+    - {fileID: 100001, guid: fb669933d8294ce0a15ca09750c3da02, type: 3}
+  - prefabs:
+    - {fileID: 100001, guid: e41342114bdf4ba4b54ada2007de35e9, type: 3}
+    - {fileID: 100001, guid: f5a96470f4c94d3bbec44a332b56601d, type: 3}
+  - prefabs:
+    - {fileID: 100001, guid: f704f39c499f48e5988216bf262e84c4, type: 3}
+    - {fileID: 100001, guid: dbb6821ec8f64697920b785c7da73a5e, type: 3}
+  farm:
+  - prefabs:
+    - {fileID: 100001, guid: 6c08266380ea4b488ec7eeb0551c1c81, type: 3}
+    - {fileID: 100001, guid: 468151990e2e4de690f8f62dd7a855f0, type: 3}
+  - prefabs:
+    - {fileID: 100001, guid: e5698e93ef45444ea845fd34e5e3a054, type: 3}
+    - {fileID: 100001, guid: 68ebe80c69fd4bc69cf67b40482c683a, type: 3}
+  - prefabs:
+    - {fileID: 100001, guid: 5bd026686bbb4fac99cac78eec7b471b, type: 3}
+    - {fileID: 100001, guid: e753a97804a54c84a7bd7fa0da897278, type: 3}
+  plant:
+  - prefabs:
+    - {fileID: 100001, guid: bce3f852a4494359beebcb66f45b0990, type: 3}
+    - {fileID: 100001, guid: 7b2853bdb30f4f5f979ef6dacbd5b005, type: 3}
+  - prefabs:
+    - {fileID: 100001, guid: bcb8a30f626a44128d067e83cd8cc54d, type: 3}
+    - {fileID: 100001, guid: e072267081c14248b0511a528c759f0a, type: 3}
+  - prefabs:
+    - {fileID: 100001, guid: f596ac636a02456eb39af3973fd98397, type: 3}
+    - {fileID: 100001, guid: 2d4302bf428d4fcdac08b6e7f4ff7689, type: 3}

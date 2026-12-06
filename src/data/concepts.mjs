@@ -144,6 +144,8 @@ const unity = {
   hexRivers: 'unity/hex-map/06-rivers',
   hexRoads: 'unity/hex-map/07-roads',
   hexWater: 'unity/hex-map/08-water',
+  hexFeatures: 'unity/hex-map/09-terrain-features',
+  hexWalls: 'unity/hex-map/10-walls',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -694,4 +696,13 @@ export const concepts = [
   concept('unity-hex-shore-foam', '岸までの割合で泡を描く', { unity: unity.hexWater }, [], [], ['岸の泡']),
   concept('unity-hex-estuary', '川の流れと岸の模様を注ぎ口で混ぜる', { unity: unity.hexWater }, [], [], ['河口']),
   concept('unity-hex-waterfall', '滝の下端を湖の水面で切る', { unity: unity.hexWater }, []),
+  concept('unity-hex-feature-placement', '地形の三点から飾りの候補点を求める', { unity: unity.hexFeatures }, ['AddFeature']),
+  concept('unity-hex-hash-grid', '位置から同じ抽選値の表を読む', { unity: unity.hexFeatures }, ['HexHash', 'InitializeHashGrid', 'SampleHashGrid'], [], ['ハッシュ格子']),
+  concept('unity-hex-feature-density', '密度の境目から飾りの大きさを選ぶ', { unity: unity.hexFeatures }, ['UrbanLevel', 'GetFeatureThresholds', 'HexFeatureCollection']),
+  concept('unity-hex-feature-selection', '建物と畑と植物の候補を抽選値で比べる', { unity: unity.hexFeatures }, ['FarmLevel', 'PlantLevel']),
+  concept('unity-hex-walled-cell', '囲む印が違うセルの間へ壁を作る', { unity: unity.hexWalls }, ['Walled']),
+  concept('unity-hex-wall-thickness', '辺の中間から両側へ壁の厚みを取る', { unity: unity.hexWalls }, ['WallThicknessOffset']),
+  concept('unity-hex-wall-grounding', '壁の底を低い側から三分の一の高さへ下ろす', { unity: unity.hexWalls }, ['WallLerp']),
+  concept('unity-hex-wall-opening', '道と川の所へ壁の通り道を開ける', { unity: unity.hexWalls }, ['AddWallCap'], [], ['開口']),
+  concept('unity-hex-wall-corner', '三セルの角をつなぎ壁の端を閉じる', { unity: unity.hexWalls }, ['AddWallWedge'], [], ['くさび形']),
 ];

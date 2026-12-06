@@ -66,10 +66,10 @@ const hexMapSeries = {
   lessons: [
     '01-creating-a-hexagonal-grid', '02-blending-cell-colors', '03-elevation-and-terraces',
     '04-irregularity', '05-larger-maps', '06-rivers',
-    '07-roads', '08-water',
+    '07-roads', '08-water', '09-terrain-features', '10-walls',
   ],
   previous: 'custom-srp/17-fxaa/',
-  previewAlt: /湖が覆い、岸に泡が浮かぶ盤/,
+  previewAlt: /厚みのある壁がセルを囲み、道と川の通り道が開いた盤/,
   checkSliders: true,
 };
 const finalMeshSlugs = proceduralMeshSlugs.slice(-2);

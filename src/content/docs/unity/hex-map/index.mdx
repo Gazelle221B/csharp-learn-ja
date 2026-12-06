@@ -1,9 +1,9 @@
 ---
 title: Hex Map シリーズ（概要）
-description: 六角形を並べて色を塗り、高さの差で段や崖を作ります。地図を広げ、道と湖を作るところまで、元の連載の第1〜8回を Unity 6 と URP で学びます。
+description: 六角形を並べて色を塗り、高さの差で段や崖を作ります。道と湖のある地図へ建物や木、壁を置くところまで、元の連載の第1〜10回を Unity 6 と URP で学びます。
 tldr:
-  - '🎯 六角形の地図に川と道と湖を作れる!'
-  - '💡 セルと隣を結び、地形へ水面を重ねる'
+  - '🎯 六角形の地図に建物や木、壁を置ける!'
+  - '💡 隣のセルとの違いから境目を作る'
   - '⚠️ 新しい URP プロジェクトで試す'
 sidebar:
   order: 10
@@ -24,7 +24,7 @@ references:
 import { PathLessonMap, Viz } from '../../../../components';
 
 :::note[出典とライセンス]
-Jasper Flick の「Hex Map」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。公式一覧にある元の連載の第1〜8回を掲載順に学びます。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。[Catlike Coding の公式一覧](https://catlikecoding.com/unity/tutorials/hex-map/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+Jasper Flick の「Hex Map」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。公式一覧にある元の連載の第1〜10回を掲載順に学びます。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。[Catlike Coding の公式一覧](https://catlikecoding.com/unity/tutorials/hex-map/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
 :::
 
 盤を正方形で作ると、辺を渡る一歩と、角を斜めに渡る一歩の長さが違います。六角形なら、辺でつながる六つのマスへ同じ距離で移れます。このシリーズでは、六角形のマスを **セル** と呼びます。
@@ -81,6 +81,16 @@ Jasper Flick の「Hex Map」をもとに、日本語の説明と図解を作り
 
 ![第8回の完成画面。陸地の間に青い湖が広がり、白い泡が岸の線に沿っています。](../../../../assets/unity/hex-map/08-water/gameplay.png)
 
+## 地形に建物や木を置き、境目に壁を立てる
+
+第9回では、建物、畑、木の多さをセルごとに選びます。位置ごとに保存した数を使い、地形を描き直しても同じ物を同じ向きに置きます。川や道、水に覆われた場所を避けて、町や林を作ります。
+
+![第9回の完成画面。六角形の地形に建物、畑、木を置き、川と道の通る場所を空けています。](../../../../assets/unity/hex-map/09-terrain-features/gameplay.png)
+
+第10回では、壁で囲うセルを選びます。囲うセルと囲わないセルの境目へ、厚みのある壁を立てます。三つのセルが集まる角もつなぎ、道と川が通る所には開口部を残します。
+
+![第10回の完成画面。セルの境目を厚みのある壁が囲み、道と川の通り道には切れ目があります。](../../../../assets/unity/hex-map/10-walls/gameplay.png)
+
 ## 学ぶ順番
 
 | 回 | 原文 | 作るもの |
@@ -93,6 +103,8 @@ Jasper Flick の「Hex Map」をもとに、日本語の説明と図解を作り
 | [06 川を流す](/unity/hex-map/06-rivers/) | Rivers | セルの入口と出口を結び、岸の間へ水面を重ねた川。 |
 | [07 道をつなぐ](/unity/hex-map/07-roads/) | Roads | 川を避け、平地と段を通って分かれる土の道。 |
 | [08 水面と岸を作る](/unity/hex-map/08-water/) | Water | 湖面と泡立つ岸、川が広がる河口と湖へ落ちる滝。 |
+| [09 地形の飾り](/unity/hex-map/09-terrain-features/) | Terrain Features | 位置ごとに決めた数で、建物、畑、木を繰り返し同じ場所へ置く地形。 |
+| [10 壁](/unity/hex-map/10-walls/) | Walls | セルの境目を囲み、道と川の通り道を空けた厚みのある壁。 |
 
 <details>
 <summary>完成画面から回を探す</summary>
@@ -105,10 +117,10 @@ Jasper Flick の「Hex Map」をもとに、日本語の説明と図解を作り
 
 [C# の学習パス](/get-started/)と、[Unity の先行10シリーズ](/unity/)を読んだ人向けです。[Procedural Meshes](/unity/procedural-meshes/)で作った三角形のメッシュと、[Movement](/unity/movement/)で使った入力や当たり判定を再利用します。
 
-Unity 6000.6.10f1 で新しい **Universal 3D** プロジェクトを作ります。URP 17.6 と Input System 1.20 を使います。各回の完成フォルダーは独立しています。第8回だけ動かす場合は、その回のフォルダーを選べます。共通設定は第1回、高さの選び方は第3回、大きな地図の操作は第5回で確認します。
+Unity 6000.6.10f1 で新しい **Universal 3D** プロジェクトを作ります。URP 17.6 と Input System 1.20 を使います。各回の完成フォルダーは独立しています。第10回だけ動かす場合は、その回のフォルダーを選べます。共通設定は第1回、高さの選び方は第3回、大きな地図の操作は第5回で確認します。
 
 :::note[Unity 6 での変更]
-座標と面の組み立ては、元の連載の第1〜8回の順で学びます。動かし方は Unity 6 を使う更新版 5.0 の Input System を土台とし、更新版 2.0 の URP 移行を参照しました。URP の HLSL で頂点の色に平行光と周囲の光を掛けて描き、水面には半透明の専用シェーダーを使います。色と高さ、川と道、水位を選ぶ欄には uGUI、座標の札には TextMeshPro を使います。
+座標と面の組み立ては、元の連載の第1〜10回の順で学びます。動かし方は Unity 6 を使う更新版 5.0 の Input System を土台とし、更新版 2.0 の URP 移行を参照しました。URP の HLSL で頂点の色に平行光と周囲の光を掛けて描き、水面には半透明の専用シェーダーを使います。色と高さ、川と道、水位、飾りと壁を選ぶ欄には uGUI、座標の札には TextMeshPro を使います。
 
 更新版 3.0 は Unity 2022.3 と URP 14.0.9 を使い、セルをまとめて管理します。更新版 5.8 は川を作る計算を Mathematics と Burst のジョブへ移しています。ここでは、セル一つずつの高さと三角形を追えるように、セルの GameObject を使い、5×5の組へ振り分けます。川・道・湖の条件と形も、元の第6〜8回の順に組み立てます。[2.0 URP](https://catlikecoding.com/unity/hex-map/2-0-0/)・[3.0 No More Cell Game Objects](https://catlikecoding.com/unity/hex-map/3-0-0/)・[5.0 New Input System](https://catlikecoding.com/unity/hex-map/5-0-0/)・[5.8 Create Rivers Burst Job](https://catlikecoding.com/unity/hex-map/5-8/)
 :::

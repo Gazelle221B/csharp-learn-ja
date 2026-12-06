@@ -8,7 +8,7 @@ export const paths = [
   { slug: 'async-and-resources', title: '非同期処理とリソース管理', description: '待ち時間のある処理と、使い終えたリソースの扱い方を学びます。' },
   { slug: 'practice', title: '総合演習', description: 'これまでに学んだ書き方を組み合わせて、じゃんけんゲーム、ToDo リスト、家計簿の集計を作ります。' },
   { slug: 'advanced', title: '発展', description: 'データのコピーを減らし、型を調べ、コードの生成や外部の関数、同時に進む処理を扱います。' },
-  { slug: 'unity', title: 'Unity で学ぶ C#', description: 'Unity 6 で時計やグラフ、球の操作、保存、格子と起伏を学びます。小さなゲームと塔で盤面を守るゲーム、水の見た目を作ります。Custom SRP の全17回で質感や光と影を描き、仕上げの画像を整えます。Hex Map では六角形の盤に段と崖を作り、広い盤の一部を描き直しながら川と道を通して湖を作ります。' },
+  { slug: 'unity', title: 'Unity で学ぶ C#', description: 'Unity 6 で時計やグラフ、球の操作、保存、格子と起伏を学びます。小さなゲームと塔で盤面を守るゲーム、水の見た目を作ります。Custom SRP の全17回で質感や光と影を描き、仕上げの画像を整えます。Hex Map では六角形の盤に段と崖を作り、川と道、湖をつなぎ、建物や木を置いた地形を壁で囲みます。' },
 ];
 
 export const courseWeeks = [

@@ -241,6 +241,8 @@ export const knowledgeMap = [
       { id: 'hex-rivers', label: '六角形の盤に川を通す', term: '川の入口と出口、川底と水面、流れの向き', pages: ['unity/hex-map/06-rivers'] },
       { id: 'hex-roads', label: 'セルの間に分かれ道を作る', term: '道の両端、道路の幅、川沿いの道', pages: ['unity/hex-map/07-roads'] },
       { id: 'hex-water', label: '低いセルを水で覆う', term: '標高と水位、岸の泡、川の注ぎ口と滝', pages: ['unity/hex-map/08-water'] },
+      { id: 'hex-terrain-features', label: '地形に建物や木を置く', term: '位置ごとに決まる数、飾りの多さ、川と道を避ける配置', pages: ['unity/hex-map/09-terrain-features'] },
+      { id: 'hex-walls', label: 'セルの境目を壁で囲む', term: '壁の厚み、三つのセルの角、道と川の開口部', pages: ['unity/hex-map/10-walls'] },
     ],
   },
   {

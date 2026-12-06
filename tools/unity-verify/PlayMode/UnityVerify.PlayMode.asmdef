@@ -19,6 +19,8 @@
     "CSharpLearn.HexMap.Rivers",
     "CSharpLearn.HexMap.Roads",
     "CSharpLearn.HexMap.Water",
+    "CSharpLearn.HexMap.TerrainFeatures",
+    "CSharpLearn.HexMap.Walls",
     "CSharpLearn.CustomSRP", "CSharpLearn.CustomSRP.BakedLight",
     "CSharpLearn.CustomSRP.ShadowMasks", "CSharpLearn.CustomSRP.LodAndReflections",
     "CSharpLearn.CustomSRP.ComplexMaps", "CSharpLearn.CustomSRP.PointAndSpotLights",
