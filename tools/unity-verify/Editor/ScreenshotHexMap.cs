@@ -10,7 +10,7 @@ using F = CSharpLearn.HexMap.Rivers;
 
 namespace UnityVerify
 {
-    internal static class ScreenshotHexMap
+    internal static partial class ScreenshotHexMap
     {
         internal static IEnumerable<Screenshot> Plan()
         {
@@ -89,6 +89,7 @@ namespace UnityVerify
             yield return Shot("06-rivers", "overview", () => RiverSample("overview"));
             yield return Shot("06-rivers", "detail", () => RiverSample("detail"));
             yield return Shot("06-rivers", "comparison", () => RiverSample("comparison"));
+            foreach (var shot in PlanRoadsAndWater()) yield return shot;
         }
 
         private static void TerracedSample(int width, int height, int[] elevations, bool controls = false, bool labels = false)
@@ -256,10 +257,10 @@ namespace UnityVerify
         private static int SampleColor(int index, int width) => (index % width + 2 * (index / width)) % 4;
 
         private static void FrameTerrain(GameObject root, Bounds bounds, bool controls, float pitch = 55,
-            float panelFraction = 0)
+            float panelFraction = 0, float yaw = -15)
         {
             var camera = root.GetComponentInChildren<Camera>();
-            var rotation = Quaternion.Euler(pitch, -15, 0);
+            var rotation = Quaternion.Euler(pitch, yaw, 0);
             var inverse = Quaternion.Inverse(rotation);
             float halfWidth = 0, halfHeight = 0;
             for (int x = -1; x <= 1; x += 2)

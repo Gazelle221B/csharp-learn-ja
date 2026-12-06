@@ -124,6 +124,8 @@ import { Viz } from '../../../components';
 | `hex-irregular-space` | unity/hex-map/04 | 位置の0.003倍で画像を読む場所、試験値から強さ4と1.5で求める位置、0.8倍の六角形の辺の三分割、動かした崖の両端から求める境界点を追う。`kind` は `noise`、`subdivision`、`junction` |
 | `hex-chunk-space` | unity/hex-map/05 | 5×5の区画と列6行7の区画内番号11、境目の変更を隣の区画へ知らせる順、半径2で19セルのブラシ、zoom 0・0.5・1の棒の長さと首の角度を追う。`kind` は `address`、`refresh`、`brush`、`camera` |
 | `hex-river-space` | unity/hex-map/06 | 東の辺の五点とセル間の四枚の橋、高さ番号2の地表6・川底0.75・水面4.5、川幅のUと流れる方向のVを追う。`kind` は `edges`、`channel`、`uv` |
+| `hex-road-space` | unity/hex-map/概要・07 | 東の辺の道幅4と横のUV、セルを渡る道の帯、まっすぐな川の岸へ寄せる道の中心を追う。`kind` は `strip`、`river` |
+| `hex-water-space` | unity/hex-map/概要・08 | 水面Y=4.5を辺と角でつなぐ順、岸までの割合0〜1、湖の表面で止まる滝の下端を追う。`kind` は `surface`、`shore`、`waterfall` |
 
 ## 品質
 - 内容が正確であること(例: スタックとヒープの説明は「概念モデル」であることを図のキャプションか説明文で断る)。

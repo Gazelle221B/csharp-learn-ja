@@ -142,6 +142,8 @@ const unity = {
   hexIrregular: 'unity/hex-map/04-irregularity',
   hexLargerMaps: 'unity/hex-map/05-larger-maps',
   hexRivers: 'unity/hex-map/06-rivers',
+  hexRoads: 'unity/hex-map/07-roads',
+  hexWater: 'unity/hex-map/08-water',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -683,4 +685,13 @@ export const concepts = [
   concept('unity-hex-river-surface', '川底の上に別の水面を張る', { unity: unity.hexRivers }, ['RiverSurfaceY']),
   concept('unity-hex-river-flow', '川の入口に合わせて水面の模様を動かす', { unity: unity.hexRivers }, []),
   concept('unity-hex-mesh-list-pool', 'メッシュ用のリストを借りて返す', { unity: unity.hexRivers }, ['ListPool'], [], ['リストプール']),
+  concept('unity-hex-road-link', '道の有無を辺の両側に記録する', { unity: unity.hexRoads }, ['HasRoadThroughEdge']),
+  concept('unity-hex-road-strip', '道の幅と中心を帯でつなぐ', { unity: unity.hexRoads }, []),
+  concept('unity-hex-road-bank', '川の形で道の中心を岸へ寄せる', { unity: unity.hexRoads }, []),
+  concept('unity-hex-road-edge', '道の端を位置ごとに薄くする', { unity: unity.hexRoads }, []),
+  concept('unity-hex-water-level', '標高と水位から水面の高さを求める', { unity: unity.hexWater }, ['WaterSurfaceY', 'IsUnderwater'], [], ['水位']),
+  concept('unity-hex-water-bridge', '水面の間を辺と角でつなぐ', { unity: unity.hexWater }, []),
+  concept('unity-hex-shore-foam', '岸までの割合で泡を描く', { unity: unity.hexWater }, [], [], ['岸の泡']),
+  concept('unity-hex-estuary', '川の流れと岸の模様を注ぎ口で混ぜる', { unity: unity.hexWater }, [], [], ['河口']),
+  concept('unity-hex-waterfall', '滝の下端を湖の水面で切る', { unity: unity.hexWater }, []),
 ];
