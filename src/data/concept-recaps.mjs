@@ -2527,4 +2527,20 @@ export const conceptRecaps = {
     recap: '気温と水分を四つずつの帯へ分け、四行四列の表を引きます。選んだマスから地形と植物の量を決めます。',
     heading: { unity: '気温と水分の表で地形と植物を選ぶ' },
   },
+  'unity-hex-wrapping': {
+    recap: '東端の次を西端、西端の前を東端にします。南北の端は残るので、東へ進み続けると同じ行に戻ります。',
+    heading: { unity: '東西をつなぐか選ぶ' },
+  },
+  'unity-hex-wrapped-columns': {
+    recap: 'カメラから遠い区画の列を地図の幅ぶん横へ移します。列の中にある地面と飾りが一緒に動きます。',
+    heading: { unity: '組の列をカメラの周りへ移す' },
+  },
+  'unity-hex-periodic-noise': {
+    recap: '西端の手前と東端で同じノイズを読みます。西端を過ぎたら横へ進むにつれて元のノイズと少しずつ混ぜます。',
+    heading: { unity: '横と斜めの隣をつなぐ' },
+  },
+  'unity-hex-wrapped-distance': {
+    recap: '相手のセルをそのまま、一周ぶん左、一周ぶん右に置いて距離を比べます。一番小さい値を使います。',
+    heading: { unity: '継ぎ目を越える距離で陸を育てる' },
+  },
 };

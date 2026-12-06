@@ -1,9 +1,9 @@
 ---
 title: Hex Map シリーズ（概要）
-description: 六角形を並べ、段や崖、川と道、塔と橋を作ります。駒で地図を探索し、陸と海、気候と川を自動で作ります。元の連載の第1〜26回を Unity 6 と URP で学びます。
+description: 六角形を並べ、段や崖、川と道、塔と橋を作ります。駒で地図を探索し、陸と海、気候と川を自動で作ります。元の連載の全27回を Unity 6 と URP で学びます。
 tldr:
   - '🎯 六角形の地図で駒を動かし、視界を描ける!'
-  - '💡 水の循環と気温から地形や川を作る'
+  - '💡 東西をつなぎ、一周できる世界を作る'
   - '⚠️ 新しい URP プロジェクトで試す'
 sidebar:
   order: 10
@@ -35,6 +35,8 @@ references:
     url: https://catlikecoding.com/unity/tutorials/hex-map/part-25/
   - title: 'Catlike Coding Hex Map 26 Biomes and Rivers'
     url: https://catlikecoding.com/unity/tutorials/hex-map/part-26/
+  - title: 'Catlike Coding Hex Map 27 Wrapping'
+    url: https://catlikecoding.com/unity/tutorials/hex-map/part-27/
   - title: 'Catlike Coding Hex Map 5.6 Create Climate Burst Job'
     url: https://catlikecoding.com/unity/hex-map/5-6/
   - title: 'Catlike Coding Hex Map 5.7 Set Terrain Type Burst Job'
@@ -58,7 +60,7 @@ references:
 import { PathLessonMap, Viz } from '../../../../components';
 
 :::note[出典とライセンス]
-Jasper Flick の「Hex Map」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。公式一覧にある元の連載の第1〜26回を掲載順に学びます。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。[Catlike Coding の公式一覧](https://catlikecoding.com/unity/tutorials/hex-map/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+Jasper Flick の「Hex Map」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。公式一覧にある元の連載の全27回を掲載順に学びます。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。[Catlike Coding の公式一覧](https://catlikecoding.com/unity/tutorials/hex-map/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
 :::
 
 盤を正方形で作ると、辺を渡る一歩と、角を斜めに渡る一歩の長さが違います。六角形なら、辺でつながる六つのマスへ同じ距離で移れます。このシリーズでは、六角形のマスを **セル** と呼びます。
@@ -215,6 +217,16 @@ Jasper Flick の「Hex Map」をもとに、日本語の説明と図解を作り
 
 ![第26回の完成画面。気温と水分から選んだ地形と植物の間に、自動で作った川が通っています。](../../../../assets/unity/hex-map/26-biomes-and-rivers/overview.png)
 
+## 東西がつながる世界を完成させる
+
+最終回の第27回では、地図の東西を隣どうしにします。遠くの組をカメラの反対側へ移し、どこまで進んでも同じ世界が続くようにします。陸を作る距離、川と道、駒の移動と視界も継ぎ目を越えます。
+
+<Viz id="hex-wrapping" props={{ kind: 'neighbors' }} caption="地図の両端を隣どうしにし、斜めのセルにも同じ関係を広げます。" />
+
+![第27回の完成画面。ユニットの道筋が東西の継ぎ目を越え、列38、39、0、1を通っています。](../../../../assets/unity/hex-map/27-wrapping/gameplay.png)
+
+元の連載の全27回がそろいました。六角形一枚から始め、編集・保存・道探し・探索・自動生成を持つ、一周できる世界まで作れます。
+
 ## 学ぶ順番
 
 | 回 | 原文 | 作るもの |
@@ -245,6 +257,7 @@ Jasper Flick の「Hex Map」をもとに、日本語の説明と図解を作り
 | [24 陸を分けて崖をならす](/unity/hex-map/24-regions-and-erosion/) | Regions and Erosion | 海を挟んで陸が分かれ、土を隣へ移して崖をならせる地図。 |
 | [25 水を巡らせて気候を作る](/unity/hex-map/25-water-cycle/) | Water Cycle | 雲と水分を運び、乾いた場所と湿った場所を作る地図。 |
 | [26 気候に合わせた土地と川](/unity/hex-map/26-biomes-and-rivers/) | Biomes and Rivers | 気温と水分から地形と植物を選び、川を流す地図。 |
+| [27 東西をつなぐ地図](/unity/hex-map/27-wrapping/) | Wrapping | 地形、道筋、駒と視界が東西の継ぎ目を越える世界。 |
 
 <details>
 <summary>完成画面から回を探す</summary>
@@ -257,10 +270,10 @@ Jasper Flick の「Hex Map」をもとに、日本語の説明と図解を作り
 
 [C# の学習パス](/get-started/)と、[Unity の先行10シリーズ](/unity/)を読んだ人向けです。[Procedural Meshes](/unity/procedural-meshes/)で作った三角形のメッシュと、[Movement](/unity/movement/)で使った入力や当たり判定を再利用します。
 
-Unity 6000.6.10f1 で新しい **Universal 3D** プロジェクトを作ります。URP 17.6 と Input System 1.20 を使います。各回の完成フォルダーは独立しています。気候から地形と川を作るところまで試す場合は、第26回のフォルダーを選びます。共通設定は第1回、カメラとブラシの操作は第5回で確認します。
+Unity 6000.6.10f1 で新しい **Universal 3D** プロジェクトを作ります。URP 17.6 と Input System 1.20 を使います。各回の完成フォルダーは独立しています。東西をつないだ完成版を試す場合は、第27回のフォルダーを選びます。共通設定は第1回、カメラとブラシの操作は第5回で確認します。
 
 :::note[Unity 6 での変更]
-座標と面の組み立てから自動生成までは、元の連載の第1〜26回の順で学びます。動かし方は Unity 6 を使う更新版 5.0 の Input System を土台とし、更新版 2.0 の URP 移行を参照しました。URP の HLSL で地面に平行光と周囲の光を掛けて描き、水面には半透明の専用シェーダーを使います。地図の編集・保存の操作欄には uGUI、座標の札には TextMeshPro を使います。
+座標と面の組み立てから自動生成までは、元の連載の全27回の順で学びます。動かし方は Unity 6 を使う更新版 5.0 の Input System を土台とし、更新版 2.0 の URP 移行を参照しました。URP の HLSL で地面に平行光と周囲の光を掛けて描き、水面には半透明の専用シェーダーを使います。地図の編集・保存の操作欄には uGUI、座標の札には TextMeshPro を使います。
 
 更新版 3.0 は Unity 2022.3 と URP 14.0.9 を使い、セルをまとめて管理します。更新版 5.8 は川を作る計算を Mathematics と Burst のジョブへ移しています。ここでは、セル一つずつの高さと三角形を追えるように、セルの GameObject を使い、5×5の組へ振り分けます。川・道・湖の条件と形も、元の第6〜8回の順に組み立てます。[2.0 URP](https://catlikecoding.com/unity/hex-map/2-0-0/)・[3.0 No More Cell Game Objects](https://catlikecoding.com/unity/hex-map/3-0-0/)・[5.0 New Input System](https://catlikecoding.com/unity/hex-map/5-0-0/)・[5.8 Create Rivers Burst Job](https://catlikecoding.com/unity/hex-map/5-8/)
 
@@ -276,6 +289,7 @@ Unity 6000.3 向けの更新版 5.1 と 5.2 を参考に、新しい地図の大
 第23・24回では、Unity 6000.3.20f1 向けの更新版5.4.0で生成の工程を、5.1で新しい地図の操作を確認しました。元の連載の順に、陸を作る計算、領域分け、土を移す計算を加えます。優先度付きキューとセルの GameObject を使い、第22回の URP 描画と画面下端の uGUI につなぎます。[23 Generating Land](https://catlikecoding.com/unity/tutorials/hex-map/part-23/)・[24 Regions and Erosion](https://catlikecoding.com/unity/tutorials/hex-map/part-24/)・[5.4.0 New Map Generator](https://catlikecoding.com/unity/hex-map/5-4-0/)
 
 第25・26回では、Unity 6 向けの更新版5.6〜5.8の水の循環、地形の分類、川を作る処理を参照します。教える順番は元の連載に合わせ、セルごとの雲と水分、気温、川の順に加えます。前の回と同じセルの GameObject と二組の気候の記録を使い、URP の HLSL と Input System、画面下端の uGUI へつなぎます。地形番号2の青い模様は海底に使い、陸には砂0、草1、雪や岩3、赤土や岩4を割り当てます。[25 Water Cycle](https://catlikecoding.com/unity/tutorials/hex-map/part-25/)・[26 Biomes and Rivers](https://catlikecoding.com/unity/tutorials/hex-map/part-26/)・[5.6 Create Climate Burst Job](https://catlikecoding.com/unity/hex-map/5-6/)・[5.7 Set Terrain Type Burst Job](https://catlikecoding.com/unity/hex-map/5-7/)・[5.8 Create Rivers Burst Job](https://catlikecoding.com/unity/hex-map/5-8/)
+第27回では、公式更新版2.0のURPと5.0のInput Systemを土台に、元のWrappingの組の列、周期の合う模様、継ぎ目を越える距離と移動を加えます。保存形式5には東西をつなぐ設定を記録し、形式0〜4も読めます。[27 Wrapping](https://catlikecoding.com/unity/tutorials/hex-map/part-27/)
 :::
 
 [第1回](/unity/hex-map/01-creating-a-hexagonal-grid/)で、まず六角形を一枚作ります。

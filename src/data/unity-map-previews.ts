@@ -113,4 +113,5 @@ export const unityMapPreviews: Record<string, { image: string; outcome: string }
   'unity/hex-map/24-regions-and-erosion': { image: 'gameplay', outcome: '海を挟んで陸を分け、土を移して崖をならした地図' },
   'unity/hex-map/25-water-cycle': { image: 'overview', outcome: '雲と水分を隣へ運び、乾湿を分けた地図' },
   'unity/hex-map/26-biomes-and-rivers': { image: 'overview', outcome: '気温と水分で砂や草を分け、川を流した地図' },
+  'unity/hex-map/27-wrapping': { image: 'overview', outcome: '東西の端をつなぎ、川や道が継ぎ目を越える地図' },
 };
