@@ -85,4 +85,6 @@ export const unityMapPreviews: Record<string, { image: string; outcome: string }
   'unity/custom-srp/13-color-grading': { image: 'gameplay', outcome: '明るさや色合いを整え、暗い所と明るい所を染め分けた部屋' },
   'unity/custom-srp/14-multiple-cameras': { image: 'gameplay', outcome: '別のカメラから見た部屋を映す小さなモニター' },
   'unity/custom-srp/15-particles': { image: 'gameplay', outcome: '色の付いた粒が低い壁のそばで薄くなり、縦じまの背景が透ける画面' },
+  'unity/custom-srp/16-render-scale': { image: 'gameplay', outcome: '斜めの細線や円を並べ、描く大きさを変えたときの違いを比べる場面' },
+  'unity/custom-srp/17-fxaa': { image: 'gameplay', outcome: '輪郭を探して色を混ぜ、斜めの境目をなめらかにした画面' },
 };

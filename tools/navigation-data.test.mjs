@@ -147,13 +147,13 @@ test('source generation reviews reflection and links to the course reading on re
 });
 
 
-test('Unity includes 85 lessons and the seven noise lessons follow the mesh series', () => {
+test('Unity includes 87 lessons and the seven noise lessons follow the mesh series', () => {
   const noise = [
     '01-hashing', '02-hashing-space', '03-value-noise', '04-perlin-noise',
     '05-noise-variants', '06-voronoi-noise', '07-simplex-noise',
   ]
     .map((slug) => `unity/pseudorandom-noise/${slug}`);
-  assert.equal(lessons.unity.filter(({ overview }) => !overview).length, 85);
+  assert.equal(lessons.unity.filter(({ overview }) => !overview).length, 87);
   const start = lessons.unity.findIndex(({ slug }) => slug === 'unity/pseudorandom-noise');
   assert.deepEqual(lessons.unity.slice(start, start + noise.length + 1).map(({ slug }) => slug), ['unity/pseudorandom-noise', ...noise]);
   assert.equal(lessons.unity[start - 1].slug, 'unity/procedural-meshes/10-icosphere');
@@ -226,8 +226,8 @@ test('the four Flow lessons follow Tower Defense and supply map and checkpoint e
   }
 });
 
-test('the fifteen Custom SRP lessons follow Flow and supply map, checkpoints and glossary entries', () => {
-  const customSrp = ['01-custom-render-pipeline', '02-draw-calls', '03-directional-lights', '04-directional-shadows', '05-baked-light', '06-shadow-masks', '07-lod-and-reflections', '08-complex-maps', '09-point-and-spot-lights', '10-point-and-spot-shadows', '11-post-processing', '12-hdr', '13-color-grading', '14-multiple-cameras', '15-particles']
+test('the seventeen Custom SRP lessons follow Flow and supply map, checkpoints and glossary entries', () => {
+  const customSrp = ['01-custom-render-pipeline', '02-draw-calls', '03-directional-lights', '04-directional-shadows', '05-baked-light', '06-shadow-masks', '07-lod-and-reflections', '08-complex-maps', '09-point-and-spot-lights', '10-point-and-spot-shadows', '11-post-processing', '12-hdr', '13-color-grading', '14-multiple-cameras', '15-particles', '16-render-scale', '17-fxaa']
     .map((slug) => `unity/custom-srp/${slug}`);
   const start = lessons.unity.findIndex(({ slug }) => slug === 'unity/custom-srp');
   assert.deepEqual(lessons.unity.slice(start).map(({ slug }) => slug), ['unity/custom-srp', ...customSrp]);

@@ -1,0 +1,7 @@
+{
+  "name": "CSharpLearn.CustomSRP.Fxaa",
+  "references": [
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.Collections"
+  ]
+}

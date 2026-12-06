@@ -1,0 +1,82 @@
+#pragma kernel KernelNone
+#pragma kernel KernelACES
+#pragma kernel KernelNeutral
+#pragma kernel KernelReinhard
+
+#include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
+
+RW_TEXTURE3D(float4, _ColorGradingLUT);
+float4 _ColorAdjustments, _ColorFilter, _WhiteBalance;
+float4 _SplitToningShadows, _SplitToningHighlights;
+float4 _ChannelMixerRed, _ChannelMixerGreen, _ChannelMixerBlue;
+float4 _SMHShadows, _SMHMidtones, _SMHHighlights, _SMHRange;
+float4 _ColorGradingLUTParameters;
+
+float Brightness(float3 color, bool useACES)
+{
+    return useACES ? AcesLuminance(color) : Luminance(color);
+}
+
+float3 Grade(float3 color, bool useACES)
+{
+    color *= _ColorAdjustments.x;
+    color = LMSToLinear(LinearToLMS(color) * _WhiteBalance.rgb);
+    color = useACES ? ACES_to_ACEScc(unity_to_ACES(color)) : LinearToLogC(color);
+    color = (color - ACEScc_MIDGRAY) * _ColorAdjustments.y + ACEScc_MIDGRAY;
+    color = useACES ? ACES_to_ACEScg(ACEScc_to_ACES(color)) : LogCToLinear(color);
+    color = max(color * _ColorFilter.rgb, 0.0);
+
+    color = PositivePow(color, 1.0 / 2.2);
+    float balance = saturate(Brightness(saturate(color), useACES) + _SplitToningShadows.w);
+    color = SoftLight(color, lerp(0.5, _SplitToningShadows.rgb, 1.0 - balance));
+    color = SoftLight(color, lerp(0.5, _SplitToningHighlights.rgb, balance));
+    color = PositivePow(color, 2.2);
+    color = max(mul(float3x3(_ChannelMixerRed.rgb, _ChannelMixerGreen.rgb, _ChannelMixerBlue.rgb), color), 0.0);
+
+    float luminance = Brightness(color, useACES);
+    float shadows = 1.0 - smoothstep(_SMHRange.x, _SMHRange.y, luminance);
+    float highlights = smoothstep(_SMHRange.z, _SMHRange.w, luminance);
+    float midtones = 1.0 - shadows - highlights;
+    color *= _SMHShadows.rgb * shadows + _SMHMidtones.rgb * midtones + _SMHHighlights.rgb * highlights;
+    color = RgbToHsv(color);
+    color.x = RotateHue(color.x + _ColorAdjustments.z, 0.0, 1.0);
+    color = HsvToRgb(color);
+    luminance = Brightness(color, useACES);
+    color = (color - luminance) * _ColorAdjustments.w + luminance;
+    return max(useACES ? ACEScg_to_ACES(color) : color, 0.0);
+}
+
+float3 InputColor(uint3 id)
+{
+    float3 color = id * _ColorGradingLUTParameters.w;
+    return _ColorGradingLUTParameters.x > 0.5 ? LogCToLinear(color) : color;
+}
+
+[numthreads(4, 4, 4)]
+void KernelNone(uint3 id : SV_DispatchThreadID)
+{
+    if (any(id >= (uint)_ColorGradingLUTParameters.z)) return;
+    _ColorGradingLUT[id] = float4(Grade(InputColor(id), false), 1.0);
+}
+
+[numthreads(4, 4, 4)]
+void KernelACES(uint3 id : SV_DispatchThreadID)
+{
+    if (any(id >= (uint)_ColorGradingLUTParameters.z)) return;
+    _ColorGradingLUT[id] = float4(AcesTonemap(Grade(InputColor(id), true)), 1.0);
+}
+
+[numthreads(4, 4, 4)]
+void KernelNeutral(uint3 id : SV_DispatchThreadID)
+{
+    if (any(id >= (uint)_ColorGradingLUTParameters.z)) return;
+    _ColorGradingLUT[id] = float4(NeutralTonemap(Grade(InputColor(id), false)), 1.0);
+}
+
+[numthreads(4, 4, 4)]
+void KernelReinhard(uint3 id : SV_DispatchThreadID)
+{
+    if (any(id >= (uint)_ColorGradingLUTParameters.z)) return;
+    float3 color = Grade(InputColor(id), false);
+    _ColorGradingLUT[id] = float4(color / (color + 1.0), 1.0);
+}

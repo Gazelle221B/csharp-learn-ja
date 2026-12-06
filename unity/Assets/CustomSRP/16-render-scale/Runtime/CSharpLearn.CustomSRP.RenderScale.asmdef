@@ -1,0 +1,7 @@
+{
+  "name": "CSharpLearn.CustomSRP.RenderScale",
+  "references": [
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.Collections"
+  ]
+}

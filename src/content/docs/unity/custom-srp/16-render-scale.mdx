@@ -1,0 +1,255 @@
+---
+title: 描く画像の大きさを変える
+description: 表示する大きさを保ったまま途中の画素数を変えます。カメラ別の描画倍率、にじみの大きさ、色を仕上げてからの拡大と縮小をRender Graphで組みます。
+tldr:
+  - '🎯 画面の大きさを保ち描く量を変えられる!'
+  - '💡 縦横を半分にすると画素数は4分の1'
+  - '⚠️ 色を仕上げてから表示の大きさへ戻す'
+sidebar:
+  order: 24
+module:
+  minutes: 150
+  level: 上級
+  objectives:
+    - 描画倍率から途中の画像の画素数を求められる
+    - カメラ別に倍率を引き継ぐか置き換えるか選べる
+    - 色の加工と拡大縮小の順を説明できる
+    - 画像の大きさをRender Graphへ正しく登録できる
+  prerequisites:
+    - 粒の絵を動かして背景となじませる
+references:
+  - title: 'Catlike Coding（原文） Render Scale'
+    url: https://catlikecoding.com/unity/tutorials/custom-srp/render-scale/
+  - title: 'Catlike Coding Custom SRP 5.1 Raster Render Passes'
+    url: https://catlikecoding.com/unity/custom-srp/5-1-0/
+  - title: 'Catlike Coding Custom SRP 7.0 Unity 6.5'
+    url: https://catlikecoding.com/unity/custom-srp/7-0-0/
+---
+import { Code } from '@astrojs/starlight/components';
+import Complete0 from '../../../../../unity/Assets/CustomSRP/16-render-scale/Editor/CSharpLearn.CustomSRP.RenderScale.Editor.asmdef?raw';
+import Complete1 from '../../../../../unity/Assets/CustomSRP/16-render-scale/Editor/CustomLightEditor.cs?raw';
+import Complete2 from '../../../../../unity/Assets/CustomSRP/16-render-scale/Editor/CustomShaderGUI.cs?raw';
+import Complete3 from '../../../../../unity/Assets/CustomSRP/16-render-scale/Runtime/CSharpLearn.CustomSRP.RenderScale.asmdef?raw';
+import Complete4 from '../../../../../unity/Assets/CustomSRP/16-render-scale/Runtime/CameraBufferSettings.cs?raw';
+import Complete5 from '../../../../../unity/Assets/CustomSRP/16-render-scale/Runtime/CameraSettings.cs?raw';
+import Complete6 from '../../../../../unity/Assets/CustomSRP/16-render-scale/Runtime/CameraTextures.cs?raw';
+import Complete7 from '../../../../../unity/Assets/CustomSRP/16-render-scale/Runtime/CameraTextures.shader?raw';
+import Complete8 from '../../../../../unity/Assets/CustomSRP/16-render-scale/Runtime/ColorLUT.compute?raw';
+import Complete9 from '../../../../../unity/Assets/CustomSRP/16-render-scale/Runtime/ColorLUTPass.cs?raw';
+import Complete10 from '../../../../../unity/Assets/CustomSRP/16-render-scale/Runtime/CustomRenderPipeline.Editor.cs?raw';
+import Complete11 from '../../../../../unity/Assets/CustomSRP/16-render-scale/Runtime/CustomRenderPipeline.asset?raw';
+import Complete12 from '../../../../../unity/Assets/CustomSRP/16-render-scale/Runtime/CustomRenderPipeline.cs?raw';
+import Complete13 from '../../../../../unity/Assets/CustomSRP/16-render-scale/Runtime/CustomRenderPipelineAsset.cs?raw';
+import Complete14 from '../../../../../unity/Assets/CustomSRP/16-render-scale/Runtime/CustomRenderPipelineCamera.cs?raw';
+import Complete15 from '../../../../../unity/Assets/CustomSRP/16-render-scale/Runtime/CustomSRPScene.cs?raw';
+import Complete16 from '../../../../../unity/Assets/CustomSRP/16-render-scale/Runtime/GI.hlsl?raw';
+import Complete17 from '../../../../../unity/Assets/CustomSRP/16-render-scale/Runtime/LOD.hlsl?raw';
+import Complete18 from '../../../../../unity/Assets/CustomSRP/16-render-scale/Runtime/Lighting.cs?raw';
+import Complete19 from '../../../../../unity/Assets/CustomSRP/16-render-scale/Runtime/Lit.shader?raw';
+import Complete20 from '../../../../../unity/Assets/CustomSRP/16-render-scale/Runtime/MeshBall.cs?raw';
+import Complete21 from '../../../../../unity/Assets/CustomSRP/16-render-scale/Runtime/MetaPass.hlsl?raw';
+import Complete22 from '../../../../../unity/Assets/CustomSRP/16-render-scale/Runtime/OtherLights.hlsl?raw';
+import Complete23 from '../../../../../unity/Assets/CustomSRP/16-render-scale/Runtime/OtherShadows.cs?raw';
+import Complete24 from '../../../../../unity/Assets/CustomSRP/16-render-scale/Runtime/OtherShadows.hlsl?raw';
+import Complete25 from '../../../../../unity/Assets/CustomSRP/16-render-scale/Runtime/ParticlePass.hlsl?raw';
+import Complete26 from '../../../../../unity/Assets/CustomSRP/16-render-scale/Runtime/ParticleScene.cs?raw';
+import Complete27 from '../../../../../unity/Assets/CustomSRP/16-render-scale/Runtime/ParticleUnlit.shader?raw';
+import Complete28 from '../../../../../unity/Assets/CustomSRP/16-render-scale/Runtime/PostFXSettings.asset?raw';
+import Complete29 from '../../../../../unity/Assets/CustomSRP/16-render-scale/Runtime/PostFXSettings.cs?raw';
+import Complete30 from '../../../../../unity/Assets/CustomSRP/16-render-scale/Runtime/PostFXStack.cs?raw';
+import Complete31 from '../../../../../unity/Assets/CustomSRP/16-render-scale/Runtime/PostFXStack.shader?raw';
+import Complete32 from '../../../../../unity/Assets/CustomSRP/16-render-scale/Runtime/Present.shader?raw';
+import Complete33 from '../../../../../unity/Assets/CustomSRP/16-render-scale/Runtime/ShaderInput.hlsl?raw';
+import Complete34 from '../../../../../unity/Assets/CustomSRP/16-render-scale/Runtime/ShadowCasterPass.hlsl?raw';
+import Complete35 from '../../../../../unity/Assets/CustomSRP/16-render-scale/Runtime/ShadowSettings.cs?raw';
+import Complete36 from '../../../../../unity/Assets/CustomSRP/16-render-scale/Runtime/Shadows.cs?raw';
+import Complete37 from '../../../../../unity/Assets/CustomSRP/16-render-scale/Runtime/Shadows.hlsl?raw';
+import Complete38 from '../../../../../unity/Assets/CustomSRP/16-render-scale/Runtime/UI.shader?raw';
+import Complete39 from '../../../../../unity/Assets/CustomSRP/16-render-scale/Runtime/Unlit.shader?raw';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+
+画面の大きさはそのままでも、3Dの景色を小さい画像へ描いてから広げれば、計算する画素を減らせます。反対に、大きく描いてから縮めれば、斜めの線の細かい段差を弱められます。今回は、描く大きさと表示する大きさを分けます。
+
+![青灰色の板に白い斜線と金色・白・青緑の輪を描いた完成画面。細い線と円の縁で、描画倍率による見た目の違いを観察できる。](../../../../assets/unity/custom-srp/16-render-scale/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Render Scale」をもとに、日本語の説明、数値を追う図、比較用の場面を作りました。公式一覧の第16回です。Unity 2019.4.16f1から2022.3.5f1へ更新された本文を使い、描画の登録には更新5.1とUnity 6.5向けの更新7.0を取り入れます。本文はCC BY-NC-SA 4.0、完成版コードはMIT-0に従います。[原文](https://catlikecoding.com/unity/tutorials/custom-srp/render-scale/)・[更新5.1](https://catlikecoding.com/unity/custom-srp/5-1-0/)・[更新7.0](https://catlikecoding.com/unity/custom-srp/7-0-0/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 表示の大きさと描く大きさを分ける
+
+**描画倍率**（render scale）は、表示先の縦と横に対して、途中の画像を何倍で作るかを表す数です。倍率1なら同じ大きさ、0.5なら縦横を半分、2なら縦横を二倍にします。ウィンドウの大きさや、カメラが写す範囲は変えません。
+
+表示が800×400なら、倍率1で32万画素です。0.5なら400×200なので8万画素です。半分にするのは二方向なので、描く画素は4分の1になります。光や影の準備に掛かる時間も合わせて、フレーム全体の費用を考えます。
+
+<Viz id="custom-srp-render-scale" props={{ kind: 'area' }} caption="一つのマスを100×100画素として、800×400を基準に比べます。倍率2では、縦横を掛けた四倍の面積になります。" />
+
+倍率2で大きく描いてから縮める方法を **スーパーサンプリング**（supersampling、SSAA）と呼びます。表示の一画素に、途中の複数の画素をまとめて入れる方法です。細い線がどの程度その一画素に掛かっていたかを、より細かく調べられます。
+
+ただし、800×400から1600×800へ増やすと128万画素です。同じ景色でも、画素ごとの材質や光の計算が増えます。この回は0.1〜2の範囲で選び、まず1と0.5を比較してから2を試します。小さくすると失われる細部と、大きくする費用を同時に見ます。
+
+![描画倍率の比較用拡大画像。上は倍率1、下は倍率0.5を通常の方法で拡大しており、同じ白い斜線の段差と太さを比べられる。](../../../../assets/unity/custom-srp/16-render-scale/half-scale.png)
+
+## カメラごとに倍率を選ぶ
+
+前の回では、各カメラが使う色と深度の複製を個別に選びました。同じ `CameraSettings` に倍率の指定を加えます。全体の設定はパイプラインアセットの `Render Scale`、カメラ側は `Render Scale Mode` と `Render Scale` です。
+
+`Inherit` は全体の倍率を使います。`Multiply` は全体へカメラの倍率を掛けます。`Override` はカメラの値で置き換えます。全体0.75、カメラ0.5なら、順に0.75、0.375、0.5です。
+
+<Viz id="custom-srp-render-scale" props={{ kind: 'camera' }} caption="表示800×400、全体0.75、カメラ0.5を三つのモードへ入れます。Multiplyだけが300×150になり、Overrideは全体を変えても400×200を保ちます。" />
+
+掛け合わせた後の値も0.1〜2へ収めます。たとえば全体2、カメラ2のMultiplyは4になりますが、実際には2を使います。`CameraBufferSettings.GetBufferSize` で縦横へ掛け、小数部分を落とします。ごく小さい表示先でも幅と高さを少なくとも1にし、大きさ0の画像を作らないようにします。
+
+倍率が0.99〜1.01なら、原文と同じく1として扱います。ほぼ同じ見た目のために別サイズの画像を増やさないためです。Sceneビューと材質のプレビューは編集しやすい倍率1にします。反射用のカメラは、通常どおり全体の設定を引き継ぎます。
+
+3Dを低い倍率で描き、別のカメラで文字や操作画面を倍率1にする使い方もできます。小窓のRectを変えるときは、表示先の範囲と、そのカメラの途中の画像の大きさを別々に持ちます。途中の画像は左下の `(0,0)` から一枚分を描き、最後だけ本来のRectへ戻します。
+
+## 一画素の幅を途中の画像に合わせる
+
+第15回の粒は、画面の同じ場所から壁までの距離や背景の色を読みました。描く大きさを変えた後も、背景と粒で同じ画像の目盛りを使う必要があります。表示先の画素数をそのまま使うと、隣を読むつもりで別の距離を進んでしまいます。
+
+**テクセル**（texel）は、画像に保存された一つの画素です。横方向のUVは画像全体で0〜1なので、一テクセルの横幅は `1 ÷ 画像の横幅` です。800画素なら0.00125、400画素なら0.0025になります。縦方向も同じように高さで割ります。
+
+<Viz id="custom-srp-render-scale" props={{ kind: 'texel' }} caption="同じUVの幅1でも、画像を半分にすれば一画素ぶんの幅は二倍です。粒の背景と深度にも、このカメラの途中の大きさを渡します。" />
+
+`_CameraBufferSize` には、`(1/幅, 1/高さ, 幅, 高さ)` を渡します。色と深度の複製も途中の画像と同じ大きさにします。半透明な粒の前に複製する順は前回どおりです。深度の数を距離へ戻す式も、画素数の変更では変えません。
+
+カメラが描く物を選ぶカリングは、引き続きカメラの位置と写す範囲を使います。不透明な物、空、背景の複製、半透明な物という順も保ちます。SRP Batcher、GPUインスタンシング、光を受ける計算は同じです。今回変えるのは、同じ景色を記録するマスの細かさです。
+
+## 色を仕上げてから表示へ戻す
+
+**バイリニア補間**（bilinear interpolation）は、画像を読む点の周囲2×2の色を、近さに応じて混ぜる方法です。横の二色を混ぜ、次に縦方向も混ぜます。点が四画素の中央なら四つを同じ割合で使い、どれか一つへ近づくほどその色を多く使います。
+
+<Viz id="custom-srp-render-scale" props={{ kind: 'interpolation' }} caption="左列0、右列1の2×2を、横0.25・縦0.5で読みます。上も下も0.25になるため、最終的な値も0.25です。" />
+
+この混色を、HDRの値が残っている段階で済ませると、明るい縁の見た目が変わります。たとえば0と10の平均は5です。Reinhardで後から仕上げると、`5 ÷ 6` で約0.833になります。
+
+二画素を先に仕上げると、0は0、10は `10 ÷ 11` で約0.909です。その二色の平均は約0.455になります。大きな明るさを表示の範囲へ収める処理と、色を混ぜる処理は、順を替えると結果が変わるのです。
+
+<Viz id="custom-srp-render-scale" props={{ kind: 'order' }} caption="同じHDRの0と10から、仕上げて混ぜる約0.455と、混ぜて仕上げる約0.833を比べます。実装のReinhardと同じx÷(1＋x)を使います。" />
+
+そこで、ブルーム、カラーグレーディング、トーンマッピングを途中の画像の大きさで終えます。そのLDRの結果を、最後に表示先へ拡大または縮小します。色を整えるLUTへ入れる前に近くのHDR色を混ぜると、本来その場所になかった中間の色へ色補正が掛かることも避けられます。
+
+<ConceptDiagram diagram={flow('画像の大きさを変える仕事を、色の仕上げの後へ置きます。', [
+  [['途中の画像へ描く', '不透明 → 空 → 複製 → 半透明']],
+  [['途中の大きさで加工', 'ブルーム → 色の調整 → トーンマッピング']],
+  [['表示の大きさへ変える', '仕上げたLDRの色どうしを混ぜる']],
+  [['カメラのRectへ重ねる', '指定した最終ブレンドをここで使う']],
+])} />
+
+途中へ書くときのブレンドは `One / Zero` です。下のカメラの画像と混ぜるのは、最後の表示先へ書くときだけです。Post FXを使わない場合は色の加工を挟まず、途中の画像を表示先へ写します。HDRの明るさを画面へ収める場面では、前の回までのトーンマッピングも有効にします。
+
+第11回のブルームで使った **バイキュービック補間**（bicubic interpolation）は、周囲4×4の色まで使って拡大する方法でした。最後の拡大縮小にも使えます。`Bicubic Rescaling` の `Off` は通常の補間、`UpOnly` は拡大時だけ、`UpAndDown` は縮小時にも使います。大きく描いた画像をちょうど半分へ縮める場合は、通常の補間でも四画素の中央を読めます。
+
+![同じ白い斜線を倍率0.5で描いた比較用拡大画像。上は周囲2×2を使う通常の拡大、下は周囲4×4を使うバイキュービック拡大で、縁のつながり方を比べられる。](../../../../assets/unity/custom-srp/16-render-scale/bicubic.png)
+
+## にじみの大きさをそろえる
+
+ブルームは、入力を小さくした画像を重ねて広いにじみを作りました。倍率0.5にすると入力の画素数も減るため、同じ段数でも表示上のにじみの幅が変わります。途中の一画素が、表示の二画素ぶんになるためです。
+
+通常は、途中の画像の半分からブルームを始めます。表示800×400、倍率0.5なら入力400×200、最初の段200×100です。`Ignore Render Scale` をオンにすると、最初の段を表示先800×400の半分、400×200にします。倍率を変える際のにじみの変化を抑える選択です。
+
+<Viz id="custom-srp-render-scale" props={{ kind: 'bloom' }} caption="にじみを始めるサイズと、合成先のサイズを区別します。どちらの設定でも、ブルームを足す最後の画像は途中の400×200へ合わせます。" />
+
+最初の段をそろえても、低い倍率で失われた光の細部までは戻りません。倍率を動かしながら、細い白線、輪の縁、にじみの幅を一つずつ見ます。設定を一度に変えず、同じカメラと同じ位置で比較します。
+
+![描画倍率1と2の比較用拡大画像。上は倍率1、下は縦横を二倍で描いて縮めた結果で、同じ白い斜線の階段状の縁を比べられる。](../../../../assets/unity/custom-srp/16-render-scale/double-scale.png)
+
+## Unityで動かす
+
+1. Unity 6000.6.10f1の新しい空のプロジェクト、またはBuilt-inの3Dプロジェクトを用意します。Package Managerの「Install package by name」でCore RP Libraryの `com.unity.render-pipelines.core` 17.6.0と `com.unity.collections` 6.6.0を追加します。Project SettingsのPlayerでColor SpaceをLinearにします。この教材の共有プロジェクトでは導入済みです。
+2. `Assets/CustomSRP/16-render-scale` を丸ごとコピーします。空のシーンに空のGameObjectを作り、この回の `CustomSRPScene` を追加します。Source Pipelineへ同じ回の `Runtime/CustomRenderPipeline.asset` を指定します。
+3. Playへ入り、白い線と輪を見ます。GameObjectのPresentationを0から3へ変えます。0は倍率1、1は倍率0.5の通常の拡大、2は倍率0.5のバイキュービック拡大、3は倍率2です。同じ線の縁を比べます。
+4. 自分の場面で試す場合は、比較用GameObjectを置かず、Project SettingsのGraphicsと現在のQualityへ、この回のパイプラインアセットを指定します。自分のカメラへこの回の `CustomRenderPipelineCamera` を付けます。アセットのRender ScaleとカメラのSettingsを変え、Inherit、Multiply、Overrideの違いを確かめます。
+5. Frame DebuggerやRender Graph Viewerで、途中の画像の縦横、色の加工、最後の表示先を調べます。自分の場面ではPost FXのブルームのIgnore Render Scaleも切り替えます。Playを抜けると、比較用コンポーネントが元の描画パイプラインへ戻します。
+
+:::note[Unity 6 での変更]
+倍率の範囲、カメラごとの三つのモード、ブルームの開始サイズ、色を仕上げてから拡大縮小する順は、Unity 2022.3.5f1更新版の第16回を土台にします。描く物の選び方、並べ方、光と影は第15回を引き継ぎます。
+
+古い一時画像の確保と解放は、Core RP Library 17.6のRender Graphの `CreateTexture` へ置き換えます。`AddRasterRenderPass`、`UseTexture`、`SetRenderAttachment` で読む画像と書く画像を登録し、使い終えた画像の管理をUnityへ任せます。出力先の取り込みには更新7.0の `ImportBackbuffer` と `RenderTargetInfo` を使い、表示先の本来の大きさを渡します。
+
+途中の画像の大きさを、色、深度、その複製、ブルーム、色の仕上げへそろえます。最後の表示範囲にはカメラのRectを使います。補間はCore RP Libraryの関数を使います。幅や高さが0になるのを避け、原文のSceneビューに加えて材質プレビューも倍率1にします。比較、テスト、撮影ではGraphicsとQualityのパイプラインを一時的に切り替え、終了時と失敗時に元へ戻します。[更新5.1](https://catlikecoding.com/unity/custom-srp/5-1-0/)・[更新7.0](https://catlikecoding.com/unity/custom-srp/7-0-0/)
+:::
+
+## 完成版コード
+
+第15回の完成版を丸ごと複製し、名前空間を `CSharpLearn.CustomSRP.RenderScale` へ分けました。次の一覧は、この回の完成版ファイルそのものです。まず `CameraBufferSettings.cs` と `CameraSettings.cs` で大きさを決め、`CustomRenderPipeline.cs` から `PostFXStack.cs` と `Present.shader` へ結果を渡す道を追ってください。
+
+<details><summary>Editor/CSharpLearn.CustomSRP.RenderScale.Editor.asmdef</summary><Code code={Complete0} lang="json" title="Editor/CSharpLearn.CustomSRP.RenderScale.Editor.asmdef" /></details>
+<details><summary>Editor/CustomLightEditor.cs</summary><Code code={Complete1} lang="csharp" title="Editor/CustomLightEditor.cs" /></details>
+<details><summary>Editor/CustomShaderGUI.cs</summary><Code code={Complete2} lang="csharp" title="Editor/CustomShaderGUI.cs" /></details>
+<details><summary>Runtime/CSharpLearn.CustomSRP.RenderScale.asmdef</summary><Code code={Complete3} lang="json" title="Runtime/CSharpLearn.CustomSRP.RenderScale.asmdef" /></details>
+<details><summary>Runtime/CameraBufferSettings.cs</summary><Code code={Complete4} lang="csharp" title="Runtime/CameraBufferSettings.cs" /></details>
+<details><summary>Runtime/CameraSettings.cs</summary><Code code={Complete5} lang="csharp" title="Runtime/CameraSettings.cs" /></details>
+<details><summary>Runtime/CameraTextures.cs</summary><Code code={Complete6} lang="csharp" title="Runtime/CameraTextures.cs" /></details>
+<details><summary>Runtime/CameraTextures.shader</summary><Code code={Complete7} lang="hlsl" title="Runtime/CameraTextures.shader" /></details>
+<details><summary>Runtime/ColorLUT.compute</summary><Code code={Complete8} lang="hlsl" title="Runtime/ColorLUT.compute" /></details>
+<details><summary>Runtime/ColorLUTPass.cs</summary><Code code={Complete9} lang="csharp" title="Runtime/ColorLUTPass.cs" /></details>
+<details><summary>Runtime/CustomRenderPipeline.Editor.cs</summary><Code code={Complete10} lang="csharp" title="Runtime/CustomRenderPipeline.Editor.cs" /></details>
+<details><summary>Runtime/CustomRenderPipeline.asset</summary><Code code={Complete11} lang="yaml" title="Runtime/CustomRenderPipeline.asset" /></details>
+<details><summary>Runtime/CustomRenderPipeline.cs</summary><Code code={Complete12} lang="csharp" title="Runtime/CustomRenderPipeline.cs" /></details>
+<details><summary>Runtime/CustomRenderPipelineAsset.cs</summary><Code code={Complete13} lang="csharp" title="Runtime/CustomRenderPipelineAsset.cs" /></details>
+<details><summary>Runtime/CustomRenderPipelineCamera.cs</summary><Code code={Complete14} lang="csharp" title="Runtime/CustomRenderPipelineCamera.cs" /></details>
+<details><summary>Runtime/CustomSRPScene.cs</summary><Code code={Complete15} lang="csharp" title="Runtime/CustomSRPScene.cs" /></details>
+<details><summary>Runtime/GI.hlsl</summary><Code code={Complete16} lang="hlsl" title="Runtime/GI.hlsl" /></details>
+<details><summary>Runtime/LOD.hlsl</summary><Code code={Complete17} lang="hlsl" title="Runtime/LOD.hlsl" /></details>
+<details><summary>Runtime/Lighting.cs</summary><Code code={Complete18} lang="csharp" title="Runtime/Lighting.cs" /></details>
+<details><summary>Runtime/Lit.shader</summary><Code code={Complete19} lang="hlsl" title="Runtime/Lit.shader" /></details>
+<details><summary>Runtime/MeshBall.cs</summary><Code code={Complete20} lang="csharp" title="Runtime/MeshBall.cs" /></details>
+<details><summary>Runtime/MetaPass.hlsl</summary><Code code={Complete21} lang="hlsl" title="Runtime/MetaPass.hlsl" /></details>
+<details><summary>Runtime/OtherLights.hlsl</summary><Code code={Complete22} lang="hlsl" title="Runtime/OtherLights.hlsl" /></details>
+<details><summary>Runtime/OtherShadows.cs</summary><Code code={Complete23} lang="csharp" title="Runtime/OtherShadows.cs" /></details>
+<details><summary>Runtime/OtherShadows.hlsl</summary><Code code={Complete24} lang="hlsl" title="Runtime/OtherShadows.hlsl" /></details>
+<details><summary>Runtime/ParticlePass.hlsl</summary><Code code={Complete25} lang="hlsl" title="Runtime/ParticlePass.hlsl" /></details>
+<details><summary>Runtime/ParticleScene.cs</summary><Code code={Complete26} lang="csharp" title="Runtime/ParticleScene.cs" /></details>
+<details><summary>Runtime/ParticleUnlit.shader</summary><Code code={Complete27} lang="hlsl" title="Runtime/ParticleUnlit.shader" /></details>
+<details><summary>Runtime/PostFXSettings.asset</summary><Code code={Complete28} lang="yaml" title="Runtime/PostFXSettings.asset" /></details>
+<details><summary>Runtime/PostFXSettings.cs</summary><Code code={Complete29} lang="csharp" title="Runtime/PostFXSettings.cs" /></details>
+<details><summary>Runtime/PostFXStack.cs</summary><Code code={Complete30} lang="csharp" title="Runtime/PostFXStack.cs" /></details>
+<details><summary>Runtime/PostFXStack.shader</summary><Code code={Complete31} lang="hlsl" title="Runtime/PostFXStack.shader" /></details>
+<details><summary>Runtime/Present.shader</summary><Code code={Complete32} lang="hlsl" title="Runtime/Present.shader" /></details>
+<details><summary>Runtime/ShaderInput.hlsl</summary><Code code={Complete33} lang="hlsl" title="Runtime/ShaderInput.hlsl" /></details>
+<details><summary>Runtime/ShadowCasterPass.hlsl</summary><Code code={Complete34} lang="hlsl" title="Runtime/ShadowCasterPass.hlsl" /></details>
+<details><summary>Runtime/ShadowSettings.cs</summary><Code code={Complete35} lang="csharp" title="Runtime/ShadowSettings.cs" /></details>
+<details><summary>Runtime/Shadows.cs</summary><Code code={Complete36} lang="csharp" title="Runtime/Shadows.cs" /></details>
+<details><summary>Runtime/Shadows.hlsl</summary><Code code={Complete37} lang="hlsl" title="Runtime/Shadows.hlsl" /></details>
+<details><summary>Runtime/UI.shader</summary><Code code={Complete38} lang="hlsl" title="Runtime/UI.shader" /></details>
+<details><summary>Runtime/Unlit.shader</summary><Code code={Complete39} lang="hlsl" title="Runtime/Unlit.shader" /></details>
+
+## 課題
+
+1. 表示1200×800で倍率0.5なら、途中の画像の縦横と画素数を求めてください。倍率1の何分の一ですか。
+2. 全体0.8、カメラ0.5のとき、三つのモードの倍率を求めてください。全体を1へ変えると、どれが同じ値を保ちますか。
+3. 倍率0.5でIgnore Render Scaleをオンにし、ブルームの開始サイズと最後の合成先を調べてください。同じ大きさを保つ場所はどこですか。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 600×400で24万画素です。1200×800の96万画素に対して4分の1です。
+2. Inheritは0.8、Multiplyは0.4、Overrideは0.5です。Overrideは全体を1へ変えても0.5を保ちます。
+3. 最初の段は表示先の半分でそろい、最後は途中の画像へ合わせます。表示1200×800なら開始600×400、倍率0.5の合成先も600×400です。倍率1へ変えると開始は同じで、合成先は1200×800になります。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-custom-srp-16-quiz" questions={[
+  { q: '縦横の倍率を0.5にすると、描く画素数は？', choices: ['元の半分', '元の4分の1', '元と同じ'], answer: 1, explain: '縦も横も半分なので0.5×0.5で4分の1です。半分になるのは一方向だけを縮めた場合で、倍率1なら表示先と同じ画素数です。' },
+  { q: 'Multiplyで全体2、カメラ2なら、完成版が使う倍率は？', choices: ['2', '4', '0.5'], answer: 0, explain: '掛けた後に0.1〜2へ収めるため2です。4のまま画像を増やさず、逆数にも変えません。' },
+  { q: 'Post FXを使う場合、最後の拡大縮小はいつですか？', choices: ['光を計算する前', '不透明と半透明の間', '色の調整とトーンマッピングの後'], answer: 2, explain: '表示向けに仕上げた色を混ぜます。前二つではHDRの値が残り、粒や色の加工もまだ終わっていません。' },
+  { q: '一テクセルの横幅をUVで求めるには？', choices: ['表示先の高さを使う', '1を読む画像の横幅で割る', '倍率をそのままUVへ足す'], answer: 1, explain: '読む画像の横幅を使います。高さでは横の目盛りを求められず、倍率を足すと一画素より大きく動いてしまいます。' },
+  { q: 'BicubicのUpOnlyは？', choices: ['小さい画像を表示先へ拡大するときに使う', 'すべての画像を二倍にする', '物を選ぶ範囲を広げる'], answer: 0, explain: '最後の拡大に周囲4×4の色を使います。画像の大きさは描画倍率が決め、物を選ぶ範囲はカメラが決めます。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 表示先の大きさを保ち、途中の画像の縦横へ倍率を掛けました。
+- カメラごとに、全体の倍率を引き継ぐ、掛ける、置き換える方法を選びました。
+- 粒とブルームにも途中の画像の大きさを渡しました。
+- 色を仕上げてから、通常またはバイキュービックの補間で表示先へ戻しました。
+</Summary>
+
+次は[描いた画像の輪郭をなめらかにする](/unity/custom-srp/17-fxaa/)へ進みます。画素数を増やす費用を抑えながら、目立つ段差を画像から探します。

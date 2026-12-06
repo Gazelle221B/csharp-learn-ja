@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2bd88a1d31984fcab36452c24b7995e2, type: 3}
+  m_Name: Custom SRP Pipeline
+  m_EditorClassIdentifier:
+  PresentShader: {fileID: 4800000, guid: 6bda69eeaabc4664838dea50f613eb23, type: 3}
+  SurfaceShader: {fileID: 4800000, guid: 1c37dcadbb184d8cb81df028ed185b2c, type: 3}
+  AllowHDR: 1
+  RenderScale: 1
+  BicubicRescaling: 0
+  FXAA:
+    Enabled: 0
+    FixedThreshold: 0.0833
+    RelativeThreshold: 0.166
+    SubpixelBlending: 0.75
+    Quality: 1
+  UseSRPBatcher: 1
+  UseGPUInstancing: 1
+  UseLightsPerObject: 1
+  CopyColor: 1
+  CopyDepth: 1
+  CopyColorReflection: 0
+  CopyDepthReflection: 0
+  PostFX: {fileID: 11400000, guid: b9b7541f74de49a999e9fafd461b5208, type: 2}

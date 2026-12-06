@@ -28,6 +28,8 @@ using S = CSharpLearn.CustomSRP.Hdr;
 using T = CSharpLearn.CustomSRP.ColorGrading;
 using U = CSharpLearn.CustomSRP.MultipleCameras;
 using V = CSharpLearn.CustomSRP.Particles;
+using W = CSharpLearn.CustomSRP.RenderScale;
+using X = CSharpLearn.CustomSRP.Fxaa;
 
 namespace UnityVerify
 {
@@ -46,6 +48,7 @@ namespace UnityVerify
         private static bool localLightsSceneBuilt;
         private static bool localShadowsSceneBuilt;
         private static bool postProcessingSceneBuilt;
+        private static readonly Dictionary<string, byte[]> samplingCaptures = new();
 
         internal static IEnumerable<Screenshot> Plan()
         {
@@ -95,6 +98,12 @@ namespace UnityVerify
                     (scene, asset) => { scene.SourcePipeline = asset; scene.Presentation = mode; }))) yield return shot;
             foreach (var shot in Lesson("15-particles", new[] { "gameplay", "flipbook", "soft-particles", "distortion" },
                 mode => StartRuntimeScene<V.CustomSRPScene, V.CustomRenderPipelineAsset>("15-particles",
+                    (scene, asset) => { scene.SourcePipeline = asset; scene.Presentation = mode; }))) yield return shot;
+            foreach (var shot in Lesson("16-render-scale", new[] { "gameplay", "half-scale", "bicubic", "double-scale" },
+                mode => StartRuntimeScene<W.CustomSRPScene, W.CustomRenderPipelineAsset>("16-render-scale",
+                    (scene, asset) => { scene.SourcePipeline = asset; scene.Presentation = mode; }))) yield return shot;
+            foreach (var shot in Lesson("17-fxaa", new[] { "gameplay", "without-fxaa", "subpixel", "high-quality" },
+                mode => StartRuntimeScene<X.CustomSRPScene, X.CustomRenderPipelineAsset>("17-fxaa",
                     (scene, asset) => { scene.SourcePipeline = asset; scene.Presentation = mode; }))) yield return shot;
         }
 
@@ -157,7 +166,65 @@ namespace UnityVerify
                             captureWindow.rootVisualElement.Q<Foldout>("DrawsFoldout")?.SetValueWithoutNotify(true);
                     },
                     restoreWindow: RestoreActive,
-                    afterCapture: slug == "12-hdr" && names[i] == "fireflies" ? SaveFireflyComparison : null);
+                    afterCapture: slug is "16-render-scale" or "17-fxaa"
+                        ? file => SaveSamplingComparison(file, slug, names[mode])
+                        : slug == "12-hdr" && names[i] == "fireflies" ? SaveFireflyComparison : null);
+            }
+        }
+
+        private static void SaveSamplingComparison(string file, string slug, string name)
+        {
+            samplingCaptures[slug + "/" + name] = File.ReadAllBytes(file);
+            if (name == "gameplay") return;
+            string reference = slug == "16-render-scale" && name == "bicubic" ? "half-scale" : "gameplay";
+            var original = new Texture2D(2, 2);
+            var changed = new Texture2D(2, 2);
+            Texture2D comparison = null;
+            try
+            {
+                original.LoadImage(samplingCaptures[slug + "/" + reference]);
+                changed.LoadImage(samplingCaptures[slug + "/" + name]);
+                if (original.width != changed.width || original.height != changed.height)
+                    throw new InvalidOperationException("Sampling comparisons require matching Game View captures.");
+                // Enlarge the same left-hand diagonal edges so sampling differences remain visible on phones.
+                var crop = name == "subpixel"
+                    ? new Rect(0.09f, 0.14f, 0.26f, 0.07f)
+                    : new Rect(0.24f, 0.40f, 0.26f, 0.15f);
+                int width = original.width;
+                int panelHeight = Mathf.RoundToInt(width * crop.height / crop.width);
+                int divider = Mathf.Max(1, width / 48);
+                comparison = new Texture2D(width, panelHeight * 2 + divider, TextureFormat.RGB24, false);
+                // Top is the reference, bottom is the named setting. Preserve individual source pixels.
+                CopyPanel(original, panelHeight + divider);
+                CopyPanel(changed, 0);
+                var separator = new Color[width * divider];
+                Array.Fill(separator, new Color32(36, 41, 53, 255));
+                comparison.SetPixels(0, panelHeight, width, divider, separator);
+                File.WriteAllBytes(file, comparison.EncodeToPNG());
+
+                void CopyPanel(Texture2D source, int bottom)
+                {
+                    var pixels = new Color[width * panelHeight];
+                    for (int y = 0; y < panelHeight; y++)
+                    for (int x = 0; x < width; x++)
+                    {
+                        int sampleX = Mathf.Clamp(Mathf.FloorToInt((crop.x + (x + 0.5f) / width * crop.width) * source.width), 0, source.width - 1);
+                        int sampleY = Mathf.Clamp(Mathf.FloorToInt((crop.y + (y + 0.5f) / panelHeight * crop.height) * source.height), 0, source.height - 1);
+                        pixels[y * width + x] = source.GetPixel(sampleX, sampleY);
+                    }
+                    comparison.SetPixels(0, bottom, width, panelHeight, pixels);
+                }
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(comparison);
+                UnityEngine.Object.DestroyImmediate(changed);
+                UnityEngine.Object.DestroyImmediate(original);
+            }
+            if (name is "double-scale" or "high-quality")
+            {
+                foreach (string key in new List<string>(samplingCaptures.Keys))
+                    if (key.StartsWith(slug + "/", StringComparison.Ordinal)) samplingCaptures.Remove(key);
             }
         }
 
