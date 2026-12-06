@@ -13,6 +13,8 @@
     "CSharpLearn.Flow",
     "CSharpLearn.HexMap.CreatingAHexagonalGrid",
     "CSharpLearn.HexMap.BlendingCellColors",
+    "CSharpLearn.HexMap.ElevationAndTerraces",
+    "CSharpLearn.HexMap.Irregularity",
     "CSharpLearn.CustomSRP", "CSharpLearn.CustomSRP.BakedLight",
     "CSharpLearn.CustomSRP.ShadowMasks", "CSharpLearn.CustomSRP.LodAndReflections",
     "CSharpLearn.CustomSRP.ComplexMaps", "CSharpLearn.CustomSRP.PointAndSpotLights",

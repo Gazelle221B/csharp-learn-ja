@@ -1,0 +1,201 @@
+---
+title: 規則的な形をゆがめる
+description: ノイズ画像の値で六角形の頂点を少しずらします。セルの面を平らに保ち、辺を三分割し、崖と段々が会う場所にも隙間を作らずつなぎます。
+tldr:
+  - '🎯 編集しても形が変わらないゆがみを作れる!'
+  - '💡 同じ位置から同じノイズの値を読む'
+  - '⚠️ 崖の境目はずらした端から求める'
+sidebar:
+  order: 14
+module:
+  minutes: 100
+  level: 中級
+  objectives:
+    - ノイズ画像から位置に応じた値を読める
+    - セルを平らに保って輪郭と高さをずらせる
+    - 辺の三分割に合わせて橋も細かくできる
+    - ずらした崖と段々を隙間なくつなげられる
+  prerequisites:
+    - 高さと段々の斜面
+references:
+  - title: 'Catlike Coding（原文） Irregularity'
+    url: https://catlikecoding.com/unity/tutorials/hex-map/part-4/
+  - title: 'Catlike Coding Hex Map 2.0 URP'
+    url: https://catlikecoding.com/unity/hex-map/2-0-0/
+  - title: 'Catlike Coding Hex Map 3.0 No More Cell Game Objects'
+    url: https://catlikecoding.com/unity/hex-map/3-0-0/
+  - title: 'Catlike Coding Hex Map 5.0 New Input System'
+    url: https://catlikecoding.com/unity/hex-map/5-0-0/
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import metricsSource from '../../../../../unity/Assets/HexMap/04-irregularity/Scripts/HexMetrics.cs?raw';
+import coordinatesSource from '../../../../../unity/Assets/HexMap/04-irregularity/Scripts/HexCoordinates.cs?raw';
+import cellSource from '../../../../../unity/Assets/HexMap/04-irregularity/Scripts/HexCell.cs?raw';
+import gridSource from '../../../../../unity/Assets/HexMap/04-irregularity/Scripts/HexGrid.cs?raw';
+import meshSource from '../../../../../unity/Assets/HexMap/04-irregularity/Scripts/HexMesh.cs?raw';
+import inputSource from '../../../../../unity/Assets/HexMap/04-irregularity/Scripts/HexMapEditor.cs?raw';
+import sceneSource from '../../../../../unity/Assets/HexMap/04-irregularity/Scripts/HexMapScene.cs?raw';
+import drawerSource from '../../../../../unity/Assets/HexMap/04-irregularity/Editor/HexCoordinatesDrawer.cs?raw';
+import shaderSource from '../../../../../unity/Assets/HexMap/04-irregularity/Shaders/VertexColors.shader?raw';
+import materialSource from '../../../../../unity/Assets/HexMap/04-irregularity/HexCells.mat?raw';
+import prefabSource from '../../../../../unity/Assets/HexMap/04-irregularity/HexMap.prefab?raw';
+import directionSource from '../../../../../unity/Assets/HexMap/04-irregularity/Scripts/HexDirection.cs?raw';
+import edgeTypeSource from '../../../../../unity/Assets/HexMap/04-irregularity/Scripts/HexEdgeType.cs?raw';
+import edgeVerticesSource from '../../../../../unity/Assets/HexMap/04-irregularity/Scripts/EdgeVertices.cs?raw';
+
+[前回](/unity/hex-map/03-elevation-and-terraces/)は、標高に合わせて段々と崖を作りました。今回は定規で引いたような輪郭を少しゆがめます。同じ場所を編集するたびに山が動くと困るので、決まった場所から決まった値を読む、[ノイズ](/unity/pseudorandom-noise/)を使います。
+
+![六角形の輪郭が少し曲がり、セルごとの高さにも小さな違いがある盤。中心は平らで、段々の斜面と崖がつながっている。](../../../../assets/unity/hex-map/04-irregularity/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Irregularity」（公式一覧の第4回）をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。ノイズ画像の出典もこの原文です。[原文](https://catlikecoding.com/unity/tutorials/hex-map/part-4/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 画像の値を移動量へ変える
+
+ノイズの値を、その都度計算する代わりに画像へ保存しておきます。画像の赤・緑・青には、それぞれ別の模様が入っています。赤をX方向、青をZ方向へずらす量として読みます。緑は後で、セル全体の高さに使います。
+
+ここでの画像は色の絵というより、数字を取り出すための表です。例えば赤の値が0なら左へ、1なら右へ、0.5なら動かさない、と決められます。`sample * 2f - 1f` で0〜1を−1〜1へ変え、さらに `CellPerturbStrength` の4を掛けます。これで各方向へ最大4ずらせます。このように元の点を小さくずらす操作を **頂点のゆらぎ** と呼びます。
+
+<Viz id="hex-irregular-space" props={{ kind: 'noise' }} caption="計算用の赤0.75・青0.25を読み、Xを+2、Zを−2へずらすまでを盤の上で追います。" />
+
+図で使う0.75と0.25は、式の働きを確かめるために選んだ入力値です。赤0.75なら `(0.75 × 2 − 1) × 4` は+2、青0.25なら同じ計算で−2です。画像の全ての場所がこの値になるわけではありません。元の位置によって別の値を読み、その場所の移動量を決めます。
+
+ノイズ画像を読む `SampleNoise` は、盤の X と Z に `NoiseScale` の0.003を掛けます。例えば X=100・Z=50なら、画像の座標は0.3・0.15です。位置が1進むと読む座標は0.003だけ進みます。すぐ近くの点が画像の離れた所を読みに行かないため、段々の隣り合う点も近い方向へ動きます。
+
+画像を読む `GetPixelBilinear` は、周りの四画素の値を少しずつ混ぜます。[双線形補間](/unity/pseudorandom-noise/03-value-noise/)で、横に混ぜてから縦に混ぜた計算と同じ考え方です。画素の境目を越えるときにも、移動量が急に切り替わりにくくなります。画像は繰り返して読むので、一周は `1 / 0.003`、約333.33の長さです。
+
+まず、下の二枚の同じ場所を比べます。色と標高の指定はそろえ、ゆらぎを加えた輪郭と加える前の輪郭を見せています。全体の並びを保ちながら、直線だった辺の近くに小さな違いが現れます。
+
+![ゆらぎを加える前の盤の拡大。セルの辺が直線でそろい、決まった標高の段々が規則的に並んでいる。](../../../../assets/unity/hex-map/04-irregularity/before.png)
+
+![同じ色と標高を指定した盤にゆらぎを加えた拡大。セルの辺が少し曲がり、段々の幅や各セルの高さにも小さな違いがある。](../../../../assets/unity/hex-map/04-irregularity/after.png)
+
+セルの座標は、ゆがめる前の六角形を使います。クリックした位置も、前回と同じ座標の計算でセルへ戻します。見える輪郭だけを動かしているので、境目のすぐ近くでは、目で見たセルと選ばれるセルがずれる場合があります。まず中心付近を押すと、元のセルの位置と輪郭のゆらぎを分けて確かめられます。
+
+## セルの高さをまとめてずらす
+
+全頂点の Y まで個別に動かすと、セルの面が凸凹になり、座標の文字が面へ埋まります。テラスの平らな部分にも凹凸が付きます。そこで頂点ごとに変えるのは X と Z にし、高さのゆらぎはセル単位で一度だけ計算します。
+
+この回の一段分の高さは `ElevationStep` の3です。`HexCell.Elevation` で標高に3を掛け、セルの中心で読んだ緑の値によるゆらぎを足します。高さの強さ `ElevationPerturbStrength` は1.5です。緑0なら−1.5、0.5なら0、1なら+1.5を足します。
+
+<ConceptDiagram diagram={flow('標高1と計算用の緑0.75からセルの高さ3.75を決め、中心と辺と文字へ同じ高さを渡します。', [
+  [['標高から基本の高さを決める', '1 × ElevationStep 3 = 3']],
+  [['緑の値から高さのゆらぎを求める', '(0.75 × 2 − 1) × 1.5 = 0.75']],
+  [['セル全体へ同じ高さを渡す', 'Position.y = 3 + 0.75 = 3.75']],
+])} />
+
+一つのセルの面は、中心と辺の全てで Y=3.75になります。座標の文字はそのセルの子なので、一緒に動きます。高さが同じ面を横へずらしても、面自体の高さは変わりません。セル全体は平らなまま、輪郭をゆがめられます。
+
+隣へ渡る橋にも、ゆらぎを含めた相手の `Position.y` を渡します。ここで標高に3を掛け直すと、先ほどの0.75を落としてしまい、面の高さが合いません。中心、橋、角が同じセルの高さを読むようにそろえます。
+
+辺の種類は、前回と同じ整数の標高で決めます。標高0と0なら、高さのゆらぎが違っても `Flat` です。標高0と1なら `Slope` です。見た目の小さな起伏と、段々を付けるための標高の段数を分けて使います。
+
+## 辺に二つの頂点を増やす
+
+前回は、一色の六角形の辺ごとに三角形を一枚作りました。辺の両端だけを動かしても、二点の間は一本の直線です。途中へ点を増やすと、同じ辺の中でも少しずつ違う方向へ曲げられます。
+
+各辺を **三分割** します。端から1/3と2/3の場所へ点を一つずつ足し、両端と合わせた四点を `EdgeVertices` にまとめます。[構造体](/types/01-value-and-reference/)は、この四点を一組として渡すための入れ物です。新しい種類のセルを作る必要はありません。
+
+<Viz id="hex-irregular-space" props={{ kind: 'subdivision' }} caption="東の辺をZ=4・1.333・−1.333・−4へ三分割し、中心からの三角形三枚と、向こう岸までの四角三枚を順に見ます。" />
+
+図は中心を原点にした、東側の一色の辺です。外半径10に中心の割合0.8を掛け、辺の両端の Z は4と−4になります。X はどの点も約6.928です。端から1/3と2/3へ進むと、Z は約1.333と−1.333です。斜めの辺も X と Z をそれぞれ同じ割合で混ぜれば、辺の上の二点を求められます。
+
+中心と、辺上の隣り合う二点を結ぶと、三角形が一枚できます。一辺に三枚、六辺で十八枚の三角形です。元の一セル六枚から三倍になります。四点を作ってから各点へノイズのゆらぎを付けると、追加した二点も自分の位置に応じて動き、辺の途中に折れ曲がりができます。
+
+橋も同じ数に分けます。こちらの四点と相手の四点を対応させると、四角い帯が三枚できます。一枚が三角形二枚なので、平地や崖の辺は六枚です。段々の斜面では、五区間それぞれにこの帯を置くため、三角形は `5 × 3 × 2` の三十枚です。
+
+この対応を崩すと、セルの辺に増やした点へ橋が届きません。`TriangulateEdgeFan` は中心側の三角形三枚、`TriangulateEdgeStrip` は両岸を結ぶ四角三枚を担当します。`EdgeVertices.TerraceLerp` は四組の点へ同じ段の計算を渡します。場所ごとの面の役割は前回のままです。
+
+## 崖との境目をずれた後の位置で求める
+
+最後に、前回の境界点を確かめます。標高0から2の崖なら、半分へ置いた点に段々の面を集めました。頂点をノイズで動かすと、崖の両端も動きます。このとき、元の崖の半分にある点を個別にずらしても、新しい崖の半分へ届くとは限りません。
+
+例えば紙に線を描き、その上の三点を別々に動かすと、中点が両端を結ぶ線から外れます。ノイズも位置ごとに違う値を返すので、同じことが起きます。段々の面と崖の面が同じ線を使わず、小さな穴が現れます。
+
+<Viz id="hex-irregular-space" props={{ kind: 'junction' }} caption="崖の両端をずらしてから途中の点を求める順と、途中の点を別にずらす順を比べ、面が同じ線へ届く条件を追います。" />
+
+図では Z=0の断面を使います。元の両端の X・Y は `(0, 0)` と `(6, 6)`、中点は `(3, 3)` です。計算用のノイズで右端だけ Xへ2動かすと、両端は `(0, 0)` と `(8, 6)` です。新しい線の中点は `(4, 3)` なので、元の中点を動かさず残した `(3, 3)` とは一致しません。
+
+先に崖の両端へ `Perturb` を適用します。その二点の間を、前回と同じ `1 / 標高差` の割合で進め、境界点を決めます。こうしてできた点は、すでにずらした後の崖の上です。さらにもう一度 `Perturb` を掛けると、せっかく合わせた線から外れるので、そのまま面へ渡します。
+
+このための入口が `AddTriangleUnperturbed` です。渡された点をその位置で頂点一覧へ足します。境界点へ集まる三角形では、段々側の点だけ先にずらし、境界点は求めた位置を使います。通常の `AddTriangle` と、点をずらす責任を分けた入口です。
+
+![崖と段々が集まる角の拡大。輪郭がゆがんでいても、段々からの三角形が崖の途中につながり、背景の見える穴ができていない。](../../../../assets/unity/hex-map/04-irregularity/junction.png)
+
+崖が左右どちらにある場合も、同じ順にします。二つの崖と一つの斜面が集まる所では、残りの一枚の三角形も、ずらした端と求め済みの境界点で作ります。一か所だけ二度動かした点があると、その場所に隙間が戻ります。編集して標高の組み合わせを変え、角を回り込むように確認します。
+
+## Unity で動かす
+
+1. [第1回の準備](/unity/hex-map/01-creating-a-hexagonal-grid/#unity-で動かす)に従い、Unity 6000.6 の新しい URP プロジェクトを用意します。完成版の `unity/Assets/HexMap/04-irregularity/` を、`Resources` と `.meta` も含めて `Assets` に入れます。
+2. `Resources/HexMapIrregularityNoise.png` を選びます。Texture Type は **Default**、**sRGB (Color Texture)** はオフ、**Read/Write** はオン、**Wrap Mode** は **Repeat**、**Filter Mode** は **Bilinear**、**Compression** は **None** を確認します。Mip Maps はオフです。画像を数字として C# から読むための設定です。
+3. カメラと光を片付けた新しいシーンに、この回の **HexMap.prefab** を置き、Transform を初期値にして再生します。色と高さの操作は第3回と同じです。まず同じ標高のセルを並べ、平らな面と曲がった輪郭を見ます。
+4. 三セルが会う角を標高0・1・2、その次に0・1・3へ変えます。斜面と崖の間に背景の見える穴がないか拡大して確かめます。一度塗った所を別の色で塗り直し、色だけを変えたときに地形の形が変わらないことも確認します。
+
+画像はプレハブから `HexGrid` へ渡します。再生中のコードの読み直しで static の値が失われる場合に備え、`OnEnable` でもノイズ画像を渡し直します。別の画像を試すときも、先に読める画像を用意してから割り当てます。
+
+:::note[Unity 6 での変更]
+学ぶ順番と形の計算は元の連載の第4回です。画像の読み取り、X・Z のゆらぎ、セル単位の高さのゆらぎ、辺の三分割、ずらした崖の両端から境界点を求める順を引き継ぎます。原文の完成値に合わせ、`SolidFactor` は0.8、一段の高さは3、横のゆらぎの強さは4、高さのゆらぎの強さは1.5です。第3回から中心の割合と段の高さが変わり、広い平面と小さな起伏を組み合わせます。
+
+描画は更新版 2.0 の URP 移行方針を踏まえた、第2回と同じ URP 17.6 用 HLSL です。更新版 3.0 の Unity 2022.3・URP 14 と、Unity 6000.3.1f1 で Input System へ移る更新版 5.0 を確認しました。入力は Input System 1.20、操作パネルは uGUI・TextMeshPro です。元の連載のセルをたどって面を作る説明に合わせ、セルごとの GameObject を使います。
+
+古い画像の Advanced 設定は、Unity 6000.6 の Default・Read/Write・sRGB オフ・Compression None などの項目で再現します。完成版は専用のノイズ画像をこの回のフォルダーに同梱し、プレハブから割り当てます。座標の文字はセルの子なので、高さのゆらぎにも付いて動きます。[2.0 URP](https://catlikecoding.com/unity/hex-map/2-0-0/)・[3.0](https://catlikecoding.com/unity/hex-map/3-0-0/)・[5.0 New Input System](https://catlikecoding.com/unity/hex-map/5-0-0/)
+:::
+
+## 完成版コード
+
+`HexMetrics.SampleNoise` から読む位置を確かめ、`HexCell` でセル全体の高さ、`HexMetrics.Perturb` で頂点の横移動を見ます。続いて `EdgeVertices` の四点と、角の `AddTriangleUnperturbed` へ進みます。第3回の完成版は、その回のフォルダーに残っています。
+
+<details><summary>Scripts/HexMetrics.cs</summary><Code code={metricsSource} lang="csharp" title="Scripts/HexMetrics.cs" /></details>
+<details><summary>Scripts/HexCoordinates.cs</summary><Code code={coordinatesSource} lang="csharp" title="Scripts/HexCoordinates.cs" /></details>
+<details><summary>Scripts/HexCell.cs</summary><Code code={cellSource} lang="csharp" title="Scripts/HexCell.cs" /></details>
+<details><summary>Scripts/HexGrid.cs</summary><Code code={gridSource} lang="csharp" title="Scripts/HexGrid.cs" /></details>
+<details><summary>Scripts/HexMesh.cs</summary><Code code={meshSource} lang="csharp" title="Scripts/HexMesh.cs" /></details>
+<details><summary>Scripts/HexMapEditor.cs</summary><Code code={inputSource} lang="csharp" title="Scripts/HexMapEditor.cs" /></details>
+<details><summary>Scripts/HexMapScene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/HexMapScene.cs" /></details>
+<details><summary>Editor/HexCoordinatesDrawer.cs</summary><Code code={drawerSource} lang="csharp" title="Editor/HexCoordinatesDrawer.cs" /></details>
+<details><summary>Shaders/VertexColors.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/VertexColors.shader" /></details>
+<details><summary>HexCells.mat</summary><Code code={materialSource} lang="yaml" title="HexCells.mat" /></details>
+<details><summary>HexMap.prefab</summary><Code code={prefabSource} lang="yaml" title="HexMap.prefab" /></details>
+<details><summary>Scripts/HexDirection.cs</summary><Code code={directionSource} lang="csharp" title="Scripts/HexDirection.cs" /></details>
+<details><summary>Scripts/HexEdgeType.cs</summary><Code code={edgeTypeSource} lang="csharp" title="Scripts/HexEdgeType.cs" /></details>
+<details><summary>Scripts/EdgeVertices.cs</summary><Code code={edgeVerticesSource} lang="csharp" title="Scripts/EdgeVertices.cs" /></details>
+
+## 課題
+
+1. 計算用のノイズの値が赤0.25・緑0.5・青1のとき、X・高さ・Zへ足す量を求めます。横の強さは4、高さの強さは1.5です。
+2. 一つの辺を三分割した完成版について、孤立した一セルの中心側の三角形の数と、一段差の橋の三角形の数を数えます。
+3. 標高0と2の崖で、ずらした後の両端が `(2, 0, -1)` と `(10, 6, 3)` だったとします。境界点の座標を求め、そこをもう一度ずらすと何が起きるか説明します。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. Xは−2、高さは0、Zは+4です。0.5は式の `×2−1` で0になります。緑はセル全体の高さへ使います。
+2. 中心側は `6 × 3` の十八枚、橋は `5 × 3 × 2` の三十枚です。橋を三分割してから、各区間を三角形二枚へ分けます。
+3. 標高差2なので割合は1/2です。二点の平均の `(6, 3, 1)` へ置きます。もう一度ずらすと、この二点を結ぶ崖の線から外れて穴の原因になります。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-hex-map-04-quiz" questions={[
+  { q: '同じセルを塗り直しても輪郭が飛び変わらない理由は？', choices: ['毎回新しい乱数を作るから', '同じ位置から同じノイズを読むから', '全頂点に同じ値を足すから'], answer: 1, explain: '画像を読む位置が同じなら値も同じです。毎回別の乱数を使うと形が変わり、全点を同じだけ動かすと輪郭全体が移動します。' },
+  { q: '赤0.75、横の強さ4なら X へ足す量は？', choices: ['+2', '+3', '−2'], answer: 0, explain: '0.75を2倍して1を引くと0.5、さらに4を掛けて+2です。+3は中心を0へ移す計算が抜けています。' },
+  { q: 'セルの面を平らに保つため、高さのゆらぎはどこで決めますか？', choices: ['各三角形の各頂点', '各辺の中点', 'セルごとに一度'], answer: 2, explain: 'セル全体へ同じ高さを渡します。頂点や辺ごとに高さを変えると、セルの面にも凹凸が付きます。' },
+  { q: '崖の境界点を求める順は？', choices: ['元の中点を求めてから個別にずらす', '両端をずらしてから、その間の点を求める', '色から位置を決める'], answer: 1, explain: 'ずらした両端の間に置けば、最終的な崖の線に乗ります。中点だけを個別にずらすと、その線から外れる場合があります。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 位置を0.003倍してノイズ画像を読み、値を左右への移動量に変えました。
+- 高さのゆらぎはセル全体へ渡し、一色の面を平らに保ちました。
+- 辺を三分割し、中心側と橋を同じ点の数でつなぎました。
+- 崖の両端をずらしてから境界点を求め、段々との隙間を防ぎました。
+</Summary>
+
+[シリーズの概要](/unity/hex-map/)で、第1回から第4回までの完成画面と読む順番を確認できます。

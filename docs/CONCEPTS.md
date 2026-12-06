@@ -234,3 +234,5 @@
 | [Hex Map シリーズ（概要）](../src/content/docs/unity/hex-map/index.mdx) | — |
 | [六角形の盤を作る](../src/content/docs/unity/hex-map/01-creating-a-hexagonal-grid.mdx) | 正六角形の外半径と内半径、半マスずれる行に行と列の番号を付ける、六角形を合計0の三つの数で表す、丸めた三つの数の合計を0へ戻す |
 | [セルの色をつなぐ](../src/content/docs/unity/hex-map/02-blending-cell-colors.mdx) | 六方向の隣を両側からたどれるようにする、色を混ぜる範囲をセルの周りに絞る、二つのセルを二色の橋でつなぐ、三セルの間に三色の三角形を置く、方角で分担して境目の面を一度だけ作る |
+| [高さと段々の斜面](../src/content/docs/unity/hex-map/03-elevation-and-terraces.mdx) | セルの標高、辺の高さの分類、横と縦を別々に進む段の補間、段と崖が同じ点で出会う角 |
+| [規則的な形をゆがめる](../src/content/docs/unity/hex-map/04-irregularity.mdx) | ノイズ画像で頂点をずらす、色の模様でセル全体の高さをずらす、辺の三分割、ずらした端から角の境目を決める |

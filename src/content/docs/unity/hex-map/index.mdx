@@ -1,9 +1,9 @@
 ---
 title: Hex Map シリーズ（概要）
-description: 六角形を並べて塗れる地図を作り、隣り合うセルの色を辺と角でつなぎます。Unity 6 と URP で元の連載の最初の二回を学びます。
+description: 六角形を並べて色を塗り、高さの差で段や崖を作ります。地形の輪郭に変化を付けるところまで、元の連載の第1〜4回を Unity 6 と URP で学びます。
 tldr:
-  - '🎯 六角形を並べて塗れる地図を作れる!'
-  - '💡 辺では二色、角では三色をつなぐ'
+  - '🎯 六角形を並べ、段や崖のある地形を作れる!'
+  - '💡 色をつないだ辺に高さと曲がりを付ける'
   - '⚠️ 新しい URP プロジェクトで試す'
 sidebar:
   order: 10
@@ -13,6 +13,8 @@ references:
     url: https://catlikecoding.com/unity/tutorials/hex-map/
   - title: 'Catlike Coding Hex Map 2.0 URP'
     url: https://catlikecoding.com/unity/hex-map/2-0-0/
+  - title: 'Catlike Coding Hex Map 3.0 No More Cell Game Objects'
+    url: https://catlikecoding.com/unity/hex-map/3-0-0/
   - title: 'Catlike Coding Hex Map 5.0 New Input System'
     url: https://catlikecoding.com/unity/hex-map/5-0-0/
   - title: 'Catlike Coding Hex Map 5.8 Create Rivers Burst Job'
@@ -22,7 +24,7 @@ references:
 import { PathLessonMap, Viz } from '../../../../components';
 
 :::note[出典とライセンス]
-Jasper Flick の「Hex Map」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。公式一覧にある元の連載のうち、第1回と第2回を掲載順に学びます。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。[Catlike Coding の公式一覧](https://catlikecoding.com/unity/tutorials/hex-map/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+Jasper Flick の「Hex Map」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。公式一覧にある元の連載の第1〜4回を掲載順に学びます。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。[Catlike Coding の公式一覧](https://catlikecoding.com/unity/tutorials/hex-map/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
 :::
 
 盤を正方形で作ると、辺を渡る一歩と、角を斜めに渡る一歩の長さが違います。六角形なら、辺でつながる六つのマスへ同じ距離で移れます。このシリーズでは、六角形のマスを **セル** と呼びます。
@@ -39,10 +41,26 @@ Jasper Flick の「Hex Map」をもとに、日本語の説明と図解を作り
 
 ![第2回の完成画面。六角形の中心には塗った色が残り、隣同士の間で色が混ざる。](../../../../assets/unity/hex-map/02-blending-cell-colors/gameplay.png)
 
+## 高さを付けて地形の輪郭を変える
+
+続いて、セルごとに高さを選びます。高さが一つ違う辺には平らな段を二つ作り、二つ以上違う辺には崖を作ります。三つのセルが集まる角で、段と崖を一つの点へつなぎます。
+
+<Viz id="hex-terrace-space" props={{ kind: 'profile' }} caption="一段ずつ進め、斜面の途中に高さの変わらない区間が二つできることを確かめます。" />
+
+![第3回の完成画面。高さの違う六角形の間に、段のついた斜面と急な崖が見えます。](../../../../assets/unity/hex-map/03-elevation-and-terraces/gameplay.png)
+
+最後に、頂点の位置を少しずつ動かします。位置を模様の画像に当てはめてずれを決めるので、隣の面と同じ点を使ってもつなぎ目が開きません。セルの中心は平らなままです。
+
+![第4回の完成画面。平らなセルを囲む辺や段が少し曲がり、輪郭がマスごとに異なります。](../../../../assets/unity/hex-map/04-irregularity/gameplay.png)
+
+## 学ぶ順番
+
 | 回 | 原文 | 作るもの |
 | --- | --- | --- |
 | [01 六角形の盤を作る](/unity/hex-map/01-creating-a-hexagonal-grid/) | Creating a Hexagonal Grid | 六角形を並べ、パレットから選んだ色を塗れる盤。 |
 | [02 セルの色をつなぐ](/unity/hex-map/02-blending-cell-colors/) | Blending Cell Colors | 辺と角に沿って隣の色へ移る盤。 |
+| [03 高さと段々の斜面](/unity/hex-map/03-elevation-and-terraces/) | Elevation and Terraces | セルの高さを選び、隣との間に段や崖を作る盤。 |
+| [04 規則的な形をゆがめる](/unity/hex-map/04-irregularity/) | Irregularity | 平らなセルと段を保ちながら、輪郭を曲げた地形。 |
 
 <details>
 <summary>完成画面から回を探す</summary>
@@ -55,12 +73,12 @@ Jasper Flick の「Hex Map」をもとに、日本語の説明と図解を作り
 
 [C# の学習パス](/get-started/)と、[Unity の先行10シリーズ](/unity/)を読んだ人向けです。[Procedural Meshes](/unity/procedural-meshes/)で作った三角形のメッシュと、[Movement](/unity/movement/)で使った入力や当たり判定を再利用します。
 
-Unity 6000.6.10f1 で新しい **Universal 3D** プロジェクトを作ります。URP 17.6 と Input System 1.20 を使います。各回の完成フォルダーは独立しているので、第2回だけ動かす場合はその回のフォルダーを選べます。設定と操作は第1回で確認します。
+Unity 6000.6.10f1 で新しい **Universal 3D** プロジェクトを作ります。URP 17.6 と Input System 1.20 を使います。各回の完成フォルダーは独立しています。第4回だけ動かす場合は、その回のフォルダーを選べます。共通設定は第1回、高さの選び方は第3回で確認します。
 
 :::note[Unity 6 での変更]
-座標と面の組み立ては、元の連載の第1回・第2回を土台にしました。更新版 2.0（Unity 2021.3）の URP 移行と、更新版 5.0（Unity 6000.3.1f1）の Input System への移行を参照しました。URP の HLSL で頂点の色に平行光と周囲の光を掛けて描きます。色選びには uGUI、座標の札には TextMeshPro を使います。
+座標と面の組み立ては、元の連載の第1〜4回の順で学びます。動かし方は Unity 6 を使う更新版 5.0 の Input System を土台とし、更新版 2.0 の URP 移行を参照しました。URP の HLSL で頂点の色に平行光と周囲の光を掛けて描きます。色と高さを選ぶ欄には uGUI、座標の札には TextMeshPro を使います。
 
-更新版 5.8 では、川を自動で作る計算を Mathematics と Burst のジョブへ移しています。この二回では、盤を手で塗れるようにするところまで進みます。盤の配列と三角形は、元の連載と同じ順に組み立てます。[2.0 URP](https://catlikecoding.com/unity/hex-map/2-0-0/)・[5.0 New Input System](https://catlikecoding.com/unity/hex-map/5-0-0/)・[5.8 Create Rivers Burst Job](https://catlikecoding.com/unity/hex-map/5-8/)
+更新版 3.0 は Unity 2022.3 と URP 14.0.9 を使い、セルをまとめて管理します。更新版 5.8 は川を作る計算を Mathematics と Burst のジョブへ移しています。ここでは、セル一つずつの高さと三角形を追えるように、第2回までと同じ部品を使います。[2.0 URP](https://catlikecoding.com/unity/hex-map/2-0-0/)・[3.0 No More Cell Game Objects](https://catlikecoding.com/unity/hex-map/3-0-0/)・[5.0 New Input System](https://catlikecoding.com/unity/hex-map/5-0-0/)・[5.8 Create Rivers Burst Job](https://catlikecoding.com/unity/hex-map/5-8/)
 :::
 
 [第1回](/unity/hex-map/01-creating-a-hexagonal-grid/)で、まず六角形を一枚作ります。

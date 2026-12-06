@@ -89,4 +89,6 @@ export const unityMapPreviews: Record<string, { image: string; outcome: string }
   'unity/custom-srp/17-fxaa': { image: 'gameplay', outcome: '輪郭を探して色を混ぜ、斜めの境目をなめらかにした画面' },
   'unity/hex-map/01-creating-a-hexagonal-grid': { image: 'gameplay', outcome: '六角形のマスを並べ、マスごとに色を塗った盤' },
   'unity/hex-map/02-blending-cell-colors': { image: 'gameplay', outcome: '隣り合うマスの色が辺と角でなめらかにつながる盤' },
+  'unity/hex-map/03-elevation-and-terraces': { image: 'gameplay', outcome: '高さが異なるマスの間に段や崖ができる盤' },
+  'unity/hex-map/04-irregularity': { image: 'gameplay', outcome: '曲がった辺に沿って段と崖がつながる盤' },
 };

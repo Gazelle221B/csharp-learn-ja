@@ -1,0 +1,9 @@
+{
+  "name": "CSharpLearn.HexMap.ElevationAndTerraces.Editor",
+  "references": [
+    "CSharpLearn.HexMap.ElevationAndTerraces"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}

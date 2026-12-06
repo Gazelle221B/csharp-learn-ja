@@ -63,9 +63,10 @@ const customSrpSeries = {
 const hexMapSeries = {
   directory: 'hex-map',
   label: 'Hex Map',
-  lessons: ['01-creating-a-hexagonal-grid', '02-blending-cell-colors'],
+  lessons: ['01-creating-a-hexagonal-grid', '02-blending-cell-colors', '03-elevation-and-terraces', '04-irregularity'],
   previous: 'custom-srp/17-fxaa/',
-  previewAlt: /色.*つながる盤/,
+  previewAlt: /段と崖.*つながる盤/,
+  checkSliders: true,
 };
 const finalMeshSlugs = proceduralMeshSlugs.slice(-2);
 let passed = 0;

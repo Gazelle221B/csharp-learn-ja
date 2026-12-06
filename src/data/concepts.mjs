@@ -138,6 +138,8 @@ const unity = {
   srpFxaa: 'unity/custom-srp/17-fxaa',
   hexGrid: 'unity/hex-map/01-creating-a-hexagonal-grid',
   hexBlend: 'unity/hex-map/02-blending-cell-colors',
+  hexTerraces: 'unity/hex-map/03-elevation-and-terraces',
+  hexIrregular: 'unity/hex-map/04-irregularity',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -662,4 +664,12 @@ export const concepts = [
   concept('unity-hex-edge-bridge', '二つのセルを二色の橋でつなぐ', { unity: unity.hexBlend }, ['GetBridge'], [], ['辺の橋']),
   concept('unity-hex-corner-blend', '三セルの間に三色の三角形を置く', { unity: unity.hexBlend }, [], [], ['角のつなぎ目']),
   concept('unity-hex-connection-ownership', '方角で分担して境目の面を一度だけ作る', { unity: unity.hexBlend }, []),
+  concept('unity-hex-elevation', 'セルの標高', { unity: unity.hexTerraces }, ['ElevationStep'], [], ['標高']),
+  concept('unity-hex-edge-type', '辺の高さの分類', { unity: unity.hexTerraces }, ['HexEdgeType', 'GetEdgeType']),
+  concept('unity-hex-terrace-lerp', '横と縦を別々に進む段の補間', { unity: unity.hexTerraces }, ['TerraceLerp'], [], ['テラス補間']),
+  concept('unity-hex-cliff-boundary', '段と崖が同じ点で出会う角', { unity: unity.hexTerraces }, []),
+  concept('unity-hex-noise-perturbation', 'ノイズ画像で頂点をずらす', { unity: unity.hexIrregular }, ['SampleNoise']),
+  concept('unity-hex-level-cell', '色の模様でセル全体の高さをずらす', { unity: unity.hexIrregular }, []),
+  concept('unity-hex-edge-subdivision', '辺の三分割', { unity: unity.hexIrregular }, ['EdgeVertices']),
+  concept('unity-hex-perturbed-boundary', 'ずらした端から角の境目を決める', { unity: unity.hexIrregular }, []),
 ];
