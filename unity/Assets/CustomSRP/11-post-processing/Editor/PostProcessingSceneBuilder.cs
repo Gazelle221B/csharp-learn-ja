@@ -125,6 +125,7 @@ namespace CSharpLearn.CustomSRP.PostProcessing.Editor
             light.range = range;
             light.lightmapBakeType = LightmapBakeType.Mixed;
             light.shadows = LightShadows.Soft;
+            light.shadowNormalBias = 1f;
             return light;
         }
 
