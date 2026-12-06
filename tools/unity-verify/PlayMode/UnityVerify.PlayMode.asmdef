@@ -16,6 +16,7 @@
     "CSharpLearn.CustomSRP.ComplexMaps", "CSharpLearn.CustomSRP.PointAndSpotLights",
     "CSharpLearn.CustomSRP.PointAndSpotShadows", "CSharpLearn.CustomSRP.PostProcessing",
     "CSharpLearn.CustomSRP.Hdr", "CSharpLearn.CustomSRP.ColorGrading",
+    "CSharpLearn.CustomSRP.MultipleCameras", "CSharpLearn.CustomSRP.Particles",
     "Unity.RenderPipelines.Core.Runtime",
     "Unity.Collections",
     "Unity.Mathematics",

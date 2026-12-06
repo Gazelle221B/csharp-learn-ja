@@ -1,0 +1,7 @@
+{
+  "name": "CSharpLearn.CustomSRP.MultipleCameras",
+  "references": [
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.Collections"
+  ]
+}

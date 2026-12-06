@@ -229,6 +229,8 @@ export const knowledgeMap = [
       { id: 'srp-post-processing', label: '描いた画像の明るい所をにじませる', term: 'ポストプロセス、ブルーム、画像の縮小と合成', pages: ['unity/custom-srp/11-post-processing'] },
       { id: 'srp-hdr', label: '強い光を残して画面へ収める', term: 'HDR、散乱ブルーム、トーンマッピング', pages: ['unity/custom-srp/12-hdr'] },
       { id: 'srp-color-grading', label: '画面の色を整えて雰囲気を選ぶ', term: 'カラーグレーディング、露出、色の変換表', pages: ['unity/custom-srp/13-color-grading'] },
+      { id: 'srp-multiple-cameras', label: 'カメラの画像を分けて重ねる', term: '最終ブレンド、描画レイヤー、カメラごとの仕上げ', pages: ['unity/custom-srp/14-multiple-cameras'] },
+      { id: 'srp-particles', label: '粒の絵と背景の境目をなじませる', term: 'フリップブック、ソフトパーティクル、背景のゆがみ', pages: ['unity/custom-srp/15-particles'] },
     ],
   },
   {

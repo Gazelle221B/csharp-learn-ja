@@ -114,6 +114,8 @@ import { Viz } from '../../../components';
 | `custom-srp-post-processing` | unity/custom-srp/概要・11 | 半透明まで描いた後の加工、256から128へ明るい所を取り出して64・32でぼかす段、32から64を経て元画像へ足す順、横9回・縦5回の読み取りを追う。`kind` は `frame`、`pyramid`、`blur` |
 | `custom-srp-hdr` | unity/custom-srp/12 | 0.5・1・4の保存、五点の重み付き平均10÷45、加算とScatter 0.7の配分、Reinhardの0.333・0.5・0.8を追う。`kind` は `range`、`fireflies`、`scatter`、`tone` |
 | `custom-srp-color-grading` | unity/custom-srp/13 | 露出の倍率、赤へ緑の半分を足す配合、暗部・中間・明部の割合、32³の3D LUTと4³の計算の組を追う。`kind` は `exposure`、`mixer`、`regions`、`lut` |
+| `custom-srp-multiple-cameras` | unity/custom-srp/概要・14 | 二台を左右へ配置する画素数、乗算済みの色の最終合成、共通の印で選ぶ物と光、Render Textureをモニターへ渡す順を追う。`kind` は `viewport`、`blend`、`layers`、`lights`、`texture` |
+| `custom-srp-particles` | unity/custom-srp/概要・15 | 一粒のRGBA、二つのコマの混色、カメラと壁までの距離、投影別の深度変換、背景を読むUVのずれを追う。`kind` は `color`、`flipbook`、`near`、`soft`、`depth`、`distortion` |
 
 ## 品質
 - 内容が正確であること(例: スタックとヒープの説明は「概念モデル」であることを図のキャプションか説明文で断る)。

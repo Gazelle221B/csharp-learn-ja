@@ -1,9 +1,9 @@
 ---
 title: Custom SRP シリーズ（概要）
-description: Unity 6 の Render Graph で描画の手順を組み立てる13回。映る物を選び、光と影、質感や映り込みを描き、画像のにじみ、明るさ、色合いを整えます。
+description: Unity 6 の Render Graph で描画の手順を組み立てる15回。光と影や色合いを整え、カメラの画像を重ね、背景となじむ粒を描きます。
 tldr:
   - '🎯 カメラの一枚を自分の手順で描ける!'
-  - '💡 光の向き、遮り方、跳ね返りを順に調べる'
+  - '💡 光と影からカメラと粒の合成へ進む'
   - '⚠️ 専用の新しいプロジェクトで試す'
 sidebar:
   order: 9
@@ -19,19 +19,21 @@ references:
     url: https://catlikecoding.com/unity/custom-srp/2-4-0/
   - title: 'Catlike Coding Custom SRP 6.2 3D Color LUT'
     url: https://catlikecoding.com/unity/custom-srp/6-2-0/
+  - title: 'Catlike Coding Custom SRP 2.2 Camera Textures'
+    url: https://catlikecoding.com/unity/custom-srp/2-2-0/
 ---
 
 import { PathLessonMap, Viz } from '../../../../components';
 
 :::note[出典とライセンス]
-Jasper Flick の「Custom SRP」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。公式一覧の最初の十三回を、掲載順に学びます。このページは原文と同じ CC BY-NC-SA 4.0、完成版コードは MIT-0 で提供します。[Catlike Coding の公式一覧](https://catlikecoding.com/unity/tutorials/custom-srp/)・[本文の CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードの MIT-0](https://catlikecoding.com/unity/tutorials/license/)
+Jasper Flick の「Custom SRP」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。公式一覧の最初の十五回を、掲載順に学びます。このページは原文と同じ CC BY-NC-SA 4.0、完成版コードは MIT-0 で提供します。[Catlike Coding の公式一覧](https://catlikecoding.com/unity/tutorials/custom-srp/)・[本文の CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードの MIT-0](https://catlikecoding.com/unity/tutorials/license/)
 :::
 
 これまでのシリーズでは、用意された描画の仕組みに材質や形を渡しました。今回は、カメラの一枚を描く手順を自分で決めます。舞台に物を並べた後、「何が映るか」「どの順に描くか」「面を何色にするか」を一つずつ受け持ちます。
 
 ## 一枚の画面に光と影を描き、表示する色を整えるまで
 
-最初は、光の影響を受けない色で物を描き、同じ形や材質が多いときの準備を減らします。次に光と面の向きから明るさを求め、球の丸みを見せます。そのあと、箱が床へ落とす影と、壁に当たって跳ね返る光を加えます。保存した影と動く物の影を合わせ、遠くの形を軽くし、周囲の景色を映します。第八回では画像から細かな質感を読み、第九回では電球や懐中電灯のような光を加えます。第十回はその光が物に遮られる場所を描き、第十一回は描き終えた画像の明るい所を周りへにじませます。第十二回は強い光の差を残して画面へ収め、第十三回は画像全体の明るさや色合いを整えます。
+最初は、光の影響を受けない色で物を描き、同じ形や材質が多いときの準備を減らします。次に光と面の向きから明るさを求め、球の丸みを見せます。そのあと、箱が床へ落とす影と、壁に当たって跳ね返る光を加えます。保存した影と動く物の影を合わせ、遠くの形を軽くし、周囲の景色を映します。第八回では画像から細かな質感を読み、第九回では電球や懐中電灯のような光を加えます。第十回はその光が物に遮られる場所を描き、第十一回は描き終えた画像の明るい所を周りへにじませます。第十二回は強い光の差を残して画面へ収め、第十三回は画像全体の明るさや色合いを整えます。第十四回はカメラ別の画像を仕上げて並べ、第十五回は背景の色と距離を使い、周囲となじむ粒を描きます。
 
 <Viz id="custom-srp-overview" caption="同じ舞台を、カメラに映る物の選択、描画のまとめ方、面に当たる光の三段階で見ます。" />
 
@@ -50,6 +52,8 @@ Jasper Flick の「Custom SRP」をもとに、日本語の説明と図解を作
 | [11 描いた画像に光のにじみを足す](/unity/custom-srp/11-post-processing/) | Post Processing | 描き終えた画像の明るい所を取り出し、周囲へぼかして重ねる仕組み。 |
 | [12 1を超える光を残して画面へ収める](/unity/custom-srp/12-hdr/) | HDR | 強い光を保存し、にじみのちらつきを弱め、表示できる明るさへ収める仕組み。 |
 | [13 画面の色を整えて雰囲気を作る](/unity/custom-srp/13-color-grading/) | Color Grading | 明るさや色合いを整え、その結果を色の変換表から読む仕組み。 |
+| [14 複数のカメラの画像を分けて重ねる](/unity/custom-srp/14-multiple-cameras/) | Multiple Cameras | カメラ別に画像を仕上げて合成し、描画用の印で物と光を選ぶ仕組み。 |
+| [15 粒の絵を動かして背景となじませる](/unity/custom-srp/15-particles/) | Particles | 粒のコマを混ぜ、壁のそばで薄くし、背景をゆがめる仕組み。 |
 
 ### 映る候補を選び、重ねる順を決める
 
@@ -145,6 +149,22 @@ Jasper Flick の「Custom SRP」をもとに、日本語の説明と図解を作
 
 ![明るさや色合いを整えた部屋。暗い所と明るい所の色の釣り合いから、同じ場面でも画面全体の雰囲気を変えられることが分かります。](../../../../assets/unity/custom-srp/13-color-grading/gameplay.png)
 
+### 複数の視点を仕上げて重ねる
+
+第十四回では、カメラごとに画像を加工してから画面へ置きます。左右の二つの画面や小窓を作り、透明さを保って重ねます。同じ場面でも、カメラが映す物や使う光を描画用の印で分けられます。
+
+![複数のカメラを使った完成画面。大きな画面の中のモニターへ、別のカメラで作った画像を映しています。](../../../../assets/unity/custom-srp/14-multiple-cameras/gameplay.png)
+
+<Viz id="custom-srp-multiple-cameras" props={{ kind: 'viewport' }} caption="二台の画像を左右へ置きます。右側を描く間も、先に完成した左側の色を残します。" />
+
+### 背景の色と距離から粒を描く
+
+第十五回では、粒の色や模様を動かします。カメラから近い所や壁とのすき間が狭い所では薄くして、板が刺さる境目をなだらかにします。背景の画像を少しずらして読むと、熱で揺れるようなゆがみも描けます。
+
+![色の付いた粒が壁や床のそばで薄くなる完成画面。粒と不透明な面の重なりから、背景までの距離を使う効果を比べられます。](../../../../assets/unity/custom-srp/15-particles/gameplay.png)
+
+<Viz id="custom-srp-particles" props={{ kind: 'soft' }} caption="壁までの距離と粒までの距離の差を使います。すき間が狭くなるほど、粒の透明さを増やします。" />
+
 <details open>
 <summary>各回の完成写真と進み具合を見る</summary>
 
@@ -159,11 +179,13 @@ Jasper Flick の「Custom SRP」をもとに、日本語の説明と図解を作
 Unity 6000.6.10f1 で、新しい **3D（Built-In Render Pipeline）** のプロジェクトを作ります。空のプロジェクトから始める場合も同じです。Package Manager の名前指定で `com.unity.render-pipelines.core` の17.6.0を追加し、Player Settings の Color Space を Linear にします。各回のフォルダーをコピーし、その回のパイプラインアセットを選ぶ詳しい手順は、各ページにあります。
 
 :::note[Unity 6 での変更]
-教える順と仕組みは、公式一覧の最初の十三回に従います。いずれも本文が Unity 2022.3.5f1 へ更新された版です。描画を登録する方法はプロジェクト更新版の 5.1「Raster Render Passes」、6.0「Unity 6.3」、7.0「Unity 6.5」を土台にし、影を描く方法は 7.3「Raster Shadow Passes」も参照しました。画像の加工では2.4「Post FX Passes」の仕事の分け方も引き継ぎます。色の変換表は6.2「3D Color LUT」も参照します。API は Unity 6000.6.10f1 と Core RP 17.6.0 に合わせました。
+教える順と仕組みは、公式一覧の最初の十五回に従います。いずれも本文が Unity 2022.3.5f1 へ更新された版です。描画を登録する方法はプロジェクト更新版の 5.1「Raster Render Passes」、6.0「Unity 6.3」、7.0「Unity 6.5」を土台にし、影を描く方法は 7.3「Raster Shadow Passes」も参照しました。画像の加工では2.4「Post FX Passes」の仕事の分け方も引き継ぎます。色の変換表は6.2「3D Color LUT」、カメラの画像の管理は2.2「Camera Textures」も参照します。API は Unity 6000.6.10f1 と Core RP 17.6.0 に合わせました。
 
 各仕事へ「読む画像」「書く画像」を知らせる Render Graph を使います。描画の順や平行光の計算を引き継ぎ、先に影の画像を作る仕事と、描画時に保存済みの光と影を読む処理を加えます。形の切り替えと周囲の映り込み、画像から読む質感、位置を持つ光と影も、同じ描画の流れへ組み込みます。描き終えた画像の加工も、読み元と書き先を別々に登録します。強い光を途中で切り詰めず、色を整えてから表示の範囲へ収めます。色の変換表は6.2に合わせ、三方向へ色を並べる画像をCompute Shaderで作ります。原文の平らな画像に並べた表から変更した理由は、色の間を埋める処理をGPUに任せるためです。各回は、その回までの機能を丸ごと持つ独立した完成版です。
 
-この教材を管理するリポジトリでは、テストと撮影の間だけパイプラインを切り替え、終了時に元の設定へ戻します。読者は専用の新しいプロジェクトで、その回のアセットを Graphics に割り当てて試します。[2.4](https://catlikecoding.com/unity/custom-srp/2-4-0/)・[5.1](https://catlikecoding.com/unity/custom-srp/5-1-0/)・[6.0](https://catlikecoding.com/unity/custom-srp/6-0-0/)・[6.2](https://catlikecoding.com/unity/custom-srp/6-2-0/)・[7.0](https://catlikecoding.com/unity/custom-srp/7-0-0/)・[7.3](https://catlikecoding.com/unity/custom-srp/7-3/)
+複数カメラでは、各カメラの画像を加工してから表示範囲へ合成します。粒が読む背景の色と深度は、不透明な物と空の後、半透明の前に複製します。書く画像と読む画像を分け、二つの仕事の関係をRender Graphへ知らせます。
+
+この教材を管理するリポジトリでは、テストと撮影の間だけパイプラインを切り替え、終了時に元の設定へ戻します。読者は専用の新しいプロジェクトで、その回のアセットを Graphics に割り当てて試します。[2.2](https://catlikecoding.com/unity/custom-srp/2-2-0/)・[2.4](https://catlikecoding.com/unity/custom-srp/2-4-0/)・[5.1](https://catlikecoding.com/unity/custom-srp/5-1-0/)・[6.0](https://catlikecoding.com/unity/custom-srp/6-0-0/)・[6.2](https://catlikecoding.com/unity/custom-srp/6-2-0/)・[7.0](https://catlikecoding.com/unity/custom-srp/7-0-0/)・[7.3](https://catlikecoding.com/unity/custom-srp/7-3/)
 :::
 
 [第一回](/unity/custom-srp/01-custom-render-pipeline/)で、最初の一枚を描きます。

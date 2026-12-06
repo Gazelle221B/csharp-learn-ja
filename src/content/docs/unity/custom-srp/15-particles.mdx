@@ -1,0 +1,271 @@
+---
+title: 粒の絵を動かして背景となじませる
+description: 粒ごとの色とコマ送りを描きます。カメラの色と深度をRender Graphで複製し、近くや壁のそばで粒を薄くし、背景をゆがめます。
+tldr:
+  - '🎯 粒の絵を動かし壁となじませられる!'
+  - '💡 背景を先に保存してから粒を描く'
+  - '⚠️ 距離を同じ単位へ直して比べる'
+sidebar:
+  order: 23
+module:
+  minutes: 180
+  level: 上級
+  objectives:
+    - 粒ごとの色とコマの間の混色を描ける
+    - カメラと壁までの距離で粒を薄くできる
+    - 色と深度を読む仕事をRender Graphへ登録できる
+    - 画像から読んだ向きで背景をゆがめられる
+  prerequisites:
+    - 複数のカメラの画像を分けて重ねる
+references:
+  - title: 'Catlike Coding（原文） Particles'
+    url: https://catlikecoding.com/unity/tutorials/custom-srp/particles/
+  - title: 'Catlike Coding Custom SRP 2.2 Camera Textures'
+    url: https://catlikecoding.com/unity/custom-srp/2-2-0/
+  - title: 'Catlike Coding Custom SRP 5.1 Raster Render Passes'
+    url: https://catlikecoding.com/unity/custom-srp/5-1-0/
+  - title: 'Catlike Coding Custom SRP 7.0 Unity 6.5'
+    url: https://catlikecoding.com/unity/custom-srp/7-0-0/
+---
+import { Code } from '@astrojs/starlight/components';
+import EditorCSharpLearnCustomSRPParticlesEditorasmdefSource from '../../../../../unity/Assets/CustomSRP/15-particles/Editor/CSharpLearn.CustomSRP.Particles.Editor.asmdef?raw';
+import EditorCustomLightEditorcsSource from '../../../../../unity/Assets/CustomSRP/15-particles/Editor/CustomLightEditor.cs?raw';
+import EditorCustomShaderGUIcsSource from '../../../../../unity/Assets/CustomSRP/15-particles/Editor/CustomShaderGUI.cs?raw';
+import RuntimeCSharpLearnCustomSRPParticlesasmdefSource from '../../../../../unity/Assets/CustomSRP/15-particles/Runtime/CSharpLearn.CustomSRP.Particles.asmdef?raw';
+import RuntimeCameraSettingscsSource from '../../../../../unity/Assets/CustomSRP/15-particles/Runtime/CameraSettings.cs?raw';
+import RuntimeCameraTexturescsSource from '../../../../../unity/Assets/CustomSRP/15-particles/Runtime/CameraTextures.cs?raw';
+import RuntimeCameraTexturesshaderSource from '../../../../../unity/Assets/CustomSRP/15-particles/Runtime/CameraTextures.shader?raw';
+import RuntimeColorLUTcomputeSource from '../../../../../unity/Assets/CustomSRP/15-particles/Runtime/ColorLUT.compute?raw';
+import RuntimeColorLUTPasscsSource from '../../../../../unity/Assets/CustomSRP/15-particles/Runtime/ColorLUTPass.cs?raw';
+import RuntimeCustomRenderPipelineEditorcsSource from '../../../../../unity/Assets/CustomSRP/15-particles/Runtime/CustomRenderPipeline.Editor.cs?raw';
+import RuntimeCustomRenderPipelineassetSource from '../../../../../unity/Assets/CustomSRP/15-particles/Runtime/CustomRenderPipeline.asset?raw';
+import RuntimeCustomRenderPipelinecsSource from '../../../../../unity/Assets/CustomSRP/15-particles/Runtime/CustomRenderPipeline.cs?raw';
+import RuntimeCustomRenderPipelineAssetcsSource from '../../../../../unity/Assets/CustomSRP/15-particles/Runtime/CustomRenderPipelineAsset.cs?raw';
+import RuntimeCustomRenderPipelineCameracsSource from '../../../../../unity/Assets/CustomSRP/15-particles/Runtime/CustomRenderPipelineCamera.cs?raw';
+import RuntimeCustomSRPScenecsSource from '../../../../../unity/Assets/CustomSRP/15-particles/Runtime/CustomSRPScene.cs?raw';
+import RuntimeGIhlslSource from '../../../../../unity/Assets/CustomSRP/15-particles/Runtime/GI.hlsl?raw';
+import RuntimeLODhlslSource from '../../../../../unity/Assets/CustomSRP/15-particles/Runtime/LOD.hlsl?raw';
+import RuntimeLightingcsSource from '../../../../../unity/Assets/CustomSRP/15-particles/Runtime/Lighting.cs?raw';
+import RuntimeLitshaderSource from '../../../../../unity/Assets/CustomSRP/15-particles/Runtime/Lit.shader?raw';
+import RuntimeMeshBallcsSource from '../../../../../unity/Assets/CustomSRP/15-particles/Runtime/MeshBall.cs?raw';
+import RuntimeMetaPasshlslSource from '../../../../../unity/Assets/CustomSRP/15-particles/Runtime/MetaPass.hlsl?raw';
+import RuntimeOtherLightshlslSource from '../../../../../unity/Assets/CustomSRP/15-particles/Runtime/OtherLights.hlsl?raw';
+import RuntimeOtherShadowscsSource from '../../../../../unity/Assets/CustomSRP/15-particles/Runtime/OtherShadows.cs?raw';
+import RuntimeOtherShadowshlslSource from '../../../../../unity/Assets/CustomSRP/15-particles/Runtime/OtherShadows.hlsl?raw';
+import RuntimeParticlePasshlslSource from '../../../../../unity/Assets/CustomSRP/15-particles/Runtime/ParticlePass.hlsl?raw';
+import RuntimeParticleScenecsSource from '../../../../../unity/Assets/CustomSRP/15-particles/Runtime/ParticleScene.cs?raw';
+import RuntimeParticleUnlitshaderSource from '../../../../../unity/Assets/CustomSRP/15-particles/Runtime/ParticleUnlit.shader?raw';
+import RuntimePostFXSettingsassetSource from '../../../../../unity/Assets/CustomSRP/15-particles/Runtime/PostFXSettings.asset?raw';
+import RuntimePostFXSettingscsSource from '../../../../../unity/Assets/CustomSRP/15-particles/Runtime/PostFXSettings.cs?raw';
+import RuntimePostFXStackcsSource from '../../../../../unity/Assets/CustomSRP/15-particles/Runtime/PostFXStack.cs?raw';
+import RuntimePostFXStackshaderSource from '../../../../../unity/Assets/CustomSRP/15-particles/Runtime/PostFXStack.shader?raw';
+import RuntimePresentshaderSource from '../../../../../unity/Assets/CustomSRP/15-particles/Runtime/Present.shader?raw';
+import RuntimeShaderInputhlslSource from '../../../../../unity/Assets/CustomSRP/15-particles/Runtime/ShaderInput.hlsl?raw';
+import RuntimeShadowCasterPasshlslSource from '../../../../../unity/Assets/CustomSRP/15-particles/Runtime/ShadowCasterPass.hlsl?raw';
+import RuntimeShadowSettingscsSource from '../../../../../unity/Assets/CustomSRP/15-particles/Runtime/ShadowSettings.cs?raw';
+import RuntimeShadowscsSource from '../../../../../unity/Assets/CustomSRP/15-particles/Runtime/Shadows.cs?raw';
+import RuntimeShadowshlslSource from '../../../../../unity/Assets/CustomSRP/15-particles/Runtime/Shadows.hlsl?raw';
+import RuntimeUIshaderSource from '../../../../../unity/Assets/CustomSRP/15-particles/Runtime/UI.shader?raw';
+import RuntimeUnlitshaderSource from '../../../../../unity/Assets/CustomSRP/15-particles/Runtime/Unlit.shader?raw';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+
+煙を小さな半透明の板で描くと、板が床へ刺さった場所に線が出ることがあります。カメラへ寄った板が、画面の大部分を急に覆うこともあります。今回は、粒ごとの色と動きを描き、その粒が周囲となじむように透明さを変えます。
+
+![色の付いた粒が壁のそばで薄くなる完成画面。背景の縦じまと手前の低い壁に粒を重ね、面とのすき間を使う効果を比べられる。](../../../../assets/unity/custom-srp/15-particles/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Particles」をもとに、日本語の説明、図解、比較用の粒と画像を作り、Unity 6へ翻案しました。公式一覧の第15回で、Unity 2019.4.14f1から2022.3.5f1へ更新された本文を使います。カメラの画像の受け渡しは更新2.2、描画の登録は更新5.1とUnity 6.5向けの更新7.0を土台にします。本文はCC BY-NC-SA 4.0、完成版コードはMIT-0に従います。[原文](https://catlikecoding.com/unity/tutorials/custom-srp/particles/)・[更新2.2](https://catlikecoding.com/unity/custom-srp/2-2-0/)・[更新5.1](https://catlikecoding.com/unity/custom-srp/5-1-0/)・[更新7.0](https://catlikecoding.com/unity/custom-srp/7-0-0/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 一粒ずつ色と透明さを渡す
+
+Particle Systemは、小さな形を時間ごとに生み、位置や色を変える仕組みです。これまでのUnlit材質でも描けますが、粒から渡した色をシェーダーが使わなければ、すべて同じ色になります。今回は専用の `Custom SRP/15 Particles/Unlit` を作ります。
+
+カメラへ正面を向ける粒の板を **ビルボード**（billboard）と呼びます。板の角の頂点へ、Particle Systemが粒の色を渡します。シェーダーは `COLOR` で受け取り、頂点から画素へ渡します。`Vertex Colors` を有効にしたときだけ、この色を地の色へ掛けます。
+
+地の色は、Base Map、材質のBase Color、粒の頂点色の三つを成分ごとに掛けた結果です。RGBと同じようにαも掛けます。たとえば画像のαが0.8、粒のαが0.5なら、最終的なαは0.4です。Color over Lifetimeでαを減らす設定も、この経路で画面へ届きます。
+
+<Viz id="custom-srp-particles" props={{ kind: 'color' }} caption="画像、材質、頂点から受け取る一粒の色を掛けます。αも同じ計算なので、粒ごとに生まれて消える見た目を作れます。" />
+
+板には周囲へ向かってαが小さくなる円の画像を使います。画像の四隅を透明にすると、四角い板の縁が見えなくなります。半透明な粒は透明用の描画リストへ入り、奥から手前へ描きます。深度を書き込むZ Writeは無効にし、先の半透明な粒が後の粒を丸ごと隠すことを避けます。
+
+通常の物で使ってきたSRP BatcherとGPUインスタンシングの設定は引き継ぎます。ただし、Particle Systemのビルボードは粒の頂点をまとめて渡すため、通常のMeshRendererのインスタンシングと同じ組み方ではありません。この回は光を受けない板の粒を扱い、光の計算を増やす前に、色と距離の効果を確かめます。
+
+## 二枚のコマを混ぜて動きをつなぐ
+
+一枚の画像を小さな区画へ分け、順に読むと、粒の模様も動かせます。こうしたコマ送りの画像を **フリップブック**（flipbook）と呼びます。Particle SystemのTexture Sheet Animationで、横と縦の区画数を設定します。
+
+コマを一枚ずつ切り替えるだけでは、動きが飛んで見えることがあります。そこで、現在のコマと次のコマを両方読み、進み具合に応じて混ぜます。`Flipbook Blending` を有効にし、二組のUVと、0〜1の混ぜる割合をシェーダーへ渡します。
+
+RendererのCustom Vertex Streamsは、粒からどの値を頂点へ渡すかの一覧です。Position、Color、UV、UV2、AnimBlendの順に並べます。最初のUVと次のUVは `TEXCOORD0` の四成分へ入り、AnimBlendが次の値へ入ります。名前と並びをシェーダーの入力に合わせます。
+
+<Viz id="custom-srp-particles" props={{ kind: 'flipbook' }} caption="赤のコマと青のコマを割合0.25で混ぜ、RGB(0.75,0,0.25)を作ります。完成版のテストも、この二色と割合で画素を確かめます。" />
+
+混色には `lerp(a,b,t)` を使います。これは `a × (1−t) + b × t` の省略です。割合0なら最初のコマだけ、1なら次のコマだけです。RGBとαを一緒に混ぜてから、材質と頂点の色を掛けます。
+
+![フリップブックの比較画面。左に一枚のコマの橙色の雲、右に青と橙のコマを混ぜた青みのある灰色の雲が並び、模様も途中の見た目へ変わっている。](../../../../assets/unity/custom-srp/15-particles/flipbook.png)
+
+## 近くや交点で粒を薄くする
+
+カメラのすぐ手前で粒を薄くする処理を **ニアフェード**（near fade）と呼びます。カメラへ粒が近づくほどαを減らす方法です。カメラの面から前向きに測った距離を使います。斜め方向も含めた直線の長さではありません。
+
+`Near Fade Distance` は完全に消える距離、`Near Fade Range` は元の透明さへ戻るまでの幅です。距離1、幅1なら、粒まで1で倍率0、1.5で0.5、2で1になります。`saturate` で結果を0〜1へ収め、元のαへ掛けます。幅は0より大きくします。
+
+<Viz id="custom-srp-particles" props={{ kind: 'near' }} caption="カメラの面から1までを透明にし、1〜2の間で粒を戻します。距離から始まりを引き、幅で割る計算を追います。" />
+
+次は、粒が壁や床に触れる場所を薄くします。この処理を **ソフトパーティクル**（soft particles）と呼びます。粒と、その向こうにある不透明な面とのすき間が狭いほど、粒のαを小さくします。板が壁へ刺さる場所の鋭い境目を目立たなくできます。
+
+壁まで5、粒まで4.75なら、すき間は0.25です。Soft Particles Distanceを0、Rangeを1にすると、αへ0.25を掛けます。粒が壁と同じ距離まで進むと倍率0になります。幅を短くすると、境目のすぐそばだけで薄くなります。
+
+<Viz id="custom-srp-particles" props={{ kind: 'soft' }} caption="壁まで5、粒まで4.75のとき、差の0.25をαへ掛けます。見比べるのは、画面の同じ場所にある粒と壁です。" />
+
+ニアフェードとソフトパーティクルは、両方を有効にできます。二つの倍率を元のαへ順に掛けます。片方が0なら粒は消え、どちらも1なら元の透明さを使います。先に片方だけを試し、薄くなる理由を区別してから組み合わせます。
+
+![壁のそばで粒が薄くなる比較画面。壁との交点に出る硬い境目と、距離の差でなだらかに消える境目を比べられる。](../../../../assets/unity/custom-srp/15-particles/soft-particles.png)
+
+## 壁の深度を同じ距離へ戻す
+
+壁までの距離を知るには、先に描いた不透明な物の深度を使います。深度バッファーは、画面の各場所に前後関係を比べる数を持つ画像でした。ただし、その生の数はそのままメートルを表していません。粒までの距離と引き算する前に、同じ目盛りへ直します。
+
+完成版は、粒の頂点をカメラから見た座標へ変え、前向きの距離を画素へ渡します。平行投影でも、遠くが小さくなる透視投影でも、この値は同じ距離の単位です。画像の深度を戻す側では、投影の種類に応じて式を分けます。
+
+平行投影の深度は、NearからFarまで等しい間隔で増えます。Nearが1、Farが11で、通常の向きへ直した深度が0.4なら、`1 + (11−1) × 0.4` で5です。深度が手前ほど大きい機器では、最初に `1−rawDepth` で向きをそろえます。
+
+<Viz id="custom-srp-particles" props={{ kind: 'depth' }} caption="Near 1、Far 11の平行投影で深度0.4を距離5へ戻します。逆向きの深度0.6も、向きを直すと同じ距離になります。" />
+
+透視投影では、遠くほど深度の目盛りが詰まります。完成版は通常向きへ直した深度 `d` から、`near × far ÷ (far − d × (far − near))` で距離へ戻します。たとえばNear 1、Far 11、深度0.88なら、11を2.2で割って5です。平行投影の式と使い分けます。
+
+## 背景を保存してから粒を描く
+
+粒の描画で読む深度には、不透明な物と空を描いた直後の複製を使います。書き込みに使う画像と、シェーダーが読む画像を分けるためです。Flowで使った深度テクスチャを、今回は自分のパイプラインで用意します。
+
+`CameraTextures.Record` は、読む元の深度を `UseTexture`、複製先を `SetRenderAttachment` で登録します。画面を覆う三角形を描き、元の深度の数を赤一成分の浮動小数点画像へ保存します。ここでは距離へ変換せず、先ほどの生の数を保ちます。
+
+複製した深度は、近くの画素の平均を取らず、該当する一画素から読みます。壁の手前と奥の数を混ぜると、実際にはない距離ができるためです。画像の座標は、そのカメラの途中の画像の大きさから求めます。前回の小窓でも、画面全体の大きさと取り違えないようにします。
+
+<ConceptDiagram diagram={flow('壁の距離が確定した所で複製し、その後に粒が読みます。', [
+  [['不透明な物と空', '色と、最も手前の面の深度を描く']],
+  [['色と深度を別の画像へ複製', 'Render Graphへ読む元と書く先を登録']],
+  [['半透明の粒', '深度の差でαを減らし、背景を読む']],
+  [['画像の加工と出力', '前回のカメラ別の合成へ渡す']],
+])} />
+
+パイプラインの `Copy Depth` と、カメラ専用設定の `Copy Depth` が両方有効なとき、通常のカメラで深度を複製します。反射を撮るカメラには別の `Copy Depth Reflection` を使います。反射の六方向ごとに画像を作る費用があるため、必要な効果があるときだけ有効にします。
+
+複製しないカメラでは、その複製に頼る効果を止め、代わりの画像も指定します。複数カメラで「前に描いた別の視点の壁」を誤って読むと、薄くなる位置がずれます。画像の準備と利用を同じカメラの中で閉じます。カメラとの距離だけを使うニアフェードは、複製を止めても使えます。
+
+## 背景の読む位置をずらす
+
+熱い空気の向こうが揺れるような **ディストーション**（distortion）を作ります。これは、粒の向こうにある背景の色を、元の位置から少しずらして読む効果です。Flowの水面で行った読み取りを、粒の板の中だけに使います。
+
+色も不透明な物と空を描いた直後に複製します。半透明な粒を描く前なので、この画像には粒が入りません。`Copy Color` とカメラの `Copy Color`、反射では `Copy Color Reflection` で用意するかを選びます。色を作る仕事、複製する仕事、粒が読む仕事をRender Graphへつなぎます。
+
+ずらす方向は、法線マップと同じ形式の画像から復元します。横と縦の二成分を使い、`Distortion Strength` と粒のαを掛けます。αが0へ近づく縁では、ずれる量も0へ近づきます。フリップブックを使う場合は、この向きの画像も二つのコマを混ぜて読みます。
+
+<Viz id="custom-srp-particles" props={{ kind: 'distortion' }} caption="復元した向き(0.4,0)、強さ0.1、α0.5からUVのずれ(0.02,0)を求めます。元の(0.5,0.5)から(0.52,0.5)へ読み取り位置が移ります。" />
+
+ずらした背景へ粒自身の色も混ぜられます。完成版は、`saturate(alpha − Distortion Blend)` を粒の色の割合にします。α0.5、Blend 0.1なら粒を0.4、背景を0.6使います。Blendを大きくして粒の色の割合を減らすと、ゆがみを中心に見せられます。
+
+複製した画像には半透明な物が入らないため、粒どうしの色を順番にゆがめる効果にはなりません。ずらした先で、粒より手前にある不透明な物を拾う場合もあります。この回は原文と同じ一回の読み取りを使います。手前の物を拾ったときの読み直しは、Flowの水の回で比べた方法へつなげられます。
+
+![背景をゆがめる粒の比較画面。粒の内側で奥の縦線が横へ曲がり、粒の外側では元のまっすぐな線が残っている。](../../../../assets/unity/custom-srp/15-particles/distortion.png)
+
+## Unityで粒の効果を一つずつ試す
+
+1. Unity 6000.6.10f1の新しい3D（Built-In Render Pipeline）または空のプロジェクトへ、Core RP Library 17.6を追加します。Color SpaceをLinearにし、`15-particles` と対応する `.meta` をAssetsへコピーします。
+2. 空のシーンからテンプレートのカメラとライトを削除し、空のGameObjectへこの回の `CustomSRPScene` を追加します。Source Pipelineへ同じ回の `Runtime/CustomRenderPipeline.asset` を指定します。
+3. Playへ入り、Presentation 0で全体、1でコマの混色、2で壁に接する粒、3で背景のゆがみを比べます。各場面のParticle Systemと材質を選び、有効な効果を一つずつ見ます。
+4. 自分のParticle Systemには、この回の `Particles/Unlit` 材質を使います。RendererをBillboardにし、Texture Sheet AnimationとCustom Vertex Streamsをそろえます。まずVertex Colorsだけ、次にFlipbook Blending、Near Fade、Soft Particlesの順に増やします。
+5. Soft Particlesには深度、Distortionには色の複製を有効にします。Frame DebuggerやRender Graph Viewerで、不透明、空、複製、半透明、画像の加工の順を確認します。Playを抜けると、比較用コンポーネントが元のパイプラインへ戻します。
+
+:::note[Unity 6 での変更]
+粒の色、コマの混色、距離による薄まり方、ゆがみの式は、Unity 2022.3.5f1更新版の第15回を土台にします。画像を渡す設計には更新2.2を使い、描画の登録は更新5.1と7.0に合わせます。Core RP Library 17.6の `CreateTexture`、`AddRasterRenderPass`、`UseTexture`、`SetRenderAttachment` で、複製先の寿命と仕事の順を知らせます。
+
+原文の `CopyTexture` と対応しない機器向けの分岐は、画面を覆う三角形の描画へ統一します。深度は `R32_SFloat` の画像へ生の値を保存します。これにより、色の複製と深度の複製をRaster Render Passで登録できます。深度を読む側で逆向きの機器と二種類の投影を区別し、同じ距離の単位へ戻します。粒自身の距離は、カメラから見た座標で求めて画素へ渡します。
+
+色と深度は不透明と空の後、半透明の前に複製します。通常と反射用の複製を別々に選び、カメラごとの画像の大きさも渡します。原文と同じく、複製を使う場合も別の途中の画像を作ります。DepthやNothingを指定したカメラも、その画像の背景を透明な黒で消してから描き、最後に指定したブレンドと表示範囲で重ねます。
+
+複製を無効にしたカメラでは、対応するソフトパーティクルやゆがみの読み取りも止めます。代わりの画像を読む原文の挙動から変えた理由は、必要な画像を用意していない効果が、前のカメラの結果や不明な色を使うことを避けるためです。第14回までの光、影、画像の加工を引き継ぎ、比較用コンポーネント、テスト、撮影の終了時はGraphicsとQualityの元のパイプラインへ戻します。[更新2.2](https://catlikecoding.com/unity/custom-srp/2-2-0/)・[更新5.1](https://catlikecoding.com/unity/custom-srp/5-1-0/)・[更新7.0](https://catlikecoding.com/unity/custom-srp/7-0-0/)
+:::
+
+## 完成版コード
+
+第14回の完成版を複製し、名前空間を `CSharpLearn.CustomSRP.Particles` へ分けました。粒専用のシェーダー、色と深度を複製する仕事、比較用の粒を追加しています。次の一覧は、この回の完成版ファイルそのものです。
+
+<details><summary>Editor/CSharpLearn.CustomSRP.Particles.Editor.asmdef</summary><Code code={EditorCSharpLearnCustomSRPParticlesEditorasmdefSource} lang="json" title="Editor/CSharpLearn.CustomSRP.Particles.Editor.asmdef" /></details>
+<details><summary>Editor/CustomLightEditor.cs</summary><Code code={EditorCustomLightEditorcsSource} lang="csharp" title="Editor/CustomLightEditor.cs" /></details>
+<details><summary>Editor/CustomShaderGUI.cs</summary><Code code={EditorCustomShaderGUIcsSource} lang="csharp" title="Editor/CustomShaderGUI.cs" /></details>
+<details><summary>Runtime/CSharpLearn.CustomSRP.Particles.asmdef</summary><Code code={RuntimeCSharpLearnCustomSRPParticlesasmdefSource} lang="json" title="Runtime/CSharpLearn.CustomSRP.Particles.asmdef" /></details>
+<details><summary>Runtime/CameraSettings.cs</summary><Code code={RuntimeCameraSettingscsSource} lang="csharp" title="Runtime/CameraSettings.cs" /></details>
+<details><summary>Runtime/CameraTextures.cs</summary><Code code={RuntimeCameraTexturescsSource} lang="csharp" title="Runtime/CameraTextures.cs" /></details>
+<details><summary>Runtime/CameraTextures.shader</summary><Code code={RuntimeCameraTexturesshaderSource} lang="hlsl" title="Runtime/CameraTextures.shader" /></details>
+<details><summary>Runtime/ColorLUT.compute</summary><Code code={RuntimeColorLUTcomputeSource} lang="hlsl" title="Runtime/ColorLUT.compute" /></details>
+<details><summary>Runtime/ColorLUTPass.cs</summary><Code code={RuntimeColorLUTPasscsSource} lang="csharp" title="Runtime/ColorLUTPass.cs" /></details>
+<details><summary>Runtime/CustomRenderPipeline.Editor.cs</summary><Code code={RuntimeCustomRenderPipelineEditorcsSource} lang="csharp" title="Runtime/CustomRenderPipeline.Editor.cs" /></details>
+<details><summary>Runtime/CustomRenderPipeline.asset</summary><Code code={RuntimeCustomRenderPipelineassetSource} lang="yaml" title="Runtime/CustomRenderPipeline.asset" /></details>
+<details><summary>Runtime/CustomRenderPipeline.cs</summary><Code code={RuntimeCustomRenderPipelinecsSource} lang="csharp" title="Runtime/CustomRenderPipeline.cs" /></details>
+<details><summary>Runtime/CustomRenderPipelineAsset.cs</summary><Code code={RuntimeCustomRenderPipelineAssetcsSource} lang="csharp" title="Runtime/CustomRenderPipelineAsset.cs" /></details>
+<details><summary>Runtime/CustomRenderPipelineCamera.cs</summary><Code code={RuntimeCustomRenderPipelineCameracsSource} lang="csharp" title="Runtime/CustomRenderPipelineCamera.cs" /></details>
+<details><summary>Runtime/CustomSRPScene.cs</summary><Code code={RuntimeCustomSRPScenecsSource} lang="csharp" title="Runtime/CustomSRPScene.cs" /></details>
+<details><summary>Runtime/GI.hlsl</summary><Code code={RuntimeGIhlslSource} lang="hlsl" title="Runtime/GI.hlsl" /></details>
+<details><summary>Runtime/LOD.hlsl</summary><Code code={RuntimeLODhlslSource} lang="hlsl" title="Runtime/LOD.hlsl" /></details>
+<details><summary>Runtime/Lighting.cs</summary><Code code={RuntimeLightingcsSource} lang="csharp" title="Runtime/Lighting.cs" /></details>
+<details><summary>Runtime/Lit.shader</summary><Code code={RuntimeLitshaderSource} lang="hlsl" title="Runtime/Lit.shader" /></details>
+<details><summary>Runtime/MeshBall.cs</summary><Code code={RuntimeMeshBallcsSource} lang="csharp" title="Runtime/MeshBall.cs" /></details>
+<details><summary>Runtime/MetaPass.hlsl</summary><Code code={RuntimeMetaPasshlslSource} lang="hlsl" title="Runtime/MetaPass.hlsl" /></details>
+<details><summary>Runtime/OtherLights.hlsl</summary><Code code={RuntimeOtherLightshlslSource} lang="hlsl" title="Runtime/OtherLights.hlsl" /></details>
+<details><summary>Runtime/OtherShadows.cs</summary><Code code={RuntimeOtherShadowscsSource} lang="csharp" title="Runtime/OtherShadows.cs" /></details>
+<details><summary>Runtime/OtherShadows.hlsl</summary><Code code={RuntimeOtherShadowshlslSource} lang="hlsl" title="Runtime/OtherShadows.hlsl" /></details>
+<details><summary>Runtime/ParticlePass.hlsl</summary><Code code={RuntimeParticlePasshlslSource} lang="hlsl" title="Runtime/ParticlePass.hlsl" /></details>
+<details><summary>Runtime/ParticleScene.cs</summary><Code code={RuntimeParticleScenecsSource} lang="csharp" title="Runtime/ParticleScene.cs" /></details>
+<details><summary>Runtime/ParticleUnlit.shader</summary><Code code={RuntimeParticleUnlitshaderSource} lang="hlsl" title="Runtime/ParticleUnlit.shader" /></details>
+<details><summary>Runtime/PostFXSettings.asset</summary><Code code={RuntimePostFXSettingsassetSource} lang="yaml" title="Runtime/PostFXSettings.asset" /></details>
+<details><summary>Runtime/PostFXSettings.cs</summary><Code code={RuntimePostFXSettingscsSource} lang="csharp" title="Runtime/PostFXSettings.cs" /></details>
+<details><summary>Runtime/PostFXStack.cs</summary><Code code={RuntimePostFXStackcsSource} lang="csharp" title="Runtime/PostFXStack.cs" /></details>
+<details><summary>Runtime/PostFXStack.shader</summary><Code code={RuntimePostFXStackshaderSource} lang="hlsl" title="Runtime/PostFXStack.shader" /></details>
+<details><summary>Runtime/Present.shader</summary><Code code={RuntimePresentshaderSource} lang="hlsl" title="Runtime/Present.shader" /></details>
+<details><summary>Runtime/ShaderInput.hlsl</summary><Code code={RuntimeShaderInputhlslSource} lang="hlsl" title="Runtime/ShaderInput.hlsl" /></details>
+<details><summary>Runtime/ShadowCasterPass.hlsl</summary><Code code={RuntimeShadowCasterPasshlslSource} lang="hlsl" title="Runtime/ShadowCasterPass.hlsl" /></details>
+<details><summary>Runtime/ShadowSettings.cs</summary><Code code={RuntimeShadowSettingscsSource} lang="csharp" title="Runtime/ShadowSettings.cs" /></details>
+<details><summary>Runtime/Shadows.cs</summary><Code code={RuntimeShadowscsSource} lang="csharp" title="Runtime/Shadows.cs" /></details>
+<details><summary>Runtime/Shadows.hlsl</summary><Code code={RuntimeShadowshlslSource} lang="hlsl" title="Runtime/Shadows.hlsl" /></details>
+<details><summary>Runtime/UI.shader</summary><Code code={RuntimeUIshaderSource} lang="hlsl" title="Runtime/UI.shader" /></details>
+<details><summary>Runtime/Unlit.shader</summary><Code code={RuntimeUnlitshaderSource} lang="hlsl" title="Runtime/Unlit.shader" /></details>
+
+## 課題
+
+1. Near Fade Distanceが1、Rangeが2、粒まで2なら、元のαへ掛ける倍率はいくつですか。
+2. 壁まで6、粒まで5.75、Soft Particles Distanceが0、Rangeが0.5なら、倍率はいくつですか。
+3. 復元した向きが `(0.2,−0.4)`、Strengthが0.1、αが0.5なら、背景を読むUVをいくつずらしますか。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. `(2−1) ÷ 2` で0.5です。
+2. すき間は0.25なので、`0.25 ÷ 0.5` で0.5です。距離へ直した二つの数を使います。
+3. 向きへ0.05を掛け、ずれは `(0.01,−0.02)` です。元のUVへ加えます。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-custom-srp-15-quiz" questions={[
+  { q: '粒ごとの色を材質へ反映するには？', choices: ['COLORで受けて地の色へ掛ける', 'カメラを粒ごとに増やす', 'すべての粒へ同じ固定色を返す'], answer: 0, explain: '粒の頂点色を受け取って使います。カメラを増やす必要はなく、固定色では粒ごとの違いが消えます。' },
+  { q: 'フリップブックの混色に必要なのは？', choices: ['一枚のUVだけ', '光の向きだけ', '二組のUVと混ぜる割合'], answer: 2, explain: '二つのコマを別々に読み、割合で混ぜます。一組だけでは次のコマを読めず、光の向きはコマを選びません。' },
+  { q: 'ソフトパーティクルは、何の差を使いますか？', choices: ['粒のRGBの最大と最小', '同じ画面位置の壁と粒までの距離', '二台のカメラの画面幅'], answer: 1, explain: '壁とのすき間が小さいほどαを減らします。色の差や画面幅は、そのすき間を表しません。' },
+  { q: '色と深度を複製する時点は？', choices: ['不透明と空の後、半透明の前', 'すべての加工が終わった後', '毎回の影を作る前'], answer: 0, explain: '粒を描く前の背景を用意します。加工後では粒の描画に間に合わず、影の画像にはカメラの背景の色がありません。' },
+  { q: '反射用の色と深度の複製は？', choices: ['常に通常カメラと同じ指定に固定する', '前のカメラの画像を必ず使う', '別の設定で必要な場合に有効にする'], answer: 2, explain: '六方向ごとの費用を考え、必要な効果に応じて選びます。別の視点の画像を流用すると、距離や背景が一致しません。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 頂点色と二枚のコマの混色を、粒の地の色へ反映しました。
+- カメラとの距離と壁とのすき間で、粒を薄くしました。
+- 色と深度の複製をRender Graphへ登録しました。
+- 複製した背景をずらして読み、熱のようなゆがみを描きました。
+</Summary>
+
+[Custom SRPの概要](/unity/custom-srp/)で、カメラの描画から粒の合成までの順を振り返れます。
