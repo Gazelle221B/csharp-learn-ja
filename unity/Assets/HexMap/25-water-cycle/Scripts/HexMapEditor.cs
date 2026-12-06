@@ -640,7 +640,7 @@ namespace CSharpLearn.HexMap.WaterCycle
             HexMapGenerator generator = Grid.GetComponent<HexMapGenerator>();
             if (status != null && generator != null && generator.DisplayMode != HexMapDisplayMode.Terrain)
             {
-                status.text = generator.DisplayMode + " | dark = 0, pale yellow = 1, display capped at 1\nClimate: choose values or return to Terrain";
+                status.text = generator.DescribeDisplay(SelectedCell) + "\nClimate: choose values or return to Terrain";
                 return;
             }
             if (status != null && !EditMode)

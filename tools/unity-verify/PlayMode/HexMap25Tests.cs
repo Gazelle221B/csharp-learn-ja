@@ -87,6 +87,15 @@ namespace UnityVerify
         }
 
         [Test]
+        public void HM25_生成の上限より高く塗ったセルから負の雲を配らない()
+        {
+            SetFlatLand(10);
+            generator.StartingMoisture = 1;
+            generator.CreateClimate(1);
+            Assert.That(generator.Climate.All(value => value.Clouds == 0 && value.Moisture > 0), Is.True);
+        }
+
+        [Test]
         public void HM25_同じシードで高さと気候が再現し風の強さだけを変えると雲が変わる()
         {
             generator.UseFixedSeed = true;
@@ -156,6 +165,7 @@ namespace UnityVerify
             yield return Click("Climate", mouse);
             yield return Click("Moisture", mouse);
             Assert.That(generator.DisplayMode, Is.EqualTo(W.HexMapDisplayMode.Moisture));
+            Assert.That(ScreenShows("column 20, row 15 = 0.098"), Is.True);
             var wind = owner.GetComponentsInChildren<TMP_InputField>().Single(field => field.name == "Wind strength");
             var originalClimate = generator.Climate[sample.Index];
             wind.text = "1";
@@ -164,6 +174,7 @@ namespace UnityVerify
             var weakWind = generator.Climate[sample.Index];
             Assert.That((weakWind.Clouds, weakWind.Moisture), Is.Not.EqualTo((originalClimate.Clouds, originalClimate.Moisture)));
             Assert.That(weakWind.Moisture, Is.EqualTo(0.053237f).Within(0.000001f));
+            Assert.That(ScreenShows("column 20, row 15 = 0.053"), Is.True);
             yield return Click("Clouds", mouse);
             Assert.That(generator.DisplayMode, Is.EqualTo(W.HexMapDisplayMode.Clouds));
             yield return Click("Terrain", mouse);
@@ -204,6 +215,9 @@ namespace UnityVerify
             Assert.That(editor.Menu.IsOpen, Is.False);
             Release(pad.buttonEast, queueEventOnly: true);
         }
+
+        bool ScreenShows(string value) => owner.GetComponentsInChildren<TextMeshProUGUI>()
+            .Any(text => text.transform.parent.name == "Map menu" && text.text.Contains(value));
 
         IEnumerator Click(string name, Mouse mouse)
         {

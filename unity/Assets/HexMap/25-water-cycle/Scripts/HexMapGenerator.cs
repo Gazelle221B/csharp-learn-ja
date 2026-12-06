@@ -495,7 +495,8 @@ namespace CSharpLearn.HexMap.WaterCycle
             cellClimate.Clouds -= precipitation;
             cellClimate.Moisture += precipitation;
 
-            float cloudMaximum = 1f - cell.ViewElevation / (ElevationMaximum + 1f);
+            // Cells painted above the generated maximum must not give a negative limit.
+            float cloudMaximum = Mathf.Max(0f, 1f - cell.ViewElevation / (ElevationMaximum + 1f));
             if (cellClimate.Clouds > cloudMaximum)
             {
                 cellClimate.Moisture += cellClimate.Clouds - cloudMaximum;
@@ -574,6 +575,21 @@ namespace CSharpLearn.HexMap.WaterCycle
             Grid.SetClimateDisplay(climateTexture, false);
         }
 
+        float GetDisplayValue(int index) => DisplayMode switch
+        {
+            HexMapDisplayMode.Clouds => climate[index].Clouds,
+            _ => climate[index].Moisture
+        };
+
+        public string DescribeDisplay(int index)
+        {
+            if (DisplayMode == HexMapDisplayMode.Terrain) return "Terrain textures | climate values are hidden";
+            string legend = DisplayMode + " | dark = 0, pale yellow = 1 (capped)";
+            if (index >= climate.Count || index >= Grid.Cells.Length) return legend;
+            return legend + System.FormattableString.Invariant(
+                $" | column {index % Grid.Width}, row {index / Grid.Width} = {GetDisplayValue(index):F3}");
+        }
+
         public void SetDisplayMode(HexMapDisplayMode mode)
         {
             DisplayMode = mode;
@@ -587,9 +603,7 @@ namespace CSharpLearn.HexMap.WaterCycle
             var pixels = new Color[climate.Count];
             for (int i = 0; i < pixels.Length; i++)
             {
-                float value = DisplayMode == HexMapDisplayMode.Clouds ? climate[i].Clouds : climate[i].Moisture;
-
-                pixels[i] = new Color(value, 0, 0, 1);
+                pixels[i] = new Color(GetDisplayValue(i), 0, 0, 1);
             }
             climateTexture.SetPixels(pixels);
             climateTexture.Apply(false, false);

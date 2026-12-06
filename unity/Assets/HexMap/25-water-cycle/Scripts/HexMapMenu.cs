@@ -146,8 +146,7 @@ namespace CSharpLearn.HexMap.WaterCycle
 
         void RefreshClimateMessage()
         {
-            message.text = Generator.DisplayMode == HexMapDisplayMode.Terrain ? "Terrain textures | climate values are hidden" :
-                Generator.DisplayMode + " | dark = 0, pale yellow = 1, display capped at 1";
+            message.text = Generator.DescribeDisplay(Editor.SelectedCell);
         }
 
         void BuildClimateInput(string caption, float value, float x, float y, Action<float> changed, float minimum = 0, float maximum = 1)

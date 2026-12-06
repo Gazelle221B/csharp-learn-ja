@@ -31,11 +31,18 @@ namespace UnityVerify
             editor.SetGridVisible(true);
             generator.SetDisplayMode(shot == "overview" ? W.HexMapDisplayMode.Terrain :
                 shot == "detail" ? W.HexMapDisplayMode.Clouds : W.HexMapDisplayMode.Moisture);
+            var highCell = grid.Cells.OrderByDescending(cell => cell.Elevation).First();
+            if (shot != "overview")
+            {
+                // The reader clicks a cell first; its value appears above the buttons.
+                var selected = shot == "detail" ? highCell : grid.Cells[20 + 15 * grid.Width];
+                typeof(W.HexMapEditor).GetProperty("SelectedCell").SetValue(editor, selected.Index);
+                grid.GetComponent<W.HexSearchOverlay>().SetEditedCell(selected);
+            }
             editor.OpenClimate();
             grid.ShaderData.Flush();
             if (shot == "detail")
             {
-                var highCell = grid.Cells.OrderByDescending(cell => cell.Elevation).First();
                 FrameGeneratedMap(grid.gameObject, highCell.Position, 123);
             }
             else
@@ -64,7 +71,12 @@ namespace UnityVerify
             editor.SetEditMode(true);
             editor.SetGridVisible(true);
             generator.SetDisplayMode(shot == "comparison" ? B.HexMapDisplayMode.Temperature : B.HexMapDisplayMode.Terrain);
-            if (shot == "comparison") editor.OpenClimate();
+            if (shot == "comparison")
+            {
+                typeof(B.HexMapEditor).GetProperty("SelectedCell").SetValue(editor, 20 + 15 * grid.Width);
+                grid.GetComponent<B.HexSearchOverlay>().SetEditedCell(grid.Cells[20 + 15 * grid.Width]);
+                editor.OpenClimate();
+            }
             else editor.Menu.OpenNew();
             grid.ShaderData.Flush();
             var sample = grid.Cells[20 + 15 * grid.Width];

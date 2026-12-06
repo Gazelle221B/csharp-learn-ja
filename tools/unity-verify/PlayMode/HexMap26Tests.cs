@@ -142,6 +142,13 @@ namespace UnityVerify
                 Assert.That(cell.TerrainTypeIndex, Is.EqualTo(0).Or.EqualTo(1).Or.EqualTo(3).Or.EqualTo(4));
                 if (cell.TerrainTypeIndex == 3) Assert.That(cell.PlantLevel, Is.Zero);
             }
+            // Open sea is blue; the pale texture never appears under water.
+            Assert.That(grid.Cells.Any(cell => cell.IsUnderwater && cell.Elevation < 2), Is.True);
+            foreach (var cell in grid.Cells.Where(cell => cell.IsUnderwater))
+            {
+                Assert.That(cell.TerrainTypeIndex, Is.Not.EqualTo(3));
+                if (cell.Elevation < 2) Assert.That(cell.TerrainTypeIndex, Is.EqualTo(2));
+            }
         }
 
         [UnityTest]
@@ -174,7 +181,7 @@ namespace UnityVerify
             yield return Click("Temperature", mouse);
             Assert.That(generator.DisplayMode, Is.EqualTo(B.HexMapDisplayMode.Temperature));
             Assert.That(owner.GetComponentsInChildren<TextMeshProUGUI>().Any(text =>
-                text.text.StartsWith("Temperature | dark = 0")), Is.True);
+                text.text.StartsWith("Temperature | dark = 0") && text.text.Contains("column 20, row 15 = 0.178")), Is.True);
             yield return Click("Terrain", mouse);
             Assert.That(generator.DisplayMode, Is.EqualTo(B.HexMapDisplayMode.Terrain));
             yield return Click("Close", mouse);
