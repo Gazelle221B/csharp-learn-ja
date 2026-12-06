@@ -1,9 +1,9 @@
 ---
 title: Hex Map シリーズ（概要）
-description: 六角形を並べ、段や崖、川と道、塔と橋を作ります。駒を動かして地図を探索し、高さに合わせて視界を変えます。元の連載の第1〜22回を Unity 6 と URP で学びます。
+description: 六角形を並べ、段や崖、川と道、塔と橋を作ります。駒で地図を探索し、陸と海を自動で作ります。元の連載の第1〜24回を Unity 6 と URP で学びます。
 tldr:
   - '🎯 六角形の地図で駒を動かし、視界を描ける!'
-  - '💡 一度見た場所を覚え、高さで視界を変える'
+  - '💡 陸と海を自動で作り、陸を分けて崖をならす'
   - '⚠️ 新しい URP プロジェクトで試す'
 sidebar:
   order: 10
@@ -27,6 +27,10 @@ references:
     url: https://catlikecoding.com/unity/tutorials/hex-map/part-21/
   - title: 'Catlike Coding Hex Map 22 Advanced Vision'
     url: https://catlikecoding.com/unity/tutorials/hex-map/part-22/
+  - title: 'Catlike Coding Hex Map 23 Generating Land'
+    url: https://catlikecoding.com/unity/tutorials/hex-map/part-23/
+  - title: 'Catlike Coding Hex Map 24 Regions and Erosion'
+    url: https://catlikecoding.com/unity/tutorials/hex-map/part-24/
   - title: 'Catlike Coding Hex Map 2.0 URP'
     url: https://catlikecoding.com/unity/hex-map/2-0-0/
   - title: 'Catlike Coding Hex Map 3.0 No More Cell Game Objects'
@@ -37,6 +41,8 @@ references:
     url: https://catlikecoding.com/unity/hex-map/5-1-0/
   - title: 'Catlike Coding Hex Map 5.2 Save and Load Menu'
     url: https://catlikecoding.com/unity/hex-map/5-2-0/
+  - title: 'Catlike Coding Hex Map 5.4.0 New Map Generator'
+    url: https://catlikecoding.com/unity/hex-map/5-4-0/
   - title: 'Catlike Coding Hex Map 5.8 Create Rivers Burst Job'
     url: https://catlikecoding.com/unity/hex-map/5-8/
 ---
@@ -44,7 +50,7 @@ references:
 import { PathLessonMap, Viz } from '../../../../components';
 
 :::note[出典とライセンス]
-Jasper Flick の「Hex Map」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。公式一覧にある元の連載の第1〜22回を掲載順に学びます。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。[Catlike Coding の公式一覧](https://catlikecoding.com/unity/tutorials/hex-map/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+Jasper Flick の「Hex Map」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。公式一覧にある元の連載の第1〜24回を掲載順に学びます。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。[Catlike Coding の公式一覧](https://catlikecoding.com/unity/tutorials/hex-map/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
 :::
 
 盤を正方形で作ると、辺を渡る一歩と、角を斜めに渡る一歩の長さが違います。六角形なら、辺でつながる六つのマスへ同じ距離で移れます。このシリーズでは、六角形のマスを **セル** と呼びます。
@@ -177,6 +183,18 @@ Jasper Flick の「Hex Map」をもとに、日本語の説明と図解を作り
 
 ![第22回の完成画面。高い場所から見渡した範囲と、霧に隠れた地形の境目が見えます。](../../../../assets/unity/hex-map/22-advanced-vision/gameplay.png)
 
+## 陸と海を自動で作る
+
+第23回では、海の底から六角形をひとかたまりずつ持ち上げます。水面を越えたセルを数え、目標の数まで陸を増やします。乱数の出発点を指定して、気に入った地図をもう一度作れます。
+
+![第23回の完成画面。自動で作った陸と海が同じ盤に広がり、陸の上に段や崖が見えます。](../../../../assets/unity/hex-map/23-generating-land/gameplay.png)
+
+第24回では、持ち上げ始める位置をいくつかの領域に分けます。高いセルから低い隣へ土を一段分ずつ移すと、急な崖が減ります。
+
+<Viz id="hex-land-generation" props={{ kind: 'regions' }} caption="陸を作り始める場所を分け、かたまりの間に海が残りやすい配置を見ます。" />
+
+![第24回の完成画面。海を挟んで陸が分かれ、地面に高さの違いが見えます。](../../../../assets/unity/hex-map/24-regions-and-erosion/gameplay.png)
+
 ## 学ぶ順番
 
 | 回 | 原文 | 作るもの |
@@ -203,6 +221,8 @@ Jasper Flick の「Hex Map」をもとに、日本語の説明と図解を作り
 | [20 見える範囲を霧で表す](/unity/hex-map/20-fog-of-war/) | Fog of War | 駒から見える範囲に合わせて、地形の明るさが変わる盤。 |
 | [21 一度見た場所を覚える](/unity/hex-map/21-exploration/) | Exploration | 調べた場所を記録し、知っているセルだけを通れる盤。 |
 | [22 高さに合わせて視界を広げる](/unity/hex-map/22-advanced-vision/) | Advanced Vision | 高さで視界が変わり、地図の外周が霧に溶け込む盤。 |
+| [23 陸を自動で作る](/unity/hex-map/23-generating-land/) | Generating Land | 陸の割合を決め、同じ乱数の出発点から作り直せる地図。 |
+| [24 陸を分けて崖をならす](/unity/hex-map/24-regions-and-erosion/) | Regions and Erosion | 海を挟んで陸が分かれ、土を隣へ移して崖をならせる地図。 |
 
 <details>
 <summary>完成画面から回を探す</summary>
@@ -215,10 +235,10 @@ Jasper Flick の「Hex Map」をもとに、日本語の説明と図解を作り
 
 [C# の学習パス](/get-started/)と、[Unity の先行10シリーズ](/unity/)を読んだ人向けです。[Procedural Meshes](/unity/procedural-meshes/)で作った三角形のメッシュと、[Movement](/unity/movement/)で使った入力や当たり判定を再利用します。
 
-Unity 6000.6.10f1 で新しい **Universal 3D** プロジェクトを作ります。URP 17.6 と Input System 1.20 を使います。各回の完成フォルダーは独立しています。高さで変わる視界まで試す場合は、第22回のフォルダーを選びます。共通設定は第1回、カメラとブラシの操作は第5回で確認します。
+Unity 6000.6.10f1 で新しい **Universal 3D** プロジェクトを作ります。URP 17.6 と Input System 1.20 を使います。各回の完成フォルダーは独立しています。陸を分けて崖をならすところまで試す場合は、第24回のフォルダーを選びます。共通設定は第1回、カメラとブラシの操作は第5回で確認します。
 
 :::note[Unity 6 での変更]
-座標と面の組み立てから駒の視界までは、元の連載の第1〜22回の順で学びます。動かし方は Unity 6 を使う更新版 5.0 の Input System を土台とし、更新版 2.0 の URP 移行を参照しました。URP の HLSL で地面に平行光と周囲の光を掛けて描き、水面には半透明の専用シェーダーを使います。地図の編集・保存の操作欄には uGUI、座標の札には TextMeshPro を使います。
+座標と面の組み立てから自動生成までは、元の連載の第1〜24回の順で学びます。動かし方は Unity 6 を使う更新版 5.0 の Input System を土台とし、更新版 2.0 の URP 移行を参照しました。URP の HLSL で地面に平行光と周囲の光を掛けて描き、水面には半透明の専用シェーダーを使います。地図の編集・保存の操作欄には uGUI、座標の札には TextMeshPro を使います。
 
 更新版 3.0 は Unity 2022.3 と URP 14.0.9 を使い、セルをまとめて管理します。更新版 5.8 は川を作る計算を Mathematics と Burst のジョブへ移しています。ここでは、セル一つずつの高さと三角形を追えるように、セルの GameObject を使い、5×5の組へ振り分けます。川・道・湖の条件と形も、元の第6〜8回の順に組み立てます。[2.0 URP](https://catlikecoding.com/unity/hex-map/2-0-0/)・[3.0 No More Cell Game Objects](https://catlikecoding.com/unity/hex-map/3-0-0/)・[5.0 New Input System](https://catlikecoding.com/unity/hex-map/5-0-0/)・[5.8 Create Rivers Burst Job](https://catlikecoding.com/unity/hex-map/5-8/)
 
@@ -230,6 +250,8 @@ Unity 6000.3 向けの更新版 5.1 と 5.2 を参考に、新しい地図の大
 第19・20回では、元の連載の曲線に沿った移動と、セルごとの視界を数える仕組みを使います。セルのデータを画像から読む処理は、更新版2.0を参考に URP の HLSL で書きます。[19 Animating Movement](https://catlikecoding.com/unity/tutorials/hex-map/part-19/)・[20 Fog of War](https://catlikecoding.com/unity/tutorials/hex-map/part-20/)・[2.0 URP](https://catlikecoding.com/unity/hex-map/2-0-0/)
 
 第21・22回では、探索の記録と高さによる視界の計算を元の連載から引き継ぎます。未探索の地面は URP の HLSL でカメラの背景色へつなぎ、水や道は透かします。更新版5.0の Input System と、前の回の画面下端にある操作欄を使います。[21 Exploration](https://catlikecoding.com/unity/tutorials/hex-map/part-21/)・[22 Advanced Vision](https://catlikecoding.com/unity/tutorials/hex-map/part-22/)
+
+第23・24回では、Unity 6000.3.20f1 向けの更新版5.4.0で生成の工程を、5.1で新しい地図の操作を確認しました。元の連載の順に、陸を作る計算、領域分け、土を移す計算を加えます。優先度付きキューとセルの GameObject を使い、第22回の URP 描画と画面下端の uGUI につなぎます。[23 Generating Land](https://catlikecoding.com/unity/tutorials/hex-map/part-23/)・[24 Regions and Erosion](https://catlikecoding.com/unity/tutorials/hex-map/part-24/)・[5.4.0 New Map Generator](https://catlikecoding.com/unity/hex-map/5-4-0/)
 :::
 
 [第1回](/unity/hex-map/01-creating-a-hexagonal-grid/)で、まず六角形を一枚作ります。

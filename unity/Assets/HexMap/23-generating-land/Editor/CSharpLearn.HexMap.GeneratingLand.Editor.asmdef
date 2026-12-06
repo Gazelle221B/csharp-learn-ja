@@ -1,0 +1,9 @@
+{
+  "name": "CSharpLearn.HexMap.GeneratingLand.Editor",
+  "references": [
+    "CSharpLearn.HexMap.GeneratingLand"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}

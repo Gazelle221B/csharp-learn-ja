@@ -158,6 +158,8 @@ const unity = {
   hexFogOfWar: 'unity/hex-map/20-fog-of-war',
   hexExploration: 'unity/hex-map/21-exploration',
   hexAdvancedVision: 'unity/hex-map/22-advanced-vision',
+  hexGeneratingLand: 'unity/hex-map/23-generating-land',
+  hexRegionsAndErosion: 'unity/hex-map/24-regions-and-erosion',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -755,4 +757,10 @@ export const concepts = [
   concept('unity-hex-visibility-transition', '表示の明るさを少しずつ変える', { unity: unity.hexAdvancedVision }, [], [], ['視界の切り替わり']),
   concept('unity-hex-advanced-vision', '高さと最短距離で視界を決める', { unity: unity.hexAdvancedVision }, [], [], ['視界に使う高さ']),
   concept('unity-hex-explorable-border', '外周を探索できない帯にする', { unity: unity.hexAdvancedVision }, [], [], ['探索できない外周']),
+  concept('unity-hex-land-chunk', '近くのセルをひとかたまりずつ上げ下げする', { unity: unity.hexGeneratingLand }, [], [], ['地形のかたまり']),
+  concept('unity-hex-land-budget', '水面をまたいだセルだけを数える', { unity: unity.hexGeneratingLand }, [], [], ['陸の残り枠']),
+  concept('unity-hex-generation-seed', '地図を作る乱数の出発点を指定する', { unity: unity.hexGeneratingLand }, [], [], ['シード']),
+  concept('unity-hex-signed-elevation-save', '負の高さも一バイトで保存する', { unity: unity.hexGeneratingLand }, [], [], ['高さの保存と読み戻し']),
+  concept('unity-hex-generation-region', '陸を作り始める範囲を分ける', { unity: unity.hexRegionsAndErosion }, [], [], ['生成領域']),
+  concept('unity-hex-erosion', '土を低い隣へ移して崖をならす', { unity: unity.hexRegionsAndErosion }, [], [], ['侵食']),
 ];

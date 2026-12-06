@@ -109,4 +109,6 @@ export const unityMapPreviews: Record<string, { image: string; outcome: string }
   'unity/hex-map/20-fog-of-war': { image: 'gameplay', outcome: '駒が見渡せる範囲を明るく描く盤' },
   'unity/hex-map/21-exploration': { image: 'gameplay', outcome: '一度見た地形を暗く残し、未探索の地形を隠す盤' },
   'unity/hex-map/22-advanced-vision': { image: 'gameplay', outcome: '地形の高さに合わせて駒の視界が変わる盤' },
+  'unity/hex-map/23-generating-land': { image: 'gameplay', outcome: '同じシードから陸と海を作り直せる地図' },
+  'unity/hex-map/24-regions-and-erosion': { image: 'gameplay', outcome: '海を挟んで陸を分け、土を移して崖をならした地図' },
 };

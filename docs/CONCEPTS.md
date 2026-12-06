@@ -255,3 +255,5 @@
 | [見える範囲を霧で表す](../src/content/docs/unity/hex-map/20-fog-of-war.mdx) | セルを見ているユニットの数、セルデータ画像と明暗 |
 | [一度見た場所を覚える](../src/content/docs/unity/hex-map/21-exploration.mdx) | 探索済みの記録、未探索を隠す描画、保存形式3 |
 | [高さに合わせて視界を広げる](../src/content/docs/unity/hex-map/22-advanced-vision.mdx) | 見た目だけの段階的な変化、高さと最短距離による視界、探索できない外周 |
+| [陸を自動で作る](../src/content/docs/unity/hex-map/23-generating-land.mdx) | 地形を上げ下げするかたまり、水面をまたぐセルと陸の残り枠、シード、形式4の高さ |
+| [陸を分けて崖をならす](../src/content/docs/unity/hex-map/24-regions-and-erosion.mdx) | 陸の中心を選ぶ生成領域、外周と領域の間隔、土を隣へ移す侵食 |

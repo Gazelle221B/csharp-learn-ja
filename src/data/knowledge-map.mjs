@@ -255,6 +255,8 @@ export const knowledgeMap = [
       { id: 'hex-fog-of-war', label: '駒が見渡せる範囲を描く', term: '視界の人数、セルデータ画像、地形の明るさ', pages: ['unity/hex-map/20-fog-of-war'] },
       { id: 'hex-exploration', label: '一度見た場所を覚える', term: '探索済みの印、三つの明暗、探索の記録の保存', pages: ['unity/hex-map/21-exploration'] },
       { id: 'hex-advanced-vision', label: '高さに合わせて視界を広げる', term: '視界に使う高さ、表示の切り替え、探索できない外周', pages: ['unity/hex-map/22-advanced-vision'] },
+      { id: 'hex-generating-land', label: '陸を自動で作る', term: '地形のかたまり、陸の残り枠、シード', pages: ['unity/hex-map/23-generating-land'] },
+      { id: 'hex-regions-and-erosion', label: '陸を分けて崖をならす', term: '生成領域、浸食、土の移し替え', pages: ['unity/hex-map/24-regions-and-erosion'] },
     ],
   },
   {

@@ -1,0 +1,538 @@
+---
+title: 陸を自動で作る
+description: 水中から土地を持ち上げ、陸の割合と高さを調整します。同じシードで地図を作り直し、負の標高も保存します。
+tldr:
+  - '🎯 割合を選んで陸を自動で作れる!'
+  - '💡 水面をまたいだセルだけ数える'
+  - '⚠️ 再現にはシードと設定をそろえる'
+sidebar:
+  order: 33
+module:
+  minutes: 180
+  level: 中級
+  objectives:
+    - 隣へ広げた土地を上げ下げして陸を作れる
+    - 水面をまたぐ条件から陸の数を数えられる
+    - 同じシードと設定で地図を再現できる
+    - 負の標高を保存し旧形式も読み戻せる
+  prerequisites:
+    - 高さに合わせて視界を広げる
+references:
+  - title: 'Catlike Coding（原文） Generating Land'
+    url: https://catlikecoding.com/unity/tutorials/hex-map/part-23/
+  - title: Catlike Coding Hex Map 5.4 New Map Generator
+    url: https://catlikecoding.com/unity/hex-map/5-4-0/
+  - title: Catlike Coding Hex Map 2.0 URP
+    url: https://catlikecoding.com/unity/hex-map/2-0-0/
+  - title: Catlike Coding Hex Map 5.0 New Input System
+    url: https://catlikecoding.com/unity/hex-map/5-0-0/
+---
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+
+import completedSource0 from '../../../../../unity/Assets/HexMap/23-generating-land/Scripts/HexUnit.cs?raw';
+import completedSource1 from '../../../../../unity/Assets/HexMap/23-generating-land/Scripts/HexGameUI.cs?raw';
+import completedSource2 from '../../../../../unity/Assets/HexMap/23-generating-land/Scripts/HexGrid.cs?raw';
+import completedSource3 from '../../../../../unity/Assets/HexMap/23-generating-land/Scripts/HexCell.cs?raw';
+import completedSource4 from '../../../../../unity/Assets/HexMap/23-generating-land/Scripts/HexMapFile.cs?raw';
+import completedSource5 from '../../../../../unity/Assets/HexMap/23-generating-land/Scripts/HexMapSearch.cs?raw';
+import completedSource6 from '../../../../../unity/Assets/HexMap/23-generating-land/Resources/HexMapGeneratingLand/Unit.prefab?raw';
+import completedSource7 from '../../../../../unity/Assets/HexMap/23-generating-land/Resources/HexMapGeneratingLand/Materials/UnitBody.mat?raw';
+import completedSource8 from '../../../../../unity/Assets/HexMap/23-generating-land/Resources/HexMapGeneratingLand/Materials/UnitFoot.mat?raw';
+import completedSource9 from '../../../../../unity/Assets/HexMap/23-generating-land/Editor/HexCoordinatesDrawer.cs?raw';
+import completedSource10 from '../../../../../unity/Assets/HexMap/23-generating-land/Editor/TerrainTextureAssets.cs?raw';
+import completedSource11 from '../../../../../unity/Assets/HexMap/23-generating-land/Editor/TextureArrayWizard.cs?raw';
+import completedSource12 from '../../../../../unity/Assets/HexMap/23-generating-land/Estuary.mat?raw';
+import completedSource13 from '../../../../../unity/Assets/HexMap/23-generating-land/HexCells.mat?raw';
+import completedSource14 from '../../../../../unity/Assets/HexMap/23-generating-land/HexMap.prefab?raw';
+import completedSource15 from '../../../../../unity/Assets/HexMap/23-generating-land/River.mat?raw';
+import completedSource16 from '../../../../../unity/Assets/HexMap/23-generating-land/Road.mat?raw';
+import completedSource17 from '../../../../../unity/Assets/HexMap/23-generating-land/Scripts/EdgeVertices.cs?raw';
+import completedSource18 from '../../../../../unity/Assets/HexMap/23-generating-land/Scripts/HexCellPriorityQueue.cs?raw';
+import completedSource19 from '../../../../../unity/Assets/HexMap/23-generating-land/Scripts/HexCellSaveData.cs?raw';
+import completedSource20 from '../../../../../unity/Assets/HexMap/23-generating-land/Scripts/HexCoordinates.cs?raw';
+import completedSource21 from '../../../../../unity/Assets/HexMap/23-generating-land/Scripts/HexDirection.cs?raw';
+import completedSource22 from '../../../../../unity/Assets/HexMap/23-generating-land/Scripts/HexEdgeType.cs?raw';
+import completedSource23 from '../../../../../unity/Assets/HexMap/23-generating-land/Scripts/HexFeatureCatalog.cs?raw';
+import completedSource24 from '../../../../../unity/Assets/HexMap/23-generating-land/Scripts/HexFeatureManager.cs?raw';
+import completedSource25 from '../../../../../unity/Assets/HexMap/23-generating-land/Scripts/HexGridChunk.cs?raw';
+import completedSource26 from '../../../../../unity/Assets/HexMap/23-generating-land/Scripts/HexHash.cs?raw';
+import completedSource27 from '../../../../../unity/Assets/HexMap/23-generating-land/Scripts/HexMapCamera.cs?raw';
+import completedSource28 from '../../../../../unity/Assets/HexMap/23-generating-land/Scripts/HexMapEditor.cs?raw';
+import completedSource29 from '../../../../../unity/Assets/HexMap/23-generating-land/Scripts/HexMapMenu.cs?raw';
+import completedSource30 from '../../../../../unity/Assets/HexMap/23-generating-land/Scripts/HexMapScene.cs?raw';
+import completedSource31 from '../../../../../unity/Assets/HexMap/23-generating-land/Scripts/HexMesh.cs?raw';
+import completedSource32 from '../../../../../unity/Assets/HexMap/23-generating-land/Scripts/HexMetrics.cs?raw';
+import completedSource33 from '../../../../../unity/Assets/HexMap/23-generating-land/Scripts/HexSearchHighlight.cs?raw';
+import completedSource34 from '../../../../../unity/Assets/HexMap/23-generating-land/Scripts/HexSearchOverlay.cs?raw';
+import completedSource35 from '../../../../../unity/Assets/HexMap/23-generating-land/Scripts/ListPool.cs?raw';
+import completedSource36 from '../../../../../unity/Assets/HexMap/23-generating-land/Shaders/Estuary.shader?raw';
+import completedSource37 from '../../../../../unity/Assets/HexMap/23-generating-land/Shaders/River.shader?raw';
+import completedSource38 from '../../../../../unity/Assets/HexMap/23-generating-land/Shaders/Road.shader?raw';
+import completedSource39 from '../../../../../unity/Assets/HexMap/23-generating-land/Shaders/VertexColors.shader?raw';
+import completedSource40 from '../../../../../unity/Assets/HexMap/23-generating-land/Shaders/Water.hlsl?raw';
+import completedSource41 from '../../../../../unity/Assets/HexMap/23-generating-land/Shaders/Water.shader?raw';
+import completedSource42 from '../../../../../unity/Assets/HexMap/23-generating-land/Shaders/WaterShore.shader?raw';
+import completedSource43 from '../../../../../unity/Assets/HexMap/23-generating-land/Water.mat?raw';
+import completedSource44 from '../../../../../unity/Assets/HexMap/23-generating-land/WaterShore.mat?raw';
+import completedSource45 from '../../../../../unity/Assets/HexMap/23-generating-land/Scripts/Bezier.cs?raw';
+import completedSource46 from '../../../../../unity/Assets/HexMap/23-generating-land/Scripts/HexCellShaderData.cs?raw';
+import completedSource47 from '../../../../../unity/Assets/HexMap/23-generating-land/Shaders/HexCellData.hlsl?raw';
+import completedSource48 from '../../../../../unity/Assets/HexMap/23-generating-land/Shaders/Feature.shader?raw';
+
+import generatorSource from '../../../../../unity/Assets/HexMap/23-generating-land/Scripts/HexMapGenerator.cs?raw';
+
+[前回](/unity/hex-map/22-advanced-vision/)までに、地図を編集し、駒を動かして探索できるようになりました。今回は、地図の大きさと陸の割合を渡し、コンピューターに土地を作ってもらいます。できた地図を出発点にして、これまでの道具で手直しできます。
+
+![編集をオンにして全体を見た40列×30行の生成地図。陸50%の設定とシード12345を操作パネルに表示しています。](../../../../assets/unity/hex-map/23-generating-land/overview.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Generating Land」（公式一覧の第23回）をもとに、日本語の説明と図解を作り、Unity 6向けに翻案しました。本文はCC BY-NC-SA 4.0、完成版コードはMIT-0に従います。地形の模様と駒はこの教材用に作成し、頂点をずらすノイズ画像は第4回の原文に由来します。[原文](https://catlikecoding.com/unity/tutorials/hex-map/part-23/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 海の底から土地を持ち上げる
+
+一面の海を想像してください。底の一部を持ち上げ、水面へ届いた所が陸になります。水位3なら、標高0・1・2のセルは水中、3以上は陸です。第8回の `IsUnderwater` の「標高が水位より低い」という判定を、そのまま使えます。
+
+地形を作る仕事は `HexMapGenerator` に置きます。セルや三角形を作る `HexGrid` へ、地図の作り方まで詰め込まずに済みます。`GenerateMap(40, 30)` を呼ぶと、まず1200セルを作り、全セルの水位を3へ合わせてから地面を上げ下げします。
+
+<ConceptDiagram diagram={flow('生成では、形を作ってから見た目の模様を決めます。', [
+  [['40列×30行のセルを作る', '全1200セルを標高0・水位3にする']],
+  [['隣接した土地を上げ下げする', '指定した陸の数へ近づける']],
+  [['標高から地形の番号を決める', '既存のURP材質で地面と海を描く']],
+  [['探索に使った印を片付ける', '編集や駒の道探しへ渡す']],
+])} />
+
+全セルを別々に抽選して上げると、小さな点が散らばります。大陸らしい塊を作るには、最初の一セルだけを抽選し、そこから隣へ広げます。この一度に動かす塊を、ここでは「土地の塊」と呼びます。第5回の描画用の区画とは役割が違うので、セルが属する区画を変更する必要はありません。
+
+## 近い候補から塊を広げる
+
+第16回の優先度付きキューは、数が小さい候補から取り出せる入れ物でした。今回は「中心から何歩か」を優先度にします。中心が距離0、六方向の隣が距離1、その外が距離2です。近いセルを先に取り出すと、中心の周囲へまとまった塊になります。
+
+<Viz id="hex-land-generation" props={{ kind: 'chunk' }} caption="中心と六つの隣で7セルです。立方体座標の差から求めた距離を、候補を取り出す順へ使います。" />
+
+例えば中心 `(0,0,0)` から `(1,-1,0)` までの距離は `(1+1+0)/2=1` です。大きさ7、順番のゆらぎ0なら、中心と六つの隣を一回ずつ上げます。同じセルを二度入れないように、探索の段階番号を付けます。一つの塊が終わるたびに候補を空にし、次の中心へ移ります。
+
+これだけでは輪郭がいつも似ます。隣を追加するとき、既定で25%の確率で優先度へ1を足します。これを順番のゆらぎとします。距離1・ゆらぎ1と距離2・ゆらぎ0は、どちらも優先度2です。近いセルが少し後回しになり、輪郭へ入り江や突き出しができます。
+
+一つの塊の大きさも抽選します。設定の既定値は最小30・最大100です。原文の完成版は `Random.Range(ChunkSizeMin, ChunkSizeMax - 1)` なので、終端99を含めず、実際の抽選値は30〜98です。この教材も同じ並びをたどるため、この式を保ちます。盤の端や高さの上限に当たると、動かせるセル数は抽選値より少なくなります。
+
+## 陸にできる残りの枠を数える
+
+塊を十個作っても、陸が何セルになるかは決まりません。同じ所へ重なるからです。そこで、陸へ変えたいセル数を先に求めます。40列×30行で陸50%なら、`1200×0.50=600` セルです。この残り600を、陸の残り枠として持ちます。
+
+セルを上げるたびに枠を減らすと、水中の地面を上げただけでも陸を作ったことになります。数えるのは、**水中だったセルが水位以上へ届いた瞬間**です。水位3のセルを標高1から3へ上げたら、陸が一セル増えます。3から4へ上げても、陸の数は同じです。
+
+<Viz id="hex-land-generation" props={{ kind: 'budget' }} caption="水位3の前後を比べます。高さが変わった回数と、新しく陸になったセル数を分けて数えます。" />
+
+既定では、一つの塊を25%の確率で二段、それ以外は一段上げます。高さを二段変えると、水位を飛び越すこともあります。変更前が水位未満、変更後が水位以上という二つの比較なら、標高1から3の場合も数えられます。残り枠が0へ達したら、その塊の途中でも止めます。
+
+海の深さや窪みを作るため、既定で20%の回は土地を下げます。下げる量も一段か二段です。陸だったセルが水位より下へ沈んだら、残り枠を1戻します。陸が減った分を、後の持ち上げで補えるためです。水中のセルをさらに下げただけなら、枠は増やしません。
+
+<ConceptDiagram diagram={flow('一セルの高さを変える前後で、陸と水中を比較します。', [
+  [['変更前の標高を覚える', '水位3、標高1から始める']],
+  [['塊で決めた量だけ上げる', '二段上げて標高3にする']],
+  [['水面を上へまたいだか調べる', '1 < 3 かつ 3 >= 3']],
+  [['残りの枠を一つ減らす', '600から599へ進める']],
+])} />
+
+標高は、既定で最低−2、最高8へ制限します。新しい高さが範囲を越えるセルは変更せず、そのセルから隣へも広げません。上限に当たった山を通り抜けて、裏側だけを持ち上げる塊を避けられます。下げる場合も、最低標高より下へ掘り進めないようにします。
+
+![陸50%の地図で、白い高台を斜めから見た画面。高台の手前は黄色や緑の低いセルへ切り立った崖で落ち、左側では黄・緑・赤茶のセルが緩い坂でつながっています。](../../../../assets/unity/hex-map/23-generating-land/detail.png)
+
+陸の模様は、水位から何段高いかで決めます。水位3なら、標高3は黄色い砂、4は緑の草、5は赤茶、6以上は白っぽい岩です。編集で使う地形番号では、順に0・1・4・3です。残った青い2番は、海底だけに使います。陸に青を使うと、湖と見分けにくくなるためです。気温や雨で模様を選ぶ仕組みは、今回の高さによる選び方の次に学ぶ内容です。
+
+## 同じ地図へ戻るシード
+
+シードは、乱数の並びを最初からたどるための数でした。同じ並びから、同じ順に中心や大きさを選べば、同じ地図を作れます。地図の共有や、修正前の状態へ戻るときに使えます。完成版では、最初から固定シード12345を選んでいます。
+
+<Viz id="hex-land-generation" props={{ kind: 'seed' }} caption="生成前の乱数の状態を保存し、シードから地図を作った後に戻します。他の処理で使う乱数の続きも保てます。" />
+
+`Random.state` は、乱数の並びをどこまで読んだかという現在地です。先に保存し、`Random.InitState(Seed)` で生成用の先頭へ移ります。生成し終わったら、保存した状態を戻します。途中で処理を抜けた場合も `finally` で戻すので、生成の成否で他の仕掛けの抽選が変わることを防げます。
+
+再現に必要なのは、シード、列数と行数、生成設定の全部です。陸の割合だけを変えた場合も、必要な塊の数が変わり、乱数を読む回数が変わります。同じシードで設定を一つずつ変えた比較は、その設定の影響を確かめるために使います。海岸線の一つ一つが共通する保証としては使えません。
+
+![シード12345のまま陸の設定を35%へ下げた40列×30行の地図。50%の例と同じ向きから、海が占める範囲を比べられます。](../../../../assets/unity/hex-map/23-generating-land/comparison.png)
+
+![シード12345のまま陸の設定を65%へ上げた40列×30行の地図。35%の例と比べると、陸のつながりと海の残り方が変わります。](../../../../assets/unity/hex-map/23-generating-land/gameplay.png)
+
+生成で使ったセルの `SearchPhase` は最後に0へ戻します。生成だけが大きな段階番号を残すと、駒の道探しが「すでに調べたセル」と見なす場合があります。生成のキューと道探しのキューを別に持つことに加え、共通のセルへ残した作業用の印も片付けます。
+
+## 負の標高を保存して戻す
+
+これまでの標高は0以上で、一バイトへそのまま保存できました。今は海底が−2にもなります。そのまま `byte` に直すと、大きな正の数として保存されてしまいます。そこで、保存時は127を足し、読み込み時は127を引きます。
+
+−2なら `−2+127=125` を書きます。読み直すと `125−127=−2` です。一バイトの0〜255に対応する標高は−127〜128なので、生成に使う−2〜8を収められます。セルあたりのバイト数は増えず、標高の欄の意味だけを変えます。
+
+<ConceptDiagram diagram={flow('形式番号4から、標高の欄に127を足して保存します。', [
+  [['保存する標高', '海底の標高 -2']],
+  [['127を足して一バイトにする', '-2 + 127 = 125']],
+  [['形式4として保存・読み込み', '標高の欄から125を読む']],
+  [['127を引いてセルへ戻す', '125 - 127 = -2']],
+])} />
+
+保存形式を4へ上げ、形式4の標高からだけ127を引きます。形式0〜3は従来どおりの標高として読みます。探索の記録がない形式0〜2では、その欄も読み飛ばします。地図の形式番号を見てからセルを読む順を決めることで、以前の地図も同じ画面へ戻せます。
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1の **Universal 3D** で新規プロジェクトを作ります。[第18回の準備](/unity/hex-map/18-units/#unity-で動かす)に従い、URP 17.6、Input System 1.20、uGUI、TextMeshProを用意します。**Active Input Handling** は **Input System Package (New)** にします。
+2. `unity/Assets/HexMap/23-generating-land/` を `.meta`、`Resources`、材質、プレハブごと `Assets` へコピーします。この回の `HexMap.prefab` を空のシーンへ置き、Transformを初期値へ戻します。再生後は **Edit** がオンになり、全体を見られます。
+3. **Grid** をオンにして境目を表示します。**New** を押し、**Seed** を12345、**Land %** を50、**Generate: On** に合わせ、**Medium 40 x 30** を押します。固定シードは生成器の初期設定でオンです。もう一度 **New** を開き、**Current map** に陸600セル、全1200セルと表示されることを確かめます。**Cancel** で盤へ戻ります。
+4. シードと大きさを保ち、**Land %** だけ35へ変えて **Medium 40 x 30** を押します。**New** で表示を確かめると陸は420セルです。65へ変えると780セルです。もう一度50へ戻すと、最初と同じ海岸と山になります。各回 **Cancel** で盤へ戻り、左から21番目・下から16番目のセル（オフセット座標 `(20,15)`）の標高が、50%で3、35%で1、65%で3になることも比べます。
+5. 生成後に **Edit** をオンのまま、左から3番目・下から3番目のセル（オフセット座標 `(2,2)`）を選びます。標高を−2へ、水位を3へ合わせて塗ります。保存して読み直し、同じ位置の標高が−2へ戻ることを確認します。確認用の地図は管理の一覧から削除します。保存先は `Application.persistentDataPath` の下です。
+
+マウスで盤から **New** や **Save** へ移動し、ボタンを押します。パネルに重なった間は盤の塗り操作が止まります。キーボードとゲームパッドのセル選択・駒の操作は、前回と同じです。生成地図の観察では **Edit** をオンにし、探索による暗さと、生成された地形を分けて見ます。
+
+:::note[Unity 6 での変更]
+生成コードの現在の書き方はUnity 6000.3.20f1向け公式更新版5.4「New Map Generator」を参照し、教える順はUnity 2017.1.0の元の第23回に合わせます。中心からの距離とゆらぎ、土地の上げ下げ、水面をまたぐ陸の枠、形式4の標高、乱数の状態の復元を受け継ぎます。描画は公式2.0のURP移行、入力は公式5.0、生成メニューは5.1を参照します。[5.4 生成器](https://catlikecoding.com/unity/hex-map/5-4-0/)・[2.0 URP](https://catlikecoding.com/unity/hex-map/2-0-0/)・[5.0 入力](https://catlikecoding.com/unity/hex-map/5-0-0/)・[5.1 メニュー](https://catlikecoding.com/unity/hex-map/5-1-0/)
+
+第22回のセルをGameObjectで持つ構成へ組み込み、設定を `HexMapGenerator` に置きます。完成版の名前空間は `CSharpLearn.HexMap.GeneratingLand` です。URP 17.6用HLSL、Input System 1.20、uGUIとTextMeshProを使います。設定比較のため、固定シード12345を初期値にします。塊の大きさは、原文の完成版にある最大設定値から1を引く式を保ち、既定設定で30〜98を抽選します。原文は水位からの段数をそのまま地形番号にしますが、この教材の2番は青い模様なので海底に回し、陸は0・1・4・3の順に割り当てます。標高のスライダーを−4〜10へ広げて、負の標高も画面から選べるようにします。極端な設定で止まらなくなることを防ぐ10000回の上限は、元の第24回から先に入れます。乱数の状態は `finally` で復元します。
+:::
+
+## 完成版のファイル
+
+`HexMapGenerator` が土地と乱数、`HexMapMenu` が生成設定、`HexCellSaveData` と `HexMapFile` が形式4を扱います。以下は、この回の完成版ファイルそのものです。
+
+<details>
+<summary>Scripts/HexMapGenerator.cs</summary>
+
+<Code code={generatorSource} lang="csharp" title="Scripts/HexMapGenerator.cs" />
+
+</details>
+<details>
+<summary>完成版のソースを開く</summary>
+
+<details>
+<summary>Scripts/HexUnit.cs</summary>
+
+<Code code={completedSource0} lang="csharp" title="Scripts/HexUnit.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexGameUI.cs</summary>
+
+<Code code={completedSource1} lang="csharp" title="Scripts/HexGameUI.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexGrid.cs</summary>
+
+<Code code={completedSource2} lang="csharp" title="Scripts/HexGrid.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexCell.cs</summary>
+
+<Code code={completedSource3} lang="csharp" title="Scripts/HexCell.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexMapFile.cs</summary>
+
+<Code code={completedSource4} lang="csharp" title="Scripts/HexMapFile.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexMapSearch.cs</summary>
+
+<Code code={completedSource5} lang="csharp" title="Scripts/HexMapSearch.cs" />
+
+</details>
+<details>
+<summary>Resources/HexMapGeneratingLand/Unit.prefab</summary>
+
+<Code code={completedSource6} lang="yaml" title="Resources/HexMapGeneratingLand/Unit.prefab" />
+
+</details>
+<details>
+<summary>Resources/HexMapGeneratingLand/Materials/UnitBody.mat</summary>
+
+<Code code={completedSource7} lang="yaml" title="Resources/HexMapGeneratingLand/Materials/UnitBody.mat" />
+
+</details>
+<details>
+<summary>Resources/HexMapGeneratingLand/Materials/UnitFoot.mat</summary>
+
+<Code code={completedSource8} lang="yaml" title="Resources/HexMapGeneratingLand/Materials/UnitFoot.mat" />
+
+</details>
+<details>
+<summary>Editor/HexCoordinatesDrawer.cs</summary>
+
+<Code code={completedSource9} lang="csharp" title="Editor/HexCoordinatesDrawer.cs" />
+
+</details>
+<details>
+<summary>Editor/TerrainTextureAssets.cs</summary>
+
+<Code code={completedSource10} lang="csharp" title="Editor/TerrainTextureAssets.cs" />
+
+</details>
+<details>
+<summary>Editor/TextureArrayWizard.cs</summary>
+
+<Code code={completedSource11} lang="csharp" title="Editor/TextureArrayWizard.cs" />
+
+</details>
+<details>
+<summary>Estuary.mat</summary>
+
+<Code code={completedSource12} lang="yaml" title="Estuary.mat" />
+
+</details>
+<details>
+<summary>HexCells.mat</summary>
+
+<Code code={completedSource13} lang="yaml" title="HexCells.mat" />
+
+</details>
+<details>
+<summary>HexMap.prefab</summary>
+
+<Code code={completedSource14} lang="yaml" title="HexMap.prefab" />
+
+</details>
+<details>
+<summary>River.mat</summary>
+
+<Code code={completedSource15} lang="yaml" title="River.mat" />
+
+</details>
+<details>
+<summary>Road.mat</summary>
+
+<Code code={completedSource16} lang="yaml" title="Road.mat" />
+
+</details>
+<details>
+<summary>Scripts/EdgeVertices.cs</summary>
+
+<Code code={completedSource17} lang="csharp" title="Scripts/EdgeVertices.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexCellPriorityQueue.cs</summary>
+
+<Code code={completedSource18} lang="csharp" title="Scripts/HexCellPriorityQueue.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexCellSaveData.cs</summary>
+
+<Code code={completedSource19} lang="csharp" title="Scripts/HexCellSaveData.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexCoordinates.cs</summary>
+
+<Code code={completedSource20} lang="csharp" title="Scripts/HexCoordinates.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexDirection.cs</summary>
+
+<Code code={completedSource21} lang="csharp" title="Scripts/HexDirection.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexEdgeType.cs</summary>
+
+<Code code={completedSource22} lang="csharp" title="Scripts/HexEdgeType.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexFeatureCatalog.cs</summary>
+
+<Code code={completedSource23} lang="csharp" title="Scripts/HexFeatureCatalog.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexFeatureManager.cs</summary>
+
+<Code code={completedSource24} lang="csharp" title="Scripts/HexFeatureManager.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexGridChunk.cs</summary>
+
+<Code code={completedSource25} lang="csharp" title="Scripts/HexGridChunk.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexHash.cs</summary>
+
+<Code code={completedSource26} lang="csharp" title="Scripts/HexHash.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexMapCamera.cs</summary>
+
+<Code code={completedSource27} lang="csharp" title="Scripts/HexMapCamera.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexMapEditor.cs</summary>
+
+<Code code={completedSource28} lang="csharp" title="Scripts/HexMapEditor.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexMapMenu.cs</summary>
+
+<Code code={completedSource29} lang="csharp" title="Scripts/HexMapMenu.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexMapScene.cs</summary>
+
+<Code code={completedSource30} lang="csharp" title="Scripts/HexMapScene.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexMesh.cs</summary>
+
+<Code code={completedSource31} lang="csharp" title="Scripts/HexMesh.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexMetrics.cs</summary>
+
+<Code code={completedSource32} lang="csharp" title="Scripts/HexMetrics.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexSearchHighlight.cs</summary>
+
+<Code code={completedSource33} lang="csharp" title="Scripts/HexSearchHighlight.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexSearchOverlay.cs</summary>
+
+<Code code={completedSource34} lang="csharp" title="Scripts/HexSearchOverlay.cs" />
+
+</details>
+<details>
+<summary>Scripts/ListPool.cs</summary>
+
+<Code code={completedSource35} lang="csharp" title="Scripts/ListPool.cs" />
+
+</details>
+<details>
+<summary>Shaders/Estuary.shader</summary>
+
+<Code code={completedSource36} lang="hlsl" title="Shaders/Estuary.shader" />
+
+</details>
+<details>
+<summary>Shaders/River.shader</summary>
+
+<Code code={completedSource37} lang="hlsl" title="Shaders/River.shader" />
+
+</details>
+<details>
+<summary>Shaders/Road.shader</summary>
+
+<Code code={completedSource38} lang="hlsl" title="Shaders/Road.shader" />
+
+</details>
+<details>
+<summary>Shaders/VertexColors.shader</summary>
+
+<Code code={completedSource39} lang="hlsl" title="Shaders/VertexColors.shader" />
+
+</details>
+<details>
+<summary>Shaders/Water.hlsl</summary>
+
+<Code code={completedSource40} lang="hlsl" title="Shaders/Water.hlsl" />
+
+</details>
+<details>
+<summary>Shaders/Water.shader</summary>
+
+<Code code={completedSource41} lang="hlsl" title="Shaders/Water.shader" />
+
+</details>
+<details>
+<summary>Shaders/WaterShore.shader</summary>
+
+<Code code={completedSource42} lang="hlsl" title="Shaders/WaterShore.shader" />
+
+</details>
+<details>
+<summary>Water.mat</summary>
+
+<Code code={completedSource43} lang="yaml" title="Water.mat" />
+
+</details>
+<details>
+<summary>WaterShore.mat</summary>
+
+<Code code={completedSource44} lang="yaml" title="WaterShore.mat" />
+
+</details>
+<details>
+<summary>Scripts/Bezier.cs</summary>
+
+<Code code={completedSource45} lang="csharp" title="Scripts/Bezier.cs" />
+
+</details>
+<details>
+<summary>Scripts/HexCellShaderData.cs</summary>
+
+<Code code={completedSource46} lang="csharp" title="Scripts/HexCellShaderData.cs" />
+
+</details>
+<details>
+<summary>Shaders/HexCellData.hlsl</summary>
+
+<Code code={completedSource47} lang="hlsl" title="Shaders/HexCellData.hlsl" />
+
+</details>
+<details>
+<summary>Shaders/Feature.shader</summary>
+
+<Code code={completedSource48} lang="hlsl" title="Shaders/Feature.shader" />
+
+</details>
+
+</details>
+
+## 課題
+
+1. 40列×30行で陸35%を目指します。陸の残り枠はいくつから始まり、水位3のセルを標高1から2へ上げるとどう変わるでしょうか。
+2. 順番のゆらぎを0、塊の大きさを7にします。中心が盤の端から十分に離れ、高さの上限にも届かないとき、持ち上がるセルの並びを描きます。
+3. 標高−2と8を形式4へ保存した値を求めます。同じファイルを形式3と誤って読むと、なぜ地形が変わるか説明します。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. `1200×0.35=420` です。1から2はまだ水位3未満なので、残り420のままです。
+2. 中心1セルと距離1の六セルです。中心から近い順に取り出し、同じ塊の中で同じセルを二度数えません。
+3. 125と135です。形式3として読むと127を引かず、125と135という高い標高へ戻してしまいます。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-hex-map-23-quiz" questions={[
+  { q: '水位3で標高1を二段上げると、陸の残り枠は？', choices: ['二つ減る', '一つ減る', '変わらない'], answer: 1, explain: '一セルが水中から陸へ変わったので1減らします。上げた段数2をそのまま引きません。' },
+  { q: '中心から距離1、ゆらぎ1の候補の優先度は？', choices: ['0', '1', '2'], answer: 2, explain: '距離とゆらぎを足して2です。距離だけの1でも、打ち消した0でもありません。' },
+  { q: '同じ生成地図を再現するためにそろえるものは？', choices: ['シード、大きさ、生成設定', 'カメラの角度だけ', '陸の割合だけ'], answer: 0, explain: '同じ抽選を同じ順に使える条件をそろえます。カメラは形を変えず、割合だけでは中心を再現できません。' },
+  { q: '形式4で保存した125から戻す標高は？', choices: ['125', '252', '−2'], answer: 2, explain: '127を引いて−2です。125のままにしたり、さらに127を足したりしません。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 中心から近い隣へ広げ、一つの塊を持ち上げます。
+- 距離へ小さなゆらぎを足し、輪郭に変化を付けます。
+- 水面を上へまたぐと陸の残り枠を減らし、沈むと戻します。
+- シードと大きさと設定をそろえて地図を作り直します。
+- 形式4では標高へ127を足して保存し、読み込みで引きます。
+</Summary>
+
+[次回](/unity/hex-map/24-regions-and-erosion/)は、陸を作る中心の範囲を分け、崖から低い隣へ土を運びます。

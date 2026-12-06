@@ -73,9 +73,10 @@ const hexMapSeries = {
     '17-limited-movement', '18-units',
     '19-animating-movement', '20-fog-of-war',
     '21-exploration', '22-advanced-vision',
+    '23-generating-land', '24-regions-and-erosion',
   ],
   previous: 'custom-srp/17-fxaa/',
-  previewAlt: /地形の高さに合わせて駒の視界が変わる盤/,
+  previewAlt: /海を挟んで陸を分け、土を移して崖をならした地図/,
   checkSliders: true,
 };
 const finalMeshSlugs = proceduralMeshSlugs.slice(-2);

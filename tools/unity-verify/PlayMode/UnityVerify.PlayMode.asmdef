@@ -27,6 +27,7 @@
     "CSharpLearn.HexMap.LimitedMovement", "CSharpLearn.HexMap.Units",
     "CSharpLearn.HexMap.AnimatingMovement", "CSharpLearn.HexMap.FogOfWar",
     "CSharpLearn.HexMap.Exploration", "CSharpLearn.HexMap.AdvancedVision",
+    "CSharpLearn.HexMap.GeneratingLand", "CSharpLearn.HexMap.RegionsAndErosion",
     "CSharpLearn.CustomSRP", "CSharpLearn.CustomSRP.BakedLight",
     "CSharpLearn.CustomSRP.ShadowMasks", "CSharpLearn.CustomSRP.LodAndReflections",
     "CSharpLearn.CustomSRP.ComplexMaps", "CSharpLearn.CustomSRP.PointAndSpotLights",
