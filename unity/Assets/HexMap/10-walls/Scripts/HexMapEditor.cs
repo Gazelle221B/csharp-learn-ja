@@ -508,8 +508,8 @@ namespace CSharpLearn.HexMap.Walls
             sliderObject.transform.SetParent(canvas, false);
             RectTransform rect = sliderObject.GetComponent<RectTransform>();
             rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0);
-            rect.anchoredPosition = new Vector2(x, 146);
-            rect.sizeDelta = new Vector2(116, 30);
+            rect.anchoredPosition = new Vector2(x - 8, 146);
+            rect.sizeDelta = new Vector2(100, 30);
             sliderObject.GetComponent<Image>().color = new Color(0.12f, 0.16f, 0.22f);
             Slider slider = sliderObject.GetComponent<Slider>();
             slider.maxValue = 3;
