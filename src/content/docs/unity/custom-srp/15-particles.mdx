@@ -166,7 +166,7 @@ RendererのCustom Vertex Streamsは、粒からどの値を頂点へ渡すかの
 
 <Viz id="custom-srp-particles" props={{ kind: 'distortion' }} caption="復元した向き(0.4,0)、強さ0.1、α0.5からUVのずれ(0.02,0)を求めます。元の(0.5,0.5)から(0.52,0.5)へ読み取り位置が移ります。" />
 
-ずらした背景へ粒自身の色も混ぜられます。完成版は、`saturate(alpha − Distortion Blend)` を粒の色の割合にします。α0.5、Blend 0.1なら粒を0.4、背景を0.6使います。Blendを大きくして粒の色の割合を減らすと、ゆがみを中心に見せられます。
+ずらした背景へ粒自身の色も混ぜられます。完成版は、`saturate(alpha − Distortion Blend)` を粒の色の割合にします。α0.5、Blend 0.1なら粒を0.4、背景を0.6使います。この色は、ほかの半透明の物と同じように、最後にαで画面と重ねられます。そのため画面に残る粒の色は、0.4よりさらに薄くなります。Blendを大きくして粒の色の割合を減らすと、ゆがみを中心に見せられます。
 
 複製した画像には半透明な物が入らないため、粒どうしの色を順番にゆがめる効果にはなりません。ずらした先で、粒より手前にある不透明な物を拾う場合もあります。この回は原文と同じ一回の読み取りを使います。手前の物を拾ったときの読み直しは、Flowの水の回で比べた方法へつなげられます。
 
@@ -177,7 +177,7 @@ RendererのCustom Vertex Streamsは、粒からどの値を頂点へ渡すかの
 1. Unity 6000.6.10f1の新しい3D（Built-In Render Pipeline）または空のプロジェクトへ、Core RP Library 17.6を追加します。Color SpaceをLinearにし、`15-particles` と対応する `.meta` をAssetsへコピーします。
 2. 空のシーンからテンプレートのカメラとライトを削除し、空のGameObjectへこの回の `CustomSRPScene` を追加します。Source Pipelineへ同じ回の `Runtime/CustomRenderPipeline.asset` を指定します。
 3. Playへ入り、Presentation 0で全体、1でコマの混色、2で壁に接する粒、3で背景のゆがみを比べます。各場面のParticle Systemと材質を選び、有効な効果を一つずつ見ます。
-4. 自分のParticle Systemには、この回の `Particles/Unlit` 材質を使います。RendererをBillboardにし、Texture Sheet AnimationとCustom Vertex Streamsをそろえます。まずVertex Colorsだけ、次にFlipbook Blending、Near Fade、Soft Particlesの順に増やします。
+4. 自分のParticle Systemには、この回の `Particles/Unlit` 材質を使います。RendererをBillboardにし、Texture Sheet AnimationとCustom Vertex Streamsをそろえます。まずVertex Colorsだけで試します。次に、材質のFlipbook blending、Near fade、Soft particlesのスイッチを一つずつオンにします。オンにするたびに、Custom Vertex Streamsにもその効果が使う値を足します。
 5. Soft Particlesには深度、Distortionには色の複製を有効にします。Frame DebuggerやRender Graph Viewerで、不透明、空、複製、半透明、画像の加工の順を確認します。Playを抜けると、比較用コンポーネントが元のパイプラインへ戻します。
 
 :::note[Unity 6 での変更]

@@ -162,6 +162,7 @@ namespace CSharpLearn.CustomSRP.MultipleCameras
             materials.Add(screenMaterial);
             screenMaterial.SetTexture("_BaseMap", monitorTexture);
             var screenRenderer = Shape("Live monitor", PrimitiveType.Quad, Vector3.zero, new Vector3(3.4f, 2.125f, 1), screenMaterial);
+            screenRenderer.shadowCastingMode = ShadowCastingMode.Off;
             monitorScreen = screenRenderer.gameObject;
             monitorScreen.layer = 2;
             monitorScreen.transform.position = sceneCamera.transform.TransformPoint(new Vector3(3.2f, 1.9f, 6));
