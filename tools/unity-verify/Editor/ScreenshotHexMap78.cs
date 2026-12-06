@@ -174,12 +174,14 @@ namespace UnityVerify
             {
                 "detail" => new Bounds((Cell(3, 4).Position + Cell(4, 4).Position) * 0.5f,
                     new Vector3(58, 15, 52)),
-                "comparison" => new Bounds((Cell(3, 4).Position + Cell(4, 4).Position) * 0.5f,
-                    new Vector3(58, 23, 52)),
+                "comparison" => new Bounds((Cell(3, 4).Position + Cell(4, 4).Position) * 0.5f + new Vector3(4, 0, 0),
+                    new Vector3(34, 26, 30)),
                 _ => new Bounds(Cell(4, 4).Position, new Vector3(157, 17, 139)),
             };
             FrameTerrain(grid.gameObject, frame, controls,
-                shot == "comparison" ? 35 : shot == "detail" ? 63 : 57, controls ? 0.47f : 0);
+                shot == "comparison" ? 32 : shot == "detail" ? 63 : 57, controls ? 0.47f : 0,
+                // The waterfall faces east, so look at it from the lake side.
+                shot == "comparison" ? -105 : -15);
             grid.GetComponentInChildren<Light>().intensity = 0.72f;
         }
     }
