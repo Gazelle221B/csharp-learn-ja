@@ -1,0 +1,5 @@
+{
+  "name": "CSharpLearn.CustomSRP.ColorGrading.Editor",
+  "references": ["Unity.RenderPipelines.Core.Runtime", "CSharpLearn.CustomSRP.ColorGrading"],
+  "includePlatforms": ["Editor"]
+}

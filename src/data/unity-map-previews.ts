@@ -81,4 +81,6 @@ export const unityMapPreviews: Record<string, { image: string; outcome: string }
   'unity/custom-srp/09-point-and-spot-lights': { image: 'gameplay', outcome: '距離と照らす角度に応じて、光が届く範囲が変わる床と物' },
   'unity/custom-srp/10-point-and-spot-shadows': { image: 'gameplay', outcome: '点光源とスポットライトの光を物が遮り、床へ落とした影' },
   'unity/custom-srp/11-post-processing': { image: 'gameplay', outcome: '描いた画像の明るい所から、周りへ光がにじんだ完成画面' },
+  'unity/custom-srp/12-hdr': { image: 'gameplay', outcome: '1を超える強い光を残し、明暗を画面の範囲へ収めた部屋' },
+  'unity/custom-srp/13-color-grading': { image: 'gameplay', outcome: '明るさや色合いを整え、暗い所と明るい所を染め分けた部屋' },
 };

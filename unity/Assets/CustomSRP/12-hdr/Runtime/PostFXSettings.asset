@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4f08fb89099a4b1d84f1c9f9202a4fd9, type: 3}
+  m_Name: Post FX Settings
+  m_EditorClassIdentifier:
+  Shader: {fileID: 4800000, guid: e75ba0ec9927427dae88976c1eb19f0f, type: 3}
+  ToneMapping: 2
+  Bloom:
+    MaxIterations: 4
+    DownscaleLimit: 2
+    Threshold: 0.6
+    ThresholdKnee: 0.5
+    Intensity: 0.8
+    BicubicUpsampling: 1
+    FadeFireflies: 1
+    Mode: 1
+    Scatter: 0.7

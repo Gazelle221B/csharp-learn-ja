@@ -227,6 +227,8 @@ export const knowledgeMap = [
       { id: 'srp-local-lights', label: '光の位置と照らす範囲を決める', term: '点光源、スポットライト、距離による減衰', pages: ['unity/custom-srp/09-point-and-spot-lights'] },
       { id: 'srp-local-shadows', label: '位置を持つ光が遮られる場所を描く', term: '点光源とスポットライトの影、透視除算', pages: ['unity/custom-srp/10-point-and-spot-shadows'] },
       { id: 'srp-post-processing', label: '描いた画像の明るい所をにじませる', term: 'ポストプロセス、ブルーム、画像の縮小と合成', pages: ['unity/custom-srp/11-post-processing'] },
+      { id: 'srp-hdr', label: '強い光を残して画面へ収める', term: 'HDR、散乱ブルーム、トーンマッピング', pages: ['unity/custom-srp/12-hdr'] },
+      { id: 'srp-color-grading', label: '画面の色を整えて雰囲気を選ぶ', term: 'カラーグレーディング、露出、色の変換表', pages: ['unity/custom-srp/13-color-grading'] },
     ],
   },
   {
