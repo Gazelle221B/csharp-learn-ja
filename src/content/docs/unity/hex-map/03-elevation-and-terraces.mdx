@@ -1,0 +1,193 @@
+---
+title: 高さと段々の斜面
+description: セルの標高から面の高さを決め、高さの差が一段の辺を段々の斜面にします。三つのセルが会う角と、斜面が崖につながる場所まで埋めます。
+tldr:
+  - '🎯 六角形の盤に高さと段々を付けられる!'
+  - '💡 横は五等分、縦は一段おきに進める'
+  - '⚠️ 辺と角で同じ高さの点を使う'
+sidebar:
+  order: 13
+module:
+  minutes: 100
+  level: 中級
+  objectives:
+    - セルの標高から面と文字の高さを決められる
+    - 高さの差に応じて平地と斜面と崖を選べる
+    - 横と縦の進み方を分けて段々を作れる
+    - 三セルの角で段々と崖をつなげられる
+  prerequisites:
+    - セルの色をつなぐ
+references:
+  - title: 'Catlike Coding（原文） Elevation and Terraces'
+    url: https://catlikecoding.com/unity/tutorials/hex-map/part-3/
+  - title: 'Catlike Coding Hex Map 2.0 URP'
+    url: https://catlikecoding.com/unity/hex-map/2-0-0/
+  - title: 'Catlike Coding Hex Map 3.0 No More Cell Game Objects'
+    url: https://catlikecoding.com/unity/hex-map/3-0-0/
+  - title: 'Catlike Coding Hex Map 5.0 New Input System'
+    url: https://catlikecoding.com/unity/hex-map/5-0-0/
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import metricsSource from '../../../../../unity/Assets/HexMap/03-elevation-and-terraces/Scripts/HexMetrics.cs?raw';
+import coordinatesSource from '../../../../../unity/Assets/HexMap/03-elevation-and-terraces/Scripts/HexCoordinates.cs?raw';
+import cellSource from '../../../../../unity/Assets/HexMap/03-elevation-and-terraces/Scripts/HexCell.cs?raw';
+import gridSource from '../../../../../unity/Assets/HexMap/03-elevation-and-terraces/Scripts/HexGrid.cs?raw';
+import meshSource from '../../../../../unity/Assets/HexMap/03-elevation-and-terraces/Scripts/HexMesh.cs?raw';
+import inputSource from '../../../../../unity/Assets/HexMap/03-elevation-and-terraces/Scripts/HexMapEditor.cs?raw';
+import sceneSource from '../../../../../unity/Assets/HexMap/03-elevation-and-terraces/Scripts/HexMapScene.cs?raw';
+import drawerSource from '../../../../../unity/Assets/HexMap/03-elevation-and-terraces/Editor/HexCoordinatesDrawer.cs?raw';
+import shaderSource from '../../../../../unity/Assets/HexMap/03-elevation-and-terraces/Shaders/VertexColors.shader?raw';
+import materialSource from '../../../../../unity/Assets/HexMap/03-elevation-and-terraces/HexCells.mat?raw';
+import prefabSource from '../../../../../unity/Assets/HexMap/03-elevation-and-terraces/HexMap.prefab?raw';
+import directionSource from '../../../../../unity/Assets/HexMap/03-elevation-and-terraces/Scripts/HexDirection.cs?raw';
+import edgeTypeSource from '../../../../../unity/Assets/HexMap/03-elevation-and-terraces/Scripts/HexEdgeType.cs?raw';
+
+[前回](/unity/hex-map/02-blending-cell-colors/)は、同じ高さの紙のタイルを並べ、隙間の色をつなぎました。今回は紙の下に台を置くように、セルごとに高さを変えます。隣との高さの差が小さい所には、途中で足を休められる平らな部分を挟み、段々の斜面を作ります。
+
+![高いセルと低いセルが並ぶ六角形の盤。隣り合う一段差のセルは段々の斜面でつながり、大きな高さの差には急な面ができている。](../../../../assets/unity/hex-map/03-elevation-and-terraces/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Elevation and Terraces」（公式一覧の第3回）をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/hex-map/part-3/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 標高から高さを決める
+
+セルに **標高** を持たせます。この地図では「何段目か」を表す整数です。`Elevation` が0なら地面、1なら一段上、2なら二段上です。高さを直接入力するより、隣と何段違うかを比べやすくなります。
+
+一段分の高さは `HexMetrics` の `ElevationStep` にある5です。標高に5を掛け、セルの `Position.y` へ入れます。標高0・1・2なら高さは0・5・10です。X と Z は前回の座標のままなので、上から見た六角形の並びは保たれます。
+
+<ConceptDiagram diagram={flow('標高2を高さ10へ変え、そのセルの中心と辺へ同じ高さを渡します。', [
+  [['セルの標高を選ぶ', 'Elevation = 2']],
+  [['一段分の高さを掛ける', '2 × ElevationStep 5 = 10']],
+  [['中心と一色の辺を置く', 'Position.y = 10、セル上の点も Y = 10']],
+])} />
+
+面だけを持ち上げると、座標の文字が地面の下に隠れます。完成版では文字をセルの子にし、面から少し上へ置いています。セルの Transform を動かすと文字も付いて上がるので、高さを変えた後もそのセルの座標を読めます。次の比較写真では高さの違いへ注目するため、文字を標高0・1・2へ置き換えています。
+
+![標高0・1・2のセルを横から見た盤。面の上の0・1・2の数字が、低い面から高い面への段数を示している。](../../../../assets/unity/hex-map/03-elevation-and-terraces/heights.png)
+
+前回の橋をそのまま使うと、隣へ渡った先も自分と同じ高さになります。橋の向こう側の二頂点には、相手の `Position.y` を渡します。三セルの角にも三番目のセルの高さを渡すと、セルを高くした所へ橋と角の面が届きます。まずはこの一本の斜面を考え、次に段々へ分けます。
+
+## 高さの差で辺を選ぶ
+
+高さが同じ辺を `Flat`、標高が一つ違う辺を `Slope`、二つ以上違う辺を `Cliff` と呼びます。それぞれ平地、段々を付ける斜面、急な崖です。名前は [列挙型](/types/02-enums/)の `HexEdgeType` にまとめます。
+
+`GetEdgeType` では、相手の標高から自分の標高を引きます。上りと下りで符号が変わり、例えば2から3は1、3から2は−1です。どちらも一段差なので `Slope` にします。差0だけが `Flat`、差1と−1が `Slope`、残りが `Cliff` です。標高の数字と、実際の Y 座標を混ぜずに判定します。
+
+<Viz id="hex-terrace-space" props={{ kind: 'edges' }} caption="標高の差0・1・2を切り替え、同じ高さの帯、段々の斜面、急な面を比べます。" />
+
+同じ標高を選んでも、色の違いは残せます。逆に、同じ色のまま高さだけを変えることもできます。操作パネルでは色と高さを適用するかを別々に選びます。形だけを調べるときは色の適用を外すと、色の変化と高さの変化を一つずつ確かめられます。
+
+## 横と縦を別々の割合で進める
+
+斜面の途中に挟む平らな部分を **テラス** と呼びます。ここでは二つ挟みます。下から上へ進むと「上る、平ら、上る、平ら、上る」の五区間です。`TerracesPerSlope` が2なら、区間数 `TerraceSteps` は `2 × 2 + 1` の5になります。
+
+横の位置は五等分します。一つ先の区間へ進むたびに、X と Z を全体の1/5ずつ動かします。一方で、Y を毎回上げると平らな部分が消えます。Y は1・3・5番目だけ進め、2・4番目では直前と同じ高さにします。
+
+<Viz id="hex-terrace-space" props={{ kind: 'profile' }} caption="横の長さを5とした始点 (0, 0, 0) と終点 (5, 5, 0) で、五区間の高さを一段ずつ追います。" />
+
+図の終点の高さ5は、標高1の高さです。途中の高さは約1.667・1.667・3.333・3.333・5です。1番目と2番目、3番目と4番目が同じ高さになる所が、二つの平らなテラスです。横の長さが別の値でも、その長さを五等分して同じ手順を使えます。
+
+この計算を `TerraceLerp` にまとめます。横へ進む割合は `step / 5f` です。縦へ進む割合は、整数の割り算で `(step + 1) / 2` を計算してから3で割ります。整数の `2 / 2` と `3 / 2` はどちらも1なので、1・2番目で同じ高さを得られます。ここで先に小数へ変えると、2番目にも高さが増えてしまいます。
+
+色は横と同じ割合で混ぜます。例えば赤から青へ進むと、1番目は赤0.8・青0.2、2番目は赤0.6・青0.4です。平らな区間の両端でも色は変わります。高さのための割合と、色のための割合を分けることで、階段状の形の上を色が連続して渡ります。
+
+![二つのセルの間を拡大した画面。高さの異なる中心の間に二つの平らな部分があり、五区間を通って色が変わっている。](../../../../assets/unity/hex-map/03-elevation-and-terraces/terraces.png)
+
+橋の両端を同時に `TerraceLerp` で進め、隣り合う二本の辺を四角い帯で結びます。四角一枚は三角形二枚なので、一段差の橋は五区間で十枚です。同じ高さや二段差以上の橋は、前回と同じ二枚で結びます。段々を付ける辺だけ、面が増える仕組みです。
+
+## 三つのセルが会う角をつなぐ
+
+辺に段々を足したら、三セルが会う角にも同じ段の点が要ります。前回の三角形一枚のままでは、橋の途中の点と角の辺が合いません。辺で決めた点の位置と色を、角でも使ってつなぎます。
+
+まず三セルの中で一番低い標高を探し、そこを `bottom` にします。残る二つを、角の周りを回る順に `left` と `right` へ渡します。単に高さ順に三点を並べると、三角形の表裏が入れ替わる場合があります。最初の点だけを低いセルへ回し、周りを回る順は保ちます。
+
+<Viz id="hex-terrace-space" props={{ kind: 'corner' }} caption="標高0・1・1の角の段々と、標高0・1・2の角で崖の途中へ集める点を切り替えて見ます。" />
+
+標高0・1・1なら、低い点から左右へそれぞれ五段階で進められます。最初は低い一点と左右の1番目を結ぶ三角形です。続きは前の左右二点と次の左右二点を結ぶ四角です。最後の区間も含め、三角形一枚と四角四枚で、左右の段々がつながります。
+
+標高0・0・1でも同じ形を回して使えます。高い一点から低い二点へ下る向きで計算すると、低い二点が同じ終点の高さになります。平らな辺が左右どちらにあるかに合わせて引数を回すための分岐です。全ての高さが同じ角なら、前回の三角形一枚で埋められます。
+
+## 崖との境目に集まる点を置く
+
+標高0・1・2が集まる角では、0から1へは段々、0から2へは崖です。段々をすべて高い頂点へ集めると、急に細長い三角形ができます。そこで崖の途中に **境界点** を一つ決め、段々の各区間をそこへ集めます。
+
+境界点は、低いセルから標高一つ分だけ上へ進んだ位置です。0から2なら全体の `1 / 2`、0から3なら `1 / 3` へ置きます。例えば崖の下が Y=0、上が Y=10なら、半分の Y=5です。色も同じ割合で混ぜるので、赤と青の崖の半分なら赤0.5・青0.5を渡します。
+
+![段々の斜面と急な崖が会う角の拡大。斜面からの細い三角形が崖の途中の一点へ集まり、角が面で埋まっている。](../../../../assets/unity/hex-map/03-elevation-and-terraces/cliff.png)
+
+`TriangulateBoundaryTriangle` は、斜面の五つの区間と境界点を順に結びます。角の反対側にも一段差があれば、そちらからも同じ境界点へ段々をつなぎます。二段差以上なら一枚の三角形で埋めます。崖が左右どちらに来るかも調べ、鏡に映した向きの組み合わせまで扱います。
+
+完成版を読むと分岐が多く見えますが、判断するのは三つの辺の高さの差です。まず0・1・1、次に0・1・2、その後0・1・3を作って見比べます。一つの例で面が続くことを確かめてから、次の組み合わせへ進みます。
+
+## Unity で動かす
+
+1. [第1回の準備](/unity/hex-map/01-creating-a-hexagonal-grid/#unity-で動かす)に従い、Unity 6000.6 の新しい URP プロジェクトへ Input System 1.20 と TextMeshPro を用意します。完成版の `unity/Assets/HexMap/03-elevation-and-terraces/` を、フォルダーと `.meta` ごと `Assets` に入れます。
+2. カメラと光を片付けた新しいシーンに、この回の **HexMap.prefab** を置きます。Transform を初期値にして再生します。色とセルの選び方は第2回と同じです。
+3. 色の適用を外し、高さの適用を有効にします。高さのスライダーで1を選び、セルをクリックして持ち上げます。隣を0にしたまま、二つのテラスを探します。キーボードの `=`（`+` と同じキー）・`-`、ゲームパッドのトリガーでも選ぶ高さを変えられます。
+4. 三つが会う所を0・1・1にします。次に0・1・2へ変え、斜面と崖が会う角を見ます。`C` は色の適用、`E` は高さの適用を切り替えます。十字キーや矢印でセルを選び、南ボタンや Space で適用する操作も使えます。
+
+:::note[Unity 6 での変更]
+学ぶ順番と形の計算は元の連載の第3回です。一段の高さ5、二つのテラス、標高差による三分類、崖との境界点を使います。描画は更新版 2.0 の URP 移行方針を踏まえた、第2回と同じ URP 17.6 用 HLSL です。
+
+更新版 3.0 は Unity 2022.3 と URP 14 の構成、更新版 5.0 は Unity 6000.3.1f1 の Input System を確認する土台にしました。この回では元の説明を追えるセルの GameObject と頂点色を使い、入力を Input System 1.20、操作パネルを uGUI・TextMeshPro で用意します。高さの選択にはキーボードとゲームパッドも使えます。
+
+元の連載の座標ラベルは Canvas 上で別に高さを直します。完成版は文字をセルの子に置くため、セルを持ち上げると文字も同じだけ動きます。読者が新しい URP プロジェクトへフォルダーを入れ、プレハブを一つ置いて再現できる構成です。[2.0 URP](https://catlikecoding.com/unity/hex-map/2-0-0/)・[3.0](https://catlikecoding.com/unity/hex-map/3-0-0/)・[5.0 New Input System](https://catlikecoding.com/unity/hex-map/5-0-0/)
+:::
+
+## 完成版コード
+
+`HexCell.Elevation` で標高を高さへ変えます。`HexMetrics` の `TerraceLerp` から `HexMesh` の辺、角、境界点の順に読むと、一つずつ面が増える理由を追えます。第2回のフォルダーと別の名前空間なので、両方の完成版を同じプロジェクトへ入れて比べられます。
+
+<details><summary>Scripts/HexMetrics.cs</summary><Code code={metricsSource} lang="csharp" title="Scripts/HexMetrics.cs" /></details>
+<details><summary>Scripts/HexCoordinates.cs</summary><Code code={coordinatesSource} lang="csharp" title="Scripts/HexCoordinates.cs" /></details>
+<details><summary>Scripts/HexCell.cs</summary><Code code={cellSource} lang="csharp" title="Scripts/HexCell.cs" /></details>
+<details><summary>Scripts/HexGrid.cs</summary><Code code={gridSource} lang="csharp" title="Scripts/HexGrid.cs" /></details>
+<details><summary>Scripts/HexMesh.cs</summary><Code code={meshSource} lang="csharp" title="Scripts/HexMesh.cs" /></details>
+<details><summary>Scripts/HexMapEditor.cs</summary><Code code={inputSource} lang="csharp" title="Scripts/HexMapEditor.cs" /></details>
+<details><summary>Scripts/HexMapScene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/HexMapScene.cs" /></details>
+<details><summary>Editor/HexCoordinatesDrawer.cs</summary><Code code={drawerSource} lang="csharp" title="Editor/HexCoordinatesDrawer.cs" /></details>
+<details><summary>Shaders/VertexColors.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/VertexColors.shader" /></details>
+<details><summary>HexCells.mat</summary><Code code={materialSource} lang="yaml" title="HexCells.mat" /></details>
+<details><summary>HexMap.prefab</summary><Code code={prefabSource} lang="yaml" title="HexMap.prefab" /></details>
+<details><summary>Scripts/HexDirection.cs</summary><Code code={directionSource} lang="csharp" title="Scripts/HexDirection.cs" /></details>
+<details><summary>Scripts/HexEdgeType.cs</summary><Code code={edgeTypeSource} lang="csharp" title="Scripts/HexEdgeType.cs" /></details>
+
+## 課題
+
+1. 色を変えずに標高0・1・2のセルを一列に作ります。0と1、1と2の間で、平らな部分がそれぞれ二つあるか確認します。
+2. 図の始点 `(0, 0, 0)` と終点 `(5, 5, 0)` について、2番目と3番目の点の X と Y を紙に書きます。図を進め、整数の割り算を使った結果と比べます。
+3. 三セルが会う角を標高0・1・3にします。0と3の崖で境界点を置く割合と、実際の Y 座標を求めます。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. どちらも一段差なので、それぞれ五区間に分かれます。二つの平らな部分の間には短い上りがあります。0から2へ直接接する辺を作ると、そこは崖になります。
+2. 2番目は X=2・Y=5/3、3番目は X=3・Y=10/3です。Y の小数は約1.667と3.333です。X は毎回進み、Y は次の奇数番へ移ると進みます。
+3. 割合は1/3です。標高3の高さは15なので、0から15を1/3進んだ Y=5へ置きます。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-hex-map-03-quiz" questions={[
+  { q: 'ElevationStep が5で標高2のセルの Y 座標は？', choices: ['2', '7', '10'], answer: 2, explain: '標高2に一段分の5を掛けて10です。2は段の番号、7は足し算をした値です。' },
+  { q: '標高3と2の間の辺はどの種類ですか？', choices: ['Flat', 'Slope', 'Cliff'], answer: 1, explain: '差は−1なので一段差の Slope です。Flat は差0、Cliff は二段以上違う辺です。' },
+  { q: '二つのテラスを挟むと、橋は何区間になりますか？', choices: ['5区間', '2区間', '3区間'], answer: 0, explain: '三つの上りと二つの平らな部分で5区間です。2はテラスの数、3は上りの数です。' },
+  { q: '標高0から3の崖で、一段上の境界点を置く割合は？', choices: ['3', '1/2', '1/3'], answer: 2, explain: '三段ある全体のうち一段進むので1/3です。1/2では一段半の位置へ進みます。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 標高に一段分の高さを掛け、セルと文字を持ち上げました。
+- 同じ高さ、一段差、二段差以上で辺の作り方を選びました。
+- 横と縦を別の割合で進め、二つのテラスを挟みました。
+- 三セルの角も段々に分け、崖の途中の境界点へつなぎました。
+</Summary>
+
+[次回は六角形の輪郭をゆがめます](/unity/hex-map/04-irregularity/)。決まった位置から同じ値を読めるノイズ画像を使い、編集しても形が飛び変わらない地形を作ります。

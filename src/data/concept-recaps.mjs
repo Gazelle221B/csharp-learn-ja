@@ -2175,4 +2175,36 @@ export const conceptRecaps = {
     recap: "東の橋をこちらで作ったら、西から同じ橋を作る必要はありません。橋を描く方角を三つに絞ります。",
     heading: { unity: "一つの隙間を一度だけ作る" },
   },
+  "unity-hex-elevation": {
+    recap: "セルの高さを整数で選び、標高に一段分の高さを掛けます。第3回では標高2のセルが床から10の高さになります。",
+    heading: { unity: "標高から高さを決める" },
+  },
+  "unity-hex-edge-type": {
+    recap: "隣のセルとの標高差が0なら平ら、1なら段を作る坂、2以上なら崖です。上りと下りで同じ差として数えます。",
+    heading: { unity: "高さの差で辺を選ぶ" },
+  },
+  "unity-hex-terrace-lerp": {
+    recap: "横は毎回同じ距離を進み、縦は一回おきに進みます。縦が前の点と同じ区間に、平らな段ができます。",
+    heading: { unity: "横と縦を別々の割合で進める" },
+  },
+  "unity-hex-cliff-boundary": {
+    recap: "高さ0と2を結ぶ崖の半分に、高さ1の点があります。段の側からその点に三角形を集めて、隙間を埋めます。",
+    heading: { unity: "崖との境目に集まる点を置く" },
+  },
+  "unity-hex-noise-perturbation": {
+    recap: "頂点のXとZから画像を読む場所を決めます。同じ場所は何度読んでも同じ値なので、面を作り直しても辺が合います。",
+    heading: { unity: "画像の値を移動量へ変える" },
+  },
+  "unity-hex-level-cell": {
+    recap: "セルの中心で画像を一回読み、セル全体に同じ高さのずれを使います。中心も辺も同じ高さにそろいます。",
+    heading: { unity: "セルの高さをまとめてずらす" },
+  },
+  "unity-hex-edge-subdivision": {
+    recap: "辺の3分の1と3分の2の位置に点を足します。三つの短い線へ分けると、点をずらしたときに辺が折れ曲がります。",
+    heading: { unity: "辺に二つの頂点を増やす" },
+  },
+  "unity-hex-perturbed-boundary": {
+    recap: "崖の両端を先にずらし、動いた後の直線上に境目を置きます。その点を段と崖の両側から使うと、隙間が開きません。",
+    heading: { unity: "崖との境目をずれた後の位置で求める" },
+  },
 };

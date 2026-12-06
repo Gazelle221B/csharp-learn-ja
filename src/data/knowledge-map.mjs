@@ -235,6 +235,8 @@ export const knowledgeMap = [
       { id: 'srp-fxaa', label: '描いた画像の輪郭をなめらかにする', term: 'FXAA、輝度、輪郭の探索', pages: ['unity/custom-srp/17-fxaa'] },
       { id: 'hex-grid', label: '六角形の盤を作って塗る', term: '外側と内側の半径、オフセット座標、立方体座標', pages: ['unity/hex-map/01-creating-a-hexagonal-grid'] },
       { id: 'hex-color-blending', label: '隣り合うマスの色をつなぐ', term: '六方向の隣接、二色の橋、三色の角', pages: ['unity/hex-map/02-blending-cell-colors'] },
+      { id: 'hex-elevation-and-terraces', label: '高さの差から段や崖を作る', term: '高さの番号、段の途中の点、段と崖の境目', pages: ['unity/hex-map/03-elevation-and-terraces'] },
+      { id: 'hex-irregularity', label: '地形の輪郭を少しずつ変える', term: '位置で読む模様、三分割した辺、ずらした点をつなぐ順', pages: ['unity/hex-map/04-irregularity'] },
     ],
   },
   {

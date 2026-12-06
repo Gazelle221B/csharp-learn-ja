@@ -1,0 +1,9 @@
+{
+  "name": "CSharpLearn.HexMap.Irregularity.Editor",
+  "references": [
+    "CSharpLearn.HexMap.Irregularity"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}

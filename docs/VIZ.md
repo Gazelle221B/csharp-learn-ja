@@ -120,6 +120,8 @@ import { Viz } from '../../../components';
 | `custom-srp-fxaa` | unity/custom-srp/概要・17 | 明るさを保存する場所、3×3の周囲との明暗差、混ぜる量、境目の向き、端までの距離、品質ごとの探索位置を追う。`kind` は `luma`、`threshold`、`subpixel`、`direction`、`edge`、`quality` |
 | `hex-grid-space` | unity/hex-map/概要・01 | 外半径10・内半径8.660の角、横17.321・行15の配置と奇数行のずれ、列1・行2から立方体座標(0,−2,2)への変換、6枚18頂点の面、押した点(9,6)の丸め直しを段階ごとに追う。`kind` は `overview`、`radii`、`offset`、`cube`、`triangles`、`picking` |
 | `hex-blend-space` | unity/hex-map/概要・02 | 六方向と反対向きの接続、0.75倍で残す中心、幅4.330の二色の橋、RGB三色の角と重心の各1/3、橋と角を一度だけ作る方向を追う。`kind` は `overview`、`neighbors`、`solid`、`bridge`、`corner`、`ownership` |
+| `hex-terrace-space` | unity/hex-map/概要・03 | 高さ一段5、横と高さで異なる五区間の進み方、高さ番号の差0・1・2の橋、二斜面の角と崖の半分へ集める境界点を追う。`kind` は `profile`、`edges`、`corner` |
+| `hex-irregular-space` | unity/hex-map/04 | 位置の0.003倍で画像を読む場所、試験値から強さ4と1.5で求める位置、0.8倍の六角形の辺の三分割、動かした崖の両端から求める境界点を追う。`kind` は `noise`、`subdivision`、`junction` |
 
 ## 品質
 - 内容が正確であること(例: スタックとヒープの説明は「概念モデル」であることを図のキャプションか説明文で断る)。
