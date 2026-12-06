@@ -1,0 +1,244 @@
+---
+title: 塔・橋・特別な建物
+description: 壁の角へ塔を立て、川をまたぐ道へ橋を架け、セルの中心へ城などの特別な飾りを置きます。
+tldr:
+  - '🎯 塔と橋と大きな建物を置ける!'
+  - '💡 二つの端から中心と向きを決める'
+  - '⚠️ 川と道と飾りの優先順を決める'
+sidebar:
+  order: 21
+module:
+  minutes: 150
+  level: 中級
+  objectives:
+    - 同じ高さの壁の角へ塔を選んで置ける
+    - 両岸の道から橋の位置と向きと長さを求められる
+    - 特別番号でセルの中央へ大きな飾りを置ける
+    - 川と道と通常の飾りが重ならない規則を説明できる
+  prerequisites:
+    - 壁
+references:
+  - title: 'Catlike Coding（原文） More Features'
+    url: https://catlikecoding.com/unity/tutorials/hex-map/part-11/
+  - title: 'Catlike Coding Hex Map 2.0 URP'
+    url: https://catlikecoding.com/unity/hex-map/2-0-0/
+  - title: 'Catlike Coding Hex Map 5.0 New Input System'
+    url: https://catlikecoding.com/unity/hex-map/5-0-0/
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import completedSource0 from '../../../../../unity/Assets/HexMap/11-more-features/Editor/HexCoordinatesDrawer.cs?raw';
+import completedSource1 from '../../../../../unity/Assets/HexMap/11-more-features/Estuary.mat?raw';
+import completedSource2 from '../../../../../unity/Assets/HexMap/11-more-features/HexCells.mat?raw';
+import completedSource3 from '../../../../../unity/Assets/HexMap/11-more-features/HexMap.prefab?raw';
+import completedSource4 from '../../../../../unity/Assets/HexMap/11-more-features/River.mat?raw';
+import completedSource5 from '../../../../../unity/Assets/HexMap/11-more-features/Road.mat?raw';
+import completedSource6 from '../../../../../unity/Assets/HexMap/11-more-features/Scripts/EdgeVertices.cs?raw';
+import completedSource7 from '../../../../../unity/Assets/HexMap/11-more-features/Scripts/HexCell.cs?raw';
+import completedSource8 from '../../../../../unity/Assets/HexMap/11-more-features/Scripts/HexCoordinates.cs?raw';
+import completedSource9 from '../../../../../unity/Assets/HexMap/11-more-features/Scripts/HexDirection.cs?raw';
+import completedSource10 from '../../../../../unity/Assets/HexMap/11-more-features/Scripts/HexEdgeType.cs?raw';
+import completedSource11 from '../../../../../unity/Assets/HexMap/11-more-features/Scripts/HexFeatureCatalog.cs?raw';
+import completedSource12 from '../../../../../unity/Assets/HexMap/11-more-features/Scripts/HexFeatureManager.cs?raw';
+import completedSource13 from '../../../../../unity/Assets/HexMap/11-more-features/Scripts/HexGrid.cs?raw';
+import completedSource14 from '../../../../../unity/Assets/HexMap/11-more-features/Scripts/HexGridChunk.cs?raw';
+import completedSource15 from '../../../../../unity/Assets/HexMap/11-more-features/Scripts/HexHash.cs?raw';
+import completedSource16 from '../../../../../unity/Assets/HexMap/11-more-features/Scripts/HexMapCamera.cs?raw';
+import completedSource17 from '../../../../../unity/Assets/HexMap/11-more-features/Scripts/HexMapEditor.cs?raw';
+import completedSource18 from '../../../../../unity/Assets/HexMap/11-more-features/Scripts/HexMapScene.cs?raw';
+import completedSource19 from '../../../../../unity/Assets/HexMap/11-more-features/Scripts/HexMesh.cs?raw';
+import completedSource20 from '../../../../../unity/Assets/HexMap/11-more-features/Scripts/HexMetrics.cs?raw';
+import completedSource21 from '../../../../../unity/Assets/HexMap/11-more-features/Scripts/ListPool.cs?raw';
+import completedSource22 from '../../../../../unity/Assets/HexMap/11-more-features/Shaders/Estuary.shader?raw';
+import completedSource23 from '../../../../../unity/Assets/HexMap/11-more-features/Shaders/River.shader?raw';
+import completedSource24 from '../../../../../unity/Assets/HexMap/11-more-features/Shaders/Road.shader?raw';
+import completedSource25 from '../../../../../unity/Assets/HexMap/11-more-features/Shaders/VertexColors.shader?raw';
+import completedSource26 from '../../../../../unity/Assets/HexMap/11-more-features/Shaders/Water.hlsl?raw';
+import completedSource27 from '../../../../../unity/Assets/HexMap/11-more-features/Shaders/Water.shader?raw';
+import completedSource28 from '../../../../../unity/Assets/HexMap/11-more-features/Shaders/WaterShore.shader?raw';
+import completedSource29 from '../../../../../unity/Assets/HexMap/11-more-features/Water.mat?raw';
+import completedSource30 from '../../../../../unity/Assets/HexMap/11-more-features/WaterShore.mat?raw';
+
+[前回](/unity/hex-map/10-walls/)の囲いに、見張りの塔を足します。さらに川の両岸を橋で結び、城や大きな植物を一セルの目印にします。どれも「置きたい所へ物を増やす」だけで終わらず、地形や通り道と重なる場合の規則まで決めます。
+
+![第11回の操作画面。川の橋と塔のある囲いに加え、特別な建物を選ぶ操作欄があります。](../../../../assets/unity/hex-map/11-more-features/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「More Features」（公式一覧の第11回）をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。ノイズ画像は第4回の原文に由来します。[原文](https://catlikecoding.com/unity/tutorials/hex-map/part-11/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 壁の角へ塔を立てる
+
+塔は、壁の線に合わせて回すプレハブです。壁と同じ石の材質を使うと、壁の途中が太くなったように見えます。塔の横向きの軸を壁に沿わせるので、プレハブの左右をX方向にそろえて作ります。縦の中心は地面に置くため、親の原点を底へ置きます。
+
+一つの壁の区間には、左端と右端があります。両端の位置を足して2で割れば塔の置き場所です。左右で高さが少し異なっても、壁の中心と同じ高さへ置けます。
+
+向きには、右端から左端を引いた矢印を使います。そのYを0にして `instance.right` へ渡します。これで塔の右向きが、壁に沿う水平な向きへ回ります。たとえば差が `(6, 2, 8)` なら、使う向きは `(6, 0, 8)` です。塔の上方向まで壁の傾きへ合わせる必要はありません。
+
+<ConceptDiagram diagram={flow('塔の場所と向きを別々に求めます。左右の点は、ゆらぎを加えた後の壁の中心線の端です。', [
+  [['壁の左端と右端', '二つの位置を受け取る']],
+  [['塔の位置', '(左 + 右) ÷ 2']],
+  [['塔の横向き', '右 − 左のYを0へ']],
+  [['プレハブへ設定', 'localPosition と right']],
+])} />
+
+すべての短い壁へ塔を付けると、塔どうしが重なります。今回は、三セルが出会う角の壁だけを候補にします。`AddWallSegment` に塔を付けるかどうかの引数を足し、通常の辺では省略して `false` にします。角の処理からだけ判定の結果を渡します。
+
+ただし、左右のセルの標高が違う角には塔を作りません。そこでは壁が坂になるため、水平な塔の上を壁が斜めに突き抜けるからです。左右が同じ標高なら、三セルの角の平均位置から `SampleHashGrid` を読み、五つ目の抽選値 `E` を使います。
+
+`WallTowerThreshold` を0.5にし、`E < 0.5f` の角だけに塔を置きます。0.49なら置き、0.50なら見送ります。[第9回の表](/unity/hex-map/09-terrain-features/#同じ位置から同じ抽選値を読む)を読むため、周りを編集して作り直しても、同じ位置と種なら塔の有無が変わりません。0.5は地図全体で必ず半数になる約束ではなく、一つずつの候補を選ぶ境目です。
+
+## 根元を下げ、上端の高さを保つ
+
+前回は、壁の根元を低い側から高い側へ1/3進めました。高さ0と3なら根元は1でした。しかし、実際の地面は段やノイズで動きます。塔のように底が広い物を置くと、地面の低い所で下にすき間が見える場合があります。
+
+そこで `WallLerp` の最後に `WallYOffset` の値−1を足します。壁と塔の置き場所を、さらに1だけ地面へ入れる変更です。壁の高さも3から4へ増やせば、上端は前回と同じ位置を保てます。
+
+高さ0と3なら、根元は `0 + (3 − 0) ÷ 3 − 1 = 0`、上端は `0 + 4 = 4` です。前回の上端も `1 + 3 = 4` でした。上を伸ばす量と下げる量をそろえると、囲いの見た目の高さを保ちながら根元を隠せます。
+
+<Viz id="hex-more-features-space" props={{ kind: 'tower' }} caption="高さ0と3の辺を横から追います。根元を1下げ、高さを4へ変えると、上端Y=4を保ったまま地面へ入れられます。後半は塔を作る角の条件です。" />
+
+下げる量は壁の位置を決める共通処理に入れます。通常の辺、角、切り口、崖へ細く伸ばす所で同じ結果を使うためです。一か所の塔だけを下げると、壁の底とのつながりがずれてしまいます。カメラを低くし、塔と壁の根元を横から確かめます。
+
+![塔付きの壁と川の橋を広く見た完成画面。城、段状の建物、大きな植物が盤の目印になっています。](../../../../assets/unity/hex-map/11-more-features/overview.png)
+
+## 両岸の道の中心から橋を作る
+
+[第7回](/unity/hex-map/07-roads/)では、川があるセルの道を岸へ寄せました。両岸の道の中心は分かっていますが、その間を渡る物はまだありません。今回はこの二点へ橋を合わせます。
+
+橋のプレハブは、前方向のZに沿って長さ7で作ります。根元の親を等倍にし、子の部品で板や欄干を組みます。`BridgeDesignLength` の値7は、この元の長さをコードへ伝える数です。
+
+`AddBridge` は両岸の道の中心を受け取ります。地形と同じ `Perturb` を先に二点へ適用し、動かした二点の平均を橋の中心にします。その後で橋全体をゆらすと、両端が道から離れるので、順序を守ります。
+
+橋の `forward` を「向こう岸 − 手前の岸」へ向けます。二点間の距離を7で割り、`localScale.z` へ入れると、橋が岸の間に収まります。横幅と高さの倍率は1のままです。
+
+<Viz id="hex-more-features-space" props={{ kind: 'bridge' }} caption="ゆらした後の両岸が(0,0,0)と(6,0,8)なら、橋の中心は(3,0,4)、距離は10、長さの倍率は10÷7です。真上から両岸との接続を追います。" />
+
+ここで橋を横方向へ伸ばすと、欄干の間隔だけが変わります。モデルを作るときのZと、コードで長さを変えるZをそろえる必要があります。橋の手前からカメラを回し、両端が道の中心へつながることも確かめます。
+
+![橋の拡大画面。川の上に板と欄干のある橋が架かり、両端が岸側の道につながっています。](../../../../assets/unity/hex-map/11-more-features/detail.png)
+
+## 橋を一度だけ架ける
+
+橋の追加は `TriangulateRoadAdjacentToRiver` から呼びます。川がまっすぐなら、片岸の道の中心を動かすのと逆の向きへ同じ量だけ進めると、向こう岸の中心を求められます。曲がる川では、外側の道から、曲がりの内側へ寄せた道の中心を求めます。
+
+まっすぐな川では、道を寄せる角の半分を片岸へ足し、反対側は同じ角の半分を引きます。曲がる川では、外側が辺の中央の向きの0.25倍、内側が反対向きの `InnerToOuter × 0.7` 倍です。この距離の決め方は、前回までの岸沿いの道を引き継ぎます。
+
+川のない方向すべてから橋を追加すると、同じ場所に何本も重なります。まっすぐな川では、入口が現在の方向の次にある場合だけを担当にします。さらに反対側にも道があるか確かめます。片岸の道だけで橋を作ると、渡った先が空き地になります。
+
+<ConceptDiagram diagram={flow('橋を置く前に、川の形と両岸の道を順番に調べます。一セルを六方向に分けて作る処理のうち、一つだけが橋を担当します。', [
+  [['川の形', 'まっすぐか、橋を渡せる曲がり方']],
+  [['担当方向', '同じセルで一度だけ通る条件']],
+  [['両岸の道', '今の岸と向こう岸の両方にある']],
+  [['二つの道の中心', 'AddBridge へ渡す']],
+])} />
+
+曲がる川では、曲がりの外側を担当にします。`middle` が現在の方向に一致し、反対側に道がある場合に追加します。入口だけの川の端は、道が端を回れるため橋を作りません。細かく折れ曲がる川も、今回の道の配置では片岸だけを通る形です。
+
+## 特別番号で一セルを使う
+
+城のように大きい物は、密度から小さな物を選ぶ方法では位置が安定しません。そこでセルの `SpecialIndex` に、置く物の番号を記録します。0は指定なし、1は城、2は段状の建物、3は大きな植物です。
+
+通常の配列は0番から始まるので、番号が1なら `special[0]`、番号が3なら `special[2]` を使います。指定なしの0では、この配列を読まないことが大切です。`AddSpecialFeature` でセルの中心をゆらして配置し、同じ位置の抽選値 `E × 360` 度で向きを決めます。
+
+<Viz id="hex-more-features-space" props={{ kind: 'special' }} caption="特別番号2なら配列の1番を中心へ置きます。通常の飾り、道、川、水位との組み合わせを、編集する順ごとに確かめます。" />
+
+特別な物と小さな建物を同時に置くと、城の中から木や屋根が飛び出します。`AddFeature` の入口で `IsSpecial` を確かめ、特別番号のあるセルでは通常の候補を見送ります。密度の値は消さないので、特別番号を0へ戻すと、その密度に応じた通常の飾りが戻ります。
+
+![同じ砂色の地形で、大きな城と通常の建物を上下に比べた画面。城のセルでは小さな建物を重ねず、セル中央を大きく使っています。](../../../../assets/unity/hex-map/11-more-features/comparison.png)
+
+次に道です。特別番号を変更するとき、セルの道を両側から消します。新しく道を引く処理でも、手前か隣のどちらかが `IsSpecial` なら見送ります。自分のセルだけを調べると、隣から引いた道で城へ入れてしまいます。
+
+川には、特別な物より強い優先順を付けます。川があるセルへの特別番号の変更は見送ります。逆に特別な物のある所へ川を引いた場合は、川の入口側と出口側の特別番号を0へ戻します。水没した場合は番号を残し、描くときだけ見送ります。水位を下げれば同じ物を戻せます。
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1 の **Universal 3D** で新しいプロジェクトを作ります。[第5回の準備](/unity/hex-map/05-larger-maps/#unity-で動かす)と同じく、URP 17.6、Input System 1.20、uGUI、TextMeshProを用意し、Active Input Handlingを **Input System Package (New)** にします。
+2. `unity/Assets/HexMap/11-more-features/` を、`.meta`、シェーダー、材質、`Resources` 内のプレハブごと `Assets` へコピーします。空のシーンに、この回の `HexMap.prefab` を置きます。初めのカメラと光を片付け、プレハブのTransformを初期値へ戻して再生します。
+3. 標高と水位の適用を外し、壁の **Wall area** を **Add** にして陸の数セルを囲みます。**Ignore** に戻し、同じ高さの壁の角へ塔ができることを確かめます。すべての角に付くわけではありません。
+4. 川を直線に流し、川の両側を道でなぞります。片岸だけのときと、両岸を結んだときの橋を比べます。橋を横から見て両端が道へ届くことを確かめます。
+5. **Landmark** の **Apply** を入れ、1・2・3を選んで別々の陸のセルを塗ります。0に戻すと通常の飾りへ戻ります。特別な物に道を引く、川を流す、水位を上げる、の順で規則を確かめます。
+
+マウスで塗るほか、矢印キーでセルを選びSpaceで適用できます。ゲームパッドは十字キーで選び、南ボタン（A・×）で適用します。壁の状態はF4、または右スティックを押し込みながら右ショルダーで切り替えます。特別番号はF8で順に変更し、Shift+F8で適用を切り替えます。ゲームパッドでは右スティックを押し込んだまま十字キー下で番号を変え、左ショルダーで適用を切り替えます。スライダーを両端まで動かし、見出し、つまみ、Apply欄が重ならないことも見ます。
+
+:::note[Unity 6 での変更]
+教える順番、塔の抽選値0.5、壁の根元−1と高さ4、橋の元の長さ7と両岸への合わせ方、特別番号0〜3の優先順は、元の第11回を引き継ぎます。
+
+描画の土台は更新版2.0「URP」です。前回からのURP 17.6用HLSLとLit材質を使い、塔・橋・特別な物も、この回のフォルダー内のプレハブと材質で組みます。教材の形は、面の向きと川との位置関係を見やすくするための素朴な模型です。
+
+入力の土台はUnity 6向け更新版5.0「New Input System」です。この教材では前回の `Mouse`・`Keyboard`・`Gamepad` とuGUIの `InputSystemUIInputModule` を継続し、特別番号の操作を足します。更新版3.x以降のセルの構造変更やJobsへの移行は、前10回の完成版と教える順を保つため、この回へ持ち込みません。名前空間は `CSharpLearn.HexMap.MoreFeatures` です。[2.0 URP](https://catlikecoding.com/unity/hex-map/2-0-0/)・[5.0 New Input System](https://catlikecoding.com/unity/hex-map/5-0-0/)
+:::
+
+## 完成版コード
+
+`HexFeatureManager` の塔と `AddBridge`、`HexGridChunk` の呼び出し条件、`HexCell.SpecialIndex` の順に読みます。各ファイルはこの回だけで完結し、次回の保存機能を含みません。表示は完成版ファイルから直接読み込んでいます。
+
+<details><summary>Editor/HexCoordinatesDrawer.cs</summary><Code code={completedSource0} lang="csharp" title="Editor/HexCoordinatesDrawer.cs" /></details>
+<details><summary>Estuary.mat</summary><Code code={completedSource1} lang="yaml" title="Estuary.mat" /></details>
+<details><summary>HexCells.mat</summary><Code code={completedSource2} lang="yaml" title="HexCells.mat" /></details>
+<details><summary>HexMap.prefab</summary><Code code={completedSource3} lang="yaml" title="HexMap.prefab" /></details>
+<details><summary>River.mat</summary><Code code={completedSource4} lang="yaml" title="River.mat" /></details>
+<details><summary>Road.mat</summary><Code code={completedSource5} lang="yaml" title="Road.mat" /></details>
+<details><summary>Scripts/EdgeVertices.cs</summary><Code code={completedSource6} lang="csharp" title="Scripts/EdgeVertices.cs" /></details>
+<details><summary>Scripts/HexCell.cs</summary><Code code={completedSource7} lang="csharp" title="Scripts/HexCell.cs" /></details>
+<details><summary>Scripts/HexCoordinates.cs</summary><Code code={completedSource8} lang="csharp" title="Scripts/HexCoordinates.cs" /></details>
+<details><summary>Scripts/HexDirection.cs</summary><Code code={completedSource9} lang="csharp" title="Scripts/HexDirection.cs" /></details>
+<details><summary>Scripts/HexEdgeType.cs</summary><Code code={completedSource10} lang="csharp" title="Scripts/HexEdgeType.cs" /></details>
+<details><summary>Scripts/HexFeatureCatalog.cs</summary><Code code={completedSource11} lang="csharp" title="Scripts/HexFeatureCatalog.cs" /></details>
+<details><summary>Scripts/HexFeatureManager.cs</summary><Code code={completedSource12} lang="csharp" title="Scripts/HexFeatureManager.cs" /></details>
+<details><summary>Scripts/HexGrid.cs</summary><Code code={completedSource13} lang="csharp" title="Scripts/HexGrid.cs" /></details>
+<details><summary>Scripts/HexGridChunk.cs</summary><Code code={completedSource14} lang="csharp" title="Scripts/HexGridChunk.cs" /></details>
+<details><summary>Scripts/HexHash.cs</summary><Code code={completedSource15} lang="csharp" title="Scripts/HexHash.cs" /></details>
+<details><summary>Scripts/HexMapCamera.cs</summary><Code code={completedSource16} lang="csharp" title="Scripts/HexMapCamera.cs" /></details>
+<details><summary>Scripts/HexMapEditor.cs</summary><Code code={completedSource17} lang="csharp" title="Scripts/HexMapEditor.cs" /></details>
+<details><summary>Scripts/HexMapScene.cs</summary><Code code={completedSource18} lang="csharp" title="Scripts/HexMapScene.cs" /></details>
+<details><summary>Scripts/HexMesh.cs</summary><Code code={completedSource19} lang="csharp" title="Scripts/HexMesh.cs" /></details>
+<details><summary>Scripts/HexMetrics.cs</summary><Code code={completedSource20} lang="csharp" title="Scripts/HexMetrics.cs" /></details>
+<details><summary>Scripts/ListPool.cs</summary><Code code={completedSource21} lang="csharp" title="Scripts/ListPool.cs" /></details>
+<details><summary>Shaders/Estuary.shader</summary><Code code={completedSource22} lang="hlsl" title="Shaders/Estuary.shader" /></details>
+<details><summary>Shaders/River.shader</summary><Code code={completedSource23} lang="hlsl" title="Shaders/River.shader" /></details>
+<details><summary>Shaders/Road.shader</summary><Code code={completedSource24} lang="hlsl" title="Shaders/Road.shader" /></details>
+<details><summary>Shaders/VertexColors.shader</summary><Code code={completedSource25} lang="hlsl" title="Shaders/VertexColors.shader" /></details>
+<details><summary>Shaders/Water.hlsl</summary><Code code={completedSource26} lang="hlsl" title="Shaders/Water.hlsl" /></details>
+<details><summary>Shaders/Water.shader</summary><Code code={completedSource27} lang="hlsl" title="Shaders/Water.shader" /></details>
+<details><summary>Shaders/WaterShore.shader</summary><Code code={completedSource28} lang="hlsl" title="Shaders/WaterShore.shader" /></details>
+<details><summary>Water.mat</summary><Code code={completedSource29} lang="yaml" title="Water.mat" /></details>
+<details><summary>WaterShore.mat</summary><Code code={completedSource30} lang="yaml" title="WaterShore.mat" /></details>
+
+## 課題
+
+1. 塔の抽選値が0.49、0.50、0.83の三つの角で、どこに塔ができるか答えます。左右の標高が違う場合も考えます。
+2. ゆらした後の両岸が `(0,0,0)` と `(6,0,8)` の場合、橋の中心とZ倍率を求めます。
+3. 道があるセルに城を置き、城を外した場合、道と通常の飾りがどうなるか実際に確かめます。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 左右が同じ標高なら0.49の角だけです。0.50は「より小さい」に入りません。標高が違う角は、値に関係なく見送ります。
+2. 中心は `(3,0,4)`、距離は `√(6² + 8²) = 10`、倍率は `10 ÷ 7` です。幅と高さの倍率は1を保ちます。
+3. 城を置くと道は両側から消えます。城を外しても道は自動で復活しません。通常の飾りは密度の記録から作り直します。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-hex-map-11-quiz" questions={[
+  { q: '塔を作る候補になるのは？', choices: ['同じ標高につながる角の壁', 'すべての短い壁', '水の中の角'], answer: 0, explain: '左右の標高が同じ角で抽選します。すべての短い壁へ置くと重なり、水没した所には元の壁を作りません。' },
+  { q: '橋を道へ合わせる前に行う処理は？', choices: ['橋の幅を二倍にする', '両岸の中心へ地形のゆらぎを加える', '橋を置いた後でだけずらす'], answer: 1, explain: '先に両岸をゆらし、その二点から位置と長さを求めます。幅の変更では端の距離が合わず、後から橋だけずらすと道から離れます。' },
+  { q: '特別番号3が使うプレハブ配列の場所は？', choices: ['3番', '0番', '2番'], answer: 2, explain: '番号0を指定なしに使うので、一つ引いて2番を使います。3番では配列の外へ進み、0番は特別番号1に対応します。' },
+  { q: '特別な建物へ後から川を引くと？', choices: ['特別番号を0へ戻す', '川と建物を両方残す', '水位だけを上げる'], answer: 0, explain: '川の両側のセルで特別番号を0へ戻します。両方残すと川の上に建物が浮き、水位を上げる処理とも別です。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 壁の角を選び、同じ高さの所へ塔を置きました。
+- 壁の根元を下げ、高さを増やして上端を保ちました。
+- 両岸の道から、橋の中心、向き、長さを決めました。
+- 特別番号で大きな物を置き、川と道との優先順を決めました。
+</Summary>
+
+次は[地図の保存と読み込み](/unity/hex-map/12-saving-and-loading/)です。形を作るための数をファイルへ残し、編集した地図を元へ戻せるようにします。

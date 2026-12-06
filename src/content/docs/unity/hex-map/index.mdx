@@ -1,9 +1,9 @@
 ---
 title: Hex Map シリーズ（概要）
-description: 六角形を並べて色を塗り、高さの差で段や崖を作ります。道と湖のある地図へ建物や木、壁を置くところまで、元の連載の第1〜10回を Unity 6 と URP で学びます。
+description: 六角形を並べて色を塗り、高さの差で段や崖を作ります。道と湖のある地図へ建物や木、壁、塔と橋を置き、保存して読み戻すところまで、元の連載の第1〜12回を Unity 6 と URP で学びます。
 tldr:
-  - '🎯 六角形の地図に建物や木、壁を置ける!'
-  - '💡 隣のセルとの違いから境目を作る'
+  - '🎯 塔や橋のある六角形の地図を保存できる!'
+  - '💡 セルの値から地形と飾りを作り直す'
   - '⚠️ 新しい URP プロジェクトで試す'
 sidebar:
   order: 10
@@ -17,6 +17,8 @@ references:
     url: https://catlikecoding.com/unity/hex-map/3-0-0/
   - title: 'Catlike Coding Hex Map 5.0 New Input System'
     url: https://catlikecoding.com/unity/hex-map/5-0-0/
+  - title: 'Catlike Coding Hex Map 5.2 Save and Load Menu'
+    url: https://catlikecoding.com/unity/hex-map/5-2-0/
   - title: 'Catlike Coding Hex Map 5.8 Create Rivers Burst Job'
     url: https://catlikecoding.com/unity/hex-map/5-8/
 ---
@@ -24,7 +26,7 @@ references:
 import { PathLessonMap, Viz } from '../../../../components';
 
 :::note[出典とライセンス]
-Jasper Flick の「Hex Map」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。公式一覧にある元の連載の第1〜10回を掲載順に学びます。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。[Catlike Coding の公式一覧](https://catlikecoding.com/unity/tutorials/hex-map/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+Jasper Flick の「Hex Map」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。公式一覧にある元の連載の第1〜12回を掲載順に学びます。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。[Catlike Coding の公式一覧](https://catlikecoding.com/unity/tutorials/hex-map/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
 :::
 
 盤を正方形で作ると、辺を渡る一歩と、角を斜めに渡る一歩の長さが違います。六角形なら、辺でつながる六つのマスへ同じ距離で移れます。このシリーズでは、六角形のマスを **セル** と呼びます。
@@ -91,6 +93,16 @@ Jasper Flick の「Hex Map」をもとに、日本語の説明と図解を作り
 
 ![第10回の完成画面。セルの境目を厚みのある壁が囲み、道と川の通り道には切れ目があります。](../../../../assets/unity/hex-map/10-walls/gameplay.png)
 
+## 塔と橋を加え、地図を保存して読み戻す
+
+第11回では、壁の角へ塔を立てます。川の両岸の間には橋を渡し、セルの中心には特別な建物を選んで置きます。二点の間の向きと距離を使い、部品を地形へ合わせます。
+
+![第11回の完成画面。壁の角に塔が立ち、川を渡る橋とセルの中心の特別な建物があります。](../../../../assets/unity/hex-map/11-more-features/overview.png)
+
+第12回では、セルの種類や標高、水位、川と道、建物の番号をファイルに保存します。編集して形を変えた後でも、保存した値を読み戻して面と飾りを作り直せます。
+
+![第12回の完成画面。保存した地形と川、道、建物を読み戻し、地図の状態を復元しています。](../../../../assets/unity/hex-map/12-saving-and-loading/overview.png)
+
 ## 学ぶ順番
 
 | 回 | 原文 | 作るもの |
@@ -105,6 +117,8 @@ Jasper Flick の「Hex Map」をもとに、日本語の説明と図解を作り
 | [08 水面と岸を作る](/unity/hex-map/08-water/) | Water | 湖面と泡立つ岸、川が広がる河口と湖へ落ちる滝。 |
 | [09 地形の飾り](/unity/hex-map/09-terrain-features/) | Terrain Features | 位置ごとに決めた数で、建物、畑、木を繰り返し同じ場所へ置く地形。 |
 | [10 壁](/unity/hex-map/10-walls/) | Walls | セルの境目を囲み、道と川の通り道を空けた厚みのある壁。 |
+| [11 塔・橋・特別な建物](/unity/hex-map/11-more-features/) | More Features | 壁の角に塔を立て、川に橋を渡し、特別な建物を置いた地図。 |
+| [12 地図の保存と読み込み](/unity/hex-map/12-saving-and-loading/) | Saving and Loading | セルの値を保存し、面と飾りを同じ状態へ作り直せる地図。 |
 
 <details>
 <summary>完成画面から回を探す</summary>
@@ -117,12 +131,14 @@ Jasper Flick の「Hex Map」をもとに、日本語の説明と図解を作り
 
 [C# の学習パス](/get-started/)と、[Unity の先行10シリーズ](/unity/)を読んだ人向けです。[Procedural Meshes](/unity/procedural-meshes/)で作った三角形のメッシュと、[Movement](/unity/movement/)で使った入力や当たり判定を再利用します。
 
-Unity 6000.6.10f1 で新しい **Universal 3D** プロジェクトを作ります。URP 17.6 と Input System 1.20 を使います。各回の完成フォルダーは独立しています。第10回だけ動かす場合は、その回のフォルダーを選べます。共通設定は第1回、高さの選び方は第3回、大きな地図の操作は第5回で確認します。
+Unity 6000.6.10f1 で新しい **Universal 3D** プロジェクトを作ります。URP 17.6 と Input System 1.20 を使います。各回の完成フォルダーは独立しています。第12回だけ動かす場合は、その回のフォルダーを選べます。共通設定は第1回、高さの選び方は第3回、大きな地図の操作は第5回で確認します。
 
 :::note[Unity 6 での変更]
-座標と面の組み立ては、元の連載の第1〜10回の順で学びます。動かし方は Unity 6 を使う更新版 5.0 の Input System を土台とし、更新版 2.0 の URP 移行を参照しました。URP の HLSL で頂点の色に平行光と周囲の光を掛けて描き、水面には半透明の専用シェーダーを使います。色と高さ、川と道、水位、飾りと壁を選ぶ欄には uGUI、座標の札には TextMeshPro を使います。
+座標と面の組み立ては、元の連載の第1〜12回の順で学びます。動かし方は Unity 6 を使う更新版 5.0 の Input System を土台とし、更新版 2.0 の URP 移行を参照しました。URP の HLSL で頂点の色に平行光と周囲の光を掛けて描き、水面には半透明の専用シェーダーを使います。色と高さ、川と道、水位、飾りと壁、特別な建物を選ぶ欄と保存・読み込みのボタンには uGUI、座標の札には TextMeshPro を使います。
 
 更新版 3.0 は Unity 2022.3 と URP 14.0.9 を使い、セルをまとめて管理します。更新版 5.8 は川を作る計算を Mathematics と Burst のジョブへ移しています。ここでは、セル一つずつの高さと三角形を追えるように、セルの GameObject を使い、5×5の組へ振り分けます。川・道・湖の条件と形も、元の第6〜8回の順に組み立てます。[2.0 URP](https://catlikecoding.com/unity/hex-map/2-0-0/)・[3.0 No More Cell Game Objects](https://catlikecoding.com/unity/hex-map/3-0-0/)・[5.0 New Input System](https://catlikecoding.com/unity/hex-map/5-0-0/)・[5.8 Create Rivers Burst Job](https://catlikecoding.com/unity/hex-map/5-8/)
+
+Unity 6000.3 向けの更新版 5.2 の保存・読み込み画面も確認し、この教材では前回までと同じ uGUI の操作欄から、一つの地図を保存して読み戻します。保存先には `Application.persistentDataPath` を使います。[5.2 Save and Load Menu](https://catlikecoding.com/unity/hex-map/5-2-0/)
 :::
 
 [第1回](/unity/hex-map/01-creating-a-hexagonal-grid/)で、まず六角形を一枚作ります。

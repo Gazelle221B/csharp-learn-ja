@@ -243,6 +243,8 @@ export const knowledgeMap = [
       { id: 'hex-water', label: '低いセルを水で覆う', term: '標高と水位、岸の泡、川の注ぎ口と滝', pages: ['unity/hex-map/08-water'] },
       { id: 'hex-terrain-features', label: '地形に建物や木を置く', term: '位置ごとに決まる数、飾りの多さ、川と道を避ける配置', pages: ['unity/hex-map/09-terrain-features'] },
       { id: 'hex-walls', label: 'セルの境目を壁で囲む', term: '壁の厚み、三つのセルの角、道と川の開口部', pages: ['unity/hex-map/10-walls'] },
+      { id: 'hex-more-features', label: '塔と橋、特別な建物を置く', term: '壁に沿う塔、川を渡る橋、特別な建物の番号', pages: ['unity/hex-map/11-more-features'] },
+      { id: 'hex-saving-and-loading', label: '地図を保存して読み戻す', term: '地形の種類、セルの保存順、ファイルの版、六方向の道の印', pages: ['unity/hex-map/12-saving-and-loading'] },
     ],
   },
   {

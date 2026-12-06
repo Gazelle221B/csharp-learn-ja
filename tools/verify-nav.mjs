@@ -67,9 +67,10 @@ const hexMapSeries = {
     '01-creating-a-hexagonal-grid', '02-blending-cell-colors', '03-elevation-and-terraces',
     '04-irregularity', '05-larger-maps', '06-rivers',
     '07-roads', '08-water', '09-terrain-features', '10-walls',
+    '11-more-features', '12-saving-and-loading',
   ],
   previous: 'custom-srp/17-fxaa/',
-  previewAlt: /厚みのある壁がセルを囲み、道と川の通り道が開いた盤/,
+  previewAlt: /保存した地形と川、道、建物を読み戻した盤/,
   checkSliders: true,
 };
 const finalMeshSlugs = proceduralMeshSlugs.slice(-2);

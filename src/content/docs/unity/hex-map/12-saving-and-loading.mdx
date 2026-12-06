@@ -1,0 +1,283 @@
+---
+title: 地図の保存と読み込み
+description: 地形を色の番号で記録し、一セル11バイトの保存形式で川・道・飾りまで保存して戻します。
+tldr:
+  - '🎯 編集した地図をファイルへ残せる!'
+  - '💡 書く順と読む順を同じにする'
+  - '⚠️ 全セルを確かめてから地図へ戻す'
+sidebar:
+  order: 22
+module:
+  minutes: 150
+  level: 中級
+  objectives:
+    - 地形の種類を色の番号で記録できる
+    - セルの値を決まった順番で保存して戻せる
+    - 川の有無と向きや六方向の道を小さな数へまとめられる
+    - 形式番号と値を確かめてから地図を更新できる
+  prerequisites:
+    - 塔・橋・特別な建物
+references:
+  - title: 'Catlike Coding（原文） Saving and Loading'
+    url: https://catlikecoding.com/unity/tutorials/hex-map/part-12/
+  - title: 'Catlike Coding Hex Map 2.0 URP'
+    url: https://catlikecoding.com/unity/hex-map/2-0-0/
+  - title: 'Catlike Coding Hex Map 3.1 Condensing Hex Values'
+    url: https://catlikecoding.com/unity/hex-map/3-1-0/
+  - title: 'Catlike Coding Hex Map 5.0 New Input System'
+    url: https://catlikecoding.com/unity/hex-map/5-0-0/
+  - title: 'Catlike Coding Hex Map 5.2 Save and Load Menu'
+    url: https://catlikecoding.com/unity/hex-map/5-2-0/
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import completedSource0 from '../../../../../unity/Assets/HexMap/12-saving-and-loading/Editor/HexCoordinatesDrawer.cs?raw';
+import completedSource1 from '../../../../../unity/Assets/HexMap/12-saving-and-loading/Estuary.mat?raw';
+import completedSource2 from '../../../../../unity/Assets/HexMap/12-saving-and-loading/HexCells.mat?raw';
+import completedSource3 from '../../../../../unity/Assets/HexMap/12-saving-and-loading/HexMap.prefab?raw';
+import completedSource4 from '../../../../../unity/Assets/HexMap/12-saving-and-loading/River.mat?raw';
+import completedSource5 from '../../../../../unity/Assets/HexMap/12-saving-and-loading/Road.mat?raw';
+import completedSource6 from '../../../../../unity/Assets/HexMap/12-saving-and-loading/Scripts/EdgeVertices.cs?raw';
+import completedSource7 from '../../../../../unity/Assets/HexMap/12-saving-and-loading/Scripts/HexCell.cs?raw';
+import completedSource8 from '../../../../../unity/Assets/HexMap/12-saving-and-loading/Scripts/HexCellSaveData.cs?raw';
+import completedSource9 from '../../../../../unity/Assets/HexMap/12-saving-and-loading/Scripts/HexCoordinates.cs?raw';
+import completedSource10 from '../../../../../unity/Assets/HexMap/12-saving-and-loading/Scripts/HexDirection.cs?raw';
+import completedSource11 from '../../../../../unity/Assets/HexMap/12-saving-and-loading/Scripts/HexEdgeType.cs?raw';
+import completedSource12 from '../../../../../unity/Assets/HexMap/12-saving-and-loading/Scripts/HexFeatureCatalog.cs?raw';
+import completedSource13 from '../../../../../unity/Assets/HexMap/12-saving-and-loading/Scripts/HexFeatureManager.cs?raw';
+import completedSource14 from '../../../../../unity/Assets/HexMap/12-saving-and-loading/Scripts/HexGrid.cs?raw';
+import completedSource15 from '../../../../../unity/Assets/HexMap/12-saving-and-loading/Scripts/HexGridChunk.cs?raw';
+import completedSource16 from '../../../../../unity/Assets/HexMap/12-saving-and-loading/Scripts/HexHash.cs?raw';
+import completedSource17 from '../../../../../unity/Assets/HexMap/12-saving-and-loading/Scripts/HexMapCamera.cs?raw';
+import completedSource18 from '../../../../../unity/Assets/HexMap/12-saving-and-loading/Scripts/HexMapEditor.cs?raw';
+import completedSource19 from '../../../../../unity/Assets/HexMap/12-saving-and-loading/Scripts/HexMapFile.cs?raw';
+import completedSource20 from '../../../../../unity/Assets/HexMap/12-saving-and-loading/Scripts/HexMapScene.cs?raw';
+import completedSource21 from '../../../../../unity/Assets/HexMap/12-saving-and-loading/Scripts/HexMesh.cs?raw';
+import completedSource22 from '../../../../../unity/Assets/HexMap/12-saving-and-loading/Scripts/HexMetrics.cs?raw';
+import completedSource23 from '../../../../../unity/Assets/HexMap/12-saving-and-loading/Scripts/ListPool.cs?raw';
+import completedSource24 from '../../../../../unity/Assets/HexMap/12-saving-and-loading/Shaders/Estuary.shader?raw';
+import completedSource25 from '../../../../../unity/Assets/HexMap/12-saving-and-loading/Shaders/River.shader?raw';
+import completedSource26 from '../../../../../unity/Assets/HexMap/12-saving-and-loading/Shaders/Road.shader?raw';
+import completedSource27 from '../../../../../unity/Assets/HexMap/12-saving-and-loading/Shaders/VertexColors.shader?raw';
+import completedSource28 from '../../../../../unity/Assets/HexMap/12-saving-and-loading/Shaders/Water.hlsl?raw';
+import completedSource29 from '../../../../../unity/Assets/HexMap/12-saving-and-loading/Shaders/Water.shader?raw';
+import completedSource30 from '../../../../../unity/Assets/HexMap/12-saving-and-loading/Shaders/WaterShore.shader?raw';
+import completedSource31 from '../../../../../unity/Assets/HexMap/12-saving-and-loading/Water.mat?raw';
+import completedSource32 from '../../../../../unity/Assets/HexMap/12-saving-and-loading/WaterShore.mat?raw';
+
+[前回](/unity/hex-map/11-more-features/)までに作った集落を、再生を止めた後にも残します。保存するのは、地形を組み立てるための値です。同じ値を同じセルへ戻せれば、川、道、城のある地図を作り直せます。
+
+![第12回の操作画面。復元した地図に、保存と読み込みのボタン、操作結果を示す欄があります。](../../../../assets/unity/hex-map/12-saving-and-loading/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Saving and Loading」（公式一覧の第12回）をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。ノイズ画像は第4回の原文に由来します。[原文](https://catlikecoding.com/unity/tutorials/hex-map/part-12/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 色を地形の番号へ置き換える
+
+これまでは、セルに赤・緑・青の値を持つ `Color` を記録していました。保存したいのは、草地や砂地を選んだという情報です。あとで草地の色合いを少し変えても、同じ地図を使えるようにします。
+
+セルには `TerrainTypeIndex` という整数を持たせます。0、1、2のような番号を、共通の色の配列へ対応させます。`Color` を読むときは、その番号にある色を返します。番号の順番が、地形の種類を表す約束になります。
+
+この回の `HexGrid.Palette` は、前回までの落ち着いた四色に、赤茶色を一色足した五色です。番号は0〜4です。原文の保存例も五つの地形番号を使うため、五つ目の番号を読み込めるようにそろえます。操作欄で見える色も、地面を描く色も、同じ配列から読みます。
+
+<Viz id="hex-save-space" props={{ kind: 'palette' }} caption="セルが持つ地形番号2から、共通の色の配列の2番を読みます。保存した番号から見た目を作り直すことで、色合いの設定と地図の記録を分けられます。" />
+
+編集側も色を直接渡す処理から、番号を渡す処理へ変えます。「色を変えない」は負の番号で表し、0以上のときだけセルの番号を書き換えます。番号を変えたら、隣との混色も変わるため、今までの色の変更と同じ範囲を作り直します。
+
+標高も同じ考え方です。標高2から、地表の基本の高さ6を計算できます。頂点のYや壁の全頂点まで保存する必要はありません。保存した数から導ける値は、読み込んだ後に計算します。
+
+## 書く順と読む順をそろえる
+
+[物を保存して戻す](/unity/object-management/01-persisting-objects/)で、`BinaryWriter` と `BinaryReader` を使いました。前者は数を順に書き、後者は順に読みます。バイナリ形式は、人が読む文章へ変えず、数を決めた個数のバイトで残す方式でした。
+
+まず一セルの約束を決めます。地形番号、標高、水位、建物の密度、畑の密度、植物の密度、特別番号の順です。保存側でこの順に書いたら、読み込み側もこの順に読みます。標高と水位を逆に読むと、数が同じ型でも意味が入れ替わります。
+
+この七つを `int` のまま書くと、一セルで `7 × 4 = 28` バイトです。今回の各値は0〜255へ収まるので、`byte` に直して一つずつ書きます。一バイトにすると、七つで7バイトです。負の標高をこの形式へ無理に入れると別の数へ変わるため、保存前に範囲を確かめます。
+
+```csharp
+writer.Write((byte)terrainTypeIndex);
+writer.Write((byte)elevation);
+writer.Write((byte)waterLevel);
+```
+
+これは並びを読むための断片です。完成版は、後述する全11項目を `WriteSave` で書きます。読む側は `ReadByte` を同じ回数だけ呼びます。読み取った `byte` は、そのまま整数の欄へ入れられます。
+
+<ConceptDiagram diagram={flow('保存と読み込みで、一つ目の数から同じ意味に対応させます。数だけを並べる形式では、途中に項目名は入りません。', [
+  [['セルの値', '地形2・標高3・水位1']],
+  [['同じ順に書く', '2 → 3 → 1']],
+  [['同じ順に読む', '一つ目2・二つ目3・三つ目1']],
+  [['意味を戻す', '地形2・標高3・水位1']],
+])} />
+
+地図全体は `cells[0]` から順番に書きます。標準の盤は20列、15行の300セルです。[第5回](/unity/hex-map/05-larger-maps/)の配列順を使い、列6・行7は `6 + 7 × 20 = 146` 番になります。読み込みで別の順へたどると、正しい数が別の場所へ移ってしまいます。
+
+![保存した後に読み込んだ地図の全体。城のある集落、川と道、地形の高さが記録した配置へ戻っています。](../../../../assets/unity/hex-map/12-saving-and-loading/overview.png)
+
+## 川の有無と方向を一つへまとめる
+
+川の入口には「あるか」と「どちらの辺か」が必要です。出口にも同じ二つが必要です。ただし川がない場合に、方向だけを保存しても意味がありません。この二つを、一つの数へまとめます。
+
+`HexDirection` はNE、E、SE、SW、W、NWを0〜5で表します。川があるときは方向に128を足し、ないときは0を書きます。NEの川は128、NWの川は133です。川なしの0と、NEの0を区別できるようになります。
+
+読み込んだ数が128以上なら川ありです。そこから128を引くと方向へ戻せます。133なら `133 − 128 = 5` でNWです。入口に一バイト、出口に一バイトを使います。
+
+<Viz id="hex-save-space" props={{ kind: 'rivers' }} caption="六方向の番号を盤の周りで追います。NWの川は128+5=133へ、EとWの道は2+16=18へまとめます。進めるボタンで、方向の番号と道の欄の違いを比べられます。" />
+
+ここで128は、八つの0か1で表したときの一番左の欄です。133は `10000101` になります。左の1で川あり、残りの `0000101` で方向5を表せます。今回は入口と出口を無理に一バイトへ詰めず、一つずつ読み戻せる形にします。
+
+## 六方向の道を一バイトへまとめる
+
+道は六方向それぞれに、ある・ないを持ちます。一つずつ `bool` を書くと6バイトです。今回は一バイトの下側の六つの欄へ、方向ごとの印を並べます。
+
+一つ目の欄は1、次は2、次は4です。二倍ずつ増え、六つ目は32になります。`1 << i` は、1の印を左へ `i` 個動かす式でした。方向番号0〜5へ、1・2・4・8・16・32を割り当てられます。
+
+道がある欄だけ `|` で重ねます。Eは方向番号1なので2、Wは番号4なので16です。両方なら、`2 | 16` で18になります。二進数の `010010` で、EとWの欄が1です。
+
+<ConceptDiagram diagram={flow('EとWにだけ道があるセルを、一バイトの18へまとめます。読むときは一つの欄だけ残して調べます。', [
+  [['六方向のうち二本', 'Eは番号1、Wは番号4']],
+  [['欄を求める', '1 << 1 = 2、1 << 4 = 16']],
+  [['印を重ねる', '2 | 16 = 18']],
+  [['Eを読み戻す', '(18 & 2) != 0 → 道あり']],
+])} />
+
+読むときは `&` で、調べたい欄だけを残します。`18 & 2` は2なのでEの道があります。NEを調べる `18 & 1` は0なので、NEの道はありません。読み戻すときも六方向を同じ順に調べます。
+
+地形などの七項目で7バイト、囲む印で1、川の入口と出口で2、道で1です。合計11バイトになります。書く項目は減らさず、同じ内容を小さい数へまとめました。
+
+## 先頭へ形式の番号を書く
+
+ファイルの先頭には、今回の保存形式を表す整数0を書きます。この先頭の目印を **ヘッダー** と呼びます。将来項目を増やした場合でも、先頭を読めば、どの順で書かれたファイルかを選べます。
+
+先頭の0だけは `Int32` の4バイトです。続く一セル目と混同しないよう、読み込みでも最初に `ReadInt32` します。0以外は、今回まだ読めない形式として止めます。
+
+<Viz id="hex-save-space" props={{ kind: 'layout' }} caption="形式番号0の4バイトの後へ、一セル11バイトを300個並べます。セル146は1610バイト目から始まり、標準の地図全体は3304バイトになります。" />
+
+一セル目は0から数えて4バイト目、二セル目は15バイト目からです。146番なら `4 + 146 × 11 = 1610` バイト目から始まります。全部では `4 + 300 × 11 = 3304` バイトです。ファイルの大きさを調べれば、保存の回数や読む順のずれを見つける手がかりになります。
+
+この形式は20列×15行の地図を前提にします。幅と高さをファイルへ足すのは、原文の次の回の内容です。今回の読み込みは300セルに必要な長さを確かめ、違う大きさの記録を誤って同じ盤へ入れるのを防ぎます。
+
+## 全セルを確かめてから戻す
+
+セルを一つ読むたびに、その場で編集画面へ戻す方法も考えられます。しかし、150セル目でファイルが途切れていたら、半分だけが前の地図になってしまいます。そこで完成版では、いったん全セルを `HexCellSaveData` の配列へ読みます。
+
+まず形式番号と長さを調べ、次に欄ごとの値を確かめます。密度は0〜3、地形番号は色の配列の範囲内、川は0か128〜133です。さらに、Aの東の道があればBの西にもあるかを確かめます。川もAの出口とBの入口が反対向きで対応する必要があります。特別番号のあるセルに道や川が重なる記録も、この回の規則に反するため止めます。
+
+<Viz id="hex-save-space" props={{ kind: 'restore' }} caption="形式と長さ、各セルの値、隣の道と川を順に確かめます。すべて通った後で地図へ適用するので、途中で読めないファイルから半分だけ戻すのを防げます。" />
+
+全件が通ったらセルへ戻します。普段の編集用プロパティを一つずつ通すと、まだ読み終えていない隣の値を使って川を消す場合があります。完成版の `ApplySave` は、確認済みの記録をまとめて戻します。その後で全区画を作り直します。
+
+標高を戻した後は、セルの位置も更新します。標高番号に高さの一段3を掛け、同じノイズのゆらぎを足します。記録した頂点を使わず、標高から現在の見た目へ戻す順です。飾りと塔は、同じ種の表から選び直されます。
+
+![保存後に編集した地図の拡大画面。城のあった所を高い灰色の崖へ変え、通っていた川と道も途切れています。](../../../../assets/unity/hex-map/12-saving-and-loading/detail.png)
+
+![直前と同じ向きから読み込み後を見た画面。灰色の崖が元の地形へ戻り、城、川、道が再びつながっています。](../../../../assets/unity/hex-map/12-saving-and-loading/comparison.png)
+
+## 保存先とファイルの片付けを決める
+
+保存先には `Application.persistentDataPath` を使います。これは、実行しているアプリのデータを残すためにUnityが選ぶフォルダーです。`Path.Combine` で `hex-map.map` という名前をつなぎ、OSごとの区切り文字に任せます。
+
+`using` で開いた書き手や読み手は、処理を抜けるとファイルを閉じます。続けて読み込みや再保存をするためにも必要です。原文更新版3.1の修正にも、読み書きの終了時に確実に閉じる変更があります。
+
+この回の `HexMapFile.Save` は、同じ場所の一時ファイルへ全部を書き終えてから、保存先へ置き換えます。書いている途中で止まっても、それまでの保存を途中の内容で上書きしにくくするためです。使った一時ファイルは、終了時に片付けます。
+
+<ConceptDiagram diagram={flow('保存の途中と、使える保存ファイルを分けます。読み込みや再保存をすぐ続けられるよう、書き終わったファイルを閉じてから置き換えます。', [
+  [['保存先を決める', 'persistentDataPath / hex-map.map']],
+  [['一時ファイルへ書く', '形式0と全セルの値']],
+  [['using を抜ける', '書き手とファイルを閉じる']],
+  [['保存先へ置き換える', '一時ファイルも片付ける']],
+])} />
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1の **Universal 3D** でプロジェクトを作り、[第5回の準備](/unity/hex-map/05-larger-maps/#unity-で動かす)と同じURP 17.6、Input System 1.20、uGUI、TextMeshProを用意します。Active Input Handlingを **Input System Package (New)** にします。
+2. `unity/Assets/HexMap/12-saving-and-loading/` を、`.meta` と `Resources`、材質やプレハブを含めて `Assets` へコピーします。空のシーンへこの回の `HexMap.prefab` を置き、初期のカメラと光を片付け、Transformを初期値へ戻して再生します。
+3. 色、標高、川、道、特別な建物を数セルへ設定します。**Save** を押して保存結果を確認します。同じ保存先を使うため、次のSaveでは前の記録を更新します。
+4. 目印の城を外して標高と色を大きく変えます。**Load** を押し、直前に保存した地形と川、道、建物へ戻ることを確かめます。画面の角度を保ったまま比べると、位置の違いを見つけやすくなります。
+5. 一度読み込んだ直後にSaveを押し、続けてLoadします。読み手を閉じ忘れていないことを確かめます。再生を止めて始め直した後も、Loadで同じ記録を戻せます。
+
+F9でも保存、F10でも読み込みができます。ゲームパッドでは右スティックを押し込みながら右トリガーで保存、左トリガーで読み込みです。色は数字キー1〜5で選べます。テストや撮影はプロジェクト外の専用の一時フォルダーを使い、終了時に作ったファイルを消します。自分で残した地図を消す場合は、この教材の保存先にある `hex-map.map` を対象にします。
+
+:::note[Unity 6 での変更]
+教える順番と保存形式は、元の第12回を土台にします。地形番号、七つの一バイト整数、囲む印、川の128足し、道の六ビット、先頭の形式番号0を引き継ぎます。標準の20×15セルで3304バイトです。原文の五色の番号を読めるよう、前回の落ち着いた四色に五色目を足します。
+
+Unity 6へ更新した公式5.2「Save and Load Menu」まで確認し、描画は2.0「URP」、入力は5.0「New Input System」の方針を土台にします。5.2の複数ファイルを選ぶ画面は原文第13回以降の機能なので、今回は第12回の二つのボタンをuGUIとInput System 1.20で作ります。URP 17.6用の材質とHLSLは前回の完成版を引き継ぎます。
+
+3.1の読み書きを確実に閉じる修正を採用し、`using` を使います。完成版は `HexMapFile` にファイル操作をまとめ、全セルの一時読み込みと範囲・接続の確認を追加します。読めないファイルで編集中の地図を半分だけ変えないためです。保存も一時ファイルへ書き終えてから置き換えます。名前空間は `CSharpLearn.HexMap.SavingAndLoading` です。[2.0 URP](https://catlikecoding.com/unity/hex-map/2-0-0/)・[3.1の修正](https://catlikecoding.com/unity/hex-map/3-1-0/)・[5.0の入力](https://catlikecoding.com/unity/hex-map/5-0-0/)・[5.2の画面](https://catlikecoding.com/unity/hex-map/5-2-0/)
+:::
+
+## 完成版コード
+
+`HexCellSaveData` で11項目の順番を確かめ、`HexMapFile` で形式と読み込みの確認を追います。`HexCell` の番号と位置の更新、`HexGrid` の全区画の作り直し、`HexMapEditor` のボタンの順に読み進めます。表示はこの回の完成版ファイルと同じ内容です。
+
+<details><summary>Editor/HexCoordinatesDrawer.cs</summary><Code code={completedSource0} lang="csharp" title="Editor/HexCoordinatesDrawer.cs" /></details>
+<details><summary>Estuary.mat</summary><Code code={completedSource1} lang="yaml" title="Estuary.mat" /></details>
+<details><summary>HexCells.mat</summary><Code code={completedSource2} lang="yaml" title="HexCells.mat" /></details>
+<details><summary>HexMap.prefab</summary><Code code={completedSource3} lang="yaml" title="HexMap.prefab" /></details>
+<details><summary>River.mat</summary><Code code={completedSource4} lang="yaml" title="River.mat" /></details>
+<details><summary>Road.mat</summary><Code code={completedSource5} lang="yaml" title="Road.mat" /></details>
+<details><summary>Scripts/EdgeVertices.cs</summary><Code code={completedSource6} lang="csharp" title="Scripts/EdgeVertices.cs" /></details>
+<details><summary>Scripts/HexCell.cs</summary><Code code={completedSource7} lang="csharp" title="Scripts/HexCell.cs" /></details>
+<details><summary>Scripts/HexCellSaveData.cs</summary><Code code={completedSource8} lang="csharp" title="Scripts/HexCellSaveData.cs" /></details>
+<details><summary>Scripts/HexCoordinates.cs</summary><Code code={completedSource9} lang="csharp" title="Scripts/HexCoordinates.cs" /></details>
+<details><summary>Scripts/HexDirection.cs</summary><Code code={completedSource10} lang="csharp" title="Scripts/HexDirection.cs" /></details>
+<details><summary>Scripts/HexEdgeType.cs</summary><Code code={completedSource11} lang="csharp" title="Scripts/HexEdgeType.cs" /></details>
+<details><summary>Scripts/HexFeatureCatalog.cs</summary><Code code={completedSource12} lang="csharp" title="Scripts/HexFeatureCatalog.cs" /></details>
+<details><summary>Scripts/HexFeatureManager.cs</summary><Code code={completedSource13} lang="csharp" title="Scripts/HexFeatureManager.cs" /></details>
+<details><summary>Scripts/HexGrid.cs</summary><Code code={completedSource14} lang="csharp" title="Scripts/HexGrid.cs" /></details>
+<details><summary>Scripts/HexGridChunk.cs</summary><Code code={completedSource15} lang="csharp" title="Scripts/HexGridChunk.cs" /></details>
+<details><summary>Scripts/HexHash.cs</summary><Code code={completedSource16} lang="csharp" title="Scripts/HexHash.cs" /></details>
+<details><summary>Scripts/HexMapCamera.cs</summary><Code code={completedSource17} lang="csharp" title="Scripts/HexMapCamera.cs" /></details>
+<details><summary>Scripts/HexMapEditor.cs</summary><Code code={completedSource18} lang="csharp" title="Scripts/HexMapEditor.cs" /></details>
+<details><summary>Scripts/HexMapFile.cs</summary><Code code={completedSource19} lang="csharp" title="Scripts/HexMapFile.cs" /></details>
+<details><summary>Scripts/HexMapScene.cs</summary><Code code={completedSource20} lang="csharp" title="Scripts/HexMapScene.cs" /></details>
+<details><summary>Scripts/HexMesh.cs</summary><Code code={completedSource21} lang="csharp" title="Scripts/HexMesh.cs" /></details>
+<details><summary>Scripts/HexMetrics.cs</summary><Code code={completedSource22} lang="csharp" title="Scripts/HexMetrics.cs" /></details>
+<details><summary>Scripts/ListPool.cs</summary><Code code={completedSource23} lang="csharp" title="Scripts/ListPool.cs" /></details>
+<details><summary>Shaders/Estuary.shader</summary><Code code={completedSource24} lang="hlsl" title="Shaders/Estuary.shader" /></details>
+<details><summary>Shaders/River.shader</summary><Code code={completedSource25} lang="hlsl" title="Shaders/River.shader" /></details>
+<details><summary>Shaders/Road.shader</summary><Code code={completedSource26} lang="hlsl" title="Shaders/Road.shader" /></details>
+<details><summary>Shaders/VertexColors.shader</summary><Code code={completedSource27} lang="hlsl" title="Shaders/VertexColors.shader" /></details>
+<details><summary>Shaders/Water.hlsl</summary><Code code={completedSource28} lang="hlsl" title="Shaders/Water.hlsl" /></details>
+<details><summary>Shaders/Water.shader</summary><Code code={completedSource29} lang="hlsl" title="Shaders/Water.shader" /></details>
+<details><summary>Shaders/WaterShore.shader</summary><Code code={completedSource30} lang="hlsl" title="Shaders/WaterShore.shader" /></details>
+<details><summary>Water.mat</summary><Code code={completedSource31} lang="yaml" title="Water.mat" /></details>
+<details><summary>WaterShore.mat</summary><Code code={completedSource32} lang="yaml" title="WaterShore.mat" /></details>
+
+## 課題
+
+1. 道がNE、SE、NWにあるセルの道路の数を求めます。Eに道があるかを調べる式も書きます。
+2. SWへ流れる川の出口を保存する数と、読み戻す引き算を求めます。
+3. 保存ファイルが一バイトだけ短い場合、どの段階で止めれば編集中の地図を保てるか説明します。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 方向番号は0、2、5なので、`1 | 4 | 32 = 37` です。`(37 & 2) != 0` はfalseで、Eの道はありません。
+2. SWは番号3なので131です。`131 − 128 = 3` でSWへ戻します。
+3. 標準の長さ3304バイトかを、適用する前に確かめます。全セルの読み取りと確認が通るまで、編集中のセルへ書き込みません。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-hex-map-12-quiz" questions={[
+  { q: 'セルの色の代わりに保存するのは？', choices: ['すべての頂点の色', '共通の色の配列に対応する地形番号', 'カメラから見えた画像'], answer: 1, explain: '地形番号から共通の色を読み直します。全頂点の色や画像では、後で地形や色合いを作り直すための記録になりません。' },
+  { q: 'NWの川を表す133から方向を戻すには？', choices: ['133をそのまま方向にする', '133に128を足す', '133から128を引く'], answer: 2, explain: '5へ戻してNWと読みます。133は六方向の範囲を超え、さらに足すと元の方向から遠ざかります。' },
+  { q: '20×15セルの保存ファイルの長さは？', choices: ['3304バイト', '3300バイト', '1204バイト'], answer: 0, explain: '一セル11バイトの300セルに、先頭4バイトを足します。3300は先頭が抜け、1204はセルを一整数だけで数えています。' },
+  { q: '全セルを一時配列へ読む目的は？', choices: ['必ずファイルを小さくするため', '途中で失敗したら編集画面を元の状態に保つため', 'ヘッダーを省くため'], answer: 1, explain: '確認が全部通ってから適用できます。一時配列自体はファイルの長さも先頭の形式番号も変えません。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 地形番号から共通の色を読み、見た目を作り直しました。
+- 書く順と読む順をそろえ、一セルを11バイトにまとめました。
+- 川は128を足した方向、道は六つの欄へ記録しました。
+- 先頭の形式番号と全セルを確かめ、地図へまとめて戻しました。
+</Summary>
+
+ここまでで、編集した地図を保存して再び使えるようになりました。[シリーズの一覧](/unity/hex-map/)で、川や道、飾りを作る仕組みも確かめ直せます。

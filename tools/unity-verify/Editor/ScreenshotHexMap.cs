@@ -91,6 +91,7 @@ namespace UnityVerify
             yield return Shot("06-rivers", "comparison", () => RiverSample("comparison"));
             foreach (var shot in PlanRoadsAndWater()) yield return shot;
             foreach (var shot in PlanFeaturesAndWalls()) yield return shot;
+            foreach (var shot in PlanMoreFeaturesAndSaving()) yield return shot;
         }
 
         private static void TerracedSample(int width, int height, int[] elevations, bool controls = false, bool labels = false)
