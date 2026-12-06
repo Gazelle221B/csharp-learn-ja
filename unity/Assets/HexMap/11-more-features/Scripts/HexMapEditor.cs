@@ -238,14 +238,24 @@ namespace CSharpLearn.HexMap.MoreFeatures
             CanvasScaler scaler = canvasObject.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(960, 640);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+
+            var panel = new GameObject("Editing controls", typeof(RectTransform), typeof(Image));
+            RectTransform panelRect = panel.GetComponent<RectTransform>();
+            panelRect.SetParent(canvasObject.transform, false);
+            panelRect.anchorMin = Vector2.zero;
+            panelRect.anchorMax = Vector2.right;
+            panelRect.pivot = new Vector2(0.5f, 0);
+            panelRect.sizeDelta = new Vector2(0, 216);
+            panel.GetComponent<Image>().color = new Color(0.055f, 0.08f, 0.12f);
             for (int index = 0; index < Palette.Length; index++)
             {
                 var buttonObject = new GameObject("Color " + (index + 1), typeof(RectTransform), typeof(Image), typeof(Button));
-                buttonObject.transform.SetParent(canvasObject.transform, false);
+                buttonObject.transform.SetParent(panelRect, false);
                 RectTransform rect = buttonObject.GetComponent<RectTransform>();
                 rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0);
-                rect.anchoredPosition = new Vector2((index - 1.5f) * 62, 38);
-                rect.sizeDelta = new Vector2(52, 40);
+                rect.anchoredPosition = new Vector2((index - 1.5f) * 44 - 355, 46);
+                rect.sizeDelta = new Vector2(36, 24);
                 buttonObject.GetComponent<Image>().color = Palette[index];
                 Button button = buttonObject.GetComponent<Button>();
                 // The board handles keyboard and gamepad input, including the submit buttons.
@@ -253,27 +263,27 @@ namespace CSharpLearn.HexMap.MoreFeatures
                 int colorIndex = index;
                 button.onClick.AddListener(() => SelectColor(colorIndex));
             }
-            BuildElevationControls(canvasObject.transform);
-            BuildBrushControls(canvasObject.transform);
-            BuildModeControls(canvasObject.transform, "River", 260, false, SetRiverMode);
-            BuildModeControls(canvasObject.transform, "Road", 310, false, SetRoadMode);
-            BuildModeControls(canvasObject.transform, "Wall area", -28, true, SetWalledMode);
-            BuildWaterControls(canvasObject.transform);
-            BuildFeatureControls(canvasObject.transform);
+            BuildElevationControls(panelRect);
+            BuildBrushControls(panelRect);
+            BuildModeControls(panelRect, "River", 91, SetRiverMode);
+            BuildModeControls(panelRect, "Road", 120, SetRoadMode);
+            BuildModeControls(panelRect, "Wall area", 149, SetWalledMode);
+            BuildWaterControls(panelRect);
+            BuildFeatureControls(panelRect);
             var statusObject = new GameObject("Selection", typeof(RectTransform), typeof(TextMeshProUGUI));
-            statusObject.transform.SetParent(canvasObject.transform, false);
+            statusObject.transform.SetParent(panelRect, false);
             RectTransform statusRect = statusObject.GetComponent<RectTransform>();
             statusRect.anchorMin = statusRect.anchorMax = new Vector2(0.5f, 0);
-            statusRect.anchoredPosition = new Vector2(0, 372);
-            statusRect.sizeDelta = new Vector2(900, 73);
+            statusRect.anchoredPosition = new Vector2(0, 188);
+            statusRect.sizeDelta = new Vector2(936, 52);
             status = statusObject.GetComponent<TextMeshProUGUI>();
-            status.fontSize = 18;
+            status.fontSize = 15;
             status.alignment = TextAlignmentOptions.Center;
             status.color = Color.white;
             status.raycastTarget = false;
             UpdateStatus();
         }
-        static void BuildModeControls(Transform canvas, string layer, float y, bool atTop,
+        static void BuildModeControls(Transform canvas, string layer, float y,
             UnityEngine.Events.UnityAction<int> changed)
         {
             string[] labels = { layer + ": Ignore", layer + ": Add", layer + ": Remove" };
@@ -282,9 +292,9 @@ namespace CSharpLearn.HexMap.MoreFeatures
                 var buttonObject = new GameObject(labels[i], typeof(RectTransform), typeof(Image), typeof(Button));
                 buttonObject.transform.SetParent(canvas, false);
                 RectTransform rect = buttonObject.GetComponent<RectTransform>();
-                rect.anchorMin = rect.anchorMax = new Vector2(0.5f, atTop ? 1 : 0);
-                rect.anchoredPosition = new Vector2((i - 1) * 180, y);
-                rect.sizeDelta = new Vector2(165, 34);
+                rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0);
+                rect.anchoredPosition = new Vector2(-305 + (i - 1) * 110, y);
+                rect.sizeDelta = new Vector2(104, 26);
                 buttonObject.GetComponent<Image>().color = new Color(0.12f, 0.2f, 0.28f);
                 Button button = buttonObject.GetComponent<Button>();
                 button.navigation = new Navigation { mode = Navigation.Mode.None };
@@ -295,7 +305,8 @@ namespace CSharpLearn.HexMap.MoreFeatures
                 captionObject.GetComponent<RectTransform>().sizeDelta = rect.sizeDelta;
                 var caption = captionObject.GetComponent<TextMeshProUGUI>();
                 caption.text = labels[i];
-                caption.fontSize = 17;
+                caption.fontSize = 12;
+                caption.textWrappingMode = TextWrappingModes.NoWrap;
                 caption.alignment = TextAlignmentOptions.Center;
                 caption.raycastTarget = false;
             }
@@ -303,87 +314,49 @@ namespace CSharpLearn.HexMap.MoreFeatures
 
         void BuildElevationControls(Transform canvas)
         {
-            var sliderObject = new GameObject("Elevation", typeof(RectTransform), typeof(Image), typeof(Slider));
-            sliderObject.transform.SetParent(canvas, false);
-            RectTransform rect = sliderObject.GetComponent<RectTransform>();
-            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0);
-            rect.anchoredPosition = new Vector2(0, 92);
-            rect.sizeDelta = new Vector2(200, 30);
-            sliderObject.GetComponent<Image>().color = new Color(0.12f, 0.16f, 0.22f);
-            elevationSlider = sliderObject.GetComponent<Slider>();
-            elevationSlider.minValue = 0;
-            elevationSlider.maxValue = 6;
-            elevationSlider.wholeNumbers = true;
-            elevationSlider.navigation = new Navigation { mode = Navigation.Mode.None };
-            var handleObject = new GameObject("Handle", typeof(RectTransform), typeof(Image));
-            handleObject.transform.SetParent(rect, false);
-            RectTransform handle = handleObject.GetComponent<RectTransform>();
-            handle.sizeDelta = new Vector2(24, 6);
-            handleObject.GetComponent<Image>().color = Color.white;
-            elevationSlider.handleRect = handle;
-            elevationSlider.targetGraphic = handleObject.GetComponent<Image>();
-            elevationSlider.onValueChanged.AddListener(SetElevation);
-            BuildCaption(rect, "Elevation");
-            colorToggle = BuildToggle(canvas, "Color", -220, value => ApplyColor = value);
-            elevationToggle = BuildToggle(canvas, "Height", 220, value => ApplyElevation = value);
+            elevationSlider = BuildSlider(canvas, "Elevation", "Elevation", -74, 54, 6, SetElevation);
+            colorToggle = BuildToggle(canvas, "Color", -174, 46, value => ApplyColor = value);
+            elevationToggle = BuildToggle(canvas, "Height", -9, 54, value => ApplyElevation = value);
         }
         void BuildBrushControls(Transform canvas)
         {
-            var sliderObject = new GameObject("Brush radius", typeof(RectTransform), typeof(Image), typeof(Slider));
-            sliderObject.transform.SetParent(canvas, false);
-            RectTransform rect = sliderObject.GetComponent<RectTransform>();
-            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0);
-            rect.anchoredPosition = new Vector2(0, 200);
-            rect.sizeDelta = new Vector2(200, 30);
-            sliderObject.GetComponent<Image>().color = new Color(0.12f, 0.16f, 0.22f);
-            brushSlider = sliderObject.GetComponent<Slider>();
-            brushSlider.minValue = 0;
-            brushSlider.maxValue = 4;
-            brushSlider.wholeNumbers = true;
-            brushSlider.navigation = new Navigation { mode = Navigation.Mode.None };
-            var handleObject = new GameObject("Handle", typeof(RectTransform), typeof(Image));
-            handleObject.transform.SetParent(rect, false);
-            RectTransform handle = handleObject.GetComponent<RectTransform>();
-            handle.sizeDelta = new Vector2(24, 6);
-            handleObject.GetComponent<Image>().color = Color.white;
-            brushSlider.handleRect = handle;
-            brushSlider.targetGraphic = handleObject.GetComponent<Image>();
-            brushSlider.onValueChanged.AddListener(SetBrushSize);
-            BuildCaption(rect, "Brush size");
-            labelsToggle = BuildToggle(canvas, "Labels", 330, SetLabelsVisible);
+            brushSlider = BuildSlider(canvas, "Brush radius", "Brush size", 76, 54, 4, SetBrushSize);
+            labelsToggle = BuildToggle(canvas, "Labels", 376, 54, SetLabelsVisible);
             labelsToggle.SetIsOnWithoutNotify(false);
         }
-        static Toggle BuildToggle(Transform canvas, string caption, float x, UnityEngine.Events.UnityAction<bool> changed, float y = 92)
+        static Toggle BuildToggle(Transform canvas, string caption, float x, float y,
+            UnityEngine.Events.UnityAction<bool> changed)
         {
             var toggleObject = new GameObject(caption, typeof(RectTransform), typeof(Image), typeof(Toggle));
             toggleObject.transform.SetParent(canvas, false);
             RectTransform rect = toggleObject.GetComponent<RectTransform>();
             rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0);
             rect.anchoredPosition = new Vector2(x, y);
-            rect.sizeDelta = new Vector2(32, 32);
+            rect.sizeDelta = new Vector2(22, 22);
             toggleObject.GetComponent<Image>().color = new Color(0.18f, 0.22f, 0.3f);
             Toggle toggle = toggleObject.GetComponent<Toggle>();
             var markObject = new GameObject("Enabled", typeof(RectTransform), typeof(Image));
             markObject.transform.SetParent(rect, false);
-            markObject.GetComponent<RectTransform>().sizeDelta = new Vector2(22, 22);
+            markObject.GetComponent<RectTransform>().sizeDelta = new Vector2(14, 14);
             markObject.GetComponent<Image>().color = new Color(0.25f, 0.85f, 0.65f);
             toggle.graphic = markObject.GetComponent<Image>();
             toggle.targetGraphic = toggleObject.GetComponent<Image>();
             toggle.navigation = new Navigation { mode = Navigation.Mode.None };
             toggle.isOn = true;
             toggle.onValueChanged.AddListener(changed);
-            BuildCaption(rect, caption);
+            BuildCaption(rect, caption, 44);
             return toggle;
         }
-        static void BuildCaption(RectTransform rect, string caption)
+        static void BuildCaption(RectTransform rect, string caption, float width = 86)
         {
             var textObject = new GameObject("Caption", typeof(RectTransform), typeof(TextMeshProUGUI));
             textObject.transform.SetParent(rect, false);
-            textObject.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 29);
-            textObject.GetComponent<RectTransform>().sizeDelta = new Vector2(100, 24);
+            textObject.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 21);
+            textObject.GetComponent<RectTransform>().sizeDelta = new Vector2(width, 18);
             TextMeshProUGUI label = textObject.GetComponent<TextMeshProUGUI>();
             label.text = caption;
-            label.fontSize = 16;
+            label.fontSize = 13;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
             label.alignment = TextAlignmentOptions.Center;
             label.color = Color.white;
             label.raycastTarget = false;
@@ -519,37 +492,46 @@ namespace CSharpLearn.HexMap.MoreFeatures
 
         void BuildFeatureControls(Transform canvas)
         {
-            specialSlider = BuildDensitySlider(canvas, "Landmark", 365, SetSpecialIndex, 260);
-            specialToggle = BuildToggle(canvas, "Apply", 442, value => ApplySpecialIndex = value, 260);
-            specialToggle.SetIsOnWithoutNotify(ApplySpecialIndex);
-            urbanSlider = BuildDensitySlider(canvas, "Urban density", -200, SetUrbanLevel);
-            farmSlider = BuildDensitySlider(canvas, "Farm density", 0, SetFarmLevel);
-            plantSlider = BuildDensitySlider(canvas, "Plant density", 200, SetPlantLevel);
-            urbanToggle = BuildToggle(canvas, "Apply", -123, value => ApplyUrbanLevel = value, 146);
-            farmToggle = BuildToggle(canvas, "Apply", 77, value => ApplyFarmLevel = value, 146);
-            plantToggle = BuildToggle(canvas, "Apply", 277, value => ApplyPlantLevel = value, 146);
+            urbanSlider = BuildSlider(canvas, "Urban density", "Urban density", -74, 119, 3, SetUrbanLevel);
+            farmSlider = BuildSlider(canvas, "Farm density", "Farm density", 76, 119, 3, SetFarmLevel);
+            plantSlider = BuildSlider(canvas, "Plant density", "Plant density", 226, 119, 3, SetPlantLevel);
+            specialSlider = BuildSlider(canvas, "Landmark", "Landmark", 376, 119, 3, SetSpecialIndex);
+            urbanToggle = BuildToggle(canvas, "Apply", -9, 119, value => ApplyUrbanLevel = value);
+            farmToggle = BuildToggle(canvas, "Apply", 141, 119, value => ApplyFarmLevel = value);
+            plantToggle = BuildToggle(canvas, "Apply", 291, 119, value => ApplyPlantLevel = value);
+            specialToggle = BuildToggle(canvas, "Apply", 441, 119, value => ApplySpecialIndex = value);
             urbanToggle.SetIsOnWithoutNotify(ApplyUrbanLevel);
             farmToggle.SetIsOnWithoutNotify(ApplyFarmLevel);
             plantToggle.SetIsOnWithoutNotify(ApplyPlantLevel);
+            specialToggle.SetIsOnWithoutNotify(ApplySpecialIndex);
         }
 
-        static Slider BuildDensitySlider(Transform canvas, string caption, float x, UnityEngine.Events.UnityAction<float> changed, float y = 146)
+        static Slider BuildSlider(Transform canvas, string name, string caption, float x, float y, int maxValue,
+            UnityEngine.Events.UnityAction<float> changed)
         {
-            var sliderObject = new GameObject(caption, typeof(RectTransform), typeof(Image), typeof(Slider));
+            var sliderObject = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Slider));
             sliderObject.transform.SetParent(canvas, false);
             RectTransform rect = sliderObject.GetComponent<RectTransform>();
             rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0);
-            rect.anchoredPosition = new Vector2(x - 8, y);
-            rect.sizeDelta = new Vector2(100, 30);
+            rect.anchoredPosition = new Vector2(x, y);
+            rect.sizeDelta = new Vector2(90, 22);
             sliderObject.GetComponent<Image>().color = new Color(0.12f, 0.16f, 0.22f);
             Slider slider = sliderObject.GetComponent<Slider>();
-            slider.maxValue = 3;
+            slider.maxValue = maxValue;
             slider.wholeNumbers = true;
             slider.navigation = new Navigation { mode = Navigation.Mode.None };
+            // Inset the travel so the whole handle stays inside the track at both limits.
+            var handleArea = new GameObject("Handle area", typeof(RectTransform)).GetComponent<RectTransform>();
+            handleArea.SetParent(rect, false);
+            handleArea.anchorMin = Vector2.zero;
+            handleArea.anchorMax = Vector2.one;
+            handleArea.offsetMin = new Vector2(8, 0);
+            handleArea.offsetMax = new Vector2(-8, 0);
             var handleObject = new GameObject("Handle", typeof(RectTransform), typeof(Image));
-            handleObject.transform.SetParent(rect, false);
             RectTransform handle = handleObject.GetComponent<RectTransform>();
-            handle.sizeDelta = new Vector2(18, 8);
+            handle.SetParent(handleArea, false);
+            handle.anchorMin = handle.anchorMax = new Vector2(0, 0.5f);
+            handle.sizeDelta = new Vector2(16, -12);
             handleObject.GetComponent<Image>().color = Color.white;
             slider.handleRect = handle;
             slider.targetGraphic = handleObject.GetComponent<Image>();
@@ -602,28 +584,8 @@ namespace CSharpLearn.HexMap.MoreFeatures
         }
         void BuildWaterControls(Transform canvas)
         {
-            var sliderObject = new GameObject("Water level", typeof(RectTransform), typeof(Image), typeof(Slider));
-            sliderObject.transform.SetParent(canvas, false);
-            RectTransform rect = sliderObject.GetComponent<RectTransform>();
-            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0);
-            rect.anchoredPosition = new Vector2(-320, 200);
-            rect.sizeDelta = new Vector2(180, 30);
-            sliderObject.GetComponent<Image>().color = new Color(0.12f, 0.16f, 0.22f);
-            waterSlider = sliderObject.GetComponent<Slider>();
-            waterSlider.minValue = 0;
-            waterSlider.maxValue = 6;
-            waterSlider.wholeNumbers = true;
-            waterSlider.navigation = new Navigation { mode = Navigation.Mode.None };
-            var handleObject = new GameObject("Handle", typeof(RectTransform), typeof(Image));
-            handleObject.transform.SetParent(rect, false);
-            RectTransform handle = handleObject.GetComponent<RectTransform>();
-            handle.sizeDelta = new Vector2(24, 6);
-            handleObject.GetComponent<Image>().color = Color.white;
-            waterSlider.handleRect = handle;
-            waterSlider.targetGraphic = handleObject.GetComponent<Image>();
-            waterSlider.onValueChanged.AddListener(SetWaterLevel);
-            BuildCaption(rect, "Water level");
-            waterToggle = BuildToggle(canvas, "Water", -350, SetApplyWaterLevel);
+            waterSlider = BuildSlider(canvas, "Water level", "Water level", 226, 54, 6, SetWaterLevel);
+            waterToggle = BuildToggle(canvas, "Water", 291, 54, SetApplyWaterLevel);
         }
     }
 }

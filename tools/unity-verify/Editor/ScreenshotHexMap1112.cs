@@ -76,12 +76,12 @@ namespace UnityVerify
                 editor.SetSpecialIndex(1);
                 editor.ApplySpecialIndex = true;
             }
-            FrameTerrain(grid.gameObject, frame, controls,
-                shot == "detail" ? 41 : shot == "comparison" ? 60 : 49,
-                controls ? 0.61f : 0, shot == "detail" ? -40 : -25);
             if (controls)
-                FrameGameplayBand(grid.gameObject, Cell(4, 5).Position + Vector3.up * 3,
-                    new Rect(0, 0.55f, 1, 0.36f), 42);
+                FrameGameplay(grid.gameObject, Cell(4, 5).Position + Vector3.up * 3, 76);
+            else
+                FrameTerrain(grid.gameObject, frame, false,
+                    shot == "detail" ? 41 : shot == "comparison" ? 60 : 49,
+                    yaw: shot == "detail" ? -40 : -25);
             LightFeatures(grid.gameObject);
         }
 
@@ -141,22 +141,24 @@ namespace UnityVerify
             Bounds frame = shot == "detail" || shot == "comparison"
                 ? new Bounds(Cell(4, 4).Position + Vector3.up * 3, new Vector3(69, 26, 65))
                 : new Bounds(Cell(4, 4).Position, new Vector3(125, 28, 109));
-            FrameTerrain(grid.gameObject, frame, controls, 49,
-                controls ? 0.66f : 0, -25);
             if (controls)
-                FrameGameplayBand(grid.gameObject,
+                FrameGameplay(grid.gameObject,
                     (Cell(4, 4).Position + Cell(4, 5).Position) * 0.5f + Vector3.up * 3,
-                    new Rect(0, 0.55f, 1, 0.26f), 32);
+                    64);
+            else
+                FrameTerrain(grid.gameObject, frame, false, 49, yaw: -25);
             LightFeatures(grid.gameObject);
         }
 
-        static void FrameGameplayBand(GameObject root, Vector3 target, Rect viewport, float size)
+        static void FrameGameplay(GameObject root, Vector3 target, float size)
         {
-            // Reserve the gap between the upper buttons and the lower editing controls for the map.
+            // Center the landmarks in the space above the bottom controls.
             var camera = root.GetComponentInChildren<Camera>();
             Quaternion rotation = Quaternion.Euler(49, -25, 0);
-            camera.rect = viewport;
+            camera.rect = new Rect(0, 0, 1, 1);
+            camera.orthographic = true;
             camera.orthographicSize = size;
+            target -= rotation * Vector3.up * (size * 0.28f);
             camera.transform.SetPositionAndRotation(target - rotation * Vector3.forward * 150, rotation);
         }
     }

@@ -70,7 +70,7 @@ import completedSource32 from '../../../../../unity/Assets/HexMap/12-saving-and-
 
 [前回](/unity/hex-map/11-more-features/)までに作った集落を、再生を止めた後にも残します。保存するのは、地形を組み立てるための値です。同じ値を同じセルへ戻せれば、川、道、城のある地図を作り直せます。
 
-![第12回の操作画面。復元した地図に、保存と読み込みのボタン、操作結果を示す欄があります。](../../../../assets/unity/hex-map/12-saving-and-loading/gameplay.png)
+![第12回の操作画面。復元した地図に川、道、城が見え、左下に Save・Load ボタンと読み込み結果の「Loaded map」が表示されています。](../../../../assets/unity/hex-map/12-saving-and-loading/gameplay.png)
 
 :::note[出典とライセンス]
 Jasper Flick の「Saving and Loading」（公式一覧の第12回）をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。ノイズ画像は第4回の原文に由来します。[原文](https://catlikecoding.com/unity/tutorials/hex-map/part-12/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
@@ -115,7 +115,7 @@ writer.Write((byte)waterLevel);
 
 地図全体は `cells[0]` から順番に書きます。標準の盤は20列、15行の300セルです。[第5回](/unity/hex-map/05-larger-maps/)の配列順を使い、列6・行7は `6 + 7 × 20 = 146` 番になります。読み込みで別の順へたどると、正しい数が別の場所へ移ってしまいます。
 
-![保存した後に読み込んだ地図の全体。城のある集落、川と道、地形の高さが記録した配置へ戻っています。](../../../../assets/unity/hex-map/12-saving-and-loading/overview.png)
+![読み込み後の集落を広く見た画面。城のある集落、川と道、地形の高さが記録した状態へ戻っています。](../../../../assets/unity/hex-map/12-saving-and-loading/overview.png)
 
 ## 川の有無と方向を一つへまとめる
 
@@ -174,7 +174,7 @@ writer.Write((byte)waterLevel);
 
 ![保存後に編集した地図の拡大画面。城のあった所を高い灰色の崖へ変え、通っていた川と道も途切れています。](../../../../assets/unity/hex-map/12-saving-and-loading/detail.png)
 
-![直前と同じ向きから読み込み後を見た画面。灰色の崖が元の地形へ戻り、城、川、道が再びつながっています。](../../../../assets/unity/hex-map/12-saving-and-loading/comparison.png)
+![直前と同じ向きから読み込み後を見た画面。崖があった場所に城が戻り、途切れていた川と道もつながっています。](../../../../assets/unity/hex-map/12-saving-and-loading/comparison.png)
 
 ## 保存先とファイルの片付けを決める
 
@@ -195,7 +195,7 @@ writer.Write((byte)waterLevel);
 
 1. Unity 6000.6.10f1の **Universal 3D** でプロジェクトを作り、[第5回の準備](/unity/hex-map/05-larger-maps/#unity-で動かす)と同じURP 17.6、Input System 1.20、uGUI、TextMeshProを用意します。Active Input Handlingを **Input System Package (New)** にします。
 2. `unity/Assets/HexMap/12-saving-and-loading/` を、`.meta` と `Resources`、材質やプレハブを含めて `Assets` へコピーします。空のシーンへこの回の `HexMap.prefab` を置き、初期のカメラと光を片付け、Transformを初期値へ戻して再生します。
-3. 色、標高、川、道、特別な建物を数セルへ設定します。**Save** を押して保存結果を確認します。同じ保存先を使うため、次のSaveでは前の記録を更新します。
+3. 色、標高、川、道、特別な建物を数セルへ設定します。下端の操作パネルの左側にある **Save** を押して、**Load** の右隣に出る保存結果を確認します。同じ保存先を使うため、次のSaveでは前の記録を更新します。
 4. 目印の城を外して標高と色を大きく変えます。**Load** を押し、直前に保存した地形と川、道、建物へ戻ることを確かめます。画面の角度を保ったまま比べると、位置の違いを見つけやすくなります。
 5. 一度読み込んだ直後にSaveを押し、続けてLoadします。読み手を閉じ忘れていないことを確かめます。再生を止めて始め直した後も、Loadで同じ記録を戻せます。
 
