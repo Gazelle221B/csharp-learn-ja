@@ -2,8 +2,10 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using TMPro;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 using H = CSharpLearn.HexMap.Pathfinding;
 using Object = UnityEngine.Object;
 
@@ -137,6 +139,24 @@ namespace UnityVerify
             Assert.That(queue.Dequeue(), Is.SameAs(second));
             Assert.That(queue.Count, Is.Zero);
             Assert.That(queue.Dequeue(), Is.Null);
+        }
+
+        [Test]
+        public void HM16_Clearを押すと道筋と画面の出発点の表示がどちらも消える()
+        {
+            H.HexGrid grid = Grid();
+            var editor = owner.AddComponent<H.HexMapEditor>();
+            editor.Grid = grid;
+            editor.BuildControls();
+            editor.SetEditMode(false);
+            editor.SelectStart();
+            Button clear = Object.FindObjectsByType<Button>().Single(button => button.name == "Clear");
+            string Status() => Object.FindObjectsByType<TextMeshProUGUI>()
+                .Single(text => text.text.StartsWith("Navigation")).text;
+            Assert.That(Status(), Does.Contain("Start " + grid.Cells[0].Coordinates));
+            clear.onClick.Invoke();
+            Assert.That(grid.Search.StartCell, Is.Null);
+            Assert.That(Status(), Does.Contain("Start choose start"));
         }
 
         [UnityTest]

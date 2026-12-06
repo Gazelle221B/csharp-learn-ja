@@ -101,7 +101,11 @@ namespace UnityVerify
                 cell.Elevation = 2;
                 cell.TerrainTypeIndex = cell.Coordinates.Z < 4 ? 0 : 4;
             }
-            bool roads = shot != "comparison";
+            bool lake = shot == "detail";
+            bool roads = shot is "overview" or "gameplay";
+            if (lake)
+                for (int row = 2; row <= 6; row++)
+                    Cell(5, row).WaterLevel = 3;
             if (roads)
             {
                 Cell(3, 4).AddRoad(P.HexDirection.NE);
@@ -122,12 +126,12 @@ namespace UnityVerify
                 var editor = grid.GetComponent<P.HexMapEditor>();
                 editor.SetRoadMode((int)editor.RoadMode);
             }
-            int expected = roads ? 6 : 20;
+            int expected = roads ? 6 : lake ? 35 : 20;
             if (!grid.Search.GoalReached || Cell(7, 4).Distance != expected)
                 throw new InvalidOperationException("The path capture must reach its destination with cost " + expected + ".");
             Debug.Log("Hex Map 16 " + shot + " target cost " + Cell(7, 4).Distance);
             FrameSearchCapture(grid.gameObject, (Cell(3, 4).Position + Cell(7, 4).Position) * 0.5f, controls,
-                close: shot is "detail" or "comparison");
+                close: shot == "comparison");
         }
 
         static void FrameSearchCapture(GameObject root, Vector3 center, bool controls, bool close = false)

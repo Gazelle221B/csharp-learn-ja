@@ -74,6 +74,12 @@ namespace CSharpLearn.HexMap.Pathfinding
             Grid.Search.FindPath(Grid.Search.StartCell, Grid.Cells[SelectedCell]);
             UpdateStatus();
         }
+
+        void ClearSearch()
+        {
+            Grid.Search.Clear();
+            UpdateStatus();
+        }
         public enum OptionalToggle { Ignore, Yes, No }
         public OptionalToggle RiverMode { get; private set; }
         public OptionalToggle RoadMode { get; private set; }
@@ -400,7 +406,7 @@ namespace CSharpLearn.HexMap.Pathfinding
             editToggle.SetIsOnWithoutNotify(EditMode);
             BuildMapFileButton(canvas, "Start", 50, SelectStart);
             BuildMapFileButton(canvas, "Goal", 132, SelectGoal);
-            BuildMapFileButton(canvas, "Clear", 214, () => Grid.Search.Clear());
+            BuildMapFileButton(canvas, "Clear", 214, ClearSearch);
         }
         TextMeshProUGUI fileStatus;
 
