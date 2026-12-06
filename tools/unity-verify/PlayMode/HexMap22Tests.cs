@@ -82,6 +82,36 @@ namespace UnityVerify
         }
 
         [Test]
+        public void HM22_本文の手順どおりに丘と尾根を作ると五歩先が見え尾根の向こうは記憶だけになる()
+        {
+            Cell(2).Elevation = 2;
+            H.HexUnit unit = grid.CreateUnit(Cell(2));
+            grid.Flush();
+            Assert.That(Cell(7).IsVisible, Is.True);
+            Assert.That(Cell(8).IsExplored, Is.False);
+            Cell(6).Elevation = 2;
+            grid.Flush();
+            Assert.That(Cell(5).IsVisible, Is.True);
+            foreach (int column in new[] { 6, 7 })
+            {
+                Assert.That(Cell(column).IsVisible, Is.False);
+                Assert.That(Cell(column).IsExplored, Is.True);
+            }
+            Cell(2).Elevation = Cell(6).Elevation = 0;
+            for (int row = 0; row < grid.Height; row++) Cell(5, row).Elevation = 3;
+            grid.Flush();
+            grid.Search.FindPath(Cell(2), Cell(4), unit);
+            Assert.That(grid.Search.GoalReached, Is.True);
+            unit.Location = Cell(4);
+            Assert.That(Cell(3).IsVisible, Is.True);
+            foreach (int column in new[] { 5, 6, 7 })
+            {
+                Assert.That(Cell(column).IsVisible, Is.False);
+                Assert.That(Cell(column).IsExplored, Is.True);
+            }
+        }
+
+        [Test]
         public void HM22_東隣の高いセルを回り込む三歩の道では東二歩先を見られない()
         {
             H.HexCell origin = Cell(4), obstacle = Cell(5), behind = Cell(6);
