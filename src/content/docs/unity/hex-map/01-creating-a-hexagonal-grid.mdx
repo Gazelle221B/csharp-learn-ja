@@ -44,7 +44,7 @@ import prefabSource from '../../../../../unity/Assets/HexMap/01-creating-a-hexag
 
 ボードゲームの駒を隣のマスへ動かします。正方形では、斜めの一歩は横の一歩より長くなります。六角形なら、六つの辺のどれを渡っても、次のマスの中心まで同じ距離です。この回では、六角形を敷き詰め、押したマスに色を付けます。
 
-![六列六行の六角形の盤を複数の色で塗った完成画面。色の境目はセルの辺に沿っている。](../../../../assets/unity/hex-map/01-creating-a-hexagonal-grid/gameplay.png)
+![六列六行の六角形の盤を、下のパレットにある黄・緑・青・白で塗った完成画面。色の境目はセルの辺に沿っている。](../../../../assets/unity/hex-map/01-creating-a-hexagonal-grid/gameplay.png)
 
 :::note[出典とライセンス]
 Jasper Flick の「Creating a Hexagonal Grid」（公式一覧の第1回）をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/hex-map/part-1/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
@@ -88,7 +88,7 @@ Jasper Flick の「Creating a Hexagonal Grid」（公式一覧の第1回）を�
 
 <Viz id="hex-grid-space" props={{ kind: 'cube' }} caption="同じ盤に行と列の番号、三つの番号を重ねます。セルを一つずらし、どの二つの数が変わるか見ます。" />
 
-![行ごとに半マスずれた六角形の盤。各セルの上に立方体座標の三つの数字が表示されている。](../../../../assets/unity/hex-map/01-creating-a-hexagonal-grid/coordinates.png)
+![淡い3色で境目を見分けられる、行ごとに半マスずれた六角形の盤。各セルに立方体座標の三つの数字が表示されている。](../../../../assets/unity/hex-map/01-creating-a-hexagonal-grid/coordinates.png)
 
 表示用の Y はセルの番号です。Unity の上下位置は地面にそろえて `y = 0` のままです。行・列へ戻すときは `列 = X + Z / 2`、`行 = Z` です。先ほどの `(1, −3, 2)` から、列2と行2に戻ることを確かめてください。
 
@@ -120,7 +120,7 @@ Jasper Flick の「Creating a Hexagonal Grid」（公式一覧の第1回）を�
 
 メッシュに登録した色を画面に出すには、シェーダーから色を読みます。[粒を描く回](/unity/custom-srp/15-particles/)で使った `COLOR` で、位置とは別に色を受け取ります。三つの頂点が同じ色なら、三角形の内側も同じ色です。最後に、[平行光の回](/unity/custom-srp/03-directional-lights/)と同じように、面の向きから求めた明るさを掛けます。
 
-![パレットで選んだ色を盤の上に塗った例。選んで塗ったセルにだけ色が付き、周りのセルには元の色が残る。](../../../../assets/unity/hex-map/01-creating-a-hexagonal-grid/editing.png)
+![パレットの先頭にある黄色を塗った例。塗ったセルだけが黄色になり、周りのセルは白いまま。](../../../../assets/unity/hex-map/01-creating-a-hexagonal-grid/editing.png)
 
 ## Unity で動かす
 

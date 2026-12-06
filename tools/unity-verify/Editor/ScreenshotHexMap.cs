@@ -17,7 +17,12 @@ namespace UnityVerify
             yield return Shot("01-creating-a-hexagonal-grid", "coordinates", () =>
             {
                 var grid = A.HexMapScene.Build(4, 3, true, false);
-                foreach (var cell in grid.Cells) cell.Color = new Color(0.35f, 0.4f, 0.45f);
+                Color[] colors = { new(0.48f, 0.55f, 0.64f), new(0.73f, 0.62f, 0.46f), Color.white };
+                for (int row = 0; row < grid.Height; row++)
+                {
+                    for (int column = 0; column < grid.Width; column++)
+                        grid.Cells[column + row * grid.Width].Color = colors[(column + (row % 2) * 2) % colors.Length];
+                }
                 grid.Refresh();
             });
             yield return Shot("01-creating-a-hexagonal-grid", "triangles", () =>
@@ -29,8 +34,10 @@ namespace UnityVerify
             yield return Shot("01-creating-a-hexagonal-grid", "editing", () =>
             {
                 var grid = A.HexMapScene.Build(4, 3, true, true);
-                foreach (int index in new[] { 1, 5, 6, 10 }) grid.Cells[index].Color = Color.magenta;
-                grid.Refresh();
+                var editor = grid.GetComponent<A.HexMapEditor>();
+                editor.SelectColor(0);
+                foreach (int index in new[] { 1, 5, 6, 10 })
+                    grid.ColorCell(grid.transform.TransformPoint(grid.Cells[index].Position), A.HexMapEditor.Palette[editor.SelectedColor]);
             });
             yield return Shot("02-blending-cell-colors", "gameplay", () =>
             {

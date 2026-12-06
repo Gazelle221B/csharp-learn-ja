@@ -72,11 +72,11 @@ namespace CSharpLearn.HexMap.BlendingCellColors
         }
         public static void SetDemoColors(HexGrid grid)
         {
-            Color[] colors = { new(0.12f, 0.58f, 0.3f), new(0.9f, 0.68f, 0.16f), new(0.12f, 0.46f, 0.8f) };
+            Color[] colors = HexMapEditor.Palette;
             for (int row = 0; row < grid.Height; row++)
             {
                 for (int column = 0; column < grid.Width; column++)
-                    grid.Cells[column + row * grid.Width].Color = colors[(column / 2 + row / 2) % 3];
+                    grid.Cells[column + row * grid.Width].Color = colors[(column / 2 + row / 2) % colors.Length];
             }
             grid.Refresh();
         }

@@ -87,12 +87,22 @@ namespace UnityVerify
             Physics.SyncTransforms();
             MeshCollider collider = owner.GetComponentInChildren<MeshCollider>();
             Assert.That(collider.Raycast(new Ray(center + Vector3.up * 30f, Vector3.down), out RaycastHit hit, 50f), Is.True);
-            Color previous = grid.Cells[3].Color;
-            Assert.That(grid.ColorCell(hit.point, Color.magenta), Is.True);
-            Assert.That(grid.Cells[4].Color, Is.EqualTo(Color.magenta));
+            const int selectedCell = 4;
+            const int verticesPerCell = 18;
+            Color[] originalColors = grid.Mesh.colors;
+            Assert.That(originalColors.Length, Is.EqualTo(grid.Cells.Length * verticesPerCell));
+
+            Color paint = H.HexMapEditor.Palette[0];
+            Assert.That(grid.Cells[selectedCell].Color, Is.Not.EqualTo(paint));
+            Assert.That(grid.ColorCell(hit.point, paint), Is.True);
+            Assert.That(grid.Cells[selectedCell].Color, Is.EqualTo(paint));
             Color[] colors = grid.Mesh.colors;
-            for (int i = 4 * 18; i < 5 * 18; i++) Assert.That(colors[i], Is.EqualTo(Color.magenta));
-            Assert.That(colors[3 * 18], Is.EqualTo(previous));
+            Assert.That(colors.Length, Is.EqualTo(originalColors.Length));
+            for (int vertex = 0; vertex < colors.Length; vertex++)
+            {
+                Color expected = vertex / verticesPerCell == selectedCell ? paint : originalColors[vertex];
+                Assert.That(colors[vertex], Is.EqualTo(expected), $"vertex {vertex}");
+            }
             Assert.That(grid.ColorCell(new Vector3(-200f, 0f, 0f), Color.black), Is.False);
         }
     }

@@ -10,7 +10,7 @@ namespace CSharpLearn.HexMap.BlendingCellColors
     [DefaultExecutionOrder(100)]
     public sealed class HexMapEditor : MonoBehaviour
     {
-        public static readonly Color[] Palette = { Color.magenta, Color.yellow, Color.cyan, Color.white };
+        public static readonly Color[] Palette = { Color.yellow, Color.green, Color.blue, Color.white };
         public HexGrid Grid;
         public Camera InputCamera;
         public int SelectedColor { get; private set; }
