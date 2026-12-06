@@ -154,6 +154,8 @@ const unity = {
   hexPathfinding: 'unity/hex-map/16-pathfinding',
   hexLimitedMovement: 'unity/hex-map/17-limited-movement',
   hexUnits: 'unity/hex-map/18-units',
+  hexAnimatingMovement: 'unity/hex-map/19-animating-movement',
+  hexFogOfWar: 'unity/hex-map/20-fog-of-war',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -742,4 +744,8 @@ export const concepts = [
   concept('unity-hex-search-phase', '番号で今回の探索と調べ終わったセルを見分ける', { unity: unity.hexLimitedMovement }, [], [], ['探索の段階番号']),
   concept('unity-hex-unit-occupancy', 'ユニットといるセルを互いに記録する', { unity: unity.hexUnits }, [], [], ['セルの占有']),
   concept('unity-hex-unit-persistence', 'ユニットの位置と向きを保存して戻す', { unity: unity.hexUnits }, []),
+  concept('unity-hex-travel-path', '見つけた道筋をユニットへ渡す', { unity: unity.hexAnimatingMovement }, [], [], ['経路の予約']),
+  concept('unity-hex-bezier-travel', '辺の中点を二次ベジェ曲線でつなぐ', { unity: unity.hexAnimatingMovement }, [], [], ['二次ベジェ曲線']),
+  concept('unity-hex-cell-visibility', 'セルを見ているユニットの数を数える', { unity: unity.hexFogOfWar }, [], [], ['視界の人数']),
+  concept('unity-hex-cell-data-texture', 'セルの値を画像の一画素に書く', { unity: unity.hexFogOfWar }, [], [], ['セルデータ画像']),
 ];

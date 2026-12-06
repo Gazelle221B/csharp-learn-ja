@@ -61,8 +61,8 @@ async function main() {
     if (captureSeries.length > 1) {
         throw new Error('撮影するシリーズは 1 つ指定してください。');
     }
-    if (fromLesson !== undefined && (!captureSeries.length || !/^(?:[1-9]|1[0-8])$/.test(fromLesson))) {
-        throw new Error('--from-lesson にはノイズ、面、試作、Tower Defense、Flow、Custom SRP、Hex Map の --only オプションと回の番号 (1〜18) を指定してください。');
+    if (fromLesson !== undefined && (!captureSeries.length || !/^(?:[1-9]|1[0-9]|20)$/.test(fromLesson))) {
+        throw new Error('--from-lesson にはノイズ、面、試作、Tower Defense、Flow、Custom SRP、Hex Map の --only オプションと回の番号 (1〜20) を指定してください。');
     }
     const editor = await findEditor();
     const destination = path.join(root, 'src/assets/unity');
@@ -76,11 +76,11 @@ async function main() {
         ['tower-defense', 'TowerDefense', 6],
         ['flow', 'Flow', 4],
         ['custom-srp', 'CustomSRP', 17],
-        ['hex-map', 'HexMap', 18],
+        ['hex-map', 'HexMap', 20],
     ]) {
         if (captureSeries.length && series !== captureSeries[0]) continue;
         const directories = (await readdir(path.join(root, 'unity/Assets', folder), { withFileTypes: true }))
-            .filter((entry) => entry.isDirectory() && /^(?:0[1-9]|1[0-8])-.+/.test(entry.name))
+            .filter((entry) => entry.isDirectory() && /^(?:0[1-9]|1[0-9]|20)-.+/.test(entry.name))
             .map((entry) => entry.name).sort();
         if (directories.length !== total) throw new Error(`${series} の回数が想定と異なります。`);
         lessons.push(...directories.filter((lesson) => !fromLesson || Number(lesson.slice(0, 2)) >= Number(fromLesson))

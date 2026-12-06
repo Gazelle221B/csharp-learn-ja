@@ -251,6 +251,8 @@ export const knowledgeMap = [
       { id: 'hex-pathfinding', label: '出発地から目的地への道筋を探す', term: '来たセルの記録、A*、残りの見積もり、優先度付きキュー', pages: ['unity/hex-map/16-pathfinding'] },
       { id: 'hex-limited-movement', label: '1ターンで進める距離を決める', term: 'ターンごとの移動枠、余った費用、探索の世代番号', pages: ['unity/hex-map/17-limited-movement'] },
       { id: 'hex-units', label: 'ユニットを置いて動かす', term: 'セルの占有、位置と向きの保存、駒の片付け', pages: ['unity/hex-map/18-units'] },
+      { id: 'hex-animating-movement', label: '駒を曲線に沿って動かす', term: '道筋の受け渡し、二次ベジェ曲線、進む向き', pages: ['unity/hex-map/19-animating-movement'] },
+      { id: 'hex-fog-of-war', label: '駒が見渡せる範囲を描く', term: '視界の人数、セルデータ画像、地形の明るさ', pages: ['unity/hex-map/20-fog-of-war'] },
     ],
   },
   {

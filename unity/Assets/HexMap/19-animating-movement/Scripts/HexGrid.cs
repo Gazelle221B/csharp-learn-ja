@@ -1,0 +1,247 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+namespace CSharpLearn.HexMap.AnimatingMovement
+{
+    public sealed class HexGrid : MonoBehaviour
+    {
+        public static IReadOnlyList<Color> Palette { get; } = Array.AsReadOnly(new[]
+        {
+            new Color(0.80f, 0.62f, 0.24f),
+            new Color(0.31f, 0.66f, 0.39f),
+            new Color(0.23f, 0.53f, 0.75f),
+            new Color(0.69f, 0.72f, 0.78f),
+            new Color(0.68f, 0.37f, 0.32f),
+        });
+
+        readonly List<HexUnit> units = new();
+        public IReadOnlyList<HexUnit> Units => units.AsReadOnly();
+
+        public int Width { get; private set; }
+        public int Height { get; private set; }
+        public int ChunkCountX { get; private set; }
+        public int ChunkCountZ { get; private set; }
+        public HexCell[] Cells { get; private set; }
+        public HexGridChunk[] Chunks { get; private set; }
+        public Mesh Mesh => Chunks[0].Mesh;
+        internal HexHash[] HashGrid { get; private set; }
+        internal HexFeatureCatalog FeatureCatalog { get; private set; }
+        Material ownedMaterial, terrainMaterial;
+        public event Action MapChanged;
+        public HexMapSearch Search { get; private set; }
+        public bool GridVisible => terrainMaterial.IsKeywordEnabled("GRID_ON");
+
+        public void SetGridVisible(bool visible)
+        {
+            if (visible) terrainMaterial.EnableKeyword("GRID_ON");
+            else terrainMaterial.DisableKeyword("GRID_ON");
+        }
+        public Material RiverMaterial { get; private set; }
+        public Material RoadMaterial { get; private set; }
+        public Material WallMaterial { get; private set; }
+        [SerializeField] Texture2D noiseTexture;
+        public Texture2D NoiseTexture => noiseTexture;
+        public void Initialize(int chunkCountX = 4, int chunkCountZ = 3, Material material = null, Texture2D noiseTexture = null, Material riverMaterial = null, Material roadMaterial = null, Material waterMaterial = null, Material waterShoreMaterial = null, Material estuaryMaterial = null, int seed = 1234, HexFeatureCatalog featureCatalog = null, Material wallMaterial = null)
+        {
+            if (chunkCountX < 1 || chunkCountZ < 1 || (long)chunkCountX * chunkCountZ > 400)
+                throw new ArgumentOutOfRangeException(nameof(chunkCountX), "Use 1 to 400 chunks.");
+            if (Cells != null) throw new InvalidOperationException("The grid is already initialized.");
+            this.noiseTexture = noiseTexture != null ? noiseTexture : Resources.Load<Texture2D>("HexMapAnimatingMovementNoise");
+            if (NoiseTexture == null || !NoiseTexture.isReadable)
+                throw new InvalidOperationException("Assign a readable linear repeating noise texture.");
+            HexMetrics.NoiseSource = NoiseTexture;
+            HashGrid = HexMetrics.CreateHashGrid(seed);
+            HexMetrics.UseHashGrid(HashGrid);
+            FeatureCatalog = featureCatalog != null ? featureCatalog :
+                Resources.Load<HexFeatureCatalog>("HexMapAnimatingMovement/Catalog");
+            if (FeatureCatalog == null)
+                throw new InvalidOperationException("Assign a feature catalog with urban, farm, and plant prefabs.");
+            ownedMaterial = material != null ? new Material(material) :
+                new Material(Shader.Find("CSharpLearn/HexMap/AnimatingMovement/Terrain"));
+            material = ownedMaterial;
+            if (material.GetTexture("_MainTex") == null)
+                material.SetTexture("_MainTex", Resources.Load<Texture2DArray>("HexMapAnimatingMovement/TerrainTextures"));
+            RiverMaterial = riverMaterial != null ? new Material(riverMaterial) :
+                new Material(Shader.Find("CSharpLearn/HexMap/AnimatingMovement/River"));
+            RiverMaterial.SetTexture("_MainTex", NoiseTexture);
+            InitializeWaterMaterials(waterMaterial, waterShoreMaterial, estuaryMaterial);
+            RoadMaterial = roadMaterial != null ? new Material(roadMaterial) :
+                new Material(Shader.Find("CSharpLearn/HexMap/AnimatingMovement/Road"));
+            RoadMaterial.SetTexture("_MainTex", NoiseTexture);
+            WallMaterial = wallMaterial != null ? wallMaterial : Resources.Load<Material>("HexMapAnimatingMovement/Materials/Wall");
+            if (WallMaterial == null) throw new InvalidOperationException("Assign a URP wall material.");
+            terrainMaterial = material;
+            terrainMaterial.SetTexture("_GridTex", Resources.Load<Texture2D>("HexMapAnimatingMovement/GridPattern"));
+            SetGridVisible(false);
+            Search = gameObject.AddComponent<HexMapSearch>();
+            Search.Initialize(this);
+            CreateMap(chunkCountX * HexMetrics.ChunkSizeX, chunkCountZ * HexMetrics.ChunkSizeZ);
+        }
+        public static bool IsValidMapSize(int width, int height) =>
+            width > 0 && height > 0 && width % HexMetrics.ChunkSizeX == 0 &&
+            height % HexMetrics.ChunkSizeZ == 0 && (long)width * height <= 10000;
+
+        public bool CreateMap(int width, int height)
+        {
+            if (!IsValidMapSize(width, height)) return false;
+            if (terrainMaterial == null) throw new InvalidOperationException("Initialize the grid first.");
+            Search.Clear();
+            ClearUnits();
+            if (Chunks != null)
+                foreach (HexGridChunk chunk in Chunks)
+                {
+                    chunk.gameObject.SetActive(false);
+                    Destroy(chunk.gameObject);
+                }
+            if (Cells != null)
+                foreach (HexCell cell in Cells)
+                {
+                    cell.gameObject.SetActive(false);
+                    Destroy(cell.gameObject);
+                }
+            Width = width;
+            Height = height;
+            ChunkCountX = width / HexMetrics.ChunkSizeX;
+            ChunkCountZ = height / HexMetrics.ChunkSizeZ;
+            Cells = new HexCell[width * height];
+            Chunks = new HexGridChunk[ChunkCountX * ChunkCountZ];
+            for (int i = 0; i < Chunks.Length; i++)
+            {
+                var chunkObject = new GameObject("Chunk " + i);
+                chunkObject.transform.SetParent(transform, false);
+                HexGridChunk chunk = Chunks[i] = chunkObject.AddComponent<HexGridChunk>();
+                chunk.Initialize(this, terrainMaterial);
+            }
+            for (int row = 0, index = 0; row < Height; row++)
+            {
+                for (int column = 0; column < Width; column++, index++)
+                {
+                    var cellObject = new GameObject($"Cell {column}, {row}");
+                    cellObject.transform.SetParent(transform, false);
+                    cellObject.transform.localPosition = HexMetrics.Position(column, row);
+                    HexCell cell = Cells[index] = cellObject.AddComponent<HexCell>();
+                    cell.Coordinates = HexCoordinates.FromOffsetCoordinates(column, row);
+                    cell.Elevation = 0;
+                    if (column > 0) cell.SetNeighbor(HexDirection.W, Cells[index - 1]);
+                    if (row > 0)
+                    {
+                        if ((row & 1) == 0)
+                        {
+                            cell.SetNeighbor(HexDirection.SE, Cells[index - Width]);
+                            if (column > 0) cell.SetNeighbor(HexDirection.SW, Cells[index - Width - 1]);
+                        }
+                        else
+                        {
+                            cell.SetNeighbor(HexDirection.SW, Cells[index - Width]);
+                            if (column < Width - 1) cell.SetNeighbor(HexDirection.SE, Cells[index - Width + 1]);
+                        }
+                    }
+                    int chunkX = column / HexMetrics.ChunkSizeX;
+                    int chunkZ = row / HexMetrics.ChunkSizeZ;
+                    int localX = column - chunkX * HexMetrics.ChunkSizeX;
+                    int localZ = row - chunkZ * HexMetrics.ChunkSizeZ;
+                    Chunks[chunkX + chunkZ * ChunkCountX].AddCell(localX + localZ * HexMetrics.ChunkSizeX, cell);
+                }
+            }
+            Refresh();
+            MapChanged?.Invoke();
+            return true;
+        }
+        public HexUnit CreateUnit(HexCell cell, float orientation = 0)
+        {
+            if (cell == null || cell.Unit != null || GetCell(cell.Coordinates) != cell) return null;
+            if (!float.IsFinite(orientation)) throw new ArgumentOutOfRangeException(nameof(orientation));
+            HexUnit prefab = Resources.Load<HexUnit>("HexMapAnimatingMovement/Unit");
+            if (prefab == null) throw new InvalidOperationException("Assign the unit prefab.");
+            HexUnit unit = Instantiate(prefab);
+            AddUnit(unit, cell, orientation);
+            return unit;
+        }
+        public void AddUnit(HexUnit unit, HexCell cell, float orientation)
+        {
+            if (unit == null || unit.Grid != null || cell == null || cell.Unit != null ||
+                GetCell(cell.Coordinates) != cell || !float.IsFinite(orientation))
+                throw new ArgumentException("The unit needs an unoccupied cell on this map.");
+            unit.transform.SetParent(transform, false);
+            unit.Grid = this;
+            unit.Location = cell;
+            unit.Orientation = orientation;
+            units.Add(unit);
+            Search.Clear();
+        }
+        public void RemoveUnit(HexUnit unit)
+        {
+            if (unit == null || !units.Remove(unit)) return;
+            Search.Clear();
+            unit.ReleaseLocation();
+            unit.Grid = null;
+            unit.gameObject.SetActive(false);
+            Destroy(unit.gameObject);
+        }
+        internal void ForgetUnit(HexUnit unit) => units.Remove(unit);
+        public void ClearUnits()
+        {
+            while (units.Count > 0) RemoveUnit(units[units.Count - 1]);
+        }
+        public HexCell GetCell(Ray ray)
+        {
+            if (!Physics.Raycast(ray, out RaycastHit hit) ||
+                hit.collider.GetComponentInParent<HexGrid>() != this) return null;
+            HexUnit unit = hit.collider.GetComponentInParent<HexUnit>();
+            return unit != null ? unit.Location : GetCell(hit.point);
+        }
+        public HexCell GetCell(Vector3 worldPosition) => GetCell(HexCoordinates.FromPosition(transform.InverseTransformPoint(worldPosition)));
+        public HexCell GetCell(HexCoordinates coordinates)
+        {
+            int row = coordinates.Z;
+            int column = coordinates.X + row / 2;
+            if (row < 0 || row >= Height || column < 0 || column >= Width) return null;
+            return Cells[column + row * Width];
+        }
+        public void Refresh()
+        {
+            foreach (HexGridChunk chunk in Chunks) chunk.Refresh();
+            Flush();
+        }
+        public void Flush()
+        {
+            foreach (HexGridChunk chunk in Chunks) chunk.Flush();
+        }
+        void OnEnable()
+        {
+            if (NoiseTexture != null) HexMetrics.NoiseSource = NoiseTexture;
+        }
+        void OnDestroy()
+        {
+            DestroyWaterMaterials();
+            if (ownedMaterial != null) Destroy(ownedMaterial);
+            if (RiverMaterial != null) Destroy(RiverMaterial);
+            if (RoadMaterial != null) Destroy(RoadMaterial);
+        }
+
+        public Material WaterMaterial { get; private set; }
+        public Material WaterShoreMaterial { get; private set; }
+        public Material EstuaryMaterial { get; private set; }
+
+        void InitializeWaterMaterials(Material waterMaterial, Material waterShoreMaterial, Material estuaryMaterial)
+        {
+            WaterMaterial = CreateWaterMaterial("Water", waterMaterial);
+            WaterShoreMaterial = CreateWaterMaterial("WaterShore", waterShoreMaterial);
+            EstuaryMaterial = CreateWaterMaterial("Estuary", estuaryMaterial);
+        }
+
+        Material CreateWaterMaterial(string shaderName, Material source)
+        {
+            var material = source != null ? new Material(source) : new Material(Shader.Find("CSharpLearn/HexMap/AnimatingMovement/" + shaderName));
+            material.SetTexture("_MainTex", NoiseTexture);
+            return material;
+        }
+
+        void DestroyWaterMaterials()
+        {
+            if (WaterMaterial != null) Destroy(WaterMaterial);
+            if (WaterShoreMaterial != null) Destroy(WaterShoreMaterial);
+            if (EstuaryMaterial != null) Destroy(EstuaryMaterial);
+        }
+    }
+}

@@ -71,9 +71,10 @@ const hexMapSeries = {
     '13-managing-maps', '14-terrain-textures',
     '15-distances', '16-pathfinding',
     '17-limited-movement', '18-units',
+    '19-animating-movement', '20-fog-of-war',
   ],
   previous: 'custom-srp/17-fxaa/',
-  previewAlt: /ユニットを選んで目的地へ動かせる盤/,
+  previewAlt: /駒が見渡せる範囲を明るく描く盤/,
   checkSliders: true,
 };
 const finalMeshSlugs = proceduralMeshSlugs.slice(-2);

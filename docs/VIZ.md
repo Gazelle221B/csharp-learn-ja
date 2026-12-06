@@ -136,6 +136,7 @@ import { Viz } from '../../../components';
 | `hex-texture-space` | unity/hex-map/概要・14 | 三角形の割合(0.5,0.5,0)と各1/3、画像番号の組(0,2,4)、段々一段目の割合(0.8,0.2,0)、XZ×0.02で読む位置、64×64画素の五層を追う。`kind` は `weights`、`indices`、`terraces`、`projection`、`array` |
 | `hex-search-space` | unity/hex-map/15〜16 | 列3・行4から列7・行4の座標距離4、六辺の道の費用6と道なし四辺の20、六方向の候補、A*の見積もり、優先度の棚と鎖の移し替えを追う。`kind` は `coordinates`、`frontier`、`costs`、`relaxation`、`path`、`heuristic`、`buckets`、`change` |
 | `hex-turn-and-unit` | unity/hex-map/17〜18 | 費用5の五歩目が累計29になる盤、枠をちょうど使い切る道、別の駒がいるセルを回る盤を追う。`kind` は `turns`、`boundary`、`units` |
+| `hex-travel-and-fog` | unity/hex-map/19〜20 | 外径10のセルの中点と二次ベジェ曲線、接線、区間を越えた時間、視界人数2→1→0、半径3の37セル、番号13の画素中心UV、霧の配分を追う。`kind` は `reservation`、`midpoint`、`curve`、`tangent`、`clock`、`overlap`、`radius`、`pixel`、`blend`、`visionTravel` |
 
 ## 品質
 - 内容が正確であること(例: スタックとヒープの説明は「概念モデル」であることを図のキャプションか説明文で断る)。

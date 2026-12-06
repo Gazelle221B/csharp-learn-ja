@@ -1,0 +1,301 @@
+---
+title: 見える範囲を霧で表す
+description: ユニットから三歩以内のセルを数え、見える範囲を明るくします。セルごとの値を画像に渡し、地形や水面を描き直します。
+tldr:
+  - '🎯 ユニットの周囲だけ明るく見せられる!'
+  - '💡 見ている人数が一人以上なら見える'
+  - '⚠️ セルの番号と地形の番号を分ける'
+sidebar:
+  order: 30
+module:
+  minutes: 165
+  level: 中級
+  objectives:
+    - 見ているユニットの数からセルの明暗を決められる
+    - 三歩以内のセルを探し、視界の重なりを数えられる
+    - セルの番号からデータ画像の画素を読める
+    - 地形と水面と飾りに同じ視界を適用できる
+  prerequisites:
+    - 道筋に沿ってユニットを動かす
+references:
+  - title: 'Catlike Coding（原文） Fog of War'
+    url: https://catlikecoding.com/unity/tutorials/hex-map/part-20/
+  - title: Catlike Coding Hex Map 2.0 URP
+    url: https://catlikecoding.com/unity/hex-map/2-0-0/
+  - title: Catlike Coding Hex Map 3.2 Separating Search Data
+    url: https://catlikecoding.com/unity/hex-map/3-2-0/
+  - title: Catlike Coding Hex Map 5.0 New Input System
+    url: https://catlikecoding.com/unity/hex-map/5-0-0/
+  - title: Catlike Coding Hex Map 5.3 Storing the Found Path
+    url: https://catlikecoding.com/unity/hex-map/5-3-0/
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import completedSource0 from '../../../../../unity/Assets/HexMap/20-fog-of-war/Scripts/HexUnit.cs?raw';
+import completedSource1 from '../../../../../unity/Assets/HexMap/20-fog-of-war/Scripts/HexGameUI.cs?raw';
+import completedSource2 from '../../../../../unity/Assets/HexMap/20-fog-of-war/Scripts/HexGrid.cs?raw';
+import completedSource3 from '../../../../../unity/Assets/HexMap/20-fog-of-war/Scripts/HexCell.cs?raw';
+import completedSource4 from '../../../../../unity/Assets/HexMap/20-fog-of-war/Scripts/HexMapFile.cs?raw';
+import completedSource5 from '../../../../../unity/Assets/HexMap/20-fog-of-war/Scripts/HexMapSearch.cs?raw';
+import completedSource6 from '../../../../../unity/Assets/HexMap/20-fog-of-war/Resources/HexMapFogOfWar/Unit.prefab?raw';
+import completedSource7 from '../../../../../unity/Assets/HexMap/20-fog-of-war/Resources/HexMapFogOfWar/Materials/UnitBody.mat?raw';
+import completedSource8 from '../../../../../unity/Assets/HexMap/20-fog-of-war/Resources/HexMapFogOfWar/Materials/UnitFoot.mat?raw';
+import completedSource9 from '../../../../../unity/Assets/HexMap/20-fog-of-war/Editor/HexCoordinatesDrawer.cs?raw';
+import completedSource10 from '../../../../../unity/Assets/HexMap/20-fog-of-war/Editor/TerrainTextureAssets.cs?raw';
+import completedSource11 from '../../../../../unity/Assets/HexMap/20-fog-of-war/Editor/TextureArrayWizard.cs?raw';
+import completedSource12 from '../../../../../unity/Assets/HexMap/20-fog-of-war/Estuary.mat?raw';
+import completedSource13 from '../../../../../unity/Assets/HexMap/20-fog-of-war/HexCells.mat?raw';
+import completedSource14 from '../../../../../unity/Assets/HexMap/20-fog-of-war/HexMap.prefab?raw';
+import completedSource15 from '../../../../../unity/Assets/HexMap/20-fog-of-war/River.mat?raw';
+import completedSource16 from '../../../../../unity/Assets/HexMap/20-fog-of-war/Road.mat?raw';
+import completedSource17 from '../../../../../unity/Assets/HexMap/20-fog-of-war/Scripts/EdgeVertices.cs?raw';
+import completedSource18 from '../../../../../unity/Assets/HexMap/20-fog-of-war/Scripts/HexCellPriorityQueue.cs?raw';
+import completedSource19 from '../../../../../unity/Assets/HexMap/20-fog-of-war/Scripts/HexCellSaveData.cs?raw';
+import completedSource20 from '../../../../../unity/Assets/HexMap/20-fog-of-war/Scripts/HexCoordinates.cs?raw';
+import completedSource21 from '../../../../../unity/Assets/HexMap/20-fog-of-war/Scripts/HexDirection.cs?raw';
+import completedSource22 from '../../../../../unity/Assets/HexMap/20-fog-of-war/Scripts/HexEdgeType.cs?raw';
+import completedSource23 from '../../../../../unity/Assets/HexMap/20-fog-of-war/Scripts/HexFeatureCatalog.cs?raw';
+import completedSource24 from '../../../../../unity/Assets/HexMap/20-fog-of-war/Scripts/HexFeatureManager.cs?raw';
+import completedSource25 from '../../../../../unity/Assets/HexMap/20-fog-of-war/Scripts/HexGridChunk.cs?raw';
+import completedSource26 from '../../../../../unity/Assets/HexMap/20-fog-of-war/Scripts/HexHash.cs?raw';
+import completedSource27 from '../../../../../unity/Assets/HexMap/20-fog-of-war/Scripts/HexMapCamera.cs?raw';
+import completedSource28 from '../../../../../unity/Assets/HexMap/20-fog-of-war/Scripts/HexMapEditor.cs?raw';
+import completedSource29 from '../../../../../unity/Assets/HexMap/20-fog-of-war/Scripts/HexMapMenu.cs?raw';
+import completedSource30 from '../../../../../unity/Assets/HexMap/20-fog-of-war/Scripts/HexMapScene.cs?raw';
+import completedSource31 from '../../../../../unity/Assets/HexMap/20-fog-of-war/Scripts/HexMesh.cs?raw';
+import completedSource32 from '../../../../../unity/Assets/HexMap/20-fog-of-war/Scripts/HexMetrics.cs?raw';
+import completedSource33 from '../../../../../unity/Assets/HexMap/20-fog-of-war/Scripts/HexSearchHighlight.cs?raw';
+import completedSource34 from '../../../../../unity/Assets/HexMap/20-fog-of-war/Scripts/HexSearchOverlay.cs?raw';
+import completedSource35 from '../../../../../unity/Assets/HexMap/20-fog-of-war/Scripts/ListPool.cs?raw';
+import completedSource36 from '../../../../../unity/Assets/HexMap/20-fog-of-war/Shaders/Estuary.shader?raw';
+import completedSource37 from '../../../../../unity/Assets/HexMap/20-fog-of-war/Shaders/River.shader?raw';
+import completedSource38 from '../../../../../unity/Assets/HexMap/20-fog-of-war/Shaders/Road.shader?raw';
+import completedSource39 from '../../../../../unity/Assets/HexMap/20-fog-of-war/Shaders/VertexColors.shader?raw';
+import completedSource40 from '../../../../../unity/Assets/HexMap/20-fog-of-war/Shaders/Water.hlsl?raw';
+import completedSource41 from '../../../../../unity/Assets/HexMap/20-fog-of-war/Shaders/Water.shader?raw';
+import completedSource42 from '../../../../../unity/Assets/HexMap/20-fog-of-war/Shaders/WaterShore.shader?raw';
+import completedSource43 from '../../../../../unity/Assets/HexMap/20-fog-of-war/Water.mat?raw';
+import completedSource44 from '../../../../../unity/Assets/HexMap/20-fog-of-war/WaterShore.mat?raw';
+import completedSource45 from '../../../../../unity/Assets/HexMap/20-fog-of-war/Scripts/Bezier.cs?raw';
+import completedSource46 from '../../../../../unity/Assets/HexMap/20-fog-of-war/Scripts/HexCellShaderData.cs?raw';
+import completedSource47 from '../../../../../unity/Assets/HexMap/20-fog-of-war/Shaders/HexCellData.hlsl?raw';
+import completedSource48 from '../../../../../unity/Assets/HexMap/20-fog-of-war/Shaders/Feature.shader?raw';
+
+[前回](/unity/hex-map/19-animating-movement/)は、駒が道筋を曲がりながら進むようにしました。今回は、その駒から見える範囲を示します。見えるセルを明るく、見えないセルを暗くする仕組みを **戦場の霧（Fog of War）** と呼びます。地形の形が分かる程度に暗くし、駒と一緒に明るい場所を動かします。
+
+![ユニットの周囲のセルが明るく、その外側の地形が暗い盤。見える範囲の境目を確認できます。](../../../../assets/unity/hex-map/20-fog-of-war/overview.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Fog of War」（公式一覧の第20回）をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。地形の模様と駒の見た目はこの教材用に作成しました。頂点をずらすノイズ画像は第4回の原文に由来します。[原文](https://catlikecoding.com/unity/tutorials/hex-map/part-20/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 見ているユニットの数を数える
+
+セルごとに「見える、見えない」の二つだけを記録すると、二体の視界が重なった所で困ります。一体が離れて「見えない」にすると、残った一体が見ていても暗くなるからです。代わりに、見ているユニットの数を整数で覚えます。最初は0、視界に入ると1増やし、外れると1減らします。
+
+人数が一人以上なら、そのセルは見えます。二人から一人になったときは明るいままです。一人から0になったときだけ暗くします。0から一人になったときだけ明るく戻します。セルに人数を持たせることで、どのユニットから見えているのかを描画側で調べる必要がなくなります。
+
+<Viz id="hex-travel-and-fog" props={{ kind: 'overlap' }} caption="二体のうち一体が離れても、人数が1なら明るいままです。最後の一体が離れたときだけ暗くします。" />
+
+完成版では `VisibilityCount` が人数、`IsVisible` が人数を0と比べた結果です。人数が変わるたびに地面の三角形を作り直すと、移動のたびに大きな作業になります。ここでは人数が0と1をまたぐときに、後で用意する画像の一画素を更新します。2と1の間の変化では見え方が同じなので、その更新は不要です。
+
+<ConceptDiagram diagram={flow('人数の変化と、見える印の変化を分けて考えます。', [
+  [['視界から一体が離れる', 'セルの人数を一つ減らす']],
+  [['人数2から1になる', 'まだ一体が見ている']],
+  [['さらに人数1から0になる', 'ここで見えない印へ変える']],
+  [['画像の更新を予約する', 'この画面の変更をまとめて送る']],
+])} />
+
+![二体のユニットの視界が重なった盤。重なる範囲は片方だけの範囲と同じ明るさです。](../../../../assets/unity/hex-map/20-fog-of-war/detail.png)
+
+## 三歩以内のセルを探す
+
+今回の視界は三歩先までです。一歩は隣のセルへ進むことです。第15回の探索と同じく、中心から隣、さらにその隣へ候補を広げます。視界の探索では一歩の費用を常に1にします。道や川や坂で歩く費用が変わっても、見える距離を数える一歩は同じです。
+
+出発セルの距離を0とし、隣を1、次を2、その次を3とします。距離4になる候補は追加しません。目的地へ着いたら終える探索と違い、範囲に入る候補を全部調べます。盤の外へ出る隣セルは飛ばします。地図の端から離れた場所なら、中心が1個、距離1が6個、距離2が12個、距離3が18個で、合計37個です。
+
+<Viz id="hex-travel-and-fog" props={{ kind: 'radius' }} caption="距離ごとに6個ずつ増える輪を足すと、三歩以内は1+6+12+18=37セルになります。" />
+
+範囲のリストが得られたら、各セルの人数を1増やします。駒がその場所を離れたときは、同じ範囲の人数を1減らします。地図の端で欠ける場合も、同じ中心と同じ距離を使って増減すれば人数がそろいます。駒を取り除く操作でも、最後に持っていた視界を減らしてから片付けます。
+
+視界の探索は、移動の道筋を示す `PathFrom` や移動費用を書き換えない形にします。移動中のユニットが視界を調べている間にも、別のユニットの道筋を画面で下見できるからです。保存する道筋と同じく、何のための値かをそろえて持つと、片方の探索でもう片方の表示を壊さずに済みます。
+
+:::tip[ここで扱う視界の範囲]
+この回は隣へ何歩かで範囲を決めます。山や建物の裏を隠す計算は後の「Advanced Vision」の内容です。また、一度見た場所を覚える仕組みは次の「Exploration」の内容です。今回は視界を離れたセルを再び同じ暗さにします。
+:::
+
+## 一セルを画像の一画素へ写す
+
+シェーダーへセルの値をまとめて渡すため、地図と同じ列数・行数の画像を用意します。写真を貼る画像と形は同じですが、ここでは一画素が一セルの記録です。セルの番号は `行×列数+列` にします。10列の地図なら列3・行1は13番です。六角座標のXとは別の、配列の並びを示す番号です。
+
+一画素をR、G、B、Aの四つの欄に分けます。Rには見える印、Aには地形の番号を入れます。今回のGとBは空けておきます。`Color32` は各欄を0から255の整数で持つ型です。見えるRは255、見えないRは0です。Aの地形番号は、砂地なら0、草地なら1という第14回の番号をそのまま入れます。
+
+```csharp
+data[cell.Index].r = cell.IsVisible ? (byte)255 : (byte)0;
+data[cell.Index].a = (byte)cell.TerrainTypeIndex;
+```
+
+画像を読んだシェーダーには各欄が0から1の値として届きます。Rはそのまま見える割合に使えます。Aは255を掛けて元の地形番号へ戻します。例えば地形番号3は保存時に3、読み取り時に `3/255`、復元後に3です。Rの255も同じように読み取り時は1になります。
+
+<Viz id="hex-travel-and-fog" props={{ kind: 'pixel' }} caption="10×10の画像で番号13を読む場所はUV=(0.35, 0.15)です。画素の端ではなく中心へ合わせます。" />
+
+番号から読む位置を求めます。番号を10で整数除算すると行、余りが列です。それぞれに0.5を足して10で割ると画素の中心です。画像は左端が0、右端が1なので、列3の中央は0.35になります。行1も同じ計算で0.15です。図の数値は10列×10行の具体例です。
+
+画像を作るときは、拡大しても隣の画素を混ぜない `FilterMode.Point` を選びます。端は反対側へ回さない `TextureWrapMode.Clamp` です。縮小用の画像は作らず、色の明るさの変換も行わない設定にします。数字の表なので、表示用の写真のように色を調整すると元の値が変わってしまうためです。
+
+<ConceptDiagram diagram={flow('番号13の値を、地形と視界の値として読み戻します。', [
+  [['列3・行1のセルを記録する', '10列なら番号は13']],
+  [['一画素へRとAを書く', 'Rは255、Aは地形番号3']],
+  [['画素の中心を読む', 'UVは0.35と0.15']],
+  [['用途ごとの値へ戻す', 'Rは1、A×255は3']],
+])} />
+
+人数や模様が変わったセルは配列の該当箇所へ書きます。その後の `LateUpdate` で配列を画像へまとめて送り、`Apply` で描画に使えるようにします。変更が十セルあっても送る作業は一回にまとめます。模様だけの変更も画像のAを変えれば済むので、そのために地形の三角形を作り直す必要がなくなります。
+
+## 境目の配分で明暗を混ぜる
+
+第14回では、一つの面へ最大三つの地形番号と、RGBの配分を渡しました。今回はその番号の欄を **セル番号** に替えます。三つのセルの画像を読み、それぞれのAから地形番号、Rから視界を受け取ります。同じ草地のセルが二つあっても、片方だけ明るくできるようになります。
+
+地形の模様は、セルごとに明るさを掛けてから配分で足します。見えるときは1、見えないときは0.25です。式は `lerp(0.25, 1, visibility)` です。見えない側を4分の1の明るさにすると、道や段差の形を追えます。明るいセルと暗いセルの境目も、これまでの配分でなだらかにつながります。
+
+水面など同じ模様を使う面では、三つのRをRGBの配分で混ぜて明るさを求めます。例えば配分が `(0.5, 0.25, 0.25)`、最初のセルだけ見えるなら、視界の割合は0.5です。明るさは `0.25+0.75×0.5=0.625` になります。全部見える場所は1、全部見えない場所は0.25です。
+
+<Viz id="hex-travel-and-fog" props={{ kind: 'blend' }} caption="水面などの明るさを、頂点が持つ三セルの配分から求めます。地形は各セルの模様を暗くしてから混ぜます。" />
+
+川、道、水面、岸、河口にも、対応するセル番号と配分を追加します。二セルの間に張る面なら二つ、三セルが会う角なら三つを使います。地形だけが暗くなり、水面や道が明るく残ることを防げます。メッシュに足す値は描き方を決める材料で、三角形の位置や川の流れる向きは前の回のままです。
+
+建物や植物や壁には、地形のような三セルの配分がありません。原文と同じく、位置から所属セルを調べてその視界を読みます。六角形の列のずれを計算するための、小さな繰り返し画像も使います。完成版はその画像をコードで作るので、別の画像ファイルを探す準備は要りません。盤を動かした場合も、盤から見た位置を使ってセルを求めます。
+
+![ユニットを選んで道筋を表示した盤。湖と建物にも視界の明暗が付き、下端の操作パネルで選択を確認できます。](../../../../assets/unity/hex-map/20-fog-of-war/gameplay.png)
+
+## 駒の動きに視界を合わせる
+
+第19回は、命令を出した時点で目的地を予約しました。視界も同時に目的地へ移すと、駒がまだ手前にいるのに遠い場所が明るくなります。そこで視界の中心を別に覚え、見た目が進む区間に合わせて切り替えます。出発前に向きを変えている間は、出発地の視界を保ちます。
+
+次のセルへ向かう区間になったら、前の中心から見えるセルの人数を減らし、次の中心の範囲の人数を増やします。一区間を飛び越えるほど画面更新が遅れた場合も、通過した区間の通知を順に処理します。一方、目的地の占有は命令時に決めたままです。視界の人数、予約の場所、見た目の位置がそれぞれ役目に合う値になります。
+
+<Viz id="hex-travel-and-fog" props={{ kind: 'visionTravel' }} caption="目的地の予約を保ちながら、視界の中心は移動する区間に合わせて進めます。" />
+
+![列3から列7へ移動を終えたユニットと視界。前に見えていた列2は暗く、新しく見える列8は明るくなっています。](../../../../assets/unity/hex-map/20-fog-of-war/comparison.png)
+
+別の命令を出す場合や駒を無効にする場合は、移動の片付けと一緒に視界を目的地へそろえます。前の中心の人数を引いてから、新しい中心の人数を足します。二体が重なっていても、片方の片付けで人数を二回減らさないようにします。地図を読み直したときは保存した駒から人数を数え直します。人数自体をファイルへ保存する必要はありません。
+
+<ConceptDiagram diagram={flow('予約した場所と視界の中心を、動きの終わりにそろえます。', [
+  [['移動中は途中のセルから見渡す', '目的地の席は先に予約済み']],
+  [['移動を中断する', '現在の視界の人数を減らす']],
+  [['駒を予約済みの目的地へそろえる', '前の道筋を片付ける']],
+  [['目的地の視界の人数を増やす', '見た目と視界と占有がそろう']],
+])} />
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1の **Universal 3D** で新規プロジェクトを作ります。[第19回の準備](/unity/hex-map/19-animating-movement/#unity-で動かす)と同じURP 17.6、Input System 1.20、uGUI、TextMeshProを用意します。**Active Input Handling** は **Input System Package (New)** です。
+2. `unity/Assets/HexMap/20-fog-of-war/` を `.meta`、`Resources`、材質、プレハブごと `Assets` へコピーします。空のシーンにこの回の `HexMap.prefab` を置き、Transformを初期値に戻します。**Hex Map Scene → Chunk Count X / Z** を両方2以上にして再生します。
+3. **Edit** をオンにし、陸地を指してUで二体の駒を置きます。編集時は地形を全て明るく表示します。**Edit** をオフにすると、駒の周囲の三歩以内が明るくなります。二体の距離を数セルにすると視界が重なります。
+4. 片方を選んで遠くへ移動させます。重なっていた場所が、もう一体の視界に入っている間は明るいか確認します。両方を遠ざけると暗くなり、戻すとまた明るくなります。水面や建物のある場所でも同じように確かめます。
+5. 移動中に別の命令を出し、古い場所だけ明るく残らないか確認します。地図を保存して読み直し、駒の位置から同じ視界が戻るかも見ます。保存先は `Application.persistentDataPath` の下です。確認用の地図は地図管理の一覧から削除します。
+
+マウスは左クリックで駒を選び、右クリックで移動します。キーボードは矢印でセルを選び、Spaceで駒を選択、Enterで移動します。ゲームパッドは方向パッドか左スティック、Aで選択、Bで移動です。Tab、または右スティック押し込み+Xで編集とプレイを切り替えます。編集中は視界に関係なく地形が見えるので、地図を作る途中で駒を何体も置く必要はありません。
+
+:::note[Unity 6 での変更]
+教える順番と一セル一画素のR・A、三セルの配分、視界の人数は元の第20回を土台にします。描画は公式更新版2.0のURP移行、入力はUnity 6向けの5.0を参照します。Surface Shaderの代わりに、URP 17.6のHLSLで `SAMPLE_TEXTURE2D_LOD` を使います。入力はInput System 1.20、画面の操作はuGUIとTextMeshProです。[2.0 URP](https://catlikecoding.com/unity/hex-map/2-0-0/)・[5.0 入力](https://catlikecoding.com/unity/hex-map/5-0-0/)
+
+公式更新版3.2と5.3を参考に、視界の探索用の記録を分け、見つけた道筋をリストに保持します。別のユニットが視界を更新しても、道筋の下見を保つためです。セルの画像と編集時の表示設定は、盤ごとの材質に渡します。同じシーンへ複数の教材の盤を置いた場合に値が混ざることを防ぎます。建物用の位置の計算も盤から見た座標を使います。無効化時は視界を予約済みの目的地へそろえます。名前空間は `CSharpLearn.HexMap.FogOfWar` です。[3.2 探索データの分離](https://catlikecoding.com/unity/hex-map/3-2-0/)・[5.3 道筋の保持](https://catlikecoding.com/unity/hex-map/5-3-0/)
+:::
+
+## 完成版のファイル
+
+`HexCellShaderData` がセルの値を画像へまとめ、`HexCellData.hlsl` がシェーダーから読む手順をまとめます。`HexGrid` が範囲を探し、`HexUnit` が視界の中心を切り替えます。以下はこの回の完成版ファイルそのものです。
+
+<details>
+<summary>完成版のソースを開く</summary>
+
+<details><summary>Scripts/HexUnit.cs</summary><Code code={completedSource0} lang="csharp" title="Scripts/HexUnit.cs" /></details>
+<details><summary>Scripts/HexGameUI.cs</summary><Code code={completedSource1} lang="csharp" title="Scripts/HexGameUI.cs" /></details>
+<details><summary>Scripts/HexGrid.cs</summary><Code code={completedSource2} lang="csharp" title="Scripts/HexGrid.cs" /></details>
+<details><summary>Scripts/HexCell.cs</summary><Code code={completedSource3} lang="csharp" title="Scripts/HexCell.cs" /></details>
+<details><summary>Scripts/HexMapFile.cs</summary><Code code={completedSource4} lang="csharp" title="Scripts/HexMapFile.cs" /></details>
+<details><summary>Scripts/HexMapSearch.cs</summary><Code code={completedSource5} lang="csharp" title="Scripts/HexMapSearch.cs" /></details>
+<details><summary>Resources/HexMapFogOfWar/Unit.prefab</summary><Code code={completedSource6} lang="yaml" title="Resources/HexMapFogOfWar/Unit.prefab" /></details>
+<details><summary>Resources/HexMapFogOfWar/Materials/UnitBody.mat</summary><Code code={completedSource7} lang="yaml" title="Resources/HexMapFogOfWar/Materials/UnitBody.mat" /></details>
+<details><summary>Resources/HexMapFogOfWar/Materials/UnitFoot.mat</summary><Code code={completedSource8} lang="yaml" title="Resources/HexMapFogOfWar/Materials/UnitFoot.mat" /></details>
+<details><summary>Editor/HexCoordinatesDrawer.cs</summary><Code code={completedSource9} lang="csharp" title="Editor/HexCoordinatesDrawer.cs" /></details>
+<details><summary>Editor/TerrainTextureAssets.cs</summary><Code code={completedSource10} lang="csharp" title="Editor/TerrainTextureAssets.cs" /></details>
+<details><summary>Editor/TextureArrayWizard.cs</summary><Code code={completedSource11} lang="csharp" title="Editor/TextureArrayWizard.cs" /></details>
+<details><summary>Estuary.mat</summary><Code code={completedSource12} lang="yaml" title="Estuary.mat" /></details>
+<details><summary>HexCells.mat</summary><Code code={completedSource13} lang="yaml" title="HexCells.mat" /></details>
+<details><summary>HexMap.prefab</summary><Code code={completedSource14} lang="yaml" title="HexMap.prefab" /></details>
+<details><summary>River.mat</summary><Code code={completedSource15} lang="yaml" title="River.mat" /></details>
+<details><summary>Road.mat</summary><Code code={completedSource16} lang="yaml" title="Road.mat" /></details>
+<details><summary>Scripts/EdgeVertices.cs</summary><Code code={completedSource17} lang="csharp" title="Scripts/EdgeVertices.cs" /></details>
+<details><summary>Scripts/HexCellPriorityQueue.cs</summary><Code code={completedSource18} lang="csharp" title="Scripts/HexCellPriorityQueue.cs" /></details>
+<details><summary>Scripts/HexCellSaveData.cs</summary><Code code={completedSource19} lang="csharp" title="Scripts/HexCellSaveData.cs" /></details>
+<details><summary>Scripts/HexCoordinates.cs</summary><Code code={completedSource20} lang="csharp" title="Scripts/HexCoordinates.cs" /></details>
+<details><summary>Scripts/HexDirection.cs</summary><Code code={completedSource21} lang="csharp" title="Scripts/HexDirection.cs" /></details>
+<details><summary>Scripts/HexEdgeType.cs</summary><Code code={completedSource22} lang="csharp" title="Scripts/HexEdgeType.cs" /></details>
+<details><summary>Scripts/HexFeatureCatalog.cs</summary><Code code={completedSource23} lang="csharp" title="Scripts/HexFeatureCatalog.cs" /></details>
+<details><summary>Scripts/HexFeatureManager.cs</summary><Code code={completedSource24} lang="csharp" title="Scripts/HexFeatureManager.cs" /></details>
+<details><summary>Scripts/HexGridChunk.cs</summary><Code code={completedSource25} lang="csharp" title="Scripts/HexGridChunk.cs" /></details>
+<details><summary>Scripts/HexHash.cs</summary><Code code={completedSource26} lang="csharp" title="Scripts/HexHash.cs" /></details>
+<details><summary>Scripts/HexMapCamera.cs</summary><Code code={completedSource27} lang="csharp" title="Scripts/HexMapCamera.cs" /></details>
+<details><summary>Scripts/HexMapEditor.cs</summary><Code code={completedSource28} lang="csharp" title="Scripts/HexMapEditor.cs" /></details>
+<details><summary>Scripts/HexMapMenu.cs</summary><Code code={completedSource29} lang="csharp" title="Scripts/HexMapMenu.cs" /></details>
+<details><summary>Scripts/HexMapScene.cs</summary><Code code={completedSource30} lang="csharp" title="Scripts/HexMapScene.cs" /></details>
+<details><summary>Scripts/HexMesh.cs</summary><Code code={completedSource31} lang="csharp" title="Scripts/HexMesh.cs" /></details>
+<details><summary>Scripts/HexMetrics.cs</summary><Code code={completedSource32} lang="csharp" title="Scripts/HexMetrics.cs" /></details>
+<details><summary>Scripts/HexSearchHighlight.cs</summary><Code code={completedSource33} lang="csharp" title="Scripts/HexSearchHighlight.cs" /></details>
+<details><summary>Scripts/HexSearchOverlay.cs</summary><Code code={completedSource34} lang="csharp" title="Scripts/HexSearchOverlay.cs" /></details>
+<details><summary>Scripts/ListPool.cs</summary><Code code={completedSource35} lang="csharp" title="Scripts/ListPool.cs" /></details>
+<details><summary>Shaders/Estuary.shader</summary><Code code={completedSource36} lang="hlsl" title="Shaders/Estuary.shader" /></details>
+<details><summary>Shaders/River.shader</summary><Code code={completedSource37} lang="hlsl" title="Shaders/River.shader" /></details>
+<details><summary>Shaders/Road.shader</summary><Code code={completedSource38} lang="hlsl" title="Shaders/Road.shader" /></details>
+<details><summary>Shaders/VertexColors.shader</summary><Code code={completedSource39} lang="hlsl" title="Shaders/VertexColors.shader" /></details>
+<details><summary>Shaders/Water.hlsl</summary><Code code={completedSource40} lang="hlsl" title="Shaders/Water.hlsl" /></details>
+<details><summary>Shaders/Water.shader</summary><Code code={completedSource41} lang="hlsl" title="Shaders/Water.shader" /></details>
+<details><summary>Shaders/WaterShore.shader</summary><Code code={completedSource42} lang="hlsl" title="Shaders/WaterShore.shader" /></details>
+<details><summary>Water.mat</summary><Code code={completedSource43} lang="yaml" title="Water.mat" /></details>
+<details><summary>WaterShore.mat</summary><Code code={completedSource44} lang="yaml" title="WaterShore.mat" /></details>
+<details><summary>Scripts/Bezier.cs</summary><Code code={completedSource45} lang="csharp" title="Scripts/Bezier.cs" /></details>
+<details><summary>Scripts/HexCellShaderData.cs</summary><Code code={completedSource46} lang="csharp" title="Scripts/HexCellShaderData.cs" /></details>
+<details><summary>Shaders/HexCellData.hlsl</summary><Code code={completedSource47} lang="hlsl" title="Shaders/HexCellData.hlsl" /></details>
+<details><summary>Shaders/Feature.shader</summary><Code code={completedSource48} lang="hlsl" title="Shaders/Feature.shader" /></details>
+
+</details>
+
+## 課題
+
+1. 同じセルを三体が見ています。一体、もう一体と離れたときの人数、見える印、画像のRを求めます。
+2. 20列×15行の盤で、列7・行4の番号と、データ画像の読む位置を求めます。
+3. 二体の視界が重なる場所に川か湖を作り、一体だけを離します。地形と水面の両方が明るく残るか確かめます。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 人数は3、2、1です。どれも一人以上なので、見える印は真、Rは255です。最後の一体も離れて0になると、見える印は偽、Rは0です。
+2. 番号は `4×20+7=87` です。Uは `7.5/20=0.375`、Vは `4.5/15=0.3` です。
+3. まだ一体の視界に含まれているので明るく残ります。水だけが暗くなる場合は、水面のセル番号と配分を確かめます。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-hex-map-20-quiz" questions={[
+  { q: 'セルを見ている人数が2から1に変わると？', choices: ['暗くなる', '明るいまま', '地形番号を変える'], answer: 1, explain: '一人以上なら見えます。人数1から0になるときに暗くし、地形番号は変えません。' },
+  { q: '10列の盤でセル番号13はどこですか？', choices: ['列1・行3', '列13・行0', '列3・行1'], answer: 2, explain: '13÷10の商が行1、余りが列3です。列は0から9なので列13にはなりません。' },
+  { q: 'セルのデータ画像をPointで読む理由は？', choices: ['隣の画素の数字を混ぜないため', '画像を反復させるため', 'セルの標高を増やすため'], answer: 0, explain: '一画素が一セルの数字なので、その値をそのまま読みます。反復や標高とは別の設定です。' },
+  { q: '移動中の視界の中心はどう更新しますか？', choices: ['命令直後に目的地へ固定する', '出発地に残す', '進む区間に合わせて切り替える'], answer: 2, explain: '見た目の移動に合わせて中心を進めます。目的地の予約は先に行い、出発地の視界も最後に片付けます。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 見ている人数をセルに記録し、一人以上なら明るくします。
+- 隣まで一歩で探索し、三歩以内のセルの人数を増減します。
+- 一セルを一画素へ写し、Rで視界、Aで地形番号を渡します。
+- 地形、水面、道、飾りに視界を適用し、移動と一緒に更新します。
+</Summary>
+
+[シリーズの一覧](/unity/hex-map/)から、セルの番号や模様の配分、道筋の探索を見直せます。

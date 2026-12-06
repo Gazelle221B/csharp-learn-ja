@@ -251,3 +251,5 @@
 | [経路探索](../src/content/docs/unity/hex-map/16-pathfinding.mdx) | 来たセルの記録から道筋を戻る、使った費用と残りの見積もりを足すA*、優先度付きキューで候補を取り出す |
 | [1ターンで進める距離](../src/content/docs/unity/hex-map/17-limited-movement.mdx) | ターンごとの移動枠と使い残し、探索の世代番号で候補と調べ終わりを見分ける |
 | [ユニットを置いて動かす](../src/content/docs/unity/hex-map/18-units.mdx) | ユニットとセルの相互記録、ほかの駒のいるセルを避ける道筋、位置と向きの保存と読み戻し |
+| [道筋に沿ってユニットを動かす](../src/content/docs/unity/hex-map/19-animating-movement.mdx) | 道筋の受け渡しと目的地の予約、二次ベジェ曲線、曲線に沿った向き |
+| [見える範囲を霧で表す](../src/content/docs/unity/hex-map/20-fog-of-war.mdx) | セルを見ているユニットの数、セルデータ画像と明暗 |
