@@ -1,0 +1,5 @@
+{
+  "name": "CSharpLearn.CustomSRP.PostProcessing.Editor",
+  "references": ["Unity.RenderPipelines.Core.Runtime", "CSharpLearn.CustomSRP.PostProcessing"],
+  "includePlatforms": ["Editor"]
+}

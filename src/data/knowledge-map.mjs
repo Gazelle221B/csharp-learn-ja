@@ -225,6 +225,8 @@ export const knowledgeMap = [
       { id: 'srp-lod-reflections', label: '距離で形を替え、周囲を映す', term: 'LODと反射プローブ', pages: ['unity/custom-srp/07-lod-and-reflections'] },
       { id: 'srp-complex-maps', label: '画像から場所ごとの質感を読む', term: 'マスクマップ、ディテールマップ、法線マップ', pages: ['unity/custom-srp/08-complex-maps'] },
       { id: 'srp-local-lights', label: '光の位置と照らす範囲を決める', term: '点光源、スポットライト、距離による減衰', pages: ['unity/custom-srp/09-point-and-spot-lights'] },
+      { id: 'srp-local-shadows', label: '位置を持つ光が遮られる場所を描く', term: '点光源とスポットライトの影、透視除算', pages: ['unity/custom-srp/10-point-and-spot-shadows'] },
+      { id: 'srp-post-processing', label: '描いた画像の明るい所をにじませる', term: 'ポストプロセス、ブルーム、画像の縮小と合成', pages: ['unity/custom-srp/11-post-processing'] },
     ],
   },
   {

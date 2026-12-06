@@ -1,0 +1,241 @@
+---
+title: 描いた画像に光のにじみを重ねる
+description: カメラの完成画像を別の画像へ加工します。明るい部分を取り出し、小さい画像でぼかしてから元の一枚へ足します。
+tldr:
+  - '🎯 明るい物の周りへ光をにじませる!'
+  - '💡 小さい画像をぼかして元の画像へ足す'
+  - '⚠️ 読む画像と書く画像を分けておく'
+sidebar:
+  order: 19
+module:
+  minutes: 160
+  level: 上級
+  objectives:
+    - カメラの完成画像を読み別の画像へ加工できる
+    - 明るさの境目を滑らかにして光を取り出せる
+    - 横と縦に分けて画像をぼかす理由を説明できる
+    - 半分ずつに縮めた画像を足して広いにじみを作れる
+    - 加工するカメラと加工しないカメラを選べる
+  prerequisites:
+    - 点光源とスポットライトの影
+references:
+  - title: 'Catlike Coding（原文） Post Processing'
+    url: https://catlikecoding.com/unity/tutorials/custom-srp/post-processing/
+  - title: 'Catlike Coding Custom SRP 2.4 Post FX Passes and Textures'
+    url: https://catlikecoding.com/unity/custom-srp/2-4-0/
+  - title: 'Catlike Coding Custom SRP 5.1 Raster Render Passes'
+    url: https://catlikecoding.com/unity/custom-srp/5-1-0/
+  - title: 'Catlike Coding Custom SRP 7.3 Raster Shadow Passes'
+    url: https://catlikecoding.com/unity/custom-srp/7-3/
+---
+import { Code } from '@astrojs/starlight/components';
+import EditorCSharpLearnCustomSRPPostProcessingEditorasmdefSource from '../../../../../unity/Assets/CustomSRP/11-post-processing/Editor/CSharpLearn.CustomSRP.PostProcessing.Editor.asmdef?raw';
+import EditorCustomLightEditorcsSource from '../../../../../unity/Assets/CustomSRP/11-post-processing/Editor/CustomLightEditor.cs?raw';
+import EditorCustomShaderGUIcsSource from '../../../../../unity/Assets/CustomSRP/11-post-processing/Editor/CustomShaderGUI.cs?raw';
+import EditorPostProcessingSceneBuildercsSource from '../../../../../unity/Assets/CustomSRP/11-post-processing/Editor/PostProcessingSceneBuilder.cs?raw';
+import RuntimeCSharpLearnCustomSRPPostProcessingasmdefSource from '../../../../../unity/Assets/CustomSRP/11-post-processing/Runtime/CSharpLearn.CustomSRP.PostProcessing.asmdef?raw';
+import RuntimeCustomRenderPipelineassetSource from '../../../../../unity/Assets/CustomSRP/11-post-processing/Runtime/CustomRenderPipeline.asset?raw';
+import RuntimeCustomRenderPipelinecsSource from '../../../../../unity/Assets/CustomSRP/11-post-processing/Runtime/CustomRenderPipeline.cs?raw';
+import RuntimeCustomRenderPipelineEditorcsSource from '../../../../../unity/Assets/CustomSRP/11-post-processing/Runtime/CustomRenderPipeline.Editor.cs?raw';
+import RuntimeCustomRenderPipelineAssetcsSource from '../../../../../unity/Assets/CustomSRP/11-post-processing/Runtime/CustomRenderPipelineAsset.cs?raw';
+import RuntimeCustomSRPScenecsSource from '../../../../../unity/Assets/CustomSRP/11-post-processing/Runtime/CustomSRPScene.cs?raw';
+import RuntimeGIhlslSource from '../../../../../unity/Assets/CustomSRP/11-post-processing/Runtime/GI.hlsl?raw';
+import RuntimeLightingcsSource from '../../../../../unity/Assets/CustomSRP/11-post-processing/Runtime/Lighting.cs?raw';
+import RuntimeLitshaderSource from '../../../../../unity/Assets/CustomSRP/11-post-processing/Runtime/Lit.shader?raw';
+import RuntimeLODhlslSource from '../../../../../unity/Assets/CustomSRP/11-post-processing/Runtime/LOD.hlsl?raw';
+import RuntimeMeshBallcsSource from '../../../../../unity/Assets/CustomSRP/11-post-processing/Runtime/MeshBall.cs?raw';
+import RuntimeMetaPasshlslSource from '../../../../../unity/Assets/CustomSRP/11-post-processing/Runtime/MetaPass.hlsl?raw';
+import RuntimeOtherLightshlslSource from '../../../../../unity/Assets/CustomSRP/11-post-processing/Runtime/OtherLights.hlsl?raw';
+import RuntimeOtherShadowscsSource from '../../../../../unity/Assets/CustomSRP/11-post-processing/Runtime/OtherShadows.cs?raw';
+import RuntimeOtherShadowshlslSource from '../../../../../unity/Assets/CustomSRP/11-post-processing/Runtime/OtherShadows.hlsl?raw';
+import RuntimePostFXSettingsassetSource from '../../../../../unity/Assets/CustomSRP/11-post-processing/Runtime/PostFXSettings.asset?raw';
+import RuntimePostFXSettingscsSource from '../../../../../unity/Assets/CustomSRP/11-post-processing/Runtime/PostFXSettings.cs?raw';
+import RuntimePostFXStackcsSource from '../../../../../unity/Assets/CustomSRP/11-post-processing/Runtime/PostFXStack.cs?raw';
+import RuntimePostFXStackshaderSource from '../../../../../unity/Assets/CustomSRP/11-post-processing/Runtime/PostFXStack.shader?raw';
+import RuntimePresentshaderSource from '../../../../../unity/Assets/CustomSRP/11-post-processing/Runtime/Present.shader?raw';
+import RuntimeShaderInputhlslSource from '../../../../../unity/Assets/CustomSRP/11-post-processing/Runtime/ShaderInput.hlsl?raw';
+import RuntimeShadowCasterPasshlslSource from '../../../../../unity/Assets/CustomSRP/11-post-processing/Runtime/ShadowCasterPass.hlsl?raw';
+import RuntimeShadowscsSource from '../../../../../unity/Assets/CustomSRP/11-post-processing/Runtime/Shadows.cs?raw';
+import RuntimeShadowshlslSource from '../../../../../unity/Assets/CustomSRP/11-post-processing/Runtime/Shadows.hlsl?raw';
+import RuntimeShadowSettingscsSource from '../../../../../unity/Assets/CustomSRP/11-post-processing/Runtime/ShadowSettings.cs?raw';
+import RuntimeUnlitshaderSource from '../../../../../unity/Assets/CustomSRP/11-post-processing/Runtime/Unlit.shader?raw';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+
+暗い部屋で明るい看板を見ると、光が輪郭の外へ広がって見えます。これまでのパイプラインでは、看板を描いた画素の色だけが明るくなりました。今回は描き終えた画像をもう一度読み、明るい所の周りへ光を足します。
+
+![完成画面。暗い部屋にある明るい球の輪郭の外へ光がにじみ、床の光や影と重なって見える。](../../../../assets/unity/custom-srp/11-post-processing/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Post Processing」をもとに、日本語の説明、図解、比較用のシーンを作り、Unity 6 向けに翻案しました。公式一覧の第11回で、Unity 2019.4.4f1 から 2022.3.5f1 に更新された版を使います。描画全体の土台は最新の更新7.3です。画像を分ける手順は更新2.4の Post FX Passes and Textures と更新5.1の Raster Render Passes も参照します。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/custom-srp/post-processing/)・[更新7.3](https://catlikecoding.com/unity/custom-srp/7-3/)・[更新2.4](https://catlikecoding.com/unity/custom-srp/2-4-0/)・[更新5.1](https://catlikecoding.com/unity/custom-srp/5-1-0/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 描いた画像を加工する
+
+物や空をすべて描いてから、その画像全体へ加工を加える処理を **ポストプロセッシング**（post processing）と呼びます。写真を撮った後で明るさを変えるような仕事です。完成した画面の画素を読み直します。
+
+最初に、カメラの一枚を途中の画像へ描きます。前回までの不透明、空、半透明の順はそのままです。その画像を読み、別の画像へ加工結果を書きます。最後に完成画像をカメラの出力へ渡します。[水の向こう側を読んだ回](/unity/flow/04-looking-through-water/)では背景を使い、今回は半透明まで描き終えた一枚を使います。
+
+<Viz id="custom-srp-post-processing" props={{ kind: 'frame' }} caption="物を描く順番の後ろへ、画像を加工する仕事を足します。カメラごとの一枚が、どこで完成してどこで読み直されるかを追います。" />
+
+読む画像へ同時に結果を書き込むと、近くの画素を読んだときに、加工前と加工後のどちらが返るか決められません。Render Graph では入力と出力に別々の画像を指定します。後のパスは前の結果を読みます。画像が必要な期間もグラフに伝わります。
+
+## 画面を覆う三角形で一画素ずつ計算する
+
+画像を加工するシェーダーも、画素ごとに色を返します。画面より大きい三角形を一つ描き、その内側を画面いっぱいにかぶせます。頂点番号から形を作るので、場面へ MeshRenderer を追加する必要はありません。頂点の位置とUVを組にして、入力画像のどこを読むかを画素へ渡します。
+
+この三角形は奥行きで隠しません。`ZTest Always` と `ZWrite Off` を使い、すでに描いた物の距離を書き換えずに、加工先の色だけを書きます。最初は入力画像をそのまま返すと、向きが逆さになっていないかを確かめられます。完成版では Core RP Library の Blitter と同じ受け渡し方を使います。
+
+<ConceptDiagram diagram={flow('画面を覆う一枚を描くと、シェーダーが画像の各画素について呼ばれます。', [
+  [['入力画像', '不透明・空・半透明まで描き終えた一枚']],
+  [['画面を覆う三角形', '頂点番号から位置とUVを作る']],
+  [['画素の処理', 'UVの場所を読み、加工した色を返す']],
+  [['別の出力画像', '画面の同じ位置へ結果を残す']],
+])} />
+
+## 明るい所をにじませる
+
+明るい部分を周囲へぼかして広げる効果を **ブルーム**（bloom）と呼びます。Prototypes では URP の設定で使いました。ここでは、その処理を自分のパイプラインへ組み込みます。まず明るい部分だけを取り出し、次にぼかし、最後に元画像へ足します。
+
+広いにじみを作るため、画像を縦横とも半分ずつに縮めます。同じ数の画素を混ぜても、小さい画像では元画像の広い場所に相当します。このように大きさの違う画像を段にして持つものを **ブルームピラミッド**（bloom pyramid）と呼びます。幅256なら、取り出す画像は128、次が64、その次が32です。
+
+<Viz id="custom-srp-post-processing" props={{ kind: 'pyramid' }} caption="幅256から128へ明るい所を取り出し、64と32の段でぼかします。32を64へ足してから元の256へ重ねます。高さも同じ割合で変わります。" />
+
+ぼかす各段には、横に混ぜる途中の画像と、縦も混ぜ終えた画像を一つずつ用意します。Max Iterations はぼかす段の上限で、取り出すための最初の半分の画像を含みません。Downscale Limit より縦か横が小さくなったら止めます。画面が小さいときにも、0画素の画像を作らずに済みます。
+
+## 明るさの境目を滑らかにする
+
+すべての色をぼかして足すと、暗い壁まで白っぽくなります。そこで Threshold で、にじみの元にする明るさの境目を決めます。一画素の赤・緑・青のうち最も大きい値を、その画素の明るさとして使います。三つを同じ割合で弱めるので、取り出した光の色の比を保てます。
+
+境目で急に取り出す量を切り替えると、物が少し明るくなっただけで、周りの光が突然現れます。Threshold Knee は、その切り替えをなだらかにする幅です。英語の knee は膝で、折れ線の角を曲げるような調整を表します。境目付近に短い曲線を挟み、少しずつにじみが増えるようにします。
+
+<ConceptDiagram diagram={flow('明るい部分を取り出し、元の色の比を保ってぼかしへ渡します。', [
+  [['赤・緑・青を読む', '三つのうち最も大きい成分を明るさとする']],
+  [['Thresholdと比べる', '設定の値をLinearの明るさへ変換して使う']],
+  [['境目を丸める', 'Kneeの幅で取り出す量を滑らかに変える']],
+  [['RGBを同じ割合で弱める', '色を保ったまま明るい部分を残す']],
+])} />
+
+![明るさの境目を上げた比較画面。弱い発光の周りのにじみが減り、強く光る部分が選ばれている。](../../../../assets/unity/custom-srp/11-post-processing/threshold.png)
+
+Inspector の Threshold は、人が色を選ぶときの明るさの目盛りです。実際に足したり混ぜたりする画像は Linear なので、C# で同じ目盛りへ変換してから渡します。設定値をそのままシェーダーへ渡すと、読者が色の欄で選んだ境目とずれます。Knee の計算も、変換後の値に合わせます。
+
+## 横へ混ぜてから縦へ混ぜる
+
+一つの画素の周りを9行9列で読むと、81か所が必要です。横へ9点を混ぜた画像を先に作り、その結果を縦へ9点混ぜれば、二つの向きに分けて同じ形のぼかしを作れます。中央の重みを大きくし、遠くの画素ほど小さく混ぜます。この釣り鐘のような配分を **ガウスぼかし**（Gaussian blur）と呼びます。
+
+<Viz id="custom-srp-post-processing" props={{ kind: 'blur' }} caption="横に広がった線を、次に縦へ広げます。中心の重み約0.227と、離れるほど弱くなる配分を使います。" />
+
+完成版の横の処理は、元画像を半分へ縮めながら9回読みます。縦の処理では同じ大きさの画像を使います。隣同士を混ぜて読む画像の機能を利用し、二つの点の間を適切な割合で読むと、縦の9点ぶんを5回で得られます。横は縮小にもこの機能を使い、9回の読み取りを保ちます。
+
+## 小さい画像を足して戻す
+
+最も小さい画像だけを拡大すると、広く均した色だけが残ります。そこで一段大きい画像へ戻るたび、その段に残した画像を足します。細いにじみと広いにじみが重なります。元画像へ戻る最後の段で Intensity を掛け、光の強さを調整します。
+
+<ConceptDiagram diagram={flow('大きさの違うにじみを、狭い方の細部も残して合成します。', [
+  [['一番小さい段', '広い場所の光が混ざった画像']],
+  [['一段大きい画像へ', '拡大した光＋その段に残した光']],
+  [['残りの段も同じ', '狭いにじみと広いにじみが重なる']],
+  [['元画像へ足す', '元の色＋Intensity×にじんだ光']],
+])} />
+
+小さい画像を大きくすると、元の画素の間を埋める必要があります。通常は近い四つの画素を混ぜます。Bicubic Upsampling を有効にすると、もう少し周囲まで見て滑らかにつなぎます。読む回数と引き換えに、小さい画像の四角い形が見えにくくなります。
+
+![段を増やして広いにじみを作った画面。細い輪郭の外側にも光が広がり、小さい画像の段が広い光へ効くことを比べられる。](../../../../assets/unity/custom-srp/11-post-processing/broad-bloom.png)
+
+![ブルームを無効にした同じ場面。発光する物の輪郭がはっきり残り、周囲へ足された光を完成画面と見比べられる。](../../../../assets/unity/custom-srp/11-post-processing/without-bloom.png)
+
+## 加工するカメラを選ぶ
+
+完成版は Game と Scene View のカメラを加工します。Scene View では、画面上部の Effects の Image Effects も確認します。材質の小さなプレビューや Reflection Probe の六方向へ加工を掛けると、すでににじませた景色が物に映り、さらに画面でにじむことになります。カメラの種類を調べ、その画像の用途に合わせます。
+
+Post FX Settings が空、Intensity が0、または段を作れない設定なら、加工用の仕事を省きます。完成画像は通常の表示の手順へ渡します。縮小・ぼかし用の画像は、カメラごとに登録します。同じ出力先を使うカメラでは、色を残す Clear Flags に応じて前のカメラの完成画像を受け継ぎます。
+
+## Unity でにじみの元と広さを変える
+
+1. Unity 6000.6.10f1 の空の3Dまたは Built-in プロジェクトに Core RP Library 17.6 を入れ、色空間を Linear にします。`11-post-processing` フォルダーと対応する `.meta` を `Assets` の下へコピーします。
+2. Graphics の Default Render Pipeline と、必要なら現在の Quality に、この回の `CustomRenderPipeline.asset` を指定します。床と物へ `Custom SRP/11 Lit` の材質を付けます。
+3. この回の Post FX Settings を Pipeline Asset の Post FX に指定します。明るい物と暗い背景を置きます。材質の発光する色も使えます。Intensity を0にした一枚を先に見て、元の輪郭を覚えます。
+4. Intensity を0.8、Threshold を0.6、Threshold Knee を0.5にします。明るい所の輪郭の外へ光が広がるかを見ます。Threshold だけを上げて、弱い光が対象から外れることを確かめます。
+5. Max Iterations を4から6へ増やします。広いにじみが加わることを比べます。続いて Bicubic Upsampling を切り替え、小さい段を拡大した境目を見ます。
+6. Scene View の Image Effects を切り替え、Game View の設定と見比べます。材質のプレビューにも画面用のにじみが二重に掛かっていないか確かめます。
+
+完成例は、作業中のシーンを保存してから `Custom SRP → 11 Build and bake example` で作れます。`CustomSRPScene` の Presentation は0が通常のブルーム、1が無効、2が高い境目、3が広いにじみです。
+
+:::note[Unity 6 での変更]
+ブルームの作り方は Unity 2022.3.5f1 更新版の第11回が土台です。半分の画像から始め、横9回と縦5回のぼかし、加算して戻す段、Threshold と Knee、任意の Bicubic Upsampling を引き継ぎます。Unity 2022.3.16f1 向け更新2.4のように、各段を別のパスへ分けて画像の寿命を Render Graph に任せます。Unity 6000.1.12f1 向け更新5.1の Raster Render Passes を参照し、入力画像を `UseTexture`、出力画像を `SetRenderAttachment` で宣言します。Unity 6000.6.10f1 の Core RP Library 17.6 にある API を使います。
+
+元の第11回と同じ通常の明るさの画像へ加算します。HDR、色調補正、散乱型ブルームは公式の後の回の範囲です。カメラの出力へ渡す直前に加工を入れ、影、光、物を描く順番は前回を引き継ぎます。画面を覆う処理は Core RP Library の Blitter と同じUVの規則を使い、上下の向きをそろえます。カメラが画面の一部を描く場合は、その長方形だけからにじみを作り、外側には元画像の色を残します。テストと撮影では切り替え前のパイプラインを保存し、失敗時も終了処理で元へ戻します。[Unity の Render Graph の画像の読み書き](https://docs.unity.com/en-us/engine/6000.6/manual/render-pipelines/universal-render-pipeline/customizing-urp/render-graph/working-with-textures/read-write-texture)・[Unity の画像を別の画像へ渡す方法](https://docs.unity.com/en-us/engine/6000.6/manual/render-pipelines/universal-render-pipeline/customizing-urp/render-graph/blit)
+:::
+
+## 完成版コード
+
+第10回の完成版を複製して名前空間を分け、画像を加工する設定とパスを足しています。次の一覧は、この回の完成版ファイルそのものです。
+
+<details><summary>Editor/CSharpLearn.CustomSRP.PostProcessing.Editor.asmdef</summary><Code code={EditorCSharpLearnCustomSRPPostProcessingEditorasmdefSource} lang="json" title="Editor/CSharpLearn.CustomSRP.PostProcessing.Editor.asmdef" /></details>
+<details><summary>Editor/CustomLightEditor.cs</summary><Code code={EditorCustomLightEditorcsSource} lang="csharp" title="Editor/CustomLightEditor.cs" /></details>
+<details><summary>Editor/CustomShaderGUI.cs</summary><Code code={EditorCustomShaderGUIcsSource} lang="csharp" title="Editor/CustomShaderGUI.cs" /></details>
+<details><summary>Editor/PostProcessingSceneBuilder.cs</summary><Code code={EditorPostProcessingSceneBuildercsSource} lang="csharp" title="Editor/PostProcessingSceneBuilder.cs" /></details>
+<details><summary>Runtime/CSharpLearn.CustomSRP.PostProcessing.asmdef</summary><Code code={RuntimeCSharpLearnCustomSRPPostProcessingasmdefSource} lang="json" title="Runtime/CSharpLearn.CustomSRP.PostProcessing.asmdef" /></details>
+<details><summary>Runtime/CustomRenderPipeline.asset</summary><Code code={RuntimeCustomRenderPipelineassetSource} lang="yaml" title="Runtime/CustomRenderPipeline.asset" /></details>
+<details><summary>Runtime/CustomRenderPipeline.cs</summary><Code code={RuntimeCustomRenderPipelinecsSource} lang="csharp" title="Runtime/CustomRenderPipeline.cs" /></details>
+<details><summary>Runtime/CustomRenderPipeline.Editor.cs</summary><Code code={RuntimeCustomRenderPipelineEditorcsSource} lang="csharp" title="Runtime/CustomRenderPipeline.Editor.cs" /></details>
+<details><summary>Runtime/CustomRenderPipelineAsset.cs</summary><Code code={RuntimeCustomRenderPipelineAssetcsSource} lang="csharp" title="Runtime/CustomRenderPipelineAsset.cs" /></details>
+<details><summary>Runtime/CustomSRPScene.cs</summary><Code code={RuntimeCustomSRPScenecsSource} lang="csharp" title="Runtime/CustomSRPScene.cs" /></details>
+<details><summary>Runtime/GI.hlsl</summary><Code code={RuntimeGIhlslSource} lang="hlsl" title="Runtime/GI.hlsl" /></details>
+<details><summary>Runtime/Lighting.cs</summary><Code code={RuntimeLightingcsSource} lang="csharp" title="Runtime/Lighting.cs" /></details>
+<details><summary>Runtime/Lit.shader</summary><Code code={RuntimeLitshaderSource} lang="hlsl" title="Runtime/Lit.shader" /></details>
+<details><summary>Runtime/LOD.hlsl</summary><Code code={RuntimeLODhlslSource} lang="hlsl" title="Runtime/LOD.hlsl" /></details>
+<details><summary>Runtime/MeshBall.cs</summary><Code code={RuntimeMeshBallcsSource} lang="csharp" title="Runtime/MeshBall.cs" /></details>
+<details><summary>Runtime/MetaPass.hlsl</summary><Code code={RuntimeMetaPasshlslSource} lang="hlsl" title="Runtime/MetaPass.hlsl" /></details>
+<details><summary>Runtime/OtherLights.hlsl</summary><Code code={RuntimeOtherLightshlslSource} lang="hlsl" title="Runtime/OtherLights.hlsl" /></details>
+<details><summary>Runtime/OtherShadows.cs</summary><Code code={RuntimeOtherShadowscsSource} lang="csharp" title="Runtime/OtherShadows.cs" /></details>
+<details><summary>Runtime/OtherShadows.hlsl</summary><Code code={RuntimeOtherShadowshlslSource} lang="hlsl" title="Runtime/OtherShadows.hlsl" /></details>
+<details><summary>Runtime/PostFXSettings.asset</summary><Code code={RuntimePostFXSettingsassetSource} lang="yaml" title="Runtime/PostFXSettings.asset" /></details>
+<details><summary>Runtime/PostFXSettings.cs</summary><Code code={RuntimePostFXSettingscsSource} lang="csharp" title="Runtime/PostFXSettings.cs" /></details>
+<details><summary>Runtime/PostFXStack.cs</summary><Code code={RuntimePostFXStackcsSource} lang="csharp" title="Runtime/PostFXStack.cs" /></details>
+<details><summary>Runtime/PostFXStack.shader</summary><Code code={RuntimePostFXStackshaderSource} lang="hlsl" title="Runtime/PostFXStack.shader" /></details>
+<details><summary>Runtime/Present.shader</summary><Code code={RuntimePresentshaderSource} lang="hlsl" title="Runtime/Present.shader" /></details>
+<details><summary>Runtime/ShaderInput.hlsl</summary><Code code={RuntimeShaderInputhlslSource} lang="hlsl" title="Runtime/ShaderInput.hlsl" /></details>
+<details><summary>Runtime/ShadowCasterPass.hlsl</summary><Code code={RuntimeShadowCasterPasshlslSource} lang="hlsl" title="Runtime/ShadowCasterPass.hlsl" /></details>
+<details><summary>Runtime/Shadows.cs</summary><Code code={RuntimeShadowscsSource} lang="csharp" title="Runtime/Shadows.cs" /></details>
+<details><summary>Runtime/Shadows.hlsl</summary><Code code={RuntimeShadowshlslSource} lang="hlsl" title="Runtime/Shadows.hlsl" /></details>
+<details><summary>Runtime/ShadowSettings.cs</summary><Code code={RuntimeShadowSettingscsSource} lang="csharp" title="Runtime/ShadowSettings.cs" /></details>
+<details><summary>Runtime/Unlit.shader</summary><Code code={RuntimeUnlitshaderSource} lang="hlsl" title="Runtime/Unlit.shader" /></details>
+
+## 課題
+
+1. 幅256、高さ128の画像を縦横半分にすると、画素の総数は元の何分の一ですか。
+2. Threshold を上げると、同じ画面のにじみの元は増えますか、減りますか。
+3. 画面全体を白っぽくせず、遠くまで広がる光を足したいとき、最初にどの設定を一つ変えて比べますか。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. `128 × 64` になり、元の `256 × 128` の四分の一です。
+2. 境目が高くなり、弱い明るさが外れるので減ります。Knee の近くは滑らかに変わります。
+3. Max Iterations を増やして、小さい画像の段を足します。Intensity はにじみ全体の強さなので、広さを確かめてから調整します。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-custom-srp-11-quiz" questions={[
+  { q: '画像全体の加工は、どこへ足しますか？', choices: ['不透明な物を描く前', '空を描く前', '半透明まで描き終えた後'], answer: 2, explain: '元の一枚を完成させ、その画素を読み直します。光のにじみは、半透明まで含めた画像に加えます。' },
+  { q: '読む画像と書く画像を分ける理由は？', choices: ['加工前の色を確実に読めるようにするため', '光の数を増やすため', 'カメラの位置を変えるため'], answer: 0, explain: '同じ画像へ書きながら隣を読むと、加工前と加工後の色が混ざる可能性があります。別の出力画像へ結果を残します。' },
+  { q: '小さい画像の段を足すと、なぜ広いにじみになりますか？', choices: ['物の数が減るから', '一画素が元画像の広い場所を覆うから', '影の距離が伸びるから'], answer: 1, explain: '幅も高さも半分にすると、一画素に元の2×2画素ぶんが入ります。同じ数だけ周りを読む処理でも、広い範囲が混ざります。' },
+  { q: 'Threshold Knee は何を調整しますか？', choices: ['影の区画数', 'カメラの画角', 'にじみを取り出す明るさの境目の滑らかさ'], answer: 2, explain: '境目の近くで光を取り出す量をゆっくり変えます。少し明るくなっただけで急に光が現れるのを抑えます。' },
+  { q: 'Scene ViewのImage Effectsを切った場合は？', choices: ['そのScene Viewでは加工を省く', 'すべての光を消す', 'Game Viewでも材質を描かない'], answer: 0, explain: '画像の加工を使うかを、カメラの種類とScene Viewの状態で判断します。物の通常の描画は続けます。' },
+]} />
+
+## まとめ
+
+<Summary>
+- カメラの一枚を完成させ、別の画像へ加工する手順を足しました。
+- 明るさの境目を丸め、にじませる光の色を取り出しました。
+- 半分ずつの画像を横と縦にぼかし、小さい方から足して戻しました。
+- カメラの用途と設定を見て、加工する画像を選びました。
+</Summary>
+
+[Custom SRP の概要](/unity/custom-srp/)で、物と光を描いて一枚を仕上げるまでの流れを振り返れます。

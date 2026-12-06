@@ -110,6 +110,8 @@ import { Viz } from '../../../components';
 | `custom-srp-lod-reflections` | unity/custom-srp/概要・07 | 画面で小さく映る形から部品を外し、切り替え中の二つの形で四画素を分ける。面で折り返した向きが周囲の画像に当たる所も追う。`kind` は `lod`、`dither`、`reflection` |
 | `custom-srp-complex-maps` | unity/custom-srp/概要・08 | 一つの板で二枚の画像の繰り返しを比べ、板を回したとき基準と法線の向きがどう変わるかを追う。`kind` は `uv`、`normal` |
 | `custom-srp-local-lights` | unity/custom-srp/概要・09 | Range 4の点光源から距離1・2・4の減衰と、スポットの中心から同じ距離の三点に届く光を追う。`kind` は `point`、`spot` |
+| `custom-srp-local-shadows` | unity/custom-srp/概要・10 | 点光源が使う六方向、16区画の予約、90度の投影で同じ光の筋が同じ横位置へ写る透視除算を追う。`kind` は `atlas`、`faces`、`perspective` |
+| `custom-srp-post-processing` | unity/custom-srp/概要・11 | 半透明まで描いた後の加工、256から128へ明るい所を取り出して64・32でぼかす段、32から64を経て元画像へ足す順、横9回・縦5回の読み取りを追う。`kind` は `frame`、`pyramid`、`blur` |
 
 ## 品質
 - 内容が正確であること(例: スタックとヒープの説明は「概念モデル」であることを図のキャプションか説明文で断る)。
