@@ -139,6 +139,7 @@ import { Viz } from '../../../components';
 | `hex-travel-and-fog` | unity/hex-map/19〜20 | 外径10のセルの中点と二次ベジェ曲線、接線、区間を越えた時間、視界人数2→1→0、半径3の37セル、番号13の画素中心UV、霧の配分を追う。`kind` は `reservation`、`midpoint`、`curve`、`tangent`、`clock`、`overlap`、`radius`、`pixel`、`blend`、`visionTravel` |
 
 | `hex-exploration-vision` | unity/hex-map/概要・21〜22 | 一度見たセルのR・G、セル13の画素中心、未探索を避ける道、形式3の12バイト、0.25秒ごとのRの変化、見渡す高さと最短距離、20×15の盤の外周66セルを追う。`kind` は `memory`、`channels`、`route`、`save`、`transition`、`elevation`、`shortest`、`border` |
+| `hex-land-generation` | unity/hex-map/概要・23〜24 | 陸を持ち上げる順、水面をまたぐ高さと残り枠、同じシードでの再生成、中心を選ぶ範囲、領域の間隔、土を移す前後の高さを追う。`kind` は `chunk`、`budget`、`seed`、`border`、`regions`、`erosion` |
 
 ## 品質
 - 内容が正確であること(例: スタックとヒープの説明は「概念モデル」であることを図のキャプションか説明文で断る)。
