@@ -249,6 +249,8 @@ export const knowledgeMap = [
       { id: 'hex-terrain-textures', label: '地形の模様を辺と角で混ぜる', term: 'テクスチャ配列、三枚の画像番号、頂点の三つの重み', pages: ['unity/hex-map/14-terrain-textures'] },
       { id: 'hex-distances', label: '地形を通る費用をセルごとに調べる', term: '座標の距離、探索の前線、移動コスト、ダイクストラ法', pages: ['unity/hex-map/15-distances'] },
       { id: 'hex-pathfinding', label: '出発地から目的地への道筋を探す', term: '来たセルの記録、A*、残りの見積もり、優先度付きキュー', pages: ['unity/hex-map/16-pathfinding'] },
+      { id: 'hex-limited-movement', label: '1ターンで進める距離を決める', term: 'ターンごとの移動枠、余った費用、探索の世代番号', pages: ['unity/hex-map/17-limited-movement'] },
+      { id: 'hex-units', label: 'ユニットを置いて動かす', term: 'セルの占有、位置と向きの保存、駒の片付け', pages: ['unity/hex-map/18-units'] },
     ],
   },
   {

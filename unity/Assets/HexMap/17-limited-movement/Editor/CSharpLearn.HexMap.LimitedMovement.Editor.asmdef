@@ -1,0 +1,9 @@
+{
+  "name": "CSharpLearn.HexMap.LimitedMovement.Editor",
+  "references": [
+    "CSharpLearn.HexMap.LimitedMovement"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}
