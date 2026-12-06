@@ -1,0 +1,9 @@
+{
+  "name": "CSharpLearn.HexMap.AnimatingMovement.Editor",
+  "references": [
+    "CSharpLearn.HexMap.AnimatingMovement"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}

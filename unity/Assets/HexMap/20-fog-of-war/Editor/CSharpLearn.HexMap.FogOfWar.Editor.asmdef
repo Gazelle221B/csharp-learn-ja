@@ -1,0 +1,9 @@
+{
+  "name": "CSharpLearn.HexMap.FogOfWar.Editor",
+  "references": [
+    "CSharpLearn.HexMap.FogOfWar"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}

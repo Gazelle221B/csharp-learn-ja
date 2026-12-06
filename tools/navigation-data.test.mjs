@@ -148,13 +148,13 @@ test('source generation reviews reflection and links to the course reading on re
 });
 
 
-test('Unity includes 105 lessons and the seven noise lessons follow the mesh series', () => {
+test('Unity includes 107 lessons and the seven noise lessons follow the mesh series', () => {
   const noise = [
     '01-hashing', '02-hashing-space', '03-value-noise', '04-perlin-noise',
     '05-noise-variants', '06-voronoi-noise', '07-simplex-noise',
   ]
     .map((slug) => `unity/pseudorandom-noise/${slug}`);
-  assert.equal(lessons.unity.filter(({ overview }) => !overview).length, 105);
+  assert.equal(lessons.unity.filter(({ overview }) => !overview).length, 107);
   const start = lessons.unity.findIndex(({ slug }) => slug === 'unity/pseudorandom-noise');
   assert.deepEqual(lessons.unity.slice(start, start + noise.length + 1).map(({ slug }) => slug), ['unity/pseudorandom-noise', ...noise]);
   assert.equal(lessons.unity[start - 1].slug, 'unity/procedural-meshes/10-icosphere');
@@ -245,7 +245,7 @@ test('the seventeen Custom SRP lessons follow Flow and supply map, checkpoints a
 });
 
 
-test('the eighteen Hex Map lessons follow Custom SRP and supply map, checkpoints and glossary entries', () => {
+test('the twenty Hex Map lessons follow Custom SRP and supply map, checkpoints and glossary entries', () => {
   const hexMap = [
     '01-creating-a-hexagonal-grid', '02-blending-cell-colors', '03-elevation-and-terraces',
     '04-irregularity', '05-larger-maps', '06-rivers',
@@ -254,6 +254,7 @@ test('the eighteen Hex Map lessons follow Custom SRP and supply map, checkpoints
     '13-managing-maps', '14-terrain-textures',
     '15-distances', '16-pathfinding',
     '17-limited-movement', '18-units',
+    '19-animating-movement', '20-fog-of-war',
   ]
     .map((slug) => `unity/hex-map/${slug}`);
   const start = lessons.unity.findIndex(({ slug }) => slug === 'unity/hex-map');

@@ -25,6 +25,7 @@
     "CSharpLearn.HexMap.SavingAndLoading", "CSharpLearn.HexMap.ManagingMaps", "CSharpLearn.HexMap.TerrainTextures",
     "CSharpLearn.HexMap.Distances", "CSharpLearn.HexMap.Pathfinding",
     "CSharpLearn.HexMap.LimitedMovement", "CSharpLearn.HexMap.Units",
+    "CSharpLearn.HexMap.AnimatingMovement", "CSharpLearn.HexMap.FogOfWar",
     "CSharpLearn.CustomSRP", "CSharpLearn.CustomSRP.BakedLight",
     "CSharpLearn.CustomSRP.ShadowMasks", "CSharpLearn.CustomSRP.LodAndReflections",
     "CSharpLearn.CustomSRP.ComplexMaps", "CSharpLearn.CustomSRP.PointAndSpotLights",

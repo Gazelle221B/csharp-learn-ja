@@ -1,0 +1,293 @@
+---
+title: 道筋に沿ってユニットを動かす
+description: 道筋を写してユニットへ渡し、セルの辺の中点を曲線でつなぎます。進む割合と向きも時間に合わせます。
+tldr:
+  - '🎯 駒が曲がりながら道筋を進むようにできる!'
+  - '💡 セルの辺の中点を曲線でつなぐ'
+  - '⚠️ 行き先の予約と見た目の位置を分ける'
+sidebar:
+  order: 29
+module:
+  minutes: 150
+  level: 中級
+  objectives:
+    - 探索した道筋を写し、移動が終わるまで保持できる
+    - セルの中心と辺の中点から二次ベジェ曲線を作れる
+    - 画面更新にかかった時間から曲線上の位置を求められる
+    - 曲線の進む向きへユニットを回せる
+  prerequisites:
+    - ユニットを置いて動かす
+references:
+  - title: 'Catlike Coding（原文） Animating Movement'
+    url: https://catlikecoding.com/unity/tutorials/hex-map/part-19/
+  - title: Catlike Coding Hex Map 2.0 URP
+    url: https://catlikecoding.com/unity/hex-map/2-0-0/
+  - title: Catlike Coding Hex Map 5.0 New Input System
+    url: https://catlikecoding.com/unity/hex-map/5-0-0/
+  - title: Catlike Coding Hex Map 5.3 Storing the Found Path
+    url: https://catlikecoding.com/unity/hex-map/5-3-0/
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import completedSource0 from '../../../../../unity/Assets/HexMap/19-animating-movement/Scripts/HexUnit.cs?raw';
+import completedSource1 from '../../../../../unity/Assets/HexMap/19-animating-movement/Scripts/HexGameUI.cs?raw';
+import completedSource2 from '../../../../../unity/Assets/HexMap/19-animating-movement/Scripts/HexGrid.cs?raw';
+import completedSource3 from '../../../../../unity/Assets/HexMap/19-animating-movement/Scripts/HexCell.cs?raw';
+import completedSource4 from '../../../../../unity/Assets/HexMap/19-animating-movement/Scripts/HexMapFile.cs?raw';
+import completedSource5 from '../../../../../unity/Assets/HexMap/19-animating-movement/Scripts/HexMapSearch.cs?raw';
+import completedSource6 from '../../../../../unity/Assets/HexMap/19-animating-movement/Resources/HexMapAnimatingMovement/Unit.prefab?raw';
+import completedSource7 from '../../../../../unity/Assets/HexMap/19-animating-movement/Resources/HexMapAnimatingMovement/Materials/UnitBody.mat?raw';
+import completedSource8 from '../../../../../unity/Assets/HexMap/19-animating-movement/Resources/HexMapAnimatingMovement/Materials/UnitFoot.mat?raw';
+import completedSource9 from '../../../../../unity/Assets/HexMap/19-animating-movement/Editor/HexCoordinatesDrawer.cs?raw';
+import completedSource10 from '../../../../../unity/Assets/HexMap/19-animating-movement/Editor/TerrainTextureAssets.cs?raw';
+import completedSource11 from '../../../../../unity/Assets/HexMap/19-animating-movement/Editor/TextureArrayWizard.cs?raw';
+import completedSource12 from '../../../../../unity/Assets/HexMap/19-animating-movement/Estuary.mat?raw';
+import completedSource13 from '../../../../../unity/Assets/HexMap/19-animating-movement/HexCells.mat?raw';
+import completedSource14 from '../../../../../unity/Assets/HexMap/19-animating-movement/HexMap.prefab?raw';
+import completedSource15 from '../../../../../unity/Assets/HexMap/19-animating-movement/River.mat?raw';
+import completedSource16 from '../../../../../unity/Assets/HexMap/19-animating-movement/Road.mat?raw';
+import completedSource17 from '../../../../../unity/Assets/HexMap/19-animating-movement/Scripts/EdgeVertices.cs?raw';
+import completedSource18 from '../../../../../unity/Assets/HexMap/19-animating-movement/Scripts/HexCellPriorityQueue.cs?raw';
+import completedSource19 from '../../../../../unity/Assets/HexMap/19-animating-movement/Scripts/HexCellSaveData.cs?raw';
+import completedSource20 from '../../../../../unity/Assets/HexMap/19-animating-movement/Scripts/HexCoordinates.cs?raw';
+import completedSource21 from '../../../../../unity/Assets/HexMap/19-animating-movement/Scripts/HexDirection.cs?raw';
+import completedSource22 from '../../../../../unity/Assets/HexMap/19-animating-movement/Scripts/HexEdgeType.cs?raw';
+import completedSource23 from '../../../../../unity/Assets/HexMap/19-animating-movement/Scripts/HexFeatureCatalog.cs?raw';
+import completedSource24 from '../../../../../unity/Assets/HexMap/19-animating-movement/Scripts/HexFeatureManager.cs?raw';
+import completedSource25 from '../../../../../unity/Assets/HexMap/19-animating-movement/Scripts/HexGridChunk.cs?raw';
+import completedSource26 from '../../../../../unity/Assets/HexMap/19-animating-movement/Scripts/HexHash.cs?raw';
+import completedSource27 from '../../../../../unity/Assets/HexMap/19-animating-movement/Scripts/HexMapCamera.cs?raw';
+import completedSource28 from '../../../../../unity/Assets/HexMap/19-animating-movement/Scripts/HexMapEditor.cs?raw';
+import completedSource29 from '../../../../../unity/Assets/HexMap/19-animating-movement/Scripts/HexMapMenu.cs?raw';
+import completedSource30 from '../../../../../unity/Assets/HexMap/19-animating-movement/Scripts/HexMapScene.cs?raw';
+import completedSource31 from '../../../../../unity/Assets/HexMap/19-animating-movement/Scripts/HexMesh.cs?raw';
+import completedSource32 from '../../../../../unity/Assets/HexMap/19-animating-movement/Scripts/HexMetrics.cs?raw';
+import completedSource33 from '../../../../../unity/Assets/HexMap/19-animating-movement/Scripts/HexSearchHighlight.cs?raw';
+import completedSource34 from '../../../../../unity/Assets/HexMap/19-animating-movement/Scripts/HexSearchOverlay.cs?raw';
+import completedSource35 from '../../../../../unity/Assets/HexMap/19-animating-movement/Scripts/ListPool.cs?raw';
+import completedSource36 from '../../../../../unity/Assets/HexMap/19-animating-movement/Shaders/Estuary.shader?raw';
+import completedSource37 from '../../../../../unity/Assets/HexMap/19-animating-movement/Shaders/River.shader?raw';
+import completedSource38 from '../../../../../unity/Assets/HexMap/19-animating-movement/Shaders/Road.shader?raw';
+import completedSource39 from '../../../../../unity/Assets/HexMap/19-animating-movement/Shaders/VertexColors.shader?raw';
+import completedSource40 from '../../../../../unity/Assets/HexMap/19-animating-movement/Shaders/Water.hlsl?raw';
+import completedSource41 from '../../../../../unity/Assets/HexMap/19-animating-movement/Shaders/Water.shader?raw';
+import completedSource42 from '../../../../../unity/Assets/HexMap/19-animating-movement/Shaders/WaterShore.shader?raw';
+import completedSource43 from '../../../../../unity/Assets/HexMap/19-animating-movement/Water.mat?raw';
+import completedSource44 from '../../../../../unity/Assets/HexMap/19-animating-movement/WaterShore.mat?raw';
+import completedSource45 from '../../../../../unity/Assets/HexMap/19-animating-movement/Scripts/Bezier.cs?raw';
+
+[前回](/unity/hex-map/18-units/)は、選んだユニットを行き先へ置き直しました。今回は見つけた道筋を実際にたどらせます。曲がり角で向きが急に変わらないよう、辺と辺の間を丸くつなぎます。
+
+![曲がる道筋を移動する前のユニット。出発位置と行き先を盤の上で確認できます。](../../../../assets/unity/hex-map/19-animating-movement/overview.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Animating Movement」（公式一覧の第19回）をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。地形の模様と駒の見た目はこの教材用に作成しました。頂点をずらすノイズ画像は第4回の原文に由来します。[原文](https://catlikecoding.com/unity/tutorials/hex-map/part-19/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 道筋をユニットへ渡す
+
+第16回の探索は、目的地から「来たセル」をたどり、出発地から順に並べ直しました。今回も同じ並びを使います。出発セルを含むリストをユニットへ渡し、移動が終わるまで持たせます。画面の道筋を消したり、別のユニットの道筋を探したりしても、移動中の並びは保ちます。
+
+リストは第6回の `ListPool` から借ります。`Travel` の中で道筋を写し、終わったら返します。例えば元の探索結果が `A, B, C` なら、ユニットもその順を覚えます。探索用のリストを後から空にしても、移動用の三つは残ります。同じリストを二度返すと二つの利用者が同じ入れ物を使うので、返した後は持っている記録も空にします。
+
+移動の命令が決まった時点で、出発地の占有を外し、目的地をそのユニットの場所にします。これで別のユニットが同じ目的地を選ぶのを防げます。見た目はまだ出発地です。この二つを分けると、見た目が途中にいてもゲームの次の命令を受けられます。
+
+<Viz id="hex-travel-and-fog" props={{ kind: 'reservation' }} caption="A・B・Cの道筋を写して保持します。Cの予約は、見た目が到着するより先です。" />
+
+途中で別の行き先を指示するときも、出発するセルは予約済みの目的地です。まず前の動きを終わらせてそこへ合わせ、新しい道筋を始めます。編集中に駒を取り除く場合や地図を作り直す場合も、借りたリストを片付けます。到着しなかった動きが、次の地図へ残らないようにします。
+
+<ConceptDiagram diagram={flow('探索結果を消しても、ユニットが持つ道筋は残ります。', [
+  [['探索結果を確定する', '出発地から目的地の順に並べる']],
+  [['移動用のリストへ写す', 'ユニットが終わりまで持つ']],
+  [['行き先のセルを予約する', '表示中の道筋は消してよい']],
+  [['曲線を最後まで進む', 'リストを返して記録を空にする']],
+])} />
+
+:::tip[ターンの境目は修正済みです]
+原文の第19回は、移動枠をちょうど使い切った一歩の修正（Turn Bug）から始まります。この教材は[第17回](/unity/hex-map/17-limited-movement/)で、到着ターンを `(distance - 1) / speed` に直してあります。費用1、移動枠3なら三歩目もターン0です。今回、同じ修正を重ねて入れる必要はありません。
+:::
+
+## 辺の中点を曲線でつなぐ
+
+まず、中心から隣の中心へ真っすぐ進む形を考えます。曲がるセルの中心で方向が折れ、車が直角の角を回るように見えます。そこで隣り合う中心の平均を入口と出口にします。中央のセルでは中心を通る代わりに、入口から出口へ曲がります。最初だけは出発地の中心、最後だけは目的地の中心を端にします。
+
+数字を追うため、図では位置のゆらぎを切り、高さを0にします。セルの中心から角までの距離が10の盤を使います。列0・行0は `(0, 0)`、列1・行0は `(17.3205, 0)`、列1・行1は `(25.9808, 15)` です。この二つの値はXとZです。中央セルの入口は `(8.6603, 0)`、出口は `(21.6506, 7.5)` になります。
+
+<Viz id="hex-travel-and-fog" props={{ kind: 'midpoint' }} caption="辺の中点は二つの中心を足して半分にします。完成コードの外半径10、内半径10×0.866025404から計算した値です。" />
+
+入口Aと出口Cに、曲がり方を決める目印Bを加えます。Bは中央セルの中心です。この三点で作る丸い道筋を **二次ベジェ曲線** と呼びます。AからBへ取った途中の点と、BからCへ取った途中の点を、もう一度同じ割合で混ぜる形です。Bは曲がる方向を引っ張るので、曲線がBを通る必要はありません。
+
+進む割合を `t` とすると、0でA、1でCです。`r = 1 - t` と置けば、曲線上の位置は次の式になります。`Vector3` の掛け算は三つの成分をそれぞれ掛け、足し算はそれぞれ足します。
+
+```csharp
+float r = 1f - t;
+return r * r * a + 2f * r * t * b + t * t * c;
+```
+
+例えば `t = 0.5` では、Aが4分の1、Bが2分の1、Cが4分の1です。Xは `8.6603×0.25 + 17.3205×0.5 + 21.6506×0.25` で約16.2380、Zは `7.5×0.25` で1.875です。二回の「中間を取る」を図で確かめます。
+
+<Viz id="hex-travel-and-fog" props={{ kind: 'curve' }} caption="二組の中間をさらに混ぜると、式と同じ曲線上の点が得られます。" />
+
+![回転後0.375秒で止めた、曲がる区間の途中のユニット。中心を結ぶ折れ線の内側を進みます。](../../../../assets/unity/hex-map/19-animating-movement/detail.png)
+
+実際の地図ではゆらぎを含む `Position` を使います。高さも同じ式で混ざるので、標高が違っても動きはつながります。ただし地表の三角形の形を一つずつなぞる方式ではありません。段々の途中で足元が少し浮いたり沈んだりする原文の性質も引き継ぎます。段差を越える一瞬だけを拡大したときは、この違いも確かめられます。
+
+## 経過時間から進む割合を決める
+
+一枚の画面を描くたびに、前の画面から何秒経ったかを `Time.deltaTime` で受け取ります。ユニットごとに順番を覚え、次の画面まで待ちながら続ける処理には **コルーチン** を使います。`IEnumerator` を返すメソッドの `yield return null` が「続きは次の画面で」という区切りです。`StartCoroutine` で始め、移動を終えるときはその処理も止めます。
+
+今回の速さは一秒に曲線の区間四つです。一区間の `t` は、一秒で4増えるので0.25秒で端に着きます。中央セルの曲線に加えて、出発セルの中心から最初の辺まで、最後の辺から目的セルの中心までも、それぞれ一区間として数えます。三セルを含む道筋なら、最初の回転を除き `3 / 4 = 0.75` 秒です。
+
+<Viz id="hex-travel-and-fog" props={{ kind: 'clock' }} caption="区間を越えた余りを持ち越します。完成版は合計時間から区間番号と余りを同時に計算します。" />
+
+完成版では経過した秒数に4を掛け、小数点の左を区間番号、右をその区間の `t` にします。例えば全体の進みが1.2なら区間1の `t = 0.2` です。画面更新が遅れて一区間を越えても、越えた分の時間を捨てません。区間ごとに0へ戻すと、たびたび余りが消え、細かい区間の多い道ほど到着が遅れます。
+
+<ConceptDiagram diagram={flow('回転の待ち時間を引き、残りの時間を位置へ変えます。', [
+  [['命令からの秒数をためる', '回転に使った秒数を引く']],
+  [['残った秒数に4を掛ける', '例えば0.3秒なら進みは1.2']],
+  [['整数部分と小数部分を分ける', '区間1、tは0.2']],
+  [['その区間の三点で位置を求める', 'Bezier.GetPointへ渡す']],
+])} />
+
+曲線の長さは曲がる角度で変わります。一区間にかける時間を同じにする原文の方式では、地面の距離で測った速さも場所ごとに変わります。ここでは進む道筋のつなぎ方と、画面更新から時間を受け取る仕組みを確かめます。
+
+Scene ビューで **Gizmos** をオンにすると、移動中の曲線を点の列で確認できます。駒の位置を求める式に `t = 0, 0.1, 0.2, ...` を入れ、通る場所を先に見えるようにしています。
+
+## 曲線の向きへユニットを回す
+
+動き始める前に、最初の隣セルへ向きをそろえます。現在の向きと目標の向きの間の角度を測り、一秒に180度として回転の秒数を求めます。90度なら0.5秒です。`Quaternion.Slerp` は二つの向きの間を、指定した割合まで回す命令です。回転の割合も0から1まで時間で増やします。
+
+進んでいる間は、曲線のその場所から少し先へ行く向きを使います。式は `2(1-t)(B-A) + 2t(C-B)` です。位置の式を、進む方向と速さを表す式へ変えたものです。この値を曲線の **接線** と呼びます。図ではAで右、Cで右上へ向きが変わります。
+
+<Viz id="hex-travel-and-fog" props={{ kind: 'tangent' }} caption="AではB−A、CではC−Bの方向を使います。隣の区間も同じセル中心から作るため、向きがつながります。" />
+
+駒は地面に立つので、求めた方向のYだけを0にして `Quaternion.LookRotation` へ渡します。坂を上がる位置には高さを使い、胴体の向きは横の回転にします。最初と最後の曲線では二点が重なり、接線が0になる端があります。その場合は入口から出口への向きを使い、長さ0の方向で回転を作ることを防ぎます。
+
+![目的地へ到着したユニット。道筋の端のセルに立ち、最後に進んだ方向を向いています。](../../../../assets/unity/hex-map/19-animating-movement/comparison.png)
+
+## 移動を止めたあとの記録をそろえる
+
+移動中に保存すると、地図には予約済みの目的地と、その時点の向きが入ります。読み戻した駒はそのセルの中心へ置きます。途中までの秒数や曲線は保存しません。保存に使う座標を見た目の途中の位置から求めると、セルと駒の予約が食い違うので、`Location` の座標を使います。
+
+コンポーネントを無効にしたときや、新しい命令を始めるときには、前の動きを片付けて目的地へそろえます。再び有効になったときもセルの位置を確かめます。Unityで実行中にスクリプトを編集すると、動きを続けていた処理が失われる場合があります。盤の記録から位置を戻せるようにしておくと、中途半端な見た目を残さずに済みます。
+
+<ConceptDiagram diagram={flow('動きが途中で終わっても、予約済みの目的地から再開できます。', [
+  [['前の動きを終える', '続いていた処理を止める']],
+  [['借りた道筋を返す', '同じリストを二度返さない']],
+  [['予約済みセルの中心へそろえる', '次の命令の出発点になる']],
+  [['必要なら新しい道筋を始める', '前の動きと重ねて更新しない']],
+])} />
+
+選択の水色の印は、動いている駒の下を追います。予約した目的地にも輪郭が付きます。今どこを進んでいるかと、最後にどこへ着くかを、盤の上で見分けられます。
+
+![湖の近くを回転後0.625秒で移動中のユニット。駒の下の水色の印と予約した目的地の輪郭、下端の操作パネルが見えます。](../../../../assets/unity/hex-map/19-animating-movement/gameplay.png)
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1の **Universal 3D** で新規プロジェクトを作ります。[第18回の準備](/unity/hex-map/18-units/#unity-で動かす)と同じURP 17.6、Input System 1.20、uGUI、TextMeshProを用意します。**Active Input Handling** は **Input System Package (New)** です。
+2. `unity/Assets/HexMap/19-animating-movement/` を `.meta`、`Resources`、材質、プレハブごと `Assets` へコピーします。この回の `HexMap.prefab` を空のシーンへ置き、Transformを初期値に戻します。**Hex Map Scene → Chunk Count X / Z** を両方2にします。
+3. 再生し、**Edit** をオンにして空いた陸地を指し、Uで駒を置きます。**Edit** をオフにし、その駒をクリックして、数セル先へマウスを動かします。道筋が出たら右クリックします。最初に回転し、曲がる区間も向きを変えながら進むか確認します。
+4. 別の駒にも命令し、それぞれが進む様子を見ます。同じ行き先を重ねて選べるか、途中で新しい命令を出したときに前の動きが止まるかも確かめます。選択中の駒は盤の輪郭と下端の文字で確認します。
+5. 動いている最中に地図を保存し、読み直します。目的地の中心へ駒が戻れば確認できています。保存先は `Application.persistentDataPath` の下です。確認用の地図は地図管理の一覧から削除します。
+
+キーボードは矢印でセルを選び、Spaceで駒を選択、Enterで移動します。ゲームパッドは方向パッドか左スティックでセルを選び、Aで駒を選択、Bで移動します。編集時はBで配置、左トリガー+Bで取り除きます。Tab、または右スティック押し込み+Xで編集とプレイを切り替えます。画面の下端へマウスを移す間は、盤の操作を止めてUIを操作できます。
+
+:::note[Unity 6 での変更]
+教える順番と、中点・二次ベジェ曲線・接線を使う動きは元の第19回を土台にします。描画は公式更新版2.0のURP移行、入力はUnity 6向けの5.0、探索結果の保持は5.3を参照します。第18回からのURP用HLSL、Input System 1.20、uGUIとTextMeshProを引き継ぎます。[2.0 URP](https://catlikecoding.com/unity/hex-map/2-0-0/)・[5.0 入力](https://catlikecoding.com/unity/hex-map/5-0-0/)・[5.3 道筋の保持](https://catlikecoding.com/unity/hex-map/5-3-0/)
+
+原文の区間ごとの `t` の余りの持ち越しは、合計時間から区間と余りを求める形にまとめました。同じ時計をコルーチンと固定時刻の撮影・テストで使い、位置の値を一致させます。移動の途中で無効化した場合は、リストを返して予約済みの目的地へ合わせます。ターンの境目の修正は第17回で適用済みです。名前空間は `CSharpLearn.HexMap.AnimatingMovement` です。
+:::
+
+## 完成版のファイル
+
+`HexUnit` が時間、曲線、向きと道筋の片付けを扱います。`Bezier` に三点から位置と接線を求める式をまとめます。以下はこの回の完成版ファイルそのものです。
+
+<details>
+<summary>完成版のソースを開く</summary>
+
+<details><summary>Scripts/HexUnit.cs</summary><Code code={completedSource0} lang="csharp" title="Scripts/HexUnit.cs" /></details>
+<details><summary>Scripts/HexGameUI.cs</summary><Code code={completedSource1} lang="csharp" title="Scripts/HexGameUI.cs" /></details>
+<details><summary>Scripts/HexGrid.cs</summary><Code code={completedSource2} lang="csharp" title="Scripts/HexGrid.cs" /></details>
+<details><summary>Scripts/HexCell.cs</summary><Code code={completedSource3} lang="csharp" title="Scripts/HexCell.cs" /></details>
+<details><summary>Scripts/HexMapFile.cs</summary><Code code={completedSource4} lang="csharp" title="Scripts/HexMapFile.cs" /></details>
+<details><summary>Scripts/HexMapSearch.cs</summary><Code code={completedSource5} lang="csharp" title="Scripts/HexMapSearch.cs" /></details>
+<details><summary>Resources/HexMapAnimatingMovement/Unit.prefab</summary><Code code={completedSource6} lang="yaml" title="Resources/HexMapAnimatingMovement/Unit.prefab" /></details>
+<details><summary>Resources/HexMapAnimatingMovement/Materials/UnitBody.mat</summary><Code code={completedSource7} lang="yaml" title="Resources/HexMapAnimatingMovement/Materials/UnitBody.mat" /></details>
+<details><summary>Resources/HexMapAnimatingMovement/Materials/UnitFoot.mat</summary><Code code={completedSource8} lang="yaml" title="Resources/HexMapAnimatingMovement/Materials/UnitFoot.mat" /></details>
+<details><summary>Editor/HexCoordinatesDrawer.cs</summary><Code code={completedSource9} lang="csharp" title="Editor/HexCoordinatesDrawer.cs" /></details>
+<details><summary>Editor/TerrainTextureAssets.cs</summary><Code code={completedSource10} lang="csharp" title="Editor/TerrainTextureAssets.cs" /></details>
+<details><summary>Editor/TextureArrayWizard.cs</summary><Code code={completedSource11} lang="csharp" title="Editor/TextureArrayWizard.cs" /></details>
+<details><summary>Estuary.mat</summary><Code code={completedSource12} lang="yaml" title="Estuary.mat" /></details>
+<details><summary>HexCells.mat</summary><Code code={completedSource13} lang="yaml" title="HexCells.mat" /></details>
+<details><summary>HexMap.prefab</summary><Code code={completedSource14} lang="yaml" title="HexMap.prefab" /></details>
+<details><summary>River.mat</summary><Code code={completedSource15} lang="yaml" title="River.mat" /></details>
+<details><summary>Road.mat</summary><Code code={completedSource16} lang="yaml" title="Road.mat" /></details>
+<details><summary>Scripts/EdgeVertices.cs</summary><Code code={completedSource17} lang="csharp" title="Scripts/EdgeVertices.cs" /></details>
+<details><summary>Scripts/HexCellPriorityQueue.cs</summary><Code code={completedSource18} lang="csharp" title="Scripts/HexCellPriorityQueue.cs" /></details>
+<details><summary>Scripts/HexCellSaveData.cs</summary><Code code={completedSource19} lang="csharp" title="Scripts/HexCellSaveData.cs" /></details>
+<details><summary>Scripts/HexCoordinates.cs</summary><Code code={completedSource20} lang="csharp" title="Scripts/HexCoordinates.cs" /></details>
+<details><summary>Scripts/HexDirection.cs</summary><Code code={completedSource21} lang="csharp" title="Scripts/HexDirection.cs" /></details>
+<details><summary>Scripts/HexEdgeType.cs</summary><Code code={completedSource22} lang="csharp" title="Scripts/HexEdgeType.cs" /></details>
+<details><summary>Scripts/HexFeatureCatalog.cs</summary><Code code={completedSource23} lang="csharp" title="Scripts/HexFeatureCatalog.cs" /></details>
+<details><summary>Scripts/HexFeatureManager.cs</summary><Code code={completedSource24} lang="csharp" title="Scripts/HexFeatureManager.cs" /></details>
+<details><summary>Scripts/HexGridChunk.cs</summary><Code code={completedSource25} lang="csharp" title="Scripts/HexGridChunk.cs" /></details>
+<details><summary>Scripts/HexHash.cs</summary><Code code={completedSource26} lang="csharp" title="Scripts/HexHash.cs" /></details>
+<details><summary>Scripts/HexMapCamera.cs</summary><Code code={completedSource27} lang="csharp" title="Scripts/HexMapCamera.cs" /></details>
+<details><summary>Scripts/HexMapEditor.cs</summary><Code code={completedSource28} lang="csharp" title="Scripts/HexMapEditor.cs" /></details>
+<details><summary>Scripts/HexMapMenu.cs</summary><Code code={completedSource29} lang="csharp" title="Scripts/HexMapMenu.cs" /></details>
+<details><summary>Scripts/HexMapScene.cs</summary><Code code={completedSource30} lang="csharp" title="Scripts/HexMapScene.cs" /></details>
+<details><summary>Scripts/HexMesh.cs</summary><Code code={completedSource31} lang="csharp" title="Scripts/HexMesh.cs" /></details>
+<details><summary>Scripts/HexMetrics.cs</summary><Code code={completedSource32} lang="csharp" title="Scripts/HexMetrics.cs" /></details>
+<details><summary>Scripts/HexSearchHighlight.cs</summary><Code code={completedSource33} lang="csharp" title="Scripts/HexSearchHighlight.cs" /></details>
+<details><summary>Scripts/HexSearchOverlay.cs</summary><Code code={completedSource34} lang="csharp" title="Scripts/HexSearchOverlay.cs" /></details>
+<details><summary>Scripts/ListPool.cs</summary><Code code={completedSource35} lang="csharp" title="Scripts/ListPool.cs" /></details>
+<details><summary>Shaders/Estuary.shader</summary><Code code={completedSource36} lang="hlsl" title="Shaders/Estuary.shader" /></details>
+<details><summary>Shaders/River.shader</summary><Code code={completedSource37} lang="hlsl" title="Shaders/River.shader" /></details>
+<details><summary>Shaders/Road.shader</summary><Code code={completedSource38} lang="hlsl" title="Shaders/Road.shader" /></details>
+<details><summary>Shaders/VertexColors.shader</summary><Code code={completedSource39} lang="hlsl" title="Shaders/VertexColors.shader" /></details>
+<details><summary>Shaders/Water.hlsl</summary><Code code={completedSource40} lang="hlsl" title="Shaders/Water.hlsl" /></details>
+<details><summary>Shaders/Water.shader</summary><Code code={completedSource41} lang="hlsl" title="Shaders/Water.shader" /></details>
+<details><summary>Shaders/WaterShore.shader</summary><Code code={completedSource42} lang="hlsl" title="Shaders/WaterShore.shader" /></details>
+<details><summary>Water.mat</summary><Code code={completedSource43} lang="yaml" title="Water.mat" /></details>
+<details><summary>WaterShore.mat</summary><Code code={completedSource44} lang="yaml" title="WaterShore.mat" /></details>
+<details><summary>Scripts/Bezier.cs</summary><Code code={completedSource45} lang="csharp" title="Scripts/Bezier.cs" /></details>
+
+</details>
+
+## 課題
+
+1. 上の三点A・B・Cで、`t = 0` と `t = 1` を式へ代入し、どの点になるか確かめます。`t = 0.5` の位置も図と比べます。
+2. 最初の回転が90度、道筋が出発地を含む五セルです。回転速度180度毎秒、移動速度4なら、到着まで何秒か求めます。
+3. 二体を別の場所へ動かし、片方にだけ新しい命令を出します。もう片方の道筋が変わらないか観察します。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. `t=0` はA、`t=1` はCです。半分ではAが0.25、Bが0.5、Cが0.25となり、`(16.2380, 0, 1.875)` です。
+2. 回転は `90/180=0.5` 秒、移動は `5/4=1.25` 秒、合計1.75秒です。画面に表示されるのは、その時刻を越えた最初の更新です。
+3. 各ユニットが自分のリストを持つので、別の探索や命令によって書き換わりません。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-hex-map-19-quiz" questions={[
+  { q: '移動の命令を受けた直後、目的地の占有はどうしますか？', choices: ['到着まで空ける', 'そのユニットで予約する', '隣のセルで予約する'], answer: 1, explain: '目的地を先に予約すると、別のユニットが同じ場所を選ぶのを防げます。途中の見た目の位置とは分けて覚えます。' },
+  { q: '曲がるセルの曲線の目印Bには何を使いますか？', choices: ['そのセルの中心', 'カメラの位置', '地図の原点'], answer: 0, explain: '入口と出口は辺の中点、曲がる目印はセルの中心です。カメラや地図の原点は道筋の曲がり方を決めません。' },
+  { q: '進む割合が1.2になったとき、次の区間へ渡す割合は？', choices: ['0', '1.2', '0.2'], answer: 2, explain: '一区間の1を引いて余り0.2を持ち越します。0へ戻すと経過した時間が消え、1.2のままでは次の区間も越えてしまいます。' },
+  { q: '坂を進む駒の向きを横の回転にするには？', choices: ['接線のYを0にする', '位置のYを0にする', '接線を全部0にする'], answer: 0, explain: '位置の高さは坂に合わせたまま、向きに使うYだけを0にします。方向を全部0にすると回転を求められません。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 道筋をユニットへ写し、目的地の予約と見た目の移動を分けます。
+- セルの中心を目印とし、辺の中点を二次ベジェ曲線でつなぎます。
+- 経過時間から区間と進む割合を求め、越えた時間も使います。
+- 曲線の接線へ向きを合わせ、終わった道筋のリストを返します。
+</Summary>
+
+[次回](/unity/hex-map/20-fog-of-war/)は、ユニットから見える範囲を明るくし、その外を霧で暗くします。

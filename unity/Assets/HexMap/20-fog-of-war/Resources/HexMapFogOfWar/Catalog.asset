@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: ff87a18b18fc4b1da8b249bc2419e1f3, type: 3}
+  m_Name: Catalog
+  m_EditorClassIdentifier:
+  urban:
+  - prefabs:
+    - {fileID: 100001, guid: ed9504d367974a1b9dba0bd26315f961, type: 3}
+    - {fileID: 100001, guid: 13f0255118d640dd94baf1f694adced4, type: 3}
+  - prefabs:
+    - {fileID: 100001, guid: c2209bc2849e4d74a046224670fffdea, type: 3}
+    - {fileID: 100001, guid: ee55b442f0224d5a87053d3e60de0bc3, type: 3}
+  - prefabs:
+    - {fileID: 100001, guid: 3218266324f64153888fcbd02fed6b4a, type: 3}
+    - {fileID: 100001, guid: 5e11039436a24fc092c7d0b65a6a5be3, type: 3}
+  farm:
+  - prefabs:
+    - {fileID: 100001, guid: 56e644914c804f0ea987ae06b86e0c19, type: 3}
+    - {fileID: 100001, guid: d42f7345555b4590bca26a37851ddf29, type: 3}
+  - prefabs:
+    - {fileID: 100001, guid: c30fb243025b437f86c2f51668371a36, type: 3}
+    - {fileID: 100001, guid: 7c18ea6cdf064988864577592bcb626f, type: 3}
+  - prefabs:
+    - {fileID: 100001, guid: a63608999eee4ed59856f4a2316ec0ca, type: 3}
+    - {fileID: 100001, guid: 238f8daacd944f2f81382f1cbcfcfaa9, type: 3}
+  plant:
+  - prefabs:
+    - {fileID: 100001, guid: 6dde154b603e4bf5a68c4b04bdb27c04, type: 3}
+    - {fileID: 100001, guid: 71c79887705040eea2b1e98a303a4813, type: 3}
+  - prefabs:
+    - {fileID: 100001, guid: 7a0f5f9bd643476ca87581985a6008d9, type: 3}
+    - {fileID: 100001, guid: f6b1ec4f97534444b05cde9a3cc4e3ac, type: 3}
+  - prefabs:
+    - {fileID: 100001, guid: 94890a0603574fe28fedc36d8ac1e566, type: 3}
+    - {fileID: 100001, guid: c28ce3d7dbd44426b15e90ded414589b, type: 3}
+  wallTower: {fileID: 100001, guid: 9589432bdbf545ad8062f5cdffccbb12, type: 3}
+  bridge: {fileID: 100001, guid: ed739ea805374f0aaae669aac5270408, type: 3}
+  special:
+  - {fileID: 100001, guid: c35e59bb1f3b4ec5bd51b7e498b9577b, type: 3}
+  - {fileID: 100001, guid: c581c538c6cf4ffa840eb331ab462042, type: 3}
+  - {fileID: 100001, guid: b950890372ab49eca1bcba31d1c99db5, type: 3}
