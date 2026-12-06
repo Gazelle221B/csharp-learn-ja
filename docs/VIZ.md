@@ -140,6 +140,7 @@ import { Viz } from '../../../components';
 
 | `hex-exploration-vision` | unity/hex-map/概要・21〜22 | 一度見たセルのR・G、セル13の画素中心、未探索を避ける道、形式3の12バイト、0.25秒ごとのRの変化、見渡す高さと最短距離、20×15の盤の外周66セルを追う。`kind` は `memory`、`channels`、`route`、`save`、`transition`、`elevation`、`shortest`、`border` |
 | `hex-land-generation` | unity/hex-map/概要・23〜24 | 陸を持ち上げる順、水面をまたぐ高さと残り枠、同じシードでの再生成、中心を選ぶ範囲、領域の間隔、土を移す前後の高さを追う。`kind` は `chunk`、`budget`、`seed`、`border`、`regions`、`erosion` |
+| `hex-climate-flow` | unity/hex-map/概要・25〜26 | 水面から六方向へ移る雲と水分、高さごとの雲の上限、河口と湖までのセル、行番号と高さによる温度を追う。`kind` は `water`、`shadow`、`river`、`basin`、`temperature` |
 
 ## 品質
 - 内容が正確であること(例: スタックとヒープの説明は「概念モデル」であることを図のキャプションか説明文で断る)。

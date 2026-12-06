@@ -160,6 +160,8 @@ const unity = {
   hexAdvancedVision: 'unity/hex-map/22-advanced-vision',
   hexGeneratingLand: 'unity/hex-map/23-generating-land',
   hexRegionsAndErosion: 'unity/hex-map/24-regions-and-erosion',
+  hexWaterCycle: 'unity/hex-map/25-water-cycle',
+  hexBiomesAndRivers: 'unity/hex-map/26-biomes-and-rivers',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -763,4 +765,13 @@ export const concepts = [
   concept('unity-hex-signed-elevation-save', '負の高さも一バイトで保存する', { unity: unity.hexGeneratingLand }, [], [], ['高さの保存と読み戻し']),
   concept('unity-hex-generation-region', '陸を作り始める範囲を分ける', { unity: unity.hexRegionsAndErosion }, [], [], ['生成領域']),
   concept('unity-hex-erosion', '土を低い隣へ移して崖をならす', { unity: unity.hexRegionsAndErosion }, [], [], ['侵食']),
+  concept('unity-hex-map-data', '見えない水分を明るさで見る', { unity: unity.hexWaterCycle }, [], [], ['気候の診断表示']),
+  concept('unity-hex-water-cycle', '地面の水分と雲の間で水を巡らせる', { unity: unity.hexWaterCycle }, ['ClimateData'], [], ['水の循環']),
+  concept('unity-hex-rain-shadow', '風と山の高さから雨陰を作る', { unity: unity.hexWaterCycle }, [], [], ['雨陰']),
+  concept('unity-hex-climate-buffers', '今と次の二組で気候を更新する', { unity: unity.hexWaterCycle }, [], [], ['気候の同時更新']),
+  concept('unity-hex-river-origins', '高く湿った場所から川を始める', { unity: unity.hexBiomesAndRivers }, [], [], ['始点の重み']),
+  concept('unity-hex-generated-rivers', '低い方向を選びやすくして川を延ばす', { unity: unity.hexBiomesAndRivers }, [], [], ['川の生成']),
+  concept('unity-hex-generated-lakes', '行き止まりに水をためて湖を作る', { unity: unity.hexBiomesAndRivers }, [], [], ['生成する湖']),
+  concept('unity-hex-temperature', '南北の位置と高さから気温を求める', { unity: unity.hexBiomesAndRivers }, ['DetermineTemperature'], [], ['気温の帯']),
+  concept('unity-hex-biomes', '気温と水分の表から地形と植物を選ぶ', { unity: unity.hexBiomesAndRivers }, ['Biome'], [], ['バイオーム']),
 ];

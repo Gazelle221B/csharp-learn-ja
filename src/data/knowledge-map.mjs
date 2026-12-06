@@ -257,6 +257,8 @@ export const knowledgeMap = [
       { id: 'hex-advanced-vision', label: '高さに合わせて視界を広げる', term: '視界に使う高さ、表示の切り替え、探索できない外周', pages: ['unity/hex-map/22-advanced-vision'] },
       { id: 'hex-generating-land', label: '陸を自動で作る', term: '地形のかたまり、陸の残り枠、シード', pages: ['unity/hex-map/23-generating-land'] },
       { id: 'hex-regions-and-erosion', label: '陸を分けて崖をならす', term: '生成領域、浸食、土の移し替え', pages: ['unity/hex-map/24-regions-and-erosion'] },
+      { id: 'hex-water-cycle', label: '雲と水分を隣へ運ぶ', term: '蒸発、降水、流出、しみ出し、風と雨陰', pages: ['unity/hex-map/25-water-cycle'] },
+      { id: 'hex-biomes-and-rivers', label: '気温と水分で地形と川を作る', term: '気温、バイオーム、川の源流、低い方への流れ', pages: ['unity/hex-map/26-biomes-and-rivers'] },
     ],
   },
   {

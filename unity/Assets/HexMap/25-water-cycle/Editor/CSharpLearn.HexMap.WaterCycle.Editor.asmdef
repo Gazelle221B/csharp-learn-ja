@@ -1,0 +1,9 @@
+{
+  "name": "CSharpLearn.HexMap.WaterCycle.Editor",
+  "references": [
+    "CSharpLearn.HexMap.WaterCycle"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}
