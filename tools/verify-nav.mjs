@@ -68,9 +68,10 @@ const hexMapSeries = {
     '04-irregularity', '05-larger-maps', '06-rivers',
     '07-roads', '08-water', '09-terrain-features', '10-walls',
     '11-more-features', '12-saving-and-loading',
+    '13-managing-maps', '14-terrain-textures',
   ],
   previous: 'custom-srp/17-fxaa/',
-  previewAlt: /保存した地形と川、道、建物を読み戻した盤/,
+  previewAlt: /草や土、岩の模様がセルの辺と角で混ざる盤/,
   checkSliders: true,
 };
 const finalMeshSlugs = proceduralMeshSlugs.slice(-2);

@@ -1,0 +1,243 @@
+---
+title: 地図の管理
+description: 大きさの違う六角形の盤を作り、地図に名前を付けて保存し、一覧から読み戻します。
+tldr:
+  - '🎯 大きさの違う地図を名前付きで残せる!'
+  - '💡 形式番号の後ろへ列数と行数を置く'
+  - '⚠️ 地図を開く前に全セルを確かめる'
+sidebar:
+  order: 23
+module:
+  minutes: 140
+  level: 中級
+  objectives:
+    - 再生中にセルの列数と行数を選んで地図を作れる
+    - 選択画面を開いている間は盤面の入力を止められる
+    - 形式番号を使って古い地図と新しい地図を読み分けられる
+    - 名前を付けて保存し一覧から対象を選べる
+  prerequisites:
+    - 地図の保存と読み込み
+references:
+  - title: 'Catlike Coding（原文） Managing Maps'
+    url: https://catlikecoding.com/unity/tutorials/hex-map/part-13/
+  - title: 'Catlike Coding Hex Map 2.0 URP'
+    url: https://catlikecoding.com/unity/hex-map/2-0-0/
+  - title: 'Catlike Coding Hex Map 5.0 New Input System'
+    url: https://catlikecoding.com/unity/hex-map/5-0-0/
+  - title: 'Catlike Coding Hex Map 5.1 New Map Menu'
+    url: https://catlikecoding.com/unity/hex-map/5-1-0/
+  - title: 'Catlike Coding Hex Map 5.2 Save and Load Menu'
+    url: https://catlikecoding.com/unity/hex-map/5-2-0/
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import completedSource0 from '../../../../../unity/Assets/HexMap/13-managing-maps/Editor/HexCoordinatesDrawer.cs?raw';
+import completedSource1 from '../../../../../unity/Assets/HexMap/13-managing-maps/Estuary.mat?raw';
+import completedSource2 from '../../../../../unity/Assets/HexMap/13-managing-maps/HexCells.mat?raw';
+import completedSource3 from '../../../../../unity/Assets/HexMap/13-managing-maps/HexMap.prefab?raw';
+import completedSource4 from '../../../../../unity/Assets/HexMap/13-managing-maps/River.mat?raw';
+import completedSource5 from '../../../../../unity/Assets/HexMap/13-managing-maps/Road.mat?raw';
+import completedSource6 from '../../../../../unity/Assets/HexMap/13-managing-maps/Scripts/EdgeVertices.cs?raw';
+import completedSource7 from '../../../../../unity/Assets/HexMap/13-managing-maps/Scripts/HexCell.cs?raw';
+import completedSource8 from '../../../../../unity/Assets/HexMap/13-managing-maps/Scripts/HexCellSaveData.cs?raw';
+import completedSource9 from '../../../../../unity/Assets/HexMap/13-managing-maps/Scripts/HexCoordinates.cs?raw';
+import completedSource10 from '../../../../../unity/Assets/HexMap/13-managing-maps/Scripts/HexDirection.cs?raw';
+import completedSource11 from '../../../../../unity/Assets/HexMap/13-managing-maps/Scripts/HexEdgeType.cs?raw';
+import completedSource12 from '../../../../../unity/Assets/HexMap/13-managing-maps/Scripts/HexFeatureCatalog.cs?raw';
+import completedSource13 from '../../../../../unity/Assets/HexMap/13-managing-maps/Scripts/HexFeatureManager.cs?raw';
+import completedSource14 from '../../../../../unity/Assets/HexMap/13-managing-maps/Scripts/HexGrid.cs?raw';
+import completedSource15 from '../../../../../unity/Assets/HexMap/13-managing-maps/Scripts/HexGridChunk.cs?raw';
+import completedSource16 from '../../../../../unity/Assets/HexMap/13-managing-maps/Scripts/HexHash.cs?raw';
+import completedSource17 from '../../../../../unity/Assets/HexMap/13-managing-maps/Scripts/HexMapCamera.cs?raw';
+import completedSource18 from '../../../../../unity/Assets/HexMap/13-managing-maps/Scripts/HexMapEditor.cs?raw';
+import completedSource19 from '../../../../../unity/Assets/HexMap/13-managing-maps/Scripts/HexMapFile.cs?raw';
+import completedSource20 from '../../../../../unity/Assets/HexMap/13-managing-maps/Scripts/HexMapMenu.cs?raw';
+import completedSource21 from '../../../../../unity/Assets/HexMap/13-managing-maps/Scripts/HexMapScene.cs?raw';
+import completedSource22 from '../../../../../unity/Assets/HexMap/13-managing-maps/Scripts/HexMesh.cs?raw';
+import completedSource23 from '../../../../../unity/Assets/HexMap/13-managing-maps/Scripts/HexMetrics.cs?raw';
+import completedSource24 from '../../../../../unity/Assets/HexMap/13-managing-maps/Scripts/ListPool.cs?raw';
+import completedSource25 from '../../../../../unity/Assets/HexMap/13-managing-maps/Shaders/Estuary.shader?raw';
+import completedSource26 from '../../../../../unity/Assets/HexMap/13-managing-maps/Shaders/River.shader?raw';
+import completedSource27 from '../../../../../unity/Assets/HexMap/13-managing-maps/Shaders/Road.shader?raw';
+import completedSource28 from '../../../../../unity/Assets/HexMap/13-managing-maps/Shaders/VertexColors.shader?raw';
+import completedSource29 from '../../../../../unity/Assets/HexMap/13-managing-maps/Shaders/Water.hlsl?raw';
+import completedSource30 from '../../../../../unity/Assets/HexMap/13-managing-maps/Shaders/Water.shader?raw';
+import completedSource31 from '../../../../../unity/Assets/HexMap/13-managing-maps/Shaders/WaterShore.shader?raw';
+import completedSource32 from '../../../../../unity/Assets/HexMap/13-managing-maps/Water.mat?raw';
+import completedSource33 from '../../../../../unity/Assets/HexMap/13-managing-maps/WaterShore.mat?raw';
+
+[前回](/unity/hex-map/12-saving-and-loading/)は、20列×15行の地図を一つのファイルに保存しました。今回は小さな集落と広い川の流域を別々に残します。再生中に地図の大きさを選び、名前を付けて保存し、一覧から読み戻せるようにします。
+
+![第13回の操作画面。六角形の地図の下に Save、Load、New があり、保存結果に「Saved map (3312 bytes)」が表示されています。](../../../../assets/unity/hex-map/13-managing-maps/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Managing Maps」（公式一覧の第13回）をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。ノイズ画像は第4回の原文に由来します。[原文](https://catlikecoding.com/unity/tutorials/hex-map/part-13/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## セルの列と行から区画を作る
+
+[第5回](/unity/hex-map/05-larger-maps/)では、5列×5行を一組にして、変わった場所だけを描き直しました。地図の注文を「横に4組、奥に3組」と書くと、区画の大きさを変えたときに、同じ注文でも別の広さになります。そこで入り口の `CreateMap` には、セルの列数と行数を渡します。
+
+小は20×15、中は40×30、大は80×60です。中を選ぶと、40÷5で横8区画、30÷5で奥6区画です。区画は48個、セルは1200個になります。大の地図は小に対して縦横が4倍ずつなので、セル数は16倍の4800個です。
+
+<Viz id="hex-manage-space" props={{ kind: 'sizes' }} caption="小・中・大で縦横が2倍ずつになり、セル数は4倍ずつ増えることを、同じ縮尺の盤で追います。" />
+
+列41を許すと、5で割った余りの1列に入る場所がありません。列と行が正で、どちらも5で割り切れるかを、今の盤を片付ける前に確かめます。確認が通ったら、古い区画を画面と当たり判定から外し、新しい区画にセルを並べます。
+
+Unity の `Destroy` は、その場で物を消し終える命令ではありません。フレームの終わりに取り除かれます。完成版は先に古い区画を無効にするので、その間も新旧二つの盤に当たることを防げます。セルを並べてから、隣の辺と区画のつながりを使って面を作ります。
+
+<Viz id="hex-manage-space" props={{ kind: 'chunks' }} caption="22列を5列ずつに分けると、四つの区画の先に2列余ります。古い地図を片付ける前に、この余りを確かめます。" />
+
+## 地図の大きさを選ぶ間は盤を止める
+
+**New** を押すと、三つの大きさと取り消しのボタンが出ます。選ぶことが済むまで後ろの操作を待たせる画面を、**モーダル画面（modal）** と呼びます。たとえば大を選ぼうとしている間に、押した場所のセルまで塗れてしまうと困ります。
+
+New、Save、Load のどの画面を開いても、盤上の筆を止め、直前に塗ったセルの記録を消します。取り消すと選んでいたセルに戻り、次に塗るセルまで道や川が勝手につながることもありません。カメラの移動、回転、拡大も画面を閉じるまで待たせます。
+
+![新しい地図を作る画面。20×15、40×30、80×60の大きさと取り消しを選べます。](../../../../assets/unity/hex-map/13-managing-maps/detail.png)
+
+大の地図の端で小の地図を開くと、カメラの注目点が小の範囲から外れます。盤を作り直した後、新しい列数と行数から注目点の範囲を求め直します。列の上限は `(列数 − 0.5) × セルの横幅`、奥の上限は `(行数 − 1) × 行の間隔` です。外にあれば、近い側の端へ戻します。
+
+<Viz id="hex-manage-space" props={{ kind: 'camera' }} caption="広い地図の位置をそのまま小さい地図へ持ってきたとき、カメラの注目点が新しい範囲の端へ戻る様子を追います。" />
+
+## 形式番号で大きさを読み分ける
+
+セルの並びは列数で変わります。列6・行7は、20列なら `6 + 7 × 20 = 146` 番、40列なら286番です。40列の記録を20列の盤へ流し込むと、二行目以降の値が別の位置へ入ります。
+
+形式1では、最初の番号に続いて列数、行数を各4バイトで書きます。一セル11バイトの並びは前回と同じです。40×30セルなら、先頭12バイトの後へ1200個の記録が続き、全部で13,212バイトです。
+
+<Viz id="hex-manage-space" props={{ kind: 'header' }} caption="形式1の先頭は12バイトです。小の地図のセル146の記録をどこから読むか、実際の位置を追います。" />
+
+形式0には大きさの欄がありません。この回は前回の地図を読めるように、形式0を見たら20列×15行として読みます。形式1を見たら保存した列数と行数を使います。まだ扱っていない形式の番号なら、盤を書き換える前に止めます。
+
+<ConceptDiagram diagram={flow('先頭の形式番号によって、列数と行数の取り方が決まります。', [
+  [['先頭の4バイトを読む', '形式番号']],
+  [['形式0', '20列・15行を使う'], ['形式1', '続く4バイトずつを読む']],
+  [['セルを読み始める', '形式0は位置4、形式1は位置12']],
+  [['記録を確かめた後で適用', '列と行が違えば盤を作り直す']],
+])} />
+
+たとえば形式1の列が40、行が30でも、ファイルが最後の一バイトを欠いていれば、1200セルを戻せません。先に長さ、各セルの値、隣へ続く道と川を調べます。全部そろったときに盤を用意して、確認した記録を戻します。同じ大きさなら今の盤を使えます。
+
+![40列×30行の地図を保存してから読み戻した盤の全景。小の盤より奥行きと列数が広がっています。](../../../../assets/unity/hex-map/13-managing-maps/overview.png)
+
+## 名前を付けて地図を並べる
+
+ファイルの場所は地図の作り手が決め、遊ぶ人には名前だけを書いてもらいます。たとえば `harbor` と書けば、保存先の中の `harbor.map` を選びます。場所を表す区切りや空の名前は先に確かめ、別のフォルダーを指す入力を受け付けません。
+
+**Save** と **Load** は同じ画面を使います。開いた側に合わせて、見出しと実行ボタンを切り替えます。保存先の中にある `.map` ファイルから拡張子を外した名前を取り出し、並べて表示します。開くたびに作り直すと、追加した直後の地図も一覧に出ます。
+
+<ConceptDiagram diagram={flow('一覧で選ぶ操作と手で名前を入れる操作は、同じ入力欄へ合流します。', [
+  [['名前を入力する', 'harbor'], ['一覧の一行を押す', 'harbor']],
+  [['名前欄を読む', 'harbor']],
+  [['保存先の中に場所を決める', 'harbor.map']],
+  [['選んだ操作を行う', '書く・読む・消す']],
+])} />
+
+一覧の行は、押すだけで読み込むボタンではありません。行を押すと名前欄が埋まり、実行ボタンでその名前を使います。削除も名前を指定してから行います。削除後は一覧を作り直し、消した名前が残らないことを確かめます。
+
+![地図を読み込む画面。保存済みの地図を一覧から選び、名前欄と実行ボタンで読み込み先を確認できます。](../../../../assets/unity/hex-map/13-managing-maps/comparison.png)
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1の **Universal 3D** でプロジェクトを作ります。[第5回の準備](/unity/hex-map/05-larger-maps/#unity-で動かす)に沿って、URP 17.6、Input System 1.20、uGUI、TextMeshProを用意します。Active Input Handlingを **Input System Package (New)** にします。
+2. `unity/Assets/HexMap/13-managing-maps/` の中身を、各ファイルの `.meta`、`Resources`、材質とプレハブを含めて `Assets` 内の一つのフォルダーへコピーします。空のシーンへこの回の `HexMap.prefab` を置き、Transformを初期値へ戻して再生します。プレハブが光、カメラ、操作欄を用意します。
+3. **New** を開きます。開いたままカメラの移動とセルの編集を試し、地図が動かないことを確かめます。中を選ぶと40列×30行です。いくつか塗り、**Save** を開いて `harbor` と入力して保存します。
+4. 新しい小の盤を作って、別の名前でもう一枚保存します。**Load** を開いて一覧から `harbor` を選び、名前欄を確認してから読み込みます。広さと塗った場所が戻ることを確かめます。
+5. 今回の試し書きだけを消すには、一覧からその名前を選び **Delete** を使います。ファイルは `Application.persistentDataPath` の中の `HexMaps` フォルダーへ保存します。第12回の `hex-map.map` を読む場合は、そのファイルを `HexMaps` へコピーし、一覧から選びます。
+
+カメラはW・A・S・Dやゲームパッドの右スティックで移動します。新しい地図の画面はNキーでも開けます。ゲームパッドでは右スティックを押しながらメニューボタンを押します。選択画面はEscやゲームパッドのアクションボタンの右側（Bなど）で閉じられます。
+
+撮影と自動確認は専用の一時フォルダーへ書き、終了時にそこで作ったファイルを消します。
+
+:::note[Unity 6 での変更]
+教える順番は元の第13回です。地図の三つの大きさとメニューの動きは Unity 6000.3 向けの更新版5.1「New Map Menu」と5.2「Save and Load Menu」も土台にします。下端の操作欄と選択画面は、第12回を引き継いで uGUI と Input System 1.20 で組みます。描画は更新版2.0の方針に沿った前回のURP用HLSLを引き継ぎます。
+
+以前の保存形式0は20×15として読みます。形式1でも、読み切って値とつながりを調べた後に盤へ適用します。書き込みには前回と同じ一時ファイルを使います。名前には保存先の外を指す文字を許しません。
+
+カメラを止める印は、地図ごとに対応するカメラへ渡します。一区画の幅と奥行きで割り切れるかに加え、セルが1万個以下かを確かめます。ファイルの誤った大きさから、大量のセルを用意し始めるのを防げます。
+
+写真は暗い段の側面も見えるように、撮影用の材質で光の下限を調整します。名前空間は `CSharpLearn.HexMap.ManagingMaps` です。[2.0 URP](https://catlikecoding.com/unity/hex-map/2-0-0/)・[5.0の入力](https://catlikecoding.com/unity/hex-map/5-0-0/)・[5.1の新規作成画面](https://catlikecoding.com/unity/hex-map/5-1-0/)・[5.2の保存・読み込み画面](https://catlikecoding.com/unity/hex-map/5-2-0/)
+:::
+
+## 完成版のファイル
+
+`HexGrid` で盤を選び、`HexMapFile` で先頭と記録を読む順を追います。`HexMapEditor` では画面を開き、選択から同じ処理へ渡します。下に表示する内容は、この回の完成版ファイルです。
+
+<details>
+<summary>完成版のソースと材質を開く</summary>
+
+<details><summary>Editor/HexCoordinatesDrawer.cs</summary><Code code={completedSource0} lang="csharp" title="Editor/HexCoordinatesDrawer.cs" /></details>
+<details><summary>Estuary.mat</summary><Code code={completedSource1} lang="yaml" title="Estuary.mat" /></details>
+<details><summary>HexCells.mat</summary><Code code={completedSource2} lang="yaml" title="HexCells.mat" /></details>
+<details><summary>HexMap.prefab</summary><Code code={completedSource3} lang="yaml" title="HexMap.prefab" /></details>
+<details><summary>River.mat</summary><Code code={completedSource4} lang="yaml" title="River.mat" /></details>
+<details><summary>Road.mat</summary><Code code={completedSource5} lang="yaml" title="Road.mat" /></details>
+<details><summary>Scripts/EdgeVertices.cs</summary><Code code={completedSource6} lang="csharp" title="Scripts/EdgeVertices.cs" /></details>
+<details><summary>Scripts/HexCell.cs</summary><Code code={completedSource7} lang="csharp" title="Scripts/HexCell.cs" /></details>
+<details><summary>Scripts/HexCellSaveData.cs</summary><Code code={completedSource8} lang="csharp" title="Scripts/HexCellSaveData.cs" /></details>
+<details><summary>Scripts/HexCoordinates.cs</summary><Code code={completedSource9} lang="csharp" title="Scripts/HexCoordinates.cs" /></details>
+<details><summary>Scripts/HexDirection.cs</summary><Code code={completedSource10} lang="csharp" title="Scripts/HexDirection.cs" /></details>
+<details><summary>Scripts/HexEdgeType.cs</summary><Code code={completedSource11} lang="csharp" title="Scripts/HexEdgeType.cs" /></details>
+<details><summary>Scripts/HexFeatureCatalog.cs</summary><Code code={completedSource12} lang="csharp" title="Scripts/HexFeatureCatalog.cs" /></details>
+<details><summary>Scripts/HexFeatureManager.cs</summary><Code code={completedSource13} lang="csharp" title="Scripts/HexFeatureManager.cs" /></details>
+<details><summary>Scripts/HexGrid.cs</summary><Code code={completedSource14} lang="csharp" title="Scripts/HexGrid.cs" /></details>
+<details><summary>Scripts/HexGridChunk.cs</summary><Code code={completedSource15} lang="csharp" title="Scripts/HexGridChunk.cs" /></details>
+<details><summary>Scripts/HexHash.cs</summary><Code code={completedSource16} lang="csharp" title="Scripts/HexHash.cs" /></details>
+<details><summary>Scripts/HexMapCamera.cs</summary><Code code={completedSource17} lang="csharp" title="Scripts/HexMapCamera.cs" /></details>
+<details><summary>Scripts/HexMapEditor.cs</summary><Code code={completedSource18} lang="csharp" title="Scripts/HexMapEditor.cs" /></details>
+<details><summary>Scripts/HexMapFile.cs</summary><Code code={completedSource19} lang="csharp" title="Scripts/HexMapFile.cs" /></details>
+<details><summary>Scripts/HexMapMenu.cs</summary><Code code={completedSource20} lang="csharp" title="Scripts/HexMapMenu.cs" /></details>
+<details><summary>Scripts/HexMapScene.cs</summary><Code code={completedSource21} lang="csharp" title="Scripts/HexMapScene.cs" /></details>
+<details><summary>Scripts/HexMesh.cs</summary><Code code={completedSource22} lang="csharp" title="Scripts/HexMesh.cs" /></details>
+<details><summary>Scripts/HexMetrics.cs</summary><Code code={completedSource23} lang="csharp" title="Scripts/HexMetrics.cs" /></details>
+<details><summary>Scripts/ListPool.cs</summary><Code code={completedSource24} lang="csharp" title="Scripts/ListPool.cs" /></details>
+<details><summary>Shaders/Estuary.shader</summary><Code code={completedSource25} lang="hlsl" title="Shaders/Estuary.shader" /></details>
+<details><summary>Shaders/River.shader</summary><Code code={completedSource26} lang="hlsl" title="Shaders/River.shader" /></details>
+<details><summary>Shaders/Road.shader</summary><Code code={completedSource27} lang="hlsl" title="Shaders/Road.shader" /></details>
+<details><summary>Shaders/VertexColors.shader</summary><Code code={completedSource28} lang="hlsl" title="Shaders/VertexColors.shader" /></details>
+<details><summary>Shaders/Water.hlsl</summary><Code code={completedSource29} lang="hlsl" title="Shaders/Water.hlsl" /></details>
+<details><summary>Shaders/Water.shader</summary><Code code={completedSource30} lang="hlsl" title="Shaders/Water.shader" /></details>
+<details><summary>Shaders/WaterShore.shader</summary><Code code={completedSource31} lang="hlsl" title="Shaders/WaterShore.shader" /></details>
+<details><summary>Water.mat</summary><Code code={completedSource32} lang="yaml" title="Water.mat" /></details>
+<details><summary>WaterShore.mat</summary><Code code={completedSource33} lang="yaml" title="WaterShore.mat" /></details>
+
+</details>
+
+## 課題
+
+1. 50列×35行の地図を作るとき、横と奥の区画数、セル数を求めます。51列にした場合の余りも調べます。
+2. 40列×30行の地図を形式1で書くとき、列6・行7の記録が何バイト目から始まるか、先頭を0として求めます。
+3. 小の地図と中の地図を一枚ずつ保存します。大の地図の端を見ている状態から小を読み、画面に戻った注目点を確かめます。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 横10組・奥7組、セルは1750個です。51列を5で割ると1列余ります。
+2. セル番号は `6 + 7 × 40 = 286` です。先頭12バイトに `286 × 11` を足して3158バイト目になります。
+3. 復元後の注目点は小の盤に許される範囲へ戻ります。一度大の端まで動くと、戻る様子を見つけやすくなります。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-hex-map-13-quiz" questions={[
+  { q: '40列×30行を5×5の区画へ分けると、何区画になりますか？', choices: ['24区画', '48区画', '1200区画'], answer: 1, explain: '横8組×奥6組です。1200はセルの数で、24では半分しか入りません。' },
+  { q: '形式0の先頭を読んだ後、どこからセルの記録が始まりますか？', choices: ['4バイト目', '12バイト目', '最初の0バイト目'], answer: 0, explain: '先頭0〜3は形式番号です。位置12から始まるのは列数と行数を持つ形式1です。' },
+  { q: '大きさの選択画面を開いたときに、カメラも止めるのはなぜですか？', choices: ['盤の幅を保存するため', '一セルを短く保存するため', '地図の大きさを選ぶ間に視点を動かさないため'], answer: 2, explain: '今する操作を大きさの選択に絞ります。保存する数や順番は、カメラの入力を止めても変わりません。' },
+  { q: '名前の一覧から harbor を押すと、まず何が変わりますか？', choices: ['地図の列数', '入力欄に出る名前', '保存ファイルの長さ'], answer: 1, explain: '入力欄に選んだ名前を入れます。地図やファイルが変わるのは、その後で対象に操作を行うときです。' },
+]} />
+
+## まとめ
+
+<Summary>
+- セルの列数と行数を選び、5×5の区画へ分けて盤を作り直しました。
+- 選択画面を開く間は、カメラと筆を止めました。
+- 形式番号で大きさの取り方を選び、全セルを確かめてから戻しました。
+- 保存した地図を名前で並べ、同じ欄から対象を選べるようにしました。
+</Summary>
+
+[第14回](/unity/hex-map/14-terrain-textures/)では、保存してきた地形番号に草地や岩の模様を割り当てます。

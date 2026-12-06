@@ -245,6 +245,8 @@ export const knowledgeMap = [
       { id: 'hex-walls', label: 'セルの境目を壁で囲む', term: '壁の厚み、三つのセルの角、道と川の開口部', pages: ['unity/hex-map/10-walls'] },
       { id: 'hex-more-features', label: '塔と橋、特別な建物を置く', term: '壁に沿う塔、川を渡る橋、特別な建物の番号', pages: ['unity/hex-map/11-more-features'] },
       { id: 'hex-saving-and-loading', label: '地図を保存して読み戻す', term: '地形の種類、セルの保存順、ファイルの版、六方向の道の印', pages: ['unity/hex-map/12-saving-and-loading'] },
+      { id: 'hex-managing-maps', label: '大きさの違う地図を管理する', term: '地図の作り直し、寸法の保存、名前付きのファイル一覧', pages: ['unity/hex-map/13-managing-maps'] },
+      { id: 'hex-terrain-textures', label: '地形の模様を辺と角で混ぜる', term: 'テクスチャ配列、三枚の画像番号、頂点の三つの重み', pages: ['unity/hex-map/14-terrain-textures'] },
     ],
   },
   {

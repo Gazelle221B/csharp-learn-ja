@@ -1,0 +1,9 @@
+{
+  "name": "CSharpLearn.HexMap.ManagingMaps.Editor",
+  "references": [
+    "CSharpLearn.HexMap.ManagingMaps"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}

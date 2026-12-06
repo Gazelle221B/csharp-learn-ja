@@ -148,6 +148,8 @@ const unity = {
   hexWalls: 'unity/hex-map/10-walls',
   hexMoreFeatures: 'unity/hex-map/11-more-features',
   hexSaving: 'unity/hex-map/12-saving-and-loading',
+  hexManaging: 'unity/hex-map/13-managing-maps',
+  hexTextures: 'unity/hex-map/14-terrain-textures',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -716,4 +718,12 @@ export const concepts = [
   concept('unity-hex-river-byte', '川の有無と方向を一バイトへまとめる', { unity: unity.hexSaving }, []),
   concept('unity-hex-road-byte', '六方向の道を一バイトの欄へまとめる', { unity: unity.hexSaving }, []),
   concept('unity-hex-staged-load', '全セルを確かめてから地図へ戻す', { unity: unity.hexSaving }, ["HexMapFile"]),
+  concept('unity-hex-map-size', 'セルの列数と行数から区画を作る', { unity: unity.hexManaging }, ['CreateMap']),
+  concept('unity-hex-map-modal', '操作を一つに絞るモーダル画面', { unity: unity.hexManaging }, [], [], ['モーダル画面']),
+  concept('unity-hex-map-format-size', '保存形式の番号で地図の大きさを読み分ける', { unity: unity.hexManaging }, []),
+  concept('unity-hex-map-library', '名前を選べる地図の一覧', { unity: unity.hexManaging }, []),
+  concept('unity-hex-texture-weights', '頂点のRGBを模様の配分に使う', { unity: unity.hexTextures }, [], [], ['スプラットマップ']),
+  concept('unity-hex-texture-array', '同じ大きさの模様を重ねたテクスチャ配列', { unity: unity.hexTextures }, ['Texture2DArray'], [], ['テクスチャ配列']),
+  concept('unity-hex-texture-indices', '同じ面の頂点へ同じ三つの地形番号を渡す', { unity: unity.hexTextures }, ['TEXCOORD2']),
+  concept('unity-hex-texture-projection', '地面を真上から測って模様を読む', { unity: unity.hexTextures }, []),
 ];

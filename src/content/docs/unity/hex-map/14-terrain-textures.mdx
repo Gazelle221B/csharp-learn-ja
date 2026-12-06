@@ -1,0 +1,249 @@
+---
+title: 地形の模様
+description: 地形番号ごとに草や土、岩の模様を用意し、六角形の辺と角でなめらかにつなぎます。
+tldr:
+  - '🎯 草や土の模様がつながる地図を塗れる!'
+  - '💡 赤・緑・青を三枚の模様の配分に使う'
+  - '⚠️ 一つの面では読む番号の順をそろえる'
+sidebar:
+  order: 24
+module:
+  minutes: 160
+  level: 中級
+  objectives:
+    - 頂点のRGBを三つの模様の混ぜ方に使える
+    - 同じ大きさの画像を一つに束ねて番号で選べる
+    - 辺や角に読む画像の番号と混ぜる割合を渡せる
+    - 地面のXとZを画像の読み取り位置に使える
+  prerequisites:
+    - 地図の管理
+references:
+  - title: 'Catlike Coding（原文） Terrain Textures'
+    url: https://catlikecoding.com/unity/tutorials/hex-map/part-14/
+  - title: 'Catlike Coding Hex Map 2.0 URP'
+    url: https://catlikecoding.com/unity/hex-map/2-0-0/
+  - title: 'Catlike Coding Hex Map 5.0 New Input System'
+    url: https://catlikecoding.com/unity/hex-map/5-0-0/
+  - title: Unity マニュアルのテクスチャ配列
+    url: https://docs.unity3d.com/6000.0/Documentation/Manual/class-Texture2DArray.html
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import completedSource0 from '../../../../../unity/Assets/HexMap/14-terrain-textures/Editor/HexCoordinatesDrawer.cs?raw';
+import completedSource1 from '../../../../../unity/Assets/HexMap/14-terrain-textures/Editor/TerrainTextureAssets.cs?raw';
+import completedSource2 from '../../../../../unity/Assets/HexMap/14-terrain-textures/Editor/TextureArrayWizard.cs?raw';
+import completedSource3 from '../../../../../unity/Assets/HexMap/14-terrain-textures/Estuary.mat?raw';
+import completedSource4 from '../../../../../unity/Assets/HexMap/14-terrain-textures/HexCells.mat?raw';
+import completedSource5 from '../../../../../unity/Assets/HexMap/14-terrain-textures/HexMap.prefab?raw';
+import completedSource6 from '../../../../../unity/Assets/HexMap/14-terrain-textures/River.mat?raw';
+import completedSource7 from '../../../../../unity/Assets/HexMap/14-terrain-textures/Road.mat?raw';
+import completedSource8 from '../../../../../unity/Assets/HexMap/14-terrain-textures/Scripts/EdgeVertices.cs?raw';
+import completedSource9 from '../../../../../unity/Assets/HexMap/14-terrain-textures/Scripts/HexCell.cs?raw';
+import completedSource10 from '../../../../../unity/Assets/HexMap/14-terrain-textures/Scripts/HexCellSaveData.cs?raw';
+import completedSource11 from '../../../../../unity/Assets/HexMap/14-terrain-textures/Scripts/HexCoordinates.cs?raw';
+import completedSource12 from '../../../../../unity/Assets/HexMap/14-terrain-textures/Scripts/HexDirection.cs?raw';
+import completedSource13 from '../../../../../unity/Assets/HexMap/14-terrain-textures/Scripts/HexEdgeType.cs?raw';
+import completedSource14 from '../../../../../unity/Assets/HexMap/14-terrain-textures/Scripts/HexFeatureCatalog.cs?raw';
+import completedSource15 from '../../../../../unity/Assets/HexMap/14-terrain-textures/Scripts/HexFeatureManager.cs?raw';
+import completedSource16 from '../../../../../unity/Assets/HexMap/14-terrain-textures/Scripts/HexGrid.cs?raw';
+import completedSource17 from '../../../../../unity/Assets/HexMap/14-terrain-textures/Scripts/HexGridChunk.cs?raw';
+import completedSource18 from '../../../../../unity/Assets/HexMap/14-terrain-textures/Scripts/HexHash.cs?raw';
+import completedSource19 from '../../../../../unity/Assets/HexMap/14-terrain-textures/Scripts/HexMapCamera.cs?raw';
+import completedSource20 from '../../../../../unity/Assets/HexMap/14-terrain-textures/Scripts/HexMapEditor.cs?raw';
+import completedSource21 from '../../../../../unity/Assets/HexMap/14-terrain-textures/Scripts/HexMapFile.cs?raw';
+import completedSource22 from '../../../../../unity/Assets/HexMap/14-terrain-textures/Scripts/HexMapMenu.cs?raw';
+import completedSource23 from '../../../../../unity/Assets/HexMap/14-terrain-textures/Scripts/HexMapScene.cs?raw';
+import completedSource24 from '../../../../../unity/Assets/HexMap/14-terrain-textures/Scripts/HexMesh.cs?raw';
+import completedSource25 from '../../../../../unity/Assets/HexMap/14-terrain-textures/Scripts/HexMetrics.cs?raw';
+import completedSource26 from '../../../../../unity/Assets/HexMap/14-terrain-textures/Scripts/ListPool.cs?raw';
+import completedSource27 from '../../../../../unity/Assets/HexMap/14-terrain-textures/Shaders/Estuary.shader?raw';
+import completedSource28 from '../../../../../unity/Assets/HexMap/14-terrain-textures/Shaders/River.shader?raw';
+import completedSource29 from '../../../../../unity/Assets/HexMap/14-terrain-textures/Shaders/Road.shader?raw';
+import completedSource30 from '../../../../../unity/Assets/HexMap/14-terrain-textures/Shaders/VertexColors.shader?raw';
+import completedSource31 from '../../../../../unity/Assets/HexMap/14-terrain-textures/Shaders/Water.hlsl?raw';
+import completedSource32 from '../../../../../unity/Assets/HexMap/14-terrain-textures/Shaders/Water.shader?raw';
+import completedSource33 from '../../../../../unity/Assets/HexMap/14-terrain-textures/Shaders/WaterShore.shader?raw';
+import completedSource34 from '../../../../../unity/Assets/HexMap/14-terrain-textures/Water.mat?raw';
+import completedSource35 from '../../../../../unity/Assets/HexMap/14-terrain-textures/WaterShore.mat?raw';
+
+[前回](/unity/hex-map/13-managing-maps/)までの地図では、草地を緑、砂地を黄土色のように塗っていました。今回は草の細かな濃淡や岩のまだら模様を画像にして貼ります。三つのセルが集まる角でも、それぞれの模様が少しずつ混ざるようにします。
+
+![第14回の操作画面。模様を持つ地形の間に川と道が通り、下端で地形の種類を選べます。](../../../../assets/unity/hex-map/14-terrain-textures/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Terrain Textures」（公式一覧の第14回）をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。地形用の模様はこの教材用に作成し、頂点をずらすノイズ画像は第4回の原文に由来します。[原文](https://catlikecoding.com/unity/tutorials/hex-map/part-14/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 赤・緑・青を混ぜる割合に使う
+
+[第2回](/unity/hex-map/02-blending-cell-colors/)では、面の三つの頂点に色を渡しました。三角形の中ほどの色は、頂点からの近さに応じて変わりました。今回は、その三つの値を混ぜる量として使います。赤の欄は一枚目、緑は二枚目、青は三枚目の分です。
+
+たとえば `(1, 0, 0)` は一枚目だけ、`(0.5, 0.5, 0)` は一枚目と二枚目が半分ずつです。このような、どの場所で模様を何割混ぜるかの記録を **スプラットマップ（splat map）** と呼びます。ここでは割合を頂点の色に入れます。
+
+<Viz id="hex-texture-space" props={{ kind: 'weights' }} caption="三角形の三つの角と辺の中点、中央で、RGBに入る配分を見比べます。" />
+
+セルの中心から辺までの扇では、一つのセルの模様だけを使います。そこで全頂点を `(1, 0, 0)` にします。二つのセルの間では、片側を `(1, 0, 0)`、もう片側を `(0, 1, 0)` にします。四角い帯を渡るにつれて、一枚目の分が減って二枚目が増えます。
+
+三セルの角には、赤だけ、緑だけ、青だけの頂点を一つずつ置きます。三角形の三頂点から等しい割合を取る中央では、各1/3です。途中の位置でも、三つの配分を足すと1になります。
+
+![地面に渡したRGBの配分を表示した画面。各セルの中央は赤く、隣同士の帯や三セルの角で緑や青が混ざります。](../../../../assets/unity/hex-map/14-terrain-textures/comparison.png)
+
+## 模様の画像を番号付きの束にする
+
+草、砂、岩などの画像を、同じ大きさの紙として重ねることを考えます。上から0枚目、1枚目という番号を付ければ、一つの束で何種類も扱えます。この束を **テクスチャ配列（texture array）** と呼び、Unity では `Texture2DArray` を使います。
+
+読むときは、これまでのUVに加え、束の何枚目かを渡します。たとえば `(U, V) = (0.25, 0.5)` と番号2なら、2番の画像の同じ位置を読みます。番号が1違っても、二枚をまたいで自動で混ざりません。別々に読んでから、配分を掛けて足します。
+
+<Viz id="hex-texture-space" props={{ kind: 'array' }} caption="同じUVで別の番号の画像を読み、位置と模様の選択を分けます。" />
+
+束へ入れる画像は、横と縦の大きさをそろえます。見本では、128×128画素の画像を5枚使います。砂の風紋や草の短い筋など、色に加えて模様でも地形を見分けられます。どの画像も、上下と左右の端がつながるので、地面に並べても境目が目立ちません。
+
+完成版の作成画面は、色を赤・緑・青・透明度へ一バイトずつ使う形で詰め直します。遠くの地面に使う縮小画像は、[Flow 第2回](/unity/flow/02-directional-flow/)のミップマップです。これも作成画面が同じ段数で用意します。
+
+## 面ごとに読む三つの番号をそろえる
+
+配分が決まっても、地面を描くプログラムには、まだどの模様を読むかが分かりません。地形番号0と2をつなぐ帯を例にします。この面では、どの頂点にも番号の組 `(0, 2, 0)` を持たせます。使わない三枚目は、配分が0なので一枚目と同じ0で埋められます。
+
+番号の組は、画像の位置を渡すために用意された三つ目の欄へ入れます。C#のUV欄は0から数えるため、`SetUVs` の欄番号は2です。シェーダーでも `TEXCOORD2` を受け取ります。この欄は今回は、横と縦の位置の代わりに三枚分の番号を運びます。
+
+<Viz id="hex-texture-space" props={{ kind: 'indices' }} caption="辺の番号の組と三セルの角の番号の組を比べます。同じ面にある頂点では、番号を同じ順でそろえます。" />
+
+三セルの角で、地形の組が `(0, 2, 4)` なら、赤い頂点は0番の画像だけを使い、緑の頂点は2番、青の頂点は4番を使います。辺の半分では、二つの配分が0.5ずつになります。面の端を共有する隣の面は、同じ地形番号に同じ配分を与えるので、つながった見た目になります。
+
+<ConceptDiagram diagram={flow('三セルの角の真ん中を描きます。番号で画像を選んでから、それぞれの配分を掛けます。', [
+  [['三角形に共通の番号', '0、2、4'], ['真ん中のRGB', '1/3、1/3、1/3']],
+  [['番号ごとに画像を読む', 'どれも地面の同じ位置から']],
+  [['配分を掛けて足す', '0番の色÷3 ＋ 2番の色÷3 ＋ 4番の色÷3']],
+  [['光を掛けて描く', '面の向きで明暗が付く']],
+])} />
+
+![配分の画面と同じ角度で見た地面。左に砂の粒と風紋、右下に岩の大きな割れ目、右上に土の粒と細かいひびが見えます。模様はセルの辺と角で混ざります。](../../../../assets/unity/hex-map/14-terrain-textures/detail.png)
+
+## 段と崖でも同じ配分を使う
+
+[第3回](/unity/hex-map/03-elevation-and-terraces/)の段は、横へ五つの区間で進みます。途中に平らな一段があっても、画像の配分は横と同じ割合で進めます。最初の区間の終わりでは二枚目が1/5、次の終わりでは2/5です。
+
+<Viz id="hex-texture-space" props={{ kind: 'terraces' }} caption="五区間の段で、横と高さの進み方、二枚の配分を一段ずつ見比べます。" />
+
+三セルの角に崖が混ざると、面を小さな三角形へ分けてつないでいました。分け目の点も、崖の両端の配分の間から取ります。標高差2なら、最初の一段に当たる分け目は半分です。細かく分けた三角形にも、もとの三つの番号を同じ順で渡します。
+
+川の両岸と川底は、中心と同じ一枚分の配分です。水面は別のメッシュで流れの画像を使います。道と川用のUV欄は前回の用途を保ち、地面に足した番号の欄とは分けて扱います。
+
+## 真上から地面に模様を貼る
+
+地面の上から布を広げるつもりで、XとZを画像を読む場所にします。地面の座標を0.02倍して、`U = X × 0.02`、`V = Z × 0.02` です。Xが50、Zが25なら、Uは1、Vは0.5になります。模様は端まで来たら繰り返すので、X方向へ50進むたびに同じ位置へ戻ります。
+
+<Viz id="hex-texture-space" props={{ kind: 'projection' }} caption="X=25、Z=50ならU=0.5、V=1です。地面だけを高くしたときと、隣へ進んだときを見比べます。" />
+
+標高が違っても、同じXとZなら同じ場所を読みます。急な崖では、地面に沿った距離が長いのに画像の中では短い距離しか進みません。そのため模様が縦に伸びます。離れて見る地図で目立ちにくいよう、完成例では細かな粒のある、落ち着いた画像を選びます。
+
+![模様を貼った地図を広く見た画面。平地の模様に加え、光が当たる段や急な崖、川と道が見えます。](../../../../assets/unity/hex-map/14-terrain-textures/overview.png)
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1の **Universal 3D** で新しいプロジェクトを作ります。[前回の準備](/unity/hex-map/13-managing-maps/#unity-で動かす)と同じURP 17.6、Input System 1.20、uGUI、TextMeshProを用意します。
+2. `unity/Assets/HexMap/14-terrain-textures/` の中身を、各ファイルの `.meta`、`Resources`、材質とプレハブを含めて `Assets` 内の一つのフォルダーへコピーします。空のシーンにこの回の `HexMap.prefab` を置き、Transformを初期値へ戻して再生します。地面の材質には用意済みの画像の束が入っています。
+3. 下端の地形の欄で模様を選びます。隣り合う三セルをそれぞれ違う種類で塗ります。中心、二セルの間、三セルの交わる角の順に見ると、画像が何枚混ざっているかを追えます。
+4. 隣と標高が一段だけ違う場所と、二段以上違う場所を作ります。段を渡るときの緩やかな混ざり方と、急な崖で模様が伸びる様子を見比べます。
+5. **Save** で地図を保存し、新しい盤を作ってから **Load** で読み直します。画像の束は材質に置いたまま、保存した地形番号から模様が戻ることを確かめます。
+
+<details>
+<summary>別の画像を束ねて試す</summary>
+
+1. 縦横が同じ大きさの画像を五枚用意します。Inspector の取り込み設定で各画像の **Read/Write** を有効にし、**Apply** を押します。
+2. **Assets → Create → Hex Map 14 → Texture Array** を開きます。Textures を5枚にして、砂・草・岩・雪・赤土に使う画像を0番から順に入れます。**Create** を押して別名のアセットに保存します。
+3. `HexCells.mat` の **Terrain Texture Array** 欄に、作ったアセットを割り当てて再生します。同じ地図を読み直し、地形の番号に応じて新しい模様が見えることを確かめます。
+
+</details>
+
+:::note[Unity 6 での変更]
+元の第14回の手順を土台にし、頂点のRGBは配分、三つ目のUV欄は地形番号、画像を読む場所は地面のXZの0.02倍とします。描画は更新版2.0「URP」で使う、三つのセルの模様を URP の描画に渡す方針を取り入れ、URP 17.6用のHLSLで組みます。この回で必要な番号は、メッシュからシェーダーへ直接渡します。
+
+入力とuGUI、三つの大きさ、名前付きファイルは第13回の形を引き継ぎます。形式0と1の地形番号を、そのまま画像の束の番号に使います。地面の見た目と操作パレットが対応するよう、第12回で使った落ち着いた色を基準に五種類の模様を作ります。
+
+撮影では段の側面にも光の下限を設け、比較写真では三枚の配分だけを表示します。名前空間は `CSharpLearn.HexMap.TerrainTextures` です。[2.0 URP](https://catlikecoding.com/unity/hex-map/2-0-0/)・[5.0の入力](https://catlikecoding.com/unity/hex-map/5-0-0/)
+:::
+
+## 完成版のファイル
+
+`HexGridChunk` で面に地形番号と配分を渡し、`HexMesh` でそれらをメッシュに入れます。最後に地面のシェーダーで画像を読み、重ねる順を追います。下に表示する内容は、この回の完成版ファイルです。
+
+<details>
+<summary>完成版のソースと材質を開く</summary>
+
+<details><summary>Editor/HexCoordinatesDrawer.cs</summary><Code code={completedSource0} lang="csharp" title="Editor/HexCoordinatesDrawer.cs" /></details>
+<details><summary>Editor/TerrainTextureAssets.cs</summary><Code code={completedSource1} lang="csharp" title="Editor/TerrainTextureAssets.cs" /></details>
+<details><summary>Editor/TextureArrayWizard.cs</summary><Code code={completedSource2} lang="csharp" title="Editor/TextureArrayWizard.cs" /></details>
+<details><summary>Estuary.mat</summary><Code code={completedSource3} lang="yaml" title="Estuary.mat" /></details>
+<details><summary>HexCells.mat</summary><Code code={completedSource4} lang="yaml" title="HexCells.mat" /></details>
+<details><summary>HexMap.prefab</summary><Code code={completedSource5} lang="yaml" title="HexMap.prefab" /></details>
+<details><summary>River.mat</summary><Code code={completedSource6} lang="yaml" title="River.mat" /></details>
+<details><summary>Road.mat</summary><Code code={completedSource7} lang="yaml" title="Road.mat" /></details>
+<details><summary>Scripts/EdgeVertices.cs</summary><Code code={completedSource8} lang="csharp" title="Scripts/EdgeVertices.cs" /></details>
+<details><summary>Scripts/HexCell.cs</summary><Code code={completedSource9} lang="csharp" title="Scripts/HexCell.cs" /></details>
+<details><summary>Scripts/HexCellSaveData.cs</summary><Code code={completedSource10} lang="csharp" title="Scripts/HexCellSaveData.cs" /></details>
+<details><summary>Scripts/HexCoordinates.cs</summary><Code code={completedSource11} lang="csharp" title="Scripts/HexCoordinates.cs" /></details>
+<details><summary>Scripts/HexDirection.cs</summary><Code code={completedSource12} lang="csharp" title="Scripts/HexDirection.cs" /></details>
+<details><summary>Scripts/HexEdgeType.cs</summary><Code code={completedSource13} lang="csharp" title="Scripts/HexEdgeType.cs" /></details>
+<details><summary>Scripts/HexFeatureCatalog.cs</summary><Code code={completedSource14} lang="csharp" title="Scripts/HexFeatureCatalog.cs" /></details>
+<details><summary>Scripts/HexFeatureManager.cs</summary><Code code={completedSource15} lang="csharp" title="Scripts/HexFeatureManager.cs" /></details>
+<details><summary>Scripts/HexGrid.cs</summary><Code code={completedSource16} lang="csharp" title="Scripts/HexGrid.cs" /></details>
+<details><summary>Scripts/HexGridChunk.cs</summary><Code code={completedSource17} lang="csharp" title="Scripts/HexGridChunk.cs" /></details>
+<details><summary>Scripts/HexHash.cs</summary><Code code={completedSource18} lang="csharp" title="Scripts/HexHash.cs" /></details>
+<details><summary>Scripts/HexMapCamera.cs</summary><Code code={completedSource19} lang="csharp" title="Scripts/HexMapCamera.cs" /></details>
+<details><summary>Scripts/HexMapEditor.cs</summary><Code code={completedSource20} lang="csharp" title="Scripts/HexMapEditor.cs" /></details>
+<details><summary>Scripts/HexMapFile.cs</summary><Code code={completedSource21} lang="csharp" title="Scripts/HexMapFile.cs" /></details>
+<details><summary>Scripts/HexMapMenu.cs</summary><Code code={completedSource22} lang="csharp" title="Scripts/HexMapMenu.cs" /></details>
+<details><summary>Scripts/HexMapScene.cs</summary><Code code={completedSource23} lang="csharp" title="Scripts/HexMapScene.cs" /></details>
+<details><summary>Scripts/HexMesh.cs</summary><Code code={completedSource24} lang="csharp" title="Scripts/HexMesh.cs" /></details>
+<details><summary>Scripts/HexMetrics.cs</summary><Code code={completedSource25} lang="csharp" title="Scripts/HexMetrics.cs" /></details>
+<details><summary>Scripts/ListPool.cs</summary><Code code={completedSource26} lang="csharp" title="Scripts/ListPool.cs" /></details>
+<details><summary>Shaders/Estuary.shader</summary><Code code={completedSource27} lang="hlsl" title="Shaders/Estuary.shader" /></details>
+<details><summary>Shaders/River.shader</summary><Code code={completedSource28} lang="hlsl" title="Shaders/River.shader" /></details>
+<details><summary>Shaders/Road.shader</summary><Code code={completedSource29} lang="hlsl" title="Shaders/Road.shader" /></details>
+<details><summary>Shaders/VertexColors.shader</summary><Code code={completedSource30} lang="hlsl" title="Shaders/VertexColors.shader" /></details>
+<details><summary>Shaders/Water.hlsl</summary><Code code={completedSource31} lang="hlsl" title="Shaders/Water.hlsl" /></details>
+<details><summary>Shaders/Water.shader</summary><Code code={completedSource32} lang="hlsl" title="Shaders/Water.shader" /></details>
+<details><summary>Shaders/WaterShore.shader</summary><Code code={completedSource33} lang="hlsl" title="Shaders/WaterShore.shader" /></details>
+<details><summary>Water.mat</summary><Code code={completedSource34} lang="yaml" title="Water.mat" /></details>
+<details><summary>WaterShore.mat</summary><Code code={completedSource35} lang="yaml" title="WaterShore.mat" /></details>
+
+</details>
+
+## 課題
+
+1. 番号の組が `(0, 2, 4)`、配分が `(0.2, 0.8, 0)` の点を描きます。どの画像を何割ずつ使いますか。
+2. 地面の `(X, Z) = (25, 75)` から、画像を読むUVを求めます。端で繰り返すと、画像一枚のどの位置になりますか。
+3. 三種類の模様が集まる角を作ります。盤を回し、三角形の中央と、中央から一セルへ向かう途中で、どの模様が多く見えるかを確かめます。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 0番を2割、2番を8割使います。4番の配分は0です。
+2. Uは0.5、Vは1.5です。Vが1を超えた分は繰り返すので、一枚の中では `(0.5, 0.5)` です。
+3. 三角形の中央では三枚が同じ配分です。一つのセルへ近づくほど、そのセルの分が増えて他の二枚の分が減ります。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-hex-map-14-quiz" questions={[
+  { q: '地面の頂点に入れるRGBは、何を表しますか？', choices: ['三枚の模様を混ぜる配分', '三枚の画像の番号', '太陽の色'], answer: 0, explain: '色の三つの欄を割合として読みます。画像の番号は別の欄に入れ、光の色は模様を混ぜた後に使います。' },
+  { q: '一つの三角形の頂点で、地形番号の組をどう持ちますか？', choices: ['重みを入れた順に番号を増やす', '各頂点に一つずつ異なる番号だけを置く', '三頂点に同じ三つの番号を置く'], answer: 2, explain: '面の中で同じ番号の画像を読み、混ぜる配分だけが動きます。頂点ごとに番号を変えると、面の中で番号まで変わります。' },
+  { q: 'Xが50だけ増えたとき、Uはいくつ増えますか？', choices: ['0.02', '1', '50'], answer: 1, explain: '地面で進んだ長さに0.02を掛けます。0.02は倍率、50はXの移動量です。' },
+  { q: '形式1の地図を、模様付きの盤へ戻せるのはなぜですか？', choices: ['地形番号を同じ順で画像の番号に使うから', 'ファイルにすべての地面の画像が入っているから', '読み込むと全セルを同じ模様にするから'], answer: 0, explain: 'セルに記録した番号から対応する画像を選びます。画像自体は材質にあり、番号が違うセルは違う模様になります。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 頂点のRGBを三枚の模様の混ぜ方として使いました。
+- 同じ大きさの画像を束ね、地形番号で読む画像を選びました。
+- 辺や角の面に同じ番号の組を渡し、途中の配分だけを変えました。
+- 地面のXとZから同じ位置の模様を読み、段や崖へつなぎました。
+</Summary>
+
+[シリーズの一覧](/unity/hex-map/)から、六角形の面と三セルの角を作る手順も見直せます。
