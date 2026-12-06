@@ -17,10 +17,14 @@ namespace CSharpLearn.HexMap.TerrainTextures
         public void ResetSelection()
         {
             SelectedCell = 0;
-            previousCell = null;
-            isDrag = false;
+            ResetDrag();
             SetLabelsVisible(LabelsVisible);
             UpdateStatus();
+        }
+        internal void ResetDrag()
+        {
+            previousCell = null;
+            isDrag = false;
         }
         public int SelectedColor { get; private set; }
         public int SelectedCell { get; private set; }

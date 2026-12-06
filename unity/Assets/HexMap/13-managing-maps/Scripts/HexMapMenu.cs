@@ -121,6 +121,7 @@ namespace CSharpLearn.HexMap.ManagingMaps
         void OpenPanel(string title)
         {
             Close();
+            Editor.ResetDrag();
             IsOpen = true;
             if (rig != null) rig.Locked = true;
             panel = new GameObject("Map menu", typeof(RectTransform), typeof(Image));

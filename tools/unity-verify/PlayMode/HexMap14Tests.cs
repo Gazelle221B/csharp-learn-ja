@@ -161,7 +161,7 @@ namespace UnityVerify
             Material material = grid.Chunks[0].Terrain.GetComponent<MeshRenderer>().sharedMaterial;
             var array = material.GetTexture("_MainTex") as Texture2DArray;
             Assert.That(array, Is.Not.Null);
-            Assert.That(new[] { array.width, array.height, array.depth }, Is.EqualTo(new[] { 64, 64, 5 }));
+            Assert.That(new[] { array.width, array.height, array.depth }, Is.EqualTo(new[] { 128, 128, 5 }));
             Assert.That(array.wrapMode, Is.EqualTo(TextureWrapMode.Repeat));
             Assert.That(array.mipmapCount, Is.GreaterThan(1));
             Assert.That(material.shader.name, Is.EqualTo("CSharpLearn/HexMap/TerrainTextures/Terrain"));

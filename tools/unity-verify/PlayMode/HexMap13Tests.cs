@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 using H = CSharpLearn.HexMap.ManagingMaps;
@@ -153,6 +155,48 @@ namespace UnityVerify
             Assert.Throws<ArgumentException>(() => menu.GetPath(""));
             Assert.Throws<ArgumentException>(() => menu.GetPath("C:\\outside"));
         }
+        [Test]
+        public void HM13_メニューを取り消すと選択を保ち直前のセルから道を引かない()
+        {
+            H.HexGrid grid = Grid();
+            var editor = owner.AddComponent<H.HexMapEditor>();
+            editor.Grid = grid;
+            editor.BuildControls();
+            editor.Menu.DirectoryPath = directory;
+            editor.SelectColor(2);
+            editor.SetRoadMode((int)H.HexMapEditor.OptionalToggle.Yes);
+            MethodInfo moveSelection = typeof(H.HexMapEditor).GetMethod("MoveSelection",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+
+            var unexpectedRoads = new List<string>();
+            var menus = new (string, Action)[]
+            {
+                ("New", editor.Menu.OpenNew),
+                ("Save", () => editor.Menu.Open(true)),
+                ("Load", () => editor.Menu.Open(false))
+            };
+            foreach (var (name, open) in menus)
+            {
+                editor.ResetSelection();
+                moveSelection.Invoke(editor, new object[] { 1, 1 });
+                int selected = editor.SelectedCell;
+                Assert.That(selected, Is.GreaterThan(0));
+                editor.PaintSelected();
+                open();
+                Assert.That(editor.Menu.IsOpen, Is.True, name);
+                editor.Menu.Close();
+                Assert.That(editor.SelectedCell, Is.EqualTo(selected), name);
+
+                editor.SelectColor((editor.SelectedColor + 1) % H.HexGrid.Palette.Count);
+                moveSelection.Invoke(editor, new object[] { 1, 0 });
+                editor.PaintSelected();
+                Assert.That(grid.Cells[selected + 1].TerrainTypeIndex, Is.EqualTo(editor.SelectedColor), name);
+                if (grid.Cells[selected].HasRoadThroughEdge(H.HexDirection.E)) unexpectedRoads.Add(name);
+                grid.Cells[selected].RemoveRoads();
+            }
+            Assert.That(unexpectedRoads, Is.Empty, "Roads drawn from the cell painted before opening the menu");
+        }
+
         [Test]
         public void HM13_メニュー中は編集とカメラを止め盤を縮めると位置を範囲内へ戻す()
         {

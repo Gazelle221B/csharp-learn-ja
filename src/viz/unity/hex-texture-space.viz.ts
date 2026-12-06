@@ -47,12 +47,12 @@ const examples = {
   array: {
     title: '同じ大きさの画像を番号で選ぶ',
     notes: [
-      '五枚の画像は、どれも横64×縦64画素です。同じ大きさと形式にそろえ、一つのTexture2DArrayへまとめます。',
+      '五枚の画像は、どれも横128×縦128画素です。同じ大きさと形式にそろえ、一つのTexture2DArrayへまとめます。',
       '各画像には下から0・1・2・3・4の番号を付けます。地形番号2なら、二次元の座標と番号2を渡して三枚目を読みます。',
       '同じ位置(0.5,1)を、番号0・2・4の各画像から読みます。各層は一枚の画像として、それぞれ繰り返し表示できます。',
       '読み取った三色へ、頂点から受け取った割合を掛けて足します。画像の枚数と、一度に混ぜる最大三枚という数は別に決められます。',
     ],
-    captions: [['五枚とも64×64画素', '大きさと形式をそろえる'], ['番号2 → 三枚目の画像', 'UVに層番号を添えて読む'], ['同じUVで層0・2・4を読む', '各層で画像を繰り返す'], ['三色へ割合を掛けて足す', '一つの三角形で最大三種類']],
+    captions: [['五枚とも128×128画素', '大きさと形式をそろえる'], ['番号2 → 三枚目の画像', 'UVに層番号を添えて読む'], ['同じUVで層0・2・4を読む', '各層で画像を繰り返す'], ['三色へ割合を掛けて足す', '一つの三角形で最大三種類']],
   },
 };
 
@@ -115,14 +115,12 @@ function drawProjection(svg: SVGSVGElement, width: number, step: number) {
   shape(svg, [[left, bottom - side / 2], [left + side, bottom - side / 2]], 'neutral');
   arrow(svg, left, bottom, left + side + 18, bottom, 'neutral');
   arrow(svg, left, bottom, left, bottom - side - 20, 'neutral');
-  label(svg, left + side + 18, bottom + 18, 'X', { size: 12, align: 'end' });
-  label(svg, left - 9, bottom - side - 20, 'Z', { size: 12, align: 'end' });
+  label(svg, left + side, bottom + 18, 'X=50', { size: 12, align: 'end' });
+  label(svg, left + 10, bottom - side - 12, 'Z=50', { size: 12 });
   label(svg, left - 10, bottom + 17, '0', { size: 12, align: 'end' });
   const point: Point = [left + side * (step === 3 ? 1 : .5), bottom - side];
   dot(svg, point, 'reference');
   label(svg, width / 2, 45, step === 0 ? '真上から見る X=25 / Z=50' : step === 3 ? 'X=50 / Z=50 → UV(1,1)' : 'X=25 / Z=50 → UV(0.5,1)', { size: 12, align: 'middle' });
-  label(svg, left + side, bottom + 18, '50', { size: 12, align: 'middle' });
-  label(svg, left - 10, bottom - side, '50', { size: 12, align: 'end' });
   if (step === 2) {
     const ring = document.createElementNS(svg.namespaceURI, 'circle');
     ring.setAttribute('cx', String(point[0]));
@@ -148,7 +146,7 @@ function drawArray(svg: SVGSVGElement, width: number, step: number) {
     if (step >= 2 && [0, 2, 4].includes(layer)) dot(svg, [x + panelWidth * .5, y], 'reference');
   }
   label(svg, width / 2, 45, '同じ大きさの画像を重ねる', { size: 12, align: 'middle' });
-  label(svg, width / 2, 306, step >= 2 ? '点はどの層でも同じUV(0.5,1)' : '各層は64×64画素', { size: 12, align: 'middle' });
+  label(svg, width / 2, 306, step >= 2 ? '点はどの層でも同じUV(0.5,1)' : '各層は128×128画素', { size: 12, align: 'middle' });
 }
 
 export default {
