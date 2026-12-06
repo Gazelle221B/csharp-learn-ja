@@ -134,6 +134,8 @@ const unity = {
   srpColorGrading: 'unity/custom-srp/13-color-grading',
   srpMultipleCameras: 'unity/custom-srp/14-multiple-cameras',
   srpParticles: 'unity/custom-srp/15-particles',
+  srpRenderScale: 'unity/custom-srp/16-render-scale',
+  srpFxaa: 'unity/custom-srp/17-fxaa',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -640,4 +642,13 @@ export const concepts = [
   concept('unity-particle-flipbook', '並べた粒の絵を切り替えて動きを作る', { unity: unity.srpParticles }, [], [], ['フリップブック', 'Flipbook']),
   concept('unity-particle-soft-fade', 'カメラや壁に近い粒を距離に応じて薄くする', { unity: unity.srpParticles }, [], [], ['近距離フェード', 'ソフトパーティクル']),
   concept('unity-particle-distortion', '保存した背景をずらして粒の向こうをゆがめる', { unity: unity.srpParticles }, [], [], ['パーティクルのゆがみ']),
+  concept('unity-render-scale', '表示先を保ち途中の画像の画素数を変える', { unity: unity.srpRenderScale }, [], [], ['描画倍率', 'Render Scale']),
+  concept('unity-supersampling', '大きく描いて縮め細かい段差を弱める', { unity: unity.srpRenderScale }, [], [], ['スーパーサンプリング', 'SSAA']),
+  concept('unity-texture-texel', '画像の一画素の幅をUVへ直す', { unity: unity.srpRenderScale }, [], [], ['テクセル']),
+  concept('unity-bilinear-rescaling', '近くの四画素を混ぜて画像の大きさを変える', { unity: unity.srpRenderScale }, [], [], ['バイリニア補間']),
+  concept('unity-fxaa', '描いた画像の明暗から段差を選んで弱める', { unity: unity.srpFxaa }, [], [], ['FXAA']),
+  concept('unity-fxaa-luma', '境目の判定に使う明るさを画像へ保存する', { unity: unity.srpFxaa }, [], [], ['ルーマ', 'Keep Alpha']),
+  concept('unity-image-aliasing', '細かい形が限られた画素で段差に見える', { unity: unity.srpFxaa }, [], [], ['エイリアシング']),
+  concept('unity-fxaa-subpixel', '近くの平均から色を混ぜる量を求める', { unity: unity.srpFxaa }, [], [], ['サブピクセルブレンド']),
+  concept('unity-fxaa-edge-search', '境目の端を探して混ぜる量を決める', { unity: unity.srpFxaa }, [], [], ['エッジ探索']),
 ];

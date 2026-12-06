@@ -1,0 +1,5 @@
+{
+  "name": "CSharpLearn.CustomSRP.Fxaa.Editor",
+  "references": ["Unity.RenderPipelines.Core.Runtime", "CSharpLearn.CustomSRP.Fxaa"],
+  "includePlatforms": ["Editor"]
+}

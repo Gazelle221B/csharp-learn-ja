@@ -231,6 +231,8 @@ export const knowledgeMap = [
       { id: 'srp-color-grading', label: '画面の色を整えて雰囲気を選ぶ', term: 'カラーグレーディング、露出、色の変換表', pages: ['unity/custom-srp/13-color-grading'] },
       { id: 'srp-multiple-cameras', label: 'カメラの画像を分けて重ねる', term: '最終ブレンド、描画レイヤー、カメラごとの仕上げ', pages: ['unity/custom-srp/14-multiple-cameras'] },
       { id: 'srp-particles', label: '粒の絵と背景の境目をなじませる', term: 'フリップブック、ソフトパーティクル、背景のゆがみ', pages: ['unity/custom-srp/15-particles'] },
+      { id: 'srp-render-scale', label: '描く画像の大きさを変える', term: 'レンダースケール、バイキュービック補間', pages: ['unity/custom-srp/16-render-scale'] },
+      { id: 'srp-fxaa', label: '描いた画像の輪郭をなめらかにする', term: 'FXAA、輝度、輪郭の探索', pages: ['unity/custom-srp/17-fxaa'] },
     ],
   },
   {

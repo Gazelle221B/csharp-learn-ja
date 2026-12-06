@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 61fbbc547d7848f5b449d3de71072fe9, type: 3}
+  m_Name: Post FX Settings
+  m_EditorClassIdentifier:
+  Shader: {fileID: 4800000, guid: c8cf503cde554ca4bbe36c3bdb4f785c, type: 3}
+  ColorLUTComputeShader: {fileID: 7200000, guid: c77034c2df74410b97e3fe747265a8c4, type: 3}
+  ColorLUTResolution: 32
+  ColorAdjustments:
+    ColorFilter: {r: 1, g: 1, b: 1, a: 1}
+  SplitToning:
+    Shadows: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+    Highlights: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+  ChannelMixer:
+    Red: {x: 1, y: 0, z: 0}
+    Green: {x: 0, y: 1, z: 0}
+    Blue: {x: 0, y: 0, z: 1}
+  ShadowsMidtonesHighlights:
+    Shadows: {r: 1, g: 1, b: 1, a: 1}
+    Midtones: {r: 1, g: 1, b: 1, a: 1}
+    Highlights: {r: 1, g: 1, b: 1, a: 1}
+    ShadowsStart: 0
+    ShadowsEnd: 0.3
+    HighlightsStart: 0.55
+    HighlightsEnd: 1
+  ToneMapping: 2
+  Bloom:
+    MaxIterations: 4
+    DownscaleLimit: 2
+    Threshold: 0.6
+    ThresholdKnee: 0.5
+    Intensity: 0.8
+    BicubicUpsampling: 1
+    FadeFireflies: 1
+    Mode: 1
+    Scatter: 0.7

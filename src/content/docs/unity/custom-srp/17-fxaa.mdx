@@ -1,0 +1,273 @@
+---
+title: 描いた画像の輪郭をなめらかにする
+description: FXAAで描いた画像の明るさを調べ、目立つ段差を選んで色を混ぜます。近くの平均、境目の向き、長い縁の端を追い、Unity 6のRender Graphへ仕上げの仕事を加えます。
+tldr:
+  - '🎯 画素数を増やさず目立つ段差を弱められる!'
+  - '💡 周囲との明るさの差で加工する所を選ぶ'
+  - '⚠️ 透明なカメラを重ねるときはαを残す'
+sidebar:
+  order: 25
+module:
+  minutes: 180
+  level: 上級
+  objectives:
+    - 明るさの差からFXAAの対象を選べる
+    - 周囲の平均から混ぜる量を計算できる
+    - 境目の向きと端までの距離を追える
+    - 透明さを残す設定と品質を選べる
+  prerequisites:
+    - 描く画像の大きさを変える
+references:
+  - title: 'Catlike Coding（原文） FXAA'
+    url: https://catlikecoding.com/unity/tutorials/custom-srp/fxaa/
+  - title: 'Catlike Coding Custom SRP 5.1 Raster Render Passes'
+    url: https://catlikecoding.com/unity/custom-srp/5-1-0/
+  - title: 'Catlike Coding Custom SRP 7.0 Unity 6.5'
+    url: https://catlikecoding.com/unity/custom-srp/7-0-0/
+---
+import { Code } from '@astrojs/starlight/components';
+import Complete0 from '../../../../../unity/Assets/CustomSRP/17-fxaa/Editor/CSharpLearn.CustomSRP.Fxaa.Editor.asmdef?raw';
+import Complete1 from '../../../../../unity/Assets/CustomSRP/17-fxaa/Editor/CustomLightEditor.cs?raw';
+import Complete2 from '../../../../../unity/Assets/CustomSRP/17-fxaa/Editor/CustomShaderGUI.cs?raw';
+import Complete3 from '../../../../../unity/Assets/CustomSRP/17-fxaa/Runtime/CSharpLearn.CustomSRP.Fxaa.asmdef?raw';
+import Complete4 from '../../../../../unity/Assets/CustomSRP/17-fxaa/Runtime/CameraBufferSettings.cs?raw';
+import Complete5 from '../../../../../unity/Assets/CustomSRP/17-fxaa/Runtime/CameraSettings.cs?raw';
+import Complete6 from '../../../../../unity/Assets/CustomSRP/17-fxaa/Runtime/CameraTextures.cs?raw';
+import Complete7 from '../../../../../unity/Assets/CustomSRP/17-fxaa/Runtime/CameraTextures.shader?raw';
+import Complete8 from '../../../../../unity/Assets/CustomSRP/17-fxaa/Runtime/ColorLUT.compute?raw';
+import Complete9 from '../../../../../unity/Assets/CustomSRP/17-fxaa/Runtime/ColorLUTPass.cs?raw';
+import Complete10 from '../../../../../unity/Assets/CustomSRP/17-fxaa/Runtime/CustomRenderPipeline.Editor.cs?raw';
+import Complete11 from '../../../../../unity/Assets/CustomSRP/17-fxaa/Runtime/CustomRenderPipeline.asset?raw';
+import Complete12 from '../../../../../unity/Assets/CustomSRP/17-fxaa/Runtime/CustomRenderPipeline.cs?raw';
+import Complete13 from '../../../../../unity/Assets/CustomSRP/17-fxaa/Runtime/CustomRenderPipelineAsset.cs?raw';
+import Complete14 from '../../../../../unity/Assets/CustomSRP/17-fxaa/Runtime/CustomRenderPipelineCamera.cs?raw';
+import Complete15 from '../../../../../unity/Assets/CustomSRP/17-fxaa/Runtime/CustomSRPScene.cs?raw';
+import Complete16 from '../../../../../unity/Assets/CustomSRP/17-fxaa/Runtime/FXAA.hlsl?raw';
+import Complete17 from '../../../../../unity/Assets/CustomSRP/17-fxaa/Runtime/FXAASettings.cs?raw';
+import Complete18 from '../../../../../unity/Assets/CustomSRP/17-fxaa/Runtime/GI.hlsl?raw';
+import Complete19 from '../../../../../unity/Assets/CustomSRP/17-fxaa/Runtime/LOD.hlsl?raw';
+import Complete20 from '../../../../../unity/Assets/CustomSRP/17-fxaa/Runtime/Lighting.cs?raw';
+import Complete21 from '../../../../../unity/Assets/CustomSRP/17-fxaa/Runtime/Lit.shader?raw';
+import Complete22 from '../../../../../unity/Assets/CustomSRP/17-fxaa/Runtime/MeshBall.cs?raw';
+import Complete23 from '../../../../../unity/Assets/CustomSRP/17-fxaa/Runtime/MetaPass.hlsl?raw';
+import Complete24 from '../../../../../unity/Assets/CustomSRP/17-fxaa/Runtime/OtherLights.hlsl?raw';
+import Complete25 from '../../../../../unity/Assets/CustomSRP/17-fxaa/Runtime/OtherShadows.cs?raw';
+import Complete26 from '../../../../../unity/Assets/CustomSRP/17-fxaa/Runtime/OtherShadows.hlsl?raw';
+import Complete27 from '../../../../../unity/Assets/CustomSRP/17-fxaa/Runtime/ParticlePass.hlsl?raw';
+import Complete28 from '../../../../../unity/Assets/CustomSRP/17-fxaa/Runtime/ParticleScene.cs?raw';
+import Complete29 from '../../../../../unity/Assets/CustomSRP/17-fxaa/Runtime/ParticleUnlit.shader?raw';
+import Complete30 from '../../../../../unity/Assets/CustomSRP/17-fxaa/Runtime/PostFXSettings.asset?raw';
+import Complete31 from '../../../../../unity/Assets/CustomSRP/17-fxaa/Runtime/PostFXSettings.cs?raw';
+import Complete32 from '../../../../../unity/Assets/CustomSRP/17-fxaa/Runtime/PostFXStack.cs?raw';
+import Complete33 from '../../../../../unity/Assets/CustomSRP/17-fxaa/Runtime/PostFXStack.shader?raw';
+import Complete34 from '../../../../../unity/Assets/CustomSRP/17-fxaa/Runtime/Present.shader?raw';
+import Complete35 from '../../../../../unity/Assets/CustomSRP/17-fxaa/Runtime/ShaderInput.hlsl?raw';
+import Complete36 from '../../../../../unity/Assets/CustomSRP/17-fxaa/Runtime/ShadowCasterPass.hlsl?raw';
+import Complete37 from '../../../../../unity/Assets/CustomSRP/17-fxaa/Runtime/ShadowSettings.cs?raw';
+import Complete38 from '../../../../../unity/Assets/CustomSRP/17-fxaa/Runtime/Shadows.cs?raw';
+import Complete39 from '../../../../../unity/Assets/CustomSRP/17-fxaa/Runtime/Shadows.hlsl?raw';
+import Complete40 from '../../../../../unity/Assets/CustomSRP/17-fxaa/Runtime/UI.shader?raw';
+import Complete41 from '../../../../../unity/Assets/CustomSRP/17-fxaa/Runtime/Unlit.shader?raw';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+
+斜めの白い線を一画素ずつ描くと、縁が階段のようになります。前回は大きく描いて縮めましたが、縦横を二倍にすると画素ごとの仕事も増えました。今回は描き終えた画像を調べ、目立つ段差の近くだけ色を混ぜます。
+
+![青灰色の板に白い斜線と金色・白・青緑の輪を描いたFXAAの完成画面。細い斜線や輪の縁を使い、明るさの境目をなめらかにする効果を確かめる。](../../../../assets/unity/custom-srp/17-fxaa/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「FXAA」をもとに、日本語の説明、数値を追う図、比較用の場面を作りました。公式一覧の第17回で、元の連載の最終回です。Unity 2022.3.5f1向けへ更新された本文のFXAA 3.11を土台にし、描画の登録には更新5.1とUnity 6.5向けの更新7.0を使います。本文はCC BY-NC-SA 4.0、完成版コードはMIT-0に従います。[原文](https://catlikecoding.com/unity/tutorials/custom-srp/fxaa/)・[公式一覧](https://catlikecoding.com/unity/tutorials/custom-srp/)・[更新5.1](https://catlikecoding.com/unity/custom-srp/5-1-0/)・[更新7.0](https://catlikecoding.com/unity/custom-srp/7-0-0/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 仕上げた画像から明るさを読む
+
+**FXAA**（fast approximate anti-aliasing）は、画像の明るさの境目を探し、近くの色を混ぜて段差を目立ちにくくする方法です。たとえば白線の隣に灰色を少し混ぜ、線が一画素から次の一画素へ突然移る見え方を弱めます。同じ形を描いた後の画像へ、この加工を加えます。
+
+一画素の中に本当はどんな細部があったかは、完成した画像からはすべて分かりません。そこで、隣の画素との違いを手掛かりに、混ぜる場所と量を見積もります。細い模様が柔らかく見えることもあります。同じ場面でオンとオフを比べ、段差と細部の両方を見ます。
+
+![同じ白い斜線を切り出した拡大画像。上はMediumのFXAAを有効にした結果、下は無効にした結果で、線の縁に現れる階段状の段差を比べられる。](../../../../assets/unity/custom-srp/17-fxaa/without-fxaa.png)
+
+FXAAは色を仕上げた後のLDRの画像を読みます。第12回の輝度は、赤・緑・青から見た目の明るさを求める値でした。今回は、その平方根を使って暗い所の違いも比べます。この明るさの値を **ルーマ**（luma）と呼びます。
+
+灰色 `(0.25,0.25,0.25)` の輝度は0.25です。平方根は0.5なので、FXAAでは0.5として比べます。色の調整をする際に一度だけ計算し、画像のαへ保存します。周囲の画素を調べるたびに、同じ計算を繰り返さずに済みます。
+
+<Viz id="custom-srp-fxaa" props={{ kind: 'luma' }} caption="同じ灰色から、輝度0.25とFXAA用の明るさ0.5を求めます。αを明るさの保存に使える場合と、透明さとして残す場合を比べます。" />
+
+第14回のように、透明なカメラを別のカメラへ重ねる場合は、αに元の透明さが必要です。カメラの `Keep Alpha` をオンにし、明るさの代わりに緑の値を読みます。透明さの意味は残りますが、緑が少ない赤と黒の境目などは見つけにくくなります。色を混ぜる縁では、透明さも近くの値と混ざります。
+
+パイプラインアセットのFXAAを有効にしたうえで、カメラの `Allow FXAA` もオンにします。カメラ側は初期状態でオフです。完成版では、画像の加工を使うGameカメラにだけ適用します。編集用のSceneビュー、材質プレビュー、反射を撮るカメラには適用しません。
+
+## 差が小さい画素を飛ばす
+
+**エイリアシング**（aliasing）は、細かい形や模様を限られた画素で表したために、段差や違う模様に見える現象です。ここでは、斜線の縁が明暗の階段になる場合を扱います。周囲との明るさの差が十分ある場所を選びます。
+
+最初に、中央と、上・右・下・左の五つの明るさを読みます。この五つの最大から最小を引いた値が、周辺の明るさの差です。中央0.5、上0.8、右0.6、下0.4、左0.5なら、差は `0.8−0.4` で0.4です。五つとも0.5なら差0です。
+
+<Viz id="custom-srp-fxaa" props={{ kind: 'threshold' }} caption="中央と上下左右の五点で差を求めます。固定の境目0.0833と相対の境目0.1328の大きい方を使い、加工が必要か選びます。" />
+
+`Fixed Threshold` は、加工する差の最低値です。初期値は0.0833です。差がこれより小さければ、元の色をそのまま返します。境目を小さくすると弱い違いも調べますが、対象の画素が増えます。
+
+`Relative Threshold` は、その場所の最も明るい値に対する割合です。初期値0.166なら、最大0.8に対して `0.8×0.166` で0.1328です。明るい場所では、より大きな差を必要とします。固定と相対で求めた二つの値の、大きい方を判定に使います。
+
+この例は差0.4が0.1328以上なので次へ進みます。暗い場所でも明るい場所でも、差が小さければ飛ばせます。明るさ自体より、周囲との違いを見ています。ここで飛ばした画素は、元の画像の色を保ちます。
+
+## 近くの平均から混ぜる量を求める
+
+次は斜めの四画素も読み、中央を囲む八画素の平均を求めます。上下左右は中央へ近いので重み2、斜めは重み1です。重みの合計は12です。中央自身をこの平均へ入れず、周囲とどれだけ違うかを測ります。
+
+この近所だけから細かい段差を抑える方法を **サブピクセルブレンド**（subpixel blending）と呼びます。一画素より細かい形があったと見積もり、隣の色を少し使う処理です。中央0.25、上0.75、下0.25、左右と斜め0.5なら、重み付きの平均は0.5です。
+
+<Viz id="custom-srp-fxaa" props={{ kind: 'subpixel' }} caption="上下左右へ重み2、斜めへ重み1を付け、平均0.5を求めます。中央との差を範囲で割り、滑らかにつなぐ式と強さ0.75から混ぜる量0.1875を得ます。" />
+
+平均との差の絶対値は0.25です。先ほどの中央と上下左右の最大0.75、最小0.25の差0.5で割ると、割合0.5になります。結果を0〜1に収め、`t×t×(3−2×t)` で変化を滑らかにつなぎます。これはこれまで使った `smoothstep(0,1,t)` と同じです。
+
+さらに二乗して、`Subpixel Blending` の強さを掛けます。この例では `0.5²×0.75` で0.1875です。強さは0〜1で選べ、初期値は0.75です。0へ下げると、この近所の平均を使う効果を止められます。後で加える長い境目の処理は残ります。
+
+![サブピクセルブレンドの比較用拡大画像。上は強さ1で細い白線が暗く柔らかくなり、下は強さ0で白線が明るく鋭く残る。どちらも倍率1のMediumで、同じ細い縦線を比べられる。](../../../../assets/unity/custom-srp/17-fxaa/subpixel.png)
+
+## 境目を横切る向きを選ぶ
+
+量が分かっても、どの隣の色を混ぜるかはまだ決まっていません。横向きの縁なら上下へ、縦向きの縁なら左右へずらして読む必要があります。境目に沿って同じ色を読むだけでは、明暗を混ぜられません。
+
+横向きかを調べるには、上と下を足し、中央を二回引き、差の絶対値を取ります。左右の列にも同じ計算をし、中央の列を二倍の重みにします。縦向きも、行と列を入れ替えて同じ計算をします。二つの判定値の大きい方で、縁のおおまかな向きを決めます。
+
+<Viz id="custom-srp-fxaa" props={{ kind: 'direction' }} caption="上の一列だけ0.8、残り0.2なら、横向きの判定は2.4、縦向きは0です。中央と上との差0.6を使い、上へずらして境目を横切ります。" />
+
+図の中央の列では `|0.8＋0.2−2×0.2|` が0.6です。中央を二倍で1.2、左右の列を0.6ずつ足して2.4です。行方向の三つの値は同じなので、縦向きの判定は0です。斜めの縁にもこの計算を使い、横か縦のうち近い向きへ分けます。
+
+次に、中央と両隣の差を比べ、大きい方へ向かいます。図では中央0.2と上0.8の差0.6が、中央と下の差0より大きいため、上を選びます。一画素ぶんのUVへ混ぜる量を掛け、元の位置へ足して色を読みます。画像の目盛りは、前回の途中の画像の大きさを使います。
+
+## 長い縁の端まで調べる
+
+3×3の近所だけでは、何画素も続く階段の全体の傾きは分かりません。そこで、境目に沿って左右または上下へ進み、明るさが変わる端を探します。この処理を **エッジ探索**（edge search）と呼びます。「エッジ」は画像の中の境目のことです。
+
+最初に、中央と、境目の向こう側の画素の明るさの平均を求めます。両者の間の位置から境目に沿って進み、この平均から十分離れた明るさを見つけます。判定には、中央と隣の差の4分の1を使います。両方向を別々に調べ、近い端と遠い端までの距離を得ます。
+
+<Viz id="custom-srp-fxaa" props={{ kind: 'edge' }} caption="端まで2画素と6画素なら、境目からの混ぜる量は0.5−2÷8で0.25です。近所の平均による0.1875より大きいため、最終的には0.25画素ずらします。" />
+
+明るさの差の符号を使い、段差を弱める側の画素だけを対象にします。その側なら `0.5−近い端までの距離÷両端までの距離の合計` で混ぜる量を求めます。端に近いほど大きく、両端の中央では0になります。反対側は0にして、同じ境目を両側から広くぼかすことを避けます。
+
+近所の平均による量と、端までの距離による量を比べ、大きい方を使います。図では0.1875と0.25なので、0.25です。横の境目なら縦方向へ0.25画素ぶんをずらし、その位置の色を読みます。色を混ぜる向きは境目を横切り、端を探す向きは境目に沿う点を区別します。
+
+## 探す細かさと仕上げの順を選ぶ
+
+端が遠くまで続くと、探索に時間が掛かります。`Quality` で、追加の読み取り回数と歩幅を選びます。完成版の初期値はMediumです。Lowは追加3回、Mediumは8回、Highは10回です。各方向の最初の一回を足すと、最大4、9、11回です。
+
+<Viz id="custom-srp-fxaa" props={{ kind: 'quality' }} caption="数字は中央から端を探す位置までの画素数です。Highは近くを一画素ずつ調べ、MediumとLowは早く広い歩幅へ移ります。" />
+
+どの品質も、最後まで端が見つからなければ、さらに8画素先にあると見積もります。この最後の見積もりでは画像を読みません。Lowは広い歩幅で速く進み、Highは近くを細かく見ます。短い縁では、異なる品質でも同じ端を見つける場合があります。
+
+![描画倍率とFXAAの組み合わせを比べる拡大画像。上は倍率1のMedium、下は倍率0.5のHighで、少ない画素へ描いた場合に輪郭の加工を合わせた見た目を確かめられる。](../../../../assets/unity/custom-srp/17-fxaa/high-quality.png)
+
+FXAAを加える場所は、ブルームと色の仕上げの後、最後の拡大縮小の前です。倍率0.5なら、その小さい画像でFXAAを計算してから広げます。倍率2と同時に使うと、大きい画像の画素すべてでFXAAも動くため、費用が増えます。
+
+<ConceptDiagram diagram={flow('仕上げた途中の画像へFXAAを掛け、最後に表示先へ重ねます。', [
+  [['景色とブルーム', '途中の大きさでHDRの光を保存']],
+  [['色の仕上げ', '色の調整とトーンマッピングでLDRへ']],
+  [['FXAA', '明るさの差 → 量と向き → 端の探索 → 混色']],
+  [['表示先へ拡大縮小', '元のRectと最終ブレンドで合成']],
+])} />
+
+UIまで同じカメラの画像へ入っていると、その文字の境目もFXAAの対象になります。別のカメラへ分ける場合は、UI側のAllow FXAAをオフにできます。透明に重ねる側はKeep Alphaも確認します。比較写真は透明さを保つ緑の経路を使い、図では両方の経路の違いを示しています。
+
+## Unityで動かす
+
+1. Unity 6000.6.10f1の空、またはBuilt-inの新しいプロジェクトを用意します。Package Managerの「Install package by name」で `com.unity.render-pipelines.core` 17.6.0と `com.unity.collections` 6.6.0を追加します。Project SettingsのPlayerでColor SpaceをLinearにします。共有プロジェクトでは導入済みです。
+2. `Assets/CustomSRP/17-fxaa` を丸ごとコピーします。空のシーンのGameObjectへ、この回の `CustomSRPScene` を追加します。Source Pipelineへ同じ回の `Runtime/CustomRenderPipeline.asset` を指定してPlayへ入ります。
+3. 比較用GameObjectのPresentationを切り替えます。0は倍率1のMedium、1はFXAAオフ、2は近所の平均による混色をオフ、3は倍率0.5のHighです。比較用の設定はPlay中の複製へ反映されます。
+4. 設定を一つずつ試す場合は、比較用GameObjectのない自分の場面を作ります。Project SettingsのGraphicsと現在のQualityへ、この回のパイプラインアセットを指定します。カメラへこの回の `CustomRenderPipelineCamera` を追加し、Allow FXAAをオンにします。アセットのFXAAを有効にし、二つのThreshold、Subpixel Blending、Qualityを一つずつ変えます。
+5. 透明に重ねるカメラではKeep Alphaをオンにします。Render Graph Viewerで色の仕上げ、FXAA、最後の拡大縮小の順を見ます。Playを抜けると、比較用コンポーネントは元の描画パイプラインへ戻します。
+
+:::note[Unity 6 での変更]
+明るさの保存、二つの境目、周囲の重み、縁の向き、端の探索と歩幅は、Unity 2022.3.5f1更新版の第17回に合わせます。色の仕上げの後、拡大縮小の前にFXAAを掛ける順も引き継ぎます。
+
+一時画像を手動で確保して解放する部分を、Core RP Library 17.6のRender Graphへ置き換えます。FXAAの読む元を `UseTexture`、書く先を `SetRenderAttachment` へ登録し、`AddRasterRenderPass` で画面を覆う三角形を描きます。更新5.1のRaster Render Passと、更新7.0の出力先の取り込みを土台にしています。
+
+品質の切り替えは、原文のシェーダーキーワードに代えて、同じ探索回数と歩幅を仕事ごとの値で渡します。カメラごとの指定をその仕事へ閉じ込め、別のカメラへ設定を持ち越さないためです。Highの代わりにMediumを初期値にし、必要な費用を比較して選べるようにします。
+
+色の変換表を作れない機器でも、表示向けの画像を用意してFXAAへ渡します。通常は仕上げた色の `sqrt(Luminance(saturate(rgb)))` をαに保存します。Keep Alphaでは緑を使い、αを透明さとして保ちます。Gameカメラ、カメラの許可、Post FXの設定を合わせて適用を決めます。比較、テスト、撮影の終了時と失敗時にはGraphicsとQualityの元のパイプラインへ戻します。[更新5.1](https://catlikecoding.com/unity/custom-srp/5-1-0/)・[更新7.0](https://catlikecoding.com/unity/custom-srp/7-0-0/)
+:::
+
+## 完成版コード
+
+第16回を丸ごと複製し、名前空間を `CSharpLearn.CustomSRP.Fxaa` へ分けました。各回のコードは独立しています。次の一覧は完成版ファイルそのものです。`FXAASettings.cs` の設定を、`PostFXStack.cs` から `FXAA.hlsl` へ渡す流れを追ってください。
+
+<details><summary>Editor/CSharpLearn.CustomSRP.Fxaa.Editor.asmdef</summary><Code code={Complete0} lang="json" title="Editor/CSharpLearn.CustomSRP.Fxaa.Editor.asmdef" /></details>
+<details><summary>Editor/CustomLightEditor.cs</summary><Code code={Complete1} lang="csharp" title="Editor/CustomLightEditor.cs" /></details>
+<details><summary>Editor/CustomShaderGUI.cs</summary><Code code={Complete2} lang="csharp" title="Editor/CustomShaderGUI.cs" /></details>
+<details><summary>Runtime/CSharpLearn.CustomSRP.Fxaa.asmdef</summary><Code code={Complete3} lang="json" title="Runtime/CSharpLearn.CustomSRP.Fxaa.asmdef" /></details>
+<details><summary>Runtime/CameraBufferSettings.cs</summary><Code code={Complete4} lang="csharp" title="Runtime/CameraBufferSettings.cs" /></details>
+<details><summary>Runtime/CameraSettings.cs</summary><Code code={Complete5} lang="csharp" title="Runtime/CameraSettings.cs" /></details>
+<details><summary>Runtime/CameraTextures.cs</summary><Code code={Complete6} lang="csharp" title="Runtime/CameraTextures.cs" /></details>
+<details><summary>Runtime/CameraTextures.shader</summary><Code code={Complete7} lang="hlsl" title="Runtime/CameraTextures.shader" /></details>
+<details><summary>Runtime/ColorLUT.compute</summary><Code code={Complete8} lang="hlsl" title="Runtime/ColorLUT.compute" /></details>
+<details><summary>Runtime/ColorLUTPass.cs</summary><Code code={Complete9} lang="csharp" title="Runtime/ColorLUTPass.cs" /></details>
+<details><summary>Runtime/CustomRenderPipeline.Editor.cs</summary><Code code={Complete10} lang="csharp" title="Runtime/CustomRenderPipeline.Editor.cs" /></details>
+<details><summary>Runtime/CustomRenderPipeline.asset</summary><Code code={Complete11} lang="yaml" title="Runtime/CustomRenderPipeline.asset" /></details>
+<details><summary>Runtime/CustomRenderPipeline.cs</summary><Code code={Complete12} lang="csharp" title="Runtime/CustomRenderPipeline.cs" /></details>
+<details><summary>Runtime/CustomRenderPipelineAsset.cs</summary><Code code={Complete13} lang="csharp" title="Runtime/CustomRenderPipelineAsset.cs" /></details>
+<details><summary>Runtime/CustomRenderPipelineCamera.cs</summary><Code code={Complete14} lang="csharp" title="Runtime/CustomRenderPipelineCamera.cs" /></details>
+<details><summary>Runtime/CustomSRPScene.cs</summary><Code code={Complete15} lang="csharp" title="Runtime/CustomSRPScene.cs" /></details>
+<details><summary>Runtime/FXAA.hlsl</summary><Code code={Complete16} lang="hlsl" title="Runtime/FXAA.hlsl" /></details>
+<details><summary>Runtime/FXAASettings.cs</summary><Code code={Complete17} lang="csharp" title="Runtime/FXAASettings.cs" /></details>
+<details><summary>Runtime/GI.hlsl</summary><Code code={Complete18} lang="hlsl" title="Runtime/GI.hlsl" /></details>
+<details><summary>Runtime/LOD.hlsl</summary><Code code={Complete19} lang="hlsl" title="Runtime/LOD.hlsl" /></details>
+<details><summary>Runtime/Lighting.cs</summary><Code code={Complete20} lang="csharp" title="Runtime/Lighting.cs" /></details>
+<details><summary>Runtime/Lit.shader</summary><Code code={Complete21} lang="hlsl" title="Runtime/Lit.shader" /></details>
+<details><summary>Runtime/MeshBall.cs</summary><Code code={Complete22} lang="csharp" title="Runtime/MeshBall.cs" /></details>
+<details><summary>Runtime/MetaPass.hlsl</summary><Code code={Complete23} lang="hlsl" title="Runtime/MetaPass.hlsl" /></details>
+<details><summary>Runtime/OtherLights.hlsl</summary><Code code={Complete24} lang="hlsl" title="Runtime/OtherLights.hlsl" /></details>
+<details><summary>Runtime/OtherShadows.cs</summary><Code code={Complete25} lang="csharp" title="Runtime/OtherShadows.cs" /></details>
+<details><summary>Runtime/OtherShadows.hlsl</summary><Code code={Complete26} lang="hlsl" title="Runtime/OtherShadows.hlsl" /></details>
+<details><summary>Runtime/ParticlePass.hlsl</summary><Code code={Complete27} lang="hlsl" title="Runtime/ParticlePass.hlsl" /></details>
+<details><summary>Runtime/ParticleScene.cs</summary><Code code={Complete28} lang="csharp" title="Runtime/ParticleScene.cs" /></details>
+<details><summary>Runtime/ParticleUnlit.shader</summary><Code code={Complete29} lang="hlsl" title="Runtime/ParticleUnlit.shader" /></details>
+<details><summary>Runtime/PostFXSettings.asset</summary><Code code={Complete30} lang="yaml" title="Runtime/PostFXSettings.asset" /></details>
+<details><summary>Runtime/PostFXSettings.cs</summary><Code code={Complete31} lang="csharp" title="Runtime/PostFXSettings.cs" /></details>
+<details><summary>Runtime/PostFXStack.cs</summary><Code code={Complete32} lang="csharp" title="Runtime/PostFXStack.cs" /></details>
+<details><summary>Runtime/PostFXStack.shader</summary><Code code={Complete33} lang="hlsl" title="Runtime/PostFXStack.shader" /></details>
+<details><summary>Runtime/Present.shader</summary><Code code={Complete34} lang="hlsl" title="Runtime/Present.shader" /></details>
+<details><summary>Runtime/ShaderInput.hlsl</summary><Code code={Complete35} lang="hlsl" title="Runtime/ShaderInput.hlsl" /></details>
+<details><summary>Runtime/ShadowCasterPass.hlsl</summary><Code code={Complete36} lang="hlsl" title="Runtime/ShadowCasterPass.hlsl" /></details>
+<details><summary>Runtime/ShadowSettings.cs</summary><Code code={Complete37} lang="csharp" title="Runtime/ShadowSettings.cs" /></details>
+<details><summary>Runtime/Shadows.cs</summary><Code code={Complete38} lang="csharp" title="Runtime/Shadows.cs" /></details>
+<details><summary>Runtime/Shadows.hlsl</summary><Code code={Complete39} lang="hlsl" title="Runtime/Shadows.hlsl" /></details>
+<details><summary>Runtime/UI.shader</summary><Code code={Complete40} lang="hlsl" title="Runtime/UI.shader" /></details>
+<details><summary>Runtime/Unlit.shader</summary><Code code={Complete41} lang="hlsl" title="Runtime/Unlit.shader" /></details>
+
+## 課題
+
+1. 最大0.8、最小0.75、Fixed Threshold 0.0833、Relative Threshold 0.166なら、FXAAの次の処理へ進みますか。
+2. 近所の平均0.5、中央0.25、差の範囲0.5、Subpixel Blending 0.75から、混ぜる量を求めてください。
+3. 近い端まで3、遠い端まで9で、対象の側にいる場合の量を求めてください。近所からの量0.1875と比べると、どちらを使いますか。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 差は0.05、判定の境目は `max(0.0833,0.8×0.166)` で0.1328です。差が小さいので飛ばし、元の色を返します。
+2. `|0.5−0.25|÷0.5` は0.5です。smoothstepの結果も0.5なので、`0.5²×0.75` で0.1875です。
+3. `0.5−3÷12` で0.25です。0.1875より大きい0.25を使い、境目を横切る方向へずらします。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-custom-srp-17-quiz" questions={[
+  { q: 'FXAAが明るさの差を調べる画像は？', choices: ['影の深度だけの画像', '色の調整とトーンマッピング後の画像', 'カリング前の物の一覧'], answer: 1, explain: '表示向けに仕上げた画像を読みます。影の深度は距離を比べる値で、物の一覧は描く候補を表します。' },
+  { q: '透明なカメラを重ねるときのKeep Alphaは？', choices: ['オフにしてαへ明るさを保存する', 'カメラのRectを二倍にする', 'オンにしてαを透明さとして保つ'], answer: 2, explain: '透明さを保ち、明るさには緑を使います。αを明るさへ置き換えると合成の割合が変わり、Rectを広げても直りません。' },
+  { q: '周囲の差が判定の境目より小さいときは？', choices: ['元の色を返す', '必ず黒を返す', '周囲をすべて同じ割合でぼかす'], answer: 0, explain: '差の小さい場所はそのままです。黒に置き換えず、対象にしなかった場所まで一様には混ぜません。' },
+  { q: '横向きの縁で混色のためにずらす向きは？', choices: ['縁に沿って左右', '境目を横切る上下', '常に右上'], answer: 1, explain: '上下の明暗を混ぜます。端を探すときは左右ですが、最後に色を混ぜる向きは別です。右上へ固定すると境目に合いません。' },
+  { q: 'サブピクセルと長い縁から二つの量を得たら？', choices: ['二つを必ず足す', '小さい方だけ使う', '大きい方を使う'], answer: 2, explain: '二つのうち強い方の量を選びます。足すと必要以上にずれ、小さい方では片方が見つけた段差を弱められません。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 仕上げた画像の明るさを読み、差が十分な画素だけを選びました。
+- 周囲の平均と境目の向きから、混ぜる量と隣の画素を決めました。
+- 長い縁の端を探し、品質に応じて回数と歩幅を選びました。
+- FXAAの後に表示の大きさへ戻し、指定したRectとブレンドで重ねました。
+</Summary>
+
+Custom SRPの全17回を終えました。[シリーズの概要](/unity/custom-srp/)で、カメラの一枚を描く手順から最後の輪郭の加工まで振り返れます。[Unityの一覧へ戻る](/unity/)と、これまでの作品や学ぶ順番を確かめられます。

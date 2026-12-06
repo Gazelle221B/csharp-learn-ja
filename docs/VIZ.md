@@ -116,6 +116,8 @@ import { Viz } from '../../../components';
 | `custom-srp-color-grading` | unity/custom-srp/13 | 露出の倍率、赤へ緑の半分を足す配合、暗部・中間・明部の割合、32³の3D LUTと4³の計算の組を追う。`kind` は `exposure`、`mixer`、`regions`、`lut` |
 | `custom-srp-multiple-cameras` | unity/custom-srp/概要・14 | 二台を左右へ配置する画素数、乗算済みの色の最終合成、共通の印で選ぶ物と光、Render Textureをモニターへ渡す順を追う。`kind` は `viewport`、`blend`、`layers`、`lights`、`texture` |
 | `custom-srp-particles` | unity/custom-srp/概要・15 | 一粒のRGBA、二つのコマの混色、カメラと壁までの距離、投影別の深度変換、背景を読むUVのずれを追う。`kind` は `color`、`flipbook`、`near`、`soft`、`depth`、`distortion` |
+| `custom-srp-render-scale` | unity/custom-srp/概要・16 | 縦横倍率による画素数、カメラ別の倍率、UVでの一画素の幅、色の仕上げと混色の順、通常の補間、にじみの開始サイズを追う。`kind` は `area`、`camera`、`texel`、`order`、`interpolation`、`bloom` |
+| `custom-srp-fxaa` | unity/custom-srp/概要・17 | 明るさを保存する場所、3×3の周囲との明暗差、混ぜる量、境目の向き、端までの距離、品質ごとの探索位置を追う。`kind` は `luma`、`threshold`、`subpixel`、`direction`、`edge`、`quality` |
 
 ## 品質
 - 内容が正確であること(例: スタックとヒープの説明は「概念モデル」であることを図のキャプションか説明文で断る)。

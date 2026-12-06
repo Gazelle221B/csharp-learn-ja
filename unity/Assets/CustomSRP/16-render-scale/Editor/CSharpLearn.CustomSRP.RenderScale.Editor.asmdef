@@ -1,0 +1,5 @@
+{
+  "name": "CSharpLearn.CustomSRP.RenderScale.Editor",
+  "references": ["Unity.RenderPipelines.Core.Runtime", "CSharpLearn.CustomSRP.RenderScale"],
+  "includePlatforms": ["Editor"]
+}
