@@ -131,7 +131,8 @@ namespace UnityVerify
                 .Concat(ScreenshotFlowDirectionalFlow.Plan())
                 .Concat(ScreenshotFlowWaves.Plan())
                 .Concat(ScreenshotFlowLookingThroughWater.Plan())
-                .Concat(ScreenshotCustomSRP.Plan());
+                .Concat(ScreenshotCustomSRP.Plan())
+                .Concat(ScreenshotHexMap.Plan());
             var selectedSeries = Environment.GetEnvironmentVariable("UNITY_LESSON_SHOTS_SERIES");
             if (!string.IsNullOrEmpty(selectedSeries))
                 shots = shots.Where(shot => shot.Path.StartsWith(selectedSeries + "/", StringComparison.Ordinal));
@@ -195,6 +196,7 @@ namespace UnityVerify
                         || shot.Path.StartsWith("pseudorandom-surfaces/")
                         || shot.Path.StartsWith("tower-defense/") || shot.Path.StartsWith("flow/")
                         || shot.Path.StartsWith("custom-srp/")
+                        || shot.Path.StartsWith("hex-map/")
                         || prototypes
                         ? shot.Path : "basics/" + shot.Path;
                     var file = Path.Combine(output, relativePath);

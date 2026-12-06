@@ -39,6 +39,7 @@ test('draft pages and their teaching links are excluded in production and includ
     cpSync(join(root, 'unity/Assets/TowerDefense'), join(fixtureRoot, 'unity/Assets/TowerDefense'), { recursive: true });
     cpSync(join(root, 'unity/Assets/Flow'), join(fixtureRoot, 'unity/Assets/Flow'), { recursive: true });
     cpSync(join(root, 'unity/Assets/CustomSRP'), join(fixtureRoot, 'unity/Assets/CustomSRP'), { recursive: true });
+    cpSync(join(root, 'unity/Assets/HexMap'), join(fixtureRoot, 'unity/Assets/HexMap'), { recursive: true });
     const page = join(fixtureRoot, 'src/content/docs/get-started/04-variables-and-types.mdx');
     const content = readFileSync(page, 'utf8');
     writeFileSync(page, content.replace(/^---\r?\n/, '---\ndraft: true # unpublished\n'));
@@ -147,13 +148,13 @@ test('source generation reviews reflection and links to the course reading on re
 });
 
 
-test('Unity includes 87 lessons and the seven noise lessons follow the mesh series', () => {
+test('Unity includes 89 lessons and the seven noise lessons follow the mesh series', () => {
   const noise = [
     '01-hashing', '02-hashing-space', '03-value-noise', '04-perlin-noise',
     '05-noise-variants', '06-voronoi-noise', '07-simplex-noise',
   ]
     .map((slug) => `unity/pseudorandom-noise/${slug}`);
-  assert.equal(lessons.unity.filter(({ overview }) => !overview).length, 87);
+  assert.equal(lessons.unity.filter(({ overview }) => !overview).length, 89);
   const start = lessons.unity.findIndex(({ slug }) => slug === 'unity/pseudorandom-noise');
   assert.deepEqual(lessons.unity.slice(start, start + noise.length + 1).map(({ slug }) => slug), ['unity/pseudorandom-noise', ...noise]);
   assert.equal(lessons.unity[start - 1].slug, 'unity/procedural-meshes/10-icosphere');
@@ -230,11 +231,29 @@ test('the seventeen Custom SRP lessons follow Flow and supply map, checkpoints a
   const customSrp = ['01-custom-render-pipeline', '02-draw-calls', '03-directional-lights', '04-directional-shadows', '05-baked-light', '06-shadow-masks', '07-lod-and-reflections', '08-complex-maps', '09-point-and-spot-lights', '10-point-and-spot-shadows', '11-post-processing', '12-hdr', '13-color-grading', '14-multiple-cameras', '15-particles', '16-render-scale', '17-fxaa']
     .map((slug) => `unity/custom-srp/${slug}`);
   const start = lessons.unity.findIndex(({ slug }) => slug === 'unity/custom-srp');
-  assert.deepEqual(lessons.unity.slice(start).map(({ slug }) => slug), ['unity/custom-srp', ...customSrp]);
+  assert.deepEqual(lessons.unity.slice(start, start + customSrp.length + 1).map(({ slug }) => slug), ['unity/custom-srp', ...customSrp]);
   assert.equal(lessons.unity[start - 1].slug, 'unity/flow/04-looking-through-water');
   const nodes = getKnowledgeMap().find(({ id }) => id === 'unity').nodes;
   const glossary = regions.flatMap(({ entries }) => entries);
   for (const slug of customSrp) {
+    assert.ok(byPage.has(slug), slug);
+    assert.equal(nodes.filter(({ pages }) => pages.includes(slug)).length, 1, slug);
+    assert.equal(checkpointNotes[slug].length, 3, slug);
+    assert.ok(glossary.some(({ concept, pages }) => concept.introducedIn.unity === slug &&
+      pages.some((page) => page.slug === slug)), slug);
+  }
+});
+
+
+test('the two Hex Map lessons follow Custom SRP and supply map, checkpoints and glossary entries', () => {
+  const hexMap = ['01-creating-a-hexagonal-grid', '02-blending-cell-colors']
+    .map((slug) => `unity/hex-map/${slug}`);
+  const start = lessons.unity.findIndex(({ slug }) => slug === 'unity/hex-map');
+  assert.deepEqual(lessons.unity.slice(start).map(({ slug }) => slug), ['unity/hex-map', ...hexMap]);
+  assert.equal(lessons.unity[start - 1].slug, 'unity/custom-srp/17-fxaa');
+  const nodes = getKnowledgeMap().find(({ id }) => id === 'unity').nodes;
+  const glossary = regions.flatMap(({ entries }) => entries);
+  for (const slug of hexMap) {
     assert.ok(byPage.has(slug), slug);
     assert.equal(nodes.filter(({ pages }) => pages.includes(slug)).length, 1, slug);
     assert.equal(checkpointNotes[slug].length, 3, slug);

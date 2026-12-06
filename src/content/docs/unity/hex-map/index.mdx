@@ -1,0 +1,66 @@
+---
+title: Hex Map シリーズ（概要）
+description: 六角形を並べて塗れる地図を作り、隣り合うセルの色を辺と角でつなぎます。Unity 6 と URP で元の連載の最初の二回を学びます。
+tldr:
+  - '🎯 六角形を並べて塗れる地図を作れる!'
+  - '💡 辺では二色、角では三色をつなぐ'
+  - '⚠️ 新しい URP プロジェクトで試す'
+sidebar:
+  order: 10
+  label: 概要
+references:
+  - title: 'Catlike Coding（原文） Hex Map'
+    url: https://catlikecoding.com/unity/tutorials/hex-map/
+  - title: 'Catlike Coding Hex Map 2.0 URP'
+    url: https://catlikecoding.com/unity/hex-map/2-0-0/
+  - title: 'Catlike Coding Hex Map 5.0 New Input System'
+    url: https://catlikecoding.com/unity/hex-map/5-0-0/
+  - title: 'Catlike Coding Hex Map 5.8 Create Rivers Burst Job'
+    url: https://catlikecoding.com/unity/hex-map/5-8/
+---
+
+import { PathLessonMap, Viz } from '../../../../components';
+
+:::note[出典とライセンス]
+Jasper Flick の「Hex Map」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。公式一覧にある元の連載のうち、第1回と第2回を掲載順に学びます。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。[Catlike Coding の公式一覧](https://catlikecoding.com/unity/tutorials/hex-map/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+盤を正方形で作ると、辺を渡る一歩と、角を斜めに渡る一歩の長さが違います。六角形なら、辺でつながる六つのマスへ同じ距離で移れます。このシリーズでは、六角形のマスを **セル** と呼びます。
+
+## 六角形の並びを作り、辺と角をつなぐ
+
+初めに、行を半マスずらして六角形を並べます。セルを押した場所から番号を求め、そのセルだけを塗ります。盤に三つの数字があるのは、六方向の移動を同じ決まりで数えるためです。
+
+<Viz id="hex-grid-space" props={{ kind: 'overview' }} caption="同じ長さの一歩で渡れる六方向と、行ごとにずれたセルの並びを上から見ます。" />
+
+次はセルの中心に元の色を残し、周りだけをなだらかにつなぎます。二つのセルの間には四角い帯ができます。三つが集まる角には、三角形が一枚入ります。
+
+<Viz id="hex-blend-space" props={{ kind: 'overview' }} caption="六角形の中心、二つの間を渡る帯、三つが集まる角を見比べます。" />
+
+![第2回の完成画面。六角形の中心には塗った色が残り、隣同士の間で色が混ざる。](../../../../assets/unity/hex-map/02-blending-cell-colors/gameplay.png)
+
+| 回 | 原文 | 作るもの |
+| --- | --- | --- |
+| [01 六角形の盤を作る](/unity/hex-map/01-creating-a-hexagonal-grid/) | Creating a Hexagonal Grid | 六角形を並べ、パレットから選んだ色を塗れる盤。 |
+| [02 セルの色をつなぐ](/unity/hex-map/02-blending-cell-colors/) | Blending Cell Colors | 辺と角に沿って隣の色へ移る盤。 |
+
+<details>
+<summary>完成画面から回を探す</summary>
+
+<PathLessonMap path="unity/hex-map" />
+
+</details>
+
+## 手元で試す
+
+[C# の学習パス](/get-started/)と、[Unity の先行10シリーズ](/unity/)を読んだ人向けです。[Procedural Meshes](/unity/procedural-meshes/)で作った三角形のメッシュと、[Movement](/unity/movement/)で使った入力や当たり判定を再利用します。
+
+Unity 6000.6.10f1 で新しい **Universal 3D** プロジェクトを作ります。URP 17.6 と Input System 1.20 を使います。各回の完成フォルダーは独立しているので、第2回だけ動かす場合はその回のフォルダーを選べます。設定と操作は第1回で確認します。
+
+:::note[Unity 6 での変更]
+座標と面の組み立ては、元の連載の第1回・第2回を土台にしました。更新版 2.0（Unity 2021.3）の URP 移行と、更新版 5.0（Unity 6000.3.1f1）の Input System への移行を参照しました。URP の HLSL で頂点の色に平行光と周囲の光を掛けて描きます。色選びには uGUI、座標の札には TextMeshPro を使います。
+
+更新版 5.8 では、川を自動で作る計算を Mathematics と Burst のジョブへ移しています。この二回では、盤を手で塗れるようにするところまで進みます。盤の配列と三角形は、元の連載と同じ順に組み立てます。[2.0 URP](https://catlikecoding.com/unity/hex-map/2-0-0/)・[5.0 New Input System](https://catlikecoding.com/unity/hex-map/5-0-0/)・[5.8 Create Rivers Burst Job](https://catlikecoding.com/unity/hex-map/5-8/)
+:::
+
+[第1回](/unity/hex-map/01-creating-a-hexagonal-grid/)で、まず六角形を一枚作ります。

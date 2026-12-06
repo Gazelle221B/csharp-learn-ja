@@ -1,0 +1,9 @@
+{
+  "name": "CSharpLearn.HexMap.CreatingAHexagonalGrid.Editor",
+  "references": [
+    "CSharpLearn.HexMap.CreatingAHexagonalGrid"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}

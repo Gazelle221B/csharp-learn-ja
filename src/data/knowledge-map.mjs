@@ -233,6 +233,8 @@ export const knowledgeMap = [
       { id: 'srp-particles', label: '粒の絵と背景の境目をなじませる', term: 'フリップブック、ソフトパーティクル、背景のゆがみ', pages: ['unity/custom-srp/15-particles'] },
       { id: 'srp-render-scale', label: '描く画像の大きさを変える', term: 'レンダースケール、バイキュービック補間', pages: ['unity/custom-srp/16-render-scale'] },
       { id: 'srp-fxaa', label: '描いた画像の輪郭をなめらかにする', term: 'FXAA、輝度、輪郭の探索', pages: ['unity/custom-srp/17-fxaa'] },
+      { id: 'hex-grid', label: '六角形の盤を作って塗る', term: '外側と内側の半径、オフセット座標、立方体座標', pages: ['unity/hex-map/01-creating-a-hexagonal-grid'] },
+      { id: 'hex-color-blending', label: '隣り合うマスの色をつなぐ', term: '六方向の隣接、二色の橋、三色の角', pages: ['unity/hex-map/02-blending-cell-colors'] },
     ],
   },
   {

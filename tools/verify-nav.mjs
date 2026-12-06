@@ -60,6 +60,13 @@ const customSrpSeries = {
   previewAlt: /輪郭.*なめらか/,
   checkSliders: true,
 };
+const hexMapSeries = {
+  directory: 'hex-map',
+  label: 'Hex Map',
+  lessons: ['01-creating-a-hexagonal-grid', '02-blending-cell-colors'],
+  previous: 'custom-srp/17-fxaa/',
+  previewAlt: /色.*つながる盤/,
+};
 const finalMeshSlugs = proceduralMeshSlugs.slice(-2);
 let passed = 0;
 let imageCount = 0;
@@ -1007,6 +1014,7 @@ async function main() {
         await checkUnitySeries(browser, site, width, theme, towerDefenseSeries);
         await checkUnitySeries(browser, site, width, theme, flowSeries);
         await checkUnitySeries(browser, site, width, theme, customSrpSeries);
+        await checkUnitySeries(browser, site, width, theme, hexMapSeries);
       }
       if (width === 320) continue;
       await checkMovementLessons(browser, site, width);

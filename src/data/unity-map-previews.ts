@@ -87,4 +87,6 @@ export const unityMapPreviews: Record<string, { image: string; outcome: string }
   'unity/custom-srp/15-particles': { image: 'gameplay', outcome: '色の付いた粒が低い壁のそばで薄くなり、縦じまの背景が透ける画面' },
   'unity/custom-srp/16-render-scale': { image: 'gameplay', outcome: '斜めの細線や円を並べ、描く大きさを変えたときの違いを比べる場面' },
   'unity/custom-srp/17-fxaa': { image: 'gameplay', outcome: '輪郭を探して色を混ぜ、斜めの境目をなめらかにした画面' },
+  'unity/hex-map/01-creating-a-hexagonal-grid': { image: 'gameplay', outcome: '六角形のマスを並べ、マスごとに色を塗った盤' },
+  'unity/hex-map/02-blending-cell-colors': { image: 'gameplay', outcome: '隣り合うマスの色が辺と角でなめらかにつながる盤' },
 };
