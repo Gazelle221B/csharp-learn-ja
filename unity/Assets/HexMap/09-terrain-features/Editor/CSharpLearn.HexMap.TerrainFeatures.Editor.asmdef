@@ -1,0 +1,9 @@
+{
+  "name": "CSharpLearn.HexMap.TerrainFeatures.Editor",
+  "references": [
+    "CSharpLearn.HexMap.TerrainFeatures"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}

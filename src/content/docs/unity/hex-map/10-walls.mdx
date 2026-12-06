@@ -1,0 +1,246 @@
+---
+title: 壁
+description: 壁で囲むセルを塗り、隣との境目に厚みのある壁を組み立てます。段へ壁を下ろし、道と川の通り道を開け、崖で終わる角を閉じます。
+tldr:
+  - '🎯 地形に沿う厚みのある壁を作れる!'
+  - '💡 囲む印が違うセルの間に壁を作る'
+  - '⚠️ 道と川を通す所は中央を開ける'
+sidebar:
+  order: 20
+module:
+  minutes: 150
+  level: 中級
+  objectives:
+    - セルの囲む印から壁を作る辺を選べる
+    - 辺の中間に厚みと高さのある壁を組み立てられる
+    - 三セルが出会う角で壁の向きをつなげられる
+    - 道と川の開口や崖で終わる壁を閉じられる
+  prerequisites:
+    - 地形の飾り
+references:
+  - title: 'Catlike Coding（原文） Walls'
+    url: https://catlikecoding.com/unity/tutorials/hex-map/part-10/
+  - title: 'Catlike Coding Hex Map 2.0 URP'
+    url: https://catlikecoding.com/unity/hex-map/2-0-0/
+  - title: 'Catlike Coding Hex Map 5.0 New Input System'
+    url: https://catlikecoding.com/unity/hex-map/5-0-0/
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import completedSource0 from '../../../../../unity/Assets/HexMap/10-walls/Editor/HexCoordinatesDrawer.cs?raw';
+import completedSource1 from '../../../../../unity/Assets/HexMap/10-walls/Scripts/EdgeVertices.cs?raw';
+import completedSource2 from '../../../../../unity/Assets/HexMap/10-walls/Scripts/HexCell.cs?raw';
+import completedSource3 from '../../../../../unity/Assets/HexMap/10-walls/Scripts/HexCoordinates.cs?raw';
+import completedSource4 from '../../../../../unity/Assets/HexMap/10-walls/Scripts/HexDirection.cs?raw';
+import completedSource5 from '../../../../../unity/Assets/HexMap/10-walls/Scripts/HexEdgeType.cs?raw';
+import completedSource6 from '../../../../../unity/Assets/HexMap/10-walls/Scripts/HexFeatureCatalog.cs?raw';
+import completedSource7 from '../../../../../unity/Assets/HexMap/10-walls/Scripts/HexFeatureManager.cs?raw';
+import completedSource8 from '../../../../../unity/Assets/HexMap/10-walls/Scripts/HexGrid.cs?raw';
+import completedSource9 from '../../../../../unity/Assets/HexMap/10-walls/Scripts/HexGridChunk.cs?raw';
+import completedSource10 from '../../../../../unity/Assets/HexMap/10-walls/Scripts/HexHash.cs?raw';
+import completedSource11 from '../../../../../unity/Assets/HexMap/10-walls/Scripts/HexMapCamera.cs?raw';
+import completedSource12 from '../../../../../unity/Assets/HexMap/10-walls/Scripts/HexMapEditor.cs?raw';
+import completedSource13 from '../../../../../unity/Assets/HexMap/10-walls/Scripts/HexMapScene.cs?raw';
+import completedSource14 from '../../../../../unity/Assets/HexMap/10-walls/Scripts/HexMesh.cs?raw';
+import completedSource15 from '../../../../../unity/Assets/HexMap/10-walls/Scripts/HexMetrics.cs?raw';
+import completedSource16 from '../../../../../unity/Assets/HexMap/10-walls/Scripts/ListPool.cs?raw';
+import completedSource17 from '../../../../../unity/Assets/HexMap/10-walls/Shaders/Estuary.shader?raw';
+import completedSource18 from '../../../../../unity/Assets/HexMap/10-walls/Shaders/River.shader?raw';
+import completedSource19 from '../../../../../unity/Assets/HexMap/10-walls/Shaders/Road.shader?raw';
+import completedSource20 from '../../../../../unity/Assets/HexMap/10-walls/Shaders/VertexColors.shader?raw';
+import completedSource21 from '../../../../../unity/Assets/HexMap/10-walls/Shaders/Water.hlsl?raw';
+import completedSource22 from '../../../../../unity/Assets/HexMap/10-walls/Shaders/Water.shader?raw';
+import completedSource23 from '../../../../../unity/Assets/HexMap/10-walls/Shaders/WaterShore.shader?raw';
+import completedSource24 from '../../../../../unity/Assets/HexMap/10-walls/Estuary.mat?raw';
+import completedSource25 from '../../../../../unity/Assets/HexMap/10-walls/HexCells.mat?raw';
+import completedSource26 from '../../../../../unity/Assets/HexMap/10-walls/River.mat?raw';
+import completedSource27 from '../../../../../unity/Assets/HexMap/10-walls/Road.mat?raw';
+import completedSource28 from '../../../../../unity/Assets/HexMap/10-walls/Water.mat?raw';
+import completedSource29 from '../../../../../unity/Assets/HexMap/10-walls/WaterShore.mat?raw';
+import completedSource30 from '../../../../../unity/Assets/HexMap/10-walls/HexMap.prefab?raw';
+
+[前回](/unity/hex-map/09-terrain-features/)は地面へ建物や植物を置きました。今回はセルの間へ壁を作り、集落を囲みます。辺の形と高さへ合わせて面を作ると、曲がった地形や段のある場所にも壁を続けられます。
+
+![第10回の完成画面。建物のある陸地を厚みのある壁が囲み、道と川を通す所にすき間が開いています。操作欄で囲む状態を選べます。](../../../../assets/unity/hex-map/10-walls/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Walls」（公式一覧の第10回）をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。地形と水に使うノイズ画像は第4回の原文に由来します。[原文](https://catlikecoding.com/unity/tutorials/hex-map/part-10/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 囲む印が違う辺を選ぶ
+
+セルに `Walled` という `bool` を持たせます。`true` は囲む側、`false` はその外です。壁は、隣り合う二つのセルの値が違う辺に作ります。どちらも `true` なら同じ囲いの中なので、その間に壁は要りません。
+
+たとえばA・B・Cが横に並び、AとBだけを囲むとします。AとBの間には壁を作らず、BとCの間には作ります。Aから見てもBから見ても同じ規則で判断できるので、囲いの内側を一セルずつ塗って広げられます。
+
+<ConceptDiagram diagram={flow('地形の接続を作るとき、セルの状態を順に確かめて壁を追加します。道や川の有無は、壁を作る場所が決まった後に使います。', [
+  [['囲む印を比べる', 'A=true、B=false → 境目を作る']],
+  [['地形を確かめる', '両側が陸、標高差は0か1']],
+  [['通り道を確かめる', '道か川があれば中央を開ける']],
+  [['壁の面を足す', '左右の側面、上面、必要な端面']],
+])} />
+
+壁は、地形の辺をつなぐ `TriangulateConnection` から追加します。この処理は第2回から、六方向のうち担当する向きだけで隣との接続を作っていました。壁も同じ担当を使えば、一辺へ二重に壁を作らずに済みます。
+
+囲む印を変えると、隣との境目も変わります。`Walled` の変更は、自分だけでなく隣の区画にも作り直しを伝えます。前回の密度の変更と更新範囲が違う点を確かめます。壁の操作欄は「そのまま」「囲む」「囲まない」の三つです。「そのまま」なら印を書き換えません。
+
+![集落を広く見た画面。隣り合う複数のセルをまとめて壁が囲み、囲いの内部にはセルごとの仕切りがありません。](../../../../assets/unity/hex-map/10-walls/overview.png)
+
+## 辺の中間へ厚みのある壁を立てる
+
+壁の形はセルの辺に沿って変わるため、専用の `HexMesh` で作ります。`HexFeatureManager` が壁のメッシュも持ち、区画の作り直しの初めに `Clear`、終わりに `Apply` を呼びます。材質の色は全体で共通なので、地形のような頂点の色やUVは要りません。
+
+一つの壁の区間は、手前側の左・右、向こう側の左・右の四点を受け取ります。左どうし、右どうしの中間に、壁の中心線を置きます。最初は同じ高さの辺で考えると、X・Zを半分ずつ混ぜるだけです。
+
+地形の東側の辺はXが約6.928、東隣から来る辺は約10.392です。中間は約8.660になります。ここから両側へ0.375ずつ離した点を使うと、厚さ0.75の壁を作れます。近い側は約8.285、遠い側は約9.035です。
+
+<Viz id="hex-wall-space" props={{ kind: 'cross-section' }} caption="東側の二つの辺の中間へ壁を置きます。両側へ厚さの半分0.375を取り、標高差1では低い側から1/3の高さへ壁の底を下ろします。" />
+
+両側へ動かす向きは `far − near` から求めます。`WallThicknessOffset` はYを0にしてから長さを1へそろえ、0.375を掛けます。Yを除くので、厚みを付けても壁の上面が左右へ傾きません。曲がる辺では左右で向きが違い、幅も少し変わりますが、二つの辺の間に収まります。
+
+左と右の下端から、それぞれ高さ3を足した点を上端にします。手前と向こうに四角形を一枚ずつ置き、上端どうしをもう一枚で結びます。一つの区間は四角形三枚、三角形六枚です。底は地面の中に隠れるので、この段階では面を足しません。
+
+側面の点の順は、両側で逆にします。面は並べた頂点の順で表側が決まるためです。手前の四角形と同じ順で向こう側を作ると、囲いの外から見たときに片側が消えます。地形で学んだ時計回りの並びを、外側から見てそろえます。
+
+## 段へ下ろし、ゆらいだ辺に合わせる
+
+標高差1の辺には段があります。壁の底を二つの辺の高さのちょうど中間へ置くと、段の低い側で壁が浮きます。そこで `WallLerp` は、横は半分、縦は低い側から1/3だけ高い側へ進めます。
+
+高さ0と3なら、横の位置は中間のまま、壁の底は `0 + (3 − 0) × 1/3` で1です。壁の上は4になります。高い側から計算する場合は、0へ向かって2/3進めるので同じ1です。引数の順を交換しても同じ点になることを確かめます。
+
+<ConceptDiagram diagram={flow('高さ0と3の辺を使い、壁の底と上を求めます。横の割合と縦の割合を別々にします。', [
+  [['二つの辺を受け取る', '手前Y=0、向こうY=3']],
+  [['低い側から1/3進む', '0 + (3 − 0) × 1/3 = 1']],
+  [['壁の高さ3を足す', '底Y=1、上Y=4']],
+  [['各端で同じ計算を使う', '左と右の高さを別々に保つ']],
+])} />
+
+辺には `V1`〜`V5` の五点があるので、壁も四つの短い区間へ分けます。第4回から、地形の点はノイズで横へずれます。壁を短く分けると、曲がった辺をたどれます。
+
+壁用の点を作ってから再びずらすと、厚みの内側と外側が別々に動き、薄くつぶれる場所ができます。完成版は、元になる四点を先に `Perturb` します。動いた後の四点から中間と厚みを求め、`AddQuadUnperturbed` へ渡します。これは「この点はもう動かしてあるので、そのまま面に使う」という入口です。
+
+標高差2以上の崖には、辺の壁を作りません。次の写真で差1の段と比べます。後の単元では、作らなかった辺へ向かう角をどう閉じるかも確かめます。
+
+![標高差による壁の違いを上下で比べた画面。上段の差1の斜面には壁が続き、下段の差2の崖では辺の壁を作りません。](../../../../assets/unity/hex-map/10-walls/comparison.png)
+
+## 道と川を通す所を開ける
+
+道も川も、辺の中央を通ります。そこへ壁を置くと通り道をふさぎます。道か川がある辺は、四区間のうち外側の二つを残し、中央の二つを作りません。残すのは `V1→V2` と `V4→V5` です。
+
+<Viz id="hex-wall-space" props={{ kind: 'opening' }} caption="辺を四区間へ分け、道や川のある中央二つを空けます。残した壁の切り口を四角形で閉じます。" />
+
+**開口**は、物を通すために空ける部分です。今回は扉のない通り道として作ります。川と道のどちらを通す場合も、同じ `hasRiver || hasRoad` の判定を使えます。
+
+途中で壁を切ると、厚みの中が見える切り口が残ります。`AddWallCap` は、厚みの両端と、その上の二点で四角形を一枚作り、切り口を閉じます。左右の切り口は外を向く方向が逆なので、片側は `near` と `far` を交換して渡します。
+
+道がない辺には四区間とも作ります。道を引いた後に消すと、作り直しで中央の壁が戻ります。囲む印はそのままで、通り道の有無に合わせて壁だけを組み替えられます。
+
+![道の開口を近くから見た画面。一セルを囲う壁の手前と奥に道を通す開口があり、壁の側面、上面、切り口が見えます。](../../../../assets/unity/hex-map/10-walls/detail.png)
+
+## 三セルの角を曲がり、崖で終わる壁を閉じる
+
+三つのセルが集まる角では、囲む印の組み合わせが八通りあります。全員が同じ印の二通りには壁が要りません。残りの六通りでは、一つだけ印が違うセルを見つけます。そのセルを、壁が回り込む中心役にします。
+
+中心役を `pivot`、残りを `left` と `right` として渡します。中心役と左の中間から、中心役と右の中間へ壁を結ぶと、辺の壁どうしが角でつながります。先ほどの四点を受け取る処理に、`pivot` を二回渡せば作れます。左と右の壁の上端は、それぞれの底に3を足して求めます。
+
+<Viz id="hex-wall-space" props={{ kind: 'corner' }} caption="三セルの囲む印から中心役を選びます。左右につながる壁の有無を調べ、角を曲がる、端を閉じる、崖へ細く延ばす形を選びます。" />
+
+壁を作る辺は、両側が陸で、標高差が0か1の場所に限ります。片方が水没していたり、差2以上で崖になっていたりする辺には追加しません。角でも同じ判定をしないと、消した壁の曲がり角だけが残ります。
+
+角から左も右も壁が続くなら、いつもどおり結びます。両方ともなければ何も作りません。一方だけ続くときは、その端を閉じます。ここでも切り口が見えないよう `AddWallCap` を使います。
+
+ただし、低い側の壁が高い崖へぶつかる所では、切り口だけで閉じると崖の手前に細いすき間が残ります。そこで `AddWallWedge` で壁を崖の頂点まで伸ばし、先端を細くします。この **くさび形** は、側面の四角形二枚と上面の三角形一枚です。先端を崖の中へ入れると、斜めの崖と壁がつながって見えます。
+
+左右のどちらが高いかを、セルの標高で比べて形を選びます。壁が続く側より、続かない側の標高が高ければくさび形を使い、それ以外なら切り口を閉じます。地形の編集後もこの判定をやり直し、壁の端をその時の地形へ合わせます。
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1 で **Universal 3D** の新しいプロジェクトを作ります。[第5回の準備](/unity/hex-map/05-larger-maps/#unity-で動かす)と同じ URP 17.6、Input System 1.20、uGUI、TextMeshPro を使い、Active Input Handling を **Input System Package (New)** にします。
+2. `unity/Assets/HexMap/10-walls/` を `.meta`、材質、飾りのプレハブ、`Resources` ごと `Assets` へ入れます。空のシーンで初めのカメラと光を片付け、この回の `HexMap.prefab` を置き、Transformを初期値へ戻して再生します。
+3. 色・標高・水位・密度の適用を外します。川と道はそのまま、壁は囲むを選び、陸の隣り合う数セルを塗ります。外周にだけ壁ができ、内側の境目に壁がないことを見ます。
+4. 壁をそのままに戻し、道を追加して囲いの内外をなぞります。道の辺の中央が開くことを見ます。川でも試し、両側の切り口を近くから確かめます。
+5. 壁を挟む一方の標高を1だけ上げ、底が段へ入ることを見ます。差2以上にすると崖の辺の壁が消えます。隣を水没させた場合も、辺の壁と残った角の端を確かめます。
+
+マウスで囲む範囲を塗ります。キーボードは矢印でセルを選びSpaceで適用し、ゲームパッドは十字キーで選び南ボタン（A・×）で適用します。壁の **Wall area** は **Ignore** がそのまま、**Add** が囲む、**Remove** が囲まないです。F8、またはゲームパッドの右スティックを押し込んだまま十字キー下でも、順に切り替えられます。カメラを回し、壁の手前・奥・上面の三面を見て、片側だけ消える箇所がないか確かめます。
+
+:::note[Unity 6 での変更]
+教える順番と壁の計算は、元の連載の第10回です。囲む印の差、厚さ0.75と高さ3、低い側から1/3の高さ、先にずらした辺からの厚み、四区間、道と川の開口、角の切り口とくさび形を引き継ぎます。
+
+描画は更新版 2.0「URP」の移行方針を土台にします。壁にはURP 17.6のLit材質を使い、法線を持つ面へ光を当てて厚みを見せます。地形と水のHLSLは前回から引き継ぎます。手前と奥の側面は頂点の順を逆にして作り、囲いの内外から見える形にします。
+
+入力はUnity 6向けの更新版 5.0「New Input System」の移行方針を土台に、Input System 1.20へ合わせます。更新版のプロジェクト共通Input Actionsに対し、この教材は前回までの `Mouse`・`Keyboard`・`Gamepad` の状態の読み取りと、uGUIの `InputSystemUIInputModule` を引き継ぎます。追加のアクションアセットを編集せずに、同じブラシから壁の三状態と `Walled` を試せるようにするためです。回ごとの完成版を持ち、名前空間を `CSharpLearn.HexMap.Walls` とします。[2.0 URP](https://catlikecoding.com/unity/hex-map/2-0-0/)・[5.0 New Input System](https://catlikecoding.com/unity/hex-map/5-0-0/)
+:::
+
+## 完成版コード
+
+`HexCell.Walled` と `HexMetrics.WallLerp` から読みます。続いて `HexFeatureManager` の辺、角、切り口、くさび形の順に追い、`HexGridChunk` がどこから呼ぶかを確かめます。下の表示はこの回の完成版ファイルと同じ内容です。
+
+<details><summary>Editor/HexCoordinatesDrawer.cs</summary><Code code={completedSource0} lang="csharp" title="Editor/HexCoordinatesDrawer.cs" /></details>
+<details><summary>Scripts/EdgeVertices.cs</summary><Code code={completedSource1} lang="csharp" title="Scripts/EdgeVertices.cs" /></details>
+<details><summary>Scripts/HexCell.cs</summary><Code code={completedSource2} lang="csharp" title="Scripts/HexCell.cs" /></details>
+<details><summary>Scripts/HexCoordinates.cs</summary><Code code={completedSource3} lang="csharp" title="Scripts/HexCoordinates.cs" /></details>
+<details><summary>Scripts/HexDirection.cs</summary><Code code={completedSource4} lang="csharp" title="Scripts/HexDirection.cs" /></details>
+<details><summary>Scripts/HexEdgeType.cs</summary><Code code={completedSource5} lang="csharp" title="Scripts/HexEdgeType.cs" /></details>
+<details><summary>Scripts/HexFeatureCatalog.cs</summary><Code code={completedSource6} lang="csharp" title="Scripts/HexFeatureCatalog.cs" /></details>
+<details><summary>Scripts/HexFeatureManager.cs</summary><Code code={completedSource7} lang="csharp" title="Scripts/HexFeatureManager.cs" /></details>
+<details><summary>Scripts/HexGrid.cs</summary><Code code={completedSource8} lang="csharp" title="Scripts/HexGrid.cs" /></details>
+<details><summary>Scripts/HexGridChunk.cs</summary><Code code={completedSource9} lang="csharp" title="Scripts/HexGridChunk.cs" /></details>
+<details><summary>Scripts/HexHash.cs</summary><Code code={completedSource10} lang="csharp" title="Scripts/HexHash.cs" /></details>
+<details><summary>Scripts/HexMapCamera.cs</summary><Code code={completedSource11} lang="csharp" title="Scripts/HexMapCamera.cs" /></details>
+<details><summary>Scripts/HexMapEditor.cs</summary><Code code={completedSource12} lang="csharp" title="Scripts/HexMapEditor.cs" /></details>
+<details><summary>Scripts/HexMapScene.cs</summary><Code code={completedSource13} lang="csharp" title="Scripts/HexMapScene.cs" /></details>
+<details><summary>Scripts/HexMesh.cs</summary><Code code={completedSource14} lang="csharp" title="Scripts/HexMesh.cs" /></details>
+<details><summary>Scripts/HexMetrics.cs</summary><Code code={completedSource15} lang="csharp" title="Scripts/HexMetrics.cs" /></details>
+<details><summary>Scripts/ListPool.cs</summary><Code code={completedSource16} lang="csharp" title="Scripts/ListPool.cs" /></details>
+<details><summary>Shaders/Estuary.shader</summary><Code code={completedSource17} lang="hlsl" title="Shaders/Estuary.shader" /></details>
+<details><summary>Shaders/River.shader</summary><Code code={completedSource18} lang="hlsl" title="Shaders/River.shader" /></details>
+<details><summary>Shaders/Road.shader</summary><Code code={completedSource19} lang="hlsl" title="Shaders/Road.shader" /></details>
+<details><summary>Shaders/VertexColors.shader</summary><Code code={completedSource20} lang="hlsl" title="Shaders/VertexColors.shader" /></details>
+<details><summary>Shaders/Water.hlsl</summary><Code code={completedSource21} lang="hlsl" title="Shaders/Water.hlsl" /></details>
+<details><summary>Shaders/Water.shader</summary><Code code={completedSource22} lang="hlsl" title="Shaders/Water.shader" /></details>
+<details><summary>Shaders/WaterShore.shader</summary><Code code={completedSource23} lang="hlsl" title="Shaders/WaterShore.shader" /></details>
+<details><summary>Estuary.mat</summary><Code code={completedSource24} lang="yaml" title="Estuary.mat" /></details>
+<details><summary>HexCells.mat</summary><Code code={completedSource25} lang="yaml" title="HexCells.mat" /></details>
+<details><summary>River.mat</summary><Code code={completedSource26} lang="yaml" title="River.mat" /></details>
+<details><summary>Road.mat</summary><Code code={completedSource27} lang="yaml" title="Road.mat" /></details>
+<details><summary>Water.mat</summary><Code code={completedSource28} lang="yaml" title="Water.mat" /></details>
+<details><summary>WaterShore.mat</summary><Code code={completedSource29} lang="yaml" title="WaterShore.mat" /></details>
+<details><summary>HexMap.prefab</summary><Code code={completedSource30} lang="yaml" title="HexMap.prefab" /></details>
+
+## 課題
+
+1. 囲む印が `true, true, false` の三セルの角で、どのセルを中心役にするか答えます。全員 `true` の場合も考えます。
+2. 高さ3と0の辺から壁の底と上の高さを求めます。引数を交換しても同じ結果になることを式で確かめます。
+3. 壁のある辺へ道を引き、中央の開口と切り口を見ます。次に道を消し、壁の区間数がいくつへ戻るか説明します。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 一つだけ印が違う `false` のセルが中心役です。全員 `true` なら同じ囲いの内部なので、角にも壁を作りません。
+2. 底は `3 + (0 − 3) × 2/3 = 1`、上は4です。逆順では `0 + (3 − 0) × 1/3 = 1` になり、同じ高さです。
+3. 道があると外側の二区間と二つの切り口になります。消すと中央の二区間を戻し、四区間で辺全体をつなぎます。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-hex-map-10-quiz" questions={[
+  { q: '隣り合う二セルのどちらも囲む場合、その間の壁は？', choices: ['二枚作る', '一枚作る', '作らない'], answer: 2, explain: '囲む印が同じなので、同じ囲いの内部です。値が違う辺だけに作ります。一枚や二枚を作ると囲いの中を仕切ってしまいます。' },
+  { q: '厚さ0.75の壁を中心線から両側へ離す距離は？', choices: ['0.375', '0.75', '1.5'], answer: 0, explain: '片側は厚さの半分の0.375です。両側へ0.75なら厚さ1.5になり、1.5なら厚さ3になります。' },
+  { q: '道がある辺で空ける区間は？', choices: ['外側の二つ', '中央の二つ', '四つすべて'], answer: 1, explain: '道と川が通る中央の二区間を空けます。外側は囲いをつなぐために残します。すべて消すと必要な囲いまで失います。' },
+  { q: '低い壁が高い崖へぶつかる所で使う形は？', choices: ['同じ高さの四角形だけ', '空のままにする', '崖へ細く延びるくさび形'], answer: 2, explain: 'くさびの先端を崖へ入れ、斜めの面との細いすき間を埋めます。切り口だけでは崖の手前にすき間が残り、空のままでも解消しません。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 囲む印が異なる陸のセルの間に、壁を作りました。
+- 中間の位置と厚みから、両側と上面を組み立てました。
+- 段へ壁を下ろし、道と川を通す中央を空けました。
+- 三セルの角を曲がり、切り口とくさび形で壁の端を閉じました。
+</Summary>
+
+ここまでで、地形、水、通り道、飾り、囲いを同じ六角形の盤へ重ねられました。[シリーズの一覧](/unity/hex-map/)から、確かめ直したい仕組みへ戻れます。

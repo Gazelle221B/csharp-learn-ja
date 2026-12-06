@@ -126,6 +126,8 @@ import { Viz } from '../../../components';
 | `hex-river-space` | unity/hex-map/06 | 東の辺の五点とセル間の四枚の橋、高さ番号2の地表6・川底0.75・水面4.5、川幅のUと流れる方向のVを追う。`kind` は `edges`、`channel`、`uv` |
 | `hex-road-space` | unity/hex-map/概要・07 | 東の辺の道幅4と横のUV、セルを渡る道の帯、まっすぐな川の岸へ寄せる道の中心を追う。`kind` は `strip`、`river` |
 | `hex-water-space` | unity/hex-map/概要・08 | 水面Y=4.5を辺と角でつなぐ順、岸までの割合0〜1、湖の表面で止まる滝の下端を追う。`kind` は `surface`、`shore`、`waterfall` |
+| `hex-feature-space` | unity/hex-map/09 | 三角形の三点の平均で求める候補X≈4.619、位置(−4,8)から表の番号767を読む順、判定値0.52と密度三段階で変わる飾りを追う。`kind` は `placement`、`hash`、`thresholds` |
+| `hex-wall-space` | unity/hex-map/10 | 壁の中心X≈8.660・根元Y=1・高さ3・厚み0.75、辺の中央に空ける幅4の通り道、三セルの角と崖へ伸ばす形の頂点11個・三角形5枚を追う。`kind` は `cross-section`、`opening`、`corner` |
 
 ## 品質
 - 内容が正確であること(例: スタックとヒープの説明は「概念モデル」であることを図のキャプションか説明文で断る)。

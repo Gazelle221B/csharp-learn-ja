@@ -1,0 +1,235 @@
+---
+title: 地形の飾り
+description: 建物・畑・植物を置き、位置に結び付けた乱数で種類と向きを決めます。密度を塗り分け、道と川を空けながら同じ景色を作り直します。
+tldr:
+  - '🎯 建物・畑・植物を地図へ置ける!'
+  - '💡 同じ場所では同じ抽選値を読む'
+  - '⚠️ 道と水の通り道を空けておく'
+sidebar:
+  order: 19
+module:
+  minutes: 140
+  level: 中級
+  objectives:
+    - 地形の三点から飾りを置く候補点を求められる
+    - 位置とシードから同じ抽選値を読み直せる
+    - 密度としきい値から飾りの大きさを選べる
+    - 建物・畑・植物を同じセルに混ぜられる
+  prerequisites:
+    - 水面と岸を作る
+references:
+  - title: 'Catlike Coding（原文） Terrain Features'
+    url: https://catlikecoding.com/unity/tutorials/hex-map/part-9/
+  - title: 'Catlike Coding Hex Map 2.0 URP'
+    url: https://catlikecoding.com/unity/hex-map/2-0-0/
+  - title: 'Catlike Coding Hex Map 5.0 New Input System'
+    url: https://catlikecoding.com/unity/hex-map/5-0-0/
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import completedSource0 from '../../../../../unity/Assets/HexMap/09-terrain-features/Editor/HexCoordinatesDrawer.cs?raw';
+import completedSource1 from '../../../../../unity/Assets/HexMap/09-terrain-features/Scripts/EdgeVertices.cs?raw';
+import completedSource2 from '../../../../../unity/Assets/HexMap/09-terrain-features/Scripts/HexCell.cs?raw';
+import completedSource3 from '../../../../../unity/Assets/HexMap/09-terrain-features/Scripts/HexCoordinates.cs?raw';
+import completedSource4 from '../../../../../unity/Assets/HexMap/09-terrain-features/Scripts/HexDirection.cs?raw';
+import completedSource5 from '../../../../../unity/Assets/HexMap/09-terrain-features/Scripts/HexEdgeType.cs?raw';
+import completedSource6 from '../../../../../unity/Assets/HexMap/09-terrain-features/Scripts/HexFeatureCatalog.cs?raw';
+import completedSource7 from '../../../../../unity/Assets/HexMap/09-terrain-features/Scripts/HexFeatureManager.cs?raw';
+import completedSource8 from '../../../../../unity/Assets/HexMap/09-terrain-features/Scripts/HexGrid.cs?raw';
+import completedSource9 from '../../../../../unity/Assets/HexMap/09-terrain-features/Scripts/HexGridChunk.cs?raw';
+import completedSource10 from '../../../../../unity/Assets/HexMap/09-terrain-features/Scripts/HexHash.cs?raw';
+import completedSource11 from '../../../../../unity/Assets/HexMap/09-terrain-features/Scripts/HexMapCamera.cs?raw';
+import completedSource12 from '../../../../../unity/Assets/HexMap/09-terrain-features/Scripts/HexMapEditor.cs?raw';
+import completedSource13 from '../../../../../unity/Assets/HexMap/09-terrain-features/Scripts/HexMapScene.cs?raw';
+import completedSource14 from '../../../../../unity/Assets/HexMap/09-terrain-features/Scripts/HexMesh.cs?raw';
+import completedSource15 from '../../../../../unity/Assets/HexMap/09-terrain-features/Scripts/HexMetrics.cs?raw';
+import completedSource16 from '../../../../../unity/Assets/HexMap/09-terrain-features/Scripts/ListPool.cs?raw';
+import completedSource17 from '../../../../../unity/Assets/HexMap/09-terrain-features/Shaders/Estuary.shader?raw';
+import completedSource18 from '../../../../../unity/Assets/HexMap/09-terrain-features/Shaders/River.shader?raw';
+import completedSource19 from '../../../../../unity/Assets/HexMap/09-terrain-features/Shaders/Road.shader?raw';
+import completedSource20 from '../../../../../unity/Assets/HexMap/09-terrain-features/Shaders/VertexColors.shader?raw';
+import completedSource21 from '../../../../../unity/Assets/HexMap/09-terrain-features/Shaders/Water.hlsl?raw';
+import completedSource22 from '../../../../../unity/Assets/HexMap/09-terrain-features/Shaders/Water.shader?raw';
+import completedSource23 from '../../../../../unity/Assets/HexMap/09-terrain-features/Shaders/WaterShore.shader?raw';
+import completedSource24 from '../../../../../unity/Assets/HexMap/09-terrain-features/Estuary.mat?raw';
+import completedSource25 from '../../../../../unity/Assets/HexMap/09-terrain-features/HexCells.mat?raw';
+import completedSource26 from '../../../../../unity/Assets/HexMap/09-terrain-features/River.mat?raw';
+import completedSource27 from '../../../../../unity/Assets/HexMap/09-terrain-features/Road.mat?raw';
+import completedSource28 from '../../../../../unity/Assets/HexMap/09-terrain-features/Water.mat?raw';
+import completedSource29 from '../../../../../unity/Assets/HexMap/09-terrain-features/WaterShore.mat?raw';
+import completedSource30 from '../../../../../unity/Assets/HexMap/09-terrain-features/HexMap.prefab?raw';
+
+[前回](/unity/hex-map/08-water/)は湖と岸を作りました。今回は陸に建物や畑、植物を置きます。セルごとに「どれくらい置くか」を塗り、景色を作り直しても同じ場所に同じ物が並ぶようにします。
+
+![第9回の完成画面。六角形の陸地に建物、平たい畑、背の高い植物が混ざり、操作欄で三種類の密度を選べます。](../../../../assets/unity/hex-map/09-terrain-features/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Terrain Features」（公式一覧の第9回）をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文は CC BY-NC-SA 4.0、完成版コードは MIT-0 に従います。地形と水に使うノイズ画像は第4回の原文に由来します。[原文](https://catlikecoding.com/unity/tutorials/hex-map/part-9/)・[本文のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 地面の三点から置く場所を決める
+
+まず、一つの飾りを置く場所から考えます。**候補点**は「ここへ置いてよいか、後で調べる場所」です。セルの中心に加え、中心から六つの辺へ広がる三角形の中にも候補点を作ります。
+
+三角形の中心は、三つの頂点の座標を足して3で割ると求まります。東側の扇形では、中心が `(0, 0, 0)`、地形の辺の両端が約 `(6.928, 0, 4)` と `(6.928, 0, −4)` です。三点の平均は約 `(4.619, 0, 0)` になります。
+
+<Viz id="hex-feature-space" props={{ kind: 'placement' }} caption="東側の三角形の三点を平均し、Xが約4.619、Zが0の候補点を作ります。道のある方向と水没したセルを順に除きます。" />
+
+六方向で同じ計算をすると、中心の周りに候補点が六つできます。中央も含めれば最大七か所です。候補点があるだけでは、そこへ必ず飾りを置くわけではありません。後で密度を使い、置く所と空ける所を決めます。
+
+水没したセルでは飾りを作りません。中央は川か道が一本でも通れば空けます。周囲の候補点は、その扇形を道や川が通る場合に空けます。川の脇には、岸を埋めるために動かした中心を使います。前回までの地形を組み立てる処理から候補点を渡すので、飾りだけの別の格子は要りません。
+
+`HexFeatureManager` は、その区画に置く飾りをまとめます。地形から候補点を `AddFeature` へ渡すと、種類を選んで配置します。区画の作り直しでは、前の飾りを入れた親を片付け、新しい親へ置き直します。古い飾りが残ると同じ場所に重なるため、地形の `Clear` と同じタイミングで親も交換します。
+
+飾りのプレハブは、原点が立方体の中央にあります。そのまま地面へ置くと下半分が埋まります。高さが2なら、置くYを1だけ上げます。その後、地形と同じ `Perturb` でX・Zをずらし、同じ地面の上に置きます。
+
+![陸地を広く見た画面。セルの中央と周辺に飾りが分散し、道や川の部分には通り道が残っています。](../../../../assets/unity/hex-map/09-terrain-features/overview.png)
+
+## 同じ位置から同じ抽選値を読む
+
+置き直すたびに新しい乱数で向きを決めると、隣を塗っただけで建物が回ります。そこで、乱数を最初に表へ保存し、場所ごとに同じ欄を読みます。この表を **ハッシュ格子** と呼びます。ここでは、256列×256行の引き出しに、抽選用の数を入れたものです。
+
+`InitializeHashGrid` は、指定したシードから表を埋めます。シードは、乱数の並びを選ぶ整数です。1234で作った表は、再び1234で初期化しても同じ並びになります。表を作る前の `Random.state` を保存し、作った後に戻すと、ほかの処理が使う乱数の続きも守れます。
+
+表の一欄には `HexHash` の五つの値を入れます。A・B・Cは建物・畑・植物の抽選、Dは同じ組の中で形を選ぶ抽選、Eは向きの抽選に使います。すべて `Random.value * 0.999f` で作り、1より小さくします。
+
+`SampleHashGrid` で表を読むときは、位置のX・Zを0.25倍して整数へ直し、256で割った余りを使います。X=8、Z=12なら列2・行3です。配列の番号は `2 + 3 × 256` で770になります。Yは使わないので、同じ場所の標高を変えても抽選値は変わりません。
+
+<Viz id="hex-feature-space" props={{ kind: 'hash' }} caption="地図のX・Zを0.25倍し、256列の表の住所へ直します。負の余りには256を足し、配列の外へ出ない番号に戻します。" />
+
+X=−4なら、0.25倍した整数は−1です。C#の余りも−1になるので、256を足して列255を読みます。整数への変換は小数部分を捨てて0へ近づけます。例えば−3を0.25倍した−0.75は0になります。床関数へ置き換えると負の位置の境目が変わるので、完成版と同じ変換を使います。
+
+0.25倍するのは、表の一欄が地図の約4単位を受け持つようにするためです。表の端を越えると先頭へ戻ります。同じ欄を読む場所では同じ値になりますが、近い欄の値を滑らかに混ぜる処理はしません。地形のなだらかなゆらぎとは、使い道が違うためです。
+
+## 密度を塗り、大きさを選ぶ
+
+セルに `UrbanLevel` を持たせます。0なら建物なし、1・2・3で密度を上げます。これは個数の指定ではありません。それぞれの候補点に対し、建物を置く確率と大きさの組を決める値です。セルが小さいので、密度1でも隣より多く置かれる場合があります。
+
+**しきい値**は、抽選値を区切る境目です。例えば0.4より小さいときだけ置けば、およそ4割の候補点に置けます。判定は `<` なので、ちょうど0.4はその範囲へ入りません。
+
+完成版は、`GetFeatureThresholds` から受け取った、大・中・小の順の三つの境目を調べます。密度1は `0, 0, 0.4`、密度2は `0, 0.4, 0.6`、密度3は `0.4, 0.6, 0.8` です。最初に抽選値より大きくなる境目で、その大きさを選びます。どれにも入らなければ空き地です。
+
+<Viz id="hex-feature-space" props={{ kind: 'thresholds' }} caption="同じ抽選値を密度1・2・3で比べます。0.3の場所は小→中→大へ育ち、0.7の場所は密度3で初めて小さい飾りが現れます。" />
+
+抽選値0.3を追うと、密度1は三番目の0.4で小、密度2は二番目の0.4で中、密度3は最初の0.4で大になります。密度を上げるたびに置く場所が入れ替わらず、既にある建物が育ち、空いていた所へ新しい建物が増えます。
+
+同じ大きさにも形を二つ用意します。`HexFeatureCollection` は、その形のプレハブを並べた入れ物です。Dが0.75で形が二つなら、`(int)(0.75 × 2)` は1なので二番目を選びます。Dが1になると番号2が配列の外へ出るため、先ほどの0.999倍が必要です。
+
+三種類のプレハブの組は `HexFeatureCatalog` に保存します。[Object Managementで使った設定のアセット](/unity/object-management/02-object-variety/)と同じ `ScriptableObject` です。一つのカタログを区画どうしで共有すれば、区画ごとに同じ十八個の参照を設定し直す手間を省けます。
+
+![建物の密度を上下で比べた画面。下段の密度1では小さい建物が少数並び、上段の密度3では同じ並びに大きい建物と新しい小さい建物が増えます。](../../../../assets/unity/hex-map/09-terrain-features/comparison.png)
+
+## 建物・畑・植物を混ぜる
+
+畑の `FarmLevel` と植物の `PlantLevel` も、0〜3で持ちます。建物と同じ境目の表を使い、プレハブの組だけ変えます。建物の背丈、畑の広さ、植物の大きさを三段階に分ければ、同じ処理を使って三つの景色を作れます。
+
+三種類を有効にしても、一候補点には一つだけ置きます。Aで建物、Bで畑、Cで植物をそれぞれ選び、置ける候補の中で最も小さい抽選値を採用します。建物が候補にならなかったら、畑と植物だけを比べます。
+
+<ConceptDiagram diagram={flow('三種類とも密度3で、A=0.55、B=0.2、C=0.35の候補点を調べます。最後まで、現在選んだ種類の抽選値を持ちます。', [
+  [['建物を調べる', 'A=0.55 → 中の建物を候補にする']],
+  [['畑と比べる', 'B=0.2 < 0.55 → 大の畑へ変更']],
+  [['植物と比べる', 'C=0.35 > 0.2 → 畑を残す']],
+  [['形と向きを決める', 'Dで形、E×360度で回転を選ぶ']],
+])} />
+
+植物を調べるときは、最初のAだけと比べないようにします。図の例でC=0.35はA=0.55より小さいものの、既に選んだ畑のB=0.2より大きい値です。現在の最小値を `usedHash` に残せば、畑を正しく選べます。
+
+向きは `360f * hash.E` 度です。E=0.25なら90度になります。形を選ぶDと分けると、形が同じでも向きに変化を付けられます。区画を作り直しても、位置が同じなら五つの値が同じなので、種類・形・向きがそろいます。
+
+![三種類の飾りを近くから見た画面。左に屋根のある建物、右下に畝の並ぶ四角い畑、右上に丸い葉を持つ木が、違う大きさと向きで並んでいます。](../../../../assets/unity/hex-map/09-terrain-features/detail.png)
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1 で **Universal 3D** の新しいプロジェクトを作ります。[第5回の準備](/unity/hex-map/05-larger-maps/#unity-で動かす)と同じ URP 17.6、Input System 1.20、uGUI、TextMeshPro を使います。Active Input Handling は **Input System Package (New)** です。
+2. `unity/Assets/HexMap/09-terrain-features/` を `.meta`、材質、プレハブ、`Resources` ごと `Assets` へ入れます。新しい空のシーンで初めのカメラと光を片付け、この回の `HexMap.prefab` を置き、Transformを初期値へ戻して再生します。
+3. 色・標高・水位の適用を外し、川と道をそのままにします。建物の **Urban density** を1にし、その **Apply** を入れて陸を塗ります。同じ場所へ密度2、3を順に塗り、大きくなる建物と増える建物を見ます。
+4. 建物の適用を外し、畑と植物をそれぞれ密度2で塗ります。三種類が同じ候補点へ重ならず、混ざることを確かめます。三つとも密度0で塗れば飾りを消せます。
+5. 道と川を引き、中央と通り道が空くことを見ます。水位を上げて沈めると飾りが消え、下げると元の種類と向きで戻ります。近くのセルの色を変え、置き直しても建物が回らないことも確かめます。
+
+マウスでセルを塗れます。キーボードは矢印でセルを選びSpaceで適用します。ゲームパッドは十字キーで選び、南ボタン（A・×）で適用します。畑は **Farm density**、植物は **Plant density** で選び、それぞれの **Apply** で適用を切り替えます。F5・F6・F7で順に建物・畑・植物の密度を変え、Shiftと同時に押すと適用を切り替えられます。カメラの移動や川・道の編集は[前回までの操作](/unity/hex-map/08-water/#unity-で動かす)を引き継ぎます。
+
+ゲームパッドでは、右スティックを押し込んだまま、十字キーの左・上・右で建物・畑・植物の密度を変えます。左肩ボタン（LB・L1）も同時に押すと、その種類を塗るか切り替えます。右スティックだけを押して離した場合は、前回と同じく水位が次へ進みます。
+
+:::note[Unity 6 での変更]
+教える順番と配置の計算は、元の連載の第9回です。中心と三点の平均、道と水を避ける候補点、256×256のハッシュ格子と0.25倍の座標、五つの抽選値、三段階の境目、三種類の最小値での選択を引き継ぎます。
+
+描画は更新版 2.0「URP」の移行方針を土台にします。地形と水は前回のURP 17.6用HLSLを引き継ぎ、立体の飾りにはURPのLit材質を使います。基本形を組み合わせた屋根、畑の畝、木の幹と葉を付け、三種類を色以外でも見分けられるようにします。形と寸法は写真で見分けやすいように作り直し、候補点と大きさの組を選ぶ計算を引き継ぎます。セルごとにGameObjectを持つ学習用の構成を引き継ぎます。
+
+原文で区画へ直接設定する三種類のプレハブの組は、一つの `HexFeatureCatalog` アセットへまとめます。起動時に同じ設定を各区画へ渡すためです。選ぶ順と候補点の計算は原文と同じです。完成版の `Resources/HexMapTerrainFeatures/Catalog.asset` に各組を設定済みです。
+
+入力はUnity 6向けの更新版 5.0「New Input System」の移行方針を土台に、Input System 1.20へ合わせます。更新版はプロジェクト共通のInput Actionsを使います。この教材は前回までと同じ `Mouse`・`Keyboard`・`Gamepad` から状態を読み、uGUIには `InputSystemUIInputModule` を使います。追加のアクションアセットの編集を手順に増やさず、建物・畑・植物を操作欄から個別に設定するためです。描画設定は新しいURPプロジェクトのものを使います。[2.0 URP](https://catlikecoding.com/unity/hex-map/2-0-0/)・[5.0 New Input System](https://catlikecoding.com/unity/hex-map/5-0-0/)
+:::
+
+## 完成版コード
+
+`HexHash` の五つの値から読み、`HexMetrics` の表の作成と読み取りを追います。次に `HexFeatureManager` の種類の選択、`HexGridChunk` の候補点を確かめます。下の表示はこの回の完成版ファイルと同じ内容です。
+
+<details><summary>Editor/HexCoordinatesDrawer.cs</summary><Code code={completedSource0} lang="csharp" title="Editor/HexCoordinatesDrawer.cs" /></details>
+<details><summary>Scripts/EdgeVertices.cs</summary><Code code={completedSource1} lang="csharp" title="Scripts/EdgeVertices.cs" /></details>
+<details><summary>Scripts/HexCell.cs</summary><Code code={completedSource2} lang="csharp" title="Scripts/HexCell.cs" /></details>
+<details><summary>Scripts/HexCoordinates.cs</summary><Code code={completedSource3} lang="csharp" title="Scripts/HexCoordinates.cs" /></details>
+<details><summary>Scripts/HexDirection.cs</summary><Code code={completedSource4} lang="csharp" title="Scripts/HexDirection.cs" /></details>
+<details><summary>Scripts/HexEdgeType.cs</summary><Code code={completedSource5} lang="csharp" title="Scripts/HexEdgeType.cs" /></details>
+<details><summary>Scripts/HexFeatureCatalog.cs</summary><Code code={completedSource6} lang="csharp" title="Scripts/HexFeatureCatalog.cs" /></details>
+<details><summary>Scripts/HexFeatureManager.cs</summary><Code code={completedSource7} lang="csharp" title="Scripts/HexFeatureManager.cs" /></details>
+<details><summary>Scripts/HexGrid.cs</summary><Code code={completedSource8} lang="csharp" title="Scripts/HexGrid.cs" /></details>
+<details><summary>Scripts/HexGridChunk.cs</summary><Code code={completedSource9} lang="csharp" title="Scripts/HexGridChunk.cs" /></details>
+<details><summary>Scripts/HexHash.cs</summary><Code code={completedSource10} lang="csharp" title="Scripts/HexHash.cs" /></details>
+<details><summary>Scripts/HexMapCamera.cs</summary><Code code={completedSource11} lang="csharp" title="Scripts/HexMapCamera.cs" /></details>
+<details><summary>Scripts/HexMapEditor.cs</summary><Code code={completedSource12} lang="csharp" title="Scripts/HexMapEditor.cs" /></details>
+<details><summary>Scripts/HexMapScene.cs</summary><Code code={completedSource13} lang="csharp" title="Scripts/HexMapScene.cs" /></details>
+<details><summary>Scripts/HexMesh.cs</summary><Code code={completedSource14} lang="csharp" title="Scripts/HexMesh.cs" /></details>
+<details><summary>Scripts/HexMetrics.cs</summary><Code code={completedSource15} lang="csharp" title="Scripts/HexMetrics.cs" /></details>
+<details><summary>Scripts/ListPool.cs</summary><Code code={completedSource16} lang="csharp" title="Scripts/ListPool.cs" /></details>
+<details><summary>Shaders/Estuary.shader</summary><Code code={completedSource17} lang="hlsl" title="Shaders/Estuary.shader" /></details>
+<details><summary>Shaders/River.shader</summary><Code code={completedSource18} lang="hlsl" title="Shaders/River.shader" /></details>
+<details><summary>Shaders/Road.shader</summary><Code code={completedSource19} lang="hlsl" title="Shaders/Road.shader" /></details>
+<details><summary>Shaders/VertexColors.shader</summary><Code code={completedSource20} lang="hlsl" title="Shaders/VertexColors.shader" /></details>
+<details><summary>Shaders/Water.hlsl</summary><Code code={completedSource21} lang="hlsl" title="Shaders/Water.hlsl" /></details>
+<details><summary>Shaders/Water.shader</summary><Code code={completedSource22} lang="hlsl" title="Shaders/Water.shader" /></details>
+<details><summary>Shaders/WaterShore.shader</summary><Code code={completedSource23} lang="hlsl" title="Shaders/WaterShore.shader" /></details>
+<details><summary>Estuary.mat</summary><Code code={completedSource24} lang="yaml" title="Estuary.mat" /></details>
+<details><summary>HexCells.mat</summary><Code code={completedSource25} lang="yaml" title="HexCells.mat" /></details>
+<details><summary>River.mat</summary><Code code={completedSource26} lang="yaml" title="River.mat" /></details>
+<details><summary>Road.mat</summary><Code code={completedSource27} lang="yaml" title="Road.mat" /></details>
+<details><summary>Water.mat</summary><Code code={completedSource28} lang="yaml" title="Water.mat" /></details>
+<details><summary>WaterShore.mat</summary><Code code={completedSource29} lang="yaml" title="WaterShore.mat" /></details>
+<details><summary>HexMap.prefab</summary><Code code={completedSource30} lang="yaml" title="HexMap.prefab" /></details>
+
+## 課題
+
+1. 位置 `(8, 0, 12)` と `(-4, 0, 12)` で、表の列・行と配列番号を求めます。
+2. 抽選値0.5の建物が密度1・2・3でどの大きさになるか、三つの境目を順に見て答えます。
+3. 建物・畑・植物の密度をすべて3にし、近くのセルの色だけを変えます。同じ候補点の種類と向きが保たれる理由を、表のどの値を読むかで説明します。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 最初は列2・行3で770です。次は列255・行3で1023です。負の余りへ256を足してから、列に行×256を足します。
+2. 密度1は空き地、密度2は小、密度3は中です。密度2の0.4を越えても0.6未満なので、三番目の組を選びます。
+3. 位置とシードが同じならA〜Eが同じです。色の変更はその表を変えません。A〜Cで種類、Dで形、Eで向きを再び選ぶため、同じ景色に戻ります。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-hex-map-09-quiz" questions={[
+  { q: '中心と六方向の三角形から作る候補点は最大いくつ？', choices: ['6か所', '7か所', '12か所'], answer: 1, explain: '中央の1か所と周囲の6か所で7か所です。道や川、水没、密度の判定で実際に置く数は減ります。6は中央を含めず、12は今回の配置規則より多い数です。' },
+  { q: '表へ保存した乱数を位置から読み直す理由は？', choices: ['作り直しても同じ景色にするため', 'すべての建物を同じ向きにするため', '地面を毎回高くするため'], answer: 0, explain: '同じ場所とシードで同じ抽選値を読みます。場所が違えば向きも変わります。地面の高さは標高とノイズで決めます。' },
+  { q: '密度3で抽選値0.7の建物は？', choices: ['大', '空き地', '小'], answer: 2, explain: '0.4と0.6を越え、0.8未満なので小です。大は0.4未満、空き地は0.8以上の範囲です。' },
+  { q: '建物0.55、畑0.2、植物0.35が候補なら何を置く？', choices: ['畑', '植物', '三つとも'], answer: 0, explain: '候補の中で最小の0.2を持つ畑です。植物の0.35は建物より小さくても、畑より大きいため選びません。一候補点へ置くのは一つです。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 地形の中心と三点の平均から、飾りの候補点を求めました。
+- 位置に結び付いた表から、同じ抽選値を読み直しました。
+- 密度と三つの境目で、置く場所と大きさを選びました。
+- 建物・畑・植物の候補を比べ、種類・形・向きを決めました。
+</Summary>
+
+[次回](/unity/hex-map/10-walls/)は、セルの間へ厚みのある壁を作り、道と川の通り道を開けます。
