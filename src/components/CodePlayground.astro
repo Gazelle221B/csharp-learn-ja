@@ -25,7 +25,7 @@ const solution = exercise?.solution ?? problem?.solution;
     <span data-mock-label hidden>モック実行</span>
     {exercise && <span data-exercise-complete hidden>✓ 採点済み</span>}
   </div>
-  <div class="editor-frame">
+  <div class="editor-frame not-content">
     <textarea data-source aria-label="C# コード" spellcheck="false" autocapitalize="off" rows="5">{source}</textarea>
     <div data-editor hidden></div>
   </div>
