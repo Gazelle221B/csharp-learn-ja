@@ -1,8 +1,21 @@
+/* The built CSS places starlight.custom before Starlight's own layers, so rules inside it
+   lose to Starlight. Keep anything that must override Starlight outside the layer. */
+:root {
+  --sl-color-accent-low: #2d2063;
+  --sl-color-accent: #9e85ff;
+  --sl-color-accent-high: #e3d9ff;
+}
+
+:root[data-theme='light'] {
+  --sl-color-accent-low: #eee8ff;
+  --sl-color-accent: #512bd4;
+  --sl-color-accent-high: #31147c;
+}
+
+.learn-code .editor-frame { margin-block: 0; }
+
 @layer starlight.custom {
   :root {
-    --sl-color-accent-low: #2d2063;
-    --sl-color-accent: #9e85ff;
-    --sl-color-accent-high: #e3d9ff;
     --sl-font: "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
     --sl-font-mono: "Cascadia Code", Consolas, "BIZ UDGothic", monospace;
     --sl-content-width: 43rem;
@@ -22,9 +35,6 @@
   }
 
   :root[data-theme='light'] {
-    --sl-color-accent-low: #eee8ff;
-    --sl-color-accent: #512bd4;
-    --sl-color-accent-high: #31147c;
     --learn-surface: #faf8ff;
     --learn-editor: #fff;
     --learn-border: #cfc5e2;

@@ -364,6 +364,13 @@ async function runEditorColorChecks(browser, site) {
         assert.ok(ratios.focusRing >= 3, `focus ring ${ratios.focusRing}`);
         await screenshot(page, `editor-${theme}`, editor);
       });
+      await check(`${theme} site accent wins over Starlight and editor lines have no extra gap`, async () => {
+        assert.equal(await page.locator('html').evaluate((element) =>
+          getComputedStyle(element).getPropertyValue('--sl-color-accent').trim()), theme === 'dark' ? '#9e85ff' : '#512bd4');
+        const lines = await editor.locator('.cm-line').evaluateAll((elements) =>
+          elements.slice(0, 2).map((element) => element.getBoundingClientRect()).map(({ top, bottom }) => ({ top, bottom })));
+        assert.ok(Math.abs(lines[1].top - lines[0].bottom) < 1, `gap ${lines[1].top - lines[0].bottom}`);
+      });
     } finally {
       await context.close();
     }
