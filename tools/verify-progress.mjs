@@ -324,6 +324,52 @@ async function runStorageChecks(browser, site) {
   }
 }
 
+// CodeMirror ships its own colors, so check what the browser actually uses in each theme.
+async function runEditorColorChecks(browser, site) {
+  for (const theme of ['dark', 'light']) {
+    const context = await browser.newContext({ viewport: { width: 375, height: 900 }, colorScheme: theme });
+    try {
+      const page = await context.newPage();
+      await page.goto(`${site.url}get-started/03-hello-world/`, { waitUntil: 'networkidle' });
+      const editor = page.locator('learn-code').first();
+      await editor.scrollIntoViewIfNeeded();
+      await editor.locator('.cm-content').click();
+      await check(`${theme} editor caret, line numbers and focus ring stand out`, async () => {
+        assert.equal(await page.locator('html').getAttribute('data-theme'), theme);
+        const ratios = await editor.evaluate((element) => {
+          const style = (selector) => getComputedStyle(element.querySelector(selector));
+          const luminance = (color) => {
+            const [r, g, b] = color.match(/[\d.]+/g).slice(0, 3).map((value) => {
+              const channel = Number(value) / 255;
+              return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+            });
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          };
+          const contrast = (first, second) => {
+            const [low, high] = [luminance(first), luminance(second)].sort((a, b) => a - b);
+            return (high + 0.05) / (low + 0.05);
+          };
+          const background = style('.cm-editor').backgroundColor;
+          const gutters = style('.cm-gutters');
+          return {
+            caret: contrast(style('.cm-content').caretColor, background),
+            lineNumbers: contrast(gutters.color, gutters.backgroundColor),
+            gutterEdge: contrast(gutters.backgroundColor, background),
+            focusRing: contrast(style('.cm-editor').outlineColor, background),
+          };
+        });
+        assert.ok(ratios.caret >= 4.5, `caret ${ratios.caret}`);
+        assert.ok(ratios.lineNumbers >= 4.5, `line numbers ${ratios.lineNumbers}`);
+        assert.ok(ratios.gutterEdge < 1.5, `line number background differs from the editor ${ratios.gutterEdge}`);
+        assert.ok(ratios.focusRing >= 3, `focus ring ${ratios.focusRing}`);
+        await screenshot(page, `editor-${theme}`, editor);
+      });
+    } finally {
+      await context.close();
+    }
+  }
+}
+
 async function main() {
   await access(path.join(root, 'dist/index.html'));
   if (screenshots) await mkdir(screenshots, { recursive: true });
@@ -339,6 +385,7 @@ async function main() {
       }
     }
     await runStorageChecks(browser, site);
+    await runEditorColorChecks(browser, site);
     console.log(`\n結果 ${passed} 成功 / 0 失敗 / スクリーンショット ${imageCount} 枚`);
     if (screenshots) console.log(`保存先 ${screenshots}`);
   } finally {

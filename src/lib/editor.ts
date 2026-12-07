@@ -5,6 +5,17 @@ import { EditorState } from '@codemirror/state';
 import { EditorView, keymap, lineNumbers } from '@codemirror/view';
 import { classHighlighter } from '@lezer/highlight';
 
+// CodeMirror injects unlayered styles, so colors in site.css (a cascade layer) lose to its defaults.
+const siteTheme = EditorView.theme({
+  '.cm-content': { caretColor: 'var(--sl-color-white)' },
+  '.cm-gutters': {
+    backgroundColor: 'var(--learn-surface)',
+    color: 'var(--learn-muted)',
+    borderColor: 'var(--learn-border)',
+  },
+  '&.cm-focused': { outline: '2px solid var(--sl-color-accent)', outlineOffset: '-2px' },
+});
+
 export function mountEditor(
   parent: HTMLElement,
   source: string,
@@ -16,6 +27,7 @@ export function mountEditor(
     parent,
     doc: source,
     extensions: [
+      siteTheme,
       lineNumbers(),
       history(),
       EditorState.tabSize.of(4),
