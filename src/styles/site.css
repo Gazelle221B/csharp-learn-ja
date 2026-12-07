@@ -220,14 +220,6 @@
   }
 
   .learn-code .cm-content { min-block-size: 5em; }
-  .learn-code .cm-gutters {
-    background: var(--learn-surface);
-    color: var(--learn-muted);
-    border-color: var(--learn-border);
-  }
-
-  .learn-code .cm-cursor { border-color: currentColor; }
-  .learn-code .cm-editor.cm-focused { outline: 2px solid var(--sl-color-accent); outline-offset: -2px; }
   .learn-code :is(.tok-keyword, .tok-typeName) { color: var(--learn-keyword); }
   .learn-code .tok-string { color: var(--learn-string); }
   .learn-code :is(.tok-number, .tok-bool) { color: var(--learn-number); }
