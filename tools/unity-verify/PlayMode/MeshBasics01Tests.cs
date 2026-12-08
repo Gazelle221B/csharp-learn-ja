@@ -81,6 +81,17 @@ namespace UnityVerify
             Assert.That(normal.GetPixel(0, 8).a, Is.Not.EqualTo(normal.GetPixel(16, 8).a));
             scene.Build();
             Assert.That(scene.GetComponentsInChildren<Camera>().Length, Is.EqualTo(1));
+
+            var defaultOwner = new GameObject("Default Awake");
+            try
+            {
+                var awakeScene = defaultOwner.AddComponent<G.ProceduralGridScene>();
+                Assert.That(awakeScene.Grid, Is.Not.Null);
+                Assert.That(awakeScene.Grid.GetComponent<MeshFilter>(), Is.Not.Null);
+                Assert.That(awakeScene.Grid.Mesh.vertexCount, Is.EqualTo(66));
+                Assert.That(awakeScene.GridMaterial, Is.Not.Null);
+            }
+            finally { Object.DestroyImmediate(defaultOwner); }
         }
 
         [UnityTest] public IEnumerator MB01_URPで色付き格子の複数画素を描画する()

@@ -79,7 +79,7 @@ Unity は、見る側から頂点を時計回りにたどる面を表として�
 
 ![色付き格子へ法線マップを適用した画面。板の輪郭は平らで、内側に小さな凹凸の陰影が現れています。](../../../../assets/unity/mesh-basics/01-procedural-grid/uv-normals.png)
 
-完成版の `ProceduralGridScene` は、色付き格子のBase Mapと、接線空間のNormal Mapを C# で生成します。URP/Lit の材料へ両方を割り当て、法線マップのキーワード `_NORMALMAP` を有効にします。元画像を別に用意する手間がなく、同じコードから同じ模様を再現できます。
+完成版の `ProceduralGridScene` は、色付き格子のBase Mapと、面の法線と接線を基準にしたNormal Map（接線空間の法線マップ）を C# で生成します。URP/Lit の材料へ両方を割り当て、法線マップのキーワード `_NORMALMAP` を有効にします。元画像を別に用意する手間がなく、同じコードから同じ模様を再現できます。
 
 ## Unity で動かす
 

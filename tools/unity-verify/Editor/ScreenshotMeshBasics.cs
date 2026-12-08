@@ -64,7 +64,8 @@ namespace UnityVerify
                 for (int i = 0; i < vertices.Length; i++)
                 {
                     Dot(vertices[i] + Vector3.back * 0.04f, 0.05f, Orange);
-                    Label(vertices[i] + new Vector3(-0.12f, -0.17f, -0.08f), i.ToString(), camera, 0.10f);
+                    var offset = new Vector3(vertices[i].x < 0.5f ? -0.18f : 0.18f, vertices[i].y < 0.5f ? -0.18f : 0.18f, -0.08f);
+                    Label(vertices[i] + offset, i.ToString(), camera, 0.10f);
                 }
                 int[] indices = mesh.triangles;
                 for (int triangle = 0; triangle < 2; triangle++)
@@ -134,12 +135,18 @@ namespace UnityVerify
             }
             else if (mode == "rounded-normals")
             {
+                var neutral = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                neutral.SetColor("_BaseColor", new Color(0.84f, 0.89f, 0.94f));
+                neutral.SetFloat("_Smoothness", 0.25f);
+                cube.GetComponent<MeshRenderer>().sharedMaterials = new[] { neutral, neutral, neutral };
+                Edges(mesh, new Color(0.18f, 0.25f, 0.34f), 0.015f, normalOffset: 0.008f);
                 var normals = mesh.normals;
                 for (int i = 0; i < vertices.Length; i++)
                 {
                     // Include visible faces, bevels, and corners without obscuring the surface.
                     if (i % 3 != 0 || Vector3.Dot(normals[i], camera.transform.position - vertices[i]) <= 0) continue;
-                    Arrow(vertices[i] + normals[i] * 0.03f, vertices[i] + normals[i] * 0.6f, Green, 0.025f, camera);
+                    Dot(vertices[i], 0.045f, Orange);
+                    Arrow(vertices[i] + normals[i] * 0.03f, vertices[i] + normals[i] * 0.65f, Green, 0.028f, camera);
                 }
                 Caption("ROUNDNESS = 1  |  INNER BOX (1,1,1) TO (5,3,4)",
                     "normal = normalize(original - inner)    |    vertex = inner + normal * roundness");

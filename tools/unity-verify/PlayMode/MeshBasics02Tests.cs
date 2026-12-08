@@ -117,5 +117,19 @@ namespace UnityVerify
             }
             finally { scene.ViewCamera.targetTexture = null; Object.DestroyImmediate(target); Object.DestroyImmediate(image); }
         }
+
+        [Test] public void MB02_通常起動のAwakeで150頂点と3材質と15コライダーを作る()
+        {
+            var defaultOwner = new GameObject("Default RoundedCube Awake");
+            try
+            {
+                var awakeScene = defaultOwner.AddComponent<C.RoundedCubeScene>();
+                Assert.That(awakeScene.Cube, Is.Not.Null);
+                Assert.That(awakeScene.Cube.Mesh.vertexCount, Is.EqualTo(150));
+                Assert.That(awakeScene.Materials.Length, Is.EqualTo(3));
+                Assert.That(awakeScene.Cube.GetComponents<Collider>().Length, Is.EqualTo(15));
+            }
+            finally { Object.DestroyImmediate(defaultOwner); }
+        }
     }
 }
