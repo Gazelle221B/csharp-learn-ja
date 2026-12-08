@@ -1,0 +1,78 @@
+---
+title: Marching Squares シリーズ（概要）
+description: Unity 6 で空間をチャンクとボクセルへ分割し、16通りの三角形分割、頂点共有キャッシュ、辺上の厳密交点までを学ぶシリーズです。全5回のうち第1〜2回を公開中です。
+tldr:
+  - '🎯 ボクセル格子から滑らかな2D輪郭を作る'
+  - '💡 16通りの三角化・頂点キャッシュ・厳密交点を学ぶ'
+  - '⚠️ 全5回のうち第1〜2回を公開中（第3〜5回は順次追加）'
+sidebar:
+  order: 12
+  label: 概要
+references:
+  - title: 'Catlike Coding（原文） Marching Squares'
+    url: https://catlikecoding.com/unity/tutorials/marching-squares/
+  - title: 'Catlike Coding（原文） Marching Squares 2'
+    url: https://catlikecoding.com/unity/tutorials/marching-squares-2/
+---
+
+import { PathLessonMap, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+
+平らな格子にオン・オフの点（ボクセル）を並べ、隣り合う4点の状態から輪郭を三角形で切り出す手法が **Marching Squares（マーチング・スクエアーズ）** です。このシリーズでは、2D 地形をリアルタイムに塗ったり削ったりできる編集可能なメッシュをゼロから組み立てます。
+
+全5回構成のシリーズのうち、現在は**第1〜2回を公開中**です。第3〜5回（鋭い角の保持、法線・壁面への拡張、複雑な交差処理）は次バッチ以降で順次公開予定です。
+
+:::note[出典とライセンス]
+Jasper Flick の「Marching Squares」シリーズをもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文第1回](https://catlikecoding.com/unity/tutorials/marching-squares/)・[原文第2回](https://catlikecoding.com/unity/tutorials/marching-squares-2/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## ボクセル格子から滑らかな輪郭へ
+
+平面を小さな区画（チャンク）に分け、その中にボクセル（格子点）を敷き詰めます。マウスでクリックした範囲を四角形や円形のブラシ（ステンシル）で塗りつぶすと、影響を受けたチャンクだけが即座に三角形メッシュを作り直します。
+
+<Viz id="marching-squares-grid" props={{ kind: 'overview' }} caption="2×2チャンクの分割から、第1回の16通り三角化、第2回の頂点キャッシュと厳密交点までの全体像です。" />
+
+## 公開中の回とシリーズの見通し
+
+| 回 | 原文 | 状態 | 確かめること |
+| --- | --- | --- | --- |
+| [01 空間を分けて16通りを三角化する](/unity/marching-squares/01-partitioning-space/) | Partitioning Space | 公開中 | チャンク分割、ダミーによる継ぎ目結合、4隅ビットマスクの16通り三角化、ステンシル編集を組み立てます。 |
+| [02 頂点を共有し厳密な交点へ結ぶ](/unity/marching-squares/02-sharing-and-crossing/) | Sharing and Crossing | 公開中 | 1次元行キャッシュによる重複頂点の削減、辺上の厳密交点と番兵値、チャンク境界をまたぐ滑らかな曲線を作ります。 |
+| 03 鋭い角を保つ（予定） | Staying Sharp | 公開予定 | 交点の法線から特徴点を推定し、四角形の角を丸めずに保ちます。 |
+| 04 壁面と立体化（予定） | Wall Extrusion | 公開予定 | 2D輪郭に厚みのある壁面と衝突判定を与えます。 |
+| 05 複雑な特徴と仕上げ（予定） | Completing the Contour | 公開予定 | 細い通路や複数の交差を破綻なく処理します。 |
+
+### 第1回：チャンク分割と16通りの三角化
+
+空間を2×2チャンクに分け、各セルの4隅のオン・オフを 0〜15 のビットマスクに変換して三角形を張ります。Input System のマウス操作で四角形や円形のステンシルを押し、チャンクの継ぎ目まで隙間なくつながる様子を確かめます。
+
+![Marching Squares 第1回の完成画面。2×2チャンクに円形と四角形のステンシルで穴の空いた地形を描き、中点固定の階段状輪郭とボクセル点を確認できます。](../../../../assets/unity/marching-squares/01-partitioning-space/gameplay.png)
+
+<Viz id="marching-squares-grid" props={{ kind: 'cell-cases' }} caption="スライダーで0〜15を切り替え、4隅のビットマスクと−Z正面向き時計回りの三角形分割を確かめます。" />
+
+### 第2回：1次元頂点キャッシュと辺上の厳密交点
+
+第1回ではセルごとに新しい頂点を作っていたため重複が多く、辺の中点固定で輪郭が階段状になっていました。第2回では上下2行分の1次元キャッシュで頂点番号を再利用し、平方根で求めた厳密な交点座標へ頂点を移して滑らかな曲線を描きます。
+
+![Marching Squares 第2回の完成画面。1次元キャッシュで頂点を共有し、辺上の厳密交点によって滑らかな円弧と抜け穴が2×2チャンクの継ぎ目を越えてつながります。](../../../../assets/unity/marching-squares/02-sharing-and-crossing/gameplay.png)
+
+<Viz id="marching-squares-grid" props={{ kind: 'edge-crossing' }} caption="半径を動かし、第1回の中点固定と第2回の平方根による厳密交点の違いを見比べます。" />
+
+## 公開中の2回のつながり
+
+<ConceptDiagram diagram={flow('第1回でチャンクと16通り三角化の骨格を作り、第2回で頂点共有と厳密交点へ発展させます。', [
+  [['第1回・Partitioning Space', 'チャンク分割、ギャップ結合、16通り三角化、ステンシル入力']],
+  [['第2回・Sharing and Crossing', '1次元行キャッシュ、厳密交点と番兵値、境界の交点補正']],
+  [['第3〜5回（公開予定）', '鋭い角の保持、壁面押し出し、複雑な交差の仕上げ']],
+])} />
+
+## 手元で始める
+
+Unity 6000.6.10f1 の **Universal 3D** テンプレートでプロジェクトを作り、使う回のフォルダー（`unity/Assets/MarchingSquares/01-partitioning-space/` または `02-sharing-and-crossing/`）を `.meta` ごと `Assets` へコピーします。空のゲームオブジェクトへ各回のシーン構築コンポーネント（`MarchingSquares01Scene` または `MarchingSquares02Scene`）を付けて再生するだけで、外部プレハブや他回のスクリプトなしで動作します。
+
+:::note[Unity 6 での変更]
+Unity 6000.6.10f1、URP 17.6.0、Input System 1.20.1、Gamma カラースペースで検証しています。表面とマーカーのマテリアルは URP/Lit と URP/Unlit をコードで生成し、旧 `UnityEngine.Input` を Input System 1.20.1 の `Mouse.current` へ移行しました。また、原文の旧 `OnGUI()` 画面ボタンは廃止し、Inspector の公開フィールド（`fillType`、`radiusIndex`、`stencilType`）とテスト・スクリプトから呼べる `TryEditAt` / `EditVoxels` API に置き換えています。
+:::
+
+<PathLessonMap path="unity/marching-squares" />

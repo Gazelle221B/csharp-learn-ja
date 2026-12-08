@@ -1,0 +1,6 @@
+{
+  "name": "CSharpLearn.MarchingSquares.PartitioningSpace",
+  "references": [
+    "Unity.InputSystem"
+  ]
+}

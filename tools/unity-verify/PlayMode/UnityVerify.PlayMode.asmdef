@@ -1,6 +1,8 @@
 {
   "name": "UnityVerify.PlayMode",
   "references": [
+    "CSharpLearn.MarchingSquares.PartitioningSpace",
+    "CSharpLearn.MarchingSquares.SharingAndCrossing",
     "CSharpLearn.MeshBasics.ProceduralGrid",
     "CSharpLearn.MeshBasics.RoundedCube",
     "CSharpLearn.MeshBasics.CubeSphere",

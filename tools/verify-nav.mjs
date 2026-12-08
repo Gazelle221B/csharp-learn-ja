@@ -88,6 +88,14 @@ const meshBasicsSeries = {
   previewAlt: /押すとへこみ、バネと減衰で元の形へ戻る球/,
   checkSliders: true,
 };
+const marchingSquaresSeries = {
+  directory: 'marching-squares',
+  label: 'Marching Squares',
+  lessons: ['01-partitioning-space', '02-sharing-and-crossing'],
+  previous: 'mesh-basics/04-mesh-deformation/',
+  previewAlt: /頂点キャッシュと厳密交点で描く滑らかな曲線輪郭/,
+  checkSliders: true,
+};
 const finalMeshSlugs = proceduralMeshSlugs.slice(-2);
 let passed = 0;
 let imageCount = 0;
@@ -1037,6 +1045,7 @@ async function main() {
         await checkUnitySeries(browser, site, width, theme, customSrpSeries);
         await checkUnitySeries(browser, site, width, theme, hexMapSeries);
         await checkUnitySeries(browser, site, width, theme, meshBasicsSeries);
+        await checkUnitySeries(browser, site, width, theme, marchingSquaresSeries);
       }
       if (width === 320) continue;
       await checkMovementLessons(browser, site, width);

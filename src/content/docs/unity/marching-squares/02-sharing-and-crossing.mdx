@@ -1,0 +1,155 @@
+---
+title: 頂点を共有し厳密な交点へ結ぶ
+description: 1次元線形キャッシュでセル間の重複頂点を削減し、四角形と円形ステンシルの辺上厳密交点と番兵値でチャンク境界まで滑らかな輪郭を作ります。
+tldr:
+  - '🎯 1次元キャッシュで重複頂点を削減する'
+  - '💡 平方根で円と辺の厳密交点を求める'
+  - '⚠️ 未交差の番兵値とチャンク境界補正を守る'
+sidebar:
+  order: 14
+module:
+  minutes: 85
+  level: 中級
+  objectives:
+    - 1次元行キャッシュで隣り合うセルの頂点番号を共有できる
+    - 辺上の厳密交点と未交差の番兵値float.MinValueを管理できる
+    - 四角形と円形ステンシルの辺交点を平方根で正確に計算できる
+    - チャンク境界をまたぐ交点をダミー補正で途切れなく更新できる
+  prerequisites:
+    - Marching Squares 第1回
+    - 配列の添字計算と平方根
+references:
+  - title: 'Catlike Coding（原文） Marching Squares 2'
+    url: https://catlikecoding.com/unity/tutorials/marching-squares-2/
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import voxelSource from '../../../../../unity/Assets/MarchingSquares/02-sharing-and-crossing/Scripts/Voxel.cs?raw';
+import stencilSource from '../../../../../unity/Assets/MarchingSquares/02-sharing-and-crossing/Scripts/VoxelStencil.cs?raw';
+import circleSource from '../../../../../unity/Assets/MarchingSquares/02-sharing-and-crossing/Scripts/VoxelStencilCircle.cs?raw';
+import gridSource from '../../../../../unity/Assets/MarchingSquares/02-sharing-and-crossing/Scripts/VoxelGrid.cs?raw';
+import mapSource from '../../../../../unity/Assets/MarchingSquares/02-sharing-and-crossing/Scripts/VoxelMap.cs?raw';
+import sceneSource from '../../../../../unity/Assets/MarchingSquares/02-sharing-and-crossing/Scripts/MarchingSquares02Scene.cs?raw';
+
+[第1回](/unity/marching-squares/01-partitioning-space/)のメッシュには 2 つの課題が残っています。1 つ目は、セルごとに毎回新しい頂点を追加しているため同じ座標の頂点が何重にも重複している点。2 つ目は、輪郭の頂点を常に辺の中点へ固定しているため、円を描いても階段状に角ばってしまう点です。この回では**1次元頂点キャッシュ**と**辺上の厳密交点**で両方を解決します。
+
+![Marching Squares 第2回の完成画面。1次元キャッシュで頂点を共有し、辺上の厳密交点によって2×2チャンクの継ぎ目まで滑らかな円弧と穴を描いています。](../../../../assets/unity/marching-squares/02-sharing-and-crossing/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Marching Squares 2」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/marching-squares-2/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 一次元キャッシュで頂点を共有する
+
+1 個の格子点や辺の交点は、最大で 4 つの隣接セルから参照されます。セルを 1 行ずつ左から右へ三角化するとき、直前の行と左隣のセルが作った頂点番号を覚えておけば、同じ座標の頂点を 2 度追加せずに済みます。
+
+この「直近の頂点番号を一時保管する配列」を**線形キャッシュ（1次元キャッシュ）**と呼びます。`VoxelGrid` は、現在処理している行の下辺用 `rowCacheMin` と上辺用 `rowCacheMax` の 2 本の `int[]`（各長さ `resolution * 2 + 1`）、さらにセルの左辺・右辺の垂直交点用に `edgeCacheMin` と `edgeCacheMax` を持ちます。
+
+![1次元キャッシュで頂点を共有したメッシュ。橙の点が重複なく共有された頂点、緑と青の横線がスライドする rowCacheMin と rowCacheMax の位置を示します。](../../../../assets/unity/marching-squares/02-sharing-and-crossing/vertex-cache.png)
+
+行の配列には、偶数添字（`0, 2, 4, ...`）へボクセルの角、奇数添字（`1, 3, 5, ...`）へ水平辺の交点の頂点番号を入れます。新しい行へ移るときは `SwapRowCaches` で `rowCacheMin` と `rowCacheMax` の配列参照を入れ替えるだけで、直前の行の上辺がそのまま次の行の下辺になります。
+
+1. `FillFirstRowCache` で一番下の行の角と水平交点を `rowCacheMax` へ登録する。
+2. 各行の先頭で `SwapRowCaches` を呼び、左端の角（`CacheFirstCorner`）と左端の垂直交点（`CacheNextMiddleEdge`）を登録する。
+3. 各セルで上辺の交点と右上角（`CacheNextEdgeAndCorner`）、右辺の垂直交点（`CacheNextMiddleEdge`）を登録し、キャッシュの番号だけを `AddTriangle` / `AddQuad` / `AddPentagon` へ渡す。
+
+<Viz id="marching-squares-grid" props={{ kind: 'vertex-cache' }} caption="処理中の列 x を動かして、rowCacheMin・rowCacheMax と edgeCacheMin・edgeCacheMax が頂点番号を再利用する仕組みを追います。" />
+
+## 辺上の厳密交点と番兵値を記録する
+
+第1回の `Voxel` は固定の中点ベクトル `xEdgePosition` / `yEdgePosition` を持っていましたが、第2回では辺に沿って動く 1 軸分の座標だけを `float` の `xEdge`（水平辺の X 座標）と `yEdge`（垂直辺の Y 座標）として保持します。2D 座標が必要なときはプロパティ `XEdgePoint` と `YEdgePoint` で `(xEdge, position.y)`・`(position.x, yEdge)` として取り出します。
+
+ここで、辺の両端が同じ状態（どちらもオン、またはどちらもオフ）のときは交点が存在しません。この「未交差」を表す特別な目印（**番兵値**、センチネル値）として `float.MinValue` を入れます。通常の座標では絶対に現れない極小値を番兵値にすることで、追加の `bool` 配列を増やさずに交差の有無を判別できます。
+
+<ConceptDiagram diagram={flow('ステンシル適用後に辺上の交点を更新し、1次元キャッシュで共有頂点メッシュを組み立てる流れです。', [
+  [['ボクセル状態を更新', 'float 座標のステンシルで state を書き換え']],
+  [['辺上の厳密交点を計算', 'SetCrossings で xEdge / yEdge（未交差は float.MinValue）']],
+  [['1次元キャッシュへ登録', 'rowCacheMin / rowCacheMax と edgeCache で重複ゼロ']],
+  [['番号だけで三角化', '全16ケースで −Z 正面時計回りの三角形を生成']],
+])} />
+
+## 四角形と円形の厳密交点を計算する
+
+第2回の `VoxelStencil` は整数インデックスではなく、チャンク空間の連続した `float` 座標（`centerX`, `centerY`, `radius`）で動作します。マウスでクリックした任意の小数座標をそのまま扱えるため、ブラシの輪郭が格子に吸着しません。
+
+`SetHorizontalCrossing` と `SetVerticalCrossing` は、両端の `state` が等しければ即座に `float.MinValue` へ戻し、異なるときだけ仮想メソッド `FindHorizontalCrossing` / `FindVerticalCrossing` を呼び出します。
+
+- **四角形ステンシル（`VoxelStencil`）**：辺がステンシルの縦横範囲内にあるとき、`xMin.state == fillType` なら右端 `XEnd`、`xMax.state == fillType` なら左端 `XStart` を交点候補にします。
+- **円形ステンシル（`VoxelStencilCircle`）**：水平辺の高さ差 `dy = xMin.position.y - centerY` から `dx = Mathf.Sqrt(sqrRadius - dy * dy)` を求め、`centerX + dx` または `centerX - dx` を正確な円周上の交点にします。垂直辺も同様に `Mathf.Sqrt(sqrRadius - dx * dx)` で求めます。
+
+![第1回の中点固定（左）と第2回の厳密交点（右）の比較。右では橙の交点ドットが円周上へ正確に並び、滑らかな曲線になります。](../../../../assets/unity/marching-squares/02-sharing-and-crossing/exact-crossings.png)
+
+すでに別の図形による交点が存在する辺へ重ね塗り・消し込みをする場合は、`xMin.state == fillType` なら「既存より大きい（外側へ広がる）交点だけ上書き」、`xMax.state == fillType` なら「既存より小さい交点だけ上書き」と判定します。これにより、既存の大きな図形の内側を小さな同じブラシでなぞっても、元の外側輪郭が壊れません。
+
+<Viz id="marching-squares-grid" props={{ kind: 'edge-crossing' }} caption="円の半径 r を動かし、平方根 √(r² − dy²) で決まる厳密交点と中点固定の差を確かめます。" />
+
+## チャンク境界をまたぐ交点をそろえる
+
+交点計算を正しく行うには、ステンシルが触れたボクセルだけでなく、**その 1 セル外側の辺**も更新する必要があります。たとえば `xStart` のボクセルがオンに変わったとき、左隣 `xStart - 1` が持つ `xEdge` も更新しなければなりません。
+
+`VoxelGrid.SetCrossings` は `xStart > 0` のときに開始位置を 1 つ左へ広げ、`xEnd == resolution - 1` のときは右隣チャンク `xNeighbor` の左端列を `BecomeXDummyOf` でダミー化して境界の水平交点を更新します。上端行 `yEnd == resolution - 1` も同様に `yNeighbor` を `BecomeYDummyOf` でダミー化し、垂直交点をそろえます。
+
+![2×2チャンクの継ぎ目（橙の線）をまたぐ滑らかな円弧。緑の点がギャップ境界上の厳密交点です。](../../../../assets/unity/marching-squares/02-sharing-and-crossing/chunk-seam.png)
+
+ダミー変換の `BecomeXDummyOf`・`BecomeYDummyOf`・`BecomeXYDummyOf` では、座標に加えて `xEdge` や `yEdge` にもチャンク幅 `offset` を足しますが、**値が `float.MinValue`（未交差）のときはシフトせずそのまま保持**します。番兵値へ正の数を足して普通の数値に化けてしまう事故を防ぐための大切な条件分岐です。
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1 の **Universal 3D** プロジェクト（URP 17.6.0・Input System 1.20.1・Gamma カラースペース）を用意します。
+2. `unity/Assets/MarchingSquares/02-sharing-and-crossing/` を `.meta` ごと `Assets` へコピーします。第1回のフォルダーとは完全に独立して動作します。
+3. 空のシーンから既定のカメラとライトを削除し、原点に置いた空のゲームオブジェクトへ **Marching Squares 02 Scene** を付けて Play を押します。
+4. 滑らかな曲線と円形の抜け穴が 2×2 チャンクの継ぎ目を越えて表示されます。Game ビュー上で左クリック・ドラッグすると、クリックした連続座標に合わせて円形や四角形の輪郭が滑らかに追従します。
+5. Scene ビューの表示を **Shaded Wireframe** へ切り替えるか、再生中のチャンクの `Mesh Filter` を開き、第1回に比べて頂点数が大幅に減り共有されていることを確かめます。
+
+:::note[Unity 6 での変更]
+第1回と同じく、旧 `UnityEngine.Input` と `OnGUI()` を廃止し、Input System 1.20.1 の `Mouse.current` と Inspector の公開設定（`fillType`・`radiusIndex`・`stencilType`）、および `TryEditAt` / `EditVoxels` API を採用しています。
+
+URP 17.6.0 の `Universal Render Pipeline/Lit` と `Unlit` マテリアルをコードで生成して外部プレハブ依存をなくし、チャンク境界の浮動小数点丸め誤差でも範囲外アクセスが起きないよう `Mathf.FloorToInt` と境界ガードを加えています。名前空間と asmdef は独立した `CSharpLearn.MarchingSquares.SharingAndCrossing` です。
+:::
+
+## 完成版コード
+
+<details><summary>Scripts/Voxel.cs</summary><Code code={voxelSource} lang="csharp" title="Scripts/Voxel.cs" /></details>
+<details><summary>Scripts/VoxelStencil.cs</summary><Code code={stencilSource} lang="csharp" title="Scripts/VoxelStencil.cs" /></details>
+<details><summary>Scripts/VoxelStencilCircle.cs</summary><Code code={circleSource} lang="csharp" title="Scripts/VoxelStencilCircle.cs" /></details>
+<details><summary>Scripts/VoxelGrid.cs</summary><Code code={gridSource} lang="csharp" title="Scripts/VoxelGrid.cs" /></details>
+<details><summary>Scripts/VoxelMap.cs</summary><Code code={mapSource} lang="csharp" title="Scripts/VoxelMap.cs" /></details>
+<details><summary>Scripts/MarchingSquares02Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/MarchingSquares02Scene.cs" /></details>
+
+## 課題
+
+1. `resolution = 8` の `VoxelGrid` で、`rowCacheMin` と `rowCacheMax` の配列長が `17`（`resolution * 2 + 1`）になる理由を説明してください。
+2. 中心 `(0.5, 0.5)`・半径 `0.33` の円形ステンシルが、高さ `y = 0.6875`（`dy = 0.1875`）の水平辺と交わる X 座標 2 つを計算してください。
+3. もし `BecomeXDummyOf` で `voxel.xEdge == float.MinValue` の確認を忘れて `+ offset` してしまうと、どのような不具合が起きるか考えてください。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 1 行には `resolution` 個（8個）の自チャンク角と `xNeighbor` のダミー角 1 個の計 9 個の角があり、その間に 8 本の水平辺があります。角 9 + 水平辺 8 = `17` スロットです。
+2. `dx = sqrt(0.33² - 0.1875²) = sqrt(0.1089 - 0.03515625) = sqrt(0.07374375) ≈ 0.2716` です。したがって左交点は `0.5 - 0.2716 ≈ 0.2284`、右交点は `0.5 + 0.2716 ≈ 0.7716` になります。
+3. `float` の単精度表現では `float.MinValue`（約 $-3.4 \times 10^{38}$）に小さな `offset`（たとえば `1.0f`）を足しても丸めで変化しないことが多いものの、値の意味として番兵値を算術演算へ混ぜるのは危険であり、別の番兵値や `double` へ変えた瞬間に未交差判定が壊れます。明示的に `float.MinValue` を分岐して保持するのが安全です。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-marching-squares-02-quiz" questions={[
+  { q: '行を進めるたびに SwapRowCaches() が行う処理は？', choices: ['rowCacheMin と rowCacheMax の参照を入れ替える', '全頂点を新しい配列へコピーし直す', 'メッシュの法線を反転する'], answer: 0, explain: '直前の行の上辺キャッシュ（rowCacheMax）を次の行の下辺キャッシュ（rowCacheMin）としてそのまま再利用します。' },
+  { q: '辺の両端のボクセルが同じ state になったとき、xEdge や yEdge へ設定する値は？', choices: ['0f', 'float.MinValue', '0.5f'], answer: 1, explain: '未交差を表す番兵値として float.MinValue を格納し、実際の交点座標と区別します。' },
+  { q: '中心 (centerX, centerY)・半径 r の円形ステンシルが水平線 y と交わる横方向のずれ dx の式は？', choices: ['Mathf.Sqrt(r * r - (y - centerY) * (y - centerY))', 'r - Mathf.Abs(y - centerY)', '(y - centerY) / r'], answer: 0, explain: 'ピタゴラスの定理 dx² + dy² = r² から dx = sqrt(r² - dy²) で厳密交点を求めます。' },
+  { q: 'すでに同じ fillType で塗られた大きな領域の内側を小さなブラシで重ね塗りしたとき、既存の交点を守る条件は？', choices: ['外側に広がる方向の交点だけを上書きする', '常に新しい交点で無条件に上書きする', '既存の交点があればすべて float.MinValue にする'], answer: 0, explain: 'xMin が fillType なら既存より大きい x、xMax が fillType なら既存より小さい x のときだけ更新します。' },
+  { q: 'SetCrossings で xStart > 0 のときに xStart を 1 減らす理由は？', choices: ['変更されたボクセルの左隣が持つ xEdge も更新するため', '左端のボクセルの state を消すため', 'チャンク解像度を 1 増やすため'], answer: 0, explain: '横辺の交点 xEdge は左側のボクセルに保存されるため、変化した列の 1 列左から辺を検査します。' },
+]} />
+
+## まとめ
+
+<Summary>
+- `rowCacheMin`・`rowCacheMax` と `edgeCacheMin`・`edgeCacheMax` による 1 次元キャッシュで、重複頂点のない共有メッシュを実現しました。
+- 辺上の交点を `float xEdge, yEdge` と番兵値 `float.MinValue` で管理し、四角形と円形の厳密交点を平方根で計算しました。
+- `SetCrossings` と `Become*DummyOf` のオフセット補正により、2×2 チャンクの継ぎ目をまたいでも滑らかな曲線と −Z 法線を保ちました。
+</Summary>
+
+次は鋭い角の保持（Staying Sharp）へ進む予定です。公開中の回は[Marching Squares の概要](/unity/marching-squares/)で確認できます。

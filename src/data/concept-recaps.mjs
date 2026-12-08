@@ -2603,4 +2603,36 @@ export const conceptRecaps = {
     recap: 'マウスの押下と画面座標を読み、カメラからレイを飛ばします。命中した球へ力と時間を渡します。',
     heading: { unity: 'マウスの位置から球を押す' },
   },
+  'unity-marching-voxel-chunks': {
+    recap: '全体をチャンクへ分け、各チャンクをボクセル格子で持ちます。編集した範囲と隣だけ再構築し負荷を抑えます。',
+    heading: { unity: '空間をチャンクとボクセルに分ける' },
+  },
+  'unity-marching-cell-bitmask': {
+    recap: '四隅のオン・オフに1・2・4・8を割り当て、ビット和で0〜15の構成番号にします。各構成を時計回りに張ります。',
+    heading: { unity: '四隅のビットマスクで16通りを三角化する' },
+  },
+  'unity-marching-gap-dummies': {
+    recap: '隣のチャンク端のボクセルをチャンク幅だけずらしてダミーへ写し、X・Y・XYの継ぎ目を隙間なく三角化します。',
+    heading: { unity: 'ダミーでチャンクの継ぎ目を結ぶ' },
+  },
+  'unity-marching-voxel-stencil': {
+    recap: '矩形や円のステンシルで範囲のボクセルを塗り分け、Input Systemのレイ命中から該当チャンクを逆順に更新します。',
+    heading: { unity: 'ステンシルとマウス入力で編集する' },
+  },
+  'unity-marching-row-cache': {
+    recap: '上下二行分の頂点番号を一次元配列に保ち、行を進めるたび参照を入れ替えます。番号だけで三角形を組み重複を無くします。',
+    heading: { unity: '一次元キャッシュで頂点を共有する' },
+  },
+  'unity-marching-edge-sentinel': {
+    recap: '水平辺と垂直辺の交点をfloatで持ち、両端が同じ状態のときはfloat.MinValueを入れて未交差と区別します。',
+    heading: { unity: '辺上の厳密交点と番兵値を記録する' },
+  },
+  'unity-marching-circle-crossing': {
+    recap: '円の半径と軸の差から平方根で辺上の正確な交点座標を求めます。外へ広がる更新だけ採用し既存輪郭を保ちます。',
+    heading: { unity: '四角形と円形の厳密交点を計算する' },
+  },
+  'unity-marching-seam-crossings': {
+    recap: '更新範囲の外側一辺と隣のチャンク端をダミーで結び、チャンク幅の加算で継ぎ目でも正確な交点を保ちます。',
+    heading: { unity: 'チャンク境界をまたぐ交点をそろえる' },
+  },
 };

@@ -1,0 +1,158 @@
+---
+title: 空間を分けて16通りを三角化する
+description: 空間をチャンクとボクセル格子に分割し、4隅のビットマスク16通りから−Z正面向きの三角形メッシュを組み立てます。Input System 1.20.1 のマウス操作とステンシルで編集します。
+tldr:
+  - '🎯 ボクセル格子を16通りの三角形で面にする'
+  - '💡 2×2チャンクとダミーで継ぎ目を結合する'
+  - '⚠️ 全16通りで−Z正面の時計回りを守る'
+sidebar:
+  order: 13
+module:
+  minutes: 75
+  level: 中級
+  objectives:
+    - 空間をチャンクとボクセル格子に分割して配置できる
+    - 4隅のビットマスク0〜15から時計回りの三角形を生成できる
+    - ダミーボクセルを使ってチャンク境界のギャップセルを結合できる
+    - 四角形と円形ステンシルをInput Systemのクリック入力で適用できる
+  prerequisites:
+    - Mesh Basics 第1回
+    - ビット演算と配列
+references:
+  - title: 'Catlike Coding（原文） Marching Squares'
+    url: https://catlikecoding.com/unity/tutorials/marching-squares/
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import voxelSource from '../../../../../unity/Assets/MarchingSquares/01-partitioning-space/Scripts/Voxel.cs?raw';
+import stencilSource from '../../../../../unity/Assets/MarchingSquares/01-partitioning-space/Scripts/VoxelStencil.cs?raw';
+import circleSource from '../../../../../unity/Assets/MarchingSquares/01-partitioning-space/Scripts/VoxelStencilCircle.cs?raw';
+import gridSource from '../../../../../unity/Assets/MarchingSquares/01-partitioning-space/Scripts/VoxelGrid.cs?raw';
+import mapSource from '../../../../../unity/Assets/MarchingSquares/01-partitioning-space/Scripts/VoxelMap.cs?raw';
+import sceneSource from '../../../../../unity/Assets/MarchingSquares/01-partitioning-space/Scripts/MarchingSquares01Scene.cs?raw';
+
+2D の地形を自由に塗ったり削ったりするとき、1枚の巨大なメッシュを毎回作り直すと処理が重くなります。この回では、平面を複数の小さな区画（**チャンク**）に分け、区画ごとの格子点（**ボクセル**）のオン・オフから 16 通りの規則で三角形を張る **Marching Squares** の基礎を組み立てます。
+
+![Marching Squares 第1回の完成画面。2×2チャンクに円形と四角形のステンシルで図形と穴を描き、URP/Litで照らした三角形メッシュを確認できます。](../../../../assets/unity/marching-squares/01-partitioning-space/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Marching Squares」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/marching-squares/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 空間をチャンクとボクセルに分ける
+
+**ボクセル（voxel）** とは、本来は 3D の体積画素を指す言葉ですが、2D の Marching Squares では「格子上に並んだオン・オフのサンプル点」を表します。1 辺が `size`（既定 2）の正方形を、`VoxelMap` が縦横 `chunkResolution` 個（既定 2×2）の **チャンク**（分割した小区画）へ切り分けます。
+
+各チャンクは `VoxelGrid` コンポーネントを持ち、その内側を縦横 `voxelResolution` 個（既定 8×8）のボクセルへさらに分割します。1 個のチャンク幅は `chunkSize = size / chunkResolution`、隣り合うボクセル間隔は `voxelSize = chunkSize / voxelResolution` です。チャンク原点を `x * chunkSize - halfSize` に置くことで、マップ全体がローカル原点 `(0, 0, 0)` の周囲 `[-halfSize, +halfSize]` へきれいに収まります。
+
+![2×2チャンクの境界線とボクセル点、チャンクをまたぐメッシュを示す画面。橙の線がチャンク境界、青い点が塗られたボクセルです。](../../../../assets/unity/marching-squares/01-partitioning-space/voxel-chunks.png)
+
+各 `Voxel` は塗りつぶし状態 `state`、格子点の中心座標 `position`、右の辺の中点 `xEdgePosition`、上の辺の中点 `yEdgePosition` を保持します。格子点を `(x + 0.5f) * voxelSize` に置くため、ボクセルは各マスのちょうど中心に並びます。
+
+<Viz id="marching-squares-grid" props={{ kind: 'chunk-grid' }} caption="クリック位置のXを動かして、ローカル座標から格子番号と更新対象チャンクの範囲が決まる流れを追います。" />
+
+## 四隅のビットマスクで16通りを三角化する
+
+隣り合う 4 個のボクセル（左下 `a`、右下 `b`、左上 `c`、右上 `d`）で囲まれた 1 マスを **セル** と呼びます。4 隅それぞれがオン（`true`）かオフ（`false`）の 2 通りを持つため、セルの形は全部で $2^4 = 16$ 通りになります。
+
+`TriangulateCell` では、4 つの真偽値を 1 つの整数へまとめる **ビットマスク**（2 進数の各桁をスイッチとして使う手法）を用います。左下 `a` に `1`、右下 `b` に `2`、左上 `c` に `4`、右上 `d` に `8` を割り当ててビット和を取ると、`cellType` は 0〜15 の一意な番号になります。
+
+- 0 隅オン（`0`）：三角形 0 枚（空）
+- 1 隅オン（`1, 2, 4, 8`）：三角形 1 枚（角を切り取る）
+- 隣り合う 2 隅オン（`3, 5, 10, 12`）：四角形 1 枚＝三角形 2 枚
+- 対角の 2 隅オン（`6, 9`）：離れた角の三角形 2 枚
+- 3 隅オン（`7, 11, 13, 14`）：五角形 1 枚＝三角形 3 枚（`AddPentagon` で扇状に分割）
+- 4 隅オン（`15`）：四角形 1 枚＝三角形 2 枚
+
+![全16通り（0〜15）のセル構成を4×4に並べた画面。橙の点がオンの隅、青い面が各ケースで生成される三角形メッシュです。](../../../../assets/unity/marching-squares/01-partitioning-space/sixteen-cases.png)
+
+Unity の XY 平面では、カメラがある `−Z` 側から見て頂点を**時計回り**に結んだ面が表になります。三角形の 3 頂点 `(v0, v1, v2)` に対して外積 `Vector3.Cross(v1 - v0, v2 - v0)` の Z 成分が負（`< 0`）になれば、すべてのケースで法線が `(0, 0, -1)` にそろい、裏返って消える面が出ません。
+
+<Viz id="marching-squares-grid" props={{ kind: 'cell-cases' }} caption="スライダーで0〜15を選び、4隅のビット和と辺の中点、−Z向き時計回りの三角形分割を確認します。" />
+
+<ConceptDiagram diagram={flow('4隅の状態からビットマスクを作り、−Z正面向きの三角形メッシュへ変換する流れです。', [
+  [['4隅の state を読む', 'a(1) / b(2) / c(4) / d(8) の真偽値']],
+  [['ビット和で分類', 'cellType = 0..15 の16通りへ分岐']],
+  [['時計回りに頂点登録', 'AddTriangle / AddQuad / AddPentagon']],
+  [['法線と境界を再計算', 'RecalculateNormals() で −Z 法線を確定']],
+])} />
+
+## ダミーでチャンクの継ぎ目を結ぶ
+
+1 つのチャンクが持つ内部セルは `(resolution - 1) × (resolution - 1)` マスです。このままでは右隣・上隣・右上隣のチャンクとの間に幅 1 セル分のすき間が空いてしまいます。
+
+そこで `VoxelGrid` は右隣 `xNeighbor`、上隣 `yNeighbor`、右上隣 `xyNeighbor` への参照を持ち、チャンク境界のすき間（**ギャップセル**）を自分のメッシュに含めて三角化します。隣のチャンクのボクセル座標は隣チャンク基準の `[0, chunkSize]` にあるため、そのまま使うと位置が重なります。`Voxel` の `BecomeXDummyOf`・`BecomeYDummyOf`・`BecomeXYDummyOf` を使い、座標と辺の中点へチャンク幅 `gridSize` を加算した一時コピー（ダミー）を作ってから `TriangulateCell` へ渡します。
+
+## ステンシルとマウス入力で編集する
+
+塗る形を決めるブラシの型を **ステンシル**（型抜きブラシ）と呼びます。基本クラス `VoxelStencil` は中心から上下左右 `radius` セル分の正方形範囲 `XStart..XEnd`・`YStart..YEnd` を `fillType`（`true` で塗り、`false` で消し）へ書き換えます。派生クラス `VoxelStencilCircle` は `Apply` をオーバーライドし、`x * x + y * y <= sqrRadius` を満たす格子点だけを塗ることで円形ブラシを実現します。
+
+![四角形ステンシル（左）と円形ステンシル（右）で塗りと穴あけを比べた画面。辺の中点固定により、円形の輪郭も45度の階段状になります。](../../../../assets/unity/marching-squares/01-partitioning-space/stencils.png)
+
+<Viz id="marching-squares-grid" props={{ kind: 'stencil-brush' }} caption="半径を変えながら、四角形と円形ステンシルで塗られるボクセル数と穴あけの結果を比べます。" />
+
+マウス入力は Unity 6 の Input System 1.20.1 を使い、`VoxelMap.HandleInput()` で `Mouse.current.leftButton.isPressed` を判定して `TryEditAt(Mouse.current.position.ReadValue())` を呼びます。カメラから `BoxCollider` へレイを飛ばし、命中点のローカル座標を `EditVoxels` へ渡します。
+
+ここで重要なのがチャンクの更新順です。右端や上端のギャップセルは隣のチャンクのボクセル状態を参照するため、`EditVoxels` は `xStart` と `yStart` を 1 ボクセル分だけ手前へ広げたうえで、`yEnd` から `yStart`、`xEnd` から `xStart` へ**逆順**に更新します。隣のチャンクが先に新しい状態へ更新されるため、継ぎ目のギャップセルも 1 回の編集で正しく描画されます。
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1 の **Universal 3D** プロジェクトで、URP 17.6.0・Input System 1.20.1・Active Input Handling（Input System Package (New)）・Gamma カラースペースを確認します。
+2. `unity/Assets/MarchingSquares/01-partitioning-space/` を `.meta` ごと `Assets` へコピーします。外部プレハブや他回のスクリプトは不要です。
+3. 空のシーンから既定のカメラとライトを削除し、原点に置いた空のゲームオブジェクトへ **Marching Squares 01 Scene** を付けて Play を押します。
+4. 2×2 チャンクの初期パターンが表示されます。Game ビュー上で左クリックやドラッグをすると、その位置にステンシルが適用されます。
+5. 再生中に子オブジェクトの **Voxel Map** を選び、Inspector の `Fill Type`（塗る／消す）、`Radius Index`（0〜5）、`Stencil Type`（`Square` / `Circle`）を切り替えて、階段状の輪郭やチャンク境界のつながりを確かめます。
+
+:::note[Unity 6 での変更]
+原文の旧 `UnityEngine.Input`（`Input.GetMouseButton`・`Input.mousePosition`）を、Input System 1.20.1 の `Mouse.current` へ移行しました。また原文の `OnGUI()` による画面メニューを廃止し、Inspector の公開フィールド（`fillType`・`radiusIndex`・`stencilType`）およびスクリプト・テストから直接呼べる `TryEditAt` / `EditVoxels` API へ整理しています。
+
+マテリアルとボクセルマーカー用クワッドは URP/Lit・URP/Unlit でコード生成し、外部プレハブ依存をなくしました。名前空間と asmdef は独立した `CSharpLearn.MarchingSquares.PartitioningSpace` です。
+:::
+
+## 完成版コード
+
+<details><summary>Scripts/Voxel.cs</summary><Code code={voxelSource} lang="csharp" title="Scripts/Voxel.cs" /></details>
+<details><summary>Scripts/VoxelStencil.cs</summary><Code code={stencilSource} lang="csharp" title="Scripts/VoxelStencil.cs" /></details>
+<details><summary>Scripts/VoxelStencilCircle.cs</summary><Code code={circleSource} lang="csharp" title="Scripts/VoxelStencilCircle.cs" /></details>
+<details><summary>Scripts/VoxelGrid.cs</summary><Code code={gridSource} lang="csharp" title="Scripts/VoxelGrid.cs" /></details>
+<details><summary>Scripts/VoxelMap.cs</summary><Code code={mapSource} lang="csharp" title="Scripts/VoxelMap.cs" /></details>
+<details><summary>Scripts/MarchingSquares01Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/MarchingSquares01Scene.cs" /></details>
+
+## 課題
+
+1. セルの左下 `a` と右上 `d` だけがオンのとき、`cellType` の番号と生成される三角形の枚数を答えてください。
+2. `chunkResolution = 2`・`voxelResolution = 8` のマップで、チャンク `(1, 0)` の左端列（グローバル X = 8）を塗ったとき、なぜチャンク `(0, 0)` も再構築が必要なのか説明してください。
+3. 半径 `radius = 2` の `VoxelStencil` と `VoxelStencilCircle` で、オンになるボクセル数をそれぞれ数えてください。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. `a = 1`・`d = 8` なので `cellType = 1 | 8 = 9` です。対角の 2 隅それぞれに三角形 1 枚ずつ、合計 2 枚の三角形が生成されます。
+2. チャンク `(0, 0)` の右端ギャップセルは、`xNeighbor` であるチャンク `(1, 0)` の左端列を `BecomeXDummyOf` で参照して三角化しています。そのため `(1, 0)` を更新した直後に `(0, 0)` も逆順で再構築しないと、継ぎ目が古いまま残ります。
+3. 四角形は `(2 * 2 + 1) × (2 * 2 + 1) = 25` 個です。円形は `dx² + dy² <= 4` を満たす点なので、中心 1 + 距離 1 が 4 + 距離 $\sqrt{2}$ が 4 + 距離 2 が 4 の合計 `13` 個です。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-marching-squares-01-quiz" questions={[
+  { q: '左下a・右下b・左上c がオンで右上d だけオフのとき、cellType はいくつですか？', choices: ['7', '11', '14'], answer: 0, explain: '1 + 2 + 4 = 7 です。3隅オンなので五角形（三角形3枚）を作ります。' },
+  { q: 'XY 平面上の三角形が −Z 側のカメラから表として見える外積 cross(v1-v0, v2-v0) の Z 符号は？', choices: ['正（> 0）', '負（< 0）', '0'], answer: 1, explain: '−Z 側から時計回りに頂点を並べると、外積は (0, 0, -1) 方向になり Z < 0 です。' },
+  { q: 'EditVoxels でチャンクを yEnd→yStart、xEnd→xStart の逆順に更新する理由は？', choices: ['隣のチャンクを先に更新してからギャップセルを三角化するため', '配列の先頭要素を飛ばすため', 'コライダーの大きさを変えるため'], answer: 0, explain: '各チャンクのギャップセルは xNeighbor / yNeighbor / xyNeighbor の状態を読むため、隣を先に更新します。' },
+  { q: 'BecomeXDummyOf(voxel, offset) が座標へ offset を足す理由は？', choices: ['隣チャンクのローカル座標を自チャンクの右側へ配置し直すため', 'ボクセルのサイズを2倍にするため', 'カメラの奥へ押し出すため'], answer: 0, explain: '隣チャンクの座標は 0 始まりなので、チャンク幅 offset を足して右隣の正しい位置へ移します。' },
+  { q: 'Unity 6 の Input System で左ボタン押下中の編集を行う組み合わせは？', choices: ['Mouse.current.leftButton.isPressed と TryEditAt', 'Input.GetMouseButton(0) と OnGUI', 'Physics2D.OverlapPoint'], answer: 0, explain: 'Input System 1.20.1 では Mouse.current から押下状態と画面座標を読み、レイキャストで編集します。' },
+]} />
+
+## まとめ
+
+<Summary>
+- `VoxelMap` と `VoxelGrid` で空間をチャンクとボクセル格子へ分け、影響範囲だけを再構築する構成を作りました。
+- 4隅のビットマスク（0〜15）から全 16 通りの −Z 正面向き時計回り三角形を生成しました。
+- `BecomeXDummyOf`・`BecomeYDummyOf`・`BecomeXYDummyOf` と逆順更新でチャンク境界のギャップセルを結合しました。
+- `VoxelStencil`・`VoxelStencilCircle` と Input System 1.20.1 の `Mouse.current` でインタラクティブな編集を実現しました。
+</Summary>
+
+次は[第2回：頂点を共有し厳密な交点へ結ぶ](/unity/marching-squares/02-sharing-and-crossing/)へ進み、重複頂点をなくす1次元キャッシュと滑らかな曲線輪郭を実装します。

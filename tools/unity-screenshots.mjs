@@ -21,9 +21,10 @@ const selectedSeries = [
     ['--custom-srp-only', 'custom-srp'],
     ['--hex-map-only', 'hex-map'],
     ['--mesh-basics-only', 'mesh-basics'],
+    ['--marching-squares-only', 'marching-squares'],
 ].filter(([option]) => process.argv.includes(option)).map(([, series]) => series);
 const captureSeries = process.argv.includes('--capture-all') ? [] : selectedSeries
-    .filter((series) => ['pseudorandom-noise', 'pseudorandom-surfaces', 'prototypes', 'tower-defense', 'flow', 'custom-srp', 'hex-map', 'mesh-basics'].includes(series));
+    .filter((series) => ['pseudorandom-noise', 'pseudorandom-surfaces', 'prototypes', 'tower-defense', 'flow', 'custom-srp', 'hex-map', 'mesh-basics', 'marching-squares'].includes(series));
 
 function capture(editor, project, staging, log) {
     return new Promise((resolve, reject) => {
@@ -63,7 +64,7 @@ async function main() {
         throw new Error('撮影するシリーズは 1 つ指定してください。');
     }
     if (fromLesson !== undefined && (!captureSeries.length || !/^(?:[1-9]|1[0-9]|2[0-7])$/.test(fromLesson))) {
-        throw new Error('--from-lesson にはノイズ、面、試作、Tower Defense、Flow、Custom SRP、Hex Map、Mesh Basics の --only オプションと回の番号 (1〜27) を指定してください。');
+        throw new Error('--from-lesson にはノイズ、面、試作、Tower Defense、Flow、Custom SRP、Hex Map、Mesh Basics、Marching Squares の --only オプションと回の番号 (1〜27) を指定してください。');
     }
     const editor = await findEditor();
     const destination = path.join(root, 'src/assets/unity');
@@ -79,6 +80,7 @@ async function main() {
         ['custom-srp', 'CustomSRP', 17],
         ['hex-map', 'HexMap', 27],
         ['mesh-basics', 'MeshBasics', 4],
+        ['marching-squares', 'MarchingSquares', 2],
     ]) {
         if (captureSeries.length && series !== captureSeries[0]) continue;
         const directories = (await readdir(path.join(root, 'unity/Assets', folder), { withFileTypes: true }))
