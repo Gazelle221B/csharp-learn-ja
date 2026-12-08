@@ -38,6 +38,10 @@ namespace UnityVerify
             yield return Shot("04-erecting-walls/extruded-walls", ExtrudedWalls);
             yield return Shot("04-erecting-walls/wall-lighting", WallLighting);
             yield return Shot("04-erecting-walls/gameplay", Lesson04Gameplay);
+            yield return Shot("05-being-colorful/multi-fill-renderers", MultiFillRenderers);
+            yield return Shot("05-being-colorful/three-and-four-states", ThreeAndFourStates);
+            yield return Shot("05-being-colorful/parallel-circles", ParallelCircles);
+            yield return Shot("05-being-colorful/gameplay", Lesson05Gameplay);
         }
 
         private static Screenshot Shot(string name, Action build) =>

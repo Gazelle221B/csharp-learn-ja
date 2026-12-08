@@ -1,0 +1,6 @@
+{
+  "name": "CSharpLearn.MarchingSquares.BeingColorful",
+  "references": [
+    "Unity.InputSystem"
+  ]
+}

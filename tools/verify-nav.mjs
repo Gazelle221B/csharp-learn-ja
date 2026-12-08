@@ -91,9 +91,9 @@ const meshBasicsSeries = {
 const marchingSquaresSeries = {
   directory: 'marching-squares',
   label: 'Marching Squares',
-  lessons: ['01-partitioning-space', '02-sharing-and-crossing', '03-staying-sharp', '04-erecting-walls'],
+  lessons: ['01-partitioning-space', '02-sharing-and-crossing', '03-staying-sharp', '04-erecting-walls', '05-being-colorful'],
   previous: 'mesh-basics/04-mesh-deformation/',
-  previewAlt: /輪郭に沿って外向きの壁が立つ厚みのある島/,
+  previewAlt: /3色の境目を1点でそろえ、空いた側にだけ壁が立つ地形/,
   checkSliders: true,
 };
 const finalMeshSlugs = proceduralMeshSlugs.slice(-2);
