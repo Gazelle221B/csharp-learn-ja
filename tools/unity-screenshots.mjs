@@ -78,7 +78,7 @@ async function main() {
         ['flow', 'Flow', 4],
         ['custom-srp', 'CustomSRP', 17],
         ['hex-map', 'HexMap', 27],
-        ['mesh-basics', 'MeshBasics', 2],
+        ['mesh-basics', 'MeshBasics', 4],
     ]) {
         if (captureSeries.length && series !== captureSeries[0]) continue;
         const directories = (await readdir(path.join(root, 'unity/Assets', folder), { withFileTypes: true }))

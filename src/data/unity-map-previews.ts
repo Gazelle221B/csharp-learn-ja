@@ -116,4 +116,6 @@ export const unityMapPreviews: Record<string, { image: string; outcome: string }
   'unity/hex-map/27-wrapping': { image: 'overview', outcome: '東西の端をつなぎ、川や道が継ぎ目を越える地図' },
   'unity/mesh-basics/01-procedural-grid': { image: 'gameplay', outcome: '頂点をつないだ格子に色と細かな凹凸を付けた板' },
   'unity/mesh-basics/02-rounded-cube': { image: 'submeshes', outcome: '三方向を色分けし、格子を貼った角の丸い箱' },
+  'unity/mesh-basics/03-cube-sphere': { image: 'gameplay', outcome: '立方体の格子を球面へ写し、三方向に模様を貼った球' },
+  'unity/mesh-basics/04-mesh-deformation': { image: 'gameplay', outcome: '押すとへこみ、バネと減衰で元の形へ戻る球' },
 };

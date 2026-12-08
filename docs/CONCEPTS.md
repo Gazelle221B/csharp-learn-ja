@@ -262,3 +262,5 @@
 | [Mesh Basics シリーズ（概要）](../src/content/docs/unity/mesh-basics/index.mdx) | — |
 | [頂点を並べて格子を作る](../src/content/docs/unity/mesh-basics/01-procedural-grid.mdx) | 格子の座標を頂点配列の番号へ直す、頂点を結ぶ順序で三角形の表を決める、UV と接線で模様と凹凸の向きをそろえる |
 | [箱の角を丸めて模様を貼る](../src/content/docs/unity/mesh-basics/02-rounded-cube.mdx) | 側面の輪と上下の面で外殻の頂点を共有する、内側の箱から丸い表面の位置と法線を求める、三方向の面を分けて材料と格子の座標を選ぶ、箱とカプセルを重ねて丸い外形に当たり判定を付ける |
+| [立方体の格子から球を作る](../src/content/docs/unity/mesh-basics/03-cube-sphere.mdx) | 立方体の外殻を正規化して球へ写す、解析的写像で球面の格子の密度をそろえる、球の中心と半径に当たり判定を合わせる |
+| [押した球をへこませて戻す](../src/content/docs/unity/mesh-basics/04-mesh-deformation.mdx) | 元の位置と変形した位置と速度を頂点ごとに持つ、表面の外へずらした作用点から距離で力を弱める、バネ復元力と減衰で変形を収束させる、逆変換と一様スケールで変形の距離をそろえる、Input System のマウス位置から球を押す |

@@ -3,6 +3,8 @@
   "references": [
     "CSharpLearn.MeshBasics.ProceduralGrid",
     "CSharpLearn.MeshBasics.RoundedCube",
+    "CSharpLearn.MeshBasics.CubeSphere",
+    "CSharpLearn.MeshBasics.MeshDeformation",
     "UnityVerify.Tutorial",
     "UnityVerify.Editor",
     "Unity.RenderPipelines.Universal.Runtime",

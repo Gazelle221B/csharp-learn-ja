@@ -1,0 +1,6 @@
+{
+  "name": "CSharpLearn.MeshBasics.MeshDeformation",
+  "references": [
+    "Unity.InputSystem"
+  ]
+}

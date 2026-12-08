@@ -262,6 +262,8 @@ export const knowledgeMap = [
       { id: 'hex-wrapping', label: '地図の東西をつなぐ', term: '折り返す座標、区画の列、継ぎ目のノイズ、短い道筋', pages: ['unity/hex-map/27-wrapping'] },
       { id: 'mesh-basics-grid', label: '頂点の配列から格子を作る', term: '三角形の表、UV、法線と接線', pages: ['unity/mesh-basics/01-procedural-grid'] },
       { id: 'mesh-basics-rounded-cube', label: '格子から角の丸い箱を作る', term: '外殻、サブメッシュ、複合コライダー', pages: ['unity/mesh-basics/02-rounded-cube'] },
+      { id: 'mesh-basics-cube-sphere', label: '立方体の格子から球を作る', term: '正規化、解析的写像、球の当たり判定', pages: ['unity/mesh-basics/03-cube-sphere'] },
+      { id: 'mesh-basics-mesh-deformation', label: '押した球をへこませて戻す', term: '距離減衰、バネ復元力、一様スケール、マウス入力', pages: ['unity/mesh-basics/04-mesh-deformation'] },
     ],
   },
   {

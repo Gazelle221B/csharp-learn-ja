@@ -4,6 +4,8 @@ using UnityEngine;
 using UnityEngine.UI;
 using GridLesson = CSharpLearn.MeshBasics.ProceduralGrid;
 using CubeLesson = CSharpLearn.MeshBasics.RoundedCube;
+using SphereLesson = CSharpLearn.MeshBasics.CubeSphere;
+using DeformLesson = CSharpLearn.MeshBasics.MeshDeformation;
 using Object = UnityEngine.Object;
 
 namespace UnityVerify
@@ -25,6 +27,14 @@ namespace UnityVerify
             yield return Shot("02-rounded-cube/rounded-normals", () => Cube("rounded-normals"));
             yield return Shot("02-rounded-cube/submeshes", () => Cube("submeshes"));
             yield return Shot("02-rounded-cube/colliders", () => Cube("colliders"));
+            yield return Shot("03-cube-sphere/normalized-vs-mapped", () => Sphere("normalized-vs-mapped"));
+            yield return Shot("03-cube-sphere/normals", () => Sphere("normals"));
+            yield return Shot("03-cube-sphere/submeshes", () => Sphere("submeshes"));
+            yield return Shot("03-cube-sphere/gameplay", () => Sphere("gameplay"));
+            yield return Shot("04-mesh-deformation/force-offset", () => Deformation("force-offset"));
+            yield return Shot("04-mesh-deformation/dent", () => Deformation("dent"));
+            yield return Shot("04-mesh-deformation/spring-rebound", () => Deformation("spring-rebound"));
+            yield return Shot("04-mesh-deformation/gameplay", () => Deformation("gameplay"));
         }
 
         private static Screenshot Shot(string name, Action build) =>
@@ -163,6 +173,199 @@ namespace UnityVerify
                 Caption("COMPOUND COLLIDERS  |  3 BOXES + 12 CAPSULES",
                     "Box centers = (3, 2, 2.5)    |    Orange: boxes    Green: capsule edges");
             }
+        }
+
+        private static void Sphere(string mode)
+        {
+            var scene = SphereLesson.CubeSphereScene.Create(mode == "normals" ? 6 : mode == "normalized-vs-mapped" ? 12 : 10, 1f);
+            var sphere = scene.Sphere;
+            var camera = scene.ViewCamera;
+            Frame(camera, new Vector3(-3, 2.3f, -6), Vector3.zero, 1.6f);
+            if (mode == "normalized-vs-mapped")
+            {
+                Frame(camera, new Vector3(0, 2, -7), Vector3.zero, 2.05f);
+                sphere.transform.position = Vector3.right * 1.15f;
+                var normalized = Object.Instantiate(sphere.gameObject);
+                normalized.name = "Simple normalized comparison";
+                normalized.transform.position = Vector3.left * 1.15f;
+                var normalizedSphere = normalized.GetComponent<SphereLesson.CubeSphere>();
+                normalizedSphere.useNormalizedMapping = true;
+                normalizedSphere.Generate();
+                Caption("CUBE TO SPHERE  |  SAME 12 x 12 FACE GRID",
+                    "Left: v.normalized                       Right: analytical mapping");
+                Footer("Compare the large face-center cells and the crowded corner cells.");
+            }
+            else if (mode == "normals")
+            {
+                NeutralSurface(sphere.GetComponent<Renderer>());
+                Edges(sphere.Mesh, new Color(0.16f, 0.23f, 0.31f), 0.006f, 0.005f);
+                var vertices = sphere.Mesh.vertices;
+                var normals = sphere.Mesh.normals;
+                for (int i = 0; i < vertices.Length; i += 5)
+                {
+                    if (Vector3.Dot(normals[i], camera.transform.position - vertices[i]) < 1f) continue;
+                    Arrow(vertices[i] + normals[i] * 0.015f, vertices[i] + normals[i] * 0.22f,
+                        Green, 0.009f, camera);
+                }
+                Caption("RADIAL NORMALS  |  PALE SURFACE + WIREFRAME",
+                    "normal = s    |    vertex = s * radius    |    |s| = 1");
+                Footer("Green arrows show unit outward directions, shortened for readability.");
+            }
+            else if (mode == "submeshes")
+            {
+                Caption("THREE SUBMESHES  |  ONE SHARED SHELL",
+                    "Blue: Z / xy       Orange: X / yz       Green: Y / xz");
+                Footer("cubeUV stores the original integer cube coordinates in Color32.");
+            }
+            else
+            {
+                Frame(camera, new Vector3(-3.5f, 2.6f, -6), Vector3.zero, 1.5f);
+                Caption("CUBE SPHERE  |  UNITY 6 + URP LIT",
+                    $"radius = 1    |    {sphere.Mesh.vertexCount} vertices    |    3 submeshes");
+                Footer("Analytical mapping spreads the grid across all six cube faces.");
+            }
+        }
+
+        private static void Deformation(string mode)
+        {
+            var scene = DeformLesson.MeshDeformationScene.Create(20, 1f);
+            var sphere = scene.Sphere;
+            var deformer = scene.Deformer;
+            var camera = scene.ViewCamera;
+            scene.Input.enabled = false;
+            deformer.EnsureInitialized();
+            deformer.enabled = false;
+            Frame(camera, new Vector3(2.7f, 1.8f, -6), Vector3.zero, 1.55f);
+            var normal = new Vector3(0.22f, 0.18f, -1).normalized;
+            var hitPoint = normal;
+            var forcePoint = hitPoint + normal * 0.1f;
+            if (mode == "force-offset")
+            {
+                NeutralSurface(sphere.GetComponent<Renderer>());
+                Edges(sphere.Mesh, new Color(0.24f, 0.34f, 0.46f), 0.004f, 0.003f);
+                // Frame the sphere's right silhouette edge-on so the 0.1 outward offset stands in empty space.
+                Frame(camera, new Vector3(0.55f, 0.28f, -5.5f), new Vector3(0.55f, 0.28f, 0f), 0.92f);
+                normal = new Vector3(0.95f, 0.312f, 0f).normalized;
+                hitPoint = normal;
+                forcePoint = hitPoint + normal * 0.1f;
+                var rayStart = hitPoint + new Vector3(0.42f, 0.36f, 0f);
+                Arrow(rayStart, hitPoint, Orange, 0.009f, camera);
+                Dot(hitPoint, 0.022f, Blue);
+                Arrow(hitPoint, forcePoint, Green, 0.009f, camera);
+                Dot(forcePoint, 0.022f, Green);
+                Line(hitPoint, new Vector3(0.65f, 0.13f, -1.05f), Blue, 0.005f);
+                Label(new Vector3(0.47f, 0.10f, -1.08f), "hit.point", camera, 0.065f);
+                Line(forcePoint, new Vector3(1.18f, 0.18f, -1.05f), Green, 0.005f);
+                Label(new Vector3(1.36f, 0.15f, -1.08f), "force point", camera, 0.065f);
+                Caption("FORCE OFFSET  |  OUTSIDE THE SURFACE",
+                    "force point = hit.point + hit.normal * 0.1");
+                Footer("Orange: camera ray       Blue: hit       Green: outward offset");
+                return;
+            }
+
+            const float step = 1f / 60f;
+            for (int frame = 0; frame < 24; frame++)
+            {
+                deformer.AddDeformingForce(forcePoint, 10f, step);
+                deformer.Step(step);
+            }
+            var dent = (Vector3[])deformer.DisplacedVertices.Clone();
+            if (mode == "spring-rebound")
+            {
+                for (int frame = 0; frame < 28; frame++) deformer.Step(step);
+                TranslucentSurface(sphere.GetComponent<Renderer>());
+                Edges(sphere.Mesh, new Color(0.16f, 0.28f, 0.42f), 0.004f, 0.002f);
+                // Show deepest crater dots inside the pushed patch so nothing floats on side flanks.
+                for (int i = 0; i < dent.Length; i += 5)
+                {
+                    if (Vector3.Distance(deformer.OriginalVertices[i], hitPoint) > 0.58f) continue;
+                    Dot(dent[i], 0.014f, Orange);
+                }
+                Caption("SPRING REBOUND  |  28 STEPS AFTER RELEASE",
+                    "springForce = 20    |    damping = 5    |    deltaTime = 1 / 60");
+                Footer("Orange dots: dent before release       Green arrows: remaining displacement");
+            }
+            else if (mode == "dent")
+            {
+                Frame(camera, new Vector3(3.4f, 1.4f, -4.9f), Vector3.zero, 1.38f);
+                Caption("DENT  |  FORCE APPLIED FOR 24 STEPS",
+                    "force = 10    |    attenuation = 1 / (1 + distance squared)");
+                Footer("Orange vertices and arrows show the inward vertex velocity.");
+            }
+            else
+            {
+                var secondPoint = new Vector3(-0.6f, -0.1f, -0.85f).normalized * 1.1f;
+                for (int frame = 0; frame < 14; frame++)
+                {
+                    deformer.AddDeformingForce(secondPoint, 10f, step);
+                    deformer.Step(step);
+                }
+                Frame(camera, new Vector3(2.2f, 1.35f, -6), Vector3.zero, 1.45f);
+                Caption("MESH DEFORMATION  |  CLICK AND HOLD TO PUSH",
+                    "Input System 1.20.1    |    springForce = 20    |    damping = 5");
+                Footer("Multiple off-center pushes deform the grid and its lighting normals.");
+                return;
+            }
+            var displaced = deformer.DisplacedVertices;
+            var original = deformer.OriginalVertices;
+            var velocities = deformer.VertexVelocities;
+            int stride = mode == "dent" ? 11 : 17;
+            for (int i = 0; i < displaced.Length; i += stride)
+            {
+                var delta = displaced[i] - original[i];
+                if (Vector3.Distance(original[i], hitPoint) > 0.72f) continue;
+                if (delta.magnitude < 0.015f || Vector3.Dot(original[i], camera.transform.position) < 1.2f) continue;
+                var direction = mode == "dent"
+                    ? velocities[i] * 0.22f
+                    : -delta.normalized * Mathf.Clamp(delta.magnitude * 3.0f, 0.07f, 0.28f);
+                direction = Vector3.ClampMagnitude(direction, 0.28f);
+                if (direction.magnitude < 0.025f) continue;
+                Dot(displaced[i], 0.014f, mode == "dent" ? Orange : Green);
+                Arrow(displaced[i], displaced[i] + direction, mode == "dent" ? Orange : Green, 0.006f, camera);
+            }
+        }
+
+        private static void NeutralSurface(Renderer renderer)
+        {
+            var neutral = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            neutral.SetColor("_BaseColor", new Color(0.79f, 0.85f, 0.92f));
+            neutral.SetFloat("_Smoothness", 0.2f);
+            renderer.sharedMaterials = new[] { neutral, neutral, neutral };
+        }
+
+        private static void TranslucentSurface(Renderer renderer)
+        {
+            var mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            mat.SetColor("_BaseColor", new Color(0.55f, 0.75f, 0.95f, 0.45f));
+            mat.SetFloat("_Surface", 1f);
+            mat.SetFloat("_Smoothness", 0.15f);
+            mat.SetOverrideTag("RenderType", "Transparent");
+            mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            mat.SetInt("_ZWrite", 0);
+            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            renderer.sharedMaterials = new[] { mat, mat, mat };
+        }
+
+        private static void Footer(string value)
+        {
+            var canvas = new GameObject("Mesh Basics footer", typeof(Canvas)).GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            var item = new GameObject("Footer", typeof(RectTransform), typeof(Text));
+            item.transform.SetParent(canvas.transform, false);
+            var rect = item.GetComponent<RectTransform>();
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.right;
+            rect.pivot = new Vector2(0.5f, 0);
+            rect.anchoredPosition = new Vector2(0, 24);
+            rect.sizeDelta = new Vector2(-64, 60);
+            var text = item.GetComponent<Text>();
+            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            text.fontSize = 21;
+            text.alignment = TextAnchor.LowerCenter;
+            text.color = Color.white;
+            text.text = value;
         }
 
         private static void Frame(Camera camera, Vector3 position, Vector3 target, float size)
