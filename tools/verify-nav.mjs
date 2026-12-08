@@ -91,9 +91,9 @@ const meshBasicsSeries = {
 const marchingSquaresSeries = {
   directory: 'marching-squares',
   label: 'Marching Squares',
-  lessons: ['01-partitioning-space', '02-sharing-and-crossing'],
+  lessons: ['01-partitioning-space', '02-sharing-and-crossing', '03-staying-sharp', '04-erecting-walls'],
   previous: 'mesh-basics/04-mesh-deformation/',
-  previewAlt: /頂点キャッシュと厳密交点で描く滑らかな曲線輪郭/,
+  previewAlt: /輪郭に沿って外向きの壁が立つ厚みのある島/,
   checkSliders: true,
 };
 const finalMeshSlugs = proceduralMeshSlugs.slice(-2);

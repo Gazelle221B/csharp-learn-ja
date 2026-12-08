@@ -267,3 +267,5 @@
 | [Marching Squares シリーズ（概要）](../src/content/docs/unity/marching-squares/index.mdx) | — |
 | [空間を分けて16通りを三角化する](../src/content/docs/unity/marching-squares/01-partitioning-space.mdx) | 空間をチャンクとボクセル格子へ分ける、四隅の状態をビットマスクで16通りに分ける、ダミーのボクセルでチャンクの継ぎ目を結ぶ、ステンシルと入力でボクセルを塗りと消しで編集する |
 | [頂点を共有し厳密な交点へ結ぶ](../src/content/docs/unity/marching-squares/02-sharing-and-crossing.mdx) | 一次元の行キャッシュでセル間の頂点を共有する、辺の交点座標と未交差の番兵値を一つの数で表す、平方根で円形ステンシルと辺の厳密交点を求める、チャンク境界をまたぐ交点をダミー補正でそろえる |
+| [鋭い角を保つ](../src/content/docs/unity/marching-squares/03-staying-sharp.mdx) | 辺の交点に塗られた側の外向きの法線を記録する、二つの法線の内積で鋭い角かを判定する、二本の接線の交点を角の点にしてセル内に収める、対角のケースで輪郭の交差を調べて離すかつなぐかを選ぶ |
+| [輪郭から立体的な壁を立ち上げる](../src/content/docs/unity/marching-squares/04-erecting-walls.mdx) | 上面と壁を別々のメッシュで組み立てる、交点ごとの奥と手前の頂点を四角形でつないで壁を張る、輪郭を進む向きで壁の表を外へ向ける、鋭い角で頂点の組を複製し壁の法線を分ける |

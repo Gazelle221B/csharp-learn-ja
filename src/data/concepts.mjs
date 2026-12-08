@@ -169,6 +169,8 @@ const unity = {
   meshDeformation: 'unity/mesh-basics/04-mesh-deformation',
   marchingPartitioning: 'unity/marching-squares/01-partitioning-space',
   marchingSharingCrossing: 'unity/marching-squares/02-sharing-and-crossing',
+  marchingStayingSharp: 'unity/marching-squares/03-staying-sharp',
+  marchingErectingWalls: 'unity/marching-squares/04-erecting-walls',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -808,4 +810,12 @@ export const concepts = [
   concept('unity-marching-edge-sentinel', '辺の交点座標と未交差の番兵値を一つの数で表す', { unity: unity.marchingSharingCrossing }, ['xEdge', 'yEdge', 'float.MinValue']),
   concept('unity-marching-circle-crossing', '平方根で円形ステンシルと辺の厳密交点を求める', { unity: unity.marchingSharingCrossing }, ['FindHorizontalCrossing', 'FindVerticalCrossing', 'SetHorizontalCrossing']),
   concept('unity-marching-seam-crossings', 'チャンク境界をまたぐ交点をダミー補正でそろえる', { unity: unity.marchingSharingCrossing }, ['SetCrossings', 'XEdgePoint', 'YEdgePoint']),
+  concept('unity-marching-hermite-normals', '辺の交点に塗られた側の外向きの法線を記録する', { unity: unity.marchingStayingSharp }, ['xNormal', 'yNormal', 'ComputeNormal']),
+  concept('unity-marching-sharp-feature', '二つの法線の内積で鋭い角かを判定する', { unity: unity.marchingStayingSharp }, ['IsSharpFeature', 'sharpFeatureLimit', 'maxFeatureAngle']),
+  concept('unity-marching-tangent-intersection', '二本の接線の交点を角の点にしてセル内に収める', { unity: unity.marchingStayingSharp }, ['ComputeIntersection', 'ClampToCellMaxMax']),
+  concept('unity-marching-ambiguous-cases', '対角のケースで輪郭の交差を調べて離すかつなぐかを選ぶ', { unity: unity.marchingStayingSharp }, ['OutlinesCross', 'IsBelowLine', 'TriangulateCase6Connected']),
+  concept('unity-marching-surface-wall-split', '上面と壁を別々のメッシュで組み立てる', { unity: unity.marchingErectingWalls }, ['VoxelGridSurface', 'VoxelGridWall']),
+  concept('unity-marching-wall-sections', '交点ごとの奥と手前の頂点を四角形でつないで壁を張る', { unity: unity.marchingErectingWalls }, ['AddSection', 'wallDepth']),
+  concept('unity-marching-wall-winding', '輪郭を進む向きで壁の表を外へ向ける', { unity: unity.marchingErectingWalls }, ['AddACAB', 'AddABBD']),
+  concept('unity-marching-wall-normals', '鋭い角で頂点の組を複製し壁の法線を分ける', { unity: unity.marchingErectingWalls }, ['extraPoint', 'normals[a]', 'normals[b]']),
 ];

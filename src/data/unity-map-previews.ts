@@ -120,4 +120,6 @@ export const unityMapPreviews: Record<string, { image: string; outcome: string }
   'unity/mesh-basics/04-mesh-deformation': { image: 'gameplay', outcome: '押すとへこみ、バネと減衰で元の形へ戻る球' },
   'unity/marching-squares/01-partitioning-space': { image: 'gameplay', outcome: 'チャンクと16通りの三角化で描くボクセル地形' },
   'unity/marching-squares/02-sharing-and-crossing': { image: 'gameplay', outcome: '頂点キャッシュと厳密交点で描く滑らかな曲線輪郭' },
+  'unity/marching-squares/03-staying-sharp': { image: 'gameplay', outcome: '交点の法線で四角形の直角と円の曲線を両方保つ輪郭' },
+  'unity/marching-squares/04-erecting-walls': { image: 'gameplay', outcome: '輪郭に沿って外向きの壁が立つ厚みのある島' },
 };

@@ -4,11 +4,13 @@ using UnityEngine;
 using UnityEngine.UI;
 using MS01 = CSharpLearn.MarchingSquares.PartitioningSpace;
 using MS02 = CSharpLearn.MarchingSquares.SharingAndCrossing;
+using MS03 = CSharpLearn.MarchingSquares.StayingSharp;
+using MS04 = CSharpLearn.MarchingSquares.ErectingWalls;
 using Object = UnityEngine.Object;
 
 namespace UnityVerify
 {
-    internal static class ScreenshotMarchingSquares
+    internal static partial class ScreenshotMarchingSquares
     {
         private static readonly Color Blue = new Color32(86, 188, 255, 255);
         private static readonly Color Teal = new Color32(56, 198, 190, 255);
@@ -28,6 +30,14 @@ namespace UnityVerify
             yield return Shot("02-sharing-and-crossing/exact-crossings", ExactCrossings);
             yield return Shot("02-sharing-and-crossing/chunk-seam", ChunkSeam);
             yield return Shot("02-sharing-and-crossing/gameplay", Lesson02Gameplay);
+            yield return Shot("03-staying-sharp/hermite-normals", HermiteNormals);
+            yield return Shot("03-staying-sharp/sharp-corners", SharpCorners);
+            yield return Shot("03-staying-sharp/ambiguous-cases", AmbiguousCases);
+            yield return Shot("03-staying-sharp/gameplay", Lesson03Gameplay);
+            yield return Shot("04-erecting-walls/surface-wall-split", SurfaceWallSplit);
+            yield return Shot("04-erecting-walls/extruded-walls", ExtrudedWalls);
+            yield return Shot("04-erecting-walls/wall-lighting", WallLighting);
+            yield return Shot("04-erecting-walls/gameplay", Lesson04Gameplay);
         }
 
         private static Screenshot Shot(string name, Action build) =>
