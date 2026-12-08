@@ -22,7 +22,8 @@ namespace CSharpLearn.MarchingSquares.StayingSharp
         float chunkSize, voxelSize, halfSize;
         readonly VoxelStencil[] stencils = { new VoxelStencil(), new VoxelStencilCircle() };
         Material surfaceMaterial, filledMarkerMaterial, emptyMarkerMaterial;
-        bool ownsSurfaceMaterial;
+        // Only materials this map created itself; external ones are never destroyed here.
+        Material ownedSurfaceMaterial;
         float appliedFeatureAngle;
         Mesh markerMesh;
         BoxCollider mapCollider;
@@ -45,8 +46,15 @@ namespace CSharpLearn.MarchingSquares.StayingSharp
             chunkSize = size / chunkResolution;
             voxelSize = chunkSize / voxelResolution;
 
-            ownsSurfaceMaterial = surfaceMaterial == null;
-            this.surfaceMaterial = ownsSurfaceMaterial ? CreateSurfaceMaterial() : surfaceMaterial;
+            maxFeatureAngle = Mathf.Clamp(maxFeatureAngle, 0f, 180f);
+            appliedFeatureAngle = maxFeatureAngle;
+
+            if (surfaceMaterial == null)
+            {
+                ownedSurfaceMaterial = CreateSurfaceMaterial();
+                surfaceMaterial = ownedSurfaceMaterial;
+            }
+            this.surfaceMaterial = surfaceMaterial;
             filledMarkerMaterial = CreateUnlitMaterial(new Color32(118, 224, 255, 255), "Voxel Filled Marker");
             emptyMarkerMaterial = CreateUnlitMaterial(new Color32(78, 94, 118, 255), "Voxel Empty Marker");
             markerMesh = CreateQuadMesh();
@@ -78,7 +86,6 @@ namespace CSharpLearn.MarchingSquares.StayingSharp
             chunkObject.transform.localPosition = new Vector3(x * chunkSize - halfSize, y * chunkSize - halfSize, 0f);
             VoxelGrid chunk = chunkObject.AddComponent<VoxelGrid>();
             chunk.showVoxelMarkers = showVoxelMarkers;
-            appliedFeatureAngle = maxFeatureAngle;
             chunk.Initialize(voxelResolution, chunkSize, maxFeatureAngle, surfaceMaterial, filledMarkerMaterial, emptyMarkerMaterial, markerMesh);
             chunks[i] = chunk;
 
@@ -225,7 +232,7 @@ namespace CSharpLearn.MarchingSquares.StayingSharp
 
         void OnDestroy()
         {
-            if (ownsSurfaceMaterial && surfaceMaterial != null) DestroyImmediate(surfaceMaterial);
+            if (ownedSurfaceMaterial != null) DestroyImmediate(ownedSurfaceMaterial);
             if (filledMarkerMaterial != null) DestroyImmediate(filledMarkerMaterial);
             if (emptyMarkerMaterial != null) DestroyImmediate(emptyMarkerMaterial);
             if (markerMesh != null) DestroyImmediate(markerMesh);

@@ -23,7 +23,8 @@ namespace CSharpLearn.MarchingSquares.ErectingWalls
         VoxelGrid[] chunks;
         float chunkSize, voxelSize, halfSize;
         readonly VoxelStencil[] stencils = { new VoxelStencil(), new VoxelStencilCircle() };
-        bool ownsSurfaceMaterial, ownsWallMaterial;
+        // Only materials this map created itself; external (or later replaced) ones are never destroyed here.
+        Material ownedSurfaceMaterial, ownedWallMaterial;
         float appliedFeatureAngle, appliedWallDepth;
         BoxCollider mapCollider;
 
@@ -41,21 +42,24 @@ namespace CSharpLearn.MarchingSquares.ErectingWalls
             voxelResolution = Mathf.Max(1, voxelResolution);
             chunkResolution = Mathf.Max(1, chunkResolution);
             size = Mathf.Max(0.1f, size);
+            maxFeatureAngle = Mathf.Clamp(maxFeatureAngle, 0f, 180f);
+            appliedFeatureAngle = maxFeatureAngle;
             wallDepth = Mathf.Max(0.01f, wallDepth);
+            appliedWallDepth = wallDepth;
 
             halfSize = size * 0.5f;
             chunkSize = size / chunkResolution;
             voxelSize = chunkSize / voxelResolution;
 
-            ownsSurfaceMaterial = surfaceMaterial == null;
-            if (ownsSurfaceMaterial)
+            if (surfaceMaterial == null)
             {
-                surfaceMaterial = CreateLitMaterial(new Color(0.20f, 0.74f, 0.80f), "Marching Squares 04 Surface");
+                ownedSurfaceMaterial = CreateLitMaterial(new Color(0.20f, 0.74f, 0.80f), "Marching Squares 04 Surface");
+                surfaceMaterial = ownedSurfaceMaterial;
             }
-            ownsWallMaterial = wallMaterial == null;
-            if (ownsWallMaterial)
+            if (wallMaterial == null)
             {
-                wallMaterial = CreateLitMaterial(new Color(0.88f, 0.48f, 0.26f), "Marching Squares 04 Wall");
+                ownedWallMaterial = CreateLitMaterial(new Color(0.88f, 0.48f, 0.26f), "Marching Squares 04 Wall");
+                wallMaterial = ownedWallMaterial;
             }
 
             chunks = new VoxelGrid[chunkResolution * chunkResolution];
@@ -85,8 +89,6 @@ namespace CSharpLearn.MarchingSquares.ErectingWalls
             chunkObject.transform.SetParent(transform, false);
             chunkObject.transform.localPosition = new Vector3(x * chunkSize - halfSize, y * chunkSize - halfSize, 0f);
             VoxelGrid chunk = chunkObject.AddComponent<VoxelGrid>();
-            appliedFeatureAngle = maxFeatureAngle;
-            appliedWallDepth = wallDepth;
             chunk.Initialize(voxelResolution, chunkSize, maxFeatureAngle, wallDepth, surfaceMaterial, wallMaterial);
             chunks[i] = chunk;
 
@@ -224,8 +226,8 @@ namespace CSharpLearn.MarchingSquares.ErectingWalls
 
         void OnDestroy()
         {
-            if (ownsSurfaceMaterial && surfaceMaterial != null) DestroyImmediate(surfaceMaterial);
-            if (ownsWallMaterial && wallMaterial != null) DestroyImmediate(wallMaterial);
+            if (ownedSurfaceMaterial != null) DestroyImmediate(ownedSurfaceMaterial);
+            if (ownedWallMaterial != null) DestroyImmediate(ownedWallMaterial);
         }
     }
 }

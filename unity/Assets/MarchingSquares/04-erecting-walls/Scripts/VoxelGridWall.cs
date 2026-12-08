@@ -65,14 +65,23 @@ namespace CSharpLearn.MarchingSquares.ErectingWalls
             return index;
         }
 
-        public void CacheXEdge(int i, Voxel voxel) => CacheXEdge(i, voxel.XEdgePoint, voxel.xNormal);
+        // Convenience overloads: an edge without a crossing (float.MinValue) adds no vertex pair.
+        public void CacheXEdge(int i, Voxel voxel)
+        {
+            if (voxel.xEdge == float.MinValue) return;
+            CacheXEdge(i, voxel.XEdgePoint, voxel.xNormal);
+        }
 
         public void CacheXEdge(int i, Vector2 point, Vector2 normal)
         {
             xEdgesMax[i + 1] = AddPair(point, normal);
         }
 
-        public void CacheYEdge(Voxel voxel) => CacheYEdge(voxel.YEdgePoint, voxel.yNormal);
+        public void CacheYEdge(Voxel voxel)
+        {
+            if (voxel.yEdge == float.MinValue) return;
+            CacheYEdge(voxel.YEdgePoint, voxel.yNormal);
+        }
 
         public void CacheYEdge(Vector2 point, Vector2 normal)
         {

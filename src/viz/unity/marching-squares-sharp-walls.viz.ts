@@ -112,7 +112,8 @@ function hermiteCell(thetaDeg: number) {
   const n2 = outward(d2);
   const dot = dotP(n1, mul(n2, -1));
   const limit = Math.cos((SHARP_LIMIT_DEG * Math.PI) / 180);
-  const sharp = dot >= limit && dot < 0.9999;
+  // A tiny tolerance keeps θ = 135° itself sharp despite floating-point rounding of cos 135°.
+  const sharp = dot >= limit - 1e-9 && dot < 0.9999;
   const point = computeIntersection(ex, n1, ly, n2);
   return { ex, ly, n1, n2, dot, limit, sharp, point };
 }
@@ -122,15 +123,18 @@ function diagonalCell(caseId: 6 | 9, r: number) {
   if (caseId === 6) {
     const ex: Point = [1 - r, 0], ry: Point = [1, r], tx: Point = [r, 1], ly: Point = [0, 1 - r];
     const p1: Point = [1 - r, r], p2: Point = [r, 1 - r];
-    const det = determinant(ly, ex, p1);
-    const connected = r > 0.5;
+    // Which side of B's outline segment ex -> point1 is C's corner point2 on? Equals r(1 - 2r).
+    const det = determinant(p2, ex, p1);
+    // Negative = right of the segment (IsBelowLine): the outlines cross and the two areas merge.
+    const connected = det < 0;
     const pa: Point = [1 - r, 1 - r], pd: Point = [r, r];
     return { ex, ry, tx, ly, p1, p2, det, connected, near: pa, far: pd };
   }
   const ex: Point = [r, 0], ly: Point = [0, r], tx: Point = [1 - r, 1], ry: Point = [1, 1 - r];
   const p1: Point = [r, r], p2: Point = [1 - r, 1 - r];
-  const det = determinant(ry, ly, p1);
-  const connected = r > 0.5;
+  // Which side of A's outline segment ly -> point1 is D's corner point2 on? Equals r(1 - 2r).
+  const det = determinant(p2, ly, p1);
+  const connected = det < 0;
   const pb: Point = [r, 1 - r], pc: Point = [1 - r, r];
   return { ex, ry, tx, ly, p1, p2, det, connected, near: pb, far: pc };
 }
@@ -154,7 +158,7 @@ function notes(kind: Kind, value: number, caseId: 6 | 9): string[] {
     const corners = caseId === 6 ? 'B と C' : 'A と D';
     return [
       `ケース${caseId}は${corners}だけが塗られた対角の形です。各隅の 2 本の接線の交点 point1・point2 を求め、ClampToCell でセル内に収めます。`,
-      `隅の輪郭どうしが交わるかを IsBelowLine の行列式で調べます。いまの値は ${d.det.toFixed(3)} で、${d.connected ? '輪郭が交差しています' : '輪郭は離れています'}。`,
+      `隅の輪郭どうしが交わるかを IsBelowLine の行列式で調べます。負なら交差です。いまの値は ${d.det.toFixed(3)} で、${d.connected ? '輪郭が交差しています' : '輪郭は離れています'}。`,
       d.connected
         ? `交差したので TriangulateCase${caseId}Connected を使い、2 つの隅を帯でつなぎます。空いた隅にも鋭い角が残ります。`
         : `離れているので AddQuad を 2 つ別々に張ります。対角の 2 つの塗り領域はつながりません。`,
@@ -275,7 +279,9 @@ export default {
               let to = Math.max(0, reach) + 0.12;
               for (const axis of [0, 1]) {
                 if (Math.abs(t[axis]!) < 1e-6) continue;
-                const a = (-0.12 - p[axis]!) / t[axis]!;
+                // Below the cell only a short stub, so a vertical tangent (θ = 90°) stays clear of the note box.
+                const low = axis === 1 ? -0.06 : -0.12;
+                const a = (low - p[axis]!) / t[axis]!;
                 const b = (1.12 - p[axis]!) / t[axis]!;
                 from = Math.max(from, Math.min(a, b));
                 to = Math.min(to, Math.max(a, b));
@@ -357,16 +363,25 @@ export default {
         }
 
         if (kind === 'surface-wall-split') {
-          const height = compact ? 420 : 400;
-          const svg = canvas(stage, width, height, text[step]!);
           const kx = 0.55;
           const ky = 0.42;
-          // Leave room on the left for the "a+1（top）" label at the largest depth.
-          const labelRoom = 80;
-          const size = Math.min(230, (width - labelRoom - 16) / (1 + examples['surface-wall-split'].max * kx));
+          const maxDepth = examples['surface-wall-split'].max;
+          // The island spans x 0.12..0.78 and y 0.14..0.82. Short "b" labels sit on its left,
+          // the longer "a（bottom）" / "a+1（top）" labels on its right.
+          const leftRoom = 40;
+          const rightRoom = 96;
+          const spanX = 0.66 + maxDepth * kx;
+          const size = Math.min(230, (width - leftRoom - rightRoom - 8) / spanX);
           const depth = value;
-          const ox = Math.max(labelRoom, width / 2 - (size + depth * kx * size) / 2);
-          const oy = 52 + depth * ky * size;
+          const startX = Math.max(4, (width - (leftRoom + spanX * size + rightRoom)) / 2);
+          const ox = startX + leftRoom - 0.12 * size;
+          // The far (z = depth) top edge of the island starts 52px below the frame top.
+          const oy = 52 - 0.18 * size + depth * ky * size;
+          // Lowest drawing = near bottom edge (z = 0) at the deepest wall, plus the normal arrow and its label.
+          const contentBottom = 52 + (0.68 + maxDepth * ky) * size + 50;
+          const boxY = contentBottom + 14;
+          const height = Math.ceil(boxY + 64 + 16);
+          const svg = canvas(stage, width, height, text[step]!);
           const project = (p: Point, z: number): Point => [ox + (p[0] + z * kx) * size, oy + (1 - p[1]) * size - z * ky * size];
           label(svg, width / 2, 20, `wallDepth = ${depth.toFixed(2)}`, { align: 'middle', bold: true, size: 13 });
 
@@ -382,9 +397,10 @@ export default {
           polygon(svg, ISLAND.map((p) => project(p, 0)), 'value', step === 0 ? 0.34 : 0.22);
 
           if (step >= 1) {
-            // Vertex pair on the front edge's left end: bottom = a, top = a + 1.
-            const pa = ISLAND[0]!;
-            const pb = ISLAND[1]!;
+            // The outline runs counterclockwise, so on the front edge we walk right -> left
+            // (a = right end, b = left end) to keep the filled island on the right-hand side.
+            const pa = ISLAND[1]!;
+            const pb = ISLAND[0]!;
             const aBottom = project(pa, depth);
             const aTop = project(pa, 0);
             const bBottom = project(pb, depth);
@@ -393,15 +409,15 @@ export default {
             dot(svg, aTop, 5, 'success');
             dot(svg, bBottom, 5, 'warning');
             dot(svg, bTop, 5, 'success');
-            keepInside(label(svg, aTop[0] - 8, aTop[1] + 14, 'a+1（top）', { align: 'end', size: 12 }), svg);
-            keepInside(label(svg, aBottom[0] - 8, aBottom[1] - 12, 'a（bottom）', { align: 'end', size: 12 }), svg);
-            keepInside(label(svg, bTop[0] + 6, bTop[1] + 14, 'b+1', { align: 'start', size: 12 }), svg);
-            keepInside(label(svg, bBottom[0] + 8, bBottom[1] - 10, 'b', { align: 'start', size: 12 }), svg);
+            keepInside(label(svg, aTop[0] + 8, aTop[1] + 14, 'a+1（top）', { align: 'start', size: 12 }), svg);
+            keepInside(label(svg, aBottom[0] + 8, aBottom[1] - 12, 'a（bottom）', { align: 'start', size: 12 }), svg);
+            keepInside(label(svg, bTop[0] - 8, bTop[1] + 14, 'b+1', { align: 'end', size: 12 }), svg);
+            keepInside(label(svg, bBottom[0] - 8, bBottom[1] - 10, 'b', { align: 'end', size: 12 }), svg);
             if (step === 2) {
               polygon(svg, [aBottom, bBottom, bTop], 'heap', 0.3);
               const mid = project([(pa[0] + pb[0]) / 2, pa[1]], 0);
-              arrow(svg, mid[0], mid[1], mid[0], mid[1] + 34, 'heap');
-              label(svg, mid[0] + 8, mid[1] + 26, '外向き法線', { align: 'start', size: 12, tone: 'heap' });
+              arrow(svg, mid[0], mid[1], mid[0], mid[1] + 28, 'heap');
+              label(svg, mid[0], mid[1] + 42, '外向き法線（−Y）', { align: 'middle', size: 12, tone: 'heap' });
             }
           }
           const lines = step === 0
@@ -409,12 +425,13 @@ export default {
             : step === 1
               ? ['VoxelGridWall', `bottom = ${depth.toFixed(2)} / top = 0`]
               : ['(a, b, b+1) と (a, b+1, a+1)', 'top < bottom で表が外向き'];
-          box(svg, 12, height - 82, width - 24, 64, lines, step === 0 ? 'value' : step === 1 ? 'warning' : 'heap');
+          box(svg, 12, boxY, width - 24, 64, lines, step === 0 ? 'value' : step === 1 ? 'warning' : 'heap');
           return;
         }
 
         // wall-normal-split
-        const height = compact ? 470 : 380;
+        // Compact stacks the three strips; leave room so the light dial clears the note box.
+        const height = compact ? 510 : 380;
         const svg = canvas(stage, width, height, text[step]!);
         const light = (value * Math.PI) / 180;
         const l: Point = [Math.cos(light), Math.sin(light)];

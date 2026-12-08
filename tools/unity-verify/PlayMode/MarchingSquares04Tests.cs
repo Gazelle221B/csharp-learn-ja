@@ -115,12 +115,39 @@ namespace UnityVerify
             return segments;
         }
 
-        static void AssertWallFacesOutward(Mesh wall, string label)
+        static float TriangleArea(Vector3 a, Vector3 b, Vector3 c) => Vector3.Cross(b - a, c - a).magnitude * 0.5f;
+
+        static void AssertWallFacesOutward(Mesh wall, string label, float depth = 0.25f)
         {
             Vector3[] v = wall.vertices;
             Vector3[] n = wall.normals;
             int[] t = wall.triangles;
             Assert.That(t.Length % 6, Is.EqualTo(0), label);
+
+            // Section topology: every 6 indices are exactly (a, b, b + 1) and (a, b + 1, a + 1), where a / b are
+            // bottom vertices (z = depth) and a + 1 / b + 1 the top vertices (z = 0) above them. The two triangles
+            // must be different and together cover the full segment length x depth rectangle.
+            float totalArea = 0f, totalLength = 0f;
+            for (int i = 0; i < t.Length; i += 6)
+            {
+                int a = t[i], b = t[i + 1];
+                string section = $"{label}: section {i / 6}";
+                Assert.That(new[] { t[i], t[i + 1], t[i + 2], t[i + 3], t[i + 4], t[i + 5] },
+                    Is.EqualTo(new[] { a, b, b + 1, a, b + 1, a + 1 }), section);
+                Assert.That(a, Is.Not.EqualTo(b), section);
+                Assert.That(v[a].z, Is.EqualTo(depth).Within(1e-6f), $"{section}: a is a bottom vertex");
+                Assert.That(v[b].z, Is.EqualTo(depth).Within(1e-6f), $"{section}: b is a bottom vertex");
+                Assert.That(v[a + 1].z, Is.EqualTo(0f).Within(1e-6f), $"{section}: a + 1 is a top vertex");
+                Assert.That(v[b + 1].z, Is.EqualTo(0f).Within(1e-6f), $"{section}: b + 1 is a top vertex");
+                Assert.That(Vector2.Distance(v[a], v[a + 1]), Is.LessThan(1e-6f), section);
+                Assert.That(Vector2.Distance(v[b], v[b + 1]), Is.LessThan(1e-6f), section);
+                float length = Vector2.Distance(v[a], v[b]);
+                float area = TriangleArea(v[a], v[b], v[b + 1]) + TriangleArea(v[a], v[b + 1], v[a + 1]);
+                Assert.That(area, Is.EqualTo(length * depth).Within(1e-5f), $"{section}: two distinct triangles fill the quad");
+                totalArea += area;
+                totalLength += length;
+            }
+            Assert.That(totalArea, Is.EqualTo(totalLength * depth).Within(1e-4f), $"{label}: wall area = outline length x depth");
             for (int i = 0; i < t.Length; i += 3)
             {
                 Vector3 face = Vector3.Cross(v[t[i + 1]] - v[t[i]], v[t[i + 2]] - v[t[i]]);
@@ -129,6 +156,23 @@ namespace UnityVerify
                 Assert.That(Mathf.Abs(face.z), Is.LessThan(1e-4f), $"{label}: wall must be vertical");
                 Vector3 average = (n[t[i]] + n[t[i + 1]] + n[t[i + 2]]).normalized;
                 Assert.That(Vector3.Dot(face, average), Is.GreaterThan(0.5f), $"{label}: triangle {i / 3} face {face} vs normal {average}");
+            }
+        }
+
+        // For flat (sharp-cornered) walls: all three vertex normals of each triangle equal its geometric normal.
+        static void AssertFlatWallNormals(Mesh wall, string label)
+        {
+            Vector3[] v = wall.vertices;
+            Vector3[] n = wall.normals;
+            int[] t = wall.triangles;
+            for (int i = 0; i < t.Length; i += 3)
+            {
+                Vector3 face = Vector3.Cross(v[t[i + 1]] - v[t[i]], v[t[i + 2]] - v[t[i]]).normalized;
+                for (int k = 0; k < 3; k++)
+                {
+                    Assert.That(Vector3.Dot(face, n[t[i + k]]), Is.GreaterThan(0.999f),
+                        $"{label}: triangle {i / 3} vertex {t[i + k]} normal {n[t[i + k]]} vs face {face}");
+                }
             }
         }
 
@@ -214,7 +258,7 @@ namespace UnityVerify
             round.Initialize(8, 1f, 135f, 0.4f);
             Stamp(round, new MS04.VoxelStencilCircle(), true, 0.36f, new Vector2(0.48f, 0.51f));
             Assert.That(round.WallMesh.vertices.All(v => Mathf.Abs(v.z) < 1e-6f || Mathf.Abs(v.z - 0.4f) < 1e-6f), Is.True);
-            AssertWallFacesOutward(round.WallMesh, "circle");
+            AssertWallFacesOutward(round.WallMesh, "circle", 0.4f);
         }
 
         [Test]
@@ -237,6 +281,22 @@ namespace UnityVerify
             Assert.That(v.Length, Is.EqualTo(8));
             Assert.That(wall.triangles.Length / 3, Is.EqualTo(4));
             AssertWallFacesOutward(wall, "sharp corner");
+            AssertFlatWallNormals(wall, "sharp corner");
+
+            // A tilted wedge (normals not on the axes): each wall face lies on a tangent line, so every vertex
+            // of every wall triangle must carry exactly that face's normal, with no mixing at the corner.
+            MS04.VoxelGrid wedge = CreateCell("MS04 Tilted Wedge");
+            MS04.Voxel[] w = wedge.Voxels;
+            w[0].state = true;
+            w[0].xEdge = 0.5f; w[0].xNormal = new Vector2(1f, -0.3f).normalized;
+            w[0].yEdge = 0.5f; w[0].yNormal = new Vector2(-0.3f, 1f).normalized;
+            wedge.Triangulate();
+            Mesh wedgeWall = wedge.WallMesh;
+            Assert.That(wedgeWall.triangles.Length / 3, Is.EqualTo(4), "Two sections through the sharp point");
+            Assert.That(wedgeWall.vertices.Count(p => Vector2.Distance(p, new Vector2(0.25f + 0.25f / 0.7f, 0.25f + 0.25f / 0.7f)) < 1e-4f),
+                Is.EqualTo(4), "The sharp point (0.607, 0.607) has two vertex pairs");
+            AssertWallFacesOutward(wedgeWall, "tilted wedge");
+            AssertFlatWallNormals(wedgeWall, "tilted wedge");
 
             // With the feature disabled the corner is clipped: one section, no duplicated position.
             cell.SetMaxFeatureAngle(0f);
@@ -356,6 +416,118 @@ namespace UnityVerify
             }
             Assert.That(scene.Map.TotalVertexCount(), Is.EqualTo(0));
             Assert.That(scene.Map.TotalTriangleCount(), Is.EqualTo(0));
+        }
+
+        static float MaxWallZ(MS04.VoxelMap map) =>
+            map.Chunks.SelectMany(c => c.WallMesh.vertices).Max(p => p.z);
+
+        [UnityTest]
+        public IEnumerator MS04_再生中の壁の深さと角度変更を反映し外部マテリアルを破棄しない()
+        {
+            var externalSurface = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "MS04 External Surface" };
+            var externalWall = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "MS04 External Wall" };
+            try
+            {
+                // A single 1 x 1 chunk with a square on corner A: sharp corner = 2 wall sections (4 triangles).
+                GameObject go = Child("MS04 Runtime Map");
+                go.SetActive(false);
+                var map = go.AddComponent<MS04.VoxelMap>();
+                map.size = 1f;
+                map.voxelResolution = 2;
+                map.chunkResolution = 1;
+                map.maxFeatureAngle = 135f;
+                map.wallDepth = 0.25f;
+                map.surfaceMaterial = externalSurface;
+                map.wallMaterial = externalWall;
+                map.Initialize();
+                go.SetActive(true);
+                var square = new MS04.VoxelStencil();
+                square.Initialize(true, 0.2f);
+                map.EditVoxels(new Vector3(-0.25f, -0.25f, 0f), square);
+                Assert.That(map.Chunks[0].WallMesh.triangles.Length / 3, Is.EqualTo(4));
+                Assert.That(MaxWallZ(map), Is.EqualTo(0.25f).Within(1e-6f));
+
+                // SetWallDepth rebuilds the walls and never lets the depth reach zero or below.
+                map.SetWallDepth(0.5f);
+                Assert.That(map.wallDepth, Is.EqualTo(0.5f));
+                Assert.That(MaxWallZ(map), Is.EqualTo(0.5f).Within(1e-6f));
+                AssertWallFacesOutward(map.Chunks[0].WallMesh, "depth 0.5", 0.5f);
+                map.SetWallDepth(0f);
+                Assert.That(map.wallDepth, Is.EqualTo(0.01f));
+                Assert.That(MaxWallZ(map), Is.EqualTo(0.01f).Within(1e-6f));
+                map.SetWallDepth(-1f);
+                Assert.That(map.wallDepth, Is.EqualTo(0.01f));
+
+                // Inspector-style field edits are picked up by VoxelMap.Update on the next frame.
+                Assert.That(map.enabled, Is.True);
+                map.wallDepth = 0.3f;
+                map.maxFeatureAngle = 60f;
+                yield return null;
+                Assert.That(MaxWallZ(map), Is.EqualTo(0.3f).Within(1e-6f));
+                Assert.That(map.Chunks[0].maxFeatureAngle, Is.EqualTo(60f));
+                Assert.That(map.Chunks[0].WallMesh.triangles.Length / 3, Is.EqualTo(2), "Clipped corner: one section");
+
+                // Destroying the map leaves both external materials alone.
+                Object.DestroyImmediate(map);
+                Assert.That(externalSurface != null && externalWall != null, Is.True, "External materials survive");
+                Assert.That(externalSurface.shader, Is.Not.Null);
+                Assert.That(externalWall.shader, Is.Not.Null);
+
+                // Generated materials are destroyed with their map, even after the public fields were replaced.
+                GameObject ownedObject = Child("MS04 Owned Materials");
+                ownedObject.SetActive(false);
+                var ownedMap = ownedObject.AddComponent<MS04.VoxelMap>();
+                ownedMap.size = 1f;
+                ownedMap.voxelResolution = 2;
+                ownedMap.chunkResolution = 1;
+                ownedMap.Initialize();
+                // OnDestroy only runs for components whose GameObject has been active.
+                ownedObject.SetActive(true);
+                Material ownedSurface = ownedMap.SurfaceMaterial;
+                Material ownedWall = ownedMap.WallMaterial;
+                Assert.That(ownedSurface != null && ownedWall != null, Is.True);
+                ownedMap.surfaceMaterial = externalSurface;
+                ownedMap.wallMaterial = externalWall;
+                Object.DestroyImmediate(ownedMap);
+                Assert.That(ownedSurface == null && ownedWall == null, Is.True, "Generated materials are destroyed");
+                Assert.That(externalSurface != null && externalWall != null, Is.True, "Replacement materials survive");
+            }
+            finally
+            {
+                Object.DestroyImmediate(externalSurface);
+                Object.DestroyImmediate(externalWall);
+            }
+
+            // The root scene component forwards its own edits to the child map; child edits are kept.
+            Object.DestroyImmediate(owner);
+            var scene = MS04.MarchingSquares04Scene.Create(1f, 2, 1, 135f, 0.25f, false);
+            owner = scene.gameObject;
+            var stamp = new MS04.VoxelStencil();
+            stamp.Initialize(true, 0.2f);
+            scene.Map.EditVoxels(new Vector3(-0.25f, -0.25f, 0f), stamp);
+            Assert.That(scene.Map.Chunks[0].WallMesh.triangles.Length / 3, Is.EqualTo(4));
+
+            scene.wallDepth = 0.4f;
+            scene.maxFeatureAngle = 60f;
+            yield return null;
+            Assert.That(scene.Map.wallDepth, Is.EqualTo(0.4f), "Scene.Update forwards wallDepth");
+            Assert.That(scene.Map.maxFeatureAngle, Is.EqualTo(60f), "Scene.Update forwards maxFeatureAngle");
+            Assert.That(MaxWallZ(scene.Map), Is.EqualTo(0.4f).Within(1e-6f));
+            Assert.That(scene.Map.Chunks[0].WallMesh.triangles.Length / 3, Is.EqualTo(2));
+
+            scene.wallDepth = -2f;
+            yield return null;
+            Assert.That(scene.Map.wallDepth, Is.EqualTo(0.01f), "Forwarded depth is clamped too");
+            Assert.That(scene.wallDepth, Is.EqualTo(0.01f));
+
+            scene.Map.wallDepth = 0.2f;
+            scene.Map.maxFeatureAngle = 135f;
+            yield return null;
+            yield return null;
+            Assert.That(scene.Map.wallDepth, Is.EqualTo(0.2f), "A child edit is not overwritten by the scene");
+            Assert.That(scene.Map.maxFeatureAngle, Is.EqualTo(135f));
+            Assert.That(MaxWallZ(scene.Map), Is.EqualTo(0.2f).Within(1e-6f));
+            Assert.That(scene.Map.Chunks[0].WallMesh.triangles.Length / 3, Is.EqualTo(4));
         }
 
         [UnityTest]

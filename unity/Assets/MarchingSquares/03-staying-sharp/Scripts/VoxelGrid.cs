@@ -758,7 +758,8 @@ namespace CSharpLearn.MarchingSquares.StayingSharp
                 return false;
             }
             float dot = Vector2.Dot(n1, -n2);
-            return dot >= sharpFeatureLimit && dot < 0.9999f;
+            // Both bounds exclude (anti)parallel normals, so even at 180° a straight edge is never a corner.
+            return dot >= sharpFeatureLimit && dot > -0.9999f && dot < 0.9999f;
         }
 
         // Intersects the tangent line through p1 (perpendicular to n1) with the one through p2.

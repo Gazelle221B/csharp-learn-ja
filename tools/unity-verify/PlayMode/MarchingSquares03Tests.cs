@@ -268,6 +268,65 @@ namespace UnityVerify
             p = new Vector2(0.1f, 0.3f);
             Assert.That(MS03.VoxelGrid.ClampToCellMinMin(ref p, min, max), Is.True);
             Assert.That(p, Is.EqualTo(new Vector2(0.25f, 0.3f)));
+
+            // Both axes, separately: each function rejects on its own corner's side of x and of y
+            // (the edge itself counts as rejected) and clamps x and y independently on the far side.
+            var axisCases = new (string name, Vector2 input, bool ok, Vector2 result)[]
+            {
+                ("MaxMax", new Vector2(0.5f, 0.2f), false, Vector2.zero), ("MaxMax", new Vector2(0.25f, 0.5f), false, Vector2.zero),
+                ("MaxMax", new Vector2(0.5f, 0.9f), true, new Vector2(0.5f, 0.75f)),
+                ("MinMax", new Vector2(0.5f, 0.2f), false, Vector2.zero), ("MinMax", new Vector2(0.75f, 0.5f), false, Vector2.zero),
+                ("MinMax", new Vector2(0.1f, 0.5f), true, new Vector2(0.25f, 0.5f)), ("MinMax", new Vector2(0.5f, 0.9f), true, new Vector2(0.5f, 0.75f)),
+                ("MaxMin", new Vector2(0.2f, 0.5f), false, Vector2.zero), ("MaxMin", new Vector2(0.5f, 0.75f), false, Vector2.zero),
+                ("MaxMin", new Vector2(0.9f, 0.5f), true, new Vector2(0.75f, 0.5f)), ("MaxMin", new Vector2(0.5f, 0.1f), true, new Vector2(0.5f, 0.25f)),
+                ("MinMin", new Vector2(0.8f, 0.5f), false, Vector2.zero), ("MinMin", new Vector2(0.5f, 0.75f), false, Vector2.zero),
+                ("MinMin", new Vector2(0.5f, 0.1f), true, new Vector2(0.5f, 0.25f)), ("MinMin", new Vector2(0.1f, 0.1f), true, new Vector2(0.25f, 0.25f)),
+            };
+            foreach (var c in axisCases)
+            {
+                Vector2 q = c.input;
+                bool ok = c.name == "MaxMax" ? MS03.VoxelGrid.ClampToCellMaxMax(ref q, min, max)
+                    : c.name == "MinMax" ? MS03.VoxelGrid.ClampToCellMinMax(ref q, min, max)
+                    : c.name == "MaxMin" ? MS03.VoxelGrid.ClampToCellMaxMin(ref q, min, max)
+                    : MS03.VoxelGrid.ClampToCellMinMin(ref q, min, max);
+                Assert.That(ok, Is.EqualTo(c.ok), $"ClampToCell{c.name} {c.input}");
+                if (c.ok) Assert.That(Vector2.Distance(q, c.result), Is.LessThan(1e-6f), $"ClampToCell{c.name} {c.input} -> {q}");
+            }
+
+            // Cases 2, 4 and 8 mirror the case 1 setup: their tangents meet beyond the opposite corner, so
+            // only the matching function (B: MinMax, C: MaxMin, D: MinMin) clamps the point onto that corner.
+            // Swapping the functions of cases 2 and 4 would reject the point and leave a single triangle.
+            var mirrored = new[]
+            {
+                (mask: 2, clamped: new Vector2(0.25f, 0.75f)),
+                (mask: 4, clamped: new Vector2(0.75f, 0.25f)),
+                (mask: 8, clamped: new Vector2(0.25f, 0.25f)),
+            };
+            foreach (var m in mirrored)
+            {
+                MS03.VoxelGrid cell = CreateCell("MS03 Clamp " + m.mask);
+                MS03.Voxel[] w = cell.Voxels;
+                for (int k = 0; k < 4; k++) w[k].state = (m.mask & (1 << k)) != 0;
+                if (m.mask == 2)
+                {
+                    w[0].xEdge = 0.5f; w[0].xNormal = new Vector2(-1f, -0.7f).normalized;
+                    w[1].yEdge = 0.5f; w[1].yNormal = new Vector2(0.7f, 1f).normalized;
+                }
+                else if (m.mask == 4)
+                {
+                    w[0].yEdge = 0.5f; w[0].yNormal = new Vector2(-0.7f, -1f).normalized;
+                    w[2].xEdge = 0.5f; w[2].xNormal = new Vector2(1f, 0.7f).normalized;
+                }
+                else
+                {
+                    w[2].xEdge = 0.5f; w[2].xNormal = new Vector2(-1f, 0.7f).normalized;
+                    w[1].yEdge = 0.5f; w[1].yNormal = new Vector2(0.7f, -1f).normalized;
+                }
+                cell.Triangulate();
+                Assert.That(cell.Mesh.triangles.Length / 3, Is.EqualTo(2), $"Clamped sharp quad for case {m.mask}");
+                Assert.That(HasVertex(cell.Mesh, m.clamped), Is.True, $"Case {m.mask} corner clamped to {m.clamped}");
+                AssertNegativeZ(cell.Mesh);
+            }
         }
 
         [Test]
@@ -325,7 +384,47 @@ namespace UnityVerify
                 Assert.That(HasVertex(cell.Mesh, n.sharp), Is.True);
                 Assert.That(Area(cell.Mesh), Is.EqualTo(0.25f - 0.04f).Within(1e-4f));
                 AssertNegativeZ(cell.Mesh);
+
+                // At 60 degrees the right-angle notch is no longer a feature: the hexagon falls back to
+                // a clipped pentagon (3 triangles) that cuts the 0.2 x 0.2 notch corner off diagonally.
+                cell.SetMaxFeatureAngle(60f);
+                Assert.That(cell.Mesh.triangles.Length / 3, Is.EqualTo(3), $"Fallback pentagon for case {n.mask}");
+                Assert.That(HasVertex(cell.Mesh, n.sharp), Is.False);
+                Assert.That(Area(cell.Mesh), Is.EqualTo(0.25f - 0.02f).Within(1e-4f));
+                AssertNegativeZ(cell.Mesh);
             }
+
+            // IsInsideCell rejection: the tangents meet outside the cell, so no corner point is added.
+            // Case 3 (A and B): a 90 degree roof whose peak (0.5, 0.85) lies above the cell -> straight quad.
+            MS03.VoxelGrid roof = CreateCell("MS03 Roof Outside");
+            MS03.Voxel[] r = roof.Voxels;
+            r[0].state = true; r[1].state = true;
+            r[0].yEdge = 0.6f; r[0].yNormal = new Vector2(-s, s);
+            r[1].yEdge = 0.6f; r[1].yNormal = new Vector2(s, s);
+            roof.Triangulate();
+            Vector2 peak = MS03.VoxelGrid.ComputeIntersection(new Vector2(0.25f, 0.6f), r[0].yNormal, new Vector2(0.75f, 0.6f), r[1].yNormal);
+            Assert.That(Vector2.Distance(peak, new Vector2(0.5f, 0.85f)), Is.LessThan(1e-4f));
+            Assert.That(roof.IsSharpFeature(r[0].yNormal, r[1].yNormal), Is.True);
+            Assert.That(MS03.VoxelGrid.IsInsideCell(peak, r[0], r[3]), Is.False);
+            Assert.That(roof.Mesh.triangles.Length / 3, Is.EqualTo(2), "Case 3 falls back to AddQuadAB");
+            Assert.That(Area(roof.Mesh), Is.EqualTo(0.5f * 0.35f).Within(1e-4f));
+            Assert.That(HasVertex(roof.Mesh, peak, 1e-3f), Is.False);
+            AssertNegativeZ(roof.Mesh);
+
+            // Case 14 (B, C and D): tilted normals around the empty corner A meet beyond D -> pentagon.
+            MS03.VoxelGrid notch = CreateCell("MS03 Notch Outside");
+            MS03.Voxel[] t = notch.Voxels;
+            t[1].state = true; t[2].state = true; t[3].state = true;
+            t[0].xEdge = 0.45f; t[0].xNormal = new Vector2(-1f, 0.7f).normalized;
+            t[0].yEdge = 0.45f; t[0].yNormal = new Vector2(0.7f, -1f).normalized;
+            notch.Triangulate();
+            Vector2 far = MS03.VoxelGrid.ComputeIntersection(new Vector2(0.45f, 0.25f), t[0].xNormal, new Vector2(0.25f, 0.45f), t[0].yNormal);
+            Assert.That(far.x, Is.GreaterThan(0.75f), $"Tangents meet outside the cell: {far}");
+            Assert.That(notch.IsSharpFeature(t[0].xNormal, t[0].yNormal), Is.True);
+            Assert.That(MS03.VoxelGrid.IsInsideCell(far, t[0], t[3]), Is.False);
+            Assert.That(notch.Mesh.triangles.Length / 3, Is.EqualTo(3), "Case 14 falls back to AddPentagonBCD");
+            Assert.That(Area(notch.Mesh), Is.EqualTo(0.25f - 0.02f).Within(1e-4f));
+            AssertNegativeZ(notch.Mesh);
         }
 
         [Test]
@@ -381,6 +480,72 @@ namespace UnityVerify
                 Assert.That(Area(mesh), Is.EqualTo(0.23f).Within(1e-4f));
                 AssertNegativeZ(mesh);
             }
+
+            // Connected bands whose empty corners must fall back to straight quads
+            // (AddQuadBCToA / AddQuadBCToD for case 6, AddQuadADToB / AddQuadADToC for case 9).
+            // Case 6 setup: bottom (0.35, 0.25), right (0.75, 0.65), top (0.65, 0.75), left (0.25, 0.35).
+            // The B corner (bottom + right normals) is sharp at (0.35, 0.65), so the outlines cross.
+            // The top normal leans only 11 degrees from the right normal, so the D corner is never sharp.
+            Vector2 tilted = new Vector2(0.2f, 1f).normalized;
+            // "flat": the left normal equals the bottom normal, so the A corner is not a feature at all.
+            // "belowLine": the A corner is sharp and inside the cell at (0.35, 0.70), but on D's side of C -> B.
+            var fallbacks = new[]
+            {
+                (label: "flat", left: Vector2.left),
+                (label: "belowLine", left: new Vector2(0.35f, -0.1f).normalized),
+            };
+            Vector2 MirrorX(Vector2 n) => new Vector2(-n.x, n.y);
+            foreach (var f in fallbacks)
+            {
+                foreach (int mask in new[] { 6, 9 })
+                {
+                    MS03.VoxelGrid cell = CreateCell($"MS03 Fallback {mask} {f.label}");
+                    MS03.Voxel[] v = cell.Voxels;
+                    for (int k = 0; k < 4; k++) v[k].state = (mask & (1 << k)) != 0;
+                    if (mask == 6)
+                    {
+                        v[0].xEdge = 0.35f; v[0].xNormal = Vector2.left;
+                        v[1].yEdge = 0.65f; v[1].yNormal = Vector2.up;
+                        v[2].xEdge = 0.65f; v[2].xNormal = tilted;
+                        v[0].yEdge = 0.35f; v[0].yNormal = f.left;
+                    }
+                    else
+                    {
+                        // Case 9 is case 6 mirrored left to right (x -> 1 - x).
+                        v[0].xEdge = 0.65f; v[0].xNormal = MirrorX(Vector2.left);
+                        v[0].yEdge = 0.65f; v[0].yNormal = MirrorX(Vector2.up);
+                        v[2].xEdge = 0.35f; v[2].xNormal = MirrorX(tilted);
+                        v[1].yEdge = 0.35f; v[1].yNormal = MirrorX(f.left);
+                    }
+                    cell.Triangulate();
+                    Mesh mesh = cell.Mesh;
+                    string label = $"case {mask} {f.label}";
+                    Assert.That(mesh.triangles.Length / 3, Is.EqualTo(4), $"{label}: two fallback quads");
+                    // The hexagon left after cutting two 0.1 x 0.1 right triangles off the empty corners.
+                    Assert.That(Area(mesh), Is.EqualTo(0.25f - 2f * 0.005f).Within(1e-4f), label);
+                    AssertNegativeZ(mesh);
+
+                    if (f.label == "belowLine")
+                    {
+                        // The corner point passes IsSharpFeature and IsInsideCell; only IsBelowLine rejects it.
+                        // Case 6 corner A: bottom + left. Case 9 corner B: bottom + right.
+                        Vector2 n1 = v[0].xNormal;
+                        Vector2 n2 = mask == 6 ? v[0].yNormal : v[1].yNormal;
+                        Vector2 p1 = mask == 6 ? new Vector2(0.35f, 0.25f) : new Vector2(0.65f, 0.25f);
+                        Vector2 p2 = mask == 6 ? new Vector2(0.25f, 0.35f) : new Vector2(0.75f, 0.35f);
+                        Vector2 point = MS03.VoxelGrid.ComputeIntersection(p1, n1, p2, n2);
+                        Vector2 expected = mask == 6 ? new Vector2(0.35f, 0.70f) : new Vector2(0.65f, 0.70f);
+                        Assert.That(Vector2.Distance(point, expected), Is.LessThan(1e-4f), label);
+                        Assert.That(cell.IsSharpFeature(n1, n2), Is.True, label);
+                        Assert.That(MS03.VoxelGrid.IsInsideCell(point, v[0], v[3]), Is.True, label);
+                        bool below = mask == 6
+                            ? MS03.VoxelGrid.IsBelowLine(point, v[2].position, v[1].position)
+                            : MS03.VoxelGrid.IsBelowLine(point, v[0].position, v[3].position);
+                        Assert.That(below, Is.False, $"{label}: the point lies on the wrong side of the band");
+                        Assert.That(HasVertex(mesh, point, 1e-3f), Is.False, $"{label}: rejected point must not be used");
+                    }
+                }
+            }
         }
 
         [Test]
@@ -401,7 +566,22 @@ namespace UnityVerify
             Assert.That(dummy.yNormal, Is.EqualTo(Vector2.up));
             dummy.BecomeXYDummyOf(source, 1f);
             Assert.That(dummy.position, Is.EqualTo(new Vector2(1.0625f, 1.0625f)));
+            Assert.That(dummy.xEdge, Is.EqualTo(1.1f).Within(1e-6f));
+            Assert.That(dummy.yEdge, Is.EqualTo(float.MinValue), "XY dummy keeps the missing-crossing sentinel");
             Assert.That(dummy.xNormal, Is.EqualTo(Vector2.right));
+
+            // A source with a real y crossing: Y and XY dummies shift it, the X dummy keeps it as is.
+            var both = new MS03.Voxel(0, 0, 0.125f) { state = true, xEdge = 0.1f, yEdge = 0.2f, xNormal = Vector2.right, yNormal = Vector2.up };
+            dummy.BecomeYDummyOf(both, 1f);
+            Assert.That(dummy.position, Is.EqualTo(new Vector2(0.0625f, 1.0625f)));
+            Assert.That(dummy.xEdge, Is.EqualTo(0.1f).Within(1e-6f), "Y dummy does not shift x");
+            Assert.That(dummy.yEdge, Is.EqualTo(1.2f).Within(1e-6f), "Y dummy shifts the y crossing");
+            dummy.BecomeXDummyOf(both, 1f);
+            Assert.That(dummy.yEdge, Is.EqualTo(0.2f).Within(1e-6f), "X dummy does not shift y");
+            dummy.BecomeXYDummyOf(both, 1f);
+            Assert.That(dummy.xEdge, Is.EqualTo(1.1f).Within(1e-6f));
+            Assert.That(dummy.yEdge, Is.EqualTo(1.2f).Within(1e-6f));
+            Assert.That(dummy.yNormal, Is.EqualTo(Vector2.up));
 
             owner = new GameObject("MS03 Chunk Seam");
             owner.SetActive(false);
@@ -439,6 +619,97 @@ namespace UnityVerify
             }
             // The whole square [0.99, 1.61]^2 lies between voxel centers 0.0625 and 1.9375, so it is reproduced exactly.
             Assert.That(total, Is.EqualTo(0.62f * 0.62f).Within(1e-3f));
+        }
+
+        [UnityTest]
+        public IEnumerator MS03_再生中の角度変更をVoxelMapとSceneが反映し外部マテリアルを破棄しない()
+        {
+            // A single 1 x 1 chunk with a square on corner A: sharp quad (2 triangles) or clipped triangle (1).
+            var external = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "MS03 External Surface" };
+            try
+            {
+                owner = new GameObject("MS03 Runtime Map");
+                owner.SetActive(false);
+                var map = owner.AddComponent<MS03.VoxelMap>();
+                map.size = 1f;
+                map.voxelResolution = 2;
+                map.chunkResolution = 1;
+                map.showVoxelMarkers = false;
+                map.maxFeatureAngle = 135f;
+                map.Initialize(external);
+                owner.SetActive(true);
+                var square = new MS03.VoxelStencil();
+                square.Initialize(true, 0.2f);
+                map.EditVoxels(new Vector3(-0.25f, -0.25f, 0f), square);
+                Mesh mesh = map.Chunks[0].Mesh;
+                Assert.That(map.SurfaceMaterial, Is.SameAs(external));
+                Assert.That(mesh.triangles.Length / 3, Is.EqualTo(2));
+
+                // SetMaxFeatureAngle rebuilds every chunk immediately and clamps to 0..180.
+                map.SetMaxFeatureAngle(60f);
+                Assert.That(map.maxFeatureAngle, Is.EqualTo(60f));
+                Assert.That(map.Chunks[0].maxFeatureAngle, Is.EqualTo(60f));
+                Assert.That(mesh.triangles.Length / 3, Is.EqualTo(1));
+                map.SetMaxFeatureAngle(500f);
+                Assert.That(map.maxFeatureAngle, Is.EqualTo(180f));
+                Assert.That(mesh.triangles.Length / 3, Is.EqualTo(2));
+
+                // An Inspector-style edit of the field is picked up by VoxelMap.Update on the next frame.
+                Assert.That(map.enabled, Is.True);
+                map.maxFeatureAngle = 60f;
+                yield return null;
+                Assert.That(map.Chunks[0].maxFeatureAngle, Is.EqualTo(60f));
+                Assert.That(mesh.triangles.Length / 3, Is.EqualTo(1));
+
+                // Destroying the map leaves the external material alone.
+                Object.DestroyImmediate(map);
+                Assert.That(external != null, Is.True, "External surface material survives");
+                Assert.That(external.shader, Is.Not.Null);
+
+                // A material the map created itself is destroyed with it.
+                var ownedObject = new GameObject("MS03 Owned Material");
+                ownedObject.transform.SetParent(owner.transform, false);
+                ownedObject.SetActive(false);
+                var ownedMap = ownedObject.AddComponent<MS03.VoxelMap>();
+                ownedMap.size = 1f;
+                ownedMap.voxelResolution = 2;
+                ownedMap.chunkResolution = 1;
+                ownedMap.showVoxelMarkers = false;
+                ownedMap.Initialize();
+                // OnDestroy only runs for components whose GameObject has been active.
+                ownedObject.SetActive(true);
+                Material owned = ownedMap.SurfaceMaterial;
+                Assert.That(owned != null && owned != external, Is.True);
+                Object.DestroyImmediate(ownedMap);
+                Assert.That(owned == null, Is.True, "Generated surface material is destroyed with its map");
+            }
+            finally
+            {
+                Object.DestroyImmediate(external);
+            }
+
+            // The root scene component forwards its own maxFeatureAngle edits to the child map,
+            // while edits made directly on the child map are kept.
+            Object.DestroyImmediate(owner);
+            var scene = MS03.MarchingSquares03Scene.Create(1f, 2, 1, 135f, false);
+            owner = scene.gameObject;
+            scene.Map.SetVoxelMarkersVisible(false);
+            var stamp = new MS03.VoxelStencil();
+            stamp.Initialize(true, 0.2f);
+            scene.Map.EditVoxels(new Vector3(-0.25f, -0.25f, 0f), stamp);
+            Mesh sceneMesh = scene.Map.Chunks[0].Mesh;
+            Assert.That(sceneMesh.triangles.Length / 3, Is.EqualTo(2));
+
+            scene.maxFeatureAngle = 60f;
+            yield return null;
+            Assert.That(scene.Map.maxFeatureAngle, Is.EqualTo(60f), "Scene.Update forwards the angle");
+            Assert.That(sceneMesh.triangles.Length / 3, Is.EqualTo(1));
+
+            scene.Map.maxFeatureAngle = 135f;
+            yield return null;
+            yield return null;
+            Assert.That(scene.Map.maxFeatureAngle, Is.EqualTo(135f), "A child edit is not overwritten by the scene");
+            Assert.That(sceneMesh.triangles.Length / 3, Is.EqualTo(2));
         }
 
         [UnityTest]

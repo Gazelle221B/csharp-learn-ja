@@ -14,9 +14,24 @@ namespace CSharpLearn.MarchingSquares.StayingSharp
         public VoxelMap Map { get; private set; }
         public Camera ViewCamera { get; private set; }
 
+        // The last value handed to the map, so edits on either this component or the child map win.
+        float forwardedFeatureAngle;
+
         void Awake()
         {
             Build();
+        }
+
+        void Update()
+        {
+            // Forward an Inspector edit on this root component to the child map during Play mode.
+            if (Map == null) return;
+            if (!Mathf.Approximately(maxFeatureAngle, forwardedFeatureAngle))
+            {
+                Map.SetMaxFeatureAngle(maxFeatureAngle);
+                maxFeatureAngle = Map.maxFeatureAngle;
+                forwardedFeatureAngle = maxFeatureAngle;
+            }
         }
 
         public static MarchingSquares03Scene Create(float size = 2f, int voxelResolution = 10,
@@ -68,6 +83,7 @@ namespace CSharpLearn.MarchingSquares.StayingSharp
             Map.maxFeatureAngle = maxFeatureAngle;
             Map.inputCamera = ViewCamera;
             Map.Initialize();
+            forwardedFeatureAngle = maxFeatureAngle;
             mapObject.SetActive(true);
 
             if (populateDemo)

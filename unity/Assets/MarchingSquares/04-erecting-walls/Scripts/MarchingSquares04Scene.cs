@@ -16,9 +16,30 @@ namespace CSharpLearn.MarchingSquares.ErectingWalls
         public Camera ViewCamera { get; private set; }
         public Light KeyLight { get; private set; }
 
+        // The last values handed to the map, so edits on either this component or the child map win.
+        float forwardedFeatureAngle, forwardedWallDepth;
+
         void Awake()
         {
             Build();
+        }
+
+        void Update()
+        {
+            // Forward Inspector edits on this root component to the child map during Play mode.
+            if (Map == null) return;
+            if (!Mathf.Approximately(maxFeatureAngle, forwardedFeatureAngle))
+            {
+                Map.SetMaxFeatureAngle(maxFeatureAngle);
+                maxFeatureAngle = Map.maxFeatureAngle;
+                forwardedFeatureAngle = maxFeatureAngle;
+            }
+            if (!Mathf.Approximately(wallDepth, forwardedWallDepth))
+            {
+                Map.SetWallDepth(wallDepth);
+                wallDepth = Map.wallDepth;
+                forwardedWallDepth = wallDepth;
+            }
         }
 
         public static MarchingSquares04Scene Create(float size = 2f, int voxelResolution = 10,
@@ -78,6 +99,8 @@ namespace CSharpLearn.MarchingSquares.ErectingWalls
             Map.wallDepth = wallDepth;
             Map.inputCamera = ViewCamera;
             Map.Initialize();
+            forwardedFeatureAngle = maxFeatureAngle;
+            forwardedWallDepth = wallDepth;
             mapObject.SetActive(true);
 
             if (populateDemo)
