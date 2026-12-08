@@ -73,16 +73,32 @@ namespace UnityVerify
         [Test]
         public void MB03_解析写像は単純正規化より面中心と角セルの面積差を減らす()
         {
-            Mesh mesh = Sphere(20).Mesh;
-            Vector3[] vertices = mesh.vertices;
-            Color32[] coordinates = mesh.colors32;
-            Vector3 Actual(int x, int y) => vertices[System.Array.FindIndex(coordinates, p => p.r == x && p.g == y && p.b == 20)];
-            Vector3 Normalized(int x, int y) => new Vector3(x / 10f - 1f, y / 10f - 1f, 1f).normalized;
-            float mappedRatio = CellArea(Actual, 10, 10) / CellArea(Actual, 0, 0);
-            float normalizedRatio = CellArea(Normalized, 10, 10) / CellArea(Normalized, 0, 0);
-            TestContext.WriteLine($"center/corner cell area: normalized={normalizedRatio:F4}, analytical={mappedRatio:F4}");
-            Assert.That(normalizedRatio, Is.GreaterThan(4f));
-            Assert.That(Mathf.Abs(mappedRatio - 1f), Is.LessThan(Mathf.Abs(normalizedRatio - 1f) * 0.25f));
+            C.CubeSphereScene mappedScene = C.CubeSphereScene.Create(20, 1f, false);
+            C.CubeSphereScene normalizedScene = null;
+            owner = mappedScene.gameObject;
+            try
+            {
+                normalizedScene = C.CubeSphereScene.Create(20, 1f, true);
+                Assert.That(mappedScene.Sphere.useNormalizedMapping, Is.False);
+                Assert.That(normalizedScene.Sphere.useNormalizedMapping, Is.True);
+                Mesh mappedMesh = mappedScene.Sphere.Mesh;
+                Mesh normalizedMesh = normalizedScene.Sphere.Mesh;
+                Vector3[] mappedVertices = mappedMesh.vertices;
+                Color32[] mappedCoordinates = mappedMesh.colors32;
+                Vector3[] normalizedVertices = normalizedMesh.vertices;
+                Color32[] normalizedCoordinates = normalizedMesh.colors32;
+                Vector3 Actual(int x, int y) => mappedVertices[System.Array.FindIndex(mappedCoordinates, p => p.r == x && p.g == y && p.b == 20)];
+                Vector3 Normalized(int x, int y) => normalizedVertices[System.Array.FindIndex(normalizedCoordinates, p => p.r == x && p.g == y && p.b == 20)];
+                float mappedRatio = CellArea(Actual, 10, 10) / CellArea(Actual, 0, 0);
+                float normalizedRatio = CellArea(Normalized, 10, 10) / CellArea(Normalized, 0, 0);
+                TestContext.WriteLine($"center/corner cell area: normalized={normalizedRatio:F4}, analytical={mappedRatio:F4}");
+                Assert.That(normalizedRatio, Is.GreaterThan(4f));
+                Assert.That(Mathf.Abs(mappedRatio - 1f), Is.LessThan(Mathf.Abs(normalizedRatio - 1f) * 0.25f));
+            }
+            finally
+            {
+                if (normalizedScene != null) Object.DestroyImmediate(normalizedScene.gameObject);
+            }
         }
 
         [Test]

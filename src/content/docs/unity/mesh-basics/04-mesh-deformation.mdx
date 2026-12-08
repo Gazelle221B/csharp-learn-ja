@@ -1,9 +1,9 @@
 ---
 title: 押した球をへこませて戻す
-description: 球の頂点配列を実行中に更新し、クリックした場所をへこませます。距離減衰、バネと減衰、一様スケール、Input System のマウス入力をそろえます。
+description: 球の頂点配列を実行中に更新し、クリックした場所をへこませます。距離に応じた力の弱まり、バネと減衰、一様スケール、Input System のマウス入力をそろえます。
 tldr:
   - '🎯 クリックした球の頂点を動かし元へ戻す'
-  - '💡 距離減衰とバネ復元力を毎フレーム更新'
+  - '💡 距離で弱まる力とバネ復元力を毎フレーム更新'
   - '⚠️ 減衰係数の負値とスケールのずれを防ぐ'
 sidebar:
   order: 15
@@ -12,7 +12,7 @@ module:
   level: 中級
   objectives:
     - 元の位置、変形後の位置、速度を頂点配列で管理できる
-    - 作用点と距離の二乗から頂点への減衰力を計算できる
+    - 作用点からの距離の二乗に応じて弱めた力を計算できる
     - バネと減衰で変形したメッシュを元の形へ収束できる
     - 一様スケールと Input System のレイ入力を連携できる
   prerequisites:
@@ -60,7 +60,7 @@ Jasper Flick の「Mesh Deformation」をもとに、日本語の説明と図解
 
 ![淡い球面へ届くカメラからのレイと命中点、法線方向へ 0.1 だけ外へずらした作用点を示す画面。](../../../../assets/unity/mesh-basics/04-mesh-deformation/force-offset.png)
 
-各頂点へ向かうベクトル `pointToVertex` を求め、距離の二乗 `pointToVertex.sqrMagnitude` を使った逆二乗則の式 `force / (1f + pointToVertex.sqrMagnitude)` で力を弱めます。分母に 1 を足すことで距離が 0 に近づいても値が発散せず、最大値が `force` に収まります。減衰した力に `deltaTime` を掛けて `pointToVertex.normalized` 方向へ速度を加算します。
+各頂点へ向かうベクトル `pointToVertex` を求め、距離の二乗 `pointToVertex.sqrMagnitude` を使った逆二乗則の式 `force / (1f + pointToVertex.sqrMagnitude)` で力を弱めます。分母に 1 を足すことで距離が 0 に近づいても値が発散せず、最大値が `force` に収まります。距離で弱めた力に `deltaTime` を掛けて `pointToVertex.normalized` 方向へ速度を加算します。
 
 <Viz id="mesh-basics-sphere-deform" props={{ kind: 'force-attenuation' }} caption="forceOffset を動かすと、命中点の近くに働く力と反対側の遠い頂点に届く力の差が変わります。" />
 
@@ -70,7 +70,7 @@ Jasper Flick の「Mesh Deformation」をもとに、日本語の説明と図解
 
 押すのをやめたら、各頂点を `originalVertices` へ引き戻します。現在の位置との差 `displacement` に `springForce`（既定 20）と `deltaTime` を掛け、速度から引きます。変位が大きいほど強い復元力が働き、元の位置を少し通り越して弾むように戻ります。
 
-バネだけでは振動が止まらないため、`damping`（既定 5）で速度を毎フレーム縮めます。ここで `1f - damping * deltaTime` をそのまま掛けると、フレーム落ちで `deltaTime` が 0.2 秒を超えたときに係数が負になり、速度が反転して暴走します。`Mathf.Clamp01` を使って `Mathf.Clamp01(1f - damping * deltaTime)` と 0〜1 に収めることで、大きな時間幅でも有限の形を保てます。
+バネだけでは振動が止まらないため、`damping`（既定 5）で速度を毎フレーム縮めます。減衰係数だけを見ると `deltaTime` が 0.4 秒（係数 −1）を超えたときに大きさも 1 を超えますが、バネ復元力と組み合わせた更新式では係数が負へ転じた時点（`deltaTime > 0.2` 秒）ですぐに発散が始まります。`Mathf.Clamp01(1f - damping * deltaTime)` で 0〜1 に収めれば発散を防げますが、0.2 秒以上（5 fps 以下）のラグ中は速度が 0 に丸められて一時的に動きが止まる点にも注意します。
 
 <Viz id="mesh-basics-sphere-deform" props={{ kind: 'spring-damping' }} caption="経過フレームを動かして、変位が0を越えて反発しながら収束する曲線と各ステップの計算を追います。" />
 
@@ -78,9 +78,9 @@ Jasper Flick の「Mesh Deformation」をもとに、日本語の説明と図解
 
 ## 逆変換と一様スケールを扱う
 
-球が移動・回転・拡大縮小されていても、同じ力で同じワールド距離だけへこませる必要があります。まず `transform.InverseTransformPoint(point)` でワールド座標の作用点をメッシュのローカル座標へ移します。これで移動・回転・スケールの影響を取り除いた位置として `displacedVertices` と比べられます。
+球が移動・回転・一様に拡大縮小されていても、同じ力で同じワールド距離だけへこませる必要があります（ここでは親のスケールは掛けず、球自身の `localScale` の 3 軸が同じ一様スケールを前提とします）。まず `transform.InverseTransformPoint(point)` でワールド座標の作用点をメッシュのローカル座標へ移します。これで移動・回転・スケールの影響を取り除いた位置として `displacedVertices` と比べられます。
 
-さらに、距離の減衰とバネの変位をワールド基準でそろえるため、`uniformScale` に `Mathf.Max(transform.localScale.x, 0.0001f)` を保持します。`pointToVertex` と `displacement` には `uniformScale` を掛けてワールド長さに戻し、最後に位置へ速度を足すときは `deltaTime / uniformScale` でローカル座標へ割り戻します。2倍に拡大して半径を半分にした球でも、元の大きさの球と一致するへこみ方になります。
+さらに、距離による力の弱まりとバネの変位をワールド基準でそろえるため、`uniformScale` に `Mathf.Max(Mathf.Abs(transform.localScale.x), 0.0001f)` を保持します。`Mathf.Abs` を使うことで反転スケール（`-1`）でも正の倍率を保ち、極端な発散を防げます。`pointToVertex` と `displacement` には `uniformScale` を掛けてワールド長さに戻し、最後に位置へ速度を足すときは `deltaTime / uniformScale` でローカル座標へ割り戻します。2倍に拡大して半径を半分にした球でも、元の大きさの球と一致するへこみ方になります。
 
 <Viz id="mesh-basics-sphere-deform" props={{ kind: 'uniform-scale' }} caption="一様スケールを変えて、逆変換後のローカル距離とワールド基準の変位が一致する流れを確かめます。" />
 
@@ -101,7 +101,7 @@ Jasper Flick の「Mesh Deformation」をもとに、日本語の説明と図解
 :::note[Unity 6 での変更]
 原文の旧入力 API `Input.GetMouseButton(0)` と `Input.mousePosition` を、Input System 1.20.1 の `Mouse.current.leftButton.isPressed` と `Mouse.current.position.ReadValue()` に置き換えました。入力判定から切り出した `TryApplyInputAt(screenPosition, deltaTime)` により、PlayMode テストからも同じ経路を実行できます。
 
-低フレームレート時に `1f - damping * deltaTime` が負へ反転して発散する問題を防ぐため、`Mathf.Clamp01(1f - damping * deltaTime)` で減衰係数を 0〜1 に保護しました。シェーダーは URP 17.6.0 用の HLSL Lit（`Custom/Mesh Basics/Cube Sphere Deform Grid`）を使い、`MarkDynamic()` と独立した名前空間 `CSharpLearn.MeshBasics.MeshDeformation` で単体動作させています。
+低フレームレート時に `1f - damping * deltaTime` が負へ転じて発散する問題を防ぐため `Mathf.Clamp01(1f - damping * deltaTime)` で 0〜1 に保護し、負のスケールに備えて `Mathf.Abs(transform.localScale.x)` で絶対値を取っています。シェーダーは URP 17.6.0 用の HLSL Lit（`Custom/Mesh Basics/Cube Sphere Deform Grid`）を使い、`MarkDynamic()` と独立した名前空間 `CSharpLearn.MeshBasics.MeshDeformation` で単体動作させています。
 :::
 
 ## 完成版コード
@@ -114,14 +114,14 @@ Jasper Flick の「Mesh Deformation」をもとに、日本語の説明と図解
 
 ## 課題
 
-1. `force = 10` のとき、作用点からの距離が `0.1` の頂点と `2.1` の頂点にかかる減衰後の力をそれぞれ求めてください。
+1. `force = 10` のとき、作用点からの距離が `0.1` の頂点と `2.1` の頂点へ働く距離で弱めた力をそれぞれ求めてください。
 2. `damping = 5` で `deltaTime = 0.5` のとき、`Mathf.Clamp01` が無い場合とある場合で減衰係数がどう変わるか比べてください。
 
 <details>
 <summary>ヒントと解答例</summary>
 
 1. 距離 `0.1` では `10 / (1 + 0.01) ≈ 9.901`、距離 `2.1` では `10 / (1 + 4.41) ≈ 1.848` です。近い頂点には 5 倍以上の力が働きます。
-2. `1 - 5 * 0.5 = -1.5` となり、`Clamp01` が無いと速度が逆向きに 1.5 倍へ増幅して発散します。`Mathf.Clamp01` を通せば `0` に丸められ、そのフレームで速度が止まります。
+2. `1 - 5 * 0.5 = -1.5` となり、絶対値が 1 を超えて反転するため、`Clamp01` が無いと速度が毎回逆向きに 1.5 倍へ増幅して発散します。`Mathf.Clamp01` を通せば `0` に丸められ、そのフレームで速度が止まります。
 
 </details>
 
@@ -129,8 +129,8 @@ Jasper Flick の「Mesh Deformation」をもとに、日本語の説明と図解
 
 <Quiz id="unity-mesh-basics-04-quiz" questions={[
   { q: '作用点を命中点から法線方向へ forceOffset だけ外へずらす理由は？', choices: ['表面の頂点を球の内側へ向かって押し込むため', 'コライダーの半径を広げるため', '頂点数を減らすため'], answer: 0, explain: '作用点を外へ置くと、近くの頂点へ向かうベクトルが球の内側を向き、自然なへこみになります。' },
-  { q: '減衰力の式 force / (1 + d²) の分母に 1 を足す理由は？', choices: ['距離 d が 0 に近くても力が発散しないようにするため', '距離が遠いほど力を大きくするため', '負の距離を正にするため'], answer: 0, explain: '分母に 1 を足すと d = 0 でも割り算が安全にでき、力の最大値が force に収まります。' },
-  { q: '減衰係数に Mathf.Clamp01(1 - damping * deltaTime) を使う理由は？', choices: ['大きな deltaTime で係数が負になり速度が反転するのを防ぐため', 'バネの振動を永久に続けるため', '法線の長さを 1 に保つため'], answer: 0, explain: '1 - damping * deltaTime が 0 未満になると速度が逆転して増えるため、0〜1 に収めます。' },
+  { q: '距離で力を弱める式 force / (1 + d²) の分母に 1 を足す理由は？', choices: ['距離 d が 0 に近くても力が発散しないようにするため', '距離が遠いほど力を大きくするため', '負の距離を正にするため'], answer: 0, explain: '分母に 1 を足すと d = 0 でも割り算が安全にでき、力の最大値が force に収まります。' },
+  { q: '減衰係数に Mathf.Clamp01(1 - damping * deltaTime) を使う理由は？', choices: ['大きな deltaTime で係数が負になり速度が反転・発散するのを防ぐため', 'バネの振動を永久に続けるため', '法線の長さを 1 に保つため'], answer: 0, explain: '減衰係数単体でも 0.4 秒超で大きさ 1 を超え、バネと組むと 0.2 秒超で負になった時点から発散するため、0〜1 に収めます。' },
   { q: 'uniformScale が 2 の球で、ローカル位置を更新するときに速度×時間へ行う計算は？', choices: ['uniformScale で割る', 'uniformScale を 2 回掛ける', '何も掛けずそのまま足す'], answer: 0, explain: '変位や距離は uniformScale を掛けてワールド基準で計算し、ローカル頂点へ反映するときに uniformScale で割ります。' },
   { q: 'Unity 6 の Input System で左ボタン押下を読む式は？', choices: ['Mouse.current.leftButton.isPressed', 'Input.GetMouseButton(0)', 'Physics.RaycastButton()'], answer: 0, explain: '新しい Input System パッケージでは Mouse.current からボタン状態と座標を取得します。' },
 ]} />
@@ -139,7 +139,7 @@ Jasper Flick の「Mesh Deformation」をもとに、日本語の説明と図解
 
 <Summary>
 - `originalVertices`、`displacedVertices`、`vertexVelocities` の三つの配列で実行中の頂点変形と復元を管理しました。
-- レイ命中点から外へ `forceOffset` ずらした作用点と逆二乗減衰で、押した場所を中心にへこませました。
+- レイ命中点から外へ `forceOffset` ずらした作用点と距離の二乗で弱める式で、押した場所を中心にへこませました。
 - バネ復元力と `Mathf.Clamp01` で保護した減衰を毎フレーム適用し、法線と境界を再計算しました。
 - `InverseTransformPoint` と `uniformScale`、Input System の `Mouse.current` で任意のスケールと入力に対応しました。
 </Summary>

@@ -103,22 +103,37 @@ namespace UnityVerify
         {
             D.MeshDeformer normal = Deformer();
             D.MeshDeformer doubled = Deformer(2f, 0.5f);
-            normal.springForce = normal.damping = doubled.springForce = doubled.damping = 0f;
+            D.MeshDeformer mirrored = Deformer(-1f, 1f);
             Vector3[] normalBefore = Mesh(normal).vertices;
             Vector3[] doubledBefore = Mesh(doubled).vertices;
+            Vector3[] mirroredBefore = Mesh(mirrored).vertices;
             Vector3 point = Vector3.back * 1.1f;
             normal.AddDeformingForce(point, 10f, 0.1f);
             doubled.AddDeformingForce(point, 10f, 0.1f);
-            normal.Step(0.1f);
-            doubled.Step(0.1f);
+            mirrored.AddDeformingForce(point, 10f, 0.1f);
+            for (int step = 0; step < 10; step++)
+            {
+                normal.Step(1f / 60f);
+                doubled.Step(1f / 60f);
+                mirrored.Step(1f / 60f);
+            }
             Vector3[] normalAfter = Mesh(normal).vertices;
             Vector3[] doubledAfter = Mesh(doubled).vertices;
+            Vector3[] mirroredAfter = Mesh(mirrored).vertices;
+            float maxWorldShift = 0f;
+            float maxMirroredShift = 0f;
             for (int i = 0; i < normalAfter.Length; i++)
             {
                 Vector3 worldNormal = normal.transform.TransformVector(normalAfter[i] - normalBefore[i]);
                 Vector3 worldDoubled = doubled.transform.TransformVector(doubledAfter[i] - doubledBefore[i]);
-                Assert.That(Vector3.Distance(worldNormal, worldDoubled), Is.LessThan(0.00001f));
+                Vector3 worldMirrored = mirrored.transform.TransformVector(mirroredAfter[i] - mirroredBefore[i]);
+                maxWorldShift = Mathf.Max(maxWorldShift, worldNormal.magnitude);
+                maxMirroredShift = Mathf.Max(maxMirroredShift, worldMirrored.magnitude);
+                Assert.That(Vector3.Distance(worldNormal, worldDoubled), Is.LessThan(0.0001f));
             }
+            Assert.That(maxWorldShift, Is.GreaterThan(0.01f));
+            Assert.That(mirrored.UniformScale, Is.EqualTo(1f).Within(0.0001f));
+            Assert.That(maxMirroredShift, Is.EqualTo(maxWorldShift).Within(0.0001f));
         }
 
         [Test]
@@ -166,6 +181,9 @@ namespace UnityVerify
                 yield return null;
                 Assert.That(Mouse.current.leftButton.isPressed, Is.True);
                 scene.Input.HandleInput();
+                Vector3 mouseVelocity = scene.Deformer.VertexVelocities[closest];
+                Assert.That(mouseVelocity.sqrMagnitude, Is.GreaterThan(0f));
+                Assert.That(Vector3.Dot(scene.Sphere.transform.TransformVector(mouseVelocity), -hit.normal), Is.GreaterThan(0f));
                 Release(mouse.leftButton);
                 yield return null;
                 Assert.That(scene.Input.TryApplyInputAt(screenPosition, 0.05f), Is.True);

@@ -38,7 +38,7 @@ Mesh Basics では従来の `Mesh` API を使います。位置を `Vector3[]`�
 | [01 頂点を並べて格子を作る](/unity/mesh-basics/01-procedural-grid/) | Procedural Grid | 行と列を頂点番号へ変え、三角形、法線、UV、接線を順にそろえます。 |
 | [02 箱の角を丸めて模様を貼る](/unity/mesh-basics/02-rounded-cube/) | Rounded Cube | 外殻の頂点を共有して丸め、三つのサブメッシュと複合コライダーを作ります。 |
 | [03 立方体の格子から球を作る](/unity/mesh-basics/03-cube-sphere/) | Cube Sphere | 立方体の外殻を正規化と解析的写像で球面へ写し、半径と当たり判定をそろえます。 |
-| [04 押した球をへこませて戻す](/unity/mesh-basics/04-mesh-deformation/) | Mesh Deformation | レイで決めた作用点から距離減衰で頂点を押し、バネと減衰で元の形へ戻します。 |
+| [04 押した球をへこませて戻す](/unity/mesh-basics/04-mesh-deformation/) | Mesh Deformation | レイで決めた作用点から距離で弱めた力で頂点を押し、バネと減衰で元の形へ戻します。 |
 
 ### 第1回で点と面をつなぐ
 
@@ -66,7 +66,7 @@ Mesh Basics では従来の `Mesh` API を使います。位置を `Vector3[]`�
 
 ### 第4回で押した球をへこませて戻す
 
-第3回の球に元の位置・変形後の位置・速度の三配列を持たせ、Input System のマウス操作でレイを飛ばします。表面の外へ少しずらした作用点から逆二乗減衰で押し込み、バネと減衰で元の球へ戻します。
+第3回の球に元の位置・変形後の位置・速度の三配列を持たせ、Input System のマウス操作でレイを飛ばします。表面の外へ少しずらした作用点から距離の二乗で弱める力で押し込み、バネと減衰で元の球へ戻します。
 
 ![Mesh Basics 第4回の頂点変形。球を押した場所がへこみ、再計算した法線で陰影が変化します。](../../../../assets/unity/mesh-basics/04-mesh-deformation/gameplay.png)
 
@@ -78,7 +78,7 @@ Mesh Basics では従来の `Mesh` API を使います。位置を `Vector3[]`�
   [['第1回・Procedural Grid', '頂点配列と三角形、UVと接線']],
   [['第2回・Rounded Cube', '外殻の共有、丸み、描き分けと複合コライダー']],
   [['第3回・Cube Sphere', '正規化と解析的写像、半径・法線と球の判定']],
-  [['第4回・Mesh Deformation', '距離減衰、バネと減衰、一様スケールとマウス入力']],
+  [['第4回・Mesh Deformation', '距離による力の弱まり、バネと減衰、一様スケールとマウス入力']],
 ])} />
 
 ## 手元で始める

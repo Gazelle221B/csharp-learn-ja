@@ -45,7 +45,7 @@ Jasper Flick の「Cube Sphere」をもとに、Unity 6 向けに翻案しまし
 
 整数座標を `new Vector3(x, y, z) * 2f / gridSize - Vector3.one` で −1〜1 へ移した点を `v` とします。外殻では少なくとも一軸の絶対値が1です。まず `v.normalized` で、原点からの向きを保ったまま長さ1にします。角を写すと三成分が約0.577になり、面の中心は元の位置に残ります。中心から等間隔だった点も、角に近づくにつれて球の上で間隔が詰まります。
 
-<Viz id="mesh-basics-sphere-deform" props={{ kind: 'cube-to-sphere' }} caption="同じ正方形の格子を二つの方法で球面に写します。分割数を動かして、中心と角のマスを見比べます。" />
+<Viz id="mesh-basics-sphere-deform" props={{ kind: 'cube-to-sphere' }} caption="同じ正方形の格子を二つの方法で球面に写します。球へ移す割合を動かして、中心と角のマスを見比べます。" />
 
 ![同じ角度から見た二つの球。左の単純正規化では元の立方体の角に格子が集まり、右の解析的写像では間隔の差が小さくなります。](../../../../assets/unity/mesh-basics/03-cube-sphere/normalized-vs-mapped.png)
 

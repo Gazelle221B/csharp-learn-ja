@@ -39,7 +39,7 @@ namespace CSharpLearn.MeshBasics.MeshDeformation
         public void AddDeformingForce(Vector3 point, float force, float deltaTime)
         {
             EnsureInitialized();
-            uniformScale = Mathf.Max(transform.localScale.x, 0.0001f);
+            uniformScale = Mathf.Max(Mathf.Abs(transform.localScale.x), 0.0001f);
             point = transform.InverseTransformPoint(point);
             for (int i = 0; i < displacedVertices.Length; i++)
             {
@@ -54,7 +54,7 @@ namespace CSharpLearn.MeshBasics.MeshDeformation
         public void Step(float deltaTime)
         {
             EnsureInitialized();
-            uniformScale = Mathf.Max(transform.localScale.x, 0.0001f);
+            uniformScale = Mathf.Max(Mathf.Abs(transform.localScale.x), 0.0001f);
             for (int i = 0; i < displacedVertices.Length; i++)
             {
                 Vector3 displacement = (displacedVertices[i] - originalVertices[i]) * uniformScale;

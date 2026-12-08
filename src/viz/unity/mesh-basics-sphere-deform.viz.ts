@@ -10,7 +10,7 @@ const examples = {
   'cube-to-sphere': { title: '立方体の格子を球へ写す', control: '球へ移す割合', min: 0, max: 1, step: 0.05, initial: 1 },
   'analytical-formula': { title: '解析的写像の平方根を追う', control: '入力 v.y', min: -1, max: 1, step: 0.05, initial: 0.6 },
   'sphere-submeshes': { title: '共有頂点に三つの面と球の判定', control: '半径 radius', min: 0.5, max: 2, step: 0.1, initial: 1 },
-  'force-attenuation': { title: '作用点と距離による力の減衰', control: 'forceOffset', min: 0, max: 0.8, step: 0.05, initial: 0.1 },
+  'force-attenuation': { title: '作用点と距離による力の弱まり', control: 'forceOffset', min: 0, max: 0.8, step: 0.05, initial: 0.1 },
   'spring-damping': { title: 'バネと減衰で一頂点を戻す', control: '経過フレーム', min: 0, max: 180, step: 1, initial: 15 },
   'uniform-scale': { title: 'ワールドの力をローカルへ戻す', control: '一様スケール', min: 0.5, max: 3, step: 0.1, initial: 2 },
 };
@@ -48,29 +48,58 @@ function dot(svg: SVGSVGElement, p: Point, tone: Tone, r = 4) {
   shape(svg, 'circle', { cx: p[0], cy: p[1], r }, tone);
 }
 
+const INV_SQRT2 = Math.SQRT1_2;
+const INV_SQRT6 = 1 / Math.sqrt(6);
+
 function projection(cx: number, cy: number, size: number) {
-  return ([x, y, z]: V3): Point => [cx + (x - z) * size * 0.72, cy - y * size * 0.85 + (x + z) * size * 0.28];
+  return ([x, y, z]: V3): Point => [cx + (x - z) * size * INV_SQRT2, cy - (2 * y + x + z) * size * INV_SQRT6];
 }
 
 function sphere(svg: SVGSVGElement, cx: number, cy: number, size: number, map: (v: V3) => V3, amount: number, colored = false) {
   const project = projection(cx, cy, size);
-  const point = (axis: number, a: number, b: number) => {
-    const v: V3 = axis === 0 ? [1, a, b] : axis === 1 ? [a, 1, b] : [a, b, -1];
+  const lerpPoint = (v: V3): V3 => {
     const s = map(v);
-    return project(v.map((value, i) => value + (s[i]! - value) * amount) as V3);
+    return [v[0] + (s[0] - v[0]) * amount, v[1] + (s[1] - v[1]) * amount, v[2] + (s[2] - v[2]) * amount];
   };
-  for (const axis of [2, 0, 1]) {
+  const quads: { depth: number; points: Point[]; tone: Tone }[] = [];
+  for (const axis of [0, 1, 2] as const) {
     const tone: Tone = colored ? (['heap', 'value', 'reference'] as const)[axis]! : 'reference';
-    for (let a = 0; a < 10; a++) for (let b = 0; b < 10; b++) {
-      const left = f(-1 + a * 0.2), right = f(-1 + (a + 1) * 0.2);
-      const low = f(-1 + b * 0.2), high = f(-1 + (b + 1) * 0.2);
-      shape(svg, 'polygon', { points: [point(axis, left, low), point(axis, right, low), point(axis, right, high), point(axis, left, high)].map(p => p.join(',')).join(' ') }, tone);
+    for (const sign of [-1, 1] as const) {
+      const point = (a: number, b: number) => lerpPoint(axis === 0 ? [sign, a, b] : axis === 1 ? [a, sign, b] : [a, b, sign]);
+      for (let a = 0; a < 10; a++) for (let b = 0; b < 10; b++) {
+        const left = f(-1 + a * 0.2), right = f(-1 + (a + 1) * 0.2);
+        const low = f(-1 + b * 0.2), high = f(-1 + (b + 1) * 0.2);
+        const q0 = point(left, low), q1 = point(right, low), q2 = point(right, high), q3 = point(left, high);
+        const avg: V3 = [(q0[0] + q1[0] + q2[0] + q3[0]) / 4, (q0[1] + q1[1] + q2[1] + q3[1]) / 4, (q0[2] + q1[2] + q2[2] + q3[2]) / 4];
+        const u: V3 = [q1[0] - q0[0], q1[1] - q0[1], q1[2] - q0[2]];
+        const v2: V3 = [q3[0] - q0[0], q3[1] - q0[1], q3[2] - q0[2]];
+        let nx = u[1] * v2[2] - u[2] * v2[1];
+        let ny = u[2] * v2[0] - u[0] * v2[2];
+        let nz = u[0] * v2[1] - u[1] * v2[0];
+        if (nx * avg[0] + ny * avg[1] + nz * avg[2] < 0) {
+          nx = -nx; ny = -ny; nz = -nz;
+        }
+        if (-nx + ny - nz <= 0) continue;
+        quads.push({
+          depth: -avg[0] + avg[1] - avg[2],
+          points: [q0, q1, q2, q3].map(project),
+          tone,
+        });
+      }
     }
+  }
+  quads.sort((p, q) => p.depth - q.depth);
+  for (const q of quads) {
+    shape(svg, 'polygon', { points: q.points.map(p => p.join(',')).join(' ') }, q.tone);
   }
 }
 
-function cellArea(map: (v: V3) => V3, lower: number) {
-  const p = [map([lower, lower, 1]), map([f(lower + 0.2), lower, 1]), map([lower, f(lower + 0.2), 1]), map([f(lower + 0.2), f(lower + 0.2), 1])];
+function cellArea(map: (v: V3) => V3, lower: number, amount = 1) {
+  const corner = (v: V3): V3 => {
+    const s = map(v);
+    return [v[0] + (s[0] - v[0]) * amount, v[1] + (s[1] - v[1]) * amount, v[2] + (s[2] - v[2]) * amount];
+  };
+  const p = [corner([lower, lower, 1]), corner([f(lower + 0.2), lower, 1]), corner([lower, f(lower + 0.2), 1]), corner([f(lower + 0.2), f(lower + 0.2), 1])];
   function triangle(a: V3, b: V3, c: V3) {
     const u = b.map((value, i) => value - a[i]!) as V3;
     const v = c.map((value, i) => value - a[i]!) as V3;
@@ -121,7 +150,7 @@ function notes(kind: Kind, value: number) {
 
 export default {
   title: '球の写像と実行時の頂点変形',
-  summary: '立方体から球への二つの写像、三つの面、作用点の距離減衰、バネと減衰、一様スケールの計算を操作して追います。',
+  summary: '立方体から球への二つの写像、三つの面、距離による力の弱まり、バネと減衰、一様スケールの計算を操作して追います。',
   mount(el, ctx, props = {}) {
     const kind: Kind = typeof props.kind === 'string' && Object.hasOwn(examples, props.kind) ? props.kind as Kind : 'cube-to-sphere';
     const example = examples[kind];
@@ -157,7 +186,7 @@ export default {
             const map = i === 0 ? normalized : mapped;
             label(svg, cx, top + 20, i === 0 ? '単純正規化' : '解析的写像', { align: 'middle', bold: true });
             sphere(svg, cx, top + 145, Math.min(panelWidth / 3.4, 100), map, value);
-            label(svg, cx, top + 260, `中心 / 角 = ${(cellArea(map, 0) / cellArea(map, 0.8)).toFixed(3)}`, { align: 'middle', size: 12 });
+            label(svg, cx, top + 260, `中心 / 角 = ${(cellArea(map, 0, value) / cellArea(map, 0.8, value)).toFixed(3)}`, { align: 'middle', size: 12 });
           }
           if (!stacked) box(svg, 12, 332, width - 24, 65, ['同じ外殻602頂点・10分割', `位置 = cube + (sphere − cube) × ${value.toFixed(2)}`], 'reference');
           return;
@@ -178,9 +207,10 @@ export default {
           return;
         }
         if (kind === 'sphere-submeshes') {
-          sphere(svg, middle, 175, Math.min(width / 3.4, 115) * (0.7 + value * 0.2), mapped, 1, true);
+          const sphereSize = Math.min(width / 3.4, 115) * (0.7 + value * 0.2);
+          sphere(svg, middle, 175, sphereSize, mapped, 1, true);
           if (step === 2) {
-            const radius = Math.min(width / 2 - 20, 145) * (0.7 + value * 0.2);
+            const radius = sphereSize;
             const outline = shape(svg, 'circle', { cx: middle, cy: 175, r: radius }, 'warning');
             outline.setAttribute('fill', 'none'); outline.setAttribute('stroke-dasharray', '6 4');
             arrow(svg, middle, 175, middle + radius, 175, 'warning');
@@ -207,8 +237,12 @@ export default {
           const forceFar = f(10 / f(1 + f(far * far)));
           const increment = f(forceNear * f(1 / 60));
           if (step > 0) {
-            arrow(svg, middle - 10, hit[1] + 4, middle - 10, hit[1] + 4 + forceNear * 5, 'value');
-            arrow(svg, middle, origin[1] + scale, middle, origin[1] + scale - forceFar * 5, 'heap');
+            if (d === 0) {
+              label(svg, middle + 10, hit[1] + 16, '向きなし', { size: 12, tone: 'value' });
+            } else {
+              arrow(svg, middle - 10, hit[1] + 4, middle - 10, hit[1] + 4 + forceNear * 5, 'value');
+            }
+            arrow(svg, middle, origin[1] + scale, middle, origin[1] + scale + forceFar * 5, 'heap');
           }
           box(svg, 12, 332, width - 24, 78, step === 0 ? [`forceOffset = ${value.toFixed(2)}`, 'point = hit + normal × offset'] : step === 1 ? [`近い頂点 F = ${forceNear.toFixed(4)}`, `遠い頂点 F = ${forceFar.toFixed(4)}`] : [`d² = ${f(d * d).toFixed(4)}`, d === 0 ? '作用点と同じ頂点の速度増分 = 0' : `速度増分 = −${increment.toFixed(6)}`], 'value');
           return;

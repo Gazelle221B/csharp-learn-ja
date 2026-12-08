@@ -6,6 +6,7 @@ namespace CSharpLearn.MeshBasics.CubeSphere
     {
         public int gridSize = 10;
         public float radius = 1f;
+        public bool useNormalizedMapping;
         public CubeSphere Sphere { get; private set; }
         public CubeSphere Cube => Sphere;
         public Camera ViewCamera { get; private set; }
@@ -14,12 +15,12 @@ namespace CSharpLearn.MeshBasics.CubeSphere
 
         void Awake() { Build(); }
 
-        public static CubeSphereScene Create(int gridSize = 10, float radius = 1f)
+        public static CubeSphereScene Create(int gridSize = 10, float radius = 1f, bool useNormalizedMapping = false)
         {
             var root = new GameObject("Mesh Basics 03");
             root.SetActive(false);
             var scene = root.AddComponent<CubeSphereScene>();
-            scene.gridSize = gridSize; scene.radius = radius;
+            scene.gridSize = gridSize; scene.radius = radius; scene.useNormalizedMapping = useNormalizedMapping;
             scene.Build();
             root.SetActive(true);
             return scene;
@@ -32,9 +33,9 @@ namespace CSharpLearn.MeshBasics.CubeSphere
             cubeObject.SetActive(false);
             cubeObject.transform.SetParent(transform, false);
             Sphere = cubeObject.AddComponent<CubeSphere>();
-            Sphere.gridSize = gridSize; Sphere.radius = radius;
+            Sphere.gridSize = gridSize; Sphere.radius = radius; Sphere.useNormalizedMapping = useNormalizedMapping;
             Sphere.Generate();
-            gridSize = Sphere.gridSize; radius = Sphere.radius;
+            gridSize = Sphere.gridSize; radius = Sphere.radius; useNormalizedMapping = Sphere.useNormalizedMapping;
             cubeObject.SetActive(true);
             texture = CreateGridTexture();
             Materials = new[] {

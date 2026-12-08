@@ -242,17 +242,21 @@ namespace UnityVerify
             if (mode == "force-offset")
             {
                 NeutralSurface(sphere.GetComponent<Renderer>());
-                // Keep the ray, offset, and labels in separate screen regions.
-                Line(hitPoint + new Vector3(1.3f, 0.8f, -1.2f), hitPoint, Orange, 0.012f);
-                Dot(hitPoint, 0.026f, Blue);
-                Dot(forcePoint, 0.026f, Green);
-                Arrow(hitPoint, forcePoint, Green, 0.012f, camera);
-                var right = camera.transform.right;
-                var up = camera.transform.up;
-                Line(hitPoint, hitPoint - right * 0.65f - up * 0.2f, Blue, 0.006f);
-                Label(hitPoint - right * 0.85f - up * 0.32f, "hit.point", camera, 0.09f);
-                Line(forcePoint, forcePoint - right * 0.6f + up * 0.5f, Green, 0.006f);
-                Label(forcePoint - right * 0.75f + up * 0.65f, "force point", camera, 0.09f);
+                Edges(sphere.Mesh, new Color(0.24f, 0.34f, 0.46f), 0.004f, 0.003f);
+                // Frame the sphere's right silhouette edge-on so the 0.1 outward offset stands in empty space.
+                Frame(camera, new Vector3(0.55f, 0.28f, -5.5f), new Vector3(0.55f, 0.28f, 0f), 0.92f);
+                normal = new Vector3(0.95f, 0.312f, 0f).normalized;
+                hitPoint = normal;
+                forcePoint = hitPoint + normal * 0.1f;
+                var rayStart = hitPoint + new Vector3(0.42f, 0.36f, 0f);
+                Arrow(rayStart, hitPoint, Orange, 0.009f, camera);
+                Dot(hitPoint, 0.022f, Blue);
+                Arrow(hitPoint, forcePoint, Green, 0.009f, camera);
+                Dot(forcePoint, 0.022f, Green);
+                Line(hitPoint, new Vector3(0.65f, 0.13f, -1.05f), Blue, 0.005f);
+                Label(new Vector3(0.47f, 0.10f, -1.08f), "hit.point", camera, 0.065f);
+                Line(forcePoint, new Vector3(1.18f, 0.18f, -1.05f), Green, 0.005f);
+                Label(new Vector3(1.36f, 0.15f, -1.08f), "force point", camera, 0.065f);
                 Caption("FORCE OFFSET  |  OUTSIDE THE SURFACE",
                     "force point = hit.point + hit.normal * 0.1");
                 Footer("Orange: camera ray       Blue: hit       Green: outward offset");
@@ -269,11 +273,13 @@ namespace UnityVerify
             if (mode == "spring-rebound")
             {
                 for (int frame = 0; frame < 28; frame++) deformer.Step(step);
-                // A thin orange outline records the deepest cross-section before release.
-                for (int i = 0; i < dent.Length; i += 2)
+                TranslucentSurface(sphere.GetComponent<Renderer>());
+                Edges(sphere.Mesh, new Color(0.16f, 0.28f, 0.42f), 0.004f, 0.002f);
+                // Show deepest crater dots inside the pushed patch so nothing floats on side flanks.
+                for (int i = 0; i < dent.Length; i += 5)
                 {
-                    if (Mathf.Abs(dent[i].y - hitPoint.y) > 0.07f || dent[i].z > -0.2f) continue;
-                    Dot(dent[i], 0.012f, Orange);
+                    if (Vector3.Distance(deformer.OriginalVertices[i], hitPoint) > 0.58f) continue;
+                    Dot(dent[i], 0.014f, Orange);
                 }
                 Caption("SPRING REBOUND  |  28 STEPS AFTER RELEASE",
                     "springForce = 20    |    damping = 5    |    deltaTime = 1 / 60");
@@ -281,6 +287,7 @@ namespace UnityVerify
             }
             else if (mode == "dent")
             {
+                Frame(camera, new Vector3(3.4f, 1.4f, -4.9f), Vector3.zero, 1.38f);
                 Caption("DENT  |  FORCE APPLIED FOR 24 STEPS",
                     "force = 10    |    attenuation = 1 / (1 + distance squared)");
                 Footer("Orange vertices and arrows show the inward vertex velocity.");
@@ -302,12 +309,16 @@ namespace UnityVerify
             var displaced = deformer.DisplacedVertices;
             var original = deformer.OriginalVertices;
             var velocities = deformer.VertexVelocities;
-            for (int i = 0; i < displaced.Length; i += 37)
+            int stride = mode == "dent" ? 11 : 17;
+            for (int i = 0; i < displaced.Length; i += stride)
             {
                 var delta = displaced[i] - original[i];
-                if (delta.magnitude < 0.035f || Vector3.Dot(original[i], camera.transform.position) < 2f) continue;
-                var direction = mode == "dent" ? velocities[i] * 0.15f : -delta;
-                direction = Vector3.ClampMagnitude(direction, 0.3f);
+                if (Vector3.Distance(original[i], hitPoint) > 0.72f) continue;
+                if (delta.magnitude < 0.015f || Vector3.Dot(original[i], camera.transform.position) < 1.2f) continue;
+                var direction = mode == "dent"
+                    ? velocities[i] * 0.22f
+                    : -delta.normalized * Mathf.Clamp(delta.magnitude * 3.0f, 0.07f, 0.28f);
+                direction = Vector3.ClampMagnitude(direction, 0.28f);
                 if (direction.magnitude < 0.025f) continue;
                 Dot(displaced[i], 0.014f, mode == "dent" ? Orange : Green);
                 Arrow(displaced[i], displaced[i] + direction, mode == "dent" ? Orange : Green, 0.006f, camera);
@@ -320,6 +331,21 @@ namespace UnityVerify
             neutral.SetColor("_BaseColor", new Color(0.79f, 0.85f, 0.92f));
             neutral.SetFloat("_Smoothness", 0.2f);
             renderer.sharedMaterials = new[] { neutral, neutral, neutral };
+        }
+
+        private static void TranslucentSurface(Renderer renderer)
+        {
+            var mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            mat.SetColor("_BaseColor", new Color(0.55f, 0.75f, 0.95f, 0.45f));
+            mat.SetFloat("_Surface", 1f);
+            mat.SetFloat("_Smoothness", 0.15f);
+            mat.SetOverrideTag("RenderType", "Transparent");
+            mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            mat.SetInt("_ZWrite", 0);
+            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            renderer.sharedMaterials = new[] { mat, mat, mat };
         }
 
         private static void Footer(string value)
