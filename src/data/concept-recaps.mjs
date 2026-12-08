@@ -2543,4 +2543,32 @@ export const conceptRecaps = {
     recap: '相手のセルをそのまま、一周ぶん左、一周ぶん右に置いて距離を比べます。一番小さい値を使います。',
     heading: { unity: '継ぎ目を越える距離で陸を育てる' },
   },
+  'unity-mesh-grid-indices': {
+    recap: '一行の頂点数は横のマス数より一つ多くなります。行番号に一行の頂点数を掛け、列番号を足して添字を求めます。',
+    heading: { unity: '頂点を行ごとに並べる' },
+  },
+  'unity-mesh-grid-winding': {
+    recap: '四隅を三つずつ二組に分けます。表側から見て時計回りにつなぐと、二枚の三角形の表が同じ方を向きます。',
+    heading: { unity: '二枚の三角形で一マスを作る' },
+  },
+  'unity-mesh-grid-tangent': {
+    recap: '各軸を格子の大きさで割ると UV が 0〜1 に収まります。接線とその符号で法線マップの横と縦の向きをそろえます。',
+    heading: { unity: 'UVと接線で模様を貼る' },
+  },
+  'unity-mesh-cube-rings': {
+    recap: '高さごとに側面を一周し、最後に上下の面の内側を埋めます。角と辺を共有して、外殻の点を一度ずつ登録します。',
+    heading: { unity: '外殻の頂点を一度ずつ並べる' },
+  },
+  'unity-mesh-cube-rounding': {
+    recap: '格子点を内側の箱へ収め、そこから元の点に向かう単位ベクトルを法線にします。その方向へ半径ぶん戻します。',
+    heading: { unity: '内側の箱から丸みと法線を求める' },
+  },
+  'unity-mesh-cube-submeshes': {
+    recap: '面を Z・X・Y の三組に分け、材料を対応させます。頂点色に保存した元の整数座標から二軸を選び、格子を貼ります。',
+    heading: { unity: '三つのサブメッシュで模様を分ける' },
+  },
+  'unity-mesh-cube-colliders': {
+    recap: '三つの箱で平らな部分を覆い、十二本のカプセルで辺と角を埋めます。箱の中心は各辺の長さの半分にそろえます。',
+    heading: { unity: '複合コライダーを形に合わせる' },
+  },
 };

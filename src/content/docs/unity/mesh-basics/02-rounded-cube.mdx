@@ -1,0 +1,160 @@
+---
+title: 箱の角を丸めて模様を貼る
+description: 外殻の頂点を共有し、内側の箱から角を丸めます。Unity 6のURPで三つのサブメッシュを描き分け、複合コライダーを合わせます。
+tldr:
+  - '🎯 丸い箱に格子模様と当たり判定を付ける'
+  - '💡 内側の箱からの向きで角を丸める'
+  - '⚠️ コライダーの中心を箱の中央に合わせる'
+sidebar:
+  order: 13
+module:
+  minutes: 90
+  level: 中級
+  objectives:
+    - 輪と蓋から外殻の頂点を作成できる
+    - 内側の箱から丸みと法線を計算できる
+    - サブメッシュごとに模様を描画できる
+    - 複合コライダーをメッシュに配置できる
+  prerequisites:
+    - Mesh Basics 第1回
+    - 配列と三次元ベクトル
+references:
+  - title: 'Catlike Coding（原文） Rounded Cube'
+    url: https://catlikecoding.com/unity/tutorials/rounded-cube/
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import cubeSource from '../../../../../unity/Assets/MeshBasics/02-rounded-cube/Scripts/RoundedCube.cs?raw';
+import sceneSource from '../../../../../unity/Assets/MeshBasics/02-rounded-cube/Scripts/RoundedCubeScene.cs?raw';
+import shaderSource from '../../../../../unity/Assets/MeshBasics/02-rounded-cube/Shaders/RoundedCubeGrid.shader?raw';
+
+[前の回](/unity/mesh-basics/01-procedural-grid/)では一枚の格子を作りました。今度は点を箱の周りへ並べ、上下を閉じます。頂点を共有した外殻を丸め、角でも光と格子模様がつながる箱にします。
+
+![角と辺を丸めた箱の三方向の面が見える完成画面。Z面が青、X面が橙、Y面が青緑で、各面に格子模様が見えます。](../../../../assets/unity/mesh-basics/02-rounded-cube/submeshes.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Rounded Cube」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/rounded-cube/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 外殻の頂点を一度ずつ並べる
+
+幅と高さへ、奥行きの `zSize` を加えます。六面の境目にある点を共有するため、外殻を角、辺の途中、面の内側に分けて数えます。角は8個、辺の途中は `(xSize + ySize + zSize - 3) * 4` 個です。面の内側は `((xSize - 1) * (ySize - 1) + (xSize - 1) * (zSize - 1) + (ySize - 1) * (zSize - 1)) * 2` 個あります。
+
+<Viz id="mesh-basics-grid" props={{ kind: 'cube-ring' }} caption="XZの周囲を一周する輪を作り、Yへ積みます。上と下の蓋には、輪に含まれない内側の点を足します。" />
+
+一段の輪の頂点数は `ring = (xSize + zSize) * 2` です。まずZ=0でXを増やし、Xが最大の辺でZを増やします。続いてZが最大の辺をXの減る方へ進み、X=0の辺を戻ります。角を二度入れずに一周し、これを `ySize + 1` 段積みます。
+
+![小さな箱の外殻を点と線で示した画面。四角い輪が高さ方向に並び、蓋の内側にも頂点が置かれています。](../../../../assets/unity/mesh-basics/02-rounded-cube/ring-layout.png)
+
+完成例の幅6・高さ4・奥行き5なら、角8、辺48、面内94で150頂点です。輪は22頂点を5段で110頂点、上下の蓋の内側は各20頂点なので、同じ150になります。輪どうしを四角形でつなぎ、上の蓋は+Y、下の蓋は−Yへ表が向く順番で閉じます。
+
+## 内側の箱から丸みと法線を求める
+
+丸みの半径を `roundness` とします。幅6・高さ4・奥行き5で半径1なら、内側の箱の範囲はXが1〜5、Yが1〜3、Zが1〜4です。元の頂点をこの範囲へ各軸でクランプした点が `inner` です。
+
+<Viz id="mesh-basics-grid" props={{ kind: 'inner-box-rounding' }} caption="元の角(0,0,0)を内側の(1,1,1)へクランプし、そこから長さ1の法線方向へ戻します。" />
+
+元の点から `inner` を引き、長さ1へそろえると、表へ向かう法線になります。新しい位置は `inner + normal * roundness` です。角 `(0, 0, 0)` なら法線は約 `(-0.577, -0.577, -0.577)`、丸めた位置は約 `(0.423, 0.423, 0.423)` になります。辺では二方向、面の中央では一方向だけがクランプされます。
+
+![丸めた箱の頂点から短い法線が伸びた画面。面の中央では向きがそろい、辺と角では少しずつ向きが変わります。](../../../../assets/unity/mesh-basics/02-rounded-cube/rounded-normals.png)
+
+例えば辺の点 `(0, 2, 0)` は `inner = (1, 2, 1)` から半径1の位置へ戻り、約 `(0.293, 2, 0.293)` になります。面中央の `(3, 2, 0)` は法線 `(0, 0, -1)` なので、位置が変わりません。計算した法線をメッシュへ渡すと、隣の三角形を平均するだけの場合より、意図した丸みに沿う光が得られます。
+
+<ConceptDiagram diagram={flow('半径1で角(0,0,0)を丸める計算です。小数は三桁に丸めて表示しています。', [
+  [['元の点を取る', 'p = (0, 0, 0)']],
+  [['内側へクランプ', 'inner = (1, 1, 1)']],
+  [['外向きを長さ1にする', 'normalize(p − inner) = (−0.577, −0.577, −0.577)']],
+  [['半径だけ進む', 'inner + normal × 1 = (0.423, 0.423, 0.423)']],
+])} />
+
+## 三つのサブメッシュで模様を分ける
+
+一つのメッシュ内で三角形を組に分ける仕組みがサブメッシュです。`subMeshCount` を3にし、向かい合う面をZ、X、Yの順で分けます。`trianglesZ` の要素数は `xSize * ySize * 12`、`trianglesX` は `ySize * zSize * 12`、`trianglesY` は `xSize * zSize * 12` です。完成例では順に288、240、360要素、全体で296枚の三角形になります。
+
+<Viz id="mesh-basics-grid" props={{ kind: 'submeshes' }} caption="Z面はXY、X面はYZ、Y面はXZを読みます。三つの材料を同じ順番で割り当てます。" />
+
+模様には丸める前の整数座標を使います。`cubeUV` は `Color32[]` で、各頂点へ `new Color32((byte)x, (byte)y, (byte)z, 0)` を入れます。シェーダーでは0〜1へ変換されるので、受け取った色を255倍して元の値へ戻します。これにより、角を丸めても格子の境目を元のマスに合わせられます。
+
+| 材料とキーワード | 読む二成分 | 担当する面 |
+| --- | --- | --- |
+| RoundedCubeZ・`_FACES_Z` | `v.color.xy * 255` | Zの前後 |
+| RoundedCubeX・`_FACES_X` | `v.color.yz * 255` | Xの左右 |
+| RoundedCubeY・`_FACES_Y` | `v.color.xz * 255` | Yの上下 |
+
+格子の画像をRepeatにすると、整数一つが画像一周に対応します。頂点色のRGBには座標を入れているため、見た目の青・橙・青緑は材料のBase Colorで決めます。法線はHLSLの光の計算へ渡し、`UniversalFragmentPBR` で丸い辺も滑らかに照らします。
+
+## 複合コライダーを形に合わせる
+
+丸い箱の平らな所は3個の `BoxCollider` で覆い、12本の辺には `CapsuleCollider` を置きます。カプセルの両端の半球で、角の丸みも覆います。同じゲームオブジェクトの複数のコライダーで一つの形を表す構成を、複合コライダーと呼びます。
+
+<Viz id="mesh-basics-grid" props={{ kind: 'colliders' }} caption="中央を共有する3個の箱と、各軸に4本ずつのカプセルを重ねます。半径1の丸みへ境界を合わせます。" />
+
+頂点は各軸の0からサイズまでに置いてあります。そのため、中心は `(xSize, ySize, zSize) * 0.5f` で、完成例では `(3, 2, 2.5)` です。Boxのサイズは `(6, 2, 3)`、`(4, 4, 3)`、`(4, 2, 5)` になります。各Boxの `center` に共通の中心を明示すると、コライダーの平面がメッシュの平らな面と重なります。
+
+![丸い箱の周りに当たり判定の輪郭を重ねた画面。中央の箱と辺のカプセルが、表示の中心と丸みに沿って配置されています。](../../../../assets/unity/mesh-basics/02-rounded-cube/colliders.png)
+
+カプセルの `radius` は1、軸方向の `height` はその軸のサイズです。X方向の4本は長さ6で、中心のXを3、Yを1か3、Zを1か4に置きます。Y・Z方向も同じ考え方で4本ずつ置きます。メッシュの丸い所は三角形による近似、カプセルは滑らかな曲面なので、頂点間には小さな差があります。平面と全体の範囲を照らし合わせて、中心やサイズのずれを調べます。
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1 の **Universal 3D** を使い、URP 17.6.0、Input System 1.20.1、Active Input Handlingが **Input System Package (New)**、Color Spaceが **Gamma** であることを確認します。
+2. `unity/Assets/MeshBasics/02-rounded-cube/` を、フォルダーと `.meta` ごと `Assets` へコピーします。第1回のコードを追加せず、このフォルダーだけで動作します。
+3. 空のシーンでカメラと光を取り除き、空のゲームオブジェクトに **Rounded Cube Scene** を付けます。TransformはPositionとRotationをすべて0、Scaleをすべて1にしてPlayを押します。
+4. 幅6・高さ4・奥行き5、Roundness 1の箱が表示されます。Sceneヘルパーは `Resources` 内の `RoundedCubeZ.mat`、`RoundedCubeX.mat`、`RoundedCubeY.mat` を複製し、C#で生成した格子画像を割り当てます。Mesh Rendererの材料はZ、X、Yの順です。青・橙・青緑の三面と、丸い角に沿う枠線をGameビューで見ます。
+5. Projectで三つの材料を選び、シェーダーが **Custom/Rounded Cube Grid**、Facesが順にZ・X・Yであることを読みます。Face Colorが面の色です。Gridへ渡す画像は `RoundedCubeScene.CreateGridTexture()` で生成され、実行時の複製へ割り当てられます。Playを止めてSceneヘルパーのRoundnessを0.5へ変更し、再生して角の幅を比べます。確認後は1へ戻します。
+6. 再生中に箱を選び、Mesh Filterで150頂点・296三角形、Mesh Rendererで3材料を確認します。Inspectorには3個のBox Colliderと12個のCapsule Colliderがあります。BoxのCenterがすべて `(3, 2, 2.5)` であることを読みます。SceneビューのGizmosとコライダーの編集表示で、当たり判定の外縁が平面と丸い辺に重なることを確かめます。
+
+:::note[Unity 6 での変更]
+原文のBuilt-in Surface Shader `Custom/Rounded Cube Grid` を、URP 17.6向けのHLSL Litシェーダーに置き換えました。`RenderPipeline = UniversalPipeline`、`LightMode = UniversalForward` を指定し、`Lighting.hlsl` と `UniversalFragmentPBR` で照明を計算します。面のキーワード `_FACES_X`・`_FACES_Y`・`_FACES_Z` と、頂点色を255倍して整数座標へ戻す方法を引き継ぎます。
+
+頂点が `0..size` にあるため、3個のBoxColliderの `center` を `new Vector3(xSize, ySize, zSize) * 0.5f` に明示しました。既定の原点を中心にすると物理境界がメッシュから半サイズずれるためです。12本のCapsuleColliderも同じ座標系で配置します。半径は小数でも調整でき、0.01以上、最短辺の半分より0.001小さい値以下に収め、Boxの厚みが0になることを防ぎます。
+
+名前空間とasmdefは `CSharpLearn.MeshBasics.RoundedCube` です。輪と蓋の頂点には整数座標から番号を引ける辞書を作り、各面の格子から共有頂点を接続します。サイズは頂点色に保存できる2〜255に収め、多い頂点にも対応する32ビットのインデックスを使います。三つの材料アセットを同梱し、実行時の複製へC#で作った格子画像を渡します。
+:::
+
+## 完成版コード
+
+`RoundedCube` が頂点、法線、三角形、コライダーを作ります。`RoundedCubeScene` は同じ形を照明と材料付きで表示します。
+
+<details><summary>Scripts/RoundedCube.cs</summary><Code code={cubeSource} lang="csharp" title="Scripts/RoundedCube.cs" /></details>
+<details><summary>Shaders/RoundedCubeGrid.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/RoundedCubeGrid.shader" /></details>
+<details><summary>Scripts/RoundedCubeScene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/RoundedCubeScene.cs" /></details>
+
+## 課題
+
+1. 幅6・高さ4・奥行き4の外殻頂点数を、角・辺・面内の式と、輪・蓋の式の両方で求めてください。
+2. 半径1で元の点 `(0, 2, 0)` を丸めた位置と法線を求め、図の角の場合と比べてください。
+3. 幅6・高さ4・奥行き5のBoxColliderのCenterをすべて0にすると、どこがずれるか予想してください。正しい値へ戻してSceneビューで比べます。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 角8＋辺44＋面内78で130頂点です。輪は20×5で100、上下の蓋はそれぞれ15なので130になります。
+2. `inner = (1, 2, 1)`、法線は約 `(-0.707, 0, -0.707)`、位置は約 `(0.293, 2, 0.293)` です。辺は二軸、角は三軸がクランプされます。
+3. 本来の中心 `(3, 2, 2.5)` から各Boxがずれます。Boxだけが原点へ寄り、正の側の面を覆えません。三つとも正しいCenterへ戻します。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-mesh-basics-02-quiz" questions={[
+  { q: '幅6・高さ4・奥行き5の外殻頂点数は？', choices: ['150', '210', '296'], answer: 0, explain: '角8、辺48、面内94を足して150です。296は三角形数です。' },
+  { q: '丸めるとき、法線の元になるベクトルは？', choices: ['innerから元の頂点へ向かう差', '原点からinnerへの差', '常に上向き'], answer: 0, explain: '元の頂点からinnerを引き、長さ1へそろえます。面と辺と角に応じた外向きが得られます。' },
+  { q: 'Xの左右の面が模様に使う座標は？', choices: ['XY', 'YZ', 'XZ'], answer: 1, explain: 'X面ではYとZが変化します。_FACES_Xでは頂点色のyzを255倍して読みます。' },
+  { q: '幅6・高さ4・奥行き5のBoxColliderのCenterは？', choices: ['(0, 0, 0)', '(6, 4, 5)', '(3, 2, 2.5)'], answer: 2, explain: '頂点が0からサイズまでにあるため、各サイズの半分が中心です。三つのBoxに共通です。' },
+  { q: 'この作例の複合コライダーの内訳は？', choices: ['Boxが6個', 'Boxが3個とCapsuleが12個', 'Capsuleが8個'], answer: 1, explain: '平らな部分を3個の箱、12本の辺とその端を12個のカプセルで覆います。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 四角い輪と上下の蓋から、重複しない外殻の頂点を並べました。
+- 内側の箱から法線を求め、指定した半径で角と辺を丸めました。
+- 三つのサブメッシュで面を分け、頂点色の整数座標で格子を描きました。
+- 中心を合わせた3個のBoxと12個のCapsuleで当たり判定を作りました。
+</Summary>
+
+次は Cube Sphere へ進む予定です。公開中の回は[Mesh Basics の概要](/unity/mesh-basics/)で確認できます。

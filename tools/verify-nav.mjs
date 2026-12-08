@@ -80,6 +80,14 @@ const hexMapSeries = {
   previewAlt: /東西の端をつなぎ、川や道が継ぎ目を越える地図/,
   checkSliders: true,
 };
+const meshBasicsSeries = {
+  directory: 'mesh-basics',
+  label: 'Mesh Basics',
+  lessons: ['01-procedural-grid', '02-rounded-cube'],
+  previous: 'hex-map/27-wrapping/',
+  previewAlt: /三方向.*角の丸い箱/,
+  checkSliders: false,
+};
 const finalMeshSlugs = proceduralMeshSlugs.slice(-2);
 let passed = 0;
 let imageCount = 0;
@@ -1028,6 +1036,7 @@ async function main() {
         await checkUnitySeries(browser, site, width, theme, flowSeries);
         await checkUnitySeries(browser, site, width, theme, customSrpSeries);
         await checkUnitySeries(browser, site, width, theme, hexMapSeries);
+        await checkUnitySeries(browser, site, width, theme, meshBasicsSeries);
       }
       if (width === 320) continue;
       await checkMovementLessons(browser, site, width);

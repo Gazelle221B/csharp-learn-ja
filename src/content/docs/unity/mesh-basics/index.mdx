@@ -1,0 +1,76 @@
+---
+title: Mesh Basics シリーズ（概要）
+description: Unity 6 の従来の Mesh API で、格子と角の丸い箱を作ります。全4回のうち、第1・2回を公開しています。
+tldr:
+  - '🎯 頂点と三角形から格子と丸い箱を作る'
+  - '💡 配列の数字と画面の形を直接つなぐ'
+  - '⚠️ 第3・4回は次のバッチで公開予定'
+sidebar:
+  order: 11
+  label: 概要
+references:
+  - title: 'Catlike Coding（原文） Mesh Basics'
+    url: https://catlikecoding.com/unity/tutorials/mesh-basics/
+---
+
+import { PathLessonMap, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+
+点を一列ずつ置き、三つの番号で面を張ると、一枚の板ができます。その板の考え方を立体へ広げ、角を丸めて、模様と当たり判定も形に合わせます。Mesh Basics は、数を変えると形がどう変わるかを手元で確かめる全4回のシリーズです。このバッチでは概要と第1・2回を公開しています。
+
+:::note[出典とライセンス]
+Jasper Flick の「Mesh Basics」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[公式一覧](https://catlikecoding.com/unity/tutorials/mesh-basics/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 配列から形と反応を学ぶ
+
+Mesh Basics では従来の `Mesh` API を使います。位置を `Vector3[]`、三角形の番号を `int[]` に入れ、配列を読みながら形を直接組み立てます。`subMeshCount` による描き分け、複合コライダーによる当たり判定、実行時の頂点変形へと学習を進める構成です。
+
+<Viz id="mesh-basics-grid" props={{ kind: 'overview' }} caption="格子の点から面、丸い箱、当たり判定へ進みます。段階を送って、形を決める情報を比べます。" />
+
+[Procedural Meshes](/unity/procedural-meshes/)は `Mesh.MeshData` と Jobs/Burst を使う新しいシリーズです。配列を共有する格子から複数種類の球へ進み、データの渡し方と並列化も学びます。Mesh Basics の公式一覧では、この新しいシリーズが後継として案内されています。ここでは従来の配列 API の計算過程を、Unity 6 の画面と図で追います。
+
+## 今回公開する二つの回
+
+| 回 | 原文 | 確かめること |
+| --- | --- | --- |
+| [01 頂点を並べて格子を作る](/unity/mesh-basics/01-procedural-grid/) | Procedural Grid | 行と列を頂点番号へ変え、三角形、法線、UV、接線を順にそろえます。 |
+| [02 箱の角を丸めて模様を貼る](/unity/mesh-basics/02-rounded-cube/) | Rounded Cube | 外殻の頂点を共有して丸め、三つのサブメッシュと複合コライダーを作ります。 |
+
+### 第1回で点と面をつなぐ
+
+横10・縦5の格子には66頂点があります。色付きの模様を貼ると、左下から右上へ進むUVの向きが分かります。三角形を裏から見ると消えることと、法線マップで細かな凹凸の光が加わることも確かめます。
+
+![Mesh Basics 第1回の色付き格子。横10、縦5のマスに、UVに沿う色の変化と格子の枠線が見えます。](../../../../assets/unity/mesh-basics/01-procedural-grid/gameplay.png)
+
+<Viz id="mesh-basics-grid" props={{ kind: 'vertices' }} caption="図は小さな横4・縦3の格子です。一行5頂点、全部で20頂点になる順番を追います。" />
+
+### 第2回で外殻を丸める
+
+同じ頂点を隣の面でも使い、輪を高さ方向につなぎます。内側に置いた箱からの向きを法線にすると、角と辺の光が滑らかにつながります。Z・X・Yの面を別の材料で描き、丸める前の座標で格子模様をそろえます。
+
+![Mesh Basics 第2回の角を丸めた箱。青いZ面、橙のX面、青緑のY面を三つのサブメッシュで描き分けています。](../../../../assets/unity/mesh-basics/02-rounded-cube/submeshes.png)
+
+<Viz id="mesh-basics-grid" props={{ kind: 'inner-box-rounding' }} caption="角の点を内側の箱へクランプし、そこから半径1だけ離すと、角が丸まります。" />
+
+## 後半二回への見通し
+
+第3回の Cube Sphere では、立方体を球へ変える方法を扱う予定です。第4回の Mesh Deformation では、実行時に頂点を動かし、押された形が戻る反応を扱う予定です。この二回の日本語ページと完成版コードは、次のバッチで追加します。
+
+<ConceptDiagram diagram={flow('前半の二回で形を組み、後半で球と変形へ広げる予定です。', [
+  [['公開中・Procedural Grid', '頂点配列と三角形、UVと接線']],
+  [['公開中・Rounded Cube', '外殻の共有、丸み、描き分けと当たり判定']],
+  [['次回バッチ・Cube Sphere', '立方体から球を作る予定']],
+  [['次回バッチ・Mesh Deformation', '実行時の頂点変形を学ぶ予定']],
+])} />
+
+## 手元で始める
+
+Universal 3D の新規プロジェクトで試します。使う回のフォルダーを `unity/Assets/MeshBasics/` から `.meta` ごと `Assets` へコピーし、空のゲームオブジェクトへ各回のシーン構築コンポーネントを付けます。各回のフォルダーには独立した名前空間と asmdef があり、第1回と第2回をそれぞれ単体で再生できます。具体的な値と確認場所は各回の「Unity で動かす」にあります。
+
+:::note[Unity 6 での変更]
+Unity 6000.6.10f1、URP 17.6.0、Input System 1.20.1、Gamma カラースペースで確認します。第1回の材料は URP/Lit、第2回の独自シェーダーは URP 用 HLSL にしました。色付き格子と法線マップは C# から生成します。原文の生成順の観察は、段階式の図解と Gizmos で確かめます。作例は Play で表示され、入力操作は使いません。
+:::
+
+<PathLessonMap path="unity/mesh-basics" />

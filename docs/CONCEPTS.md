@@ -198,9 +198,9 @@
 | [六つの隣を調べる Minecomb](../src/content/docs/unity/prototypes/02-minecomb.mdx) | 列のずれに合わせて六近傍を求める、ジョブの中で種から乱数を作る、35個の点に立方体でビットマップ記号を描く、フラッドフィルで地雷が隣にないマスから連続して開く |
 | [街の屋根を走り続ける](../src/content/docs/unity/prototypes/03-runner-2.mdx) | 押した長さでジャンプを変える、建物を列につなぎ再利用する、1フレームを短く刻んで当たりを調べる |
 | [迷路を歩き、追う・逃げる](../src/content/docs/unity/prototypes/04-maze-2.mdx) | カプセルに沿って壁に当たる人を歩かせる、通路を一本ずつ伸ばして全マスをつなぐ、匂いの数を開いた通路へ広げる、読む配列と書く配列を分けるダブルバッファー、匂いを比べて追う相手と逃げる相手を動かす |
-| [タイルを回して長い道をつなぐ](../src/content/docs/unity/prototypes/05-serpensquares.mdx) | 入り口の組と使用済みの橋を記録する、要素が増減する NativeList をジョブに渡す |
+| [タイルを回して長い道をつなぐ](../src/content/docs/unity/prototypes/05-serpensquares.mdx) | 要素が増減する NativeList をジョブに渡す、入り口の組と使用済みの橋を記録する |
 | [三つそろえて連鎖する Match 3](../src/content/docs/unity/prototypes/06-match-3.mdx) | 盤面の計算と駒の表示を分ける、消去と落下から連鎖を作る、そろった列を数えて得点の倍率を上げる、仮交換で次に打てる手を探す |
-| [跳ねる球を割りながら生き残る](../src/content/docs/unity/prototypes/07-bouncy-ball-shooter.mdx) | 端をまたぐ近い差を求める、重なり量と重さで球を押し戻す、目標へ近づくほど速さを落とす SmoothDamp、NativeReference でジョブと1個の数を共有する、余り時間で表示位置を予測する |
+| [跳ねる球を割りながら生き残る](../src/content/docs/unity/prototypes/07-bouncy-ball-shooter.mdx) | 端をまたぐ近い差を求める、重なり量と重さで球を押し戻す、目標へ近づくほど速さを落とす SmoothDamp、余り時間で表示位置を予測する、NativeReference でジョブと1個の数を共有する |
 | [Tower Defense シリーズ（概要）](../src/content/docs/unity/tower-defense/index.mdx) | — |
 | [盤面を作り、目的地への道を調べる](../src/content/docs/unity/tower-defense/01-the-board.mdx) | 近いマスから調べる幅優先探索 |
 | [敵を生み、道に沿って動かす](../src/content/docs/unity/tower-defense/02-enemies.mdx) | タイルの境をつないで進む、円の四分の一の長さで曲がる |
@@ -214,21 +214,21 @@
 | [頂点を動かして波を作る](../src/content/docs/unity/flow/03-waves.mdx) | 点を円に沿って動かして波の山を尖らせる、波長に合わせて山の鋭さを決める、波長から山が進む速さを決める |
 | [水の向こう側に霧とゆがみを重ねる](../src/content/docs/unity/flow/04-looking-through-water.mdx) | 背景を先に描いて半透明の水を重ねる、深度テクスチャから水の中を通る長さを求める、描き終えた背景の色を画像として読む、底までの長さに応じて水の色へ近づける、水面の傾きで背景を読む場所をずらす |
 | [Custom SRP シリーズ（概要）](../src/content/docs/unity/custom-srp/index.mdx) | — |
-| [カメラの一枚を描く手順を作る](../src/content/docs/unity/custom-srp/01-custom-render-pipeline.mdx) | 描画パイプラインと設定のアセット、Render Graph への作業の登録、コマンドバッファーと深度バッファー、カメラごとのカリング、描画リストとキュー、カメラの Clear Flags |
-| [描画の準備と呼び出しをまとめる](../src/content/docs/unity/custom-srp/02-draw-calls.mdx) | 描画呼び出し、SRP Batcher と定数バッファー、描画リストのインスタンシング、透明さの境目で切り抜く |
-| [平行光で面の明るさと光沢を描く](../src/content/docs/unity/custom-srp/03-directional-lights.mdx) | 見える平行光から向きと色を取り出す、内積から光の入射量を求める、BRDF で広がる光と光沢を計算する、乗算済みアルファで光沢を残す |
+| [カメラの一枚を描く手順を作る](../src/content/docs/unity/custom-srp/01-custom-render-pipeline.mdx) | カメラごとの描画パイプラインを組み立てる、保存したパイプラインアセットから描画を始める、Render Graph へ描く作業と読み書きを登録する、描く命令をコマンドバッファーにためる、深度バッファーに手前の物までの近さを残す、カメラから外れた物を候補から外す、描く物と順番を描画リストにまとめる、描画キューの番号で物を分ける、二台目のカメラが色と深度を残すか決める |
+| [描画の準備と呼び出しをまとめる](../src/content/docs/unity/custom-srp/02-draw-calls.mdx) | 一回の描画呼び出しで形を描くよう指示する、SRP Batcher で描く前の準備を減らす、材質ごとの値を定数バッファーにまとめる、描画リストで同じ形をまとめて描く、透明さの境目で絵を切り抜く |
+| [平行光で面の明るさと光沢を描く](../src/content/docs/unity/custom-srp/03-directional-lights.mdx) | 見える平行光から向きと色を取り出す、光と面の向きから受け取る光の量を求める、BRDF で広がる光と光沢を計算する、乗算済みアルファで光沢を残す |
 | [平行光が落とす影を描く](../src/content/docs/unity/custom-srp/04-directional-shadows.mdx) | 光から見た距離をシャドウマップに残す、影の画像を一枚のアトラスに並べる、遠近で影の範囲をカスケードに分ける、比較する距離を少しずらして誤差を避ける、近くのマスでも比べて影の縁を柔らかくする |
 | [光を先に計算して保存する](../src/content/docs/unity/custom-srp/05-baked-light.mdx) | 動かない光を先に計算して保存する、動かない面の光をライトマップに保存する、空間の測定点から動く物に光を渡す、大きな物の中に光を読む格子を置く、事前計算に使う材質の色を Meta パスで渡す、発光する面の光を焼き込みへ渡す |
 | [保存した影と動く影を合わせる](../src/content/docs/unity/custom-srp/06-shadow-masks.mdx) | 直接光が通る割合を先に保存する、影の値を動く物の周りから読む、距離で保存した影へ切り替える |
 | [距離で形を替え、周囲の景色を映す](../src/content/docs/unity/custom-srp/07-lod-and-reflections.mdx) | 画面での大きさに応じて形の細かさを選ぶ、二つの形に描く画素を分ける、周囲の六方向を撮って面に映す、面の粗さに合うぼかしの段を選ぶ、横から見る面の映り込みを強める |
-| [複数のマップで質感を描く](../src/content/docs/unity/custom-srp/08-complex-maps.mdx) | 光を受ける前の地の色を読むアルベド、材質の値を一枚に詰めるマスクマップ、別の繰り返しで細部を重ねるディテールマップ、面を基準に向きを表す接線空間 |
-| [点光源とスポットライト](../src/content/docs/unity/custom-srp/09-point-and-spot-lights.mdx) | 光源と面を結ぶ点光源、距離の二乗で光を弱める逆二乗、照らす向きからのずれで弱めるスポットライト、物ごとのライトリスト |
-| [点光源とスポットライトの影](../src/content/docs/unity/custom-srp/10-point-and-spot-shadows.mdx) | 位置を持つ光の影を一方向または六方向から描く、離れた物ほど小さく写す透視投影、遠近を付けた座標を最後の成分で割る透視除算 |
-| [描いた画像に光のにじみを重ねる](../src/content/docs/unity/custom-srp/11-post-processing.mdx) | 描き終えた画像を表示前に加工するポストプロセス、画面を覆う三角形、明るい所を周りへにじませるブルーム、小さくした画像を重ねるブルームピラミッド、明るさの境目を決めるThresholdとKnee、中央を多く混ぜるガウスぼかし、周囲の色で滑らかに拡大するBicubic Upsampling |
-| [1を超える光を残して画面へ収める](../src/content/docs/unity/custom-srp/12-hdr.mdx) | 明るさを1まで保存するLDRと1を超えて保存するHDR、見た目の明るさを表す輝度、小さな強い光のちらつきを弱めるファイアフライ対策、加算型と散乱型のブルーム、強い光を表示の範囲へ収めるトーンマッピング |
-| [画面の色を整えて雰囲気を作る](../src/content/docs/unity/custom-srp/13-color-grading.mdx) | 画面全体の色を整えるカラーグレーディング、露出、コントラスト、白の基準をそろえるホワイトバランス、色相と彩度、暗い所と明るい所を染め分けるスプリットトーニング、赤・緑・青を混ぜ直すチャンネルミキサー、暗部・中間・明部の調整、色の変換表LUT、大きな明るさを表へ入れるLog C |
-| [複数のカメラの画像を分けて重ねる](../src/content/docs/unity/custom-srp/14-multiple-cameras.mdx) | カメラごとに仕上げた画像を重ねる最終ブレンド、描く物と照らす光を共通の目印で選ぶ描画レイヤー |
-| [粒の絵を動かして背景となじませる](../src/content/docs/unity/custom-srp/15-particles.mdx) | 並べた絵を切り替えて混ぜるフリップブック、カメラや壁との距離で粒を薄くする近距離フェードとソフトパーティクル、保存した背景をずらして読むゆがみ |
+| [複数のマップで質感を描く](../src/content/docs/unity/custom-srp/08-complex-maps.mdx) | 光を受ける前の地の色を画像から読む、一枚の画像の四つの成分を材質の設定に使う、地の色とは別の繰り返しで細かな模様を重ねる、面に沿う二方向と正面で矢印を表す |
+| [点光源とスポットライト](../src/content/docs/unity/custom-srp/09-point-and-spot-lights.mdx) | 光源と面を結んで光が届く向きを調べる、光の強さを距離の二乗で割って弱める、光が進む向きから離れるほど弱める、物ごとに影響する光の番号を選ぶ |
+| [点光源とスポットライトの影](../src/content/docs/unity/custom-srp/10-point-and-spot-shadows.mdx) | 位置を持つ光の影を一方向または六方向から描く、離れた物ほど小さく写す、遠近を付けた座標を最後の成分で割る |
+| [描いた画像に光のにじみを重ねる](../src/content/docs/unity/custom-srp/11-post-processing.mdx) | 描き終えた画像を表示前に加工する、画面を覆う三角形で各画素を加工する、明るい所の色を周りへにじませる、小さくした画像を重ねて広いにじみを作る、にじみを取り出す明るさの境目を滑らかにする、中央を多く混ぜて周りをぼかす、小さい画像を周囲の色で滑らかに拡大する |
+| [1を超える光を残して画面へ収める](../src/content/docs/unity/custom-srp/12-hdr.mdx) | 1を超える明るさを途中の画像へ保存する、小さな強い光がにじみに与えるちらつきを弱める、赤・緑・青から見た目の明るさを求める、元の光を減らしながら周囲へ散らす、大きな明るさを表示できる範囲へ収める |
+| [画面の色を整えて雰囲気を作る](../src/content/docs/unity/custom-srp/13-color-grading.mdx) | 画面全体の色を整える、描いた画像の明るさを二倍や半分へ変える、基準の明るさからの差を広げる、白に見せる基準をそろえる、色合いと鮮やかさを変える、暗い所と明るい所を別々の色へ寄せる、赤・緑・青を混ぜ直して出力の色を作る、暗部・中間・明部を違う割合で調整する、入力の色に対応する出力を変換表から読む、大きな明るさまで変換表の範囲へ入れる |
+| [複数のカメラの画像を分けて重ねる](../src/content/docs/unity/custom-srp/14-multiple-cameras.mdx) | 別々に描いたカメラの画像を最後に重ねる、描く物と照らす光を共通の目印で選ぶ |
+| [粒の絵を動かして背景となじませる](../src/content/docs/unity/custom-srp/15-particles.mdx) | 並べた粒の絵を切り替えて動きを作る、カメラや壁に近い粒を距離に応じて薄くする、保存した背景をずらして粒の向こうをゆがめる |
 | [描く画像の大きさを変える](../src/content/docs/unity/custom-srp/16-render-scale.mdx) | 表示先を保ち途中の画像の画素数を変える、大きく描いて縮め細かい段差を弱める、画像の一画素の幅をUVへ直す、近くの四画素を混ぜて画像の大きさを変える |
 | [描いた画像の輪郭をなめらかにする](../src/content/docs/unity/custom-srp/17-fxaa.mdx) | 描いた画像の明暗から段差を選んで弱める、境目の判定に使う明るさを画像へ保存する、細かい形が限られた画素で段差に見える、近くの平均から色を混ぜる量を求める、境目の端を探して混ぜる量を決める |
 | [Hex Map シリーズ（概要）](../src/content/docs/unity/hex-map/index.mdx) | — |
@@ -242,21 +242,23 @@
 | [水面と岸を作る](../src/content/docs/unity/hex-map/08-water.mdx) | 標高と水位から水面の高さを求める、水面の間を辺と角でつなぐ、岸までの割合で泡を描く、川の流れと岸の模様を注ぎ口で混ぜる、滝の下端を湖の水面で切る |
 | [地形の飾り](../src/content/docs/unity/hex-map/09-terrain-features.mdx) | 地形の三点から飾りの候補点を求める、位置から同じ抽選値の表を読む、密度の境目から飾りの大きさを選ぶ、建物と畑と植物の候補を抽選値で比べる |
 | [壁](../src/content/docs/unity/hex-map/10-walls.mdx) | 囲む印が違うセルの間へ壁を作る、辺の中間から両側へ壁の厚みを取る、壁の底を低い側から三分の一の高さへ下ろす、道と川の所へ壁の通り道を開ける、三セルの角をつなぎ壁の端を閉じる |
-
-| [塔・橋・特別な建物](../src/content/docs/unity/hex-map/11-more-features.mdx) | 同じ高さの角への塔の配置と抽選、壁の根元を下げて上端を保つ、両岸の道から橋の位置・向き・長さを決める、特別番号と川・道・通常の飾りの優先順 |
-| [地図の保存と読み込み](../src/content/docs/unity/hex-map/12-saving-and-loading.mdx) | 地形番号と共通の色の配列、一セル11バイトの記録、川の128足しと道の六つの欄、全セルを一時配列へ読み確認後に適用する |
-| [地図の管理](../src/content/docs/unity/hex-map/13-managing-maps.mdx) | セルの列と行から作る区画、操作を一つに絞るモーダル画面、保存形式ごとの地図の大きさ、名前付きの保存と一覧からの選択 |
-| [地形の模様](../src/content/docs/unity/hex-map/14-terrain-textures.mdx) | 頂点のRGBを配分に使うスプラットマップ、同じ大きさの画像を束ねるテクスチャ配列、面の頂点へ共通の三つの番号を渡す、地面のXとZから模様を読む |
-| [距離](../src/content/docs/unity/hex-map/15-distances.mdx) | 三つの座標の差から歩数を数える、材質の印で格子を切り替える、調べる候補から隣へ探索を広げる、地形と道の移動コスト、費用の小さい候補から確定するダイクストラ法 |
-| [経路探索](../src/content/docs/unity/hex-map/16-pathfinding.mdx) | 来たセルの記録から道筋を戻る、使った費用と残りの見積もりを足すA*、優先度付きキューで候補を取り出す |
-| [1ターンで進める距離](../src/content/docs/unity/hex-map/17-limited-movement.mdx) | ターンごとの移動枠と使い残し、探索の世代番号で候補と調べ終わりを見分ける |
-| [ユニットを置いて動かす](../src/content/docs/unity/hex-map/18-units.mdx) | ユニットとセルの相互記録、ほかの駒のいるセルを避ける道筋、位置と向きの保存と読み戻し |
-| [道筋に沿ってユニットを動かす](../src/content/docs/unity/hex-map/19-animating-movement.mdx) | 道筋の受け渡しと目的地の予約、二次ベジェ曲線、曲線に沿った向き |
-| [見える範囲を霧で表す](../src/content/docs/unity/hex-map/20-fog-of-war.mdx) | セルを見ているユニットの数、セルデータ画像と明暗 |
-| [一度見た場所を覚える](../src/content/docs/unity/hex-map/21-exploration.mdx) | 探索済みの記録、未探索を隠す描画、保存形式3 |
-| [高さに合わせて視界を広げる](../src/content/docs/unity/hex-map/22-advanced-vision.mdx) | 見た目だけの段階的な変化、高さと最短距離による視界、探索できない外周 |
-| [陸を自動で作る](../src/content/docs/unity/hex-map/23-generating-land.mdx) | 地形を上げ下げするかたまり、水面をまたぐセルと陸の残り枠、シード、形式4の高さ |
-| [陸を分けて崖をならす](../src/content/docs/unity/hex-map/24-regions-and-erosion.mdx) | 陸の中心を選ぶ生成領域、外周と領域の間隔、土を隣へ移す侵食 |
+| [塔・橋・特別な建物](../src/content/docs/unity/hex-map/11-more-features.mdx) | 同じ高さの壁の角を選んで塔を置く、壁の根元を下げて上端を保つ、両岸の道から橋の位置と向きと長さを求める、特別番号でセルの中央を大きく使う |
+| [地図の保存と読み込み](../src/content/docs/unity/hex-map/12-saving-and-loading.mdx) | 地形番号から共通の色を読み直す、一セルの値を十一バイトへ並べる、川の有無と方向を一バイトへまとめる、六方向の道を一バイトの欄へまとめる、全セルを確かめてから地図へ戻す |
+| [地図の管理](../src/content/docs/unity/hex-map/13-managing-maps.mdx) | セルの列数と行数から区画を作る、操作を一つに絞るモーダル画面、保存形式の番号で地図の大きさを読み分ける、名前を選べる地図の一覧 |
+| [地形の模様](../src/content/docs/unity/hex-map/14-terrain-textures.mdx) | 頂点のRGBを模様の配分に使う、同じ大きさの模様を重ねたテクスチャ配列、同じ面の頂点へ同じ三つの地形番号を渡す、地面を真上から測って模様を読む |
+| [セルまでの距離](../src/content/docs/unity/hex-map/15-distances.mdx) | 三つの座標の差から六角形の歩数を数える、材質の印で地面の格子を切り替える、調べる候補を並べて隣へ探索を広げる、地形と道に合わせて一歩の費用を変える、費用が小さい候補から距離を確定する |
+| [道筋を見つける](../src/content/docs/unity/hex-map/16-pathfinding.mdx) | 来たセルを覚えて目的地から道筋を戻る、使った費用と残りの見積もりで探索する、優先度の小さいセルを先に取り出す |
+| [1ターンで進める距離](../src/content/docs/unity/hex-map/17-limited-movement.mdx) | ターンごとの移動枠で道筋を区切る、番号で今回の探索と調べ終わったセルを見分ける |
+| [ユニットを置いて動かす](../src/content/docs/unity/hex-map/18-units.mdx) | ユニットといるセルを互いに記録する、ユニットの位置と向きを保存して戻す |
+| [道筋に沿ってユニットを動かす](../src/content/docs/unity/hex-map/19-animating-movement.mdx) | 見つけた道筋をユニットへ渡す、辺の中点を二次ベジェ曲線でつなぐ |
+| [見える範囲を霧で表す](../src/content/docs/unity/hex-map/20-fog-of-war.mdx) | セルを見ているユニットの数を数える、セルの値を画像の一画素に書く |
+| [一度見た場所を覚える](../src/content/docs/unity/hex-map/21-exploration.mdx) | 一度見たセルを覚える、探索済みの印を保存する |
+| [高さに合わせて視界を広げる](../src/content/docs/unity/hex-map/22-advanced-vision.mdx) | 表示の明るさを少しずつ変える、高さと最短距離で視界を決める、外周を探索できない帯にする |
+| [陸を自動で作る](../src/content/docs/unity/hex-map/23-generating-land.mdx) | 近くのセルをひとかたまりずつ上げ下げする、水面をまたいだセルだけを数える、地図を作る乱数の出発点を指定する、負の高さも一バイトで保存する |
+| [陸を分けて崖をならす](../src/content/docs/unity/hex-map/24-regions-and-erosion.mdx) | 陸を作り始める範囲を分ける、土を低い隣へ移して崖をならす |
 | [水を巡らせて気候を作る](../src/content/docs/unity/hex-map/25-water-cycle.mdx) | 見えない水分を明るさで見る、地面の水分と雲の間で水を巡らせる、風と山の高さから雨陰を作る、今と次の二組で気候を更新する |
 | [気候に合わせた土地と川](../src/content/docs/unity/hex-map/26-biomes-and-rivers.mdx) | 高く湿った場所から川を始める、低い方向を選びやすくして川を延ばす、行き止まりに水をためて湖を作る、南北の位置と高さから気温を求める、気温と水分の表から地形と植物を選ぶ |
-| [地図の東西をつなぐ](../src/content/docs/unity/hex-map/27-wrapping.mdx) | 東端と西端を隣にする、遠い区画の列を反対側へ運ぶ、地図一周で同じノイズの値に戻る、地図の幅を足し引きして短い距離を選ぶ |
+| [東西をつなぐ地図](../src/content/docs/unity/hex-map/27-wrapping.mdx) | 地図の東端と西端を隣どうしにする、画面から遠い区画の列を反対側へ運ぶ、地図一周で同じノイズの値に戻る、地図の幅を足し引きして短い距離を選ぶ |
+| [Mesh Basics シリーズ（概要）](../src/content/docs/unity/mesh-basics/index.mdx) | — |
+| [頂点を並べて格子を作る](../src/content/docs/unity/mesh-basics/01-procedural-grid.mdx) | 格子の座標を頂点配列の番号へ直す、頂点を結ぶ順序で三角形の表を決める、UV と接線で模様と凹凸の向きをそろえる |
+| [箱の角を丸めて模様を貼る](../src/content/docs/unity/mesh-basics/02-rounded-cube.mdx) | 側面の輪と上下の面で外殻の頂点を共有する、内側の箱から丸い表面の位置と法線を求める、三方向の面を分けて材料と格子の座標を選ぶ、箱とカプセルを重ねて丸い外形に当たり判定を付ける |
