@@ -85,7 +85,8 @@ namespace CSharpLearn.MarchingSquares.BeingColorful
             maxFeatureAngle = Mathf.Clamp(featureAngle, 0f, 180f);
             maxParallelAngle = Mathf.Clamp(parallelAngle, 0f, 90f);
             cell.sharpFeatureLimit = Mathf.Cos(maxFeatureAngle * Mathf.Deg2Rad);
-            cell.parallelLimit = Mathf.Cos(maxParallelAngle * Mathf.Deg2Rad);
+            // cos(90°) in float is -4.37e-8, not 0; clamp so 90° never lets opposite normals count as parallel.
+            cell.parallelLimit = Mathf.Max(0f, Mathf.Cos(maxParallelAngle * Mathf.Deg2Rad));
         }
 
         public void SetMaxFeatureAngle(float angle)

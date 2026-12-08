@@ -50,14 +50,15 @@ function dot(svg: SVGSVGElement, p: Point, r: number, tone: Tone, hollow = false
 }
 
 // Explanation box like _lib/svg box(), with 22px between lines so the two text lines never touch.
-function noteBox(svg: SVGSVGElement, x: number, y: number, width: number, height: number, lines: string[], tone: Tone) {
+// size shrinks the text on narrow stages (label() never goes below 12px).
+function noteBox(svg: SVGSVGElement, x: number, y: number, width: number, height: number, lines: string[], tone: Tone, size = 14) {
   const color = palette[tone];
   svgEl(svg, 'rect', {
     x, y, width, height, rx: 8, stroke: color,
     fill: `color-mix(in srgb, ${color} 9%, var(--viz-surface, #fff))`,
   });
   lines.forEach((line, index) => {
-    label(svg, x + width / 2, y + height / 2 + (index - (lines.length - 1) / 2) * 22, line, { align: 'middle', bold: index === 0 });
+    label(svg, x + width / 2, y + height / 2 + (index - (lines.length - 1) / 2) * 22, line, { align: 'middle', bold: index === 0, size });
   });
 }
 
@@ -163,6 +164,14 @@ function patternNotes(index: number): string[] {
   const [a, b, c, d] = p.states;
   const { f, walls } = build(p);
   const kinds = new Set(p.states.filter((s) => s > 0)).size;
+  if (p.name === '0001') {
+    // Only one fill state plus the empty D: a plain two-state corner, nothing to average and no color seam.
+    return [
+      `隅の状態は A=${a}・B=${b}・C=${c}・D=${d} です（0 は空）。初めて出た順に番号を振り直すとパターン ${p.name} になります。塗る色は 1 つだけで、D は空です。`,
+      `${p.feature} が辺 C-D と辺 B-D の交点から角の点 f (${f![0].toFixed(2)}, ${f![1].toFixed(2)}) を求めます。状態は 1 と空（0）の 2 つだけなので、第3回と同じ 2 状態の角です。平均する点も色の境目もありません。`,
+      `FillABC が f を角にした上面を張り、空いた隅 D に面した側だけに AddCDBD(cell.i, f.position) で f を通る壁を 1 本立てます。D は空なので FillD は何も描きません。`,
+    ];
+  }
   return [
     `隅の状態は A=${a}・B=${b}・C=${c}・D=${d} です（0 は空）。初めて出た順に番号を振り直すとパターン ${p.name} になり、${kinds} 色の組み合わせが 15 通りのどれかにまとまります。`,
     f
@@ -200,7 +209,9 @@ function bandCell(outside: number, maxAngle: number) {
   // HasConnectionAD: flip = (a < b) == (a < c), always true here because b and c share a state.
   const dot = dotP(stored1, mul(stored2, -1));
   const limit = Math.cos((maxAngle * Math.PI) / 180);
-  const bridged = dot > limit;
+  // IsParallel uses a strict >. At exactly BAND_SPLIT_DEG the two values are equal in theory, but JS
+  // rounding can leave dot 1 ULP above limit; the epsilon keeps that equal case "not parallel".
+  const bridged = dot > limit + 1e-12;
   const middle = mul(add(add(ab, ac), add(bd, cd)), 0.25);
   return { ab, bd, ac, cd, stored1, stored2, dot, limit, bridged, middle };
 }
@@ -216,7 +227,7 @@ function parallelNotes(outside: number, maxAngle: number): string[] {
     outside === 0
       ? '状態 1 の細い帯が対角 A→D を通り、外側は空（状態 0）です。法線は高い状態から低い状態へ、帯の外へ向きます。'
       : '外側を状態 2 で塗りました。2 > 1 なので Validate*Normal が残った交点の法線を反転し、法線は帯の内側（2 → 1）を向きます。',
-    `帯の 2 本の輪郭は ${BAND_SPLIT_DEG}° だけ傾きが違います。IsParallel は dot(n1, −n2) = ${band.dot.toFixed(4)} を cos ${maxAngle}° = ${band.limit.toFixed(4)} と比べます。`,
+    `帯の 2 本の輪郭は ${BAND_SPLIT_DEG}° だけ傾きが違います。IsParallel は dot(n1, −n2) = ${band.dot.toFixed(4)} を cos ${maxAngle}° = ${band.limit.toFixed(4)} と比べ、前の方が大きいときだけ平行とみなします。${maxAngle === BAND_SPLIT_DEG ? '今は 2 つが同じ値なので、平行とはみなしません。' : ''}`,
     result,
   ];
 }
@@ -294,6 +305,10 @@ export default {
         const boxY = oy + size + 40;
         const height = boxY + 64 + 16;
         const svg = canvas(stage, width, height, text[step]!);
+        // Narrow stages (about 265px at a 320px viewport): smaller note text and a wider note box.
+        const narrow = width < 300;
+        const noteSize = narrow ? 12 : 14;
+        const noteX = narrow ? 8 : 12;
         const map = (p: Point): Point => [ox + p[0] * size, oy + (1 - p[1]) * size];
         polygon(svg, [A, B, D, C].map(map), 'neutral', 0.03);
 
@@ -324,12 +339,15 @@ export default {
           cornerLabel(B, 'B', p.states[1]);
           cornerLabel(C, 'C', p.states[2]);
           cornerLabel(D, 'D', p.states[3]);
+          const single = p.name === '0001';
           const lines = step === 0
-            ? [`パターン ${p.name}`, `塗り分け: ${p.fills}`]
+            ? [`パターン ${p.name}`, narrow ? p.fills : `塗り分け: ${p.fills}`]
             : step === 1
-              ? [p.feature, f ? `合流点 f = (${f[0].toFixed(2)}, ${f[1].toFixed(2)})` : '角の点なし（まっすぐ）']
-              : walls.length ? ['壁は空いた隅に面した辺だけ', `半分の壁 ${walls.length} 本（赤い太線）`] : ['壁なし', '色どうしの境目に壁は立たない'];
-          noteBox(svg, 12, boxY, width - 24, 64, lines, step === 2 && walls.length ? 'warning' : step === 1 ? 'accent' : 'neutral');
+              ? [p.feature, f ? `${single ? '角の点' : '合流点'} f = (${f[0].toFixed(2)}, ${f[1].toFixed(2)})` : '角の点なし（まっすぐ）']
+              : single
+                ? ['壁は空いた隅 D に面した側だけ', 'AddCDBD が f を通る 1 本']
+                : walls.length ? ['壁は空いた隅に面した辺だけ', `半分の壁 ${walls.length} 本（赤い太線）`] : ['壁なし', '色どうしの境目に壁は立たない'];
+          noteBox(svg, noteX, boxY, width - noteX * 2, 64, lines, step === 2 && walls.length ? 'warning' : step === 1 ? 'accent' : 'neutral', noteSize);
           return;
         }
 
@@ -391,7 +409,7 @@ export default {
           : step === 1
             ? [`dot(n1, −n2) = ${band.dot.toFixed(4)}`, `cos ${value}° = ${band.limit.toFixed(4)}`]
             : band.bridged ? ['平行 → 帯をつなぐ', 'FillADToB・FillADToC'] : outside === 0 ? ['平行でない → 帯が切れる', 'FillA・FillD が別々'] : ['平行でない → 中央で合流', 'FillJoinedCorners'];
-        noteBox(svg, 12, boxY, width - 24, 64, lines, step === 2 ? (band.bridged ? 'value' : 'warning') : step === 1 ? 'accent' : 'neutral');
+        noteBox(svg, noteX, boxY, width - noteX * 2, 64, lines, step === 2 ? (band.bridged ? 'value' : 'warning') : step === 1 ? 'accent' : 'neutral', noteSize);
       },
     });
   },

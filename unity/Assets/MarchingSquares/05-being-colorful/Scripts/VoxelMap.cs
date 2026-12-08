@@ -16,7 +16,7 @@ namespace CSharpLearn.MarchingSquares.BeingColorful
         [Range(0f, 90f)] public float maxParallelAngle = 5f;
         public float wallDepth = 0.25f;
         // 0 erases, 1..materials.Length paints that color.
-        [Range(0, 3)] public int fillTypeIndex = 1;
+        [Min(0)] public int fillTypeIndex = 1;
         [Range(0, 5)] public int radiusIndex = 1;
         public StencilType stencilType = StencilType.Circle;
         public Camera inputCamera;

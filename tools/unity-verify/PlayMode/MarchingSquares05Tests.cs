@@ -568,6 +568,280 @@ namespace UnityVerify
             Assert.That(diagonal.Count(p => InsideSurface(big.SurfaceMesh(2), p)), Is.EqualTo(0), "Pinched at every diagonal cell center");
         }
 
+        // A thin band whose two sides have different states: side1 lies beyond n1, side2 beyond n2.
+        static void PaintTwoSidedBand(MS05.VoxelGrid grid, int fill, int side1, int side2, Vector2 c, float w, Vector2 n1, Vector2 n2)
+        {
+            int StateAt(Vector2 p) => Vector2.Dot(p - c, n1) >= w ? side1 : Vector2.Dot(p - c, n2) >= w ? side2 : fill;
+            MS05.Voxel[] voxels = grid.Voxels;
+            int r = grid.resolution;
+            foreach (var v in voxels)
+            {
+                v.state = StateAt(v.position);
+                v.xEdge = v.yEdge = float.MinValue;
+                v.xNormal = v.yNormal = Vector2.zero;
+            }
+            void Cross(MS05.Voxel min, MS05.Voxel max, bool horizontal)
+            {
+                if (min.state == max.state) return;
+                bool first = min.state == side1 || max.state == side1;
+                Vector2 n = first ? n1 : n2;
+                int side = first ? side1 : side2;
+                float f0 = Vector2.Dot(min.position - c, n) - w, f1 = Vector2.Dot(max.position - c, n) - w;
+                Vector2 p = Vector2.Lerp(min.position, max.position, f0 / (f0 - f1));
+                // n points out of the band into that side. Store it from the higher state toward the lower one.
+                Vector2 stored = fill > side ? n : -n;
+                if (horizontal) { min.xEdge = p.x; min.xNormal = stored; }
+                else { min.yEdge = p.y; min.yNormal = stored; }
+            }
+            for (int y = 0; y < r; y++)
+            for (int x = 0; x < r; x++)
+            {
+                int i = y * r + x;
+                if (x + 1 < r) Cross(voxels[i], voxels[i + 1], true);
+                if (y + 1 < r) Cross(voxels[i], voxels[i + r], false);
+            }
+            grid.Triangulate();
+        }
+
+        static float CornerTriangle(Vector2 corner, Vector2 p, Vector2 q) =>
+            Mathf.Abs((p.x - corner.x) * (q.y - corner.y) - (p.y - corner.y) * (q.x - corner.x)) * 0.5f;
+
+        [Test]
+        public void MS05_0120と0112の3色帯でflipなしの平行判定とHasConnectionBCを検証する()
+        {
+            // 0120: A = D = 2, B = 1, C = 3. A is between a lower and a higher neighbor, so flipA and flipD are
+            // false: IsParallel must compare the stored normals as they are (n1 and -n2 point the same way).
+            Vector2 n1 = Rotate(new Vector2(1f, -1f).normalized, 1.5f);
+            Vector2 n2 = Rotate(new Vector2(-1f, 1f).normalized, -1.5f);
+            Vector2 center = new Vector2(0.5f, 0.5f);
+            MS05.VoxelGrid ad = CreateCell("MS05 Band 0120", 3, 5f);
+            PaintTwoSidedBand(ad, 2, 1, 3, center, 0.08f, n1, n2);
+            MS05.Voxel[] v = ad.Voxels;
+            Assert.That(new[] { v[0].state, v[1].state, v[2].state, v[3].state }, Is.EqualTo(new[] { 2, 1, 3, 2 }));
+            Assert.That(MS05.VoxelGrid.PatternOf(2, 1, 3, 2), Is.EqualTo("0120"));
+            Assert.That((v[0].state < v[1].state) == (v[0].state < v[2].state), Is.False, "flipA is false");
+            Assert.That((v[3].state < v[2].state) == (v[3].state < v[1].state), Is.False, "flipD is false");
+            var probe = new MS05.VoxelCell { a = v[0], b = v[1], c = v[2], d = v[3],
+                sharpFeatureLimit = ad.SharpFeatureLimit, parallelLimit = ad.ParallelLimit };
+            Assert.That(probe.IsParallel(v[0].xNormal, v[0].yNormal, false), Is.True, "Stored normals already agree");
+            Assert.That(probe.IsParallel(v[0].xNormal, v[0].yNormal, true), Is.False, "Flipping them would make them opposite");
+            Assert.That(probe.IsParallel(v[2].xNormal, v[1].yNormal, false), Is.True);
+            Assert.That(probe.CheckedFeatureSW.exists || probe.CheckedFeatureNE.exists, Is.False, "3° apart: no corner inside");
+            Assert.That(probe.HasConnectionAD(probe.CheckedFeatureSW, probe.CheckedFeatureNE), Is.True);
+
+            // Bridged: state 2 runs from A to D, B and C keep their corner triangles.
+            var q = new Vector2(0.53f, 0.47f);
+            float triB = CornerTriangle(v[1].position, v[0].XEdgePoint, v[1].YEdgePoint);
+            float triC = CornerTriangle(v[2].position, v[2].XEdgePoint, v[0].YEdgePoint);
+            Assert.That(InsideSurface(ad.SurfaceMesh(2), q), Is.True, "0120 bridged at 5°");
+            Assert.That(SurfaceArea(ad.SurfaceMesh(1)), Is.EqualTo(triB).Within(1e-5f), "FillB: corner triangle");
+            Assert.That(SurfaceArea(ad.SurfaceMesh(3)), Is.EqualTo(triC).Within(1e-5f), "FillC: corner triangle");
+            Assert.That(SurfaceArea(ad.SurfaceMesh(2)), Is.EqualTo(0.25f - triB - triC).Within(1e-5f), "FillADToB + FillADToC");
+            for (int m = 1; m <= 3; m++) AssertClockwise(ad.SurfaceMesh(m), $"0120 bridged state {m}");
+            ad.SetMaxParallelAngle(0f);
+            Assert.That(InsideSurface(ad.SurfaceMesh(2), q), Is.False, "0120 pinched at 0°");
+            Assert.That(InsideSurface(ad.SurfaceMesh(1), q), Is.True, "Pinched: B's color reaches the diagonal");
+            Assert.That(SurfaceArea(ad.SurfaceMesh(1)) + SurfaceArea(ad.SurfaceMesh(2)) + SurfaceArea(ad.SurfaceMesh(3)),
+                Is.EqualTo(0.25f).Within(1e-5f));
+
+            // 0112: B = C = 2, A = 1, D = 3. The band runs from B to C; flipB and flipC are false.
+            Vector2 m1 = Rotate(new Vector2(-1f, -1f).normalized, 1.5f);
+            Vector2 m2 = Rotate(new Vector2(1f, 1f).normalized, -1.5f);
+            MS05.VoxelGrid bc = CreateCell("MS05 Band 0112", 3, 5f);
+            PaintTwoSidedBand(bc, 2, 1, 3, center, 0.08f, m1, m2);
+            MS05.Voxel[] u = bc.Voxels;
+            Assert.That(new[] { u[0].state, u[1].state, u[2].state, u[3].state }, Is.EqualTo(new[] { 1, 2, 2, 3 }));
+            Assert.That(MS05.VoxelGrid.PatternOf(1, 2, 2, 3), Is.EqualTo("0112"));
+            Assert.That((u[1].state < u[0].state) == (u[1].state < u[3].state), Is.False, "flipB is false");
+            Assert.That((u[2].state < u[0].state) == (u[2].state < u[3].state), Is.False, "flipC is false");
+            var probeBC = new MS05.VoxelCell { a = u[0], b = u[1], c = u[2], d = u[3],
+                sharpFeatureLimit = bc.SharpFeatureLimit, parallelLimit = bc.ParallelLimit };
+            Assert.That(probeBC.IsParallel(u[0].xNormal, u[1].yNormal, false), Is.True);
+            Assert.That(probeBC.IsParallel(u[0].xNormal, u[1].yNormal, true), Is.False);
+            Assert.That(probeBC.HasConnectionBC(probeBC.CheckedFeatureSE, probeBC.CheckedFeatureNW), Is.True);
+
+            var q2 = new Vector2(0.47f, 0.47f);
+            float triA = CornerTriangle(u[0].position, u[0].XEdgePoint, u[0].YEdgePoint);
+            float triD = CornerTriangle(u[3].position, u[2].XEdgePoint, u[1].YEdgePoint);
+            Assert.That(InsideSurface(bc.SurfaceMesh(2), q2), Is.True, "0112 bridged at 5°");
+            Assert.That(SurfaceArea(bc.SurfaceMesh(1)), Is.EqualTo(triA).Within(1e-5f), "FillA: corner triangle");
+            Assert.That(SurfaceArea(bc.SurfaceMesh(3)), Is.EqualTo(triD).Within(1e-5f), "FillD: corner triangle");
+            Assert.That(SurfaceArea(bc.SurfaceMesh(2)), Is.EqualTo(0.25f - triA - triD).Within(1e-5f), "FillBCToA + FillBCToD");
+            for (int m = 1; m <= 3; m++)
+            {
+                AssertClockwise(bc.SurfaceMesh(m), $"0112 bridged state {m}");
+                Assert.That(bc.WallMesh(m).vertexCount, Is.EqualTo(0), "No empty corner, no wall");
+            }
+            bc.SetMaxParallelAngle(0f);
+            Assert.That(InsideSurface(bc.SurfaceMesh(2), q2), Is.False, "0112 pinched at 0°");
+            Assert.That(InsideSurface(bc.SurfaceMesh(1), q2), Is.True, "Pinched: A's color reaches the diagonal");
+            Assert.That(SurfaceArea(bc.SurfaceMesh(1)) + SurfaceArea(bc.SurfaceMesh(2)) + SurfaceArea(bc.SurfaceMesh(3)),
+                Is.EqualTo(0.25f).Within(1e-5f));
+        }
+
+        [Test]
+        public void MS05_3色の合流点は角の点がなければ3交点の重心へ戻る()
+        {
+            // Axis-aligned outlines meet at 90°. At 135° every corner pair is sharp and they agree on (s, s);
+            // at 20° no pair qualifies (the opposite-edge pair is parallel anyway), so Junction falls back to
+            // the centroid of the three crossings.
+            var cases = new (string pattern, System.Func<MS05.VoxelCell, MS05.FeaturePoint> junction,
+                System.Func<MS05.VoxelCell, MS05.FeaturePoint[]> pairs, System.Func<MS05.VoxelCell, Vector2[]> edges)[]
+            {
+                ("0012", k => k.FeatureNEW, k => new[] { k.CheckedFeatureEW, k.CheckedFeatureNE, k.CheckedFeatureNW }, k => new[] { k.AC, k.BD, k.CD }),
+                ("0102", k => k.FeatureNSE, k => new[] { k.CheckedFeatureNS, k.CheckedFeatureSE, k.CheckedFeatureNE }, k => new[] { k.AB, k.BD, k.CD }),
+                ("0121", k => k.FeatureNSW, k => new[] { k.CheckedFeatureNS, k.CheckedFeatureNW, k.CheckedFeatureSW }, k => new[] { k.AB, k.AC, k.CD }),
+                ("0122", k => k.FeatureSEW, k => new[] { k.CheckedFeatureEW, k.CheckedFeatureSE, k.CheckedFeatureSW }, k => new[] { k.AB, k.AC, k.BD }),
+            };
+            const float t = 0.3f;
+            float s = 0.25f + 0.5f * t;
+            foreach (var entry in cases)
+            {
+                MS05.VoxelGrid grid = BuildPattern(entry.pattern, new[] { 1, 2, 3, 4 }, t);
+                MS05.Voxel[] v = grid.Voxels;
+                MS05.VoxelCell Probe() => new MS05.VoxelCell { a = v[0], b = v[1], c = v[2], d = v[3],
+                    sharpFeatureLimit = grid.SharpFeatureLimit, parallelLimit = grid.ParallelLimit };
+
+                MS05.FeaturePoint sharp = entry.junction(Probe());
+                Assert.That(sharp.exists, Is.True, $"{entry.pattern} at 135°");
+                Assert.That(Vector2.Distance(sharp.position, new Vector2(s, s)), Is.LessThan(1e-5f), $"{entry.pattern}: corners meet at (s, s)");
+
+                grid.SetMaxFeatureAngle(20f);
+                MS05.VoxelCell probe = Probe();
+                Assert.That(entry.pairs(probe).Any(f => f.exists), Is.False, $"{entry.pattern}: no sharp pair at 20°");
+                Vector2[] e = entry.edges(probe);
+                Vector2 centroid = (e[0] + e[1] + e[2]) / 3f;
+                Assert.That(Vector2.Distance(centroid, new Vector2(s, s)), Is.GreaterThan(0.05f), "The centroid is a different point");
+                MS05.FeaturePoint junction = entry.junction(probe);
+                Assert.That(junction.exists, Is.True, $"{entry.pattern}: the fallback always exists");
+                Assert.That(Vector2.Distance(junction.position, centroid), Is.LessThan(1e-5f), $"{entry.pattern}: centroid (e1 + e2 + e3) / 3");
+
+                float total = 0f;
+                foreach (int m in v.Select(x => x.state).Distinct())
+                {
+                    Mesh surface = grid.SurfaceMesh(m);
+                    AssertClockwise(surface, $"{entry.pattern} state {m}");
+                    Assert.That(surface.vertices.Count(p => Vector2.Distance(p, centroid) < 1e-5f), Is.EqualTo(1),
+                        $"{entry.pattern}: state {m} meets at the centroid");
+                    total += SurfaceArea(surface);
+                }
+                Assert.That(total, Is.EqualTo(0.25f).Within(1e-5f), $"{entry.pattern}: no gap, no overlap");
+                Object.DestroyImmediate(grid.gameObject);
+            }
+        }
+
+        // One cell with axis-aligned outlines: ab / cd are the x of the A-B / C-D crossings, ac / bd the y of the
+        // A-C / B-D crossings. Normals point from the higher state toward the lower one.
+        MS05.VoxelGrid BuildCell(string name, int[] states, float ab, float cd, float ac, float bd)
+        {
+            MS05.VoxelGrid cell = CreateCell(name, 3);
+            MS05.Voxel[] v = cell.Voxels;
+            for (int k = 0; k < 4; k++) v[k].state = states[k];
+            void X(MS05.Voxel min, MS05.Voxel max, float x)
+            {
+                if (min.state == max.state) return;
+                min.xEdge = x;
+                min.xNormal = new Vector2(min.state > max.state ? 1f : -1f, 0f);
+            }
+            void Y(MS05.Voxel min, MS05.Voxel max, float y)
+            {
+                if (min.state == max.state) return;
+                min.yEdge = y;
+                min.yNormal = new Vector2(0f, min.state > max.state ? 1f : -1f);
+            }
+            X(v[0], v[1], ab);
+            X(v[2], v[3], cd);
+            Y(v[0], v[2], ac);
+            Y(v[1], v[3], bd);
+            cell.Triangulate();
+            return cell;
+        }
+
+        [Test]
+        public void MS05_平行でない対角の橋渡しとIsInside判定による角の点の除外を検証する()
+        {
+            // Two overlapping rectangles on opposite corners (pattern 0110). Their outlines are 90° apart, so not
+            // parallel: the band is found from the sharp corners with IsBelowLine. The empty corner on one side
+            // has its sharp point on the far side of the diagonal; IsInside* must drop it, otherwise its
+            // pentagon folds over the diagonal and a triangle turns counter-clockwise.
+            var cases = new (string label, int[] states, float ab, float cd, float ac, float bd, bool ad, Vector2 clipped, Vector2 kept)[]
+            {
+                ("AD, B clipped by ABD", new[] { 1, 0, 0, 1 }, 0.4f, 0.3f, 0.7f, 0.6f, true, new Vector2(0.4f, 0.6f), new Vector2(0.3f, 0.7f)),
+                ("AD, C clipped by ACD", new[] { 1, 0, 0, 1 }, 0.7f, 0.6f, 0.4f, 0.3f, true, new Vector2(0.6f, 0.4f), new Vector2(0.7f, 0.3f)),
+                ("BC, A clipped by ABC", new[] { 0, 1, 1, 0 }, 0.6f, 0.7f, 0.6f, 0.7f, false, new Vector2(0.6f, 0.6f), new Vector2(0.7f, 0.7f)),
+                ("BC, D clipped by BCD", new[] { 0, 1, 1, 0 }, 0.3f, 0.4f, 0.3f, 0.4f, false, new Vector2(0.4f, 0.4f), new Vector2(0.3f, 0.3f)),
+            };
+            foreach (var k in cases)
+            {
+                MS05.VoxelGrid grid = BuildCell($"MS05 Diagonal {k.label}", k.states, k.ab, k.cd, k.ac, k.bd);
+                MS05.Voxel[] v = grid.Voxels;
+                var probe = new MS05.VoxelCell { a = v[0], b = v[1], c = v[2], d = v[3],
+                    sharpFeatureLimit = grid.SharpFeatureLimit, parallelLimit = grid.ParallelLimit };
+                MS05.FeaturePoint fA = probe.FeatureSW, fB = probe.FeatureSE, fC = probe.FeatureNW, fD = probe.FeatureNE;
+                Assert.That(fA.exists && fB.exists && fC.exists && fD.exists, Is.True, $"{k.label}: four sharp corners");
+                Assert.That(probe.IsParallel(v[0].xNormal, v[0].yNormal, true) || probe.IsParallel(v[2].xNormal, v[1].yNormal, true), Is.False);
+                Assert.That(probe.IsParallel(v[0].xNormal, v[1].yNormal, true) || probe.IsParallel(v[2].xNormal, v[0].yNormal, true), Is.False);
+                if (k.ad)
+                {
+                    Assert.That(probe.HasConnectionAD(fA, fD), Is.True, $"{k.label}: the corners of A and D overlap");
+                    Assert.That(probe.IsInsideABD(fB.position), Is.EqualTo(Vector2.Distance(fB.position, k.kept) < 1e-5f), k.label);
+                    Assert.That(probe.IsInsideACD(fC.position), Is.EqualTo(Vector2.Distance(fC.position, k.kept) < 1e-5f), k.label);
+                }
+                else
+                {
+                    Assert.That(probe.HasConnectionAD(fA, fD), Is.False, $"{k.label}: A and D stay apart");
+                    Assert.That(probe.HasConnectionBC(fB, fC), Is.True, $"{k.label}: the corners of B and C overlap");
+                    Assert.That(probe.IsInsideABC(fA.position), Is.EqualTo(Vector2.Distance(fA.position, k.kept) < 1e-5f), k.label);
+                    Assert.That(probe.IsInsideBCD(fD.position), Is.EqualTo(Vector2.Distance(fD.position, k.kept) < 1e-5f), k.label);
+                }
+
+                // The band: a straight cut where the point was dropped (half the cell minus a 0.35 x 0.35 / 2
+                // corner triangle = 0.06375), a notch through the kept point (half the cell minus a
+                // 0.05 x 0.05 square = 0.1225). All four cases are mirror images of each other.
+                Mesh surface = grid.SurfaceMesh(1);
+                AssertClockwise(surface, k.label);
+                Assert.That(SurfaceArea(surface), Is.EqualTo(0.06375f + 0.1225f).Within(1e-5f), $"{k.label}: area");
+                Assert.That(surface.vertices.Count(p => Vector2.Distance(p, k.clipped) < 1e-5f), Is.EqualTo(0), $"{k.label}: dropped point unused");
+                Assert.That(surface.vertices.Count(p => Vector2.Distance(p, k.kept) < 1e-5f), Is.EqualTo(1), $"{k.label}: kept point used");
+                var walls = WallSegments(grid.WallMesh(1));
+                Assert.That(walls.Count, Is.EqualTo(3), $"{k.label}: one straight section and two through the kept point");
+                AssertWallFacesOutward(grid.WallMesh(1), k.label, compareNormals: false);
+                foreach (var segment in walls)
+                {
+                    Vector2 direction = (segment.to - segment.from).normalized;
+                    var outward = new Vector2(-direction.y, direction.x);
+                    Vector2 middle = (segment.from + segment.to) * 0.5f;
+                    Assert.That(InsideSurface(surface, middle - outward * 0.01f), Is.True, $"{k.label}: band behind wall");
+                    Assert.That(InsideSurface(surface, middle + outward * 0.01f), Is.False, $"{k.label}: empty in front of wall");
+                }
+                Object.DestroyImmediate(grid.gameObject);
+            }
+        }
+
+        [Test]
+        public void MS05_IsParallelはゼロ法線と90度上限で平行とみなさない()
+        {
+            // cos(90°) in float is about -4.37e-8. The grid clamps the limit to 0 so that perpendicular normals
+            // are never "parallel".
+            MS05.VoxelGrid grid = CreateCell("MS05 Parallel 90", 3, 90f);
+            Assert.That(grid.maxParallelAngle, Is.EqualTo(90f));
+            Assert.That(grid.ParallelLimit, Is.EqualTo(0f), "Clamped, never below 0");
+            var probe = new MS05.VoxelCell { parallelLimit = grid.ParallelLimit };
+            Assert.That(probe.IsParallel(Vector2.right, Vector2.up, false), Is.False, "Perpendicular at the 90° limit");
+            Assert.That(probe.IsParallel(Vector2.right, Vector2.right, false), Is.True);
+            foreach (bool flip in new[] { false, true })
+            {
+                Assert.That(probe.IsParallel(Vector2.zero, Vector2.right, flip), Is.False, $"zero n1, flip {flip}");
+                Assert.That(probe.IsParallel(Vector2.right, Vector2.zero, flip), Is.False, $"zero n2, flip {flip}");
+            }
+            // Even with the raw negative limit, a zero normal (dot = 0 > -4.37e-8) must not count as parallel.
+            probe.parallelLimit = Mathf.Cos(90f * Mathf.Deg2Rad);
+            Assert.That(probe.parallelLimit, Is.LessThan(0f));
+            Assert.That(probe.IsParallel(Vector2.zero, Vector2.right, false), Is.False);
+            Assert.That(probe.IsParallel(Vector2.right, Vector2.zero, true), Is.False);
+            Assert.That(probe.IsParallel(Vector2.zero, Vector2.zero, true), Is.False);
+        }
+
         [Test]
         public void MS05_異色隣接の半分壁AddHalfSectionと法線維持を検証する()
         {

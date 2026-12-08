@@ -104,7 +104,7 @@ Jasper Flick の「Marching Squares」シリーズをもとに、日本語の説
 Unity 6000.6.10f1 の **Universal 3D** テンプレートでプロジェクトを作り、使う回のフォルダー（`unity/Assets/MarchingSquares/01-partitioning-space/`、`02-sharing-and-crossing/`、`03-staying-sharp/`、`04-erecting-walls/`、`05-being-colorful/` のいずれか）を `.meta` ごと `Assets` へコピーします。空のゲームオブジェクトへ各回のシーン構築コンポーネント（`MarchingSquares01Scene` から `MarchingSquares05Scene`）を付けて再生するだけで、外部プレハブや他回のスクリプトなしで動作します。
 
 :::note[Unity 6 での変更]
-Unity 6000.6.10f1、URP 17.6.0、Input System 1.20.1、Gamma カラースペースで検証しています。表面とマーカーのマテリアルは URP/Lit と URP/Unlit をコードで生成し、旧 `UnityEngine.Input` を Input System 1.20.1 の `Mouse.current` へ移行しました。また、原文の旧 `OnGUI()` 画面ボタンは廃止し、Inspector の公開フィールド（`fillType`、`radiusIndex`、`stencilType`）とテスト・スクリプトから呼べる `TryEditAt` / `EditVoxels` API に置き換えています。
+Unity 6000.6.10f1、URP 17.6.0、Input System 1.20.1、Gamma カラースペースで検証しています。表面とマーカーのマテリアルは URP/Lit と URP/Unlit をコードで生成し、旧 `UnityEngine.Input` を Input System 1.20.1 の `Mouse.current` へ移行しました。また、原文の旧 `OnGUI()` 画面ボタンは廃止し、Inspector の公開フィールド（`fillType`（第5回では `fillTypeIndex`）、`radiusIndex`、`stencilType`）とテスト・スクリプトから呼べる `TryEditAt` / `EditVoxels` API に置き換えています。
 :::
 
 <PathLessonMap path="unity/marching-squares" />

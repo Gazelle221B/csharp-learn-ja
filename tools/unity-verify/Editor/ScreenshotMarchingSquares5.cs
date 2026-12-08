@@ -40,18 +40,19 @@ namespace UnityVerify
 
         private static void MultiFillRenderers()
         {
-            var cam = SetupPerspective(new Vector3(0.35f, -2.05f, -2.55f), new Vector3(0.02f, 0.0f, 0.10f), 40f);
+            var cam = SetupPerspective(new Vector3(0.35f, -2.05f, -2.55f), new Vector3(0.02f, -0.08f, 0.10f), 40f);
             var grid = Grid05("Colorful Island", new Vector3(-0.9f, -0.9f, 0f), 12, 1.8f, 5f, 0.3f);
             Stamp05(grid, new MS05.VoxelStencil(), 1, 0.46f, 0.60f, 1.02f);
             Stamp05(grid, new MS05.VoxelStencilCircle(), 2, 0.46f, 1.18f, 1.06f);
             Stamp05(grid, new MS05.VoxelStencil(), 3, 0.34f, 0.92f, 0.50f);
 
             // Exploded view: pull each color's surface + wall apart, so the open seams between colors show.
+            // renderers[3] moves down less than the others pull up, so its wall keeps clear of the footer.
             var offsets = new Dictionary<int, Vector3>
             {
                 [1] = new Vector3(-0.30f, 0.12f, 0f),
                 [2] = new Vector3(0.30f, 0.16f, 0f),
-                [3] = new Vector3(0.02f, -0.30f, 0f),
+                [3] = new Vector3(0.02f, -0.20f, 0f),
             };
             var origin = grid.transform.position;
             foreach (int m in States(grid))

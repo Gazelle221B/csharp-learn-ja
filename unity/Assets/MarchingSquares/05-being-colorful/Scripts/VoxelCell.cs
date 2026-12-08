@@ -46,6 +46,8 @@ namespace CSharpLearn.MarchingSquares.BeingColorful
         // Two outlines run (almost) side by side: a thin band that must not be pinched in two.
         public bool IsParallel(Vector2 n1, Vector2 n2, bool flip)
         {
+            // A zero normal has no direction, so it can never run side by side with another outline.
+            if (n1.sqrMagnitude < 1e-6f || n2.sqrMagnitude < 1e-6f) return false;
             return Vector2.Dot(n1, flip ? -n2 : n2) > parallelLimit;
         }
 
