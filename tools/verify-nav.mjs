@@ -83,10 +83,10 @@ const hexMapSeries = {
 const meshBasicsSeries = {
   directory: 'mesh-basics',
   label: 'Mesh Basics',
-  lessons: ['01-procedural-grid', '02-rounded-cube'],
+  lessons: ['01-procedural-grid', '02-rounded-cube', '03-cube-sphere', '04-mesh-deformation'],
   previous: 'hex-map/27-wrapping/',
-  previewAlt: /三方向.*角の丸い箱/,
-  checkSliders: false,
+  previewAlt: /押すとへこみ、バネと減衰で元の形へ戻る球/,
+  checkSliders: true,
 };
 const finalMeshSlugs = proceduralMeshSlugs.slice(-2);
 let passed = 0;

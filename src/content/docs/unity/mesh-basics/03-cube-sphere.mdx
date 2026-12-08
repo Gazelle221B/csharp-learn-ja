@@ -1,0 +1,132 @@
+---
+title: 立方体の格子から球を作る
+description: 立方体の外殻を二つの方法で球面へ写します。格子の密度を比べ、半径、法線、模様、当たり判定をそろえます。
+tldr:
+  - '🎯 立方体の外殻から模様付きの球を作る'
+  - '💡 写し方を変えて格子の密度をそろえる'
+  - '⚠️ 頂点色に入れる格子座標は255まで'
+sidebar:
+  order: 14
+module:
+  minutes: 75
+  level: 中級
+  objectives:
+    - 立方体の外殻に必要な頂点と面を計算できる
+    - 正規化と解析的写像の格子密度を比較できる
+    - 球の半径から頂点の位置と法線を設定できる
+    - 三つの材料と球のコライダーを配置できる
+  prerequisites:
+    - Mesh Basics 第2回
+    - ベクトルの長さと正規化
+references:
+  - title: 'Catlike Coding（原文） Cube Sphere'
+    url: https://catlikecoding.com/unity/tutorials/cube-sphere/
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import sphereSource from '../../../../../unity/Assets/MeshBasics/03-cube-sphere/Scripts/CubeSphere.cs?raw';
+import sceneSource from '../../../../../unity/Assets/MeshBasics/03-cube-sphere/Scripts/CubeSphereScene.cs?raw';
+import shaderSource from '../../../../../unity/Assets/MeshBasics/03-cube-sphere/Shaders/CubeSphereGrid.shader?raw';
+
+[前の回](/unity/mesh-basics/02-rounded-cube/)で作った外殻を使い、格子が球面を覆うように頂点を動かします。原点から伸びる直線に沿って写す方法と、各軸を別々に縮める方法で、球面に並ぶマスの大きさを比べます。
+
+![完成した格子模様の球。半径1、頂点数602の情報が添えられています。](../../../../assets/unity/mesh-basics/03-cube-sphere/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Cube Sphere」をもとに、Unity 6 向けに翻案しました。日本語の本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/cube-sphere/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 立方体の外殻を球へ写す
+
+前回の `RoundedCube` と同じように四角い輪を積んで上下に蓋をし、共有する頂点を一度だけ登録します。今回は全軸を `gridSize` 分割します。角は8個、各辺の途中は `gridSize - 1` 個、各面の内側はその二乗です。分割数10なら、8＋12×9＋6×81で602頂点、各面に100マス、全体で1200三角形です。形を変えても三角形の番号はそのまま使えます。
+
+整数座標を `new Vector3(x, y, z) * 2f / gridSize - Vector3.one` で −1〜1 へ移した点を `v` とします。外殻では少なくとも一軸の絶対値が1です。まず `v.normalized` で、原点からの向きを保ったまま長さ1にします。角を写すと三成分が約0.577になり、面の中心は元の位置に残ります。中心から等間隔だった点も、角に近づくにつれて球の上で間隔が詰まります。
+
+<Viz id="mesh-basics-sphere-deform" props={{ kind: 'cube-to-sphere' }} caption="同じ正方形の格子を二つの方法で球面に写します。分割数を動かして、中心と角のマスを見比べます。" />
+
+![同じ角度から見た二つの球。左の単純正規化では元の立方体の角に格子が集まり、右の解析的写像では間隔の差が小さくなります。](../../../../assets/unity/mesh-basics/03-cube-sphere/normalized-vs-mapped.png)
+
+## 解析的写像で格子の密度をそろえる
+
+球に写した点 `s` の長さの二乗を `1 - (1 - x²)(1 - y²)(1 - z²)` と置きます。外殻ではどれか一つの括弧が0なので、積は0、長さの二乗は1です。展開すると、二軸が関わる積と三軸が関わる積が現れます。二軸の項を二つに、三軸の項を三つに分けると、X成分の二乗は `x²(1 - y²/2 - z²/2 + y²z²/3)` です。
+
+<ConceptDiagram diagram={flow('外殻の座標から解析的写像のX成分を作ります。YとZも同じ手順です。', [
+  [['整数座標を移す', '各軸の範囲を −1〜1 にそろえる']],
+  [['長さの二乗を決める', '1 − (1 − x²)(1 − y²)(1 − z²)']],
+  [['積を各軸に配分する', '二軸の項は半分ずつ、三軸の項は三分の一ずつ']],
+  [['各成分を求める', '平方根に元の軸の値を掛け、符号を保つ']],
+])} />
+
+`SetVertex` では係数に `Mathf.Sqrt` を取り、元の成分を掛けます。Xは `s.x = v.x * Mathf.Sqrt(1f - y2 / 2f - z2 / 2f + y2 * z2 / 3f)` です。YとZも対象の軸を入れ替えて計算します。角と中心のセル面積の差は正規化より小さくなります。辺付近には伸びるセルもあり、面積は場所に応じて変わります。
+
+<Viz id="mesh-basics-sphere-deform" props={{ kind: 'analytical-formula' }} caption="軸の値を変えると、平方根の中身と写像した座標がどう変わるか追えます。" />
+
+原点から `s` を指す方向が単位法線です。`normals[i] = s` で向きを決め、`vertices[i] = normals[i] * radius` で半径 `radius` の位置に置きます。半径を変えても法線は同じです。`mesh.RecalculateBounds()` で書き上げた頂点を囲う描画範囲を求めます。
+
+![淡い球面のワイヤーフレームと外向きの法線。各矢印は球の中心から頂点を通る方向に伸びています。](../../../../assets/unity/mesh-basics/03-cube-sphere/normals.png)
+
+## 三つの面グループと球の当たり判定
+
+Z、X、Yの順に、向かい合う2面を一組のサブメッシュにします。一組のインデックス数は `gridSize * gridSize * 12` です。`cubeUV` に移動前の格子座標を `Color32` で保存し、シェーダーで255倍します。Z面は `v.color.xy * 255`、X面は `v.color.yz * 255`、Y面は `v.color.xz * 255` を使います。頂点色に保存した座標が球面の格子の境界になります。
+
+![青いZ面、橙のX面、緑のY面の境目が分かる球。三色それぞれに格子模様が続いています。](../../../../assets/unity/mesh-basics/03-cube-sphere/submeshes.png)
+
+<Viz id="mesh-basics-sphere-deform" props={{ kind: 'sphere-submeshes' }} caption="面の番号と格子座標の成分を照らし合わせ、半径を変えたときの描画とコライダーを確認します。" />
+
+`SphereCollider` の `center` は `Vector3.zero`、`radius` はメッシュと同じ値です。滑らかなコライダーと、頂点間を張る平らな三角形には小さな差があります。分割を増やすほど見た目の輪郭が球へ近づきます。
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1 の **Universal 3D** を使います。URP は17.6.0、Input System は1.20.1、Color Space は **Gamma** です。
+2. `unity/Assets/MeshBasics/03-cube-sphere/` を `.meta` ごと `Assets` へコピーします。空のシーンから既存のカメラと照明を外し、原点に置いた空のゲームオブジェクトへ **Cube Sphere Scene** を付けます。
+3. Grid Sizeを10、Radiusを1にしてPlayします。青・橙・緑の面をGameビューで見て、球のMesh Filterに602頂点、Sphere ColliderにCenter (0, 0, 0) とRadius 1があることを確認します。
+4. Playを止め、**Use Normalized Mapping** を切り替えて再生します。面の中心と三色が接する角の近くで、格子の幅を比べます。
+
+:::note[Unity 6 での変更]
+原文のBuilt-in用シェーダーをURP 17.6.0のHLSL Litへ置き換えました。`UniversalFragmentPBR` に外向きの法線を渡し、`_FACES_Z`、`_FACES_X`、`_FACES_Y` で模様の成分を選びます。シーン構築コンポーネントが照明、カメラ、繰り返し格子テクスチャを用意します。
+
+`gridSize` を1〜255へクランプして `Color32` に収め、頂点の多い外殻には32ビットインデックスを使います。コードと材料は `CSharpLearn.MeshBasics.CubeSphere` の作例として単独で動かせます。
+:::
+
+## 完成版コード
+
+<details><summary>Scripts/CubeSphere.cs</summary><Code code={sphereSource} lang="csharp" title="Scripts/CubeSphere.cs" /></details>
+<details><summary>Shaders/CubeSphereGrid.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/CubeSphereGrid.shader" /></details>
+<details><summary>Scripts/CubeSphereScene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/CubeSphereScene.cs" /></details>
+
+## 課題
+
+1. Grid Sizeが4のとき、外殻の頂点数と全サブメッシュのインデックス数を求めてください。
+2. 点 `(1, 1, 0)` の写像先と、Radiusを2にしたときの頂点位置を求めてください。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 角8、辺36、面内54です。合計98頂点、インデックスは16×12×3で576個です。
+2. XとYの平方根の中身は0.5、Zの出力は0です。写像先は約 `(0.707, 0.707, 0)`、Radius 2で位置は約 `(1.414, 1.414, 0)` です。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-mesh-basics-03-quiz" questions={[
+  { q: '分割数10の外殻の頂点数は？', choices: ['600', '602', '1331'], answer: 1, explain: '角8、辺108、面内486で602です。' },
+  { q: '単純正規化のとき格子が密集する場所は？', choices: ['元の面の中心付近', 'すべてのセルで同じ', '元の立方体の角付近'], answer: 2, explain: '原点から遠い角ほど大きく縮むため、角の付近ではセルが小さくなります。' },
+  { q: '半径を2にすると、外向き法線の長さは？', choices: ['1', '2', '4'], answer: 0, explain: '頂点の位置だけに半径を掛けます。球の法線は単位ベクトルです。' },
+  { q: 'X方向を向く2面で読む格子座標は？', choices: ['XY', 'YZ', 'XZ'], answer: 1, explain: 'X座標は面内で一定なので、YとZを使います。' },
+  { q: 'Sphere Colliderの中心は？', choices: ['(0, 0, 0)', '(1, 1, 1)', '(5, 5, 5)'], answer: 0, explain: '各軸を−1〜1へ移してあるので、原点が球の中心です。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 立方体の六面で頂点を共有し、球へ写す前後で三角形の接続を使い回しました。
+- 解析的写像で、単純正規化で角に偏る格子の間隔を改善しました。
+- 単位法線に半径を掛けて頂点を配置し、同じ半径の当たり判定を作りました。
+- 三つのサブメッシュと整数の格子座標で球面に模様を付けました。
+</Summary>
+
+次の[第4回「押した球をへこませて戻す」](/unity/mesh-basics/04-mesh-deformation/)では、球をクリックして頂点を動かします。

@@ -165,6 +165,8 @@ const unity = {
   hexWrapping: 'unity/hex-map/27-wrapping',
   meshGrid: 'unity/mesh-basics/01-procedural-grid',
   meshRoundedCube: 'unity/mesh-basics/02-rounded-cube',
+  meshCubeSphere: 'unity/mesh-basics/03-cube-sphere',
+  meshDeformation: 'unity/mesh-basics/04-mesh-deformation',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -788,4 +790,12 @@ export const concepts = [
   concept('unity-mesh-cube-rounding', '内側の箱から丸い表面の位置と法線を求める', { unity: unity.meshRoundedCube }, ['inner', 'roundness']),
   concept('unity-mesh-cube-submeshes', '三方向の面を分けて材料と格子の座標を選ぶ', { unity: unity.meshRoundedCube }, ['cubeUV', 'subMeshCount']),
   concept('unity-mesh-cube-colliders', '箱とカプセルを重ねて丸い外形に当たり判定を付ける', { unity: unity.meshRoundedCube }, ['BoxCollider', 'CapsuleCollider']),
+  concept('unity-mesh-sphere-normalization', '立方体の外殻を正規化して球へ写す', { unity: unity.meshCubeSphere }, ['v.normalized', 'gridSize']),
+  concept('unity-mesh-sphere-analytical-mapping', '解析的写像で球面の格子の密度をそろえる', { unity: unity.meshCubeSphere }, ['Mathf.Sqrt']),
+  concept('unity-mesh-sphere-collider', '球の中心と半径に当たり判定を合わせる', { unity: unity.meshCubeSphere }, ['SphereCollider']),
+  concept('unity-mesh-deformation-buffers', '元の位置と変形した位置と速度を頂点ごとに持つ', { unity: unity.meshDeformation }, ['originalVertices', 'displacedVertices', 'vertexVelocities']),
+  concept('unity-mesh-force-attenuation', '表面の外へずらした作用点から距離で力を弱める', { unity: unity.meshDeformation }, ['forceOffset', 'pointToVertex.sqrMagnitude']),
+  concept('unity-mesh-spring-damping', 'バネ復元力と減衰で変形を収束させる', { unity: unity.meshDeformation }, ['springForce', 'Mathf.Clamp01']),
+  concept('unity-mesh-deformation-scale', '逆変換と一様スケールで変形の距離をそろえる', { unity: unity.meshDeformation }, ['uniformScale']),
+  concept('unity-mesh-deformation-input', 'Input System のマウス位置から球を押す', { unity: unity.meshDeformation }, ['Mouse.current', 'TryApplyInputAt']),
 ];

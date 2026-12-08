@@ -1,0 +1,147 @@
+---
+title: 押した球をへこませて戻す
+description: 球の頂点配列を実行中に更新し、クリックした場所をへこませます。距離減衰、バネと減衰、一様スケール、Input System のマウス入力をそろえます。
+tldr:
+  - '🎯 クリックした球の頂点を動かし元へ戻す'
+  - '💡 距離減衰とバネ復元力を毎フレーム更新'
+  - '⚠️ 減衰係数の負値とスケールのずれを防ぐ'
+sidebar:
+  order: 15
+module:
+  minutes: 80
+  level: 中級
+  objectives:
+    - 元の位置、変形後の位置、速度を頂点配列で管理できる
+    - 作用点と距離の二乗から頂点への減衰力を計算できる
+    - バネと減衰で変形したメッシュを元の形へ収束できる
+    - 一様スケールと Input System のレイ入力を連携できる
+  prerequisites:
+    - Mesh Basics 第3回
+    - レイキャストとベクトル演算
+references:
+  - title: 'Catlike Coding（原文） Mesh Deformation'
+    url: https://catlikecoding.com/unity/tutorials/mesh-deformation/
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import deformerSource from '../../../../../unity/Assets/MeshBasics/04-mesh-deformation/Scripts/MeshDeformer.cs?raw';
+import inputSource from '../../../../../unity/Assets/MeshBasics/04-mesh-deformation/Scripts/MeshDeformerInput.cs?raw';
+import sceneSource from '../../../../../unity/Assets/MeshBasics/04-mesh-deformation/Scripts/MeshDeformationScene.cs?raw';
+import sphereSource from '../../../../../unity/Assets/MeshBasics/04-mesh-deformation/Scripts/CubeSphere.cs?raw';
+import shaderSource from '../../../../../unity/Assets/MeshBasics/04-mesh-deformation/Shaders/CubeSphereGrid.shader?raw';
+
+[前の回](/unity/mesh-basics/03-cube-sphere/)で作った球を使い、クリックして押し続けた場所の頂点を動かします。押した部分だけが深くへこみ、ボタンを離すとバネのように揺れて元の球へ戻る仕組みを組み立てます。
+
+![格子模様の球を複数回押してへこませた完成画面。青・橙・緑の格子がゆがみ、再計算した法線に沿って陰影が変わっています。](../../../../assets/unity/mesh-basics/04-mesh-deformation/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Mesh Deformation」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/mesh-deformation/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 頂点の元の位置と速度を持つ
+
+実行中に形を変えて元へ戻すには、基準となる元の位置と、今表示している位置を分けて持ちます。`MeshDeformer` は `MeshFilter.mesh` で複製したメッシュを取得し、`MarkDynamic()` で頻繁な書き換えを伝えます。配列は三つ用意します。元の座標を保つ `originalVertices`、毎フレーム書き換える `displacedVertices`、各頂点の動きを記録する `vertexVelocities` です。
+
+完成例の分割数20では、外殻の頂点数は 8＋12×19＋6×361 で 2402 個です。`displacedVertices` は `originalVertices` を複製して初期化し、`vertexVelocities` は同じ長さのゼロ配列で始めます。毎フレームの終わりに `deformingMesh.vertices = displacedVertices` を代入し、`RecalculateNormals()` と `RecalculateBounds()` で陰影と描画範囲を更新します。
+
+<ConceptDiagram diagram={flow('1フレームの更新で各頂点の変位から速度と位置を求め、メッシュの法線と境界を更新します。', [
+  [['配列を準備する', 'originalVertices・displacedVertices・vertexVelocities']],
+  [['変位から戻す力を足す', 'velocity −= displacement × springForce × deltaTime']],
+  [['減衰で動きを弱める', 'velocity ×= Mathf.Clamp01(1 − damping × deltaTime)']],
+  [['頂点と法線を書き戻す', 'vertices 代入後に RecalculateNormals と RecalculateBounds']],
+])} />
+
+## レイで作用点を決めて力を加える
+
+球の表面にレイが当たった点をそのまま作用点にすると、すぐ近くの頂点までの距離がほぼ 0 になり、向きが定まらず横へ広がってしまいます。そこで `hit.point + hit.normal * forceOffset` のように、面の外向き法線へ `forceOffset`（既定 0.1）だけずらした点を作用点にします。外から押す形になるため、近くの頂点ほど球の中心側へまっすぐ押し込まれます。
+
+![淡い球面へ届くカメラからのレイと命中点、法線方向へ 0.1 だけ外へずらした作用点を示す画面。](../../../../assets/unity/mesh-basics/04-mesh-deformation/force-offset.png)
+
+各頂点へ向かうベクトル `pointToVertex` を求め、距離の二乗 `pointToVertex.sqrMagnitude` を使った逆二乗則の式 `force / (1f + pointToVertex.sqrMagnitude)` で力を弱めます。分母に 1 を足すことで距離が 0 に近づいても値が発散せず、最大値が `force` に収まります。減衰した力に `deltaTime` を掛けて `pointToVertex.normalized` 方向へ速度を加算します。
+
+<Viz id="mesh-basics-sphere-deform" props={{ kind: 'force-attenuation' }} caption="forceOffset を動かすと、命中点の近くに働く力と反対側の遠い頂点に届く力の差が変わります。" />
+
+![24ステップ押し続けた球のへこみ。作用点の近くほど大きなオレンジ色の速度矢印が内側へ向かっています。](../../../../assets/unity/mesh-basics/04-mesh-deformation/dent.png)
+
+## バネと減衰で元の形へ戻す
+
+押すのをやめたら、各頂点を `originalVertices` へ引き戻します。現在の位置との差 `displacement` に `springForce`（既定 20）と `deltaTime` を掛け、速度から引きます。変位が大きいほど強い復元力が働き、元の位置を少し通り越して弾むように戻ります。
+
+バネだけでは振動が止まらないため、`damping`（既定 5）で速度を毎フレーム縮めます。ここで `1f - damping * deltaTime` をそのまま掛けると、フレーム落ちで `deltaTime` が 0.2 秒を超えたときに係数が負になり、速度が反転して暴走します。`Mathf.Clamp01` を使って `Mathf.Clamp01(1f - damping * deltaTime)` と 0〜1 に収めることで、大きな時間幅でも有限の形を保てます。
+
+<Viz id="mesh-basics-sphere-deform" props={{ kind: 'spring-damping' }} caption="経過フレームを動かして、変位が0を越えて反発しながら収束する曲線と各ステップの計算を追います。" />
+
+![力を離してから28ステップ後の反発。オレンジの点が最も深かった位置、緑の矢印が残る変位から元へ戻る向きを示します。](../../../../assets/unity/mesh-basics/04-mesh-deformation/spring-rebound.png)
+
+## 逆変換と一様スケールを扱う
+
+球が移動・回転・拡大縮小されていても、同じ力で同じワールド距離だけへこませる必要があります。まず `transform.InverseTransformPoint(point)` でワールド座標の作用点をメッシュのローカル座標へ移します。これで移動・回転・スケールの影響を取り除いた位置として `displacedVertices` と比べられます。
+
+さらに、距離の減衰とバネの変位をワールド基準でそろえるため、`uniformScale` に `Mathf.Max(transform.localScale.x, 0.0001f)` を保持します。`pointToVertex` と `displacement` には `uniformScale` を掛けてワールド長さに戻し、最後に位置へ速度を足すときは `deltaTime / uniformScale` でローカル座標へ割り戻します。2倍に拡大して半径を半分にした球でも、元の大きさの球と一致するへこみ方になります。
+
+<Viz id="mesh-basics-sphere-deform" props={{ kind: 'uniform-scale' }} caption="一様スケールを変えて、逆変換後のローカル距離とワールド基準の変位が一致する流れを確かめます。" />
+
+## マウスの位置から球を押す
+
+`MeshDeformerInput` は Unity 6 の Input System を使い、`Mouse.current` が存在し左ボタンが押されている間だけ画面座標を読み取ります。読み取った座標を `TryApplyInputAt` へ渡し、カメラから `ScreenPointToRay` でレイを飛ばします。
+
+レイが `SphereCollider` に当たったら、`hit.collider.GetComponent<MeshDeformer>()` で変形コンポーネントを取り出します。見つかったときだけ `hit.point + hit.normal * forceOffset` を作用点として `AddDeformingForce` を呼びます。入力の読み取りとレイ処理を分けておくことで、テストコードからも任意の画面座標を指定して検証できます。
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1 の **Universal 3D** を使います。URP は 17.6.0、Input System は 1.20.1、Active Input Handling は **Input System Package (New)**、Color Space は **Gamma** です。
+2. `unity/Assets/MeshBasics/04-mesh-deformation/` を `.meta` ごと `Assets` へコピーします。第3回のファイルを追加せず、このフォルダーだけで動作します。
+3. 空のシーンから既存のカメラと照明を外し、原点に置いた空のゲームオブジェクトへ **Mesh Deformation Scene** を付けて Play を押します。
+4. Grid Size 20・Radius 1（2402頂点）の格子模様の球が表示されます。Game ビュー上で球の好きな位置を左クリックして押し続けると、そこがへこんで周囲の陰影も変わり、離すと弾みながら元へ戻ります。
+5. 再生中に子オブジェクトの **Cube Sphere** を選び、Mesh Deformer の `Spring Force` や `Damping`、Transform の Scale を一様に変えて押し心地の変化を確かめます。
+
+:::note[Unity 6 での変更]
+原文の旧入力 API `Input.GetMouseButton(0)` と `Input.mousePosition` を、Input System 1.20.1 の `Mouse.current.leftButton.isPressed` と `Mouse.current.position.ReadValue()` に置き換えました。入力判定から切り出した `TryApplyInputAt(screenPosition, deltaTime)` により、PlayMode テストからも同じ経路を実行できます。
+
+低フレームレート時に `1f - damping * deltaTime` が負へ反転して発散する問題を防ぐため、`Mathf.Clamp01(1f - damping * deltaTime)` で減衰係数を 0〜1 に保護しました。シェーダーは URP 17.6.0 用の HLSL Lit（`Custom/Mesh Basics/Cube Sphere Deform Grid`）を使い、`MarkDynamic()` と独立した名前空間 `CSharpLearn.MeshBasics.MeshDeformation` で単体動作させています。
+:::
+
+## 完成版コード
+
+<details><summary>Scripts/MeshDeformer.cs</summary><Code code={deformerSource} lang="csharp" title="Scripts/MeshDeformer.cs" /></details>
+<details><summary>Scripts/MeshDeformerInput.cs</summary><Code code={inputSource} lang="csharp" title="Scripts/MeshDeformerInput.cs" /></details>
+<details><summary>Scripts/MeshDeformationScene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/MeshDeformationScene.cs" /></details>
+<details><summary>Scripts/CubeSphere.cs</summary><Code code={sphereSource} lang="csharp" title="Scripts/CubeSphere.cs" /></details>
+<details><summary>Shaders/CubeSphereGrid.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/CubeSphereGrid.shader" /></details>
+
+## 課題
+
+1. `force = 10` のとき、作用点からの距離が `0.1` の頂点と `2.1` の頂点にかかる減衰後の力をそれぞれ求めてください。
+2. `damping = 5` で `deltaTime = 0.5` のとき、`Mathf.Clamp01` が無い場合とある場合で減衰係数がどう変わるか比べてください。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 距離 `0.1` では `10 / (1 + 0.01) ≈ 9.901`、距離 `2.1` では `10 / (1 + 4.41) ≈ 1.848` です。近い頂点には 5 倍以上の力が働きます。
+2. `1 - 5 * 0.5 = -1.5` となり、`Clamp01` が無いと速度が逆向きに 1.5 倍へ増幅して発散します。`Mathf.Clamp01` を通せば `0` に丸められ、そのフレームで速度が止まります。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-mesh-basics-04-quiz" questions={[
+  { q: '作用点を命中点から法線方向へ forceOffset だけ外へずらす理由は？', choices: ['表面の頂点を球の内側へ向かって押し込むため', 'コライダーの半径を広げるため', '頂点数を減らすため'], answer: 0, explain: '作用点を外へ置くと、近くの頂点へ向かうベクトルが球の内側を向き、自然なへこみになります。' },
+  { q: '減衰力の式 force / (1 + d²) の分母に 1 を足す理由は？', choices: ['距離 d が 0 に近くても力が発散しないようにするため', '距離が遠いほど力を大きくするため', '負の距離を正にするため'], answer: 0, explain: '分母に 1 を足すと d = 0 でも割り算が安全にでき、力の最大値が force に収まります。' },
+  { q: '減衰係数に Mathf.Clamp01(1 - damping * deltaTime) を使う理由は？', choices: ['大きな deltaTime で係数が負になり速度が反転するのを防ぐため', 'バネの振動を永久に続けるため', '法線の長さを 1 に保つため'], answer: 0, explain: '1 - damping * deltaTime が 0 未満になると速度が逆転して増えるため、0〜1 に収めます。' },
+  { q: 'uniformScale が 2 の球で、ローカル位置を更新するときに速度×時間へ行う計算は？', choices: ['uniformScale で割る', 'uniformScale を 2 回掛ける', '何も掛けずそのまま足す'], answer: 0, explain: '変位や距離は uniformScale を掛けてワールド基準で計算し、ローカル頂点へ反映するときに uniformScale で割ります。' },
+  { q: 'Unity 6 の Input System で左ボタン押下を読む式は？', choices: ['Mouse.current.leftButton.isPressed', 'Input.GetMouseButton(0)', 'Physics.RaycastButton()'], answer: 0, explain: '新しい Input System パッケージでは Mouse.current からボタン状態と座標を取得します。' },
+]} />
+
+## まとめ
+
+<Summary>
+- `originalVertices`、`displacedVertices`、`vertexVelocities` の三つの配列で実行中の頂点変形と復元を管理しました。
+- レイ命中点から外へ `forceOffset` ずらした作用点と逆二乗減衰で、押した場所を中心にへこませました。
+- バネ復元力と `Mathf.Clamp01` で保護した減衰を毎フレーム適用し、法線と境界を再計算しました。
+- `InverseTransformPoint` と `uniformScale`、Input System の `Mouse.current` で任意のスケールと入力に対応しました。
+</Summary>
+
+これで Mesh Basics 全4回が完了です。全体の振り返りは[Mesh Basics の概要](/unity/mesh-basics/)で確認でき、より大規模なメッシュを `Mesh.MeshData` と Jobs/Burst で扱う発展編には[Procedural Meshes](/unity/procedural-meshes/)から進めます。

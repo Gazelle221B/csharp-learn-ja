@@ -149,13 +149,13 @@ test('source generation reviews reflection and links to the course reading on re
 });
 
 
-test('Unity includes 116 lessons and the seven noise lessons follow the mesh series', () => {
+test('Unity includes 118 lessons and the seven noise lessons follow the mesh series', () => {
   const noise = [
     '01-hashing', '02-hashing-space', '03-value-noise', '04-perlin-noise',
     '05-noise-variants', '06-voronoi-noise', '07-simplex-noise',
   ]
     .map((slug) => `unity/pseudorandom-noise/${slug}`);
-  assert.equal(lessons.unity.filter(({ overview }) => !overview).length, 116);
+  assert.equal(lessons.unity.filter(({ overview }) => !overview).length, 118);
   const start = lessons.unity.findIndex(({ slug }) => slug === 'unity/pseudorandom-noise');
   assert.deepEqual(lessons.unity.slice(start, start + noise.length + 1).map(({ slug }) => slug), ['unity/pseudorandom-noise', ...noise]);
   assert.equal(lessons.unity[start - 1].slug, 'unity/procedural-meshes/10-icosphere');
@@ -275,12 +275,12 @@ test('the twenty-seven Hex Map lessons follow Custom SRP and supply map, checkpo
   }
 });
 
-test('the two Mesh Basics lessons follow Hex Map and connect map, checkpoints and glossary', () => {
+test('the four Mesh Basics lessons follow Hex Map and connect map, checkpoints and glossary', () => {
   const series = 'unity/mesh-basics';
-  const meshBasics = ['01-procedural-grid', '02-rounded-cube'].map((slug) => `${series}/${slug}`);
+  const meshBasics = ['01-procedural-grid', '02-rounded-cube', '03-cube-sphere', '04-mesh-deformation'].map((slug) => `${series}/${slug}`);
   const start = lessons.unity.findIndex(({ slug }) => slug === series);
   assert.equal(lessons.unity[start - 1].slug, 'unity/hex-map/27-wrapping');
-  assert.deepEqual(lessons.unity.slice(start).map(({ slug }) => slug), [series, ...meshBasics]);
+  assert.deepEqual(lessons.unity.slice(start, start + meshBasics.length + 1).map(({ slug }) => slug), [series, ...meshBasics]);
   assert.equal(lessons.unity[start].overview, true);
   assert.equal(checkpointNotes[series], undefined);
   const nodes = getKnowledgeMap().find(({ id }) => id === 'unity').nodes;

@@ -2571,4 +2571,36 @@ export const conceptRecaps = {
     recap: '三つの箱で平らな部分を覆い、十二本のカプセルで辺と角を埋めます。箱の中心は各辺の長さの半分にそろえます。',
     heading: { unity: '複合コライダーを形に合わせる' },
   },
+  'unity-mesh-sphere-normalization': {
+    recap: '各軸を同じ数に分割した外殻を原点中心へ移し、位置を正規化します。方向を保って長さを一にそろえます。',
+    heading: { unity: '立方体の外殻を球へ写す' },
+  },
+  'unity-mesh-sphere-analytical-mapping': {
+    recap: '他の二軸の二乗から各軸の倍率を求めます。単純な正規化より面の中央と角での格子の大きさが近づきます。',
+    heading: { unity: '解析的写像で格子の密度をそろえる' },
+  },
+  'unity-mesh-sphere-collider': {
+    recap: '球の中心を原点、半径を頂点と同じ値にします。格子の三つの面グループと当たり判定を同じ球へ合わせます。',
+    heading: { unity: '三つの面グループと球の当たり判定' },
+  },
+  'unity-mesh-deformation-buffers': {
+    recap: '元の位置を保存し、表示する位置と速度を別の配列へ持ちます。変位と速度から次の位置を更新します。',
+    heading: { unity: '頂点の元の位置と速度を持つ' },
+  },
+  'unity-mesh-force-attenuation': {
+    recap: '命中点を法線方向へ少しずらし、作用点にします。距離の二乗に一を足して力を割り、近くの頂点を強く押します。',
+    heading: { unity: 'レイで作用点を決めて力を加える' },
+  },
+  'unity-mesh-spring-damping': {
+    recap: '変位に比例する復元力で速度を戻し、減衰で振動を弱めます。減衰係数をゼロ以上に保ち、符号反転を防ぎます。',
+    heading: { unity: 'バネと減衰で元の形へ戻す' },
+  },
+  'unity-mesh-deformation-scale': {
+    recap: '作用点をローカル座標へ戻し、距離と変位を一様スケールで換算します。位置を進めるときには倍率で割ります。',
+    heading: { unity: '逆変換と一様スケールを扱う' },
+  },
+  'unity-mesh-deformation-input': {
+    recap: 'マウスの押下と画面座標を読み、カメラからレイを飛ばします。命中した球へ力と時間を渡します。',
+    heading: { unity: 'マウスの位置から球を押す' },
+  },
 };
