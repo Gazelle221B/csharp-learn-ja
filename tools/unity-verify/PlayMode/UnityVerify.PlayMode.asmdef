@@ -1,6 +1,8 @@
 {
   "name": "UnityVerify.PlayMode",
   "references": [
+    "CSharpLearn.MeshBasics.ProceduralGrid",
+    "CSharpLearn.MeshBasics.RoundedCube",
     "UnityVerify.Tutorial",
     "UnityVerify.Editor",
     "Unity.RenderPipelines.Universal.Runtime",

@@ -78,6 +78,7 @@ import { Viz } from '../../../components';
 | `jobs-timeline` | unity/basics/06 | メインスレッドだけで計算する場合と、ジョブをワーカースレッドに分ける場合の時間軸比較。データの並び(AoS と SoA)の図 |
 | `fractal-tree` | unity/basics/07 | 親から子へ一定の比率で縮小・回転しながら枝分かれする構造(深さを変えられる)。部品の数が深さに対して指数的に増えること |
 | `mesh-steps` | unity/procedural-meshes/概要・01〜04 | props で頂点・三角形・法線・接線・UV を渡し、番号順の接続、面の向き、格子の共有や行のずれを段階ごとに比べる |
+| `mesh-basics-grid` | unity/mesh-basics/概要・01〜02 | XY格子の20頂点と72インデックス、−Zへ向く時計回り配線、UVと接線の符号、サイズ(6,4,5)の外殻150頂点、内側の箱からの丸め、3サブメッシュと整数座標、中心を合わせた3個の箱と12本のカプセルを追う。`props.kind` は `overview`、`vertices`、`quad-winding`、`uv-tangent`、`cube-ring`、`inner-box-rounding`、`submeshes`、`colliders`。共通プレーヤーで段階を切り替え、幅に合わせてSVGを描き直す |
 | `mesh-steps` + `sphere-lesson-steps.ts` | unity/procedural-meshes/概要・05〜08 | `uvSphereSteps` は円筒から球と極・UV、`cubeSphereSteps` は立方体から球と時計回りの接続、`seamlessSphereSteps` は境界の番号の共有、`octasphereSteps` はひし形を折る境界と球への移動を SVG の段階図で見せる。概要用は `sphereOverviewSteps` |
 | `mesh-steps` + `geodesic-lesson-steps.ts` | unity/procedural-meshes/概要・09〜10 | 球の表面をたどる角度、三角形の番号と法線・UV、正二十面体の帯と面の分割を段階ごとに比べる。概要用は `geodesicOverviewSteps` |
 | `MeshPlates.astro` + `geodesic-plates.ts` | unity/procedural-meshes/09〜10 | 同じ角度を分けた点、ひし形の行、帯の四面の境目、回転に使う辺を並べて、座標や式を見比べる |

@@ -1,0 +1,139 @@
+---
+title: 頂点を並べて格子を作る
+description: Mesh の配列に頂点と三角形を入れ、格子を作ります。Unity 6 の URP/Lit で法線、UV、接線と模様の関係を確かめます。
+tldr:
+  - '🎯 頂点と三角形で色付きの格子を作る'
+  - '💡 一マスを二枚の三角形で描く'
+  - '⚠️ 頂点の順番で表と裏が決まる'
+sidebar:
+  order: 12
+module:
+  minutes: 65
+  level: 中級
+  objectives:
+    - 行と列から頂点番号を計算できる
+    - 時計回りの三角形で格子を作成できる
+    - UVと法線と接線の役割を説明できる
+    - URPで色付き格子と凹凸を確認できる
+  prerequisites:
+    - Basics
+    - 配列と繰り返し
+references:
+  - title: 'Catlike Coding（原文） Procedural Grid'
+    url: https://catlikecoding.com/unity/tutorials/procedural-grid/
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import gridSource from '../../../../../unity/Assets/MeshBasics/01-procedural-grid/Scripts/ProceduralGrid.cs?raw';
+import sceneSource from '../../../../../unity/Assets/MeshBasics/01-procedural-grid/Scripts/ProceduralGridScene.cs?raw';
+
+紙に点を並べるだけでは、その間は空いています。三つの点を選んで面を張り、その組を増やすと板になります。この回では、格子の点を番号でつなぎ、最後に色付きの模様を貼ります。
+
+![横10・縦5の格子をURP/Litで描いた完成画面。格子の枠線、UVで変わる色、法線マップの光を確認できます。](../../../../assets/unity/mesh-basics/01-procedural-grid/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Procedural Grid」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/procedural-grid/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 頂点を行ごとに並べる
+
+位置を入れる配列が `Vector3[]` です。横のマス数を `xSize`、縦を `ySize` とすると、端の点も必要なので頂点数は `(xSize + 1) * (ySize + 1)` です。完成例の10×5マスなら11×6で66頂点になります。
+
+<Viz id="mesh-basics-grid" props={{ kind: 'vertices' }} caption="横4・縦3なら一行5頂点です。行を進めると番号が5増え、最後は番号19になります。" />
+
+点はXY平面の `(x, y, 0)` に置きます。外側のループが行、内側が列です。横4なら `(0, 0)` は番号0、`(4, 0)` は4、次の行の `(0, 1)` は5です。どの点も `i = y * (xSize + 1) + x` で配列番号へ戻せます。
+
+![小さな格子の頂点を球で示した画面。左から右へ点が並び、次の行でも同じ間隔が続きます。](../../../../assets/unity/mesh-basics/01-procedural-grid/vertices.png)
+
+`OnDrawGizmos` で各頂点に球を描くと、面を張る前でも点の配置を調べられます。再生前は配列がまだないため `vertices == null` なら処理を終えます。Gizmos はワールド座標を使うので、点を `transform.TransformPoint` で変換してから描き、物を動かしても点を追従させます。
+
+## 二枚の三角形で一マスを作る
+
+三角形には位置そのものではなく、頂点の番号を渡します。番号を入れる `int[]` は、一枚につき3要素です。一マスに2枚必要なので、全体は `xSize * ySize * 6` 要素になります。横10・縦5なら300要素、100枚の三角形です。
+
+<Viz id="mesh-basics-grid" props={{ kind: 'quad-winding' }} caption="横4の最初のマスは 0, 5, 1 と 1, 5, 6 です。−Z側から見ると時計回りにたどれます。" />
+
+一行の頂点数を `xSize + 1` とすると、最初の組は `0, xSize + 1, 1`、次は `1, xSize + 1, xSize + 2` です。二枚が斜めの辺を共有します。同じ行の次のマスは先頭番号を1進め、行の終わりでは右端の頂点を一つ飛ばします。
+
+![一枚の四角形を二枚の三角形に分けた画面。共有する対角線と、三角形の頂点をたどる向きを確認できます。](../../../../assets/unity/mesh-basics/01-procedural-grid/winding.png)
+
+Unity は、見る側から頂点を時計回りにたどる面を表として扱います。このXY格子の表は−Z側です。三角形を登録して `RecalculateNormals()` を呼ぶと、法線も `(0, 0, -1)` にそろいます。法線は表から外へ出る、長さ1の矢印です。Xの回転を90度にすると、この矢印はワールドの+Yを向き、上から見える床になります。
+
+<ConceptDiagram diagram={flow('横4・縦3の格子を、配列から画面へ渡す順番です。', [
+  [['頂点を作る', '5 × 4 = 20個、XY平面に置く']],
+  [['番号を組む', '4 × 3 × 6 = 72要素、24枚の三角形']],
+  [['面の向きを計算', '時計回りの面から法線−Zを得る']],
+  [['MeshFilterへ渡す', 'MeshRendererが材料を使って描く']],
+])} />
+
+## UVと接線で模様を貼る
+
+画像の横位置をU、縦位置をVと呼び、頂点ごとの読み取り位置を `uv` に入れます。計算は `((float)x / xSize, (float)y / ySize)` です。左下が `(0, 0)`、右上が `(1, 1)` になり、画像一枚が板全体に広がります。先に `float` へ変換すると、途中の点も小数を持てます。
+
+<Viz id="mesh-basics-grid" props={{ kind: 'uv-tangent' }} caption="UVの右向き、法線−Z、接線+Xを比べます。接線のwは−1で、もう一方の軸を+Yへそろえます。" />
+
+表面の細かな傾きを記録した画像が法線マップです。これを面へ合わせるため、`tangents` に `new Vector4(1f, 0f, 0f, -1f)` を入れます。XYZはUが増える+X方向、`tangent.w = -1` は残る軸の符号です。法線−Zと接線+Xの外積に−1を掛けると+Yになり、Vの向きとそろいます。
+
+![色付き格子へ法線マップを適用した画面。板の輪郭は平らで、内側に小さな凹凸の陰影が現れています。](../../../../assets/unity/mesh-basics/01-procedural-grid/uv-normals.png)
+
+完成版の `ProceduralGridScene` は、色付き格子のBase Mapと、面の法線と接線を基準にしたNormal Map（接線空間の法線マップ）を C# で生成します。URP/Lit の材料へ両方を割り当て、法線マップのキーワード `_NORMALMAP` を有効にします。元画像を別に用意する手間がなく、同じコードから同じ模様を再現できます。
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1 の **Universal 3D** でプロジェクトを作り、Package Manager で Universal RP 17.6.0 と Input System 1.20.1 を確認します。Player の Active Input Handling を **Input System Package (New)**、Color Space を **Gamma** にします。
+2. `unity/Assets/MeshBasics/01-procedural-grid/` を `.meta` ごと `Assets` へコピーします。空のシーンを作り、カメラと光が既にある場合は取り除きます。
+3. 空のゲームオブジェクトを一つ作って `Grid Example` と名付け、**Procedural Grid Scene** を Add Component で付けます。Transform は Position `(0, 0, 0)`、Rotation `(0, 0, 0)`、Scale `(1, 1, 1)` にします。
+4. Play を押します。ヘルパーが横10・縦5の格子、カメラ、Directional Light、URP/Litの材料と二枚のテクスチャを組み立てます。Gameビューで10列5行、枠線、左右と上下の色の変化を確認します。
+5. 再生中に格子を選び、Mesh Filter のメッシュで66頂点・100三角形を確認します。Sceneビューの **Gizmos** を有効にして点を見ます。Sceneビューを格子の裏側へ回すと面が消え、表へ戻すと再び現れます。
+6. Playを止め、`Grid Example` の **Procedural Grid Scene** でX Sizeを4、Y Sizeを3へ変更して再生します。20頂点・24三角形の格子を確認します。法線の確認には、再生中の子 `Procedural Grid` のRotation Xを90にし、Sceneビューで上から見ます。
+
+:::note[Unity 6 での変更]
+原文の `Grid` は Unity 標準の同名コンポーネントと区別できるよう `ProceduralGrid` にしました。名前空間と asmdef は `CSharpLearn.MeshBasics.ProceduralGrid` です。従来の `Mesh` 配列APIと時計回りの接続を使い、原文のStandard材料をURP/Litへ置き換えました。色付き格子と法線マップはC#で生成し、URPが読み取る形式で渡します。
+
+原文のコルーチンで少しずつ生成する観察は、図の段階操作とGizmosで行います。完成版は一度に生成し、テストと撮影でも同じシーンヘルパーを使います。三角形の表と法線は−Zで、Xを90度回したときにワールドの+Yへ向きます。
+:::
+
+## 完成版コード
+
+形の計算は `ProceduralGrid`、模様とカメラの準備は `ProceduralGridScene` にあります。
+
+<details><summary>Scripts/ProceduralGrid.cs</summary><Code code={gridSource} lang="csharp" title="Scripts/ProceduralGrid.cs" /></details>
+<details><summary>Scripts/ProceduralGridScene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/ProceduralGridScene.cs" /></details>
+
+## 課題
+
+1. 横6・縦2の格子の頂点数、三角形数、インデックス数を求めてください。
+2. 横4の格子で `(x, y) = (2, 1)` の頂点番号とUVを求めてください。縦は3とします。
+3. 最初の三角形の後ろ二つを交換すると、面と法線がどう変わるか予想し、Sceneビューで確かめてください。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 頂点は7×3で21、三角形は6×2×2で24、インデックスは72です。
+2. 番号は `1 * 5 + 2 = 7`、UVは `(0.5, 1f / 3f)` です。
+3. `0, 1, 5` にすると、その一枚の表は+Zへ反転します。法線を再計算すると共有頂点の平均にも影響します。交換を戻してから、全体の法線が−Zへそろうことを確認します。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-mesh-basics-01-quiz" questions={[
+  { q: '横4・縦3の格子に必要な頂点数は？', choices: ['12', '20', '24'], answer: 1, explain: '両端を含む5列4行なので20頂点です。マス数は12、三角形数は24です。' },
+  { q: '横4の最初のマスを作る6インデックスは？', choices: ['0, 5, 1, 1, 5, 6', '0, 1, 2, 3, 4, 5', '0, 4, 1, 1, 4, 5'], answer: 0, explain: '一行は5頂点です。次の行へ5進み、共有する対角線で二枚をつなぎます。' },
+  { q: 'このXY格子の法線を再計算すると、どちらを向きますか？', choices: ['+X', '+Y', '−Z'], answer: 2, explain: '指定の時計回りでつないだ表が−Z側です。Xを90度回すと、ワールドでは+Yになります。' },
+  { q: 'UVの計算で、xをfloatへ変える理由は？', choices: ['途中の位置を小数で残すため', '頂点数を増やすため', '三角形の裏を描くため'], answer: 0, explain: '整数同士の割り算では、端へ着くまで0になります。小数の割り算で画像内の位置を分けます。' },
+  { q: '接線のwが−1だと、この格子のV方向は？', choices: ['−X', '+Y', '−Z'], answer: 1, explain: '法線−Zと接線+Xの外積は−Yです。wの−1を掛けて+Yになり、UVの縦方向とそろいます。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 一行にマス数より一つ多い頂点を置き、行と列を配列番号へ変えました。
+- 二枚の時計回りの三角形で一マスを作り、法線を再計算しました。
+- UVと接線をそろえ、URP/Litで色付き格子と細かな凹凸を描きました。
+</Summary>
+
+次は[箱の角を丸めて模様を貼る](/unity/mesh-basics/02-rounded-cube/)へ進みます。

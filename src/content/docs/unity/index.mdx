@@ -35,7 +35,7 @@ import { geodesicOverviewSteps } from '../../../viz/unity/geodesic-lesson-steps'
 ## 必要な環境
 
 - [Unity Hub](https://unity.com/download) と **Unity 6**（6000.0 LTS 以降。動作確認は 6000.6）
-- Basics から Flow までと Hex Map の新しいプロジェクトは **Universal 3D** テンプレートで作ります。
+- Basics から Flow までと Hex Map、Mesh Basics の新しいプロジェクトは **Universal 3D** テンプレートで作ります。
   Unity が物の形や光から画面を描くまでの一連の処理を、レンダーパイプライン（render pipeline）と呼びます。
   Universal 3D では、その仕組みに URP（Universal Render Pipeline）が選ばれています。
   [Custom SRP](/unity/custom-srp/) は **3D (Built-In Render Pipeline)** テンプレートから始め、画面を描く手順を自分のコードで組み立てます。
@@ -66,6 +66,8 @@ Hex Map の第21・22回では、一度見た場所を地図に覚えさせま�
 Hex Map の第23・24回では、海の底を持ち上げて陸と海を自動で作ります。陸が育ち始める場所を分け、高いセルから低い隣へ土を移して崖をならします。
 
 Hex Map の第25・26回では、水が蒸発して雲になり、雨で地面へ戻る流れを計算します。気温と水分から砂や草、雪を選び、湿った高い場所から川を伸ばします。
+
+[Mesh Basics シリーズ](/unity/mesh-basics/)は、従来の `Mesh` の配列で形と反応を直接学ぶ全4回です。今回公開する第1・2回では、頂点と三角形から格子を作り、外殻の頂点を共有した箱の角を丸めます。UVと接線、三つのサブメッシュによる格子模様、形に合わせた複合コライダーをUnity 6のURPで確かめます。第3・4回のCube SphereとMesh Deformationは、次のバッチで追加する予定です。
 
 <PathLessonMap path="unity" />
 
@@ -176,6 +178,10 @@ Hex Map の第25・26回では、水が蒸発して雲になり、雨で地面�
 Hex Map は全27回で完結です。最終回では東西の端をつなぎ、地形や川、ユニットの移動と視界が一周する世界を作ります。
 
 ![Hex Map の第27回の地図。列38、39、0、1を通る道筋が、東西の継ぎ目を越えて続いています。](../../../assets/unity/hex-map/27-wrapping/gameplay.png)
+
+![Mesh Basics 第1回の色付き格子。頂点と三角形で板を作り、UVと接線をそろえて模様と凹凸の光を描きます。](../../../assets/unity/mesh-basics/01-procedural-grid/gameplay.png)
+
+![Mesh Basics 第2回の丸い箱。青・橙・青緑の三面をサブメッシュで描き分け、角にも格子模様が続きます。](../../../assets/unity/mesh-basics/02-rounded-cube/submeshes.png)
 
 ## 点の集まりから面のある形へ
 

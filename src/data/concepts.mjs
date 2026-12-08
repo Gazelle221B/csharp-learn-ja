@@ -163,6 +163,8 @@ const unity = {
   hexWaterCycle: 'unity/hex-map/25-water-cycle',
   hexBiomesAndRivers: 'unity/hex-map/26-biomes-and-rivers',
   hexWrapping: 'unity/hex-map/27-wrapping',
+  meshGrid: 'unity/mesh-basics/01-procedural-grid',
+  meshRoundedCube: 'unity/mesh-basics/02-rounded-cube',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -779,4 +781,11 @@ export const concepts = [
   concept('unity-hex-wrapped-columns', '画面から遠い区画の列を反対側へ運ぶ', { unity: unity.hexWrapping }, [], [], ['区画の列']),
   concept('unity-hex-periodic-noise', '地図一周で同じノイズの値に戻る', { unity: unity.hexWrapping }, [], [], ['周期的なノイズ']),
   concept('unity-hex-wrapped-distance', '地図の幅を足し引きして短い距離を選ぶ', { unity: unity.hexWrapping }, [], [], ['継ぎ目をまたぐ距離']),
+  concept('unity-mesh-grid-indices', '格子の座標を頂点配列の番号へ直す', { unity: unity.meshGrid }, ['Vector3[]', 'xSize', 'ySize']),
+  concept('unity-mesh-grid-winding', '頂点を結ぶ順序で三角形の表を決める', { unity: unity.meshGrid }, ['int[]', 'RecalculateNormals()']),
+  concept('unity-mesh-grid-tangent', 'UV と接線で模様と凹凸の向きをそろえる', { unity: unity.meshGrid }, ['uv', 'tangents']),
+  concept('unity-mesh-cube-rings', '側面の輪と上下の面で外殻の頂点を共有する', { unity: unity.meshRoundedCube }, ['zSize']),
+  concept('unity-mesh-cube-rounding', '内側の箱から丸い表面の位置と法線を求める', { unity: unity.meshRoundedCube }, ['inner', 'roundness']),
+  concept('unity-mesh-cube-submeshes', '三方向の面を分けて材料と格子の座標を選ぶ', { unity: unity.meshRoundedCube }, ['cubeUV', 'subMeshCount']),
+  concept('unity-mesh-cube-colliders', '箱とカプセルを重ねて丸い外形に当たり判定を付ける', { unity: unity.meshRoundedCube }, ['BoxCollider', 'CapsuleCollider']),
 ];

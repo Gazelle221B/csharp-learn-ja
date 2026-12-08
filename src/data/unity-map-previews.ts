@@ -114,4 +114,6 @@ export const unityMapPreviews: Record<string, { image: string; outcome: string }
   'unity/hex-map/25-water-cycle': { image: 'overview', outcome: '雲と水分を隣へ運び、乾湿を分けた地図' },
   'unity/hex-map/26-biomes-and-rivers': { image: 'overview', outcome: '気温と水分で砂や草を分け、川を流した地図' },
   'unity/hex-map/27-wrapping': { image: 'overview', outcome: '東西の端をつなぎ、川や道が継ぎ目を越える地図' },
+  'unity/mesh-basics/01-procedural-grid': { image: 'gameplay', outcome: '頂点をつないだ格子に色と細かな凹凸を付けた板' },
+  'unity/mesh-basics/02-rounded-cube': { image: 'submeshes', outcome: '三方向を色分けし、格子を貼った角の丸い箱' },
 };
