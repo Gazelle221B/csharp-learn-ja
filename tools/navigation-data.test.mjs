@@ -150,13 +150,13 @@ test('source generation reviews reflection and links to the course reading on re
 });
 
 
-test('Unity includes 122 lessons and the seven noise lessons follow the mesh series', () => {
+test('Unity includes 123 lessons and the seven noise lessons follow the mesh series', () => {
   const noise = [
     '01-hashing', '02-hashing-space', '03-value-noise', '04-perlin-noise',
     '05-noise-variants', '06-voronoi-noise', '07-simplex-noise',
   ]
     .map((slug) => `unity/pseudorandom-noise/${slug}`);
-  assert.equal(lessons.unity.filter(({ overview }) => !overview).length, 122);
+  assert.equal(lessons.unity.filter(({ overview }) => !overview).length, 123);
   const start = lessons.unity.findIndex(({ slug }) => slug === 'unity/pseudorandom-noise');
   assert.deepEqual(lessons.unity.slice(start, start + noise.length + 1).map(({ slug }) => slug), ['unity/pseudorandom-noise', ...noise]);
   assert.equal(lessons.unity[start - 1].slug, 'unity/procedural-meshes/10-icosphere');
@@ -301,9 +301,9 @@ test('the four Mesh Basics lessons follow Hex Map and connect map, checkpoints a
   }
 });
 
-test('the four Marching Squares lessons follow Mesh Basics and connect map, checkpoints and glossary', () => {
+test('the five Marching Squares lessons follow Mesh Basics and connect map, checkpoints and glossary', () => {
   const series = 'unity/marching-squares';
-  const marchingSquares = ['01-partitioning-space', '02-sharing-and-crossing', '03-staying-sharp', '04-erecting-walls'].map((slug) => `${series}/${slug}`);
+  const marchingSquares = ['01-partitioning-space', '02-sharing-and-crossing', '03-staying-sharp', '04-erecting-walls', '05-being-colorful'].map((slug) => `${series}/${slug}`);
   const start = lessons.unity.findIndex(({ slug }) => slug === series);
   assert.equal(lessons.unity[start - 1].slug, 'unity/mesh-basics/04-mesh-deformation');
   assert.deepEqual(lessons.unity.slice(start, start + marchingSquares.length + 1).map(({ slug }) => slug), [series, ...marchingSquares]);

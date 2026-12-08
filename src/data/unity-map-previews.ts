@@ -122,4 +122,5 @@ export const unityMapPreviews: Record<string, { image: string; outcome: string }
   'unity/marching-squares/02-sharing-and-crossing': { image: 'gameplay', outcome: '頂点キャッシュと厳密交点で描く滑らかな曲線輪郭' },
   'unity/marching-squares/03-staying-sharp': { image: 'gameplay', outcome: '交点の法線で四角形の直角と円の曲線を両方保つ輪郭' },
   'unity/marching-squares/04-erecting-walls': { image: 'gameplay', outcome: '輪郭に沿って外向きの壁が立つ厚みのある島' },
+  'unity/marching-squares/05-being-colorful': { image: 'gameplay', outcome: '3色の境目を1点でそろえ、空いた側にだけ壁が立つ地形' },
 };

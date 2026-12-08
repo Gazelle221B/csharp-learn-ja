@@ -1,0 +1,200 @@
+---
+title: 複数の色で塗り分けて境界を合わせる
+description: ボクセルに塗りの種類を持たせ、種類ごとに上面と壁のメッシュを分けます。隅の状態を15通りのパターンにまとめ、色の境目を1つの合流点でそろえ、空いた側にだけ壁を立てます。
+tldr:
+  - '🎯 3色の地形を、隙間も重なりもなく塗り分ける'
+  - '💡 隅の状態を15通りのパターンにまとめ、境目を1点で合わせる'
+  - '⚠️ 法線は高い状態から低い状態へ向け、塗り直しで反転する'
+sidebar:
+  order: 17
+module:
+  minutes: 100
+  level: 中級
+  objectives:
+    - ボクセルに塗りの種類を持たせ、種類ごとに上面と壁のメッシュを分けられる
+    - 4隅の状態を、初めて出た順に番号を振り直した15通りのパターンへ振り分けられる
+    - 状態の大小から法線の向きをそろえ、3色・4色が出会う合流点を求められる
+    - 空いた隅に面した辺にだけ、合流点で止まる半分の壁を立てられる
+    - 平行に近い2本の輪郭を角度の上限で見分け、対角の隅を帯でつなげられる
+  prerequisites:
+    - Marching Squares 第4回
+    - 2つの法線の内積で角度を比べる方法（第3回）
+references:
+  - title: 'Catlike Coding（原文） Marching Squares 5'
+    url: https://catlikecoding.com/unity/tutorials/marching-squares-5/
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import voxelSource from '../../../../../unity/Assets/MarchingSquares/05-being-colorful/Scripts/Voxel.cs?raw';
+import featureSource from '../../../../../unity/Assets/MarchingSquares/05-being-colorful/Scripts/FeaturePoint.cs?raw';
+import materialsSource from '../../../../../unity/Assets/MarchingSquares/05-being-colorful/Scripts/VoxelMaterials.cs?raw';
+import stencilSource from '../../../../../unity/Assets/MarchingSquares/05-being-colorful/Scripts/VoxelStencil.cs?raw';
+import circleSource from '../../../../../unity/Assets/MarchingSquares/05-being-colorful/Scripts/VoxelStencilCircle.cs?raw';
+import cellSource from '../../../../../unity/Assets/MarchingSquares/05-being-colorful/Scripts/VoxelCell.cs?raw';
+import rendererSource from '../../../../../unity/Assets/MarchingSquares/05-being-colorful/Scripts/VoxelRenderer.cs?raw';
+import gridSource from '../../../../../unity/Assets/MarchingSquares/05-being-colorful/Scripts/VoxelGrid.cs?raw';
+import surfaceSource from '../../../../../unity/Assets/MarchingSquares/05-being-colorful/Scripts/VoxelGridSurface.cs?raw';
+import wallSource from '../../../../../unity/Assets/MarchingSquares/05-being-colorful/Scripts/VoxelGridWall.cs?raw';
+import mapSource from '../../../../../unity/Assets/MarchingSquares/05-being-colorful/Scripts/VoxelMap.cs?raw';
+import sceneSource from '../../../../../unity/Assets/MarchingSquares/05-being-colorful/Scripts/MarchingSquares05Scene.cs?raw';
+
+[第4回](/unity/marching-squares/04-erecting-walls/)までのボクセルは、「塗られている」か「空いている」かの2通りだけでした。この回では、ボクセルに**塗りの種類**を持たせ、水色・朱色・緑の3色で地形を塗り分けます。色と色が接する所では、両方の上面が同じ点を使って隙間なくつながり、壁は空いた側に面した所にだけ立ちます。シリーズの最終回です。
+
+![Marching Squares 第5回の完成画面。斜め上から見た3色の地形で、四角い穴のある水色の島、丸い穴のある朱色の島、緑の四角と緑の円が並び、色どうしの境目には壁がなく、外側の輪郭にだけ壁が立っています。](../../../../assets/unity/marching-squares/05-being-colorful/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Marching Squares 5」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/marching-squares-5/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## ボクセルに塗りの種類を持たせる
+
+`Voxel` の `bool state` を `int state` に変えます。`0` は空、`1` 以上は塗りの種類（色）です。これまで `state` が `true` かどうかで調べていた所は、`state > 0` を返す `Filled` に置き換えます。
+
+`VoxelMap` の Inspector には `fillTypeIndex` を置き、`0`（消す）から `3`（緑）までを選びます。ステンシルは選んだ番号を `fillType` として受け取り、範囲内のボクセルの `state` をその番号で上書きします。消すのも「`0` で塗る」のと同じ操作になります。
+
+## 塗りの種類ごとにレンダラーを分ける
+
+1つのメッシュにはマテリアルを1つしか付けられません。そこで `VoxelGrid` は、塗りの種類ごとに上面と壁の組を1つずつ作ります。この組が `VoxelRenderer` で、子のゲームオブジェクト「Surface 1」と「Wall 1」のように、種類の番号つきの名前で並びます。
+
+- **`VoxelMaterials`**：上面用と壁用のマテリアルを1組にした構造体です。`VoxelMap` の `materials` 配列に、種類の数だけ並べます。
+- **`VoxelRenderer`**：第4回の `VoxelGridSurface` と `VoxelGridWall` を1組持ち、`FillA` や `FillABC` などの塗る関数を受け持ちます。どの関数も、上面の多角形を足したあと、隣の隅が空いている辺にだけ壁を足します。
+- **`VoxelGrid`**：セルの形を判定し、隅 A が塗られていれば `renderers[cell.a.state]` のように、その隅の色のレンダラーへ塗る仕事を渡します。空いた隅（状態 `0`）は何も描きません。
+
+![3つのレンダラーを引き離した図。水色・朱色・緑の上面と壁が、それぞれ別のメッシュとして宙に浮き、色どうしが接していた辺は切り口が開いたまま、空いた側を向く辺にだけ壁が付いています。](../../../../assets/unity/marching-squares/05-being-colorful/multi-fill-renderers.png)
+
+## 法線を高い状態から低い状態へ向ける
+
+第3回では、辺の交点に「塗られた側から空いた側へ」向く法線を記録しました。色が増えると、境目の両側がどちらも塗られていることがあります。そこで向きの決まりを「**状態の番号が大きい側から小さい側へ**」に変えます。空いた側は `0` なので、塗りと空の境目ではこれまでと同じ向きになります。
+
+ステンシルで塗り直すと、交点は残ったまま両側の番号だけが変わることがあります。たとえば帯の外側を `0` から `2` に塗ると、内側の `1` より大きくなり、法線は逆を向くべきです。`VoxelStencil` の `ValidateHorizontalNormal` と `ValidateVerticalNormal` は、辺の両端の番号を比べ、決まりと逆を向いていれば法線を反転します。両端が同じ色になった辺では、交点そのものを消します。
+
+<ConceptDiagram diagram={flow('ステンシルで塗ってから、セルごとに形を選んで色ごとのメッシュを作るまでの流れです。', [
+  [['ボクセルを塗る', 'fillType で state を上書きし、交点を置くか消す']],
+  [['法線を確かめる', 'Validate*Normal で大きい番号から小さい番号へ']],
+  [['パターンを選ぶ', 'TriangulateCell が 4 隅の番号を比べて 15 通りへ']],
+  [['色ごとに塗る', 'renderers[state] が上面と半分の壁を足す']],
+])} />
+
+## 4隅の状態を15通りのパターンにまとめる
+
+1つのセルの4隅は、最大で4色ばらばらになります。色の組み合わせをすべて書き分けると数えきれませんが、形を決めるのは「どの隅とどの隅が同じ色か」だけです。そこで、A・B・C・D の順に見て、**初めて出た色に 0、次に新しく出た色に 1、…と番号を振り直します**。
+
+たとえば A=2・B=2・C=3・D=1 なら、2 が最初なので 0、3 が次なので 1、1 が3番目なので 2 となり、パターン `0012` です。こうすると、色の組み合わせは次の15通りにまとまります。
+
+- 1色：`0000`
+- 2色：`0001`・`0010`・`0100`・`0111`（1つの隅だけ違う）、`0011`・`0101`（まっすぐ2つに分かれる）、`0110`（対角）
+- 3色：`0012`・`0102`・`0121`・`0122`（3つの領域が出会う）、`0112`・`0120`（対角を含む）
+- 4色：`0123`
+
+`VoxelGrid` の `TriangulateCell` は、`a.state == b.state` などの比較を順に重ねて、`Triangulate0012` や `Triangulate0123` のような15個の関数のどれか1つを呼びます。
+
+<Viz id="marching-squares-colors" props={{ kind: 'multi-state-patterns' }} caption="パターンを切り替え、段階を進めて、共有する交点と合流点、色ごとに塗る範囲、空いた隅に面した辺だけに立つ壁を確かめます。" />
+
+## 3色・4色の境目を1つの合流点でそろえる
+
+3色が出会うセルでは、境目の線が3本、セルの中の1点に集まります。`0012` なら、下の2つの隅（A と B）が同じ色で、左上の C と右上の D がそれぞれ別の色です。3つの領域がそれぞれ別の点で曲がると、間に小さな隙間や重なりができてしまいます。
+
+そこで、境目が曲がる候補の点（第3回の角の点）を2つの隅について求め、その平均を**合流点**にします。`0012` で使う `FeatureNEW` は、北（上辺）・東（右辺）・西（左辺）の3本の交点が出会う点です。`FillAB`・`FillC`・`FillD` の3つが全員この同じ点を使うので、境目はぴったり合います。角の点が1つも求まらないときは、3つの交点の真ん中を使います。
+
+角の点を求めるには、隅をはさむ2本の辺の法線が「同じ側から」向いている必要があります。ところが3色以上では、隅の色が片方の隣より大きく、もう片方の隣より小さいことがあり、その場合は2本の法線が逆の決まりで向いています。`CheckedFeatureSE` などの名前に `Checked` が付いた版は、隅とその2つの隣の大小を比べ、食い違っていれば2本目の法線を反転してから角の点を求めます。
+
+:::caution[原文の比較の誤り]
+原文の `CheckedFeatureSE` は、隅 B を隣でない C と比べています。この教材では、隅 B の2つの隣 A と D と比べる `(b.state < a.state) == (b.state < d.state)` にしました。C と比べると、B が A と D の間の番号を持つとき（`0102` の一部など）に角を見落とします。
+:::
+
+4色がすべて違う `0123` では、4つの隅それぞれの角の点を平均し、`FillJoinedCorners` が4つの領域を1点で合わせます。どの角の点も求まらないときは、4つの交点の真ん中 `AverageNESW` を使います。
+
+![3つのセルを真上から見た図。左の 0012 では FeatureNEW、中央の 0102 では CheckedFeatureSE、右の 0123 では FillJoinedCorners が求めた桃色の合流点に、色の違う領域がすべて集まり、空いた隅 D に面した辺にだけ黄色の壁が立っています。](../../../../assets/unity/marching-squares/05-being-colorful/three-and-four-states.png)
+
+## 空いた側にだけ半分の壁を立てる
+
+色どうしの境目に壁を立てると、両方の色の壁が背中合わせに重なり、上から見えない無駄な三角形になります。壁が必要なのは、塗られた領域が空いた場所（状態 `0`）に面した所だけです。
+
+第4回の `AddACAB` のような壁は、ある辺の交点から別の辺の交点まで、1本の輪郭をまるごと張りました。3色以上では、輪郭の片側だけが空に面し、もう片側は別の色に面することがあります。そこで `VoxelGridWall` に、合流点で止まる**半分の壁**を足します。
+
+- **`AddFromAC`**：左辺の交点から合流点まで張ります。`AddFromAB`・`AddFromBD`・`AddFromCD` も同じ形です。
+- **`AddToAB`**：合流点から下辺の交点まで張ります。`AddToAC`・`AddToBD`・`AddToCD` も同じ形です。
+- どちらも中では `AddHalfSection` を呼び、合流点に新しい頂点の組を1つ足して、交点の組とつなぎます。
+
+`VoxelRenderer` の `FillA` は、角の点があるとき `if (!cell.c.Filled) wall.AddFromAC(...)` と `if (!cell.b.Filled) wall.AddToAB(...)` を呼びます。隣の隅が空いていなければ、その辺の壁は張りません。第4回の `AddSection(a, b, extraPoint)` も、この2つの半分の壁を続けて張る形に書き直しています。
+
+## 平行に近い輪郭で対角の隅をつなぐ
+
+細い帯が斜めに通ると、対角の隅 A と D だけが同じ色になるセル（`0110` など）ができます。このとき、A と D を帯でつなぐか、真ん中でくびれさせるかを決める必要があります。帯の2本の輪郭が平行に近ければ、つないだ方が自然です。
+
+`VoxelCell` の `IsParallel` は、2本の法線の内積を `cos(maxParallelAngle)` と比べ、大きければ平行とみなします。帯の両側の輪郭は法線が向き合うので、片方を反転した `dot(n1, -n2)` を使います。反転するかどうかは、隅とその2つの隣の大小を比べて決めます。`HasConnectionAD` がこの判定で `true` を返すと、`FillADToB` と `FillADToC` が A から D まで帯をつなぎます。
+
+`maxParallelAngle` は `VoxelMap` の Inspector で `0` から `90` 度まで選べ、既定は `5` 度です。`0` 度にすると完全に平行な輪郭しかつながらず、少しでも傾いた帯は途中で切れます。
+
+![細い帯を2つ並べた図。2本の輪郭は3度だけ傾きが違い、左の maxParallelAngle 0 度では帯がひし形の切れ端に分かれ、右の 5 度では HasConnectionAD が帯を対角につないでいます。](../../../../assets/unity/marching-squares/05-being-colorful/parallel-circles.png)
+
+<Viz id="marching-squares-colors" props={{ kind: 'parallel-connection' }} caption="maxParallelAngle を動かし、帯の外側を空と別の色に切り替えて、法線の反転と、帯がつながる・切れる・くびれる違いを比べます。" />
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1 の **Universal 3D** プロジェクト（URP 17.6.0・Input System 1.20.1・Gamma カラースペース）を用意します。
+2. `unity/Assets/MarchingSquares/05-being-colorful/` を `.meta` ごと `Assets` へコピーします。第1〜4回のフォルダーとは独立して動作します。
+3. 空のシーンから既定のカメラとライトを削除し、原点に置いた空のゲームオブジェクトへ **Marching Squares 05 Scene** を付けて Play を押します。
+4. 斜め上から見下ろすカメラで、水色・朱色・緑の3色の地形が現れます。子の **Voxel Map**（`VoxelMap`）で `Fill Type Index` を `1`〜`3` に変えて Game ビューを左クリック・ドラッグすると、その色で塗れます。`0` にすると消せます。
+5. 2つの色を重ねて塗り、境目に壁が立たず、空いた側の輪郭にだけ壁が残ることを確かめます。Hierarchy で各チャンクの子「Surface 1」「Wall 1」…が色ごとに分かれていることも確かめます。再生中に `Max Parallel Angle` を `0` にしてから細い帯を塗ると、帯が途中で切れます。
+
+:::note[Unity 6 での変更]
+旧 `UnityEngine.Input` と `OnGUI()` は使わず、Input System 1.20.1 の `Mouse.current` で `z = 0` の面に当てたレイの位置を編集します。塗りの種類と半径、ステンシルの形は `VoxelMap` の Inspector で選びます。色ごとのマテリアルは URP 17.6.0 の `Universal Render Pipeline/Lit` をコードで作ります。自分で `materials` に `VoxelMaterials` を並べた場合はそれを使い、`fillTypeIndex` は並べた数を超えないように抑えます。
+
+原文の `CheckedFeatureSE` の比較は、隅 B の隣 A と D を比べる形に直しています。対角の判定 `HasConnectionAD` と `HasConnectionBC` では、両端の隅ごとに反転を決めています。名前空間と asmdef は独立した `CSharpLearn.MarchingSquares.BeingColorful` です。
+:::
+
+## 完成版コード
+
+<details><summary>Scripts/Voxel.cs</summary><Code code={voxelSource} lang="csharp" title="Scripts/Voxel.cs" /></details>
+<details><summary>Scripts/FeaturePoint.cs</summary><Code code={featureSource} lang="csharp" title="Scripts/FeaturePoint.cs" /></details>
+<details><summary>Scripts/VoxelMaterials.cs</summary><Code code={materialsSource} lang="csharp" title="Scripts/VoxelMaterials.cs" /></details>
+<details><summary>Scripts/VoxelStencil.cs</summary><Code code={stencilSource} lang="csharp" title="Scripts/VoxelStencil.cs" /></details>
+<details><summary>Scripts/VoxelStencilCircle.cs</summary><Code code={circleSource} lang="csharp" title="Scripts/VoxelStencilCircle.cs" /></details>
+<details><summary>Scripts/VoxelCell.cs</summary><Code code={cellSource} lang="csharp" title="Scripts/VoxelCell.cs" /></details>
+<details><summary>Scripts/VoxelRenderer.cs</summary><Code code={rendererSource} lang="csharp" title="Scripts/VoxelRenderer.cs" /></details>
+<details><summary>Scripts/VoxelGrid.cs</summary><Code code={gridSource} lang="csharp" title="Scripts/VoxelGrid.cs" /></details>
+<details><summary>Scripts/VoxelGridSurface.cs</summary><Code code={surfaceSource} lang="csharp" title="Scripts/VoxelGridSurface.cs" /></details>
+<details><summary>Scripts/VoxelGridWall.cs</summary><Code code={wallSource} lang="csharp" title="Scripts/VoxelGridWall.cs" /></details>
+<details><summary>Scripts/VoxelMap.cs</summary><Code code={mapSource} lang="csharp" title="Scripts/VoxelMap.cs" /></details>
+<details><summary>Scripts/MarchingSquares05Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/MarchingSquares05Scene.cs" /></details>
+
+## 課題
+
+1. 隅の状態が A=3・B=1・C=3・D=1 のセルは、15通りのどのパターンになりますか。呼ばれる `Triangulate` の関数と、使う角の点の名前も答えてください。
+2. 隅の状態が A=2・B=2・C=0・D=1 のセルで、角の点が求まったとします。どの色のレンダラーが、どの半分の壁を張りますか。
+3. 帯の2本の輪郭の向きが 4 度だけ違うとき、`maxParallelAngle` が `5` 度と `3` 度の場合で、帯はつながりますか。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 3 → 0、1 → 1 と振り直すので `0101` です。`Triangulate0101` が `FeatureNS` を使い、`FillAC`（色 3）と `FillBD`（色 1）で左右に塗り分けます。どの隅も塗られているので壁はありません。
+2. パターンは `0012` で、合流点は `FeatureNEW` です。色 2 のレンダラーの `FillAB` は、隅 C が空なので `AddFromAC` を張り、隅 D は塗られているので `AddToBD` は張りません。隅 C は空なので `FillC` は何も描きません。色 1 のレンダラーの `FillD` は、隅 C が空なので `AddToCD` を張り、隅 B は塗られているので `AddFromBD` は張りません。半分の壁は2本で、どちらも合流点で止まります。
+3. 2本の法線の `dot(n1, -n2)` は cos 4° ≈ 0.9976 です。`5` 度では cos 5° ≈ 0.9962 より大きいので平行とみなされ、つながります。`3` 度では cos 3° ≈ 0.9986 より小さいので平行とみなされず、つながりません。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-marching-squares-05-quiz" questions={[
+  { q: 'この回の Voxel で、Filled が true になる条件は？', choices: ['state > 0', 'state == 1', 'state != fillType'], answer: 0, explain: '0 は空、1 以上は塗りの種類です。どの色で塗られていても Filled は true です。' },
+  { q: '隅の状態が A=2・B=1・C=1・D=3 のセルのパターンは？', choices: ['0221', '2113', '0112'], answer: 2, explain: '初めて出た順に 2 → 0、1 → 1、3 → 2 と振り直すので 0112 です。' },
+  { q: 'この回で交点に記録する法線の向きの決まりは？', choices: ['常に右か上を向く', '状態の番号が大きい側から小さい側へ向く', '塗り直すたびに向きを入れ替える'], answer: 1, explain: '空は 0 なので、塗りと空の境目ではこれまでどおり外向きになります。' },
+  { q: '壁を立てるのはどこですか？', choices: ['色が変わるすべての境目', 'チャンクの継ぎ目', '塗られた領域が空いた場所（状態 0）に面した辺だけ'], answer: 2, explain: '色どうしの境目では両方の上面が同じ交点を共有するだけで、壁は立てません。' },
+  { q: 'IsParallel が平行とみなす条件は？', choices: ['dot(n1, ±n2) が cos(maxParallelAngle) より大きい', '2本の交点が同じ辺にある', 'dot(n1, n2) が 0 になる'], answer: 0, explain: '内積が上限の角度の cos より大きければ、2本の輪郭の向きの差がその角度より小さいことになります。' },
+  { q: 'この教材の CheckedFeatureSE は、隅 B の番号をどの隅と比べますか？', choices: ['C と D', 'A と D', 'A と C'], answer: 1, explain: '隅 B の2つの隣は A（下辺）と D（右辺）です。原文の C との比較は誤りなので直しています。' },
+]} />
+
+## まとめ
+
+<Summary>
+- ボクセルの `state` を塗りの種類にし、種類ごとの `VoxelRenderer` に上面と壁を分けて、3色で塗り分けました。
+- 法線を番号の大きい側から小さい側へ向け、塗り直しで逆になった法線を `ValidateHorizontalNormal` と `ValidateVerticalNormal` で反転しました。
+- 4隅の状態を15通りのパターンにまとめ、3色・4色が出会う所では合流点を全員で共有して、境目の隙間と重なりをなくしました。
+- 空いた側に面した辺にだけ、合流点で止まる半分の壁を立て、平行に近い輪郭は `maxParallelAngle` で見分けて帯をつなぎました。
+</Summary>
+
+これで Marching Squares シリーズは全5回の完結です。チャンク分割と16通りの三角化から始めて、頂点の共有、鋭い角、立体的な壁、複数の色までを組み立てました。全体の流れは[Marching Squares の概要](/unity/marching-squares/)でふり返れます。

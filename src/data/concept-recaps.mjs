@@ -2667,4 +2667,28 @@ export const conceptRecaps = {
     recap: '鋭い角の点に頂点の組を2つ置き、両側の面の法線を別々に持たせます。角で明るさがくっきり変わります。',
     heading: { unity: '鋭い角で頂点を複製して法線を分ける' },
   },
+  'unity-marching-fill-states': {
+    recap: 'state を塗りの種類の番号にし、種類ごとの VoxelRenderer に上面と壁を1組ずつ持たせて色を分けます。',
+    heading: { unity: '塗りの種類ごとにレンダラーを分ける' },
+  },
+  'unity-marching-state-normals': {
+    recap: '交点の法線を番号の大きい側から小さい側へ向け、塗り直しで逆になった法線は反転して直します。',
+    heading: { unity: '法線を高い状態から低い状態へ向ける' },
+  },
+  'unity-marching-state-patterns': {
+    recap: '4隅の色を初めて出た順に 0 から振り直し、15通りのパターンのどれか1つの関数へ振り分けます。',
+    heading: { unity: '4隅の状態を15通りのパターンにまとめる' },
+  },
+  'unity-marching-junction-points': {
+    recap: '隅と2つの隣の大小で法線の向きをそろえて角の点を求め、その平均を全色が共有する合流点にします。',
+    heading: { unity: '3色・4色の境目を1つの合流点でそろえる' },
+  },
+  'unity-marching-half-walls': {
+    recap: '隣の隅が空いている辺にだけ、交点から合流点までの半分の壁を張ります。色どうしの境目に壁は立てません。',
+    heading: { unity: '空いた側にだけ半分の壁を立てる' },
+  },
+  'unity-marching-parallel-connection': {
+    recap: '2本の法線の内積を cos(maxParallelAngle) と比べ、平行に近ければ対角の隅を帯でつなぎます。',
+    heading: { unity: '平行に近い輪郭で対角の隅をつなぐ' },
+  },
 };

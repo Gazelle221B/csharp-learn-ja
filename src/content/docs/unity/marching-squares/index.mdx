@@ -1,10 +1,10 @@
 ---
 title: Marching Squares シリーズ（概要）
-description: Unity 6 で空間をチャンクとボクセルへ分割し、16通りの三角形分割、頂点共有キャッシュ、辺上の厳密交点、鋭い角、立体的な壁までを学ぶシリーズです。全5回のうち第1〜4回を公開中です。
+description: Unity 6 で空間をチャンクとボクセルへ分割し、16通りの三角形分割、頂点共有キャッシュ、辺上の厳密交点、鋭い角、立体的な壁、複数の色での塗り分けまでを学ぶ全5回の完結シリーズです。
 tldr:
   - '🎯 ボクセル格子から滑らかな2D輪郭を作る'
-  - '💡 16通りの三角化・頂点キャッシュ・厳密交点・鋭い角・壁を学ぶ'
-  - '⚠️ 全5回のうち第1〜4回を公開中（第5回は順次追加）'
+  - '💡 16通りの三角化・頂点キャッシュ・厳密交点・鋭い角・壁・複数の色を学ぶ'
+  - '⚠️ 全5回の完結シリーズ。第1回から順に積み上げる'
 sidebar:
   order: 12
   label: 概要
@@ -17,6 +17,8 @@ references:
     url: https://catlikecoding.com/unity/tutorials/marching-squares-3/
   - title: 'Catlike Coding（原文） Marching Squares 4'
     url: https://catlikecoding.com/unity/tutorials/marching-squares-4/
+  - title: 'Catlike Coding（原文） Marching Squares 5'
+    url: https://catlikecoding.com/unity/tutorials/marching-squares-5/
 ---
 
 import { PathLessonMap, Viz } from '../../../../components';
@@ -25,10 +27,10 @@ import { flow } from '../../../../viz/unity/noise-lesson-steps';
 
 平らな格子にオン・オフの点（ボクセル）を並べ、隣り合う4点の状態から輪郭を三角形で切り出す手法が **Marching Squares（マーチング・スクエアーズ）** です。このシリーズでは、2D 地形をリアルタイムに塗ったり削ったりできる編集可能なメッシュをゼロから組み立てます。
 
-全5回構成のシリーズのうち、現在は**第1〜4回を公開中**です。第5回（複数の色と内壁）は次のバッチで公開予定です。
+全5回構成で、**全回を公開済みの完結シリーズ**です。第1回の16通りの三角化から、第5回の複数の色での塗り分けまで、1回ずつ前の回のコードを土台にして積み上げます。
 
 :::note[出典とライセンス]
-Jasper Flick の「Marching Squares」シリーズをもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文第1回](https://catlikecoding.com/unity/tutorials/marching-squares/)・[原文第2回](https://catlikecoding.com/unity/tutorials/marching-squares-2/)・[原文第3回](https://catlikecoding.com/unity/tutorials/marching-squares-3/)・[原文第4回](https://catlikecoding.com/unity/tutorials/marching-squares-4/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+Jasper Flick の「Marching Squares」シリーズをもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文第1回](https://catlikecoding.com/unity/tutorials/marching-squares/)・[原文第2回](https://catlikecoding.com/unity/tutorials/marching-squares-2/)・[原文第3回](https://catlikecoding.com/unity/tutorials/marching-squares-3/)・[原文第4回](https://catlikecoding.com/unity/tutorials/marching-squares-4/)・[原文第5回](https://catlikecoding.com/unity/tutorials/marching-squares-5/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
 :::
 
 ## ボクセル格子から滑らかな輪郭へ
@@ -37,7 +39,7 @@ Jasper Flick の「Marching Squares」シリーズをもとに、日本語の説
 
 <Viz id="marching-squares-grid" props={{ kind: 'overview' }} caption="2×2チャンクの分割から、第1回の16通り三角化、第2回の頂点キャッシュと厳密交点までの全体像です。" />
 
-## 公開中の回とシリーズの見通し
+## 全5回の内容
 
 | 回 | 原文 | 状態 | 確かめること |
 | --- | --- | --- | --- |
@@ -45,7 +47,7 @@ Jasper Flick の「Marching Squares」シリーズをもとに、日本語の説
 | [02 頂点を共有し厳密な交点へ結ぶ](/unity/marching-squares/02-sharing-and-crossing/) | Sharing and Crossing | 公開中 | 1次元行キャッシュによる重複頂点の削減、辺上の厳密交点と番兵値、チャンク境界をまたぐ滑らかな曲線を作ります。 |
 | [03 鋭い角を保つ](/unity/marching-squares/03-staying-sharp/) | Staying Sharp | 公開中 | 交点に外向きの法線を記録し、2本の接線の交点から角の点を求めて、四角形の直角と対角のケースを保ちます。 |
 | [04 輪郭から立体的な壁を立ち上げる](/unity/marching-squares/04-erecting-walls/) | Erecting Walls | 公開中 | 上面と壁のメッシュを分け、交点ごとの頂点の組で外向きの壁を張り、角では法線を分けます。 |
-| 05 複数の色と内壁を扱う（予定） | Being Colorful | 公開予定 | ボクセルに複数の種類を持たせ、色の違う領域の境目にも壁を立てます。 |
+| [05 複数の色で塗り分けて境界を合わせる](/unity/marching-squares/05-being-colorful/) | Being Colorful | 公開中 | ボクセルに塗りの種類を持たせ、15通りのパターンと合流点で色の境目をそろえ、空いた側にだけ半分の壁を立てます。 |
 
 ### 第1回：チャンク分割と16通りの三角化
 
@@ -79,19 +81,27 @@ Jasper Flick の「Marching Squares」シリーズをもとに、日本語の説
 
 <Viz id="marching-squares-sharp-walls" props={{ kind: 'surface-wall-split' }} caption="壁の深さを動かし、上面と壁が同じ交点から作られる様子を確かめます。" />
 
-## 公開中の4回のつながり
+### 第5回：複数の色で塗り分ける
 
-<ConceptDiagram diagram={flow('第1回でチャンクと16通り三角化の骨格を作り、第2回で頂点共有と厳密交点、第3回で鋭い角、第4回で立体的な壁へ発展させます。', [
+第5回ではボクセルに塗りの種類を持たせ、種類ごとに上面と壁のメッシュを分けます。4隅の状態を初めて出た順に番号を振り直して15通りのパターンにまとめ、3色・4色が出会う所では全員が同じ合流点を使って隙間をなくします。壁は空いた側に面した辺にだけ、合流点で止まる半分の形で立てます。
+
+![Marching Squares 第5回の完成画面。斜め上から見た水色・朱色・緑の3色の地形で、色どうしの境目には壁がなく、外側の輪郭にだけ壁が立っています。](../../../../assets/unity/marching-squares/05-being-colorful/gameplay.png)
+
+<Viz id="marching-squares-colors" props={{ kind: 'multi-state-patterns' }} caption="パターンを切り替え、共有する交点と合流点、空いた隅に面した辺だけに立つ壁を確かめます。" />
+
+## 全5回のつながり
+
+<ConceptDiagram diagram={flow('第1回でチャンクと16通り三角化の骨格を作り、第2回で頂点共有と厳密交点、第3回で鋭い角、第4回で立体的な壁、第5回で複数の色へ発展させます。', [
   [['第1回・Partitioning Space', 'チャンク分割、ギャップ結合、16通り三角化、ステンシル入力']],
   [['第2回・Sharing and Crossing', '1次元行キャッシュ、厳密交点と番兵値、境界の交点補正']],
   [['第3回・Staying Sharp', '交点の法線、接線の交点、対角ケースの分離と結合']],
   [['第4回・Erecting Walls', '上面と壁の分割、頂点の組による壁、角での法線の分離']],
-  [['第5回（公開予定）', '複数の色と内壁']],
+  [['第5回・Being Colorful', '15通りのパターン、合流点、半分の壁、平行な輪郭の橋渡し']],
 ])} />
 
 ## 手元で始める
 
-Unity 6000.6.10f1 の **Universal 3D** テンプレートでプロジェクトを作り、使う回のフォルダー（`unity/Assets/MarchingSquares/01-partitioning-space/`、`02-sharing-and-crossing/`、`03-staying-sharp/`、`04-erecting-walls/` のいずれか）を `.meta` ごと `Assets` へコピーします。空のゲームオブジェクトへ各回のシーン構築コンポーネント（`MarchingSquares01Scene` から `MarchingSquares04Scene`）を付けて再生するだけで、外部プレハブや他回のスクリプトなしで動作します。
+Unity 6000.6.10f1 の **Universal 3D** テンプレートでプロジェクトを作り、使う回のフォルダー（`unity/Assets/MarchingSquares/01-partitioning-space/`、`02-sharing-and-crossing/`、`03-staying-sharp/`、`04-erecting-walls/`、`05-being-colorful/` のいずれか）を `.meta` ごと `Assets` へコピーします。空のゲームオブジェクトへ各回のシーン構築コンポーネント（`MarchingSquares01Scene` から `MarchingSquares05Scene`）を付けて再生するだけで、外部プレハブや他回のスクリプトなしで動作します。
 
 :::note[Unity 6 での変更]
 Unity 6000.6.10f1、URP 17.6.0、Input System 1.20.1、Gamma カラースペースで検証しています。表面とマーカーのマテリアルは URP/Lit と URP/Unlit をコードで生成し、旧 `UnityEngine.Input` を Input System 1.20.1 の `Mouse.current` へ移行しました。また、原文の旧 `OnGUI()` 画面ボタンは廃止し、Inspector の公開フィールド（`fillType`、`radiusIndex`、`stencilType`）とテスト・スクリプトから呼べる `TryEditAt` / `EditVoxels` API に置き換えています。

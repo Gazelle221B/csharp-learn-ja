@@ -171,6 +171,7 @@ const unity = {
   marchingSharingCrossing: 'unity/marching-squares/02-sharing-and-crossing',
   marchingStayingSharp: 'unity/marching-squares/03-staying-sharp',
   marchingErectingWalls: 'unity/marching-squares/04-erecting-walls',
+  marchingBeingColorful: 'unity/marching-squares/05-being-colorful',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -818,4 +819,10 @@ export const concepts = [
   concept('unity-marching-wall-sections', '交点ごとの奥と手前の頂点を四角形でつないで壁を張る', { unity: unity.marchingErectingWalls }, ['AddSection', 'wallDepth']),
   concept('unity-marching-wall-winding', '輪郭を進む向きで壁の表を外へ向ける', { unity: unity.marchingErectingWalls }, ['AddACAB', 'AddABBD']),
   concept('unity-marching-wall-normals', '鋭い角で頂点の組を複製し壁の法線を分ける', { unity: unity.marchingErectingWalls }, ['extraPoint', 'normals[a]', 'normals[b]']),
+  concept('unity-marching-fill-states', 'ボクセルに塗りの種類を持たせ種類ごとにレンダラーを分ける', { unity: unity.marchingBeingColorful }, ['Filled', 'VoxelRenderer', 'VoxelMaterials']),
+  concept('unity-marching-state-normals', '法線を番号の大きい状態から小さい状態へ向ける', { unity: unity.marchingBeingColorful }, ['ValidateHorizontalNormal', 'ValidateVerticalNormal']),
+  concept('unity-marching-state-patterns', '4隅の状態を15通りのパターンへ振り分ける', { unity: unity.marchingBeingColorful }, ['TriangulateCell', 'Triangulate0123']),
+  concept('unity-marching-junction-points', '状態の大小で法線をそろえ複数の色の合流点を求める', { unity: unity.marchingBeingColorful }, ['FeatureNEW', 'CheckedFeatureSE', 'FillJoinedCorners', 'AverageNESW']),
+  concept('unity-marching-half-walls', '空いた隅に面した辺だけに半分の壁を立てる', { unity: unity.marchingBeingColorful }, ['AddFromAC', 'AddToAB', 'AddHalfSection']),
+  concept('unity-marching-parallel-connection', '平行に近い輪郭を角度の上限で見分けて対角をつなぐ', { unity: unity.marchingBeingColorful }, ['IsParallel', 'maxParallelAngle', 'HasConnectionAD']),
 ];

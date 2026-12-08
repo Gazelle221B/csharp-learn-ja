@@ -268,6 +268,7 @@ export const knowledgeMap = [
       { id: 'marching-squares-sharing-and-crossing', label: '頂点を共有し厳密な交点へ結ぶ', term: '1次元頂点キャッシュ、辺上の厳密交点、番兵値、チャンク境界補正', pages: ['unity/marching-squares/02-sharing-and-crossing'] },
       { id: 'marching-squares-staying-sharp', label: '鋭い角を保つ', term: '交点の法線、接線の交点、角の点、対角ケースの結合', pages: ['unity/marching-squares/03-staying-sharp'] },
       { id: 'marching-squares-erecting-walls', label: '輪郭から立体的な壁を立ち上げる', term: '上面と壁のメッシュ、頂点の組、表の向き、角での法線の分離', pages: ['unity/marching-squares/04-erecting-walls'] },
+      { id: 'marching-squares-being-colorful', label: '複数の色で塗り分けて境界を合わせる', term: '塗りの種類ごとのレンダラー、15通りのパターン、合流点、半分の壁、平行な輪郭', pages: ['unity/marching-squares/05-being-colorful'] },
     ],
   },
   {
