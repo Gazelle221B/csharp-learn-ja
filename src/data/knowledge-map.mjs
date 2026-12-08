@@ -264,6 +264,8 @@ export const knowledgeMap = [
       { id: 'mesh-basics-rounded-cube', label: '格子から角の丸い箱を作る', term: '外殻、サブメッシュ、複合コライダー', pages: ['unity/mesh-basics/02-rounded-cube'] },
       { id: 'mesh-basics-cube-sphere', label: '立方体の格子から球を作る', term: '正規化、解析的写像、球の当たり判定', pages: ['unity/mesh-basics/03-cube-sphere'] },
       { id: 'mesh-basics-mesh-deformation', label: '押した球をへこませて戻す', term: '距離減衰、バネ復元力、一様スケール、マウス入力', pages: ['unity/mesh-basics/04-mesh-deformation'] },
+      { id: 'marching-squares-partitioning-space', label: '空間を分けて16通りを三角化する', term: 'チャンク、ボクセル格子、16通りのビットマスク、ステンシル', pages: ['unity/marching-squares/01-partitioning-space'] },
+      { id: 'marching-squares-sharing-and-crossing', label: '頂点を共有し厳密な交点へ結ぶ', term: '1次元頂点キャッシュ、辺上の厳密交点、番兵値、チャンク境界補正', pages: ['unity/marching-squares/02-sharing-and-crossing'] },
     ],
   },
   {

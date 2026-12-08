@@ -1,0 +1,6 @@
+{
+  "name": "CSharpLearn.MarchingSquares.SharingAndCrossing",
+  "references": [
+    "Unity.InputSystem"
+  ]
+}

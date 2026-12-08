@@ -118,4 +118,6 @@ export const unityMapPreviews: Record<string, { image: string; outcome: string }
   'unity/mesh-basics/02-rounded-cube': { image: 'submeshes', outcome: '三方向を色分けし、格子を貼った角の丸い箱' },
   'unity/mesh-basics/03-cube-sphere': { image: 'gameplay', outcome: '立方体の格子を球面へ写し、三方向に模様を貼った球' },
   'unity/mesh-basics/04-mesh-deformation': { image: 'gameplay', outcome: '押すとへこみ、バネと減衰で元の形へ戻る球' },
+  'unity/marching-squares/01-partitioning-space': { image: 'gameplay', outcome: 'チャンクと16通りの三角化で描くボクセル地形' },
+  'unity/marching-squares/02-sharing-and-crossing': { image: 'gameplay', outcome: '頂点キャッシュと厳密交点で描く滑らかな曲線輪郭' },
 };

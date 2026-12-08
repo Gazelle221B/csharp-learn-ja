@@ -167,6 +167,8 @@ const unity = {
   meshRoundedCube: 'unity/mesh-basics/02-rounded-cube',
   meshCubeSphere: 'unity/mesh-basics/03-cube-sphere',
   meshDeformation: 'unity/mesh-basics/04-mesh-deformation',
+  marchingPartitioning: 'unity/marching-squares/01-partitioning-space',
+  marchingSharingCrossing: 'unity/marching-squares/02-sharing-and-crossing',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -798,4 +800,12 @@ export const concepts = [
   concept('unity-mesh-spring-damping', 'バネ復元力と減衰で変形を収束させる', { unity: unity.meshDeformation }, ['springForce', 'Mathf.Clamp01']),
   concept('unity-mesh-deformation-scale', '逆変換と一様スケールで変形の距離をそろえる', { unity: unity.meshDeformation }, ['uniformScale']),
   concept('unity-mesh-deformation-input', 'Input System のマウス位置から球を押す', { unity: unity.meshDeformation }, ['Mouse.current', 'TryApplyInputAt']),
+  concept('unity-marching-voxel-chunks', '空間をチャンクとボクセル格子へ分ける', { unity: unity.marchingPartitioning }, ['VoxelMap', 'VoxelGrid', 'chunkResolution', 'voxelResolution']),
+  concept('unity-marching-cell-bitmask', '四隅の状態をビットマスクで16通りに分ける', { unity: unity.marchingPartitioning }, ['cellType', 'TriangulateCell', 'AddPentagon']),
+  concept('unity-marching-gap-dummies', 'ダミーのボクセルでチャンクの継ぎ目を結ぶ', { unity: unity.marchingPartitioning }, ['BecomeXDummyOf', 'BecomeYDummyOf', 'BecomeXYDummyOf']),
+  concept('unity-marching-voxel-stencil', 'ステンシルと入力でボクセルを塗りと消しで編集する', { unity: unity.marchingPartitioning }, ['VoxelStencil', 'VoxelStencilCircle', 'EditVoxels']),
+  concept('unity-marching-row-cache', '一次元の行キャッシュでセル間の頂点を共有する', { unity: unity.marchingSharingCrossing }, ['rowCacheMin', 'rowCacheMax', 'edgeCacheMin', 'edgeCacheMax', 'SwapRowCaches']),
+  concept('unity-marching-edge-sentinel', '辺の交点座標と未交差の番兵値を一つの数で表す', { unity: unity.marchingSharingCrossing }, ['xEdge', 'yEdge', 'float.MinValue']),
+  concept('unity-marching-circle-crossing', '平方根で円形ステンシルと辺の厳密交点を求める', { unity: unity.marchingSharingCrossing }, ['FindHorizontalCrossing', 'FindVerticalCrossing', 'SetHorizontalCrossing']),
+  concept('unity-marching-seam-crossings', 'チャンク境界をまたぐ交点をダミー補正でそろえる', { unity: unity.marchingSharingCrossing }, ['SetCrossings', 'XEdgePoint', 'YEdgePoint']),
 ];

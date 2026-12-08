@@ -35,7 +35,7 @@ import { geodesicOverviewSteps } from '../../../viz/unity/geodesic-lesson-steps'
 ## 必要な環境
 
 - [Unity Hub](https://unity.com/download) と **Unity 6**（6000.0 LTS 以降。動作確認は 6000.6）
-- Basics から Flow までと Hex Map、Mesh Basics の新しいプロジェクトは **Universal 3D** テンプレートで作ります。
+- Basics から Flow までと Hex Map、Mesh Basics、Marching Squares の新しいプロジェクトは **Universal 3D** テンプレートで作ります。
   Unity が物の形や光から画面を描くまでの一連の処理を、レンダーパイプライン（render pipeline）と呼びます。
   Universal 3D では、その仕組みに URP（Universal Render Pipeline）が選ばれています。
   [Custom SRP](/unity/custom-srp/) は **3D (Built-In Render Pipeline)** テンプレートから始め、画面を描く手順を自分のコードで組み立てます。
@@ -68,6 +68,8 @@ Hex Map の第23・24回では、海の底を持ち上げて陸と海を自動�
 Hex Map の第25・26回では、水が蒸発して雲になり、雨で地面へ戻る流れを計算します。気温と水分から砂や草、雪を選び、湿った高い場所から川を伸ばします。
 
 [Mesh Basics シリーズ](/unity/mesh-basics/)は、従来の `Mesh` の配列で形と反応を直接学ぶ全4回の完結シリーズです。第1・2回では、頂点と三角形から格子を作り、外殻の頂点を共有した箱の角を丸めます。UVと接線、三つのサブメッシュによる格子模様、形に合わせた複合コライダーをUnity 6のURPで確かめます。[第3回のCube Sphere](/unity/mesh-basics/03-cube-sphere/)では立方体の格子を球面へ写し、[第4回のMesh Deformation](/unity/mesh-basics/04-mesh-deformation/)ではInput Systemで球を押し、バネと減衰で元の形へ戻します。
+
+[Marching Squares シリーズ](/unity/marching-squares/)は、平面をチャンクとボクセル格子へ分けてリアルタイムに2D輪郭を編集する全5回シリーズです（現在第1〜2回を公開中、第3〜5回は公開予定）。[第1回](/unity/marching-squares/01-partitioning-space/)ではチャンク分割と4隅ビットマスクによる16通りの三角形分割、Input System のステンシル編集を組み立て、[第2回](/unity/marching-squares/02-sharing-and-crossing/)では1次元頂点キャッシュと辺上の厳密交点で滑らかな曲線輪郭を描きます。
 
 <PathLessonMap path="unity" />
 
@@ -186,6 +188,10 @@ Hex Map は全27回で完結です。最終回では東西の端をつなぎ、�
 ![Mesh Basics 第3回のCube Sphere。解析的写像で立方体の格子を球面へ移し、三方向の面に模様を貼ります。](../../../assets/unity/mesh-basics/03-cube-sphere/gameplay.png)
 
 ![Mesh Basics 第4回のMesh Deformation。斜めから押した球がへこみ、バネと減衰で元の形へ戻ります。](../../../assets/unity/mesh-basics/04-mesh-deformation/gameplay.png)
+
+![Marching Squares 第1回の2×2チャンク地形。4隅ビットマスクの16通り三角化とステンシルで穴の空いた形を描きます。](../../../assets/unity/marching-squares/01-partitioning-space/gameplay.png)
+
+![Marching Squares 第2回の滑らかな輪郭。1次元頂点キャッシュで頂点を共有し、辺上の厳密交点で円弧と抜け穴を描きます。](../../../assets/unity/marching-squares/02-sharing-and-crossing/gameplay.png)
 
 ## 点の集まりから面のある形へ
 

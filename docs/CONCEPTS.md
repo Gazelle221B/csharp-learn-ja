@@ -264,3 +264,6 @@
 | [箱の角を丸めて模様を貼る](../src/content/docs/unity/mesh-basics/02-rounded-cube.mdx) | 側面の輪と上下の面で外殻の頂点を共有する、内側の箱から丸い表面の位置と法線を求める、三方向の面を分けて材料と格子の座標を選ぶ、箱とカプセルを重ねて丸い外形に当たり判定を付ける |
 | [立方体の格子から球を作る](../src/content/docs/unity/mesh-basics/03-cube-sphere.mdx) | 立方体の外殻を正規化して球へ写す、解析的写像で球面の格子の密度をそろえる、球の中心と半径に当たり判定を合わせる |
 | [押した球をへこませて戻す](../src/content/docs/unity/mesh-basics/04-mesh-deformation.mdx) | 元の位置と変形した位置と速度を頂点ごとに持つ、表面の外へずらした作用点から距離で力を弱める、バネ復元力と減衰で変形を収束させる、逆変換と一様スケールで変形の距離をそろえる、Input System のマウス位置から球を押す |
+| [Marching Squares シリーズ（概要）](../src/content/docs/unity/marching-squares/index.mdx) | — |
+| [空間を分けて16通りを三角化する](../src/content/docs/unity/marching-squares/01-partitioning-space.mdx) | 空間をチャンクとボクセル格子へ分ける、四隅の状態をビットマスクで16通りに分ける、ダミーのボクセルでチャンクの継ぎ目を結ぶ、ステンシルと入力でボクセルを塗りと消しで編集する |
+| [頂点を共有し厳密な交点へ結ぶ](../src/content/docs/unity/marching-squares/02-sharing-and-crossing.mdx) | 一次元の行キャッシュでセル間の頂点を共有する、辺の交点座標と未交差の番兵値を一つの数で表す、平方根で円形ステンシルと辺の厳密交点を求める、チャンク境界をまたぐ交点をダミー補正でそろえる |
