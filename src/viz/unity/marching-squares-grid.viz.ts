@@ -53,15 +53,21 @@ function dot(svg: SVGSVGElement, p: Point, r: number, tone: Tone, hollow = false
 }
 
 // Polygons in normalized cell coordinates [0..1] x [0..1] (y up), matching VoxelGrid.TriangulateCell.
-function cellPolygons(cellType: number): Point[][] {
+function cellPolygons(
+  cellType: number,
+  axPos = 0.5,
+  ayPos = 0.5,
+  byPos = 0.5,
+  cxPos = 0.5,
+): Point[][] {
   const a: Point = [0, 0];
   const b: Point = [1, 0];
   const c: Point = [0, 1];
   const d: Point = [1, 1];
-  const ax: Point = [0.5, 0];
-  const ay: Point = [0, 0.5];
-  const by: Point = [1, 0.5];
-  const cx: Point = [0.5, 1];
+  const ax: Point = [axPos, 0];
+  const ay: Point = [0, ayPos];
+  const by: Point = [1, byPos];
+  const cx: Point = [cxPos, 1];
   switch (cellType) {
     case 0: return [];
     case 1: return [[a, ay, ax]];
@@ -83,6 +89,31 @@ function cellPolygons(cellType: number): Point[][] {
   }
 }
 
+function analyzeEdgeCrossing(r: number) {
+  const res = 8;
+  const voxelSize = f(1 / res);
+  const pos = (i: number) => f((i + 0.5) * voxelSize);
+  const sqrRadius = f(r * r);
+  const state: boolean[][] = Array.from({ length: res }, (_, y) =>
+    Array.from({ length: res }, (_, x) => {
+      const dx = f(pos(x) - 0.5);
+      const dy = f(pos(y) - 0.5);
+      return f(f(dx * dx) + f(dy * dy)) <= sqrRadius;
+    }),
+  );
+  const row = 5;
+  const dySample = f(pos(row) - 0.5); // 0.6875 - 0.5 = 0.1875
+  const dxSample = f(Math.sqrt(Math.max(0, f(sqrRadius - f(dySample * dySample)))));
+  const xExactSample = f(0.5 + dxSample);
+  let xMidSample = 0.75;
+  for (let x = 4; x < res - 1; x++) {
+    if (state[row]![x] !== state[row]![x + 1]) {
+      xMidSample = f((pos(x) + pos(x + 1)) * 0.5);
+      break;
+    }
+  }
+  return { res, voxelSize, pos, sqrRadius, state, dySample, dxSample, xExactSample, xMidSample };
+}
 function formatCaseBits(cellType: number) {
   const a = cellType & 1 ? 1 : 0;
   const b = cellType & 2 ? 1 : 0;
@@ -102,13 +133,13 @@ function notes(kind: Kind, value: number): string[] {
     ];
   }
   if (kind === 'chunk-grid') {
-    const voxelSize = f(1 / 4);
+    const voxelSize = f(1 / 8);
     const centerX = Math.floor(f((value + 1) / voxelSize));
-    const xStart = Math.max(0, Math.floor((centerX - 1 - 1) / 4));
-    const xEnd = Math.min(1, Math.floor((centerX + 1) / 4));
+    const xStart = Math.max(0, Math.floor((centerX - 1 - 1) / 8));
+    const xEnd = Math.min(1, Math.floor((centerX + 1) / 8));
     return [
-      `ローカル座標 X=${value.toFixed(1)} を (x + halfSize) / voxelSize で整数格子 centerX=${centerX} へ直します。`,
-      `継ぎ目のギャップセルは隣のチャンクを読むため、xStart は 1 セル手前を含めて [${xStart}..${xEnd}] を更新対象にします。`,
+      `8×8チャンク×2（voxelSize=0.125, radius=1）で X=${value.toFixed(1)} を整数格子 centerX=${centerX} へ直します。`,
+      `継ぎ目のギャップセルは隣のチャンクを読むため、xStart−1 を含めてチャンク [${xStart}..${xEnd}] を更新します。`,
       '更新ループは xEnd→xStart、yEnd→yStart の逆順で回し、隣の更新を先に済ませてから自分の継ぎ目を三角化します。',
     ];
   }
@@ -142,13 +173,11 @@ function notes(kind: Kind, value: number): string[] {
       '左隣と下隣の頂点番号は既にキャッシュにあるため、同じ座標の頂点を二重登録せずに三角形を共有できます。',
     ];
   }
+  const { dySample, dxSample, xExactSample, xMidSample } = analyzeEdgeCrossing(f(value));
   const r = f(value);
-  const dy = f(0.1875);
-  const dx = f(Math.sqrt(Math.max(0, f(f(r * r) - f(dy * dy)))));
-  const xExact = f(f(0.5) + dx);
   return [
-    `半径 r=${r.toFixed(2)}、高さ差 dy=${dy.toFixed(4)} の水平辺を考えます。第1回は常に中点 x=0.500 へ固定していました。`,
-    `第2回は dx = √(r² − dy²) = ${dx.toFixed(4)} から厳密交点 x = ${(xExact).toFixed(4)} を求め、円周上へ頂点を置きます。`,
+    `8×8格子（voxelSize=0.125）の水平線 y=0.6875（dy=${dySample.toFixed(4)}）を見ます。半径 r=${r.toFixed(2)} の第1回は辺の中点 ${xMidSample.toFixed(4)} へ固定します。`,
+    `第2回は dx = √(r² − dy²) = ${dxSample.toFixed(4)} から厳密交点 x = ${xExactSample.toFixed(4)} を求め、円周上へ頂点を置きます。`,
     '両端の state が同じになった辺は番兵値 float.MinValue へ戻し、未交差と交点座標を 1 つの float で区別します。',
   ];
 }
@@ -253,11 +282,12 @@ export default {
           const gridW = Math.min(width - 40, 240);
           const ox = mid - gridW / 2;
           const oy = 46;
-          const cell = gridW / 8;
-          const clickVoxelX = Math.floor((value + 1) / 0.25);
-          const xStart = Math.max(0, Math.floor((clickVoxelX - 2) / 4));
-          const xEnd = Math.min(1, Math.floor((clickVoxelX + 1) / 4));
-          label(svg, mid, 22, `X = ${value.toFixed(1)} → centerX = ${clickVoxelX}`, { align: 'middle', bold: true, size: 13 });
+          const cell = gridW / 16;
+          const voxelSize = f(1 / 8);
+          const clickVoxelX = Math.floor(f((value + 1) / voxelSize));
+          const xStart = Math.max(0, Math.floor((clickVoxelX - 2) / 8));
+          const xEnd = Math.min(1, Math.floor((clickVoxelX + 1) / 8));
+          label(svg, mid, 22, `X = ${value.toFixed(1)} → centerX = ${clickVoxelX}（radius=1）`, { align: 'middle', bold: true, size: 13 });
 
           for (let cy = 0; cy < 2; cy++) {
             for (let cx = 0; cx < 2; cx++) {
@@ -274,10 +304,10 @@ export default {
               label(svg, rx + gridW / 4, ry + gridW / 4, `(${cx},${cy})`, { align: 'middle', size: 12, bold: active });
             }
           }
-          for (let i = 1; i < 8; i++) {
-            if (i === 4) continue;
-            line(svg, [ox + i * cell, oy], [ox + i * cell, oy + gridW], 'neutral', 0.6);
-            line(svg, [ox, oy + i * cell], [ox + gridW, oy + i * cell], 'neutral', 0.6);
+          for (let i = 1; i < 16; i++) {
+            if (i === 8) continue;
+            line(svg, [ox + i * cell, oy], [ox + i * cell, oy + gridW], 'neutral', 0.5);
+            line(svg, [ox, oy + i * cell], [ox + gridW, oy + i * cell], 'neutral', 0.5);
           }
           // Seam highlight
           if (step >= 1) {
@@ -292,7 +322,7 @@ export default {
             arrow(svg, ox + gridW * 0.72, oy + 22, ox + gridW * 0.28, oy + 22, 'value');
           }
           const lines = step === 0
-            ? [`centerX = Floor((${value.toFixed(1)} + 1) / 0.25) = ${clickVoxelX}`, 'ローカル座標を格子番号へ変換']
+            ? [`centerX = Floor((${value.toFixed(1)} + 1) / 0.125) = ${clickVoxelX}`, '既定8×8格子（radius=1）へ変換']
             : step === 1
               ? [`更新チャンク X = [${xStart}..${xEnd}]`, '左端の変化は左隣の継ぎ目へ伝播']
               : ['逆順ループ: yEnd→yStart, xEnd→xStart', '隣の更新後にギャップセルを三角化'];
@@ -469,9 +499,23 @@ export default {
 
         // kind === 'edge-crossing'
         const r = f(value);
-        const dy = f(0.1875);
-        const dx = f(Math.sqrt(Math.max(0, f(f(r * r) - f(dy * dy)))));
-        const xExact = f(f(0.5) + dx);
+        const { res, voxelSize, pos, sqrRadius, state, dxSample, xExactSample, xMidSample } = analyzeEdgeCrossing(r);
+        const horizFrac = (x: number, y: number, exact: boolean) => {
+          const s0 = state[y]![x]!, s1 = state[y]![x + 1]!;
+          if (!exact || s0 === s1) return 0.5;
+          const dy = f(pos(y) - 0.5);
+          const dx = f(Math.sqrt(Math.max(0, f(sqrRadius - f(dy * dy)))));
+          const hit = s0 ? f(0.5 + dx) : f(0.5 - dx);
+          return Math.max(0, Math.min(1, (hit - pos(x)) / voxelSize));
+        };
+        const vertFrac = (x: number, y: number, exact: boolean) => {
+          const s0 = state[y]![x]!, s1 = state[y + 1]![x]!;
+          if (!exact || s0 === s1) return 0.5;
+          const dx = f(pos(x) - 0.5);
+          const dy = f(Math.sqrt(Math.max(0, f(sqrRadius - f(dx * dx)))));
+          const hit = s0 ? f(0.5 + dy) : f(0.5 - dy);
+          return Math.max(0, Math.min(1, (hit - pos(y)) / voxelSize));
+        };
         const panelW = compact ? width - 24 : (width - 36) / 2;
         const size = Math.min(panelW - 36, compact ? 132 : 165);
 
@@ -486,38 +530,48 @@ export default {
             align: 'middle', bold: true, size: 12, tone: isExact ? 'value' : 'reference',
           });
 
-          // Draw reference circle
+          // 8x8 voxel grid lines and sample row y=0.6875 highlight
+          for (let g = 0; g < res; g++) {
+            const cPos = pos(g);
+            line(svg, mapPt(pos(0), cPos), mapPt(pos(res - 1), cPos), g === 5 ? 'warning' : 'neutral', g === 5 ? 1.0 : 0.45);
+            line(svg, mapPt(cPos, pos(0)), mapPt(cPos, pos(res - 1)), 'neutral', 0.45);
+          }
+
+          // Triangulate every 7x7 cell using true midpoints or exact crossings
+          for (let y = 0; y < res - 1; y++) {
+            for (let x = 0; x < res - 1; x++) {
+              const ct = (state[y]![x]! ? 1 : 0)
+                | (state[y]![x + 1]! ? 2 : 0)
+                | (state[y + 1]![x]! ? 4 : 0)
+                | (state[y + 1]![x + 1]! ? 8 : 0);
+              if (ct === 0) continue;
+              const ax = horizFrac(x, y, isExact);
+              const ay = vertFrac(x, y, isExact);
+              const by = vertFrac(x + 1, y, isExact);
+              const cxFrac = horizFrac(x, y + 1, isExact);
+              const polys = cellPolygons(ct, ax, ay, by, cxFrac);
+              for (const poly of polys) {
+                const worldPoly = poly.map(([lx, ly]) => mapPt(pos(x) + lx * voxelSize, pos(y) + ly * voxelSize));
+                polygon(svg, worldPoly, isExact ? 'value' : 'reference', 0.24);
+              }
+            }
+          }
+
+          // Reference circle and highlighted crossing on horizontal edge y=0.6875
           svgEl(svg, 'circle', {
             cx: ox + 0.5 * size, cy: oy + 0.5 * size, r: r * size,
             fill: 'none', stroke: palette.neutral, 'stroke-width': 1.3, 'stroke-dasharray': '4 3',
           });
-
-          // Draw 2x2 cells around center with sample crossings
-          const cutX = isExact ? Math.min(0.95, xExact) : 0.75;
-          const cutLeft = isExact ? Math.max(0.05, 1 - xExact) : 0.25;
-          const cutY = isExact ? Math.min(0.95, f(0.5 + dx)) : 0.75;
-          const cutBot = isExact ? Math.max(0.05, 1 - f(0.5 + dx)) : 0.25;
-          const oct: Point[] = [
-            mapPt(cutLeft, 0.5 - dy),
-            mapPt(0.5 - dy, cutBot),
-            mapPt(0.5 + dy, cutBot),
-            mapPt(cutX, 0.5 - dy),
-            mapPt(cutX, 0.5 + dy),
-            mapPt(0.5 + dy, cutY),
-            mapPt(0.5 - dy, cutY),
-            mapPt(cutLeft, 0.5 + dy),
-          ];
-          polygon(svg, oct, isExact ? 'value' : 'reference', 0.24);
           if (step >= 1) {
-            dot(svg, mapPt(cutX, 0.5 + dy), 5, 'heap');
+            dot(svg, mapPt(isExact ? xExactSample : xMidSample, pos(5)), 5, 'heap');
           }
         }
 
         const boxY = compact ? 378 : 274;
         const textLines = step === 0
-          ? [`半径 r = ${r.toFixed(2)}、中心 (0.5, 0.5)`, '第1回は辺の中点へ固定']
+          ? [`半径 r = ${r.toFixed(2)}、中心 (0.5, 0.5)`, `第1回は y=0.6875 の中点 x = ${xMidSample.toFixed(4)}`]
           : step === 1
-            ? [`dx = √(r² − dy²) = ${dx.toFixed(4)}`, `厳密交点 xEdge = ${xExact.toFixed(4)}`]
+            ? [`dx = √(r² − dy²) = ${dxSample.toFixed(4)}`, `厳密交点 xEdge = ${xExactSample.toFixed(4)}`]
             : ['同状態なら float.MinValue', '未交差を番兵値で判別'];
         box(svg, 12, boxY, width - 24, 82, textLines, step === 2 ? 'value' : 'reference');
       },

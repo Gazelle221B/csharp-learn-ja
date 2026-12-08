@@ -54,7 +54,7 @@ Jasper Flick の「Marching Squares 2」をもとに、日本語の説明と図�
 
 1. `FillFirstRowCache` で一番下の行の角と水平交点を `rowCacheMax` へ登録する。
 2. 各行の先頭で `SwapRowCaches` を呼び、左端の角（`CacheFirstCorner`）と左端の垂直交点（`CacheNextMiddleEdge`）を登録する。
-3. 各セルで上辺の交点と右上角（`CacheNextEdgeAndCorner`）、右辺の垂直交点（`CacheNextMiddleEdge`）を登録し、キャッシュの番号だけを `AddTriangle` / `AddQuad` / `AddPentagon` へ渡す。
+3. 各セルで上辺の交点と右上角（`CacheNextEdgeAndCorner`）、右辺の垂直交点（`CacheNextMiddleEdge`）を登録し、キャッシュの番号だけを `AddTriangle` / `AddQuad` / `AddPentagon` へ渡す。万一、浮動小数点の丸め誤差などで交点が未設定（`float.MinValue`）のまま参照された場合に備え、その安全策として辺の中点へフォールバックしています。
 
 <Viz id="marching-squares-grid" props={{ kind: 'vertex-cache' }} caption="処理中の列 x を動かして、rowCacheMin・rowCacheMax と edgeCacheMin・edgeCacheMax が頂点番号を再利用する仕組みを追います。" />
 
@@ -62,7 +62,7 @@ Jasper Flick の「Marching Squares 2」をもとに、日本語の説明と図�
 
 第1回の `Voxel` は固定の中点ベクトル `xEdgePosition` / `yEdgePosition` を持っていましたが、第2回では辺に沿って動く 1 軸分の座標だけを `float` の `xEdge`（水平辺の X 座標）と `yEdge`（垂直辺の Y 座標）として保持します。2D 座標が必要なときはプロパティ `XEdgePoint` と `YEdgePoint` で `(xEdge, position.y)`・`(position.x, yEdge)` として取り出します。
 
-ここで、辺の両端が同じ状態（どちらもオン、またはどちらもオフ）のときは交点が存在しません。この「未交差」を表す特別な目印（**番兵値**、センチネル値）として `float.MinValue` を入れます。通常の座標では絶対に現れない極小値を番兵値にすることで、追加の `bool` 配列を増やさずに交差の有無を判別できます。
+ここで、辺の両端が同じ状態（どちらもオン、またはどちらもオフ）のときは交点が存在しません。この「未交差」を表す特別な目印（**番兵値**、センチネル値）として `float.MinValue` を入れます。通常の座標では絶対に現れない、`float` 型で表せる最も小さい値（絶対値が最も大きい負の数）を番兵値にすることで、追加の `bool` 配列を増やさずに交差の有無を判別できます。
 
 <ConceptDiagram diagram={flow('ステンシル適用後に辺上の交点を更新し、1次元キャッシュで共有頂点メッシュを組み立てる流れです。', [
   [['ボクセル状態を更新', 'float 座標のステンシルで state を書き換え']],
@@ -78,7 +78,7 @@ Jasper Flick の「Marching Squares 2」をもとに、日本語の説明と図�
 `SetHorizontalCrossing` と `SetVerticalCrossing` は、両端の `state` が等しければ即座に `float.MinValue` へ戻し、異なるときだけ仮想メソッド `FindHorizontalCrossing` / `FindVerticalCrossing` を呼び出します。
 
 - **四角形ステンシル（`VoxelStencil`）**：辺がステンシルの縦横範囲内にあるとき、`xMin.state == fillType` なら右端 `XEnd`、`xMax.state == fillType` なら左端 `XStart` を交点候補にします。
-- **円形ステンシル（`VoxelStencilCircle`）**：水平辺の高さ差 `dy = xMin.position.y - centerY` から `dx = Mathf.Sqrt(sqrRadius - dy * dy)` を求め、`centerX + dx` または `centerX - dx` を正確な円周上の交点にします。垂直辺も同様に `Mathf.Sqrt(sqrRadius - dx * dx)` で求めます。
+- **円形ステンシル（`VoxelStencilCircle`）**：水平辺の高さ差 `dy = xMin.position.y - centerY` から `dx = Mathf.Sqrt(sqrRadius - dy * dy)` を求め、`centerX + dx` または `centerX - dx` を正確な円周上の交点にします。垂直辺も同様に、中心からの横の距離 `distX = yMin.position.x - centerX` から `dy = Mathf.Sqrt(sqrRadius - distX * distX)` で正確な交点を求めます。
 
 ![第1回の中点固定（左）と第2回の厳密交点（右）の比較。右では橙の交点ドットが円周上へ正確に並び、滑らかな曲線になります。](../../../../assets/unity/marching-squares/02-sharing-and-crossing/exact-crossings.png)
 
@@ -94,7 +94,7 @@ Jasper Flick の「Marching Squares 2」をもとに、日本語の説明と図�
 
 ![2×2チャンクの継ぎ目（橙の線）をまたぐ滑らかな円弧。緑の点がギャップ境界上の厳密交点です。](../../../../assets/unity/marching-squares/02-sharing-and-crossing/chunk-seam.png)
 
-ダミー変換の `BecomeXDummyOf`・`BecomeYDummyOf`・`BecomeXYDummyOf` では、座標に加えて `xEdge` や `yEdge` にもチャンク幅 `offset` を足しますが、**値が `float.MinValue`（未交差）のときはシフトせずそのまま保持**します。番兵値へ正の数を足して普通の数値に化けてしまう事故を防ぐための大切な条件分岐です。
+ダミー変換の `BecomeXDummyOf`・`BecomeYDummyOf`・`BecomeXYDummyOf` では、座標に加えて `xEdge` や `yEdge` にもチャンク幅 `offset` を足しますが、**値が `float.MinValue`（未交差）のときはシフトせずそのまま保持**します。float 型の `float.MinValue` は値同士の間隔が非常に広いため小さな `offset` を足しても計算上は値が変わらないものの、座標を表さない番兵値へ座標加算を混ぜない方がコードの意図が明確になり、別の番兵値へ置き換えても安全に保てます。
 
 ## Unity で動かす
 
@@ -123,14 +123,14 @@ URP 17.6.0 の `Universal Render Pipeline/Lit` と `Unlit` マテリアルをコ
 
 1. `resolution = 8` の `VoxelGrid` で、`rowCacheMin` と `rowCacheMax` の配列長が `17`（`resolution * 2 + 1`）になる理由を説明してください。
 2. 中心 `(0.5, 0.5)`・半径 `0.33` の円形ステンシルが、高さ `y = 0.6875`（`dy = 0.1875`）の水平辺と交わる X 座標 2 つを計算してください。
-3. もし `BecomeXDummyOf` で `voxel.xEdge == float.MinValue` の確認を忘れて `+ offset` してしまうと、どのような不具合が起きるか考えてください。
+3. もし番兵値として `-1f` や `float.NaN` を選んだ場合、`BecomeXDummyOf` で未交差の確認をせずに `+ offset` したり等号比較したりするとどのような不具合が起きるか考えてください。
 
 <details>
 <summary>ヒントと解答例</summary>
 
 1. 1 行には `resolution` 個（8個）の自チャンク角と `xNeighbor` のダミー角 1 個の計 9 個の角があり、その間に 8 本の水平辺があります。角 9 + 水平辺 8 = `17` スロットです。
 2. `dx = sqrt(0.33² - 0.1875²) = sqrt(0.1089 - 0.03515625) = sqrt(0.07374375) ≈ 0.2716` です。したがって左交点は `0.5 - 0.2716 ≈ 0.2284`、右交点は `0.5 + 0.2716 ≈ 0.7716` になります。
-3. `float` の単精度表現では `float.MinValue`（約 $-3.4 \times 10^{38}$）に小さな `offset`（たとえば `1.0f`）を足しても丸めで変化しないことが多いものの、値の意味として番兵値を算術演算へ混ぜるのは危険であり、別の番兵値や `double` へ変えた瞬間に未交差判定が壊れます。明示的に `float.MinValue` を分岐して保持するのが安全です。
+3. `float.MinValue`（約 −3.4×10³⁸）は表現できる数値の間隔が広いため、実は `1.0f` 程度の `offset` を足しても丸めで値は変わりません（原文ではこの分岐を省いています）。一方、`-1f` のような通常の数値に近い値を番兵値にすると `+ offset` で `0f` 以上へ移り「実在する交点」と誤認されます。また `float.NaN` は `offset` を足しても `NaN` のままですが、`NaN == NaN` が常に `false` になるため等号比較による未交差判定が壊れます。未交差の目印は算術演算に混ぜず、`float.MinValue` を明示的に分岐してそのまま保持するのが安全です。
 
 </details>
 

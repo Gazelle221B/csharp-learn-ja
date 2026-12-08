@@ -27,6 +27,14 @@ namespace UnityVerify
             2, 3, 3, 2,
         };
 
+        static readonly int[] ExpectedEighthsAreaPerCase =
+        {
+            0, 1, 1, 4,
+            1, 4, 2, 7,
+            1, 2, 4, 7,
+            4, 7, 7, 8,
+        };
+
         [Test]
         public void MS01_全16通りのセル構成で期待三角形数と負Z時計回り法線を作る()
         {
@@ -34,6 +42,7 @@ namespace UnityVerify
             var grid = owner.AddComponent<MS01.VoxelGrid>();
             grid.showVoxelMarkers = false;
             grid.Initialize(2, 1f);
+            float fullCellArea = grid.VoxelSize * grid.VoxelSize;
 
             for (int cellType = 0; cellType < 16; cellType++)
             {
@@ -49,6 +58,7 @@ namespace UnityVerify
                 Vector3[] normals = mesh.normals;
 
                 Assert.That(triangles.Length / 3, Is.EqualTo(ExpectedTrianglesPerCase[cellType]), $"cellType={cellType}");
+                float totalArea = 0f;
                 for (int i = 0; i < triangles.Length; i += 3)
                 {
                     Vector3 a = vertices[triangles[i]];
@@ -56,12 +66,36 @@ namespace UnityVerify
                     Vector3 c = vertices[triangles[i + 2]];
                     Vector3 cross = Vector3.Cross(b - a, c - a);
                     Assert.That(cross.z, Is.LessThan(0f), $"cellType={cellType}, tri={i / 3} must face -Z");
+                    totalArea += cross.magnitude * 0.5f;
                 }
+                Assert.That(totalArea, Is.EqualTo(fullCellArea * ExpectedEighthsAreaPerCase[cellType] / 8f).Within(0.0001f),
+                    $"cellType={cellType} area mismatch");
+                for (int corner = 0; corner < 4; corner++)
+                {
+                    Vector2 cp = grid.Voxels[corner].position;
+                    bool expectedOn = (cellType & (1 << corner)) != 0;
+                    bool hasCorner = vertices.Any(v => Mathf.Abs(v.x - cp.x) < 0.0001f && Mathf.Abs(v.y - cp.y) < 0.0001f);
+                    Assert.That(hasCorner, Is.EqualTo(expectedOn), $"cellType={cellType}, corner={corner} vertex mismatch");
+                }
+                bool aOn = (cellType & 1) != 0;
+                bool bOn = (cellType & 2) != 0;
+                bool cOn = (cellType & 4) != 0;
+                bool dOn = (cellType & 8) != 0;
+                AssertEdgeMidpoint(vertices, grid.Voxels[0].xEdgePosition, aOn != bOn, cellType, "a-b");
+                AssertEdgeMidpoint(vertices, grid.Voxels[0].yEdgePosition, aOn != cOn, cellType, "a-c");
+                AssertEdgeMidpoint(vertices, grid.Voxels[1].yEdgePosition, bOn != dOn, cellType, "b-d");
+                AssertEdgeMidpoint(vertices, grid.Voxels[2].xEdgePosition, cOn != dOn, cellType, "c-d");
                 foreach (Vector3 normal in normals)
                 {
                     Assert.That(normal, Is.EqualTo(Vector3.back), $"cellType={cellType}");
                 }
             }
+        }
+
+        static void AssertEdgeMidpoint(Vector3[] vertices, Vector2 edgePos, bool expectedCrossing, int cellType, string edgeName)
+        {
+            bool hasEdge = vertices.Any(v => Mathf.Abs(v.x - edgePos.x) < 0.0001f && Mathf.Abs(v.y - edgePos.y) < 0.0001f);
+            Assert.That(hasEdge, Is.EqualTo(expectedCrossing), $"cellType={cellType}, edge={edgeName} midpoint mismatch");
         }
 
         [Test]

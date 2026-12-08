@@ -21,6 +21,7 @@ namespace CSharpLearn.MarchingSquares.PartitioningSpace
         float chunkSize, voxelSize, halfSize;
         readonly VoxelStencil[] stencils = { new VoxelStencil(), new VoxelStencilCircle() };
         Material surfaceMaterial, filledMarkerMaterial, emptyMarkerMaterial;
+        bool ownsSurfaceMaterial;
         Mesh markerMesh;
         BoxCollider mapCollider;
 
@@ -42,7 +43,8 @@ namespace CSharpLearn.MarchingSquares.PartitioningSpace
             chunkSize = size / chunkResolution;
             voxelSize = chunkSize / voxelResolution;
 
-            this.surfaceMaterial = surfaceMaterial != null ? surfaceMaterial : CreateSurfaceMaterial();
+            ownsSurfaceMaterial = surfaceMaterial == null;
+            this.surfaceMaterial = ownsSurfaceMaterial ? CreateSurfaceMaterial() : surfaceMaterial;
             filledMarkerMaterial = CreateUnlitMaterial(new Color32(118, 224, 255, 255), "Voxel Filled Marker");
             emptyMarkerMaterial = CreateUnlitMaterial(new Color32(78, 94, 118, 255), "Voxel Empty Marker");
             markerMesh = CreateQuadMesh();
@@ -211,7 +213,7 @@ namespace CSharpLearn.MarchingSquares.PartitioningSpace
 
         void OnDestroy()
         {
-            if (surfaceMaterial != null) DestroyImmediate(surfaceMaterial);
+            if (ownsSurfaceMaterial && surfaceMaterial != null) DestroyImmediate(surfaceMaterial);
             if (filledMarkerMaterial != null) DestroyImmediate(filledMarkerMaterial);
             if (emptyMarkerMaterial != null) DestroyImmediate(emptyMarkerMaterial);
             if (markerMesh != null) DestroyImmediate(markerMesh);

@@ -156,10 +156,10 @@ namespace UnityVerify
             map.Initialize();
             owner.SetActive(true);
 
-            // Center (0.62, 0.62) with radius 0.55 places exact crossings directly in the X, Y, and XY chunk gaps.
-            var localCenter = new Vector3(-0.38f, -0.38f, 0f);
+            // Center (0.60, 0.60) with radius 0.52 places 2 X-gap crossings, 2 Y-gap crossings, and 4 shared border vertices on each neighbor.
+            var localCenter = new Vector3(-0.40f, -0.40f, 0f);
             var mapCenter = new Vector2(localCenter.x + map.HalfSize, localCenter.y + map.HalfSize);
-            const float radius = 0.55f;
+            const float radius = 0.52f;
             var circle = new MS02.VoxelStencilCircle();
             circle.Initialize(true, radius);
             map.EditVoxels(localCenter, circle);
@@ -200,6 +200,181 @@ namespace UnityVerify
             Assert.That(map.Chunks[0].Mesh.vertices.Any(v => v.x > map.ChunkSize || v.y > map.ChunkSize), Is.True,
                 "Bottom-left chunk must bridge into neighbor gaps");
             Assert.That(seamCrossings, Is.GreaterThanOrEqualTo(4), "Circle must cross both X and Y chunk seams");
+
+            // Directly verify gap edge crossings recorded on bottom-left chunk's seam column/row and shared neighbor border vertices.
+            MS02.VoxelGrid bottomLeft = map.Chunks[0];
+            MS02.VoxelGrid rightChunk = map.Chunks[1];
+            MS02.VoxelGrid topChunk = map.Chunks[2];
+            int res = map.voxelResolution;
+            float seamMin = map.ChunkSize - map.VoxelSize * 0.5f;
+            float seamMax = map.ChunkSize + map.VoxelSize * 0.5f;
+            int xGapCrossings = 0;
+            for (int y = 0; y < res; y++)
+            {
+                MS02.Voxel v = bottomLeft.Voxels[y * res + (res - 1)];
+                if (v.xEdge == float.MinValue) continue;
+                xGapCrossings++;
+                Assert.That(v.xEdge, Is.InRange(seamMin, seamMax));
+                Assert.That(Vector2.Distance(v.XEdgePoint, mapCenter), Is.EqualTo(radius).Within(0.001f));
+            }
+            int yGapCrossings = 0;
+            for (int x = 0; x < res; x++)
+            {
+                MS02.Voxel v = bottomLeft.Voxels[(res - 1) * res + x];
+                if (v.yEdge == float.MinValue) continue;
+                yGapCrossings++;
+                Assert.That(v.yEdge, Is.InRange(seamMin, seamMax));
+                Assert.That(Vector2.Distance(v.YEdgePoint, mapCenter), Is.EqualTo(radius).Within(0.001f));
+            }
+            Assert.That(xGapCrossings, Is.GreaterThanOrEqualTo(2), "Bottom-left seam column must store horizontal gap crossings");
+            Assert.That(yGapCrossings, Is.GreaterThanOrEqualTo(2), "Bottom-left seam row must store vertical gap crossings");
+
+            Vector3[] blVerts = bottomLeft.Mesh.vertices;
+            Vector3[] rightVerts = rightChunk.Mesh.vertices;
+            Vector3[] topVerts = topChunk.Mesh.vertices;
+            float rightBorderX = map.ChunkSize + rightChunk.Voxels[0].position.x;
+            float topBorderY = map.ChunkSize + topChunk.Voxels[0].position.y;
+            Vector3[] rightBorderVerts = blVerts.Where(v => Mathf.Abs(v.x - rightBorderX) < 0.0001f).ToArray();
+            Vector3[] topBorderVerts = blVerts.Where(v => Mathf.Abs(v.y - topBorderY) < 0.0001f).ToArray();
+            Assert.That(rightBorderVerts.Length, Is.GreaterThanOrEqualTo(4), "Bottom-left seam must share at least 4 right-border vertices");
+            Assert.That(topBorderVerts.Length, Is.GreaterThanOrEqualTo(4), "Bottom-left seam must share at least 4 top-border vertices");
+            Assert.That(rightBorderVerts
+                .All(v => rightVerts.Any(rv => Vector2.Distance(new Vector2(v.x, v.y), new Vector2(rv.x + map.ChunkSize, rv.y)) < 0.0001f)),
+                Is.True, "X-gap dummy border vertices must align with right neighbor chunk");
+            Assert.That(topBorderVerts
+                .All(v => topVerts.Any(tv => Vector2.Distance(new Vector2(v.x, v.y), new Vector2(tv.x, tv.y + map.ChunkSize)) < 0.0001f)),
+                Is.True, "Y-gap dummy border vertices must align with top neighbor chunk");
+        }
+
+        [Test]
+        public void MS02_重ね塗りの外側保持と対角ケース6と9の頂点共有を検証する()
+        {
+            // 1. Overlapping same-fill circle inside a larger circle must preserve outer crossings.
+            owner = new GameObject("MS02 Overlap and Diagonals");
+            var grid = owner.AddComponent<MS02.VoxelGrid>();
+            grid.showVoxelMarkers = false;
+            grid.Initialize(8, 1f);
+
+            var large = new MS02.VoxelStencilCircle();
+            large.Initialize(true, 0.36f);
+            large.SetCenter(0.5f, 0.5f);
+            grid.Apply(large);
+
+            var initialXEdges = grid.Voxels.Select(v => v.xEdge).ToArray();
+            var initialYEdges = grid.Voxels.Select(v => v.yEdge).ToArray();
+
+            const float innerRadius = 0.32f;
+            var inner = new MS02.VoxelStencilCircle();
+            inner.Initialize(true, innerRadius);
+            inner.SetCenter(0.5f, 0.5f);
+            grid.Apply(inner);
+
+            int contestedX = 0, contestedY = 0;
+            for (int y = 0; y < 8; y++)
+            {
+                for (int x = 0; x < 8; x++)
+                {
+                    int i = y * 8 + x;
+                    MS02.Voxel v = grid.Voxels[i];
+                    if (initialXEdges[i] != float.MinValue && v.xEdge != float.MinValue)
+                    {
+                        if (v.state)
+                            Assert.That(v.xEdge, Is.GreaterThanOrEqualTo(initialXEdges[i] - 0.0001f));
+                        else
+                            Assert.That(v.xEdge, Is.LessThanOrEqualTo(initialXEdges[i] + 0.0001f));
+
+                        if (x < 7)
+                        {
+                            float dy = v.position.y - 0.5f;
+                            if (dy * dy <= innerRadius * innerRadius)
+                            {
+                                float dx = Mathf.Sqrt(innerRadius * innerRadius - dy * dy);
+                                float candidate = v.state ? 0.5f + dx : 0.5f - dx;
+                                MS02.Voxel nextX = grid.Voxels[i + 1];
+                                bool onSameEdge = v.position.x <= candidate && candidate <= nextX.position.x;
+                                bool strictlyInside = v.state ? candidate < initialXEdges[i] - 0.005f : candidate > initialXEdges[i] + 0.005f;
+                                if (onSameEdge && strictlyInside)
+                                {
+                                    contestedX++;
+                                    Assert.That(v.xEdge, Is.EqualTo(initialXEdges[i]).Within(0.0001f),
+                                        $"Inner stencil must not overwrite outer xEdge at ({x}, {y})");
+                                }
+                            }
+                        }
+                    }
+                    if (initialYEdges[i] != float.MinValue && v.yEdge != float.MinValue)
+                    {
+                        if (v.state)
+                            Assert.That(v.yEdge, Is.GreaterThanOrEqualTo(initialYEdges[i] - 0.0001f));
+                        else
+                            Assert.That(v.yEdge, Is.LessThanOrEqualTo(initialYEdges[i] + 0.0001f));
+
+                        if (y < 7)
+                        {
+                            float dx = v.position.x - 0.5f;
+                            if (dx * dx <= innerRadius * innerRadius)
+                            {
+                                float dy = Mathf.Sqrt(innerRadius * innerRadius - dx * dx);
+                                float candidate = v.state ? 0.5f + dy : 0.5f - dy;
+                                MS02.Voxel nextY = grid.Voxels[(y + 1) * 8 + x];
+                                bool onSameEdge = v.position.y <= candidate && candidate <= nextY.position.y;
+                                bool strictlyInside = v.state ? candidate < initialYEdges[i] - 0.005f : candidate > initialYEdges[i] + 0.005f;
+                                if (onSameEdge && strictlyInside)
+                                {
+                                    contestedY++;
+                                    Assert.That(v.yEdge, Is.EqualTo(initialYEdges[i]).Within(0.0001f),
+                                        $"Inner stencil must not overwrite outer yEdge at ({x}, {y})");
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Assert.That(contestedX, Is.GreaterThanOrEqualTo(8), "Test must exercise inner crossings on same horizontal edges as outer circle");
+            Assert.That(contestedY, Is.GreaterThanOrEqualTo(8), "Test must exercise inner crossings on same vertical edges as outer circle");
+
+            // 2. Diagonal cases 6 (b+c) and 9 (a+d) share crossing vertices cleanly with -Z winding.
+            var diagObj = new GameObject("MS02 Diagonals");
+            diagObj.transform.SetParent(owner.transform, false);
+            var diag = diagObj.AddComponent<MS02.VoxelGrid>();
+            diag.showVoxelMarkers = false;
+            diag.Initialize(2, 1f);
+
+            var pointStencil = new MS02.VoxelStencil();
+            pointStencil.Initialize(true, 0.08f);
+            // Case 6: b (0.75, 0.25) and c (0.25, 0.75)
+            pointStencil.SetCenter(0.75f, 0.25f);
+            diag.Apply(pointStencil);
+            pointStencil.SetCenter(0.25f, 0.75f);
+            diag.Apply(pointStencil);
+            AssertDiagonalCase(diag, new Vector2(0.75f, 0.25f), new Vector2(0.25f, 0.75f), new Vector2(0.25f, 0.25f), new Vector2(0.75f, 0.75f));
+
+            // Clear and build Case 9: a (0.25, 0.25) and d (0.75, 0.75)
+            var clear = new MS02.VoxelStencil();
+            clear.Initialize(false, 2f);
+            clear.SetCenter(0.5f, 0.5f);
+            diag.Apply(clear);
+            pointStencil.SetCenter(0.25f, 0.25f);
+            diag.Apply(pointStencil);
+            pointStencil.SetCenter(0.75f, 0.75f);
+            diag.Apply(pointStencil);
+            AssertDiagonalCase(diag, new Vector2(0.25f, 0.25f), new Vector2(0.75f, 0.75f), new Vector2(0.75f, 0.25f), new Vector2(0.25f, 0.75f));
+        }
+
+        static void AssertDiagonalCase(MS02.VoxelGrid grid, Vector2 on1, Vector2 on2, Vector2 off1, Vector2 off2)
+        {
+            Vector3[] verts = grid.Mesh.vertices;
+            int[] tris = grid.Mesh.triangles;
+            Assert.That(tris.Length, Is.EqualTo(6));
+            for (int i = 0; i < verts.Length; i++)
+                for (int j = i + 1; j < verts.Length; j++)
+                    Assert.That((verts[i] - verts[j]).sqrMagnitude, Is.GreaterThan(1e-8f));
+            for (int i = 0; i < tris.Length; i += 3)
+                Assert.That(Vector3.Cross(verts[tris[i + 1]] - verts[tris[i]], verts[tris[i + 2]] - verts[tris[i]]).z, Is.LessThan(0f));
+            Assert.That(verts.Any(v => Vector2.Distance(new Vector2(v.x, v.y), on1) < 0.0001f), Is.True);
+            Assert.That(verts.Any(v => Vector2.Distance(new Vector2(v.x, v.y), on2) < 0.0001f), Is.True);
+            Assert.That(verts.Any(v => Vector2.Distance(new Vector2(v.x, v.y), off1) < 0.0001f), Is.False);
+            Assert.That(verts.Any(v => Vector2.Distance(new Vector2(v.x, v.y), off2) < 0.0001f), Is.False);
         }
 
         [UnityTest]
