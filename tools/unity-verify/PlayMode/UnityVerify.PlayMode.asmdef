@@ -3,6 +3,8 @@
   "references": [
     "CSharpLearn.MarchingSquares.PartitioningSpace",
     "CSharpLearn.MarchingSquares.SharingAndCrossing",
+    "CSharpLearn.MarchingSquares.StayingSharp",
+    "CSharpLearn.MarchingSquares.ErectingWalls",
     "CSharpLearn.MeshBasics.ProceduralGrid",
     "CSharpLearn.MeshBasics.RoundedCube",
     "CSharpLearn.MeshBasics.CubeSphere",

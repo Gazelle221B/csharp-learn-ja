@@ -2635,4 +2635,36 @@ export const conceptRecaps = {
     recap: '更新範囲の外側一辺と隣のチャンク端をダミーで結び、チャンク幅の加算で継ぎ目でも正確な交点を保ちます。',
     heading: { unity: 'チャンク境界をまたぐ交点をそろえる' },
   },
+  'unity-marching-hermite-normals': {
+    recap: '交点ごとに塗られた側から外へ向かう長さ1の矢印を記録し、輪郭がどちらへ曲がるかを分かるようにします。',
+    heading: { unity: '交点に外向きの法線を記録する' },
+  },
+  'unity-marching-sharp-feature': {
+    recap: '片方を反対向きにした法線との内積を、最大角度のコサインと比べます。直角は鋭く、直線は鋭くありません。',
+    heading: { unity: '二つの法線の角度で鋭い角かを判定する' },
+  },
+  'unity-marching-tangent-intersection': {
+    recap: '法線に垂直な接線2本の交点を角の点にします。塗りの反対側へ出たら諦め、外側へのはみ出しは押し戻します。',
+    heading: { unity: '接線の交点を求めてセル内に収める' },
+  },
+  'unity-marching-ambiguous-cases': {
+    recap: '対角の2隅が塗られたケースで、隅ごとの折れ線が交わるかを調べ、交われば帯でつなぎ、離れていれば分けます。',
+    heading: { unity: '対角のケースで輪郭の交差を調べて結合する' },
+  },
+  'unity-marching-surface-wall-split': {
+    recap: '上面と壁を子の別メッシュにし、同じ交点と角の点を両方へ渡します。法線とマテリアルが混ざりません。',
+    heading: { unity: '上面と壁を別のメッシュに分ける' },
+  },
+  'unity-marching-wall-sections': {
+    recap: '交点ごとに奥と手前の頂点を続けて置き、隣の交点の組と2つの三角形でつないで縦長の壁を作ります。',
+    heading: { unity: '交点ごとの頂点の組で壁を張る' },
+  },
+  'unity-marching-wall-winding': {
+    recap: '塗られた側を右手に見て交点から交点へ進む順で三角形を張ると、壁の表が島の外を向きます。',
+    heading: { unity: '輪郭の進む向きで壁の表を外へ向ける' },
+  },
+  'unity-marching-wall-normals': {
+    recap: '鋭い角の点に頂点の組を2つ置き、両側の面の法線を別々に持たせます。角で明るさがくっきり変わります。',
+    heading: { unity: '鋭い角で頂点を複製して法線を分ける' },
+  },
 };

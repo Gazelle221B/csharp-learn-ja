@@ -1,0 +1,6 @@
+{
+  "name": "CSharpLearn.MarchingSquares.ErectingWalls",
+  "references": [
+    "Unity.InputSystem"
+  ]
+}

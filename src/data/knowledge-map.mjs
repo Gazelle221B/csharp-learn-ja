@@ -266,6 +266,8 @@ export const knowledgeMap = [
       { id: 'mesh-basics-mesh-deformation', label: '押した球をへこませて戻す', term: '距離減衰、バネ復元力、一様スケール、マウス入力', pages: ['unity/mesh-basics/04-mesh-deformation'] },
       { id: 'marching-squares-partitioning-space', label: '空間を分けて16通りを三角化する', term: 'チャンク、ボクセル格子、16通りのビットマスク、ステンシル', pages: ['unity/marching-squares/01-partitioning-space'] },
       { id: 'marching-squares-sharing-and-crossing', label: '頂点を共有し厳密な交点へ結ぶ', term: '1次元頂点キャッシュ、辺上の厳密交点、番兵値、チャンク境界補正', pages: ['unity/marching-squares/02-sharing-and-crossing'] },
+      { id: 'marching-squares-staying-sharp', label: '鋭い角を保つ', term: '交点の法線、接線の交点、角の点、対角ケースの結合', pages: ['unity/marching-squares/03-staying-sharp'] },
+      { id: 'marching-squares-erecting-walls', label: '輪郭から立体的な壁を立ち上げる', term: '上面と壁のメッシュ、頂点の組、表の向き、角での法線の分離', pages: ['unity/marching-squares/04-erecting-walls'] },
     ],
   },
   {

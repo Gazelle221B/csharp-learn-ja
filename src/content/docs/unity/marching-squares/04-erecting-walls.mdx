@@ -1,0 +1,157 @@
+---
+title: 輪郭から立体的な壁を立ち上げる
+description: 三角化を上面と壁の2つのメッシュに分け、輪郭の交点ごとに上下2個の頂点を置いて外向きの壁を張り、鋭い角では頂点を複製して陰影をくっきり分けます。
+tldr:
+  - '🎯 平らな輪郭に奥行きのある壁を付ける'
+  - '💡 交点ごとに上下2個の頂点を置き四角形でつなぐ'
+  - '⚠️ 進む向きで表を外へ向け、角では法線を分ける'
+sidebar:
+  order: 16
+module:
+  minutes: 90
+  level: 中級
+  objectives:
+    - 三角化の結果を上面用と壁用の2つのメッシュへ分けて組み立てられる
+    - 交点ごとに上下2個の頂点を置き、2つの三角形で壁の四角形を張れる
+    - 輪郭を進む向きから、壁の表が外を向く頂点の順番を選べる
+    - 鋭い角で頂点の組を複製し、面ごとに別の法線を持たせられる
+  prerequisites:
+    - Marching Squares 第3回
+    - 三角形の頂点の並び順と法線
+references:
+  - title: 'Catlike Coding（原文） Marching Squares 4'
+    url: https://catlikecoding.com/unity/tutorials/marching-squares-4/
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import voxelSource from '../../../../../unity/Assets/MarchingSquares/04-erecting-walls/Scripts/Voxel.cs?raw';
+import stencilSource from '../../../../../unity/Assets/MarchingSquares/04-erecting-walls/Scripts/VoxelStencil.cs?raw';
+import circleSource from '../../../../../unity/Assets/MarchingSquares/04-erecting-walls/Scripts/VoxelStencilCircle.cs?raw';
+import gridSource from '../../../../../unity/Assets/MarchingSquares/04-erecting-walls/Scripts/VoxelGrid.cs?raw';
+import surfaceSource from '../../../../../unity/Assets/MarchingSquares/04-erecting-walls/Scripts/VoxelGridSurface.cs?raw';
+import wallSource from '../../../../../unity/Assets/MarchingSquares/04-erecting-walls/Scripts/VoxelGridWall.cs?raw';
+import mapSource from '../../../../../unity/Assets/MarchingSquares/04-erecting-walls/Scripts/VoxelMap.cs?raw';
+import sceneSource from '../../../../../unity/Assets/MarchingSquares/04-erecting-walls/Scripts/MarchingSquares04Scene.cs?raw';
+
+[第3回](/unity/marching-squares/03-staying-sharp/)までの地形は、紙を切り抜いたような平らな形でした。斜めから見ると厚みがなく、どこまでが島なのかが分かりにくくなります。この回では、輪郭に沿って奥へ伸びる**壁**を立て、切り抜いた形を厚みのある板に変えます。角の点と法線は第3回のものをそのまま使います。
+
+![Marching Squares 第4回の完成画面。斜め上から見た2つの島で、中庭のある四角い島と池のある丸い島に、橙色の壁が輪郭に沿って立っています。](../../../../assets/unity/marching-squares/04-erecting-walls/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Marching Squares 4」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/marching-squares-4/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 上面と壁を別のメッシュに分ける
+
+上面と壁では、使うマテリアルも法線の向きも違います。上面の法線はすべてカメラ側の `Vector3.back` ですが、壁の法線は横を向きます。1 つのメッシュにまとめると、角で頂点を共有したときに 2 つの向きが混ざってしまいます。そこで `VoxelGrid` は、子のゲームオブジェクト「Surface」と「Wall」を作り、それぞれに `VoxelGridSurface` と `VoxelGridWall` を付けます。
+
+- **`VoxelGridSurface`**：第3回で `VoxelGrid` の中にあった頂点の1次元キャッシュと、`AddQuadA` や `AddPentagonAB` などの多角形の関数を、そのまま移したものです。`z = 0` の上面だけを作ります。
+- **`VoxelGridWall`**：輪郭の線だけを受け取り、奥へ伸びる帯を作ります。隅のボクセルは使わず、辺の交点だけをキャッシュします。
+
+`VoxelGrid` はセルの形を判定して角の点を求める役に専念し、どのケースでも `surface.AddQuadA(i, point)` と `wall.AddACAB(i, point)` のように、同じ交点と角の点を両方へ渡します。
+
+![上面と壁を引き離した図。上に浮かせた水色の VoxelGridSurface と、その下で輪郭に沿って立つ橙色の VoxelGridWall が、同じ輪郭を共有しています。](../../../../assets/unity/marching-squares/04-erecting-walls/surface-wall-split.png)
+
+<Viz id="marching-squares-sharp-walls" props={{ kind: 'surface-wall-split' }} caption="壁の深さ wallDepth を動かし、上面と壁が同じ交点から作られ、交点ごとに上下2個の頂点が並ぶ様子を確かめます。" />
+
+## 交点ごとの頂点の組で壁を張る
+
+壁は、輪郭の交点 1 つにつき 2 個の頂点で作ります。同じ `(x, y)` に、奥の頂点（`z` が `wallDepth`）と手前の頂点（`z = 0`）を続けて追加します。最初の頂点の番号を `a` とすると、奥が `a`、手前が `a + 1` です。カメラは +Z の方向を見ているので、`z` が大きい方が奥になります。
+
+隣り合う 2 つの交点の組 `a` と `b` を、`AddSection` が 2 つの三角形でつなぎます。三角形は `(a, b, b + 1)` と `(a, b + 1, a + 1)` で、合わせて縦長の四角形になります。`wallDepth` は `VoxelMap` の Inspector で決め、`0.01` 未満にはなりません。
+
+交点の頂点番号は、上面と同じく1次元キャッシュで共有します。下辺と上辺の交点は `xEdgesMin` と `xEdgesMax`、左辺と右辺の交点は `yEdgeMin` と `yEdgeMax` に入れ、行が進むたびに参照を入れ替えます。
+
+![壁の頂点の組を示す図。上面を線だけで描き、手前の緑の点（z = 0、番号 a + 1）と奥の橙の点（z = wallDepth、番号 a）が1つの交点の上下に並んでいます。](../../../../assets/unity/marching-squares/04-erecting-walls/extruded-walls.png)
+
+<ConceptDiagram diagram={flow('セルの形を判定したあと、同じ交点と角の点を上面と壁へ渡し、それぞれのメッシュを作る流れです。', [
+  [['セルの形と角の点を決める', 'VoxelGrid が IsSharpFeature と ComputeIntersection を使う']],
+  [['上面を張る', 'VoxelGridSurface が z = 0 の多角形を三角化']],
+  [['壁の帯を張る', 'VoxelGridWall が交点ごとの頂点の組を AddSection でつなぐ']],
+  [['2つのメッシュを更新', '上面と壁のマテリアルを分け、法線を混ぜない']],
+])} />
+
+## 輪郭の進む向きで壁の表を外へ向ける
+
+Unity は、カメラから見て頂点が時計回りに並んだ面を表として描きます。壁の表が島の外を向いていないと、外から見たときに裏面になって消えてしまいます。
+
+`AddSection(a, b)` の三角形の並びは、交点 `a` から `b` へ進むときに、**塗られた側が右手に来る**向きで呼べば表が外を向くように決めてあります。そのため壁の関数は、どの辺からどの辺へ進むかを名前で表します。
+
+- 辺の名前は、下辺が `AB`、上辺が `CD`、左辺が `AC`、右辺が `BD` です。
+- `AddACAB` は左辺の交点から下辺の交点へ進む壁です。隅 A だけが塗られたケース 1 で使います。
+- `AddABBD` は下辺から右辺へ進む壁で、隅 B だけが塗られたケース 2 で使います。
+
+塗りと消しが反対のケースでは、進む向きも反対になります。たとえばケース 14（隅 A だけが空いている）では `AddABAC` を使います。12 通りの組み合わせすべてに、角の点が無い版と有る版を用意しています。
+
+## 鋭い角で頂点を複製して法線を分ける
+
+円の壁では、隣り合う交点が少しずつ違う法線を持ち、四角形の中で光の当たり方がなめらかに変わります。これで丸く見えます。一方、四角形の角で頂点を 1 組だけにすると、角をはさんだ 2 つの面の向きが混ざり、角がぼやけて見えます。
+
+`AddSection(a, b, extraPoint)` は、角の点 `extraPoint` に頂点の組を 2 つ作ります。1 組目には交点 `a` の法線 `normals[a]`、2 組目には交点 `b` の法線 `normals[b]` を持たせ、`a` から角の点まで、角の点から `b` までの 2 枚の四角形を張ります。同じ位置に向きの違う頂点が 2 組あるので、角で明るさがくっきり切り替わります。
+
+![壁の法線の比較。左の丸い島では緑の法線が少しずつ向きを変え、右の四角い島では角で2つの向きの法線が並び、壁の明るさが角で切り替わります。](../../../../assets/unity/marching-squares/04-erecting-walls/wall-lighting.png)
+
+<Viz id="marching-squares-sharp-walls" props={{ kind: 'wall-normal-split' }} caption="光の向きを動かし、角で頂点の組を共有した場合と複製した場合の明るさの違いを比べます。" />
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1 の **Universal 3D** プロジェクト（URP 17.6.0・Input System 1.20.1・Gamma カラースペース）を用意します。
+2. `unity/Assets/MarchingSquares/04-erecting-walls/` を `.meta` ごと `Assets` へコピーします。第1〜3回のフォルダーとは独立して動作します。
+3. 空のシーンから既定のカメラとライトを削除し、原点に置いた空のゲームオブジェクトへ **Marching Squares 04 Scene** を付けて Play を押します。
+4. 斜め上から見下ろすカメラで、2 つの島と、チャンクの継ぎ目をまたぐ形に橙色の壁が立ちます。Game ビューを左クリック・ドラッグすると、上面と壁が一緒に作り直されます。
+5. Hierarchy で各チャンクの子「Surface」と「Wall」を選び、別々の `Mesh Filter` と `Mesh Renderer` を持っていることを確かめます。再生中に `VoxelMap` の `wallDepth` を変えると、`SetWallDepth` が壁の高さを作り直します。
+
+:::note[Unity 6 での変更]
+旧 `UnityEngine.Input` と `OnGUI()` は使わず、Input System 1.20.1 の `Mouse.current` で `z = 0` の面に当てたレイの位置を編集します。上面と壁のマテリアルは URP 17.6.0 の `Universal Render Pipeline/Lit` をコードで作り、色を分けています。
+
+壁は奥へ伸びるので、真上からでは見えません。シーンのカメラは透視投影で斜め上に置き、カメラ側を向いた壁にも光が当たるようにライトの向きを調整しています。名前空間と asmdef は独立した `CSharpLearn.MarchingSquares.ErectingWalls` です。
+:::
+
+## 完成版コード
+
+<details><summary>Scripts/Voxel.cs</summary><Code code={voxelSource} lang="csharp" title="Scripts/Voxel.cs" /></details>
+<details><summary>Scripts/VoxelStencil.cs</summary><Code code={stencilSource} lang="csharp" title="Scripts/VoxelStencil.cs" /></details>
+<details><summary>Scripts/VoxelStencilCircle.cs</summary><Code code={circleSource} lang="csharp" title="Scripts/VoxelStencilCircle.cs" /></details>
+<details><summary>Scripts/VoxelGrid.cs</summary><Code code={gridSource} lang="csharp" title="Scripts/VoxelGrid.cs" /></details>
+<details><summary>Scripts/VoxelGridSurface.cs</summary><Code code={surfaceSource} lang="csharp" title="Scripts/VoxelGridSurface.cs" /></details>
+<details><summary>Scripts/VoxelGridWall.cs</summary><Code code={wallSource} lang="csharp" title="Scripts/VoxelGridWall.cs" /></details>
+<details><summary>Scripts/VoxelMap.cs</summary><Code code={mapSource} lang="csharp" title="Scripts/VoxelMap.cs" /></details>
+<details><summary>Scripts/MarchingSquares04Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/MarchingSquares04Scene.cs" /></details>
+
+## 課題
+
+1. 交点の組 `a = 4` と `b = 10` を `AddSection(a, b)` でつなぐとき、追加される 2 つの三角形の頂点番号を書いてください。
+2. 1 つのチャンクの中で、輪郭が 12 本の辺と交わり、そのうち 4 か所が鋭い角になる四角い島があります。壁の頂点数と三角形の数を求めてください。
+3. 上面と壁を 1 つのメッシュにまとめ、輪郭の頂点を上面と壁で共有した場合、光の当たり方がどうなるか考えてください。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. `(4, 10, 11)` と `(4, 11, 5)` です。`10` と `4` が奥、`11` と `5` が手前の頂点です。
+2. 閉じた輪郭では、交点 1 つが 2 つのセルにまたがるので、壁の区間も 12 個です。交点の組が 12 組で頂点 24 個、角ごとに組が 2 つ増えるので 4 × 4 = 16 個を足して、頂点は 40 個です。三角形は、ふつうの区間 8 個が 2 個ずつで 16 個、角のある区間 4 個が 4 個ずつで 16 個、合わせて 32 個です。
+3. 1 つの頂点には法線を 1 つしか持たせられません。上面のカメラ向きと壁の横向きが平均され、上面のふちと壁の上側がどちらも斜めを向いた明るさになり、境目がぼやけます。別のメッシュにすれば、それぞれの向きを保てます。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-marching-squares-04-quiz" questions={[
+  { q: '上面と壁を別のメッシュに分ける主な理由は？', choices: ['マテリアルと法線の向きが違い、頂点を共有すると向きが混ざるため', '三角形の数の上限を超えないようにするため', 'マウス入力を別々に受け取るため'], answer: 0, explain: '上面はカメラ向き、壁は横向きの法線を持ちます。別のメッシュにすれば混ざりません。' },
+  { q: '壁の交点ごとに追加する 2 個の頂点の z 座標は？', choices: ['奥の a が wallDepth、手前の a + 1 が 0', '両方とも 0', '奥が −wallDepth、手前が wallDepth'], answer: 0, explain: 'カメラは +Z を見ているので、z が大きい方が奥です。' },
+  { q: 'AddSection(a, b) が追加する三角形は？', choices: ['(a, b, b + 1) と (a, b + 1, a + 1)', '(a, a + 1, b) と (b, b + 1, a)', '(a, b, a + 1) だけ'], answer: 0, explain: '2 つの三角形で、交点 a と b の間に縦長の四角形を作ります。' },
+  { q: '壁の表を外へ向けるために、AddSection を呼ぶ向きの決まりは？', choices: ['塗られた側が右手に来る向きに進む', '必ず左の交点から右の交点へ進む', '必ず下の交点から上の交点へ進む'], answer: 0, explain: '塗られた側を右に見て進むと、表の面が外側を向きます。' },
+  { q: '鋭い角で AddSection(a, b, extraPoint) が行うことは？', choices: ['角の点に頂点の組を 2 つ作り、normals[a] と normals[b] を分けて持たせる', '角の点を削除して a と b を直接つなぐ', '角の法線を 2 つの平均にそろえる'], answer: 0, explain: '同じ位置に向きの違う頂点を置くと、角で明るさがくっきり切り替わります。' },
+]} />
+
+## まとめ
+
+<Summary>
+- `VoxelGridSurface` と `VoxelGridWall` に分け、同じ交点と角の点から上面と壁の 2 つのメッシュを作りました。
+- 交点ごとに奥と手前の頂点を置き、`AddSection` の 2 つの三角形で壁を張りました。塗られた側を右に見て進む向きで、表を外へ向けました。
+- 鋭い角では `extraPoint` に頂点の組を 2 つ作って法線を分け、円の壁はなめらかに、四角の壁はくっきり光らせました。
+</Summary>
+
+次の第5回「複数の色と内壁を扱う」（Being Colorful）では、ボクセルに複数の種類を持たせ、色の違う領域どうしの境目にも壁を立てる予定です。公開中の回は[Marching Squares の概要](/unity/marching-squares/)で確認できます。

@@ -1,0 +1,6 @@
+{
+  "name": "CSharpLearn.MarchingSquares.StayingSharp",
+  "references": [
+    "Unity.InputSystem"
+  ]
+}

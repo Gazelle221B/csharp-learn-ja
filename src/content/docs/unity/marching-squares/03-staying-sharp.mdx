@@ -1,0 +1,153 @@
+---
+title: 鋭い角を保つ
+description: 辺の交点へ外向きの法線を記録し、2本の接線の交点から特徴点を求めて、四角形の角や対角のケースを丸めずに三角化します。
+tldr:
+  - '🎯 交点に法線を持たせ、角の位置を推定する'
+  - '💡 2本の接線の交点を特徴点にして角を立てる'
+  - '⚠️ セルの外へ出た点と対角の交差を必ず確かめる'
+sidebar:
+  order: 15
+module:
+  minutes: 90
+  level: 中級
+  objectives:
+    - 辺の交点ごとに塗られた側の外向き法線 xNormal と yNormal を記録できる
+    - 2本の法線の角度から鋭い角かどうかを判定できる
+    - 2本の接線の交点を求め、セルの中に収めてから多角形へ加えられる
+    - 対角のケース 6 と 9 で輪郭の交差を調べ、分けるかつなぐかを選べる
+  prerequisites:
+    - Marching Squares 第2回
+    - ベクトルの内積と直線の交点
+references:
+  - title: 'Catlike Coding（原文） Marching Squares 3'
+    url: https://catlikecoding.com/unity/tutorials/marching-squares-3/
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import voxelSource from '../../../../../unity/Assets/MarchingSquares/03-staying-sharp/Scripts/Voxel.cs?raw';
+import stencilSource from '../../../../../unity/Assets/MarchingSquares/03-staying-sharp/Scripts/VoxelStencil.cs?raw';
+import circleSource from '../../../../../unity/Assets/MarchingSquares/03-staying-sharp/Scripts/VoxelStencilCircle.cs?raw';
+import gridSource from '../../../../../unity/Assets/MarchingSquares/03-staying-sharp/Scripts/VoxelGrid.cs?raw';
+import mapSource from '../../../../../unity/Assets/MarchingSquares/03-staying-sharp/Scripts/VoxelMap.cs?raw';
+import sceneSource from '../../../../../unity/Assets/MarchingSquares/03-staying-sharp/Scripts/MarchingSquares03Scene.cs?raw';
+
+[第2回](/unity/marching-squares/02-sharing-and-crossing/)で円は滑らかになりましたが、四角形のステンシルを押すと角が斜めに削れてしまいます。交点は辺の上にしか置けないので、セルの内側にある本当の角の位置を表せないからです。この回では、交点に「どちらを向いた面か」という向きの情報を足し、セルの内側に**角の点**を 1 つ追加して、四角形の直角を保ちます。
+
+![Marching Squares 第3回の完成画面。重ねた四角形、四角い穴、円の穴、円にかじられた四角形が、2×2チャンクの継ぎ目をまたいでも直角と曲線を両方保っています。](../../../../assets/unity/marching-squares/03-staying-sharp/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Marching Squares 3」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/marching-squares-3/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 交点に外向きの法線を記録する
+
+辺の交点の位置だけでは、輪郭がその点からどちらへ曲がっていくのかが分かりません。そこで交点ごとに、塗られた側から外へ向かう長さ 1 の矢印（**法線**）も記録します。位置と法線の組をまとめて**エルミートデータ**と呼びます。
+
+`Voxel` には、水平辺の交点用の `xNormal` と垂直辺の交点用の `yNormal` を `Vector2` で追加します。交点が無い辺では `Vector2.zero` に戻し、「向きが無い」ことを表します。
+
+- **四角形ステンシル（`VoxelStencil`）**：右の辺 `XEnd` で塗るときは右向き `(1, 0)`、左の辺 `XStart` では左向き `(-1, 0)` です。上下の辺も同じ考え方で `(0, 1)` と `(0, -1)` を入れます。
+- **円形ステンシル（`VoxelStencilCircle`）**：`ComputeNormal` で、中心から交点へ向かう矢印を長さ 1 にそろえます。
+- **消すとき**：`fillType` が `false` のときは、塗られて残る側が反対になるので、法線の向きも反対にします。
+
+![エルミートデータの図。1つのセルで、2つの交点に緑の法線の矢印と、それに垂直な接線が描かれ、2本の接線が交わる位置に鋭い角の点があります。](../../../../assets/unity/marching-squares/03-staying-sharp/hermite-normals.png)
+
+<Viz id="marching-squares-sharp-walls" props={{ kind: 'hermite-normals' }} caption="角の内角 θ を動かし、2本の法線から接線の交点が決まる様子と、鋭い角と判定される範囲を確かめます。" />
+
+## 二つの法線の角度で鋭い角かを判定する
+
+交点が 2 つあるセルでは、2 本の法線を比べて角を立てるかどうかを決めます。輪郭がまっすぐなら 2 本の法線は同じ向きを指し、直角の角なら 90° ずれます。
+
+`VoxelGrid.IsSharpFeature` は、片方の法線を反対向きにしてからもう片方と内積を取ります。この値は「角の内側の開き具合」を表し、直角の角では `0`、まっすぐな線では `-1` になります。値が `sharpFeatureLimit` 以上なら鋭い角です。`sharpFeatureLimit` は、Inspector で決める角度 `maxFeatureAngle`（既定 135°）のコサインで、135° なら約 `-0.71` です。
+
+ただし内積が `0.9999` 以上、つまり針のように細い角は除外します。このとき 2 本の接線はほぼ平行になり、交点がとても遠くへ飛んでしまうからです。どちらかの法線が `Vector2.zero` のときも判定しません。
+
+<ConceptDiagram diagram={flow('セルの4隅から形を決め、交点の法線で鋭い角を判定し、角の点を足した多角形で三角化する流れです。', [
+  [['交点と法線を記録', 'SetCrossings で xEdge / xNormal と yEdge / yNormal']],
+  [['鋭い角かを判定', 'IsSharpFeature で法線の内積と sharpFeatureLimit を比べる']],
+  [['接線の交点を求める', 'ComputeIntersection の結果を ClampToCell でセル内へ']],
+  [['角の点を足して三角化', 'AddQuadA などで −Z 正面の時計回りに張る']],
+])} />
+
+## 接線の交点を求めてセル内に収める
+
+鋭い角だと分かったら、角の位置を求めます。それぞれの交点を通り、法線に垂直な線（**接線**）を引くと、2 本の接線が交わる点が本当の角です。`ComputeIntersection` は、1 本目の交点 `p1` と法線 `n1`、2 本目の交点 `p2` と法線 `n2` から、この交点を返します。2 本の接線が平行に近いときは計算が不安定になるので、2 つの交点の中点を返して安全側に倒します。
+
+求めた点がセルの外へ出ていたら、そのまま使うと隣のセルの三角形と重なります。そこで塗られた隅ごとに専用の確認関数を使います。左下の隅 A だけが塗られたケース 1 では `ClampToCellMaxMax` を使い、点が隅 A より左や下にあれば失敗として第2回と同じ三角形に戻します。反対側の右や上へはみ出しただけなら、セルの端まで押し戻して使います。B・C・D の隅にも `ClampToCellMinMax`・`ClampToCellMaxMin`・`ClampToCellMinMin` があります。
+
+![第2回と第3回の比較。左は四角形の角が斜めに削れた第2回の輪郭、右は桃色の角の点を足して直角を保った第3回の輪郭です。](../../../../assets/unity/marching-squares/03-staying-sharp/sharp-corners.png)
+
+角の点が使えるとき、ケース 1 は三角形 `AddTriangleA` の代わりに、隅 A・左辺の交点・角の点・下辺の交点を結ぶ四角形 `AddQuadA` を張ります。2 隅が塗られたケースでは五角形、3 隅なら六角形になります。どの多角形も、角の点から扇形に三角形を張り、−Z 側から見て時計回りになるように頂点を並べます。
+
+## 対角のケースで輪郭の交差を調べて結合する
+
+ケース 6（B と C だけが塗られている）とケース 9（A と D だけ）は、対角の 2 隅が塗られた形です。第2回までは 2 つの三角形を離して置くだけでしたが、角の点を足すと 2 つの輪郭が途中で交わることがあります。交わるなら、2 つの塗りは本当はセルの中でつながっています。
+
+`OutlinesCross` は、隅ごとの輪郭（交点 → 角の点 → 交点の折れ線）が互いに交差するかを調べます。線分の交差は `IsBelowLine` で判定します。点が線の右側（下側）にあるかを、行列式の符号だけで調べる関数です。
+
+- **交差しない**：隅ごとに `AddQuadB` と `AddQuadC` のように別々の四角形を張ります。
+- **交差する**：`TriangulateCase6Connected` または `TriangulateCase9Connected` で、対角の 2 隅を帯でつなぎます。空いた残りの 2 隅にも、条件を満たせば角の点を置き、帯の両側を鋭く保ちます。
+
+![ケース6と9の比較。2×2の4枚のパネルで、上の段がケース6、下の段がケース9、左の列が離れた2つの四角形、右の列が対角を帯でつないだ形です。橙の線がステンシルの輪郭、桃色が角の点です。](../../../../assets/unity/marching-squares/03-staying-sharp/ambiguous-cases.png)
+
+<Viz id="marching-squares-sharp-walls" props={{ kind: 'sharp-clamping' }} caption="四角形の大きさ r とケース 6 / 9 を切り替え、角の輪郭が交わると帯でつながる境目を確かめます。" />
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1 の **Universal 3D** プロジェクト（URP 17.6.0・Input System 1.20.1・Gamma カラースペース）を用意します。
+2. `unity/Assets/MarchingSquares/03-staying-sharp/` を `.meta` ごと `Assets` へコピーします。第1回・第2回のフォルダーとは独立して動作します。
+3. 空のシーンから既定のカメラとライトを削除し、原点に置いた空のゲームオブジェクトへ **Marching Squares 03 Scene** を付けて Play を押します。
+4. 四角形の角が直角のまま、円は丸いまま、2×2 チャンクの継ぎ目をまたいで表示されます。`VoxelMap` の `stencilType` を四角形にして左クリック・ドラッグすると、直角の角を持つ形が描けます。
+5. 再生中に `maxFeatureAngle` を `60` 付近まで下げると、直角の角が鋭い角と判定されなくなり、第2回のように斜めに削れることを確かめます。
+
+:::note[Unity 6 での変更]
+旧 `UnityEngine.Input` と `OnGUI()` は使わず、Input System 1.20.1 の `Mouse.current` と Inspector の公開設定（`fillType`・`radiusIndex`・`stencilType`・`maxFeatureAngle`）を使います。再生中に角度を変えたときは `SetMaxFeatureAngle` が全チャンクを作り直します。
+
+原文はケース 6 と 9 の交差判定を一部省いていますが、ここでは隅ごとの折れ線どうしを `IsBelowLine` で調べ、つながった場合の角の点も帯の正しい側にあるかを確かめてから使います。名前空間と asmdef は独立した `CSharpLearn.MarchingSquares.StayingSharp` です。
+:::
+
+## 完成版コード
+
+<details><summary>Scripts/Voxel.cs</summary><Code code={voxelSource} lang="csharp" title="Scripts/Voxel.cs" /></details>
+<details><summary>Scripts/VoxelStencil.cs</summary><Code code={stencilSource} lang="csharp" title="Scripts/VoxelStencil.cs" /></details>
+<details><summary>Scripts/VoxelStencilCircle.cs</summary><Code code={circleSource} lang="csharp" title="Scripts/VoxelStencilCircle.cs" /></details>
+<details><summary>Scripts/VoxelGrid.cs</summary><Code code={gridSource} lang="csharp" title="Scripts/VoxelGrid.cs" /></details>
+<details><summary>Scripts/VoxelMap.cs</summary><Code code={mapSource} lang="csharp" title="Scripts/VoxelMap.cs" /></details>
+<details><summary>Scripts/MarchingSquares03Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/MarchingSquares03Scene.cs" /></details>
+
+## 課題
+
+1. 下辺の交点の法線が `(1, 0)`、左辺の交点の法線が `(0, 1)` のとき、`maxFeatureAngle` が `135` と `60` のそれぞれで鋭い角と判定されるか答えてください。
+2. 下辺の交点 `(0.3, 0)` の法線が `(1, 0)`、左辺の交点 `(0, 0.4)` の法線が `(0, 1)` のとき、2 本の接線の交点を求めてください。
+3. ケース 1 で `ClampToCellMaxMax` が「隅 A より左や下にある点」を押し戻さずに失敗として扱う理由を考えてください。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 片方を反対向きにした `(0, -1)` と `(1, 0)` の内積は `0` です。135° のコサインは約 `-0.71` なので `0` はそれ以上で鋭い角になります。60° のコサインは `0.5` なので `0` は届かず、鋭い角にはならず三角形のままです。
+2. 法線 `(1, 0)` に垂直な接線は縦の線 `x = 0.3`、法線 `(0, 1)` に垂直な接線は横の線 `y = 0.4` です。交点は `(0.3, 0.4)` で、セルの中に収まっているのでそのまま角の点になります。
+3. 隅 A より左や下は、塗られた領域とは反対側です。押し戻すと角の点が隅 A に重なったり、三角形の並びが反時計回りに裏返ったりします。外へはみ出した方向がおかしいときは、角を作らずに三角形へ戻す方が安全です。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-marching-squares-03-quiz" questions={[
+  { q: '交点に記録する法線は、どちらを向いていますか？', choices: ['塗られた側から外へ向かう向き', '常にカメラへ向かう −Z の向き', '隣の交点へ向かう向き'], answer: 0, explain: '法線は塗られた領域の外へ向かいます。消すときは残る側が逆になるので向きも反対にします。' },
+  { q: 'IsSharpFeature が鋭い角と判定する条件は？', choices: ['片方を反対にした法線との内積が sharpFeatureLimit 以上で 0.9999 未満', '2本の法線の長さが等しい', '2本の法線の内積が 0 ちょうど'], answer: 0, explain: '内積は角の開き具合を表します。上限の 0.9999 は、接線がほぼ平行になる細すぎる角を除くためです。' },
+  { q: '2本の接線がほぼ平行なとき、ComputeIntersection が返す点は？', choices: ['2つの交点の中点', 'セルの左下の隅', '原点 (0, 0)'], answer: 0, explain: '平行に近いと交点が遠くへ飛ぶため、2つの交点の中点を返して安全側に倒します。' },
+  { q: 'ケース 1 で角の点が使えるとき、三角形の代わりに張る形は？', choices: ['隅 A・左辺の交点・角の点・下辺の交点を結ぶ四角形', '隅 A と角の点だけを結ぶ線', 'セル全体を覆う四角形'], answer: 0, explain: 'AddQuadA が角の点を含む四角形を張り、扇形に三角形へ分けます。' },
+  { q: 'ケース 6 で TriangulateCase6Connected を使うのはどんなとき？', choices: ['隅 B と隅 C の輪郭の折れ線が交差するとき', '4隅すべてが塗られているとき', 'どちらの角も鋭くないとき'], answer: 0, explain: 'OutlinesCross が IsBelowLine で折れ線の交差を調べ、交わるなら対角の2隅を帯でつなぎます。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 交点ごとに外向きの法線 `xNormal`・`yNormal` を記録し、位置と向きのエルミートデータを作りました。
+- `IsSharpFeature` で角の開き具合を判定し、`ComputeIntersection` と `ClampToCell` 系の関数で角の点をセル内に求めました。
+- 対角のケース 6 と 9 は `OutlinesCross` で輪郭の交差を調べ、離すかつなぐかを選んで直角を保ちました。
+</Summary>
+
+次は[第4回「輪郭から立体的な壁を立ち上げる」](/unity/marching-squares/04-erecting-walls/)で、この輪郭から奥行きのある壁を作ります。

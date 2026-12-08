@@ -69,7 +69,7 @@ Hex Map の第25・26回では、水が蒸発して雲になり、雨で地面�
 
 [Mesh Basics シリーズ](/unity/mesh-basics/)は、従来の `Mesh` の配列で形と反応を直接学ぶ全4回の完結シリーズです。第1・2回では、頂点と三角形から格子を作り、外殻の頂点を共有した箱の角を丸めます。UVと接線、三つのサブメッシュによる格子模様、形に合わせた複合コライダーをUnity 6のURPで確かめます。[第3回のCube Sphere](/unity/mesh-basics/03-cube-sphere/)では立方体の格子を球面へ写し、[第4回のMesh Deformation](/unity/mesh-basics/04-mesh-deformation/)ではInput Systemで球を押し、バネと減衰で元の形へ戻します。
 
-[Marching Squares シリーズ](/unity/marching-squares/)は、平面をチャンクとボクセル格子へ分けてリアルタイムに2D輪郭を編集する全5回シリーズです（現在第1〜2回を公開中、第3〜5回は公開予定）。[第1回](/unity/marching-squares/01-partitioning-space/)ではチャンク分割と4隅ビットマスクによる16通りの三角形分割、Input System のステンシル編集を組み立て、[第2回](/unity/marching-squares/02-sharing-and-crossing/)では1次元頂点キャッシュと辺上の厳密交点で滑らかな曲線輪郭を描きます。
+[Marching Squares シリーズ](/unity/marching-squares/)は、平面をチャンクとボクセル格子へ分けてリアルタイムに2D輪郭を編集する全5回シリーズです（現在第1〜4回を公開中、第5回は公開予定）。[第1回](/unity/marching-squares/01-partitioning-space/)ではチャンク分割と4隅ビットマスクによる16通りの三角形分割、Input System のステンシル編集を組み立て、[第2回](/unity/marching-squares/02-sharing-and-crossing/)では1次元頂点キャッシュと辺上の厳密交点で滑らかな曲線輪郭を描きます。[第3回](/unity/marching-squares/03-staying-sharp/)では交点の法線から角の点を求めて四角形の直角を保ち、[第4回](/unity/marching-squares/04-erecting-walls/)では輪郭に沿って奥へ伸びる壁を立て、角では法線を分けて陰影をくっきりさせます。
 
 <PathLessonMap path="unity" />
 
@@ -192,6 +192,10 @@ Hex Map は全27回で完結です。最終回では東西の端をつなぎ、�
 ![Marching Squares 第1回の2×2チャンク地形。4隅ビットマスクの16通り三角化とステンシルで穴の空いた形を描きます。](../../../assets/unity/marching-squares/01-partitioning-space/gameplay.png)
 
 ![Marching Squares 第2回の滑らかな輪郭。1次元頂点キャッシュで頂点を共有し、辺上の厳密交点で円弧と抜け穴を描きます。](../../../assets/unity/marching-squares/02-sharing-and-crossing/gameplay.png)
+
+![Marching Squares 第3回の鋭い角。交点の法線から求めた角の点で、四角形の直角と円の曲線を両方保ちます。](../../../assets/unity/marching-squares/03-staying-sharp/gameplay.png)
+
+![Marching Squares 第4回の壁。斜め上から見た2つの島に、輪郭に沿って橙色の壁が立ちます。](../../../assets/unity/marching-squares/04-erecting-walls/gameplay.png)
 
 ## 点の集まりから面のある形へ
 
