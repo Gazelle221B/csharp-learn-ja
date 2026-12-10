@@ -138,4 +138,7 @@ export const unityMapPreviews: Record<string, { image: string; outcome: string }
   'unity/rendering/13-deferred-shading': { image: 'gameplay', outcome: 'たくさんの色の点光源が床を照らす、円く並んだ球と箱' },
   'unity/rendering/14-fog': { image: 'gameplay', outcome: '奥へ行くほど霧の色に溶け込む、廊下に並んだ球と箱' },
   'unity/rendering/15-deferred-lights': { image: 'gameplay', outcome: '自分の光のパスで足した主光源の光と影が落ちる球と箱と壁' },
+  'unity/rendering/16-static-lighting': { image: 'gameplay', outcome: '焼いた光で赤い壁と緑の発光が床を染め、球がプローブの光を受ける部屋' },
+  'unity/rendering/17-mixed-lighting': { image: 'shadowmask', outcome: '影の距離の外の柱にも、焼いた影マスクの影が落ちる長い床' },
+  'unity/rendering/18-realtime-gi-probe-volumes-lod-groups': { image: 'gameplay', outcome: '跳ね返った光が光の強さについてくる部屋と、遠さで形が替わる LOD グループ' },
 };

@@ -286,3 +286,6 @@
 | [遅延シェーディング](../src/content/docs/unity/rendering/13-deferred-shading.mdx) | 光を後から画素ごとに足す Deferred、G バッファに光の材料を書く、透ける物は Deferred でも Forward で描く、Renderer Feature で G バッファを画面に出す |
 | [霧](../src/content/docs/unity/rendering/14-fog.mdx) | 霧の3つの式で物の色が残る割合を決める、霧の遠さを深度か距離で測る、Deferred の霧は URP の霧のパスが掛ける |
 | [遅延ライティング](../src/content/docs/unity/rendering/15-deferred-lights.mdx) | 光のパスを Renderer Feature で自分で足す、画面の位置と深度から世界の位置を作り直す、主光源の光と影を画素ごとに足す、点光源は光の届く球の中だけを照らす |
+| [静的な光（ライトマップとライトプローブ）](../src/content/docs/unity/rendering/16-static-lighting.mdx) | 動かない物の光を前もって計算し画像に焼く、ライトマップに焼いた光を UV2 で読む、Meta パスで面の色と発光を焼く仕事に伝える、光の来た向きも焼いてでこぼこを残す、動く物に近くのライトプローブの光を混ぜる |
+| [光を混ぜる（Mixed Lighting）](../src/content/docs/unity/rendering/17-mixed-lighting.mdx) | Mixed の光を焼く光と毎フレームの光の両方に使う、影マスクで影の距離の外の影を残す、焼いた光から動く物の影の分を引く |
+| [リアルタイム GI と LOD](../src/content/docs/unity/rendering/18-realtime-gi-probe-volumes-lod-groups.mdx) | 跳ね返った光をゲーム中に計算し直す、発光の変化をリアルタイム GI に知らせる、長い動く物はプローブの光を1か所で受け取る、画面の高さで描く形を切り替える、切り替えの間の2つの形を点の間引きで混ぜる |

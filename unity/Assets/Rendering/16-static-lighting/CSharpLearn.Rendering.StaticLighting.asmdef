@@ -1,0 +1,8 @@
+{
+  "name": "CSharpLearn.Rendering.StaticLighting",
+  "rootNamespace": "CSharpLearn.Rendering.StaticLighting",
+  "references": [
+    "Unity.RenderPipelines.Universal.Runtime",
+    "Unity.RenderPipelines.Core.Runtime"
+  ]
+}

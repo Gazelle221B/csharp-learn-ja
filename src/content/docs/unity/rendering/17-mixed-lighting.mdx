@@ -1,0 +1,201 @@
+---
+title: 光を混ぜる（Mixed Lighting）
+description: 焼いた光と、毎フレーム計算する光と影を組み合わせます。Light Mode を Mixed にし、跳ね返った光だけを焼く Baked Indirect、影も焼いておく Shadowmask と Distance Shadowmask、全部焼いて動く物の影だけを描く Subtractive の4つを、影の距離の内と外で比べます。
+tldr:
+  - '🎯 Mixed の光は、焼いた光と毎フレームの光と影の両方に使われる'
+  - '💡 影マスクを焼いておくと、影の距離より遠い所でも影が残る'
+  - '⚠️ Subtractive は動かない物の光を全部焼き、動く物の影だけを焼いた光から引いて描く'
+sidebar:
+  order: 30
+module:
+  minutes: 75
+  level: 中級
+  objectives:
+    - Light Mode を Mixed にし、Lighting Mode の4つの違いを説明できる
+    - SHADOWS_SHADOWMASK のときに、SAMPLE_SHADOWMASK で影マスクを読める
+    - GetMainLight に影マスクを渡し、影の距離の内と外で影の取り方が変わることを確かめられる
+    - MixRealtimeAndBakedGI で、Subtractive の動く物の影を焼いた光に描ける
+  prerequisites:
+    - 第16回のライトマップとライトプローブ
+    - 第7回の影の画像と影の距離
+references:
+  - title: 'Catlike Coding（原文） Rendering 17, Mixed Lighting'
+    url: https://catlikecoding.com/unity/tutorials/rendering/part-17/
+  - title: 'Unity マニュアル: Lighting Mode'
+    url: https://docs.unity3d.com/6000.6/Documentation/Manual/lighting-mode.html
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import inputSource from '../../../../../unity/Assets/Rendering/17-mixed-lighting/Shaders/MyInput.hlsl?raw';
+import lightingSource from '../../../../../unity/Assets/Rendering/17-mixed-lighting/Shaders/MyLighting.hlsl?raw';
+import lightmappingSource from '../../../../../unity/Assets/Rendering/17-mixed-lighting/Shaders/MyLightmapping.hlsl?raw';
+import shadowsSource from '../../../../../unity/Assets/Rendering/17-mixed-lighting/Shaders/MyShadows.hlsl?raw';
+import depthSource from '../../../../../unity/Assets/Rendering/17-mixed-lighting/Shaders/MyDepthOnly.hlsl?raw';
+import shaderSource from '../../../../../unity/Assets/Rendering/17-mixed-lighting/Shaders/MyMixedLightingShader.shader?raw';
+import keywordsSource from '../../../../../unity/Assets/Rendering/17-mixed-lighting/Scripts/MixedLightingKeywords.cs?raw';
+import sceneSource from '../../../../../unity/Assets/Rendering/17-mixed-lighting/Scripts/Rendering17Scene.cs?raw';
+import builderSource from '../../../../../unity/Assets/Rendering/17-mixed-lighting/Editor/MixedLightingSceneBuilder.cs?raw';
+import guiSource from '../../../../../unity/Assets/Rendering/17-mixed-lighting/Editor/MyLightingShaderGUI.cs?raw';
+
+第16回の Baked の光は、焼いた後は何も計算しません。速い代わりに、動く物はその光の影を落とせません。毎フレーム計算する光は、影も動きますが、跳ね返った光までは計算しません。この回では、1つの光を**両方に使う** Mixed の光で、2つのよいところを組み合わせます。
+
+![Rendering 第17回の Shadowmask の場面。手前から奥へ長く続く灰色の床の左側に、手前と奥に1本ずつ柱が立ち、右手前に青い球があります。黄色の線が影の距離 12 の所を示し、その奥の柱にも影が落ちています。](../../../../assets/unity/rendering/17-mixed-lighting/shadowmask.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Rendering 17」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/rendering/part-17/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## Mixed の光と Lighting Mode
+
+Light の `Mode` を **Mixed** にすると、その光は焼くときにも、ゲーム中にも使われます。何を焼いて、何を毎フレーム計算するかは、Lighting の **Lighting Mode** で選びます。
+
+- **Baked Indirect**：跳ね返った光だけを焼きます。光源から直接来る光と影は、毎フレーム計算します。
+- **Shadowmask**：跳ね返った光に加えて、光が届かない所（影）を画像に焼いておきます。この画像を**影マスク**と呼びます。
+- **Subtractive**：動かない物の光は、直接来る光も影も全部焼きます。動く物の影だけを、焼いた光から引いて描きます。
+
+この回の場面には、長い床に、手前（z ＝ 0）と奥（z ＝ 16）の2本の柱と、動く物として扱う球を置きました。第7回で見たとおり、影の画像は**影の距離**（`Shadow Distance`）の中にしか作りません。この回では 12 にしたので、奥の柱は影の距離の外です。
+
+<Viz id="rendering-baked-lighting" props={{ kind: 'mixed-modes' }} caption="Lighting Mode・点の遠さ・影を落とす物を変え、影を毎フレームの影の画像・影マスク・ライトマップのどこから取るかを表で確かめます。" />
+
+## Baked Indirect
+
+Baked Indirect では、シェーダーは第16回とほとんど同じです。ライトマップから跳ね返った光を読み、主光源の光と影は第7回と同じく毎フレーム計算します。光源は Mixed なので、ゲーム中の光の一覧にも入ります。
+
+![Baked Indirect の場面。手前の柱の右に黒い影がくっきり落ち、青い球の下にも影があります。黄色の影の距離の線より奥の柱には、影がありません。](../../../../assets/unity/rendering/17-mixed-lighting/baked-indirect.png)
+
+テストでは、柱の影の床の明るさを、日の当たる床の明るさで割りました。手前の柱は 0.194、奥の柱は 1.020 でした（Linear では 0.035 と 1.009）。奥では影の画像がないので、影の床も日なたと同じ明るさです。
+
+## 影マスク（Shadowmask）
+
+Shadowmask では、Unity が影マスクの画像を、ライトマップと同じ UV2 の並びで焼きます。影マスクには4つの色の入れ物（R・G・B・A）があり、Mixed の光を4つまで覚えられます。どの光がどの入れ物を使うかは、光ごとに Unity が決めます。この回の主光源は R でした。
+
+Shadowmask で焼いた光がある場面では、URP が `SHADOWS_SHADOWMASK` を全体に付けます。影マスクを読む `SAMPLE_SHADOWMASK` は、URP が用意しています。ライトマップを持たない動く物は、ライトプローブに焼いておいた「影かどうか」の値（`unity_ProbesOcclusion`）を使います。
+
+```hlsl
+#pragma multi_compile _ SHADOWS_SHADOWMASK
+...
+half4 GetShadowMask(Interpolators i)
+{
+    #if defined(SHADOWS_SHADOWMASK) && defined(LIGHTMAP_ON)
+        return SAMPLE_SHADOWMASK(i.lightmapUV);
+    #elif !defined(LIGHTMAP_ON)
+        return unity_ProbesOcclusion;
+    #else
+        return half4(1, 1, 1, 1);
+    #endif
+}
+```
+
+読んだ影マスクは、主光源を取るときに `GetMainLight` へ渡します。中で URP が、影の画像の値と影マスクの値を合わせます。
+
+```hlsl
+Light light = GetMainLight(shadowCoord, positionWS, shadowMask);
+```
+
+Quality の `Shadowmask Mode` には、**Shadowmask** と **Distance Shadowmask** があり、合わせ方が違います。
+
+- **Distance Shadowmask**：影の距離の中は、動かない物の影も影の画像で描きます。影の距離の端に近づくにつれて、影マスクへ移ります。
+- **Shadowmask**：動かない物の影は、どこでも影マスクから取ります。影の画像には動く物の影だけが入り、URP は影の画像と影マスクの暗い方を取ります。
+
+テストでは、奥の柱の影の割合は、Shadowmask でも Distance Shadowmask でも 0.190 でした（Linear では 0.035）。影の距離の外でも、影が残りました。
+
+## Subtractive
+
+Subtractive では、主光源の直接の光も影も、動かない物のライトマップに焼きます。ゲーム中は、動く物（球）の影だけを描きます。でも、ライトマップには「主光源の光」と「跳ね返った光」が足し合わさって入っていて、主光源の分だけを消すことはできません。
+
+そこで URP の `MixRealtimeAndBakedGI` は、主光源の分を**見積もって**引きます。シェーダーは、主光源を取った後に、この関数を1回呼びます。
+
+```hlsl
+Light mainLight = MyMainLight(s.input);
+MixRealtimeAndBakedGI(mainLight, s.input.normalWS, s.input.bakedGI);
+```
+
+中では、次の順に計算します。
+
+1. 影の画像で影の中だと分かった分だけ、主光源の光（光の色 × 内積）を見積もります。
+2. ライトマップの明るさから引きます。
+3. Lighting の `Realtime Shadow Color`（影の色）より暗くならないように止めます。
+4. 元のライトマップより明るくならないように、小さい方を取ります。
+
+<Viz id="rendering-baked-lighting" props={{ kind: 'subtractive' }} caption="ライトマップの明るさ・主光源の光・影の値・影の色を変え、Subtractive が焼いた光から影の分を引く4つの段階を追います。" />
+
+![Subtractive の場面。手前の柱の影と奥の柱の影は、どちらもぼやけた形で焼き込まれています。青い球の下の影は、黒ではなく赤茶色です。](../../../../assets/unity/rendering/17-mixed-lighting/subtractive.png)
+
+この回の影の色は (0.6, 0.3, 0.3) です。球の影の床は、焼いた光から主光源の分を引くと影の色より暗くなるので、影の色で止まります。テストでは、影の色 × 床の色 0.75 × 拡散する割合 0.96 ＝ (0.432, 0.216, 0.216) と予想し、測ると (0.431, 0.216, 0.216) でした（Linear では (0.159, 0.037, 0.037)）。
+
+3つのモードのどれでも、自作シェーダーと URP の Lit の差は 0.000 でした。
+
+<ConceptDiagram diagram={flow('Mixed の主光源は、1つの画素で次の順に使われます。', [
+  [['焼いた光を読む', 'SampleLightmap（跳ね返り、Subtractive では全部）']],
+  [['影マスクを読む', 'SAMPLE_SHADOWMASK か unity_ProbesOcclusion']],
+  [['主光源を取る', 'GetMainLight(影の位置, 位置, 影マスク)']],
+  [['混ぜる', 'MixRealtimeAndBakedGI（Subtractive だけ引く）']],
+])} />
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1 の **Universal 3D** プロジェクト（URP 17.6.0）を用意します。
+2. `unity/Assets/Rendering/17-mixed-lighting/` を `.meta` ごと `Assets` へコピーします。`Editor` フォルダーも一緒にコピーします。
+3. メニューの **Rendering** → **17 Mixed Lighting** → **Build and Bake Scenes** を選びます。`Assets/Rendering17Generated` に、BakedIndirect・Shadowmask・Subtractive の3つのシーンができ、最後に焼いたシーンが開きます。
+4. 見たいシーンを開いて Play を押します。**Rendering 17 Scene** の `Shadow Distance` を 12 から 20 に上げると、奥の柱が影の距離の中に入ります。
+5. Shadowmask のシーンで `Distance Shadowmask` をオンにすると、Quality の `Shadowmask Mode` が Distance Shadowmask になります。どちらも、場面を閉じると元に戻します。`Use Urp Lit` で URP の Lit と見比べられます。
+
+:::note[Unity 6 での変更]
+原文の Built-in は、`LIGHTMAP_SHADOW_MIXING` と `SHADOWS_SHADOWMASK` で場合を分け、`UNITY_SAMPLE_TEX2D(unity_ShadowMask, …)`・`UnityComputeShadowFadeDistance`・`UnityMixRealtimeAndBakedShadows`、Subtractive では `SubtractMainLightWithRealtimeAttenuationFromLightmap` を自分で呼びました。
+
+URP 17.6 では、キーワードは同じ `LIGHTMAP_SHADOW_MIXING` と `SHADOWS_SHADOWMASK` で、URP の Lit の Forward と GBuffer のパスにも並んでいます。どちらも URP の `ForwardLights.cs` が全体に付けます。`SHADOWS_SHADOWMASK` は Shadowmask の光があるとき、`LIGHTMAP_SHADOW_MIXING` は Subtractive か、`Shadowmask Mode` が Shadowmask のときです。影マスクは `Shadows.hlsl` の `SAMPLE_SHADOWMASK(uv)` で、`LIGHTMAP_ON` がない物には `unity_ProbesOcclusion` を使います（URP の `CalculateShadowMask` と同じ分け方）。影の画像と影マスクを合わせるのは `GetMainLight(shadowCoord, positionWS, shadowMask)` の中の `MainLightShadow` で、`MixRealtimeAndBakedShadows` が、`LIGHTMAP_SHADOW_MIXING` のときは暗い方を、そうでないときは影の距離の端に向けて影マスクへ移る値を返します。Subtractive は `GlobalIllumination.hlsl` の `MixRealtimeAndBakedGI(inout Light, normalWS, inout bakedGI)` が、`LIGHTMAP_ON` と `_MIXED_LIGHTING_SUBTRACTIVE` のときだけ `SubtractDirectMainLightFromLightmap` を呼びます。URP の GBuffer のパスも、主光源を取った後に同じ関数を呼びます。
+
+Quality の `Shadowmask Mode`（`QualitySettings.shadowmaskMode`）と、パイプラインの `Shadow Distance` は、場面のコンポーネントが変える前の値を覚えておき、場面を閉じると元に戻します。テストと図の撮影は、3つのシーンを検証用の一時プロジェクトの中でだけ焼きます。名前空間と asmdef は `CSharpLearn.Rendering.MixedLighting`（エディター用は `CSharpLearn.Rendering.MixedLighting.Editor`）です。
+:::
+
+## 完成版コード
+
+<details><summary>Shaders/MyLighting.hlsl</summary><Code code={lightingSource} lang="hlsl" title="Shaders/MyLighting.hlsl" /></details>
+<details><summary>Shaders/MyMixedLightingShader.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/MyMixedLightingShader.shader" /></details>
+<details><summary>Shaders/MyLightmapping.hlsl</summary><Code code={lightmappingSource} lang="hlsl" title="Shaders/MyLightmapping.hlsl" /></details>
+<details><summary>Shaders/MyInput.hlsl</summary><Code code={inputSource} lang="hlsl" title="Shaders/MyInput.hlsl" /></details>
+<details><summary>Shaders/MyShadows.hlsl</summary><Code code={shadowsSource} lang="hlsl" title="Shaders/MyShadows.hlsl" /></details>
+<details><summary>Shaders/MyDepthOnly.hlsl</summary><Code code={depthSource} lang="hlsl" title="Shaders/MyDepthOnly.hlsl" /></details>
+<details><summary>Scripts/MixedLightingKeywords.cs</summary><Code code={keywordsSource} lang="csharp" title="Scripts/MixedLightingKeywords.cs" /></details>
+<details><summary>Scripts/Rendering17Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/Rendering17Scene.cs" /></details>
+<details><summary>Editor/MixedLightingSceneBuilder.cs</summary><Code code={builderSource} lang="csharp" title="Editor/MixedLightingSceneBuilder.cs" /></details>
+<details><summary>Editor/MyLightingShaderGUI.cs</summary><Code code={guiSource} lang="csharp" title="Editor/MyLightingShaderGUI.cs" /></details>
+
+## 課題
+
+1. 影の距離 12 の Baked Indirect で、遠さ 20 の所に立つ動かない柱の影はどうなりますか。
+2. 同じ所で、Lighting Mode を Shadowmask にするとどうなりますか。
+3. Subtractive で、ライトマップの明るさ 0.8、主光源の光 0.6、影の値 0（影の中）、影の色 0.3 のとき、結果はいくつですか。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 影の距離の外なので影の画像がなく、跳ね返った光しか焼いていないので、影はありません。図の「影の距離の外で、影はどこから来るか」で、点の遠さを 20 にすると「なし」になります。
+2. 影マスクに焼いた影が使われるので、影が残ります。表では「影マスク」です。
+3. 影の分は 0.6 × (1 − 0) ＝ 0.6、引くと 0.8 − 0.6 ＝ 0.2、影の色 0.3 より暗いので 0.3 で止まり、元の 0.8 と比べて小さい方の 0.3 です。図の「Subtractive で、動く物の影を焼いた光に描く」の最初の値と同じです。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-rendering-17-quiz" questions={[
+  { q: 'Baked Indirect で焼くのは？', choices: ['光源から直接来る光', '跳ね返った光だけ', '影だけ'], answer: 1, explain: '直接の光と影は毎フレーム計算し、跳ね返った光だけを焼きます。' },
+  { q: '影の距離より遠い所で、動かない物の影を残せるのは？', choices: ['Baked Indirect', 'Shadowmask', 'どちらも残せない'], answer: 1, explain: '影マスクに焼いた影を使うので、影の画像がない所でも影が残ります。' },
+  { q: '影マスクを読む URP のマクロは？', choices: ['SAMPLE_SHADOWMASK', 'SampleSH', 'TransformWorldToShadowCoord'], answer: 0, explain: 'SHADOWS_SHADOWMASK のとき、ライトマップと同じ UV2 で影マスクを読みます。' },
+  { q: 'Subtractive で、動く物の影が影の色より暗くならないのはなぜ？', choices: ['影の画像を作らないから', '影マスクを読むから', '引いた値を影の色で止めるから'], answer: 2, explain: 'MixRealtimeAndBakedGI は、引いた値と影の色の大きい方を取ります。' },
+  { q: 'Distance Shadowmask で、影の距離の中の動かない物の影は？', choices: ['毎フレームの影の画像で描く', '影マスクで描く', '描かない'], answer: 0, explain: 'Distance Shadowmask は、中では影の画像、外では影マスクを使います。' },
+]} />
+
+## まとめ
+
+<Summary>
+- Mixed の光は、焼く光としても、毎フレームの光としても使われます。
+- Baked Indirect は跳ね返った光だけを焼くので、影の距離の外では影が消えます。
+- Shadowmask は影マスクも焼き、`SAMPLE_SHADOWMASK` で読んで `GetMainLight` に渡すと、遠くの影が残ります。
+- Subtractive は全部焼き、動く物の影だけを `MixRealtimeAndBakedGI` で焼いた光から引いて描きます。
+</Summary>
+
+次は、跳ね返った光もゲーム中に計算し直す方法と、遠くの物を簡単な形に替える方法です。[第18回：リアルタイム GI と LOD](/unity/rendering/18-realtime-gi-probe-volumes-lod-groups/)へ進みましょう。

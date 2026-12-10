@@ -1,0 +1,10 @@
+{
+  "name": "CSharpLearn.Rendering.RealtimeGI.Editor",
+  "rootNamespace": "CSharpLearn.Rendering.RealtimeGI.Editor",
+  "references": [
+    "CSharpLearn.Rendering.RealtimeGI"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}

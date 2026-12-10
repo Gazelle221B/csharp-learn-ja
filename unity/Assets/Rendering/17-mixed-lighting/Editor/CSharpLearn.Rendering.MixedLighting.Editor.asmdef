@@ -1,0 +1,10 @@
+{
+  "name": "CSharpLearn.Rendering.MixedLighting.Editor",
+  "rootNamespace": "CSharpLearn.Rendering.MixedLighting.Editor",
+  "references": [
+    "CSharpLearn.Rendering.MixedLighting"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}

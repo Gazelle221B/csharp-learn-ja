@@ -1,0 +1,218 @@
+---
+title: リアルタイム GI と LOD
+description: 跳ね返った光を、ゲーム中に計算し直すリアルタイム GI を自作シェーダーで読みます。光の強さや発光の色を変えると、跳ね返った光もついてきます。長い物とライトプローブの限界を確かめ、遠くの物を簡単な形に替える LOD グループと、切り替えの間を点の間引きで混ぜるクロスフェードを書きます。
+tldr:
+  - '🎯 リアルタイム GI は、跳ね返った光をゲーム中に計算し直す'
+  - '💡 LOD グループは、画面に小さく見える物を簡単な形に替える'
+  - '⚠️ 長い動く物は、ライトプローブの光を1か所でしか受け取らない'
+sidebar:
+  order: 31
+module:
+  minutes: 80
+  level: 中級
+  objectives:
+    - DYNAMICLIGHTMAP_ON のときに、unity_DynamicLightmapST で直した UV3 からリアルタイム GI の光を読める
+    - 光の強さや発光の色を変えると、跳ね返った光が変わることを確かめられる
+    - 長い動く物がライトプローブの光を1か所で受け取ることと、URP の Light Probe Proxy Volume の扱いを説明できる
+    - LOD グループで、画面の高さに応じて形を切り替えられる
+    - unity_LODFade としきい値の表で、切り替えの間の2つの形を点の間引きで混ぜられる
+  prerequisites:
+    - 第16回のライトマップとライトプローブ
+    - 第12回のしきい値の表
+    - 第9回の発光
+references:
+  - title: 'Catlike Coding（原文） Rendering 18, Realtime GI, Probe Volumes, LOD Groups'
+    url: https://catlikecoding.com/unity/tutorials/rendering/part-18/
+  - title: 'Unity マニュアル: Enlighten Realtime Global Illumination'
+    url: https://docs.unity3d.com/6000.6/Documentation/Manual/realtime-gi-using-enlighten.html
+  - title: 'Unity マニュアル: LOD Group'
+    url: https://docs.unity3d.com/6000.6/Documentation/Manual/class-LODGroup.html
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import inputSource from '../../../../../unity/Assets/Rendering/18-realtime-gi-probe-volumes-lod-groups/Shaders/MyInput.hlsl?raw';
+import lightingSource from '../../../../../unity/Assets/Rendering/18-realtime-gi-probe-volumes-lod-groups/Shaders/MyLighting.hlsl?raw';
+import lightmappingSource from '../../../../../unity/Assets/Rendering/18-realtime-gi-probe-volumes-lod-groups/Shaders/MyLightmapping.hlsl?raw';
+import shadowsSource from '../../../../../unity/Assets/Rendering/18-realtime-gi-probe-volumes-lod-groups/Shaders/MyShadows.hlsl?raw';
+import depthSource from '../../../../../unity/Assets/Rendering/18-realtime-gi-probe-volumes-lod-groups/Shaders/MyDepthOnly.hlsl?raw';
+import shaderSource from '../../../../../unity/Assets/Rendering/18-realtime-gi-probe-volumes-lod-groups/Shaders/MyRealtimeGIShader.shader?raw';
+import keywordsSource from '../../../../../unity/Assets/Rendering/18-realtime-gi-probe-volumes-lod-groups/Scripts/RealtimeGIKeywords.cs?raw';
+import sceneSource from '../../../../../unity/Assets/Rendering/18-realtime-gi-probe-volumes-lod-groups/Scripts/Rendering18Scene.cs?raw';
+import builderSource from '../../../../../unity/Assets/Rendering/18-realtime-gi-probe-volumes-lod-groups/Editor/RealtimeGISceneBuilder.cs?raw';
+import guiSource from '../../../../../unity/Assets/Rendering/18-realtime-gi-probe-volumes-lod-groups/Editor/MyLightingShaderGUI.cs?raw';
+
+第16・17回で焼いた跳ね返った光は、焼いたときの光のままです。ゲーム中に光を弱めたり、色を変えたりしても、影の中の明るさは変わりません。この回では、跳ね返った光を**ゲーム中に計算し直す** リアルタイム GI（Global Illumination、跳ね返りも含めた光全体）を使います。後半では、遠くの物を簡単な形に替える **LOD グループ**を扱います。
+
+![Rendering 第18回の完成画面。灰色の床の奥に白い壁が立ち、左にベージュの箱、右奥に青い立方体（LOD グループ）、右手前に緑に光る箱、その左に横に長い灰色の棒があります。緑の箱の周りの床は明るい緑に照らされています。](../../../../assets/unity/rendering/18-realtime-gi-probe-volumes-lod-groups/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Rendering 18」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/rendering/part-18/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## リアルタイム GI
+
+跳ね返りの計算で時間がかかるのは、「どの面の光が、どの面に届くか」を調べる所です。動かない物どうしなら、この答えは光の強さや色が変わっても同じです。そこで Unity（Enlighten という仕組み）は、この答えだけを前もって計算しておき、ゲーム中は、今の光をその答えに沿って配り直します。
+
+使うには、Lighting の **Realtime Global Illumination** に印を付け、光源の `Mode` を **Realtime** にします。動かない物には、第16回と同じく `Contribute GI` の印を付けます。前もって計算する（`Generate Lighting`）と、物ごとに**リアルタイム GI の画像**の場所が決まります。この画像はゲーム中に描き直されます。
+
+物の場所は、焼いたライトマップとは別の**3つ目の UV**（UV3）で決まります。Unity は、リアルタイム GI の画像を持つ物に `DYNAMICLIGHTMAP_ON` を付けます。頂点のプログラムは、`unity_DynamicLightmapST` で UV3 を画像の中の場所に直します。計算は第16回の `unity_LightmapST` と同じです。
+
+```hlsl
+#pragma multi_compile _ DYNAMICLIGHTMAP_ON
+...
+float2 dynamicLightmapUV : TEXCOORD2;   // 頂点の UV3
+...
+i.dynamicLightmapUV = v.dynamicLightmapUV * unity_DynamicLightmapST.xy + unity_DynamicLightmapST.zw;
+```
+
+画素のプログラムでは、`SampleLightmap` に2つの UV を渡します。1つ目が焼いたライトマップ、2つ目がリアルタイム GI の画像の UV で、使わない方には 0 を渡します。両方あるときは、2つの光を足します。
+
+```hlsl
+#if defined(LIGHTMAP_ON) && defined(DYNAMICLIGHTMAP_ON)
+    return SampleLightmap(i.lightmapUV, i.dynamicLightmapUV, normalWS);
+#elif defined(DYNAMICLIGHTMAP_ON)
+    return SampleLightmap(0, i.dynamicLightmapUV, normalWS);
+#elif defined(LIGHTMAP_ON)
+    return SampleLightmap(i.lightmapUV, 0, normalWS);
+#else
+    return SampleSH(normalWS);
+#endif
+```
+
+<Viz id="rendering-baked-lighting" props={{ kind: 'realtime-gi' }} caption="光の強さを変え、日なたの床の直接の光と、影の床の跳ね返った光が、焼いた場合とリアルタイム GI の場合でどう変わるかを比べます。" />
+
+![完成画面と同じ場面で、Directional Light の強さを 0 にした画像。床も壁も箱もほぼ真っ黒で、緑に光る箱の周りの床だけが明るい緑です。壁と箱の手前の面も、うっすら緑に照らされています。](../../../../assets/unity/rendering/18-realtime-gi-probe-volumes-lod-groups/light-off.png)
+
+テストでは、箱の影の中の床の明るさを、光の強さ 1 → 0.3 → 0 → 1 の順に測りました。0.193 → 0.020 → 0.004〜0.012 → 0.194 と、跳ね返った光も強さについてきて、戻すと元に戻りました（Linear では 0.141 → 0.045 → 約 0.004〜0.008 → 0.141）。強さ 0 でほとんど真っ黒になるのは、リアルタイム GI の画像を読む物は `SampleSH` を読まず、第5回の環境光（球面調和）が足されないからです。
+
+## 発光をゲーム中に変える
+
+発光の光もリアルタイム GI に入れられます。マテリアルの `Global Illumination` を **Realtime** にします（`MaterialGlobalIlluminationFlags.RealtimeEmissive`）。ゲーム中に発光の色を変えたら、`DynamicGI.SetEmissive` でリアルタイム GI にも知らせます。マテリアルの色を変えるだけでは、画面の発光の箱は変わっても、床に配る光は変わりません。
+
+```csharp
+myMaterials[index].SetColor(EmissionColorId, emission);
+if (Application.isPlaying) DynamicGI.SetEmissive(emitterRenderer, emission);
+```
+
+テストでは、発光を黒にすると、緑の箱の近くの床の緑が 1.000 から 0.280 に下がりました。
+
+## 長い物とライトプローブ
+
+動く物は、第16回のとおりライトプローブの光を混ぜて受け取ります。ところが、混ぜる場所は**物の中心の1か所**だけです。この回の横に長い棒は、右の端が緑の箱のすぐ横にあり、そこの床は緑に照らされています。でも棒は、中心の1か所で混ぜた光を全体で使うので、右の端も左の端も同じ色になります。
+
+テストでは、床の右の端は緑、左の端は緑でないのに、棒の両端の色は同じでした。
+
+原文の Built-in には、物の周りに小さな格子を作り、場所ごとにプローブの光を混ぜる **Light Probe Proxy Volume** がありました。URP 17.6 はこれに対応していません。部品を付けても、棒の光は変わりません。長い動く物は、いくつかの短い物に分けるか、ライトマップを使える動かない物にします。
+
+## LOD グループ
+
+遠くの物は、画面の上では小さくしか見えません。細かい形で描いても、違いはほとんど分かりません。**LOD グループ**（Level of Detail、細かさの段階）は、物が画面にどれだけの高さで見えるかで、描く形を替えます。
+
+この回の LOD グループは、次の2段階です。
+
+- **LOD 0**：赤い球。画面の高さの 50% より大きく見えるとき。
+- **LOD 1**：青い立方体。50% から 15% まで。15% より小さいと、何も描きません。
+
+テストでは、物が画面の高さの 90% に見える遠さでは赤だけ、30% では青だけ、10% では何も描かれませんでした。
+
+## クロスフェード
+
+形がぱっと替わると、遠ざかる途中で物が急に変わって見えます。LOD グループの `Fade Mode` を **Cross Fade** にすると、切り替えの前後のしばらくの間、**2つの形を両方描いて混ぜます**。この回では LOD 0 の `Fade Transition Width` を 0.4 にしたので、LOD 0 の範囲（100%〜50%）の最後の 4 割、70%〜50% の間で混ぜます。
+
+混ぜている間、Unity は物に `LOD_FADE_CROSSFADE` を付け、`unity_LODFade.x` に混ぜる割合を入れます。片方の形では正の数、もう片方では負の数です。混ぜ方は、第12回の半透明の影と同じ**点の間引き**です。4 × 4 のしきい値の表を使い、正の形はしきい値が割合より小さい点を、負の形は大きい点を描きます。2つは互いの穴を埋めます。
+
+```hlsl
+void MyLODCrossFade(float4 positionCS)
+{
+    #if defined(LOD_FADE_CROSSFADE)
+        float threshold = DitherThreshold(positionCS.xy);
+        float fade = unity_LODFade.x;
+        clip(fade - (fade >= 0 ? threshold : -threshold));
+    #endif
+}
+```
+
+この関数を、画面に描くパスだけでなく、影のパスと深さのパスでも呼びます。影も、2つの形を混ぜた形になります。
+
+<Viz id="rendering-baked-lighting" props={{ kind: 'lod-crossfade' }} caption="画面の高さを変え、どの LOD を描くか、混ぜる割合、4 × 4 の点のどれを LOD 0 と LOD 1 が描くかを追います。" />
+
+![LOD グループを3つの遠さから見た画像。左は画面の高さの 90% に見える近さで、赤い球だけです。真ん中は 60% で、赤い球と青い立方体が細かい点で混ざり、床の影も点の模様です。右は 30% で、青い立方体だけです。](../../../../assets/unity/rendering/18-realtime-gi-probe-volumes-lod-groups/lod-cross-fade.png)
+
+テストでは、60% に見える遠さで、立方体の正面の真ん中の点を数えると、赤 56%・青 44% で、すき間はありませんでした。URP の Lit では赤 58%・青 42% でした。`Fade Mode` を None にすると、同じ遠さでも赤 100% の片方だけになりました。自作シェーダーと URP の Lit の明るさの差は、影の床で最大 0.0094（Linear では 0.0082）でした。
+
+<ConceptDiagram diagram={flow('この回のシェーダーは、1つの画素で次の順に計算します。', [
+  [['間引く', 'LOD_FADE_CROSSFADE なら unity_LODFade.x としきい値で clip']],
+  [['跳ね返った光', 'SampleLightmap（焼いた UV2 と リアルタイム GI の UV3）']],
+  [['直接の光', 'GetMainLight と LightingPhysicallyBased']],
+  [['動く物', 'ライトプローブを中心の1か所で混ぜる']],
+])} />
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1 の **Universal 3D** プロジェクト（URP 17.6.0）を用意します。
+2. `unity/Assets/Rendering/18-realtime-gi-probe-volumes-lod-groups/` を `.meta` ごと `Assets` へコピーします。`Editor` フォルダーも一緒にコピーします。
+3. プロジェクトで使っている Universal Render Pipeline アセットの `LOD Cross Fade` に印があることを確かめます。
+4. メニューの **Rendering** → **18 Realtime GI and LOD** → **Build and Precompute Scene** を選びます。`Assets/Rendering18Generated` にシーンができ、リアルタイム GI の前もっての計算が終わるとシーンが開きます。
+5. Play を押します。**Rendering 18 Scene** の `Light Intensity` と `Light Color` を変えると、影の中の跳ね返った光も変わります。`Emission` を変えると、床の緑も変わります。
+6. Scene ビューで LOD グループに近づいたり離れたりして、形が替わる所を見ます。`Cross Fade` をオフにすると、ぱっと替わります。`Animate Cross Fading` をオンにすると、割合を遠さではなく時間で変えます。`Use Urp Lit` で URP の Lit と見比べられます。
+
+:::note[Unity 6 での変更]
+原文の Built-in は、`DYNAMICLIGHTMAP_ON` のときに `unity_DynamicLightmap` と `DecodeRealtimeLightmap` を自分で読み、Light Probe Proxy Volume は `UNITY_LIGHT_PROBE_PROXY_VOLUME` と `SHEvalLinearL0L1_SampleProbeVolume` で読みました。クロスフェードは `LOD_FADE_CROSSFADE` と `UnityApplyDitherCrossFade`（`_DitherMaskLOD2D` の画像）でした。
+
+URP 17.6 では、リアルタイム GI の画像は `Lighting.hlsl` の `SampleLightmap(staticUV, dynamicUV, normal)` の2つ目の UV で読み、焼いたライトマップと足します（URP の `SAMPLE_GI` と同じ分け方）。`SupportedRenderingFeatures` の `enlighten` は有効で、`UniversalRenderPipeline.cs` は `lightProbeProxyVolumes` を false にしているので、Light Probe Proxy Volume は使えません。クロスフェードは、パイプラインアセットの `LOD Cross Fade`（`enableLODCrossFade`）が有効なときに働き、URP の Lit は `LODCrossFade.hlsl` の `LODFadeCrossFade` で、`unity_LODFade.x` から点の画像（既定は Blue Noise）の値を符号つきで引いて `clip` します。この回の自作シェーダーは、同じ符号の使い方で、第12回の 4 × 4 の表を使います。URP の Lit も自作シェーダーも、ShadowCaster・DepthOnly・Forward・GBuffer のどのパスでも間引きます。
+
+テストでは、リアルタイム GI の計算がテストの途中で終わるように `DynamicGI.synchronousMode` を一時的に true にし、LOD の遠さをそろえるために `QualitySettings.lodBias` を 1 にして、終わったら元に戻します。前もっての計算は検証用の一時プロジェクトの中でだけ行います。名前空間と asmdef は `CSharpLearn.Rendering.RealtimeGI`（エディター用は `CSharpLearn.Rendering.RealtimeGI.Editor`）です。
+:::
+
+## 完成版コード
+
+<details><summary>Shaders/MyLighting.hlsl</summary><Code code={lightingSource} lang="hlsl" title="Shaders/MyLighting.hlsl" /></details>
+<details><summary>Shaders/MyInput.hlsl</summary><Code code={inputSource} lang="hlsl" title="Shaders/MyInput.hlsl" /></details>
+<details><summary>Shaders/MyRealtimeGIShader.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/MyRealtimeGIShader.shader" /></details>
+<details><summary>Shaders/MyShadows.hlsl</summary><Code code={shadowsSource} lang="hlsl" title="Shaders/MyShadows.hlsl" /></details>
+<details><summary>Shaders/MyDepthOnly.hlsl</summary><Code code={depthSource} lang="hlsl" title="Shaders/MyDepthOnly.hlsl" /></details>
+<details><summary>Shaders/MyLightmapping.hlsl</summary><Code code={lightmappingSource} lang="hlsl" title="Shaders/MyLightmapping.hlsl" /></details>
+<details><summary>Scripts/RealtimeGIKeywords.cs</summary><Code code={keywordsSource} lang="csharp" title="Scripts/RealtimeGIKeywords.cs" /></details>
+<details><summary>Scripts/Rendering18Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/Rendering18Scene.cs" /></details>
+<details><summary>Editor/RealtimeGISceneBuilder.cs</summary><Code code={builderSource} lang="csharp" title="Editor/RealtimeGISceneBuilder.cs" /></details>
+<details><summary>Editor/MyLightingShaderGUI.cs</summary><Code code={guiSource} lang="csharp" title="Editor/MyLightingShaderGUI.cs" /></details>
+
+## 課題
+
+1. 第16回の焼いた光と、この回のリアルタイム GI で、ゲーム中に光を弱めたときの影の中の明るさはどう違いますか。
+2. 画面の高さの 65% に見えるとき、LOD 0 と LOD 1 を混ぜる割合 f はいくつですか（70%〜50% で混ぜる）。
+3. f が 0.25 のとき、4 × 4 の 16 点のうち、LOD 0 が描くのは何点ですか（しきい値は (番号 ＋ 0.5) ÷ 16）。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 焼いた光は、焼いたときの光が画像に残るので変わりません。リアルタイム GI は、ゲーム中に配り直すので、弱めると影の中も暗くなります。図の「光の強さを変えたとき、跳ね返った光はどうなるか」で比べられます。
+2. (65 − 50) ÷ (70 − 50) ＝ 15 ÷ 20 ＝ 0.75 です。
+3. しきい値が 0.25 より小さいのは、(番号 ＋ 0.5) ÷ 16 ＜ 0.25、つまり番号 ＜ 3.5 の 0・1・2・3 の 4 点です。残りの 12 点は LOD 1 が描きます。図で画面の高さを 55% にすると、f ＝ 0.25 になって確かめられます。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-rendering-18-quiz" questions={[
+  { q: 'リアルタイム GI が前もって計算しておくのは？', choices: ['光の強さと色', 'ライトプローブの位置', 'どの面の光がどの面に届くか'], answer: 2, explain: '届き方は動かない物どうしなら変わらないので、前もって計算し、ゲーム中は今の光を配り直します。' },
+  { q: 'リアルタイム GI の画像の場所を決める UV は？', choices: ['UV3（unity_DynamicLightmapST で直す）', 'UV2（unity_LightmapST で直す）', '画面の位置'], answer: 0, explain: 'DYNAMICLIGHTMAP_ON のとき、UV3 を unity_DynamicLightmapST で直して読みます。' },
+  { q: 'ゲーム中に発光の色を変えたとき、リアルタイム GI に知らせる関数は？', choices: ['Lightmapping.Bake', 'DynamicGI.SetEmissive', 'SampleLightmap'], answer: 1, explain: 'マテリアルの色を変えるだけでは、床に配る光は変わりません。' },
+  { q: 'URP で、横に長い動く物の両端が同じ色になるのはなぜ？', choices: ['ライトマップが小さいから', '発光が Realtime だから', 'プローブの光を中心の1か所で混ぜるから'], answer: 2, explain: 'URP 17.6 は Light Probe Proxy Volume に対応していないので、物全体が中心の光を使います。' },
+  { q: 'クロスフェードの間、2つの形は？', choices: ['点の間引きで互いの穴を埋めて描く', '半分ずつ透かして重ねる', '片方だけを描く'], answer: 0, explain: 'unity_LODFade.x の正と負で、しきい値より小さい点と大きい点を分けて描きます。' },
+]} />
+
+## まとめ
+
+<Summary>
+- リアルタイム GI は、面の光の届き方を前もって計算し、ゲーム中に今の光を配り直します。
+- `DYNAMICLIGHTMAP_ON` のとき、`unity_DynamicLightmapST` で直した UV3 を `SampleLightmap` の2つ目に渡します。
+- 発光を変えたら、`DynamicGI.SetEmissive` で知らせます。
+- 動く物はプローブの光を中心の1か所で受け取り、URP には Light Probe Proxy Volume がありません。
+- LOD グループは画面の高さで形を替え、クロスフェードの間は `unity_LODFade` としきい値で点を分けて2つの形を混ぜます。
+</Summary>
+
+ここまでで、Rendering シリーズの第18回までが公開中です。全体の流れは [Rendering の概要](/unity/rendering/) でふり返れます。
