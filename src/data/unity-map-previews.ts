@@ -131,4 +131,6 @@ export const unityMapPreviews: Record<string, { image: string; outcome: string }
   'unity/rendering/06-bumpiness': { image: 'gameplay', outcome: 'タイル模様のでこぼこが光で浮かぶ球と板と鏡の球' },
   'unity/rendering/07-shadows': { image: 'gameplay', outcome: '平行光とスポットライトの影が床に落ちる箱と球と柱' },
   'unity/rendering/08-reflections': { image: 'gameplay', outcome: '部屋の壁を映す鏡の球と、ぼやけた金の球とつやのある赤い球' },
+  'unity/rendering/09-complex-materials': { image: 'gameplay', outcome: '配線だけが金属で部品が光る回路の球と、ひびが光る岩の球' },
+  'unity/rendering/10-more-complexity': { image: 'gameplay', outcome: '溝の奥が暗く、1枚おきに細かい模様が付いたタイルの床と箱と球' },
 };

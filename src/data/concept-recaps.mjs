@@ -2859,4 +2859,44 @@ export const conceptRecaps = {
     recap: '箱の面までの距離 ÷ Blend Distance を重みにして、2つのプローブの映り込みを混ぜます。',
     heading: { unity: 'プローブを混ぜる' },
   },
+  'unity-rendering-shader-gui': {
+    recap: 'ShaderGUI を継承したクラスの OnGUI でマテリアルの欄を描き、シェーダーの CustomEditor で指定します。',
+    heading: { unity: 'インスペクターを自分で描く' },
+  },
+  'unity-rendering-metallic-map': {
+    recap: '画像があるときだけキーワードをオンにし、画像の R を金属度として読みます。ないときはスライダーの値です。',
+    heading: { unity: '金属度の画像' },
+  },
+  'unity-rendering-smoothness-source': {
+    recap: 'なめらかさは、色の画像か金属度の画像の A に _Smoothness を掛けて求めます。読み元はキーワードで選びます。',
+    heading: { unity: 'なめらかさの読み元' },
+  },
+  'unity-rendering-emission': {
+    recap: '自分で光る色は、光の計算が終わった後に足すので、光がなくても残ります。[HDR] で 1 より明るくできます。',
+    heading: { unity: '発光' },
+  },
+  'unity-rendering-shader-feature': {
+    recap: 'shader_feature は使われている形だけをビルドに入れます。Play 中に変えるものは multi_compile にします。',
+    heading: { unity: '使う形だけを用意する' },
+  },
+  'unity-rendering-occlusion-map': {
+    recap: '遮蔽の値 lerp(1, G, 強さ) を、環境光と映り込みにだけ掛けます。まっすぐ届く光は暗くしません。',
+    heading: { unity: 'くぼみの暗さ（遮蔽）' },
+  },
+  'unity-rendering-merged-map': {
+    recap: 'R に金属度、G に遮蔽、A になめらかさを入れた1枚の画像を、欄ごとに役目のチャンネルだけ読みます。',
+    heading: { unity: '画像をまとめる' },
+  },
+  'unity-rendering-detail-mask': {
+    recap: 'マスクの A で、細部なしと細部ありの色と法線を混ぜます。0 の所では細部が消えます。',
+    heading: { unity: '細部マスク' },
+  },
+  'unity-rendering-texture-keywords': {
+    recap: '画像ごとにキーワードを付け、キーワードがオフなら画像を読みません。画像を入れるときに一緒にそろえます。',
+    heading: { unity: '画像ごとのキーワード' },
+  },
+  'unity-rendering-multi-edit': {
+    recap: 'editor.targets の全部のマテリアルについて、それぞれ自分の画像を見てキーワードを決めます。',
+    heading: { unity: '複数のマテリアルを同時に編集する' },
+  },
 };

@@ -1,0 +1,10 @@
+{
+  "name": "CSharpLearn.Rendering.MoreComplexity.Editor",
+  "rootNamespace": "CSharpLearn.Rendering.MoreComplexity.Editor",
+  "references": [
+    "CSharpLearn.Rendering.MoreComplexity"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}

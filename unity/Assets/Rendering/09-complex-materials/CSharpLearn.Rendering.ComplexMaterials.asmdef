@@ -1,0 +1,7 @@
+{
+  "name": "CSharpLearn.Rendering.ComplexMaterials",
+  "rootNamespace": "CSharpLearn.Rendering.ComplexMaterials",
+  "references": [
+    "Unity.RenderPipelines.Universal.Runtime"
+  ]
+}

@@ -1,0 +1,205 @@
+---
+title: さらに複雑な材質
+description: くぼみの奥を暗くする遮蔽の画像を間接光だけに掛け、金属度・遮蔽・なめらかさを1枚の画像にまとめます。細部マスクで細部を付ける場所を決め、画像ごとのキーワードを、複数のマテリアルを同時に編集しても正しく決まるように直します。
+tldr:
+  - '🎯 くぼみの奥を暗くし、細部を付ける場所を画像で決める'
+  - '💡 遮蔽は環境光と映り込みにだけ掛け、まっすぐ届く光には掛けない'
+  - '⚠️ キーワードは、マテリアルごとに自分の画像を見て決める'
+sidebar:
+  order: 23
+module:
+  minutes: 90
+  level: 中級
+  objectives:
+    - 遮蔽の画像の G と強さから遮蔽の値を求め、間接光だけに掛けられる
+    - 金属度・遮蔽・なめらかさを1枚の画像のチャンネルに分けて読める
+    - 細部マスクの A で、細部の色と細部の法線を付ける場所を決められる
+    - 複数のマテリアルを同時に編集しても、キーワードがマテリアルごとに正しく決まるようにできる
+  prerequisites:
+    - 第8回の映り込みと間接光
+    - 第9回の自作のインスペクターと画像のキーワード
+references:
+  - title: 'Catlike Coding（原文） Rendering 10, More Complexity'
+    url: https://catlikecoding.com/unity/tutorials/rendering/part-10/
+  - title: 'Unity スクリプトリファレンス: ShaderGUI.ValidateMaterial'
+    url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/ShaderGUI.ValidateMaterial.html
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import inputSource from '../../../../../unity/Assets/Rendering/10-more-complexity/Shaders/MyInput.hlsl?raw';
+import lightingSource from '../../../../../unity/Assets/Rendering/10-more-complexity/Shaders/MyLighting.hlsl?raw';
+import shadowsSource from '../../../../../unity/Assets/Rendering/10-more-complexity/Shaders/MyShadows.hlsl?raw';
+import shaderSource from '../../../../../unity/Assets/Rendering/10-more-complexity/Shaders/MyMoreComplexShader.shader?raw';
+import keywordsSource from '../../../../../unity/Assets/Rendering/10-more-complexity/Scripts/MoreComplexityKeywords.cs?raw';
+import sceneSource from '../../../../../unity/Assets/Rendering/10-more-complexity/Scripts/Rendering10Scene.cs?raw';
+import guiSource from '../../../../../unity/Assets/Rendering/10-more-complexity/Editor/MyLightingShaderGUI.cs?raw';
+
+第9回の回路の板は、どこも同じ高さでした。この回の床は、タイルの間に溝（目地）があります。溝の奥は、周りの壁にさえぎられて光が回り込みにくいので、暗く見えるはずです。この回では、**くぼみの暗さ**と、**細部を付ける場所**を画像で決めます。
+
+![Rendering 第10回の完成画面。砂色のタイルの床の上に、同じタイルを貼った箱と球があります。タイルの間の溝は暗く、タイルの真ん中には青く光る金属の丸い鋲があります。タイルは1枚おきに、細かいざらざらした模様が付いています。](../../../../assets/unity/rendering/10-more-complexity/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Rendering 10」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/rendering/part-10/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## くぼみの暗さ（遮蔽）
+
+法線マップは光の向きに合わせて陰を付けますが、溝の奥が周りの壁で隠されていることまでは分かりません。そこで、どれくらい隠されているかを画像に書いておきます。これを**遮蔽**（Occlusion）の画像と呼びます。白（1）は隠されていない所、黒に近いほど深い溝の奥です。
+
+遮蔽の画像は G を読みます。強さ `_OcclusionStrength` が 0 なら暗くせず、1 なら画像の値そのままです。その間は `lerp`（第3回で使った、2つの値を割合で混ぜる関数）で混ぜます。
+
+```hlsl
+float GetOcclusion(Interpolators i)
+{
+    #if defined(_OCCLUSION_MAP)
+        return lerp(1, SAMPLE_TEXTURE2D(_OcclusionMap, sampler_OcclusionMap, i.uv.xy).g, _OcclusionStrength);
+    #else
+        return 1;
+    #endif
+}
+```
+
+大事なのは、この値を**何に掛けるか**です。溝の奥でも、光源からまっすぐ光が届けば明るくなります。暗くなるのは、周りから回り込んでくる光、つまり第5回の環境光（`SampleSH`）と第8回の映り込みです。この2つを**間接光**と呼びました。遮蔽は間接光にだけ掛けます。
+
+```hlsl
+return (diffuse + reflection * EnvironmentBRDFSpecular(brdfData, fresnelTerm)) * occlusion;
+```
+
+<Viz id="rendering-materials" props={{ kind: 'occlusion-indirect' }} caption="遮蔽の画像の G と強さを動かし、遮蔽の値と、間接光だけが暗くなって直接の光はそのまま足される様子を確かめます。" />
+
+![同じタイルの床を3つ並べた画像。左は遮蔽なしで、溝がタイルと同じくらい明るい灰色です。真ん中は強さ 0.5 で、溝が少し暗くなります。右は強さ 1 で、溝の奥がはっきり暗くなっています。右上には、遮蔽の画像（白いタイルと暗い溝）が小さく表示されています。](../../../../assets/unity/rendering/10-more-complexity/occlusion.png)
+
+テストでは、左半分が G = 0.25、右半分が G = 1 の画像を貼った板で、左 ÷ 右の明るさを比べました。環境光だけのときは、強さ 1 で 0.254、0.5 で 0.631、0 で 1.000 になり、lerp(1, 0.25, 強さ) と合いました（Gamma の場合。Linear では 0.250、0.621、1.000）。映り込みだけでも 0.248（Linear では 0.251）と同じように暗くなり、光源の光だけのときは 1.000 で、左右が同じ明るさのままでした。
+
+## 画像をまとめる
+
+金属度は R、なめらかさは A、遮蔽は G を読むので、3つを**1枚の画像**に入れられます。Custom SRP の第8回のマスクマップと同じ考えです。完成版のタイルの画像は、R が鋲だけ 1（金属）、G が溝の奥ほど小さい遮蔽、A が鋲 0.9・タイル 0.55・溝 0.1 のなめらかさです。
+
+同じ画像を、金属度の欄と遮蔽の欄の両方に入れます。シェーダーはそれぞれの欄から、自分の役目のチャンネルだけを読みます。テストでは、R = 0、G が左 0.5・右 1 の画像を両方の欄に入れ、環境光だけで左 ÷ 右が 0.500 になることを確かめました。
+
+## 細部マスク
+
+第9回まで、細部の色と細部の法線は面全体に付いていました。**細部マスク**の画像を使うと、付ける場所を選べます。マスクの A が 1 の所は細部をそのまま付け、0 の所は付けません。
+
+```hlsl
+albedo = lerp(albedo, albedo * details, GetDetailMask(i));
+```
+
+```hlsl
+detailNormal = lerp(float3(0, 0, 1), detailNormal, GetDetailMask(i));
+```
+
+色は「細部なしの色」と「細部を掛けた色」をマスクの値で混ぜます。法線は、細部の法線を平らな向き (0, 0, 1) と混ぜてから、第6回の Whiteout で元の法線に重ねます。マスクが 0 の所では、細部の色も細部の法線も消えます。
+
+<Viz id="rendering-materials" props={{ kind: 'detail-mask' }} caption="マスクの値と細部の色を動かし、色を混ぜた結果と、法線の傾きがマスクでどう弱まるかを確かめます。" />
+
+![同じタイルの床を2つ並べた画像。左は細部マスクなしで、全部のタイルに細かいざらざらした模様が付いています。右は細部マスクありで、市松模様に選んだタイルだけに模様があり、残りのタイルはなめらかです。右上には、市松模様のマスクの画像が表示されています。](../../../../assets/unity/rendering/10-more-complexity/detail-mask.png)
+
+テストでは、左半分が A = 0、右半分が A = 1 のマスクを使いました。細部の色の模様の明るさのばらつきは、左 0.000、右 0.310 でした（Linear では 0.300）。細部の法線だけにしても、左 0.000、右 0.116（Linear では 0.065）で、マスクが 0 の所は平らな面に戻りました。
+
+## 画像ごとのキーワード
+
+第9回では、金属度の画像と発光の画像にキーワードを付けました。この回では残りの画像にも付けます。
+
+| 画像 | キーワード |
+| --- | --- |
+| 法線マップ | `_NORMAL_MAP` |
+| 遮蔽の画像 | `_OCCLUSION_MAP` |
+| 細部マスク | `_DETAIL_MASK` |
+| 細部の色 | `_DETAIL_ALBEDO_MAP` |
+| 細部の法線 | `_DETAIL_NORMAL_MAP` |
+
+キーワードがオフなら、画像が入っていても読みません。読む回数が減るので、画像のない面が軽くなります。テストでは、全体が 50° 傾いた法線マップを入れた板が、平らなとき 0.965、キーワードがオンで 0.623 と暗くなり、画像を入れたままキーワードだけ切ると 0.965 に戻ることを確かめました。
+
+完成版の `MoreComplexityKeywords` は、画像の名前とキーワードの組を表にして持ち、`SetTexture(material, "_DetailMask", 画像)` のように、画像を入れるときにキーワードも一緒にそろえます。
+
+## 複数のマテリアルを同時に編集する
+
+Project ウィンドウで2つのマテリアルを選ぶと、インスペクターは両方を同時に編集します。第9回の `SetKeyword` は、1つ目のマテリアル（`editor.target`）の画像でキーワードを決め、それを1つ目だけに入れていました。これでは、2つ目のマテリアルのキーワードがずれます。
+
+選んでいる全部のマテリアルは `editor.targets` に入っています。それぞれの**マテリアル自身の画像**を見て、キーワードを決めます。
+
+```csharp
+void SyncKeyword(MaterialProperty property)
+{
+    foreach (Material material in editor.targets) MoreComplexityKeywords.SyncKeyword(material, property.name);
+}
+```
+
+1つ目の画像で全部を決めると、遮蔽の強さの欄を動かしただけで、遮蔽の画像がないマテリアルまでキーワードがオンになってしまいます。マテリアルごとに決めれば、そうなりません。
+
+もう1つの問題は、前の版のシェーダーで作ったマテリアルです。画像は入っているのにキーワードが付いていないので、原文では画像を入れ直す必要がありました。`ShaderGUI` の `ValidateMaterial(Material)` は、Unity がマテリアルを読み込んだときや、インスペクターで値を変えたときに呼びます。ここで画像の有無からキーワードを決め直すと、入れ直さなくても正しい形で描かれます。
+
+![自作のインスペクター。第9回の欄に加えて、Normals の下に Occlusion の画像と強さのスライダー、Emission の下に Detail Mask の画像の欄があります。Secondary Maps の Tiling は 4 です。一番下にはタイルを貼った球の見本が映っています。](../../../../assets/unity/rendering/10-more-complexity/shader-gui.png)
+
+テストでは、法線マップと遮蔽の画像だけを持つマテリアルと、画像のないマテリアルを用意し、画像のない方に全部のキーワードをわざとオンにしてから `ValidateMaterial` を呼びました。画像のない方は全部オフに、画像のある方は `_NORMAL_MAP` と `_OCCLUSION_MAP` だけがオンになりました。
+
+<ConceptDiagram diagram={flow('遮蔽は間接光だけに、細部マスクは細部の色と法線の両方に効きます。', [
+  [['まとめた画像', 'R 金属度、G 遮蔽、A なめらかさ'], ['細部マスク', 'A：細部を付ける場所']],
+  [['直接の光', '遮蔽を掛けない'], ['間接光', '(環境光 ＋ 映り込み) × 遮蔽']],
+  [['キーワード', 'マテリアルごとに自分の画像で決める']],
+])} />
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1 の **Universal 3D** プロジェクト（URP 17.6.0）を用意します。
+2. `unity/Assets/Rendering/10-more-complexity/` を `.meta` ごと `Assets` へコピーします。`Editor` フォルダーも一緒にコピーします。
+3. 空のシーンから既定のカメラとライトを削除し、空のゲームオブジェクトへ **Rendering 10 Scene** を付けて Play を押します。
+4. `Use Occlusion Map` をオフにすると、溝の奥が明るくなることを確かめます。`Occlusion Strength` を 0〜1 で動かして比べます。
+5. `Light Intensity` を 0 にしても溝の暗さは残り、2 にしても光の当たる溝は明るくなることを確かめます（遮蔽は間接光だけに効くため）。
+6. `Use Detail Mask` をオフにすると、全部のタイルに細部の模様が付きます。
+7. Project ウィンドウでこのシェーダーのマテリアルを2つ作り、片方だけに遮蔽の画像を入れます。画像を入れた方を先に選び、Ctrl を押しながらもう片方も選んで、`Occlusion` の強さを動かします。画像のない方の見た目が変わらないことを確かめます。
+
+:::note[Unity 6 での変更]
+URP 17.6 の Lit シェーダーでは、遮蔽は `_OCCLUSIONMAP` のとき `LitInput.hlsl` の `SampleOcclusion` が画像の G を読み、`LerpWhiteTo(occ, _OcclusionStrength)`（この回の lerp(1, G, 強さ) と同じ）を返します。`Lighting.hlsl` の `GlobalIllumination` は最後に `color * occlusion` を掛け、直接の光には掛けません。直接の光を暗くするのは、画面全体から遮蔽を求める SSAO（`_SCREEN_SPACE_OCCLUSION`）の `directAmbientOcclusion` だけで、間接光には `CreateAmbientOcclusionFactor` が SSAO と画像の小さい方を使います。細部は `_DETAIL_MULX2`・`_DETAIL_SCALED` で切り替え、マスクは `_DetailMask` の A です。`ApplyDetailAlbedo` は色を Gamma でも Linear でも × 2.0 し、`ApplyDetailNormal` は細部マスクで元の法線と重ねた法線を混ぜます（このシリーズは第3回と同じ `unity_ColorSpaceDouble` を使い、細部の法線を平らな向きと混ぜてから重ねます）。URP の `LitShader` も `ValidateMaterial` を上書きして、`LitGUI.SetMaterialKeywords` でキーワードを決め直し、「複数のマテリアルを編集するので、キーワードは MaterialProperty ではなくマテリアルの値で決める」と書いています。名前空間と asmdef は `CSharpLearn.Rendering.MoreComplexity`（エディター用は `CSharpLearn.Rendering.MoreComplexity.Editor`）です。
+:::
+
+## 完成版コード
+
+<details><summary>Shaders/MyInput.hlsl</summary><Code code={inputSource} lang="hlsl" title="Shaders/MyInput.hlsl" /></details>
+<details><summary>Shaders/MyLighting.hlsl</summary><Code code={lightingSource} lang="hlsl" title="Shaders/MyLighting.hlsl" /></details>
+<details><summary>Shaders/MyShadows.hlsl</summary><Code code={shadowsSource} lang="hlsl" title="Shaders/MyShadows.hlsl" /></details>
+<details><summary>Shaders/MyMoreComplexShader.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/MyMoreComplexShader.shader" /></details>
+<details><summary>Scripts/MoreComplexityKeywords.cs</summary><Code code={keywordsSource} lang="csharp" title="Scripts/MoreComplexityKeywords.cs" /></details>
+<details><summary>Scripts/Rendering10Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/Rendering10Scene.cs" /></details>
+<details><summary>Editor/MyLightingShaderGUI.cs</summary><Code code={guiSource} lang="csharp" title="Editor/MyLightingShaderGUI.cs" /></details>
+
+## 課題
+
+1. 遮蔽の画像の G が 0.4、強さが 0.5 です。遮蔽の値はいくつですか。
+2. 溝の奥の画素に、直接の光 0.3、環境光 0.4、映り込み 0.2 が届き、遮蔽の値が 0.25 です。合計はいくつですか。遮蔽を全部の光に掛けたら、いくつになりますか。
+3. 細部マスクの値が 0.5、元の色が 0.6、細部の色が 0.25 のとき、混ぜた色はいくつですか（Gamma の × 2 で計算します）。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. lerp(1, 0.4, 0.5) = 1 + (0.4 − 1) × 0.5 = 0.7 です。
+2. 0.3 + (0.4 + 0.2) × 0.25 = 0.45 です。全部に掛けると (0.3 + 0.4 + 0.2) × 0.25 = 0.225 になり、光が当たっている溝まで暗くなりすぎます。図の「遮蔽は間接光だけを暗くする」で G 0.25、強さ 1 にすると確かめられます。
+3. 細部を掛けた色は 0.6 × 0.25 × 2 = 0.3 なので、lerp(0.6, 0.3, 0.5) = 0.45 です。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-rendering-10-quiz" questions={[
+  { q: '遮蔽の値を掛けるのは？', choices: ['光源からまっすぐ届く光だけ', '全部の光', '環境光と映り込み（間接光）だけ'], answer: 2, explain: '溝の奥で減るのは周りから回り込む光です。光源からまっすぐ届く光はそのまま足します。' },
+  { q: '強さ _OcclusionStrength が 0 のとき、遮蔽の値は？', choices: ['いつも 1（暗くしない）', '画像の G そのまま', 'いつも 0（真っ黒）'], answer: 0, explain: 'lerp(1, G, 0) = 1 です。強さ 1 で画像の値そのままになります。' },
+  { q: '1枚の画像に金属度・遮蔽・なめらかさをまとめたとき、遮蔽はどのチャンネル？', choices: ['R', 'G', 'A'], answer: 1, explain: 'R が金属度、G が遮蔽、A がなめらかさです。同じ画像を両方の欄に入れます。' },
+  { q: '細部マスクの A が 0 の場所では？', choices: ['細部の色だけが消える', '細部の法線だけが消える', '細部の色も細部の法線も消える'], answer: 2, explain: '色も法線も、細部なしの値とマスクで混ぜるので、0 では両方とも細部なしになります。' },
+  { q: '複数のマテリアルを同時に編集するとき、キーワードはどう決める？', choices: ['editor.targets のそれぞれについて、そのマテリアル自身の画像で決める', '1つ目のマテリアルの画像で決めて全部に入れる', '最後に選んだマテリアルだけを変える'], answer: 0, explain: '画像はマテリアルごとに違うので、キーワードもそれぞれの画像から決めます。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 遮蔽の画像の G と強さから lerp(1, G, 強さ) を求め、環境光と映り込み（間接光）にだけ掛けました。
+- 金属度（R）・遮蔽（G）・なめらかさ（A）を1枚の画像にまとめ、欄ごとに役目のチャンネルを読みました。
+- 細部マスクの A で、細部の色と細部の法線を付ける場所を決めました。
+- 画像ごとにキーワードを付け、`editor.targets` のマテリアルごとに自分の画像でキーワードを決めました。
+- `ValidateMaterial` で、読み込んだマテリアルのキーワードも決め直しました。
+</Summary>
+
+全体の流れは [Rendering の概要](/unity/rendering/) でふり返れます。第11回以降は順次公開予定です。

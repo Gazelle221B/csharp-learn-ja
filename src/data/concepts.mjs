@@ -180,6 +180,8 @@ const unity = {
   renderingBumpiness: 'unity/rendering/06-bumpiness',
   renderingShadows: 'unity/rendering/07-shadows',
   renderingReflections: 'unity/rendering/08-reflections',
+  renderingComplexMaterials: 'unity/rendering/09-complex-materials',
+  renderingMoreComplexity: 'unity/rendering/10-more-complexity',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -875,4 +877,14 @@ export const concepts = [
   concept('unity-rendering-reflection-probe', '反射プローブで周りの景色を写し取る', { unity: unity.renderingReflections }, ['RenderProbe()']),
   concept('unity-rendering-box-projection', 'ボックス投影で場所に合った映り込みにする', { unity: unity.renderingReflections }, ['_REFLECTION_PROBE_BOX_PROJECTION']),
   concept('unity-rendering-probe-blending', '2つのプローブを重みで混ぜる', { unity: unity.renderingReflections }, ['_REFLECTION_PROBE_BLENDING', 'CalculateProbeWeight']),
+  concept('unity-rendering-shader-gui', 'マテリアルのインスペクターを自分で描く', { unity: unity.renderingComplexMaterials }, ['ShaderGUI', 'CustomEditor']),
+  concept('unity-rendering-metallic-map', '金属度を画像の R から読む', { unity: unity.renderingComplexMaterials }, ['_METALLIC_MAP']),
+  concept('unity-rendering-smoothness-source', 'なめらかさの読み元をキーワードで選ぶ', { unity: unity.renderingComplexMaterials }, ['_SMOOTHNESS_ALBEDO', '_SMOOTHNESS_METALLIC']),
+  concept('unity-rendering-emission', '発光を光の計算の後に足す', { unity: unity.renderingComplexMaterials }, ['_EMISSION_MAP', 'TexturePropertyWithHDRColor']),
+  concept('unity-rendering-shader-feature', '使う形だけを用意するキーワード', { unity: unity.renderingComplexMaterials }, ['shader_feature_local_fragment']),
+  concept('unity-rendering-occlusion-map', '遮蔽の画像で間接光だけを暗くする', { unity: unity.renderingMoreComplexity }, ['_OCCLUSION_MAP', '_OcclusionStrength']),
+  concept('unity-rendering-merged-map', '1枚の画像のチャンネルを役目ごとに読む', { unity: unity.renderingMoreComplexity }, []),
+  concept('unity-rendering-detail-mask', '細部マスクで細部を付ける場所を決める', { unity: unity.renderingMoreComplexity }, ['_DETAIL_MASK']),
+  concept('unity-rendering-texture-keywords', '画像ごとにキーワードを付けて読まない画像を省く', { unity: unity.renderingMoreComplexity }, ['_NORMAL_MAP', '_DETAIL_ALBEDO_MAP', '_DETAIL_NORMAL_MAP']),
+  concept('unity-rendering-multi-edit', '複数のマテリアルを同時に編集する', { unity: unity.renderingMoreComplexity }, ['editor.targets', 'ValidateMaterial']),
 ];

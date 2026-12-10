@@ -1,10 +1,10 @@
 ---
 title: Rendering シリーズ（概要）
-description: Unity 6 の URP で、座標の行列計算から自作シェーダー、画像の合成、光の計算、影と映り込みまでを順に学ぶ全20回のシリーズです。現在は第1〜8回を公開しています。
+description: Unity 6 の URP で、座標の行列計算から自作シェーダー、画像の合成、光の計算、影と映り込み、複雑な材質までを順に学ぶ全20回のシリーズです。現在は第1〜10回を公開しています。
 tldr:
   - '🎯 点が画面の色になるまでを自分で組み立てる'
   - '💡 行列で位置を決め、シェーダーで色を決める'
-  - '⚠️ 公開中は第1〜8回。第9回以降は順次公開予定'
+  - '⚠️ 公開中は第1〜10回。第11回以降は順次公開予定'
 sidebar:
   order: 13
   label: 概要
@@ -27,6 +27,10 @@ references:
     url: https://catlikecoding.com/unity/tutorials/rendering/part-7/
   - title: 'Catlike Coding（原文） Rendering 8, Reflections'
     url: https://catlikecoding.com/unity/tutorials/rendering/part-8/
+  - title: 'Catlike Coding（原文） Rendering 9, Complex Materials'
+    url: https://catlikecoding.com/unity/tutorials/rendering/part-9/
+  - title: 'Catlike Coding（原文） Rendering 10, More Complexity'
+    url: https://catlikecoding.com/unity/tutorials/rendering/part-10/
 ---
 
 import { PathLessonMap, Viz } from '../../../../components';
@@ -35,7 +39,7 @@ import { flow } from '../../../../viz/unity/noise-lesson-steps';
 
 画面に立体が映るまでには、**点の位置を計算する**仕事と、**画面の1点ごとの色を決める**仕事があります。このシリーズでは、その2つを自分のコードで書いて、少しずつ絵を豊かにしていきます。
 
-全20回のシリーズです。**現在は第1〜8回を公開中**で、第9〜20回は順次公開予定です。
+全20回のシリーズです。**現在は第1〜10回を公開中**で、第11〜20回は順次公開予定です。
 
 :::note[出典とライセンス]
 Jasper Flick の「Rendering」シリーズをもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文のシリーズ](https://catlikecoding.com/unity/tutorials/rendering/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
@@ -117,14 +121,35 @@ Jasper Flick の「Rendering」シリーズをもとに、日本語の説明と�
 
 [第8回：反射](/unity/rendering/08-reflections/)
 
+### 第9回：複雑な材質
+
+マテリアルのインスペクターを自分で描き、金属度の画像、なめらかさの読み元、発光の画像を足します。1つのマテリアルの中で、場所ごとに金属かどうか、つやの強さ、光るかどうかを変えます。
+
+![Rendering 第9回の完成画面。金色の配線と水色に光る部品のある緑の回路の球と、ひび割れがオレンジ色に光る黒い岩の球が、床の上に並んでいます。](../../../../assets/unity/rendering/09-complex-materials/gameplay.png)
+
+<Viz id="rendering-materials" props={{ kind: 'metallic-smoothness' }} caption="なめらかさの読み元と _Smoothness を動かし、回路の画像の6画素で、金属度（R）となめらかさがどう決まるかを確かめます。" />
+
+[第9回：複雑な材質](/unity/rendering/09-complex-materials/)
+
+### 第10回：さらに複雑な材質
+
+くぼみの奥を暗くする遮蔽の画像を、環境光と映り込みにだけ掛けます。金属度・遮蔽・なめらかさを1枚の画像にまとめ、細部マスクで細部を付ける場所を決め、複数のマテリアルを同時に編集してもキーワードが正しく決まるようにします。
+
+![Rendering 第10回の完成画面。砂色のタイルを貼った床と箱と球。タイルの間の溝は暗く、タイルの真ん中に金属の鋲があり、1枚おきのタイルに細かい模様が付いています。](../../../../assets/unity/rendering/10-more-complexity/gameplay.png)
+
+![同じタイルの床を3つ並べた画像。左から遮蔽なし、強さ 0.5、強さ 1 で、右ほど溝の奥が暗くなります。](../../../../assets/unity/rendering/10-more-complexity/occlusion.png)
+
+[第10回：さらに複雑な材質](/unity/rendering/10-more-complexity/)
+
 ## 全20回の道のり
 
-<ConceptDiagram diagram={flow('行列とシェーダー、画像の合成と光、複数の光とでこぼこ、影と映り込みまで公開中です。第9回から先は順次公開予定です。', [
+<ConceptDiagram diagram={flow('行列とシェーダー、画像の合成と光、複数の光とでこぼこ、影と映り込み、複雑な材質まで公開中です。第11回から先は順次公開予定です。', [
   [['第1〜2回（公開中）', '行列、シェーダーの基礎']],
   [['第3〜4回（公開中）', '画像の重ね合わせ、法線と最初の光']],
   [['第5〜6回（公開中）', '複数の光、でこぼこ']],
   [['第7〜8回（公開中）', '影、映り込み']],
-  [['第9〜12回（予定）', '複雑な材質、透明な物']],
+  [['第9〜10回（公開中）', '複雑な材質、遮蔽と細部マスク']],
+  [['第11〜12回（予定）', '透明な物']],
   [['第13〜20回（予定）', '遅延描画、霧、焼いた光、同じ物の大量描画、視差']],
 ])} />
 
@@ -133,7 +158,7 @@ Jasper Flick の「Rendering」シリーズをもとに、日本語の説明と�
 原文は Unity の古い描画方式（Built-in Render Pipeline）で書かれています。このシリーズでは、Unity 6 の標準である **URP**（Universal Render Pipeline）の HLSL シェーダーへ書き換え、考え方はそのままに、今の Unity で動くようにします。
 
 :::note[Unity 6 での変更]
-Unity 6000.6.10f1、URP 17.6.0、Input System 1.20.1、Gamma カラースペースで検証しています。第7回と第8回のテストは Linear カラースペースでも確かめています。原文の `CGPROGRAM` と `UnityCG.cginc` を、`HLSLPROGRAM` と URP の `Core.hlsl` に置き換えました。点のプレハブや画像ファイルを用意しなくても動くように、立方体の格子と練習用の画像はコードで作ります。各回のフォルダーは独立していて、1つだけを `Assets` へコピーすれば試せます。
+Unity 6000.6.10f1、URP 17.6.0、Input System 1.20.1、Gamma カラースペースで検証しています。第7〜10回のテストは Linear カラースペースでも確かめています。原文の `CGPROGRAM` と `UnityCG.cginc` を、`HLSLPROGRAM` と URP の `Core.hlsl` に置き換えました。点のプレハブや画像ファイルを用意しなくても動くように、立方体の格子と練習用の画像はコードで作ります。各回のフォルダーは独立していて、1つだけを `Assets` へコピーすれば試せます。
 :::
 
 <PathLessonMap path="unity/rendering" />
