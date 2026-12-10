@@ -1,0 +1,223 @@
+---
+title: 複雑な材質
+description: マテリアルのインスペクターを ShaderGUI で自分で描き、金属度の画像、なめらかさの読み元、発光の画像を足します。画像があるかどうかでシェーダーのキーワードを切り替え、使う形だけを用意する shader_feature も確かめます。
+tldr:
+  - '🎯 1つのマテリアルの中で、場所ごとに金属・なめらかさ・発光を変える'
+  - '💡 画像の R を金属度、A をなめらかさに読み、発光は光の計算の後に足す'
+  - '⚠️ 画像を入れたらキーワードもオンにする。オフのままだと画像は読まれない'
+sidebar:
+  order: 22
+module:
+  minutes: 90
+  level: 中級
+  objectives:
+    - ShaderGUI でマテリアルのインスペクターを自分で描き、シェーダーの CustomEditor で指定できる
+    - 金属度の画像の R を金属度として読み、画像があるかどうかでキーワードを切り替えられる
+    - なめらかさを Albedo の A か金属度の画像の A から読む形を、キーワードで選べる
+    - 発光の画像と HDR の色を足し、光がなくても光って見える面を作れる
+  prerequisites:
+    - 第4回の金属度と滑らかさ
+    - 第8回の反射と MyLighting.hlsl
+references:
+  - title: 'Catlike Coding（原文） Rendering 9, Complex Materials'
+    url: https://catlikecoding.com/unity/tutorials/rendering/part-9/
+  - title: 'Unity スクリプトリファレンス: ShaderGUI'
+    url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/ShaderGUI.html
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import inputSource from '../../../../../unity/Assets/Rendering/09-complex-materials/Shaders/MyInput.hlsl?raw';
+import lightingSource from '../../../../../unity/Assets/Rendering/09-complex-materials/Shaders/MyLighting.hlsl?raw';
+import shadowsSource from '../../../../../unity/Assets/Rendering/09-complex-materials/Shaders/MyShadows.hlsl?raw';
+import shaderSource from '../../../../../unity/Assets/Rendering/09-complex-materials/Shaders/MyComplexShader.shader?raw';
+import keywordsSource from '../../../../../unity/Assets/Rendering/09-complex-materials/Scripts/ComplexMaterialKeywords.cs?raw';
+import sceneSource from '../../../../../unity/Assets/Rendering/09-complex-materials/Scripts/Rendering09Scene.cs?raw';
+import guiSource from '../../../../../unity/Assets/Rendering/09-complex-materials/Editor/MyLightingShaderGUI.cs?raw';
+
+第8回までのマテリアルは、面全体が同じ金属度、同じなめらかさでした。でも、電子回路の板を思い浮かべると、銅の配線はつやのある金属、緑の板はざらざらした金属でない物、小さな部品は自分で光っています。この回では、**1つのマテリアルの中で、場所ごとに材質を変え**ます。
+
+![Rendering 第9回の完成画面。灰色の床の上に2つの球が並んでいます。左の球は緑の回路の板で、金色の配線と、水色に光る四角い部品があります。右の球は黒い岩で、ひび割れがオレンジ色に光っています。](../../../../assets/unity/rendering/09-complex-materials/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Rendering 9」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/rendering/part-9/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## インスペクターを自分で描く
+
+画像の欄が増えると、Unity がシェーダーのプロパティを上から順に並べただけのインスペクターは長くて見づらくなります。そこで、マテリアルのインスペクターを**自分で描き**ます。
+
+マテリアルのインスペクターを描くクラスは `ShaderGUI` を継承して作り、`OnGUI(MaterialEditor editor, MaterialProperty[] properties)` に描く内容を書きます。シェーダーの最後に `CustomEditor` でこのクラスの名前を書くと、Unity はそのシェーダーのマテリアルにこのクラスを使います。
+
+```hlsl
+CustomEditor "CSharpLearn.Rendering.ComplexMaterials.Editor.MyLightingShaderGUI"
+```
+
+1行に画像の欄と、その右に数値や色の欄を並べるには `editor.TexturePropertySingleLine(ラベル, 画像のプロパティ, 右に置くプロパティ)` を使います。ラベルは `GUIContent`（文字と、マウスを重ねたときの説明）で渡します。完成版は、画像の欄の下に `TextureScaleOffsetProperty` で Tiling と Offset を1回だけ並べ、`Main Maps`・`Secondary Maps`・`Advanced Options` の見出しで分けます。
+
+![自作のインスペクター。Main Maps の見出しの下に、Albedo の画像と色、Metallic の画像、字下げした Smoothness のスライダーと Source の選択、Normals、Emission の画像と HDR の色が並び、その下に Tiling と Offset があります。Secondary Maps に Detail Albedo と Detail Normals、Advanced Options に Receive Shadows Off と Reflections があります。一番下には回路の球の見本が映っています。](../../../../assets/unity/rendering/09-complex-materials/shader-gui.png)
+
+このクラスはエディターだけで使うので、`Editor` フォルダーの asmdef（`includePlatforms` が `Editor`）に入れ、ゲームのビルドには含めません。
+
+## 金属度の画像
+
+場所ごとに金属度を変えるには、金属度を**画像から読み**ます。白（1）の所が金属、黒（0）の所が金属でない所です。値は R だけを使います。
+
+画像を読むのは、画像が入っているときだけにします。シェーダーに `_METALLIC_MAP` というキーワードを用意し、オンのときだけ画像の R を読み、オフのときはスライダーの `_Metallic` を使います。
+
+```hlsl
+float GetMetallic(Interpolators i)
+{
+    #if defined(_METALLIC_MAP)
+        return SAMPLE_TEXTURE2D(_MetallicMap, sampler_MetallicMap, i.uv.xy).r;
+    #else
+        return _Metallic;
+    #endif
+}
+```
+
+インスペクターでは、画像の欄が変わったときにキーワードを切り替えます。`EditorGUI.BeginChangeCheck()` と `EditorGUI.EndChangeCheck()` で挟むと、その間の欄が変わったかどうかが分かります。画像があるときはスライダーを隠します。
+
+```csharp
+EditorGUI.BeginChangeCheck();
+editor.TexturePropertySingleLine(MakeLabel(map, "Metallic (R)"), map,
+    map.textureValue ? null : FindProperty("_Metallic"));
+if (EditorGUI.EndChangeCheck())
+{
+    SetKeyword(ComplexMaterialKeywords.MetallicMap, map.textureValue != null);
+}
+```
+
+キーワードの切り替えは `Material.SetKeyword(LocalKeyword, bool)` です。完成版の `ComplexMaterialKeywords.SetKeyword` は、先にシェーダーの `keywordSpace.keywordNames`（キーワードの名前の一覧）で名前を探し、打ち間違えた名前なら例外にします。
+
+<Viz id="rendering-materials" props={{ kind: 'metallic-smoothness' }} caption="なめらかさの読み元と _Smoothness を動かし、回路の画像の6画素で、金属度（R）となめらかさがどう決まるかを確かめます。" />
+
+テストでは、左半分が R = 1、右半分が R = 0 の画像を、空の色 (0.25, 0.55, 1) を映す板に貼りました。左は (0.251, 0.553, 1.000) と空の色をそのまま映し、右は (0.012, 0.024, 0.039) とほとんど映しませんでした。画像を外すと、スライダーの 0 と 1 で板全体が切り替わります。
+
+## なめらかさの読み元
+
+なめらかさも場所ごとに変えたいのですが、画像をもう1枚増やすと、読む回数が増えます。そこで、すでに読んでいる画像の、使っていない A を借ります。読み元は3つから選びます。
+
+- `Uniform`：画像を読まず、スライダー `_Smoothness` だけ
+- `Albedo`：色の画像の A × `_Smoothness`（キーワード `_SMOOTHNESS_ALBEDO`）
+- `Metallic`：金属度の画像の A × `_Smoothness`（キーワード `_SMOOTHNESS_METALLIC`）
+
+2つのキーワードは同時にオンにしないので、`#pragma shader_feature_local_fragment _ _SMOOTHNESS_ALBEDO _SMOOTHNESS_METALLIC` と1行に並べます。先頭の `_` は「どちらもオフ」の形です。`Metallic` を選んでも金属度の画像がない（`_METALLIC_MAP` がオフ）ときは、`Uniform` と同じになります。
+
+インスペクターでは `EditorGUILayout.EnumPopup` で3つから選ばせます。キーワードはマテリアルのプロパティではないので、Unity は変更を自動では記録しません。`editor.RegisterPropertyChangeUndo("Smoothness Source")` で先に記録しておくと、Ctrl+Z で元に戻せます。
+
+![3つの回路の球。左は金属度の画像なしで、配線も板も同じつや。真ん中は金属度の画像ありで、配線だけが空と地面の色を映す金属になります。右はさらに金属度の画像の A をなめらかさに使い、緑の板がざらざらになって、配線だけがつやつやに光っています。](../../../../assets/unity/rendering/09-complex-materials/metallic-smoothness.png)
+
+テストでは、色の画像の A を 0.3、金属度の画像の A を 0.6、`_Smoothness` を 0.9 にして、球のいちばん明るい点を比べました。`Uniform`（0.9）は 1.000、`Metallic`（0.6 × 0.9）は 0.796、`Albedo`（0.3 × 0.9）は 0.518 で、なめらかなほど光が狭い所に集まって明るくなりました（Gamma の場合。Linear では 1.000、0.521、0.238）。
+
+## 発光
+
+部品の明かりや溶岩のように、自分で光る面は、光が当たらなくても色が出ます。この色を**発光**（Emission）と呼びます。発光は、光の計算が全部終わった後に**足す**だけです。
+
+```hlsl
+half3 GetEmission(Interpolators i)
+{
+    #if defined(_EMISSION_MAP)
+        return SAMPLE_TEXTURE2D(_EmissionMap, sampler_EmissionMap, i.uv.xy).rgb * _EmissionColor.rgb;
+    #else
+        return _EmissionColor.rgb;
+    #endif
+}
+```
+
+```hlsl
+color += GetEmission(i);
+```
+
+画像があるとき（キーワード `_EMISSION_MAP` がオン）は「画像の色 × 発光の色」、ないときは発光の色だけです。発光の色のプロパティには `[HDR]` を付けます。こうすると、色を選ぶ窓で 1 より明るい色を選べます。インスペクターでは `editor.TexturePropertyWithHDRColor(ラベル, 画像, 色, false)` で、画像と HDR の色を1行に並べます（最後の `false` は A の欄を隠します）。
+
+<Viz id="rendering-materials" props={{ kind: 'emission-add' }} caption="光の強さと発光の色の明るさを動かし、光の計算に発光を足した値と、画面で 1 に頭打ちになる様子を確かめます。" />
+
+![左右2つの画面に、回路の球と溶岩の球が並んでいます。左は光ありで、緑の板と金色の配線が照らされ、部品が水色に光っています。右は光なしで、球はほとんど黒ですが、部品の水色と溶岩のひびのオレンジだけが同じ明るさで光っています。](../../../../assets/unity/rendering/09-complex-materials/emission.png)
+
+テストでは、光も環境光も映り込みもない板に発光の色 (1, 0.5, 0.25) を入れると、画面の色がそのまま (1.000, 0.498, 0.251) になりました。左半分だけ白い発光の画像を入れると左だけが光り、HDR の色 (4, 2, 0.1) では、HDR を使わない画面の画像なので R と G が 1 で頭打ちになりました。
+
+## 細部の画像も並べる
+
+第3回と第6回の細部の画像（細部の色と細部の法線）も、このシェーダーに入れ、`Secondary Maps` の見出しの下に並べます。細部の色は 0.5 の灰色なら元の色を変えないので、灰色の画像を既定にしておきます。細部の画像は次の回で、場所ごとに付けたり消したりします。
+
+## 使う形だけを用意する
+
+キーワードの切り替えには、第2回の `shader_feature_local` と、第5回の `multi_compile_local` がありました。この回の画像のキーワードは、`shader_feature_local_fragment` で宣言します。
+
+- `shader_feature`：ビルドのときに、マテリアルで実際に使われている形だけを作る
+- `multi_compile`：使われていなくても、全部の形を作る
+- `_fragment`：フラグメントシェーダー（色を決める側）の形だけを分ける
+
+ふつうのゲームでは、画像を入れるかどうかはマテリアルを作るときに決まり、Play 中には変えないので、使う形だけで足ります。（このページのデモは、違いを確かめやすいように Play 中に切り替えます。エディターでは必要な形がその場で作られるので動きますが、書き出したアプリでは同じことはできません。）キーワードが3つ（そのうち1つは3通り）あると、全部の組み合わせは 2 × 3 × 2 = 12 通りです。使わない組み合わせを作らずに済みます。
+
+一方、第8回の `Reflections` の切り替えのように、Play 中にスクリプトから変えるものは `multi_compile_local` のままにします。エディターでは必要な形がその場で作られますが、書き出したアプリでは、使う組み合わせのマテリアルをプロジェクトに保存しておく必要があります。
+
+<ConceptDiagram diagram={flow('画像があるときだけキーワードをオンにし、そのときだけ画像を読みます。', [
+  [['金属度', '_METALLIC_MAP：画像の R'], ['なめらかさ', '読み元の A × _Smoothness']],
+  [['光の計算', '第8回までと同じ']],
+  [['発光を足す', '_EMISSION_MAP：画像 × [HDR] の色']],
+])} />
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1 の **Universal 3D** プロジェクト（URP 17.6.0）を用意します。
+2. `unity/Assets/Rendering/09-complex-materials/` を `.meta` ごと `Assets` へコピーします。`Editor` フォルダーも一緒にコピーします。
+3. 空のシーンから既定のカメラとライトを削除し、空のゲームオブジェクトへ **Rendering 09 Scene** を付けて Play を押します。
+4. `Use Metallic Map` をオフにすると、回路の配線が金属でなくなり、空を映さなくなることを確かめます。
+5. `Circuit Smoothness` を `Uniform`・`Albedo`・`Metallic` に切り替え、緑の板のつやが変わることを確かめます。
+6. `Light Intensity` を 0 にして、部品の明かりと溶岩のひびだけが光って残ることを確かめます。
+7. Project ウィンドウで新しいマテリアルを作り、シェーダーに `Custom/Rendering/09 Complex Materials` を選ぶと、自作のインスペクターが表示されます。
+
+:::note[Unity 6 での変更]
+原文の `TexturePropertyWithHDRColor` に `ColorPickerHDRConfig` を渡す版は、Unity 6 では使うとコンパイルエラーになる古い版です。`TexturePropertyWithHDRColor(label, textureProp, colorProperty, showAlpha)` を使い、明るさの範囲はシェーダーの `[HDR]` で決めます。キーワードは `Material.SetKeyword(LocalKeyword, bool)` で切り替えます。URP 17.6 の Lit シェーダーは、同じ役目に `_METALLICSPECGLOSSMAP`・`_SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A`・`_EMISSION` を `shader_feature_local_fragment` で使い、`LitInput.hlsl` の `SampleMetallicSpecGloss` は、金属度の画像があれば画像の値を使ってなめらかさを A × `_Smoothness` にし、なければ `_Metallic` を使います。URP の `SampleEmission` は `_EMISSION` がオフなら 0 を返すので、Lit では Emission のチェックをオンにしないと光りません（このシリーズのシェーダーは、画像がないときも色だけで光ります）。Linear カラースペースでも、`[HDR]` の色は変換されずにそのままシェーダーへ渡ることをテストで確かめました。名前空間と asmdef は `CSharpLearn.Rendering.ComplexMaterials`（エディター用は `CSharpLearn.Rendering.ComplexMaterials.Editor`）です。
+:::
+
+## 完成版コード
+
+<details><summary>Shaders/MyInput.hlsl</summary><Code code={inputSource} lang="hlsl" title="Shaders/MyInput.hlsl" /></details>
+<details><summary>Shaders/MyLighting.hlsl</summary><Code code={lightingSource} lang="hlsl" title="Shaders/MyLighting.hlsl" /></details>
+<details><summary>Shaders/MyShadows.hlsl</summary><Code code={shadowsSource} lang="hlsl" title="Shaders/MyShadows.hlsl" /></details>
+<details><summary>Shaders/MyComplexShader.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/MyComplexShader.shader" /></details>
+<details><summary>Scripts/ComplexMaterialKeywords.cs</summary><Code code={keywordsSource} lang="csharp" title="Scripts/ComplexMaterialKeywords.cs" /></details>
+<details><summary>Scripts/Rendering09Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/Rendering09Scene.cs" /></details>
+<details><summary>Editor/MyLightingShaderGUI.cs</summary><Code code={guiSource} lang="csharp" title="Editor/MyLightingShaderGUI.cs" /></details>
+
+## 課題
+
+1. 金属度の画像のある画素が R = 1、A = 0.9 です。読み元 `Metallic`、`_Smoothness` 0.5 のとき、この画素の金属度となめらかさはいくつですか。
+2. 金属度の画像を入れたのに、インスペクターを通さずスクリプトで `SetTexture` しただけでは、画像が使われませんでした。なぜですか。
+3. 光の強さを 0 にした画素で、発光の画像が 1、発光の色が 0.6 です。画面の値はいくつですか。発光の色を 3 にするとどうなりますか（HDR を使わない画面）。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 金属度は R なので 1、なめらかさは A × `_Smoothness` = 0.9 × 0.5 = 0.45 です。図の「金属度の画像となめらかさの読み元」で `_Smoothness` を 0.5 にすると、配線の画素で確かめられます。
+2. `_METALLIC_MAP` がオフのままだからです。シェーダーはキーワードがオンのときだけ画像を読みます。完成版の `Rendering09Scene.SetMetallicMap` のように、画像を入れるときにキーワードも一緒に切り替えます。
+3. 光の分は 0 なので、0 + 1 × 0.6 = 0.6 です。3 にすると 3 になりますが、HDR を使わない画面では 1 で頭打ちになり、1 と表示されます。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-rendering-09-quiz" questions={[
+  { q: 'シェーダーのマテリアルに自作のインスペクターを使わせるには？', choices: ['シェーダーの最後に CustomEditor でクラスの名前を書く', 'マテリアルに [ExecuteAlways] を付ける', 'クラスを Resources フォルダーに入れる'], answer: 0, explain: 'ShaderGUI を継承したクラスの名前を、シェーダーの CustomEditor に書きます。' },
+  { q: '_METALLIC_MAP がオフのとき、金属度はどこから来る？', choices: ['金属度の画像の R', 'スライダーの _Metallic', '色の画像の A'], answer: 1, explain: 'キーワードがオフなら画像は読まず、スライダーの値を面全体に使います。' },
+  { q: 'なめらかさを金属度の画像の A から読む形は？', choices: ['_SMOOTHNESS_ALBEDO', '_EMISSION_MAP', '_SMOOTHNESS_METALLIC'], answer: 2, explain: '読み元が Metallic のときは、金属度の画像の A × _Smoothness がなめらかさです。' },
+  { q: '発光の色は、どこで色に入る？', choices: ['光の計算の前に、色の画像に掛ける', '光の計算が終わった後に足す', '影の割合に掛ける'], answer: 1, explain: '光の分とは関係なく足すので、光がなくても発光の色は残ります。' },
+  { q: 'shader_feature を使う理由は？', choices: ['全部の形を必ず作るため', 'Play 中にキーワードを変えるため', 'マテリアルで使われている形だけをビルドに入れるため'], answer: 2, explain: '使わない組み合わせを作らずに済みます。Play 中に変えるものは multi_compile にします。' },
+]} />
+
+## まとめ
+
+<Summary>
+- `ShaderGUI` を継承したクラスでマテリアルのインスペクターを描き、シェーダーの `CustomEditor` で指定しました。
+- 金属度を画像の R から読み、画像があるときだけ `_METALLIC_MAP` をオンにしました。
+- なめらかさは、色の画像か金属度の画像の A × `_Smoothness` から選べるようにしました。
+- 発光は光の計算の後に足し、`[HDR]` の色で 1 より明るくできるようにしました。
+- 画像のキーワードは `shader_feature_local_fragment` で、使う形だけを用意しました。
+</Summary>
+
+次は、くぼみの暗さと、細部を付ける場所を画像で決めます。[第10回：さらに複雑な材質](/unity/rendering/10-more-complexity/)へ進みましょう。

@@ -10,7 +10,7 @@ using Object = UnityEngine.Object;
 
 namespace UnityVerify
 {
-    // Rendering series, lessons 01 (matrices) and 02 (shader fundamentals). Lessons 03-04 live in ScreenshotRendering34.cs, 05-06 in ScreenshotRendering56.cs, 07-08 in ScreenshotRendering78.cs.
+    // Rendering series, lessons 01 (matrices) and 02 (shader fundamentals). Lessons 03-04 live in ScreenshotRendering34.cs, 05-06 in ScreenshotRendering56.cs, 07-08 in ScreenshotRendering78.cs, 09-10 in ScreenshotRendering910.cs.
     internal static partial class ScreenshotRendering
     {
         private static readonly Color AxisX = new Color32(255, 110, 100, 255);
@@ -53,6 +53,14 @@ namespace UnityVerify
             yield return Shot("08-reflections/box-projection", BoxProjection);
             yield return PipelineShot("08-reflections/probe-blending", ProbeBlending, "m_ReflectionProbeBlending");
             yield return PipelineShot("08-reflections/gameplay", ReflectionsGameplay, "m_ReflectionProbeBoxProjection");
+            yield return InspectorShot("09-complex-materials/shader-gui", 760, ComplexShaderGui);
+            yield return Shot("09-complex-materials/metallic-smoothness", MetallicSmoothnessMaps);
+            yield return PipelineShot("09-complex-materials/emission", Emission);
+            yield return Shot("09-complex-materials/gameplay", ComplexMaterialsGameplay);
+            yield return PipelineShot("10-more-complexity/occlusion", Occlusion);
+            yield return Shot("10-more-complexity/detail-mask", DetailMask);
+            yield return InspectorShot("10-more-complexity/shader-gui", 800, MoreComplexityShaderGui);
+            yield return Shot("10-more-complexity/gameplay", MoreComplexityGameplay);
         }
 
         private static Screenshot Shot(string name, Action build) =>

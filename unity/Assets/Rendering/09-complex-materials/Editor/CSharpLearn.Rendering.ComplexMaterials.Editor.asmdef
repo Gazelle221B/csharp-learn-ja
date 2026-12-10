@@ -1,0 +1,10 @@
+{
+  "name": "CSharpLearn.Rendering.ComplexMaterials.Editor",
+  "rootNamespace": "CSharpLearn.Rendering.ComplexMaterials.Editor",
+  "references": [
+    "CSharpLearn.Rendering.ComplexMaterials"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}

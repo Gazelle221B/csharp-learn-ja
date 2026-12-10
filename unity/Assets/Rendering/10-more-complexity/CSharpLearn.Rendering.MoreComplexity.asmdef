@@ -1,0 +1,7 @@
+{
+  "name": "CSharpLearn.Rendering.MoreComplexity",
+  "rootNamespace": "CSharpLearn.Rendering.MoreComplexity",
+  "references": [
+    "Unity.RenderPipelines.Universal.Runtime"
+  ]
+}
