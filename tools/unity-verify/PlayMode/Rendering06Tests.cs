@@ -324,6 +324,43 @@ namespace UnityVerify
             Assert.That(Mathf.Abs(whiteout.x / whiteout.z), Is.GreaterThan(Mathf.Abs(average.x / average.z) * 1.5f));
         }
 
+        [UnityTest] public IEnumerator RD06_細部の強さ0では傾きの大きい細部の法線マップでも主の法線マップだけと同じ明るさ()
+        {
+            Texture2D heights = Heights(alongU: true);
+            Material material = NewMaterial(R06.BumpMode.DetailNormal, heights);
+            // 細部は v 方向に 8 画素で上り下りする山を、強さ 4 で作ります。傾きが大きいので z は 0.9 より小さくなります。
+            Texture2D detailHeights = Keep(R06.Rendering06Scene.CreateHeightTexture(HeightSize,
+                (x, y) => { float t = (y % 8 + 0.5f) / 8f; return t < 0.5f ? t * 2f : 2f - t * 2f; }, "Test Steep Detail Heights", false));
+            Texture2D steepDetail = Keep(R06.Rendering06Scene.CreateNormalMapFromHeights(detailHeights, Strength, "Test Steep Detail Normals"));
+            float steepZ = steepDetail.GetPixel(3, 1).b * 2f - 1f;
+            Assert.That(steepZ, Is.LessThan(0.9f), $"細部の法線は大きく傾いている z = {steepZ}");
+            // 比べる相手：平らな細部の法線マップ (0, 0, 1)。細部の色の画像は同じなので、違いは法線だけです。
+            Texture2D flatDetail = Keep(R06.Rendering06Scene.CreateNormalMapFromHeights(
+                Keep(R06.Rendering06Scene.CreateHeightTexture(HeightSize, (x, y) => 0.5f, "Test Flat Heights", false)), 1f, "Test Flat Detail Normals"));
+            material.SetTexture("_DetailTex", Texture2D.grayTexture);
+            material.SetFloat("_DetailBumpScale", 0f);
+            (Camera camera, Transform quad) = QuadCamera(material, Vector3.one);
+            var frame = QuadFrame(quad);
+            DirectionalLight(-frame.Tangent + frame.Normal);
+
+            material.SetTexture("_DetailNormalMap", flatDetail);
+            yield return Frames();
+            Texture2D mainOnly = Read(camera);
+            material.SetTexture("_DetailNormalMap", steepDetail);
+            yield return Frames();
+            Texture2D zeroDetail = Read(camera);
+            // 主の法線マップが傾いている上り坂と下り坂で、v に沿って細部の山1つ分を並べて比べます。
+            foreach (float u in new[] { Rising[1], Falling[1], Rising[2], Falling[2] })
+            {
+                for (int i = 0; i < 8; i++)
+                {
+                    float v = 0.3f + (i + 0.5f) / 64f;
+                    Assert.That(At(zeroDetail, u, v), Is.EqualTo(At(mainOnly, u, v)).Within(0.01f),
+                        $"細部の強さ 0 なら細部の模様は消える u = {u}, v = {v}");
+                }
+            }
+        }
+
         [UnityTest] public IEnumerator RD06_接線空間は負の拡大縮小でも従法線の向きを保つ()
         {
             // 計算：X を −1 倍すると接線は逆を向きますが、GetOddNegativeScale() で従法線は元の向きのままです。

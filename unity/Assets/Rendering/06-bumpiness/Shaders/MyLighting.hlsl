@@ -107,9 +107,11 @@ float3 TangentSpaceNormal(float4 uv)
         // UnpackNormalScale は、−1〜1 を 0〜1 に詰めた色を向きへ戻します（DXT5nm なら A と G から）。
         return normalize(UnpackNormalScale(SAMPLE_TEXTURE2D(_NormalMap, sampler_NormalMap, uv.xy), _BumpScale));
     #elif defined(_BUMPMODE_DETAILNORMAL)
-        float3 mainNormal = UnpackNormalScale(SAMPLE_TEXTURE2D(_NormalMap, sampler_NormalMap, uv.xy), _BumpScale);
-        float3 detailNormal =
-            UnpackNormalScale(SAMPLE_TEXTURE2D(_DetailNormalMap, sampler_DetailNormalMap, uv.zw), _DetailBumpScale);
+        // UnpackNormalScale は z を求めた後で xy に強さを掛けるので、長さが1になりません。
+        // 合成の前にそれぞれ normalize しておくと、強さ 0 の細部は (0, 0, 1) になり、主の法線だけが残ります。
+        float3 mainNormal = normalize(UnpackNormalScale(SAMPLE_TEXTURE2D(_NormalMap, sampler_NormalMap, uv.xy), _BumpScale));
+        float3 detailNormal = normalize(
+            UnpackNormalScale(SAMPLE_TEXTURE2D(_DetailNormalMap, sampler_DetailNormalMap, uv.zw), _DetailBumpScale));
         // Whiteout ブレンド：傾き (xy) は足し、Z は掛けます。急な斜面の上でも細部が消えません。
         return normalize(float3(mainNormal.xy + detailNormal.xy, mainNormal.z * detailNormal.z));
     #else

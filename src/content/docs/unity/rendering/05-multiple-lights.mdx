@@ -74,6 +74,10 @@ LIGHT_LOOP_END
 
 `LIGHT_LOOP_BEGIN` は、URP が用意した「追加の光を1つずつ取り出す繰り返し」です。ふつうの Forward では、物ごとに選んだ光（最大8つ）の一覧をたどります。**Forward+** では、画面を小さな区画に分けて、区画ごとに当たる光の一覧をたどります。区画を探すために画面上の位置が要るので、`inputData.normalizedScreenSpaceUV` に `GetNormalizedScreenSpaceUV(i.positionCS)` を入れておきます。
 
+`LIGHT_LOOP_BEGIN` は、中で `inputData` という名前の変数（`positionWS` と `normalizedScreenSpaceUV`）をそのまま読みます。自分で書くときも、画素の情報をまとめた変数は `inputData` という名前にしておきます。別の名前にすると、Forward+ のときにエラーになります。
+
+`GetAdditionalLight` の3つ目の `half4(1, 1, 1, 1)` は、影の割合を渡す場所（`shadowMask`）です。影はまだ使わないので、どの欄も「影なし」の 1 を渡します。
+
 <Viz id="rendering-lights-bumpiness" props={{ kind: 'multi-pass-vs-urp' }} caption="光の数を増やしたとき、Built-in の ForwardAdd の描き重ねと、URP の1パスの描画回数がどう変わるかを比べます。" />
 
 | 役割 | Built-in（原文） | URP 17.6 |
@@ -104,7 +108,7 @@ LIGHT_LOOP_END
 
 **ライトクッキー**は、光の前に置く型紙のような画像です。画像の暗い所は光をさえぎり、明るい所は通します。窓枠の影や、木漏れ日を作るのに使います。
 
-URP では、スポットライトの `Light.cookie` に2Dの画像を入れます。どれかの光にクッキーがあると、URP は `_LIGHT_COOKIES` というキーワードを有効にします。シェーダーは `#pragma multi_compile_fragment _ _LIGHT_COOKIES` で両方の形を用意しておきます。`GetAdditionalLight` に3つ目の引数（`shadowMask`）を渡す版を使うと、中でクッキーの画像が読まれ、光の色に掛け算されます。
+URP では、スポットライトの `Light.cookie` に2Dの画像を入れます。どれかの光にクッキーがあると、URP は `_LIGHT_COOKIES` というキーワードを有効にします。シェーダーは `#pragma multi_compile_fragment _ _LIGHT_COOKIES` で両方の形を用意しておきます。`GetAdditionalLight` に3つ目の引数（影の割合を渡す `shadowMask`）を渡す版を使うと、中でクッキーの画像が読まれ、光の色に掛け算されます。
 
 ```hlsl
 #if defined(_LIGHT_COOKIES)
@@ -156,9 +160,9 @@ Lighting ウィンドウの Environment Lighting を **Gradient**（スクリプ
 1. Unity 6000.6.10f1 の **Universal 3D** プロジェクト（URP 17.6.0）を用意します。
 2. `unity/Assets/Rendering/05-multiple-lights/` を `.meta` ごと `Assets` へコピーします。
 3. 空のシーンから既定のカメラとライトを削除し、空のゲームオブジェクトへ **Rendering 05 Scene** を付けて Play を押します。
-4. `Light Debug` を切り替え、主ライト・点光源とスポットライト・頂点ライト・環境光を1つずつ見ます。
-5. `Enable Spot Cookie` を外してクッキーの有無を比べ、`Point Light Range` と `Ambient Sky Color` を変えて、光の範囲と環境光の色の変化を確かめます。
-6. `VertexOnly` で何か映るのは、URP アセットの Rendering Path が **Forward** のときです。Forward+ では頂点ライトが使えないので、黒くなります。
+4. Play 中に、**Rendering 05 Scene** のインスペクターの `Debug Mode` を切り替え、主ライト・点光源とスポットライト・頂点ライト・環境光を1つずつ見ます。マテリアルの `Light Debug` を直接変えても、次にこのコンポーネントの値を変えたときに `Debug Mode` の値で上書きされます。
+5. 同じインスペクターで `Enable Spot Cookie` を外してクッキーの有無を比べ、`Point Light Range` と `Ambient Sky Color` を変えて、光の範囲と環境光の色の変化を確かめます。
+6. `VertexOnly` で何か映るのは、Rendering Path が **Forward** のときです。Rendering Path は URP アセットではなく、URP アセットの Renderer List から開く **Universal Renderer** アセットにあります。Forward+ では頂点ライトが使えないので、黒くなります。
 
 :::note[Unity 6 での変更]
 Built-in の `ForwardBase`・`ForwardAdd` の2つのパスと `multi_compile_fwdadd`・`AutoLight.cginc` を、URP の1つの `UniversalForward` パスと `LIGHT_LOOP_BEGIN`・`GetAdditionalLight` に置き換えました。Forward+ のために `_CLUSTER_LIGHT_LOOP` と `normalizedScreenSpaceUV` も用意します。クッキーは `_LIGHT_COOKIES` で、URP のクッキーの画像の置き場（アトラス）から読まれます。原文の `VERTEXLIGHT_ON` と `Shade4PointLights` は、URP の `_ADDITIONAL_LIGHTS_VERTEX` と `VertexLighting` に当たります。Per Pixel の設定のままでも比べられるように、`VertexOnly` では同じ式を自分で頂点シェーダーに書きました。`ShadeSH9` は `SampleSH` に、影のキーワード（`_MAIN_LIGHT_SHADOWS_SCREEN` など）は使いません。名前空間と asmdef は `CSharpLearn.Rendering.MultipleLights` です。

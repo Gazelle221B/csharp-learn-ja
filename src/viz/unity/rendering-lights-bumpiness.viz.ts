@@ -113,7 +113,9 @@ function attenuationNotes(s: AttenuationState): string[] {
   const reach = s.range > s.height ? Math.sqrt(s.range * s.range - s.height * s.height) : 0;
   const d2 = 2;
   return [
-    `高さ ${fixed(s.height, 1)} の点光源（Range ${fixed(s.range, 1)}）です。上の図の破線が光の届く範囲で、床には真下から ${fixed(reach, 2)} までしか光が届きません。`,
+    reach > 0
+      ? `高さ ${fixed(s.height, 1)} の点光源（Range ${fixed(s.range, 1)}）です。上の図の破線が光の届く範囲で、床には真下から ${fixed(reach, 2)} までしか光が届きません。`
+      : `高さ ${fixed(s.height, 1)} の点光源（Range ${fixed(s.range, 1)}）です。Range が高さ以下なので、上の図の破線は床まで届かず、床はどこも照らされません。`,
     `逆二乗の法則：距離 d の明るさは 1 / d²。距離 2 では 1 / 4 = ${fixed(inverseSquare(d2), 3)} ですが、どれだけ遠くても 0 にはなりません。`,
     `範囲の係数 (1 − (d² / Range²)²)² は、Range ${fixed(s.range, 1)} でちょうど 0 になります。距離 2 では ${fixed(rangeFactor(d2, s.range), 3)} です。`,
     `URP の DistanceAttenuation は2つを掛けます。距離 2 の明るさは ${fixed(attenuation(d2, s.range), 3)} で、Range の外では必ず 0 です。`,
@@ -124,7 +126,8 @@ function attenuationNotes(s: AttenuationState): string[] {
 function renderAttenuation(stage: HTMLElement, step: number, width: number, s: AttenuationState, description: string) {
   const w = Math.min(width, 480);
   const sceneHeight = 120;
-  const plotTop = sceneHeight + 52;
+  // 床の到達距離の数と、グラフの上の Range の文字が重ならない間を空けます。
+  const plotTop = sceneHeight + 66;
   const plotHeight = 150;
   const svg = canvas(stage, w, plotTop + plotHeight + 60, description);
   const left = 40;
@@ -148,9 +151,13 @@ function renderAttenuation(stage: HTMLElement, step: number, width: number, s: A
   }
   line(svg, [left, floorY], [right, floorY], 'neutral', 1.5);
   const bulb = map(0, s.height);
-  // 範囲の端：床の上の到達点を破線で示します。
-  line(svg, bulb, map(-reach, 0), 'neutral', 1, '4 3');
-  line(svg, bulb, map(reach, 0), 'neutral', 1, '4 3');
+  // 範囲の端：床の上の到達点を破線で示します。床まで届かないときは、真下へ Range の長さだけ伸ばします。
+  if (reach > 0) {
+    line(svg, bulb, map(-reach, 0), 'neutral', 1, '4 3');
+    line(svg, bulb, map(reach, 0), 'neutral', 1, '4 3');
+  } else {
+    line(svg, bulb, map(0, s.height - s.range), 'neutral', 1, '4 3');
+  }
   dot(svg, bulb, 6, palette.warning, palette.warning);
   label(svg, bulb[0], bulb[1] - 14, `高さ ${fixed(s.height, 1)}`, { align: 'middle', size: 12 });
   label(svg, map(reach, 0)[0], floorY + 22, reach > 0 ? `${fixed(reach, 1)}` : '0', { align: 'middle', size: 12, tone: 'warning' });
@@ -165,19 +172,29 @@ function renderAttenuation(stage: HTMLElement, step: number, width: number, s: A
   line(svg, [left, py(1)], [right, py(1)], 'neutral', 1, '4 3');
   label(svg, left, plotTop + plotHeight + 14, '0', { align: 'middle', size: 12 });
   label(svg, right, plotTop + plotHeight + 14, `${maxDistance}`, { align: 'middle', size: 12 });
-  line(svg, [px(s.range), plotTop], [px(s.range), plotTop + plotHeight], 'accent', 1.2, '3 3');
-  label(svg, Math.min(px(s.range), right - 30), plotTop - 10, `Range ${fixed(s.range, 1)}`, { align: 'middle', size: 12, tone: 'accent' });
+  // 最後の段だけ、横軸は光源からの距離 d ではなく、床の上で真下から測った距離 r です。
+  const onFloor = step === 4;
+  const edge = onFloor ? reach : s.range;
+  if (!onFloor || reach > 0) {
+    line(svg, [px(edge), plotTop], [px(edge), plotTop + plotHeight], 'accent', 1.2, '3 3');
+  }
+  const edgeText = onFloor ? (reach > 0 ? `床の端 ${fixed(reach, 1)}` : '床に届かない') : `Range ${fixed(s.range, 1)}`;
+  label(svg, Math.min(Math.max(px(edge), left + 40), right - 40), plotTop - 10, edgeText, { align: 'middle', size: 12, tone: 'accent' });
   const ds = Array.from({ length: 81 }, (_, i) => 0.2 + (i / 80) * (maxDistance - 0.2));
   const curve = (f: (d: number) => number) => ds.map((d) => [px(d), py(f(d))] as Point);
   if (step === 0) {
     path(svg, curve((d) => attenuation(d, s.range)), 'neutral', 1.2, '3 3');
   }
-  if (step === 1 || step >= 3) path(svg, curve(inverseSquare), 'reference', step === 1 ? 2.5 : 1.2, step === 1 ? '' : '3 3');
-  if (step === 2 || step >= 3) path(svg, curve((d) => rangeFactor(d, s.range)), 'value', step === 2 ? 2.5 : 1.2, step === 2 ? '' : '3 3');
+  if (step === 1 || step === 3) path(svg, curve(inverseSquare), 'reference', step === 1 ? 2.5 : 1.2, step === 1 ? '' : '3 3');
+  if (step === 2 || step === 3) path(svg, curve((d) => rangeFactor(d, s.range)), 'value', step === 2 ? 2.5 : 1.2, step === 2 ? '' : '3 3');
   if (step === 3) path(svg, curve((d) => attenuation(d, s.range)), 'warning', 2.8);
-  if (step === 4) path(svg, ds.map((r) => [px(r), py(floorLight(r, s))] as Point), 'warning', 2.8);
+  if (onFloor) {
+    // r = 0（光の真下）から描きます。
+    const rs = Array.from({ length: 81 }, (_, i) => (i / 80) * maxDistance);
+    path(svg, rs.map((r) => [px(r), py(floorLight(r, s))] as Point), 'warning', 2.8);
+  }
   const legend = ['破線：URP の弱まり方', '青：1 / d²', '緑：範囲の係数', '赤：掛けたもの', '赤：床の上の明るさ'][step]!;
-  label(svg, w / 2, plotTop + plotHeight + 36, `横は${step === 4 ? '真下からの距離' : '距離 d'}　${legend}`, { align: 'middle', size: 12 });
+  label(svg, w / 2, plotTop + plotHeight + 36, `横は${onFloor ? '真下からの距離 r' : '距離 d'}　${legend}`, { align: 'middle', size: 12 });
 }
 
 // ---- multi-pass-vs-urp ----------------------------------------------------------------------------
@@ -397,15 +414,18 @@ function packNotes(s: PackState): string[] {
   ];
 }
 
-function channelBars(svg: SVGSVGElement, x: number, y: number, width: number, values: [string, number, Tone][]) {
+// 棒の長さは value の大きさです。shown を渡すと、棒の下にはその数（符号付き）を書きます。
+function channelBars(svg: SVGSVGElement, x: number, y: number, width: number,
+  values: [string, number, Tone, number?][]) {
   const barHeight = 80;
   const column = width / values.length;
-  values.forEach(([name, value, tone], i) => {
+  values.forEach(([name, value, tone, shown], i) => {
     const cx = x + i * column + column / 2;
+    const size = clamp01(Math.abs(value));
     rect(svg, cx - 14, y, 28, barHeight, 'none', palette.neutral, { 'stroke-opacity': 0.4 });
-    rect(svg, cx - 14, y + barHeight * (1 - clamp01(value)), 28, barHeight * clamp01(value), palette[tone]);
+    rect(svg, cx - 14, y + barHeight * (1 - size), 28, barHeight * size, palette[tone]);
     label(svg, cx, y + barHeight + 14, name, { align: 'middle', size: 12, bold: true });
-    label(svg, cx, y + barHeight + 32, fixed(value), { align: 'middle', size: 12 });
+    label(svg, cx, y + barHeight + 32, fixed(shown ?? value), { align: 'middle', size: 12 });
   });
 }
 
@@ -415,7 +435,7 @@ function renderPacking(stage: HTMLElement, step: number, width: number, s: PackS
   const top = 24;
   const size = Math.min(130, (w - 40) / 2);
   const barsTop = top + size + 40;
-  const svg = canvas(stage, w, barsTop + 140, description);
+  const svg = canvas(stage, w, barsTop + 150, description);
   label(svg, w / 2, 10, ['法線の向き', 'RGB に詰める', 'DXT5nm の詰め方', 'UnpackNormalScale で戻す', 'R と A に x を入れた失敗'][step]!, { align: 'middle', size: 12, bold: true, tone: step === 4 ? 'warning' : 'accent' });
   // 左：上から見た法線の xy（円の中の点）。
   const cx = 20 + size / 2;
@@ -434,7 +454,8 @@ function renderPacking(stage: HTMLElement, step: number, width: number, s: PackS
   label(svg, swatchX + size / 2, top + size + 20, step === 0 ? '色はまだ未定' : step === 2 ? 'RGB の見た目' : '法線マップの色', { align: 'middle', size: 12 });
   const barsWidth = w - 40;
   if (step === 0) {
-    channelBars(svg, 20, barsTop, barsWidth, [['x', Math.abs(s.x), 'reference'], ['y', Math.abs(s.y), 'value'], ['z', p.z, 'accent']]);
+    channelBars(svg, 20, barsTop, barsWidth, [['x', s.x, 'reference', s.x], ['y', s.y, 'value', s.y], ['z', p.z, 'accent']]);
+    label(svg, w / 2, barsTop + 132, '棒の長さは大きさ。− は左・下向き', { align: 'middle', size: 12 });
   } else if (step === 1) {
     channelBars(svg, 20, barsTop, barsWidth, [['R', p.r, 'warning'], ['G', p.g, 'value'], ['B', p.b, 'reference'], ['A', 1, 'neutral']]);
   } else if (step === 2) {
@@ -516,9 +537,9 @@ function tangentNotes(s: TangentState): string[] {
   const sign = (v: number) => (v > 0 ? '上 (+Y)' : '下 (−Y)');
   return [
     `四角形に画像を貼りました。拡大縮小の X は ${s.mirror > 0 ? '+1' : '−1'}、tangent.w は ${s.w > 0 ? '+1' : '−1'} です。接線 T は ${s.mirror > 0 ? '右' : '左'} を向きます。`,
-    `外積 cross(N, T) は ${sign(f.crossNT[1])} です。tangent.w を掛けると ${sign(f.crossNT[1] * s.w)}。UV を鏡に貼ったメッシュは w = −1 で向きを直します。`,
+    `外積 cross(N, T) は ${sign(f.crossNT[1])} です。tangent.w を掛けると ${sign(f.crossNT[1] * s.w)}。Unity のふつうの四角形は w = −1 で、従法線が上を向きます。UV を鏡のように反転して貼ったメッシュでは、w の符号が逆（+1）になります。`,
     `GetOddNegativeScale() = ${s.mirror > 0 ? '+1' : '−1'} を掛けて、従法線 B は ${sign(f.binormal[1])}。${s.mirror < 0 ? '掛けないと ' + sign(f.binormalWithoutFix[1]) + ' になり、上下のでこぼこが逆に見えます。' : 'ふつうの物では何も変わりません。'}`,
-    `接線空間の法線 (0, ${fixed(s.bump, 1)}, 1) は、n.x × T + n.y × B + n.z × N で ${f.binormal[1] * s.bump > 0 ? '上' : f.binormal[1] * s.bump < 0 ? '下' : '手前'} へ傾きます。画像の「上」がワールドの上と一致します。`,
+    `接線空間の法線 (0, ${fixed(s.bump, 1)}, 1) は、n.x × T + n.y × B + n.z × N で ${f.binormal[1] * s.bump > 0 ? '上' : f.binormal[1] * s.bump < 0 ? '下' : '手前'} へ傾きます。${f.binormal[1] > 0 ? '従法線が上を向いているので、画像の「上」がワールドの上と一致します。' : '従法線が下を向いているので、画像の「上」がワールドの下になり、でこぼこが上下逆に見えます。'}`,
   ];
 }
 
@@ -560,7 +581,8 @@ export default {
     const heightState: HeightState = { position: 4, bump: 1 };
     const packState: PackState = { x: -0.45, y: 0.2 };
     const whiteoutState: WhiteoutState = { main: -1, detail: 0.6 };
-    const tangentState: TangentState = { w: 1, mirror: 1, bump: 0.6 };
+    // Unity の Quad（法線 (0, 0, −1)、接線 (1, 0, 0)）は tangent.w = −1 です。
+    const tangentState: TangentState = { w: -1, mirror: 1, bump: 0.6 };
     const notes = (): string[] => {
       switch (kind) {
         case 'light-attenuation': return attenuationNotes(attenuationState);

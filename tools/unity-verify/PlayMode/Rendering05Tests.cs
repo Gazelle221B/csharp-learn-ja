@@ -64,10 +64,22 @@ namespace UnityVerify
             return host.AddComponent<R05.Rendering05Scene>();
         }
 
+        // 非アクティブのまま付けた部品では、Awake も OnDestroy も走りません。
+        // 部品が作った物（マテリアルと、その中で作る格子の画像など）は、テストの後片付けで破棄します。
+        T FromHelper<T>(System.Func<R05.Rendering05Scene, T> create) where T : Object
+        {
+            R05.Rendering05Scene helper = Helper();
+            T created = create(helper);
+            foreach (Object owned in helper.OwnedResources) resources.Add(owned);
+            return created;
+        }
+
         Material NewMaterial(R05.LightDebug mode, float smoothness = 0f)
         {
-            Material material = Helper().CreateMaterial(mode, Albedo, 0f, smoothness);
-            resources.Add(material);
+            Material material = FromHelper(helper => helper.CreateMaterial(mode, Albedo, 0f, smoothness));
+            Texture albedo = material.GetTexture("_MainTex");
+            Assert.That(albedo, Is.Not.Null);
+            Assert.That(resources, Does.Contain(albedo), "部品が作った格子の画像も後片付けの一覧に入る");
             // 格子模様のない真っ白な画像にして、光の明るさだけを比べます。
             material.SetTexture("_MainTex", Texture2D.whiteTexture);
             return material;
@@ -269,8 +281,7 @@ namespace UnityVerify
             Assert.That(Sum(outsideZ), Is.LessThanOrEqualTo(3), $"円すいの外は 0 {outsideZ}");
 
             // 中心が暗く輪が明るいクッキーを付けると、中心と輪の明るさが逆転します。
-            Texture2D cookie = Helper().CreateRingCookie();
-            resources.Add(cookie);
+            Texture2D cookie = FromHelper(helper => helper.CreateRingCookie());
             spot.cookie = cookie;
             yield return Frames();
             image = Read(camera);
@@ -330,7 +341,7 @@ namespace UnityVerify
             Color swappedBottom = Shaded(image.GetPixel(Pixel(0.5f), Pixel(0.1f)));
             Assert.That(swappedTop.r, Is.GreaterThan(swappedTop.b + 0.1f), $"入れ替え後の上は赤 {swappedTop}");
             Assert.That(swappedBottom.b, Is.GreaterThan(swappedBottom.r + 0.1f), $"入れ替え後の下は青 {swappedBottom}");
-            // 9 つの係数（L0 が1・L1 が3・L2 が5）を持つ 3 次の球面調和です。
+            // 9 つの係数（L0 が1・L1 が3・L2 が5）を持つ、2 次までの球面調和です。
             SphericalHarmonicsL2 probe = RenderSettings.ambientProbe;
             // Unity の並びは 0: 定数、1: y、2: z、3: x、4〜8: 2 次です。
             Assert.That(probe[0, 1], Is.GreaterThan(0.01f), "赤は上向き (y) の係数が正");

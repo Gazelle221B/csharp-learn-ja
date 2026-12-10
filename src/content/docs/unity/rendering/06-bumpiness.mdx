@@ -113,10 +113,10 @@ normalize(float3(mainNormal.xy + detailNormal.xy, mainNormal.z * detailNormal.z)
 
 ```hlsl
 float3 binormal = cross(normal, tangent.xyz) * (tangent.w * GetOddNegativeScale());
-float3 worldNormal = normalize(n.x * tangent + n.y * binormal + n.z * normal);
+float3 worldNormal = normalize(n.x * tangent.xyz + n.y * binormal + n.z * normal);
 ```
 
-`cross` は2つの向きの両方に直角な向きを返す**外積**です。ただ、外積の向きは2通りあり、UV を鏡のように反転して貼ったメッシュでは逆になります。そこでメッシュは `tangent.w` に +1 か −1 を入れて、どちらかを教えます。さらに、X だけ −1 倍した物のように、拡大縮小の符号を掛け合わせて負になる物では、外積の向きがもう一度ひっくり返ります。URP の `GetOddNegativeScale()` はそのとき −1 を返して、元に戻します。
+`cross` は2つの向きの両方に直角な向きを返す**外積**です。ただ、外積の向きは2通りあり、UV を鏡のように反転して貼ったメッシュでは逆になります。そこでメッシュは `tangent.w` に +1 か −1 を入れて、どちらかを教えます。たとえば Unity のふつうの四角形（Quad）は −1 で、このとき従法線は上を向きます。UV を反転して貼ったメッシュでは、この符号が逆になります。さらに、X だけ −1 倍した物のように、拡大縮小の符号を掛け合わせて負になる物では、外積の向きがもう一度ひっくり返ります。URP の `GetOddNegativeScale()` はそのとき −1 を返して、元に戻します。
 
 従法線は、頂点で計算して補間することも、画素ごとに計算することもできます。完成版は `#define BINORMAL_PER_FRAGMENT` で画素ごとに計算し、補間する値を1つ減らしています。消すと、頂点で計算する形に変わります。
 
