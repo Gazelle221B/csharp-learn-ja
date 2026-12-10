@@ -89,6 +89,25 @@ namespace UnityVerify
             Assert.That((int)actual.b, Is.EqualTo((int)expected.b).Within(tolerance), $"{message} B 実測 {actual}");
         }
 
+        // URP の既定は Linear です。その場合は、画面へ書くときに値が linear→sRGB 変換されます。
+        static bool IsLinear => QualitySettings.activeColorSpace == ColorSpace.Linear;
+
+        static float Written(float value) => IsLinear ? Mathf.LinearToGammaSpace(value) : value;
+
+        // u の位置を含む画素の、中心の座標です。暗い値は変換で差が広がるので、中心の値で比べます。
+        static float PixelCenter(float u) => (Mathf.FloorToInt(u * Size) + 0.5f) / Size;
+
+        // シェーダーが (r, g, b) をそのまま返したときに、画面に書かれる色です。
+        static Color32 Raw(float r, float g, float b) => new Color(Written(r), Written(g), Written(b), 1f);
+
+        // Texture * _Tint の期待値です。Linear では、リニアの値どうしを掛けてから変換します。
+        static Color32 Tinted(Color textureColor, Color tint)
+        {
+            if (!IsLinear) return textureColor * tint;
+            Color product = textureColor.linear * tint.linear;
+            return Raw(product.r, product.g, product.b);
+        }
+
         static IEnumerator Frames()
         {
             for (int i = 0; i < 4; i++) yield return null;
@@ -123,43 +142,43 @@ namespace UnityVerify
             Texture2D image = Read(camera);
             resources.Add(image);
             // 位置 -0.5〜0.5 に 0.5 を足すので R は u、G は v、B は z = 0 の 0.5 です。
-            AssertColor(At(image, 0.1f, 0.1f), new Color32(26, 26, 128, 255), "LocalPos 左下");
-            AssertColor(At(image, 0.9f, 0.1f), new Color32(230, 26, 128, 255), "LocalPos 右下");
-            AssertColor(At(image, 0.1f, 0.9f), new Color32(26, 230, 128, 255), "LocalPos 左上");
-            AssertColor(At(image, 0.9f, 0.9f), new Color32(230, 230, 128, 255), "LocalPos 右上");
+            void AssertLocalPos(float u, float v, string message) =>
+                AssertColor(At(image, u, v), Raw(PixelCenter(u), PixelCenter(v), 0.5f), message);
+            AssertLocalPos(0.1f, 0.1f, "LocalPos 左下");
+            AssertLocalPos(0.9f, 0.1f, "LocalPos 右下");
+            AssertLocalPos(0.1f, 0.9f, "LocalPos 左上");
+            AssertLocalPos(0.9f, 0.9f, "LocalPos 右上");
 
             R02.Rendering02Scene.SetDebugMode(material, R02.DebugMode.UV);
             yield return Frames();
             image = Read(camera);
             resources.Add(image);
-            AssertColor(At(image, 0.004f, 0.004f), new Color32(1, 1, 0, 255), "UV 左下");
-            AssertColor(At(image, 0.5f, 0.25f), new Color32(128, 64, 0, 255), "UV 中ほど");
-            AssertColor(At(image, 0.996f, 0.996f), new Color32(254, 254, 0, 255), "UV 右上");
+            void AssertUv(float u, float v, string message) =>
+                AssertColor(At(image, u, v), Raw(PixelCenter(u), PixelCenter(v), 0f), message);
+            AssertUv(0.004f, 0.004f, "UV 左下");
+            AssertUv(0.5f, 0.25f, "UV 中ほど");
+            AssertUv(0.996f, 0.996f, "UV 右上");
 
             R02.Rendering02Scene.SetDebugMode(material, R02.DebugMode.Texture);
             yield return Frames();
             image = Read(camera);
             resources.Add(image);
-            Color32[] expected =
+            Color32[] source =
             {
-                (Color)R02.Rendering02Scene.BottomLeft * tint,
-                (Color)R02.Rendering02Scene.BottomRight * tint,
-                (Color)R02.Rendering02Scene.TopLeft * tint,
-                (Color)R02.Rendering02Scene.TopRight * tint,
+                R02.Rendering02Scene.BottomLeft, R02.Rendering02Scene.BottomRight,
+                R02.Rendering02Scene.TopLeft, R02.Rendering02Scene.TopRight,
             };
             Color32[] actual =
             {
                 At(image, 0.25f, 0.25f), At(image, 0.75f, 0.25f),
                 At(image, 0.25f, 0.75f), At(image, 0.75f, 0.75f),
             };
-            // Tint で緑が半分になることを、数値でも確かめます。
-            AssertColor(actual[0], new Color32(225, 35, 70, 255), "左下の赤");
-            AssertColor(actual[1], new Color32(60, 90, 90, 255), "右下の緑");
-            AssertColor(actual[2], new Color32(60, 55, 225, 255), "左上の青");
-            AssertColor(actual[3], new Color32(240, 100, 50, 255), "右上の黄");
+            // Tint で緑がはっきり暗くなることを、元の色と比べて確かめます。
+            for (int i = 0; i < 4; i++)
+                Assert.That((int)actual[i].g, Is.LessThan(source[i].g - 20), $"象限 {i} の緑 実測 {actual[i]}");
             for (int i = 0; i < 4; i++)
             {
-                AssertColor(actual[i], expected[i], $"象限 {i}");
+                AssertColor(actual[i], Tinted(source[i], tint), $"象限 {i}");
                 for (int j = i + 1; j < 4; j++)
                 {
                     int difference = Mathf.Abs(actual[i].r - actual[j].r) + Mathf.Abs(actual[i].g - actual[j].g)
@@ -233,6 +252,44 @@ namespace UnityVerify
             yield return null;
             Assert.That(externalTexture != null, Is.True, "渡された画像は残す");
             Assert.That(externalMaterial != null, Is.True, "渡されたマテリアルは残す");
+
+            // 再生中に Inspector の Texture 欄を差し替えた場合を、同じ手順で確かめます。
+            var swapped = R02.Rendering02Scene.Create();
+            resources.Add(swapped.gameObject);
+            yield return null;
+            Texture2D pattern = swapped.SurfaceTexture;
+            var external = new Texture2D(4, 4) { wrapMode = TextureWrapMode.Mirror, filterMode = FilterMode.Point };
+            resources.Add(external);
+            swapped.texture = external;
+            swapped.wrapMode = TextureWrapMode.Clamp;
+            swapped.filterMode = FilterMode.Trilinear;
+            swapped.ApplySettings();
+            Assert.That(swapped.SurfaceMaterial.GetTexture("_MainTex"), Is.SameAs(external));
+            Assert.That(swapped.SurfaceTexture, Is.SameAs(external));
+            Assert.That(external.wrapMode, Is.EqualTo(TextureWrapMode.Mirror), "渡された画像の設定は変えない");
+            Assert.That(external.filterMode, Is.EqualTo(FilterMode.Point), "渡された画像の設定は変えない");
+
+            // 欄を空に戻すと、自作の画像に戻ります。
+            swapped.texture = null;
+            swapped.ApplySettings();
+            Assert.That(swapped.SurfaceMaterial.GetTexture("_MainTex"), Is.SameAs(pattern));
+            Assert.That(pattern.wrapMode, Is.EqualTo(TextureWrapMode.Clamp));
+
+            swapped.texture = external;
+            swapped.ApplySettings();
+            Object.DestroyImmediate(swapped.gameObject);
+            yield return null;
+            Assert.That(pattern == null, Is.True, "自作の画像は破棄される");
+            Assert.That(external != null, Is.True, "差し替えた画像は残る");
+
+            // 最初から画像を渡していて、あとで空にした場合は、自作の画像を作ります。
+            var cleared = R02.Rendering02Scene.Create(texture: external);
+            resources.Add(cleared.gameObject);
+            cleared.texture = null;
+            cleared.ApplySettings();
+            Assert.That(cleared.OwnedResources, Has.Count.EqualTo(2));
+            Assert.That(cleared.SurfaceMaterial.GetTexture("_MainTex"), Is.SameAs(cleared.SurfaceTexture));
+            Assert.That(cleared.SurfaceTexture, Is.Not.SameAs(external));
         }
     }
 }

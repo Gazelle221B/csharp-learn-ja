@@ -27,6 +27,7 @@ namespace CSharpLearn.Rendering.ShaderFundamentals
         static readonly Color32 Border = new Color32(20, 24, 36, 255);
         static readonly Color32 Marker = new Color32(250, 250, 250, 255);
         static readonly string[] ModeKeywords = { "_DEBUGMODE_TEXTURE", "_DEBUGMODE_UV", "_DEBUGMODE_LOCALPOS" };
+        static readonly int MainTexId = Shader.PropertyToID("_MainTex");
 
         public Color tint = Color.white;
         public Vector2 tiling = Vector2.one;
@@ -121,14 +122,21 @@ namespace CSharpLearn.Rendering.ShaderFundamentals
             return shapeRenderer;
         }
 
-        void ApplySettings()
+        // 今の設定を、自分で作ったマテリアルへ書き込みます。渡されたマテリアルは変えません。
+        public void ApplySettings()
         {
+            if (ownedMaterial == null) return;
+            // Texture 欄が空なら自作の画像を使います（途中で空にした場合は、ここで作ります）。
+            if (texture == null && ownedTexture == null) ownedTexture = CreatePatternTexture();
+            Texture2D activeTexture = texture != null ? texture : ownedTexture;
+            SurfaceTexture = activeTexture;
+            ownedMaterial.SetTexture(MainTexId, activeTexture);
             ownedMaterial.SetColor("_Tint", tint);
             ownedMaterial.SetTextureScale("_MainTex", tiling);
             ownedMaterial.SetTextureOffset("_MainTex", offset);
             SetDebugMode(ownedMaterial, debugMode);
             // 外から渡されたテクスチャの設定は書き換えません。
-            if (ownedTexture == null) return;
+            if (texture != null) return;
             ownedTexture.wrapMode = wrapMode;
             ownedTexture.filterMode = filterMode;
             ownedTexture.anisoLevel = anisoLevel;

@@ -330,7 +330,7 @@ const pipelineNotes = [
   'VertexData：頂点ごとに、位置（POSITION）と UV（TEXCOORD0）を受け取ります。',
   'MyVertexProgram：TransformObjectToHClip で画面を基準にした位置を求め、UV と元の位置を Interpolators に載せます。',
   `Interpolators：画素 P は V0・V1・V2 を ${weights.join('・')} の割合で混ぜた場所です。uv = ${tuple(mixed.uv)}、localPosition = ${tuple(mixed.position)} が届きます。`,
-  'MyFragmentProgram：混ざった値から色を返します。UV 表示は (u, v, 0)、LocalPos 表示は位置に 0.5 を足した色です。',
+  'MyFragmentProgram：混ざった値から色を返します。UV 表示は (frac(u), frac(v), 0) で、frac は 0 以上 1 未満の小数部だけを取り出します。LocalPos 表示は位置に 0.5 を足した色です。',
 ];
 
 function renderPipeline(stage: HTMLElement, step: number, width: number, description: string) {

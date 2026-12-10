@@ -138,7 +138,10 @@ namespace UnityVerify
             grid.gridResolution = 3;
             grid.Refresh();
             int hidden = 0;
-            foreach (var pointRenderer in grid.GetComponentsInChildren<MeshRenderer>(true))
+            // 作り直し前の 1000 点は非表示で破棄を待っているので、アクティブな子だけを数えます。
+            MeshRenderer[] pointRenderers = grid.GetComponentsInChildren<MeshRenderer>(false);
+            Assert.That(pointRenderers.Length, Is.EqualTo(27));
+            foreach (var pointRenderer in pointRenderers)
                 if (!pointRenderer.enabled) hidden++;
             Assert.That(hidden, Is.EqualTo(9), "z = 0 の面の 9 点だけが隠れる");
             for (int i = 0; i < grid.PointCount; i++)
@@ -174,13 +177,20 @@ namespace UnityVerify
                 Assert.That(pointRenderer.enabled, Is.True, "全部の点がカメラの前にある");
 
             var alone = new GameObject("Grid alone").AddComponent<R01.TransformationGrid>();
-            alone.gridResolution = 2;
-            alone.Refresh();
-            Material owned = alone.OwnedMaterial;
-            Assert.That(owned, Is.Not.Null);
-            yield return null;
+            Material owned;
+            try
+            {
+                alone.gridResolution = 2;
+                alone.Refresh();
+                owned = alone.OwnedMaterial;
+                Assert.That(owned, Is.Not.Null);
+                yield return null;
+            }
+            finally
+            {
+                if (alone != null) Object.DestroyImmediate(alone.gameObject);
+            }
 
-            Object.DestroyImmediate(alone.gameObject);
             Object.DestroyImmediate(owner);
             yield return null;
             Assert.That(material == null, Is.True, "シーンが作ったマテリアル");
