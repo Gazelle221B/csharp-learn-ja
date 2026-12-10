@@ -7,6 +7,8 @@
     "CSharpLearn.Rendering.TheFirstLight",
     "CSharpLearn.Rendering.MultipleLights",
     "CSharpLearn.Rendering.Bumpiness",
+    "CSharpLearn.Rendering.Shadows",
+    "CSharpLearn.Rendering.Reflections",
     "CSharpLearn.MarchingSquares.PartitioningSpace",
     "CSharpLearn.MarchingSquares.SharingAndCrossing",
     "CSharpLearn.MarchingSquares.StayingSharp",

@@ -99,9 +99,9 @@ const marchingSquaresSeries = {
 const renderingSeries = {
   directory: 'rendering',
   label: 'Rendering',
-  lessons: ['01-matrices', '02-shader-fundamentals', '03-combining-textures', '04-the-first-light', '05-multiple-lights', '06-bumpiness'],
+  lessons: ['01-matrices', '02-shader-fundamentals', '03-combining-textures', '04-the-first-light', '05-multiple-lights', '06-bumpiness', '07-shadows', '08-reflections'],
   previous: 'marching-squares/05-being-colorful/',
-  previewAlt: /タイル模様のでこぼこが光で浮かぶ球と板と鏡の球/,
+  previewAlt: /部屋の壁を映す鏡の球と、ぼやけた金の球とつやのある赤い球/,
   checkSliders: true,
 };
 const finalMeshSlugs = proceduralMeshSlugs.slice(-2);

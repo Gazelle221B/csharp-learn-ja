@@ -1,0 +1,181 @@
+---
+title: 反射（リフレクション）
+description: 見る向きを法線で折り返した向きで、周りの景色を6枚の画像にした箱（キューブマップ）を読み、面に映り込ませます。粗さでぼかした段を選び、反射プローブで部屋を写し取り、ボックス投影とプローブの混ぜ合わせまで確かめます。
+tldr:
+  - '🎯 見る向きを法線で折り返し（reflect）、その先の景色の色を面に映す'
+  - '💡 粗い面ほどぼかしたミップの段を読み、反射プローブで周りを写し取る'
+  - '⚠️ ボックス投影とプローブの混ぜ合わせは、URP アセットの設定でオンにする'
+sidebar:
+  order: 21
+module:
+  minutes: 90
+  level: 中級
+  objectives:
+    - reflect で反射の向きを求め、キューブマップから映り込みの色を読める
+    - 粗さからミップの段を選ぶ PerceptualRoughnessToMipmapLevel の役割を説明できる
+    - リアルタイムの反射プローブを RenderProbe() で写し、物に映せる
+    - ボックス投影とプローブの混ぜ合わせの仕組みと、URP アセットでの切り替えを説明できる
+  prerequisites:
+    - 第4回の金属度と滑らかさ、URP の PBR
+    - 第7回の影と MyLighting.hlsl
+references:
+  - title: 'Catlike Coding（原文） Rendering 8, Reflections'
+    url: https://catlikecoding.com/unity/tutorials/rendering/part-8/
+  - title: 'Unity マニュアル: URP の反射プローブ'
+    url: https://docs.unity3d.com/6000.6/Documentation/Manual/urp/lighting/reflection-probes.html
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import inputSource from '../../../../../unity/Assets/Rendering/08-reflections/Shaders/MyInput.hlsl?raw';
+import lightingSource from '../../../../../unity/Assets/Rendering/08-reflections/Shaders/MyLighting.hlsl?raw';
+import shadowsSource from '../../../../../unity/Assets/Rendering/08-reflections/Shaders/MyShadows.hlsl?raw';
+import shaderSource from '../../../../../unity/Assets/Rendering/08-reflections/Shaders/MyReflectionShader.shader?raw';
+import sceneSource from '../../../../../unity/Assets/Rendering/08-reflections/Scripts/Rendering08Scene.cs?raw';
+
+第4回の金属の球は、光の当たる所だけが光り、残りは真っ黒でした。本物の金属は、周りの景色を映します。この回では、面に周りの景色を**映り込ませ**ます。
+
+![Rendering 第8回の完成画面。白い壁とオレンジと緑の壁に囲まれた部屋に、鏡のような銀の球、ぼやけた金色の球、つやのある赤い球が並んでいます。銀の球には部屋の壁と赤い球が映っています。](../../../../assets/unity/rendering/08-reflections/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Rendering 8」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/rendering/part-8/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 環境マップ
+
+鏡をのぞくと、自分の目から出た線が鏡で折り返り、その先にある物が見えます。面に映る色も同じで、**見る向きを法線で折り返した向き**の先にある景色の色です。
+
+折り返しは HLSL の `reflect` でできます。第4回の `viewDirectionWS` は面からカメラへ向かう向きなので、カメラから面へ向かう向きにするため符号を反転して渡します。
+
+```hlsl
+float3 reflectionDir = reflect(-inputData.viewDirectionWS, inputData.normalWS);
+```
+
+その向きの先の景色は、**キューブマップ**から読みます。キューブマップは、ある場所から上下・左右・前後の6方向を撮った6枚の画像を、箱の内側に貼ったものです。箱の真ん中から向きを1つ決めると、その向きに見える画像の1点が決まります。周りの景色を入れたキューブマップを**環境マップ**と呼びます。
+
+<Viz id="rendering-shadows-reflections" props={{ kind: 'reflect-cubemap' }} caption="球の上の点を動かし、見る線 V と法線 N から反射の向き R を求めて、その先の空の色を読む流れを確かめます。" />
+
+第8回のテストでは、6つの面を赤・緑・青・黄・紫・水色に塗ったキューブマップを使い、鏡の球の真ん中には手前（−Z）の水色、右には +X の赤、上には +Y の青が映ることを確かめました。
+
+## 粗さとぼかし
+
+ざらざらした面では、光の折り返る向きが少しずつばらつくので、映り込みがぼやけます。画素ごとにたくさんの向きを読んで平均すると重すぎるので、URP はキューブマップを**前もってぼかした段**（第3回で見たミップマップ）として持っておき、粗いほど小さくぼやけた段を読みます。
+
+段の番号は `PerceptualRoughnessToMipmapLevel` が決めます。粗さ r（1 − Smoothness）から r × (1.7 − 0.7 r) × 6 を計算するので、Smoothness 1 なら段 0（いちばん細かい）、0 なら段 6 です。段の番号の間の値では、2つの段を混ぜて読みます。
+
+<Viz id="rendering-shadows-reflections" props={{ kind: 'roughness-mip' }} caption="Smoothness を動かし、粗さから決まる段の番号と、読む段の大きさとぼやけ方を確かめます。" />
+
+![空のキューブマップを映した3つの金属の球。左から Smoothness 1（段 0.0）、0.65（段 3.1）、0.3（段 5.1）。上半分に青い空、下半分に茶色の地面が映り、右の球ほど境目がぼやけています。](../../../../assets/unity/rendering/08-reflections/environment-map.png)
+
+テストでは、市松模様のキューブマップを映した球の模様のばらつきが、Smoothness 1 で 0.436、0.7 で 0.185、0.2 で 0.000（Gamma の場合。Linear では 0.345、0.129、0.000）と、粗いほど消えることを確かめました。
+
+## URP の反射の関数
+
+映り込みは、光源から直接来る光ではないので、第5回の `SampleSH` と同じ**間接光**として足します。
+
+```hlsl
+half3 reflection = MyReflection(inputData, brdfData.perceptualRoughness);
+half fresnelTerm = Pow4(1 - saturate(dot(inputData.normalWS, inputData.viewDirectionWS)));
+return diffuse + reflection * EnvironmentBRDFSpecular(brdfData, fresnelTerm);
+```
+
+`EnvironmentBRDFSpecular` は、第4回の金属度で決まった鏡面の強さを掛けます。面をかすめるように見るほど映り込みが強くなる性質（**フレネル**）も、`fresnelTerm` で入れます。水面を遠くまで見ると空がよく映るのと同じです。
+
+`MyReflection` の中では、URP の `GlossyEnvironmentReflection(reflectionDir, positionWS, perceptualRoughness, occlusion, normalizedScreenSpaceUV)` を呼びます。この関数は、どの環境マップを読むか、ボックス投影をするか、2つを混ぜるかを、URP アセットの設定に合わせて選びます。完成版のシェーダーは `Reflection Mode` を `Manual` にすると、同じことを自分で書いた形に切り替わり、`unity_SpecCube0`（物に一番効く反射の画像）を `SAMPLE_TEXTURECUBE_LOD` で読んで、`DecodeHDREnvironment` で明るさを元に戻します。
+
+## 反射プローブ
+
+空だけでなく部屋の壁も映すには、部屋の中で景色を撮る必要があります。これをするのが**反射プローブ**（Reflection Probe）です。プローブの位置から6方向を撮り、キューブマップを作ります。
+
+- `Baked`：エディターで前もって撮る
+- `Realtime`：実行中に撮る。`Refresh Mode` を `Via Scripting` にすると、スクリプトから `RenderProbe()` を呼んだときだけ撮る
+
+完成版の **Rendering 08 Scene** は `Realtime` のプローブを部屋の真ん中に置き、`Start()` で `RenderProbe()` を呼びます。テストでは、右に赤・左に緑・奥に青・手前に白の壁を置いて撮ったプローブを鏡の球に映し、球の真ん中に白、右に赤、左に緑が映ることを確かめました。
+
+鏡の球同士のように、映り込みの中にさらに映り込みがある場合、何回分まで写し込むかは、Lighting ウィンドウの `Environment` の `Environment Reflections` にある `Bounces`（`RenderSettings.reflectionBounces`）で決めます。
+
+## ボックス投影
+
+プローブのキューブマップは、部屋の真ん中から撮った景色です。床の上の点は真ん中にはないのに、そのまま読むと「真ん中に立っていたら見える壁」を映してしまいます。
+
+そこで、プローブの影響範囲の箱を部屋の壁とみなします。床の点から反射の向きに進んで箱の壁にぶつかる場所を求め、「ぶつかった点 − プローブの位置」の向きに直してから読みます。これが**ボックス投影**です。
+
+<Viz id="rendering-shadows-reflections" props={{ kind: 'box-projection' }} caption="床の点と反射の向きを動かし、プローブの真ん中から見た壁と、床の点から実際にぶつかる壁を比べます。" />
+
+![2つの部屋を正面から見た画像。どちらも鏡の床と、オレンジと緑の壁があります。左はボックス投影なしで、床にはぼんやりした明るさが映るだけで、映った壁が本物の壁の位置に来ていません。右はボックス投影ありで、床に映ったオレンジと緑の壁が本物の壁の下にそのままつながっています。](../../../../assets/unity/rendering/08-reflections/box-projection.png)
+
+URP では、プローブの `Box Projection` に加えて、URP アセットの `Reflection Probes` の `Box Projection` をオンにすると、キーワード `_REFLECTION_PROBE_BOX_PROJECTION` が有効になり、`GlossyEnvironmentReflection` が `BoxProjectedCubemapDirection` で同じ計算をします。テストでは、`Manual` モードで、幅 4 の箱のプローブを映した床の真ん中には上の青、東の端には +X の赤、西の端には −X の緑が映ることを確かめました。
+
+## プローブを混ぜる
+
+2つのプローブの境目では、映り込みが急に切り替わって目立ちます。URP アセットの `Reflection Probes` の `Probe Blending` をオンにすると、キーワード `_REFLECTION_PROBE_BLENDING` が有効になり、2つのプローブを重みで混ぜます。重みは `CalculateProbeWeight` が、箱の面までの一番近い距離 ÷ `Blend Distance` で決め、0〜1 に収めます。重みが余った分は、空などの既定の環境マップで埋めます。
+
+![青とオレンジのプローブの箱を左右に少し重ねて置き、7つの鏡の球を横に並べた画像。左の球は青、右の球はオレンジを映し、重なった真ん中の球は左半分が青、右半分がオレンジに混ざっています。両端の球は箱の端に近いので、既定の環境の色も混ざっています。](../../../../assets/unity/rendering/08-reflections/probe-blending.png)
+
+Forward+ では、プローブは物ごとではなく画面の区画ごとに扱われます（第5回の Forward+ の区画と同じ考えです）。`Probe Blending` をオンにした Forward+ では、URP は物ごとの `unity_SpecCube0` を入れず、`Probe Atlas Blending` をオンにすると全部のプローブを1枚にまとめた画像（`_REFLECTION_PROBE_ATLAS`）から読みます。そのため `Manual` モードの自分で書いた読み方は、Forward（Forward+ ではない）で使います。
+
+<ConceptDiagram diagram={flow('映り込みは、反射の向きで環境マップを読み、間接光として足します。', [
+  [['反射の向き', 'reflect(−viewDirectionWS, normalWS)'], ['ボックス投影', '箱の壁にぶつかる点 − プローブの位置']],
+  [['環境マップ', 'unity_SpecCube0：粗さで段を選ぶ'], ['混ぜる', 'CalculateProbeWeight で2つのプローブ']],
+  [['間接光', 'SampleSH ＋ 映り込み × EnvironmentBRDFSpecular']],
+])} />
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1 の **Universal 3D** プロジェクト（URP 17.6.0）を用意します。
+2. `unity/Assets/Rendering/08-reflections/` を `.meta` ごと `Assets` へコピーします。
+3. 使っている URP アセットの Inspector の `Lighting` で、`Reflection Probes` の `Box Projection` をオンにします。2つのプローブを混ぜて試すときは `Probe Blending` もオンにします。
+4. 空のシーンから既定のカメラとライトを削除し、空のゲームオブジェクトへ **Rendering 08 Scene** を付けて Play を押します。
+5. `Reflection Mode` を `URP`・`Manual`・`Off` に切り替え、`Off` では映り込みが消えて球が暗くなることを確かめます。
+6. `Mirror Smoothness` と `Rough Smoothness` を動かし、粗いほど映り込みがぼやけることを確かめます。
+7. `Use Reflection Probe` をオフにすると、部屋の壁ではなく空が映ります。`Box Projection` を切り替え、床と鏡の球に映る壁の位置を比べます。
+
+:::note[Unity 6 での変更]
+Built-in の `UNITY_SAMPLE_TEXCUBE_LOD` と `Unity_GlossyEnvironment` の代わりに、URP の `GlossyEnvironmentReflection(reflectVector, positionWS, perceptualRoughness, occlusion, normalizedScreenSpaceUV)` を使います（URP 17.6 では、引数が4つの版は Forward+ の区画の光（`_CLUSTER_LIGHT_LOOP`）を使わないときだけ用意されています）。段の番号は `PerceptualRoughnessToMipmapLevel`、明るさの戻し方は `DecodeHDREnvironment` です。ボックス投影とプローブの混ぜ合わせは、プローブ側の設定に加えて URP アセットの `Box Projection` と `Probe Blending` で切り替え、シェーダーは `_REFLECTION_PROBE_BOX_PROJECTION`・`_REFLECTION_PROBE_BLENDING`・`_REFLECTION_PROBE_ATLAS`・`REFLECTION_PROBE_ROTATION` を `multi_compile` で用意します。Forward+ で `Probe Blending` がオンのときは物ごとの `unity_SpecCube0` が入らず、`Probe Atlas Blending` のまとめ画像から読みます。空のキューブマップはコードで作り、`RenderSettings.customReflectionTexture` に入れます。名前空間と asmdef は `CSharpLearn.Rendering.Reflections` です。
+:::
+
+## 完成版コード
+
+<details><summary>Shaders/MyInput.hlsl</summary><Code code={inputSource} lang="hlsl" title="Shaders/MyInput.hlsl" /></details>
+<details><summary>Shaders/MyLighting.hlsl</summary><Code code={lightingSource} lang="hlsl" title="Shaders/MyLighting.hlsl" /></details>
+<details><summary>Shaders/MyShadows.hlsl</summary><Code code={shadowsSource} lang="hlsl" title="Shaders/MyShadows.hlsl" /></details>
+<details><summary>Shaders/MyReflectionShader.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/MyReflectionShader.shader" /></details>
+<details><summary>Scripts/Rendering08Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/Rendering08Scene.cs" /></details>
+
+## 課題
+
+1. カメラから右へまっすぐ見た線 V = (1, 0) が、法線 N = (−1, 0) の面に当たりました。反射の向き R はどうなりますか。
+2. Smoothness 0.5 のとき、`PerceptualRoughnessToMipmapLevel` は何段目を読みますか。
+3. 幅 8 の部屋の真ん中にプローブがあり、床の点 P = (2, −1.5) から右 (1, 0) へ反射しています。ボックス投影なしと、ありでは、どちらの向きで読みますか。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. V·N = −1 なので、R = V − 2 × (−1) × N = (1, 0) + 2 × (−1, 0) = (−1, 0)。来た方へまっすぐ戻ります。
+2. r = 0.5 なので、0.5 × (1.7 − 0.35) × 6 = 4.05。段 4 と段 5 をほぼ 0.95 : 0.05 で混ぜます。図の「粗さとミップマップの段」で Smoothness 0.50 を選ぶと確かめられます。
+3. なしでは (1, 0) のまま読みます。ありでは、P から右へ 2 進んで右の壁 (4, −1.5) にぶつかるので、その点 − プローブの位置 = (4, −1.5) の向き（長さを1にすると約 (0.94, −0.35)）で読みます。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-rendering-08-quiz" questions={[
+  { q: '面に映る景色の向きを求める関数は？', choices: ['normalize', 'reflect', 'saturate'], answer: 1, explain: '見る向きを法線で折り返します。HLSL では reflect(−viewDirectionWS, normalWS) と書きます。' },
+  { q: '粗い面の映り込みがぼやけるのは？', choices: ['キューブマップのぼかした小さい段（ミップマップ）を読むから', '光が弱いから', '法線マップを読むから'], answer: 0, explain: 'PerceptualRoughnessToMipmapLevel が粗さから段の番号を決め、粗いほど小さくぼやけた段を読みます。' },
+  { q: 'Refresh Mode が Via Scripting のリアルタイムの反射プローブが景色を撮るのは？', choices: ['毎フレーム', 'エディターで Bake したときだけ', 'スクリプトから RenderProbe() を呼んだとき'], answer: 2, explain: '必要なときだけ撮れるので、毎フレーム6方向を撮る重さを避けられます。' },
+  { q: 'ボックス投影で、読む向きをどう直す？', choices: ['反射の向きを2倍にする', '床の点から箱の壁にぶつかる点を求め、その点 − プローブの位置の向きにする', 'プローブの位置を床の点に動かす'], answer: 1, explain: 'キューブマップは真ん中から撮った景色なので、ぶつかった壁の点を真ん中から見た向きに直します。' },
+  { q: 'URP で2つのプローブを重みで混ぜるために、URP アセットでオンにする設定は？', choices: ['Cascade Count', 'Box Projection', 'Probe Blending'], answer: 2, explain: 'オンにすると _REFLECTION_PROBE_BLENDING が有効になり、CalculateProbeWeight の重みで混ぜます。' },
+]} />
+
+## まとめ
+
+<Summary>
+- `reflect` で見る向きを法線で折り返し、キューブマップ（環境マップ）からその先の景色の色を読みました。
+- 粗いほど `PerceptualRoughnessToMipmapLevel` で小さくぼやけた段を読み、フレネルと金属度を掛けて間接光として足しました。
+- リアルタイムの反射プローブを `RenderProbe()` で撮り、部屋の壁を映しました。
+- ボックス投影で床の場所ごとの映り込みを直し、`Probe Blending` で2つのプローブを混ぜました。Forward+ ではまとめ画像から読みます。
+</Summary>
+
+全体の流れは [Rendering の概要](/unity/rendering/) でふり返れます。第9回以降は順次公開予定です。

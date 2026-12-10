@@ -275,6 +275,8 @@ export const knowledgeMap = [
       { id: 'rendering-the-first-light', label: '法線と光で明るさを計算する', term: 'ワールド法線、拡散反射、Blinn-Phong、エネルギー保存、URP の PBR', pages: ['unity/rendering/04-the-first-light'] },
       { id: 'rendering-multiple-lights', label: 'いくつもの光をまとめて足す', term: 'インクルードファイル、LIGHT_LOOP_BEGIN、点光源とスポットライト、ライトクッキー、球面調和', pages: ['unity/rendering/05-multiple-lights'] },
       { id: 'rendering-bumpiness', label: '画像で面にでこぼこを付ける', term: 'ハイトマップ、法線マップ、DXT5nm、Whiteout ブレンド、接線空間', pages: ['unity/rendering/06-bumpiness'] },
+      { id: 'rendering-shadows', label: '光から見た深さで影を落とす', term: 'シャドウマップ、ShadowCaster、シャドウアクネとバイアス、カスケード、追加の光の影', pages: ['unity/rendering/07-shadows'] },
+      { id: 'rendering-reflections', label: '周りの景色を面に映す', term: 'reflect、キューブマップ、粗さとミップ、反射プローブ、ボックス投影、プローブの混ぜ合わせ', pages: ['unity/rendering/08-reflections'] },
     ],
   },
   {

@@ -1,0 +1,7 @@
+{
+  "name": "CSharpLearn.Rendering.Reflections",
+  "rootNamespace": "CSharpLearn.Rendering.Reflections",
+  "references": [
+    "Unity.RenderPipelines.Universal.Runtime"
+  ]
+}
