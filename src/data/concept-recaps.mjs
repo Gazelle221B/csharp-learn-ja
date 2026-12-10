@@ -2811,4 +2811,52 @@ export const conceptRecaps = {
     recap: '接線・従法線・法線の3本で画像の向きをワールドへ直し、鏡のような物は符号で従法線を直します。',
     heading: { unity: '接線空間' },
   },
+  'unity-rendering-shadow-map': {
+    recap: '光の位置から見たいちばん近い面までの距離を画像に書き、画素の距離の方が遠ければ影にします。',
+    heading: { unity: '影の画像（シャドウマップ）' },
+  },
+  'unity-rendering-shadow-caster': {
+    recap: 'ShadowCaster パスは色を書かず深さだけを書きます。ApplyShadowBias で位置を少しずらします。',
+    heading: { unity: '影を落とすパス' },
+  },
+  'unity-rendering-shadow-keywords': {
+    recap: '主ライトと追加の光の影をキーワードで用意し、_RECEIVE_SHADOWS_OFF で影を受けない形にします。',
+    heading: { unity: '影を受けるキーワード' },
+  },
+  'unity-rendering-shadow-bias': {
+    recap: '影の画像の1画素は深さを1つしか覚えないので、面を少し奥へずらして自分の影の縞模様を消します。',
+    heading: { unity: 'シャドウアクネとバイアス' },
+  },
+  'unity-rendering-shadow-cascades': {
+    recap: 'カメラからの距離で範囲を分け、近い範囲ほど狭く描くので、近くの影が細かくなります。',
+    heading: { unity: 'カスケード' },
+  },
+  'unity-rendering-punctual-shadows': {
+    recap: 'スポットライトは1枚、点光源は6枚の影の画像を、1枚の大きな画像に並べて描きます。',
+    heading: { unity: 'スポットライトと点光源の影' },
+  },
+  'unity-rendering-environment-map': {
+    recap: '見る向きを法線で折り返し、その向きの先の景色をキューブマップから読んで映します。',
+    heading: { unity: '環境マップ' },
+  },
+  'unity-rendering-roughness-mip': {
+    recap: '粗い面ほど、前もってぼかした小さいミップの段を読むので、映り込みがぼやけます。',
+    heading: { unity: '粗さとぼかし' },
+  },
+  'unity-rendering-urp-reflection': {
+    recap: '映り込みは間接光として足し、金属度とフレネルで強さを決めます。URP の関数が読み方を選びます。',
+    heading: { unity: 'URP の反射の関数' },
+  },
+  'unity-rendering-reflection-probe': {
+    recap: 'プローブの位置から6方向を撮ってキューブマップにします。リアルタイムなら RenderProbe() で撮ります。',
+    heading: { unity: '反射プローブ' },
+  },
+  'unity-rendering-box-projection': {
+    recap: '床の点から反射の向きに進んで箱の壁にぶつかる点を求め、プローブから見たその点の向きで読みます。',
+    heading: { unity: 'ボックス投影' },
+  },
+  'unity-rendering-probe-blending': {
+    recap: '箱の面までの距離 ÷ Blend Distance を重みにして、2つのプローブの映り込みを混ぜます。',
+    heading: { unity: 'プローブを混ぜる' },
+  },
 };

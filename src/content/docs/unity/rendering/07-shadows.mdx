@@ -1,0 +1,205 @@
+---
+title: 影（シャドウ）
+description: 光の位置から見た「いちばん近い面までの距離」を画像に書き、画素ごとにその距離と比べて影を決めます。影を落とすパスを自分で書き、縞模様を消すバイアス、距離で画像を分けるカスケード、スポットライトと点光源の影まで確かめます。
+tldr:
+  - '🎯 光から見た深さの画像（シャドウマップ）と比べて、物の後ろを暗くする'
+  - '💡 影を落とす側は ShadowCaster パス、受ける側は TransformWorldToShadowCoord と GetMainLight'
+  - '⚠️ 面が自分の影で縞になるシャドウアクネは、Depth Bias と Normal Bias で消す'
+sidebar:
+  order: 20
+module:
+  minutes: 90
+  level: 中級
+  objectives:
+    - 光から見た深さの画像と画素の深さを比べて、影かどうかを決める仕組みを説明できる
+    - URP の ShadowCaster パスを書き、ApplyShadowBias で影を描く位置をずらせる
+    - 影を受ける側のキーワードと、Cast Shadows・Receive Shadows の切り替えを使い分けられる
+    - シャドウアクネとバイアス、カスケード、スポットライトと点光源の影の画像の数を説明できる
+  prerequisites:
+    - 第5回の MyLighting.hlsl と複数の光
+    - 第6回の法線マップとでこぼこの陰影
+references:
+  - title: 'Catlike Coding（原文） Rendering 7, Shadows'
+    url: https://catlikecoding.com/unity/tutorials/rendering/part-7/
+  - title: 'Unity マニュアル: URP のシャドウ'
+    url: https://docs.unity3d.com/6000.6/Documentation/Manual/urp/Shadows-in-URP.html
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import inputSource from '../../../../../unity/Assets/Rendering/07-shadows/Shaders/MyInput.hlsl?raw';
+import lightingSource from '../../../../../unity/Assets/Rendering/07-shadows/Shaders/MyLighting.hlsl?raw';
+import shadowsSource from '../../../../../unity/Assets/Rendering/07-shadows/Shaders/MyShadows.hlsl?raw';
+import shaderSource from '../../../../../unity/Assets/Rendering/07-shadows/Shaders/MyShadowShader.shader?raw';
+import sceneSource from '../../../../../unity/Assets/Rendering/07-shadows/Scripts/Rendering07Scene.cs?raw';
+
+第5回と第6回で、光の当たる面を明るくできるようになりました。でも今のままでは、箱の後ろの床にも光が届いてしまいます。この回では、光と床の間に物があるかどうかを調べて、**影**を付けます。
+
+![Rendering 第7回の完成画面。タイル模様の床に箱と球と細い柱が立ち、左上からの光で3つの影が床に落ちています。柱の右には、オレンジ色のスポットライトで別の向きの影も伸びています。](../../../../assets/unity/rendering/07-shadows/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Rendering 7」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/rendering/part-7/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 影の画像（シャドウマップ）
+
+影かどうかは、「光の位置に立って見たとき、その点が見えるか」で決まります。光から見える点は明るく、手前の物に隠れて見えない点は影です。
+
+そこで、光の位置にカメラを置いたつもりで、一度だけ景色を撮ります。ただし色は撮らず、画素ごとに**光から最初に当たった面までの距離**（**深さ**）だけを書きます。この距離だけの画像が**影の画像（シャドウマップ）**です。
+
+画面を描くときは、画素ごとに次の2つを比べます。
+
+1. その画素の、光からの距離
+2. 影の画像の同じ場所に書かれた、いちばん近い面までの距離
+
+1 の方が遠ければ、光との間に別の面があります。つまり影です。同じなら、その画素自身が光にいちばん近い面なので、光が当たります。
+
+<Viz id="rendering-shadows-reflections" props={{ kind: 'shadow-map' }} caption="光の角度と床の点を動かし、影の画像に書かれた深さと、床の点の深さを比べて影かどうかを確かめます。" />
+
+![影の画像の考え方。床の上の箱を、左上の光から見ています。黄色い線は光が箱の上の角を通る道で、箱の奥の床は箱より光から遠いので影になります。右上の小さな画像は、光から見た景色です。](../../../../assets/unity/rendering/07-shadows/shadow-map.png)
+
+## URP は画素ごとに影を調べる
+
+URP では、色を計算するのと同じパスの中で、画素ごとに影の画像を読みます。第5回の `MainLightColor` を、次のように変えました。
+
+```hlsl
+float4 shadowCoord = TransformWorldToShadowCoord(inputData.positionWS);
+Light mainLight = GetMainLight(shadowCoord, inputData.positionWS, half4(1, 1, 1, 1));
+```
+
+`TransformWorldToShadowCoord` は、画素のワールドの位置を「影の画像の上の位置と、光からの深さ」に直します。第1回の行列で、点を別の見方の座標へ移したのと同じ考えです。`GetMainLight` はその位置で影の画像を読んで深さを比べ、結果を `shadowAttenuation` に入れます。光が当たれば 1、影なら 0 です。`LightingPhysicallyBased` は光の明るさにこの数を掛けるので、影の中には主ライトが届きません。
+
+3つ目の引数 `shadowMask` は、前もって計算して保存しておく影（ベイクした影）のための値です。この回の影は毎フレーム描くリアルタイムの影なので、使わない印として 1 を渡します。
+
+Light の `Strength`（`shadowStrength`）を 0.5 にすると、影の中も半分だけ光が届きます。第7回のテストでは、影の中の明るさが光の当たる床のちょうど半分（誤差 0.06 以内）になることを確かめました。
+
+## 影を落とすパス
+
+影の画像を描くとき、URP は物ごとに `LightMode` が `ShadowCaster` のパスを探して描きます。このパスがないシェーダーの物は、影を落としません。そこで、色を書かずに深さだけを書くパスを自分で書きます。
+
+```hlsl
+float3 lightDirection = _LightDirection;
+float4 positionCS = TransformWorldToHClip(ApplyShadowBias(positionWS, normalWS, lightDirection));
+i.positionCS = ApplyShadowClamping(positionCS);
+```
+
+`_LightDirection` は、URP が影の画像を描く直前に入れてくれる「光へ向かう向き」です。点光源とスポットライトは頂点ごとに光の向きが違うので、URP は `_CASTING_PUNCTUAL_LIGHT_SHADOW` を有効にし、代わりに光の位置 `_LightPosition` を入れます。完成版コードでは `#if` でこの2つを分けています。
+
+`ApplyShadowBias` は、次の節で説明する縞模様を防ぐために、頂点の位置を少しずらします。`ApplyShadowClamping` は、光より手前にはみ出した頂点を影の画像の手前の端に寄せ、影が欠けないようにします。パスには `ZWrite On` と `ColorMask 0` を書き、深さだけを残します。
+
+## 影を受けるキーワード
+
+色を計算するパスは、URP の設定と光の数に合わせて、次のキーワードで形を切り替えます。
+
+- `_MAIN_LIGHT_SHADOWS` と `_MAIN_LIGHT_SHADOWS_CASCADE`：主ライトの影（カスケードは後の節）
+- `_ADDITIONAL_LIGHT_SHADOWS`：スポットライトと点光源の影
+- `_SHADOWS_SOFT` など：影のふちをぼかす
+
+これらは第5回の `_LIGHT_COOKIES` と同じように `#pragma multi_compile` で並べます。キーワードがない形では、`GetMainLight` は影を調べずに 1 を返します。
+
+影を**落とす**かどうかは、物の Renderer の `Cast Shadows` で決めます。影を**受ける**かどうかは、マテリアルの `Receive Shadows Off` で決め、オンにするとキーワード `_RECEIVE_SHADOWS_OFF` が有効になり、その物は影を調べません。テストでは、箱の `Cast Shadows` をオフにしたときと床の `Receive Shadows Off` をオンにしたときの両方で、影が消えることを確かめました。
+
+## シャドウアクネとバイアス
+
+影の画像の1画素は、ある幅の床をまとめて受け持ちます。でも書ける深さは、その画素の真ん中の1つだけです。光が床すれすれから当たると、画素の中の床は斜めなので、真ん中より奥の半分は「書いた深さより遠い」と判定されます。床が自分自身の影に入り、細かい縞模様ができます。これを**シャドウアクネ**と呼びます。
+
+防ぐには、影の画像を描くときだけ、面を少し奥へずらしておきます。これが**バイアス**です。
+
+- **Depth Bias**：光から遠ざかる向きにずらす
+- **Normal Bias**：面の内側へ押し込む。光が面すれすれのときほど大きく効く
+
+単位はどちらも「影の画像の1画素の大きさ」です。URP の `GetShadowBias` は、影の画像が受け持つ幅 ÷ 画素数を1画素の大きさとして掛けます。
+
+<Viz id="rendering-shadows-reflections" props={{ kind: 'shadow-acne' }} caption="光の角度と2つのバイアスを動かし、影の画像の画素が覚えた深さと、床の縞模様の割合がどう変わるかを確かめます。" />
+
+URP は、影の画像を描くたびに `SetGlobalDepthBias(1, 2.5)` で、面の傾きに合わせた小さなずれも自分で足します。そのため平らな床では、Depth Bias と Normal Bias を 0 にしても縞模様は出ません。第7回のテストでは、シェーダーの `Offset` でこのずれを打ち消し、光が 20° のとき床の約半分（Gamma で 50.9%、Linear で 50.4%）が縞になること、Depth Bias 1・Normal Bias 1 で 0% に戻ることを確かめました。
+
+バイアスを大きくしすぎると、今度は影が物から離れて見えます。
+
+![同じ場面を3つのバイアスで並べた画像。左は Depth 0・Normal 0 で URP の固定のずれも打ち消したもので、床と箱と球に細かい縞模様が出ています。中は Depth 1・Normal 1 で縞がありません。右は Depth 10・Normal 10 で、球の影が球から離れて浮いています。](../../../../assets/unity/rendering/07-shadows/bias-acne.png)
+
+ライトごとに値を変えたいときは、Light の `Bias` を `Use settings from Render Pipeline Asset` から `Custom` に変え、`Depth` と `Normal` を入れます。スクリプトからは `UniversalAdditionalLightData` の `usePipelineSettings` を `false` にし、Light の `shadowBias` と `shadowNormalBias` に入れます。
+
+## カスケード
+
+影の画像の画素の数は決まっています。遠くまで影を付けようとすると、1画素が受け持つ幅が広がり、カメラの近くの影が粗くなります。
+
+そこで、カメラからの距離で範囲を分け、近い範囲ほど狭く・細かく描きます。分けた1枚1枚を**カスケード**と呼びます。URP アセットの `Cascade Count` で 1〜4 枚を選び、`Max Distance` より遠い所には影を付けません。
+
+画素ごとに `ComputeCascadeIndex` が、内側の範囲から順に「この位置が入るか」を調べ、最初に入った範囲の影の画像を読みます。
+
+<Viz id="rendering-shadows-reflections" props={{ kind: 'shadow-cascades' }} caption="カスケードの数と Max Distance を動かし、URP の既定の区切りと、範囲ごとの1画素の細かさの目安を比べます。" />
+
+## スポットライトと点光源の影
+
+スポットライトの影は、光の位置から円すいの向きに1枚の影の画像を描きます。点光源は全方向を照らすので、立方体の6つの面の向きに6枚描きます。追加の光の影は、全部を1枚の大きな画像（アトラス）に並べて描きます。
+
+URP では、追加の光の影は URP アセットの `Additional Lights` の `Cast Shadows` をオンにしたときだけ描かれます。オフのままだと、Light の `Shadow Type` を設定しても影は落ちません。テストでも、アセットがオフのときは影が落ちず、オンにすると箱の影で明るさが 4 分の 1 より暗くなることを確かめました。
+
+![スポットライトと点光源の影。左はオレンジのスポットライトが箱を照らし、影が右へ伸びています。右は4本の柱の真ん中に青い点光源があり、柱の影が光の位置から放射状に外へ伸びています。](../../../../assets/unity/rendering/07-shadows/spot-and-point.png)
+
+<ConceptDiagram diagram={flow('影は、光から見た深さを先に描き、画素ごとに比べて決めます。', [
+  [['影を落とす', 'ShadowCaster：ApplyShadowBias で少しずらして深さだけ書く'], ['影の画像', '主ライトはカスケード、追加の光はアトラス']],
+  [['影を受ける', 'TransformWorldToShadowCoord → 影の画像の位置と深さ']],
+  [['比べる', 'GetMainLight の shadowAttenuation：光 1・影 0'], ['光に掛ける', 'LightingPhysicallyBased が明るさに掛ける']],
+])} />
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1 の **Universal 3D** プロジェクト（URP 17.6.0）を用意します。
+2. `unity/Assets/Rendering/07-shadows/` を `.meta` ごと `Assets` へコピーします。
+3. Project Settings の Graphics（または Quality）で使っている URP アセットを選び、Inspector の `Lighting` で `Main Light` の `Cast Shadows` がオンか確かめます。スポットライトの影も見るときは、`Additional Lights` の `Cast Shadows` もオンにします。`Shadows` の欄の `Max Distance` と `Cascade Count` もここで変えられます。
+4. 空のシーンから既定のカメラとライトを削除し、空のゲームオブジェクトへ **Rendering 07 Scene** を付けて Play を押します。
+5. `Main Light Direction` の x を 10〜20 くらいに下げて、影が長く伸びることを確かめます。
+6. `Use Pipeline Bias` をオフにして `Depth Bias` と `Normal Bias` を 0 にし、さらに `Cancel Hardware Offset` をオンにすると、床と物に縞模様が出ます。バイアスを 1 に戻すと消えることを確かめます。
+7. `Cast Shadows`・`Receive Shadows`・`Main Shadows` を切り替え、影を落とす側と受ける側の違いを確かめます。
+
+:::note[Unity 6 での変更]
+Built-in は、主ライトの影を画面全体に一度まとめてから（画面空間の影）各物が読みましたが、URP は色を計算するパスの中で、画素ごとに `TransformWorldToShadowCoord` と `GetMainLight(shadowCoord, positionWS, shadowMask)` で影の画像を読みます（画面空間の影は Renderer Feature を足したときの `_MAIN_LIGHT_SHADOWS_SCREEN` だけで、この回では使いません）。影を落とすパスは、Built-in の `UnityApplyLinearShadowBias` の代わりに、URP の `ApplyShadowBias(positionWS, normalWS, lightDirection)` と `ApplyShadowClamping` を使い、光の向きは `_LightDirection`、点光源とスポットライトでは `_CASTING_PUNCTUAL_LIGHT_SHADOW` のときに `_LightPosition` から求めます。バイアスの単位は影の画像の1画素で、点光源では Normal Bias が 0 になります。URP 17.6 の `ShadowUtils.RenderShadowSlice` は影を描く前に `SetGlobalDepthBias(1, 2.5)` を呼ぶので、完成版のシェーダーにはそれを打ち消す `Offset` を確かめ用に入れました（ふだんは 0）。影の設定は URP アセットにあり、追加の光の影は `Additional Lights` の `Cast Shadows` をオンにしたときだけ、`_ADDITIONAL_LIGHT_SHADOWS` で有効になります。`GetMainLight` の3つ目の引数 `shadowMask` はベイクした影の情報で、リアルタイムの影には関係しないので 1 を渡します。名前空間と asmdef は `CSharpLearn.Rendering.Shadows` です。
+:::
+
+## 完成版コード
+
+<details><summary>Shaders/MyInput.hlsl</summary><Code code={inputSource} lang="hlsl" title="Shaders/MyInput.hlsl" /></details>
+<details><summary>Shaders/MyLighting.hlsl</summary><Code code={lightingSource} lang="hlsl" title="Shaders/MyLighting.hlsl" /></details>
+<details><summary>Shaders/MyShadows.hlsl</summary><Code code={shadowsSource} lang="hlsl" title="Shaders/MyShadows.hlsl" /></details>
+<details><summary>Shaders/MyShadowShader.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/MyShadowShader.shader" /></details>
+<details><summary>Scripts/Rendering07Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/Rendering07Scene.cs" /></details>
+
+## 課題
+
+1. 光が床から 45° の角度で当たり、高さ 1 の箱の上の角が x = 0.5 にあります。影は床の x = 0.5 からどこまで伸びますか。
+2. 光が床から 30° の角度で当たるとき、Normal Bias 1 は面を何画素ぶん内側へ押し込みますか（内側へ動かす量は Normal Bias × (1 − sin 角度) です）。
+3. `Cascade Count` が 2 で `Max Distance` が 40 m のとき、URP の既定の区切り（25%）では、近い方のカスケードは何 m までを受け持ちますか。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 高さ 1 の角から 45° で下りるので、横にも 1 進みます。x = 0.5 から 1.5 までです。図の「光から見た深さ」で、角度 45°・床の点 1.25 を選ぶと影、1.75 を選ぶと光が当たることを確かめられます。
+2. sin 30° = 0.5 なので、1 × (1 − 0.5) = 0.5 画素です。
+3. 40 × 0.25 = 10 m までです。残りの 10〜40 m を遠い方のカスケードが受け持ちます。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-rendering-07-quiz" questions={[
+  { q: '影の画像（シャドウマップ）の各画素に書くものは？', choices: ['光から最初に当たった面までの距離', '面の色', '面の法線'], answer: 0, explain: '光の位置から見た深さだけを書きます。画素の深さの方が遠ければ、間に別の面がある、つまり影です。' },
+  { q: 'URP の GetMainLight(shadowCoord, positionWS, shadowMask) で、影の中の画素の shadowAttenuation は？', choices: ['1', '0.5', '0'], answer: 2, explain: '光が当たれば 1、影なら 0 です。Strength を下げると、影の中でも 0 より大きくなります。' },
+  { q: 'シャドウアクネ（面の縞模様）の原因は？', choices: ['光が強すぎる', '影の画像の1画素が、斜めの面の深さを1つしか覚えられない', '法線マップの色が違う'], answer: 1, explain: '画素の真ん中より奥の半分が、自分の影に入ったと判定されます。バイアスで面を少し奥へずらして防ぎます。' },
+  { q: 'URP で、スポットライトの影を落とすために URP アセットで必要な設定は？', choices: ['Additional Lights の Cast Shadows をオンにする', 'Cascade Count を 4 にする', 'Max Distance を 0 にする'], answer: 0, explain: 'オフのままだと、Light の Shadow Type を設定しても追加の光の影は描かれません。' },
+  { q: 'カスケードを使う理由は？', choices: ['影の色を変えるため', '点光源の影を6枚にするため', 'カメラの近くの影を細かく描くため'], answer: 2, explain: '距離で範囲を分け、近い範囲ほど狭く描くので、同じ画素数でも近くの影が細かくなります。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 光の位置から見た深さを影の画像に書き、画素の深さと比べて影を決めました。
+- URP は色を計算するパスの中で `TransformWorldToShadowCoord` と `GetMainLight` を使い、結果の `shadowAttenuation` を光に掛けます。
+- 影を落とす `ShadowCaster` パスを書き、`ApplyShadowBias` で面をずらしてシャドウアクネを防ぎました。URP は固定のずれ `SetGlobalDepthBias(1, 2.5)` も足します。
+- カスケードで近くの影を細かくし、スポットライトは1枚、点光源は6枚の影の画像をアトラスに描くことを確かめました。
+</Summary>
+
+次は、周りの景色を面に映り込ませます。[第8回：反射](/unity/rendering/08-reflections/)へ進みましょう。

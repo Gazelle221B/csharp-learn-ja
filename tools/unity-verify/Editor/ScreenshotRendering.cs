@@ -10,7 +10,7 @@ using Object = UnityEngine.Object;
 
 namespace UnityVerify
 {
-    // Rendering series, lessons 01 (matrices) and 02 (shader fundamentals). Lessons 03-04 live in ScreenshotRendering34.cs, 05-06 in ScreenshotRendering56.cs.
+    // Rendering series, lessons 01 (matrices) and 02 (shader fundamentals). Lessons 03-04 live in ScreenshotRendering34.cs, 05-06 in ScreenshotRendering56.cs, 07-08 in ScreenshotRendering78.cs.
     internal static partial class ScreenshotRendering
     {
         private static readonly Color AxisX = new Color32(255, 110, 100, 255);
@@ -45,6 +45,14 @@ namespace UnityVerify
             yield return Shot("06-bumpiness/detail-whiteout", DetailWhiteout);
             yield return Shot("06-bumpiness/tangent-space", TangentSpace);
             yield return Shot("06-bumpiness/gameplay", BumpinessGameplay);
+            yield return Shot("07-shadows/shadow-map", ShadowMapIdea);
+            yield return PipelineShot("07-shadows/bias-acne", BiasAndAcne);
+            yield return PipelineShot("07-shadows/spot-and-point", SpotAndPointShadows, "m_AdditionalLightShadowsSupported");
+            yield return PipelineShot("07-shadows/gameplay", ShadowsGameplay, "m_AdditionalLightShadowsSupported");
+            yield return Shot("08-reflections/environment-map", EnvironmentMap);
+            yield return Shot("08-reflections/box-projection", BoxProjection);
+            yield return PipelineShot("08-reflections/probe-blending", ProbeBlending, "m_ReflectionProbeBlending");
+            yield return PipelineShot("08-reflections/gameplay", ReflectionsGameplay, "m_ReflectionProbeBoxProjection");
         }
 
         private static Screenshot Shot(string name, Action build) =>

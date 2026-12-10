@@ -178,6 +178,8 @@ const unity = {
   renderingLight: 'unity/rendering/04-the-first-light',
   renderingMultipleLights: 'unity/rendering/05-multiple-lights',
   renderingBumpiness: 'unity/rendering/06-bumpiness',
+  renderingShadows: 'unity/rendering/07-shadows',
+  renderingReflections: 'unity/rendering/08-reflections',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -861,4 +863,16 @@ export const concepts = [
   concept('unity-rendering-normal-packing', '法線の x を R × A で読む詰め方に合わせる', { unity: unity.renderingBumpiness }, ['UnpackNormalMapRGorAG']),
   concept('unity-rendering-whiteout-blend', '細部の法線を Whiteout で重ねる', { unity: unity.renderingBumpiness }, ['_DetailNormalMap']),
   concept('unity-rendering-tangent-space', '接線空間の法線をワールドの向きへ直す', { unity: unity.renderingBumpiness }, ['GetOddNegativeScale()', 'tangent.w']),
+  concept('unity-rendering-shadow-map', '光から見た深さの画像と比べて影を決める', { unity: unity.renderingShadows }, ['TransformWorldToShadowCoord', 'shadowAttenuation']),
+  concept('unity-rendering-shadow-caster', '影を落とすパスで深さだけを書く', { unity: unity.renderingShadows }, ['ApplyShadowBias', '_CASTING_PUNCTUAL_LIGHT_SHADOW']),
+  concept('unity-rendering-shadow-keywords', '影を受ける形をキーワードで切り替える', { unity: unity.renderingShadows }, ['_MAIN_LIGHT_SHADOWS', '_RECEIVE_SHADOWS_OFF']),
+  concept('unity-rendering-shadow-bias', 'バイアスでシャドウアクネを消す', { unity: unity.renderingShadows }, ['SetGlobalDepthBias(1, 2.5)', 'usePipelineSettings']),
+  concept('unity-rendering-shadow-cascades', '距離で影の画像を分けて近くを細かくする', { unity: unity.renderingShadows }, ['ComputeCascadeIndex', 'Cascade Count']),
+  concept('unity-rendering-punctual-shadows', 'スポットライトと点光源の影をアトラスに描く', { unity: unity.renderingShadows }, ['_ADDITIONAL_LIGHT_SHADOWS']),
+  concept('unity-rendering-environment-map', '反射の向きで環境マップを読む', { unity: unity.renderingReflections }, ['reflect', 'unity_SpecCube0']),
+  concept('unity-rendering-roughness-mip', '粗さでぼかしたミップの段を選ぶ', { unity: unity.renderingReflections }, ['PerceptualRoughnessToMipmapLevel']),
+  concept('unity-rendering-urp-reflection', 'URP の関数で映り込みを間接光として足す', { unity: unity.renderingReflections }, ['GlossyEnvironmentReflection', 'EnvironmentBRDFSpecular']),
+  concept('unity-rendering-reflection-probe', '反射プローブで周りの景色を写し取る', { unity: unity.renderingReflections }, ['RenderProbe()']),
+  concept('unity-rendering-box-projection', 'ボックス投影で場所に合った映り込みにする', { unity: unity.renderingReflections }, ['_REFLECTION_PROBE_BOX_PROJECTION']),
+  concept('unity-rendering-probe-blending', '2つのプローブを重みで混ぜる', { unity: unity.renderingReflections }, ['_REFLECTION_PROBE_BLENDING', 'CalculateProbeWeight']),
 ];

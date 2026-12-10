@@ -1,0 +1,7 @@
+{
+  "name": "CSharpLearn.Rendering.Shadows",
+  "rootNamespace": "CSharpLearn.Rendering.Shadows",
+  "references": [
+    "Unity.RenderPipelines.Universal.Runtime"
+  ]
+}

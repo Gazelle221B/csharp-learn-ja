@@ -129,4 +129,6 @@ export const unityMapPreviews: Record<string, { image: string; outcome: string }
   'unity/rendering/04-the-first-light': { image: 'gameplay', outcome: '平行光1つで照らした球と楕円体と金属の立方体' },
   'unity/rendering/05-multiple-lights': { image: 'gameplay', outcome: '点光源とスポットライトと空色の環境光で照らした3つの球' },
   'unity/rendering/06-bumpiness': { image: 'gameplay', outcome: 'タイル模様のでこぼこが光で浮かぶ球と板と鏡の球' },
+  'unity/rendering/07-shadows': { image: 'gameplay', outcome: '平行光とスポットライトの影が床に落ちる箱と球と柱' },
+  'unity/rendering/08-reflections': { image: 'gameplay', outcome: '部屋の壁を映す鏡の球と、ぼやけた金の球とつやのある赤い球' },
 };
