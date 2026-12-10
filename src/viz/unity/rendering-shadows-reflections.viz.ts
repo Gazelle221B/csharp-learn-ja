@@ -357,7 +357,7 @@ function cascadeInfo(s: CascadeState) {
   const bands = splits.map((ratio, index) => {
     const near = index === 0 ? 0 : splits[index - 1]! * s.distance;
     const far = ratio * s.distance;
-    return { near, far, texel: (far - near) / tileResolution(s.count) };
+    return { near, far, depth: far - near };
   });
   return { bands, tile: tileResolution(s.count) };
 }
@@ -371,8 +371,8 @@ function cascadeNotes(s: CascadeState): string[] {
     `カメラから Max Distance ${s.distance} m までの影を、${s.count} 枚の影の画像（カスケード）で描きます。上の図は真上から見たカメラの視野です。`,
     `区切りは URP アセットの既定の割合です。${ranges}。解像度 2048 の影の画像を${s.count === 1 ? 'そのまま1枚で使い' : `分けて、1区画は ${c.tile} × ${c.tile} 画素になり`}ます。`,
     s.count === 1
-      ? `1枚だけなので、近くも遠くも同じ細かさです。受け持つ奥行き ÷ 画素数の目安は ${fixed(first.texel * 100, 2)} cm です。`
-      : `受け持つ奥行き ÷ 画素数の目安は、一番近い区画が ${fixed(first.texel * 100, 2)} cm、一番遠い区画が ${fixed(last.texel * 100, 2)} cm です。カメラの近くほど細かい影になります。`,
+      ? `1枚だけなので、近くも遠くも同じ細かさです。${fixed(first.depth, 1)} m の奥行きを、1枚の画素で受け持ちます。`
+      : `どの区画も画素の数は同じなので、受け持つ奥行きが短い区画ほど細かい影になります。一番近い区画は ${fixed(first.depth, 1)} m、一番遠い区画は ${fixed(last.depth, 1)} m を受け持ちます。（実際の1画素の幅は、視野の横の広がりも含めて決まるので、奥行きだけでは計算できません。）`,
     `画素ごとに ComputeCascadeIndex が、内側の区画から順に「この位置が入るか」を調べ、最初に入った区画の影の画像を読みます。${s.distance} m より遠い所は影を受けません。`,
   ];
 }
@@ -431,17 +431,17 @@ function renderCascades(stage: HTMLElement, step: number, width: number, s: Casc
     const beyond = at(Math.min(maxDepth - 2, s.distance + (maxDepth - s.distance) / 2), -0.2);
     if (s.distance < maxDepth - 4) label(svg, beyond[0], beyond[1], '影なし', { align: 'middle', size: 12 });
   }
-  // 区画ごとの目安の細かさ。
+  // 区画ごとに受け持つ奥行き。短いほど細かい影になります。
   const left = 92;
   const right = w - 16;
-  const maxTexel = Math.max(...c.bands.map((b) => b.texel));
+  const longest = Math.max(...c.bands.map((b) => b.depth));
   c.bands.forEach((band, index) => {
     const y = barTop + index * 18;
     label(svg, left - 8, y + 7, `区画 ${index}`, { align: 'end', size: 12 });
-    const length = step >= 2 ? ((right - left) * band.texel) / Math.max(maxTexel, 1e-6) : 0;
+    const length = step >= 2 ? ((right - left) * band.depth) / Math.max(longest, 1e-6) : 0;
     rect(svg, left, y, length, 14, mix(cascadeTones[index]!, 70));
   });
-  label(svg, w / 2, barTop + barHeight + 6, step >= 2 ? `棒：1画素の幅の目安（最大 ${fixed(maxTexel * 100, 2)} cm）` : `1区画 ${c.tile} × ${c.tile} 画素`, { align: 'middle', size: 12 });
+  label(svg, w / 2, barTop + barHeight + 6, step >= 2 ? `棒：受け持つ奥行き（最大 ${fixed(longest, 1)} m）` : `1区画 ${c.tile} × ${c.tile} 画素`, { align: 'middle', size: 12 });
 }
 
 // ---- reflect-cubemap -------------------------------------------------------------------------------

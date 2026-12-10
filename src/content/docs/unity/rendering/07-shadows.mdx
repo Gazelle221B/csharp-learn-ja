@@ -130,7 +130,7 @@ URP は、影の画像を描くたびに `SetGlobalDepthBias(1, 2.5)` で、面�
 
 画素ごとに `ComputeCascadeIndex` が、内側の範囲から順に「この位置が入るか」を調べ、最初に入った範囲の影の画像を読みます。
 
-<Viz id="rendering-shadows-reflections" props={{ kind: 'shadow-cascades' }} caption="カスケードの数と Max Distance を動かし、URP の既定の区切りと、範囲ごとの1画素の細かさの目安を比べます。" />
+<Viz id="rendering-shadows-reflections" props={{ kind: 'shadow-cascades' }} caption="カスケードの数と Max Distance を動かし、URP の既定の区切りと、範囲ごとに受け持つ奥行きを比べます。" />
 
 ## スポットライトと点光源の影
 
@@ -157,7 +157,7 @@ URP では、追加の光の影は URP アセットの `Additional Lights` の `
 7. `Cast Shadows`・`Receive Shadows`・`Main Shadows` を切り替え、影を落とす側と受ける側の違いを確かめます。
 
 :::note[Unity 6 での変更]
-Built-in は、主ライトの影を画面全体に一度まとめてから（画面空間の影）各物が読みましたが、URP は色を計算するパスの中で、画素ごとに `TransformWorldToShadowCoord` と `GetMainLight(shadowCoord, positionWS, shadowMask)` で影の画像を読みます（画面空間の影は Renderer Feature を足したときの `_MAIN_LIGHT_SHADOWS_SCREEN` だけで、この回では使いません）。影を落とすパスは、Built-in の `UnityApplyLinearShadowBias` の代わりに、URP の `ApplyShadowBias(positionWS, normalWS, lightDirection)` と `ApplyShadowClamping` を使い、光の向きは `_LightDirection`、点光源とスポットライトでは `_CASTING_PUNCTUAL_LIGHT_SHADOW` のときに `_LightPosition` から求めます。バイアスの単位は影の画像の1画素で、点光源では Normal Bias が 0 になります。URP 17.6 の `ShadowUtils.RenderShadowSlice` は影を描く前に `SetGlobalDepthBias(1, 2.5)` を呼ぶので、完成版のシェーダーにはそれを打ち消す `Offset` を確かめ用に入れました（ふだんは 0）。影の設定は URP アセットにあり、追加の光の影は `Additional Lights` の `Cast Shadows` をオンにしたときだけ、`_ADDITIONAL_LIGHT_SHADOWS` で有効になります。`GetMainLight` の3つ目の引数 `shadowMask` はベイクした影の情報で、リアルタイムの影には関係しないので 1 を渡します。名前空間と asmdef は `CSharpLearn.Rendering.Shadows` です。
+Built-in は、主ライトの影を画面全体に一度まとめてから（画面空間の影）各物が読みましたが、URP は色を計算するパスの中で、画素ごとに `TransformWorldToShadowCoord` と `GetMainLight(shadowCoord, positionWS, shadowMask)` で影の画像を読みます（画面空間の影は Renderer Feature を足したときの `_MAIN_LIGHT_SHADOWS_SCREEN` だけで、この回では使いません）。影を落とすパスは、Built-in の `UnityApplyLinearShadowBias` の代わりに、URP の `ApplyShadowBias(positionWS, normalWS, lightDirection)` と `ApplyShadowClamping` を使い、光の向きは `_LightDirection`、点光源とスポットライトでは `_CASTING_PUNCTUAL_LIGHT_SHADOW` のときに `_LightPosition` から求めます。バイアスの単位は影の画像の1画素で、点光源では Normal Bias が 0 になります。URP 17.6 の `ShadowUtils.RenderShadowSlice` は影を描く前に `SetGlobalDepthBias(1, 2.5)` を呼ぶので、完成版のシェーダーにはそれを打ち消す `Offset` を確かめ用に入れました（ふだんは 0）。影の設定は URP アセットにあり、追加の光の影は `Additional Lights` の `Cast Shadows` をオンにしたときだけ、`_ADDITIONAL_LIGHT_SHADOWS` で有効になります。`GetMainLight` の3つ目の引数 `shadowMask` は前もって計算して保存した影の情報で、リアルタイムの影には関係しないので 1 を渡します。名前空間と asmdef は `CSharpLearn.Rendering.Shadows` です。
 :::
 
 ## 完成版コード
