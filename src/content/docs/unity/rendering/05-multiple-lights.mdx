@@ -76,7 +76,7 @@ LIGHT_LOOP_END
 
 `LIGHT_LOOP_BEGIN` は、中で `inputData` という名前の変数（`positionWS` と `normalizedScreenSpaceUV`）をそのまま読みます。自分で書くときも、画素の情報をまとめた変数は `inputData` という名前にしておきます。別の名前にすると、Forward+ のときにエラーになります。
 
-`GetAdditionalLight` の3つ目の `half4(1, 1, 1, 1)` は、影の割合を渡す場所（`shadowMask`）です。影はまだ使わないので、どの欄も「影なし」の 1 を渡します。
+`GetAdditionalLight` の3つ目の `half4(1, 1, 1, 1)` は、前の回でも出てきた `shadowMask` です。前もって計算して画像に保存しておいた影の割合を、光ごとに1つの欄で渡します。この回ではその保存した影を使わないので、どの欄も「影なし」の 1 を渡します。動いている物の影（リアルタイムの影）はこの値とは別に計算されますが、この回のシェーダーでは影のキーワードを用意しないので、それも付きません。
 
 <Viz id="rendering-lights-bumpiness" props={{ kind: 'multi-pass-vs-urp' }} caption="光の数を増やしたとき、Built-in の ForwardAdd の描き重ねと、URP の1パスの描画回数がどう変わるかを比べます。" />
 
@@ -108,7 +108,7 @@ LIGHT_LOOP_END
 
 **ライトクッキー**は、光の前に置く型紙のような画像です。画像の暗い所は光をさえぎり、明るい所は通します。窓枠の影や、木漏れ日を作るのに使います。
 
-URP では、スポットライトの `Light.cookie` に2Dの画像を入れます。どれかの光にクッキーがあると、URP は `_LIGHT_COOKIES` というキーワードを有効にします。シェーダーは `#pragma multi_compile_fragment _ _LIGHT_COOKIES` で両方の形を用意しておきます。`GetAdditionalLight` に3つ目の引数（影の割合を渡す `shadowMask`）を渡す版を使うと、中でクッキーの画像が読まれ、光の色に掛け算されます。
+URP では、スポットライトの `Light.cookie` に2Dの画像を入れます。どれかの光にクッキーがあると、URP は `_LIGHT_COOKIES` というキーワードを有効にします。シェーダーは `#pragma multi_compile_fragment _ _LIGHT_COOKIES` で両方の形を用意しておきます。`GetAdditionalLight` に3つ目の引数（保存した影の割合を渡す `shadowMask`）を渡す版を使うと、中でクッキーの画像が読まれ、光の色に掛け算されます。
 
 ```hlsl
 #if defined(_LIGHT_COOKIES)

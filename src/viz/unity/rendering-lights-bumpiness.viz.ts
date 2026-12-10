@@ -160,7 +160,8 @@ function renderAttenuation(stage: HTMLElement, step: number, width: number, s: A
   }
   dot(svg, bulb, 6, palette.warning, palette.warning);
   label(svg, bulb[0], bulb[1] - 14, `高さ ${fixed(s.height, 1)}`, { align: 'middle', size: 12 });
-  label(svg, map(reach, 0)[0], floorY + 22, reach > 0 ? `${fixed(reach, 1)}` : '0', { align: 'middle', size: 12, tone: 'warning' });
+  // 床まで届かないときは、明るさ 0 と読まれないように数ではなく言葉で示します。
+  label(svg, map(reach, 0)[0], floorY + 22, reach > 0 ? `${fixed(reach, 1)}` : '床に届かない', { align: 'middle', size: 12, tone: 'warning' });
 
   // 下：距離と明るさのグラフ。
   const maxValue = 1.2;
