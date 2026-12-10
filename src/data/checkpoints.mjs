@@ -718,7 +718,17 @@ export const checkpointNotes = {
   "unity/rendering/02-shader-fundamentals": [
     "📦 ここまで: 画像を貼る URP シェーダーを、頂点の処理と画素の処理に分けて書ける。",
     "🔗 つながり: 第1回の行列の掛け算を、頂点シェーダーの TransformObjectToHClip が受け持った。",
-    "🧭 この先は: Rendering の第3回以降は順次公開予定。ほかの Unity シリーズも進められる。"
+    "🧭 次は: 2枚以上の画像を掛け合わせ、割合の画像で塗り分ける。"
+  ],
+  "unity/rendering/03-combining-textures": [
+    "📦 ここまで: 細部の画像を重ね、Splat Map の割合で4枚の画像を塗り分けられる。",
+    "🔗 つながり: 第2回の Tiling・Offset とミップマップを、2組の UV と灰色へ寄せるミップマップに広げた。",
+    "🧭 次は: 画像の色に、法線と光の向きから計算した明るさを掛ける。"
+  ],
+  "unity/rendering/04-the-first-light": [
+    "📦 ここまで: 法線・光・視線から、拡散反射と鏡面反射と URP の PBR を計算できる。",
+    "🔗 つながり: 第1回の行列を法線の変換に使い、第3回の画像の色をアルベドにした。",
+    "🧭 この先は: Rendering の第5回以降は順次公開予定。ほかの Unity シリーズも進められる。"
   ],
 };
 

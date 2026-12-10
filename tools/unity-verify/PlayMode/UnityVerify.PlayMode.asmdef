@@ -3,6 +3,8 @@
   "references": [
     "CSharpLearn.Rendering.Matrices",
     "CSharpLearn.Rendering.ShaderFundamentals",
+    "CSharpLearn.Rendering.CombiningTextures",
+    "CSharpLearn.Rendering.TheFirstLight",
     "CSharpLearn.MarchingSquares.PartitioningSpace",
     "CSharpLearn.MarchingSquares.SharingAndCrossing",
     "CSharpLearn.MarchingSquares.StayingSharp",

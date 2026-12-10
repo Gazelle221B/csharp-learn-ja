@@ -1,0 +1,193 @@
+---
+title: 最初の光
+description: 法線と光の向きから、拡散反射と Blinn-Phong の鏡面反射を自分で計算します。金属度と滑らかさでエネルギー保存を守り、URP の物理ベースの関数につなげます。
+tldr:
+  - '🎯 法線・光・視線の3つの向きから、面の明るさを計算する'
+  - '💡 拡散は dot(N, L)、鏡面はハーフベクトル H で決まる'
+  - '⚠️ 法線は逆行列の転置で移し、画素ごとに長さを1に戻す'
+sidebar:
+  order: 17
+module:
+  minutes: 80
+  level: 中級
+  objectives:
+    - 非一様な拡大縮小でも、法線をワールド空間へ正しく移せる
+    - 光の向きと法線の内積で、拡散反射の明るさを求められる
+    - ハーフベクトルと滑らかさで、鏡面反射のハイライトを作れる
+    - 金属度で拡散と鏡面の配分を決め、反射の合計を1以下に保てる
+  prerequisites:
+    - 第2回の頂点シェーダーとフラグメントシェーダー
+    - 第1回の行列と拡大縮小
+references:
+  - title: 'Catlike Coding（原文） Rendering 4, The First Light'
+    url: https://catlikecoding.com/unity/tutorials/rendering/part-4/
+  - title: 'Unity マニュアル: URP の Lit シェーダー'
+    url: https://docs.unity3d.com/6000.6/Documentation/Manual/urp/lit-shader.html
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import shaderSource from '../../../../../unity/Assets/Rendering/04-the-first-light/Shaders/MyFirstLightingShader.shader?raw';
+import sceneSource from '../../../../../unity/Assets/Rendering/04-the-first-light/Scripts/Rendering04Scene.cs?raw';
+
+これまでのシェーダーは、画像の色をそのまま出していました。この回では**光**を計算します。面がどちらを向いているか、光がどこから来るか、どこから見ているか。この3つの向きから、画素の明るさを決めます。
+
+![Rendering 第4回の完成画面。平行光1つで照らした橙色の球と楕円体、金色の金属の立方体が並び、光が当たる側に明るいハイライトが出ています。](../../../../assets/unity/rendering/04-the-first-light/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Rendering 4」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/rendering/part-4/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+<Viz id="rendering-textures-lighting" props={{ kind: 'lighting-stages' }} caption="法線を色にする段階から、拡散・鏡面・金属の PBR まで、同じ球の見え方を5段階で追います。" />
+
+## 法線をワールド空間へ移す
+
+**法線**は、面に垂直で外を向く、長さ1の向きです。メッシュは頂点ごとに法線を持っていて、頂点シェーダーでは `float3 normal : NORMAL` で受け取ります。
+
+法線はメッシュの座標（オブジェクト空間）で書かれているので、光と比べる前に世界の座標（ワールド空間）へ移します。このとき、位置と同じ行列を掛けると、**非一様な拡大縮小**（X だけ3倍、のように軸ごとに違う倍率）で法線が倒れてしまいます。
+
+面に沿う向き（接線）は、倍率をそのまま掛ければ面に沿ったままです。法線を面に垂直なまま保つには、**逆行列の転置**を掛けます。拡大縮小だけなら、各軸の倍率の**逆数**を掛けることになります。URP では `TransformObjectToWorldNormal` がこの計算をします。
+
+<Viz id="rendering-textures-lighting" props={{ kind: 'normal-transform' }} caption="円を横に伸ばしたとき、接線・倍率を掛けた法線・逆数を掛けた法線の角度を比べます。" />
+
+三角形の中で混ぜた法線は、長さが1より短くなります。そこでフラグメントシェーダーで `normalize` して、長さを1に戻します。法線の向きを色にすると（`half4(normal * 0.5 + 0.5, 1)`）、−1〜1 の向きが 0〜1 の色になり、右向きは赤、上向きは緑として確かめられます。
+
+![法線を色にした球と、同じ球を横に3倍伸ばした楕円体。楕円体の輪郭の1点に、面に垂直な正しい法線（緑）と、拡大縮小をそのまま掛けて横に倒れた法線（赤）を描いています。](../../../../assets/unity/rendering/04-the-first-light/world-normals.png)
+
+## 拡散反射
+
+光がざらざらした面に当たると、いろいろな向きへ散らばります。これを**拡散反射**と呼びます。散らばるので、どこから見ても同じ明るさです。
+
+明るさは、光の来る向き L と法線 N の角度で決まります。正面から当たれば一番明るく、斜めになるほど同じ光が広い面に広がって暗くなります。この関係を**ランバートの余弦則**と呼び、内積（2つの向きがどれだけそろっているかを表す数）`dot(N, L)` で計算できます。裏側では負になるので、`saturate(dot(N, L))` で 0 に切り詰めます。
+
+```hlsl
+Light light = GetMainLight();
+half NdotL = saturate(dot(normal, light.direction));
+return half4(albedo * light.color * NdotL, 1);
+```
+
+`GetMainLight()` は、URP が選んだ一番明るい平行光（または `RenderSettings.sun`）の向き `light.direction` と色 `light.color` を返します。面そのものの色は**アルベド**（Albedo）と呼び、ここでは画像の色に `_Tint` を掛けたものです。
+
+## 鏡面反射（Blinn-Phong）
+
+つるつるした面では、光は鏡のように決まった向きへ跳ね返ります。これを**鏡面反射**と呼び、見る位置によって明るさが変わります。
+
+見る向き V は、`GetWorldSpaceNormalizeViewDir(i.worldPosition)` で求めます。光の向き L と見る向き V のちょうど間の向きを**ハーフベクトル** `H = normalize(L + V)` と呼びます。H が法線にそろうほど、反射した光が目に入ります。Blinn-Phong では、`dot(N, H)` を何乗かして、ハイライトを小さく鋭くします。
+
+```hlsl
+float3 halfVector = SafeNormalize(lightDir + viewDir);
+half exponent = 1 + _Smoothness * 100;
+half highlight = NdotL > 0 ? pow(saturate(dot(normal, halfVector)), exponent) : 0;
+```
+
+原文の `_Smoothness * 100` に1を足し、滑らかさが 0 のときに全体が光ってしまわないようにしました。光の当たらない裏側（`NdotL` が 0）でもハイライトを出しません。
+
+<Viz id="rendering-textures-lighting" props={{ kind: 'diffuse-blinn-phong' }} caption="光の角度と滑らかさを動かし、dot(N, L)、ハーフベクトル H、鏡面の曲線の変化を比べます。" />
+
+![拡散反射だけの球、Blinn-Phong の鏡面反射を足した球、URP の PBR の球の比較。右の2つには光の来る左上に白いハイライトが出ています。](../../../../assets/unity/rendering/04-the-first-light/diffuse-vs-specular.png)
+
+## エネルギー保存と金属度
+
+面は、入ってきた光より多くの光を返せません。拡散と鏡面を足した量が1を超えないことを、**エネルギー保存**と呼びます。
+
+Unity は**金属度**（Metallic）で配分を決めます。
+
+- **非金属**（誘電体。木や石やプラスチック）：光の約4%だけが鏡面で反射し（`kDielectricSpec` = 0.04）、残りが中で散らばって拡散になります。鏡面の色は白っぽい灰色です。
+- **金属**（導体）：光はほとんど鏡面で反射し、拡散はありません。鏡面の色がアルベドの色になります。
+
+その間は、金属度で滑らかにつなぎます。拡散に回る割合は `OneMinusReflectivityMetallic(_Metallic)`、鏡面の色は `lerp(kDielectricSpec.rgb, albedo, _Metallic)` です。プロパティの `[Gamma]` は、Linear の色空間でもスライダーの感覚が Gamma と同じになるように、値を変換して渡す印です。
+
+<Viz id="rendering-textures-lighting" props={{ kind: 'energy-conservation' }} caption="金属度を動かして、光1が鏡面・拡散・吸収へ分かれる量を確かめ、滑らかさで反射の山の形が変わる様子を見ます。" />
+
+![金属度 0・0.5・1 と滑らかさ 0.1・0.5・0.9 の組み合わせの球の格子。金属度が上がると拡散の橙色が消え、滑らかさが上がるとハイライトが小さく鋭くなります。](../../../../assets/unity/rendering/04-the-first-light/metallic-smoothness-grid.png)
+
+## URP の PBR 関数を使う
+
+Unity の標準の材質は、もっと正確な**物理ベースのレンダリング**（PBR：光の性質に沿った計算）を使います。原文は Built-in の `UNITY_BRDF_PBS` を呼びます。URP では、`Lighting.hlsl` の関数がこれに当たります。
+
+```hlsl
+SurfaceData surface = (SurfaceData)0;
+surface.albedo = albedo;
+surface.metallic = _Metallic;
+surface.smoothness = _Smoothness;
+surface.occlusion = 1;
+surface.alpha = 1;
+BRDFData brdfData;
+InitializeBRDFData(surface, brdfData);
+return half4(LightingPhysicallyBased(brdfData, light, normal, viewDir), 1);
+```
+
+`InitializeBRDFData` が金属度から拡散と鏡面の色を決め、`LightingPhysicallyBased` が平行光1つ分の明るさを返します。URP の Lit と同じ式です。全部の光をまとめて計算する `UniversalFragmentPBR(inputData, surfaceData)` もありますが、`bakedGI = half3(0, 0, 0)`、`shadowMask = half4(1, 1, 1, 1)` にしても空の映り込み（環境の反射）が足されます。この回では光1つの結果を確かめたいので、その中身の `LightingPhysicallyBased` を直接呼びます。
+
+| 役割 | Built-in（原文） | URP 17.6 |
+| --- | --- | --- |
+| 共通の部品 | `UnityCG.cginc`・`UnityStandardBRDF.cginc` | `Core.hlsl`・`Lighting.hlsl` |
+| 法線をワールドへ | `UnityObjectToWorldNormal` | `TransformObjectToWorldNormal` |
+| 光の向きと色 | `_WorldSpaceLightPos0`・`_LightColor0` | `GetMainLight()` の `direction`・`color` |
+| 0〜1 の内積 | `DotClamped` | `saturate(dot(N, L))` |
+| 拡散と鏡面の配分 | `DiffuseAndSpecularFromMetallic` | `OneMinusReflectivityMetallic`・`kDielectricSpec` |
+| エネルギー保存 | `EnergyConservationBetweenDiffuseAndSpecular` | `InitializeBRDFData` の中で計算 |
+| PBR の計算 | `UNITY_BRDF_PBS` | `LightingPhysicallyBased`（全部の光は `UniversalFragmentPBR`） |
+
+<ConceptDiagram diagram={flow('画素の色は、3つの向きと材質の値から決まります。', [
+  [['法線 N', 'TransformObjectToWorldNormal → normalize'], ['光 L', 'GetMainLight().direction'], ['視線 V', 'GetWorldSpaceNormalizeViewDir']],
+  [['拡散', 'アルベド × 拡散の割合 × dot(N, L)'], ['鏡面', '鏡面の色 × H と N のそろい具合']],
+  [['画素の色', '拡散 + 鏡面（合計は光より多くならない）']],
+])} />
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1 の **Universal 3D** プロジェクト（URP 17.6.0）を用意します。
+2. `unity/Assets/Rendering/04-the-first-light/` を `.meta` ごと `Assets` へコピーします。
+3. 空のシーンから既定のカメラとライトを削除し、空のゲームオブジェクトへ **Rendering 04 Scene** を付けて Play を押します。
+4. 球・楕円体・立方体が平行光1つで照らされます。`Shading Mode` を `Normals`・`Diffuse`・`Blinn Phong`・`PBR` に切り替えて比べます。
+5. `Metallic` と `Smoothness`、`Light Direction`、`Non Uniform Scale` を変えて、ハイライトと法線の色の変化を確かめます。
+
+このシェーダーは空や周りの映り込み（環境光）を足さないので、光の当たらない側は真っ黒です。URP の Lit は、そこに空の色を足しています。
+
+:::note[Unity 6 での変更]
+`UnityCG.cginc`・`UnityStandardBRDF.cginc`・`UnityStandardUtils.cginc` を、URP の `Core.hlsl` と `Lighting.hlsl` に置き換えました。光は `GetMainLight()` で受け取り、影のキーワードは使いません。Blinn-Phong の指数は `1 + _Smoothness * 100` にし、裏側ではハイライトを出しません。PBR は `UNITY_BRDF_PBS` の代わりに `InitializeBRDFData` と `LightingPhysicallyBased` を使い、環境の反射を足さずに平行光1つだけを計算します。表示の切り替えはキーワードで行い、名前空間と asmdef は `CSharpLearn.Rendering.TheFirstLight` です。
+:::
+
+## 完成版コード
+
+<details><summary>Shaders/MyFirstLightingShader.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/MyFirstLightingShader.shader" /></details>
+<details><summary>Scripts/Rendering04Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/Rendering04Scene.cs" /></details>
+
+## 課題
+
+1. 法線が真上 (0, 1, 0)、光の来る向きが斜め 60° のとき、拡散反射の明るさは正面のときの何倍ですか。
+2. 球を X だけ2倍に伸ばしました。オブジェクト空間の法線 (1, 1, 0) を、正しく移した向きは (2, 1, 0) と (0.5, 1, 0) のどちらの向きに近いですか。
+3. 金属度 1 のとき、拡散の色と鏡面の色はそれぞれ何になりますか。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. dot(N, L) = cos 60° = 0.5 なので、半分の明るさです。
+2. 法線には倍率の逆数を掛けるので (1 × 1/2, 1, 0) = (0.5, 1, 0) の向きです。(2, 1, 0) は位置と同じ行列を掛けた、横に倒れすぎた向きです。
+3. `OneMinusReflectivityMetallic(1)` = 0 なので拡散は黒（0）、鏡面の色は `lerp(0.04, albedo, 1)` = アルベドです。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-rendering-04-quiz" questions={[
+  { q: '非一様な拡大縮小をした物の法線に掛けるのは？', choices: ['モデル行列そのもの', 'モデル行列の逆行列の転置', '投影行列'], answer: 1, explain: 'そのまま掛けると法線が面から倒れます。TransformObjectToWorldNormal が逆行列の転置を使います。' },
+  { q: '拡散反射の明るさを決める式は？', choices: ['saturate(dot(N, L))', 'dot(V, H)', 'pow(dot(N, V), 100)'], answer: 0, explain: '光の向きと法線の内積です。裏側は 0 に切り詰めます。' },
+  { q: 'Blinn-Phong のハーフベクトル H は？', choices: ['光と法線の外積', '法線の逆向き', '光の向きと視線の向きの間 normalize(L + V)'], answer: 2, explain: 'H が法線にそろうほど、反射した光が目に入ります。' },
+  { q: '金属度 1 の面で起きることは？', choices: ['拡散が消え、鏡面がアルベドの色になる', '鏡面が消え、拡散だけになる', '光より明るく光る'], answer: 0, explain: '金属は光を中で散らさず、表面で色付きの反射をします。' },
+  { q: '滑らかさを上げると、ハイライトはどうなる？', choices: ['大きくぼやける', '消える', '小さく鋭くなり、周りは暗くなる'], answer: 2, explain: '反射する光の量はそのままで、狭い範囲に集まります。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 法線は `TransformObjectToWorldNormal`（逆行列の転置）でワールドへ移し、画素ごとに `normalize` しました。
+- 拡散反射は `saturate(dot(N, L))` で、見る位置に関係しません。
+- 鏡面反射はハーフベクトル `H = normalize(L + V)` と滑らかさでハイライトを作りました。
+- 金属度で拡散と鏡面を配分し、URP の `InitializeBRDFData` と `LightingPhysicallyBased` で PBR の光を計算しました。
+</Summary>
+
+第5回以降は順次公開予定です。全体の流れは [Rendering の概要](/unity/rendering/) でふり返れます。

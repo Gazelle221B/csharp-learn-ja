@@ -1,0 +1,179 @@
+---
+title: テクスチャの合成
+description: 2枚の画像を掛け合わせて細かい模様を足し、Splat Map の割合で4枚の画像を塗り分けます。色空間ごとの補正と、遠くの模様を消すミップマップも調べます。
+tldr:
+  - '🎯 細部の画像と Splat Map で、複数の画像を1つの面に混ぜる'
+  - '💡 細部の 0.5 は「変えない」。色空間に合わせた数を掛ける'
+  - '⚠️ Splat Map は色ではなく割合のデータ。sRGB の変換を外す'
+sidebar:
+  order: 16
+module:
+  minutes: 70
+  level: 中級
+  objectives:
+    - 2組の UV を1つの float4 に詰めて、2枚の画像を別々の繰り返しで読める
+    - 細部の画像を掛けるときに 0.5 を中立にする理由を、Gamma と Linear で説明できる
+    - 遠くのミップマップを灰色へ寄せて、細かいちらつきを消せる
+    - Splat Map の R・G・B と残りの割合で、4枚の画像を混ぜられる
+  prerequisites:
+    - 第2回の頂点シェーダーとフラグメントシェーダー
+    - 第2回の Tiling・Offset とミップマップ
+references:
+  - title: 'Catlike Coding（原文） Rendering 3, Combining Textures'
+    url: https://catlikecoding.com/unity/tutorials/rendering/part-3/
+  - title: 'Unity スクリプトリファレンス: ColorSpace'
+    url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/ColorSpace.html
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import detailSource from '../../../../../unity/Assets/Rendering/03-combining-textures/Shaders/TexturedWithDetail.shader?raw';
+import splattingSource from '../../../../../unity/Assets/Rendering/03-combining-textures/Shaders/TextureSplatting.shader?raw';
+import sceneSource from '../../../../../unity/Assets/Rendering/03-combining-textures/Scripts/Rendering03Scene.cs?raw';
+
+1枚の画像を大きく引き伸ばすと、近くで見たときにぼやけます。この回では、**画像を2枚以上混ぜる**シェーダーを2つ書きます。1つは大きな模様に細かい模様を重ねる方法、もう1つは地図のような画像の色の割合で、草・砂・水・岩を塗り分ける方法です。
+
+![Rendering 第3回の完成画面。床は草・砂・水・岩の4枚の模様を塗り分け、球は石畳の画像に細かい溝の模様を重ねています。](../../../../assets/unity/rendering/03-combining-textures/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Rendering 3」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/rendering/part-3/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 複数の画像を掛け合わせる
+
+大きな模様の画像（**元の画像**、`_MainTex`）に、細かい模様の画像（**細部の画像**、`_DetailTex`）を重ねます。重ね方は**掛け算**です。色は 0〜1 の数なので、掛けると色が混ざります。
+
+2枚の画像は、別々の Tiling で読みたいことがあります。たとえば元の画像は1回、細部の画像は10回繰り返す、という具合です。そこで UV を2組計算し、フラグメントシェーダーへ送ります。
+
+![細部の画像の重ね方。左は元の石畳の画像、中央は 0.5 の灰色を中心にした細部の画像を3回繰り返したもの、右は2つを掛けて2倍にした結果です。](../../../../assets/unity/rendering/03-combining-textures/detail-texture.png)
+
+## 2組の UV を1つの float4 に詰める
+
+受け渡し口（`TEXCOORD0` など）は数に限りがあるので、2組の UV を `float4 uv : TEXCOORD0` の1つにまとめます。前の2つ `i.uv.xy` に元の画像の UV、後ろの2つ `i.uv.zw` に細部の画像の UV を入れます。
+
+```hlsl
+i.uv.xy = TRANSFORM_TEX(v.uv, _MainTex);   // 元の画像の Tiling と Offset
+i.uv.zw = TRANSFORM_TEX(v.uv, _DetailTex); // 細部の画像の Tiling と Offset
+```
+
+<ConceptDiagram diagram={flow('同じ頂点の UV から、2枚の画像それぞれの読む場所を作ります。', [
+  [['v.uv（メッシュの UV）', '0〜1 の座標が1組']],
+  [['i.uv.xy', '_MainTex_ST で元の画像の場所'], ['i.uv.zw', '_DetailTex_ST で細部の画像の場所']],
+  [['フラグメントシェーダー', '2枚を読んで掛け合わせる']],
+])} />
+
+## 0.5 を「変えない」にする
+
+細部の画像の色をそのまま掛けると、1 より小さい数を掛けるので、どこも必ず暗くなります。そこで細部の画像は **0.5 の灰色を中心**に描き、読んだ値を2倍します。0.5 × 2 = 1 なので、灰色の場所は元の色のまま、灰色より暗い場所は暗く、明るい場所は明るくなります。
+
+ここで色空間（色の数値をどう扱うかの決まり）に注意します。
+
+- **Gamma**：画像の値をそのまま計算に使います。0.5 の灰色は 0.5 なので、2 を掛ければ 1 です。
+- **Linear**：画像の値を、光の量に比例する値（リニアの値）に直してから計算します。画面で 0.5 に見える灰色は、リニアでは約 0.2176 です。これを 1 にするには、2 ではなく約 4.59479 を掛けます。
+
+Built-in の `UnityCG.cginc` には、この数を入れた `unity_ColorSpaceDouble` があります。URP 17.6 の `Core.hlsl` にはないので、このシェーダーでは `UNITY_COLORSPACE_GAMMA`（Gamma のときに Unity が定義する印）で分けて、同じ名前と値を自分で定義します。
+
+```hlsl
+half4 color = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv.xy) * _Tint;
+color.rgb *= SAMPLE_TEXTURE2D(_DetailTex, sampler_DetailTex, i.uv.zw).rgb * unity_ColorSpaceDouble.rgb;
+```
+
+<Viz id="rendering-textures-lighting" props={{ kind: 'detail-fade' }} caption="細部の値と色空間を変えて、元の色に掛かる明るさの倍率を比べます。ミップレベルを上げると、細部の値が 0.5 に寄っていきます。" />
+
+## 遠くの細部をミップマップで消す
+
+床のように遠くまで続く面では、細部の画像の小さいミップマップ（縮めた版）が使われます。細かい模様を縮めると、画素ごとに明暗が入れ替わって**ちらつき**ます。
+
+原文では、画像の読み込み設定の **Fade Out Mip Maps** を使い、小さい版ほど灰色に近づけます。灰色は「変えない」なので、遠くでは細部の模様が消え、元の画像だけが見えます。この回ではコードで画像を作るので、`FillDetailTexture` でミップマップを1段ずつ自分で縮め、`fadeDetailMip` が有効なら3段目でちょうど 128（0.5 の灰色）になるように混ぜます。
+
+![同じ床を手前から奥まで見た比較。左は細部の模様が奥まで残ってざらつき、右は奥へ行くほど灰色に寄って元の石畳だけになります。](../../../../assets/unity/rendering/03-combining-textures/detail-fade.png)
+
+## Splat Map で4枚を塗り分ける
+
+広い地面を、草や砂の画像で塗り分けたいとします。1枚の大きな画像に全部を描くと、細かさが足りません。代わりに、**どこにどの画像を使うか**だけを描いた小さな画像を用意します。これを **Splat Map** と呼びます。
+
+2枚なら、Splat Map の赤 `splat.r` を割合にして `lerp` で混ぜます。`lerp(a, b, t)` は、t が 0 なら a、1 なら b、その間なら割合で混ぜた値を返す関数です。4枚に広げるときは、R・G・B を1〜3枚目の割合にし、残り `1 - splat.r - splat.g - splat.b` を4枚目の割合にします。
+
+```hlsl
+half4 weights = half4(splat.r, splat.g, splat.b, saturate(1 - splat.r - splat.g - splat.b));
+weights /= max(weights.r + weights.g + weights.b + weights.a, 1e-4);
+```
+
+4つの割合の合計が1なら、どの画素も4枚の色の間に収まります。R + G + B が1を超えると4枚目が負になって色を引いてしまうので、このシェーダーは4枚目を0未満にせず、合計で割ってそろえます。
+
+Splat Map は繰り返さず、面全体に1回だけ広げます。4枚の模様は細かく繰り返したいので、Splat Map の `_MainTex_ST` を模様のほうに使い（`i.uv`）、Splat Map 自体は元の UV（`i.uvSplat`）で読みます。4枚には `[NoScaleOffset]` を付けて、Inspector に使わない Tiling の欄を出さないようにします。
+
+![Splat Map と合成の結果。左は赤・緑・青・黒に塗り分けた Splat Map、右は4枚の模様を4×4回繰り返して塗り分けた結果、下は使った4枚の模様です。](../../../../assets/unity/rendering/03-combining-textures/texture-splatting.png)
+
+<Viz id="rendering-textures-lighting" props={{ kind: 'texture-splatting' }} caption="Splat Map の R・G・B を動かし、4枚目の割合と、合計が1を超えたときの色の崩れ方を比べます。" />
+
+## Splat Map は色ではなくデータ
+
+Splat Map の値は色ではなく**割合**です。Linear の色空間では、色の画像は読むときにリニアの値へ直されます。割合の画像まで直されると、0.5 が約 0.2176 になって混ぜ方が狂います。
+
+画像ファイルを使うときは、Inspector の **sRGB (Color Texture)** のチェックを外します。コードで作るときは、`new Texture2D(..., mipChain, linear: true)` のように `linear: true` を渡します。Gamma の色空間では直す処理がないので、どちらでも同じ結果です。
+
+<ConceptDiagram diagram={flow('画像には色を表すものと、数（データ）を表すものがあります。', [
+  [['色の画像', '元の画像・細部の画像・4枚の模様。sRGB のまま']],
+  [['データの画像', 'Splat Map。sRGB を外し linear: true']],
+  [['シェーダー', '色はリニアに直して計算し、割合はそのまま使う']],
+])} />
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1 の **Universal 3D** プロジェクト（URP 17.6.0）を用意します。
+2. `unity/Assets/Rendering/03-combining-textures/` を `.meta` ごと `Assets` へコピーします。
+3. 空のシーンから既定のカメラを削除し、空のゲームオブジェクトへ **Rendering 03 Scene** を付けて Play を押します。
+4. 床と球に石畳と細部の模様が出ます。`Fade Detail Mip` を切ると、奥の床がざらつくことを確かめます。
+5. `Mode` を `Splatting` に変えると、床と球が4枚の模様で塗り分けられます。`Splat Tiling` で模様の細かさを変えます。
+6. **Project Settings → Player → Color Space** を Gamma と Linear で切り替えても、細部の灰色の部分は元の色のままです。
+
+`Main Texture`・`Detail Texture`・`Splat Map Texture` に画像を指定すると、自作の画像の代わりに使います。指定した画像は書き換えも破棄もしません。
+
+:::note[Unity 6 での変更]
+`CGPROGRAM` と `UnityCG.cginc` を URP の `HLSLPROGRAM` と `Core.hlsl` に置き換え、画像は `TEXTURE2D`・`SAMPLER`・`SAMPLE_TEXTURE2D` で読みます。URP には `unity_ColorSpaceDouble` がないので、`UNITY_COLORSPACE_GAMMA` で分けて同じ値を定義しました。Fade Out Mip Maps の代わりにミップマップをコードで作り、Splat Map は `linear: true` の画像にしました。4枚の割合は合計で割り、R + G + B が1を超えても色の範囲から外れないようにしています。名前空間と asmdef は `CSharpLearn.Rendering.CombiningTextures` です。
+:::
+
+## 完成版コード
+
+<details><summary>Shaders/TexturedWithDetail.shader</summary><Code code={detailSource} lang="hlsl" title="Shaders/TexturedWithDetail.shader" /></details>
+<details><summary>Shaders/TextureSplatting.shader</summary><Code code={splattingSource} lang="hlsl" title="Shaders/TextureSplatting.shader" /></details>
+<details><summary>Scripts/Rendering03Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/Rendering03Scene.cs" /></details>
+
+## 課題
+
+1. Gamma の色空間で、元の色 0.6 に細部の値 0.25 と 0.75 を重ねると、それぞれ何になりますか。
+2. Linear の色空間で、細部の値を2倍するだけにすると、0.5 の灰色の場所はどうなりますか。
+3. Splat Map の値が R = 0.2、G = 0.3、B = 0.1 の画素では、4枚目の割合はいくつですか。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 0.6 × 0.25 × 2 = 0.3（暗くなる）と、0.6 × 0.75 × 2 = 0.9（明るくなる）です。
+2. 0.5 の灰色はリニアで約 0.2176 なので、2倍しても約 0.435 です。元の色が半分以下に暗くなってしまいます。だから約 4.59479 を掛けます。
+3. 1 − 0.2 − 0.3 − 0.1 = 0.4 です。4つの割合の合計は 0.2 + 0.3 + 0.1 + 0.4 = 1 になります。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-rendering-03-quiz" questions={[
+  { q: '2組の UV を1つの float4 に入れたとき、細部の画像の UV はどこ？', choices: ['i.uv.zw', 'i.uv.xy', 'i.uv.w だけ'], answer: 0, explain: '前の2つ xy が元の画像、後ろの2つ zw が細部の画像です。' },
+  { q: 'Linear の色空間で、細部の 0.5 を「変えない」にするために掛ける数は？', choices: ['2', '約 4.59479', '0.5'], answer: 1, explain: '0.5 の灰色はリニアで約 0.2176 なので、その逆数の約 4.59479 を掛けます。' },
+  { q: 'Fade Out Mip Maps で小さいミップマップを灰色に寄せる理由は？', choices: ['画像の容量を減らすため', '近くの模様を濃くするため', '遠くの細かい模様のちらつきを消すため'], answer: 2, explain: '灰色は「変えない」なので、遠くでは元の画像だけが見えます。' },
+  { q: '4枚目の画像の割合は？', choices: ['1 − R − G − B', 'R × G × B', 'Splat Map の A'], answer: 0, explain: 'R・G・B の残りを4枚目に使い、合計を1にします。' },
+  { q: 'Splat Map を linear: true（sRGB を外す）で読む理由は？', choices: ['色を鮮やかにするため', '割合のデータをリニアの値へ直さないため', '繰り返しを止めるため'], answer: 1, explain: '色として直されると、0.5 が約 0.2176 になり混ぜ方が狂います。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 2組の UV を `float4` の xy と zw に詰め、2枚の画像を別々の Tiling で読みました。
+- 細部の画像は 0.5 を中立にし、`unity_ColorSpaceDouble`（Gamma は2、Linear は約 4.59479）を掛けました。
+- 小さいミップマップを灰色に寄せ、遠くの細部のちらつきを消しました。
+- Splat Map の R・G・B と残りの割合で4枚を混ぜ、割合の画像は sRGB を外して読みました。
+</Summary>
+
+次は [第4回：最初の光](/unity/rendering/04-the-first-light/) で、法線と光の向きから明るさを計算します。

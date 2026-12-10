@@ -10,8 +10,8 @@ using Object = UnityEngine.Object;
 
 namespace UnityVerify
 {
-    // Rendering series, lessons 01 (matrices) and 02 (shader fundamentals).
-    internal static class ScreenshotRendering
+    // Rendering series, lessons 01 (matrices) and 02 (shader fundamentals). Lessons 03-04 live in ScreenshotRendering34.cs.
+    internal static partial class ScreenshotRendering
     {
         private static readonly Color AxisX = new Color32(255, 110, 100, 255);
         private static readonly Color AxisY = new Color32(110, 225, 130, 255);
@@ -29,6 +29,14 @@ namespace UnityVerify
             yield return Shot("02-shader-fundamentals/uv-coordinates", UvCoordinates);
             yield return Shot("02-shader-fundamentals/filtering-wrap", FilteringWrap);
             yield return Shot("02-shader-fundamentals/gameplay", ShaderGameplay);
+            yield return Shot("03-combining-textures/detail-texture", DetailTexture);
+            yield return Shot("03-combining-textures/detail-fade", DetailFade);
+            yield return Shot("03-combining-textures/texture-splatting", TextureSplatting);
+            yield return Shot("03-combining-textures/gameplay", CombiningGameplay);
+            yield return Shot("04-the-first-light/world-normals", WorldNormals);
+            yield return Shot("04-the-first-light/diffuse-vs-specular", DiffuseVersusSpecular);
+            yield return Shot("04-the-first-light/metallic-smoothness-grid", MetallicSmoothnessGrid);
+            yield return Shot("04-the-first-light/gameplay", LightingGameplay);
         }
 
         private static Screenshot Shot(string name, Action build) =>

@@ -99,9 +99,9 @@ const marchingSquaresSeries = {
 const renderingSeries = {
   directory: 'rendering',
   label: 'Rendering',
-  lessons: ['01-matrices', '02-shader-fundamentals'],
+  lessons: ['01-matrices', '02-shader-fundamentals', '03-combining-textures', '04-the-first-light'],
   previous: 'marching-squares/05-being-colorful/',
-  previewAlt: /4色の画像を2回ずつ繰り返して貼った四角形と球/,
+  previewAlt: /平行光1つで照らした球と楕円体と金属の立方体/,
   checkSliders: true,
 };
 const finalMeshSlugs = proceduralMeshSlugs.slice(-2);

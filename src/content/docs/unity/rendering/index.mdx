@@ -1,10 +1,10 @@
 ---
 title: Rendering シリーズ（概要）
-description: Unity 6 の URP で、座標の行列計算から自作シェーダーまでを順に学ぶ全20回のシリーズです。現在は第1回の行列と第2回のシェーダーの基礎を公開しています。
+description: Unity 6 の URP で、座標の行列計算から自作シェーダー、画像の合成、光の計算までを順に学ぶ全20回のシリーズです。現在は第1〜4回を公開しています。
 tldr:
   - '🎯 点が画面の色になるまでを自分で組み立てる'
   - '💡 行列で位置を決め、シェーダーで色を決める'
-  - '⚠️ 公開中は第1〜2回。第3回以降は順次公開予定'
+  - '⚠️ 公開中は第1〜4回。第5回以降は順次公開予定'
 sidebar:
   order: 13
   label: 概要
@@ -15,6 +15,10 @@ references:
     url: https://catlikecoding.com/unity/tutorials/rendering/part-1/
   - title: 'Catlike Coding（原文） Rendering 2, Shader Fundamentals'
     url: https://catlikecoding.com/unity/tutorials/rendering/part-2/
+  - title: 'Catlike Coding（原文） Rendering 3, Combining Textures'
+    url: https://catlikecoding.com/unity/tutorials/rendering/part-3/
+  - title: 'Catlike Coding（原文） Rendering 4, The First Light'
+    url: https://catlikecoding.com/unity/tutorials/rendering/part-4/
 ---
 
 import { PathLessonMap, Viz } from '../../../../components';
@@ -23,7 +27,7 @@ import { flow } from '../../../../viz/unity/noise-lesson-steps';
 
 画面に立体が映るまでには、**点の位置を計算する**仕事と、**画面の1点ごとの色を決める**仕事があります。このシリーズでは、その2つを自分のコードで書いて、少しずつ絵を豊かにしていきます。
 
-全20回のシリーズです。**現在は第1〜2回を公開中**で、第3〜20回は順次公開予定です。
+全20回のシリーズです。**現在は第1〜4回を公開中**で、第5〜20回は順次公開予定です。
 
 :::note[出典とライセンス]
 Jasper Flick の「Rendering」シリーズをもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文のシリーズ](https://catlikecoding.com/unity/tutorials/rendering/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
@@ -51,11 +55,30 @@ Jasper Flick の「Rendering」シリーズをもとに、日本語の説明と�
 
 [第2回：シェーダーの基礎](/unity/rendering/02-shader-fundamentals/)
 
+### 第3回：テクスチャの合成
+
+大きな模様に細かい模様の画像を掛け合わせ、遠くでは灰色へ消します。地図のような割合の画像（Splat Map）で、草・砂・水・岩の4枚を塗り分けます。
+
+![Rendering 第3回の完成画面。4枚の模様で塗り分けた床の上に、石畳に細かい溝を重ねた球が置かれています。](../../../../assets/unity/rendering/03-combining-textures/gameplay.png)
+
+[第3回：テクスチャの合成](/unity/rendering/03-combining-textures/)
+
+### 第4回：最初の光
+
+面の向き（法線）と光の向きから、ざらざらした面の明るさ（拡散反射）と、つるつるした面のハイライト（鏡面反射）を計算します。金属度と滑らかさで、URP の物理ベースの計算につなげます。
+
+![Rendering 第4回の完成画面。平行光1つで照らした橙色の球と楕円体、金色の立方体に、光の来る側のハイライトが出ています。](../../../../assets/unity/rendering/04-the-first-light/gameplay.png)
+
+<Viz id="rendering-textures-lighting" props={{ kind: 'lighting-stages' }} caption="法線を色にする段階から、拡散・鏡面・金属の PBR まで、同じ球の見え方を5段階で追います。" />
+
+[第4回：最初の光](/unity/rendering/04-the-first-light/)
+
 ## 全20回の道のり
 
-<ConceptDiagram diagram={flow('行列とシェーダーから始め、光と影、材質、描き方の工夫へ進みます。第3回から先は順次公開予定です。', [
+<ConceptDiagram diagram={flow('行列とシェーダー、画像の合成と最初の光まで公開中です。第5回から先は順次公開予定です。', [
   [['第1〜2回（公開中）', '行列、シェーダーの基礎']],
-  [['第3〜7回（予定）', '画像の重ね合わせ、光、でこぼこ、影']],
+  [['第3〜4回（公開中）', '画像の重ね合わせ、法線と最初の光']],
+  [['第5〜7回（予定）', '複数の光、でこぼこ、影']],
   [['第8〜12回（予定）', '映り込み、複雑な材質、透明な物']],
   [['第13〜20回（予定）', '遅延描画、霧、焼いた光、同じ物の大量描画、視差']],
 ])} />

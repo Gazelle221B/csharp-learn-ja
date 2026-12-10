@@ -1,0 +1,7 @@
+{
+  "name": "CSharpLearn.Rendering.CombiningTextures",
+  "rootNamespace": "CSharpLearn.Rendering.CombiningTextures",
+  "references": [
+    "Unity.RenderPipelines.Universal.Runtime"
+  ]
+}
