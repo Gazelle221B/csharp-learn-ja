@@ -184,6 +184,9 @@ const unity = {
   renderingMoreComplexity: 'unity/rendering/10-more-complexity',
   renderingTransparency: 'unity/rendering/11-transparency',
   renderingSemitransparentShadows: 'unity/rendering/12-semitransparent-shadows',
+  renderingDeferredShading: 'unity/rendering/13-deferred-shading',
+  renderingFog: 'unity/rendering/14-fog',
+  renderingDeferredLights: 'unity/rendering/15-deferred-lights',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -897,4 +900,15 @@ export const concepts = [
   concept('unity-rendering-dithered-shadows', 'しきい値の表で影の画素を間引く', { unity: unity.renderingSemitransparentShadows }, ['_SEMITRANSPARENT_SHADOWS', 'SV_POSITION']),
   concept('unity-rendering-dither-resolution', '影の画像の細かさとぼかしで点の見え方が変わる', { unity: unity.renderingSemitransparentShadows }, []),
   concept('unity-rendering-shadow-mode', '影の種類をマテリアルごとに選ぶ', { unity: unity.renderingSemitransparentShadows }, ['SetShaderPassEnabled("ShadowCaster", false)']),
+  concept('unity-rendering-deferred-path', '光を後から画素ごとに足す Deferred', { unity: unity.renderingDeferredShading }, []),
+  concept('unity-rendering-gbuffer', 'G バッファに光の材料を書く', { unity: unity.renderingDeferredShading }, ['UniversalGBuffer', 'PackGBuffersBRDFData']),
+  concept('unity-rendering-deferred-transparent', '透ける物は Deferred でも Forward で描く', { unity: unity.renderingDeferredShading }, []),
+  concept('unity-rendering-gbuffer-view', 'Renderer Feature で G バッファを画面に出す', { unity: unity.renderingDeferredShading }, ['DrawProcedural']),
+  concept('unity-rendering-fog-modes', '霧の3つの式で物の色が残る割合を決める', { unity: unity.renderingFog }, ['MixFog', 'ComputeFogFactorZ0ToFar', '#pragma multi_compile_fog']),
+  concept('unity-rendering-fog-distance', '霧の遠さを深度か距離で測る', { unity: unity.renderingFog }, ['_FOG_DISTANCE']),
+  concept('unity-rendering-deferred-fog', 'Deferred の霧は URP の霧のパスが掛ける', { unity: unity.renderingFog }, []),
+  concept('unity-rendering-own-light-pass', '光のパスを Renderer Feature で自分で足す', { unity: unity.renderingDeferredLights }, ['AfterRenderingDeferredLights', 'UnpackGBuffers']),
+  concept('unity-rendering-position-from-depth', '画面の位置と深度から世界の位置を作り直す', { unity: unity.renderingDeferredLights }, ['ComputeWorldSpacePosition']),
+  concept('unity-rendering-deferred-main-light', '主光源の光と影を画素ごとに足す', { unity: unity.renderingDeferredLights }, ['MainLightShadow']),
+  concept('unity-rendering-light-volume', '点光源は光の届く球の中だけを照らす', { unity: unity.renderingDeferredLights }, []),
 ];

@@ -1,0 +1,10 @@
+{
+  "name": "CSharpLearn.Rendering.Fog.Editor",
+  "rootNamespace": "CSharpLearn.Rendering.Fog.Editor",
+  "references": [
+    "CSharpLearn.Rendering.Fog"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}

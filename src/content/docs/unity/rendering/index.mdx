@@ -1,10 +1,10 @@
 ---
 title: Rendering シリーズ（概要）
-description: Unity 6 の URP で、座標の行列計算から自作シェーダー、画像の合成、光の計算、影と映り込み、複雑な材質、透明な物と半透明の影までを順に学ぶ全20回のシリーズです。現在は第1〜12回を公開しています。
+description: Unity 6 の URP で、座標の行列計算から自作シェーダー、画像の合成、光の計算、影と映り込み、複雑な材質、透明な物と半透明の影、遅延描画と霧までを順に学ぶ全20回のシリーズです。現在は第1〜15回を公開しています。
 tldr:
   - '🎯 点が画面の色になるまでを自分で組み立てる'
   - '💡 行列で位置を決め、シェーダーで色を決める'
-  - '⚠️ 公開中は第1〜12回。第13回以降は順次公開予定'
+  - '⚠️ 公開中は第1〜15回。第16回以降は順次公開予定'
 sidebar:
   order: 13
   label: 概要
@@ -35,6 +35,12 @@ references:
     url: https://catlikecoding.com/unity/tutorials/rendering/part-11/
   - title: 'Catlike Coding（原文） Rendering 12, Semitransparent Shadows'
     url: https://catlikecoding.com/unity/tutorials/rendering/part-12/
+  - title: 'Catlike Coding（原文） Rendering 13, Deferred Shading'
+    url: https://catlikecoding.com/unity/tutorials/rendering/part-13/
+  - title: 'Catlike Coding（原文） Rendering 14, Fog'
+    url: https://catlikecoding.com/unity/tutorials/rendering/part-14/
+  - title: 'Catlike Coding（原文） Rendering 15, Deferred Lights'
+    url: https://catlikecoding.com/unity/tutorials/rendering/part-15/
 ---
 
 import { PathLessonMap, Viz } from '../../../../components';
@@ -43,7 +49,7 @@ import { flow } from '../../../../viz/unity/noise-lesson-steps';
 
 画面に立体が映るまでには、**点の位置を計算する**仕事と、**画面の1点ごとの色を決める**仕事があります。このシリーズでは、その2つを自分のコードで書いて、少しずつ絵を豊かにしていきます。
 
-全20回のシリーズです。**現在は第1〜12回を公開中**で、第13〜20回は順次公開予定です。
+全20回のシリーズです。**現在は第1〜15回を公開中**で、第16〜20回は順次公開予定です。
 
 :::note[出典とライセンス]
 Jasper Flick の「Rendering」シリーズをもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文のシリーズ](https://catlikecoding.com/unity/tutorials/rendering/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
@@ -165,16 +171,47 @@ Jasper Flick の「Rendering」シリーズをもとに、日本語の説明と�
 
 [第12回：半透明の影](/unity/rendering/12-semitransparent-shadows/)
 
+### 第13回：遅延シェーディング
+
+物を描くときには光を計算せず、面の色・反射の割合・法線・なめらかさを G バッファに書いておき、光は後から画面の画素ごとに足します。自作シェーダーに G バッファへ書くパスを足し、Forward では1つの物に当たる光の数に上限があるのに、Deferred では全部の光が当たることを確かめます。
+
+![Rendering 第13回の完成画面。円く並んだ球と箱の床に、緑・赤・黄色などの点光源の光が何か所も当たっています。](../../../../assets/unity/rendering/13-deferred-shading/gameplay.png)
+
+![同じ場面を G バッファの1枚ずつに分けて並べた画像。面の色、反射の割合、法線、なめらかさ、間接光、完成した絵の6枚です。](../../../../assets/unity/rendering/13-deferred-shading/gbuffer.png)
+
+[第13回：遅延シェーディング](/unity/rendering/13-deferred-shading/)
+
+### 第14回：霧
+
+遠さから物の色が残る割合を Linear・Exponential・Exponential Squared の式で求め、霧の色と混ぜます。遠さを深度で測るか距離で測るかを選べるようにし、Deferred では URP の霧のパスが深度で霧を掛けることを確かめます。
+
+![Rendering 第14回の完成画面。奥へ続く廊下の両側の球と箱が、遠いほど青みがかった灰色の霧に溶け込みます。](../../../../assets/unity/rendering/14-fog/gameplay.png)
+
+![同じ廊下を Linear・Exponential・Exponential Squared の3つの式で描いて並べた画像。式によって奥のかすみ方が違います。](../../../../assets/unity/rendering/14-fog/fog-modes.png)
+
+[第14回：霧](/unity/rendering/14-fog/)
+
+### 第15回：遅延ライティング
+
+URP に任せていた Deferred の光のパスを、主光源について自分で書きます。G バッファを読み、画面の位置と深度から世界の位置を作り直し、主光源の光と影を足して、URP の光のパスと同じ色になることを確かめます。
+
+![Rendering 第15回の完成画面。床の球や箱や円柱と奥の壁に、右奥から差す主光源の光と影が落ちています。](../../../../assets/unity/rendering/15-deferred-lights/gameplay.png)
+
+![URP の光のパス、自分の光のパス、影を省いた自分の光のパスで描いた同じ場面を3つ並べた画像。左の2枚は同じ絵で、右の1枚だけ影がありません。](../../../../assets/unity/rendering/15-deferred-lights/urp-vs-mine.png)
+
+[第15回：遅延ライティング](/unity/rendering/15-deferred-lights/)
+
 ## 全20回の道のり
 
-<ConceptDiagram diagram={flow('行列とシェーダー、画像の合成と光、複数の光とでこぼこ、影と映り込み、複雑な材質、透明な物と半透明の影まで公開中です。第13回から先は順次公開予定です。', [
+<ConceptDiagram diagram={flow('行列とシェーダー、画像の合成と光、複数の光とでこぼこ、影と映り込み、複雑な材質、透明な物と半透明の影、遅延描画と霧まで公開中です。第16回から先は順次公開予定です。', [
   [['第1〜2回（公開中）', '行列、シェーダーの基礎']],
   [['第3〜4回（公開中）', '画像の重ね合わせ、法線と最初の光']],
   [['第5〜6回（公開中）', '複数の光、でこぼこ']],
   [['第7〜8回（公開中）', '影、映り込み']],
   [['第9〜10回（公開中）', '複雑な材質、遮蔽と細部マスク']],
   [['第11〜12回（公開中）', '透明な物、半透明の影']],
-  [['第13〜20回（予定）', '遅延描画、霧、焼いた光、同じ物の大量描画、視差']],
+  [['第13〜15回（公開中）', '遅延描画、霧、自分で書く光のパス']],
+  [['第16〜20回（予定）', '焼いた光、同じ物の大量描画、視差']],
 ])} />
 
 ## 原文からの翻案方針
@@ -182,7 +219,7 @@ Jasper Flick の「Rendering」シリーズをもとに、日本語の説明と�
 原文は Unity の古い描画方式（Built-in Render Pipeline）で書かれています。このシリーズでは、Unity 6 の標準である **URP**（Universal Render Pipeline）の HLSL シェーダーへ書き換え、考え方はそのままに、今の Unity で動くようにします。
 
 :::note[Unity 6 での変更]
-Unity 6000.6.10f1、URP 17.6.0、Input System 1.20.1、Gamma カラースペースで検証しています。第7〜12回のテストは Linear カラースペースでも確かめています。原文の `CGPROGRAM` と `UnityCG.cginc` を、`HLSLPROGRAM` と URP の `Core.hlsl` に置き換えました。点のプレハブや画像ファイルを用意しなくても動くように、立方体の格子と練習用の画像はコードで作ります。各回のフォルダーは独立していて、1つだけを `Assets` へコピーすれば試せます。
+Unity 6000.6.10f1、URP 17.6.0、Input System 1.20.1、Gamma カラースペースで検証しています。第7〜15回のテストは Linear カラースペースでも確かめています。原文の `CGPROGRAM` と `UnityCG.cginc` を、`HLSLPROGRAM` と URP の `Core.hlsl` に置き換えました。点のプレハブや画像ファイルを用意しなくても動くように、立方体の格子と練習用の画像はコードで作ります。各回のフォルダーは独立していて、1つだけを `Assets` へコピーすれば試せます。
 :::
 
 <PathLessonMap path="unity/rendering" />

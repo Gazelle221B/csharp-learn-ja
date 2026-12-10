@@ -1,0 +1,10 @@
+{
+  "name": "CSharpLearn.Rendering.DeferredShading.Editor",
+  "rootNamespace": "CSharpLearn.Rendering.DeferredShading.Editor",
+  "references": [
+    "CSharpLearn.Rendering.DeferredShading"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}

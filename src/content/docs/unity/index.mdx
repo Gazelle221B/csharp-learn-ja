@@ -71,7 +71,7 @@ Hex Map の第25・26回では、水が蒸発して雲になり、雨で地面�
 
 [Marching Squares シリーズ](/unity/marching-squares/)は、平面をチャンクとボクセル格子へ分けてリアルタイムに2D輪郭を編集する全5回の完結シリーズです。[第1回](/unity/marching-squares/01-partitioning-space/)ではチャンク分割と4隅ビットマスクによる16通りの三角形分割、Input System のステンシル編集を組み立て、[第2回](/unity/marching-squares/02-sharing-and-crossing/)では1次元頂点キャッシュと辺上の厳密交点で滑らかな曲線輪郭を描きます。[第3回](/unity/marching-squares/03-staying-sharp/)では交点の法線から角の点を求めて四角形の直角を保ち、[第4回](/unity/marching-squares/04-erecting-walls/)では輪郭に沿って奥へ伸びる壁を立て、角では法線を分けて陰影をくっきりさせます。[第5回](/unity/marching-squares/05-being-colorful/)ではボクセルに塗りの種類を持たせ、3色の境目を1つの合流点でそろえて、空いた側にだけ壁を立てます。
 
-[Rendering シリーズ](/unity/rendering/)は、画面に立体が映るまでの計算を自分のコードで書く全20回のシリーズで、現在は第1〜12回を公開中です（第13〜20回は順次公開予定）。[第1回](/unity/rendering/01-matrices/)では格子の点を行列で動かして透視投影し、[第2回](/unity/rendering/02-shader-fundamentals/)では URP の HLSL で画像を貼るシェーダーを書きます。[第3回](/unity/rendering/03-combining-textures/)では細部の画像と Splat Map で複数の画像を混ぜ、[第4回](/unity/rendering/04-the-first-light/)では法線と光の向きから拡散反射と鏡面反射を計算し、URP の PBR につなげます。[第5回](/unity/rendering/05-multiple-lights/)では点光源やスポットライトを URP の1回の描画でまとめて足し、[第6回](/unity/rendering/06-bumpiness/)では高さの画像と法線マップで平らな面にでこぼこの陰影を付けます。[第7回](/unity/rendering/07-shadows/)では光から見た深さの画像と比べて影を落とし、[第8回](/unity/rendering/08-reflections/)では反射の向きでキューブマップと反射プローブを読み、周りの景色を映り込ませます。[第9回](/unity/rendering/09-complex-materials/)では画像で場所ごとに金属やつや、発光を変え、[第10回](/unity/rendering/10-more-complexity/)ではくぼみの暗さと細部を付ける場所を画像で決めます。[第11回](/unity/rendering/11-transparency/)では α で穴を開け、後ろが透ける物を2通りに描き分け、[第12回](/unity/rendering/12-semitransparent-shadows/)では透ける物に α に合った濃さの影を落とします。
+[Rendering シリーズ](/unity/rendering/)は、画面に立体が映るまでの計算を自分のコードで書く全20回のシリーズで、現在は第1〜15回を公開中です（第16〜20回は順次公開予定）。[第1回](/unity/rendering/01-matrices/)では格子の点を行列で動かして透視投影し、[第2回](/unity/rendering/02-shader-fundamentals/)では URP の HLSL で画像を貼るシェーダーを書きます。[第3回](/unity/rendering/03-combining-textures/)では細部の画像と Splat Map で複数の画像を混ぜ、[第4回](/unity/rendering/04-the-first-light/)では法線と光の向きから拡散反射と鏡面反射を計算し、URP の PBR につなげます。[第5回](/unity/rendering/05-multiple-lights/)では点光源やスポットライトを URP の1回の描画でまとめて足し、[第6回](/unity/rendering/06-bumpiness/)では高さの画像と法線マップで平らな面にでこぼこの陰影を付けます。[第7回](/unity/rendering/07-shadows/)では光から見た深さの画像と比べて影を落とし、[第8回](/unity/rendering/08-reflections/)では反射の向きでキューブマップと反射プローブを読み、周りの景色を映り込ませます。[第9回](/unity/rendering/09-complex-materials/)では画像で場所ごとに金属やつや、発光を変え、[第10回](/unity/rendering/10-more-complexity/)ではくぼみの暗さと細部を付ける場所を画像で決めます。[第11回](/unity/rendering/11-transparency/)では α で穴を開け、後ろが透ける物を2通りに描き分け、[第12回](/unity/rendering/12-semitransparent-shadows/)では透ける物に α に合った濃さの影を落とします。[第13回](/unity/rendering/13-deferred-shading/)では物の材料を G バッファに書いて光を後から足す Deferred に対応し、[第14回](/unity/rendering/14-fog/)では遠くの物ほど霧の色に近づけ、[第15回](/unity/rendering/15-deferred-lights/)では Deferred の主光源の光と影を自分の光のパスで足します。
 
 <PathLessonMap path="unity" />
 
@@ -224,6 +224,12 @@ Hex Map は全27回で完結です。最終回では東西の端をつなぎ、�
 ![Rendering 第11回の透明。縞の壁の前で、穴の開いた球と、透けてもハイライトが残るガラスの球が並びます。](../../../assets/unity/rendering/11-transparency/gameplay.png)
 
 ![Rendering 第12回の半透明の影。透ける板とガラスの球が、細かい点でできた濃さの違う影を床に落とします。](../../../assets/unity/rendering/12-semitransparent-shadows/gameplay.png)
+
+![Rendering 第13回の遅延シェーディング。円く並んだ球と箱の床に、たくさんの色の点光源の光が当たります。](../../../assets/unity/rendering/13-deferred-shading/gameplay.png)
+
+![Rendering 第14回の霧。奥へ続く廊下の球と箱が、遠いほど青みがかった灰色の霧に溶け込みます。](../../../assets/unity/rendering/14-fog/gameplay.png)
+
+![Rendering 第15回の遅延ライティング。床の球や箱や壁に、自分の光のパスで足した主光源の光と影が落ちます。](../../../assets/unity/rendering/15-deferred-lights/gameplay.png)
 
 ## 点の集まりから面のある形へ
 
