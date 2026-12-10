@@ -1,0 +1,7 @@
+{
+  "name": "CSharpLearn.Rendering.SemitransparentShadows",
+  "rootNamespace": "CSharpLearn.Rendering.SemitransparentShadows",
+  "references": [
+    "Unity.RenderPipelines.Universal.Runtime"
+  ]
+}

@@ -182,6 +182,8 @@ const unity = {
   renderingReflections: 'unity/rendering/08-reflections',
   renderingComplexMaterials: 'unity/rendering/09-complex-materials',
   renderingMoreComplexity: 'unity/rendering/10-more-complexity',
+  renderingTransparency: 'unity/rendering/11-transparency',
+  renderingSemitransparentShadows: 'unity/rendering/12-semitransparent-shadows',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -887,4 +889,12 @@ export const concepts = [
   concept('unity-rendering-detail-mask', '細部マスクで細部を付ける場所を決める', { unity: unity.renderingMoreComplexity }, ['_DETAIL_MASK']),
   concept('unity-rendering-texture-keywords', '画像ごとにキーワードを付けて読まない画像を省く', { unity: unity.renderingMoreComplexity }, ['_NORMAL_MAP', '_DETAIL_ALBEDO_MAP', '_DETAIL_NORMAL_MAP']),
   concept('unity-rendering-multi-edit', '複数のマテリアルを同時に編集する', { unity: unity.renderingMoreComplexity }, ['editor.targets', 'ValidateMaterial']),
+  concept('unity-rendering-alpha-cutout', 'α が小さい所を切り抜く', { unity: unity.renderingTransparency }, ['_Cutoff', '_RENDERING_CUTOUT']),
+  concept('unity-rendering-rendering-mode', '描画モードで描く順番と混ぜ方をそろえる', { unity: unity.renderingTransparency }, ['renderQueue', 'SetOverrideTag']),
+  concept('unity-rendering-fade', '面の色を α で後ろと混ぜる', { unity: unity.renderingTransparency }, ['_RENDERING_FADE']),
+  concept('unity-rendering-transparent-sorting', '透ける物を遠い順に描き深さを書かない', { unity: unity.renderingTransparency }, ['ZWrite Off']),
+  concept('unity-rendering-premultiplied-alpha', '拡散だけに α を掛けて反射を残す', { unity: unity.renderingTransparency }, ['_RENDERING_TRANSPARENT']),
+  concept('unity-rendering-dithered-shadows', 'しきい値の表で影の画素を間引く', { unity: unity.renderingSemitransparentShadows }, ['_SEMITRANSPARENT_SHADOWS', 'SV_POSITION']),
+  concept('unity-rendering-dither-resolution', '影の画像の細かさとぼかしで点の見え方が変わる', { unity: unity.renderingSemitransparentShadows }, []),
+  concept('unity-rendering-shadow-mode', '影の種類をマテリアルごとに選ぶ', { unity: unity.renderingSemitransparentShadows }, ['SetShaderPassEnabled("ShadowCaster", false)']),
 ];

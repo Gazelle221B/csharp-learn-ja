@@ -10,7 +10,7 @@ using Object = UnityEngine.Object;
 
 namespace UnityVerify
 {
-    // Rendering series, lessons 01 (matrices) and 02 (shader fundamentals). Lessons 03-04 live in ScreenshotRendering34.cs, 05-06 in ScreenshotRendering56.cs, 07-08 in ScreenshotRendering78.cs, 09-10 in ScreenshotRendering910.cs.
+    // Rendering series, lessons 01 (matrices) and 02 (shader fundamentals). Lessons 03-04 live in ScreenshotRendering34.cs, 05-06 in ScreenshotRendering56.cs, 07-08 in ScreenshotRendering78.cs, 09-10 in ScreenshotRendering910.cs, 11-12 in ScreenshotRendering1112.cs.
     internal static partial class ScreenshotRendering
     {
         private static readonly Color AxisX = new Color32(255, 110, 100, 255);
@@ -61,6 +61,14 @@ namespace UnityVerify
             yield return Shot("10-more-complexity/detail-mask", DetailMask);
             yield return InspectorShot("10-more-complexity/shader-gui", 800, MoreComplexityShaderGui);
             yield return Shot("10-more-complexity/gameplay", MoreComplexityGameplay);
+            yield return PipelineShot("11-transparency/cutout", Cutout);
+            yield return PipelineShot("11-transparency/fade-vs-transparent", FadeVersusTransparent);
+            yield return InspectorShot("11-transparency/shader-gui", 820, TransparencyShaderGui);
+            yield return Shot("11-transparency/gameplay", TransparencyGameplay);
+            yield return LowResolutionShadowShot("12-semitransparent-shadows/dither-density", DitherDensity, 512);
+            yield return LowResolutionShadowShot("12-semitransparent-shadows/hard-vs-soft", HardVersusSoft, 512, "m_SoftShadowsSupported");
+            yield return InspectorShot("12-semitransparent-shadows/shader-gui", 860, SemitransparentShaderGui);
+            yield return Shot("12-semitransparent-shadows/gameplay", SemitransparentShadowsGameplay);
         }
 
         private static Screenshot Shot(string name, Action build) =>

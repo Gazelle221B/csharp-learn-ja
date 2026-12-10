@@ -2899,4 +2899,36 @@ export const conceptRecaps = {
     recap: 'editor.targets の全部のマテリアルについて、それぞれ自分の画像を見てキーワードを決めます。',
     heading: { unity: '複数のマテリアルを同時に編集する' },
   },
+  'unity-rendering-alpha-cutout': {
+    recap: 'α（色の画像の A × _Tint の A）が _Cutoff より小さい画素を clip で捨て、影でも同じ所を抜きます。',
+    heading: { unity: 'α で穴を開ける（切り抜き）' },
+  },
+  'unity-rendering-rendering-mode': {
+    recap: '描画モードごとに、描く順番の番号（2000・2450・3000）、種類の札、色の混ぜ方、深さを書くかをまとめて切り替えます。',
+    heading: { unity: '描画モード' },
+  },
+  'unity-rendering-fade': {
+    recap: 'Fade は 面の色 × α ＋ 後ろの色 × (1 − α) で混ぜます。映り込みとハイライトも α 倍に薄くなります。',
+    heading: { unity: '全体を薄くする（Fade）' },
+  },
+  'unity-rendering-transparent-sorting': {
+    recap: '透ける物は後ろの色と混ぜるので、遠い物から順に描きます。深さを書くと奥の物が消えるので、深さは書きません。',
+    heading: { unity: '描く順番と深さ' },
+  },
+  'unity-rendering-premultiplied-alpha': {
+    recap: 'Transparent は拡散だけに α を掛けて映り込みを残し、反射の割合の分だけ後ろを多く隠します。',
+    heading: { unity: '反射を残す（Transparent）' },
+  },
+  'unity-rendering-dithered-shadows': {
+    recap: '影の画像は光を止めるか通すかしか覚えないので、4 × 4 の表のしきい値で画素を間引き、止める割合を α にします。',
+    heading: { unity: '4 × 4 のしきい値の表' },
+  },
+  'unity-rendering-dither-resolution': {
+    recap: '間引いた点は影の画像の1画素です。粗いと点が大きく、Soft Shadows でぼけ、物が動くと模様が揺れます。',
+    heading: { unity: '影の画像の細かさとぼかし' },
+  },
+  'unity-rendering-shadow-mode': {
+    recap: '透ける物の影は、半透明（間引く）・切り抜き（_Cutoff）・影なし（ShadowCaster パスを止める）から選べます。',
+    heading: { unity: '影の種類を選ぶ' },
+  },
 };

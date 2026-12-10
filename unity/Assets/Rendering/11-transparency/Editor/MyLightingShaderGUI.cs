@@ -1,0 +1,195 @@
+// Adapted from Jasper Flick, Catlike Coding Rendering 11. Code license: MIT-0.
+using UnityEditor;
+using UnityEngine;
+
+namespace CSharpLearn.Rendering.Transparency.Editor
+{
+    // 第10回の ShaderGUI の一番上に「Rendering Mode」の欄を足し、Cutout のときだけ「Alpha Cutoff」を出します。
+    public sealed class MyLightingShaderGUI : ShaderGUI
+    {
+        static readonly GUIContent staticLabel = new GUIContent();
+
+        MaterialEditor editor;
+        MaterialProperty[] properties;
+        Material target;
+        // DoRenderingMode で決めて、DoMain で使います。
+        bool shouldShowAlphaCutoff;
+
+        public override void OnGUI(MaterialEditor editor, MaterialProperty[] properties)
+        {
+            this.editor = editor;
+            this.properties = properties;
+            target = editor.target as Material;
+            DoRenderingMode();
+            DoMain();
+            DoSecondary();
+            DoAdvanced();
+        }
+
+        // マテリアルを読み込んだときや、インスペクターで値を変えたときに Unity が呼びます。
+        // 画像の有無と描画モードのキーワードから、キーワードと描く順番・色の混ぜ方を決め直します。
+        public override void ValidateMaterial(Material material)
+        {
+            TransparencyKeywords.SyncTextureKeywords(material);
+            TransparencyKeywords.SetRenderingMode(material, TransparencyKeywords.GetRenderingMode(material));
+        }
+
+        MaterialProperty FindProperty(string name) => FindProperty(name, properties);
+
+        static GUIContent MakeLabel(string text, string tooltip = null)
+        {
+            staticLabel.text = text;
+            staticLabel.tooltip = tooltip;
+            return staticLabel;
+        }
+
+        static GUIContent MakeLabel(MaterialProperty property, string tooltip = null) =>
+            MakeLabel(property.displayName, tooltip);
+
+        void DoRenderingMode()
+        {
+            RenderingMode mode = TransparencyKeywords.GetRenderingMode(target);
+            bool mixed = false;
+            foreach (Material material in editor.targets)
+            {
+                mixed |= TransparencyKeywords.GetRenderingMode(material) != mode;
+            }
+            shouldShowAlphaCutoff = mode == RenderingMode.Cutout && !mixed;
+
+            EditorGUI.showMixedValue = mixed;
+            EditorGUI.BeginChangeCheck();
+            mode = (RenderingMode)EditorGUILayout.EnumPopup(MakeLabel("Rendering Mode"), mode);
+            EditorGUI.showMixedValue = false;
+            if (EditorGUI.EndChangeCheck())
+            {
+                RecordAction("Rendering Mode");
+                // 選んでいる全部のマテリアルに、同じ描画モードの設定を入れます。
+                foreach (Material material in editor.targets) TransparencyKeywords.SetRenderingMode(material, mode);
+            }
+        }
+
+        void DoMain()
+        {
+            GUILayout.Label("Main Maps", EditorStyles.boldLabel);
+            MaterialProperty mainTex = FindProperty("_MainTex");
+            editor.TexturePropertySingleLine(MakeLabel(mainTex, "Albedo (RGB) and Transparency (A)"), mainTex, FindProperty("_Tint"));
+            if (shouldShowAlphaCutoff) DoAlphaCutoff();
+            DoMetallic();
+            DoSmoothness();
+            DoNormals();
+            DoOcclusion();
+            DoEmission();
+            DoDetailMask();
+            editor.TextureScaleOffsetProperty(mainTex);
+        }
+
+        void DoAlphaCutoff()
+        {
+            MaterialProperty slider = FindProperty("_Cutoff");
+            EditorGUI.indentLevel += 2;
+            editor.ShaderProperty(slider, MakeLabel(slider));
+            EditorGUI.indentLevel -= 2;
+        }
+
+        void DoNormals()
+        {
+            MaterialProperty map = FindProperty("_NormalMap");
+            EditorGUI.BeginChangeCheck();
+            editor.TexturePropertySingleLine(MakeLabel(map), map, map.textureValue ? FindProperty("_BumpScale") : null);
+            if (EditorGUI.EndChangeCheck()) SyncKeyword(map);
+        }
+
+        void DoMetallic()
+        {
+            MaterialProperty map = FindProperty("_MetallicMap");
+            EditorGUI.BeginChangeCheck();
+            editor.TexturePropertySingleLine(MakeLabel(map, "Metallic (R)"), map,
+                map.textureValue ? null : FindProperty("_Metallic"));
+            if (EditorGUI.EndChangeCheck()) SyncKeyword(map);
+        }
+
+        void DoSmoothness()
+        {
+            SmoothnessSource source = TransparencyKeywords.GetSmoothnessSource(target);
+            bool mixed = false;
+            foreach (Material material in editor.targets)
+            {
+                mixed |= TransparencyKeywords.GetSmoothnessSource(material) != source;
+            }
+            MaterialProperty slider = FindProperty("_Smoothness");
+            EditorGUI.indentLevel += 2;
+            editor.ShaderProperty(slider, MakeLabel(slider));
+            EditorGUI.indentLevel += 1;
+            EditorGUI.showMixedValue = mixed;
+            EditorGUI.BeginChangeCheck();
+            source = (SmoothnessSource)EditorGUILayout.EnumPopup(MakeLabel("Source"), source);
+            EditorGUI.showMixedValue = false;
+            if (EditorGUI.EndChangeCheck())
+            {
+                RecordAction("Smoothness Source");
+                foreach (Material material in editor.targets) TransparencyKeywords.SetSmoothnessSource(material, source);
+            }
+            EditorGUI.indentLevel -= 3;
+        }
+
+        void DoOcclusion()
+        {
+            MaterialProperty map = FindProperty("_OcclusionMap");
+            EditorGUI.BeginChangeCheck();
+            editor.TexturePropertySingleLine(MakeLabel(map, "Occlusion (G)"), map,
+                map.textureValue ? FindProperty("_OcclusionStrength") : null);
+            if (EditorGUI.EndChangeCheck()) SyncKeyword(map);
+        }
+
+        void DoEmission()
+        {
+            MaterialProperty map = FindProperty("_EmissionMap");
+            EditorGUI.BeginChangeCheck();
+            editor.TexturePropertyWithHDRColor(MakeLabel(map, "Emission (RGB)"), map, FindProperty("_EmissionColor"), false);
+            if (EditorGUI.EndChangeCheck()) SyncKeyword(map);
+        }
+
+        void DoDetailMask()
+        {
+            MaterialProperty mask = FindProperty("_DetailMask");
+            EditorGUI.BeginChangeCheck();
+            editor.TexturePropertySingleLine(MakeLabel(mask, "Detail Mask (A)"), mask);
+            if (EditorGUI.EndChangeCheck()) SyncKeyword(mask);
+        }
+
+        void DoSecondary()
+        {
+            GUILayout.Label("Secondary Maps", EditorStyles.boldLabel);
+            MaterialProperty detailTex = FindProperty("_DetailTex");
+            EditorGUI.BeginChangeCheck();
+            editor.TexturePropertySingleLine(MakeLabel(detailTex, "Albedo (RGB), gray keeps the color"), detailTex);
+            if (EditorGUI.EndChangeCheck()) SyncKeyword(detailTex);
+            DoSecondaryNormals();
+            editor.TextureScaleOffsetProperty(detailTex);
+        }
+
+        void DoSecondaryNormals()
+        {
+            MaterialProperty map = FindProperty("_DetailNormalMap");
+            EditorGUI.BeginChangeCheck();
+            editor.TexturePropertySingleLine(MakeLabel(map), map,
+                map.textureValue ? FindProperty("_DetailBumpScale") : null);
+            if (EditorGUI.EndChangeCheck()) SyncKeyword(map);
+        }
+
+        void DoAdvanced()
+        {
+            GUILayout.Label("Advanced Options", EditorStyles.boldLabel);
+            editor.ShaderProperty(FindProperty("_ReceiveShadowsOff"), MakeLabel("Receive Shadows Off"));
+            editor.ShaderProperty(FindProperty("_Reflections"), MakeLabel("Reflections"));
+        }
+
+        // 選んでいる全部のマテリアルについて、それぞれ自分の画像を見てキーワードを決めます（第10回と同じ）。
+        void SyncKeyword(MaterialProperty property)
+        {
+            foreach (Material material in editor.targets) TransparencyKeywords.SyncKeyword(material, property.name);
+        }
+
+        void RecordAction(string label) => editor.RegisterPropertyChangeUndo(label);
+    }
+}

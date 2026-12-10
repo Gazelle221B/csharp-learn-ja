@@ -1,0 +1,10 @@
+{
+  "name": "CSharpLearn.Rendering.SemitransparentShadows.Editor",
+  "rootNamespace": "CSharpLearn.Rendering.SemitransparentShadows.Editor",
+  "references": [
+    "CSharpLearn.Rendering.SemitransparentShadows"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}

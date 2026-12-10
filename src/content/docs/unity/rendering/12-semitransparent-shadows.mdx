@@ -1,0 +1,219 @@
+---
+title: 半透明の影
+description: 透ける物にも、α に合った影を落とします。影の画像は「光を止める・通す」の2つしか覚えられないので、4 × 4 のしきい値の表で画素を間引き、止める画素の割合で影の濃さを表します。切り抜きの影・半透明の影・影なしを、マテリアルごとに選べるようにします。
+tldr:
+  - '🎯 透ける物に、α に合った濃さの影を落とす'
+  - '💡 影の画像の画素を 4 × 4 のしきい値で間引き、止める割合 ＝ α にする'
+  - '⚠️ 間引いた点は影の画像に貼り付くので、粗いと目立ち、動くと揺れる'
+sidebar:
+  order: 25
+module:
+  minutes: 75
+  level: 中級
+  objectives:
+    - Fade と Transparent の物に、切り抜きの影を落とせる
+    - 4 × 4 のしきい値の表で影の画像の画素を間引き、α に合った濃さの影を作れる
+    - 影の画像の細かさとぼかしが、間引いた点の見え方をどう変えるか説明できる
+    - マテリアルごとに、半透明の影・切り抜きの影・影なしを切り替えられる
+  prerequisites:
+    - 第7回の影の画像と ShadowCaster パス
+    - 第11回の α と描画モード
+references:
+  - title: 'Catlike Coding（原文） Rendering 12, Semitransparent Shadows'
+    url: https://catlikecoding.com/unity/tutorials/rendering/part-12/
+  - title: 'Unity スクリプトリファレンス: Material.SetShaderPassEnabled'
+    url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/Material.SetShaderPassEnabled.html
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import inputSource from '../../../../../unity/Assets/Rendering/12-semitransparent-shadows/Shaders/MyInput.hlsl?raw';
+import lightingSource from '../../../../../unity/Assets/Rendering/12-semitransparent-shadows/Shaders/MyLighting.hlsl?raw';
+import shadowsSource from '../../../../../unity/Assets/Rendering/12-semitransparent-shadows/Shaders/MyShadows.hlsl?raw';
+import depthSource from '../../../../../unity/Assets/Rendering/12-semitransparent-shadows/Shaders/MyDepthOnly.hlsl?raw';
+import shaderSource from '../../../../../unity/Assets/Rendering/12-semitransparent-shadows/Shaders/MySemitransparentShadowShader.shader?raw';
+import keywordsSource from '../../../../../unity/Assets/Rendering/12-semitransparent-shadows/Scripts/SemitransparentShadowKeywords.cs?raw';
+import sceneSource from '../../../../../unity/Assets/Rendering/12-semitransparent-shadows/Scripts/Rendering12Scene.cs?raw';
+import guiSource from '../../../../../unity/Assets/Rendering/12-semitransparent-shadows/Editor/MyLightingShaderGUI.cs?raw';
+
+第11回で、物を透かせるようになりました。でも透ける球の影は、切ってしまうか、中身の詰まった黒い影にするかのどちらかでした。この回では、透ける物にも**透け具合に合った影**を落とします。
+
+![Rendering 第12回の完成画面。白と灰色の市松模様の床の上に、左から α が 0 から 1 へ増える板が3枚と、ガラスの球が並んでいます。オレンジの板は右半分だけが黒くくっきりした影を落とし、緑の板は細かい点の集まりでできた、右へ行くほど濃くなる影を落とします。紫の板は影を落としません。ガラスの球の下にも、細かい点でできた薄い影があります。](../../../../assets/unity/rendering/12-semitransparent-shadows/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Rendering 12」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/rendering/part-12/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## まずは切り抜きの影
+
+第11回の影のパスは、Cutout のときだけ α で切り抜きました。いちばん簡単なのは、Fade と Transparent でも同じように切り抜くことです。α が `_Cutoff` 以上の所は影、それより小さい所は影なし、になります。
+
+影のパスで α を読むには UV が要ります。Cutout・Fade・Transparent のどれかなら UV を渡すようにします。
+
+```hlsl
+#if defined(_RENDERING_CUTOUT) || defined(_RENDERING_FADE) || defined(_RENDERING_TRANSPARENT)
+    #define SHADOWS_NEED_UV
+#endif
+```
+
+これで、半分以上詰まった所だけが影を落とします。でも α 0.3 の所は影がまったくなく、α 0.8 の所は真っ黒な影です。透け具合の違いが影に出ません。
+
+## 影の画像は2つしか覚えられない
+
+第7回で学んだとおり、影の画像は画素ごとに「光から最初に当たった面までの深さ」を1つだけ覚えます。その画素の光は、そこで**止まるか、通るか**のどちらかです。「半分だけ通す」は書けません。
+
+そこで、**画素を間引きます**。α 0.25 なら、4つに1つの画素だけで光を止め、残りは通します。床から見ると、細かい点の影が並びます。遠くから見れば、点が集まって、明るさ 1 − 0.25 = 0.75 の薄い影に見えます。このように、細かい点の割合で濃さを表すことを**ディザ**（Dither）と呼びます。
+
+## 4 × 4 のしきい値の表
+
+どの画素で止めるかは、4 × 4 の表で決めます。表には 0〜15 の数が1つずつ入っていて、近い数ができるだけ離れるように並んでいます（Bayer 行列と呼ばれる並べ方です）。画素の位置で表を引き、(数 + 0.5) ÷ 16 を**しきい値**にして、α がしきい値より小さい画素を捨てます。
+
+```hlsl
+static const float bayer4x4[16] =
+{
+     0,  8,  2, 10,
+    12,  4, 14,  6,
+     3, 11,  1,  9,
+    15,  7, 13,  5,
+};
+
+float DitherThreshold(float2 pixel)
+{
+    uint2 p = uint2(pixel) % 4;
+    return (bayer4x4[p.y * 4 + p.x] + 0.5) / 16;
+}
+```
+
+α = k ÷ 16 なら、数が k より小さい k 個の画素だけが残ります。表に 0〜15 が1つずつ入っているので、16 画素のうち止める画素の割合が、ちょうど α になります。
+
+画素の位置は、画素のプログラムに届いた `SV_POSITION` の x と y です。頂点のプログラムでは画面の位置でしたが、画素のプログラムでは「影の画像の何列・何行目か」（画素の真ん中なので 0.5 の付いた値）になっています。
+
+```hlsl
+#if defined(SHADOWS_SEMITRANSPARENT)
+    clip(GetAlpha(i.uv) - DitherThreshold(i.positionCS.xy));
+#elif defined(SHADOWS_CUTOUT)
+    clip(GetAlpha(i.uv) - _Cutoff);
+#endif
+```
+
+<Viz id="rendering-transparency" props={{ kind: 'dither-pattern' }} caption="α を 16 分の 1 ずつ動かし、表のどの数の画素が影になるかと、並べたときの暗さを確かめます。" />
+
+![真上から見た床に、α 0・0.25・0.5・0.75・1 の5枚の板の影が並んだ画像。α 0 の下には影がなく、0.25 はまばらな黒い点、0.5 は市松模様のような点、0.75 は白い点がまばらに残る黒、1 は真っ黒な四角です。それぞれの下に 0/16、4/16、8/16、12/16、16/16 block と書かれています。](../../../../assets/unity/rendering/12-semitransparent-shadows/dither-density.png)
+
+テストでは、真上からの光で、高さ 1.5 に浮かせた一様な α の板の影を床に落とし、影の濃さ（1 − 影の中の明るさ ÷ 日なたの明るさ）を測りました。Fade でも Transparent でも、α 0 で 0.000、0.25 で 0.248、0.5 で 0.499、0.75 で 0.749、1 で 1.000 になり、α とほぼ同じでした（Linear でも同じ値です）。
+
+## 影の画像の細かさとぼかし
+
+間引いた点の1つは、影の画像の1画素です。影の画像が粗いほど、1画素が受け持つ床の広さが大きくなり、点も大きく見えます。
+
+テストでは、α 0.5 の板の影を大きく写し、横1行ごとに明暗が切り替わる回数を数えました。影の画像が 2048 画素のとき 40870 回、512 画素にすると 10575 回（Linear では 40856 回と 10573 回）で、点が大きくなって切り替わりが約 4 分の 1 に減りました。平均の明るさは、どちらも 0.483 で変わりませんでした（Linear でも 0.483）。
+
+URP の影には、影の画像の近くの画素を混ぜて境目をぼかす **Soft Shadows** があります。ぼかすと、間引いた点が混ざって灰色に近づき、点が目立ちにくくなります。
+
+<Viz id="rendering-transparency" props={{ kind: 'shadow-filter' }} caption="影の画像の横の画素数を変え、α が 0 から 1 へ増える板の影が、Hard と Soft でどう見えるかを比べます。" />
+
+![真上から見た、左から右へ α が 0 から 1 に増える板の影を2つ並べた画像（影の画像は 512 画素）。左の Hard shadows では、影が黒い点の集まりで、右へ行くほど点が増えて最後は真っ黒になります。右の Soft shadows では、同じ点がぼけて四角い灰色のまだらになり、右へ行くほど濃い灰色になります。](../../../../assets/unity/rendering/12-semitransparent-shadows/hard-vs-soft.png)
+
+点は物ではなく**影の画像に貼り付いて**います。物やカメラが動くと、物の上の同じ場所でも、表のどの数に当たるかが変わります。そのため、動く物の影では点の模様が揺れて見えます。細かい影の画像とぼかしで目立ちにくくはなりますが、なくなりはしません。
+
+## 影の種類を選ぶ
+
+点の影が目立つ場面では、切り抜きの影のほうが良いこともあります。影がなくても困らない物もあります。そこで、Fade と Transparent のマテリアルには、影の種類を選ぶ欄を足します。
+
+| 影の種類 | すること |
+| --- | --- |
+| Semitransparent | `_SEMITRANSPARENT_SHADOWS` をオンにして、しきい値の表で間引く |
+| Cutout | キーワードをオフにして、`_Cutoff` で切り抜く |
+| Off | `ShadowCaster` パスを止めて、影を落とさない |
+
+影を落とさないときは、キーワードではなく、マテリアルの `SetShaderPassEnabled("ShadowCaster", false)` でパスごと止めます。第7回のとおり、URP は `ShadowCaster` パスで影の画像を描くので、パスを止めれば影は落ちません。Opaque と Cutout に戻したときは、パスをまた動かします。
+
+```csharp
+public static void SetShadowMode(Material material, ShadowMode mode)
+{
+    SetKeyword(material, SemitransparentShadows, mode == ShadowMode.Semitransparent);
+    material.SetShaderPassEnabled(ShadowCasterPass, mode != ShadowMode.Off);
+}
+```
+
+インスペクターでは、描画モードが Fade か Transparent のときだけ、`Rendering Mode` の下に `Shadows` の欄を出します。Cutout を選んだときは、`Alpha Cutoff` のスライダーも出します。
+
+![自作のインスペクター。一番上の Rendering Mode は Fade で、その下に少し右に下げた Shadows の欄があり、Semitransparent が選ばれています。その下は第11回と同じ欄で、Alpha Cutoff は出ていません。一番下には、半分が透けた緑の球の見本が映っています。](../../../../assets/unity/rendering/12-semitransparent-shadows/shader-gui.png)
+
+テストでは、左半分が α 0.3、右半分が α 0.8 の Fade の板の影を測りました。影の濃さは、切り抜き（`_Cutoff` 0.5）で左 0.000・右 1.000、`_Cutoff` 0.2 で左右とも 1.000、半透明の影で左 0.310・右 0.810、影なしで左右とも 0.000 でした（Linear でも同じ値です）。
+
+## 透ける物も影を受ける
+
+原文の Built-in のパイプラインでは、透ける物は影を受けられませんでした。URP では、透ける物も影の画像を読んで、ふつうに影を受けます。テストでは、Fade（α 1）の床に不透明な板の影を落とし、日なた 0.965 に対して影の濃さ 1.000 になりました（Linear でも同じ）。影を受けない設定（`_RECEIVE_SHADOWS_OFF`）にすると、影は消えました。
+
+<ConceptDiagram diagram={flow('影の画像は止めるか通すかの2つなので、止める画素の割合で濃さを表します。', [
+  [['α', '色の画像の A × _Tint の A'], ['しきい値', '(表の数 + 0.5) ÷ 16']],
+  [['clip(α − しきい値)', '16 画素のうち α × 16 個が光を止める']],
+  [['見え方', '影の画像が粗いと点が大きい、Soft でぼける、動くと揺れる']],
+])} />
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1 の **Universal 3D** プロジェクト（URP 17.6.0）を用意します。
+2. `unity/Assets/Rendering/12-semitransparent-shadows/` を `.meta` ごと `Assets` へコピーします。`Editor` フォルダーも一緒にコピーします。
+3. 空のシーンから既定のカメラとライトを削除し、空のゲームオブジェクトへ **Rendering 12 Scene** を付けて Play を押します。
+4. 3枚の板は左から α が 0 から 1 へ増えます。左の板（Cutout）の影はくっきり半分だけ、真ん中の板（Semitransparent）の影は右へ行くほど濃い点の影、右の板（Off）は影なしです。
+5. `Alpha Cutoff` を動かすと、左の板の影の端が動きます。`Panel Alpha` を下げると、真ん中の板の影がまばらになります。
+6. `Sphere Alpha` を動かし、ガラスの球の点の影が濃くなったり薄くなったりすることを確かめます。
+7. URP アセットの `Shadows` で `Soft Shadows` をオンにすると、点がぼけて目立ちにくくなります。`Main Light` の `Shadow Resolution` を下げると、点が大きくなります。確かめた後は元に戻します。
+
+:::note[Unity 6 での変更]
+原文は Built-in の `_DitherMaskLOD`（4 × 4 の模様を 16 段そろえた 3D の画像）を読みます。URP 17.6 にはこの画像がありません。似たものとして `LODCrossFade.hlsl` の `_DitheringTexture` がありますが、中身は URP アセットの `LOD Cross Fade Dithering Type`（Bayer Matrix・Blue Noise・Stencil）で変わるので、このシリーズは自分の 4 × 4 の表を持ちます。原文では画素の位置を読む `VPOS` と `SV_POSITION` が同時に使えないため構造体を分けましたが、URP では画素のプログラムに届いた `SV_POSITION` の x と y がそのまま画素の位置なので、分ける必要はありません。URP の Lit は、透明なマテリアルでは `ShadowCaster` パスを止めます（`_CastShadows` の欄がないシェーダーでは、不透明かどうかで決めます）。この回は同じ `SetShaderPassEnabled` で、透ける物にも影を落とせるようにしています。透ける物が影を受けられることも、Built-in との違いです（`Shadows.hlsl` は透明な物では画面全体の影の画像ではなく、影の画像を直接読みます）。検証用の URP アセットは、影の画像 2048 画素・Soft Shadows オフ・カスケード1つです。テストと図の撮影は影の画像の画素数（と図では Soft Shadows）を一時的に変え、終わったら必ず元に戻します。
+
+完成版のシーンは、Play 中に `Shadows` の種類を変えると `_SEMITRANSPARENT_SHADOWS` のキーワードを切り替えます。エディターでは必要な形がその場で作られるので動きますが、書き出したアプリでは使われていない `shader_feature` の形が削られるので、使う組み合わせのマテリアルをプロジェクトに保存しておく必要があります。名前空間と asmdef は `CSharpLearn.Rendering.SemitransparentShadows`（エディター用は `CSharpLearn.Rendering.SemitransparentShadows.Editor`）です。
+:::
+
+## 完成版コード
+
+<details><summary>Shaders/MyInput.hlsl</summary><Code code={inputSource} lang="hlsl" title="Shaders/MyInput.hlsl" /></details>
+<details><summary>Shaders/MyLighting.hlsl</summary><Code code={lightingSource} lang="hlsl" title="Shaders/MyLighting.hlsl" /></details>
+<details><summary>Shaders/MyShadows.hlsl</summary><Code code={shadowsSource} lang="hlsl" title="Shaders/MyShadows.hlsl" /></details>
+<details><summary>Shaders/MyDepthOnly.hlsl</summary><Code code={depthSource} lang="hlsl" title="Shaders/MyDepthOnly.hlsl" /></details>
+<details><summary>Shaders/MySemitransparentShadowShader.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/MySemitransparentShadowShader.shader" /></details>
+<details><summary>Scripts/SemitransparentShadowKeywords.cs</summary><Code code={keywordsSource} lang="csharp" title="Scripts/SemitransparentShadowKeywords.cs" /></details>
+<details><summary>Scripts/Rendering12Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/Rendering12Scene.cs" /></details>
+<details><summary>Editor/MyLightingShaderGUI.cs</summary><Code code={guiSource} lang="csharp" title="Editor/MyLightingShaderGUI.cs" /></details>
+
+## 課題
+
+1. α が 0.5 のとき、4 × 4 の表の 16 画素のうち、光を止めるのはどの数の画素ですか。いくつありますか。
+2. 表の数が 4 の画素のしきい値はいくつですか。α 0.3 のとき、この画素は光を止めますか。
+3. 影の画像を 2048 画素から 512 画素にすると、間引いた点の大きさと影の濃さはどう変わりますか。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. α 0.5 = 8 ÷ 16 なので、数が 8 より小さい 0〜7 の画素です。8 個あり、16 個の半分です。図の「4 × 4 のしきい値で影を間引く」で α を 8/16 にすると確かめられます。
+2. (4 + 0.5) ÷ 16 = 0.28125 です。0.3 − 0.28125 は 0 以上なので、この画素は残って光を止めます。
+3. 1画素が受け持つ広さが縦横 4 倍になるので、点は大きくなります。止める画素の割合は変わらないので、遠くから見た影の濃さはほぼ同じです（テストでは平均の明るさが 0.483 のままでした）。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-rendering-12-quiz" questions={[
+  { q: '影の画像で「半分だけ光を通す」を直接書けないのはなぜ？', choices: ['画素ごとに深さを1つだけ覚え、光は止まるか通るかのどちらかだから', '影の画像は色を覚えられるが、深さを覚えられないから', '影の画像は透ける物を描かないから'], answer: 0, explain: '影の画像は深さを1つだけ覚えます。その画素の光は、そこで止まるか通るかです。' },
+  { q: 'α 0.25 の半透明の影では、4 × 4 の 16 画素のうちいくつが光を止める？', choices: ['16 個', '12 個', '4 個'], answer: 2, explain: '数が 4 より小さい 0〜3 の画素だけが残るので 4 個、割合は 0.25 です。' },
+  { q: '影の画像の画素数を減らすと、間引いた点は？', choices: ['小さくなり、影も薄くなる', '大きくなるが、影の濃さはほぼ同じ', '消えて、真っ黒な影になる'], answer: 1, explain: '1画素が受け持つ床が広くなるので点は大きくなります。止める割合は α のままです。' },
+  { q: '影を落とさない（Off）とき、この回のコードがすることは？', choices: ['α を 0 にする', '_Cutoff を 1 にする', 'ShadowCaster パスを SetShaderPassEnabled で止める'], answer: 2, explain: 'URP は ShadowCaster パスで影の画像を描くので、パスを止めると影を落としません。' },
+  { q: '動く物の点の影が揺れて見えるのはなぜ？', choices: ['点が物ではなく影の画像の画素に貼り付いているから', 'しきい値の表が毎フレーム変わるから', 'Soft Shadows がオンだから'], answer: 0, explain: '物が動くと、同じ場所が表の別の数の画素に当たるので、模様が入れ替わります。' },
+]} />
+
+## まとめ
+
+<Summary>
+- Fade と Transparent の影のパスでも α を読み、まず `_Cutoff` で切り抜く影を作りました。
+- 影の画像は止めるか通すかの2つしか覚えないので、4 × 4 の表のしきい値 (数 + 0.5) ÷ 16 で画素を間引き、止める割合を α にしました。
+- 影の画像が粗いと点が大きく、Soft Shadows でぼけ、動くと模様が揺れます。
+- マテリアルごとに、半透明の影・切り抜きの影・影なし（`ShadowCaster` パスを止める）を選べるようにしました。
+- URP では、透ける物も影を受けます。
+</Summary>
+
+全体の流れは [Rendering の概要](/unity/rendering/) でふり返れます。第13回以降は順次公開予定です。

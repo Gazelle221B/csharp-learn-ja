@@ -133,4 +133,6 @@ export const unityMapPreviews: Record<string, { image: string; outcome: string }
   'unity/rendering/08-reflections': { image: 'gameplay', outcome: '部屋の壁を映す鏡の球と、ぼやけた金の球とつやのある赤い球' },
   'unity/rendering/09-complex-materials': { image: 'gameplay', outcome: '配線だけが金属で部品が光る回路の球と、ひびが光る岩の球' },
   'unity/rendering/10-more-complexity': { image: 'gameplay', outcome: '溝の奥が暗く、1枚おきに細かい模様が付いたタイルの床と箱と球' },
+  'unity/rendering/11-transparency': { image: 'gameplay', outcome: '縞の壁の前で、穴の開いた球と、透けてもハイライトが残るガラスの球' },
+  'unity/rendering/12-semitransparent-shadows': { image: 'gameplay', outcome: '透ける板とガラスの球が、細かい点でできた濃さの違う影を落とす床' },
 };

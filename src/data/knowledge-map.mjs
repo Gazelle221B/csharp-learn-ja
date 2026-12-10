@@ -279,6 +279,8 @@ export const knowledgeMap = [
       { id: 'rendering-reflections', label: '周りの景色を面に映す', term: 'reflect、キューブマップ、粗さとミップ、反射プローブ、ボックス投影、プローブの混ぜ合わせ', pages: ['unity/rendering/08-reflections'] },
       { id: 'rendering-complex-materials', label: '画像で場所ごとに材質を変える', term: 'ShaderGUI、金属度の画像、なめらかさの読み元、発光、shader_feature', pages: ['unity/rendering/09-complex-materials'] },
       { id: 'rendering-more-complexity', label: 'くぼみの暗さと細部の場所を決める', term: '遮蔽の画像、まとめた画像、細部マスク、画像ごとのキーワード、複数のマテリアルの編集', pages: ['unity/rendering/10-more-complexity'] },
+      { id: 'rendering-transparency', label: 'α で切り抜き、後ろを透かす', term: '切り抜き、描画モード、RenderQueue、Fade、Transparent、描く順番と深さ', pages: ['unity/rendering/11-transparency'] },
+      { id: 'rendering-semitransparent-shadows', label: '透ける物に α に合った影を落とす', term: 'ディザ、しきい値の表、影の画像の細かさ、Soft Shadows、影の種類', pages: ['unity/rendering/12-semitransparent-shadows'] },
     ],
   },
   {
