@@ -10,7 +10,7 @@ using Object = UnityEngine.Object;
 
 namespace UnityVerify
 {
-    // Rendering series, lessons 01 (matrices) and 02 (shader fundamentals). Lessons 03-04 live in ScreenshotRendering34.cs, 05-06 in ScreenshotRendering56.cs, 07-08 in ScreenshotRendering78.cs, 09-10 in ScreenshotRendering910.cs, 11-12 in ScreenshotRendering1112.cs.
+    // Rendering series, lessons 01 (matrices) and 02 (shader fundamentals). Lessons 03-04 live in ScreenshotRendering34.cs, 05-06 in ScreenshotRendering56.cs, 07-08 in ScreenshotRendering78.cs, 09-10 in ScreenshotRendering910.cs, 11-12 in ScreenshotRendering1112.cs, 13-15 in ScreenshotRendering1315.cs.
     internal static partial class ScreenshotRendering
     {
         private static readonly Color AxisX = new Color32(255, 110, 100, 255);
@@ -69,6 +69,16 @@ namespace UnityVerify
             yield return LowResolutionShadowShot("12-semitransparent-shadows/hard-vs-soft", HardVersusSoft, 512, "m_SoftShadowsSupported");
             yield return InspectorShot("12-semitransparent-shadows/shader-gui", 860, SemitransparentShaderGui);
             yield return Shot("12-semitransparent-shadows/gameplay", SemitransparentShadowsGameplay);
+            yield return DeferredShot("13-deferred-shading/gbuffer", GBufferChannels);
+            yield return DeferredShot("13-deferred-shading/forward-vs-deferred", ForwardVersusDeferred);
+            yield return DeferredShot("13-deferred-shading/gameplay", DeferredShadingGameplay);
+            yield return DeferredShot("14-fog/fog-modes", FogModes);
+            yield return DeferredShot("14-fog/distance-vs-depth", DistanceVersusDepth);
+            yield return DeferredShot("14-fog/deferred-fog", DeferredFog);
+            yield return DeferredShot("14-fog/gameplay", FogGameplay);
+            yield return DeferredShot("15-deferred-lights/urp-vs-mine", UrpVersusMine);
+            yield return DeferredShot("15-deferred-lights/world-position", WorldPositionView);
+            yield return DeferredShot("15-deferred-lights/gameplay", DeferredLightsGameplay);
         }
 
         private static Screenshot Shot(string name, Action build) =>

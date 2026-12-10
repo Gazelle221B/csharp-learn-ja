@@ -281,6 +281,9 @@ export const knowledgeMap = [
       { id: 'rendering-more-complexity', label: 'くぼみの暗さと細部の場所を決める', term: '遮蔽の画像、まとめた画像、細部マスク、画像ごとのキーワード、複数のマテリアルの編集', pages: ['unity/rendering/10-more-complexity'] },
       { id: 'rendering-transparency', label: 'α で切り抜き、後ろを透かす', term: '切り抜き、描画モード、RenderQueue、Fade、Transparent、描く順番と深さ', pages: ['unity/rendering/11-transparency'] },
       { id: 'rendering-semitransparent-shadows', label: '透ける物に α に合った影を落とす', term: 'ディザ、しきい値の表、影の画像の細かさ、Soft Shadows、影の種類', pages: ['unity/rendering/12-semitransparent-shadows'] },
+      { id: 'rendering-deferred-shading', label: '材料を書いてから光を足す', term: 'Forward と Deferred、G バッファ、UniversalGBuffer、Per Object Limit、Renderer Feature', pages: ['unity/rendering/13-deferred-shading'] },
+      { id: 'rendering-fog', label: '遠くの物ほど霧に包む', term: 'Linear・Exponential・Exponential Squared、深度と距離、Deferred の霧のパス', pages: ['unity/rendering/14-fog'] },
+      { id: 'rendering-deferred-lights', label: '光のパスを自分で書く', term: 'UnpackGBuffers、深度からの位置、MainLightShadow、光の届く球とステンシル', pages: ['unity/rendering/15-deferred-lights'] },
     ],
   },
   {

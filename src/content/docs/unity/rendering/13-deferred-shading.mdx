@@ -1,0 +1,244 @@
+---
+title: 遅延シェーディング
+description: 物を描きながら光を足す Forward に対して、Deferred は物の面の色・反射の割合・法線・なめらかさを先に G バッファへ書き、光は後から画面の画素ごとに足します。自作シェーダーに G バッファへ書くパスを足し、URP の Deferred で Forward と同じ明るさに描けることを確かめます。
+tldr:
+  - '🎯 自作シェーダーを URP の Deferred でも描けるようにする'
+  - '💡 物は G バッファに材料だけを書き、光は後から画素ごとに足す'
+  - '⚠️ 透ける物は G バッファに書けないので、Deferred でも Forward で描かれる'
+sidebar:
+  order: 26
+module:
+  minutes: 75
+  level: 中級
+  objectives:
+    - Forward と Deferred で、光を足す時と回数がどう違うか説明できる
+    - G バッファの4枚に、面の色・反射の割合・法線・なめらかさ・間接光がどう入るか説明できる
+    - 自作シェーダーに UniversalGBuffer パスを足し、PackGBuffersBRDFData で G バッファへ書ける
+    - Renderer Feature で G バッファの1枚を画面に出し、中身を確かめられる
+  prerequisites:
+    - 第5回の追加の光と1回の描画
+    - 第8回の映り込みと間接光
+    - 第11回の描画モード（透ける物は後から遠い順に描く）
+references:
+  - title: 'Catlike Coding（原文） Rendering 13, Deferred Shading'
+    url: https://catlikecoding.com/unity/tutorials/rendering/part-13/
+  - title: 'Unity スクリプトリファレンス: MaterialPropertyBlock'
+    url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/MaterialPropertyBlock.html
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import inputSource from '../../../../../unity/Assets/Rendering/13-deferred-shading/Shaders/MyInput.hlsl?raw';
+import lightingSource from '../../../../../unity/Assets/Rendering/13-deferred-shading/Shaders/MyLighting.hlsl?raw';
+import shadowsSource from '../../../../../unity/Assets/Rendering/13-deferred-shading/Shaders/MyShadows.hlsl?raw';
+import depthSource from '../../../../../unity/Assets/Rendering/13-deferred-shading/Shaders/MyDepthOnly.hlsl?raw';
+import shaderSource from '../../../../../unity/Assets/Rendering/13-deferred-shading/Shaders/MyDeferredShader.shader?raw';
+import viewShaderSource from '../../../../../unity/Assets/Rendering/13-deferred-shading/Shaders/GBufferView.shader?raw';
+import keywordsSource from '../../../../../unity/Assets/Rendering/13-deferred-shading/Scripts/DeferredShadingKeywords.cs?raw';
+import viewSource from '../../../../../unity/Assets/Rendering/13-deferred-shading/Scripts/GBufferView.cs?raw';
+import featureSource from '../../../../../unity/Assets/Rendering/13-deferred-shading/Scripts/GBufferViewFeature.cs?raw';
+import sceneSource from '../../../../../unity/Assets/Rendering/13-deferred-shading/Scripts/Rendering13Scene.cs?raw';
+import guiSource from '../../../../../unity/Assets/Rendering/13-deferred-shading/Editor/MyLightingShaderGUI.cs?raw';
+
+第12回までのシェーダーは、物を1つ描くたびに、その物に当たる光を全部計算して色を出していました。この描き方を **Forward** と呼びます。この回では、もう1つの描き方 **Deferred**（遅延）を使います。物を描くときには光を計算せず、光の計算に要る材料だけを書いておき、光は後からまとめて足します。
+
+![Rendering 第13回の完成画面。暗い市松模様の床に、球と箱が9つ円を描くように並び、手前にガラスの球があります。床には緑・赤・黄色などの点光源の光が何か所も当たり、それぞれの物の近くを色付きに照らしています。](../../../../assets/unity/rendering/13-deferred-shading/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Rendering 13」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/rendering/part-13/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## Forward と Deferred
+
+第5回では、追加の光を1回の描画の中で順に足しました。URP の Forward は、物を1つ描く前に「この物に当たる光」を選びます。選べる数には上限があり、URP アセットの **Per Object Limit**（1つの物に当たる追加の光の上限）で決まります。検証用の URP アセットでは 4 です。
+
+上限があると、大きな床に光がたくさん当たる場面で困ります。床は1つの物なので、5個目からの光は床に届きません。
+
+Deferred は順番を変えます。
+
+1. まず全部の物を描き、光の計算に要る材料を、画面と同じ大きさの何枚かの画像に書きます。この画像の組を **G バッファ**と呼びます（G は Geometry、形のことです）。
+2. 次に、光を1つずつ画面に描きます。光は物を選ばず、画面の画素ごとに G バッファを読んで計算するので、上限はありません。
+
+<Viz id="rendering-deferred" props={{ kind: 'forward-vs-deferred' }} caption="物の数と光の数を変え、Forward と Deferred で、光を足す時と描く回数がどう変わるかを比べます。" />
+
+![左右に並べた、同じ床を真上から写した2枚の画像。床の上に12個の点光源の位置が色付きの点で示されています。左の Forward では、光の輪が4つだけ床に当たり、残り8つの点のまわりは暗いままです。右の Deferred では、12個すべての点のまわりに光の輪が当たっています。](../../../../assets/unity/rendering/13-deferred-shading/forward-vs-deferred.png)
+
+テストでは、1枚の床の上に8個の点光源を並べ、それぞれの真下の明るさを測りました。Forward では8か所のうち4か所だけ、Deferred では8か所すべてが照らされました（Linear でも同じです）。
+
+## G バッファに書く4枚
+
+G バッファには、光の計算に要る材料を書きます。第4回の光の計算で使った値と同じです。URP の Deferred は、次の4枚を使います。
+
+| 画像 | RGB | A |
+| --- | --- | --- |
+| GBuffer0 | 面の色 | 材質の印（影を受けない、など） |
+| GBuffer1 | R に反射の割合 | 遮蔽 |
+| GBuffer2 | 法線 | なめらかさ |
+| GBuffer3 | 環境光・空の映り込み・発光 | — |
+
+**反射の割合**は、第4回で金属度から求めた値です。0.04 ＋ 0.96 × 金属度で、金属度 0 なら 0.04、金属度 1 なら 1 になります。光のパスは、この値から金属度を逆に求めます。
+
+GBuffer3 は、特別な1枚です。中身は画面の色そのもので、G バッファを書く段階で、光源の数に関係のない光（第8回の環境光と映り込み）と発光を書いておきます。後の光のパスは、この上に光を1つずつ足していきます。
+
+<Viz id="rendering-deferred" props={{ kind: 'gbuffer-layout' }} caption="金属度・なめらかさ・板の傾きを変え、GBuffer0〜3 のどこにどんな値が入るかを1枚ずつ確かめます。" />
+
+![同じ場面を6枚に分けて並べた画像。上の段の左は GBuffer0 の面の色で、赤・黄・青・緑の物が光も影もない平らな色で写っています。真ん中は GBuffer1 の反射の割合で、金属の六角柱と球だけが白く、ほかは黒です。右は GBuffer2 の法線で、球は向きによって赤から緑へ色が変わり、床は一様な黄緑です。下の段の左は GBuffer2 の A のなめらかさで、つやのある物ほど白く、空は白です。真ん中は GBuffer3 で、点光源のない暗い色の物と、空を映した青い球、光るオレンジの箱が写っています。右は完成した画像で、点光源と太陽の光が足されています。](../../../../assets/unity/rendering/13-deferred-shading/gbuffer.png)
+
+テストでは、金属度 0 となめらかさ 0.3 の板と、金属度 1・なめらかさ 0.8 で右へ 30 度傾けた板を並べ、G バッファの中身を読みました。
+
+- 面の色は、どちらも (0.800, 0.451, 0.200) で同じでした。金属度は GBuffer0 には入りません。
+- 反射の割合は、左が 0.039、右が 1.000 でした（0.04 と 1 を、0〜255 の 256 段で記録した値です）。
+- 法線を × 0.5 ＋ 0.5 で色にすると、正面を向いた左の板が (0.498, 0.498, 0.000)、30 度傾けた右の板が (0.749, 0.498, 0.067) でした。図の法線 (0.50, 0.00, −0.87) と同じ向きです。
+- なめらかさは 0.298 と 0.804、光る板の GBuffer3 は発光の色 (0.298, 0.600, 0.098) でした。
+
+## G バッファへ書くパス
+
+URP の Deferred は、物ごとに `LightMode` が `UniversalGBuffer` のパスを探して、G バッファを書かせます。このパスがない不透明な物は、Deferred では**描かれません**。テストでは、第12回のシェーダーの物は Deferred で真っ黒 (0.000, 0.000, 0.000) になり、この回のシェーダーの物は Forward と同じ (1.000, 0.655, 0.416) で描かれました。
+
+そこで、シェーダーに2つ目のパスを足します。頂点のプログラムは Forward と同じものを使います。
+
+```hlsl
+Pass
+{
+    Name "GBuffer"
+    Tags { "LightMode" = "UniversalGBuffer" }
+
+    HLSLPROGRAM
+    #pragma target 4.5
+    #pragma exclude_renderers gles3 glcore
+    #pragma vertex MyVertexProgram
+    #pragma fragment MyGBufferFragmentProgram
+    #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
+    #include "MyLighting.hlsl"
+    #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/GBufferOutputFormat.hlsl"
+    ENDHLSL
+}
+```
+
+G バッファは4枚へ同時に書くので、`#pragma target 4.5` 以上が要ります。OpenGL 系（`gles3` と `glcore`）では URP の Deferred を使えないので、このパスを作りません。
+
+画素のプログラムは、Forward と同じ `GetMySurface` で面の色・金属度・なめらかさ・法線を集め、光源から直接来ない光と発光だけを計算します。4枚へ詰めるのは、URP の `PackGBuffersBRDFData` に任せます。
+
+```hlsl
+GBufferFragOutput MyGBufferFragmentProgram(Interpolators i)
+{
+    MySurface s = GetMySurface(i);
+    half3 indirect = IndirectLight(s.brdf, s.input, s.occlusion) + GetEmission(i);
+    return PackGBuffersBRDFData(s.brdf, s.input, s.smoothness, indirect, s.occlusion);
+}
+```
+
+もう1つ、シェーダーの `Tags` に `"UniversalMaterialType" = "Lit"` を付けます。URP の Lit と同じ札で、光のパスが「この画素は Lit の計算で照らす」と分かるようになります。
+
+テストでは、同じ場面を Forward と Deferred で描き、5か所の色を比べました。いちばん大きな差は 0.004（Linear では 0.006）で、見分けられない差でした。
+
+## 透ける物は Forward で描く
+
+G バッファの1画素には、面を1つしか書けません。透ける物を書くと、後ろの物の材料が消えてしまいます。そこで URP は、透ける物（第11回の Fade と Transparent）を G バッファには書かず、光のパスの後で、これまでどおり Forward で遠い順に描きます。
+
+完成画面の手前のガラスの球も、Forward で描かれています。テストでは、透ける赤い板を青い板の前に重ねました。重なった所の色は Forward と Deferred で同じ (0.643, 0.353, 0.576) で、その所の GBuffer0 は後ろの青い板の色 (0.200, 0.298, 0.898) のままでした。
+
+## G バッファを画面に出す
+
+G バッファの中身を見るには、URP の描く手順の途中に、自分の描く作業を差し込みます。その部品が **Renderer Feature**（`ScriptableRendererFeature`）です。Universal Renderer アセットの `Renderer Features` に足すと、URP がフレームごとに呼び出します。
+
+Unity 6 の URP では、差し込む作業を **Render Graph** に登録します。「この画像を読む」「この画像に描く」を先に伝えておくと、URP が使う順番と画像の置き場所を決めてくれます。
+
+```csharp
+var resources = frameData.Get<UniversalResourceData>();
+if (!resources.gBuffer[AlbedoIndex].IsValid()) return;   // Forward のときは G バッファがない
+
+using var builder = renderGraph.AddRasterRenderPass<PassData>("GBuffer View", out var data);
+for (int i = 0; i < data.gBuffer.Length; i++)
+{
+    data.gBuffer[i] = resources.gBuffer[i];
+    builder.UseTexture(data.gBuffer[i]);                 // この画像を読む
+}
+builder.SetRenderAttachment(resources.activeColorTexture, 0, AccessFlags.Write);   // 画面に描く
+```
+
+描く命令の中では、マテリアルの値を書き換えず、`MaterialPropertyBlock`（命令に添える値の入れ物）で渡します。命令は後でまとめて GPU に送られるので、マテリアルを書き換えると、送った時点の値ではなく最後の値が使われてしまうからです。
+
+```csharp
+properties.SetFloat(ChannelId, data.channel);
+context.cmd.DrawProcedural(Matrix4x4.identity, data.material, 0, MeshTopology.Triangles, 3, 1, properties);
+```
+
+`DrawProcedural` は、頂点の情報を渡さずに三角形を描く命令です。頂点の番号から、画面いっぱいを覆う三角形を1つ作ります。
+
+GBuffer3 は、光のパスが光を足すと元の中身が消えてしまいます。そのため `Indirect` を選んだときだけ、G バッファを書いた直後（`AfterRenderingGbuffer`）に GBuffer3 を別の画像へ写しておき、それを画面に出します。
+
+<ConceptDiagram diagram={flow('Deferred は、材料を書く段階と光を足す段階に分かれます。', [
+  [['G バッファのパス', '不透明な物が GBuffer0〜2 に材料、GBuffer3 に間接光と発光を書く']],
+  [['光のパス', '光を1つずつ、画面の画素ごとに G バッファを読んで GBuffer3 に足す']],
+  [['Forward のパス', '透ける物を遠い順に、これまでどおり描く']],
+])} />
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1 の **Universal 3D** プロジェクト（URP 17.6.0）を用意します。
+2. `unity/Assets/Rendering/13-deferred-shading/` を `.meta` ごと `Assets` へコピーします。`Editor` フォルダーも一緒にコピーします。
+3. プロジェクトで使っている Universal Renderer アセット（`PC_Renderer` など）を選び、`Rendering Path` を **Deferred** にします。
+4. 同じアセットの `Renderer Features` で `Add Renderer Feature` を押し、**G Buffer View Feature** を足します。
+5. 空のシーンから既定のカメラとライトを削除し、空のゲームオブジェクトへ **Rendering 13 Scene** を付けて Play を押します。
+6. `Point Light Count` を 16 まで増やすと、床の光の輪が増えます。`Rendering Path` を Forward（Forward+ ではありません）にして同じことをすると、1つの物に当たる光が URP アセットの `Per Object Limit` の数で止まります。
+7. `G Buffer Channel` を Albedo・Reflectivity・Normal・Smoothness・Indirect に切り替え、図と同じ中身が出ることを確かめます。終わったら `Rendering Path` を元に戻します。
+
+:::note[Unity 6 での変更]
+原文は Built-in の Deferred で、`LightMode` が `Deferred` のパスが4枚へ書きました（RT0 に面の色と遮蔽、RT1 に鏡面の色となめらかさ、RT2 に法線、RT3 に発光と環境光）。URP 17.6 では `UniversalGBuffer` のパスが、`GBufferOutput.hlsl` の `PackGBuffersBRDFData` で書きます。並びは、GBuffer0 に面の色と材質の印、GBuffer1 の R に反射の割合（金属度の流れ）と A に遮蔽、GBuffer2 に法線となめらかさ、GBuffer3（画面の色の画像そのもの）に間接光と発光です。原文の Built-in は、LDR のとき RT3 を暗く詰めて記録し、`UNITY_HDR_ON` で切り替えましたが、URP は GBuffer3 を画面の色の画像と同じ形式で持つので、その切り替えは要りません。原文は反射プローブの映り込みも光のパスで足しましたが、この回のシェーダーは G バッファを書くときに第8回と同じ関数で映り込みを計算し、GBuffer3 に入れます。法線は、Universal Renderer アセットの `Accurate G-buffer normals` がオフ（検証用の設定）なら向きをそのまま書き、オンなら `_GBUFFER_NORMALS_OCT` で八面体の形に詰めて精度を上げます。Unity 6 の `Rendering Path` には Forward・Forward+・Deferred・Deferred+ があり、この回は Deferred を使います。
+
+G バッファを画面に出す部品は、Render Graph の `RecordRenderGraph` で書いています。`UniversalResourceData.gBuffer` は Deferred のときだけ有効で、Forward では何もしません。テストと図の撮影は、検証用のパイプラインに Deferred の Universal Renderer を一時的に足し、終わったら必ず取り除きます。名前空間と asmdef は `CSharpLearn.Rendering.DeferredShading`（エディター用は `CSharpLearn.Rendering.DeferredShading.Editor`）です。
+:::
+
+## 完成版コード
+
+<details><summary>Shaders/MyInput.hlsl</summary><Code code={inputSource} lang="hlsl" title="Shaders/MyInput.hlsl" /></details>
+<details><summary>Shaders/MyLighting.hlsl</summary><Code code={lightingSource} lang="hlsl" title="Shaders/MyLighting.hlsl" /></details>
+<details><summary>Shaders/MyShadows.hlsl</summary><Code code={shadowsSource} lang="hlsl" title="Shaders/MyShadows.hlsl" /></details>
+<details><summary>Shaders/MyDepthOnly.hlsl</summary><Code code={depthSource} lang="hlsl" title="Shaders/MyDepthOnly.hlsl" /></details>
+<details><summary>Shaders/MyDeferredShader.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/MyDeferredShader.shader" /></details>
+<details><summary>Shaders/GBufferView.shader</summary><Code code={viewShaderSource} lang="hlsl" title="Shaders/GBufferView.shader" /></details>
+<details><summary>Scripts/DeferredShadingKeywords.cs</summary><Code code={keywordsSource} lang="csharp" title="Scripts/DeferredShadingKeywords.cs" /></details>
+<details><summary>Scripts/GBufferView.cs</summary><Code code={viewSource} lang="csharp" title="Scripts/GBufferView.cs" /></details>
+<details><summary>Scripts/GBufferViewFeature.cs</summary><Code code={featureSource} lang="csharp" title="Scripts/GBufferViewFeature.cs" /></details>
+<details><summary>Scripts/Rendering13Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/Rendering13Scene.cs" /></details>
+<details><summary>Editor/MyLightingShaderGUI.cs</summary><Code code={guiSource} lang="csharp" title="Editor/MyLightingShaderGUI.cs" /></details>
+
+## 課題
+
+1. 物が 5 個、光が 10 個の場面を Deferred で描くと、描く回数はいくつですか。Per Object Limit 4 の Forward では、1つの物に足せる追加の光はいくつですか。
+2. 金属度 0.5 の物を G バッファに書くと、GBuffer1 の R はいくつですか。
+3. 第12回のシェーダーの不透明な物を Deferred で描くと、どうなりますか。透ける物ならどうですか。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 物 5 ＋ 光 10 ＝ 15 回です。Forward では、1つの物に足せる追加の光は 4 つまでです。図の「光をいつ足すか」で物を 5、光を 10 にすると確かめられます。
+2. 0.04 ＋ 0.96 × 0.5 ＝ 0.52 です。図の「G バッファの4枚に書く値」で `_Metallic` を 0.5 にすると確かめられます。
+3. 不透明な物は `UniversalGBuffer` のパスがないので描かれません（テストでは真っ黒でした）。透ける物は G バッファを使わず Forward で描かれるので、第12回のシェーダーでも描かれます。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-rendering-13-quiz" questions={[
+  { q: 'Deferred で、物を描くときに G バッファへ書くのは？', choices: ['光を全部足した後の色', '面の色・反射の割合・法線・なめらかさと、光源から直接来ない光', '光から見た深さ'], answer: 1, explain: '物を描く段階では光源ごとの光を計算せず、光の計算に要る材料と間接光・発光だけを書きます。' },
+  { q: 'Forward で、大きな床にたくさんの光が当たると欠けるのはなぜ？', choices: ['物ごとに足せる追加の光に上限（Per Object Limit）があるから', '光が多いと G バッファが足りなくなるから', '床が透けているから'], answer: 0, explain: 'Forward は物を描く前にその物の光を選ぶので、1つの物に足せる数に上限があります。' },
+  { q: 'GBuffer3 に最初に書くのは？', choices: ['法線', '反射の割合', '環境光・空の映り込み・発光'], answer: 2, explain: 'GBuffer3 は画面の色の画像そのもので、光源に関係のない光を先に書き、光のパスがこの上に光を足します。' },
+  { q: 'Deferred で、ガラスの球のような透ける物はどう描かれる？', choices: ['G バッファに書いた後、光のパスで照らされる', '描かれない', '光のパスの後に、Forward で遠い順に描かれる'], answer: 2, explain: 'G バッファの1画素には面を1つしか書けないので、透ける物は Forward で描きます。' },
+  { q: 'Render Graph の描く命令の中で値を渡すのに MaterialPropertyBlock を使うのはなぜ？', choices: ['命令は後で GPU に送られるので、マテリアルを書き換えると最後の値が使われてしまうから', 'マテリアルは G バッファを読めないから', 'MaterialPropertyBlock のほうが色を明るくできるから'], answer: 0, explain: '命令ごとの値を入れ物に添えると、その命令を送った時点の値が使われます。' },
+]} />
+
+## まとめ
+
+<Summary>
+- Forward は物ごとに光を選んで足すので、1つの物に足せる追加の光に上限があります。
+- Deferred は、物の材料を G バッファに書いてから、光を画素ごとに足します。光の数の上限はありません。
+- G バッファは、面の色と材質の印、反射の割合と遮蔽、法線となめらかさ、間接光と発光の4枚です。
+- 自作シェーダーに `UniversalGBuffer` のパスを足し、`PackGBuffersBRDFData` で書きました。Forward と同じ明るさになります。
+- 透ける物は G バッファに書けないので、Deferred でも Forward で描かれます。
+</Summary>
+
+次は、遠くの物ほど霧に包まれて見えるようにします。[第14回：霧](/unity/rendering/14-fog/)へ進みましょう。

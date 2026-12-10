@@ -2931,4 +2931,48 @@ export const conceptRecaps = {
     recap: '透ける物の影は、半透明（間引く）・切り抜き（_Cutoff）・影なし（ShadowCaster パスを止める）から選べます。',
     heading: { unity: '影の種類を選ぶ' },
   },
+  'unity-rendering-deferred-path': {
+    recap: 'Forward は物ごとに光を選んで足し、Deferred は物の材料を先に書いてから、光を画素ごとに足します。',
+    heading: { unity: 'Forward と Deferred' },
+  },
+  'unity-rendering-gbuffer': {
+    recap: 'G バッファは、面の色・反射の割合・法線・なめらかさと、間接光と発光を書く4枚の画像です。',
+    heading: { unity: 'G バッファに書く4枚' },
+  },
+  'unity-rendering-deferred-transparent': {
+    recap: 'G バッファの1画素には面を1つしか書けないので、透ける物は Deferred でも Forward で遠い順に描きます。',
+    heading: { unity: '透ける物は Forward で描く' },
+  },
+  'unity-rendering-gbuffer-view': {
+    recap: 'Renderer Feature で URP の描く手順に作業を差し込み、G バッファの1枚を画面に出します。',
+    heading: { unity: 'G バッファを画面に出す' },
+  },
+  'unity-rendering-fog-modes': {
+    recap: '遠さから物の色が残る割合を Linear・Exponential・Exponential Squared の式で求め、霧の色と混ぜます。',
+    heading: { unity: '霧の3つの式' },
+  },
+  'unity-rendering-fog-distance': {
+    recap: '深度はカメラの向きに沿った奥行き、距離はまっすぐな長さです。距離なら画面の端の物ほど霧が濃くなります。',
+    heading: { unity: '深度と距離' },
+  },
+  'unity-rendering-deferred-fog': {
+    recap: 'Deferred では URP が光のパスの後に深度から霧を掛けます。距離の切り替えは効かず、正射影では掛かりません。',
+    heading: { unity: 'Deferred の霧' },
+  },
+  'unity-rendering-own-light-pass': {
+    recap: 'G バッファの直後に GBuffer3 を写し、URP の光のパスの後で、写した色 ＋ 自分の光で描き直します。',
+    heading: { unity: '光のパスを差し込む場所' },
+  },
+  'unity-rendering-position-from-depth': {
+    recap: '光のパスは画面の位置と深度しか持たないので、ComputeWorldSpacePosition で世界の位置を作り直します。',
+    heading: { unity: '深度から世界の位置を作り直す' },
+  },
+  'unity-rendering-deferred-main-light': {
+    recap: '作り直した位置で影の画像を MainLightShadow で読み、URP と同じ主光源の光と影を足します。',
+    heading: { unity: '主光源の光と影' },
+  },
+  'unity-rendering-light-volume': {
+    recap: '点光源は光の届く球の形を描き、ステンシルで球の中に面がある画素だけを照らします。',
+    heading: { unity: '点光源は球の中だけを照らす' },
+  },
 };

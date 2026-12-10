@@ -1,0 +1,212 @@
+---
+title: 霧
+description: 遠くの物ほど霧の色に近づけます。物の色が残る割合を Linear・Exponential・Exponential Squared の3つの式で求め、霧の色と混ぜます。遠さを深度で測るか距離で測るかを選べるようにし、Deferred では URP の霧のパスが深度から霧を掛けることを確かめます。
+tldr:
+  - '🎯 遠くの物ほど霧の色に近づける'
+  - '💡 物の色が残る割合を遠さの式で求め、霧の色と混ぜる'
+  - '⚠️ Deferred の霧は URP が深度で掛けるので、距離の切り替えは効かない'
+sidebar:
+  order: 27
+module:
+  minutes: 60
+  level: 中級
+  objectives:
+    - 霧の3つの式で、遠さから物の色が残る割合を求められる
+    - 霧の色と物の色を、残る割合で混ぜられる
+    - 霧の遠さを深度で測るか距離で測るかを選び、その違いを説明できる
+    - Deferred で霧がどこで掛かるかと、正射影のカメラで掛からないことを説明できる
+  prerequisites:
+    - 第13回の Forward と Deferred
+    - 第9回のキーワードとマテリアルのインスペクター
+references:
+  - title: 'Catlike Coding（原文） Rendering 14, Fog'
+    url: https://catlikecoding.com/unity/tutorials/rendering/part-14/
+  - title: 'Unity スクリプトリファレンス: RenderSettings.fogMode'
+    url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/RenderSettings-fogMode.html
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import inputSource from '../../../../../unity/Assets/Rendering/14-fog/Shaders/MyInput.hlsl?raw';
+import lightingSource from '../../../../../unity/Assets/Rendering/14-fog/Shaders/MyLighting.hlsl?raw';
+import shadowsSource from '../../../../../unity/Assets/Rendering/14-fog/Shaders/MyShadows.hlsl?raw';
+import depthSource from '../../../../../unity/Assets/Rendering/14-fog/Shaders/MyDepthOnly.hlsl?raw';
+import shaderSource from '../../../../../unity/Assets/Rendering/14-fog/Shaders/MyFogShader.shader?raw';
+import keywordsSource from '../../../../../unity/Assets/Rendering/14-fog/Scripts/FogKeywords.cs?raw';
+import sceneSource from '../../../../../unity/Assets/Rendering/14-fog/Scripts/Rendering14Scene.cs?raw';
+import guiSource from '../../../../../unity/Assets/Rendering/14-fog/Editor/MyLightingShaderGUI.cs?raw';
+
+本物の景色では、遠くの山ほど白っぽくかすんで見えます。空気の中の細かい粒が、物から来る光をさえぎり、代わりにまわりの光を目に届けるからです。この回では、この見え方をまねて、**遠くの物ほど霧の色に近づける**ようにします。
+
+![Rendering 第14回の完成画面。白と灰色の市松模様の床がまっすぐ奥へ続き、その両側に球と箱が並んでいます。手前の赤い球や茶色の箱ははっきりした色ですが、奥へ行くほど物の色が薄れて青みがかった灰色に溶け込み、いちばん奥はほとんど見えません。手前の真ん中にはガラスの球があります。](../../../../assets/unity/rendering/14-fog/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Rendering 14」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/rendering/part-14/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 霧の色と混ぜる
+
+霧の設定は、`Window > Rendering > Lighting` の `Environment` タブの `Other Settings` にある **Fog** です。スクリプトからは `RenderSettings.fog`・`fogMode`・`fogColor`・`fogDensity`・`fogStartDistance`・`fogEndDistance` で変えられます。
+
+霧のしくみは、色を混ぜるだけです。物が遠いほど小さくなる「物の色が残る割合」を求めて、次のように混ぜます。
+
+画素の色 ＝ 物の色 × 残る割合 ＋ 霧の色 × (1 − 残る割合)
+
+残る割合が 1 なら物の色のまま、0 なら霧の色だけになります。混ぜるのは、光も発光も全部足した後、画素のプログラムの最後です。
+
+```hlsl
+half3 ApplyFog(half3 color, float3 positionWS)
+{
+    half fogFactor = ComputeFogFactorZ0ToFar(FogCoordinate(positionWS));
+    return MixFog(color, fogFactor);
+}
+```
+
+`ComputeFogFactorZ0ToFar` と `MixFog` は URP の関数です。前の関数が式の途中の値を求め、後の関数が残る割合にして霧の色と混ぜます。どの式を使うかは、Forward のパスに書いた `#pragma multi_compile_fog` のキーワード（`FOG_LINEAR`・`FOG_EXP`・`FOG_EXP2`）で選ばれます。Unity が `Fog` の `Mode` に合わせてキーワードを付けるので、シェーダーから選ぶ必要はありません。霧がオフなら、どれも付かず、`MixFog` は何もしません。
+
+## 霧の3つの式
+
+式に入れる遠さ z は、カメラの近い面（`Near`）から測ります。
+
+| Mode | 物の色が残る割合 | 決める値 |
+| --- | --- | --- |
+| Linear | (終わり − z) ÷ (終わり − 始まり) | 始まりと終わりの遠さ |
+| Exponential | e の (−0.83 × 濃さ × z) 乗 | 濃さ |
+| Exponential Squared | e の (−(濃さ × z)²) 乗 | 濃さ |
+
+**Linear** は、始まりまでは霧がなく、終わりで霧の色だけになり、その間はまっすぐ変わります。**Exponential** は、近くから少しずつ霧が掛かり、遠くへ行くほどゆっくり 0 へ近づきます。**Exponential Squared** は、近くは霧が薄く、ある所から急に濃くなります。
+
+Exponential の 0.83 は √(ln 2)（2 の自然対数の平方根）です。URP は濃さを √(ln 2) で割ってから 2 を底にした式で計算するので、e を底にすると 0.83 が掛かります。
+
+<Viz id="rendering-deferred" props={{ kind: 'fog-curves' }} caption="式・濃さ・物の遠さを変え、物の色が残る割合がどう減るかと、混ざった色を確かめます。" />
+
+![同じ廊下を3つの式で描いて並べた画像。左の Linear（始まり 1・終わり 16）は奥の物が見えなくなる所がはっきりしています。真ん中の Exponential（濃さ 0.12）は手前から少しずつかすみ、奥の球がぼんやり残ります。右の Exponential Squared（濃さ 0.08）は手前がはっきりしていて、奥で急に霧の色になります。背景はどれも霧と同じ青みがかった灰色です。](../../../../assets/unity/rendering/14-fog/fog-modes.png)
+
+テストでは、霧の色を白、物を黒にして、深さ 2・4・7・10 の板の色を測りました。画素の明るさが、そのまま霧の割合（1 − 残る割合）になります。カメラの `Near` は 0.3 なので、z は深さから 0.3 を引いた値です。
+
+| Mode | 深さ 2 | 深さ 4 | 深さ 7 | 深さ 10 |
+| --- | --- | --- | --- | --- |
+| Linear（始まり 1・終わり 11） | 0.071 | 0.271 | 0.569 | 0.871 |
+| Exponential（濃さ 0.15） | 0.192 | 0.369 | 0.565 | 0.702 |
+| Exponential Squared（濃さ 0.12） | 0.039 | 0.180 | 0.475 | 0.741 |
+
+どれも式の値と 0.002 以内で合いました（Linear カラースペースでも 0.003 以内です）。Exponential を 0.83 を掛けずに計算すると、深さ 10 で 0.767 になり、測った 0.702 と合いません。
+
+## 深度と距離
+
+遠さの測り方には2通りあります。
+
+- **深度**：カメラの向きに沿った奥行きです。カメラの正面の線へ物から垂直に下ろした点までの長さです。
+- **距離**：カメラから物までのまっすぐな長さです。
+
+画面の真ん中では2つは同じですが、画面の端では距離のほうが長くなります。深度で測ると、カメラを回しただけで、画面の端の物の霧の濃さが変わってしまいます。距離で測れば、カメラの向きに関係なく、同じ物には同じ霧が掛かります。
+
+```hlsl
+float FogCoordinate(float3 positionWS)
+{
+    #if defined(_FOG_DISTANCE)
+        float depth = distance(positionWS, GetCameraPositionWS());
+    #else
+        float depth = -TransformWorldToView(positionWS).z;
+    #endif
+    return max(depth - _ProjectionParams.y, 0);
+}
+```
+
+既定は URP と同じ深度です。ビュー空間（カメラから見た座標）ではカメラが −Z を向くので、奥行きは −Z です。`_ProjectionParams.y` はカメラの `Near` で、ここを 0 にそろえます。距離にしたいマテリアルでは、インスペクターの `Advanced Options` に足した `Fog By Distance` をオンにします。`_FOG_DISTANCE` は `shader_feature` のキーワードです。
+
+<Viz id="rendering-deferred" props={{ kind: 'distance-vs-depth' }} caption="カメラを回し、横一列の柱の深度と距離、霧の濃さがどう変わるかを上から見て比べます。" />
+
+![奥行き 6 の所に横一列に並んだ9本の色の柱を、広い画角のカメラで写した画像を2枚並べたもの。左の深度で決めた絵では、どの柱も同じ薄さでかすんでいます。右の距離で決めた絵では、真ん中の柱ははっきりしていて、左右の端の柱ほど霧の色に近く薄く見えます。](../../../../assets/unity/rendering/14-fog/distance-vs-depth.png)
+
+テストでは、深さ 6 の黒い板を Exponential Squared（濃さ 0.12）で写し、画面の真ん中寄りと右端の霧の割合を測りました。深度では、真ん中寄りも右端も 0.373 で同じでした。距離では、真ん中寄り（距離 6.24）が 0.399、右端（距離 6.98）が 0.474 で、端ほど霧が濃くなりました（Linear でも同じ値です）。
+
+## Deferred の霧
+
+第13回の Deferred では、物は G バッファに材料だけを書き、光は後で足しました。霧は光を足した後に混ぜる必要があるので、G バッファを書くパスでは霧を掛けられません。
+
+そこで URP は、光のパスの後に **霧のパス**を1回描きます。画素ごとに深度を読み、同じ式で霧の色と混ぜます。この回のシェーダーの G バッファのパスは、霧について何もしなくてよいのです。
+
+ただし、URP の霧のパスには、この回のマテリアルの設定が届きません。
+
+- 霧のパスは深度で測るので、`Fog By Distance` をオンにしても、Deferred では効きません。
+- 正射影（`Projection` が Orthographic）のカメラでは、URP は霧のパスを描きません。
+- 透ける物は Deferred でも Forward で描かれるので、自分のシェーダーで霧が掛かります。
+
+![同じ廊下を3つ並べた画像。左の Forward と真ん中の Deferred は、奥の物が同じようにかすんでいて見分けがつきません。右の Deferred の正射影のカメラは、廊下を斜め上から平行に写した絵で、奥まで並ぶ物がどれもはっきりした色のままで、霧が掛かっていません。真ん中のガラスの球は3枚とも同じです。](../../../../assets/unity/rendering/14-fog/deferred-fog.png)
+
+テストでは、Exponential Squared（濃さ 0.12）で Forward と Deferred を比べました。深さ 2・5・9 の板の霧は、Forward が 0.039・0.271・0.663、Deferred が 0.039・0.275・0.663 で同じでした。`Fog By Distance` をオンにした板は、Forward では 0.342 に濃くなりましたが、Deferred では 0.275 のままでした（深度の式は 0.272）。正射影のカメラで Linear の霧を掛けると、深さ 6 の板は Forward で 0.471、Deferred で 0.000 でした。
+
+霧は物にだけ掛かります。背景は霧の色と違うと、遠くの物だけが浮いて見えます。完成版のシーンは、カメラの背景を `Solid Color` にして、霧の色と同じ色で塗ります。
+
+<ConceptDiagram diagram={flow('霧は、光を全部足した後に、遠さで決めた割合で霧の色と混ぜます。', [
+  [['遠さ', '深度（既定）か距離（_FOG_DISTANCE）、Near で 0']],
+  [['残る割合', 'Linear・Exponential・Exponential Squared の式']],
+  [['混ぜる', 'Forward は自分の MixFog、Deferred は URP の霧のパス']],
+])} />
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1 の **Universal 3D** プロジェクト（URP 17.6.0）を用意します。
+2. `unity/Assets/Rendering/14-fog/` を `.meta` ごと `Assets` へコピーします。`Editor` フォルダーも一緒にコピーします。
+3. 空のシーンから既定のカメラとライトを削除し、空のゲームオブジェクトへ **Rendering 14 Scene** を付けて Play を押します。シーンは Play 中だけ霧の設定を書き換え、止めると元に戻します。
+4. `Fog Mode` を Linear・Exponential・Exponential Squared に切り替え、奥のかすみ方の違いを見ます。`Fog Density` は Exponential の2つ、`Fog Start` と `Fog End` は Linear で効きます。
+5. `Fog By Distance` をオンにすると、画面の端の物の霧が少し濃くなります。カメラを回すと、オフのときだけ端の霧が変わります。
+6. Universal Renderer アセットの `Rendering Path` を Deferred にして、同じ絵になることを確かめます。このとき `Fog By Distance` は効きません。終わったら元に戻します。
+
+:::note[Unity 6 での変更]
+原文の Built-in は `UNITY_FOG_COORDS`・`UNITY_TRANSFER_FOG`・`UNITY_APPLY_FOG` などのマクロと `unity_FogParams` を使い、Deferred の霧は自分で画面全体に掛ける後処理（`OnRenderImage` と `Graphics.Blit`）を書きました。URP 17.6 では、`ShaderVariablesFunctions.hlsl` の `ComputeFogFactorZ0ToFar`・`ComputeFogIntensity`・`MixFog` を使います。Exponential と Exponential Squared の `unity_FogParams.x` は、どちらも 濃さ ÷ √(ln 2) で、Exponential は `exp2(−x × z)`、Exponential Squared は `exp2(−(x × z)²)` です。後者は e を底にすると e の (−(濃さ × z)²) 乗になり、原文の式と同じですが、前者は e の (−0.83 × 濃さ × z) 乗で、原文の e の (−濃さ × z) 乗より薄くなります。URP の Lit は霧を頂点のプログラムで計算することもありますが、この回は画素のプログラムで計算します。
+
+Deferred の霧は、URP の `DeferredLights.cs` が光のパスの後に `StencilDeferred.shader` の `Fog` パスで描くので、自分の後処理は要りません。このパスは深度だけを使い、正射影のカメラでは描かれません。原文は空（Skybox）にも霧を掛ける話をしますが、この回のシーンは背景を霧の色で塗ります。テストは `RenderSettings` の霧の設定を書き換えるので、終わったら必ず元に戻します。図の撮影では、1枚の画面の中で式を変えるため、カメラごとに描く直前に `RenderSettings` を書き換えています。名前空間と asmdef は `CSharpLearn.Rendering.Fog`（エディター用は `CSharpLearn.Rendering.Fog.Editor`）です。
+
+完成版のシーンは、Play 中に `Fog By Distance` を変えると `_FOG_DISTANCE` のキーワードを切り替えます。エディターでは必要な形がその場で作られるので動きますが、書き出したアプリでは使われていない `shader_feature` の形が削られるので、使う組み合わせのマテリアルをプロジェクトに保存しておく必要があります。
+:::
+
+## 完成版コード
+
+<details><summary>Shaders/MyInput.hlsl</summary><Code code={inputSource} lang="hlsl" title="Shaders/MyInput.hlsl" /></details>
+<details><summary>Shaders/MyLighting.hlsl</summary><Code code={lightingSource} lang="hlsl" title="Shaders/MyLighting.hlsl" /></details>
+<details><summary>Shaders/MyShadows.hlsl</summary><Code code={shadowsSource} lang="hlsl" title="Shaders/MyShadows.hlsl" /></details>
+<details><summary>Shaders/MyDepthOnly.hlsl</summary><Code code={depthSource} lang="hlsl" title="Shaders/MyDepthOnly.hlsl" /></details>
+<details><summary>Shaders/MyFogShader.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/MyFogShader.shader" /></details>
+<details><summary>Scripts/FogKeywords.cs</summary><Code code={keywordsSource} lang="csharp" title="Scripts/FogKeywords.cs" /></details>
+<details><summary>Scripts/Rendering14Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/Rendering14Scene.cs" /></details>
+<details><summary>Editor/MyLightingShaderGUI.cs</summary><Code code={guiSource} lang="csharp" title="Editor/MyLightingShaderGUI.cs" /></details>
+
+## 課題
+
+1. Linear の霧で、始まり 1・終わり 11 のとき、遠さ 6 の物の色が残る割合はいくつですか。
+2. Exponential Squared の濃さ 0.1 で、遠さ 10 の物の色が残る割合は e の何乗ですか。だいたいいくつですか。
+3. 広い画角のカメラで、画面の端の物だけが真ん中の物より霧が濃く見えました。どちらの測り方を使っていますか。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. (11 − 6) ÷ (11 − 1) ＝ 0.5 です。図の「遠さと霧の色の割合」で式を Linear、遠さを 6 にすると確かめられます。
+2. (0.1 × 10)² ＝ 1 なので、e の −1 乗で、だいたい 0.37 です。
+3. 距離です。同じ奥行きでも、画面の端ほどカメラからのまっすぐな長さが長いからです。深度なら同じ奥行きの物は同じ霧になります。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-rendering-14-quiz" questions={[
+  { q: '霧を掛けた画素の色はどう決まる？', choices: ['物の色 × 残る割合 ＋ 霧の色 × (1 − 残る割合)', '物の色 × 霧の色', '物の色 ＋ 霧の色'], answer: 0, explain: '遠さで決めた残る割合で、物の色と霧の色を混ぜます。' },
+  { q: '近くは霧が薄く、ある所から急に濃くなる式は？', choices: ['Linear', 'Exponential', 'Exponential Squared'], answer: 2, explain: '(濃さ × z)² を使うので、z が小さいうちはほとんど霧が掛かりません。' },
+  { q: 'カメラを回しても、同じ物の霧の濃さが変わらない測り方は？', choices: ['深度', '距離', 'どちらも変わる'], answer: 1, explain: '距離はカメラからのまっすぐな長さなので、向きに関係しません。' },
+  { q: 'Deferred で、不透明な物の霧を掛けるのは？', choices: ['G バッファを書くパス', '光のパスの後に URP が描く霧のパス', '霧は掛からない'], answer: 1, explain: '霧は光の後に混ぜるので、URP が光のパスの後に深度から霧を掛けます。' },
+  { q: 'Deferred で Fog By Distance をオンにしても効かないのはなぜ？', choices: ['URP の霧のパスは深度だけで霧を求めるから', 'Deferred では霧がオフになるから', '_FOG_DISTANCE は透ける物にしか使えないから'], answer: 0, explain: '不透明な物の霧は URP の霧のパスが掛けるので、自分のマテリアルの設定は届きません。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 霧は、物の色が残る割合を遠さから求め、物の色と霧の色を混ぜるだけです。
+- Linear は始まりと終わりの間でまっすぐ、Exponential は少しずつ、Exponential Squared は遠くで急に霧になります。
+- 遠さは Near から測ります。既定の深度はカメラの向きに沿った奥行き、`_FOG_DISTANCE` の距離はまっすぐな長さです。
+- Deferred では、URP が光のパスの後に霧のパスで深度から霧を掛けます。距離の切り替えは効かず、正射影のカメラでは掛かりません。
+</Summary>
+
+次は、Deferred の光のパスを自分で書きます。[第15回：遅延ライティング](/unity/rendering/15-deferred-lights/)へ進みましょう。

@@ -1,0 +1,8 @@
+{
+  "name": "CSharpLearn.Rendering.DeferredShading",
+  "rootNamespace": "CSharpLearn.Rendering.DeferredShading",
+  "references": [
+    "Unity.RenderPipelines.Universal.Runtime",
+    "Unity.RenderPipelines.Core.Runtime"
+  ]
+}

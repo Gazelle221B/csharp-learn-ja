@@ -1,0 +1,211 @@
+---
+title: 遅延ライティング
+description: 第13回で URP に任せた Deferred の光のパスを、主光源（Directional Light）について自分で書きます。G バッファを読み、画面の位置と深度から世界の位置を作り直し、主光源の光と影を画素ごとに足します。点光源が光の届く球の中だけを照らすしくみも確かめます。
+tldr:
+  - '🎯 Deferred の主光源の光と影を、自分の光のパスで足す'
+  - '💡 画面の位置と深度から、画素に写っている物の世界の位置を作り直す'
+  - '⚠️ 点光源は画面全体ではなく、光の届く球の中の画素だけを照らす'
+sidebar:
+  order: 28
+module:
+  minutes: 75
+  level: 中級
+  objectives:
+    - Renderer Feature で、URP の光のパスの後に自分の光のパスを差し込める
+    - UnpackGBuffers で G バッファを読み、材質の値に戻せる
+    - 画面の位置と深度から、ComputeWorldSpacePosition で世界の位置を作り直せる
+    - 主光源の光と MainLightShadow の影を足し、URP の光のパスと同じ色にできる
+    - 点光源の光のパスが、光の届く球の中の画素だけを照らす理由を説明できる
+  prerequisites:
+    - 第13回の G バッファと Renderer Feature
+    - 第7回の影の画像と主光源の影
+    - 第4回の光の計算
+references:
+  - title: 'Catlike Coding（原文） Rendering 15, Deferred Lights'
+    url: https://catlikecoding.com/unity/tutorials/rendering/part-15/
+  - title: 'Unity スクリプトリファレンス: MaterialPropertyBlock'
+    url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/MaterialPropertyBlock.html
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import inputSource from '../../../../../unity/Assets/Rendering/15-deferred-lights/Shaders/MyInput.hlsl?raw';
+import lightingSource from '../../../../../unity/Assets/Rendering/15-deferred-lights/Shaders/MyLighting.hlsl?raw';
+import shadowsSource from '../../../../../unity/Assets/Rendering/15-deferred-lights/Shaders/MyShadows.hlsl?raw';
+import depthSource from '../../../../../unity/Assets/Rendering/15-deferred-lights/Shaders/MyDepthOnly.hlsl?raw';
+import shaderSource from '../../../../../unity/Assets/Rendering/15-deferred-lights/Shaders/MyDeferredLightsShader.shader?raw';
+import lightShaderSource from '../../../../../unity/Assets/Rendering/15-deferred-lights/Shaders/MyDeferredLighting.shader?raw';
+import keywordsSource from '../../../../../unity/Assets/Rendering/15-deferred-lights/Scripts/DeferredLightsKeywords.cs?raw';
+import viewSource from '../../../../../unity/Assets/Rendering/15-deferred-lights/Scripts/DeferredLightsView.cs?raw';
+import featureSource from '../../../../../unity/Assets/Rendering/15-deferred-lights/Scripts/MyDeferredLightsFeature.cs?raw';
+import sceneSource from '../../../../../unity/Assets/Rendering/15-deferred-lights/Scripts/Rendering15Scene.cs?raw';
+import guiSource from '../../../../../unity/Assets/Rendering/15-deferred-lights/Editor/MyLightingShaderGUI.cs?raw';
+
+第13回では、物の材料を G バッファに書くところまでを自分で書き、光を足すのは URP の光のパスに任せました。この回では、その光のパスを、主光源（Directional Light）について**自分で書きます**。光のパスが1つの画素で何をしているかが分かれば、Deferred の全体が見えてきます。
+
+![Rendering 第15回の完成画面。市松模様の床の上に、赤い球・茶色の箱・緑の円柱・青い金属の球・紫の箱・ピンクのカプセルと、奥に灰色の壁が立っています。右奥から差す主光源の光で、物の左手前に影が落ちています。手前の真ん中にはガラスの球があります。](../../../../assets/unity/rendering/15-deferred-lights/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Rendering 15」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/rendering/part-15/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 光のパスを差し込む場所
+
+URP の Deferred は、1フレームを次の順に描きます。
+
+1. G バッファのパス：不透明な物が材料を書き、GBuffer3 に間接光と発光を書きます。
+2. 光のパス：光を1つずつ、GBuffer3 に足します。
+3. Forward のパス：透ける物などを描きます。
+
+自分の光のパスは、第13回と同じ Renderer Feature で差し込みます。差し込む時を表す値は2つ使います。
+
+- `AfterRenderingGbuffer`：G バッファを書いた直後に、GBuffer3 を別の画像へ写しておきます。URP の光のパスが光を足すと、間接光と発光だけの中身は消えてしまうからです。
+- `AfterRenderingDeferredLights`：URP の光のパスの後に、写しておいた GBuffer3 ＋ 自分で計算した主光源の光で、画面の色を描き直します。
+
+このやり方では、URP が足した光の結果をすべて描き直します。この回のシーンには主光源しかないので困りませんが、点光源もある場面では、点光源の光も消えてしまいます。光のパスの中身を確かめるための練習です。
+
+光のパスは、画面いっぱいを覆う三角形を1つ描き、画素ごとに計算します。第13回と同じ `DrawProcedural` と `MaterialPropertyBlock` で、G バッファの3枚・深度・写した GBuffer3 を渡します。主光源の影の画像も読むので、Render Graph に `UseTexture(resources.mainShadowsTexture)` で「読む」と伝えておきます。
+
+## G バッファを読む
+
+画素のプログラムは、まず自分の画素の G バッファを読みます。URP の `GBufferInput.hlsl` にある `UnpackGBuffers` が、3枚と深度を一度に読んで、面の色・反射の割合・法線・なめらかさ・材質の印・深度に戻します。
+
+```hlsl
+uint2 pixel = uint2(input.positionCS.xy);
+half3 indirect = LOAD_TEXTURE2D_X(_BlitTexture, pixel).rgb;   // 写しておいた GBuffer3
+GBufferData gBuffer = UnpackGBuffers(pixel);
+if (gBuffer.depth == UNITY_RAW_FAR_CLIP_VALUE) return half4(indirect, 1);   // 何も描かれていない所
+```
+
+深度が一番奥の値のままの画素には、物が写っていません。光を足さずに、写した色をそのまま返します。
+
+`GBufferDataToBRDFData` は、読んだ値を第4回の光の計算で使った形（`BRDFData`）に戻します。反射の割合から金属度を逆に求めるのも、この関数です。
+
+## 深度から世界の位置を作り直す
+
+光の計算には、画素に写っている物の**世界の位置**が要ります。光の向き、カメラへの向き、影の画像のどこを読むかが、位置で決まるからです。でも G バッファには位置を書いていません。光のパスが持っているのは、画素の**画面の位置**と**深度**だけです。
+
+この2つがあれば、位置は作り直せます。カメラから画素の向きへ線を伸ばし、深度の所で止めた点が、写っている物の位置です。計算は、第1回の投影の行列を逆にたどることで、URP の `ComputeWorldSpacePosition` がしてくれます。
+
+```hlsl
+float2 uv = GetNormalizedScreenSpaceUV(input.positionCS);   // 画面の位置（0〜1）
+float3 positionWS = ComputeWorldSpacePosition(uv, gBuffer.depth, UNITY_MATRIX_I_VP);
+```
+
+`UNITY_MATRIX_I_VP` は、世界の位置から画面へ写す行列の逆の行列です。
+
+<Viz id="rendering-deferred" props={{ kind: 'deferred-light-flow' }} caption="画素の位置・光の高さ・影の有無を変え、光のパスが1つの画素で読む値、作り直す位置、光と影、最後の色を段階ごとに追います。" />
+
+![同じ場面を2枚並べた画像。左は完成した絵です。右は、作り直した世界の位置を色にした絵で、位置 ÷ 8 ＋ 0.5 を赤・緑・青にしています。床は左手前が緑、右手前がオレンジ、左奥が青、右奥がピンクへと滑らかに変わり、右へ行くほど赤く、奥へ行くほど青くなっています。高い所ほど緑が強く、奥の壁の上の端は水色です。](../../../../assets/unity/rendering/15-deferred-lights/world-position.png)
+
+テストでは、斜め上から見下ろすカメラで、床の5か所と箱の上の面について、作り直した位置と本当の位置を比べました。いちばん大きなずれは 0.023（Linear では 0.027）でした。箱の上の面の中心は、本当の位置 (−2.00, 2.00, 0.00) に対して (−2.01, 1.99, 0.02) でした。深度は画像に記録した値なので、ほんの少しのずれが残ります。
+
+## 主光源の光と影
+
+位置が分かれば、あとは第4回と第7回の計算です。`GetMainLight` で主光源の向きと色を取り、`MainLightShadow` で影の画像を読み、`LightingPhysicallyBased` で光を計算します。
+
+```hlsl
+Light light = GetMainLight();
+light.distanceAttenuation = 1.0;
+float4 shadowCoord = TransformWorldToShadowCoord(positionWS);
+light.shadowAttenuation = MainLightShadow(shadowCoord, positionWS, half4(1, 1, 1, 1), _MainLightOcclusionProbes);
+
+BRDFData brdf = GBufferDataToBRDFData(gBuffer);
+half3 direct = LightingPhysicallyBased(brdf, light, gBuffer.normalWS, GetWorldSpaceNormalizeViewDir(positionWS), specularOff);
+return half4(indirect + direct, 1);
+```
+
+`distanceAttenuation` は Forward では物ごとに決まる値ですが、画面全体を描くこのパスでは 1 にします。URP の光のパスも同じです。G バッファの材質の印に「影を受けない」が付いた画素では、影の画像を読みません。
+
+影の画像の読み方（カスケードの数や Soft Shadows）は、URP が影の段階でキーワードを全体に付けます。光のシェーダーには、そのうち影に関わる3行（影の種類、Soft Shadows、法線の詰め方）だけを、URP の光のシェーダーと同じ書き方で `multi_compile_fragment` に並べます。URP の光のシェーダーには、ほかにも前もって計算した影（Shadow Mask）や画面の遮蔽（SSAO）などの行がありますが、このページの場面では使わないので省いています。
+
+![同じ場面を3枚並べた画像。左は URP の光のパス、真ん中は自分の光のパスで描いた絵で、物の色も影の形も見分けがつきません。右は自分の光のパスで影を省いた絵で、物の色は同じですが、床と壁に影がまったくありません。](../../../../assets/unity/rendering/15-deferred-lights/urp-vs-mine.png)
+
+テストでは、真上から見下ろすカメラで、URP の光のパスと自分の光のパスを比べました。箱の影の床は両方とも 0.114、日の当たる床は両方とも 0.639、箱の上の面・金属度 0.5 の球の上・手前の床も、差は 0.000 でした（Linear では最大 0.001）。影を省くと、影の床だけが 0.114 から 0.639 に明るくなり、日の当たる床は 0.639 のままでした。Forward にすると G バッファがないので、自分の光のパスは何もしません。
+
+## 点光源は球の中だけを照らす
+
+主光源は、どの画素にも同じ向きで届きます。だから画面全体を描きました。でも点光源の光は、`Range`（光の届く範囲）の球の中にしか届きません。画面全体を描くと、ほとんどの画素で「光が届かない」と分かるだけの計算をすることになります。
+
+URP の光のパスは、点光源ごとに、**光の届く球の形**を描きます。球の形が写る画素だけが、計算の候補になります。それでも、球の手前や奥にある物の画素まで候補に入ってしまいます。
+
+そこで、もう1つの画像、**ステンシル**（画素ごとに小さな数を覚えておく画像）を使います。光を計算する前に、球の形をもう1回だけ描き、画素ごとに「物の面が球の手前の面より奥で、奥の面より手前か」を深度で調べて、ステンシルに印を付けます。光を計算するときは、印のある画素だけを照らします。スポットライトも、光の届く円すいの形で同じことをします。
+
+<Viz id="rendering-deferred" props={{ kind: 'light-volume' }} caption="面の遠さと光の届く範囲を変え、点光源の球の中に面がある画素だけが照らされることを確かめます。" />
+
+<ConceptDiagram diagram={flow('自分の光のパスは、1つの画素で次の順に計算します。', [
+  [['G バッファを読む', 'UnpackGBuffers で材料と深度、写した GBuffer3']],
+  [['位置を作り直す', 'ComputeWorldSpacePosition（画面の位置と深度）']],
+  [['光と影', 'GetMainLight・MainLightShadow・LightingPhysicallyBased']],
+  [['足す', 'GBuffer3 ＋ 主光源の光']],
+])} />
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1 の **Universal 3D** プロジェクト（URP 17.6.0）を用意します。
+2. `unity/Assets/Rendering/15-deferred-lights/` を `.meta` ごと `Assets` へコピーします。`Editor` フォルダーも一緒にコピーします。
+3. プロジェクトで使っている Universal Renderer アセットを選び、`Rendering Path` を **Deferred** にします。`Renderer Features` で `Add Renderer Feature` を押し、**My Deferred Lights Feature** を足します。
+4. 空のシーンから既定のカメラとライトを削除し、空のゲームオブジェクトへ **Rendering 15 Scene** を付けて Play を押します。
+5. `Lights Mode` を URP・Mine・Mine No Shadows・World Position に切り替えます。URP と Mine は同じ絵、Mine No Shadows は影なし、World Position は位置の色になります。
+6. `Rotate Light` をオンにして影が回ることや、`Light Intensity` で明るさが変わることを、Mine でも確かめます。終わったら `Rendering Path` と `Renderer Features` を元に戻します。
+
+:::note[Unity 6 での変更]
+原文の Built-in は、`Graphics Settings` の `Deferred` に自分のシェーダーを指定して、光のパス全体を置き換えました。光ごとに `_LightColor`・`_LightDir` などを受け取り、`_CameraGBufferTexture0〜2` を読み、`_ShadowMapTexture`（画面全体の影の画像）や光のクッキーも自分で読みました。点光源とスポットライトでは、球と円すいの形を描いてステンシルで画素を選び、`_LightPos` と `_LightTexture0` で弱め方を計算しました。
+
+URP 17.6 では、光のパスは `DeferredLights.cs` と `StencilDeferred.shader` にあり、置き換える設定はありません。この回は Renderer Feature を Render Graph で書き、`AfterRenderingGbuffer` で GBuffer3 を写し、`AfterRenderingDeferredLights` で主光源だけを描き直します。G バッファは `GBufferInput.hlsl` の `UnpackGBuffers` と `GBufferDataToBRDFData`、位置は `ComputeWorldSpacePosition`、光と影は `GetMainLight`・`TransformWorldToShadowCoord`・`MainLightShadow`・`LightingPhysicallyBased` で、どれも URP の光のシェーダーの主光源と同じ関数です。深度は Render Graph の `activeDepthTexture` を `_CameraDepthTexture` として渡します。URP の点光源は `DeferredLights.cs` の `RenderStencilPointLights` が、範囲の大きさの球を `Stencil Volume` パスと `Deferred Punctual Light` パスの2回描きます。光のクッキーと点光源の光はこの回では自分で書かず、URP に任せます。
+
+テストと図の撮影は、検証用のパイプラインに Deferred の Universal Renderer と、この回の Renderer Feature を一時的に足し、終わったら必ず取り除きます。名前空間と asmdef は `CSharpLearn.Rendering.DeferredLights`（エディター用は `CSharpLearn.Rendering.DeferredLights.Editor`）です。
+:::
+
+## 完成版コード
+
+<details><summary>Shaders/MyDeferredLighting.shader</summary><Code code={lightShaderSource} lang="hlsl" title="Shaders/MyDeferredLighting.shader" /></details>
+<details><summary>Scripts/MyDeferredLightsFeature.cs</summary><Code code={featureSource} lang="csharp" title="Scripts/MyDeferredLightsFeature.cs" /></details>
+<details><summary>Scripts/DeferredLightsView.cs</summary><Code code={viewSource} lang="csharp" title="Scripts/DeferredLightsView.cs" /></details>
+<details><summary>Shaders/MyInput.hlsl</summary><Code code={inputSource} lang="hlsl" title="Shaders/MyInput.hlsl" /></details>
+<details><summary>Shaders/MyLighting.hlsl</summary><Code code={lightingSource} lang="hlsl" title="Shaders/MyLighting.hlsl" /></details>
+<details><summary>Shaders/MyShadows.hlsl</summary><Code code={shadowsSource} lang="hlsl" title="Shaders/MyShadows.hlsl" /></details>
+<details><summary>Shaders/MyDepthOnly.hlsl</summary><Code code={depthSource} lang="hlsl" title="Shaders/MyDepthOnly.hlsl" /></details>
+<details><summary>Shaders/MyDeferredLightsShader.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/MyDeferredLightsShader.shader" /></details>
+<details><summary>Scripts/DeferredLightsKeywords.cs</summary><Code code={keywordsSource} lang="csharp" title="Scripts/DeferredLightsKeywords.cs" /></details>
+<details><summary>Scripts/Rendering15Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/Rendering15Scene.cs" /></details>
+<details><summary>Editor/MyLightingShaderGUI.cs</summary><Code code={guiSource} lang="csharp" title="Editor/MyLightingShaderGUI.cs" /></details>
+
+## 課題
+
+1. 自分の光のパスで、GBuffer3 を光のパスの前に写しておくのはなぜですか。
+2. World Position の表示で、位置 (4, 0, −4) の床の色はどうなりますか（色 ＝ 位置 ÷ 8 ＋ 0.5）。
+3. 光の届く範囲 3 の点光源がカメラから遠さ 8 にあるとき、遠さ 4 の面と遠さ 10 の面のうち、照らされるのはどちらですか。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. URP の光のパスが光を足すと、GBuffer3 は「間接光と発光」だけの中身ではなくなるからです。写しておいた中身に自分の光を足すと、URP の光を2回足さずにすみます。
+2. 赤 4 ÷ 8 ＋ 0.5 ＝ 1、緑 0.5、青 −4 ÷ 8 ＋ 0.5 ＝ 0 で、(1, 0.5, 0) のオレンジです。図で右手前の床がオレンジなのと合います。
+3. 球の手前の面は 8 − 3 ＝ 5、奥の面は 8 ＋ 3 ＝ 11 です。遠さ 10 の面は 5 と 11 の間なので照らされ、遠さ 4 の面は球より手前なので照らされません。図の「点光源は、光の届く球の中だけを照らす」で確かめられます。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-rendering-15-quiz" questions={[
+  { q: '光のパスが、画素に写っている物の世界の位置を知るのに使うのは？', choices: ['G バッファに書いた位置', '画素の画面の位置と深度', '物の Transform'], answer: 1, explain: 'G バッファには位置を書かないので、画面の位置と深度から ComputeWorldSpacePosition で作り直します。' },
+  { q: '自分の光のパスを差し込んだ時は？', choices: ['AfterRenderingDeferredLights（URP の光のパスの後）', 'BeforeRenderingGbuffer（G バッファの前）', 'AfterRenderingTransparents（透ける物の後）'], answer: 0, explain: 'URP の光のパスの後に、写しておいた GBuffer3 ＋ 自分の主光源の光で描き直しました。' },
+  { q: '主光源の影の値を求める関数は？', choices: ['UnpackGBuffers', 'MainLightShadow', 'ComputeWorldSpacePosition'], answer: 1, explain: '作り直した位置を TransformWorldToShadowCoord で影の画像の場所にし、MainLightShadow で読みます。' },
+  { q: '点光源の光のパスが、光の届く球の形を描くのはなぜ？', choices: ['光の色を球の形に変えるため', 'G バッファに球を書くため', '光が届く画素だけを計算するため'], answer: 2, explain: '点光源の光は届く範囲の球の中にしか届かないので、その中の画素だけを照らします。' },
+  { q: 'Forward で自分の光のパスの Renderer Feature を足したままにすると？', choices: ['G バッファがないので何もしない', '主光源の光が2回足される', '画面が真っ黒になる'], answer: 0, explain: 'G バッファが有効でないときは、パスを登録しません。テストでも Forward の色は変わりませんでした。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 自分の光のパスは、`AfterRenderingGbuffer` で GBuffer3 を写し、`AfterRenderingDeferredLights` で描き直しました。
+- `UnpackGBuffers` と `GBufferDataToBRDFData` で G バッファを読み、光の計算の形に戻しました。
+- 画面の位置と深度から、`ComputeWorldSpacePosition` で世界の位置を作り直しました。
+- `GetMainLight`・`MainLightShadow`・`LightingPhysicallyBased` で主光源の光と影を足し、このページの場面では URP の光のパスと同じ色になりました。
+- 点光源は、光の届く球の形を描き、ステンシルで球の中の画素だけを照らします。
+</Summary>
+
+全体の流れは [Rendering の概要](/unity/rendering/) でふり返れます。第16回以降は順次公開予定です。

@@ -283,3 +283,6 @@
 | [さらに複雑な材質](../src/content/docs/unity/rendering/10-more-complexity.mdx) | 遮蔽の画像で間接光だけを暗くする、1枚の画像のチャンネルを役目ごとに読む、細部マスクで細部を付ける場所を決める、画像ごとにキーワードを付けて読まない画像を省く、複数のマテリアルを同時に編集する |
 | [透明](../src/content/docs/unity/rendering/11-transparency.mdx) | α が小さい所を切り抜く、描画モードで描く順番と混ぜ方をそろえる、面の色を α で後ろと混ぜる、透ける物を遠い順に描き深さを書かない、拡散だけに α を掛けて反射を残す |
 | [半透明の影](../src/content/docs/unity/rendering/12-semitransparent-shadows.mdx) | しきい値の表で影の画素を間引く、影の画像の細かさとぼかしで点の見え方が変わる、影の種類をマテリアルごとに選ぶ |
+| [遅延シェーディング](../src/content/docs/unity/rendering/13-deferred-shading.mdx) | 光を後から画素ごとに足す Deferred、G バッファに光の材料を書く、透ける物は Deferred でも Forward で描く、Renderer Feature で G バッファを画面に出す |
+| [霧](../src/content/docs/unity/rendering/14-fog.mdx) | 霧の3つの式で物の色が残る割合を決める、霧の遠さを深度か距離で測る、Deferred の霧は URP の霧のパスが掛ける |
+| [遅延ライティング](../src/content/docs/unity/rendering/15-deferred-lights.mdx) | 光のパスを Renderer Feature で自分で足す、画面の位置と深度から世界の位置を作り直す、主光源の光と影を画素ごとに足す、点光源は光の届く球の中だけを照らす |

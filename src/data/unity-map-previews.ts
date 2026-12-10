@@ -135,4 +135,7 @@ export const unityMapPreviews: Record<string, { image: string; outcome: string }
   'unity/rendering/10-more-complexity': { image: 'gameplay', outcome: '溝の奥が暗く、1枚おきに細かい模様が付いたタイルの床と箱と球' },
   'unity/rendering/11-transparency': { image: 'gameplay', outcome: '縞の壁の前で、穴の開いた球と、透けてもハイライトが残るガラスの球' },
   'unity/rendering/12-semitransparent-shadows': { image: 'gameplay', outcome: '透ける板とガラスの球が、細かい点でできた濃さの違う影を落とす床' },
+  'unity/rendering/13-deferred-shading': { image: 'gameplay', outcome: 'たくさんの色の点光源が床を照らす、円く並んだ球と箱' },
+  'unity/rendering/14-fog': { image: 'gameplay', outcome: '奥へ行くほど霧の色に溶け込む、廊下に並んだ球と箱' },
+  'unity/rendering/15-deferred-lights': { image: 'gameplay', outcome: '自分の光のパスで足した主光源の光と影が落ちる球と箱と壁' },
 };
