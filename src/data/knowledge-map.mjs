@@ -271,6 +271,8 @@ export const knowledgeMap = [
       { id: 'marching-squares-being-colorful', label: '複数の色で塗り分けて境界を合わせる', term: '塗りの種類ごとのレンダラー、15通りのパターン、合流点、半分の壁、平行な輪郭', pages: ['unity/marching-squares/05-being-colorful'] },
       { id: 'rendering-matrices', label: '行列で点を動かして写す', term: '同次座標、変換の順番、4×4の行列、透視投影', pages: ['unity/rendering/01-matrices'] },
       { id: 'rendering-shader-fundamentals', label: 'シェーダーで画像を貼る', term: '頂点とフラグメント、補間、Tiling と Offset、フィルター', pages: ['unity/rendering/02-shader-fundamentals'] },
+      { id: 'rendering-combining-textures', label: '複数の画像を混ぜる', term: '細部の画像、unity_ColorSpaceDouble、灰色へ寄せるミップマップ、Splat Map', pages: ['unity/rendering/03-combining-textures'] },
+      { id: 'rendering-the-first-light', label: '法線と光で明るさを計算する', term: 'ワールド法線、拡散反射、Blinn-Phong、エネルギー保存、URP の PBR', pages: ['unity/rendering/04-the-first-light'] },
     ],
   },
   {

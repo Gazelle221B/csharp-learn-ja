@@ -151,13 +151,13 @@ test('source generation reviews reflection and links to the course reading on re
 });
 
 
-test('Unity includes 125 lessons and the seven noise lessons follow the mesh series', () => {
+test('Unity includes 127 lessons and the seven noise lessons follow the mesh series', () => {
   const noise = [
     '01-hashing', '02-hashing-space', '03-value-noise', '04-perlin-noise',
     '05-noise-variants', '06-voronoi-noise', '07-simplex-noise',
   ]
     .map((slug) => `unity/pseudorandom-noise/${slug}`);
-  assert.equal(lessons.unity.filter(({ overview }) => !overview).length, 125);
+  assert.equal(lessons.unity.filter(({ overview }) => !overview).length, 127);
   const start = lessons.unity.findIndex(({ slug }) => slug === 'unity/pseudorandom-noise');
   assert.deepEqual(lessons.unity.slice(start, start + noise.length + 1).map(({ slug }) => slug), ['unity/pseudorandom-noise', ...noise]);
   assert.equal(lessons.unity[start - 1].slug, 'unity/procedural-meshes/10-icosphere');
@@ -327,9 +327,9 @@ test('the five Marching Squares lessons follow Mesh Basics and connect map, chec
   }
 });
 
-test('the two Rendering lessons follow Marching Squares and connect map, checkpoints and glossary', () => {
+test('the four Rendering lessons follow Marching Squares and connect map, checkpoints and glossary', () => {
   const series = 'unity/rendering';
-  const rendering = ['01-matrices', '02-shader-fundamentals'].map((slug) => `${series}/${slug}`);
+  const rendering = ['01-matrices', '02-shader-fundamentals', '03-combining-textures', '04-the-first-light'].map((slug) => `${series}/${slug}`);
   const start = lessons.unity.findIndex(({ slug }) => slug === series);
   assert.equal(lessons.unity[start - 1].slug, 'unity/marching-squares/05-being-colorful');
   assert.deepEqual(lessons.unity.slice(start, start + rendering.length + 1).map(({ slug }) => slug), [series, ...rendering]);

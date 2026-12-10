@@ -125,4 +125,6 @@ export const unityMapPreviews: Record<string, { image: string; outcome: string }
   'unity/marching-squares/05-being-colorful': { image: 'gameplay', outcome: '3色の境目を1点でそろえ、空いた側にだけ壁が立つ地形' },
   'unity/rendering/01-matrices': { image: 'gameplay', outcome: '点の格子を行列で回し、透視投影で写した立体' },
   'unity/rendering/02-shader-fundamentals': { image: 'gameplay', outcome: '4色の画像を2回ずつ繰り返して貼った四角形と球' },
+  'unity/rendering/03-combining-textures': { image: 'gameplay', outcome: '4枚の模様で塗り分けた床と、細部の模様を重ねた球' },
+  'unity/rendering/04-the-first-light': { image: 'gameplay', outcome: '平行光1つで照らした球と楕円体と金属の立方体' },
 };

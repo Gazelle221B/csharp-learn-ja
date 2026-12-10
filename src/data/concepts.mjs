@@ -174,6 +174,8 @@ const unity = {
   marchingBeingColorful: 'unity/marching-squares/05-being-colorful',
   renderingMatrices: 'unity/rendering/01-matrices',
   renderingShaders: 'unity/rendering/02-shader-fundamentals',
+  renderingTextures: 'unity/rendering/03-combining-textures',
+  renderingLight: 'unity/rendering/04-the-first-light',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -837,4 +839,14 @@ export const concepts = [
   concept('unity-rendering-urp-hlsl', 'URP の HLSL でシェーダーを書く', { unity: unity.renderingShaders }, ['HLSLPROGRAM', 'CBUFFER_START(UnityPerMaterial)', 'SAMPLE_TEXTURE2D']),
   concept('unity-rendering-tiling-offset', '画像を読む場所を掛け算と足し算でずらす', { unity: unity.renderingShaders }, ['_MainTex_ST', 'TRANSFORM_TEX(v.uv, _MainTex)']),
   concept('unity-rendering-texture-filtering', '画像の端と拡大縮小の読み方を選ぶ', { unity: unity.renderingShaders }, ['Wrap Mode', 'Filter Mode', 'Aniso Level']),
+  concept('unity-rendering-detail-texture', '細部の画像を掛け合わせて細かい模様を足す', { unity: unity.renderingTextures }, ['_DetailTex', 'i.uv.zw']),
+  concept('unity-rendering-color-space-double', '色空間に合わせて中立の灰色をそろえる', { unity: unity.renderingTextures }, ['unity_ColorSpaceDouble', 'UNITY_COLORSPACE_GAMMA']),
+  concept('unity-rendering-fade-mips', '遠くの細部をミップマップで灰色へ消す', { unity: unity.renderingTextures }, ['FillDetailTexture', 'fadeDetailMip']),
+  concept('unity-rendering-splat-map', '割合の画像で複数の画像を塗り分ける', { unity: unity.renderingTextures }, ['splat.r', 'i.uvSplat', '[NoScaleOffset]']),
+  concept('unity-rendering-linear-data', '割合の画像は色の変換を外して読む', { unity: unity.renderingTextures }, ['linear: true']),
+  concept('unity-rendering-world-normals', '法線を逆行列の転置でワールドへ移し長さを1に戻す', { unity: unity.renderingLight }, ['TransformObjectToWorldNormal', 'normalize']),
+  concept('unity-rendering-diffuse', '光の向きと法線の内積で拡散反射を求める', { unity: unity.renderingLight }, ['saturate(dot(N, L))', 'GetMainLight()']),
+  concept('unity-rendering-blinn-phong', 'ハーフベクトルで鏡面反射のハイライトを作る', { unity: unity.renderingLight }, ['H = normalize(L + V)', 'GetWorldSpaceNormalizeViewDir(i.worldPosition)']),
+  concept('unity-rendering-energy-conservation', '金属度で拡散と鏡面を配分して合計を1以下にする', { unity: unity.renderingLight }, ['OneMinusReflectivityMetallic(_Metallic)', 'kDielectricSpec']),
+  concept('unity-rendering-urp-pbr', 'URP の物理ベースの関数で光を計算する', { unity: unity.renderingLight }, ['InitializeBRDFData', 'LightingPhysicallyBased']),
 ];

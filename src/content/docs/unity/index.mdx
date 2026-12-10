@@ -71,7 +71,7 @@ Hex Map の第25・26回では、水が蒸発して雲になり、雨で地面�
 
 [Marching Squares シリーズ](/unity/marching-squares/)は、平面をチャンクとボクセル格子へ分けてリアルタイムに2D輪郭を編集する全5回の完結シリーズです。[第1回](/unity/marching-squares/01-partitioning-space/)ではチャンク分割と4隅ビットマスクによる16通りの三角形分割、Input System のステンシル編集を組み立て、[第2回](/unity/marching-squares/02-sharing-and-crossing/)では1次元頂点キャッシュと辺上の厳密交点で滑らかな曲線輪郭を描きます。[第3回](/unity/marching-squares/03-staying-sharp/)では交点の法線から角の点を求めて四角形の直角を保ち、[第4回](/unity/marching-squares/04-erecting-walls/)では輪郭に沿って奥へ伸びる壁を立て、角では法線を分けて陰影をくっきりさせます。[第5回](/unity/marching-squares/05-being-colorful/)ではボクセルに塗りの種類を持たせ、3色の境目を1つの合流点でそろえて、空いた側にだけ壁を立てます。
 
-[Rendering シリーズ](/unity/rendering/)は、画面に立体が映るまでの計算を自分のコードで書く全20回のシリーズで、現在は第1〜2回を公開中です（第3〜20回は順次公開予定）。[第1回](/unity/rendering/01-matrices/)では格子の点を行列で動かして透視投影し、[第2回](/unity/rendering/02-shader-fundamentals/)では URP の HLSL で画像を貼るシェーダーを書きます。
+[Rendering シリーズ](/unity/rendering/)は、画面に立体が映るまでの計算を自分のコードで書く全20回のシリーズで、現在は第1〜4回を公開中です（第5〜20回は順次公開予定）。[第1回](/unity/rendering/01-matrices/)では格子の点を行列で動かして透視投影し、[第2回](/unity/rendering/02-shader-fundamentals/)では URP の HLSL で画像を貼るシェーダーを書きます。[第3回](/unity/rendering/03-combining-textures/)では細部の画像と Splat Map で複数の画像を混ぜ、[第4回](/unity/rendering/04-the-first-light/)では法線と光の向きから拡散反射と鏡面反射を計算し、URP の PBR につなげます。
 
 <PathLessonMap path="unity" />
 
@@ -204,6 +204,10 @@ Hex Map は全27回で完結です。最終回では東西の端をつなぎ、�
 ![Rendering 第1回の行列変換。色分けした点の格子を行列で回し、透視カメラで写します。](../../../assets/unity/rendering/01-matrices/gameplay.png)
 
 ![Rendering 第2回の自作シェーダー。4色の画像を四角形と球に繰り返して貼ります。](../../../assets/unity/rendering/02-shader-fundamentals/gameplay.png)
+
+![Rendering 第3回のテクスチャの合成。床は4枚の模様を Splat Map で塗り分け、球は石畳に細かい模様を重ねます。](../../../assets/unity/rendering/03-combining-textures/gameplay.png)
+
+![Rendering 第4回の最初の光。平行光1つで照らした球と楕円体と金属の立方体に、ハイライトが出ます。](../../../assets/unity/rendering/04-the-first-light/gameplay.png)
 
 ## 点の集まりから面のある形へ
 

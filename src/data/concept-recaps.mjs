@@ -2731,4 +2731,44 @@ export const conceptRecaps = {
     recap: 'Wrap Mode は範囲の外の読み方、Filter Mode は画素の混ぜ方を決めます。遠い面には小さい版を使います。',
     heading: { unity: '画像の端と拡大縮小の設定' },
   },
+  'unity-rendering-detail-texture': {
+    recap: '2組の UV を float4 の xy と zw に詰め、元の画像と細部の画像を別々の繰り返しで読んで掛けます。',
+    heading: { unity: '2組の UV を1つの float4 に詰める' },
+  },
+  'unity-rendering-color-space-double': {
+    recap: '細部の 0.5 を「変えない」にするため、Gamma では2、Linear では約 4.59479 を掛けます。',
+    heading: { unity: '0.5 を「変えない」にする' },
+  },
+  'unity-rendering-fade-mips': {
+    recap: '小さいミップマップほど細部を灰色 0.5 に寄せると、遠くの細かい模様のちらつきが消えます。',
+    heading: { unity: '遠くの細部をミップマップで消す' },
+  },
+  'unity-rendering-splat-map': {
+    recap: 'Splat Map の R・G・B と残り 1 − R − G − B を割合にして、4枚の画像を混ぜます。',
+    heading: { unity: 'Splat Map で4枚を塗り分ける' },
+  },
+  'unity-rendering-linear-data': {
+    recap: '割合を表す画像は sRGB の変換を外して読みます。コードで作るときは linear: true を渡します。',
+    heading: { unity: 'Splat Map は色ではなくデータ' },
+  },
+  'unity-rendering-world-normals': {
+    recap: '法線には逆行列の転置を掛け、画素ごとに normalize して長さを1に戻します。',
+    heading: { unity: '法線をワールド空間へ移す' },
+  },
+  'unity-rendering-diffuse': {
+    recap: '光の来る向きと法線の内積を 0〜1 に切り詰め、アルベドと光の色に掛けます。',
+    heading: { unity: '拡散反射' },
+  },
+  'unity-rendering-blinn-phong': {
+    recap: '光と視線の間の向き H が法線にそろうほど明るい、小さなハイライトを足します。',
+    heading: { unity: '鏡面反射（Blinn-Phong）' },
+  },
+  'unity-rendering-energy-conservation': {
+    recap: '非金属は約4%を鏡面で返し、金属は拡散をなくして鏡面にアルベドの色を付けます。',
+    heading: { unity: 'エネルギー保存と金属度' },
+  },
+  'unity-rendering-urp-pbr': {
+    recap: 'InitializeBRDFData で材質を整え、LightingPhysicallyBased で平行光1つ分の明るさを求めます。',
+    heading: { unity: 'URP の PBR 関数を使う' },
+  },
 };

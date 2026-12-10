@@ -273,3 +273,5 @@
 | [Rendering シリーズ（概要）](../src/content/docs/unity/rendering/index.mdx) | — |
 | [行列で点を動かす](../src/content/docs/unity/rendering/01-matrices.mdx) | 点の動かし方を抽象クラスにして差し替える、回転は掛ける順番で結果が変わる、4つ目の数を足して移動も行列で表す、複数の変換を1枚の行列にまとめる、奥行きで割って遠近を作る |
 | [シェーダーの基礎](../src/content/docs/unity/rendering/02-shader-fundamentals.mdx) | 頂点の処理と画素の処理を分けて書く、頂点の値を画素へ混ぜて渡す、URP の HLSL でシェーダーを書く、画像を読む場所を掛け算と足し算でずらす、画像の端と拡大縮小の読み方を選ぶ |
+| [テクスチャの合成](../src/content/docs/unity/rendering/03-combining-textures.mdx) | 細部の画像を掛け合わせて細かい模様を足す、色空間に合わせて中立の灰色をそろえる、遠くの細部をミップマップで灰色へ消す、割合の画像で複数の画像を塗り分ける、割合の画像は色の変換を外して読む |
+| [最初の光](../src/content/docs/unity/rendering/04-the-first-light.mdx) | 法線を逆行列の転置でワールドへ移し長さを1に戻す、光の向きと法線の内積で拡散反射を求める、ハーフベクトルで鏡面反射のハイライトを作る、金属度で拡散と鏡面を配分して合計を1以下にする、URP の物理ベースの関数で光を計算する |
