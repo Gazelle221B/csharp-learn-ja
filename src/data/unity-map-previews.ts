@@ -127,4 +127,6 @@ export const unityMapPreviews: Record<string, { image: string; outcome: string }
   'unity/rendering/02-shader-fundamentals': { image: 'gameplay', outcome: '4色の画像を2回ずつ繰り返して貼った四角形と球' },
   'unity/rendering/03-combining-textures': { image: 'gameplay', outcome: '4枚の模様で塗り分けた床と、細部の模様を重ねた球' },
   'unity/rendering/04-the-first-light': { image: 'gameplay', outcome: '平行光1つで照らした球と楕円体と金属の立方体' },
+  'unity/rendering/05-multiple-lights': { image: 'gameplay', outcome: '点光源とスポットライトと空色の環境光で照らした3つの球' },
+  'unity/rendering/06-bumpiness': { image: 'gameplay', outcome: 'タイル模様のでこぼこが光で浮かぶ球と板と鏡の球' },
 };

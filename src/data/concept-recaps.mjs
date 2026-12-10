@@ -2771,4 +2771,44 @@ export const conceptRecaps = {
     recap: 'InitializeBRDFData で材質を整え、LightingPhysicallyBased で平行光1つ分の明るさを求めます。',
     heading: { unity: 'URP の PBR 関数を使う' },
   },
+  'unity-rendering-include-files': {
+    recap: '共通の計算を MyLighting.hlsl に移し、二重に読んでも1回分になるように #ifndef で囲みます。',
+    heading: { unity: 'インクルードファイルに分ける' },
+  },
+  'unity-rendering-light-loop': {
+    recap: 'URP は物ごとに1回だけ描き、その中で追加の光を1つずつ取り出して明るさを足します。',
+    heading: { unity: 'URP は1つのパスで全部の光を足す' },
+  },
+  'unity-rendering-light-attenuation': {
+    recap: '点光源は距離の二乗で暗くなり、Range の外で0になります。スポットライトは円すいの外で0です。',
+    heading: { unity: '点光源とスポットライト' },
+  },
+  'unity-rendering-light-cookie': {
+    recap: 'ライトに白黒の画像を付けると、光の当たる範囲に模様が付きます。黒い所は光が届きません。',
+    heading: { unity: 'ライトクッキー' },
+  },
+  'unity-rendering-vertex-light-sh': {
+    recap: '頂点ライトは頂点だけで光を計算して間を混ぜ、球面調和は環境の光を9つの数にまとめます。',
+    heading: { unity: '頂点ライトと球面調和' },
+  },
+  'unity-rendering-height-map': {
+    recap: '左右・上下の画素の高さの差から傾きを求め、(−差, −差, 1) を正規化して法線にします。',
+    heading: { unity: 'ハイトマップと中心差分' },
+  },
+  'unity-rendering-normal-map': {
+    recap: '法線を n × 0.5 + 0.5 で色にして保存し、UnpackNormalScale で読み戻して強さを掛けます。',
+    heading: { unity: '法線マップ' },
+  },
+  'unity-rendering-normal-packing': {
+    recap: 'URP は x を R × A で読みます。コードで作る法線の画像は A を1にして、R に x を入れます。',
+    heading: { unity: 'DXT5nm と A = 1' },
+  },
+  'unity-rendering-whiteout-blend': {
+    recap: '2つの法線の xy は足し、z は掛けます。大きな坂の傾きを残したまま細かい粒が乗ります。',
+    heading: { unity: '細部の法線と Whiteout ブレンド' },
+  },
+  'unity-rendering-tangent-space': {
+    recap: '接線・従法線・法線の3本で画像の向きをワールドへ直し、鏡のような物は符号で従法線を直します。',
+    heading: { unity: '接線空間' },
+  },
 };

@@ -1,0 +1,189 @@
+---
+title: 凹凸表現（バンプマッピング）
+description: 高さの画像の差から面の傾きを求め、法線の画像（法線マップ）に前もって保存します。細部の法線を Whiteout で重ね、接線空間で正しい向きへ直します。
+tldr:
+  - '🎯 平らな面のまま、光の当たり方だけで細かいでこぼこを見せる'
+  - '💡 高さの差から傾きを求め、法線マップに前もって保存しておく'
+  - '⚠️ 法線マップの向きは接線空間。鏡にした物は GetOddNegativeScale で直す'
+sidebar:
+  order: 19
+module:
+  minutes: 90
+  level: 中級
+  objectives:
+    - 高さの画像の中心差分から、面の傾きと法線を求められる
+    - 法線マップの色の詰め方と UnpackNormalScale の読み方を説明できる
+    - 細部の法線を Whiteout ブレンドで重ね、単純な平均との違いを説明できる
+    - 接線・従法線・法線の3つの向きで、接線空間の法線をワールド空間へ直せる
+  prerequisites:
+    - 第5回の MyLighting.hlsl と複数の光
+    - 第4回の法線の変換（逆行列の転置）
+references:
+  - title: 'Catlike Coding（原文） Rendering 6, Bumpiness'
+    url: https://catlikecoding.com/unity/tutorials/rendering/part-6/
+  - title: 'Unity マニュアル: 法線マップ'
+    url: https://docs.unity3d.com/6000.6/Documentation/Manual/StandardShaderMaterialParameterNormalMap.html
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import lightingSource from '../../../../../unity/Assets/Rendering/06-bumpiness/Shaders/MyLighting.hlsl?raw';
+import shaderSource from '../../../../../unity/Assets/Rendering/06-bumpiness/Shaders/MyBumpShader.shader?raw';
+import sceneSource from '../../../../../unity/Assets/Rendering/06-bumpiness/Scripts/Rendering06Scene.cs?raw';
+import visualizerSource from '../../../../../unity/Assets/Rendering/06-bumpiness/Scripts/TangentSpaceVisualizer.cs?raw';
+
+本物のタイルの縁の溝を全部三角形で作ると、頂点がとても多くなります。この回では、形は平らなまま、**法線**（面の向き）だけを画素ごとに傾けて、光の当たり方ででこぼこに見せます。この方法を**バンプマッピング**と呼びます。
+
+![Rendering 第6回の完成画面。タイル模様のでこぼこを付けた球、平らな板、X だけ反転した鏡の球が並び、どれも左上から当たる光でタイルの縁に明暗が出ています。](../../../../assets/unity/rendering/06-bumpiness/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Rendering 6」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/rendering/part-6/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## ハイトマップと中心差分
+
+**ハイトマップ**は、白いほど高く、黒いほど低いことを表す白黒の画像です。この画像から、面がどちらへ傾いているかを求めます。
+
+傾きは、少し右の高さと少し左の高さの**差**で分かります。右の方が高ければ、そこは右上がりの坂です。原文はまず、今の場所と1画素右の差（前進差分）を使い、次に**半画素左と半画素右の差**（中心差分）に改良します。中心差分は、ちょうど今の場所の傾きを表すので、模様が半画素ずれません。
+
+```hlsl
+float2 du = float2(_HeightMap_TexelSize.x * 0.5, 0);
+float u1 = SAMPLE_TEXTURE2D(_HeightMap, sampler_HeightMap, uv - du).r;
+float u2 = SAMPLE_TEXTURE2D(_HeightMap, sampler_HeightMap, uv + du).r;
+// v 方向も同じように v1, v2 を読む
+float3 tangentNormal = float3((u1 - u2) * _BumpScale, (v1 - v2) * _BumpScale, 1);
+```
+
+`_HeightMap_TexelSize` は、Unity が入れてくれる「1画素の大きさ」（画像の幅の逆数など）です。右上がりの坂では u2 の方が大きいので、`u1 − u2` は負になり、法線は左へ傾きます。坂を上る向きと逆へ倒れる、と覚えると分かりやすいです。最後の 1 は面から外へ向かう成分で、全体を `normalize` して長さを1にします。
+
+この計算は `HeightMapNormal` という関数にまとめました。画素ごとに画像を4回読むので、少し重い方法です。
+
+<Viz id="rendering-lights-bumpiness" props={{ kind: 'height-to-normal' }} caption="高さの断面の点を動かし、前進差分と中心差分の傾き、そこから作る法線の向きを比べます。" />
+
+## 法線マップ
+
+毎回4回読んで傾きを計算する代わりに、計算した法線を前もって画像に保存しておけば、1回読むだけで済みます。これが**法線マップ**です。
+
+法線の各成分は −1〜1 ですが、画像の色は 0〜1 です。そこで `n × 0.5 + 0.5` で詰めて保存し、読むときに `× 2 − 1` で戻します。平らな面の法線 (0, 0, 1) は (0.5, 0.5, 1) になるので、法線マップは全体に薄い青紫色に見えます。
+
+URP では `UnpackNormalScale(色, _BumpScale)` で戻します。`_BumpScale` は傾きの強さで、0 なら平らになり、大きいほど傾きが強くなります。
+
+![左から、白いほど高いタイルのハイトマップ、ハイトマップから毎回計算した球、法線マップを読んだ球、薄い青紫色の法線マップ。2つの球はタイルの縁の明暗が同じように出ています。](../../../../assets/unity/rendering/06-bumpiness/height-vs-normal.png)
+
+## DXT5nm と A = 1
+
+法線の長さは1なので、x と y が分かれば z は `sqrt(1 − x² − y²)` で求められます。そこで Unity は、法線マップを圧縮するときに x を A（不透明度の欄）、y を G に入れる **DXT5nm** という形を使います。圧縮で一番正確な2つの欄に、大事な2つの数を入れる工夫です。
+
+URP の `UnpackNormalScale` は、デスクトップでは `UnpackNormalMapRGorAG` を通ります。これは x を「R × A」として読みます。
+
+- DXT5nm（R が 1、A が x）なら、R × A = x
+- ふつうの (x, y, z, 1) なら、R × A = x
+
+この回では法線マップをコードで作るので、R に x、G に y、B に z、**A に 1** を入れます。どちらの読み方でも x がそのまま戻ります（R と A の両方に x を入れると、x × x になってしまうので注意します）。
+
+<Viz id="rendering-lights-bumpiness" props={{ kind: 'normal-packing' }} caption="法線の傾きを動かし、RGBA への詰め方、DXT5nm の A と G、R × A で x を戻す計算を段階ごとに確かめます。" />
+
+## 細部の法線と Whiteout ブレンド
+
+第3回の細部の画像と同じように、小さく繰り返す**細部の法線マップ**（`_DetailNormalMap`）を重ねます。強さは `_DetailBumpScale`、繰り返しは細部の色の画像（`_DetailTex`）の Tiling を使います。
+
+2つの法線をただ平均すると、どちらの傾きも半分になってしまいます。急な坂の上に細かい粒を乗せたいのに、坂も粒も弱くなります。そこで **Whiteout ブレンド**を使います。
+
+```hlsl
+normalize(float3(mainNormal.xy + detailNormal.xy, mainNormal.z * detailNormal.z))
+```
+
+傾き（xy）は足し、z は掛けます。坂の傾きを保ったまま、粒の傾きが上乗せされます。片方が平ら (0, 0, 1) なら、もう片方がそのまま残ります。
+
+<Viz id="rendering-lights-bumpiness" props={{ kind: 'whiteout-blending' }} caption="大きな坂と細かい粒の傾きを動かし、単純な平均と Whiteout ブレンドの結果の向きを比べます。" />
+
+![3つの球の比較。左は大きなタイルの法線だけ、中央は細部の粒を Whiteout で重ねたもの、右は細部を強くしたもの。どれもタイルの縁の明暗が残り、中央と右には細かい粒の陰影が乗っています。左に細部の法線マップを表示しています。](../../../../assets/unity/rendering/06-bumpiness/detail-whiteout.png)
+
+## 接線空間
+
+法線マップの (x, y, z) は、面に貼った画像の向きで書かれています。x は画像の右（U が増える向き）、y は画像の上（V が増える向き）、z は面から外向きです。この向きの組を**接線空間**と呼びます。
+
+ワールド空間へ直すには、頂点ごとに3つの向きを用意します。
+
+- **法線 N**：面から外向き（`NORMAL`）
+- **接線 T**：U が増える向き（`TANGENT` の xyz）
+- **従法線 B**：V が増える向き。`B = cross(N, T) × tangent.w × GetOddNegativeScale()`
+
+```hlsl
+float3 binormal = cross(normal, tangent.xyz) * (tangent.w * GetOddNegativeScale());
+float3 worldNormal = normalize(n.x * tangent.xyz + n.y * binormal + n.z * normal);
+```
+
+`cross` は2つの向きの両方に直角な向きを返す**外積**です。ただ、外積の向きは2通りあり、UV を鏡のように反転して貼ったメッシュでは逆になります。そこでメッシュは `tangent.w` に +1 か −1 を入れて、どちらかを教えます。たとえば Unity のふつうの四角形（Quad）は −1 で、このとき従法線は上を向きます。UV を反転して貼ったメッシュでは、この符号が逆になります。さらに、X だけ −1 倍した物のように、拡大縮小の符号を掛け合わせて負になる物では、外積の向きがもう一度ひっくり返ります。URP の `GetOddNegativeScale()` はそのとき −1 を返して、元に戻します。
+
+従法線は、頂点で計算して補間することも、画素ごとに計算することもできます。完成版は `#define BINORMAL_PER_FRAGMENT` で画素ごとに計算し、補間する値を1つ減らしています。消すと、頂点で計算する形に変わります。
+
+`TangentSpaceVisualizer` を付けた物を選ぶと、Scene ビューに各頂点の T（赤）・B（緑）・N（青）が線で描かれます。
+
+<Viz id="rendering-lights-bumpiness" props={{ kind: 'tangent-space' }} caption="tangent.w と拡大縮小の符号を切り替え、従法線 B の向きと、接線空間の法線をワールドへ直した結果を確かめます。" />
+
+![2つの球の接線空間。左はふつうの球、右は X だけ −1 倍した鏡の球。各頂点に赤の接線、緑の従法線、青の法線が描かれ、右の球では赤が逆を向いても緑は上を向いたままです。](../../../../assets/unity/rendering/06-bumpiness/tangent-space.png)
+
+<ConceptDiagram diagram={flow('でこぼこの法線は、画像から接線空間で作り、ワールドへ直して光に渡します。', [
+  [['ハイトマップ', '中心差分 → (u1 − u2, v1 − v2, 1)'], ['法線マップ', 'UnpackNormalScale(色, _BumpScale)']],
+  [['細部の法線', 'Whiteout：xy は足し、z は掛ける']],
+  [['接線空間 → ワールド', 'n.x × T + n.y × B + n.z × N'], ['光', '第5回の主ライト・追加の光・SampleSH']],
+])} />
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1 の **Universal 3D** プロジェクト（URP 17.6.0）を用意します。
+2. `unity/Assets/Rendering/06-bumpiness/` を `.meta` ごと `Assets` へコピーします。
+3. 空のシーンから既定のカメラとライトを削除し、空のゲームオブジェクトへ **Rendering 06 Scene** を付けて Play を押します。
+4. `Bump Mode` を `NormalMap`・`HeightMap`・`DetailNormal`・`Flat` に切り替えて、でこぼこの見え方を比べます。
+5. `Bump Scale` と `Detail Bump Scale`、`Light Direction` を変え、光を低い角度から当てると、でこぼこがよく見えることを確かめます。
+6. Hierarchy で球を選ぶと、`TangentSpaceVisualizer` が Scene ビューに T・B・N の線を描きます。右の鏡の球でも、緑の従法線が上を向いていることを確かめます。
+
+:::note[Unity 6 での変更]
+Built-in の `UnpackScaleNormal` と `BlendNormals` を、URP の `UnpackNormalScale` と、Whiteout の式を直接書いた形に置き換えました。従法線の符号は `unity_WorldTransformParams.w` の代わりに `GetOddNegativeScale()` を、接線の変換には `TransformObjectToWorldDir` を使います。法線マップと高さの画像はコードで作り、法線マップは `linear: true` で、A に 1 を入れます。モードの切り替えは `shader_feature_local` ではなく `multi_compile_local` にして、Play 中にキーワードを変えても必ず形が用意されているようにしました。光の計算は第5回の `MyLighting.hlsl` を引き継ぎ、名前空間と asmdef は `CSharpLearn.Rendering.Bumpiness` です。
+:::
+
+## 完成版コード
+
+<details><summary>Shaders/MyLighting.hlsl</summary><Code code={lightingSource} lang="hlsl" title="Shaders/MyLighting.hlsl" /></details>
+<details><summary>Shaders/MyBumpShader.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/MyBumpShader.shader" /></details>
+<details><summary>Scripts/Rendering06Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/Rendering06Scene.cs" /></details>
+<details><summary>Scripts/TangentSpaceVisualizer.cs</summary><Code code={visualizerSource} lang="csharp" title="Scripts/TangentSpaceVisualizer.cs" /></details>
+
+## 課題
+
+1. 高さが 1 画素ごとに 0.125 ずつ上がる坂で、中心差分 `u1 − u2` はいくつですか。`_BumpScale` が 4 のとき、接線空間の法線（正規化の前）はどうなりますか。
+2. 平らな法線 (0, 0, 1) は、法線マップではどんな色 (R, G, B) になりますか。
+3. 大きな坂の法線の傾きが (−0.5, 0)、細部の粒の傾きが (0, 0.5) のとき、Whiteout ブレンドの xy はいくつですか。単純な平均ではどうなりますか。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 半画素左と半画素右の差なので、ちょうど1画素分の差 −0.125 です。4 倍して (−0.5, 0, 1)。正規化すると、左へ約 27° 傾いた向きです。
+2. (0 × 0.5 + 0.5, 0 × 0.5 + 0.5, 1 × 0.5 + 0.5) = (0.5, 0.5, 1)。薄い青紫色です。
+3. Whiteout は xy を足すので (−0.5, 0.5)。平均は (−0.25, 0.25) で、どちらの傾きも半分になります。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-rendering-06-quiz" questions={[
+  { q: '中心差分で傾きを求めるとき、高さを読む場所は？', choices: ['今の場所と1画素右', '半画素左と半画素右', '画像の四隅'], answer: 1, explain: '今の場所をはさむ2点の差なので、模様が半画素ずれません。' },
+  { q: '法線の各成分 −1〜1 を画像の色 0〜1 に詰める式は？', choices: ['n × 2 − 1', 'n × n', 'n × 0.5 + 0.5'], answer: 2, explain: '読むときは逆の × 2 − 1 で戻します。平らな面は (0.5, 0.5, 1) です。' },
+  { q: 'コードで作る法線マップの A に 1 を入れる理由は？', choices: ['UnpackNormalScale が x を R × A で読むので、R の値がそのまま戻るから', '画像を透明にするため', '光を強くするため'], answer: 0, explain: 'DXT5nm（R = 1、A = x）でも (x, y, z, 1) でも、R × A が x になるように読む仕組みだからです。' },
+  { q: 'Whiteout ブレンドで、2つの法線の xy はどうする？', choices: ['平均する', '足す', '大きい方だけ残す'], answer: 1, explain: 'xy は足し、z は掛けます。大きな坂の傾きを保ったまま細部が乗ります。' },
+  { q: 'GetOddNegativeScale() が −1 を返すのは？', choices: ['物が光から遠いとき', '画像を繰り返したとき', '拡大縮小の符号を掛け合わせて負になるとき（X だけ −1 倍など）'], answer: 2, explain: '鏡に映した物では外積の向きが逆になるので、従法線の符号を直します。' },
+]} />
+
+## まとめ
+
+<Summary>
+- ハイトマップの半画素左右・上下の差（中心差分）から、接線空間の法線 (u1 − u2, v1 − v2, 1) を作りました。
+- 法線マップは `n × 0.5 + 0.5` で色に詰め、`UnpackNormalScale` で戻します。コードで作るときは A を 1 にします。
+- 細部の法線は Whiteout ブレンド（xy は足し、z は掛ける）で重ね、大きな傾きを保ちました。
+- 接線 T・従法線 B・法線 N で接線空間からワールドへ直し、`tangent.w` と `GetOddNegativeScale()` で鏡にした物の向きもそろえました。
+</Summary>
+
+第7回以降は順次公開予定です。全体の流れは [Rendering の概要](/unity/rendering/) でふり返れます。

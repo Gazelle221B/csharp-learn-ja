@@ -1,10 +1,10 @@
 ---
 title: Rendering シリーズ（概要）
-description: Unity 6 の URP で、座標の行列計算から自作シェーダー、画像の合成、光の計算までを順に学ぶ全20回のシリーズです。現在は第1〜4回を公開しています。
+description: Unity 6 の URP で、座標の行列計算から自作シェーダー、画像の合成、光の計算までを順に学ぶ全20回のシリーズです。現在は第1〜6回を公開しています。
 tldr:
   - '🎯 点が画面の色になるまでを自分で組み立てる'
   - '💡 行列で位置を決め、シェーダーで色を決める'
-  - '⚠️ 公開中は第1〜4回。第5回以降は順次公開予定'
+  - '⚠️ 公開中は第1〜6回。第7回以降は順次公開予定'
 sidebar:
   order: 13
   label: 概要
@@ -19,6 +19,10 @@ references:
     url: https://catlikecoding.com/unity/tutorials/rendering/part-3/
   - title: 'Catlike Coding（原文） Rendering 4, The First Light'
     url: https://catlikecoding.com/unity/tutorials/rendering/part-4/
+  - title: 'Catlike Coding（原文） Rendering 5, Multiple Lights'
+    url: https://catlikecoding.com/unity/tutorials/rendering/part-5/
+  - title: 'Catlike Coding（原文） Rendering 6, Bumpiness'
+    url: https://catlikecoding.com/unity/tutorials/rendering/part-6/
 ---
 
 import { PathLessonMap, Viz } from '../../../../components';
@@ -27,7 +31,7 @@ import { flow } from '../../../../viz/unity/noise-lesson-steps';
 
 画面に立体が映るまでには、**点の位置を計算する**仕事と、**画面の1点ごとの色を決める**仕事があります。このシリーズでは、その2つを自分のコードで書いて、少しずつ絵を豊かにしていきます。
 
-全20回のシリーズです。**現在は第1〜4回を公開中**で、第5〜20回は順次公開予定です。
+全20回のシリーズです。**現在は第1〜6回を公開中**で、第7〜20回は順次公開予定です。
 
 :::note[出典とライセンス]
 Jasper Flick の「Rendering」シリーズをもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文のシリーズ](https://catlikecoding.com/unity/tutorials/rendering/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
@@ -73,12 +77,29 @@ Jasper Flick の「Rendering」シリーズをもとに、日本語の説明と�
 
 [第4回：最初の光](/unity/rendering/04-the-first-light/)
 
+### 第5回：複数のライト
+
+シェーダーの共通部分をインクルードファイルに分け、平行光・点光源・スポットライトを URP の1回の描画でまとめて足します。距離による弱まり方、光の模様（ライトクッキー）、頂点ライトと球面調和の環境光も確かめます。
+
+![Rendering 第5回の完成画面。床に3つの球が並び、左は橙色の点光源、右は青いスポットライトの輪の模様、全体は空色と地面色の環境光で照らされています。](../../../../assets/unity/rendering/05-multiple-lights/gameplay.png)
+
+[第5回：複数のライト](/unity/rendering/05-multiple-lights/)
+
+### 第6回：でこぼこ
+
+高さの画像の差から面の傾きを求め、法線の画像（法線マップ）に保存して使います。細部の法線を Whiteout で重ね、接線空間で正しい向きへ直します。
+
+![Rendering 第6回の完成画面。タイル模様のでこぼこを付けた球、平らな板、X だけ反転した鏡の球が並び、どれも左上から当たる光でタイルの縁に明暗が出ています。](../../../../assets/unity/rendering/06-bumpiness/gameplay.png)
+
+[第6回：でこぼこ](/unity/rendering/06-bumpiness/)
+
 ## 全20回の道のり
 
-<ConceptDiagram diagram={flow('行列とシェーダー、画像の合成と最初の光まで公開中です。第5回から先は順次公開予定です。', [
+<ConceptDiagram diagram={flow('行列とシェーダー、画像の合成と光、複数の光とでこぼこまで公開中です。第7回から先は順次公開予定です。', [
   [['第1〜2回（公開中）', '行列、シェーダーの基礎']],
   [['第3〜4回（公開中）', '画像の重ね合わせ、法線と最初の光']],
-  [['第5〜7回（予定）', '複数の光、でこぼこ、影']],
+  [['第5〜6回（公開中）', '複数の光、でこぼこ']],
+  [['第7回（予定）', '影']],
   [['第8〜12回（予定）', '映り込み、複雑な材質、透明な物']],
   [['第13〜20回（予定）', '遅延描画、霧、焼いた光、同じ物の大量描画、視差']],
 ])} />
