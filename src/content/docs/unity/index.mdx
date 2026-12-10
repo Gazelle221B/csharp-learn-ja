@@ -35,7 +35,7 @@ import { geodesicOverviewSteps } from '../../../viz/unity/geodesic-lesson-steps'
 ## 必要な環境
 
 - [Unity Hub](https://unity.com/download) と **Unity 6**（6000.0 LTS 以降。動作確認は 6000.6）
-- Basics から Flow までと Hex Map、Mesh Basics、Marching Squares の新しいプロジェクトは **Universal 3D** テンプレートで作ります。
+- Basics から Flow までと Hex Map、Mesh Basics、Marching Squares、Rendering の新しいプロジェクトは **Universal 3D** テンプレートで作ります。
   Unity が物の形や光から画面を描くまでの一連の処理を、レンダーパイプライン（render pipeline）と呼びます。
   Universal 3D では、その仕組みに URP（Universal Render Pipeline）が選ばれています。
   [Custom SRP](/unity/custom-srp/) は **3D (Built-In Render Pipeline)** テンプレートから始め、画面を描く手順を自分のコードで組み立てます。
@@ -70,6 +70,8 @@ Hex Map の第25・26回では、水が蒸発して雲になり、雨で地面�
 [Mesh Basics シリーズ](/unity/mesh-basics/)は、従来の `Mesh` の配列で形と反応を直接学ぶ全4回の完結シリーズです。第1・2回では、頂点と三角形から格子を作り、外殻の頂点を共有した箱の角を丸めます。UVと接線、三つのサブメッシュによる格子模様、形に合わせた複合コライダーをUnity 6のURPで確かめます。[第3回のCube Sphere](/unity/mesh-basics/03-cube-sphere/)では立方体の格子を球面へ写し、[第4回のMesh Deformation](/unity/mesh-basics/04-mesh-deformation/)ではInput Systemで球を押し、バネと減衰で元の形へ戻します。
 
 [Marching Squares シリーズ](/unity/marching-squares/)は、平面をチャンクとボクセル格子へ分けてリアルタイムに2D輪郭を編集する全5回の完結シリーズです。[第1回](/unity/marching-squares/01-partitioning-space/)ではチャンク分割と4隅ビットマスクによる16通りの三角形分割、Input System のステンシル編集を組み立て、[第2回](/unity/marching-squares/02-sharing-and-crossing/)では1次元頂点キャッシュと辺上の厳密交点で滑らかな曲線輪郭を描きます。[第3回](/unity/marching-squares/03-staying-sharp/)では交点の法線から角の点を求めて四角形の直角を保ち、[第4回](/unity/marching-squares/04-erecting-walls/)では輪郭に沿って奥へ伸びる壁を立て、角では法線を分けて陰影をくっきりさせます。[第5回](/unity/marching-squares/05-being-colorful/)ではボクセルに塗りの種類を持たせ、3色の境目を1つの合流点でそろえて、空いた側にだけ壁を立てます。
+
+[Rendering シリーズ](/unity/rendering/)は、画面に立体が映るまでの計算を自分のコードで書く全20回のシリーズで、現在は第1〜2回を公開中です（第3〜20回は順次公開予定）。[第1回](/unity/rendering/01-matrices/)では格子の点を行列で動かして透視投影し、[第2回](/unity/rendering/02-shader-fundamentals/)では URP の HLSL で画像を貼るシェーダーを書きます。
 
 <PathLessonMap path="unity" />
 
@@ -198,6 +200,10 @@ Hex Map は全27回で完結です。最終回では東西の端をつなぎ、�
 ![Marching Squares 第4回の壁。斜め上から見た2つの島に、輪郭に沿って橙色の壁が立ちます。](../../../assets/unity/marching-squares/04-erecting-walls/gameplay.png)
 
 ![Marching Squares 第5回の3色の地形。水色・朱色・緑の島が境目を共有し、空いた側の輪郭にだけ壁が立ちます。](../../../assets/unity/marching-squares/05-being-colorful/gameplay.png)
+
+![Rendering 第1回の行列変換。色分けした点の格子を行列で回し、透視カメラで写します。](../../../assets/unity/rendering/01-matrices/gameplay.png)
+
+![Rendering 第2回の自作シェーダー。4色の画像を四角形と球に繰り返して貼ります。](../../../assets/unity/rendering/02-shader-fundamentals/gameplay.png)
 
 ## 点の集まりから面のある形へ
 

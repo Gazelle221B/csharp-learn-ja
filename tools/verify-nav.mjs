@@ -96,6 +96,14 @@ const marchingSquaresSeries = {
   previewAlt: /3色の境目を1点でそろえ、空いた側にだけ壁が立つ地形/,
   checkSliders: true,
 };
+const renderingSeries = {
+  directory: 'rendering',
+  label: 'Rendering',
+  lessons: ['01-matrices', '02-shader-fundamentals'],
+  previous: 'marching-squares/05-being-colorful/',
+  previewAlt: /4色の画像を2回ずつ繰り返して貼った四角形と球/,
+  checkSliders: true,
+};
 const finalMeshSlugs = proceduralMeshSlugs.slice(-2);
 let passed = 0;
 let imageCount = 0;
@@ -1046,6 +1054,7 @@ async function main() {
         await checkUnitySeries(browser, site, width, theme, hexMapSeries);
         await checkUnitySeries(browser, site, width, theme, meshBasicsSeries);
         await checkUnitySeries(browser, site, width, theme, marchingSquaresSeries);
+        await checkUnitySeries(browser, site, width, theme, renderingSeries);
       }
       if (width === 320) continue;
       await checkMovementLessons(browser, site, width);

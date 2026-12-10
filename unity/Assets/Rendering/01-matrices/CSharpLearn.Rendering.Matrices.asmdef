@@ -1,0 +1,7 @@
+{
+  "name": "CSharpLearn.Rendering.Matrices",
+  "rootNamespace": "CSharpLearn.Rendering.Matrices",
+  "references": [
+    "Unity.RenderPipelines.Universal.Runtime"
+  ]
+}

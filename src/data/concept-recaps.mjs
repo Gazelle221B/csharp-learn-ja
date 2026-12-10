@@ -2691,4 +2691,44 @@ export const conceptRecaps = {
     recap: '2本の法線の内積を cos(maxParallelAngle) と比べ、平行に近ければ対角の隅を帯でつなぎます。',
     heading: { unity: '平行に近い輪郭で対角の隅をつなぐ' },
   },
+  'unity-rendering-transformation-matrix': {
+    recap: '移動・拡大縮小・回転を同じ抽象クラスの子にし、それぞれの行列を同じ手順で点へ掛けます。',
+    heading: { unity: '変換を抽象クラスで差し替える' },
+  },
+  'unity-rendering-rotation-order': {
+    recap: '角度をラジアンに直して3軸の回転を1つの行列にします。掛ける順番を替えると点の行き先が変わります。',
+    heading: { unity: '回転行列と掛ける順番' },
+  },
+  'unity-rendering-homogeneous': {
+    recap: '点を (x, y, z, 1) と書くと、行列の4列目に入れた移動量が掛け算で足されます。',
+    heading: { unity: '同次座標と4×4の行列' },
+  },
+  'unity-rendering-combined-matrix': {
+    recap: '有効な変換の行列を順に左から掛けて1枚にし、全部の点へ同じ行列を使います。',
+    heading: { unity: '同次座標と4×4の行列' },
+  },
+  'unity-rendering-projection': {
+    recap: '透視投影は x と y を奥行き z で割ります。遠い点ほど画面の中央へ寄り、小さく写ります。',
+    heading: { unity: 'カメラ投影行列' },
+  },
+  'unity-rendering-shader-stages': {
+    recap: '頂点シェーダーは画面上の位置を決め、フラグメントシェーダーは画素の色を返します。',
+    heading: { unity: '頂点から画素までの流れ' },
+  },
+  'unity-rendering-interpolators': {
+    recap: '構造体に載せた頂点の値は、三角形の内側の場所に応じて混ざった値になって画素へ届きます。',
+    heading: { unity: '頂点の値を受け渡して補間する' },
+  },
+  'unity-rendering-urp-hlsl': {
+    recap: '`HLSLPROGRAM` の中で URP の関数を使い、マテリアルの値は専用の定数バッファーにまとめます。',
+    heading: { unity: 'Built-in と URP の書き方を対応させる' },
+  },
+  'unity-rendering-tiling-offset': {
+    recap: '`uv × Tiling + Offset` で画像を読む場所を決めます。値を変えると繰り返し回数と位置が変わります。',
+    heading: { unity: 'Tiling と Offset で読む場所をずらす' },
+  },
+  'unity-rendering-texture-filtering': {
+    recap: 'Wrap Mode は範囲の外の読み方、Filter Mode は画素の混ぜ方を決めます。遠い面には小さい版を使います。',
+    heading: { unity: '画像の端と拡大縮小の設定' },
+  },
 };

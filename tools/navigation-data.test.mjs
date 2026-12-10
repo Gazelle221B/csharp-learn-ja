@@ -42,6 +42,7 @@ test('draft pages and their teaching links are excluded in production and includ
     cpSync(join(root, 'unity/Assets/HexMap'), join(fixtureRoot, 'unity/Assets/HexMap'), { recursive: true });
     cpSync(join(root, 'unity/Assets/MeshBasics'), join(fixtureRoot, 'unity/Assets/MeshBasics'), { recursive: true });
     cpSync(join(root, 'unity/Assets/MarchingSquares'), join(fixtureRoot, 'unity/Assets/MarchingSquares'), { recursive: true });
+    cpSync(join(root, 'unity/Assets/Rendering'), join(fixtureRoot, 'unity/Assets/Rendering'), { recursive: true });
     const page = join(fixtureRoot, 'src/content/docs/get-started/04-variables-and-types.mdx');
     const content = readFileSync(page, 'utf8');
     writeFileSync(page, content.replace(/^---\r?\n/, '---\ndraft: true # unpublished\n'));
@@ -150,13 +151,13 @@ test('source generation reviews reflection and links to the course reading on re
 });
 
 
-test('Unity includes 123 lessons and the seven noise lessons follow the mesh series', () => {
+test('Unity includes 125 lessons and the seven noise lessons follow the mesh series', () => {
   const noise = [
     '01-hashing', '02-hashing-space', '03-value-noise', '04-perlin-noise',
     '05-noise-variants', '06-voronoi-noise', '07-simplex-noise',
   ]
     .map((slug) => `unity/pseudorandom-noise/${slug}`);
-  assert.equal(lessons.unity.filter(({ overview }) => !overview).length, 123);
+  assert.equal(lessons.unity.filter(({ overview }) => !overview).length, 125);
   const start = lessons.unity.findIndex(({ slug }) => slug === 'unity/pseudorandom-noise');
   assert.deepEqual(lessons.unity.slice(start, start + noise.length + 1).map(({ slug }) => slug), ['unity/pseudorandom-noise', ...noise]);
   assert.equal(lessons.unity[start - 1].slug, 'unity/procedural-meshes/10-icosphere');
@@ -312,6 +313,31 @@ test('the five Marching Squares lessons follow Mesh Basics and connect map, chec
   const nodes = getKnowledgeMap().find(({ id }) => id === 'unity').nodes;
   const glossary = regions.flatMap(({ entries }) => entries);
   for (const slug of marchingSquares) {
+    assert.ok(byPage.has(slug), slug);
+    assert.equal(nodes.filter(({ pages }) => pages.includes(slug)).length, 1, slug);
+    assert.equal(checkpointNotes[slug].length, 3, slug);
+    const entries = glossary.filter(({ concept }) => concept.introducedIn.unity === slug);
+    assert.ok(entries.length > 0, slug);
+    const inline = new Set(lessons.unity.find((page) => page.slug === slug).code
+      .filter(({ kind }) => kind === 'inline').map(({ text }) => text));
+    for (const { concept, pages } of entries) {
+      assert.ok(pages.some((page) => page.slug === slug && page.anchor), concept.id);
+      for (const spelling of concept.peek) assert.ok(inline.has(spelling), `${concept.id} ${spelling}`);
+    }
+  }
+});
+
+test('the two Rendering lessons follow Marching Squares and connect map, checkpoints and glossary', () => {
+  const series = 'unity/rendering';
+  const rendering = ['01-matrices', '02-shader-fundamentals'].map((slug) => `${series}/${slug}`);
+  const start = lessons.unity.findIndex(({ slug }) => slug === series);
+  assert.equal(lessons.unity[start - 1].slug, 'unity/marching-squares/05-being-colorful');
+  assert.deepEqual(lessons.unity.slice(start, start + rendering.length + 1).map(({ slug }) => slug), [series, ...rendering]);
+  assert.equal(lessons.unity[start].overview, true);
+  assert.equal(checkpointNotes[series], undefined);
+  const nodes = getKnowledgeMap().find(({ id }) => id === 'unity').nodes;
+  const glossary = regions.flatMap(({ entries }) => entries);
+  for (const slug of rendering) {
     assert.ok(byPage.has(slug), slug);
     assert.equal(nodes.filter(({ pages }) => pages.includes(slug)).length, 1, slug);
     assert.equal(checkpointNotes[slug].length, 3, slug);

@@ -172,6 +172,8 @@ const unity = {
   marchingStayingSharp: 'unity/marching-squares/03-staying-sharp',
   marchingErectingWalls: 'unity/marching-squares/04-erecting-walls',
   marchingBeingColorful: 'unity/marching-squares/05-being-colorful',
+  renderingMatrices: 'unity/rendering/01-matrices',
+  renderingShaders: 'unity/rendering/02-shader-fundamentals',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -825,4 +827,14 @@ export const concepts = [
   concept('unity-marching-junction-points', '状態の大小で法線をそろえ複数の色の合流点を求める', { unity: unity.marchingBeingColorful }, ['FeatureNEW', 'CheckedFeatureSE', 'FillJoinedCorners', 'AverageNESW']),
   concept('unity-marching-half-walls', '空いた隅に面した辺だけに半分の壁を立てる', { unity: unity.marchingBeingColorful }, ['AddFromAC', 'AddToAB', 'AddHalfSection']),
   concept('unity-marching-parallel-connection', '平行に近い輪郭を角度の上限で見分けて対角をつなぐ', { unity: unity.marchingBeingColorful }, ['IsParallel', 'maxParallelAngle', 'HasConnectionAD']),
+  concept('unity-rendering-transformation-matrix', '点の動かし方を抽象クラスにして差し替える', { unity: unity.renderingMatrices }, ['Transformation', 'MultiplyPoint']),
+  concept('unity-rendering-rotation-order', '回転は掛ける順番で結果が変わる', { unity: unity.renderingMatrices }, ['RotationTransformation', 'Mathf.Deg2Rad']),
+  concept('unity-rendering-homogeneous', '4つ目の数を足して移動も行列で表す', { unity: unity.renderingMatrices }, ['PositionTransformation', 'SetColumn(3, ...)']),
+  concept('unity-rendering-combined-matrix', '複数の変換を1枚の行列にまとめる', { unity: unity.renderingMatrices }, ['CombinedMatrix', 'UpdateTransformation']),
+  concept('unity-rendering-projection', '奥行きで割って遠近を作る', { unity: unity.renderingMatrices }, ['CameraTransformation', 'focalLength']),
+  concept('unity-rendering-shader-stages', '頂点の処理と画素の処理を分けて書く', { unity: unity.renderingShaders }, ['MyVertexProgram', 'MyFragmentProgram', 'TransformObjectToHClip']),
+  concept('unity-rendering-interpolators', '頂点の値を画素へ混ぜて渡す', { unity: unity.renderingShaders }, ['Interpolators', 'SV_POSITION', 'TEXCOORD0']),
+  concept('unity-rendering-urp-hlsl', 'URP の HLSL でシェーダーを書く', { unity: unity.renderingShaders }, ['HLSLPROGRAM', 'CBUFFER_START(UnityPerMaterial)', 'SAMPLE_TEXTURE2D']),
+  concept('unity-rendering-tiling-offset', '画像を読む場所を掛け算と足し算でずらす', { unity: unity.renderingShaders }, ['_MainTex_ST', 'TRANSFORM_TEX(v.uv, _MainTex)']),
+  concept('unity-rendering-texture-filtering', '画像の端と拡大縮小の読み方を選ぶ', { unity: unity.renderingShaders }, ['Wrap Mode', 'Filter Mode', 'Aniso Level']),
 ];

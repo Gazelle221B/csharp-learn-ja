@@ -1,6 +1,8 @@
 {
   "name": "UnityVerify.PlayMode",
   "references": [
+    "CSharpLearn.Rendering.Matrices",
+    "CSharpLearn.Rendering.ShaderFundamentals",
     "CSharpLearn.MarchingSquares.PartitioningSpace",
     "CSharpLearn.MarchingSquares.SharingAndCrossing",
     "CSharpLearn.MarchingSquares.StayingSharp",

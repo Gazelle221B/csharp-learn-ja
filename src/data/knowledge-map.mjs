@@ -269,6 +269,8 @@ export const knowledgeMap = [
       { id: 'marching-squares-staying-sharp', label: '鋭い角を保つ', term: '交点の法線、接線の交点、角の点、対角ケースの結合', pages: ['unity/marching-squares/03-staying-sharp'] },
       { id: 'marching-squares-erecting-walls', label: '輪郭から立体的な壁を立ち上げる', term: '上面と壁のメッシュ、頂点の組、表の向き、角での法線の分離', pages: ['unity/marching-squares/04-erecting-walls'] },
       { id: 'marching-squares-being-colorful', label: '複数の色で塗り分けて境界を合わせる', term: '塗りの種類ごとのレンダラー、15通りのパターン、合流点、半分の壁、平行な輪郭', pages: ['unity/marching-squares/05-being-colorful'] },
+      { id: 'rendering-matrices', label: '行列で点を動かして写す', term: '同次座標、変換の順番、4×4の行列、透視投影', pages: ['unity/rendering/01-matrices'] },
+      { id: 'rendering-shader-fundamentals', label: 'シェーダーで画像を貼る', term: '頂点とフラグメント、補間、Tiling と Offset、フィルター', pages: ['unity/rendering/02-shader-fundamentals'] },
     ],
   },
   {

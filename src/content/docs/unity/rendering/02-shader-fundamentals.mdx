@@ -1,0 +1,182 @@
+---
+title: シェーダーの基礎
+description: URP 向けの HLSL で最初のシェーダーを書きます。頂点の位置を画面へ送り、値を面の上で補間し、画像の貼り方と拡大縮小の設定を調べます。
+tldr:
+  - '🎯 色とUVと画像を出すシェーダーを自分で書く'
+  - '💡 UVは uv × tiling + offset でずらせる'
+  - '⚠️ 切り替えはキーワードの有効化まで必要'
+sidebar:
+  order: 15
+module:
+  minutes: 70
+  level: 中級
+  objectives:
+    - 頂点シェーダーとフラグメントシェーダーの役割を分けて書ける
+    - 構造体とセマンティクスで頂点の値を受け渡せる
+    - Tiling と Offset で画像の読む位置を変えられる
+    - Wrap Mode と Filter Mode とミップマップの違いを説明できる
+  prerequisites:
+    - 第1回の行列の合成と投影
+    - Unity のマテリアルをメッシュに割り当てる操作
+references:
+  - title: 'Catlike Coding（原文） Rendering 2, Shader Fundamentals'
+    url: https://catlikecoding.com/unity/tutorials/rendering/part-2/
+  - title: 'Unity マニュアル: URP のシェーダーを HLSL で書く'
+    url: https://docs.unity.com/en-us/engine/6000.0/manual/render-pipelines/universal/writing-shaders-urp
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import shaderSource from '../../../../../unity/Assets/Rendering/02-shader-fundamentals/Shaders/MyFirstShader.shader?raw';
+import sceneSource from '../../../../../unity/Assets/Rendering/02-shader-fundamentals/Scripts/Rendering02Scene.cs?raw';
+
+**シェーダー**は、物の形と色を画面に描くために GPU（画面の絵を作る専用の部品）で動くプログラムです。この回では `MyFirstShader.shader` を1つ書き、座標を色にする表示と、画像を貼る表示を切り替えます。
+
+![Rendering 第2回の完成画面。赤・緑・青・黄の4色に分けた画像を2回ずつ繰り返して、四角形と球に貼っています。](../../../../assets/unity/rendering/02-shader-fundamentals/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Rendering 2」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/rendering/part-2/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 頂点から画素までの流れ
+
+メッシュの頂点の位置は、物ごとの座標（**オブジェクト空間**）で書かれています。画面に描くには、第1回と同じように行列を掛けて、画面の範囲を基準にした座標（**クリップ空間**）へ移します。
+
+1. **頂点シェーダー**（`MyVertexProgram`）が、頂点1つごとに呼ばれます。`TransformObjectToHClip` でクリップ空間の位置を返します。
+2. GPU が三角形の内側の画素を探します。これを**ラスタライズ**と呼びます。このとき、頂点の値は画素の場所に合わせてなめらかに混ぜられます（**補間**）。
+3. **フラグメントシェーダー**（`MyFragmentProgram`）が、画素1つ分ごとに呼ばれ、色を返します。
+
+<Viz id="rendering-matrices-shaders" props={{ kind: 'shader-pipeline' }} caption="1つの三角形の頂点の値が、画素の値へ混ぜられていく順番を段階ごとに追います。" />
+
+## Built-in と URP の書き方を対応させる
+
+原文は Built-in Render Pipeline 向けの書き方です。URP では、次のように対応します。
+
+| 役割 | Built-in（原文） | URP 17.6 |
+| --- | --- | --- |
+| 開始の合図 | `CGPROGRAM` | `HLSLPROGRAM` |
+| 共通の部品 | `UnityCG.cginc` | `Core.hlsl` |
+| 画像の宣言 | `sampler2D` | `TEXTURE2D` と `SAMPLER` |
+| 画像を読む | `tex2D` | `SAMPLE_TEXTURE2D` |
+
+シェーダーのファイルでは、使う環境ごとの描き方を `SubShader` というまとまりに書き、その中の `Pass` に1回分の描画の手順を書きます。URP では、`SubShader` に `Tags { "RenderPipeline"="UniversalPipeline" }` を付け、`Pass` には `LightMode="UniversalForward"` を付けます。マテリアルごとの値は `CBUFFER_START(UnityPerMaterial)` から `CBUFFER_END` の間に置きます。この囲みは**定数バッファー**（GPU へまとめて渡す値の入れ物）で、URP がマテリアルの切り替えを速く処理するために必要です。
+
+## 頂点の値を受け渡して補間する
+
+頂点シェーダーが受け取る値は `VertexData`、フラグメントシェーダーへ渡す値は `Interpolators` という構造体にまとめます。
+
+変数の後ろの `: POSITION` や `: TEXCOORD0` は**セマンティクス**（その値が何の役割かを GPU に伝える札）です。`SV_POSITION` は画面上の位置を表し、`TEXCOORD0` や `TEXCOORD1` は、自由に使える受け渡し口です。
+
+面の上の位置を表す2つの数を **UV 座標**と呼びます。画像の左下が (0, 0)、右上が (1, 1) です。このシェーダーは、UV と、変換前の頂点の位置の両方を渡します。
+
+<ConceptDiagram diagram={flow('頂点の値は構造体にまとめて渡し、画素の場所に合わせて混ざった値を受け取ります。', [
+  [['VertexData', 'position : POSITION、uv : TEXCOORD0']],
+  [['MyVertexProgram', 'クリップ空間の位置を計算し、UV と位置を載せる']],
+  [['Interpolators', '三角形の中でなめらかに混ざる']],
+  [['MyFragmentProgram', '混ざった値から色を返す']],
+])} />
+
+## Tint とテクスチャとデバッグ表示
+
+`Properties` には、Inspector で変える値を書きます。`_Tint` は掛け合わせる色、`_MainTex` は貼る画像です。`[KeywordEnum(Texture, UV, LocalPos)]` を付けた `_DebugMode` は、表示の切り替えスイッチです。
+
+切り替えは `#if defined(_DEBUGMODE_UV)` のような分かれ道で行います。コードからマテリアルを作るときは、`_DebugMode` の数値を入れるだけでなく、`EnableKeyword` でキーワードも有効にします。
+
+フラグメントシェーダーが返す色の型は `half4` です。赤・緑・青・不透明度の4つの小数をまとめたもので、`half` は `float` より精度の低い小数を表します。色にはこの精度で足ります。
+
+**LocalPos** は、頂点の位置を色にします。位置は −0.5〜0.5 なので、0.5 を足して 0〜1 の色にします。赤が x、緑が y、青が z です。コードの `saturate` は、値を 0〜1 の範囲に収める関数です（0 より小さければ 0、1 より大きければ 1）。
+
+![LocalPos 表示の四角形・立方体・球。同じ位置は同じ色になり、右へ行くほど赤く、上ほど緑が強くなります。](../../../../assets/unity/rendering/02-shader-fundamentals/local-position.png)
+
+**UV** は、座標を色にします。赤が u、緑が v です。画像の貼り方がおかしいときに、座標を目で確かめられます。
+
+このとき色にするのは `frac(i.uv)` の結果です。`frac` は小数部だけを取り出す関数で、2.25 なら 0.25 になります。整数部を捨てた 0 以上 1 未満の値を赤と緑に描くので、Tiling を 2 にしたり Offset を 0.25 にしたりしても、画像の Wrap Mode に関係なく、色が 0 から 1 へ向かう帯の繰り返しとして見えます。
+
+## Tiling と Offset で読む場所をずらす
+
+画像の名前に `_ST` を足した `_MainTex_ST` は、小数を4つまとめた `float4` の変数です。4つの成分は `x`・`y`・`z`・`w` と呼びます。前の2つ `xy` に **Tiling**（横と縦の繰り返し回数）、後ろの2つ `zw` に **Offset**（横と縦のずらす量）が入ります。`TRANSFORM_TEX(v.uv, _MainTex)` は、次の式に展開されます。
+
+```text
+uv' = v.uv * _MainTex_ST.xy + _MainTex_ST.zw
+    = uv × tiling + offset
+```
+
+たとえば Tiling (2, 2)、Offset (0.25, 0.25) なら、右上の (1, 1) は (2.25, 2.25) を読みます。画像を読むときに 0〜1 の範囲を出た分の扱いは、次の Wrap Mode で決まります。
+
+![UV 表示の比較。左は等倍で赤と緑が1回だけ変化し、右は Tiling 2 と Offset 0.25 で2回繰り返します。](../../../../assets/unity/rendering/02-shader-fundamentals/uv-coordinates.png)
+
+<Viz id="rendering-matrices-shaders" props={{ kind: 'uv-tiling-offset' }} caption="Tiling と Offset を動かし、画面の1点が画像のどこを読むかを Repeat と Clamp で比べます。" />
+
+## 画像の端と拡大縮小の設定
+
+画像を読むときの決まりは、画像の側の設定です。
+
+- **Wrap Mode**：0〜1 の外の読み方です。**Repeat** は初めに戻って繰り返し、**Clamp** は端の画素の色を引き伸ばします。
+- **Filter Mode**：画素の間の色の決め方です。**Point** はいちばん近い1画素を使います。**Bilinear**（双線形補間）は周りの4画素を距離の割合で混ぜます。
+- **ミップマップ**：画像を半分、4分の1、と縮めた版を先に作っておく仕組みです。遠くの面は小さい版を読むので、ちらつきが減ります。**Trilinear**（三線形補間）は、隣り合う2段の版の色もさらに混ぜて、段の境目を目立たなくします。
+- **異方性フィルタリング**（Anisotropic）：床のように斜めから見る面では、縦と横で縮み方が違います。長い方向に沿って何度か読み、ぼやけを抑えます。`Aniso Level` で回数の上限を決めます。
+
+![8×8 画素の画像を大きく貼った4枚の比較。上は Point と Bilinear、下は Repeat と Clamp の違いです。](../../../../assets/unity/rendering/02-shader-fundamentals/filtering-wrap.png)
+
+<Viz id="rendering-matrices-shaders" props={{ kind: 'mipmaps-filtering' }} caption="Point と Bilinear の混ぜ方を比べ、面が遠くなるほど小さい版が選ばれる様子を確かめます。" />
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1 の **Universal 3D** プロジェクト（URP 17.6.0）を用意します。URP の既定の色空間は **Linear** で、シェーダーが返した値は、画面へ書き込むときに画面の明るさの特性に合わせて変換されます（**ガンマ補正**）。たとえば 0.5 を返しても、画面の色の数値は 128 ではなく約 188 になります。LocalPos や UV の生の値を色の数値でそのまま見比べたいときは、**Project Settings → Player → Color Space** を **Gamma** にします。
+2. `unity/Assets/Rendering/02-shader-fundamentals/` を `.meta` ごと `Assets` へコピーします。
+3. 空のシーンから既定のカメラとライトを削除し、空のゲームオブジェクトへ **Rendering 02 Scene** を付けて Play を押します。
+4. 四角形と球が現れます。再生中に `Debug Mode` を `UV`、`Local Pos` へ切り替えます。
+5. `Debug Mode` を `Texture` に戻し、`Tint`、`Tiling`、`Offset`、`Wrap Mode`、`Filter Mode` を変えて見比べます。
+
+画像ファイルを使うときは、`Texture` にドラッグして指定します。このときの Wrap Mode や Filter Mode は、画像を選んで出る Inspector の設定が使われます。
+
+:::note[Unity 6 での変更]
+`UnityObjectToClipPos` は URP の `TransformObjectToHClip` に、`sampler2D` と `tex2D` は `TEXTURE2D`・`SAMPLER`・`SAMPLE_TEXTURE2D` に置き換えました。マテリアルごとの値は定数バッファーに入れています。原文の画像ファイルの代わりに、4色の目印つき画像をコードで作り、LocalPos と UV を確かめる切り替えを足しました。作ったマテリアルと画像は `OnDestroy` で破棄し、指定した画像やマテリアルは残します。名前空間と asmdef は `CSharpLearn.Rendering.ShaderFundamentals` です。
+:::
+
+:::caution
+`#pragma shader_feature_local` は、使われていない切り替えをビルドから省きます。アプリとして書き出す場合は、使うモードのマテリアルをプロジェクトに保存しておきます。
+:::
+
+## 完成版コード
+
+<details><summary>Shaders/MyFirstShader.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/MyFirstShader.shader" /></details>
+<details><summary>Scripts/Rendering02Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/Rendering02Scene.cs" /></details>
+
+## 課題
+
+1. Tiling (3, 1)、Offset (0.5, 0) のとき、UV (0.5, 0.5) の画素は画像のどこを読みますか。Wrap Mode が Repeat と Clamp の場合を答えてください。
+2. LocalPos 表示で、球の右端と上端はそれぞれ何色に近くなりますか。
+3. フラグメントシェーダーの `Texture` の行を変えて、画像の赤と青を入れ替えて表示してください。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. `uv' = (0.5 × 3 + 0.5, 0.5) = (2, 0.5)` です。Repeat では (0, 0.5)、つまり左端の中央を読みます。Clamp では 2 が 1 に切り詰められ、右端の中央を読みます。
+2. 右端は位置が (0.5, 0, 0) なので色は (1, 0.5, 0.5)、上端は (0, 0.5, 0) なので色は (0.5, 1, 0.5) です。
+3. 読んだ色を `half4 color = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv);` に置き、`return color.bgra * _Tint;` と返します。`.bgra` は成分を並べ替える書き方です。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-rendering-02-quiz" questions={[
+  { q: '頂点シェーダーが必ず返すものは？', choices: ['クリップ空間の位置', '画素の最終的な色', '画像のミップマップ'], answer: 0, explain: '画素の色はフラグメントシェーダーが返します。' },
+  { q: '`_MainTex_ST` の中身の並びは？', choices: ['Offset が xy、Tiling が zw', 'Tiling が xy、Offset が zw', '画像の幅と高さが xy'], answer: 1, explain: 'TRANSFORM_TEX は uv に xy を掛けて zw を足します。' },
+  { q: 'Wrap Mode が Clamp のとき、uv が 1.4 の場所は？', choices: ['0.4 の場所を読む', '何も描かない', '端の画素の色を使う'], answer: 2, explain: 'Clamp は範囲の外を端の値に切り詰めます。0.4 を読むのは Repeat です。' },
+  { q: 'Bilinear が1回の読み取りで混ぜる画素は？', choices: ['周りの4画素', 'いちばん近い1画素', '画像全体'], answer: 0, explain: '1画素だけを使うのは Point です。' },
+  { q: 'ミップマップを使う主な理由は？', choices: ['画像の色数を増やす', '遠くの面のちらつきを抑える', 'メッシュの頂点を増やす'], answer: 1, explain: '縮めた版を読むことで、画素の飛ばし読みによるちらつきを減らします。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 頂点シェーダーで位置をクリップ空間へ送り、フラグメントシェーダーで色を返しました。
+- `Interpolators` の値は、三角形の中でなめらかに混ざって届きます。
+- `_MainTex_ST` の Tiling と Offset で、読む場所を `uv × tiling + offset` に変えました。
+- Wrap Mode、Filter Mode、ミップマップで、画像の端と拡大縮小の見え方を決めました。
+</Summary>
+
+全体の流れは [Rendering の概要](/unity/rendering/) でふり返れます。
