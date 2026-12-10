@@ -119,7 +119,7 @@ return half4(indirect + direct, 1);
 
 `distanceAttenuation` は Forward では物ごとに決まる値ですが、画面全体を描くこのパスでは 1 にします。URP の光のパスも同じです。G バッファの材質の印に「影を受けない」が付いた画素では、影の画像を読みません。
 
-影の画像の読み方（カスケードの数や Soft Shadows）は、URP が影の段階でキーワードを全体に付けます。光のシェーダーは、URP の光のシェーダーと同じ並びの `multi_compile_fragment` を書いておくだけです。
+影の画像の読み方（カスケードの数や Soft Shadows）は、URP が影の段階でキーワードを全体に付けます。光のシェーダーには、そのうち影に関わる3行（影の種類、Soft Shadows、法線の詰め方）だけを、URP の光のシェーダーと同じ書き方で `multi_compile_fragment` に並べます。URP の光のシェーダーには、ほかにも前もって計算した影（Shadow Mask）や画面の遮蔽（SSAO）などの行がありますが、このページの場面では使わないので省いています。
 
 ![同じ場面を3枚並べた画像。左は URP の光のパス、真ん中は自分の光のパスで描いた絵で、物の色も影の形も見分けがつきません。右は自分の光のパスで影を省いた絵で、物の色は同じですが、床と壁に影がまったくありません。](../../../../assets/unity/rendering/15-deferred-lights/urp-vs-mine.png)
 
@@ -204,7 +204,7 @@ URP 17.6 では、光のパスは `DeferredLights.cs` と `StencilDeferred.shade
 - 自分の光のパスは、`AfterRenderingGbuffer` で GBuffer3 を写し、`AfterRenderingDeferredLights` で描き直しました。
 - `UnpackGBuffers` と `GBufferDataToBRDFData` で G バッファを読み、光の計算の形に戻しました。
 - 画面の位置と深度から、`ComputeWorldSpacePosition` で世界の位置を作り直しました。
-- `GetMainLight`・`MainLightShadow`・`LightingPhysicallyBased` で、URP の光のパスと同じ色の主光源の光と影を足しました。
+- `GetMainLight`・`MainLightShadow`・`LightingPhysicallyBased` で主光源の光と影を足し、このページの場面では URP の光のパスと同じ色になりました。
 - 点光源は、光の届く球の形を描き、ステンシルで球の中の画素だけを照らします。
 </Summary>
 
