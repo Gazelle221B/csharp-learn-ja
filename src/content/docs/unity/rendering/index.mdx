@@ -1,10 +1,10 @@
 ---
 title: Rendering シリーズ（概要）
-description: Unity 6 の URP で、座標の行列計算から自作シェーダー、画像の合成、光の計算、影と映り込み、複雑な材質までを順に学ぶ全20回のシリーズです。現在は第1〜10回を公開しています。
+description: Unity 6 の URP で、座標の行列計算から自作シェーダー、画像の合成、光の計算、影と映り込み、複雑な材質、透明な物と半透明の影までを順に学ぶ全20回のシリーズです。現在は第1〜12回を公開しています。
 tldr:
   - '🎯 点が画面の色になるまでを自分で組み立てる'
   - '💡 行列で位置を決め、シェーダーで色を決める'
-  - '⚠️ 公開中は第1〜10回。第11回以降は順次公開予定'
+  - '⚠️ 公開中は第1〜12回。第13回以降は順次公開予定'
 sidebar:
   order: 13
   label: 概要
@@ -31,6 +31,10 @@ references:
     url: https://catlikecoding.com/unity/tutorials/rendering/part-9/
   - title: 'Catlike Coding（原文） Rendering 10, More Complexity'
     url: https://catlikecoding.com/unity/tutorials/rendering/part-10/
+  - title: 'Catlike Coding（原文） Rendering 11, Transparency'
+    url: https://catlikecoding.com/unity/tutorials/rendering/part-11/
+  - title: 'Catlike Coding（原文） Rendering 12, Semitransparent Shadows'
+    url: https://catlikecoding.com/unity/tutorials/rendering/part-12/
 ---
 
 import { PathLessonMap, Viz } from '../../../../components';
@@ -39,7 +43,7 @@ import { flow } from '../../../../viz/unity/noise-lesson-steps';
 
 画面に立体が映るまでには、**点の位置を計算する**仕事と、**画面の1点ごとの色を決める**仕事があります。このシリーズでは、その2つを自分のコードで書いて、少しずつ絵を豊かにしていきます。
 
-全20回のシリーズです。**現在は第1〜10回を公開中**で、第11〜20回は順次公開予定です。
+全20回のシリーズです。**現在は第1〜12回を公開中**で、第13〜20回は順次公開予定です。
 
 :::note[出典とライセンス]
 Jasper Flick の「Rendering」シリーズをもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文のシリーズ](https://catlikecoding.com/unity/tutorials/rendering/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
@@ -141,15 +145,35 @@ Jasper Flick の「Rendering」シリーズをもとに、日本語の説明と�
 
 [第10回：さらに複雑な材質](/unity/rendering/10-more-complexity/)
 
+### 第11回：透明
+
+色の画像の A を α として使います。α が小さい所を切り抜き、影でも同じ所を抜きます。描画モードで描く順番・色の混ぜ方・深さの書き込みをまとめて切り替え、全体を薄くする Fade と、映り込みを残すガラスのような Transparent を描き分けます。
+
+![Rendering 第11回の完成画面。縞の壁の前に水色の球が4つ並び、左から不透明な球、穴の開いた球、全体が薄く透けた球、透けてもハイライトが残る球です。](../../../../assets/unity/rendering/11-transparency/gameplay.png)
+
+<Viz id="rendering-transparency" props={{ kind: 'fade-vs-transparent' }} caption="α と金属度を動かし、Fade と Transparent で、面の色・映り込み・後ろの壁がどれだけ混ざるかを比べます。" />
+
+[第11回：透明](/unity/rendering/11-transparency/)
+
+### 第12回：半透明の影
+
+影の画像は光を止めるか通すかしか覚えないので、4 × 4 のしきい値の表で影の画素を間引き、止める画素の割合を α にします。影の画像の細かさとぼかしで点の見え方が変わることを確かめ、透ける物の影を、半透明・切り抜き・影なしから選べるようにします。
+
+![Rendering 第12回の完成画面。α が左から右へ増える3枚の透ける板とガラスの球が、くっきりした影、細かい点の影、影なしを床に落としています。](../../../../assets/unity/rendering/12-semitransparent-shadows/gameplay.png)
+
+![真上から見た床に、α 0・0.25・0.5・0.75・1 の板の影が並び、α が大きいほど黒い点が増えます。](../../../../assets/unity/rendering/12-semitransparent-shadows/dither-density.png)
+
+[第12回：半透明の影](/unity/rendering/12-semitransparent-shadows/)
+
 ## 全20回の道のり
 
-<ConceptDiagram diagram={flow('行列とシェーダー、画像の合成と光、複数の光とでこぼこ、影と映り込み、複雑な材質まで公開中です。第11回から先は順次公開予定です。', [
+<ConceptDiagram diagram={flow('行列とシェーダー、画像の合成と光、複数の光とでこぼこ、影と映り込み、複雑な材質、透明な物と半透明の影まで公開中です。第13回から先は順次公開予定です。', [
   [['第1〜2回（公開中）', '行列、シェーダーの基礎']],
   [['第3〜4回（公開中）', '画像の重ね合わせ、法線と最初の光']],
   [['第5〜6回（公開中）', '複数の光、でこぼこ']],
   [['第7〜8回（公開中）', '影、映り込み']],
   [['第9〜10回（公開中）', '複雑な材質、遮蔽と細部マスク']],
-  [['第11〜12回（予定）', '透明な物']],
+  [['第11〜12回（公開中）', '透明な物、半透明の影']],
   [['第13〜20回（予定）', '遅延描画、霧、焼いた光、同じ物の大量描画、視差']],
 ])} />
 
@@ -158,7 +182,7 @@ Jasper Flick の「Rendering」シリーズをもとに、日本語の説明と�
 原文は Unity の古い描画方式（Built-in Render Pipeline）で書かれています。このシリーズでは、Unity 6 の標準である **URP**（Universal Render Pipeline）の HLSL シェーダーへ書き換え、考え方はそのままに、今の Unity で動くようにします。
 
 :::note[Unity 6 での変更]
-Unity 6000.6.10f1、URP 17.6.0、Input System 1.20.1、Gamma カラースペースで検証しています。第7〜10回のテストは Linear カラースペースでも確かめています。原文の `CGPROGRAM` と `UnityCG.cginc` を、`HLSLPROGRAM` と URP の `Core.hlsl` に置き換えました。点のプレハブや画像ファイルを用意しなくても動くように、立方体の格子と練習用の画像はコードで作ります。各回のフォルダーは独立していて、1つだけを `Assets` へコピーすれば試せます。
+Unity 6000.6.10f1、URP 17.6.0、Input System 1.20.1、Gamma カラースペースで検証しています。第7〜12回のテストは Linear カラースペースでも確かめています。原文の `CGPROGRAM` と `UnityCG.cginc` を、`HLSLPROGRAM` と URP の `Core.hlsl` に置き換えました。点のプレハブや画像ファイルを用意しなくても動くように、立方体の格子と練習用の画像はコードで作ります。各回のフォルダーは独立していて、1つだけを `Assets` へコピーすれば試せます。
 :::
 
 <PathLessonMap path="unity/rendering" />

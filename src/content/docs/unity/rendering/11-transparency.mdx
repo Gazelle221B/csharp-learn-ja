@@ -1,0 +1,272 @@
+---
+title: 透明
+description: 色の画像の A を α として使い、α が小さい所を切り抜きます。描画モードで描く順番・色の混ぜ方・深さの書き込みをまとめて切り替え、全体を薄くする Fade と、反射を残すガラスのような Transparent を作ります。
+tldr:
+  - '🎯 α で穴を開ける切り抜きと、後ろが透ける2種類の半透明を作る'
+  - '💡 Fade は面の色を丸ごと α 倍、Transparent は拡散だけ α 倍して反射を残す'
+  - '⚠️ 透ける物は深さを書かず、遠い物から順に描く'
+sidebar:
+  order: 24
+module:
+  minutes: 90
+  level: 中級
+  objectives:
+    - 色の画像の A と _Tint の A から α を求め、clip で _Cutoff より小さい所を捨てられる
+    - 描画モードごとに、描く順番の番号・種類の札・色の混ぜ方・深さの書き込みをそろえられる
+    - Fade と Transparent で、α を掛ける相手と後ろの透け方の違いを説明できる
+    - 透ける物を遠い順に描き、深さを書かない理由を説明できる
+  prerequisites:
+    - 第7回の影の画像と ShadowCaster パス
+    - 第9回・第10回の自作のインスペクターとキーワード
+references:
+  - title: 'Catlike Coding（原文） Rendering 11, Transparency'
+    url: https://catlikecoding.com/unity/tutorials/rendering/part-11/
+  - title: 'Unity マニュアル: ShaderLab の Blend コマンド'
+    url: https://docs.unity3d.com/6000.6/Documentation/Manual/SL-Blend.html
+  - title: 'Unity スクリプトリファレンス: Material.SetOverrideTag'
+    url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/Material.SetOverrideTag.html
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import inputSource from '../../../../../unity/Assets/Rendering/11-transparency/Shaders/MyInput.hlsl?raw';
+import lightingSource from '../../../../../unity/Assets/Rendering/11-transparency/Shaders/MyLighting.hlsl?raw';
+import shadowsSource from '../../../../../unity/Assets/Rendering/11-transparency/Shaders/MyShadows.hlsl?raw';
+import depthSource from '../../../../../unity/Assets/Rendering/11-transparency/Shaders/MyDepthOnly.hlsl?raw';
+import shaderSource from '../../../../../unity/Assets/Rendering/11-transparency/Shaders/MyTransparencyShader.shader?raw';
+import keywordsSource from '../../../../../unity/Assets/Rendering/11-transparency/Scripts/TransparencyKeywords.cs?raw';
+import sceneSource from '../../../../../unity/Assets/Rendering/11-transparency/Scripts/Rendering11Scene.cs?raw';
+import guiSource from '../../../../../unity/Assets/Rendering/11-transparency/Editor/MyLightingShaderGUI.cs?raw';
+
+第10回までの面は、どれも中身の詰まった板や球でした。でも葉っぱの形をした板、ガラスの窓、薄い布のように、**後ろが見える物**もあります。この回では、色の画像の A を使って、面に穴を開けたり、面を透かしたりします。
+
+![Rendering 第11回の完成画面。赤・黄・緑・紫の縦縞の壁の前に、水色の球が4つ並んでいます。左から、不透明でつやのある球、まだら模様の穴が開いた球、全体がうっすら透けて縞が見える球、縞が透けて見えるのに白いハイライトがはっきり残る球です。手前の床は灰色の市松模様で、左の2つの球だけが影を落としています。](../../../../assets/unity/rendering/11-transparency/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Rendering 11」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/rendering/part-11/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## α で穴を開ける（切り抜き）
+
+色の画像の画素は R・G・B のほかに A を持っています。第9回では、この A をなめらかさの読み元にしました。この回では A を**どれくらい中身が詰まっているか**として使い、**α**（アルファ）と呼びます。1 は詰まっている、0 は何もない、という意味です。
+
+α は「色の画像の A × `_Tint` の A」です。ただし、なめらかさを色の画像の A から読むとき（`_SMOOTHNESS_ALBEDO`）は、A がなめらかさに使われているので、α には使いません。
+
+```hlsl
+float GetAlpha(float2 uv)
+{
+    float alpha = _Tint.a;
+    #if !defined(_SMOOTHNESS_ALBEDO)
+        alpha *= SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv).a;
+    #endif
+    return alpha;
+}
+```
+
+いちばん簡単な使い方は、α が決めた値（`_Cutoff`）より小さい画素を**捨てる**ことです。`clip(x)` は、x が 0 より小さいとき、その画素を描かずに捨てる関数です。捨てた画素には何も描かれないので、後ろの物がそのまま見えます。
+
+```hlsl
+float alpha = GetAlpha(i.uv.xy);
+#if defined(_RENDERING_CUTOUT)
+    clip(alpha - _Cutoff);
+#endif
+```
+
+<Viz id="rendering-transparency" props={{ kind: 'alpha-cutout' }} caption="_Cutoff と _Tint の A を動かし、6つの画素の α と、残す画素・捨てる画素、影が落ちるかどうかを確かめます。" />
+
+![同じまだら模様の球を3つ並べた画像。左は _Cutoff 0.25 で、穴は少しだけです。真ん中は 0.5 で、穴が大きくなります。右は 0.75 で、球はほとんど細い帯だけになります。どの球も、床に落ちる影に同じ形の穴が開いています。右上には、まだら模様の α の画像（白と黒のまだら）が小さく表示されています。](../../../../assets/unity/rendering/11-transparency/cutout.png)
+
+テストでは、左半分が α 0.3、右半分が α 0.8 の白い板を、青い背景の前に置きました。`_Cutoff` 0.5 では、左半分は青（捨てた）、右半分は明るさ 0.478（Linear では 0.205）の白い板が写りました。`_Cutoff` を 0.2 にすると、両方とも残りました。なめらかさの読み元を Albedo にした場合と、描画モードが Opaque の場合も、両方とも残りました。
+
+### 影と深さでも同じ所を抜く
+
+第7回で、影の画像は `ShadowCaster` パスで描くと学びました。このパスでも同じ `clip` をしないと、穴の開いた球が、穴のない丸い影を落としてしまいます。影のパスにも UV を渡して、同じ α で切り抜きます。
+
+```hlsl
+half4 MyShadowFragmentProgram(ShadowInterpolators i) : SV_TARGET
+{
+    #if defined(_RENDERING_CUTOUT)
+        clip(GetAlpha(i.uv) - _Cutoff);
+    #endif
+    return 0;
+}
+```
+
+もう1つ、URP は場面によって、カメラから見た深さだけを先に描くことがあります。第7回の影の画像の「光から見た深さ」と同じ考えで、こちらは「カメラから見た深さ」です。このとき使うのが `DepthOnly` パスです。このシリーズのシェーダーにもこのパスを足し、同じ `clip` をします。
+
+テストでは、真上からの光で、高さ 1.5 に浮かせた同じ板の影を床に落としました。左半分の真下の床は明るさ 0.965 で光が届き（影なし）、右半分の真下は 0.000（影）でした。Opaque にすると、左半分の真下も 0.000 になりました。`DepthOnly` パスだけで描いた深さは、左半分が 0.000（何も書かない）、右半分が 0.804（Linear では 0.906）でした。
+
+## 描画モード
+
+切り抜きのほかに、半透明の描き方を2つ作ります。全部で4つの**描画モード**です。
+
+| 描画モード | キーワード | 描く順番の番号 | 種類の札 | 色の混ぜ方 | 深さを書く |
+| --- | --- | --- | --- | --- | --- |
+| Opaque | なし | Geometry（2000） | Opaque | One Zero | する |
+| Cutout | `_RENDERING_CUTOUT` | AlphaTest（2450） | TransparentCutout | One Zero | する |
+| Fade | `_RENDERING_FADE` | Transparent（3000） | Transparent | SrcAlpha OneMinusSrcAlpha | しない |
+| Transparent | `_RENDERING_TRANSPARENT` | Transparent（3000） | Transparent | One OneMinusSrcAlpha | しない |
+
+**描く順番の番号**（`renderQueue`）は、小さい番号の物から先に描くための番号です。切り抜く物は不透明な物の後、透ける物はさらに後に描きます。透ける物は、後ろに何があるかが分かってから描かないと、後ろと混ぜられないからです。**種類の札**（`RenderType`）は、Unity がマテリアルの種類を見分けるための名前で、`SetOverrideTag` でマテリアルごとに付けます。
+
+色の混ぜ方と深さの書き込みは、シェーダーの中で値を固定せず、マテリアルの値から読むようにします。
+
+```hlsl
+Blend [_SrcBlend] [_DstBlend]
+ZWrite [_ZWrite]
+```
+
+`TransparencyKeywords.SetRenderingMode` は、表の1行ぶんをまとめてマテリアルに入れます。インスペクターには、一番上に `Rendering Mode` の欄を置きます。Cutout のときだけ、Albedo の下に `Alpha Cutoff` のスライダーを出します。第10回と同じく、選んでいる全部のマテリアル（`editor.targets`）に同じ設定を入れ、描画モードがそろっていないときは欄を「—」で表します。
+
+```csharp
+void DoRenderingMode()
+{
+    RenderingMode mode = TransparencyKeywords.GetRenderingMode(target);
+    bool mixed = false;
+    foreach (Material material in editor.targets)
+    {
+        mixed |= TransparencyKeywords.GetRenderingMode(material) != mode;
+    }
+    shouldShowAlphaCutoff = mode == RenderingMode.Cutout && !mixed;
+
+    EditorGUI.showMixedValue = mixed;
+    EditorGUI.BeginChangeCheck();
+    mode = (RenderingMode)EditorGUILayout.EnumPopup(MakeLabel("Rendering Mode"), mode);
+    EditorGUI.showMixedValue = false;
+    if (EditorGUI.EndChangeCheck())
+    {
+        RecordAction("Rendering Mode");
+        foreach (Material material in editor.targets) TransparencyKeywords.SetRenderingMode(material, mode);
+    }
+}
+```
+
+![自作のインスペクター。一番上に Rendering Mode の欄があり、Cutout が選ばれています。Main Maps の Albedo の下に、少し右に下げた Alpha Cutoff のスライダー（0.5）があります。その下は第10回と同じ欄です。一番下には、まだら模様の穴が開いた球の見本が映っています。](../../../../assets/unity/rendering/11-transparency/shader-gui.png)
+
+第10回と同じく、`ValidateMaterial` でも、キーワードから描画モードを読み直して、残りの設定をそろえます。テストでは、キーワードだけ Fade で、描く順番や混ぜ方が不透明のままのマテリアルを作り、`ValidateMaterial` の後に表の Fade の行とそろうことを確かめました。
+
+## 全体を薄くする（Fade）
+
+切り抜きは「描くか捨てるか」の2つしかありません。半分だけ透けるには、面の色と、すでに画面にある後ろの色を**混ぜます**。`Blend SrcAlpha OneMinusSrcAlpha` は、次の計算をします。
+
+出る色 = 面の色 × α ＋ 後ろの色 × (1 − α)
+
+シェーダーは、最後に α も一緒に返すようにします。
+
+```hlsl
+#if defined(_RENDERING_FADE) || defined(_RENDERING_TRANSPARENT)
+    return half4(color, alpha);
+#else
+    return half4(color, 1);
+#endif
+```
+
+### 描く順番と深さ
+
+不透明な物は、描く順番を気にしなくても前後が正しく見えます。画素ごとに「いちばん手前の物までの深さ」を覚えておき、それより奥の物は描かないからです（第7回の影の画像の比べ方と同じです）。
+
+透ける物はそうはいきません。後ろの色と混ぜるには、**後ろの物が先に描かれている**必要があります。URP は、同じ番号（3000）の透ける物を、カメラから**遠い順**に並べ替えて描きます。また、透ける物は深さを書きません（`ZWrite Off`）。深さを書くと、後から描く奥の物が「手前に何かある」と判断されて消えるからです。
+
+<Viz id="rendering-transparency" props={{ kind: 'sort-zwrite' }} caption="板の α、描く順番、手前の板が深さを書くかを切り替え、重なった所の赤と緑の値を確かめます。" />
+
+テストでは、α 0.5 の赤い板を手前に、緑の板を奥に置き、発光だけで色を付けて黒い背景の前で重ねました。重なった所は、ふつうに描くと赤 0.498・緑 0.251 でした（Linear でも 0.497・0.250）。奥の板の番号を 3001 にしてわざと後に描くと、赤 0.251・緑 0.498 で、奥の緑が手前に見えました。さらに手前の板に深さを書かせると、赤 0.498・緑 0.000 で、奥の板が消えました。
+
+並べ替えは物ごとに1回なので、大きな物どうしが交わっていたり、1つの物が自分の後ろ側と重なっていたりすると、順番が正しくならない所が出ます。
+
+## 反射を残す（Transparent）
+
+Fade は、面の色を丸ごと α 倍します。そのため、ガラスの表面に映る空やハイライトまで薄くなります。本物のガラスは、透けていても表面の映り込みははっきり見えます。
+
+そこで Transparent では、**拡散の色にだけ α を掛け**、映り込みとハイライトはそのまま残します。シェーダーの中で先に α を掛けておくので、混ぜ方は `Blend One OneMinusSrcAlpha`（面の色はそのまま足す）にします。
+
+```hlsl
+#if defined(_RENDERING_TRANSPARENT)
+    brdfData.diffuse *= alpha;
+    half oneMinusReflectivity = 1 - brdfData.reflectivity;
+    alpha = 1 - oneMinusReflectivity + alpha * oneMinusReflectivity;
+#endif
+```
+
+後ろを隠す割合も変えます。第4回で、非金属は当たった光の約4%を鏡面で跳ね返し、金属度を上げるほどこの割合が増えると学びました。この**反射の割合**の分だけ、面は後ろの光を通さないはずです。そこで α' = 反射の割合 ＋ α × (1 − 反射の割合) にします。金属度 0 なら反射の割合は 0.04 なので、ほとんど α のままです。金属度を上げるほど、後ろは見えにくくなります。
+
+<Viz id="rendering-transparency" props={{ kind: 'fade-vs-transparent' }} caption="α と金属度を動かし、Fade と Transparent で、面の色・映り込み・後ろの壁がどれだけ混ざるかを比べます。" />
+
+![縦縞の壁の前の球を3つ並べた画像。左は Opaque で、縞は見えず、右上に白いハイライトがあります。真ん中は Fade の α 0.25 で、縞がよく透けますが、球の映り込みもハイライトも薄く消えかけています。右は Transparent の α 0.25 で、縞が透けて見えるのに、白いハイライトと球のふちの映り込みがはっきり残っています。](../../../../assets/unity/rendering/11-transparency/fade-vs-transparent.png)
+
+テストでは、光源を消し、明るさ 0.6 の灰色の空の映り込みだけで色が付く板（金属度 0.5）を、青い背景の前に置きました。不透明のとき映り込みの明るさは 0.314 でした。Fade では映り込みが α 0.25 で 0.250 倍、α 0.75 で 0.750 倍になり、後ろの青は 0.749 と 0.251 だけ透けました（1 − α と同じ）。Transparent では映り込みは 1.000 倍のまま残り、後ろは 0.361 と 0.122 だけ透けました。金属度 0.5 の反射の割合は 1 − 0.96 × 0.5 = 0.52 なので、α' は 0.64 と 0.88 で、1 − α' と合います。Linear では、不透明の映り込みが 0.147、Fade の映り込みが 0.251 倍と 0.745 倍、透けが 0.747 と 0.252 でした。Transparent の透けは 0.561 と 0.190 です。第4回の `[Gamma]` の印のため、Linear ではシェーダーに金属度 0.5 が約 0.21 として届き、反射の割合が約 0.25 になるからです（α' は 0.43 と 0.81）。
+
+## 影はまだ不透明のまま
+
+Fade と Transparent の影のパスには、まだ何もしていません。影を落とすと、透けた球でも中身の詰まった黒い影になります。そこで完成版のシーンでは、透ける球の影を切っておき（`Transparent Shadows` がオフ）、透ける物の影は第12回で作ります。
+
+<ConceptDiagram diagram={flow('α の使い方で、描く順番・混ぜ方・深さの書き込みが変わります。', [
+  [['Cutout', 'clip(α − _Cutoff)、2450、深さを書く'], ['影と深さ', '同じ clip で同じ所を抜く']],
+  [['Fade', '面の色 × α ＋ 後ろ × (1 − α)'], ['Transparent', '拡散だけ × α、反射は残す']],
+  [['透ける物', '3000、遠い順に描き、深さを書かない']],
+])} />
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1 の **Universal 3D** プロジェクト（URP 17.6.0）を用意します。
+2. `unity/Assets/Rendering/11-transparency/` を `.meta` ごと `Assets` へコピーします。`Editor` フォルダーも一緒にコピーします。
+3. 空のシーンから既定のカメラとライトを削除し、空のゲームオブジェクトへ **Rendering 11 Scene** を付けて Play を押します。
+4. `Alpha Cutoff` を 0〜1 で動かし、2つ目の球の穴と、床の影の穴が一緒に変わることを確かめます。
+5. `Tint Alpha` を下げ、3つ目（Fade）の球はハイライトごと薄くなり、4つ目（Transparent）の球はハイライトが残ることを比べます。`Metallic` を上げると、4つ目の球は後ろが見えにくくなります。
+6. `Transparent Shadows` をオンにすると、透ける球も中身の詰まった影を落とします（第12回で直します）。
+7. Project ウィンドウでこのシェーダーのマテリアルを作り、`Rendering Mode` を切り替えて、`Alpha Cutoff` の欄が Cutout のときだけ出ることを確かめます。
+
+:::note[Unity 6 での変更]
+URP 17.6 の Lit シェーダーは、`_Surface`（Opaque・Transparent）、`_Blend`（Alpha・Premultiply・Additive・Multiply）、`_AlphaClip` の3つの欄で描画モードを決めます。切り抜きは `_ALPHATEST_ON` で、`AlphaDiscard` が `clip` をします。`BaseShaderGUI` の `SetupMaterialBlendModeInternal` は、Opaque で切り抜くときは AlphaTest（2450）と `TransparentCutout`、Transparent では 3000 と `Transparent` にして `_ZWrite` を 0 にします。Alpha の混ぜ方は SrcAlpha OneMinusSrcAlpha ですが、`Preserve Specular Lighting`（既定でオン）のときは One OneMinusSrcAlpha にして `_ALPHAPREMULTIPLY_ON` を付け、`BRDF.hlsl` で `diffuse *= alpha` をします。この回の Transparent と同じ考えです。ただし URP は、α を反射の割合で増やす計算はしません（反射の割合は `kDielectricSpec.a` = 0.96 から求める 1 − 0.96 × (1 − 金属度) です）。透明な Lit のマテリアルは、`ShadowCaster` パスも `DepthOnly` パスも切られます。URP の深さだけを先に描く処理と不透明な物を描く処理は番号 2500 以下の物だけを、透ける物を描く処理は `SortingCriteria.CommonTransparent`（遠い順）で並べて描きます。
+
+このページのシーンは、Play 中にマテリアルを作って描画モードのキーワードを付けます。エディターでは必要な形がその場で作られるので動きますが、書き出したアプリでは使われていない `shader_feature` の形が削られるので、使う描画モードのマテリアルをプロジェクトに保存しておく必要があります。名前空間と asmdef は `CSharpLearn.Rendering.Transparency`（エディター用は `CSharpLearn.Rendering.Transparency.Editor`）です。
+:::
+
+## 完成版コード
+
+<details><summary>Shaders/MyInput.hlsl</summary><Code code={inputSource} lang="hlsl" title="Shaders/MyInput.hlsl" /></details>
+<details><summary>Shaders/MyLighting.hlsl</summary><Code code={lightingSource} lang="hlsl" title="Shaders/MyLighting.hlsl" /></details>
+<details><summary>Shaders/MyShadows.hlsl</summary><Code code={shadowsSource} lang="hlsl" title="Shaders/MyShadows.hlsl" /></details>
+<details><summary>Shaders/MyDepthOnly.hlsl</summary><Code code={depthSource} lang="hlsl" title="Shaders/MyDepthOnly.hlsl" /></details>
+<details><summary>Shaders/MyTransparencyShader.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/MyTransparencyShader.shader" /></details>
+<details><summary>Scripts/TransparencyKeywords.cs</summary><Code code={keywordsSource} lang="csharp" title="Scripts/TransparencyKeywords.cs" /></details>
+<details><summary>Scripts/Rendering11Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/Rendering11Scene.cs" /></details>
+<details><summary>Editor/MyLightingShaderGUI.cs</summary><Code code={guiSource} lang="csharp" title="Editor/MyLightingShaderGUI.cs" /></details>
+
+## 課題
+
+1. 色の画像の A が 0.6、`_Tint` の A が 0.5、`_Cutoff` が 0.25 です。この画素は残りますか、捨てられますか。
+2. Fade の α 0.4 の白い面（明るさ 1）が、明るさ 0.5 の灰色の壁の前にあります。画面の明るさはいくつですか。
+3. Transparent で、金属度 0、α 0.25 のとき、後ろを隠す割合 α' はいくつですか。後ろはどれだけ透けますか。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. α = 0.6 × 0.5 = 0.3 です。0.3 − 0.25 = 0.05 は 0 以上なので、残ります。図の「α が _Cutoff より小さい画素を捨てる」で `_Tint` の A を動かすと確かめられます。
+2. 1 × 0.4 ＋ 0.5 × (1 − 0.4) = 0.4 ＋ 0.3 = 0.7 です。
+3. 反射の割合は 0.04 なので、α' = 0.04 ＋ 0.25 × 0.96 = 0.28 です。後ろは 1 − 0.28 = 0.72 だけ透けます。Fade なら 1 − 0.25 = 0.75 なので、少しだけ後ろが見えにくくなります。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-rendering-11-quiz" questions={[
+  { q: 'clip(alpha - _Cutoff) が画素を捨てるのはいつ？', choices: ['α が _Cutoff と同じとき', 'α が _Cutoff より小さいとき', 'α が _Cutoff より大きいとき'], answer: 1, explain: 'clip は引数が 0 より小さいときに画素を捨てます。α − _Cutoff < 0 は α < _Cutoff のときです。' },
+  { q: '切り抜いた球の影に穴を開けるには？', choices: ['影のパスでも同じ α で clip する', '光の強さを下げる', '描く順番の番号を 3000 にする'], answer: 0, explain: '影の画像は ShadowCaster パスで描くので、そこでも同じ所を捨てないと、穴のない影になります。' },
+  { q: '透ける物（Fade・Transparent）が深さを書かないのはなぜ？', choices: ['深さを書くと色が明るくなりすぎるから', '影が落ちなくなるから', '後から描く奥の物が、手前の物に隠されたと判断されて消えるから'], answer: 2, explain: '透ける物は後ろが見えるはずなので、奥の物を描けなくする深さは書きません。' },
+  { q: 'Fade と Transparent の違いは？', choices: ['Fade は拡散だけ、Transparent は面の色を丸ごと α 倍する', 'Fade は面の色を丸ごと α 倍し、Transparent は拡散だけ α 倍して映り込みを残す', 'どちらも同じ計算で、描く順番だけが違う'], answer: 1, explain: 'Transparent は先に拡散へ α を掛け、Blend One OneMinusSrcAlpha で映り込みとハイライトをそのまま足します。' },
+  { q: '透ける物を描く順番は？', choices: ['カメラから遠い物から順に描く', 'カメラに近い物から順に描く', 'シーンに置いた順に描く'], answer: 0, explain: '後ろの色と混ぜるので、後ろの物を先に描きます。URP は透ける物を遠い順に並べ替えます。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 色の画像の A × `_Tint` の A を α とし、`clip(α − _Cutoff)` で α の小さい所を捨てました。影のパスと `DepthOnly` パスでも同じ所を抜きました。
+- 描画モードごとに、描く順番の番号・種類の札・色の混ぜ方・深さの書き込みをまとめて切り替えました。
+- Fade は面の色 × α ＋ 後ろ × (1 − α) で、映り込みまで薄くなります。
+- Transparent は拡散だけに α を掛けて映り込みを残し、反射の割合の分だけ後ろを隠しました。
+- 透ける物は遠い順に描き、深さを書きません。
+</Summary>
+
+次は、透ける物にも α に合った影を落とします。[第12回：半透明の影](/unity/rendering/12-semitransparent-shadows/)へ進みましょう。

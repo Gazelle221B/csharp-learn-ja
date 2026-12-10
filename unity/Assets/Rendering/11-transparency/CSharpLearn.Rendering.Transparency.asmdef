@@ -1,0 +1,7 @@
+{
+  "name": "CSharpLearn.Rendering.Transparency",
+  "rootNamespace": "CSharpLearn.Rendering.Transparency",
+  "references": [
+    "Unity.RenderPipelines.Universal.Runtime"
+  ]
+}

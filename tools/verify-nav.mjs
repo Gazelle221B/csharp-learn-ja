@@ -99,9 +99,9 @@ const marchingSquaresSeries = {
 const renderingSeries = {
   directory: 'rendering',
   label: 'Rendering',
-  lessons: ['01-matrices', '02-shader-fundamentals', '03-combining-textures', '04-the-first-light', '05-multiple-lights', '06-bumpiness', '07-shadows', '08-reflections', '09-complex-materials', '10-more-complexity'],
+  lessons: ['01-matrices', '02-shader-fundamentals', '03-combining-textures', '04-the-first-light', '05-multiple-lights', '06-bumpiness', '07-shadows', '08-reflections', '09-complex-materials', '10-more-complexity', '11-transparency', '12-semitransparent-shadows'],
   previous: 'marching-squares/05-being-colorful/',
-  previewAlt: /溝の奥が暗く、1枚おきに細かい模様が付いたタイルの床と箱と球/,
+  previewAlt: /透ける板とガラスの球が、細かい点でできた濃さの違う影を落とす床/,
   checkSliders: true,
 };
 const finalMeshSlugs = proceduralMeshSlugs.slice(-2);

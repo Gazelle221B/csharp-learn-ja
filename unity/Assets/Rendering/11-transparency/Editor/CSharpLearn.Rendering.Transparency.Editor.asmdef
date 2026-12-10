@@ -1,0 +1,10 @@
+{
+  "name": "CSharpLearn.Rendering.Transparency.Editor",
+  "rootNamespace": "CSharpLearn.Rendering.Transparency.Editor",
+  "references": [
+    "CSharpLearn.Rendering.Transparency"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}
