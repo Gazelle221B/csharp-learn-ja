@@ -142,15 +142,19 @@ namespace UnityVerify
             Assert.That(shaded.b, Is.EqualTo(clamped.b).Within(tolerance), $"{message} B 実測 {actual} 期待 {clamped}");
         }
 
-        // MyFirstLightingShader の BlinnPhong と同じ計算です（白い光、L = V = H = (0, 0, −1)）。
-        static Color BlinnPhong(Vector3 normal, float metallic, float smoothness)
+        // URP の BRDF.hlsl は Gamma / Linear とも kDielectricSpec = 0.04 固定です（Built-in RP の Gamma の 0.2209 とは異なります）。
+        // MyFirstLightingShader の BlinnPhong と同じ計算です（白い光、V = (0, 0, −1)）。toLight を省くと L = V です。
+        static Color BlinnPhong(Vector3 normal, float metallic, float smoothness, Vector3? toLight = null)
         {
             float m = GammaProperty(metallic);
-            float nDotL = Mathf.Clamp01(Vector3.Dot(normal, Vector3.back));
+            Vector3 l = (toLight ?? Vector3.back).normalized;
+            Vector3 h = (l + Vector3.back).normalized;
+            float nDotL = Mathf.Clamp01(Vector3.Dot(normal, l));
+            float nDotH = Mathf.Clamp01(Vector3.Dot(normal, h));
             Color a = ShadingAlbedo;
             Color specularTint = Color.Lerp(new Color(0.04f, 0.04f, 0.04f), a, m);
             float oneMinusReflectivity = 0.96f - m * 0.96f;
-            float highlight = nDotL > 0f ? Mathf.Pow(nDotL, 1f + smoothness * 100f) : 0f;
+            float highlight = nDotL > 0f ? Mathf.Pow(nDotH, 1f + smoothness * 100f) : 0f;
             return a * (oneMinusReflectivity * nDotL) + specularTint * highlight;
         }
 
@@ -210,7 +214,7 @@ namespace UnityVerify
             resources.Add(material);
             const float halfHeight = 1.6f;
             var scale = new Vector3(3f, 0.5f, 1f);
-            (Camera camera, _) = SphereCamera(material, scale, halfHeight);
+            (Camera camera, Transform shape) = SphereCamera(material, scale, halfHeight);
 
             yield return Frames();
             Texture2D image = Read(camera);
@@ -248,6 +252,40 @@ namespace UnityVerify
             Assert.That(Mathf.Abs(measured.r - wrong.r) + Mathf.Abs(measured.b - wrong.b), Is.GreaterThan(0.4f),
                 $"モデル行列を掛けただけの法線 {wrong} とは違う 実測 {measured}");
             Assert.That(Wrong(right).x, Is.GreaterThan(Correct(right).x + 0.5f), "単純に拡大した法線は横へ倒れすぎる");
+
+            // 回転も加えます。ローカルの法線のままでは色が合わず、ワールドへ移した法線だけが一致します。
+            Quaternion rotation = Quaternion.Euler(25f, 40f, 0f);
+            shape.rotation = rotation;
+            yield return Frames();
+            image = Read(camera);
+            // 視線 (x, y, z) を物の座標へ戻し、Σ (q / 半径)² = 1 を解いて手前の交点を求めます。
+            Vector3 Divide(Vector3 a, Vector3 b) => new Vector3(a.x / b.x, a.y / b.y, a.z / b.z);
+            (Vector3 world, Vector3 local) Rotated(Vector2 p)
+            {
+                Quaternion inverse = Quaternion.Inverse(rotation);
+                Vector3 origin = inverse * new Vector3(p.x, p.y, 0f);
+                Vector3 direction = inverse * Vector3.forward;
+                Vector3 o = Divide(origin, radii), d = Divide(direction, radii);
+                float a = d.sqrMagnitude, b = Vector3.Dot(o, d), c = o.sqrMagnitude - 1f;
+                Assert.That(b * b - a * c, Is.GreaterThan(0f), $"{p} は楕円体の内側");
+                float z = (-b - Mathf.Sqrt(b * b - a * c)) / a;
+                Vector3 q = origin + direction * z;
+                Vector3 gradient = Divide(Divide(q, radii), radii);
+                // 戻り値は、ワールドの正しい法線と、メッシュに書かれたローカル法線です。
+                return ((rotation * gradient).normalized, Divide(q, radii).normalized);
+            }
+            float largestLocalGap = 0f;
+            foreach (var (u, v) in new[] { (0.5f, 0.5f), (0.65f, 0.5f), (0.35f, 0.5f), (0.5f, 0.54f), (0.5f, 0.46f) })
+            {
+                (Vector3 world, Vector3 local) = Rotated(PixelPosition(u, v, halfHeight));
+                Color32 actual = At(image, u, v);
+                AssertShaded(actual, AsColor(world), $"回転した楕円体 ({u}, {v}) の法線", 0.05f);
+                Color shaded = Shaded(actual);
+                var decoded = new Vector3(shaded.r * 2f - 1f, shaded.g * 2f - 1f, shaded.b * 2f - 1f);
+                Assert.That(decoded.magnitude, Is.EqualTo(1f).Within(0.06f), $"回転した楕円体 ({u}, {v}) の長さ");
+                largestLocalGap = Mathf.Max(largestLocalGap, (decoded - local).magnitude);
+            }
+            Assert.That(largestLocalGap, Is.GreaterThan(0.5f), "ローカル法線をそのまま出した色とは違う");
         }
 
         [UnityTest] public IEnumerator RD04_拡散反射は光に向く面ほど明るく裏側は黒になる()
@@ -312,6 +350,15 @@ namespace UnityVerify
             Color32 metalSide = At(shot[0], 0.8f, 0.5f);
             Assert.That(metalSide.r + metalSide.g + metalSide.b, Is.LessThan(12), $"金属は拡散が消える 実測 {metalSide}");
 
+            // 金属度 0.5：[Gamma] なので Linear では GammaToLinearSpace(0.5)、約 0.214 として届きます。
+            // 横の点は拡散だけなので、拡散の割合 (OneMinusReflectivityMetallic) がそのまま表れます。
+            yield return Render(R04.ShadingMode.BlinnPhong, 0.5f, 0.5f, shot);
+            AssertShaded(At(shot[0], 0.5f, 0.5f), BlinnPhong(center, 0.5f, 0.5f), "BlinnPhong 金属度 0.5 の中央");
+            AssertShaded(At(shot[0], 0.8f, 0.5f), BlinnPhong(side, 0.5f, 0.5f), "BlinnPhong 金属度 0.5 の横");
+            yield return Render(R04.ShadingMode.PBR, 0.5f, 0.2f, shot);
+            AssertShaded(At(shot[0], 0.5f, 0.5f), Pbr(center, 0.5f, 0.2f), "PBR 金属度 0.5 の中央");
+            AssertShaded(At(shot[0], 0.8f, 0.5f), Pbr(side, 0.5f, 0.2f), "PBR 金属度 0.5 の横");
+
             // PBR（URP の BRDF）：粗い面 (0.2) で中央の色を式どおりに確かめます。
             yield return Render(R04.ShadingMode.PBR, 0f, 0.2f, shot);
             AssertShaded(At(shot[0], 0.5f, 0.5f), Pbr(center, 0f, 0.2f), "PBR 非金属の中央");
@@ -335,6 +382,53 @@ namespace UnityVerify
                 $"外れた場所は粗いとき {roughNear} より暗い 実測 {smoothNear}");
             AssertShaded(smoothNear, Pbr(near, 1f, 0.8f), "PBR 金属・滑らかなときの中央寄り", 0.05f);
             Assert.That(Pbr(near, 1f, 0.8f).r, Is.LessThan(Pbr(near, 1f, 0.2f).r), "式でも外れた場所は暗くなる");
+        }
+
+        [UnityTest] public IEnumerator RD04_斜めの光ではハイライトがハーフベクトルの向きに出る()
+        {
+            var helper = Helper();
+            Vector3 toLight = new Vector3(1f, 0f, -1f).normalized;
+            DirectionalLight(toLight);
+            // 金属は拡散が 0 なので、色はハイライトだけになります。
+            Material material = NewMaterial(helper, R04.ShadingMode.BlinnPhong, 1f, 0.5f);
+            resources.Add(material);
+            (Camera camera, _) = SphereCamera(material, Vector3.one, 0.5f);
+
+            // 半径 0.5 の球では、法線が n の点は画面の u = 0.5 + n.x / 2 にあります。
+            Vector3 halfVector = (toLight + Vector3.back).normalized;
+            float atHalf = 0.5f + halfVector.x * 0.5f;
+            float atLight = 0.5f + toLight.x * 0.5f;
+
+            yield return Frames();
+            Texture2D image = Read(camera);
+            foreach (float u in new[] { atHalf, atLight })
+            {
+                AssertShaded(At(image, u, 0.5f), BlinnPhong(SphereNormal(u, 0.5f), 1f, 0.5f, toLight), $"斜め光の金属 u = {u}", 0.05f);
+            }
+            int Brightness(float u) { Color32 c = At(image, u, 0.5f); return c.r + c.g + c.b; }
+            Assert.That(Brightness(atHalf), Is.GreaterThan(Brightness(atLight) + 150), "ピークは N = L ではなく N = H の側");
+            Assert.That(Brightness(atHalf), Is.GreaterThan(Brightness(atHalf - 0.1f)), "N = H より内側は暗い");
+            Assert.That(Brightness(atHalf), Is.GreaterThan(Brightness(atHalf + 0.1f)), "N = H より外側は暗い");
+
+            // 滑らかさ 0（指数 1）でも、dot(N, L) <= 0 の側には鏡面反射を出しません。
+            // この点は dot(N, H) が正なので、裏側の判定がないと光ってしまいます。
+            Vector3 behind = SphereNormal(0.1f, 0.5f);
+            Assert.That(Vector3.Dot(behind, toLight), Is.LessThan(0f));
+            Assert.That(Vector3.Dot(behind, halfVector), Is.GreaterThan(0.1f));
+            material.SetFloat("_Smoothness", 0f);
+            yield return Frames();
+            image = Read(camera);
+            Assert.That(Brightness(0.1f), Is.LessThanOrEqualTo(3), $"裏側の鏡面反射は 0 実測 {At(image, 0.1f, 0.5f)}");
+
+            // 非金属では、同じ斜めの光で拡散と鏡面の合計が式どおりになります。
+            material.SetFloat("_Metallic", 0f);
+            material.SetFloat("_Smoothness", 0.5f);
+            yield return Frames();
+            image = Read(camera);
+            foreach (float u in new[] { 0.3f, atHalf, atLight })
+            {
+                AssertShaded(At(image, u, 0.5f), BlinnPhong(SphereNormal(u, 0.5f), 0f, 0.5f, toLight), $"斜め光の非金属 u = {u}", 0.05f);
+            }
         }
 
         [UnityTest] public IEnumerator RD04_シーンは設定を反映し作った物だけを破棄する()

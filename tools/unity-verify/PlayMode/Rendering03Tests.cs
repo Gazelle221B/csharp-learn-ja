@@ -257,9 +257,7 @@ namespace UnityVerify
             AssertColor(At(image, 0.15f, 0.25f), colors[0], "左下は Texture 1");
             AssertColor(At(image, 0.4f, 0.25f), colors[0], "左下は Texture 1 の左半分だけ");
             AssertColor(At(image, 0.75f, 0.25f), colors[1], "右下は Texture 2");
-            string grid = "";
-            for (int y = 1; y < 10; y += 2) for (int x = 1; x < 10; x += 2) grid += $"({x},{y}){At(image, x / 10f, y / 10f)} ";
-            AssertColor(At(image, 0.25f, 0.75f), colors[2], "左上は Texture 3 " + grid);
+            AssertColor(At(image, 0.25f, 0.75f), colors[2], "左上は Texture 3");
             AssertColor(At(image, 0.75f, 0.75f), colors[3], "右上は Texture 4（1 − R − G − B）");
 
             // Tiling 4 は 4 枚の模様にだけ効き（0.25 ごとに繰り返す）、Splat Map の区切りは動きません。
@@ -295,6 +293,13 @@ namespace UnityVerify
                 Assert.That(red, Is.LessThanOrEqualTo(previousRed + 1), $"左から右へ赤が減る {i}");
                 previousRed = red;
             }
+
+            // R + G + B = 2 の画素：4 枚目は負にならず 0 で、合計 2 で割って 1 枚目と 2 枚目が半分ずつです。
+            material.SetTexture("_MainTex", Solid(new Color32(255, 255, 0, 255), true));
+            yield return Frames();
+            image = Read(camera);
+            AssertColor(At(image, 0.25f, 0.5f), Written((first + second) * 0.5f), "R + G が 1 を超えたら半分ずつ（左）", 6);
+            AssertColor(At(image, 0.75f, 0.5f), Written((first + second) * 0.5f), "R + G が 1 を超えたら半分ずつ（右）", 6);
         }
 
         [UnityTest] public IEnumerator RD03_シーンはモードを切り替え渡された画像を壊さず作った物だけを破棄する()

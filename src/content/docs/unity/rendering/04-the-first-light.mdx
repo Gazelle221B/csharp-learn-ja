@@ -36,6 +36,8 @@ import sceneSource from '../../../../../unity/Assets/Rendering/04-the-first-ligh
 
 ![Rendering 第4回の完成画面。平行光1つで照らした橙色の球と楕円体、金色の金属の立方体が並び、光が当たる側に明るいハイライトが出ています。](../../../../assets/unity/rendering/04-the-first-light/gameplay.png)
 
+*この画像は見比べるために、右の立方体だけを別の設定（金色、`Metallic` 0.7 相当）で撮っています。コードの `Rendering04Scene` は、3つの図形で1つのマテリアルを共有します。そのため Inspector で値を変えると、3つとも一緒に変わります。*
+
 :::note[出典とライセンス]
 Jasper Flick の「Rendering 4」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/rendering/part-4/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
 :::
@@ -48,7 +50,7 @@ Jasper Flick の「Rendering 4」をもとに、日本語の説明と図解を�
 
 法線はメッシュの座標（オブジェクト空間）で書かれているので、光と比べる前に世界の座標（ワールド空間）へ移します。このとき、位置と同じ行列を掛けると、**非一様な拡大縮小**（X だけ3倍、のように軸ごとに違う倍率）で法線が倒れてしまいます。
 
-面に沿う向き（接線）は、倍率をそのまま掛ければ面に沿ったままです。法線を面に垂直なまま保つには、**逆行列の転置**を掛けます。拡大縮小だけなら、各軸の倍率の**逆数**を掛けることになります。URP では `TransformObjectToWorldNormal` がこの計算をします。
+面に沿う向き（接線）は、倍率をそのまま掛ければ面に沿ったままです。法線を面に垂直なまま保つには、**逆行列の転置**を掛けます。行列がする操作を逆向きにしたもの（逆行列）の、行と列を入れ替えた（転置した）行列です。拡大縮小だけなら、各軸の倍率の**逆数**を掛けることになります。URP では `TransformObjectToWorldNormal` がこの計算をします。
 
 <Viz id="rendering-textures-lighting" props={{ kind: 'normal-transform' }} caption="円を横に伸ばしたとき、接線・倍率を掛けた法線・逆数を掛けた法線の角度を比べます。" />
 
@@ -82,6 +84,8 @@ half exponent = 1 + _Smoothness * 100;
 half highlight = NdotL > 0 ? pow(saturate(dot(normal, halfVector)), exponent) : 0;
 ```
 
+`SafeNormalize` は、長さが 0 に近いベクトルでも 0 で割らないようにした、安全な `normalize` です。
+
 原文の `_Smoothness * 100` に1を足し、滑らかさが 0 のときに全体が光ってしまわないようにしました。光の当たらない裏側（`NdotL` が 0）でもハイライトを出しません。
 
 <Viz id="rendering-textures-lighting" props={{ kind: 'diffuse-blinn-phong' }} caption="光の角度と滑らかさを動かし、dot(N, L)、ハーフベクトル H、鏡面の曲線の変化を比べます。" />
@@ -107,6 +111,8 @@ Unity は**金属度**（Metallic）で配分を決めます。
 
 Unity の標準の材質は、もっと正確な**物理ベースのレンダリング**（PBR：光の性質に沿った計算）を使います。原文は Built-in の `UNITY_BRDF_PBS` を呼びます。URP では、`Lighting.hlsl` の関数がこれに当たります。
 
+下のコードの **BRDF** は、光と視線の向きから、面が光をどれだけ返すかを決める計算の決まりです。
+
 ```hlsl
 SurfaceData surface = (SurfaceData)0;
 surface.albedo = albedo;
@@ -119,7 +125,9 @@ InitializeBRDFData(surface, brdfData);
 return half4(LightingPhysicallyBased(brdfData, light, normal, viewDir), 1);
 ```
 
-`InitializeBRDFData` が金属度から拡散と鏡面の色を決め、`LightingPhysicallyBased` が平行光1つ分の明るさを返します。URP の Lit と同じ式です。全部の光をまとめて計算する `UniversalFragmentPBR(inputData, surfaceData)` もありますが、`bakedGI = half3(0, 0, 0)`、`shadowMask = half4(1, 1, 1, 1)` にしても空の映り込み（環境の反射）が足されます。この回では光1つの結果を確かめたいので、その中身の `LightingPhysicallyBased` を直接呼びます。
+`occlusion` は、くぼみなどに周りの光（環境光）がどれだけ届くかの割合です。ここでは遮らないので 1 にします。
+
+`InitializeBRDFData` が金属度から拡散と鏡面の色を決め、`LightingPhysicallyBased` が平行光1つ分の明るさを返します。URP の Lit と同じ式です。全部の光をまとめて計算する `UniversalFragmentPBR(inputData, surfaceData)` もありますが、`bakedGI`（前もって焼き込んだ、跳ね返って届く光）を `half3(0, 0, 0)`、`shadowMask`（保存した影の割合）を `half4(1, 1, 1, 1)` にしても、空の映り込み（環境の反射）が足されます。この回では光1つの結果を確かめたいので、その中身の `LightingPhysicallyBased` を直接呼びます。
 
 | 役割 | Built-in（原文） | URP 17.6 |
 | --- | --- | --- |

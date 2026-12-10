@@ -116,7 +116,7 @@ function detailNotes(state: DetailState): string[] {
   const faded = fadedDetail(state);
   return [
     `元の色に細部の値 ${fixed(state.detail)} をそのまま掛けると、1 より小さい数を掛けるので必ず暗くなります。${linear ? `Linear では 0〜1 の画像の値がリニアの ${fixed(shading, 3)} に直されてから掛かります。` : ''}`,
-    `${space} では unity_ColorSpaceDouble = ${double} を掛けます。明るさの倍率は ${fixed(detailFactor(state.detail, linear), 3)} です。細部が 0.5 なら倍率がほぼ 1 になり、元の色を変えません。`,
+    `${space} では unity_ColorSpaceDouble = ${double} を掛けます。明るさの倍率は ${fixed(detailFactor(state.detail, linear), 3)} です。細部が 0.5 なら倍率がほぼ 1 になり、元の色をほぼ変えません。${linear ? '厳密な sRGB の式では 0.5 は約 0.214 なので、倍率は約 0.983 です。' : ''}`,
     `ミップマップのレベル ${state.mip} では、Fade Out Mip Maps で細部の値が ${fixed(faded)} まで灰色 0.5 に寄ります。倍率は ${fixed(detailFactor(faded, linear), 3)} で、遠くの模様は消えていきます。`,
   ];
 }
@@ -146,12 +146,15 @@ function renderDetail(stage: HTMLElement, step: number, width: number, state: De
   // 細部の値 d（横軸）と明るさの倍率（縦軸）。
   const left = 44;
   const right = w - 16;
-  const maxFactor = 2.5;
+  // Linear の曲線は 1 で 4.59479 まで上がるので、どちらの色空間でも 5 まで描きます。
+  const maxFactor = 5;
   const map = (x: number, y: number): Point => [left + x * (right - left), plotTop + plotHeight - (Math.min(y, maxFactor) / maxFactor) * plotHeight];
   rect(svg, left, plotTop, right - left, plotHeight, 'none', palette.neutral, { 'stroke-opacity': 0.5 });
   line(svg, map(0, 1), map(1, 1), 'neutral', 1, '4 3');
   label(svg, left - 6, map(0, 1)[1], '1', { align: 'end', size: 12 });
   label(svg, left - 6, map(0, 2)[1], '2', { align: 'end', size: 12 });
+  line(svg, map(0, linearDouble), map(1, linearDouble), 'neutral', 1, '2 4');
+  label(svg, left - 6, map(0, linearDouble)[1], '4.59', { align: 'end', size: 12 });
   label(svg, left - 6, map(0, 0)[1], '0', { align: 'end', size: 12 });
   label(svg, left, plotTop + plotHeight + 14, '0', { align: 'middle', size: 12 });
   label(svg, map(0.5, 0)[0], plotTop + plotHeight + 14, '0.5', { align: 'middle', size: 12 });
@@ -282,7 +285,8 @@ function renderNormal(stage: HTMLElement, step: number, width: number, state: No
   const cy = 24 + height / 2;
   const sx = step === 0 ? 1 : state.sx;
   const sy = step === 0 ? 1 : state.sy;
-  const unit = Math.min((w - 40) / (2 * Math.max(3, sx) + 1.6), (height - 20) / (2 * Math.max(3, sy) + 1.6)) * 1.6;
+  // 倍率が最大 3 でも輪郭と矢印が枠に収まる縮尺です（中心から横は約 3.3、縦は 3 まで伸びます）。
+  const unit = Math.min((w - 16) / 6.8, (height - 8) / 6.2);
   const map = ([x, y]: Point): Point => [cx + x * unit, cy - y * unit];
   label(svg, w / 2, 10, step === 0 ? 'オブジェクト空間（円）' : `拡大縮小 S = (${fixed(sx)}, ${fixed(sy)})`, { align: 'middle', size: 12, bold: true });
   rect(svg, 8, 22, w - 16, height, 'none', palette.neutral, { rx: 8, 'stroke-opacity': 0.4 });
@@ -331,7 +335,8 @@ function lightTerms({ light, smoothness }: LightState) {
   const sum: Point = [l[0] + v[0], l[1] + v[1]];
   const length = Math.hypot(...sum) || 1;
   const h: Point = [sum[0] / length, sum[1] / length];
-  const nDotL = clamp01(l[1]);
+  // cos(±90°) は 0 ではなく約 6e-17 になるので、ごく小さい値は裏側と同じ 0 にします。
+  const nDotL = l[1] <= 1e-6 ? 0 : clamp01(l[1]);
   const nDotH = clamp01(h[1]);
   const exponent = 1 + smoothness * 100;
   const specular = nDotL > 0 ? nDotH ** exponent : 0;
@@ -343,7 +348,7 @@ function lightNotes(state: LightState): string[] {
   return [
     `光は法線から ${state.light}° 傾いた所から来ます。拡散反射の強さは saturate(dot(N, L)) = ${fixed(t.nDotL)} です（ランバートの余弦則）。見る位置には関係しません。${t.nDotL === 0 ? '裏側なので 0 です。' : ''}`,
     `視線 V（${viewAngle}°）と光 L のちょうど間の向きがハーフベクトル H = normalize(L + V) です。dot(N, H) = ${fixed(t.nDotH)} です。`,
-    `鏡面反射は pow(dot(N, H), 1 + Smoothness × 100) = pow(${fixed(t.nDotH)}, ${fixed(t.exponent, 0)}) = ${fixed(t.specular, 3)} です。滑らかなほど曲線が細くなり、H が N にそろった時だけ光ります。`,
+    `鏡面反射は pow(dot(N, H), 1 + Smoothness × 100) = pow(${fixed(t.nDotH)}, ${fixed(t.exponent, 0)}) = ${fixed(t.specular, 3)} です。${t.nDotL === 0 ? '裏側では光らせないので 0 にします。' : ''}滑らかなほど曲線が細くなり、H が N にそろった時だけ光ります。`,
     `拡散 ${fixed(t.nDotL)} と鏡面 ${fixed(t.specular, 3)} を足した明るさが画素の色になります。鏡面はアルベドではなく鏡面の色（非金属は 0.04）を掛けます。`,
   ];
 }
@@ -352,7 +357,8 @@ function renderLight(stage: HTMLElement, step: number, width: number, state: Lig
   const w = Math.min(width, 480);
   const t = lightTerms(state);
   const sceneHeight = 170;
-  const curveTop = sceneHeight + 48;
+  // 光が裏側（±110°）へ回ると L の矢印が地面より下を指すので、その分を空けます。
+  const curveTop = sceneHeight + 72;
   const curveHeight = 110;
   const svg = canvas(stage, w, curveTop + curveHeight + 70, description);
   const origin: Point = [w / 2, sceneHeight - 10];
@@ -387,7 +393,7 @@ function renderLight(stage: HTMLElement, step: number, width: number, state: Lig
       dot(svg, map(t.nDotL, t.nDotL), 6, palette.warning, surface);
     } else {
       path(svg, samples.map((x) => map(x, x ** t.exponent)), 'accent', step === 2 ? 2.5 : 1.5);
-      dot(svg, map(t.nDotH, t.nDotH ** t.exponent), 6, palette.accent, surface);
+      dot(svg, map(t.nDotH, t.specular), 6, palette.accent, surface);
     }
     label(svg, left, curveTop + curveHeight + 14, '0', { align: 'middle', size: 12 });
     label(svg, right, curveTop + curveHeight + 14, '1', { align: 'middle', size: 12 });
@@ -622,7 +628,7 @@ export default {
           slider(controls, '横の倍率 X', 0.5, 3, 0.25, normal.sx, (v) => v.toFixed(2), bind((v) => { normal.sx = v; }));
           slider(controls, '縦の倍率 Y', 0.5, 3, 0.25, normal.sy, (v) => v.toFixed(2), bind((v) => { normal.sy = v; }));
         } else if (kind === 'diffuse-blinn-phong') {
-          slider(controls, '光の角度', -90, 90, 5, lightState.light, (v) => `${v}°`, bind((v) => { lightState.light = v; }));
+          slider(controls, '光の角度', -110, 110, 10, lightState.light, (v) => `${v}°`, bind((v) => { lightState.light = v; }));
           slider(controls, '滑らかさ', 0, 1, 0.05, lightState.smoothness, (v) => v.toFixed(2), bind((v) => { lightState.smoothness = v; }));
         } else if (kind === 'energy-conservation') {
           slider(controls, '金属度', 0, 1, 0.05, energyState.metallic, (v) => v.toFixed(2), bind((v) => { energyState.metallic = v; }));

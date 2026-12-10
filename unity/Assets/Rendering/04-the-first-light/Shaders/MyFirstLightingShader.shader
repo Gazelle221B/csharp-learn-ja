@@ -23,7 +23,7 @@ Shader "Custom/Rendering/04 My First Lighting Shader"
             HLSLPROGRAM
             #pragma vertex MyVertexProgram
             #pragma fragment MyFragmentProgram
-            #pragma shader_feature_local _SHADINGMODE_PBR _SHADINGMODE_BLINNPHONG _SHADINGMODE_DIFFUSE _SHADINGMODE_NORMALS
+            #pragma multi_compile_local _SHADINGMODE_PBR _SHADINGMODE_BLINNPHONG _SHADINGMODE_DIFFUSE _SHADINGMODE_NORMALS
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
