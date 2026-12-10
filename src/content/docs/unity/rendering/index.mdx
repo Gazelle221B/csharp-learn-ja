@@ -1,0 +1,71 @@
+---
+title: Rendering シリーズ（概要）
+description: Unity 6 の URP で、座標の行列計算から自作シェーダーまでを順に学ぶ全20回のシリーズです。現在は第1回の行列と第2回のシェーダーの基礎を公開しています。
+tldr:
+  - '🎯 点が画面の色になるまでを自分で組み立てる'
+  - '💡 行列で位置を決め、シェーダーで色を決める'
+  - '⚠️ 公開中は第1〜2回。第3回以降は順次公開予定'
+sidebar:
+  order: 13
+  label: 概要
+references:
+  - title: 'Catlike Coding（原文） Rendering'
+    url: https://catlikecoding.com/unity/tutorials/rendering/
+  - title: 'Catlike Coding（原文） Rendering 1, Matrices'
+    url: https://catlikecoding.com/unity/tutorials/rendering/part-1/
+  - title: 'Catlike Coding（原文） Rendering 2, Shader Fundamentals'
+    url: https://catlikecoding.com/unity/tutorials/rendering/part-2/
+---
+
+import { PathLessonMap, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+
+画面に立体が映るまでには、**点の位置を計算する**仕事と、**画面の1点ごとの色を決める**仕事があります。このシリーズでは、その2つを自分のコードで書いて、少しずつ絵を豊かにしていきます。
+
+全20回のシリーズです。**現在は第1〜2回を公開中**で、第3〜20回は順次公開予定です。
+
+:::note[出典とライセンス]
+Jasper Flick の「Rendering」シリーズをもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文のシリーズ](https://catlikecoding.com/unity/tutorials/rendering/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 点が画面の色になるまで
+
+<Viz id="rendering-matrices-shaders" props={{ kind: 'overview' }} caption="1つの頂点が行列で場所を決められ、シェーダーで色になるまでを段階ごとに追います。" />
+
+## 公開中の回
+
+### 第1回：行列
+
+格子状に並べた点を、移動・拡大縮小・回転・カメラ投影の順に動かします。4×4 の行列（数を縦横に並べた表）を掛け合わせて、いくつもの動きを1枚にまとめます。
+
+![Rendering 第1回の完成画面。点の色が向きで変わる立方体の格子を、斜めに回して透視カメラから見ています。](../../../../assets/unity/rendering/01-matrices/gameplay.png)
+
+[第1回：行列](/unity/rendering/01-matrices/)
+
+### 第2回：シェーダーの基礎
+
+物の色を決める小さなプログラム（シェーダー）を、URP 向けの HLSL という言語で書きます。画像の貼り方と、拡大したときの見え方も調べます。
+
+![Rendering 第2回の完成画面。4色に塗り分けた画像を2回ずつ繰り返して貼った四角形と球が並んでいます。](../../../../assets/unity/rendering/02-shader-fundamentals/gameplay.png)
+
+[第2回：シェーダーの基礎](/unity/rendering/02-shader-fundamentals/)
+
+## 全20回の道のり
+
+<ConceptDiagram diagram={flow('行列とシェーダーから始め、光と影、材質、描き方の工夫へ進みます。第3回から先は順次公開予定です。', [
+  [['第1〜2回（公開中）', '行列、シェーダーの基礎']],
+  [['第3〜7回（予定）', '画像の重ね合わせ、光、でこぼこ、影']],
+  [['第8〜12回（予定）', '映り込み、複雑な材質、透明な物']],
+  [['第13〜20回（予定）', '遅延描画、霧、焼いた光、同じ物の大量描画、視差']],
+])} />
+
+## 原文からの翻案方針
+
+原文は Unity の古い描画方式（Built-in Render Pipeline）で書かれています。このシリーズでは、Unity 6 の標準である **URP**（Universal Render Pipeline）の HLSL シェーダーへ書き換え、考え方はそのままに、今の Unity で動くようにします。
+
+:::note[Unity 6 での変更]
+Unity 6000.6.10f1、URP 17.6.0、Input System 1.20.1、Gamma カラースペースで検証しています。原文の `CGPROGRAM` と `UnityCG.cginc` を、`HLSLPROGRAM` と URP の `Core.hlsl` に置き換えました。点のプレハブや画像ファイルを用意しなくても動くように、立方体の格子と練習用の画像はコードで作ります。各回のフォルダーは独立していて、1つだけを `Assets` へコピーすれば試せます。
+:::
+
+<PathLessonMap path="unity/rendering" />

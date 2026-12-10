@@ -1,0 +1,196 @@
+---
+title: 行列で点を動かす
+description: 立方体の格子を使い、平行移動・拡大縮小・回転・カメラ投影を4×4の行列で表して掛け合わせます。掛ける順番で結果が変わる理由も確かめます。
+tldr:
+  - '🎯 移動・拡大・回転・投影を1枚の行列にまとめる'
+  - '💡 先にかける変換ほど、行列を右側に置く'
+  - '⚠️ 掛ける順番を入れ替えると結果が変わる'
+sidebar:
+  order: 14
+module:
+  minutes: 60
+  level: 中級
+  objectives:
+    - 平行移動と拡大縮小を4×4の行列で表せる
+    - 度をラジアンに直して回転行列を組み立てられる
+    - 複数の変換を正しい順番で1枚の行列に合成できる
+    - 正射影と透視投影の違いを式で説明できる
+  prerequisites:
+    - Unity のゲームオブジェクトと Transform の位置・回転・大きさ
+    - 抽象クラスと override の書き方
+references:
+  - title: 'Catlike Coding（原文） Rendering 1, Matrices'
+    url: https://catlikecoding.com/unity/tutorials/rendering/part-1/
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import baseSource from '../../../../../unity/Assets/Rendering/01-matrices/Scripts/Transformation.cs?raw';
+import positionSource from '../../../../../unity/Assets/Rendering/01-matrices/Scripts/PositionTransformation.cs?raw';
+import scaleSource from '../../../../../unity/Assets/Rendering/01-matrices/Scripts/ScaleTransformation.cs?raw';
+import rotationSource from '../../../../../unity/Assets/Rendering/01-matrices/Scripts/RotationTransformation.cs?raw';
+import cameraSource from '../../../../../unity/Assets/Rendering/01-matrices/Scripts/CameraTransformation.cs?raw';
+import gridSource from '../../../../../unity/Assets/Rendering/01-matrices/Scripts/TransformationGrid.cs?raw';
+import sceneSource from '../../../../../unity/Assets/Rendering/01-matrices/Scripts/Rendering01Scene.cs?raw';
+
+Unity の `Transform` に位置や回転を入れると、物はその通りに動きます。内側では、**行列**（数を縦横に並べた表）を使って、点の座標を計算し直しています。この回では、その計算を自分で書いて、格子の点がどう動くかを確かめます。
+
+![Rendering 第1回の完成画面。8×8×8 の点が立方体の形に並び、斜めに回した状態で透視カメラに写っています。](../../../../assets/unity/rendering/01-matrices/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Rendering 1」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/rendering/part-1/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 格子の点で空間を見える形にする
+
+空間そのものは目に見えないので、等間隔に点を置いて目印にします。`TransformationGrid` は、1辺に `gridResolution` 個ずつ、全部で `gridResolution`³ 個の小さな立方体を並べます。格子の中心が原点 (0, 0, 0) になるように、座標は中心からの距離で決めます。
+
+点の色は並び順から決めます。+X 側ほど赤く、+Y 側ほど緑、+Z 側ほど青くなるので、回しても元の位置が分かります。
+
+![変換する前の 5×5×5 の格子。原点を中心に点が並び、X・Y・Z の軸の向きに色が強くなります。](../../../../assets/unity/rendering/01-matrices/grid.png)
+
+## 変換を抽象クラスで差し替える
+
+「点を受け取って、別の点を返す」仕事を**変換**と呼びます。移動や回転はどれも変換なので、共通の抽象クラス `Transformation` にまとめます。派生クラスは `Matrix` プロパティで行列を返すだけです。
+
+点へ当てはめるのは `MultiplyPoint` の仕事です。`Apply(point)` は `Matrix.MultiplyPoint(point)` を呼びます。格子は、同じゲームオブジェクトに付いた変換を `GetComponents` で順に集めます。コンポーネントのチェックを外した変換は飛ばします。
+
+## 平行移動と拡大縮小
+
+**平行移動**は、点の各座標に同じ数を足す変換です。**拡大縮小**は、各座標に倍率を掛ける変換です。たとえば点 (1, 1, 1) を倍率 (2, 0.5, 1) で拡大縮小してから (3, 0, 0) だけ移動すると、(5, 0.5, 1) になります。
+
+行列と点の掛け算は、「行列の横1行」と「点の座標」を順に掛けて足す計算です。拡大縮小は、斜めの位置（左上から右下）に倍率を置けば書けます。
+
+```text
+| 2 0   0 |   | x |   | 2x   |
+| 0 0.5 0 | × | y | = | 0.5y |
+| 0 0   1 |   | z |   | z    |
+```
+
+ところが、足し算の平行移動は 3×3 の行列では書けません。原点 (0, 0, 0) は何を掛けても 0 のまま動かないからです。この問題は、少し先の「同次座標」で解きます。
+
+## 回転行列と掛ける順番
+
+回転は三角関数の `Mathf.Sin` と `Mathf.Cos` を使います。この2つは角度を**ラジアン**（半径と同じ長さの弧が作る角を 1 とする単位）で受け取ります。360° は 2π ラジアンなので、`Mathf.Deg2Rad` を掛けて度から直します。
+
+Z 軸まわりの回転は、X と Y を混ぜ合わせます。X 軸 (1, 0, 0) は (cos θ, sin θ, 0) へ向きを変えます。
+
+```text
+Z まわり           Y まわり           X まわり
+cos  −sin  0       cos   0  sin       1   0     0
+sin   cos  0       0     1  0         0   cos  −sin
+0     0    1       −sin  0  cos       0   sin   cos
+```
+
+3軸の回転は、1軸ずつの行列を掛け合わせて作ります。`RotationTransformation` は点に Z → Y → X の順で回転をかけます。行列の積では**先にかけるものを右側**に書くので、式は `R = Rx × Ry × Rz` です。
+
+掛け算の順番を入れ替えると結果が変わります。この性質を**非可換性**（ひかかんせい、交換できないこと）と呼びます。90° の回転を「X のあと Y」と「Y のあと X」で比べると、向きがそろいません。
+
+:::caution
+Unity の `Quaternion.Euler` と Inspector の回転は、Z → X → Y の順にかけます。この回の `RotationTransformation` は原文と同じ Z → Y → X なので、同じ角度を入れても2軸以上を回すと結果が一致しません。
+:::
+
+回転行列には、行と列を入れ替える（**転置**する）と逆向きの回転になる性質もあります。拡大縮小の行列にはこの性質がありません。
+
+<Viz id="rendering-matrices-shaders" props={{ kind: 'matrix-trs' }} caption="回転角と移動量を動かし、行列の中身と点の動きを見比べます。順番を入れ替えた結果とも比べます。" />
+
+## 同次座標と4×4の行列
+
+点に4番目の数 `w` を足して (x, y, z, 1) と書く方法を**同次座標**と呼びます。行列を 4×4 にすると、4列目の数が `w = 1` と掛かって、そのまま足し算になります。
+
+```text
+| 1 0 0 px |   | x |   | x + px |
+| 0 1 0 py | × | y | = | y + py |
+| 0 0 1 pz |   | z |   | z + pz |
+| 0 0 0 1  |   | 1 |   | 1      |
+```
+
+これで移動も拡大も回転も、同じ形の表になりました。`PositionTransformation` は `SetColumn(3, ...)` で4列目に移動量を入れます。
+
+同じ形なら、変換をいくつでも1枚に掛け合わせられます。付いている順を `T0, T1, …, Tn` とすると、まとめた行列は `M = Tn × … × T1 × T0` です。`UpdateTransformation` は順に左から掛けていき、結果を `CombinedMatrix` に置きます。何千個の点があっても、行列を作る計算は1回で済みます。
+
+<ConceptDiagram diagram={flow('付いている順に行列を掛け合わせ、できた1枚をすべての点に使います。', [
+  [['点 (x, y, z, 1)', '格子の座標']],
+  [['T0 拡大縮小', 'いちばん右に置く']],
+  [['T1 回転、T2 平行移動', '左へ順に重ねる']],
+  [['M = T2 × T1 × T0', '全部の点に同じ M を使う']],
+])} />
+
+![3つの格子を並べた比較。左は拡大縮小だけ、中央はそのあと30°回転、右はさらに移動した結果です。灰色の四角は元の大きさです。](../../../../assets/unity/rendering/01-matrices/transform-trs.png)
+
+## カメラ投影行列
+
+立体を平らな画面に写すことを**投影**と呼びます。`CameraTransformation` は、点を z = 0 の面へ写します。
+
+- **正射影**（`perspective` が false）：Z をそのまま捨てます。遠くても大きさは変わりません。
+- **透視投影**（`perspective` が true）：`x' = f × x / z`、`y' = f × y / z` と、距離 z で割ります。
+
+`f` は `focalLength`（焦点距離）で、大きいほど大きく写ります。割り算は行列の掛け算だけではできないので、4行目を (0, 0, 1, 0) にして `w = z` にしておきます。`MultiplyPoint` が最後に x・y・z を `w` で割ってくれます。
+
+:::caution
+z が 0 に近い点は非常に遠くへ飛び、z = 0 は割り算できません。z が負の点は、上下左右が逆になって写ります。この教材の格子は、極端に遠くへ飛んだ点を描きません。透視投影を試すときは、`Position` の z を 4 より大きくして、全部の点を前へ出しておきます。
+:::
+
+![同じ格子の正射影と透視投影。左は手前と奥の面が同じ大きさで、右は奥の面が小さくなって中央へ寄ります。](../../../../assets/unity/rendering/01-matrices/orthographic-vs-perspective.png)
+
+<Viz id="rendering-matrices-shaders" props={{ kind: 'projection' }} caption="焦点距離を動かし、同じ高さの2本の柱が正射影と透視投影でどう写るかを比べます。" />
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1 の **Universal 3D** プロジェクト（URP 17.6.0・Gamma カラースペース）を用意します。
+2. `unity/Assets/Rendering/01-matrices/` を `.meta` ごと `Assets` へコピーします。
+3. 空のシーンから既定のカメラとライトを削除し、空のゲームオブジェクトへ **Rendering 01 Scene** を付けて Play を押します。
+4. 色つきの立方体の格子が現れます。子の **Transformation Grid** を選び、Scale・Rotation・Position の値を変えると、格子がすぐに動きます。
+5. **Camera Transformation** のチェックを入れると、格子が平らな面へ写ります。`Perspective` を切り替え、`Focal Length` を変えて見比べます。
+
+:::note[Unity 6 での変更]
+原文は点のプレハブを使いますが、ここでは組み込みの立方体メッシュを借りて、`TransformationGrid` がコードで点を作ります。マテリアルは URP の `Universal Render Pipeline/Lit` を1個だけ作り、点ごとの色は `MaterialPropertyBlock` で上書きします。作ったマテリアルは `OnDestroy` で破棄します。透視投影で割れない点は隠し、各変換はチェックボックスで止められます。名前空間と asmdef は `CSharpLearn.Rendering.Matrices` です。
+:::
+
+## 完成版コード
+
+<details><summary>Scripts/Transformation.cs</summary><Code code={baseSource} lang="csharp" title="Scripts/Transformation.cs" /></details>
+<details><summary>Scripts/PositionTransformation.cs</summary><Code code={positionSource} lang="csharp" title="Scripts/PositionTransformation.cs" /></details>
+<details><summary>Scripts/ScaleTransformation.cs</summary><Code code={scaleSource} lang="csharp" title="Scripts/ScaleTransformation.cs" /></details>
+<details><summary>Scripts/RotationTransformation.cs</summary><Code code={rotationSource} lang="csharp" title="Scripts/RotationTransformation.cs" /></details>
+<details><summary>Scripts/CameraTransformation.cs</summary><Code code={cameraSource} lang="csharp" title="Scripts/CameraTransformation.cs" /></details>
+<details><summary>Scripts/TransformationGrid.cs</summary><Code code={gridSource} lang="csharp" title="Scripts/TransformationGrid.cs" /></details>
+<details><summary>Scripts/Rendering01Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/Rendering01Scene.cs" /></details>
+
+## 課題
+
+1. 点 (1, 0, 0) を、Z まわりに 90° 回してから X 方向に 2 移動すると、どこになりますか。順番を逆にした場合はどうですか。
+2. `focalLength` が 2 の透視投影で、点 (3, 1, 6) はどこに写りますか。z を 12 にするとどう変わりますか。
+3. `Position` と `Scale` のコンポーネントの並び順を入れ替えると、格子の動きがどう変わるか予想し、Unity で確かめてください。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 回転で (0, 1, 0) になり、移動して (2, 1, 0) です。逆順では、移動で (3, 0, 0)、回転して (0, 3, 0) です。
+2. `x' = 2 × 3 / 6 = 1`、`y' = 2 × 1 / 6 ≈ 0.33` なので、(1, 0.33, 0) です。z が 12 では (0.5, 0.17, 0) と、中心へ半分だけ近づきます。
+3. Position を先にすると、移動した後の座標に倍率が掛かります。倍率 0.6 なら移動量も 0.6 倍になり、z = 8 の格子は z = 4.8 まで手前に来ます。コンポーネントの順番は、歯車メニューの **Move Up** で入れ替えられます。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-rendering-01-quiz" questions={[
+  { q: '3×3 の行列で平行移動を書けない理由は？', choices: ['原点は何を掛けても動かないから', '3×3 の行列は掛け算できないから', '移動量は整数でなければならないから'], answer: 0, explain: '原点は座標がすべて 0 なので、掛けて足す計算の結果も 0 です。4列目と w = 1 を使うと足し算を表せます。' },
+  { q: '`M = T1 × T0` を点に掛けるとき、先に効くのはどちらですか？', choices: ['T1', 'T0', '同時に効く'], answer: 1, explain: '点は右側の行列から順に変換されるので、先に効くのは右の T0 です。' },
+  { q: '`Mathf.Sin` に渡す角度の単位は？', choices: ['度', '周', 'ラジアン'], answer: 2, explain: '度の値には Mathf.Deg2Rad を掛けて直します。' },
+  { q: 'この回の透視投影行列で、w に入る値は？', choices: ['z', '1', 'focalLength'], answer: 0, explain: '4行目が (0, 0, 1, 0) なので w = z になり、最後に z で割られます。' },
+  { q: '正射影で写した2点について正しいものは？', choices: ['遠い方が小さく写る', 'z が違っても x と y は同じ位置に写る', '原点からの距離が必ず半分になる'], answer: 1, explain: '正射影は z を捨てるだけで、x と y は変えません。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 抽象クラス `Transformation` を使い、移動・拡大縮小・回転・投影を行列として差し替えました。
+- 同次座標の `w` と 4×4 の行列で、平行移動も掛け算にまとめました。
+- 先にかける変換を右側に置き、`M = Tn × … × T0` の順で1枚に合成しました。
+- 透視投影は `w = z` にして最後に割ることで、遠い点を中央へ寄せました。
+</Summary>
+
+次は [第2回：シェーダーの基礎](/unity/rendering/02-shader-fundamentals/) で、位置が決まった面に色を塗るプログラムを書きます。

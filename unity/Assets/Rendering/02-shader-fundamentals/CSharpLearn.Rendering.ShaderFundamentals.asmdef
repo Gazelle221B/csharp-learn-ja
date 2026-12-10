@@ -1,0 +1,7 @@
+{
+  "name": "CSharpLearn.Rendering.ShaderFundamentals",
+  "rootNamespace": "CSharpLearn.Rendering.ShaderFundamentals",
+  "references": [
+    "Unity.RenderPipelines.Universal.Runtime"
+  ]
+}

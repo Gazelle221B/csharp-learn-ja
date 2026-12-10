@@ -134,7 +134,8 @@ namespace UnityVerify
                 .Concat(ScreenshotCustomSRP.Plan())
                 .Concat(ScreenshotHexMap.Plan())
                 .Concat(ScreenshotMeshBasics.Plan())
-                .Concat(ScreenshotMarchingSquares.Plan());
+                .Concat(ScreenshotMarchingSquares.Plan())
+                .Concat(ScreenshotRendering.Plan());
             var selectedSeries = Environment.GetEnvironmentVariable("UNITY_LESSON_SHOTS_SERIES");
             if (!string.IsNullOrEmpty(selectedSeries))
                 shots = shots.Where(shot => shot.Path.StartsWith(selectedSeries + "/", StringComparison.Ordinal));
@@ -201,6 +202,7 @@ namespace UnityVerify
                         || shot.Path.StartsWith("hex-map/")
                         || shot.Path.StartsWith("mesh-basics/")
                         || shot.Path.StartsWith("marching-squares/")
+                        || shot.Path.StartsWith("rendering/")
                         || prototypes
                         ? shot.Path : "basics/" + shot.Path;
                     var file = Path.Combine(output, relativePath);
