@@ -1,0 +1,7 @@
+{
+  "name": "CSharpLearn.Rendering.MultipleLights",
+  "rootNamespace": "CSharpLearn.Rendering.MultipleLights",
+  "references": [
+    "Unity.RenderPipelines.Universal.Runtime"
+  ]
+}

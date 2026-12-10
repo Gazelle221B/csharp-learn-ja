@@ -1,0 +1,207 @@
+---
+title: 複数のライト
+description: シェーダーの共通部分をインクルードファイルに分け、平行光・点光源・スポットライトを1つのパスでまとめて足します。ライトクッキー、頂点ライト、球面調和による環境光まで、URP の関数で確かめます。
+tldr:
+  - '🎯 平行光・点光源・スポットライトと環境光を、1つのシェーダーで全部足す'
+  - '💡 URP は1つのパスの中で、追加の光を LIGHT_LOOP_BEGIN で順に足す'
+  - '⚠️ 頂点ライトは安いが、大きな面の真ん中の光を取りこぼす'
+sidebar:
+  order: 18
+module:
+  minutes: 90
+  level: 中級
+  objectives:
+    - 共通のシェーダーの処理を .hlsl に分け、インクルードガードで二重の読み込みを防げる
+    - URP が追加の光を1つのパスでまとめて足す仕組みを、Built-in の複数パスと比べて説明できる
+    - 点光源の距離による弱まり方と、スポットライトの円すいとクッキーの働きを確かめられる
+    - 頂点ライトと球面調和の環境光を足し、ピクセル単位の光との違いを説明できる
+  prerequisites:
+    - 第4回の拡散反射と URP の PBR 関数
+    - '第3回の画像の作り方（linear: true）'
+references:
+  - title: 'Catlike Coding（原文） Rendering 5, Multiple Lights'
+    url: https://catlikecoding.com/unity/tutorials/rendering/part-5/
+  - title: 'Unity マニュアル: URP の Forward+ レンダリングパス'
+    url: https://docs.unity3d.com/6000.6/Documentation/Manual/urp/rendering/forward-plus-rendering-path.html
+  - title: 'Unity マニュアル: URP のライトクッキー'
+    url: https://docs.unity3d.com/6000.6/Documentation/Manual/urp/light-component.html
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import lightingSource from '../../../../../unity/Assets/Rendering/05-multiple-lights/Shaders/MyLighting.hlsl?raw';
+import shaderSource from '../../../../../unity/Assets/Rendering/05-multiple-lights/Shaders/MyLightingShader.shader?raw';
+import sceneSource from '../../../../../unity/Assets/Rendering/05-multiple-lights/Scripts/Rendering05Scene.cs?raw';
+
+第4回では、平行光（太陽のように、どこでも同じ向きから来る光）を1つだけ計算しました。この回では、電球のような**点光源**、懐中電灯のような**スポットライト**、空と地面から届く弱い**環境光**を足し、いくつもの光で照らします。
+
+![Rendering 第5回の完成画面。床に3つの球が並び、左は橙色の点光源、右は青いスポットライトの輪の模様、全体は空色と地面色の環境光で照らされています。](../../../../assets/unity/rendering/05-multiple-lights/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Rendering 5」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/rendering/part-5/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## インクルードファイルに分ける
+
+光の計算は長くなるので、シェーダー本体（`.shader`）から切り出して、`MyLighting.hlsl` という別のファイルに書きます。本体では `#include "MyLighting.hlsl"` の1行で読み込みます。`#include` は「ここに、そのファイルの中身をそのまま貼り付ける」という指示です。
+
+同じファイルを2回読み込むと、同じ名前の関数が2回書かれたことになり、エラーになります。そこでファイル全体を、次のような**インクルードガード**（二重に読み込まないための見張り）で囲みます。
+
+```hlsl
+#if !defined(MY_LIGHTING_INCLUDED)
+#define MY_LIGHTING_INCLUDED
+// ここに光の計算を書く
+#endif
+```
+
+1回目は `MY_LIGHTING_INCLUDED` という名前がまだないので中身が読まれ、同時にその名前が作られます。2回目は名前がもうあるので、中身が丸ごと飛ばされます。完成版のシェーダーでは、確かめのためにわざと2回読み込んでいます。URP の `Core.hlsl` や `Lighting.hlsl` も、同じ仕組みで守られています。
+
+## URP は1つのパスで全部の光を足す
+
+**パス**は、物を1回描く手順のことです。原文の Built-in Render Pipeline（Unity の古い描画方式）では、一番明るい平行光を `ForwardBase` というパスで描き、残りの光は1つにつき1回ずつ `ForwardAdd` というパスで**描き重ねて**いました。光が3つ当たる物は、3回描かれます。
+
+URP は違います。`UniversalForward` という1つのパスの中で、追加の光を順番に足します。
+
+```hlsl
+uint pixelLightCount = GetAdditionalLightsCount();
+LIGHT_LOOP_BEGIN(pixelLightCount)
+    Light light = GetAdditionalLight(lightIndex, inputData.positionWS, half4(1, 1, 1, 1));
+    color += LightingPhysicallyBased(brdfData, light, inputData.normalWS, inputData.viewDirectionWS);
+LIGHT_LOOP_END
+```
+
+`LIGHT_LOOP_BEGIN` は、URP が用意した「追加の光を1つずつ取り出す繰り返し」です。ふつうの Forward では、物ごとに選んだ光（最大8つ）の一覧をたどります。**Forward+** では、画面を小さな区画に分けて、区画ごとに当たる光の一覧をたどります。区画を探すために画面上の位置が要るので、`inputData.normalizedScreenSpaceUV` に `GetNormalizedScreenSpaceUV(i.positionCS)` を入れておきます。
+
+<Viz id="rendering-lights-bumpiness" props={{ kind: 'multi-pass-vs-urp' }} caption="光の数を増やしたとき、Built-in の ForwardAdd の描き重ねと、URP の1パスの描画回数がどう変わるかを比べます。" />
+
+| 役割 | Built-in（原文） | URP 17.6 |
+| --- | --- | --- |
+| 一番明るい平行光 | `ForwardBase` パス | `UniversalForward` の中の `GetMainLight` |
+| 残りの光 | 光1つにつき `ForwardAdd` パスを1回 | 同じパスの中の `LIGHT_LOOP_BEGIN` と `GetAdditionalLight` |
+| 光の種類の切り替え | `multi_compile_fwdadd` と `UNITY_LIGHT_ATTENUATION` | `_ADDITIONAL_LIGHTS`・`_CLUSTER_LIGHT_LOOP` と `DistanceAttenuation` |
+| 描画の回数（光3つ） | 物ごとに3回 | 物ごとに1回 |
+| 同じマテリアルの物をまとめて描く工夫 | 追加のパスで途切れやすい | 1パスなので保ちやすい |
+
+**Frame Debugger**（Window > Analysis > Frame Debugger。1フレームの描画を1手順ずつ見られる道具）で比べると、Built-in では光を増やすたびに `ForwardAdd` の描画（ドローコール）が増えます。URP では、光を増やしても描画の回数は変わらず、1回の描画の中の計算が増えるだけです。
+
+## 点光源とスポットライト
+
+**点光源**は、1つの点から全方向へ光を出します。光の向きは画素ごとに違い、`光の位置 − 画素の位置` を `normalize` したものです。遠いほど、同じ光が広い面に広がるので暗くなります。距離 d の2乗で割る**逆二乗の法則**です。
+
+ただ、逆二乗だけでは、どれだけ遠くても0になりません。URP の `DistanceAttenuation` は、ライトの **Range**（届く範囲）でちょうど0になるように、滑らかに弱める係数を掛けます。
+
+- 弱まり方 = 1 / d² × (1 − (d² / Range²)²)²
+
+**スポットライト**は、点光源を円すいの形に絞ったものです。光の中心の向きと、画素への向きの角度が、内側の角度（Inner Spot Angle）までは明るいまま、外側の角度（Spot Angle）で0になるように、`AngleAttenuation` で弱めます。
+
+<Viz id="rendering-lights-bumpiness" props={{ kind: 'light-attenuation' }} caption="Range と光源の高さを動かし、床の上の明るさが逆二乗と範囲の係数でどう弱まるか、グラフと床の図で確かめます。" />
+
+![点光源とスポットライトだけで照らした床と3つの球。左の橙色の点光源は破線の円（範囲の端）で光が消え、右の青いスポットライトは円すいの形の光を床に落としています。](../../../../assets/unity/rendering/05-multiple-lights/point-and-spot.png)
+
+## ライトクッキー
+
+**ライトクッキー**は、光の前に置く型紙のような画像です。画像の暗い所は光をさえぎり、明るい所は通します。窓枠の影や、木漏れ日を作るのに使います。
+
+URP では、スポットライトの `Light.cookie` に2Dの画像を入れます。どれかの光にクッキーがあると、URP は `_LIGHT_COOKIES` というキーワードを有効にします。シェーダーは `#pragma multi_compile_fragment _ _LIGHT_COOKIES` で両方の形を用意しておきます。`GetAdditionalLight` に3つ目の引数（`shadowMask`）を渡す版を使うと、中でクッキーの画像が読まれ、光の色に掛け算されます。
+
+```hlsl
+#if defined(_LIGHT_COOKIES)
+    real3 cookieColor = SampleAdditionalLightCookie(lightIndex, positionWS);
+    light.color *= cookieColor;
+#endif
+```
+
+クッキーの画像は、スポットライトの位置から円すいに沿って床へ投影されます。画像の端が、円すいの外側の角度にそろいます。完成版では、真ん中が暗く輪だけ明るい画像をコードで作ります。クッキーは色ではなく光の通し具合を表すので、第3回と同じく `linear: true` で作ります。
+
+![2つのスポットライトの比較。左はクッキーなしで丸く広がる光、右は輪の形のクッキーを付けた光で、真ん中が暗く輪だけが明るく床に映っています。中央にクッキーの画像を表示しています。](../../../../assets/unity/rendering/05-multiple-lights/light-cookies.png)
+
+## 頂点ライトと球面調和
+
+光を画素ごとに計算すると正確ですが、光が多いと重くなります。そこで軽い方法が2つあります。
+
+**頂点ライト**は、光を頂点ごとに1回だけ計算し、三角形の中では3つの頂点の値を混ぜて使います。URP アセットの Additional Lights を **Per Vertex** にすると `_ADDITIONAL_LIGHTS_VERTEX` が有効になり、`VertexLighting(positionWS, normalWS)` が頂点シェーダーで使えます。拡散反射だけで、ハイライトは出ません。頂点の少ない大きな面では、真ん中に当たる光を取りこぼします。たとえば4つの頂点しかない床の真上に点光源を置いても、角の4点が範囲の外なら、床は真っ暗です。
+
+**球面調和**（SH：Spherical Harmonics）は、「どの向きからどんな色の光が来るか」を、9つの数の組（係数）にまとめる方法です。
+
+- 1つ目（L0）：全体の平均の明るさ
+- 次の3つ（L1）：上下・左右・前後のどちらが明るいか
+- 残りの5つ（L2）：もう少し細かい明暗の分かれ方
+
+Lighting ウィンドウの Environment Lighting を **Gradient**（スクリプトでは `AmbientMode.Trilight`。空・横・地面の3色）にすると、Unity はこの3色を SH の係数に変えて `unity_SHAr` などに渡します。シェーダーは `SampleSH(normal)` で、法線の向きに合った環境光の色を受け取ります。上を向く面は空の色、下を向く面は地面の色になり、間は滑らかにつながります。
+
+<Viz id="rendering-lights-bumpiness" props={{ kind: 'multi-pass-vs-urp', focus: 'vertex-sh' }} caption="頂点の数を変えて、ピクセルごと・頂点ごとの点光源の明るさと、上・横・下の3色から作る球面調和の環境光を比べます。" />
+
+![3つの比較。左はピクセルごとの点光源で床と球に丸い光、中央は同じ光を頂点ごとに計算したもので床がほぼ真っ暗、右は空色と橙色の環境光（球面調和）だけで上が青く下が橙色の球。](../../../../assets/unity/rendering/05-multiple-lights/vertex-and-sh.png)
+
+## 光を種類ごとに確かめる
+
+完成版のシェーダーは、`[KeywordEnum(Full, MainOnly, AdditionalOnly, VertexOnly, IndirectSH)] _LightDebug` で表示を切り替えます。`#pragma multi_compile_local` で5つの形を全部用意しておくので、Play 中にマテリアルのキーワードを変えても、すぐに切り替わります。
+
+- `Full`：主ライト + 追加のピクセルライト + 頂点ライト + `SampleSH` の環境光
+- `MainOnly`：主ライト（`GetMainLight`）だけ
+- `AdditionalOnly`：点光源とスポットライトだけ
+- `VertexOnly`：同じ追加の光を、頂点で計算したものだけ
+- `IndirectSH`：球面調和の環境光だけ
+
+<ConceptDiagram diagram={flow('画素の色は、4種類の光の足し算です。', [
+  [['主ライト', 'GetMainLight（クッキーも）'], ['追加のピクセルライト', 'LIGHT_LOOP_BEGIN と GetAdditionalLight']],
+  [['頂点ライト', '頂点ごとの Lambert を混ぜたもの'], ['環境光', 'SampleSH(normal) × 拡散の色']],
+  [['画素の色', '4つの合計（Full）']],
+])} />
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1 の **Universal 3D** プロジェクト（URP 17.6.0）を用意します。
+2. `unity/Assets/Rendering/05-multiple-lights/` を `.meta` ごと `Assets` へコピーします。
+3. 空のシーンから既定のカメラとライトを削除し、空のゲームオブジェクトへ **Rendering 05 Scene** を付けて Play を押します。
+4. `Light Debug` を切り替え、主ライト・点光源とスポットライト・頂点ライト・環境光を1つずつ見ます。
+5. `Enable Spot Cookie` を外してクッキーの有無を比べ、`Point Light Range` と `Ambient Sky Color` を変えて、光の範囲と環境光の色の変化を確かめます。
+6. `VertexOnly` で何か映るのは、URP アセットの Rendering Path が **Forward** のときです。Forward+ では頂点ライトが使えないので、黒くなります。
+
+:::note[Unity 6 での変更]
+Built-in の `ForwardBase`・`ForwardAdd` の2つのパスと `multi_compile_fwdadd`・`AutoLight.cginc` を、URP の1つの `UniversalForward` パスと `LIGHT_LOOP_BEGIN`・`GetAdditionalLight` に置き換えました。Forward+ のために `_CLUSTER_LIGHT_LOOP` と `normalizedScreenSpaceUV` も用意します。クッキーは `_LIGHT_COOKIES` で、URP のクッキーの画像の置き場（アトラス）から読まれます。原文の `VERTEXLIGHT_ON` と `Shade4PointLights` は、URP の `_ADDITIONAL_LIGHTS_VERTEX` と `VertexLighting` に当たります。Per Pixel の設定のままでも比べられるように、`VertexOnly` では同じ式を自分で頂点シェーダーに書きました。`ShadeSH9` は `SampleSH` に、影のキーワード（`_MAIN_LIGHT_SHADOWS_SCREEN` など）は使いません。名前空間と asmdef は `CSharpLearn.Rendering.MultipleLights` です。
+:::
+
+## 完成版コード
+
+<details><summary>Shaders/MyLighting.hlsl</summary><Code code={lightingSource} lang="hlsl" title="Shaders/MyLighting.hlsl" /></details>
+<details><summary>Shaders/MyLightingShader.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/MyLightingShader.shader" /></details>
+<details><summary>Scripts/Rendering05Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/Rendering05Scene.cs" /></details>
+
+## 課題
+
+1. Range 4 の点光源から距離 2 の点の弱まり方は、距離 1 の点の何倍ですか。範囲の係数も入れて計算してください。
+2. 光が5つ当たる物を、Built-in の ForwardBase + ForwardAdd と、URP の1パスで描くと、それぞれ何回描きますか（5つのうち1つは一番明るい平行光とします）。
+3. 4つの頂点しかない大きな床の真ん中に、小さな範囲の点光源を置きました。頂点ライトで暗く見えるのはなぜですか。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 距離 1：1 / 1 × (1 − (1 / 16)²)² ≈ 0.992。距離 2：1 / 4 × (1 − (4 / 16)²)² ≈ 0.25 × 0.879 ≈ 0.220。約 0.22 倍です。逆二乗だけなら 0.25 倍なので、範囲の係数のぶん少し暗くなります。
+2. Built-in は ForwardBase 1回 + ForwardAdd 4回 = 5回、URP は1回です（光の計算は1回の中で5つ分行います）。
+3. 頂点ライトは4つの角でしか光を計算しません。角が範囲の外なら4つとも0で、真ん中はその0を混ぜた値になるからです。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-rendering-05-quiz" questions={[
+  { q: 'インクルードガード #if !defined(MY_LIGHTING_INCLUDED) の役目は？', choices: ['光を2倍にする', '同じファイルを2回読み込んでも中身を1回だけにする', 'ファイルを暗号にする'], answer: 1, explain: '1回目に名前を作り、2回目はその名前があるので中身を飛ばします。' },
+  { q: 'URP が追加の光を足す方法は？', choices: ['1つのパスの中で LIGHT_LOOP_BEGIN を使って順に足す', '光1つにつき ForwardAdd パスで描き重ねる', '追加の光は使えない'], answer: 0, explain: 'URP は1回の描画の中で、GetAdditionalLight で光を1つずつ取り出して足します。' },
+  { q: '点光源の明るさが Range でちょうど0になるのは？', choices: ['逆二乗の法則だけで0になるから', 'スポットライトの角度のせい', 'DistanceAttenuation が範囲の係数を掛けるから'], answer: 2, explain: '1 / d² だけでは0にならないので、(1 − (d² / Range²)²)² を掛けて範囲の端で0にします。' },
+  { q: 'URP でスポットライトのクッキーを使うときに有効になるキーワードは？', choices: ['_LIGHT_COOKIES', '_MAIN_LIGHT_SHADOWS_SCREEN', '_ADDITIONAL_LIGHTS_VERTEX'], answer: 0, explain: 'クッキーのある光があると URP が _LIGHT_COOKIES を有効にし、GetAdditionalLight の中で画像が読まれます。' },
+  { q: 'SampleSH(normal) が返すのは？', choices: ['一番明るい平行光の色', '法線の向きに合った環境光の色（9つの係数から計算）', '頂点ライトの合計'], answer: 1, explain: '球面調和の係数から、その向きから届く環境光の色を求めます。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 光の計算を `MyLighting.hlsl` に分け、インクルードガードで二重の読み込みを防ぎました。
+- URP は1つの `UniversalForward` パスで、`LIGHT_LOOP_BEGIN` と `GetAdditionalLight` を使って追加の光を足します。
+- 点光源は逆二乗と範囲の係数で、スポットライトはさらに円すいの角度で弱まり、`Light.cookie` で模様を付けられます。
+- 頂点ライトは頂点ごとの軽い計算、`SampleSH` は9つの係数による全方向の環境光です。
+</Summary>
+
+次は、平らな面にでこぼこの陰影を付けます。[第6回：凹凸表現（バンプマッピング）](/unity/rendering/06-bumpiness/)へ進みましょう。

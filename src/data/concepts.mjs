@@ -176,6 +176,8 @@ const unity = {
   renderingShaders: 'unity/rendering/02-shader-fundamentals',
   renderingTextures: 'unity/rendering/03-combining-textures',
   renderingLight: 'unity/rendering/04-the-first-light',
+  renderingMultipleLights: 'unity/rendering/05-multiple-lights',
+  renderingBumpiness: 'unity/rendering/06-bumpiness',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -849,4 +851,14 @@ export const concepts = [
   concept('unity-rendering-blinn-phong', 'ハーフベクトルで鏡面反射のハイライトを作る', { unity: unity.renderingLight }, ['H = normalize(L + V)', 'GetWorldSpaceNormalizeViewDir(i.worldPosition)']),
   concept('unity-rendering-energy-conservation', '金属度で拡散と鏡面を配分して合計を1以下にする', { unity: unity.renderingLight }, ['OneMinusReflectivityMetallic(_Metallic)', 'kDielectricSpec']),
   concept('unity-rendering-urp-pbr', 'URP の物理ベースの関数で光を計算する', { unity: unity.renderingLight }, ['InitializeBRDFData', 'LightingPhysicallyBased']),
+  concept('unity-rendering-include-files', 'シェーダーの共通部分をインクルードファイルに分ける', { unity: unity.renderingMultipleLights }, ['#include "MyLighting.hlsl"', 'MY_LIGHTING_INCLUDED']),
+  concept('unity-rendering-light-loop', '1回の描画の中で追加の光を順に足す', { unity: unity.renderingMultipleLights }, ['LIGHT_LOOP_BEGIN', 'GetAdditionalLight']),
+  concept('unity-rendering-light-attenuation', '距離と円すいの角度で光を弱める', { unity: unity.renderingMultipleLights }, ['DistanceAttenuation', 'AngleAttenuation']),
+  concept('unity-rendering-light-cookie', '光に模様の画像を掛ける', { unity: unity.renderingMultipleLights }, ['Light.cookie', '_LIGHT_COOKIES']),
+  concept('unity-rendering-vertex-light-sh', '頂点ライトと球面調和で安く光を足す', { unity: unity.renderingMultipleLights }, ['VertexLighting', 'SampleSH']),
+  concept('unity-rendering-height-map', '高さの画像の中心差分から法線を作る', { unity: unity.renderingBumpiness }, ['HeightMapNormal', '_HeightMap_TexelSize']),
+  concept('unity-rendering-normal-map', '法線を画像に保存して読み戻す', { unity: unity.renderingBumpiness }, ['UnpackNormalScale', '_BumpScale']),
+  concept('unity-rendering-normal-packing', '法線の x を R × A で読む詰め方に合わせる', { unity: unity.renderingBumpiness }, ['UnpackNormalMapRGorAG']),
+  concept('unity-rendering-whiteout-blend', '細部の法線を Whiteout で重ねる', { unity: unity.renderingBumpiness }, ['_DetailNormalMap']),
+  concept('unity-rendering-tangent-space', '接線空間の法線をワールドの向きへ直す', { unity: unity.renderingBumpiness }, ['GetOddNegativeScale()', 'tangent.w']),
 ];

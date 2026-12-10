@@ -5,6 +5,8 @@
     "CSharpLearn.Rendering.ShaderFundamentals",
     "CSharpLearn.Rendering.CombiningTextures",
     "CSharpLearn.Rendering.TheFirstLight",
+    "CSharpLearn.Rendering.MultipleLights",
+    "CSharpLearn.Rendering.Bumpiness",
     "CSharpLearn.MarchingSquares.PartitioningSpace",
     "CSharpLearn.MarchingSquares.SharingAndCrossing",
     "CSharpLearn.MarchingSquares.StayingSharp",

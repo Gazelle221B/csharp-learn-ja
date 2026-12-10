@@ -99,9 +99,9 @@ const marchingSquaresSeries = {
 const renderingSeries = {
   directory: 'rendering',
   label: 'Rendering',
-  lessons: ['01-matrices', '02-shader-fundamentals', '03-combining-textures', '04-the-first-light'],
+  lessons: ['01-matrices', '02-shader-fundamentals', '03-combining-textures', '04-the-first-light', '05-multiple-lights', '06-bumpiness'],
   previous: 'marching-squares/05-being-colorful/',
-  previewAlt: /平行光1つで照らした球と楕円体と金属の立方体/,
+  previewAlt: /タイル模様のでこぼこが光で浮かぶ球と板と鏡の球/,
   checkSliders: true,
 };
 const finalMeshSlugs = proceduralMeshSlugs.slice(-2);

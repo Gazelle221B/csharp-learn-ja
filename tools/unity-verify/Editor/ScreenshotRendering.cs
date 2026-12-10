@@ -10,7 +10,7 @@ using Object = UnityEngine.Object;
 
 namespace UnityVerify
 {
-    // Rendering series, lessons 01 (matrices) and 02 (shader fundamentals). Lessons 03-04 live in ScreenshotRendering34.cs.
+    // Rendering series, lessons 01 (matrices) and 02 (shader fundamentals). Lessons 03-04 live in ScreenshotRendering34.cs, 05-06 in ScreenshotRendering56.cs.
     internal static partial class ScreenshotRendering
     {
         private static readonly Color AxisX = new Color32(255, 110, 100, 255);
@@ -37,6 +37,14 @@ namespace UnityVerify
             yield return Shot("04-the-first-light/diffuse-vs-specular", DiffuseVersusSpecular);
             yield return Shot("04-the-first-light/metallic-smoothness-grid", MetallicSmoothnessGrid);
             yield return Shot("04-the-first-light/gameplay", LightingGameplay);
+            yield return Shot("05-multiple-lights/point-and-spot", PointAndSpot);
+            yield return Shot("05-multiple-lights/light-cookies", LightCookies);
+            yield return Shot("05-multiple-lights/vertex-and-sh", VertexAndSh);
+            yield return Shot("05-multiple-lights/gameplay", MultipleLightsGameplay);
+            yield return Shot("06-bumpiness/height-vs-normal", HeightVersusNormal);
+            yield return Shot("06-bumpiness/detail-whiteout", DetailWhiteout);
+            yield return Shot("06-bumpiness/tangent-space", TangentSpace);
+            yield return Shot("06-bumpiness/gameplay", BumpinessGameplay);
         }
 
         private static Screenshot Shot(string name, Action build) =>

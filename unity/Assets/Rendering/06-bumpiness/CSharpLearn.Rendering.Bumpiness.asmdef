@@ -1,0 +1,7 @@
+{
+  "name": "CSharpLearn.Rendering.Bumpiness",
+  "rootNamespace": "CSharpLearn.Rendering.Bumpiness",
+  "references": [
+    "Unity.RenderPipelines.Universal.Runtime"
+  ]
+}

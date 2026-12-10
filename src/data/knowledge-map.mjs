@@ -273,6 +273,8 @@ export const knowledgeMap = [
       { id: 'rendering-shader-fundamentals', label: 'シェーダーで画像を貼る', term: '頂点とフラグメント、補間、Tiling と Offset、フィルター', pages: ['unity/rendering/02-shader-fundamentals'] },
       { id: 'rendering-combining-textures', label: '複数の画像を混ぜる', term: '細部の画像、unity_ColorSpaceDouble、灰色へ寄せるミップマップ、Splat Map', pages: ['unity/rendering/03-combining-textures'] },
       { id: 'rendering-the-first-light', label: '法線と光で明るさを計算する', term: 'ワールド法線、拡散反射、Blinn-Phong、エネルギー保存、URP の PBR', pages: ['unity/rendering/04-the-first-light'] },
+      { id: 'rendering-multiple-lights', label: 'いくつもの光をまとめて足す', term: 'インクルードファイル、LIGHT_LOOP_BEGIN、点光源とスポットライト、ライトクッキー、球面調和', pages: ['unity/rendering/05-multiple-lights'] },
+      { id: 'rendering-bumpiness', label: '画像で面にでこぼこを付ける', term: 'ハイトマップ、法線マップ、DXT5nm、Whiteout ブレンド、接線空間', pages: ['unity/rendering/06-bumpiness'] },
     ],
   },
   {
