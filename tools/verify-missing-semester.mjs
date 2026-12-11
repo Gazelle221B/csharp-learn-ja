@@ -84,7 +84,7 @@ function script(session, pathValue) {
     '__ms_status=0',
   ];
   (session.setup ?? []).forEach((_, index) => {
-    lines.push(`eval "$(cat "$SANDBOX/cmd/setup-${index}")" >/dev/null 2>&1 </dev/null`);
+    lines.push(`eval "$(cat "$SANDBOX/cmd/setup-${index}")" >"$SANDBOX/out/setup-${index}" 2>&1 </dev/null || { echo "setup ${index} が失敗しました:" >&2; cat "$SANDBOX/out/setup-${index}" >&2; exit 97; }`);
   });
   session.steps.forEach((step, index) => {
     lines.push(`pwd > "$SANDBOX/out/${index}.dir"`);

@@ -895,7 +895,7 @@
           "status": 0
         },
         {
-          "cmd": "kill -STOP %1",
+          "cmd": "kill -TSTP %1",
           "dir": "~",
           "out": "",
           "status": 0
@@ -943,7 +943,7 @@
         {
           "cmd": "cat .bashrc",
           "dir": "~",
-          "out": "# 第2回で使う設定ファイルの例です。\n# シェルを起動するたびに、この中の行が順に実行されます。\nalias la='ls -A'\n",
+          "out": "# 第2回で使う設定ファイルの例です。\n# ターミナルの窓で bash が起動すると、この中の行が順に実行されます。\nalias la='ls -A'\n",
           "status": 0
         },
         {
@@ -1417,7 +1417,7 @@
           "status": 0
         },
         {
-          "cmd": "awk '{print $2}' counts.txt | head -n 3 | paste -sd,",
+          "cmd": "awk '{print $2}' counts.txt | head -n 3 | paste -sd, -",
           "dir": "~/wrangling",
           "out": "root,admin,ubuntu\n",
           "status": 0

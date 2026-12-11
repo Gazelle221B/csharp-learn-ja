@@ -438,7 +438,7 @@ function signalSteps(s: Step[], term: Step[]) {
   return [
     { state: 0, cmd: 'sleep 30', note: '「sleep 30」は 30 秒待つだけのプログラムです。& を付けずに動かすと、終わるまでシェルは次のコマンドを受け付けません(前で実行中)。ここで Ctrl-C を押すと、INT(中断)の合図が送られて止まります。' },
     { state: 1, cmd: s[0]!.cmd, note: `「${s[0]!.cmd}」: 最後に & を付けると、後ろで動かしたまま、すぐ次のコマンドを打てます。` },
-    { state: 2, cmd: s[1]!.cmd, note: `「${s[1]!.cmd}」: STOP の合図で一時停止します(前で動いているときに Ctrl-Z を押すのと同じ状態)。jobs は「${jobsAfter(2)}」と答えました。` },
+    { state: 2, cmd: s[1]!.cmd, note: `「${s[1]!.cmd}」: TSTP の合図で一時停止します(前で動いているときに Ctrl-Z を押したときと同じ合図)。jobs は「${jobsAfter(2)}」と答えました。` },
     { state: 1, cmd: s[3]!.cmd, note: `「${s[3]!.cmd}」: bg で、止まっているジョブを後ろで再開します。jobs は「${jobsAfter(4)}」です。fg なら前に戻します。` },
     { state: 3, cmd: s[5]!.cmd, note: `「${s[5]!.cmd}」: INT は Ctrl-C と同じ合図です。sleep は終わり、終了コードは ${code(s)}(128 + 合図の番号 2)でした。` },
     { state: 3, cmd: term.find((step) => step.cmd.startsWith('kill'))!.cmd, note: `合図を書かない kill は TERM(終わってください)を送ります。別の例では終了コードが ${code(term)}(128 + 15)になりました。` },

@@ -151,12 +151,12 @@ MIT の講義「The Missing Semester of Your CS Education」の「Data Wrangling
 
 最後の行の「Disconnected」は、名前「Disconnected from」が空白で 2 つの列に分かれたためです。空白を含む名前があると、列の番号がずれることに気を付けます。
 
-`paste -sd,` は、何行もの入力を `,` でつないで 1 行にします。
+`paste -sd, -` は、何行もの入力を `,` でつないで 1 行にします。最後の `-` は「前のコマンドから流れてきた入力」を表します。
 
 <ShellSession id="l3-paste" caption="上位 3 人の名前を 1 行にまとめます。" />
 
 :::caution[Mac の sed と paste は少し違う]
-Mac に入っている `sed` と `paste` は、Git Bash や Linux のもの(GNU 版)と作りが違います。Mac では `paste -sd, -` のように、最後に入力を表す `-` を付けます。`uniq -c` や `wc -l` が数の前に入れる空白の幅も違いますが、数そのものは同じです。この回の課題に出てくる `sed -i` は、Mac では `sed -i '' 's/前/後/' ファイル` のように、`-i` の後ろに空の `''` を置きます。
+Mac に入っている `sed` と `paste` は、Git Bash や Linux のもの(GNU 版)と作りが違います。Mac の `paste` は最後の `-` を省くと動かないので、どこでも動くように、この回では `-` を付けて書いています。`uniq -c` や `wc -l` が数の前に入れる空白の幅も違いますが、数そのものは同じです。この回の課題に出てくる `sed -i` は、Mac では `sed -i '' 's/前/後/' ファイル` のように、`-i` の後ろに空の `''` を置きます。
 :::
 
 **やってみよう**: `awk '$1 < 20 {print $2}' counts.txt` は、どの名前を出すでしょう。
