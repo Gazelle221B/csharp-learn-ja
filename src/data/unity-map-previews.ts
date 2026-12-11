@@ -143,4 +143,7 @@ export const unityMapPreviews: Record<string, { image: string; outcome: string }
   'unity/rendering/18-realtime-gi-probe-volumes-lod-groups': { image: 'gameplay', outcome: '跳ね返った光が光の強さについてくる部屋と、遠さで形が替わる LOD グループ' },
   'unity/rendering/19-gpu-instancing': { image: 'gameplay', outcome: '1つのマテリアルのまま、色とりどりの 1000 個の球をまとめて描いた大きな球' },
   'unity/rendering/20-parallax': { image: 'gameplay', outcome: '読む UV をずらして、平らな板のタイルが持ち上がり溝が沈んで見える床' },
+  'unity/advanced-rendering/01-flat-and-wireframe-shading': { image: 'gameplay', outcome: 'なめらかな球、三角形ごとに平らな球、三角形の辺に線を引いた球' },
+  'unity/advanced-rendering/02-tessellation': { image: 'gameplay', outcome: '画面の上で約 40 画素ずつに分けた四角形と、ほとんど分けない小さな三角形の球' },
+  'unity/advanced-rendering/03-surface-displacement': { image: 'gameplay', outcome: '高さの画像で頂点を持ち上げ、こぶが影を落とす板' },
 };

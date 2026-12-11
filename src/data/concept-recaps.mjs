@@ -3055,4 +3055,40 @@ export const conceptRecaps = {
     recap: 'Interpolate は最後の2歩を直線でつなぎ、Search は半分ずつ探して、交わる所に近づけます。',
     heading: { unity: '2点の間を詰める' },
   },
+  'unity-advanced-flat-derivatives': {
+    recap: '隣の画素との位置の差 ddx と ddy は三角形の面に沿うので、外積が三角形の向きになります。',
+    heading: { unity: '画素の差から法線を求める' },
+  },
+  'unity-advanced-geometry-program': {
+    recap: 'geometry のプログラムは三角形の3つの頂点をまとめて受け取り、値を足して画素へ渡せます。',
+    heading: { unity: '三角形をまとめて受け取る' },
+  },
+  'unity-advanced-barycentric-wireframe': {
+    recap: '重心座標の一番小さい値を fwidth で割ると辺までの画素数になり、細い所を線の色にします。',
+    heading: { unity: '辺の近くを線の色にする' },
+  },
+  'unity-advanced-tessellation-stages': {
+    recap: 'hull で係数を決め、テッセレーターが点を足し、domain が新しい点ごとに頂点を作ります。',
+    heading: { unity: 'hull と domain' },
+  },
+  'unity-advanced-tessellation-factors': {
+    recap: '3本の辺の係数と内側の係数で分け方が決まり、係数 n で三角形1つが 1, 6, 13, 24 個になります。',
+    heading: { unity: '係数で分ける' },
+  },
+  'unity-advanced-edge-length': {
+    recap: '辺の長さ × 画面の高さ ÷ (なってほしい画素数 × 距離) を係数にし、近い物ほど細かく分けます。',
+    heading: { unity: '画面の上の長さで決める' },
+  },
+  'unity-advanced-displacement': {
+    recap: '高さの画像を頂点で読み、(高さ − 0.5) × 強さ だけ法線の向きに頂点を動かします。',
+    heading: { unity: '頂点を動かす' },
+  },
+  'unity-advanced-displaced-shadows': {
+    recap: '影と深さのパスも同じ分け方と動かし方をして、動いた形の影と深さを書きます。',
+    heading: { unity: '影も動かす' },
+  },
+  'unity-advanced-tessellation-culling': {
+    recap: '視界の外の三角形は係数を 0 にして捨てます。動く分の余白を残して比べます。',
+    heading: { unity: '視界の外を捨てる' },
+  },
 };

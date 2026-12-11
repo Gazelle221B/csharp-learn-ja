@@ -104,6 +104,14 @@ const renderingSeries = {
   previewAlt: /読む UV をずらして、平らな板のタイルが持ち上がり溝が沈んで見える床/,
   checkSliders: true,
 };
+const advancedRenderingSeries = {
+  directory: 'advanced-rendering',
+  label: 'Advanced Rendering',
+  lessons: ['01-flat-and-wireframe-shading', '02-tessellation', '03-surface-displacement'],
+  previous: 'rendering/20-parallax/',
+  previewAlt: /高さの画像で頂点を持ち上げ、こぶが影を落とす板/,
+  checkSliders: true,
+};
 const finalMeshSlugs = proceduralMeshSlugs.slice(-2);
 let passed = 0;
 let imageCount = 0;
@@ -1055,6 +1063,7 @@ async function main() {
         await checkUnitySeries(browser, site, width, theme, meshBasicsSeries);
         await checkUnitySeries(browser, site, width, theme, marchingSquaresSeries);
         await checkUnitySeries(browser, site, width, theme, renderingSeries);
+        await checkUnitySeries(browser, site, width, theme, advancedRenderingSeries);
       }
       if (width === 320) continue;
       await checkMovementLessons(browser, site, width);

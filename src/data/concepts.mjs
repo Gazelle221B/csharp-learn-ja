@@ -192,6 +192,9 @@ const unity = {
   renderingRealtimeGI: 'unity/rendering/18-realtime-gi-probe-volumes-lod-groups',
   renderingGPUInstancing: 'unity/rendering/19-gpu-instancing',
   renderingParallax: 'unity/rendering/20-parallax',
+  advancedFlatWireframe: 'unity/advanced-rendering/01-flat-and-wireframe-shading',
+  advancedTessellation: 'unity/advanced-rendering/02-tessellation',
+  advancedDisplacement: 'unity/advanced-rendering/03-surface-displacement',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -936,4 +939,13 @@ export const concepts = [
   concept('unity-rendering-parallax-offset', '高さと見る向きから読む UV をずらす', { unity: unity.renderingParallax }, ['_ParallaxStrength']),
   concept('unity-rendering-raymarching', '光線を少しずつ進めて高さの画像と交わる所を探す', { unity: unity.renderingParallax }, []),
   concept('unity-rendering-raymarch-refine', '最後の2点の間を直線や半分ずつの探索で詰める', { unity: unity.renderingParallax }, []),
+  concept('unity-advanced-flat-derivatives', '隣の画素との位置の差から三角形の向きを求める', { unity: unity.advancedFlatWireframe }, ['ddx', 'ddy']),
+  concept('unity-advanced-geometry-program', '三角形の3つの頂点をまとめて受け取る段を足す', { unity: unity.advancedFlatWireframe }, ['[maxvertexcount(3)]', 'TriangleStream']),
+  concept('unity-advanced-barycentric-wireframe', '重心座標と画素ごとの変化で辺に線を描く', { unity: unity.advancedFlatWireframe }, ['fwidth', 'smoothstep']),
+  concept('unity-advanced-tessellation-stages', '三角形を GPU の上で細かく分ける段を足す', { unity: unity.advancedTessellation }, ['#pragma hull', '#pragma domain']),
+  concept('unity-advanced-tessellation-factors', '辺と内側の係数で分け方を決める', { unity: unity.advancedTessellation }, ['SV_TessFactor', 'SV_InsideTessFactor']),
+  concept('unity-advanced-edge-length', '画面の上での辺の長さから係数を決める', { unity: unity.advancedTessellation }, ['_TessellationEdgeLength']),
+  concept('unity-advanced-displacement', '高さの画像で頂点を法線の向きに動かす', { unity: unity.advancedDisplacement }, ['SAMPLE_TEXTURE2D_LOD', '_DisplacementStrength']),
+  concept('unity-advanced-displaced-shadows', '影と深さのパスも同じように分けて動かす', { unity: unity.advancedDisplacement }, ['ShadowCaster']),
+  concept('unity-advanced-tessellation-culling', '視界の外の三角形を係数 0 で捨てる', { unity: unity.advancedDisplacement }, ['unity_CameraWorldClipPlanes']),
 ];

@@ -810,6 +810,21 @@ export const checkpointNotes = {
     "🔗 つながり: 第6回の接線空間と高さの画像を、見る向きと視差に使った。",
     "🧭 この先は: Rendering シリーズは完結。ほかの Unity シリーズも進められる。"
   ],
+  "unity/advanced-rendering/01-flat-and-wireframe-shading": [
+    "📦 ここまで: 三角形ごとに平らな陰影を付け、三角形の辺に決まった画素の太さの線を引ける。",
+    "🔗 つながり: Rendering の光の計算に渡す法線を、ddx・ddy と geometry のプログラムで作り直した。",
+    "🧭 次は: 線で見えるようになった三角形を、GPU の上で細かく分ける。"
+  ],
+  "unity/advanced-rendering/02-tessellation": [
+    "📦 ここまで: hull と domain の段を足し、係数で三角形を細かく分けられる。",
+    "🔗 つながり: 第1回のワイヤーフレームの線で、分かれ方を目で確かめた。",
+    "🧭 次は: 分けて増えた頂点を、高さの画像で動かして形を変える。"
+  ],
+  "unity/advanced-rendering/03-surface-displacement": [
+    "📦 ここまで: 高さの画像で頂点を動かし、影と深さも動いた形で描ける。",
+    "🔗 つながり: 第2回で増やした頂点と、Rendering 第20回の高さの画像を組み合わせた。",
+    "🧭 この先は: Advanced Rendering の第4回以降は順次公開予定。ほかの Unity シリーズも進められる。"
+  ],
 };
 
 /**

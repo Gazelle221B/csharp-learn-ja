@@ -1,0 +1,8 @@
+{
+  "name": "CSharpLearn.AdvancedRendering.SurfaceDisplacement",
+  "rootNamespace": "CSharpLearn.AdvancedRendering.SurfaceDisplacement",
+  "references": [
+    "Unity.RenderPipelines.Universal.Runtime",
+    "Unity.RenderPipelines.Core.Runtime"
+  ]
+}

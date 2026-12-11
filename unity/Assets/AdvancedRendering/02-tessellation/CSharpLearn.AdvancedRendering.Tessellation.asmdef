@@ -1,0 +1,8 @@
+{
+  "name": "CSharpLearn.AdvancedRendering.Tessellation",
+  "rootNamespace": "CSharpLearn.AdvancedRendering.Tessellation",
+  "references": [
+    "Unity.RenderPipelines.Universal.Runtime",
+    "Unity.RenderPipelines.Core.Runtime"
+  ]
+}

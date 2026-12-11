@@ -289,6 +289,9 @@ export const knowledgeMap = [
       { id: 'rendering-realtime-gi', label: '跳ね返った光を計算し直し、遠くを簡単にする', term: 'リアルタイム GI、DynamicGI.SetEmissive、長い物とプローブ、LOD グループ、クロスフェード', pages: ['unity/rendering/18-realtime-gi-probe-volumes-lod-groups'] },
       { id: 'rendering-gpu-instancing', label: '同じ物をまとめて描く', term: 'SRP Batcher、GPU インスタンシング、MaterialPropertyBlock、インスタンスの番号、RenderMeshInstanced', pages: ['unity/rendering/19-gpu-instancing'] },
       { id: 'rendering-parallax', label: '読む UV をずらして奥行きを付ける', term: '高さの画像、接線空間の見る向き、Offset、Limited、Raymarch、Interpolate、Search', pages: ['unity/rendering/20-parallax'] },
+      { id: 'advanced-rendering-flat-wireframe', label: '三角形ごとの陰影と線', term: 'ddx と ddy、geometry のプログラム、重心座標、fwidth と smoothstep', pages: ['unity/advanced-rendering/01-flat-and-wireframe-shading'] },
+      { id: 'advanced-rendering-tessellation', label: '三角形を GPU で細かく分ける', term: 'hull と domain、辺と内側の係数、分け方の数え方、画面の上での辺の長さ', pages: ['unity/advanced-rendering/02-tessellation'] },
+      { id: 'advanced-rendering-surface-displacement', label: '高さの画像で頂点を動かす', term: '変位の強さ、影と深さのパス、法線マップ、視界の外を捨てる余白', pages: ['unity/advanced-rendering/03-surface-displacement'] },
     ],
   },
   {
