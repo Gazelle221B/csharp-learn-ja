@@ -353,9 +353,10 @@ test('the twenty Rendering lessons follow Marching Squares and connect map, chec
   }
 });
 
-test('the three Missing Semester lessons follow Advanced and connect map, checkpoints and glossary', () => {
+test('the six Missing Semester lessons follow Advanced and connect map, checkpoints and glossary', () => {
   const series = 'missing-semester';
-  const slugs = ['01-shell', '02-command-line-environment', '03-data-wrangling'].map((slug) => `${series}/${slug}`);
+  const slugs = ['01-shell', '02-command-line-environment', '03-data-wrangling', '04-development-environment', '05-vim',
+    '06-debugging-profiling'].map((slug) => `${series}/${slug}`);
   const start = lessons.path.findIndex(({ slug }) => slug === series);
   assert.equal(lessons.path[start - 1].slug, 'advanced/05-threads-and-sync');
   assert.deepEqual(lessons.path.slice(start, start + slugs.length + 1).map(({ slug }) => slug), [series, ...slugs]);

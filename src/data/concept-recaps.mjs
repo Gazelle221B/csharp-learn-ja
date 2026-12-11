@@ -838,6 +838,66 @@ export const conceptRecaps = {
     recap: 'xargs は、流れてきた言葉を後ろのコマンドの引数に並べて動かします。',
     heading: { path: 'xargs: 出力を引数にする' },
   },
+  'build-warnings': {
+    recap: 'ビルドの警告は「ファイル(行,列): warning 番号: 説明」の形です。動いても、あとで止まる所を教えます。',
+    heading: { path: 'dotnet build の警告を読む' },
+  },
+  'language-server': {
+    recap: 'エディターは言語サーバーに聞いて、波線や定義へ移る機能を出します。F12 で定義、F2 で名前を変えます。',
+    heading: { path: 'エディターに知らせを届ける: 言語サーバー' },
+  },
+  editorconfig: {
+    recap: '.editorconfig に dotnet_diagnostic.番号.severity を書き、知らせを警告やエラーに変えます。',
+    heading: { path: '知らせの重さを決める: .editorconfig' },
+  },
+  'dotnet-format': {
+    recap: 'dotnet format は空白や字下げを決まりどおりに直します。--verify-no-changes なら直さずに調べます。',
+    heading: { path: '書き方をそろえる: フォーマッター' },
+  },
+  'vim-modes': {
+    recap: 'Vim は打つモードと命令のモードを切り替えます。i で打ち、Esc で戻り、:wq で保存、:q! で捨てて閉じます。',
+    heading: { path: '3 つのモード' },
+  },
+  'vim-motions': {
+    recap: 'w で次の言葉、0 と $ で行の頭と終わり、gg と G でファイルの頭と終わりへ。数を前に付けるとくり返します。',
+    heading: { path: '動き: カーソルを狙った所へ' },
+  },
+  'vim-operators': {
+    recap: 'd は消す、c は消して打つ。後ろに動きを付けて dw、cw のように使い、dd は 1 行、ci" は " の中です。',
+    heading: { path: '操作 + 動き: d で消す' },
+  },
+  'vim-search': {
+    recap: '/ の後に文字を打つと探し、n で次へ進みます。:%s/前/後/g は sed と同じ書き方で全部置き換えます。',
+    heading: { path: '探す・置き換える' },
+  },
+  vimrc: {
+    recap: '~/.vimrc の set number などは、Vim が起動のたびに読みます。bash も set -o vi で Vim 風に。',
+    heading: { path: '設定ファイル .vimrc と、ほかの道具の Vim モード' },
+  },
+  'printf-debugging': {
+    recap: '気になる所に、その時の値を出す行を足します。Console.Error に出すと、結果と分けて読めます。',
+    heading: { path: '途中の値を出す: printf デバッグ' },
+  },
+  'log-levels': {
+    recap: 'ログは debug・info・error のように重さの段階を付け、どの段階から出すかを動かすときに選びます。',
+    heading: { path: 'ログ: 段階を付けて出す' },
+  },
+  debugger: {
+    recap: 'F9 でブレークポイントを置き、F5 で止まるまで動かし、F10 で 1 行進めて変数の値を見ます。',
+    heading: { path: 'デバッガー: 止めて、中を見る' },
+  },
+  'stack-trace': {
+    recap: '例外の知らせは、1 行目が何が起きたか。at の行は、上が止まった所、下へ行くほど呼んだ側です。',
+    heading: { path: '例外の知らせを読む' },
+  },
+  'time-command': {
+    recap: 'time は real(壁の時計)、user(計算した時間)、sys(OS の仕事の時間)を出します。待つ時間は real だけ。',
+    heading: { path: '時間を測る: time' },
+  },
+  profiling: {
+    recap: 'プロファイラーは、どのメソッドが時間を使ったかを自動で調べます。のぞき見るサンプリングが主です。',
+    heading: { path: 'プロファイラー: 時間の使い道を自動で調べる' },
+  },
   random: {
     recap: "Random で、くじのように数を選べます。同じ実行環境で同じ初期値を使い、同じ順に呼ぶと数の並びを再現できます。",
     example: "Random draw = new Random(17);\nConsole.WriteLine(draw.Next(1, 7));",

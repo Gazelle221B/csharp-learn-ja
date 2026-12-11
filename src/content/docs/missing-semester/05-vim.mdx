@@ -1,0 +1,225 @@
+---
+title: エディター Vim
+description: ターミナルの中で使えるエディター Vim を、閉じ方とモードから始めます。動き・操作・回数を組み合わせて書き換え、C# の FizzBuzz の 3 か所のまちがいを、キーだけで直します。
+tldr:
+  - '🎯 Vim で開いて、直して、保存して閉じられる!'
+  - '💡 操作と動きを組み合わせる: dw は次の言葉まで消す'
+  - '⚠️ 迷ったら Esc。閉じるのは :wq か :q!'
+sidebar:
+  order: 5
+module:
+  minutes: 70
+  level: 中級
+  objectives:
+    - Vim を :wq で保存して閉じ、:q! で変更を捨てて閉じられる
+    - 'ノーマル・挿入・コマンドラインのモードを、i と Esc と : で行き来できる'
+    - w・e・b・$・f・% などの動きで、カーソルを狙った所へ動かせる
+    - d と c に動き・回数・i と a を組み合わせて、範囲を消したり打ち替えたりできる
+    - :%s で置き換え、.vimrc に設定を書ける
+  prerequisites:
+    - '[開発環境とツール](../04-development-environment/)'
+references:
+  - title: 'The Missing Semester 2020（原文）, Editors (Vim)'
+    url: https://missing.csail.mit.edu/2020/editors/
+  - title: 'The Missing Semester 2026, Development Environment and Tools(Vim の節)'
+    url: https://missing.csail.mit.edu/2026/development-environment/
+  - title: 'Vim のヘルプ(英語)'
+    url: https://vimhelp.org/
+  - title: 'VSCodeVim(VS Code の Vim 拡張機能、英語)'
+    url: https://marketplace.visualstudio.com/items?itemName=vscodevim.vim
+---
+import { Quiz, Summary, Viz } from '../../../components';
+import ShellSession from '../../../components/ShellSession.astro';
+import WorkspaceFile from '../../../components/WorkspaceFile.astro';
+import { steps } from '../../../data/missing-semester/sessions';
+import { workspaceFile } from '../../../data/missing-semester/workspace';
+export const wordsText = workspaceFile('vim/words.txt');
+
+プログラムを書くとき、長い文章を一気に打つことは多くありません。読んで、目当ての所へ移って、少しだけ直す、のくり返しです。
+Vim は、その「移って、少し直す」を、マウスを使わずにキーの組み合わせで速くするエディターです。ターミナルの中で動くので、Git Bash でも、画面の無いサーバーの上でも使えます。
+
+:::note[出典とライセンス]
+MIT の講義「The Missing Semester of Your CS Education」の「Editors (Vim)」(2020 年版)と、2026 年版「Development Environment and Tools」の Vim の節をもとに、日本語の説明と図と例を作りました。原文は Python の fizzbuzz を直す実演をしますが、この回では C# の FizzBuzz を直します。原文と同じ CC BY-NC-SA 4.0 で公開しています。[原文](https://missing.csail.mit.edu/2020/editors/)・[ライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)
+:::
+
+## 最初に覚える: 閉じ方
+
+Vim は、Git Bash にも、Mac と Linux にも、たいてい最初から入っています。`vim ファイル名` で開きます。
+
+<ShellSession id="l5-version" caption="Git Bash の Vim は 9.2 でした。Mac と Linux で確かめたときは 9.1 で、この回のキーはどちらでも同じように動きます。" />
+
+Vim で最初につまずくのは、「閉じ方が分からない」ことです。だから先に、閉じ方を 3 つ覚えます。どれも `:` で始まり、Enter で決めます。
+
+- `:wq` — 保存(write)して閉じる(quit)
+- `:q!` — 変更を捨てて閉じる。`!` は「捨ててもかまわない」という印
+- `:q` — 閉じる。ただし、保存していない変更があると閉じない
+
+ここからの画面は、キーを Vim に流し込む小さなスクリプト `press.sh` で記録しました。`bash press.sh 'キー' ファイル` は、ファイルを Vim で開き、書いたキーを順に押します。Vim が開いたままなら、その時の中身を出し、カーソルのある 1 文字を `[ ]` で囲みます。`<Esc>` は Esc キー、`<CR>` は Enter キーです。
+
+<ShellSession id="l5-quit" caption=":q は変更があるので閉じず、開いたままの中身が出ました。:q! で閉じると元のまま、:wq で閉じると hello が保存されます。" />
+
+<details>
+<summary>press.sh の中身</summary>
+
+`vim -es` は、画面を出さずに Vim を動かす起動のしかたです。`-c '命令'` で、開いた後に動かす命令を渡します。`normal!` は「この後ろのキーを、ノーマルモードで押したのと同じに動かす」命令です。`-u NONE` で設定ファイルを読まないので、誰の手元でも同じ動きになります。
+
+<WorkspaceFile file="vim/press.sh" />
+
+</details>
+
+## 3 つのモード
+
+Vim を開いた直後に `x` を押しても、x の文字は入りません。カーソルの 1 文字が消えます。Vim には **モード** があり、同じキーでもモードによって意味が変わるからです。
+
+- **ノーマルモード**: 開いた直後のモード。文字キーは命令です。`x` は 1 文字消す、`u` は取り消す
+- **挿入モード**: 打った文字が入るモード。ノーマルモードで `i` を押すと入り、`Esc` で戻ります
+- **コマンドラインモード**: `:` を押すと入り、`:wq` のような命令を打ちます
+
+<ShellSession id="l5-insert" caption="i はカーソルの前に、A は行の終わりに、o は下に新しい行を作ってから、挿入モードに入ります。" />
+
+<Viz id="vim" caption="モードの移り変わりと、押したキーで中身がどう変わったか。中身は上の 2 つの画面と同じ記録です。" props={{ kind: 'modes', steps: steps('l5-quit'), insert: steps('l5-insert') }} />
+
+:::tip[迷ったら Esc]
+今どのモードか分からなくなったら、`Esc` を押します。何度押してもノーマルモードに戻るだけなので、困ることはありません。そこから `:q!` で、いつでも閉じられます。
+:::
+
+## 動き: カーソルを狙った所へ
+
+ノーマルモードのキーの多くは、カーソルを動かす **動き**(motion)です。`h` `j` `k` `l` が左・下・上・右で、そのほかに、言葉や行の単位で跳ぶキーがあります。
+
+- `w` 次の言葉の頭、`b` 前の言葉の頭、`e` 言葉の終わり
+- `0` 行の頭、`$` 行の終わり、`gg` 最初の行、`G` 最後の行
+- `f(` 行の中で次の `(` の上、`t(` その 1 つ手前、`%` 対になるかっこ
+
+数を先に押すと、回数になります。`3w` は `w` を 3 回押したのと同じです。
+
+<ShellSession id="l5-motion" caption="words.txt の 1 行目の頭から、言葉の単位で動かします。www と 3w は同じ所に来ました。" />
+
+<ShellSession id="l5-motion-line" caption="j で下の行へ移ってから、f( や % で記号の所へ跳びます。" />
+
+<Viz id="vim" caption="上の 2 つの画面と同じ記録で、カーソルが押す前の所からどこへ動いたかを升目で描きます。" props={{ kind: 'motion', steps: [...steps('l5-motion'), ...steps('l5-motion-line')] }} />
+
+**やってみよう**: `$b` は、なぜ five の頭に来るのでしょう。
+
+<details>
+<summary>答え</summary>
+
+`$` で行の終わり(five の e)へ行き、`b` で「今の言葉の頭」へ戻るからです。キーは、左から順に 1 つずつ効きます。
+
+</details>
+
+## 操作 + 動き: d で消す
+
+Vim のキーは、文の組み立てに似ています。**操作**(operator)が動詞で、動きが「どこまで」を表します。`d` は「消す」操作で、後ろに動きを書くと、カーソルからその動きの行き先までを消します。
+
+- `dw` 次の言葉の頭まで消す、`d$` 行の終わりまで消す
+- `d3w` 3 つ先の言葉まで消す(回数は動きに付ける)
+- `dd` 同じ文字を 2 回押すと、行ごと消す
+- `x` カーソルの 1 文字を消す、`u` 直前の変更を取り消す
+
+<ShellSession id="l5-delete" caption="どれも words.txt を開いた所から押しています。最後の d3wu は、消してから取り消したので元のままです。" />
+
+## c で打ち替える、i と a で囲みを選ぶ
+
+`c` は「消して、そのまま挿入モードに入る」操作です。`cw` で言葉を 1 つ打ち替えられます。
+
+`d` や `c` の後ろには、動きの代わりに「囲まれた所」も書けます。`i` は内側(inner)、`a` は囲みごと(around)です。`ci"` は `"` の内側を打ち替え、`da(` は `( )` ごと消します。
+
+<ShellSession id="l5-change" caption='cw で one を ONE に、ci" で文字列の中身を Hi に打ち替えます。di( と da( の違いも見ます。' />
+
+<Viz id="vim" caption="d と c の記録を並べ、押す前の行で消える所(取り消し線)と、押した後に入った所を升目で比べます。" props={{ kind: 'operator', source: wordsText, steps: [...steps('l5-delete'), ...steps('l5-change')] }} />
+
+**やってみよう**: 1 行目の three を THREE に打ち替えるキーを、2 通り考えてください。
+
+<details>
+<summary>答え</summary>
+
+`2w` で three の頭へ動いてから `cwTHREE<Esc>`、または `/three<CR>` で探して動いてから同じく打ち替えます。
+
+<ShellSession id="l5-ex1" caption="答えの確かめ。どちらのキーでも同じ結果です。" />
+
+</details>
+
+## 探す・置き換える
+
+`/` の後ろに言葉を書いて Enter を押すと、その言葉の所へ動きます。`n` で次の当たりへ進みます。
+
+`:%s/前/後/g` は、ファイルの全部の行で「前」を「後」に置き換えます。第3回の `sed 's/前/後/g'` と同じ形で、`%` が「全部の行」です。
+
+<ShellSession id="l5-search" caption="/four で four の頭へ。:%s/o/0/g で、すべての o を 0 に置き換えます。" />
+
+## 実演: FizzBuzz の 3 か所を直す
+
+原文の実演にならって、まちがいのあるプログラムを Vim で直します。1 から数を数え、3 の倍数で fizz、5 の倍数で buzz、両方の倍数で fizzbuzz と出したいプログラムです。
+
+<WorkspaceFile file="vim/fizzbuzz.cs" />
+
+まちがいは 3 つです。0 から数えている、buzz の条件が `% 3` になっている、10 までと決め打ちしている(引数で数を渡したい)。直すキーは、次のように読めます。
+
+- `/0<CR>r1` — 0 を探して、`r1` でその 1 文字を 1 に置き換える(`r` は 1 文字だけ置き換えるキー)
+- `/10<CR>cwint.Parse(args[0])<Esc>` — 10 を探して、引数を数に直す式に打ち替える
+- `9Gf3r5` — 9 行目へ動き、その行の 3 へ跳んで 5 に置き換える
+- `:wq<CR>` — 保存して閉じる
+
+<ShellSession id="l5-fizz" caption="直す前は 0 で fizzbuzz と出て、5 も buzz になりません。キーを流し込んで保存すると、15 まで正しく出ました。" />
+
+全部で 40 回ほどのキーです。マウスで場所を選び、消して打ち直すより、手がキーボードから離れません。
+
+## 設定ファイル .vimrc と、ほかの道具の Vim モード
+
+Vim は、起動するときにホームフォルダの `.vimrc` を読みます(Git Bash ではホームフォルダは Windows のユーザーのフォルダです)。よく使う設定を書いておけます。`vim/sample.vimrc` は、その小さな例です。
+
+<WorkspaceFile file="vim/sample.vimrc" lang="vim" />
+
+<ShellSession id="l5-vimrc" caption="-u で sample.vimrc を読ませて開き、:set で設定を確かめます。number と ignorecase が有効になりました。" />
+
+Vim のキーは、ほかの道具でも使えます。bash では `set -o vi` と打つと、コマンドを打つ行を Vim のキーで直せます。VS Code では、「Vim」という拡張機能(VSCodeVim)を入れると、エディターの中で Vim のキーが使えます。
+
+:::note[もっと先へ: マクロ]
+`q` の後ろに文字を 1 つ押すと、それから押すキーを記録し始めます(もう一度 `q` で止める)。`@` の後ろに同じ文字を押すと、記録したキーをもう一度動かします。`10@a` のように回数も付けられます。同じ直しを何十行にもくり返すときに使います。
+:::
+
+## 課題
+
+原文の演習(vimtutor、vimrc を入れる、実演を自分でやり直す)をもとに、このサイトで作った課題です。
+
+1. ターミナルで `vimtutor` と打ち、Vim に付いてくる練習を最後まで進めてください(30 分ほど)。Git Bash にも、Mac と Linux にも入っています。
+2. `vim/sample.vimrc` を `~/.vimrc` に写し、`vim vim/words.txt` で開いてください。左に行の番号が出ますか。
+3. `fizzbuzz.cs` の fizz を Fizz に変えたい人が `:%s/fizz/Fizz/g` を使いました。どこまで変わってしまうでしょう。予想してから確かめ、文字列の中だけを変えるには、どう書けばよいかを考えてください。
+4. この回の FizzBuzz の実演を、`press.sh` を使わずに、`vim vim/fizzbuzz.cs` で開いて自分の手で直してください。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 1 つの課ごとに、説明を読んでその場で打ちます。終わったら `:q!` で閉じてかまいません。
+
+2. `cp vim/sample.vimrc ~/.vimrc` で写します。開いたときに左に 1, 2, 3 と出れば読まれています。元に戻したいときは `rm ~/.vimrc` です。
+
+3. 1 行目のコメントの fizz と、fizzbuzz の頭も変わります。`:%s/"fizz/"Fizz/g` のように前の `"` まで書くと、文字列の頭だけが当たります。
+
+<ShellSession id="l5-ex2" caption="課題 3 の確かめ。grep -n で、Fizz になった行を番号つきで出しています。コメントの 1 行目も変わりました。" />
+
+4. 本文の 4 つのかたまりを、1 つずつ押して画面の変化を見ます。押し間違えたら `u` で戻します。最後に `:wq` で保存して、`dotnet run fizzbuzz.cs -- 15` で確かめます。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="missing-semester-05-quiz" questions={[
+  { q: 'Vim を開いた直後に `x` を押すと？', choices: ['x の文字が入る', 'Vim が閉じる', 'カーソルの 1 文字が消える'], answer: 2, explain: '開いた直後はノーマルモードで、文字キーは命令です。文字を入れるには、先に i で挿入モードに入ります。' },
+  { q: '変更を保存せずに Vim を閉じるのは？', choices: [':q!', ':wq', ':w'], answer: 0, explain: ':wq は保存してから閉じ、:w は保存だけします。:q は変更があると閉じません。' },
+  { q: '`d3w` がすることは？', choices: ['3 行を消す', 'カーソルから 3 つ先の言葉の頭までを消す', '3 文字を消す'], answer: 1, explain: 'd が操作、3w が動きです。行ごと消すのは dd、1 文字は x です。' },
+  { q: '`ci"` がすることは？', choices: ['" の内側を消して、打ち替えられるようにする', '" を 1 つ足す', '" ごと消して、元に戻せなくする'], answer: 0, explain: 'c は消して挿入モードに入る操作で、i" は " の内側です。" ごと選ぶのは a" です。消した後でも u で戻せます。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 閉じ方を最初に覚えます。`:wq` は保存して閉じる、`:q!` は捨てて閉じる、`:q` は変更があると閉じません。
+- Vim にはモードがあります。`i` で挿入モードに入り、`Esc` でノーマルモードに戻り、`:` で命令を打ちます。
+- `w`・`e`・`b`・`$`・`f(`・`%` などの動きで跳び、数を先に押すと回数になります。
+- 操作と動きを組み合わせます。`dw`・`d$`・`dd`・`cw`・`ci"` のように、`d` と `c` の後ろに動きか囲みを書きます。`u` で取り消せます。
+- `:%s/前/後/g` で置き換え、`.vimrc` に設定を書きます。Vim のキーは、bash や VS Code でも使えます。
+</Summary>
+
+次の[第6回 デバッグとプロファイリング](../06-debugging-profiling/)では、思ったとおりに動かないプログラムの原因を探し、どこで時間を使っているかを測ります。

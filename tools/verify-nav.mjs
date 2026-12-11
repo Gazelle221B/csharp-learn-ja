@@ -470,7 +470,8 @@ async function checkPseudorandomNoiseLessons(browser, site, width, theme) {
 }
 
 async function checkMissingSemester(browser, site, width, theme) {
-  const lessons = ['01-shell', '02-command-line-environment', '03-data-wrangling'];
+  const lessons = ['01-shell', '02-command-line-environment', '03-data-wrangling', '04-development-environment', '05-vim',
+    '06-debugging-profiling'];
   const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: theme, reducedMotion: 'reduce' });
   await context.addInitScript((theme) => localStorage.setItem('starlight-theme', theme), theme);
   const page = await context.newPage();
@@ -516,12 +517,16 @@ async function checkMissingSemester(browser, site, width, theme) {
           for (const lesson of lessons) assert.equal(await page.locator(`[data-map-lesson="missing-semester/${lesson}"]`).count(), 1);
         }
         if (slug === '03-data-wrangling') {
+          const targets = await page.locator('main .sl-markdown-content a').evaluateAll((links) => links.map((link) => link.href));
+          assert.ok(targets.some((href) => new URL(href).pathname.endsWith('/missing-semester/04-development-environment/')));
+        }
+        if (slug === '06-debugging-profiling') {
           // 本文の「概要」へのリンクは ../ と書いているので、ブラウザが解決した先で確かめます。
           const targets = await page.locator('main .sl-markdown-content a').evaluateAll((links) => links.map((link) => link.href));
           assert.ok(targets.some((href) => new URL(href).pathname.endsWith('/missing-semester/')));
         }
         await noOverflow(page, `Missing Semester ${slug || 'overview'}`);
-        const diagrams = page.locator('main cs-learn-viz[data-id="shell"]');
+        const diagrams = page.locator('main cs-learn-viz:is([data-id="shell"], [data-id="devenv"], [data-id="vim"], [data-id="debugging"])');
         assert.ok(await diagrams.count() >= 1);
         for (const diagram of await diagrams.all()) {
           await diagram.scrollIntoViewIfNeeded();

@@ -23,7 +23,7 @@
           "cmd": "ls",
           "tty": true,
           "dir": "~",
-          "out": "bin  notes  programs  scripts  wrangling\n",
+          "out": "bin  debug  devenv  notes  programs  scripts  vim  wrangling\n",
           "status": 0
         },
         {
@@ -76,7 +76,7 @@
           "cmd": "ls",
           "tty": true,
           "dir": "~",
-          "out": "bin  notes  programs  scripts  wrangling\n",
+          "out": "bin  debug  devenv  notes  programs  scripts  vim  wrangling\n",
           "status": 0
         },
         {
@@ -182,7 +182,7 @@
           "cmd": "ls",
           "tty": true,
           "dir": "~",
-          "out": "bin  notes  practice  programs  scripts  wrangling\n",
+          "out": "bin  debug  devenv  notes  practice  programs  scripts  vim  wrangling\n",
           "status": 0
         },
         {
@@ -523,7 +523,7 @@
           "cmd": "ls -A",
           "tty": true,
           "dir": "~",
-          "out": ".bashrc  bin  notes  programs  scripts  wrangling\n",
+          "out": ".bashrc  bin  debug  devenv  notes  programs  scripts  vim  wrangling\n",
           "status": 0
         },
         {
@@ -956,7 +956,7 @@
           "cmd": "la",
           "tty": true,
           "dir": "~",
-          "out": ".bashrc  bin  notes  programs  scripts  wrangling\n",
+          "out": ".bashrc  bin  debug  devenv  notes  programs  scripts  vim  wrangling\n",
           "status": 0
         },
         {
@@ -991,7 +991,7 @@
           "cmd": "ls",
           "tty": true,
           "dir": "~",
-          "out": "-myfile  bin  notes  programs  scripts  wrangling\n",
+          "out": "-myfile  bin  debug  devenv  notes  programs  scripts  vim  wrangling\n",
           "status": 0
         },
         {
@@ -1010,7 +1010,7 @@
           "cmd": "ls",
           "tty": true,
           "dir": "~",
-          "out": "bin  notes  programs  scripts  wrangling\n",
+          "out": "bin  debug  devenv  notes  programs  scripts  vim  wrangling\n",
           "status": 0
         }
       ]
@@ -1575,7 +1575,7 @@
           "cmd": "ls ../notes/..",
           "tty": true,
           "dir": "~/programs",
-          "out": "bin  notes  programs  scripts  wrangling\n",
+          "out": "bin  debug  devenv  notes  programs  scripts  vim  wrangling\n",
           "status": 0
         }
       ]
@@ -1707,6 +1707,732 @@
           "cmd": "awk '$1 < 20 {print $2}' counts.txt",
           "dir": "~/wrangling",
           "out": "postgres\nguest\nDisconnected\n",
+          "status": 0
+        }
+      ]
+    },
+    "l4-build": {
+      "setup": [
+        "cd devenv/warn"
+      ],
+      "steps": [
+        {
+          "cmd": "dotnet build",
+          "vary": [
+            "\\d+ ミリ秒",
+            "経過時間 [0-9:.]+"
+          ],
+          "dir": "~/devenv/warn",
+          "out": "  復元対象のプロジェクトを決定しています...\n  /home/learner/devenv/warn/Warn.csproj を復元しました (70 ミリ秒)。\n/home/learner/devenv/warn/Program.cs(4,19): warning CS8602: null 参照の可能性があるものの逆参照です。 [/home/learner/devenv/warn/Warn.csproj]\n/home/learner/devenv/warn/Program.cs(3,5): warning CS0219: 変数 'unused' は割り当てられていますが、その値は使用されていません [/home/learner/devenv/warn/Warn.csproj]\n  Warn -> /home/learner/devenv/warn/bin/Debug/net10.0/Warn.dll\n\nビルドに成功しました。\n\n/home/learner/devenv/warn/Program.cs(4,19): warning CS8602: null 参照の可能性があるものの逆参照です。 [/home/learner/devenv/warn/Warn.csproj]\n/home/learner/devenv/warn/Program.cs(3,5): warning CS0219: 変数 'unused' は割り当てられていますが、その値は使用されていません [/home/learner/devenv/warn/Warn.csproj]\n    2 個の警告\n    0 エラー\n\n経過時間 00:00:01.33\n",
+          "status": 0
+        }
+      ]
+    },
+    "l4-run": {
+      "setup": [
+        "cd devenv/warn",
+        "dotnet build"
+      ],
+      "steps": [
+        {
+          "cmd": "echo hello | dotnet run",
+          "dir": "~/devenv/warn",
+          "out": "5\n",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet run < /dev/null 2>&1 | head -n 2",
+          "dir": "~/devenv/warn",
+          "out": "Unhandled exception. System.NullReferenceException: Object reference not set to an instance of an object.\n   at Program.<Main>$(String[] args) in /home/learner/devenv/warn/Program.cs:line 4\n",
+          "status": 0
+        }
+      ]
+    },
+    "l4-strict": {
+      "setup": [
+        "cd devenv/warn"
+      ],
+      "steps": [
+        {
+          "cmd": "echo '[*.cs]' > .editorconfig",
+          "dir": "~/devenv/warn",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "echo 'dotnet_diagnostic.CS8602.severity = error' >> .editorconfig",
+          "dir": "~/devenv/warn",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "cat .editorconfig",
+          "dir": "~/devenv/warn",
+          "out": "[*.cs]\ndotnet_diagnostic.CS8602.severity = error\n",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet build",
+          "vary": [
+            "\\d+ ミリ秒",
+            "経過時間 [0-9:.]+"
+          ],
+          "dir": "~/devenv/warn",
+          "out": "  復元対象のプロジェクトを決定しています...\n  /home/learner/devenv/warn/Warn.csproj を復元しました (73 ミリ秒)。\n/home/learner/devenv/warn/Program.cs(4,19): error CS8602: null 参照の可能性があるものの逆参照です。 [/home/learner/devenv/warn/Warn.csproj]\n/home/learner/devenv/warn/Program.cs(3,5): warning CS0219: 変数 'unused' は割り当てられていますが、その値は使用されていません [/home/learner/devenv/warn/Warn.csproj]\n\nビルドに失敗しました。\n\n/home/learner/devenv/warn/Program.cs(3,5): warning CS0219: 変数 'unused' は割り当てられていますが、その値は使用されていません [/home/learner/devenv/warn/Warn.csproj]\n/home/learner/devenv/warn/Program.cs(4,19): error CS8602: null 参照の可能性があるものの逆参照です。 [/home/learner/devenv/warn/Warn.csproj]\n    1 個の警告\n    1 エラー\n\n経過時間 00:00:01.22\n",
+          "status": 1
+        },
+        {
+          "cmd": "echo $?",
+          "dir": "~/devenv/warn",
+          "out": "1\n",
+          "status": 0
+        }
+      ]
+    },
+    "l4-format": {
+      "setup": [
+        "cd devenv/tidy"
+      ],
+      "steps": [
+        {
+          "cmd": "cat sum.cs",
+          "dir": "~/devenv/tidy",
+          "out": "int total=0;\nfor (int i = 1; i <= 3; i++)\n{\ntotal += i;\n}\nConsole.WriteLine( total );\n",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet format whitespace --folder --verify-no-changes",
+          "dir": "~/devenv/tidy",
+          "out": "/home/learner/devenv/tidy/sum.cs(1,10): error WHITESPACE: 空白の書式設定を修正します。 \\s の挿入 [/home/learner/devenv/tidy/]\n/home/learner/devenv/tidy/sum.cs(1,11): error WHITESPACE: 空白の書式設定を修正します。 \\s の挿入 [/home/learner/devenv/tidy/]\n/home/learner/devenv/tidy/sum.cs(4,1): error WHITESPACE: 空白の書式設定を修正します。 \\s\\s\\s\\s の挿入 [/home/learner/devenv/tidy/]\n/home/learner/devenv/tidy/sum.cs(6,19): error WHITESPACE: 空白の書式設定を修正します。 1 文字を削除します。 [/home/learner/devenv/tidy/]\n/home/learner/devenv/tidy/sum.cs(6,25): error WHITESPACE: 空白の書式設定を修正します。 1 文字を削除します。 [/home/learner/devenv/tidy/]\n",
+          "status": 2
+        },
+        {
+          "cmd": "echo $?",
+          "dir": "~/devenv/tidy",
+          "out": "2\n",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet format whitespace --folder",
+          "dir": "~/devenv/tidy",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "cat sum.cs",
+          "dir": "~/devenv/tidy",
+          "out": "int total = 0;\nfor (int i = 1; i <= 3; i++)\n{\n    total += i;\n}\nConsole.WriteLine(total);\n",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet format whitespace --folder --verify-no-changes && echo \"整っています\"",
+          "dir": "~/devenv/tidy",
+          "out": "整っています\n",
+          "status": 0
+        }
+      ]
+    },
+    "l4-ex1": {
+      "setup": [
+        "cd devenv/warn"
+      ],
+      "steps": [
+        {
+          "cmd": "dotnet build > build.txt",
+          "vary": [
+            "\\d+ ミリ秒",
+            "経過時間 [0-9:.]+"
+          ],
+          "dir": "~/devenv/warn",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "grep -c warning build.txt",
+          "dir": "~/devenv/warn",
+          "out": "4\n",
+          "status": 0
+        },
+        {
+          "cmd": "grep warning build.txt | sort | uniq | wc -l",
+          "dir": "~/devenv/warn",
+          "out": "2\n",
+          "status": 0
+        }
+      ]
+    },
+    "l4-ex2": {
+      "setup": [
+        "cd devenv/warn"
+      ],
+      "steps": [
+        {
+          "cmd": "echo '[*.cs]' > .editorconfig",
+          "dir": "~/devenv/warn",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "echo 'dotnet_diagnostic.CS0219.severity = error' >> .editorconfig",
+          "dir": "~/devenv/warn",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet build > build.txt; echo $?",
+          "dir": "~/devenv/warn",
+          "out": "1\n",
+          "status": 0
+        },
+        {
+          "cmd": "grep error build.txt | sort | uniq",
+          "dir": "~/devenv/warn",
+          "out": "/home/learner/devenv/warn/Program.cs(3,5): error CS0219: 変数 'unused' は割り当てられていますが、その値は使用されていません [/home/learner/devenv/warn/Warn.csproj]\n",
+          "status": 0
+        }
+      ]
+    },
+    "l5-version": {
+      "steps": [
+        {
+          "cmd": "vim --version | head -n 1",
+          "dir": "~",
+          "out": "VIM - Vi IMproved 9.2 (2026 Feb 14, compiled Jun 26 2026 07:32:44)\n",
+          "status": 0
+        }
+      ]
+    },
+    "l5-quit": {
+      "setup": [
+        "cd vim"
+      ],
+      "steps": [
+        {
+          "cmd": "cat memo.txt",
+          "dir": "~/vim",
+          "out": "buy milk\n",
+          "status": 0
+        },
+        {
+          "cmd": "bash press.sh 'ihello <Esc>:q<CR>' memo.txt",
+          "dir": "~/vim",
+          "out": "hello[ ]buy milk\n",
+          "status": 1
+        },
+        {
+          "cmd": "bash press.sh 'ihello <Esc>:q!<CR>' memo.txt",
+          "dir": "~/vim",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "cat memo.txt",
+          "dir": "~/vim",
+          "out": "buy milk\n",
+          "status": 0
+        },
+        {
+          "cmd": "bash press.sh 'ihello <Esc>:wq<CR>' memo.txt",
+          "dir": "~/vim",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "cat memo.txt",
+          "dir": "~/vim",
+          "out": "hello buy milk\n",
+          "status": 0
+        }
+      ]
+    },
+    "l5-insert": {
+      "setup": [
+        "cd vim"
+      ],
+      "steps": [
+        {
+          "cmd": "bash press.sh 'ihello <Esc>' memo.txt",
+          "dir": "~/vim",
+          "out": "hello[ ]buy milk\n",
+          "status": 0
+        },
+        {
+          "cmd": "bash press.sh 'A!<Esc>' memo.txt",
+          "dir": "~/vim",
+          "out": "buy milk[!]\n",
+          "status": 0
+        },
+        {
+          "cmd": "bash press.sh 'onext line<Esc>' memo.txt",
+          "dir": "~/vim",
+          "out": "buy milk\nnext lin[e]\n",
+          "status": 0
+        }
+      ]
+    },
+    "l5-motion": {
+      "setup": [
+        "cd vim"
+      ],
+      "steps": [
+        {
+          "cmd": "bash press.sh 'w' words.txt",
+          "dir": "~/vim",
+          "out": "one [t]wo three four five\nConsole.WriteLine(\"Hello, Vim!\");\nlast line\n",
+          "status": 0
+        },
+        {
+          "cmd": "bash press.sh 'www' words.txt",
+          "dir": "~/vim",
+          "out": "one two three [f]our five\nConsole.WriteLine(\"Hello, Vim!\");\nlast line\n",
+          "status": 0
+        },
+        {
+          "cmd": "bash press.sh '3w' words.txt",
+          "dir": "~/vim",
+          "out": "one two three [f]our five\nConsole.WriteLine(\"Hello, Vim!\");\nlast line\n",
+          "status": 0
+        },
+        {
+          "cmd": "bash press.sh 'e' words.txt",
+          "dir": "~/vim",
+          "out": "on[e] two three four five\nConsole.WriteLine(\"Hello, Vim!\");\nlast line\n",
+          "status": 0
+        },
+        {
+          "cmd": "bash press.sh '$' words.txt",
+          "dir": "~/vim",
+          "out": "one two three four fiv[e]\nConsole.WriteLine(\"Hello, Vim!\");\nlast line\n",
+          "status": 0
+        },
+        {
+          "cmd": "bash press.sh '$b' words.txt",
+          "dir": "~/vim",
+          "out": "one two three four [f]ive\nConsole.WriteLine(\"Hello, Vim!\");\nlast line\n",
+          "status": 0
+        }
+      ]
+    },
+    "l5-motion-line": {
+      "setup": [
+        "cd vim"
+      ],
+      "steps": [
+        {
+          "cmd": "bash press.sh 'j' words.txt",
+          "dir": "~/vim",
+          "out": "one two three four five\n[C]onsole.WriteLine(\"Hello, Vim!\");\nlast line\n",
+          "status": 0
+        },
+        {
+          "cmd": "bash press.sh 'jf(' words.txt",
+          "dir": "~/vim",
+          "out": "one two three four five\nConsole.WriteLine[(]\"Hello, Vim!\");\nlast line\n",
+          "status": 0
+        },
+        {
+          "cmd": "bash press.sh 'jt(' words.txt",
+          "dir": "~/vim",
+          "out": "one two three four five\nConsole.WriteLin[e](\"Hello, Vim!\");\nlast line\n",
+          "status": 0
+        },
+        {
+          "cmd": "bash press.sh 'jf(%' words.txt",
+          "dir": "~/vim",
+          "out": "one two three four five\nConsole.WriteLine(\"Hello, Vim!\"[)];\nlast line\n",
+          "status": 0
+        },
+        {
+          "cmd": "bash press.sh 'G' words.txt",
+          "dir": "~/vim",
+          "out": "one two three four five\nConsole.WriteLine(\"Hello, Vim!\");\n[l]ast line\n",
+          "status": 0
+        }
+      ]
+    },
+    "l5-delete": {
+      "setup": [
+        "cd vim"
+      ],
+      "steps": [
+        {
+          "cmd": "bash press.sh 'dw' words.txt",
+          "dir": "~/vim",
+          "out": "[t]wo three four five\nConsole.WriteLine(\"Hello, Vim!\");\nlast line\n",
+          "status": 0
+        },
+        {
+          "cmd": "bash press.sh 'd3w' words.txt",
+          "dir": "~/vim",
+          "out": "[f]our five\nConsole.WriteLine(\"Hello, Vim!\");\nlast line\n",
+          "status": 0
+        },
+        {
+          "cmd": "bash press.sh 'd$' words.txt",
+          "dir": "~/vim",
+          "out": "[]\nConsole.WriteLine(\"Hello, Vim!\");\nlast line\n",
+          "status": 0
+        },
+        {
+          "cmd": "bash press.sh 'dd' words.txt",
+          "dir": "~/vim",
+          "out": "[C]onsole.WriteLine(\"Hello, Vim!\");\nlast line\n",
+          "status": 0
+        },
+        {
+          "cmd": "bash press.sh 'x' words.txt",
+          "dir": "~/vim",
+          "out": "[n]e two three four five\nConsole.WriteLine(\"Hello, Vim!\");\nlast line\n",
+          "status": 0
+        },
+        {
+          "cmd": "bash press.sh 'd3wu' words.txt",
+          "dir": "~/vim",
+          "out": "[o]ne two three four five\nConsole.WriteLine(\"Hello, Vim!\");\nlast line\n",
+          "status": 0
+        }
+      ]
+    },
+    "l5-change": {
+      "setup": [
+        "cd vim"
+      ],
+      "steps": [
+        {
+          "cmd": "bash press.sh 'cwONE<Esc>' words.txt",
+          "dir": "~/vim",
+          "out": "ON[E] two three four five\nConsole.WriteLine(\"Hello, Vim!\");\nlast line\n",
+          "status": 0
+        },
+        {
+          "cmd": "bash press.sh 'jci\"Hi<Esc>' words.txt",
+          "dir": "~/vim",
+          "out": "one two three four five\nConsole.WriteLine(\"H[i]\");\nlast line\n",
+          "status": 0
+        },
+        {
+          "cmd": "bash press.sh 'jdi(' words.txt",
+          "dir": "~/vim",
+          "out": "one two three four five\nConsole.WriteLine([)];\nlast line\n",
+          "status": 0
+        },
+        {
+          "cmd": "bash press.sh 'jda(' words.txt",
+          "dir": "~/vim",
+          "out": "one two three four five\nConsole.WriteLine[;]\nlast line\n",
+          "status": 0
+        }
+      ]
+    },
+    "l5-search": {
+      "setup": [
+        "cd vim"
+      ],
+      "steps": [
+        {
+          "cmd": "bash press.sh '/four<CR>' words.txt",
+          "dir": "~/vim",
+          "out": "one two three [f]our five\nConsole.WriteLine(\"Hello, Vim!\");\nlast line\n",
+          "status": 0
+        },
+        {
+          "cmd": "bash press.sh ':%s/o/0/g<CR>' words.txt",
+          "dir": "~/vim",
+          "out": "0ne tw0 three f0ur five\n[C]0ns0le.WriteLine(\"Hell0, Vim!\");\nlast line\n",
+          "status": 0
+        }
+      ]
+    },
+    "l5-fizz": {
+      "setup": [
+        "cd vim"
+      ],
+      "steps": [
+        {
+          "cmd": "dotnet run fizzbuzz.cs",
+          "dir": "~/vim",
+          "out": "fizzbuzz\n1\n2\nfizz\n4\n5\nfizz\n7\n8\nfizz\n10\n",
+          "status": 0
+        },
+        {
+          "cmd": "bash press.sh '/0<CR>r1/10<CR>cwint.Parse(args[0])<Esc>9Gf3r5:wq<CR>' fizzbuzz.cs",
+          "dir": "~/vim",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet run fizzbuzz.cs -- 15",
+          "dir": "~/vim",
+          "out": "1\n2\nfizz\n4\nbuzz\nfizz\n7\n8\nfizz\nbuzz\n11\nfizz\n13\n14\nfizzbuzz\n",
+          "status": 0
+        },
+        {
+          "cmd": "cat fizzbuzz.cs",
+          "dir": "~/vim",
+          "out": "// 1 から数を数え、3 の倍数で fizz、5 の倍数で buzz、両方で fizzbuzz と出したい。\n// でも、3 か所まちがっています。\nfor (int i = 1; i <= int.Parse(args[0]); i++)\n{\n    if (i % 3 == 0 && i % 5 == 0)\n        Console.WriteLine(\"fizzbuzz\");\n    else if (i % 3 == 0)\n        Console.WriteLine(\"fizz\");\n    else if (i % 5 == 0)\n        Console.WriteLine(\"buzz\");\n    else\n        Console.WriteLine(i);\n}\n",
+          "status": 0
+        }
+      ]
+    },
+    "l5-vimrc": {
+      "setup": [
+        "cd vim"
+      ],
+      "steps": [
+        {
+          "cmd": "vim -N -u sample.vimrc -es -c 'set number? ignorecase?' -c q",
+          "dir": "~/vim",
+          "out": "  number  ignorecase\n",
+          "status": 0
+        }
+      ]
+    },
+    "l6-bug": {
+      "setup": [
+        "cd debug"
+      ],
+      "steps": [
+        {
+          "cmd": "dotnet run average.cs",
+          "dir": "~/debug",
+          "out": "平均: 60\n",
+          "status": 0
+        }
+      ]
+    },
+    "l6-print": {
+      "setup": [
+        "cd debug"
+      ],
+      "steps": [
+        {
+          "cmd": "dotnet run average-debug.cs",
+          "dir": "~/debug",
+          "out": "i=1 scores[i]=85 total=85\ni=2 scores[i]=90 total=175\ni=3 scores[i]=65 total=240\n平均: 60\n",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet run average-debug.cs 2> /dev/null",
+          "dir": "~/debug",
+          "out": "平均: 60\n",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet run average-debug.cs 2> trace.txt",
+          "dir": "~/debug",
+          "out": "平均: 60\n",
+          "status": 0
+        },
+        {
+          "cmd": "cat trace.txt",
+          "dir": "~/debug",
+          "out": "i=1 scores[i]=85 total=85\ni=2 scores[i]=90 total=175\ni=3 scores[i]=65 total=240\n",
+          "status": 0
+        }
+      ]
+    },
+    "l6-log": {
+      "setup": [
+        "cd debug"
+      ],
+      "steps": [
+        {
+          "cmd": "dotnet run log.cs",
+          "dir": "~/debug",
+          "out": "[info] 4 個の点数を読みます\n[error] abc は数ではないので飛ばします\n[info] 3 個を足しました\n平均: 81\n",
+          "status": 0
+        },
+        {
+          "cmd": "LOG_LEVEL=debug dotnet run log.cs",
+          "dir": "~/debug",
+          "out": "[info] 4 個の点数を読みます\n[debug] 70 を足して total=70\n[debug] 85 を足して total=155\n[error] abc は数ではないので飛ばします\n[debug] 90 を足して total=245\n[info] 3 個を足しました\n平均: 81\n",
+          "status": 0
+        },
+        {
+          "cmd": "LOG_LEVEL=error dotnet run log.cs",
+          "dir": "~/debug",
+          "out": "[error] abc は数ではないので飛ばします\n平均: 81\n",
+          "status": 0
+        }
+      ]
+    },
+    "l6-crash": {
+      "setup": [
+        "cd debug"
+      ],
+      "steps": [
+        {
+          "cmd": "dotnet run crash.cs",
+          "dir": "~/debug",
+          "out": "Unhandled exception. System.IndexOutOfRangeException: Index was outside the bounds of the array.\n   at Program.<<Main>$>g__Sum|0_0(Int32[] values) in /home/learner/debug/crash.cs:line 10\n   at Program.<Main>$(String[] args) in /home/learner/debug/crash.cs:line 3\n",
+          "status": 127
+        }
+      ]
+    },
+    "l6-time": {
+      "setup": [
+        "cd debug"
+      ],
+      "steps": [
+        {
+          "cmd": "time sleep 1",
+          "vary": [
+            "\\d+m\\d+\\.\\d+s"
+          ],
+          "dir": "~/debug",
+          "out": "\nreal\t0m1.419s\nuser\t0m0.046s\nsys\t0m0.218s\n",
+          "status": 0
+        },
+        {
+          "cmd": "time dotnet run primes.cs",
+          "vary": [
+            "\\d+m\\d+\\.\\d+s",
+            "\\d+ ms"
+          ],
+          "dir": "~/debug",
+          "out": "割る数を n まで試す: 6057 個 238 ms\n割る数を √n まで試す: 6057 個 3 ms\n√n までのほうが速い: True\n\nreal\t0m1.722s\nuser\t0m0.015s\nsys\t0m0.218s\n",
+          "status": 0
+        }
+      ]
+    },
+    "l6-stopwatch": {
+      "setup": [
+        "cd debug"
+      ],
+      "steps": [
+        {
+          "cmd": "dotnet run primes.cs",
+          "vary": [
+            "\\d+ ms"
+          ],
+          "dir": "~/debug",
+          "out": "割る数を n まで試す: 6057 個 236 ms\n割る数を √n まで試す: 6057 個 2 ms\n√n までのほうが速い: True\n",
+          "status": 0
+        }
+      ]
+    },
+    "l6-ex1": {
+      "setup": [
+        "cd debug"
+      ],
+      "steps": [
+        {
+          "cmd": "sed 's/int i = 1/int i = 0/' average.cs > fixed.cs",
+          "dir": "~/debug",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet run fixed.cs",
+          "dir": "~/debug",
+          "out": "平均: 77\n",
+          "status": 0
+        }
+      ]
+    },
+    "l6-ex2": {
+      "setup": [
+        "cd debug"
+      ],
+      "steps": [
+        {
+          "cmd": "LOG_LEVEL=debug dotnet run log.cs 2>&1 | grep -c debug",
+          "dir": "~/debug",
+          "out": "3\n",
+          "status": 0
+        },
+        {
+          "cmd": "LOG_LEVEL=debug dotnet run log.cs 2>&1 >/dev/null | grep error",
+          "dir": "~/debug",
+          "out": "[error] abc は数ではないので飛ばします\n",
+          "status": 0
+        }
+      ]
+    },
+    "l5-ex1": {
+      "setup": [
+        "cd vim"
+      ],
+      "steps": [
+        {
+          "cmd": "bash press.sh '2wcwTHREE<Esc>' words.txt",
+          "dir": "~/vim",
+          "out": "one two THRE[E] four five\nConsole.WriteLine(\"Hello, Vim!\");\nlast line\n",
+          "status": 0
+        },
+        {
+          "cmd": "bash press.sh '/three<CR>cwTHREE<Esc>' words.txt",
+          "dir": "~/vim",
+          "out": "one two THRE[E] four five\nConsole.WriteLine(\"Hello, Vim!\");\nlast line\n",
+          "status": 0
+        }
+      ]
+    },
+    "l5-ex2": {
+      "setup": [
+        "cd vim"
+      ],
+      "steps": [
+        {
+          "cmd": "bash press.sh ':%s/fizz/Fizz/g<CR>:wq<CR>' fizzbuzz.cs",
+          "dir": "~/vim",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "grep -n Fizz fizzbuzz.cs",
+          "dir": "~/vim",
+          "out": "1:// 1 から数を数え、3 の倍数で Fizz、5 の倍数で buzz、両方で Fizzbuzz と出したい。\n6:        Console.WriteLine(\"Fizzbuzz\");\n8:        Console.WriteLine(\"Fizz\");\n",
+          "status": 0
+        }
+      ]
+    },
+    "l6-ex3": {
+      "setup": [
+        "cd debug"
+      ],
+      "steps": [
+        {
+          "cmd": "sed 's/60000/120000/' primes.cs > primes2.cs",
+          "dir": "~/debug",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet run primes.cs",
+          "vary": [
+            "\\d+ ms"
+          ],
+          "dir": "~/debug",
+          "out": "割る数を n まで試す: 6057 個 209 ms\n割る数を √n まで試す: 6057 個 2 ms\n√n までのほうが速い: True\n",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet run primes2.cs",
+          "vary": [
+            "\\d+ ms"
+          ],
+          "dir": "~/debug",
+          "out": "割る数を n まで試す: 11301 個 782 ms\n割る数を √n まで試す: 11301 個 5 ms\n√n までのほうが速い: True\n",
+          "status": 0
+        }
+      ]
+    },
+    "l6-ex4": {
+      "setup": [
+        "cd debug"
+      ],
+      "steps": [
+        {
+          "cmd": "sed 's/<= values/< values/' crash.cs > crash-fixed.cs",
+          "dir": "~/debug",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet run crash-fixed.cs",
+          "dir": "~/debug",
+          "out": "245\n",
           "status": 0
         }
       ]

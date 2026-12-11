@@ -1,0 +1,225 @@
+---
+title: 開発環境とツール
+description: dotnet build の警告を読み、エディターの波線が同じ知らせだと確かめます。.editorconfig で知らせの重さを決め、dotnet format で空白をそろえます。言語サーバーと AI の補完のしくみも見ます。
+tldr:
+  - '🎯 警告を読み、知らせの重さを自分で決められる!'
+  - '💡 エディターの波線と dotnet build は同じ知らせ'
+  - '⚠️ AI の提案は、ビルドと実行で確かめてから使う'
+sidebar:
+  order: 4
+module:
+  minutes: 60
+  level: 中級
+  objectives:
+    - dotnet build の警告とエラーの行から、ファイル・行・番号を読み取れる
+    - エディターの波線が、言語サーバーから届くしくみを説明できる
+    - .editorconfig に 1 行書いて、知らせの重さを変えられる
+    - dotnet format で空白をそろえ、--verify-no-changes で確かめられる
+    - AI の補完の提案を、ビルドと実行で確かめてから使える
+  prerequisites:
+    - '[データ加工](../03-data-wrangling/)'
+    - '[開発環境を用意する](../../get-started/02-setup/)'
+references:
+  - title: 'The Missing Semester 2026（原文）, Development Environment and Tools'
+    url: https://missing.csail.mit.edu/2026/development-environment/
+  - title: 'Microsoft Learn — コード分析の構成オプション(.editorconfig と重大度)'
+    url: https://learn.microsoft.com/ja-jp/dotnet/fundamentals/code-analysis/configuration-options
+  - title: 'Microsoft Learn — dotnet format'
+    url: https://learn.microsoft.com/ja-jp/dotnet/core/tools/dotnet-format
+  - title: 'Visual Studio Code — C# の拡張機能(英語)'
+    url: https://code.visualstudio.com/docs/languages/csharp
+  - title: 'Language Server Protocol(英語)'
+    url: https://microsoft.github.io/language-server-protocol/
+---
+import { Quiz, Summary, Viz } from '../../../components';
+import ShellSession from '../../../components/ShellSession.astro';
+import WorkspaceFile from '../../../components/WorkspaceFile.astro';
+import { steps } from '../../../data/missing-semester/sessions';
+import { workspaceFile } from '../../../data/missing-semester/workspace';
+export const warnSource = workspaceFile('devenv/warn/Program.cs');
+
+第1〜3回は、シェルで文字を打って、C# のプログラムを動かしてきました。では、C# を書く側の道具は、何をしてくれるのでしょう。
+この回では、エディターとコマンドの道具が、同じ「コードについての知らせ」をどう受け取り、どう使うかを確かめます。
+
+:::note[出典とライセンス]
+MIT の講義「The Missing Semester of Your CS Education」の「Development Environment and Tools」(2026 年版)をもとに、日本語の説明と図と例を作りました。原文は Python の道具(Ruff、Mypy、Pylance など)で示しますが、この回では C# の `dotnet build`・`.editorconfig`・`dotnet format` と、VS Code の C# の拡張機能で示します。原文の前半にある Vim は、[第5回](../05-vim/)でくわしく扱います。原文と同じ CC BY-NC-SA 4.0 で公開しています。[原文](https://missing.csail.mit.edu/2026/development-environment/)・[ライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)
+:::
+
+## 開発環境は、エディターと道具の組み合わせ
+
+コードを書くときに使う道具一式を、**開発環境** と呼びます。中心は文字を書くエディターで、まわりにコードを調べる道具、動かす道具、書き方をそろえる道具が付きます。
+
+組み合わせ方は、大きく 2 つあります。
+
+- **1 つのアプリにまとめる**: VS Code に C# Dev Kit を入れたものや、Visual Studio です。このような全部入りのアプリを IDE(統合開発環境)と呼びます。
+- **ターミナルで小さな道具を組み合わせる**: Vim で書き、`dotnet build` で調べ、`dotnet run` で動かします。画面の無いサーバーの上でも使えます。
+
+原文は「両方を知り、少なくとも 1 つを使いこなそう」とすすめています。この回では、どちらのやり方でも同じように届く「警告」を軸に進めます。
+
+## dotnet build の警告を読む
+
+例のフォルダの `devenv/warn` は、`dotnet new console` で作るのと同じ形のプロジェクトです。中の `Program.cs` は、1 行読んで、その文字数を出します。
+
+<WorkspaceFile file="devenv/warn/Program.cs" />
+
+`dotnet build` は、コードを動かせる形に変えるコマンドです。そのついでに、気になる所を **警告**(warning)として知らせます。
+
+<ShellSession id="l4-build" caption="dotnet build の出力。warning の行が 2 つずつあります。途中で 1 回、最後のまとめでもう 1 回出るからです。" />
+
+警告の行は、いつも同じ形をしています。
+
+- `/home/learner/devenv/warn/Program.cs(4,19)` — どのファイルの、何行目の何文字目か
+- `warning` — 知らせの重さ。もっと重いものは `error` です
+- `CS8602` — 知らせの番号。番号で検索すると、Microsoft Learn の説明が見つかります
+- その後ろ — 何が気になるかの説明と、どのプロジェクトか
+
+CS8602 は「null かもしれないものを、そのまま使っている」という知らせです。`Console.ReadLine()` は、読む行が無いと `null`(何も無い印)を返すからです。
+
+**やってみよう**: 3 行目の CS0219 は、何を知らせているでしょう。
+
+<details>
+<summary>答え</summary>
+
+`unused` という変数に 0 を入れたのに、その後どこでも使っていない、という知らせです。消し忘れや、使うつもりの変数の名前の打ち間違いに気付けます。
+
+</details>
+
+## 警告は本物の知らせ
+
+警告は、ビルドを止めません。でも、本当に起きる問題を指していることがあります。入力を渡した場合と、何も渡さない場合で動かしてみます。
+
+<ShellSession id="l4-run" caption="hello を渡すと 5。何も渡さないと、警告と同じ 4 行目で止まります。2>&1 | head -n 2 で、知らせの最初の 2 行だけを見ています。" />
+
+`< /dev/null` は「中身が空のファイルを入力にする」です(第2回)。読む行が無いので `ReadLine()` が `null` を返し、4 行目の `line.Length` で止まりました。警告の CS8602 と、同じ行です。
+
+## エディターに知らせを届ける: 言語サーバー
+
+VS Code で同じファイルを開くと、4 行目の `line` に波線が引かれます。この波線は、どこから来るのでしょう。
+
+VS Code の C# の拡張機能は、裏で **言語サーバー** という別のプログラムを動かします。言語サーバーは、隣で原稿を読み続ける校正係のようなものです。エディターが打った文字を渡すと、言語サーバーはコンパイラと同じ調べ方で読み、気になる所や、名前の意味を答えます。
+
+<Viz id="devenv" caption="エディターと言語サーバーのやり取り。波線と説明の中身は、上で記録した dotnet build の出力から取っています。" props={{ kind: 'lsp', source: warnSource, steps: steps('l4-build'), run: steps('l4-run') }} />
+
+エディターと言語サーバーの間の決まった聞き方を、Language Server Protocol(LSP)と呼びます。決まりが共通なので、同じ言語サーバーを VS Code からも Vim からも使えます。
+
+言語サーバーのおかげで使える、VS Code のキーをいくつか挙げます(Windows と Linux の既定のキーです)。
+
+- `F12`: 名前の上で押すと、その名前が作られた場所へ移る
+- `Shift+F12`: その名前を使っている所を、全部並べる
+- `F2`: 名前を変える。使っている所も、まとめて変わる
+- `Ctrl+Space`: 続きの候補(補完)を出す
+
+**やってみよう**: VS Code で「フォルダーを開く」から `devenv/warn` を開き、4 行目の波線にマウスを置いてください。出てくる説明が、上の `dotnet build` の CS8602 と同じかを確かめます。
+
+## 知らせの重さを決める: .editorconfig
+
+CS8602 のように、放っておくと止まる知らせは、警告ではなく「エラー」にしてビルドを止めたいことがあります。その決まりを書くのが **.editorconfig** です。フォルダに置く設定のメモで、そのフォルダから下のファイルの扱い方を書きます。
+
+<ShellSession id="l4-strict" caption="第1回の > と >> で .editorconfig を作り、dotnet build を動かし直します。CS8602 が error に変わり、ビルドが失敗しました。" />
+
+- `[*.cs]` — この下の行は「.cs で終わるファイル」に当てる、という見出し
+- `dotnet_diagnostic.CS8602.severity = error` — CS8602 の重さ(severity)を error にする
+
+<Viz id="devenv" caption=".editorconfig に 1 行書く前と後で、同じ CS8602 の重さとビルドの終わり方が変わる様子。数は記録した出力のものです。" props={{ kind: 'severity', steps: steps('l4-build'), strict: steps('l4-strict') }} />
+
+:::tip[エディターも同じ .editorconfig を読む]
+VS Code の C# の拡張機能も、同じ `.editorconfig` を読みます。CS8602 を error にすると、波線も赤に変わります。決まりをファイルに書いておくと、エディターでもコマンドでも、チームの誰が使っても同じ重さになります。上のフォルダの `.editorconfig` を探しに行かせたくないときは、最初の `[ ]` より前に `root = true` を書きます。
+:::
+
+## 書き方をそろえる: フォーマッター
+
+空白の数やかっこの置き方がばらばらだと、読みにくくなります。それを決まりどおりに直す道具を、**フォーマッター** と呼びます。C# では `dotnet format` を使います。
+
+`devenv/tidy` に、空白のそろっていない `sum.cs` と、そろえ方を書いた `.editorconfig` があります。
+
+<WorkspaceFile file="devenv/tidy/.editorconfig" lang="ini" />
+
+<ShellSession id="l4-format" caption="--verify-no-changes で直す所を確かめ(終了コード 2)、オプションを外して直し、もう一度確かめます。" />
+
+使ったオプションは 3 つです。
+
+- `whitespace` — 空白と改行だけを直す
+- `--folder` — プロジェクトのファイル(.csproj)を読まずに、フォルダの中の .cs を直接見る
+- `--verify-no-changes` — ファイルは書き換えずに、直す所があるかだけを確かめる。あれば終了コードが 0 以外になる
+
+<Viz id="devenv" caption="dotnet format が挙げた所と、直す前と後の行。· は空白を表します。" props={{ kind: 'format', steps: steps('l4-format') }} />
+
+`--verify-no-changes` は、第2回の `&&` と組み合わせると便利です。「整っていれば次へ進む」を 1 行で書けます。
+
+:::note[リンター: 書き方の決まりを調べる道具]
+コードの書き方の決まりを調べる道具を、リンターと呼びます。C# では、`dotnet build` の中で動く「アナライザー」がその役目です。CS8602 のような番号の知らせも、アナライザーの仲間が出しています。`whitespace` を付けずに `dotnet format` を使うと、空白のほかに、アナライザーが直し方を知っている書き方も直します(プロジェクトを読むので、少し時間がかかります)。VS Code では、「ドキュメントのフォーマット」(Windows は `Shift+Alt+F`)で、同じ決まりで整えられます。
+:::
+
+## AI による補完
+
+最近のエディターには、AI(大量の文章とコードから学んだプログラム)が続きを提案する機能があります。VS Code では GitHub Copilot が代表です。打っている途中に、薄い文字で続きの候補が出て、`Tab` で受け入れます。範囲を選んで「こう直して」と頼む使い方もあります。
+
+便利ですが、AI の提案は、もっともらしい間違いを含むことがあります。この回で見た道具で、毎回確かめます。
+
+- `dotnet build` で、新しい警告やエラーが出ていないか
+- `dotnet format --verify-no-changes` で、書き方がそろっているか
+- `dotnet run` で、思ったとおりに動くか
+
+:::caution[提案を受け入れる前に読む]
+`Tab` を押すと、読まないまま大きな塊が入ってしまうことがあります。入る前に、何をするコードかを 1 行ずつ読み、分からない所は受け入れないでおきます。料金や使える量はプランによって違い、よく変わるので、使う前に公式のページで確かめてください。AI にまとまった仕事を任せる使い方(エージェント)は、このパスの後の回で扱う予定です。
+:::
+
+<details>
+<summary>拡張機能でできること(原文の残りの話題)</summary>
+
+VS Code は、拡張機能を足して働きを増やせます。原文が挙げているものを、VS Code の拡張機能の名前で並べます。
+
+- **Dev Containers** — 開発に使う道具一式を「コンテナー」という箱に入れて、どのパソコンでも同じ環境で作業する
+- **Remote - SSH** — 遠くのコンピューターに ssh でつないで、そこにあるファイルを手元の VS Code で編集する
+- **Live Share** — 同じファイルを、複数の人が同時に編集する
+
+Vim のキーで VS Code を使う拡張機能もあります(第5回で触れます)。拡張機能は、VS Code の左の「拡張機能」の画面で、名前で探して入れます。
+
+</details>
+
+## 課題
+
+原文の演習(言語サーバーで定義へ移る、拡張機能を探す)をもとに、このサイトで作った課題です。
+
+1. VS Code で `devenv/warn` を開き、`Console.WriteLine` の上で `F12` を押してください。どんな画面が開くでしょう。`Shift+F12` で、`line` を使っている所も並べてください。
+2. `dotnet build > build.txt` の後、`grep -c warning build.txt` は 4 を出しました。警告は 2 つなのに、なぜ 4 でしょう。重ならないように数えてください。
+3. `.editorconfig` で CS0219 を error にして、ビルドが失敗し、終了コードが 1 になることを確かめてください。error の行だけを、重ならないように出してください。
+4. VS Code の拡張機能の画面で、C# を書くのに役立ちそうな拡張機能を 1 つ探し、何をしてくれるかを説明文から読み取ってください。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. `Console` が作られた場所として、.NET の部品の中身(読み取り専用のファイル)が開きます。自分で書いていないコードでも、言語サーバーが場所を教えてくれます。`Shift+F12` では、2 行目と 4 行目の `line` が並びます。
+
+2. 警告は、ビルドの途中で 1 回、最後のまとめでもう 1 回出るからです。同じ行が 2 回あるので、第3回の `sort | uniq` で同じ行を 1 つにまとめてから数えます。
+
+<ShellSession id="l4-ex1" caption="課題 2 の解答例。" />
+
+3. 本文と同じく、`echo` と `>>` で `.editorconfig` を作ります。番号だけを CS0219 に変えます。
+
+<ShellSession id="l4-ex2" caption="課題 3 の解答例。; で 2 つのコマンドを続けて動かし、ビルドの終了コードを出しています。" />
+
+4. たとえば「C# Dev Kit」は、プロジェクトの一覧の画面やテストの実行を足します。説明文の「Features」の所を読むと、何ができるかが分かります。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="missing-semester-04-quiz" questions={[
+  { q: '`Program.cs(4,19): warning CS8602: …` の `(4,19)` が表すものは？', choices: ['警告の数と、エラーの数', '4 行目の 19 文字目', 'ビルドにかかった秒数'], answer: 1, explain: 'ファイルの名前の後ろのかっこは、行と列(何文字目か)です。数や時間は、最後のまとめに出ます。' },
+  { q: 'VS Code の波線と `dotnet build` の警告の関係は？', choices: ['言語サーバーが同じ調べ方で出した、同じ知らせ', 'エディターが独自に見つけた、別の知らせ', '保存したときだけ出る、ビルドの記録'], answer: 0, explain: '言語サーバーはコンパイラと同じ調べ方を使うので、同じ番号の知らせが届きます。保存しなくても、打つたびに調べ直します。' },
+  { q: '`.editorconfig` に `dotnet_diagnostic.CS8602.severity = error` と書くと？', choices: ['CS8602 の知らせが出なくなる', 'すべての警告がエラーになる', 'CS8602 だけがエラーになり、ビルドが失敗する'], answer: 2, explain: '名前を書いた知らせだけが変わります。知らせを出さないのは none です。' },
+  { q: '`dotnet format whitespace --folder --verify-no-changes` がすることは？', choices: ['空白を直して保存する', '直す所があるかだけを確かめ、あれば 0 以外で終わる', 'ビルドして警告を数える'], answer: 1, explain: '--verify-no-changes はファイルを書き換えません。直すときは、このオプションを外します。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 開発環境は、エディターと、調べる・動かす・そろえる道具の組み合わせです。IDE にまとめても、ターミナルで組み合わせてもかまいません。
+- `dotnet build` の警告は「ファイル(行,列): 重さ 番号: 説明」の形です。番号で調べられます。
+- エディターの波線は、言語サーバーが同じ調べ方で出した知らせです。`F12` で定義へ移るのも、言語サーバーの答えです。
+- `.editorconfig` の `dotnet_diagnostic.番号.severity` で、知らせの重さを決められます。error にするとビルドが止まります。
+- `dotnet format` で空白をそろえ、`--verify-no-changes` で確かめます。AI の提案も、同じ道具で確かめてから使います。
+</Summary>
+
+次の[第5回 エディター Vim](../05-vim/)では、ターミナルの中で使えるエディター Vim で、キーを組み合わせて速く書き換える方法を学びます。

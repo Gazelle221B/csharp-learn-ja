@@ -149,6 +149,9 @@ export const knowledgeMap = [
       { id: 'ms-shell', label: 'シェルでファイルを動かす', term: 'cd と ls、パス、リダイレクト、パイプ', pages: ['missing-semester/01-shell'] },
       { id: 'ms-environment', label: 'プログラムの入口と出口を操る', term: '引数、標準エラー出力、環境変数、PATH、終了コード、ジョブ', pages: ['missing-semester/02-command-line-environment'] },
       { id: 'ms-wrangling', label: 'ログから数を取り出す', term: 'grep、sed、正規表現、sort と uniq、awk', pages: ['missing-semester/03-data-wrangling'] },
+      { id: 'ms-devenv', label: 'C# を書く道具を整える', term: '警告、言語サーバー、.editorconfig、dotnet format', pages: ['missing-semester/04-development-environment'] },
+      { id: 'ms-vim', label: 'キーだけでファイルを直す', term: 'Vim のモード、動き、操作、検索と置換', pages: ['missing-semester/05-vim'] },
+      { id: 'ms-debugging', label: '原因と遅い所を探す', term: 'printf デバッグ、ログ、ブレークポイント、例外の知らせ、time、Stopwatch', pages: ['missing-semester/06-debugging-profiling'] },
     ],
   },
   {

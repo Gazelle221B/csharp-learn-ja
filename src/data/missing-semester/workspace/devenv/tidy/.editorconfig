@@ -1,0 +1,7 @@
+# この下のフォルダの .cs の書き方を決めます。
+root = true
+
+[*.cs]
+indent_style = space
+indent_size = 4
+end_of_line = lf

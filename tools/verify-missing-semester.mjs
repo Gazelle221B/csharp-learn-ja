@@ -9,6 +9,7 @@
 // 置き換えの規則(記録と照合の両方に同じものを使う):
 // 1. 例は毎回空の作業場所 /tmp/missing-semester-verify に、
 //    src/data/missing-semester/workspace を home/learner として写してから動かす。
+//    写したファイルの時刻は写した時刻にそろえる(dotnet run が前の回に作った古いビルドを使わないように)。
 //    HOME もそこを指すので、出力の /tmp/missing-semester-verify は取り除き、/home/learner に見せる。
 //    コマンドに書いた /home/learner は、実行の直前に同じ作業場所へ読み替える。
 // 2. 改行は \r\n を \n にそろえる(Windows の Console.WriteLine は \r\n を出す)。
@@ -17,9 +18,15 @@
 // 4. 印 tty の付いた手順では、ls に -C -T 0 を付けて動かす。端末に出す ls は横に並べるが、
 //    記録はファイルに出すので、そのままだと 1 行に 1 つになるため。桁そろえのタブは空白にする
 //    (端末ではタブが空白と同じ見た目になるので、表示を同じにするため)。
+// 5. Windows の dotnet が出す \home\learner\… の形の場所(1 の取り除きの後に残る)は、/ で区切る形にそろえる。
+//    Linux と Mac の dotnet が出す /home/learner/… と同じ見た目にするため。
+// 6. 手順に vary(正規表現の文字列の配列)があれば、照合の前に、記録と実行の両方で当たった所を … に置き換える。
+//    時間のように毎回変わる数に使う。記録には実際に動かしたときの出力を、そのまま「例」として残す。
+//    変わらない部分(行の並び、ラベル、プログラムが出した大小の判定)は、そのまま照合する。
 // PATH は /usr/bin と dotnet の場所だけにし、LANG・LC_ALL は C.UTF-8、TZ は UTC に固定する。
+// dotnet のメッセージは DOTNET_CLI_UI_LANGUAGE=ja で日本語にそろえる。
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -74,7 +81,7 @@ function script(session, pathValue) {
     `export HOME="$SANDBOX${home}"`,
     `export PATH=${quote(pathValue)}`,
     'export LANG=C.UTF-8 LC_ALL=C.UTF-8 TZ=UTC COLUMNS=80',
-    'export DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1',
+    'export DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1 DOTNET_CLI_UI_LANGUAGE=ja',
     'unset GREETING CDPATH BASH_ENV ENV',
     'cd "$HOME"',
     'shopt -s expand_aliases',
@@ -110,7 +117,13 @@ export function normalize(text, sandboxHost) {
   for (const prefix of [sandboxPosix, sandboxHost, sandboxHost.replaceAll('/', '\\')]) {
     if (prefix) result = result.replaceAll(prefix, '');
   }
+  result = result.replace(/\\home\\learner(?:\\[^\\\s:*?"<>|()[\]]+)*\\?/g, (found) => found.replaceAll('\\', '/'));
   return result.replace(/^.*?run\.sh: (?:eval: )?line \d+: /gm, 'bash: ');
+}
+
+/** vary に書いた、毎回変わる所を … に置き換えます(照合のときだけ使います)。 */
+export function mask(text, vary = []) {
+  return vary.reduce((result, pattern) => result.replace(new RegExp(pattern, 'g'), '…'), text);
 }
 
 function displayDir(dir) {
@@ -127,6 +140,19 @@ function privacyProblems(text) {
   return problems;
 }
 
+/**
+ * Copy the workspace and set every file's time to now. Windows keeps the time of the original file
+ * when copying, and dotnet run file.cs then may reuse a build of an older content that an earlier
+ * run left behind (dotnet decides by the file time whether to build again).
+ */
+function copyWorkspace(target) {
+  cpSync(workspace, target, { recursive: true });
+  const now = new Date();
+  for (const entry of readdirSync(target, { recursive: true, withFileTypes: true })) {
+    if (entry.isFile()) utimesSync(path.join(entry.parentPath, entry.name), now, now);
+  }
+}
+
 /** Copy the workspace and replay one session in the local bash. */
 function replayLocal(id, session, context) {
   const sandboxHost = path.join(context.tmp, 'missing-semester-verify');
@@ -134,7 +160,7 @@ function replayLocal(id, session, context) {
   mkdirSync(path.join(sandboxHost, 'home'), { recursive: true });
   mkdirSync(path.join(sandboxHost, 'cmd'));
   mkdirSync(path.join(sandboxHost, 'out'));
-  cpSync(workspace, path.join(sandboxHost, 'home', 'learner'), { recursive: true });
+  copyWorkspace(path.join(sandboxHost, 'home', 'learner'));
   (session.setup ?? []).forEach((command, index) =>
     writeFileSync(path.join(sandboxHost, 'cmd', `setup-${index}`), toLocalCommand(command)));
   session.steps.forEach((step, index) =>
@@ -161,7 +187,7 @@ function replayRemote(id, session, host) {
   mkdirSync(path.join(local, 'home'), { recursive: true });
   mkdirSync(path.join(local, 'cmd'));
   mkdirSync(path.join(local, 'out'));
-  cpSync(workspace, path.join(local, 'home', 'learner'), { recursive: true });
+  copyWorkspace(path.join(local, 'home', 'learner'));
   (session.setup ?? []).forEach((command, index) =>
     writeFileSync(path.join(local, 'cmd', `setup-${index}`), toLocalCommand(command)));
   session.steps.forEach((step, index) =>
@@ -172,7 +198,7 @@ function replayRemote(id, session, host) {
   try {
     const tar = run('tar', ['-C', local, '-cf', '-', '.'], { encoding: 'buffer' });
     const remoteScript = [
-      `rm -rf ${sandboxPosix}`, `mkdir -p ${sandboxPosix}`, `tar -C ${sandboxPosix} -xf -`,
+      `rm -rf ${sandboxPosix}`, `mkdir -p ${sandboxPosix}`, `tar -C ${sandboxPosix} -xmf -`,
       `chmod +x ${sandboxPosix}${home}/scripts/*.sh ${sandboxPosix}${home}/bin/* 2>/dev/null`,
       'for d in /usr/local/share/dotnet /usr/share/dotnet /usr/lib/dotnet "$HOME/.dotnet" /opt/homebrew/bin /usr/local/bin; do [ -x "$d/dotnet" ] && { MS_DOTNET_DIR="$d"; break; }; done',
       `MS_DOTNET_DIR="$MS_DOTNET_DIR" bash --norc --noprofile ${sandboxPosix}/run.sh >/dev/null 2>&1`,
@@ -212,7 +238,7 @@ function main() {
       const actual = replayRemote(id, session, values.remote);
       session.steps.forEach((step, index) => {
         const got = actual[index];
-        if (got.out !== step.out || got.status !== step.status) {
+        if (mask(got.out, step.vary) !== mask(step.out, step.vary) || got.status !== step.status) {
           differences++;
           console.log(`差 ${id} #${index + 1} $ ${step.cmd}\n  記録: ${JSON.stringify(step.out)} (${step.status})\n  ${values.remote}: ${JSON.stringify(got.out)} (${got.status})`);
         }
@@ -236,7 +262,8 @@ function main() {
         return;
       }
       for (const key of ['dir', 'out', 'status']) {
-        if (step[key] !== got[key]) {
+        const same = key === 'out' ? mask(step.out, step.vary) === mask(got.out, step.vary) : step[key] === got[key];
+        if (!same) {
           failures.push(`${id} #${index + 1} $ ${step.cmd}\n  ${key} 記録: ${JSON.stringify(step[key])}\n  ${key} 実行: ${JSON.stringify(got[key])}`);
         }
       }
