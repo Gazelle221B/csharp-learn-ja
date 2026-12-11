@@ -3115,4 +3115,40 @@ export const conceptRecaps = {
     recap: '奥のぼけは自分の CoC までに止め、手前のぼけは外へ広げ、元の絵と混ぜる割合を決めます。',
     heading: { unity: '手前と奥を分ける' },
   },
+  'unity-advanced-post-after': {
+    recap: 'FXAA は色の調整が終わった 0〜1 の絵で縁を探すので、URP の後処理の後にパスを差し込みます。',
+    heading: { unity: '後処理の後に差し込む' },
+  },
+  'unity-advanced-fxaa-luminance': {
+    recap: '1つ目のパスで明るさを α に入れます。緑だけで読むと速い代わりに、緑のない縁を見逃します。',
+    heading: { unity: '明るさを α に入れる' },
+  },
+  'unity-advanced-fxaa-edge-steps': {
+    recap: '縁の上を 1、1.5、2 … と進んで端を探し、近い端ほど大きく、0.5 − 近い距離 ÷ 両方の距離で混ぜます。',
+    heading: { unity: '縁に沿って端を探す' },
+  },
+  'unity-advanced-aa-compare': {
+    recap: 'FXAA と SMAA は描き終えた絵だけを見ます。MSAA は描くときに1画素の中の複数の場所を調べます。',
+    heading: { unity: 'URP の FXAA・SMAA・MSAA と比べる' },
+  },
+  'unity-advanced-triplanar-uv': {
+    recap: '世界の位置 × Map Scale から、X の向きは zy、Y は xz、Z は xy の3組の UV を作ります。',
+    heading: { unity: '世界の位置を3つの向きから映す' },
+  },
+  'unity-advanced-triplanar-weights': {
+    recap: '|法線| から Offset を引き、何乗かして合計で割ります。何乗かが大きいほど混ざる所は狭くなります。',
+    heading: { unity: '面の向きで重みを付ける' },
+  },
+  'unity-advanced-triplanar-height': {
+    recap: 'MOHS マップの B の高さを重みに掛け、高い所の模様を優先して見せます。強さは 0〜0.99 です。',
+    heading: { unity: '高さで混ぜ方を変える' },
+  },
+  'unity-advanced-triplanar-mirror': {
+    recap: '−X・−Y・+Z の面では U の符号を逆にし、法線マップの横の傾きも逆にして裏返りを直します。',
+    heading: { unity: '裏返った模様を直す' },
+  },
+  'unity-advanced-top-maps': {
+    recap: '法線の Y が正の画素だけ、Y の向きで読む色・MOHS・法線の画像を、上の面用に取り替えます。',
+    heading: { unity: '上の面だけ別の画像にする' },
+  },
 };

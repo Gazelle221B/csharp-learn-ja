@@ -294,6 +294,8 @@ export const knowledgeMap = [
       { id: 'advanced-rendering-surface-displacement', label: '高さの画像で頂点を動かす', term: '変位の強さ、影と深さのパス、法線マップ、視界の外を捨てる余白', pages: ['unity/advanced-rendering/03-surface-displacement'] },
       { id: 'advanced-rendering-bloom', label: '明るい所を画面の上でにじませる', term: 'Renderer Feature、縮めて広げる段、箱形のぼかし、しきい値と knee、強さ', pages: ['unity/advanced-rendering/04-bloom'] },
       { id: 'advanced-rendering-depth-of-field', label: 'ピントの外をぼかす', term: '深度の画像、CoC、円盤の上の点、手前と奥のぼけ、元の絵と混ぜる', pages: ['unity/advanced-rendering/05-depth-of-field'] },
+      { id: 'advanced-rendering-fxaa', label: '縁のギザギザをならす', term: '後処理の後のパス、明るさの差としきい値、まわりの平均、縁の向きと端、URP の FXAA・SMAA・MSAA', pages: ['unity/advanced-rendering/06-fxaa'] },
+      { id: 'advanced-rendering-triplanar-mapping', label: 'UV を使わずに3つの向きから貼る', term: '世界の位置と Map Scale、面の向きの重み、高さ、裏返りの直し方、法線の混ぜ方、上の面の画像', pages: ['unity/advanced-rendering/07-triplanar-mapping'] },
     ],
   },
   {

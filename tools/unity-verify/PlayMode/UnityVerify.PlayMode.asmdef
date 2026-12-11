@@ -38,6 +38,8 @@
     "CSharpLearn.AdvancedRendering.SurfaceDisplacement",
     "CSharpLearn.AdvancedRendering.Bloom",
     "CSharpLearn.AdvancedRendering.DepthOfField",
+    "CSharpLearn.AdvancedRendering.Fxaa",
+    "CSharpLearn.AdvancedRendering.TriplanarMapping",
     "CSharpLearn.MarchingSquares.PartitioningSpace",
     "CSharpLearn.MarchingSquares.SharingAndCrossing",
     "CSharpLearn.MarchingSquares.StayingSharp",

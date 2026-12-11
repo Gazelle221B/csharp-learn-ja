@@ -833,7 +833,17 @@ export const checkpointNotes = {
   "unity/advanced-rendering/05-depth-of-field": [
     "📦 ここまで: 深度から CoC を求め、円盤の上の点で手前と奥を分けてぼかし、元の絵と混ぜられる。",
     "🔗 つながり: 第4回と同じ Renderer Feature で、Flow 第4回の LinearEyeDepth で深度を奥行きに直した。",
-    "🧭 この先は: Advanced Rendering の第6回以降は順次公開予定。ほかの Unity シリーズも進められる。"
+    "🧭 次は: 出来上がった画面の明るさの差を手がかりに、縁のギザギザをならす。"
+  ],
+  "unity/advanced-rendering/06-fxaa": [
+    "📦 ここまで: URP の後処理の後に Renderer Feature を差し込み、明るさの差と端までの距離で縁をならせる。",
+    "🔗 つながり: Custom SRP 第17回の FXAA を、第4・5回と同じ Renderer Feature で URP の画面に掛けた。",
+    "🧭 次は: 画面の仕上げから離れ、UV を使わずに3つの向きから模様を貼る。"
+  ],
+  "unity/advanced-rendering/07-triplanar-mapping": [
+    "📦 ここまで: 世界の位置から3つの向きに模様を映し、面の向きの重みで混ぜ、URP の光で照らせる。",
+    "🔗 つながり: Rendering 第6回の Whiteout ブレンドと第10回の1枚にまとめた画像を、3つの向きに広げた。",
+    "🧭 この先は: Advanced Rendering シリーズは完結。ほかの Unity シリーズも進められる。"
   ],
 };
 

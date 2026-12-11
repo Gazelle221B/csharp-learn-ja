@@ -137,7 +137,8 @@ namespace UnityVerify
                 .Concat(ScreenshotMarchingSquares.Plan())
                 .Concat(ScreenshotRendering.Plan())
                 .Concat(ScreenshotRendering.AdvancedPlan())
-                .Concat(ScreenshotRendering.AdvancedPostPlan());
+                .Concat(ScreenshotRendering.AdvancedPostPlan())
+                .Concat(ScreenshotRendering.AdvancedAaPlan());
             var selectedSeries = Environment.GetEnvironmentVariable("UNITY_LESSON_SHOTS_SERIES");
             if (!string.IsNullOrEmpty(selectedSeries))
                 shots = shots.Where(shot => shot.Path.StartsWith(selectedSeries + "/", StringComparison.Ordinal));

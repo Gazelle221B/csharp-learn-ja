@@ -1,0 +1,8 @@
+{
+  "name": "CSharpLearn.AdvancedRendering.Fxaa",
+  "rootNamespace": "CSharpLearn.AdvancedRendering.Fxaa",
+  "references": [
+    "Unity.RenderPipelines.Universal.Runtime",
+    "Unity.RenderPipelines.Core.Runtime"
+  ]
+}
