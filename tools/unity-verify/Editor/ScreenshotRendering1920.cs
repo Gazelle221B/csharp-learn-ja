@@ -69,7 +69,7 @@ namespace UnityVerify
             }
             Caption("RENDERMESHINSTANCED  |  THE SAME PICTURE WITHOUT GAMEOBJECTS",
                 "the script passes the mesh, the material and one matrix per sphere; shadows are drawn per instance too");
-            Footer("Up to 1023 instances per call; Rendering19Scene splits larger arrays into several calls.");
+            Footer("Up to 511 instances per call (two matrices each); Rendering19Scene splits larger arrays into several calls.");
         }
 
         private static void InstancingLodCrossFade()

@@ -23,7 +23,9 @@ namespace CSharpLearn.Rendering.GPUInstancing
         public const string ShaderName = "Custom/Rendering/19 GPU Instancing";
         public const string UrpLitShaderName = "Universal Render Pipeline/Lit";
         // RenderMeshInstanced の1回の呼び出しに渡す数の上限です（Graphics.RenderMeshInstanced のマニュアルの上限と同じ値）。
-        public const int MaxInstancesPerCall = 1023;
+        // 物ごとに位置の行列と、法線のための逆向きの行列の2つを送るので、1回に渡せるのは 511 個までです。
+        // （シェーダーに assumeuniformscaling を書くと逆向きの行列を省けて、1023 個まで渡せます。）
+        public const int MaxInstancesPerCall = 511;
 
         // 物の置き場所です。テストと撮影も同じ値を使います。
         public static readonly Vector3 CameraPosition = new Vector3(0f, 3f, -26f);

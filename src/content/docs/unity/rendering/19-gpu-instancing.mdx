@@ -201,7 +201,7 @@ for (int start = 0; start < matrices.Length; start += MaxInstancesPerCall)
 }
 ```
 
-1回の呼び出しで渡せるのは 1023 個までなので、それより多いときは分けて呼びます。呼んだフレームにだけ描かれるので、`Update` で毎フレーム呼びます。マテリアルの Enable GPU Instancing がオフだと描けないので、この描き方を選んだときは、スクリプトがオンにします。
+1回の呼び出しで渡せる数には上限があります。物ごとに、位置を変える行列と、法線のための逆向きの行列の2つを送るので、このシェーダーでは 511 個までです（シェーダーに `#pragma instancing_options assumeuniformscaling` を書くと逆向きの行列を省けて、1023 個まで渡せます）。それより多いときは分けて呼びます。呼んだフレームにだけ描かれるので、`Update` で毎フレーム呼びます。マテリアルの Enable GPU Instancing がオフだと描けないので、この描き方を選んだときは、スクリプトがオンにします。
 
 色の配列は `SetVectorArray` で入れます。`SetColor` は、プロジェクトの Color Space が Linear のとき、色をシェーダーが計算に使う値へ直してから渡しますが、`SetVectorArray` は数をそのまま渡します。そこで Linear のときは、配列の色を `Color.linear` で直してから入れます。直さないと、ゲームオブジェクトの球より明るい色になります。
 
@@ -238,7 +238,7 @@ URP 17.6 では、SRP Batcher が `UnityPerMaterial` の入れ物を探すので
 
 Unity 6 には、同じ物を GPU の側でまとめて管理して描く **GPU Resident Drawer** もあります。URP の Lit はこのための版（`DOTS_INSTANCING_ON`）を持ちますが、この回の自作シェーダーは持ちません。`UniversalRenderPipelineAsset.IsGPUResidentDrawerSupportedBySRP` は、光を区画ごとにまとめて扱う描き方（Forward+ か Deferred+）を求め、Graphics の設定の `BatchRendererGroup Variants` も **Keep All** でないと使えません。検証用のアセットでは GPU Resident Drawer はオフです。
 
-`Graphics.RenderMeshInstanced` は原文にはない追加で、1回に 1023 個まで、マテリアルのインスタンシングがオンのときだけ描けます。テストでは SRP Batcher の設定を一時的に切り替え、終わったら元に戻します。描いた回数は `ProfilerRecorder` で `Draw Calls Count` と `SetPass Calls Count` を読みました（`Batches Count` は URP では 0 のままでした）。名前空間と asmdef は `CSharpLearn.Rendering.GPUInstancing`（エディター用は `CSharpLearn.Rendering.GPUInstancing.Editor`）です。
+`Graphics.RenderMeshInstanced` は原文にはない追加で、既定では1回に 511 個まで（`assumeuniformscaling` を書けば 1023 個まで）、マテリアルのインスタンシングがオンのときだけ描けます。テストでは SRP Batcher の設定を一時的に切り替え、終わったら元に戻します。描いた回数は `ProfilerRecorder` で `Draw Calls Count` と `SetPass Calls Count` を読みました（`Batches Count` は URP では 0 のままでした）。名前空間と asmdef は `CSharpLearn.Rendering.GPUInstancing`（エディター用は `CSharpLearn.Rendering.GPUInstancing.Editor`）です。
 :::
 
 ## 完成版コード
@@ -275,7 +275,7 @@ Unity 6 には、同じ物を GPU の側でまとめて管理して描く **GPU 
   { q: 'GPU インスタンシングで、物ごとの位置はどこから読む？', choices: ['インスタンスの番号で選んだ表の行', 'マテリアルの _MainTex_ST', '頂点の色'], answer: 0, explain: 'UNITY_SETUP_INSTANCE_ID で番号を決めると、物の行列が表のその行の行列になります。' },
   { q: 'URP で SRP Batcher とインスタンシングが両方オンのとき、物ごとの色がない物は？', choices: ['インスタンシングで描く', '1つずつ準備をやり直す', 'SRP Batcher で描く'], answer: 2, explain: 'SRP Batcher が先に選ばれます。テストでは描く命令 1003 回、準備 6 回で、SRP Batcher だけのときと同じでした。' },
   { q: 'MaterialPropertyBlock で入れた _Tint を、インスタンシングの版で読む書き方は？', choices: ['_Tint をそのまま読む', 'UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _Tint)', 'unity_LODFade.x'], answer: 1, explain: 'インスタンシングの版では、表の今の番号の行の _Tint を読みます。' },
-  { q: 'Graphics.RenderMeshInstanced について正しいのは？', choices: ['1回に 1023 個まで、インスタンシングがオンのマテリアルで描く', '1回呼べば、次のフレームからもずっと描かれる', 'ゲームオブジェクトが要る'], answer: 0, explain: '呼んだフレームにだけ描かれるので、Update で毎フレーム呼びます。' },
+  { q: 'Graphics.RenderMeshInstanced について正しいのは？', choices: ['1回に渡せる数に上限があり、インスタンシングがオンのマテリアルで描く', '1回呼べば、次のフレームからもずっと描かれる', 'ゲームオブジェクトが要る'], answer: 0, explain: '呼んだフレームにだけ描かれるので、Update で毎フレーム呼びます。' },
 ]} />
 
 ## まとめ

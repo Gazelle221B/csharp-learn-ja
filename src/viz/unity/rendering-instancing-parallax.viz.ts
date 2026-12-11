@@ -424,14 +424,17 @@ function march(s: MarchState) {
 
 function marchNotes(s: MarchState): string[] {
   const m = march(s);
-  const refine = s.method === 0
+  const missed = m.stopped.stepHeight > m.stopped.surfaceHeight;
+  const refine = missed && s.method !== 0
+    ? `光線がまだ下に入っていないので、${marchMethods[s.method]} は行き過ぎた点を挟めません。シェーダーは同じ計算をしますが、ずれ ${fixed(m.final, 3)} は本当に交わる所に届きません。`
+    : s.method === 0
     ? `Raymarch は、止まった点をそのまま使います。ずれは ${fixed(m.stopped.offset, 3)} です。`
     : s.method === 1
       ? `Interpolate は、1つ前（光線が上）と止まった点（光線が下）を直線でつなぎます。差の比で t ＝ ${fixed(m.t)}、ずれは ${fixed(m.prev.offset, 3)} ＋ 1歩 × ${fixed(m.t)} ＝ ${fixed(m.final, 3)} です。`
       : `Search は、1歩の半分・4分の1・8分の1と、${SearchSteps} 回戻ったり進んだりして探します。ずれは ${fixed(m.final, 3)} です。`;
   return [
     `面から ${s.angle}° で見ています。光線は高さ 1 から始まり、1歩で高さを 1 ÷ ${s.steps} ＝ ${fixed(1 / s.steps, 3)} 下げ、横に ${fixed(m.reach / s.steps, 3)} 進みます（Bias 0。見る人と反対へ）。`,
-    m.stopped.stepHeight > m.stopped.surfaceHeight
+    missed
       ? `${s.steps} 回のうちに、光線は高さの画像の下に入りませんでした（${m.taken} 歩目、光線 ${fixed(m.stopped.stepHeight)}・画像 ${fixed(m.stopped.surfaceHeight)}）。回数を増やすか、角度を上げます。`
       : `${m.taken} 歩目で、光線（${fixed(m.stopped.stepHeight)}）が高さの画像（${fixed(m.stopped.surfaceHeight)}）より下に入ったので止まります。`,
     refine,

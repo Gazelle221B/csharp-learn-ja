@@ -3040,7 +3040,7 @@ export const conceptRecaps = {
     heading: { unity: '番号で表を読む' },
   },
   'unity-rendering-render-mesh-instanced': {
-    recap: 'RenderMeshInstanced は行列の配列から1回に 1023 個まで描きます。毎フレーム呼びます。',
+    recap: 'RenderMeshInstanced は行列の配列から1回に 511 個まで描きます。毎フレーム呼びます。',
     heading: { unity: 'ゲームオブジェクトなしで描く' },
   },
   'unity-rendering-parallax-offset': {
