@@ -1,10 +1,10 @@
 ---
 title: Rendering シリーズ（概要）
-description: Unity 6 の URP で、座標の行列計算から自作シェーダー、画像の合成、光の計算、影と映り込み、複雑な材質、透明な物と半透明の影、遅延描画と霧までを順に学ぶ全20回のシリーズです。現在は第1〜15回を公開しています。
+description: Unity 6 の URP で、座標の行列計算から自作シェーダー、画像の合成、光の計算、影と映り込み、複雑な材質、透明な物と半透明の影、遅延描画と霧、焼いた光とリアルタイム GI、LOD までを順に学ぶ全20回のシリーズです。現在は第1〜18回を公開しています。
 tldr:
   - '🎯 点が画面の色になるまでを自分で組み立てる'
   - '💡 行列で位置を決め、シェーダーで色を決める'
-  - '⚠️ 公開中は第1〜15回。第16回以降は順次公開予定'
+  - '⚠️ 公開中は第1〜18回。第19〜20回は順次公開予定'
 sidebar:
   order: 13
   label: 概要
@@ -41,6 +41,12 @@ references:
     url: https://catlikecoding.com/unity/tutorials/rendering/part-14/
   - title: 'Catlike Coding（原文） Rendering 15, Deferred Lights'
     url: https://catlikecoding.com/unity/tutorials/rendering/part-15/
+  - title: 'Catlike Coding（原文） Rendering 16, Static Lighting'
+    url: https://catlikecoding.com/unity/tutorials/rendering/part-16/
+  - title: 'Catlike Coding（原文） Rendering 17, Mixed Lighting'
+    url: https://catlikecoding.com/unity/tutorials/rendering/part-17/
+  - title: 'Catlike Coding（原文） Rendering 18, Realtime GI, Probe Volumes, LOD Groups'
+    url: https://catlikecoding.com/unity/tutorials/rendering/part-18/
 ---
 
 import { PathLessonMap, Viz } from '../../../../components';
@@ -49,7 +55,7 @@ import { flow } from '../../../../viz/unity/noise-lesson-steps';
 
 画面に立体が映るまでには、**点の位置を計算する**仕事と、**画面の1点ごとの色を決める**仕事があります。このシリーズでは、その2つを自分のコードで書いて、少しずつ絵を豊かにしていきます。
 
-全20回のシリーズです。**現在は第1〜15回を公開中**で、第16〜20回は順次公開予定です。
+全20回のシリーズです。**現在は第1〜18回を公開中**で、第19〜20回は順次公開予定です。
 
 :::note[出典とライセンス]
 Jasper Flick の「Rendering」シリーズをもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文のシリーズ](https://catlikecoding.com/unity/tutorials/rendering/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
@@ -201,9 +207,39 @@ URP に任せていた Deferred の光のパスを、主光源について自分
 
 [第15回：遅延ライティング](/unity/rendering/15-deferred-lights/)
 
+### 第16回：静的な光（ライトマップとライトプローブ）
+
+動かない物の光を前もって計算し、ライトマップの画像に焼きます。自作シェーダーでライトマップを読み、Meta パスで面の色と発光を伝えて跳ね返った光を色づけ、方向つきのライトマップで法線マップのでこぼこを残します。動く物には、ライトプローブの光を混ぜて当てます。
+
+![Rendering 第16回の完成画面。灰色の床の上の箱、奥の赤い壁、緑に光る小さな箱、しま模様のタイル、小さな球が、焼いた光で照らされています。緑の箱の周りの床は緑に色づいています。](../../../../assets/unity/rendering/16-static-lighting/gameplay.png)
+
+![光源を消した場面と、焼いたライトマップの画像を並べた画像。光源を消しても床の影や色は残り、ライトマップの画像に同じ光が平らに並んでいます。](../../../../assets/unity/rendering/16-static-lighting/lightmap.png)
+
+[第16回：静的な光（ライトマップとライトプローブ）](/unity/rendering/16-static-lighting/)
+
+### 第17回：光を混ぜる（Mixed Lighting）
+
+1つの光を、焼く光と毎フレーム計算する光の両方に使います。跳ね返った光だけを焼く Baked Indirect、影マスクも焼く Shadowmask、全部焼いて動く物の影だけを描く Subtractive を、影の距離の内と外で比べます。
+
+![Shadowmask の場面。長い床の手前と奥に柱が立ち、影の距離を示す黄色の線より奥の柱にも影が落ちています。](../../../../assets/unity/rendering/17-mixed-lighting/shadowmask.png)
+
+![Subtractive の場面。柱の影は焼き込まれ、青い球の下の影は赤茶色の影の色になっています。](../../../../assets/unity/rendering/17-mixed-lighting/subtractive.png)
+
+[第17回：光を混ぜる（Mixed Lighting）](/unity/rendering/17-mixed-lighting/)
+
+### 第18回：リアルタイム GI と LOD
+
+跳ね返った光をゲーム中に計算し直すリアルタイム GI を読み、光の強さや発光の色に跳ね返りがついてくることを確かめます。長い動く物とライトプローブの限界を見て、遠くの物を簡単な形に替える LOD グループと、切り替えの間を点の間引きで混ぜるクロスフェードを書きます。
+
+![Rendering 第18回の完成画面。白い壁の前の床に、箱、青い立方体の LOD グループ、緑に光る箱、横に長い棒があり、緑の箱の周りの床が緑に照らされています。](../../../../assets/unity/rendering/18-realtime-gi-probe-volumes-lod-groups/gameplay.png)
+
+![LOD グループを3つの遠さから見た画像。近いと赤い球、真ん中の遠さでは赤い球と青い立方体が細かい点で混ざり、遠いと青い立方体だけです。](../../../../assets/unity/rendering/18-realtime-gi-probe-volumes-lod-groups/lod-cross-fade.png)
+
+[第18回：リアルタイム GI と LOD](/unity/rendering/18-realtime-gi-probe-volumes-lod-groups/)
+
 ## 全20回の道のり
 
-<ConceptDiagram diagram={flow('行列とシェーダー、画像の合成と光、複数の光とでこぼこ、影と映り込み、複雑な材質、透明な物と半透明の影、遅延描画と霧まで公開中です。第16回から先は順次公開予定です。', [
+<ConceptDiagram diagram={flow('行列とシェーダー、画像の合成と光、複数の光とでこぼこ、影と映り込み、複雑な材質、透明な物と半透明の影、遅延描画と霧、焼いた光とリアルタイム GI まで公開中です。第19回から先は順次公開予定です。', [
   [['第1〜2回（公開中）', '行列、シェーダーの基礎']],
   [['第3〜4回（公開中）', '画像の重ね合わせ、法線と最初の光']],
   [['第5〜6回（公開中）', '複数の光、でこぼこ']],
@@ -211,7 +247,8 @@ URP に任せていた Deferred の光のパスを、主光源について自分
   [['第9〜10回（公開中）', '複雑な材質、遮蔽と細部マスク']],
   [['第11〜12回（公開中）', '透明な物、半透明の影']],
   [['第13〜15回（公開中）', '遅延描画、霧、自分で書く光のパス']],
-  [['第16〜20回（予定）', '焼いた光、同じ物の大量描画、視差']],
+  [['第16〜18回（公開中）', '焼いた光、光を混ぜる、リアルタイム GI と LOD']],
+  [['第19〜20回（予定）', '同じ物の大量描画、視差']],
 ])} />
 
 ## 原文からの翻案方針
@@ -219,7 +256,7 @@ URP に任せていた Deferred の光のパスを、主光源について自分
 原文は Unity の古い描画方式（Built-in Render Pipeline）で書かれています。このシリーズでは、Unity 6 の標準である **URP**（Universal Render Pipeline）の HLSL シェーダーへ書き換え、考え方はそのままに、今の Unity で動くようにします。
 
 :::note[Unity 6 での変更]
-Unity 6000.6.10f1、URP 17.6.0、Input System 1.20.1、Gamma カラースペースで検証しています。第7〜15回のテストは Linear カラースペースでも確かめています。原文の `CGPROGRAM` と `UnityCG.cginc` を、`HLSLPROGRAM` と URP の `Core.hlsl` に置き換えました。点のプレハブや画像ファイルを用意しなくても動くように、立方体の格子と練習用の画像はコードで作ります。各回のフォルダーは独立していて、1つだけを `Assets` へコピーすれば試せます。
+Unity 6000.6.10f1、URP 17.6.0、Input System 1.20.1、Gamma カラースペースで検証しています。第7〜18回のテストは Linear カラースペースでも確かめています。原文の `CGPROGRAM` と `UnityCG.cginc` を、`HLSLPROGRAM` と URP の `Core.hlsl` に置き換えました。点のプレハブや画像ファイルを用意しなくても動くように、立方体の格子と練習用の画像はコードで作ります。各回のフォルダーは独立していて、1つだけを `Assets` へコピーすれば試せます。
 :::
 
 <PathLessonMap path="unity/rendering" />

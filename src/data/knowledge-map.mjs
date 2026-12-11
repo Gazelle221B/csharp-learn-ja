@@ -284,6 +284,9 @@ export const knowledgeMap = [
       { id: 'rendering-deferred-shading', label: '材料を書いてから光を足す', term: 'Forward と Deferred、G バッファ、UniversalGBuffer、Per Object Limit、Renderer Feature', pages: ['unity/rendering/13-deferred-shading'] },
       { id: 'rendering-fog', label: '遠くの物ほど霧に包む', term: 'Linear・Exponential・Exponential Squared、深度と距離、Deferred の霧のパス', pages: ['unity/rendering/14-fog'] },
       { id: 'rendering-deferred-lights', label: '光のパスを自分で書く', term: 'UnpackGBuffers、深度からの位置、MainLightShadow、光の届く球とステンシル', pages: ['unity/rendering/15-deferred-lights'] },
+      { id: 'rendering-static-lighting', label: '光を前もって焼く', term: 'ライトマップ、UV2、Meta パス、方向つきのライトマップ、ライトプローブ', pages: ['unity/rendering/16-static-lighting'] },
+      { id: 'rendering-mixed-lighting', label: '焼いた光と毎フレームの光を混ぜる', term: 'Mixed、Baked Indirect、影マスク、Distance Shadowmask、Subtractive', pages: ['unity/rendering/17-mixed-lighting'] },
+      { id: 'rendering-realtime-gi', label: '跳ね返った光を計算し直し、遠くを簡単にする', term: 'リアルタイム GI、DynamicGI.SetEmissive、長い物とプローブ、LOD グループ、クロスフェード', pages: ['unity/rendering/18-realtime-gi-probe-volumes-lod-groups'] },
     ],
   },
   {

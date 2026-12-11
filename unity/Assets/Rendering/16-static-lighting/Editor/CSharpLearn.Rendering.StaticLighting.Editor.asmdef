@@ -1,0 +1,10 @@
+{
+  "name": "CSharpLearn.Rendering.StaticLighting.Editor",
+  "rootNamespace": "CSharpLearn.Rendering.StaticLighting.Editor",
+  "references": [
+    "CSharpLearn.Rendering.StaticLighting"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}

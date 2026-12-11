@@ -187,6 +187,9 @@ const unity = {
   renderingDeferredShading: 'unity/rendering/13-deferred-shading',
   renderingFog: 'unity/rendering/14-fog',
   renderingDeferredLights: 'unity/rendering/15-deferred-lights',
+  renderingStaticLighting: 'unity/rendering/16-static-lighting',
+  renderingMixedLighting: 'unity/rendering/17-mixed-lighting',
+  renderingRealtimeGI: 'unity/rendering/18-realtime-gi-probe-volumes-lod-groups',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -911,4 +914,17 @@ export const concepts = [
   concept('unity-rendering-position-from-depth', '画面の位置と深度から世界の位置を作り直す', { unity: unity.renderingDeferredLights }, ['ComputeWorldSpacePosition']),
   concept('unity-rendering-deferred-main-light', '主光源の光と影を画素ごとに足す', { unity: unity.renderingDeferredLights }, ['MainLightShadow']),
   concept('unity-rendering-light-volume', '点光源は光の届く球の中だけを照らす', { unity: unity.renderingDeferredLights }, []),
+  concept('unity-rendering-baking', '動かない物の光を前もって計算し画像に焼く', { unity: unity.renderingStaticLighting }, []),
+  concept('unity-rendering-lightmap', 'ライトマップに焼いた光を UV2 で読む', { unity: unity.renderingStaticLighting }, ['SampleLightmap']),
+  concept('unity-rendering-meta-pass', 'Meta パスで面の色と発光を焼く仕事に伝える', { unity: unity.renderingStaticLighting }, ['UnityMetaFragment']),
+  concept('unity-rendering-directional-lightmap', '光の来た向きも焼いてでこぼこを残す', { unity: unity.renderingStaticLighting }, ['DIRLIGHTMAP_COMBINED']),
+  concept('unity-rendering-light-probes', '動く物に近くのライトプローブの光を混ぜる', { unity: unity.renderingStaticLighting }, []),
+  concept('unity-rendering-mixed-light', 'Mixed の光を焼く光と毎フレームの光の両方に使う', { unity: unity.renderingMixedLighting }, []),
+  concept('unity-rendering-shadowmask', '影マスクで影の距離の外の影を残す', { unity: unity.renderingMixedLighting }, ['SAMPLE_SHADOWMASK', 'SHADOWS_SHADOWMASK']),
+  concept('unity-rendering-subtractive', '焼いた光から動く物の影の分を引く', { unity: unity.renderingMixedLighting }, ['MixRealtimeAndBakedGI']),
+  concept('unity-rendering-realtime-gi', '跳ね返った光をゲーム中に計算し直す', { unity: unity.renderingRealtimeGI }, ['DYNAMICLIGHTMAP_ON', 'unity_DynamicLightmapST']),
+  concept('unity-rendering-realtime-emission', '発光の変化をリアルタイム GI に知らせる', { unity: unity.renderingRealtimeGI }, ['DynamicGI.SetEmissive']),
+  concept('unity-rendering-long-object-probes', '長い動く物はプローブの光を1か所で受け取る', { unity: unity.renderingRealtimeGI }, []),
+  concept('unity-rendering-lod-group', '画面の高さで描く形を切り替える', { unity: unity.renderingRealtimeGI }, []),
+  concept('unity-rendering-lod-dither', '切り替えの間の2つの形を点の間引きで混ぜる', { unity: unity.renderingRealtimeGI }, ['LOD_FADE_CROSSFADE']),
 ];

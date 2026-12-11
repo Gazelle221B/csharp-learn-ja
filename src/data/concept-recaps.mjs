@@ -2975,4 +2975,56 @@ export const conceptRecaps = {
     recap: '点光源は光の届く球の形を描き、ステンシルで球の中に面がある画素だけを照らします。',
     heading: { unity: '点光源は球の中だけを照らす' },
   },
+  'unity-rendering-baking': {
+    recap: 'Light を Baked、動かない物に Contribute GI を付けて焼くと、光が画像にしまわれ、光源を消しても絵は変わりません。',
+    heading: { unity: '光を焼く' },
+  },
+  'unity-rendering-lightmap': {
+    recap: 'UV2 を unity_LightmapST の大きさとずらす量でライトマップの場所に直し、SampleLightmap で読みます。',
+    heading: { unity: 'ライトマップを読む' },
+  },
+  'unity-rendering-meta-pass': {
+    recap: 'Meta パスは UV2 の場所に面を広げ、UnityMetaFragment で面の色と発光を答えます。跳ね返った光がその色に染まります。',
+    heading: { unity: '跳ね返った光と Meta パス' },
+  },
+  'unity-rendering-directional-lightmap': {
+    recap: 'Directional では光がよく来た向きも焼くので、曲げた法線で明るさが変わり、でこぼこが残ります。',
+    heading: { unity: '方向つきのライトマップ' },
+  },
+  'unity-rendering-light-probes': {
+    recap: '動く物はライトマップを持たず、近くのライトプローブの光を近さの割合で混ぜた球面調和を SampleSH で読みます。',
+    heading: { unity: 'ライトプローブ' },
+  },
+  'unity-rendering-mixed-light': {
+    recap: 'Mixed の光は焼くときにもゲーム中にも使われ、何を焼くかは Lighting Mode で選びます。',
+    heading: { unity: 'Mixed の光と Lighting Mode' },
+  },
+  'unity-rendering-shadowmask': {
+    recap: '影マスクを SAMPLE_SHADOWMASK で読んで GetMainLight に渡すと、影の距離の外でも焼いた影が残ります。',
+    heading: { unity: '影マスク（Shadowmask）' },
+  },
+  'unity-rendering-subtractive': {
+    recap: 'Subtractive は全部焼き、MixRealtimeAndBakedGI で動く物の影の分を引き、影の色より暗くしません。',
+    heading: { unity: 'Subtractive' },
+  },
+  'unity-rendering-realtime-gi': {
+    recap: '光の届き方を前もって計算し、ゲーム中に今の光を配り直します。UV3 を unity_DynamicLightmapST で直して読みます。',
+    heading: { unity: 'リアルタイム GI' },
+  },
+  'unity-rendering-realtime-emission': {
+    recap: '発光を Realtime にし、色を変えたら DynamicGI.SetEmissive で知らせると、床に配る光も変わります。',
+    heading: { unity: '発光をゲーム中に変える' },
+  },
+  'unity-rendering-long-object-probes': {
+    recap: '動く物はプローブの光を中心の1か所で混ぜて全体に使います。URP には Light Probe Proxy Volume がありません。',
+    heading: { unity: '長い物とライトプローブ' },
+  },
+  'unity-rendering-lod-group': {
+    recap: 'LOD グループは、物が画面の高さのどれだけに見えるかで、描く形を替えたり描かなかったりします。',
+    heading: { unity: 'LOD グループ' },
+  },
+  'unity-rendering-lod-dither': {
+    recap: '切り替えの間は unity_LODFade.x の正と負で、しきい値より小さい点と大きい点を2つの形が分けて描きます。',
+    heading: { unity: 'クロスフェード' },
+  },
 };

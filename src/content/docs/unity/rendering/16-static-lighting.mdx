@@ -1,0 +1,221 @@
+---
+title: 静的な光（ライトマップとライトプローブ）
+description: 動かない物の光を、ゲームを始める前に計算して画像に焼き込みます。自作シェーダーでライトマップを読み、Meta パスで面の色と発光を伝えて跳ね返った光を色づけ、方向つきのライトマップで法線マップのでこぼこを残し、動く物にはライトプローブの光を混ぜて当てます。
+tldr:
+  - '🎯 動かない物の光を前もって計算し、ライトマップの画像から読む'
+  - '💡 跳ね返った光や発光も焼けるので、毎フレーム計算するより豊かな光になる'
+  - '⚠️ 動く物はライトマップを持たないので、ライトプローブの光を混ぜて使う'
+sidebar:
+  order: 29
+module:
+  minutes: 80
+  level: 中級
+  objectives:
+    - Light Mode を Baked にし、動かない物の光をライトマップに焼ける
+    - LIGHTMAP_ON のときに、unity_LightmapST で直した UV からライトマップを読める
+    - Meta パスで面の色と発光を伝え、跳ね返った光を色づけられる
+    - 方向つきのライトマップで、法線マップのでこぼこが残る理由を説明できる
+    - 動く物が、近くのライトプローブの光を混ぜて受け取るしくみを説明できる
+  prerequisites:
+    - 第5回の球面調和（環境光）
+    - 第6回の法線マップ
+    - 第9回の発光
+references:
+  - title: 'Catlike Coding（原文） Rendering 16, Static Lighting'
+    url: https://catlikecoding.com/unity/tutorials/rendering/part-16/
+  - title: 'Unity マニュアル: Lightmapping'
+    url: https://docs.unity3d.com/6000.6/Documentation/Manual/Lightmapping.html
+  - title: 'Unity マニュアル: Light Probes'
+    url: https://docs.unity3d.com/6000.6/Documentation/Manual/LightProbes.html
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import inputSource from '../../../../../unity/Assets/Rendering/16-static-lighting/Shaders/MyInput.hlsl?raw';
+import lightingSource from '../../../../../unity/Assets/Rendering/16-static-lighting/Shaders/MyLighting.hlsl?raw';
+import lightmappingSource from '../../../../../unity/Assets/Rendering/16-static-lighting/Shaders/MyLightmapping.hlsl?raw';
+import shadowsSource from '../../../../../unity/Assets/Rendering/16-static-lighting/Shaders/MyShadows.hlsl?raw';
+import depthSource from '../../../../../unity/Assets/Rendering/16-static-lighting/Shaders/MyDepthOnly.hlsl?raw';
+import shaderSource from '../../../../../unity/Assets/Rendering/16-static-lighting/Shaders/MyStaticLightingShader.shader?raw';
+import keywordsSource from '../../../../../unity/Assets/Rendering/16-static-lighting/Scripts/StaticLightingKeywords.cs?raw';
+import sceneSource from '../../../../../unity/Assets/Rendering/16-static-lighting/Scripts/Rendering16Scene.cs?raw';
+import builderSource from '../../../../../unity/Assets/Rendering/16-static-lighting/Editor/StaticLightingSceneBuilder.cs?raw';
+import guiSource from '../../../../../unity/Assets/Rendering/16-static-lighting/Editor/MyLightingShaderGUI.cs?raw';
+
+ここまでの光は、すべて**毎フレーム**計算してきました。光源が動いても、物が動いても、すぐに絵が変わります。でも、床や壁のように動かない物を、動かない光が照らすなら、答えは毎フレーム同じです。それなら、ゲームを始める前に一度だけ計算して、答えを画像にしまっておけます。これを、光を**焼く**（ベイクする）と言います。焼いた光をしまう画像が**ライトマップ**です。
+
+![Rendering 第16回の完成画面。灰色の床の上に、ベージュの箱、奥の赤い壁、左手前の緑に光る小さな箱、右手前のしま模様のタイル、真ん中の小さな灰色の球があります。緑の箱の周りの床は緑に、赤い壁の手前の床はうっすら赤く色づいています。](../../../../assets/unity/rendering/16-static-lighting/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Rendering 16」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/rendering/part-16/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 光を焼く
+
+光を焼くには、3つのことを決めます。
+
+1. **どの光を焼くか**：Light の `Mode` を **Baked** にします。この光は、ゲーム中は計算されません。
+2. **どの物に焼くか**：動かない物のインスペクターの `Static` の中の **Contribute GI** に印を付けます。印のある物だけが、光を受け取って画像に焼かれ、ほかの物へ光を跳ね返します。
+3. **画像のどこに焼くか**：ライトマップは1枚の画像に、いくつもの物の面を並べて持ちます。どの面をどこに置くかは、メッシュの**2つ目の UV**（UV2）で決めます。Unity の立方体や平面は、はじめから UV2 を持っています。
+
+`Window` → `Rendering` → `Lighting` の `Generate Lighting` を押すと焼き始めます。この回のシーンは、エディターのメニューから作って焼けるようにしました。テストの環境では、ライトマップ1枚（128 × 128 画素）と、ライトプローブ 62 個ができ、焼くのに約 28 秒かかりました。
+
+![同じ場面を2枚並べた画像。左は、Directional Light を消した後の場面で、床には箱の影が残り、赤い壁の手前はうっすら赤く、緑の箱の周りは緑のままです。右は、焼いたライトマップの画像そのもので、白い床の広い四角の中に、箱の黒い影と緑のにじみがあり、上の段には箱や壁の面が小さな四角で並んでいます。](../../../../assets/unity/rendering/16-static-lighting/lightmap.png)
+
+テストでは、光源をオンにしたときとオフにしたときで、日の当たる床が 0.686、箱の影の床が 0.130 のまま、どちらも変わりませんでした（Linear では 0.451 と 0.014）。光はもう画像の中にあるので、光源を消しても絵は変わりません。
+
+## ライトマップを読む
+
+焼いた物には、Unity が `LIGHTMAP_ON` というキーワードを付けます。シェーダーには、ライトマップがある場合とない場合の両方を用意します。
+
+```hlsl
+#pragma multi_compile _ LIGHTMAP_ON
+```
+
+頂点のプログラムでは、UV2 を受け取り、ライトマップの中の場所に直します。物ごとに、1枚の画像のどこを使うかが違うからです。`unity_LightmapST` の `xy` が大きさ、`zw` がずらす量で、第2回の `Tiling` と `Offset` と同じ計算です。
+
+```hlsl
+float2 lightmapUV : TEXCOORD1;   // 頂点の UV2
+...
+i.lightmapUV = v.lightmapUV * unity_LightmapST.xy + unity_LightmapST.zw;
+```
+
+<Viz id="rendering-baked-lighting" props={{ kind: 'lightmap-uv' }} caption="物と UV2 の点を選び、unity_LightmapST の大きさとずらす量で、ライトマップ1枚の中のどこを読むかが決まるのを追います。" />
+
+画素のプログラムでは、URP の `SampleLightmap` でライトマップを読みます。読んだ値は、第5回で環境光を読んだ `SampleSH` と同じく、**光源から直接来ない光**として使います。ライトマップを持つ物は、球面調和の環境光の代わりに、焼いた光を使うということです。
+
+```hlsl
+half3 BakedDiffuse(Interpolators i, float3 normalWS)
+{
+    #if defined(LIGHTMAP_ON)
+        return SampleLightmap(i.lightmapUV, normalWS);
+    #else
+        return SampleSH(normalWS);
+    #endif
+}
+```
+
+Baked の光は、ゲーム中の光の一覧に入りません。だから、毎フレームの光の計算（`GetMainLight` と `LightingPhysicallyBased`）は、そのまま書いておいても何も足しません。テストでは、自作シェーダーと URP の Lit で同じ場面を焼き、床・壁・箱の明るさの差は 0.000 でした。
+
+## 跳ね返った光と Meta パス
+
+焼くときには、光源から直接来る光だけでなく、**面に当たって跳ね返った光**も計算します。赤い壁に当たった光は赤くなって床へ跳ね返り、緑に光る箱の光は周りの床を緑に照らします。この回の設定では、2回跳ね返るまで計算します。
+
+焼く仕事をする Unity は、それぞれの面が何色で、自分で光っているかを知る必要があります。それを答えるのが **Meta パス**です。画面には描かれず、焼くときにだけ使われます。
+
+- 頂点のプログラムは、`UnityMetaVertexPosition` で頂点を UV2 の場所に置き直します。面がライトマップの上に平らに広げて描かれます。
+- 画素のプログラムは、`UnityMetaInput` に面の色（`Albedo`）と発光（`Emission`）を入れ、`UnityMetaFragment` で返します。
+
+```hlsl
+UnityMetaInput meta = (UnityMetaInput)0;
+meta.Albedo = brdf.diffuse + brdf.specular * brdf.roughness * 0.5;
+meta.Emission = GetEmission(i.uv);
+return UnityMetaFragment(meta);
+```
+
+`Albedo` の式は URP の Lit と同じです。ざらざらの金属は、つやの色も少し散らすからです。発光が焼いた光に入るのは、マテリアルの `Global Illumination` が **Baked** のときだけです。第9回のインスペクターに、`LightmapEmissionProperty` で、この設定を足しました。
+
+テストでは、赤い壁の手前の床は、赤から緑を引いた値が 0.059 で、壁から遠い床は 0.004 でした。緑の箱の近くの床は (0.547, 0.839, 0.546) と、緑だけが強くなりました（Linear では (0.292, 0.456, 0.292)）。
+
+## 方向つきのライトマップ
+
+ライトマップは、面の各点に**どれだけ**光が来たかを覚えています。でも、どの**向き**から来たかは覚えていません。だから、法線マップで面を曲げても、明るさは変わらず、でこぼこが消えてしまいます。
+
+Lighting の `Directional Mode` を **Directional** にすると、もう1枚の画像に、**光がよく来た向き**も焼きます。Unity はこのとき、焼いた物に `DIRLIGHTMAP_COMBINED` を付けます。`SampleLightmap` は、このキーワードがあると向きの画像も読み、曲げた法線と向きから明るさを変えます。
+
+```hlsl
+#pragma multi_compile _ DIRLIGHTMAP_COMBINED
+```
+
+<Viz id="rendering-baked-lighting" props={{ kind: 'directional' }} caption="法線の傾き・光の来る向き・向きのそろい具合を変え、方向つきのライトマップで、でこぼこの明るさがどう変わるかを確かめます。" />
+
+![しま模様のでこぼこのタイルを、斜め上から2つ並べて見た画像。黄色い線がタイルの縁です。左の Directional では、しまに沿って明るい帯と暗い帯がはっきり見えます。右の Non-Directional では、タイルが床と同じ一様な灰色になり、しまが見えません。](../../../../assets/unity/rendering/16-static-lighting/directional.png)
+
+テストでは、タイルの明るさのばらつき（明るい所と暗い所の差）が、Directional で 0.0887、Non-Directional で 0.0008 でした（Linear では 0.0577 と 0.0015）。
+
+## ライトプローブ
+
+ライトマップは、動かない物のためのものです。動く物は、どこにいるか分からないので、前もって画像を作れません。そこで、空間のあちこちに**ライトプローブ**（光を測る点）を置き、点ごとに、周りから来る光を焼いておきます。しまい方は、第5回の球面調和と同じです。
+
+動く物は、周りのプローブの光を、近さに応じた割合で混ぜて受け取ります。シェーダーは何も変えなくてかまいません。ライトマップを持たない物は `SampleSH` で球面調和を読みます。Unity は、物ごとに渡す球面調和の値を、近くのプローブを混ぜた値にしてくれます。
+
+<Viz id="rendering-baked-lighting" props={{ kind: 'probe-blend' }} caption="球の位置を動かし、はさむ2つのプローブの光が、近さの割合で混ざるのを追います。" />
+
+![同じ所を箱の裏側から2つ並べて見た画像。黄色い点がライトプローブの位置です。左は、球が箱の影の中にあり、暗い灰色です。右は、球が日なたに出ていて、明るい灰色です。球とマテリアルは同じで、位置だけが違います。](../../../../assets/unity/rendering/16-static-lighting/light-probes.png)
+
+テストでは、影の中のプローブの光は 0.037、日なたのプローブは 0.731 でした。球を動かすと、球の上の面は影の中で 0.171、日なたで 0.648 になりました（Linear では 0.024 と 0.399）。
+
+<ConceptDiagram diagram={flow('焼いた光は、次の順に使われます。', [
+  [['焼く前', 'Light を Baked、物に Contribute GI、UV2']],
+  [['焼く', 'Meta パスが面の色と発光を答え、跳ね返りまで計算']],
+  [['動かない物', 'LIGHTMAP_ON で SampleLightmap']],
+  [['動く物', 'ライトプローブを混ぜて SampleSH']],
+])} />
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1 の **Universal 3D** プロジェクト（URP 17.6.0）を用意します。
+2. `unity/Assets/Rendering/16-static-lighting/` を `.meta` ごと `Assets` へコピーします。`Editor` フォルダーも一緒にコピーします。
+3. メニューの **Rendering** → **16 Static Lighting** → **Build and Bake Scene** を選びます。`Assets/Rendering16Generated` に、シーン・マテリアル・Lighting の設定ができ、光を焼き終わるとシーンが開きます。焼いた結果のファイルも同じフォルダーにできます。
+4. Play を押します。`Rendering 16` の **Rendering 16 Scene** で、`Light Enabled` をオフにしても絵が変わらないことを確かめます。
+5. `Sphere In Shadow` や `Animate Sphere` で球を影に出し入れし、球の明るさが変わることを見ます。`Directional Lightmaps` をオフにすると、タイルのでこぼこが消えます。`Use Urp Lit` で URP の Lit と見比べられます。
+
+:::note[Unity 6 での変更]
+原文の Built-in は、`UNITY_LIGHTMAP_ON`・`DecodeLightmap`・`UNITY_SAMPLE_TEX2D(unity_Lightmap, …)`、`DecodeDirectionalLightmap`、`ShadeSH9` を自分で呼び、Meta パスは `UnityMetaPass.cginc` の `UnityMetaInput` と `UnityMetaFragment` を使いました。
+
+URP 17.6 では、キーワードは `LIGHTMAP_ON` と `DIRLIGHTMAP_COMBINED` です。どちらも URP は自分では付けず、焼いた結果を見て Unity が物ごとに付けます。ライトマップの読み方は `Lighting.hlsl` の `SampleLightmap(staticUV, normal)` にまとまっていて、方向つきのときは core の `EntityLighting.hlsl` の `SampleDirectionalLightmap` が、向きの画像の `xyz − 0.5` と法線の内積に 0.5 を足し、向きの画像の `w` で割ります。Meta パスは URP の `MetaInput.hlsl`（中で core の `MetaPass.hlsl` を読む）の `UnityMetaVertexPosition(位置, UV2, UV3)` と `UnityMetaFragment` で、`UnityMetaFragment` は、面の色を Lighting の `Albedo Boost` に合わせて強め、Gamma カラースペースのときは発光の色を Linear の値に直してから返します。
+
+ライトマップを受け取る設定（`Receive Global Illumination`）は `MeshRenderer` にだけあり、`Renderer` にはありません。焼くしくみは、Unity 6 の標準の **Progressive GPU** にしました。学習用に、1 m あたり 8 画素、跳ね返り 2 回、試す光線を少なめにして、速く焼けるようにしています。テストと図の撮影は、検証用の一時プロジェクトの中でだけ焼き、リポジトリには焼いた結果のファイルを入れません。名前空間と asmdef は `CSharpLearn.Rendering.StaticLighting`（エディター用は `CSharpLearn.Rendering.StaticLighting.Editor`）です。
+:::
+
+## 完成版コード
+
+<details><summary>Shaders/MyLighting.hlsl</summary><Code code={lightingSource} lang="hlsl" title="Shaders/MyLighting.hlsl" /></details>
+<details><summary>Shaders/MyLightmapping.hlsl</summary><Code code={lightmappingSource} lang="hlsl" title="Shaders/MyLightmapping.hlsl" /></details>
+<details><summary>Shaders/MyStaticLightingShader.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/MyStaticLightingShader.shader" /></details>
+<details><summary>Shaders/MyInput.hlsl</summary><Code code={inputSource} lang="hlsl" title="Shaders/MyInput.hlsl" /></details>
+<details><summary>Shaders/MyShadows.hlsl</summary><Code code={shadowsSource} lang="hlsl" title="Shaders/MyShadows.hlsl" /></details>
+<details><summary>Shaders/MyDepthOnly.hlsl</summary><Code code={depthSource} lang="hlsl" title="Shaders/MyDepthOnly.hlsl" /></details>
+<details><summary>Scripts/StaticLightingKeywords.cs</summary><Code code={keywordsSource} lang="csharp" title="Scripts/StaticLightingKeywords.cs" /></details>
+<details><summary>Scripts/Rendering16Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/Rendering16Scene.cs" /></details>
+<details><summary>Editor/StaticLightingSceneBuilder.cs</summary><Code code={builderSource} lang="csharp" title="Editor/StaticLightingSceneBuilder.cs" /></details>
+<details><summary>Editor/MyLightingShaderGUI.cs</summary><Code code={guiSource} lang="csharp" title="Editor/MyLightingShaderGUI.cs" /></details>
+
+## 課題
+
+1. `unity_LightmapST` が (0.5, 0.5, 0.5, 0) の物の UV2 (0.5, 0.5) は、ライトマップのどこですか。
+2. Baked の光源を消しても、床の明るさが変わらないのはなぜですか。
+3. 2つのプローブの間（影 0.04 と日なた 0.73）の、影側から 4 分の 1 の所にある球の明るさはいくつですか。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 大きさを掛けて (0.5 × 0.5, 0.5 × 0.5) ＝ (0.25, 0.25)、ずらす量を足して (0.25 ＋ 0.5, 0.25 ＋ 0) ＝ (0.75, 0.25) です。図の「ライトマップのどこを読むか」で、同じ順に確かめられます。
+2. 光は焼いたときにライトマップへしまわれ、シェーダーはその画像を読むだけだからです。Baked の光はゲーム中の光の一覧にも入らないので、毎フレームの光の計算も何も足しません。
+3. 割合は 影 0.75・日なた 0.25 なので、0.04 × 0.75 ＋ 0.73 × 0.25 ＝ 0.03 ＋ 0.1825 ＝ 0.2125、約 0.21 です。図の「動く物は近くのプローブの光を混ぜる」で球の位置を 0.5 にすると確かめられます。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-rendering-16-quiz" questions={[
+  { q: 'ライトマップを持つ物で、シェーダーが光を読む関数は？', choices: ['SampleSH', 'SampleLightmap', 'GetMainLight'], answer: 1, explain: 'LIGHTMAP_ON のときは SampleLightmap で焼いた光を読みます。持たない物は SampleSH です。' },
+  { q: 'Meta パスが焼く仕事に答えるのは？', choices: ['面の色と発光', '影の画像', 'カメラの位置'], answer: 0, explain: 'UnityMetaInput の Albedo と Emission を、UnityMetaFragment で返します。跳ね返った光の色が、これで決まります。' },
+  { q: '法線マップのでこぼこを、焼いた光でも残すには？', choices: ['光源を Realtime にする', 'ライトマップの画素を増やす', 'Directional Mode を Directional にする'], answer: 2, explain: '向きの画像も焼くと、曲げた法線と光の来た向きから明るさを変えられます。' },
+  { q: '動く物が焼いた光を受け取るのに使うのは？', choices: ['ライトプローブ', 'ライトマップ', '反射プローブ'], answer: 0, explain: '動く物はライトマップを持たないので、近くのライトプローブの光を混ぜて受け取ります。' },
+  { q: 'unity_LightmapST の zw は？', choices: ['大きさ', 'ずらす量', '明るさ'], answer: 1, explain: 'xy が大きさ、zw がずらす量です。物ごとに、1枚のライトマップの中の場所を決めます。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 動かない物を動かない光が照らすなら、光を前もって計算してライトマップに焼けます。
+- 焼いた物は `LIGHTMAP_ON` を持ち、`unity_LightmapST` で直した UV2 から `SampleLightmap` で光を読みます。
+- Meta パスが面の色と発光を答えるので、跳ね返った光が壁や発光の色に染まります。
+- 方向つきのライトマップは、光がよく来た向きも焼くので、法線マップのでこぼこが残ります。
+- 動く物は、近くのライトプローブの光を混ぜて受け取ります。
+</Summary>
+
+次は、焼いた光と、毎フレーム計算する光と影を組み合わせます。[第17回：光を混ぜる（Mixed Lighting）](/unity/rendering/17-mixed-lighting/)へ進みましょう。

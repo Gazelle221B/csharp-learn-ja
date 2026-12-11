@@ -10,7 +10,7 @@ using Object = UnityEngine.Object;
 
 namespace UnityVerify
 {
-    // Rendering series, lessons 01 (matrices) and 02 (shader fundamentals). Lessons 03-04 live in ScreenshotRendering34.cs, 05-06 in ScreenshotRendering56.cs, 07-08 in ScreenshotRendering78.cs, 09-10 in ScreenshotRendering910.cs, 11-12 in ScreenshotRendering1112.cs, 13-15 in ScreenshotRendering1315.cs.
+    // Rendering series, lessons 01 (matrices) and 02 (shader fundamentals). Lessons 03-04 live in ScreenshotRendering34.cs, 05-06 in ScreenshotRendering56.cs, 07-08 in ScreenshotRendering78.cs, 09-10 in ScreenshotRendering910.cs, 11-12 in ScreenshotRendering1112.cs, 13-15 in ScreenshotRendering1315.cs, 16-18 in ScreenshotRendering1618.cs.
     internal static partial class ScreenshotRendering
     {
         private static readonly Color AxisX = new Color32(255, 110, 100, 255);
@@ -79,6 +79,16 @@ namespace UnityVerify
             yield return DeferredShot("15-deferred-lights/urp-vs-mine", UrpVersusMine);
             yield return DeferredShot("15-deferred-lights/world-position", WorldPositionView);
             yield return DeferredShot("15-deferred-lights/gameplay", DeferredLightsGameplay);
+            yield return BakedShot("16-static-lighting/lightmap", RenderingBakedScenes.StaticLighting, LightmapImage);
+            yield return BakedShot("16-static-lighting/light-probes", RenderingBakedScenes.StaticLighting, ProbeLighting);
+            yield return BakedShot("16-static-lighting/directional", RenderingBakedScenes.StaticLighting, DirectionalLightmaps);
+            yield return BakedShot("16-static-lighting/gameplay", RenderingBakedScenes.StaticLighting, BakedBounces);
+            yield return BakedShot("17-mixed-lighting/baked-indirect", RenderingBakedScenes.MixedLighting(MixedLightingMode.IndirectOnly), BakedIndirect);
+            yield return BakedShot("17-mixed-lighting/shadowmask", RenderingBakedScenes.MixedLighting(MixedLightingMode.Shadowmask), Shadowmask);
+            yield return BakedShot("17-mixed-lighting/subtractive", RenderingBakedScenes.MixedLighting(MixedLightingMode.Subtractive), Subtractive);
+            yield return BakedShot("18-realtime-gi-probe-volumes-lod-groups/light-off", RenderingBakedScenes.RealtimeGI, RealtimeGIOff);
+            yield return BakedShot("18-realtime-gi-probe-volumes-lod-groups/lod-cross-fade", RenderingBakedScenes.RealtimeGI, LodCrossFade);
+            yield return BakedShot("18-realtime-gi-probe-volumes-lod-groups/gameplay", RenderingBakedScenes.RealtimeGI, RealtimeGIOn);
         }
 
         private static Screenshot Shot(string name, Action build) =>

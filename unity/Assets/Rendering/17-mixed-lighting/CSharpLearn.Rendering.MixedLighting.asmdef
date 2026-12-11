@@ -1,0 +1,8 @@
+{
+  "name": "CSharpLearn.Rendering.MixedLighting",
+  "rootNamespace": "CSharpLearn.Rendering.MixedLighting",
+  "references": [
+    "Unity.RenderPipelines.Universal.Runtime",
+    "Unity.RenderPipelines.Core.Runtime"
+  ]
+}
