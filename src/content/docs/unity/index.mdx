@@ -73,7 +73,7 @@ Hex Map の第25・26回では、水が蒸発して雲になり、雨で地面�
 
 [Rendering シリーズ](/unity/rendering/)は、画面に立体が映るまでの計算を自分のコードで書く全20回の完結シリーズです。[第1回](/unity/rendering/01-matrices/)では格子の点を行列で動かして透視投影し、[第2回](/unity/rendering/02-shader-fundamentals/)では URP の HLSL で画像を貼るシェーダーを書きます。[第3回](/unity/rendering/03-combining-textures/)では細部の画像と Splat Map で複数の画像を混ぜ、[第4回](/unity/rendering/04-the-first-light/)では法線と光の向きから拡散反射と鏡面反射を計算し、URP の PBR につなげます。[第5回](/unity/rendering/05-multiple-lights/)では点光源やスポットライトを URP の1回の描画でまとめて足し、[第6回](/unity/rendering/06-bumpiness/)では高さの画像と法線マップで平らな面にでこぼこの陰影を付けます。[第7回](/unity/rendering/07-shadows/)では光から見た深さの画像と比べて影を落とし、[第8回](/unity/rendering/08-reflections/)では反射の向きでキューブマップと反射プローブを読み、周りの景色を映り込ませます。[第9回](/unity/rendering/09-complex-materials/)では画像で場所ごとに金属やつや、発光を変え、[第10回](/unity/rendering/10-more-complexity/)ではくぼみの暗さと細部を付ける場所を画像で決めます。[第11回](/unity/rendering/11-transparency/)では α で穴を開け、後ろが透ける物を2通りに描き分け、[第12回](/unity/rendering/12-semitransparent-shadows/)では透ける物に α に合った濃さの影を落とします。[第13回](/unity/rendering/13-deferred-shading/)では物の材料を G バッファに書いて光を後から足す Deferred に対応し、[第14回](/unity/rendering/14-fog/)では遠くの物ほど霧の色に近づけ、[第15回](/unity/rendering/15-deferred-lights/)では Deferred の主光源の光と影を自分の光のパスで足します。[第16回](/unity/rendering/16-static-lighting/)では動かない物の光をライトマップに焼き、[第17回](/unity/rendering/17-mixed-lighting/)では焼いた光と毎フレームの光と影を混ぜ、[第18回](/unity/rendering/18-realtime-gi-probe-volumes-lod-groups/)では跳ね返った光をゲーム中に計算し直し、遠くの物を簡単な形に替えます。[第19回](/unity/rendering/19-gpu-instancing/)では同じ物をたくさんまとめて描き、[第20回](/unity/rendering/20-parallax/)では読む UV をずらして平らな面に奥行きを付けます。
 
-[Advanced Rendering シリーズ](/unity/advanced-rendering/)は Rendering の続きで、全7回のうち第1〜5回を公開中です（第6〜7回は順次公開予定）。[第1回](/unity/advanced-rendering/01-flat-and-wireframe-shading/)では三角形ごとの平らな陰影と、三角形の辺に引くワイヤーフレームの線を作り、[第2回](/unity/advanced-rendering/02-tessellation/)では三角形を GPU の上で細かく分けます。[第3回](/unity/advanced-rendering/03-surface-displacement/)では増やした頂点を高さの画像で動かし、こぶの形の影を落とします。[第4回](/unity/advanced-rendering/04-bloom/)では描き終えた画面を半分ずつ縮めて広げ、明るい所を周りへにじませ、[第5回](/unity/advanced-rendering/05-depth-of-field/)では深度の画像からピントの外をぼかします。
+[Advanced Rendering シリーズ](/unity/advanced-rendering/)は Rendering の続きで、全7回の完結シリーズです。[第1回](/unity/advanced-rendering/01-flat-and-wireframe-shading/)では三角形ごとの平らな陰影と、三角形の辺に引くワイヤーフレームの線を作り、[第2回](/unity/advanced-rendering/02-tessellation/)では三角形を GPU の上で細かく分けます。[第3回](/unity/advanced-rendering/03-surface-displacement/)では増やした頂点を高さの画像で動かし、こぶの形の影を落とします。[第4回](/unity/advanced-rendering/04-bloom/)では描き終えた画面を半分ずつ縮めて広げ、明るい所を周りへにじませ、[第5回](/unity/advanced-rendering/05-depth-of-field/)では深度の画像からピントの外をぼかします。[第6回](/unity/advanced-rendering/06-fxaa/)では出来上がった画面の明るさの差から縁のギザギザをならし、[第7回](/unity/advanced-rendering/07-triplanar-mapping/)では UV を使わずに、世界の位置から3つの向きに模様を映して貼ります。
 
 <PathLessonMap path="unity" />
 
@@ -252,6 +252,10 @@ Hex Map は全27回で完結です。最終回では東西の端をつなぎ、�
 ![Advanced Rendering 第4回の Bloom。明るさの違う5つの光る球のうち、しきい値 1 より明るい球ほど大きくにじみます。](../../../assets/unity/advanced-rendering/04-bloom/gameplay.png)
 
 ![Advanced Rendering 第5回の Depth of Field。ピントの距離 6 の柱がくっきりし、手前と奥の柱と奥の光の点がぼけます。](../../../assets/unity/advanced-rendering/05-depth-of-field/gameplay.png)
+
+![Advanced Rendering 第6回の FXAA。細い棒・斜めの板・球の縁のギザギザが、隣の画素と混ぜてならされます。](../../../assets/unity/advanced-rendering/06-fxaa/gameplay.png)
+
+![Advanced Rendering 第7回の Triplanar Mapping。UV を使わずに、横の面は石畳、上を向いた面は草の模様を貼った物が並びます。](../../../assets/unity/advanced-rendering/07-triplanar-mapping/gameplay.png)
 
 ## 点の集まりから面のある形へ
 

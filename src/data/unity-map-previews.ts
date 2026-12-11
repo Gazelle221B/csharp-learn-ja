@@ -148,4 +148,6 @@ export const unityMapPreviews: Record<string, { image: string; outcome: string }
   'unity/advanced-rendering/03-surface-displacement': { image: 'gameplay', outcome: '高さの画像で頂点を持ち上げ、こぶが影を落とす板' },
   'unity/advanced-rendering/04-bloom': { image: 'gameplay', outcome: '明るさの違う5つの光る球のうち、しきい値より明るい球だけがにじむ画面' },
   'unity/advanced-rendering/05-depth-of-field': { image: 'gameplay', outcome: 'ピントの合った柱だけがくっきりし、手前と奥の柱がぼける並木' },
+  'unity/advanced-rendering/06-fxaa': { image: 'gameplay', outcome: '細い棒・斜めの板・球の縁のギザギザを、隣の画素と混ぜてならした画面' },
+  'unity/advanced-rendering/07-triplanar-mapping': { image: 'gameplay', outcome: 'UV を使わずに、横の面は石畳、上を向いた面は草の模様を貼った地面と物' },
 };

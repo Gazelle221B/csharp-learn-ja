@@ -107,9 +107,9 @@ const renderingSeries = {
 const advancedRenderingSeries = {
   directory: 'advanced-rendering',
   label: 'Advanced Rendering',
-  lessons: ['01-flat-and-wireframe-shading', '02-tessellation', '03-surface-displacement', '04-bloom', '05-depth-of-field'],
+  lessons: ['01-flat-and-wireframe-shading', '02-tessellation', '03-surface-displacement', '04-bloom', '05-depth-of-field', '06-fxaa', '07-triplanar-mapping'],
   previous: 'rendering/20-parallax/',
-  previewAlt: /ピントの合った柱だけがくっきりし、手前と奥の柱がぼける並木/,
+  previewAlt: /UV を使わずに、横の面は石畳、上を向いた面は草の模様を貼った地面と物/,
   checkSliders: true,
 };
 const finalMeshSlugs = proceduralMeshSlugs.slice(-2);

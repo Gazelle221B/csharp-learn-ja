@@ -197,6 +197,8 @@ const unity = {
   advancedDisplacement: 'unity/advanced-rendering/03-surface-displacement',
   advancedBloom: 'unity/advanced-rendering/04-bloom',
   advancedDepthOfField: 'unity/advanced-rendering/05-depth-of-field',
+  advancedFxaa: 'unity/advanced-rendering/06-fxaa',
+  advancedTriplanar: 'unity/advanced-rendering/07-triplanar-mapping',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -956,4 +958,13 @@ export const concepts = [
   concept('unity-advanced-circle-of-confusion', '深度とピントの距離からぼけの大きさを決める', { unity: unity.advancedDepthOfField }, ['_FocusDistance'], [], ['被写界深度', 'CoC']),
   concept('unity-advanced-bokeh-kernel', '円盤の上に並べた点を読んでボケを作る', { unity: unity.advancedDepthOfField }, ['_BokehKernel'], [], ['ボケ']),
   concept('unity-advanced-dof-foreground', '手前と奥のぼけを分けて集め、元の絵と混ぜる', { unity: unity.advancedDepthOfField }, ['fgWeight']),
+  concept('unity-advanced-post-after', 'URP の後処理の後に Renderer Feature を差し込む', { unity: unity.advancedFxaa }, ['AfterRenderingPostProcessing'], [], ['アンチエイリアス']),
+  concept('unity-advanced-fxaa-luminance', '明るさを α に入れ、緑だけで読む方法と比べる', { unity: unity.advancedFxaa }, ['LUMINANCE_GREEN']),
+  concept('unity-advanced-fxaa-edge-steps', '縁に沿って歩幅を変えながら端を探す', { unity: unity.advancedFxaa }, ['Low Quality']),
+  concept('unity-advanced-aa-compare', 'URP の FXAA・SMAA・MSAA と比べる', { unity: unity.advancedFxaa }, ['Anti Aliasing (MSAA)']),
+  concept('unity-advanced-triplanar-uv', '世界の位置を3つの向きから画像に映す', { unity: unity.advancedTriplanar }, ['_MapScale']),
+  concept('unity-advanced-triplanar-weights', '面の向きから3つの重みを決め、混ざる所の幅を変える', { unity: unity.advancedTriplanar }, ['Blend Exponent']),
+  concept('unity-advanced-triplanar-height', '高さの画像で混ぜ方を変える', { unity: unity.advancedTriplanar }, ['Blend Height Strength'], [], ['MOHS マップ']),
+  concept('unity-advanced-triplanar-mirror', '反対側の面で裏返る模様と法線を直す', { unity: unity.advancedTriplanar }, ['normalWS.z >= 0']),
+  concept('unity-advanced-top-maps', '上を向いた面だけ別の画像にする', { unity: unity.advancedTriplanar }, ['_SEPARATE_TOP_MAPS']),
 ];

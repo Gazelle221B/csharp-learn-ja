@@ -1,10 +1,10 @@
 ---
 title: Advanced Rendering シリーズ（概要）
-description: Rendering シリーズの続きです。Unity 6 の URP で、三角形ごとの平らな陰影とワイヤーフレームの線、GPU の上で三角形を細かく分けるテッセレーション、高さの画像で頂点を動かす変位、描き終えた画面の明るい所をにじませる Bloom、ピントの外をぼかす Depth of Field を学びます。全7回のうち第1〜5回を公開中です。
+description: Rendering シリーズの続きです。Unity 6 の URP で、三角形ごとの平らな陰影とワイヤーフレームの線、GPU の上で三角形を細かく分けるテッセレーション、高さの画像で頂点を動かす変位、描き終えた画面の明るい所をにじませる Bloom、ピントの外をぼかす Depth of Field、縁のギザギザをならす FXAA、UV を使わずに3つの向きから模様を貼る Triplanar Mapping を学びます。全7回で完結しています。
 tldr:
   - '🎯 三角形そのものを、シェーダーで見せる・増やす・動かす'
   - '💡 描き終えた画面を Renderer Feature で受け取り、仕上げの加工をする'
-  - '⚠️ 第1〜5回公開中。第6〜7回は順次公開予定'
+  - '⚠️ 全7回で完結。第7回は画面の仕上げから離れ、画像の貼り方を扱う'
 sidebar:
   order: 14
   label: 概要
@@ -21,15 +21,19 @@ references:
     url: https://catlikecoding.com/unity/tutorials/advanced-rendering/bloom/
   - title: 'Catlike Coding（原文） Advanced Rendering 5, Depth of Field'
     url: https://catlikecoding.com/unity/tutorials/advanced-rendering/depth-of-field/
+  - title: 'Catlike Coding（原文） Advanced Rendering 6, FXAA'
+    url: https://catlikecoding.com/unity/tutorials/advanced-rendering/fxaa/
+  - title: 'Catlike Coding（原文） Advanced Rendering 7, Triplanar Mapping'
+    url: https://catlikecoding.com/unity/tutorials/advanced-rendering/triplanar-mapping/
 ---
 
 import { PathLessonMap, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 
-[Rendering シリーズ](/unity/rendering/)では、頂点のプログラムで点の位置を決め、画素のプログラムで色を決めました。その間で、点は3つずつ組になって**三角形**になり、画面の画素に塗られます。このシリーズでは、その三角形そのものを扱います。三角形の形を陰影や線で見せ、GPU の上で細かく分けて増やし、高さの画像で動かします。第4回からは、描き終えた画面の絵を受け取り、明るい所をにじませたり、ピントの外をぼかしたりする仕上げの加工をします。
+[Rendering シリーズ](/unity/rendering/)では、頂点のプログラムで点の位置を決め、画素のプログラムで色を決めました。その間で、点は3つずつ組になって**三角形**になり、画面の画素に塗られます。このシリーズでは、その三角形そのものを扱います。三角形の形を陰影や線で見せ、GPU の上で細かく分けて増やし、高さの画像で動かします。第4回からは、描き終えた画面の絵を受け取り、明るい所をにじませたり、ピントの外をぼかしたり、縁のギザギザをならしたりする仕上げの加工をします。最後の第7回では、UV を使わずに、世界の位置から3つの向きに模様を映して貼ります。
 
-全7回のシリーズです。**第1〜5回を公開中**で、第6〜7回は順次公開予定です。
+全7回のシリーズで、**全回を公開中**です。
 
 :::note[出典とライセンス]
 Jasper Flick の「Advanced Rendering」シリーズをもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文のシリーズ](https://catlikecoding.com/unity/tutorials/advanced-rendering/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
@@ -39,7 +43,7 @@ Jasper Flick の「Advanced Rendering」シリーズをもとに、日本語の�
 
 <Viz id="advanced-rendering-geometry" props={{ kind: 'tess-factor' }} caption="係数を変えて、三角形1つが外側の輪と内側の三角形に分かれ、数が 1, 6, 13, 24 … と増えるようすを追います。" />
 
-## 公開中の回
+## 各回の内容
 
 ### 第1回：平らな陰影とワイヤーフレーム
 
@@ -91,20 +95,35 @@ Jasper Flick の「Advanced Rendering」シリーズをもとに、日本語の�
 
 [第5回：Depth of Field](/unity/advanced-rendering/05-depth-of-field/)
 
-## 公開予定の回
+### 第6回：FXAA
 
-- 第6回：FXAA
-- 第7回：Triplanar Mapping
+出来上がった画面の明るさだけを見て、縁のギザギザをならします。明るさの差が小さい画素は飛ばし、まわりの平均と、縁に沿って探した端までの距離から、隣の画素と混ぜる量を決めます。URP の FXAA・SMAA・MSAA とも、拡大した縁で比べます。
+
+![Advanced Rendering 第6回の完成画面。暗い床の上に細い白い棒が5本、傾きを変えて立ち、オレンジの斜めの板と白い球、灰色の箱があります。どの縁もなめらかに見えます。](../../../../assets/unity/advanced-rendering/06-fxaa/gameplay.png)
+
+![同じ場面を3つ並べた画像。左は FXAA を掛けた絵、真ん中は処理する画素を白で見せた絵で、物の輪郭だけが白く、右は縁の向きを色で見せた絵で、横に走る縁はオレンジ、縦に走る縁は水色です。](../../../../assets/unity/advanced-rendering/06-fxaa/debug-views.png)
+
+[第6回：FXAA](/unity/advanced-rendering/06-fxaa/)
+
+### 第7回：Triplanar Mapping
+
+メッシュの UV を使わずに、世界の位置を X・Y・Z の3つの向きから画像に映し、面の向きで重みを付けて混ぜます。混ざる所の幅、裏返った模様の直し方、法線マップの混ぜ方、上を向いた面だけ草にする方法を書き、URP の光と影で照らします。
+
+![Advanced Rendering 第7回の完成画面。草の地面の上に、球・立方体・円柱・横長の箱が置かれ、どれも横の面は石畳、上を向いた面は草の模様です。](../../../../assets/unity/advanced-rendering/07-triplanar-mapping/gameplay.png)
+
+![同じ球と立方体を3通りの重みで並べた画像。X・Y・Z の重みを赤・緑・青で見せ、左はなだらかに混ざり、右へ行くほど色の境目が狭くなっています。](../../../../assets/unity/advanced-rendering/07-triplanar-mapping/weights.png)
+
+[第7回：Triplanar Mapping](/unity/advanced-rendering/07-triplanar-mapping/)
 
 ## 全7回の道のり
 
-<ConceptDiagram diagram={flow('第1〜3回は三角形の形を、第4〜5回は描いた画面の仕上げを扱いました。第6〜7回は画面の仕上げと、画像の貼り方を扱う予定です。', [
-  [['第1回（公開中）', '三角形ごとの平らな陰影、ワイヤーフレーム']],
-  [['第2回（公開中）', '三角形を GPU の上で細かく分ける']],
-  [['第3回（公開中）', '高さの画像で頂点を動かす']],
-  [['第4〜5回（公開中）', 'Bloom、Depth of Field']],
-  [['第6回（予定）', 'FXAA']],
-  [['第7回（予定）', 'Triplanar Mapping']],
+<ConceptDiagram diagram={flow('第1〜3回は三角形の形を、第4〜6回は描いた画面の仕上げを、第7回は UV を使わない画像の貼り方を扱います。', [
+  [['第1回', '三角形ごとの平らな陰影、ワイヤーフレーム']],
+  [['第2回', '三角形を GPU の上で細かく分ける']],
+  [['第3回', '高さの画像で頂点を動かす']],
+  [['第4〜5回', 'Bloom、Depth of Field']],
+  [['第6回', 'FXAA（縁のギザギザをならす）']],
+  [['第7回', 'Triplanar Mapping（3つの向きから模様を貼る）']],
 ])} />
 
 ## 原文からの翻案方針
@@ -114,7 +133,7 @@ Jasper Flick の「Advanced Rendering」シリーズをもとに、日本語の�
 この翻案では、考え方はそのままに、Unity 6 の **URP**（Universal Render Pipeline）の HLSL シェーダーへ書き換えます。そのうえで、今の Unity でどこが違うかを、各回の「Unity 6 での変更」にまとめます。たとえば、geometry のプログラムは Mac や iPhone の Metal では動かないので、第1回では、どの環境でも動く方法（となりの画素との差）を先に書き、geometry のプログラムが使えないときはそちらに切り替わるようにします。
 
 :::note[Unity 6 での変更]
-Unity 6000.6.10f1、URP 17.6.0、Input System 1.20.1 で検証しています。テストは Gamma と Linear の両方のカラースペースで確かめています。原文の `CGPROGRAM` と `UnityCG.cginc` を、`HLSLPROGRAM` と URP の `Core.hlsl`・`Lighting.hlsl` に置き換えました。原文のマテリアル用の自作インスペクター（ShaderGUI）は作らず、`[KeywordEnum]` と `[Toggle]` の欄で、Unity が用意する普通のインスペクターから切り替えます。第4・5回は、原文の画面を加工する `OnRenderImage` と `Graphics.Blit` の代わりに、Universal Renderer アセットに足す Renderer Feature と Render Graph で書き、URP 標準の Bloom と Depth of Field とも比べます。各回のフォルダーは独立していて、1つだけを `Assets` へコピーすれば試せます。
+Unity 6000.6.10f1、URP 17.6.0、Input System 1.20.1 で検証しています。テストは Gamma と Linear の両方のカラースペースで確かめています。原文の `CGPROGRAM` と `UnityCG.cginc` を、`HLSLPROGRAM` と URP の `Core.hlsl`・`Lighting.hlsl` に置き換えました。原文のマテリアル用の自作インスペクター（ShaderGUI）は作らず、`[KeywordEnum]` と `[Toggle]` の欄で、Unity が用意する普通のインスペクターから切り替えます。第4・5回は、原文の画面を加工する `OnRenderImage` と `Graphics.Blit` の代わりに、Universal Renderer アセットに足す Renderer Feature と Render Graph で書き、URP 標準の Bloom と Depth of Field とも比べます。第6回は同じ Renderer Feature を URP の後処理の後に差し込み、URP の FXAA・SMAA・MSAA と比べます。第7回は、UV も接線も使わないシェーダーを、URP の光の関数と影・深さ・法線のパスで照らします。各回のフォルダーは独立していて、1つだけを `Assets` へコピーすれば試せます。
 :::
 
 <PathLessonMap path="unity/advanced-rendering" />

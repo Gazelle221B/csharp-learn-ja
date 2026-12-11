@@ -297,3 +297,5 @@
 | [面の変位](../src/content/docs/unity/advanced-rendering/03-surface-displacement.mdx) | 高さの画像で頂点を法線の向きに動かす、影と深さのパスも同じように分けて動かす、視界の外の三角形を係数 0 で捨てる |
 | [Bloom](../src/content/docs/unity/advanced-rendering/04-bloom.mdx) | Renderer Feature で URP の後処理の前に画面全体の絵を加工する、斜め4か所を読む箱形のぼかしで縮めて広げる、しきい値の手前から少しずつにじませる |
 | [Depth of Field](../src/content/docs/unity/advanced-rendering/05-depth-of-field.mdx) | 深度とピントの距離からぼけの大きさを決める、円盤の上に並べた点を読んでボケを作る、手前と奥のぼけを分けて集め、元の絵と混ぜる |
+| [FXAA](../src/content/docs/unity/advanced-rendering/06-fxaa.mdx) | URP の後処理の後に Renderer Feature を差し込む、明るさを α に入れ、緑だけで読む方法と比べる、縁に沿って歩幅を変えながら端を探す、URP の FXAA・SMAA・MSAA と比べる |
+| [Triplanar Mapping](../src/content/docs/unity/advanced-rendering/07-triplanar-mapping.mdx) | 世界の位置を3つの向きから画像に映す、面の向きから3つの重みを決め、混ざる所の幅を変える、高さの画像で混ぜ方を変える、反対側の面で裏返る模様と法線を直す、上を向いた面だけ別の画像にする |

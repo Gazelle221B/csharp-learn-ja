@@ -1,0 +1,248 @@
+---
+title: Triplanar Mapping
+description: メッシュの UV を使わずに、世界の位置から X・Y・Z の3つの向きに模様を映し、面の向きで重みを付けて混ぜます。混ざる所の幅、高さによる混ぜ方、裏返りの直し方、法線マップの混ぜ方、上を向いた面だけ別の画像にする方法を書き、URP の光と影で照らします。
+tldr:
+  - '🎯 UV なしで、どんな形にも同じ大きさの模様を貼る'
+  - '💡 面の向きの3つの成分から重みを作り、3枚の映し方を混ぜる'
+  - '⚠️ 反対側の面では模様が裏返るので、U の符号を逆にする'
+sidebar:
+  order: 21
+module:
+  minutes: 75
+  level: 中級
+  objectives:
+    - 世界の位置から、X・Y・Z の向きに映す3組の UV を作れる
+    - 面の向きから3つの重みを求め、Offset と何乗かで混ざる所の幅を変えられる
+    - 反対側の面の裏返りと、法線マップの向きを、映す向きごとに直せる
+    - 上を向いた面だけ別の画像を使い、URP の光と影で照らせる
+  prerequisites:
+    - Rendering 第2回の UV 座標
+    - Rendering 第6回の法線マップと Whiteout ブレンド
+    - Rendering 第9・10回の金属度・くぼみの暗さ・なめらかさの画像
+    - 第3回の URP の光の足し方と影・深さのパス
+references:
+  - title: 'Catlike Coding（原文） Advanced Rendering 7, Triplanar Mapping'
+    url: https://catlikecoding.com/unity/tutorials/advanced-rendering/triplanar-mapping/
+  - title: 'Unity マニュアル: Write a custom shader in URP'
+    url: https://docs.unity3d.com/6000.6/Documentation/Manual/urp/writing-custom-shaders-urp.html
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import mappingSource from '../../../../../unity/Assets/AdvancedRendering/07-triplanar-mapping/Shaders/MyTriplanarMapping.hlsl?raw';
+import lightingSource from '../../../../../unity/Assets/AdvancedRendering/07-triplanar-mapping/Shaders/MyTriplanarLighting.hlsl?raw';
+import shadowsSource from '../../../../../unity/Assets/AdvancedRendering/07-triplanar-mapping/Shaders/MyTriplanarShadows.hlsl?raw';
+import shaderSource from '../../../../../unity/Assets/AdvancedRendering/07-triplanar-mapping/Shaders/MyTriplanarMappingShader.shader?raw';
+import texturesSource from '../../../../../unity/Assets/AdvancedRendering/07-triplanar-mapping/Scripts/TriplanarTextures.cs?raw';
+import sceneSource from '../../../../../unity/Assets/AdvancedRendering/07-triplanar-mapping/Scripts/AdvancedRendering07Scene.cs?raw';
+
+[Rendering 第2回](/unity/rendering/02-shader-fundamentals/)から、画像は **UV 座標**で貼ってきました。UV はメッシュの頂点ごとに決めた、画像の上の位置です。細長い箱でも画像は1枚分に引き伸ばされ、球では上と下の極に模様が集まります。地形のように形があとから変わる物では、UV をうまく決めること自体が難しくなります。
+
+この回の **Triplanar Mapping**（3方向からの貼り方）は、UV を使いません。物の世界の位置を、X・Y・Z の3つの向きから画像に映し、面の向きに合わせて混ぜます。どの形でも、模様は世界の長さに対して同じ大きさになります。
+
+![Advanced Rendering 第7回の完成画面。草の生えた地面の上に、球・立方体・円柱・横長の箱が置かれています。どれも横の面は灰色の石畳、上を向いた面は草の模様で、球は上の方だけが草になっています。石の大きさは、どの物でも同じです。](../../../../assets/unity/advanced-rendering/07-triplanar-mapping/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Advanced Rendering 7」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/advanced-rendering/triplanar-mapping/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 世界の位置を3つの向きから映す
+
+壁に向けたプロジェクターを思い浮かべてください。X の向きから映すと、模様は YZ の面に平らに広がります。同じように、Y の向きからは XZ の面、Z の向きからは XY の面に映ります。画素の世界の位置から、この3組の UV を作ります。
+
+```hlsl
+float3 p = positionWS * _MapScale;
+triUV.x = p.zy;
+triUV.y = p.xz;
+triUV.z = p.xy;
+```
+
+`_MapScale`（`Map Scale`）は、世界の長さ 1 に模様をいくつ並べるかです。原文と同じく、画像ごとのタイリングとずらす量（Rendering 第2回の tiling と offset）の代わりに、この1つの値を使います。X の向きの UV を YZ ではなく ZY にするのは、横に寝てしまう模様を立てるためです。
+
+頂点のプログラムは、UV も接線も受け取りません。世界の位置と法線だけを画素のプログラムへ渡します。
+
+![2つの場面を並べた画像。どちらも同じテスト用の画像（4 × 4 のマス、左下のマスに白い F）を、横長の箱と球に貼っています。左は URP の Lit で UV を使ったもので、箱の上の面ではマスが横に長く伸び、球ではマスが大きく、上の極に集まっています。右は Triplanar Mapping で、箱にも球にも同じ大きさのマスが並び、球の正面の F は正しい向きに読めます。](../../../../assets/unity/advanced-rendering/07-triplanar-mapping/uv-vs-triplanar.png)
+
+## 面の向きで重みを付ける
+
+1つの画素では、3つの映し方のうち、面がまっすぐ向いている向きの模様を使いたいところです。真上を向いた面なら Y の向き、横を向いた面なら X か Z の向きです。そこで、面の向き（長さ 1 の法線）の3つの成分の大きさを、そのまま重みにします。
+
+```hlsl
+float3 triW = abs(normalWS);
+triW = saturate(triW - _BlendOffset);
+triW *= lerp(1, float3(heightX, heightY, heightZ), _BlendHeightStrength);
+triW = pow(triW, _BlendExponent);
+return triW / (triW.x + triW.y + triW.z);
+```
+
+- `abs` で符号を取り、成分の大きさだけにします。
+- `Blend Offset`（0〜0.5、既定 0.25）を引き、0 より小さくなったら 0 にします。小さい成分の向きは、まったく使わなくなります。
+- 3行目の高さは、次の節で使います。
+- `Blend Exponent`（1〜8、既定 2）乗すると、大きい成分ほど、ほかより大きくなります。
+- 最後に合計で割り、3つの重みを足すと 1 になるようにします。
+
+長さ 1 の法線では、一番大きい成分は 1/√3 ≈ 0.577 より小さくなりません。`Blend Offset` を 0.5 までに止めておけば、少なくとも1つの重みが残るので、0 で割ることはありません。
+
+<Viz id="advanced-rendering-aa-triplanar" props={{ kind: 'triplanar-weights' }} caption="面の傾きと回り方、Blend Offset と Blend Exponent を変えて、大きさ、Offset を引いた値、何乗かした値、合計で割った重みの4つの段を追います。" />
+
+<Viz id="advanced-rendering-aa-triplanar" props={{ kind: 'triplanar-blend-curve' }} caption="Blend Offset と Blend Exponent を変えて、向きを X から Y へ回したときの2つの重みと、どちらも 0.1 以上の「混ざる所」の幅を比べます。" />
+
+マテリアルの `Debug View` を `Weights` にすると、X・Y・Z の重みを赤・緑・青で見せます。
+
+![同じ球と立方体を、3通りの重みの決め方で並べた画像。重みを赤・緑・青で見せています。左は Offset 0・1 乗で、球の色はどこもなだらかに混ざり、立方体の横の面は紫と赤紫です。真ん中は既定の Offset 0.25・2 乗で、球の色の境目が狭くなり、立方体の横の面は青と赤に近づいています。右は Offset 0.25・8 乗で、球はほぼ赤・緑・青の3色に分かれ、立方体の面は真っ青・真っ赤・真緑です。](../../../../assets/unity/advanced-rendering/07-triplanar-mapping/weights.png)
+
+テストでは、真上を向いた板の重みは X 0.0000・Y 1.0000・Z 0.0000 でした。X と Y の間 45 度を向いた板では、Offset 0・1 乗でも Offset 0.25・8 乗でも、X と Y が 0.4980 ずつ、Z が 0 でした（0.5 を 256 段階に丸めた値です）。球の 10301 画素で、3つの重みの合計と 1 の差は、一番大きい所で 0.0039（256 段階の1段）でした。Offset 0 の球で、一番大きい重みが 0.9 より小さい（2つ以上の向きがはっきり混ざる）画素は、1 乗で 10169、2 乗で 8574、8 乗で 2848 と減りました。
+
+## 高さで混ぜ方を変える
+
+石畳の模様を混ぜるとき、石の高い所が、目地の低い所より優先して見えると自然です。原文は、[Rendering 第10回](/unity/rendering/10-more-complexity/)で1枚にまとめた金属度・くぼみの暗さ・なめらかさの画像に、**高さ**も入れた **MOHS マップ**を使います。R が金属度（Metallic）、G がくぼみの暗さ（Occlusion）、B が高さ（Height）、A がなめらかさ（Smoothness）です。
+
+重みには、3つの向きで読んだ高さを掛けます。`Blend Height Strength`（0〜0.99、既定 0.5）が 0 なら掛けず、大きいほど高さが効きます。1 にしないのは、高さ 0 の所の重みが全部 0 になるのを避けるためです。何乗かする前に掛けるので、高い所の差も広がります。
+
+色・MOHS・法線は、どれも3つの向きで読み、同じ重みで混ぜます。
+
+```hlsl
+s.albedo = albedoX * triW.x + albedoY * triW.y + albedoZ * triW.z;
+float4 mohs = mohsX * triW.x + mohsY * triW.y + mohsZ * triW.z;
+```
+
+## 裏返った模様を直す
+
+X の向きから映すと、+X の面と −X の面に、同じ模様が映ります。ところが、−X の面を外から見ると、右と左が入れ替わります。プロジェクターの光を、スクリーンの裏から見るのと同じで、模様は左右が裏返って見えます。Z の向きでは、+Z の面が裏返ります。
+
+```hlsl
+if (normalWS.x < 0)
+{
+    triUV.x.x = -triUV.x.x;
+}
+if (normalWS.y < 0)
+{
+    triUV.y.x = -triUV.y.x;
+}
+if (normalWS.z >= 0)
+{
+    triUV.z.x = -triUV.z.x;
+}
+triUV.x.y += 0.5;
+triUV.z.x += 0.5;
+```
+
+裏返る面では、U の符号を逆にします。最後の2行は、3つの向きの模様を半分ずらします。ずらさないと、箱の角で、隣り合う面の模様が同じ並びでそろってしまい、継ぎ目が目立ちます。
+
+<Viz id="advanced-rendering-aa-triplanar" props={{ kind: 'triplanar-mirror' }} caption="面を選んで、真上から見た箱の4つの横の面で、U が増える向き、外から見たときの右、符号を逆にした後の向きを追います。" />
+
+テストでは、右へ行くほど赤くなる画像（赤 ＝ U）を小さな箱に貼り、6つの面をそれぞれ正面から見ました。どの面でも、画面の右ほど赤くなりました（たとえば +Z の面は左 0.133・右 0.369、−Z の面は左 0.631・右 0.867）。
+
+## 法線マップを3つの向きで混ぜる
+
+法線マップは、画像の面に対する傾きです（Rendering 第6回）。3つの向きで読んだ傾きを、それぞれの向きの面に乗せてから混ぜます。乗せ方は、Rendering 第6回で2枚の法線マップを重ねた **Whiteout ブレンド**と同じ式です。
+
+```hlsl
+float3 worldNormalX = BlendTriplanarNormal(tangentNormalX, normalWS.zyx).zyx;
+float3 worldNormalY = BlendTriplanarNormal(tangentNormalY, normalWS.xzy).xzy;
+float3 worldNormalZ = BlendTriplanarNormal(tangentNormalZ, normalWS);
+```
+
+Whiteout ブレンドは、面の向きが Z（画像の面のまっすぐ上）にあるものとして計算します。そこで、X の向きでは面の法線を zyx の順に、Y の向きでは xzy の順に並べ替えてから乗せ、結果を元の並びに戻します。読んだ傾きは、`UnpackNormal` の後で長さを 1 にそろえます。長さが 1 とは限らない値が返ることがあるからです。
+
+U の符号を逆にした面では、模様の横の向きも逆なので、傾きの横の成分（x）も逆にします。3つの向きの法線を重みで混ぜ、最後にもう一度長さを 1 にそろえます。
+
+テストでは、どこも U の向きへ傾いた法線マップを、上の面と手前（−Z）の面に貼り、低い角度の光を +X 側と −X 側から当てました。上の面は +X 側からで 0.7375、−X 側からで 0.0160、手前の面は 0.7759 と 0.0983 で、どちらの面でも、傾いた側から来る光で明るくなりました。
+
+## 上の面だけ別の画像にする
+
+崖の上に草が生えているように、上を向いた面だけ別の画像にしたいことがあります。`Separate Top Maps` をオンにすると（キーワード `_SEPARATE_TOP_MAPS`）、法線の Y が 0 より大きい画素では、Y の向きで読む3枚を、`Top Albedo`・`Top MOHS`・`Top Normals` に取り替えます。
+
+```hlsl
+if (normalWS.y > 0)
+{
+    albedoY = SAMPLE_TEXTURE2D(_TopMainTex, sampler_MOHSMap, triUV.y).rgb;
+    mohsY = SAMPLE_TEXTURE2D(_TopMOHSMap, sampler_MOHSMap, triUV.y);
+    rawNormalY = SAMPLE_TEXTURE2D(_TopNormalMap, sampler_MOHSMap, triUV.y);
+}
+```
+
+取り替えるのは Y の向きの模様だけです。横の面（X と Z の向き）は元の画像のままなので、斜めの面では、草と石が重みに合わせて混ざります。
+
+![2つの場面を並べた画像。どちらも石畳の画像で、地面の板・球・立方体を描いています。左は Separate Top Maps がオフで、地面も立方体の上の面も球も、全部石畳です。右はオンで、地面と立方体の上の面は草になり、球は上の方だけが草で、横と下は石畳のままです。](../../../../assets/unity/advanced-rendering/07-triplanar-mapping/top-maps.png)
+
+テストでは、赤い画像と、上の面用の緑の画像を立方体に貼り、光を当てない色を読みました。オフでは上の面が (0.8, 0.2, 0.2) の赤、オンでは (0.2, 0.8, 0.2) の緑になり、手前の面はオンでも赤のままでした。
+
+## URP の光で照らす
+
+原文は、Rendering シリーズで書いた自分の光の計算（Built-in の描画方式）に、面の性質を渡して照らしました。この翻案では、[第3回](/unity/advanced-rendering/03-surface-displacement/)と同じく、URP の光の関数で照らします。`InitializeBRDFData` に色・金属度・なめらかさを渡し、主光源は `LightingPhysicallyBased`、ほかの光は同じ関数を光の数だけ足します。この関数は、光の色と、距離と影による弱まりを中で掛けます。くぼみの暗さは、まわりから届く光（環境の光と映り込み）にだけ掛けます。
+
+<ConceptDiagram diagram={flow('1つの画素で、3つの向きの模様を読み、重みで混ぜた面の性質から光を計算します。', [
+  [['3組の UV', '世界の位置 × Map Scale。裏返る面は U を逆に']],
+  [['読む', '色・MOHS・法線を、3つの向きで（上の面は取り替え）']],
+  [['重み', '|法線| − Offset、× 高さ、何乗か、合計で割る']],
+  [['混ぜる', '色と MOHS は重みで、法線は Whiteout で乗せてから']],
+  [['照らす', 'InitializeBRDFData と LightingPhysicallyBased']],
+])} />
+
+影を落とすパス（ShadowCaster）と、深さだけを書くパス（DepthOnly）は、模様を使いません。深さと法線を書くパス（DepthNormals）と G バッファのパスは、色のパスと同じ関数で混ぜた法線を書きます。テストでは、板の上に箱を浮かせ、光の向きに合わせて箱の影が落ちる所を真上から見ました。影の中は 0.0151、影の外の板は 0.7053 でした。
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1 の **Universal 3D** プロジェクト（URP 17.6.0）を用意します。
+2. `unity/Assets/AdvancedRendering/07-triplanar-mapping/` を `.meta` ごと `Assets` へコピーします。
+3. **File** → **New Scene** で **Empty** を選び、空のシーンを作ります。空のゲームオブジェクトを1つ作って、**Advanced Rendering 07 Scene** のコンポーネントを付けます。
+4. Play を押すと、カメラ・光・地面・球・立方体・円柱・横長の箱ができます。どれも同じマテリアルで、石畳と草の画像は、シーンの部品が実行のたびに作ります。
+5. シーンの部品の `Map Scale`・`Blend Offset`・`Blend Exponent`・`Blend Height Strength`・`Separate Top Maps` を変えて見比べます。`Use Test Pattern` で F の画像に替えると、裏返りを確かめられます。`Debug View` を `Weights` にすると重みを、`Albedo` にすると光を当てない色を見せます。
+6. 自分のマテリアルで使うときは、シェーダー **Custom/AdvancedRendering/07 Triplanar Mapping** を選び、`Albedo`・`MOHS`・`Normals` に画像を入れます。法線マップの画像は、インポート設定の `Texture Type` を `Normal map` にします。
+
+:::note[Unity 6 での変更]
+原文の `CGPROGRAM` と、Rendering シリーズの自作の光の計算（Built-in の `UNITY_BRDF_PBS`）を、`HLSLPROGRAM` と URP の `Lighting.hlsl` の `InitializeBRDFData`・`LightingPhysicallyBased`・`GetAdditionalLight` に置き換えました。ほかの光は、第3回と同じく `_CLUSTER_LIGHT_LOOP`（Forward+）のときの平行光のループと `LIGHT_LOOP_BEGIN` で足します。`LIGHT_LOOP_BEGIN` は中で `inputData` という名前の変数を読むので、その名前の引数で受け取ります。原文の自作インスペクター（ShaderGUI）は作らず、`[Toggle(_SEPARATE_TOP_MAPS)]` と `[KeywordEnum(Off, Weights, Albedo)]` の欄で切り替えます。原文の Meta パス（ライトマップを焼くときの色）は、この回では作りません。同じ理由で、前もって焼いておいた光や影（ライトマップ、Shadow Mask）も読みません。このシェーダーが受けるのは、その場で計算する光と影、それに周りの空から来る光だけです。この回の場面は、どれもその場で計算する光で照らしています。
+
+6枚の画像は、原文と同じく1つの読み方（サンプラー）を共有します。ただし、原文の `sampler_MainTex` の代わりに `sampler_MOHSMap` を使います。重みの表示や DepthNormals のパスでは色の画像（`_MainTex`）を読まないので、コンパイラーが `_MainTex` を取り除き、その読み方も使えなくなるからです。MOHS の高さは重みを決めるのにいつも読むので、どの組み合わせでも残ります。
+
+URP の `UnpackNormal` は、法線マップの画像が `Normal map` として読み込まれた形（多くの環境では緑と α の2つの値）を前提にします。実行中に作る画像を法線マップに使うときは、α を 1 にして、赤と緑に傾きを入れます。テスト用の平らな法線の画像は (0.5, 0.5, 1, 1) です。
+
+G バッファのパスは `PackGBuffersBRDFData` に、くぼみの暗さを掛けたまわりの光と、くぼみの暗さそのものを渡します。DepthNormals のパスは、混ぜた法線を書きます（`_GBUFFER_NORMALS_OCT` のときは URP と同じ形に詰めます）。影を落とすパスは、第3回と同じく `ApplyShadowBias` と `ApplyShadowClamping` を使います。テストは Gamma と Linear の両方のカラースペースで通ることを確かめ、本文の数値は Gamma で測った値です（重み・色・裏返りの値は Linear でも同じで、光を当てた明るさと影の値だけが少し違います）。名前空間と asmdef は `CSharpLearn.AdvancedRendering.TriplanarMapping` です。
+:::
+
+## 完成版コード
+
+<details><summary>Shaders/MyTriplanarMapping.hlsl</summary><Code code={mappingSource} lang="hlsl" title="Shaders/MyTriplanarMapping.hlsl" /></details>
+<details><summary>Shaders/MyTriplanarLighting.hlsl</summary><Code code={lightingSource} lang="hlsl" title="Shaders/MyTriplanarLighting.hlsl" /></details>
+<details><summary>Shaders/MyTriplanarShadows.hlsl</summary><Code code={shadowsSource} lang="hlsl" title="Shaders/MyTriplanarShadows.hlsl" /></details>
+<details><summary>Shaders/MyTriplanarMappingShader.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/MyTriplanarMappingShader.shader" /></details>
+<details><summary>Scripts/TriplanarTextures.cs</summary><Code code={texturesSource} lang="csharp" title="Scripts/TriplanarTextures.cs" /></details>
+<details><summary>Scripts/AdvancedRendering07Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/AdvancedRendering07Scene.cs" /></details>
+
+## 課題
+
+1. 法線 (0.6, 0.8, 0) の面です。Blend Offset 0、Blend Exponent 1 のとき、3つの重みはいくつですか。Offset 0.25、Exponent 2 ならどうですか（高さは使いません）。
+2. `Map Scale` 0.5 のとき、模様1枚は世界の長さでいくつ分ですか。位置 (3, 0, 1) の画素の、Y の向きの UV はいくつですか（上を向いた面）。
+3. −Z の面と +Z の面のうち、U の符号を逆にするのはどちらですか。そのとき、外から見た右は世界のどちらの向きですか。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. Offset 0・1 乗では、大きさ (0.6, 0.8, 0) の合計が 1.4 なので、X ≈ 0.429、Y ≈ 0.571、Z 0 です。Offset 0.25 を引くと (0.35, 0.55, 0)、2乗して (0.1225, 0.3025, 0)、合計 0.425 で割ると X ≈ 0.288、Y ≈ 0.712 です。図の「面の向きから3つの重みを決める」で、傾き 35°（0.574, 0.819 に近い向き）にすると近い値を確かめられます。
+2. 世界の長さ 1 に模様を 0.5 枚並べるので、模様1枚は長さ 2 です。位置に 0.5 を掛けて (1.5, 0, 0.5) で、Y の向きの UV は xz なので (1.5, 0.5) です。上を向いた面（法線の Y が正）なので、U の符号は変えません。
+3. +Z の面です（`normalWS.z >= 0`）。外から +Z の面を見ると、目は −Z の向きを見ていて、右は世界の −X の向きです。U ＝ x は右へ行くほど小さくなるので、符号を逆にします。図の「裏返った模様を直す」で +Z の面を選ぶと確かめられます。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-advanced-rendering-07-quiz" questions={[
+  { q: '真上を向いた面（法線 (0, 1, 0)）の重みは？', choices: ['X・Y・Z が 1/3 ずつ', 'Y が 1、X と Z が 0', 'X と Z が 0.5 ずつ'], answer: 1, explain: '大きさは (0, 1, 0) で、合計で割っても同じです。テストでも X 0.0000・Y 1.0000・Z 0.0000 でした。' },
+  { q: 'Blend Exponent を 1 から 8 に上げると？', choices: ['3つの重みの合計が 8 になる', '高さが効かなくなる', '2つの向きが混ざる所が狭くなる'], answer: 2, explain: '大きい成分ほどほかより大きくなります。テストでは、はっきり混ざる画素が 10169 から 2848 に減りました。' },
+  { q: '−X の面で U の符号を逆にするのはなぜ？', choices: ['外から見ると、模様の左右が裏返って見えるから', '重みの合計を 1 にするため', '影を落とすため'], answer: 0, explain: '外から −X の面を見ると、目の右は世界の −Z の向きなので、U ＝ z は左へ行くほど大きくなります。' },
+  { q: 'Separate Top Maps をオンにしたとき、取り替える画像は？', choices: ['3つの向きの画像すべて', '上を向いた画素の、Y の向きで読む画像だけ', '下を向いた面の画像'], answer: 1, explain: '横の面（X と Z の向き）は元の画像のままです。テストでも、手前の面はオンでも赤のままでした。' },
+]} />
+
+## まとめ
+
+<Summary>
+- UV の代わりに、世界の位置 × `Map Scale` から、X の向きは zy、Y の向きは xz、Z の向きは xy の3組の UV を作ります。
+- 重みは |法線| から Offset を引き、高さを掛け、何乗かして、合計で割ります。何乗かが大きいほど、混ざる所は狭くなります。
+- 反対側から見ると裏返る面（−X・−Y・+Z）では U の符号を逆にし、法線マップの横の傾きも逆にします。法線は向きを並べ替えて Whiteout で乗せてから混ぜます。
+- 上を向いた画素では Y の向きの画像だけを取り替え、URP の光の関数と、影・深さ・法線のパスで照らします。
+</Summary>
+
+第1〜7回で、三角形の形、描き終えた画面の仕上げ、UV を使わない画像の貼り方を書き、Advanced Rendering シリーズは完結です。全体の流れは [Advanced Rendering の概要](/unity/advanced-rendering/) でふり返れます。ほかのシリーズは [Unity で学ぶ C# の一覧](/unity/) から選べます。

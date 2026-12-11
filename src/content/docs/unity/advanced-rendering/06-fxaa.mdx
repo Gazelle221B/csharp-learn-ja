@@ -1,0 +1,255 @@
+---
+title: FXAA
+description: 描き終えた画面を Renderer Feature で受け取り、縁のギザギザをならす FXAA を書きます。明るさの差で処理する画素を選び、まわりの平均と、縁に沿って探した端までの距離から、隣の画素と混ぜる量を決めます。URP の FXAA・SMAA・MSAA とも、拡大した縁で比べます。
+tldr:
+  - '🎯 出来上がった画面の明るさだけを見て、縁のギザギザをならす'
+  - '💡 差の小さい画素は飛ばし、縁の向きと端までの距離で混ぜる量を決める'
+  - '⚠️ 1 画素より細い形は、画面だけでは取り戻せない'
+sidebar:
+  order: 20
+module:
+  minutes: 75
+  level: 中級
+  objectives:
+    - Renderer Feature を URP の後処理の後に差し込み、出来上がった画面を描き直せる
+    - 明るさの差としきい値から、FXAA で処理する画素を選べる
+    - まわりの平均と、縁に沿って探した端までの距離から、混ぜる量を求められる
+    - URP の FXAA・SMAA・MSAA との違いを説明できる
+  prerequisites:
+    - 第4回の Renderer Feature と Render Graph
+    - Custom SRP 第17回の FXAA（明るさの差、サブピクセルブレンド、縁の端）
+    - Custom SRP 第16回のスーパーサンプリング
+references:
+  - title: 'Catlike Coding（原文） Advanced Rendering 6, FXAA'
+    url: https://catlikecoding.com/unity/tutorials/advanced-rendering/fxaa/
+  - title: 'Unity マニュアル: Anti-aliasing in URP'
+    url: https://docs.unity3d.com/6000.6/Documentation/Manual/urp/anti-aliasing.html
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import shaderSource from '../../../../../unity/Assets/AdvancedRendering/06-fxaa/Shaders/Fxaa.shader?raw';
+import effectSource from '../../../../../unity/Assets/AdvancedRendering/06-fxaa/Scripts/FxaaEffect.cs?raw';
+import featureSource from '../../../../../unity/Assets/AdvancedRendering/06-fxaa/Scripts/FxaaEffectFeature.cs?raw';
+import sceneSource from '../../../../../unity/Assets/AdvancedRendering/06-fxaa/Scripts/AdvancedRendering06Scene.cs?raw';
+
+画面は四角い画素の並びなので、斜めの縁は階段のようなギザギザになります。このギザギザを目立たなくする処理を**アンチエイリアス**といいます。[Custom SRP 第16回](/unity/custom-srp/16-render-scale/)のスーパーサンプリングは、大きく描いてから縮める方法でした。きれいですが、描く画素の数が何倍にもなります。
+
+この回の **FXAA**（Fast Approximate Anti-Aliasing）は、出来上がった画面の絵だけを見ます。明るさが急に変わる所を縁とみなし、隣の画素と少し混ぜて、段差をならします。考え方は [Custom SRP 第17回](/unity/custom-srp/17-fxaa/)と同じです。この回では、第4・5回と同じ Renderer Feature で、URP の画面に掛けます。
+
+![Advanced Rendering 第6回の完成画面。暗い床の上に、細い白い棒が5本、傾きを変えて立っています。右にはオレンジの斜めの板と白い球、手前の左には床と明るさの近い灰色の箱があります。どの縁も、なめらかに見えます。](../../../../assets/unity/advanced-rendering/06-fxaa/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Advanced Rendering 6」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/advanced-rendering/fxaa/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 後処理の後に差し込む
+
+第4・5回の Renderer Feature は、URP の後処理（Volume の効果と色の調整）の**前**に描き直しました。FXAA は、明るさの差で縁を探します。色の調整で明るさが変わると、差も変わってしまいます。そこで、この回のパスは URP の後処理の**後**に差し込みます。
+
+```csharp
+pass = new FxaaPassRecorder { renderPassEvent = RenderPassEvent.AfterRenderingPostProcessing };
+```
+
+後処理の後の絵は、0〜1 の明るさに収まった、画面に出す直前の絵です。Custom SRP 第17回でも、FXAA は色を仕上げた後に掛けました。
+
+`RecordRenderGraph` の中身は、第5回と同じ形です。カメラの色の画像を読み、新しい画像に描いて、`resources.cameraColor` をその画像に取り替えます。カメラの色が画面そのもの（`isActiveTargetBackBuffer` が true）のときは、読み直せないので何もしません。
+
+FXAA は1つのパスでもできますが、原文と同じく2つに分けます。1つ目のパスで、画素ごとの明るさを求めて α に入れます。2つ目のパスが、まわりの画素の明るさを何度も読むときに、計算し直さずに済むからです。
+
+<ConceptDiagram diagram={flow('URP の後処理が終わった絵を受け取り、2つのパスで縁をならしてから、カメラの色の画像と取り替えます。', [
+  [['URP の後処理', '色の調整まで終わった、0〜1 の絵']],
+  [['Luminance のパス', '色を 0〜1 に止め、明るさを α に入れる']],
+  [['FXAA のパス', '処理する画素を選び、混ぜる量を決めて読む']],
+  [['取り替える', 'resources.cameraColor を描いた画像に']],
+])} />
+
+## 明るさを α に入れる
+
+明るさには、Custom SRP 第12回の輝度と同じ式を使います。Core RP Library の `Luminance` は、赤・緑・青に 0.2126・0.7152・0.0722 の重みを付けて足す関数です。緑が一番明るく見えるので、重みも一番大きくなります。
+
+```hlsl
+float4 color = Sample(input.texcoord);
+color.rgb = saturate(color.rgb);
+color.a = Luminance(color.rgb);
+```
+
+`saturate` で、色を 0〜1 に止めておきます。1 より明るい色が残っていると、混ぜたときに隣の画素へはみ出すからです。明るさを入れる画像は、α のある 16 ビットの小数の形式（`R16G16B16A16_SFloat`）で作ります。カメラの色の画像には、α のない形式もあるからです。
+
+原文は、明るさの代わりに**緑の成分**を使う方法も用意しています。緑は明るさの大部分を占めるので、明るさを計算するパスを飛ばせます。カメラの `Fxaa Effect` で `Luminance Source` を `Green` にすると、この方法に切り替わります（シェーダーのキーワード `LUMINANCE_GREEN`）。ただし、緑を含まない縁は見逃します。テストでは、黒い背景の真っ赤な正方形（明るさ 0.2126、緑 0）の縁を、明るさで読むと 316 画素処理し、緑で読むと 1 画素も処理しませんでした。
+
+## 差が小さい画素を飛ばす
+
+FXAA は、すべての画素を混ぜるわけではありません。真ん中と上下左右の5つの明るさのうち、一番明るい値と一番暗い値の差を求めます。差が**しきい値**より小さければ、縁ではないとみなして、元の色のまま返します。
+
+```hlsl
+float threshold = max(_ContrastThreshold, _RelativeThreshold * l.highest);
+return l.contrast < threshold;
+```
+
+しきい値は2つの値の大きいほうです。`Contrast Threshold` は決まった値で、暗い所の小さな差を無視します。`Relative Threshold` は、一番明るい値に掛ける割合です。明るい所では、より大きな差がないと処理しません。原文の範囲と既定値は、`Contrast Threshold` が 0.0312〜0.0833（既定 0.0312）、`Relative Threshold` が 0.063〜0.333（既定 0.063）です。
+
+<Viz id="advanced-rendering-aa-triplanar" props={{ kind: 'fxaa-contrast' }} caption="真ん中と左の明るさ、2つのしきい値を変えて、5つの明るさの差としきい値を比べ、処理するか飛ばすかを決めます。" />
+
+`Debug View` を `Contrast` にすると、処理する画素を白、飛ばす画素を黒で見せます。`Direction` は、後で書く縁の向きを色で見せます。
+
+![同じ場面を3つ並べた画像。左は FXAA を掛けた完成の絵、真ん中は Contrast の表示で、棒・板・箱の輪郭、球の輪郭の一部、床と空の境目だけが白く、ほかは黒です。右は Direction の表示で、床と空の境目や板の長い縁はオレンジ、立っている棒や箱の縦の縁は水色です。](../../../../assets/unity/advanced-rendering/06-fxaa/debug-views.png)
+
+テストでは、明るさ 0.5 の背景に、0.55（差 0.05）と 0.8（差 0.3）の正方形を置きました。既定のしきい値では、0.55 の正方形のしきい値は max(0.0312, 0.063 × 0.55) ＝ 0.0347 で、どちらの正方形の縁も 300 画素ずつ処理しました。`Contrast Threshold` を 0.0833 に上げると、0.55 の正方形は 0 画素になり、0.8 の正方形は 300 画素のままでした。同じ明るさ 0.5 で塗った面は、FXAA を掛けても1画素も変わりませんでした（最大の差 0.0000）。
+
+## まわりの平均から混ぜる量を決める
+
+処理する画素では、まず、まわり8画素の平均と真ん中を比べます。上下左右は重み 2、斜めは重み 1 で足し、合計の 12 で割ります。平均と真ん中の差を、さっきの明るさの差で割ると、0〜1 の値になります。
+
+```hlsl
+float filter = 2 * (l.n + l.e + l.s + l.w);
+filter += l.ne + l.nw + l.se + l.sw;
+filter *= 1.0 / 12;
+filter = abs(filter - l.m);
+filter = saturate(filter / l.contrast);
+float blendFactor = smoothstep(0, 1, filter);
+return blendFactor * blendFactor * _SubpixelBlending;
+```
+
+`smoothstep` に通してから2乗し、`Subpixel Blending`（0〜1、既定 1）を掛けた値が、混ぜる量です。真ん中がまわりと大きく違う画素、たとえば1画素の幅の線や点ほど、大きく混ぜます。Custom SRP 第17回の**サブピクセルブレンド**と同じ式です。
+
+<Viz id="advanced-rendering-aa-triplanar" props={{ kind: 'fxaa-subpixel' }} caption="横の縁・細い線・1つだけの点の模様と Subpixel Blending を変えて、重み付きの平均、差の割合、混ぜる量、真ん中の新しい明るさを追います。" />
+
+混ぜるときは、次の節で決める「縁を横切る向き」へ、混ぜる量だけずらして画像を読みます。間を読むと、隣の画素と混ざった色が返ります（第4回の、間を混ぜて読む読み方です）。
+
+![拡大した画面を3つ並べた画像。どれもオレンジの斜めの棒、細い白い棒、水色の球で、1つの四角が1画素です。左は FXAA なしで、縁がはっきりした階段です。真ん中は Subpixel Blending 0 で、長い縁は中間の色でならされ、細い白い棒はくっきり残ります。右は Subpixel Blending 1 で、細い白い棒もぼけて薄くなっています。](../../../../assets/unity/advanced-rendering/06-fxaa/subpixel-zoom.png)
+
+テストでは、黒い背景に1画素の幅の白い縦線を描きました。`Subpixel Blending` 0 では、線の明るさは 1.0000 のままでした。1 では 0.4549 に下がり、右隣の黒い画素は 0.0667 になりました。式では、平均 1/3 と真ん中 1 の差 2/3 から、混ぜる量は 0.549、線の明るさは 1 − 0.549 ＝ 0.451 です（画像に書くとき 256 段階に丸めるので、少しずれます）。
+
+## 縁の向きを決める
+
+混ぜる相手は、縁の向こう側の画素です。縁が横に走っているなら上か下、縦に走っているなら左か右です。横の縁では、上下の明るさが真ん中と違います。真ん中の列を 2 倍の重みにして、3列分の違いを足します。
+
+```hlsl
+float horizontal =
+    abs(l.n + l.s - 2 * l.m) * 2 +
+    abs(l.ne + l.se - 2 * l.e) +
+    abs(l.nw + l.sw - 2 * l.w);
+float vertical =
+    abs(l.e + l.w - 2 * l.m) * 2 +
+    abs(l.ne + l.nw - 2 * l.n) +
+    abs(l.se + l.sw - 2 * l.s);
+```
+
+`horizontal` が大きければ横の縁です。上と下のうち、真ん中との差が大きいほうを、縁の向こう側とします。テストでは、黒い背景の白い正方形を `Direction` の表示で見ました。正方形の真ん中の列（上と下の横の縁だけを通る）では、処理した 4 画素がすべてオレンジ（横の縁）、真ん中の行（左と右の縦の縁だけを通る）では 4 画素がすべて水色（縦の縁）でした。
+
+## 縁に沿って端を探す
+
+まわり8画素だけでは、長い縁のゆるやかな傾きは分かりません。階段の1段が 10 画素続くような縁では、段の途中の画素は、どれも同じ近所に見えるからです。そこで、縁に沿って左右へ進み、**段の端**を探します。
+
+探すのは、真ん中の画素と縁の向こう側の画素の、ちょうど間の線の上です。その線の明るさは2つの平均になります。進んだ先の明るさが、平均から差の 4 分の 1 以上離れたら、そこが端です。進む歩幅は、近くは細かく、遠くは大きくします。
+
+```hlsl
+#define EDGE_STEPS 1, 1.5, 2, 2, 2, 2, 2, 2, 2, 4
+#define EDGE_GUESS 8
+```
+
+10 回進んでも端が見つからなければ、さらに 8 画素先にあると見積もります。`Low Quality` をオンにすると、4 回（1, 1.5, 2, 4）だけ進み、見つからなければ 12 画素先と見積もります。
+
+両側の端までの距離が分かったら、近いほうの端を使います。端に近い画素ほど大きく混ぜ、両端のまん中では混ぜません。
+
+```hlsl
+if (deltaSign == (l.m - edgeLuminance >= 0))
+{
+    return 0;
+}
+return 0.5 - shortestDistance / (pDistance + nDistance);
+```
+
+その前に、近い端で、縁の明るさがどちらへ変わるかを確かめます。明るい側の画素なら、端の先で縁が暗くなる所（縁がこの画素の上へ寄ってくる所）だけを混ぜます。向きが同じなら、縁はこの画素から離れていくので、混ぜません。これで、段の片側の半分ずつが、明るい側と暗い側で受け持たれます。
+
+<Viz id="advanced-rendering-aa-triplanar" props={{ kind: 'fxaa-edge-search' }} caption="段の長さ・画素の位置・明るい側か暗い側か・品質を変えて、左右へ進んで端を探す位置、近い端からの混ぜる量、段全体の塗り直しを追います。" />
+
+最後に、まわりの平均から求めた量と、端を探して求めた量の、**大きいほう**を使います。
+
+テストでは、黒い背景に 20 度傾けた白い正方形を描き、4 倍の細かさで描いて縮めた絵（本当の縁に近いお手本）と比べました。お手本との差の画面全体の平均は、FXAA なしの 0.00502 から、FXAA ありで 0.00233（0.463 倍）に減りました。白でも黒でもない中間の画素は、0 から 228 に増えました。
+
+## Gamma の目盛りで混ぜる
+
+Linear のプロジェクトでは、カメラの色の画像は、光の量に比例する Linear の目盛りです。この目盛りで白と黒を半分ずつ混ぜると 0.5 ですが、画面に出すと明るめに見えます。原文は、Gamma の目盛りで明るさを求め、そのまま混ぜて、最後に Linear へ戻す方法も用意しています。`Gamma Blending` をオンにすると、1つ目のパスで色を Gamma の目盛り（`LinearToSRGB`）に直し、2つ目のパスの最後で戻します（`SRGBToLinear`）。
+
+テストでは、Linear のプロジェクトで、20 度傾けた白い正方形の縁の中間の画素を比べました。Gamma の目盛りで混ぜると、同じ画素の Linear の値は平均 0.1072 小さくなりました。Gamma のプロジェクトでは、色はもともと Gamma の目盛りなので、何も変わりませんでした（最大の差 0.0000）。
+
+## URP の FXAA・SMAA・MSAA と比べる
+
+URP にも、アンチエイリアスが3種類あります。Advanced Rendering 06 Scene の `Source` を変えると、自作の FXAA を止めて、どれか1つに切り替わります。
+
+![拡大した画面を4つ並べた画像。どれも同じオレンジの斜めの棒、細い白い棒、水色の球で、1つの四角が1画素です。左から、この回の FXAA、URP の FXAA、URP の SMAA（品質 High）、MSAA 4x です。4つとも、オレンジの棒の階段の縁に、オレンジと背景の間の色の画素が入っています。](../../../../assets/unity/advanced-rendering/06-fxaa/urp-comparison.png)
+
+しくみの違いは、次のとおりです（URP 17.6 の `Common.hlsl`・`FXAA3_11.hlsl`・`FinalPost.shader`・`SmaaPostProcessPass.cs`・`UniversalRendererRenderGraph.cs` で確かめました）。
+
+- **URP の FXAA**：カメラの `Anti-aliasing` を `Fast Approximate Anti-aliasing (FXAA)` にします。中身は NVIDIA の FXAA 3.11 の品質 12 の設定で、しきい値（0.15 と 0.03）とサブピクセルの強さ（0.65）は決まった値です。明るさは dot(色, (0.299, 0.587, 0.114)) で求めます。URP の後処理の一番最後（`FinalPost`）で掛かり、カメラの `Post Processing` がオンのときだけ使われます。
+- **URP の SMAA**：カメラの `Anti-aliasing` を `Subpixel Morphological Anti-aliasing (SMAA)` にし、`Quality` を Low・Medium・High から選びます。縁を見つけるパス、縁の形から混ぜる重みを決めるパス、隣と混ぜるパスの3つで、FXAA と同じく出来上がった絵だけを見ます。
+- **MSAA**：URP アセットの `Anti Aliasing (MSAA)` を 2x・4x・8x にします。三角形を描くときに、1画素の中の複数の場所で「三角形がかかっているか」を調べ、かかっている割合で色を混ぜます。絵を描いた後ではなく描くときに調べるので、1画素より細い形も途切れにくい一方、描く画像の大きさが増えます。
+
+FXAA と SMAA は、描き終えた絵の明るさしか知りません。1画素より細い棒が途切れて描かれたら、途切れた絵からは元の形を取り戻せません。
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1 の **Universal 3D** プロジェクト（URP 17.6.0）を用意します。
+2. `unity/Assets/AdvancedRendering/06-fxaa/` を `.meta` ごと `Assets` へコピーします。
+3. Universal Renderer アセットの `Renderer Features` で `Add Renderer Feature` を押し、**Fxaa Effect Feature** を足します。
+4. **File** → **New Scene** で **Empty** を選び、空のシーンを作ります。空のゲームオブジェクトを1つ作って、**Advanced Rendering 06 Scene** のコンポーネントを付けます。
+5. Play を押すと、カメラ（Fxaa Effect 付き）・光・床・5本の細い棒・斜めの板・球・明るさの近い箱ができます。カメラの Fxaa Effect で `Contrast Threshold`・`Relative Threshold`・`Subpixel Blending`・`Low Quality`・`Gamma Blending`・`Debug View` を変えて見比べます。
+6. シーンの部品の `Source` を `Urp Fxaa`・`Urp Smaa`・`Msaa` にすると、URP のアンチエイリアスに切り替わります。`Msaa` は、URP アセットの `Anti Aliasing (MSAA)` が `Disabled` のままだと掛からないので、Console に注意が出ます。確かめた後は、足した Renderer Feature を外し、変えた URP アセットの設定を元に戻します。
+
+:::note[Unity 6 での変更]
+原文の `OnRenderImage` と `Graphics.Blit` を、第4・5回と同じ Renderer Feature の `RecordRenderGraph` に書き換えました。差し込む所は `RenderPassEvent.AfterRenderingPostProcessing` です。URP 17.6 の `UniversalRendererRenderGraph.cs` は、この位置のパスを、URP の後処理（`UberPost`）の後、最後の仕上げ（`FinalPost`）の前に記録します。URP 自身の FXAA は、コメントにあるとおり「画面に出す前の最後のシェーダー」でなければならないので、`FinalPost` の中で掛かります。
+
+シェーダーのキーワード（`LUMINANCE_GREEN`・`LOW_QUALITY`・`GAMMA_BLENDING`）は、カメラごとの設定に合わせて描く直前に切り替えるので、`multi_compile_local_fragment` で全部の組み合わせを用意し、`LocalKeyword` と `context.cmd.SetKeyword` で切り替えます。描く関数の中でマテリアルの状態を変えるので、Render Graph には `builder.AllowGlobalStateModification(true)` で伝えます（Core RP Library の `RenderGraphUtilsBlit.cs` も同じ書き方です）。描く命令は第4回と同じ `DrawProcedural` と `MaterialPropertyBlock`、`Blit.hlsl` の `Vert` と `_BlitTexture` です。
+
+原文の明るさの3つの選び方（α・緑・計算）のうち、「α にもう入っている」は使いません。URP のカメラの色の α には、明るさが入っていないからです。明るさは Core RP Library の `Color.hlsl` の `Luminance`（重み 0.2126729・0.7151522・0.0721750）で求め、Gamma の目盛りへの変換は、原文の `LinearToGammaSpace` の代わりに、sRGB の正確な式の `LinearToSRGB`・`SRGBToLinear` を使います。`Gamma Blending` は、明るさを計算するときで、プロジェクトが Linear のときだけ働きます（緑を使うときは明るさのパスを通らないので、原文と同じく変換しません）。FXAA のパスは α に 1 を書きます。
+
+URP の FXAA は `Common.hlsl` で `FXAA_QUALITY__PRESET 12`・`FXAA_GREEN_AS_LUMA 0` とし、`kSubpixelBlendAmount` 0.65・`kRelativeContrastThreshold` 0.15・`kAbsoluteContrastThreshold` 0.03 の決まった値を使います。カメラの `Post Processing` がオンで、画面へ書き出すカメラのときに、`FinalPost.shader` の `_FXAA` で掛かります。URP の MSAA は、カメラが描き先の画像（`targetTexture`）を持つときは、その画像の `antiAliasing` を使い、持たないときは URP アセットの値を使います。どちらも、カメラの `allowMSAA` がオンのときだけです。
+
+テストは Gamma と Linear の両方のカラースペースで通ることを確かめ、本文の数値は Gamma で測った値です（Gamma Blending の比べ方だけは Linear で測りました）。テストと図の撮影は、検証用のパイプラインの Universal Renderer にこの回の Renderer Feature を一時的に足し、終わったら取り除きます。URP の FXAA と SMAA と比べる図では、同じ Universal Renderer に URP の後処理の設定（`PostProcessData`）を一時的に入れ、終わったら元の値に戻します。MSAA の図は、拡大用に描く画像の `antiAliasing` を 4 にして撮り、URP アセットの設定は変えません。名前空間と asmdef は `CSharpLearn.AdvancedRendering.Fxaa` です。
+:::
+
+## 完成版コード
+
+<details><summary>Scripts/FxaaEffect.cs</summary><Code code={effectSource} lang="csharp" title="Scripts/FxaaEffect.cs" /></details>
+<details><summary>Scripts/FxaaEffectFeature.cs</summary><Code code={featureSource} lang="csharp" title="Scripts/FxaaEffectFeature.cs" /></details>
+<details><summary>Shaders/Fxaa.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/Fxaa.shader" /></details>
+<details><summary>Scripts/AdvancedRendering06Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/AdvancedRendering06Scene.cs" /></details>
+
+## 課題
+
+1. 真ん中の明るさ 0.6、上・右・下も 0.6、左が 0.65 です。既定のしきい値（0.0312 と 0.063）で、この画素は処理されますか。
+2. 1画素だけ明るさ 1 の点があり、まわり8画素は 0 です。`Subpixel Blending` 0.5 のとき、まわりの平均から求める混ぜる量はいくつですか。
+3. 長さ 8 画素の段の、左から 7 番目の明るい側の画素です（標準の品質）。右の端と左の端までの距離と、混ぜる量を求めてください。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 差は 0.65 − 0.6 ＝ 0.05 です。しきい値は max(0.0312, 0.063 × 0.65) で、0.063 × 0.65 ≈ 0.041 のほうが大きいので約 0.041 です。0.05 はこれ以上なので、処理します。図の「差が小さい画素を飛ばす」で、真ん中 0.6、左 0.65 にすると確かめられます。
+2. 平均は 0、真ん中との差は 1、明るさの差も 1 なので、割ると 1 です。smoothstep(0, 1, 1) ＝ 1、2乗して 1、0.5 を掛けて 0.5 です。図の「まわりの平均から混ぜる量を決める」で、「1つだけの点」と 0.5 にすると確かめられます。
+3. 画素の真ん中は 6.5 です。右へ 1 進むと 7.5 で、まだ段の中（8 より小さい）です。1.5 進んで 9 になり、8 以上なので、右の端は 2.5 画素です。左へは 1, 2.5, 4.5, 6.5 と進み、6.5 で 0 以下になるので、左の端は 6.5 画素です。近いのは右で、0.5 − 2.5 ÷ 9 ≈ 0.222 です。明るい側の画素は、右の端の先で縁が暗くなる所なので、混ぜます。図の「縁に沿って端を探す」で確かめられます。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-advanced-rendering-06-quiz" questions={[
+  { q: 'この回の FXAA のパスを、URP の後処理の後（AfterRenderingPostProcessing）に差し込むのはなぜ？', choices: ['深度の画像を読むため', '色の調整が終わった 0〜1 の絵の明るさで縁を探すため', 'URP の FXAA より先に掛けるため'], answer: 1, explain: '色の調整で明るさが変わると、縁を探す明るさの差も変わります。出来上がった絵で探します。' },
+  { q: '明るさの差が 0.05、一番明るい値が 0.55、Contrast Threshold 0.0833、Relative Threshold 0.063 のとき、この画素は？', choices: ['処理する', '緑の成分で読み直す', '飛ばして元の色のまま返す'], answer: 2, explain: 'しきい値は max(0.0833, 0.0347) ＝ 0.0833 で、0.05 はこれより小さいので飛ばします。テストでも、0.55 の正方形の処理する画素は 0 になりました。' },
+  { q: 'Luminance Source を Green にすると、見逃しやすい縁は？', choices: ['緑を含まない色の縁（たとえば赤と黒の境目）', '横に走る縁', '1画素の幅の線'], answer: 0, explain: '緑の成分が 0 なら、明るさの差も 0 に見えます。テストでは、赤い正方形の縁を 1 画素も処理しませんでした。' },
+  { q: '1画素より細い棒が途切れて描かれたとき、途切れずに見えやすいのは？', choices: ['URP の FXAA', 'MSAA', 'URP の SMAA'], answer: 1, explain: 'MSAA は、描くときに1画素の中の複数の場所で形がかかっているかを調べます。FXAA と SMAA は描き終えた絵しか知りません。' },
+]} />
+
+## まとめ
+
+<Summary>
+- FXAA は、出来上がった画面の明るさだけを見て縁を探すので、URP の後処理の後（`AfterRenderingPostProcessing`）に差し込みます。
+- 明るさの差が max(Contrast Threshold, Relative Threshold × 一番明るい値) より小さい画素は、元の色のまま返します。
+- まわりの平均から求める量と、縁に沿って探した近い端からの量（0.5 − 近い距離 ÷ 両方の距離）の、大きいほうだけ縁の向こう側へずらして読みます。
+- URP の FXAA と SMAA も描き終えた絵を加工します。MSAA は描くときに調べるので、細い形も途切れにくくなります。
+</Summary>
+
+次の[第7回：Triplanar Mapping](/unity/advanced-rendering/07-triplanar-mapping/)では、画面の仕上げから離れ、UV を使わずに、世界の位置から3つの向きに模様を映して物に貼ります。全体の流れは [Advanced Rendering の概要](/unity/advanced-rendering/) でふり返れます。

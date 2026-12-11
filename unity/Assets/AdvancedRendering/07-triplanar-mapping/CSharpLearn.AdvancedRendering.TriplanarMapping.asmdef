@@ -1,0 +1,8 @@
+{
+  "name": "CSharpLearn.AdvancedRendering.TriplanarMapping",
+  "rootNamespace": "CSharpLearn.AdvancedRendering.TriplanarMapping",
+  "references": [
+    "Unity.RenderPipelines.Universal.Runtime",
+    "Unity.RenderPipelines.Core.Runtime"
+  ]
+}
