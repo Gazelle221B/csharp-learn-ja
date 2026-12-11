@@ -1,0 +1,271 @@
+---
+title: 視差
+description: 平らな板に貼った高さの画像を使い、色や法線を読む UV を、見る向きに合わせてずらします。1回だけ読んでずらす Offset と、割らない Limited、光線を少しずつ進める Raymarch と、最後の2点の間を詰める Interpolate と Search を書き、ずれの量と回数ごとの正確さを測ります。URP の Lit の視差と比べ、見る向きの作り方の違いも確かめます。
+tldr:
+  - '🎯 視差は、色や法線を読む UV を、高さと見る向きに合わせてずらす'
+  - '💡 斜めから見るほど、高い所は見る人の方へ、低い所は反対へずれて見える'
+  - '⚠️ 面は平らなまま。影と深さのパスはずらさない'
+sidebar:
+  order: 33
+module:
+  minutes: 80
+  level: 中級
+  objectives:
+    - 見る向きを、第6回の接線・従法線・法線で接線空間に直せる
+    - 高さ − 0.5 と強さと見る向きから、Offset と Limited のずれを計算できる
+    - 光線を一番上から少しずつ進め、高さの画像より下に入った所で止まる Raymarch を書ける
+    - 最後の2点の間を、直線でつなぐ Interpolate と、半分ずつ探す Search で詰められる
+    - URP の Lit の視差と、この回のシェーダーの違いを説明できる
+  prerequisites:
+    - 第6回の高さの画像、法線マップ、接線空間
+    - 第3回の細部の画像とタイリング
+    - 第10回のシェーダーの欄とキーワード
+references:
+  - title: 'Catlike Coding（原文） Rendering 20, Parallax'
+    url: https://catlikecoding.com/unity/tutorials/rendering/part-20/
+  - title: 'Unity マニュアル: Lit shader material Inspector window reference for URP'
+    url: https://docs.unity3d.com/6000.6/Documentation/Manual/urp/lit-shader.html
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import inputSource from '../../../../../unity/Assets/Rendering/20-parallax/Shaders/MyInput.hlsl?raw';
+import lightingSource from '../../../../../unity/Assets/Rendering/20-parallax/Shaders/MyLighting.hlsl?raw';
+import lightmappingSource from '../../../../../unity/Assets/Rendering/20-parallax/Shaders/MyLightmapping.hlsl?raw';
+import shadowsSource from '../../../../../unity/Assets/Rendering/20-parallax/Shaders/MyShadows.hlsl?raw';
+import depthSource from '../../../../../unity/Assets/Rendering/20-parallax/Shaders/MyDepthOnly.hlsl?raw';
+import shaderSource from '../../../../../unity/Assets/Rendering/20-parallax/Shaders/MyParallaxShader.shader?raw';
+import keywordsSource from '../../../../../unity/Assets/Rendering/20-parallax/Scripts/ParallaxKeywords.cs?raw';
+import sceneSource from '../../../../../unity/Assets/Rendering/20-parallax/Scripts/Rendering20Scene.cs?raw';
+import guiSource from '../../../../../unity/Assets/Rendering/20-parallax/Editor/MyLightingShaderGUI.cs?raw';
+
+第6回の法線マップは、光の当たり方を変えて、平らな面にでこぼこの陰影を付けました。でも、斜めから見ると、手前のタイルが奥の溝を隠すことはありません。絵が平らに貼られたままだからです。この回では、色や法線を**読む場所**（UV）を、高さと見る向きに合わせてずらします。面は平らなままでも、高い所が手前にせり出し、低い所が奥に沈んで見えます。これを**視差**（parallax）といいます。
+
+![Rendering 第20回の完成画面。同じ平らな板を 30° 上から見た画像が3つ並んでいます。左は法線マップだけで、タイルの縁は陰影だけです。真ん中は Offset で、タイルが少し持ち上がって見えます。右は Interpolate で、タイルの手前の側面が見え、溝が奥に沈んで見えます。](../../../../assets/unity/rendering/20-parallax/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Rendering 20」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/rendering/part-20/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 高さの画像
+
+この回の **Rendering 20 Scene** は、Play を押すと、平らな板に、タイルの色・高さ・法線の3枚の画像をコードで作って貼ります。1枚に 4 × 4 のタイルがあり、高さの画像は、溝が 0、タイルの上が 0.8〜1 です（真ん中が少し盛り上がっています）。法線マップは、第6回と同じく、高さの画像の傾きから作ります。
+
+シェーダーには、高さの画像の欄 `_ParallaxMap` と、ずらす量の大きさ `_ParallaxStrength`（0〜0.1）を足します。高さは画像の G の値から読みます。高さの画像があるときだけ、キーワード `_PARALLAX_MAP` をオンにして、視差の計算をします（第10回の、画像があるときだけキーワードをオンにするやり方と同じです）。
+
+## 見る向きを接線空間で
+
+ずらす向きは、面に沿った向き、つまり UV の U と V の向きで決めます。そこで、面の点からカメラへの向きを、第6回の3本の向き（接線 T・従法線 B・法線 N）で測り直します。内積は「その向きにどれだけ進むか」なので、3つの内積を並べると、**接線空間**での向きになります。
+
+```hlsl
+float3 tangentWS = TransformObjectToWorldDir(v.tangent.xyz);
+float3 binormalWS = CreateBinormal(i.normal, tangentWS, v.tangent.w);
+float3 toCamera = GetCameraPositionWS() - i.worldPosition;
+i.tangentViewDir = float3(dot(toCamera, tangentWS), dot(toCamera, binormalWS), dot(toCamera, i.normal));
+```
+
+頂点のプログラムでは長さをそろえず、画素のプログラムで `normalize` します。長さをそろえないまま画素へ渡すと、平らな面では、間の画素でも「その点からカメラへの」ちょうどの向きになります。xy が U と V の向きの分、z が面から離れる向きの分です。
+
+## 1回だけ読んでずらす
+
+一番簡単な方法（**Offset**）は、高さの画像を1回だけ読んで、UV をずらします。高さ 0.5 を面そのものとし、それより高い所は見る人の方へ、低い所は反対へずらします。
+
+```hlsl
+float2 ParallaxOffset(float2 uv, float2 viewDir, float2 dx, float2 dy)
+{
+    float height = GetParallaxHeight(uv, dx, dy);
+    height -= 0.5;
+    height *= INPUT_PROP(_ParallaxStrength);
+    return viewDir * height;
+}
+```
+
+渡す `viewDir` は、見る向きの xy を、z ＋ Bias で割った値です。斜めから見るほど z が小さくなり、ずれが大きくなります。真横から見ると z が 0 に近づき、割った値がとても大きくなるので、z に **Bias**（0.42）を足してから割ります。
+
+```hlsl
+float3 viewDir = normalize(i.tangentViewDir);
+viewDir.xy /= viewDir.z + INPUT_PROP(_ParallaxBias);
+float2 uvOffset = ParallaxOffset(i.uv.xy, viewDir.xy, dx, dy);
+i.uv.xy += uvOffset;
+```
+
+ずらした UV で、色も法線も、なめらかさや発光も読みます。何を読むよりも先に、`GetMySurface` の最初でずらします。
+
+<Viz id="rendering-instancing-parallax" props={{ kind: 'parallax-offset' }} caption="見る角度、高さ、方法、Bias を変え、見る向きの成分、高さの分、割った値、UV のずれを、断面の上で追います。" />
+
+テストでは、高さの画像を全部 1 にし、強さを 0.1 にした板を、カメラの位置 (3, 1.5, −3) から見て、板の真ん中で読んだ UV のずれを測りました。板の真ん中から見たカメラの向きは、接線空間で (0.667, 0.333, 0.667) です。式の値は (0.667, 0.333) ÷ (0.667 ＋ 0.42) × 0.5 × 0.1 ＝ (0.0307, 0.0153) で、測ったずれは (0.0302, 0.0153) でした。Bias を 0 にすると (0.0494, 0.0249) で、式の値 (0.0500, 0.0250) と合いました。カメラを x ＝ −3 に移すと、U のずれだけが同じ大きさで向きが逆になりました。強さを 0 にした絵は、視差なしの絵と最大でも 0.0000 しか違わず、強さ 0.08 にすると、読んだ UV が平均 0.0090 ずれました。
+
+## 割らない方法
+
+**Limited** は、z で割りません。見る向きの xy をそのまま使うので、真横から見ても、ずれは「高さの分」（(高さ − 0.5) × 強さ）より大きくなりません。斜めから見たときの、絵の大きな崩れを抑えます。
+
+```hlsl
+#if !defined(_PARALLAXMETHOD_LIMITED)
+    viewDir.xy /= viewDir.z + INPUT_PROP(_ParallaxBias);
+#endif
+```
+
+同じテストの板で、Limited のずれは (0.0328, 0.0166) で、式の値 0.667 × 0.05 ＝ 0.0333、0.333 × 0.05 ＝ 0.0167 と合いました。
+
+## 細部の画像もずらす
+
+第3回の細部の画像は、別のタイリングで UV の zw に入っています。元の画像だけずらすと、細部の模様が取り残されます。ずれは元の画像のタイリングで測った量なので、細部のタイリングに直してから足します。
+
+```hlsl
+float4 mainST = INPUT_PROP(_MainTex_ST);
+float4 detailST = INPUT_PROP(_DetailTex_ST);
+i.uv.zw += uvOffset * (detailST.xy / mainST.xy);
+```
+
+テストでは、元の画像に 8 × 8 の市松模様、細部の画像に 4 × 4 の市松模様を 2 回くり返して貼り、画面で同じ模様が重なるようにしました。視差で明るさの変わった画素は 7.9% ありましたが、細部の画像を重ねて変わった画素は 0.0% でした。細部の模様も同じだけずれて、元の模様と重なったままです。
+
+## 光線を進める
+
+Offset は高さを1か所でしか読まないので、高さが急に変わる所（タイルの縁）では、ずれが合いません。もっと正確にするには、目から来た**光線**が、高さの画像のどこに当たるかを探します。
+
+面の一番上（高さ 1）から、光線を見る向きの反対へ少しずつ進めます。1歩ごとに、光線の高さを 1 ÷ 回数 だけ下げ、その場所の高さの画像を読みます。光線が高さの画像より下に入ったら、そこで止まります。この方法を **Raymarching**（光線を歩かせる）といいます。
+
+```hlsl
+float stepSize = 1.0 / steps;
+float2 uvDelta = viewDir * (stepSize * INPUT_PROP(_ParallaxStrength));
+float2 uvOffset = 0;
+float stepHeight = 1;
+float surfaceHeight = GetParallaxHeight(uv, dx, dy);
+
+[loop] for (int n = 1; n < steps && stepHeight > surfaceHeight; n++)
+{
+    uvOffset -= uvDelta;
+    stepHeight -= stepSize;
+    surfaceHeight = GetParallaxHeight(uv + uvOffset, dx, dy);
+}
+```
+
+光線は一番上から始まるので、Offset と違って、絵全体が面より奥へ沈んで見えます。くり返しの中でも同じぼかし方（ミップマップ）で読めるように、`SAMPLE_TEXTURE2D_GRAD` に、右隣と下隣の画素との UV の差（`ddx` と `ddy`）を渡しています。画像を読むときの、どれだけぼかした画像を使うかは、この差で決まります。
+
+<Viz id="rendering-instancing-parallax" props={{ kind: 'raymarch' }} caption="回数、方法、見る角度を変え、溝からタイルの壁へ上がる断面の上で、光線の歩いた点と止まった点、本当に交わる所との差を追います。" />
+
+テストでは、高さの画像を全部 0.55 にし、10 回に分けて進めました（Bias 0、強さ 0.1、カメラは同じ位置）。光線の高さは 1.0, 0.9, … と下がり、5 歩目の 0.5 で初めて 0.55 より下に入ります。ずれは計算では (−0.0500, −0.0250) で、測ると (−0.0495, −0.0244) でした。同じ高さで Offset を使うと (0.0045, 0.0025) しかずれません。
+
+## 2点の間を詰める
+
+Raymarch は、光線が下に入った**最初の歩**で止まるので、本当に交わる所より少し行き過ぎます。回数が少ないと、タイルの側面に、歩の幅のしま模様（段）が見えます。
+
+- **Interpolate**：1つ前の歩（光線が上）と、止まった歩（光線が下）を直線でつなぎ、高さの画像と交わる所を求めます。2つの歩での「光線と高さの画像の差」の比で、間のどこかを決めます。
+- **Search**：止まった歩と1つ前の歩の間を、半分に分けます。光線が下なら戻り、上なら進みます。これを 3 回くり返します。
+
+```hlsl
+// Interpolate
+float prevDifference = prevStepHeight - prevSurfaceHeight;
+float difference = surfaceHeight - stepHeight;
+float t = saturate(prevDifference / max(prevDifference + difference, 1e-5));
+uvOffset = prevUVOffset - uvDelta * t;
+```
+
+さっきの高さ 0.55 の板では、Interpolate は 0.6（上）と 0.5（下）をつないで、ちょうど 0.55 の所を求めます。計算は (−0.0450, −0.0225)、測ると (−0.0448, −0.0222) でした。Search は 0.55 → 0.525 → 0.5375 と探して止まり、計算は (−0.0463, −0.0231)、測ると (−0.0460, −0.0225) でした。
+
+![3つの方法を 6 回だけ進めて、18° 上から見た画像。左の Raymarch はタイルの側面に段のしま模様が見えます。真ん中の Interpolate は側面がなめらかです。右の Search も段が細かくなっています。](../../../../assets/unity/rendering/20-parallax/steps.png)
+
+タイルの板で、64 回進めた Interpolate を「本当の答え」とし、読んだ UV の差の平均を比べました。
+
+| 方法と回数 | 64 回の Interpolate との差の平均 |
+| --- | --- |
+| Raymarch 4 回 | 0.00437 |
+| Raymarch 8 回 | 0.00227 |
+| Raymarch 16 回 | 0.00109 |
+| Interpolate 8 回 | 0.00089 |
+| Search 8 回 | 0.00020 |
+
+回数を2倍にすると、Raymarch の差はおよそ半分になります。同じ 8 回なら、Interpolate や Search で詰める方が、回数を増やすより近くなります。回数はマテリアルの値（`_ParallaxSteps`）ですが、シェーダーの中でも 1〜64 に収めています。とても大きな回数を入れると、1つの画素の計算が終わらず、GPU が止まったようになるからです。
+
+<ConceptDiagram diagram={flow('この回のシェーダーは、1つの画素で次の順に計算します。', [
+  [['見る向き', '頂点で T・B・N との内積、画素で normalize']],
+  [['割る', 'Limited 以外は xy ÷ (z ＋ Bias)']],
+  [['ずれを探す', 'Offset は1回読む。Raymarch は光線を進め、Interpolate と Search で詰める']],
+  [['読む', 'ずらした UV で色・法線・発光を読み、細部の UV も同じだけずらす']],
+])} />
+
+## URP の Lit の視差
+
+URP の Lit にも、高さの画像の欄（**Height Map**）があります。中身は Offset と同じ式で、Bias は 0.42 に決めてあります。Raymarch のような、光線を進める方法はありません。
+
+![この回のシェーダーの Offset と、URP の Lit を左右に並べた画像。どちらも強さ 0.05 で、タイルが同じように持ち上がって見えます。](../../../../assets/unity/rendering/20-parallax/urp-lit.png)
+
+違うのは、見る向きの作り方です。URP の Lit は、頂点ごとに長さを 1 にそろえた向きを画素へ渡します。長さをそろえた向きを間の画素で混ぜると、その点からカメラへのちょうどの向きにはなりません。テストでは、4 × 4 の大きさの板を、さっきと同じ (3, 1.5, −3) の近さから見て、板の真ん中のずれを測りました（高さ 1、強さ 0.1）。板の真ん中は、2つの三角形が共有する対角線のちょうど真ん中なので、URP の Lit が使う向きは、その対角線の両端の頂点の向きの平均です。URP の Lit のずれは (0.0248, 0.0084) で、この平均の向きで計算した (0.0247, 0.0085) と合いました。この回のシェーダーは (0.0302, 0.0153) で、その点の向きで計算した値です。小さな面や遠くの面では、この差はほとんど見えません。
+
+## インスペクター
+
+高さの画像の欄（**Parallax (G)**）に画像を入れると、強さのスライダーと、方法（**Method**）の欄が出ます。Limited 以外では **Bias** の欄、光線を進める3つの方法では回数（**Steps**）の欄も出ます。
+
+![この回のシェーダーのマテリアルのインスペクター。Main Maps の中に Albedo、Metallic、Normals に続いて Parallax の欄があり、強さ 0.05、Method は Interpolate、Bias 0.42、Steps 10 です。下のプレビューは、タイルの模様の球です。](../../../../assets/unity/rendering/20-parallax/shader-gui.png)
+
+方法は `[KeywordEnum]` で選び、選んだ方法のキーワード（`_PARALLAXMETHOD_OFFSET` など）だけをオンにします。高さの画像のキーワードも方法のキーワードも、`shader_feature` で作る版です。ビルドには、ビルドに入るマテリアルが使う版しか入りません。Play 中に方法を切り替えて見比べられるのは、エディターの中だけです。
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1 の **Universal 3D** プロジェクト（URP 17.6.0）を用意します。
+2. `unity/Assets/Rendering/20-parallax/` を `.meta` ごと `Assets` へコピーします。`Editor` フォルダーも一緒にコピーします。
+3. **File** → **New Scene** で **Empty** を選び、空のシーンを作ります。空のゲームオブジェクトを1つ作って、**Rendering 20 Scene** のコンポーネントを付けます。
+4. Play を押すと、カメラ・光・タイルの板ができます。インスペクターで `Strength`、`Method`、`Bias`、`Steps` を変えて見比べます。
+5. `Camera Pitch` を小さくすると、斜めから見るので、方法の違いがよく分かります。`Orbit Speed` を入れると、カメラが板のまわりを回ります。
+6. `Detail` で細部の画像を付けたり外したり、`Use Urp Lit` で URP の Lit と見比べたりできます。
+
+:::note[Unity 6 での変更]
+原文の Built-in は、`PARALLAX_BIAS`・`PARALLAX_OFFSET_LIMITING`・`PARALLAX_RAYMARCHING_STEPS` などをシェーダーの中の `#define` で決めていました。この回では、Bias と回数をマテリアルの値にし、方法を `[KeywordEnum]` で選べるようにしました。回数がマテリアルの値になったので、くり返しは `[loop]` で本当にくり返し、高さの画像は `SAMPLE_TEXTURE2D_GRAD` で読み、回数はシェーダーの中でも 1〜64 に収めます。
+
+URP 17.6 の Lit は、`_PARALLAXMAP` のキーワードのときに `ParallaxMapping.hlsl` の `ParallaxOffset1Step` を使います。高さの画像の G を読み、高さ × 強さ − 強さ ÷ 2 を、長さ 1 にした見る向きの xy ÷ (z ＋ 0.42) に掛けます。見る向きは、頂点のプログラムで `GetWorldSpaceNormalizeViewDir` で長さ 1 にしてから `GetViewDirectionTangentSpace` で接線空間に直し、画素へ渡します（`REQUIRES_TANGENT_SPACE_VIEW_DIR_INTERPOLATOR`）。画素では、`InitializeStandardLitSurfaceData` の前に `ApplyPerPixelDisplacement` で UV をずらすので、発光も細部の画像もずれた UV で読みます。細部の UV は、ずれた UV に細部のタイリングを掛けて作ります。
+
+URP の Lit は、ForwardLit・GBuffer・DepthOnly・DepthNormals のパスに `_PARALLAXMAP` を持ちます。DepthNormals は UV をずらし、DepthOnly は切り抜き（`_ALPHATEST_ON`）のときだけずらし、ShadowCaster はずらしません。この回の自作シェーダーは、原文と同じく、画面に描くパスと G バッファのパスだけでずらし、影と深さのパスはずらしません。
+
+テストでは、URP の Lit の映り込みをオフにしても、周りの光の色（`_GlossyEnvironmentColor`）の 0.04 倍ほど（約 0.012）が全体に足されるので、強さ 0 の絵からの変わり方で比べました。名前空間と asmdef は `CSharpLearn.Rendering.Parallax`（エディター用は `CSharpLearn.Rendering.Parallax.Editor`）です。
+:::
+
+## 完成版コード
+
+<details><summary>Shaders/MyLighting.hlsl</summary><Code code={lightingSource} lang="hlsl" title="Shaders/MyLighting.hlsl" /></details>
+<details><summary>Shaders/MyInput.hlsl</summary><Code code={inputSource} lang="hlsl" title="Shaders/MyInput.hlsl" /></details>
+<details><summary>Shaders/MyParallaxShader.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/MyParallaxShader.shader" /></details>
+<details><summary>Shaders/MyShadows.hlsl</summary><Code code={shadowsSource} lang="hlsl" title="Shaders/MyShadows.hlsl" /></details>
+<details><summary>Shaders/MyDepthOnly.hlsl</summary><Code code={depthSource} lang="hlsl" title="Shaders/MyDepthOnly.hlsl" /></details>
+<details><summary>Shaders/MyLightmapping.hlsl</summary><Code code={lightmappingSource} lang="hlsl" title="Shaders/MyLightmapping.hlsl" /></details>
+<details><summary>Scripts/ParallaxKeywords.cs</summary><Code code={keywordsSource} lang="csharp" title="Scripts/ParallaxKeywords.cs" /></details>
+<details><summary>Scripts/Rendering20Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/Rendering20Scene.cs" /></details>
+<details><summary>Editor/MyLightingShaderGUI.cs</summary><Code code={guiSource} lang="csharp" title="Editor/MyLightingShaderGUI.cs" /></details>
+
+## 課題
+
+1. 面から 45° の角度で見ています（見る向きは (0.71, 0.71)）。高さ 1、強さ 0.1、Bias 0 の Offset のずれはいくつですか。
+2. 同じ条件で Limited にすると、ずれはいくつですか。
+3. 高さの画像が全部 0.35 で、Raymarch を 10 回に分けて進めます。光線は何歩目で止まりますか。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 高さの分は (1 − 0.5) × 0.1 ＝ 0.05、割った値は 0.71 ÷ (0.71 ＋ 0) ＝ 1 なので、ずれは 1 × 0.05 ＝ 0.05 です。図の「1回だけ読んで UV をずらす」で、見る角度 45°、高さ 1、Bias 0 にすると確かめられます。
+2. 割らないので 0.71 × 0.05 ≈ 0.035 です。
+3. 光線の高さは 1.0, 0.9, 0.8, … と 0.1 ずつ下がります。0.35 より下に入るのは 0.3 になったとき、つまり 7 歩目です。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-rendering-20-quiz" questions={[
+  { q: '視差で変わるのは？', choices: ['面の頂点の位置', '色や法線を読む UV', '影の画像'], answer: 1, explain: '面は平らなままで、読む場所だけを、高さと見る向きに合わせてずらします。' },
+  { q: 'Offset で、xy を z ＋ Bias で割るのはなぜ？', choices: ['真上から見たときにずれをなくすため', '高さを 0〜1 にそろえるため', '斜めから見るほど大きくずらし、それでいて大きくなりすぎないようにするため'], answer: 2, explain: '斜めほど z が小さくなってずれが大きくなり、Bias が真横の近くで割った値が大きくなりすぎるのを抑えます。' },
+  { q: 'Raymarch が止まるのは？', choices: ['光線が高さの画像より下に入った最初の歩', '高さの画像が 0.5 になった所', '決めた回数を必ず全部進んだ後'], answer: 0, explain: '下に入ったら止まります。そのため本当に交わる所より少し行き過ぎ、Interpolate や Search で詰めます。' },
+  { q: '同じ 8 回で、64 回の Interpolate に一番近かったのは？', choices: ['Raymarch', 'Interpolate', 'Search'], answer: 2, explain: 'テストでは、Raymarch 0.00227、Interpolate 0.00089、Search 0.00020 でした。' },
+  { q: 'URP の Lit の視差について正しいのは？', choices: ['Offset と同じ式で、Bias は 0.42', '光線を進める方法も選べる', '影のパスでも UV をずらす'], answer: 0, explain: 'ParallaxOffset1Step だけで、ShadowCaster はずらしません。見る向きは頂点ごとに長さ 1 にそろえます。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 視差は、色や法線を読む UV を、高さと見る向きに合わせてずらし、平らな面に奥行きがあるように見せます。
+- 見る向きは、接線・従法線・法線との内積で接線空間に直し、xy の向きにずらします。
+- Offset は (高さ − 0.5) × 強さ に、xy ÷ (z ＋ Bias) を掛けます。Limited は割りません。
+- Raymarch は光線を一番上から進め、高さの画像より下に入った所で止まります。Interpolate と Search は最後の2点の間を詰めます。
+- URP の Lit は Offset と同じ式を、頂点ごとに長さ 1 にした見る向きで計算します。
+</Summary>
+
+これで Rendering シリーズの全20回が完結です。全体の流れは [Rendering の概要](/unity/rendering/) でふり返れます。

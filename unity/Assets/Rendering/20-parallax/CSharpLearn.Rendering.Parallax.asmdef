@@ -1,0 +1,8 @@
+{
+  "name": "CSharpLearn.Rendering.Parallax",
+  "rootNamespace": "CSharpLearn.Rendering.Parallax",
+  "references": [
+    "Unity.RenderPipelines.Universal.Runtime",
+    "Unity.RenderPipelines.Core.Runtime"
+  ]
+}

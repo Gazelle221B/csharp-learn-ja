@@ -287,6 +287,8 @@ export const knowledgeMap = [
       { id: 'rendering-static-lighting', label: '光を前もって焼く', term: 'ライトマップ、UV2、Meta パス、方向つきのライトマップ、ライトプローブ', pages: ['unity/rendering/16-static-lighting'] },
       { id: 'rendering-mixed-lighting', label: '焼いた光と毎フレームの光を混ぜる', term: 'Mixed、Baked Indirect、影マスク、Distance Shadowmask、Subtractive', pages: ['unity/rendering/17-mixed-lighting'] },
       { id: 'rendering-realtime-gi', label: '跳ね返った光を計算し直し、遠くを簡単にする', term: 'リアルタイム GI、DynamicGI.SetEmissive、長い物とプローブ、LOD グループ、クロスフェード', pages: ['unity/rendering/18-realtime-gi-probe-volumes-lod-groups'] },
+      { id: 'rendering-gpu-instancing', label: '同じ物をまとめて描く', term: 'SRP Batcher、GPU インスタンシング、MaterialPropertyBlock、インスタンスの番号、RenderMeshInstanced', pages: ['unity/rendering/19-gpu-instancing'] },
+      { id: 'rendering-parallax', label: '読む UV をずらして奥行きを付ける', term: '高さの画像、接線空間の見る向き、Offset、Limited、Raymarch、Interpolate、Search', pages: ['unity/rendering/20-parallax'] },
     ],
   },
   {

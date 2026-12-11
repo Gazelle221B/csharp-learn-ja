@@ -3027,4 +3027,32 @@ export const conceptRecaps = {
     recap: '切り替えの間は unity_LODFade.x の正と負で、しきい値より小さい点と大きい点を2つの形が分けて描きます。',
     heading: { unity: 'クロスフェード' },
   },
+  'unity-rendering-srp-batcher': {
+    recap: 'SRP Batcher は UnityPerMaterial の値を GPU に置いたままにし、準備をやり直さずに続けて描きます。',
+    heading: { unity: 'SRP Batcher' },
+  },
+  'unity-rendering-gpu-instancing': {
+    recap: 'multi_compile_instancing の版で、UNITY_SETUP_INSTANCE_ID が番号を決め、まとめて描きます。',
+    heading: { unity: 'GPU インスタンシング' },
+  },
+  'unity-rendering-instanced-properties': {
+    recap: '物ごとの値は表のその物の行に入り、UNITY_ACCESS_INSTANCED_PROP で読みます。',
+    heading: { unity: '番号で表を読む' },
+  },
+  'unity-rendering-render-mesh-instanced': {
+    recap: 'RenderMeshInstanced は行列の配列から1回に 1023 個まで描きます。毎フレーム呼びます。',
+    heading: { unity: 'ゲームオブジェクトなしで描く' },
+  },
+  'unity-rendering-parallax-offset': {
+    recap: '(高さ − 0.5) × 強さ に、見る向きの xy ÷ (z ＋ Bias) を掛けた分だけ UV をずらします。',
+    heading: { unity: '1回だけ読んでずらす' },
+  },
+  'unity-rendering-raymarching': {
+    recap: '光線を高さ 1 から少しずつ下げて進め、高さの画像より下に入った最初の歩で止まります。',
+    heading: { unity: '光線を進める' },
+  },
+  'unity-rendering-raymarch-refine': {
+    recap: 'Interpolate は最後の2歩を直線でつなぎ、Search は半分ずつ探して、交わる所に近づけます。',
+    heading: { unity: '2点の間を詰める' },
+  },
 };

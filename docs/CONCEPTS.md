@@ -289,3 +289,5 @@
 | [静的な光（ライトマップとライトプローブ）](../src/content/docs/unity/rendering/16-static-lighting.mdx) | 動かない物の光を前もって計算し画像に焼く、ライトマップに焼いた光を UV2 で読む、Meta パスで面の色と発光を焼く仕事に伝える、光の来た向きも焼いてでこぼこを残す、動く物に近くのライトプローブの光を混ぜる |
 | [光を混ぜる（Mixed Lighting）](../src/content/docs/unity/rendering/17-mixed-lighting.mdx) | Mixed の光を焼く光と毎フレームの光の両方に使う、影マスクで影の距離の外の影を残す、焼いた光から動く物の影の分を引く |
 | [リアルタイム GI と LOD](../src/content/docs/unity/rendering/18-realtime-gi-probe-volumes-lod-groups.mdx) | 跳ね返った光をゲーム中に計算し直す、発光の変化をリアルタイム GI に知らせる、長い動く物はプローブの光を1か所で受け取る、画面の高さで描く形を切り替える、切り替えの間の2つの形を点の間引きで混ぜる |
+| [GPU インスタンシング](../src/content/docs/unity/rendering/19-gpu-instancing.mdx) | SRP Batcher はマテリアルの値を GPU に置いたままにして準備を減らす、同じ形とマテリアルの物を1回の命令でまとめて描く、インスタンスの番号で物ごとの値を表の行から読む、ゲームオブジェクトなしで行列の配列から描く |
+| [視差](../src/content/docs/unity/rendering/20-parallax.mdx) | 高さと見る向きから読む UV をずらす、光線を少しずつ進めて高さの画像と交わる所を探す、最後の2点の間を直線や半分ずつの探索で詰める |

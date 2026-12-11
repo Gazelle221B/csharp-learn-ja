@@ -1,0 +1,10 @@
+{
+  "name": "CSharpLearn.Rendering.Parallax.Editor",
+  "rootNamespace": "CSharpLearn.Rendering.Parallax.Editor",
+  "references": [
+    "CSharpLearn.Rendering.Parallax"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}

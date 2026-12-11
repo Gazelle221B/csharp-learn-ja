@@ -1,10 +1,10 @@
 ---
 title: Rendering シリーズ（概要）
-description: Unity 6 の URP で、座標の行列計算から自作シェーダー、画像の合成、光の計算、影と映り込み、複雑な材質、透明な物と半透明の影、遅延描画と霧、焼いた光とリアルタイム GI、LOD までを順に学ぶ全20回のシリーズです。現在は第1〜18回を公開しています。
+description: Unity 6 の URP で、座標の行列計算から自作シェーダー、画像の合成、光の計算、影と映り込み、複雑な材質、透明な物と半透明の影、遅延描画と霧、焼いた光とリアルタイム GI、LOD、GPU インスタンシングと視差までを順に学ぶ全20回のシリーズです。第1〜20回を公開中（完結）です。
 tldr:
   - '🎯 点が画面の色になるまでを自分で組み立てる'
   - '💡 行列で位置を決め、シェーダーで色を決める'
-  - '⚠️ 公開中は第1〜18回。第19〜20回は順次公開予定'
+  - '⚠️ 第1〜20回公開中（完結）。最後は大量の物の描き方と視差'
 sidebar:
   order: 13
   label: 概要
@@ -47,6 +47,10 @@ references:
     url: https://catlikecoding.com/unity/tutorials/rendering/part-17/
   - title: 'Catlike Coding（原文） Rendering 18, Realtime GI, Probe Volumes, LOD Groups'
     url: https://catlikecoding.com/unity/tutorials/rendering/part-18/
+  - title: 'Catlike Coding（原文） Rendering 19, GPU Instancing'
+    url: https://catlikecoding.com/unity/tutorials/rendering/part-19/
+  - title: 'Catlike Coding（原文） Rendering 20, Parallax'
+    url: https://catlikecoding.com/unity/tutorials/rendering/part-20/
 ---
 
 import { PathLessonMap, Viz } from '../../../../components';
@@ -55,7 +59,7 @@ import { flow } from '../../../../viz/unity/noise-lesson-steps';
 
 画面に立体が映るまでには、**点の位置を計算する**仕事と、**画面の1点ごとの色を決める**仕事があります。このシリーズでは、その2つを自分のコードで書いて、少しずつ絵を豊かにしていきます。
 
-全20回のシリーズです。**現在は第1〜18回を公開中**で、第19〜20回は順次公開予定です。
+全20回のシリーズです。**第1〜20回公開中（完結）**です。
 
 :::note[出典とライセンス]
 Jasper Flick の「Rendering」シリーズをもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文のシリーズ](https://catlikecoding.com/unity/tutorials/rendering/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
@@ -237,9 +241,29 @@ URP に任せていた Deferred の光のパスを、主光源について自分
 
 [第18回：リアルタイム GI と LOD](/unity/rendering/18-realtime-gi-probe-volumes-lod-groups/)
 
+### 第19回：GPU インスタンシング
+
+同じ形・同じマテリアルの球を 1000 個描き、1つずつ描く場合、SRP Batcher、GPU インスタンシングで、描く命令と描く前の準備の回数を比べます。物ごとの色を MaterialPropertyBlock で入れ、シェーダーがインスタンスの番号で表の行を読む仕組みを書きます。LOD の割合も物ごとに読めることと、ゲームオブジェクトなしで描く Graphics.RenderMeshInstanced も確かめます。
+
+![Rendering 第19回の完成画面。空と床の上に、色とりどりの小さな球が 1000 個集まって、大きな球の形に浮かび、床に影が落ちています。](../../../../assets/unity/rendering/19-gpu-instancing/gameplay.png)
+
+![ゲームオブジェクトで描いた球と、RenderMeshInstanced で描いた球を左右に並べた画像。左右とも同じ場所に同じ色の球があり、床の影も同じです。](../../../../assets/unity/rendering/19-gpu-instancing/render-mesh-instanced.png)
+
+[第19回：GPU インスタンシング](/unity/rendering/19-gpu-instancing/)
+
+### 第20回：視差
+
+平らな板に貼った高さの画像を使い、色や法線を読む UV を、見る向きに合わせてずらします。1回だけ読んでずらす Offset と Limited、光線を少しずつ進める Raymarch と、最後の2点の間を詰める Interpolate と Search を書き、URP の Lit の視差とも比べます。
+
+![Rendering 第20回の完成画面。同じ平らな板を、法線マップだけ、Offset、Interpolate の3通りで並べた画像。右へ行くほどタイルが持ち上がり、溝が奥に沈んで見えます。](../../../../assets/unity/rendering/20-parallax/gameplay.png)
+
+![Raymarch、Interpolate、Search を 6 回だけ進めて並べた画像。Raymarch はタイルの側面に段のしま模様が見え、Interpolate と Search は側面がなめらかです。](../../../../assets/unity/rendering/20-parallax/steps.png)
+
+[第20回：視差](/unity/rendering/20-parallax/)
+
 ## 全20回の道のり
 
-<ConceptDiagram diagram={flow('行列とシェーダー、画像の合成と光、複数の光とでこぼこ、影と映り込み、複雑な材質、透明な物と半透明の影、遅延描画と霧、焼いた光とリアルタイム GI まで公開中です。第19回から先は順次公開予定です。', [
+<ConceptDiagram diagram={flow('行列とシェーダー、画像の合成と光、複数の光とでこぼこ、影と映り込み、複雑な材質、透明な物と半透明の影、遅延描画と霧、焼いた光とリアルタイム GI、大量の物の描き方と視差まで、全20回を公開しています。', [
   [['第1〜2回（公開中）', '行列、シェーダーの基礎']],
   [['第3〜4回（公開中）', '画像の重ね合わせ、法線と最初の光']],
   [['第5〜6回（公開中）', '複数の光、でこぼこ']],
@@ -248,7 +272,7 @@ URP に任せていた Deferred の光のパスを、主光源について自分
   [['第11〜12回（公開中）', '透明な物、半透明の影']],
   [['第13〜15回（公開中）', '遅延描画、霧、自分で書く光のパス']],
   [['第16〜18回（公開中）', '焼いた光、光を混ぜる、リアルタイム GI と LOD']],
-  [['第19〜20回（予定）', '同じ物の大量描画、視差']],
+  [['第19〜20回（公開中）', 'GPU インスタンシング、視差']],
 ])} />
 
 ## 原文からの翻案方針
@@ -256,7 +280,7 @@ URP に任せていた Deferred の光のパスを、主光源について自分
 原文は Unity の古い描画方式（Built-in Render Pipeline）で書かれています。このシリーズでは、Unity 6 の標準である **URP**（Universal Render Pipeline）の HLSL シェーダーへ書き換え、考え方はそのままに、今の Unity で動くようにします。
 
 :::note[Unity 6 での変更]
-Unity 6000.6.10f1、URP 17.6.0、Input System 1.20.1、Gamma カラースペースで検証しています。第7〜18回のテストは Linear カラースペースでも確かめています。原文の `CGPROGRAM` と `UnityCG.cginc` を、`HLSLPROGRAM` と URP の `Core.hlsl` に置き換えました。点のプレハブや画像ファイルを用意しなくても動くように、立方体の格子と練習用の画像はコードで作ります。各回のフォルダーは独立していて、1つだけを `Assets` へコピーすれば試せます。
+Unity 6000.6.10f1、URP 17.6.0、Input System 1.20.1、Gamma カラースペースで検証しています。第7〜20回のテストは Linear カラースペースでも確かめています。原文の `CGPROGRAM` と `UnityCG.cginc` を、`HLSLPROGRAM` と URP の `Core.hlsl` に置き換えました。点のプレハブや画像ファイルを用意しなくても動くように、立方体の格子と練習用の画像はコードで作ります。各回のフォルダーは独立していて、1つだけを `Assets` へコピーすれば試せます。
 :::
 
 <PathLessonMap path="unity/rendering" />

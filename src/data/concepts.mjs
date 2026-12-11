@@ -190,6 +190,8 @@ const unity = {
   renderingStaticLighting: 'unity/rendering/16-static-lighting',
   renderingMixedLighting: 'unity/rendering/17-mixed-lighting',
   renderingRealtimeGI: 'unity/rendering/18-realtime-gi-probe-volumes-lod-groups',
+  renderingGPUInstancing: 'unity/rendering/19-gpu-instancing',
+  renderingParallax: 'unity/rendering/20-parallax',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -927,4 +929,11 @@ export const concepts = [
   concept('unity-rendering-long-object-probes', '長い動く物はプローブの光を1か所で受け取る', { unity: unity.renderingRealtimeGI }, []),
   concept('unity-rendering-lod-group', '画面の高さで描く形を切り替える', { unity: unity.renderingRealtimeGI }, []),
   concept('unity-rendering-lod-dither', '切り替えの間の2つの形を点の間引きで混ぜる', { unity: unity.renderingRealtimeGI }, ['LOD_FADE_CROSSFADE']),
+  concept('unity-rendering-srp-batcher', 'SRP Batcher はマテリアルの値を GPU に置いたままにして準備を減らす', { unity: unity.renderingGPUInstancing }, ['UnityPerMaterial']),
+  concept('unity-rendering-gpu-instancing', '同じ形とマテリアルの物を1回の命令でまとめて描く', { unity: unity.renderingGPUInstancing }, ['multi_compile_instancing', 'UNITY_SETUP_INSTANCE_ID']),
+  concept('unity-rendering-instanced-properties', 'インスタンスの番号で物ごとの値を表の行から読む', { unity: unity.renderingGPUInstancing }, ['UNITY_ACCESS_INSTANCED_PROP']),
+  concept('unity-rendering-render-mesh-instanced', 'ゲームオブジェクトなしで行列の配列から描く', { unity: unity.renderingGPUInstancing }, ['Graphics.RenderMeshInstanced']),
+  concept('unity-rendering-parallax-offset', '高さと見る向きから読む UV をずらす', { unity: unity.renderingParallax }, ['_ParallaxStrength']),
+  concept('unity-rendering-raymarching', '光線を少しずつ進めて高さの画像と交わる所を探す', { unity: unity.renderingParallax }, []),
+  concept('unity-rendering-raymarch-refine', '最後の2点の間を直線や半分ずつの探索で詰める', { unity: unity.renderingParallax }, []),
 ];
