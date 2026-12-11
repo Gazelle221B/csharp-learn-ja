@@ -1,0 +1,29 @@
+---
+// Missing Semester の例で使うファイル(src/data/missing-semester/workspace の中)を、そのまま表示します。
+// ページに写し書きしないので、照合(npm run verify:missing-semester)で動かすファイルと表示が常に同じです。
+import { Code } from '@astrojs/starlight/components';
+
+interface Props {
+  /** workspace からの場所。例: programs/hello.cs */
+  file: string;
+  lang?: string;
+}
+
+// glob は . で始まる名前を拾わないので、.bashrc だけは名前を書いて読み込みます。
+import bashrc from '../data/missing-semester/workspace/.bashrc?raw';
+
+const files: Record<string, string> = {
+  ...import.meta.glob<string>(
+    ['../data/missing-semester/workspace/**/*', '!**/ssh.log'],
+    { query: '?raw', import: 'default', eager: true },
+  ),
+  '../data/missing-semester/workspace/.bashrc': bashrc,
+};
+
+const { file, lang } = Astro.props;
+const source = files[`../data/missing-semester/workspace/${file}`];
+if (source === undefined) throw new Error(`Missing Semester の例のファイルが見つかりません: ${file}`);
+const language = lang ?? (file.endsWith('.cs') ? 'csharp' : file.endsWith('.txt') ? 'text' : 'bash');
+---
+
+<Code code={source.replace(/\r\n/g, '\n')} lang={language} title={`~/${file}`} />

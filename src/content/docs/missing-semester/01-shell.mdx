@@ -1,0 +1,257 @@
+---
+title: シェル入門
+description: シェルに 1 行ずつ頼んで、フォルダの中を移動し、ファイルを作って消し、出力をファイルや次のコマンドへ流します。C# のプログラムの出力も同じように扱います。
+tldr:
+  - '🎯 フォルダを移り、出力をファイルや次へ流せる!'
+  - '💡 dotnet run a.cs | sort で出力を並べ替える'
+  - '⚠️ rm で消したファイルはごみ箱に入らない'
+sidebar:
+  order: 1
+module:
+  minutes: 60
+  level: 初級
+  objectives:
+    - pwd・cd・ls と、絶対パス・相対パス(.. と ~)で、目的のフォルダへ移動できる
+    - mkdir・touch・cp・mv・rm・cat でファイルを扱える
+    - '>・>>・< で、出力の行き先と入力の出どころを変えられる'
+    - '| でコマンドをつなぎ、C# の出力を並べ替えたり絞ったりできる'
+    - 何行かのコマンドをファイルにまとめ、bash で動かせる
+  prerequisites:
+    - '[開発環境を用意する](../../get-started/02-setup/)'
+    - '[配列](../../control-flow/04-arrays/)'
+references:
+  - title: 'The Missing Semester 2026（原文）, Course Overview + The Shell'
+    url: https://missing.csail.mit.edu/2026/course-shell/
+  - title: 'The Missing Semester 2020, Course overview + the shell'
+    url: https://missing.csail.mit.edu/2020/course-shell/
+  - title: 'GNU Bash マニュアル（英語）'
+    url: https://www.gnu.org/software/bash/manual/bash.html
+---
+import { Quiz, Summary, Viz } from '../../../components';
+import ShellSession from '../../../components/ShellSession.astro';
+import WorkspaceFile from '../../../components/WorkspaceFile.astro';
+import { steps } from '../../../data/missing-semester/sessions';
+
+C# のプログラムは、`dotnet run` と打てば動きました。打っていたのは、文字で頼むとコンピューターが動く窓です。
+この回では、その窓の中の係(シェル)に 1 行ずつ頼んで、ファイルを扱い、C# のプログラムの出力を別のコマンドへ流すところまで進みます。
+
+:::note[出典とライセンス]
+MIT の講義「The Missing Semester of Your CS Education」の「Course Overview + The Shell」(2026 年版)をもとに、2020 年版の同じ回も参考にして、日本語の説明と図と例を作りました。原文の Python や Linux の例は、C# のプログラムと Git Bash の例に置き換えています。原文と同じ CC BY-NC-SA 4.0 で公開しています。[原文](https://missing.csail.mit.edu/2026/course-shell/)・[ライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)
+:::
+
+例のファイルの用意は[概要](../#例のファイルを手元に用意する)にあります。画面の `~ $` の `~` は今いる場所(ここではホームフォルダ)、`$` の右が打ったコマンド、次の行からが出力です。
+
+## シェルに 1 行頼む
+
+Git Bash を開くと、`$` の後ろで文字を待っています。`echo` は、後ろに書いた言葉をそのまま出すコマンドです。
+
+<ShellSession id="l1-echo" caption="echo の後ろの言葉が、そのまま出力になります。" />
+
+2 行目と 3 行目の違いに注目してください。シェルは、打った 1 行を **空白で言葉に区切って** から読みます。最初の言葉が動かすコマンドの名前(`echo`)、残りがそのコマンドに渡す言葉です。区切りの空白が何個あっても 1 つの区切りなので、2 行目は `hello shell` になります。`"` で囲むと、中の空白も含めて 1 つの言葉になるので、3 行目は空白が残ります。
+
+**やってみよう**: `echo "hello"   "shell"` と打つと、出力の間の空白は何個になるでしょう。
+
+<details>
+<summary>答え</summary>
+
+1 個です。`"hello"` と `"shell"` は 2 つの言葉で、間の 3 個の空白は区切りとして読まれるだけです。echo は、受け取った言葉を空白 1 個でつないで出します。
+
+<ShellSession id="l1-try-echo" caption="答えの確かめ。" />
+
+</details>
+
+## 今いる場所を知り、移る
+
+シェルはいつも、どこか 1 つのフォルダの中にいます。これを「今いる場所」と呼びます。`pwd` は今いる場所を出し、`ls` は今いる場所の中身を並べます。`ls notes` のように名前を渡すと、その中を並べます。
+
+<ShellSession id="l1-pwd-ls" caption="pwd で今いる場所を、ls で中身を見ます。" />
+
+`/home/learner` の `/` は、フォルダの中のフォルダを区切る記号です。いちばん左の `/` は全部のフォルダのいちばん上で、`home` の中の `learner` に今いる、という意味です。
+`cd` は今いる場所を移ります。`cd ..` の `..` は「1 つ上のフォルダ」です。
+
+<ShellSession id="l1-cd" caption="cd notes で中へ入り、cd .. で 1 つ上へ戻ります。$ の左の場所も変わります。" />
+
+### 道順の書き方: 絶対パスと相対パス
+
+フォルダやファイルの場所を書いた文字(`notes/todo.txt` など)を **パス** と呼びます。書き方は 2 通りあります。
+
+- `/` で始まるパスは、いちばん上からの道順です(**絶対パス**)。どこにいても同じ場所を指します。
+- `/` で始まらないパスは、今いる場所からの道順です(**相対パス**)。`..` で 1 つ上へ上がれます。`cd ../notes` なら、1 つ上へ上がってから notes へ入ります。
+- `~` はホームフォルダです。`cd ~` で、どこからでもホームフォルダへ戻れます。
+
+<ShellSession id="l1-paths" caption="絶対パスで notes へ、相対パス ../programs で隣の programs へ、cd ~ でホームへ戻ります。" />
+
+<Viz id="shell" caption="上の画面と同じ cd と ls を、フォルダの木の上でたどります。枠の太い所が今いる場所です。" props={{ kind: 'tree', steps: steps('l1-paths') }} />
+
+**やってみよう**: `~/programs` にいるとき、`ls ../notes/..` は、どのフォルダの中身を並べるでしょう。
+
+<details>
+<summary>答え</summary>
+
+ホームフォルダ(`~`)です。`..` で `~` へ上がり、`notes` へ入り、また `..` で `~` へ戻ります。
+
+<ShellSession id="l1-try-path" caption="答えの確かめ。" />
+
+</details>
+
+<details>
+<summary>Windows のドライブは、Git Bash ではどう見えるか</summary>
+
+Git Bash では、`C:\Users` は `/c/Users` のように、ドライブの文字を小文字のフォルダとして書きます。区切りは `\` ではなく `/` です。エクスプローラーで開いているフォルダへ移りたいときは、`cd "/c/Users/(名前)/Documents"` のように書きます。名前に空白があるときは `"` で囲みます。
+
+</details>
+
+## ファイルを作る・写す・名前を変える・消す
+
+フォルダの中のものを変える、5 つのコマンドです。
+
+- `mkdir 名前` — フォルダを作る
+- `touch 名前` — 空のファイルを作る
+- `cp 元 先` — ファイルを写す(コピー)
+- `mv 元 先` — 名前を変える、または別のフォルダへ移す
+- `rm 名前` — ファイルを消す
+
+<ShellSession id="l1-files" caption="practice フォルダを作り、ファイルを作って写し、名前を変えて消します。ls で毎回確かめます。" />
+
+:::caution[rm はごみ箱に入れません]
+`rm` で消したファイルは、エクスプローラーのごみ箱に入らず、元に戻せません。消す前に `ls` で名前を確かめます。
+:::
+
+## ファイルの中身を見る
+
+`cat` は、ファイルの中身を画面に出します。無いファイルを渡すと、何が起きたかを 1 行で知らせます。
+
+<ShellSession id="l1-cat" caption="cat で 2 つのメモの中身を見ます。3 つ目はわざと無いファイルを渡しています。" />
+
+エラーの行は「コマンドの名前: 渡したもの: 何が起きたか」の形です。英語ですが、`No such file or directory`(そのようなファイルもフォルダもない)は、よく出会う一文です。
+
+## 出力の行き先を変える
+
+ここまでの出力は、すべて画面に出ました。`echo milk > list.txt` のように `>` を付けると、出力は画面ではなくファイルへ行きます。この付け替えを **リダイレクト** と呼びます。
+
+<ShellSession id="l1-redirect" caption="> で書き、>> で書き足し、もう一度 > で書くと、前の中身は消えます。" />
+
+<Viz id="shell" caption="上の画面と同じ > と >> を、出力の行き先として描きます。最後の段は < で入力の出どころを変えます。" props={{ kind: 'redirect', mode: 'file', steps: steps('l1-redirect'), input: steps('l1-input') }} />
+
+C# のプログラムも、出力の行き先を変えられます。`Console.WriteLine` は、プログラムが知らないうちにファイルへ書いています。
+
+<ShellSession id="l1-redirect-cs" caption="hello.cs の出力を hello.txt に入れ、cat で確かめます。" />
+
+反対向きの `<` は、ファイルの中身をコマンドの入力にします。`wc -l` は行の数を数えるコマンドで、`wc -l < notes/todo.txt` は、todo.txt の中身を wc に入力として渡します。
+
+<ShellSession id="l1-input" caption="ファイルの名前を渡すと名前も出し、< で中身だけを渡すと数だけを出します。" />
+
+**やってみよう**: `echo eggs >> list.txt` を 2 回続けて打つと、`cat list.txt` で何行出るでしょう(前の例の続きで、list.txt には bread が入っています)。
+
+<details>
+<summary>答え</summary>
+
+3 行です。bread、eggs、eggs の順です。`>>` は前の中身を残したまま、後ろに書き足します。
+
+<ShellSession id="l1-try-append" caption="答えの確かめ。" />
+
+</details>
+
+## パイプで次のコマンドへ流す
+
+`|`(パイプ)は、左のコマンドの出力を、画面ではなく右のコマンドの入力へ流します。C# のプログラム `fruits.cs` は、果物の名前を 8 行出します。
+
+<WorkspaceFile file="programs/fruits.cs" />
+
+`sort` は行をアルファベット順に並べ替え、`head -n 3` は最初の 3 行だけを出します。`| sort`、`| head -n 3` と 1 つずつ足していきます。
+
+<ShellSession id="l1-pipe" caption="C# の出力を sort に流し、さらに head に流します。" />
+
+<Viz id="shell" caption="上の画面と同じ 3 つのコマンドで、行がどの段を通って画面に出るかを描きます。" props={{ kind: 'pipe', steps: steps('l1-pipe') }} />
+
+`grep` は、渡した文字を含む行だけを出します(`grep 文字 ファイル` の形)。ファイルを渡さないと、流れてきた行から選びます。`grep an` のあとに `wc -l` をつなぐと、選んだ行の数が分かります。
+
+<ShellSession id="l1-pipe-more" caption="an を含む果物を選び、その数を数えます。" />
+
+小さなコマンドを `|` でつなぐのが、シェルの考え方の中心です。並べ替えや数えることを、C# のプログラムに書き足さなくても、シェルの道具に任せられます。
+
+**やってみよう**: `dotnet run programs/fruits.cs | sort | head -n 3` の `sort` と `head -n 3` の順番を入れ替えると、何が出るでしょう。
+
+<details>
+<summary>答え</summary>
+
+`apple`、`banana`、`melon` の 3 行です。先に `head -n 3` が最初の 3 行(melon、apple、banana)だけを残し、それを `sort` が並べ替えます。つなぐ順番で結果が変わります。
+
+<ShellSession id="l1-try-order" caption="答えの確かめ。" />
+
+</details>
+
+## 使い方を調べる
+
+多くのコマンドは、`--help` を付けると使い方を出します。長いので、`| head -n 4` で最初の 4 行だけを見ます。
+
+<ShellSession id="l1-help" caption="head の使い方の最初の 4 行。2 つ目の man は、Git Bash には入っていません。" />
+
+原文の講義は、使い方の説明書を開く `man` を勧めています。Mac と Linux にはありますが、Git Bash には無いので、`command not found`(コマンドが見つからない)になります。Git Bash では `--help` を使います。反対に、Mac の `head` は `--help` を知らないので、Mac では `man head` で調べます。
+
+## コマンドをファイルにまとめる
+
+何行かのコマンドを 1 つのファイルに書いておくと、まとめて動かせます。これを **シェルスクリプト** と呼びます。
+
+<WorkspaceFile file="scripts/run-hello.sh" />
+
+1 行目の `#!/bin/bash` は「このファイルは bash で動かす」という印です。`#` で始まる行は、シェルが読み飛ばすメモです。
+
+<ShellSession id="l1-script" caption="bash にファイルを渡して動かす方法と、./ で直接動かす方法。どちらも同じ 2 行が出ます。" />
+
+`./scripts/run-hello.sh` の `./` は「今いる場所の」という意味です。名前だけを打つと、シェルはコマンドとして探しに行き、今いる場所は探しません(探す場所は第2回で学びます)。
+
+:::note[Mac と Linux では「動かしてよい」印が要る]
+Git Bash では、`#!` で始まるファイルはそのまま `./` で動きます。Mac と Linux では、ファイルに「動かしてよい」印が無いと `Permission denied`(許可がない)になります。`chmod +x scripts/run-hello.sh` で印を付けてから動かします。`bash scripts/run-hello.sh` の形なら、印が無くても動きます。
+:::
+
+<details>
+<summary>PowerShell で同じことをすると</summary>
+
+PowerShell にも `ls`・`cd`・`pwd`・`cat`・`rm` という名前がありますが、PowerShell の別のコマンドの別名で、出力の形やオプションが違います(たとえば `ls -a` は使えません)。`<` は PowerShell 5.1 では使えず、エラーになります。PowerShell 5.1 の `>` は、UTF-16 という別の文字の書き方でファイルを作るので、Git Bash の `cat` で読むと文字の間に空白が入ったように見えます。このパスの例は Git Bash で打ってください。
+
+</details>
+
+## 課題
+
+原文の演習(ファイルを作り、書き込み、動かす)をもとに、このサイトで作った課題です。
+
+1. ホームフォルダに `semester` というフォルダを作って中に入り、空のファイル `notes.txt` を作ります。`ls` で確かめ、`pwd` で今いる場所を出してください。
+2. `fruits.cs` の出力を `fruits.txt` に保存し、`n` を含む行だけを出してください。次に、その行の数を出してください。
+3. `echo` と `>` で、`dotnet run programs/fruits.cs | sort` という 1 行を `sorted.sh` に書き込みます。`bash sorted.sh` の出力から、最初の 2 行だけを出してください。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 作るのは `mkdir`、入るのは `cd`、空のファイルは `touch` です。
+
+<ShellSession id="l1-ex1" caption="課題 1 の解答例。" />
+
+2. `>` で保存してから、`grep n` で選び、`| wc -l` で数えます。melon、banana、orange、lemon、mango の 5 行です。
+
+<ShellSession id="l1-ex2" caption="課題 2 の解答例。" />
+
+3. 書き込む 1 行全体を `"` で囲むと、`|` もそのままファイルに入ります。囲まないと、シェルがその場でパイプとして読んでしまいます。
+
+<ShellSession id="l1-ex3" caption="課題 3 の解答例。sorted.sh の中身を cat で確かめてから動かします。" />
+
+</details>
+
+## 知識チェック
+
+<Quiz id="missing-semester-01-quiz" questions={[
+  { q: '`echo hello     shell` の出力は？', choices: ['hello shell', 'hello     shell', 'エラーになる'], answer: 0, explain: 'シェルは空白で言葉に区切ります。区切りの空白はいくつあっても 1 つの区切りです。空白を残すには " で囲みます。' },
+  { q: '`~/programs` で `cd ../notes` を打つと、今いる場所は？', choices: ['~/programs/notes', '/notes', '~/notes'], answer: 2, explain: '.. で 1 つ上の ~ へ上がり、そこから notes へ入ります。' },
+  { q: '中身が milk の list.txt に `echo bread > list.txt` を打つと、中身は？', choices: ['milk と bread の 2 行', 'bread だけ', 'milk だけ'], answer: 1, explain: '> はファイルを空にしてから書きます。書き足すのは >> です。' },
+  { q: '`dotnet run programs/fruits.cs | sort` の `|` がすることは？', choices: ['左の出力を、右のコマンドの入力へ流す', '左と右を同時に動かして、出力を混ぜる', '左の出力をファイルに保存する'], answer: 0, explain: 'C# の出力は画面に出ずに sort へ流れ、画面には sort の出力だけが出ます。' },
+]} />
+
+## まとめ
+
+<Summary>
+- シェルは打った 1 行を空白で区切り、最初の言葉をコマンドの名前として動かします。`"` で囲むと空白ごと 1 つの言葉です。
+- `pwd` で今いる場所、`ls` で中身、`cd` で移動。`/` で始まるのが絶対パス、それ以外は今いる場所からの相対パスで、`..` は 1 つ上、`~` はホームフォルダです。
+- `mkdir`・`touch`・`cp`・`mv`・`rm` でファイルを扱います。`rm` は元に戻せません。
+- `>` は空にして書き、`>>` は書き足し、`<` はファイルを入力にします。`|` は出力を次のコマンドの入力へ流します。
+- コマンドを並べたファイル(シェルスクリプト)は `bash ファイル名` で動かせます。
+</Summary>

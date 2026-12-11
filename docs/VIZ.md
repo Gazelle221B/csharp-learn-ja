@@ -68,6 +68,13 @@ import { Viz } from '../../../components';
 | `async-timeline` | async-and-resources/02 | 同期で順に待つ場合と、`await` で待つ間に他の仕事が進む場合の時間軸(ガントチャート)の比較。`Task.WhenAll` で並べたときの短縮。`await` の前後で処理が分割される(続きが後で再開される)様子 |
 | `cancellation-flow` | async-and-resources/03 | `CancellationTokenSource` → token → 各非同期処理への伝わり方と、キャンセル要求後に処理が止まるまで |
 
+### シェル(Missing Semester)
+| id | 置き場所 | 見せるもの |
+|---|---|---|
+| `shell` | missing-semester/概要・01〜03 | 図に出す出力はすべて `src/data/missing-semester/sessions.json` に記録した本物の実行結果で、ページが `steps(id)` で読んで props に渡す。`kind` は `layers`(あなた・ターミナル・シェル・プログラムの間を文字が行き来する)、`tree`(フォルダの木の上で cd と ls がたどる道)、`redirect`(`mode: file` で `>`・`>>`・`<`、`mode: stderr` で 1 番と 2 番の出口の行き先)、`pipe`(パイプの段ごとの中身)、`env`(シェルの変数と子のプログラムに写る環境変数)、`path-search`(PATH のフォルダを左から探す)、`signals`(合図とジョブの状態)、`regex`(sed が当てた所に印)、`sort-uniq`(`sort | uniq -c | sort -nr` の段ごとの中身)、`awk-fields`(1 行を区切った `$1`〜と使う列) |
+
+ターミナルの画面は図解ではなく `src/components/ShellSession.astro` で描く(`figure.viz-figure` なので絵の面積に数える)。同じ記録を `npm run verify:missing-semester` が Git Bash で実行し直して照合する。
+
 ### Unity(3D・Three.js)
 | id | 置き場所 | 見せるもの |
 |---|---|---|

@@ -750,6 +750,94 @@ export const conceptRecaps = {
     recap: "仕事どうしが、相手が持っている鍵を待って止まることです。複数の鍵は全員が同じ順に取ります。",
     heading: { path: "気をつけること — 待ち合ったままにしない" },
   },
+  shell: {
+    recap: 'シェルは打った 1 行を空白で区切り、最初の言葉の名前のコマンドを動かします。" で囲むと 1 つの言葉です。',
+    heading: { path: 'シェルに 1 行頼む' },
+  },
+  'shell-navigation': {
+    recap: 'pwd で今いる場所を出し、ls で中身を並べ、cd で別のフォルダへ移ります。',
+    heading: { path: '今いる場所を知り、移る' },
+  },
+  'shell-paths': {
+    recap: '/ で始まるパスはいちばん上から、それ以外は今いる場所からの道順です。.. は 1 つ上、~ はホームです。',
+    heading: { path: '道順の書き方: 絶対パスと相対パス' },
+  },
+  'shell-files': {
+    recap: 'mkdir でフォルダ、touch で空のファイルを作り、cp で写し、mv で名前を変え、rm で消します。',
+    heading: { path: 'ファイルを作る・写す・名前を変える・消す' },
+  },
+  'shell-redirect': {
+    recap: '> は出力をファイルへ書き(前の中身は消える)、>> は書き足し、< はファイルの中身を入力にします。',
+    heading: { path: '出力の行き先を変える' },
+  },
+  'shell-pipe': {
+    recap: '| は左のコマンドの出力を、右のコマンドの入力へ流します。画面に出るのは最後の出力だけです。',
+    heading: { path: 'パイプで次のコマンドへ流す' },
+  },
+  'shell-script': {
+    recap: 'コマンドを並べたファイルを bash で動かせます。1 行目の #!/bin/bash は bash で動かす印です。',
+    heading: { path: 'コマンドをファイルにまとめる' },
+  },
+  grep: {
+    recap: 'grep は、渡した文字を含む行だけを出します。ファイルを渡さないと、流れてきた行から選びます。',
+    heading: { path: 'パイプで次のコマンドへ流す' },
+  },
+  'shell-arguments': {
+    recap: '引数はコマンドに渡す言葉で、C# では args の配列で受け取ります。- で始まるものはオプションです。',
+    heading: { path: '引数: コマンドに渡す言葉' },
+  },
+  'shell-glob': {
+    recap: '* は「どんな文字の並びでも」です。シェルが名前の並びに広げてから、プログラムに渡します。',
+    heading: { path: 'ワイルドカード: 名前の並びをまとめて書く' },
+  },
+  'shell-streams': {
+    recap: '出口は標準出力(1 番)と標準エラー出力(2 番)。> は 1 番、2> は 2 番の行き先を変えます。',
+    heading: { path: '2 つの出口: 標準出力と標準エラー出力' },
+  },
+  'shell-variables': {
+    recap: 'export した変数は環境変数として子のプログラムに写ります。C# は GetEnvironmentVariable で読みます。',
+    heading: { path: '環境変数: 子のプログラムに渡す値' },
+  },
+  'shell-path-variable': {
+    recap: 'シェルは PATH に並んだフォルダを左から順に探して、名前の合うプログラムを動かします。',
+    heading: { path: 'PATH: コマンドを探す場所' },
+  },
+  'exit-code': {
+    recap: 'プログラムは終わるときに数を返し、0 が成功です。$? で読み、&& と || で次の動きを変えます。',
+    heading: { path: '終了コード: 成功か失敗かを返す' },
+  },
+  'shell-jobs': {
+    recap: '& で後ろで動かし、jobs で見て、kill で合図を送ります。Ctrl-C は中断、Ctrl-Z は一時停止です。',
+    heading: { path: '動いているプログラムを止める' },
+  },
+  'shell-alias': {
+    recap: 'alias で長いコマンドに短い名前を付けます。シェルが起動時に読む .bashrc に書いておけます。',
+    heading: { path: 'よく使う設定をファイルに書く' },
+  },
+  'grep-options': {
+    recap: 'grep -v は文字を含まない行を、grep -c は選んだ行の数だけを出します。',
+    heading: { path: 'grep で行を選ぶ' },
+  },
+  sed: {
+    recap: "sed 's/前/後/' は、流れてくる各行で最初に当たった所を置き換えます。後ろに g で全部です。",
+    heading: { path: 'sed で行の一部を置き換える' },
+  },
+  'shell-regex': {
+    recap: '正規表現は文字の形の書き方です。. は 1 文字、* は 0 回以上、[ ] は中のどれか、^ $ は行の頭と終わり。',
+    heading: { path: '正規表現: 文字の形を書く' },
+  },
+  'sort-uniq': {
+    recap: 'uniq -c は隣どうしの同じ行をまとめて数えます。先に sort し、最後に sort -nr で多い順にします。',
+    heading: { path: '数える: sort | uniq -c | sort -nr' },
+  },
+  awk: {
+    recap: 'awk は 1 行を空白で区切り、$1、$2 で列を使います。前に条件、END で読み終えたあとの処理を書けます。',
+    heading: { path: 'awk で列を扱う' },
+  },
+  xargs: {
+    recap: 'xargs は、流れてきた言葉を後ろのコマンドの引数に並べて動かします。',
+    heading: { path: 'xargs: 出力を引数にする' },
+  },
   random: {
     recap: "Random で、くじのように数を選べます。同じ実行環境で同じ初期値を使い、同じ順に呼ぶと数の並びを再現できます。",
     example: "Random draw = new Random(17);\nConsole.WriteLine(draw.Next(1, 7));",

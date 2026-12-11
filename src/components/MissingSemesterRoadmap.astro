@@ -1,0 +1,138 @@
+---
+// Missing Semester の全 12 回の道のり。公開した回はページへのリンク、まだの回は「予定」として題名だけを出します。
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+const lessons: { title: string; slug?: string; summary?: string }[] = [
+  { title: 'シェル入門', slug: '01-shell', summary: 'フォルダを移り、出力をファイルや次のコマンドへ流す' },
+  { title: 'コマンドライン環境', slug: '02-command-line-environment', summary: '引数・環境変数・終了コードで C# とやり取りする' },
+  { title: 'データ加工', slug: '03-data-wrangling', summary: 'ログから「誰が何回」を数える' },
+  { title: '開発環境とツール' },
+  { title: 'エディター Vim' },
+  { title: 'デバッグとプロファイリング' },
+  { title: 'バージョン管理と Git' },
+  { title: 'パッケージと配布' },
+  { title: 'セキュリティと暗号' },
+  { title: 'コードの品質' },
+  { title: 'AI エージェントとコーディング' },
+  { title: 'コードの外側' },
+];
+const published = lessons.filter(({ slug }) => slug).length;
+---
+
+<figure class="viz-figure not-content ms-roadmap" data-ms-roadmap>
+  <ol class="ms-roadmap-list" role="list" aria-label={`全 ${lessons.length} 回のうち、公開中の ${published} 回と予定の回`}>
+    {lessons.map(({ title, slug, summary }, index) => (
+      <li class="ms-roadmap-item" data-state={slug ? 'published' : 'planned'}>
+        {slug ? (
+          <a class="ms-roadmap-card" href={`${base}/missing-semester/${slug}/`}>
+            <span class="ms-roadmap-number" aria-hidden="true">{index + 1}</span>
+            <span class="ms-roadmap-body">
+              <strong>{title}</strong>
+              <span class="ms-roadmap-summary">{summary}</span>
+            </span>
+            <span class="ms-roadmap-badge">公開中</span>
+          </a>
+        ) : (
+          <span class="ms-roadmap-card">
+            <span class="ms-roadmap-number" aria-hidden="true">{index + 1}</span>
+            <span class="ms-roadmap-body"><strong>{title}</strong></span>
+            <span class="ms-roadmap-badge">予定</span>
+          </span>
+        )}
+      </li>
+    ))}
+  </ol>
+  <figcaption>The Missing Semester の全 {lessons.length} 回の道のり。公開中の {published} 回は押すと開きます。残りの回は、原文の並びのとおりに追加する予定です。</figcaption>
+</figure>
+
+<style>
+  .ms-roadmap {
+    margin-inline: 0;
+    margin-block: 1.5rem;
+  }
+
+  .ms-roadmap-list {
+    display: grid;
+    gap: .5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  }
+
+  .ms-roadmap-item {
+    margin: 0;
+    min-width: 0;
+  }
+
+  .ms-roadmap-card {
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .6rem;
+    min-height: 48px;
+    height: 100%;
+    box-sizing: border-box;
+    padding: .5rem .75rem;
+    border: 1.5px solid var(--sl-color-gray-5);
+    border-radius: 10px;
+    color: var(--sl-color-white);
+    text-decoration: none;
+  }
+
+  [data-state='published'] .ms-roadmap-card {
+    border-color: var(--sl-color-accent);
+    background: var(--sl-color-accent-low);
+  }
+
+  [data-state='planned'] .ms-roadmap-card {
+    border-style: dashed;
+    color: var(--sl-color-gray-2);
+  }
+
+  a.ms-roadmap-card:hover,
+  a.ms-roadmap-card:focus-visible {
+    border-color: var(--sl-color-accent-high);
+  }
+
+  .ms-roadmap-number {
+    display: grid;
+    place-items: center;
+    inline-size: 2rem;
+    block-size: 2rem;
+    border-radius: 50%;
+    border: 1.5px solid currentColor;
+    font-weight: 700;
+    font-size: .875rem;
+  }
+
+  .ms-roadmap-body {
+    display: grid;
+    gap: .1rem;
+    min-width: 0;
+    line-height: 1.4;
+  }
+
+  .ms-roadmap-summary {
+    font-size: .8125rem;
+    color: var(--sl-color-gray-2);
+  }
+
+  .ms-roadmap-badge {
+    font-size: .75rem;
+    font-weight: 700;
+    padding: .05rem .5rem;
+    border-radius: 999px;
+    border: 1px solid currentColor;
+    white-space: nowrap;
+  }
+
+  [data-state='published'] .ms-roadmap-badge {
+    color: var(--sl-color-accent-high);
+  }
+
+  .ms-roadmap figcaption {
+    margin-block-start: .5rem;
+    font-size: .875rem;
+  }
+</style>

@@ -1,0 +1,105 @@
+---
+title: シェルとコマンドライン
+description: MIT の講義「The Missing Semester」をもとに、シェルでファイルを動かし、C# のプログラムに引数や環境変数を渡し、ログから数を取り出します。
+tldr:
+  - '🎯 文字を打ってファイルとプログラムを動かせる!'
+  - '💡 小さなコマンドを | でつないで仕事をさせる'
+  - '⚠️ Windows では Git Bash を使い、PowerShell と分ける'
+sidebar:
+  order: 0
+  label: 概要
+references:
+  - title: 'The Missing Semester of Your CS Education（原文）'
+    url: https://missing.csail.mit.edu/
+  - title: 'The Missing Semester 2026, Course Overview + The Shell'
+    url: https://missing.csail.mit.edu/2026/course-shell/
+  - title: 'Git for Windows（Git Bash を含む）'
+    url: https://gitforwindows.org/
+---
+import { PathLessonMap, PathProgress, Viz } from '../../../components';
+import ShellSession from '../../../components/ShellSession.astro';
+import MissingSemesterRoadmap from '../../../components/MissingSemesterRoadmap.astro';
+import { steps } from '../../../data/missing-semester/sessions';
+
+ここまでの C# は、エディターで書いて `dotnet run` で動かしてきました。
+その `dotnet run` を打っている黒い窓が、このパスの主役です。
+文字でコンピューターに頼む道具(シェル)を使えると、ファイルを一度にまとめて扱い、C# のプログラムに外から値を渡し、何百行ものログから必要な数だけを取り出せます。
+
+:::note[出典とライセンス]
+MIT の講義「The Missing Semester of Your CS Education」(Anish Athalye、Jon Gjengset、Jose Javier Gonzalez Ortiz)をもとに、日本語の説明と図を作り、C# を学ぶ人向けに翻案しました。原文と同じ CC BY-NC-SA 4.0 で公開しています。[原文](https://missing.csail.mit.edu/)・[講義について](https://missing.csail.mit.edu/about/)・[ライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)
+:::
+
+## このパスの位置と、先に読むもの
+
+このパスは「基礎を身に付けたあとに選ぶ」パスの 1 つです。[発展](../advanced/)や [Unity で学ぶ C#](../unity/) と並んでいて、どれから読んでもかまいません。
+
+先に読んでおくのは、次の 2 つのパスです。
+
+- [はじめての C#](../get-started/) — `dotnet run` で C# のファイルを動かし、`Console.WriteLine` で文字を出します。
+- [制御フローと構造化](../control-flow/) — `if`・`for`・配列・`Dictionary<string, int>` を使います。例のプログラムがこれらを使います。
+
+例に出る C# は、この 2 つのパスで学んだ書き方だけで書いてあります。初めて出てくる道具(環境変数を読む `Environment.GetEnvironmentVariable` など)は、出てきたページでその場で説明します。
+
+## 打った文字はどこへ行くか
+
+最初に、いちばん短い例を見ます。`echo` は「渡された言葉をそのまま出す」コマンドです。続けて、第1期で使った `dotnet run` で C# のファイルを動かします。
+
+<ShellSession id="ov-first" caption="echo と dotnet run を打った画面。$ の左は今いる場所、右が打ったコマンド、次の行が出力です。" />
+
+どちらも「1 行打つ → 何かが動く → 文字が返ってくる」の形です。その間で何が起きているかを、段階ごとに見ます。
+
+<Viz id="shell" caption="あなた、ターミナル、シェル、プログラムの間を文字が行き来する様子。上の画面と同じ記録を使っています。" props={{ kind: 'layers', steps: steps('ov-first') }} />
+
+窓(ターミナル)と、打った 1 行を読んでプログラムを動かす係(シェル)は、別のものです。このパスで学ぶのは、主にシェルへの頼み方です。
+
+## 読む順番
+
+<PathLessonMap path="missing-semester" />
+
+公開しているのは、最初の 3 回です。残りの回は題名だけを並べています。
+
+<MissingSemesterRoadmap />
+
+## 用意するもの
+
+このパスの例は、すべて **bash** というシェルで動かして記録しました。
+
+- **Windows**: [Git for Windows](https://gitforwindows.org/) に入っている **Git Bash** を使います(このパスの記録も Git Bash で取りました)。WSL(Windows の中で動く Linux)の bash でも同じように動きます。
+- **Mac**: 「ターミナル」の App を開き、`bash` と打ってから始めます。Mac の最初のシェルは zsh で、ほとんど同じですが、細かい所が違います。
+- **Linux**: 端末を開けば、たいてい bash です。
+
+C# の例を動かすには、[開発環境を用意する](../get-started/02-setup/)で入れた .NET 10 SDK を使います。
+
+:::caution[PowerShell とは別のシェルです]
+Windows の「ターミナル」で最初に開くのは、たいてい PowerShell です。PowerShell も文字で頼むシェルですが、書き方の決まりが bash と違います(たとえば PowerShell 5.1 では `&&` が使えません)。このパスの例は、Git Bash の窓で打ってください。PowerShell でつまずきやすい所は、各回で注意として書いています。
+:::
+
+### 例のファイルを手元に用意する
+
+例で使うファイル(メモ、C# のプログラム、ログ)は、このサイトのリポジトリの `src/data/missing-semester/workspace` にあります。
+
+1. [リポジトリの ZIP](https://github.com/Gazelle221B/csharp-learn-ja/archive/refs/heads/main.zip) を落として展開します。
+2. 中の `src/data/missing-semester/workspace` を、好きな場所(たとえばホームの下の `missing-semester`)に写します。
+3. Git Bash を開き、写したフォルダへ移って(移り方は第1回で学びます)、ページの例と同じコマンドを打ちます。
+
+写したフォルダで `ls` を打つと、次のように並びます。中のフォルダも `ls フォルダ名` で確かめられます(`ls` の使い方は第1回で学びます)。
+
+<ShellSession id="ov-files" caption="例のフォルダの中身。C# のプログラムは programs と wrangling に入っています。" />
+
+このパスの画面は、例のフォルダを **ホームフォルダ**(`~` と書く、自分用のいちばん上のフォルダ)として記録しています。手元では、`pwd` が出す場所や、`~` から始まる道順が、写した場所に合わせて変わります。
+
+<details>
+<summary>全部の例をまとめて動かし直す</summary>
+
+リポジトリを手元に置いて Node.js がある人は、`npm run verify:missing-semester` で、このパスの全部の例を Git Bash で動かし直し、記録と同じ出力になるかを確かめられます。例のフォルダを一時的な場所に写し、そこをホームフォルダにして動かすので、手元のファイルは変わりません。
+
+</details>
+
+## 進め方
+
+各回は、短いコマンドを 1 つ打つ → 出力を見る → 少し変えて結果を予想する、のくり返しです。画面の例を読むだけでなく、同じコマンドを自分の窓で打ってください。
+終えたら「このモジュールを完了にする」を押してください。
+
+## 進捗
+
+<PathProgress path="missing-semester" />

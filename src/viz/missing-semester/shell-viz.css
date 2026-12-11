@@ -1,0 +1,315 @@
+/* Missing Semester の図。色はプレーヤーの変数から取り、明暗の切り替えに追従します。 */
+.msv {
+  display: grid;
+  gap: .75rem;
+  min-width: 0;
+  font-size: .9375rem;
+}
+
+.msv code,
+.msv pre,
+.msv .msv-mono {
+  font-family: var(--sl-font-mono, Consolas, monospace);
+}
+
+/* <= や -> を 1 つの記号にまとめる字形を使わず、打つ文字のとおりに見せる。 */
+.msv {
+  font-variant-ligatures: none;
+}
+
+.msv-row {
+  display: grid;
+  gap: .6rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+  align-items: stretch;
+}
+
+.msv-box {
+  min-width: 0;
+  border: 1.5px solid var(--viz-border);
+  border-radius: 10px;
+  padding: .55rem .7rem;
+  background: var(--viz-surface);
+  display: grid;
+  gap: .35rem;
+  align-content: start;
+}
+
+.msv-box[data-active] {
+  border-color: var(--viz-accent);
+  background: color-mix(in srgb, var(--viz-accent) 10%, var(--viz-surface));
+}
+
+.msv-box[data-tone="value"] { border-color: var(--viz-value); }
+.msv-box[data-tone="warning"] { border-color: var(--viz-warning); }
+.msv-box[data-tone="muted"] { border-style: dashed; }
+
+.msv-head {
+  font-weight: 700;
+  font-size: .875rem;
+  line-height: 1.4;
+}
+
+.msv-sub {
+  font-size: .8125rem;
+  line-height: 1.45;
+  color: var(--viz-neutral);
+}
+
+.msv-lines {
+  margin: 0;
+  padding: .4rem .5rem;
+  border-radius: 6px;
+  background: var(--viz-panel);
+  font-size: .8125rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-height: 1.6em;
+}
+
+.msv-lines mark,
+.msv mark {
+  background: color-mix(in srgb, var(--viz-accent) 26%, transparent);
+  color: inherit;
+  border-radius: 3px;
+  outline: 1.5px solid var(--viz-accent);
+  padding-inline: 1px;
+}
+
+.msv-lines .msv-dim { opacity: .45; text-decoration: line-through; }
+
+.msv-flow {
+  display: grid;
+  gap: .25rem;
+  justify-items: center;
+  color: var(--viz-accent);
+  font-weight: 700;
+  font-size: .8125rem;
+}
+
+.msv-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--viz-accent);
+  font-size: 1.25rem;
+  font-weight: 700;
+  min-height: 1.5rem;
+}
+
+.msv-badge {
+  justify-self: start;
+  display: inline-block;
+  padding: .05rem .45rem;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  font-size: .75rem;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.msv-badge[data-tone="accent"] { color: var(--viz-accent); }
+.msv-badge[data-tone="value"] { color: var(--viz-value); }
+.msv-badge[data-tone="warning"] { color: var(--viz-warning); }
+.msv-badge[data-tone="neutral"] { color: var(--viz-neutral); }
+
+.msv-command {
+  font-family: var(--sl-font-mono, Consolas, monospace);
+  font-weight: 700;
+  padding: .45rem .6rem;
+  border-radius: 8px;
+  background: var(--viz-panel);
+  border: 1px dashed var(--viz-border);
+  overflow-wrap: anywhere;
+}
+
+.msv-command .msv-prompt { color: var(--viz-accent); }
+
+/* tree */
+.msv-tree {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--sl-font-mono, Consolas, monospace);
+  font-size: .875rem;
+  line-height: 1.5;
+}
+
+.msv-tree li {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  min-height: 1.9rem;
+  padding-inline-start: calc(var(--depth) * 1.1rem);
+  flex-wrap: wrap;
+}
+
+.msv-tree .msv-node {
+  padding: .05rem .4rem;
+  border-radius: 6px;
+  border: 1.5px solid transparent;
+}
+
+.msv-tree li[data-route] .msv-node {
+  border-color: var(--viz-value);
+  background: color-mix(in srgb, var(--viz-value) 12%, var(--viz-surface));
+}
+
+.msv-tree li[data-here] .msv-node {
+  border-color: var(--viz-accent);
+  background: color-mix(in srgb, var(--viz-accent) 16%, var(--viz-surface));
+  font-weight: 700;
+}
+
+.msv-tree li[data-listed] .msv-node {
+  border-style: dashed;
+  border-color: var(--viz-reference);
+}
+
+.msv-route {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .3rem;
+  align-items: center;
+  font-size: .8125rem;
+}
+
+.msv-route .msv-chip {
+  font-family: var(--sl-font-mono, Consolas, monospace);
+  padding: .1rem .45rem;
+  border-radius: 6px;
+  border: 1px solid var(--viz-value);
+  background: color-mix(in srgb, var(--viz-value) 10%, var(--viz-surface));
+}
+
+/* table of variables */
+.msv-vars {
+  display: grid;
+  gap: .3rem;
+}
+
+.msv-var {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  align-items: center;
+  font-size: .8125rem;
+}
+
+.msv-var code {
+  padding: .05rem .35rem;
+  border-radius: 5px;
+  background: var(--viz-panel);
+}
+
+/* path search */
+.msv-shelves {
+  display: grid;
+  gap: .4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: shelf;
+}
+
+.msv-shelves li {
+  display: grid;
+  grid-template-columns: 1.6rem minmax(0, 1fr) auto;
+  gap: .45rem;
+  align-items: center;
+  border: 1.5px solid var(--viz-border);
+  border-radius: 8px;
+  padding: .35rem .5rem;
+  font-size: .8125rem;
+}
+
+.msv-shelves li::before {
+  counter-increment: shelf;
+  content: counter(shelf);
+  font-weight: 700;
+  color: var(--viz-neutral);
+  text-align: center;
+}
+
+.msv-shelves li[data-state="miss"] { border-color: var(--viz-warning); }
+.msv-shelves li[data-state="hit"] {
+  border-color: var(--viz-value);
+  background: color-mix(in srgb, var(--viz-value) 12%, var(--viz-surface));
+}
+.msv-shelves li[data-state="skip"] { opacity: .5; }
+
+/* signals */
+.msv-states {
+  display: grid;
+  gap: .5rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+}
+
+/* sort | uniq */
+.msv-stages {
+  display: grid;
+  gap: .5rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
+}
+
+.msv-stages .msv-box[data-hidden] { visibility: hidden; }
+
+.msv-name[data-name="admin"] { box-shadow: inset 4px 0 0 var(--viz-accent); }
+.msv-name[data-name="ubuntu"] { box-shadow: inset 4px 0 0 var(--viz-value); }
+.msv-name[data-name="root"] { box-shadow: inset 4px 0 0 var(--viz-heap); }
+.msv-name[data-name="guest"] { box-shadow: inset 4px 0 0 var(--viz-reference); }
+
+.msv-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 2px;
+  font-family: var(--sl-font-mono, Consolas, monospace);
+  font-size: .8125rem;
+  line-height: 1.45;
+}
+
+.msv-list li {
+  padding: .1rem .45rem;
+  border-radius: 4px;
+  background: var(--viz-panel);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* awk fields */
+.msv-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.msv-fields li {
+  display: grid;
+  justify-items: center;
+  gap: .1rem;
+  padding: .25rem .4rem;
+  border: 1.5px solid var(--viz-border);
+  border-radius: 7px;
+  font-family: var(--sl-font-mono, Consolas, monospace);
+  font-size: .8125rem;
+  min-width: 2.4rem;
+}
+
+.msv-fields li span:first-child {
+  font-size: .75rem;
+  color: var(--viz-neutral);
+  font-weight: 700;
+}
+
+.msv-fields li[data-active] {
+  border-color: var(--viz-accent);
+  background: color-mix(in srgb, var(--viz-accent) 14%, var(--viz-surface));
+}
+
+.msv-fields li[data-active] span:first-child { color: var(--viz-accent); }

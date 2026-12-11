@@ -1,0 +1,105 @@
+---
+// ターミナルの画面を、検証で記録した本物の出力から描きます(Missing Semester の各回で使います)。
+// 出力は src/data/missing-semester/sessions.json にあり、npm run verify:missing-semester で照合します。
+import { steps as readSteps } from '../data/missing-semester/sessions';
+
+interface Props {
+  id: string;
+  caption: string;
+  /** 表示する手順の番号。省略するとすべて。 */
+  steps?: number[];
+}
+
+const { id, caption, steps: indexes } = Astro.props;
+const steps = readSteps(id, indexes);
+---
+
+<figure class="viz-figure not-content shell-session" data-shell-session={id}>
+  <div class="shell-window">
+    <div class="shell-bar" aria-hidden="true">
+      <span class="shell-dot"></span><span class="shell-dot"></span><span class="shell-dot"></span>
+      <span class="shell-name">bash</span>
+    </div>
+    <pre class="shell-screen" aria-label={`ターミナルの画面。${caption}`}><code>{steps.map((step) => (
+      <Fragment><span class="shell-prompt">{step.dir} $ </span><span class="shell-command">{step.cmd}</span>{'\n'}{step.out && <span class="shell-output">{step.out}</span>}</Fragment>
+    ))}</code></pre>
+  </div>
+  <figcaption>{caption}</figcaption>
+</figure>
+
+<style>
+  .shell-session {
+    margin-inline: 0;
+    margin-block: 1.5rem;
+    min-width: 0;
+  }
+
+  .shell-window {
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--sl-color-gray-7, var(--sl-color-black));
+  }
+
+  .shell-bar {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .45rem .75rem;
+    background: var(--sl-color-gray-6);
+    border-block-end: 1px solid var(--sl-color-gray-5);
+  }
+
+  .shell-dot {
+    inline-size: .7rem;
+    block-size: .7rem;
+    border-radius: 50%;
+    background: var(--sl-color-gray-4);
+  }
+
+  .shell-name {
+    margin-inline-start: .35rem;
+    font-family: var(--sl-font-mono);
+    font-size: .8125rem;
+    color: var(--sl-color-gray-2);
+  }
+
+  .shell-screen {
+    margin: 0;
+    padding: .85rem 1rem 1rem;
+    background: transparent;
+    border: 0;
+    color: var(--sl-color-white);
+    font-family: var(--sl-font-mono);
+    font-size: .875rem;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-variant-ligatures: none;
+  }
+
+  .shell-screen code {
+    font: inherit;
+    background: none;
+    padding: 0;
+    color: inherit;
+  }
+
+  .shell-prompt {
+    color: var(--sl-color-accent-high);
+    font-weight: 700;
+  }
+
+  .shell-command {
+    font-weight: 700;
+  }
+
+  .shell-output {
+    color: var(--sl-color-gray-2);
+  }
+
+  .shell-session figcaption {
+    margin-block-start: .5rem;
+    font-size: .875rem;
+  }
+</style>

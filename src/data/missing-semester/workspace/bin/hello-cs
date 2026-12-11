@@ -1,0 +1,3 @@
+#!/bin/bash
+# どこにいても動くように、ホームフォルダからの場所で C# のファイルを指します。
+dotnet run ~/programs/hello.cs

@@ -1,0 +1,1715 @@
+{
+  "note": "Missing Semester の各回が表示するコマンドと、実際に実行して記録した出力です。tools/verify-missing-semester.mjs が実行し直して照合します。手で出力を書き換えないでください。",
+  "sessions": {
+    "ov-first": {
+      "steps": [
+        {
+          "cmd": "echo \"はじめまして\"",
+          "dir": "~",
+          "out": "はじめまして\n",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet run programs/hello.cs",
+          "dir": "~",
+          "out": "Hello from C#!\n",
+          "status": 0
+        }
+      ]
+    },
+    "ov-files": {
+      "steps": [
+        {
+          "cmd": "ls",
+          "tty": true,
+          "dir": "~",
+          "out": "bin  notes  programs  scripts  wrangling\n",
+          "status": 0
+        },
+        {
+          "cmd": "ls programs",
+          "tty": true,
+          "dir": "~",
+          "out": "args.cs  check.cs  errors.cs  fruits.cs  greet.cs  hello.cs\n",
+          "status": 0
+        },
+        {
+          "cmd": "ls wrangling",
+          "tty": true,
+          "dir": "~",
+          "out": "build-times.txt  names.txt         ssh.log   words.txt\nmake-log.cs      regex-sample.txt  tally.cs\n",
+          "status": 0
+        }
+      ]
+    },
+    "l1-echo": {
+      "steps": [
+        {
+          "cmd": "echo hello",
+          "dir": "~",
+          "out": "hello\n",
+          "status": 0
+        },
+        {
+          "cmd": "echo hello     shell",
+          "dir": "~",
+          "out": "hello shell\n",
+          "status": 0
+        },
+        {
+          "cmd": "echo \"hello     shell\"",
+          "dir": "~",
+          "out": "hello     shell\n",
+          "status": 0
+        }
+      ]
+    },
+    "l1-pwd-ls": {
+      "steps": [
+        {
+          "cmd": "pwd",
+          "dir": "~",
+          "out": "/home/learner\n",
+          "status": 0
+        },
+        {
+          "cmd": "ls",
+          "tty": true,
+          "dir": "~",
+          "out": "bin  notes  programs  scripts  wrangling\n",
+          "status": 0
+        },
+        {
+          "cmd": "ls notes",
+          "tty": true,
+          "dir": "~",
+          "out": "shopping.txt  todo.txt\n",
+          "status": 0
+        }
+      ]
+    },
+    "l1-cd": {
+      "steps": [
+        {
+          "cmd": "cd notes",
+          "dir": "~",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "pwd",
+          "dir": "~/notes",
+          "out": "/home/learner/notes\n",
+          "status": 0
+        },
+        {
+          "cmd": "ls",
+          "tty": true,
+          "dir": "~/notes",
+          "out": "shopping.txt  todo.txt\n",
+          "status": 0
+        },
+        {
+          "cmd": "cd ..",
+          "dir": "~/notes",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "pwd",
+          "dir": "~",
+          "out": "/home/learner\n",
+          "status": 0
+        }
+      ]
+    },
+    "l1-paths": {
+      "steps": [
+        {
+          "cmd": "cd /home/learner/notes",
+          "dir": "~",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "pwd",
+          "dir": "~/notes",
+          "out": "/home/learner/notes\n",
+          "status": 0
+        },
+        {
+          "cmd": "cd ../programs",
+          "dir": "~/notes",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "pwd",
+          "dir": "~/programs",
+          "out": "/home/learner/programs\n",
+          "status": 0
+        },
+        {
+          "cmd": "ls ../notes",
+          "tty": true,
+          "dir": "~/programs",
+          "out": "shopping.txt  todo.txt\n",
+          "status": 0
+        },
+        {
+          "cmd": "cd ~",
+          "dir": "~/programs",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "pwd",
+          "dir": "~",
+          "out": "/home/learner\n",
+          "status": 0
+        }
+      ]
+    },
+    "l1-files": {
+      "steps": [
+        {
+          "cmd": "mkdir practice",
+          "dir": "~",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "ls",
+          "tty": true,
+          "dir": "~",
+          "out": "bin  notes  practice  programs  scripts  wrangling\n",
+          "status": 0
+        },
+        {
+          "cmd": "cd practice",
+          "dir": "~",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "touch memo.txt",
+          "dir": "~/practice",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "ls",
+          "tty": true,
+          "dir": "~/practice",
+          "out": "memo.txt\n",
+          "status": 0
+        },
+        {
+          "cmd": "cp memo.txt copy.txt",
+          "dir": "~/practice",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "ls",
+          "tty": true,
+          "dir": "~/practice",
+          "out": "copy.txt  memo.txt\n",
+          "status": 0
+        },
+        {
+          "cmd": "mv copy.txt plan.txt",
+          "dir": "~/practice",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "ls",
+          "tty": true,
+          "dir": "~/practice",
+          "out": "memo.txt  plan.txt\n",
+          "status": 0
+        },
+        {
+          "cmd": "rm plan.txt",
+          "dir": "~/practice",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "ls",
+          "tty": true,
+          "dir": "~/practice",
+          "out": "memo.txt\n",
+          "status": 0
+        }
+      ]
+    },
+    "l1-cat": {
+      "steps": [
+        {
+          "cmd": "cat notes/todo.txt",
+          "dir": "~",
+          "out": "buy milk\ncall grandma\nwrite report\n",
+          "status": 0
+        },
+        {
+          "cmd": "cat notes/shopping.txt",
+          "dir": "~",
+          "out": "milk\neggs\nbread\n",
+          "status": 0
+        },
+        {
+          "cmd": "cat notes/nothing.txt",
+          "dir": "~",
+          "out": "cat: notes/nothing.txt: No such file or directory\n",
+          "status": 1
+        }
+      ]
+    },
+    "l1-redirect": {
+      "steps": [
+        {
+          "cmd": "echo milk > list.txt",
+          "dir": "~",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "cat list.txt",
+          "dir": "~",
+          "out": "milk\n",
+          "status": 0
+        },
+        {
+          "cmd": "echo eggs >> list.txt",
+          "dir": "~",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "cat list.txt",
+          "dir": "~",
+          "out": "milk\neggs\n",
+          "status": 0
+        },
+        {
+          "cmd": "echo bread > list.txt",
+          "dir": "~",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "cat list.txt",
+          "dir": "~",
+          "out": "bread\n",
+          "status": 0
+        }
+      ]
+    },
+    "l1-redirect-cs": {
+      "steps": [
+        {
+          "cmd": "dotnet run programs/hello.cs > hello.txt",
+          "dir": "~",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "cat hello.txt",
+          "dir": "~",
+          "out": "Hello from C#!\n",
+          "status": 0
+        }
+      ]
+    },
+    "l1-input": {
+      "steps": [
+        {
+          "cmd": "wc -l notes/todo.txt",
+          "dir": "~",
+          "out": "3 notes/todo.txt\n",
+          "status": 0
+        },
+        {
+          "cmd": "wc -l < notes/todo.txt",
+          "dir": "~",
+          "out": "3\n",
+          "status": 0
+        }
+      ]
+    },
+    "l1-pipe": {
+      "steps": [
+        {
+          "cmd": "dotnet run programs/fruits.cs",
+          "dir": "~",
+          "out": "melon\napple\nbanana\ncherry\norange\ngrape\nlemon\nmango\n",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet run programs/fruits.cs | sort",
+          "dir": "~",
+          "out": "apple\nbanana\ncherry\ngrape\nlemon\nmango\nmelon\norange\n",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet run programs/fruits.cs | sort | head -n 3",
+          "dir": "~",
+          "out": "apple\nbanana\ncherry\n",
+          "status": 0
+        }
+      ]
+    },
+    "l1-pipe-more": {
+      "steps": [
+        {
+          "cmd": "dotnet run programs/fruits.cs | grep an",
+          "dir": "~",
+          "out": "banana\norange\nmango\n",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet run programs/fruits.cs | grep an | wc -l",
+          "dir": "~",
+          "out": "3\n",
+          "status": 0
+        }
+      ]
+    },
+    "l1-help": {
+      "steps": [
+        {
+          "cmd": "head --help | head -n 4",
+          "dir": "~",
+          "out": "Usage: head [OPTION]... [FILE]...\nPrint the first 10 lines of each FILE to standard output.\nWith more than one FILE, precede each with a header giving the file name.\n\n",
+          "status": 0
+        },
+        {
+          "cmd": "man ls",
+          "dir": "~",
+          "out": "bash: man: command not found\n",
+          "status": 127
+        }
+      ]
+    },
+    "l1-script": {
+      "steps": [
+        {
+          "cmd": "cat scripts/run-hello.sh",
+          "dir": "~",
+          "out": "#!/bin/bash\n# C# のプログラムを動かす前に、何をするかを 1 行出します。\necho \"C# のプログラムを動かします\"\ndotnet run programs/hello.cs\n",
+          "status": 0
+        },
+        {
+          "cmd": "bash scripts/run-hello.sh",
+          "dir": "~",
+          "out": "C# のプログラムを動かします\nHello from C#!\n",
+          "status": 0
+        },
+        {
+          "cmd": "./scripts/run-hello.sh",
+          "dir": "~",
+          "out": "C# のプログラムを動かします\nHello from C#!\n",
+          "status": 0
+        }
+      ]
+    },
+    "l1-ex1": {
+      "steps": [
+        {
+          "cmd": "mkdir semester",
+          "dir": "~",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "cd semester",
+          "dir": "~",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "touch notes.txt",
+          "dir": "~/semester",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "ls",
+          "tty": true,
+          "dir": "~/semester",
+          "out": "notes.txt\n",
+          "status": 0
+        },
+        {
+          "cmd": "pwd",
+          "dir": "~/semester",
+          "out": "/home/learner/semester\n",
+          "status": 0
+        }
+      ]
+    },
+    "l1-ex2": {
+      "steps": [
+        {
+          "cmd": "dotnet run programs/fruits.cs > fruits.txt",
+          "dir": "~",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "grep n fruits.txt",
+          "dir": "~",
+          "out": "melon\nbanana\norange\nlemon\nmango\n",
+          "status": 0
+        },
+        {
+          "cmd": "grep n fruits.txt | wc -l",
+          "dir": "~",
+          "out": "5\n",
+          "status": 0
+        }
+      ]
+    },
+    "l1-ex3": {
+      "steps": [
+        {
+          "cmd": "echo \"dotnet run programs/fruits.cs | sort\" > sorted.sh",
+          "dir": "~",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "cat sorted.sh",
+          "dir": "~",
+          "out": "dotnet run programs/fruits.cs | sort\n",
+          "status": 0
+        },
+        {
+          "cmd": "bash sorted.sh | head -n 2",
+          "dir": "~",
+          "out": "apple\nbanana\n",
+          "status": 0
+        }
+      ]
+    },
+    "l2-args": {
+      "steps": [
+        {
+          "cmd": "dotnet run programs/args.cs -- one two three",
+          "dir": "~",
+          "out": "引数の数: 3\n0: one\n1: two\n2: three\n",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet run programs/args.cs -- one \"two three\"",
+          "dir": "~",
+          "out": "引数の数: 2\n0: one\n1: two three\n",
+          "status": 0
+        }
+      ]
+    },
+    "l2-options": {
+      "steps": [
+        {
+          "cmd": "ls -a notes",
+          "tty": true,
+          "dir": "~",
+          "out": ".  ..  shopping.txt  todo.txt\n",
+          "status": 0
+        },
+        {
+          "cmd": "ls -A",
+          "tty": true,
+          "dir": "~",
+          "out": ".bashrc  bin  notes  programs  scripts  wrangling\n",
+          "status": 0
+        },
+        {
+          "cmd": "head -n 1 notes/todo.txt",
+          "dir": "~",
+          "out": "buy milk\n",
+          "status": 0
+        },
+        {
+          "cmd": "head --lines=1 notes/todo.txt",
+          "dir": "~",
+          "out": "buy milk\n",
+          "status": 0
+        }
+      ]
+    },
+    "l2-glob": {
+      "steps": [
+        {
+          "cmd": "ls notes/*.txt",
+          "tty": true,
+          "dir": "~",
+          "out": "notes/shopping.txt  notes/todo.txt\n",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet run programs/args.cs -- notes/*.txt",
+          "dir": "~",
+          "out": "引数の数: 2\n0: notes/shopping.txt\n1: notes/todo.txt\n",
+          "status": 0
+        },
+        {
+          "cmd": "echo notes/*.md",
+          "dir": "~",
+          "out": "notes/*.md\n",
+          "status": 0
+        },
+        {
+          "cmd": "echo programs/{hello,args}.cs",
+          "dir": "~",
+          "out": "programs/hello.cs programs/args.cs\n",
+          "status": 0
+        }
+      ]
+    },
+    "l2-streams": {
+      "steps": [
+        {
+          "cmd": "dotnet run programs/errors.cs",
+          "dir": "~",
+          "out": "結果: 42\n注意: これはエラー用の出口です\n",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet run programs/errors.cs > out.txt",
+          "dir": "~",
+          "out": "注意: これはエラー用の出口です\n",
+          "status": 0
+        },
+        {
+          "cmd": "cat out.txt",
+          "dir": "~",
+          "out": "結果: 42\n",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet run programs/errors.cs 2> err.txt",
+          "dir": "~",
+          "out": "結果: 42\n",
+          "status": 0
+        },
+        {
+          "cmd": "cat err.txt",
+          "dir": "~",
+          "out": "注意: これはエラー用の出口です\n",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet run programs/errors.cs > all.txt 2>&1",
+          "dir": "~",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "cat all.txt",
+          "dir": "~",
+          "out": "結果: 42\n注意: これはエラー用の出口です\n",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet run programs/errors.cs 2> /dev/null",
+          "dir": "~",
+          "out": "結果: 42\n",
+          "status": 0
+        }
+      ]
+    },
+    "l2-vars": {
+      "steps": [
+        {
+          "cmd": "name=learner",
+          "dir": "~",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "echo $name",
+          "dir": "~",
+          "out": "learner\n",
+          "status": 0
+        },
+        {
+          "cmd": "echo \"こんにちは、$name さん\"",
+          "dir": "~",
+          "out": "こんにちは、learner さん\n",
+          "status": 0
+        },
+        {
+          "cmd": "echo 'こんにちは、$name さん'",
+          "dir": "~",
+          "out": "こんにちは、$name さん\n",
+          "status": 0
+        },
+        {
+          "cmd": "name = learner",
+          "dir": "~",
+          "out": "bash: name: command not found\n",
+          "status": 127
+        }
+      ]
+    },
+    "l2-env": {
+      "steps": [
+        {
+          "cmd": "GREETING=やあ",
+          "dir": "~",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet run programs/greet.cs",
+          "dir": "~",
+          "out": "GREETING はありません\n",
+          "status": 0
+        },
+        {
+          "cmd": "export GREETING",
+          "dir": "~",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet run programs/greet.cs",
+          "dir": "~",
+          "out": "やあ、C# です\n",
+          "status": 0
+        },
+        {
+          "cmd": "GREETING=おはよう dotnet run programs/greet.cs",
+          "dir": "~",
+          "out": "おはよう、C# です\n",
+          "status": 0
+        },
+        {
+          "cmd": "echo $GREETING",
+          "dir": "~",
+          "out": "やあ\n",
+          "status": 0
+        },
+        {
+          "cmd": "unset GREETING",
+          "dir": "~",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet run programs/greet.cs",
+          "dir": "~",
+          "out": "GREETING はありません\n",
+          "status": 0
+        }
+      ]
+    },
+    "l2-path": {
+      "steps": [
+        {
+          "cmd": "echo $PATH",
+          "dir": "~",
+          "out": "/usr/bin:/c/Program Files/dotnet\n",
+          "status": 0
+        },
+        {
+          "cmd": "which ls",
+          "dir": "~",
+          "out": "/usr/bin/ls\n",
+          "status": 0
+        },
+        {
+          "cmd": "which dotnet",
+          "dir": "~",
+          "out": "/c/Program Files/dotnet/dotnet\n",
+          "status": 0
+        },
+        {
+          "cmd": "hello-cs",
+          "dir": "~",
+          "out": "bash: hello-cs: command not found\n",
+          "status": 127
+        },
+        {
+          "cmd": "bin/hello-cs",
+          "dir": "~",
+          "out": "Hello from C#!\n",
+          "status": 0
+        },
+        {
+          "cmd": "PATH=\"$HOME/bin:$PATH\"",
+          "dir": "~",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "hello-cs",
+          "dir": "~",
+          "out": "Hello from C#!\n",
+          "status": 0
+        },
+        {
+          "cmd": "which hello-cs",
+          "dir": "~",
+          "out": "/home/learner/bin/hello-cs\n",
+          "status": 0
+        },
+        {
+          "cmd": "echo $PATH",
+          "dir": "~",
+          "out": "/home/learner/bin:/usr/bin:/c/Program Files/dotnet\n",
+          "status": 0
+        }
+      ]
+    },
+    "l2-exit": {
+      "steps": [
+        {
+          "cmd": "ls notes",
+          "tty": true,
+          "dir": "~",
+          "out": "shopping.txt  todo.txt\n",
+          "status": 0
+        },
+        {
+          "cmd": "echo $?",
+          "dir": "~",
+          "out": "0\n",
+          "status": 0
+        },
+        {
+          "cmd": "ls nothing",
+          "dir": "~",
+          "out": "ls: cannot access 'nothing': No such file or directory\n",
+          "status": 2
+        },
+        {
+          "cmd": "echo $?",
+          "dir": "~",
+          "out": "2\n",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet run programs/check.cs",
+          "dir": "~",
+          "out": "名前を 1 つ渡してください\n",
+          "status": 1
+        },
+        {
+          "cmd": "echo $?",
+          "dir": "~",
+          "out": "1\n",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet run programs/check.cs -- learner",
+          "dir": "~",
+          "out": "こんにちは、learner\n",
+          "status": 0
+        },
+        {
+          "cmd": "echo $?",
+          "dir": "~",
+          "out": "0\n",
+          "status": 0
+        }
+      ]
+    },
+    "l2-andor": {
+      "steps": [
+        {
+          "cmd": "grep -q milk notes/shopping.txt && echo \"牛乳はリストにあります\"",
+          "dir": "~",
+          "out": "牛乳はリストにあります\n",
+          "status": 0
+        },
+        {
+          "cmd": "grep -q rice notes/shopping.txt || echo \"米はリストにありません\"",
+          "dir": "~",
+          "out": "米はリストにありません\n",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet run programs/check.cs || echo \"check.cs は失敗しました\"",
+          "dir": "~",
+          "out": "名前を 1 つ渡してください\ncheck.cs は失敗しました\n",
+          "status": 0
+        },
+        {
+          "cmd": "if grep -q eggs notes/shopping.txt; then echo \"卵を買います\"; else echo \"卵はいりません\"; fi",
+          "dir": "~",
+          "out": "卵を買います\n",
+          "status": 0
+        }
+      ]
+    },
+    "l2-jobs": {
+      "steps": [
+        {
+          "cmd": "sleep 30 &",
+          "dir": "~",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "jobs",
+          "dir": "~",
+          "out": "[1]+  Running                    sleep 30 &\n",
+          "status": 0
+        },
+        {
+          "cmd": "kill %1",
+          "dir": "~",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "wait %1",
+          "dir": "~",
+          "out": "",
+          "status": 143
+        },
+        {
+          "cmd": "echo $?",
+          "dir": "~",
+          "out": "143\n",
+          "status": 0
+        },
+        {
+          "cmd": "jobs",
+          "dir": "~",
+          "out": "",
+          "status": 0
+        }
+      ]
+    },
+    "l2-signals": {
+      "steps": [
+        {
+          "cmd": "sleep 30 &",
+          "dir": "~",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "kill -TSTP %1",
+          "dir": "~",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "jobs",
+          "dir": "~",
+          "out": "[1]+  Stopped                    sleep 30\n",
+          "status": 0
+        },
+        {
+          "cmd": "bg %1",
+          "dir": "~",
+          "out": "[1]+ sleep 30 &\n",
+          "status": 0
+        },
+        {
+          "cmd": "jobs",
+          "dir": "~",
+          "out": "[1]+  Running                    sleep 30 &\n",
+          "status": 0
+        },
+        {
+          "cmd": "kill -INT %1",
+          "dir": "~",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "wait %1",
+          "dir": "~",
+          "out": "",
+          "status": 130
+        },
+        {
+          "cmd": "echo $?",
+          "dir": "~",
+          "out": "130\n",
+          "status": 0
+        }
+      ]
+    },
+    "l2-alias": {
+      "steps": [
+        {
+          "cmd": "cat .bashrc",
+          "dir": "~",
+          "out": "# 第2回で使う設定ファイルの例です。\n# ターミナルの窓で bash が起動すると、この中の行が順に実行されます。\nalias la='ls -A'\n",
+          "status": 0
+        },
+        {
+          "cmd": "source .bashrc",
+          "dir": "~",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "la",
+          "tty": true,
+          "dir": "~",
+          "out": ".bashrc  bin  notes  programs  scripts  wrangling\n",
+          "status": 0
+        },
+        {
+          "cmd": "alias la",
+          "dir": "~",
+          "out": "alias la='ls -A'\n",
+          "status": 0
+        },
+        {
+          "cmd": "unalias la",
+          "dir": "~",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "la",
+          "dir": "~",
+          "out": "bash: la: command not found\n",
+          "status": 127
+        }
+      ]
+    },
+    "l2-ex1": {
+      "steps": [
+        {
+          "cmd": "touch -- -myfile",
+          "dir": "~",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "ls",
+          "tty": true,
+          "dir": "~",
+          "out": "-myfile  bin  notes  programs  scripts  wrangling\n",
+          "status": 0
+        },
+        {
+          "cmd": "rm -myfile",
+          "dir": "~",
+          "out": "rm: unknown option -- m\nTry 'rm ./-myfile' to remove the file '-myfile'.\nTry 'rm --help' for more information.\n",
+          "status": 1
+        },
+        {
+          "cmd": "rm -- -myfile",
+          "dir": "~",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "ls",
+          "tty": true,
+          "dir": "~",
+          "out": "bin  notes  programs  scripts  wrangling\n",
+          "status": 0
+        }
+      ]
+    },
+    "l2-ex2": {
+      "steps": [
+        {
+          "cmd": "mkdir logs 2> /dev/null || echo \"logs はもうあります\"",
+          "dir": "~",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "mkdir logs 2> /dev/null || echo \"logs はもうあります\"",
+          "dir": "~",
+          "out": "logs はもうあります\n",
+          "status": 0
+        }
+      ]
+    },
+    "l2-ex3": {
+      "steps": [
+        {
+          "cmd": "ls notes nothing > found.txt 2> missing.txt",
+          "dir": "~",
+          "out": "",
+          "status": 2
+        },
+        {
+          "cmd": "cat found.txt",
+          "dir": "~",
+          "out": "notes:\nshopping.txt\ntodo.txt\n",
+          "status": 0
+        },
+        {
+          "cmd": "cat missing.txt",
+          "dir": "~",
+          "out": "ls: cannot access 'nothing': No such file or directory\n",
+          "status": 0
+        }
+      ]
+    },
+    "l2-ex4": {
+      "steps": [
+        {
+          "cmd": "sleep 60 &",
+          "dir": "~",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "sleep 70 &",
+          "dir": "~",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "jobs",
+          "dir": "~",
+          "out": "[1]-  Running                    sleep 60 &\n[2]+  Running                    sleep 70 &\n",
+          "status": 0
+        },
+        {
+          "cmd": "kill %2",
+          "dir": "~",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "wait %2",
+          "dir": "~",
+          "out": "",
+          "status": 143
+        },
+        {
+          "cmd": "echo $?",
+          "dir": "~",
+          "out": "143\n",
+          "status": 0
+        },
+        {
+          "cmd": "jobs",
+          "dir": "~",
+          "out": "[1]+  Running                    sleep 60 &\n",
+          "status": 0
+        },
+        {
+          "cmd": "kill %1",
+          "dir": "~",
+          "out": "",
+          "status": 0
+        }
+      ]
+    },
+    "l3-make": {
+      "setup": [
+        "cd wrangling"
+      ],
+      "steps": [
+        {
+          "cmd": "dotnet run make-log.cs > new.log",
+          "dir": "~/wrangling",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "diff new.log ssh.log && echo \"同じ中身です\"",
+          "dir": "~/wrangling",
+          "out": "同じ中身です\n",
+          "status": 0
+        },
+        {
+          "cmd": "wc -l ssh.log",
+          "dir": "~/wrangling",
+          "out": "300 ssh.log\n",
+          "status": 0
+        },
+        {
+          "cmd": "head -n 3 ssh.log",
+          "dir": "~/wrangling",
+          "out": "Dec 01 09:00:00 server sshd[2000]: Disconnected from invalid user admin 192.0.2.10 port 40000 [preauth]\nDec 01 09:00:13 server sshd[2001]: Disconnected from invalid user test 192.0.2.77 port 40037 [preauth]\nDec 01 09:00:26 server sshd[2002]: Disconnected from invalid user ubuntu 192.0.2.201 port 40074 [preauth]\n",
+          "status": 0
+        }
+      ]
+    },
+    "l3-grep": {
+      "setup": [
+        "cd wrangling"
+      ],
+      "steps": [
+        {
+          "cmd": "grep -c \"Disconnected from\" ssh.log",
+          "dir": "~/wrangling",
+          "out": "240\n",
+          "status": 0
+        },
+        {
+          "cmd": "grep \"Disconnected from\" ssh.log | head -n 3",
+          "dir": "~/wrangling",
+          "out": "Dec 01 09:00:00 server sshd[2000]: Disconnected from invalid user admin 192.0.2.10 port 40000 [preauth]\nDec 01 09:00:13 server sshd[2001]: Disconnected from invalid user test 192.0.2.77 port 40037 [preauth]\nDec 01 09:00:26 server sshd[2002]: Disconnected from invalid user ubuntu 192.0.2.201 port 40074 [preauth]\n",
+          "status": 0
+        },
+        {
+          "cmd": "grep -v \"Disconnected from\" ssh.log | head -n 2",
+          "dir": "~/wrangling",
+          "out": "Dec 01 09:01:44 server sshd[2008]: Connection closed by 192.0.2.77 port 40296 [preauth]\nDec 01 09:01:57 server sshd[2009]: Accepted publickey for learner from 192.0.2.201 port 40333 ssh2\n",
+          "status": 0
+        }
+      ]
+    },
+    "l3-sed": {
+      "setup": [
+        "cd wrangling"
+      ],
+      "steps": [
+        {
+          "cmd": "grep \"Disconnected from\" ssh.log | sed 's/.*Disconnected from //' | head -n 3",
+          "dir": "~/wrangling",
+          "out": "invalid user admin 192.0.2.10 port 40000 [preauth]\ninvalid user test 192.0.2.77 port 40037 [preauth]\ninvalid user ubuntu 192.0.2.201 port 40074 [preauth]\n",
+          "status": 0
+        }
+      ]
+    },
+    "l3-regex": {
+      "setup": [
+        "cd wrangling"
+      ],
+      "steps": [
+        {
+          "cmd": "cat regex-sample.txt",
+          "dir": "~/wrangling",
+          "out": "abc ac abbc a-c\ncat cot cut\nuser admin from 192.0.2.10 port 40000\nuser root from 203.0.113.5 port 52\n",
+          "status": 0
+        },
+        {
+          "cmd": "sed -E 's/ab/[&]/g' regex-sample.txt",
+          "dir": "~/wrangling",
+          "out": "[ab]c ac [ab]bc a-c\ncat cot cut\nuser admin from 192.0.2.10 port 40000\nuser root from 203.0.113.5 port 52\n",
+          "status": 0
+        },
+        {
+          "cmd": "sed -E 's/a.c/[&]/g' regex-sample.txt",
+          "dir": "~/wrangling",
+          "out": "[abc] ac abbc [a-c]\ncat cot cut\nuser admin from 192.0.2.10 port 40000\nuser root from 203.0.113.5 port 52\n",
+          "status": 0
+        },
+        {
+          "cmd": "sed -E 's/ab*c/[&]/g' regex-sample.txt",
+          "dir": "~/wrangling",
+          "out": "[abc] [ac] [abbc] a-c\ncat cot cut\nuser admin from 192.0.2.10 port 40000\nuser root from 203.0.113.5 port 52\n",
+          "status": 0
+        },
+        {
+          "cmd": "sed -E 's/ab+c/[&]/g' regex-sample.txt",
+          "dir": "~/wrangling",
+          "out": "[abc] ac [abbc] a-c\ncat cot cut\nuser admin from 192.0.2.10 port 40000\nuser root from 203.0.113.5 port 52\n",
+          "status": 0
+        },
+        {
+          "cmd": "sed -E 's/ab{2}c/[&]/g' regex-sample.txt",
+          "dir": "~/wrangling",
+          "out": "abc ac [abbc] a-c\ncat cot cut\nuser admin from 192.0.2.10 port 40000\nuser root from 203.0.113.5 port 52\n",
+          "status": 0
+        },
+        {
+          "cmd": "sed -E 's/c[ao]t/[&]/g' regex-sample.txt",
+          "dir": "~/wrangling",
+          "out": "abc ac abbc a-c\n[cat] [cot] cut\nuser admin from 192.0.2.10 port 40000\nuser root from 203.0.113.5 port 52\n",
+          "status": 0
+        },
+        {
+          "cmd": "sed -E 's/[0-9]+/[&]/g' regex-sample.txt",
+          "dir": "~/wrangling",
+          "out": "abc ac abbc a-c\ncat cot cut\nuser admin from [192].[0].[2].[10] port [40000]\nuser root from [203].[0].[113].[5] port [52]\n",
+          "status": 0
+        },
+        {
+          "cmd": "sed -E 's/^user/[&]/g' regex-sample.txt",
+          "dir": "~/wrangling",
+          "out": "abc ac abbc a-c\ncat cot cut\n[user] admin from 192.0.2.10 port 40000\n[user] root from 203.0.113.5 port 52\n",
+          "status": 0
+        },
+        {
+          "cmd": "sed -E 's/[0-9]+$/[&]/g' regex-sample.txt",
+          "dir": "~/wrangling",
+          "out": "abc ac abbc a-c\ncat cot cut\nuser admin from 192.0.2.10 port [40000]\nuser root from 203.0.113.5 port [52]\n",
+          "status": 0
+        },
+        {
+          "cmd": "sed -E 's/(root|admin)/[&]/g' regex-sample.txt",
+          "dir": "~/wrangling",
+          "out": "abc ac abbc a-c\ncat cot cut\nuser [admin] from 192.0.2.10 port 40000\nuser [root] from 203.0.113.5 port 52\n",
+          "status": 0
+        },
+        {
+          "cmd": "sed -E 's/.*from/[&]/g' regex-sample.txt",
+          "dir": "~/wrangling",
+          "out": "abc ac abbc a-c\ncat cot cut\n[user admin from] 192.0.2.10 port 40000\n[user root from] 203.0.113.5 port 52\n",
+          "status": 0
+        }
+      ]
+    },
+    "l3-greedy": {
+      "setup": [
+        "cd wrangling"
+      ],
+      "steps": [
+        {
+          "cmd": "grep \"user Disconnected\" ssh.log",
+          "dir": "~/wrangling",
+          "out": "Dec 01 09:27:41 server sshd[2137]: Disconnected from invalid user Disconnected from 203.0.113.88 port 45069 [preauth]\n",
+          "status": 0
+        },
+        {
+          "cmd": "grep \"user Disconnected\" ssh.log | sed 's/.*Disconnected from //'",
+          "dir": "~/wrangling",
+          "out": "203.0.113.88 port 45069 [preauth]\n",
+          "status": 0
+        }
+      ]
+    },
+    "l3-capture": {
+      "setup": [
+        "cd wrangling"
+      ],
+      "steps": [
+        {
+          "cmd": "echo \"user admin from\" | sed -E 's/user (.*) from/name=\\1/'",
+          "dir": "~/wrangling",
+          "out": "name=admin\n",
+          "status": 0
+        },
+        {
+          "cmd": "grep \"Disconnected from\" ssh.log | sed -E 's/.*Disconnected from (invalid |authenticating )?user (.*) [^ ]+ port [0-9]+ \\[preauth\\]$/\\2/' | head -n 4",
+          "dir": "~/wrangling",
+          "out": "admin\ntest\nubuntu\noracle\n",
+          "status": 0
+        },
+        {
+          "cmd": "grep \"Disconnected from\" ssh.log | sed -E 's/.*Disconnected from (invalid |authenticating )?user (.*) [^ ]+ port [0-9]+ \\[preauth\\]$/\\2/' > users.txt",
+          "dir": "~/wrangling",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "wc -l users.txt",
+          "dir": "~/wrangling",
+          "out": "240 users.txt\n",
+          "status": 0
+        }
+      ]
+    },
+    "l3-small": {
+      "setup": [
+        "cd wrangling"
+      ],
+      "steps": [
+        {
+          "cmd": "cat names.txt",
+          "dir": "~/wrangling",
+          "out": "ubuntu\nadmin\nroot\nadmin\nubuntu\nadmin\nguest\nroot\n",
+          "status": 0
+        },
+        {
+          "cmd": "sort names.txt",
+          "dir": "~/wrangling",
+          "out": "admin\nadmin\nadmin\nguest\nroot\nroot\nubuntu\nubuntu\n",
+          "status": 0
+        },
+        {
+          "cmd": "sort names.txt | uniq -c",
+          "dir": "~/wrangling",
+          "out": "      3 admin\n      1 guest\n      2 root\n      2 ubuntu\n",
+          "status": 0
+        },
+        {
+          "cmd": "sort names.txt | uniq -c | sort -nr",
+          "dir": "~/wrangling",
+          "out": "      3 admin\n      2 ubuntu\n      2 root\n      1 guest\n",
+          "status": 0
+        },
+        {
+          "cmd": "uniq -c names.txt",
+          "dir": "~/wrangling",
+          "out": "      1 ubuntu\n      1 admin\n      1 root\n      1 admin\n      1 ubuntu\n      1 admin\n      1 guest\n      1 root\n",
+          "status": 0
+        }
+      ]
+    },
+    "l3-count": {
+      "setup": [
+        "cd wrangling",
+        "grep \"Disconnected from\" ssh.log | sed -E 's/.*Disconnected from (invalid |authenticating )?user (.*) [^ ]+ port [0-9]+ \\[preauth\\]$/\\2/' > users.txt"
+      ],
+      "steps": [
+        {
+          "cmd": "sort users.txt | uniq -c | sort -nr",
+          "dir": "~/wrangling",
+          "out": "     59 root\n     51 admin\n     43 ubuntu\n     34 test\n     27 oracle\n     17 postgres\n      8 guest\n      1 Disconnected from\n",
+          "status": 0
+        },
+        {
+          "cmd": "sort users.txt | uniq -c | sort -nr | head -n 3",
+          "dir": "~/wrangling",
+          "out": "     59 root\n     51 admin\n     43 ubuntu\n",
+          "status": 0
+        }
+      ]
+    },
+    "l3-awk": {
+      "setup": [
+        "cd wrangling",
+        "grep \"Disconnected from\" ssh.log | sed -E 's/.*Disconnected from (invalid |authenticating )?user (.*) [^ ]+ port [0-9]+ \\[preauth\\]$/\\2/' > users.txt"
+      ],
+      "steps": [
+        {
+          "cmd": "sort users.txt | uniq -c | sort -nr > counts.txt",
+          "dir": "~/wrangling",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "awk '{print $2}' counts.txt",
+          "dir": "~/wrangling",
+          "out": "root\nadmin\nubuntu\ntest\noracle\npostgres\nguest\nDisconnected\n",
+          "status": 0
+        },
+        {
+          "cmd": "awk '$1 >= 30 {print $2}' counts.txt",
+          "dir": "~/wrangling",
+          "out": "root\nadmin\nubuntu\ntest\n",
+          "status": 0
+        },
+        {
+          "cmd": "awk '{ sum += $1 } END { print sum }' counts.txt",
+          "dir": "~/wrangling",
+          "out": "240\n",
+          "status": 0
+        },
+        {
+          "cmd": "head -n 1 ssh.log | awk '{print $3, $6}'",
+          "dir": "~/wrangling",
+          "out": "09:00:00 Disconnected\n",
+          "status": 0
+        },
+        {
+          "cmd": "head -n 1 ssh.log | awk '{ for (i = 1; i <= NF; i++) print \"$\" i, $i }'",
+          "dir": "~/wrangling",
+          "out": "$1 Dec\n$2 01\n$3 09:00:00\n$4 server\n$5 sshd[2000]:\n$6 Disconnected\n$7 from\n$8 invalid\n$9 user\n$10 admin\n$11 192.0.2.10\n$12 port\n$13 40000\n$14 [preauth]\n",
+          "status": 0
+        }
+      ]
+    },
+    "l3-paste": {
+      "setup": [
+        "cd wrangling",
+        "grep \"Disconnected from\" ssh.log | sed -E 's/.*Disconnected from (invalid |authenticating )?user (.*) [^ ]+ port [0-9]+ \\[preauth\\]$/\\2/' | sort | uniq -c | sort -nr > counts.txt"
+      ],
+      "steps": [
+        {
+          "cmd": "awk '{print $2}' counts.txt | head -n 3",
+          "dir": "~/wrangling",
+          "out": "root\nadmin\nubuntu\n",
+          "status": 0
+        },
+        {
+          "cmd": "awk '{print $2}' counts.txt | head -n 3 | paste -sd, -",
+          "dir": "~/wrangling",
+          "out": "root,admin,ubuntu\n",
+          "status": 0
+        }
+      ]
+    },
+    "l3-csharp": {
+      "setup": [
+        "cd wrangling",
+        "grep \"Disconnected from\" ssh.log | sed -E 's/.*Disconnected from (invalid |authenticating )?user (.*) [^ ]+ port [0-9]+ \\[preauth\\]$/\\2/' > users.txt"
+      ],
+      "steps": [
+        {
+          "cmd": "dotnet run tally.cs < users.txt",
+          "dir": "~/wrangling",
+          "out": "51 admin\n34 test\n43 ubuntu\n27 oracle\n59 root\n17 postgres\n8 guest\n1 Disconnected from\n",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet run tally.cs < users.txt | sort -nr | head -n 3",
+          "dir": "~/wrangling",
+          "out": "59 root\n51 admin\n43 ubuntu\n",
+          "status": 0
+        }
+      ]
+    },
+    "l3-xargs": {
+      "setup": [
+        "cd wrangling"
+      ],
+      "steps": [
+        {
+          "cmd": "echo names.txt words.txt",
+          "dir": "~/wrangling",
+          "out": "names.txt words.txt\n",
+          "status": 0
+        },
+        {
+          "cmd": "echo names.txt words.txt | xargs wc -l",
+          "dir": "~/wrangling",
+          "out": "  8 names.txt\n 30 words.txt\n 38 total\n",
+          "status": 0
+        }
+      ]
+    },
+    "l3-ex2": {
+      "setup": [
+        "cd wrangling"
+      ],
+      "steps": [
+        {
+          "cmd": "grep -E '(.*a){3}' words.txt | grep -v \"'s$\"",
+          "dir": "~/wrangling",
+          "out": "banana\npapaya\nalpaca\npanorama\nbazaar\ncatamaran\nabracadabra\nanagram\nmaraca\nbaklava\nlasagna\n",
+          "status": 0
+        },
+        {
+          "cmd": "grep -E '(.*a){3}' words.txt | grep -v \"'s$\" | wc -l",
+          "dir": "~/wrangling",
+          "out": "11\n",
+          "status": 0
+        },
+        {
+          "cmd": "grep -E '(.*a){3}' words.txt | grep -v \"'s$\" | sed -E 's/.*(..)$/\\1/' | sort | uniq -c | sort -nr | head -n 3",
+          "dir": "~/wrangling",
+          "out": "      2 na\n      2 ca\n      1 ya\n",
+          "status": 0
+        }
+      ]
+    },
+    "l3-ex3": {
+      "setup": [
+        "cd wrangling"
+      ],
+      "steps": [
+        {
+          "cmd": "cp names.txt copy.txt",
+          "dir": "~/wrangling",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "sed 's/admin/ADMIN/' copy.txt > copy.txt",
+          "dir": "~/wrangling",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "wc -l copy.txt",
+          "dir": "~/wrangling",
+          "out": "0 copy.txt\n",
+          "status": 0
+        },
+        {
+          "cmd": "cp names.txt copy.txt",
+          "dir": "~/wrangling",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "sed -i 's/admin/ADMIN/' copy.txt",
+          "dir": "~/wrangling",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "head -n 2 copy.txt",
+          "dir": "~/wrangling",
+          "out": "ubuntu\nADMIN\n",
+          "status": 0
+        }
+      ]
+    },
+    "l3-ex4": {
+      "setup": [
+        "cd wrangling"
+      ],
+      "steps": [
+        {
+          "cmd": "cat build-times.txt",
+          "dir": "~/wrangling",
+          "out": "build 1 12.5\nbuild 2 9.0\nbuild 3 14.5\nbuild 4 10.0\nbuild 5 11.0\n",
+          "status": 0
+        },
+        {
+          "cmd": "sort -n -k3 build-times.txt | tail -n 1",
+          "dir": "~/wrangling",
+          "out": "build 3 14.5\n",
+          "status": 0
+        },
+        {
+          "cmd": "awk '{ sum += $3 } END { print sum / NR }' build-times.txt",
+          "dir": "~/wrangling",
+          "out": "11.4\n",
+          "status": 0
+        }
+      ]
+    },
+    "l1-try-echo": {
+      "steps": [
+        {
+          "cmd": "echo \"hello\"   \"shell\"",
+          "dir": "~",
+          "out": "hello shell\n",
+          "status": 0
+        }
+      ]
+    },
+    "l1-try-path": {
+      "setup": [
+        "cd programs"
+      ],
+      "steps": [
+        {
+          "cmd": "ls ../notes/..",
+          "tty": true,
+          "dir": "~/programs",
+          "out": "bin  notes  programs  scripts  wrangling\n",
+          "status": 0
+        }
+      ]
+    },
+    "l1-try-append": {
+      "setup": [
+        "echo bread > list.txt"
+      ],
+      "steps": [
+        {
+          "cmd": "echo eggs >> list.txt",
+          "dir": "~",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "echo eggs >> list.txt",
+          "dir": "~",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "cat list.txt",
+          "dir": "~",
+          "out": "bread\neggs\neggs\n",
+          "status": 0
+        }
+      ]
+    },
+    "l1-try-order": {
+      "steps": [
+        {
+          "cmd": "dotnet run programs/fruits.cs | head -n 3 | sort",
+          "dir": "~",
+          "out": "apple\nbanana\nmelon\n",
+          "status": 0
+        }
+      ]
+    },
+    "l2-try-args": {
+      "steps": [
+        {
+          "cmd": "dotnet run programs/args.cs -- \"a b\" c \"d\"",
+          "dir": "~",
+          "out": "引数の数: 3\n0: a b\n1: c\n2: d\n",
+          "status": 0
+        }
+      ]
+    },
+    "l2-try-glob": {
+      "steps": [
+        {
+          "cmd": "dotnet run programs/args.cs -- programs/*.cs",
+          "dir": "~",
+          "out": "引数の数: 6\n0: programs/args.cs\n1: programs/check.cs\n2: programs/errors.cs\n3: programs/fruits.cs\n4: programs/greet.cs\n5: programs/hello.cs\n",
+          "status": 0
+        }
+      ]
+    },
+    "l2-try-null": {
+      "steps": [
+        {
+          "cmd": "dotnet run programs/errors.cs 2> /dev/null | wc -l",
+          "dir": "~",
+          "out": "1\n",
+          "status": 0
+        }
+      ]
+    },
+    "l2-try-and": {
+      "steps": [
+        {
+          "cmd": "dotnet run programs/check.cs -- learner && echo \"成功\"",
+          "dir": "~",
+          "out": "こんにちは、learner\n成功\n",
+          "status": 0
+        }
+      ]
+    },
+    "l2-quiz-or": {
+      "steps": [
+        {
+          "cmd": "false || echo B && echo C",
+          "dir": "~",
+          "out": "B\nC\n",
+          "status": 0
+        }
+      ]
+    },
+    "l3-try-regex": {
+      "setup": [
+        "cd wrangling"
+      ],
+      "steps": [
+        {
+          "cmd": "echo \"cat cot cut\" | sed -E 's/c.t/[&]/g'",
+          "dir": "~/wrangling",
+          "out": "[cat] [cot] [cut]\n",
+          "status": 0
+        }
+      ]
+    },
+    "l3-try-uniq": {
+      "setup": [
+        "cd wrangling"
+      ],
+      "steps": [
+        {
+          "cmd": "sort names.txt | uniq",
+          "dir": "~/wrangling",
+          "out": "admin\nguest\nroot\nubuntu\n",
+          "status": 0
+        },
+        {
+          "cmd": "sort names.txt | uniq | wc -l",
+          "dir": "~/wrangling",
+          "out": "4\n",
+          "status": 0
+        }
+      ]
+    },
+    "l3-try-awk": {
+      "setup": [
+        "cd wrangling",
+        "grep \"Disconnected from\" ssh.log | sed -E 's/.*Disconnected from (invalid |authenticating )?user (.*) [^ ]+ port [0-9]+ \\[preauth\\]$/\\2/' | sort | uniq -c | sort -nr > counts.txt"
+      ],
+      "steps": [
+        {
+          "cmd": "awk '$1 < 20 {print $2}' counts.txt",
+          "dir": "~/wrangling",
+          "out": "postgres\nguest\nDisconnected\n",
+          "status": 0
+        }
+      ]
+    }
+  }
+}

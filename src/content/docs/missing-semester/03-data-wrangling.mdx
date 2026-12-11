@@ -1,0 +1,233 @@
+---
+title: データ加工
+description: 300 行のログから、grep で行を選び、sed と正規表現で名前だけを取り出し、sort と uniq -c で「誰が何回」を数えます。awk で列を扱い、同じ集計を C# の Dictionary でも書きます。
+tldr:
+  - '🎯 ログから「誰が何回」を数えられる!'
+  - '💡 sort | uniq -c | sort -nr で、多い順に数える'
+  - '⚠️ 読んでいるファイルに > で書くと、中身が消える'
+sidebar:
+  order: 3
+module:
+  minutes: 70
+  level: 中級
+  objectives:
+    - grep で行を選び、sed の s/前/後/ で行の一部を置き換えられる
+    - 正規表現がどこに当たるかを読み、かっこで囲んだ部分を \1 で取り出せる
+    - sort と uniq -c と sort -nr で、多い順に数を並べられる
+    - awk で空白で区切った列を取り出し、合計を出せる
+    - 同じ集計を C# の Dictionary で書き、シェルの道具と組み合わせられる
+  prerequisites:
+    - '[コマンドライン環境](../02-command-line-environment/)'
+    - '[コレクション(List と Dictionary)](../../control-flow/05-collections/)'
+references:
+  - title: 'The Missing Semester 2020（原文）, Data Wrangling'
+    url: https://missing.csail.mit.edu/2020/data-wrangling/
+  - title: 'GNU sed マニュアル（英語）'
+    url: https://www.gnu.org/software/sed/manual/sed.html
+  - title: 'GNU awk ユーザーズガイド（英語）'
+    url: https://www.gnu.org/software/gawk/manual/gawk.html
+---
+import { Quiz, Summary, Viz } from '../../../components';
+import ShellSession from '../../../components/ShellSession.astro';
+import WorkspaceFile from '../../../components/WorkspaceFile.astro';
+import { steps } from '../../../data/missing-semester/sessions';
+
+サーバーには、ログインしようとした記録(ログ)が 1 行ずつたまります。何百行もあると、目で読んで「誰が何回来たか」を数えるのは大変です。
+この回では、第1回のパイプでコマンドをつなぎ、ログを少しずつ加工して、その数を取り出します。
+
+:::note[出典とライセンス]
+MIT の講義「The Missing Semester of Your CS Education」の「Data Wrangling」(2020 年版)をもとに、日本語の説明と図と例を作りました。原文は本物のサーバーのログを使いますが、この回では C# で作った練習用のログを使い、合計の計算は `bc` の代わりに `awk` で、集計の別の書き方は C# で示します。原文と同じ CC BY-NC-SA 4.0 で公開しています。[原文](https://missing.csail.mit.edu/2020/data-wrangling/)・[ライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)
+:::
+
+## 練習用のログ
+
+例のフォルダの `wrangling` に、ssh(遠くのコンピューターに入るための仕組み)のログに似た `ssh.log` があります。C# のプログラム `make-log.cs` で作ったもので、何度作っても同じ中身になります。
+
+<ShellSession id="l3-make" caption="make-log.cs でログを作り直し、diff で元の ssh.log と比べます。diff は違いが無いと何も出さずに成功します。" />
+
+<details>
+<summary>make-log.cs の中身</summary>
+
+乱数を使わず、行の番号 `i` から時刻・名前・行の種類を決めています。`{minute:D2}` は、数を 2 桁で、足りない所を 0 で埋めて書く書き方です。
+
+<WorkspaceFile file="wrangling/make-log.cs" />
+
+</details>
+
+## grep で行を選ぶ
+
+第1回の `grep` は、文字を含む行を選びました。オプションを付けると、選び方が変わります。`grep -c` は選んだ行の **数** だけを、`grep -v` は文字を **含まない** 行を出します。
+
+<ShellSession id="l3-grep" caption="300 行のうち 240 行が Disconnected from を含みます。-v で、それ以外の行を見ます。" />
+
+ここからは、240 行の「Disconnected from」の行だけを使います。
+
+## sed で行の一部を置き換える
+
+`sed` は、流れてくる行を 1 行ずつ書き換えるコマンドです。`sed 's/前/後/'` は、各行で最初に「前」に当たった所を「後」に置き換えます。「後」を空にすると、当たった所を消せます。
+
+<ShellSession id="l3-sed" caption="行の頭から Disconnected from までを消すと、利用者の名前が行の前の方に来ます。" />
+
+`.*Disconnected from ` の `.*` は「どんな文字が何個でも」という意味です。このような、当てはまる文字の形を書いたものを **正規表現** と呼びます。
+
+## 正規表現: 文字の形を書く
+
+正規表現では、いくつかの記号が特別な意味を持ちます。`sed -E` の `-E` は、`+`・`{ }`・`( | )` を、前に `\` を付けずに使えるようにするオプションです。下の例は、当たった所を `[&]` で `[ ]` に囲んで見せています(`&` は「当たった所全体」です)。
+
+<ShellSession id="l3-regex" caption="同じ 4 行に、パターンを 1 つずつ当てます。[ ] で囲まれた所が当たった所です。" steps={[0, 2, 3, 7]} />
+
+<Viz id="shell" caption="regex-sample.txt に 11 個のパターンを 1 つずつ当て、当たった所に印を付けます。記録した sed の出力から描いています。" props={{ kind: 'regex', steps: steps('l3-regex') }} />
+
+- `.` は、どれか 1 文字です。`a.c` は abc にも a-c にも当たります。
+- `*` は直前の文字が 0 回以上、`+` は 1 回以上です。`ab*c` は ac にも当たり、`ab+c` は ac に当たりません。
+- `[ ]` は、中のどれか 1 文字です。`[0-9]+` は、続いた数字に当たります。
+- `^` は行の頭、`$` は行の終わりです。`^user` は、行の頭にある user だけに当たります。
+- `( | )` は、どちらかです。`(root|admin)` は root にも admin にも当たります。
+
+**やってみよう**: `echo "cat cot cut" | sed -E 's/c.t/[&]/g'` は、いくつの言葉を囲むでしょう。最後の `g` は「1 行の中で、当たる所を全部置き換える」という印です。
+
+<details>
+<summary>答え</summary>
+
+3 つです。`.` はどの 1 文字にも当たるので、cat も cot も cut も当たります。
+
+<ShellSession id="l3-try-regex" caption="答えの確かめ。" />
+
+</details>
+
+## .* は、できるだけ長く当たる
+
+`.*` は、当たる中で **いちばん長い** 所に当たります。ログには、わざと「Disconnected from」という名前で入ろうとした行を 1 行入れてあります。その行に前の `sed` を使うと、名前まで消えてしまいます。
+
+<ShellSession id="l3-greedy" caption=".* が 2 つ目の Disconnected from まで当たり、名前が消えます。" />
+
+そこで、名前の前後の形まで書いて、名前の部分だけを取り出します。
+
+## かっこで囲んだ所を取り出す
+
+`( )` で囲んだ部分は、置き換えの側で `\1`、`\2` と番号で呼び出せます。1 番目の `( )` が `\1` です。
+
+<ShellSession id="l3-capture" caption="1 行目は短い例。2 行目からは、行全体を「名前の前・名前・名前の後」の形で書き、名前(2 番目のかっこ)だけを残します。" />
+
+長いパターンは、左から少しずつ読みます。
+
+- `.*Disconnected from ` — 行の頭から、Disconnected from と空白まで
+- `(invalid |authenticating )?` — 「invalid 」か「authenticating 」。`?` は「あっても無くてもよい」
+- `user (.*) ` — user と空白のあとの名前(2 番目のかっこ)と空白
+- `[^ ]+ port [0-9]+ \[preauth\]$` — 空白でない文字の並び(場所)、port と数字、`[preauth]` で行の終わり。`[^ ]` は「空白以外の 1 文字」、`\[` は記号ではなく文字の `[` です
+
+後ろの形まで書いたので、名前が「Disconnected from」でも、最後の場所と port の前までが名前として残ります。
+
+## 数える: sort | uniq -c | sort -nr
+
+`uniq -c` は、**隣どうしで同じ** 行を 1 行にまとめ、何行あったかを頭に付けます。だから先に `sort` で同じ行を隣に集めます。最後の `sort -nr` は、頭の数を数として(`-n`)、大きい順に(`-r`)並べます。
+
+<ShellSession id="l3-small" caption="8 行の小さな例で、段ごとの中身を見ます。最後の行は、並べ替えずに uniq -c を使った失敗の例です。" />
+
+<Viz id="shell" caption="上の画面と同じ 5 つのコマンドで、段ごとの中身を並べます。同じ名前には同じ色の印を付けています。" props={{ kind: 'sort-uniq', steps: steps('l3-small') }} />
+
+同じつなぎ方を、240 人分の名前に使います。
+
+<ShellSession id="l3-count" caption="ログの 240 人分の名前を数え、多い順に並べます。head -n 3 で上位 3 人だけにもできます。" />
+
+**やってみよう**: `sort names.txt | uniq | wc -l` は、何を数えているでしょう。
+
+<details>
+<summary>答え</summary>
+
+違う名前が何種類あるか、です。`-c` の無い `uniq` は数を付けずにまとめるだけなので、まとめたあとの行の数が、名前の種類の数(4)になります。
+
+<ShellSession id="l3-try-uniq" caption="答えの確かめ。" />
+
+</details>
+
+## awk で列を扱う
+
+`awk` は、1 行を空白で区切り、区切った言葉に `$1`、`$2` … と番号を付けて扱うコマンドです。`awk '{print $2}'` は各行の 2 番目だけを出します。前に条件を書くと、当てはまる行だけを処理します。`END { … }` は、全部の行を読み終えてから 1 回だけ動きます。
+
+<ShellSession id="l3-awk" caption="counts.txt は「回数 名前」の行。$2 で名前、$1 >= 30 で 30 回以上の行、END で合計を出します。最後の 2 つはログの 1 行目の区切り方です。" />
+
+<Viz id="shell" caption="上の画面と同じ記録で、awk が 1 行をどう区切り、どの列を使うかを描きます。" props={{ kind: 'awk-fields', steps: steps('l3-awk') }} />
+
+最後の行の「Disconnected」は、名前「Disconnected from」が空白で 2 つの列に分かれたためです。空白を含む名前があると、列の番号がずれることに気を付けます。
+
+`paste -sd, -` は、何行もの入力を `,` でつないで 1 行にします。最後の `-` は「前のコマンドから流れてきた入力」を表します。
+
+<ShellSession id="l3-paste" caption="上位 3 人の名前を 1 行にまとめます。" />
+
+:::caution[Mac の sed と paste は少し違う]
+Mac に入っている `sed` と `paste` は、Git Bash や Linux のもの(GNU 版)と作りが違います。Mac の `paste` は最後の `-` を省くと動かないので、どこでも動くように、この回では `-` を付けて書いています。`uniq -c` や `wc -l` が数の前に入れる空白の幅も違いますが、数そのものは同じです。この回の課題に出てくる `sed -i` は、Mac では `sed -i '' 's/前/後/' ファイル` のように、`-i` の後ろに空の `''` を置きます。
+:::
+
+**やってみよう**: `awk '$1 < 20 {print $2}' counts.txt` は、どの名前を出すでしょう。
+
+<details>
+<summary>答え</summary>
+
+postgres(17 回)、guest(8 回)、それと名前の頭の Disconnected(1 回)の 3 行です。
+
+<ShellSession id="l3-try-awk" caption="答えの確かめ。" />
+
+</details>
+
+## 同じ集計を C# で書く
+
+`sort | uniq -c` と同じ数え方は、C# の `Dictionary<string, int>` でも書けます。`Console.ReadLine()` は、`<` で渡したファイルの行を 1 行ずつ読み、行が無くなると `null` を返します。
+
+<WorkspaceFile file="wrangling/tally.cs" />
+
+<ShellSession id="l3-csharp" caption="C# の出力は、最初に出てきた順です。並べ替えはシェルの sort -nr に任せます。" />
+
+数えるのは C#、並べ替えて上位を選ぶのはシェル、と仕事を分けられます。どちらで書いても、`sort | uniq -c | sort -nr` と同じ 59・51・43 になりました。
+
+## xargs: 出力を引数にする
+
+パイプは、出力をコマンドの **入力** に流します。ところが `wc -l` のように、ファイルの名前を **引数** で受け取りたいコマンドもあります。`xargs` は、流れてきた言葉を引数に並べ替えて、後ろのコマンドを動かします。
+
+<ShellSession id="l3-xargs" caption="echo が出した 2 つの名前が、wc -l の引数になります。" />
+
+## 課題
+
+原文の演習(3 つ以上 a を含む単語、ファイルを読みながら同じファイルに書く危険、起動時間の集計)をもとに、このサイトで作った課題です。
+
+1. `words.txt` から、a を 3 つ以上含み、`'s` で終わらない単語を出してください。何語ありますか。その単語の最後の 2 文字で、多いものを上から 3 つ出してください。
+2. `sed 's/admin/ADMIN/' copy.txt > copy.txt` を打つと、copy.txt はどうなるでしょう。予想してから確かめ、ファイルを書き換えたいときの書き方を探してください。
+3. `build-times.txt` は「build 番号 秒」の行です。いちばん時間のかかった行と、時間の平均を出してください。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 「a が 3 つ」は `(.*a){3}`(何かの後に a、を 3 回)と書けます。`'s$` は「's で行が終わる」です。最後の 2 文字は `sed -E 's/.*(..)$/\1/'` で取り出し、前の節と同じく数えます。11 語あり、上位は na と ca(2 回ずつ)と ya でした。
+
+<ShellSession id="l3-ex2" caption="課題 1 の解答例。" />
+
+2. 空になります。シェルは `>` を見ると、コマンドを動かす前に copy.txt を空にします。sed が読み始めるときには、もう中身がありません。GNU 版の sed では `sed -i` で、そのファイル自身を書き換えられます(Mac は上の注意のとおり `sed -i ''`)。
+
+<ShellSession id="l3-ex3" caption="課題 2 の解答例。> で書くと 0 行になり、sed -i なら書き換わります。" />
+
+3. `sort -n -k3` は 3 列目を数として並べます。最後の 1 行が最大です。平均は awk で合計を `NR`(読んだ行の数)で割ります。
+
+<ShellSession id="l3-ex4" caption="課題 3 の解答例。" />
+
+</details>
+
+## 知識チェック
+
+<Quiz id="missing-semester-03-quiz" questions={[
+  { q: '`uniq -c` の前に `sort` を置くのはなぜ？', choices: ['数を大きい順にするため', 'uniq -c は隣どうしの同じ行しかまとめないので、同じ行を隣に集めるため', '空の行を消すため'], answer: 1, explain: '並べ替えずに uniq -c を使うと、離れた同じ名前は別々に 1 回と数えられます。' },
+  { q: '`ab+c` が当たらないのはどれ？', choices: ['abc', 'abbc', 'ac'], answer: 2, explain: '+ は直前の文字が 1 回以上です。b が 1 個も無い ac には当たりません。* なら当たります。' },
+  { q: '`awk \'$1 >= 30 {print $2}\' counts.txt` がすることは？', choices: ['1 列目が 30 以上の行の、2 列目を出す', '30 行目から後ろの 2 列目を出す', '2 列目が 30 以上の行を出す'], answer: 0, explain: '{ } の前の条件に当てはまる行だけで、{ } の中が動きます。' },
+  { q: '`sed \'s/.*from //\'` で、名前が from を含む人の行がおかしくなるのはなぜ？', choices: ['sed は 1 行に 1 回しか置き換えないから', '.* ができるだけ長く当たり、名前の中の from まで消すから', 's の前後を空白で区切っていないから'], answer: 1, explain: '前後の形まで書いて、名前の部分だけをかっこで取り出すと防げます。' },
+]} />
+
+## まとめ
+
+<Summary>
+- `grep` で行を選び、`grep -v` で外し、`grep -c` で数えます。
+- `sed 's/前/後/'` で行の一部を置き換えます。正規表現の `.`・`*`・`+`・`[ ]`・`^`・`$`・`( | )` で文字の形を書き、`( )` で囲んだ所は `\1` で取り出せます。`.*` はできるだけ長く当たります。
+- `sort | uniq -c | sort -nr` で、多い順に数を並べます。`uniq -c` は隣どうしの同じ行しかまとめません。
+- `awk` は空白で区切った列を `$1`、`$2` で扱い、条件と `END` で選んだり合計したりできます。
+- 同じ集計を C# の `Dictionary` で書き、並べ替えはシェルに任せる、という分け方もできます。
+</Summary>
+
+ここまでで、このパスの公開済みの 3 回は終わりです。[概要](../)に戻ると、この先に予定している回と、進み具合を確かめられます。

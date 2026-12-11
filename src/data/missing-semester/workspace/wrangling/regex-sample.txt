@@ -1,0 +1,4 @@
+abc ac abbc a-c
+cat cot cut
+user admin from 192.0.2.10 port 40000
+user root from 203.0.113.5 port 52
