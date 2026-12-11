@@ -3091,4 +3091,28 @@ export const conceptRecaps = {
     recap: '視界の外の三角形は係数を 0 にして捨てます。動く分の余白を残して比べます。',
     heading: { unity: '視界の外を捨てる' },
   },
+  'unity-advanced-post-feature': {
+    recap: 'カメラの部品に値を置き、Renderer Feature が後処理の前に画面の色の画像を読んで描き直します。',
+    heading: { unity: '画面全体に掛ける' },
+  },
+  'unity-advanced-box-filter': {
+    recap: '斜め4か所を間を混ぜて読むと、縮めるときは 4 × 4、広げるときは 1・2・1 の重みの平均になります。',
+    heading: { unity: '半分ずつ縮めて広げる' },
+  },
+  'unity-advanced-soft-threshold': {
+    recap: 'knee ＝ しきい値 × やわらかさ とし、しきい値の手前から2乗の曲線で少しずつ明るさを残します。',
+    heading: { unity: '明るい所だけを残す' },
+  },
+  'unity-advanced-circle-of-confusion': {
+    recap: '(深度 − ピントの距離) ÷ 範囲 を −1〜1 に止め、ボケの大きさを掛けた値が CoC です。',
+    heading: { unity: 'ぼけの大きさを決める' },
+  },
+  'unity-advanced-bokeh-kernel': {
+    recap: '真ん中と2つの輪に並べた 16 点か 22 点を読み、点の CoC が届く所だけを重みに入れます。',
+    heading: { unity: '円盤の上の点で読む' },
+  },
+  'unity-advanced-dof-foreground': {
+    recap: '奥のぼけは自分の CoC までに止め、手前のぼけは外へ広げ、元の絵と混ぜる割合を決めます。',
+    heading: { unity: '手前と奥を分ける' },
+  },
 };

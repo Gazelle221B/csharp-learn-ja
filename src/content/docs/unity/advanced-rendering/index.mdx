@@ -1,10 +1,10 @@
 ---
 title: Advanced Rendering シリーズ（概要）
-description: Rendering シリーズの続きです。Unity 6 の URP で、三角形ごとの平らな陰影とワイヤーフレームの線、GPU の上で三角形を細かく分けるテッセレーション、高さの画像で頂点を動かす変位を学びます。全7回のうち第1〜3回を公開中です。
+description: Rendering シリーズの続きです。Unity 6 の URP で、三角形ごとの平らな陰影とワイヤーフレームの線、GPU の上で三角形を細かく分けるテッセレーション、高さの画像で頂点を動かす変位、描き終えた画面の明るい所をにじませる Bloom、ピントの外をぼかす Depth of Field を学びます。全7回のうち第1〜5回を公開中です。
 tldr:
   - '🎯 三角形そのものを、シェーダーで見せる・増やす・動かす'
-  - '💡 頂点と画素の間に、三角形をまとめて扱う段を足す'
-  - '⚠️ 第1〜3回公開中。第4〜7回は順次公開予定'
+  - '💡 描き終えた画面を Renderer Feature で受け取り、仕上げの加工をする'
+  - '⚠️ 第1〜5回公開中。第6〜7回は順次公開予定'
 sidebar:
   order: 14
   label: 概要
@@ -17,15 +17,19 @@ references:
     url: https://catlikecoding.com/unity/tutorials/advanced-rendering/tessellation/
   - title: 'Catlike Coding（原文） Advanced Rendering 3, Surface Displacement'
     url: https://catlikecoding.com/unity/tutorials/advanced-rendering/surface-displacement/
+  - title: 'Catlike Coding（原文） Advanced Rendering 4, Bloom'
+    url: https://catlikecoding.com/unity/tutorials/advanced-rendering/bloom/
+  - title: 'Catlike Coding（原文） Advanced Rendering 5, Depth of Field'
+    url: https://catlikecoding.com/unity/tutorials/advanced-rendering/depth-of-field/
 ---
 
 import { PathLessonMap, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 
-[Rendering シリーズ](/unity/rendering/)では、頂点のプログラムで点の位置を決め、画素のプログラムで色を決めました。その間で、点は3つずつ組になって**三角形**になり、画面の画素に塗られます。このシリーズでは、その三角形そのものを扱います。三角形の形を陰影や線で見せ、GPU の上で細かく分けて増やし、高さの画像で動かします。
+[Rendering シリーズ](/unity/rendering/)では、頂点のプログラムで点の位置を決め、画素のプログラムで色を決めました。その間で、点は3つずつ組になって**三角形**になり、画面の画素に塗られます。このシリーズでは、その三角形そのものを扱います。三角形の形を陰影や線で見せ、GPU の上で細かく分けて増やし、高さの画像で動かします。第4回からは、描き終えた画面の絵を受け取り、明るい所をにじませたり、ピントの外をぼかしたりする仕上げの加工をします。
 
-全7回のシリーズです。**第1〜3回を公開中**で、第4〜7回は順次公開予定です。
+全7回のシリーズです。**第1〜5回を公開中**で、第6〜7回は順次公開予定です。
 
 :::note[出典とライセンス]
 Jasper Flick の「Advanced Rendering」シリーズをもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文のシリーズ](https://catlikecoding.com/unity/tutorials/advanced-rendering/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
@@ -67,20 +71,39 @@ Jasper Flick の「Advanced Rendering」シリーズをもとに、日本語の�
 
 [第3回：面の変位](/unity/advanced-rendering/03-surface-displacement/)
 
+### 第4回：Bloom
+
+描き終えた画面を Renderer Feature で受け取り、半分ずつ縮めてから広げ直して、明るい所を周りへにじませます。しきい値より明るい分だけを残し、やわらかさで手前から少しずつにじませます。URP 標準の Bloom とも比べます。
+
+![Advanced Rendering 第4回の完成画面。明るさ 0.5, 1, 1.5, 3, 6 の5つの光る球が左から並び、しきい値 1 より明るい球ほど大きく光がにじんでいます。](../../../../assets/unity/advanced-rendering/04-bloom/gameplay.png)
+
+![明るさ 0.5, 1, 2, 4 の球を上から下へ並べた画像を3枚並べたもの。にじみだけを見る表示で、やわらかさ 0 では 2 と 4 の球だけが光り、やわらかさ 1 では 1 の球もうっすら光ります。右は完成の絵です。](../../../../assets/unity/advanced-rendering/04-bloom/threshold.png)
+
+[第4回：Bloom](/unity/advanced-rendering/04-bloom/)
+
+### 第5回：Depth of Field
+
+深度の画像を読み、ピントの距離から外れた所をぼかします。深度からぼけの大きさを決め、円盤の上に並べた点で読んで、手前と奥のぼけを分けて集めます。URP 標準の Depth of Field とも比べます。
+
+![Advanced Rendering 第5回の完成画面。斜めに並んだ7本の柱のうち、ピントの距離 6 の緑の柱がくっきりし、手前と奥の柱がぼけ、奥の光の点は丸いボケになっています。](../../../../assets/unity/advanced-rendering/05-depth-of-field/gameplay.png)
+
+![同じ場面を2つ並べた画像。左はぼかす前の絵、右はぼけの大きさを色で見せた絵で、奥は白、手前は赤、ピントの合った緑の柱は黒です。](../../../../assets/unity/advanced-rendering/05-depth-of-field/coc.png)
+
+[第5回：Depth of Field](/unity/advanced-rendering/05-depth-of-field/)
+
 ## 公開予定の回
 
-- 第4回：Bloom
-- 第5回：Depth of Field
 - 第6回：FXAA
 - 第7回：Triplanar Mapping
 
 ## 全7回の道のり
 
-<ConceptDiagram diagram={flow('第1〜3回は三角形の形を扱い、第4〜7回は描いた画面の仕上げと、画像の貼り方を扱う予定です。', [
+<ConceptDiagram diagram={flow('第1〜3回は三角形の形を、第4〜5回は描いた画面の仕上げを扱いました。第6〜7回は画面の仕上げと、画像の貼り方を扱う予定です。', [
   [['第1回（公開中）', '三角形ごとの平らな陰影、ワイヤーフレーム']],
   [['第2回（公開中）', '三角形を GPU の上で細かく分ける']],
   [['第3回（公開中）', '高さの画像で頂点を動かす']],
-  [['第4〜6回（予定）', 'Bloom、Depth of Field、FXAA']],
+  [['第4〜5回（公開中）', 'Bloom、Depth of Field']],
+  [['第6回（予定）', 'FXAA']],
   [['第7回（予定）', 'Triplanar Mapping']],
 ])} />
 
@@ -91,7 +114,7 @@ Jasper Flick の「Advanced Rendering」シリーズをもとに、日本語の�
 この翻案では、考え方はそのままに、Unity 6 の **URP**（Universal Render Pipeline）の HLSL シェーダーへ書き換えます。そのうえで、今の Unity でどこが違うかを、各回の「Unity 6 での変更」にまとめます。たとえば、geometry のプログラムは Mac や iPhone の Metal では動かないので、第1回では、どの環境でも動く方法（となりの画素との差）を先に書き、geometry のプログラムが使えないときはそちらに切り替わるようにします。
 
 :::note[Unity 6 での変更]
-Unity 6000.6.10f1、URP 17.6.0、Input System 1.20.1 で検証しています。テストは Gamma と Linear の両方のカラースペースで確かめています。原文の `CGPROGRAM` と `UnityCG.cginc` を、`HLSLPROGRAM` と URP の `Core.hlsl`・`Lighting.hlsl` に置き換えました。原文のマテリアル用の自作インスペクター（ShaderGUI）は作らず、`[KeywordEnum]` と `[Toggle]` の欄で、Unity が用意する普通のインスペクターから切り替えます。各回のフォルダーは独立していて、1つだけを `Assets` へコピーすれば試せます。
+Unity 6000.6.10f1、URP 17.6.0、Input System 1.20.1 で検証しています。テストは Gamma と Linear の両方のカラースペースで確かめています。原文の `CGPROGRAM` と `UnityCG.cginc` を、`HLSLPROGRAM` と URP の `Core.hlsl`・`Lighting.hlsl` に置き換えました。原文のマテリアル用の自作インスペクター（ShaderGUI）は作らず、`[KeywordEnum]` と `[Toggle]` の欄で、Unity が用意する普通のインスペクターから切り替えます。第4・5回は、原文の画面を加工する `OnRenderImage` と `Graphics.Blit` の代わりに、Universal Renderer アセットに足す Renderer Feature と Render Graph で書き、URP 標準の Bloom と Depth of Field とも比べます。各回のフォルダーは独立していて、1つだけを `Assets` へコピーすれば試せます。
 :::
 
 <PathLessonMap path="unity/advanced-rendering" />

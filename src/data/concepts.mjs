@@ -195,6 +195,8 @@ const unity = {
   advancedFlatWireframe: 'unity/advanced-rendering/01-flat-and-wireframe-shading',
   advancedTessellation: 'unity/advanced-rendering/02-tessellation',
   advancedDisplacement: 'unity/advanced-rendering/03-surface-displacement',
+  advancedBloom: 'unity/advanced-rendering/04-bloom',
+  advancedDepthOfField: 'unity/advanced-rendering/05-depth-of-field',
 };
 
 // peek contains only exact inline-code spellings found in the lessons.
@@ -948,4 +950,10 @@ export const concepts = [
   concept('unity-advanced-displacement', '高さの画像で頂点を法線の向きに動かす', { unity: unity.advancedDisplacement }, ['SAMPLE_TEXTURE2D_LOD', '_DisplacementStrength']),
   concept('unity-advanced-displaced-shadows', '影と深さのパスも同じように分けて動かす', { unity: unity.advancedDisplacement }, ['ShadowCaster']),
   concept('unity-advanced-tessellation-culling', '視界の外の三角形を係数 0 で捨てる', { unity: unity.advancedDisplacement }, ['unity_CameraWorldClipPlanes']),
+  concept('unity-advanced-post-feature', 'Renderer Feature で URP の後処理の前に画面全体の絵を加工する', { unity: unity.advancedBloom }, ['BeforeRenderingPostProcessing']),
+  concept('unity-advanced-box-filter', '斜め4か所を読む箱形のぼかしで縮めて広げる', { unity: unity.advancedBloom }, ['SampleBox']),
+  concept('unity-advanced-soft-threshold', 'しきい値の手前から少しずつにじませる', { unity: unity.advancedBloom }, ['_Filter']),
+  concept('unity-advanced-circle-of-confusion', '深度とピントの距離からぼけの大きさを決める', { unity: unity.advancedDepthOfField }, ['_FocusDistance'], [], ['被写界深度', 'CoC']),
+  concept('unity-advanced-bokeh-kernel', '円盤の上に並べた点を読んでボケを作る', { unity: unity.advancedDepthOfField }, ['_BokehKernel'], [], ['ボケ']),
+  concept('unity-advanced-dof-foreground', '手前と奥のぼけを分けて集め、元の絵と混ぜる', { unity: unity.advancedDepthOfField }, ['fgWeight']),
 ];

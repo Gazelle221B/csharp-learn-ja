@@ -295,3 +295,5 @@
 | [平らな陰影とワイヤーフレーム](../src/content/docs/unity/advanced-rendering/01-flat-and-wireframe-shading.mdx) | 隣の画素との位置の差から三角形の向きを求める、三角形の3つの頂点をまとめて受け取る段を足す、重心座標と画素ごとの変化で辺に線を描く |
 | [テッセレーション](../src/content/docs/unity/advanced-rendering/02-tessellation.mdx) | 三角形を GPU の上で細かく分ける段を足す、辺と内側の係数で分け方を決める、画面の上での辺の長さから係数を決める |
 | [面の変位](../src/content/docs/unity/advanced-rendering/03-surface-displacement.mdx) | 高さの画像で頂点を法線の向きに動かす、影と深さのパスも同じように分けて動かす、視界の外の三角形を係数 0 で捨てる |
+| [Bloom](../src/content/docs/unity/advanced-rendering/04-bloom.mdx) | Renderer Feature で URP の後処理の前に画面全体の絵を加工する、斜め4か所を読む箱形のぼかしで縮めて広げる、しきい値の手前から少しずつにじませる |
+| [Depth of Field](../src/content/docs/unity/advanced-rendering/05-depth-of-field.mdx) | 深度とピントの距離からぼけの大きさを決める、円盤の上に並べた点を読んでボケを作る、手前と奥のぼけを分けて集め、元の絵と混ぜる |

@@ -1,0 +1,253 @@
+---
+title: Bloom
+description: 描き終えた画面を Renderer Feature で受け取り、半分ずつ縮めてから広げ直して、明るい所を周りへにじませます。斜め4か所を読む箱形のぼかし、しきい値とやわらかいしきい値、強さとにじみだけを見る表示を作り、URP 標準の Bloom と比べます。
+tldr:
+  - '🎯 描き終えた画面を縮めて広げ、明るい所をにじませる'
+  - '💡 しきい値より明るい分だけを残し、やわらかさで手前から少しずつ'
+  - '⚠️ 1 より明るい色を持てる画像（HDR）でないと、にじむ元がない'
+sidebar:
+  order: 18
+module:
+  minutes: 70
+  level: 中級
+  objectives:
+    - カメラの部品に値を置き、Renderer Feature で URP の後処理の前に画面の絵を描き直せる
+    - 画像を半分ずつ縮めてから広げ直し、斜め4か所を読む箱形のぼかしでにじみを作れる
+    - しきい値とやわらかさから、にじみに回す明るさを式で求められる
+    - 自作の Bloom と URP 標準の Bloom の違いを、しくみと設定で説明できる
+  prerequisites:
+    - Rendering 第13回の Renderer Feature と Render Graph
+    - Rendering 第9回の HDR の色
+    - Custom SRP 第11回のブルームピラミッドと Threshold Knee
+references:
+  - title: 'Catlike Coding（原文） Advanced Rendering 4, Bloom'
+    url: https://catlikecoding.com/unity/tutorials/advanced-rendering/bloom/
+  - title: 'Unity マニュアル: Bloom Volume Override reference for URP'
+    url: https://docs.unity3d.com/6000.6/Documentation/Manual/urp/post-processing-bloom.html
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import shaderSource from '../../../../../unity/Assets/AdvancedRendering/04-bloom/Shaders/Bloom.shader?raw';
+import effectSource from '../../../../../unity/Assets/AdvancedRendering/04-bloom/Scripts/BloomEffect.cs?raw';
+import featureSource from '../../../../../unity/Assets/AdvancedRendering/04-bloom/Scripts/BloomEffectFeature.cs?raw';
+import sceneSource from '../../../../../unity/Assets/AdvancedRendering/04-bloom/Scripts/AdvancedRendering04Scene.cs?raw';
+
+第1〜3回は、三角形の形を扱いました。この回からは、描き終えた画面の絵そのものを加工します。最初は、とても明るい所が周りへにじんで見える **Bloom** です。[Custom SRP 第11回](/unity/custom-srp/11-post-processing/)では、自分のパイプラインの中で作りました。この回は、URP の描く手順の途中に、原文と同じ作り方の Bloom を差し込みます。
+
+![Advanced Rendering 第4回の完成画面。黒い空と青みがかった灰色の床の境目に、明るさ 0.5, 1, 1.5, 3, 6 の5つの光る球が左から並んでいます。0.5 の茶色の球と 1 の黄色の球はほとんどにじまず、1.5 の白い球は縁が少し、3 と 6 の球は大きく光がにじんでいます。](../../../../assets/unity/advanced-rendering/04-bloom/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Advanced Rendering 4」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/advanced-rendering/bloom/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 画面全体に掛ける
+
+原文は、カメラに付けた部品の `OnRenderImage` で絵を受け取り、`Graphics.Blit` で加工しました。URP には `OnRenderImage` がありません。そこで、仕事を2つに分けます。
+
+- **Bloom Effect**（カメラに付ける部品）：回数・しきい値・強さなどの値を置くだけです。
+- **Bloom Effect Feature**（Renderer Feature）：Rendering 第13回と同じく、Universal Renderer アセットの `Renderer Features` に足します。URP がフレームごとに呼ぶので、Bloom Effect を付けたカメラのときだけ、画面の絵を描き直します。
+
+差し込む時は `BeforeRenderingPostProcessing` です。透明な物まで描き終え、URP の後処理（Volume で足す効果）を始める前です。
+
+```csharp
+pass = new BloomPass { renderPassEvent = RenderPassEvent.BeforeRenderingPostProcessing };
+// AddRenderPasses の中で：カメラの色を、読み書きできる途中の画像に描いてもらいます。
+pass.requiresIntermediateTexture = true;
+```
+
+画面そのもの（バックバッファ）は、読み直せないことがあります。`requiresIntermediateTexture` を true にすると、URP はカメラの色を、いったん途中の画像に描きます。描き直しはその画像（`activeColorTexture`）に対して行います。
+
+<ConceptDiagram diagram={flow('カメラの部品は値を持つだけで、絵を描き直すのは Renderer Feature です。', [
+  [['URP が物を描く', '不透明な物、空、透明な物を、カメラの色の画像へ']],
+  [['Bloom Effect Feature', 'BeforeRenderingPostProcessing で、色の画像を縮めて広げ、にじみを足す']],
+  [['URP の後処理', 'Volume で足した効果（色の調整など）']],
+  [['画面', '出来上がった絵を映す']],
+])} />
+
+### 1 より明るい色を持てる画像
+
+Bloom がにじませるのは、**1 より明るい**色です。Rendering 第9回で、HDR を使わない画面では、発光の色 3 も 1 で頭打ちになりました。にじむ元を残すには、カメラの色の画像が 1 より大きい値を持てる形式（HDR）でなければいけません。URP では、カメラの `HDR`（`allowHDR`）と、URP アセットの `HDR` の両方がオンのときだけ、そうなります。
+
+テストでは、明るさ 4 の正方形を、1 までしか持てない画像（ARGB32）に描くカメラで写しました。にじみを足しても絵はまったく変わらず（違いの最大 0）、正方形の端から 4 画素の所は 0 のままでした。1 より大きい値を持てる画像（ARGBHalf）なら、同じ所が 0.9104 になりました。
+
+## 半分ずつ縮めて広げる
+
+ぼかすには、まわりの画素を混ぜます。遠くまでにじませたいほど、たくさんの画素を混ぜなければいけません。そこで原文は、画像を**半分ずつ縮めて**から、**倍ずつ広げ直し**ます。小さい画像の1画素は、元の絵の広い範囲です。そこで少し混ぜるだけで、元の絵では遠くまで混ざります。
+
+```csharp
+TextureHandle current = pyramid[0] = CreateLevel(renderGraph, desc, width, height, 0);
+Draw(renderGraph, "Bloom Box Down Prefilter", source, current, BoxDownPrefilterPass, AccessFlags.Write);
+int i = 1;
+for (; i < iterations; i++)
+{
+    width /= 2;
+    height /= 2;
+    if (height < 2 || width < 2) break;
+    pyramid[i] = CreateLevel(renderGraph, desc, width, height, i);
+    Draw(renderGraph, "Bloom Box Down", current, pyramid[i], BoxDownPass, AccessFlags.Write);
+    current = pyramid[i];
+}
+```
+
+1段目は、カメラの画像の半分の大きさです。そこから回数（`iterations`）の分だけ半分にし、縦か横が 2 画素より小さくなる段は作りません。縮めた画像は Render Graph の `CreateTexture` で作ります。色の形式はカメラの色の画像と同じなので、1 より大きい値もそのまま残ります。
+
+<Viz id="advanced-rendering-post" props={{ kind: 'bloom-pyramid' }} caption="縮める回数を変えて、1280 × 720 の画面から作る段の大きさと、2 画素より小さくなって止まる所を追います。" />
+
+広げるときは、小さい段から1つ大きい段へ描きます。描き先には、縮めたときの絵が残っています。パスに `Blend One One` を付けます。Rendering 第11回の `Blend One OneMinusSrcAlpha` と同じ書き方で、1つ目は描いた色に、2つ目は描き先の色に掛ける数です。両方を One（1 倍）にすると、描き先の色はそのまま残り、描いた色が足されます。描き先の中身を残して使うので、Render Graph には `AccessFlags.ReadWrite`（読んでから書く）と伝えます。
+
+```csharp
+for (i -= 2; i >= 0; i--)
+{
+    Draw(renderGraph, "Bloom Box Up", current, pyramid[i], BoxUpPass, AccessFlags.ReadWrite);
+    current = pyramid[i];
+}
+```
+
+### 斜め4か所を読むぼかし
+
+縮めるときも広げるときも、シェーダーは斜め4か所を読んで平均します。原文の `SampleBox` です。画像は、間の位置を読むと、まわりの4画素を混ぜた色を返します（Bilinear）。これを使うと、4回読むだけで、もっと多くの画素を混ぜられます。
+
+```hlsl
+half3 SampleBox(float2 uv, float delta)
+{
+    float4 o = _BlitTexture_TexelSize.xyxy * float2(-delta, delta).xxyy;
+    half3 s = SampleSource(uv + o.xy) + SampleSource(uv + o.zy) + SampleSource(uv + o.xw) + SampleSource(uv + o.zw);
+    return s * 0.25;
+}
+```
+
+`_BlitTexture` は、Rendering 第15回でも使った、読む画像の名前です。`_BlitTexture_TexelSize.xy` には、その画像の1画素の大きさ（1 ÷ 幅, 1 ÷ 高さ）が入ります。縮めるときは1画素分（`delta` 1）、広げるときは半画素分（0.5）ずらします。
+
+<Viz id="advanced-rendering-post" props={{ kind: 'box-filter' }} caption="縮めるときと広げるときで、斜め4か所がどこに来て、まわりの画素がどんな重みで混ざるかを比べます。" />
+
+![明るさ 4 の球を1つずつ写した3枚の画像。左の縮める回数 1 では、球の縁にごく細い光の輪があるだけです。真ん中の 3 回では、球のまわりに少し光がにじみます。右の 6 回では、球のまわりに大きく広い光がにじみます。](../../../../assets/unity/advanced-rendering/04-bloom/iterations.png)
+
+テストでは、黒い背景の真ん中に、明るさ 4 の 16 画素四方の正方形を置き、遠近のないカメラで 256 画素の画像に写しました（しきい値 1、やわらかさ 0、強さ 1）。縮める回数 4 で、正方形の端から 1, 4, 8, 16, 32 画素の所の明るさは、1.0000, 0.9104, 0.5103, 0.1587, 0.0171 で、離れるほど弱くなりました。回数 1 では 4 画素の所も 0.0000 でしたが、回数 5 では 4 画素で 0.9459、16 画素で 0.2329 まで届きました。
+
+## 明るい所だけを残す
+
+全部の色をにじませると、暗い床まで白っぽくなります。そこで、1段目へ縮めるとき（`Box Down Prefilter` のパス）に、**しきい値**より明るい分だけを残します。明るさは、R・G・B のうち一番大きい値です。3つに同じ割合を掛けるので、光の色の比は変わりません。
+
+```hlsl
+half3 Prefilter(half3 c)
+{
+    half brightness = max(c.r, max(c.g, c.b));
+    half soft = brightness - _Filter.y;
+    soft = clamp(soft, 0, _Filter.z);
+    soft = soft * soft * _Filter.w;
+    half contribution = max(soft, brightness - _Filter.x);
+    contribution /= max(brightness, 0.00001);
+    return c * contribution;
+}
+```
+
+かたい切り方なら、残す明るさは「明るさ − しきい値」（負なら 0）です。これだけだと、しきい値をわずかに超えた所から、急ににじみが始まります。Custom SRP 第11回の Threshold Knee と同じく、しきい値の手前から少しずつ残し始める**やわらかさ**（`softThreshold`）を足します。knee ＝ しきい値 × やわらかさ とし、(明るさ − しきい値 ＋ knee) を 0〜2 × knee に止めて2乗し、4 × knee で割った値と比べて、大きいほうを使います。C# は、この4つの数をまとめて `_Filter` に入れて渡します。
+
+```csharp
+float knee = threshold * softThreshold;
+filter.x = threshold;
+filter.y = filter.x - knee;
+filter.z = 2f * knee;
+filter.w = 0.25f / (knee + 0.00001f);
+```
+
+<Viz id="advanced-rendering-post" props={{ kind: 'bloom-threshold' }} caption="しきい値・やわらかさ・明るさを変えて、かたい切り方と、手前から曲線で残し始める切り方を比べます。" />
+
+![明るさ 0.5, 1, 2, 4 の球を上から下へ並べた画像を3枚並べたもの。左はにじみだけを見る表示（やわらかさ 0）で、2 と 4 の球だけが光っています。真ん中はやわらかさ 1 で、1 の球もうっすら光ります。右は元の絵ににじみを足した完成の絵（やわらかさ 0.5）です。](../../../../assets/unity/advanced-rendering/04-bloom/threshold.png)
+
+テストでは、明るさ 0.8 の正方形はしきい値 1・やわらかさ 0 で1画素もにじみませんでした（違いの最大 0）。明るさ 0.9 の正方形のまわりのにじみの合計は、やわらかさ 0 で 0.00、やわらかさ 1 で 58.76 でした。
+
+式も確かめました。画面全体を同じ明るさの板でおおうと、どの段の画像も同じ値になります。広げるたびに足すので、にじみだけの値は「残した明るさ × 段の数」です。明るさ 1.1、やわらかさ 0 では、残す明るさは 0.1 で、1段で 0.0980、3段で 0.2980 でした（式の値は 0.1 と 0.3）。明るさ 0.9・やわらかさ 1 では 0.2039 でした（式の値は 0.2025）。
+
+## 強さと、にじみだけを見る
+
+最後に、一番大きい段（1段目）を元の大きさへ広げながら、**強さ**（`intensity`）を掛けて、カメラの色の画像に足します。足し算の混ぜ方（`Blend One One`）で描くので、元の絵を読む必要はありません。
+
+```hlsl
+// Apply Bloom のパス（Blend One One）
+return half4(_Intensity * SampleBox(input.texcoord, 0.5), 0);
+```
+
+`debug` をオンにすると、足す代わりに、にじみだけで上書きします。どこがにじむかを確かめるための表示です。テストでは、強さ 0 の絵は、Bloom なしの絵とまったく同じでした（違いの最大 0）。
+
+原文は、強さをシェーダーに渡す前に `Mathf.GammaToLinearSpace` を通します。Linear のプロジェクトで、スライダーの値と見た目の強さを合わせるためです。この翻案では、Linear のときだけ通し、Gamma のときはそのまま渡します（強さ 1 は、どちらでも 1 です）。
+
+## URP の Bloom と比べる
+
+URP には、標準の Bloom もあります。場面に **Volume**（URP の後処理の設定を置く部品）を置き、その中の Bloom を有効にして、カメラの `Post Processing` をオンにすると掛かります。Advanced Rendering 04 Scene の `Use Urp Bloom` をオンにすると、自作の Bloom を止めて、こちらに切り替わります。
+
+![同じ4つの球（明るさ 0.5, 1, 2, 4 を上から下へ）を2つ並べた画像。左は自作の Bloom（縮める回数 6、やわらかさ 0.5）で、2 と 4 の球のまわりに広くにじみます。右は URP の Bloom（しきい値 1、強さ 1）で、2 と 4 の球のまわりに、広く薄い光がにじみます。どちらも 0.5 の球はにじみません。](../../../../assets/unity/advanced-rendering/04-bloom/urp-comparison.png)
+
+しくみと設定の違いは、次のとおりです（URP 17.6 の `Bloom.cs`・`BloomPostProcessPass.cs`・`Bloom.shader` で確かめました）。
+
+- **ぼかし方**：自作は斜め4か所の箱形です。URP の既定（`Filter` が Gaussian）は、縮めるとき 9 か所を読む釣り鐘形のぼかしです。ほかに Dual と Kawase も選べます。
+- **段の数**：自作は回数で決めます。URP は `Max Iterations`（既定 6、2〜8）と画面の大きさで決め、1段目の大きさも半分か4分の1を選べます（`Downscale`）。
+- **重ね方**：自作は広げるたびに足します。URP は `Scatter`（既定 0.7）の割合で、大きい段と小さい段を混ぜます。
+- **しきい値**：URP の `Threshold`（既定 0.9）は、Gamma の目盛りの値です。中で `Mathf.GammaToLinearSpace` を通してから使います。やわらかさは、しきい値の半分に決まっていて、変えられません。自作のしきい値は、そのまま比べます。
+- **有効になる条件**：URP の Bloom は、強さ（既定 0）が 0 より大きいときだけ働きます。
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1 の **Universal 3D** プロジェクト（URP 17.6.0）を用意します。
+2. `unity/Assets/AdvancedRendering/04-bloom/` を `.meta` ごと `Assets` へコピーします。
+3. プロジェクトで使っている URP アセットの `HDR` がオンになっていることを確かめます。Universal Renderer アセットの `Renderer Features` で `Add Renderer Feature` を押し、**Bloom Effect Feature** を足します。
+4. **File** → **New Scene** で **Empty** を選び、空のシーンを作ります。空のゲームオブジェクトを1つ作って、**Advanced Rendering 04 Scene** のコンポーネントを付けます。
+5. Play を押すと、カメラ（Bloom Effect 付き）・光・床と、明るさの違う5つの光る球ができます。カメラの Bloom Effect で `Iterations`・`Threshold`・`Soft Threshold`・`Intensity`・`Debug` を変えて、にじみ方を確かめます。
+6. シーンの部品の `Use Urp Bloom` をオンにすると、URP の Bloom に切り替わります。確かめた後は、足した Renderer Feature を外して元に戻します。
+
+:::note[Unity 6 での変更]
+原文の `OnRenderImage` と `Graphics.Blit`、`RenderTexture.GetTemporary` を、Renderer Feature の `RecordRenderGraph` に書き換えました。縮めた画像は `renderGraph.CreateTexture` で作り、描く命令は Rendering 第13回と同じ `DrawProcedural` と `MaterialPropertyBlock` です。シェーダーは Core RP Library の `Blit.hlsl` の `Vert`（画面いっぱいの三角形）と `_BlitTexture` を使い、`_BlitScaleBias` は (1, 1, 0, 0) を渡します。`_BlitTexture_TexelSize` は、`MaterialPropertyBlock` で画像を渡すと Unity が入れてくれます（URP の `Bloom.shader` も同じ値を使います）。
+
+原文の最後のパスは、元の絵（`_SourceTex`）を読んでにじみを足し、別の画像へ書きました。この翻案は、カメラの色の画像そのものへ `Blend One One` で足すので、元の絵を写す手間がありません。
+
+URP 17.6 の `UniversalRenderPipelineCore.cs` では、出力先の Render Texture（`targetTexture`）を持つカメラの途中の色の画像は、その Render Texture の形式を受け継ぎます（ソースのコメントでは、互換のために残した動きとされています）。画面に映すカメラでは、`allowHDR` と URP アセットの `HDR` の両方がオンのとき、1 より大きい値を持てる形式になります。テストは、1 より大きい値を持てる ARGBHalf の画像に描き、比べるときだけ ARGB32 に描きます。
+
+URP Unlit の `_BaseColor` は色の値なので、Linear のプロジェクトでは、Unity がシェーダーへ渡す前に Gamma から Linear へ変換します（明るさ 4 は約 25 になります）。シーンの `SetGlow` は、Linear のときだけ先に逆向きへ変換し、シェーダーが「色 × 明るさ」をそのまま出すようにしています。テストは Gamma と Linear の両方のカラースペースで通ることを確かめ、本文の数値は Gamma で測った値です（Linear でも同じ値でした）。
+
+テストと図の撮影は、検証用のパイプラインの Universal Renderer にこの回の Renderer Feature を一時的に足し、URP アセットの `HDR` を一時的にオンにして、終わったら同じアセットへ元の値を戻します。名前空間と asmdef は `CSharpLearn.AdvancedRendering.Bloom` です。
+:::
+
+## 完成版コード
+
+<details><summary>Scripts/BloomEffect.cs</summary><Code code={effectSource} lang="csharp" title="Scripts/BloomEffect.cs" /></details>
+<details><summary>Scripts/BloomEffectFeature.cs</summary><Code code={featureSource} lang="csharp" title="Scripts/BloomEffectFeature.cs" /></details>
+<details><summary>Shaders/Bloom.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/Bloom.shader" /></details>
+<details><summary>Scripts/AdvancedRendering04Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/AdvancedRendering04Scene.cs" /></details>
+
+## 課題
+
+1. 1280 × 720 の画面で、縮める回数を 12 にしました。いくつの段ができ、一番小さい段の大きさはいくつですか。
+2. しきい値 1、やわらかさ 0.5 のとき、明るさ 1.2 の画素から残す明るさはいくつですか。明るさ 0.8 ならどうですか。
+3. 画面全体が明るさ 1.2 の板でおおわれています。しきい値 1、やわらかさ 0、縮める回数 3 で、にじみだけを見る表示の値はいくつになりますか。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 640 × 360, 320 × 180, 160 × 90, 80 × 45, 40 × 22, 20 × 11, 10 × 5, 5 × 2 の 8 段です。次は 2 × 1 になり、高さが 2 より小さいので作りません。図の「半分ずつ縮めて、また広げる」で、回数を 12 にすると確かめられます。
+2. knee は 1 × 0.5 ＝ 0.5 です。1.2 では、(1.2 − 1 ＋ 0.5) ＝ 0.7 を 0〜1 に止めて 0.7、2乗して 0.49、4 × 0.5 ＝ 2 で割って 0.245 です。かたい切り方の 0.2 より大きいので、0.245 を残します。0.8 では、(0.8 − 0.5) ＝ 0.3 の2乗 0.09 を 2 で割って 0.045 です。図の「しきい値で明るい所だけを残す」で確かめられます。
+3. 1段の残す明るさは 1.2 − 1 ＝ 0.2 で、3段を足すので 0.6 です。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-advanced-rendering-04-quiz" questions={[
+  { q: 'URP で、原文の OnRenderImage の代わりに使うのは？', choices: ['カメラの部品の Update', 'Universal Renderer アセットに足す Renderer Feature', 'マテリアルのインスペクター'], answer: 1, explain: 'カメラの Bloom Effect は値を持つだけで、Bloom Effect Feature が BeforeRenderingPostProcessing で画面の絵を描き直します。' },
+  { q: '画像を半分ずつ縮めてから広げるのはなぜ？', choices: ['少しの読み取りで、元の絵の遠くまで混ぜられるから', '色の形式を変えるため', '透明な物を消すため'], answer: 0, explain: '小さい段の1画素は元の絵の広い範囲です。テストでは、回数 1 では 4 画素先も 0.0000、回数 5 では 16 画素先が 0.2329 でした。' },
+  { q: '1 までしか持てない ARGB32 の画像に描くカメラで、明るさ 4 の物に Bloom を掛けると？', choices: ['4 倍にじむ', '半分だけにじむ', '1 で頭打ちになり、しきい値 1 を超えないのでにじまない'], answer: 2, explain: 'テストでは、Bloom なしの絵との違いの最大は 0 でした。ARGBHalf の画像なら 4 画素先が 0.9104 になりました。' },
+  { q: 'やわらかさを 0 から 1 にすると？', choices: ['しきい値の手前の明るさも、少しずつにじみ始める', 'しきい値より明るい所もにじまなくなる', '段の数が増える'], answer: 0, explain: 'テストでは、明るさ 0.9 のまわりのにじみの合計が、0.00 から 58.76 になりました。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 値はカメラの Bloom Effect に置き、Renderer Feature が `BeforeRenderingPostProcessing` でカメラの色の画像を描き直します。
+- 半分の大きさから半分ずつ縮め、`Blend One One` で足しながら広げ直すと、少しの読み取りで遠くまでにじみます。
+- 斜め4か所を読む箱形のぼかしは、縮めるとき 4 × 4、広げるとき 1・2・1 の重みの平均です。
+- しきい値より明るい分だけを残し、やわらかさで手前から少しずつ残し始めます。1 より大きい値を持てる画像（HDR）が必要です。
+</Summary>
+
+次の[第5回：Depth of Field](/unity/advanced-rendering/05-depth-of-field/)では、同じ Renderer Feature で深度の画像を読み、ピントの合った距離から外れた所をぼかします。
