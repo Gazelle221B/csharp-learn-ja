@@ -94,7 +94,7 @@ function modeSteps(insert: Step[], quit: Step[]): ModeStep[] {
     { mode: '挿入', keys: keysOf(insert[0]!).replace(/<Esc>$/, ''), note: 'i を押すと挿入モードに入ります。ここからは、打った文字がカーソルの前にそのまま入ります。画面の下に「-- INSERT --」(日本語の環境では「-- 挿入 --」)と出ます。' },
     { mode: 'ノーマル', keys: keysOf(insert[0]!), screen: insert[0], note: `Esc でノーマルモードに戻ります。中身は「${readScreen(insert[0]!.out).lines[0]}」になり、カーソルは最後に打った文字の上に戻りました。迷ったら、まず Esc です。` },
     { mode: '挿入', keys: keysOf(insert[1]!), screen: insert[1], note: `挿入モードへの入り方は i だけではありません。A は行の終わりから、o は下に新しい行を作ってから入ります。「${keysOf(insert[1]!)}」の結果がこれです。` },
-    { mode: 'コマンドライン', keys: keysOf(quit[1]!), screen: quit[1], note: `: を押すと、画面の下で命令を打つモードになります。:q は「閉じる」ですが、保存していない変更があると閉じません(E37 の知らせが出ます)。press.sh の記録でも Vim は開いたままで、終了コードは ${quit[1]!.status} でした。` },
+    { mode: 'ノーマル', keys: keysOf(quit[1]!), screen: quit[1], note: `: を押すと、画面の下で命令を打つモード(コマンドライン)になり、Enter で命令が動いて、ノーマルモードに戻ります。:q は「閉じる」ですが、保存していない変更があると閉じません(E37 の知らせが出ます)。press.sh の記録でも Vim は開いたままで、終了コードは ${quit[1]!.status} でした。` },
     { mode: 'コマンドライン', keys: keysOf(quit[2]!), result: quit[3], note: `:q! は「変更を捨てて閉じる」です。閉じた後に cat で見ると、中身は「${quit[3]!.out.trim()}」のままでした。` },
     { mode: 'コマンドライン', keys: keysOf(quit[4]!), result: quit[5], note: `:wq は「保存(write)して閉じる(quit)」です。cat で見ると「${quit[5]!.out.trim()}」に変わっていました。` },
   ];

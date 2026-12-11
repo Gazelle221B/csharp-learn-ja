@@ -107,7 +107,7 @@ function severityNotes(warn: Step, strict: Step[]) {
   const status = strict[4]!.out.trim();
   return [
     `何も決めないと、${before.code} の重さは「${before.level}」です。dotnet build は知らせを出しますが、ビルドは成功します。`,
-    `.editorconfig に「${config}」と書くと、同じ ${before.code} が「error」になります。重さは none・silent・suggestion・warning・error から選べます。`,
+    `.editorconfig に「${config}」と書くと、同じ ${before.code} が「error」になります。重さは none・silent・suggestion・warning・error と、もとの重さに戻す default から選べます。`,
     `error が 1 つでもあると、ビルドは失敗し、終了コードは ${status} です。第2回の && でつなぐと、後ろの dotnet run は動きません。`,
     `CS0219 は書いていないので、warning のままです。.editorconfig の 1 行は、名前を書いた知らせだけを変えます。VS Code の波線も同じ重さで引かれます(warning は黄色系、error は赤)。`,
   ];

@@ -184,7 +184,7 @@ Vim のキーは、ほかの道具でも使えます。bash では `set -o vi` �
 原文の演習(vimtutor、vimrc を入れる、実演を自分でやり直す)をもとに、このサイトで作った課題です。
 
 1. ターミナルで `vimtutor` と打ち、Vim に付いてくる練習を最後まで進めてください(30 分ほど)。Git Bash にも、Mac と Linux にも入っています。
-2. `vim/sample.vimrc` を `~/.vimrc` に写し、`vim vim/words.txt` で開いてください。左に行の番号が出ますか。
+2. `vim -u vim/sample.vimrc vim/words.txt` で、`sample.vimrc` を読ませて開いてください。左に行の番号が出ますか。
 3. `fizzbuzz.cs` の fizz を Fizz に変えたい人が `:%s/fizz/Fizz/g` を使いました。どこまで変わってしまうでしょう。予想してから確かめ、文字列の中だけを変えるには、どう書けばよいかを考えてください。
 4. この回の FizzBuzz の実演を、`press.sh` を使わずに、`vim vim/fizzbuzz.cs` で開いて自分の手で直してください。
 
@@ -193,7 +193,7 @@ Vim のキーは、ほかの道具でも使えます。bash では `set -o vi` �
 
 1. 1 つの課ごとに、説明を読んでその場で打ちます。終わったら `:q!` で閉じてかまいません。
 
-2. `cp vim/sample.vimrc ~/.vimrc` で写します。開いたときに左に 1, 2, 3 と出れば読まれています。元に戻したいときは `rm ~/.vimrc` です。
+2. 左に 1, 2, 3 と出れば読まれています。`-u` で読ませたときは、ホームフォルダの `~/.vimrc` は使われないので、今までの設定はそのまま残ります。いつも使いたくなったら、先に `ls -a ~` で `.vimrc` がもうあるかを確かめ、あれば `cp ~/.vimrc ~/.vimrc.bak` で控えを取ってから `cp vim/sample.vimrc ~/.vimrc` で写します。
 
 3. 1 行目のコメントの fizz と、fizzbuzz の頭も変わります。`:%s/"fizz/"Fizz/g` のように前の `"` まで書くと、文字列の頭だけが当たります。
 

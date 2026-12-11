@@ -155,7 +155,7 @@ function readTimings(out: string) {
 
 function divisors(n: number) {
   const pairs: [number, number][] = [];
-  for (let d = 2; d * d <= n; d++) if (n % d === 0) pairs.push([d, n / d]);
+  for (let d = 1; d * d <= n; d++) if (n % d === 0) pairs.push([d, n / d]);
   return pairs;
 }
 
