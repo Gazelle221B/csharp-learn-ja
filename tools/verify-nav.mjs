@@ -99,9 +99,9 @@ const marchingSquaresSeries = {
 const renderingSeries = {
   directory: 'rendering',
   label: 'Rendering',
-  lessons: ['01-matrices', '02-shader-fundamentals', '03-combining-textures', '04-the-first-light', '05-multiple-lights', '06-bumpiness', '07-shadows', '08-reflections', '09-complex-materials', '10-more-complexity', '11-transparency', '12-semitransparent-shadows', '13-deferred-shading', '14-fog', '15-deferred-lights', '16-static-lighting', '17-mixed-lighting', '18-realtime-gi-probe-volumes-lod-groups'],
+  lessons: ['01-matrices', '02-shader-fundamentals', '03-combining-textures', '04-the-first-light', '05-multiple-lights', '06-bumpiness', '07-shadows', '08-reflections', '09-complex-materials', '10-more-complexity', '11-transparency', '12-semitransparent-shadows', '13-deferred-shading', '14-fog', '15-deferred-lights', '16-static-lighting', '17-mixed-lighting', '18-realtime-gi-probe-volumes-lod-groups', '19-gpu-instancing', '20-parallax'],
   previous: 'marching-squares/05-being-colorful/',
-  previewAlt: /跳ね返った光が光の強さについてくる部屋と、遠さで形が替わる LOD グループ/,
+  previewAlt: /読む UV をずらして、平らな板のタイルが持ち上がり溝が沈んで見える床/,
   checkSliders: true,
 };
 const finalMeshSlugs = proceduralMeshSlugs.slice(-2);

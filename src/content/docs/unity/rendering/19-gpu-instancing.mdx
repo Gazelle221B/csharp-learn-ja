@@ -1,0 +1,291 @@
+---
+title: GPU インスタンシング
+description: 同じ形・同じマテリアルの球を 1000 個描き、1つずつ描く場合、SRP Batcher、GPU インスタンシングで、描く命令と描く前の準備の回数を比べます。物ごとの色を MaterialPropertyBlock で入れ、シェーダーがインスタンスの番号で表の行を読む仕組みを書き、LOD の割合もインスタンスごとに読めることと、ゲームオブジェクトなしで描く Graphics.RenderMeshInstanced を確かめます。
+tldr:
+  - '🎯 GPU インスタンシングは、同じ形とマテリアルの物を1回の命令でまとめて描く'
+  - '💡 物ごとの位置と色は、インスタンスの番号で表の行から読む'
+  - '⚠️ URP では SRP Batcher が先に選ばれ、物ごとの値がある物だけがインスタンシングに回る'
+sidebar:
+  order: 32
+module:
+  minutes: 70
+  level: 中級
+  objectives:
+    - 1つずつ描く場合、SRP Batcher、GPU インスタンシングで、描く命令と描く前の準備の回数がどう変わるかを説明できる
+    - multi_compile_instancing と UNITY_SETUP_INSTANCE_ID で、シェーダーをインスタンシングに対応させられる
+    - MaterialPropertyBlock で入れた物ごとの色を、UNITY_ACCESS_INSTANCED_PROP で表の行から読める
+    - URP が SRP Batcher とインスタンシングのどちらを選ぶかを、物ごとの値の有無で説明できる
+    - Graphics.RenderMeshInstanced で、ゲームオブジェクトなしに行列の配列から描ける
+  prerequisites:
+    - 第13回の MaterialPropertyBlock
+    - 第18回の LOD グループとクロスフェード
+    - 第5回の Frame Debugger
+references:
+  - title: 'Catlike Coding（原文） Rendering 19, GPU Instancing'
+    url: https://catlikecoding.com/unity/tutorials/rendering/part-19/
+  - title: 'Unity マニュアル: GPU instancing'
+    url: https://docs.unity3d.com/6000.6/Documentation/Manual/GPUInstancing.html
+  - title: 'Unity マニュアル: Scriptable Render Pipeline Batcher'
+    url: https://docs.unity3d.com/6000.6/Documentation/Manual/SRPBatcher.html
+  - title: 'Unity スクリプトリファレンス: Graphics.RenderMeshInstanced'
+    url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/Graphics.RenderMeshInstanced.html
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import inputSource from '../../../../../unity/Assets/Rendering/19-gpu-instancing/Shaders/MyInput.hlsl?raw';
+import lightingSource from '../../../../../unity/Assets/Rendering/19-gpu-instancing/Shaders/MyLighting.hlsl?raw';
+import lightmappingSource from '../../../../../unity/Assets/Rendering/19-gpu-instancing/Shaders/MyLightmapping.hlsl?raw';
+import shadowsSource from '../../../../../unity/Assets/Rendering/19-gpu-instancing/Shaders/MyShadows.hlsl?raw';
+import depthSource from '../../../../../unity/Assets/Rendering/19-gpu-instancing/Shaders/MyDepthOnly.hlsl?raw';
+import shaderSource from '../../../../../unity/Assets/Rendering/19-gpu-instancing/Shaders/MyGPUInstancingShader.shader?raw';
+import keywordsSource from '../../../../../unity/Assets/Rendering/19-gpu-instancing/Scripts/GPUInstancingKeywords.cs?raw';
+import sceneSource from '../../../../../unity/Assets/Rendering/19-gpu-instancing/Scripts/Rendering19Scene.cs?raw';
+import guiSource from '../../../../../unity/Assets/Rendering/19-gpu-instancing/Editor/MyLightingShaderGUI.cs?raw';
+
+ここまでの回では、画面に出す物はせいぜい十数個でした。この回では、同じ球を **1000 個**並べます。1つずつ描くと、CPU が GPU に「これを描いて」と頼む回数が、球の数だけ増えます。**GPU インスタンシング**は、同じ形・同じマテリアルの物を、1回の頼みでまとめて描く仕組みです。
+
+![Rendering 第19回の完成画面。空と床の上に、赤・青・緑・黄など色とりどりの小さな球が 1000 個集まって、大きな球の形に浮かんでいます。床には球の影が落ちています。](../../../../assets/unity/rendering/19-gpu-instancing/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Rendering 19」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/rendering/part-19/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 1000 個の球
+
+この回の **Rendering 19 Scene** は、Play を押すと、半径 8 の大きな球の中に、直径 1 の球を 1000 個ばらばらに置きます。どの球も、Unity の球のメッシュと、この回のシェーダーの同じマテリアルを使います。
+
+1つの球を描くとき、CPU は GPU に2種類の仕事を頼みます。
+
+- **描く前の準備**（SetPass）：どのシェーダーで、どの値を使って描くかを GPU にそろえてもらいます。料理でいえば、包丁やまな板を出して、材料を並べる所です。
+- **描く命令**（Draw Call）：準備した道具で、1つの形を描いてもらいます。
+
+どちらも CPU の手間がかかるので、球が増えるほど1フレームが重くなります。テストでは、Unity のプロファイラーの数（`Draw Calls Count` と `SetPass Calls Count`）を、床なども含めた1フレーム分で数えました（数えるときは、球が影を落とすのを止めています）。
+
+## SRP Batcher
+
+URP には、最初から **SRP Batcher** という仕組みが入っています。マテリアルの値（色やなめらかさ）を GPU の側に置いたままにしておき、同じシェーダーの物が続く間は、準備をやり直さずに描きます。道具を出しっぱなしにして、次々に切っていく感じです。
+
+ただし、描く命令は減りません。テストでは、SRP Batcher がオンのとき、1000 個の球で描く命令は 1003 回、準備は 6 回でした。SRP Batcher も、インスタンシングもオフにして1つずつ描くと、描く命令は 1003 回、準備は 8 回でした。同じマテリアルが続くので、どちらも準備は少なくて済んでいます。
+
+SRP Batcher が使えるのは、シェーダーがマテリアルの値を `UnityPerMaterial` という名前の入れ物にまとめているときです。第2回からのシェーダーは、ずっとこの形で書いてきました。
+
+## GPU インスタンシング
+
+描く命令そのものを減らすのが、GPU インスタンシングです。CPU は「この形を、この行列で 250 個描いて」のように、1回の命令で何個分も頼みます。GPU は、同じ形を何度も描きながら、そのたびに**インスタンスの番号**（0, 1, 2, …）を変えます。物ごとに違う位置は、番号ごとに並べた表から読みます。
+
+使うには、シェーダーにインスタンシングの版を作らせ、マテリアルの **Enable GPU Instancing** に印を付けます。
+
+```hlsl
+// インスタンシングで描く版（INSTANCING_ON）も作ります。
+#pragma multi_compile_instancing
+```
+
+頂点の入力と、頂点から画素へ渡す値に、番号の行を足します。頂点のプログラムの最初で `UNITY_SETUP_INSTANCE_ID` を呼ぶと、番号が決まり、物の位置の行列（`unity_ObjectToWorld`）が、表のその番号の行列に置き換わります。
+
+```hlsl
+struct VertexData
+{
+    UNITY_VERTEX_INPUT_INSTANCE_ID   // インスタンシングのときだけ、GPU が番号を入れる
+    float4 position : POSITION;
+    ...
+};
+
+Interpolators MyVertexProgram(VertexData v)
+{
+    Interpolators i;
+    UNITY_SETUP_INSTANCE_ID(v);       // 番号を決める（行列もその物の行列になる）
+    UNITY_TRANSFER_INSTANCE_ID(v, i); // 画素のプログラムへも番号を渡す
+    i.positionCS = TransformObjectToHClip(v.position.xyz);
+    ...
+}
+```
+
+`TransformObjectToHClip` などの関数は、もともと物の行列を使って計算しています。番号を決めた後なら、同じ関数のままで、それぞれの球の場所に描かれます。
+
+テストでは、SRP Batcher をオフにしてインスタンシングをオンにすると、1000 個の球で描く命令が **8 回**、準備も 8 回になりました。
+
+## どちらが選ばれるか
+
+SRP Batcher とインスタンシングを両方オンにすると、どうなるでしょう。テストでは、描く命令は 1003 回、準備は 6 回で、SRP Batcher だけのときと同じでした。URP は、SRP Batcher を使える物には**SRP Batcher を先に使い**、インスタンシングは使いません。
+
+<Viz id="rendering-instancing-parallax" props={{ kind: 'draw-paths' }} caption="SRP Batcher、インスタンシング、物ごとの色のオンとオフと物の数を変え、Unity が選ぶ描き方と、描く回数の変わり方を追います。" />
+
+## 物ごとの色
+
+球ごとに色を変えたいとき、マテリアルを 1000 個作ると、マテリアルが変わるたびに準備をやり直すことになります。そこで、第13回の `MaterialPropertyBlock`（命令に添える値の入れ物）で、1つのマテリアルのまま、球ごとの色だけを入れます。
+
+```csharp
+block.SetColor(TintId, colors[i]);
+sphereRenderers[i].SetPropertyBlock(block);
+```
+
+`MaterialPropertyBlock` を付けた物は、**SRP Batcher から外れます**。テストでは、SRP Batcher だけがオンで色を入れると、描く命令も準備も 1003 回になりました。1つ描くごとに、準備をやり直しています。
+
+ここでインスタンシングもオンにすると、外れた球がまとめて描かれ、描く命令も準備も 8 回に戻りました。物ごとの値があるときこそ、インスタンシングが役に立ちます。
+
+| 設定 | 描く命令 | 描く前の準備 |
+| --- | --- | --- |
+| 1つずつ（どちらもオフ） | 1003 | 8 |
+| SRP Batcher | 1003 | 6 |
+| インスタンシング | 8 | 8 |
+| SRP Batcher とインスタンシング | 1003 | 6 |
+| SRP Batcher ＋ 物ごとの色 | 1003 | 1003 |
+| SRP Batcher とインスタンシング ＋ 物ごとの色 | 8 | 8 |
+| インスタンシング ＋ 物ごとの色 | 8 | 8 |
+
+## 番号で表を読む
+
+物ごとの色を、シェーダーはどこから読むのでしょう。マテリアルの値の入れ物を、`UNITY_INSTANCING_BUFFER_START` で作り直します。名前は SRP Batcher が探す `UnityPerMaterial` のままです。
+
+```hlsl
+UNITY_INSTANCING_BUFFER_START(UnityPerMaterial)
+    UNITY_DEFINE_INSTANCED_PROP(half4, _Tint)
+    UNITY_DEFINE_INSTANCED_PROP(float4, _MainTex_ST)
+    ...
+UNITY_INSTANCING_BUFFER_END(UnityPerMaterial)
+
+#define INPUT_PROP(name) UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, name)
+```
+
+インスタンシングを使わない版では、この入れ物はふつうの `UnityPerMaterial` です。値が1組だけ入るので、SRP Batcher もそのまま使えます。インスタンシングの版（`INSTANCING_ON`）では、同じ名前の入れ物が**インスタンスの数だけ行の並んだ表**になります。`MaterialPropertyBlock` で入れた色は、その物の行に入ります。
+
+値を読むときは `UNITY_ACCESS_INSTANCED_PROP` を使います。インスタンシングの版では「表の、今の番号の行」を、そうでない版では入れ物の値そのものを読みます。番号は `UNITY_SETUP_INSTANCE_ID` で決まるので、画素のプログラムでも、色を読む前に呼びます。
+
+```hlsl
+MySurface GetMySurface(Interpolators i)
+{
+    MySurface s;
+    UNITY_SETUP_INSTANCE_ID(i);   // 何を読むよりも先に、番号を決める
+    ...
+}
+
+half3 GetAlbedo(float4 uv)
+{
+    half3 albedo = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv.xy).rgb * INPUT_PROP(_Tint).rgb;
+    ...
+}
+```
+
+<Viz id="rendering-instancing-parallax" props={{ kind: 'instance-table' }} caption="インスタンシングのオンとオフで、UnityPerMaterial が1組の入れ物か、6 行の表かを比べ、番号を変えて読む行を追います。" />
+
+テストでは、4 × 4 に並べた 16 枚の四角に別々の色を入れ、3通りで描いて比べました。四角ごとに別のマテリアルを使う場合、1つのマテリアルに `MaterialPropertyBlock` で色を入れてインスタンシングで描く場合、同じくインスタンシングなしで描く場合です。インスタンシングで描いた画像と、別のマテリアルの画像、インスタンシングなしの画像との色の差は、どちらも 0.0000 でした。立方体を 3 × 3 に並べて真上から照らすと、影もそれぞれの立方体の真下に落ち、インスタンシングの有無で差は 0.0000 でした。影のパス（`MyShadows.hlsl`）と深さのパス（`MyDepthOnly.hlsl`）にも、同じ番号の行を足しているからです。
+
+## LOD もインスタンスごとに
+
+第18回のクロスフェードは、`unity_LODFade.x` の割合で点を間引きました。この割合は、物が画面にどれだけの高さで見えるかで、物ごとに違います。インスタンシングで描くときも、割合は**表の、その物の行**から読みます。
+
+球の **Lod Groups** をオンにすると、球を1つずつ LOD グループに入れます。LOD は1段だけで、画面の高さの 3% より小さく見えると消え、その前の幅 0.25 の間で、点を間引きながら消えていきます。
+
+![LOD グループの有無を並べた画像。左は LOD グループなしで、1000 個の球がすべて色つきで描かれています。右は球ごとに LOD グループを付けたもので、奥の小さく見える球ほど細かい点で間引かれ、薄く透けて見えます。](../../../../assets/unity/rendering/19-gpu-instancing/lod-cross-fade.png)
+
+テストでは、画面の高さの 30% と 50% に見える2つの球を並べました（テスト用に、20% より小さいと消え、幅 0.5 で混ぜる LOD にしています）。描かれた点の割合は、30% の球で 50%、50% の球で 88% でした。インスタンシングで描いても、1つずつ描いても、SRP Batcher とインスタンシングを両方オンにしても、割合は同じでした。間引かれている間も、球に入れた赤はそのまま読めました（描いた点の色の平均は、Gamma で RGBA 1.000, 0.047, 0.049）。
+
+## ゲームオブジェクトなしで描く
+
+1000 個の球には、1000 個のゲームオブジェクトがあります。動かさない飾りなら、ゲームオブジェクトを作らずに、**行列の配列**だけを用意して描く方法もあります。それが `Graphics.RenderMeshInstanced` です（原文にはない、この翻案で足した節です）。
+
+```csharp
+var parameters = new RenderParams(CurrentMaterial)
+{
+    matProps = randomColors ? instancedBlock : null,   // _Tint の配列（i 番目が i 番目の球の色）
+    shadowCastingMode = ShadowCastingMode.On,
+    worldBounds = new Bounds(transform.position, Vector3.one * (radius + SphereSize) * 2f),
+};
+for (int start = 0; start < matrices.Length; start += MaxInstancesPerCall)
+{
+    int count = Mathf.Min(MaxInstancesPerCall, matrices.Length - start);
+    Graphics.RenderMeshInstanced(parameters, sphereMesh, 0, matrices, count, start);
+}
+```
+
+1回の呼び出しで渡せる数には上限があります。物ごとに、位置を変える行列と、法線のための逆向きの行列の2つを送るので、このシェーダーでは 511 個までです（シェーダーに `#pragma instancing_options assumeuniformscaling` を書くと逆向きの行列を省けて、1023 個まで渡せます）。それより多いときは分けて呼びます。呼んだフレームにだけ描かれるので、`Update` で毎フレーム呼びます。マテリアルの Enable GPU Instancing がオフだと描けないので、この描き方を選んだときは、スクリプトがオンにします。
+
+色の配列は `SetVectorArray` で入れます。`SetColor` は、プロジェクトの Color Space が Linear のとき、色をシェーダーが計算に使う値へ直してから渡しますが、`SetVectorArray` は数をそのまま渡します。そこで Linear のときは、配列の色を `Color.linear` で直してから入れます。直さないと、ゲームオブジェクトの球より明るい色になります。
+
+![ゲームオブジェクトで描いた球と、RenderMeshInstanced で描いた球を左右に並べた画像。左右とも、同じ場所に同じ色の 1000 個の球があり、床の影も同じです。](../../../../assets/unity/rendering/19-gpu-instancing/render-mesh-instanced.png)
+
+テストでは、200 個の球をゲームオブジェクトで描いた画像と、`Graphics.RenderMeshInstanced` で描いた画像を比べ、200 個すべての球の中心が描かれていて、色の差は最大 0.0039 でした。1000 個のときは、描く命令 5 回、準備 4 回でした。
+
+<ConceptDiagram diagram={flow('インスタンシングで描くとき、1つの頂点と画素は次の順に進みます。', [
+  [['番号', 'UNITY_SETUP_INSTANCE_ID（GPU が入れた番号を決める）']],
+  [['位置', '物の行列が、表のその番号の行列になる']],
+  [['物ごとの値', 'UNITY_ACCESS_INSTANCED_PROP で表のその行の _Tint を読む']],
+  [['LOD', 'unity_LODFade も、その物の割合を読む']],
+])} />
+
+## インスペクター
+
+マテリアルのインスペクターの一番下に、**Enable GPU Instancing** の欄があります。ShaderGUI では、`MaterialEditor` の `EnableInstancingField` を呼ぶだけで、この欄が出ます（シェーダーに `multi_compile_instancing` があるときだけです）。
+
+![この回のシェーダーのマテリアルのインスペクター。Rendering Mode、Main Maps、Secondary Maps、Advanced Options の順に欄が並び、Advanced Options の一番下に Enable GPU Instancing の欄があって、印が付いています。下のプレビューは白い球です。](../../../../assets/unity/rendering/19-gpu-instancing/shader-gui.png)
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1 の **Universal 3D** プロジェクト（URP 17.6.0）を用意します。
+2. `unity/Assets/Rendering/19-gpu-instancing/` を `.meta` ごと `Assets` へコピーします。`Editor` フォルダーも一緒にコピーします。
+3. **File** → **New Scene** で **Empty** を選び、空のシーンを作ります。空のゲームオブジェクトを1つ作って、**Rendering 19 Scene** のコンポーネントを付けます。
+4. Play を押すと、カメラ・光・床と 1000 個の球ができます。**Window** → **Analysis** → **Profiler** の Rendering で、Draw Calls と SetPass Calls を見ます。
+5. Play 中にインスペクターで `Gpu Instancing`、`Srp Batcher`、`Random Colors` を切り替え、数がどう変わるかを確かめます。`Srp Batcher` はプロジェクト全体の設定を変えるので、コンポーネントを止めたり消したりすると、元の値に戻します。
+6. `Draw Mode` を **Render Mesh Instanced** にすると、球のゲームオブジェクトを描かずに、行列の配列から描きます。`Lod Groups` をオンにすると、遠くの球が点を間引いて消えていきます。`Use Urp Lit` で URP の Lit と見比べられます。
+
+:::note[Unity 6 での変更]
+原文の Built-in（Unity 2017）では、物ごとの値を `UnityPerMaterial` とは別の入れ物（`InstanceProperties`）に入れ、LOD の割合を表に入れるには `#pragma instancing_options lodfade` が要りました。Unity 6 では、LOD の割合を表から読むのが既定で、やめるときに `nolodfade` を書きます。インスタンシングは Shader Model 3.5 以上の機能なので、`#pragma target 3.5` にしています。
+
+URP 17.6 では、SRP Batcher が `UnityPerMaterial` の入れ物を探すので、インスタンシングの値も `UNITY_INSTANCING_BUFFER_START(UnityPerMaterial)` で同じ名前の入れ物に入れます。インスタンシングでない版では、これはふつうの `CBUFFER_START(UnityPerMaterial)` になり、SRP Batcher を使えます。`UniversalRenderPipeline.cs` は、パイプラインを作るときに、アセットの SRP Batcher の欄の値を `GraphicsSettings.useScriptableRenderPipelineBatching` に入れます。テストでは、両方使えるときは SRP Batcher が選ばれ、`MaterialPropertyBlock` を付けた物だけが SRP Batcher から外れてインスタンシングに回ることを確かめました。
+
+Unity 6 には、同じ物を GPU の側でまとめて管理して描く **GPU Resident Drawer** もあります。URP の Lit はこのための版（`DOTS_INSTANCING_ON`）を持ちますが、この回の自作シェーダーは持ちません。`UniversalRenderPipelineAsset.IsGPUResidentDrawerSupportedBySRP` は、光を区画ごとにまとめて扱う描き方（Forward+ か Deferred+）を求め、Graphics の設定の `BatchRendererGroup Variants` も **Keep All** でないと使えません。検証用のアセットでは GPU Resident Drawer はオフです。
+
+`Graphics.RenderMeshInstanced` は原文にはない追加で、既定では1回に 511 個まで（`assumeuniformscaling` を書けば 1023 個まで）、マテリアルのインスタンシングがオンのときだけ描けます。テストでは SRP Batcher の設定を一時的に切り替え、終わったら元に戻します。描いた回数は `ProfilerRecorder` で `Draw Calls Count` と `SetPass Calls Count` を読みました（`Batches Count` は URP では 0 のままでした）。名前空間と asmdef は `CSharpLearn.Rendering.GPUInstancing`（エディター用は `CSharpLearn.Rendering.GPUInstancing.Editor`）です。
+:::
+
+## 完成版コード
+
+<details><summary>Shaders/MyInput.hlsl</summary><Code code={inputSource} lang="hlsl" title="Shaders/MyInput.hlsl" /></details>
+<details><summary>Shaders/MyLighting.hlsl</summary><Code code={lightingSource} lang="hlsl" title="Shaders/MyLighting.hlsl" /></details>
+<details><summary>Shaders/MyGPUInstancingShader.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/MyGPUInstancingShader.shader" /></details>
+<details><summary>Shaders/MyShadows.hlsl</summary><Code code={shadowsSource} lang="hlsl" title="Shaders/MyShadows.hlsl" /></details>
+<details><summary>Shaders/MyDepthOnly.hlsl</summary><Code code={depthSource} lang="hlsl" title="Shaders/MyDepthOnly.hlsl" /></details>
+<details><summary>Shaders/MyLightmapping.hlsl</summary><Code code={lightmappingSource} lang="hlsl" title="Shaders/MyLightmapping.hlsl" /></details>
+<details><summary>Scripts/GPUInstancingKeywords.cs</summary><Code code={keywordsSource} lang="csharp" title="Scripts/GPUInstancingKeywords.cs" /></details>
+<details><summary>Scripts/Rendering19Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/Rendering19Scene.cs" /></details>
+<details><summary>Editor/MyLightingShaderGUI.cs</summary><Code code={guiSource} lang="csharp" title="Editor/MyLightingShaderGUI.cs" /></details>
+
+## 課題
+
+1. SRP Batcher がオンのまま、1000 個の球に `MaterialPropertyBlock` で色を入れました。描く前の準備を減らすには、何をオンにすればよいですか。
+2. 1回のインスタンシングで 250 個まで描けるとき、700 個の球は何回の命令で描けますか。
+3. 頂点のプログラムで `UNITY_SETUP_INSTANCE_ID` を呼び忘れると、インスタンシングで描いた球はどうなりますか。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. マテリアルの Enable GPU Instancing です。色を入れた球は SRP Batcher から外れ、1つずつ準備をやり直します（テストでは 1003 回）。インスタンシングがオンなら、外れた球がまとめて描かれます（テストでは 8 回）。図の「Unity がどの描き方を選ぶか」で、物ごとの色を「あり」にして確かめられます。
+2. 700 ÷ 250 ＝ 2.8 なので、切り上げて 3 回です。図で物の数を 700 にすると、⌈700 ÷ 250⌉ ＝ 3 と出ます。
+3. 番号が決まらないので、物の行列が表の行列に置き換わりません。どの球も同じ行列で描かれ、ばらばらの場所に並びません。色も表の行から読めません。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-rendering-19-quiz" questions={[
+  { q: 'SRP Batcher が減らすのは？', choices: ['描く命令の回数', '描く前の準備のやり直し', '頂点の数'], answer: 1, explain: 'マテリアルの値を GPU に置いたままにするので、準備をやり直さずに続けて描けます。描く命令は減りません。' },
+  { q: 'GPU インスタンシングで、物ごとの位置はどこから読む？', choices: ['インスタンスの番号で選んだ表の行', 'マテリアルの _MainTex_ST', '頂点の色'], answer: 0, explain: 'UNITY_SETUP_INSTANCE_ID で番号を決めると、物の行列が表のその行の行列になります。' },
+  { q: 'URP で SRP Batcher とインスタンシングが両方オンのとき、物ごとの色がない物は？', choices: ['インスタンシングで描く', '1つずつ準備をやり直す', 'SRP Batcher で描く'], answer: 2, explain: 'SRP Batcher が先に選ばれます。テストでは描く命令 1003 回、準備 6 回で、SRP Batcher だけのときと同じでした。' },
+  { q: 'MaterialPropertyBlock で入れた _Tint を、インスタンシングの版で読む書き方は？', choices: ['_Tint をそのまま読む', 'UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _Tint)', 'unity_LODFade.x'], answer: 1, explain: 'インスタンシングの版では、表の今の番号の行の _Tint を読みます。' },
+  { q: 'Graphics.RenderMeshInstanced について正しいのは？', choices: ['1回に渡せる数に上限があり、インスタンシングがオンのマテリアルで描く', '1回呼べば、次のフレームからもずっと描かれる', 'ゲームオブジェクトが要る'], answer: 0, explain: '呼んだフレームにだけ描かれるので、Update で毎フレーム呼びます。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 1つの物を描くには、描く前の準備と描く命令が要り、どちらも CPU の手間がかかります。
+- SRP Batcher は準備を減らし、GPU インスタンシングは描く命令をまとめて減らします。
+- `multi_compile_instancing` で版を作り、`UNITY_SETUP_INSTANCE_ID` で番号を決めると、物の行列が表の行列になります。
+- 物ごとの色は `MaterialPropertyBlock` で入れ、`UNITY_ACCESS_INSTANCED_PROP` で表のその行から読みます。LOD の割合も物ごとに読めます。
+- URP は SRP Batcher を先に使い、物ごとの値がある物だけがインスタンシングに回ります。
+</Summary>
+
+次の[第20回：視差](/unity/rendering/20-parallax/)では、平らな面の UV を見る向きに合わせてずらし、でこぼこに奥行きがあるように見せます。

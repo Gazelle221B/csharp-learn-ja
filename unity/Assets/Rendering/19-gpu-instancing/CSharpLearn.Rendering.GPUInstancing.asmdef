@@ -1,0 +1,8 @@
+{
+  "name": "CSharpLearn.Rendering.GPUInstancing",
+  "rootNamespace": "CSharpLearn.Rendering.GPUInstancing",
+  "references": [
+    "Unity.RenderPipelines.Universal.Runtime",
+    "Unity.RenderPipelines.Core.Runtime"
+  ]
+}

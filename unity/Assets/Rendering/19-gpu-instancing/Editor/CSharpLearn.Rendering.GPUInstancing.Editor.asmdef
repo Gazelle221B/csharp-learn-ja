@@ -1,0 +1,10 @@
+{
+  "name": "CSharpLearn.Rendering.GPUInstancing.Editor",
+  "rootNamespace": "CSharpLearn.Rendering.GPUInstancing.Editor",
+  "references": [
+    "CSharpLearn.Rendering.GPUInstancing"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}

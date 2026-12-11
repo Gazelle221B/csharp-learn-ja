@@ -10,7 +10,7 @@ using Object = UnityEngine.Object;
 
 namespace UnityVerify
 {
-    // Rendering series, lessons 01 (matrices) and 02 (shader fundamentals). Lessons 03-04 live in ScreenshotRendering34.cs, 05-06 in ScreenshotRendering56.cs, 07-08 in ScreenshotRendering78.cs, 09-10 in ScreenshotRendering910.cs, 11-12 in ScreenshotRendering1112.cs, 13-15 in ScreenshotRendering1315.cs, 16-18 in ScreenshotRendering1618.cs.
+    // Rendering series, lessons 01 (matrices) and 02 (shader fundamentals). Lessons 03-04 live in ScreenshotRendering34.cs, 05-06 in ScreenshotRendering56.cs, 07-08 in ScreenshotRendering78.cs, 09-10 in ScreenshotRendering910.cs, 11-12 in ScreenshotRendering1112.cs, 13-15 in ScreenshotRendering1315.cs, 16-18 in ScreenshotRendering1618.cs, 19-20 in ScreenshotRendering1920.cs.
     internal static partial class ScreenshotRendering
     {
         private static readonly Color AxisX = new Color32(255, 110, 100, 255);
@@ -89,6 +89,14 @@ namespace UnityVerify
             yield return BakedShot("18-realtime-gi-probe-volumes-lod-groups/light-off", RenderingBakedScenes.RealtimeGI, RealtimeGIOff);
             yield return BakedShot("18-realtime-gi-probe-volumes-lod-groups/lod-cross-fade", RenderingBakedScenes.RealtimeGI, LodCrossFade);
             yield return BakedShot("18-realtime-gi-probe-volumes-lod-groups/gameplay", RenderingBakedScenes.RealtimeGI, RealtimeGIOn);
+            yield return Shot("19-gpu-instancing/render-mesh-instanced", RenderMeshInstancedShot);
+            yield return Shot("19-gpu-instancing/lod-cross-fade", InstancingLodCrossFade);
+            yield return InspectorShot("19-gpu-instancing/shader-gui", 760, InstancingShaderGui);
+            yield return Shot("19-gpu-instancing/gameplay", InstancingGameplay);
+            yield return Shot("20-parallax/steps", ParallaxSteps);
+            yield return Shot("20-parallax/urp-lit", ParallaxUrpLit);
+            yield return InspectorShot("20-parallax/shader-gui", 860, ParallaxShaderGui);
+            yield return Shot("20-parallax/gameplay", ParallaxOffset);
         }
 
         private static Screenshot Shot(string name, Action build) =>

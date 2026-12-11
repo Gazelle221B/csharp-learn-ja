@@ -82,7 +82,7 @@ async function main() {
         ['hex-map', 'HexMap', 27],
         ['mesh-basics', 'MeshBasics', 4],
         ['marching-squares', 'MarchingSquares', 5],
-        ['rendering', 'Rendering', 18],
+        ['rendering', 'Rendering', 20],
     ]) {
         if (captureSeries.length && series !== captureSeries[0]) continue;
         const directories = (await readdir(path.join(root, 'unity/Assets', folder), { withFileTypes: true }))

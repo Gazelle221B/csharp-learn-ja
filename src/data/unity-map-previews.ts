@@ -141,4 +141,6 @@ export const unityMapPreviews: Record<string, { image: string; outcome: string }
   'unity/rendering/16-static-lighting': { image: 'gameplay', outcome: '焼いた光で赤い壁と緑の発光が床を染め、球がプローブの光を受ける部屋' },
   'unity/rendering/17-mixed-lighting': { image: 'shadowmask', outcome: '影の距離の外の柱にも、焼いた影マスクの影が落ちる長い床' },
   'unity/rendering/18-realtime-gi-probe-volumes-lod-groups': { image: 'gameplay', outcome: '跳ね返った光が光の強さについてくる部屋と、遠さで形が替わる LOD グループ' },
+  'unity/rendering/19-gpu-instancing': { image: 'gameplay', outcome: '1つのマテリアルのまま、色とりどりの 1000 個の球をまとめて描いた大きな球' },
+  'unity/rendering/20-parallax': { image: 'gameplay', outcome: '読む UV をずらして、平らな板のタイルが持ち上がり溝が沈んで見える床' },
 };

@@ -798,7 +798,17 @@ export const checkpointNotes = {
   "unity/rendering/18-realtime-gi-probe-volumes-lod-groups": [
     "📦 ここまで: リアルタイム GI を読み、LOD グループの切り替えを点の間引きで混ぜられる。",
     "🔗 つながり: 第12回のしきい値の表を、2つの形を混ぜるのに使った。",
-    "🧭 この先は: Rendering の第19回以降は順次公開予定。ほかの Unity シリーズも進められる。"
+    "🧭 次は: 同じ形・同じマテリアルの物をたくさん、まとめて描く。"
+  ],
+  "unity/rendering/19-gpu-instancing": [
+    "📦 ここまで: SRP Batcher とインスタンシングの違いを説明し、物ごとの色を番号で表から読める。",
+    "🔗 つながり: 第13回の MaterialPropertyBlock と第18回の LOD の割合を、インスタンスごとの値として読んだ。",
+    "🧭 次は: 読む UV を見る向きに合わせてずらし、平らな面に奥行きを付ける。"
+  ],
+  "unity/rendering/20-parallax": [
+    "📦 ここまで: Offset と Limited、光線を進める3つの方法で、読む UV をずらせる。",
+    "🔗 つながり: 第6回の接線空間と高さの画像を、見る向きと視差に使った。",
+    "🧭 この先は: Rendering シリーズは完結。ほかの Unity シリーズも進められる。"
   ],
 };
 
