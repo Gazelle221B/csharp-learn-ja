@@ -194,7 +194,7 @@ if (normalWS.y > 0)
 6. 自分のマテリアルで使うときは、シェーダー **Custom/AdvancedRendering/07 Triplanar Mapping** を選び、`Albedo`・`MOHS`・`Normals` に画像を入れます。法線マップの画像は、インポート設定の `Texture Type` を `Normal map` にします。
 
 :::note[Unity 6 での変更]
-原文の `CGPROGRAM` と、Rendering シリーズの自作の光の計算（Built-in の `UNITY_BRDF_PBS`）を、`HLSLPROGRAM` と URP の `Lighting.hlsl` の `InitializeBRDFData`・`LightingPhysicallyBased`・`GetAdditionalLight` に置き換えました。ほかの光は、第3回と同じく `_CLUSTER_LIGHT_LOOP`（Forward+）のときの平行光のループと `LIGHT_LOOP_BEGIN` で足します。`LIGHT_LOOP_BEGIN` は中で `inputData` という名前の変数を読むので、その名前の引数で受け取ります。原文の自作インスペクター（ShaderGUI）は作らず、`[Toggle(_SEPARATE_TOP_MAPS)]` と `[KeywordEnum(Off, Weights, Albedo)]` の欄で切り替えます。原文の Meta パス（ライトマップを焼くときの色）は、この回では作りません。
+原文の `CGPROGRAM` と、Rendering シリーズの自作の光の計算（Built-in の `UNITY_BRDF_PBS`）を、`HLSLPROGRAM` と URP の `Lighting.hlsl` の `InitializeBRDFData`・`LightingPhysicallyBased`・`GetAdditionalLight` に置き換えました。ほかの光は、第3回と同じく `_CLUSTER_LIGHT_LOOP`（Forward+）のときの平行光のループと `LIGHT_LOOP_BEGIN` で足します。`LIGHT_LOOP_BEGIN` は中で `inputData` という名前の変数を読むので、その名前の引数で受け取ります。原文の自作インスペクター（ShaderGUI）は作らず、`[Toggle(_SEPARATE_TOP_MAPS)]` と `[KeywordEnum(Off, Weights, Albedo)]` の欄で切り替えます。原文の Meta パス（ライトマップを焼くときの色）は、この回では作りません。同じ理由で、前もって焼いておいた光や影（ライトマップ、Shadow Mask）も読みません。このシェーダーが受けるのは、その場で計算する光と影、それに周りの空から来る光だけです。この回の場面は、どれもその場で計算する光で照らしています。
 
 6枚の画像は、原文と同じく1つの読み方（サンプラー）を共有します。ただし、原文の `sampler_MainTex` の代わりに `sampler_MOHSMap` を使います。重みの表示や DepthNormals のパスでは色の画像（`_MainTex`）を読まないので、コンパイラーが `_MainTex` を取り除き、その読み方も使えなくなるからです。MOHS の高さは重みを決めるのにいつも読むので、どの組み合わせでも残ります。
 
