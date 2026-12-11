@@ -72,6 +72,9 @@ import { Viz } from '../../../components';
 | id | 置き場所 | 見せるもの |
 |---|---|---|
 | `shell` | missing-semester/概要・01〜03 | 図に出す出力はすべて `src/data/missing-semester/sessions.json` に記録した本物の実行結果で、ページが `steps(id)` で読んで props に渡す。`kind` は `layers`(あなた・ターミナル・シェル・プログラムの間を文字が行き来する)、`tree`(フォルダの木の上で cd と ls がたどる道)、`redirect`(`mode: file` で `>`・`>>`・`<`、`mode: stderr` で 1 番と 2 番の出口の行き先)、`pipe`(パイプの段ごとの中身)、`env`(シェルの変数と子のプログラムに写る環境変数)、`path-search`(PATH のフォルダを左から探す)、`signals`(合図とジョブの状態)、`regex`(sed が当てた所に印)、`sort-uniq`(`sort | uniq -c | sort -nr` の段ごとの中身)、`awk-fields`(1 行を区切った `$1`〜と使う列) |
+| `devenv` | missing-semester/04 | `sessions.json` の本物のビルド出力から知らせを読む(`tools-lib.ts` の `diagnostics` が 2 回出る警告を 1 つにまとめる)。`kind` は `lsp`(エディターと言語サーバーの間で、波線・説明・F12 の定義へ移動が行き来し、警告の行で実際に止まる)、`severity`(`.editorconfig` の none〜error の段と、error にしたときのビルドの失敗)、`format`(`dotnet format` が直した行を 1 行ずつ) |
+| `vim` | missing-semester/05 | `vim/press.sh` で記録した画面(カーソルは `[ ]`)を読む。`kind` は `modes`(ノーマル・挿入・コマンドラインのモードと、`:q` が閉じない理由)、`motion`(記録したキーでカーソルがどこからどこへ動くか)、`operator`(`d`・`c` と動き・`i"`・`a(` が選ぶ範囲) |
+| `debugging` | missing-semester/06 | 途中の値・例外の知らせ・時間を `sessions.json` の出力から読む。`kind` は `breakpoint`(止まるたびの変数と、通った配列の番号)、`stack`(例外の at の行を上から読み、コードの行に印)、`time-bars`(Stopwatch の 2 つの時間と判定、または `time` の real・user・sys。時間は例と断る) |
 
 ターミナルの画面は図解ではなく `src/components/ShellSession.astro` で描く(`figure.viz-figure` なので絵の面積に数える)。同じ記録を `npm run verify:missing-semester` が Git Bash で実行し直して照合する。
 

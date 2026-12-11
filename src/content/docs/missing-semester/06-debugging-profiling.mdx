@@ -1,0 +1,232 @@
+---
+title: デバッグとプロファイリング
+description: 思ったとおりに動かない C# のプログラムを、途中の値を出す・ログの段階を切り替える・ブレークポイントで止める・例外の知らせを読む、の 4 つのやり方で調べます。time と Stopwatch で時間を測り、どこが遅いかを見つけます。
+tldr:
+  - '🎯 動かない原因と、遅い所を探せる!'
+  - '💡 途中の値は Console.Error に出し、結果と分ける'
+  - '⚠️ 時間の数は毎回変わる。比べるのは大小の関係'
+sidebar:
+  order: 6
+module:
+  minutes: 70
+  level: 中級
+  objectives:
+    - Console.Error.WriteLine で途中の値を出し、2> で結果と分けて読める
+    - 環境変数でログの段階を切り替え、必要な細かさだけを出せる
+    - ブレークポイントで止めて、変数の値から原因を見つけられる
+    - 例外の知らせの at の行を読み、止まった行と呼んだ順を見つけられる
+    - time と Stopwatch で時間を測り、どこで時間を使っているかを比べられる
+  prerequisites:
+    - '[エディター Vim](../05-vim/)'
+    - '[例外処理](../../control-flow/07-exceptions/)'
+    - '[Span と Stopwatch](../../advanced/01-span/)'
+references:
+  - title: 'The Missing Semester 2026（原文）, Debugging and Profiling'
+    url: https://missing.csail.mit.edu/2026/debugging-profiling/
+  - title: 'The Missing Semester 2020, Debugging and Profiling'
+    url: https://missing.csail.mit.edu/2020/debugging-profiling/
+  - title: 'Visual Studio Code — C# のデバッグ(英語)'
+    url: https://code.visualstudio.com/docs/csharp/debugging
+  - title: 'Microsoft Learn — dotnet-trace'
+    url: https://learn.microsoft.com/ja-jp/dotnet/core/diagnostics/dotnet-trace
+  - title: 'Microsoft Learn — dotnet-counters'
+    url: https://learn.microsoft.com/ja-jp/dotnet/core/diagnostics/dotnet-counters
+---
+import { Quiz, Summary, Viz } from '../../../components';
+import ShellSession from '../../../components/ShellSession.astro';
+import WorkspaceFile from '../../../components/WorkspaceFile.astro';
+import { steps } from '../../../data/missing-semester/sessions';
+import { workspaceFile } from '../../../data/missing-semester/workspace';
+export const averageSource = workspaceFile('debug/average.cs');
+export const crashSource = workspaceFile('debug/crash.cs');
+
+原文は、こう始まります。「コードは、あなたが思ったとおりではなく、書いたとおりに動く」。思ったとおりに動かないとき、頭の中で考え続けるより、プログラムの中を見るほうが早く原因に届きます。
+この回では、C# のプログラムの中を見る 4 つのやり方と、どこで時間を使っているかを測るやり方を学びます。
+
+:::note[出典とライセンス]
+MIT の講義「The Missing Semester of Your CS Education」の「Debugging and Profiling」(2026 年版、2020 年版も参考)をもとに、日本語の説明と図と例を作りました。原文は Python と C の道具(pdb、gdb、strace、perf など)で示しますが、この回では C# の `Console.Error`、VS Code のデバッガー、例外の知らせ、`Stopwatch` で示します。Linux でしか使えない道具は、最後に紹介だけします。原文と同じ CC BY-NC-SA 4.0 で公開しています。[原文](https://missing.csail.mit.edu/2026/debugging-profiling/)・[ライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)
+:::
+
+## 思ったとおりに動かないプログラム
+
+`debug/average.cs` は、4 人の点数の平均を出すプログラムです。70・85・90・65 の平均は 77 のはずです。
+
+<WorkspaceFile file="debug/average.cs" />
+
+<ShellSession id="l6-bug" caption="答えは 60。77 より小さすぎます。" />
+
+コードを眺めても、すぐには分からないかもしれません。ここから、中を見るやり方を 1 つずつ使います。
+
+## 途中の値を出す: printf デバッグ
+
+いちばん手軽なのは、気になる所に「今の値を出す行」を足すやり方です。C の関数の名前から、printf デバッグと呼ばれます。ループの中に、★の 1 行を足しました。
+
+<WorkspaceFile file="debug/average-debug.cs" />
+
+足した行は `Console.WriteLine` ではなく、`Console.Error.WriteLine` で出しています。第2回で学んだ「エラー用の出口(2 番)」です。結果の出口(1 番)と分けておくと、あとで消したり、ファイルに分けたりできます。
+
+<ShellSession id="l6-print" caption="そのままだと両方が画面に出ます。2> /dev/null で途中の値を捨て、2> trace.txt でファイルに分けます。" />
+
+**やってみよう**: 出力の 1 行目が `i=1` で始まるのは、何を意味しているでしょう。
+
+<details>
+<summary>答え</summary>
+
+ループが `i = 1` から始まっていて、`scores[0]` の 70 が一度も足されていない、ということです。足した合計 240 を 4 で割るので 60 になりました。
+
+</details>
+
+## ログ: 段階を付けて出す
+
+printf デバッグの行は、直したら消します。ずっと残しておきたい途中の記録は、**ログ** と呼びます。ログは、知らせの重さで段階(レベル)を付けておき、動かすときに「どの段階から出すか」を選べるようにします。
+
+`debug/log.cs` は、文字の点数を数に直して平均を出します。途中の記録を `debug`(細かい様子)・`info`(大まかな流れ)・`error`(失敗)の 3 段階で出し、どこから出すかを環境変数 `LOG_LEVEL` で決めます。
+
+<WorkspaceFile file="debug/log.cs" />
+
+<ShellSession id="l6-log" caption="何も決めないと info から。LOG_LEVEL=debug で全部、LOG_LEVEL=error で失敗だけが出ます。結果の行はいつも同じです。" />
+
+第2回の `変数=値 コマンド` の形で、そのコマンドにだけ環境変数を渡しています。コードを書き換えずに、細かさを変えられるのがログのよい所です。
+
+:::note[本物のアプリでは]
+.NET のアプリでは、`Microsoft.Extensions.Logging` の `ILogger` がよく使われます。段階は Trace・Debug・Information・Warning・Error・Critical で、設定ファイルからどの段階を出すか選べます。ほかの人が作ったコマンドにも、細かい様子を出させるオプションがあります。`dotnet build -v d` の `-v`(verbosity、話の細かさ)がその例です。
+:::
+
+## デバッガー: 止めて、中を見る
+
+途中の値を出す行を足さなくても、プログラムを好きな所で止めて、そのときの変数を全部見られる道具があります。**デバッガー** です。VS Code では、C# Dev Kit を入れると使えます。
+
+1. `dotnet new console -o avg` でプロジェクトを作り、`average.cs` の中身を `avg/Program.cs` に写して、`avg` を VS Code で開きます。
+2. 止めたい行の左の余白を押すか、その行で `F9` を押します。赤い丸(**ブレークポイント**)が付きます。
+3. `F5` で動かします。プログラムは赤い丸の行で止まり、左の「変数」の欄に、その時の値が並びます。
+4. `F10` で 1 行進み、`F5` で次に止まる所まで進みます(`F11` は呼んでいるメソッドの中に入ります)。
+
+<Viz id="debugging" caption="6 行目で止めて 1 行進めたときに見える変数を、上で記録した途中の値(★の行の出力)から並べます。下の升は scores の番号と値です。" props={{ kind: 'breakpoint', source: averageSource, steps: steps('l6-print') }} />
+
+赤い丸を右クリックすると、「条件付きブレークポイント」に変えられます。`i == 3` のような条件を書くと、その条件が成り立ったときだけ止まります。何百回もまわるループの、気になる 1 回だけを見るときに使います。
+
+## 例外の知らせを読む
+
+止まってしまうプログラムは、止まった所を自分で知らせてくれます。`debug/crash.cs` は、点数の合計を出すはずのプログラムです。
+
+<WorkspaceFile file="debug/crash.cs" />
+
+<ShellSession id="l6-crash" caption="例外(第2期の「例外処理」で学んだ、実行中に起きた問題の知らせ)で止まりました。at の行が、止まった所と、そこを呼んだ所です。" />
+
+<Viz id="debugging" caption="上の画面と同じ知らせを、1 行ずつ読みます。at の行は、上が止まった所、下がそれを呼んだ所です。" props={{ kind: 'stack', source: crashSource, steps: steps('l6-crash') }} />
+
+読む順番は、いつも同じです。
+
+1. 1 行目の、例外の名前と説明を読む(何が起きたか)
+2. いちばん上の `at` の行の、ファイルと `:line` を見る(どこで起きたか)
+3. 下の `at` へ進み、誰がそこを呼んだかをたどる
+
+:::caution[警告を先に読む]
+`i <= values.Length` のような 1 つずれた条件は、よくあるまちがいです。配列の番号は 0 から始まるので、最後の番号は `Length - 1` です。第4回の `dotnet build` の警告と同じく、止まる前に気付ける所は、先に読んでおきます。
+:::
+
+## 時間を測る: time
+
+遅いプログラムを速くするには、まず「どれだけかかっているか」を測ります。コマンドの前に `time` を付けると、終わった後に 3 つの時間が出ます。
+
+- `real` — 始めから終わりまでの、壁の時計の時間
+- `user` — CPU(計算する部品)が、そのプログラムの計算に使った時間
+- `sys` — CPU が、ファイルを開くなど OS(Windows や Linux など、コンピューター全体を動かす土台のプログラム)の仕事に使った時間
+
+<ShellSession id="l6-time" caption="sleep 1 は待つだけなので、real が 1 秒を少し超え、user はほとんど 0 です。" />
+
+<Viz id="debugging" caption="上の画面の 3 つの時間を棒にします。数は記録したときの例です。" props={{ kind: 'time-bars', steps: steps('l6-time') }} />
+
+`sleep 1` は計算をせずに待つだけなので、real だけが長くなりました。待っている時間(ネットワークやファイルを待つ時間)は real に入り、user には入りません。
+
+:::caution[Git Bash の user と sys は小さく出る]
+2 つ目の `time dotnet run primes.cs` は、計算をたくさんするのに、user がほとんど 0 です。Git Bash の `time` は、dotnet のような Windows のプログラムが使った CPU の時間を数えられないためです。Mac で同じコマンドを動かしたときは、user が real と同じくらいの大きさになりました。Git Bash では、real だけを目安にします。
+:::
+
+## Stopwatch で、プログラムの中を測る
+
+`time` で測れるのは、プログラム全体の時間です。`dotnet run` の時間には、ビルドを確かめる時間や起動の時間も入ります。プログラムの中の「どの部分が遅いか」を知りたいときは、C# の `Stopwatch`([発展の Span のページ](../../advanced/01-span/)で使いました)で、部分ごとに測ります。
+
+`debug/primes.cs` は、60000 より小さい素数を 2 つのやり方で数えます。1 つは割る数を n の手前まで全部試し、もう 1 つは √n(n の平方根)までで止めます。
+
+<WorkspaceFile file="debug/primes.cs" />
+
+<ShellSession id="l6-stopwatch" caption="2 つのやり方の時間と、どちらが速いかの判定。個数と判定の行は、毎回同じになります。" />
+
+<Viz id="debugging" caption="上の画面の時間を棒にします。数は記録したときの例で、照合では個数と判定の行だけを確かめています。" props={{ kind: 'time-bars', steps: steps('l6-stopwatch') }} />
+
+時間の数は、動かすたびに変わります。同じパソコンでも、ほかに動いているものや、温まり具合で変わるからです。だから比べるのは、数そのものより大小の関係です。このプログラムは、判定の行を自分で出しています。
+
+## プロファイラー: 時間の使い道を自動で調べる
+
+`Stopwatch` を手で置くのは、どこが遅いか見当が付いているときです。見当が付かないときは、**プロファイラー** を使います。プロファイラーには 2 つのやり方があります。
+
+- **サンプリング**: 1 秒に何百回も「今どのメソッドを動かしている?」とのぞき見て、多く出てきたメソッドを「時間を使っている」とみなす。プログラムをほとんど遅くしない
+- **トレース**: メソッドを呼ぶたび、戻るたびに全部記録する。正確だが、記録の分だけ遅くなる
+
+<details>
+<summary>.NET のプロファイラーの道具(dotnet-trace と dotnet-counters)</summary>
+
+.NET には、Microsoft が配っているコマンドの道具があります。どちらも `dotnet tool install --global dotnet-trace` のように入れます(この回を書いたときの版は 10.0.750501 で、Windows で入れて動くことを確かめました)。
+
+- `dotnet-trace collect -- dotnet bin/Debug/net10.0/アプリの名前.dll` — アプリを動かしながらサンプリングし、`.nettrace` のファイルに記録する。`dotnet-trace report ファイル topN` で、時間を多く使ったメソッドを上から並べる
+- `dotnet-counters monitor --name アプリの名前` — 動いているアプリの CPU の使い方やメモリの量を、その場で数字で見せる
+
+出力は、パソコンとその時の様子で毎回変わるので、このページには載せていません。
+
+</details>
+
+:::note[Linux で使える道具]
+原文の `strace` は、プログラムが OS に頼んだ仕事(ファイルを開く、など)を 1 つずつ見せる Linux の道具です。Git Bash にも `strace` という名前のコマンドがありますが、別の作りで、Linux の `strace` と同じ使い方はできません。Mac では `dtruss` が近い役目です。原文の `perf`(CPU の細かい数を数えるプロファイラー)も Linux の道具です。
+:::
+
+## 課題
+
+原文の演習(デバッガーでバグを探す、ログを読む、2 つのやり方の時間を比べる)をもとに、このサイトで作った課題です。
+
+1. VS Code で `average.cs` の 6 行目に条件付きブレークポイントを置き、`i == 3` のときだけ止めてください。そのときの `total` はいくつでしょう。原因を直して、77 が出ることを確かめてください。
+2. `LOG_LEVEL=debug` で動かしたとき、debug の行がいくつ出るかを数えてください。次に、結果の行を捨てて、error の行だけを出してください。
+3. `primes.cs` の 60000 を 120000 にすると、2 つのやり方の時間はそれぞれ何倍くらいになるでしょう。予想してから確かめてください。
+4. `crash.cs` を直して、点数の合計 245 を出してください。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. `i == 3` で止まった所で 1 行進めると、`total` は 240 です(上の図の 3 回目と同じ)。ループを `int i = 0` から始めれば直ります。第3回の `sed` で書き換えた別のファイルを動かして確かめます。
+
+<ShellSession id="l6-ex1" caption="課題 1 の解答例。" />
+
+2. 第2回の `2>&1` で、エラー用の出口を結果の出口にまとめてから `grep` に流します。2 つ目は、`2>&1 >/dev/null` の順に書くと、エラー用の出口だけが `grep` に流れ、結果の行は捨てられます。
+
+<ShellSession id="l6-ex2" caption="課題 2 の解答例。" />
+
+3. 遅いやり方は、素数 1 つにつき n 回近く割るので、範囲を 2 倍にすると 4 倍近くかかります。速いやり方は √n 回ほどなので、3 倍に届きません。この記録では、遅いほうがおよそ 4 倍、速いほうが 2〜3 倍でした(数は例です)。
+
+<ShellSession id="l6-ex3" caption="課題 3 の解答例。個数は 6057 から 11301 に増えました。" />
+
+4. `<=` を `<` に変えると、番号は 0〜2 だけになります。
+
+<ShellSession id="l6-ex4" caption="課題 4 の解答例。" />
+
+</details>
+
+## 知識チェック
+
+<Quiz id="missing-semester-06-quiz" questions={[
+  { q: '途中の値を `Console.Error.WriteLine` で出すよい点は？', choices: ['プログラムが速くなる', '結果の出口と分かれるので、2> で捨てたりファイルに分けたりできる', 'ビルドの警告が出なくなる'], answer: 1, explain: 'エラー用の出口(2 番)は、結果の出口(1 番)と別に行き先を変えられます。速さや警告には関係しません。' },
+  { q: '例外の知らせの `at` の行で、いちばん上にあるのは？', choices: ['例外が起きた所(止まった所)', 'プログラムの最初の行', 'いちばん最初に呼ばれたメソッド'], answer: 0, explain: '上が止まった所で、下へ行くほど、それを呼んだ側になります。' },
+  { q: '`time sleep 1` で real が約 1 秒、user がほぼ 0 になるのはなぜ？', choices: ['Git Bash が時間を数えられないから', 'sleep が 1 秒間ずっと計算しているから', 'sleep は計算せずに待つだけで、待つ時間は real にだけ入るから'], answer: 2, explain: 'user は CPU で計算した時間です。待っている間は CPU を使いません。' },
+  { q: '時間を測る例を照合するとき、このサイトが確かめているものは？', choices: ['ms の数がぴったり同じこと', '個数と、どちらが速いかの判定の行', '何も確かめていない'], answer: 1, explain: '時間の数は毎回変わるので「例」とし、変わらない個数と判定の行、行の並びを確かめています。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 途中の値は `Console.Error.WriteLine` で出し、`2>` で結果と分けて読みます。
+- 残しておく記録はログにし、`debug`・`info`・`error` のような段階を付けて、環境変数で細かさを切り替えます。
+- デバッガーでは、ブレークポイント(`F9`)で止め、`F10` で 1 行ずつ進めて変数を見ます。条件付きブレークポイントで、気になる 1 回だけを止められます。
+- 例外の知らせは、1 行目で「何が」、いちばん上の `at` で「どこで」、下の `at` で「誰が呼んだか」を読みます。
+- `time` で全体を、`Stopwatch` で部分を測ります。時間の数は毎回変わるので、大小の関係で比べます。見当が付かないときはプロファイラーを使います。
+</Summary>
+
+ここまでで、このパスの公開済みの 6 回は終わりです。[概要](../)に戻ると、この先に予定している回と、進み具合を確かめられます。

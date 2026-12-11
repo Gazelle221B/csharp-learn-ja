@@ -69,6 +69,9 @@
 | [シェル入門](../src/content/docs/missing-semester/01-shell.mdx) | シェルとターミナル、pwd・cd・ls で場所を移る、絶対パスと相対パス、mkdir・cp・mv・rm でファイルを扱う、リダイレクト > >> <、パイプ \|、シェルスクリプトと #!、grep で行を選ぶ |
 | [コマンドライン環境](../src/content/docs/missing-semester/02-command-line-environment.mdx) | 引数とオプション、ワイルドカード * と {}、標準出力と標準エラー出力、シェル変数と環境変数、PATH でコマンドを探す、終了コードと && \|\|、ジョブとシグナル、エイリアスと .bashrc |
 | [データ加工](../src/content/docs/missing-semester/03-data-wrangling.mdx) | grep -v と grep -c、sed で文字を置き換える、正規表現のパターン、uniq -c で数え、sort -nr で並べる、awk で列を取り出す、xargs で出力を引数にする |
+| [開発環境とツール](../src/content/docs/missing-semester/04-development-environment.mdx) | dotnet build の警告を読む、言語サーバーとエディターの知らせ、.editorconfig で知らせの重さを決める、dotnet format で書き方をそろえる |
+| [エディター Vim](../src/content/docs/missing-semester/05-vim.mdx) | Vim のモードと閉じ方、Vim の動き、Vim の操作 + 動き、Vim で探す・置き換える、.vimrc とほかの道具の Vim モード |
+| [デバッグとプロファイリング](../src/content/docs/missing-semester/06-debugging-profiling.mdx) | printf デバッグ、ログの段階、デバッガーとブレークポイント、例外の知らせの at の行を読む、time で real・user・sys を測る、プロファイラー |
 
 ## コース
 

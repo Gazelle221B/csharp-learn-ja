@@ -80,6 +80,9 @@
 | シェルとコマンドラインを使う(発展の後に選ぶパス) | シェルでファイルを動かす(cd と ls、パス、リダイレクト、パイプ) | missing-semester/01 |
 | | プログラムの入口と出口を操る(引数、標準エラー出力、環境変数、PATH、終了コード、ジョブ) | missing-semester/02 |
 | | ログから数を取り出す(grep、sed、正規表現、sort と uniq、awk) | missing-semester/03 |
+| | C# を書く道具を整える(警告、言語サーバー、.editorconfig、dotnet format) | missing-semester/04 |
+| | キーだけでファイルを直す(Vim のモード、動き、操作、検索と置換) | missing-semester/05 |
+| | 原因と遅い所を探す(printf デバッグ、ログ、ブレークポイント、例外の知らせ、time、Stopwatch) | missing-semester/06 |
 | 8. Unity で動かす | 物とスクリプト(GameObject とコンポーネント) | unity/basics/01 |
 | | 点を並べてグラフにする(プレハブと繰り返し) | unity/basics/02 |
 | | 形を切り替える(数式の曲面) | unity/basics/03 |
