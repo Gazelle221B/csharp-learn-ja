@@ -68,6 +68,8 @@ namespace CSharpLearn.Rendering.MixedLighting
         bool savedSettings;
         ShadowmaskMode previousShadowmaskMode;
         float previousShadowDistance;
+        // 値を読んだ URP アセットを覚えておき、戻すときも同じアセットへ書きます。
+        UniversalRenderPipelineAsset savedPipeline;
         bool appliedUrp;
 
         public MixedLightingMode BakedMode { get => bakedMode; set => bakedMode = value; }
@@ -163,7 +165,8 @@ namespace CSharpLearn.Rendering.MixedLighting
             if (!savedSettings)
             {
                 previousShadowmaskMode = QualitySettings.shadowmaskMode;
-                if (Pipeline != null) previousShadowDistance = Pipeline.shadowDistance;
+                savedPipeline = Pipeline;
+                if (savedPipeline != null) previousShadowDistance = savedPipeline.shadowDistance;
                 savedSettings = true;
             }
             QualitySettings.shadowmaskMode = distanceShadowmask ? ShadowmaskMode.DistanceShadowmask : ShadowmaskMode.Shadowmask;
@@ -254,7 +257,8 @@ namespace CSharpLearn.Rendering.MixedLighting
             if (savedSettings)
             {
                 QualitySettings.shadowmaskMode = previousShadowmaskMode;
-                if (Pipeline != null) Pipeline.shadowDistance = previousShadowDistance;
+                if (savedPipeline != null) savedPipeline.shadowDistance = previousShadowDistance;
+                savedPipeline = null;
                 savedSettings = false;
             }
             foreach (Object resource in owned) DestroyResource(resource);
