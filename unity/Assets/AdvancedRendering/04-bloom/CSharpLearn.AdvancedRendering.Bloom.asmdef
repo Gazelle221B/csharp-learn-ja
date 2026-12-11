@@ -1,0 +1,8 @@
+{
+  "name": "CSharpLearn.AdvancedRendering.Bloom",
+  "rootNamespace": "CSharpLearn.AdvancedRendering.Bloom",
+  "references": [
+    "Unity.RenderPipelines.Universal.Runtime",
+    "Unity.RenderPipelines.Core.Runtime"
+  ]
+}

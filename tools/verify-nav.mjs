@@ -107,9 +107,9 @@ const renderingSeries = {
 const advancedRenderingSeries = {
   directory: 'advanced-rendering',
   label: 'Advanced Rendering',
-  lessons: ['01-flat-and-wireframe-shading', '02-tessellation', '03-surface-displacement'],
+  lessons: ['01-flat-and-wireframe-shading', '02-tessellation', '03-surface-displacement', '04-bloom', '05-depth-of-field'],
   previous: 'rendering/20-parallax/',
-  previewAlt: /高さの画像で頂点を持ち上げ、こぶが影を落とす板/,
+  previewAlt: /ピントの合った柱だけがくっきりし、手前と奥の柱がぼける並木/,
   checkSliders: true,
 };
 const finalMeshSlugs = proceduralMeshSlugs.slice(-2);

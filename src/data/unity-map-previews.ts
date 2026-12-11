@@ -146,4 +146,6 @@ export const unityMapPreviews: Record<string, { image: string; outcome: string }
   'unity/advanced-rendering/01-flat-and-wireframe-shading': { image: 'gameplay', outcome: 'なめらかな球、三角形ごとに平らな球、三角形の辺に線を引いた球' },
   'unity/advanced-rendering/02-tessellation': { image: 'gameplay', outcome: '画面の上で約 40 画素ずつに分けた四角形と、ほとんど分けない小さな三角形の球' },
   'unity/advanced-rendering/03-surface-displacement': { image: 'gameplay', outcome: '高さの画像で頂点を持ち上げ、こぶが影を落とす板' },
+  'unity/advanced-rendering/04-bloom': { image: 'gameplay', outcome: '明るさの違う5つの光る球のうち、しきい値より明るい球だけがにじむ画面' },
+  'unity/advanced-rendering/05-depth-of-field': { image: 'gameplay', outcome: 'ピントの合った柱だけがくっきりし、手前と奥の柱がぼける並木' },
 };

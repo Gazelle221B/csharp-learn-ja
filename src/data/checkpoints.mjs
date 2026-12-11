@@ -823,7 +823,17 @@ export const checkpointNotes = {
   "unity/advanced-rendering/03-surface-displacement": [
     "📦 ここまで: 高さの画像で頂点を動かし、影と深さも動いた形で描ける。",
     "🔗 つながり: 第2回で増やした頂点と、Rendering 第20回の高さの画像を組み合わせた。",
-    "🧭 この先は: Advanced Rendering の第4回以降は順次公開予定。ほかの Unity シリーズも進められる。"
+    "🧭 次は: 三角形から離れ、描き終えた画面の明るい所を周りへにじませる。"
+  ],
+  "unity/advanced-rendering/04-bloom": [
+    "📦 ここまで: Renderer Feature で画面を半分ずつ縮めて広げ、しきい値より明るい所をにじませられる。",
+    "🔗 つながり: Custom SRP 第11回の Bloom を、URP の中に Rendering 第13回の Renderer Feature で差し込んだ。",
+    "🧭 次は: 深度の画像を読み、ピントの合った距離から外れた所をぼかす。"
+  ],
+  "unity/advanced-rendering/05-depth-of-field": [
+    "📦 ここまで: 深度から CoC を求め、円盤の上の点で手前と奥を分けてぼかし、元の絵と混ぜられる。",
+    "🔗 つながり: 第4回と同じ Renderer Feature で、Flow 第4回の LinearEyeDepth で深度を奥行きに直した。",
+    "🧭 この先は: Advanced Rendering の第6回以降は順次公開予定。ほかの Unity シリーズも進められる。"
   ],
 };
 

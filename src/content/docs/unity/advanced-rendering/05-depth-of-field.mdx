@@ -1,0 +1,250 @@
+---
+title: Depth of Field
+description: 第4回と同じ Renderer Feature で深度の画像を読み、ピントの合った距離から外れた所をぼかします。深度からぼけの大きさ（CoC）を決め、円盤の上に並べた点で読んでボケを作り、手前と奥のぼけを分けて集めてから、元の絵と混ぜます。URP 標準の Depth of Field とも比べます。
+tldr:
+  - '🎯 深度からぼけの大きさを決め、ピントの外だけをぼかす'
+  - '💡 円盤の上の点を読むと、明るい点が丸いボケになる'
+  - '⚠️ 手前のぼけは輪郭を越えて広げ、奥のぼけは手前の物に重ねない'
+sidebar:
+  order: 19
+module:
+  minutes: 75
+  level: 中級
+  objectives:
+    - Renderer Feature で深度の画像を用意してもらい、深度をカメラからの奥行きに直せる
+    - 奥行き・ピントの距離・範囲・ボケの大きさから、CoC を式で求められる
+    - 円盤の上に並べた点を半分の大きさの画像で読み、CoC で重みを付けてボケを作れる
+    - 手前と奥のぼけを分けて集め、元の絵と混ぜる割合を説明できる
+  prerequisites:
+    - 第4回の Renderer Feature と半分の大きさの画像
+    - Flow 第4回の深度の画像と LinearEyeDepth
+    - Rendering 第14回の深度（カメラの向きに沿った奥行き）
+references:
+  - title: 'Catlike Coding（原文） Advanced Rendering 5, Depth of Field'
+    url: https://catlikecoding.com/unity/tutorials/advanced-rendering/depth-of-field/
+  - title: 'Unity マニュアル: Depth of Field Volume Override reference for URP'
+    url: https://docs.unity3d.com/6000.6/Documentation/Manual/urp/post-processing-depth-of-field.html
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import shaderSource from '../../../../../unity/Assets/AdvancedRendering/05-depth-of-field/Shaders/DepthOfField.shader?raw';
+import effectSource from '../../../../../unity/Assets/AdvancedRendering/05-depth-of-field/Scripts/DepthOfFieldEffect.cs?raw';
+import featureSource from '../../../../../unity/Assets/AdvancedRendering/05-depth-of-field/Scripts/DepthOfFieldEffectFeature.cs?raw';
+import sceneSource from '../../../../../unity/Assets/AdvancedRendering/05-depth-of-field/Scripts/AdvancedRendering05Scene.cs?raw';
+
+カメラで写真を撮ると、ピントの合った距離の物はくっきり写り、それより手前や奥の物はぼけます。この、くっきり写る奥行きの幅を **Depth of Field**（被写界深度）といいます。ゲームの画面は、ふつうはどこもくっきりです。この回では、第4回と同じ Renderer Feature で描き終えた画面を受け取り、深度の画像を読んで、ピントの外だけをぼかします。
+
+![Advanced Rendering 第5回の完成画面。市松模様の床の上に、手前の左から奥の右へ、赤・橙・緑・黄・水色・青・紫の柱が斜めに並んでいます。ピントの距離 6 の緑の柱はくっきりし、手前の赤と橙の柱と、奥の柱ほど大きくぼけています。奥の小さな光の点は、白い丸いボケになっています。](../../../../assets/unity/advanced-rendering/05-depth-of-field/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Advanced Rendering 5」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/advanced-rendering/depth-of-field/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 深度の画像を読む
+
+どこをどれだけぼかすかは、画素ごとの奥行きで決まります。[Flow 第4回](/unity/flow/04-looking-through-water/)と同じく、URP が作る**深度の画像**（`_CameraDepthTexture`）を読みます。Renderer Feature のパスで `ConfigureInput` を呼ぶと、URP はこの画像を作ってくれます。
+
+```csharp
+pass = new DepthOfFieldPass { renderPassEvent = RenderPassEvent.BeforeRenderingPostProcessing };
+pass.ConfigureInput(ScriptableRenderPassInput.Depth);
+```
+
+`RecordRenderGraph` の中では、Render Graph から `resources.cameraDepthTexture` で受け取ります。まだ作られていないとき（`IsValid()` が false）は、何もしません。
+
+深度の画像に入っているのは、奥行きそのものではありません。近い所ほど細かく刻んだ 0〜1 の値です。Flow 第4回と同じ `LinearEyeDepth` で、カメラからの奥行き（ワールドの長さ）に直します。`_ZBufferParams` は、カメラの手前と奥の描く範囲（`Near` と `Far`）から URP が作って渡す4つの数です。
+
+```hlsl
+float depth = LoadSceneDepth(uint2(input.positionCS.xy));
+depth = LinearEyeDepth(depth, _ZBufferParams);
+```
+
+この式は、遠近のあるカメラのための式です。遠近のない（正射影の）カメラでは、深度の値と奥行きの関係が違うので、このままでは使えません。この回は遠近のあるカメラだけを考えます（原文も同じです）。
+
+## ぼけの大きさを決める
+
+レンズのぼけでは、1つの点が、小さな円になって写ります。この円を **CoC**（Circle of Confusion）といいます。原文と同じく、CoC を簡単な式で決めます。
+
+```hlsl
+float coc = (depth - _FocusDistance) / _FocusRange;
+coc = clamp(coc, -1, 1) * _BokehRadius;
+```
+
+シェーダーの `_FocusDistance`・`_FocusRange`・`_BokehRadius` には、カメラの部品の3つの値を、C# がそのまま渡します。
+
+- **ピントの距離**（`focusDistance`）：この奥行きの物はぼけません（CoC 0）。
+- **範囲**（`focusRange`）：ピントの距離からこの長さだけ離れると、ぼけが一番大きくなります。それより離れても、−1〜1 に止めるので同じです。
+- **ボケの大きさ**（`bokehRadius`）：一番大きいぼけの半径です。後で読む、半分の大きさの画像の画素で数えます。
+
+ピントより奥の CoC は正、手前は負です。符号を残しておくのは、後で手前と奥を分けて扱うためです。CoC は色ではなく、負もある数なので、1 チャンネルの小数の画像（`R16_SFloat`、原文の RHalf）に書きます。
+
+<Viz id="advanced-rendering-post" props={{ kind: 'coc-curve' }} caption="ピントの距離・範囲・ボケの大きさ・深度を変えて、引いて割る、−1〜1 に止める、ボケの大きさを掛ける、の3つの段で CoC を求めます。" />
+
+`showCoC`（インスペクターでは `Show Co C`）をオンにすると、ぼかした絵の代わりに、CoC を色で見せます。奥（正）は白、手前（負）は赤で、明るいほどぼけが大きい所です。ピントの合った所は黒になります。
+
+![同じ場面を2つ並べた画像。左はぼかす前の絵で、柱が手前の左から奥の右へ並んでいます。右は CoC を色で見せた絵で、空と奥の床は白、手前の床と手前の赤と橙の柱は赤、ピントの距離 6 の緑の柱は黒、その奥の黄色の柱は灰色です。](../../../../assets/unity/advanced-rendering/05-depth-of-field/coc.png)
+
+テストでは、ピントの距離 6・範囲 3・ボケの大きさ 4 で、画面をおおう板の CoC を色で読みました。奥行き 6 では黒（0.000）、7.5 では白っぽい灰色（0.498）、4.5 では赤（R が 0.502、G が 0.000）、12 では白（1.000）でした。式の値は 0、0.5、−0.5、2 を 1 に止めて 1 です。
+
+## 円盤の上の点で読む
+
+ぼかすには、まわりの画素を読んで混ぜます。原文は、画素のまわりの**円盤の上に並べた点**を読みます。並べ方は、真ん中に1つ、その外に輪を2つ置き、外側の輪は内側の2倍の数にします。中くらいの並びは 1 ＋ 7 ＋ 14 ＝ 22 点、小さい並びは 1 ＋ 5 ＋ 10 ＝ 16 点です。点を円盤の上に散らすと、明るい点が、丸いボケになります。
+
+原文は、この並びを Unity の後処理のパッケージから表のまま写しました。この翻案では、同じ位置を式で作り、配列 `_BokehKernel` に入れてシェーダーへ渡します。
+
+```csharp
+float bias = 1f / perRing;
+float radius = (ring + bias) / (rings + bias);
+int ringCount = ring * perRing;
+for (int i = 0; i < ringCount; i++)
+{
+    float angle = 2f * Mathf.PI * i / ringCount;
+    points[count++] = new Vector4(radius * Mathf.Cos(angle), radius * Mathf.Sin(angle), 0f, 0f);
+}
+```
+
+点の位置は、半径 1 の円の中に収まります。シェーダーは、これにボケの大きさを掛けて、画素の長さにします。
+
+<Viz id="advanced-rendering-post" props={{ kind: 'bokeh-kernel' }} caption="並び・ボケの大きさ・読んだ点の CoC を変えて、16 点と 22 点の位置、読む所までの画素の長さ、重みが付く点を追います。" />
+
+### 半分の大きさで読む
+
+22 点を、元の大きさの画面の全部の画素で読むのは重い仕事です。そこで第4回と同じく、まず半分の大きさの画像へ縮めます（`Prefilter` のパス）。ボケの大きさを半分の大きさの画像の画素で数えるのは、このためです。元の画面では2倍の長さに広がります。
+
+縮めるときは、色と CoC を1枚の画像に入れます。色は R・G・B、CoC は α です。4つの画素の CoC のうち、絶対値が一番大きいものを使います。色は、明るい色ほど軽い重み（1 ÷ (1 ＋ 一番大きい成分)）で混ぜます。とても明るい1画素だけが、大きなボケになるのを抑えるためです。α に負の値を入れるので、この画像は HDR でなくても小数の形式（`R16G16B16A16_SFloat`）で作ります。
+
+![同じ場面を、ボケの大きさ 1, 4, 8 で3つ並べた画像。1 ではピントの外の柱が少しぼけるだけです。4 では手前の赤い柱と奥の柱がはっきりぼけ、奥の小さな光の点が丸くにじみます。8 では手前と奥の柱が大きくぼけ、光の点は、読んだ点の並びが見える大きな丸いボケになります。](../../../../assets/unity/advanced-rendering/05-depth-of-field/bokeh-radius.png)
+
+テストでは、黒い背景の奥行き 15（CoC は 1 に止まる）に、約 6 画素四方の白い点を置きました。明るさが 0.01 を超える画素は、点の真ん中から右へ、ボケの大きさ 1 で 7 画素、2 で 8 画素、8 で 19 画素先まで続きました。数は 192、276、1204 画素でした。
+
+## 手前と奥を分ける
+
+点をただ平均すると、困ったことが起きます。ピントの合ったくっきりした物のすぐ後ろに、ぼけた背景があるとします。背景の点を読むと、くっきりした物の上にまで、背景のぼけがにじみ出てしまいます。逆に、手前のぼけた物は、輪郭を越えて、奥のくっきりした物の上まで広がるのが自然です。
+
+そこで、`Bokeh` のパスは、読んだ点を**奥のぼけ**と**手前のぼけ**に分けて集めます。点が描いている画素まで届くかどうかは、点の CoC（届く半径）と、点までの距離で決めます。
+
+```hlsl
+half Weigh(half coc, half radius)
+{
+    return saturate((coc - radius + 2) / 2);
+}
+```
+
+届く半径が距離より 2 画素以上大きければ 1、距離以下なら 0、その間はなめらかに変えます。
+
+```hlsl
+half bgw = Weigh(max(0, min(s.a, coc)), radius);
+bgColor += s.rgb * bgw;
+bgWeight += bgw;
+
+half fgw = Weigh(-s.a, radius);
+fgColor += s.rgb * fgw;
+fgWeight += fgw;
+```
+
+- **奥**：点の CoC が正のときだけ使い、しかも、描いている画素自身の CoC を超えない分だけ届かせます。くっきりした画素（CoC 0）には、奥のぼけが入りません。
+- **手前**：点の CoC が負なら、その大きさで届きます。描いている画素の CoC は見ないので、くっきりした物の上にも広がります。
+
+最後に、手前の重みの合計（`fgWeight`）が大きいほど、手前の色を多く使います。原文と同じく、重みの合計に π を掛け、点の数で割って、1 で止めた値を割合にします。この割合は、ぼかした絵の α に残します。
+
+<ConceptDiagram diagram={flow('半分の大きさで読み、手前と奥を分けて集めてから、元の大きさの絵に戻します。', [
+  [['CoC', '深度から CoC を求め、元の大きさの 1 チャンネルの画像へ']],
+  [['Prefilter', '半分の大きさへ。色は明るさで重みを付け、α に CoC']],
+  [['Bokeh', '円盤の上の点を読み、奥と手前を分けて集めて混ぜる']],
+  [['Postfilter', '斜め4か所の平均で、もう一度ならす']],
+  [['Combine', '元の絵と、ぼかした絵を混ぜる']],
+])} />
+
+### 元の絵と混ぜる
+
+`Combine` のパスは、元の大きさの絵と、ぼかした絵（半分の大きさ）を混ぜます。混ぜる割合は2つです。1つは元の大きさの CoC から決めた割合で、`smoothstep(0.1, 1, abs(coc))` です（第1回の `smoothstep` と同じ関数です）。もう1つは、ぼかした絵の α に入れた、手前のぼけの割合です。
+
+```hlsl
+half dofStrength = smoothstep(0.1, 1, abs(coc));
+half3 color = lerp(source.rgb, dof.rgb, dofStrength + dof.a - dofStrength * dof.a);
+```
+
+2つの割合 x と y を、x ＋ y − x × y で合わせます。どちらかが 1 なら 1、両方 0 なら 0 です。ピントの合った所（x ＝ 0）でも、手前のぼけが広がってきていれば（y が大きい）、ぼかした絵を使います。
+
+<Viz id="advanced-rendering-post" props={{ kind: 'dof-combine' }} caption="CoC と手前のぼけの割合を変えて、元の絵とぼかした絵を混ぜる割合を追います。" />
+
+テストでは、ピントの距離 6 の暗い壁（0.1）の手前、奥行き 3（CoC −4）の左半分に白い板を置きました。板の輪郭から 4 画素右の、ピントの合った壁の上の明るさは、ぼかす前の 0.0980 から 0.4745 になり、手前のぼけが輪郭を越えて広がりました。白い板を奥行き 12（CoC ＋4）の奥へ移すと、同じ所は 0.0980 から 0.1046 で、奥のぼけはピントの合った壁の上にほとんど広がりませんでした。
+
+縦じまの板を、ピントの距離からずらしながら写すと、しまの明るさのばらつき（くっきりなら 0.5）は、奥行き 6 で 0.4779、6.75 で 0.2121、7.5 で 0.1736、9 で 0.0054 と、ピントから離れるほど小さくなりました。手前の 4.5 でも 0.1736 でした。
+
+ピントの距離ちょうどの 6 でも、0.5000 から 0.4779 へ少しだけ下がります。これは原文と同じ作りのためです。真ん中の点（距離 0）は、手前の重みにいつも 1 だけ入ります。そのため、手前のぼけの割合が π ÷ 22 ≈ 0.14 になり、半分の大きさの絵が少し混ざります。
+
+## URP の Depth of Field と比べる
+
+URP にも、Volume で足す標準の Depth of Field があります。Advanced Rendering 05 Scene の `Source` を `Urp Gaussian` か `Urp Bokeh` にすると、自作のぼかしを止めて、こちらに切り替わります。
+
+![同じ場面を3つ並べた画像。左は自作のぼかしで、手前の赤い柱と奥の柱がぼけています。真ん中は URP の Gaussian（始まり 7、終わり 16）で、奥の柱だけが少しぼけ、手前の柱はくっきりです。右は URP の Bokeh（ピント 6、F 値 1、焦点距離 50 mm）で、手前と奥の柱が少しぼけています。](../../../../assets/unity/advanced-rendering/05-depth-of-field/urp-comparison.png)
+
+しくみと設定の違いは、次のとおりです（URP 17.6 の `DepthOfField.cs`・`DepthOfFieldBokehProcessPass.cs`・`GaussianDepthOfField.shader`・`BokehDepthOfField.shader` で確かめました）。
+
+- **Gaussian**：始まり（`Start`、既定 10）から終わり（`End`、既定 30）の間で CoC を 0〜1 に増やします。式は saturate((奥行き − 始まり) ÷ (終わり − 始まり)) で、**奥だけ**をぼかします。ぼかし方は釣り鐘形で、一番大きい半径は `Max Radius`（既定 1、0.5〜1.5）です。
+- **Bokeh**：レンズの値から CoC を決めます。焦点距離 F ＝ `Focal Length` ÷ 1000、A ＝ `Focal Length` ÷ `Aperture`（F 値）で、一番大きい CoC は (A × F) ÷ (ピントの距離 − F) です。画素ごとの CoC は (1 − ピントの距離 ÷ 奥行き) × 一番大きい CoC で、手前も奥もぼけます。自作と同じく半分の大きさで、42 点を読みます。
+- **自作**：ピントの距離と範囲から、手前と奥を同じ形（直線を −1〜1 で止める）で決めます。レンズの値は使いません。
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1 の **Universal 3D** プロジェクト（URP 17.6.0）を用意します。
+2. `unity/Assets/AdvancedRendering/05-depth-of-field/` を `.meta` ごと `Assets` へコピーします。
+3. Universal Renderer アセットの `Renderer Features` で `Add Renderer Feature` を押し、**Depth Of Field Effect Feature** を足します。
+4. **File** → **New Scene** で **Empty** を選び、空のシーンを作ります。空のゲームオブジェクトを1つ作って、**Advanced Rendering 05 Scene** のコンポーネントを付けます。
+5. Play を押すと、カメラ（Depth Of Field Effect 付き）・光・市松模様の床・7本の柱・奥の光の点ができます。カメラの Depth Of Field Effect で `Focus Distance`・`Focus Range`・`Bokeh Radius`・`Kernel` を変え、`Show Co C` で CoC を色で見ます。
+6. シーンの部品の `Source` を `Urp Gaussian` か `Urp Bokeh` にすると、URP の Depth of Field に切り替わります。確かめた後は、足した Renderer Feature を外して元に戻します。
+
+:::note[Unity 6 での変更]
+原文の `OnRenderImage` と `Graphics.Blit` を、第4回と同じ Renderer Feature の `RecordRenderGraph` に書き換えました。原文の `Camera.depthTextureMode` の代わりに、パスの `ConfigureInput(ScriptableRenderPassInput.Depth)` で深度の画像を頼み、`UniversalResourceData.cameraDepthTexture` を `_CameraDepthTexture` として渡します。シェーダーは URP の `DeclareDepthTexture.hlsl` の `LoadSceneDepth` で読み、`Common.hlsl` の `LinearEyeDepth(depth, _ZBufferParams)` で奥行きに直します。この式は 1 ÷ (`_ZBufferParams.z` × 深度 ＋ `_ZBufferParams.w`) で、遠近のあるカメラ用です。`UnityInput.hlsl` のコメントのとおり、深度の向きが逆（近いほど大きい値）の環境では、URP がその向きに合わせた4つの数（x ＝ −1 ＋ Far ÷ Near、y ＝ 1、z ＝ x ÷ Far、w ＝ 1 ÷ Far）を `_ZBufferParams` に入れるので、同じ式で奥行きになります。
+
+深度の画像には、不透明な物しか書かれません。透明な物は深度を書かないので、その奥の深度でぼけ方が決まります（原文も透明な物は扱いません）。深度の画像は色の画像と1画素ずつ合わせて読むので、カメラの MSAA（`allowMSAA`）は切ります。
+
+原文の最後のパスは、別の画像へ書いた結果を画面へ写しました。この翻案は、混ぜた結果を新しい画像に描き、`resources.cameraColor` をその画像に取り替えます。後に続く URP の後処理と画面への書き出しは、取り替えた画像をカメラの色として読みます。
+
+原文の円盤の点の並び（`DiskKernels.hlsl` から写した表）は、同じ位置を C# の式で作り、`SetVectorArray` で `_BokehKernel` へ渡します。テストは Gamma と Linear の両方のカラースペースで通ることを確かめ、本文の数値は Gamma で測った値です（CoC・くっきりさ・広がりは Linear でも同じ値でした。暗い壁の明るさは、色の変換のため Linear では違う値になります）。テストと図の撮影は、検証用のパイプラインの Universal Renderer にこの回の Renderer Feature を一時的に足し、終わったら取り除きます。URP 標準の効果と比べる図では、検証用の Universal Renderer に URP の後処理の設定（`PostProcessData`）を一時的に入れ、終わったら元の値に戻します。名前空間と asmdef は `CSharpLearn.AdvancedRendering.DepthOfField` です。
+:::
+
+## 完成版コード
+
+<details><summary>Scripts/DepthOfFieldEffect.cs</summary><Code code={effectSource} lang="csharp" title="Scripts/DepthOfFieldEffect.cs" /></details>
+<details><summary>Scripts/DepthOfFieldEffectFeature.cs</summary><Code code={featureSource} lang="csharp" title="Scripts/DepthOfFieldEffectFeature.cs" /></details>
+<details><summary>Shaders/DepthOfField.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/DepthOfField.shader" /></details>
+<details><summary>Scripts/AdvancedRendering05Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/AdvancedRendering05Scene.cs" /></details>
+
+## 課題
+
+1. ピントの距離 6、範囲 3、ボケの大きさ 4 のとき、奥行き 8 の画素の CoC はいくつですか。奥行き 2 ならどうですか。
+2. 中くらいの並び（22 点）で、ボケの大きさ 4 のとき、内側の輪の点は、半分の大きさの画像で何画素離れた所を読みますか。
+3. ピントの合った画素（CoC 0）で、手前のぼけの割合が 0.5 でした。元の絵とぼかした絵を、どんな割合で混ぜますか。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. (8 − 6) ÷ 3 ≈ 0.67 で、4 を掛けて約 2.67 です。奥行き 2 は (2 − 6) ÷ 3 ≈ −1.33 を −1 に止め、−4 です。図の「深度からぼけの大きさ（CoC）を決める」で、深度を 8 や 2 にすると確かめられます。
+2. 内側の輪の半径は (1 ＋ 1/7) ÷ (2 ＋ 1/7) ＝ 8 ÷ 15 ≈ 0.533 で、4 を掛けて約 2.13 画素です。図の「円盤の上に並べた点で読む」で確かめられます。
+3. CoC 0 では smoothstep の割合は 0 なので、0 ＋ 0.5 − 0 × 0.5 ＝ 0.5 です。元の絵とぼかした絵を半分ずつ混ぜます。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-advanced-rendering-05-quiz" questions={[
+  { q: 'Renderer Feature のパスで ConfigureInput(ScriptableRenderPassInput.Depth) を呼ぶのはなぜ？', choices: ['カメラの MSAA を切るため', 'URP に深度の画像を作ってもらうため', '色の画像を HDR にするため'], answer: 1, explain: 'これで URP が深度の画像を作り、Render Graph の cameraDepthTexture で受け取れます。' },
+  { q: 'ピントの距離 6、範囲 3 のとき、奥行き 12 の画素の CoC は？（ボケの大きさ 4）', choices: ['8', '0', '4'], answer: 2, explain: '(12 − 6) ÷ 3 ＝ 2 を 1 に止め、4 を掛けて 4 です。テストでも、奥行き 12 の CoC の色は白（1.000）でした。' },
+  { q: '奥のぼけを、描いている画素の CoC までに止めるのはなぜ？', choices: ['奥のぼけが、手前のくっきりした物の上ににじみ出ないようにするため', '計算を速くするため', '明るい点を丸くするため'], answer: 0, explain: 'テストでは、奥の白い板のぼけは、手前のピントの合った壁の上で 0.0980 から 0.1046 にしか変わりませんでした。' },
+  { q: 'URP の Depth of Field の Gaussian で、ピントより手前の物は？', choices: ['奥と同じだけぼける', '一番大きくぼける', 'ぼけない'], answer: 2, explain: 'Gaussian の CoC は saturate((奥行き − 始まり) ÷ (終わり − 始まり)) なので、始まりより手前は 0 です。' },
+]} />
+
+## まとめ
+
+<Summary>
+- `ConfigureInput` で深度の画像を作ってもらい、`LinearEyeDepth` でカメラからの奥行きに直します（遠近のあるカメラ用の式）。
+- CoC は (奥行き − ピントの距離) ÷ 範囲 を −1〜1 に止め、ボケの大きさを掛けた値です。奥は正、手前は負です。
+- 半分の大きさの画像で、円盤の上に並べた 16 点か 22 点を読み、点の CoC が届く所だけを重みに入れます。
+- 奥のぼけは自分の CoC までに止め、手前のぼけは外へ広げます。元の絵とは、CoC と手前のぼけの割合で混ぜます。
+</Summary>
+
+第1〜5回で、三角形の形と、描き終えた画面の仕上げの方法を書きました。第6回以降は順次公開予定です。全体の流れは [Advanced Rendering の概要](/unity/advanced-rendering/) でふり返れます。

@@ -36,6 +36,8 @@
     "CSharpLearn.AdvancedRendering.FlatWireframe",
     "CSharpLearn.AdvancedRendering.Tessellation",
     "CSharpLearn.AdvancedRendering.SurfaceDisplacement",
+    "CSharpLearn.AdvancedRendering.Bloom",
+    "CSharpLearn.AdvancedRendering.DepthOfField",
     "CSharpLearn.MarchingSquares.PartitioningSpace",
     "CSharpLearn.MarchingSquares.SharingAndCrossing",
     "CSharpLearn.MarchingSquares.StayingSharp",

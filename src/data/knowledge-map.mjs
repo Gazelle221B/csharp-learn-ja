@@ -292,6 +292,8 @@ export const knowledgeMap = [
       { id: 'advanced-rendering-flat-wireframe', label: '三角形ごとの陰影と線', term: 'ddx と ddy、geometry のプログラム、重心座標、fwidth と smoothstep', pages: ['unity/advanced-rendering/01-flat-and-wireframe-shading'] },
       { id: 'advanced-rendering-tessellation', label: '三角形を GPU で細かく分ける', term: 'hull と domain、辺と内側の係数、分け方の数え方、画面の上での辺の長さ', pages: ['unity/advanced-rendering/02-tessellation'] },
       { id: 'advanced-rendering-surface-displacement', label: '高さの画像で頂点を動かす', term: '変位の強さ、影と深さのパス、法線マップ、視界の外を捨てる余白', pages: ['unity/advanced-rendering/03-surface-displacement'] },
+      { id: 'advanced-rendering-bloom', label: '明るい所を画面の上でにじませる', term: 'Renderer Feature、縮めて広げる段、箱形のぼかし、しきい値と knee、強さ', pages: ['unity/advanced-rendering/04-bloom'] },
+      { id: 'advanced-rendering-depth-of-field', label: 'ピントの外をぼかす', term: '深度の画像、CoC、円盤の上の点、手前と奥のぼけ、元の絵と混ぜる', pages: ['unity/advanced-rendering/05-depth-of-field'] },
     ],
   },
   {
