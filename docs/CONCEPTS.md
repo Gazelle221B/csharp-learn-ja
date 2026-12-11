@@ -65,6 +65,10 @@
 | [ソースジェネレーター](../src/content/docs/advanced/03-source-generators.mdx) | ソースジェネレーター、partial メソッド、GeneratedRegex、JSON のソース生成、LibraryImport、インクリメンタルジェネレーター |
 | [unsafe と相互運用](../src/content/docs/advanced/04-unsafe-and-interop.mdx) | unsafe、ポインター、fixed、DllImport、Marshal、BitConverter、呼び出し規約 |
 | [スレッドと同期](../src/content/docs/advanced/05-threads-and-sync.mdx) | スレッド、Task.Run、Parallel.For、データ競合、lock、Lock 型、Interlocked、ConcurrentDictionary、デッドロックの防ぎ方 |
+| [シェルとコマンドライン](../src/content/docs/missing-semester/index.mdx) | — |
+| [シェル入門](../src/content/docs/missing-semester/01-shell.mdx) | シェルとターミナル、pwd・cd・ls で場所を移る、絶対パスと相対パス、mkdir・cp・mv・rm でファイルを扱う、リダイレクト > >> <、パイプ \|、シェルスクリプトと #!、grep で行を選ぶ |
+| [コマンドライン環境](../src/content/docs/missing-semester/02-command-line-environment.mdx) | 引数とオプション、ワイルドカード * と {}、標準出力と標準エラー出力、シェル変数と環境変数、PATH でコマンドを探す、終了コードと && \|\|、ジョブとシグナル、エイリアスと .bashrc |
+| [データ加工](../src/content/docs/missing-semester/03-data-wrangling.mdx) | grep -v と grep -c、sed で文字を置き換える、正規表現のパターン、uniq -c で数え、sort -nr で並べる、awk で列を取り出す、xargs で出力を引数にする |
 
 ## コース
 

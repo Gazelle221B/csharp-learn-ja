@@ -145,6 +145,13 @@ export const knowledgeMap = [
     ],
   },
   {
+    id: 'missing-semester', label: 'シェルとコマンドラインを使う', nodes: [
+      { id: 'ms-shell', label: 'シェルでファイルを動かす', term: 'cd と ls、パス、リダイレクト、パイプ', pages: ['missing-semester/01-shell'] },
+      { id: 'ms-environment', label: 'プログラムの入口と出口を操る', term: '引数、標準エラー出力、環境変数、PATH、終了コード、ジョブ', pages: ['missing-semester/02-command-line-environment'] },
+      { id: 'ms-wrangling', label: 'ログから数を取り出す', term: 'grep、sed、正規表現、sort と uniq、awk', pages: ['missing-semester/03-data-wrangling'] },
+    ],
+  },
+  {
     id: 'unity', label: 'Unity で動かす', nodes: [
       { id: 'gameobjects', label: '物とスクリプト', term: 'GameObject とコンポーネント', pages: ['unity/basics/01-game-objects-and-scripts'] },
       { id: 'graphs', label: '点を並べてグラフにする', term: 'プレハブと繰り返し', pages: ['unity/basics/02-building-a-graph'] },

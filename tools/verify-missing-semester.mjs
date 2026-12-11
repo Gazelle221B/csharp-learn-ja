@@ -1,0 +1,261 @@
+// Runs every terminal example of the Missing Semester path in a real bash and
+// compares the output with the recording that the pages display.
+//
+//   npm run verify:missing-semester            照合する(既定)
+//   npm run verify:missing-semester -- --record 実行し直して記録を書き換える
+//   npm run verify:missing-semester -- --only l1-pipe   1 つの例だけ
+//   npm run verify:missing-semester -- --remote <ssh の接続先>  別の OS で動かして差を表示する(失敗にはしない)
+//
+// 置き換えの規則(記録と照合の両方に同じものを使う):
+// 1. 例は毎回空の作業場所 /tmp/missing-semester-verify に、
+//    src/data/missing-semester/workspace を home/learner として写してから動かす。
+//    HOME もそこを指すので、出力の /tmp/missing-semester-verify は取り除き、/home/learner に見せる。
+//    コマンドに書いた /home/learner は、実行の直前に同じ作業場所へ読み替える。
+// 2. 改行は \r\n を \n にそろえる(Windows の Console.WriteLine は \r\n を出す)。
+// 3. 記録用スクリプトの中で出たシェル自身のエラーは「…: eval: line N: 」が頭に付くので、
+//    端末で打ったときと同じ「bash: 」に置き換える。
+// 4. 印 tty の付いた手順では、ls に -C -T 0 を付けて動かす。端末に出す ls は横に並べるが、
+//    記録はファイルに出すので、そのままだと 1 行に 1 つになるため。桁そろえのタブは空白にする
+//    (端末ではタブが空白と同じ見た目になるので、表示を同じにするため)。
+// PATH は /usr/bin と dotnet の場所だけにし、LANG・LC_ALL は C.UTF-8、TZ は UTC に固定する。
+import { spawnSync } from 'node:child_process';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const dataFile = path.join(root, 'src/data/missing-semester/sessions.json');
+const workspace = path.join(root, 'src/data/missing-semester/workspace');
+const sandboxPosix = '/tmp/missing-semester-verify';
+const home = '/home/learner';
+
+const { values } = parseArgs({
+  options: {
+    record: { type: 'boolean', default: false },
+    only: { type: 'string', multiple: true },
+    remote: { type: 'string' },
+    bash: { type: 'string' },
+  },
+});
+
+const bash = values.bash ?? process.env.MS_BASH
+  ?? (process.platform === 'win32' ? 'C:\\Program Files\\Git\\bin\\bash.exe' : 'bash');
+
+function run(command, args, options = {}) {
+  const result = spawnSync(command, args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, ...options });
+  if (result.error) throw result.error;
+  return result;
+}
+
+/** Where /tmp of this bash lives, in a form Node can write to. */
+function hostTmp() {
+  const result = run(bash, ['--norc', '--noprofile', '-c', 'cygpath -m /tmp 2>/dev/null || echo /tmp']);
+  return result.stdout.trim();
+}
+
+/** The folder that holds dotnet, as this bash spells it. */
+function dotnetDir() {
+  const result = run(bash, ['--norc', '--noprofile', '-c', 'command -v dotnet']);
+  const found = result.stdout.trim();
+  if (!found) throw new Error('dotnet が見つかりません。.NET 10 SDK を入れてください。');
+  return path.posix.dirname(found);
+}
+
+function quote(text) {
+  return `'${text.replaceAll("'", `'\\''`)}'`;
+}
+
+/** Build the bash script that replays one session and writes each step's output to files. */
+function script(session, pathValue) {
+  const lines = [
+    `SANDBOX=${sandboxPosix}`,
+    `export HOME="$SANDBOX${home}"`,
+    `export PATH=${quote(pathValue)}`,
+    'export LANG=C.UTF-8 LC_ALL=C.UTF-8 TZ=UTC COLUMNS=80',
+    'export DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1',
+    'unset GREETING CDPATH BASH_ENV ENV',
+    'cd "$HOME"',
+    'shopt -s expand_aliases',
+    'set -m',
+    // 記録のための pwd や echo で $? が上書きされないよう、直前の手順の終了コードを戻してから次を動かす。
+    '__ms_return() { return "$1"; }',
+    '__ms_status=0',
+  ];
+  (session.setup ?? []).forEach((_, index) => {
+    lines.push(`eval "$(cat "$SANDBOX/cmd/setup-${index}")" >/dev/null 2>&1 </dev/null`);
+  });
+  session.steps.forEach((step, index) => {
+    lines.push(`pwd > "$SANDBOX/out/${index}.dir"`);
+    // Mac の ls(BSD 版)には -T 0 が無いので、横に並べてからタブを空白に直す。
+    if (step.tty) lines.push('if command ls -T 0 -d . >/dev/null 2>&1; then ls() { command ls -C -T 0 "$@"; }; else ls() { command ls -C "$@" | expand; }; fi');
+    // $(cat …) も $? を書き換えるので、先に読み込んでから終了コードを戻す。
+    lines.push(`__ms_cmd=$(cat "$SANDBOX/cmd/${index}")`);
+    lines.push('__ms_return "$__ms_status"');
+    lines.push(`eval "$__ms_cmd" > "$SANDBOX/out/${index}" 2>&1 </dev/null`);
+    lines.push('__ms_status=$?');
+    lines.push(`echo "$__ms_status" > "$SANDBOX/out/${index}.status"`);
+    if (step.tty) lines.push('unset -f ls');
+  });
+  return lines.join('\n') + '\n';
+}
+
+function toLocalCommand(text) {
+  return text.replaceAll(home, sandboxPosix + home);
+}
+
+export function normalize(text, sandboxHost) {
+  let result = text.replace(/\r\n/g, '\n');
+  for (const prefix of [sandboxPosix, sandboxHost, sandboxHost.replaceAll('/', '\\')]) {
+    if (prefix) result = result.replaceAll(prefix, '');
+  }
+  return result.replace(/^.*?run\.sh: (?:eval: )?line \d+: /gm, 'bash: ');
+}
+
+function displayDir(dir) {
+  if (dir === home) return '~';
+  return dir.startsWith(home + '/') ? '~' + dir.slice(home.length) : dir;
+}
+
+function privacyProblems(text) {
+  const problems = [];
+  const user = os.userInfo().username;
+  if (user && user.length > 2 && text.toLowerCase().includes(user.toLowerCase())) problems.push(`ユーザー名 ${user}`);
+  const homedir = os.homedir().replaceAll('\\', '/');
+  if (text.replaceAll('\\', '/').includes(homedir)) problems.push('ホームフォルダの場所');
+  return problems;
+}
+
+/** Copy the workspace and replay one session in the local bash. */
+function replayLocal(id, session, context) {
+  const sandboxHost = path.join(context.tmp, 'missing-semester-verify');
+  rmSync(sandboxHost, { recursive: true, force: true });
+  mkdirSync(path.join(sandboxHost, 'home'), { recursive: true });
+  mkdirSync(path.join(sandboxHost, 'cmd'));
+  mkdirSync(path.join(sandboxHost, 'out'));
+  cpSync(workspace, path.join(sandboxHost, 'home', 'learner'), { recursive: true });
+  (session.setup ?? []).forEach((command, index) =>
+    writeFileSync(path.join(sandboxHost, 'cmd', `setup-${index}`), toLocalCommand(command)));
+  session.steps.forEach((step, index) =>
+    writeFileSync(path.join(sandboxHost, 'cmd', String(index)), toLocalCommand(step.cmd)));
+  writeFileSync(path.join(sandboxHost, 'run.sh'), script(session, context.path));
+  const result = run(bash, ['--norc', '--noprofile', `${sandboxPosix}/run.sh`], { timeout: 10 * 60_000 });
+  if (result.status !== 0) throw new Error(`${id}: 記録用スクリプトが失敗しました。\n${result.stderr}`);
+  const hostForm = sandboxHost.replaceAll('\\', '/');
+  const steps = session.steps.map((_, index) => {
+    const read = (suffix = '') => readFileSync(path.join(sandboxHost, 'out', `${index}${suffix}`), 'utf8');
+    const out = normalize(read(), hostForm);
+    const problems = privacyProblems(out);
+    if (problems.length) throw new Error(`${id} の手順 ${index + 1} の出力に個人の情報があります: ${problems.join('、')}`);
+    return { dir: displayDir(normalize(read('.dir'), hostForm).trim()), out, status: Number(read('.status').trim()) };
+  });
+  rmSync(sandboxHost, { recursive: true, force: true });
+  return steps;
+}
+
+/** Replay a session over ssh on another OS. Files are sent and removed afterwards. */
+function replayRemote(id, session, host) {
+  const local = path.join(os.tmpdir(), `ms-remote-${process.pid}`);
+  rmSync(local, { recursive: true, force: true });
+  mkdirSync(path.join(local, 'home'), { recursive: true });
+  mkdirSync(path.join(local, 'cmd'));
+  mkdirSync(path.join(local, 'out'));
+  cpSync(workspace, path.join(local, 'home', 'learner'), { recursive: true });
+  (session.setup ?? []).forEach((command, index) =>
+    writeFileSync(path.join(local, 'cmd', `setup-${index}`), toLocalCommand(command)));
+  session.steps.forEach((step, index) =>
+    writeFileSync(path.join(local, 'cmd', String(index)), toLocalCommand(step.cmd)));
+  // dotnet の場所は接続先で探して MS_DOTNET_DIR で渡す(接続先の設定ファイルは読まない)。
+  const pathValue = '/usr/bin:/bin:${MS_DOTNET_DIR}';
+  writeFileSync(path.join(local, 'run.sh'), script(session, pathValue).replace(`export PATH='${pathValue}'`, `export PATH="${pathValue}"`));
+  try {
+    const tar = run('tar', ['-C', local, '-cf', '-', '.'], { encoding: 'buffer' });
+    const remoteScript = [
+      `rm -rf ${sandboxPosix}`, `mkdir -p ${sandboxPosix}`, `tar -C ${sandboxPosix} -xf -`,
+      `chmod +x ${sandboxPosix}${home}/scripts/*.sh ${sandboxPosix}${home}/bin/* 2>/dev/null`,
+      'for d in /usr/local/share/dotnet /usr/share/dotnet /usr/lib/dotnet "$HOME/.dotnet" /opt/homebrew/bin /usr/local/bin; do [ -x "$d/dotnet" ] && { MS_DOTNET_DIR="$d"; break; }; done',
+      `MS_DOTNET_DIR="$MS_DOTNET_DIR" bash --norc --noprofile ${sandboxPosix}/run.sh >/dev/null 2>&1`,
+      `cd ${sandboxPosix}/out && for f in *; do printf '@@%s@@\\n' "$f"; cat "$f"; done`,
+      `rm -rf ${sandboxPosix}`,
+    ].join('; ');
+    const result = run('ssh', [host, remoteScript], { input: tar.stdout, timeout: 10 * 60_000 });
+    if (result.status !== 0) throw new Error(`${id}: ${host} での実行に失敗しました。\n${result.stderr}`);
+    const files = new Map();
+    let current;
+    for (const line of result.stdout.split('\n')) {
+      const marker = line.match(/^@@(.+)@@$/);
+      if (marker) { current = marker[1]; files.set(current, []); continue; }
+      if (current) files.get(current).push(line);
+    }
+    const read = (name) => (files.get(name) ?? []).join('\n');
+    return session.steps.map((_, index) => ({
+      dir: displayDir(normalize(read(`${index}.dir`), '').trim()),
+      out: normalize(read(String(index)), '').replace(/\n?$/, '\n').replace(/^\n$/, ''),
+      status: Number(read(`${index}.status`).trim()),
+    }));
+  } finally {
+    rmSync(local, { recursive: true, force: true });
+  }
+}
+
+function main() {
+  const data = JSON.parse(readFileSync(dataFile, 'utf8'));
+  const ids = values.only?.length ? values.only : Object.keys(data.sessions);
+  for (const id of ids) if (!data.sessions[id]) throw new Error(`例が見つかりません: ${id}`);
+  if (!existsSync(workspace)) throw new Error(`作業用のフォルダがありません: ${workspace}`);
+
+  if (values.remote) {
+    let differences = 0;
+    for (const id of ids) {
+      const session = data.sessions[id];
+      const actual = replayRemote(id, session, values.remote);
+      session.steps.forEach((step, index) => {
+        const got = actual[index];
+        if (got.out !== step.out || got.status !== step.status) {
+          differences++;
+          console.log(`差 ${id} #${index + 1} $ ${step.cmd}\n  記録: ${JSON.stringify(step.out)} (${step.status})\n  ${values.remote}: ${JSON.stringify(got.out)} (${got.status})`);
+        }
+      });
+    }
+    console.log(`${values.remote} で ${ids.length} 例を実行し、記録との差は ${differences} か所でした。`);
+    return;
+  }
+
+  const context = { tmp: hostTmp(), path: `/usr/bin:${dotnetDir()}` };
+  let checked = 0;
+  const failures = [];
+  for (const id of ids) {
+    const session = data.sessions[id];
+    const actual = replayLocal(id, session, context);
+    session.steps.forEach((step, index) => {
+      const got = actual[index];
+      checked++;
+      if (values.record) {
+        Object.assign(step, got);
+        return;
+      }
+      for (const key of ['dir', 'out', 'status']) {
+        if (step[key] !== got[key]) {
+          failures.push(`${id} #${index + 1} $ ${step.cmd}\n  ${key} 記録: ${JSON.stringify(step[key])}\n  ${key} 実行: ${JSON.stringify(got[key])}`);
+        }
+      }
+    });
+    process.stdout.write('.');
+  }
+  process.stdout.write('\n');
+  if (values.record) {
+    writeFileSync(dataFile, JSON.stringify(data, null, 2) + '\n');
+    console.log(`${ids.length} 例 ${checked} 手順を実行し、記録を書き換えました。`);
+    return;
+  }
+  if (failures.length) {
+    console.error(failures.join('\n'));
+    console.error(`${failures.length} か所が記録と違います。`);
+    process.exitCode = 1;
+    return;
+  }
+  console.log(`Missing Semester の例 ${ids.length} 例 ${checked} 手順が、すべて記録と一致しました。`);
+}
+
+main();

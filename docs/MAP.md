@@ -17,7 +17,7 @@
 - パスの index ページ(概要)と、about・トップは数えない。
 
 数える対象のページの一覧は、ビルド時に content collection から作る。列ごと・読む順に並べる。
-- 列は3つ: 学習パス(get-started〜async-and-resources)、コース、Unity
+- 列は3つ: 学習パス(get-started〜async-and-resources、総合演習、発展、シェルとコマンドライン)、コース、Unity
 - 読む順は `src/lib/reading-order.mjs` に 1 か所だけ実装する(パスは src/lib/paths.mjs の順、各パスの中は sidebar.order と自然順で再帰的に。中間のフォルダに index が無くても配下を全部並べる。AI 機能の別ブランチにも同じ役目の関数があり、後で司令塔がこちらに統一する)
 - `src/data/progress-pages.json` のような静的なデータにしてもよい
 
@@ -77,6 +77,9 @@
 | 7. 待つ・片付ける | 使い終わったら片付ける(using と Dispose) | async-and-resources/01、course/week6 |
 | | 待ち時間のある処理(async と await) | async-and-resources/02、course/week9 |
 | | 少しずつ届く・途中でやめる(非同期ストリームとキャンセル) | async-and-resources/03 |
+| シェルとコマンドラインを使う(発展の後に選ぶパス) | シェルでファイルを動かす(cd と ls、パス、リダイレクト、パイプ) | missing-semester/01 |
+| | プログラムの入口と出口を操る(引数、標準エラー出力、環境変数、PATH、終了コード、ジョブ) | missing-semester/02 |
+| | ログから数を取り出す(grep、sed、正規表現、sort と uniq、awk) | missing-semester/03 |
 | 8. Unity で動かす | 物とスクリプト(GameObject とコンポーネント) | unity/basics/01 |
 | | 点を並べてグラフにする(プレハブと繰り返し) | unity/basics/02 |
 | | 形を切り替える(数式の曲面) | unity/basics/03 |

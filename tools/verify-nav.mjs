@@ -469,6 +469,93 @@ async function checkPseudorandomNoiseLessons(browser, site, width, theme) {
   }
 }
 
+async function checkMissingSemester(browser, site, width, theme) {
+  const lessons = ['01-shell', '02-command-line-environment', '03-data-wrangling'];
+  const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: theme, reducedMotion: 'reduce' });
+  await context.addInitScript((theme) => localStorage.setItem('starlight-theme', theme), theme);
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  // 図の中の箱が、枠からはみ出したり隣の箱と重なったりしていないかを調べます。
+  const layoutProblems = (diagram) => diagram.locator('.viz-stage').evaluate((stage) => {
+    const problems = [];
+    const stageBox = stage.getBoundingClientRect();
+    for (const node of stage.querySelectorAll('.msv *')) {
+      if (!node.checkVisibility()) continue;
+      const box = node.getBoundingClientRect();
+      if (box.right > stageBox.right + 1 || box.left < stageBox.left - 1) problems.push(`outside: ${node.className || node.tagName}`);
+      if (node.scrollWidth > node.clientWidth + 1 && getComputedStyle(node).overflowX !== 'visible') problems.push(`scroll: ${node.className}`);
+    }
+    for (const group of stage.querySelectorAll('.msv-row, .msv-stages, .msv-states, .msv-fields, .msv-route, .msv-shelves')) {
+      const children = [...group.children].filter((child) => child.checkVisibility() && getComputedStyle(child).visibility !== 'hidden')
+        .map((child) => child.getBoundingClientRect());
+      for (let a = 0; a < children.length; a++) {
+        for (let b = a + 1; b < children.length; b++) {
+          const [p, q] = [children[a], children[b]];
+          const overlap = Math.min(p.right, q.right) - Math.max(p.left, q.left) > 1 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 1;
+          if (overlap) problems.push(`overlap in ${group.className}`);
+        }
+      }
+    }
+    return problems;
+  });
+  try {
+    await check(`${width}px ${theme} top page lists Missing Semester among the optional paths`, async () => {
+      await page.goto(site.url);
+      const group = page.locator('[data-path-map] .path-map-group').filter({ hasText: '基礎を身に付けたあとに選ぶ' });
+      assert.equal(await group.locator('a[href$="/missing-semester/"]').count(), 1);
+      await noOverflow(page, 'top page');
+    });
+    for (const slug of ['', ...lessons]) {
+      await check(`${width}px ${theme} Missing Semester ${slug || 'overview'} shows recorded sessions and diagrams`, async () => {
+        const response = await page.goto(`${site.url}missing-semester/${slug ? slug + '/' : ''}`);
+        assert.equal(response?.status(), 200);
+        assert.equal(await page.locator('html').getAttribute('data-theme'), theme);
+        assert.ok(await page.locator('main [data-shell-session]').count() >= 1);
+        if (!slug) {
+          for (const lesson of lessons) assert.equal(await page.locator(`[data-map-lesson="missing-semester/${lesson}"]`).count(), 1);
+        }
+        if (slug === '03-data-wrangling') {
+          // 本文の「概要」へのリンクは ../ と書いているので、ブラウザが解決した先で確かめます。
+          const targets = await page.locator('main .sl-markdown-content a').evaluateAll((links) => links.map((link) => link.href));
+          assert.ok(targets.some((href) => new URL(href).pathname.endsWith('/missing-semester/')));
+        }
+        await noOverflow(page, `Missing Semester ${slug || 'overview'}`);
+        const diagrams = page.locator('main cs-learn-viz[data-id="shell"]');
+        assert.ok(await diagrams.count() >= 1);
+        for (const diagram of await diagrams.all()) {
+          await diagram.scrollIntoViewIfNeeded();
+          await diagram.locator('.viz-stage .msv').waitFor({ state: 'visible' });
+          assert.equal(await diagram.locator('.viz-player').getAttribute('data-viz-theme'), theme);
+          const note = diagram.locator('.viz-note');
+          assert.equal(await note.getAttribute('aria-live'), 'polite');
+          const first = await note.innerText();
+          assert.ok(first.trim().length > 0);
+          assert.deepEqual(await layoutProblems(diagram), []);
+          const next = diagram.getByRole('button', { name: '次の段階へ', exact: true });
+          let steps = 1;
+          while (await next.isEnabled()) {
+            const before = await note.innerText();
+            const stage = await diagram.locator('.viz-stage').innerHTML();
+            await next.press('Enter');
+            assert.notEqual(await note.innerText(), before);
+            assert.notEqual(await diagram.locator('.viz-stage').innerHTML(), stage);
+            assert.deepEqual(await layoutProblems(diagram), [], `step ${++steps}`);
+            await noOverflow(page, `Missing Semester ${slug || 'overview'} diagram step ${steps}`);
+          }
+          assert.ok(steps >= 3);
+          await diagram.getByRole('button', { name: '最初から', exact: true }).click();
+          assert.equal(await note.innerText(), first);
+        }
+        await screenshot(page, `${width}-${theme}-missing-semester-${slug || 'overview'}`);
+        assert.deepEqual(errors, []);
+      });
+    }
+  } finally {
+    await context.close();
+  }
+}
+
 async function checkUnitySeries(browser, site, width, theme, series) {
   const { directory, label, lessons, previous, previewAlt, checkSliders } = series;
   const path = `unity/${directory}`;
@@ -1064,6 +1151,7 @@ async function main() {
         await checkUnitySeries(browser, site, width, theme, marchingSquaresSeries);
         await checkUnitySeries(browser, site, width, theme, renderingSeries);
         await checkUnitySeries(browser, site, width, theme, advancedRenderingSeries);
+        await checkMissingSemester(browser, site, width, theme);
       }
       if (width === 320) continue;
       await checkMovementLessons(browser, site, width);

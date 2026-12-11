@@ -45,6 +45,14 @@ const path = {
   threads: 'advanced/05-threads-and-sync',
 };
 
+// Missing Semester(シェルとコマンドライン)。C# ではなくシェルのコマンドを教えるので、
+// code の検出は使わず、peek にページの中のコマンドの書き方を並べます。
+const ms = {
+  shell: 'missing-semester/01-shell',
+  environment: 'missing-semester/02-command-line-environment',
+  wrangling: 'missing-semester/03-data-wrangling',
+};
+
 const [w0, w1, w2, w3, w4, w5, w6, w7, w8, w9] =
   Array.from({ length: 10 }, (_, week) => 'course/week' + week);
 const unity = {
@@ -374,6 +382,28 @@ export const concepts = [
   concept('interlocked', 'Interlocked', { path: path.threads }, ['Interlocked'], [/\bInterlocked\s*\./]),
   concept('concurrent-dictionary', 'ConcurrentDictionary', { path: path.threads }, ['ConcurrentDictionary', 'AddOrUpdate'], [/\bConcurrentDictionary\s*</]),
   concept('deadlock', 'デッドロックの防ぎ方', { path: path.threads }, [], [], ['デッドロックの防ぎ方']),
+  concept('shell', 'シェルとターミナル', { path: ms.shell }, ['echo']),
+  concept('shell-navigation', 'pwd・cd・ls で場所を移る', { path: ms.shell }, ['pwd', 'cd ..', 'ls notes']),
+  concept('shell-paths', '絶対パスと相対パス', { path: ms.shell }, ['cd ~', 'cd ../notes']),
+  concept('shell-files', 'mkdir・cp・mv・rm でファイルを扱う', { path: ms.shell }, ['mkdir', 'cp', 'mv', 'rm']),
+  concept('shell-redirect', 'リダイレクト > >> <', { path: ms.shell }, ['>>', 'echo milk > list.txt', 'wc -l < notes/todo.txt']),
+  concept('shell-pipe', 'パイプ |', { path: ms.shell }, ['| sort', 'head -n 3']),
+  concept('shell-script', 'シェルスクリプトと #!', { path: ms.shell }, ['#!/bin/bash', 'bash scripts/run-hello.sh']),
+  concept('shell-arguments', '引数とオプション', { path: ms.environment }, ['ls -a', '--lines=1', 'args.Length']),
+  concept('shell-glob', 'ワイルドカード * と {}', { path: ms.environment }, ['*.txt', 'programs/{hello,args}.cs']),
+  concept('shell-streams', '標準出力と標準エラー出力', { path: ms.environment }, ['2>', '2>&1', '/dev/null', 'Console.Error.WriteLine']),
+  concept('shell-variables', 'シェル変数と環境変数', { path: ms.environment }, ['export', 'unset', 'Environment.GetEnvironmentVariable']),
+  concept('shell-path-variable', 'PATH でコマンドを探す', { path: ms.environment }, ['$PATH', 'which']),
+  concept('exit-code', '終了コードと && ||', { path: ms.environment }, ['$?', '&&', '||', 'return 1']),
+  concept('shell-jobs', 'ジョブとシグナル', { path: ms.environment }, ['jobs', 'kill', 'Ctrl-C', 'Ctrl-Z']),
+  concept('shell-alias', 'エイリアスと .bashrc', { path: ms.environment }, ['alias', '.bashrc']),
+  concept('grep', 'grep で行を選ぶ', { path: ms.shell }, ['grep', 'grep an']),
+  concept('grep-options', 'grep -v と grep -c', { path: ms.wrangling }, ['grep -v', 'grep -c']),
+  concept('sed', 'sed で文字を置き換える', { path: ms.wrangling }, ['sed', 'sed -E']),
+  concept('shell-regex', '正規表現のパターン', { path: ms.wrangling }, ['a.c', 'ab*c', '[0-9]+', '(root|admin)']),
+  concept('sort-uniq', 'uniq -c で数え、sort -nr で並べる', { path: ms.wrangling }, ['uniq -c', 'sort -nr']),
+  concept('awk', 'awk で列を取り出す', { path: ms.wrangling }, ['awk', 'END']),
+  concept('xargs', 'xargs で出力を引数にする', { path: ms.wrangling }, ['xargs']),
   concept('random', 'Random と固定シード', { course: w4 }, ['new Random(42)'], [/\bnew[ \t]+Random[ \t]*\(/], ['固定シード']),
   concept('json', 'JSON と JsonDocument', { course: w4 }, ['JsonDocument', 'JsonDocument.Parse', 'RootElement', 'TryGetProperty', 'TryGetInt32'], [/\bJsonDocument\s*\.\s*Parse\b/], ['JSON']),
   concept('nuget', 'NuGet パッケージ', { course: w4 }, ['Humanizer.Core'], [], ['NuGet']),

@@ -1,0 +1,272 @@
+---
+title: コマンドライン環境
+description: C# のプログラムに引数と環境変数を渡し、普通の出力とエラー用の出力を分け、終了コードで成功か失敗かを受け取ります。シェルがコマンドを探す場所と、動いているプログラムの止め方も学びます。
+tldr:
+  - '🎯 C# のプログラムに外から値を渡し、結果を受け取れる!'
+  - '💡 && は成功したときだけ、次のコマンドへ進む'
+  - '⚠️ 変数の = の前後に空白を入れない'
+sidebar:
+  order: 2
+module:
+  minutes: 70
+  level: 初級
+  objectives:
+    - 引数とオプションを渡し、C# の args で受け取れる(* はシェルが広げる)
+    - 2> と 2>&1 で、標準出力と標準エラー出力の行き先を分けられる
+    - export した環境変数を C# で読み、PATH に自分の bin を足せる
+    - $? と && と || で、終了コードに応じて次の動きを変えられる
+    - jobs と kill で、後ろで動くプログラムを止めたり再開したりできる
+  prerequisites:
+    - '[シェル入門](../01-shell/)'
+    - '[if・else による条件分岐](../../control-flow/01-if/)'
+    - '[配列](../../control-flow/04-arrays/)'
+references:
+  - title: 'The Missing Semester 2026（原文）, Command-line Environment'
+    url: https://missing.csail.mit.edu/2026/command-line-environment/
+  - title: 'The Missing Semester 2020, Command-line Environment'
+    url: https://missing.csail.mit.edu/2020/command-line/
+  - title: 'Microsoft Learn — Environment.GetEnvironmentVariable メソッド'
+    url: https://learn.microsoft.com/ja-jp/dotnet/api/system.environment.getenvironmentvariable?view=net-10.0
+  - title: 'Microsoft Learn — Main() とコマンドライン引数'
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/fundamentals/program-structure/main-command-line
+---
+import { Quiz, Summary, Viz } from '../../../components';
+import ShellSession from '../../../components/ShellSession.astro';
+import WorkspaceFile from '../../../components/WorkspaceFile.astro';
+import { steps } from '../../../data/missing-semester/sessions';
+
+第1回では、コマンドを打って出力を見ました。プログラムには、出力のほかにも出入り口があります。打つときに渡す言葉、外から読む設定の値、終わるときに返す数です。
+この回では、C# のプログラムを例に、その出入り口をシェルから使います。
+
+:::note[出典とライセンス]
+MIT の講義「The Missing Semester of Your CS Education」の「Command-line Environment」(2026 年版)をもとに、2020 年版の同じ回も参考にして、日本語の説明と図と例を作りました。原文の Python のプログラムは C# のプログラムに置き換え、ssh・tmux・ドットファイルの管理は扱いを小さくしています。原文と同じ CC BY-NC-SA 4.0 で公開しています。[原文](https://missing.csail.mit.edu/2026/command-line-environment/)・[ライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)
+:::
+
+## 引数: コマンドに渡す言葉
+
+第1回で見たとおり、シェルは 1 行を空白で区切り、最初の言葉をコマンドの名前、残りを **引数**(コマンドに渡す言葉)にします。C# のプログラムでは、引数は `args` という文字列の配列で受け取れます。`args` は、トップレベルのプログラムでそのまま使える名前です。
+
+<WorkspaceFile file="programs/args.cs" />
+
+`args.Length` で数を、`args[i]` で i 番目を読みます。`dotnet run` に渡すときは、間に `--` を置きます。`--` は「ここから後ろは dotnet 自身ではなく、C# のプログラムに渡す」という区切りです。
+
+<ShellSession id="l2-args" caption="3 つの言葉が 3 つの引数に。&quot; で囲んだ two three は 1 つの引数になります。" />
+
+**やってみよう**: `dotnet run programs/args.cs -- "a b" c "d"` の引数の数はいくつでしょう。
+
+<details>
+<summary>答え</summary>
+
+3 つです。`a b`、`c`、`d` が届きます。`"` は言葉の区切りを決めるだけで、プログラムには届きません。
+
+<ShellSession id="l2-try-args" caption="答えの確かめ。" />
+
+</details>
+
+## オプション: コマンドの動き方を変える
+
+`-` で始まる引数は、多くのコマンドで **オプション**(動き方の切り替え)として読まれます。`ls -a` は、ふだん隠れている `.` で始まる名前も並べます。`-n 1` のように値を続けるもの、`--lines=1` のように長い名前で書くものもあります。
+
+<ShellSession id="l2-options" caption="ls -a は . と .. も、ls -A はそれを除いた隠れた名前を並べます。-n 1 と --lines=1 は同じ意味です。" />
+
+`.` は今いる場所、`..` は 1 つ上の場所を表す、どのフォルダにもある名前です。
+
+## ワイルドカード: 名前の並びをまとめて書く
+
+`*` は「どんな文字の並びでも」という意味です。`*.txt` は「.txt で終わる名前、全部」を表します。大事なのは、`*` を広げるのが **シェル** だということです。プログラムに届くのは、広げたあとの名前の並びです。
+
+<ShellSession id="l2-glob" caption="args.cs には、* が広がった 2 つの名前が別々の引数として届きます。当てはまる名前が無いと、* はそのまま残ります。" />
+
+`{hello,args}` は、カンマで区切った言葉を順に入れて広げます。`programs/{hello,args}.cs` は `programs/hello.cs programs/args.cs` の 2 つになります。
+
+**やってみよう**: `dotnet run programs/args.cs -- programs/*.cs` で、引数の数はいくつになるでしょう(programs フォルダには、.cs のファイルが 6 つあります)。
+
+<details>
+<summary>答え</summary>
+
+6 つです。シェルが `*` を 6 つの名前に広げてから、args.cs を動かします。
+
+<ShellSession id="l2-try-glob" caption="答えの確かめ。" />
+
+</details>
+
+## 2 つの出口: 標準出力と標準エラー出力
+
+プログラムには、文字を出す出口が 2 つあります。結果を出す **標準出力**(1 番)と、エラーや注意を出す **標準エラー出力**(2 番)です。`Console.WriteLine` は 1 番へ、`Console.Error.WriteLine` は 2 番へ書きます。
+
+<WorkspaceFile file="programs/errors.cs" />
+
+画面ではどちらも同じに見えますが、行き先を別々に変えられます。`>` は 1 番だけを、`2>` は 2 番だけを付け替えます。`2>&1` は「2 番も 1 番と同じ所へ」です。`/dev/null` は、書いたものが消える特別な行き先です。
+
+<ShellSession id="l2-streams" caption="> では注意の行が画面に残り、2> では結果の行が画面に残ります。" />
+
+<Viz id="shell" caption="上の画面と同じ 5 つのコマンドで、1 番と 2 番の出口がどこへつながるかを描きます。" props={{ kind: 'redirect', mode: 'stderr', steps: steps('l2-streams') }} />
+
+出口が分かれていると、結果だけをファイルやパイプへ流し、エラーは画面で読めます。第1回の `cat` のエラーの行も、2 番から出ていました。
+
+**やってみよう**: `dotnet run programs/errors.cs 2> /dev/null | wc -l` は、何を出すでしょう。
+
+<details>
+<summary>答え</summary>
+
+`1` です。注意の行(2 番)は捨てられ、結果の行(1 番)の 1 行だけが `wc -l` へ流れます。
+
+<ShellSession id="l2-try-null" caption="答えの確かめ。" />
+
+</details>
+
+## シェルの変数
+
+シェルにも変数があります。`名前=値` で作り、`$名前` で値を使います。
+
+<ShellSession id="l2-vars" caption="変数を作って使う例。最後の行は = の前後に空白を入れたために失敗しています。" />
+
+- `"` の中の `$name` は値に置き換わり、`'` の中はそのまま残ります。
+- `=` の前後に空白を入れると、シェルは空白で区切って `name` をコマンドの名前として読みます。そんなコマンドは無いので `command not found` になります。
+
+## 環境変数: 子のプログラムに渡す値
+
+シェルが動かすプログラムは、シェルの「子」として動き始めます。子が読めるのは、シェルが渡した **環境変数** だけです。シェルの変数に `export` で印を付けると、環境変数として子に写して渡します。
+
+C# では、`Environment.GetEnvironmentVariable("名前")` で環境変数を読みます。無いときは `null` が返ります。
+
+<WorkspaceFile file="programs/greet.cs" />
+
+<ShellSession id="l2-env" caption="export する前の GREETING は C# から見えません。コマンドの前に書いた値は、その 1 回だけ渡ります。" />
+
+<Viz id="shell" caption="上の画面と同じ 8 つのコマンドで、シェルの変数と、子のプログラムに写る値を描きます。" props={{ kind: 'env', steps: steps('l2-env') }} />
+
+`unset` は変数を消します。環境変数は、プログラムの外から設定を変えたいとき(たとえば接続先や、ログを細かく出すかどうか)によく使います。
+
+## PATH: コマンドを探す場所
+
+`dotnet` と打つと、シェルはどこからそのプログラムを見つけるのでしょう。答えは環境変数 `PATH` にあります。`$PATH` には、探しに行くフォルダが `:` で区切って並んでいて、シェルは左から順に探します。`which` は、見つかったプログラムの場所を出します。
+
+<ShellSession id="l2-path" caption="記録では PATH を 2 つの場所だけにしています。bin を先頭に足すと、hello-cs が名前だけで動くようになります。" />
+
+<Viz id="shell" caption="上の画面と同じ記録で、名前ごとに PATH のフォルダを順に探す様子を描きます。" props={{ kind: 'path-search', steps: steps('l2-path') }} />
+
+`$HOME` は、ホームフォルダの場所を持つ環境変数です。`PATH="$HOME/bin:$PATH"` は「ホームの bin、続けて今までの PATH」という新しい値を作ります。`bin/hello-cs` は、1 行で C# のファイルを動かすだけのシェルスクリプトです。
+
+<WorkspaceFile file="bin/hello-cs" />
+
+:::note[手元の PATH はもっと長い]
+記録では、例を読みやすくするため、PATH を `/usr/bin` と dotnet のある場所の 2 つだけにしました。手元の Git Bash で `echo $PATH` を打つと、Windows のフォルダも含めて、ずっと長く出ます。シェルの中で変えた PATH は、その窓を閉じると元に戻ります。
+:::
+
+## 終了コード: 成功か失敗かを返す
+
+プログラムは終わるときに、**終了コード** という数を 1 つ返します。0 は成功、それ以外は失敗です。直前のコマンドの終了コードは `$?` で読めます。C# のトップレベルのプログラムでは、`return 1` のように `return` した数が終了コードになります。
+
+<WorkspaceFile file="programs/check.cs" />
+
+<ShellSession id="l2-exit" caption="ls は無い名前で 2 を、check.cs は引数が無いと 1 を返します。" />
+
+失敗のときにどの数を返すかは、コマンドごとに決まっています。同じ `ls` でも、Mac の `ls` は無い名前で 1 を返します。「0 か、それ以外か」で成功と失敗を見分けます。
+
+終了コードで次の動きを変えられます。`&&` は「左が成功したら右も動かす」、`||` は「左が失敗したら右を動かす」です。`grep -q` は何も出さず、見つかったかどうかを終了コードだけで返します。
+
+<ShellSession id="l2-andor" caption="&& と || と if で、終了コードによって動くコマンドを変えます。" />
+
+`if コマンド; then …; else …; fi` は、C# の `if` と同じ形の分かれ道を、条件の代わりにコマンドの終了コードで作ります。
+
+:::caution[PowerShell では書き方が違う]
+PowerShell 5.1 では `&&` を使わず `;` で区切り `$LASTEXITCODE` を確認する。たとえば `dotnet run programs/check.cs; if ($LASTEXITCODE -ne 0) { echo "失敗" }` のように書きます。`;` は成功でも失敗でも次へ進むので、確認を自分で書きます。
+:::
+
+**やってみよう**: `dotnet run programs/check.cs -- learner && echo "成功"` は、何行出すでしょう。
+
+<details>
+<summary>答え</summary>
+
+2 行です。`こんにちは、learner` のあと、check.cs が 0 を返すので `成功` も出ます。
+
+<ShellSession id="l2-try-and" caption="答えの確かめ。" />
+
+</details>
+
+## 動いているプログラムを止める
+
+`sleep 30` は、30 秒待つだけのプログラムです。そのまま打つと、終わるまで次のコマンドを打てません。動いているプログラムには、キーボードから **シグナル**(合図)を送れます。
+
+- `Ctrl-C` は INT(中断して)の合図を送り、たいていのプログラムはすぐ終わります。
+- `Ctrl-Z` は一時停止の合図を送ります。プログラムは消えずに止まったまま残ります。
+
+最後に `&` を付けると、プログラムを後ろで動かしたまま、すぐ次のコマンドを打てます。シェルが動かしているものを **ジョブ** と呼び、`jobs` で一覧を見られます。`kill %1` は 1 番のジョブに TERM(終わって)の合図を送ります。`wait %1` は 1 番が終わるのを待ち、その終了コードを `$?` に残します。
+
+<ShellSession id="l2-jobs" caption="後ろで動かした sleep を kill で終わらせます。合図で終わると、終了コードは 128 + 合図の番号になります(TERM は 15)。" />
+
+`kill` には、`-STOP`(一時停止、`Ctrl-Z` と同じ状態)や `-INT`(`Ctrl-C` と同じ合図)のように、送る合図を選べます。止まったジョブは、`bg` で後ろで再開し、`fg` で前に戻せます。
+
+<ShellSession id="l2-signals" caption="STOP で止め、bg で再開し、INT で終わらせます。終了コードは 128 + 2 です。" />
+
+<Viz id="shell" caption="上の 2 つの画面と同じ記録で、合図を送るたびにジョブがどの状態へ移るかを描きます。" props={{ kind: 'signals', steps: steps('l2-signals'), term: steps('l2-jobs') }} />
+
+記録は、キーを押せない方法で取ったので、`Ctrl-Z` と `Ctrl-C` の代わりに、同じ合図を `kill` で送っています。手元の窓で打つと、`sleep 30 &` のあとに `[1] 1234` のような行(ジョブの番号と、プログラムに付いた番号)が出たり、終わったときに `Terminated` のような知らせが出たりします。
+
+## よく使う設定をファイルに書く
+
+`alias` で、長いコマンドに短い名前(**エイリアス**)を付けられます(`alias 短い名前='コマンド'` の形)。シェルは起動するたびに、ホームフォルダの `.bashrc` というファイルを読んで、中のコマンドを順に動かします。よく使うエイリアスや PATH の変更は、そこに書いておきます。
+
+<WorkspaceFile file=".bashrc" />
+
+<ShellSession id="l2-alias" caption="source で .bashrc を今すぐ読み込み、la を使います。unalias で外すと、la は無いコマンドに戻ります。" />
+
+`source ファイル` は、そのファイルのコマンドを今のシェルの中で動かします。
+
+<details>
+<summary>Git Bash の設定ファイルについて</summary>
+
+例のフォルダの `.bashrc` は練習用です。自分の Git Bash の設定は、自分のホームフォルダ(`cd ~` で移る所)の `.bashrc` に書きます。Git Bash は、起動するときに `.bash_profile` を読み、その中から `.bashrc` を読む作りになっていることが多いです。書き換える前に `cp .bashrc .bashrc.bak` のように写しを取っておくと、元に戻せます。
+
+</details>
+
+## 課題
+
+原文の演習(ジョブの扱い、終了コード、設定ファイル)をもとに、このサイトで作った課題です。
+
+1. `-myfile` という名前の空のファイルを作り、`ls` で確かめてから消してください。`rm -myfile` では消えません。なぜでしょう。
+2. `mkdir logs` を 2 回打つと、2 回目は失敗します。エラーの行は捨てて、失敗したときだけ `logs はもうあります` と出す 1 行を書いてください。
+3. `ls notes nothing` は、見つかったものと見つからないものの両方を出します。見つかった方を `found.txt` に、エラーを `missing.txt` に分けて保存してください。
+4. `sleep 60 &` と `sleep 70 &` を動かし、`jobs` で 2 つ動いているのを確かめます。2 番目だけを終わらせて、その終了コードを確かめてください。最後に残りも終わらせます。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. `-` で始まる名前は、オプションとして読まれてしまいます。`--` は「ここから後ろはオプションではない」という区切りで、`touch -- -myfile` で作り、`rm -- -myfile` で消せます。Git Bash と Linux のエラーの行が勧めるとおり、`rm ./-myfile` でも消せます。
+
+<ShellSession id="l2-ex1" caption="課題 1 の解答例。" />
+
+2. `2> /dev/null` でエラーを捨て、`||` で失敗したときだけ echo を動かします。
+
+<ShellSession id="l2-ex2" caption="課題 2 の解答例。1 回目は成功するので、何も出ません。" />
+
+3. `>` と `2>` を 1 行に両方書きます。
+
+<ShellSession id="l2-ex3" caption="課題 3 の解答例。ls 自身は失敗(終了コード 2)しますが、2 つのファイルに分かれます。" />
+
+4. 番号は `jobs` の左に出ます。`kill %2` で 2 番目に TERM を送り、`wait %2` のあとの `$?` は 143(128 + 15)です。
+
+<ShellSession id="l2-ex4" caption="課題 4 の解答例。" />
+
+</details>
+
+## 知識チェック
+
+<Quiz id="missing-semester-02-quiz" questions={[
+  { q: '`dotnet run programs/args.cs -- notes/*.txt` で、args.cs に届くのは？', choices: ['notes/*.txt という 1 つの引数', 'notes フォルダの .txt の名前が、1 つずつ別の引数で', 'notes フォルダの .txt の中身'], answer: 1, explain: '* を広げるのはシェルです。プログラムには、広げたあとの名前の並びが届きます。' },
+  { q: '`dotnet run programs/errors.cs > out.txt` で、画面に残るのは？', choices: ['結果: 42', '何も残らない', '注意: これはエラー用の出口です'], answer: 2, explain: '> が付け替えるのは 1 番(標準出力)だけです。Console.Error.WriteLine の 2 番は画面に出ます。' },
+  { q: '`GREETING=やあ` のあと、export せずに greet.cs を動かすと？', choices: ['GREETING はありません', 'やあ、C# です', 'エラーで止まる'], answer: 0, explain: 'export していない変数は、シェルの中だけのものです。子のプログラムには写りません。' },
+  { q: '`false || echo B && echo C` で出るのは？(`false` は何もせず失敗するコマンド)', choices: ['何も出ない', 'C だけ', 'B と C'], answer: 2, explain: 'false が失敗したので || の右の echo B が動き、それが成功したので && の右の echo C も動きます。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 引数は空白で区切られた言葉で、C# では `args` の配列で受け取ります。`dotnet run` では `--` の後ろがプログラムへの引数です。`*` はシェルが名前の並びに広げます。
+- 出口は標準出力(1 番)と標準エラー出力(2 番)の 2 つ。`>` は 1 番、`2>` は 2 番、`2>&1` は 2 番を 1 番と同じ所へ付け替えます。
+- `export` した変数が環境変数として子のプログラムに渡り、C# は `Environment.GetEnvironmentVariable` で読みます。
+- シェルは `$PATH` のフォルダを左から順に探してコマンドを動かします。
+- 終了コードは 0 が成功。`$?` で読み、`&&` と `||` で次の動きを変えます。C# では `return` した数が終了コードです。
+- `&` で後ろで動かし、`jobs` で見て、`kill` で合図を送ります。`Ctrl-C` は INT、`Ctrl-Z` は一時停止です。
+</Summary>

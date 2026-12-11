@@ -353,6 +353,29 @@ test('the twenty Rendering lessons follow Marching Squares and connect map, chec
   }
 });
 
+test('the three Missing Semester lessons follow Advanced and connect map, checkpoints and glossary', () => {
+  const series = 'missing-semester';
+  const slugs = ['01-shell', '02-command-line-environment', '03-data-wrangling'].map((slug) => `${series}/${slug}`);
+  const start = lessons.path.findIndex(({ slug }) => slug === series);
+  assert.equal(lessons.path[start - 1].slug, 'advanced/05-threads-and-sync');
+  assert.deepEqual(lessons.path.slice(start, start + slugs.length + 1).map(({ slug }) => slug), [series, ...slugs]);
+  assert.equal(lessons.path[start].overview, true);
+  const nodes = getKnowledgeMap().find(({ id }) => id === series).nodes;
+  const glossary = regions.flatMap(({ entries }) => entries);
+  for (const slug of slugs) {
+    assert.ok(byPage.has(slug), slug);
+    assert.equal(nodes.filter(({ pages }) => pages.includes(slug)).length, 1, slug);
+    assert.equal(checkpointNotes[slug].length, 3, slug);
+    const entries = glossary.filter(({ concept }) => concept.introducedIn.path === slug);
+    assert.ok(entries.length > 0, slug);
+    for (const { concept, pages } of entries) {
+      assert.ok(pages.some((page) => page.slug === slug && page.anchor), concept.id);
+    }
+  }
+  // Unity は学習パスの続きなので、シェルの概念も既習として扱われる。
+  assert.ok(byPage.get('unity').prior.some(({ concept }) => concept.id === 'shell-pipe'));
+});
+
 test('the seven Advanced Rendering lessons follow Rendering and connect map, checkpoints and glossary', () => {
   const series = 'unity/advanced-rendering';
   const advanced = ['01-flat-and-wireframe-shading', '02-tessellation', '03-surface-displacement', '04-bloom', '05-depth-of-field',
