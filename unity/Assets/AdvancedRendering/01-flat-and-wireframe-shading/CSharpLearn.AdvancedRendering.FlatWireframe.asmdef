@@ -1,0 +1,8 @@
+{
+  "name": "CSharpLearn.AdvancedRendering.FlatWireframe",
+  "rootNamespace": "CSharpLearn.AdvancedRendering.FlatWireframe",
+  "references": [
+    "Unity.RenderPipelines.Universal.Runtime",
+    "Unity.RenderPipelines.Core.Runtime"
+  ]
+}

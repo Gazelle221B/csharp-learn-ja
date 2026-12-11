@@ -291,3 +291,7 @@
 | [リアルタイム GI と LOD](../src/content/docs/unity/rendering/18-realtime-gi-probe-volumes-lod-groups.mdx) | 跳ね返った光をゲーム中に計算し直す、発光の変化をリアルタイム GI に知らせる、長い動く物はプローブの光を1か所で受け取る、画面の高さで描く形を切り替える、切り替えの間の2つの形を点の間引きで混ぜる |
 | [GPU インスタンシング](../src/content/docs/unity/rendering/19-gpu-instancing.mdx) | SRP Batcher はマテリアルの値を GPU に置いたままにして準備を減らす、同じ形とマテリアルの物を1回の命令でまとめて描く、インスタンスの番号で物ごとの値を表の行から読む、ゲームオブジェクトなしで行列の配列から描く |
 | [視差](../src/content/docs/unity/rendering/20-parallax.mdx) | 高さと見る向きから読む UV をずらす、光線を少しずつ進めて高さの画像と交わる所を探す、最後の2点の間を直線や半分ずつの探索で詰める |
+| [Advanced Rendering シリーズ（概要）](../src/content/docs/unity/advanced-rendering/index.mdx) | — |
+| [平らな陰影とワイヤーフレーム](../src/content/docs/unity/advanced-rendering/01-flat-and-wireframe-shading.mdx) | 隣の画素との位置の差から三角形の向きを求める、三角形の3つの頂点をまとめて受け取る段を足す、重心座標と画素ごとの変化で辺に線を描く |
+| [テッセレーション](../src/content/docs/unity/advanced-rendering/02-tessellation.mdx) | 三角形を GPU の上で細かく分ける段を足す、辺と内側の係数で分け方を決める、画面の上での辺の長さから係数を決める |
+| [面の変位](../src/content/docs/unity/advanced-rendering/03-surface-displacement.mdx) | 高さの画像で頂点を法線の向きに動かす、影と深さのパスも同じように分けて動かす、視界の外の三角形を係数 0 で捨てる |

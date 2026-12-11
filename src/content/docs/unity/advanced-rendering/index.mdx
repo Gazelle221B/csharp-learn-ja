@@ -1,0 +1,97 @@
+---
+title: Advanced Rendering シリーズ（概要）
+description: Rendering シリーズの続きです。Unity 6 の URP で、三角形ごとの平らな陰影とワイヤーフレームの線、GPU の上で三角形を細かく分けるテッセレーション、高さの画像で頂点を動かす変位を学びます。全7回のうち第1〜3回を公開中です。
+tldr:
+  - '🎯 三角形そのものを、シェーダーで見せる・増やす・動かす'
+  - '💡 頂点と画素の間に、三角形をまとめて扱う段を足す'
+  - '⚠️ 第1〜3回公開中。第4〜7回は順次公開予定'
+sidebar:
+  order: 14
+  label: 概要
+references:
+  - title: 'Catlike Coding（原文） Advanced Rendering'
+    url: https://catlikecoding.com/unity/tutorials/advanced-rendering/
+  - title: 'Catlike Coding（原文） Advanced Rendering 1, Flat and Wireframe Shading'
+    url: https://catlikecoding.com/unity/tutorials/advanced-rendering/flat-and-wireframe-shading/
+  - title: 'Catlike Coding（原文） Advanced Rendering 2, Tessellation'
+    url: https://catlikecoding.com/unity/tutorials/advanced-rendering/tessellation/
+  - title: 'Catlike Coding（原文） Advanced Rendering 3, Surface Displacement'
+    url: https://catlikecoding.com/unity/tutorials/advanced-rendering/surface-displacement/
+---
+
+import { PathLessonMap, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+
+[Rendering シリーズ](/unity/rendering/)では、頂点のプログラムで点の位置を決め、画素のプログラムで色を決めました。その間で、点は3つずつ組になって**三角形**になり、画面の画素に塗られます。このシリーズでは、その三角形そのものを扱います。三角形の形を陰影や線で見せ、GPU の上で細かく分けて増やし、高さの画像で動かします。
+
+全7回のシリーズです。**第1〜3回を公開中**で、第4〜7回は順次公開予定です。
+
+:::note[出典とライセンス]
+Jasper Flick の「Advanced Rendering」シリーズをもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文のシリーズ](https://catlikecoding.com/unity/tutorials/advanced-rendering/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 三角形を細かく分ける
+
+<Viz id="advanced-rendering-geometry" props={{ kind: 'tess-factor' }} caption="係数を変えて、三角形1つが外側の輪と内側の三角形に分かれ、数が 1, 6, 13, 24 … と増えるようすを追います。" />
+
+## 公開中の回
+
+### 第1回：平らな陰影とワイヤーフレーム
+
+頂点の法線を混ぜずに、三角形ごとに1つの向きで光を計算します。となりの画素との位置の差から向きを求める方法と、三角形の3つの頂点をまとめて受け取る **geometry のプログラム**で求める方法を書きます。geometry のプログラムで頂点に目印の数を足し、三角形の辺の近くを線の色で塗るワイヤーフレームも作ります。
+
+![Advanced Rendering 第1回の完成画面。床の上に球が3つ並んでいます。左はなめらかな陰影、真ん中は三角形ごとに平らな陰影、右は白い面に紺色の線で三角形の辺が描かれています。](../../../../assets/unity/advanced-rendering/01-flat-and-wireframe-shading/gameplay.png)
+
+![同じ球を3通りに描いて並べた画像。左はなめらか、真ん中と右は三角形ごとに平らで、真ん中と右は同じ陰影です。](../../../../assets/unity/advanced-rendering/01-flat-and-wireframe-shading/flat-shading.png)
+
+[第1回：平らな陰影とワイヤーフレーム](/unity/advanced-rendering/01-flat-and-wireframe-shading/)
+
+### 第2回：テッセレーション
+
+頂点のプログラムと画素のプログラムの間に、三角形を細かく分ける段を足します。辺ごとと内側の**係数**で分け方を決め、すべての辺を同じ係数で分ける方法と、画面の上での辺の長さから係数を決める方法を書きます。第1回の線で、分かれ方を目で確かめます。
+
+![Advanced Rendering 第2回の完成画面。左の白い四角形は紺色の線で細かい三角形に分かれ、右の球の三角形はほとんど分かれていません。](../../../../assets/unity/advanced-rendering/02-tessellation/gameplay.png)
+
+![四角形を係数 1, 2, 3, 4 で分けた画像を4つ並べたもの。三角形は 2, 12, 26, 48 個に増えています。](../../../../assets/unity/advanced-rendering/02-tessellation/uniform-factors.png)
+
+[第2回：テッセレーション](/unity/advanced-rendering/02-tessellation/)
+
+### 第3回：面の変位
+
+第2回で増やした頂点を、高さの画像の値だけ法線の向きに動かします。面の形が本当に変わるので、影と深さのパスも同じように動かします。カメラに映らない三角形を分ける前に捨てて、計算を減らす方法も書きます。
+
+![Advanced Rendering 第3回の完成画面。板の上に丸いこぶが並んで盛り上がり、こぶの奥の側に影が落ちています。](../../../../assets/unity/advanced-rendering/03-surface-displacement/gameplay.png)
+
+![同じ板を変位の強さ 0, 0.3, 0.6 で並べた画像。強さが大きいほど、こぶが高く盛り上がっています。](../../../../assets/unity/advanced-rendering/03-surface-displacement/strength.png)
+
+[第3回：面の変位](/unity/advanced-rendering/03-surface-displacement/)
+
+## 公開予定の回
+
+- 第4回：Bloom
+- 第5回：Depth of Field
+- 第6回：FXAA
+- 第7回：Triplanar Mapping
+
+## 全7回の道のり
+
+<ConceptDiagram diagram={flow('第1〜3回は三角形の形を扱い、第4〜7回は描いた画面の仕上げと、画像の貼り方を扱う予定です。', [
+  [['第1回（公開中）', '三角形ごとの平らな陰影、ワイヤーフレーム']],
+  [['第2回（公開中）', '三角形を GPU の上で細かく分ける']],
+  [['第3回（公開中）', '高さの画像で頂点を動かす']],
+  [['第4〜6回（予定）', 'Bloom、Depth of Field、FXAA']],
+  [['第7回（予定）', 'Triplanar Mapping']],
+])} />
+
+## 原文からの翻案方針
+
+原文は Unity 2017 の古い描画方式（Built-in Render Pipeline）で書かれています。原文の目次のページ自身も、このシリーズは Built-in 向けの古い内容で、geometry shader（第1回の geometry のプログラム）のような、今では古くなった仕組みを使っていると断っています。
+
+この翻案では、考え方はそのままに、Unity 6 の **URP**（Universal Render Pipeline）の HLSL シェーダーへ書き換えます。そのうえで、今の Unity でどこが違うかを、各回の「Unity 6 での変更」にまとめます。たとえば、geometry のプログラムは Mac や iPhone の Metal では動かないので、第1回では、どの環境でも動く方法（となりの画素との差）を先に書き、geometry のプログラムが使えないときはそちらに切り替わるようにします。
+
+:::note[Unity 6 での変更]
+Unity 6000.6.10f1、URP 17.6.0、Input System 1.20.1 で検証しています。テストは Gamma と Linear の両方のカラースペースで確かめています。原文の `CGPROGRAM` と `UnityCG.cginc` を、`HLSLPROGRAM` と URP の `Core.hlsl`・`Lighting.hlsl` に置き換えました。原文のマテリアル用の自作インスペクター（ShaderGUI）は作らず、`[KeywordEnum]` と `[Toggle]` の欄で、Unity が用意する普通のインスペクターから切り替えます。各回のフォルダーは独立していて、1つだけを `Assets` へコピーすれば試せます。
+:::
+
+<PathLessonMap path="unity/advanced-rendering" />

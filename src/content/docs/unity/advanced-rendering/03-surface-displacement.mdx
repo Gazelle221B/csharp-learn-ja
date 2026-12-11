@@ -1,0 +1,197 @@
+---
+title: 面の変位
+description: 第2回のテッセレーションで増やした頂点を、高さの画像の値だけ法線の向きに動かし、面の形を本当に変えます。影と深さのパスも同じように分けて動かし、陰影は法線マップで付けます。カメラに映らない三角形を、分ける前に係数 0 で捨てる方法と、そのときに残す余白も確かめます。
+tldr:
+  - '🎯 高さの画像で頂点を動かし、面の形そのものを変える'
+  - '💡 影と深さのパスも、同じように分けて動かす'
+  - '⚠️ 映らない三角形を捨てるときは、動く分の余白を残す'
+sidebar:
+  order: 17
+module:
+  minutes: 70
+  level: 中級
+  objectives:
+    - 頂点のプログラムで高さの画像を読み、(高さ − 0.5) × 強さ だけ法線の向きに頂点を動かせる
+    - 影と深さのパスにも同じテッセレーションと変位を入れ、動いた形の影を落とせる
+    - 頂点を動かしても法線は変わらないことを説明し、陰影を法線マップで付けられる
+    - カメラの視界の外の三角形を係数 0 で捨て、動く分の余白を残して比べられる
+  prerequisites:
+    - 第2回のテッセレーション（hull・domain・係数）
+    - Rendering 第20回の高さの画像と強さの欄
+    - Rendering 第6回の法線マップ
+references:
+  - title: 'Catlike Coding（原文） Advanced Rendering 3, Surface Displacement'
+    url: https://catlikecoding.com/unity/tutorials/advanced-rendering/surface-displacement/
+  - title: 'Unity マニュアル: Targeting shader models and GPU features in HLSL'
+    url: https://docs.unity3d.com/6000.6/Documentation/Manual/SL-ShaderCompileTargets.html
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import tessellationSource from '../../../../../unity/Assets/AdvancedRendering/03-surface-displacement/Shaders/MyTessellation.hlsl?raw';
+import inputSource from '../../../../../unity/Assets/AdvancedRendering/03-surface-displacement/Shaders/MyLightingInput.hlsl?raw';
+import lightingSource from '../../../../../unity/Assets/AdvancedRendering/03-surface-displacement/Shaders/MyLighting.hlsl?raw';
+import shadowsSource from '../../../../../unity/Assets/AdvancedRendering/03-surface-displacement/Shaders/MyShadows.hlsl?raw';
+import shaderSource from '../../../../../unity/Assets/AdvancedRendering/03-surface-displacement/Shaders/MySurfaceDisplacementShader.shader?raw';
+import sceneSource from '../../../../../unity/Assets/AdvancedRendering/03-surface-displacement/Scripts/AdvancedRendering03Scene.cs?raw';
+
+Rendering 第20回の視差は、面は平らなまま、色や法線を読む場所だけをずらしました。横から見ると平らなことが分かり、影も平らなままです。この回では、第2回のテッセレーションで頂点を増やし、その頂点を高さの画像に合わせて**本当に動かします**。これを**変位**（displacement）といいます。面の形が変わるので、輪郭も影も、こぶの形になります。
+
+![Advanced Rendering 第3回の完成画面。板の上に丸いこぶが並んで盛り上がり、こぶの奥の側に影が落ちています。](../../../../assets/unity/advanced-rendering/03-surface-displacement/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Advanced Rendering 3」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/advanced-rendering/surface-displacement/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 頂点を動かす
+
+高さの画像の欄は、Rendering 第20回と同じ `_ParallaxMap` と `_ParallaxStrength` を使います（原文と同じです）。シェーダーの中では、強さを `_DisplacementStrength` という名前で読めるように、`#define` で言い換えます。この回の **Advanced Rendering 03 Scene** は、1枚に 4 × 4 個の丸いこぶがある高さの画像をコードで作ります。こぶの上が 1、ほかは 0.5 です。
+
+頂点を動かすのは、頂点のプログラムです。第2回で、domain のプログラムは新しい点ごとに、最後にいつもの頂点のプログラムを呼びました。ですから、頂点のプログラムで動かせば、増えた点も全部動きます。
+
+```hlsl
+void DisplaceVertex(inout float4 vertex, inout float3 normal, float2 uv)
+{
+    normal = normalize(normal);
+    float displacement = SAMPLE_TEXTURE2D_LOD(_ParallaxMap, sampler_ParallaxMap, uv, 0).g;
+    displacement = (displacement - 0.5) * _DisplacementStrength;
+    vertex.xyz += normal * displacement;
+}
+```
+
+高さ 0.5 を「動かさない」とし、高い所は法線の向き（外）へ、低い所は内へ動かします。法線は、テッセレーションで3つの頂点から混ぜた向きなので、長さが 1 とは限りません。先に `normalize` でそろえます。
+
+画素のプログラムで画像を読むときは、隣の画素との UV の差から、どれだけぼかした画像（ミップマップのどの段）を読むかを GPU が決めます。頂点のプログラムには隣の画素がないので、その決め方が使えません。そこで、Rendering 第8回の `SAMPLE_TEXTURECUBE_LOD` と同じように、段を自分で決めて読む `SAMPLE_TEXTURE2D_LOD` を使い、一番細かい段 0 を読みます。
+
+<Viz id="advanced-rendering-geometry" props={{ kind: 'displacement' }} caption="強さと係数を変えて、増えた点がこぶの形をどれだけなぞれるか、点がどれだけ動くかを、断面で追います。" />
+
+![同じ板を変位の強さ 0, 0.3, 0.6 で並べた画像。強さが大きいほど、こぶが高く盛り上がっています。](../../../../assets/unity/advanced-rendering/03-surface-displacement/strength.png)
+
+分ける係数が小さいと、こぶの間に頂点が足りず、形をなぞれません。変位は、テッセレーションで頂点を増やしてはじめて使える方法です。
+
+テストでは、半径 1 の球を、全部 0.5 の高さの画像と強さ 0.6 で描いた絵と、強さ 0 で描いた絵を比べ、違いの最大は 0 でした。高さを全部 1 にすると、画面に映る画素が 16554 から 54218 に増えました。また、半径 0.5 の球を、真上から遠近のないカメラで見て、強さ 0.4 で描きました。高さが全部 1 だと、半径は 1.4003 倍（式の値は (0.5 ＋ 0.2) ÷ 0.5 ＝ 1.4）、全部 0 だと 0.5993 倍（式の値は 0.6）になりました。
+
+## 影も動かす
+
+第2回では、分けても形が変わらないので、影のパスは分けませんでした。この回は形が変わるので、影のパス（`ShadowCaster`）にも、同じテッセレーションと変位を入れます。深さのパス（DepthOnly・DepthNormals）も同じです。そうしないと、こぶの影が出ず、深さもこぶの形になりません。
+
+```hlsl
+void DisplacedWorld(VertexData v, out float3 positionWS, out float3 normalWS)
+{
+    float2 uv = TRANSFORM_TEX(v.uv, _MainTex);
+    DisplaceVertex(v.vertex, v.normal, uv);
+    positionWS = TransformObjectToWorld(v.vertex.xyz);
+    normalWS = TransformObjectToWorldNormal(v.normal);
+}
+```
+
+影と深さの頂点のプログラムは、この関数で動かした位置を使います。UV のタイリング（`TRANSFORM_TEX`）も、色のパスと同じにしないと、別の所の高さを読んでしまいます。
+
+<ConceptDiagram diagram={flow('どのパスも、同じ分け方と同じ動かし方をします。違うのは最後に何を書くかだけです。', [
+  [['色のパス（Forward・G バッファ）', '分けて動かし、光を計算して色を書く']],
+  [['影のパス（ShadowCaster）', '分けて動かし、光から見た深さを書く']],
+  [['深さのパス（DepthOnly・DepthNormals）', '分けて動かし、深さと法線を書く']],
+])} />
+
+テストでは、10 × 10 の板の真ん中の 2 × 2 だけを高さ 1 にし、強さ 1 で台のように 0.5 持ち上げました。光は 45° の角度で +Z の向きに下りてきます。台の +Z の側の、影が落ちるはずの所の明るさは、平らなときの 0.6905 から 0.0081 に下がり、光の側は 0.6905 のままでした。
+
+## 法線は変わらない
+
+頂点を動かしても、頂点の法線は変わりません。平らな板の法線は、こぶの上でも真上を向いたままです。そのままだと、こぶの斜面も平らな所と同じ明るさになり、形は輪郭と影でしか分かりません。
+
+![強さ 0.6 の同じ板を2つ並べた画像。左は法線マップなしで、こぶは奥の輪郭でしか分からず、面は同じ明るさです。右は法線マップありで、こぶの斜面に明るい所と暗い所があります。](../../../../assets/unity/advanced-rendering/03-surface-displacement/normals.png)
+
+原文と同じく、陰影は**法線マップ**で付けます。シーンは、Rendering 第6回と同じように、高さの画像の傾きから法線マップを作ります。法線マップの強さ（`_BumpScale`）は、高さの差と、こぶの幅の比から、変位の強さに合わせます。テストでは、真上から見た板の中ほどで、一番明るい所と暗い所の差が、法線マップなしで 0.0000、ありで 0.4224 でした。
+
+## 視界の外を捨てる
+
+細かく分けるほど、GPU の仕事は増えます。カメラに映らない三角形まで分けるのはむだです。そこで、係数を決める関数で、三角形がカメラの視界の外にあれば、すべての係数を 0 にします。係数 0 の三角形は、テッセレーターが捨て、その先の段へは何も渡りません。
+
+カメラに映る範囲は、左・右・下・上・手前・奥の6枚の平らな面で囲まれた形です。URP は、この6枚の面を `unity_CameraWorldClipPlanes` に入れて渡します。どれも、面の向き（法線）は内側、つまり映る側を向いています。面は4つの数で表されます。点の位置の後ろに 1 を付けて、面の4つの数と内積を取ると（`dot(float4(p, 1), plane)`）、その点が面からどれだけ内側にあるかの距離になり、外側なら負になります。
+
+```hlsl
+bool TriangleIsBelowClipPlane(float3 p0, float3 p1, float3 p2, int planeIndex, float bias)
+{
+    float4 plane = unity_CameraWorldClipPlanes[planeIndex];
+    return dot(float4(p0, 1), plane) < bias && dot(float4(p1, 1), plane) < bias && dot(float4(p2, 1), plane) < bias;
+}
+
+bool TriangleIsCulled(float3 p0, float3 p1, float3 p2)
+{
+    float bias = -_TessellationCullingBias * _DisplacementStrength;
+    return TriangleIsBelowClipPlane(p0, p1, p2, 0, bias) || TriangleIsBelowClipPlane(p0, p1, p2, 1, bias)
+        || TriangleIsBelowClipPlane(p0, p1, p2, 2, bias) || TriangleIsBelowClipPlane(p0, p1, p2, 3, bias);
+}
+```
+
+3つの頂点が全部、左・右・下・上のどれか1枚の外にあれば、その三角形は映りません（手前と奥は使いません）。ただ、ここで調べるのは、**動かす前**の三角形です。外にあった三角形が、持ち上がって視界に入ってくるかもしれません。そこで、動く量（強さ）に割合 `_TessellationCullingBias`（原文と同じ 0.5）を掛けた**余白**を残し、それより外にあるときだけ捨てます。
+
+<Viz id="advanced-rendering-geometry" props={{ kind: 'culling-bias' }} caption="強さと余白の割合を変えて、視界の外の三角形を捨てるか残すか、持ち上がった後に映るかを、断面で追います。" />
+
+![同じ景色を2つ並べた画像。カメラは板の手前の端の上から水平に前を見ています。左は余白 0.5 で、持ち上がって視界に入った所まで白い板が描かれています。右は余白 0 で、画面の下の端に赤い帯が残り、そこが描かれていません。](../../../../assets/unity/advanced-rendering/03-surface-displacement/culling-bias.png)
+
+テストでは、カメラを板の手前の端の上 1.5 に置いて水平に前を見せ、高さ 1・強さ 1 で板全体を 0.5 持ち上げました。余白 0.5 で捨てた絵は、捨てない絵とまったく同じ（違いの最大 0）でした。余白 0 にすると、捨てない絵で描かれた 27072 画素のうち 4352 画素に穴が開きました。
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1 の **Universal 3D** プロジェクト（URP 17.6.0）を用意します。
+2. `unity/Assets/AdvancedRendering/03-surface-displacement/` を `.meta` ごと `Assets` へコピーします。
+3. **File** → **New Scene** で **Empty** を選び、空のシーンを作ります。空のゲームオブジェクトを1つ作って、**Advanced Rendering 03 Scene** のコンポーネントを付けます。
+4. Play を押すと、カメラ・光と、こぶの高さの画像と法線マップを貼った 8 × 8 の板ができます。最初は強さ 0.4、Edge で1本 12 画素、視界の外を捨てる設定です。
+5. インスペクターで `Displacement Strength` を変えてこぶの高さを、`Edge Length` で細かさを変えます。`Culling` を切り替えても、絵が変わらないことを確かめます。
+
+:::note[Unity 6 での変更]
+原文の Built-in では `tex2Dlod` で高さを読みました。この回では URP の `SAMPLE_TEXTURE2D_LOD` を使います。影のパスは、Rendering 第7回と同じく、URP の `ApplyShadowBias` と `ApplyShadowClamping` で影を描く位置を決め、その前に頂点を動かします。
+
+URP は影のパスでも `_WorldSpaceCameraPos` をメインカメラの位置にします（`MainLightShadowCasterPass.cs`）。ただし、`_ScreenParams`（画面の大きさ）が影の画像を描くときに画面と同じとは限りません。Edge では、影の分け方が色のパスと少し違うことがあります。完成画面のように細かく分けていれば、見た目には分かりません。
+
+視界の外を捨てる処理は、`[Toggle(_TESSELLATION_CULLING)]` と `shader_feature_local` で作り、色と深さのパスだけで使います。影のパスは、光から見た影の画像を描くので、カメラの視界で捨てると、視界の外のこぶが落とす影が消えてしまうからです。`shader_feature` で作る版は、ビルドには、ビルドに入るマテリアルが使う版しか入りません。Play 中に切り替えて見比べられるのは、エディターの中だけです。
+
+`unity_CameraWorldClipPlanes` は URP の `UnityInput.hlsl` にあり、カメラの設定のたびに左・右・下・上・手前・奥の順で入ります。分け方は `fractional_odd` に決めました。テストは Gamma と Linear の両方のカラースペースで通ることを確かめ、本文の数値は Gamma で測った値です。名前空間と asmdef は `CSharpLearn.AdvancedRendering.SurfaceDisplacement` です。
+:::
+
+## 完成版コード
+
+<details><summary>Shaders/MyLightingInput.hlsl</summary><Code code={inputSource} lang="hlsl" title="Shaders/MyLightingInput.hlsl" /></details>
+<details><summary>Shaders/MyTessellation.hlsl</summary><Code code={tessellationSource} lang="hlsl" title="Shaders/MyTessellation.hlsl" /></details>
+<details><summary>Shaders/MyShadows.hlsl</summary><Code code={shadowsSource} lang="hlsl" title="Shaders/MyShadows.hlsl" /></details>
+<details><summary>Shaders/MyLighting.hlsl</summary><Code code={lightingSource} lang="hlsl" title="Shaders/MyLighting.hlsl" /></details>
+<details><summary>Shaders/MySurfaceDisplacementShader.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/MySurfaceDisplacementShader.shader" /></details>
+<details><summary>Scripts/AdvancedRendering03Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/AdvancedRendering03Scene.cs" /></details>
+
+## 課題
+
+1. 高さ 0.8、強さ 0.5 の頂点は、法線の向きにどれだけ動きますか。高さ 0.2 ならどうですか。
+2. 強さ 0.5、余白の割合 0.5 のとき、三角形を捨てるのは、3つの頂点が全部、面からどれだけより外にあるときですか。
+3. 色のパスだけで頂点を動かし、影のパスでは動かさなかったら、どう見えますか。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. (0.8 − 0.5) × 0.5 ＝ 0.15 だけ外へ、高さ 0.2 なら (0.2 − 0.5) × 0.5 ＝ −0.15、つまり 0.15 だけ内へ動きます。図の「高さの画像で頂点を動かす」で、強さ 0.5 にすると確かめられます。
+2. 余白は 0.5 × 0.5 ＝ 0.25 なので、3つとも 0.25 より外にあるときだけ捨てます。図の「視界の外の三角形を捨てるときの余白」で、強さ 0.5、余白の割合 0.5 にすると確かめられます。
+3. 板はこぶの形に見えますが、影は平らな板の影のままで、こぶの影が出ません。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-advanced-rendering-03-quiz" questions={[
+  { q: '頂点のプログラムで高さの画像を `SAMPLE_TEXTURE2D_LOD` で読むのはなぜ？', choices: ['頂点には隣の画素がなく、ぼかし方を GPU が決められないから', '色の画像と違う形式だから', '影のパスで使えないから'], answer: 0, explain: '画素のプログラムは隣の画素との差でミップマップの段を決めますが、頂点では段を自分で決めます。' },
+  { q: '高さ 0.5 の頂点は？', choices: ['強さの半分だけ外へ動く', '強さの半分だけ内へ動く', '動かない'], answer: 2, explain: '(0.5 − 0.5) × 強さ ＝ 0 です。テストでも、強さ 0 の絵と同じでした。' },
+  { q: '変位させた板で、法線マップを使うのはなぜ？', choices: ['影を消すため', '頂点を動かしても頂点の法線は変わらず、斜面に陰影が付かないから', '頂点を増やすため'], answer: 1, explain: 'テストでは、法線マップなしで明るさの差 0.0000、ありで 0.4224 でした。' },
+  { q: '視界の外を捨てるとき、余白を残すのはなぜ？', choices: ['影を濃くするため', '係数を 64 より大きくするため', '調べるのは動かす前の三角形で、持ち上がって視界に入るかもしれないから'], answer: 2, explain: 'テストでは、余白 0 で 4352 画素の穴が開き、余白 0.5 では捨てない絵と同じでした。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 変位は、テッセレーションで増やした頂点を、`SAMPLE_TEXTURE2D_LOD` で読んだ高さの分、(高さ − 0.5) × 強さ だけ法線の向きに動かします。
+- 形が変わるので、影と深さのパスも、同じ分け方と同じ動かし方をします。
+- 頂点を動かしても法線は変わらないので、陰影は法線マップで付けます。
+- 視界の外の三角形は係数を 0 にして捨てます。調べるのは動かす前の位置なので、強さ × 割合の余白を残します。
+</Summary>
+
+第1〜3回で、三角形を見せる・増やす・動かす方法を書きました。第4回以降は順次公開予定です。全体の流れは [Advanced Rendering の概要](/unity/advanced-rendering/) でふり返れます。

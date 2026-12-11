@@ -35,7 +35,7 @@ import { geodesicOverviewSteps } from '../../../viz/unity/geodesic-lesson-steps'
 ## 必要な環境
 
 - [Unity Hub](https://unity.com/download) と **Unity 6**（6000.0 LTS 以降。動作確認は 6000.6）
-- Basics から Flow までと Hex Map、Mesh Basics、Marching Squares、Rendering の新しいプロジェクトは **Universal 3D** テンプレートで作ります。
+- Basics から Flow までと Hex Map、Mesh Basics、Marching Squares、Rendering、Advanced Rendering の新しいプロジェクトは **Universal 3D** テンプレートで作ります。
   Unity が物の形や光から画面を描くまでの一連の処理を、レンダーパイプライン（render pipeline）と呼びます。
   Universal 3D では、その仕組みに URP（Universal Render Pipeline）が選ばれています。
   [Custom SRP](/unity/custom-srp/) は **3D (Built-In Render Pipeline)** テンプレートから始め、画面を描く手順を自分のコードで組み立てます。
@@ -72,6 +72,8 @@ Hex Map の第25・26回では、水が蒸発して雲になり、雨で地面�
 [Marching Squares シリーズ](/unity/marching-squares/)は、平面をチャンクとボクセル格子へ分けてリアルタイムに2D輪郭を編集する全5回の完結シリーズです。[第1回](/unity/marching-squares/01-partitioning-space/)ではチャンク分割と4隅ビットマスクによる16通りの三角形分割、Input System のステンシル編集を組み立て、[第2回](/unity/marching-squares/02-sharing-and-crossing/)では1次元頂点キャッシュと辺上の厳密交点で滑らかな曲線輪郭を描きます。[第3回](/unity/marching-squares/03-staying-sharp/)では交点の法線から角の点を求めて四角形の直角を保ち、[第4回](/unity/marching-squares/04-erecting-walls/)では輪郭に沿って奥へ伸びる壁を立て、角では法線を分けて陰影をくっきりさせます。[第5回](/unity/marching-squares/05-being-colorful/)ではボクセルに塗りの種類を持たせ、3色の境目を1つの合流点でそろえて、空いた側にだけ壁を立てます。
 
 [Rendering シリーズ](/unity/rendering/)は、画面に立体が映るまでの計算を自分のコードで書く全20回の完結シリーズです。[第1回](/unity/rendering/01-matrices/)では格子の点を行列で動かして透視投影し、[第2回](/unity/rendering/02-shader-fundamentals/)では URP の HLSL で画像を貼るシェーダーを書きます。[第3回](/unity/rendering/03-combining-textures/)では細部の画像と Splat Map で複数の画像を混ぜ、[第4回](/unity/rendering/04-the-first-light/)では法線と光の向きから拡散反射と鏡面反射を計算し、URP の PBR につなげます。[第5回](/unity/rendering/05-multiple-lights/)では点光源やスポットライトを URP の1回の描画でまとめて足し、[第6回](/unity/rendering/06-bumpiness/)では高さの画像と法線マップで平らな面にでこぼこの陰影を付けます。[第7回](/unity/rendering/07-shadows/)では光から見た深さの画像と比べて影を落とし、[第8回](/unity/rendering/08-reflections/)では反射の向きでキューブマップと反射プローブを読み、周りの景色を映り込ませます。[第9回](/unity/rendering/09-complex-materials/)では画像で場所ごとに金属やつや、発光を変え、[第10回](/unity/rendering/10-more-complexity/)ではくぼみの暗さと細部を付ける場所を画像で決めます。[第11回](/unity/rendering/11-transparency/)では α で穴を開け、後ろが透ける物を2通りに描き分け、[第12回](/unity/rendering/12-semitransparent-shadows/)では透ける物に α に合った濃さの影を落とします。[第13回](/unity/rendering/13-deferred-shading/)では物の材料を G バッファに書いて光を後から足す Deferred に対応し、[第14回](/unity/rendering/14-fog/)では遠くの物ほど霧の色に近づけ、[第15回](/unity/rendering/15-deferred-lights/)では Deferred の主光源の光と影を自分の光のパスで足します。[第16回](/unity/rendering/16-static-lighting/)では動かない物の光をライトマップに焼き、[第17回](/unity/rendering/17-mixed-lighting/)では焼いた光と毎フレームの光と影を混ぜ、[第18回](/unity/rendering/18-realtime-gi-probe-volumes-lod-groups/)では跳ね返った光をゲーム中に計算し直し、遠くの物を簡単な形に替えます。[第19回](/unity/rendering/19-gpu-instancing/)では同じ物をたくさんまとめて描き、[第20回](/unity/rendering/20-parallax/)では読む UV をずらして平らな面に奥行きを付けます。
+
+[Advanced Rendering シリーズ](/unity/advanced-rendering/)は Rendering の続きで、全7回のうち第1〜3回を公開中です（第4〜7回は順次公開予定）。[第1回](/unity/advanced-rendering/01-flat-and-wireframe-shading/)では三角形ごとの平らな陰影と、三角形の辺に引くワイヤーフレームの線を作り、[第2回](/unity/advanced-rendering/02-tessellation/)では三角形を GPU の上で細かく分けます。[第3回](/unity/advanced-rendering/03-surface-displacement/)では増やした頂点を高さの画像で動かし、こぶの形の影を落とします。
 
 <PathLessonMap path="unity" />
 
@@ -240,6 +242,12 @@ Hex Map は全27回で完結です。最終回では東西の端をつなぎ、�
 ![Rendering 第19回の GPU インスタンシング。色とりどりの 1000 個の球が、1つのマテリアルのまま大きな球の形に浮かびます。](../../../assets/unity/rendering/19-gpu-instancing/gameplay.png)
 
 ![Rendering 第20回の視差。同じ平らな板のタイルが、読む UV をずらすほど持ち上がって見えます。](../../../assets/unity/rendering/20-parallax/gameplay.png)
+
+![Advanced Rendering 第1回の平らな陰影とワイヤーフレーム。なめらかな球、三角形ごとに平らな球、三角形の辺に線を引いた球が並びます。](../../../assets/unity/advanced-rendering/01-flat-and-wireframe-shading/gameplay.png)
+
+![Advanced Rendering 第2回のテッセレーション。大きな四角形は細かい三角形に分かれ、小さな球の三角形はほとんど分かれません。](../../../assets/unity/advanced-rendering/02-tessellation/gameplay.png)
+
+![Advanced Rendering 第3回の面の変位。高さの画像で板の頂点を持ち上げ、並んだこぶが影を落とします。](../../../assets/unity/advanced-rendering/03-surface-displacement/gameplay.png)
 
 ## 点の集まりから面のある形へ
 

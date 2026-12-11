@@ -1,0 +1,205 @@
+---
+title: 平らな陰影とワイヤーフレーム
+description: 頂点の法線を混ぜずに、三角形ごとに1つの向きで光を計算します。隣の画素との位置の差（ddx・ddy）から向きを求める方法と、三角形の3つの頂点をまとめて受け取る geometry のプログラムで求める方法を書き、三角形の辺に、画面の上で決まった画素の太さの線を引きます。
+tldr:
+  - '🎯 三角形ごとに1つの法線で、平らな陰影を付ける'
+  - '💡 geometry のプログラムは三角形の3つの頂点をまとめて受け取れる'
+  - '⚠️ geometry のプログラムは Metal（Mac・iPhone）では動かない'
+sidebar:
+  order: 15
+module:
+  minutes: 60
+  level: 中級
+  objectives:
+    - 隣の画素との位置の差 ddx・ddy と外積で、三角形の向きを求められる
+    - geometry のプログラムで三角形の3つの頂点をまとめて受け取り、値を足して画素へ渡せる
+    - 重心座標と fwidth と smoothstep で、画面の上で決まった太さの線を三角形の辺に引ける
+    - geometry のプログラムが使えない環境で、別のシェーダーに切り替えられる
+  prerequisites:
+    - Rendering 第4回の、法線と光の向きで明るさを決める計算
+    - Rendering 第6回の外積と接線空間
+    - Rendering 第20回の ddx・ddy
+references:
+  - title: 'Catlike Coding（原文） Advanced Rendering 1, Flat and Wireframe Shading'
+    url: https://catlikecoding.com/unity/tutorials/advanced-rendering/flat-and-wireframe-shading/
+  - title: 'Unity マニュアル: Targeting shader models and GPU features in HLSL'
+    url: https://docs.unity3d.com/6000.6/Documentation/Manual/SL-ShaderCompileTargets.html
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import inputSource from '../../../../../unity/Assets/AdvancedRendering/01-flat-and-wireframe-shading/Shaders/MyLightingInput.hlsl?raw';
+import lightingSource from '../../../../../unity/Assets/AdvancedRendering/01-flat-and-wireframe-shading/Shaders/MyLighting.hlsl?raw';
+import wireframeSource from '../../../../../unity/Assets/AdvancedRendering/01-flat-and-wireframe-shading/Shaders/MyFlatWireframe.hlsl?raw';
+import shadowsSource from '../../../../../unity/Assets/AdvancedRendering/01-flat-and-wireframe-shading/Shaders/MyShadows.hlsl?raw';
+import flatShaderSource from '../../../../../unity/Assets/AdvancedRendering/01-flat-and-wireframe-shading/Shaders/MyFlatShadingShader.shader?raw';
+import wireShaderSource from '../../../../../unity/Assets/AdvancedRendering/01-flat-and-wireframe-shading/Shaders/MyFlatWireframeShader.shader?raw';
+import sceneSource from '../../../../../unity/Assets/AdvancedRendering/01-flat-and-wireframe-shading/Scripts/AdvancedRendering01Scene.cs?raw';
+
+Rendering シリーズでは、頂点ごとの法線を三角形の中で混ぜて、球をなめらかに見せました。この回では反対に、三角形ごとに1つの向きだけを使い、三角形の面がはっきり見える**平らな陰影**にします。さらに、三角形の辺に線を引く**ワイヤーフレーム**（針金で組んだような見た目）も作ります。どちらも、メッシュが三角形でできていることを目で確かめる道具になり、第2回と第3回で役に立ちます。
+
+![Advanced Rendering 第1回の完成画面。床の上に球が3つ並んでいます。左はなめらかな陰影、真ん中は三角形ごとに平らな陰影、右は白い面に紺色の線で三角形の辺が描かれています。](../../../../assets/unity/advanced-rendering/01-flat-and-wireframe-shading/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Advanced Rendering 1」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/advanced-rendering/flat-and-wireframe-shading/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## 頂点の法線を混ぜると
+
+球のメッシュは、頂点ごとに「本物の球ならこの向き」という法線を持っています。三角形の中の画素では、3つの頂点の法線が混ざった向きになるので、三角形の境目が見えず、なめらかな球に見えます。
+
+平らな陰影にするには、三角形の中のどの画素でも、**三角形そのものの向き**を使います。三角形の面に沿った2本の向きがあれば、Rendering 第6回の外積（2つの向きの両方に直角な向き）で、面に垂直な向き、つまり三角形の法線が求まります。面に沿った2本の向きをどこから持ってくるかで、方法が2つあります。
+
+<Viz id="advanced-rendering-geometry" props={{ kind: 'flat-normal' }} caption="光の角度、混ぜるか三角形の向きを使うか、三角形の中の場所を変えて、法線と明るさがどう変わるかを追います。" />
+
+## 画素の差から法線を求める
+
+1つ目は、画面の**隣の画素との位置の差**を使う方法です。Rendering 第20回で、右隣と下隣の画素との UV の差 `ddx` と `ddy` を使いました。UV の代わりに、画素の世界の位置の差を取ります。同じ三角形の上なら、右隣の画素も下隣の画素も同じ面の上にあるので、2つの差はどちらも面に沿った向きです。
+
+```hlsl
+float3 GetFlatNormal(float3 worldPos)
+{
+    float3 dpdx = ddx(worldPos);
+    float3 dpdy = ddy(worldPos);
+    float3 normal = normalize(cross(dpdy, dpdx));
+    return dot(normal, GetWorldSpaceNormalizeViewDir(worldPos)) < 0 ? -normal : normal;
+}
+```
+
+最後の行は、法線がカメラの側を向くようにそろえています。URP は画面の画像へ描くときに上下を逆さにして描くことがあり、そのときは `ddy` の向きが逆になって、外積の向きも裏返るからです。見えている面はカメラの方を向いているので、カメラと反対を向いていたら裏返します。
+
+この方法は、頂点のプログラムも画素のプログラムもいつものままで、画素の法線を作る所だけを変えます。どの環境でも動きます。シェーダーの欄 `[Toggle(_FLAT_SHADING)]` は、インスペクターにチェックボックスを出し、オンのときだけキーワード `_FLAT_SHADING` をオンにする書き方です。オフにすると、頂点の法線を混ぜた、なめらかな陰影に戻ります。
+
+![同じ球を3通りに描いて並べた画像。左はなめらか、真ん中と右は三角形ごとに平らで、真ん中と右は同じ陰影です。](../../../../assets/unity/advanced-rendering/01-flat-and-wireframe-shading/flat-shading.png)
+
+テストでは、3つの頂点の法線を左・右・上へ 45° ずつ開いた大きな三角形を1枚描き、三角形の中の4か所の明るさを比べました。なめらかな陰影では一番明るい所と暗い所の差が 0.5474 あり、平らな陰影では 0.0000 でした。
+
+## 三角形をまとめて受け取る
+
+2つ目は、頂点のプログラムと画素のプログラムの間に、**geometry のプログラム**という段を足す方法です。頂点のプログラムは頂点を1つずつ受け取りますが、geometry のプログラムは、三角形の3つの頂点を**まとめて**受け取ります。3つの位置が分かるので、2本の辺の外積で三角形の法線を求め、3つの頂点に同じ法線を入れて、画素へ渡します。
+
+```hlsl
+[maxvertexcount(3)]
+void MyGeometryProgram(triangle InterpolatorsVertex i[3], inout TriangleStream<InterpolatorsGeometry> stream)
+{
+    float3 p0 = i[0].worldPos;
+    float3 p1 = i[1].worldPos;
+    float3 p2 = i[2].worldPos;
+    float3 triangleNormal = normalize(cross(p1 - p0, p2 - p0));
+    i[0].normal = triangleNormal;
+    i[1].normal = triangleNormal;
+    i[2].normal = triangleNormal;
+    // …重心座標を足して stream.Append する（次の節）
+}
+```
+
+`[maxvertexcount(3)]` は「この関数が出す頂点は多くても3つ」という約束です。出す頂点は、`TriangleStream`（三角形を流し出す入れ物）に `Append` で1つずつ入れます。入れた3つの頂点が、1つの三角形として画素のプログラムへ進みます。シェーダーには `#pragma geometry MyGeometryProgram` を足して、この段を使うと伝えます。
+
+<ConceptDiagram diagram={flow('geometry のプログラムは、頂点と画素の間で、三角形を丸ごと見ます。', [
+  [['頂点のプログラム', '頂点を1つずつ、画面の位置に直す']],
+  [['geometry のプログラム', '3つの頂点をまとめて受け取り、三角形の法線と目印の数を足す']],
+  [['画素のプログラム', '足された値を使って色を決める']],
+])} />
+
+テストでは、`ddx`・`ddy` で求めた絵と geometry のプログラムで求めた絵を比べ、色が 3/255 より違う画素は 0.00000（ありません）でした。なめらかな陰影の絵とは、画素の 0.1758（約 18%）が違いました。
+
+geometry のプログラムは、Mac や iPhone の描画の仕組み（Metal）にはありません。そこで、シェーダーに `#pragma require geometry` と書きます。シェーダーの最後の `FallBack` には、このシェーダーが使えないときに代わりに使うシェーダーの名前を書けます。ここには `ddx`・`ddy` の平らな陰影のシェーダーを書いたので、対応しない環境では、そちらに切り替わります（線は出ませんが、陰影は平らなままです）。
+
+## 辺の近くを線の色にする
+
+geometry のプログラムは、三角形の3つの頂点に、新しい値を足すこともできます。ここでは、頂点ごとに**重心座標**という目印の数を足します。重心座標は、三角形の中の点が、3つの頂点それぞれにどれだけ近いかを表す3つの数です。頂点の上ではその頂点の数が 1 で、ほかの2つが 0 です。三角形の中では混ざり合い、3つを足すといつも 1 になります。
+
+```hlsl
+g0.barycentricCoordinates = float2(1, 0);
+g1.barycentricCoordinates = float2(0, 1);
+g2.barycentricCoordinates = float2(0, 0);
+```
+
+2つだけを渡し、3つ目は 1 から引いて求めます。ある頂点の数が 0 になるのは、その頂点の向かいの辺の上です。つまり、3つの数の一番小さい値が 0 に近いほど、どれかの辺に近い所です。
+
+ただ、「0.05 より小さいなら線」と決めると、大きな三角形では太い線、小さな三角形では細い線になります。画面の上で同じ太さにするには、`fwidth` を使います。`fwidth` は「隣の画素へ1つ進むと、値がどれだけ変わるか」（`ddx` と `ddy` の大きさの和）です。重心座標の変わり方に太さを掛けると、「辺から何画素」の所で区切れます。
+
+```hlsl
+float3 deltas = fwidth(barys);
+float3 smoothing = deltas * _WireframeSmoothing;
+float3 thickness = deltas * _WireframeThickness;
+barys = smoothstep(thickness, thickness + smoothing, barys);
+float minBary = min(barys.x, min(barys.y, barys.z));
+return lerp(_WireframeColor.rgb, albedo, minBary);
+```
+
+`smoothstep(a, b, x)` は、x が a 以下なら 0、b 以上なら 1、その間ではなめらかに 0 から 1 へ変わる値を返します。辺から `thickness` 画素までは 0（線の色）、そこから `smoothing` 画素の幅で面の色へ変わります。3つのうち一番小さい値で、線の色と面の色を `lerp` で混ぜます。太さとなめらかさ（`_WireframeThickness`、`_WireframeSmoothing`）は、どちらも画素の数です。
+
+<Viz id="advanced-rendering-geometry" props={{ kind: 'wire-barycentric' }} caption="三角形までの距離、太さ、なめらかさを変えて、辺から何画素で線の色から面の色へ変わるかを追います。" />
+
+![同じ球を3通りのワイヤーフレームで描いた画像。左は太さ 0・なめらかさ 1 で細く柔らかい線、真ん中は太さ 1・なめらかさ 1 で、右は太さ 3・なめらかさ 0.5 で、太くくっきりした線です。](../../../../assets/unity/advanced-rendering/01-flat-and-wireframe-shading/wireframe-thickness.png)
+
+![同じワイヤーフレームの球を、距離 5・10・20 から見た画像。球は小さくなっても、線は同じ画素数の太さです。遠い球は線で埋まって紺色に見えます。](../../../../assets/unity/advanced-rendering/01-flat-and-wireframe-shading/wireframe-distance.png)
+
+テストでは、4 × 4 の四角形（三角形2つ）を、黒い線（太さ 1、なめらかさ 1）で描き、対角線を横切る画面の真ん中の横一列で、暗い画素の並びを数えました。距離 4 でも距離 7 でも 5 画素で、距離が変わっても同じでした。太さを 4 にすると 17 画素になり、線の色を赤にすると、対角線の上の画素は (0.976, 0.016, 0.020) でした。
+
+## 影と深さのパス
+
+geometry のプログラムは頂点の位置を変えないので、影（ShadowCaster）と深さ（DepthOnly）のパスは、いつもの頂点のプログラムのままで同じ形になります。法線の画像を書く DepthNormals のパスは、色のパスと同じ平らな法線を書くように、`ddx`・`ddy` の法線を使います。G バッファのパスには、色のパスと同じ geometry のプログラムを付けます。テストでは、URP の Deferred で描いた絵と Forward で描いた絵の違いが、平均 0.00017、最大 0.0078 でした。
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1 の **Universal 3D** プロジェクト（URP 17.6.0）を用意します。
+2. `unity/Assets/AdvancedRendering/01-flat-and-wireframe-shading/` を `.meta` ごと `Assets` へコピーします。
+3. **File** → **New Scene** で **Empty** を選び、空のシーンを作ります。空のゲームオブジェクトを1つ作って、**Advanced Rendering 01 Scene** のコンポーネントを付けます。
+4. Play を押すと、カメラ・光・床と、3つの球（なめらか、`ddx`・`ddy` の平らな陰影、ワイヤーフレーム）ができ、ゆっくり回ります。
+5. インスペクターで `Wireframe Color`、`Wireframe Thickness`、`Wireframe Smoothing` を変えて、線の見え方を確かめます。
+
+:::note[Unity 6 での変更]
+原文は Built-in の `CGPROGRAM` で書かれ、`#pragma target 4.0` で geometry のプログラムを使っていました。この回では URP の `HLSLPROGRAM` で書き、`#pragma require geometry` で求める機能を書きます（Unity 6000.6 のマニュアルでは、target 4.0 は geometry を含み、Metal は geometry に対応しません）。原文は対応しない環境の話をしていませんが、この回では `FallBack` を `ddx`・`ddy` の平らな陰影のシェーダーにして、Mac や iPhone でも陰影は平らに見えるようにしました。
+
+平らな陰影の切り替えは、原文のマテリアル用の自作インスペクターの代わりに、`[Toggle(_FLAT_SHADING)]` と `shader_feature_local_fragment` で作ります。`shader_feature` で作る版は、ビルドには、ビルドに入るマテリアルが使う版しか入りません。Play 中にチェックを切り替えて見比べられるのは、エディターの中だけです。
+
+URP は画面の画像へ描くときに上下を逆さにすることがあるので、`ddx`・`ddy` の法線をカメラの側へそろえる1行を足しました。URP の Deferred では、G バッファのパスにも geometry のプログラムを付け、DepthNormals のパスは平らな法線を書きます。テストは Gamma と Linear の両方のカラースペースで通ることを確かめ、本文の数値は Gamma で測った値です。名前空間と asmdef は `CSharpLearn.AdvancedRendering.FlatWireframe` です。
+:::
+
+## 完成版コード
+
+<details><summary>Shaders/MyFlatWireframe.hlsl</summary><Code code={wireframeSource} lang="hlsl" title="Shaders/MyFlatWireframe.hlsl" /></details>
+<details><summary>Shaders/MyLightingInput.hlsl</summary><Code code={inputSource} lang="hlsl" title="Shaders/MyLightingInput.hlsl" /></details>
+<details><summary>Shaders/MyLighting.hlsl</summary><Code code={lightingSource} lang="hlsl" title="Shaders/MyLighting.hlsl" /></details>
+<details><summary>Shaders/MyShadows.hlsl</summary><Code code={shadowsSource} lang="hlsl" title="Shaders/MyShadows.hlsl" /></details>
+<details><summary>Shaders/MyFlatWireframeShader.shader</summary><Code code={wireShaderSource} lang="hlsl" title="Shaders/MyFlatWireframeShader.shader" /></details>
+<details><summary>Shaders/MyFlatShadingShader.shader</summary><Code code={flatShaderSource} lang="hlsl" title="Shaders/MyFlatShadingShader.shader" /></details>
+<details><summary>Scripts/AdvancedRendering01Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/AdvancedRendering01Scene.cs" /></details>
+
+## 課題
+
+1. 三角形の中のある点の重心座標の2つが 0.2 と 0.5 です。3つ目はいくつで、一番近い辺はどの頂点の向かいの辺ですか。
+2. 太さ 2、なめらかさ 1 のとき、`smoothstep` の結果が 1（面の色）になるのは、辺からおよそ何画素より離れた所ですか。
+3. 球を2倍遠くに置きました。三角形は画面の上で半分の大きさです。`fwidth` を掛けずに「重心座標が 0.05 より小さいなら線」と決めていたら、線の太さはどうなりますか。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 3つ足すと 1 なので、1 − 0.2 − 0.5 ＝ 0.3 です。一番小さいのは 0.2 なので、0.2 の頂点の向かいの辺に一番近い所です。
+2. `thickness + smoothing` ＝ 2 ＋ 1 ＝ 3 なので、およそ 3 画素より離れた所です。図の「辺までの近さで線の色を混ぜる」で、太さ 2、なめらかさ 1 にすると確かめられます。
+3. 線は三角形と一緒に半分の太さ（画素の数）になります。`fwidth` を掛けると、三角形が小さくなるほど値が大きくなるので、線の画素の数は変わりません。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-advanced-rendering-01-quiz" questions={[
+  { q: '`ddx` と `ddy` で求めた位置の差の外積が、三角形の法線になるのはなぜ？', choices: ['画面に直角な向きだから', '同じ三角形の上の2つの差は、どちらも面に沿った向きだから', '頂点の法線を平均した向きだから'], answer: 1, explain: '面に沿った2本の向きの両方に直角な向きが、面に垂直な向き（法線）です。' },
+  { q: 'geometry のプログラムが、頂点のプログラムと違うのは？', choices: ['三角形の3つの頂点をまとめて受け取る', '画素ごとに1回呼ばれる', '影のパスでしか動かない'], answer: 0, explain: '3つの位置が分かるので、三角形の法線を求めたり、頂点ごとに目印の数を足したりできます。' },
+  { q: '線の太さを `fwidth` に掛けるのはなぜ？', choices: ['線の色を明るくするため', '三角形の数を減らすため', '三角形の大きさにかかわらず、画面の上で同じ画素数の線にするため'], answer: 2, explain: 'テストでは、距離 4 でも 7 でも線の幅は 5 画素でした。' },
+  { q: 'geometry のプログラムに対応しない環境（Metal など）では？', choices: ['FallBack に書いた ddx・ddy の平らな陰影のシェーダーに替わる', '自動で geometry のプログラムを作り直す', '何も描かれない'], answer: 0, explain: '`#pragma require geometry` で求める機能を書き、FallBack に、どこでも動くシェーダーを書いておきます。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 平らな陰影は、三角形の中のどの画素でも、三角形そのものの向きで光を計算します。
+- `ddx`・`ddy` の位置の差の外積は、どの環境でも使える方法です。
+- geometry のプログラムは三角形の3つの頂点をまとめて受け取り、法線や重心座標を足して画素へ渡します。
+- 重心座標の一番小さい値が辺までの近さです。`fwidth` を掛けて画素の数で比べ、`smoothstep` で線の色と面の色を混ぜます。
+- geometry のプログラムは Metal にないので、`#pragma require geometry` と FallBack で備えます。
+</Summary>

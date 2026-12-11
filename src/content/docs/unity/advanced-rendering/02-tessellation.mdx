@@ -1,0 +1,206 @@
+---
+title: テッセレーション
+description: 頂点のプログラムと画素のプログラムの間に、三角形を GPU の上で細かく分ける段（hull・テッセレーター・domain）を足します。辺と内側の係数で分け方を決め、すべての辺を同じ係数で分ける方法と、画面の上での辺の長さから係数を決める方法を書き、第1回の線で分かれ方を数えて確かめます。
+tldr:
+  - '🎯 三角形を GPU の上で細かい三角形に分ける'
+  - '💡 hull が係数を決め、GPU が点を足し、domain が新しい点ごとに頂点を作る'
+  - '⚠️ 分けるだけでは形は変わらない。形を変えるのは第3回'
+sidebar:
+  order: 16
+module:
+  minutes: 70
+  level: 中級
+  objectives:
+    - hull・テッセレーター・domain の3つの段の役目を説明できる
+    - 3本の辺の係数と内側の係数で、三角形の分け方を決められる
+    - integer・fractional_odd・fractional_even の数え方の違いを説明できる
+    - 画面の上での辺の長さから係数を決め、近い物ほど細かく分けられる
+  prerequisites:
+    - 第1回の geometry のプログラムとワイヤーフレーム
+    - Rendering 第2回と第5回の、[KeywordEnum] で表示を切り替える欄
+references:
+  - title: 'Catlike Coding（原文） Advanced Rendering 2, Tessellation'
+    url: https://catlikecoding.com/unity/tutorials/advanced-rendering/tessellation/
+  - title: 'Unity マニュアル: Targeting shader models and GPU features in HLSL'
+    url: https://docs.unity3d.com/6000.6/Documentation/Manual/SL-ShaderCompileTargets.html
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Quiz, Summary, Viz } from '../../../../components';
+import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
+import { flow } from '../../../../viz/unity/noise-lesson-steps';
+import tessellationSource from '../../../../../unity/Assets/AdvancedRendering/02-tessellation/Shaders/MyTessellation.hlsl?raw';
+import wireframeSource from '../../../../../unity/Assets/AdvancedRendering/02-tessellation/Shaders/MyFlatWireframe.hlsl?raw';
+import inputSource from '../../../../../unity/Assets/AdvancedRendering/02-tessellation/Shaders/MyLightingInput.hlsl?raw';
+import lightingSource from '../../../../../unity/Assets/AdvancedRendering/02-tessellation/Shaders/MyLighting.hlsl?raw';
+import shadowsSource from '../../../../../unity/Assets/AdvancedRendering/02-tessellation/Shaders/MyShadows.hlsl?raw';
+import shaderSource from '../../../../../unity/Assets/AdvancedRendering/02-tessellation/Shaders/MyTessellationShader.shader?raw';
+import sceneSource from '../../../../../unity/Assets/AdvancedRendering/02-tessellation/Scripts/AdvancedRendering02Scene.cs?raw';
+
+第1回のワイヤーフレームで、メッシュの三角形が見えるようになりました。この回では、その三角形を、GPU の上で**細かい三角形に分けます**。これを**テッセレーション**（tessellation、タイルを敷き詰めるという意味）といいます。メッシュのデータは少ないままで、描くときだけ頂点を増やせるので、近くの物だけ細かくする、といった使い方ができます。
+
+![Advanced Rendering 第2回の完成画面。左の白い四角形は紺色の線で細かい三角形に分かれ、右の球の三角形はほとんど分かれていません。](../../../../assets/unity/advanced-rendering/02-tessellation/gameplay.png)
+
+:::note[出典とライセンス]
+Jasper Flick の「Advanced Rendering 2」をもとに、日本語の説明と図解を作り、Unity 6 向けに翻案しました。本文と図は CC BY-NC-SA 4.0、完成版コードとアセットは MIT-0 に従います。[原文](https://catlikecoding.com/unity/tutorials/advanced-rendering/tessellation/)・[本文と図のライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)・[コードとアセットのライセンス](https://catlikecoding.com/unity/tutorials/license/)
+:::
+
+## hull と domain
+
+テッセレーションは、頂点のプログラムと geometry のプログラムの間に入る、3つの段でできています。
+
+<ConceptDiagram diagram={flow('テッセレーションの3つの段。真ん中のテッセレーターは GPU の決まった仕組みで、プログラムは書きません。', [
+  [['hull のプログラム', '三角形ごとに、どれだけ細かく分けるか（係数）を決める']],
+  [['テッセレーター', '係数どおりに三角形を分け、新しい点を作る']],
+  [['domain のプログラム', '新しい点ごとに、位置・法線・UV を元の3つの頂点から混ぜて作る']],
+])} />
+
+シェーダーには、`#pragma hull` と `#pragma domain` の行を足し、2つのプログラムの名前（`MyHullProgram` と `MyDomainProgram`）を伝えます。`#pragma vertex` には、何も計算せずにメッシュの値をそのまま運ぶ `MyTessellationVertexProgram` を書きます。いつもの頂点のプログラム（画面の位置に直す計算）は、domain のプログラムが、新しい点ごとに最後に呼びます。
+
+hull のプログラムは、三角形の3つの頂点（**制御点**といいます）を受け取り、1つずつそのまま返します。分け方は、関数の前に付ける印で GPU に伝えます。
+
+```hlsl
+[domain("tri")]
+[outputcontrolpoints(3)]
+[outputtopology("triangle_cw")]
+[partitioning("fractional_odd")]
+[patchconstantfunc("MyPatchConstantFunction")]
+TessellationControlPoint MyHullProgram(InputPatch<TessellationControlPoint, 3> patch, uint id : SV_OutputControlPointID)
+{
+    return patch[id];
+}
+```
+
+`domain("tri")` は三角形を分けること、`outputcontrolpoints(3)` は3つの制御点を出すこと、`outputtopology("triangle_cw")` はできた三角形の表の向き（時計回り）、`partitioning` は係数の数え方（あとで比べます）、`patchconstantfunc` は係数を決める関数の名前です。
+
+domain のプログラムは、テッセレーターが作った新しい点ごとに呼ばれます。その点が元の3つの頂点にどれだけ近いかが、第1回と同じ**重心座標**で渡されます。3つの頂点の位置・法線・接線・UV を、重心座標の割合で混ぜて新しい頂点を作り、いつもの頂点のプログラムに渡します。
+
+```hlsl
+#define MY_DOMAIN_PROGRAM_INTERPOLATE(fieldName) data.fieldName = \
+    patch[0].fieldName * barycentricCoordinates.x + \
+    patch[1].fieldName * barycentricCoordinates.y + \
+    patch[2].fieldName * barycentricCoordinates.z;
+```
+
+## 係数で分ける
+
+係数を決める関数は、hull のプログラムと違い、三角形ごとに1回だけ呼ばれます。返すのは、3本の辺をそれぞれいくつに分けるか（`SV_TessFactor`）と、内側をどれだけ細かくするか（`SV_InsideTessFactor`）です。`edge[0]` は頂点 0 の向かいの辺、`edge[1]` は頂点 1 の向かい、`edge[2]` は頂点 2 の向かいの辺です。
+
+```hlsl
+struct TessellationFactors
+{
+    float edge[3] : SV_TessFactor;
+    float inside : SV_InsideTessFactor;
+};
+```
+
+すべての係数を同じ n にすると（**Uniform**）、それぞれの辺が n 個に分かれ、内側には、ひとまわり小さい三角形の輪が重なります。
+
+<Viz id="advanced-rendering-geometry" props={{ kind: 'tess-factor' }} caption="係数を変えて、辺の区切り、内側の輪、三角形の数がどう増えるかを追います。" />
+
+![四角形を係数 1, 2, 3, 4 で分けた画像を4つ並べたもの。三角形は 2, 12, 26, 48 個に増えています。](../../../../assets/unity/advanced-rendering/02-tessellation/uniform-factors.png)
+
+テストでは、4 × 4 の四角形（三角形2つ）を黒い線で描き、線で区切られた明るい所を数えました。係数 1, 2, 3, 4 で 2, 12, 26, 48 個で、三角形1つあたり 1, 6, 13, 24 個に分かれています。係数 64 と 100 の絵はまったく同じで（違いの最大 0）、GPU が受け付ける係数は 64 までです。係数 32 と 64 の絵は、画素の 0.2758 が違いました。
+
+## 係数の数え方
+
+係数は 2.5 のように小数にもできます。小数をどう数えるかを、`partitioning` で選びます。この回では `[KeywordEnum(Integer, FractionalOdd, FractionalEven)]` の欄で選べるようにしました。
+
+- **integer**：整数に切り上げ、同じ長さに分けます。2.5 は 3 です。
+- **fractional_odd**：奇数に切り上げた数に分けますが、長さはそろいません。新しく足された2つの区切りが、係数につれて少しずつ伸びます。
+- **fractional_even**：偶数に切り上げた数に分け、あとは fractional_odd と同じです。
+
+<Viz id="advanced-rendering-geometry" props={{ kind: 'partition-edge' }} caption="数え方と係数を変えて、1本の辺がいくつに、どんな長さで分かれるかを追います。" />
+
+![同じ四角形を係数 2.5 で、integer、fractional_odd、fractional_even の3通りに分けた画像。integer は係数 3 と同じ分け方、fractional_odd は辺が長さのそろわない3つに、fractional_even は真ん中に短い2つを持つ4つに分かれています。](../../../../assets/unity/advanced-rendering/02-tessellation/partitioning.png)
+
+この画像の四角形の上の辺を測ると、fractional_odd は辺の長さを 1 として約 0.25・0.5・0.25、fractional_even は約 0.44・0.06・0.06・0.44 に分かれていました。テストでも、係数 2.5 の integer は係数 3 とまったく同じ絵（違いの最大 0）でした。fractional_odd は 26 個、fractional_even は 48 個に区切られ、数は係数 3 と 4 と同じでも、係数 3 の絵とは画素の 0.1320 が違いました。integer では、係数が整数をまたぐ所で分け方が急に変わります。fractional の2つは、短い区切りが少しずつ伸びるので、係数を動かしても急に変わりません。原文と同じく、この回の完成画面は fractional_odd を使います。
+
+## 画面の上の長さで決める
+
+すべてを同じ係数で分けると、遠くの小さな三角形まで細かく分けてしまいます。そこで、辺が**画面の上で何画素に見えるか**から係数を決めます（**Edge**）。辺の長さを、カメラからの遠さで割ると、画面の上でのおおよその長さになります。画面の高さ（画素）を掛けて、「1本を `_TessellationEdgeLength` 画素にしたい」なら何本に分けるかを求めます。
+
+```hlsl
+float edgeLength = distance(p0, p1);
+float3 edgeCenter = (p0 + p1) * 0.5;
+float viewDistance = distance(edgeCenter, GetCameraPositionWS());
+return edgeLength * _ScreenParams.y / (_TessellationEdgeLength * viewDistance);
+```
+
+`_ScreenParams.y` は、描いている画面の高さ（画素）です。位置は、拡大した物でも正しく測れるように、世界の座標に直してから測ります。内側の係数は、3本の辺の係数の平均にします。となり合う三角形は同じ辺を同じ長さで測るので、境目の区切りがずれず、すき間ができません。
+
+<Viz id="advanced-rendering-geometry" props={{ kind: 'edge-length' }} caption="カメラからの遠さと、1本を何画素にしたいかを変えて、係数がどう決まるかを追います。" />
+
+![1枚の大きな板を斜め上から見た画像。手前の三角形はとても細かく分かれ、奥へ行くほど分け方が粗くなっています。](../../../../assets/unity/advanced-rendering/02-tessellation/edge-length.png)
+
+テストでは、1本を 100 画素にしたい設定で、四角形を距離 4.2 と 9 から描きました。区切られた所は、近くで 106 個、遠くで 28 個でした。
+
+## 影と深さのパス
+
+テッセレーションで足した点は、元の三角形の面の上にあります。形は変わらないので、影のパス（ShadowCaster）は分けません。
+
+深さのパス（DepthOnly・DepthNormals）は、色のパスと同じように分けます。URP は、先に深さだけを描いておき、色を描くときに「深さがちょうど同じ所だけ塗る」設定（**Depth Priming**）を使うことがあります。分け方が違うと、深さがほんのわずかにずれ、塗られない画素が出るかもしれないからです。深さのパスでは、domain のプログラムが最後に呼ぶ関数を、深さだけを計算する頂点のプログラムに替えます。
+
+テストでは、影を落とす球を、係数 1 と係数 8 で描いて比べました（線は面と同じ白にして見えなくしました）。色が 4/255 より違う画素は 0.00002 で、影の付いた絵と影のない絵は画素の 0.0105 が違いました。細かく分けても、形と影は変わりません。
+
+## Unity で動かす
+
+1. Unity 6000.6.10f1 の **Universal 3D** プロジェクト（URP 17.6.0）を用意します。
+2. `unity/Assets/AdvancedRendering/02-tessellation/` を `.meta` ごと `Assets` へコピーします。
+3. **File** → **New Scene** で **Empty** を選び、空のシーンを作ります。空のゲームオブジェクトを1つ作って、**Advanced Rendering 02 Scene** のコンポーネントを付けます。
+4. Play を押すと、カメラ・光と、ワイヤーフレームの四角形と球ができます。最初は Edge で、1本 40 画素です。
+5. インスペクターで `Mode` を Uniform にして `Uniform` の係数を動かしたり、`Partitioning` を切り替えたり、`Camera Distance` で近づいたり離れたりして、分かれ方を確かめます。
+
+:::note[Unity 6 での変更]
+原文の `UNITY_domain`・`UNITY_partitioning` などは、Built-in の `HLSLSupport.cginc` にある、HLSL の印の言い換えです。URP の `HLSLPROGRAM` はこのファイルを読まないので、`[domain("tri")]` や `[partitioning("fractional_odd")]` を、HLSL の名前のまま書きます。制御点の位置には `INTERNALTESSPOS` を使います。
+
+`#pragma require tessellation geometry` で求める機能を書きます（Unity 6000.6 のマニュアルでは、target 4.6 が tessellation を含みます）。マニュアルは、Metal には geometry の段も hull・domain の段もないとしています。このシェーダーは Metal では使われず、URP のエラー用のシェーダー（ピンク色）になります。
+
+原文は Uniform と Edge を自作インスペクターで切り替え、`fractional_odd` だけを使いました。この回では、`[KeywordEnum(Uniform, Edge)]` と、比べるための `[KeywordEnum(Integer, FractionalOdd, FractionalEven)]` で選びます。どちらも `shader_feature_local` で作る版なので、ビルドには、ビルドに入るマテリアルが使う版しか入りません。Play 中に切り替えて見比べられるのは、エディターの中だけです。
+
+URP 17.6 では、Depth Priming のときに色のパスが `ZTest Equal`（深さがちょうど同じ所だけ塗る）になります（`DrawObjectsPass.cs`）。そのため、深さのパスにも同じテッセレーションを通しました。テストは Gamma と Linear の両方のカラースペースで通ることを確かめ、本文の数値は Gamma で測った値です。名前空間と asmdef は `CSharpLearn.AdvancedRendering.Tessellation` です。
+:::
+
+## 完成版コード
+
+<details><summary>Shaders/MyTessellation.hlsl</summary><Code code={tessellationSource} lang="hlsl" title="Shaders/MyTessellation.hlsl" /></details>
+<details><summary>Shaders/MyTessellationShader.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/MyTessellationShader.shader" /></details>
+<details><summary>Shaders/MyFlatWireframe.hlsl</summary><Code code={wireframeSource} lang="hlsl" title="Shaders/MyFlatWireframe.hlsl" /></details>
+<details><summary>Shaders/MyLightingInput.hlsl</summary><Code code={inputSource} lang="hlsl" title="Shaders/MyLightingInput.hlsl" /></details>
+<details><summary>Shaders/MyLighting.hlsl</summary><Code code={lightingSource} lang="hlsl" title="Shaders/MyLighting.hlsl" /></details>
+<details><summary>Shaders/MyShadows.hlsl</summary><Code code={shadowsSource} lang="hlsl" title="Shaders/MyShadows.hlsl" /></details>
+<details><summary>Scripts/AdvancedRendering02Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/AdvancedRendering02Scene.cs" /></details>
+
+## 課題
+
+1. 四角形（三角形2つ）を、integer の係数 3 で分けると、三角形はいくつになりますか。
+2. 画面の高さが 1080 画素で、長さ 1 の辺をカメラから 9 離れた所に置きました。1本を 40 画素にしたいときの係数はいくつですか。
+3. 係数を 2.9 から 3.1 へ少しずつ上げます。integer と fractional_odd では、分け方の変わり方はどう違いますか。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 三角形1つが 13 個になるので、2 × 13 ＝ 26 個です。図の「係数 n で三角形を分ける」で係数 3 にすると確かめられます。
+2. 1 × 1080 ÷ (40 × 9) ＝ 3 です。図の「画面の上での長さから係数を決める」で、距離 9、なってほしい長さ 40 画素にすると確かめられます。
+3. integer は、3 を超えた所で 3 から 4 へ急に変わります。fractional_odd は、3 では3つの区切りがそろい、3 を超えると5つになりますが、足された2つはとても短い所から少しずつ伸びるので、急には変わりません。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="unity-advanced-rendering-02-quiz" questions={[
+  { q: 'テッセレーションの3つの段のうち、プログラムを書かないのは？', choices: ['hull', 'テッセレーター', 'domain'], answer: 1, explain: 'テッセレーターは GPU の決まった仕組みで、係数どおりに三角形を分けて新しい点を作ります。' },
+  { q: '係数を決める関数（patchconstantfunc）が呼ばれる回数は？', choices: ['制御点ごとに1回', '新しい点ごとに1回', '三角形ごとに1回'], answer: 2, explain: '三角形ごとに、3本の辺と内側の係数を1回だけ決めます。' },
+  { q: 'Edge の係数が、遠くの辺ほど小さくなるのはなぜ？', choices: ['辺の長さをカメラからの遠さで割って、画面の上の長さにしているから', '遠くの三角形は頂点が少ないから', '係数が 64 で頭打ちになるから'], answer: 0, explain: 'テストでは、近くで 106 個、遠くで 28 個に区切られました。' },
+  { q: '深さのパスも色のパスと同じように分けるのはなぜ？', choices: ['影を細かくするため', 'Depth Priming で「深さがちょうど同じ所だけ塗る」とき、深さがずれないようにするため', '深さのパスでは係数を 64 にするため'], answer: 1, explain: '分け方が違うと深さがわずかにずれ、色が塗られない画素が出るかもしれません。' },
+]} />
+
+## まとめ
+
+<Summary>
+- テッセレーションは、hull で係数を決め、テッセレーターが点を足し、domain が新しい点ごとに頂点を作ります。
+- 係数は3本の辺（`SV_TessFactor`）と内側（`SV_InsideTessFactor`）で決め、係数 n で三角形1つが 1, 6, 13, 24 … 個に分かれます。係数は 64 までです。
+- integer は切り上げ、fractional_odd と fractional_even は短い区切りが少しずつ伸びて、なめらかに変わります。
+- Edge は、辺の長さ × 画面の高さ ÷ (1本の画素数 × 遠さ) を係数にして、近い物ほど細かく分けます。
+- 分けるだけでは形は変わらないので、影のパスは分けません。深さのパスは、色のパスと同じに分けます。
+</Summary>
