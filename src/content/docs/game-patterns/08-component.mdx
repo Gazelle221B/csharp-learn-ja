@@ -1,0 +1,245 @@
+---
+title: コンポーネント
+description: 牧場の犬とヒツジを、1 つの大きなクラスではなく、歩く・描く・鳴くなどの部品の組み合わせで作ります。継承との違い、部品どうしのやり取り(持ち主の値・直接持つ・知らせ)と、それぞれの弱いところを確かめます。
+tldr:
+  - '🎯 大きなクラスを、使い回せる部品に分けられる!'
+  - '💡 物は部品の一覧を持ち、部品の Update を順に呼ぶ'
+  - '⚠️ 部品どうしのやり取りは、順番と追いかけやすさに注意'
+sidebar:
+  order: 8
+module:
+  minutes: 50
+  level: 中級
+  objectives:
+    - 1 つのクラスが全部を持つと、写して作った物と食い違うことを確かめられる
+    - 物が部品の一覧を持ち、部品の Update を順に呼ぶ形を書ける
+    - 継承で分ける場合と、部品を組み合わせる場合の違いを説明できる
+    - 部品どうしのやり取り(持ち主の値・直接持つ・知らせ)と、それぞれの弱いところを説明できる
+    - Unity のゲームオブジェクトとコンポーネントの関係を、この回の形で説明できる
+  prerequisites:
+    - '[イベントキュー](../07-event-queue/)'
+references:
+  - title: 'Game Programming Patterns: Component(英語)'
+    url: https://gameprogrammingpatterns.com/component.html
+  - title: 'Microsoft Learn: インターフェース'
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/fundamentals/types/interfaces
+  - title: 'Unity Scripting API: RequireComponent(英語)'
+    url: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/RequireComponent.html
+---
+import { Code } from '@astrojs/starlight/components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { componentDiagrams } from '../../../viz/game-patterns/diagrams-8to12';
+import walkerCode from '../../../../unity/Assets/GamePatterns/08-component/Scripts/Walker.cs?raw';
+import keyWalkerCode from '../../../../unity/Assets/GamePatterns/08-component/Scripts/KeyWalker.cs?raw';
+import pacerCode from '../../../../unity/Assets/GamePatterns/08-component/Scripts/Pacer.cs?raw';
+import bleatCode from '../../../../unity/Assets/GamePatterns/08-component/Scripts/Bleat.cs?raw';
+import sceneCode from '../../../../unity/Assets/GamePatterns/08-component/Scripts/GamePatterns08Scene.cs?raw';
+
+ここまでの回では、ゲームの中の物を 1 つのクラスで書いてきました。[第2回](../02-update-method/)の花火も、[第5回](../05-state/)のドローンも、自分のことは自分のクラスの中で片付けていました。
+物の種類が増えると、「歩く」「描く」「鳴く」のような同じ仕事が、いくつものクラスに散らばります。この回では、仕事ごとに小さな部品へ分け、物は部品を組み合わせて作ります。
+
+## 1 つのクラスが全部を持つ
+
+舞台は 8 マスの牧場です。犬は、キーで左右に歩きます。
+
+<ConceptDiagram diagram={componentDiagrams.ranchIntro} />
+
+犬のクラス `Dog` は、キーを読む・歩く・描く・鳴く(柵に当たったら「ワン」)を、全部自分の `Update` に持っています。ヒツジのクラス `Sheep` は、犬のクラスを写して作りました。その後で、犬にだけ「柵で止まる」判定を足しました。
+
+<ConceptDiagram diagram={componentDiagrams.bigClass} />
+
+<Run src="game-patterns/08-component/big.cs" />
+
+<Viz id="component" caption="big.cs の 1 フレームずつ。犬は柵の手前で止まって鳴きますが、写して作ったヒツジは柵の上に乗ってしまいます。" props={{ kind: 'ranch', mode: 'big' }} />
+
+3 フレーム目、ヒツジが柵(位置 7)の上にいます。同じ「歩く」仕事が 2 つのクラスに別々に書かれているので、片方を直しても、もう片方は直りません。
+
+<ConceptDiagram diagram={componentDiagrams.copyDrift} />
+
+## 部品に分ける
+
+直し方です。
+
+- 物のクラス `Thing` は、名前・位置などの**みんなで使う値**と、**部品の一覧**だけを持ちます。
+- 部品は、[インターフェース](../../oop/07-interfaces/) `IPart` を守るクラスです。`Update(owner, ranch)` で、持ち主の物と、今のフレームの牧場を受け取ります。
+- `Thing` の `Update` は、一覧の部品の `Update` を上から順に呼ぶだけです。
+
+<ConceptDiagram diagram={componentDiagrams.thingShape} />
+
+<ConceptDiagram diagram={componentDiagrams.partInterface} />
+
+このように、1 つの物の仕事を小さな部品に分け、物は部品を持って組み合わせる形を **コンポーネント** と呼びます。コンポーネントは「部品」という意味の言葉です。
+
+犬・ヒツジ・柵・風鈴を、同じ `Thing` に違う部品を持たせて作ります。`Thing` の `params IPart[] parts` は、部品をいくつでも並べて渡せる引数です。
+
+<ConceptDiagram diagram={componentDiagrams.partsTable} />
+
+<Run src="game-patterns/08-component/parts.cs" />
+
+<Viz id="component" caption="parts.cs の 1 フレームずつ。犬もヒツジも同じ Walk を持つので、どちらも柵の手前で止まります。風鈴は描く部品を持たないので、画面には出ません。" props={{ kind: 'ranch' }} />
+
+ヒツジは 3 フレーム目に柵の手前で止まり、4 フレーム目から左へ戻りました。柵の判定は `Walk` の中の 1 か所だけで、犬もヒツジもその `Walk` を使っています。
+
+<ConceptDiagram diagram={componentDiagrams.oneFence} />
+
+<ConceptDiagram diagram={componentDiagrams.partsResult} />
+
+### 継承で分けるのと比べる
+
+部品にしなくても、[継承](../../oop/05-inheritance/)で「歩く物」「描く物」の親クラスを作れば、同じ仕事を 1 か所に書けそうです。ところが、犬は「キーで歩いて描く」、柵は「描くが歩かない」、風鈴は「鳴るが描かない」です。親は 1 つしか選べないので、どの並べ方でもどこかが合いません。
+
+<ConceptDiagram diagram={componentDiagrams.inheritTree} />
+
+<ConceptDiagram diagram={componentDiagrams.composeVsInherit} />
+
+## 部品どうしのやり取り
+
+部品は分けても、仕事はつながっています。ヒツジの `Wander` が決めた向きで `Walk` が歩き、`Walk` が柵に当たったことを `Wander` が知って向きを変えます。部品どうしが話す方法は、主に 3 つあります。
+
+### 持ち主の値でやり取りする
+
+いちばん簡単なのは、持ち主の `Thing` に値を置く方法です。`parts.cs` では、`Wander` が `Step` を書き、`Walk` が `Step` を読み、`Blocked` を書きます。
+
+<ConceptDiagram diagram={componentDiagrams.sharedValue} />
+
+気を付けるのは順番です。部品は一覧の順に呼ばれるので、値を書く部品より先に読む部品を置くと、前のフレームの値を読みます。
+
+<Run src="game-patterns/08-component/order.cs" />
+
+<Viz id="component" caption="order.cs の前半を、部品を 1 つ呼ぶごとに。Wander → Walk → Look の順なので、歩いた後の位置を描きます。" props={{ kind: 'order', mode: 'good' }} />
+
+<Viz id="component" caption="order.cs の後半。Look を先に置いたので、毎フレーム、歩く前の位置を描いています。" props={{ kind: 'order', mode: 'bad' }} />
+
+後半は、1 フレーム目に位置 4 へ歩いたのに、画面には位置 3 が出ています。
+
+<ConceptDiagram diagram={componentDiagrams.orderMatters} />
+
+### 部品を直接持つ
+
+2 つ目は、部品が別の部品を直接持つ方法です。確かで分かりやすいのですが、持っている相手がいない物には付けられません。部品どうしが固く結び付くので、組み合わせの自由が減ります。
+
+<ConceptDiagram diagram={componentDiagrams.directReference} />
+
+### 知らせを送り合う
+
+3 つ目は、持ち主を通して知らせを送る方法です。`IPart` に `Receive` を足し、持ち主の `Send` が部品全員の `Receive` を順に呼びます。歩く部品は「ぶつかった」と送るだけで、誰が聞いているかを知りません。[第6回](../06-observer/)の観察者と同じ考え方です。
+
+<ConceptDiagram diagram={componentDiagrams.sendShape} />
+
+<Run src="game-patterns/08-component/message.cs" />
+
+<Viz id="component" caption="message.cs の 1 フレームずつ。下の箱に、そのフレームに送られた知らせを並べます。" props={{ kind: 'ranch', mode: 'message' }} />
+
+3 フレーム目に、ヒツジの「メェ」が出ました。鳴く部品 `Voice` は、歩く部品も向きの部品も知らず、「向きを変えた」という知らせだけを聞いています。
+
+<ConceptDiagram diagram={componentDiagrams.messageFlow} />
+
+知らせは相手を知らずに済みますが、何が起きるかは、送った所からは見えません。知らせの中でさらに知らせを送ると、追いかけるのが大変になります。後に回したいときは、[第7回](../07-event-queue/)の待ち行列が使えます。
+
+<ConceptDiagram diagram={componentDiagrams.talkCompare} />
+
+## 使わないほうがよい場面
+
+- **物が 1 種類しかない** — 部品に分けても、使い回す相手がいません。1 つのクラスのほうが読みやすいです。
+- **部品どうしのやり取りが多い** — 1 つの動きを追いかけるのに、いくつもの部品を行き来することになります。分け方を見直します。
+- **とても多くの物を速く動かしたい** — 部品を 1 つずつ呼ぶ分、手間が増えます。
+
+<ConceptDiagram diagram={componentDiagrams.whenNot} />
+
+## 演習
+
+<Exercise id="game-patterns-08-ex1" title="子ヒツジを足す" starter="game-patterns/08-component/ex1.starter.cs" solution="game-patterns/08-component/ex1.cs" hints={["新しいクラスは要りません。ヒツジと同じ部品を並べます。", "`new Thing(\"子ヒツジ\", 1, new Wander(), new Walk(), new Look('l'))` です。"]}>
+左から 2 番目のマス(位置 1)にいる「子ヒツジ」(文字 `l`)を、今ある部品だけで組み立てて、`things` に足してください。
+
+```text
+1: #.l...S#
+2: #..l..S#
+3: #...lS.#
+```
+</Exercise>
+
+<ConceptDiagram diagram={componentDiagrams.ex1} />
+
+<Exercise id="game-patterns-08-ex2" title="光ったり消えたりする部品" starter="game-patterns/08-component/ex2.starter.cs" solution="game-patterns/08-component/ex2.cs" hints={["`ranch.Frame` が奇数かどうかは、`ranch.Frame % 2 == 1` で分かります。", "奇数のフレームだけ `ranch.Field[owner.Position] = mark;` とします。"]}>
+奇数のフレームだけ自分の文字を描く部品 `Blink` の `TODO` を書いてください。ホタル(`*`)は、`Look` の代わりに `Blink` を持っています。
+
+```text
+1: #....*.#  位置 5
+2: #......#  位置 6
+3: #.....*#  位置 6
+4: #......#  位置 5
+```
+</Exercise>
+
+<ConceptDiagram diagram={componentDiagrams.ex2} />
+
+## Unity で使う
+
+この節は、[Unity Basics](../../unity/basics/) を読んだ人向けです。まだの人は飛ばしてかまいません。
+
+Unity のゲームオブジェクトは、この回の `Thing` と同じ形をしています。ゲームオブジェクト自身は名前と部品の一覧を持つ入れ物で、動きは付けたコンポーネント(`MonoBehaviour`)が決めます。位置は、どのゲームオブジェクトにも必ず付いている `Transform` が持つので、どの部品からも読み書きできます。
+
+<ConceptDiagram diagram={componentDiagrams.unityMap} />
+
+部品が同じゲームオブジェクトの別の部品を使うときは、`GetComponent<Walker>()` で探します。これは「部品を直接持つ」やり取りです。直接持つ相手がいないと困るので、使う側のクラスに `[RequireComponent(typeof(Walker))]` を付けておくと、その部品を足したときに、`Walker` がなければ Unity が一緒に付けます。
+
+<ConceptDiagram diagram={componentDiagrams.unityRequire} />
+
+`Walker` は、向きを決める部品が書いた `Step` を読んで歩きます。順番を確かにするため、`Walker` に `[DefaultExecutionOrder(100)]` を付けて、ほかの部品(順番 0)より後に `Update` が呼ばれるようにしました。数の小さいクラスから先に呼ばれます。
+
+<ConceptDiagram diagram={componentDiagrams.unityOrder} />
+
+<ConceptDiagram diagram={componentDiagrams.unityScene} />
+
+<details>
+<summary>歩く部品と、向きを決める部品(Walker.cs・KeyWalker.cs・Pacer.cs)</summary>
+
+<Code code={walkerCode} lang="csharp" title="Assets/GamePatterns/08-component/Scripts/Walker.cs" />
+
+<Code code={keyWalkerCode} lang="csharp" title="Assets/GamePatterns/08-component/Scripts/KeyWalker.cs" />
+
+<Code code={pacerCode} lang="csharp" title="Assets/GamePatterns/08-component/Scripts/Pacer.cs" />
+
+</details>
+
+<details>
+<summary>鳴く部品と、場面を作るスクリプト(Bleat.cs・GamePatterns08Scene.cs)</summary>
+
+<Code code={bleatCode} lang="csharp" title="Assets/GamePatterns/08-component/Scripts/Bleat.cs" />
+
+<Code code={sceneCode} lang="csharp" title="Assets/GamePatterns/08-component/Scripts/GamePatterns08Scene.cs" />
+
+</details>
+
+試すには、`unity/Assets/GamePatterns/08-component` のフォルダを、URP のプロジェクトの `Assets` に写します。新しい場面で空のゲームオブジェクトを作り、`GamePatterns08Scene` を付けて Play を押します。A と D で犬が歩きます。Play 中に Hierarchy でヒツジを選ぶと、Inspector に `Walker`・`Pacer`・`Bleat` の 3 つの部品が並んでいるのが見えます。
+
+![牧場の場面の Game ビュー。水色の空の下に緑の地面があり、左右の端に茶色の柵。茶色の犬が左寄りに、白いヒツジが右の柵の手前に、小さな子ヒツジが上の段にいる。](../../../assets/unity/game-patterns/08-component/gameplay.png)
+
+撮影では、キーを押さずに約 1 秒進めました。犬は止まったままで、ヒツジは右の柵に当たったところです。
+
+## 知識チェック
+
+<Quiz id="game-patterns-08-quiz" questions={[
+  { q: 'big.cs で、3 フレーム目にヒツジだけが柵の上に乗ったのはなぜですか。', choices: ['ヒツジが速いから', 'ヒツジのクラスは柵の判定を足す前の犬を写して作ったので、歩き方が食い違っているから', '柵が 1 つしかないから'], answer: 1, explain: '同じ「歩く」仕事が 2 つのクラスに別々に書かれていたので、犬を直してもヒツジは直りませんでした。' },
+  { q: 'parts.cs で、犬もヒツジも柵の手前で止まるのはなぜですか。', choices: ['どちらも同じ部品 Walk を持ち、柵の判定はその 1 か所だけだから', 'Thing が柵を知っているから', 'キーを押していないから'], answer: 0, explain: '仕事を部品に分けたので、同じ部品を違う物で使い回せます。' },
+  { q: '風鈴が画面に出ないのはなぜですか。', choices: ['位置が 0 だから', '描く部品 Look を持っていないから', 'Chime が画面を消すから'], answer: 1, explain: '物が何をするかは、持っている部品だけで決まります。' },
+  { q: 'order.cs の後半で、歩く前の位置が描かれたのはなぜですか。', choices: ['Look が一覧の先頭にあり、Walk より先に呼ばれたから', 'Look が壊れていたから', 'Wander が向きを変えたから'], answer: 0, explain: '持ち主の値でやり取りするときは、書く部品を読む部品より先に並べます。' },
+  { q: 'message.cs の Voice は、どうやって鳴くときを知りますか。', choices: ['Walk を直接持って聞く', '持ち主の Send で届く知らせを Receive で聞く', '毎フレーム柵を数える'], answer: 1, explain: '知らせる部品も聞く部品も、お互いを知りません。持ち主が全員に知らせを配ります。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 1 つのクラスが全部を持ち、写して別の物を作ると、同じ仕事が散らばって食い違う。
+- コンポーネントは、物の仕事を小さな部品に分け、物は部品の一覧を持って組み合わせる形。物の Update は、部品の Update を順に呼ぶだけ。
+- 継承は親が 1 つなので、「歩くが描かない」「描くが歩かない」のような組み合わせを表しにくい。部品なら物ごとに好きなだけ並べられる。
+- 部品どうしは、持ち主の値・直接持つ・知らせの 3 つでやり取りする。持ち主の値は並べる順に、直接持つのは相手がいることに、知らせは追いかけやすさに気を付ける。
+- Unity のゲームオブジェクトは部品の入れ物で、MonoBehaviour が部品、Transform がみんなで使う位置。GetComponent で探し、RequireComponent で相手を必ず付ける。
+</Summary>
+
+次の回では、物の「種類」に目を向けます。種類ごとにクラスを作る代わりに、種類そのものをデータのオブジェクトにします。[型オブジェクト](../09-type-object/)へ進みましょう。
+
+:::note[参考書]
+この回の題材は『Game Programming Patterns』(Robert Nystrom)の「[Component](https://gameprogrammingpatterns.com/component.html)」でも扱われています(英語・Web で無料で読めます)。このページの説明・例・コードは、このサイトで独自に書いたものです。
+:::

@@ -1086,6 +1086,74 @@ export const conceptRecaps = {
     recap: "取り出す前に数を決め、その数だけ取り出します。途中で積まれた物は次のフレームに回ります。",
     heading: { path: "出している途中に積まれる" },
   },
+  "component-pattern": {
+    recap: "物は名前や位置と部品の一覧だけを持ち、Update で部品を上から順に呼びます。仕事は部品に分けます。",
+    heading: { path: "部品に分ける" },
+  },
+  "component-shared": {
+    recap: "部品どうしは持ち主の値でやり取りできます。書く部品を読む部品より前に置きます。",
+    heading: { path: "持ち主の値でやり取りする" },
+  },
+  "component-message": {
+    recap: "持ち主の Send が部品全員の Receive を呼びます。送る部品は聞く相手を知りません。",
+    heading: { path: "知らせを送り合う" },
+  },
+  "type-object": {
+    recap: "種類を 1 つのクラスのオブジェクトにし、物はそれを指します。種類の値は種類が持ちます。",
+    heading: { path: "種類をオブジェクトにする" },
+  },
+  "type-data": {
+    recap: "種類が値だけなら、文字のデータから読めます。値を変えてもコードは変わりません。",
+    heading: { path: "種類を文字から読む" },
+  },
+  "type-parent": {
+    recap: "種類に親を持たせ、空いている値は ?? で親から読みます。親を変えると受け継いだ種類も変わります。",
+    heading: { path: "親の種類から受け継ぐ" },
+  },
+  "type-behavior": {
+    recap: "動きはデータに書けません。コードの辞書に用意し、データには動きの名前だけを書きます。",
+    heading: { path: "データとコードの境目" },
+  },
+  prototype: {
+    recap: "棚の見本を with で写し、位置など違う所だけを変えて新しい物を作ります。見本は変わりません。",
+    heading: { path: "見本を写して、違う所だけ変える" },
+  },
+  "deep-copy": {
+    recap: "with はリストを分け合います。new List<string>(Items) で中身ごと新しく作って写します。",
+    heading: { path: "リストも新しく作って写す" },
+  },
+  "copy-vs-kind": {
+    recap: "写した物は写したときの値のまま、種類を指す物は種類の今の値を読みます。",
+    heading: { path: "写す形と、種類を指す形" },
+  },
+  "subclass-sandbox": {
+    recap: "基底クラスが protected の道具をそろえ、サブクラスは道具だけで Perform を書きます。",
+    heading: { path: "基底クラスに道具をそろえる" },
+  },
+  "sandbox-rule": {
+    recap: "決まりが基底クラスの 1 か所にあれば、変えるのもそこだけで、サブクラスは変えません。",
+    heading: { path: "決まりを変える" },
+  },
+  "sandbox-helper": {
+    recap: "増えた道具は係のクラスに分け、基底クラスは係を protected のプロパティで渡します。",
+    heading: { path: "道具を係に分ける" },
+  },
+  bytecode: {
+    recap: "動きを数の命令の並びで書き、機械が先頭から 1 つずつ読んで動かします。",
+    heading: { path: "命令を数の並びで書く" },
+  },
+  "stack-machine": {
+    recap: "機械は途中の数をスタックに積み、命令ごとに上から取り出して計算し、答えを積みます。",
+    heading: { path: "命令を数の並びで書く" },
+  },
+  assembler: {
+    recap: "命令を文字で 1 行ずつ書き、名前の辞書で数に直します。書きまちがいは動かす前に見つかります。",
+    heading: { path: "命令を文字で書く" },
+  },
+  "vm-guard": {
+    recap: "外から来る命令に備え、スタックの数と手数に上限を決め、超えたら機械が止めます。",
+    heading: { path: "まちがった命令からゲームを守る" },
+  },
   random: {
     recap: "Random で、くじのように数を選べます。同じ実行環境で同じ初期値を使い、同じ順に呼ぶと数の並びを再現できます。",
     example: "Random draw = new Random(17);\nConsole.WriteLine(draw.Next(1, 7));",

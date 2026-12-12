@@ -1,0 +1,215 @@
+---
+title: サブクラス・サンドボックス
+description: からくり人形の芸を、たくさんのサブクラスとして書きます。芸のクラスが舞台を直接さわると決まりがばらばらになることを確かめ、基底クラスがそろえた道具だけで芸を書く形にします。決まりの変更が 1 か所で済むこと、道具を係のクラスに分ける方法も確かめます。
+tldr:
+  - '🎯 決まりを基底クラスの 1 か所で守れるようになる!'
+  - '💡 道具は protected で用意し、芸は道具だけで書く'
+  - '⚠️ 道具を集めすぎると、基底クラスが大きくなる'
+sidebar:
+  order: 11
+module:
+  minutes: 50
+  level: 中級
+  objectives:
+    - サブクラスが共有の物を直接さわると、決まりの守り方がばらばらになることを確かめられる
+    - 基底クラスが protected の道具を用意し、サブクラスがそれだけで中身を書く形を書ける
+    - 決まりを変えるとき、基底クラスの 1 か所だけを書き換えれば済むことを確かめられる
+    - 増えた道具を、係のクラスに分けて渡せる
+    - Unity で、道具を持つ基底クラスを MonoBehaviour のサブクラスにできる
+  prerequisites:
+    - '[プロトタイプ](../10-prototype/)'
+references:
+  - title: 'Game Programming Patterns: Subclass Sandbox(英語)'
+    url: https://gameprogrammingpatterns.com/subclass-sandbox.html
+  - title: 'Microsoft Learn: protected キーワード'
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/keywords/protected
+  - title: 'Unity Scripting API: MonoBehaviour(英語)'
+    url: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/MonoBehaviour.html
+---
+import { Code } from '@astrojs/starlight/components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { subclassSandboxDiagrams } from '../../../viz/game-patterns/diagrams-8to12';
+import trickCode from '../../../../unity/Assets/GamePatterns/11-subclass-sandbox/Scripts/Trick.cs?raw';
+import stageCode from '../../../../unity/Assets/GamePatterns/11-subclass-sandbox/Scripts/PuppetStage.cs?raw';
+import walkCode from '../../../../unity/Assets/GamePatterns/11-subclass-sandbox/Scripts/WalkThree.cs?raw';
+import spinCode from '../../../../unity/Assets/GamePatterns/11-subclass-sandbox/Scripts/Spin.cs?raw';
+import spotCode from '../../../../unity/Assets/GamePatterns/11-subclass-sandbox/Scripts/Spotlight.cs?raw';
+import sceneCode from '../../../../unity/Assets/GamePatterns/11-subclass-sandbox/Scripts/GamePatterns11Scene.cs?raw';
+
+[第10回](../10-prototype/)では、見本を写して新しい物を作りました。この回は、**同じ形のクラスがたくさんある**ときの書き方です。
+題材は、からくり人形の芝居です。人形は舞台の上で、歩く・回る・照明を変える、といった芸をします。芸は何十個もあり、何人もの人が 1 つずつクラスに書いていきます。
+
+## 芸が舞台を直接さわる
+
+この回の舞台は、次のように文字で描きます。
+
+<ConceptDiagram diagram={subclassSandboxDiagrams.stageIntro} />
+
+舞台には決まりが 2 つあります。人形は 7 マスの舞台(位置 0〜6)から出ないこと。芸を 1 つ終えるたびに、拍手が 1 増えること。まず、3 人が芸を 1 つずつ、[インターフェイス](../../oop/07-interfaces/) `ITrick` を実装するクラスに書きました。どの芸も、舞台 `Stage` を受け取って中身を直接書き換えます。
+
+<ConceptDiagram diagram={subclassSandboxDiagrams.directShape} />
+
+<Run src="game-patterns/11-subclass-sandbox/direct.cs" />
+
+<Viz id="subclass-sandbox" caption="direct.cs の芸を 1 つずつ。2 回目の 3 歩進む で、人形が舞台の外(位置 7)に出てしまいます。" props={{ kind: 'stage', mode: 'direct' }} />
+
+2 回目の「3 歩進む」で人形が舞台から消え、「回る」では拍手が増えませんでした。3 歩進む を書いた人は端を調べず、回る を書いた人は拍手を足すのを忘れたからです。決まりを、芸のクラスがそれぞれ自分で守っているので、1 つ忘れると崩れます。
+
+<ConceptDiagram diagram={subclassSandboxDiagrams.scattered} />
+
+## 基底クラスに道具をそろえる
+
+芸を、[抽象クラス](../../oop/06-polymorphism/) `Trick` のサブクラスにします。舞台は基底クラスだけが持ち、芸のクラスからは見えません。代わりに、基底クラスが [`protected`](../../oop/03-properties/) の道具 `Step`(歩く)・`Turn`(向きを変える)・`Light`(照明を変える)を用意します。`protected` なので、サブクラスの中からだけ呼べます。
+
+<ConceptDiagram diagram={subclassSandboxDiagrams.baseTools} />
+
+`Step` は、舞台の端で止まります。拍手は、芸を演じる入口のメソッド `Run` が、芸の中身 `Perform` を呼んだ後に 1 回だけ足します。
+
+<ConceptDiagram diagram={subclassSandboxDiagrams.runRule} />
+
+<Run src="game-patterns/11-subclass-sandbox/sandbox.cs" />
+
+<Viz id="subclass-sandbox" caption="sandbox.cs の芸を 1 つずつ。芸は道具だけを使い、端と拍手の決まりは基底クラスが守ります。" props={{ kind: 'stage', mode: 'sandbox' }} />
+
+2 回目の 3 歩進む は、舞台の端(位置 6)で止まりました。回る にも拍手が付きます。後から 4 人目が書いた「踊る」も、道具を組み合わせるだけで書けました。
+
+このように、基底クラスが道具と決まりをそろえ、サブクラスはその道具だけを使って中身を 1 つのメソッドに書く形を **サブクラス・サンドボックス** と呼びます。サンドボックスは「砂場」のことで、サブクラスは基底クラスが用意した砂場の中で遊びます。
+
+<ConceptDiagram diagram={subclassSandboxDiagrams.directVsSandbox} />
+
+<ConceptDiagram diagram={subclassSandboxDiagrams.sandboxIdea} />
+
+## 決まりを変える
+
+舞台の監督から「端では止まらず、向きを変えて残りの歩数を戻ってほしい」と頼まれました。書き換えるのは、基底クラスの `Step` だけです。
+
+<ConceptDiagram diagram={subclassSandboxDiagrams.ruleChange} />
+
+<Run src="game-patterns/11-subclass-sandbox/rule.cs" />
+
+<Viz id="subclass-sandbox" caption="rule.cs の芸を 1 つずつ。Step だけを書き換えたので、2 回目の 3 歩進む は端で向きを変えて戻ります。" props={{ kind: 'stage', mode: 'rule' }} />
+
+芸のクラスは 1 行も変えていないのに、2 回目の 3 歩進む は位置 6 で向きを変えて、位置 5 に戻りました。決まりが 1 か所にあれば、変えるのも 1 か所です。
+
+## 道具を係に分ける
+
+照明の道具が増えてきました。色を変える、消す、点滅させる……。全部を基底クラスに足すと、基底クラスがどんどん大きくなります。
+
+<ConceptDiagram diagram={subclassSandboxDiagrams.toolsGrow} />
+
+そこで、照明の道具を照明係のクラス `Lighting` に分けます。基底クラスは、係を `protected` のプロパティ `Lights` で渡すだけです。
+
+<ConceptDiagram diagram={subclassSandboxDiagrams.helperClass} />
+
+<Run src="game-patterns/11-subclass-sandbox/helpers.cs" />
+
+<Viz id="subclass-sandbox" caption="helpers.cs の芸を 1 つずつ。ホタル は、照明係の Blink で黄色を 2 回点滅させてから、1 歩進みます。" props={{ kind: 'helpers' }} />
+
+照明の動きは「赤→黄→消→黄→消」になりました。基底クラスには歩く道具だけが残り、照明の道具は照明係にまとまっています。
+
+## 使わないほうがよい場面
+
+- **サブクラスが 2〜3 個しかない** — 道具を基底クラスに集める手間のほうが大きくなります。
+- **サブクラスごとに使う道具がまるで違う** — どのサブクラスも使わない道具ばかりが基底クラスにたまります。
+- **基底クラスを変えると、全部のサブクラスに響く** — 道具の動きを変えると、それを使う芸が全部変わります。変えてよいかを、使っている芸で確かめてから変えます。
+
+<ConceptDiagram diagram={subclassSandboxDiagrams.whenNot} />
+
+## 演習
+
+<Exercise id="game-patterns-11-ex1" title="道具だけで芸を書く" starter="game-patterns/11-subclass-sandbox/ex1.starter.cs" solution="game-patterns/11-subclass-sandbox/ex1.cs" hints={["舞台にはさわれません。Step と Turn を使います。", "Step(2); Turn(); Step(2); Turn(); の順です。"]}>
+新しい芸「往復」を書いてください。2 マス進み、向きを変えて 2 マス戻り、もう一度向きを変えます。
+
+```text
+はじめ → .>.....  照明 白  拍手 0
+3 歩進む → ....>..  照明 白  拍手 1
+往復 → ....>..  照明 白  拍手 2
+```
+</Exercise>
+
+<Viz id="subclass-sandbox" caption="演習 1 の答えを芸ごとに。往復 は Step と Turn だけで、元の位置と向きに戻ります。" props={{ kind: 'stage', mode: 'roundtrip' }} />
+
+<ConceptDiagram diagram={subclassSandboxDiagrams.ex1} />
+
+<Exercise id="game-patterns-11-ex2" title="道具で使える色を決める" starter="game-patterns/11-subclass-sandbox/ex2.starter.cs" solution="game-patterns/11-subclass-sandbox/ex2.cs" hints={["リストの Contains で、入っているかを調べられます。", "入っていなければ表示して return します。"]}>
+舞台で使える照明の色は、白・赤・青・黄の 4 つだけです。芸のクラスは変えずに、道具 `Light` が、ほかの色を受け付けないようにしてください。
+
+```text
+はじめ → .>.....  照明 白  拍手 0
+赤い光 → .>.....  照明 赤  拍手 1
+  使えない色: 紫
+紫の光 → .>.....  照明 赤  拍手 2
+```
+</Exercise>
+
+<Viz id="subclass-sandbox" caption="演習 2 の答えを芸ごとに。紫は道具 Light がはじくので、照明は赤のままです。" props={{ kind: 'stage', mode: 'colors' }} />
+
+<ConceptDiagram diagram={subclassSandboxDiagrams.ex2} />
+
+## Unity で使う
+
+この節は、[Unity Basics](../../unity/basics/) を読んだ人向けです。まだの人は飛ばしてかまいません。
+
+Unity では、基底クラス `Trick` を `MonoBehaviour` のサブクラスにし、芸を人形のゲームオブジェクトに部品として付けます。`MonoBehaviour` も、`abstract` のクラスのサブクラスにできます。道具 `Step`・`Turn`・`Light` と、`Run` が拍手を 1 回だけ足す決まりは、C# の例と同じです。舞台 `PuppetStage` は、位置と向きを人形の Transform に写す `Show` を持ちます。
+
+<ConceptDiagram diagram={subclassSandboxDiagrams.unityTrick} />
+
+<ConceptDiagram diagram={subclassSandboxDiagrams.unityKeys} />
+
+<ConceptDiagram diagram={subclassSandboxDiagrams.unityScene} />
+
+<details>
+<summary>舞台と芸の基底クラス(PuppetStage.cs・Trick.cs)</summary>
+
+<Code code={stageCode} lang="csharp" title="Assets/GamePatterns/11-subclass-sandbox/Scripts/PuppetStage.cs" />
+
+<Code code={trickCode} lang="csharp" title="Assets/GamePatterns/11-subclass-sandbox/Scripts/Trick.cs" />
+
+</details>
+
+<details>
+<summary>芸のクラス(WalkThree.cs・Spin.cs・Spotlight.cs)と場面(GamePatterns11Scene.cs)</summary>
+
+<Code code={walkCode} lang="csharp" title="Assets/GamePatterns/11-subclass-sandbox/Scripts/WalkThree.cs" />
+
+<Code code={spinCode} lang="csharp" title="Assets/GamePatterns/11-subclass-sandbox/Scripts/Spin.cs" />
+
+<Code code={spotCode} lang="csharp" title="Assets/GamePatterns/11-subclass-sandbox/Scripts/Spotlight.cs" />
+
+<Code code={sceneCode} lang="csharp" title="Assets/GamePatterns/11-subclass-sandbox/Scripts/GamePatterns11Scene.cs" />
+
+</details>
+
+試すには、`unity/Assets/GamePatterns/11-subclass-sandbox` のフォルダを、URP のプロジェクトの `Assets` に写します。新しい場面で空のゲームオブジェクトを作り、`GamePatterns11Scene` を付けて Play を押します。1・2・3 のキーで芸を選びます。
+
+![からくり人形の舞台の Game ビュー。暗い背景に、茶色の床板が 7 枚並ぶ。左から 5 枚目の上に、明るい黄土色の縦長の人形が立ち、左側に赤い鼻が出ていて左を向いている。上の照明の横長の板は赤い。](../../../assets/unity/game-patterns/11-subclass-sandbox/gameplay.png)
+
+撮影では、1・2・3 の順に芸を演じました。人形は位置 1 から 3 マス進んで位置 4(左から 5 枚目の床板)に立ち、回って左を向き、照明が赤になりました。
+
+## 知識チェック
+
+<Quiz id="game-patterns-11-quiz" questions={[
+  { q: 'direct.cs で、回る の後に拍手が増えなかったのはなぜですか。', choices: ['回る を書いた人が、拍手を足すのを忘れたから', '舞台の端にいたから', '照明が白だから'], answer: 0, explain: '芸のクラスがそれぞれ決まりを守る形では、1 つ忘れると決まりが崩れます。' },
+  { q: 'sandbox.cs で、芸のクラスが舞台を直接さわれないのはなぜですか。', choices: ['舞台は基底クラスだけが持ち、芸には protected の道具だけを見せているから', 'Stage が static だから', '芸のクラスが record だから'], answer: 0, explain: 'サブクラスは、基底クラスが用意した道具だけで中身を書きます。' },
+  { q: 'sandbox.cs で、拍手を 1 増やすのはどこですか。', choices: ['芸のクラスの Perform', '基底クラスの Run', 'Stage の Draw'], answer: 1, explain: 'Run が Perform を呼んだ後に 1 回だけ足すので、芸のクラスは忘れようがありません。' },
+  { q: 'rule.cs で、端で向きを変える決まりにするために書き換えたのはどこですか。', choices: ['全部の芸のクラス', '基底クラスの Step だけ', 'Stage の Position'], answer: 1, explain: '決まりが基底クラスの 1 か所にあれば、変えるのも 1 か所で済みます。' },
+  { q: 'helpers.cs で、照明の道具を Lighting に分けたのはなぜですか。', choices: ['基底クラスが大きくなりすぎないようにするため', '照明を速くするため', '拍手を増やすため'], answer: 0, explain: '道具が増えたら、係のクラスに分けて、基底クラスからは係を渡すだけにします。' },
+]} />
+
+## まとめ
+
+<Summary>
+- サブクラスが共有の物を直接さわると、決まりの守り方がサブクラスごとにばらばらになる。
+- サブクラス・サンドボックスは、基底クラスが protected の道具と決まりをそろえ、サブクラスは道具だけで中身を 1 つのメソッドに書く形。
+- 決まりが基底クラスの 1 か所にあれば、変えるのもその 1 か所で済む。
+- 道具が増えたら、係のクラスに分けて渡すと、基底クラスが大きくなりすぎない。
+- サブクラスが少ないときや、使う道具がまるで違うときは、使わないほうがよい。
+- Unity では、道具を持つ基底クラスを MonoBehaviour のサブクラスにし、芸を部品として付けられる。
+</Summary>
+
+次の回では、芸やマスの動きをクラスとして書く代わりに、小さな命令の並び(データ)として書き、それを読んで動かします。[バイトコード](../12-bytecode/)へ進みましょう。
+
+:::note[参考書]
+この回の題材は『Game Programming Patterns』(Robert Nystrom)の「[Subclass Sandbox](https://gameprogrammingpatterns.com/subclass-sandbox.html)」でも扱われています(英語・Web で無料で読めます)。このページの説明・例・コードは、このサイトで独自に書いたものです。
+:::

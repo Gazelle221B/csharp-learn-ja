@@ -1,0 +1,216 @@
+---
+title: プロトタイプ
+description: 公園に雪だるまを置くエディタで、棚の見本を写してから違う所だけを変えて、新しい物を作ります。代入では写せないこと、リストを持つ見本を写すと中身を分け合うこと、種類を指す形との違いを確かめます。
+tldr:
+  - '🎯 見本を写して、違う所だけ変えれば新しい物ができる!'
+  - '💡 with で写す。リストは中身まで新しく作って写す'
+  - '⚠️ 写した物は、後で見本を変えても変わらない'
+sidebar:
+  order: 10
+module:
+  minutes: 50
+  level: 中級
+  objectives:
+    - クラスのオブジェクトを代入しても写しにならないことを確かめられる
+    - 見本をレコードの with で写し、違う所だけを変えて新しい物を作れる
+    - 見本がリストを持つとき、with ではリストを分け合うことを確かめ、リストも新しく作って写すメソッドを書ける
+    - 写す形と、種類を指す形(第9回)の違いを説明できる
+    - Unity で、見本のゲームオブジェクトを Instantiate で写せる
+  prerequisites:
+    - '[型オブジェクト](../09-type-object/)'
+references:
+  - title: 'Game Programming Patterns: Prototype(英語)'
+    url: https://gameprogrammingpatterns.com/prototype.html
+  - title: 'Microsoft Learn: with 式'
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/operators/with-expression
+  - title: 'Unity Scripting API: Object.Instantiate(英語)'
+    url: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Object.Instantiate.html
+---
+import { Code } from '@astrojs/starlight/components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { prototypeDiagrams } from '../../../viz/game-patterns/diagrams-8to12';
+import sceneCode from '../../../../unity/Assets/GamePatterns/10-prototype/Scripts/GamePatterns10Scene.cs?raw';
+
+[第9回](../09-type-object/)では、物が「種類のオブジェクト」を指しました。この回は、指す代わりに、よくできた**見本を丸ごと写して**新しい物を作ります。
+題材は、公園に雪だるまを置くエディタです。小さい雪だるま、背の高い雪だるまを、何十個も置いていきます。
+
+## 写したつもりが、写せていない
+
+この回の公園は、次のように文字で描きます。
+
+<ConceptDiagram diagram={prototypeDiagrams.parkIntro} />
+
+まず、見本の雪だるまを作り、別の変数に入れて「写し」にしたつもりで、名前と段の数を変えてみます。雪だるまはクラスのオブジェクトです。
+
+<Run src="game-patterns/10-prototype/assign.cs" />
+
+見本まで「1 号 3 段」になってしまいました。クラスは[参照型](../../types/01-value-and-reference/)なので、`=` で入れても増えるのは「どれを指すか」だけで、雪だるまは 1 つのままです。
+
+<ConceptDiagram diagram={prototypeDiagrams.assignShares} />
+
+写したいなら、新しいオブジェクトを作って、中身を移す必要があります。
+
+<ConceptDiagram diagram={prototypeDiagrams.assignFix} />
+
+## 見本を写して、違う所だけ変える
+
+[レコード](../../types/05-records/)なら、`with` で「写して、一部だけ変えた新しいレコード」を作れます。そこで、雪だるまをレコードにし、棚(辞書 `shelf`)に見本を並べておきます。
+
+<ConceptDiagram diagram={prototypeDiagrams.shelf} />
+
+置くときは、棚の見本を `with` で写し、位置など違う所だけを書きます。
+
+<ConceptDiagram diagram={prototypeDiagrams.withStamp} />
+
+<Run src="game-patterns/10-prototype/prototype.cs" />
+
+<Viz id="prototype" caption="prototype.cs の 1 行ずつ。棚の見本を with で写して、公園に 1 つずつ置きます。" props={{ kind: 'stamp' }} />
+
+4 つ置いても、棚の ちび は位置 0・1 段のままです。`with` は見本を変えず、新しいレコードを作るからです。
+
+<ConceptDiagram diagram={prototypeDiagrams.sampleSafe} />
+
+このように、よくできた見本を用意しておき、写してから違う所だけを変えて新しい物を作る形を **プロトタイプ** と呼びます。プロトタイプは「最初の見本」という意味です。何を作るかは、どの見本を写すかで選べます。
+
+<ConceptDiagram diagram={prototypeDiagrams.prototypeIdea} />
+
+## 見本がリストを持つと
+
+雪だるまに、帽子やマフラーのような飾りを付けたくなりました。見本に、飾りのリスト `Items` を持たせます。2 つ写し、右の写しにだけマフラーを足すと……
+
+<Run src="game-patterns/10-prototype/shallow.cs" />
+
+<Viz id="prototype" caption="shallow.cs の 1 行ずつ。with で写すと、見本と写し 2 つが、同じ 1 本のリストを指します。" props={{ kind: 'copy', mode: 'shallow' }} />
+
+見本にも、左の写しにも、マフラーが付いてしまいました。リストも参照型です。`with` が写すのは「どのリストを指すか」だけで、リストの中身は写しません。
+
+<ConceptDiagram diagram={prototypeDiagrams.shallowList} />
+
+<ConceptDiagram diagram={prototypeDiagrams.shallowWhy} />
+
+<ConceptDiagram diagram={prototypeDiagrams.withCopies} />
+
+## リストも新しく作って写す
+
+写すメソッド `Copy` を、レコードの中に自分で書きます。`with` に加えて、`Items = new List<string>(Items)` で、今のリストの中身を入れた**新しいリスト**を作ります。
+
+<ConceptDiagram diagram={prototypeDiagrams.deepCopy} />
+
+<Run src="game-patterns/10-prototype/deep.cs" />
+
+<Viz id="prototype" caption="deep.cs の 1 行ずつ。Copy で写すと、写しごとに別のリストを持つので、右に足したマフラーは右にだけ付きます。" props={{ kind: 'copy', mode: 'deep' }} />
+
+マフラーは右の写しにだけ付きました。中の参照型まで新しく作って写すと、写しは見本と何も分け合いません。そのぶん、写すたびに手間がかかります。
+
+<ConceptDiagram diagram={prototypeDiagrams.shallowVsDeep} />
+
+写し方は、このように自分でメソッドとして書き、名前とコメントで「リストも写す」と分かるようにしておきます。
+
+<ConceptDiagram diagram={prototypeDiagrams.ownCopy} />
+
+## 写す形と、種類を指す形
+
+第9回の型オブジェクトも、見本のような物(種類)から物を作りました。2 つの形は、置いた**後で**見本や種類を変えたときに違いが出ます。
+
+<Run src="game-patterns/10-prototype/compare.cs" />
+
+<Viz id="prototype" caption="compare.cs の 1 行ずつ。置いた後で、見本と種類を 2 段に変えます。" props={{ kind: 'compare' }} />
+
+写した雪だるまは 1 段のまま、種類を指す雪だるまは 2 段になりました。写した物は、写したときの値を自分で持つからです。
+
+<ConceptDiagram diagram={prototypeDiagrams.compareTwo} />
+
+<ConceptDiagram diagram={prototypeDiagrams.whichOne} />
+
+## 使わないほうがよい場面
+
+- **見本が 1 種類しかない** — 写すより、コンストラクターで作るほうが読みやすいです。
+- **見本の中に、分け合うと困る物(リストなど)が多い** — どこまで新しく作って写すかを、物ごとに決めて書く手間が増えます。
+- **置いた後も、まとめて値を調整したい** — 写した物は見本の変更についてこないので、種類を指す形(第9回)のほうが合います。
+
+<ConceptDiagram diagram={prototypeDiagrams.whenNot} />
+
+## 演習
+
+<Exercise id="game-patterns-10-ex1" title="棚の見本を写して並べる" starter="game-patterns/10-prototype/ex1.starter.cs" solution="game-patterns/10-prototype/ex1.cs" hints={["shelf[\"のっぽ\"] with { X = 3 } で写せます。", "変えたい所が 2 つなら、with { X = 7, Size = 2 } のように並べます。"]}>
+棚の見本を写して、公園に 3 つ置いてください。のっぽ を位置 3 に、ちび を位置 7 に段の数 2 で置きます。
+
+```text
+公園: 1..3...2..
+```
+</Exercise>
+
+<Viz id="prototype" caption="演習 1 の答えを 1 行ずつ。棚の見本を写して、位置 0・3・7 に置きます。" props={{ kind: 'stamp', mode: 'exercise' }} />
+
+<ConceptDiagram diagram={prototypeDiagrams.ex1} />
+
+<Exercise id="game-patterns-10-ex2" title="飾りのリストも写す" starter="game-patterns/10-prototype/ex2.starter.cs" solution="game-patterns/10-prototype/ex2.cs" hints={["今の Copy は with だけなので、リストを分け合います。", "`this with { X = x, Items = new List<string>(Items) }` にします。"]}>
+右の写しにだけ手袋が付くように、`Copy` の `TODO` を書いてください。
+
+```text
+帽子つき 位置 0: バケツの帽子・にんじんの鼻
+帽子つき 位置 1: バケツの帽子・にんじんの鼻
+帽子つき 位置 6: バケツの帽子・にんじんの鼻・手袋
+```
+</Exercise>
+
+<Viz id="prototype" caption="演習 2 の答えを 1 行ずつ。Copy がリストも新しく作るので、手袋は右の写しにだけ付きます。" props={{ kind: 'copy', mode: 'exercise' }} />
+
+<ConceptDiagram diagram={prototypeDiagrams.ex2} />
+
+## Unity で使う
+
+この節は、[Unity Basics](../../unity/basics/) を読んだ人向けです。まだの人は飛ばしてかまいません。
+
+Unity では、ゲームオブジェクトを `Instantiate` で写せます。付いている部品(コンポーネント)と、子のゲームオブジェクトも一緒に写ります。この回の場面では、体・頭・マフラーを持つ見本の雪だるまを作り、`SetActive(false)` で画面から隠しておきます。Space を押すたびに見本を写し、写しの位置と大きさだけを変えて置きます。
+
+<ConceptDiagram diagram={prototypeDiagrams.unityInstantiate} />
+
+気をつけたいのは、色を決める**材質**(マテリアル)です。写したゲームオブジェクトは、見本と同じ材質を分け合います(`sharedMaterial`)。`shallow.cs` のリストと同じです。1 つの写しだけ色を変えたいときは `Renderer.material` を読みます。すると、その写し専用の材質が新しく作られ、ほかの写しと見本は変わりません。この回の場面では、4 つ目の写しのマフラーだけを青にしています。
+
+<ConceptDiagram diagram={prototypeDiagrams.unityStamp} />
+
+<ConceptDiagram diagram={prototypeDiagrams.unityMaterial} />
+
+<ConceptDiagram diagram={prototypeDiagrams.unityScene} />
+
+<details>
+<summary>場面を作るスクリプト(GamePatterns10Scene.cs)</summary>
+
+<Code code={sceneCode} lang="csharp" title="Assets/GamePatterns/10-prototype/Scripts/GamePatterns10Scene.cs" />
+
+</details>
+
+試すには、`unity/Assets/GamePatterns/10-prototype` のフォルダを、URP のプロジェクトの `Assets` に写します。新しい場面で空のゲームオブジェクトを作り、`GamePatterns10Scene` を付けて Play を押します。Space で、雪だるまを 1 つずつ置きます。
+
+![雪の公園の場面の Game ビュー。紺色の空の下、白い地面に雪だるまが 4 つ並ぶ。左の 2 つは小さく、3 つ目がいちばん大きく、4 つ目は中くらい。左の 3 つのマフラーは赤く、4 つ目だけ青い。](../../../assets/unity/game-patterns/10-prototype/gameplay.png)
+
+撮影では、Space を 4 回押しました。位置 1・4・6・8 に、大きさ 1・1・3・2 の雪だるまが並びます。`prototype.cs` の公園(`.1..1.3.2.`)と同じ並びです。マフラーが青いのは、`Renderer.material` で自分専用の材質にした 4 つ目だけです。
+
+## 知識チェック
+
+<Quiz id="game-patterns-10-quiz" questions={[
+  { q: 'assign.cs で、写しの名前を変えたら見本の名前も変わったのはなぜですか。', choices: ['クラスは参照型で、代入では同じオブジェクトを指すだけだから', 'Name が static だから', 'Size を変えたから'], answer: 0, explain: '= で入れて増えるのは「どれを指すか」だけです。写すには新しいオブジェクトを作ります。' },
+  { q: 'prototype.cs で、4 つ置いた後の棚の ちび はどうなっていますか。', choices: ['位置 8・2 段になる', '位置 0・1 段のまま', '棚から消える'], answer: 1, explain: 'with は見本を変えず、新しいレコードを作ります。' },
+  { q: 'shallow.cs で、右の写しにマフラーを足すと、見本にも付いたのはなぜですか。', choices: ['with がリストの中身を写さず、同じリストを指したから', 'マフラーを 3 回足したから', 'Items が static だから'], answer: 0, explain: 'リストは参照型です。with は「どのリストか」だけを写します。' },
+  { q: 'deep.cs の Copy で、右の写しにだけマフラーが付くようにした書き方はどれですか。', choices: ['Items = Items', 'Items = new List<string>(Items)', 'Items = null'], answer: 1, explain: '今の中身を入れた新しいリストを作るので、写しごとに別のリストになります。' },
+  { q: 'compare.cs で、置いた後に見本を 2 段に変えると、写した雪だるまはどうなりますか。', choices: ['2 段になる', '1 段のまま', '0 段になる'], answer: 1, explain: '写した物は、写したときの値を自分で持ちます。種類を指す物は、種類の今の値を読みます。' },
+]} />
+
+## まとめ
+
+<Summary>
+- クラスのオブジェクトを代入しても写しにはならない。同じオブジェクトを指すだけ。
+- プロトタイプは、見本を写してから違う所だけを変えて、新しい物を作る形。レコードなら with で写せる。
+- with はリストの中身を写さないので、見本と写しが同じリストを分け合う。
+- 分け合いたくないときは、`new List<string>(Items)` のように中身まで新しく作って写すメソッドを書く。
+- 写した物は、後で見本を変えても変わらない。まとめて調整したいなら、種類を指す形が合う。
+- Unity では Instantiate でゲームオブジェクトを写せる。材質は分け合うので、1 つだけ変えるときは Renderer.material を使う。
+</Summary>
+
+次の回では、たくさんの小さなクラスに、基底クラスが用意した道具だけを使わせます。[サブクラス・サンドボックス](../11-subclass-sandbox/)へ進みましょう。
+
+:::note[参考書]
+この回の題材は『Game Programming Patterns』(Robert Nystrom)の「[Prototype](https://gameprogrammingpatterns.com/prototype.html)」でも扱われています(英語・Web で無料で読めます)。このページの説明・例・コードは、このサイトで独自に書いたものです。
+:::

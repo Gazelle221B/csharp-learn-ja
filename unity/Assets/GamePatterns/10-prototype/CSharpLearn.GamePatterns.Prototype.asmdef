@@ -1,0 +1,7 @@
+{
+  "name": "CSharpLearn.GamePatterns.Prototype",
+  "rootNamespace": "CSharpLearn.GamePatterns.Prototype",
+  "references": [
+    "Unity.InputSystem"
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "name": "CSharpLearn.GamePatterns.SubclassSandbox",
+  "rootNamespace": "CSharpLearn.GamePatterns.SubclassSandbox",
+  "references": [
+    "Unity.InputSystem"
+  ]
+}
