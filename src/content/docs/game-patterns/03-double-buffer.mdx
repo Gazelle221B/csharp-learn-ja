@@ -87,7 +87,7 @@ import sceneCode from '../../../../unity/Assets/GamePatterns/03-double-buffer/Sc
 
 <Viz id="double-buffer" caption="lamps-one-array.cs の 1 つずつ。左から書き換えていくと、右の電球は、もう書き換えた後の左隣を読んでしまいます。" props={{ kind: 'lamps', mode: 'one-array' }} />
 
-正しくは `...*.*...` になるはずが、`...******` になりました。3 番の電球を「点く」に書き換えた後、4 番は、その新しい 3 番を左隣として読んでいます。1 つ前の様子と次の様子が、同じ配列の中で混ざってしまいました。
+正しくは `...*.*...` になるはずが、`...******` になりました。左から 4 番目の電球を「点く」に書き換えた後、5 番目は、その新しい 4 番目を左隣として読んでいます。1 つ前の様子と次の様子が、同じ配列の中で混ざってしまいました。
 
 <ConceptDiagram diagram={doubleBufferDiagrams.selfRead} />
 

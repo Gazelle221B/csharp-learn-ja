@@ -1,6 +1,7 @@
 using System.Collections;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
 using GP01 = CSharpLearn.GamePatterns.GameLoop;
 
@@ -112,6 +113,37 @@ namespace UnityVerify
             Assert.That(robot.Position, Is.GreaterThan(0f));
             Assert.That(scene.StepMarks, Is.EqualTo(robot.FixedSteps), "進めた回数だけ緑の点があるはずです。");
             Assert.That(scene.DrawMarks, Is.EqualTo(robot.Frames), "描いた回数だけ青い線があるはずです。");
+        }
+    }
+
+    // Space キーで止めたり動かしたりできることを、Input System の試験用キーボードで確かめます。
+    public sealed class GamePatterns01InputTests : InputTestFixture
+    {
+        GameObject root;
+
+        [TearDown]
+        public override void TearDown()
+        {
+            if (root != null) Object.DestroyImmediate(root);
+            base.TearDown();
+        }
+
+        [UnityTest] public IEnumerator GP01_Spaceキーで止めて動かせる()
+        {
+            Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+            root = new GameObject("Game Loop input test");
+            GP01.RailRobot robot = root.AddComponent<GP01.GamePatterns01Scene>().Robot;
+            yield return null;
+            Assert.That(robot.Running, Is.True, "はじめは動いているはずです。");
+            Press(keyboard.spaceKey);
+            yield return null;
+            Release(keyboard.spaceKey);
+            Assert.That(robot.Running, Is.False, "Space を押すと止まるはずです。");
+            yield return null;
+            Press(keyboard.spaceKey);
+            yield return null;
+            Release(keyboard.spaceKey);
+            Assert.That(robot.Running, Is.True, "もう一度押すと動き出すはずです。");
         }
     }
 }
