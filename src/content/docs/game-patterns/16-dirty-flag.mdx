@@ -1,0 +1,216 @@
+---
+title: ダーティフラグ
+description: 順位表と、親子につながった列車の位置で、もとの値が変わったら印を付けておき、作った値が要るときに印があれば計算し直します。並べ直した回数を数えて比べ、印の付け忘れと、親子に印を広げる方法、いつ計算するかの選び方を確かめます。
+tldr:
+  - '🎯 変わったときだけ計算し直して、同じ計算をくり返さない!'
+  - '💡 変えたら印を付け、要るときに印があれば計算する'
+  - '⚠️ 書き換える道すべてで印を付ける。親が動いたら子にも'
+sidebar:
+  order: 16
+module:
+  minutes: 55
+  level: 中級
+  objectives:
+    - 描くたび・変わるたびに計算し直すと、同じ計算をくり返すことを数えて確かめられる
+    - もとの値を変えたら印を付け、要るときに印があれば計算し直す形を書ける
+    - 印を付け忘れると古い値のまま描くことを確かめ、書き換える道を 1 つにまとめられる
+    - 親子につながった値で、子・孫にも印を広げられる
+    - Unity で、印を付けて LateUpdate でだけ並べ直せる
+  prerequisites:
+    - '[データの局所性](../15-data-locality/)'
+references:
+  - title: 'Game Programming Patterns: Dirty Flag(英語)'
+    url: https://gameprogrammingpatterns.com/dirty-flag.html
+  - title: 'Microsoft Learn: Enumerable.OrderByDescending'
+    url: https://learn.microsoft.com/ja-jp/dotnet/api/system.linq.enumerable.orderbydescending
+  - title: 'Unity Scripting API: Transform.hasChanged(英語)'
+    url: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Transform-hasChanged.html
+---
+import { Code } from '@astrojs/starlight/components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { dirtyFlagDiagrams } from '../../../viz/game-patterns/diagrams-13to17';
+import sceneCode from '../../../../unity/Assets/GamePatterns/16-dirty-flag/Scripts/GamePatterns16Scene.cs?raw';
+
+[第15回](../15-data-locality/)では、値の並べ方で読む手間を減らしました。この回は、**計算し直す回数**を減らします。
+題材は、ゲームの画面の端に出す順位表です。点数はたまにしか変わりませんが、表は毎フレーム描きます。
+
+## 何回並べ直しているか
+
+この回の順位表は、次のように描きます。
+
+<ConceptDiagram diagram={dirtyFlagDiagrams.rankingIntro} />
+
+点数と並びは、性質の違う値です。
+
+<ConceptDiagram diagram={dirtyFlagDiagrams.derived} />
+
+並べ直す時を 2 つ考え、それぞれ何回並べ直すかを数えます。
+
+<ConceptDiagram diagram={dirtyFlagDiagrams.naiveTwo} />
+
+<Run src="game-patterns/16-dirty-flag/naive.cs" />
+
+<Viz id="dirty-flag" caption="naive.cs を 1 フレームずつ。描くたびに並べ直す形と、変わるたびに並べ直す形の回数を数えます。" props={{ kind: 'ranking', mode: 'naive' }} />
+
+どちらも、表を描くのに要る回数(点数が変わった 3 フレームで 1 回ずつ)より多く並べています。
+
+## 変わったら印を付け、要るときに計算する
+
+点数を変えたときは「並びが古くなった」という印 `dirty` を付けるだけにします。表が要るとき、印があれば並べ直して印を消し、なければ前に並べた結果をそのまま使います。
+
+<ConceptDiagram diagram={dirtyFlagDiagrams.flagShape} />
+
+<Run src="game-patterns/16-dirty-flag/dirty.cs" />
+
+<Viz id="dirty-flag" caption="dirty.cs を 1 フレームずつ。描く前に印があるときだけ並べ直します。" props={{ kind: 'ranking' }} />
+
+<ConceptDiagram diagram={dirtyFlagDiagrams.dirtyResult} />
+
+このように、もとの値が変わったら印を付けておき、作った値が要るときに印があれば計算し直す形を **ダーティフラグ**(Dirty Flag)と呼びます。
+
+<ConceptDiagram diagram={dirtyFlagDiagrams.flagIdea} />
+
+並べ直す計算が重いほど、同じ計算をくり返さずに済むぶん、軽くなることが多いです。どのくらい変わったかは、計算した回数や時間を測って比べます。
+
+## 印を付け忘れると
+
+ダーティフラグの困りごとは、**印を付け忘れる**と、古い値をそのまま使ってしまうことです。forgot.cs では、点数を変える道を 1 つ足し、そこで印を付け忘れました。
+
+<Run src="game-patterns/16-dirty-flag/forgot.cs" />
+
+<Viz id="dirty-flag" caption="forgot.cs を 1 回ずつ。GiveBonus は印を付けないので、2 回目の表は古い並びのままです。" props={{ kind: 'ranking', mode: 'forgot' }} />
+
+<ConceptDiagram diagram={dirtyFlagDiagrams.forgotPath} />
+
+もとの値を書き換える道を 1 つにまとめ、その道で必ず印を付けます。
+
+<ConceptDiagram diagram={dirtyFlagDiagrams.forgotFix} />
+
+## 親子につながった値
+
+次の題材は、親子につながった列車です。子の位置は、親からのずれで持ちます。
+
+<ConceptDiagram diagram={dirtyFlagDiagrams.trainIntro} />
+
+まず、ずれを変えるたびに、その物と子・孫の画面の位置をすぐ計算し直します。
+
+<Run src="game-patterns/16-dirty-flag/parent.cs" />
+
+<Viz id="dirty-flag" caption="parent.cs を 1 フレームずつ。ずれを変えるたびに、子と孫までをすぐ計算し直します。" props={{ kind: 'train', mode: 'eager' }} />
+
+<ConceptDiagram diagram={dirtyFlagDiagrams.eagerCount} />
+
+1 フレーム目は、機関車を 2 回動かしたので、客車と旗を 2 回計算しました。描くのは 1 回なので、1 回目の計算は使われていません。そこで印を使います。ただし、親が動くと子の位置も古くなるので、**印をどこまで付けるか**が問題になります。
+
+<Run src="game-patterns/16-dirty-flag/spread.cs" />
+
+<Viz id="dirty-flag" caption="spread.cs の前半。印を自分にだけ付けると、3 フレーム目の客車と旗が古い位置のままになります。" props={{ kind: 'train', mode: 'self' }} />
+
+<ConceptDiagram diagram={dirtyFlagDiagrams.selfOnly} />
+
+<Viz id="dirty-flag" caption="spread.cs の後半。印を子と孫にも広げると、位置は正しく、計算は 9 回で済みます。" props={{ kind: 'train', mode: 'spread' }} />
+
+<ConceptDiagram diagram={dirtyFlagDiagrams.spreadMark} />
+
+## いつ計算するか
+
+作った値をいつ計算するかは、印を使わない形も含めて 3 つから選べます。
+
+<ConceptDiagram diagram={dirtyFlagDiagrams.whenCompute} />
+
+「要るとき」に計算する形では、要ったときに初めて計算するので、そのときだけ少し待たせることがあります。待たせたくない値は「すぐ」か「区切りで」を選びます。
+
+## 使わないほうがよい場面
+
+- **計算が軽い** — 印を見る手間と、計算する手間がほとんど同じなら、毎回計算するほうが読みやすいです。
+- **もとの値が毎フレーム変わる** — 毎フレーム印が付くので、計算の回数は減りません。
+- **作った値をいつも新しくしておきたい** — 印を付けても、計算するまでは古い値です。
+
+<ConceptDiagram diagram={dirtyFlagDiagrams.whenNot} />
+
+## 演習
+
+<Exercise id="game-patterns-16-ex1" title="印があるときだけ並べ直す" starter="game-patterns/16-dirty-flag/ex1.starter.cs" solution="game-patterns/16-dirty-flag/ex1.cs" hints={["if (dirty) の中で、players.OrderByDescending(player => player.Score).ToList() を sorted に入れます。", "並べたら Sorts++ と dirty = false; を書きます。"]}>
+順位表 `Ranking` の `Top` の `TODO` を書き、印があるときだけ並べ直すようにしてください。
+
+```text
+1: うみ 2・そら 0・もり 0
+2: うみ 2・そら 0・もり 0
+3: もり 4・うみ 2・そら 1
+4: もり 4・うみ 2・そら 1
+並べ直した回数: 2 回
+```
+</Exercise>
+
+<Viz id="dirty-flag" caption="演習 1 の答えを 1 フレームずつ。点数が変わった 1・3 フレーム目だけ並べ直します。" props={{ kind: 'ranking', mode: 'exercise' }} />
+
+<ConceptDiagram diagram={dirtyFlagDiagrams.ex1} />
+
+<Exercise id="game-patterns-16-ex2" title="子と孫にも印を付ける" starter="game-patterns/16-dirty-flag/ex2.starter.cs" solution="game-patterns/16-dirty-flag/ex2.cs" hints={["まず自分の dirty を true にします。", "foreach (Node child in children) child.MarkDirty(); で、子にも同じことをさせます。"]}>
+`Node` の `MarkDirty` の `TODO` を書き、自分と子と孫に印を付けるようにしてください。
+
+```text
+1: 気球 10・かご 7・人 8
+2: 気球 14・かご 11・人 12
+3: 気球 14・かご 10・人 11
+```
+</Exercise>
+
+<Viz id="dirty-flag" caption="演習 2 の答えを 1 フレームずつ。気球が上がると、かごと人にも印が付きます。" props={{ kind: 'train', mode: 'exercise' }} />
+
+<ConceptDiagram diagram={dirtyFlagDiagrams.ex2} />
+
+## Unity で使う
+
+この節は、[Unity Basics](../../unity/basics/) を読んだ人向けです。まだの人は飛ばしてかまいません。
+
+Unity の `Transform` も、列車と同じように親子につながった位置を持ちます。`Transform.hasChanged` は、位置などが変わったことを知らせる印です。
+
+<ConceptDiagram diagram={dirtyFlagDiagrams.unityTransform} />
+
+この回の場面では、自分で印を持つ順位表を作ります。キーで点数を足すと印を付け、`LateUpdate` で印があるときだけ並べ直して、棒を並べ替えます。`LateUpdate` は、そのフレームの全部の `Update` が終わった後に呼ばれるので、同じフレームに何回点数が変わっても、並べ直すのは 1 回です。
+
+<ConceptDiagram diagram={dirtyFlagDiagrams.unityBars} />
+
+<ConceptDiagram diagram={dirtyFlagDiagrams.unityScene} />
+
+<details>
+<summary>場面を作るスクリプト(GamePatterns16Scene.cs)</summary>
+
+<Code code={sceneCode} lang="csharp" title="Assets/GamePatterns/16-dirty-flag/Scripts/GamePatterns16Scene.cs" />
+
+</details>
+
+試すには、`unity/Assets/GamePatterns/16-dirty-flag` のフォルダを、URP のプロジェクトの `Assets` に写します。新しい場面で空のゲームオブジェクトを作り、`GamePatterns16Scene` を付けて Play を押します。1・2・3 のキーで、あお・あか・きいろ に点数を足します。
+
+![順位表の場面の Game ビュー。紺色の背景に、横向きの棒が 3 本、上から長い順に並ぶ。いちばん上が黄色、次が赤、いちばん下が青。](../../../assets/unity/game-patterns/16-dirty-flag/gameplay.png)
+
+撮影では、1 を 1 回、2 を 2 回、3 を 3 回押しました。点数は きいろ 3・あか 2・あお 1 で、上からその順に並びます。
+
+## 知識チェック
+
+<Quiz id="game-patterns-16-quiz" questions={[
+  { q: 'naive.cs で、描くたびに並べ直すと、8 フレームで何回並べ直しましたか。', choices: ['3 回', '6 回', '8 回'], answer: 2, explain: '点数が変わらないフレームでも、毎回並べ直しています。' },
+  { q: 'dirty.cs の AddScore がすることはどれですか。', choices: ['点数を変えて、すぐ並べ直す', '点数を変えて、印を付けるだけ', '印を消す'], answer: 1, explain: '並べ直すのは、表が要るとき(Top)に印があったときだけです。' },
+  { q: 'forgot.cs の 2 回目の表が古い並びだったのはなぜですか。', choices: ['GiveBonus が印を付けなかったから', 'きいろ の点数が 0 だったから', 'Top を呼ばなかったから'], answer: 0, explain: '書き換える道すべてで印を付けないと、古い結果をそのまま使います。' },
+  { q: 'spread.cs の前半で、3 フレーム目の客車が古い位置のままだったのはなぜですか。', choices: ['客車の LocalX を変えなかったから', '機関車にだけ印を付け、子の客車に印を付けなかったから', '旗を動かしたから'], answer: 1, explain: '親が動くと、子の画面の位置も古くなります。子・孫にも印を広げます。' },
+  { q: 'Unity の場面で、並べ直しを LateUpdate で行うのはなぜですか。', choices: ['キーを読むため', 'そのフレームの Update が全部終わった後に、1 回だけ並べ直すため', 'Update より先に呼ばれるため'], answer: 1, explain: '同じフレームに何回点数が変わっても、並べ直しは 1 回になります。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 作った値を、描くたび・変わるたびに計算し直すと、使われない計算をくり返す。
+- ダーティフラグは、もとの値が変わったら印を付け、作った値が要るときに印があれば計算し直して印を消す形。
+- 印を付け忘れると、古い値をそのまま使う。書き換える道を 1 つにまとめ、そこで必ず印を付ける。
+- 親子につながった値では、親が動くと子も古くなる。印を子・孫にも広げる。
+- いつ計算するかは、すぐ・要るとき・区切りで、の 3 つから選ぶ。
+- Unity の Transform.hasChanged も印の 1 つ。自分の場面では、LateUpdate で印があるときだけ計算できる。
+</Summary>
+
+次の回では、たくさんの物の中から、近くにある物だけを素早く探します。[空間分割](../17-spatial-partition/)へ進みましょう。
+
+:::note[参考書]
+この回の題材は『Game Programming Patterns』(Robert Nystrom)の「[Dirty Flag](https://gameprogrammingpatterns.com/dirty-flag.html)」でも扱われています(英語・Web で無料で読めます)。このページの説明・例・コードは、このサイトで独自に書いたものです。
+:::

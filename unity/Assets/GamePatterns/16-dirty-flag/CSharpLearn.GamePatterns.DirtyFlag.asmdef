@@ -1,0 +1,7 @@
+{
+  "name": "CSharpLearn.GamePatterns.DirtyFlag",
+  "rootNamespace": "CSharpLearn.GamePatterns.DirtyFlag",
+  "references": [
+    "Unity.InputSystem"
+  ]
+}

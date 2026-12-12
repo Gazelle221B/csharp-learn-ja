@@ -1,0 +1,217 @@
+---
+title: フライウェイト
+description: 水槽にたくさんの魚を入れるとき、種類ごとに同じ値(絵・速さ)を 1 つだけ作って分け合い、魚には位置だけを持たせます。作った絵の枚数を数えて比べ、要るときに種類を作る棚と、分け合う物を書き換えたときの困りごとを確かめます。
+tldr:
+  - '🎯 同じ値を何個も作らず、1 つを分け合える!'
+  - '💡 種類ごとに同じ値と、1 つずつ違う値に分ける'
+  - '⚠️ 分け合う物は読むだけ。違う値は物の側に持たせる'
+sidebar:
+  order: 13
+module:
+  minutes: 50
+  level: 中級
+  objectives:
+    - 同じ値を物ごとに作ると、作る数が物の数だけ増えることを数えて確かめられる
+    - 種類ごとに同じ値と 1 つずつ違う値に分け、同じ値を 1 つだけ作って分け合える
+    - 頼まれたときに種類を作り、2 回目からは作ってある物を返す棚を書ける
+    - 分け合う物を書き換えると困ることを確かめ、読むだけにできる
+    - Unity で、材質を sharedMaterial で分け合い、material で 1 つだけ専用にできる
+  prerequisites:
+    - '[バイトコード](../12-bytecode/)'
+references:
+  - title: 'Game Programming Patterns: Flyweight(英語)'
+    url: https://gameprogrammingpatterns.com/flyweight.html
+  - title: 'Microsoft Learn: Dictionary<TKey,TValue>.TryGetValue'
+    url: https://learn.microsoft.com/ja-jp/dotnet/api/system.collections.generic.dictionary-2.trygetvalue
+  - title: 'Unity Scripting API: Renderer.sharedMaterial(英語)'
+    url: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Renderer-sharedMaterial.html
+---
+import { Code } from '@astrojs/starlight/components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { flyweightDiagrams } from '../../../viz/game-patterns/diagrams-13to17';
+import sceneCode from '../../../../unity/Assets/GamePatterns/13-flyweight/Scripts/GamePatterns13Scene.cs?raw';
+
+[第12回](../12-bytecode/)までは、コードをどう分けると変えやすいかを見てきました。この回からは、**同じ物をたくさん扱うとき**の作り方を考えます。
+題材は、魚をたくさん入れた水槽です。メダカと金魚が泳いでいて、どの魚も自分の絵で描かれます。
+
+## 同じ絵が 100 枚
+
+この回の水槽は、次のように文字で描きます。
+
+<ConceptDiagram diagram={flyweightDiagrams.tankIntro} />
+
+まず、魚 1 匹ずつに、自分の絵を作って持たせます。メダカを 80 匹、金魚を 20 匹入れて、作った絵の枚数を数えます。
+
+<ConceptDiagram diagram={flyweightDiagrams.copiesOne} />
+
+<Run src="game-patterns/13-flyweight/copies.cs" />
+
+絵を 100 枚作り、文字は合わせて 1500 文字になりました。メダカ 80 匹の絵は、中身が全部同じです。それでも別々に作ったので、1 匹目と 2 匹目は同じ絵を指していません。
+
+<ConceptDiagram diagram={flyweightDiagrams.copiesCount} />
+
+<Viz id="flyweight" caption="copies.cs の魚を入れていく様子。魚を 1 匹入れるたびに、同じ中身の絵が 1 枚増えます。スライダーでメダカの数を変えられます。" props={{ kind: 'tank', mode: 'copies' }} />
+
+魚が 1000 匹なら絵は 1000 枚、文字は 15000 文字です。絵がもっと大きければ、そのぶん増えます。
+
+## 種類ごとに同じ値を、1 つだけ作る
+
+魚の値を見直すと、2 つに分けられます。
+
+<ConceptDiagram diagram={flyweightDiagrams.splitValues} />
+
+そこで、種類ごとに同じ値を、種類のクラス `FishKind` に移します。種類はメダカと金魚で 1 つずつだけ作り、魚 `Fish` には「どの種類か」を指す `Kind` と、自分の位置 `X` だけを持たせます。
+
+<ConceptDiagram diagram={flyweightDiagrams.sharedShape} />
+
+<Run src="game-patterns/13-flyweight/shared.cs" />
+
+<Viz id="flyweight" caption="shared.cs の魚を入れていく様子。絵は種類が 1 枚だけ持ち、同じ種類の魚はみんなそれを指します。" props={{ kind: 'tank', mode: 'shared' }} />
+
+魚は 100 匹のままで、作った絵は 2 枚、文字は 30 になりました。
+
+<ConceptDiagram diagram={flyweightDiagrams.sharedCount} />
+
+このように、たくさんある物の、**変わらず同じ部分を 1 つにして分け合い**、物そのものには 1 つずつ違う値だけを持たせる形を **フライウェイト**(Flyweight)と呼びます。
+
+<ConceptDiagram diagram={flyweightDiagrams.flyweightIdea} />
+
+泳ぐときは、速さを種類から読み、書き換えるのは自分の位置だけです。
+
+<ConceptDiagram diagram={flyweightDiagrams.swimShared} />
+
+<Viz id="flyweight" caption="shared.cs の後半。3 匹の魚が、種類の速さで 1 フレームずつ泳ぎます。" props={{ kind: 'tank', mode: 'swim' }} />
+
+## 第9回の型オブジェクトとの違い
+
+物が種類を指す形は、[第9回](../09-type-object/)の型オブジェクトでも使いました。形は同じですが、ねらいが違います。
+
+<ConceptDiagram diagram={flyweightDiagrams.typeObjectCompare} />
+
+1 つのコードが、両方のねらいを持つこともあります。どちらのねらいで分けたかをコメントに書いておくと、後から読む人に伝わります。
+
+## 要るときに作る棚
+
+種類を最初に全部作っておくと、使わない種類まで作ることになります。そこで、種類の作り方(レシピ)だけを棚に入れておき、**初めて頼まれたときに作り、2 回目からは作ってある物を返す**ようにします。作ってあるかは、[辞書](../../control-flow/05-collections/)の `TryGetValue` で調べます。
+
+<ConceptDiagram diagram={flyweightDiagrams.shelfFlow} />
+
+<Run src="game-patterns/13-flyweight/shelf.cs" />
+
+<Viz id="flyweight" caption="shelf.cs の棚。変わり目の回(1・2・80・81・100 回目)だけを 1 段ずつ見ます。" props={{ kind: 'shelf' }} />
+
+<ConceptDiagram diagram={flyweightDiagrams.shelfLazy} />
+
+## 分け合う物は書き換えない
+
+分け合う形には、気をつけることが 1 つあります。2 匹目のメダカだけが、病気で白くなったとしましょう。種類の色に `set` があると、こう書けてしまいます。
+
+<Run src="game-patterns/13-flyweight/readonly.cs" />
+
+<Viz id="flyweight" caption="readonly.cs の前半。2 匹目のつもりで、分け合う種類の色を書き換えます。" props={{ kind: 'pale', mode: 'open' }} />
+
+1 匹目のメダカまで白くなりました。種類は、メダカみんなで分け合う 1 つの物だからです。
+
+<ConceptDiagram diagram={flyweightDiagrams.paleOpen} />
+
+後半では、種類の色を `get` だけにし、1 匹ずつ違う値「白いか」(`Pale`)を魚に持たせました。
+
+<Viz id="flyweight" caption="readonly.cs の後半。魚の値 Pale だけを変えます。種類は変わりません。" props={{ kind: 'pale', mode: 'own' }} />
+
+<ConceptDiagram diagram={flyweightDiagrams.paleOwn} />
+
+<ConceptDiagram diagram={flyweightDiagrams.readOnlyRule} />
+
+## 使わないほうがよい場面
+
+- **同じ値の物が少ない** — 分けても減る物がほとんどなく、クラスが 2 つに増えるだけです。
+- **1 つずつ値が違う** — 分け合える部分がないので、分けようがありません。
+- **値を読む回数がとても多い** — 種類を指す形では、値を読むたびに矢印を 1 つたどります。速さが大事な所では、測って比べてから決めます。
+
+<ConceptDiagram diagram={flyweightDiagrams.whenNot} />
+
+## 演習
+
+<Exercise id="game-patterns-13-ex1" title="要るときに作る棚" starter="game-patterns/13-flyweight/ex1.starter.cs" solution="game-patterns/13-flyweight/ex1.cs" hints={["まず kinds.TryGetValue(name, out FishKind? kind) で、作ってあるか調べます。", "なければ recipes[name] から new FishKind(...) を作り、kinds[name] と Made に入れてから返します。"]}>
+棚 `KindShelf` の `Get` の `TODO` を書き、同じ名前の種類は 2 回目から作らずに返すようにしてください。
+
+```text
+魚 10 匹、棚に頼んだ回数 10
+作った種類: メダカ・金魚・エビ
+```
+</Exercise>
+
+<Viz id="flyweight" caption="演習 1 の答えを 1 回ずつ。初めての名前のときだけ、作り方から種類を作ります。" props={{ kind: 'shelf', mode: 'exercise' }} />
+
+<ConceptDiagram diagram={flyweightDiagrams.ex1} />
+
+<Exercise id="game-patterns-13-ex2" title="種類の速さで泳ぐ" starter="game-patterns/13-flyweight/ex2.starter.cs" solution="game-patterns/13-flyweight/ex2.cs" hints={["速さは魚ではなく、種類 Kind が持っています。", "X = (X + Kind.Speed) % width; と書きます。"]}>
+魚 `Fish` の `Swim` の `TODO` を書き、魚が自分の種類の速さで泳ぐようにしてください。水槽の右端を越えたら、左端へ戻ります。
+
+```text
+1: ...m.e..m.
+2: m....m..e.
+3: .em....m..
+```
+</Exercise>
+
+<Viz id="flyweight" caption="演習 2 の答えを 1 フレームずつ。メダカは 2 マス、エビは 3 マスずつ進みます。" props={{ kind: 'tank', mode: 'exercise' }} />
+
+<ConceptDiagram diagram={flyweightDiagrams.ex2} />
+
+## Unity で使う
+
+この節は、[Unity Basics](../../unity/basics/) を読んだ人向けです。まだの人は飛ばしてかまいません。
+
+Unity では、物の色や見た目を決める**材質**(マテリアル)を、たくさんの物で分け合えます。[第10回](../10-prototype/)で見たとおり、`Renderer.sharedMaterial` は分け合っている材質で、`Renderer.material` を読むと、その物専用の材質が新しく作られます。この回の場面では、メダカと金魚の材質を 1 つずつ作り、同じ種類の魚には同じ材質を `sharedMaterial` で付けます。
+
+<ConceptDiagram diagram={flyweightDiagrams.unityShared} />
+
+Space を押すと、2 匹目のメダカだけを `material` で白くします。readonly.cs の後半と同じで、ほかの魚は分け合ったままです。
+
+<ConceptDiagram diagram={flyweightDiagrams.unityMaterial} />
+
+<ConceptDiagram diagram={flyweightDiagrams.unityScene} />
+
+同じ形と同じ材質の物をたくさん描くときには、まとめて描く仕組み(GPU インスタンシング)もあります。材質の設定で使えますが、この場面では使っていません。
+
+<details>
+<summary>場面を作るスクリプト(GamePatterns13Scene.cs)</summary>
+
+<Code code={sceneCode} lang="csharp" title="Assets/GamePatterns/13-flyweight/Scripts/GamePatterns13Scene.cs" />
+
+</details>
+
+試すには、`unity/Assets/GamePatterns/13-flyweight` のフォルダを、URP のプロジェクトの `Assets` に写します。新しい場面で空のゲームオブジェクトを作り、`GamePatterns13Scene` を付けて Play を押します。魚が右へ泳ぎ、Space で 2 匹目のメダカが白くなります。
+
+![水槽の場面の Game ビュー。紺色の背景の前に水色の水槽があり、茶色のメダカ 8 匹と赤い金魚 4 匹が 3 段に並んで泳ぐ。メダカのうち 1 匹だけが白い。](../../../assets/unity/game-patterns/13-flyweight/gameplay.png)
+
+撮影では、Space を 1 回押しました。白いのは 2 匹目のメダカだけで、材質は メダカ・金魚・2 匹目専用 の 3 つです。
+
+## 知識チェック
+
+<Quiz id="game-patterns-13-quiz" questions={[
+  { q: 'copies.cs で、魚 100 匹に対して作った絵は何枚ですか。', choices: ['2 枚', '100 枚', '1500 枚'], answer: 1, explain: '魚を 1 匹作るたびに、同じ中身でも絵を 1 枚作るからです。1500 は文字の合計です。' },
+  { q: 'shared.cs で、魚に残した値はどれですか。', choices: ['位置 X と、種類を指す Kind', '絵と速さ', '名前と記号'], answer: 0, explain: '名前・記号・絵・速さは種類ごとに同じなので、FishKind に移しました。' },
+  { q: 'shelf.cs の棚が、エビを作らなかったのはなぜですか。', choices: ['エビの作り方がなかったから', '一度も頼まれなかったから', 'エビは金魚と同じ種類だから'], answer: 1, explain: '棚は、初めて頼まれたときだけ作ります。作り方はありましたが、頼まれていません。' },
+  { q: 'readonly.cs の前半で、1 匹目のメダカまで白くなったのはなぜですか。', choices: ['1 匹目も Pale を true にしたから', '分け合っている種類の色を書き換えたから', '金魚の色を書き換えたから'], answer: 1, explain: 'メダカの 2 匹は同じ種類を指しているので、種類を変えると両方に見えます。' },
+  { q: '第9回の型オブジェクトと、この回のフライウェイトの違いはどれですか。', choices: ['形がまったく違う', 'ねらいが違う(種類を増やしやすくする か、同じ値を 1 つにする か)', 'フライウェイトは辞書を使わないといけない'], answer: 1, explain: 'どちらも物が種類を指す形です。何のために分けたかが違います。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 同じ値を物ごとに作ると、作る数が物の数だけ増える。
+- フライウェイトは、たくさんある物の変わらず同じ部分を 1 つにして分け合い、物には 1 つずつ違う値だけを持たせる形。
+- 物が種類を指す形は型オブジェクトと同じ。ねらいが「同じ値を 1 つにする」ことにある。
+- 種類は、初めて頼まれたときに作り、2 回目からは作ってある物を返せば、使わない種類を作らずに済む。
+- 分け合う物は読むだけにする。1 つずつ違う値は、物の側に持たせる。
+- Unity では、材質を sharedMaterial で分け合える。material を読むと、その物専用の材質が作られる。
+</Summary>
+
+次の回では、作っては捨てる物を、捨てずに使い回します。[オブジェクトプール](../14-object-pool/)へ進みましょう。
+
+:::note[参考書]
+この回の題材は『Game Programming Patterns』(Robert Nystrom)の「[Flyweight](https://gameprogrammingpatterns.com/flyweight.html)」でも扱われています(英語・Web で無料で読めます)。このページの説明・例・コードは、このサイトで独自に書いたものです。
+:::

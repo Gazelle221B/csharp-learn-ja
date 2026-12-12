@@ -91,6 +91,11 @@
 | [プロトタイプ](../src/content/docs/game-patterns/10-prototype.mdx) | プロトタイプ(見本を写して作る)、中のリストまで新しく作って写す、写す形と、種類を指す形の違い |
 | [サブクラス・サンドボックス](../src/content/docs/game-patterns/11-subclass-sandbox.mdx) | サブクラス・サンドボックス(基底クラスの道具だけで書く)、決まりを基底クラスの 1 か所で守る、道具を係のクラスに分ける |
 | [バイトコード](../src/content/docs/game-patterns/12-bytecode.mdx) | バイトコード(命令の並びを機械で動かす)、スタックで計算する機械、文字の命令を数の並びに直す、まちがった命令を見張る上限 |
+| [フライウェイト](../src/content/docs/game-patterns/13-flyweight.mdx) | フライウェイト(同じ値を 1 つにして分け合う)、要るときに作り、作ってある物を返す棚、分け合う物は読むだけにする |
+| [オブジェクトプール](../src/content/docs/game-patterns/14-object-pool.mdx) | オブジェクトプール(前もって作り、借りて返す)、棚に空きがないときの決め方、借りた物を必ず返す、借りるたびに値をはじめに戻す |
+| [データの局所性](../src/content/docs/game-patterns/15-data-locality.mdx) | データの局所性(一緒に使う値を並べる)、class の配列と struct の配列に並ぶ物、毎フレーム使う値だけを配列に分ける |
+| [ダーティフラグ](../src/content/docs/game-patterns/16-dirty-flag.mdx) | ダーティフラグ(変えたら印、要るときに計算)、書き換える道すべてで印を付ける、親が動いたら子にも印を付ける、いつ計算するか(すぐ・要るとき・区切り) |
+| [空間分割](../src/content/docs/game-patterns/17-spatial-partition.mdx) | 空間分割(場所で区画に分ける)、探す範囲に重なる区画を全部調べる、区画の大きさを選ぶ、動いた物の区画を移す |
 
 ## コース
 

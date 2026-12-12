@@ -13,10 +13,15 @@ using GP09 = CSharpLearn.GamePatterns.TypeObject;
 using GP10 = CSharpLearn.GamePatterns.Prototype;
 using GP11 = CSharpLearn.GamePatterns.SubclassSandbox;
 using GP12 = CSharpLearn.GamePatterns.Bytecode;
+using GP13 = CSharpLearn.GamePatterns.Flyweight;
+using GP14 = CSharpLearn.GamePatterns.ObjectPool;
+using GP15 = CSharpLearn.GamePatterns.DataLocality;
+using GP16 = CSharpLearn.GamePatterns.DirtyFlag;
+using GP17 = CSharpLearn.GamePatterns.SpatialPartition;
 
 namespace UnityVerify
 {
-    // ゲームプログラミングのパターン(第1〜12回)の撮影です。各回の場面のコンポーネントを Play 中に付け、
+    // ゲームプログラミングのパターン(第1〜17回)の撮影です。各回の場面のコンポーネントを Play 中に付け、
     // 決まったフレーム数(ゲーム時間)だけ進めてから Game ビューを撮ります。
     internal static class ScreenshotGamePatterns
     {
@@ -91,6 +96,30 @@ namespace UnityVerify
                 GP12.GamePatterns12Scene scene = Add<GP12.GamePatterns12Scene>("Board");
                 for (int i = 0; i < 3; i++) scene.Roll();
             });
+            // Space を押した後: メダカ 8 匹と金魚 4 匹が泳ぎ、2 匹目のメダカだけが白い(材質は 3 つ)。
+            yield return Shot("13-flyweight/gameplay", 20, () => Add<GP13.GamePatterns13Scene>("Tank").MakeSecondMedakaPale());
+            // 玉を少しずつ間をあけて 3 つ吹いた後: 3 つの玉が別の高さを上がっている。4 つ目は棚が空かないと吹けない。
+            yield return Shot("14-object-pool/gameplay", 20, () =>
+            {
+                GP14.GamePatterns14Scene scene = Add<GP14.GamePatterns14Scene>("Bubbles");
+                scene.Blow();
+                scene.Step(0.6f);
+                scene.Blow();
+                scene.Step(0.6f);
+                scene.Blow();
+            });
+            // 雨粒 48 個が、配列の値に従って 3 つの速さで落ちている途中。
+            yield return Shot("15-data-locality/gameplay", 30, () => Add<GP15.GamePatterns15Scene>("Rain"));
+            // 1 を 1 回、2 を 2 回、3 を 3 回押したのと同じ点数: 上から きいろ・あか・あお。
+            yield return Shot("16-dirty-flag/gameplay", 20, () =>
+            {
+                GP16.GamePatterns16Scene scene = Add<GP16.GamePatterns16Scene>("Ranking");
+                scene.AddScore(0, 1);
+                for (int i = 0; i < 2; i++) scene.AddScore(1, 1);
+                for (int i = 0; i < 3; i++) scene.AddScore(2, 1);
+            });
+            // 子どもは (2, 3): 近い 3 羽 (2, 2)・(0, 3)・(3, 4) だけがオレンジ。
+            yield return Shot("17-spatial-partition/gameplay", 20, () => Add<GP17.GamePatterns17Scene>("Park"));
         }
 
         static Screenshot Shot(string name, int frames, Action build, Action restore = null) =>

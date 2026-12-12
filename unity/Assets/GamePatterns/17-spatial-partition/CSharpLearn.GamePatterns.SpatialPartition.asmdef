@@ -1,0 +1,7 @@
+{
+  "name": "CSharpLearn.GamePatterns.SpatialPartition",
+  "rootNamespace": "CSharpLearn.GamePatterns.SpatialPartition",
+  "references": [
+    "Unity.InputSystem"
+  ]
+}
