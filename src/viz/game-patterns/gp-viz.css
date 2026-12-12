@@ -308,3 +308,35 @@
   border-color: var(--viz-border);
   background: var(--viz-panel);
 }
+
+/* 第13〜17回: 魚の絵(5 文字 × 3 行)は、文字の幅をそろえて 3 行に並べます。 */
+.gpv-pic {
+  margin: 0;
+  font-family: var(--sl-font-mono, Consolas, monospace);
+  font-size: .875rem;
+  font-weight: 700;
+  line-height: 1.15;
+  white-space: pre;
+  letter-spacing: .05em;
+}
+
+/* 公園のように行と列が多いマスは、細い線と小さい文字にします。 */
+.gpv-cells[data-dense] {
+  gap: 1px;
+  max-width: 24rem;
+  width: 100%;
+  justify-self: center;
+}
+
+.gpv-cells[data-dense] > .gpv-cell {
+  border-width: 1px;
+  border-radius: 2px;
+  font-size: .625rem;
+}
+
+/* 区画の境目の線: 区画の右端と下端のマスに太い線を引きます。 */
+.gpv-cells[data-dense] > .gpv-cell[data-edge-right] { box-shadow: 2px 0 0 0 var(--viz-neutral); }
+.gpv-cells[data-dense] > .gpv-cell[data-edge-bottom] { box-shadow: 0 2px 0 0 var(--viz-neutral); }
+.gpv-cells[data-dense] > .gpv-cell[data-edge-right][data-edge-bottom] { box-shadow: 2px 0 0 0 var(--viz-neutral), 0 2px 0 0 var(--viz-neutral); }
+
+.gpv-cell[data-dim] { opacity: .45; }

@@ -1,0 +1,207 @@
+---
+title: 空間分割
+description: 公園のハトの中から、子どもの近くにいるハトを探します。全部と比べる回数を数え、公園を区画に分けて近くの区画だけを調べる形にします。区画の境目での見落とし、区画の大きさの選び方、動いた物の区画を移す方法を確かめます。
+tldr:
+  - '🎯 たくさんの物から、近くの物だけを少ない手間で探せる!'
+  - '💡 場所で区画に分け、探す範囲に重なる区画だけ調べる'
+  - '⚠️ 境目の隣も調べる。動いた物は区画を移す'
+sidebar:
+  order: 17
+module:
+  minutes: 55
+  level: 中級
+  objectives:
+    - 全部の物と比べると、比べる回数が物の数だけ増えることを数えて確かめられる
+    - 物を場所で区画に分けて辞書に入れ、探す範囲に重なる区画だけを調べる形を書ける
+    - 自分の区画だけを調べると境目で見落とすことを確かめ、隣の区画も調べられる
+    - 区画の大きさを変えたときの、調べる区画と比べる物の数の変わり方を説明できる
+    - Unity で、区画に分けたハトから、キーで動かした子どもの近くのハトを探せる
+  prerequisites:
+    - '[ダーティフラグ](../16-dirty-flag/)'
+references:
+  - title: 'Game Programming Patterns: Spatial Partition(英語)'
+    url: https://gameprogrammingpatterns.com/spatial-partition.html
+  - title: 'Microsoft Learn: Dictionary<TKey,TValue>'
+    url: https://learn.microsoft.com/ja-jp/dotnet/api/system.collections.generic.dictionary-2
+  - title: 'Unity Manual: Physics settings(英語)'
+    url: https://docs.unity3d.com/6000.0/Documentation/Manual/class-PhysicsManager.html
+---
+import { Code } from '@astrojs/starlight/components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { spatialPartitionDiagrams } from '../../../viz/game-patterns/diagrams-13to17';
+import sceneCode from '../../../../unity/Assets/GamePatterns/17-spatial-partition/Scripts/GamePatterns17Scene.cs?raw';
+
+[第16回](../16-dirty-flag/)では、計算し直す回数を減らしました。この回は、たくさんの物の中から**近くにある物だけ**を探す手間を減らします。
+題材は、ハトがたくさんいる公園です。子どもが歩くと、近くのハトが飛び立ちます。そのために、毎フレーム「子どもの近くにいるハト」を探します。
+
+## 全部と比べる
+
+この回の公園は、次のように文字で描きます。
+
+<ConceptDiagram diagram={spatialPartitionDiagrams.parkIntro} />
+
+まず、子どもが動くたびに、全部のハトと距離を比べます。
+
+<Run src="game-patterns/17-spatial-partition/all.cs" />
+
+<Viz id="spatial-partition" caption="all.cs を 1 フレームずつ。子どもが動くたびに、40 羽すべてと比べます。" props={{ kind: 'park', mode: 'all' }} />
+
+<ConceptDiagram diagram={spatialPartitionDiagrams.allCompare} />
+
+ハトや子どもが増えると、比べる回数はもっと速く増えます。
+
+<ConceptDiagram diagram={spatialPartitionDiagrams.growth} />
+
+## 区画に分けて、近くの区画だけ調べる
+
+公園を同じ大きさの区画に分け、ハトを、いる区画の一覧に入れておきます。区画の一覧は、区画の番号を鍵にした[辞書](../../control-flow/05-collections/)に入れます。
+
+<ConceptDiagram diagram={spatialPartitionDiagrams.gridCells} />
+
+探すときは、子どもの周りの四角に重なる区画だけを調べます。
+
+<ConceptDiagram diagram={spatialPartitionDiagrams.gridQuery} />
+
+<Run src="game-patterns/17-spatial-partition/grid.cs" />
+
+<Viz id="spatial-partition" caption="grid.cs を 1 フレームずつ。薄いマスは調べなかった区画、紫のハトは比べたハト、緑のハトは近いハトです。スライダーで区画の大きさを変えられます。" props={{ kind: 'park' }} />
+
+<ConceptDiagram diagram={spatialPartitionDiagrams.gridResult} />
+
+このように、物を、いる場所ごとの区画に分けておき、近くの物を探すときは近くの区画だけを調べる形を **空間分割**(Spatial Partition)と呼びます。
+
+<ConceptDiagram diagram={spatialPartitionDiagrams.partitionIdea} />
+
+比べる回数が減るので、物が多いほど速くなることが多いです。どのくらい速くなったかは、比べた回数や時間を測って比べます。
+
+## 自分の区画だけでは見落とす
+
+調べる区画を、子どものいる区画 1 つだけにすると、どうなるでしょう。
+
+<Run src="game-patterns/17-spatial-partition/edge.cs" />
+
+<Viz id="spatial-partition" caption="edge.cs を 1 フレームずつ。子どものいる区画だけを調べると、境目の向こうの近いハト(赤)を見落とします。" props={{ kind: 'park', mode: 'own' }} />
+
+<ConceptDiagram diagram={spatialPartitionDiagrams.edgeMiss} />
+
+<ConceptDiagram diagram={spatialPartitionDiagrams.edgeRule} />
+
+## 区画の大きさ
+
+区画の大きさを 2・4・8・16 マスに変えて、4 フレームの合計を数えます。
+
+<Run src="game-patterns/17-spatial-partition/size.cs" />
+
+<ConceptDiagram diagram={spatialPartitionDiagrams.sizeTable} />
+
+<ConceptDiagram diagram={spatialPartitionDiagrams.sizeChoose} />
+
+## 動いた物は、区画を移す
+
+ハトも歩きます。歩いて別の区画に入ったのに一覧を移さないと、そのハトは前の区画にいることになったままです。
+
+<Run src="game-patterns/17-spatial-partition/move.cs" />
+
+<Viz id="spatial-partition" caption="move.cs の前半。ハトが歩いても、入っている一覧は区画 (3, 0) のままです。" props={{ kind: 'move', mode: 'stay' }} />
+
+<ConceptDiagram diagram={spatialPartitionDiagrams.moveStale} />
+
+<Viz id="spatial-partition" caption="move.cs の後半。歩くたびに、区画が変われば一覧を移します。" props={{ kind: 'move' }} />
+
+<ConceptDiagram diagram={spatialPartitionDiagrams.moveFix} />
+
+## ほかの分け方
+
+<ConceptDiagram diagram={spatialPartitionDiagrams.otherWays} />
+
+## 使わないほうがよい場面
+
+- **物が少ない** — 10 羽なら、全部と比べても 10 回です。区画を作る手間のほうが増えます。
+- **物がほとんど 1 か所に集まる** — 1 つの区画に全部が入り、全部と比べるのと変わりません。
+- **物がとても速く動く** — 毎フレーム区画が変わると、一覧を移す手間が増えます。
+
+<ConceptDiagram diagram={spatialPartitionDiagrams.whenNot} />
+
+## 演習
+
+<Exercise id="game-patterns-17-ex1" title="区画に入れる" starter="game-patterns/17-spatial-partition/ex1.starter.cs" solution="game-patterns/17-spatial-partition/ex1.cs" hints={["鍵は (CellOf(pigeon.X), CellOf(pigeon.Y)) です。", "cells.ContainsKey(key) が false なら、先に cells[key] = new List<Pigeon>(); で一覧を作ります。"]}>
+8 × 8 マスの広場のハトを、4 × 4 マスの区画に分けて入れるように、`Add` の `TODO` を書いてください。
+
+```text
+区画 (0, 0): (0, 0) (2, 1)
+区画 (1, 0): (7, 0) (5, 2)
+区画 (0, 1): (1, 4) (2, 7)
+区画 (1, 1): (4, 5) (6, 5) (7, 7)
+```
+</Exercise>
+
+<ConceptDiagram diagram={spatialPartitionDiagrams.ex1} />
+
+<Exercise id="game-patterns-17-ex2" title="調べる区画の範囲を決める" starter="game-patterns/17-spatial-partition/ex2.starter.cs" solution="game-patterns/17-spatial-partition/ex2.cs" hints={["左の区画は CellOf(Math.Max(0, x - radius)) です。", "右と下は Math.Min(7, …) で、広場の外にはみ出さないようにします。"]}>
+`FindNear` で調べる区画の範囲(`left`・`right`・`top`・`bottom`)を決める `TODO` を書いてください。
+
+```text
+子ども (1, 1): 調べた区画 1  近いハト (0, 0) (2, 1)
+子ども (4, 3): 調べた区画 4  近いハト (5, 2) (4, 5)
+子ども (6, 6): 調べた区画 1  近いハト (6, 5) (7, 7)
+```
+</Exercise>
+
+<Viz id="spatial-partition" caption="演習 2 の答えを子どもごとに。四角が重なる区画だけを調べます。" props={{ kind: 'park', mode: 'exercise' }} />
+
+<ConceptDiagram diagram={spatialPartitionDiagrams.ex2} />
+
+## Unity で使う
+
+この節は、[Unity Basics](../../unity/basics/) を読んだ人向けです。まだの人は飛ばしてかまいません。
+
+Unity の物理も、同じ考え方を中で使っています。
+
+<ConceptDiagram diagram={spatialPartitionDiagrams.unityPhysics} />
+
+物理を使わずに近くの物を探したいときは、この回の区画を自分で作れます。この回の場面では、all.cs と同じ公園のハト 40 羽を区画の辞書に入れ、矢印キーで子どもを動かします。
+
+<ConceptDiagram diagram={spatialPartitionDiagrams.unityGrid} />
+
+<ConceptDiagram diagram={spatialPartitionDiagrams.unityScene} />
+
+<details>
+<summary>場面を作るスクリプト(GamePatterns17Scene.cs)</summary>
+
+<Code code={sceneCode} lang="csharp" title="Assets/GamePatterns/17-spatial-partition/Scripts/GamePatterns17Scene.cs" />
+
+</details>
+
+試すには、`unity/Assets/GamePatterns/17-spatial-partition` のフォルダを、URP のプロジェクトの `Assets` に写します。新しい場面で空のゲームオブジェクトを作り、`GamePatterns17Scene` を付けて Play を押します。矢印キーで子どもが 1 マスずつ動き、2 マス以内のハトがオレンジ色になります。
+
+![公園の場面の Game ビュー。緑の地面が 4 マスごとの線で 16 の区画に分かれ、灰色のハトが 40 羽ちらばる。左上の黄色い子どもの近くの 3 羽だけがオレンジ色。](../../../assets/unity/game-patterns/17-spatial-partition/gameplay.png)
+
+撮影では、子どもが (2, 3) にいます。オレンジ色の 3 羽は、all.cs の 1 フレーム目と同じ (2, 2)・(0, 3)・(3, 4) です。
+
+## 知識チェック
+
+<Quiz id="game-patterns-17-quiz" questions={[
+  { q: 'all.cs で、4 フレームに比べたハトの合計は何羽でしたか。', choices: ['13 羽', '41 羽', '160 羽'], answer: 2, explain: '1 フレームに 40 羽すべてと比べるので、4 フレームで 160 羽です。' },
+  { q: 'grid.cs で、子ども (2, 3) のとき調べた区画はどれですか。', choices: ['子どものいる区画 1 つ', '子どもの周りの四角に重なる 4 つ', '公園の 16 区画すべて'], answer: 1, explain: '四角 (0, 1)〜(4, 5) は、区画 (0, 0)・(1, 0)・(0, 1)・(1, 1) に重なります。' },
+  { q: 'edge.cs で、(3, 4) のハトを見落としたのはなぜですか。', choices: ['遠すぎたから', '子どもと違う区画にいたから', 'ハトが歩いたから'], answer: 1, explain: '近いかどうかは区画の境目と関係ありません。探す範囲に重なる区画を全部調べます。' },
+  { q: 'size.cs で、区画を小さくすると、どうなりましたか。', choices: ['調べる区画が増え、比べるハトが減った', '調べる区画も比べるハトも減った', '見つけたハトが減った'], answer: 0, explain: 'どの大きさでも、見つけたハトは 13 羽で同じです。' },
+  { q: 'move.cs の前半で、4 フレーム目のハトが見つからなかったのはなぜですか。', choices: ['子どもが動いたから', 'ハトの入っている一覧が、前の区画のままだったから', '区画が大きすぎたから'], answer: 1, explain: '動いて区画が変わったら、前の一覧から除いて、今の一覧に入れます。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 近くの物を探すのに全部と比べると、比べる回数は物の数だけ増える。
+- 空間分割は、物を場所ごとの区画に分けておき、探す範囲に重なる区画だけを調べる形。
+- 自分の区画だけでは、境目の向こうの物を見落とす。探す範囲に重なる区画を全部調べる。
+- 区画が小さいと調べる区画が増え、大きいと比べる物が増える。探す範囲くらいの大きさから試す。
+- 物が動いて区画が変わったら、前の一覧から除いて今の一覧に入れる。
+- Unity の物理も、ぶつかりそうな組を先に絞り込む。自分で探すときは、区画の辞書を作れる。
+</Summary>
+
+これで、このパスの第13〜17回は終わりです。[概要](../)に戻ると、全体の地図と、これから足される回の予定、進み具合を確かめられます。
+
+:::note[参考書]
+この回の題材は『Game Programming Patterns』(Robert Nystrom)の「[Spatial Partition](https://gameprogrammingpatterns.com/spatial-partition.html)」でも扱われています(英語・Web で無料で読めます)。このページの説明・例・コードは、このサイトで独自に書いたものです。
+:::

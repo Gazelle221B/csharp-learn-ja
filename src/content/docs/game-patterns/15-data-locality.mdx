@@ -1,0 +1,212 @@
+---
+title: データの局所性
+description: 雨粒をたくさん落とすゲームで、毎フレーム読む値を、読む順にすき間なく並べます。プリントを机に取ってくる模型で、取りに行く回数を数え、class の配列と struct の配列、値ごとの配列を比べます。
+tldr:
+  - '🎯 同じ計算でも、値の並べ方で読む手間が変わる!'
+  - '💡 一緒に使う値を、使う順にすき間なく並べる'
+  - '⚠️ 測ってから並べ直す。読みやすさと引きかえになる'
+sidebar:
+  order: 15
+module:
+  minutes: 55
+  level: 中級
+  objectives:
+    - 並んだ値を順に読むと、取りに行く回数が少なくなることを、模型で数えて確かめられる
+    - class の配列には矢印が、struct の配列には値そのものが並ぶことを説明できる
+    - 毎フレーム読む値だけを、struct の配列や値ごとの配列にまとめられる
+    - この形の弱いところ(番号の約束・struct の写し)を確かめ、避けられる
+    - Unity で、値を struct の配列に並べ、1 つのループで更新できる
+  prerequisites:
+    - '[オブジェクトプール](../14-object-pool/)'
+references:
+  - title: 'Game Programming Patterns: Data Locality(英語)'
+    url: https://gameprogrammingpatterns.com/data-locality.html
+  - title: 'Microsoft Learn: 構造体型'
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/builtin-types/struct
+  - title: 'Unity Entities パッケージの説明(英語)'
+    url: https://docs.unity3d.com/Packages/com.unity.entities@latest
+---
+import { Code } from '@astrojs/starlight/components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { dataLocalityDiagrams } from '../../../viz/game-patterns/diagrams-13to17';
+import sceneCode from '../../../../unity/Assets/GamePatterns/15-data-locality/Scripts/GamePatterns15Scene.cs?raw';
+
+[第14回](../14-object-pool/)では、作っては捨てる物を使い回しました。この回は、たくさんの値を**読みやすい順に並べる**ことを考えます。
+題材は、雨粒をたくさん落とすゲームです。毎フレーム、全部の雨粒の高さを、それぞれの速さだけ変えます。
+
+## 机にプリントを取ってくる
+
+値をどう並べるとよいかを考えるために、この回では、値の置き場を次の模型で考えます。
+
+<ConceptDiagram diagram={dataLocalityDiagrams.deskModel} />
+
+模型 `Memory` の `Read` は、次の決まりで動きます。取りに行った回数を `Trips` で数えます。
+
+<ConceptDiagram diagram={dataLocalityDiagrams.readRule} />
+
+この模型で、32 枠を 2 通りの順に読み、取りに行った回数を比べます。
+
+<Run src="game-patterns/15-data-locality/pages.cs" />
+
+<Viz id="data-locality" caption="pages.cs を 4 枠ずつ。机に置いたプリントと、取りに行った回数を見ます。スライダーで、何枠おきに読むかを変えられます。" props={{ kind: 'pages' }} />
+
+読んだ枠の数は同じなのに、取りに行った回数は 4 回と 32 回です。並んだ枠は同じプリントにあるので、1 回取ってくれば続けて読めます。
+
+<ConceptDiagram diagram={dataLocalityDiagrams.pagesResult} />
+
+本物のコンピューターも、似た読み方をします。
+
+<ConceptDiagram diagram={dataLocalityDiagrams.realComputer} />
+
+:::note[手元の置き場の名前]
+手元の小さくて速い置き場は、キャッシュと呼ばれます。本物では、まとめて持ってくる大きさや、手元に置ける量はコンピューターによって違います。この回の模型(8 枠で 1 枚、机に 4 枚)は、仕組みを見るための小さな例です。
+:::
+
+## class の配列と struct の配列
+
+雨粒を [class](../../oop/01-classes/) で書くと、配列に並ぶのは雨粒そのものではなく、雨粒を指す矢印(参照)です。[struct](../../types/01-value-and-reference/) で書くと、配列に雨粒の値そのものが並びます。
+
+<ConceptDiagram diagram={dataLocalityDiagrams.classLayout} />
+
+<ConceptDiagram diagram={dataLocalityDiagrams.structLayout} />
+
+まず、配列から取り出して書き換えたときの違いを確かめます。
+
+<Run src="game-patterns/15-data-locality/arrows.cs" />
+
+<Viz id="data-locality" caption="arrows.cs の class の配列。取り出した picked は、配列の中と同じ雨粒を指します。" props={{ kind: 'copy', mode: 'class' }} />
+
+<Viz id="data-locality" caption="arrows.cs の struct の配列。取り出した copy は写しなので、配列の中を変えるには直接書きます。" props={{ kind: 'copy', mode: 'struct' }} />
+
+<ConceptDiagram diagram={dataLocalityDiagrams.arrowsCopy} />
+
+## 雨粒を落として、取りに行く回数を数える
+
+雨粒 20 個を 3 フレーム落とします。class のほうは、雨粒を 1 つ作るたびに、しぶきの物も作るゲームだとします。読むたびに、模型にも同じ枠を読ませて数えます。
+
+<Run src="game-patterns/15-data-locality/rain.cs" />
+
+<ConceptDiagram diagram={dataLocalityDiagrams.rainLayout} />
+
+<Viz id="data-locality" caption="rain.cs の class の配列で、1 フレーム目を雨粒 1 個ずつ。矢印を読んでから、矢印の先の雨粒を読みに行きます。" props={{ kind: 'rain', mode: 'class' }} />
+
+<Viz id="data-locality" caption="rain.cs の struct の配列で、1 フレーム目を雨粒 1 個ずつ。1 枚のプリントに雨粒 4 個ぶんが並びます。" props={{ kind: 'rain', mode: 'struct' }} />
+
+<ConceptDiagram diagram={dataLocalityDiagrams.rainResult} />
+
+## 使う値だけを並べる
+
+struct でも、毎フレーム使わない値まで持たせると、1 枚のプリントに入る雨粒が減ります。
+
+<Run src="game-patterns/15-data-locality/columns.cs" />
+
+<ConceptDiagram diagram={dataLocalityDiagrams.wideLayout} />
+
+<Viz id="data-locality" caption="columns.cs の後半。Y だけの配列と Speed だけの配列から、同じ番号を読みます。" props={{ kind: 'rain', mode: 'narrow' }} />
+
+<ConceptDiagram diagram={dataLocalityDiagrams.narrowLayout} />
+
+このように、一緒に使う値を、使う順に、すき間なく並べておく形を **データの局所性**(Data Locality)と呼びます。
+
+<ConceptDiagram diagram={dataLocalityDiagrams.localityIdea} />
+
+並べ直すと、たくさんの値を毎フレーム読む所は速くなることが多いです。本当に速くなったかは、並べ直す前と後の時間を測って比べます。
+
+[第8回](../08-component/)の部品と組み合わせることもできます。
+
+<ConceptDiagram diagram={dataLocalityDiagrams.componentLink} />
+
+## 弱いところ
+
+値を並べ直すと、1 つの雨粒の値が、ばらばらの所に置かれます。気をつけることが 2 つあります。
+
+<ConceptDiagram diagram={dataLocalityDiagrams.weakness} />
+
+## 使わないほうがよい場面
+
+- **数が少ない** — 雨粒が 10 個なら、並べ方を変えても違いはほとんどありません。
+- **たまにしか読まない** — メニューの設定のように、毎フレーム読まない値は、読みやすいクラスのままにします。
+- **測って遅くない** — どこが遅いかを測ってから、遅い所だけを並べ直します。
+
+<ConceptDiagram diagram={dataLocalityDiagrams.whenNot} />
+
+## 演習
+
+<Exercise id="game-patterns-15-ex1" title="struct の配列の中を書き換える" starter="game-patterns/15-data-locality/ex1.starter.cs" solution="game-patterns/15-data-locality/ex1.cs" hints={["取り出した写しではなく、配列の中の drops[i] に書きます。", "drops[i].Y += drops[i].Speed; と書きます。"]}>
+雨粒の struct の配列で、毎フレーム `Y` を `Speed` だけ増やすように、`TODO` を書いてください。
+
+```text
+1: 1 2 3 4 5
+2: 2 4 6 8 10
+3: 3 6 9 12 15
+```
+</Exercise>
+
+<ConceptDiagram diagram={dataLocalityDiagrams.ex1} />
+
+<Exercise id="game-patterns-15-ex2" title="2 つのリストから同じ番号を取り除く" starter="game-patterns/15-data-locality/ex2.starter.cs" solution="game-patterns/15-data-locality/ex2.cs" hints={["ys だけから取り除くと、speeds と番号がずれます。", "ys.RemoveAt(i); と speeds.RemoveAt(i); を並べて書きます。"]}>
+地面(`Y` が 6 以上)に着いた雨粒を、`ys` と `speeds` の両方から取り除くように、`TODO` を書いてください。
+
+```text
+1: Y 1 4 2 / Speed 1 2 1
+2: Y 2 3 / Speed 1 1
+3: Y 3 4 / Speed 1 1
+```
+</Exercise>
+
+<ConceptDiagram diagram={dataLocalityDiagrams.ex2} />
+
+## Unity で使う
+
+この節は、[Unity Basics](../../unity/basics/) を読んだ人向けです。まだの人は飛ばしてかまいません。
+
+Unity のゲームオブジェクトとコンポーネントは class なので、`Update` を物ごとに呼ぶと、値は物ごとにばらばらの所にあります。この回の場面では、雨粒の値を struct の配列に並べ、1 つの `Update` の中で全部を順に更新してから、ゲームオブジェクトの位置に書き写します。
+
+<ConceptDiagram diagram={dataLocalityDiagrams.unityArrays} />
+
+<ConceptDiagram diagram={dataLocalityDiagrams.unityScene} />
+
+Unity には、値を種類ごとの配列に並べて、たくさんの物を動かすための仕組みもあります。[Unity Basics の第6回](../../unity/basics/06-jobs/)で使った Jobs と Burst も、その一部です。
+
+<ConceptDiagram diagram={dataLocalityDiagrams.unityDots} />
+
+<details>
+<summary>場面を作るスクリプト(GamePatterns15Scene.cs)</summary>
+
+<Code code={sceneCode} lang="csharp" title="Assets/GamePatterns/15-data-locality/Scripts/GamePatterns15Scene.cs" />
+
+</details>
+
+試すには、`unity/Assets/GamePatterns/15-data-locality` のフォルダを、URP のプロジェクトの `Assets` に写します。新しい場面で空のゲームオブジェクトを作り、`GamePatterns15Scene` を付けて Play を押します。雨粒が 3 つの速さで落ち、地面より下に行くと上へ戻ります。
+
+![雨の場面の Game ビュー。暗い灰色の空に、細長い水色の雨粒が 48 個、高さをばらばらにして並び、下に濃い色の地面がある。](../../../assets/unity/game-patterns/15-data-locality/gameplay.png)
+
+撮影では、Play を押してから少し待ちました。雨粒の位置は、配列 `drops` の値をそのまま書き写したものです。
+
+## 知識チェック
+
+<Quiz id="game-patterns-15-quiz" questions={[
+  { q: 'pages.cs で、並んだ 32 枠を順に読むと、取りに行ったのは何回でしたか。', choices: ['4 回', '8 回', '32 回'], answer: 0, explain: '8 枠が 1 枚のプリントなので、32 枠は 4 枚です。並んだ枠は続けて読めます。' },
+  { q: 'class の雨粒の配列に並んでいるのは何ですか。', choices: ['雨粒の値そのもの', '雨粒を指す矢印(参照)', 'しぶきの値'], answer: 1, explain: '雨粒そのものは、配列の外の置き場にあります。' },
+  { q: 'arrows.cs で、struct の配列から取り出した copy の Y を 5 にすると、配列の中はどうなりますか。', choices: ['5 になる', '0 のまま', 'エラーになる'], answer: 1, explain: 'struct は取り出すと写しになります。配列の中を変えるには、structDrops[0].Y = 5 と直接書きます。' },
+  { q: 'columns.cs で、8 つの値の struct より、値ごとの配列のほうが取りに行く回数が少ないのはなぜですか。', choices: ['計算の回数が少ないから', '毎フレーム読む値だけが、すき間なく並ぶから', '雨粒の数が少ないから'], answer: 1, explain: '8 つの値の struct では、1 枚のプリントに雨粒 1 個しか入りません。' },
+  { q: '演習 2 で、ys からだけ取り除くと、どうなりますか。', choices: ['何も変わらない', 'speeds と番号がずれ、別の雨粒の Speed を読む', '例外で止まる'], answer: 1, explain: '同じ番号が同じ雨粒、という約束を自分で守ります。' },
+]} />
+
+## まとめ
+
+<Summary>
+- コンピューターは、値を読むとき、隣に並んだ値もまとめて手元に持ってくる。並んだ値を順に読むと、取りに行く回数が減る。
+- class の配列には矢印が並び、物は配列の外にある。struct の配列には値そのものが並ぶ。
+- データの局所性は、一緒に使う値を、使う順に、すき間なく並べておく形。
+- 毎フレーム使わない値まで並べると、1 回で読める数が減る。値ごとの配列に分ける手もある。
+- 値ごとの配列では番号の約束を守り、struct の配列では配列の中に直接書く。並べ直すのは、測って遅い所だけ。
+- Unity でも、値を struct の配列に並べて 1 つのループで更新できる。DOTS は、それをまとめて用意した仕組み。
+</Summary>
+
+次の回では、変わったときだけ計算し直す形を作ります。[ダーティフラグ](../16-dirty-flag/)へ進みましょう。
+
+:::note[参考書]
+この回の題材は『Game Programming Patterns』(Robert Nystrom)の「[Data Locality](https://gameprogrammingpatterns.com/data-locality.html)」でも扱われています(英語・Web で無料で読めます)。このページの説明・例・コードは、このサイトで独自に書いたものです。
+:::

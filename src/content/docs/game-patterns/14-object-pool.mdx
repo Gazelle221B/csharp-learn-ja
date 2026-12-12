@@ -1,0 +1,226 @@
+---
+title: オブジェクトプール
+description: シャボン玉の機械で、吹くたびに玉を作って捨てる代わりに、前もって作った玉を棚から借りて、割れたら返します。作った玉の数を比べ、棚に空きがないときの 3 つの決め方、返し忘れ、借りた玉に前の値が残る困りごとを確かめます。
+tldr:
+  - '🎯 作っては捨てる物を、捨てずに使い回せる!'
+  - '💡 前もって作って棚に並べ、借りて、返す'
+  - '⚠️ 必ず返す。借りるたびに値を全部はじめに戻す'
+sidebar:
+  order: 14
+module:
+  minutes: 55
+  level: 中級
+  objectives:
+    - 作っては捨てる形と、棚から借りて返す形で、作った物の数を比べられる
+    - 空いている物を貸し、返してもらう棚を、配列と印(InUse)で書ける
+    - 棚に空きがないときの決め方(作らない・一番古い物を使う・増やす)を選べる
+    - 返し忘れと、前の値が残る困りごとを確かめ、防ぎ方を説明できる
+    - Unity で、UnityEngine.Pool の ObjectPool<T> と SetActive で玉を使い回せる
+  prerequisites:
+    - '[フライウェイト](../13-flyweight/)'
+references:
+  - title: 'Game Programming Patterns: Object Pool(英語)'
+    url: https://gameprogrammingpatterns.com/object-pool.html
+  - title: 'Microsoft Learn: ガベージ コレクションの基礎'
+    url: https://learn.microsoft.com/ja-jp/dotnet/standard/garbage-collection/fundamentals
+  - title: 'Unity Scripting API: Pool.ObjectPool<T>(英語)'
+    url: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Pool.ObjectPool_1.html
+---
+import { Code } from '@astrojs/starlight/components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { objectPoolDiagrams } from '../../../viz/game-patterns/diagrams-13to17';
+import sceneCode from '../../../../unity/Assets/GamePatterns/14-object-pool/Scripts/GamePatterns14Scene.cs?raw';
+
+[第13回](../13-flyweight/)では、同じ値を 1 つにして分け合いました。この回は、**すぐ消える物を何度も作る**ときの作り方を考えます。
+題材は、シャボン玉の機械です。ボタンを押すと玉を吹き、玉は少し飛ぶと割れます。
+
+## 吹くたびに作って、割れたら捨てる
+
+この回の機械は、次のように文字で描きます。
+
+<ConceptDiagram diagram={objectPoolDiagrams.machineIntro} />
+
+まず、吹くたびに `new` で玉を作り、割れたら捨てます。
+
+<ConceptDiagram diagram={objectPoolDiagrams.newEach} />
+
+<Run src="game-patterns/14-object-pool/new-each.cs" />
+
+<Viz id="object-pool" caption="new-each.cs を 1 フレームずつ。吹くたびに新しい玉を作り、割れた玉は捨てます。" props={{ kind: 'machine', mode: 'new' }} />
+
+玉を 9 個作りましたが、一度に飛んでいたのは多くても 3 個です。
+
+<ConceptDiagram diagram={objectPoolDiagrams.newEachCount} />
+
+捨てた玉は、だれも指さなくなった後で、.NET が自動で片付けます([ガベージコレクション](../../async-and-resources/01-dispose-and-using/)の仕事です)。作って捨てる数が多いほど、片付けの仕事も増えます。
+
+<ConceptDiagram diagram={objectPoolDiagrams.costOfNew} />
+
+## 前もって作り、借りて、返す
+
+一度に要るのは 3 個だけなので、はじめに 3 個作って棚に並べておきます。吹くときは空いている玉を**借り**、割れたら捨てずに棚へ**返し**ます。棚 `BubblePool` は、玉の配列と、玉ごとの「貸している」印 `InUse` で書けます。
+
+<ConceptDiagram diagram={objectPoolDiagrams.poolShape} />
+
+借りた玉は前に使った物なので、吹く前に `Start()` で位置と年をはじめに戻します。
+
+<ConceptDiagram diagram={objectPoolDiagrams.poolCycle} />
+
+<Run src="game-patterns/14-object-pool/pool.cs" />
+
+<Viz id="object-pool" caption="pool.cs を 1 フレームずつ。玉の数字は、棚の何番の玉かです。割れた玉は棚へ戻り、また貸されます。" props={{ kind: 'machine' }} />
+
+玉の並びは new-each.cs と同じで、作った玉は 3 個だけです。
+
+<ConceptDiagram diagram={objectPoolDiagrams.poolCount} />
+
+このように、使う物を前もって作って棚に並べておき、借りて、使い終わったら返す形を **オブジェクトプール**(Object Pool)と呼びます。
+
+<ConceptDiagram diagram={objectPoolDiagrams.poolIdea} />
+
+作って捨てる回数が減るので、片付けの仕事で止まるフレームが減り、ゲームがなめらかになることが多いです。本当に効いたかは、測る道具(プロファイラー)で前後を比べて確かめます。
+
+## 棚に空きがないとき
+
+毎フレーム吹くと、棚の玉が全部飛んでいて、空きがないことがあります。そのときどうするかは、ゲームで決めます。
+
+<ConceptDiagram diagram={objectPoolDiagrams.fullRules} />
+
+<Run src="game-patterns/14-object-pool/full.cs" />
+
+<Viz id="object-pool" caption="full.cs の「一番古い玉を使う」。空きがないときは、一番前に吹いた玉を早めに割って吹き直します。スライダーで棚の数を変えられます。" props={{ kind: 'full', mode: 'oldest' }} />
+
+<Viz id="object-pool" caption="full.cs の「棚を増やす」。空きがないときは、玉を 1 つ作って棚に足します。" props={{ kind: 'full', mode: 'grow' }} />
+
+<ConceptDiagram diagram={objectPoolDiagrams.fullResult} />
+
+<ConceptDiagram diagram={objectPoolDiagrams.fullChoose} />
+
+## 返し忘れると
+
+借りた玉を返し忘れると、その玉はずっと「貸している」ままになります。forget.cs では、風で割れた玉を、一覧から取り除くだけで棚へ返し忘れます。
+
+<Run src="game-patterns/14-object-pool/forget.cs" />
+
+<Viz id="object-pool" caption="forget.cs を 1 フレームずつ。返し忘れた玉は、棚の中で貸したままになります。" props={{ kind: 'machine', mode: 'forget' }} />
+
+<ConceptDiagram diagram={objectPoolDiagrams.forgotReturn} />
+
+玉が出ていく道が 2 つあり、片方で `Return` を呼び忘れたのが原因です。出ていく道を 1 つのメソッドにまとめ、そこで必ず返すようにします。
+
+<ConceptDiagram diagram={objectPoolDiagrams.oneWayOut} />
+
+## 前に使ったときの値が残る
+
+借りた玉は新しく作った物ではないので、前に使ったときの値が残っています。stale.cs では、1 つ目と 7 つ目の玉だけを にじ色 にします。
+
+<Run src="game-patterns/14-object-pool/stale.cs" />
+
+<Viz id="object-pool" caption="stale.cs の前半。借りた玉の位置と年だけを戻し、色は戻しません。" props={{ kind: 'stale' }} />
+
+<ConceptDiagram diagram={objectPoolDiagrams.stalePaint} />
+
+借りるたびに、**全部の値**をはじめに戻せば防げます。
+
+<Viz id="object-pool" caption="stale.cs の後半。借りるたびに、色も ふつう に戻します。" props={{ kind: 'stale', mode: 'reset' }} />
+
+<ConceptDiagram diagram={objectPoolDiagrams.staleFix} />
+
+## 使わないほうがよい場面
+
+- **作る数が少ない** — 1 秒に数個しか作らないなら、`new` のままで十分です。棚を作る手間のほうが増えます。
+- **物の形がばらばら** — 1 つの棚には同じクラスの物しか並べられません。
+- **同時に要る数がまったく見積もれない** — 棚が大きすぎて使わない物ばかりになるか、足りずにいつも空きがないかのどちらかになります。
+
+<ConceptDiagram diagram={objectPoolDiagrams.whenNot} />
+
+## 演習
+
+<Exercise id="game-patterns-14-ex1" title="空いている玉を貸す" starter="game-patterns/14-object-pool/ex1.starter.cs" solution="game-patterns/14-object-pool/ex1.cs" hints={["foreach で slots の玉を左から見ます。", "InUse が false の玉を見つけたら、InUse を true にして返します。最後まで見つからなければ return null; です。"]}>
+棚 `BubblePool` の `Take` の `TODO` を書いてください。棚は 2 つ、玉は 3 フレームで割れます。
+
+```text
+1: o...
+2: oo..
+3: .oo.  空きなし
+4: o.o.
+5: .o..
+6: o.o.
+```
+</Exercise>
+
+<Viz id="object-pool" caption="演習 1 の答えを 1 フレームずつ。棚 2 つで、3 フレーム目は空きがありません。" props={{ kind: 'machine', mode: 'exercise' }} />
+
+<ConceptDiagram diagram={objectPoolDiagrams.ex1} />
+
+<Exercise id="game-patterns-14-ex2" title="一番古い玉を使い直す" starter="game-patterns/14-object-pool/ex2.starter.cs" solution="game-patterns/14-object-pool/ex2.cs" hints={["一覧 flying の先頭 flying[0] が、一番前に吹いた玉です。", "flying[0] を取っておき、flying.RemoveAt(0) で一覧から除いてから、その玉を吹き直します。"]}>
+棚に空きがないとき、一番古い玉を使い直すように、`TODO` を書いてください。
+
+```text
+1: o...
+2: oo..
+3: oo..
+4: oo..
+5: oo..
+使い直した: 3 回
+```
+</Exercise>
+
+<Viz id="object-pool" caption="演習 2 の答えを 1 フレームずつ。棚 2 つで、3 フレーム目から毎回、一番古い玉を吹き直します。" props={{ kind: 'full', mode: 'exercise' }} />
+
+<ConceptDiagram diagram={objectPoolDiagrams.ex2} />
+
+## Unity で使う
+
+この節は、[Unity Basics](../../unity/basics/) を読んだ人向けです。まだの人は飛ばしてかまいません。
+
+Unity では、ゲームオブジェクトを `Instantiate` で作り、`Destroy` で捨てます。たくさん作っては捨てる物には、Unity に用意されている棚 `ObjectPool<T>`(`UnityEngine.Pool`)が使えます。作り方と、貸すとき・返すとき・捨てるときにすることを渡して作ります。
+
+<ConceptDiagram diagram={objectPoolDiagrams.unityPool} />
+
+貸すときは `SetActive(true)` で画面に出し、返すときは `SetActive(false)` で隠すだけにします。捨てないので、次に借りるときは同じゲームオブジェクトがまた使われます。
+
+<ConceptDiagram diagram={objectPoolDiagrams.unityGetRelease} />
+
+<ConceptDiagram diagram={objectPoolDiagrams.unityScene} />
+
+<details>
+<summary>場面を作るスクリプト(GamePatterns14Scene.cs)</summary>
+
+<Code code={sceneCode} lang="csharp" title="Assets/GamePatterns/14-object-pool/Scripts/GamePatterns14Scene.cs" />
+
+</details>
+
+試すには、`unity/Assets/GamePatterns/14-object-pool` のフォルダを、URP のプロジェクトの `Assets` に写します。新しい場面で空のゲームオブジェクトを作り、`GamePatterns14Scene` を付けて Play を押します。Space を押すたびに、玉を 1 つ吹きます。
+
+![シャボン玉の機械の場面の Game ビュー。濃い緑の背景の下に灰色の機械があり、その上に水色のシャボン玉が 3 つ、高さを変えて浮かんでいる。](../../../assets/unity/game-patterns/14-object-pool/gameplay.png)
+
+撮影では、少し間をあけて玉を 3 つ吹きました。棚の玉は 3 つで、作った玉の数(`CountAll`)は 3 のままです。
+
+## 知識チェック
+
+<Quiz id="game-patterns-14-quiz" questions={[
+  { q: 'new-each.cs と pool.cs で、作った玉の数はそれぞれいくつですか。', choices: ['9 個と 9 個', '9 個と 3 個', '3 個と 3 個'], answer: 1, explain: 'pool.cs は、棚を作ったときの 3 個を使い回します。玉の並びは同じです。' },
+  { q: '借りた玉を吹く前に Start() を呼ぶのはなぜですか。', choices: ['玉を新しく作るため', '前に使ったときの値を、はじめに戻すため', '玉を棚へ返すため'], answer: 1, explain: '借りた玉は前に使った物です。位置や年が、前のままになっています。' },
+  { q: 'full.cs で「棚を増やす」と決めると、作った玉はいくつになりましたか。', choices: ['3 個', '4 個', '6 個'], answer: 1, explain: '空きがなかった 1 回だけ、玉を 1 つ作って棚に足しました。' },
+  { q: 'forget.cs で、棚の空きが 0 のままになったのはなぜですか。', choices: ['風で割れた玉を、棚へ返し忘れたから', '棚の数が多すぎたから', '吹く回数が少なかったから'], answer: 0, explain: '返し忘れた玉は「貸している」印のままなので、二度と貸せません。' },
+  { q: 'stale.cs の前半で、5 フレーム目の玉が にじ になったのはなぜですか。', choices: ['5 フレーム目に にじ を頼んだから', '1 フレーム目に にじ にした玉が、色を戻さないまま貸されたから', '棚が 5 つあったから'], answer: 1, explain: '借りるたびに、色も含めて全部の値を戻せば防げます。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 作っては捨てる物が多いと、作る数も、片付ける仕事も増える。
+- オブジェクトプールは、使う物を前もって作って棚に並べ、借りて、使い終わったら返す形。
+- 棚は、物の配列と「貸している」印で書ける。空きがないときは、作らない・一番古い物を使う・増やす から選ぶ。
+- 返し忘れると、その物は二度と貸せない。物が出ていく道を 1 つにまとめて、そこで必ず返す。
+- 借りた物には前の値が残っている。借りるたびに全部の値をはじめに戻す。
+- Unity では、ObjectPool&lt;T&gt; と SetActive で、ゲームオブジェクトを使い回せる。
+</Summary>
+
+次の回では、たくさんの値を、コンピューターが読みやすい順に並べます。[データの局所性](../15-data-locality/)へ進みましょう。
+
+:::note[参考書]
+この回の題材は『Game Programming Patterns』(Robert Nystrom)の「[Object Pool](https://gameprogrammingpatterns.com/object-pool.html)」でも扱われています(英語・Web で無料で読めます)。このページの説明・例・コードは、このサイトで独自に書いたものです。
+:::

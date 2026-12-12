@@ -174,6 +174,11 @@ export const knowledgeMap = [
       { id: 'gp-prototype', label: '見本を写して新しい物を作る', term: 'プロトタイプ、中のリストまで写す、種類を指す形との違い', pages: ['game-patterns/10-prototype'] },
       { id: 'gp-subclass-sandbox', label: '基底クラスの道具だけでサブクラスを書く', term: 'サブクラス・サンドボックス、決まりを 1 か所で守る、道具を係に分ける', pages: ['game-patterns/11-subclass-sandbox'] },
       { id: 'gp-bytecode', label: '動きを命令の並びで書いて動かす', term: 'バイトコード、スタックで計算する機械、文字の命令を数に直す、見張り', pages: ['game-patterns/12-bytecode'] },
+      { id: 'gp-flyweight', label: '同じ値を 1 つにして分け合う', term: 'フライウェイト、要るときに作る棚、分け合う物は読むだけ', pages: ['game-patterns/13-flyweight'] },
+      { id: 'gp-object-pool', label: '作っては捨てる物を使い回す', term: 'オブジェクトプール、空きがないときの決め方、返し忘れ、値を戻す', pages: ['game-patterns/14-object-pool'] },
+      { id: 'gp-data-locality', label: '一緒に使う値を並べて読む', term: 'データの局所性、class と struct の配列、値ごとの配列', pages: ['game-patterns/15-data-locality'] },
+      { id: 'gp-dirty-flag', label: '変わったときだけ計算し直す', term: 'ダーティフラグ、印の付け忘れ、子にも印を広げる、いつ計算するか', pages: ['game-patterns/16-dirty-flag'] },
+      { id: 'gp-spatial-partition', label: '近くの物だけを探す', term: '空間分割、隣の区画も調べる、区画の大きさ、動いた物の区画を移す', pages: ['game-patterns/17-spatial-partition'] },
     ],
   },
   {

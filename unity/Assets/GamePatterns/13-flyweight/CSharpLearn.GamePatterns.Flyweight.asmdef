@@ -1,0 +1,7 @@
+{
+  "name": "CSharpLearn.GamePatterns.Flyweight",
+  "rootNamespace": "CSharpLearn.GamePatterns.Flyweight",
+  "references": [
+    "Unity.InputSystem"
+  ]
+}
