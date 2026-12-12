@@ -302,3 +302,9 @@
 .gpv-list li[data-tone="warning"] { border-color: var(--viz-warning); text-decoration: line-through; }
 .gpv-list li[data-tone="value"] { border-color: var(--viz-value); }
 .gpv-list li[data-tone="muted"] { border-style: dashed; color: var(--viz-neutral); }
+
+/* 第4〜7回: 残りの升(電池の空き)は、塗らずに枠だけにします。 */
+.gpv-meter span[data-empty] {
+  border-color: var(--viz-border);
+  background: var(--viz-panel);
+}

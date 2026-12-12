@@ -82,6 +82,10 @@
 | [ゲームループ](../src/content/docs/game-patterns/01-game-loop.mdx) | ゲームループ(入力を見る・進める・描く)、決まった刻みで進める、取り戻す回数の上限 |
 | [毎フレームの更新](../src/content/docs/game-patterns/02-update-method.mdx) | 物ごとの Update を順に呼ぶ、生まれた物と消える物を Update の後でまとめる、Update を呼ぶ順番 |
 | [二重バッファー](../src/content/docs/game-patterns/03-double-buffer.mdx) | 二重バッファー、指す先の入れ替え |
+| [コマンド](../src/content/docs/game-patterns/04-command.mdx) | コマンド(したいことを命令のオブジェクトにする)、キーの付け替え、取り消しとやり直し、命令の記録と再生 |
+| [状態](../src/content/docs/game-patterns/05-state.mdx) | 状態(様子ごとのクラス)、入るときと出るときの仕事、様子ごとの値 |
+| [観察者](../src/content/docs/game-patterns/06-observer.mdx) | 観察者(聞きたい相手の一覧に知らせる)、解除の忘れ、知らせの途中の登録と解除 |
+| [イベントキュー](../src/content/docs/game-patterns/07-event-queue.mdx) | イベントキュー(積んで後で取り出す)、待っている同じ要求をまとめる、途中で積まれた物を次のフレームに回す |
 
 ## コース
 

@@ -1,0 +1,261 @@
+---
+title: コマンド
+description: 「したいこと」を 1 つずつオブジェクト(命令)にして、キーとの対応を辞書で持ちます。キーの付け替え、人とロボットで同じ命令を使うこと、取り消しとやり直し、記録と再生を、花壇の例で確かめます。
+tldr:
+  - '🎯 キーの付け替え・取り消し・再生ができる!'
+  - '💡 したいことを命令のオブジェクトにして渡す'
+  - '⚠️ 取り消すなら、命令ごとに前の様子を覚える'
+sidebar:
+  order: 4
+module:
+  minutes: 50
+  level: 中級
+  objectives:
+    - キーと動作が switch で固くつながっていると、付け替えられないことを確かめられる
+    - したいことをインターフェースを持つオブジェクト(命令)にして、辞書でキーと結び付けられる
+    - 人のキーとロボットの考えから、同じ種類の命令を出せる
+    - 命令にする前の様子を覚えさせて取り消しとやり直しを書き、命令を記録して再生できる
+    - Unity で、Keyboard.current と辞書から命令を作り、取り消せるようにできる
+  prerequisites:
+    - '[二重バッファー](../03-double-buffer/)'
+references:
+  - title: 'Game Programming Patterns: Command(英語)'
+    url: https://gameprogrammingpatterns.com/command.html
+  - title: 'Microsoft Learn: Stack<T> クラス'
+    url: https://learn.microsoft.com/ja-jp/dotnet/api/system.collections.generic.stack-1
+  - title: 'Input System: Keyboard(英語)'
+    url: https://docs.unity3d.com/Packages/com.unity.inputsystem@1.20/api/UnityEngine.InputSystem.Keyboard.html
+---
+import { Code } from '@astrojs/starlight/components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { commandDiagrams } from '../../../viz/game-patterns/diagrams-4to7';
+import inputCode from '../../../../unity/Assets/GamePatterns/04-command/Scripts/GardenInput.cs?raw';
+import commandsCode from '../../../../unity/Assets/GamePatterns/04-command/Scripts/GardenCommands.cs?raw';
+import bedCode from '../../../../unity/Assets/GamePatterns/04-command/Scripts/GardenBed.cs?raw';
+import sceneCode from '../../../../unity/Assets/GamePatterns/04-command/Scripts/GamePatterns04Scene.cs?raw';
+
+[第1回](../01-game-loop/)のゲームループは、毎周の初めに入力を見ていました。これまでの例では、押されたキーを見て、その場で動かしていました。
+この回では、キーと動作の間に「命令」を 1 つ挟みます。そうすると、キーを付け替えたり、した動作を取り消したり、遊んだ様子を再生したりできるようになります。
+
+## キーと動作が固くつながっている
+
+6 つの区画が横に並んだ花壇があります。庭師(`[ ]` の所)は、a・d で左右に動き、r で赤い花、y で黄色い花を植えます。`.` は何もない区画です。
+
+<ConceptDiagram diagram={commandDiagrams.gardenIntro} />
+
+1 人目が遊んだ後、2 人目は j・l・u・i で遊びたいと言いました。
+
+<Run src="game-patterns/04-command/hardwired.cs" />
+
+<Viz id="command" caption="hardwired.cs の 1 押しずつ。どのキーで何をするかは switch の中に書かれていて、2 人目の l・u には行き先がありません。" props={{ kind: 'bindings', mode: 'hardwired' }} />
+
+2 人目のキーは「割り当てがない」になりました。キーと動作が `switch` の中で固くつながっているので、変えるには `switch` を書き直すしかありません。
+
+<ConceptDiagram diagram={commandDiagrams.hardwired} />
+
+## したいことをオブジェクトにする
+
+直し方は、「左へ 1 つ動く」「赤を植える」のような **したいこと 1 つ** を、オブジェクトにすることです。
+
+- `ICommand` — したいことの決まりです。[インターフェース](../../oop/07-interfaces/)で、`Execute(Garden garden)`(花壇に対してする)だけを持ちます。
+- `MoveCommand`・`PlantCommand` — 決まりを守るクラスです。何マス動くか・何を植えるかを、フィールドに持ちます。
+- `Dictionary<char, ICommand>` — キーと命令の対応表です。[辞書](../../control-flow/05-collections/)なので、キーで命令を引けます。
+
+このように、したいこと 1 つを、後で実行できるオブジェクトにする形を **コマンド** と呼びます。この回では、そのオブジェクトを「命令」と呼びます。
+
+<Run src="game-patterns/04-command/command.cs" />
+
+<Viz id="command" caption="command.cs の 1 押しずつ。キーで辞書を引き、出てきた命令に Execute を頼みます。2 人目の前に、辞書の行き先だけを付け替えます。" props={{ kind: 'bindings' }} />
+
+2 人目の l・u も動きました。`Rebind` は辞書の中のキーを付け替えるだけで、命令のクラスも `Play` も変えていません。`Play` は、キーで引いた命令に `Execute` を頼むだけで、命令の中身を知りません。
+
+<ConceptDiagram diagram={commandDiagrams.shape} />
+
+<ConceptDiagram diagram={commandDiagrams.rebind} />
+
+命令をオブジェクトにすると、メソッドを呼ぶのと違って、「したいこと」を変数や辞書に入れておき、後で・別の場所で・何度でも実行できます。この後の節は、どれもこの性質を使います。
+
+<ConceptDiagram diagram={commandDiagrams.whyObject} />
+
+### 人もロボットも同じ命令を出す
+
+命令は「どの花壇に対してするか」を `Execute` の引数で受け取ります。だから、同じ種類の命令を、別の花壇にも使えます。
+
+次の例では、人はキーで、ロボットは自分で考えて、命令を出します。ロボットの `Think` は、今いる区画が空いていれば植える命令を、植わっていれば右へ進む命令を返します。
+
+<Run src="game-patterns/04-command/robot.cs" />
+
+<ConceptDiagram diagram={commandDiagrams.sameDoor} />
+
+<ConceptDiagram diagram={commandDiagrams.robotTrace} />
+
+人の命令もロボットの命令も、同じ `ICommand` です。命令を受け取って実行する側は、どこから来た命令かを区別しません。キーで動かす庭師を、途中からロボットに任せる、といったこともできます。
+
+<ConceptDiagram diagram={commandDiagrams.robotThink} />
+
+## 取り消しとやり直し
+
+命令に、`Undo`(取り消す)も持たせます。取り消すには「する前の様子」が要るので、命令が `Execute` のときに覚えておきます。
+
+- `MoveCommand` は、動く前の位置を覚えます。
+- `PlantCommand` は、植えた区画と、そこに前にあった物を覚えます。
+
+した命令は、[Stack](../../control-flow/05-collections/)(後から入れた物を先に取り出す入れ物)の `done` に積みます。z で `done` から 1 つ取り出して取り消し、取り消した命令は `undone` に積みます。x で `undone` から取り出して、もう一度します。
+
+<Run src="game-patterns/04-command/undo-redo.cs" />
+
+<Viz id="command" caption="undo-redo.cs の 1 押しずつ。した命令の山 done と、取り消した命令の山 undone の中身が、押すたびに移ります。" props={{ kind: 'history' }} />
+
+<ConceptDiagram diagram={commandDiagrams.stackShape} />
+
+<ConceptDiagram diagram={commandDiagrams.undoTrace} />
+
+命令が自分で前の様子を覚えるので、押されるたびに `Make` で新しい命令を作っています。1 つの命令を使い回すと、覚えた値が次の押しで上書きされ、前の分を取り消せなくなります。
+
+<ConceptDiagram diagram={commandDiagrams.undoMemory} />
+
+<ConceptDiagram diagram={commandDiagrams.replant} />
+
+8 押し目の r のように、取り消した後で新しい命令をすると、`undone` は空にします。取り消した命令をやり直すと、新しい命令と順番が混ざってしまうからです。
+
+<ConceptDiagram diagram={commandDiagrams.twoStacks} />
+
+## 記録して再生する
+
+命令はオブジェクトなので、リストに入れておけます。遊んでいる間に出た命令を、何フレーム目に出たかと[タプル](../../types/04-tuples/)の組にして記録します。新しい花壇で、記録した命令を同じフレームに出し直すと、同じ花壇ができます。
+
+<Run src="game-patterns/04-command/replay.cs" />
+
+<Viz id="command" caption="replay.cs を 1 フレームずつ。遊びながら命令を記録し、その後、キーは見ずに記録だけで新しい花壇に出し直します。" props={{ kind: 'replay' }} />
+
+遊んだ花壇も再生した花壇も `ry[r]...` です。記録に残るのは押された 5 フレームの命令だけで、何も押していないフレームは残りません。
+
+<ConceptDiagram diagram={commandDiagrams.replayRecord} />
+
+<ConceptDiagram diagram={commandDiagrams.replayUses} />
+
+## クラスかラムダ式か
+
+取り消しも記録もしないなら、命令 1 つのためにクラスを作らなくても書けます。[ラムダ式](../../functional-and-linq/01-delegates-and-lambdas/)を `Action<Garden>`(花壇を 1 つ受け取って、何も返さない処理)として辞書に入れます。
+
+<Run src="game-patterns/04-command/lambda.cs" />
+
+<ConceptDiagram diagram={commandDiagrams.lambdaShape} />
+
+結果は command.cs の 1 人目と同じです。ただ、ラムダ式には `Undo` も、前の様子を覚えるフィールドもありません。取り消しが要るときや、命令の名前を表示したいときは、クラスにします。
+
+<ConceptDiagram diagram={commandDiagrams.classOrLambda} />
+
+## 使わないほうがよい場面
+
+- **キーと動作の組が変わらない** — 付け替えず、操作する人も 1 人なら、`switch` で直接呼ぶほうが短く読めます。
+- **取り消しも記録もしない** — 命令のクラスが増えるぶん、どこで何をしているかを追いかける場所も増えます。
+- **前の様子を覚えきれない** — 取り消すには、命令が変えた物をすべて覚えておく必要があります。1 つの命令がたくさんの物を変えるなら、覚える量も増えます。
+
+<ConceptDiagram diagram={commandDiagrams.whenNot} />
+
+## 演習
+
+<Exercise id="game-patterns-04-ex1" title="花を抜く命令" starter="game-patterns/04-command/ex1.starter.cs" solution="game-patterns/04-command/ex1.cs" hints={["Execute では、`plot = garden.Position;` と `before = garden.Plots[plot];` を先に書きます。", "Undo では、`garden.Plots[plot] = before;` で戻します。"]}>
+p で今の区画の花を抜く `PullCommand` を、取り消せるように書いてください。`TODO` の 2 か所を書くと、次のように表示されます。
+
+```text
+r → [r].....
+d → r[.]....
+y → r[y]....
+p → r[.]....
+z → r[y]....
+```
+</Exercise>
+
+<ConceptDiagram diagram={commandDiagrams.ex1} />
+
+<Exercise id="game-patterns-04-ex2" title="やり直し" starter="game-patterns/04-command/ex2.starter.cs" solution="game-patterns/04-command/ex2.cs" hints={["`undone.Pop()` で取り出します。", "取り出した命令の `Execute(garden)` を呼んでから、`done.Push(command)` で積みます。"]}>
+x でやり直せるように、`TODO` を書いてください。
+
+```text
+r → [r].....  した 1 個、取り消した 0 個
+d → r[.]....  した 2 個、取り消した 0 個
+z → [r].....  した 1 個、取り消した 1 個
+z → [.].....  した 0 個、取り消した 2 個
+x → [r].....  した 1 個、取り消した 1 個
+x → r[.]....  した 2 個、取り消した 0 個
+```
+</Exercise>
+
+<ConceptDiagram diagram={commandDiagrams.ex2} />
+
+## Unity で使う
+
+この節は、[Unity Basics](../../unity/basics/) を読んだ人向けです。まだの人は飛ばしてかまいません。
+
+Unity でも形は同じです。`GardenInput` が、キーと命令の対応表を持ちます。[第1回](../01-game-loop/)と同じく `Keyboard.current` でキーボードを取り、`keyboard[Key.D]` のように、`Key` の値で見たいキーを選びます。
+
+<ConceptDiagram diagram={commandDiagrams.unityFlow} />
+
+ページの例と違うのは、辞書に命令そのものではなく、命令を作る関数 `Func<IGardenCommand>` を入れている所です。押すたびに新しい命令ができるので、命令ごとに取り消し用の値を覚えられます(ページの例の `Make` と同じ考えです)。
+
+<ConceptDiagram diagram={commandDiagrams.unityFunc} />
+
+キーから来た命令も、ほかの場所から来た命令も、`Run` を通ります。テストや、自動で動かす係からは、`Run` に命令を渡すだけで同じように動き、同じように取り消せます。
+
+<ConceptDiagram diagram={commandDiagrams.unityRun} />
+
+<details>
+<summary>キーと命令をつなぐスクリプト(GardenInput.cs)</summary>
+
+<Code code={inputCode} lang="csharp" title="Assets/GamePatterns/04-command/Scripts/GardenInput.cs" />
+
+</details>
+
+<details>
+<summary>命令のスクリプト(GardenCommands.cs)</summary>
+
+<Code code={commandsCode} lang="csharp" title="Assets/GamePatterns/04-command/Scripts/GardenCommands.cs" />
+
+</details>
+
+<details>
+<summary>花壇のスクリプト(GardenBed.cs)と、場面を作るスクリプト(GamePatterns04Scene.cs)</summary>
+
+花壇は区画の文字と庭師の位置だけを持ち、`Update` で花と庭師の箱を、その文字に合わせて置きます。
+
+<Code code={bedCode} lang="csharp" title="Assets/GamePatterns/04-command/Scripts/GardenBed.cs" />
+
+<Code code={sceneCode} lang="csharp" title="Assets/GamePatterns/04-command/Scripts/GamePatterns04Scene.cs" />
+
+</details>
+
+試すには、`unity/Assets/GamePatterns/04-command` のフォルダを、URP のプロジェクトの `Assets` に写します。新しい場面で空のゲームオブジェクトを作り、`GamePatterns04Scene` を付けて Play を押します。A・D で動き、R・Y で植え、Z で取り消し、X でやり直します。
+
+![花壇の場面の Game ビュー。茶色の区画が 6 つ並ぶ。左から 1 番目に赤い花、3 番目に黄色い花があり、白い庭師は 4 番目の区画の上にいる。](../../../assets/unity/game-patterns/04-command/gameplay.png)
+
+撮影では、赤・右・右・黄・右・赤 の命令を `Run` に渡してから、最後の赤を `Undo` で取り消しました。花壇の文字は `r.y[.]..` です。
+
+## 知識チェック
+
+<Quiz id="game-patterns-04-quiz" questions={[
+  { q: 'hardwired.cs で、2 人目の l・u が「割り当てがない」になったのはなぜですか。', choices: ['花壇が 6 区画しかないから', 'キーと動作が switch の中に固く書かれていて、l・u の case がないから', 'Move の上限が 5 だから'], answer: 1, explain: 'どのキーで何をするかが switch に書き込まれているので、変えるには switch を書き直すしかありません。' },
+  { q: 'command.cs で 2 人目のキーを使えるようにするとき、書き換えたのはどれですか。', choices: ['MoveCommand と PlantCommand', 'Play メソッド', '辞書の中のキーだけ'], answer: 2, explain: 'Rebind は辞書の中で、命令の行き先のキーを付け替えるだけです。命令のクラスも Play も変わりません。' },
+  { q: 'undo-redo.cs で、押されるたびに Make で新しい命令を作るのはなぜですか。', choices: ['命令ごとに、する前の様子を覚えておくため', '辞書が使えないから', 'Stack には同じオブジェクトを入れられないから'], answer: 0, explain: '1 つの命令を使い回すと、覚えた「する前の様子」が次の押しで上書きされ、前の分を取り消せなくなります。' },
+  { q: '取り消した後で新しい命令をしたとき、undone(取り消した命令の山)をどうしますか。', choices: ['そのまま残す', '空にする', 'done に全部移す'], answer: 1, explain: '新しい命令の後に、取り消した古い命令をやり直すと、順番が混ざります。だから undone は空にします。' },
+  { q: 'Action<Garden> のラムダ式で書いた命令に、向いていないことはどれですか。', choices: ['キーの付け替え', '取り消し', '辞書に入れること'], answer: 1, explain: 'ラムダ式には Undo も、前の様子を覚えるフィールドもありません。取り消しが要るならクラスにします。' },
+]} />
+
+## まとめ
+
+<Summary>
+- キーと動作を switch で直接つなぐと、付け替えるには switch を書き直すしかない。
+- コマンドは、したいこと 1 つを、後で実行できるオブジェクト(命令)にする形。キーとの対応は辞書で持つ。
+- 命令は、どこに対してするかを Execute の引数で受け取るので、人のキーからもロボットの考えからも、同じ種類の命令を出せる。
+- 取り消すには、命令ごとに「する前の様子」を覚える。した命令と取り消した命令を 2 つの Stack に積み、新しい命令をしたら取り消した山は空にする。
+- 命令をフレームと一緒に記録すると、同じ結果を再生できる。
+- 取り消しも記録もしないなら、ラムダ式で短く書くか、switch で直接呼べば足りる。
+</Summary>
+
+次の回では、ドローンの「飛んでいる」「充電している」のような様子ごとに、キーへの反応を変える形を作ります。[状態](../05-state/)へ進みましょう。
+
+:::note[参考書]
+この回の題材は『Game Programming Patterns』(Robert Nystrom)の「[Command](https://gameprogrammingpatterns.com/command.html)」でも扱われています(英語・Web で無料で読めます)。このページの説明・例・コードは、このサイトで独自に書いたものです。
+:::

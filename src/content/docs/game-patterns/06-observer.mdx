@@ -1,0 +1,266 @@
+---
+title: 観察者
+description: 竿に魚が釣れたことを、図鑑・音・画面・大会など、いくつもの相手に知らせます。竿が相手を直接呼ぶ形から、聞きたい相手が一覧に登録する形へ直し、C# の event、解除の忘れ、知らせの順番と途中の解除を確かめます。
+tldr:
+  - '🎯 知らせる側を変えずに、聞く相手を足せる!'
+  - '💡 聞きたい相手が登録し、知らせる側は全員を順に呼ぶ'
+  - '⚠️ 使い終わった相手は、自分で解除する'
+sidebar:
+  order: 6
+module:
+  minutes: 50
+  level: 中級
+  objectives:
+    - 知らせる側が相手を直接呼ぶと、相手を足すたびに書き換えになることを確かめられる
+    - 聞きたい相手の一覧を持ち、登録・解除・全員を順に呼ぶ形を書ける
+    - C# の event で同じ形を書き、解除を忘れた相手が呼ばれ続けることを説明できる
+    - 知らせは登録した順に、全員が終わるまで続くこと、途中で解除したときの違いを説明できる
+    - Unity で、OnEnable で登録し OnDisable で解除できる
+  prerequisites:
+    - '[状態](../05-state/)'
+references:
+  - title: 'Game Programming Patterns: Observer(英語)'
+    url: https://gameprogrammingpatterns.com/observer.html
+  - title: 'Microsoft Learn: イベント'
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/programming-guide/events/
+  - title: 'Unity Scripting API: MonoBehaviour.OnDisable(英語)'
+    url: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/MonoBehaviour.OnDisable.html
+---
+import { Code } from '@astrojs/starlight/components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { observerDiagrams } from '../../../viz/game-patterns/diagrams-4to7';
+import rodCode from '../../../../unity/Assets/GamePatterns/06-observer/Scripts/FishingRod.cs?raw';
+import shelfCode from '../../../../unity/Assets/GamePatterns/06-observer/Scripts/FishBookShelf.cs?raw';
+import lampCode from '../../../../unity/Assets/GamePatterns/06-observer/Scripts/BigCatchLamp.cs?raw';
+import sceneCode from '../../../../unity/Assets/GamePatterns/06-observer/Scripts/GamePatterns06Scene.cs?raw';
+
+[第5回](../05-state/)のドローンは、様子が変わったことを自分の中で片付けていました。ゲームには、1 つの出来事を、ほかのたくさんの所が知りたがる場面があります。
+魚が釣れたら、図鑑に載せ、音を鳴らし、大物なら画面に出し、大会中なら数を数えます。この回では、「釣れた」を知りたい相手が増えても、竿を書き換えずに済む形を作ります。
+
+## 竿が相手を直接呼ぶ
+
+釣れた魚は、名前と大きさ(cm)を持つ[レコード](../../types/05-records/) `Fish` です。竿 `Rod` の `Catch` は、釣れたら図鑑・音・画面を直接呼びます。画面は 50cm 以上の大物だけを出します。
+
+<ConceptDiagram diagram={observerDiagrams.listenersIntro} />
+
+後から、釣り大会を足しました。大会は、釣れた数を数えたいのですが……
+
+<Run src="game-patterns/06-observer/direct.cs" />
+
+<Viz id="observer" caption="direct.cs の 1 匹ずつ。竿は図鑑・音・画面を直接知っていて、順に呼びます。後から作った大会は呼ばれません。" props={{ kind: 'notify', mode: 'direct' }} />
+
+大会の記録は 0 匹でした。竿が呼ぶ相手は、竿の中に書かれた 3 つだけだからです。大会に知らせるには、竿を書き換えないといけません。
+
+<ConceptDiagram diagram={observerDiagrams.direct} />
+
+知らせたい相手が増えるたびに竿を書き換えるのでは、竿がゲームの全部を知ることになります。竿は「釣れた」ことだけを知らせ、誰が聞いているかは知らないようにします。
+
+<ConceptDiagram diagram={observerDiagrams.coupling} />
+
+## 聞きたい相手が一覧に入る
+
+直し方です。
+
+- `ICatchListener` — 「釣れたことを聞きたい相手」が守る決まりです。`OnCaught(Fish fish)` だけを持ちます。
+- 竿は、聞きたい相手の一覧(`List<ICatchListener>`)を持ちます。`Subscribe` で一覧に入れ(**登録**)、`Unsubscribe` で外します(**解除**)。
+- 釣れたら、竿は一覧の全員の `OnCaught` を、上から順に呼びます。
+
+このように、知らせる側は聞きたい相手の一覧だけを持ち、出来事が起きたら一覧の全員に知らせる形を **観察者** と呼びます。聞く側が、知らせる側を「観察している」と考えた名前です。
+
+<Run src="game-patterns/06-observer/observer.cs" />
+
+<Viz id="observer" caption="observer.cs の 1 匹ずつ。竿は一覧の上から順に OnCaught を呼びます。大会も自分で登録したので、2 匹とも数えられます。" props={{ kind: 'notify' }} />
+
+大会の記録は 2 匹になりました。大会は自分で一覧に入っただけで、竿は 1 行も書き換えていません。
+
+<ConceptDiagram diagram={observerDiagrams.listShape} />
+
+<ConceptDiagram diagram={observerDiagrams.roles} />
+
+## C# の event で書く
+
+一覧・登録・解除・全員を呼ぶ、の組は、C# の [event](../../functional-and-linq/02-events/) がそのまま持っています。
+
+- `public event Action<Fish>? Caught;` — 一覧の代わりです。
+- `rod.Caught += book.OnCaught;` で登録、`-=` で解除します。
+- `Caught?.Invoke(fish)` で、登録した順に全員を呼びます。誰も登録していなければ何もしません。
+
+<Run src="game-patterns/06-observer/event.cs" />
+
+`ICatchListener` を作らなくても、`Action<Fish>` に合うメソッドやラムダ式なら登録できます。音は、ラムダ式で登録しました。
+
+<ConceptDiagram diagram={observerDiagrams.eventKeyword} />
+
+<ConceptDiagram diagram={observerDiagrams.eventLambda} />
+
+<ConceptDiagram diagram={observerDiagrams.listOrEvent} />
+
+### 全員が終わるまで戻らない
+
+どの回も、「(竿に戻った)」は大会の行の後に出ています。`Invoke` は、登録した順に全員を呼び、全員が終わるまで戻りません。聞く側の誰かが時間のかかる仕事をすると、竿もその間待たされます。
+
+<ConceptDiagram diagram={observerDiagrams.syncTrace} />
+
+<ConceptDiagram diagram={observerDiagrams.sync} />
+
+## 解除を忘れる
+
+釣り大会は、始まると竿に登録し、2 匹釣れたら終わります。春の大会は、終わるときに `-=` を忘れました。夏の大会は、終わったら解除します。
+
+<Run src="game-patterns/06-observer/lapsed.cs" />
+
+<Viz id="observer" caption="lapsed.cs の出来事を 1 つずつ。竿の一覧に誰が入っているかと、釣れたときに出た行を並べます。" props={{ kind: 'lapsed' }} />
+
+春の大会は、終わった後も「(もう終わったのに)」と数え続けました。竿の一覧に残っているからです。夏の大会は、`-=` の後は呼ばれていません。
+
+<ConceptDiagram diagram={observerDiagrams.lapsed} />
+
+<ConceptDiagram diagram={observerDiagrams.lapsedTimeline} />
+
+一覧が春の大会を指している限り、春の大会のオブジェクトは片付けられずに残り、呼ばれ続けます。知らせる側は、聞く側がもう要らないかどうかを知りません。使い終わった相手は、自分で解除します。
+
+<ConceptDiagram diagram={observerDiagrams.lapsedKeep} />
+
+<ConceptDiagram diagram={observerDiagrams.finishVsLeave} />
+
+## 知らせの途中で解除する
+
+「最初の 1 匹の記念品」は、1 回知らせを受けたら、その場で自分を解除します。一覧は 記念品・音 の順です。`List` と `foreach` で書いた竿と、event で書いた竿で比べます。
+
+<Run src="game-patterns/06-observer/during.cs" />
+
+<Viz id="observer" caption="during.cs を 1 段ずつ。上は List と foreach の竿、後半は event の竿です。" props={{ kind: 'during' }} />
+
+`List` を `foreach` で回している最中に、その `List` から 1 人を取り除くと、次へ進もうとしたところで[例外](../../control-flow/07-exceptions/) `InvalidOperationException` で止まりました。音は鳴りません。
+
+<ConceptDiagram diagram={observerDiagrams.duringList} />
+
+<ConceptDiagram diagram={observerDiagrams.duringWhy} />
+
+event の竿では止まりません。`Invoke` は、呼び始めたときの一覧で最後まで呼ぶので、記念品が途中で `-=` しても、その回の音は鳴ります。`-=` が効くのは、次の `Invoke` からです。`+=` も同じで、知らせの途中で登録した相手が呼ばれるのは、次の回からです。
+
+<ConceptDiagram diagram={observerDiagrams.duringEvent} />
+
+## 使わないほうがよい場面
+
+- **知らせる相手が 1 人で、増えない** — 直接呼ぶほうが、何が起きるかをその場で追いかけられます。一覧を挟むと、誰が呼ばれるかは登録した所を探さないと分かりません。
+- **呼ぶ順番が大事** — 登録した順に頼らず、順に呼ぶ処理をはっきり書きます。
+- **知らせの中で重い仕事をする** — 竿が待たされます。後に回す形は、[次の回](../07-event-queue/)で作ります。
+
+<ConceptDiagram diagram={observerDiagrams.whenNot} />
+
+## 演習
+
+<Exercise id="game-patterns-06-ex1" title="はかりを登録する" starter="game-patterns/06-observer/ex1.starter.cs" solution="game-patterns/06-observer/ex1.cs" hints={["`rod.Caught += scale.OnCaught;` で登録します。", "OnCaught の中で `total += fish.Size;` としてから表示します。"]}>
+釣れた魚の大きさを足していく「はかり」`Scale` を作り、竿に登録します。竿(`Rod`)は書き換えずに、`TODO` の 2 か所を書いてください。
+
+```text
+フナ 20cm が釣れた
+  音: ♪ピロン
+  はかり: 合計 20cm
+コイ 55cm が釣れた
+  音: ♪ピロン
+  はかり: 合計 75cm
+```
+</Exercise>
+
+<ConceptDiagram diagram={observerDiagrams.ex1} />
+
+<Exercise id="game-patterns-06-ex2" title="終わった大会を解除する" starter="game-patterns/06-observer/ex2.starter.cs" solution="game-patterns/06-observer/ex2.cs" hints={["登録したときと同じ書き方で、`+=` を `-=` に変えます。", "`rod.Caught -= spring.OnCaught;` です。"]}>
+春の大会は、1 匹釣れたら終わります。終わった大会がその後の魚を数えないように、`TODO` を書いてください。
+
+```text
+フナ 20cm が釣れた
+  音: ♪ピロン
+  春の大会: 1 匹目
+-- 春の大会が終わった(1 匹)
+コイ 55cm が釣れた
+  音: ♪ピロン
+```
+</Exercise>
+
+<ConceptDiagram diagram={observerDiagrams.ex2} />
+
+## Unity で使う
+
+この節は、[Unity Basics](../../unity/basics/) を読んだ人向けです。まだの人は飛ばしてかまいません。
+
+Unity でも、C# の event をそのまま使えます。気を付けるのは解除です。ゲームオブジェクトは、遊んでいる途中で消されたり止められたりします。解除を忘れると、消えた相手のメソッドが呼ばれ、その中で消えたゲームオブジェクトに触った所でエラーになります。
+
+そこで、聞く側のコンポーネントは `OnEnable` で `+=` し、`OnDisable` で `-=` します。`OnEnable` は、コンポーネントが動き始めるとき(`enabled` が `true` になったときや、ゲームオブジェクトが `SetActive(true)` になったとき)に、`OnDisable` は止まるときや消されるときに、Unity が呼びます。動いている間だけ聞く、という組になります。
+
+<ConceptDiagram diagram={observerDiagrams.unityLife} />
+
+<ConceptDiagram diagram={observerDiagrams.unityDestroy} />
+
+場面では、竿 `FishingRod` が `Caught` で知らせ、図鑑の棚 `FishBookShelf` と大物の明かり `BigCatchLamp` が聞きます。棚と明かりは、竿を渡してから `OnEnable` で登録させたいので、[第3回](../03-double-buffer/)と同じく、いったん `SetActive(false)` にしてから作っています。
+
+<ConceptDiagram diagram={observerDiagrams.unitySetActive} />
+
+<ConceptDiagram diagram={observerDiagrams.unityScene} />
+
+M キーで明かりを止めると、止めている間は `OnDisable` で解除されているので、大物が釣れても明かりは点きません。
+
+<ConceptDiagram diagram={observerDiagrams.unityMKey} />
+
+Unity には、Inspector から呼ぶ相手を選べる UnityEvent もありますが、この回ではコードで登録する C# の event を使います。
+
+<details>
+<summary>竿のスクリプト(FishingRod.cs)</summary>
+
+<Code code={rodCode} lang="csharp" title="Assets/GamePatterns/06-observer/Scripts/FishingRod.cs" />
+
+</details>
+
+<details>
+<summary>聞く側のスクリプト(FishBookShelf.cs・BigCatchLamp.cs)</summary>
+
+<Code code={shelfCode} lang="csharp" title="Assets/GamePatterns/06-observer/Scripts/FishBookShelf.cs" />
+
+<Code code={lampCode} lang="csharp" title="Assets/GamePatterns/06-observer/Scripts/BigCatchLamp.cs" />
+
+</details>
+
+<details>
+<summary>場面を作るスクリプト(GamePatterns06Scene.cs)</summary>
+
+M キーで、明かりのコンポーネントの `enabled` を切り替えます。止めている間は `OnDisable` で解除されているので、大物が釣れても明かりは点きません。
+
+<Code code={sceneCode} lang="csharp" title="Assets/GamePatterns/06-observer/Scripts/GamePatterns06Scene.cs" />
+
+</details>
+
+試すには、`unity/Assets/GamePatterns/06-observer` のフォルダを、URP のプロジェクトの `Assets` に写します。新しい場面で空のゲームオブジェクトを作り、`GamePatterns06Scene` を付けて Play を押します。Space で釣り、M で明かりを止めたり動かしたりします。
+
+![釣りの場面の Game ビュー。左に青い水面と斜めの竿。右上に緑の箱が 3 つ並び、その下の黄色い明かりが点いている。](../../../assets/unity/game-patterns/06-observer/gameplay.png)
+
+撮影では、フナ・コイ・アユの 3 匹を釣りました。図鑑の棚には種類ごとに 1 つずつ、3 つの箱があります。コイが 55cm だったので、明かりが点いています。
+
+## 知識チェック
+
+<Quiz id="game-patterns-06-quiz" questions={[
+  { q: 'direct.cs で、大会の記録が 0 匹だったのはなぜですか。', choices: ['大会が始まっていなかったから', '竿が呼ぶ相手が竿の中に書かれていて、大会が入っていないから', '魚が小さかったから'], answer: 1, explain: '竿は図鑑・音・画面を直接呼ぶだけです。大会に知らせるには、竿を書き換える必要がありました。' },
+  { q: '観察者の形で、新しい聞き手(はかりなど)を足すときに書き換えるのはどこですか。', choices: ['竿の Catch', '聞き手を作り、竿に登録する所だけ', '全員の OnCaught'], answer: 1, explain: '竿は一覧の全員を呼ぶだけなので、聞き手が自分で登録すれば、竿は変わりません。' },
+  { q: 'event.cs で「(竿に戻った)」が、いつも大会の行の後に出るのはなぜですか。', choices: ['大会がいちばん速いから', 'Invoke は登録した全員を呼び終えるまで戻らないから', '大会が竿を呼び返すから'], answer: 1, explain: '知らせは、その場で順に全員を呼びます。全員が終わってから、Catch の続きに戻ります。' },
+  { q: 'lapsed.cs の春の大会が、終わった後も数え続けたのはなぜですか。', choices: ['-= で解除しなかったので、竿の一覧に残っていたから', '夏の大会と名前が似ていたから', 'Finish が呼ばれなかったから'], answer: 0, explain: '竿は、相手がもう要らないかどうかを知りません。使い終わった相手は、自分で解除します。' },
+  { q: 'event の知らせの途中で、呼ばれた相手が自分を -= しました。どうなりますか。', choices: ['その場で InvalidOperationException になる', 'その回は最後まで呼ばれ、次の知らせからその相手は呼ばれない', '残りの相手が呼ばれなくなる'], answer: 1, explain: 'Invoke は呼び始めたときの一覧で最後まで呼びます。List を foreach で回している途中に取り除いたときとは違います。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 知らせる側が相手を直接呼ぶと、相手を足すたびに知らせる側の書き換えになる。
+- 観察者は、知らせる側が聞きたい相手の一覧だけを持ち、出来事が起きたら一覧の全員を順に呼ぶ形。聞く側が自分で登録・解除する。
+- C# の event は、一覧・登録(+=)・解除(-=)・全員を呼ぶ(Invoke)を持っている。
+- 知らせはその場で、登録した順に、全員が終わるまで続く。
+- 解除を忘れた相手は、一覧に残って呼ばれ続ける。使い終わったら自分で解除する。
+- List を foreach で回している途中に取り除くと例外になる。event は呼び始めたときの一覧で最後まで呼び、途中の += と -= は次の回から効く。
+- Unity では、OnEnable で登録し、OnDisable で解除する。
+</Summary>
+
+次の回では、知らせをその場で全員に届けるのではなく、いったん列に積んで、後で少しずつ出す形を作ります。[イベントキュー](../07-event-queue/)へ進みましょう。
+
+:::note[参考書]
+この回の題材は『Game Programming Patterns』(Robert Nystrom)の「[Observer](https://gameprogrammingpatterns.com/observer.html)」でも扱われています(英語・Web で無料で読めます)。このページの説明・例・コードは、このサイトで独自に書いたものです。
+:::

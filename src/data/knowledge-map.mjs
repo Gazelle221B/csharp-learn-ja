@@ -165,6 +165,10 @@ export const knowledgeMap = [
       { id: 'gp-game-loop', label: '機械の速さに左右されずに進める', term: 'ゲームループ、決まった刻み、取り戻す回数の上限', pages: ['game-patterns/01-game-loop'] },
       { id: 'gp-update-method', label: '物ごとに 1 フレーム分を進める', term: 'Update、生まれた物と消える物を後で扱う、呼ぶ順番', pages: ['game-patterns/02-update-method'] },
       { id: 'gp-double-buffer', label: '描きかけを見せずに全員を進める', term: '二重バッファー、指す先の入れ替え', pages: ['game-patterns/03-double-buffer'] },
+      { id: 'gp-command', label: 'キーと動作の間に命令を挟む', term: 'コマンド、キーの付け替え、取り消しとやり直し、記録と再生', pages: ['game-patterns/04-command'] },
+      { id: 'gp-state', label: '様子ごとに反応を変える', term: '状態、入るときと出るときの仕事、様子ごとの値', pages: ['game-patterns/05-state'] },
+      { id: 'gp-observer', label: '1 つの出来事を何人にも知らせる', term: '観察者、event、解除の忘れ、知らせの途中の解除', pages: ['game-patterns/06-observer'] },
+      { id: 'gp-event-queue', label: '出来事を積んで後で少しずつ出す', term: 'イベントキュー、同じ要求をまとめる、途中で積まれた物を次へ回す', pages: ['game-patterns/07-event-queue'] },
     ],
   },
   {

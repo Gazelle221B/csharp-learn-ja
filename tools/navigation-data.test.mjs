@@ -379,9 +379,10 @@ test('the twelve Missing Semester lessons follow Advanced and connect map, check
   assert.ok(byPage.get('unity').prior.some(({ concept }) => concept.id === 'shell-pipe'));
 });
 
-test('the three game pattern lessons follow Missing Semester and connect map, checkpoints and glossary', () => {
+test('the seven game pattern lessons follow Missing Semester and connect map, checkpoints and glossary', () => {
   const series = 'game-patterns';
-  const slugs = ['01-game-loop', '02-update-method', '03-double-buffer'].map((slug) => `${series}/${slug}`);
+  const slugs = ['01-game-loop', '02-update-method', '03-double-buffer', '04-command', '05-state', '06-observer', '07-event-queue']
+    .map((slug) => `${series}/${slug}`);
   const start = lessons.path.findIndex(({ slug }) => slug === series);
   assert.equal(lessons.path[start - 1].slug, 'missing-semester/12-beyond-code');
   assert.deepEqual(lessons.path.slice(start, start + slugs.length + 1).map(({ slug }) => slug), [series, ...slugs]);
@@ -401,7 +402,10 @@ test('the three game pattern lessons follow Missing Semester and connect map, ch
   }
   // 第3回は、第1回と第2回で学んだ概念の上に立つ。Unity も学習パスの続きなので、パターンを既習として扱う。
   assert.ok(byPage.get(slugs[2]).prior.some(({ concept }) => concept.id === 'update-order'));
+  // 第7回は、第6回の観察者(その場で知らせる)と比べながら進む。
+  assert.ok(byPage.get(slugs[6]).prior.some(({ concept }) => concept.id === 'observer'));
   assert.ok(byPage.get('unity').prior.some(({ concept }) => concept.id === 'double-buffer'));
+  assert.ok(byPage.get('unity').prior.some(({ concept }) => concept.id === 'event-queue'));
 });
 
 test('the seven Advanced Rendering lessons follow Rendering and connect map, checkpoints and glossary', () => {
