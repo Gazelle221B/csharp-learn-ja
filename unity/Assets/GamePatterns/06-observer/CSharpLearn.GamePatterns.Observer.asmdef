@@ -1,0 +1,7 @@
+{
+  "name": "CSharpLearn.GamePatterns.Observer",
+  "rootNamespace": "CSharpLearn.GamePatterns.Observer",
+  "references": [
+    "Unity.InputSystem"
+  ]
+}

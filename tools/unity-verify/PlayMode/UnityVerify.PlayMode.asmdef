@@ -84,7 +84,7 @@
     "CSharpLearn.CustomSRP.Hdr", "CSharpLearn.CustomSRP.ColorGrading",
     "CSharpLearn.CustomSRP.MultipleCameras", "CSharpLearn.CustomSRP.Particles",
     "CSharpLearn.CustomSRP.RenderScale", "CSharpLearn.CustomSRP.Fxaa",
-    "CSharpLearn.GamePatterns.GameLoop", "CSharpLearn.GamePatterns.UpdateMethod", "CSharpLearn.GamePatterns.DoubleBuffer",
+    "CSharpLearn.GamePatterns.GameLoop", "CSharpLearn.GamePatterns.UpdateMethod", "CSharpLearn.GamePatterns.DoubleBuffer", "CSharpLearn.GamePatterns.Command", "CSharpLearn.GamePatterns.State", "CSharpLearn.GamePatterns.Observer", "CSharpLearn.GamePatterns.EventQueue",
     "Unity.RenderPipelines.Core.Runtime",
     "Unity.RenderPipelines.GPUDriven.Runtime",
     "Unity.Collections",

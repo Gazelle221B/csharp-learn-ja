@@ -1,0 +1,10 @@
+List と foreach の竿
+フナ 20cm が釣れた
+  記念品: 最初の 1 匹は フナ
+  止まった: InvalidOperationException
+event の竿
+フナ 20cm が釣れた
+  記念品: 最初の 1 匹は フナ
+  音: ♪ピロン
+コイ 55cm が釣れた
+  音: ♪ピロン

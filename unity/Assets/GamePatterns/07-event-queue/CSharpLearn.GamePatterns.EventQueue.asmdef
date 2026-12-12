@@ -1,0 +1,7 @@
+{
+  "name": "CSharpLearn.GamePatterns.EventQueue",
+  "rootNamespace": "CSharpLearn.GamePatterns.EventQueue",
+  "references": [
+    "Unity.InputSystem"
+  ]
+}

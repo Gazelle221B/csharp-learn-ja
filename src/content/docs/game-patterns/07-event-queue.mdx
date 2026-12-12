@@ -1,0 +1,246 @@
+---
+title: イベントキュー
+description: 出来事が起きたその場で処理せず、いったん待ち行列に積んで、後で 1 フレームに決まった数ずつ取り出します。同じお知らせをまとめること、処理の途中で積まれた物を次のフレームに回すことも確かめます。
+tldr:
+  - '🎯 一度に来た出来事を、少しずつ順に出せる!'
+  - '💡 起きたら列に積み、出す係が後で取り出す'
+  - '⚠️ 途中で積まれた物は次のフレームに回す'
+sidebar:
+  order: 7
+module:
+  minutes: 50
+  level: 中級
+  objectives:
+    - 出来事をその場で処理すると、1 フレームに集まってあふれることを確かめられる
+    - Queue<T> に積み、1 フレームに決まった数まで取り出す形を書ける
+    - 積むときに同じお知らせをまとめ、処理の途中で積まれた物を次のフレームに回せる
+    - 後に回すことで起きる注意と、使わないほうがよい場面を説明できる
+    - Unity で、積んだお知らせを Update で 1 フレームに決まった数ずつ出せる
+  prerequisites:
+    - '[観察者](../06-observer/)'
+references:
+  - title: 'Game Programming Patterns: Event Queue(英語)'
+    url: https://gameprogrammingpatterns.com/event-queue.html
+  - title: 'Microsoft Learn: Queue<T> クラス'
+    url: https://learn.microsoft.com/ja-jp/dotnet/api/system.collections.generic.queue-1
+---
+import { Code } from '@astrojs/starlight/components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { eventQueueDiagrams } from '../../../viz/game-patterns/diagrams-4to7';
+import queueCode from '../../../../unity/Assets/GamePatterns/07-event-queue/Scripts/NoticeQueue.cs?raw';
+import sceneCode from '../../../../unity/Assets/GamePatterns/07-event-queue/Scripts/GamePatterns07Scene.cs?raw';
+
+[第6回](../06-observer/)の知らせは、出来事が起きたその場で、聞いている全員を呼びました。全員が終わるまで、知らせた側は待たされます。
+出来事が 1 フレームにたくさん集まると、その場で全部を処理するのが困ることがあります。この回では、出来事をいったん列に並べて、後で少しずつ処理する形を作ります。
+
+## その場で出すとあふれる
+
+画面の上に、お知らせを出すゲームを考えます。t で「宝箱を開けた」、c で「コインを拾った」、l で「レベルが上がった」が起きます。1 フレーム目に宝箱を開け、2 フレーム目に、コインを 4 つ拾ってレベルが上がりました。
+
+<ConceptDiagram diagram={eventQueueDiagrams.noticeCodes} />
+
+まずは、起きたその場で画面に出します。
+
+<Run src="game-patterns/07-event-queue/immediate.cs" />
+
+<Viz id="event-queue" caption="immediate.cs の 1 フレームずつ。起きたその場で出すので、2 フレーム目に 5 個が一度に出ます。" props={{ kind: 'queue', mode: 'immediate' }} />
+
+2 フレーム目に 5 個が一度に出て、3・4 フレーム目には何も出ません。画面が一瞬お知らせであふれ、読む間もなく流れてしまいます。
+
+<ConceptDiagram diagram={eventQueueDiagrams.immediate} />
+
+## 積んでおいて、後で出す
+
+直し方は、出来事が起きた所と、画面に出す所を分けることです。
+
+- `Send` — 起きた所が呼びます。お知らせを [Queue](../../control-flow/05-collections/)(先に入れた物を先に取り出す入れ物)の後ろに積むだけで、すぐ戻ります。
+- `Update` — 画面の係が、毎フレーム 1 回呼びます。列の前から取り出して出します。1 フレームに出すのは 2 個(`MaxPerFrame`)までです。
+
+このように、出来事をいったん待ち行列に積み、処理する係が後で取り出す形を **イベントキュー** と呼びます。キュー(queue)は「待ち行列」という意味です。
+
+<Run src="game-patterns/07-event-queue/queue.cs" />
+
+<Viz id="event-queue" caption="queue.cs の 1 フレームずつ。積んだお知らせは列で待ち、1 フレームに出す数までだけ出ます。「1 フレームに出す数」の目盛りで、出す数を 1〜3 個に変えられます。" props={{ kind: 'queue' }} />
+
+2 フレーム目の 5 個が、2 個・2 個・1 個と、3 フレームに分かれて出ました。知らせる側は、画面の係が今いくつ出したかを知らなくてかまいません。
+
+<ConceptDiagram diagram={eventQueueDiagrams.sendAndShow} />
+
+<ConceptDiagram diagram={eventQueueDiagrams.fifo} />
+
+<ConceptDiagram diagram={eventQueueDiagrams.spread} />
+
+<ConceptDiagram diagram={eventQueueDiagrams.perFrameCompare} />
+
+第6回の event との違いは、**いつ** 処理するかです。event はその場で全員を呼び、全員が終わるまで待ちます。待ち行列は、積んだらすぐ戻り、処理する係が都合のよいときに取り出します。
+
+<ConceptDiagram diagram={eventQueueDiagrams.decouple} />
+
+## 同じお知らせをまとめる
+
+「コインを拾った」が 4 回並ぶより、「コインを拾った ×4」と 1 回出すほうが読みやすいです。積むときに、同じお知らせがもう列で待っていれば、新しく積まずに数を 1 増やします。
+
+<Run src="game-patterns/07-event-queue/merge.cs" />
+
+<Viz id="event-queue" caption="merge.cs の 1 フレームずつ。コインは 1 個にまとまり、数だけが増えます。" props={{ kind: 'queue', mode: 'merge' }} />
+
+2 フレーム目は「コインを拾った ×4」と「レベルが上がった」の 2 個で、1 フレームに出す数に収まりました。まとめられるのは、まだ列で待っている間だけです。出してしまった後の物とはまとめません。
+
+<ConceptDiagram diagram={eventQueueDiagrams.merge} />
+
+<ConceptDiagram diagram={eventQueueDiagrams.mergeWindow} />
+
+お知らせ `Notice` は[クラス](../../oop/01-classes/)なので、[参照型](../../types/01-value-and-reference/)です。列に入ったままの `Notice` の `Count` を、`foreach` の中から書き換えられます。
+
+<ConceptDiagram diagram={eventQueueDiagrams.mergeClass} />
+
+## 出している途中に積まれる
+
+お知らせを出した係が、そのついでに新しいお知らせを積むことがあります。次の例では、「レベルが上がった」を出すと称号の係が「称号が増えた」を積み、「称号が増えた」を出すとレベルの係が「レベルが上がった」を積みます。
+
+<Run src="game-patterns/07-event-queue/chain.cs" />
+
+<Viz id="event-queue" caption="chain.cs の前半を 1 個ずつ。空になるまで取り出すと、出すたびに次が積まれ、列が空になりません。" props={{ kind: 'chain', mode: 'until-empty' }} />
+
+「空になるまで取り出す」と、出すたびに次が積まれるので、1 フレームが終わりません(例では 6 個で打ち切っています)。
+
+<ConceptDiagram diagram={eventQueueDiagrams.chainLoop} />
+
+後半では、取り出し始める前に `int count = waiting.Count;` で数を決め、その数だけ取り出しました。出している途中に積まれた物は、次のフレームに回ります。毎フレーム 1 個ずつ出て、フレームが終わります。
+
+<Viz id="event-queue" caption="chain.cs の後半を 1 フレームずつ。フレームの初めに積まれていた数だけ取り出すので、途中で積まれた物は次のフレームに出ます。" props={{ kind: 'chain', mode: 'per-frame' }} />
+
+<ConceptDiagram diagram={eventQueueDiagrams.chainFix} />
+
+<details>
+<summary>Queue の中身は、どう並んでいるか(輪のように使う配列)</summary>
+
+`Queue<T>` は、取り出すたびに配列の中身を前へ詰めたりはしません。先頭と末尾の位置を覚えておき、取り出したら先頭の位置を 1 つ進め、積んだら末尾の位置を 1 つ進めます。末尾が配列の右端まで来たら、左端の空いた所へ戻って使い回します。配列を輪のようにつないで使うので、中身を動かす手間がかかりません。
+
+<ConceptDiagram diagram={eventQueueDiagrams.ring} />
+
+ふだんは `Queue<T>` を使えば、この仕組みを自分で書く必要はありません。
+
+</details>
+
+## 気を付けること
+
+- **遅れて出る** — 積んでから出すまでに、何フレームか過ぎることがあります。出すときには、ゲームの様子が変わっているかもしれません。お知らせに要る値は、積むときにお知らせの中へ入れておきます。
+- **待ちがたまる** — 1 フレームに出す数より積む数がいつも多いと、列はいつまでも短くなりません。まとめる・出す数を増やす・古い物を捨てる、のどれかを考えます。
+- **どこからでも積める** — 誰でも `Send` を呼べるので、どこから積まれたかを追いかけにくくなります。積める場所は、必要な所だけにしておきます。
+
+<ConceptDiagram diagram={eventQueueDiagrams.cautions} />
+
+## 使わないほうがよい場面
+
+- **すぐ結果が要る** — 「当たったら体力を減らす」のように、その場で結果が要る処理を後に回すと、同じフレームの中で古い体力を読んでしまいます。第6回のように、その場で呼びます。
+- **数が少なく、軽い** — 1 フレームに 1 個しか起きず、処理も軽いなら、その場で出しても困りません。
+
+<ConceptDiagram diagram={eventQueueDiagrams.whenNot} />
+
+## 演習
+
+<Exercise id="game-patterns-07-ex1" title="1 フレームに 3 個まで" starter="game-patterns/07-event-queue/ex1.starter.cs" solution="game-patterns/07-event-queue/ex1.cs" hints={["`while (waiting.Count > 0 && shown < MaxPerFrame)` で回します。", "中で `waiting.Dequeue()` を表示し、`shown++` します。"]}>
+画面の係の `Update` を書いて、1 フレームに 3 個まで出すようにしてください(`MaxPerFrame` は 3 です)。
+
+```text
+1 フレーム目
+  画面: 宝箱を開けた
+  → このフレームに 1 個、待っている 0 個
+2 フレーム目
+  画面: コインを拾った
+  画面: コインを拾った
+  画面: コインを拾った
+  → このフレームに 3 個、待っている 2 個
+3 フレーム目
+  画面: コインを拾った
+  画面: レベルが上がった
+  → このフレームに 2 個、待っている 0 個
+4 フレーム目
+  → このフレームに 0 個、待っている 0 個
+```
+</Exercise>
+
+<ConceptDiagram diagram={eventQueueDiagrams.ex1} />
+
+<Exercise id="game-patterns-07-ex2" title="積むときにまとめる" starter="game-patterns/07-event-queue/ex2.starter.cs" solution="game-patterns/07-event-queue/ex2.cs" hints={["`foreach (Notice notice in waiting)` で、待っているお知らせを順に見ます。", "`notice.Text == text` なら `notice.Count++;` してから `return;` します。"]}>
+`Send` に、同じお知らせがもう待っていれば数を 1 増やして戻る処理を書いてください。1 フレームに出すのは 1 個です。
+
+```text
+1 フレーム目
+  画面: コインを拾った ×2
+  → このフレームに 1 個、待っている 1 個
+2 フレーム目
+  画面: 宝箱を開けた
+  → このフレームに 1 個、待っている 1 個
+3 フレーム目
+  画面: コインを拾った
+  → このフレームに 1 個、待っている 0 個
+```
+</Exercise>
+
+<ConceptDiagram diagram={eventQueueDiagrams.ex2} />
+
+## Unity で使う
+
+この節は、[Unity Basics](../../unity/basics/) を読んだ人向けです。まだの人は飛ばしてかまいません。
+
+Unity では、`Update` がちょうど「毎フレーム 1 回呼ばれる、画面の係」になります。`NoticeQueue` は、`Send` で積むだけにして、`Update` の初めに `Math.Min(待っている数, MaxPerFrame)` で出す数を決め、その数だけ取り出します。出している途中に積まれた物は、次のフレームに回ります。
+
+<ConceptDiagram diagram={eventQueueDiagrams.unityQueue} />
+
+<ConceptDiagram diagram={eventQueueDiagrams.unityFrameStart} />
+
+出したお知らせは、[第6回](../06-observer/)の形で `Shown` という event で知らせ、場面のスクリプトが横長の棒を 1 本足します。棒の長さはまとめた数、左の白い印の位置は、出したフレームです(続けて出たときは 1 フレームごとに 1 つ右へずれます)。
+
+<ConceptDiagram diagram={eventQueueDiagrams.unityBars} />
+
+<details>
+<summary>待ち行列のスクリプト(NoticeQueue.cs)</summary>
+
+<Code code={queueCode} lang="csharp" title="Assets/GamePatterns/07-event-queue/Scripts/NoticeQueue.cs" />
+
+</details>
+
+<details>
+<summary>場面を作るスクリプト(GamePatterns07Scene.cs)</summary>
+
+T・C・L のキーで、それぞれのお知らせを `Send` します。棒は 6 本までで、それを超えたら、いちばん古い棒を消して上へ詰めます。
+
+<Code code={sceneCode} lang="csharp" title="Assets/GamePatterns/07-event-queue/Scripts/GamePatterns07Scene.cs" />
+
+</details>
+
+試すには、`unity/Assets/GamePatterns/07-event-queue` のフォルダを、URP のプロジェクトの `Assets` に写します。新しい場面で空のゲームオブジェクトを作り、`GamePatterns07Scene` を付けて Play を押します。
+
+![お知らせの場面の Game ビュー。右に横長の棒が上から 3 本。1 本目は橙色で短く、2 本目は黄色で 4 倍の長さ、3 本目は青で短い。左の白い印は、上から 1 つずつ右へずれて並ぶ。](../../../assets/unity/game-patterns/07-event-queue/gameplay.png)
+
+撮影では、宝箱 1 つ・コイン 4 つ・レベル 1 つを同じフレームに `Send` し、`MaxPerFrame` を 1 にしました。コインは「×4」の 1 本にまとまり、3 本は 1 フレームに 1 本ずつ出ています。
+
+## 知識チェック
+
+<Quiz id="game-patterns-07-quiz" questions={[
+  { q: 'immediate.cs で、2 フレーム目に 5 個が一度に出たのはなぜですか。', choices: ['出来事が起きたその場で、全部を画面に出したから', 'Queue の使い方を間違えたから', 'MaxPerFrame が 5 だったから'], answer: 0, explain: '起きた所と出す所が同じなので、1 フレームに起きた出来事は、そのフレームに全部出ます。' },
+  { q: 'イベントキューで、Send を呼んだ所はいつ戻りますか。', choices: ['画面に出し終えたとき', '列に積んだらすぐ', '次のフレームの終わり'], answer: 1, explain: 'Send は列の後ろに積むだけです。出すのは、画面の係が Update で取り出すときです。' },
+  { q: 'merge.cs で、コイン 4 つが 1 個にまとまったのはなぜですか。', choices: ['積むときに、同じお知らせが待っていれば Count を増やすだけにしたから', '画面の係が 1 個しか出せないから', 'コインの文字が短いから'], answer: 0, explain: 'Send の中で待っているお知らせを順に見て、同じ Text があれば Count++ して戻ります。' },
+  { q: 'chain.cs の前半で、1 フレームが終わらなかったのはなぜですか。', choices: ['Queue が小さすぎたから', '空になるまで取り出すのに、出すたびに次のお知らせが積まれたから', 'Handle が例外を投げたから'], answer: 1, explain: 'レベルと称号が互いに積み合うので、列は空になりません。初めに数を決めて、その数だけ取り出せば止まります。' },
+  { q: 'イベントキューを使わず、その場で処理したほうがよいのはどれですか。', choices: ['画面のお知らせ', '当たったら体力を減らす処理', '効果音をまとめて鳴らす'], answer: 1, explain: '後に回すと、同じフレームの中で古い体力を読んでしまいます。すぐ結果が要る処理は、その場で呼びます。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 出来事をその場で処理すると、1 フレームに集まった出来事が一度に出て、あふれることがある。
+- イベントキューは、出来事を待ち行列(Queue)に積み、処理する係が後で取り出す形。積む側はすぐ戻る。
+- 1 フレームに出す数を決めると、まとめて起きた出来事が、何フレームかに分かれて出る。
+- 積むときに、待っている同じお知らせをまとめられる。
+- 取り出し始める前に数を決め、その数だけ取り出すと、途中で積まれた物は次のフレームに回り、フレームが必ず終わる。
+- 遅れて出る・待ちがたまる・どこからでも積める、に気を付ける。すぐ結果が要る処理には使わない。
+</Summary>
+
+これで、このパスの第4〜7回は終わりです。[概要](../)に戻ると、全体の地図と、これから足される回の予定、進み具合を確かめられます。
+
+:::note[参考書]
+この回の題材は『Game Programming Patterns』(Robert Nystrom)の「[Event Queue](https://gameprogrammingpatterns.com/event-queue.html)」でも扱われています(英語・Web で無料で読めます)。このページの説明・例・コードは、このサイトで独自に書いたものです。
+:::

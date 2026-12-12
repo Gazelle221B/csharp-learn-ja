@@ -1,0 +1,4 @@
+1: c → 飛ぶ False、充電 True、電池 50
+2: u → 飛ぶ True、充電 True、電池 60  ⚠ 線をつないだまま飛んでいる
+3: c → 飛ぶ True、充電 False、電池 50
+4: u → 飛ぶ True、充電 False、電池 40

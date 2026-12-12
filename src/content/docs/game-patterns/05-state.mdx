@@ -1,0 +1,254 @@
+---
+title: 状態
+description: 着地・飛行・充電のように「今どの様子か」でキーへの反応が変わる物を、bool の旗、enum と switch、様子ごとのクラスの順に書き直します。入るときと出るときの仕事、様子ごとの値、誰が様子を切り替えるかも確かめます。
+tldr:
+  - '🎯 ありえない組み合わせと、仕事の書き忘れを防げる!'
+  - '💡 様子ごとにクラスを作り、今の様子に仕事を任せる'
+  - '⚠️ 様子が少ないうちは enum と switch で足りる'
+sidebar:
+  order: 5
+module:
+  minutes: 50
+  level: 中級
+  objectives:
+    - bool の旗を何本も持つと、ありえない組み合わせが起きることを確かめられる
+    - 様子を enum の 1 つの値で持ち、switch でキーへの反応を分けられる
+    - 様子ごとにクラスを作り、キーへの反応・毎フレームの仕事・入るとき・出るときの仕事をまとめられる
+    - 様子ごとの値を様子のクラスに持たせ、様子を決める所と入れ替える所を分けて説明できる
+    - Unity で、自分で書いた様子のクラスでドローンを動かせる
+  prerequisites:
+    - '[コマンド](../04-command/)'
+references:
+  - title: 'Game Programming Patterns: State(英語)'
+    url: https://gameprogrammingpatterns.com/state.html
+  - title: 'Microsoft Learn: 列挙型'
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/builtin-types/enum
+---
+import { Code } from '@astrojs/starlight/components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { stateDiagrams } from '../../../viz/game-patterns/diagrams-4to7';
+import statesCode from '../../../../unity/Assets/GamePatterns/05-state/Scripts/DroneStates.cs?raw';
+import droneCode from '../../../../unity/Assets/GamePatterns/05-state/Scripts/Drone.cs?raw';
+import sceneCode from '../../../../unity/Assets/GamePatterns/05-state/Scripts/GamePatterns05Scene.cs?raw';
+
+[第4回](../04-command/)では、キーを命令に変えて渡しました。ところが、同じキーでも「今どうしているか」で、してよいことが変わる物があります。
+この回の題材はドローンです。着地しているときに u を押すと飛び立ちますが、充電の線をつないでいるときに飛び立ってはいけません。
+「今どの様子か」で反応を変える書き方を、3 段階で書き直していきます。
+
+## 旗を何本も立てる
+
+ドローンは、u で飛ぶ、l で下りる、c で充電の線をつなぐ・外す、の 3 つのキーで動きます。飛んでいると 1 フレームに電池が 10 減り、充電していると 20 増えます。電池は 30 から始めます。
+
+まず、様子を `bool` の旗 2 本(`flying` と `charging`)で覚えます。
+
+<Run src="game-patterns/05-state/flags.cs" />
+
+<Viz id="state" caption="flags.cs の 1 フレームずつ。旗 2 本が作る 4 通りの組み合わせのうち、今の組み合わせに印が付きます。" props={{ kind: 'flags' }} />
+
+2 フレーム目に「線をつないだまま飛んでいる」が起きました。旗が 2 本あると、組み合わせは 4 通りできます。そのうち「飛んでいて、充電もしている」は、あってはいけない組み合わせです。
+
+<ConceptDiagram diagram={stateDiagrams.flagsTrace} />
+
+<ConceptDiagram diagram={stateDiagrams.flagsCombos} />
+
+旗のまま直すなら、キーごとに「ほかの旗が立っていないか」を確かめる `if` を足すことになります。旗が増えるたびに、確かめる組み合わせも増えていきます。
+
+<ConceptDiagram diagram={stateDiagrams.flagsChecks} />
+
+## 様子を 1 つの値にする
+
+ドローンの様子は、着地・飛行・充電の **どれか 1 つ** です。そこで、様子を [enum](../../types/02-enums/) の 1 つの値で持ちます。値は同時に 1 つしか入らないので、「飛びながら充電」はもう書けません。
+
+今の様子で [switch](../../control-flow/02-switch/) し、その中でキーを見ます。
+
+<Run src="game-patterns/05-state/enum-switch.cs" />
+
+<Viz id="state" caption="enum-switch.cs の 1 フレームずつ。state には 3 つの値のどれか 1 つだけが入ります。充電中の u は無視されます。" props={{ kind: 'flags', mode: 'enum' }} />
+
+2 フレーム目の u は、充電中なので無視されました。キーへの反応を、今の様子ごとに分けて書けるようになりました。
+
+<ConceptDiagram diagram={stateDiagrams.enumOne} />
+
+<ConceptDiagram diagram={stateDiagrams.enumFrames} />
+
+<ConceptDiagram diagram={stateDiagrams.transitions} />
+
+### 仕事が増えると、あちこちに散らばる
+
+ドローンに仕事を足します。飛び始めにプロペラを回し、下りたら止めます。p で写真を撮り、下りたらその飛行で撮った枚数を知らせます。電池が 0 になったら、飛行中でも下ります。
+
+<Run src="game-patterns/05-state/enum-grows.cs" />
+
+<Viz id="state" caption="enum-grows.cs の 1 フレームずつ。3 フレーム目に電池切れで着地しますが、プロペラは回ったままで、枚数の知らせもありません。" props={{ kind: 'machine', mode: 'enum' }} />
+
+3 フレーム目は `Landed` なのに、プロペラが回ったままです。2 枚撮った知らせも出ていません。下りるときの仕事を、l の所にだけ書いて、電池切れの所に書き忘れたからです。
+
+<ConceptDiagram diagram={stateDiagrams.enumGrows} />
+
+飛行についての仕事が、キーの `switch`、毎フレームの `if`、下りる所、と何か所にも散らばっています。写真の枚数 `photos` も、飛行中にしか意味がないのに、外に置かれています。
+
+<ConceptDiagram diagram={stateDiagrams.enumScatter} />
+
+## 様子ごとにクラスを作る
+
+最後の書き直しです。様子ごとにクラスを作り、その様子についての仕事を全部そこにまとめます。
+
+- `IDroneState` — 様子の決まりです。`Handle`(キーへの反応)、`Update`(毎フレームの仕事)、`Enter`(入るときの仕事)、`Exit`(出るときの仕事)を持ちます。
+- `LandedState`・`FlyingState`・`ChargingState` — 決まりを守る、様子ごとのクラスです。
+- `Drone` — 今の様子のオブジェクトを 1 つ持ち、キーと毎フレームの仕事を、その様子に任せます。
+
+`Handle` と `Update` は、次の様子に移るときはその様子を返し、移らないときは `null` を返します。このように、様子ごとにクラスを作り、今の様子のオブジェクトに仕事を任せる形を **状態** と呼びます。
+
+<Run src="game-patterns/05-state/state-pattern.cs" />
+
+<Viz id="state" caption="state-pattern.cs の 1 フレームずつ。3 フレーム目の電池切れでも、飛行の Exit がプロペラを止め、枚数を知らせます。" props={{ kind: 'machine' }} />
+
+<ConceptDiagram diagram={stateDiagrams.stateClass} />
+
+<ConceptDiagram diagram={stateDiagrams.nullMeans} />
+
+### 入るときと出るときの仕事
+
+`Drone` の `ChangeTo` は、次の様子が返ってきたら、今の様子の `Exit` → 入れ替え → 新しい様子の `Enter` の順にします。着陸が l からでも電池切れからでも、`FlyingState` の `Exit` が必ず呼ばれるので、プロペラの止め忘れが起きません。
+
+<ConceptDiagram diagram={stateDiagrams.changeTo} />
+
+### 様子ごとの値
+
+写真の枚数 `photos` は、`FlyingState` のフィールドにしました。飛ぶたびに `new FlyingState()` で新しく作るので、6 フレーム目の 2 回目の飛行は 0 枚から数えます。enum のときのように「`photos = 0` を書き忘れないように」気を付ける必要がありません。
+
+<ConceptDiagram diagram={stateDiagrams.perStateData} />
+
+### 誰が様子を切り替えるか
+
+次の様子を **決める** のは、今の様子のクラスです(`Handle` や `Update` が次の様子を返します)。実際に **入れ替える** のは `Drone` の `ChangeTo` だけで、`State` のプロパティは `private set` にしてあります。入れ替える所が 1 か所なので、`Exit` と `Enter` を飛ばして様子が変わることがありません。
+
+<ConceptDiagram diagram={stateDiagrams.whoDecides} />
+
+<details>
+<summary>様子がもっと増えたら(親の様子・様子を積む)</summary>
+
+いくつかの様子に同じ反応が出てきたら(例: 空にいる様子はどれでも p で撮る)、共通の反応を親の様子にまとめ、子の様子には親に無い反応だけを書く形があります。
+
+<ConceptDiagram diagram={stateDiagrams.hierarchy} />
+
+「写真の画面を見て、閉じたら前の様子に戻る」のように、戻り先を覚えたいときは、様子を [Stack](../../control-flow/05-collections/) に積み、閉じたら取り出して下の様子に戻る形もあります。
+
+<ConceptDiagram diagram={stateDiagrams.pushdown} />
+
+どちらも、様子が増えて困ってから考えれば十分です。
+
+</details>
+
+<ConceptDiagram diagram={stateDiagrams.threeWays} />
+
+## 使わないほうがよい場面
+
+- **様子が 2 つだけ** — `bool` 1 本で足ります。
+- **様子も仕事も少ない** — enum と `switch` のほうが、1 か所で全体を見渡せます。クラスにすると、ファイルを行き来して読むことになります。
+- **同時に 2 つの様子を持つ** — たとえば「飛び方」と「撮影中かどうか」は別々に変わります。1 つの様子に詰め込まず、様子を 2 つ別々に持ちます。
+
+<ConceptDiagram diagram={stateDiagrams.whenNot} />
+
+## 演習
+
+<Exercise id="game-patterns-05-ex1" title="着地に戻る" starter="game-patterns/05-state/ex1.starter.cs" solution="game-patterns/05-state/ex1.cs" hints={["`case DroneState.Flying:` の中に `if (key == 'l') state = DroneState.Landed;` を書きます。", "`case DroneState.Charging:` の中は、`c` で着地に戻します。"]}>
+enum と `switch` の例で、飛行中に l で下り、充電中に c で線を外して着地するように、`TODO` の 2 か所を書いてください。
+
+```text
+1: c → Charging、電池 50
+2: u → Charging、電池 70
+3: c → Landed、電池 70
+4: u → Flying、電池 60
+5: l → Landed、電池 60
+```
+</Exercise>
+
+<ConceptDiagram diagram={stateDiagrams.ex1} />
+
+<Exercise id="game-patterns-05-ex2" title="充電の様子のクラス" starter="game-patterns/05-state/ex2.starter.cs" solution="game-patterns/05-state/ex2.cs" hints={["Update では `drone.Battery = Math.Min(drone.Battery + 20, 100);` と書きます。", "Handle では、`key == 'c'` のときに `new LandedState()` を返します。"]}>
+充電の様子 `ChargingState` の `Handle` と `Update` を書いてください。毎フレーム電池を 20 増やし(100 まで)、c が押されたら着地に移ります。
+
+```text
+1: c → 充電、電池 50、プロペラ 止まる
+2: . → 充電、電池 70、プロペラ 止まる
+3: . → 充電、電池 90、プロペラ 止まる
+4: . → 充電、電池 100、プロペラ 止まる
+5: c → 着地、電池 100、プロペラ 止まる
+6: u → 飛行、電池 90、プロペラ 回る
+```
+</Exercise>
+
+<ConceptDiagram diagram={stateDiagrams.ex2} />
+
+## Unity で使う
+
+この節は、[Unity Basics](../../unity/basics/) を読んだ人向けです。まだの人は飛ばしてかまいません。
+
+Unity でも、様子のクラスを自分で書きます。ページの例との違いは 2 つです。毎フレームの仕事の名前を `Tick` にしたこと(`MonoBehaviour` の `Update` と区別するため)と、電池の増減に `Time.deltaTime` を掛けて「1 秒に 10 減る」「1 秒に 20 増える」にしたことです。
+
+<ConceptDiagram diagram={stateDiagrams.unityStates} />
+
+<ConceptDiagram diagram={stateDiagrams.unityBattery} />
+
+もう 1 つ、`LandedState` は、電池が 0 のときは U を押しても飛び立たないようにしてあります(ページの例では、電池が 0 で着地した後に u を押していないので、この違いは出てきません)。
+
+充電の線の箱は、`ChargingState` の `Enter` で出し、`Exit` で隠します。プロペラを回すのも止めるのも、`FlyingState` の `Enter` と `Exit` だけです。
+
+<ConceptDiagram diagram={stateDiagrams.unityEnterExit} />
+
+Unity には、アニメーションの様子と移り変わりを図で組み立てる Animator もありますが、この回では使いません。
+
+<details>
+<summary>様子のクラス(DroneStates.cs)</summary>
+
+<Code code={statesCode} lang="csharp" title="Assets/GamePatterns/05-state/Scripts/DroneStates.cs" />
+
+</details>
+
+<details>
+<summary>ドローン本体(Drone.cs)と、場面を作るスクリプト(GamePatterns05Scene.cs)</summary>
+
+`Drone` の `Update` で、U・L・C・P のキーを文字にして今の様子に渡し、続けて `Tick` を頼みます。場面は、電池の目盛り 10 マスを `LateUpdate` で塗ります(残り 20 以下は橙色)。
+
+<Code code={droneCode} lang="csharp" title="Assets/GamePatterns/05-state/Scripts/Drone.cs" />
+
+<Code code={sceneCode} lang="csharp" title="Assets/GamePatterns/05-state/Scripts/GamePatterns05Scene.cs" />
+
+</details>
+
+試すには、`unity/Assets/GamePatterns/05-state` のフォルダを、URP のプロジェクトの `Assets` に写します。新しい場面で空のゲームオブジェクトを作り、`GamePatterns05Scene` を付けて Play を押します。
+
+![ドローンの場面の Game ビュー。飛んでいるところ。白いドローンが発着台の上に浮かび、上の黄色いプロペラが回っている。下の電池の目盛りは、10 マスのうち左から 3 マスが緑。](../../../assets/unity/game-patterns/05-state/flying.png)
+
+![ドローンの場面の Game ビュー。充電しているところ。ドローンは発着台の上にいて、右の青い充電器から青い線がつながっている。電池の目盛りは、左から 5 マスが緑。](../../../assets/unity/game-patterns/05-state/charging.png)
+
+1 枚目は U を押してから約 0.67 秒後で、電池は 30 から 23 ほどに減っています。2 枚目は C を押してから同じだけ後で、43 ほどに増え、線がつながっています。
+
+## 知識チェック
+
+<Quiz id="game-patterns-05-quiz" questions={[
+  { q: 'flags.cs で「線をつないだまま飛んでいる」が起きたのはなぜですか。', choices: ['電池が足りなかったから', '旗 2 本が作る組み合わせの中に、あってはいけない組み合わせがあるから', 'u と c を同じフレームに押したから'], answer: 1, explain: '旗が 2 本あると 4 通りの組み合わせができ、「飛んでいて、充電もしている」も作れてしまいます。' },
+  { q: '様子を enum の 1 つの値で持つと、何が防げますか。', choices: ['電池切れ', '同時に 2 つの様子になること', 'キーの押し間違い'], answer: 1, explain: 'enum の変数には値が 1 つしか入らないので、「飛行」と「充電」が同時になることはありません。' },
+  { q: 'enum-grows.cs で、電池切れで着地したのにプロペラが回ったままだったのはなぜですか。', choices: ['下りるときの仕事を l の所にだけ書き、電池切れの所に書き忘れたから', 'enum では プロペラを止められないから', 'Update が呼ばれなかったから'], answer: 0, explain: '同じ「着地」への移り方が 2 か所あり、仕事を片方にしか書いていませんでした。' },
+  { q: 'state-pattern.cs で、どこから着陸してもプロペラが止まるのはなぜですか。', choices: ['LandedState の Handle が止めるから', 'ChangeTo が、入れ替える前に必ず今の様子の Exit を呼ぶから', 'Drone の Update が毎フレーム止めるから'], answer: 1, explain: '様子を入れ替えるのは ChangeTo だけで、そこで Exit → 入れ替え → Enter の順に呼びます。' },
+  { q: '写真の枚数 photos を FlyingState のフィールドにすると、2 回目の飛行の枚数はどうなりますか。', choices: ['1 回目の続きから数える', '0 から数える', 'いつも 2 になる'], answer: 1, explain: '飛ぶたびに new FlyingState() で新しいオブジェクトを作るので、フィールドも 0 から始まります。' },
+]} />
+
+## まとめ
+
+<Summary>
+- bool の旗を何本も持つと、組み合わせが増え、あってはいけない組み合わせも作れてしまう。
+- 様子を enum の 1 つの値で持つと、同時に 2 つの様子にならない。switch で様子ごとに反応を分けられる。
+- 仕事が増えると、1 つの様子についての仕事があちこちに散らばり、書き忘れが起きる。
+- 状態は、様子ごとにクラスを作り、キーへの反応・毎フレームの仕事・入るとき・出るときの仕事をまとめる形。今の様子のオブジェクトに仕事を任せる。
+- 次の様子を決めるのは今の様子のクラス、入れ替えるのは 1 か所(ChangeTo)だけにすると、Exit と Enter が必ず呼ばれる。
+- 様子が少ないうちは、bool や enum と switch で足りる。
+</Summary>
+
+次の回では、竿に魚が釣れたことを、図鑑や大会など、いくつもの相手に知らせる形を作ります。[観察者](../06-observer/)へ進みましょう。
+
+:::note[参考書]
+この回の題材は『Game Programming Patterns』(Robert Nystrom)の「[State](https://gameprogrammingpatterns.com/state.html)」でも扱われています(英語・Web で無料で読めます)。このページの説明・例・コードは、このサイトで独自に書いたものです。
+:::
