@@ -43,7 +43,8 @@ namespace CSharpLearn.GamePatterns.EventQueue
         void Update()
         {
             Frames++;
-            // 出している途中に積まれた物は、次のフレームに回します。先に数を決めておくのはそのためです。
+            // 出している途中に新しく列に足された物は、次のフレームに回します。先に数を決めておくのはそのためです。
+            // (まだ待っている同じお知らせの数を増やしただけなら、その数はこのフレームに一緒に出ます。)
             int count = Math.Min(waiting.Count, maxPerFrame);
             for (int i = 0; i < count; i++)
             {

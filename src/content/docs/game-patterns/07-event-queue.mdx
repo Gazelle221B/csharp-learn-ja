@@ -186,7 +186,7 @@ import sceneCode from '../../../../unity/Assets/GamePatterns/07-event-queue/Scri
 
 この節は、[Unity Basics](../../unity/basics/) を読んだ人向けです。まだの人は飛ばしてかまいません。
 
-Unity では、`Update` がちょうど「毎フレーム 1 回呼ばれる、画面の係」になります。`NoticeQueue` は、`Send` で積むだけにして、`Update` の初めに `Math.Min(待っている数, MaxPerFrame)` で出す数を決め、その数だけ取り出します。出している途中に積まれた物は、次のフレームに回ります。
+Unity では、`Update` がちょうど「毎フレーム 1 回呼ばれる、画面の係」になります。`NoticeQueue` は、`Send` で積むだけにして、`Update` の初めに `Math.Min(待っている数, MaxPerFrame)` で出す数を決め、その数だけ取り出します。出している途中に新しく列に足された物は、次のフレームに回ります。ただし、まだ待っている同じお知らせの数を増やしただけなら、増えた数はそのお知らせと一緒に出ます。
 
 <ConceptDiagram diagram={eventQueueDiagrams.unityQueue} />
 
