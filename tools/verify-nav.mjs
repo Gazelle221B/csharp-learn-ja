@@ -571,6 +571,124 @@ async function checkMissingSemester(browser, site, width, theme) {
   }
 }
 
+async function checkGamePatterns(browser, site, width, theme) {
+  const lessons = ['01-game-loop', '02-update-method', '03-double-buffer'];
+  const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: theme, reducedMotion: 'reduce' });
+  await context.addInitScript((theme) => localStorage.setItem('starlight-theme', theme), theme);
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  // 図の中の部品が、枠からはみ出したり、同じ並びの隣の部品と重なったりしていないかを調べます。
+  const layoutProblems = (diagram) => diagram.locator('.viz-stage').evaluate((stage) => {
+    const problems = [];
+    const stageBox = stage.getBoundingClientRect();
+    for (const node of stage.querySelectorAll('.gpv *')) {
+      if (!node.checkVisibility()) continue;
+      const box = node.getBoundingClientRect();
+      if (box.right > stageBox.right + 1 || box.left < stageBox.left - 1) problems.push(`outside: ${node.className || node.tagName}`);
+      if (node.scrollWidth > node.clientWidth + 1 && getComputedStyle(node).overflowX !== 'visible') problems.push(`scroll: ${node.className}`);
+    }
+    for (const group of stage.querySelectorAll('.gpv-row, .gpv-chips, .gpv-cells, .gpv-legend, .gpv-screen, .gpv-sky, .gpv-list')) {
+      const children = [...group.children].filter((child) => child.checkVisibility() && getComputedStyle(child).visibility !== 'hidden')
+        .map((child) => child.getBoundingClientRect());
+      for (let a = 0; a < children.length; a++) {
+        for (let b = a + 1; b < children.length; b++) {
+          const [p, q] = [children[a], children[b]];
+          const overlap = Math.min(p.right, q.right) - Math.max(p.left, q.left) > 1 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 1;
+          if (overlap) problems.push(`overlap in ${group.className}`);
+        }
+      }
+    }
+    return problems;
+  });
+  // 段階を最後まで進め、どの段階でも文と図が変わり、重なりとはみ出しがないことを確かめます。
+  async function walk(diagram, label) {
+    const note = diagram.locator('.viz-note');
+    const first = await note.innerText();
+    assert.ok(first.trim().length > 0);
+    assert.deepEqual(await layoutProblems(diagram), [], label);
+    const next = diagram.getByRole('button', { name: '次の段階へ', exact: true });
+    let steps = 1;
+    while (await next.isEnabled()) {
+      const before = await note.innerText();
+      const stage = await diagram.locator('.viz-stage').innerHTML();
+      await next.press('Enter');
+      assert.notEqual(await note.innerText(), before);
+      assert.notEqual(await diagram.locator('.viz-stage').innerHTML(), stage);
+      assert.deepEqual(await layoutProblems(diagram), [], `${label} step ${++steps}`);
+      await noOverflow(page, `${label} step ${steps}`);
+    }
+    assert.ok(steps >= 3, label);
+    await diagram.getByRole('button', { name: '最初から', exact: true }).click();
+    assert.equal(await note.innerText(), first);
+    return steps;
+  }
+  try {
+    await check(`${width}px ${theme} top page lists the game patterns among the optional paths`, async () => {
+      await page.goto(site.url);
+      const group = page.locator('[data-path-map] .path-map-group').filter({ hasText: '基礎を身に付けたあとに選ぶ' });
+      assert.equal(await group.locator('a[href$="/game-patterns/"]').count(), 1);
+      await noOverflow(page, 'top page');
+    });
+    for (const slug of ['', ...lessons]) {
+      await check(`${width}px ${theme} game patterns ${slug || 'overview'} shows diagrams that advance and react to sliders`, async () => {
+        const response = await page.goto(`${site.url}game-patterns/${slug ? slug + '/' : ''}`);
+        assert.equal(response?.status(), 200);
+        assert.equal(await page.locator('html').getAttribute('data-theme'), theme);
+        if (!slug) {
+          for (const lesson of lessons) assert.equal(await page.locator(`[data-map-lesson="game-patterns/${lesson}"]`).count(), 1);
+        } else {
+          // 各回は、Unity の画面(第1回は 2 枚、ほかは 1 枚)と、参考書の注記を持つ。
+          // 画像はビルドで /_astro/ に移るので、Game ビューを写した alt で選びます。
+          const shots = page.locator('main .sl-markdown-content img[alt*="Game ビュー"]');
+          assert.equal(await shots.count(), slug === '01-game-loop' ? 2 : 1);
+          for (const shot of await shots.all()) {
+            await shot.scrollIntoViewIfNeeded();
+            assert.ok(await shot.evaluate(async (image) => { image.loading = 'eager'; await image.decode(); return image.naturalWidth > 0; }));
+          }
+          assert.equal(await page.locator('main .sl-markdown-content a[href="https://gameprogrammingpatterns.com/' + slug.slice(3) + '.html"]').count() >= 1, true);
+        }
+        if (slug === '03-double-buffer') {
+          // 本文の「概要」へのリンクは ../ と書いているので、ブラウザが解決した先で確かめます。
+          const targets = await page.locator('main .sl-markdown-content a').evaluateAll((links) => links.map((link) => link.href));
+          assert.ok(targets.some((href) => new URL(href).pathname.endsWith('/game-patterns/')));
+        }
+        await noOverflow(page, `game patterns ${slug || 'overview'}`);
+        const diagrams = page.locator('main cs-learn-viz:is([data-id="game-loop"], [data-id="update-method"], [data-id="double-buffer"])');
+        assert.ok(await diagrams.count() >= (slug ? 3 : 1));
+        let index = 0;
+        for (const diagram of await diagrams.all()) {
+          const label = `game patterns ${slug || 'overview'} diagram ${++index}`;
+          await diagram.scrollIntoViewIfNeeded();
+          await diagram.locator('.viz-stage .gpv').waitFor({ state: 'visible' });
+          assert.equal(await diagram.locator('.viz-player').getAttribute('data-viz-theme'), theme);
+          assert.equal(await diagram.locator('.viz-note').getAttribute('aria-live'), 'polite');
+          await walk(diagram, label);
+          const sliders = diagram.locator('input[type="range"]');
+          for (const slider of await sliders.all()) {
+            const { min, max, value, step } = await slider.evaluate((input) => ({
+              min: Number(input.min), max: Number(input.max), value: Number(input.value), step: Number(input.step) }));
+            for (const target of [min, max, value === min ? min + step : value]) {
+              await diagram.getByRole('button', { name: '次の段階へ', exact: true }).press('Enter');
+              const before = await diagram.locator('.viz-note').innerText();
+              await slider.fill(String(target));
+              // つまみを動かすと、文と図は最初の段階から作り直される。
+              assert.equal(await diagram.getByRole('button', { name: '前の段階へ', exact: true }).isEnabled(), false, label);
+              if (target !== value) assert.notEqual(await diagram.locator('.viz-note').innerText(), before, label);
+              await walk(diagram, `${label} slider ${target}`);
+            }
+            await slider.fill(String(value));
+          }
+        }
+        await screenshot(page, `${width}-${theme}-game-patterns-${slug || 'overview'}`);
+        assert.deepEqual(errors, []);
+      });
+    }
+  } finally {
+    await context.close();
+  }
+}
+
 async function checkUnitySeries(browser, site, width, theme, series) {
   const { directory, label, lessons, previous, previewAlt, checkSliders } = series;
   const path = `unity/${directory}`;
@@ -1167,6 +1285,7 @@ async function main() {
         await checkUnitySeries(browser, site, width, theme, renderingSeries);
         await checkUnitySeries(browser, site, width, theme, advancedRenderingSeries);
         await checkMissingSemester(browser, site, width, theme);
+        await checkGamePatterns(browser, site, width, theme);
       }
       if (width === 320) continue;
       await checkMovementLessons(browser, site, width);

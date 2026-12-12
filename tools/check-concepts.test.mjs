@@ -112,6 +112,31 @@ test('limits course prerequisites to the paths and lesson that use them', () => 
   ]);
 });
 
+test('treats Unity Basics and the explained Unity callbacks as known on game pattern pages only', () => {
+  const use = fence('void Update() { }\nvoid FixedUpdate() { }\nvoid LateUpdate() { }\nvar pool = new ObjectPool();');
+  const ordered = {
+    path: [lesson('get-started/first', use), lesson('game-patterns/01-game-loop', use)],
+    course: [],
+    unity: ['unity/basics/01-game-objects-and-scripts', 'unity/movement/02-physics', 'unity/movement/04-orbit-camera',
+      'unity/object-management/03-reusing-objects'].map((slug) => lesson(slug)),
+  };
+  const registry = [
+    { id: 'unity-update', name: 'Update', code: [/\bvoid\s+Update\s*\(/],
+      introducedIn: { unity: 'unity/basics/01-game-objects-and-scripts' } },
+    { id: 'fixed-update', name: 'FixedUpdate', code: [/\bvoid\s+FixedUpdate\s*\(/],
+      introducedIn: { unity: 'unity/movement/02-physics' } },
+    { id: 'unity-late-update', name: 'LateUpdate', code: [/\bvoid\s+LateUpdate\s*\(/],
+      introducedIn: { unity: 'unity/movement/04-orbit-camera' } },
+    { id: 'unity-object-pool', name: 'ObjectPool', code: [/\bnew\s+ObjectPool\b/],
+      introducedIn: { unity: 'unity/object-management/03-reusing-objects' } },
+  ];
+  assert.deepEqual(checkLessons(ordered, registry).findings.map(({ page, concept }) => [page, concept]), [
+    ['get-started/first', 'unity-update'], ['get-started/first', 'fixed-update'],
+    ['get-started/first', 'unity-late-update'], ['get-started/first', 'unity-object-pool'],
+    ['game-patterns/01-game-loop', 'unity-object-pool'],
+  ]);
+});
+
 test('distinguishes term links, physical lines, quiz snippets, and masked code', () => {
   const use = [
     '[デリゲート](../teach/)',

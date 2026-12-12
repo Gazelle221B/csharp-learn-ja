@@ -44,6 +44,7 @@ test('draft pages and their teaching links are excluded in production and includ
     cpSync(join(root, 'unity/Assets/MarchingSquares'), join(fixtureRoot, 'unity/Assets/MarchingSquares'), { recursive: true });
     cpSync(join(root, 'unity/Assets/Rendering'), join(fixtureRoot, 'unity/Assets/Rendering'), { recursive: true });
     cpSync(join(root, 'unity/Assets/AdvancedRendering'), join(fixtureRoot, 'unity/Assets/AdvancedRendering'), { recursive: true });
+    cpSync(join(root, 'unity/Assets/GamePatterns'), join(fixtureRoot, 'unity/Assets/GamePatterns'), { recursive: true });
     const page = join(fixtureRoot, 'src/content/docs/get-started/04-variables-and-types.mdx');
     const content = readFileSync(page, 'utf8');
     writeFileSync(page, content.replace(/^---\r?\n/, '---\ndraft: true # unpublished\n'));
@@ -376,6 +377,31 @@ test('the twelve Missing Semester lessons follow Advanced and connect map, check
   }
   // Unity は学習パスの続きなので、シェルの概念も既習として扱われる。
   assert.ok(byPage.get('unity').prior.some(({ concept }) => concept.id === 'shell-pipe'));
+});
+
+test('the three game pattern lessons follow Missing Semester and connect map, checkpoints and glossary', () => {
+  const series = 'game-patterns';
+  const slugs = ['01-game-loop', '02-update-method', '03-double-buffer'].map((slug) => `${series}/${slug}`);
+  const start = lessons.path.findIndex(({ slug }) => slug === series);
+  assert.equal(lessons.path[start - 1].slug, 'missing-semester/12-beyond-code');
+  assert.deepEqual(lessons.path.slice(start, start + slugs.length + 1).map(({ slug }) => slug), [series, ...slugs]);
+  assert.equal(lessons.path[start].overview, true);
+  assert.equal(lessons.path.at(-1).slug, slugs.at(-1));
+  const nodes = getKnowledgeMap().find(({ id }) => id === series).nodes;
+  const glossary = regions.flatMap(({ entries }) => entries);
+  for (const slug of slugs) {
+    assert.ok(byPage.has(slug), slug);
+    assert.equal(nodes.filter(({ pages }) => pages.includes(slug)).length, 1, slug);
+    assert.equal(checkpointNotes[slug].length, 3, slug);
+    const entries = glossary.filter(({ concept }) => concept.introducedIn.path === slug);
+    assert.ok(entries.length > 0, slug);
+    for (const { concept, pages } of entries) {
+      assert.ok(pages.some((page) => page.slug === slug && page.anchor), concept.id);
+    }
+  }
+  // 第3回は、第1回と第2回で学んだ概念の上に立つ。Unity も学習パスの続きなので、パターンを既習として扱う。
+  assert.ok(byPage.get(slugs[2]).prior.some(({ concept }) => concept.id === 'update-order'));
+  assert.ok(byPage.get('unity').prior.some(({ concept }) => concept.id === 'double-buffer'));
 });
 
 test('the seven Advanced Rendering lessons follow Rendering and connect map, checkpoints and glossary', () => {

@@ -117,11 +117,24 @@ export function pathCourseTarget(concept, page) {
   }
 }
 
+// ゲームプログラミングのパターンの「Unity で使う」は、Unity Basics を読んだ人向けです。
+// Basics までに学ぶ Unity の概念と、ページでその場で説明する FixedUpdate・LateUpdate を既習とします。
+const gamePatternsUnityExtras = new Set(['fixed-update', 'unity-late-update']);
+
+export function pathUnityTarget(concept, page) {
+  if (page !== 'game-patterns' && !page.startsWith('game-patterns/')) return undefined;
+  const target = concept.introducedIn.unity;
+  if (!target) return undefined;
+  if (target === 'unity' || target.startsWith('unity/basics/') || gamePatternsUnityExtras.has(concept.id)) return target;
+  return undefined;
+}
+
 export function conceptStatus(concept, page, track, positions) {
   const target = concept.introducedIn[track];
   if (track === 'unity' && concept.introducedIn.path) return null;
   if (target && positions[track].get(target) <= positions[track].get(page)) return null;
   if (!target && pathCourseTarget(concept, page)) return null;
+  if (!target && track === 'path' && pathUnityTarget(concept, page)) return null;
   if (concept.preview?.includes(page)) return null;
   if (target) return { status: 'early', target };
   return {
@@ -292,7 +305,7 @@ export function renderReport(report) {
     '# 教材の概念チェック', '',
     `${summary.pages} ページ、${summary.concepts} 概念、C# コードブロック ${summary.fences} 件、クイズ ${summary.quizComponents} 組 ${summary.quizQuestions} 問、外部 C# 参照 ${summary.references} 件（${summary.uniqueCodeFiles} ファイル）。`, '',
     'コードの件数はページ・ファイル・行・概念ごとに集計します。本文の用語と概要ページに並ぶ構文名は文脈を目視確認する候補です。', '',
-    '同じ列の後続ページで教える場合は「先取り」、別の列にだけ学ぶページがある場合は「この列で未教授」と表示します。総合演習と発展ではコース第4週の Random と JSON、第6週のファイル入出力も既習とします。ソースジェネレーターでは第7週の正規表現も使います。Unity では学習パスの内容を既習とします。', '',
+    '同じ列の後続ページで教える場合は「先取り」、別の列にだけ学ぶページがある場合は「この列で未教授」と表示します。総合演習と発展ではコース第4週の Random と JSON、第6週のファイル入出力も既習とします。ソースジェネレーターでは第7週の正規表現も使います。Unity では学習パスの内容を既習とします。ゲームプログラミングのパターンでは、Unity Basics までの Unity の概念と、ページで説明する FixedUpdate・LateUpdate も既習とします。', '',
     '| 列 | ページ数 | 先取り | この列で未教授 | 全列で未教授 | 用語の要確認 |',
     '| --- | ---: | ---: | ---: | ---: | ---: |',
   ];

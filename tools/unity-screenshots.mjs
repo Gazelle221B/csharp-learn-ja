@@ -24,9 +24,10 @@ const selectedSeries = [
     ['--marching-squares-only', 'marching-squares'],
     ['--rendering-only', 'rendering'],
     ['--advanced-rendering-only', 'advanced-rendering'],
+    ['--game-patterns-only', 'game-patterns'],
 ].filter(([option]) => process.argv.includes(option)).map(([, series]) => series);
 const captureSeries = process.argv.includes('--capture-all') ? [] : selectedSeries
-    .filter((series) => ['pseudorandom-noise', 'pseudorandom-surfaces', 'prototypes', 'tower-defense', 'flow', 'custom-srp', 'hex-map', 'mesh-basics', 'marching-squares', 'rendering', 'advanced-rendering'].includes(series));
+    .filter((series) => ['pseudorandom-noise', 'pseudorandom-surfaces', 'prototypes', 'tower-defense', 'flow', 'custom-srp', 'hex-map', 'mesh-basics', 'marching-squares', 'rendering', 'advanced-rendering', 'game-patterns'].includes(series));
 
 function capture(editor, project, staging, log) {
     return new Promise((resolve, reject) => {
@@ -85,6 +86,7 @@ async function main() {
         ['marching-squares', 'MarchingSquares', 5],
         ['rendering', 'Rendering', 20],
         ['advanced-rendering', 'AdvancedRendering', 7],
+        ['game-patterns', 'GamePatterns', 3],
     ]) {
         if (captureSeries.length && series !== captureSeries[0]) continue;
         const directories = (await readdir(path.join(root, 'unity/Assets', folder), { withFileTypes: true }))
@@ -119,8 +121,9 @@ async function main() {
                 throw new Error('画像形式または横幅が想定と異なります。' + file);
             }
         }
-        if ([...counts].some(([lesson, count]) => count < 3 || count > (lesson.startsWith('basics/') ? 6 : 4))) {
-            throw new Error('Basics の各回は 3〜6 枚、ほかの Unity シリーズの各回は 3〜4 枚を撮影してください。');
+        if ([...counts].some(([lesson, count]) => lesson.startsWith('game-patterns/') ? count < 1 || count > 2
+            : count < 3 || count > (lesson.startsWith('basics/') ? 6 : 4))) {
+            throw new Error('Basics の各回は 3〜6 枚、ゲームプログラミングのパターンの各回は 1〜2 枚、ほかの Unity シリーズの各回は 3〜4 枚を撮影してください。');
         }
         for (const lesson of lessons) await mkdir(path.join(destination, lesson), { recursive: true });
         let saved = 0;

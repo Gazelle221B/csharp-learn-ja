@@ -1,0 +1,5 @@
+{
+  "name": "CSharpLearn.GamePatterns.DoubleBuffer",
+  "rootNamespace": "CSharpLearn.GamePatterns.DoubleBuffer",
+  "references": []
+}

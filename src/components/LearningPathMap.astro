@@ -7,7 +7,7 @@ import PathProgress from './PathProgress.astro';
 const available = new Set((await getCollection('docs', ({ data }) =>
   !data.draft || import.meta.env.DEV
 )).map(({ id }) => id));
-const next = new Set(['advanced', 'missing-semester', 'unity']);
+const next = new Set(['advanced', 'missing-semester', 'game-patterns', 'unity']);
 const groups = [
   { label: '短い単元で順に学ぶ', series: paths.filter(({ slug }) => slug !== 'course' && !next.has(slug)), ordered: true },
   { label: '週ごとの講義から始める', series: paths.filter(({ slug }) => slug === 'course'), ordered: false },

@@ -1,0 +1,256 @@
+---
+title: ゲームループ
+description: 入力を見る、状態を進める、描く、を休まずくり返すゲームループを作り、機械の速さが違っても同じ時間で同じだけ進むように、決まった刻みで時間を進めます。
+tldr:
+  - '🎯 機械の速さに左右されずにゲームを進められる!'
+  - '💡 経った時間を貯め、決まった刻みごとに進める'
+  - '⚠️ 取り戻す回数には上限を付ける'
+sidebar:
+  order: 1
+module:
+  minutes: 45
+  level: 中級
+  objectives:
+    - ゲームループの 1 周でする 3 つのこと(入力を見る・進める・描く)を説明できる
+    - 1 周で 1 回進めるだけだと、機械の速さで進み方が変わることを確かめられる
+    - 経った時間を貯め、決まった刻みごとに進めるループを書ける
+    - 遅れを取り戻す回数に上限が要る理由を説明できる
+    - Unity の Update と FixedUpdate が、このループのどこにあたるかを説明できる
+  prerequisites:
+    - '[概要](../)'
+references:
+  - title: 'Game Programming Patterns: Game Loop(英語)'
+    url: https://gameprogrammingpatterns.com/game-loop.html
+  - title: 'Unity Manual: Event function execution order(英語)'
+    url: https://docs.unity3d.com/6000.0/Documentation/Manual/execution-order.html
+  - title: 'Unity Manual: Time settings(英語)'
+    url: https://docs.unity3d.com/6000.0/Documentation/Manual/class-TimeManager.html
+---
+import { Code } from '@astrojs/starlight/components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { gameLoopDiagrams } from '../../../viz/game-patterns/diagrams';
+import railRobotCode from '../../../../unity/Assets/GamePatterns/01-game-loop/Scripts/RailRobot.cs?raw';
+import sceneCode from '../../../../unity/Assets/GamePatterns/01-game-loop/Scripts/GamePatterns01Scene.cs?raw';
+
+これまでのプログラムは、`Console.ReadLine` で打たれるのを待ち、打たれたら答えを出して終わりました。
+ゲームは違います。キーを何も押していなくても、敵は歩き、時計は進み、画面は描き直されます。
+そのためにゲームの中心には、同じ仕事を休まずくり返すループがあります。この回では、そのループを小さな「線路の上のロボット」で作ります。
+
+## 1 周でする 3 つのこと
+
+ゲームのループは、1 周ごとに次の 3 つをします。
+
+1. **入力を見る** — 今どのキーが押されているかを見る。押されていなくても待たない。
+2. **進める** — 入力と時間に合わせて、ゲームの中の物(ここではロボットの位置)を変える。
+3. **描く** — 今の様子を画面に出す。
+
+1 周で 1 枚の絵を描くので、ループの 1 周を **フレーム** とも呼びます。
+
+次の例は、8 マスの線路の上で、ロボット `R` を左右に動かします。毎回同じ結果になるように、押されたキーは前もって配列に並べてあります(本物のゲームなら、ここでキーボードを見ます)。
+
+<Run src="game-patterns/01-game-loop/loop.cs" />
+
+<Viz id="game-loop" caption="loop.cs の 1 周ずつ。入力を見る・進める・描くの 3 つが、周ごとにくり返されます。" props={{ kind: 'cycle' }} />
+
+3 周目は入力が「なし」ですが、ループは止まらずに 1 周して、同じ位置を描いています。ここが `Console.ReadLine` との違いです。
+
+<ConceptDiagram diagram={gameLoopDiagrams.waiting} />
+
+<ConceptDiagram diagram={gameLoopDiagrams.loopTrace} />
+
+## 機械が速いと、ゲームも速くなる
+
+さっきのループは、1 周で 1 マス進めます。では、1 周にかかる時間が機械によって違うとどうなるでしょうか。
+速いパソコンでは 1 周が短く、古いパソコンや、ほかの仕事で忙しいときは 1 周が長くなります。
+
+次の例は、本物の時計の代わりに「1 周にかかる時間」を数で決めて、2 台の機械を 2 秒(2000 ミリ秒)ずつ動かします。
+
+<Run src="game-patterns/01-game-loop/machines.cs" />
+
+<Viz id="game-loop" caption="1 周で 1 マス進めるループを、2 台の機械で 2 秒動かしたところ。スライダーで遅い機械の 1 周の時間を変えると、差も変わります。" props={{ kind: 'machines', mode: 'naive' }} />
+
+同じ 2 秒なのに、速い機械のロボットは 16 マス、遅い機械のロボットは 4 マス進みました。
+遊ぶ人から見ると、機械によってゲームの速さが変わってしまいます。
+
+<ConceptDiagram diagram={gameLoopDiagrams.machines} />
+
+## 決まった刻みで進める
+
+直し方の考えは、「周」ではなく「時間」で進めることです。
+
+- ゲームの中の時間を、**決まった刻み**(この例では 250 ミリ秒)ずつ進めると決めます。1 回進めると、ゲームの中で 250 ミリ秒たちます。
+- 1 周にかかった時間を、変数 `lag`(まだゲームに反映していない時間)に足していきます。
+- `lag` が刻み 1 つ分以上あるあいだ、1 回進めて、`lag` から刻みを引きます。
+- 描くのは、これまでどおり 1 周に 1 回です。
+
+<ConceptDiagram diagram={gameLoopDiagrams.fixedFlow} />
+
+<Run src="game-patterns/01-game-loop/fixed-step.cs" />
+
+<Viz id="game-loop" caption="決まった刻み(250 ミリ秒)で進めるループを、2 台の機械で動かしたところ。描いた回数は違っても、進めた回数はそろいます。" props={{ kind: 'machines', mode: 'fixed' }} />
+
+速い機械は 2 周に 1 回、遅い機械は 1 周に 2 回進めました。描いた回数は 16 回と 4 回で違いますが、**進めた回数はどちらも 8 回** で、ロボットは同じ 8 マスにいます。
+
+<ConceptDiagram diagram={gameLoopDiagrams.lagFast} />
+
+<ConceptDiagram diagram={gameLoopDiagrams.lagSlow} />
+
+速い機械は、進めていない周にも描いています。同じ位置を 2 回描くことになりますが、その分、絵の出る回数は多くなります。描く回数(なめらかさ)は機械に任せ、進む量(ゲームの中身)は時間で決める、という分け方です。
+
+## 1 周だけ重かったら
+
+ファイルを読むときなどに、1 周だけ長くかかることがあります。決まった刻みのループは、その周でまとめて何回も進めて、遅れを取り戻します。
+
+ただし、取り戻す回数には **上限** を付けます。進める 1 回そのものに刻みより長い時間がかかる機械では、取り戻そうとして進めるほどその周が長くなり、遅れが増え続けるからです。上限を超えた遅れは捨てます。捨てると、その分だけゲームがゆっくり進んだように見えますが、止まらずに動き続けます。
+
+<Run src="game-patterns/01-game-loop/hiccup.cs" />
+
+<Viz id="game-loop" caption="1 周だけ長くかかったときの取り戻し方。スライダーで 3 周目にかかった時間を変えると、進める回数と捨てる時間が変わります。" props={{ kind: 'catch-up' }} />
+
+<ConceptDiagram diagram={gameLoopDiagrams.hiccup} />
+
+<ConceptDiagram diagram={gameLoopDiagrams.spiral} />
+
+## ほかのやり方と比べる
+
+時間に合わせるやり方は、ほかにもあります。
+
+- **休んで合わせる** — 1 周を 250 ミリ秒と決め、早く終わった周は残りの時間を休みます。速い機械には効きますが、遅い機械は休む時間がないので、遅いままです。
+- **かかった時間を掛ける** — 1 周ごとに「速さ × かかった時間」だけ進めます。どの機械でも、だいたい同じだけ進みます。
+
+<ConceptDiagram diagram={gameLoopDiagrams.restWait} />
+
+2 つ目は分かりやすいのですが、小数の計算には小さな誤差があります。次の例は、どちらも 1 秒分(速さは 1 秒に 1 マス)進めたつもりの 2 台を比べます。
+
+<Run src="game-patterns/01-game-loop/variable-step.cs" />
+
+`0.1` を 10 回足した値は、ちょうど `1` になりません。誤差の出方は、何秒ずつ足したかで変わります。同じ入力でも、1 周の長さ次第で結果が少しずれるので、録った入力の再生や、2 台のパソコンで同じ結果を出す対戦では困ります。また、1 周が長いと 1 回で大きく動くので、ぶつかる計算が不安定になります。
+
+決まった刻みで進めると、どの機械でも同じ大きさの刻みを同じ回数だけ足すので、結果をそろえやすくなります(入力をどの刻みで使うかもそろえます)。
+
+<ConceptDiagram diagram={gameLoopDiagrams.rounding} />
+
+<ConceptDiagram diagram={gameLoopDiagrams.threeWays} />
+
+### 刻みの大きさ
+
+刻みを小さくすると動きは細かくなりますが、1 秒に進める回数が増えて、遅い機械では取り戻しが追いつかなくなります。大きくすると軽くなりますが、1 回で大きく動くので、速い物が薄い壁を飛び越えることがあります。ゲームの中身と、遊ぶ人の機械に合わせて決めます。
+
+<ConceptDiagram diagram={gameLoopDiagrams.stepSize} />
+
+<details>
+<summary>進めた位置と描く位置のずれ</summary>
+
+速い機械は、進めていない周にも描きます。そのとき画面に出るのは、少し前に進めた位置です。たとえば `lag` が刻みの半分残っているときは、本当は「刻み半分ぶん先」にいるはずです。
+そこで、描くときだけ「前の位置と次の位置の間」を `lag` の割合で求めて描く方法があります。ゲームの中身は変えずに、見た目だけをなめらかにします。このページの例では使いません。
+
+</details>
+
+## 使わないほうがよい場面
+
+- **押されたときだけ変わるゲーム** — パズルやカードのゲームで、時間で動く物が何もないなら、休まず回るループは要りません。押されたら 1 回だけ進めて描けば十分で、その間は電池も減りません。
+- **ループを持っている道具の上で作るとき** — Unity などのゲームエンジンは、ループを自分で持っています。自分でループを書かず、道具が呼ぶ場所に処理を書きます(この後の「Unity で使う」で見ます)。
+- **休まず回し続けるループ** は、それだけで電気を使います。ノートパソコンやスマートフォンでは、1 秒に描く回数に上限を付けて、余った時間は休みます。
+
+<ConceptDiagram diagram={gameLoopDiagrams.powerCap} />
+
+<ConceptDiagram diagram={gameLoopDiagrams.whenNot} />
+
+## 演習
+
+<Exercise id="game-patterns-01-ex1" title="刻みを 200 ミリ秒にする" starter="game-patterns/01-game-loop/ex1.starter.cs" solution="game-patterns/01-game-loop/ex1.cs" hints={["`while (lag >= Step)` のループを書きます。", "ループの中で `updates++;` と `lag -= Step;` をします。"]}>
+`TODO` の所に、刻みごとに進めるループを書いてください。2 台の機械で、進めた回数がそろいます。
+
+```text
+速い機械: 描いた 20 回、進めた 10 回
+遅い機械: 描いた 5 回、進めた 10 回
+```
+</Exercise>
+
+<ConceptDiagram diagram={gameLoopDiagrams.ex1} />
+
+<Exercise id="game-patterns-01-ex2" title="ばらばらな周の長さ" starter="game-patterns/01-game-loop/ex2.starter.cs" solution="game-patterns/01-game-loop/ex2.cs" hints={["最初に `lag += frames[i];` をします。", "`while (lag >= Step)` の中で、`position++`・`updates++`・`lag -= Step` をします。"]}>
+1 周にかかる時間が周ごとに違う場合です。`TODO` を書いて、各周で何回進めたかと、最後の位置を表示してください。
+
+```text
+1 周目: 進めた 0 回
+2 周目: 進めた 1 回
+3 周目: 進めた 1 回
+4 周目: 進めた 0 回
+5 周目: 進めた 3 回
+位置 5、残り 0 ミリ秒
+```
+</Exercise>
+
+<ConceptDiagram diagram={gameLoopDiagrams.ex2} />
+
+## Unity で使う
+
+この節は、[Unity Basics](../../unity/basics/) を読んだ人向けです。まだの人は飛ばしてかまいません。
+
+Unity では、ゲームループを自分で書きません。ループは Unity が持っていて、フレームごとに、ゲームオブジェクトに付いたコンポーネントのメソッドを呼びます。Basics で使った `Update` は「1 フレームに 1 回」呼ばれるメソッドで、`Time.deltaTime` はそのフレームにかかった秒数(周ごとに違う時間)でした。
+
+このページの「決まった刻みで進める」にあたるのが **`FixedUpdate`** です(Basics では使っていません)。
+
+- `FixedUpdate` は、刻み 1 つ分(`Time.fixedDeltaTime` 秒)の時間が貯まるごとに呼ばれます。フレームが長ければ 1 フレームに何回も、短ければ 0 回のこともあります。このページの `while (lag >= Step)` と同じです。
+- 刻みの大きさは、メニューの **Edit > Project Settings > Time** の **Fixed Timestep** で決めます。このサイトのプロジェクトでは約 0.02 秒です。
+- 同じ画面の **Maximum Allowed Timestep** は、1 フレームで取り戻す時間の上限です。このページの `MaxUpdates` にあたります。
+
+<ConceptDiagram diagram={gameLoopDiagrams.unityFrame} />
+
+<ConceptDiagram diagram={gameLoopDiagrams.unityTime} />
+
+次のロボットは、位置を `FixedUpdate` で進め、`Update` では入力を見て見た目を置くだけにしています。スペースキーで止めたり動かしたりできます。
+
+キーボードは **Input System** という Unity の部品で読みます(Basics では使っていません)。`Keyboard.current` は今つながっているキーボード(なければ `null`)で、`spaceKey.wasPressedThisFrame` は「このフレームでスペースキーが押された」ときだけ `true` になります。押しっぱなしでも、`true` になるのは押した最初のフレームだけです。
+
+<ConceptDiagram diagram={gameLoopDiagrams.pressed} />
+
+<Code code={railRobotCode} lang="csharp" title="Assets/GamePatterns/01-game-loop/Scripts/RailRobot.cs" />
+
+<details>
+<summary>場面を作るスクリプト(GamePatterns01Scene.cs)</summary>
+
+カメラ・線路・ロボットをコードで作り、進めたときに緑の点、描いたときに青い線を置きます。`GameObject.CreatePrimitive` は箱や球をコードで作る命令です。`Stepped` と `Drawn` は、[イベント](../../functional-and-linq/02-events/)で学んだ `event` です。
+
+<Code code={sceneCode} lang="csharp" title="Assets/GamePatterns/01-game-loop/Scripts/GamePatterns01Scene.cs" />
+
+</details>
+
+試すには、`unity/Assets/GamePatterns/01-game-loop` のフォルダを、URP のプロジェクトの `Assets` に写します。新しい場面で空のゲームオブジェクトを作り、`GamePatterns01Scene` を付けて Play を押します。
+
+<ConceptDiagram diagram={gameLoopDiagrams.marks} />
+
+1 フレームが約 1/60 秒のときは、描いた回数(青い線)のほうが、進めた回数(緑の点)より多くなります。
+
+![1 フレーム約 1/60 秒で動かした Game ビュー。上に並ぶ青い線(描いた位置)のほうが、線路の下の緑の点(進めた位置)より少し多く、間隔も細かい。](../../../assets/unity/game-patterns/01-game-loop/fast-frames.png)
+
+1 フレームに 0.1 秒かかるようにすると、青い線と青い線のあいだに、緑の点が 5 つずつ並びます。1 フレームの間に、刻み(0.02 秒)の分だけ 5 回進めたからです。ロボットの進む速さは、どちらも同じです。
+
+![1 フレーム 0.1 秒で動かした Game ビュー。青い線の間隔が広くなり、そのあいだに緑の点が 5 つずつ並ぶ。](../../../assets/unity/game-patterns/01-game-loop/slow-frames.png)
+
+## 知識チェック
+
+<Quiz id="game-patterns-01-quiz" questions={[
+  { q: 'ゲームループが、入力を見るときに `Console.ReadLine` のように待たないのはなぜですか。', choices: ['待つと、何も押されていない間にゲームが止まるから', '待つとコンパイルエラーになるから', '待つと入力を読めないから'], answer: 0, explain: '敵や時計は、押されていなくても動き続けます。ゲームのループは「今押されているか」だけを見て、すぐ次へ進みます。' },
+  { q: '1 周で 1 マス進めるループを、1 周 125 ミリ秒と 500 ミリ秒の機械で 2 秒動かしました。進んだマスはどうなりますか。', choices: ['どちらも 4 マス', '16 マスと 4 マス', 'どちらも 16 マス'], answer: 1, explain: '周の数だけ進むので、2000 ÷ 125 = 16 周と、2000 ÷ 500 = 4 周になります。' },
+  { q: '刻み 250 ミリ秒で進めるループに、1 周 500 ミリ秒かかりました。その周で何回進めますか。', choices: ['0 回', '1 回', '2 回'], answer: 2, explain: 'lag が 500 になり、250 を 2 回引けます。遅い機械は、1 周でまとめて進めて追いつきます。' },
+  { q: '遅れを取り戻す回数に上限を付ける理由はどれですか。', choices: ['描く回数をそろえるため', '進める 1 回に刻みより長くかかると、遅れが増え続けるから', '小数の誤差をなくすため'], answer: 1, explain: '取り戻そうとするほどその周が長くなり、次の遅れがさらに大きくなります。上限で切ると、ゆっくりになるだけで済みます。' },
+  { q: 'Unity で、このページの「決まった刻みで進める」にあたるのはどれですか。', choices: ['Update', 'FixedUpdate', 'Awake'], answer: 1, explain: 'FixedUpdate は Time.fixedDeltaTime 秒の刻みごとに呼ばれ、1 フレームに 0 回のことも何回かのこともあります。Update は 1 フレームに 1 回です。' },
+]} />
+
+## まとめ
+
+<Summary>
+- ゲームループは、入力を見る・進める・描くを、入力を待たずにくり返す。1 周をフレームとも呼ぶ。
+- 1 周で 1 回進めるだけだと、機械が速いほどゲームも速くなる。
+- 経った時間を `lag` に貯め、決まった刻みごとに進めると、どの機械でも同じ時間で同じだけ進む。描く回数は機械に任せる。
+- 1 周だけ重いときはまとめて進めて取り戻すが、回数に上限を付け、超えた遅れは捨てる。
+- 「速さ × かかった時間」で進めるやり方は、小数の誤差が機械ごとに違うので、結果をそろえたいゲームには向かない。
+- Unity ではループを Unity が持ち、`FixedUpdate` が決まった刻み、`Update` が 1 フレームに 1 回にあたる。
+</Summary>
+
+:::note[参考書]
+この回の題材は『Game Programming Patterns』(Robert Nystrom)の「[Game Loop](https://gameprogrammingpatterns.com/game-loop.html)」でも扱われています(英語・Web で無料で読めます)。このページの説明・例・コードは、このサイトで独自に書いたものです。
+:::
