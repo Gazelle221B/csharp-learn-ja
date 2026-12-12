@@ -1,0 +1,95 @@
+---
+title: ゲームプログラミングのパターン
+description: ゲームのコードで何度も出てくる困りごとと、その決まった直し方(パターン)を、小さなコンソールのゲームで動かして学びます。各回の最後に、Unity での使い方も見ます。
+tldr:
+  - '🎯 ゲームでよく出る困りごとを、決まった形で直せる!'
+  - '💡 困る例を動かす → 直す → 確かめる → 使わない場面'
+  - '⚠️ パターンは道具。要らない所には使わない'
+sidebar:
+  order: 0
+  label: 概要
+references:
+  - title: 'Game Programming Patterns(Robert Nystrom、英語・Web で無料)'
+    url: https://gameprogrammingpatterns.com/contents.html
+  - title: 'Unity Manual: Event function execution order(英語)'
+    url: https://docs.unity3d.com/6000.0/Documentation/Manual/execution-order.html
+---
+import { PathLessonMap, PathProgress, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { overviewDiagrams } from '../../../viz/game-patterns/diagrams';
+
+ゲームを作っていると、同じ種類の困りごとに何度も出会います。「パソコンによってゲームの速さが変わる」「敵の種類を足すたびに、同じループを書き換えている」「描いている途中の絵がちらつく」などです。
+こうした困りごとには、多くのゲームで使われてきた決まった直し方があります。直し方に名前を付けたものを **パターン** と呼びます。
+このパスでは、パターンを 1 回に 1 つずつ、小さなコンソールのゲームで動かして学びます。
+
+## このパスの前に読んでおくもの
+
+このパスは「基礎を身に付けたあとに選ぶ」パスの 1 つです。例の C# は、次の学習パスで学んだ書き方だけで書いてあります。
+
+- [はじめての C#](../get-started/) と [制御フローと構造化](../control-flow/) — `for`・`while`・配列・メソッド。どの回の例も、ループの中で配列や変数を書き換えます。
+- [オブジェクト指向](../oop/) — クラス・[インターフェース](../oop/07-interfaces/)・`List<T>`。第2回から、物ごとにクラスを作り、同じインターフェースで並べて扱います。
+- [型をもっと知る](../types/) — [値型と参照型](../types/01-value-and-reference/)と[タプル](../types/04-tuples/)。第3回で、配列の参照をタプルで入れ替えます。
+- [関数とデータ処理](../functional-and-linq/) — [ラムダ式](../functional-and-linq/01-delegates-and-lambdas/)と[イベント](../functional-and-linq/02-events/)。第2回で、取り除く条件をラムダ式で渡します。
+- [非同期処理とリソース管理](../async-and-resources/) — 例では使いませんが、ここまでを読み終えている前提で、用語をその場で説明せずに使うことがあります。
+- [総合演習](../practice/) — 必須ではありませんが、小さなプログラムを自分で組み立てた経験があると、各回の演習を進めやすくなります。
+
+[発展](../advanced/)と[シェルとコマンドライン](../missing-semester/)は使いません。どちらを先に読んでも、読まなくてもかまいません。
+
+各回の最後には「Unity で使う」の節があります。[Unity で学ぶ C#](../unity/) の [Basics](../unity/basics/) を読んだ人向けで、まだの人は飛ばしてかまいません。Basics で使っていない Unity の機能は、その場で説明します。
+
+<ConceptDiagram diagram={overviewDiagrams.csharpUsed} />
+
+## 本との関係
+
+このパスで扱うパターンの題材は、Robert Nystrom の本『[Game Programming Patterns](https://gameprogrammingpatterns.com/contents.html)』(英語・Web で無料で読めます)から選んでいます。
+このパスは本の翻訳や要約ではありません。説明・例・コードは、このサイトで独自に書いたものです。各回の最後に、同じ題材を扱う本の章を挙げています。英語で深く読みたい人は、あわせて読んでください。
+
+## 各回の進め方
+
+どの回も、次の 4 つの順に進みます。
+
+<ConceptDiagram diagram={overviewDiagrams.shape} />
+
+最後の「使わない場面」も大切です。パターンは道具で、使うとコードの形が少し複雑になります。そのぶん、物を足したり変えたりしやすくなりますが、困りごとがない所に使うと、読みにくくなるだけです。
+
+## 読む順番
+
+<PathLessonMap path="game-patterns" />
+
+最初の 3 回は、ゲームが毎フレーム動く仕組みを順に積み上げます。
+
+<ConceptDiagram diagram={overviewDiagrams.firstThree} />
+
+第1回では、次のような「入力を見る → 進める → 描く」のループを作ります。
+
+<Viz id="game-loop" caption="第1回で作るゲームループの 1 周ずつ。線路の上のロボットが、入力に合わせて左右に動きます。" props={{ kind: 'cycle' }} />
+
+### これから足す回
+
+次の回は準備中です。題材の順に並べています。
+
+4. コマンド
+5. 状態
+6. 観察者
+7. イベントキュー
+8. コンポーネント
+9. 型オブジェクト
+10. プロトタイプ
+11. サブクラス・サンドボックス
+12. バイトコード
+13. フライウェイト
+14. オブジェクトプール
+15. データの局所性
+16. ダーティフラグ
+17. 空間分割
+18. シングルトン
+19. サービスロケーター
+
+## 用意するもの
+
+- C# の例を動かすには、[開発環境を用意する](../get-started/02-setup/)で入れた .NET 10 SDK を使います。ページの「実行」ボタンでも動かせます。
+- 「Unity で使う」を試すには、Unity 6(6000.6)と URP、Input System を入れたプロジェクトを使います。各回のスクリプトは、このサイトのリポジトリの `unity/Assets/GamePatterns` にあります。
+
+## 進捗
+
+<PathProgress path="game-patterns" />

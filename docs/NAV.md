@@ -24,6 +24,7 @@
 - 付けない場所: 見出し、コードブロック、リンクの中、`<Quiz>`・`<Exercise>`・`<Problem>` の中、答え(`data-ai-exclude`)、30秒まとめ、学習目標の枠、「ここまでの整理」の枠。
 - 照合の決め方: 各概念に `peek`(照合用の文字列の配列。インラインコードの中身と完全一致、例 `["foreach"]`、`["Console.WriteLine", "Console.WriteLine()"]`)を足す。用語は `terms` を使う(本文の文字列と完全一致の最初の 1 か所)。正規表現の `code` はカードには使わない(誤って付くのを防ぐ)。
 - シェルのコマンドを教える Missing Semester の回(`missing-semester/`)の概念は、C# のコードではないので `code` を持たず、`peek` にページの中のコマンドの書き方(`| sort`、`2>&1`、`uniq -c` など)を並べる。Unity の列は、これらも学習パスの既習として扱う。
+- ゲームプログラミングのパターン(`game-patterns/`)の概念は、新しい C# の文法ではなく形の名前なので `code` を持たず、`peek` にページの中の書き方(`lag`、`IThing`、`(front, back) = (back, front)` など)、`terms` にパターンの名前を並べる。各回の「Unity で使う」は Unity Basics を読んだ人向けなので、概念の検査(`tools/check-concepts.mjs` の `pathUnityTarget`)は、このパスのページに限って Unity Basics までの概念と、ページで説明する FixedUpdate・LateUpdate を既習として扱う。
 
 ### 作り方
 - ビルド時に付ける(remark か rehype のプラグイン)。ページのファイルから slug と列を決め、`src/lib/reading-order.mjs`(進み具合と共通)で「前に学ぶ概念」を決める。

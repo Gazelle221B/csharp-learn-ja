@@ -78,6 +78,10 @@
 | [コードの品質](../src/content/docs/missing-semester/10-code-quality.mdx) | テストで動いた行を数える(カバレッジ)、確かめる順を 1 つのファイルにまとめる、Git のフックで commit の前に確かめる、単体テストと xUnit |
 | [AI エージェントとコーディング](../src/content/docs/missing-semester/11-agentic-coding.mdx) | エージェントが道具を使って繰り返す流れ、頼みの文と AGENTS.md で文脈を渡す、返ってきた変更を差分とテストで確かめる |
 | [コードの外側](../src/content/docs/missing-semester/12-beyond-code.mdx) | コミットの説明に「なぜ」を書く、git add -p で変更を分けて記録する、小さくした再現を付けて Issue を書く |
+| [ゲームプログラミングのパターン](../src/content/docs/game-patterns/index.mdx) | — |
+| [ゲームループ](../src/content/docs/game-patterns/01-game-loop.mdx) | ゲームループ(入力を見る・進める・描く)、決まった刻みで進める、取り戻す回数の上限 |
+| [毎フレームの更新](../src/content/docs/game-patterns/02-update-method.mdx) | 物ごとの Update を順に呼ぶ、生まれた物と消える物を Update の後でまとめる、Update を呼ぶ順番 |
+| [二重バッファー](../src/content/docs/game-patterns/03-double-buffer.mdx) | 二重バッファー、指す先の入れ替え |
 
 ## コース
 

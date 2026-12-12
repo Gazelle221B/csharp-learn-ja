@@ -62,6 +62,14 @@ const ms = {
   beyond: 'missing-semester/12-beyond-code',
 };
 
+// ゲームプログラミングのパターン。新しい C# の文法は出てこないので、code の検出は使わず、
+// peek にページの中の書き方を、terms にパターンの名前を並べます。
+const gp = {
+  loop: 'game-patterns/01-game-loop',
+  update: 'game-patterns/02-update-method',
+  buffer: 'game-patterns/03-double-buffer',
+};
+
 const [w0, w1, w2, w3, w4, w5, w6, w7, w8, w9] =
   Array.from({ length: 10 }, (_, week) => 'course/week' + week);
 const unity = {
@@ -454,6 +462,14 @@ export const concepts = [
   concept('commit-message', 'コミットの説明に「なぜ」を書く', { path: ms.beyond }, ['git commit -F ファイル名', 'git show 番号', 'git show HEAD~1']),
   concept('git-add-patch', 'git add -p で変更を分けて記録する', { path: ms.beyond }, ['git add -p']),
   concept('minimal-repro', '小さくした再現を付けて Issue を書く', { path: ms.beyond }, [], [], ['小さくした再現']),
+  concept('game-loop', 'ゲームループ(入力を見る・進める・描く)', { path: gp.loop }, [], [], ['ゲームループ']),
+  concept('fixed-timestep', '決まった刻みで進める', { path: gp.loop }, ['lag', 'while (lag >= Step)'], [], ['決まった刻み']),
+  concept('catch-up-limit', '取り戻す回数の上限', { path: gp.loop }, ['MaxUpdates'], [], ['取り戻す回数']),
+  concept('update-method', '物ごとの Update を順に呼ぶ', { path: gp.update }, ['IThing'], [], ['毎フレームの更新']),
+  concept('deferred-spawn', '生まれた物と消える物を Update の後でまとめる', { path: gp.update }, ['born', 'IsDone', 'AddRange', 'RemoveAll'], []),
+  concept('update-order', 'Update を呼ぶ順番', { path: gp.update }, [], [], ['呼ぶ順番']),
+  concept('double-buffer', '二重バッファー', { path: gp.buffer }, ['front', 'back'], [], ['二重バッファー']),
+  concept('buffer-swap', '指す先の入れ替え', { path: gp.buffer }, ['(front, back) = (back, front)'], []),
   concept('random', 'Random と固定シード', { course: w4 }, ['new Random(42)'], [/\bnew[ \t]+Random[ \t]*\(/], ['固定シード']),
   concept('json', 'JSON と JsonDocument', { course: w4 }, ['JsonDocument', 'JsonDocument.Parse', 'RootElement', 'TryGetProperty', 'TryGetInt32'], [/\bJsonDocument\s*\.\s*Parse\b/], ['JSON']),
   concept('nuget', 'NuGet パッケージ', { path: ms.shipping, course: w4 }, ['Humanizer.Core', 'dotnet add package', 'nuget.config'], [], ['NuGet']),

@@ -1,0 +1,259 @@
+---
+title: 毎フレームの更新
+description: ゲームの中の物それぞれに「1 フレーム分進む」メソッド Update を持たせ、ループはそれを順に呼ぶだけにします。回している最中に物が増えたり消えたりするときの扱いと、呼ぶ順番の影響も確かめます。
+tldr:
+  - '🎯 物を足してもループを書き換えずに済む!'
+  - '💡 物ごとに Update を持たせ、ループは順に呼ぶだけ'
+  - '⚠️ 回している最中のリストには足さない・消さない'
+sidebar:
+  order: 2
+module:
+  minutes: 45
+  level: 中級
+  objectives:
+    - 物ごとに Update を持たせ、ループから順に呼ぶ形を書ける
+    - Update をまたいで続く動きを、フィールドに覚えて書ける
+    - 回している最中に生まれる物と消える物を、Update の後でまとめて扱える
+    - Update を呼ぶ順番で結果が変わる例と、その避け方を説明できる
+    - Unity の Update と LateUpdate、Destroy の働きを、このパターンと結び付けて説明できる
+  prerequisites:
+    - '[ゲームループ](../01-game-loop/)'
+references:
+  - title: 'Game Programming Patterns: Update Method(英語)'
+    url: https://gameprogrammingpatterns.com/update-method.html
+  - title: 'Unity Manual: Event function execution order(英語)'
+    url: https://docs.unity3d.com/6000.0/Documentation/Manual/execution-order.html
+  - title: 'Unity Scripting API: Object.Destroy(英語)'
+    url: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Object.Destroy.html
+---
+import { Code } from '@astrojs/starlight/components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { updateMethodDiagrams } from '../../../viz/game-patterns/diagrams';
+import rocketCode from '../../../../unity/Assets/GamePatterns/02-update-method/Scripts/Rocket.cs?raw';
+import sparkCode from '../../../../unity/Assets/GamePatterns/02-update-method/Scripts/Spark.cs?raw';
+import smokeCode from '../../../../unity/Assets/GamePatterns/02-update-method/Scripts/Smoke.cs?raw';
+import showCode from '../../../../unity/Assets/GamePatterns/02-update-method/Scripts/FireworksShow.cs?raw';
+
+[第1回](../01-game-loop/)のループは、ロボット 1 台を動かしました。本物のゲームには、動き方の違う物がたくさんあります。
+この回では、花火大会を題材にします。ロケットは真上に上がり、決まった高さで火花に分かれます。風船はゆっくり上がり、煙はロケットの下に付いていきます。
+動かし方をループの中に全部書くと、物の種類が増えるたびにループが長くなります。そこで、動かし方を物の側に持たせます。
+
+<ConceptDiagram diagram={updateMethodDiagrams.cast} />
+
+## 全部をループに書くと
+
+次の例は、ロケットと風船の高さを、ループの中で直接変えます。ロケットは 1 フレームに 1 マス、風船は 2 フレームに 1 マス上がる決まりです。ところが、風船は後から足したので、動かす処理をループに書き忘れています。
+
+<Run src="game-patterns/02-update-method/one-loop.cs" />
+
+<Viz id="update-method" caption="one-loop.cs の 1 フレームずつ。ループが知っているのはロケットの動かし方だけなので、風船は動きません。" props={{ kind: 'calls', mode: 'forgot' }} />
+
+風船の高さは、ずっと 0 のままです。物の種類を足すたびに、ループの中身を書き換える必要があり、どこかで書き忘れが起きます。
+
+<ConceptDiagram diagram={updateMethodDiagrams.oneLoop} />
+
+## 物ごとに Update を持たせる
+
+直し方は、物それぞれに **Update** というメソッドを持たせることです。Update は「1 フレーム分だけ進む」仕事をします。ループは、並んだ物の Update を順に呼ぶだけにします。
+
+全員が Update を持っていることは、[インターフェース](../../oop/07-interfaces/) `IThing` で約束します。ループは `IThing` のリストを回すので、ロケットか風船かを知りません。
+
+<Run src="game-patterns/02-update-method/update-method.cs" />
+
+<Viz id="update-method" caption="update-method.cs の 1 フレームずつ。ループはリストの順に Update を呼び、動かし方はそれぞれの物が持っています。" props={{ kind: 'calls' }} />
+
+<ConceptDiagram diagram={updateMethodDiagrams.callShape} />
+
+新しい種類を足すときは、`IThing` を実装したクラスを 1 つ書き、リストに入れるだけです。ループは変わりません。
+
+<ConceptDiagram diagram={updateMethodDiagrams.newKind} />
+
+### Update をまたいで続く動き
+
+風船は「2 フレームに 1 マス」上がります。Update は 1 フレーム分の仕事をしてすぐ戻るので、「2 フレーム待つ」を Update の中のループで書くことはできません。待っている間、ほかの物の Update が呼ばれなくなるからです。
+代わりに、風船は何フレーム目かをフィールド `frames` に覚えておき、偶数のフレームだけ上がります。続きの目印をフィールドに残し、次の Update でそこから続けるのが、このパターンの書き方です。
+
+<ConceptDiagram diagram={updateMethodDiagrams.ownState} />
+
+<ConceptDiagram diagram={updateMethodDiagrams.noWait} />
+
+## 回している最中に物が増えると
+
+花火のロケットは、高さ 3 で火花に分かれます。ロケットの Update の中で、火花をリストに足してみます。
+
+<Run src="game-patterns/02-update-method/burst-crash.cs" />
+
+<Viz id="update-method" caption="burst-crash.cs の 1 フレームずつ。3 フレーム目、foreach で回している最中のリストに火花を足したところで止まります。" props={{ kind: 'spawn', mode: 'crash' }} />
+
+3 フレーム目で `InvalidOperationException` が起きて止まりました。`foreach` は、回している最中にリストの中身が変わると、次の要素へ進むときにこの例外を出します。
+
+<ConceptDiagram diagram={updateMethodDiagrams.crash} />
+
+## 生まれた物は後で足し、消える物は後で取り除く
+
+直し方は、リストを変えるのを「全員の Update が終わった後」にずらすことです。
+
+- 生まれた物は、別のリスト `born` に入れておきます。全員の Update が終わってから、`AddRange` でまとめて足します。
+- 消える物は、自分の `IsDone` を `true` にして知らせるだけにします。全員の Update が終わってから、`RemoveAll` でまとめて取り除きます。`RemoveAll` には「取り除く条件」を[ラムダ式](../../functional-and-linq/01-delegates-and-lambdas/)で渡します。
+
+<ConceptDiagram diagram={updateMethodDiagrams.removeAll} />
+
+<Run src="game-patterns/02-update-method/pending.cs" />
+
+<Viz id="update-method" caption="pending.cs の 1 フレームずつ。生まれた物は born に入り、全員の Update の後で足されます。燃え尽きた物は、その後で取り除かれます。" props={{ kind: 'spawn', mode: 'pending' }} />
+
+<ConceptDiagram diagram={updateMethodDiagrams.pendingFlow} />
+
+3 フレーム目の火花は、残り `(2)` のまま描かれています。生まれたフレームでは、まだリストに入っていないので Update が呼ばれないからです。生まれた物が最初に動くのは、次のフレームからです。
+
+<ConceptDiagram diagram={updateMethodDiagrams.pendingTrace} />
+
+<details>
+<summary>番号で回しながら取り除くと、次の物を飛ばす</summary>
+
+`for` で番号を数えながら `RemoveAt(i)` で取り除くと、後ろの物が 1 つずつ前に詰まります。そのまま `i` を 1 増やすと、詰まってきた物を 1 つ飛ばしてしまいます。
+後ろから前へ回す(`i` を減らしていく)と、詰まるのはもう見終えた物なので飛ばしません。それでも、Update の途中でほかの物が取り除かれると、番号がずれて分かりにくくなります。このページのように、印を付けて全員の後でまとめて取り除くほうが安全です。
+
+</details>
+
+## 呼ぶ順番で結果が変わる
+
+煙は「ロケットのすぐ下(高さ − 1)」に付いていく決まりです。同じロケットと煙を、リストに並べる順番だけ変えて 3 フレーム動かします。
+
+<Run src="game-patterns/02-update-method/order.cs" />
+
+<Viz id="update-method" caption="order.cs の 1 フレームずつ。左はロケットが先、右は煙が先です。煙が先だと、まだ動いていないロケットを読むので、1 マス遅れます。" props={{ kind: 'order' }} />
+
+ロケットが先なら、煙は動いた後のロケットを読むので、すぐ下(高さ 2)にいます。煙が先だと、まだ動いていないロケットを読むので、1 マス遅れて高さ 1 にいます。
+Update を 1 つずつ順に呼ぶ以上、先に呼ばれた物の変化は、後の物から見えます。
+
+<ConceptDiagram diagram={updateMethodDiagrams.order} />
+
+避け方は、主に 3 つあります。
+
+- **並べる順番を決める** — 読まれる物(ロケット)を先に並べます。物が少ないうちは、これで足ります。
+- **後でもう一度呼ぶ** — 全員の Update が終わった後に、付いていく物だけを動かす 2 回目の呼び出しを用意します(Unity の `LateUpdate` がこれです)。
+- **前のフレームの値を読む** — 全員が「1 つ前のフレームの様子」だけを読むようにすると、順番に関係なく同じ結果になります。これは[第3回](../03-double-buffer/)の二重バッファーで作ります。
+
+<ConceptDiagram diagram={updateMethodDiagrams.orderFixes} />
+
+### かかった時間を渡す
+
+このページの Update は、1 フレームで決まった量だけ進めました。第1回で見たように 1 フレームの長さが変わるときは、Update に「前のフレームからたった時間」を渡し、物の側で「速さ × 時間」だけ進めます。Unity の `Time.deltaTime` が、その時間です。
+
+<ConceptDiagram diagram={updateMethodDiagrams.deltaTime} />
+
+## 使わないほうがよい場面
+
+- **動く物が 1 つか 2 つ** — ループに直接書いたほうが、どこで何が動くかを 1 か所で読めます。
+- **押されたときだけ変わる物** — ボタンやメニューのように、毎フレーム調べる必要のない物に Update を持たせると、何もしない呼び出しが毎フレーム続きます。
+- **同じ種類の物が何千もある** — 1 つずつ Update を呼ぶより、同じ仕事をまとめて処理するほうが速いことがあります。
+
+<ConceptDiagram diagram={updateMethodDiagrams.whenNot} />
+
+## 演習
+
+<Exercise id="game-patterns-02-ex1" title="鳥を足す" starter="game-patterns/02-update-method/ex1.starter.cs" solution="game-patterns/02-update-method/ex1.cs" hints={["`Height += 2;` と書きます。", "ループの中は変えません。"]}>
+1 フレームに 2 マス上がる鳥 `Bird` の Update を書いてください。ループは書き換えません。
+
+```text
+1 フレーム目: ロケット 高さ 1 鳥 高さ 2
+2 フレーム目: ロケット 高さ 2 鳥 高さ 4
+3 フレーム目: ロケット 高さ 3 鳥 高さ 6
+```
+</Exercise>
+
+<ConceptDiagram diagram={updateMethodDiagrams.ex1} />
+
+<Exercise id="game-patterns-02-ex2" title="生まれた物と終わった物" starter="game-patterns/02-update-method/ex2.starter.cs" solution="game-patterns/02-update-method/ex2.cs" hints={["`things.AddRange(born);` で足します。", "`things.RemoveAll(thing => thing.IsDone);` で取り除きます。"]}>
+ロケットは高さ 2 で火花 2 つに分かれ、火花は 1 フレームで燃え尽きます。`TODO` の 2 行を書いて、次のように表示してください。
+
+```text
+1 フレーム目: 1 個
+2 フレーム目: 2 個
+3 フレーム目: 0 個
+4 フレーム目: 0 個
+```
+</Exercise>
+
+<ConceptDiagram diagram={updateMethodDiagrams.ex2} />
+
+## Unity で使う
+
+この節は、[Unity Basics](../../unity/basics/) を読んだ人向けです。まだの人は飛ばしてかまいません。
+
+Basics で書いたコンポーネントの `Update` が、このページの Update そのものです。Unity はループと「動いているコンポーネントの一覧」を持っていて、フレームごとに全員の `Update` を呼びます。このページの `IThing` のリストを、Unity が代わりに持っていると考えられます。
+
+<ConceptDiagram diagram={updateMethodDiagrams.unityShape} />
+
+花火の場面は、ロケット・火花・煙の 3 つのコンポーネントでできています。どれも自分の動きだけを持っています。
+
+<Code code={rocketCode} lang="csharp" title="Assets/GamePatterns/02-update-method/Scripts/Rocket.cs" />
+
+ロケットは、高さ 3 に届くと火花を作り、`Destroy(gameObject)` で自分を消します(`Destroy` は Basics では使っていません)。`Destroy` は、その場ですぐには消しません。そのフレームの Update がひととおり終わった後、描く前に消します。このページの「印を付けて、全員の後で取り除く」と同じ考えです。
+
+<ConceptDiagram diagram={updateMethodDiagrams.unityDestroy} />
+
+火花は、残りの時間 `Life` を自分のプロパティに覚えておき、毎フレーム `Time.deltaTime` だけ減らします。「Update をまたいで続く動き」を、フィールドとプロパティで書いています。
+
+<ConceptDiagram diagram={updateMethodDiagrams.sparkLife} />
+
+<details>
+<summary>火花のスクリプト(Spark.cs)の全文</summary>
+
+<Code code={sparkCode} lang="csharp" title="Assets/GamePatterns/02-update-method/Scripts/Spark.cs" />
+
+</details>
+
+Unity では、どのゲームオブジェクトの `Update` が先に呼ばれるかを当てにできません。そこで煙は、`Update` の代わりに **`LateUpdate`** を使います(Basics では使っていません)。`LateUpdate` は、そのフレームの全員の `Update` が終わった後に呼ばれるので、煙はいつも「動いた後のロケット」を読めます。このページの「後でもう一度呼ぶ」です。
+
+<ConceptDiagram diagram={updateMethodDiagrams.unknownOrder} />
+
+<details>
+<summary>煙のスクリプト(Smoke.cs)の全文</summary>
+
+<Code code={smokeCode} lang="csharp" title="Assets/GamePatterns/02-update-method/Scripts/Smoke.cs" />
+
+</details>
+
+<details>
+<summary>場面を作るスクリプト(FireworksShow.cs)</summary>
+
+カメラと地面を作り、0.5 秒ごとにロケットを打ち上げます。`AddComponent<Rocket>()` は、ゲームオブジェクトにコンポーネントをコードで付ける命令です。場面にも `Update` があり、「決まった間隔で打ち上げる」を受け持ちます。
+
+<Code code={showCode} lang="csharp" title="Assets/GamePatterns/02-update-method/Scripts/FireworksShow.cs" />
+
+</details>
+
+試すには、`unity/Assets/GamePatterns/02-update-method` のフォルダを、URP のプロジェクトの `Assets` に写します。新しい場面で空のゲームオブジェクトを作り、`FireworksShow` を付けて Play を押します。
+
+![花火の場面の Game ビュー。左上では、ロケットが 6 つの火花(ピンクの丸)に分かれて広がっている。中央と右下では、ロケット(オレンジの棒)が上がり、そのすぐ下に煙(灰色の丸)が付いている。](../../../assets/unity/game-patterns/02-update-method/gameplay.png)
+
+Play 中に、Hierarchy でロケットを選び、Inspector の `Rocket` の名前の左にあるチェックを外すと、そのロケットだけが空中で止まります。チェックを外すと、そのコンポーネントの `enabled` が `false` になり、Unity は `Update` を呼ばなくなるからです。使わない物の Update を止めたいときにも、この仕組みを使えます。
+
+<ConceptDiagram diagram={updateMethodDiagrams.enabled} />
+
+## 知識チェック
+
+<Quiz id="game-patterns-02-quiz" questions={[
+  { q: '物ごとに Update を持たせると、新しい種類の物を足すときに書き換えるのはどこですか。', choices: ['ループの中身', '新しいクラスを書き、リストに入れるだけ', 'ほかのすべてのクラス'], answer: 1, explain: 'ループは IThing の Update を呼ぶだけなので、種類を知りません。新しいクラスが約束を満たせば、そのまま動きます。' },
+  { q: '「2 フレームに 1 マス上がる」を Update で書くとき、どうしますか。', choices: ['Update の中で 2 フレーム待つループを書く', '何フレーム目かをフィールドに覚え、偶数のときだけ上がる', 'ループのほうで、2 回に 1 回だけ Update を呼ぶ'], answer: 1, explain: 'Update は 1 フレーム分だけ仕事をして戻ります。続きの目印をフィールドに覚えておけば、次の Update で続けられます。' },
+  { q: 'foreach で回している最中のリストに Add すると、どうなりますか。', choices: ['足した物もそのフレームで Update される', 'InvalidOperationException が起きる', '何も起きない'], answer: 1, explain: 'foreach は、回している最中にリストの中身が変わると、次へ進むときに例外を出します。生まれた物は別のリストに入れ、全員の後で足します。' },
+  { q: 'pending.cs で、3 フレーム目に生まれた火花の残りが 2 のまま描かれたのはなぜですか。', choices: ['生まれたフレームでは、まだリストに入っていないので Update されないから', '火花の Update が間違っているから', 'RemoveAll で一度取り除かれたから'], answer: 0, explain: 'born に入った物は、全員の Update が終わってから足されます。最初に Update されるのは次のフレームです。' },
+  { q: 'Unity で、ロケットに付いていく煙を LateUpdate で動かすのはなぜですか。', choices: ['LateUpdate のほうが速いから', 'どの Update が先に呼ばれるかを当てにできず、LateUpdate なら全員の Update の後に呼ばれるから', 'Update では位置を変えられないから'], answer: 1, explain: 'ゲームオブジェクトをまたぐ Update の順番は決まっていません。LateUpdate は全員の Update の後なので、動いた後のロケットを読めます。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 物ごとに「1 フレーム分進む」Update を持たせ、ループは並んだ物の Update を順に呼ぶだけにする。物の種類を足しても、ループは変わらない。
+- Update は 1 フレーム分の仕事をしてすぐ戻る。続く動きは、目印をフィールドに覚えて次の Update で続ける。
+- 回している最中のリストに足したり消したりしない。生まれた物は別のリストに入れ、消える物は印を付けて、全員の Update の後でまとめて足し・取り除く。
+- 先に呼ばれた物の変化は、後の物から見える。順番を決める、後でもう一度呼ぶ、前のフレームの値を読む、のどれかで避ける。
+- Unity では、コンポーネントの Update がこのパターンで、`Destroy` は Update の後、`LateUpdate` は全員の Update の後に動く。
+</Summary>
+
+:::note[参考書]
+この回の題材は『Game Programming Patterns』(Robert Nystrom)の「[Update Method](https://gameprogrammingpatterns.com/update-method.html)」でも扱われています(英語・Web で無料で読めます)。このページの説明・例・コードは、このサイトで独自に書いたものです。
+:::

@@ -1,0 +1,227 @@
+---
+title: 二重バッファー
+description: 読む置き場と書く置き場を 2 つ用意し、書き終えたら入れ替える二重バッファーで、描きかけの画面を見せないようにし、隣を読んで決める物を正しく進めます。
+tldr:
+  - '🎯 描きかけを見せず、全員を同時に進められる!'
+  - '💡 読む置き場と書く置き場を分け、書き終えたら入れ替える'
+  - '⚠️ 外で覚えた参照は、入れ替えの後に書く側を指す'
+sidebar:
+  order: 3
+module:
+  minutes: 45
+  level: 中級
+  objectives:
+    - 1 つの置き場を書き換えている途中に読むと、描きかけが見えることを確かめられる
+    - 見せる置き場と書く置き場を分け、タプルで入れ替えられる
+    - 隣を読んで決める物を、1 つ前の様子だけを読んで正しく進められる
+    - 入れ替えに伴う注意(一瞬で入れ替える・メモリ・外で覚えた参照)を説明できる
+    - Unity で、画面の二重バッファーと、自分で書く二重バッファーの違いを説明できる
+  prerequisites:
+    - '[毎フレームの更新](../02-update-method/)'
+references:
+  - title: 'Game Programming Patterns: Double Buffer(英語)'
+    url: https://gameprogrammingpatterns.com/double-buffer.html
+  - title: 'Microsoft Learn: タプル型'
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/builtin-types/value-tuples
+---
+import { Code } from '@astrojs/starlight/components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { doubleBufferDiagrams } from '../../../viz/game-patterns/diagrams';
+import lampStripCode from '../../../../unity/Assets/GamePatterns/03-double-buffer/Scripts/LampStrip.cs?raw';
+import sceneCode from '../../../../unity/Assets/GamePatterns/03-double-buffer/Scripts/GamePatterns03Scene.cs?raw';
+
+[第2回](../02-update-method/)の最後で、Update を呼ぶ順番によって結果が変わる例を見ました。先に変わった物を、後の物が読んでしまうからです。
+同じことは画面でも起きます。プログラムが絵を描いている途中に、モニターがその絵を読んで光らせると、描きかけの絵が見えてしまいます。
+この回では、「書いている途中の物を、誰にも読ませない」ための形を作ります。
+
+## 描きかけの画面が見える
+
+画面を、5 行の文字で表します。左向きの矢印が出ている画面を、右向きに描き直します。描く係は 1 行ずつ書き換えますが、見る係は、2 行書いたところで画面を読んでしまいます。
+
+<Run src="game-patterns/03-double-buffer/torn.cs" />
+
+<Viz id="double-buffer" caption="torn.cs の 1 行ずつ。1 枚の画面を書き換えている途中に読むと、上は右向き、下は左向きの絵が見えます。" props={{ kind: 'screen', mode: 'single' }} />
+
+見えたのは、上の 2 行だけが右向きで、下の 3 行は左向きのままの絵です。右向きでも左向きでもない絵が、一瞬だけ見えてしまいました。
+
+<ConceptDiagram diagram={doubleBufferDiagrams.torn} />
+
+## 2 枚の画面を使う
+
+直し方は、画面を 2 枚にすることです。
+
+- **front**(見せる画面) — 見る係は、こちらだけを読みます。描く係は触りません。
+- **back**(書く画面) — 描く係は、こちらだけに書きます。見る係は読みません。
+- 描き終えたら、2 枚を **入れ替え** ます。`(front, back) = (back, front)` は、[タプル](../../types/04-tuples/)で 2 つの変数の中身を入れ替える書き方です。
+
+このように、読む置き場と書く置き場を分けて、書き終えたら入れ替える形を **二重バッファー** と呼びます。バッファーは「一時的な置き場」という意味です。
+
+<Run src="game-patterns/03-double-buffer/two-buffers.cs" />
+
+<Viz id="double-buffer" caption="two-buffers.cs の 1 行ずつ。描く係が back に書いている間、見る係には front の左向きの絵がそのまま見えます。入れ替えた瞬間に、右向きの絵に変わります。" props={{ kind: 'screen', mode: 'double' }} />
+
+途中で読んでも、見えるのは前の絵(左向き)だけです。入れ替えた後は、描き終えた絵(右向き)だけが見えます。描きかけは、一度も見えません。
+
+<ConceptDiagram diagram={doubleBufferDiagrams.twoScreens} />
+
+### 入れ替えは、指す先を変えるだけ
+
+配列は[参照型](../../types/01-value-and-reference/)です。`front` と `back` は、配列そのものではなく「どの配列を指すか」を持っています。入れ替えで変わるのは指す先だけで、配列の中身は 1 文字も写しません。画面がどんなに大きくても、一瞬で終わります。
+
+<Viz id="double-buffer" caption="入れ替えの前と後で、front と back がどの配列を指しているか。中身は動かず、矢印だけが付け替わります。" props={{ kind: 'swap' }} />
+
+<ConceptDiagram diagram={doubleBufferDiagrams.swapRefs} />
+
+## 自分たちを読みながら、自分たちを書く
+
+二重バッファーは、画面のほかにも使えます。全員が「同時に」変わるはずの物です。
+
+電飾の列を考えます。決まりは「両隣のうち、どちらか一方だけが点いていたら点く。それ以外は消える」です。全員が、1 つ前の様子を見て、同時に次の様子を決めます。列の外は消えているものとします。
+
+<ConceptDiagram diagram={doubleBufferDiagrams.lampRule} />
+
+これを 1 つの配列のまま、左から順に書き換えてみます。
+
+<Run src="game-patterns/03-double-buffer/lamps-one-array.cs" />
+
+<Viz id="double-buffer" caption="lamps-one-array.cs の 1 つずつ。左から書き換えていくと、右の電球は、もう書き換えた後の左隣を読んでしまいます。" props={{ kind: 'lamps', mode: 'one-array' }} />
+
+正しくは `...*.*...` になるはずが、`...******` になりました。3 番の電球を「点く」に書き換えた後、4 番は、その新しい 3 番を左隣として読んでいます。1 つ前の様子と次の様子が、同じ配列の中で混ざってしまいました。
+
+<ConceptDiagram diagram={doubleBufferDiagrams.selfRead} />
+
+右から書き換えても、今度は左の電球が、書き換えた後の右隣を読みます。どちらの向きから回しても直りません。
+
+<ConceptDiagram diagram={doubleBufferDiagrams.bothDirections} />
+
+## 読む配列と書く配列を分ける
+
+画面と同じように、配列を 2 つにします。全員が `current`(今の様子)だけを読み、`next`(次の様子)にだけ書きます。全員分を書き終えたら、2 つを入れ替えます。
+
+<Run src="game-patterns/03-double-buffer/lamps-two-arrays.cs" />
+
+<Viz id="double-buffer" caption="lamps-two-arrays.cs の 1 つずつ。読むのは上の current だけ、書くのは下の next だけです。書き終えると 2 つが入れ替わります。" props={{ kind: 'lamps', mode: 'two-arrays' }} />
+
+<ConceptDiagram diagram={doubleBufferDiagrams.twoArrays} />
+
+<ConceptDiagram diagram={doubleBufferDiagrams.history} />
+
+これで、左から決めても右から決めても、同じ結果になります。誰が先に決めても、読むのはいつも 1 つ前の様子だからです。第2回の「呼ぶ順番で結果が変わる」も、同じやり方で避けられます。
+
+<ConceptDiagram diagram={doubleBufferDiagrams.orderFree} />
+
+## 気を付けること
+
+- **入れ替えは一瞬で** — 入れ替えの途中に誰かが読むと、また混ざった物が見えます。指す先を変えるだけなら、途中はありません。
+- **置き場が 2 倍** — 同じ大きさの置き場を 2 つ持つので、メモリも 2 倍使います。
+- **外で覚えた参照** — 入れ替える前に `front` を別の変数に覚えておくと、入れ替えた後、その変数は書く側の配列を指しています。次に描くと、覚えたつもりの絵が書き換わります。
+- **書く側には 2 歩前の様子が残っている** — 入れ替えた後の `next` に入っているのは、1 つ前ではなく 2 つ前の様子です。電飾の例のように全員分を書き直すなら困りませんが、一部だけ書き直すと、古い値が残ります。
+
+<ConceptDiagram diagram={doubleBufferDiagrams.cautions} />
+
+<ConceptDiagram diagram={doubleBufferDiagrams.staleRef} />
+
+入れ替える代わりに、書き終えた `back` の中身を `front` へ写す方法もあります。`front` はいつも同じ配列なので、外で覚えた参照も正しいままです。その代わり、置き場が大きいほど、写すのに時間がかかります。
+
+<ConceptDiagram diagram={doubleBufferDiagrams.copyOrSwap} />
+
+## 使わないほうがよい場面
+
+- **書いている途中に誰も読まない** — 描き終えるまで誰も見ないなら、描きかけは見えません。
+- **自分のことだけで決まる** — 隣を読まずに自分の値だけで次を決めるなら、1 つの配列を書き換えても崩れません。
+- **メモリが足りない** — 置き場を 2 つ持てないほど大きな物には使えません。
+
+<ConceptDiagram diagram={doubleBufferDiagrams.whenNot} />
+
+## 演習
+
+<Exercise id="game-patterns-03-ex1" title="左端から広がる電飾" starter="game-patterns/03-double-buffer/ex1.starter.cs" solution="game-patterns/03-double-buffer/ex1.cs" hints={["`next[i] = left != right;` で、どちらか一方だけ点いているかを入れます。", "`(current, next) = (next, current);` で入れ替えます。"]}>
+`TODO` の 2 か所を書いて、7 つの電球の列を二重バッファーで 3 歩進めてください。
+
+```text
+1 歩目 .*.....
+2 歩目 *.*....
+3 歩目 ...*...
+```
+</Exercise>
+
+<ConceptDiagram diagram={doubleBufferDiagrams.ex1} />
+
+<Exercise id="game-patterns-03-ex2" title="決まりを変える" starter="game-patterns/03-double-buffer/ex2.starter.cs" solution="game-patterns/03-double-buffer/ex2.cs" hints={["左隣と右隣は、`current` から読みます。列の外は消えているものとします。", "「少なくとも一方」は `left || right` です。"]}>
+決まりを「両隣のうち、少なくとも一方が点いていたら点く」に変えます。`TODO` を書いて、次のように表示してください。
+
+```text
+1 歩目 ...*.*...
+2 歩目 ..*.*.*..
+3 歩目 .*.*.*.*.
+4 歩目 *.*.*.*.*
+```
+</Exercise>
+
+<ConceptDiagram diagram={doubleBufferDiagrams.ex2} />
+
+## Unity で使う
+
+この節は、[Unity Basics](../../unity/basics/) を読んだ人向けです。まだの人は飛ばしてかまいません。
+
+画面の二重バッファーは、Unity と描画の仕組みがすでに行っています。カメラは見えていない側の画面に描き、描き終えたら入れ替えます。Unity の説明書にも、見えていない側の画面を指す「back buffer」という言葉が出てきます。自分で画面の二重バッファーを書くことはありません。
+
+自分で書くのは、電飾のように「隣を読んで、全員が同時に変わる」ゲームの中身の二重バッファーです。
+
+<ConceptDiagram diagram={doubleBufferDiagrams.unityScreen} />
+
+次の `LampStrip` は、このページの電飾を Unity で動かします。`Update` で時間を貯め、0.25 秒ごとに 1 歩進めます([第1回](../01-game-loop/)の、時間を貯めて決まった刻みで進めるやり方です)。`InPlace` をオンにすると、比べるために 1 つの配列のまま書き換えます。
+
+<ConceptDiagram diagram={doubleBufferDiagrams.lampUpdate} />
+
+<ConceptDiagram diagram={doubleBufferDiagrams.inPlaceSwitch} />
+
+<details>
+<summary>電飾のスクリプト(LampStrip.cs)の全文</summary>
+
+<Code code={lampStripCode} lang="csharp" title="Assets/GamePatterns/03-double-buffer/Scripts/LampStrip.cs" />
+
+</details>
+
+<details>
+<summary>場面を作るスクリプト(GamePatterns03Scene.cs)</summary>
+
+電飾の列を 2 本作ります。上は二重バッファーで進める列、下は 1 つの配列のまま書き換える列です。電球の数や間隔を決めてから `Awake` で配列を作らせるために、いったんゲームオブジェクトを動いていない状態(`SetActive(false)`)にしてから `LampStrip` を付けています。
+
+<Code code={sceneCode} lang="csharp" title="Assets/GamePatterns/03-double-buffer/Scripts/GamePatterns03Scene.cs" />
+
+</details>
+
+試すには、`unity/Assets/GamePatterns/03-double-buffer` のフォルダを、URP のプロジェクトの `Assets` に写します。新しい場面で空のゲームオブジェクトを作り、`GamePatterns03Scene` を付けて Play を押します。
+
+![電飾の場面の Game ビュー。3 歩進めたところ。上の列(二重バッファー)は 1 つおきに点いている。下の列(1 つの配列のまま書き換え)は、2 番目・3 番目と、6 番目から右端までが点いている。](../../../assets/unity/game-patterns/03-double-buffer/gameplay.png)
+
+上の列は、このページの `lamps-two-arrays.cs` の 3 歩目 `.*.*.*.*.` と同じ並びです。下の列は、1 歩目から崩れたまま進んでいます。
+
+## 知識チェック
+
+<Quiz id="game-patterns-03-quiz" questions={[
+  { q: 'torn.cs で、右向きでも左向きでもない絵が見えたのはなぜですか。', choices: ['矢印の文字が間違っていたから', '1 枚の画面を書き換えている途中に読んだから', '画面が 5 行しかないから'], answer: 1, explain: '描く係が 2 行書き換えたところで見る係が読んだので、上は新しい絵、下は古い絵のままでした。' },
+  { q: '二重バッファーで、見る係が読むのはどちらですか。', choices: ['front(見せる画面)だけ', 'back(書く画面)だけ', '両方を交互に'], answer: 0, explain: '見る係は front だけ、描く係は back だけを触ります。描き終えたら入れ替えます。' },
+  { q: '`(front, back) = (back, front)` で配列を入れ替えるとき、配列の中身はどうなりますか。', choices: ['front の中身が back へ 1 つずつ写される', '中身は動かず、どの配列を指すかだけが変わる', '両方の中身が消える'], answer: 1, explain: '配列は参照型なので、変数が持っているのは指す先です。入れ替えは指す先を付け替えるだけで、大きさに関係なく一瞬で終わります。' },
+  { q: '電飾を 1 つの配列のまま左から書き換えると、正しく進まないのはなぜですか。', choices: ['右から書き換えないといけないから', '右の電球が、もう書き換えた後の左隣を読んでしまうから', 'bool の配列では != が使えないから'], answer: 1, explain: '1 つ前の様子と次の様子が同じ配列の中で混ざります。右から回しても、今度は左の電球が書き換えた後の右隣を読みます。' },
+  { q: '入れ替える前に `string[] seen = front;` と覚えておきました。入れ替えた後、seen はどの配列を指していますか。', choices: ['新しい front と同じ配列', '書く側(back)の配列', 'どこも指していない'], answer: 1, explain: 'seen は入れ替える前の front の配列を指したままです。入れ替え後、その配列は back になり、次に描くと書き換わります。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 1 つの置き場を書き換えている途中に読むと、描きかけ(古い所と新しい所が混ざった物)が見える。
+- 二重バッファーは、読む置き場(front・current)と書く置き場(back・next)を分け、書き終えたら入れ替える。
+- 配列の入れ替えは、指す先を付け替えるだけなので一瞬で終わる。タプルで `(a, b) = (b, a)` と書ける。
+- 隣を読んで全員が同時に変わる物も、1 つ前の様子だけを読むようにすると、決める順番に関係なく正しく進む。
+- 置き場は 2 倍要り、外で覚えた参照は入れ替えの後に書く側を指す。書く側には 2 歩前の様子が残っている。
+- Unity では画面の二重バッファーは Unity が行い、ゲームの中身の二重バッファーは自分で書く。
+</Summary>
+
+これで、このパスの第1〜3回は終わりです。[概要](../)に戻ると、全体の地図と、これから足される回の予定、進み具合を確かめられます。
+
+:::note[参考書]
+この回の題材は『Game Programming Patterns』(Robert Nystrom)の「[Double Buffer](https://gameprogrammingpatterns.com/double-buffer.html)」でも扱われています(英語・Web で無料で読めます)。このページの説明・例・コードは、このサイトで独自に書いたものです。
+:::

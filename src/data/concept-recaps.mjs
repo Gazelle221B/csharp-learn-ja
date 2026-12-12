@@ -1002,6 +1002,38 @@ export const conceptRecaps = {
     recap: '関係ない所を外し、同じことが起きる最小のプログラムを作ります。Issue には環境・期待・実際・手順を書きます。',
     heading: { path: 'Issue を書く: 小さくした再現を付ける' },
   },
+  "game-loop": {
+    recap: "ゲームループは、入力を見る・進める・描くを、入力を待たずにくり返します。1 周を 1 フレームとも呼びます。",
+    heading: { path: "1 周でする 3 つのこと" },
+  },
+  "fixed-timestep": {
+    recap: "たった時間を lag に貯め、刻み 1 つ分たまるごとに 1 回進めます。どの機械でも同じ時間で同じだけ進みます。",
+    heading: { path: "決まった刻みで進める" },
+  },
+  "catch-up-limit": {
+    recap: "遅れはまとめて進めて取り戻しますが、1 周で進める回数に上限を付け、超えた遅れは捨てます。",
+    heading: { path: "1 周だけ重かったら" },
+  },
+  "update-method": {
+    recap: "物ごとに 1 フレーム分進む Update を持たせ、ループは並んだ物の Update を順に呼ぶだけにします。",
+    heading: { path: "物ごとに Update を持たせる" },
+  },
+  "deferred-spawn": {
+    recap: "回している最中のリストは変えません。生まれた物と消える物は、全員の Update の後でまとめて扱います。",
+    heading: { path: "生まれた物は後で足し、消える物は後で取り除く" },
+  },
+  "update-order": {
+    recap: "Update は 1 つずつ順に呼ぶので、先に呼ばれた物の変化が後の物から見え、結果が順番で変わります。",
+    heading: { path: "呼ぶ順番で結果が変わる" },
+  },
+  "double-buffer": {
+    recap: "読む置き場と書く置き場を分け、書き終えたら入れ替えます。描きかけが見えず、全員を同時に進められます。",
+    heading: { path: "2 枚の画面を使う" },
+  },
+  "buffer-swap": {
+    recap: "配列は参照型なので、入れ替えは指す先を付け替えるだけです。(a, b) = (b, a) で一瞬で終わります。",
+    heading: { path: "入れ替えは、指す先を変えるだけ" },
+  },
   random: {
     recap: "Random で、くじのように数を選べます。同じ実行環境で同じ初期値を使い、同じ順に呼ぶと数の並びを再現できます。",
     example: "Random draw = new Random(17);\nConsole.WriteLine(draw.Next(1, 7));",

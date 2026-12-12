@@ -1,0 +1,304 @@
+/* ゲームプログラミングのパターンの図。色はプレーヤーの変数から取り、明暗の切り替えに追従します。
+   箱の並びは auto-fit の格子なので、幅が足りないときは縦に並びます。 */
+.gpv {
+  display: grid;
+  gap: .7rem;
+  min-width: 0;
+  font-size: .9375rem;
+  font-variant-ligatures: none;
+}
+
+.gpv code,
+.gpv .gpv-mono {
+  font-family: var(--sl-font-mono, Consolas, monospace);
+}
+
+.gpv-row {
+  display: grid;
+  gap: .6rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr));
+  align-items: stretch;
+  min-width: 0;
+}
+
+.gpv-row[data-wide] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+
+.gpv-box {
+  min-width: 0;
+  border: 1.5px solid var(--viz-border);
+  border-radius: 10px;
+  padding: .55rem .7rem;
+  background: var(--viz-surface);
+  display: grid;
+  gap: .4rem;
+  align-content: start;
+}
+
+.gpv-box[data-active] {
+  border-color: var(--viz-accent);
+  background: color-mix(in srgb, var(--viz-accent) 10%, var(--viz-surface));
+}
+
+.gpv-box[data-tone="value"] { border-color: var(--viz-value); }
+.gpv-box[data-tone="warning"] { border-color: var(--viz-warning); }
+.gpv-box[data-tone="muted"] { border-style: dashed; opacity: .75; }
+
+.gpv-head {
+  font-weight: 700;
+  font-size: .875rem;
+  line-height: 1.4;
+}
+
+.gpv-sub {
+  font-size: .8125rem;
+  line-height: 1.5;
+  color: var(--viz-neutral);
+}
+
+.gpv-big {
+  font-family: var(--sl-font-mono, Consolas, monospace);
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.gpv-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--viz-accent);
+  font-size: 1.1rem;
+  font-weight: 700;
+  min-height: 1.4rem;
+  text-align: center;
+}
+
+.gpv-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  min-width: 0;
+}
+
+.gpv-badge {
+  display: inline-block;
+  padding: .05rem .5rem;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  font-size: .75rem;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.gpv-badge[data-tone="accent"] { color: var(--viz-accent); }
+.gpv-badge[data-tone="value"] { color: var(--viz-value); }
+.gpv-badge[data-tone="warning"] { color: var(--viz-warning); }
+.gpv-badge[data-tone="neutral"] { color: var(--viz-neutral); }
+
+/* 線路や電飾のマス */
+.gpv-cells {
+  display: grid;
+  grid-template-columns: repeat(var(--gpv-count), minmax(0, 1fr));
+  gap: 3px;
+  min-width: 0;
+}
+
+.gpv-cell {
+  aspect-ratio: 1;
+  min-width: 0;
+  border-radius: 5px;
+  border: 1.5px solid var(--viz-border);
+  background: var(--viz-panel);
+  display: grid;
+  place-items: center;
+  font-family: var(--sl-font-mono, Consolas, monospace);
+  font-weight: 700;
+  font-size: .8125rem;
+  line-height: 1;
+}
+
+.gpv-cell[data-on] {
+  border-color: var(--viz-accent);
+  background: color-mix(in srgb, var(--viz-accent) 28%, var(--viz-surface));
+}
+
+.gpv-cell[data-tone="value"] {
+  border-color: var(--viz-value);
+  background: color-mix(in srgb, var(--viz-value) 30%, var(--viz-surface));
+}
+
+.gpv-cell[data-tone="warning"] {
+  border-color: var(--viz-warning);
+  background: color-mix(in srgb, var(--viz-warning) 30%, var(--viz-surface));
+}
+
+.gpv-cell[data-focus] {
+  outline: 2.5px solid var(--viz-text);
+  outline-offset: 1px;
+}
+
+/* 時間の帯: 0 から終わりまでの間に、描いた印と進めた印を並べる */
+.gpv-lane {
+  position: relative;
+  height: 1.6rem;
+  border-radius: 6px;
+  background: var(--viz-panel);
+  border: 1px solid var(--viz-border);
+  overflow: hidden;
+  min-width: 0;
+}
+
+.gpv-lane-fill {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  background: color-mix(in srgb, var(--viz-accent) 14%, transparent);
+}
+
+.gpv-mark {
+  position: absolute;
+  inset-inline-start: calc(4px + (100% - 8px) * var(--gpv-at, 0));
+  inset-block: 15%;
+  width: 3px;
+  margin-inline-start: -1.5px;
+  border-radius: 2px;
+  background: var(--viz-reference);
+}
+
+.gpv-mark[data-tone="value"] {
+  background: var(--viz-value);
+  inset-block: 30%;
+  width: 7px;
+  margin-inline-start: -3.5px;
+  border-radius: 50%;
+}
+
+.gpv-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem .9rem;
+  font-size: .8125rem;
+  color: var(--viz-neutral);
+}
+
+.gpv-key {
+  display: inline-block;
+  width: .8rem;
+  height: .8rem;
+  margin-inline-end: .3rem;
+  vertical-align: -.1rem;
+  border-radius: 2px;
+  background: var(--viz-reference);
+}
+
+.gpv-key[data-tone="value"] { background: var(--viz-value); border-radius: 50%; }
+
+/* 遅れ(lag)の棒: 刻み 1 つ分ずつの升 */
+.gpv-meter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  min-height: 1.4rem;
+  min-width: 0;
+}
+
+.gpv-meter span {
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 4px;
+  border: 1.5px solid var(--viz-value);
+  background: color-mix(in srgb, var(--viz-value) 26%, var(--viz-surface));
+}
+
+.gpv-meter span[data-tone="warning"] {
+  border-color: var(--viz-warning);
+  background: color-mix(in srgb, var(--viz-warning) 22%, var(--viz-surface));
+  border-style: dashed;
+}
+
+.gpv-meter span[data-tone="part"] {
+  border-style: dashed;
+  background: transparent;
+}
+
+/* 文字の画面(5 行 7 列) */
+.gpv-screen {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+  max-width: 13rem;
+  width: 100%;
+  justify-self: center;
+}
+
+.gpv-pixel {
+  aspect-ratio: 1;
+  border-radius: 3px;
+  background: var(--viz-panel);
+  border: 1px solid var(--viz-border);
+}
+
+.gpv-pixel[data-on] {
+  background: var(--viz-text);
+  border-color: var(--viz-text);
+}
+
+.gpv-pixel[data-new] {
+  box-shadow: inset 0 0 0 2px var(--viz-accent);
+}
+
+.gpv-pixel[data-new][data-on] {
+  background: var(--viz-accent);
+  border-color: var(--viz-accent);
+}
+
+/* 縦に積む高さの棒(ロケットや風船) */
+.gpv-sky {
+  display: grid;
+  grid-template-columns: repeat(var(--gpv-count), minmax(0, 1fr));
+  gap: .5rem;
+  align-items: end;
+  min-width: 0;
+}
+
+.gpv-column {
+  display: grid;
+  gap: 2px;
+  justify-items: stretch;
+  min-width: 0;
+}
+
+.gpv-column > .gpv-cell { aspect-ratio: auto; height: 1.15rem; }
+
+.gpv-label {
+  text-align: center;
+  font-size: .8125rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.gpv-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: .3rem;
+  min-width: 0;
+}
+
+.gpv-list li {
+  min-width: 0;
+  padding: .25rem .5rem;
+  border-radius: 6px;
+  border: 1.5px solid var(--viz-border);
+  background: var(--viz-panel);
+  font-size: .8125rem;
+  line-height: 1.5;
+}
+
+.gpv-list li[data-active] { border-color: var(--viz-accent); background: color-mix(in srgb, var(--viz-accent) 12%, var(--viz-surface)); }
+.gpv-list li[data-tone="warning"] { border-color: var(--viz-warning); text-decoration: line-through; }
+.gpv-list li[data-tone="value"] { border-color: var(--viz-value); }
+.gpv-list li[data-tone="muted"] { border-style: dashed; color: var(--viz-neutral); }

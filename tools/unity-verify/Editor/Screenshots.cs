@@ -138,7 +138,8 @@ namespace UnityVerify
                 .Concat(ScreenshotRendering.Plan())
                 .Concat(ScreenshotRendering.AdvancedPlan())
                 .Concat(ScreenshotRendering.AdvancedPostPlan())
-                .Concat(ScreenshotRendering.AdvancedAaPlan());
+                .Concat(ScreenshotRendering.AdvancedAaPlan())
+                .Concat(ScreenshotGamePatterns.Plan());
             var selectedSeries = Environment.GetEnvironmentVariable("UNITY_LESSON_SHOTS_SERIES");
             if (!string.IsNullOrEmpty(selectedSeries))
                 shots = shots.Where(shot => shot.Path.StartsWith(selectedSeries + "/", StringComparison.Ordinal));
@@ -207,6 +208,7 @@ namespace UnityVerify
                         || shot.Path.StartsWith("marching-squares/")
                         || shot.Path.StartsWith("rendering/")
                         || shot.Path.StartsWith("advanced-rendering/")
+                        || shot.Path.StartsWith("game-patterns/")
                         || prototypes
                         ? shot.Path : "basics/" + shot.Path;
                     var file = Path.Combine(output, relativePath);

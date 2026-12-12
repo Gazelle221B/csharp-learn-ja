@@ -161,6 +161,13 @@ export const knowledgeMap = [
     ],
   },
   {
+    id: 'game-patterns', label: 'ゲームのコードを決まった形で直す', nodes: [
+      { id: 'gp-game-loop', label: '機械の速さに左右されずに進める', term: 'ゲームループ、決まった刻み、取り戻す回数の上限', pages: ['game-patterns/01-game-loop'] },
+      { id: 'gp-update-method', label: '物ごとに 1 フレーム分を進める', term: 'Update、生まれた物と消える物を後で扱う、呼ぶ順番', pages: ['game-patterns/02-update-method'] },
+      { id: 'gp-double-buffer', label: '描きかけを見せずに全員を進める', term: '二重バッファー、指す先の入れ替え', pages: ['game-patterns/03-double-buffer'] },
+    ],
+  },
+  {
     id: 'unity', label: 'Unity で動かす', nodes: [
       { id: 'gameobjects', label: '物とスクリプト', term: 'GameObject とコンポーネント', pages: ['unity/basics/01-game-objects-and-scripts'] },
       { id: 'graphs', label: '点を並べてグラフにする', term: 'プレハブと繰り返し', pages: ['unity/basics/02-building-a-graph'] },

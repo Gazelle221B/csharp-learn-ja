@@ -1,0 +1,3 @@
+1 フレーム目: 1 個
+2 フレーム目: 1 個
+InvalidOperationException: 回している最中に、リストの中身が変わりました

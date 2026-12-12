@@ -17,7 +17,7 @@
 - パスの index ページ(概要)と、about・トップは数えない。
 
 数える対象のページの一覧は、ビルド時に content collection から作る。列ごと・読む順に並べる。
-- 列は3つ: 学習パス(get-started〜async-and-resources、総合演習、発展、シェルとコマンドライン)、コース、Unity
+- 列は3つ: 学習パス(get-started〜async-and-resources、総合演習、発展、シェルとコマンドライン、ゲームプログラミングのパターン)、コース、Unity
 - 読む順は `src/lib/reading-order.mjs` に 1 か所だけ実装する(パスは src/lib/paths.mjs の順、各パスの中は sidebar.order と自然順で再帰的に。中間のフォルダに index が無くても配下を全部並べる。AI 機能の別ブランチにも同じ役目の関数があり、後で司令塔がこちらに統一する)
 - `src/data/progress-pages.json` のような静的なデータにしてもよい
 
@@ -89,6 +89,9 @@
 | | 壊れたらすぐ気付く(xUnit、Theory と InlineData、カバレッジ、check.sh、pre-commit フック、CI) | missing-semester/10 |
 | | AI エージェントに頼んで確かめる(道具を使う繰り返し、頼みの文、AGENTS.md、git diff とテスト、権限と秘密) | missing-semester/11 |
 | | 人に伝わる文章を書く(コメントとコミットの説明、git blame、git add -p、README、Issue と小さくした再現、レビュー) | missing-semester/12 |
+| ゲームのコードを決まった形で直す(シェルとコマンドラインの後に選ぶパス) | 機械の速さに左右されずに進める(ゲームループ、決まった刻み、取り戻す回数の上限) | game-patterns/01 |
+| | 物ごとに 1 フレーム分を進める(Update、生まれた物と消える物を後で扱う、呼ぶ順番) | game-patterns/02 |
+| | 描きかけを見せずに全員を進める(二重バッファー、指す先の入れ替え) | game-patterns/03 |
 | 8. Unity で動かす | 物とスクリプト(GameObject とコンポーネント) | unity/basics/01 |
 | | 点を並べてグラフにする(プレハブと繰り返し) | unity/basics/02 |
 | | 形を切り替える(数式の曲面) | unity/basics/03 |
