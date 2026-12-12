@@ -35,6 +35,9 @@ import { Quiz, Summary, Viz } from '../../../components';
 import ShellSession from '../../../components/ShellSession.astro';
 import WorkspaceFile from '../../../components/WorkspaceFile.astro';
 import { steps } from '../../../data/missing-semester/sessions';
+import { workspaceFile } from '../../../data/missing-semester/workspace';
+export const kdfSource = workspaceFile('crypto/kdf.cs');
+export const aesSource = workspaceFile('crypto/aes.cs');
 
 前の 2 回で、記録を push し、包みを取り先から借りました。そのとき、「届いた物が書き換えられていない」「相手が本物だ」と、どうやって分かるのでしょう。
 この回では、それを支える **暗号**(読めない形にするしくみ)の道具を、1 つずつ C# で動かします。道具の作り方ではなく、何を守る道具か、どう選ぶかを学びます。
@@ -102,6 +105,8 @@ Git Bash の `sha256sum` は、数の後ろに ` *-` や ` *memo.txt` と出し�
 
 <ShellSession id="l9-kdf" caption="最後に s を足しただけで、全く違う鍵になり、ログインできません。" />
 
+<Viz id="security" caption="上の画面の 2 回の出力から、保存する物と、ログインで鍵を比べる様子を描きます。" props={{ kind: 'kdf', source: kdfSource, steps: steps('l9-kdf') }} />
+
 比べるのに `==` ではなく `CryptographicOperations.FixedTimeEquals` を使うのは、どこまで同じだったかで比べる時間が変わり、そこから手がかりを与えないためです。回数の 600,000 は、OWASP(Web の守りの資料をまとめる団体)の、PBKDF2 と SHA-256 の組の目安です。
 
 ## 同じ鍵で閉じて開ける: AES
@@ -111,6 +116,8 @@ Git Bash の `sha256sum` は、数の後ろに ` *-` や ` *memo.txt` と出し�
 <WorkspaceFile file="crypto/aes.cs" />
 
 <ShellSession id="l9-aes" caption="2 回動かすと、暗号文が毎回違います(鍵が毎回違うため)。違う鍵では開けず、例外で止まります。" />
+
+<Viz id="security" caption="上の画面の 2 回の出力から、閉じる材料と暗号文、開けた結果を描きます。" props={{ kind: 'aes', source: aesSource, steps: steps('l9-aes') }} />
 
 鍵は `RandomNumberGenerator.GetBytes` で作ります。これは、先を読まれない乱数です。`nonce`(1 回だけ使う数)は、同じ鍵で閉じるたびに変えます。使い回すと、2 つの暗号文から中身が漏れます。
 

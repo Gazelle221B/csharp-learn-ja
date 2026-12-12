@@ -3,17 +3,132 @@
 // 鍵と乱数は動かすたびに変わるので、図では「何バイトか」「開けたか」のような、毎回同じになる性質を見せます。
 import type { VizModule } from '../index';
 import { mountPlayer } from '../_lib/player';
-import { type Step, arrow, badge, box, command, el, lines, need, root } from './tools-lib';
+import { type Step, arrow, badge, box, command, el, lines, need, root, text } from './tools-lib';
 import './practice-viz.css';
 
-const kinds = ['avalanche', 'entropy', 'keys'] as const;
+const kinds = ['avalanche', 'entropy', 'keys', 'kdf', 'aes'] as const;
 type Kind = (typeof kinds)[number];
 
 const titles: Record<Kind, string> = {
   avalanche: '1 文字ちがうと、ハッシュは全部ちがう',
   entropy: 'パスワードの当てにくさ(ビットの数)',
   keys: '公開鍵で閉じて秘密鍵で開ける・秘密鍵で署名して公開鍵で確かめる',
+  kdf: 'パスワードから鍵を作り、鍵だけを保存して比べる',
+  aes: '同じ鍵で閉じて、同じ鍵で開ける(AES-GCM)',
 };
+
+const valueOf = (out: string, name: string) => out.match(new RegExp(`^${name}: (.+)$`, 'm'))?.[1] ?? '';
+
+// ---- kdf ---------------------------------------------------------------------------------------------
+// kdf.cs を 2 回(正しいパスワードと 1 文字足したもの)動かした記録から、保存する物と、ログインで比べる様子を描く。
+// 塩・回数・登録したパスワードは kdf.cs の中身から、鍵と結果は記録した出力から読む。
+
+interface KdfLogin { run: Step; typed: string; key: string; ok: string }
+interface KdfData { password: string; salt: string; rounds: string; stored: string; logins: KdfLogin[] }
+
+function readKdf(source: string, runs: Step[]): KdfData {
+  const password = source.match(/Derive\("([^"]+)", salt\)/)?.[1] ?? '';
+  const salt = source.match(/FromHexString\("([0-9a-f]+)"\)/)?.[1] ?? '';
+  const rounds = source.match(/Rounds = ([\d_]+);/)?.[1]?.replace(/_/g, ',') ?? '';
+  const stored = valueOf(runs[0]!.out, '保存する鍵');
+  const logins = runs.map((run) => ({
+    run, typed: run.cmd.match(/-- "(.+)"$/)?.[1] ?? '', key: valueOf(run.out, '打った文字から作った鍵'), ok: valueOf(run.out, 'ログインできるか'),
+  }));
+  if (!password || !salt || !rounds || stored.length !== 64 || logins.some(({ typed, key }) => !typed || key.length !== 64)) {
+    throw new Error('kdf の図には、kdf.cs の中身と、保存する鍵・打った文字から作った鍵の記録が必要です');
+  }
+  return { password, salt, rounds, stored, logins };
+}
+
+function kdfNotes(data: KdfData) {
+  const [right, wrong] = data.logins;
+  return [
+    `登録のときです。パスワード「${data.password}」に塩(${data.salt.length / 2} バイトの数)を混ぜ、PBKDF2 で ${data.rounds} 回計算を重ねて、32 バイトの鍵を作ります。保存するのは塩と鍵だけで、パスワードそのものは保存しません。`,
+    `ログインのときです。打たれた「${right!.typed}」から、同じ塩・同じ回数で鍵を作り直します。保存した鍵と 64 文字すべて同じなので、結果は ${right!.ok} です。`,
+    `最後に 1 文字足した「${wrong!.typed}」です。作り直した鍵は、64 文字中 ${differences(data.stored, wrong!.key)} 文字が保存した鍵とちがい、結果は ${wrong!.ok} です。保存した鍵からは、元のパスワードは分かりません。`,
+  ];
+}
+
+function renderKdf(stage: HTMLElement, step: number, data: KdfData) {
+  const view = root(stage);
+  const login = step >= 1 ? data.logins[step - 1]! : undefined;
+  view.append(command((login ?? data.logins[0]!).run));
+  const row = el('div', 'msv-row');
+  const input = box(login ? '打たれたパスワード' : '登録するパスワード', { active: true, tone: login && login.key !== data.stored ? 'warning' : undefined });
+  input.append(lines(login ? login.typed : data.password));
+  const recipe = box('混ぜる物と回数', { sub: 'どちらも登録のときと同じ' });
+  recipe.append(lines(`塩: ${data.salt}\n回数: ${data.rounds} 回(PBKDF2・SHA-256)`));
+  row.append(input, recipe);
+  view.append(row, arrow());
+  const stored = box('保存した鍵', { sub: '保存するのは塩とこの鍵だけ。パスワードは保存しない', active: !login, tone: 'value' });
+  stored.append(hexGrid(data.stored));
+  view.append(stored);
+  if (login) {
+    const same = login.key === data.stored;
+    const typed = box('打った文字から作った鍵', { active: true, tone: same ? 'value' : 'warning' });
+    typed.append(hexGrid(login.key, data.stored, same ? 'same' : 'diff'));
+    typed.append(badge(same ? `64 文字すべて同じ → ログインできるか: ${login.ok}` : `64 文字中 ${differences(data.stored, login.key)} 文字ちがう → ログインできるか: ${login.ok}`, same ? 'value' : 'warning'));
+    view.append(typed);
+  }
+}
+
+// ---- aes ---------------------------------------------------------------------------------------------
+// aes.cs を 2 回動かした記録から、閉じる材料・暗号文・開けた結果を描く。暗号文は動かすたびに変わる(例と断る)。
+// 文と鍵・nonce・印のバイト数は aes.cs の中身から、暗号文と開けた結果は記録した出力から読む。
+
+interface AesRun { run: Step; size: string; secret: string; right: string; wrong: string }
+interface AesData { plain: string; key: number; nonce: number; tag: number; runs: AesRun[] }
+
+function readAes(source: string, runs: Step[]): AesData {
+  const plain = source.match(/Encoding\.UTF8\.GetBytes\("([^"]+)"\)/)?.[1] ?? '';
+  const key = Number(source.match(/byte\[\] key = RandomNumberGenerator\.GetBytes\((\d+)\)/)?.[1]);
+  const nonce = Number(source.match(/byte\[\] nonce = RandomNumberGenerator\.GetBytes\((\d+)\)/)?.[1]);
+  const tag = Number(source.match(/byte\[\] tag = new byte\[(\d+)\]/)?.[1]);
+  const parsed = runs.map((run) => ({
+    run, size: valueOf(run.out, '元の文のバイト数'), secret: valueOf(run.out, '暗号文'),
+    right: valueOf(run.out, '正しい鍵で開ける'), wrong: valueOf(run.out, '違う鍵で開ける'),
+  }));
+  if (!plain || !key || !nonce || !tag || parsed.some(({ secret, right, wrong }) => !/^[0-9a-f]+$/.test(secret) || !right || !wrong)) {
+    throw new Error('aes の図には、aes.cs の中身と、暗号文・開けた結果の記録が必要です');
+  }
+  return { plain, key, nonce, tag, runs: parsed };
+}
+
+function aesNotes(data: AesData) {
+  const [first, second] = data.runs;
+  return [
+    `閉じる材料は 3 つです。元の文「${data.plain}」(${first!.size} バイト)と、乱数で作った ${data.key} バイトの鍵と、${data.nonce} バイトの nonce。AesGcm で閉じると、文と同じ ${first!.secret.length / 2} バイトの暗号文と、書き換えを見つける ${data.tag} バイトの印ができます。`,
+    `もう一度動かしました。鍵と nonce が毎回ちがうので、同じ文なのに暗号文は ${first!.secret.length} 文字中 ${differences(first!.secret, second!.secret)} 文字ちがいます。暗号文の数は、記録したときの例です。`,
+    `閉じたときと同じ鍵で開けると、「${first!.right}」に戻りました。`,
+    `ちがう鍵で開けようとすると、印が合わないので、中身を出す前に止まります。結果は「${first!.wrong}」です。鍵を持たない人には、読めません。`,
+  ];
+}
+
+function renderAes(stage: HTMLElement, step: number, data: AesData) {
+  const view = root(stage);
+  const [first, second] = data.runs;
+  const run = step === 1 ? second! : first!;
+  view.append(command(run.run));
+  const row = el('div', 'msv-row');
+  const plain = box('元の文', { sub: `${first!.size} バイト`, active: step === 0 || step === 2 });
+  plain.append(lines(data.plain));
+  const key = box('鍵(乱数)', { sub: `${data.key} バイト。閉じる人と開ける人が同じ物を持つ`, active: step !== 3, tone: step === 3 ? 'warning' : 'value' });
+  const tag = el('span', 'msv-key-tag', step === 3 ? 'ちがう鍵(開けられない)' : '閉じたときと同じ鍵');
+  if (step === 3) tag.dataset.kind = 'private';
+  key.append(tag);
+  const nonce = box('nonce(乱数)', { sub: `${data.nonce} バイト。閉じるたびに変える` });
+  row.append(plain, key, nonce);
+  view.append(row, arrow(step >= 2 ? '↓ 開ける(Decrypt)' : '↓ 閉じる(Encrypt)'));
+  const secret = box('暗号文(記録したときの例)', { sub: `${run.secret.length / 2} バイト + 印 ${data.tag} バイト`, active: step <= 1, tone: step === 1 ? 'warning' : undefined });
+  secret.append(step === 1 ? hexGrid(second!.secret, first!.secret, 'diff') : hexGrid(first!.secret));
+  if (step === 1) secret.append(badge(`1 回目と ${first!.secret.length} 文字中 ${differences(first!.secret, second!.secret)} 文字ちがう`, 'warning'));
+  view.append(secret);
+  if (step >= 2) {
+    const result = box(step === 2 ? '正しい鍵で開ける' : '違う鍵で開ける', { active: true, tone: step === 2 ? 'value' : 'warning' });
+    result.append(lines(step === 2 ? first!.right : first!.wrong));
+    view.append(arrow(), result);
+  }
+}
 
 // ---- avalanche ---------------------------------------------------------------------------------------
 
@@ -219,6 +334,18 @@ export default {
         if (!data.encrypt || !data.sign) throw new Error('keys の図には keys.cs と sign.cs の記録が必要です');
         notes = () => keyNotes(data);
         render = (stage, step) => renderKeys(stage, step, data);
+        break;
+      }
+      case 'kdf': {
+        const data = readKdf(text(props.source, kind), need(props.steps as Step[] | undefined, 2, kind));
+        notes = () => kdfNotes(data);
+        render = (stage, step) => renderKdf(stage, step, data);
+        break;
+      }
+      case 'aes': {
+        const data = readAes(text(props.source, kind), need(props.steps as Step[] | undefined, 2, kind));
+        notes = () => aesNotes(data);
+        render = (stage, step) => renderAes(stage, step, data);
         break;
       }
     }

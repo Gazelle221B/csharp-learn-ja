@@ -3,16 +3,229 @@
 // 時間は動かすたびに変わるので、図では「例」と断り、照合では数を除いた形だけを確かめています。
 import type { VizModule } from '../index';
 import { mountPlayer } from '../_lib/player';
-import { type Step, badge, box, codeView, command, el, lines, need, root, text } from './tools-lib';
+import { type Step, arrow, badge, box, codeView, command, el, lines, need, root, text } from './tools-lib';
 
-const kinds = ['breakpoint', 'stack', 'time-bars'] as const;
+const kinds = ['breakpoint', 'stack', 'time-bars', 'streams', 'log-levels', 'step-keys'] as const;
 type Kind = (typeof kinds)[number];
 
 const titles: Record<Kind, string> = {
   breakpoint: 'ブレークポイントで止めて、変数を見る',
   stack: '例外の知らせを、下から上へ読む',
   'time-bars': 'どこで時間を使っているか(棒の長さで比べる)',
+  streams: '2 つの出口と、それぞれの行き先',
+  'log-levels': 'LOG_LEVEL で、出る行がどう変わるか',
+  'step-keys': 'F10 と F11 の違い(メソッドを呼ぶ行で)',
 };
+
+const textLines = (out: string) => out.replace(/\n$/, '').split('\n').filter((line) => line !== '');
+
+// ---- streams -----------------------------------------------------------------------------------------
+// average-debug.cs の 2 つの出口(1 番 = 結果、2 番 = 途中の値)と、2> で変えた行き先を並べる。
+// 1 番の中身は 2> /dev/null の画面、2 番の中身は cat trace.txt の画面から取る(どちらも記録した本物)。
+
+interface Streams { runs: Step[]; result: string; trace: string }
+
+type Target = { kind: 'screen' } | { kind: 'discard' } | { kind: 'file'; name: string };
+
+function targetOf(cmd: string): Target {
+  const match = cmd.match(/2> (\S+)/);
+  if (!match) return { kind: 'screen' };
+  return match[1] === '/dev/null' ? { kind: 'discard' } : { kind: 'file', name: match[1]! };
+}
+
+function targetLabel(target: Target) {
+  if (target.kind === 'screen') return '→ 画面';
+  if (target.kind === 'discard') return '→ 捨てる(/dev/null)';
+  return `→ ファイル ${target.name}`;
+}
+
+function readStreams(runs: Step[]): Streams {
+  const result = runs.find((run) => targetOf(run.cmd).kind === 'discard')?.out ?? '';
+  const trace = runs.find((run) => run.cmd.startsWith('cat '))?.out ?? '';
+  return { runs, result, trace };
+}
+
+function streamNotes(data: Streams) {
+  const [both, discard, file, cat] = data.runs;
+  const count = textLines(data.trace).length;
+  const name = (targetOf(file!.cmd) as { name?: string }).name ?? '';
+  return [
+    `「${both!.cmd}」です。Console.WriteLine は 1 番の出口(結果)へ、★の Console.Error.WriteLine は 2 番の出口(エラー用)へ出します。何も書かないと、どちらの行き先も画面なので、${count} 行の途中の値と結果が混ざって見えます。`,
+    `「2> /dev/null」は、2 番の出口の行き先を、捨てる場所に変えます。1 番はそのまま画面なので、画面には「${textLines(discard!.out).join(' ')}」だけが残りました。`,
+    `「2> ${name}」は、2 番の行き先をファイルに変えます。画面は 1 番の結果だけで、途中の値の ${count} 行は ${name} に入りました。`,
+    `「${cat!.cmd}」で中身を見ると、2 番に出した ${count} 行がそのまま入っています。結果を汚さずに、途中の値をあとから読めます。`,
+  ];
+}
+
+function renderStreams(stage: HTMLElement, step: number, data: Streams) {
+  const view = root(stage);
+  const run = data.runs[Math.min(step, data.runs.length - 1)]!;
+  view.append(command(run));
+  const reading = step >= 3;
+  const target = reading ? targetOf(data.runs[2]!.cmd) : targetOf(run.cmd);
+  const row = el('div', 'msv-row');
+  const result = box('1 番の出口(結果)', { sub: 'Console.WriteLine', active: !reading });
+  result.append(lines(data.result), badge('→ 画面', 'value'));
+  const trace = box('2 番の出口(途中の値)', { sub: 'Console.Error.WriteLine(★の行)', active: true, tone: target.kind === 'screen' ? undefined : 'value' });
+  trace.append(lines(data.trace), badge(targetLabel(target), target.kind === 'discard' ? 'neutral' : 'accent'));
+  row.append(result, trace);
+  view.append(row, arrow());
+  const shownHead = reading ? `${(target as { name?: string }).name ?? ''} の中身` : '画面に出た文字';
+  const screen = box(shownHead, { tone: reading ? 'value' : undefined, active: true });
+  screen.append(lines(run.out));
+  if (target.kind === 'discard') screen.append(badge('2 番の行は捨てられて、どこにも残らない', 'neutral'));
+  if (target.kind === 'file' && !reading) screen.append(badge(`2 番の行は ${target.name} へ`, 'accent'));
+  view.append(screen);
+}
+
+// ---- log-levels --------------------------------------------------------------------------------------
+// log.cs を LOG_LEVEL を変えて 3 回動かした記録から、どの段階の行が出て、どれが出なかったかを並べる。
+// 段階の順と、決めないときの段階は、log.cs の中身から読む。
+
+interface LogLine { level: string; text: string }
+interface LogRun { run: Step; threshold: string; shown: LogLine[] }
+interface LogData { order: string[]; fallback: string; all: LogLine[]; runs: LogRun[]; result: string }
+
+function readLogLines(out: string): LogLine[] {
+  return [...out.matchAll(/^\[(\w+)\] (.*)$/gm)].map((match) => ({ level: match[1]!, text: match[2]! }));
+}
+
+function readLog(source: string, runs: Step[]): LogData {
+  const ranks = [...source.matchAll(/\{ "(\w+)", (\d+) \}/g)].map((match) => ({ name: match[1]!, rank: Number(match[2]) }));
+  const order = ranks.sort((a, b) => a.rank - b.rank).map(({ name }) => name);
+  const fallback = source.match(/GetEnvironmentVariable\("LOG_LEVEL"\) \?\? "(\w+)"/)?.[1] ?? '';
+  if (order.length < 2 || !order.includes(fallback)) throw new Error('log-levels の図には、段階の順と決めないときの段階が書かれた log.cs が必要です');
+  const parsed = runs.map((run) => ({ run, threshold: run.cmd.match(/LOG_LEVEL=(\w+)/)?.[1] ?? fallback, shown: readLogLines(run.out) }));
+  const all = parsed.reduce((most, item) => (item.shown.length > most.length ? item.shown : most), [] as LogLine[]);
+  // 記録が「選んだ段階より軽い行は出ない」と合っているかを確かめる(合わなければ図を出さない)。
+  for (const item of parsed) {
+    const expected = all.filter((line) => order.indexOf(line.level) >= order.indexOf(item.threshold));
+    if (expected.map((line) => line.text).join('\n') !== item.shown.map((line) => line.text).join('\n')) {
+      throw new Error(`log-levels: 「${item.run.cmd}」の記録が、段階の決まりと合いません`);
+    }
+  }
+  const result = textLines(runs[0]!.out).find((line) => !line.startsWith('[')) ?? '';
+  return { order, fallback, all, runs: parsed, result };
+}
+
+function logNotes(data: LogData) {
+  const lightest = data.order[0]!;
+  const heaviest = data.order.at(-1)!;
+  return data.runs.map((item, index) => {
+    const hidden = data.all.length - item.shown.length;
+    const tail = index === data.runs.length - 1 ? `どの段階でも、結果の「${data.result}」は 1 番の出口から同じように出ます。` : '';
+    if (!/LOG_LEVEL=/.test(item.run.cmd)) {
+      return `LOG_LEVEL を決めずに動かしました。log.cs は、決めないときを「${data.fallback}」にしています。${data.fallback} とそれより重い段階の ${item.shown.length} 行が出て、軽い ${hidden} 行は出ません。${tail}`;
+    }
+    if (item.threshold === lightest) return `LOG_LEVEL=${lightest} は、いちばん軽い段階から全部です。${item.shown.length} 行すべてが出て、どの点数を足したかまで分かります。${tail}`;
+    if (item.threshold === heaviest) return `LOG_LEVEL=${heaviest} は、いちばん重い段階だけです。失敗を知らせる ${item.shown.length} 行だけが出ます。${tail}`;
+    return `LOG_LEVEL=${item.threshold} では、${item.shown.length} 行が出て、${hidden} 行は出ません。${tail}`;
+  });
+}
+
+function renderLog(stage: HTMLElement, step: number, data: LogData) {
+  const view = root(stage);
+  const item = data.runs[step]!;
+  view.append(command(item.run));
+  const ladder = box('段階(右ほど重い)', { sub: `LOG_LEVEL=${item.threshold} → ${item.threshold} から右を出す`, active: true });
+  const chips = el('div', 'msv-chips');
+  data.order.forEach((level, index) => {
+    if (index > 0) chips.append(el('span', 'msv-sub', '<'));
+    const chip = el('span', 'msv-chip-file', data.order.indexOf(level) >= data.order.indexOf(item.threshold) ? `${level}(出す)` : `${level}(出さない)`);
+    if (data.order.indexOf(level) >= data.order.indexOf(item.threshold)) chip.dataset.state = 'ready';
+    chips.append(chip);
+  });
+  ladder.append(chips);
+  view.append(ladder);
+  const list = el('ol', 'msv-stack');
+  let cursor = 0;
+  for (const line of data.all) {
+    const shown = item.shown[cursor]?.text === line.text;
+    if (shown) cursor++;
+    const entry = el('li', '', `${shown ? '出る' : '出ない'} — [${line.level}] ${line.text}`);
+    if (shown) entry.dataset.active = '';
+    else entry.dataset.dim = '';
+    list.append(entry);
+  }
+  const logs = box(`2 番の出口のログ(${item.shown.length} / ${data.all.length} 行)`, { tone: 'value' });
+  logs.append(list);
+  const result = box('1 番の出口(結果)', { sub: '段階を変えても同じ' });
+  result.append(lines(data.result));
+  view.append(logs, result);
+}
+
+// ---- step-keys ---------------------------------------------------------------------------------------
+// log.cs の Log を呼ぶ行で止めたとき、F10 と F11 で次にどこへ進むかを描く。
+// 画面に出る行は、LOG_LEVEL を決めずに動かした記録(l6-log の 1 回目)の 1 行目から取る。
+
+interface StepKeys { source: string; call: number; next: number; open: number; write: number; close: number; kind: string; message: string; level: string; rank: Map<string, number>; printed: string }
+
+function readStepKeys(source: string, run: Step): StepKeys {
+  const all = source.split('\n');
+  const call = all.findIndex((line) => /^Log\("/.test(line)) + 1;
+  const next = call + all.slice(call).findIndex((line) => line.trim() !== '') + 1;
+  const head = all.findIndex((line) => /^void Log\(/.test(line)) + 1;
+  const open = head + 1;
+  const write = all.findIndex((line) => line.includes('Console.Error.WriteLine')) + 1;
+  const close = write + 1;
+  const printed = textLines(run.out)[0] ?? '';
+  const match = printed.match(/^\[(\w+)\] (.*)$/);
+  const level = source.match(/GetEnvironmentVariable\("LOG_LEVEL"\) \?\? "(\w+)"/)?.[1] ?? '';
+  const rank = new Map([...source.matchAll(/\{ "(\w+)", (\d+) \}/g)].map((item) => [item[1]!, Number(item[2])]));
+  if (!call || !head || !write || !match || all[open - 1]?.trim() !== '{' || all[close - 1]?.trim() !== '}') {
+    throw new Error('step-keys の図には、Log を呼ぶ行と Log の中身が書かれた log.cs と、その記録が必要です');
+  }
+  return { source, call, next, open, write, close, kind: match[1]!, message: match[2]!, level, rank, printed };
+}
+
+function stepKeyNotes(data: StepKeys) {
+  const callText = data.source.split('\n')[data.call - 1]!.trim();
+  return [
+    `${data.call} 行目「${callText}」に赤い丸を置いて F5 で動かし、止まった所です。この行は、自分で作った Log を呼びます。画面には、まだ何も出ていません。`,
+    `ここで F10 を押すと、Log の中では止まらずに、Log を丸ごと動かして ${data.next} 行目へ進みます。その間に、画面に「${data.printed}」が 1 行出ました。`,
+    `${data.call} 行目に戻って、今度は F11 を押した場合です。Log の中に入り、${data.open} 行目の { で止まります。変数の欄には、Log が受け取った kind と message が並びます。`,
+    `Log の中で F10 を続けます。条件の rank[kind] は ${data.rank.get(data.kind)}、rank[level] は ${data.rank.get(data.level)} なので中へ進み、${data.write} 行目を動かすと画面に 1 行出ます。Log の最後まで進むと、呼んだ ${data.call} 行目へ戻ってきます。中を確かめたいメソッドだけ F11 で入ります。`,
+  ];
+}
+
+function renderStepKeys(stage: HTMLElement, step: number, data: StepKeys) {
+  const view = root(stage);
+  const keys = el('div', 'msv-chips');
+  const pressed = step === 1 ? 'F10' : step === 2 ? 'F11' : step === 3 ? 'F11 の後に F10' : 'まだ押していない';
+  keys.append(badge('F10: 1 行進む(呼んだメソッドは丸ごと動かす)', step === 1 || step === 3 ? 'accent' : 'neutral'),
+    badge('F11: 呼んだメソッドの中に入る', step >= 2 ? 'accent' : 'neutral'));
+  const legend = box('押したキー', { sub: pressed, active: step > 0 });
+  legend.append(keys);
+  view.append(legend);
+  const hit = [data.call, data.next, data.open, data.close][step];
+  const row = el('div', 'msv-row');
+  const code = box('log.cs', { sub: `● は ${data.call} 行目のブレークポイント`, active: true });
+  code.append(codeView(data.source, { dot: data.call, hit, range: [3, data.next] }));
+  const side = el('div', 'msv-vars');
+  const vars = box('変数(止まった所で見える値)', { tone: 'value', active: step >= 2 });
+  const table = el('div', 'msv-vars');
+  const entry = (name: string, value: string) => {
+    const item = el('div', 'msv-var');
+    item.append(el('code', '', name), el('span', 'msv-sub', '='), el('code', '', value));
+    table.append(item);
+  };
+  entry('level', `"${data.level}"`);
+  if (step >= 2) {
+    entry('kind', `"${data.kind}"`);
+    entry('message', `"${data.message}"`);
+  }
+  if (step === 3) {
+    entry('rank[kind]', String(data.rank.get(data.kind)));
+    entry('rank[level]', String(data.rank.get(data.level)));
+  }
+  vars.append(table);
+  const screen = box('画面', { tone: step === 1 || step === 3 ? 'value' : undefined, active: step === 1 || step === 3 });
+  screen.append(lines(step === 1 || step === 3 ? data.printed : '(まだ何も出ていない)'));
+  side.append(vars, screen);
+  row.append(code, side);
+  view.append(row);
+  view.append(badge(step === 0 ? `次に動くのは ${data.call} 行目` : `今いる所: ${hit} 行目`, 'accent'));
+}
 
 // ---- breakpoint --------------------------------------------------------------------------------------
 // average.cs の total += scores[i]; で止め、1 行進めた後の変数を、記録した途中の様子(★の行)から並べる。
@@ -300,6 +513,27 @@ export default {
         if (data.timings.length < 2 || !data.verdict) throw new Error('time-bars の図には 2 つの時間と判定の行が必要です');
         notes = () => timeNotes(data);
         render = (stage, step) => renderTimeBars(stage, step, data, run);
+        break;
+      }
+      case 'streams': {
+        const data = readStreams(need(props.steps as Step[] | undefined, 4, kind));
+        if (!data.result || !data.trace || targetOf(data.runs[2]!.cmd).kind !== 'file') throw new Error('streams の図には、画面・2> /dev/null・2> ファイル・cat の 4 つの記録が必要です');
+        notes = () => streamNotes(data);
+        render = (stage, step) => renderStreams(stage, step, data);
+        break;
+      }
+      case 'log-levels': {
+        const data = readLog(text(props.source, kind), need(props.steps as Step[] | undefined, 2, kind));
+        notes = () => logNotes(data);
+        render = (stage, step) => renderLog(stage, step, data);
+        break;
+      }
+      case 'step-keys': {
+        const run = need(props.steps as Step[] | undefined, 1, kind)[0]!;
+        if (/LOG_LEVEL=/.test(run.cmd)) throw new Error('step-keys の図には、LOG_LEVEL を決めずに動かした記録が必要です');
+        const data = readStepKeys(text(props.source, kind), run);
+        notes = () => stepKeyNotes(data);
+        render = (stage, step) => renderStepKeys(stage, step, data);
         break;
       }
     }

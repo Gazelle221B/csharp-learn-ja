@@ -39,6 +39,7 @@ import { steps } from '../../../data/missing-semester/sessions';
 import { workspaceFile } from '../../../data/missing-semester/workspace';
 export const averageSource = workspaceFile('debug/average.cs');
 export const crashSource = workspaceFile('debug/crash.cs');
+export const logSource = workspaceFile('debug/log.cs');
 
 原文は、こう始まります。「コードは、あなたが思ったとおりではなく、書いたとおりに動く」。思ったとおりに動かないとき、頭の中で考え続けるより、プログラムの中を見るほうが早く原因に届きます。
 この回では、C# のプログラムの中を見る 4 つのやり方と、どこで時間を使っているかを測るやり方を学びます。
@@ -67,6 +68,8 @@ MIT の講義「The Missing Semester of Your CS Education」の「Debugging and 
 
 <ShellSession id="l6-print" caption="そのままだと両方が画面に出ます。2> /dev/null で途中の値を捨て、2> trace.txt でファイルに分けます。" />
 
+<Viz id="debugging" caption="上の画面の 4 つのコマンドで、2 つの出口の行き先がどう変わるかを並べます。" props={{ kind: 'streams', steps: steps('l6-print') }} />
+
 **やってみよう**: 出力の 1 行目が `i=1` で始まるのは、何を意味しているでしょう。
 
 <details>
@@ -86,6 +89,8 @@ printf デバッグの行は、直したら消します。ずっと残してお�
 
 <ShellSession id="l6-log" caption="何も決めないと info から。LOG_LEVEL=debug で全部、LOG_LEVEL=error で失敗だけが出ます。結果の行はいつも同じです。" />
 
+<Viz id="debugging" caption="上の画面の 3 回の出力を並べ、どの段階の行が出て、どの行が出なかったかを示します。" props={{ kind: 'log-levels', source: logSource, steps: steps('l6-log') }} />
+
 第2回の `変数=値 コマンド` の形で、そのコマンドにだけ環境変数を渡しています。コードを書き換えずに、細かさを変えられるのがログのよい所です。
 
 :::note[本物のアプリでは]
@@ -104,6 +109,10 @@ printf デバッグの行は、直したら消します。ずっと残してお�
 <Viz id="debugging" caption="6 行目で止めて 1 行進めたときに見える変数を、上で記録した途中の値(★の行の出力)から並べます。下の升は scores の番号と値です。" props={{ kind: 'breakpoint', source: averageSource, steps: steps('l6-print') }} />
 
 赤い丸を右クリックすると、「条件付きブレークポイント」に変えられます。`i == 3` のような条件を書くと、その条件が成り立ったときだけ止まります。何百回もまわるループの、気になる 1 回だけを見るときに使います。
+
+`F10` と `F11` の違いは、自分で作ったメソッドを呼ぶ行で分かります。前の節の `log.cs` を同じように `avg/Program.cs` に写し、`Log` を呼ぶ行に赤い丸を置いたとします。
+
+<Viz id="debugging" caption="Log を呼ぶ行で、F10 と F11 のどちらを押すかで、次に止まる所が変わります。画面の行は、上で記録したログの 1 行目です。" props={{ kind: 'step-keys', source: logSource, steps: steps('l6-log', [0]) }} />
 
 ## 例外の知らせを読む
 
