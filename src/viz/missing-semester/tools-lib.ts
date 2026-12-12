@@ -1,4 +1,4 @@
-// Missing Semester 第4〜6回の図で共有する部品です。
+// Missing Semester 第4〜12回の図で共有する部品です。
 // 図に出す出力は、すべて sessions.json に記録した本物の実行結果を props で受け取ります。
 import './shell-viz.css';
 import './tools-viz.css';
@@ -117,4 +117,13 @@ export function wordEnd(line: string, from: number) {
   let at = from;
   while (at < line.length && /[\w]/.test(line[at]!)) at++;
   return at > from ? at : from + 1;
+}
+
+/** dotnet test の最後の 1 行(成功! または 失敗!)から、数を読みます。 */
+export interface Tally { ok: boolean; failed: number; passed: number; total: number }
+
+export function tally(out: string): Tally | undefined {
+  const match = out.match(/^(成功|失敗)!\s+-失敗:\s+(\d+)、合格:\s+(\d+)、スキップ:\s+\d+、合計:\s+(\d+)/m);
+  if (!match) return undefined;
+  return { ok: match[1] === '成功', failed: Number(match[2]), passed: Number(match[3]), total: Number(match[4]) };
 }

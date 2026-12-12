@@ -27,6 +27,9 @@
 //    手元のグローバル設定とシステムの設定を読まない(GIT_CONFIG_GLOBAL=/dev/null、GIT_CONFIG_NOSYSTEM=1)。
 //    既定のブランチ名 main と core.autocrlf=false も環境変数(GIT_CONFIG_COUNT)で渡す。
 //    これでコミットの番号(ハッシュ)まで毎回同じになる。名前とメールは架空のもの(Learner <learner@example.com>)。
+// 8. NuGet からテストの部品を借りる例(印 nuget の付いた例)は、部品の置き場(NUGET_PACKAGES)を
+//    作業場所の外の /tmp/missing-semester-nuget にして、回をまたいで使い回す(最初の 1 回だけ nuget.org から取る)。
+//    取り先は例のフォルダの nuget.config で nuget.org だけに決め、借りる版は dotnet new xunit が書く番号で決まる。
 // PATH は /usr/bin と dotnet の場所だけにし(印 git の付いた例は git の場所も足す)、
 // LANG・LC_ALL は C.UTF-8、TZ は UTC に固定する。
 // dotnet のメッセージは DOTNET_CLI_UI_LANGUAGE=ja で日本語にそろえる。
@@ -42,6 +45,7 @@ const dataFile = path.join(root, 'src/data/missing-semester/sessions.json');
 const workspace = path.join(root, 'src/data/missing-semester/workspace');
 const sandboxPosix = '/tmp/missing-semester-verify';
 const home = '/home/learner';
+const nugetCache = '/tmp/missing-semester-nuget';
 
 const { values } = parseArgs({
   options: {
@@ -105,6 +109,7 @@ function script(session, pathValue) {
     'export DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1 DOTNET_CLI_UI_LANGUAGE=ja',
     'unset GREETING CDPATH BASH_ENV ENV',
     ...gitEnvironment,
+    ...(session.nuget ? [`export NUGET_PACKAGES=${nugetCache}`] : []),
     'cd "$HOME"',
     'shopt -s expand_aliases',
     'set -m',

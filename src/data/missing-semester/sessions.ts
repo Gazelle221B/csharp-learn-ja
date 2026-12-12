@@ -14,7 +14,7 @@ export interface ShellStep {
   varies?: boolean;
 }
 
-interface Session { setup?: string[]; git?: boolean; steps: (Omit<ShellStep, 'varies'> & { tty?: boolean; vary?: string[] })[] }
+interface Session { setup?: string[]; git?: boolean; nuget?: boolean; steps: (Omit<ShellStep, 'varies'> & { tty?: boolean; vary?: string[] })[] }
 
 const sessions = data.sessions as Record<string, Session>;
 

@@ -12,15 +12,15 @@ const lessons: { title: string; slug?: string; summary?: string }[] = [
   { title: 'バージョン管理と Git', slug: '07-version-control', summary: '変更を記録し、枝に分けて、まとめる' },
   { title: 'パッケージと配布', slug: '08-shipping-code', summary: 'コードを包んで配り、同じ版を使う' },
   { title: 'セキュリティと暗号', slug: '09-security', summary: 'ハッシュ・暗号・署名で何を守るかを見分ける' },
-  { title: 'コードの品質' },
-  { title: 'AI エージェントとコーディング' },
-  { title: 'コードの外側' },
+  { title: 'コードの品質', slug: '10-code-quality', summary: 'テストとフックと CI で、壊れたらすぐ気付く' },
+  { title: 'AI エージェントとコーディング', slug: '11-agentic-coding', summary: '文脈を渡して頼み、返った変更を確かめる' },
+  { title: 'コードの外側', slug: '12-beyond-code', summary: '「なぜ」を残し、人に伝わる文章を書く' },
 ];
 const published = lessons.filter(({ slug }) => slug).length;
 ---
 
 <figure class="viz-figure not-content ms-roadmap" data-ms-roadmap>
-  <ol class="ms-roadmap-list" role="list" aria-label={`全 ${lessons.length} 回のうち、公開中の ${published} 回と予定の回`}>
+  <ol class="ms-roadmap-list" role="list" aria-label={published === lessons.length ? `全 ${lessons.length} 回` : `全 ${lessons.length} 回のうち、公開中の ${published} 回と予定の回`}>
     {lessons.map(({ title, slug, summary }, index) => (
       <li class="ms-roadmap-item" data-state={slug ? 'published' : 'planned'}>
         {slug ? (
@@ -42,7 +42,7 @@ const published = lessons.filter(({ slug }) => slug).length;
       </li>
     ))}
   </ol>
-  <figcaption>The Missing Semester の全 {lessons.length} 回の道のり。公開中の {published} 回は押すと開きます。残りの回は、原文の並びのとおりに追加する予定です。</figcaption>
+  <figcaption>The Missing Semester の全 {lessons.length} 回の道のり。{published === lessons.length ? 'どの回も、押すと開きます。' : `公開中の ${published} 回は押すと開きます。残りの回は、原文の並びのとおりに追加する予定です。`}</figcaption>
 </figure>
 
 <style>

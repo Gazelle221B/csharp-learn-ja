@@ -1,0 +1,2 @@
+WithShipping を作りました。
+dotnet test を動かし、テストが全部通ることを確かめました。

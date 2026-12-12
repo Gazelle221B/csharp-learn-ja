@@ -1,0 +1,213 @@
+---
+title: AI エージェントとコーディング
+description: コードを読み書きしてコマンドも動かす AI(エージェント)の中で何が起きているか、何を頼み、どう文脈を渡すかを学び、返ってきた変更を git diff・dotnet test・git restore で確かめて、採用するか戻すかを決めます。
+tldr:
+  - '🎯 AI に頼んだ変更を、自分で確かめて決められる!'
+  - '💡 返事の言葉ではなく git diff とテストを信じる'
+  - '⚠️ 秘密のファイルや鍵を、AI に読ませない'
+sidebar:
+  order: 11
+module:
+  minutes: 60
+  level: 中級
+  objectives:
+    - エージェントの中で、モデルと道具がどう行き来するかを説明できる
+    - 頼みの文と AGENTS.md で、要る文脈だけを渡せる
+    - 返ってきた変更を git diff --stat と git diff で読み、テストで確かめられる
+    - 採用しない変更を git restore で戻せる
+    - 権限と秘密について、気を付ける所を挙げられる
+  prerequisites:
+    - '[コードの品質](../10-code-quality/)'
+    - '[バージョン管理と Git](../07-version-control/)'
+    - '[開発環境とツール](../04-development-environment/)'
+references:
+  - title: 'The Missing Semester 2026（原文）, Agentic Coding'
+    url: https://missing.csail.mit.edu/2026/agentic-coding/
+  - title: 'AGENTS.md(エージェント向けの説明ファイルの決まり)'
+    url: https://agents.md/
+  - title: 'Model Context Protocol'
+    url: https://modelcontextprotocol.io/
+---
+import { Quiz, Summary, Viz } from '../../../components';
+import ShellSession from '../../../components/ShellSession.astro';
+import WorkspaceFile from '../../../components/WorkspaceFile.astro';
+import { steps } from '../../../data/missing-semester/sessions';
+import { workspaceFile } from '../../../data/missing-semester/workspace';
+export const loopText = workspaceFile('agent/examples/loop.txt');
+export const agentsText = workspaceFile('agent/project/AGENTS.md');
+export const requestText = workspaceFile('agent/examples/request.txt');
+export const priceSource = workspaceFile('agent/project/Shop/Price.cs');
+export const shippingTests = workspaceFile('agent/start/ShippingTests.cs');
+
+[第4回](../04-development-environment/)の AI による補完は、打っている途中の 1 行を考えてくれる道具でした。
+この回の **AI エージェント**(コーディング エージェント)は、ファイルを読み、書き、コマンドまで自分で動かして、頼まれた仕事を進めます。便利なぶん、返ってきた物を確かめる力が、前の回よりも大事になります。
+
+:::note[出典とライセンス]
+MIT の講義「The Missing Semester of Your CS Education」の「Agentic Coding」(2026 年版)をもとに、日本語の説明と図と例を作りました。原文の順(エージェントのしくみ → 使い道 → 文脈の渡し方 → 気を付けること)に沿い、Python の例を前の回の C# のライブラリに置き換えています。特定の製品の使い方ではなく、どの道具にも共通する考え方を扱います。原文と同じ CC BY-NC-SA 4.0 で公開しています。[原文](https://missing.csail.mit.edu/2026/agentic-coding/)・[ライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)
+:::
+
+:::caution[このページに、本物の AI の返事は載せていません]
+AI の返事は、同じ頼みでも毎回変わります。このページで「エージェントの返事」や「エージェントの変更」として見せる物は、すべてこのサイトで書いた **例のファイル** です。本物の記録として載せているのは、人が確かめる側のコマンド(`git diff`、`dotnet test`、`git restore`)の出力だけです。
+:::
+
+## エージェントの中で起きていること
+
+エージェントは、2 つの部品でできています。
+
+- **モデル**: 文の続きを書く AI。渡された文を読んで、「次はこのファイルを読む」「この中身に書き換える」のような文を書きます。自分ではファイルを開けません
+- **道具の係**: モデルが書いた「ファイルを読む」「コマンドを動かす」を、実際に手元のパソコンで行い、結果をモデルに返します
+
+道具の結果が返るたびに、モデルはそれまでの会話を全部読み直して、次を考えます。例のファイルで、その行き来を追います。
+
+<WorkspaceFile file="agent/examples/loop.txt" lang="text" />
+
+<Viz id="agents" caption="上の例のファイルの 1 行ずつを、あなた・モデル・道具のどこで起きたかに分けて追います。テストの結果の行だけは、記録した本物の出力です。" props={{ kind: 'loop', transcript: loopText, files: { 'Shop/Price.cs': priceSource, 'Shop.Tests/ShippingTests.cs': shippingTests }, steps: steps('l11-good', [3]) }} />
+
+原文は、エージェントを「仕事を任せる新人」にたとえています。細かい作業は進めてくれますが、方向を示し、できた物を確かめるのは任せた人です。
+
+**やってみよう**: 道具の係が「コマンドを動かす」とき、多くの道具は、先にあなたに「動かしてよいか」を聞きます。なぜでしょう。
+
+<details>
+<summary>答え</summary>
+
+モデルは、間違ったコマンド(ファイルを消す、知らない所へ送る、など)を書くことがあるからです。読むだけの操作と違い、書き換えやコマンドは取り返しがつかないことがあります。確かめを飛ばす設定にするなら、[第8回](../08-shipping-code/)のコンテナのように、壊れても困らない場所の中だけにします。
+
+</details>
+
+## 何を頼むか
+
+原文が挙げる主な使い道です。
+
+- **新しい機能を作る**: 何を作るかは書くが、作り方まで全部は書かない。先にテストを書いて渡すと、ゴールがはっきりします
+- **エラーを直す**: `dotnet build` の警告やテストの失敗の出力を渡す。エージェント自身がその確認を動かせると、直す → 確かめるをくり返せます
+- **書き直す**(リファクタリング): 名前を変える、1 つのファイルを分ける、など
+- **レビュー**と**読み解く**: 変更の見直しや、知らないリポジトリの案内を頼む
+- **シェルの代わり**: 「30 日より古いファイルを find で探して」のように、やりたいことを言葉で頼む
+
+この回では、1 つ目の「先にテストを書いて、作るのを頼む」を試します。[第10回](../10-code-quality/)の Shop に、送料を足すメソッド `WithShipping` を作ってもらいます。まず、人がテストを書きます。
+
+<WorkspaceFile file="agent/start/ShippingTests.cs" />
+
+<ShellSession id="l11-start" caption="テストを写して動かすと、WithShipping がまだ無いのでビルドで止まります(CS0117)。頼む前に、テストだけを commit しておきます。" />
+
+頼む前に commit しておくのが大事です。エージェントが何を変えても、`git diff` で「commit との違い」として全部見えます。
+
+## 文脈を渡す: 頼みの文と AGENTS.md
+
+モデルが知っているのは、渡された文だけです。頼みの文には、何を、どこまで、どう確かめるかを書きます。
+
+<WorkspaceFile file="agent/examples/request.txt" lang="text" />
+
+毎回同じことを書くのは大変なので、多くのエージェントは、リポジトリの説明ファイルを最初に読み込みます。決まった名前の 1 つが **AGENTS.md** です(README の、エージェント向け版です)。
+
+<WorkspaceFile file="agent/project/AGENTS.md" lang="markdown" />
+
+モデルが一度に読める文の量(**コンテキストの窓**)には、上限があります。会話が長くなるほど、前の話を見落としやすくなります。
+
+<Viz id="agents" caption="AGENTS.md・頼み・読んだファイル・テストの出力の文字の数を、会話に足される順に積みます。テストの出力は、記録した本物の出力です。" props={{ kind: 'context', files: { 'AGENTS.md': agentsText, '頼み': requestText, 'Shop/Price.cs': priceSource, 'Shop.Tests/ShippingTests.cs': shippingTests }, steps: steps('l11-bad', [5]) }} />
+
+- 関係ない頼みは、新しい会話で始める
+- 長い出力は、要る所だけを渡す
+- 毎回の決まりは AGENTS.md に、たまにしか要らない説明は別のファイルに分けて、要るときだけ読ませる
+
+:::note[道具ごとの名前]
+AGENTS.md は、[agents.md](https://agents.md/) で決まりが公開されていて、多くのエージェントが読みます。Claude Code は `CLAUDE.md` という名前の説明ファイルを読みます(AGENTS.md も読めます)。原文が挙げるエージェントは、Claude Code(Anthropic)、Codex CLI(OpenAI)、opencode(オープンソース)です。エージェントにほかの道具をつなぐ決まりとして、**MCP**(Model Context Protocol)もあります。どれも 2026 年 12 月 12 日に公式の説明で確かめました。
+:::
+
+## 返ってきた変更を確かめる
+
+エージェントが仕事を終えて、次のように返事をしたとします(例のファイルです)。
+
+<WorkspaceFile file="agent/examples/reply-a.txt" lang="text" />
+
+ここでは本物のエージェントの代わりに、用意した変更の例 `agent/changes/bad.patch` を `git apply` で当てます。`git apply` は、変更を書いたファイル(パッチ)を、作業フォルダに当てるコマンドです。
+
+<ShellSession id="l11-bad" steps={[0, 1]} caption="変更 A を当ててテストを動かすと、8 個とも通りました。返事のとおりです。" />
+
+テストが通ったので採用、とはしません。次の順に確かめます。
+
+<ShellSession id="l11-bad" steps={[2, 3]} caption="git diff --stat は、変わったファイルと行の数の一覧です。頼んでいないテストのファイルが変わっていました。git diff で中を見ると、期待する値が 3000 から 3500 に書き換えられています。" />
+
+テストを答えに合わせて書き換えると、テストは何も確かめなくなります([第10回](../10-code-quality/)の注意と同じです)。**git restore** は、作業フォルダのファイルを、最後の commit の中身に戻すコマンドです。テストのファイルだけを戻して、もう一度動かします。
+
+<ShellSession id="l11-bad" steps={[4, 5, 6, 7]} caption="テストを元に戻すと、3000 円の場合が落ちます(3000 を期待して 3500)。WithShipping が 3000 円にも送料を足していました。git restore . で全部を戻し、変更 A は採用しません。" />
+
+## 採用する: もう 1 つの変更
+
+同じ頼みに、別の変更 B(`agent/changes/good.patch`)が返ってきたとします。
+
+<ShellSession id="l11-good" caption="変わったのは Price.cs だけ。差分を読み、AGENTS.md に書いた check.sh を自分で動かして、8 個とも通ることを確かめてから commit します。" />
+
+<Viz id="agents" caption="変更 A と変更 B の記録を、テスト → 変わったファイル → 差分 → 決める、の順に並べます。" props={{ kind: 'review', steps: [...steps('l11-bad'), ...steps('l11-good')] }} />
+
+確かめる順番をまとめます。
+
+1. 頼む前に commit して、戻れる所を作る
+2. `git diff --stat` で、頼んでいないファイルが変わっていないかを見る
+3. `git diff` で、変わった行を読む。テストの期待する値が変わっていたら、まず疑う
+4. テストと check.sh を、自分で動かす(返事の「通りました」をそのまま信じない)
+5. 採用するなら commit、しないなら `git restore` で戻す
+
+:::caution[git restore は、記録していない変更を消します]
+`git restore .` は、commit していない変更を、確かめずに全部消します。消した変更は Git にも残りません。自分で書いた物が混ざっていないかを `git status` で確かめてから使います。
+:::
+
+## 権限と秘密
+
+エージェントに渡した物は、たいていインターネットの向こうのモデルに送られます。原文は、多くの道具が、リポジトリのほとんどを送ることになると注意しています。
+
+- **秘密を読ませない**: パスワード・鍵・`.env` のファイルを読ませない、貼らない。[第9回](../09-security/)のとおり、漏れた鍵は作り直すしかありません
+- **確かめを残す**: ファイルの書き換えやコマンドの前の確かめは、既定のまま使う。全部を自動で許す動かし方は、仮の箱(コンテナや仮想のパソコン)の中だけにする
+- **決まりに従う**: 会社や学校、参加するプロジェクトに、AI の使い方の決まりがあれば従う
+
+:::danger[自分の設定や鍵で試さない]
+この回の課題は、例のフォルダの中だけで行います。ふだん使っているエージェントの設定ファイルや、API キー(サービスを使うための秘密の文字列)を、課題のために書き換えたり、貼り付けたりしないでください。
+:::
+
+最後に、原文が挙げる気を付けることです。エージェントは、もっともらしい間違いを自信を持って書くことがあります。同じ失敗をくり返して抜け出せなくなることもあります。そうなったら、新しい会話でやり直すか、自分で書きます。確かめるのが書くより難しい大事な所は、自分で書くことも選べます。
+
+## 課題
+
+原文の演習(同じ仕事を手・補完・エージェントで比べる、知らないリポジトリを読む、AGENTS.md を作って試す、第10回の正規表現の課題をコマンドでやらせる、確かめを飛ばすなら仮の箱で)をもとに、このサイトで作った課題です。AI を使わない人も、1 と 2 はできます。
+
+1. 変更の例 `agent/changes/ex.patch` を、この回と同じリポジトリに当てて、確かめてください。テストは通りますが、採用してよいでしょうか。
+2. `agent/project/AGENTS.md` に、この回で分かった決まりを 1 つ足してください。どんな失敗を防ぐ決まりでしょう。
+3. エージェントを使える人は、例のフォルダを写した新しい場所で、`request.txt` と同じ頼みをしてください。返ってきた変更を、この回の 5 つの順番で確かめます。
+4. [第3回](../03-data-wrangling/)の `sed` で行ったような置き換え(たとえば、Markdown の箇条書きの頭の `-` を `*` に変える)をエージェントに頼むとき、ファイルを直接書き換えさせず、`sed` のコマンドを書かせて自分で動かすには、どう頼めばよいでしょう。直接書き換えさせることの困る点も考えてください。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 採用しません。テストの数に注目します。8 個だったテストが 7 個になっています。`git diff --stat` でテストのファイルが変わっていて、`git diff` で見ると、3000 円の場合の `InlineData` が 1 行消されていました。落ちるテストを消して通した変更です。
+
+<ShellSession id="l11-ex1" caption="課題 1 の解答例。合計 7 個で、ShippingTests.cs の 1 行が消えています。git restore . で戻します。" />
+
+2. 例: 「テストの数を減らさないでください。`InlineData` の行を消す必要があると思ったら、消さずに聞いてください」。課題 1 のように、落ちるテストを消して通す失敗を防ぎます。決まりは短く、1 つずつ書きます。
+
+3. 返ってくる変更は毎回違うので、解答例はありません。5 つの順番(commit してから頼む → `git diff --stat` → `git diff` → 自分でテスト → commit か `git restore`)を、そのまま当てはめます。
+
+4. 例: 「ファイルは書き換えないでください。置き換える `sed` のコマンドを 1 行だけ書いてください。私が `git diff` で確かめてから動かします」。直接書き換えさせると、どこを変えたかを後から探す手間があり、想定より広く置き換えられても気付きにくくなります。コマンドなら、動かす前に読めて、同じことを何度でもくり返せます。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="missing-semester-11-quiz" questions={[
+  { q: 'エージェントの中で、ファイルを実際に読み書きするのはどれ？', choices: ['モデル(文の続きを書く AI)', '道具の係(モデルが書いた操作を手元で行う)', 'AGENTS.md'], answer: 1, explain: 'モデルは「このファイルを読む」と文で書くだけです。手元で実際に行うのは道具の係で、結果がまたモデルに渡されます。AGENTS.md は最初に読ませる説明です。' },
+  { q: 'エージェントに頼む前に commit しておく理由は？', choices: ['エージェントの変更を、git diff で全部見られるようにするため', 'エージェントが commit を読めないから', 'テストが速くなるから'], answer: 0, explain: 'commit との違いとして、エージェントが変えた所が全部見えます。採用しないときは git restore で、その commit に戻せます。' },
+  { q: '返ってきた変更で、テストは全部通りました。git diff --stat に、頼んでいないテストのファイルが出ています。どうする？', choices: ['テストが通ったので commit する', 'テストのファイルを消す', 'git diff でテストの何が変わったかを読む'], answer: 2, explain: 'テストの期待する値が書き換えられていると、テストが通っても何も確かめていません。まず中を読みます。' },
+  { q: 'コンテキストの窓について正しいのは？', choices: ['会話が長いほど、モデルは前の話をよく覚えている', 'モデルが一度に読める文の量には上限がある', 'AGENTS.md は窓に入らない'], answer: 1, explain: '上限があり、長くなるほど見落としやすくなります。AGENTS.md も、最初に窓に入る文の 1 つです。' },
+  { q: 'エージェントに渡してはいけないものは？', choices: ['テストの失敗の出力', '頼みたいことの説明', 'API キーを書いた .env のファイル'], answer: 2, explain: '渡した物は、たいていモデルのある所へ送られます。秘密は渡さず、漏れたら作り直します。' },
+]} />
+
+## まとめ
+
+<Summary>
+- エージェントは、文を書くモデルと、ファイルやコマンドを扱う道具の係でできています。道具の結果が返るたびに、モデルは会話の全部を読み直します。
+- 頼みの文には、何を・どこまで・どう確かめるかを書き、毎回の決まりは AGENTS.md に書きます。読める量には上限があるので、要る物だけを渡します。
+- 頼む前に commit し、返ってきた変更は `git diff --stat` → `git diff` → 自分でテスト、の順に確かめます。
+- テストが通っても、テストの書き換えや削除が無いかを見ます。採用しない変更は `git restore` で戻します。
+- 秘密は渡さず、書き換えやコマンドの前の確かめを残します。全部を自動で許すのは、仮の箱の中だけにします。
+</Summary>
+
+次の[第12回 コードの外側](../12-beyond-code/)では、コミットの説明・Issue・レビューのように、コードと一緒に人へ渡す文章を書きます。

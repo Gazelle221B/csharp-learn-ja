@@ -1,0 +1,20 @@
+diff --git a/Shop/Price.cs b/Shop/Price.cs
+index c0f69e5..271fa02 100644
+--- a/Shop/Price.cs
++++ b/Shop/Price.cs
+@@ -21,4 +21,15 @@ public static class Price
+         }
+         return sum;
+     }
++
++    // 割引きの後の合計が 3000 円未満なら、送料 500 円を足します。
++    public static int WithShipping(int[] prices)
++    {
++        int total = Total(prices);
++        if (total < 3000)
++        {
++            return total + 500;
++        }
++        return total;
++    }
+ }

@@ -86,6 +86,9 @@
 | | 変更を記録して、枝に分けてまとめる(add と commit、blob・tree・commit、branch と merge、衝突、clone・push・pull、.gitignore) | missing-semester/07 |
 | | コードを包んで配る(dotnet pack、dotnet add package、版の番号、packages.lock.json、dotnet publish、GitHub Actions) | missing-semester/08 |
 | | 何を守るかを見分ける(エントロピー、ハッシュ、鍵導出、AES、公開鍵、署名) | missing-semester/09 |
+| | 壊れたらすぐ気付く(xUnit、Theory と InlineData、カバレッジ、check.sh、pre-commit フック、CI) | missing-semester/10 |
+| | AI エージェントに頼んで確かめる(道具を使う繰り返し、頼みの文、AGENTS.md、git diff とテスト、権限と秘密) | missing-semester/11 |
+| | 人に伝わる文章を書く(コメントとコミットの説明、git blame、git add -p、README、Issue と小さくした再現、レビュー) | missing-semester/12 |
 | 8. Unity で動かす | 物とスクリプト(GameObject とコンポーネント) | unity/basics/01 |
 | | 点を並べてグラフにする(プレハブと繰り返し) | unity/basics/02 |
 | | 形を切り替える(数式の曲面) | unity/basics/03 |

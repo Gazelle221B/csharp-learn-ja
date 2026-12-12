@@ -1,0 +1,5 @@
+#!/bin/sh
+# git commit の直前に Git が動かすファイルです(.git/hooks/pre-commit に置きます)。
+# 0 以外で終わると、Git は commit をやめます。
+echo "pre-commit: commit の前に check.sh を動かします"
+bash check.sh

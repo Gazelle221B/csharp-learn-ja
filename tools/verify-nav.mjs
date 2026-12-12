@@ -471,7 +471,8 @@ async function checkPseudorandomNoiseLessons(browser, site, width, theme) {
 
 async function checkMissingSemester(browser, site, width, theme) {
   const lessons = ['01-shell', '02-command-line-environment', '03-data-wrangling', '04-development-environment', '05-vim',
-    '06-debugging-profiling', '07-version-control', '08-shipping-code', '09-security'];
+    '06-debugging-profiling', '07-version-control', '08-shipping-code', '09-security', '10-code-quality',
+    '11-agentic-coding', '12-beyond-code'];
   const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: theme, reducedMotion: 'reduce' });
   await context.addInitScript((theme) => localStorage.setItem('starlight-theme', theme), theme);
   const page = await context.newPage();
@@ -487,7 +488,7 @@ async function checkMissingSemester(browser, site, width, theme) {
       if (box.right > stageBox.right + 1 || box.left < stageBox.left - 1) problems.push(`outside: ${node.className || node.tagName}`);
       if (node.scrollWidth > node.clientWidth + 1 && getComputedStyle(node).overflowX !== 'visible') problems.push(`scroll: ${node.className}`);
     }
-    for (const group of stage.querySelectorAll('.msv-row, .msv-stages, .msv-states, .msv-fields, .msv-route, .msv-shelves, .msv-chips, .msv-graph, .msv-graph > li, .msv-hex')) {
+    for (const group of stage.querySelectorAll('.msv-row, .msv-stages, .msv-states, .msv-fields, .msv-route, .msv-shelves, .msv-chips, .msv-graph, .msv-graph > li, .msv-hex, .msv-turns')) {
       const children = [...group.children].filter((child) => child.checkVisibility() && getComputedStyle(child).visibility !== 'hidden')
         .map((child) => child.getBoundingClientRect());
       for (let a = 0; a < children.length; a++) {
@@ -525,12 +526,17 @@ async function checkMissingSemester(browser, site, width, theme) {
           assert.ok(targets.some((href) => new URL(href).pathname.endsWith('/missing-semester/07-version-control/')));
         }
         if (slug === '09-security') {
+          const targets = await page.locator('main .sl-markdown-content a').evaluateAll((links) => links.map((link) => link.href));
+          assert.ok(targets.some((href) => new URL(href).pathname.endsWith('/missing-semester/10-code-quality/')));
+        }
+        if (slug === '12-beyond-code') {
           // 本文の「概要」へのリンクは ../ と書いているので、ブラウザが解決した先で確かめます。
           const targets = await page.locator('main .sl-markdown-content a').evaluateAll((links) => links.map((link) => link.href));
           assert.ok(targets.some((href) => new URL(href).pathname.endsWith('/missing-semester/')));
         }
         await noOverflow(page, `Missing Semester ${slug || 'overview'}`);
-        const diagrams = page.locator('main cs-learn-viz:is([data-id="shell"], [data-id="devenv"], [data-id="vim"], [data-id="debugging"], [data-id="git"], [data-id="shipping"], [data-id="security"])');
+        const diagrams = page.locator('main cs-learn-viz:is([data-id="shell"], [data-id="devenv"], [data-id="vim"], [data-id="debugging"], [data-id="git"], [data-id="shipping"], [data-id="security"], [data-id="quality"], [data-id="agents"], '
+          + '[data-id="beyond"])');
         assert.ok(await diagrams.count() >= 1);
         for (const diagram of await diagrams.all()) {
           await diagram.scrollIntoViewIfNeeded();

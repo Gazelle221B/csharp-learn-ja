@@ -155,6 +155,9 @@ export const knowledgeMap = [
       { id: 'ms-git', label: '変更を記録して、枝に分けてまとめる', term: 'add と commit、blob・tree・commit、branch と merge、衝突、clone・push・pull、.gitignore', pages: ['missing-semester/07-version-control'] },
       { id: 'ms-shipping', label: 'コードを包んで配る', term: 'dotnet pack、dotnet add package、版の番号、packages.lock.json、dotnet publish、GitHub Actions', pages: ['missing-semester/08-shipping-code'] },
       { id: 'ms-security', label: '何を守るかを見分ける', term: 'エントロピー、ハッシュ、鍵導出、AES、公開鍵、署名', pages: ['missing-semester/09-security'] },
+      { id: 'ms-quality', label: '壊れたらすぐ気付く', term: 'xUnit、Theory と InlineData、カバレッジ、check.sh、pre-commit フック、CI', pages: ['missing-semester/10-code-quality'] },
+      { id: 'ms-agents', label: 'AI エージェントに頼んで確かめる', term: '道具を使う繰り返し、頼みの文、AGENTS.md、git diff とテスト、権限と秘密', pages: ['missing-semester/11-agentic-coding'] },
+      { id: 'ms-beyond', label: '人に伝わる文章を書く', term: 'コメントとコミットの説明、git blame、git add -p、README、Issue と小さくした再現、レビュー', pages: ['missing-semester/12-beyond-code'] },
     ],
   },
   {

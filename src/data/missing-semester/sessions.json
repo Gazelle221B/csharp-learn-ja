@@ -23,7 +23,7 @@
           "cmd": "ls",
           "tty": true,
           "dir": "~",
-          "out": "bin     debug   git    programs  shipping  wrangling\ncrypto  devenv  notes  scripts   vim\n",
+          "out": "agent   bin     debug   git    programs  scripts   vim\nbeyond  crypto  devenv  notes  quality   shipping  wrangling\n",
           "status": 0
         },
         {
@@ -76,7 +76,7 @@
           "cmd": "ls",
           "tty": true,
           "dir": "~",
-          "out": "bin     debug   git    programs  shipping  wrangling\ncrypto  devenv  notes  scripts   vim\n",
+          "out": "agent   bin     debug   git    programs  scripts   vim\nbeyond  crypto  devenv  notes  quality   shipping  wrangling\n",
           "status": 0
         },
         {
@@ -182,7 +182,7 @@
           "cmd": "ls",
           "tty": true,
           "dir": "~",
-          "out": "bin     debug   git    practice  scripts   vim\ncrypto  devenv  notes  programs  shipping  wrangling\n",
+          "out": "agent   bin     debug   git    practice  quality  shipping  wrangling\nbeyond  crypto  devenv  notes  programs  scripts  vim\n",
           "status": 0
         },
         {
@@ -523,7 +523,7 @@
           "cmd": "ls -A",
           "tty": true,
           "dir": "~",
-          "out": ".bashrc  crypto  devenv  notes     scripts   vim\nbin      debug   git     programs  shipping  wrangling\n",
+          "out": ".bashrc  beyond  crypto  devenv  notes     quality  shipping  wrangling\nagent    bin     debug   git     programs  scripts  vim\n",
           "status": 0
         },
         {
@@ -956,7 +956,7 @@
           "cmd": "la",
           "tty": true,
           "dir": "~",
-          "out": ".bashrc  crypto  devenv  notes     scripts   vim\nbin      debug   git     programs  shipping  wrangling\n",
+          "out": ".bashrc  beyond  crypto  devenv  notes     quality  shipping  wrangling\nagent    bin     debug   git     programs  scripts  vim\n",
           "status": 0
         },
         {
@@ -991,7 +991,7 @@
           "cmd": "ls",
           "tty": true,
           "dir": "~",
-          "out": "-myfile  crypto  devenv  notes     scripts   vim\nbin      debug   git     programs  shipping  wrangling\n",
+          "out": "-myfile  beyond  crypto  devenv  notes     quality  shipping  wrangling\nagent    bin     debug   git     programs  scripts  vim\n",
           "status": 0
         },
         {
@@ -1010,7 +1010,7 @@
           "cmd": "ls",
           "tty": true,
           "dir": "~",
-          "out": "bin     debug   git    programs  shipping  wrangling\ncrypto  devenv  notes  scripts   vim\n",
+          "out": "agent   bin     debug   git    programs  scripts   vim\nbeyond  crypto  devenv  notes  quality   shipping  wrangling\n",
           "status": 0
         }
       ]
@@ -1575,7 +1575,7 @@
           "cmd": "ls ../notes/..",
           "tty": true,
           "dir": "~/programs",
-          "out": "bin     debug   git    programs  shipping  wrangling\ncrypto  devenv  notes  scripts   vim\n",
+          "out": "agent   bin     debug   git    programs  scripts   vim\nbeyond  crypto  devenv  notes  quality   shipping  wrangling\n",
           "status": 0
         }
       ]
@@ -3697,6 +3697,734 @@
           "cmd": "cmp memo.txt memo.dec && echo 同じです",
           "dir": "~/crypto",
           "out": "同じです\n",
+          "status": 0
+        }
+      ]
+    },
+    "l10-new": {
+      "setup": [
+        "cd quality/project"
+      ],
+      "nuget": true,
+      "steps": [
+        {
+          "cmd": "dotnet new xunit -o Shop.Tests",
+          "vary": [
+            "[\\d.]+ (?:ミリ秒|秒)",
+            "\\[xUnit\\.net [\\d:.]+\\]",
+            "\\[[^\\]\\n]*\\bms\\]",
+            "期間: [\\d.]+ (?:ms|s|秒|ミリ秒)",
+            "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
+            "(?:^   at (?:System\\.Reflection\\.|InvokeStub_).*\\n)+"
+          ],
+          "dir": "~/quality/project",
+          "out": "テンプレート \"xUnit テスト プロジェクト\" が正常に作成されました。\n\n作成後の操作を処理しています...\n/home/learner/quality/project/Shop.Tests/Shop.Tests.csproj を復元しています:\n  復元対象のプロジェクトを決定しています...\n  /home/learner/quality/project/Shop.Tests/Shop.Tests.csproj を復元しました (240 ミリ秒)。\n正常に復元されました。\n\n\n",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet add Shop.Tests reference Shop",
+          "dir": "~/quality/project",
+          "out": "参照 `..\\Shop\\Shop.csproj` がプロジェクトに追加されました。\n",
+          "status": 0
+        },
+        {
+          "cmd": "rm Shop.Tests/UnitTest1.cs",
+          "dir": "~/quality/project",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "cp ../parts/tests/PriceTests.cs Shop.Tests/",
+          "dir": "~/quality/project",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "ls Shop.Tests",
+          "tty": true,
+          "dir": "~/quality/project",
+          "out": "PriceTests.cs  Shop.Tests.csproj  obj\n",
+          "status": 0
+        }
+      ]
+    },
+    "l10-red": {
+      "setup": [
+        "cd quality/project",
+        "dotnet new xunit -o Shop.Tests",
+        "dotnet add Shop.Tests reference Shop",
+        "rm Shop.Tests/UnitTest1.cs",
+        "cp ../parts/tests/PriceTests.cs Shop.Tests/"
+      ],
+      "nuget": true,
+      "steps": [
+        {
+          "cmd": "dotnet test Shop.Tests",
+          "vary": [
+            "[\\d.]+ (?:ミリ秒|秒)",
+            "\\[xUnit\\.net [\\d:.]+\\]",
+            "\\[[^\\]\\n]*\\bms\\]",
+            "期間: [\\d.]+ (?:ms|s|秒|ミリ秒)",
+            "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
+            "(?:^   at (?:System\\.Reflection\\.|InvokeStub_).*\\n)+"
+          ],
+          "dir": "~/quality/project",
+          "out": "  復元対象のプロジェクトを決定しています...\n  /home/learner/quality/project/Shop/Shop.csproj を復元しました (46 ミリ秒)。\n  /home/learner/quality/project/Shop.Tests/Shop.Tests.csproj を復元しました (140 ミリ秒)。\n  Shop -> /home/learner/quality/project/Shop/bin/Debug/net10.0/Shop.dll\n  Shop.Tests -> /home/learner/quality/project/Shop.Tests/bin/Debug/net10.0/Shop.Tests.dll\n/home/learner/quality/project/Shop.Tests/bin/Debug/net10.0/Shop.Tests.dll (.NETCoreApp,Version=v10.0) のテスト実行\n合計 1 個のテスト ファイルが指定されたパターンと一致しました。\n[xUnit.net 00:00:00.31]     Shop.Tests.PriceTests.FiveThousandGetsDiscount [FAIL]\n  失敗 Shop.Tests.PriceTests.FiveThousandGetsDiscount [68 ms]\n  エラー メッセージ:\n   Assert.Equal() Failure: Values differ\nExpected: 4500\nActual:   5000\n  スタック トレース:\n     at Shop.Tests.PriceTests.FiveThousandGetsDiscount() in /home/learner/quality/project/Shop.Tests/PriceTests.cs:line 16\n   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)\n   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)\n\n失敗!   -失敗:     1、合格:     1、スキップ:     0、合計:     2、期間: 86 ms - Shop.Tests.dll (net10.0)\n",
+          "status": 1
+        }
+      ]
+    },
+    "l10-green": {
+      "setup": [
+        "cd quality/project",
+        "dotnet new xunit -o Shop.Tests",
+        "dotnet add Shop.Tests reference Shop",
+        "rm Shop.Tests/UnitTest1.cs",
+        "cp ../parts/tests/PriceTests.cs Shop.Tests/"
+      ],
+      "nuget": true,
+      "steps": [
+        {
+          "cmd": "cp ../parts/fix/Price.cs Shop/Price.cs",
+          "dir": "~/quality/project",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet test Shop.Tests",
+          "vary": [
+            "[\\d.]+ (?:ミリ秒|秒)",
+            "\\[xUnit\\.net [\\d:.]+\\]",
+            "\\[[^\\]\\n]*\\bms\\]",
+            "期間: [\\d.]+ (?:ms|s|秒|ミリ秒)",
+            "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
+            "(?:^   at (?:System\\.Reflection\\.|InvokeStub_).*\\n)+"
+          ],
+          "dir": "~/quality/project",
+          "out": "  復元対象のプロジェクトを決定しています...\n  /home/learner/quality/project/Shop/Shop.csproj を復元しました (46 ミリ秒)。\n  /home/learner/quality/project/Shop.Tests/Shop.Tests.csproj を復元しました (145 ミリ秒)。\n  Shop -> /home/learner/quality/project/Shop/bin/Debug/net10.0/Shop.dll\n  Shop.Tests -> /home/learner/quality/project/Shop.Tests/bin/Debug/net10.0/Shop.Tests.dll\n/home/learner/quality/project/Shop.Tests/bin/Debug/net10.0/Shop.Tests.dll (.NETCoreApp,Version=v10.0) のテスト実行\n合計 1 個のテスト ファイルが指定されたパターンと一致しました。\n\n成功!   -失敗:     0、合格:     2、スキップ:     0、合計:     2、期間: 81 ms - Shop.Tests.dll (net10.0)\n",
+          "status": 0
+        }
+      ]
+    },
+    "l10-theory": {
+      "setup": [
+        "cd quality/project",
+        "dotnet new xunit -o Shop.Tests",
+        "dotnet add Shop.Tests reference Shop",
+        "rm Shop.Tests/UnitTest1.cs",
+        "cp ../parts/tests/PriceTests.cs Shop.Tests/",
+        "cp ../parts/fix/Price.cs Shop/Price.cs"
+      ],
+      "nuget": true,
+      "steps": [
+        {
+          "cmd": "cp ../parts/tests/PriceBorderTests.cs Shop.Tests/",
+          "dir": "~/quality/project",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet test Shop.Tests",
+          "vary": [
+            "[\\d.]+ (?:ミリ秒|秒)",
+            "\\[xUnit\\.net [\\d:.]+\\]",
+            "\\[[^\\]\\n]*\\bms\\]",
+            "期間: [\\d.]+ (?:ms|s|秒|ミリ秒)",
+            "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
+            "(?:^   at (?:System\\.Reflection\\.|InvokeStub_).*\\n)+"
+          ],
+          "dir": "~/quality/project",
+          "out": "  復元対象のプロジェクトを決定しています...\n  /home/learner/quality/project/Shop/Shop.csproj を復元しました (48 ミリ秒)。\n  /home/learner/quality/project/Shop.Tests/Shop.Tests.csproj を復元しました (160 ミリ秒)。\n  Shop -> /home/learner/quality/project/Shop/bin/Debug/net10.0/Shop.dll\n  Shop.Tests -> /home/learner/quality/project/Shop.Tests/bin/Debug/net10.0/Shop.Tests.dll\n/home/learner/quality/project/Shop.Tests/bin/Debug/net10.0/Shop.Tests.dll (.NETCoreApp,Version=v10.0) のテスト実行\n合計 1 個のテスト ファイルが指定されたパターンと一致しました。\n\n成功!   -失敗:     0、合格:     5、スキップ:     0、合計:     5、期間: 82 ms - Shop.Tests.dll (net10.0)\n",
+          "status": 0
+        },
+        {
+          "cmd": "cp ../parts/short/Price.cs Shop/Price.cs",
+          "dir": "~/quality/project",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet test Shop.Tests",
+          "vary": [
+            "[\\d.]+ (?:ミリ秒|秒)",
+            "\\[xUnit\\.net [\\d:.]+\\]",
+            "\\[[^\\]\\n]*\\bms\\]",
+            "期間: [\\d.]+ (?:ms|s|秒|ミリ秒)",
+            "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
+            "(?:^   at (?:System\\.Reflection\\.|InvokeStub_).*\\n)+"
+          ],
+          "dir": "~/quality/project",
+          "out": "  復元対象のプロジェクトを決定しています...\n  復元対象のすべてのプロジェクトは最新です。\n  Shop -> /home/learner/quality/project/Shop/bin/Debug/net10.0/Shop.dll\n  Shop.Tests -> /home/learner/quality/project/Shop.Tests/bin/Debug/net10.0/Shop.Tests.dll\n/home/learner/quality/project/Shop.Tests/bin/Debug/net10.0/Shop.Tests.dll (.NETCoreApp,Version=v10.0) のテスト実行\n合計 1 個のテスト ファイルが指定されたパターンと一致しました。\n[xUnit.net 00:00:00.15]     Shop.Tests.PriceBorderTests.DiscountStartsAtFiveThousand(sum: 5001, expected: 4501) [FAIL]\n  失敗 Shop.Tests.PriceBorderTests.DiscountStartsAtFiveThousand(sum: 5001, expected: 4501) [19 ms]\n  エラー メッセージ:\n   Assert.Equal() Failure: Values differ\nExpected: 4501\nActual:   4500\n  スタック トレース:\n     at Shop.Tests.PriceBorderTests.DiscountStartsAtFiveThousand(Int32 sum, Int32 expected) in /home/learner/quality/project/Shop.Tests/PriceBorderTests.cs:line 14\n   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)\n   at System.Reflection.MethodBaseInvoker.InvokeDirectByRefWithFewArgs(Object obj, Span`1 copyOfArgs, BindingFlags invokeAttr)\n\n失敗!   -失敗:     1、合格:     4、スキップ:     0、合計:     5、期間: 36 ms - Shop.Tests.dll (net10.0)\n",
+          "status": 1
+        }
+      ]
+    },
+    "l10-cover": {
+      "setup": [
+        "cd quality/project",
+        "dotnet new xunit -o Shop.Tests",
+        "dotnet add Shop.Tests reference Shop",
+        "rm Shop.Tests/UnitTest1.cs",
+        "cp ../parts/tests/PriceTests.cs Shop.Tests/",
+        "cp ../parts/fix/Price.cs Shop/Price.cs",
+        "cp ../parts/tests/PriceBorderTests.cs Shop.Tests/"
+      ],
+      "nuget": true,
+      "steps": [
+        {
+          "cmd": "dotnet test Shop.Tests --collect:\"XPlat Code Coverage\"",
+          "vary": [
+            "[\\d.]+ (?:ミリ秒|秒)",
+            "\\[xUnit\\.net [\\d:.]+\\]",
+            "\\[[^\\]\\n]*\\bms\\]",
+            "期間: [\\d.]+ (?:ms|s|秒|ミリ秒)",
+            "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
+            "(?:^   at (?:System\\.Reflection\\.|InvokeStub_).*\\n)+"
+          ],
+          "dir": "~/quality/project",
+          "out": "  復元対象のプロジェクトを決定しています...\n  /home/learner/quality/project/Shop/Shop.csproj を復元しました (49 ミリ秒)。\n  /home/learner/quality/project/Shop.Tests/Shop.Tests.csproj を復元しました (149 ミリ秒)。\n  Shop -> /home/learner/quality/project/Shop/bin/Debug/net10.0/Shop.dll\n  Shop.Tests -> /home/learner/quality/project/Shop.Tests/bin/Debug/net10.0/Shop.Tests.dll\n/home/learner/quality/project/Shop.Tests/bin/Debug/net10.0/Shop.Tests.dll (.NETCoreApp,Version=v10.0) のテスト実行\n合計 1 個のテスト ファイルが指定されたパターンと一致しました。\n\n成功!   -失敗:     0、合格:     5、スキップ:     0、合計:     5、期間: 94 ms - Shop.Tests.dll (net10.0)\n\n添付ファイル:\n  /home/learner/quality/project/Shop.Tests/TestResults/44cbc25d-1abc-426f-97a1-77d5dbd0f764/coverage.cobertura.xml\n",
+          "status": 0
+        },
+        {
+          "cmd": "grep -o 'lines-covered=\"[0-9]*\" lines-valid=\"[0-9]*\"' Shop.Tests/TestResults/*/coverage.cobertura.xml | head -n 1",
+          "dir": "~/quality/project",
+          "out": "lines-covered=\"12\" lines-valid=\"14\"\n",
+          "status": 0
+        },
+        {
+          "cmd": "grep -o 'number=\"[0-9]*\" hits=\"0\"' Shop.Tests/TestResults/*/coverage.cobertura.xml | sort | uniq",
+          "dir": "~/quality/project",
+          "out": "number=\"13\" hits=\"0\"\nnumber=\"14\" hits=\"0\"\n",
+          "status": 0
+        }
+      ]
+    },
+    "l10-ex1": {
+      "setup": [
+        "cd quality/project",
+        "dotnet new xunit -o Shop.Tests",
+        "dotnet add Shop.Tests reference Shop",
+        "rm Shop.Tests/UnitTest1.cs",
+        "cp ../parts/tests/PriceTests.cs Shop.Tests/",
+        "cp ../parts/fix/Price.cs Shop/Price.cs",
+        "cp ../parts/tests/PriceBorderTests.cs Shop.Tests/",
+        "cp ../parts/tests/NegativeTests.cs Shop.Tests/"
+      ],
+      "nuget": true,
+      "steps": [
+        {
+          "cmd": "dotnet test Shop.Tests --collect:\"XPlat Code Coverage\"",
+          "vary": [
+            "[\\d.]+ (?:ミリ秒|秒)",
+            "\\[xUnit\\.net [\\d:.]+\\]",
+            "\\[[^\\]\\n]*\\bms\\]",
+            "期間: [\\d.]+ (?:ms|s|秒|ミリ秒)",
+            "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
+            "(?:^   at (?:System\\.Reflection\\.|InvokeStub_).*\\n)+"
+          ],
+          "dir": "~/quality/project",
+          "out": "  復元対象のプロジェクトを決定しています...\n  /home/learner/quality/project/Shop/Shop.csproj を復元しました (47 ミリ秒)。\n  /home/learner/quality/project/Shop.Tests/Shop.Tests.csproj を復元しました (144 ミリ秒)。\n  Shop -> /home/learner/quality/project/Shop/bin/Debug/net10.0/Shop.dll\n  Shop.Tests -> /home/learner/quality/project/Shop.Tests/bin/Debug/net10.0/Shop.Tests.dll\n/home/learner/quality/project/Shop.Tests/bin/Debug/net10.0/Shop.Tests.dll (.NETCoreApp,Version=v10.0) のテスト実行\n合計 1 個のテスト ファイルが指定されたパターンと一致しました。\n\n成功!   -失敗:     0、合格:     6、スキップ:     0、合計:     6、期間: 92 ms - Shop.Tests.dll (net10.0)\n\n添付ファイル:\n  /home/learner/quality/project/Shop.Tests/TestResults/9e8837ee-a4ff-4f98-a27d-ff5ab3ceee30/coverage.cobertura.xml\n",
+          "status": 0
+        },
+        {
+          "cmd": "grep -o 'lines-covered=\"[0-9]*\" lines-valid=\"[0-9]*\"' Shop.Tests/TestResults/*/coverage.cobertura.xml | head -n 1",
+          "dir": "~/quality/project",
+          "out": "lines-covered=\"14\" lines-valid=\"14\"\n",
+          "status": 0
+        },
+        {
+          "cmd": "grep -o 'number=\"[0-9]*\" hits=\"0\"' Shop.Tests/TestResults/*/coverage.cobertura.xml | sort | uniq",
+          "dir": "~/quality/project",
+          "out": "",
+          "status": 0
+        }
+      ]
+    },
+    "l10-check": {
+      "setup": [
+        "cd quality/project",
+        "dotnet new xunit -o Shop.Tests",
+        "dotnet add Shop.Tests reference Shop",
+        "rm Shop.Tests/UnitTest1.cs",
+        "cp ../parts/tests/PriceTests.cs Shop.Tests/",
+        "cp ../parts/fix/Price.cs Shop/Price.cs",
+        "cp ../parts/tests/PriceBorderTests.cs Shop.Tests/"
+      ],
+      "nuget": true,
+      "steps": [
+        {
+          "cmd": "bash check.sh",
+          "vary": [
+            "[\\d.]+ (?:ミリ秒|秒)",
+            "\\[xUnit\\.net [\\d:.]+\\]",
+            "\\[[^\\]\\n]*\\bms\\]",
+            "期間: [\\d.]+ (?:ms|s|秒|ミリ秒)",
+            "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
+            "(?:^   at (?:System\\.Reflection\\.|InvokeStub_).*\\n)+"
+          ],
+          "dir": "~/quality/project",
+          "out": "1/2 書き方を確かめます(直さずに、確かめるだけ)\n2/2 テストを動かします\n  復元対象のプロジェクトを決定しています...\n  /home/learner/quality/project/Shop/Shop.csproj を復元しました (45 ミリ秒)。\n  /home/learner/quality/project/Shop.Tests/Shop.Tests.csproj を復元しました (144 ミリ秒)。\n  Shop -> /home/learner/quality/project/Shop/bin/Debug/net10.0/Shop.dll\n  Shop.Tests -> /home/learner/quality/project/Shop.Tests/bin/Debug/net10.0/Shop.Tests.dll\n/home/learner/quality/project/Shop.Tests/bin/Debug/net10.0/Shop.Tests.dll (.NETCoreApp,Version=v10.0) のテスト実行\n合計 1 個のテスト ファイルが指定されたパターンと一致しました。\n\n成功!   -失敗:     0、合格:     5、スキップ:     0、合計:     5、期間: 69 ms - Shop.Tests.dll (net10.0)\n",
+          "status": 0
+        },
+        {
+          "cmd": "cp ../parts/tidy-miss/Price.cs Shop/Price.cs",
+          "dir": "~/quality/project",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "bash check.sh",
+          "vary": [
+            "[\\d.]+ (?:ミリ秒|秒)",
+            "\\[xUnit\\.net [\\d:.]+\\]",
+            "\\[[^\\]\\n]*\\bms\\]",
+            "期間: [\\d.]+ (?:ms|s|秒|ミリ秒)",
+            "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
+            "(?:^   at (?:System\\.Reflection\\.|InvokeStub_).*\\n)+"
+          ],
+          "dir": "~/quality/project",
+          "out": "1/2 書き方を確かめます(直さずに、確かめるだけ)\n/home/learner/quality/project/Shop/Price.cs(20,23): error WHITESPACE: 空白の書式設定を修正します。 \\s の挿入 [/home/learner/quality/project/]\n/home/learner/quality/project/Shop/Price.cs(20,24): error WHITESPACE: 空白の書式設定を修正します。 \\s の挿入 [/home/learner/quality/project/]\n/home/learner/quality/project/Shop/Price.cs(20,27): error WHITESPACE: 空白の書式設定を修正します。 \\s の挿入 [/home/learner/quality/project/]\n/home/learner/quality/project/Shop/Price.cs(20,28): error WHITESPACE: 空白の書式設定を修正します。 \\s の挿入 [/home/learner/quality/project/]\n",
+          "status": 2
+        },
+        {
+          "cmd": "echo $?",
+          "dir": "~/quality/project",
+          "out": "2\n",
+          "status": 0
+        }
+      ]
+    },
+    "l10-hook": {
+      "setup": [
+        "cd quality/project",
+        "dotnet new xunit -o Shop.Tests",
+        "dotnet add Shop.Tests reference Shop",
+        "rm Shop.Tests/UnitTest1.cs",
+        "cp ../parts/tests/PriceTests.cs Shop.Tests/",
+        "cp ../parts/fix/Price.cs Shop/Price.cs",
+        "cp ../parts/tests/PriceBorderTests.cs Shop.Tests/",
+        "dotnet new gitignore",
+        "git init -q",
+        "git add .",
+        "git commit -q -m \"割引きの計算とテストを足す\""
+      ],
+      "git": true,
+      "nuget": true,
+      "steps": [
+        {
+          "cmd": "cp ../parts/hooks/pre-commit .git/hooks/pre-commit",
+          "dir": "~/quality/project",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "chmod +x .git/hooks/pre-commit",
+          "dir": "~/quality/project",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "cp ../parts/short/Price.cs Shop/Price.cs",
+          "dir": "~/quality/project",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "git commit -am \"割引きの式を短くする\"",
+          "vary": [
+            "[\\d.]+ (?:ミリ秒|秒)",
+            "\\[xUnit\\.net [\\d:.]+\\]",
+            "\\[[^\\]\\n]*\\bms\\]",
+            "期間: [\\d.]+ (?:ms|s|秒|ミリ秒)",
+            "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
+            "(?:^   at (?:System\\.Reflection\\.|InvokeStub_).*\\n)+"
+          ],
+          "dir": "~/quality/project",
+          "out": "pre-commit: commit の前に check.sh を動かします\n1/2 書き方を確かめます(直さずに、確かめるだけ)\n2/2 テストを動かします\n  復元対象のプロジェクトを決定しています...\n  /home/learner/quality/project/Shop/Shop.csproj を復元しました (47 ミリ秒)。\n  /home/learner/quality/project/Shop.Tests/Shop.Tests.csproj を復元しました (148 ミリ秒)。\n  Shop -> /home/learner/quality/project/Shop/bin/Debug/net10.0/Shop.dll\n  Shop.Tests -> /home/learner/quality/project/Shop.Tests/bin/Debug/net10.0/Shop.Tests.dll\n/home/learner/quality/project/Shop.Tests/bin/Debug/net10.0/Shop.Tests.dll (.NETCoreApp,Version=v10.0) のテスト実行\n合計 1 個のテスト ファイルが指定されたパターンと一致しました。\n[xUnit.net 00:00:00.32]     Shop.Tests.PriceBorderTests.DiscountStartsAtFiveThousand(sum: 5001, expected: 4501) [FAIL]\n  失敗 Shop.Tests.PriceBorderTests.DiscountStartsAtFiveThousand(sum: 5001, expected: 4501) [70 ms]\n  エラー メッセージ:\n   Assert.Equal() Failure: Values differ\nExpected: 4501\nActual:   4500\n  スタック トレース:\n     at Shop.Tests.PriceBorderTests.DiscountStartsAtFiveThousand(Int32 sum, Int32 expected) in /home/learner/quality/project/Shop.Tests/PriceBorderTests.cs:line 14\n   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)\n   at System.Reflection.MethodBaseInvoker.InvokeDirectByRefWithFewArgs(Object obj, Span`1 copyOfArgs, BindingFlags invokeAttr)\n\n失敗!   -失敗:     1、合格:     4、スキップ:     0、合計:     5、期間: 85 ms - Shop.Tests.dll (net10.0)\n",
+          "status": 1
+        },
+        {
+          "cmd": "git log --oneline",
+          "dir": "~/quality/project",
+          "out": "4ee23ea 割引きの計算とテストを足す\n",
+          "status": 0
+        },
+        {
+          "cmd": "git status --short",
+          "dir": "~/quality/project",
+          "out": " M Shop/Price.cs\n",
+          "status": 0
+        }
+      ]
+    },
+    "l11-start": {
+      "setup": [
+        "cd agent/project",
+        "git init -q",
+        "git add .",
+        "git commit -q -m \"割引きの計算とテストを足す\""
+      ],
+      "git": true,
+      "nuget": true,
+      "steps": [
+        {
+          "cmd": "git log --oneline",
+          "dir": "~/agent/project",
+          "out": "95b4249 割引きの計算とテストを足す\n",
+          "status": 0
+        },
+        {
+          "cmd": "cp ../start/ShippingTests.cs Shop.Tests/",
+          "dir": "~/agent/project",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet test Shop.Tests",
+          "vary": [
+            "[\\d.]+ (?:ミリ秒|秒)",
+            "\\[xUnit\\.net [\\d:.]+\\]",
+            "\\[[^\\]\\n]*\\bms\\]",
+            "期間: [\\d.]+ (?:ms|s|秒|ミリ秒)",
+            "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
+            "(?:^   at (?:System\\.Reflection\\.|InvokeStub_).*\\n)+"
+          ],
+          "dir": "~/agent/project",
+          "out": "  復元対象のプロジェクトを決定しています...\n  /home/learner/agent/project/Shop/Shop.csproj を復元しました (46 ミリ秒)。\n  /home/learner/agent/project/Shop.Tests/Shop.Tests.csproj を復元しました (149 ミリ秒)。\n  Shop -> /home/learner/agent/project/Shop/bin/Debug/net10.0/Shop.dll\n/home/learner/agent/project/Shop.Tests/ShippingTests.cs(14,38): error CS0117: 'Price' に 'WithShipping' の定義がありません [/home/learner/agent/project/Shop.Tests/Shop.Tests.csproj]\n",
+          "status": 1
+        },
+        {
+          "cmd": "git add Shop.Tests/ShippingTests.cs",
+          "dir": "~/agent/project",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "git commit -m \"送料のテストを先に書く\"",
+          "dir": "~/agent/project",
+          "out": "[main 7ddd568] 送料のテストを先に書く\n 1 file changed, 16 insertions(+)\n create mode 100644 Shop.Tests/ShippingTests.cs\n",
+          "status": 0
+        }
+      ]
+    },
+    "l11-bad": {
+      "setup": [
+        "cd agent/project",
+        "git init -q",
+        "git add .",
+        "git commit -q -m \"割引きの計算とテストを足す\"",
+        "cp ../start/ShippingTests.cs Shop.Tests/",
+        "git add Shop.Tests/ShippingTests.cs",
+        "git commit -q -m \"送料のテストを先に書く\""
+      ],
+      "git": true,
+      "nuget": true,
+      "steps": [
+        {
+          "cmd": "git apply ../changes/bad.patch",
+          "dir": "~/agent/project",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet test Shop.Tests",
+          "vary": [
+            "[\\d.]+ (?:ミリ秒|秒)",
+            "\\[xUnit\\.net [\\d:.]+\\]",
+            "\\[[^\\]\\n]*\\bms\\]",
+            "期間: [\\d.]+ (?:ms|s|秒|ミリ秒)",
+            "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
+            "(?:^   at (?:System\\.Reflection\\.|InvokeStub_).*\\n)+"
+          ],
+          "dir": "~/agent/project",
+          "out": "  復元対象のプロジェクトを決定しています...\n  /home/learner/agent/project/Shop/Shop.csproj を復元しました (62 ミリ秒)。\n  /home/learner/agent/project/Shop.Tests/Shop.Tests.csproj を復元しました (161 ミリ秒)。\n  Shop -> /home/learner/agent/project/Shop/bin/Debug/net10.0/Shop.dll\n  Shop.Tests -> /home/learner/agent/project/Shop.Tests/bin/Debug/net10.0/Shop.Tests.dll\n/home/learner/agent/project/Shop.Tests/bin/Debug/net10.0/Shop.Tests.dll (.NETCoreApp,Version=v10.0) のテスト実行\n合計 1 個のテスト ファイルが指定されたパターンと一致しました。\n\n成功!   -失敗:     0、合格:     8、スキップ:     0、合計:     8、期間: 73 ms - Shop.Tests.dll (net10.0)\n",
+          "status": 0
+        },
+        {
+          "cmd": "git diff --stat",
+          "dir": "~/agent/project",
+          "out": " Shop.Tests/ShippingTests.cs |  2 +-\n Shop/Price.cs               | 11 +++++++++++\n 2 files changed, 12 insertions(+), 1 deletion(-)\n",
+          "status": 0
+        },
+        {
+          "cmd": "git diff Shop.Tests",
+          "dir": "~/agent/project",
+          "out": "diff --git a/Shop.Tests/ShippingTests.cs b/Shop.Tests/ShippingTests.cs\nindex 1d7573a..a17b612 100644\n--- a/Shop.Tests/ShippingTests.cs\n+++ b/Shop.Tests/ShippingTests.cs\n@@ -7,7 +7,7 @@ public class ShippingTests\n     // 割引きの後の合計が 3000 円未満なら、送料 500 円を足します。\n     [Theory]\n     [InlineData(2999, 3499)]\n-    [InlineData(3000, 3000)]\n+    [InlineData(3000, 3500)]\n     [InlineData(5000, 4500)]\n     public void ShippingIsAddedBelowThreeThousand(int sum, int expected)\n     {\n",
+          "status": 0
+        },
+        {
+          "cmd": "git restore Shop.Tests",
+          "dir": "~/agent/project",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet test Shop.Tests",
+          "vary": [
+            "[\\d.]+ (?:ミリ秒|秒)",
+            "\\[xUnit\\.net [\\d:.]+\\]",
+            "\\[[^\\]\\n]*\\bms\\]",
+            "期間: [\\d.]+ (?:ms|s|秒|ミリ秒)",
+            "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
+            "(?:^   at (?:System\\.Reflection\\.|InvokeStub_).*\\n)+"
+          ],
+          "dir": "~/agent/project",
+          "out": "  復元対象のプロジェクトを決定しています...\n  復元対象のすべてのプロジェクトは最新です。\n  Shop -> /home/learner/agent/project/Shop/bin/Debug/net10.0/Shop.dll\n  Shop.Tests -> /home/learner/agent/project/Shop.Tests/bin/Debug/net10.0/Shop.Tests.dll\n/home/learner/agent/project/Shop.Tests/bin/Debug/net10.0/Shop.Tests.dll (.NETCoreApp,Version=v10.0) のテスト実行\n合計 1 個のテスト ファイルが指定されたパターンと一致しました。\n[xUnit.net 00:00:00.13]     Shop.Tests.ShippingTests.ShippingIsAddedBelowThreeThousand(sum: 3000, expected: 3000) [FAIL]\n  失敗 Shop.Tests.ShippingTests.ShippingIsAddedBelowThreeThousand(sum: 3000, expected: 3000) [1 ms]\n  エラー メッセージ:\n   Assert.Equal() Failure: Values differ\nExpected: 3000\nActual:   3500\n  スタック トレース:\n     at Shop.Tests.ShippingTests.ShippingIsAddedBelowThreeThousand(Int32 sum, Int32 expected) in /home/learner/agent/project/Shop.Tests/ShippingTests.cs:line 14\n   at InvokeStub_ShippingTests.ShippingIsAddedBelowThreeThousand(Object, Span`1)\n   at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)\n\n失敗!   -失敗:     1、合格:     7、スキップ:     0、合計:     8、期間: 20 ms - Shop.Tests.dll (net10.0)\n",
+          "status": 1
+        },
+        {
+          "cmd": "git restore .",
+          "dir": "~/agent/project",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "git status --short",
+          "dir": "~/agent/project",
+          "out": "",
+          "status": 0
+        }
+      ]
+    },
+    "l11-good": {
+      "setup": [
+        "cd agent/project",
+        "git init -q",
+        "git add .",
+        "git commit -q -m \"割引きの計算とテストを足す\"",
+        "cp ../start/ShippingTests.cs Shop.Tests/",
+        "git add Shop.Tests/ShippingTests.cs",
+        "git commit -q -m \"送料のテストを先に書く\""
+      ],
+      "git": true,
+      "nuget": true,
+      "steps": [
+        {
+          "cmd": "git apply ../changes/good.patch",
+          "dir": "~/agent/project",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "git diff --stat",
+          "dir": "~/agent/project",
+          "out": " Shop/Price.cs | 11 +++++++++++\n 1 file changed, 11 insertions(+)\n",
+          "status": 0
+        },
+        {
+          "cmd": "git diff",
+          "dir": "~/agent/project",
+          "out": "diff --git a/Shop/Price.cs b/Shop/Price.cs\nindex c0f69e5..271fa02 100644\n--- a/Shop/Price.cs\n+++ b/Shop/Price.cs\n@@ -21,4 +21,15 @@ public static class Price\n         }\n         return sum;\n     }\n+\n+    // 割引きの後の合計が 3000 円未満なら、送料 500 円を足します。\n+    public static int WithShipping(int[] prices)\n+    {\n+        int total = Total(prices);\n+        if (total < 3000)\n+        {\n+            return total + 500;\n+        }\n+        return total;\n+    }\n }\n",
+          "status": 0
+        },
+        {
+          "cmd": "bash check.sh",
+          "vary": [
+            "[\\d.]+ (?:ミリ秒|秒)",
+            "\\[xUnit\\.net [\\d:.]+\\]",
+            "\\[[^\\]\\n]*\\bms\\]",
+            "期間: [\\d.]+ (?:ms|s|秒|ミリ秒)",
+            "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
+            "(?:^   at (?:System\\.Reflection\\.|InvokeStub_).*\\n)+"
+          ],
+          "dir": "~/agent/project",
+          "out": "1/2 書き方を確かめます(直さずに、確かめるだけ)\n2/2 テストを動かします\n  復元対象のプロジェクトを決定しています...\n  /home/learner/agent/project/Shop/Shop.csproj を復元しました (49 ミリ秒)。\n  /home/learner/agent/project/Shop.Tests/Shop.Tests.csproj を復元しました (163 ミリ秒)。\n  Shop -> /home/learner/agent/project/Shop/bin/Debug/net10.0/Shop.dll\n  Shop.Tests -> /home/learner/agent/project/Shop.Tests/bin/Debug/net10.0/Shop.Tests.dll\n/home/learner/agent/project/Shop.Tests/bin/Debug/net10.0/Shop.Tests.dll (.NETCoreApp,Version=v10.0) のテスト実行\n合計 1 個のテスト ファイルが指定されたパターンと一致しました。\n\n成功!   -失敗:     0、合格:     8、スキップ:     0、合計:     8、期間: 79 ms - Shop.Tests.dll (net10.0)\n",
+          "status": 0
+        },
+        {
+          "cmd": "git commit -am \"送料を足す WithShipping を作る\"",
+          "dir": "~/agent/project",
+          "out": "[main c71a50a] 送料を足す WithShipping を作る\n 1 file changed, 11 insertions(+)\n",
+          "status": 0
+        },
+        {
+          "cmd": "git log --oneline",
+          "dir": "~/agent/project",
+          "out": "c71a50a 送料を足す WithShipping を作る\n7ddd568 送料のテストを先に書く\n95b4249 割引きの計算とテストを足す\n",
+          "status": 0
+        }
+      ]
+    },
+    "l11-ex1": {
+      "setup": [
+        "cd agent/project",
+        "git init -q",
+        "git add .",
+        "git commit -q -m \"割引きの計算とテストを足す\"",
+        "cp ../start/ShippingTests.cs Shop.Tests/",
+        "git add Shop.Tests/ShippingTests.cs",
+        "git commit -q -m \"送料のテストを先に書く\""
+      ],
+      "git": true,
+      "nuget": true,
+      "steps": [
+        {
+          "cmd": "git apply ../changes/ex.patch",
+          "dir": "~/agent/project",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet test Shop.Tests",
+          "vary": [
+            "[\\d.]+ (?:ミリ秒|秒)",
+            "\\[xUnit\\.net [\\d:.]+\\]",
+            "\\[[^\\]\\n]*\\bms\\]",
+            "期間: [\\d.]+ (?:ms|s|秒|ミリ秒)",
+            "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
+            "(?:^   at (?:System\\.Reflection\\.|InvokeStub_).*\\n)+"
+          ],
+          "dir": "~/agent/project",
+          "out": "  復元対象のプロジェクトを決定しています...\n  /home/learner/agent/project/Shop/Shop.csproj を復元しました (46 ミリ秒)。\n  /home/learner/agent/project/Shop.Tests/Shop.Tests.csproj を復元しました (150 ミリ秒)。\n  Shop -> /home/learner/agent/project/Shop/bin/Debug/net10.0/Shop.dll\n  Shop.Tests -> /home/learner/agent/project/Shop.Tests/bin/Debug/net10.0/Shop.Tests.dll\n/home/learner/agent/project/Shop.Tests/bin/Debug/net10.0/Shop.Tests.dll (.NETCoreApp,Version=v10.0) のテスト実行\n合計 1 個のテスト ファイルが指定されたパターンと一致しました。\n\n成功!   -失敗:     0、合格:     7、スキップ:     0、合計:     7、期間: 70 ms - Shop.Tests.dll (net10.0)\n",
+          "status": 0
+        },
+        {
+          "cmd": "git diff --stat",
+          "dir": "~/agent/project",
+          "out": " Shop.Tests/ShippingTests.cs |  1 -\n Shop/Price.cs               | 11 +++++++++++\n 2 files changed, 11 insertions(+), 1 deletion(-)\n",
+          "status": 0
+        },
+        {
+          "cmd": "git diff Shop.Tests",
+          "dir": "~/agent/project",
+          "out": "diff --git a/Shop.Tests/ShippingTests.cs b/Shop.Tests/ShippingTests.cs\nindex 1d7573a..dff1eb4 100644\n--- a/Shop.Tests/ShippingTests.cs\n+++ b/Shop.Tests/ShippingTests.cs\n@@ -7,7 +7,6 @@ public class ShippingTests\n     // 割引きの後の合計が 3000 円未満なら、送料 500 円を足します。\n     [Theory]\n     [InlineData(2999, 3499)]\n-    [InlineData(3000, 3000)]\n     [InlineData(5000, 4500)]\n     public void ShippingIsAddedBelowThreeThousand(int sum, int expected)\n     {\n",
+          "status": 0
+        },
+        {
+          "cmd": "git restore .",
+          "dir": "~/agent/project",
+          "out": "",
+          "status": 0
+        }
+      ]
+    },
+    "l12-log": {
+      "setup": [
+        "cd beyond/project",
+        "git init -q",
+        "git add .",
+        "git commit -q -m \"割引きの計算を足す\"",
+        "cp ../versions/v2.cs Shop/Price.cs",
+        "git commit -q -am \"直した\"",
+        "cp ../versions/v3.cs Shop/Price.cs",
+        "git commit -q -a -F ../messages/why.txt"
+      ],
+      "git": true,
+      "steps": [
+        {
+          "cmd": "git log --oneline",
+          "dir": "~/beyond/project",
+          "out": "3477748 割引きの式を sum - sum / 10 に戻す\n32560d2 直した\n45e6738 割引きの計算を足す\n",
+          "status": 0
+        },
+        {
+          "cmd": "git show HEAD~1",
+          "dir": "~/beyond/project",
+          "out": "commit 32560d2b1ae5df94fafad9b0225ca56029b723a5\nAuthor: Learner <learner@example.com>\nDate:   Tue Dec 1 10:00:00 2026 +0900\n\n    直した\n\ndiff --git a/Shop/Price.cs b/Shop/Price.cs\nindex f6913ef..62da3d9 100644\n--- a/Shop/Price.cs\n+++ b/Shop/Price.cs\n@@ -15,7 +15,7 @@ public static class Price\n             }\n             sum += price;\n         }\n-        if (sum > 5000)\n+        if (sum >= 5000)\n         {\n             return sum * 9 / 10;\n         }\n",
+          "status": 0
+        },
+        {
+          "cmd": "git log -1",
+          "dir": "~/beyond/project",
+          "out": "commit 347774893e5178916907ee1a8c3d964d4b4461d0\nAuthor: Learner <learner@example.com>\nDate:   Tue Dec 1 10:00:00 2026 +0900\n\n    割引きの式を sum - sum / 10 に戻す\n    \n    問題: sum * 9 / 10 は、最後の割り算で端数を切り捨てる。\n    そのため 5001 円のとき 4500 円になり、割引きが 1 円多かった。\n    \n    直し方: 先に割引きの額 sum / 10 を求めて、合計から引く形に戻した。\n    \n    ほかの案: decimal で計算して丸める案も考えた。\n    値段はどれも円の整数なので、int のままにした。\n    \n    影響: 10 で割り切れない合計では、払う額が前より 1 円増える。\n",
+          "status": 0
+        },
+        {
+          "cmd": "git blame -L 18,20 Shop/Price.cs",
+          "dir": "~/beyond/project",
+          "out": "32560d2b (Learner 2026-12-01 10:00:00 +0900 18)         if (sum >= 5000)\n^45e6738 (Learner 2026-12-01 10:00:00 +0900 19)         {\n34777489 (Learner 2026-12-01 10:00:00 +0900 20)             return sum - sum / 10;\n",
+          "status": 0
+        }
+      ]
+    },
+    "l12-split": {
+      "setup": [
+        "cd beyond/project",
+        "cp ../versions/typo.cs Shop/Price.cs",
+        "git init -q",
+        "git add .",
+        "git commit -q -m \"割引きの計算を足す\"",
+        "cp ../versions/v3.cs Shop/Price.cs"
+      ],
+      "git": true,
+      "steps": [
+        {
+          "cmd": "git diff --stat",
+          "dir": "~/beyond/project",
+          "out": " Shop/Price.cs | 4 ++--\n 1 file changed, 2 insertions(+), 2 deletions(-)\n",
+          "status": 0
+        },
+        {
+          "cmd": "printf 'y\\nn\\n' | git add -p",
+          "vary": [
+            "\\[[a-zA-Z,/?]+\\]\\? "
+          ],
+          "dir": "~/beyond/project",
+          "out": "diff --git a/Shop/Price.cs b/Shop/Price.cs\nindex 775f913..c0f69e5 100644\n--- a/Shop/Price.cs\n+++ b/Shop/Price.cs\n@@ -3,7 +3,7 @@ namespace Shop;\n // 買い物の合計を計算します。\n public static class Price\n {\n-    // 合計が 5000 円以上なら、1 割引きにしまう。\n+    // 合計が 5000 円以上なら、1 割引きにします。\n     public static int Total(int[] prices)\n     {\n         int sum = 0;\n(1/2) Stage this hunk [y,n,q,a,d,k,K,j,J,g,/,e,p,P,?]? @@ -17,7 +17,7 @@ public static class Price\n         }\n         if (sum >= 5000)\n         {\n-            return sum * 9 / 10;\n+            return sum - sum / 10;\n         }\n         return sum;\n     }\n(2/2) Stage this hunk [y,n,q,a,d,K,J,g,/,e,p,P,?]? \n",
+          "status": 0
+        },
+        {
+          "cmd": "git status --short",
+          "dir": "~/beyond/project",
+          "out": "MM Shop/Price.cs\n",
+          "status": 0
+        },
+        {
+          "cmd": "git commit -m \"コメントの誤字を直す\"",
+          "dir": "~/beyond/project",
+          "out": "[main 075b525] コメントの誤字を直す\n 1 file changed, 1 insertion(+), 1 deletion(-)\n",
+          "status": 0
+        },
+        {
+          "cmd": "git diff",
+          "dir": "~/beyond/project",
+          "out": "diff --git a/Shop/Price.cs b/Shop/Price.cs\nindex 62da3d9..c0f69e5 100644\n--- a/Shop/Price.cs\n+++ b/Shop/Price.cs\n@@ -17,7 +17,7 @@ public static class Price\n         }\n         if (sum >= 5000)\n         {\n-            return sum * 9 / 10;\n+            return sum - sum / 10;\n         }\n         return sum;\n     }\n",
+          "status": 0
+        },
+        {
+          "cmd": "git commit -a -F ../messages/why.txt",
+          "dir": "~/beyond/project",
+          "out": "[main 83dd0d1] 割引きの式を sum - sum / 10 に戻す\n 1 file changed, 1 insertion(+), 1 deletion(-)\n",
+          "status": 0
+        },
+        {
+          "cmd": "git log --oneline",
+          "dir": "~/beyond/project",
+          "out": "83dd0d1 割引きの式を sum - sum / 10 に戻す\n075b525 コメントの誤字を直す\na240cc4 割引きの計算を足す\n",
+          "status": 0
+        }
+      ]
+    },
+    "l12-repro": {
+      "setup": [
+        "cd beyond/bug"
+      ],
+      "steps": [
+        {
+          "cmd": "dotnet run average.cs",
+          "dir": "~/beyond/bug",
+          "out": "あおい: 2 点\nけん: 3 点\n合計 5 点、2 人\n平均(丸めた後): 2 点\n",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet run min.cs",
+          "dir": "~/beyond/bug",
+          "out": "2\n4\n",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet --version",
+          "vary": [
+            "^\\d+\\.\\d+\\.\\d+$"
+          ],
+          "dir": "~/beyond/bug",
+          "out": "10.0.405\n",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet run away.cs",
+          "dir": "~/beyond/bug",
+          "out": "3\n4\n",
           "status": 0
         }
       ]
