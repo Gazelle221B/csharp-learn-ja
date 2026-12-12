@@ -83,6 +83,9 @@
 | | C# を書く道具を整える(警告、言語サーバー、.editorconfig、dotnet format) | missing-semester/04 |
 | | キーだけでファイルを直す(Vim のモード、動き、操作、検索と置換) | missing-semester/05 |
 | | 原因と遅い所を探す(printf デバッグ、ログ、ブレークポイント、例外の知らせ、time、Stopwatch) | missing-semester/06 |
+| | 変更を記録して、枝に分けてまとめる(add と commit、blob・tree・commit、branch と merge、衝突、clone・push・pull、.gitignore) | missing-semester/07 |
+| | コードを包んで配る(dotnet pack、dotnet add package、版の番号、packages.lock.json、dotnet publish、GitHub Actions) | missing-semester/08 |
+| | 何を守るかを見分ける(エントロピー、ハッシュ、鍵導出、AES、公開鍵、署名) | missing-semester/09 |
 | 8. Unity で動かす | 物とスクリプト(GameObject とコンポーネント) | unity/basics/01 |
 | | 点を並べてグラフにする(プレハブと繰り返し) | unity/basics/02 |
 | | 形を切り替える(数式の曲面) | unity/basics/03 |

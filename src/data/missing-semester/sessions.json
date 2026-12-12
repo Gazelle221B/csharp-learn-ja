@@ -23,7 +23,7 @@
           "cmd": "ls",
           "tty": true,
           "dir": "~",
-          "out": "bin  debug  devenv  notes  programs  scripts  vim  wrangling\n",
+          "out": "bin     debug   git    programs  shipping  wrangling\ncrypto  devenv  notes  scripts   vim\n",
           "status": 0
         },
         {
@@ -76,7 +76,7 @@
           "cmd": "ls",
           "tty": true,
           "dir": "~",
-          "out": "bin  debug  devenv  notes  programs  scripts  vim  wrangling\n",
+          "out": "bin     debug   git    programs  shipping  wrangling\ncrypto  devenv  notes  scripts   vim\n",
           "status": 0
         },
         {
@@ -182,7 +182,7 @@
           "cmd": "ls",
           "tty": true,
           "dir": "~",
-          "out": "bin  debug  devenv  notes  practice  programs  scripts  vim  wrangling\n",
+          "out": "bin     debug   git    practice  scripts   vim\ncrypto  devenv  notes  programs  shipping  wrangling\n",
           "status": 0
         },
         {
@@ -523,7 +523,7 @@
           "cmd": "ls -A",
           "tty": true,
           "dir": "~",
-          "out": ".bashrc  bin  debug  devenv  notes  programs  scripts  vim  wrangling\n",
+          "out": ".bashrc  crypto  devenv  notes     scripts   vim\nbin      debug   git     programs  shipping  wrangling\n",
           "status": 0
         },
         {
@@ -956,7 +956,7 @@
           "cmd": "la",
           "tty": true,
           "dir": "~",
-          "out": ".bashrc  bin  debug  devenv  notes  programs  scripts  vim  wrangling\n",
+          "out": ".bashrc  crypto  devenv  notes     scripts   vim\nbin      debug   git     programs  shipping  wrangling\n",
           "status": 0
         },
         {
@@ -991,7 +991,7 @@
           "cmd": "ls",
           "tty": true,
           "dir": "~",
-          "out": "-myfile  bin  debug  devenv  notes  programs  scripts  vim  wrangling\n",
+          "out": "-myfile  crypto  devenv  notes     scripts   vim\nbin      debug   git     programs  shipping  wrangling\n",
           "status": 0
         },
         {
@@ -1010,7 +1010,7 @@
           "cmd": "ls",
           "tty": true,
           "dir": "~",
-          "out": "bin  debug  devenv  notes  programs  scripts  vim  wrangling\n",
+          "out": "bin     debug   git    programs  shipping  wrangling\ncrypto  devenv  notes  scripts   vim\n",
           "status": 0
         }
       ]
@@ -1575,7 +1575,7 @@
           "cmd": "ls ../notes/..",
           "tty": true,
           "dir": "~/programs",
-          "out": "bin  debug  devenv  notes  programs  scripts  vim  wrangling\n",
+          "out": "bin     debug   git    programs  shipping  wrangling\ncrypto  devenv  notes  scripts   vim\n",
           "status": 0
         }
       ]
@@ -2433,6 +2433,1270 @@
           "cmd": "dotnet run crash-fixed.cs",
           "dir": "~/debug",
           "out": "245\n",
+          "status": 0
+        }
+      ]
+    },
+    "l7-init": {
+      "git": true,
+      "setup": [
+        "cd git/recipe"
+      ],
+      "steps": [
+        {
+          "cmd": "git init",
+          "dir": "~/git/recipe",
+          "out": "Initialized empty Git repository in /home/learner/git/recipe/.git/\n",
+          "status": 0
+        },
+        {
+          "cmd": "git status",
+          "dir": "~/git/recipe",
+          "out": "On branch main\n\nNo commits yet\n\nUntracked files:\n  (use \"git add <file>...\" to include in what will be committed)\n\trecipe.txt\n\nnothing added to commit but untracked files present (use \"git add\" to track)\n",
+          "status": 0
+        },
+        {
+          "cmd": "git add recipe.txt",
+          "dir": "~/git/recipe",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "git status",
+          "dir": "~/git/recipe",
+          "out": "On branch main\n\nNo commits yet\n\nChanges to be committed:\n  (use \"git rm --cached <file>...\" to unstage)\n\tnew file:   recipe.txt\n\n",
+          "status": 0
+        },
+        {
+          "cmd": "git config user.name \"Learner\"",
+          "dir": "~/git/recipe",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "git config user.email \"learner@example.com\"",
+          "dir": "~/git/recipe",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "git commit -m \"ホットケーキのレシピを書く\"",
+          "dir": "~/git/recipe",
+          "out": "[main (root-commit) 3d796cc] ホットケーキのレシピを書く\n 1 file changed, 4 insertions(+)\n create mode 100644 recipe.txt\n",
+          "status": 0
+        },
+        {
+          "cmd": "git log",
+          "dir": "~/git/recipe",
+          "out": "commit 3d796cceeca5dfe2a32717e8aaa9ad7c33604347\nAuthor: Learner <learner@example.com>\nDate:   Tue Dec 1 10:00:00 2026 +0900\n\n    ホットケーキのレシピを書く\n",
+          "status": 0
+        }
+      ]
+    },
+    "l7-change": {
+      "git": true,
+      "setup": [
+        "cd git/recipe",
+        "git init -q",
+        "git add recipe.txt",
+        "git commit -q -m \"ホットケーキのレシピを書く\""
+      ],
+      "steps": [
+        {
+          "cmd": "echo 'バター 10g' >> recipe.txt",
+          "dir": "~/git/recipe",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "git status",
+          "dir": "~/git/recipe",
+          "out": "On branch main\nChanges not staged for commit:\n  (use \"git add <file>...\" to update what will be committed)\n  (use \"git restore <file>...\" to discard changes in working directory)\n\tmodified:   recipe.txt\n\nno changes added to commit (use \"git add\" and/or \"git commit -a\")\n",
+          "status": 0
+        },
+        {
+          "cmd": "git diff",
+          "dir": "~/git/recipe",
+          "out": "diff --git a/recipe.txt b/recipe.txt\nindex cbf6462..6b75d26 100644\n--- a/recipe.txt\n+++ b/recipe.txt\n@@ -2,3 +2,4 @@\n 小麦粉 150g\n 牛乳 100ml\n 卵 1個\n+バター 10g\n",
+          "status": 0
+        },
+        {
+          "cmd": "git add recipe.txt",
+          "dir": "~/git/recipe",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "git status",
+          "dir": "~/git/recipe",
+          "out": "On branch main\nChanges to be committed:\n  (use \"git restore --staged <file>...\" to unstage)\n\tmodified:   recipe.txt\n\n",
+          "status": 0
+        },
+        {
+          "cmd": "git commit -m \"バターを足す\"",
+          "dir": "~/git/recipe",
+          "out": "[main 4826ed3] バターを足す\n 1 file changed, 1 insertion(+)\n",
+          "status": 0
+        },
+        {
+          "cmd": "git log --oneline",
+          "dir": "~/git/recipe",
+          "out": "4826ed3 バターを足す\n3d796cc ホットケーキのレシピを書く\n",
+          "status": 0
+        }
+      ]
+    },
+    "l7-objects": {
+      "git": true,
+      "setup": [
+        "cd git/recipe",
+        "git init -q",
+        "git add recipe.txt",
+        "git commit -q -m \"ホットケーキのレシピを書く\"",
+        "echo 'バター 10g' >> recipe.txt",
+        "git add recipe.txt",
+        "git commit -q -m \"バターを足す\""
+      ],
+      "steps": [
+        {
+          "cmd": "git log --oneline",
+          "dir": "~/git/recipe",
+          "out": "4826ed3 バターを足す\n3d796cc ホットケーキのレシピを書く\n",
+          "status": 0
+        },
+        {
+          "cmd": "git cat-file -p HEAD",
+          "dir": "~/git/recipe",
+          "out": "tree 8be40214162470ca1482ecbc713ac7f0aa1e8cb9\nparent 3d796cceeca5dfe2a32717e8aaa9ad7c33604347\nauthor Learner <learner@example.com> 1796086800 +0900\ncommitter Learner <learner@example.com> 1796086800 +0900\n\nバターを足す\n",
+          "status": 0
+        },
+        {
+          "cmd": "git cat-file -p HEAD^{tree}",
+          "dir": "~/git/recipe",
+          "out": "100644 blob 6b75d26a5f4101b75f36bfeb16a3f65c439c85ea\trecipe.txt\n",
+          "status": 0
+        },
+        {
+          "cmd": "git cat-file -p HEAD:recipe.txt",
+          "dir": "~/git/recipe",
+          "out": "ホットケーキ\n小麦粉 150g\n牛乳 100ml\n卵 1個\nバター 10g\n",
+          "status": 0
+        },
+        {
+          "cmd": "cat .git/HEAD",
+          "dir": "~/git/recipe",
+          "out": "ref: refs/heads/main\n",
+          "status": 0
+        },
+        {
+          "cmd": "cat .git/refs/heads/main",
+          "dir": "~/git/recipe",
+          "out": "4826ed3bb8d67602c1fbbd6113e17bd2649d2eb4\n",
+          "status": 0
+        }
+      ]
+    },
+    "l7-branch": {
+      "git": true,
+      "setup": [
+        "cd git/recipe",
+        "git init -q",
+        "git add recipe.txt",
+        "git commit -q -m \"ホットケーキのレシピを書く\""
+      ],
+      "steps": [
+        {
+          "cmd": "git branch",
+          "dir": "~/git/recipe",
+          "out": "* main\n",
+          "status": 0
+        },
+        {
+          "cmd": "git switch -c butter",
+          "dir": "~/git/recipe",
+          "out": "Switched to a new branch 'butter'\n",
+          "status": 0
+        },
+        {
+          "cmd": "echo 'バター 10g' >> recipe.txt",
+          "dir": "~/git/recipe",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "git add recipe.txt",
+          "dir": "~/git/recipe",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "git commit -m \"バターを足す\"",
+          "dir": "~/git/recipe",
+          "out": "[butter 4826ed3] バターを足す\n 1 file changed, 1 insertion(+)\n",
+          "status": 0
+        },
+        {
+          "cmd": "git log --oneline --graph --all --decorate",
+          "dir": "~/git/recipe",
+          "out": "* 4826ed3 (HEAD -> butter) バターを足す\n* 3d796cc (main) ホットケーキのレシピを書く\n",
+          "status": 0
+        },
+        {
+          "cmd": "git switch main",
+          "dir": "~/git/recipe",
+          "out": "Switched to branch 'main'\n",
+          "status": 0
+        },
+        {
+          "cmd": "cat recipe.txt",
+          "dir": "~/git/recipe",
+          "out": "ホットケーキ\n小麦粉 150g\n牛乳 100ml\n卵 1個\n",
+          "status": 0
+        },
+        {
+          "cmd": "git merge butter",
+          "dir": "~/git/recipe",
+          "out": "Updating 3d796cc..4826ed3\nFast-forward\n recipe.txt | 1 +\n 1 file changed, 1 insertion(+)\n",
+          "status": 0
+        },
+        {
+          "cmd": "git log --oneline --graph --all --decorate",
+          "dir": "~/git/recipe",
+          "out": "* 4826ed3 (HEAD -> main, butter) バターを足す\n* 3d796cc ホットケーキのレシピを書く\n",
+          "status": 0
+        }
+      ]
+    },
+    "l7-merge": {
+      "git": true,
+      "setup": [
+        "cd git/recipe",
+        "git init -q",
+        "git add recipe.txt",
+        "git commit -q -m \"ホットケーキのレシピを書く\""
+      ],
+      "steps": [
+        {
+          "cmd": "git switch -c toppings",
+          "dir": "~/git/recipe",
+          "out": "Switched to a new branch 'toppings'\n",
+          "status": 0
+        },
+        {
+          "cmd": "echo 'いちご' > toppings.txt",
+          "dir": "~/git/recipe",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "git add toppings.txt",
+          "dir": "~/git/recipe",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "git commit -m \"トッピングを書く\"",
+          "dir": "~/git/recipe",
+          "out": "[toppings 9eb5fdf] トッピングを書く\n 1 file changed, 1 insertion(+)\n create mode 100644 toppings.txt\n",
+          "status": 0
+        },
+        {
+          "cmd": "git switch main",
+          "dir": "~/git/recipe",
+          "out": "Switched to branch 'main'\n",
+          "status": 0
+        },
+        {
+          "cmd": "echo 'バター 10g' >> recipe.txt",
+          "dir": "~/git/recipe",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "git add recipe.txt",
+          "dir": "~/git/recipe",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "git commit -m \"バターを足す\"",
+          "dir": "~/git/recipe",
+          "out": "[main 4826ed3] バターを足す\n 1 file changed, 1 insertion(+)\n",
+          "status": 0
+        },
+        {
+          "cmd": "git log --oneline --graph --all --decorate",
+          "dir": "~/git/recipe",
+          "out": "* 4826ed3 (HEAD -> main) バターを足す\n| * 9eb5fdf (toppings) トッピングを書く\n|/  \n* 3d796cc ホットケーキのレシピを書く\n",
+          "status": 0
+        },
+        {
+          "cmd": "git merge toppings",
+          "dir": "~/git/recipe",
+          "out": "Merge made by the 'ort' strategy.\n toppings.txt | 1 +\n 1 file changed, 1 insertion(+)\n create mode 100644 toppings.txt\n",
+          "status": 0
+        },
+        {
+          "cmd": "git log --oneline --graph --all --decorate",
+          "dir": "~/git/recipe",
+          "out": "*   cd45cf5 (HEAD -> main) Merge branch 'toppings'\n|\\  \n| * 9eb5fdf (toppings) トッピングを書く\n* | 4826ed3 バターを足す\n|/  \n* 3d796cc ホットケーキのレシピを書く\n",
+          "status": 0
+        }
+      ]
+    },
+    "l7-conflict": {
+      "git": true,
+      "setup": [
+        "cd git/recipe",
+        "git init -q",
+        "git add recipe.txt",
+        "git commit -q -m \"ホットケーキのレシピを書く\""
+      ],
+      "steps": [
+        {
+          "cmd": "git switch -c honey",
+          "dir": "~/git/recipe",
+          "out": "Switched to a new branch 'honey'\n",
+          "status": 0
+        },
+        {
+          "cmd": "echo 'はちみつ 大さじ1' >> recipe.txt",
+          "dir": "~/git/recipe",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "git add recipe.txt",
+          "dir": "~/git/recipe",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "git commit -m \"はちみつを足す\"",
+          "dir": "~/git/recipe",
+          "out": "[honey 4a54cf8] はちみつを足す\n 1 file changed, 1 insertion(+)\n",
+          "status": 0
+        },
+        {
+          "cmd": "git switch main",
+          "dir": "~/git/recipe",
+          "out": "Switched to branch 'main'\n",
+          "status": 0
+        },
+        {
+          "cmd": "echo 'バター 10g' >> recipe.txt",
+          "dir": "~/git/recipe",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "git add recipe.txt",
+          "dir": "~/git/recipe",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "git commit -m \"バターを足す\"",
+          "dir": "~/git/recipe",
+          "out": "[main 4826ed3] バターを足す\n 1 file changed, 1 insertion(+)\n",
+          "status": 0
+        },
+        {
+          "cmd": "git merge honey",
+          "dir": "~/git/recipe",
+          "out": "Auto-merging recipe.txt\nCONFLICT (content): Merge conflict in recipe.txt\nAutomatic merge failed; fix conflicts and then commit the result.\n",
+          "status": 1
+        },
+        {
+          "cmd": "git status",
+          "dir": "~/git/recipe",
+          "out": "On branch main\nYou have unmerged paths.\n  (fix conflicts and run \"git commit\")\n  (use \"git merge --abort\" to abort the merge)\n\nUnmerged paths:\n  (use \"git add <file>...\" to mark resolution)\n\tboth modified:   recipe.txt\n\nno changes added to commit (use \"git add\" and/or \"git commit -a\")\n",
+          "status": 0
+        },
+        {
+          "cmd": "cat recipe.txt",
+          "dir": "~/git/recipe",
+          "out": "ホットケーキ\n小麦粉 150g\n牛乳 100ml\n卵 1個\n<<<<<<< HEAD\nバター 10g\n=======\nはちみつ 大さじ1\n>>>>>>> honey\n",
+          "status": 0
+        },
+        {
+          "cmd": "grep -v -E '^(<<<<<<<|=======|>>>>>>>)' recipe.txt > fixed.txt",
+          "dir": "~/git/recipe",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "mv fixed.txt recipe.txt",
+          "dir": "~/git/recipe",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "cat recipe.txt",
+          "dir": "~/git/recipe",
+          "out": "ホットケーキ\n小麦粉 150g\n牛乳 100ml\n卵 1個\nバター 10g\nはちみつ 大さじ1\n",
+          "status": 0
+        },
+        {
+          "cmd": "git add recipe.txt",
+          "dir": "~/git/recipe",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "git commit --no-edit",
+          "dir": "~/git/recipe",
+          "out": "[main 3164291] Merge branch 'honey'\n",
+          "status": 0
+        },
+        {
+          "cmd": "git log --oneline --graph --all --decorate",
+          "dir": "~/git/recipe",
+          "out": "*   3164291 (HEAD -> main) Merge branch 'honey'\n|\\  \n| * 4a54cf8 (honey) はちみつを足す\n* | 4826ed3 バターを足す\n|/  \n* 3d796cc ホットケーキのレシピを書く\n",
+          "status": 0
+        }
+      ]
+    },
+    "l7-remote": {
+      "git": true,
+      "setup": [
+        "cd git/recipe",
+        "git init -q",
+        "git add recipe.txt",
+        "git commit -q -m \"ホットケーキのレシピを書く\""
+      ],
+      "steps": [
+        {
+          "cmd": "git init --bare ../server.git",
+          "dir": "~/git/recipe",
+          "out": "Initialized empty Git repository in /home/learner/git/server.git/\n",
+          "status": 0
+        },
+        {
+          "cmd": "git remote add origin ../server.git",
+          "dir": "~/git/recipe",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "git push -u origin main",
+          "dir": "~/git/recipe",
+          "out": "To ../server.git\n * [new branch]      main -> main\nbranch 'main' set up to track 'origin/main'.\n",
+          "status": 0
+        },
+        {
+          "cmd": "cd ..",
+          "dir": "~/git/recipe",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "git clone server.git friend",
+          "dir": "~/git",
+          "out": "Cloning into 'friend'...\ndone.\n",
+          "status": 0
+        },
+        {
+          "cmd": "cd friend",
+          "dir": "~/git",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "echo 'バター 10g' >> recipe.txt",
+          "dir": "~/git/friend",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "git add recipe.txt",
+          "dir": "~/git/friend",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "git commit -m \"バターを足す\"",
+          "dir": "~/git/friend",
+          "out": "[main 4826ed3] バターを足す\n 1 file changed, 1 insertion(+)\n",
+          "status": 0
+        },
+        {
+          "cmd": "git push",
+          "dir": "~/git/friend",
+          "out": "To /home/learner/git/server.git\n   3d796cc..4826ed3  main -> main\n",
+          "status": 0
+        },
+        {
+          "cmd": "cd ../recipe",
+          "dir": "~/git/friend",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "git pull",
+          "dir": "~/git/recipe",
+          "out": "From ../server\n   3d796cc..4826ed3  main       -> origin/main\nUpdating 3d796cc..4826ed3\nFast-forward\n recipe.txt | 1 +\n 1 file changed, 1 insertion(+)\n",
+          "status": 0
+        },
+        {
+          "cmd": "git log --oneline",
+          "dir": "~/git/recipe",
+          "out": "4826ed3 バターを足す\n3d796cc ホットケーキのレシピを書く\n",
+          "status": 0
+        }
+      ]
+    },
+    "l7-ignore": {
+      "git": true,
+      "setup": [
+        "cd git/counter",
+        "git init -q"
+      ],
+      "steps": [
+        {
+          "cmd": "dotnet run",
+          "dir": "~/git/counter",
+          "out": "1 から 10 までの合計: 55\n",
+          "status": 0
+        },
+        {
+          "cmd": "ls",
+          "tty": true,
+          "dir": "~/git/counter",
+          "out": "Counter.csproj  Program.cs  bin  obj\n",
+          "status": 0
+        },
+        {
+          "cmd": "git status --short",
+          "dir": "~/git/counter",
+          "out": "?? Counter.csproj\n?? Program.cs\n?? bin/\n?? obj/\n",
+          "status": 0
+        },
+        {
+          "cmd": "echo 'bin/' > .gitignore",
+          "dir": "~/git/counter",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "echo 'obj/' >> .gitignore",
+          "dir": "~/git/counter",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "git status --short",
+          "dir": "~/git/counter",
+          "out": "?? .gitignore\n?? Counter.csproj\n?? Program.cs\n",
+          "status": 0
+        }
+      ]
+    },
+    "l7-ex1": {
+      "git": true,
+      "setup": [
+        "cd git/recipe",
+        "git init -q",
+        "git add recipe.txt",
+        "git commit -q -m \"ホットケーキのレシピを書く\"",
+        "echo 'バター 10g' >> recipe.txt",
+        "git add recipe.txt",
+        "git commit -q -m \"バターを足す\""
+      ],
+      "steps": [
+        {
+          "cmd": "git config alias.graph \"log --all --graph --decorate --oneline\"",
+          "dir": "~/git/recipe",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "git graph",
+          "dir": "~/git/recipe",
+          "out": "* 4826ed3 (HEAD -> main) バターを足す\n* 3d796cc ホットケーキのレシピを書く\n",
+          "status": 0
+        },
+        {
+          "cmd": "git blame recipe.txt",
+          "dir": "~/git/recipe",
+          "out": "^3d796cc (Learner 2026-12-01 10:00:00 +0900 1) ホットケーキ\n^3d796cc (Learner 2026-12-01 10:00:00 +0900 2) 小麦粉 150g\n^3d796cc (Learner 2026-12-01 10:00:00 +0900 3) 牛乳 100ml\n^3d796cc (Learner 2026-12-01 10:00:00 +0900 4) 卵 1個\n4826ed3b (Learner 2026-12-01 10:00:00 +0900 5) バター 10g\n",
+          "status": 0
+        }
+      ]
+    },
+    "l7-ex2": {
+      "git": true,
+      "setup": [
+        "cd git/recipe",
+        "git init -q",
+        "git add recipe.txt",
+        "git commit -q -m \"ホットケーキのレシピを書く\""
+      ],
+      "steps": [
+        {
+          "cmd": "echo 'バター 10g' >> recipe.txt",
+          "dir": "~/git/recipe",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "git stash",
+          "dir": "~/git/recipe",
+          "out": "Saved working directory and index state WIP on main: 3d796cc ホットケーキのレシピを書く\n",
+          "status": 0
+        },
+        {
+          "cmd": "git status --short",
+          "dir": "~/git/recipe",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "cat recipe.txt",
+          "dir": "~/git/recipe",
+          "out": "ホットケーキ\n小麦粉 150g\n牛乳 100ml\n卵 1個\n",
+          "status": 0
+        },
+        {
+          "cmd": "git stash pop",
+          "dir": "~/git/recipe",
+          "out": "On branch main\nChanges not staged for commit:\n  (use \"git add <file>...\" to update what will be committed)\n  (use \"git restore <file>...\" to discard changes in working directory)\n\tmodified:   recipe.txt\n\nno changes added to commit (use \"git add\" and/or \"git commit -a\")\nDropped refs/stash@{0} (4a9692ad650f3fe4795e769200a170b45dc13c22)\n",
+          "status": 0
+        },
+        {
+          "cmd": "git status --short",
+          "dir": "~/git/recipe",
+          "out": " M recipe.txt\n",
+          "status": 0
+        }
+      ]
+    },
+    "l7-ex3": {
+      "git": true,
+      "setup": [
+        "cd git/counter",
+        "git init -q"
+      ],
+      "steps": [
+        {
+          "cmd": "dotnet new gitignore",
+          "dir": "~/git/counter",
+          "out": "テンプレート \"dotnet gitignore ファイル\" が正常に作成されました。\n\n",
+          "status": 0
+        },
+        {
+          "cmd": "grep -n -E '^\\[Bb\\]in/|^\\[Oo\\]bj/' .gitignore",
+          "dir": "~/git/counter",
+          "out": "33:[Bb]in/\n34:[Oo]bj/\n",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet run",
+          "dir": "~/git/counter",
+          "out": "1 から 10 までの合計: 55\n",
+          "status": 0
+        },
+        {
+          "cmd": "git status --short",
+          "dir": "~/git/counter",
+          "out": "?? .gitignore\n?? Counter.csproj\n?? Program.cs\n",
+          "status": 0
+        }
+      ]
+    },
+    "l8-missing": {
+      "setup": [
+        "cd shipping/app"
+      ],
+      "steps": [
+        {
+          "cmd": "dotnet build",
+          "vary": [
+            "[\\d.]+ (?:ミリ秒|秒)",
+            "経過時間 [0-9:.]+"
+          ],
+          "dir": "~/shipping/app",
+          "out": "  復元対象のプロジェクトを決定しています...\n  /home/learner/shipping/app/App.csproj を復元しました (86 ミリ秒)。\n/home/learner/shipping/app/Program.cs(1,7): error CS0246: 型または名前空間の名前 'Learner' が見つかりませんでした (using ディレクティブまたはアセンブリ参照が指定されていることを確認してください) [/home/learner/shipping/app/App.csproj]\n\nビルドに失敗しました。\n\n/home/learner/shipping/app/Program.cs(1,7): error CS0246: 型または名前空間の名前 'Learner' が見つかりませんでした (using ディレクティブまたはアセンブリ参照が指定されていることを確認してください) [/home/learner/shipping/app/App.csproj]\n    0 個の警告\n    1 エラー\n\n経過時間 00:00:01.58\n",
+          "status": 1
+        }
+      ]
+    },
+    "l8-pack": {
+      "setup": [
+        "cd shipping"
+      ],
+      "steps": [
+        {
+          "cmd": "dotnet pack greeting-1.0.0 -o feed",
+          "vary": [
+            "[\\d.]+ (?:ミリ秒|秒)"
+          ],
+          "dir": "~/shipping",
+          "out": "  復元対象のプロジェクトを決定しています...\n  /home/learner/shipping/greeting-1.0.0/Greeting.csproj を復元しました (73 ミリ秒)。\n  Greeting -> /home/learner/shipping/greeting-1.0.0/bin/Release/net10.0/Greeting.dll\n  パッケージ Learner.Greeting.1.0.0 に readme がありません。https://aka.ms/nuget/authoring-best-practices/readme にアクセスして、パッケージ readmes が重要な理由を確認してください。\n  パッケージ '/home/learner/shipping/feed/Learner.Greeting.1.0.0.nupkg' が正常に作成されました。\n",
+          "status": 0
+        },
+        {
+          "cmd": "ls feed",
+          "dir": "~/shipping",
+          "out": "Learner.Greeting.1.0.0.nupkg\n",
+          "status": 0
+        },
+        {
+          "cmd": "unzip -l feed/Learner.Greeting.1.0.0.nupkg",
+          "vary": [
+            "\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}"
+          ],
+          "dir": "~/shipping",
+          "out": "Archive:  feed/Learner.Greeting.1.0.0.nupkg\n  Length      Date    Time    Name\n---------  ---------- -----   ----\n      483  2026-12-12 09:15   _rels/.rels\n      451  2026-12-12 09:15   Learner.Greeting.nuspec\n     4096  2026-12-12 00:15   lib/net10.0/Greeting.dll\n      465  2026-12-12 09:15   [Content_Types].xml\n      651  2026-12-12 09:15   package/services/metadata/core-properties/nuget.psmdcp\n---------                     -------\n     6146                     5 files\n",
+          "status": 0
+        }
+      ]
+    },
+    "l8-add": {
+      "setup": [
+        "cd shipping",
+        "dotnet pack greeting-1.0.0 -o feed",
+        "cd app"
+      ],
+      "steps": [
+        {
+          "cmd": "dotnet add package Learner.Greeting --version 1.0.0",
+          "vary": [
+            "[\\d.]+ (?:ミリ秒|秒)",
+            "コンテンツ ハッシュ \\S+"
+          ],
+          "dir": "~/shipping/app",
+          "out": "info : X.509 証明書チェーンの検証では、コード署名のために .NET によって選択された既定の信頼ストアが使用されます。\ninfo : X.509 証明書チェーンの検証では、タイムスタンプに .NET によって選択された既定の信頼ストアが使用されます。\ninfo : パッケージ 'Learner.Greeting' の PackageReference をプロジェクト '/home/learner/shipping/app/App.csproj' に追加しています。\ninfo : /home/learner/shipping/app/App.csproj のパッケージを復元しています...\ninfo : コンテンツ ハッシュ uu2EYI3BDiNOXd8I7Ol8kuWIuk9/XzaS1eM/cjUt8QFRge0SkVFhjHrpEpJXK1m7mMX9kyk7KdCKtf2BbzwlgA== を使用して、 /home/learner/shipping/feed から /home/learner/shipping/packages/learner.greeting/1.0.0 に Learner.Greeting 1.0.0をインストールしました。\ninfo : パッケージ 'Learner.Greeting' は、プロジェクト '/home/learner/shipping/app/App.csproj' のすべての指定されたフレームワークとの互換性があります。\ninfo : ファイル '/home/learner/shipping/app/App.csproj' に追加されたパッケージ 'Learner.Greeting' バージョン '1.0.0' の PackageReference。\ninfo : MSBuild ファイル /home/learner/shipping/app/obj/App.csproj.nuget.g.props を生成しています。\ninfo : MSBuild ファイル /home/learner/shipping/app/obj/App.csproj.nuget.g.targets を生成しています。\ninfo : アセット ファイルをディスクに書き込んでいます。パス: /home/learner/shipping/app/obj/project.assets.json\nlog  : /home/learner/shipping/app/App.csproj を復元しました (156 ミリ秒)。\n",
+          "status": 0
+        },
+        {
+          "cmd": "grep PackageReference App.csproj",
+          "dir": "~/shipping/app",
+          "out": "    <PackageReference Include=\"Learner.Greeting\" Version=\"1.0.0\" />\n",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet run",
+          "dir": "~/shipping/app",
+          "out": "こんにちは、Ada さん\n",
+          "status": 0
+        },
+        {
+          "cmd": "ls ../packages/learner.greeting",
+          "dir": "~/shipping/app",
+          "out": "1.0.0\n",
+          "status": 0
+        }
+      ]
+    },
+    "l8-semver": {
+      "setup": [
+        "cd shipping",
+        "dotnet pack greeting-1.0.0 -o feed",
+        "dotnet pack greeting-1.1.0 -o feed",
+        "dotnet pack greeting-2.0.0 -o feed",
+        "cd app",
+        "dotnet add package Learner.Greeting --version 1.0.0"
+      ],
+      "steps": [
+        {
+          "cmd": "ls ../feed",
+          "dir": "~/shipping/app",
+          "out": "Learner.Greeting.1.0.0.nupkg\nLearner.Greeting.1.1.0.nupkg\nLearner.Greeting.2.0.0.nupkg\n",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet list package --outdated",
+          "dir": "~/shipping/app",
+          "out": "  復元対象のプロジェクトを決定しています...\n  復元対象のすべてのプロジェクトは最新です。\n\n次のソースが使用されました:\n   /home/learner/shipping/feed\n\nプロジェクト 'App' のパッケージに次の更新があります\n   [net10.0]: \n   最上位レベル パッケージ            要求済み    解決済み    最新   \n   > Learner.Greeting      1.0.0   1.0.0   2.0.0\n\n",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet add package Learner.Greeting --version 1.1.0 > /dev/null",
+          "dir": "~/shipping/app",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "grep PackageReference App.csproj",
+          "dir": "~/shipping/app",
+          "out": "    <PackageReference Include=\"Learner.Greeting\" Version=\"1.1.0\" />\n",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet run",
+          "dir": "~/shipping/app",
+          "out": "こんにちは、Ada さん\n",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet add package Learner.Greeting --version 2.0.0 > /dev/null",
+          "dir": "~/shipping/app",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "grep PackageReference App.csproj",
+          "dir": "~/shipping/app",
+          "out": "    <PackageReference Include=\"Learner.Greeting\" Version=\"2.0.0\" />\n",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet build",
+          "vary": [
+            "[\\d.]+ (?:ミリ秒|秒)",
+            "経過時間 [0-9:.]+"
+          ],
+          "dir": "~/shipping/app",
+          "out": "  復元対象のプロジェクトを決定しています...\n  復元対象のすべてのプロジェクトは最新です。\n/home/learner/shipping/app/Program.cs(3,27): error CS7036: 'title' の必要なパラメーター 'Greeter.Hello(string, string)' に対応する特定の引数がありません [/home/learner/shipping/app/App.csproj]\n\nビルドに失敗しました。\n\n/home/learner/shipping/app/Program.cs(3,27): error CS7036: 'title' の必要なパラメーター 'Greeter.Hello(string, string)' に対応する特定の引数がありません [/home/learner/shipping/app/App.csproj]\n    0 個の警告\n    1 エラー\n\n経過時間 00:00:01.29\n",
+          "status": 1
+        }
+      ]
+    },
+    "l8-lock": {
+      "setup": [
+        "cd shipping",
+        "dotnet pack greeting-1.0.0 -o feed",
+        "dotnet pack greeting-1.1.0 -o feed",
+        "cd app",
+        "dotnet add package Learner.Greeting --version 1.0.0"
+      ],
+      "steps": [
+        {
+          "cmd": "dotnet restore --use-lock-file",
+          "vary": [
+            "[\\d.]+ (?:ミリ秒|秒)"
+          ],
+          "dir": "~/shipping/app",
+          "out": "  復元対象のプロジェクトを決定しています...\n  /home/learner/shipping/app/App.csproj を復元しました (206 ミリ秒)。\n",
+          "status": 0
+        },
+        {
+          "cmd": "cat packages.lock.json",
+          "vary": [
+            "\"contentHash\": \"[^\"]+\""
+          ],
+          "dir": "~/shipping/app",
+          "out": "{\n  \"version\": 1,\n  \"dependencies\": {\n    \"net10.0\": {\n      \"Learner.Greeting\": {\n        \"type\": \"Direct\",\n        \"requested\": \"[1.0.0, )\",\n        \"resolved\": \"1.0.0\",\n        \"contentHash\": \"1J+71Iew00uQ8KV90Lzr5gdCzMQigXzZtAoPWBvLksx6MbuwJCDpLPWEzj1qPoI1gCySNB8GRjL1NBSatc/XSg==\"\n      }\n    }\n  }\n}",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet add package Learner.Greeting --version 1.1.0 --no-restore > /dev/null",
+          "dir": "~/shipping/app",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet restore --locked-mode",
+          "vary": [
+            "[\\d.]+ (?:ミリ秒|秒)"
+          ],
+          "dir": "~/shipping/app",
+          "out": "  復元対象のプロジェクトを決定しています...\n/home/learner/shipping/app/App.csproj : error NU1004: パッケージ参照 Learner.Greeting のバージョンが [1.0.0, ) から [1.1.0, ) に変更されました。パッケージ ロック ファイルはプロジェクトの依存関係と一貫性がないため、ロック モードで復元を実行できません。RestoreLockedMode MSBuild プロパティを無効にするか、明示的な --force-evaluate オプションを渡して復元を実行し、ロック ファイルを更新してください。\n  /home/learner/shipping/app/App.csproj を復元できませんでした (80 ミリ秒)。\n",
+          "status": 1
+        },
+        {
+          "cmd": "dotnet restore",
+          "vary": [
+            "[\\d.]+ (?:ミリ秒|秒)"
+          ],
+          "dir": "~/shipping/app",
+          "out": "  復元対象のプロジェクトを決定しています...\n  /home/learner/shipping/app/App.csproj を復元しました (209 ミリ秒)。\n",
+          "status": 0
+        },
+        {
+          "cmd": "grep resolved packages.lock.json",
+          "dir": "~/shipping/app",
+          "out": "        \"resolved\": \"1.1.0\",\n",
+          "status": 0
+        }
+      ]
+    },
+    "l8-publish": {
+      "setup": [
+        "cd shipping/hello"
+      ],
+      "steps": [
+        {
+          "cmd": "dotnet publish -o fd",
+          "vary": [
+            "[\\d.]+ (?:ミリ秒|秒)"
+          ],
+          "dir": "~/shipping/hello",
+          "out": "  復元対象のプロジェクトを決定しています...\n  /home/learner/shipping/hello/Hello.csproj を復元しました (61 ミリ秒)。\n  Hello -> /home/learner/shipping/hello/bin/Release/net10.0/Hello.dll\n  Hello -> /home/learner/shipping/hello/fd/\n",
+          "status": 0
+        },
+        {
+          "cmd": "ls fd",
+          "tty": true,
+          "dir": "~/shipping/hello",
+          "out": "Hello.deps.json  Hello.dll  Hello.exe  Hello.pdb  Hello.runtimeconfig.json\n",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet fd/Hello.dll",
+          "dir": "~/shipping/hello",
+          "out": "Hello from the publish folder!\n",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet publish -r linux-x64 --self-contained -o sc",
+          "vary": [
+            "[\\d.]+ (?:ミリ秒|秒)"
+          ],
+          "dir": "~/shipping/hello",
+          "out": "  復元対象のプロジェクトを決定しています...\n  /home/learner/shipping/hello/Hello.csproj を復元しました (182 ミリ秒)。\n  Hello -> /home/learner/shipping/hello/bin/Release/net10.0/linux-x64/Hello.dll\n  Hello -> /home/learner/shipping/hello/sc/\n",
+          "status": 0
+        },
+        {
+          "cmd": "ls sc | wc -l",
+          "dir": "~/shipping/hello",
+          "out": "192\n",
+          "status": 0
+        },
+        {
+          "cmd": "du -sh fd sc",
+          "vary": [
+            "^[\\d.,]+[KMG]?(?=\\t)"
+          ],
+          "dir": "~/shipping/hello",
+          "out": "186K\tfd\n80M\tsc\n",
+          "status": 0
+        }
+      ]
+    },
+    "l8-ex1": {
+      "setup": [
+        "cd shipping",
+        "dotnet pack greeting-1.0.0 -o feed",
+        "dotnet pack greeting-1.1.0 -o feed",
+        "dotnet pack greeting-2.0.0 -o feed",
+        "cd app",
+        "dotnet add package Learner.Greeting --version 1.0.0"
+      ],
+      "steps": [
+        {
+          "cmd": "dotnet add package Learner.Greeting --version \"1.*\" > /dev/null",
+          "dir": "~/shipping/app",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "grep PackageReference App.csproj",
+          "dir": "~/shipping/app",
+          "out": "    <PackageReference Include=\"Learner.Greeting\" Version=\"1.*\" />\n",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet list package",
+          "dir": "~/shipping/app",
+          "out": "  復元対象のプロジェクトを決定しています...\n  復元対象のすべてのプロジェクトは最新です。\nプロジェクト 'App' に次のパッケージ参照が含まれています\n   [net10.0]: \n   最上位レベル パッケージ            要求済み   解決済み \n   > Learner.Greeting      1.*    1.1.0\n\n",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet run",
+          "dir": "~/shipping/app",
+          "out": "こんにちは、Ada さん\n",
+          "status": 0
+        }
+      ]
+    },
+    "l9-entropy": {
+      "setup": [
+        "cd crypto"
+      ],
+      "steps": [
+        {
+          "cmd": "dotnet run entropy.cs",
+          "dir": "~/crypto",
+          "out": "英小文字 8 文字: 37.6 ビット / 平均 0.3 年\n英数字(大文字も)8 文字: 47.6 ビット / 平均 346.2 年\n2048 語から 4 語: 44.0 ビット / 平均 27.9 年\n10 万語から 4 語: 66.4 ビット / 平均 158,548,959.9 年\n",
+          "status": 0
+        }
+      ]
+    },
+    "l9-hash": {
+      "setup": [
+        "cd crypto"
+      ],
+      "steps": [
+        {
+          "cmd": "echo -n hello | sha256sum",
+          "dir": "~/crypto",
+          "out": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824 *-\n",
+          "status": 0
+        },
+        {
+          "cmd": "echo -n hellp | sha256sum",
+          "dir": "~/crypto",
+          "out": "fdd7585e08c4e2afd71dcabdb4636c89d557a3f42db9e2040c8bbd1708aa4ce7 *-\n",
+          "status": 0
+        },
+        {
+          "cmd": "echo -n hello | sha256sum",
+          "dir": "~/crypto",
+          "out": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824 *-\n",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet run hash.cs -- hello hellp",
+          "dir": "~/crypto",
+          "out": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824  hello\nfdd7585e08c4e2afd71dcabdb4636c89d557a3f42db9e2040c8bbd1708aa4ce7  hellp\n",
+          "status": 0
+        },
+        {
+          "cmd": "sha256sum memo.txt",
+          "dir": "~/crypto",
+          "out": "57cd8fa9cca9eea09577e813c6ebed096f4bc6c3ccfb487521ba95272c7d7858 *memo.txt\n",
+          "status": 0
+        }
+      ]
+    },
+    "l9-kdf": {
+      "setup": [
+        "cd crypto"
+      ],
+      "steps": [
+        {
+          "cmd": "dotnet run kdf.cs -- \"orange boat pencil cloud\"",
+          "dir": "~/crypto",
+          "out": "保存する鍵: be702d4b4c6910431989dcb1ec135be34c117fa4738810ef5904462f922621cc\n打った文字から作った鍵: be702d4b4c6910431989dcb1ec135be34c117fa4738810ef5904462f922621cc\nログインできるか: True\n",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet run kdf.cs -- \"orange boat pencil clouds\"",
+          "dir": "~/crypto",
+          "out": "保存する鍵: be702d4b4c6910431989dcb1ec135be34c117fa4738810ef5904462f922621cc\n打った文字から作った鍵: 0900fd68a0ac1e474ee9ad36a67f6881e1ff8c46b6ea7857548aa416727c54d1\nログインできるか: False\n",
+          "status": 0
+        }
+      ]
+    },
+    "l9-aes": {
+      "setup": [
+        "cd crypto"
+      ],
+      "steps": [
+        {
+          "cmd": "dotnet run aes.cs",
+          "vary": [
+            "(?<=暗号文: )[0-9a-f]+"
+          ],
+          "dir": "~/crypto",
+          "out": "元の文のバイト数: 22\n暗号文: 012c6c3459f7e41efb9e7d15e9e754d8d89289fb2bb5\n正しい鍵で開ける: 明日 10 時に駅で\n違う鍵で開ける: 失敗(AuthenticationTagMismatchException)\n",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet run aes.cs",
+          "vary": [
+            "(?<=暗号文: )[0-9a-f]+"
+          ],
+          "dir": "~/crypto",
+          "out": "元の文のバイト数: 22\n暗号文: 90e3b52157d6c56621e593b294a21f0306ea25057c52\n正しい鍵で開ける: 明日 10 時に駅で\n違う鍵で開ける: 失敗(AuthenticationTagMismatchException)\n",
+          "status": 0
+        }
+      ]
+    },
+    "l9-rsa": {
+      "setup": [
+        "cd crypto"
+      ],
+      "steps": [
+        {
+          "cmd": "dotnet run keys.cs",
+          "dir": "~/crypto",
+          "out": "公開鍵のバイト数: 294\n暗号文のバイト数: 256\n公開鍵で開ける: 失敗\n秘密鍵で開ける: 合言葉は みかん\n",
+          "status": 0
+        }
+      ]
+    },
+    "l9-sign": {
+      "setup": [
+        "cd crypto"
+      ],
+      "steps": [
+        {
+          "cmd": "dotnet run sign.cs",
+          "dir": "~/crypto",
+          "out": "署名のバイト数: 64\nそのままの文: True\n1 文字変えた文: False\n別の人の公開鍵: False\n",
+          "status": 0
+        }
+      ]
+    },
+    "l9-openssl": {
+      "setup": [
+        "cd crypto"
+      ],
+      "steps": [
+        {
+          "cmd": "openssl genpkey -algorithm ed25519 -out key.pem",
+          "dir": "~/crypto",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "openssl pkey -in key.pem -pubout -out pub.pem",
+          "dir": "~/crypto",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "head -n 1 pub.pem",
+          "dir": "~/crypto",
+          "out": "-----BEGIN PUBLIC KEY-----\n",
+          "status": 0
+        },
+        {
+          "cmd": "openssl pkeyutl -sign -inkey key.pem -rawin -in memo.txt -out memo.sig",
+          "dir": "~/crypto",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "wc -c memo.sig",
+          "dir": "~/crypto",
+          "out": "64 memo.sig\n",
+          "status": 0
+        },
+        {
+          "cmd": "openssl pkeyutl -verify -pubin -inkey pub.pem -rawin -in memo.txt -sigfile memo.sig",
+          "dir": "~/crypto",
+          "out": "Signature Verified Successfully\n",
+          "status": 0
+        },
+        {
+          "cmd": "echo '9 時に変更' >> memo.txt",
+          "dir": "~/crypto",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "openssl pkeyutl -verify -pubin -inkey pub.pem -rawin -in memo.txt -sigfile memo.sig",
+          "dir": "~/crypto",
+          "out": "100000000A000000:error:030000EA:digital envelope routines:EVP_DigestVerify:provider signature failure:crypto/evp/m_sigver.c:781:ED25519 digest_verify:\nSignature Verification Failure\n",
+          "status": 1,
+          "vary": [
+            "^[0-9A-Fa-f]+:error:.*$"
+          ]
+        },
+        {
+          "cmd": "rm key.pem",
+          "dir": "~/crypto",
+          "out": "",
+          "status": 0
+        }
+      ]
+    },
+    "l9-pw": {
+      "setup": [
+        "cd crypto"
+      ],
+      "steps": [
+        {
+          "cmd": "dotnet run pw.cs",
+          "vary": [
+            "(?<=作ったパスワード: )[A-Za-z0-9]{16}$"
+          ],
+          "dir": "~/crypto",
+          "out": "作ったパスワード: WVXjgF4vyRirX7q1\n文字数: 16\n当てにくさ: 95.3 ビット\n",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet run pw.cs",
+          "vary": [
+            "(?<=作ったパスワード: )[A-Za-z0-9]{16}$"
+          ],
+          "dir": "~/crypto",
+          "out": "作ったパスワード: UdUCRu632Ae7TP70\n文字数: 16\n当てにくさ: 95.3 ビット\n",
+          "status": 0
+        }
+      ]
+    },
+    "l9-ssh": {
+      "setup": [
+        "cd crypto"
+      ],
+      "steps": [
+        {
+          "cmd": "ssh-keygen -t ed25519 -N \"\" -C demo -f demo_key",
+          "vary": [
+            "SHA256:\\S+",
+            "^[|+].*[|+]$"
+          ],
+          "dir": "~/crypto",
+          "out": "Generating public/private ed25519 key pair.\nYour identification has been saved in demo_key\nYour public key has been saved in demo_key.pub\nThe key fingerprint is:\nSHA256:T/BYIQ+3HVUfdrwRSb2fBmBH5prKNxPM2T/ys5hKB40 demo\nThe key's randomart image is:\n+--[ED25519 256]--+\n|        o o o+oB*|\n|         = *oo.o*|\n|        . = +.  =|\n|         =o B. o |\n|        S oE o. o|\n|        .o. o .o.|\n|         o.= o.o |\n|          o + =..|\n|           ..o oo|\n+----[SHA256]-----+\n",
+          "status": 0
+        },
+        {
+          "cmd": "cut -d \" \" -f 1 demo_key.pub",
+          "dir": "~/crypto",
+          "out": "ssh-ed25519\n",
+          "status": 0
+        },
+        {
+          "cmd": "rm demo_key demo_key.pub",
+          "dir": "~/crypto",
+          "out": "",
+          "status": 0
+        }
+      ]
+    },
+    "l9-ex1": {
+      "setup": [
+        "cd crypto"
+      ],
+      "steps": [
+        {
+          "cmd": "sha256sum memo.txt > SHA256SUMS",
+          "dir": "~/crypto",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "sha256sum -c SHA256SUMS",
+          "dir": "~/crypto",
+          "out": "memo.txt: OK\n",
+          "status": 0
+        },
+        {
+          "cmd": "echo '9 時に変更' >> memo.txt",
+          "dir": "~/crypto",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "sha256sum -c SHA256SUMS",
+          "dir": "~/crypto",
+          "out": "memo.txt: FAILED\nsha256sum: WARNING: 1 computed checksum did NOT match\n",
+          "status": 1
+        }
+      ]
+    },
+    "l9-ex2": {
+      "setup": [
+        "cd crypto"
+      ],
+      "steps": [
+        {
+          "cmd": "openssl enc -aes-256-cbc -pbkdf2 -salt -in memo.txt -out memo.enc -pass pass:practice-only",
+          "dir": "~/crypto",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "head -c 8 memo.enc; echo",
+          "dir": "~/crypto",
+          "out": "Salted__\n",
+          "status": 0
+        },
+        {
+          "cmd": "openssl enc -d -aes-256-cbc -pbkdf2 -in memo.enc -out memo.dec -pass pass:practice-only",
+          "dir": "~/crypto",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "cmp memo.txt memo.dec && echo 同じです",
+          "dir": "~/crypto",
+          "out": "同じです\n",
           "status": 0
         }
       ]

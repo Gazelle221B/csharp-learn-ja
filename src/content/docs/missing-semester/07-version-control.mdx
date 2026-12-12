@@ -1,0 +1,260 @@
+---
+title: バージョン管理と Git
+description: Git が記録する 3 種類の中身(ファイルの中身・フォルダの一覧・コミット)と、それを指す名前から、add・commit・log・diff・branch・switch・merge・衝突の解き方・clone・push・pull・.gitignore を、レシピのファイルで確かめます。
+tldr:
+  - '🎯 変更を記録し、ブランチで分けて、まとめられる!'
+  - '💡 git status で、ファイルが今どこにあるかを見る'
+  - '⚠️ --global を付けると、パソコン全体の設定を書き換える'
+sidebar:
+  order: 7
+module:
+  minutes: 70
+  level: 中級
+  objectives:
+    - git init・add・commit で、ファイルの版を記録できる
+    - git status と git diff で、記録との違いを読み取れる
+    - git cat-file で、コミット・木・中身を番号でたどれる
+    - ブランチを作って merge し、衝突を解いて記録できる
+    - clone・push・pull で、ほかの場所と記録をやり取りできる
+  prerequisites:
+    - '[デバッグとプロファイリング](../06-debugging-profiling/)'
+    - '[シェル入門](../01-shell/)'
+references:
+  - title: 'The Missing Semester 2026（原文）, Version Control and Git'
+    url: https://missing.csail.mit.edu/2026/version-control/
+  - title: 'The Missing Semester 2020, Version Control (Git)'
+    url: https://missing.csail.mit.edu/2020/version-control/
+  - title: 'Pro Git(日本語版)'
+    url: https://git-scm.com/book/ja/v2
+  - title: 'Microsoft Learn — dotnet new のテンプレート(gitignore)'
+    url: https://learn.microsoft.com/ja-jp/dotnet/core/tools/dotnet-new-sdk-templates
+---
+import { Quiz, Summary, Viz } from '../../../components';
+import ShellSession from '../../../components/ShellSession.astro';
+import WorkspaceFile from '../../../components/WorkspaceFile.astro';
+import { steps } from '../../../data/missing-semester/sessions';
+
+「動いていた版に戻したい」「昨日どこを変えたか知りたい」。そう思ったとき、ファイルを `recipe-old.txt` や `recipe-最終版2.txt` に写して残すのは、すぐに分からなくなります。
+この回では、版の記録を自動で取る道具 **Git** を、中で何を記録しているかから順に学びます。
+
+:::note[出典とライセンス]
+MIT の講義「The Missing Semester of Your CS Education」の「Version Control and Git」(2026 年版、2020 年版も参考)をもとに、日本語の説明と図と例を作りました。原文と同じく、Git が記録する中身のしくみから入ります。例は C# のプロジェクトとレシピのファイルにし、ほかの場所とのやり取りは GitHub ではなく、手元のフォルダを相手にして確かめます。原文と同じ CC BY-NC-SA 4.0 で公開しています。[原文](https://missing.csail.mit.edu/2026/version-control/)・[ライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)
+:::
+
+## 記録を始める: git init
+
+Git は、Git for Windows を入れたときに一緒に入っています(Git Bash もその一部です)。Mac と Linux でも、たいてい最初から使えます。
+
+例のフォルダの `git/recipe` には、ホットケーキのレシピが 1 つだけあります。
+
+<WorkspaceFile file="git/recipe/recipe.txt" lang="text" />
+
+このフォルダで `git init` を打つと、記録をしまう棚が作られます。棚の正体は、見えないフォルダ `.git` です。記録の付いたフォルダ全体を **リポジトリ**(倉庫)と呼びます。
+
+<ShellSession id="l7-init" steps={[0, 1]} caption="git init で .git を作り、git status で様子を見ます。recipe.txt は Untracked files(まだ追いかけていないファイル)です。" />
+
+`git status` は、いちばんよく打つコマンドです。「どのファイルが、記録と比べてどうなっているか」を教えてくれます。`(use "git add …")` の行は、次に打てるコマンドの案内です。
+
+## ステージと記録: git add と git commit
+
+Git の記録は、写真を撮るのに似ています。いきなり撮るのではなく、写したい物を台の上に並べてから撮ります。
+
+- **ステージ**(stage、台): 次の記録に入れる物を置く所。`git add ファイル名` で載せる
+- **コミット**(commit、写真): 台の上の物を 1 回分の記録にしたもの。`git commit -m "説明"` で撮る
+
+撮る前に、写真に書く名前とメールを決めます。`--global` を付けないので、このリポジトリの `.git` の中にだけ書かれます。
+
+<ShellSession id="l7-init" steps={[2, 3, 4, 5, 6, 7]} caption="add で台に載せ(Changes to be committed)、commit で記録します。git log が、記録の一覧です。" />
+
+`[main (root-commit) 3d796cc]` の `3d796cc` が、このコミットの番号です。番号は中身から計算した 40 文字の数(**ハッシュ**)で、ふだんは頭の 7 文字だけを使います。ハッシュのしくみは[第9回](../09-security/)でくわしく見ます。
+
+:::caution[git config --global は、パソコン全体の設定を書き換えます]
+多くの説明では `git config --global user.name …` と書きます。`--global` を付けると、ホームの `~/.gitconfig` に書くので、ほかのすべてのリポジトリに効きます。すでに名前を設定している人が打つと上書きします。先に `git config --global --list` で今の設定を確かめてから決めてください。この回の例は、`--global` を付けない書き方で進めます。
+:::
+
+:::note[このページの番号が、あなたの画面と違う理由]
+コミットの番号は、中身・書いた人・時刻から計算します。このページの記録は、名前を Learner、時刻を 2026 年 12 月 1 日 10 時に固定して撮りました(環境変数 `GIT_AUTHOR_DATE` などで決めています)。手元で打つと、コミットの番号はこのページと違います。あとで見る「中身」の番号は、ファイルが同じなら、あなたの画面でも同じになります。
+:::
+
+### 変えて、違いを見て、また記録する
+
+レシピに 1 行足します。第1回の `>>` で、ファイルの最後に書き足します。
+
+<ShellSession id="l7-change" caption="変えた直後は Changes not staged for commit(台に載っていない変更)。git diff が + の行で足した所を見せます。add と commit で 2 つ目の記録になります。" />
+
+ファイルが 3 つの場所を行き来する様子を、図で確かめます。
+
+<Viz id="git" caption="上の 2 つの画面の git status と git commit の出力から、recipe.txt がどこにあるかを段階ごとに描きます。" props={{ kind: 'stages', steps: [...steps('l7-init', [1, 3, 6]), ...steps('l7-change', [1, 4, 5])] }} />
+
+**やってみよう**: `git add recipe.txt` の後で、もう一度 `echo '砂糖 20g' >> recipe.txt` と書き足すと、`git status` はどう出すでしょう。
+
+<details>
+<summary>答え</summary>
+
+`Changes to be committed`(台の上のバターの行)と、`Changes not staged for commit`(まだ台に載っていない砂糖の行)の両方に、`recipe.txt` が出ます。台に載るのは、`git add` を打った時の中身です。このまま `git commit` すると、砂糖の行は記録に入りません。
+
+</details>
+
+## 中身をのぞく: 3 種類の記録と名前
+
+Git が `.git` の中にしまう物は、3 種類しかありません。
+
+- **blob**(ブロブ、中身の塊): ファイルの中身そのもの。名前は持たない
+- **tree**(木): フォルダの一覧。「この名前は、この番号の blob」と並べたもの
+- **commit**(コミット): 「この番号の木」と「1 つ前のコミットの番号」と、書いた人・時刻・説明
+
+どれも、中身から計算した番号で呼びます。`git cat-file -p 番号` で中身を出せます。番号の代わりに、`HEAD`(今いる所)や `HEAD^{tree}`(今のコミットの木)とも書けます。
+
+<ShellSession id="l7-objects" steps={[1, 2, 3]} caption="コミット → 木 → 中身と、番号をたどります。" />
+
+では、`main` や `HEAD` という名前は何でしょう。`.git` の中のファイルを見ます。
+
+<ShellSession id="l7-objects" steps={[4, 5]} caption="HEAD は「main の上にいる」と書いた紙。main は、コミットの番号を 1 行書いた紙です。" />
+
+<Viz id="git" caption="上の画面の出力から、名前 → コミット → 木 → 中身とたどります。最後に parent で 1 つ前へ戻ります。" props={{ kind: 'objects', steps: steps('l7-objects') }} />
+
+つまり、記録そのもの(blob・tree・commit)は一度作ったら変わりません。変わるのは、名前の紙に書いた番号だけです。この後のブランチも merge も、「新しい記録を足す」か「名前の紙を書き換える」のどちらかです。
+
+**やってみよう**: 上の `git cat-file -p HEAD^{tree}` で出た blob の番号 `6b75d26` は、`git diff` の画面の `index cbf6462..6b75d26` にも出ていました。なぜでしょう。
+
+<details>
+<summary>答え</summary>
+
+`git diff` の `index 前..後` は、変える前と後の recipe.txt の blob の番号です。後の中身が、そのまま記録された blob になりました。中身が同じなら番号も同じなので、別々のコマンドの画面に同じ番号が出ます。
+
+</details>
+
+## 枝を分ける: git branch と git switch
+
+新しい材料を試したいけれど、今のレシピは残しておきたい。そんなときは **ブランチ**(枝)を作ります。ブランチは、コミットを指す名前の紙をもう 1 枚作るだけです。
+
+`git switch -c 名前` で、新しいブランチを作って移ります(`-c` は create、作る)。`git switch 名前` だけなら、ある枝へ移ります。
+
+<ShellSession id="l7-branch" steps={[0, 1, 2, 3, 4, 5, 6, 7]} caption="butter で 1 つ記録し、main へ戻ると、recipe.txt からバターの行が消えます。記録は butter の枝に残っています。" />
+
+`git log --oneline --graph --all --decorate` は、全部の枝を、線の付いた木の形で並べます。かっこの中が名前の紙で、`HEAD -> butter` は「今は butter の上にいる」という意味です。
+
+## まとめる: git merge
+
+枝で試した変更を、main に取り込むのが `git merge 枝の名前` です。main が butter の 1 本道の手前にあるときは、名前の紙を先へ進めるだけで済みます。
+
+<ShellSession id="l7-branch" steps={[8, 9]} caption="Fast-forward(早送り)。新しいコミットは作らず、main の紙が butter と同じ所へ動きました。" />
+
+<Viz id="git" caption="上の画面の merge の前と後を並べます。名前の札がどこを指すかに注目します。" props={{ kind: 'graph', steps: steps('l7-branch', [5, 8, 9]) }} />
+
+両方の枝で別々の記録をしていると、早送りはできません。Git は、2 本の先を両方とも「1 つ前」に持つ、新しいコミットを作ります。
+
+<ShellSession id="l7-merge" caption="toppings の枝でいちごのファイルを、main でバターの行を記録します。merge で、親が 2 つあるコミットができます。" />
+
+<Viz id="git" caption="上の画面の 2 つの git log から、枝が分かれた木と、merge でできたコミットを描きます。" props={{ kind: 'graph', steps: steps('l7-merge', [8, 9, 10]) }} />
+
+:::note[ターミナルで merge すると、エディターが開きます]
+記録では画面が無い所で動かしたので、すぐに終わりました。ターミナルで `git merge` を打つと、まとめのコミットの説明を書くエディター(Git Bash では Vim)が開きます。そのままでよければ、[第5回](../05-vim/)の `:wq` で閉じます。
+:::
+
+## 同じ所を変えたとき: 衝突を解く
+
+前の節と同じ手順で、honey の枝ではちみつの行を、main ではバターの行を、どちらもレシピの最後に足して記録しました(画面は merge から見せます)。同じ場所への違う変更なので、Git はどちらを残すか決められません。これを **衝突**(conflict)と呼びます。
+
+<ShellSession id="l7-conflict" steps={[8, 9, 10]} caption="CONFLICT と出て、merge は途中で止まります(終了コード 1)。ファイルには、両方の案が印の行に挟まれて入っています。" />
+
+印の読み方は、いつも同じです。
+
+- `<<<<<<< HEAD` から `=======` まで: 今いる枝(main)の案
+- `=======` から `>>>>>>> honey`: 取り込もうとした枝の案
+
+直し方は、ファイルを「最後に残したい形」に書き換えて、印の行を消すことです。ふだんはエディターで直します。ここでは両方の行を残したいので、第3回の `grep -v`(当たらない行だけを残す)と `-E` の `( | )` を使い、印の 3 行だけを取り除きました。
+
+<ShellSession id="l7-conflict" steps={[11, 12, 13, 14, 15, 16]} caption="直したファイルを add し、commit すると merge が終わります。--no-edit は、まとめの説明を Git の案のままにする印です。" />
+
+:::tip[やめたくなったら]
+直し方が分からなくなったら、`git merge --abort` で merge を始める前に戻れます。`git status` の案内にも、この行が出ています。
+:::
+
+## ほかの場所とやり取りする: clone・push・pull
+
+ここまでの記録は、手元の `.git` の中だけにあります。ほかのパソコンや、仲間と同じ記録を持つには、記録を置く「共有の棚」を用意します。この棚を **リモート** と呼びます。GitHub は、インターネットの上に共有の棚を置けるサービスの 1 つです。
+
+ここでは、隣のフォルダに作った棚を相手にします。`git init --bare` は、作業フォルダを持たない、棚だけのリポジトリを作ります。
+
+<ShellSession id="l7-remote" steps={[0, 1, 2]} caption="remote add で棚に origin という名前を付け、push で記録を送ります。-u は、次から git push だけで同じ所へ送る印です。" />
+
+別の人(ここでは同じパソコンの friend フォルダ)は、`git clone` で棚の記録をまるごと写します。friend で記録して push すると、元のフォルダは `git pull` で受け取れます。
+
+<ShellSession id="l7-remote" steps={[3, 4, 5, 6, 7, 8, 9, 10, 11, 12]} caption="clone で写し、friend で記録して push。元の recipe で pull すると、同じ 4826ed3 のコミットが届きます。" />
+
+`git pull` は、棚から記録を取ってくる `git fetch` と、それを取り込む `git merge` を続けて行います。
+
+:::note[Git と GitHub は別のもの]
+Git は手元で動く道具で、GitHub・GitLab・Bitbucket は、共有の棚を置いて人とやり取りするためのサービスです。GitHub の棚を相手にするときも、使うコマンドは同じ `git push` と `git pull` です。
+:::
+
+## 記録しないファイル: .gitignore
+
+C# のプロジェクトをビルドすると、`bin` と `obj` のフォルダができます。どちらも `dotnet build` でいつでも作り直せるので、記録には入れません。記録しない物は、`.gitignore` というファイルに 1 行ずつ書きます。
+
+<ShellSession id="l7-ignore" caption="git status --short は、1 つのファイルを 1 行で見せます。?? は「まだ追いかけていない」。.gitignore に bin/ と obj/ を書くと、一覧から消えます。" />
+
+`.gitignore` 自体は、記録に入れます。同じリポジトリを使う人みんなに、同じ決まりが効くようにするためです。
+
+**やってみよう**: パスワードや鍵を書いたファイルも、`.gitignore` に入れるべきでしょうか。
+
+<details>
+<summary>答え</summary>
+
+はい。記録に入れて push すると、棚を見られる人全員に届きます。後のコミットで消しても、前のコミットには残っています(記録は変わらないからです)。間違えて push した秘密は、漏れたものとして扱い、パスワードや鍵そのものを作り直します。秘密の扱いは[第9回](../09-security/)で見ます。
+
+</details>
+
+## 課題
+
+原文の演習(log をグラフで見る別名、誰が最後に変えたか、stash、衝突の練習、無視するファイル、履歴に入れた秘密)をもとに、このサイトで作った課題です。
+
+1. `git config alias.graph "log --all --graph --decorate --oneline"` で、`git graph` という短い名前を作ってください(原文は `~/.gitconfig` に書きますが、ここでは `--global` を付けずに、このリポジトリにだけ作ります)。続けて、`recipe.txt` のどの行を、どのコミットで書いたかを調べてください(ヒント: `git blame`)。
+2. レシピに 1 行書き足した後、記録せずに一度しまって、元に戻してください(ヒント: `git stash` と `git stash pop`)。どんなときに便利でしょう。
+3. 新しいリポジトリで `salty` と `sweet` の 2 つの枝を作り、同じ行を違う言葉に変えて記録し、main に両方を merge してください。衝突を解いて、`git graph` で木の形を確かめます。
+4. `git/counter` で、`.gitignore` を自分で書く代わりに `dotnet new gitignore` を使ってください。`bin` と `obj` は何行目に書かれているでしょう。
+5. 鍵を書いたファイルを記録して push してしまいました。最後のコミットで消すだけでは足りない理由と、するべきことを説明してください。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. `git blame` は、行ごとに「最後に変えたコミットの番号・人・時刻」を出します。`^` の付いた番号は、最初のコミットです。
+
+<ShellSession id="l7-ex1" caption="課題 1 の解答例。git graph は、alias で付けた短い名前です。" />
+
+2. `git stash` は、記録していない変更を別の所にしまい、作業フォルダを最後の記録に戻します。急いで別の枝へ移りたいときに使います。`git stash pop` で戻します。
+
+<ShellSession id="l7-ex2" caption="課題 2 の解答例。stash の後は変更が消え、pop で M(変更あり)に戻ります。" />
+
+3. 「同じ所を変えたとき」の節と同じ手順です。`git merge salty` は早送りで、`git merge sweet` で衝突します。印の行を消して残したい形にし、`git add` と `git commit --no-edit` で終えます。
+
+4. `dotnet new gitignore` は、C# でよく使う決まりをまとめた `.gitignore` を作ります。大文字と小文字のどちらにも当たるよう、`[Bb]in/` のように書いてあります。
+
+<ShellSession id="l7-ex3" caption="課題 4 の解答例。bin と obj は 33 行目と 34 行目でした(行の番号は、SDK の版で変わることがあります)。" />
+
+5. コミットは一度作ると変わらないので、前のコミットに鍵が残ります。棚を見られる人は、昔のコミットを取り出せます。まず鍵を作り直して古い鍵を使えなくし、それから必要なら、履歴を書き換える道具(`git filter-repo` など)で古いコミットから取り除きます。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="missing-semester-07-quiz" questions={[
+  { q: '`git add recipe.txt` は何をする？', choices: ['recipe.txt を記録(コミット)にする', 'recipe.txt を、次の記録に入れる物を置く台(ステージ)に載せる', 'recipe.txt を共有の棚へ送る'], answer: 1, explain: 'add は台に載せるだけで、記録になるのは git commit の時です。棚へ送るのは git push です。' },
+  { q: 'Git の記録で、ファイルの名前を持っているのはどれ？', choices: ['blob(中身の塊)', 'commit(コミット)', 'tree(フォルダの一覧)'], answer: 2, explain: 'tree が「名前と blob の番号」を並べて持ちます。blob は中身だけで、commit は木の番号と 1 つ前の番号を持ちます。' },
+  { q: '`git merge` が Fast-forward と出したとき、起きたことは？', choices: ['main の名前の紙が、先のコミットへ動いただけ', '親が 2 つある新しいコミットができた', '衝突が起きて止まった'], answer: 0, explain: '1 本道の先へ進めるだけなので、新しいコミットは作りません。親が 2 つのコミットは、両方の枝に別々の記録があるときにできます。' },
+  { q: '`<<<<<<< HEAD` と `=======` の間にあるのは？', choices: ['取り込もうとした枝の案', '今いる枝の案', 'Git が自動で選んだ答え'], answer: 1, explain: 'HEAD は今いる所です。======= の下から >>>>>>> までが、取り込もうとした枝の案です。Git は選ばず、人に任せます。' },
+  { q: '`bin` と `obj` を `.gitignore` に書く理由は？', choices: ['Git が C# を読めないから', '中身が秘密だから', 'dotnet build でいつでも作り直せるから'], answer: 2, explain: 'ビルドで作れる物は、記録に入れても役に立たず、変わるたびに違いが出て邪魔になります。' },
+]} />
+
+## まとめ
+
+<Summary>
+- `git init` で記録の棚(`.git`)を作り、`git status` で各ファイルの今の場所を見ます。
+- `git add` で台(ステージ)に載せ、`git commit -m` で 1 回分の記録にします。`git diff` で記録との違い、`git log` で一覧を見ます。
+- 記録は blob(中身)・tree(フォルダの一覧)・commit の 3 種類で、中身から計算した番号で呼びます。`main` や `HEAD` は番号を書いた名前の紙です。
+- `git switch -c` で枝を作り、`git merge` でまとめます。衝突したら、印の行を消して残したい形にし、add と commit で終えます。
+- `git clone`・`git push`・`git pull` で、共有の棚(リモート)と記録をやり取りします。作り直せる `bin` と `obj` は `.gitignore` で外します。
+</Summary>
+
+次の[第8回 パッケージと配布](../08-shipping-code/)では、作った C# のコードを、ほかの人のパソコンでも動く形にして配ります。

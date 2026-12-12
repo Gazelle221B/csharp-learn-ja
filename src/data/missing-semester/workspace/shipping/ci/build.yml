@@ -1,0 +1,21 @@
+# GitHub Actions の設定の例です。本物は、リポジトリの .github/workflows/ に置きます。
+name: build
+
+# main に push したときと、プルリクエストを出したときに動く
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      # ロックファイルと食い違ったら、ここで止まる
+      - run: dotnet restore --locked-mode
+      - run: dotnet build --no-restore
+      - run: dotnet publish --no-restore -o out

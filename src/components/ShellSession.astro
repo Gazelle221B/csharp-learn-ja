@@ -12,8 +12,11 @@ interface Props {
 
 const { id, caption, steps: indexes } = Astro.props;
 const steps = readSteps(id, indexes);
-// 動かすたびに変わる数(時間など)を含む画面には、「数は例」と添えます。
+// 動かすたびに変わる所(時間・乱数など)を含む画面には、「例」と添えます。
 const varies = steps.some((step) => step.varies);
+// 改行で終わらない出力(cat で見たファイルの最後に改行が無いときなど)の後でも、次の $ は新しい行から始めます。
+// Git Bash の既定のプロンプトも、改行してから表示されます。
+const lineEnded = (out: string) => (out.endsWith('\n') ? out : `${out}\n`);
 ---
 
 <figure class="viz-figure not-content shell-session" data-shell-session={id}>
@@ -22,9 +25,9 @@ const varies = steps.some((step) => step.varies);
       <span class="shell-dot"></span><span class="shell-dot"></span><span class="shell-dot"></span>
       <span class="shell-name">bash</span>
     </div>
-    {varies && <p class="shell-varies">時間の数は、記録したときの例です。動かすたびに変わります。</p>}
+    {varies && <p class="shell-varies">時間や乱数など、動かすたびに変わる所は記録したときの例です。</p>}
     <pre class="shell-screen" aria-label={`ターミナルの画面。${caption}`}><code>{steps.map((step) => (
-      <Fragment><span class="shell-prompt">{step.dir} $ </span><span class="shell-command">{step.cmd}</span>{'\n'}{step.out && <span class="shell-output">{step.out}</span>}</Fragment>
+      <Fragment><span class="shell-prompt">{step.dir} $ </span><span class="shell-command">{step.cmd}</span>{'\n'}{step.out && <span class="shell-output">{lineEnded(step.out)}</span>}</Fragment>
     ))}</code></pre>
   </div>
   <figcaption>{caption}</figcaption>

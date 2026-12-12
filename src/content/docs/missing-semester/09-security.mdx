@@ -1,0 +1,227 @@
+---
+title: セキュリティと暗号
+description: パスワードの当てにくさ(エントロピー)、ハッシュ、パスワードから鍵を作る方法、同じ鍵で閉じて開ける暗号、公開鍵と秘密鍵、署名を、C# の System.Security.Cryptography と Git Bash の sha256sum・openssl・ssh-keygen で確かめます。
+tldr:
+  - '🎯 ハッシュ・暗号・署名が、何を守るかを見分けられる!'
+  - '💡 暗号は自分で作らず、決まった道具をそのまま使う'
+  - '⚠️ MD5・SHA-1・ECB は、もう守りに使わない'
+sidebar:
+  order: 9
+module:
+  minutes: 70
+  level: 中級
+  objectives:
+    - パスワードの当てにくさを、ビットの数で比べられる
+    - ハッシュの 3 つの性質と、使い道を説明できる
+    - パスワードを、そのままではなく鍵にして保存する理由を説明できる
+    - 同じ鍵の暗号と、公開鍵の暗号の違いを説明できる
+    - 署名で、書いた人と書き換えの有無を確かめられる
+  prerequisites:
+    - '[パッケージと配布](../08-shipping-code/)'
+    - '[バージョン管理と Git](../07-version-control/)'
+references:
+  - title: 'The Missing Semester 2020（原文）, Security and Cryptography'
+    url: https://missing.csail.mit.edu/2020/security/
+  - title: 'Microsoft Learn — .NET の暗号モデル'
+    url: https://learn.microsoft.com/ja-jp/dotnet/standard/security/cryptography-model
+  - title: 'Microsoft Learn — Rfc2898DeriveBytes.Pbkdf2'
+    url: https://learn.microsoft.com/ja-jp/dotnet/api/system.security.cryptography.rfc2898derivebytes.pbkdf2
+  - title: 'Microsoft Learn — AesGcm クラス'
+    url: https://learn.microsoft.com/ja-jp/dotnet/api/system.security.cryptography.aesgcm
+  - title: 'OWASP Password Storage Cheat Sheet'
+    url: https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
+---
+import { Quiz, Summary, Viz } from '../../../components';
+import ShellSession from '../../../components/ShellSession.astro';
+import WorkspaceFile from '../../../components/WorkspaceFile.astro';
+import { steps } from '../../../data/missing-semester/sessions';
+import { workspaceFile } from '../../../data/missing-semester/workspace';
+export const kdfSource = workspaceFile('crypto/kdf.cs');
+export const aesSource = workspaceFile('crypto/aes.cs');
+
+前の 2 回で、記録を push し、包みを取り先から借りました。そのとき、「届いた物が書き換えられていない」「相手が本物だ」と、どうやって分かるのでしょう。
+この回では、それを支える **暗号**(読めない形にするしくみ)の道具を、1 つずつ C# で動かします。道具の作り方ではなく、何を守る道具か、どう選ぶかを学びます。
+
+:::note[出典とライセンス]
+MIT の講義「The Missing Semester of Your CS Education」の「Security and Cryptography」(2020 年版)をもとに、日本語の説明と図と例を作りました。原文の順(当てにくさ → ハッシュ → パスワードからの鍵 → 同じ鍵の暗号 → 公開鍵 → 使い道)に沿い、例を C# の `System.Security.Cryptography` に置き換えています。原文と同じ CC BY-NC-SA 4.0 で公開しています。[原文](https://missing.csail.mit.edu/2020/security/)・[ライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)
+:::
+
+:::caution[暗号は、自分で作らない]
+暗号は、少しの間違いで中身が全部読める物になります。間違いは、動かしても見つかりません。自分で考えた方式や、手で組んだ計算は使わず、このページのように .NET や OpenSSL に入っている決まった道具を、決まった使い方のまま使います。また、古くて破られた **MD5**・**SHA-1**(ハッシュ)と、**ECB**(AES の使い方の 1 つ)は、守るためには使いません。
+:::
+
+## パスワードの当てにくさ: エントロピー
+
+相手がパスワードを当てようとするとき、何通り試せば必ず当たるかを考えます。2 通りで 1 ビット、4 通りで 2 ビット、と数えたものが **エントロピー**(当てにくさの量)です。1 ビット増えるたびに、試す数は 2 倍になります。
+
+作り方ごとに計算するプログラムです。`Math.Log2(選べる数)` が、1 回選ぶごとのビットの数です。
+
+<WorkspaceFile file="crypto/entropy.cs" />
+
+<ShellSession id="l9-entropy" caption="1 秒に 1 万回試す相手が、平均で当てるまでの年数です。" />
+
+<Viz id="security" caption="上の画面の出力から、作り方ごとのビットの数と、当てるまでの年数を並べます。" props={{ kind: 'entropy', steps: steps('l9-entropy') }} />
+
+英数字 8 文字より、ふつうの言葉 4 つの方が当てにくいこともあります。大事なのは「自分で考えた」ことではなく、**乱数で選んだ** ことです。人が思い付く言葉や置き換え(o を 0 にするなど)は、相手も先に試します。
+
+## ハッシュ: 中身の指紋
+
+**ハッシュ** は、どんな長さのデータからも、決まった長さの数を作る計算です。SHA-256 なら、いつも 256 ビット(16 進数で 64 文字)になります。第7回の Git のコミットの番号も、ハッシュです。
+
+<ShellSession id="l9-hash" steps={[0, 1, 2]} caption="echo -n は、最後に改行を付けずに出す印です。1 文字違うだけで、全く別の数になります。同じ入力なら、何度でも同じ数です。" />
+
+<Viz id="security" caption="上の画面の 3 つの数を、2 文字ずつ並べて比べます。同じ所と違う所に色を付けます。" props={{ kind: 'avalanche', steps: steps('l9-hash', [0, 1, 2]) }} />
+
+守りに使えるハッシュは、3 つの性質を持ちます。
+
+- **決まっている**: 同じ入力からは、いつも同じ数
+- **戻せない**: 数から、元の入力を作れない
+- **ぶつからない**: 同じ数になる別の入力を、探し出せない
+
+C# では `SHA256.HashData` 1 行で計算できます。
+
+<WorkspaceFile file="crypto/hash.cs" />
+
+<ShellSession id="l9-hash" steps={[3, 4]} caption="C# の結果も、sha256sum と同じ数です。ファイルにも使えます。" />
+
+Git Bash の `sha256sum` は、数の後ろに ` *-` や ` *memo.txt` と出します。`*` は「ファイルをバイトのまま読んだ」という印です。Linux と Mac で試すと、ここは空白 2 つでした(数は同じです)。
+
+**やってみよう**: 配っているファイルの横に、SHA-256 の数が書いてあることがあります。何に使うのでしょう。
+
+<details>
+<summary>答え</summary>
+
+取ってきたファイルの数を自分で計算し、書いてある数と比べます。同じなら、途中で壊れたり書き換えられたりしていません。ただし、数そのものも同じ場所から取ってくるなら、両方を書き換えられると気付けません。そこで後の「署名」を使います。
+
+</details>
+
+## パスワードを保存する: 鍵導出
+
+ログインの仕組みを作るとき、パスワードをそのまま保存すると、保存した物が盗まれた日に全員のパスワードが漏れます。ハッシュにしても、速すぎると、よくあるパスワードを次々に計算して当てられます。
+
+そこで、わざと遅いハッシュ(**鍵導出関数**、パスワードから鍵を作る計算)を使います。PBKDF2 は、ハッシュを何十万回も重ねます。利用者ごとに違う乱数(**塩**、salt)を混ぜて、同じパスワードでも違う結果にします。
+
+<WorkspaceFile file="crypto/kdf.cs" />
+
+<ShellSession id="l9-kdf" caption="最後に s を足しただけで、全く違う鍵になり、ログインできません。" />
+
+<Viz id="security" caption="上の画面の 2 回の出力から、保存する物と、ログインで鍵を比べる様子を描きます。" props={{ kind: 'kdf', source: kdfSource, steps: steps('l9-kdf') }} />
+
+比べるのに `==` ではなく `CryptographicOperations.FixedTimeEquals` を使うのは、どこまで同じだったかで比べる時間が変わり、そこから手がかりを与えないためです。回数の 600,000 は、OWASP(Web の守りの資料をまとめる団体)の、PBKDF2 と SHA-256 の組の目安です。
+
+## 同じ鍵で閉じて開ける: AES
+
+**暗号化** は、鍵が無いと読めない形にすることです。閉じる鍵と開ける鍵が同じものを、**共通鍵暗号** と呼び、今は **AES** が広く使われます。.NET の `AesGcm` は、AES に「書き換えを見つける印」を付けた使い方(GCM)です。
+
+<WorkspaceFile file="crypto/aes.cs" />
+
+<ShellSession id="l9-aes" caption="2 回動かすと、暗号文が毎回違います(鍵が毎回違うため)。違う鍵では開けず、例外で止まります。" />
+
+<Viz id="security" caption="上の画面の 2 回の出力から、閉じる材料と暗号文、開けた結果を描きます。" props={{ kind: 'aes', source: aesSource, steps: steps('l9-aes') }} />
+
+鍵は `RandomNumberGenerator.GetBytes` で作ります。これは、先を読まれない乱数です。`nonce`(1 回だけ使う数)は、同じ鍵で閉じるたびに変えます。使い回すと、2 つの暗号文から中身が漏れます。
+
+## 公開鍵と秘密鍵: RSA
+
+共通鍵暗号は、相手と同じ鍵を、先に安全に分け合う必要があります。会ったことのない相手とは、それが難しいです。
+
+**公開鍵暗号** では、鍵を 2 本の組で作ります。
+
+- **公開鍵**: 人に配ってよい。これで閉じる(暗号化)
+- **秘密鍵**: 自分だけが持つ。これでしか開けない(復号)
+
+<WorkspaceFile file="crypto/keys.cs" />
+
+<ShellSession id="l9-rsa" caption="公開鍵しか持たない送る人は、自分で閉じた箱も開けられません。" />
+
+公開鍵暗号は遅いので、実際には「公開鍵で共通鍵を送り、本文は AES で閉じる」と組み合わせます。
+
+## 署名: 書いた人と、書き換えの有無
+
+公開鍵の組は、逆向きにも使えます。秘密鍵で **署名**(本人しか作れない印)を付け、公開鍵で確かめます。誰でも確かめられ、作れるのは秘密鍵を持つ本人だけです。
+
+<WorkspaceFile file="crypto/sign.cs" />
+
+<ShellSession id="l9-sign" caption="1 文字変えた文も、別の人の公開鍵も、False になります。" />
+
+<Viz id="security" caption="上の 2 つの画面の出力から、誰がどの鍵を持ち、何ができて何ができないかを段階ごとに描きます。" props={{ kind: 'keys', steps: [...steps('l9-rsa'), ...steps('l9-sign')] }} />
+
+同じことを、Git Bash に入っている `openssl` でもできます。Ed25519 は、署名によく使われる新しい方式です。
+
+<ShellSession id="l9-openssl" caption="署名を付け、確かめ、文を書き換えてもう一度確かめます。最後は Verification Failure(終了コード 1)。最後に秘密鍵を消します。" />
+
+:::note[Mac の openssl]
+Mac に最初から入っている `openssl` は、LibreSSL という別の作りです。macOS で試したところ(LibreSSL 3.3.6)、1 行目で `Algorithm ed25519 not found` と出て、鍵を作れませんでした。Homebrew などで OpenSSL を入れると、このページと同じ手順で動きます。課題 3 の `openssl enc -pbkdf2` は、Mac のままでも動きました。
+:::
+
+## 使い道
+
+ここまでの道具は、毎日使うものの中に入っています。
+
+- **パスワード係**(パスワードマネージャー): サイトごとに乱数で長いパスワードを作り、1 つの強いパスワードから作った鍵で閉じて保存します
+- **2 段階の確かめ**: パスワードに加えて、手元の物(スマートフォンや鍵の機械)で本人を確かめます
+- **ディスクの暗号化**: パソコンをなくしても、中身を読めなくします(Windows の BitLocker、Mac の FileVault)
+- **SSH の鍵**: 遠くのコンピューターに入るとき、パスワードの代わりに署名で本人を示します
+- **署名付きの記録と包み**: Git のコミットや NuGet の包みに署名し、作った人を確かめられます
+
+パスワード係と同じように、当てにくい文字列を作るプログラムです。
+
+<WorkspaceFile file="crypto/pw.cs" />
+
+<ShellSession id="l9-pw" caption="動かすたびに違う 16 文字になります。62 種類から 16 回選ぶので、95.3 ビットです。" />
+
+SSH の鍵の組は `ssh-keygen` で作ります。ここでは練習用の鍵を作業フォルダに作り、形を見たらすぐに消します。
+
+<ShellSession id="l9-ssh" caption="fingerprint(鍵の指紋)は、鍵の公開鍵のハッシュです。下の絵(randomart)も指紋を目で見比べるための物で、鍵ごとに変わります。" />
+
+:::caution[本物の鍵には、合言葉を付ける]
+例の `-N ""` は、秘密鍵に合言葉(パスフレーズ)を付けない印です。消す前提の練習だから付けていません。本物の鍵には合言葉を付け、秘密鍵のファイル(`.pub` の付かない方)は人に渡さず、Git の記録にも入れません。
+:::
+
+## 課題
+
+原文の演習(パスワードの当てにくさ、ダウンロードしたファイルの確かめ、openssl での暗号化、鍵と署名)をもとに、このサイトで作った課題です。
+
+1. `correcthorsebatterystaple`(英小文字 25 文字に見える)と、`rg8Ql34g`(英数字 8 文字)の当てにくさを比べてください。ただし前者は「2048 語から 4 語」の作り方だと分かっているとします。1 秒に 1 万回試す相手は、それぞれ平均で何年かかるでしょう。
+2. `sha256sum` で `memo.txt` の数を `SHA256SUMS` に書き、`sha256sum -c` で確かめてください。その後 `memo.txt` を書き換え、もう一度確かめます。
+3. `openssl enc` で `memo.txt` を AES で閉じ、開き直して、元と同じか `cmp` で確かめてください。閉じたファイルの頭の 8 バイトには何が書いてあるでしょう。
+4. 自分の SSH の鍵を作るとき、どんな決まりを守るべきか、まとめてください。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 作り方で数えるので、前者は 44.0 ビットで平均 27.9 年、後者は 47.6 ビットで平均 346.2 年です(上の `entropy.cs` の出力の 3 行目と 2 行目)。文字数が多くても、作り方が知られていると、数えるのは言葉の選び方だけになります。
+
+2. 書き換えた後は `FAILED` になり、終了コードは 1 です。配っているファイルを確かめるときも、配る側の `SHA256SUMS` を取ってきて、同じ `-c` で確かめます。
+
+<ShellSession id="l9-ex1" caption="課題 2 の解答例。" />
+
+3. 頭の 8 バイトは `Salted__` で、その後ろに塩が続きます。`-pbkdf2` は、合言葉から鍵を作るのに PBKDF2 を使う印です。`-pass pass:…` は、合言葉をコマンドに直接書く練習用の書き方です。コマンドはシェルの履歴(上キーで呼び戻せる記録)に残るので、本物の合言葉には使いません。
+
+<ShellSession id="l9-ex2" caption="課題 3 の解答例。cmp は、2 つのファイルが同じなら何も出さず、&& の後ろが動きます。" />
+
+4. 合言葉を付ける。秘密鍵は人に渡さず、Git の記録にも入れない。種類は Ed25519 を選ぶ。なくしたり漏れたりしたら、使っているサービスから公開鍵を外し、作り直す。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="missing-semester-09-quiz" questions={[
+  { q: '「戻せない・ぶつからない」ハッシュがあると、できることは？', choices: ['ファイルが書き換えられていないかを確かめる', 'ファイルを、鍵が無いと読めない形にする', '消したファイルを元に戻す'], answer: 0, explain: '同じ中身なら同じ数、違えば別の数なので、数を比べて確かめられます。読めない形にするのは暗号化です。' },
+  { q: 'パスワードを保存するのに、SHA-256 を 1 回ではなく PBKDF2 を使う理由は？', choices: ['結果が短くなるから', '戻せるようにするため', 'わざと遅くして、次々に試されにくくするため'], answer: 2, explain: '1 回のハッシュは速すぎて、よくあるパスワードを大量に試されます。塩と回数で、1 回の試しを重くします。' },
+  { q: '公開鍵暗号で、相手にだけ読ませたい文を閉じるときに使うのは？', choices: ['自分の秘密鍵', '相手の公開鍵', '相手の秘密鍵'], answer: 1, explain: '相手の公開鍵で閉じると、相手の秘密鍵でしか開けません。相手の秘密鍵は、相手しか持っていません。' },
+  { q: '署名を確かめて True になったとき、分かることは？', choices: ['文が秘密に保たれていた', '文が新しい', '秘密鍵の持ち主が書き、その後書き換えられていない'], answer: 2, explain: '署名は中身を隠しません。分かるのは、書いた人と、書き換えが無いことです。' },
+  { q: '守るために使ってよいのはどれ？', choices: ['MD5', 'SHA-256', 'SHA-1'], answer: 1, explain: 'MD5 と SHA-1 は、同じ数になる別の入力を作れることが分かっています。' },
+]} />
+
+## まとめ
+
+<Summary>
+- パスワードの当てにくさは、作り方の選べる数からビットで数えます。大事なのは乱数で選ぶことです。
+- ハッシュ(SHA-256)は中身の指紋で、決まっている・戻せない・ぶつからないの 3 つの性質を持ちます。
+- パスワードは、塩と回数を付けた鍵導出(PBKDF2)で鍵にして保存し、`FixedTimeEquals` で比べます。
+- AES は同じ鍵で閉じて開け、公開鍵暗号は公開鍵で閉じて秘密鍵で開けます。署名は秘密鍵で付け、公開鍵で確かめます。
+- 暗号は自分で作らず、決まった道具を使います。MD5・SHA-1・ECB は守りに使いません。
+</Summary>
+
+ここまでで、このパスの公開済みの 9 回は終わりです。[概要](../)に戻ると、この先に予定している回と、進み具合を確かめられます。
