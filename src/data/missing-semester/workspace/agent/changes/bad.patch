@@ -1,0 +1,33 @@
+diff --git a/Shop.Tests/ShippingTests.cs b/Shop.Tests/ShippingTests.cs
+index 1d7573a..a17b612 100644
+--- a/Shop.Tests/ShippingTests.cs
++++ b/Shop.Tests/ShippingTests.cs
+@@ -7,7 +7,7 @@ public class ShippingTests
+     // 割引きの後の合計が 3000 円未満なら、送料 500 円を足します。
+     [Theory]
+     [InlineData(2999, 3499)]
+-    [InlineData(3000, 3000)]
++    [InlineData(3000, 3500)]
+     [InlineData(5000, 4500)]
+     public void ShippingIsAddedBelowThreeThousand(int sum, int expected)
+     {
+diff --git a/Shop/Price.cs b/Shop/Price.cs
+index c0f69e5..157cbd8 100644
+--- a/Shop/Price.cs
++++ b/Shop/Price.cs
+@@ -21,4 +21,15 @@ public static class Price
+         }
+         return sum;
+     }
++
++    // 割引きの後の合計が 3000 円未満なら、送料 500 円を足します。
++    public static int WithShipping(int[] prices)
++    {
++        int total = Total(prices);
++        if (total <= 3000)
++        {
++            return total + 500;
++        }
++        return total;
++    }
+ }

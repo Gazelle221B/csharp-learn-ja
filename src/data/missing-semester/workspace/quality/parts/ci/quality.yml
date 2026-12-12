@@ -1,0 +1,25 @@
+# GitHub Actions の設定の例です。本物は、リポジトリの .github/workflows/ に置きます。
+name: quality
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # 毎週月曜の 0 時(UTC)にも動かす。借りている部品の新しい版で壊れていないかを見るため
+  schedule:
+    - cron: '0 0 * * 1'
+
+jobs:
+  check:
+    # 同じ確認を、Linux と Windows の両方で動かす
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      # commit の前と同じ確認を、ここでも動かす(書き方は直さずに、確かめるだけ)
+      - run: bash check.sh

@@ -1,0 +1,6 @@
+Shop.Tests/ShippingTests.cs のテストが通るように、Shop/Price.cs に
+WithShipping メソッドを作ってください。
+
+- 割引きの後の合計が 3000 円未満なら、500 円を足して返す
+- テストのファイルは変えない
+- 終わったら bash check.sh を動かして、結果を教えてください

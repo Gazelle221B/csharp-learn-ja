@@ -1,0 +1,244 @@
+---
+title: コードの品質
+description: xUnit のテストを書いて落ちる所と通る所を本物の出力で読み、境目をまとめて確かめ、テストで動かなかった行を数え、commit の前のフックと CI で同じ確認を自動で動かします。
+tldr:
+  - '🎯 テストと自動の確認で、壊れたらすぐ気付ける!'
+  - '💡 dotnet test の Expected と Actual を見比べる'
+  - '⚠️ テストを答えに合わせて書き換えない'
+sidebar:
+  order: 10
+module:
+  minutes: 70
+  level: 中級
+  objectives:
+    - xUnit のテストを書き、dotnet test で落ちる所と通る所を読める
+    - InlineData で、境目の前後の値をまとめて確かめられる
+    - カバレッジの記録から、テストで一度も動かなかった行を見つけられる
+    - commit の前のフックと CI で、同じ確認を自動で動かせる
+  prerequisites:
+    - '[セキュリティと暗号](../09-security/)'
+    - '[開発環境とツール](../04-development-environment/)'
+    - '[バージョン管理と Git](../07-version-control/)'
+references:
+  - title: 'The Missing Semester 2026（原文）, Code Quality'
+    url: https://missing.csail.mit.edu/2026/code-quality/
+  - title: 'Microsoft Learn — dotnet test と xUnit を使用した単体テスト'
+    url: https://learn.microsoft.com/ja-jp/dotnet/core/testing/unit-testing-csharp-with-xunit
+  - title: 'Microsoft Learn — 単体テストにコード カバレッジを使用する'
+    url: https://learn.microsoft.com/ja-jp/dotnet/core/testing/unit-testing-code-coverage
+  - title: 'Pro Git(日本語版)— Git フック'
+    url: https://git-scm.com/book/ja/v2/Git-%E3%81%AE%E3%82%AB%E3%82%B9%E3%82%BF%E3%83%9E%E3%82%A4%E3%82%BA-Git-%E3%83%95%E3%83%83%E3%82%AF
+---
+import { Quiz, Summary, Viz } from '../../../components';
+import ShellSession from '../../../components/ShellSession.astro';
+import WorkspaceFile from '../../../components/WorkspaceFile.astro';
+import { steps } from '../../../data/missing-semester/sessions';
+import { workspaceFile } from '../../../data/missing-semester/workspace';
+export const buggySource = workspaceFile('quality/project/Shop/Price.cs');
+export const fixedSource = workspaceFile('quality/parts/fix/Price.cs');
+export const testSource = workspaceFile('quality/parts/tests/PriceTests.cs');
+export const checkSource = workspaceFile('quality/project/check.sh');
+export const workflowSource = workspaceFile('quality/parts/ci/quality.yml');
+
+動くコードを書いたあと、少し直しただけで、前に動いていた所が壊れることがあります。毎回、手で全部を試し直すのは大変です。
+この回では、「確かめる手順」そのものをプログラムにして、何度でも、自動で、同じように動かすやり方を学びます。
+
+:::note[出典とライセンス]
+MIT の講義「The Missing Semester of Your CS Education」の「Code Quality」(2026 年版)をもとに、日本語の説明と図と例を作りました。原文の順(書き方をそろえる → 怪しい所を見つける → テスト → commit の前の確認 → CI)に沿い、Python の道具を C# の `dotnet format` と xUnit に置き換えています。原文の最後の正規表現の話は、[第3回](../03-data-wrangling/)で学んだので短くしました。原文と同じ CC BY-NC-SA 4.0 で公開しています。[原文](https://missing.csail.mit.edu/2026/code-quality/)・[ライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)
+:::
+
+## 品質を守る道具は、早く終わる順に並べる
+
+原文は、コードの品質を守る道具を、手間の少ない順に並べています。C# では、次のものが当たります。
+
+- **書き方をそろえる道具**(フォーマッター): 空白や字下げを決まりに合わせる。C# では `dotnet format`。[第4回](../04-development-environment/)で使いました
+- **怪しい書き方を見つける道具**(リンター): 動かさずにコードを読み、間違えやすい書き方に警告を出す。C# では、コンパイラーとアナライザーが出す警告です。これも第4回で、`.editorconfig` を使って重さを決めました
+- **テスト**: コードを実際に動かして、答えが合っているかを確かめる。この回の中心です
+- **commit の前の確認**と **CI**: 上の 3 つを、忘れずに毎回動かすしかけ
+
+上の 2 つは数秒で終わり、テストは少し時間がかかります。早く終わる物から順に動かすと、間違いに早く気付けます。
+
+**やってみよう**: 第4回の `dotnet format whitespace --folder --verify-no-changes` は、何も直さずに終了コード 2 で終わりました。直さずに「確かめるだけ」の動かし方は、どんなときに役に立つでしょう。
+
+<details>
+<summary>答え</summary>
+
+自動で確かめるときです。あとで出てくる CI のような所でファイルを勝手に直すと、直した物がどこにも記録されません。確かめるだけにして、0 以外で終われば「直してから出し直して」と知らせられます。手元では、直すほうの `dotnet format` を使います。
+
+</details>
+
+## テストを書く: dotnet new xunit
+
+例のフォルダの `quality/project/Shop` には、買い物の合計を計算するライブラリ(ほかのプログラムから使う部品)があります。合計が 5000 円以上なら、1 割引きにするはずです。
+
+<WorkspaceFile file="quality/project/Shop/Price.cs" />
+
+これを確かめるテストのプロジェクトを、`dotnet new xunit` で作ります。**xUnit** は、C# でよく使われるテストの枠組みです。続けて `dotnet add … reference` で、テストのプロジェクトから `Shop` を使えるようにします。
+
+<ShellSession id="l10-new" caption="テンプレートが Shop.Tests を作り、xUnit の部品を nuget.org から取ってきます。中の例 UnitTest1.cs は消し、用意したテストを写します。" />
+
+部品の取り先は、`quality/project/nuget.config` で nuget.org だけに決めています([第8回](../08-shipping-code/)の nuget.config と同じしくみです)。最初の 1 回は、部品を取ってくるためにネットにつながっている必要があります。
+
+写したテストは、次のファイルです。
+
+<WorkspaceFile file="quality/parts/tests/PriceTests.cs" />
+
+- `[Fact]`: 「これはテストです」という印。`dotnet test` は、この印の付いたメソッドを探して動かします
+- `Assert.Equal(期待する値, 実際の値)`: 2 つが同じなら通り、違えばテストを止めて知らせます
+
+テストは、「この値を渡したら、この答えになるはず」を書いた小さなプログラムです。
+
+:::note[参照の矢印の向き]
+`dotnet add Shop.Tests reference Shop` の出力は、Git Bash でも Windows の書き方 `..\Shop\Shop.csproj` で出ます。Linux と Mac では `../Shop/Shop.csproj` です。どちらでも同じ意味です。
+:::
+
+## 落ちるテストを読み、直して通す
+
+`dotnet test` で、テストを全部動かします。
+
+<ShellSession id="l10-red" caption="2 個のうち 1 個が落ちました。Expected(期待した値)が 4500、Actual(実際の値)が 5000 です。" />
+
+読む所は 3 か所です。
+
+- `失敗 Shop.Tests.PriceTests.FiveThousandGetsDiscount`: 落ちたテストの名前
+- `Expected:` と `Actual:`: 期待した値と、実際に返ってきた値
+- `PriceTests.cs:line 16`: 落ちたテストの行([第6回](../06-debugging-profiling/)の at の行と同じ読み方です)
+
+合計がちょうど 5000 円のとき、割引きされていません。`if (sum > 5000)` の `>` を `>=` に直した版が `quality/parts/fix/Price.cs` です。写して、もう一度動かします。
+
+<ShellSession id="l10-green" caption="2 個とも通りました。成功! の行の「失敗: 0」を確かめます。" />
+
+<Viz id="quality" caption="上の 2 つの画面の dotnet test の出力から、テストの行・落ちた理由・直した行を段階ごとに追います。" props={{ kind: 'red-green', source: buggySource, fixed: fixedSource, test: testSource, steps: [...steps('l10-red'), ...steps('l10-green', [1])] }} />
+
+落ちたテストは、直した後も消しません。同じ間違いがもう一度入ったら、すぐに落ちて知らせてくれます。このように、直した間違いを見張るテストを **回帰テスト**(前の間違いに戻っていないかを見るテスト)と呼びます。
+
+:::caution[テストを答えに合わせて書き換えない]
+落ちたときに、`Assert.Equal(4500, …)` の 4500 を 5000 に変えれば、テストは通ります。でも、それでは何も確かめていません。直すのはコードのほうです。テストの期待する値を変えるのは、決まり(仕様)そのものが変わったときだけです。
+:::
+
+## 境目をまとめて確かめる: Theory と InlineData
+
+間違いは、境目(ちょうど 5000 円のような所)に集まります。境目の前後をまとめて確かめるには、`[Theory]` と `[InlineData(…)]` を使います。
+
+<WorkspaceFile file="quality/parts/tests/PriceBorderTests.cs" />
+
+`[InlineData(4999, 4999)]` の 2 つの数が、メソッドの引数 `sum` と `expected` に入ります。1 つのメソッドが、`InlineData` の数だけ、3 回動きます。
+
+<ShellSession id="l10-theory" caption="3 つの境目が加わり、5 個とも通ります。式を sum * 9 / 10 に短くした版に替えると、5001 円の場合だけが落ちました。" />
+
+`sum * 9 / 10` は、5001 × 9 = 45009 を 10 で割ります。整数の割り算は端数を切り捨てるので、4500 になります。`sum - sum / 10` は 5001 − 500 = 4501 です。見た目は同じ「1 割引き」でも、境目の近くで 1 円ずれていました。
+
+**やってみよう**: 失敗の行の `(sum: 5001, expected: 4501)` は、何を表しているでしょう。
+
+<details>
+<summary>答え</summary>
+
+落ちたのが、`InlineData(5001, 4501)` を渡した 1 回だということです。Theory は、渡した値ごとに別のテストとして数えるので、合計も 5 個になっています。どの値で落ちたかが、名前だけで分かります。
+
+</details>
+
+## テストで動かなかった行: カバレッジ
+
+テストが全部通っても、テストが一度も通らない行が残っているかもしれません。どの行が動いたかを数えた記録を **カバレッジ** と呼びます。`dotnet new xunit` のテンプレートには、数える部品(coverlet)が最初から入っています。
+
+<ShellSession id="l10-cover" caption='--collect:"XPlat Code Coverage" で、動いた行を数えたファイルができます。grep で、数えた行の数と、hits="0"(一度も動かない)の行を取り出します。' />
+
+数えた 14 行のうち、12 行が動きました。動かなかったのは 13 行目と 14 行目です。
+
+<Viz id="quality" caption="上の画面の記録から、一度も動かなかった行に印を付けます。最後は、課題 1 でテストを足した後の記録です。" props={{ kind: 'coverage', source: fixedSource, steps: [...steps('l10-cover'), ...steps('l10-ex1')] }} />
+
+数が 100% に近いほどよい、とは限りません。行が動いても、答えを確かめていなければ意味がありません。カバレッジは「まだ確かめていない所」を探すための道具として使います。
+
+:::note[ファイルの場所に入る長い名前]
+`TestResults` の下の、数字と英字が長く並んだ名前のフォルダは、動かすたびに新しく作られます(画面の名前は記録したときの例です)。`*` を使うと、名前を知らなくてもファイルを指せます。
+:::
+
+## まとめて確かめる: check.sh
+
+書き方の確認とテストを、毎回同じ順で動かすために、1 つのスクリプトにまとめます。原文では、長いコマンドに短い名前を付ける道具(コマンドランナー)を使っています。ここでは、[第1回](../01-shell/)のシェルスクリプトで同じことをします。
+
+<WorkspaceFile file="quality/project/check.sh" />
+
+[第2回](../02-command-line-environment/)の `&&` でつないだので、前の確認が失敗すると、後ろは動きません。
+
+<ShellSession id="l10-check" caption="1 回目は 2 つとも通ります。空白を詰めた Price.cs に替えると、1/2 で止まり、テストは動きません。終了コードは 2 です。" />
+
+## commit の前に動かす: Git のフック
+
+check.sh を動かし忘れたまま、commit してしまうことがあります。Git は、commit の直前に `.git/hooks/pre-commit` というファイルがあれば、それを動かします。これを **フック**(引っかけておく仕事)と呼びます。0 以外で終わると、Git は commit をやめます。
+
+<WorkspaceFile file="quality/parts/hooks/pre-commit" />
+
+前の節の 5 個のテストを入れたリポジトリで、式を `sum * 9 / 10` に短くして commit してみます。
+
+<ShellSession id="l10-hook" caption="フックが check.sh を動かし、5001 円のテストが落ちたので、commit は作られません。git log は 1 つのまま、Price.cs は変更ありのままです。" />
+
+:::caution[フックは、自分のパソコンにしか効かない]
+`.git/hooks` の中は、push しても相手に届きません。また、`git commit --no-verify` でフックを飛ばすこともできます。だから、次の CI でも同じ確認を動かします。
+:::
+
+## push の後に動かす: CI
+
+[第8回](../08-shipping-code/)で、push のたびに別のパソコンでビルドする **CI** の設定を見ました。同じ check.sh を、CI でも動かします。
+
+<WorkspaceFile file="quality/parts/ci/quality.yml" lang="yaml" />
+
+- `schedule`: push が無くても、決まった時刻に動かします。借りている部品の新しい版で壊れていないかを見るためです
+- `matrix`: 同じ手順を、Linux と Windows の両方で動かします
+- `bash check.sh`: 書き方は直さずに、確かめるだけです。直すのは人の手元です
+
+<Viz id="quality" caption="上の 2 つの画面の check.sh とフックの記録から、どの確認が通り、どこで止まったかを並べます。最後は、同じ check.sh を動かす CI です。" props={{ kind: 'checks', script: checkSource, workflow: workflowSource, steps: [...steps('l10-check', [0, 2]), ...steps('l10-hook', [3])] }} />
+
+このページでは、CI の設定を見せるだけで、GitHub の上では動かしていません。CI が通ったかは、多くの場合、README に置いた小さな印(バッジ)や、プルリクエストの画面で分かります。
+
+:::tip[テストの名前で選ぶ]
+`dotnet test Shop.Tests --filter "FullyQualifiedName~Border"` のように書くと、名前に `Border` を含むテストだけを動かせます。原文が最後に扱う正規表現は、テストやファイルを名前で選ぶときにも役立ちます。正規表現の書き方は第3回を見てください。
+:::
+
+## 課題
+
+原文の演習(フォーマッターとリンターとフックを入れる、テストとカバレッジ、CI でわざと壊す、正規表現で危ない呼び方を探す)をもとに、このサイトで作った課題です。
+
+1. カバレッジの節で、13 行目と 14 行目が動きませんでした。これを動かすテストを `Shop.Tests` に足し、数え直してください(ヒント: `Assert.Throws<ArgumentException>(() => …)` は、中のコードがその例外を投げれば通ります)。
+2. テストを先に書いてから、コードを確かめてください。`Price.Total([])`(空の配列)は、いくつを返すべきでしょう。テストを書き、動かす前に結果を予想します。
+3. わざと壊して、check.sh が止めることを確かめてください。`if (sum >= 5000)` の字下げを崩したとき、`>=` を `>` に戻したときで、どの段で止まるでしょう。
+4. フックは `git commit --no-verify` で飛ばせます。それでも CI が要る理由を、2 つ挙げてください。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 負の値段を渡して、例外が出ることを確かめます。用意した解答例が `quality/parts/tests/NegativeTests.cs` です。
+
+<WorkspaceFile file="quality/parts/tests/NegativeTests.cs" />
+
+<ShellSession id="l10-ex1" caption='課題 1 の解答例。テストは 6 個になり、14 行のうち 14 行が動きました。hits="0" の行は出ません。' />
+
+2. 0 を返すべきです。`foreach` が 1 回もまわらず、`sum` は 0 のまま、`0 >= 5000` は false なので、そのまま 0 を返すと予想できます。テストは `Assert.Equal(0, Price.Total([]));` です。先に答えを決めてから動かすと、コードを読んだ予想が合っていたかも確かめられます。
+
+3. 字下げを崩すと、1/2 の書き方の確認で止まり、テストは動きません(`l10-check` の画面と同じです)。`>` に戻すと、書き方の確認は通り、2/2 のテストで、5000 円ちょうどを確かめるテストが落ちます。
+
+4. (1) フックは手元の `.git/hooks` にしかなく、ほかの人のパソコンでは動かないから。(2) 手元とは違う OS や、新しく出た部品の版で壊れることがあり、それは CI の `matrix` や `schedule` でしか見つからないから。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="missing-semester-10-quiz" questions={[
+  { q: 'dotnet test が `Expected: 4500` と `Actual: 5000` を出しました。正しく読んでいるのはどれ？', choices: ['テストが 4500 回動いた', 'テストは 4500 を期待したが、コードは 5000 を返した', 'コードは 4500 を返したが、テストは 5000 を期待した'], answer: 1, explain: 'Expected が Assert.Equal の左に書いた期待する値、Actual がコードが実際に返した値です。' },
+  { q: 'テストが落ちたとき、まずするべきことは？', choices: ['テストの期待する値を、実際の値に書き換える', 'テストを消す', 'コードとテストのどちらが決まりと違うかを確かめる'], answer: 2, explain: 'テストを答えに合わせて書き換えたり消したりすると、何も確かめなくなります。決まりと違うほうを直します。' },
+  { q: '`[InlineData(5001, 4501)]` の 2 つの数は、どこに入る？', choices: ['テストのメソッドの引数に、書いた順に入る', 'Price.Total の引数に入る', 'dotnet test の引数に入る'], answer: 0, explain: 'Theory のメソッドの引数 sum と expected に、左から順に入ります。メソッドの中で Price.Total を呼ぶのはテスト自身です。' },
+  { q: 'カバレッジで「14 行のうち 14 行が動いた」と分かりました。言えることは？', choices: ['バグが 1 つも無い', '全部のテストが正しい答えを確かめている', 'どの行も、テストの間に少なくとも 1 回は動いた'], answer: 2, explain: 'カバレッジが数えるのは、行が動いたかだけです。答えを確かめたか、間違いが無いかは分かりません。' },
+  { q: 'CI で dotnet format を「直す」動かし方にしない理由は？', choices: ['CI では dotnet format が動かないから', 'CI が直した物は記録に残らず、人の手元とずれるから', '直すと時間がかかりすぎるから'], answer: 1, explain: 'CI は確かめて知らせる役です。直すのは人が手元で行い、commit して記録に残します。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 品質を守る道具は、書き方の確認 → 警告 → テスト の順に、早く終わる物から動かします。
+- xUnit のテストは `[Fact]` の付いたメソッドで、`Assert.Equal(期待する値, 実際の値)` で確かめます。`dotnet test` の Expected と Actual を見比べます。
+- 落ちたらコードを直し、テストは回帰テストとして残します。境目は `[Theory]` と `[InlineData]` でまとめて確かめます。
+- カバレッジは、テストで一度も動かなかった行を探す道具です。数の大きさだけで安心しません。
+- 確かめる手順を check.sh にまとめ、commit の前のフックと、push の後の CI で同じものを動かします。
+</Summary>
+
+次の[第11回 AI エージェントとコーディング](../11-agentic-coding/)では、コードを書く仕事を AI に頼み、返ってきた変更を、この回のテストと Git で確かめます。

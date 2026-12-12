@@ -161,3 +161,46 @@
   border-style: double;
   border-width: 3px;
 }
+
+/* 第10〜12回の図(コードの品質・AI エージェント・コードの外側) */
+
+/* テストで一度も動かなかった行と、動くようになった行 */
+.msv-code li[data-miss] {
+  border-inline-start-color: var(--viz-warning);
+  background: color-mix(in srgb, var(--viz-warning) 18%, transparent);
+}
+
+.msv-code li[data-covered] {
+  border-inline-start-color: var(--viz-value);
+  background: color-mix(in srgb, var(--viz-value) 14%, transparent);
+}
+
+/* エージェントの会話の記録(1 行が 1 回のやり取り) */
+.msv-turns {
+  margin: 0;
+  padding: .35rem 0;
+  list-style: none;
+  display: grid;
+  gap: 2px;
+  border-radius: 8px;
+  background: var(--viz-panel);
+  font-size: .8125rem;
+  line-height: 1.5;
+  min-width: 0;
+}
+
+.msv-turns li {
+  padding: .1rem .5rem;
+  border-inline-start: 3px solid transparent;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.msv-turns li[data-new] {
+  border-inline-start-color: var(--viz-accent);
+  background: color-mix(in srgb, var(--viz-accent) 12%, transparent);
+}
+
+.msv-turns strong {
+  margin-inline-end: .25rem;
+}

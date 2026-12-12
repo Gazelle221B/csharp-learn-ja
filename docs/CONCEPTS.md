@@ -75,6 +75,9 @@
 | [バージョン管理と Git](../src/content/docs/missing-semester/07-version-control.mdx) | git add と git commit で版を記録する、blob・tree・commit と、番号を指す名前、ブランチを作り、merge でまとめる、衝突を解く、clone・push・pull でやり取りする、.gitignore で記録しない物を決める |
 | [パッケージと配布](../src/content/docs/missing-semester/08-shipping-code.mdx) | dotnet pack でパッケージを作る、版の番号の決まり、packages.lock.json で版を固定する、dotnet publish の 2 つの配り方、GitHub Actions で自動でビルドする、NuGet パッケージ |
 | [セキュリティと暗号](../src/content/docs/missing-semester/09-security.mdx) | パスワードの当てにくさ(エントロピー)、ハッシュ(SHA-256)、パスワードから鍵を作る(鍵導出)、AES で閉じて開ける、公開鍵と秘密鍵、署名で、書いた人と書き換えを確かめる |
+| [コードの品質](../src/content/docs/missing-semester/10-code-quality.mdx) | テストで動いた行を数える(カバレッジ)、確かめる順を 1 つのファイルにまとめる、Git のフックで commit の前に確かめる、単体テストと xUnit |
+| [AI エージェントとコーディング](../src/content/docs/missing-semester/11-agentic-coding.mdx) | エージェントが道具を使って繰り返す流れ、頼みの文と AGENTS.md で文脈を渡す、返ってきた変更を差分とテストで確かめる |
+| [コードの外側](../src/content/docs/missing-semester/12-beyond-code.mdx) | コミットの説明に「なぜ」を書く、git add -p で変更を分けて記録する、小さくした再現を付けて Issue を書く |
 
 ## コース
 

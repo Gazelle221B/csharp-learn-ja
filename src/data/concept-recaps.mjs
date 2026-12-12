@@ -966,6 +966,42 @@ export const conceptRecaps = {
     recap: '署名は秘密鍵で付け、公開鍵で確かめます。書いた人と、書き換えが無いことが分かります。',
     heading: { path: '署名: 書いた人と、書き換えの有無' },
   },
+  'code-coverage': {
+    recap: 'カバレッジは、テストを動かしたときに通った行の割合です。通らなかった行に、テストの足りない所があります。',
+    heading: { path: 'テストで動かなかった行: カバレッジ' },
+  },
+  'check-script': {
+    recap: '書き方の確認とテストを、早く終わる順に 1 つのファイルへ並べます。フックと CI で同じファイルを使います。',
+    heading: { path: 'まとめて確かめる: check.sh' },
+  },
+  'git-hook': {
+    recap: '.git/hooks の pre-commit は commit の前に動き、失敗すると commit を止めます。記録には入りません。',
+    heading: { path: 'commit の前に動かす: Git のフック' },
+  },
+  'agent-loop': {
+    recap: 'エージェントは、考えて道具を 1 つ使い、結果を読んで次を決める、を終わるまで繰り返します。',
+    heading: { path: 'エージェントの中で起きていること' },
+  },
+  'agent-context': {
+    recap: '頼みの文に目的と確かめ方を書き、毎回の決まりは AGENTS.md に書いて渡します。',
+    heading: { path: '文脈を渡す: 頼みの文と AGENTS.md' },
+  },
+  'agent-review': {
+    recap: '返った変更は、git diff で何が変わったかを読み、テストで確かめてから採用します。だめなら git restore です。',
+    heading: { path: '返ってきた変更を確かめる' },
+  },
+  'commit-message': {
+    recap: 'コミットの説明は 1 行目に何をしたか、空の行の後の本文に問題・直し方・影響を書きます。',
+    heading: { path: 'コミットの説明: 本文に「なぜ」を書く' },
+  },
+  'git-add-patch': {
+    recap: 'git add -p は変更をかたまりごとに見せ、y で載せ n で残します。1 つの commit に 1 つの変更です。',
+    heading: { path: '1 つの commit に 1 つの変更: git add -p' },
+  },
+  'minimal-repro': {
+    recap: '関係ない所を外し、同じことが起きる最小のプログラムを作ります。Issue には環境・期待・実際・手順を書きます。',
+    heading: { path: 'Issue を書く: 小さくした再現を付ける' },
+  },
   random: {
     recap: "Random で、くじのように数を選べます。同じ実行環境で同じ初期値を使い、同じ順に呼ぶと数の並びを再現できます。",
     example: "Random draw = new Random(17);\nConsole.WriteLine(draw.Next(1, 7));",
@@ -983,7 +1019,7 @@ export const conceptRecaps = {
   "unit-test": {
     recap: "計算などの小さな部分に値を渡し、予想した答えと比べます。xUnit で確認の実行と合否の記録を任せられます。",
     example: "Assert.Equal(12, 3 * 4);",
-    heading: { course: "ローカルで xUnit を試す" },
+    heading: { path: "テストを書く: dotnet new xunit", course: "ローカルで xUnit を試す" },
   },
   nameof: {
     recap: "nameof(変数名) と書くと、その名前を文字列で取り出せます。入力の間違いを知らせるときなどに使えます。",

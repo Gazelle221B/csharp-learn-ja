@@ -78,6 +78,9 @@ import { Viz } from '../../../components';
 | `git` | missing-semester/07 | `sessions.json` の本物の git の出力を読む。`kind` は `stages`(`git status` と `git commit` の出力から、ファイルが作業フォルダ・ステージ・記録のどこにあるか)、`objects`(`git cat-file -p` と `.git` の中の紙から、名前 → コミット → 木 → 中身とたどる)、`graph`(`git log --graph` の merge の前と後。Fast-forward なら名前の札が動くだけ、そうでなければ親が 2 つのコミット) |
 | `shipping` | missing-semester/08 | 記録した dotnet の出力を読む。`kind` は `package`(`dotnet pack` → `.nupkg` の中身 → `dotnet add package` → 置き場)、`semver`(取り先の版と `--outdated`、版を上げるたびの大・中・小の変化とビルドの結果)、`publish`(フレームワーク依存と自己完結のファイル数と大きさ。大きさは `du` の例) |
 | `security` | missing-semester/09 | 記録した出力を読む(乱数で変わる所は例と断る)。`kind` は `avalanche`(1 文字違いの SHA-256 を 2 文字ずつ並べて同じ所と違う所に印)、`entropy`(作り方ごとのビット数と当てるまでの年数)、`keys`(RSA と署名で、誰がどの鍵を持ち、何ができて何ができないか)、`kdf`(塩と回数は `kdf.cs` から、保存した鍵と打った文字から作った鍵は記録から読み、同じ所と違う所に印)、`aes`(文と鍵・nonce・印のバイト数は `aes.cs` から、暗号文と開けた結果は 2 回の記録から読む。暗号文は例と断る) |
+| `quality` | missing-semester/10 | 記録した `dotnet test` などの出力を読む。`kind` は `red-green`(テストと直す前後の `Price.cs` を並べ、落ちたテストの期待と実際 → 直した行 → 通った数)、`coverage`(`Price.cs` の行ごとに、記録の `hits="0"` の行へ印を付け、テストを足す前と後の行の数を比べる)、`checks`(`check.sh` の `echo "N/M …"` の行から段を作り、記録の各回でどの段で止まったか、最後に CI の yml の行を並べる) |
+| `agents` | missing-semester/11 | エージェントの動きは例のファイル、確かめた結果は記録から読む。`kind` は `loop`(`loop.txt` の 1 行ずつ、誰が何をしたかの履歴が伸び、最後の確認は記録の合否の数)、`context`(頼みの文・`AGENTS.md`・ファイルの文字数を棒で比べ、渡した物と渡していない物を分ける)、`review`(記録の `git diff --stat`・テストの数・`git restore` から、採用しない変更と採用する変更を並べる) |
+| `beyond` | missing-semester/12 | 記録した Git と `dotnet run` の出力を読む。`kind` は `messages`(2 つのコミットの説明が「問題・直し方・ほかの案・影響」に答えているかを比べ、`git blame` の行から説明へたどる)、`issue-flow`(気付く → 小さくする → 原因 → Issue → 取り込みの順。Issue の見出しは `issue.md` から読み、取り込みの段は動かしていないと断る)、`review-comments`(`comments.txt` の 1 行ずつ、避けたい書き方とよい書き方を並べる) |
 
 ターミナルの画面は図解ではなく `src/components/ShellSession.astro` で描く(`figure.viz-figure` なので絵の面積に数える)。同じ記録を `npm run verify:missing-semester` が Git Bash で実行し直して照合する。
 
