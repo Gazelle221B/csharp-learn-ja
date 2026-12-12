@@ -1,0 +1,225 @@
+---
+title: 型オブジェクト
+description: ブロック崩しのブロックの種類を、種類ごとのサブクラスではなく、硬さと点を持つ「種類のオブジェクト」にします。文字のデータから種類を読み、親の種類から値を受け継ぎ、データに書けることとコードに残すことの境目を確かめます。
+tldr:
+  - '🎯 種類を足すのに、クラスを書かなくてよくなる!'
+  - '💡 物は種類のオブジェクトを指し、種類の値を読む'
+  - '⚠️ 動きはデータに書けない。コードに用意して名前で選ぶ'
+sidebar:
+  order: 9
+module:
+  minutes: 50
+  level: 中級
+  objectives:
+    - 種類ごとにサブクラスを作ると、種類を足すたびに 2 か所を書き換えることを確かめられる
+    - 種類を 1 つのクラスのオブジェクトにし、物がそれを指す形を書ける
+    - 種類を文字のデータから読み、親の種類から空いている値を受け継ぐ形を書ける
+    - データに書けること(数)と、コードに残すこと(動き)の境目を説明できる
+    - Unity で、種類を ScriptableObject にできる
+  prerequisites:
+    - '[コンポーネント](../08-component/)'
+references:
+  - title: 'Game Programming Patterns: Type Object(英語)'
+    url: https://gameprogrammingpatterns.com/type-object.html
+  - title: 'Microsoft Learn: null 合体演算子 ?? と ??='
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/operators/null-coalescing-operator
+  - title: 'Unity Scripting API: ScriptableObject(英語)'
+    url: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/ScriptableObject.html
+---
+import { Code } from '@astrojs/starlight/components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { typeObjectDiagrams } from '../../../viz/game-patterns/diagrams-8to12';
+import kindCode from '../../../../unity/Assets/GamePatterns/09-type-object/Scripts/BlockKind.cs?raw';
+import blockCode from '../../../../unity/Assets/GamePatterns/09-type-object/Scripts/Block.cs?raw';
+import sceneCode from '../../../../unity/Assets/GamePatterns/09-type-object/Scripts/GamePatterns09Scene.cs?raw';
+
+[第8回](../08-component/)では、物の「仕事」を部品に分けました。この回は、物の「種類」を扱います。
+ブロック崩しのブロックには、1 回で壊れるふつうのブロック、3 回当てないと壊れないかたいブロックなど、種類があります。種類が 10 も 20 も増えたとき、どう書けば楽に増やせるかを考えます。
+
+## 種類ごとにサブクラスを作る
+
+この回のブロックの並びは、次のように描きます。
+
+<ConceptDiagram diagram={typeObjectDiagrams.blockIntro} />
+
+まず、種類ごとに[抽象クラス](../../oop/06-polymorphism/) `Block` のサブクラスを作ります。並びの記号からどのクラスを作るかは、`Make` の [switch 式](../../control-flow/02-switch/)が決めます。後から氷のクラス `IceBlock` を足しましたが……
+
+<ConceptDiagram diagram={typeObjectDiagrams.subclassTree} />
+
+<Run src="game-patterns/09-type-object/subclass.cs" />
+
+<Viz id="type-object" caption="subclass.cs の記号を 1 つずつ。IceBlock のクラスはあるのに、switch に ~ がないので作れません。" props={{ kind: 'kinds', mode: 'subclass' }} />
+
+`~` は作れませんでした。種類を 1 つ足すには、クラスを書き、switch にも足す、の 2 か所を書き換える必要があります。種類が増えるほど、足し忘れも増えます。
+
+<ConceptDiagram diagram={typeObjectDiagrams.twoPlaces} />
+
+## 種類をオブジェクトにする
+
+見方を変えます。ふつう・かたい・氷の違いは、硬さと点と記号の**値**だけです。それなら、種類は 1 つのクラス `BlockKind` の**オブジェクト**で表せます。
+
+<ConceptDiagram diagram={typeObjectDiagrams.kindObject} />
+
+ブロック `Block` は、自分の種類のオブジェクトを `Kind` で指し、あと何回で壊れるか(`Hits`)だけを自分で持ちます。
+
+<ConceptDiagram diagram={typeObjectDiagrams.pointing} />
+
+このように、物の種類をクラスで分けず、種類を表すオブジェクトを作って物に指させる形を **型オブジェクト** と呼びます。「型」は、ここでは種類のことです。
+
+<Run src="game-patterns/09-type-object/type-object.cs" />
+
+<Viz id="type-object" caption="type-object.cs の 1 フレームずつ。上の箱が種類のオブジェクトで、下のマスがブロックです。ブロックは種類を指し、あと何回かだけを持ちます。" props={{ kind: 'kinds' }} />
+
+左から 1 番目と 4 番目は、同じ「ふつう」のオブジェクトを指しています(`True`)。あと何回で壊れるかはブロックごとに違うので、`Block` が持ちます。
+
+<ConceptDiagram diagram={typeObjectDiagrams.ownVsShared} />
+
+<ConceptDiagram diagram={typeObjectDiagrams.addOneLine} />
+
+## 種類を文字から読む
+
+種類がただの値なら、コードの外に書いておけます。`data.cs` では、[生文字列リテラル](../../get-started/05-strings/) `"""` に、1 行に 1 種類(名前,記号,硬さ,点)を書き、`Split` で分けて種類を作ります。ファイルから読む代わりに、ここでは文字列を使います。
+
+<ConceptDiagram diagram={typeObjectDiagrams.dataFlow} />
+
+<Run src="game-patterns/09-type-object/data.cs" />
+
+<Viz id="type-object" caption="data.cs の 1 フレームずつ。「かたい の硬さ」の目盛りで文字のデータを書き換えると、全部崩すのにかかるフレーム数が変わります。" props={{ kind: 'data' }} />
+
+かたい の硬さを 2 に変えた文字を読むと、6 フレームが 5 フレームになりました。変えたのは文字だけで、コードは同じです。ゲームの数を、遊びながら決めていけます。
+
+<ConceptDiagram diagram={typeObjectDiagrams.tune} />
+
+## 親の種類から受け継ぐ
+
+種類が増えると、「かたい と同じ硬さで、点だけ違う」ような種類が出てきます。同じ値を何度も書くと、直すときにまた書き忘れます。そこで、種類に**親の種類**を持たせ、空いている値は親から受け継ぎます。
+
+`BlockKind` は、硬さと点を [`int?`](../../types/03-nullable/)(空いていてもよい数)で持ちます。`Hardness` は `hardness ?? Parent!.Hardness` で、自分の値が空なら親の値を読みます。
+
+<ConceptDiagram diagram={typeObjectDiagrams.parentLookup} />
+
+<Run src="game-patterns/09-type-object/parent.cs" />
+
+<Viz id="type-object" caption="parent.cs の文字を 1 行ずつ読みます。目盛りで かたい の硬さを変えると、金 と 銀 の硬さも一緒に変わります。" props={{ kind: 'data', mode: 'parent' }} />
+
+かたい の硬さだけを 4 に変えると、金 と 銀 も 4 になりました。親を指しているので、親の今の値を読むからです。
+
+<ConceptDiagram diagram={typeObjectDiagrams.changeParent} />
+
+## データとコードの境目
+
+数はデータに書けます。では、「壊れたら両隣も壊す」のような**動き**はどうでしょう。文字のデータに、そのまま動きは書けません。
+
+`behavior.cs` では、動きをコードの辞書 `effects` に[ラムダ式](../../functional-and-linq/01-delegates-and-lambdas/)で用意し、データには動きの名前だけを書きます。壊れたら、種類の動きの名前で辞書を引いて呼びます。
+
+<ConceptDiagram diagram={typeObjectDiagrams.dataCodeLine} />
+
+<Run src="game-patterns/09-type-object/behavior.cs" />
+
+<Viz id="type-object" caption="behavior.cs の 1 フレームずつ。爆弾が壊れると、名前「爆発」で選んだ動きが両隣を壊します。" props={{ kind: 'behavior' }} />
+
+2 フレーム目に爆弾が壊れ、隣のかたいブロックも一緒に壊れました。回転 は、動き「回る」がコードにないので、読むときにはじきました。データで選べるのは、コードに用意してある動きだけです。
+
+<ConceptDiagram diagram={typeObjectDiagrams.unknownName} />
+
+## 使わないほうがよい場面
+
+- **種類が少なく、増えない** — サブクラスのほうが、コンパイラーが種類の間違いを見つけてくれます。
+- **種類ごとに動きがまるで違う** — 動きはデータに書けないので、結局コードの辞書が大きくなります。
+- **種類の値の間違いを、早く見つけたい** — データの間違い(名前の書き間違いなど)は、読むときまで分かりません。読むときに確かめる仕組みを用意します。
+
+<ConceptDiagram diagram={typeObjectDiagrams.whenNot} />
+
+## 演習
+
+<Exercise id="game-patterns-09-ex1" title="文字に 1 行足して種類を増やす" starter="game-patterns/09-type-object/ex1.starter.cs" solution="game-patterns/09-type-object/ex1.cs" hints={["コードは変えません。文字のデータに 1 行足します。", "`木,=,2,20` の行を足します。"]}>
+新しい種類「木 `=`」(硬さ 2、点 20)を、コードを変えずに使えるようにしてください。
+
+```text
+  ふつう # 硬さ 1 点 10
+  かたい @ 硬さ 3 点 30
+  木 = 硬さ 2 点 20
+  並び =#= を全部崩すのに 5 フレーム、点 50
+```
+</Exercise>
+
+<ConceptDiagram diagram={typeObjectDiagrams.ex1} />
+
+<Exercise id="game-patterns-09-ex2" title="点も親から受け継ぐ" starter="game-patterns/09-type-object/ex2.starter.cs" solution="game-patterns/09-type-object/ex2.cs" hints={["Hardness と同じ形にします。", "`public int Points => points ?? Parent!.Points;` です。"]}>
+銅 は硬さを自分で持ち、点は書かずに かたい から受け継ぎます。`Points` が親の点を受け継ぐように、`TODO` を書いてください。
+
+```text
+  ふつう # 硬さ 1 点 10
+  かたい @ 硬さ 3 点 30
+  金 $ 硬さ 3 点 100(親 かたい)
+  銅 & 硬さ 2 点 30(親 かたい)
+```
+</Exercise>
+
+<ConceptDiagram diagram={typeObjectDiagrams.ex2} />
+
+## Unity で使う
+
+この節は、[Unity Basics](../../unity/basics/) を読んだ人向けです。まだの人は飛ばしてかまいません。
+
+Unity には、種類のオブジェクトにちょうど合う **ScriptableObject** があります。`MonoBehaviour` はゲームオブジェクトに付ける部品でしたが、`ScriptableObject` はゲームオブジェクトに付けず、データだけを持つオブジェクトです。プロジェクトの中に `.asset` のファイルとして置けて、Inspector で値を変えられます。
+
+<ConceptDiagram diagram={typeObjectDiagrams.unityAsset} />
+
+クラスに `[CreateAssetMenu]` を付けると、Project ウィンドウを右クリックしたときの Create のメニューに出て、そこから `.asset` を作れます。作った `.asset` を、ブロックのコンポーネントの欄に Inspector で入れれば、種類を指すことになります。コードの中で作るときは `new` ではなく `ScriptableObject.CreateInstance<BlockKind>()` を使います。この回の場面は、ファイルを増やさずに済むよう、この方法で種類を作っています。
+
+<ConceptDiagram diagram={typeObjectDiagrams.unityCreate} />
+
+<ConceptDiagram diagram={typeObjectDiagrams.unityScene} />
+
+`.asset` の値を Play 中に Inspector で変えると、そのファイル自体が書き換わり、Play を止めても戻りません。試しに数を変えるときは、変える前の値を覚えておきます。
+
+<details>
+<summary>種類とブロックのスクリプト(BlockKind.cs・Block.cs)</summary>
+
+<Code code={kindCode} lang="csharp" title="Assets/GamePatterns/09-type-object/Scripts/BlockKind.cs" />
+
+<Code code={blockCode} lang="csharp" title="Assets/GamePatterns/09-type-object/Scripts/Block.cs" />
+
+</details>
+
+<details>
+<summary>場面を作るスクリプト(GamePatterns09Scene.cs)</summary>
+
+<Code code={sceneCode} lang="csharp" title="Assets/GamePatterns/09-type-object/Scripts/GamePatterns09Scene.cs" />
+
+</details>
+
+試すには、`unity/Assets/GamePatterns/09-type-object` のフォルダを、URP のプロジェクトの `Assets` に写します。新しい場面で空のゲームオブジェクトを作り、`GamePatterns09Scene` を付けて Play を押します。Space で、残っているいちばん左のブロックに当てます。
+
+![ブロック崩しの場面の Game ビュー。暗い背景に、右の 2 つのブロック(青い高いブロックと灰色の低いブロック)が残り、左の 2 つは消えている。下に黄色い小さなボール。](../../../assets/unity/game-patterns/09-type-object/gameplay.png)
+
+撮影では、4 回当てました。左の ふつう と 氷 は壊れ、かたい は残り 2 回、右端の ふつう は残り 1 回です。`type-object.cs` の 4 フレーム目(`.. .. @2 #1`)と同じです。
+
+## 知識チェック
+
+<Quiz id="game-patterns-09-quiz" questions={[
+  { q: 'subclass.cs で ~ が作れなかったのはなぜですか。', choices: ['IceBlock のクラスがなかったから', 'クラスは書いたが、Make の switch に足し忘れたから', '氷は硬さが 2 だから'], answer: 1, explain: 'サブクラスで種類を分けると、種類を足すたびにクラスと switch の 2 か所を書き換えます。' },
+  { q: 'type-object.cs で、Block が自分で持つ値はどれですか。', choices: ['硬さと点', 'あと何回で壊れるか(Hits)', '記号'], answer: 1, explain: '種類で決まる値は BlockKind が持ち、ブロックごとに違う値だけを Block が持ちます。' },
+  { q: 'data.cs で、かたい の硬さを変えるには何を書き換えましたか。', choices: ['BlockKind のクラス', '文字のデータ', 'Play メソッド'], answer: 1, explain: '種類が値だけなら、コードの外のデータに書いておけます。' },
+  { q: 'parent.cs で、かたい の硬さを 4 にすると、金 の硬さはどうなりますか。', choices: ['3 のまま', '4 になる', '100 になる'], answer: 1, explain: '金 は硬さを書いていないので、親 かたい の今の値を読みます。' },
+  { q: 'behavior.cs で、回転 が読めなかったのはなぜですか。', choices: ['動き「回る」がコードの辞書に用意されていないから', '記号 & がほかと重なったから', '点が 5 だから'], answer: 0, explain: 'データに書けるのは、コードに用意した動きの名前だけです。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 種類ごとにサブクラスを作ると、種類を足すたびにクラスと switch の 2 か所を書き換える。
+- 型オブジェクトは、種類を 1 つのクラスのオブジェクトにし、物がそれを指す形。種類で決まる値は種類が、物ごとに違う値は物が持つ。
+- 種類がただの値なら、文字のデータから読める。値を変えてもコードは変わらない。
+- 種類に親を持たせると、空いている値を親から受け継げる。親を変えると、受け継いだ種類も変わる。
+- 動きはデータに書けない。コードに用意して、データには名前だけを書いて選ぶ。
+- Unity では、種類を ScriptableObject にすると、.asset のファイルとして作って Inspector で値を変えられる。
+</Summary>
+
+次の回では、種類を指す代わりに、よくできた見本を丸ごと写して新しい物を作ります。[プロトタイプ](../10-prototype/)へ進みましょう。
+
+:::note[参考書]
+この回の題材は『Game Programming Patterns』(Robert Nystrom)の「[Type Object](https://gameprogrammingpatterns.com/type-object.html)」でも扱われています(英語・Web で無料で読めます)。このページの説明・例・コードは、このサイトで独自に書いたものです。
+:::

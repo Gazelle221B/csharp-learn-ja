@@ -86,6 +86,11 @@
 | [状態](../src/content/docs/game-patterns/05-state.mdx) | 状態(様子ごとのクラス)、入るときと出るときの仕事、様子ごとの値 |
 | [観察者](../src/content/docs/game-patterns/06-observer.mdx) | 観察者(聞きたい相手の一覧に知らせる)、解除の忘れ、知らせの途中の登録と解除 |
 | [イベントキュー](../src/content/docs/game-patterns/07-event-queue.mdx) | イベントキュー(積んで後で取り出す)、待っている同じ要求をまとめる、途中で積まれた物を次のフレームに回す |
+| [コンポーネント](../src/content/docs/game-patterns/08-component.mdx) | コンポーネント(物の仕事を部品に分ける)、部品どうしで持ち主の値を使う、部品どうしで知らせを送り合う |
+| [型オブジェクト](../src/content/docs/game-patterns/09-type-object.mdx) | 型オブジェクト(種類をオブジェクトにする)、種類を文字のデータから読む、親の種類から値を受け継ぐ、データとコードの境目(動きは名前で選ぶ) |
+| [プロトタイプ](../src/content/docs/game-patterns/10-prototype.mdx) | プロトタイプ(見本を写して作る)、中のリストまで新しく作って写す、写す形と、種類を指す形の違い |
+| [サブクラス・サンドボックス](../src/content/docs/game-patterns/11-subclass-sandbox.mdx) | サブクラス・サンドボックス(基底クラスの道具だけで書く)、決まりを基底クラスの 1 か所で守る、道具を係のクラスに分ける |
+| [バイトコード](../src/content/docs/game-patterns/12-bytecode.mdx) | バイトコード(命令の並びを機械で動かす)、スタックで計算する機械、文字の命令を数の並びに直す、まちがった命令を見張る上限 |
 
 ## コース
 

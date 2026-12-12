@@ -572,7 +572,8 @@ async function checkMissingSemester(browser, site, width, theme) {
 }
 
 async function checkGamePatterns(browser, site, width, theme) {
-  const lessons = ['01-game-loop', '02-update-method', '03-double-buffer', '04-command', '05-state', '06-observer', '07-event-queue'];
+  const lessons = ['01-game-loop', '02-update-method', '03-double-buffer', '04-command', '05-state', '06-observer', '07-event-queue',
+    '08-component', '09-type-object', '10-prototype', '11-subclass-sandbox', '12-bytecode'];
   const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: theme, reducedMotion: 'reduce' });
   await context.addInitScript((theme) => localStorage.setItem('starlight-theme', theme), theme);
   const page = await context.newPage();
@@ -648,14 +649,15 @@ async function checkGamePatterns(browser, site, width, theme) {
           }
           assert.equal(await page.locator('main .sl-markdown-content a[href="https://gameprogrammingpatterns.com/' + slug.slice(3) + '.html"]').count() >= 1, true);
         }
-        if (slug === '07-event-queue') {
+        if (slug === '12-bytecode') {
           // 本文の「概要」へのリンクは ../ と書いているので、ブラウザが解決した先で確かめます。
           const targets = await page.locator('main .sl-markdown-content a').evaluateAll((links) => links.map((link) => link.href));
           assert.ok(targets.some((href) => new URL(href).pathname.endsWith('/game-patterns/')));
         }
         await noOverflow(page, `game patterns ${slug || 'overview'}`);
         const diagrams = page.locator('main cs-learn-viz:is([data-id="game-loop"], [data-id="update-method"], [data-id="double-buffer"], '
-          + '[data-id="command"], [data-id="state"], [data-id="observer"], [data-id="event-queue"])');
+          + '[data-id="command"], [data-id="state"], [data-id="observer"], [data-id="event-queue"], '
+          + '[data-id="component"], [data-id="type-object"], [data-id="prototype"], [data-id="subclass-sandbox"], [data-id="bytecode"])');
         assert.ok(await diagrams.count() >= (slug ? 3 : 1));
         let index = 0;
         for (const diagram of await diagrams.all()) {

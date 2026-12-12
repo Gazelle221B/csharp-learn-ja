@@ -169,6 +169,11 @@ export const knowledgeMap = [
       { id: 'gp-state', label: '様子ごとに反応を変える', term: '状態、入るときと出るときの仕事、様子ごとの値', pages: ['game-patterns/05-state'] },
       { id: 'gp-observer', label: '1 つの出来事を何人にも知らせる', term: '観察者、event、解除の忘れ、知らせの途中の解除', pages: ['game-patterns/06-observer'] },
       { id: 'gp-event-queue', label: '出来事を積んで後で少しずつ出す', term: 'イベントキュー、同じ要求をまとめる、途中で積まれた物を次へ回す', pages: ['game-patterns/07-event-queue'] },
+      { id: 'gp-component', label: '物の仕事を部品に分ける', term: 'コンポーネント、持ち主の値、知らせを送り合う', pages: ['game-patterns/08-component'] },
+      { id: 'gp-type-object', label: '種類をクラスでなく値で増やす', term: '型オブジェクト、データから読む、親の種類、動きは名前で選ぶ', pages: ['game-patterns/09-type-object'] },
+      { id: 'gp-prototype', label: '見本を写して新しい物を作る', term: 'プロトタイプ、中のリストまで写す、種類を指す形との違い', pages: ['game-patterns/10-prototype'] },
+      { id: 'gp-subclass-sandbox', label: '基底クラスの道具だけでサブクラスを書く', term: 'サブクラス・サンドボックス、決まりを 1 か所で守る、道具を係に分ける', pages: ['game-patterns/11-subclass-sandbox'] },
+      { id: 'gp-bytecode', label: '動きを命令の並びで書いて動かす', term: 'バイトコード、スタックで計算する機械、文字の命令を数に直す、見張り', pages: ['game-patterns/12-bytecode'] },
     ],
   },
   {

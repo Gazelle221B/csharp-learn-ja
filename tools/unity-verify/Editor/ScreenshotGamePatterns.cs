@@ -8,10 +8,15 @@ using GP04 = CSharpLearn.GamePatterns.Command;
 using GP05 = CSharpLearn.GamePatterns.State;
 using GP06 = CSharpLearn.GamePatterns.Observer;
 using GP07 = CSharpLearn.GamePatterns.EventQueue;
+using GP08 = CSharpLearn.GamePatterns.Component;
+using GP09 = CSharpLearn.GamePatterns.TypeObject;
+using GP10 = CSharpLearn.GamePatterns.Prototype;
+using GP11 = CSharpLearn.GamePatterns.SubclassSandbox;
+using GP12 = CSharpLearn.GamePatterns.Bytecode;
 
 namespace UnityVerify
 {
-    // ゲームプログラミングのパターン(第1〜7回)の撮影です。各回の場面のコンポーネントを Play 中に付け、
+    // ゲームプログラミングのパターン(第1〜12回)の撮影です。各回の場面のコンポーネントを Play 中に付け、
     // 決まったフレーム数(ゲーム時間)だけ進めてから Game ビューを撮ります。
     internal static class ScreenshotGamePatterns
     {
@@ -57,6 +62,34 @@ namespace UnityVerify
                 queue.Send(GP07.GamePatterns07Scene.Treasure);
                 for (int i = 0; i < 4; i++) queue.Send(GP07.GamePatterns07Scene.Coin);
                 queue.Send(GP07.GamePatterns07Scene.Level);
+            });
+            // 犬は止まったまま、ヒツジと子ヒツジが柵の間を歩いている途中(ヒツジは右の柵に当たって縮んだところ)。
+            yield return Shot("08-component/gameplay", 62, () => Add<GP08.GamePatterns08Scene>("Ranch"));
+            // 4 回当てた後: 左の 2 つ(ふつう・氷)が壊れ、かたいは残り 2 回、右端のふつうは残り 1 回。
+            yield return Shot("09-type-object/gameplay", 20, () =>
+            {
+                GP09.GamePatterns09Scene scene = Add<GP09.GamePatterns09Scene>("Blocks");
+                for (int i = 0; i < 4; i++) scene.HitLeftmost();
+            });
+            // 見本を 4 回写して置いた後: 位置 1・4・6・8 に、大きさ 1・1・3・2。4 つ目だけマフラーが青い。
+            yield return Shot("10-prototype/gameplay", 20, () =>
+            {
+                GP10.GamePatterns10Scene scene = Add<GP10.GamePatterns10Scene>("Park");
+                for (int i = 0; i < 4; i++) scene.Stamp();
+            });
+            // 3 歩進む・回る・赤い光を演じた後: 人形は位置 4 で左を向き、照明が赤い。
+            yield return Shot("11-subclass-sandbox/gameplay", 20, () =>
+            {
+                GP11.GamePatterns11Scene scene = Add<GP11.GamePatterns11Scene>("Puppet");
+                scene.Perform(0);
+                scene.Perform(1);
+                scene.Perform(2);
+            });
+            // さいころを 3 回振った後: 駒は位置 7(コイン2倍のマス)で、コインは 8 枚。
+            yield return Shot("12-bytecode/gameplay", 20, () =>
+            {
+                GP12.GamePatterns12Scene scene = Add<GP12.GamePatterns12Scene>("Board");
+                for (int i = 0; i < 3; i++) scene.Roll();
             });
         }
 

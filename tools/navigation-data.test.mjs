@@ -379,9 +379,10 @@ test('the twelve Missing Semester lessons follow Advanced and connect map, check
   assert.ok(byPage.get('unity').prior.some(({ concept }) => concept.id === 'shell-pipe'));
 });
 
-test('the seven game pattern lessons follow Missing Semester and connect map, checkpoints and glossary', () => {
+test('the twelve game pattern lessons follow Missing Semester and connect map, checkpoints and glossary', () => {
   const series = 'game-patterns';
-  const slugs = ['01-game-loop', '02-update-method', '03-double-buffer', '04-command', '05-state', '06-observer', '07-event-queue']
+  const slugs = ['01-game-loop', '02-update-method', '03-double-buffer', '04-command', '05-state', '06-observer', '07-event-queue',
+    '08-component', '09-type-object', '10-prototype', '11-subclass-sandbox', '12-bytecode']
     .map((slug) => `${series}/${slug}`);
   const start = lessons.path.findIndex(({ slug }) => slug === series);
   assert.equal(lessons.path[start - 1].slug, 'missing-semester/12-beyond-code');
@@ -404,8 +405,12 @@ test('the seven game pattern lessons follow Missing Semester and connect map, ch
   assert.ok(byPage.get(slugs[2]).prior.some(({ concept }) => concept.id === 'update-order'));
   // 第7回は、第6回の観察者(その場で知らせる)と比べながら進む。
   assert.ok(byPage.get(slugs[6]).prior.some(({ concept }) => concept.id === 'observer'));
+  // 第10回は第9回の型オブジェクトと比べ、第12回は第9回の「動きは名前で選ぶ」を広げる。
+  assert.ok(byPage.get(slugs[9]).prior.some(({ concept }) => concept.id === 'type-object'));
+  assert.ok(byPage.get(slugs[11]).prior.some(({ concept }) => concept.id === 'type-behavior'));
   assert.ok(byPage.get('unity').prior.some(({ concept }) => concept.id === 'double-buffer'));
   assert.ok(byPage.get('unity').prior.some(({ concept }) => concept.id === 'event-queue'));
+  assert.ok(byPage.get('unity').prior.some(({ concept }) => concept.id === 'bytecode'));
 });
 
 test('the seven Advanced Rendering lessons follow Rendering and connect map, checkpoints and glossary', () => {

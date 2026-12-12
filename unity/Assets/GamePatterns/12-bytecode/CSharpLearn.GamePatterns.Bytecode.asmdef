@@ -1,0 +1,7 @@
+{
+  "name": "CSharpLearn.GamePatterns.Bytecode",
+  "rootNamespace": "CSharpLearn.GamePatterns.Bytecode",
+  "references": [
+    "Unity.InputSystem"
+  ]
+}

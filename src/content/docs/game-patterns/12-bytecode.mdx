@@ -1,0 +1,227 @@
+---
+title: バイトコード
+description: すごろくのマスの効果を、コードの switch ではなく、小さな命令の並び(数のデータ)で書き、それを読んで動かす機械を作ります。命令を文字で書いて数に直す方法、マスの効果をデータだけで差し替える方法、まちがった命令からゲームを守る見張りを確かめます。
+tldr:
+  - '🎯 マスの効果を、コードを作り直さずに増やせる!'
+  - '💡 命令を数の並びで書き、機械が 1 つずつ動かす'
+  - '⚠️ 外から来る命令は、数と回数に上限を決めて見張る'
+sidebar:
+  order: 12
+module:
+  minutes: 60
+  level: 中級
+  objectives:
+    - 効果をコードの switch に書くと、増やすたびに作り直すことを確かめられる
+    - 命令を数の並びで書き、スタックを使って 1 つずつ動かす機械を書ける
+    - 文字の命令を数の並びに直し、マスの効果をデータだけで差し替えられる
+    - まちがった命令でも止まらないように、機械に上限を決められる
+    - Unity で、命令の文字を ScriptableObject に持たせられる
+  prerequisites:
+    - '[サブクラス・サンドボックス](../11-subclass-sandbox/)'
+references:
+  - title: 'Game Programming Patterns: Bytecode(英語)'
+    url: https://gameprogrammingpatterns.com/bytecode.html
+  - title: 'Microsoft Learn: switch ステートメント'
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/statements/selection-statements#the-switch-statement
+  - title: 'Unity Scripting API: TextAreaAttribute(英語)'
+    url: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/TextAreaAttribute.html
+---
+import { Code } from '@astrojs/starlight/components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { bytecodeDiagrams } from '../../../viz/game-patterns/diagrams-8to12';
+import programCode from '../../../../unity/Assets/GamePatterns/12-bytecode/Scripts/SquareProgram.cs?raw';
+import machineCode from '../../../../unity/Assets/GamePatterns/12-bytecode/Scripts/Machine.cs?raw';
+import sceneCode from '../../../../unity/Assets/GamePatterns/12-bytecode/Scripts/GamePatterns12Scene.cs?raw';
+
+[第11回](../11-subclass-sandbox/)では、芸をサブクラスとして書き、基底クラスの道具だけを使わせました。この回は一歩進めて、動きを**クラスではなくデータで**書きます。
+題材は、すごろくです。止まるとコインが増えたり、先へ進めたりするマスがあります。盤を考える人は、マスの効果をどんどん足して、遊びながら数を変えていきたいと思っています。
+
+## マスの効果をコードに書く
+
+この回の盤は、次のようなものです。
+
+<ConceptDiagram diagram={bytecodeDiagrams.boardIntro} />
+
+まず、マスの効果を、[static クラス](../../oop/04-static/) `Squares` の [switch](../../control-flow/02-switch/) に直接書きます。盤を考える人が「コイン2倍」のマスを足したいと言いましたが……
+
+<ConceptDiagram diagram={bytecodeDiagrams.hardcodedSwitch} />
+
+<Run src="game-patterns/12-bytecode/hardcoded.cs" />
+
+コイン2倍 では、何も起きませんでした。switch にまだ書いていないからです。効果を足すたびに、C# を書ける人が switch を書き換え、作り直す必要があります。数を 1 つ変えて試すだけでも、同じです。
+
+<ConceptDiagram diagram={bytecodeDiagrams.rebuild} />
+
+## 命令を数の並びで書く
+
+見方を変えます。マスの効果は「コインを読む」「2 を用意する」「かける」「コインにする」のような、小さな動きの組み合わせです。小さな動きに 1 つずつ番号を付ければ、効果は**数の並び**で書けます。
+
+<ConceptDiagram diagram={bytecodeDiagrams.numbersMean} />
+
+数の並びを読んで動かす係を、**機械** `Machine` と呼ぶことにします。機械は、計算の途中の数を**スタック**に積みます。スタックは、最後に積んだものから取り出す数の山です。ここでは `List<int>` の最後を山のてっぺんとして使います。
+
+<ConceptDiagram diagram={bytecodeDiagrams.stackIdea} />
+
+機械の `Run` は、数の並びを先頭から 1 つずつ読み、switch で命令を選んで動かします。
+
+<ConceptDiagram diagram={bytecodeDiagrams.runLoop} />
+
+<Run src="game-patterns/12-bytecode/vm.cs" />
+
+<Viz id="bytecode" caption="vm.cs のコイン2倍(1 0 2 4 5)を 1 命令ずつ。スタックの数が積まれては取り出されます。" props={{ kind: 'vm', mode: 'double' }} />
+
+コインは 3 から 6 になりました。2 つ目の並び(`0 5 0 2 3 6`)は、5 から 2 を引いた 3 マスだけ進みます。機械は同じまま、数の並びを変えるだけで、違う効果になります。
+
+<Viz id="bytecode" caption="vm.cs の 2 つ目の並び(0 5 0 2 3 6)を 1 命令ずつ。5 と 2 を積み、引いた 3 だけ進みます。" props={{ kind: 'vm', mode: 'forward' }} />
+
+このように、動きを小さな命令の並び(数のデータ)で書き、それを読んで動かす機械を用意する形を **バイトコード** と呼びます。命令 1 つを、小さな数(コンピューターの数の単位「バイト」に入る大きさ)で表すことから来た名前です。
+
+<ConceptDiagram diagram={bytecodeDiagrams.bytecodeIdea} />
+
+## 命令を文字で書く
+
+`1 0 2 4 5` は、書く人にとって読みにくい並びです。そこで、命令を文字で 1 行ずつ書き、係 `Assembler` が数の並びに直します。`Assembler` は、命令の名前と番号の[辞書](../../control-flow/05-collections/)を持ち、`TryGetValue` で引きます。文字は[生文字列リテラル](../../get-started/05-strings/) `"""` に書きます。
+
+<ConceptDiagram diagram={bytecodeDiagrams.assembleFlow} />
+
+<Run src="game-patterns/12-bytecode/assemble.cs" />
+
+文字から直した並びは `1 0 2 4 5` で、vm.cs と同じです。2 つ目の文字は、2 行目の `積む` の後ろに数がありません。数に直すときに見つかったので、機械で動かす前に止められました。
+
+<ConceptDiagram diagram={bytecodeDiagrams.errorsEarly} />
+
+## マスの効果をデータにする
+
+いよいよ盤です。マスの効果を、位置と文字の辞書に書いておきます。止まったマスに文字があれば、数に直して機械で動かします。
+
+<ConceptDiagram diagram={bytecodeDiagrams.boardData} />
+
+<Run src="game-patterns/12-bytecode/board.cs" />
+
+<Viz id="bytecode" caption="board.cs のさいころを 1 回ずつ。目盛りで位置 7 の「積む」の数を変えると、文字だけを書き換えたことになり、最後のコインが変わります。" props={{ kind: 'board' }} />
+
+位置 4 の「2 マス進む」で 6 まで進み、位置 7 の「コイン2倍」でコインが 8 になりました。位置 7 の文字の `積む 2` を `積む 3` にすれば、コイン3倍のマスになります。書き換えたのは文字だけで、機械は作り直していません。
+
+<ConceptDiagram diagram={bytecodeDiagrams.swapSquare} />
+
+## まちがった命令からゲームを守る
+
+マスの文字は、ゲームの外(盤を考える人)から来るデータです。まちがって、ずっと積み続けたり、同じ所を回り続けたりする命令を書くかもしれません。`guard.cs` では、先頭などへ戻る命令 `跳ぶ` を足し、機械に見張りを付けます。スタックは 8 個まで、命令は 100 手まで、取り出す数が足りなければ、その場で止めます。
+
+<Run src="game-patterns/12-bytecode/guard.cs" />
+
+<Viz id="bytecode" caption="guard.cs の 4 つの並びを 1 つずつ。おかしな並びは、見張りが途中で止めます。" props={{ kind: 'guard' }} />
+
+どのまちがいも、機械が止めて理由を返しました。ゲームは止まらずに続きます。
+
+<ConceptDiagram diagram={bytecodeDiagrams.guards} />
+
+命令が使えるのは、機械が用意した命令だけです。ファイルを消す、ほかのプレイヤーのコインを変える、といったことは、命令がないので書けません。
+
+<ConceptDiagram diagram={bytecodeDiagrams.guardWhy} />
+
+## 使わないほうがよい場面
+
+- **効果が少なく、増えない** — switch に書くほうが、短くて読みやすいです。
+- **命令を足し続けている** — 条件の命令、繰り返しの命令……と足していくと、機械が小さなプログラミング言語のように大きくなります。そうなる前に、本当に必要かを考えます。
+- **まちがいを探す道具がない** — 数の並びは、C# のようにエディターが間違いを教えてくれません。文字から直すときの確かめや、1 命令ずつの表示を用意します。
+
+<ConceptDiagram diagram={bytecodeDiagrams.whenNot} />
+
+## 演習
+
+<Exercise id="game-patterns-12-ex1" title="3 マス戻るマスを書く" starter="game-patterns/12-bytecode/ex1.starter.cs" solution="game-patterns/12-bytecode/ex1.cs" hints={["進む に負の数を渡すと戻ります。", "積む 0 と 積む 3 を積んでから 引く で -3 を作り、進む に渡します。"]}>
+「3 マス戻る」マスの命令を、文字で書いてください。命令は 積む・引く・進む を使います。
+
+```text
+はじめ 位置 6
+  積む 0 → [0]
+  積む 3 → [0, 3]
+  引く → [-3]
+  進む → []
+おわり 位置 3
+```
+</Exercise>
+
+<Viz id="bytecode" caption="演習 1 の答えの並びを 1 命令ずつ。0 から 3 を引いた -3 だけ進むので、3 マス戻ります。" props={{ kind: 'vm', mode: 'back' }} />
+
+<ConceptDiagram diagram={bytecodeDiagrams.ex1} />
+
+<Exercise id="game-patterns-12-ex2" title="命令「かける」を機械に足す" starter="game-patterns/12-bytecode/ex2.starter.cs" solution="game-patterns/12-bytecode/ex2.cs" hints={["足す・引く の case と同じ形です。", "b = Pop(); a = Pop(); Push(a * b); です。"]}>
+機械の switch に、命令「かける」の中身を書いてください。
+
+```text
+  コイン → [4]
+  積む 3 → [4, 3]
+  かける → [12]
+  コインにする → []
+おわり コイン 12
+```
+</Exercise>
+
+<Viz id="bytecode" caption="演習 2 の答えで、コイン3倍の並びを 1 命令ずつ。かける が 4 と 3 を取り出して 12 を積みます。" props={{ kind: 'vm', mode: 'triple' }} />
+
+<ConceptDiagram diagram={bytecodeDiagrams.ex2} />
+
+## Unity で使う
+
+この節は、[Unity Basics](../../unity/basics/) を読んだ人向けです。まだの人は飛ばしてかまいません。
+
+マスの命令の文字は、**ScriptableObject** に持たせます。ScriptableObject はゲームオブジェクトに付けず、データだけを持つオブジェクトで、プロジェクトの中に `.asset` のファイルとして置けます([第9回](../09-type-object/)の Unity の節でも使いました)。文字の欄に `[TextArea(3, 8)]` を付けると、Inspector で 3〜8 行の大きな入力欄になり、命令を 1 行ずつ書けます。機械 `Machine` と `Assembler` は、C# の例の `guard.cs` と同じ形です。
+
+<ConceptDiagram diagram={bytecodeDiagrams.unityAsset} />
+
+<ConceptDiagram diagram={bytecodeDiagrams.unityEdit} />
+
+<ConceptDiagram diagram={bytecodeDiagrams.unityScene} />
+
+<details>
+<summary>命令の文字と機械(SquareProgram.cs・Machine.cs)</summary>
+
+<Code code={programCode} lang="csharp" title="Assets/GamePatterns/12-bytecode/Scripts/SquareProgram.cs" />
+
+<Code code={machineCode} lang="csharp" title="Assets/GamePatterns/12-bytecode/Scripts/Machine.cs" />
+
+</details>
+
+<details>
+<summary>場面を作るスクリプト(GamePatterns12Scene.cs)</summary>
+
+<Code code={sceneCode} lang="csharp" title="Assets/GamePatterns/12-bytecode/Scripts/GamePatterns12Scene.cs" />
+
+</details>
+
+試すには、`unity/Assets/GamePatterns/12-bytecode` のフォルダを、URP のプロジェクトの `Assets` に写します。新しい場面で空のゲームオブジェクトを作り、`GamePatterns12Scene` を付けて Play を押します。Space で、さいころを振ります(目は 2・2・1・3 に決めてあります)。
+
+![すごろくの場面の Game ビュー。暗い緑の背景に、横長のマスが 10 個並ぶ。左から 3・5・8 番目のマスは橙色、右端は緑。左から 8 番目の橙色のマスの上に、青い縦長の駒が立つ。左上に黄色い横長の棒がある。](../../../assets/unity/game-patterns/12-bytecode/gameplay.png)
+
+撮影では、Space を 3 回押しました。さいころ 2・2・1 で、駒は位置 7(左から 8 番目のマス)に止まり、コイン2倍の命令でコインが 8 になりました。上の黄色い棒の長さがコインの数です。`board.cs` の 3 行目と同じです。
+
+## 知識チェック
+
+<Quiz id="game-patterns-12-quiz" questions={[
+  { q: 'hardcoded.cs で、コイン2倍 のマスで何も起きなかったのはなぜですか。', choices: ['switch にまだ書いていなかったから', 'コインが 0 だったから', 'Player が static だから'], answer: 0, explain: '効果をコードに書くと、効果を足すたびに switch を書き換えて作り直します。' },
+  { q: 'vm.cs の並び 1 0 2 4 5 で、4(かける)を読んだときのスタックの変化はどれですか。', choices: ['[3, 2] → [6]', '[3] → [3, 2]', '[6] → []'], answer: 0, explain: 'かける は上の 2 つを取り出し、かけた答えを積みます。' },
+  { q: 'assemble.cs で、書きまちがいが見つかったのはいつですか。', choices: ['機械で動かしている途中', '文字を数の並びに直すとき', 'ゲームが終わった後'], answer: 1, explain: 'Assembler が 1 行ずつ直すときに、数がないことを見つけて Error に入れます。' },
+  { q: 'board.cs で、位置 7 をコイン3倍のマスにするには、何を書き換えますか。', choices: ['Machine の switch', '位置 7 の文字の 積む 2 を 積む 3 に', 'Player のクラス'], answer: 1, explain: 'マスの効果はデータなので、文字だけを書き換えます。機械は作り直しません。' },
+  { q: 'guard.cs で、跳ぶ 0 だけの並びが止まったのはなぜですか。', choices: ['スタックがいっぱいになったから', '100 手で打ち切る見張りがあるから', '跳ぶ が知らない命令だから'], answer: 1, explain: '外から来る命令は、ずっと終わらないかもしれません。機械が回数に上限を決めて止めます。' },
+]} />
+
+## まとめ
+
+<Summary>
+- マスの効果をコードの switch に書くと、効果を足したり数を変えたりするたびに作り直す。
+- バイトコードは、動きを小さな命令の並び(数のデータ)で書き、それを読んで動かす機械を用意する形。
+- 機械は、計算の途中の数をスタックに積み、命令ごとに取り出して計算する。
+- 命令は文字で書いて数の並びに直すと読みやすく、書きまちがいを動かす前に見つけられる。
+- マスの効果がデータなら、文字を書き換えるだけで効果が変わる。
+- 外から来る命令は、スタックの大きさと手数に上限を決めて見張る。命令が使えるのは、機械が用意した命令だけ。
+- Unity では、命令の文字を ScriptableObject に持たせ、`[TextArea]` で Inspector から書き換えられる。
+</Summary>
+
+これで、このパスの第8〜12回は終わりです。[概要](../)に戻ると、全体の地図と、これから足される回の予定、進み具合を確かめられます。
+
+:::note[参考書]
+この回の題材は『Game Programming Patterns』(Robert Nystrom)の「[Bytecode](https://gameprogrammingpatterns.com/bytecode.html)」でも扱われています(英語・Web で無料で読めます)。このページの説明・例・コードは、このサイトで独自に書いたものです。
+:::
