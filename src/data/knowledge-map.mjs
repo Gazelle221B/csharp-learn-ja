@@ -152,6 +152,9 @@ export const knowledgeMap = [
       { id: 'ms-devenv', label: 'C# を書く道具を整える', term: '警告、言語サーバー、.editorconfig、dotnet format', pages: ['missing-semester/04-development-environment'] },
       { id: 'ms-vim', label: 'キーだけでファイルを直す', term: 'Vim のモード、動き、操作、検索と置換', pages: ['missing-semester/05-vim'] },
       { id: 'ms-debugging', label: '原因と遅い所を探す', term: 'printf デバッグ、ログ、ブレークポイント、例外の知らせ、time、Stopwatch', pages: ['missing-semester/06-debugging-profiling'] },
+      { id: 'ms-git', label: '変更を記録して、枝に分けてまとめる', term: 'add と commit、blob・tree・commit、branch と merge、衝突、clone・push・pull、.gitignore', pages: ['missing-semester/07-version-control'] },
+      { id: 'ms-shipping', label: 'コードを包んで配る', term: 'dotnet pack、dotnet add package、版の番号、packages.lock.json、dotnet publish、GitHub Actions', pages: ['missing-semester/08-shipping-code'] },
+      { id: 'ms-security', label: '何を守るかを見分ける', term: 'エントロピー、ハッシュ、鍵導出、AES、公開鍵、署名', pages: ['missing-semester/09-security'] },
     ],
   },
   {

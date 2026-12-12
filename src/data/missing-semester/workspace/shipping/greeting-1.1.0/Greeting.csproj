@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <PackageId>Learner.Greeting</PackageId>
+    <Version>1.1.0</Version>
+    <Authors>Learner</Authors>
+    <Description>あいさつの文を作る小さなライブラリ</Description>
+  </PropertyGroup>
+
+</Project>

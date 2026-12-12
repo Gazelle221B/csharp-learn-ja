@@ -898,6 +898,74 @@ export const conceptRecaps = {
     recap: 'プロファイラーは、どのメソッドが時間を使ったかを自動で調べます。のぞき見るサンプリングが主です。',
     heading: { path: 'プロファイラー: 時間の使い道を自動で調べる' },
   },
+  'git-commit': {
+    recap: 'git add で次の記録に入れる物を台に載せ、git commit で 1 回分の記録にします。git status で今を見ます。',
+    heading: { path: 'ステージと記録: git add と git commit' },
+  },
+  'git-objects': {
+    recap: '記録は中身・フォルダの一覧・コミットの 3 種類で、中身から計算した番号で呼びます。main は番号を書いた紙です。',
+    heading: { path: '中身をのぞく: 3 種類の記録と名前' },
+  },
+  'git-branch': {
+    recap: 'ブランチはコミットを指す名前の紙です。git switch -c で作って移り、git merge で取り込みます。',
+    heading: { path: '枝を分ける: git branch と git switch' },
+  },
+  'merge-conflict': {
+    recap: '同じ所を違うように変えると merge が止まります。印の行を消して残したい形にし、add と commit で終えます。',
+    heading: { path: '同じ所を変えたとき: 衝突を解く' },
+  },
+  'git-remote': {
+    recap: '共有の棚(リモート)へ git push で送り、git clone で写し、git pull で受け取ります。',
+    heading: { path: 'ほかの場所とやり取りする: clone・push・pull' },
+  },
+  gitignore: {
+    recap: '作り直せる bin や obj、秘密のファイルは、.gitignore に書いて記録から外します。',
+    heading: { path: '記録しないファイル: .gitignore' },
+  },
+  'dotnet-pack': {
+    recap: 'dotnet pack はビルドして .nupkg の包みを作ります。中には dll と、名前と版を書いた nuspec が入ります。',
+    heading: { path: '包みを作る: dotnet pack' },
+  },
+  semver: {
+    recap: '版の番号は大.中.小。小は直しただけ、中は足しただけ、大は前の呼び方が使えなくなる変更です。',
+    heading: { path: '版の番号の決まり' },
+  },
+  'lock-file': {
+    recap: 'packages.lock.json は実際に使った版を書き留めます。--locked-mode は食い違いを見つけると止めます。',
+    heading: { path: '借りる版を固定する: packages.lock.json' },
+  },
+  'dotnet-publish': {
+    recap: 'publish は、ランタイムを別に入れるフレームワーク依存と、全部入りの自己完結の 2 通りで配れます。',
+    heading: { path: 'できたプログラムを配る: dotnet publish' },
+  },
+  ci: {
+    recap: 'CI は push のたびに、別のパソコンで最初から作り直して確かめます。GitHub では Actions で動かします。',
+    heading: { path: '自動でビルドする: GitHub Actions' },
+  },
+  entropy: {
+    recap: '当てにくさは、作り方の選べる数からビットで数えます。1 ビット増えると、試す数は 2 倍です。',
+    heading: { path: 'パスワードの当てにくさ: エントロピー' },
+  },
+  hash: {
+    recap: 'ハッシュは中身の指紋です。同じ入力なら同じ数で、数から元に戻せず、同じ数の別の入力も探せません。',
+    heading: { path: 'ハッシュ: 中身の指紋' },
+  },
+  kdf: {
+    recap: 'パスワードは、塩を混ぜて何十万回も重ねる PBKDF2 で鍵にして保存し、FixedTimeEquals で比べます。',
+    heading: { path: 'パスワードを保存する: 鍵導出' },
+  },
+  'symmetric-encryption': {
+    recap: 'AES は同じ鍵で閉じて開けます。鍵は先を読まれない乱数で作り、nonce は使い回しません。',
+    heading: { path: '同じ鍵で閉じて開ける: AES' },
+  },
+  'public-key': {
+    recap: '公開鍵は配ってよく、閉じるのに使います。開けられるのは、組の秘密鍵を持つ本人だけです。',
+    heading: { path: '公開鍵と秘密鍵: RSA' },
+  },
+  signature: {
+    recap: '署名は秘密鍵で付け、公開鍵で確かめます。書いた人と、書き換えが無いことが分かります。',
+    heading: { path: '署名: 書いた人と、書き換えの有無' },
+  },
   random: {
     recap: "Random で、くじのように数を選べます。同じ実行環境で同じ初期値を使い、同じ順に呼ぶと数の並びを再現できます。",
     example: "Random draw = new Random(17);\nConsole.WriteLine(draw.Next(1, 7));",
@@ -910,7 +978,7 @@ export const conceptRecaps = {
   },
   nuget: {
     recap: "NuGet を使うと、他の人が公開した便利な道具を、自分のプロジェクトに追加できます。",
-    heading: { course: "自分のパソコンで NuGet の道具を追加する" },
+    heading: { path: "包みを借りる: dotnet add package", course: "自分のパソコンで NuGet の道具を追加する" },
   },
   "unit-test": {
     recap: "計算などの小さな部分に値を渡し、予想した答えと比べます。xUnit で確認の実行と合否の記録を任せられます。",

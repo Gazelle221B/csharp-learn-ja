@@ -1,0 +1,231 @@
+---
+title: パッケージと配布
+description: 自分で作った小さなライブラリを NuGet のパッケージ(.nupkg)にして手元の取り先に置き、別のプロジェクトから dotnet add package で借ります。版の番号の決まり、packages.lock.json、dotnet publish の 2 つの配り方、GitHub Actions の設定を、実際の出力で確かめます。
+tldr:
+  - '🎯 コードを包んで配り、ロック ファイルで同じ版を使える!'
+  - '💡 版の番号は大・中・小の 3 つの数で、変わり方を伝える'
+  - '⚠️ 1 つ目の数が上がった版は、前の呼び方が使えないことがある'
+sidebar:
+  order: 8
+module:
+  minutes: 60
+  level: 中級
+  objectives:
+    - dotnet pack でパッケージを作り、中身を確かめられる
+    - dotnet add package で借り、csproj に書かれる行を読める
+    - 版の番号の 3 つの数が、何を伝えるかを説明できる
+    - packages.lock.json で、借りる版を固定できる
+    - dotnet publish の 2 つの配り方の違いを説明できる
+  prerequisites:
+    - '[バージョン管理と Git](../07-version-control/)'
+    - '[開発環境とツール](../04-development-environment/)'
+references:
+  - title: 'The Missing Semester 2026（原文）, Shipping Code'
+    url: https://missing.csail.mit.edu/2026/shipping-code/
+  - title: 'The Missing Semester 2020, Metaprogramming'
+    url: https://missing.csail.mit.edu/2020/metaprogramming/
+  - title: 'Microsoft Learn — パッケージのバージョン管理(NuGet)'
+    url: https://learn.microsoft.com/ja-jp/nuget/concepts/package-versioning
+  - title: 'Microsoft Learn — プロジェクト ファイルのパッケージ参照(ロック ファイル)'
+    url: https://learn.microsoft.com/ja-jp/nuget/consume-packages/package-references-in-project-files
+  - title: 'Microsoft Learn — .NET アプリケーションの発行の概要'
+    url: https://learn.microsoft.com/ja-jp/dotnet/core/deploying/
+  - title: 'Microsoft Learn — dotnet pack'
+    url: https://learn.microsoft.com/ja-jp/dotnet/core/tools/dotnet-pack
+  - title: 'Semantic Versioning 2.0.0(日本語)'
+    url: https://semver.org/lang/ja/
+---
+import { Quiz, Summary, Viz } from '../../../components';
+import ShellSession from '../../../components/ShellSession.astro';
+import WorkspaceFile from '../../../components/WorkspaceFile.astro';
+import { steps } from '../../../data/missing-semester/sessions';
+
+自分のパソコンで動いたプログラムを、ほかの人のパソコンでも同じように動かす。それには「何を一緒に渡すか」「どの版を使うか」をはっきりさせる必要があります。
+この回では、C# のコードを **パッケージ**(包み)にして配る流れと、できあがったプログラムを配る形を、実際のコマンドで確かめます。
+
+:::note[出典とライセンス]
+MIT の講義「The Missing Semester of Your CS Education」の「Shipping Code」(2026 年版)と「Metaprogramming」(2020 年版)をもとに、日本語の説明と図と例を作りました。原文の Python のパッケージと pip の話を、C# の NuGet と `dotnet` の道具に置き換えています。例を毎回同じ結果にするため、インターネットの nuget.org ではなく、手元のフォルダを取り先にしています。原文と同じ CC BY-NC-SA 4.0 で公開しています。[原文](https://missing.csail.mit.edu/2026/shipping-code/)・[ライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)
+:::
+
+## 借りたい部品が無いと
+
+例のフォルダ `shipping/app` の `Program.cs` は、別の人が作った `Learner.Greeting` という部品の `Greeter.Hello` を呼びます。
+
+<WorkspaceFile file="shipping/app/Program.cs" />
+
+この部品は、まだ手元にありません。ビルドすると止まります。
+
+<ShellSession id="l8-missing" caption="CS0246: Learner という名前が見つからない、というエラーです。" />
+
+ほかの人の部品を使うには、部品の入った包みを取ってきて、プロジェクトに「この包みを使う」と書きます。C# の包みが **NuGet パッケージ** で、包みを置いておく所を **取り先**(パッケージ ソース)と呼びます。ふだんの取り先は、インターネットの nuget.org です。
+
+## 包みを作る: dotnet pack
+
+ここでは、部品を作る側にもなってみます。`shipping/greeting-1.0.0` が、部品のプロジェクトです。
+
+<WorkspaceFile file="shipping/greeting-1.0.0/Greeting.cs" />
+
+csproj には、包みの名前(`PackageId`)と版(`Version`)を書きます。
+
+<WorkspaceFile file="shipping/greeting-1.0.0/Greeting.csproj" lang="xml" />
+
+`dotnet pack` が、ビルドしてから包みを作ります。`-o feed` で、隣の `feed` フォルダに置きます。この `feed` を、手元の取り先として使います。
+
+<ShellSession id="l8-pack" caption=".nupkg が包みです。中身は zip と同じ形なので、unzip -l で一覧を見られます(日時は作った時で変わります)。" />
+
+包みの中の大事な物は 2 つです。
+
+- `lib/net10.0/Greeting.dll`: ビルドした部品そのもの。`net10.0` は「.NET 10 で使える」という印
+- `Learner.Greeting.nuspec`: 名前・版・作った人などを書いた札。csproj に書いた値から作られます
+
+readme が無い、という案内も出ました。nuget.org に出すときは、使い方を書いた readme を付けるのが勧められています。
+
+## 包みを借りる: dotnet add package
+
+使う側の `shipping/app` には、取り先を決める `nuget.config` を置いてあります。いつもの nuget.org を外して、隣の `feed` だけを見るようにしています。
+
+<WorkspaceFile file="shipping/app/nuget.config" lang="xml" />
+
+`dotnet add package 名前 --version 版` で借ります。
+
+<ShellSession id="l8-add" caption="csproj に PackageReference の行が書き足され、dotnet run が通ります。取ってきた包みは ../packages に置かれます。" />
+
+`info : X.509 …` の 2 行は、包みに付いた署名を確かめるための案内です(署名は[第9回](../09-security/)で見ます)。この画面は Windows の Git Bash で記録したもので、この 2 行は OS によって文面が変わることがあります。
+
+包みを作ってから動くまでを、図でたどります。
+
+<Viz id="shipping" caption="上の 2 つの画面の出力から、作る側(pack)と使う側(add・run)の流れを段階ごとに描きます。" props={{ kind: 'package', steps: [...steps('l8-pack'), ...steps('l8-add')] }} />
+
+:::tip[取ってきた包みの置き場]
+ふだんの置き場は、ホームの中の `.nuget/packages` です。1 度取った包みは、別のプロジェクトでもそこから使い回します。この例では `nuget.config` の `globalPackagesFolder` で、隣の `packages` に変えています。
+:::
+
+## 版の番号の決まり
+
+部品を作る側が、1.0.0 の次に 1.1.0、2.0.0 を出したとします。
+
+<WorkspaceFile file="shipping/greeting-2.0.0/Greeting.cs" />
+
+版の番号 `大.中.小` には、広く使われている決まり(**セマンティック バージョニング**、意味のある版の番号)があります。
+
+- **小**(3 つ目、patch): 不具合を直しただけ。呼び方は何も変わらない
+- **中**(2 つ目、minor): 新しい物を足した。前の呼び方は、そのまま使える
+- **大**(1 つ目、major): 前の呼び方が使えなくなる変更がある
+
+1.1.0 は `Bye` を足しただけ、2.0.0 は `Hello` に引数を足したので、前の `Hello("Ada")` が通らなくなりました。
+
+<ShellSession id="l8-semver" caption="--outdated は、もっと新しい版があるかを見せます。1.1.0 では動き、2.0.0 では CS7036 で止まります。" />
+
+<Viz id="shipping" caption="上の画面の出力から、版を上げるたびに 3 つの数のどこが変わり、ビルドがどうなったかを並べます。" props={{ kind: 'semver', steps: steps('l8-semver') }} />
+
+決まりは約束なので、守るかどうかは作る人しだいです。大きい数が同じでも、上げたら試してから使います。
+
+**やってみよう**: 2.0.0 にした後、`Program.cs` をどう直せば通るでしょう。
+
+<details>
+<summary>答え</summary>
+
+2.0.0 の `Hello` は、名前と呼び方の 2 つを受け取ります。`Greeter.Hello("Ada", "さん")` のように、2 つ目を足せば通ります。大きい数が上がったときは、こうして使う側を直す必要があります。
+
+</details>
+
+## 借りる版を固定する: packages.lock.json
+
+csproj の `Version="1.0.0"` は、「1.0.0 以上」という意味です。取り先に 1.0.0 が無ければ、それより上でいちばん低い版を使います。同じ csproj でも、取り先の様子しだいで、別のパソコンで別の版を借りることがあります。
+
+これを防ぐのが **ロック ファイル**(lock、錠をかけたように版を固定するファイル)`packages.lock.json` です。実際に使った版と、包みの中身から計算した番号(`contentHash`)を書き留めます。
+
+<ShellSession id="l8-lock" caption="--use-lock-file でロック ファイルを作り、csproj だけを 1.1.0 に変えると、--locked-mode が NU1004 で止めます。ふつうの restore で書き直すと 1.1.0 になります。" />
+
+- `requested`: csproj に書いた範囲。`[1.0.0, )` は「1.0.0 以上」
+- `resolved`: 実際に使った版
+- `--locked-mode`: ロック ファイルと食い違ったら、勝手に書き直さずに止める
+
+ロック ファイルは、Git で記録に入れます。そうすると、仲間のパソコンや自動のビルドでも同じ版を借ります。
+
+## できたプログラムを配る: dotnet publish
+
+ライブラリではなく、動かすプログラム(`shipping/hello`)を配るときは `dotnet publish` を使います。配り方は 2 つあります。
+
+- **フレームワーク依存**(ふだんの形): 自分のコードだけを渡す。受け取る側に .NET のランタイム(動かすための部品)が必要
+- **自己完結**(`--self-contained`): ランタイムも全部一緒に渡す。受け取る側に .NET が無くても動くが、大きい。`-r` で、動かすパソコンの種類(`linux-x64` など、RID と呼ぶ)を決める
+
+<ShellSession id="l8-publish" caption="fd は 5 つのファイルで 186K、sc は 192 個のファイルで 80M でした。linux-x64 向けの sc は、この Windows では動かしていません。" />
+
+`ls fd` の `Hello.exe` は、Windows で作ったときだけできる、起動用のファイルです。Linux と Mac では、拡張子の無い `Hello` になります。どこでも動くのは、`dotnet Hello.dll` の形です。
+
+<Viz id="shipping" caption="上の画面の出力から、2 つの配り方の中身と大きさを比べます。" props={{ kind: 'publish', steps: steps('l8-publish') }} />
+
+### 中身をまるごと箱に入れる: コンテナ
+
+ランタイムより下の、OS の部品まで一緒に包む方法もあります。**コンテナ**(Docker など)は、OS の一部・ランタイム・プログラムを 1 つの箱(イメージ)にまとめ、どのパソコンでも同じ箱の中で動かします。箱の作り方は `Dockerfile` に書きます。
+
+<WorkspaceFile file="shipping/hello/Dockerfile" lang="dockerfile" />
+
+1 段目の SDK(作る道具)入りの箱で publish し、2 段目の小さなランタイムだけの箱に結果を写します。作る道具を配る箱に入れないので、小さくなります。このページでは Docker を動かしていません(動かすには Docker Desktop などが必要です)。
+
+## 自動でビルドする: GitHub Actions
+
+ロック ファイルと publish を組み合わせると、「push するたびに、別のパソコンで最初から作り直して確かめる」ことができます。これを **CI**(継続的インテグレーション、こまめにまとめて確かめること)と呼びます。GitHub では、GitHub Actions という仕組みで動かします。設定は、リポジトリの `.github/workflows/` に置く YAML のファイルです。
+
+<WorkspaceFile file="shipping/ci/build.yml" lang="yaml" />
+
+- `on`: いつ動かすか。ここでは main への push と、プルリクエスト(取り込みのお願い)のとき
+- `runs-on`: どのパソコンで動かすか。GitHub が用意する Ubuntu(Linux)
+- `steps`: 上から順に行うこと。`uses` は人が作った手順の部品、`run` はコマンド
+
+`dotnet restore --locked-mode` があるので、ロック ファイルを直し忘れた push は、ここで止まります。このページでは、設定を見せるだけで、動かしてはいません。
+
+**やってみよう**: `dotnet build --no-restore` の `--no-restore` は、なぜ付けたのでしょう。
+
+<details>
+<summary>答え</summary>
+
+`dotnet build` は、ふだんは最初に restore(包みを取ってくること)もします。1 つ前の段で `--locked-mode` で取ってきたので、もう一度取らないよう `--no-restore` を付けました。ロック ファイルで確かめた後に、別の決まりで取り直すことがなくなります。
+
+</details>
+
+## 課題
+
+原文の演習(版の指定の書き方、ロック ファイル、CI の設定)をもとに、このサイトで作った課題です。
+
+1. 原文は、Rust の道具で版の範囲を書く方法を調べる課題です。NuGet では、`Version="1.*"` と書くと「1 で始まる中で、いちばん新しい版」になります。`shipping/app` で 1.0.0・1.1.0・2.0.0 が取り先にあるとき、どの版を借りるか確かめてください。
+2. ロック ファイルを Git の記録に入れないと、どんなことが起きるでしょう。課題 1 の `1.*` と合わせて考えてください。
+3. 上の `build.yml` で、Windows と Linux の両方でビルドするには、どこを変えればよいか調べてください(ヒント: GitHub Actions の `matrix`)。
+4. `Dockerfile` の 2 段目を、SDK 入りの箱のままにすると、何が困るでしょう。
+
+<details>
+<summary>ヒントと解答例</summary>
+
+1. 1.1.0 を借ります。2.0.0 は 1 で始まらないので選ばれません。範囲の書き方はほかに、`[1.0.0, 2.0.0)`(1.0.0 以上、2.0.0 より下)などがあります。
+
+<ShellSession id="l8-ex1" caption="課題 1 の解答例。要求済み 1.*、解決済み 1.1.0 です。" />
+
+2. 取り先に 1.2.0 が出た後に restore したパソコンは 1.2.0 を、その前に restore したままのパソコンは 1.1.0 を使います。同じ記録から作ったのに、仲間と違う版で動くことになります。ロック ファイルを記録に入れておけば、`--locked-mode` が「食い違い」として教えてくれます。
+
+3. `runs-on: ${{ matrix.os }}` と書き、その上に `strategy: matrix: os: [ubuntu-latest, windows-latest]` を足します。同じ手順が、2 つのパソコンで並んで動きます。
+
+4. SDK は作るための道具一式なので、ランタイムだけの箱よりずっと大きくなります。配る物が大きくなり、使わない道具も一緒に配ることになります。
+
+</details>
+
+## 知識チェック
+
+<Quiz id="missing-semester-08-quiz" questions={[
+  { q: '`dotnet add package` を打つと、csproj に何が書き足される？', choices: ['包みの中の dll の場所', 'PackageReference の行(名前と版)', '取り先の住所'], answer: 1, explain: 'csproj には「この名前の、この版の包みを使う」とだけ書きます。取り先は nuget.config、取ってきた物は置き場のフォルダにあります。' },
+  { q: '3.4.1 の次に、前の呼び方が使えなくなる変更を出すときの版は？', choices: ['3.4.2', '3.5.0', '4.0.0'], answer: 2, explain: '前の呼び方が使えなくなる変更は、1 つ目(大)の数を上げます。足しただけなら 3.5.0、直しただけなら 3.4.2 です。' },
+  { q: '`packages.lock.json` を使う一番の目的は？', choices: ['どのパソコンでも同じ版を借りること', 'ビルドを速くすること', '包みを小さくすること'], answer: 0, explain: '実際に使った版と中身の番号を書き留め、--locked-mode で食い違いを止めます。' },
+  { q: '`--self-contained` で publish すると？', choices: ['受け取る側に .NET のランタイムが必要になる', 'ファイルが少なく、小さくなる', 'ランタイムも一緒に入り、大きくなる'], answer: 2, explain: '例では 5 個 186K が、192 個 80M になりました。その代わり、受け取る側に .NET が無くても動きます。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 部品は NuGet パッケージ(.nupkg)にして配ります。`dotnet pack` で作り、中には dll と、名前・版を書いた nuspec が入ります。
+- `dotnet add package` で借りると、csproj に PackageReference の行が入ります。取り先は `nuget.config` で決められます。
+- 版の番号は `大.中.小`。小は直しただけ、中は足しただけ、大は前の呼び方が使えなくなる変更です。
+- `packages.lock.json` が実際に使った版を書き留め、`--locked-mode` で食い違いを止めます。記録に入れて共有します。
+- `dotnet publish` は、ランタイムを別に入れてもらうフレームワーク依存(小さい)と、全部入りの自己完結(大きい)の 2 通りで配れます。
+</Summary>
+
+次の[第9回 セキュリティと暗号](../09-security/)では、パスワードの強さ、ハッシュ、暗号、署名のしくみを、C# のコードで確かめます。

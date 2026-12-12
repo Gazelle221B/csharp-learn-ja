@@ -72,6 +72,9 @@
 | [開発環境とツール](../src/content/docs/missing-semester/04-development-environment.mdx) | dotnet build の警告を読む、言語サーバーとエディターの知らせ、.editorconfig で知らせの重さを決める、dotnet format で書き方をそろえる |
 | [エディター Vim](../src/content/docs/missing-semester/05-vim.mdx) | Vim のモードと閉じ方、Vim の動き、Vim の操作 + 動き、Vim で探す・置き換える、.vimrc とほかの道具の Vim モード |
 | [デバッグとプロファイリング](../src/content/docs/missing-semester/06-debugging-profiling.mdx) | printf デバッグ、ログの段階、デバッガーとブレークポイント、例外の知らせの at の行を読む、time で real・user・sys を測る、プロファイラー |
+| [バージョン管理と Git](../src/content/docs/missing-semester/07-version-control.mdx) | git add と git commit で版を記録する、blob・tree・commit と、番号を指す名前、ブランチを作り、merge でまとめる、衝突を解く、clone・push・pull でやり取りする、.gitignore で記録しない物を決める |
+| [パッケージと配布](../src/content/docs/missing-semester/08-shipping-code.mdx) | dotnet pack でパッケージを作る、版の番号の決まり、packages.lock.json で版を固定する、dotnet publish の 2 つの配り方、GitHub Actions で自動でビルドする、NuGet パッケージ |
+| [セキュリティと暗号](../src/content/docs/missing-semester/09-security.mdx) | パスワードの当てにくさ(エントロピー)、ハッシュ(SHA-256)、パスワードから鍵を作る(鍵導出)、AES で閉じて開ける、公開鍵と秘密鍵、署名で、書いた人と書き換えを確かめる |
 
 ## コース
 

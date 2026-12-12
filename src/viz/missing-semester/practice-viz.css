@@ -1,0 +1,163 @@
+/* Missing Semester 第7〜9回の図(Git・パッケージと配布・暗号)。shell-viz.css と tools-viz.css の部品に足します。 */
+
+/* ファイルの札(作業フォルダ・ステージ・記録の間を動く) */
+.msv-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .3rem;
+  min-height: 1.9rem;
+  align-items: center;
+}
+
+.msv-chip-file {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  padding: .15rem .5rem;
+  border-radius: 6px;
+  border: 1.5px solid var(--viz-border);
+  background: var(--viz-surface);
+  font-family: var(--sl-font-mono, Consolas, monospace);
+  font-size: .8125rem;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.msv-chip-file[data-state="new"] { border-style: dashed; }
+.msv-chip-file[data-state="changed"] { border-color: var(--viz-warning); }
+.msv-chip-file[data-state="ready"] {
+  border-color: var(--viz-value);
+  background: color-mix(in srgb, var(--viz-value) 12%, var(--viz-surface));
+}
+
+/* コミットの木(git log --graph の行) */
+.msv-graph {
+  margin: 0;
+  padding: .35rem 0;
+  list-style: none;
+  display: grid;
+  gap: 2px;
+  border-radius: 8px;
+  background: var(--viz-panel);
+  font-size: .8125rem;
+  min-width: 0;
+}
+
+.msv-graph li {
+  display: grid;
+  grid-template-columns: 3.2rem minmax(0, 1fr);
+  align-items: start;
+  gap: .35rem;
+  padding: .1rem .5rem;
+  border-inline-start: 3px solid transparent;
+}
+
+.msv-graph li[data-new] {
+  border-inline-start-color: var(--viz-accent);
+  background: color-mix(in srgb, var(--viz-accent) 12%, transparent);
+}
+
+.msv-graph .msv-lane {
+  font-family: var(--sl-font-mono, Consolas, monospace);
+  white-space: pre;
+  color: var(--viz-accent);
+  font-weight: 700;
+  overflow: hidden;
+}
+
+.msv-graph .msv-commit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .3rem;
+  align-items: center;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.msv-graph code {
+  padding: 0 .3rem;
+  border-radius: 4px;
+  background: var(--viz-surface);
+}
+
+/* 名前の札(ブランチ名や HEAD) */
+.msv-ref {
+  display: inline-block;
+  padding: 0 .4rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--viz-value);
+  color: var(--viz-value);
+  font-family: var(--sl-font-mono, Consolas, monospace);
+  font-size: .75rem;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.msv-ref[data-head] {
+  border-color: var(--viz-accent);
+  color: var(--viz-accent);
+}
+
+/* 16 進数の升目(ハッシュの 1 文字ずつ) */
+.msv-hex {
+  display: grid;
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+  gap: 2px;
+  margin: 0;
+  padding: .35rem;
+  border-radius: 8px;
+  background: var(--viz-panel);
+  font-family: var(--sl-font-mono, Consolas, monospace);
+  font-size: .8125rem;
+  line-height: 1.6;
+  text-align: center;
+  min-width: 0;
+}
+
+.msv-hex span {
+  border-radius: 3px;
+  min-width: 0;
+}
+
+.msv-hex span[data-diff] {
+  background: color-mix(in srgb, var(--viz-warning) 26%, transparent);
+  font-weight: 700;
+}
+
+.msv-hex span[data-same] {
+  background: color-mix(in srgb, var(--viz-value) 18%, transparent);
+}
+
+/* 版の番号(MAJOR.MINOR.PATCH) */
+.msv-version {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--sl-font-mono, Consolas, monospace);
+  font-size: .9375rem;
+  font-weight: 700;
+}
+
+.msv-version span {
+  padding: .05rem .35rem;
+  border-radius: 5px;
+}
+
+.msv-version span[data-part="major"][data-changed] { background: color-mix(in srgb, var(--viz-warning) 26%, transparent); }
+.msv-version span[data-part="minor"][data-changed] { background: color-mix(in srgb, var(--viz-value) 24%, transparent); }
+.msv-version span[data-part="patch"][data-changed] { background: color-mix(in srgb, var(--viz-reference) 24%, transparent); }
+
+/* 鍵の札(公開鍵・秘密鍵) */
+.msv-key-tag {
+  display: inline-block;
+  padding: .05rem .5rem;
+  border-radius: 6px;
+  border: 1.5px solid var(--viz-value);
+  font-size: .8125rem;
+  font-weight: 700;
+}
+
+.msv-key-tag[data-kind="private"] {
+  border-color: var(--viz-warning);
+  border-style: double;
+  border-width: 3px;
+}

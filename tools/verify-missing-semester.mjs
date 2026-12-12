@@ -21,9 +21,14 @@
 // 5. Windows の dotnet が出す \home\learner\… の形の場所(1 の取り除きの後に残る)は、/ で区切る形にそろえる。
 //    Linux と Mac の dotnet が出す /home/learner/… と同じ見た目にするため。
 // 6. 手順に vary(正規表現の文字列の配列)があれば、照合の前に、記録と実行の両方で当たった所を … に置き換える。
-//    時間のように毎回変わる数に使う。記録には実際に動かしたときの出力を、そのまま「例」として残す。
+//    時間のように毎回変わる数に使う。^ と $ は 1 行ごとの頭と終わりに当たる(m の印で読む)。記録には実際に動かしたときの出力を、そのまま「例」として残す。
 //    変わらない部分(行の並び、ラベル、プログラムが出した大小の判定)は、そのまま照合する。
-// PATH は /usr/bin と dotnet の場所だけにし、LANG・LC_ALL は C.UTF-8、TZ は UTC に固定する。
+// 7. git を使う例(印 git の付いた例)は、git の名前・メール・時刻を環境変数で固定し、
+//    手元のグローバル設定とシステムの設定を読まない(GIT_CONFIG_GLOBAL=/dev/null、GIT_CONFIG_NOSYSTEM=1)。
+//    既定のブランチ名 main と core.autocrlf=false も環境変数(GIT_CONFIG_COUNT)で渡す。
+//    これでコミットの番号(ハッシュ)まで毎回同じになる。名前とメールは架空のもの(Learner <learner@example.com>)。
+// PATH は /usr/bin と dotnet の場所だけにし(印 git の付いた例は git の場所も足す)、
+// LANG・LC_ALL は C.UTF-8、TZ は UTC に固定する。
 // dotnet のメッセージは DOTNET_CLI_UI_LANGUAGE=ja で日本語にそろえる。
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
@@ -70,6 +75,22 @@ function dotnetDir() {
   return path.posix.dirname(found);
 }
 
+// git の記録を毎回同じにするための設定(架空の名前と、固定した時刻)。
+const gitEnvironment = [
+  'export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_TERMINAL_PROMPT=0',
+  'export GIT_AUTHOR_NAME=Learner GIT_AUTHOR_EMAIL=learner@example.com GIT_COMMITTER_NAME=Learner GIT_COMMITTER_EMAIL=learner@example.com',
+  "export GIT_AUTHOR_DATE='2026-12-01T10:00:00+09:00' GIT_COMMITTER_DATE='2026-12-01T10:00:00+09:00'",
+  'export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=init.defaultBranch GIT_CONFIG_VALUE_0=main GIT_CONFIG_KEY_1=core.autocrlf GIT_CONFIG_VALUE_1=false',
+];
+
+/** The folder that holds git, as this bash spells it (Git Bash keeps it outside /usr/bin). */
+function gitDir() {
+  const result = run(bash, ['--norc', '--noprofile', '-c', 'command -v git']);
+  const found = result.stdout.trim();
+  if (!found) throw new Error('git が見つかりません。Git を入れてください。');
+  return path.posix.dirname(found);
+}
+
 function quote(text) {
   return `'${text.replaceAll("'", `'\\''`)}'`;
 }
@@ -83,6 +104,7 @@ function script(session, pathValue) {
     'export LANG=C.UTF-8 LC_ALL=C.UTF-8 TZ=UTC COLUMNS=80',
     'export DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1 DOTNET_CLI_UI_LANGUAGE=ja',
     'unset GREETING CDPATH BASH_ENV ENV',
+    ...gitEnvironment,
     'cd "$HOME"',
     'shopt -s expand_aliases',
     'set -m',
@@ -123,7 +145,7 @@ export function normalize(text, sandboxHost) {
 
 /** vary に書いた、毎回変わる所を … に置き換えます(照合のときだけ使います)。 */
 export function mask(text, vary = []) {
-  return vary.reduce((result, pattern) => result.replace(new RegExp(pattern, 'g'), '…'), text);
+  return vary.reduce((result, pattern) => result.replace(new RegExp(pattern, 'gm'), '…'), text);
 }
 
 function displayDir(dir) {
@@ -165,7 +187,8 @@ function replayLocal(id, session, context) {
     writeFileSync(path.join(sandboxHost, 'cmd', `setup-${index}`), toLocalCommand(command)));
   session.steps.forEach((step, index) =>
     writeFileSync(path.join(sandboxHost, 'cmd', String(index)), toLocalCommand(step.cmd)));
-  writeFileSync(path.join(sandboxHost, 'run.sh'), script(session, context.path));
+  const pathValue = session.git && context.git !== '/usr/bin' ? `${context.path}:${context.git}` : context.path;
+  writeFileSync(path.join(sandboxHost, 'run.sh'), script(session, pathValue));
   const result = run(bash, ['--norc', '--noprofile', `${sandboxPosix}/run.sh`], { timeout: 10 * 60_000 });
   if (result.status !== 0) throw new Error(`${id}: 記録用スクリプトが失敗しました。\n${result.stderr}`);
   const hostForm = sandboxHost.replaceAll('\\', '/');
@@ -248,7 +271,7 @@ function main() {
     return;
   }
 
-  const context = { tmp: hostTmp(), path: `/usr/bin:${dotnetDir()}` };
+  const context = { tmp: hostTmp(), path: `/usr/bin:${dotnetDir()}`, git: gitDir() };
   let checked = 0;
   const failures = [];
   for (const id of ids) {

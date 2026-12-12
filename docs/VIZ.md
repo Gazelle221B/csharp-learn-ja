@@ -75,6 +75,9 @@ import { Viz } from '../../../components';
 | `devenv` | missing-semester/04 | `sessions.json` の本物のビルド出力から知らせを読む(`tools-lib.ts` の `diagnostics` が 2 回出る警告を 1 つにまとめる)。`kind` は `lsp`(エディターと言語サーバーの間で、波線・説明・F12 の定義へ移動が行き来し、警告の行で実際に止まる)、`severity`(`.editorconfig` の none〜error の段と、error にしたときのビルドの失敗)、`format`(`dotnet format` が直した行を 1 行ずつ) |
 | `vim` | missing-semester/05 | `vim/press.sh` で記録した画面(カーソルは `[ ]`)を読む。`kind` は `modes`(ノーマル・挿入・コマンドラインのモードと、`:q` が閉じない理由)、`motion`(記録したキーでカーソルがどこからどこへ動くか)、`operator`(`d`・`c` と動き・`i"`・`a(` が選ぶ範囲) |
 | `debugging` | missing-semester/06 | 途中の値・例外の知らせ・時間を `sessions.json` の出力から読む。`kind` は `breakpoint`(止まるたびの変数と、通った配列の番号)、`stack`(例外の at の行を上から読み、コードの行に印)、`time-bars`(Stopwatch の 2 つの時間と判定、または `time` の real・user・sys。時間は例と断る) |
+| `git` | missing-semester/07 | `sessions.json` の本物の git の出力を読む。`kind` は `stages`(`git status` と `git commit` の出力から、ファイルが作業フォルダ・ステージ・記録のどこにあるか)、`objects`(`git cat-file -p` と `.git` の中の紙から、名前 → コミット → 木 → 中身とたどる)、`graph`(`git log --graph` の merge の前と後。Fast-forward なら名前の札が動くだけ、そうでなければ親が 2 つのコミット) |
+| `shipping` | missing-semester/08 | 記録した dotnet の出力を読む。`kind` は `package`(`dotnet pack` → `.nupkg` の中身 → `dotnet add package` → 置き場)、`semver`(取り先の版と `--outdated`、版を上げるたびの大・中・小の変化とビルドの結果)、`publish`(フレームワーク依存と自己完結のファイル数と大きさ。大きさは `du` の例) |
+| `security` | missing-semester/09 | 記録した出力を読む(乱数で変わる所は例と断る)。`kind` は `avalanche`(1 文字違いの SHA-256 を 2 文字ずつ並べて同じ所と違う所に印)、`entropy`(作り方ごとのビット数と当てるまでの年数)、`keys`(RSA と署名で、誰がどの鍵を持ち、何ができて何ができないか) |
 
 ターミナルの画面は図解ではなく `src/components/ShellSession.astro` で描く(`figure.viz-figure` なので絵の面積に数える)。同じ記録を `npm run verify:missing-semester` が Git Bash で実行し直して照合する。
 
