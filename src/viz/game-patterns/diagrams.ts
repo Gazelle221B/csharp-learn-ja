@@ -228,7 +228,7 @@ export const gameLoopDiagrams = {
     summary: 'このページのループと、Unity の時間の値の対応です。',
     rows: [
       [
-        { id: 'ut-0', label: 'Time.deltaTime', detail: '前のフレームから\nたった秒数(毎回違う)', code: false, tone: 'accent' },
+        { id: 'ut-0', label: 'Time.deltaTime', detail: '前のフレームから\n経った秒数(毎回違う)', code: false, tone: 'accent' },
         { id: 'ut-1', label: 'Time.fixedDeltaTime', detail: '刻み 1 つ分の秒数\n(Step にあたる)', tone: 'value' },
       ],
       [
@@ -470,9 +470,9 @@ export const updateMethodDiagrams = {
     edges: [['ra-0', 'ra-1'], ['ra-0', 'ra-2']],
   },
   deltaTime: {
-    summary: 'Update に「前のフレームからたった時間」を渡すと、物の側で「速さ × 時間」だけ進められます。',
+    summary: 'Update に「前のフレームから経った時間」を渡すと、物の側で「速さ × 時間」だけ進められます。',
     rows: [
-      [{ id: 'dt-0', label: 'ループ', detail: '前のフレームから\nたった秒数を測る', tone: 'neutral' }],
+      [{ id: 'dt-0', label: 'ループ', detail: '前のフレームから\n経った秒数を測る', tone: 'neutral' }],
       [{ id: 'dt-1', label: '物の Update', detail: '進む量 = 速さ × 秒数', tone: 'accent' }],
       [
         { id: 'dt-2', label: '長いフレーム', detail: '1 回で多く進む', tone: 'value' },
@@ -708,7 +708,7 @@ export const doubleBufferDiagrams = {
   lampUpdate: {
     summary: 'LampStrip の Update の流れです。時間を貯め、0.25 秒たまるごとに 1 歩進め、最後に電球の色を塗り直します。',
     rows: [
-      [{ id: 'lu-0', label: 'timer += Time.deltaTime', detail: 'たった時間を貯める', tone: 'neutral' }],
+      [{ id: 'lu-0', label: 'timer += Time.deltaTime', detail: '経った時間を貯める', tone: 'neutral' }],
       [{ id: 'lu-1', label: 'timer が 0.25 秒以上', detail: 'Step() で 1 歩進め\ntimer から 0.25 を引く', tone: 'accent' }],
       [{ id: 'lu-2', label: 'Draw()', detail: 'current の様子で\n電球の色を塗る', tone: 'success' }],
     ],

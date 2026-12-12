@@ -1007,7 +1007,7 @@ export const conceptRecaps = {
     heading: { path: "1 周でする 3 つのこと" },
   },
   "fixed-timestep": {
-    recap: "たった時間を lag に貯め、刻み 1 つ分たまるごとに 1 回進めます。どの機械でも同じ時間で同じだけ進みます。",
+    recap: "経った時間を lag に貯め、刻み 1 つ分たまるごとに 1 回進めます。どの機械でも同じ時間で同じだけ進みます。",
     heading: { path: "決まった刻みで進める" },
   },
   "catch-up-limit": {

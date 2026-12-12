@@ -140,7 +140,7 @@ Update を 1 つずつ順に呼ぶ以上、先に呼ばれた物の変化は、�
 
 ### かかった時間を渡す
 
-このページの Update は、1 フレームで決まった量だけ進めました。第1回で見たように 1 フレームの長さが変わるときは、Update に「前のフレームからたった時間」を渡し、物の側で「速さ × 時間」だけ進めます。Unity の `Time.deltaTime` が、その時間です。
+このページの Update は、1 フレームで決まった量だけ進めました。第1回で見たように 1 フレームの長さが変わるときは、Update に「前のフレームから経った時間」を渡し、物の側で「速さ × 時間」だけ進めます。Unity の `Time.deltaTime` が、その時間です。
 
 <ConceptDiagram diagram={updateMethodDiagrams.deltaTime} />
 
