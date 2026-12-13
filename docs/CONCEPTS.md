@@ -96,6 +96,8 @@
 | [データの局所性](../src/content/docs/game-patterns/15-data-locality.mdx) | データの局所性(一緒に使う値を並べる)、class の配列と struct の配列に並ぶ物、毎フレーム使う値だけを配列に分ける |
 | [ダーティフラグ](../src/content/docs/game-patterns/16-dirty-flag.mdx) | ダーティフラグ(変えたら印、要るときに計算)、書き換える道すべてで印を付ける、親が動いたら子にも印を付ける、いつ計算するか(すぐ・要るとき・区切り) |
 | [空間分割](../src/content/docs/game-patterns/17-spatial-partition.mdx) | 空間分割(場所で区画に分ける)、探す範囲に重なる区画を全部調べる、区画の大きさを選ぶ、動いた物の区画を移す |
+| [シングルトン](../src/content/docs/game-patterns/18-singleton.mdx) | シングルトン(1 つだけを、どこからでも使う)、どこからでも書き換えられる値は追いにくい、使うときに作る形と、作られる順番、使う物を引数で渡す |
+| [サービスロケーター](../src/content/docs/game-patterns/19-service-locator.mdx) | サービスロケーター(約束・担当・案内所)、何もしない代役(Null Object)、担当を包んで記録を足す |
 
 ## コース
 

@@ -84,7 +84,7 @@
     "CSharpLearn.CustomSRP.Hdr", "CSharpLearn.CustomSRP.ColorGrading",
     "CSharpLearn.CustomSRP.MultipleCameras", "CSharpLearn.CustomSRP.Particles",
     "CSharpLearn.CustomSRP.RenderScale", "CSharpLearn.CustomSRP.Fxaa",
-    "CSharpLearn.GamePatterns.GameLoop", "CSharpLearn.GamePatterns.UpdateMethod", "CSharpLearn.GamePatterns.DoubleBuffer", "CSharpLearn.GamePatterns.Command", "CSharpLearn.GamePatterns.State", "CSharpLearn.GamePatterns.Observer", "CSharpLearn.GamePatterns.EventQueue", "CSharpLearn.GamePatterns.Component", "CSharpLearn.GamePatterns.TypeObject", "CSharpLearn.GamePatterns.Prototype", "CSharpLearn.GamePatterns.SubclassSandbox", "CSharpLearn.GamePatterns.Bytecode", "CSharpLearn.GamePatterns.Flyweight", "CSharpLearn.GamePatterns.ObjectPool", "CSharpLearn.GamePatterns.DataLocality", "CSharpLearn.GamePatterns.DirtyFlag", "CSharpLearn.GamePatterns.SpatialPartition",
+    "CSharpLearn.GamePatterns.GameLoop", "CSharpLearn.GamePatterns.UpdateMethod", "CSharpLearn.GamePatterns.DoubleBuffer", "CSharpLearn.GamePatterns.Command", "CSharpLearn.GamePatterns.State", "CSharpLearn.GamePatterns.Observer", "CSharpLearn.GamePatterns.EventQueue", "CSharpLearn.GamePatterns.Component", "CSharpLearn.GamePatterns.TypeObject", "CSharpLearn.GamePatterns.Prototype", "CSharpLearn.GamePatterns.SubclassSandbox", "CSharpLearn.GamePatterns.Bytecode", "CSharpLearn.GamePatterns.Flyweight", "CSharpLearn.GamePatterns.ObjectPool", "CSharpLearn.GamePatterns.DataLocality", "CSharpLearn.GamePatterns.DirtyFlag", "CSharpLearn.GamePatterns.SpatialPartition", "CSharpLearn.GamePatterns.Singleton", "CSharpLearn.GamePatterns.ServiceLocator",
     "Unity.RenderPipelines.Core.Runtime",
     "Unity.RenderPipelines.GPUDriven.Runtime",
     "Unity.Collections",

@@ -1,0 +1,261 @@
+---
+title: サービスロケーター
+description: カヌーの川下りで、コントローラーを震わせる係を、約束(インターフェース)・担当・案内所の 3 つに分けます。登録し忘れたときの止め方と何もしない代役、記録を足す包み方、テストでの差し替えを確かめ、引数で渡す形と比べます。最後に、このパスの 19 回を振り返ります。
+tldr:
+  - '🎯 担当を替えても、使う側を書き換えずに済む!'
+  - '💡 約束・担当・案内所に分け、案内所に聞いて頼む'
+  - '⚠️ 何に頼るかが見えにくい。まず引数で渡す'
+sidebar:
+  order: 19
+module:
+  minutes: 55
+  level: 中級
+  objectives:
+    - 担当のクラスを直接使うと、担当を替えるときに使う所を全部書き換えることを確かめられる
+    - 約束をインターフェースにし、static クラスの案内所に担当を登録して、使う側は案内所に聞いて頼む形を書ける
+    - 登録がないときの止め方と何もしない代役を選べ、記録を足す係やテスト用の係に差し替えられる
+    - 引数で渡す形と比べて、何に頼るかが見えにくい弱点を説明できる
+    - Unity で、音の係を案内所に登録し、本物と何もしない代役を入れ替えられる
+  prerequisites:
+    - '[シングルトン](../18-singleton/)'
+references:
+  - title: 'Game Programming Patterns: Service Locator(英語)'
+    url: https://gameprogrammingpatterns.com/service-locator.html
+  - title: 'Microsoft Learn: インターフェイス'
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/fundamentals/types/interfaces
+  - title: 'Unity Scripting API: AudioSource.PlayOneShot(英語)'
+    url: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/AudioSource.PlayOneShot.html
+---
+import { Code } from '@astrojs/starlight/components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { serviceLocatorDiagrams, reviewDiagrams } from '../../../viz/game-patterns/diagrams-18to19';
+import servicesCode from '../../../../unity/Assets/GamePatterns/19-service-locator/Scripts/Services.cs?raw';
+import sceneCode from '../../../../unity/Assets/GamePatterns/19-service-locator/Scripts/GamePatterns19Scene.cs?raw';
+
+[第18回](../18-singleton/)では、どこからでも使える 1 つだけの物を作り、その困りごとを確かめました。この回は、どこからでも使えるまま、**中身を後から替えられる**形を見ます。
+題材は、カヌーの川下りのゲームです。岩にぶつかる・急流に入る・ゴールするたびに、コントローラーを震わせます。
+
+<ConceptDiagram diagram={serviceLocatorDiagrams.riverIntro} />
+
+## 直接使うと
+
+まず、岩・急流・ゴールのクラスが、震わせる係のシングルトン `PadRumble.Instance` を直接使います。体験版は、コントローラーのないパソコンでも遊べるようにしたいとします。
+
+<Run src="game-patterns/19-service-locator/direct.cs" />
+
+<ConceptDiagram diagram={serviceLocatorDiagrams.directProblem} />
+
+<ConceptDiagram diagram={serviceLocatorDiagrams.directFix} />
+
+## 約束と担当を分ける
+
+岩が知りたいのは「震わせてほしい」ことだけで、誰が震わせるかは気にしません。そこで、[インターフェース](../../oop/07-interfaces/)で約束を書き、担当のクラスがそれを守るようにします。
+
+<ConceptDiagram diagram={serviceLocatorDiagrams.promiseTag} />
+
+## 案内所に聞く
+
+次に、今の担当を覚えておく**案内所**を作ります。案内所は [static クラス](../../oop/04-static/) `Services` で、担当を登録する `Services.Provide` と、今の担当を返す `Services.Rumble` を持ちます。岩・急流・ゴールは、案内所に聞いて頼みます。
+
+<ConceptDiagram diagram={serviceLocatorDiagrams.deskShape} />
+
+<Run src="game-patterns/19-service-locator/locator.cs" />
+
+<Viz id="service-locator" caption="locator.cs を 1 つずつ。スライダーで登録する係を替えても、岩・急流・ゴールのコードは同じです。" props={{ kind: 'desk' }} />
+
+<ConceptDiagram diagram={serviceLocatorDiagrams.locatorResult} />
+
+この形を **サービスロケーター**(Service Locator)と呼びます。サービスは「頼まれた仕事をする係」、ロケーターは「その係の居場所を教える所」です。
+
+<ConceptDiagram diagram={serviceLocatorDiagrams.locatorIdea} />
+
+## 登録し忘れると
+
+ゲームを始めるときに `Provide` を書き忘れると、どうなるでしょう。
+
+<Run src="game-patterns/19-service-locator/missing.cs" />
+
+<Viz id="service-locator" caption="missing.cs を 1 つずつ。最初の頼みで、案内所が止めます。" props={{ kind: 'missing', mode: 'stop' }} />
+
+<ConceptDiagram diagram={serviceLocatorDiagrams.missingRuntime} />
+
+案内所に担当がいないとき、どうするかは決めておく必要があります。
+
+<ConceptDiagram diagram={serviceLocatorDiagrams.missingChoices} />
+
+## 何もしない代役
+
+体験版のように、わざと震わせない機械もあります。そこで、**何もしない振動係** `NoRumble` を、はじめから案内所に入れておきます。
+
+<ConceptDiagram diagram={serviceLocatorDiagrams.nullObject} />
+
+<Run src="game-patterns/19-service-locator/null-object.cs" />
+
+<Viz id="service-locator" caption="null-object.cs の前半を 1 つずつ。代役が頼みを受けて、ゲームは最後まで進みます。" props={{ kind: 'missing' }} />
+
+<ConceptDiagram diagram={serviceLocatorDiagrams.nullObjectName} />
+
+<ConceptDiagram diagram={serviceLocatorDiagrams.nullObjectWarn} />
+
+## 記録を足す係で包む
+
+「どの出来事で、どの強さで震わせたか」を記録したくなりました。振動係を書き換えずに、**今の係を中に持って包む**記録係 `LoggedRumble` を作ります。
+
+<ConceptDiagram diagram={serviceLocatorDiagrams.wrapShape} />
+
+<Run src="game-patterns/19-service-locator/logged.cs" />
+
+<Viz id="service-locator" caption="logged.cs の後半を 1 つずつ。記録係が記録を残してから、中の PadRumble に頼みます。" props={{ kind: 'wrap' }} />
+
+案内所の登録を 1 行替えるだけで、記録を足したり外したりできます。岩・急流・ゴールは、包まれたことに気付きません。
+
+## テストで差し替える
+
+第18回では、さいころがシングルトンだったので、テストで目を選べませんでした。案内所なら、テスト用の係を登録できます。
+
+<Run src="game-patterns/19-service-locator/test.cs" />
+
+<Viz id="service-locator" caption="test.cs を 1 つずつ。書き留めるだけの係が、頼まれた強さを並べます。" props={{ kind: 'wrap', mode: 'test' }} />
+
+<ConceptDiagram diagram={serviceLocatorDiagrams.testSwap} />
+
+## 弱点と、引数で渡す形
+
+サービスロケーターにも弱点があります。
+
+<ConceptDiagram diagram={serviceLocatorDiagrams.weakHidden} />
+
+第18回と同じように、振動係を**引数で渡す**形と比べます。
+
+<Run src="game-patterns/19-service-locator/pass-in.cs" />
+
+<ConceptDiagram diagram={serviceLocatorDiagrams.passInCompare} />
+
+出力は locator.cs と同じです。違うのは、何に頼っているかが見えるかどうかと、渡す道を書く手間です。使う所が少なければ引数で渡し、ゲームのあちこちから使う係(震わせる・音・記録など)だけを案内所に置く、という分け方がよく使われます。
+
+## 第18回の困りごとは
+
+<ConceptDiagram diagram={serviceLocatorDiagrams.fromLesson18} />
+
+## 使わないほうがよい場面
+
+- **引数で渡せる** — 使う所が少ないなら、pass-in.cs のほうが、何に頼るかが見えます。
+- **一部の場面だけで使う** — 案内所に入れると、使わない場面からも届いてしまいます。
+- **担当を替える予定がない** — 約束と担当を分ける手間だけが増えます。
+
+<ConceptDiagram diagram={serviceLocatorDiagrams.whenNot} />
+
+## 演習
+
+<Exercise id="game-patterns-19-ex1" title="何もしない写真係" starter="game-patterns/19-service-locator/ex1.starter.cs" solution="game-patterns/19-service-locator/ex1.cs" hints={["class NoCamera : ICamera と書き、public void Snap(string scene) => Calls++; を足します。", "Services の Camera は ICamera 型にして、{ get; private set; } = new NoCamera(); とします。Trip の ?. も要らなくなります。"]}>
+川下りの記念写真の係です。今は、写真係の登録がないと `Camera` が `null` なので、頼む所で `?.` を書いています。案内所に、はじめから入れておく何もしない写真係 `NoCamera` を書いてください。
+
+```text
+写真係を登録しないで下る:
+何もしない写真係が受けた頼み: 2 回
+写真係を登録して下る:
+  パシャ: 滝の前
+  パシャ: ゴール
+```
+</Exercise>
+
+<ConceptDiagram diagram={serviceLocatorDiagrams.ex1} />
+
+<Exercise id="game-patterns-19-ex2" title="写真係を包んで記録する" starter="game-patterns/19-service-locator/ex2.starter.cs" solution="game-patterns/19-service-locator/ex2.cs" hints={["Log.Add(scene); で記録を足します。", "そのあと inner.Snap(scene); で、中の写真係に頼みます。"]}>
+写真係を包んで、撮った場面を記録する `LoggedCamera` の `Snap` を書いてください。
+
+```text
+  パシャ: 滝の前
+  パシャ: つり橋の下
+  パシャ: ゴール
+記録: 滝の前・つり橋の下・ゴール
+```
+</Exercise>
+
+<ConceptDiagram diagram={serviceLocatorDiagrams.ex2} />
+
+## Unity で使う
+
+この節は、[Unity Basics](../../unity/basics/) を読んだ人向けです。まだの人は飛ばしてかまいません。
+
+この回の場面では、音を鳴らす係を案内所に置きます。鈴を鳴らすと「ちりん」と音がします。
+
+<ConceptDiagram diagram={serviceLocatorDiagrams.unityDesk} />
+
+Unity で音を出すには、ゲームオブジェクトに付ける部品 AudioSource と、音のデータ AudioClip を使います。ふつうは音のファイルを読み込みますが、この回はファイルを使わず、短い音をコードで作ります。
+
+<ConceptDiagram diagram={serviceLocatorDiagrams.unityAudio} />
+
+<ConceptDiagram diagram={serviceLocatorDiagrams.unitySwap} />
+
+案内所は static なので、第18回の `Instance` と同じく、場面が消えても登録が残ります。
+
+<ConceptDiagram diagram={serviceLocatorDiagrams.unityStatic} />
+
+<ConceptDiagram diagram={serviceLocatorDiagrams.unityScene} />
+
+<details>
+<summary>約束と案内所のスクリプト(Services.cs)</summary>
+
+<Code code={servicesCode} lang="csharp" title="Assets/GamePatterns/19-service-locator/Scripts/Services.cs" />
+
+</details>
+
+<details>
+<summary>場面を作るスクリプト(GamePatterns19Scene.cs)</summary>
+
+<Code code={sceneCode} lang="csharp" title="Assets/GamePatterns/19-service-locator/Scripts/GamePatterns19Scene.cs" />
+
+</details>
+
+試すには、`unity/Assets/GamePatterns/19-service-locator` のフォルダを、URP のプロジェクトの `Assets` に写します。新しい場面で空のゲームオブジェクトを作り、`GamePatterns19Scene` を付けて Play を押します。Space のキーで鈴が揺れて鳴り、M のキーで本物と代役を入れ替えます。代役のときは、鈴は揺れますが音は鳴らず、スピーカーが灰色になります。
+
+![鈴の場面の Game ビュー。左に、ひもで吊られた黄色い鈴が傾いて揺れている。右に緑のスピーカーがあり、その下に小さな印が 3 つ並ぶ。左から 1 番目と 3 番目が緑、2 番目が灰色。](../../../assets/unity/game-patterns/19-service-locator/gameplay.png)
+
+撮影では、Space で鳴らす → M で代役にする → Space → M で本物に戻す → Space の順にキーを押しました。印は鳴らした順に左から並び、本物が受けた 1 番目と 3 番目が緑、代役が受けた 2 番目が灰色です。
+
+## 19 回の振り返り
+
+このパスで見た 19 のパターンを、「どの困りごとのときに選んだか」で並べ直します。
+
+<ConceptDiagram diagram={reviewDiagrams.loop} />
+
+<ConceptDiagram diagram={reviewDiagrams.input} />
+
+<ConceptDiagram diagram={reviewDiagrams.build} />
+
+<ConceptDiagram diagram={reviewDiagrams.many} />
+
+<ConceptDiagram diagram={reviewDiagrams.shared} />
+
+どの回も、困りごとを動かして確かめてから直し、直ったことをもう一度動かして確かめました。
+
+<ConceptDiagram diagram={reviewDiagrams.rule} />
+
+## 知識チェック
+
+<Quiz id="game-patterns-19-quiz" questions={[
+  { q: 'direct.cs で、コントローラーのない機械に対応するには、何か所を書き換えることになりますか。', choices: ['1 か所', '岩・急流・ゴールの 3 か所', '書き換えなくてよい'], answer: 1, explain: '3 つのクラスが、どれも PadRumble を名指ししています。' },
+  { q: 'locator.cs で、画面を揺らすようにするために変えたのはどこですか。', choices: ['Rock・Rapids・Goal のクラス', 'Services.Provide に渡す係の 1 行', 'インターフェース IRumble'], answer: 1, explain: '岩・急流・ゴールは案内所に聞くだけなので、書き換えていません。' },
+  { q: 'missing.cs で、登録し忘れに気付いたのはいつですか。', choices: ['コンパイルのとき', '動かして、最初に頼んだとき', '気付かなかった'], answer: 1, explain: '案内所に聞く形では、登録し忘れてもコンパイルは通ります。' },
+  { q: 'null-object.cs の何もしない代役 NoRumble の注意点はどれですか。', choices: ['ゲームが止まる', '登録し忘れても静かに進むので、忘れに気付きにくい', '頼む側で null を確かめる必要がある'], answer: 1, explain: '受けた頼みを数えておくと、0 でないことで気付けます。' },
+  { q: '引数で渡す形(pass-in.cs)のよいところはどれですか。', choices: ['渡す道を書かなくてよい', '何に頼っているかが引数に見え、渡し忘れがコンパイルで分かる', 'どこからでも振動係に届く'], answer: 1, explain: 'その代わり、川・岩・急流・ゴールと、渡す道をすべて書きます。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 担当のクラスを名指しで使うと、担当を替えるときに、使う所を全部書き換えることになる。
+- サービスロケーターは、約束(インターフェース)・担当・案内所に分け、使う側は案内所に聞いて頼む形。
+- 登録がないときは、その場で止めるか、何もしない代役(Null Object)を返す。代役は忘れに気付きにくい。
+- 今の担当を包む係で記録を足せる。テストでは、書き留めるだけの係に差し替えられる。
+- 何に頼るかが引数に見えず、登録し忘れは動かすまで分からない。使う所が少なければ引数で渡す。
+- Unity では、場面が消えるときに、自分が登録した係を代役に戻す。
+</Summary>
+
+これで、このパスの 19 回は終わりです。[概要](../)に戻ると、全体の地図と進み具合を確かめられます。
+
+:::note[参考書]
+この回の題材は『Game Programming Patterns』(Robert Nystrom)の「[Service Locator](https://gameprogrammingpatterns.com/service-locator.html)」でも扱われています(英語・Web で無料で読めます)。このページの説明・例・コードは、このサイトで独自に書いたものです。
+:::

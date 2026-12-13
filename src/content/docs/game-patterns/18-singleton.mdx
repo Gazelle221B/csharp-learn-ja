@@ -1,0 +1,285 @@
+---
+title: シングルトン
+description: キャンプ場の予約帳を、1 冊だけにして、どこからでも使えるようにします。どこからでも書き換えられる値の追いにくさ、テストで差し替えられないこと、作られる順番に頼ることを確かめ、引数で渡す・持ち主が配る・1 つだけを守るといった代わりの形と比べます。
+tldr:
+  - '🎯 1 つだけの物を、どこからでも使う形を書ける!'
+  - '💡 private のコンストラクターと static の Instance'
+  - '⚠️ どこからでも書ける物は追いにくい。まず引数で渡す'
+sidebar:
+  order: 18
+module:
+  minutes: 55
+  level: 中級
+  objectives:
+    - コンストラクターを private にし、static のプロパティ Instance で 1 つだけの物を、どこからでも使えるようにできる
+    - どこからでも書き換えられる値は、違っていたときに書く所を全部読むことになると、例を動かして説明できる
+    - 1 つだけの物を名指しで使うと、テストで差し替えられず、使うときに作ると誰が先に使うかで中身が変わることを確かめられる
+    - 引数で渡す・持ち主が配る・1 つだけを守る・static クラスから、場面に合う形を選べる
+    - Unity で、MonoBehaviour の Instance を Awake で決め、2 つ目を消し、消えたら null に戻せる
+  prerequisites:
+    - '[空間分割](../17-spatial-partition/)'
+references:
+  - title: 'Game Programming Patterns: Singleton(英語)'
+    url: https://gameprogrammingpatterns.com/singleton.html
+  - title: 'Microsoft Learn: 静的クラスと静的クラス メンバー'
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/programming-guide/classes-and-structs/static-classes-and-static-class-members
+  - title: 'Unity Scripting API: Object.DontDestroyOnLoad(英語)'
+    url: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Object.DontDestroyOnLoad.html
+---
+import { Code } from '@astrojs/starlight/components';
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { singletonDiagrams } from '../../../viz/game-patterns/diagrams-18to19';
+import bookCode from '../../../../unity/Assets/GamePatterns/18-singleton/Scripts/SiteBook.cs?raw';
+import sceneCode from '../../../../unity/Assets/GamePatterns/18-singleton/Scripts/GamePatterns18Scene.cs?raw';
+
+[第17回](../17-spatial-partition/)までは、たくさんの物を速く扱う方法を見てきました。最後の 2 回は、**あちこちから使う物を、どこに置くか**を見ます。
+題材はキャンプ場です。区画(テントを張る場所)の予約を書く予約帳があり、受付と売店の両方で予約を受けます。
+
+<ConceptDiagram diagram={singletonDiagrams.campIntro} />
+
+## 予約帳が 2 冊あると
+
+受付と売店が、それぞれ自分で `new SiteBook()` と書いて予約帳を作ると、どうなるでしょう。
+
+<Run src="game-patterns/18-singleton/two-books.cs" />
+
+<Viz id="singleton" caption="two-books.cs の予約を 1 つずつ。受付と売店が、別々の予約帳に書きます。" props={{ kind: 'book', mode: 'two' }} />
+
+<ConceptDiagram diagram={singletonDiagrams.twoBooks} />
+
+予約帳は、キャンプ場に 1 冊でなければ困ります。でも、`new` はどこでも書けるので、うっかり 2 冊目を作れてしまいます。
+
+## 1 冊だけにして、どこからでも使う
+
+予約帳のクラスに、2 つの約束を付けます。
+
+<ConceptDiagram diagram={singletonDiagrams.twoPromises} />
+
+[private](../../oop/03-properties/) のコンストラクターは、そのクラスの中からしか呼べません。[static](../../oop/04-static/) のプロパティは、クラスに 1 つだけあり、`SiteBook.Instance` のようにクラスの名前で届きます。
+
+<ConceptDiagram diagram={singletonDiagrams.singletonShape} />
+
+<ConceptDiagram diagram={singletonDiagrams.privateNew} />
+
+<Run src="game-patterns/18-singleton/singleton.cs" />
+
+<Viz id="singleton" caption="singleton.cs の予約を 1 つずつ。受付も売店も、同じ 1 冊に書きます。" props={{ kind: 'book' }} />
+
+<ConceptDiagram diagram={singletonDiagrams.singletonResult} />
+
+この形を **シングルトン**(Singleton)と呼びます。
+
+<ConceptDiagram diagram={singletonDiagrams.singletonIdea} />
+
+困りごとは直りました。ただ、2 つ目の約束「どこからでも使える」には、別の困りごとが付いてきます。ここからの 3 つの節で、順に確かめます。
+
+## どこからでも書き換えられる
+
+キャンプ場のまき(焚き火に使う木)の置き場を、シングルトンにします。毎晩、見回りが 3 本運び、焚き火で 2 本、料理で 1 本使います。2 晩目は、子ども会がキャンプファイヤーで 4 本使います。
+
+<ConceptDiagram diagram={singletonDiagrams.anywhereWho} />
+
+<Run src="game-patterns/18-singleton/anywhere.cs" />
+
+<Viz id="singleton" caption="anywhere.cs の書き換えを 1 つずつ。どのクラスも Woodpile.Instance に届くので、誰が書いたかは記録に残りません。" props={{ kind: 'writers' }} />
+
+<ConceptDiagram diagram={singletonDiagrams.anywhereResult} />
+
+原因は `KidsClub` の 1 行で、`-= 4` と書くつもりが `= 4` になっていました。この例は 4 つのクラスなのですぐ見つかりますが、どこからでも書けるので、探す所は書いた所すべてです。
+
+<ConceptDiagram diagram={singletonDiagrams.anywhereSearch} />
+
+## テストで差し替えられない
+
+くじ引きと見回りが、同じさいころを分け合います。くじは 6 が出たら当たり、見回りは目で歩く道を決めます。
+
+<Run src="game-patterns/18-singleton/dice.cs" />
+
+<Viz id="singleton" caption="dice.cs のさいころを 1 回ずつ。スライダーで見回りが振る回数を変えると、くじの当たりの回が変わります。" props={{ kind: 'dice' }} />
+
+<ConceptDiagram diagram={singletonDiagrams.diceShared} />
+
+くじの決まり「6 なら当たり」が正しいかを確かめたくても、`Lottery` は `Dice.Instance` を名指ししているので、別のさいころに替えられません。
+
+<ConceptDiagram diagram={singletonDiagrams.diceTest} />
+
+## 作られる順番に頼る
+
+ここまでの `Instance` は、はじめて `SiteBook` を使う前に作られていました。作るのに手間がかかる物は、**はじめて使われたときに作る**こともあります。`??=` は、左が `null` のときだけ右を入れる書き方です([null を扱う書き方](../../types/03-nullable/))。`instance ??= new SiteBook()` なら、まだ作っていないときだけ作ります。
+
+<ConceptDiagram diagram={singletonDiagrams.lazyShape} />
+
+予約帳は、作るときに、設定から区画の数を写します。キャンプ場を開く前に区画の数を 8 にするつもりでしたが、その前に天気の係が予約帳を見てしまいました。
+
+<Run src="game-patterns/18-singleton/order.cs" />
+
+<ConceptDiagram diagram={singletonDiagrams.orderProblem} />
+
+<ConceptDiagram diagram={singletonDiagrams.orderWhy} />
+
+3 つの困りごとを並べると、どれも「どこからでも使える」から来ています。
+
+<ConceptDiagram diagram={singletonDiagrams.troubles} />
+
+## 代わりの選び方
+
+「1 つしかない」と「どこからでも使える」の両方が、本当に要るかを考えます。多くの場面では、どちらか片方で足ります。
+
+<ConceptDiagram diagram={singletonDiagrams.altMatrix} />
+
+### 引数で渡す
+
+一番に考えるのは、使う物を**引数で渡す**形です。くじは、さいころを自分で探さず、作るときに受け取ります。さいころの約束は[インターフェース](../../oop/07-interfaces/) `IDice` にします。
+
+<ConceptDiagram diagram={singletonDiagrams.passIn} />
+
+<Run src="game-patterns/18-singleton/pass-in.cs" />
+
+<ConceptDiagram diagram={singletonDiagrams.passInResult} />
+
+### 持ち主が作って配る
+
+渡す相手が多いときは、持ち主が 1 つだけ作って、配ります。係の基底クラスに道具として持たせると、[第11回](../11-subclass-sandbox/)と同じ形になります。
+
+<Run src="game-patterns/18-singleton/owner.cs" />
+
+<ConceptDiagram diagram={singletonDiagrams.owner} />
+
+### 1 つだけを守る
+
+2 冊目を作られると本当に困るなら、「1 冊しかない」だけを守ります。どこからでも届く `Instance` は付けず、作った予約帳は引数で渡します。
+
+<Run src="game-patterns/18-singleton/only-one.cs" />
+
+<ConceptDiagram diagram={singletonDiagrams.onlyOne} />
+
+### static クラスで足りるとき
+
+覚えておく値がなく、計算だけをする道具なら、1 つの物を作る必要もありません。[static クラス](../../oop/04-static/)にします。
+
+```csharp
+static class CampFee
+{
+    public static int For(int nights) => nights * 1500; // 1 晩 1500 円
+}
+```
+
+<ConceptDiagram diagram={singletonDiagrams.staticClass} />
+
+<ConceptDiagram diagram={singletonDiagrams.chooser} />
+
+## 使ってよい場面・使わないほうがよい場面
+
+<ConceptDiagram diagram={singletonDiagrams.whenOk} />
+
+- **いろいろな所から書き換える値** — anywhere.cs のように、違っていたときに追えません。
+- **テストで別の物に替えたい物** — dice.cs のように、決まりだけを確かめられません。
+- **作るときに、ほかの物を読む物** — order.cs のように、誰が先に使うかで中身が変わります。
+
+<ConceptDiagram diagram={singletonDiagrams.whenNot} />
+
+## 演習
+
+<ConceptDiagram diagram={singletonDiagrams.ex1Problem} />
+
+<Exercise id="game-patterns-18-ex1" title="当番表を 1 枚にする" starter="game-patterns/18-singleton/ex1.starter.cs" solution="game-patterns/18-singleton/ex1.cs" hints={["コンストラクターの public を外すと、クラスの外では new DutyBoard() と書けなくなります。", "Instance は { get; } = new DutyBoard(); で、1 回だけ作った物を入れておきます。"]}>
+水くみ場の当番表 `DutyBoard` を、キャンプ場に 1 枚だけにしてください。今は `Instance` を使うたびに新しい当番表を作るので、書いた当番が残りません。
+
+```text
+料理係: 月 → 書けた
+見回り: 月 → もう埋まっている
+見回り: 火 → 書けた
+当番表を作った数: 1
+月: 料理係  火: 見回り
+```
+</Exercise>
+
+<ConceptDiagram diagram={singletonDiagrams.ex1} />
+
+<ConceptDiagram diagram={singletonDiagrams.ex2Problem} />
+
+<Exercise id="game-patterns-18-ex2" title="さいころを引数で受け取る" starter="game-patterns/18-singleton/ex2.starter.cs" solution="game-patterns/18-singleton/ex2.cs" hints={["readonly IDice dice; のフィールドを作り、コンストラクターで this.dice = dice; と入れます。", "Cast の中では int face = dice.Roll(); と、受け取ったさいころを振ります。"]}>
+釣り堀 `FishingPond` が、さいころを作るときに引数で受け取るように、`TODO` を書いてください。テストでは、目を決めたさいころを渡します。
+
+```text
+ゲーム 1 回目: アユ
+ゲーム 2 回目: ニジマス
+ゲーム 3 回目: フナ
+テスト「目が 1 ならフナ」: フナ → 合格
+テスト「目が 6 ならニジマス」: ニジマス → 合格
+```
+</Exercise>
+
+<ConceptDiagram diagram={singletonDiagrams.ex2} />
+
+## Unity で使う
+
+この節は、[Unity Basics](../../unity/basics/) を読んだ人向けです。まだの人は飛ばしてかまいません。
+
+Unity でも、場面に 1 つだけ置く物(得点を数える係や、音の係など)に、この形がよく使われます。
+
+<ConceptDiagram diagram={singletonDiagrams.unityInstance} />
+
+MonoBehaviour は、ゲームオブジェクトを作れば、どこでも足せます。2 冊目が作られたときは、Awake で自分を消します。
+
+<ConceptDiagram diagram={singletonDiagrams.unityDuplicate} />
+
+Unity のゲームは、タイトル・森・湖のように場面(シーン)を切り替えて進むことがあります。
+
+<ConceptDiagram diagram={singletonDiagrams.unityScenes} />
+
+予約帳が消えたあとの `Instance` にも注意します。Unity の `==` は、消えた物を `null` と答えます。でも `?.` はその決まりを通らないので、消えた物をそのまま使ってしまいます。この回のテストで、例外になることを確かめています。
+
+<ConceptDiagram diagram={singletonDiagrams.unityStale} />
+
+<ConceptDiagram diagram={singletonDiagrams.unityScene} />
+
+<details>
+<summary>予約帳のスクリプト(SiteBook.cs)</summary>
+
+<Code code={bookCode} lang="csharp" title="Assets/GamePatterns/18-singleton/Scripts/SiteBook.cs" />
+
+</details>
+
+<details>
+<summary>場面を作るスクリプト(GamePatterns18Scene.cs)</summary>
+
+<Code code={sceneCode} lang="csharp" title="Assets/GamePatterns/18-singleton/Scripts/GamePatterns18Scene.cs" />
+
+</details>
+
+試すには、`unity/Assets/GamePatterns/18-singleton` のフォルダを、URP のプロジェクトの `Assets` に写します。新しい場面で空のゲームオブジェクトを作り、`GamePatterns18Scene` を付けて Play を押します。1〜4 のキーで、左から 1〜4 番目のテントを予約します。B のキーで 2 冊目を作ろうとすると、2 冊目は消え、予約帳の下の赤い印が 1 つ増えます。
+
+![キャンプ場の場面の Game ビュー。緑の地面にテントが 4 張り並び、左から 1 番目と 3 番目がオレンジ色、2 番目と 4 番目が灰色。右に白い予約帳があり、その下に赤い印が 1 つある。](../../../assets/unity/game-patterns/18-singleton/gameplay.png)
+
+撮影では、1 と 3 のキーで予約したあと、B のキーで 2 冊目を作ろうとしました。左から 1 番目と 3 番目のテントがオレンジ色になり、2 冊目は消えて赤い印が 1 つ付いています。予約は 1 冊目に残ったままです。
+
+<ConceptDiagram diagram={singletonDiagrams.unityShot} />
+
+## 知識チェック
+
+<Quiz id="game-patterns-18-quiz" questions={[
+  { q: 'two-books.cs で、区画 3 を 2 組に貸したのはなぜですか。', choices: ['受付と売店が、別々の予約帳を作ったから', '区画 3 が 2 つあったから', '予約帳の Reserve がまちがっていたから'], answer: 0, explain: '予約帳を作った数は 2 でした。売店の予約帳には、受付の予約が書かれていません。' },
+  { q: 'singleton.cs で、クラスの外で new SiteBook() と書けないのはなぜですか。', choices: ['Instance が static だから', 'コンストラクターが private だから', 'SiteBook が static クラスだから'], answer: 1, explain: 'private のコンストラクターは、SiteBook の中からしか呼べません。' },
+  { q: 'anywhere.cs で、まきが 2 本少ない原因を探すには、何を読みましたか。', choices: ['History の記録だけ', 'Woodpile.Instance.Logs を書く所すべて', 'Woodpile のコンストラクター'], answer: 1, explain: 'History には数しか残らず、誰が書いたかは分かりません。' },
+  { q: 'order.cs で、予約帳の区画の数が 4 のままだったのはなぜですか。', choices: ['設定を 8 にし忘れたから', '設定を 8 にする前に、天気の係が予約帳を使って作らせたから', '??= が毎回作り直したから'], answer: 1, explain: '予約帳は、はじめて使われたときに、そのときの設定を写します。' },
+  { q: 'くじの決まりを、目を決めて確かめるには、どうしましたか。', choices: ['Dice.Instance の目を書き換えた', 'さいころを引数で渡し、テストでは FixedDice を渡した', 'くじを static クラスにした'], answer: 1, explain: 'pass-in.cs では、テストで FixedDice(6) と FixedDice(2) を渡しました。' },
+]} />
+
+## まとめ
+
+<Summary>
+- シングルトンは、クラスに「1 つしかない」と「どこからでも使える」の 2 つの約束を付ける形。
+- C# では、コンストラクターを private にし、static のプロパティ Instance に 1 つだけ入れる。
+- どこからでも書き換えられる値は、違っていたときに、書く所を全部読むことになる。
+- 名指しで使うので、テストで別の物に差し替えられない。使うときに作ると、誰が先に使うかで中身が変わる。
+- まず引数で渡す。相手が多ければ持ち主が配る。2 つ目が困るだけなら 1 つだけを守る。値を覚えないなら static クラス。
+- Unity では、Awake で Instance を決めて 2 つ目を消し、OnDestroy で null に戻す。
+</Summary>
+
+次の回では、どこからでも使える物を残したまま、中身を替えられるようにします。[サービスロケーター](../19-service-locator/)へ進みましょう。
+
+:::note[参考書]
+この回の題材は『Game Programming Patterns』(Robert Nystrom)の「[Singleton](https://gameprogrammingpatterns.com/singleton.html)」でも扱われています(英語・Web で無料で読めます)。このページの説明・例・コードは、このサイトで独自に書いたものです。
+:::

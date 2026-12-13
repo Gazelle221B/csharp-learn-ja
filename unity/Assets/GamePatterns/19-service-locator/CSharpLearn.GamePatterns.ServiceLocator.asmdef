@@ -1,0 +1,7 @@
+{
+  "name": "CSharpLearn.GamePatterns.ServiceLocator",
+  "rootNamespace": "CSharpLearn.GamePatterns.ServiceLocator",
+  "references": [
+    "Unity.InputSystem"
+  ]
+}

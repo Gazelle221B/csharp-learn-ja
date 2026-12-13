@@ -1226,6 +1226,34 @@ export const conceptRecaps = {
     recap: "動いて区画が変わったら、前の区画の一覧から除き、今の区画の一覧に入れます。",
     heading: { path: "動いた物は、区画を移す" },
   },
+  singleton: {
+    recap: "コンストラクターを private にして 1 つだけにし、static の Instance でどこからでも使えるようにします。",
+    heading: { path: "1 冊だけにして、どこからでも使う" },
+  },
+  "global-write": {
+    recap: "どこからでも書き換えられる値が違っていたら、書く所を全部読むことになります。",
+    heading: { path: "どこからでも書き換えられる" },
+  },
+  "lazy-instance": {
+    recap: "??= で、はじめて使うときに作れます。作るときにほかの値を読むと、誰が先に使うかで中身が変わります。",
+    heading: { path: "作られる順番に頼る" },
+  },
+  "pass-in": {
+    recap: "使う物を自分で探さず、作るときに引数で受け取ります。テストでは別の物を渡せます。",
+    heading: { path: "代わりの選び方" },
+  },
+  "service-locator": {
+    recap: "約束をインターフェースにし、案内所に担当を登録します。使う側は案内所に聞いて頼みます。",
+    heading: { path: "案内所に聞く" },
+  },
+  "null-object": {
+    recap: "登録がないときは、約束を守るけれど何もしない代役を返します。頼む側は null を確かめずに済みます。",
+    heading: { path: "何もしない代役" },
+  },
+  "wrap-service": {
+    recap: "今の担当を中に持つ係で包むと、担当を書き換えずに記録などを足せます。",
+    heading: { path: "記録を足す係で包む" },
+  },
   random: {
     recap: "Random で、くじのように数を選べます。同じ実行環境で同じ初期値を使い、同じ順に呼ぶと数の並びを再現できます。",
     example: "Random draw = new Random(17);\nConsole.WriteLine(draw.Next(1, 7));",
