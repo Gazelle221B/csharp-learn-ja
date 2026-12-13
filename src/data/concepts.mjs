@@ -82,6 +82,8 @@ const gp = {
   locality: 'game-patterns/15-data-locality',
   dirty: 'game-patterns/16-dirty-flag',
   spatial: 'game-patterns/17-spatial-partition',
+  singleton: 'game-patterns/18-singleton',
+  locator: 'game-patterns/19-service-locator',
 };
 
 const [w0, w1, w2, w3, w4, w5, w6, w7, w8, w9] =
@@ -532,6 +534,13 @@ export const concepts = [
   concept('grid-neighbors', '探す範囲に重なる区画を全部調べる', { path: gp.spatial }, [], []),
   concept('grid-cell-size', '区画の大きさを選ぶ', { path: gp.spatial }, [], []),
   concept('grid-move', '動いた物の区画を移す', { path: gp.spatial }, [], []),
+  concept('singleton', 'シングルトン(1 つだけを、どこからでも使う)', { path: gp.singleton }, ['SiteBook.Instance'], [], ['シングルトン']),
+  concept('global-write', 'どこからでも書き換えられる値は追いにくい', { path: gp.singleton }, [], []),
+  concept('lazy-instance', '使うときに作る形と、作られる順番', { path: gp.singleton }, ['instance ??= new SiteBook()'], []),
+  concept('pass-in', '使う物を引数で渡す', { path: gp.singleton }, ['IDice'], []),
+  concept('service-locator', 'サービスロケーター(約束・担当・案内所)', { path: gp.locator }, ['Services.Provide'], [], ['サービスロケーター']),
+  concept('null-object', '何もしない代役(Null Object)', { path: gp.locator }, ['NoRumble'], [], ['Null Object']),
+  concept('wrap-service', '担当を包んで記録を足す', { path: gp.locator }, ['LoggedRumble'], []),
   concept('random', 'Random と固定シード', { course: w4 }, ['new Random(42)'], [/\bnew[ \t]+Random[ \t]*\(/], ['固定シード']),
   concept('json', 'JSON と JsonDocument', { course: w4 }, ['JsonDocument', 'JsonDocument.Parse', 'RootElement', 'TryGetProperty', 'TryGetInt32'], [/\bJsonDocument\s*\.\s*Parse\b/], ['JSON']),
   concept('nuget', 'NuGet パッケージ', { path: ms.shipping, course: w4 }, ['Humanizer.Core', 'dotnet add package', 'nuget.config'], [], ['NuGet']),

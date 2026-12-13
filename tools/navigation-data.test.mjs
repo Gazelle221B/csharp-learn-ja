@@ -379,11 +379,12 @@ test('the twelve Missing Semester lessons follow Advanced and connect map, check
   assert.ok(byPage.get('unity').prior.some(({ concept }) => concept.id === 'shell-pipe'));
 });
 
-test('the seventeen game pattern lessons follow Missing Semester and connect map, checkpoints and glossary', () => {
+test('the nineteen game pattern lessons follow Missing Semester and connect map, checkpoints and glossary', () => {
   const series = 'game-patterns';
   const slugs = ['01-game-loop', '02-update-method', '03-double-buffer', '04-command', '05-state', '06-observer', '07-event-queue',
     '08-component', '09-type-object', '10-prototype', '11-subclass-sandbox', '12-bytecode',
-    '13-flyweight', '14-object-pool', '15-data-locality', '16-dirty-flag', '17-spatial-partition']
+    '13-flyweight', '14-object-pool', '15-data-locality', '16-dirty-flag', '17-spatial-partition',
+    '18-singleton', '19-service-locator']
     .map((slug) => `${series}/${slug}`);
   const start = lessons.path.findIndex(({ slug }) => slug === series);
   assert.equal(lessons.path[start - 1].slug, 'missing-semester/12-beyond-code');
@@ -412,6 +413,9 @@ test('the seventeen game pattern lessons follow Missing Semester and connect map
   // 第13回は第9回の型オブジェクトと比べ、第15回は第8回の部品を種類ごとの配列にする。
   assert.ok(byPage.get(slugs[12]).prior.some(({ concept }) => concept.id === 'type-object'));
   assert.ok(byPage.get(slugs[14]).prior.some(({ concept }) => concept.id === 'component-pattern'));
+  // 第19回は第18回のシングルトンと、そこで見た引数で渡す形と比べる。
+  assert.ok(byPage.get(slugs[18]).prior.some(({ concept }) => concept.id === 'singleton'));
+  assert.ok(byPage.get(slugs[18]).prior.some(({ concept }) => concept.id === 'pass-in'));
   assert.ok(byPage.get('unity').prior.some(({ concept }) => concept.id === 'double-buffer'));
   assert.ok(byPage.get('unity').prior.some(({ concept }) => concept.id === 'event-queue'));
   assert.ok(byPage.get('unity').prior.some(({ concept }) => concept.id === 'bytecode'));

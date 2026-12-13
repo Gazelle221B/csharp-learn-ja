@@ -179,6 +179,8 @@ export const knowledgeMap = [
       { id: 'gp-data-locality', label: '一緒に使う値を並べて読む', term: 'データの局所性、class と struct の配列、値ごとの配列', pages: ['game-patterns/15-data-locality'] },
       { id: 'gp-dirty-flag', label: '変わったときだけ計算し直す', term: 'ダーティフラグ、印の付け忘れ、子にも印を広げる、いつ計算するか', pages: ['game-patterns/16-dirty-flag'] },
       { id: 'gp-spatial-partition', label: '近くの物だけを探す', term: '空間分割、隣の区画も調べる、区画の大きさ、動いた物の区画を移す', pages: ['game-patterns/17-spatial-partition'] },
+      { id: 'gp-singleton', label: '1 つだけの物をどこからでも使う', term: 'シングルトン、書き換えの追いにくさ、作られる順番、引数で渡す', pages: ['game-patterns/18-singleton'] },
+      { id: 'gp-service-locator', label: '案内所に担当を聞いて頼む', term: 'サービスロケーター、何もしない代役、包んで記録を足す、テストで差し替える', pages: ['game-patterns/19-service-locator'] },
     ],
   },
   {

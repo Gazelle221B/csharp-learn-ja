@@ -18,10 +18,12 @@ using GP14 = CSharpLearn.GamePatterns.ObjectPool;
 using GP15 = CSharpLearn.GamePatterns.DataLocality;
 using GP16 = CSharpLearn.GamePatterns.DirtyFlag;
 using GP17 = CSharpLearn.GamePatterns.SpatialPartition;
+using GP18 = CSharpLearn.GamePatterns.Singleton;
+using GP19 = CSharpLearn.GamePatterns.ServiceLocator;
 
 namespace UnityVerify
 {
-    // ゲームプログラミングのパターン(第1〜17回)の撮影です。各回の場面のコンポーネントを Play 中に付け、
+    // ゲームプログラミングのパターン(第1〜19回)の撮影です。各回の場面のコンポーネントを Play 中に付け、
     // 決まったフレーム数(ゲーム時間)だけ進めてから Game ビューを撮ります。
     internal static class ScreenshotGamePatterns
     {
@@ -120,6 +122,24 @@ namespace UnityVerify
             });
             // 子どもは (2, 3): 近い 3 羽 (2, 2)・(0, 3)・(3, 4) だけがオレンジ。
             yield return Shot("17-spatial-partition/gameplay", 20, () => Add<GP17.GamePatterns17Scene>("Park"));
+            // テント 1 と 3 を予約し、2 冊目の予約帳を 1 回作ろうとした後: テント 1・3 がオレンジ、予約帳の下に赤い印 1 つ。
+            yield return Shot("18-singleton/gameplay", 20, () =>
+            {
+                GP18.GamePatterns18Scene scene = Add<GP18.GamePatterns18Scene>("Camp");
+                scene.Reserve(1);
+                scene.Reserve(3);
+                scene.MakeSecondBook();
+            });
+            // 本物・代役・本物の順に 3 回鳴らした後、鈴が揺れている途中: 印は緑・灰・緑、スピーカーは緑。
+            yield return Shot("19-service-locator/gameplay", 8, () =>
+            {
+                GP19.GamePatterns19Scene scene = Add<GP19.GamePatterns19Scene>("Bell");
+                scene.Ring();
+                scene.ToggleMute();
+                scene.Ring();
+                scene.ToggleMute();
+                scene.Ring();
+            });
         }
 
         static Screenshot Shot(string name, int frames, Action build, Action restore = null) =>
