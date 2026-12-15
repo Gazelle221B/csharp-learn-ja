@@ -44,6 +44,7 @@ export function workshopPages() {
     targets: ['[data-action="run"]', '[data-action="grade"]', '[data-complete-module]', 'label.quiz-choice'] });
   return [
     ...pages,
+    { route: 'drill/', label: '毎日5問の C#', targets: ['[data-drill-start]', '[data-placement]', '[data-drill-map] summary'] },
     { route: 'glossary/', label: '用語集', targets: ['[data-glossary-filter]', '[data-glossary-page]'] },
     lesson('oop/08-generics', 'ジェネリック'),
     lesson('oop/09-namespaces', '名前空間'),

@@ -43,6 +43,7 @@ export default defineConfig({
       defaultLocale: 'root',
       locales: { root: { label: '日本語', lang: 'ja' } },
       sidebar: [
+        { label: '毎日5問の C#', slug: 'drill' },
         ...[...paths.filter(({ slug }) => slug === 'course'), ...paths.filter(({ slug }) => slug !== 'course')]
           .map(({ slug, title }) => ({ label: title, collapsed: true, items: [{ autogenerate: { directory: slug } }] })),
         { label: '知識マップ', slug: 'map' },
@@ -53,6 +54,8 @@ export default defineConfig({
       customCss: ['./src/styles/site.css', './src/styles/progress-map.css', './src/styles/recap-card.css'],
       routeMiddleware: './src/components/referencesRouteData.ts',
       components: {
+        ThemeProvider: './src/components/ThemeProvider.astro',
+        ThemeSelect: './src/components/ThemeSelect.astro',
         Hero: './src/components/HomeHero.astro',
         SiteTitle: './src/components/SiteTitle.astro',
         Search: './src/components/HeaderTools.astro',

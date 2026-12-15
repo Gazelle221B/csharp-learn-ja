@@ -1,6 +1,7 @@
 export const progressKey = 'cslearn:v1';
 // Review schedule for knowledge checks (src/lib/review-store.ts); a reset clears it too.
 export const reviewKey = 'cslearn:review:v1';
+export const drillKey = 'cslearn:drill:v1';
 const lastPageKey = 'cslearn:last';
 const changeEvent = 'cslearn:progress';
 const resetEvent = 'cslearn:reset';
@@ -52,6 +53,7 @@ export function resetProgress() {
   try {
     localStorage.removeItem(progressKey);
     localStorage.removeItem(reviewKey);
+    localStorage.removeItem(drillKey);
     localStorage.removeItem(lastPageKey);
   } catch {
     return false;

@@ -1,0 +1,37 @@
+---
+import { chapters, stages } from '../data/drill/index.mjs';
+import { pageHref } from '../lib/page-href';
+---
+<figure data-lesson-map data-drill-map class="drill-map" aria-labelledby="drill-map-title">
+  <div class="drill-heading">
+    <h2 id="drill-map-title" tabindex="-1">50段階の地図</h2>
+    <span class="drill-total" data-drill-total>合格 0 / {stages.length}</span>
+  </div>
+  <figcaption>学びたいところを開くと、1段階ずつ選べます。数字は段階、✓ は合格です。</figcaption>
+  <div class="drill-route">
+    {chapters.map((group) => (
+      <details class="drill-chapter">
+        <summary>
+          <span class="drill-subject">{group.title}<span class="drill-current" hidden>いまここ</span></span>
+          <span class="drill-track" aria-hidden="true">
+            {group.stages.map(({ id }) => <span data-station={id}>{id}</span>)}
+          </span>
+          <span class="drill-toggle" aria-hidden="true"></span>
+          <span class="sr-only" data-chapter-total></span>
+        </summary>
+        <ol start={group.stages[0].id} role="list">
+          {group.stages.map(({ id, title, page }) => (
+            <li>
+              <a href={pageHref(page)} data-stage-link={id}>
+                <span class="step-index">{id}</span>
+                <span>{title}</span>
+                <span data-stage-status>説明へ</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+        <button class="learn-button drill-mini-check" type="button" data-check-chapter={group.stages[0].id} hidden>この5段階をチェック</button>
+      </details>
+    ))}
+  </div>
+</figure>

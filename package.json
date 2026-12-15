@@ -20,6 +20,8 @@
     "verify:readability": "node tools/verify-readability.mjs",
     "verify:database": "node tools/verify-database.mjs",
     "verify:review": "node tools/verify-review.mjs",
+    "verify:drill": "node tools/verify-drill.mjs",
+    "verify:drill-code": "node tools/verify-drill-code.mjs",
     "verify:study": "node tools/verify-study.mjs",
     "verify:ai": "node tools/verify-ai.mjs",
     "verify:missing-semester": "node tools/verify-missing-semester.mjs",

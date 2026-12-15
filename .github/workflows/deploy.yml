@@ -55,6 +55,8 @@ jobs:
       - run: npm run verify:visual-ratio
       - run: npm run verify:progress
       - run: npm run verify:review
+      - run: npm run verify:drill-code
+      - run: npm run verify:drill
       - run: npm run verify:study
       - run: npm run verify:readability -- --workshops --report reports/readability.json
       - name: Keep readability measurements

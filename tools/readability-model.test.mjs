@@ -243,6 +243,7 @@ test('拡張検査は基準ページと用語集、既存の追補、新しい�
   const selected = workshopPages();
   assert.deepEqual(selected.slice(0, pages.length), pages);
   assert.ok(selected.some(({ route }) => route === 'glossary/'));
+  assert.ok(selected.some(({ route }) => route === 'drill/'));
   assert.ok(selected.some(({ route }) => route === 'game-patterns/15-data-locality/'));
   assert.ok(selected.length >= pages.length + 8 + 9 + 70);
   assert.equal(new Set(selected.map(({ route }) => route)).size, selected.length);

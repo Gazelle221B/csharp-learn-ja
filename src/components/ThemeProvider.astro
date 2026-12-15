@@ -1,0 +1,12 @@
+<!-- Apply the theme before first paint, even when the browser blocks site data. -->
+<script is:inline>
+  (() => {
+    let choice;
+    try { choice = localStorage.getItem('starlight-theme'); } catch {}
+    const root = document.documentElement;
+    root.dataset.themeChoice = choice === 'light' || choice === 'dark' ? choice : 'auto';
+    root.dataset.theme = root.dataset.themeChoice === 'auto'
+      ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
+      : choice;
+  })();
+</script>

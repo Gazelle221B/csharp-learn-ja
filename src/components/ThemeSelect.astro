@@ -1,0 +1,55 @@
+---
+import Select from '@astrojs/starlight/components/Select.astro';
+import { Icon } from '@astrojs/starlight/components';
+const themes = ['dark', 'light', 'auto'] as const;
+---
+<starlight-theme-select>
+  <Select
+    label={Astro.locals.t('themeSelect.accessibleLabel')}
+    options={themes.map(value => ({ label: Astro.locals.t(`themeSelect.${value}`), value, selected: value === 'auto' }))}
+    width="6.25em"
+  >
+    <Fragment slot="icon">
+      <Icon name="moon" class="sl-theme-icon-dark" />
+      <Icon name="sun" class="sl-theme-icon-light" />
+      <Icon name="laptop" class="sl-theme-icon-auto" />
+    </Fragment>
+  </Select>
+</starlight-theme-select>
+
+<style>
+  :global(html:not([data-theme-choice="dark"])) starlight-theme-select :global(.sl-theme-icon-dark),
+  :global(html:not([data-theme-choice="light"])) starlight-theme-select :global(.sl-theme-icon-light),
+  :global(html:not([data-theme-choice="auto"])) starlight-theme-select :global(.sl-theme-icon-auto) {
+    display: none;
+  }
+</style>
+
+<script>
+  // Desktop and mobile show the same preference. Reading the page should
+  // never require write access to site data.
+  const root = document.documentElement;
+  const systemLight = matchMedia('(prefers-color-scheme: light)');
+  const menus = document.querySelectorAll<HTMLSelectElement>('starlight-theme-select select');
+  function apply(value?: string | null) {
+    const choice = value === 'light' || value === 'dark' ? value : 'auto';
+    root.dataset.themeChoice = choice;
+    root.dataset.theme = choice === 'auto' ? (systemLight.matches ? 'light' : 'dark') : choice;
+    for (const menu of menus) menu.value = choice;
+  }
+  apply(root.dataset.themeChoice);
+  for (const menu of menus) {
+    menu.addEventListener('change', () => {
+      apply(menu.value);
+      try {
+        localStorage.setItem('starlight-theme', menu.value === 'auto' ? '' : menu.value);
+      } catch { /* Keep the choice for this page. */ }
+    });
+  }
+  systemLight.addEventListener('change', () => {
+    if (root.dataset.themeChoice === 'auto') apply('auto');
+  });
+  window.addEventListener('storage', (event) => {
+    if (event.key === 'starlight-theme' || event.key === null) apply(event.newValue);
+  });
+</script>

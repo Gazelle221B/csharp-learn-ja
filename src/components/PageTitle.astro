@@ -14,9 +14,15 @@ const stumble = getNavigationData().byPage.get(entry.id)?.stumble ?? [];
 const renderInline = (text: string) =>
   micromark(text).trim().replace(/^<p>([\s\S]*)<\/p>$/, '$1');
 ---
-<DefaultPageTitle />
-{!tldr?.length && <NavStumble items={stumble} />}
-<PageProgress />
+{entry.id === 'drill' ? (
+  <div class="drill-title"><DefaultPageTitle /><PageProgress /></div>
+) : (
+  <Fragment>
+    <DefaultPageTitle />
+    {!tldr?.length && <NavStumble items={stumble} />}
+    <PageProgress />
+  </Fragment>
+)}
 {!!tldr?.length && (
   <aside class="tldr" aria-label="30秒まとめ">
     <p class="tldr-title">⚡ 30秒まとめ</p>

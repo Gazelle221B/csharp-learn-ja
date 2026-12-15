@@ -24,10 +24,36 @@ const first = columns.paths[0];
       {first && <a class="learn-button learn-primary" data-resume href={pageHref(first.id)}>はじめての C# から始める</a>}
       <p data-resume-message hidden></p>
       <ReviewEntry />
+      <a class="map-link" href={pageHref('drill')} data-drill-entry><span aria-hidden="true">✎</span><span>毎日5問の C#</span></a>
       <a class="map-link" href={pageHref('map')}><span aria-hidden="true">🗺️</span> 知識マップを見る</a>
     </div>
   )}
 </section>
 <script>
   import '../lib/progress-ui';
+  import { readDrill } from '../lib/drill-store';
+  import { getRecord, plan } from '../lib/drill-model.mjs';
+  import { localDay } from '../lib/review-model.mjs';
+  import { drillKey, onProgressReset } from '../lib/progress';
+
+  const entry = document.querySelector('[data-drill-entry] span:last-child');
+  if (entry) {
+    let day = localDay();
+    const refresh = () => {
+      day = localDay();
+      const book = readDrill();
+      const { id, due } = plan(book, day);
+      const item = getRecord(book, id);
+      const activity = item.solved || item.help ? '続き' : item.retry ? 'もう1組' : due.includes(id) ? '復習' : '段階';
+      entry.textContent = book.next !== 1 || Object.keys(book.records).length
+        ? `毎日5問の C#（${activity} ${id}）` : '毎日5問の C#';
+    };
+    refresh();
+    onProgressReset(refresh);
+    window.addEventListener('storage', (e) => { if (!e.key || e.key === drillKey) refresh(); });
+    window.addEventListener('pageshow', refresh);
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+    window.setInterval(() => { if (day !== localDay()) refresh(); }, 60_000);
+  }
 </script>

@@ -1009,7 +1009,11 @@ async function runViewport(browser, site, fixture, width, theme) {
       await page.evaluate(() => { document.body.style.paddingBottom = '100vh'; });
       await trigger().evaluate((button) => window.scrollBy(0, button.getBoundingClientRect().bottom - (innerHeight - 60)));
       await trigger().click();
-      await page.waitForFunction((id) => document.getElementById(id).style.top !== '', fixture.trigger);
+      // A closed card keeps its previous coordinates. The open toggle handler positions it before focusing its link.
+      await page.waitForFunction((id) => {
+        const card = document.getElementById(id);
+        return card.matches(':popover-open') && card.querySelector('a[href]') === document.activeElement;
+      }, fixture.trigger);
       const anchor = await trigger().boundingBox();
       const box = await card().boundingBox();
       assert.ok(box && anchor && box.y + box.height <= anchor.y - 7, 'The card should sit above the word');

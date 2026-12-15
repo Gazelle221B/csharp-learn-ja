@@ -1,0 +1,32 @@
+---
+import { stages, promptFor } from '../data/drill/index.mjs';
+import { pageHref } from '../lib/page-href';
+import { sheetSize } from '../lib/drill-model.mjs';
+import '../styles/drill.css';
+
+const paper = Array.from({ length: sheetSize }, (_, i) => stages[0].make(i + 1));
+---
+<section class="drill not-content" id="practice" aria-label="毎日5問の練習" data-drill>
+  <div data-storage-warning role="status" hidden>このブラウザには記録できません。今のページでは練習を続けられます。</div>
+  <div data-tab-notice role="status" hidden></div>
+  <section data-workbench tabindex="-1" aria-label="練習する段階"></section>
+  <noscript>
+    <h2>段階1　{stages[0].title}</h2>
+    <p>{stages[0].intro}</p>
+    {paper.map((q, index) => (
+      <section>
+        <p>問{index + 1}　{promptFor(q)}</p>
+        <pre><code>{q.code}</code></pre>
+        <details><summary>答えを見る</summary><p>{q.why}</p></details>
+      </section>
+    ))}
+    <p>続きの練習と採点には JavaScript を使います。<a href={pageHref(stages[0].page)}>詳しい説明を読む</a></p>
+  </noscript>
+  <div data-drill-overview>
+    <slot />
+  </div>
+</section>
+<script>
+  import { setupDrill } from '../lib/drill-client';
+  for (const root of document.querySelectorAll<HTMLElement>('[data-drill]')) setupDrill(root);
+</script>
