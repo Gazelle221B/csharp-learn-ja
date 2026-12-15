@@ -205,6 +205,7 @@
 
 /* path search */
 .msv-shelves {
+  container-type: inline-size;
   display: grid;
   gap: .4rem;
   margin: 0;
@@ -237,7 +238,30 @@
   border-color: var(--viz-value);
   background: color-mix(in srgb, var(--viz-value) 12%, var(--viz-surface));
 }
-.msv-shelves li[data-state="skip"] { opacity: .5; }
+.msv-shelves li[data-state="skip"] { border-style: dashed; opacity: 1; }
+.msv-shelves .msv-badge[data-tone="neutral"] {
+  color: color-mix(in srgb, var(--viz-neutral) 65%, var(--viz-text));
+}
+
+/* 拡大時は結果を次の行へ送り、PATH の名前が1文字ずつに崩れない幅を残します。 */
+@container (max-width: 15rem) {
+  .msv-shelves li { grid-template-columns: 1.6rem minmax(0, 1fr); }
+  .msv-shelves .msv-badge { grid-column: 2; }
+}
+
+/* 非実行行も読める濃さに保ち、破線で状態を区別します。 */
+.msv .msv-code .msv-gutter {
+  color: color-mix(in srgb, var(--viz-neutral) 50%, var(--viz-text));
+}
+.msv .msv-code li[data-dim] .msv-text {
+  opacity: 1;
+  color: color-mix(in srgb, var(--viz-neutral) 50%, var(--viz-text));
+}
+.msv .msv-stack li[data-dim] {
+  opacity: 1;
+  border-style: dashed;
+  color: color-mix(in srgb, var(--viz-neutral) 50%, var(--viz-text));
+}
 
 /* signals */
 .msv-states {

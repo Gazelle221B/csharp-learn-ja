@@ -8,12 +8,36 @@ export const paths = [
   { slug: 'async-and-resources', title: '非同期処理とリソース管理', description: '待ち時間のある処理と、使い終えたリソースの扱い方を学びます。' },
   { slug: 'practice', title: '総合演習', description: 'これまでに学んだ書き方を組み合わせて、じゃんけんゲーム、ToDo リスト、家計簿の集計を作ります。' },
   { slug: 'advanced', title: '発展', description: 'データのコピーを減らし、型を調べ、コードの生成や外部の関数、同時に進む処理を扱います。' },
-  { slug: 'missing-semester', title: 'シェルとコマンドライン', description: 'MIT の講義「The Missing Semester」をもとに、シェルでファイルを動かし、C# のプログラムに引数や環境変数を渡し、ログから数を取り出します。' },
-  { slug: 'game-patterns', title: 'ゲームプログラミングのパターン', description: 'ゲームのコードで何度も出てくる困りごとと、その決まった直し方を、小さなコンソールのゲームで動かして学びます。ゲームループ、毎フレームの更新、二重バッファーから始め、各回で Unity での使い方も見ます。' },
-  { slug: 'unity', title: 'Unity で学ぶ C#', description: 'Unity 6 で時計やグラフ、球の操作、保存、格子と起伏を学びます。小さなゲームと塔で盤面を守るゲーム、水の見た目を作ります。Custom SRP の全17回で質感や光と影を描き、仕上げの画像を整えます。Hex Map では六角形の盤に段と崖を作り、川と道、湖をつなぎ、建物や木を置いた地形を壁で囲み、塔と橋を加え、地図を保存して読み戻します。大きさの違う地図を名前で管理し、草や土の模様を混ぜ、移動費用から目的地への道筋を探します。ターンごとの移動枠を決め、ユニットを置いて位置と向きを保存し、曲線に沿って動かします。一度見た地形を記録し、見晴らしのいい場所から視界を広げます。陸と海を自動で作り、土を移して崖をならします。雲と水分を運び、気温と水分から地形や川を作ります。全27回の最後に、東西をつないで地図を一周できるようにします。 Mesh Basics は全4回で、Mesh の配列から格子と丸い箱を作り、Cube Sphere で球面へ写します。Mesh Deformation ではマウスで球をへこませ、バネと減衰で戻します。Marching Squares ではチャンク分割と16通りの三角化、1次元頂点キャッシュ、辺上の厳密交点で2D輪郭を作り、鋭い角を保って立体的な壁を立て、複数の色で塗り分けます。Rendering では行列の計算と自作シェーダー、画像の合成、法線と光の計算、複数の光、でこぼこの表現、影と映り込み、画像で場所ごとに変える材質、透明と半透明の影、遅延描画と霧、自分で書く光のパス、焼いた光とリアルタイム GI、LOD、GPU インスタンシングと視差を URP で学びます（全20回）。Advanced Rendering では、三角形ごとの平らな陰影と線、GPU の上で三角形を細かく分けるテッセレーション、高さの画像で頂点を動かす変位、明るい所を画面の上でにじませる Bloom、ピントの外をぼかす Depth of Field、縁のギザギザをならす FXAA、UV を使わずに3つの向きから模様を貼る Triplanar Mapping を学びます（全7回）。' },
+  { slug: 'missing-semester', title: 'シェルとコマンドライン', description: 'ファイルを扱い、C# に引数を渡し、ログから必要な情報を抜き出します。' },
+  { slug: 'game-patterns', title: 'ゲームプログラミングのパターン', description: '小さなゲームで、毎フレームの更新や、状態の切り替えを試します。' },
+  { slug: 'algorithms', title: 'アルゴリズムとデータ構造', description: '並べ方や探し方を変え、同じ答えまでにかかった手数を比べます。' },
+  { slug: 'systems', title: 'コンピューターのしくみ', description: '文字が数字になり、メモリを通って別の機器に届くまでを追います。' },
+  { slug: 'database', title: 'データベースと SQL', description: 'お茶をいれた記録を探し、表をつないで種類ごとの杯数を数えます。' },
+  { slug: 'web-apps', title: 'Web アプリのしくみ', description: '画面の入力を受け取り、通信の失敗から復帰する手順までを試します。' },
+  { slug: 'design-lab', title: '要望から設計する実習', description: '貸出のルールをテストにし、仕様が変わっても直しやすい形にします。' },
+  { slug: 'geometry', title: 'ゲームに使うベクトルと図形', description: '矢印を動かして、向きや回転、当たり判定と画面に映る位置を確かめます。' },
+  { slug: 'unity-studio', title: 'Unity のトラブルを解く', description: '入力の取りこぼしや画面のずれを再現し、原因の探し方を学びます。' },
+  { slug: 'simulation', title: 'センサーの値と機械学習', description: '時刻や単位をそろえ、模型の動きや画像の判定が合わない原因を探ります。' },
+  { slug: 'shared-worlds', title: 'みんなで使う空間のしくみ', description: '同じ展示を何人かで動かし、途中から来た人にも同じ状態を見せます。' },
+  { slug: 'unity', title: 'Unity で学ぶ C#', description: 'Unity 6 で時計を動かすところから始め、ゲームや地形、光と影の表現へ進みます。' },
 ];
 
 export const courseWeeks = [
   '関数と変数', '条件分岐', '繰り返し', '例外', 'ライブラリ',
   '単体テスト', 'ファイル入出力', '正規表現', 'オブジェクト指向', 'その他',
 ];
+
+export const pathGroups = [
+  { id: 'basics', choice: '基礎から', label: '短い単元で順に学ぶ',
+    slugs: ['get-started', 'control-flow', 'oop', 'types', 'functional-and-linq', 'async-and-resources', 'practice'] },
+  { id: 'course', choice: '週ごとの課題', label: '週ごとの講義から始める', slugs: ['course'] },
+  { id: 'applied', choice: '実践・応用', label: '基礎を身に付けたあとに選ぶ',
+    slugs: ['algorithms', 'systems', 'database', 'web-apps', 'design-lab', 'simulation', 'advanced', 'missing-semester'] },
+  { id: 'games', choice: 'Unity・ゲーム', label: 'C# の基礎を学んでから、作りたいものに合わせて選ぶ',
+    slugs: ['geometry', 'game-patterns', 'unity', 'unity-studio', 'shared-worlds'] },
+];
+
+/** @param {string} slug */
+export function pathGroup(slug) {
+  return pathGroups.find(({ slugs }) => slugs.includes(slug))?.id;
+}

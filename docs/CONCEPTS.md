@@ -2,7 +2,7 @@
 
 この表は `src/data/concepts.mjs` から生成します。更新後は `node tools/check-concepts.mjs --write-doc` を実行してください。
 
-本文で概念の働きや書き方を説明する最初のページを載せています。コースは独立した順番で読みます。総合演習と発展ではコース第4週の Random と JSON、第6週のファイル入出力も使います。ソースジェネレーターでは第7週の正規表現も使います。Unity は学習パスの概念を修得済みとして進みます。
+本文で概念の働きや書き方を説明する最初のページを載せています。コースは独立した順番で読みます。Unity のトラブルを解く実習は Unity Basics 修了を前提とし、そちらの教授回も参照します。総合演習と発展ではコース第4週の Random と JSON、第6週のファイル入出力も使います。ソースジェネレーターでは第7週の正規表現も使います。Unity は学習パスの概念を修得済みとして進みます。
 
 教材の検査は `npm run check:concepts` で実行します。`-- --json` を付けると JSON で出力します。`-- --strict` を付けると、コードに先取りまたは学ぶページが未設定の概念がある場合に終了コード 1 を返します。本文の用語は目視確認の候補です。
 
@@ -79,7 +79,7 @@
 | [AI エージェントとコーディング](../src/content/docs/missing-semester/11-agentic-coding.mdx) | エージェントが道具を使って繰り返す流れ、頼みの文と AGENTS.md で文脈を渡す、返ってきた変更を差分とテストで確かめる |
 | [コードの外側](../src/content/docs/missing-semester/12-beyond-code.mdx) | コミットの説明に「なぜ」を書く、git add -p で変更を分けて記録する、小さくした再現を付けて Issue を書く |
 | [ゲームプログラミングのパターン](../src/content/docs/game-patterns/index.mdx) | — |
-| [ゲームループ](../src/content/docs/game-patterns/01-game-loop.mdx) | ゲームループ(入力を見る・進める・描く)、決まった刻みで進める、取り戻す回数の上限 |
+| [ゲームループ](../src/content/docs/game-patterns/01-game-loop.mdx) | ゲームループ(入力を見る・進める・描く)、決まった刻みで進める、取り戻す回数の上限、FixedUpdate と物理の時間 |
 | [毎フレームの更新](../src/content/docs/game-patterns/02-update-method.mdx) | 物ごとの Update を順に呼ぶ、生まれた物と消える物を Update の後でまとめる、Update を呼ぶ順番 |
 | [二重バッファー](../src/content/docs/game-patterns/03-double-buffer.mdx) | 二重バッファー、指す先の入れ替え |
 | [コマンド](../src/content/docs/game-patterns/04-command.mdx) | コマンド(したいことを命令のオブジェクトにする)、キーの付け替え、取り消しとやり直し、命令の記録と再生 |
@@ -93,11 +93,90 @@
 | [バイトコード](../src/content/docs/game-patterns/12-bytecode.mdx) | バイトコード(命令の並びを機械で動かす)、スタックで計算する機械、文字の命令を数の並びに直す、まちがった命令を見張る上限 |
 | [フライウェイト](../src/content/docs/game-patterns/13-flyweight.mdx) | フライウェイト(同じ値を 1 つにして分け合う)、要るときに作り、作ってある物を返す棚、分け合う物は読むだけにする |
 | [オブジェクトプール](../src/content/docs/game-patterns/14-object-pool.mdx) | オブジェクトプール(前もって作り、借りて返す)、棚に空きがないときの決め方、借りた物を必ず返す、借りるたびに値をはじめに戻す |
-| [データの局所性](../src/content/docs/game-patterns/15-data-locality.mdx) | データの局所性(一緒に使う値を並べる)、class の配列と struct の配列に並ぶ物、毎フレーム使う値だけを配列に分ける |
+| [データの局所性](../src/content/docs/game-patterns/15-data-locality.mdx) | データの局所性(一緒に使う値を並べる)、ECS で必要なデータを持つ物を選ぶ、class の配列と struct の配列に並ぶ物、毎フレーム使う値だけを配列に分ける |
 | [ダーティフラグ](../src/content/docs/game-patterns/16-dirty-flag.mdx) | ダーティフラグ(変えたら印、要るときに計算)、書き換える道すべてで印を付ける、親が動いたら子にも印を付ける、いつ計算するか(すぐ・要るとき・区切り) |
 | [空間分割](../src/content/docs/game-patterns/17-spatial-partition.mdx) | 空間分割(場所で区画に分ける)、探す範囲に重なる区画を全部調べる、区画の大きさを選ぶ、動いた物の区画を移す |
 | [シングルトン](../src/content/docs/game-patterns/18-singleton.mdx) | シングルトン(1 つだけを、どこからでも使う)、どこからでも書き換えられる値は追いにくい、使うときに作る形と、作られる順番、使う物を引数で渡す |
 | [サービスロケーター](../src/content/docs/game-patterns/19-service-locator.mdx) | サービスロケーター(約束・担当・案内所)、何もしない代役(Null Object)、担当を包んで記録を足す |
+| [アルゴリズムとデータ構造](../src/content/docs/algorithms/index.mdx) | — |
+| [問題の大きさと手数](../src/content/docs/algorithms/01-cost.mdx) | 計算量とオーダー |
+| [探し方を選ぶ](../src/content/docs/algorithms/02-search.mdx) | 線形探索と二分探索 |
+| [並べ替えの手順を比べる](../src/content/docs/algorithms/03-sort.mdx) | 選択・挿入・バブルソート |
+| [分けて解く(分割統治)](../src/content/docs/algorithms/04-divide.mdx) | 分割統治とマージソート |
+| [同じ計算を記録して使い回す(動的計画法)](../src/content/docs/algorithms/05-reuse.mdx) | メモ化と動的計画法 |
+| [ハッシュで探す棚を絞る](../src/content/docs/algorithms/06-hash.mdx) | ハッシュの衝突 |
+| [連結リストで曲順を変える](../src/content/docs/algorithms/07-links.mdx) | 連結リスト |
+| [どちらの端から使うか](../src/content/docs/algorithms/08-ends.mdx) | 両端キュー |
+| [木と二分探索木](../src/content/docs/algorithms/09-tree.mdx) | 二分探索木 |
+| [二分ヒープと優先度付きキュー](../src/content/docs/algorithms/10-priority.mdx) | 二分ヒープと優先度付きキュー |
+| [グラフで経路を探す](../src/content/docs/algorithms/11-routes.mdx) | グラフ探索と最短経路 |
+| [相手の次の手を読む（ミニマックス）](../src/content/docs/algorithms/12-minimax.mdx) | ミニマックス法と枝刈り |
+| [コンピューターのしくみ](../src/content/docs/systems/index.mdx) | — |
+| [ビットで数を表す](../src/content/docs/systems/01-bits.mdx) | ビットと2進数 |
+| [文字とバイトの境目](../src/content/docs/systems/02-text.mdx) | UTF-8 と UTF-16 |
+| [小さな機械でプログラムを動かす](../src/content/docs/systems/03-machine.mdx) | CPU と命令の実行 |
+| [プロセスとスレッドが交代する](../src/content/docs/systems/04-process.mdx) | プロセスとスケジューリング |
+| [ページとページフォールト](../src/content/docs/systems/05-pages.mdx) | 仮想メモリとページ |
+| [少しずつ届くバイトをつなぎ直す](../src/content/docs/systems/06-stream.mdx) | ストリームとバッファー |
+| [住所と窓口を決めて、データを送る](../src/content/docs/systems/07-network.mdx) | 通信の宛先とポート |
+| [データベースと SQL](../src/content/docs/database/index.mdx) | — |
+| [茶葉と一杯の記録をキーで結ぶ](../src/content/docs/database/01-keys.mdx) | 主キーと外部キー |
+| [飲みたい一杯を条件で探す](../src/content/docs/database/02-query.mdx) | SQL の SELECT と WHERE |
+| [結合で茶葉と記録を並べる](../src/content/docs/database/03-join.mdx) | 内部結合と左外部結合 |
+| [数える単位を決めて集計する](../src/content/docs/database/04-group.mdx) | GROUP BY と COUNT |
+| [変更の範囲を絞り、失敗したら戻す](../src/content/docs/database/05-update.mdx) | トランザクションとロールバック |
+| [索引で探す手間とキャッシュの鮮度](../src/content/docs/database/06-index.mdx) | 索引とキャッシュ |
+| [記録を残してアプリの単位を変える](../src/content/docs/database/07-evolve.mdx) | データ移行と切り戻し |
+| [Web アプリのしくみ](../src/content/docs/web-apps/index.mdx) | — |
+| [幅が変わっても読める注文画面](../src/content/docs/web-apps/01-screen.mdx) | レスポンシブレイアウト |
+| [操作から表示までを一方向にたどる](../src/content/docs/web-apps/02-events.mdx) | イベントと画面の状態 |
+| [HTTP で注文の往復を読む](../src/content/docs/web-apps/03-http.mdx) | HTTP リクエストとレスポンス |
+| [JSON でやり取りの約束を決める](../src/content/docs/web-apps/04-json.mdx) | JSON と JsonDocument、注文データの検証 |
+| [注文を受けて、本人の控えを返す](../src/content/docs/web-apps/05-service.mdx) | Web API とアクセス権 |
+| [待っている間に選び直したら](../src/content/docs/web-apps/06-wait.mdx) | 非同期の応答順序 |
+| [返事がなくても注文を重ねない](../src/content/docs/web-apps/07-retry.mdx) | 再試行と冪等性 |
+| [総合課題　お店に変更を届ける](../src/content/docs/web-apps/08-release.mdx) | リリースと動作確認 |
+| [要望から設計する実習](../src/content/docs/design-lab/index.mdx) | — |
+| [「うまく貸して」を試せる約束にする](../src/content/docs/design-lab/01-requirements.mdx) | 要件と受け入れ条件 |
+| [どの入力を試すか決める](../src/content/docs/design-lab/02-cases.mdx) | nameof で名前を文字列にする、同値分割と境界値分析 |
+| [棚の数を守る担当を決める](../src/content/docs/design-lab/03-responsibility.mdx) | 責務の分離 |
+| [時計と通知を外から渡す](../src/content/docs/design-lab/04-injection.mdx) | 依存性の注入（DI） |
+| [札を一つ作るか、案内と一式で作るか](../src/content/docs/design-lab/05-factory.mdx) | Factory パターン |
+| [枚数と袋を聞いてから注文を仕上げる](../src/content/docs/design-lab/06-builder.mdx) | Builder パターン |
+| [札を包んで印を足す](../src/content/docs/design-lab/07-decorate.mdx) | Decorator パターン |
+| [総合課題　最後の一枚を予約できる受付](../src/content/docs/design-lab/08-project.mdx) | StringSplitOptions.RemoveEmptyEntries、予約と取消の状態遷移 |
+| [ゲームに使うベクトルと図形](../src/content/docs/geometry/index.mdx) | — |
+| [点とベクトルで目的地へ進む](../src/content/docs/geometry/01-vectors.mdx) | 位置と変位ベクトル |
+| [内積で前にある目印を探す](../src/content/docs/geometry/02-dot.mdx) | 内積と投影 |
+| [外積で道の左右と面の向きを調べる](../src/content/docs/geometry/03-cross.mdx) | 外積と法線 |
+| [部品の座標を全体の座標に変える](../src/content/docs/geometry/04-transform.mdx) | ローカル座標と座標変換 |
+| [角度の折り返しと立体の回転](../src/content/docs/geometry/05-rotation.mdx) | 角度の折り返しと回転 |
+| [円と箱の接触を見つける](../src/content/docs/geometry/06-collision.mdx) | 円と箱の当たり判定 |
+| [カメラから見た位置を画面に写す](../src/content/docs/geometry/07-camera.mdx) | カメラ座標と透視投影 |
+| [Unity のトラブルを解く](../src/content/docs/unity-studio/index.mdx) | — |
+| [同じ素材の大きさと位置をそろえる](../src/content/docs/unity-studio/01-import.mdx) | AssetBundle で素材を読み込む順番、タイルマップに絵を並べるときの間隔、モデルの単位とピボット |
+| [消えた案内板を、まだ呼んでいないか](../src/content/docs/unity-studio/02-lifetime.mdx) | PlayerPrefs で音量の設定を残す、Update のあとに呼ばれる LateUpdate、名前を変えた欄に古いシーンの値を戻す、Unity のシリアライズと生存期間 |
+| [押したのに鳴らないボタンを調べる](../src/content/docs/unity-studio/03-input.mdx) | Input System と InputAction、フレームと入力の受け渡し |
+| [ロボットの動きを、矢印の表で直す](../src/content/docs/unity-studio/04-animation.mdx) | Animator の遷移条件 |
+| [止まったカートは、着いたのか迷ったのか](../src/content/docs/unity-studio/05-navigation.mdx) | NavMesh の経路の状態 |
+| [画面の形が変わっても、ボタンを残す](../src/content/docs/unity-studio/06-layout.mdx) | RectTransform のアンカー |
+| [説明の声を、BGM に埋もれさせない](../src/content/docs/unity-studio/07-sound.mdx) | 音量比とデシベル |
+| [紙ふぶきを、スマホでも滑らかに降らせる](../src/content/docs/unity-studio/08-budget.mdx) | 小さな粒を生んで消す粒子システム、フレーム時間とプロファイリング |
+| [センサーの値と機械学習](../src/content/docs/simulation/index.mdx) | — |
+| [点滅を記録する時刻と欠測](../src/content/docs/simulation/01-samples.mdx) | 標本化と欠測 |
+| [短い音の強さと表示の遅れ](../src/content/docs/simulation/02-signal.mdx) | 信号の平滑化 |
+| [模型の関節と目盛りの対応](../src/content/docs/simulation/03-frames.mdx) | XR Origin と頭の位置、座標系の対応付け |
+| [記録した時刻に合わせて展示を再生する](../src/content/docs/simulation/04-sync.mdx) | 時刻合わせと補間 |
+| [小さな画像からテンソルを作る](../src/content/docs/simulation/05-tensor.mdx) | テンソルと入力の正規化 |
+| [色から札の種類と角度を予測する](../src/content/docs/simulation/06-inference.mdx) | 機械学習の推論 |
+| [別の展示室で予測の外れ方を調べる](../src/content/docs/simulation/07-evaluate.mdx) | 評価データと分布の変化 |
+| [みんなで使う空間のしくみ](../src/content/docs/shared-worlds/index.mdx) | — |
+| [通知の種類と長さを読む](../src/content/docs/shared-worlds/01-framing.mdx) | メッセージの形式と版 |
+| [送り先ごとに番号を分ける](../src/content/docs/shared-worlds/02-delivery.mdx) | 宛先と配信範囲 |
+| [途中参加で残すものを決める](../src/content/docs/shared-worlds/03-events.mdx) | イベントと状態の区別 |
+| [共有の値を確定する担当を決める](../src/content/docs/shared-worlds/04-owner.mdx) | 共有状態の所有者 |
+| [全体と差分で画面をそろえる](../src/content/docs/shared-worlds/05-snapshot.mdx) | 状態のスナップショット |
+| [実習 二人の操作と途中参加を再現する](../src/content/docs/shared-worlds/06-room.mdx) | 途中参加と再同期 |
 
 ## コース
 
@@ -179,7 +258,7 @@
 | [球を滑らせる](../src/content/docs/unity/movement/01-sliding-a-sphere.mdx) | Trail Renderer で通った道を描く、Input System と InputAction、移動の速度と Vector2、加速度と Mathf.MoveTowards、Rect で移動範囲を決める |
 | [物理で球を動かす](../src/content/docs/unity/movement/02-physics.mdx) | コライダーで当たりを調べる、Rigidbody と linearVelocity、Physics Material で滑り方を決める、FixedUpdate と物理の時間、接触の法線、地面とみなす角度・内積・面に沿う方向、重力からジャンプに必要な速さを求める |
 | [地面との接触を保つ](../src/content/docs/unity/movement/03-surface-contact.mdx) | レイキャストで下にある物を調べる、レイヤーと LayerMask で調べる物を選ぶ、接地補正で地面に沿う動きに戻す、複数の急な面に支えられる球 |
-| [球の周りを回るカメラ](../src/content/docs/unity/movement/04-orbit-camera.mdx) | LateUpdate で移動のあとに追いかける、Rigidbody の Interpolate、球の周りを回るカメラ、カメラの向きを基準にした移動、BoxCast で画面の手前まで壁を調べる |
+| [球の周りを回るカメラ](../src/content/docs/unity/movement/04-orbit-camera.mdx) | Update のあとに呼ばれる LateUpdate、Rigidbody の Interpolate、球の周りを回るカメラ、カメラの向きを基準にした移動、BoxCast で画面の手前まで壁を調べる |
 | [重力の向きを変える](../src/content/docs/unity/movement/05-custom-gravity.mdx) | 重力と上の向きを場所ごとに決める、その場所の上に合わせて歩く、重力に合わせてカメラの上を回す、Rigidbody に独自の重力を加える |
 | [いくつもの重力を重ねる](../src/content/docs/unity/movement/06-complex-gravity.mdx) | 重力の源を足し合わせる、平面を境に強さが変わる重力、Gizmos で重力が届く範囲を描く、カメラが上を向き直す速さ、球の重力と内外の届く範囲、箱の面や角の方へ引く重力 |
 | [動く床に乗る](../src/content/docs/unity/movement/07-moving-the-ground.mdx) | 力で押されずに動く床、Animation Clip と時刻ごとの目印、床との接続と接続の速度、回る床の上の一点を追う |

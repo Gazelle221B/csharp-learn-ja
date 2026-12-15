@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 8
 module:
-  minutes: 30
+  minutes: 35
   level: 中級
   objectives:
     - ジェネリックが必要になる理由を説明できる
@@ -29,6 +29,9 @@ references:
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { genericsDiagrams } from '../../../viz/csharp/ratio-3-oop';
+import { programReadingDiagrams } from '../../../viz/csharp/program-reading-diagrams';
+import ProgramReadingFigure from '../../../viz/csharp/program-reading-figure.astro';
+import ProgramReadingShelf from '../../../viz/csharp/program-reading-shelf.astro';
 
 `List<int>` は整数を入れるリスト、`List<string>` は文字列を入れるリストです。
 この山かっこで指定する `int` や `string` を、型引数(type argument)と呼びます。
@@ -170,6 +173,48 @@ import { genericsDiagrams } from '../../../viz/csharp/ratio-3-oop';
 ジェネリックを自作する機会は、日常のコードではそれほど多くありません。
 まずは、標準ライブラリのジェネリックを型引数付きで正しく使えること、エラーの内容を読めることを目標にしてください。
 
+## 古いコードの ArrayList を読む
+
+ジェネリックは、2005 年の C# 2.0 で加わりました。
+それより前からあるコードでは、値を並べるのに `ArrayList` がよく使われています。
+`ArrayList` は、どんな値も `object` として受け取ります。最初に見た `ObjectBox` に、いくつも入れられるようにしたものです。
+
+2 日分の歩数を入れます。2 日目は、うっかり文字列にしてしまいました。
+間違いに気づけるのは、何行目が動くときでしょうか。予想してから実行してください。
+
+<Run src="oop/08-generics/arraylist.cs" />
+
+3 行目の `Add("4100")` は、何も言われずに通ります。例外になるのは、8 行目で `int` として取り出すときです。
+
+次は、1 行目だけを `List<int> steps = new();` に変えて実行します。
+今度は何も表示されず、エラー(CS1503)が、直すべき 3 行目を教えてくれます。
+
+<ConceptDiagram diagram={programReadingDiagrams.noticeTime} />
+
+`System.Collections.` は、`ArrayList` の置き場所を表す名前です。次の[名前空間と複数ファイル](../09-namespaces/)で学びます。
+
+### 整数を object として入れると
+
+`object` の変数に入るのは、どの物を使うかを示す[参照](../01-classes/#クラスは参照型)です。整数は数そのものなので、そのままでは指せません。
+そこで C# は、数の写しを入れた小さな入れ物を作り、それを指します。これを**ボックス化**(boxing)と呼びます。
+
+元の `ticket` を後から 8 に変えたら、入れ物の中も変わるでしょうか。
+
+<Run src="oop/08-generics/boxing.cs" />
+
+中は写しなので、7 のままです。
+図では、入れる値と取り出し方を変えられます。`(long)item` を選ぶと、どうなるでしょうか。
+
+<ProgramReadingFigure kind="object" caption="入れる値を long や string に替えて、同じ取り出し方がうまくいくかも比べてください。" />
+
+`int` から `long` へは、ふだんなら変換できます。しかし入れ物からは、入れたときと同じ型で取り出します。
+型に自信がないときは、`item is int number` で確かめれば例外になりません。
+
+<ProgramReadingShelf />
+
+新しく書くコードでは `List<T>` を使います。
+このページで作った `Box<int>` も、数をそのまま持ちます。名前は似ていますが、ボックス化は起きません。
+
 ## 演習
 
 <Exercise id="oop08-ex1" title="ジェネリックな箱にする" starter="oop/08-generics/ex1.starter.cs" solution="oop/08-generics/ex1.cs" hints={["class Box<T>(T value) のように、クラス名とプライマリコンストラクターの両方で T を使います。", "Value の型も T にすると、取り出した値を指定した型のまま使えます。"]}>
@@ -226,4 +271,5 @@ apple
 - メソッドの型引数は、引数から推論されることが多く、呼び出し側で省略できる。
 - `where T : ...` で型引数を制限すると、`T` に対してできる操作が増える。
 - `List<T>` や `Dictionary<TKey, TValue>` では、入れる値の型を指定できる。
+- 古いコードの `ArrayList` は、どんな値も `object` として入れる。取り出すときに型を確かめる。
 </Summary>

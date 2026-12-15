@@ -29,6 +29,8 @@ export function mountEditor(
     extensions: [
       siteTheme,
       lineNumbers(),
+      // A wrapped display line is still one C# line for edits and diagnostics.
+      EditorView.lineWrapping,
       history(),
       EditorState.tabSize.of(4),
       StreamLanguage.define(csharp),

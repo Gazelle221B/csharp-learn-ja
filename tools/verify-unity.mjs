@@ -1,3 +1,4 @@
+import { isMain } from './is-main.mjs';
 import { spawn } from 'node:child_process';
 import { mkdir, readFile, readdir, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -150,7 +151,7 @@ async function main() {
     });
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta)) {
     main().catch((error) => {
         console.error(`Unity 検証に失敗しました。${error.message}`);
         process.exitCode = 1;

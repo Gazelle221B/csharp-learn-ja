@@ -1,6 +1,5 @@
 ---
 import DefaultFooter from '@astrojs/starlight/components/Footer.astro';
-import AILauncher from './AILauncher.astro';
 import ReturnTicket from './ReturnTicket.astro';
 ---
 <DefaultFooter />
@@ -9,7 +8,6 @@ import ReturnTicket from './ReturnTicket.astro';
   <button type="button" class="learn-button" aria-label="進捗をリセット" data-reset-progress>進捗をリセット</button>
   <span role="status" data-reset-message></span>
 </footer>
-<AILauncher />
 <ReturnTicket />
 <script>
   import { resetProgress } from '../lib/progress';
@@ -17,7 +15,7 @@ import ReturnTicket from './ReturnTicket.astro';
   for (const button of document.querySelectorAll('[data-reset-progress]')) {
     const message = button.parentElement?.querySelector('[data-reset-message]');
     button.addEventListener('click', () => {
-      if (!window.confirm('このブラウザに保存したすべての学習進捗をリセットしますか？')) return;
+      if (!window.confirm('このブラウザの学習進捗、再開位置、復習の予定をリセットしますか？')) return;
       const reset = resetProgress();
       if (message) message.textContent = reset ? '進捗をリセットしました。' : '進捗をリセットできませんでした。';
     });

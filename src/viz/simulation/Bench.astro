@@ -1,0 +1,91 @@
+---
+import { views } from './views';
+
+interface Props {
+  kind: keyof typeof views;
+  title: string;
+  control: string;
+  min: number;
+  max: number;
+  start: number;
+  step?: number;
+  caption: string;
+}
+
+const {kind, title, control, min, max, start, step = 1, caption} = Astro.props;
+const frame = views[kind](start);
+---
+<figure class="viz-figure not-content bench" data-simulation={kind}>
+  <strong>{title}</strong>
+  <svg viewBox="0 0 300 300" role="img" aria-label={frame.alt} set:html={frame.svg} />
+  <output aria-live="polite" aria-atomic="true">{frame.reading}</output>
+  <div hidden>
+    <label>
+      {control} <b>{start}</b>
+      <input aria-label={control} type="range" min={min} max={max} step={step} value={start} />
+    </label>
+    <div class="keys">
+      <button type="button" aria-label={control + 'を減らす'}>−</button>
+      <button type="button" aria-label={control + 'を最初の値に戻す'}>元に戻す</button>
+      <button type="button" aria-label={control + 'を増やす'}>＋</button>
+    </div>
+  </div>
+  <figcaption>{caption}</figcaption>
+</figure>
+
+<script>
+  import { views } from './views';
+  for (const el of document.querySelectorAll<HTMLElement>('[data-simulation]')) {
+    const draw = views[el.dataset.simulation as keyof typeof views];
+    const input = el.querySelector('input')!;
+    const [prev, reset, next] = el.querySelectorAll('button');
+    const svg = el.querySelector('svg')!;
+    function update() {
+      const { svg: body, alt, reading } = draw(input.valueAsNumber);
+      svg.innerHTML = body;
+      svg.setAttribute('aria-label', alt);
+      el.querySelector('output')!.textContent = reading;
+      el.querySelector('b')!.textContent = input.value;
+      prev.disabled = input.valueAsNumber <= +input.min;
+      next.disabled = input.valueAsNumber >= +input.max;
+    }
+    input.addEventListener('input', update);
+    prev.addEventListener('click', () => { input.stepDown(); update(); });
+    next.addEventListener('click', () => { input.stepUp(); update(); });
+    reset.addEventListener('click', () => { input.value = input.defaultValue; update(); });
+    el.querySelector('div')!.hidden = false;
+    update();
+  }
+</script>
+
+<style>
+  .bench {
+    margin-block: 1.5rem;
+    padding: .65rem;
+    border: 1px solid var(--sl-color-gray-4);
+    border-radius: .7rem;
+    color: var(--sl-color-text);
+    background: var(--sl-color-bg);
+    text-align: center;
+    overflow-wrap: anywhere;
+    line-height: 1.6;
+  }
+  svg { display: block; width: min(100%, 27rem); margin: .5rem auto; }
+  output { display: block; background: var(--sl-color-gray-6); padding: .5rem; }
+  label { display: block; margin-top: .45rem; }
+  input { display: block; width: 100%; margin: 0; height: 48px; accent-color: var(--sl-color-text-accent); }
+  .keys { display: flex; justify-content: center; gap: .6rem; flex-wrap: wrap; }
+  button {
+    min-width: 48px;
+    min-height: 48px;
+    font-size: 1rem;
+    border-radius: .45rem;
+    background: var(--sl-color-gray-6);
+    color: inherit;
+    border: 1px solid var(--sl-color-gray-3);
+    cursor: pointer;
+  }
+  button:disabled { opacity: .5; cursor: default; }
+  :is(input, button):focus-visible { outline: 3px solid var(--sl-color-text-accent); }
+  figcaption { text-align: left; font-size: .9rem; margin-top: .65rem; }
+</style>

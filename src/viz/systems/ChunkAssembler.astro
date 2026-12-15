@@ -1,0 +1,63 @@
+---
+import './systems.css';
+import { describeStream, initialStream, renderStream } from './stream.ts';
+
+interface Props { caption: string }
+const { caption } = Astro.props;
+---
+<figure class="viz-figure not-content sys-figure" data-sys-stream>
+  <div class="sys-title">細切れで届くバイトを組み立てる</div>
+  <div data-part="stage" set:html={renderStream(initialStream)} />
+  <p class="sys-note" data-part="note" aria-live="polite">{describeStream(initialStream)}</p>
+  <form class="sys-controls" aria-label="届き方と境目の決め方を変える">
+    <div class="sys-group">
+      <button type="button" class="sys-button" data-go="next">次を届ける</button>
+      <button type="button" class="sys-button" data-go="start">最初から</button>
+    </div>
+    <fieldset class="sys-group">
+      <legend>境目の決め方</legend>
+      <label class="sys-choice"><input type="radio" name="mode" value="line" checked /><span>区切り</span></label>
+      <label class="sys-choice"><input type="radio" name="mode" value="length" /><span>長さ</span></label>
+    </fieldset>
+    <label class="sys-slider">1 回に届くバイト数
+      <input type="range" name="size" min="1" max="14" value={initialStream.size} />
+      <output data-for="size">{initialStream.size}</output>
+    </label>
+  </form>
+  <figcaption>{caption}</figcaption>
+</figure>
+
+<style is:global>
+  .stream-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .3rem; }
+  .stream-strip .is-marker { border-width: 3px; border-style: double; }
+  .stream-strip small { white-space: nowrap; }
+  .stream-label { margin-block: .8rem .3rem; font-size: 13px; color: var(--sys-muted); }
+  .stream-naive { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.6rem, 1fr)); gap: .3rem; }
+  .stream-done { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
+  /* 1 通(7 バイト)を 4 つと 3 つに折り返し、次の 1 通は必ず左端から始める。 */
+  @container (max-width: 17rem) {
+    .stream-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .stream-strip > :nth-child(7n + 1) { grid-column-start: 1; }
+  }
+</style>
+
+<script>
+  import { bindFigure, part } from './client.ts';
+  import { arrivals, describeStream, initialStream, renderStream, type StreamState } from './stream.ts';
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-sys-stream]')) {
+    let state: StreamState = { ...initialStream };
+    const button = (name: string) => root.querySelector<HTMLButtonElement>(`[data-go="${name}"]`)!;
+    const draw = () => {
+      part(root, 'stage').innerHTML = renderStream(state);
+      part(root, 'note').textContent = describeStream(state);
+      button('next').disabled = state.at === arrivals(state).length;
+      button('start').disabled = state.at === 1;
+    };
+    bindFigure(root, (data) => {
+      state = { mode: data.get('mode') === 'length' ? 'length' : 'line', size: Number(data.get('size')), at: 1 };
+    }, draw);
+    button('next').addEventListener('click', () => { state.at += 1; draw(); });
+    button('start').addEventListener('click', () => { state.at = 1; draw(); });
+  }
+</script>

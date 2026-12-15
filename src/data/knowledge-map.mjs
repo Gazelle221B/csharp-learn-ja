@@ -1,3 +1,5 @@
+import { workshops } from './workshops.mjs';
+
 /**
  * A place can contain both a learning-path lesson and course pages.
  * Page IDs use content collection IDs, without the trailing /index.
@@ -183,6 +185,10 @@ export const knowledgeMap = [
       { id: 'gp-service-locator', label: '案内所に担当を聞いて頼む', term: 'サービスロケーター、何もしない代役、包んで記録を足す、テストで差し替える', pages: ['game-patterns/19-service-locator'] },
     ],
   },
+  ...workshops.map(({ slug, title, lessons }) => ({
+    id: slug, label: title,
+    nodes: lessons.map(({ id, label, term, page }) => ({ id, label, term, pages: [page] })),
+  })),
   {
     id: 'unity', label: 'Unity で動かす', nodes: [
       { id: 'gameobjects', label: '物とスクリプト', term: 'GameObject とコンポーネント', pages: ['unity/basics/01-game-objects-and-scripts'] },

@@ -1,0 +1,349 @@
+---
+title: 同じ素材の大きさと位置をそろえる
+description: 同じ花瓶を置いたのに、片方は豆粒になり、片方は床に沈む。そのずれを、単位、基準点、置いた物だけの上書きに分けて調べます。
+tldr:
+  - '🎯 大きさと位置のずれを、出どころで直せる!'
+  - '💡 素材の設定、プレハブ、置いた物の順に比べる'
+  - '⚠️ Scale で合わせると、次の 1 個でまたずれる'
+sidebar:
+  order: 1
+module:
+  minutes: 52
+  level: 初級
+  objectives:
+    - 大きさのずれを、単位、ファイルの設定、Scale の掛け算に分けられる
+    - 床に沈む深さから、基準点の位置を見積もれる
+    - プレハブの変更が届かない欄を、上書きとして見つけられる
+    - 二つの物の違いを一つずつ戻し、原因を絞れる
+    - 素材を別の PC に渡すとき、一緒に必要なファイルを選べる
+  prerequisites:
+    - '[概要](../)'
+references:
+  - title: 'Unity 6 Manual: Model Import Settings（英語）'
+    url: https://docs.unity.com/en-us/engine/6000.0/manual/assets-and-media/asset-types/models/importing/fbximporter-model
+  - title: 'Unity 6 Manual: Sprite texture Import Settings（英語）'
+    url: https://docs.unity.com/en-us/engine/6000.0/manual/materials-and-shaders/textures/textures-reference/texture-type-sprite
+  - title: 'Unity 6 Manual — Grid のマスの大きさと間隔（英語）'
+    url: https://docs.unity.com/en-us/engine/6000.0/manual/unity2d/tilemaps/reference/grid
+  - title: 'Unity 6 Manual — Tilemap と絵を置く位置（英語）'
+    url: https://docs.unity.com/en-us/engine/6000.0/manual/unity2d/tilemaps/reference/tilemap
+  - title: 'Unity 6 Manual: Prefab instance overrides（英語）'
+    url: https://docs.unity.com/en-us/engine/6000.0/manual/working-with-gameobjects/prefabs/override/prefab-instance-overrides
+  - title: 'Unity 6 Manual: Position GameObjects（英語）'
+    url: https://docs.unity.com/en-us/engine/6000.0/manual/working-with-scenes/scenes-manage-gameobjects/positioning-game-objects
+  - title: 'Unity 6 Manual — 素材のメタデータと名前の変更（英語）'
+    url: https://docs.unity.com/en-us/engine/6000.0/manual/assets-and-media/import-assets/asset-metadata
+  - title: 'Unity 6 Manual — プロジェクトのフォルダー（英語）'
+    url: https://docs.unity.com/en-us/engine/6000.0/manual/get-started/project-configuration/default-directories
+  - title: 'Unity 6 Manual — パッケージの版の記録（英語）'
+    url: https://docs.unity.com/en-us/engine/6000.0/manual/packages-list/dependencies-lp/upm-conflicts-auto
+  - title: 'Unity 6 Manual — 別の束に分けた素材の読み込み（英語）'
+    url: https://docs.unity.com/en-us/engine/6000.0/manual/assets-and-media/assets-managing-runtime/assetbundles-section/asset-bundles-dependencies
+  - title: 'Unity 6 Scripting API — 必要な束の名前を調べる（英語）'
+    url: https://docs.unity.com/en-us/engine/6000.0/script-reference/unityengine/assetbundlemanifest/getalldependencies
+---
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import Lab from '../../../viz/unity-studio/Lab.astro';
+
+Unity で、小さな展示会場を作っています。入り口に花瓶を二つ置きました。同じ素材のはずなのに、片方は豆粒のように小さく、もう片方は床に半分沈んでいます。
+
+急いでいると、Scale を 100 倍にし、y を少し上げて済ませたくなります。その場は直って見えます。ところが三つ目の花瓶を置くと、また同じずれが出ます。この回では、ずれの出どころを一つに絞ってから直します。
+
+先に、[物を置いて動かす回](../../unity/basics/01-game-objects-and-scripts/)と[プレハブを使う回](../../unity/basics/02-building-a-graph/)を試しておくと読みやすくなります。このページの図と C# は、考え方だけを取り出した模型です。Unity での確かめ方は、その都度書き添えます。
+
+## 花瓶が通る三つの場所
+
+素材のファイルが画面の花瓶になるまでに、大きさや位置を変えられる場所が三つあります。
+
+<ConceptDiagram diagram={{
+  summary: '上を直すと、その素材を使うすべての花瓶が変わります。下を直すと、置いた 1 個だけが変わります。',
+  rows: [
+    [{ id: 'file', label: 'ファイルの設定', detail: 'この素材を使う全部', tone: 'reference' }],
+    [{ id: 'prefab', label: 'プレハブ', detail: '花瓶の見本', tone: 'value' }],
+    [{ id: 'one', label: '置いた花瓶 A', detail: 'この 1 個', tone: 'accent' }, { id: 'two', label: '置いた花瓶 B', detail: 'この 1 個', tone: 'accent' }],
+  ],
+  edges: [['file', 'prefab'], ['prefab', 'one'], ['prefab', 'two']],
+}} />
+
+ファイルを Unity に取り込むことを **インポート** といいます。「ファイルの設定」は、Project ウィンドウで素材を選ぶと Inspector に出ます。「置いた花瓶」の値は、Hierarchy で花瓶を選ぶと出ます。どちらも同じ Inspector なので、今どこを選んでいるかを先に見ます。
+
+<Lab scene="01-import/panel" caption="左で選んだ物によって、右の Inspector の中身と、直したときに変わる範囲が入れ替わります。" />
+
+全部の花瓶がおかしいなら、上から疑います。この 1 個だけおかしいなら、下から疑います。この見分けだけで、調べる場所がだいぶ減ります。
+
+## 30 は 30 cm か、30 m か
+
+3D の素材のファイルには、長さが数字で入っています。花瓶の高さが `30` とあっても、30 cm なのか 30 m なのかは、数字だけでは決まりません。Unity の物理は、長さ 1 を 1 m とみなして動きます。30 cm の花瓶なら、Unity の中では 0.3 になってほしいところです。
+
+さらに、倍率を掛ける場所が二つあります。ファイルの設定の `Scale Factor` と、置いた物の `Scale` です。花瓶を 0.60 m にするやり方を、二通り見つけてください。
+
+<Lab scene="01-import/scale" caption="隣の箱は 1 m の物差しです。花瓶が大きくなると、全体が入るように図のほうを縮めます。" />
+
+どちらの倍率を 2 にしても、掛け算なので 0.60 m です。違いが出るのは、次の 1 個を置いたときです。
+
+<Run src="unity-studio/01-import/size.cs" />
+
+D は、誰かが Scale を 2 にしたのを忘れて、ファイルの設定も 2 にした場面です。D の最後の `2` を `1` に変えて、0.60 m へ戻ることを確かめてください。片方だけ直しても、もう片方が残っていると気付けます。
+
+Unity では、モデルのファイルを選び、Inspector の `Model` を開きます。`Convert Units` は、ファイルに書かれた単位を Unity の長さへ直す設定です。`Scale Factor` は、それでも縮尺が合わないときに全体へ掛けます。変えたら `Apply` で反映します。
+
+:::caution[置いた物の Scale で帳尻を合わせない]
+花瓶の Scale を 0.01 にすると、見た目はそろいます。けれど、あとから子として付けた飾りまで 0.01 倍になります。置いた物の Scale は 1 に近いまま残し、素材のずれは素材の設定で直します。
+:::
+
+## 絵の大きさは、点の数で決まる
+
+2D の絵には、cm も m も書いてありません。代わりに `Pixels Per Unit` を使います。「Unity の長さ 1 の中に、絵の点をいくつ並べるか」という数です。
+
+<Lab scene="01-import/sprite" caption="点の数を 2 倍の絵に替えたら、Pixels Per Unit も 2 倍にします。高さが元に戻るか確かめましょう。" />
+
+きれいに描き直した絵へ差し替えたら、案内の矢印が急に 2 倍になった。そんなときは、絵の点の数が増えています。Scale を半分にするより、Pixels Per Unit を 2 倍にするほうが、その絵を使う場所が全部そろいます。
+
+### 床の絵にすき間ができたら
+
+花瓶の下に床を敷きます。方眼紙のようにマスを並べるのが **Grid**、そのどこにどの絵を置くかを記録するのが **タイルマップ（Tilemap）** です。
+
+ここでは縦横 1 の正方形のマスに、端まで色の付いた 32 × 32 点の絵を置きます。絵の中心とマスの中心を合わせ、倍率を 1 にします。まず、`Pixels Per Unit` だけを変えて、隣の絵と端を合わせてください。
+
+<Lab scene="01-import/tiles" caption="絵を合わせたら、マスどうしのすき間を指定する Cell Gap の X を 0.25 に替えます。今度は、点線の枠と絵のどちらが動いたでしょう。" />
+
+絵の幅は `32 ÷ 32 = 1` のままです。マスの中心から次の中心までが `1 + 0.25 = 1.25` になり、絵もいっしょに離れます。ここで直すのは Grid の `Cell Gap` です。絵を大きくして横を埋めると、今度は縦に重なります。
+
+## 床に沈むのは、基準点のせいかもしれない
+
+Position が決めるのは、花瓶の「どこ」の位置でしょうか。それが **基準点（pivot）** です。名札を画びょうで壁に留めるなら、画びょうを刺す所にあたります。真ん中に刺せば、名札は画びょうの上と下へ広がります。
+
+y は 0 のままにして、基準点だけを動かしてください。花瓶が床に立つのは、何 % のときでしょう。
+
+<Lab scene="01-import/sink" caption="十字が基準点です。十字の高さは、いつも Position の y と同じです。" />
+
+<Run src="unity-studio/01-import/pivot.cs" />
+
+真ん中に基準点がある 40 cm の花瓶は、20 cm 沈みます。`height` を 80 にすると、沈む深さは 40 cm です。背の高い物ほど深く沈むなら、基準点が真ん中にある疑いが強くなります。どれも同じ深さだけ沈むなら、床や親の位置を先に見ます。
+
+絵なら、ファイルの設定にある `Pivot` を `Bottom` にします。3D の素材は、作った道具の側で原点を底に置き直すのが確実です。作り直せない素材には、空の GameObject を親にする手があります。
+
+<Viz id="step-diagram" caption="親の位置が花瓶の底になるので、置くときは親だけを動かします。" props={{
+  title: '空の親を、花瓶の底にする',
+  summary: '空の親の下に花瓶を入れ、花瓶だけを 0.2 上げると、親の位置が底になります。',
+  rows: [
+    [{ id: 'parent', label: '空の親', detail: 'y = 0', tone: 'accent' }],
+    [{ id: 'vase', label: '子の花瓶', detail: '親から y = 0', tone: 'value' }],
+    [{ id: 'bottom', label: '花瓶の底', detail: '-0.2（沈む）', tone: 'warning' }],
+  ],
+  edges: [['parent', 'vase'], ['vase', 'bottom']],
+  steps: [
+    { note: '空の親を床の高さに置きます。', active: ['parent'] },
+    { note: '花瓶を子にします。基準点が真ん中なので、底はまだ沈んでいます。', active: ['vase', 'bottom'] },
+    { note: '子だけを 0.2 上げます。0.2 は、花瓶の高さ 0.4 の半分です。', active: ['vase'], values: { vase: '親から y = 0.2' } },
+    { note: '底が親の高さにそろいました。このまとまりをプレハブにすれば、次からは親を床に置くだけです。', active: ['parent', 'bottom'], values: { vase: '親から y = 0.2', bottom: '0（床の上）' } },
+  ],
+}} />
+
+### 矢印の場所を、基準点だと思い込まない
+
+Scene ビューには、移動用の矢印をどこに出すか切り替えるボタンがあります。`Center` では、基準点がどこにあっても、見えている形の真ん中に矢印が出ます。
+
+<Lab scene="01-import/handle" caption="丸が本当の基準点、矢印が画面に出る操作用の印です。両方が重なる組み合わせを探してください。" />
+
+基準点を調べるときは `Pivot` に切り替えます。表示の違いを素材の不具合だと思って直し始めると、正しい設定を壊してしまいます。
+
+## プレハブを直したのに、1 個だけ変わらない
+
+展示台のプレハブを 80 cm から 90 cm へ直しました。A は変わったのに、B は 120 cm のままです。B には、前に手で入れた値が残っています。これを **上書き（override）** といいます。
+
+<Lab scene="01-import/override" caption="B だけの上書きを外してから、もう一度プレハブの高さを変えてみましょう。" />
+
+B はプレハブから切り離されたわけではありません。上書きした欄だけ自分の値を使い、ほかの欄はプレハブの値を使います。明るさで確かめます。
+
+<Run src="unity-studio/01-import/override.cs" />
+
+`Read` が探す順に注目してください。まず `own`、なければ `prefab` です。`b.Remove("高さ")` の行を消すと、最後まで B は 120 cm のまま、明るさだけが 7 になります。
+
+Unity では、上書きした欄の左に青い線が付き、文字が太くなります。B を選んで Inspector の `Overrides` を開くと、上書きの一覧が出ます。`Revert` は B をプレハブの値へ戻します。`Apply` は反対に、B の値をプレハブへ写します。`Apply` なら A まで 120 cm になるので、向きを確かめてから押します。
+
+<Lab scene="01-import/apply" caption="矢印の向きが、値の写る向きです。押す前に、A がどうなるか予想してください。" />
+
+## 一つ戻すたびに、見て確かめる
+
+正しく見える花瓶と、おかしい花瓶を並べます。違いを全部まとめて直すと、どれが原因だったか分かりません。広く効く場所から順に比べ、一つ戻すたびに見た目を確かめます。
+
+| 見えている症状 | 最初に見る所 | 確かめ方 |
+| --- | --- | --- |
+| 置くたびに 100 倍 | ファイルの単位 | 1 m の箱と並べる |
+| 1 個だけ大きい | 置いた物の Scale | Overrides の一覧 |
+| 背が高いほど沈む | 基準点 | 表示を Pivot にする |
+| 形は同じで色が違う | 材料と絵の設定 | 同じ材料を付ける |
+
+最後の行も、考え方は同じです。片方の花瓶に、もう片方と同じ材料を付けます。それで色がそろえば、形ではなく材料か絵の設定を調べます。絵の `sRGB` は、人が見る色の絵ではオンにし、でこぼこの向きのような数値を入れた絵ではオフにします。
+
+色の違いは、見ているだけでは原因が決まりません。仕込む原因を選び、二つの試し方で何が動くか比べてください。
+
+<Lab scene="01-import/color" caption="試すたびに元へ戻してから、次を試します。二つを同時に変えると、どちらが効いたか分かりません。" />
+
+## 空のシーンで、ずれを作ってみる
+
+直し方を覚えるには、自分でずれを作るのが近道です。次の手順は、手元の Unity で試してください。
+
+1. 空のシーンに `Cube` を一つ置きます。Scale は 1 のままにし、これを 1 m の物差しにします。
+2. Cube の y を 0 にします。基準点が真ん中にあるので、半分が床の高さより下に入ります。0.5 にすると、底が 0 にそろいます。
+3. 手元の素材を一つ選び、物差しの隣に置きます。高さを予想してから見ます。
+4. その素材をプレハブにして二つ置きます。片方だけ Scale を 2 にし、次にプレハブの Scale を 1.5 にします。
+5. 変わらなかったほうの `Overrides` を開き、Scale を戻します。
+
+手順 4 で両方とも変わったら、プレハブの編集画面ではなく、置いた物を変えていないか見直します。両方とも変わらないなら、プレハブを保存したかを確かめます。
+
+手順 2 の Cube は、先にここで試せます。床にぴったり立つ y を見つけてください。
+
+<Lab scene="01-import/bench" caption="十字が Cube の基準点です。1 m の物差しとして使うため、Scale は 1 のままにします。" />
+
+## 別の PC でも同じ花瓶を開く
+
+花瓶に貼った青い模様を、`Blue.png` から `Sea.png` に改名します。もう一人に渡したとき、**名前が変わっても同じ模様が出る**のはなぜでしょう。
+
+Unity は素材を取り込むと、隣に `Blue.png.meta` を作ります。中には素材を見分ける ID（GUID）と取り込みの設定が入ります。花瓶から模様をたどる手掛かりは、この ID です。
+
+<ConceptDiagram diagram={{
+  summary: '上下で同じ ID をたどります。名前が変わっても、絵と一緒に元の .meta が移れば模様が見つかります。',
+  rows: [
+    [{ id: 'vase', label: '花瓶に貼る絵', detail: '参照先は A7', tone: 'reference' }],
+    [{ id: 'before', label: '名前を変える前', detail: 'Blue.png\nBlue.png.meta に A7', tone: 'value' }],
+    [{ id: 'rename', label: '絵と .meta を改名', detail: 'Sea.png\nID は A7 のまま', tone: 'success' },
+     { id: 'lost', label: '別の PC に絵だけ渡す', detail: 'Sea.png\n新しい ID は B2', tone: 'warning' }],
+    [{ id: 'same', label: 'A7 が見つかる', tone: 'success' },
+     { id: 'other', label: 'A7 が見つからない', tone: 'warning' }],
+  ],
+  edges: [['vase', 'before'], ['before', 'rename'], ['before', 'lost'], ['rename', 'same'], ['lost', 'other']],
+}} />
+
+ここでは GUID を短い記号で表します。`Check` は絵の ID と花瓶が覚えている ID を比べます。三つ目の呼び出しで、絵の ID だけを `B2` にしました。どの行で模様が外れるか予想してください。実際のファイルには触れず、1 枚の絵を ID で探す部分だけを動かします。
+
+<Run src="unity-studio/01-import/asset-link.cs" />
+
+最後の `"B2"` を `"A7"` に変えて、もう一度実行します。今度は同じファイル名で結果が変わりますね。実際に素材を移したり、名前を変えたりするときは、Unity の **Project** ウィンドウで行うと対応する `.meta` も一緒に動きます。
+
+同じプロジェクトでは、取り込みの記録が残っていることがあります。元の `.meta` は消さず、受け渡しの違いを試すときは、別の練習用プロジェクトに絵だけをコピーして比べましょう。
+
+### 二人で受け渡す前に
+
+同じプロジェクトを [Git で共有する](../../missing-semester/07-version-control/)ときは、変更一覧を二つに分けて見ます。
+
+<ConceptDiagram diagram={{
+  summary: 'もう一人の PC で作り直せない素材と設定を渡し、取り込み直せる作業用のデータはその PC で作ります。',
+  rows: [
+    [{ id: 'shared', label: 'Git に記録する', detail: 'プロジェクトを組み立てる材料', tone: 'value' }],
+    [{ id: 'art', label: 'Assets', detail: '素材と .meta\nシーンとスクリプト' },
+     { id: 'settings', label: 'ProjectSettings', detail: 'プロジェクト共通の設定' },
+     { id: 'packages', label: 'Packages', detail: '使う部品と版の記録' }],
+    [{ id: 'local', label: '各 PC で取り込み直す', detail: 'Library は Git の対象から外す', tone: 'reference' }],
+  ],
+  edges: [['shared', 'art'], ['shared', 'settings'], ['shared', 'packages'], ['art', 'local'], ['settings', 'local'], ['packages', 'local']],
+}} />
+
+`Packages` の `manifest.json` には、直接使うパッケージを指定します。`packages-lock.json` には、さらに必要になった部品も含め、選ばれた版が記録されます。このファイルも一緒に渡します。
+
+**確かめ方**　Git の変更一覧に、新しい画像と対応する `.meta` の両方があるか見ます。別の作業用フォルダーに同じ版を取り出してシーンを開き、花瓶の模様と大きさがそろえば成功です。模様が消えたら、割り当て直す前に、元の `.meta` が一緒に届いたかを確かめましょう。
+
+<ConceptDiagram diagram={{
+  summary: '自分の画面だけで判断せず、もう一人が受け取った変更から原因を絞ります。',
+  rows: [
+    [{ id: 'report', label: '自分の PC では青い', detail: '相手の花瓶には模様がない', tone: 'warning' }],
+    [{ id: 'compare', label: '渡した版の中を確認', detail: 'Sea.png と Sea.png.meta を探す', tone: 'reference' }],
+    [{ id: 'absent', label: '絵がない', detail: '素材が届いていない' },
+     { id: 'changed', label: '絵はある', detail: '元の ID は A7、相手は B2' }],
+    [{ id: 'send', label: '絵と .meta をそろえる', detail: '変更一覧を再確認', tone: 'value' },
+     { id: 'restore', label: '元の .meta を探す', detail: 'A7 が残る版を確認', tone: 'value' }],
+    [{ id: 'compareAgain', label: '二人で同じ版を開く', detail: '模様が戻ったか比べる', tone: 'success' }],
+  ],
+  edges: [['report', 'compare'], ['compare', 'absent'], ['compare', 'changed'], ['absent', 'send'], ['changed', 'restore'], ['send', 'compareAgain'], ['restore', 'compareAgain']],
+}} />
+
+### 配信した会場でだけ模様が消えたら
+
+制作中のパソコンでは模様が見えるのに、配信した会場では花瓶が無地に見えます。
+今度は、**花瓶を取り出したときに、模様の絵も使える状態だったか**を調べます。
+
+素材をひとまとめにして、アプリを動かしている途中で読み込めるファイルが `AssetBundle`（アセットバンドル）です。ここでは「束」と呼びます。
+たくさんの花瓶が同じ絵を使うので、花瓶のプレハブと模様の絵を、あえて別々の束に入れました。
+
+絵だけを先に読むと、どこまで準備できるでしょう。次に、両方を読んだ場合と比べてみましょう。
+
+<Lab scene="01-import/bundles" caption="点線はまだ読み込んでいないものです。絵が足りない状態を、この模型では無地で表します。" />
+
+Unity の `AssetBundle` を直接使う場合は、花瓶の束を読んでも、別の束まで自動では読み込まれません。
+どの束が必要かは、ビルドのときにできる一覧で調べられます。`AssetBundleManifest.GetAllDependencies` に花瓶の束の名前を渡すと、先に用意する束の名前が返ります。
+
+ここでは、まず模様の束を読み込み、次に花瓶の束を読み込んで、最後にプレハブを取り出します。
+片付けるときも、別の花瓶が同じ絵を使っている間は、絵の束を先に手放さないようにします。
+
+## 演習
+
+一つ目の演習は、三つの絵の高さをそろえる問題です。まず、同じ数を入れるとなぜそろわないのかを見ます。
+
+<Lab scene="01-import/signs" caption="絵の上の端を、点線に合わせたい場面です。一つのつまみで三つともそろう所はありますか。" />
+
+<Exercise id="unity-studio-01-ex1" title="三つの絵を同じ高さに並べる" starter="unity-studio/01-import/ex1.starter.cs" solution="unity-studio/01-import/ex1.cs" hints={["256 点の絵が高さ 0.5 になるとき、高さ 1 の中には何点入りますか。", "点の数 ÷ 高さで、長さ 1 あたりの点の数が出ます。"]}>
+案内板に、矢印（128 点）、地図（256 点）、時計（512 点）の絵を並べます。Pixels Per Unit がどれも 100 なので、大きさがばらばらです。Scale は変えず、どの絵も高さ 0.5 になる Pixels Per Unit を計算してください。
+
+**期待される出力**
+
+```text
+矢印: 今 1.28、必要な値 256
+地図: 今 2.56、必要な値 512
+時計: 今 5.12、必要な値 1024
+```
+
+動いたら `wanted` を `1.0` に変えます。高さを 2 倍にしたいとき、必要な値は半分になるはずです。
+</Exercise>
+
+<ConceptDiagram diagram={{
+  summary: '違う行だけを抜き出し、いちばん広く効く場所から調べます。同じ行は、今回の原因から外せます。',
+  rows: [
+    [{ id: 'a', label: '照明 A', detail: '1・真ちゅう・1', tone: 'value' }, { id: 'b', label: '照明 B', detail: '10・真ちゅう・0.1', tone: 'value' }],
+    [{ id: 'same', label: '同じ', detail: '材料', tone: 'neutral' }, { id: 'diff', label: '違う', detail: '10 と 0.1', tone: 'warning' }],
+    [{ id: 'first', label: '先に見る所', detail: 'ファイルの設定', tone: 'accent' }],
+  ],
+  edges: [['a', 'same'], ['a', 'diff'], ['b', 'same'], ['b', 'diff'], ['diff', 'first']],
+}} />
+
+<Exercise id="unity-studio-01-ex2" title="違いの表から、先に見る所を決める" starter="unity-studio/01-import/ex2.starter.cs" solution="unity-studio/01-import/ex2.cs" hints={["A と B が同じ行では、何も出さずに次の行へ進みます。", "行は広く効く順に並んでいます。first が「なし」のときだけ、その行の Layer を入れます。"]}>
+正しく見える物 A と、おかしい物 B の設定を並べた表があります。違う行だけを表示し、最後に「最初に違いが出た場所」を出してください。照明は、10 倍と 0.1 倍が打ち消し合っています。見た目が同じでも、違いは残っている例です。
+
+**期待される出力**
+
+```text
+花瓶
+  Scale: 1 と 2
+  先に見る所: 置いた物
+照明
+  Scale Factor: 1 と 10
+  Scale: 1 と 0.1
+  先に見る所: ファイルの設定
+案内板
+  先に見る所: なし
+```
+</Exercise>
+
+## 知識チェック
+
+<Quiz id="unity-studio-01-quiz" questions={[
+  { q: '同じ素材から置いた花瓶が、全部 100 倍の大きさでした。最初に調べるのはどこですか。', choices: ['いちばん手前の花瓶の Scale', 'カメラの位置', 'ファイルの単位の設定'], answer: 2, explain: '全部に同じずれが出ているので、全部に効く場所から調べます。1 個の Scale では、ほかの花瓶のずれを説明できません。カメラを動かしても、隣の 1 m の箱との比は変わりません。' },
+  { q: '高さ 60 cm の置物を y = 0 に置いたら、30 cm 沈みました。基準点はどこにありそうですか。', choices: ['底', '真ん中', '上の端'], answer: 1, explain: '高さの半分だけ沈んでいます。底なら沈まず、上の端なら 60 cm 全部が床の下です。' },
+  { q: 'プレハブの明るさを変えたら、B だけ前の明るさのままでした。B で確かめることはどれですか。', choices: ['明るさの欄に上書きがあるか', '高さの欄に上書きがあるか', 'B をもう一度プレハブにする'], answer: 0, explain: '上書きは欄ごとに残ります。高さの上書きは明るさに関係しません。プレハブを作り直すと、原因を確かめる前に見本が二つに増えます。' },
+  { q: 'Scene ビューの矢印が花瓶の真ん中に出ています。ここから言えることはどれですか。', choices: ['基準点は真ん中にある', 'Scale が 1 ではない', '表示が Center なら、基準点の場所はまだ分からない'], answer: 2, explain: 'Center は形の真ん中に矢印を出します。Pivot に切り替えて、初めて基準点が分かります。Scale は矢印の位置だけでは読み取れません。' },
+  { q: '絵を、縦の点の数が 2 倍の物に差し替えました。画面での大きさを変えないためには、Pixels Per Unit をどうしますか。', choices: ['2 倍にする', '半分にする', 'そのままにする'], answer: 0, explain: '高さは、点の数 ÷ Pixels Per Unit です。両方を 2 倍にすると、割った答えは変わりません。半分にすると高さは 4 倍、そのままなら 2 倍になります。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 大きさは、ファイルの単位、Scale Factor、置いた物の Scale の掛け算で決まる。
+- 全部がおかしければ広く効く設定から、1 個だけおかしければその 1 個から調べる。
+- Position は基準点の位置を決める。背の高い物ほど沈むなら、基準点を疑う。
+- プレハブの変更が届かない欄には、上書きが残っている。
+- 違いは一つずつ戻し、そのたびに見た目を確かめる。
+- 素材の ID は `.meta` にある。別の PC に渡すときも、素材と一緒に記録する。
+</Summary>
+
+素材がそろったところで、[次の回](../02-lifetime/)では、片付けたはずの案内板をプログラムがまだ呼んでいる、という不具合を調べます。

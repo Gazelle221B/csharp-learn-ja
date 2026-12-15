@@ -30,8 +30,11 @@ sidebar:
 import { Viz } from '../../../components';
 import { keywordRoles } from '../../../viz/reference/guides';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import KeywordFinder from '../../../components/KeywordFinder.astro';
 import { keywordDiagrams } from '../../../viz/reference/keyword-diagrams';
 
+
+<KeywordFinder />
 
 **予約語**は、言語が使い道を決めている単語です。変数名にする場合は、`int @class = 4;` のように先頭へ `@` を付けます。
 **文脈キーワード**は、特定の書き方の中で役割を持つ単語です。たとえば `var` は変数の宣言で使いますが、`int var = 4;` のように名前にもできます。
@@ -280,7 +283,10 @@ import { keywordDiagrams } from '../../../viz/reference/keyword-diagrams';
 
 ## あいうえお順の索引
 
-意味の日本語を読み順で並べています。単語を押すと、このページの該当行へ移動します。
+<details id="keyword-index">
+<summary>日本語の読みから探す（あ〜れ）</summary>
+
+単語を押すと、このページの該当行へ移動します。
 
 | 読み・探したいこと | キーワード |
 | --- | --- |
@@ -288,7 +294,7 @@ import { keywordDiagrams } from '../../../viz/reference/keyword-diagrams';
 | あたいをかえす・値を返す | [`return`](#kw-return) |
 | あたらしくつくる・新しく作る | [`new`](#kw-new) |
 | あつかえるか・型として扱えるか試す | [`as`](#kw-as) |
-| いちどはじっこう・一度は実行 | [`do`](#kw-do) |
+| いちどはじっこう・一度は実行・ループ | [`do`](#kw-do) |
 | いっちするか・一致するか | [`is`](#kw-is)・[`equals`](#kw-equals) |
 | いれたあたい・入れた値 | [`value`](#kw-value) |
 | うけついでさしかえる・継承先で差し替える | [`virtual`](#kw-virtual) |
@@ -311,7 +317,7 @@ import { keywordDiagrams } from '../../../viz/reference/keyword-diagrams';
 | きけんなそうさ・危険な操作 | [`unsafe`](#kw-unsafe) |
 | きょかするはんい・許可する範囲を絞る | [`private`](#kw-private)・[`protected`](#kw-protected) |
 | くみあわせる・条件を組み合わせる | [`and`](#kw-and)・[`or`](#kw-or)・[`not`](#kw-not) |
-| くりかえし・繰り返し | [`for`](#kw-for)・[`foreach`](#kw-foreach)・[`while`](#kw-while) |
+| くりかえし・繰り返し・ループ | [`for`](#kw-for)・[`foreach`](#kw-foreach)・[`while`](#kw-while) |
 | けいさんのきごう・計算の記号を定義する | [`operator`](#kw-operator) |
 | けいしょうもと・継承元 | [`base`](#kw-base) |
 | けんさをはずす・桁あふれの検査を外す | [`unchecked`](#kw-unchecked) |
@@ -334,7 +340,7 @@ import { keywordDiagrams } from '../../../viz/reference/keyword-diagrams';
 | すうち・数値を入れる | [`int`](#kw-int)・[`double`](#kw-double)・[`decimal`](#kw-decimal) |
 | クラスや構造体に共通する土台 | [`object`](#kw-object) |
 | すべてのふぁいる・すべてのファイルで名前を省く | [`global`](#kw-global) |
-| せっけいず・設計図を作る | [`class`](#kw-class) |
+| せっけいず・設計図を作る・クラス | [`class`](#kw-class) |
 | せっていひっす・設定必須 | [`required`](#kw-required) |
 | そとにまかせる・処理を外に任せる | [`extern`](#kw-extern) |
 | そとへかえさない・外へ返さない参照 | [`scoped`](#kw-scoped) |
@@ -352,7 +358,7 @@ import { keywordDiagrams } from '../../../viz/reference/keyword-diagrams';
 | ならべる・並べる | [`orderby`](#kw-orderby) |
 | にゅうりょくのかず・引数をいくつも渡す | [`params`](#kw-params) |
 | ぬける・抜ける | [`break`](#kw-break) |
-| ばあいわけ・場合分け | [`if`](#kw-if)・[`else`](#kw-else) |
+| ばあいわけ・場合分け・条件分岐 | [`if`](#kw-if)・[`else`](#kw-else) |
 | ばあいをえらぶ・場合を選ぶ | [`case`](#kw-case) |
 | はいといいえ・はい／いいえ | [`bool`](#kw-bool)・[`true`](#kw-true)・[`false`](#kw-false) |
 | ばいとすう・必要なバイト数を調べる | [`sizeof`](#kw-sizeof) |
@@ -365,15 +371,18 @@ import { keywordDiagrams } from '../../../viz/reference/keyword-diagrams';
 | ほかのしょりときょうゆう・共有する値を読み書きする | [`volatile`](#kw-volatile) |
 | ほぞんばしょ・保存場所 | [`field`](#kw-field) |
 | ほぞんばしょをとめる・保存場所を移動させない | [`fixed`](#kw-fixed) |
-| まちあわせ・待ち合わせ | [`async`](#kw-async)・[`await`](#kw-await) |
+| まちあわせ・待ち合わせ・非同期 | [`async`](#kw-async)・[`await`](#kw-await) |
 | まとめる・まとめる基準 | [`group`](#kw-group)・[`by`](#kw-by) |
 | むすびつける・結び付ける | [`join`](#kw-join)・[`on`](#kw-on) |
 | もじ・文字の並び | [`string`](#kw-string)・[`char`](#kw-char) |
+| もし | [`if`](#kw-if) |
 | もどりちがない・戻り値がない | [`void`](#kw-void) |
 | やくそく・約束を作る | [`interface`](#kw-interface) |
 | ゆだねる・中身を継承先に委ねる | [`abstract`](#kw-abstract) |
 | よみだす・読み出す | [`get`](#kw-get) |
 | りようかんきょうにあわせる・利用環境に合った整数 | [`nint`](#kw-nint)・[`nuint`](#kw-nuint) |
 | れつきょ・列挙する選択肢 | [`enum`](#kw-enum) |
+
+</details>
 
 書き方を目的から探す場合は、[逆引き](/reference/howto/)へ進めます。

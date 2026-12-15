@@ -2,6 +2,7 @@ import type { VizModule } from '../index';
 import { palette, type Tone } from '../_lib/palette';
 import { mountPlayer } from '../_lib/player';
 import { arrow, canvas } from '../_lib/svg';
+import { hasCompactColumns } from '../reference/concept-diagram';
 import './step-diagram.css';
 
 interface DiagramNode {
@@ -50,6 +51,7 @@ export default {
       ? example
       : props as unknown as Diagram;
 
+    const compact = hasCompactColumns(rows, steps);
     return mountPlayer(el, ctx, {
       title, summary,
       steps: () => steps.map(({ note }) => note),
@@ -58,6 +60,8 @@ export default {
         const active = new Set(step.active);
         const diagram = document.createElement('div');
         diagram.className = 'step-diagram';
+        if (compact) diagram.dataset.compactColumns = '';
+        diagram.style.setProperty('--most-columns', String(Math.max(...rows.map((row) => row.length))));
         stage.append(diagram);
 
         rows.forEach((nodes, rowIndex) => {

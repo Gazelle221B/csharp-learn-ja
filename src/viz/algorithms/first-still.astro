@@ -1,0 +1,369 @@
+---
+// マスの列と棒で、途中の状態や回数を見せる静止図。データは first-diagrams.ts にあります。
+import { palette } from '../_lib/palette';
+import { barWidth, columns, marks, parseCells, routePoints, type MarkKey, type StillFigure } from './first-still';
+
+interface Props {
+  figure: StillFigure;
+}
+
+const { figure } = Astro.props;
+const tones = {
+  out: palette.neutral, look: palette.accent, hit: palette.success, done: palette.value, move: palette.heap,
+};
+const series = {
+  '--bar-0': palette.accent, '--bar-1': palette.value, '--bar-2': palette.reference, '--bar-3': palette.heap,
+};
+const cellRows = figure.kind === 'cells'
+  ? figure.rows.map(([label, source, note]) => {
+    const cells = parseCells(source);
+    // 束の切れ目を飛ばして、添字を 0 から振る
+    const position = (index: number) => cells.slice(0, index).filter(({ gap }) => !gap).length;
+    return { label, note, cells: cells.map((cell, index) => ({ ...cell, position: position(index) })) };
+  })
+  : [];
+const widest = Math.max(1, ...cellRows.map(({ cells }) => cells.filter(({ gap }) => !gap).length));
+const legend = figure.kind === 'cells' ? Object.entries(figure.legend ?? {}) as [MarkKey, string][] : [];
+const overall = figure.kind === 'bars' ? Math.max(...figure.groups.flatMap(([, bars]) => bars.map(([, value]) => value))) : 0;
+const groups = figure.kind === 'bars'
+  ? figure.groups.map(([title, bars]) => {
+    const max = figure.scale === 'all' ? overall : Math.max(...bars.map(([, value]) => value));
+    return { title, bars: bars.map(([label, value, text]) => ({ label, text: text ?? `${value} 回`, width: barWidth(value, max) })) };
+  })
+  : [];
+const ownScale = figure.kind === 'bars' && figure.scale !== 'all' && groups.length > 1;
+---
+
+<figure class="viz-figure first-still not-content" style={series}>
+  <div class="still" role="img" aria-label={figure.summary}>
+    {figure.kind === 'cells' && (
+      <>
+        {cellRows.map(({ label, note, cells }, rowIndex) => (
+            <div class:list={['still-row', { side: figure.side }]}>
+              <div class="still-label"><strong>{label}</strong>{note && <span>{note}</span>}</div>
+              <div
+                class:list={['still-cells', { dense: widest > 10 }]}
+                style={{ 'grid-template-columns': columns(cells), '--still-widest': widest, '--still-count': cells.filter(({ gap }) => !gap).length || widest }}
+              >
+                {cells.length === 0 && <div class="still-empty">値が 1 つもない</div>}
+                {cells.map(({ text, mark, gap, position }) => gap
+                  ? <span />
+                  : (
+                    <div class="still-slot">
+                      {figure.index && rowIndex === 0 && <small>{position}</small>}
+                      <div class="still-cell" data-mark={mark && marks[mark].name} style={mark && { '--still-tone': tones[marks[mark].name] }}>
+                        <b>{text.split('/').map((part, index) => <>{index > 0 && <br />}{part}</>)}</b>
+                        {mark && <i>{marks[mark].symbol}</i>}
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            </div>
+        ))}
+        {legend.length > 0 && (
+          <div class="still-legend">
+            {legend.map(([key, text]) => (
+              <span style={{ '--still-tone': tones[marks[key].name] }}><i>{marks[key].symbol}</i> {text}</span>
+            ))}
+          </div>
+        )}
+      </>
+    )}
+    {figure.kind === 'paths' && (
+      <div class="still-paths" style={{ '--still-rows': Math.ceil(figure.routes.length / 2) }}>
+        {figure.routes.map((route, index) => {
+          const last = figure.size - 1;
+          const seats = Array.from({ length: figure.size }, (_, i) => i);
+          const at = (value: number) => 12 + value * 28;
+          return (
+            <div>
+              <svg viewBox={`0 0 ${24 + last * 28} ${24 + last * 28}`} aria-hidden="true">
+                {seats.map((i) => (
+                  <>
+                    <path class="road" d={`M ${at(0)} ${at(i)} H ${at(last)}`} />
+                    <path class="road" d={`M ${at(i)} ${at(0)} V ${at(last)}`} />
+                  </>
+                ))}
+                <path class="walk" d={`M ${routePoints(route).map(({ x, y }) => `${at(x)} ${at(y)}`).join(' L ')}`} />
+                <circle class="home" cx={at(0)} cy={at(0)} r="7" />
+                <rect class="school" x={at(last) - 7} y={at(last) - 7} width="14" height="14" />
+              </svg>
+              <span>{index + 1}. {[...route].map((step) => (step === 'R' ? '右' : '下')).join('')}</span>
+            </div>
+          );
+        })}
+      </div>
+      <div class="still-legend"><span>● 家</span><span>■ 学校</span></div>
+    )}
+    {figure.kind === 'bars' && (
+      <>
+        {groups.map(({ title, bars }) => (
+          <div class="still-group">
+            <strong>{title}</strong>
+            {bars.map(({ label, text, width }, index) => (
+              <div class="still-bar">
+                <span>{label}</span>
+                <div><i data-series={figure.plain ? 0 : index % 4} style={{ 'inline-size': `${width}%` }}></i></div>
+                <b>{text}</b>
+              </div>
+            ))}
+          </div>
+        ))}
+        {ownScale && <div class="still-legend"><span>棒の長さは、組ごとに一番長い棒を基準にしています。</span></div>}
+      </>
+    )}
+  </div>
+  <figcaption aria-hidden="true">{figure.summary}</figcaption>
+</figure>
+
+<style>
+  .first-still {
+    --viz-surface: var(--sl-color-bg);
+    --viz-text: var(--sl-color-text);
+    --viz-neutral: var(--sl-color-gray-3);
+    --viz-accent: var(--sl-color-text-accent);
+    margin: 1rem 0;
+    min-inline-size: 0;
+  }
+
+  :global([data-theme="dark"]) .first-still {
+    --viz-value: #7fe3c2;
+    --viz-reference: #a2c8ff;
+    --viz-heap: #ffc195;
+    --viz-success: #a3dfab;
+  }
+
+  .still {
+    display: grid;
+    overflow-x: auto;
+    gap: .7rem;
+    padding: .8rem clamp(.5rem, 2vw, 1rem);
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: .75rem;
+    color: var(--viz-text);
+    font-size: max(.875rem, 14px);
+    line-height: 1.45;
+  }
+
+  .still-row {
+    display: grid;
+    gap: .25rem;
+    min-inline-size: min-content;
+  }
+
+  .still-row.side {
+    grid-template-columns: minmax(3.2rem, 5.5rem) minmax(0, 1fr);
+    align-items: center;
+    gap: .5rem;
+  }
+
+  @media (max-width: 18rem) {
+    /* 文字を拡大したときは行名を上へ移し、数字の列に幅を譲る。 */
+    .still-row.side { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  .still-label {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 .75rem;
+  }
+
+  .still-cells {
+    display: grid;
+    gap: 3px;
+    /* 段ごとにマスの数が違っても、1 マスの幅をそろえる */
+    inline-size: calc(100% * var(--still-count) / var(--still-widest));
+    min-inline-size: min-content;
+  }
+
+  .still-slot {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: min-content;
+    text-align: center;
+  }
+
+  .still-slot small {
+    color: var(--viz-neutral);
+    font-size: max(.75rem, 12px);
+  }
+
+  .still-cell {
+    box-sizing: border-box;
+    display: grid;
+    flex: 1;
+    align-content: center;
+    min-block-size: 2.5rem;
+    border: 1px solid var(--viz-neutral);
+    border-radius: .35rem;
+    font-family: var(--sl-font-mono, monospace);
+    line-height: 1.2;
+  }
+
+  .still-cell b {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .dense .still-cell {
+    border-radius: .2rem;
+    font-size: max(.75rem, 12px);
+    letter-spacing: -.02em;
+  }
+
+  .still-cell i,
+  .still-legend i {
+    color: var(--still-tone);
+    font-size: max(.75rem, 12px);
+    font-style: normal;
+  }
+
+  .still-cell[data-mark] {
+    border-color: var(--still-tone);
+    background: color-mix(in srgb, var(--still-tone) 12%, var(--viz-surface));
+  }
+
+  .still-cell[data-mark="out"] {
+    border-style: dashed;
+    background: transparent;
+  }
+
+  .still-cell[data-mark="out"] b {
+    font-weight: 400;
+    text-decoration: line-through;
+  }
+
+  .still-cell[data-mark="look"],
+  .still-cell[data-mark="hit"] {
+    box-shadow: inset 0 0 0 1px var(--still-tone);
+  }
+
+  .still-cell[data-mark="move"] {
+    border-block-end-width: 4px;
+  }
+
+  .still-empty {
+    grid-column: 1 / -1;
+    inline-size: max-content;
+    max-inline-size: 100%;
+    padding: .4rem .7rem;
+    border: 1px dashed var(--viz-neutral);
+    border-radius: .35rem;
+  }
+
+  .still-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .1rem 1rem;
+    font-size: max(.8125rem, 13px);
+  }
+
+  .still-paths {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .8rem;
+    text-align: center;
+  }
+
+  /* 「1.」と道順の間では折り返し、道順の途中では折り返さない */
+  .still-paths span {
+    word-break: keep-all;
+  }
+
+  /* 3 列では道順が 1 行に入らない幅。縦に並べ、最初に右へ行く組を左、下へ行く組を右に残す */
+  @media (max-width: 18.9rem) {
+    .still-paths {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(var(--still-rows), auto);
+      grid-auto-flow: column;
+    }
+  }
+
+  @media (max-width: 11rem) {
+    .still:has(.still-paths) { padding-inline: 2px; }
+    .still-paths { column-gap: 4px; }
+  }
+
+  .still-paths svg {
+    display: block;
+    inline-size: min(100%, 9rem);
+    margin-inline: auto;
+  }
+
+  .still-paths .road {
+    stroke: var(--viz-neutral);
+    stroke-opacity: .55;
+  }
+
+  .still-paths .walk {
+    fill: none;
+    stroke: var(--bar-0);
+    stroke-width: 5;
+    stroke-linejoin: round;
+  }
+
+  .still-paths .home {
+    fill: var(--bar-1);
+  }
+
+  .still-paths .school {
+    fill: var(--bar-3);
+  }
+
+  .still-group {
+    display: grid;
+    gap: .35rem;
+  }
+
+  .still-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 6.5rem) minmax(0, 1fr) minmax(0, 5.5rem);
+    align-items: center;
+    gap: .5rem;
+  }
+
+  .still-bar > div {
+    border-inline-start: 1px solid var(--viz-neutral);
+  }
+
+  .still-bar i {
+    display: block;
+    block-size: 1.15rem;
+    border-radius: 0 4px 4px 0;
+    background: var(--bar-0);
+  }
+
+  .still-bar i[data-series="1"] {
+    background: repeating-linear-gradient(45deg, var(--bar-1) 0 6px, color-mix(in srgb, var(--bar-1) 65%, var(--viz-surface)) 6px 9px);
+  }
+
+  .still-bar i[data-series="2"] {
+    background: var(--bar-2);
+  }
+
+  .still-bar i[data-series="3"] {
+    background: repeating-linear-gradient(-45deg, var(--bar-3) 0 6px, color-mix(in srgb, var(--bar-3) 65%, var(--viz-surface)) 6px 9px);
+  }
+
+  .still-bar b {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    text-align: end;
+  }
+
+  .first-still figcaption {
+    margin-block-start: .4rem;
+    color: var(--sl-color-gray-2);
+    font-size: max(.875rem, 14px);
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
+
+  @media (forced-colors: active) {
+    .still-bar i {
+      background: CanvasText;
+      forced-color-adjust: none;
+    }
+  }
+</style>

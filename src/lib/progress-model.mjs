@@ -1,3 +1,5 @@
+import { pathGroup } from './paths.mjs';
+
 /** @typedef {import('./reading-order.mjs').ProgressColumn} ProgressColumn */
 /** @typedef {import('./reading-order.mjs').ProgressColumns} ProgressColumns */
 /** @typedef {import('./reading-order.mjs').ProgressPage} ProgressPage */
@@ -40,8 +42,21 @@ export function activeColumn(columns, progress, lastPage) {
 export function resumePage(columns, progress, lastPage) {
   const column = activeColumn(columns, progress, lastPage);
   if (!column) return { id: columns.paths[0]?.id, label: 'はじめての C# から始める' };
-  const next = columns[column].find((page) => !isComplete(page, progress));
-  return next
-    ? { id: next.id, label: '続きから' }
-    : { id: undefined, label: `${progressColumnLabels[column]}はすべて完了しました` };
+  const [path] = (lastPage ?? '').split('/');
+  const group = pathGroup(path);
+  // Keep an unfinished elective together. Its last page is a choice point, not a new course.
+  const elective = column === 'paths' && (group === 'applied' || group === 'games')
+    && columns.paths.some((page) => page.id === lastPage);
+  const remaining = columns[column].filter((page) => !isComplete(page, progress));
+  if (!remaining.length) return { id: undefined, label: `${progressColumnLabels[column]}はすべて完了しました` };
+  if (column === 'paths') {
+    const same = elective && remaining.find(({ id }) => id.startsWith(path + '/'));
+    if (same) return { id: same.id, label: '続きから' };
+    const groups = remaining.map(({ id }) => pathGroup(id.split('/')[0]));
+    if (elective || groups[0] === 'applied' || groups[0] === 'games') {
+      const choice = elective && groups.includes(group) ? group : groups[0];
+      if (choice) return { group: choice, label: '次のテーマを選ぶ' };
+    }
+  }
+  return { id: remaining[0].id, label: '続きから' };
 }

@@ -1,0 +1,41 @@
+---
+const { entry } = Astro.locals.starlightRoute;
+---
+<div class="lesson-completion" data-ai-exclude>
+    <button type="button" class="learn-button learn-primary" data-complete-module={entry.id} aria-label="このモジュールを完了にする">このモジュールを完了にする</button>
+    <span data-module-message role="status"></span>
+</div>
+<script>
+  import { onProgressChange, readProgress, saveProgress } from '../lib/progress';
+
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-complete-module]')) {
+    const slug = button.dataset.completeModule!;
+    const message = button.parentElement?.querySelector('[data-module-message]');
+
+    const update = () => {
+      const complete = readProgress().modules[slug] === true;
+      const text = complete ? '✓ モジュール完了' : 'このモジュールを完了にする';
+      button.disabled = complete;
+      button.textContent = text;
+      button.setAttribute('aria-label', text);
+    };
+    update();
+    onProgressChange(update);
+    button.addEventListener('click', () => {
+      const saved = saveProgress('modules', slug, true);
+      if (message) message.textContent = saved ? '進捗を保存しました。' : '進捗を保存できませんでした。';
+    });
+  }
+</script>
+
+<style>
+  .lesson-completion {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem 1rem;
+    align-items: center;
+    padding-block: 1.5rem .5rem;
+  }
+  .lesson-completion button { min-block-size: 48px; font-weight: 700; }
+  .lesson-completion [role="status"]:empty { display: none; }
+</style>

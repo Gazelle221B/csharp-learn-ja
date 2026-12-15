@@ -1,0 +1,169 @@
+---
+import { initial } from './minimax-model';
+interface Props { pruning?: boolean }
+const { pruning = false } = Astro.props;
+---
+<figure class="viz-figure not-content">
+  <minimax-tree data-mode={pruning ? 'cut' : 'fold'}>
+    <strong>{pruning ? 'Aの点をBが超えられるか' : '葉から根へ、点を戻す'}</strong>
+    {!pruning && (
+      <div>
+        <div class="node" data-root>先手・大きい方<br /><b>？</b></div>
+        <svg viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M25 32 V16 H75 V32 M50 16 V1 M48 7 L50 1 L52 7" />
+        </svg>
+        <div class="two">
+          {['A', 'B'].map(row => (
+            <div class="node" data-min>{row} 後手・小さい方<br /><b>？</b></div>
+          ))}
+        </div>
+        <svg viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true">
+          {[0, 50].map(x => (
+            <path transform={'translate(' + x + ' 0)'} d="M12.5 32 V16 H37.5 V32 M25 16 V1 M23 7 L25 1 L27 7" />
+          ))}
+        </svg>
+      </div>
+    )}
+    <div class="leaves">
+      {initial.map((value, i) => (
+        <label>{['A①', 'A②', 'B①', 'B②'][i]}
+          <select aria-label={['Aの1枚目', 'Aの2枚目', 'Bの1枚目', 'Bの2枚目'][i]}>
+            {Array.from({ length: 13 }, (_, n) => <option selected={value === n}>{n}</option>)}
+          </select>
+          {pruning && <span data-read>{i === 3 ? '省略' : '読む'}</span>}
+        </label>
+      ))}
+    </div>
+    {pruning && (
+      <>
+        <div class="controls"><button type="button" data-swap>Bの順を入れ替える</button></div>
+        <div class="scale">
+          <div class="ticks"><span>0</span><span>6</span><span>12点</span></div>
+          <strong data-alpha>Aで確保　α = 5</strong>
+          <div class="track" aria-hidden="true"><i style="width:41.67%" /></div>
+          <strong data-beta>Bの1枚目で分かる上限　β = 3</strong>
+          <div class="track limit" aria-hidden="true"><i style="width:25%" /></div>
+        </div>
+        <div class="two">
+          <div class="node">全部読む<br /><b data-full>A 5点・4枚</b></div>
+          <div class="node">枝刈りあり<br /><b data-short>A 5点・3枚</b></div>
+        </div>
+      </>
+    )}
+    <div class="controls">
+      {!pruning && <button type="button" data-prev disabled>前へ</button>}
+      {!pruning && <button type="button" data-next>次へ</button>}
+      <button type="button" data-reset>初期値に戻す</button>
+    </div>
+    <div aria-live="polite" data-status></div>
+  </minimax-tree>
+  <figcaption>{pruning
+    ? '上はAで取れる点、下の斜線はBであり得る点の範囲です。比較用に全札を読み、枝刈り側だけで省いた札に「省略」と記します。'
+    : '札は0〜12点。変更すると予想からやり直せます。最初の2回は後手の小さい方、最後に先手の大きい方へ矢印をたどります。'}</figcaption>
+</figure>
+
+<script>
+  import { fold, initial, prune } from './minimax-model';
+  class MinimaxTree extends HTMLElement {
+    connectedCallback() {
+      const inputs = [...this.querySelectorAll('select')];
+      const status = this.querySelector<HTMLElement>('[data-status]')!;
+      const set = (target: string, text: string) => {
+        this.querySelector<HTMLElement>(target)!.textContent = text;
+      };
+      const showCut = (cards: number[]) => {
+        const { alpha, beta, b, cut, move, seen, best } = prune(cards);
+        const full = fold(cards, 3);
+        set('[data-alpha]', 'Aで確保　α = ' + alpha);
+        set('[data-beta]', 'Bの1枚目で分かる上限　β = ' + beta);
+        this.querySelectorAll<HTMLElement>('.track i').forEach((bar, i) => {
+          bar.style.width = (i === 0 ? alpha : beta) / 12 * 100 + '%';
+        });
+        const last = this.querySelector<HTMLElement>('label:last-child [data-read]')!;
+        last.textContent = cut ? '省略' : '読む';
+        last.classList.toggle('skip', cut);
+        set('[data-full]', (full.a === full.best ? 'A' : 'B') + ' ' + full.best + '点・4枚');
+        set('[data-short]', move + ' ' + best + '点・' + seen + '枚');
+        status.textContent = (cut
+          ? beta + ' ≤ ' + alpha + '。Bは' + beta + '点以下。2枚目を省けます。'
+          : beta + ' > ' + alpha + '。2枚目も読み、Bは' + b + '点です。')
+          + ' 先手は' + move + 'で' + best + '点。';
+      };
+      let step = 0;
+      const showFold = (cards: number[]) => {
+        const { a, b, move, best } = fold(cards, step);
+        const nodes = this.querySelectorAll<HTMLElement>('[data-min]');
+        nodes.forEach((node, i) => {
+          node.querySelector('b')!.textContent = String((i === 0 ? a : b) ?? '？');
+          node.classList.toggle('active', step === i + 1);
+        });
+        set('[data-root] b', best === undefined ? '？' : move + ' ' + best + '点');
+        this.querySelector('[data-root]')!.classList.toggle('active', step === 3);
+        this.querySelector<HTMLButtonElement>('[data-prev]')!.disabled = step === 0;
+        this.querySelector<HTMLButtonElement>('[data-next]')!.disabled = step === 3;
+        status.textContent = [
+          '0/3　AとBで後手が残す点を予想しましょう。',
+          '1/3　Aの後手は' + cards[0] + 'と' + cards[1] + 'から' + a + '点を返します。',
+          '2/3　Bの後手は' + cards[2] + 'と' + cards[3] + 'から' + b + '点を返します。',
+          '3/3　先手は' + a + 'と' + b + 'を比べます。最善は' + move + 'で' + best + '点です。',
+        ][step]!;
+      };
+      const update = () => {
+        const cards = inputs.map(input => Number(input.value));
+        if (this.dataset.mode === 'cut') showCut(cards);
+        else showFold(cards);
+      };
+      inputs.forEach(input => {
+        input.onchange = () => { step = 0; update(); };
+      });
+      this.querySelectorAll('button').forEach(button => {
+        button.onclick = () => {
+          if (button.hasAttribute('data-swap')) {
+            [inputs[2]!.value, inputs[3]!.value] = [inputs[3]!.value, inputs[2]!.value];
+          } else if (button.hasAttribute('data-reset')) {
+            inputs.forEach((input, i) => { input.value = String(initial[i]); });
+            step = 0;
+          } else {
+            step += button.hasAttribute('data-next') ? 1 : -1;
+          }
+          update();
+        };
+      });
+      update();
+    }
+  }
+  if (!customElements.get('minimax-tree')) customElements.define('minimax-tree', MinimaxTree);
+</script>
+
+<style>
+  figure { margin: 1rem 0; }
+  minimax-tree { display: grid; gap: .75rem; text-align: center; }
+  svg { display: block; width: 100%; height: 2rem; }
+  path { stroke: currentColor; fill: none; stroke-width: 1.8; vector-effect: non-scaling-stroke; }
+  .two, .leaves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
+  .leaves { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  [data-mode="fold"] .leaves { margin-top: -.75rem; }
+  .node { border: 1px solid var(--sl-color-gray-4); border-radius: .6rem; padding: .4rem; font-size: .9rem; }
+  [data-root] { width: fit-content; padding-inline: 1rem; margin: auto; }
+  .active { outline: 2px solid var(--sl-color-text-accent); background: var(--sl-color-accent-low); }
+  b { font-size: 1.125rem; }
+  label { display: grid; justify-items: center; gap: .25rem; font-weight: bold; }
+  button, select {
+    font: inherit; color: var(--sl-color-text); background: var(--sl-color-bg);
+    border: 1px solid var(--sl-color-text-accent); border-radius: .45rem;
+    min-height: 48px; min-width: 48px; cursor: pointer;
+  }
+  select { font-size: max(16px, 1rem); width: 100%; text-align: center; }
+  button { padding: .35rem .6rem; }
+  button:disabled { opacity: .55; cursor: default; }
+  button:focus-visible, select:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+  [data-next], [data-short] { color: var(--sl-color-text-accent); font-weight: bold; }
+  .controls, .ticks { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
+  .ticks { justify-content: space-between; font-variant-numeric: tabular-nums; }
+  .scale { display: grid; gap: .3rem; text-align: left; font-size: .9rem; }
+  .track { background: var(--sl-color-gray-6); border: 1px solid var(--sl-color-gray-4); }
+  i { display: block; height: 1.1rem; background: var(--sl-color-text-accent); }
+  .limit i { background: repeating-linear-gradient(120deg, currentColor 0 3px, transparent 3px 6px); }
+  .skip { border-bottom: 2px dashed currentColor; }
+  figcaption { font-size: .875rem; margin-top: .5rem; }
+</style>

@@ -1,0 +1,245 @@
+---
+title: 記録を残してアプリの単位を変える
+description: 抽出時間にミリ秒の列を追加し、既存の四杯を移します。旧版からの読み取りを保ち、誤変換を検出して切り戻します。
+tldr:
+  - '🎯 前の画面を使いながら記録を移せる!'
+  - '💡 列を足し、値を移し、照合してから切り替える'
+  - '⚠️ 確定後は取消だけで元に戻せない'
+sidebar:
+  order: 7
+module:
+  minutes: 45
+  level: 中級
+  objectives:
+    - 表の構造の変更と保存済みの値の移行を区別できる
+    - 古い読み手が必要な列を保ったまま変更できる
+    - データを読む窓口と ORM の役割を説明できる
+    - 移行の失敗を検出して旧版への切り戻しを実践できる
+  prerequisites:
+    - '[索引で探す手間とキャッシュの鮮度](../06-index/)'
+references:
+  - title: 'SQLite — ALTER TABLE と表の作り替え（英語）'
+    url: https://www.sqlite.org/lang_altertable.html
+---
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { diagrams } from '../../../viz/database/07-evolve.mjs';
+
+抽出タイマーを改良して、いずれ 0.5 秒の違いも記録したくなりました。
+ところが、今の画面は保存された 60 を「60 秒」と読みます。
+同じ欄に 60000 と入れたら、古い画面に「60000 秒」と出てしまいます。
+
+今回はまず、今ある四杯を秒とミリ秒の両方で読める所まで進めます。
+移行中は書き込みを止め、秒に戻せない端数の入力はまだ受け付けません。
+実行例と演習は **C# の模型** です。**SQLite の SQL** は空の練習用データベースに準備を入れ、同じ接続で上から一度ずつ試します。
+`-- →` は結果です。
+
+<details>
+<summary>準備用 SQL を開く（茶葉 3 種類と記録 4 件）</summary>
+
+```sql
+PRAGMA foreign_keys = ON;
+CREATE TABLE Tea (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL
+);
+CREATE TABLE Brew (
+  id INTEGER PRIMARY KEY,
+  tea INTEGER NOT NULL REFERENCES Tea(id),
+  sec INTEGER NOT NULL,
+  score INTEGER
+);
+INSERT INTO Tea (id, name)
+VALUES (1, '煎茶'), (2, '紅茶'), (3, 'ほうじ茶');
+INSERT INTO Brew (id, tea, sec, score)
+VALUES (11, 1, 60, 4), (12, 2, 90, NULL),
+       (13, 1, 90, 5), (14, 1, 45, 0);
+```
+
+</details>
+
+## いきなり単位を変えない
+
+表の名前、列、データを入れるときの決まりといった構造を **スキーマ** と呼びます。
+その構造や、すでに保存した値を新しい形へ移す手順が **マイグレーション** です。
+今回は元の `sec` を残し、`ms` という整数の列を足します。
+
+<Viz id="step-diagram" caption="古い画面は sec を秒と解釈します。元の列を維持して別の列を加えると、二つの画面で同じ長さを示せます。" props={diagrams.breakage} />
+
+C# で記録番号と元の秒数を保ったまま、新しい値を作ります。
+二つの 90 秒は別の一杯です。移した後も 12 番と 13 番の両方があるか確認してください。
+
+<Run src="database/07-evolve/convert.cs" />
+
+<Viz id="step-diagram" caption="11 番の 60 秒は 60000 ミリ秒、14 番の 45 秒は 45000 ミリ秒です。同率の二杯も別々に残ります。" props={diagrams.scale} />
+
+## 列の追加とデータの移行を分ける
+
+まず取り消せる練習をします。`ALTER TABLE` で既存の表を変更し、`ADD COLUMN` で列を一つ足します。
+まだ値を入れていない `ms` は全行で `NULL` です。まずここまでで一度確かめます。
+
+```sql
+BEGIN;
+ALTER TABLE Brew ADD COLUMN ms INTEGER;
+SELECT COUNT(*), COUNT(ms) FROM Brew;
+-- → 4 0
+SELECT id, sec FROM Brew ORDER BY id;
+-- → 11 60
+-- → 12 90
+-- → 13 90
+-- → 14 45
+```
+
+<Viz id="step-diagram" caption="列の追加だけでは四杯の新しい欄は空のままです。旧版が読む二列は変わりません。" props={diagrams.shape} />
+
+この旧版は使う列を名前で指定しています。全列を順番で受け取る読み手や、列名を省いて追加する書き手があれば、列を足しただけでも影響します。
+変更前に、読み書きする箇所を洗い出すのが大切です。
+
+<Viz id="step-diagram" caption="列名を指定した読み取りの形は同じです。全列を決まった数の欄で受ける場合は見直しが要ります。" props={diagrams.contract} />
+
+## わざと一杯だけ間違えて戻す
+
+前の `BEGIN` の続きです。四行を埋め、12 番だけ桁を一つ減らしてみます。
+`<>` は「等しくない」です。空欄は比較から漏れるので、`IS NULL` でも拾います。
+
+```sql
+UPDATE Brew SET ms = sec * 1000 WHERE ms IS NULL;
+UPDATE Brew SET ms = 9000 WHERE id = 12;
+SELECT COUNT(*), COUNT(ms) FROM Brew;
+-- → 4 4
+SELECT id, sec, ms FROM Brew
+WHERE ms IS NULL OR ms <> sec * 1000 ORDER BY id;
+-- → 12 90 9000
+```
+
+<Viz id="step-diagram" caption="全ての欄が埋まっていても、12 番の 9000 は 90 秒に対応しません。番号ごとの比較で誤りが分かります。" props={diagrams.error} />
+
+ここでは確定前なので、[トランザクションの取消](../05-update/)を試せます。
+この SQLite の例では、`BEGIN` の後に加えた列も戻ります。
+`pragma_table_info` は表の列を調べるためのものです。`name` が `ms` の列を数えて確認します。
+
+```sql
+ROLLBACK;
+SELECT COUNT(*) FROM pragma_table_info('Brew') WHERE name = 'ms';
+-- → 0
+SELECT id, sec FROM Brew WHERE id = 12;
+-- → 12 90
+```
+
+<Viz id="step-diagram" caption="未確定の列追加から取り消すと ms 列自体がなくなり、元の sec は 90 のままです。" props={diagrams.rollback} />
+
+## 正しく移して読む窓口を作る
+
+もう一度列を足し、空欄だけを埋めます。次の例では一致しない行が 0 件なのを確かめてから確定します。
+実際に途中で数が合わなかったら、`COMMIT` に進まず、原因を調べます。
+
+```sql
+BEGIN;
+ALTER TABLE Brew ADD COLUMN ms INTEGER;
+UPDATE Brew SET ms = sec * 1000 WHERE ms IS NULL;
+SELECT COUNT(*) FROM Brew WHERE ms IS NULL OR ms <> sec * 1000;
+-- → 0
+COMMIT;
+SELECT id, sec, ms FROM Brew ORDER BY id;
+-- → 11 60 60000
+-- → 12 90 90000
+-- → 13 90 90000
+-- → 14 45 45000
+```
+
+<Viz id="step-diagram" caption="列追加は列がないことを確認して一度だけ行います。空欄だけの更新は、埋まった行をもう一度変えません。" props={diagrams.redo} />
+
+画面ごとに単位を計算すると、どこかに古い処理が残りそうです。
+そこでデータを受け取り、画面が必要な形へ直す窓口を一つ作ります。
+C# の `ReadCup` が返すのは、記録番号と秒数を持つ[レコード](../../types/05-records/)です。
+移行途中も試すため、この模型だけ 12 番の `Ms` を空に戻してあります。
+
+<Run src="database/07-evolve/adapter.cs" />
+
+<Viz id="step-diagram" caption="ms がある 11 番は 1000 で割り、まだ空の 12 番では sec を使います。画面が受け取る単位は常に秒です。" props={diagrams.adapter} />
+
+表の列と C# のオブジェクトの項目を対応付け、読み書きを助ける道具を **ORM** と呼びます。
+使う道具によっては、条件式から SQL を組み立てることもできます。
+上の模型は対応付けを手で書いたものです。ORM を使っても、旧画面に秒を渡すという約束や丸め方は自分で決めます。
+
+<Viz id="step-diagram" caption="列と項目の対応は道具に任せられますが、画面が必要とする単位はアプリが決めます。" props={diagrams.orm} />
+
+## 確定した後に旧版へ切り戻す
+
+最後は確定後に問題を見つけた想定です。C# の配列で 12 番だけ 9000 にして、全行を検査します。
+一件でも合わないときは、画面全体を元の `Sec` から読むように戻します。
+
+<Run src="database/07-evolve/switch.cs" />
+
+<Viz id="step-diagram" caption="12 番の誤りが見つかったら、全画面で旧版の読み方を維持します。元の列を残したことが役立ちます。" props={diagrams.switch} />
+
+SQL でも、確定済みの表をそのままにして読む列だけを戻してみましょう。
+次の二つの結果が、一行ずつ同じか見比べます。新版の式では今回の値が全て 1000 の倍数であることを利用しています。
+
+```sql
+SELECT id, ms / 1000 AS seconds FROM Brew ORDER BY id;
+-- → 11 60
+-- → 12 90
+-- → 13 90
+-- → 14 45
+SELECT id, sec AS seconds FROM Brew ORDER BY id;
+-- → 11 60
+-- → 12 90
+-- → 13 90
+-- → 14 45
+```
+
+<Viz id="step-diagram" caption="60500 ミリ秒は整数の秒だけでは保存しきれません。旧版へ戻したい間は端数のある入力を待ちます。" props={diagrams.half} />
+
+確定した変更には、先ほどの `ROLLBACK` は使えません。
+この練習では元の秒数を残し、移行中の書き込みも止めていたので戻せました。
+両方の版で書き込む期間があるなら、両列を一緒に更新するなど、古い列も最新に保つ手順が要ります。
+
+本番のデータを変える前には、退避したデータから復元できることも別の環境で試します。
+古い画面が残っていないことと、戻す期間が終わったことを確かめるまで、元の列は残しておきます。
+
+## 演習
+
+<Exercise id="database-07-ex1" title="空欄の行だけを補う" starter="database/07-evolve/ex1.starter.cs" solution="database/07-evolve/ex1.cs" hints={["Ms の型は int? です。","?? の右に空欄のときの値を置けます。"]}>
+C# で Ms が空なら秒数から計算し、値があればそのまま使います。番号とミリ秒を半角空白で区切って表示してください。11 番は後で確認するため、既存値を上書きしません。
+
+期待される出力
+
+```text
+11 61000
+12 90000
+```
+</Exercise>
+
+<Viz id="step-diagram" caption="既存の 61000 は黙って変更せず、別の照合で差を報告します。空欄の 12 番だけ計算します。" props={diagrams.fill} />
+
+<Exercise id="database-07-ex2" title="違う番号を全て報告する" starter="database/07-evolve/ex2.starter.cs" solution="database/07-evolve/ex2.cs" hints={["Where で一致しない行を抜き出します。","配列にして Length が 0 かを調べると使う版を選べます。"]}>
+秒数の 1000 倍と異なる行ごとに「要確認」、半角空白、番号を配列順に表示します。最後に全行一致なら「新版」、違いがあれば「旧版」と表示します。
+
+期待される出力
+
+```text
+要確認 13
+旧版
+```
+</Exercise>
+
+<Viz id="step-diagram" caption="13 番に加えて 11 番も誤変換したら、最初の一件で止めず二つの番号を報告します。" props={diagrams.check} />
+
+## 知識チェック
+
+<Quiz id="database-07-quiz" questions={[
+  { q: "旧版が sec を秒として読む間の変更は？", choices: ["sec にミリ秒を入れる","sec を消す","ms を足して sec を保つ"], answer: 2, explain: "元の列と単位を保てます。同じ列に入れると値の意味が変わり、消すと旧版が読めません。" },
+  { q: "COUNT(ms) が 4 なら変換は正しい？", choices: ["値があることだけ分かる","必ず正しい","必ず一行足りない"], answer: 0, explain: "四行に値があります。桁の誤りは検出できず、欠落とも断定できません。" },
+  { q: "ORM の助けを借りられる仕事は？", choices: ["秒の端数の扱いを自動決定","列と項目の対応付け","復元の保証"], answer: 1, explain: "読み書きの対応を助けます。丸め方や復元の確認は別に決めて試します。" },
+  { q: "確定後に読み方を戻せた理由は？", choices: ["ROLLBACK が何度でも使える","旧列に正しい秒数が残っている","列名が短い"], answer: 1, explain: "書き込みを止め元の値を維持しました。確定は後の取消では戻らず、列名の長さも関係しません。" },
+]} />
+
+## まとめ
+
+<Summary>
+- 構造を変える作業と、行ごとに値を移す作業を分ける。
+- 読み取りの窓口で単位をそろえ、番号と値を両方照合する。
+- 確定前の取消と確定後の切り戻しは別々に試す。
+</Summary>
+
+[データベースの概要](../)に戻り、別の茶葉を加えたときに結果が変わる回を探してみましょう。

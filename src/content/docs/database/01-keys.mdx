@@ -1,0 +1,202 @@
+---
+title: 茶葉と一杯の記録をキーで結ぶ
+description: お茶の抽出ノートの名前を一か所で直せるように表を分け、SQLite で主キーと外部キーを試します。
+tldr:
+  - '🎯 茶葉の名前を一度で直せる!'
+  - '💡 何を一行にするかを先に決める'
+  - '⚠️ 茶葉の番号は何杯分も登場する'
+sidebar:
+  order: 1
+module:
+  minutes: 35
+  level: 中級
+  objectives:
+    - 表・行・列を一杯の記録に対応させて説明できる
+    - 名前の直し忘れを防ぐように表を分割できる
+    - 主キーの重複と参照先の欠落を区別できる
+    - SQLite で二つの表を作成できる
+  prerequisites:
+    - '[概要](../)'
+references:
+  - title: 'SQLite — 表の作成と主キー（英語）'
+    url: https://www.sqlite.org/lang_createtable.html
+  - title: 'SQLite — 外部キーの働きと設定（英語）'
+    url: https://www.sqlite.org/foreignkeys.html
+---
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { diagrams } from '../../../viz/database/01-keys.mjs';
+
+朝の一杯がおいしかったので、お茶のいれ方を記録し始めました。
+同じ袋から何度もいれた「煎茶」を、今日から「朝の煎茶」と呼びたい。
+一番古い記録だけを書き換えたら、残りはどう見えるでしょう。
+
+このページの「実行」と演習は、すべて **C# のコレクションを使った模型** です。
+後半の **SQL** は、データを蓄えて検索や変更ができる仕組み、データベースに渡す文です。
+ここでは SQLite の書き方を使います。C# の欄だけでも結果を追えます。
+
+## 一杯を一行にすると起きること
+
+記録を同じ項目で並べたものを **表** と呼びます。
+横一列の **行** は一杯分。縦の **列** は、たとえば何秒いれたかです。
+下の図で 11 と 13 の行を比べてください。茶葉が同じでも時間が違います。
+
+<Viz id="step-diagram" caption="11 番を横に読むと煎茶を 60 秒。時間を縦に読むと 60、90、90、45 秒です。" props={diagrams.grid} />
+
+次は名前の直し忘れを見るため、番号と名前だけを残しました。
+「朝の煎茶」が何行に出るか予想してから実行してください。
+
+<Run src="database/01-keys/rename.cs" />
+
+<Viz id="step-diagram" caption="11 番だけを直すと、同じ茶葉を指す 13 番と 14 番に古い名前が残ります。" props={diagrams.copies} />
+
+今なら三か所を直せます。けれど、別の袋にも同じ名前を付けたらどうでしょう。
+文字が同じという手掛かりだけでは、どの袋の名前を直すのか決められません。
+
+## 茶葉の番号と記録の番号を分ける
+
+袋を登録するたびに茶葉番号を一つ決めます。一杯いれるたびに記録番号を一つ決めます。
+このように表の中で一行を特定するために選んだ列や列の組を **主キー** といいます。
+ここでは、どちらの表でも `id` がその役です。
+
+<Viz id="step-diagram" caption="一袋に茶葉番号を一つ付け、その袋からいれた三杯には別々の記録番号を付けます。" props={diagrams.identity} />
+
+名前を一か所で管理するため、茶葉の表 `Tea` と、一杯ずつの表 `Brew` に分けます。
+二つの表の対応関係をリレーションと呼びます。`Brew.tea` は、その一杯に使った `Tea.id` です。
+点数の空欄はまだ採点していないという意味にします。
+
+<Viz id="step-diagram" caption="一杯ごとに変わる秒数と点数は記録に残し、袋に付けた名前だけを茶葉の表に移します。" props={diagrams.split} />
+
+[辞書のキー](../../control-flow/05-collections/)で名前を引いてみましょう。
+一杯分は[タプル](../../types/04-tuples/)にし、`Sec` に秒数、`Score` に点数を入れました。
+`teas[1]` を一度書き換えると、何番の表示が変わるでしょう。
+
+<Run src="database/01-keys/lookup.cs" />
+
+<Viz id="step-diagram" caption="13 は一杯の番号です。名前の辞書には、その一杯が持つ茶葉番号 1 を渡します。" props={diagrams.read} />
+
+書き換える場所を `teas[2]` に変えて、今度は 12 番だけが変わることも確かめてください。
+もし「当時の袋の印字」を記念に残す目的なら、後で変わらない当時の表記にも意味があります。
+何を今の値にそろえたいのかを先に決めます。
+
+<Viz id="step-diagram" caption="現在の呼び名と当時の印字を別の項目として扱うと、改名後も当時の表記を読めます。" props={diagrams.history} />
+
+## 保存する前に二種類の間違いを分ける
+
+記録 13 をもう一度追加したい人と、茶葉 8 を選んだ人がいます。
+前者はすでにある番号です。後者は茶葉の表に相手がいません。
+ほかの表のキーを指す列を **外部キー** といいます。
+参照先が実在することを求める決まりが **参照制約** です。
+
+<Viz id="step-diagram" caption="記録番号は既存の記録と重ならないか、茶葉番号は茶葉の中にあるかを調べます。" props={diagrams.gates} />
+
+C# の `HashSet` は同じ値を二度追加できず、追加できたかを `Add` が返します。
+次の模型は受付番号だけを保管します。二枚目と三枚目はどちらも 15 番です。
+
+<Run src="database/01-keys/gate.cs" />
+
+<Viz id="step-diagram" caption="茶葉 8 を断るときに 15 を使用済みにしなければ、訂正した一杯を同じ番号で受け付けられます。" props={diagrams.retry} />
+
+## SQLite に同じ決まりを渡す
+
+ここからは **SQLite 用の SQL** です。空の練習用データベースで下の枠を一度実行します。
+この準備は全回で共通です。C# の実行とは独立しており、改名前の「煎茶」から始まります。
+
+`CREATE TABLE` で表の名前と列を決めます。整数は `INTEGER`、文字列は `TEXT` と書きます。
+`PRIMARY KEY` は主キー、`NOT NULL` は値が必要な欄です。
+`REFERENCES Tea(id)` で茶葉の番号を参照します。
+先頭の行はこの接続で参照制約の検査を有効にします。
+
+<Viz id="step-diagram" caption="記録 12 には茶葉 2 が必要ですが、まだ決まっていない点数は NULL のまま保存できます。" props={diagrams.schema} />
+
+`INSERT INTO` の後に書いた列の順に、`VALUES` で各行の値を渡します。
+`NULL` は値が入っていない印です。0 点を付けた 14 番と見比べてください。
+
+```sql
+PRAGMA foreign_keys = ON;
+CREATE TABLE Tea (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL
+);
+CREATE TABLE Brew (
+  id INTEGER PRIMARY KEY,
+  tea INTEGER NOT NULL REFERENCES Tea(id),
+  sec INTEGER NOT NULL,
+  score INTEGER
+);
+INSERT INTO Tea (id, name)
+VALUES (1, '煎茶'), (2, '紅茶'), (3, 'ほうじ茶');
+INSERT INTO Brew (id, tea, sec, score)
+VALUES (11, 1, 60, 4), (12, 2, 90, NULL),
+       (13, 1, 90, 5), (14, 1, 45, 0);
+```
+
+<Viz id="step-diagram" caption="茶葉の行を先に入れると、記録を入れる時点で参照先の 1 と 2 を見つけられます。" props={diagrams.order} />
+
+次の `SELECT` は保存した列を読み、`ORDER BY id` は番号順に並べます。
+同じ接続で続けて試してください。`-- →` は照合用の結果を示すコメントです。
+結果は列を半角空白で区切り、空欄を `NULL` と表記します。
+
+```sql
+SELECT id, name FROM Tea ORDER BY id;
+-- → 1 煎茶
+-- → 2 紅茶
+-- → 3 ほうじ茶
+SELECT id, tea, sec, score FROM Brew ORDER BY id;
+-- → 11 1 60 4
+-- → 12 2 90 NULL
+-- → 13 1 90 5
+-- → 14 1 45 0
+```
+
+茶葉 3 に対応する記録がなくても登録できます。逆向きの「茶葉のない一杯」は許しません。
+この決まりだけでは秒数の書き間違いまでは分かりません。たとえば 60 と 600 はどちらも整数です。
+
+<Viz id="step-diagram" caption="茶葉 3 に記録がないのは正しい状態です。記録が未登録の茶葉 8 を指すときには制約に反します。" props={diagrams.empty} />
+
+## 演習
+
+<Exercise id="database-01-ex1" title="煎茶だけを表示する" starter="database/01-keys/ex1.starter.cs" solution="database/01-keys/ex1.cs" hints={["比較するのは Tea です。","名前を引くキーにも同じ Tea を使います。"]}>
+C# の配列から茶葉番号が 1 の記録を探してください。記録番号と辞書の名前を半角空白で区切り、配列順に一行ずつ出します。
+
+期待される出力
+
+```text
+11 煎茶
+13 煎茶
+14 煎茶
+```
+</Exercise>
+
+<Viz id="step-diagram" caption="記録 12 は茶葉 2 なので通りません。記録 13 は茶葉 1 なので名前を引きます。" props={diagrams.exerciseTea} />
+
+<Exercise id="database-01-ex2" title="受付番号を無駄にしない" starter="database/01-keys/ex2.starter.cs" solution="database/01-keys/ex2.cs" hints={["先に ContainsKey で茶葉を確認します。","&& は左が偽なら右を評価しません。右で Add を試せます。"]}>
+新しい空の受付簿で四つの申請を順に調べます。茶葉があり、受付済みの番号と重ならない場合だけ、番号と茶葉名を半角空白で区切って表示してください。
+
+期待される出力
+
+```text
+15 ほうじ茶
+16 紅茶
+```
+</Exercise>
+
+<Viz id="step-diagram" caption="最初の 15 は茶葉がなく、次の 15 が通り、三度目にはすでに使用済みです。" props={diagrams.exerciseGate} />
+
+## 知識チェック
+
+<Quiz id="database-01-quiz" questions={[
+  { q: "茶葉の名前を一度で直す設計は？", choices: ["毎回名前を写す","茶葉の表だけに現在名を置く","秒数を名前にする"], answer: 1, explain: "番号で現在名を引けば変更は一か所です。写すと直し忘れが生じ、秒数は袋を特定できません。" },
+  { q: "Brew の主キーに使えるのは？", choices: ["記録番号","茶葉番号","秒数"], answer: 0, explain: "記録番号は一杯ごとに別です。茶葉 1 も 90 秒も複数の行にあります。" },
+  { q: "新しい 15 番に茶葉 8 を指定すると？", choices: ["茶葉が増える","未採点になる","参照先がなく拒否される"], answer: 2, explain: "参照制約が照合します。袋の自動登録も、点数欄への変更もありません。" },
+  { q: "ほうじ茶の行だけあり記録がない状態は？", choices: ["主キー違反","この設計で許される","必ず一杯必要"], answer: 1, explain: "茶葉 3 は一意です。記録から袋への決まりに、袋ごとの最低杯数はありません。" },
+]} />
+
+## まとめ
+
+<Summary>
+- 一行が表すものを決め、表ごとに主キーを選ぶ。
+- 現在名は茶葉の表に置き、各記録には茶葉番号を持たせる。
+- 参照制約で、記録が実在する茶葉を指すようにする。
+</Summary>
+
+次は[飲みたい一杯を条件で探す](../02-query/)に進みます。

@@ -44,7 +44,7 @@ export default defineConfig({
       locales: { root: { label: '日本語', lang: 'ja' } },
       sidebar: [
         ...[...paths.filter(({ slug }) => slug === 'course'), ...paths.filter(({ slug }) => slug !== 'course')]
-          .map(({ slug, title }) => ({ label: title, items: [{ autogenerate: { directory: slug } }] })),
+          .map(({ slug, title }) => ({ label: title, collapsed: true, items: [{ autogenerate: { directory: slug } }] })),
         { label: '知識マップ', slug: 'map' },
         { label: '用語集', slug: 'glossary' },
         { label: 'リファレンス', collapsed: true, items: [{ autogenerate: { directory: 'reference' } }] },
@@ -53,6 +53,9 @@ export default defineConfig({
       customCss: ['./src/styles/site.css', './src/styles/progress-map.css', './src/styles/recap-card.css'],
       routeMiddleware: './src/components/referencesRouteData.ts',
       components: {
+        Hero: './src/components/HomeHero.astro',
+        SiteTitle: './src/components/SiteTitle.astro',
+        Search: './src/components/HeaderTools.astro',
         MarkdownContent: './src/components/MarkdownContent.astro',
         PageTitle: './src/components/PageTitle.astro',
         Footer: './src/components/Footer.astro',

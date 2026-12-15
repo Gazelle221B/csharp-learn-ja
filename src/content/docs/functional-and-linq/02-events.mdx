@@ -83,6 +83,22 @@ import { eventDiagrams } from '../../../viz/csharp/ratio-4-functional';
 
 <ConceptDiagram diagram={eventDiagrams.unsubscribe} />
 
+**1 行だけ足してみよう。** `timer.Ticked += Beep;` のすぐ下に、もう一度 `timer.Ticked += Log;` と書きます。「全部解除」と表示された後にも、何か出るでしょうか。見出しは元のままなので、その下に出た名前を数えます。
+
+<ConceptDiagram diagram={{
+  summary: 'Log、Beep、Log の順に登録しました。Log を 1 回解除すると、後ろの Log だけが消えます。Beep を外しても、先に登録した Log は残ります。',
+  rows: [
+    [{ id: 'first', label: '先に登録', detail: 'Log', tone: 'accent' }, { id: 'beep', label: '次に登録', detail: 'Beep' }, { id: 'last', label: '追加した分', detail: 'Log', tone: 'warning' }],
+    [{ id: 'all', label: '1 回目の通知', detail: 'Log → Beep → Log' }],
+    [{ id: 'two', label: 'Log を 1 回解除', detail: '残りは Log → Beep', tone: 'value' }],
+    [{ id: 'one', label: 'Beep を解除', detail: '最初の Log が残る', tone: 'accent' }],
+    [{ id: 'again', label: 'もう一度 Log を解除', detail: 'ここで初めて 0 件', tone: 'success' }],
+  ],
+  edges: [['first', 'all'], ['beep', 'all'], ['last', 'all'], ['all', 'two'], ['two', 'one'], ['one', 'again']],
+}} />
+
+同じ相手を 2 回登録すると、通知も 2 回届きます。`-=` で一致する最後の 1 件が外れます。最後の `timer.Tick();` の前にもう一つ `timer.Ticked -= Log;` を入れて、今度は名前が出ないことを確かめましょう。
+
 たとえば、開いている画面を定期通知に登録したとします。画面を閉じても登録が残っていると、通知元はその画面のメソッドを呼び続けます。画面への参照が残るので、画面のオブジェクトもメモリから片付けられません。画面を閉じるときなどに、`-=` で解除してください。
 
 この例では、最後の登録を解除すると `Ticked` が `null` になります。そのまま呼ぶと、呼び出す相手がいないため `NullReferenceException` になります。`Ticked?.Invoke(...)` の `?.` は、`Ticked` が `null` のときに呼び出しを飛ばします。

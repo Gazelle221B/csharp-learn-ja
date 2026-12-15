@@ -1,0 +1,246 @@
+---
+title: 変更の範囲を絞り、失敗したら戻す
+description: 未採点の一杯に点を付け、仮の記録を追加して消します。対象の確認、値の渡し方、まとめて取り消す手順を試します。
+tldr:
+  - '🎯 狙った一杯だけを変更できる!'
+  - '💡 変更前に同じ条件で番号を読む'
+  - '⚠️ 一文が失敗しても前の変更が残る場合がある'
+sidebar:
+  order: 5
+module:
+  minutes: 40
+  level: 中級
+  objectives:
+    - 追加・更新・削除の対象と件数を確認できる
+    - SQL の文と値を分けて指定できる
+    - 複数の変更をまとめて確定または取消できる
+  prerequisites:
+    - '[数える単位を決めて集計する](../04-group/)'
+references:
+  - title: 'SQLite — BEGIN、COMMIT、ROLLBACK の働き（英語）'
+    url: https://www.sqlite.org/lang_transaction.html
+---
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { diagrams } from '../../../viz/database/05-update.mjs';
+
+昨日の紅茶に 3 点を付け忘れました。「採点」ボタンを二度押したら、後から付け直した点まで古い 3 点に戻るでしょうか。
+12 番で、しかもまだ未採点なら書く。そんなボタンの中身を考えます。
+
+「実行」と演習は **C# の辞書を使う模型** で、実際のデータは変わりません。
+**SQLite の SQL** は空の練習用データベースだけで試します。準備を一度入れ、同じ接続で上から順に進めます。
+`-- →` は結果です。途中で違う数字が出たら、確定前に `ROLLBACK` で取り消し、新しい空の練習環境でやり直せます。
+
+<details>
+<summary>準備用 SQL を開く（茶葉 3 種類と記録 4 件）</summary>
+
+```sql
+PRAGMA foreign_keys = ON;
+CREATE TABLE Tea (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL
+);
+CREATE TABLE Brew (
+  id INTEGER PRIMARY KEY,
+  tea INTEGER NOT NULL REFERENCES Tea(id),
+  sec INTEGER NOT NULL,
+  score INTEGER
+);
+INSERT INTO Tea (id, name)
+VALUES (1, '煎茶'), (2, '紅茶'), (3, 'ほうじ茶');
+INSERT INTO Brew (id, tea, sec, score)
+VALUES (11, 1, 60, 4), (12, 2, 90, NULL),
+       (13, 1, 90, 5), (14, 1, 45, 0);
+```
+
+</details>
+
+## 書く前に、どの行か読む
+
+未採点だけを選ぶ場合と、条件を付けない場合を比べます。
+C# の結果で候補が一件なのは、いま空欄が一つだからです。明日もう一杯増えたらどうでしょう。
+
+<Run src="database/05-update/scope.cs" />
+
+<Viz id="step-diagram" caption="未採点という条件だけでは、もう一杯増えたとき二行が対象になります。番号も指定すれば一杯に絞れます。" props={diagrams.scope} />
+
+次の SQL では、実際に書く予定の条件を先に `SELECT` で確かめます。
+`id` が合っていることと、空欄を上書きすることの両方を確認してください。
+
+```sql
+SELECT id, tea, score FROM Brew
+WHERE id = 12 AND score IS NULL;
+-- → 12 2 NULL
+```
+
+<Viz id="step-diagram" caption="一度目に点が入ると、二度目には番号が同じでも未採点という条件が成立しません。" props={diagrams.guard} />
+
+事前の確認と書き込みの間に、別の操作が入る可能性があります。
+先に一度読んでも、書き込む文にも同じ条件を残し、変更できた行数を確認します。
+
+## 追加、更新、削除を順に試す
+
+C# では点数欄だけを辞書に写します。キーは記録番号です。
+練習用に 15 番を追加し、12 番を採点し、仮の 15 番だけを消します。
+最初と最後で件数が同じなら、内容も同じでしょうか。
+
+<Run src="database/05-update/edit.cs" />
+
+<Viz id="step-diagram" caption="15 番の追加と削除で件数は元に戻ります。12 番の 3 点は辞書に残ります。" props={diagrams.edit} />
+
+SQL の `INSERT` は追加、`UPDATE` の `SET` は列の書き換え、`DELETE` は行全体の削除です。
+`BEGIN` から `ROLLBACK` までは変更を試して元に戻せます。
+次の枠は最後まで実行してください。`changes()` はここでは直前の書き込みが直接変更した行数を返します。
+
+```sql
+BEGIN;
+INSERT INTO Brew (id, tea, sec, score) VALUES (15, 3, 60, NULL);
+SELECT COUNT(*) FROM Brew;
+-- → 5
+UPDATE Brew SET score = 3 WHERE id = 12 AND score IS NULL;
+SELECT changes(), score FROM Brew WHERE id = 12;
+-- → 1 3
+UPDATE Brew SET score = 3 WHERE id = 12 AND score IS NULL;
+SELECT changes();
+-- → 0
+SELECT id FROM Brew WHERE id = 15;
+-- → 15
+DELETE FROM Brew WHERE id = 15;
+SELECT changes(), COUNT(*) FROM Brew;
+-- → 1 4
+ROLLBACK;
+SELECT id, score FROM Brew WHERE id = 12;
+-- → 12 NULL
+```
+
+<Viz id="step-diagram" caption="一度目の更新は 1 行、二度目は 0 行です。取消後の 12 番には点がありません。" props={diagrams.again} />
+
+点数だけを消して一杯の記録を残すなら、点数を `NULL` に更新します。
+`DELETE` では秒数も記録番号も消えます。`UPDATE` と `DELETE` で `WHERE` を省くと全行が対象です。
+
+<Viz id="step-diagram" caption="14 番の点数だけを空にすれば四杯のままです。一行を削除すると三杯になります。" props={diagrams.delete} />
+
+## 値を差し込む場所を決める
+
+画面から入力された値は、SQL の文字列につなげず、**パラメーター** として渡します。
+これは、文の中に名前付きの受け取り口を用意し、値を別に渡す仕組みです。
+たとえば `$score` には整数の 3、`$id` には整数の 12 を渡します。
+
+<Viz id="step-diagram" caption="変更できる列と条件は文の側で決めます。点数と記録番号だけが入力値です。" props={diagrams.bind} />
+
+次は **値を別に渡せる SQLite の実行環境向け** です。`-- 値` の行は割り当ての説明です。
+コメントを書くだけでは代入されません。接続側で二つの値を設定してから `UPDATE` を実行します。
+値を指定できない画面ではこの枠を丸ごと飛ばしてください。直前の固定値の例で同じ変更を試せます。
+
+```sql
+BEGIN;
+-- 値 {"$score":3,"$id":12}
+UPDATE Brew SET score = $score WHERE id = $id AND score IS NULL;
+SELECT changes(), score FROM Brew WHERE id = 12;
+-- → 1 3
+ROLLBACK;
+```
+
+パラメーターを使っても、点数が許す範囲に収まるかは別の問題です。
+このノートで 0 から 5 点だけ受け付けたいなら、入力時にも範囲を検査します。
+並べ替える列名など、文の構造を変える操作は、あらかじめ用意した文から選びます。
+
+<Viz id="step-diagram" caption="6 は整数でも、5 点満点の採点には使えません。値を渡す前に範囲を確認します。" props={diagrams.input} />
+
+## 二つの変更を一緒に戻す
+
+「昨日の採点と、今日の一杯の追加をセットで保存する」ボタンを作ります。
+番号が重複して追加できなかったら、採点も取り消す約束です。
+まとめて確定または取消を選ぶ処理のまとまりを **トランザクション** と呼びます。
+
+<Run src="database/05-update/undo.cs" />
+
+<Viz id="step-diagram" caption="作業用の辞書では 12 番が 3 点です。13 番が重複したので元の辞書を使い続けます。" props={diagrams.draft} />
+
+`TryAdd(13, null)` の 13 を 15 に変えると、今度は「確定」と「3」が出ます。
+辞書の値はここでは整数か空欄です。中に変更可能なオブジェクトを持つ場合、辞書を写しても中身を共有し得ます。
+この模型は複数の人が同時に書く状況も再現しません。
+
+SQLite では、通常の主キー重複エラーでその一文だけが止まり、先の更新は未確定のまま残る場合があります。
+次の枠ではエラーで操作が止まらないよう、`INSERT OR IGNORE` で重複する追加を見送ります。
+変更が 0 行なら取消と判断した場面を順に試します。
+
+```sql
+BEGIN;
+UPDATE Brew SET score = 3 WHERE id = 12;
+INSERT OR IGNORE INTO Brew (id, tea, sec) VALUES (13, 3, 60);
+SELECT changes(), score FROM Brew WHERE id = 12;
+-- → 0 3
+ROLLBACK;
+SELECT score FROM Brew WHERE id = 12;
+-- → NULL
+```
+
+<Viz id="step-diagram" caption="追加直後の変更数は 0 でも、12 番の点数は 3 です。明示的に取り消して空欄に戻します。" props={diagrams.undo} />
+
+最後は空いている 15 番で試します。末尾の `IN (12, 15)` は二つの番号のどちらかを選びます。二つの変更を確認して `COMMIT` で確定します。
+下は成功時の順序です。実際のアプリでは予定した件数やエラーを確認してから確定か取消を選びます。
+
+```sql
+BEGIN;
+UPDATE Brew SET score = 3 WHERE id = 12 AND score IS NULL;
+SELECT changes();
+-- → 1
+INSERT INTO Brew (id, tea, sec) VALUES (15, 3, 60);
+SELECT changes();
+-- → 1
+COMMIT;
+SELECT id, score FROM Brew WHERE id IN (12, 15) ORDER BY id;
+-- → 12 3
+-- → 15 NULL
+```
+
+<Viz id="step-diagram" caption="記録 13 の重複では両方を戻し、空き番号 15 のときだけ両方を残します。" props={diagrams.commit} />
+
+確定した後に同じ処理を `ROLLBACK` で戻すことはできません。
+採点だけ済ませたい場合に、無関係な追加まで一緒にする必要はありません。何を一緒に成功させたいかが区切りです。
+
+## 演習
+
+<Exercise id="database-05-ex1" title="未採点なら一度だけ書く" starter="database/05-update/ex1.starter.cs" solution="database/05-update/ex1.cs" hints={["TryGetValue の戻り値でキーの存在を確かめます。","取得した値が null のときだけ代入して表示します。"]}>
+14、12、99、12 の順に依頼が来ます。存在する未採点の記録だけを 3 点にして、変更した番号と点数を半角空白で区切って表示します。
+
+期待される出力
+
+```text
+12 3
+```
+</Exercise>
+
+<Viz id="step-diagram" caption="12 番は空欄で存在し、99 番は辞書にありません。取得できたかを先に見ます。" props={diagrams.guardEx} />
+
+<Exercise id="database-05-ex2" title="差し替えをひとまとまりにする" starter="database/05-update/ex2.starter.cs" solution="database/05-update/ex2.cs" hints={["毎回 scores から新しい辞書を作ります。","写しの TryAdd が真のときだけ scores に代入します。"]}>
+各回で辞書を写し、14 を消して指定番号を 2 点で追加します。追加できたときだけ写しを採用し、毎回の処理後の番号を昇順、半角空白区切りで表示してください。
+
+期待される出力
+
+```text
+11 12 13 14
+11 12 13 15
+```
+</Exercise>
+
+<Viz id="step-diagram" caption="13 番の追加を断った回では 14 番を維持します。15 番の追加に成功した回だけ差し替えます。" props={diagrams.swap} />
+
+## 知識チェック
+
+<Quiz id="database-05-quiz" questions={[
+  { q: "12 番の採点だけを取り消し、秒数を残すには？", choices: ["一行を削除","点数を NULL に更新","同じ番号で追加"], answer: 1, explain: "欄の更新なら記録が残ります。削除は一杯を消し、同じ番号の追加は重複です。" },
+  { q: "値を別に渡す役目を持つものは？", choices: ["パラメーター","COMMIT","ORDER BY"], answer: 0, explain: "値の受け取り口を使います。確定や並べ替えは別の操作です。" },
+  { q: "二度目の条件付き更新が 0 行なのは？", choices: ["必ず接続失敗","行が必ず消えた","すでに採点したため"], answer: 2, explain: "今回は値が入り空欄の条件が外れました。0 行だけで通信失敗や削除とは判断できません。" },
+  { q: "未確定の変更をまとめて取り消す文は？", choices: ["COMMIT","ROLLBACK","SELECT"], answer: 1, explain: "ROLLBACK で戻します。COMMIT は確定、SELECT は読み取りです。" },
+]} />
+
+## まとめ
+
+<Summary>
+- 変更対象を先に読み、書き込みにも条件を残して件数を調べる。
+- 入力値はパラメーターで渡し、許す範囲も確認する。
+- 一緒に成功させたい処理をまとめ、確定前なら取り消せるようにする。
+</Summary>
+
+次は[索引で探す手間とキャッシュの鮮度](../06-index/)に進みます。

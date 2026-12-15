@@ -1,0 +1,83 @@
+<figure class="viz-figure harbor not-content">
+  <fieldset>
+    <legend>港0から港3へ乗る便を比べる</legend>
+    <label><input type="radio" name="harbor" value="all" checked /> 全航路</label>
+    <label><input type="radio" name="harbor" value="hops" /> 区間を少なく</label>
+    <label><input type="radio" name="harbor" value="time" /> 時間を短く</label>
+    <svg viewBox="0 0 300 267" role="img" aria-label="0から1は9分、0と2は往復とも2分、2から1は1分、1から3は2分、3から2は4分。4は孤立しています。">
+      <defs>
+        <marker id="harbor-arrow" viewBox="0 0 10 10" refX="9" refY="5"
+          markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0 10 5 0 10Z" fill="currentColor" />
+        </marker>
+      </defs>
+      <g class="routes" fill="none" stroke="currentColor" stroke-width="2">
+        <path class="direct" d="M57 103 132 52" />
+        <path class="via" d="M57 127 132 178" marker-start="url(#harbor-arrow)" />
+        <path class="via" d="M150 169 V61" />
+        <path class="both" d="M167 52 242 103" />
+        <path class="back" d="M243 127 168 178" />
+      </g>
+      <g class="times">
+        <text x="81" y="60">9分</text>
+        <text x="80" y="173">2分</text>
+        <text x="177" y="115">1分</text>
+        <text x="219" y="60">2分</text>
+        <text x="220" y="173">4分</text>
+      </g>
+      <g class="ports">
+        <circle cx="40" cy="115" r="20" /><text x="40" y="115">0</text>
+        <circle cx="150" cy="40" r="20" /><text x="150" y="40">1</text>
+        <circle cx="150" cy="190" r="20" /><text x="150" y="190">2</text>
+        <circle cx="260" cy="115" r="20" /><text x="260" y="115">3</text>
+        <circle cx="260" cy="230" r="20" stroke-dasharray="4 3" />
+        <text x="260" y="230">4</text>
+      </g>
+      <text x="40" y="157">出発</text>
+      <text x="260" y="74">朝市</text>
+      <text x="197" y="230">便なし</text>
+    </svg>
+    <div aria-live="polite">
+      <strong class="all">矢印の向きに乗れます。0と2の間は往復できます。</strong>
+      <strong class="hops">0 → 1 → 3　2区間で 9 + 2 = 11分</strong>
+      <strong class="time">0 → 2 → 1 → 3　3区間で 2 + 1 + 2 = 5分</strong>
+    </div>
+  </fieldset>
+  <figcaption>条件を選ぶと使わない航路が破線になります。数字は港の番号と片道の分数です。</figcaption>
+</figure>
+
+<style>
+  .harbor { margin: 1rem 0; }
+  fieldset {
+    min-inline-size: 0;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: .75rem;
+    text-align: center;
+    padding: .5rem;
+  }
+  legend { font-weight: bold; }
+  label { display: inline-flex; align-items: center; min-height: 48px; gap: .3rem; padding: 0 .35rem; cursor: pointer; }
+  input { accent-color: var(--sl-color-text-accent); }
+  svg { display: block; width: 100%; max-width: 27rem; margin-inline: auto; }
+  text { font-size: 16px; fill: currentColor; text-anchor: middle; dominant-baseline: central; }
+  circle { fill: var(--sl-color-bg-nav); stroke: currentColor; stroke-width: 1.8; }
+  .ports text { font-weight: bold; font-size: 19px; }
+  .routes path { marker-end: url(#harbor-arrow); }
+  fieldset:has([value="time"]:checked) :is(.direct, .back),
+  fieldset:has([value="hops"]:checked) :is(.via, .back) {
+    stroke-dasharray: 4 5;
+    stroke-width: 1.5;
+    color: var(--sl-color-gray-3);
+  }
+  fieldset:has([value="time"]:checked) :is(.via, .both),
+  fieldset:has([value="hops"]:checked) :is(.direct, .both) {
+    stroke: var(--sl-color-text-accent);
+    stroke-width: 3;
+  }
+  fieldset:has([value="time"]:checked) .via { marker-start: none; }
+  strong { display: block; }
+  fieldset:not(:has([value="all"]:checked)) .all,
+  fieldset:not(:has([value="time"]:checked)) .time,
+  fieldset:not(:has([value="hops"]:checked)) .hops { display: none; }
+  figcaption { font-size: .875rem; color: var(--sl-color-gray-2); }
+</style>

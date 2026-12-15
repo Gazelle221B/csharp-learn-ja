@@ -16,6 +16,17 @@
   overflow-wrap: anywhere;
 }
 
+.sl-markdown-content :is(li, td, th) .nav-recap-trigger {
+  display: inline-block;
+  min-block-size: 48px;
+  min-inline-size: 48px;
+}
+
+/* Two consecutive paragraphs may end and start with a recap on the same column. */
+.sl-markdown-content p:has(.nav-recap-trigger) + p:has(.nav-recap-trigger) {
+  margin-block-start: max(1rem, 20px);
+}
+
 .nav-recap-trigger::before {
   content: '';
   position: absolute;

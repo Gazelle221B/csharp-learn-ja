@@ -1,0 +1,191 @@
+---
+title: 枚数と袋を聞いてから注文を仕上げる
+description: 持ち運び用の袋を後から選べる注文を作ります。ビルダーの下書きで希望を直し、組み合わせを検査して完成品を取り出します。
+tldr:
+  - '🎯 途中で希望を直せる注文を作れる!'
+  - '💡 必須の枚数を先に聞き、最後に組を調べる'
+  - '⚠️ 前に渡した注文まで変えない'
+sidebar:
+  order: 6
+module:
+  minutes: 35
+  level: 中級
+  objectives:
+    - 必須の情報と後から変更できる情報を区別できる
+    - 下書きに選択を記録して完成時に検査できる
+    - 下書きを直した後も過去の注文が変わらないか確認できる
+    - 見本の複製と段階的な組み立ての違いを説明できる
+  prerequisites:
+    - '[札を一つ作るか、案内と一式で作るか](../05-factory/)'
+references:
+  - title: 'Microsoft Learn — 設定を組み立てる実例 .NET の汎用ホスト'
+    url: https://learn.microsoft.com/ja-jp/dotnet/core/extensions/generic-host
+---
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { builder } from '../../../viz/design-lab/builder';
+
+シートを 2 枚受け取ろうとしたところで「持ち運び用の袋も付けますか」と聞かれました。
+一人は自分の袋を持っているので、必要なのは 1 個だけです。
+窓口で聞き直すたびに、最初から注文し直さなくて済むようにしましょう。
+
+## 2 と 1 はどちらが袋か
+
+袋はシート 1 枚につき 1 個まで。袋なしでも借りられます。
+[前回](../05-factory/)は何を作るかを窓口ごとに決めました。今回の悩みは、同じ注文にいつどの値を入れるかです。
+
+<Run src="design-lab/06-builder/swap.cs" />
+
+<ConceptDiagram diagram={builder.swap} />
+
+`Request(2, 1)` と `Request(1, 2)`。どちらも整数二つなので、型だけでは順番の誤りに気付けません。
+どちらの数が `sheets` に入るか、順に見てみましょう。
+
+<Viz id="code-trace" src="design-lab/06-builder/swap.cs" caption="呼び出す位置と受け取る名前を対応させる" props={{
+  title: "呼び出す位置と受け取る名前を対応させる",
+  summary: "先頭の数が sheets、次の数が bags に入ります。表示まで検査はありません。",
+  steps: [
+    { line: 4, vars: {"sheets":2,"bags":1}, note: "最初の呼び出しの左側が sheets に入ります。" },
+    { line: 1, vars: {"Request の結果":"シート2枚 袋1個"}, note: "最初の文字列を表示します。", out: "シート2枚 袋1個\n" },
+    { line: 4, vars: {"sheets":1,"bags":2}, note: "二番目の呼び出しで、左側の 1 が sheets に入ります。" },
+    { line: 5, vars: {"sheets":1,"bags":2}, note: "文字を作る行では、二つの数の大小を調べていません。" },
+    { line: 2, vars: {"Request の結果":"シート1枚 袋2個"}, note: "袋が多すぎても、そのまま表示されます。", out: "シート1枚 袋2個\n" },
+  ],
+}} />
+
+引数が二つで、一度に決まるなら、まず[名前付き引数](../../control-flow/06-methods/)を試せます。
+二行目を `Request(bags: 1, sheets: 2)` に替えてみてください。
+
+<ConceptDiagram diagram={builder.named} />
+
+表示は一行目とそろいます。ただし、名前は数の関係まで確かめてくれません。
+また、枚数を聞いた時点で袋の希望が決まっていないこともあります。
+
+## 最初に聞くことと、後で変えてよいこと
+
+先に枚数を聞きます。袋を尋ねる前に注文が確定したら、袋は 0 個とします。
+袋の数を途中で聞き直しても、枚数はそのまま使います。
+
+<ConceptDiagram diagram={builder.stages} />
+
+作りかけの情報を持ち、いくつかの操作を経て完成品を組み立てる役を **ビルダー**（Builder）と呼びます。
+この例の `OrderBuilder` は下書きです。`Build()` で取り出す `Order` は、二つの数をまとめた[レコード](../../types/05-records/)です。
+
+<Run src="design-lab/06-builder/steps.cs" />
+
+`new OrderBuilder(2)` には最初から枚数が要ります。
+袋の数は、整数のフィールド `bags` の初期値 0 から始まります。
+`Bags(1)` は 1 個に指定し直す操作です。まだ注文は完成しません。
+
+<ConceptDiagram diagram={builder.chain} />
+
+`this` は今操作している[インスタンス自身](../../oop/02-constructors/)を指します。
+`draft.Bags(1).Build()` は、`draft.Bags(1);` と書いてから `draft.Build()` を呼んでも同じ結果です。
+
+<Viz id="step-diagram" caption="下書きと完成品を並べて変化を見る" props={builder.copy} />
+
+出力では、後から作った袋ありの注文を先に表示しています。
+その後で読んだ `plain.Bags` は 0 のままです。
+完成時の二つの整数が新しい注文に渡ったので、下書きの値を変えても行き先はもう別です。
+
+## 枚数と袋がそろったら確かめる
+
+注文は 1〜3 枚。袋は 0 個以上で、枚数以下です。
+袋が 3 個という情報だけでは、許してよいか分かりません。
+シートが 3 枚ならちょうど、2 枚なら一つ多すぎます。
+
+<ConceptDiagram diagram={builder.rules} />
+
+今回の `Build` は、条件を満たさないまま確定しようとすると `InvalidOperationException` を出します。
+今の状態ではその操作ができないと伝える[例外](../../control-flow/07-exceptions/)です。
+呼び出した側で受け止め、直してもう一度確定します。
+
+<Run src="design-lab/06-builder/limit.cs" />
+
+<Viz id="step-diagram" caption="完成できない注文を直してもう一度試す" props={builder.retry} />
+
+最初の試行は「枚数と袋を確認」で止まります。完成品は返りません。
+次の `Bags(2)` が 3 を 2 へ置き換えるので、同じ下書きから完成できます。
+
+`bags = count;` を `bags += count;` に変えて再実行しましょう。
+二回目も同じ注意が出たら、今の袋の数を紙に書いてみてください。
+
+<ConceptDiagram diagram={builder.sum} />
+
+「袋を 2 個にして」と「袋を 2 個追加して」では結果が違います。
+追加も必要なら、操作名を `SetBags` と `AddBags` のように分けると、どちらの約束か読み取れます。
+
+## 完成品を作る別の道も点検する
+
+一度 `Build` を通せば、条件を満たした組が返ります。
+では、別の人が `new Order(1, 2)` と直接書いたらどうでしょう。
+
+<ConceptDiagram diagram={builder.bypass} />
+
+この教材の `Order` は二つの値をまとめるだけです。直接作ることまでは防げません。
+どこから作っても必ず守りたい条件は、完成品のコンストラクターで検査する方法があります。
+ビルダーの役目は、聞き取りの途中まで正しい完成品として扱わずに済むことです。
+
+### 決まった注文を何度も使うなら
+
+毎回ほとんど同じ注文で、違うのは袋の数だけなら、完成した見本を写して直す方法もあります。
+[プロトタイプの回](../../game-patterns/10-prototype/)には、見本の中にリストがある場合の注意点も載っています。
+
+<ConceptDiagram diagram={builder.prototype} />
+
+コピーに `with` を使っても、変更した値が袋の上限に収まるかは別に確認します。
+今回は、途中で希望を直し、初めて確定できる時点があるので、下書きを選びました。
+
+## 演習
+
+<ConceptDiagram diagram={builder.border} />
+
+<Exercise id="design-lab-06-ex1" title="袋の境目を守る" starter="design-lab/06-builder/ex1.starter.cs" solution="design-lab/06-builder/ex1.cs" hints={["シートが 1 枚未満か 3 枚超でも確定できません。","袋が負か枚数を超えたら、完成品を返す前に InvalidOperationException を出します。"]}>
+`Build` に判定を加えてください。条件が外れたときは `throw new InvalidOperationException();` を使えます。
+シート 2 枚で、袋を −1、0、2、3 個と変えます。例外の後の表示は用意済みです。
+
+期待される出力
+
+```text
+不可 袋-1個
+完成 袋0個
+完成 袋2個
+不可 袋3個
+```
+</Exercise>
+
+採点後、枚数を 0 にしても確かめます。袋が 0 個でも注文できないので、4 行とも「不可」です。
+
+<Exercise id="design-lab-06-ex2" title="次の注文で袋を外す" starter="design-lab/06-builder/ex2.starter.cs" solution="design-lab/06-builder/ex2.cs" hints={["Bags は個数を足さず、指定された数で上書きします。","Build では検査後の枚数と袋をその順に新しい Order に渡します。"]}>
+同じ下書きからシート 3 枚の注文を二つ作ります。
+先に袋 2 個で確定し、次に 0 個に直して確定します。
+`Bags` と `Build` を完成させ、二つの注文を両方作り終えてから表示を確認してください。
+
+期待される出力
+
+```text
+先の注文 3枚 2個
+次の注文 3枚 0個
+```
+</Exercise>
+
+<ConceptDiagram diagram={builder.clear} />
+
+## 知識チェック
+
+<Quiz id="design-lab-06-quiz" questions={[
+  { q: "袋の希望がまだ決まらない時点で何を作りますか。", choices: ["枚数を入れた下書き","袋の数だけの完成品","枚数を省いた完成品"], answer: 0, explain: "最初に枚数が必要で、袋は後から指定できます。二つの完成品案には必須の枚数がありません。" },
+  { q: "Bags が this を返すと次はどれを操作しますか。", choices: ["先に完成した注文","空の下書き","今の下書き"], answer: 2, explain: "this はその操作を受けた物です。完成した注文でも、新しく作った下書きでもありません。" },
+  { q: "シート2枚に袋3個を指定した場合、この例で例外が出るのはいつですか。", choices: ["Bags を呼んだとき","Build で確定するとき","完成品を表示したとき"], answer: 1, explain: "Bags は指定を保存します。検査は Build にあり、失敗すると表示用の完成品は返りません。" },
+  { q: "ビルダーを通らない注文でも条件を守りたいとき、どこで検査する案が有効ですか。", choices: ["印字処理だけ","下書きの袋指定だけ","完成品のコンストラクター"], answer: 2, explain: "直接作るときも通る場所です。袋指定は通らずに済み、印字時にはすでに不正な注文ができています。" },
+]} />
+
+## まとめ
+
+<Summary>
+- 最初に必要な値は下書きを作るときに受け取り、後から指定できる値には初期値を決めます。
+- 完成時に値の組を確かめ、下書きとは別の注文を作ります。
+- 確定に失敗したときに、どこから直して再開できるかも試します。
+</Summary>
+
+次は[印字の働きを外から包む](../07-decorate/)方法で、札に場所や袋の印を加えます。

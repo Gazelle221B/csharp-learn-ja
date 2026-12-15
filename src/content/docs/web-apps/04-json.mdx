@@ -1,0 +1,326 @@
+---
+title: JSON でやり取りの約束を決める
+description: 商品番号と個数を JSON で往復させ、必須の値、追加の指定、壊れた入力を別々に扱います。
+tldr:
+  - '🎯 店と画面が読める注文データを作れる!'
+  - '💡 形、項目、型、範囲の順で確かめる'
+  - '⚠️ 値の省略と null は区別する'
+sidebar:
+  order: 4
+module:
+  minutes: 40
+  level: 中級
+  objectives:
+    - 注文の要求と応答に必要な項目を選択できる
+    - C# から JSON を書き出し、読み直すことができる
+    - 必須の個数がない場合や型の違いを判定できる
+    - 以前の画面も使えるように項目を追加できる
+  prerequisites:
+    - '[HTTP で注文の往復を読む](../03-http/)'
+references:
+  - title: 'Microsoft Learn — JSON から C# のオブジェクトを作る'
+    url: https://learn.microsoft.com/ja-jp/dotnet/standard/serialization/system-text-json/deserialization
+---
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+
+電話で「いつものを二つ」と言えば、顔なじみの店なら通じるかもしれません。
+でも新しい店員さんにも同じ注文を伝えるには、何を二つ欲しいのかが要ります。
+[前回の POST](../03-http/) の本文を、画面と店の両方が読める注文票にしましょう。
+
+## 注文票に載せるものを選ぶ
+
+プログラム同士で、どこに何を渡すとどんな結果を受け取れるかを決めた窓口を **API** と呼びます。
+この店の注文用 API では、`bread` が商品番号、`count` が個数です。商品名の書き方が変わっても、7番なら同じ商品を選べます。
+
+<ConceptDiagram diagram={{
+  summary: "画面の情報を丸ごと送る必要はありません。注文を作るのに必要な番号と数を取り出します。",
+  rows: [
+    [{"id":"a1","label":"注文画面","detail":"くるみパン 2個 合計360円","tone":"reference"}],
+    [{"id":"b1","label":"商品の目印","detail":"7番","tone":"value"},{"id":"b2","label":"希望する数","detail":"2個","tone":"accent"}],
+    [{"id":"c1","label":"注文の本文","detail":"bread と count","tone":"value"}],
+    [{"id":"d1","label":"店が確認","detail":"今の単価・在庫","tone":"value"}],
+    [{"id":"e1","label":"応答に載せる例","detail":"受付21番、確定額360円","tone":"value"}],
+  ],
+  edges: [["a1","b1"],["a1","b2"],["b1","c1"],["b2","c1"],["c1","d1"],["d1","e1"]],
+}} />
+
+画面で見た合計は、古い値札で計算したかもしれません。店は自分の価格表で計算します。
+確認時と価格が違ったら、勝手に新しい金額で確定せず、選び直せるように設計できます。
+
+<Viz id="step-diagram" caption="注文前に分かる商品番号と、注文した後に決まる受付番号は別々に運びます。" props={{
+  title: "だれが決める値だろう",
+  summary: "注文前に分かる商品番号と、注文した後に決まる受付番号は別々に運びます。",
+  rows: [
+    [{"id":"a1","label":"店の一覧","detail":"7番 くるみパン","tone":"reference"}],
+    [{"id":"b1","label":"画面で選ぶ","detail":"7番を2個","tone":"value"}],
+    [{"id":"c1","label":"注文の要求","detail":"bread 7・count 2","tone":"value"}],
+    [{"id":"d1","label":"店で発行","detail":"控え21番","tone":"value"}],
+    [{"id":"e1","label":"注文の応答","detail":"no 21","tone":"value"}],
+  ],
+  edges: [["a1","b1"],["b1","c1"],["c1","d1"],["d1","e1"]],
+  steps: [
+    {"note":"店が決めた商品番号を受け取ります。","active":["a1"]},
+    {"note":"個数はお客さんが選びます。","active":["a1","b1"]},
+    {"note":"必要な二つを本文に入れます。","active":["b1","c1"]},
+    {"note":"注文を作れた段階で番号を決めます。","active":["c1","d1"]},
+    {"note":"この番号が手元に届けば控えを表示できます。","active":["d1","e1"]},
+  ],
+}} />
+
+## C# の値を本文にして、もう一度読む
+
+**JSON** は、名前と値の組などを文字で表す書き方です。
+`{"bread":7,"count":2}` では、外側の波かっこが一まとまりを表します。項目の名前は二重引用符で囲み、数には付けません。
+
+<Run src="web-apps/04-json/write.cs" />
+
+`JsonObject` は、名前を指定して値を入れられる JSON のまとまりです。`["bread"] = bread` で商品番号を入れます。
+`ToJsonString` がそれを JSON の文字列にします。文字を手でつなぐ必要はありません。
+
+<Viz id="step-diagram" caption="個数は文字列の一部になり、読んだ側でまた計算できる整数に戻ります。" props={{
+  title: "送る前と読んだ後で型を比べる",
+  summary: "個数は文字列の一部になり、読んだ側でまた計算できる整数に戻ります。",
+  rows: [
+    [{"id":"a1","label":"C# の変数","detail":"bread は7・count は2","tone":"reference"}],
+    [{"id":"b1","label":"ToJsonString","detail":"{\"bread\":7,\"count\":2}","tone":"value"}],
+    [{"id":"c1","label":"Parse","detail":"二つの項目があるまとまり","tone":"value"}],
+    [{"id":"d1","label":"GetProperty","detail":"count の値を選ぶ","tone":"value"}],
+    [{"id":"e1","label":"GetInt32","detail":"整数の2","tone":"success"}],
+  ],
+  edges: [["a1","b1"],["b1","c1"],["c1","d1"],["d1","e1"]],
+  steps: [
+    {"note":"どちらも整数です。","active":["a1"]},
+    {"note":"本文として渡せる文字列を作ります。","active":["a1","b1"]},
+    {"note":"文字列を名前で調べられる形にします。","active":["b1","c1"]},
+    {"note":"名前を指定して二つ目の値に注目します。","active":["c1","d1"]},
+    {"note":"個数を取り出せたら掛け算にも使えます。","active":["d1","e1"]},
+  ],
+}} />
+
+`JsonDocument.Parse` は JSON を調べられる形に読み込みます。`RootElement` が一番外側の値です。
+[using](../../async-and-resources/01-dispose-and-using/) で、この文書を使い終えたら後片付けするようにしています。
+試しに `count` を 3 に変え、出力の2行とも変わるか確かめてください。
+
+<ConceptDiagram diagram={{
+  summary: "項目の位置が入れ替わっても、名前で取り出せば同じ数を読めます。",
+  rows: [
+    [{"id":"a1","label":"書き方A","detail":"bread → count","tone":"reference"},{"id":"a2","label":"書き方B","detail":"count → bread","tone":"reference"}],
+    [{"id":"b1","label":"2番目を読む","detail":"2","tone":"value"},{"id":"b2","label":"2番目を読む","detail":"7","tone":"accent"}],
+    [{"id":"c1","label":"位置に頼る","detail":"異なる値になる","tone":"warning"}],
+    [{"id":"d1","label":"名前を指定","detail":"count","tone":"value"}],
+    [{"id":"e1","label":"両方の結果","detail":"2","tone":"success"}],
+  ],
+  edges: [["a1","b1"],["a2","b2"],["b1","c1"],["b2","c1"],["c1","d1"],["d1","e1"]],
+}} />
+
+この2枚から個数を取り出してみましょう。`"count"` を `"bread"` に変えたときも、同じ商品番号が2回出るでしょうか。
+
+<Run src="web-apps/04-json/names.cs" />
+
+## 文として読めても注文できるとは限らない
+
+先ほどは自分で作った本文でした。`GetProperty` は指定した名前がなければ例外になります。
+別の画面が送ってくるなら、まず項目があるかを `TryGetProperty` で調べます。
+次の4枚のうち、個数として受け付けられるのは何枚でしょうか。
+
+<Run src="web-apps/04-json/read.cs" />
+
+`"""` で囲んだ部分は、内側の二重引用符をそのまま書ける C# の文字列です。
+`ValueKind` は値の種類で、`Object` は項目のまとまり、`Number` は数です。
+条件を `&&` でつないだので、途中で満たさなければ、その右側は調べません。
+
+<Viz id="step-diagram" caption="数字の2と、文字で書かれた「2」は、JSON としてどちらも読めます。" props={{
+  title: "個数が文字のとき、どこで止まるか",
+  summary: "数字の2と、文字で書かれた「2」は、JSON としてどちらも読めます。",
+  rows: [
+    [{"id":"a1","label":"受け取る","detail":"{\"count\":2}","tone":"reference"},{"id":"a2","label":"受け取る","detail":"{\"count\":\"2\"}","tone":"reference"}],
+    [{"id":"b1","label":"外側","detail":"Object","tone":"value"},{"id":"b2","label":"外側","detail":"Object","tone":"accent"}],
+    [{"id":"c1","label":"項目を探す","detail":"count あり","tone":"value"},{"id":"c2","label":"項目を探す","detail":"count あり","tone":"accent"}],
+    [{"id":"d1","label":"種類","detail":"Number","tone":"value"},{"id":"d2","label":"種類","detail":"String","tone":"warning"}],
+    [{"id":"e1","label":"整数で1〜3","detail":"受け付け","tone":"success"},{"id":"e2","label":"結果","detail":"個数を確認","tone":"warning"}],
+  ],
+  edges: [["a1","b1"],["a2","b2"],["b1","c1"],["b2","c2"],["c1","d1"],["c2","d2"],["d1","e1"],["d2","e2"]],
+  steps: [
+    {"note":"引用符を見比べます。","active":["a1","a2"]},
+    {"note":"両方とも名前を持つまとまりです。","active":["a1","a2","b1","b2"]},
+    {"note":"名前は一致しています。","active":["b1","b2","c1","c2"]},
+    {"note":"右は文字なのでここで止めます。","active":["c1","c2","d1","d2"]},
+    {"note":"数のときだけ整数に取り出せるか調べます。","active":["d1","d2","e1","e2"]},
+  ],
+}} />
+
+`TryGetInt32` は整数に取り出せたかを返します。`2` を `2.5` にすると、数ではあってもこの確認を通りません。
+`4` なら整数にできますが、店の上限を超えます。両方で同じ案内になる理由を追いましょう。
+
+<ConceptDiagram diagram={{
+  summary: "最後の入力は閉じかっこがありません。文書を作れない場合と、項目がない場合では止まる場所が違います。",
+  rows: [
+    [{"id":"a1","label":"一文字だけ","detail":"{","tone":"reference"},{"id":"a2","label":"空のまとまり","detail":"{}","tone":"reference"}],
+    [{"id":"b1","label":"Parse","detail":"JsonException","tone":"warning"},{"id":"b2","label":"Parse","detail":"成功","tone":"accent"}],
+    [{"id":"c1","label":"例外を受ける","detail":"catch","tone":"value"},{"id":"c2","label":"項目を探す","detail":"count がない","tone":"accent"}],
+    [{"id":"d1","label":"案内","detail":"JSONを確認","tone":"value"},{"id":"d2","label":"案内","detail":"個数を確認","tone":"accent"}],
+  ],
+  edges: [["a1","b1"],["a2","b2"],["b1","c1"],["b2","c2"],["c1","d1"],["c2","d2"]],
+}} />
+
+<ConceptDiagram diagram={{
+  summary: "数という種類の中にも、受け取れない値が二通りあります。",
+  rows: [
+    [{"id":"a1","label":"小数","detail":"2.5","tone":"reference"},{"id":"a2","label":"大きすぎる個数","detail":"4","tone":"reference"}],
+    [{"id":"b1","label":"種類","detail":"数","tone":"value"},{"id":"b2","label":"種類","detail":"数","tone":"accent"}],
+    [{"id":"c1","label":"整数への変換","detail":"失敗","tone":"warning"},{"id":"c2","label":"整数への変換","detail":"4","tone":"accent"}],
+    [{"id":"d1","label":"ここで止まる","detail":"変換の段階","tone":"value"},{"id":"d2","label":"範囲の確認","detail":"3を超える","tone":"warning"}],
+  ],
+  edges: [["a1","b1"],["a2","b2"],["b1","c1"],["b2","c2"],["c1","d1"],["c2","d2"]],
+}} />
+
+<Viz id="step-diagram" caption="同じ個数の項目を省略、文字、小数、範囲外、範囲内に順番に替えます。" props={{
+  title: "一つずつ書き換えて、最初に止まる場所を探す",
+  summary: "同じ個数の項目を省略、文字、小数、範囲外、範囲内に順番に替えます。",
+  rows: [
+    [{"id":"a1","label":"入力","tone":"reference"}],
+    [{"id":"b1","label":"項目を取得","tone":"value"}],
+    [{"id":"c1","label":"種類","tone":"value"}],
+    [{"id":"d1","label":"整数への変換","tone":"value"}],
+    [{"id":"e1","label":"1〜3の範囲","tone":"value"}],
+  ],
+  edges: [["a1","b1"],["b1","c1"],["c1","d1"],["d1","e1"]],
+  steps: [
+    {"note":"項目がなければ、型はまだ調べられません。","active":["a1","b1","c1","d1","e1"],"values":{"a1":"{}","b1":"なし","c1":"未確認","d1":"未確認","e1":"未確認"}},
+    {"note":"文字の2は数の確認で止まります。","active":["a1","b1","c1"],"values":{"a1":"{\"count\":\"2\"}","b1":"あり","c1":"文字","d1":"未確認","e1":"未確認"}},
+    {"note":"小数は数ですが、この整数の取り出し方では通りません。","active":["a1","c1","d1"],"values":{"a1":"{\"count\":2.5}","b1":"あり","c1":"数","d1":"失敗","e1":"未確認"}},
+    {"note":"整数4まで読めても、上限を超えます。","active":["a1","d1","e1"],"values":{"a1":"{\"count\":4}","b1":"あり","c1":"数","d1":"成功","e1":"範囲外"}},
+    {"note":"上限ちょうどなら全段階を通過します。","active":["a1","e1"],"values":{"a1":"{\"count\":3}","b1":"あり","c1":"数","d1":"成功","e1":"範囲内"}},
+  ],
+}} />
+
+## 新しい袋の指定を、古い画面と一緒に使う
+
+袋が必要かを `bag` で伝えることになりました。古い画面はその名前を知りません。
+そこで「項目がなければ袋なし」を、この店の **既定値**（指定を省いたときに使う値）にします。
+一方で、必須の `count` を省いた注文を勝手に1個に変えるのは避けます。
+
+<Run src="web-apps/04-json/extra.cs" />
+
+ここは袋の判定だけを取り出した例で、外側はすべて正しいまとまりです。
+`null` は「値がない」と明記した値です。この店は、指定するなら `true` か `false` と決めたため、`null` なら確認を求めます。
+
+<Viz id="step-diagram" caption="省略なら既定値を採用し、書かれた値の種類が違うときは確認を求めます。" props={{
+  title: "省いた場合と明記した場合",
+  summary: "省略なら既定値を採用し、書かれた値の種類が違うときは確認を求めます。",
+  rows: [
+    [{"id":"a1","label":"以前の画面","detail":"{}","tone":"reference"},{"id":"a2","label":"新しい画面","detail":"{\"bag\":null}","tone":"reference"}],
+    [{"id":"b1","label":"項目を探す","detail":"見つからない","tone":"value"},{"id":"b2","label":"項目を探す","detail":"見つかる","tone":"accent"}],
+    [{"id":"c1","label":"既定値","detail":"false","tone":"value"},{"id":"c2","label":"値の種類","detail":"Null","tone":"accent"}],
+    [{"id":"d1","label":"案内","detail":"袋なし","tone":"success"},{"id":"d2","label":"案内","detail":"袋の指定を確認","tone":"warning"}],
+  ],
+  edges: [["a1","b1"],["a2","b2"],["b1","c1"],["b2","c2"],["c1","d1"],["c2","d2"]],
+  steps: [
+    {"note":"袋に関する部分だけを見ています。","active":["a1","a2"]},
+    {"note":"右は項目自体は存在します。","active":["a1","a2","b1","b2"]},
+    {"note":"既定値を使うのは左だけです。","active":["b1","b2","c1","c2"]},
+    {"note":"右を黙って袋なしにはしません。","active":["c1","c2","d1","d2"]},
+  ],
+}} />
+
+`note` はこの読み手には知らない項目です。袋の判定には影響しません。
+未知の項目を読み飛ばせるのは、無視しても注文の意味が変わらない場合です。
+受取日の指定を古い店側が無視して今日の注文にしたら困ります。その場合は対応する窓口を分けるなど、先に約束を変えます。
+
+<ConceptDiagram diagram={{
+  summary: "新しい読み手が古い注文を読めるか、古い読み手が新しい注文を読めるかを別々に試します。",
+  rows: [
+    [{"id":"a1","label":"古い注文票","detail":"商品と個数","tone":"reference"},{"id":"a2","label":"新しい注文票","detail":"商品・個数・補足","tone":"reference"}],
+    [{"id":"b1","label":"新しい読み手","detail":"補足がない","tone":"value"},{"id":"b2","label":"古い読み手","detail":"補足を知らない","tone":"accent"}],
+    [{"id":"c1","label":"省略時の約束","detail":"補足なし","tone":"value"},{"id":"c2","label":"無視できる条件","detail":"注文の意味は同じ","tone":"accent"}],
+    [{"id":"d1","label":"確かめる結果","detail":"商品と個数が両方で一致する","tone":"value"}],
+  ],
+  edges: [["a1","b1"],["a2","b2"],["b1","c1"],["b2","c2"],["c1","d1"],["c2","d1"]],
+}} />
+
+<Viz id="step-diagram" caption="明示した false と、省略したときの既定値を区別してたどります。" props={{
+  title: "袋なしという結果に至る二つの道",
+  summary: "明示した false と、省略したときの既定値を区別してたどります。",
+  rows: [
+    [{"id":"a1","label":"袋に関する部分","tone":"reference"}],
+    [{"id":"b1","label":"bag の有無","tone":"value"}],
+    [{"id":"c1","label":"使う規則","tone":"value"}],
+    [{"id":"d1","label":"袋の判定","tone":"value"}],
+  ],
+  edges: [["a1","b1"],["b1","c1"],["c1","d1"]],
+  steps: [
+    {"note":"項目がないので、あらかじめ決めた値を使います。","active":["a1","b1","c1","d1"],"values":{"a1":"{}","b1":"なし","c1":"既定値 false","d1":"袋なし"}},
+    {"note":"今回は指定があるので、既定値は使いません。","active":["a1","b1","c1"],"values":{"a1":"{\"bag\":false}","b1":"あり","c1":"指定した false","d1":"袋なし"}},
+    {"note":"指定を true に変えると袋が付きます。","active":["a1","c1","d1"],"values":{"a1":"{\"bag\":true}","b1":"あり","c1":"指定した true","d1":"袋あり"}},
+    {"note":"二重引用符を付けると文字になり、この店では受け取りません。","active":["a1","c1","d1"],"values":{"a1":"{\"bag\":\"true\"}","b1":"あり","c1":"種類が違う","d1":"袋の指定を確認"}},
+  ],
+}} />
+
+## 演習
+
+<Exercise id="web-apps-04-ex1" title="あんパンの注文票を2枚作る" starter="web-apps/04-json/ex1.starter.cs" solution="web-apps/04-json/ex1.cs" hints={["JsonObject に項目を入れて、ToJsonString() を呼びます。","bread は9で固定し、count はループの n を使います。"]}>
+あんパン9番を1個、次に3個として本文を作ります。採点では `bread`、`count` の順に書き、空白を入れず1行ずつ出してください。
+
+期待される出力
+
+```text
+{"bread":9,"count":1}
+{"bread":9,"count":3}
+```
+</Exercise>
+
+<ConceptDiagram diagram={{
+  summary: "2枚の違いを探すときは固定した商品番号と、変わる個数を分けて見ます。",
+  rows: [
+    [{"id":"a1","label":"商品番号","detail":"9","tone":"reference"}],
+    [{"id":"b1","label":"1周目","detail":"n は1","tone":"value"},{"id":"b2","label":"2周目","detail":"n は3","tone":"accent"}],
+    [{"id":"c1","label":"変わる項目","detail":"count","tone":"value"},{"id":"c2","label":"変わる項目","detail":"count","tone":"accent"}],
+    [{"id":"d1","label":"出力の確認","detail":"数に二重引用符を付けていないか","tone":"value"}],
+  ],
+  edges: [["a1","b1"],["a1","b2"],["b1","c1"],["b2","c2"],["c1","d1"],["c2","d1"]],
+}} />
+
+<Exercise id="web-apps-04-ex2" title="個数の欠けた注文を止める" starter="web-apps/04-json/ex2.starter.cs" solution="web-apps/04-json/ex2.cs" hints={["この入力はすべて JSON のまとまりです。まず count を探します。","Number の場合だけ TryGetInt32 を呼び、範囲まで確かめます。"]}>
+個数が必須の注文票です。整数の1〜3なら「受付」、それ以外は「確認」と1行ずつ出してください。袋の項目が増えても個数の判定は同じです。
+
+期待される出力
+
+```text
+受付
+確認
+確認
+確認
+受付
+```
+</Exercise>
+
+<ConceptDiagram diagram={{
+  summary: "最初と最後は範囲の端です。どちらかだけ失敗するときは、等号の位置を調べます。",
+  rows: [
+    [{"id":"a1","label":"境目の入力","detail":"1 と 3","tone":"reference"}],
+    [{"id":"b1","label":"下限","detail":"1以上","tone":"value"},{"id":"b2","label":"上限","detail":"3以下","tone":"accent"}],
+    [{"id":"c1","label":"1を渡す","detail":"下限と一致","tone":"value"},{"id":"c2","label":"3を渡す","detail":"上限と一致","tone":"accent"}],
+    [{"id":"d1","label":"期待する判定","detail":"どちらも受付","tone":"value"}],
+  ],
+  edges: [["a1","b1"],["a1","b2"],["b1","c1"],["b2","c2"],["c1","d1"],["c2","d1"]],
+}} />
+
+## 知識チェック
+
+<Quiz id="web-apps-04-quiz" questions={[
+  {"q":"店で発行する受付番号を入れる先はどこですか。","choices":["注文前の個数欄","注文後の応答","商品の単価"],"answer":1,"explain":"受付番号は店が注文を作ってから返します。個数は希望する量、単価は品物の値段です。"},
+  {"q":"数の2だけを受けたいとき、文字の「2」を区別するのはどれですか。","choices":["項目の順番","項目の数","値の種類"],"answer":2,"explain":"種類で数と文字を区別できます。順番も項目の数も同じ入力を作れます。"},
+  {"q":"bag を省いた古い注文票はどう読みますか。","choices":["袋なし","必ず袋あり","必ずエラー"],"answer":0,"explain":"省略時の約束は袋なしです。袋ありには true が要り、省略自体は許されています。"},
+  {"q":"知らない指定を無視すると受取日が変わります。どうしますか。","choices":["そのまま無視する","対応できる窓口を用意する","個数を既定値にする"],"answer":1,"explain":"受取日の意味を守れる仕組みが要ります。無視すると日が変わり、個数を変えても解決しません。"},
+]} />
+
+## まとめ
+
+<Summary>
+- 注文に必要な値と、店が決めて返す値を分けます。
+- JSON として読めた後も、必須の項目、種類、範囲を調べます。
+- 省略時の意味と、未知の項目を無視してよい条件を決めます。
+</Summary>
+
+次は[「注文を受けて、本人の控えを返す」](../05-service/)です。

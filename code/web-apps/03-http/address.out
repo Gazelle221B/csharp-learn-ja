@@ -1,0 +1,5 @@
+https
+bread.example
+/menu
+?day=sat
+GET /menu?day=sat

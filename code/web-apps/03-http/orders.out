@@ -1,0 +1,3 @@
+GET /orders → 200 0件
+POST /orders → 201 1件
+GET /orders → 200 1件

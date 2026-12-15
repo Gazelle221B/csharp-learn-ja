@@ -1,4 +1,6 @@
 ---
+import { concepts } from '../data/concepts.mjs';
+import { workshopAliases } from '../data/workshops.mjs';
 import { knowledgeMap } from '../data/knowledge-map.mjs';
 import { regionDescriptions } from '../data/checkpoints.mjs';
 import { getProgressColumns } from '../lib/progress-pages';
@@ -8,11 +10,33 @@ import { pageHref } from '../lib/page-href';
 interface Props { currentPage?: string; compact?: boolean; descriptions?: boolean }
 const { currentPage, compact = false, descriptions = false } = Astro.props;
 const columns = await getProgressColumns();
+// Only the full map needs search data. Share the same teaching locations as the glossary.
+const teaching = new Map<string, string[][]>();
+if (descriptions) {
+  for (const { name, introducedIn, terms } of concepts) {
+    for (const slug of new Set(Object.values(introducedIn))) {
+      if (typeof slug !== 'string' || !slug) continue;
+      const entries = teaching.get(slug) ?? [];
+      entries.push([name, ...(terms ?? [])]);
+      teaching.set(slug, entries);
+    }
+  }
+}
 const column = columnForPage(columns, currentPage ?? null) ?? 'paths';
 const ordered = [...columns[column], ...columnEntries(columns).filter(([key]) => key !== column).flatMap(([, pages]) => pages)];
 ---
 <div class:list={['knowledge-map', { 'knowledge-map-compact': compact }]} data-knowledge-map data-current-page={currentPage}>
   <p class="map-column">進み具合の表示 <strong data-map-column>{progressColumnLabels[column]}</strong></p>
+  {descriptions && (
+    <div class="map-search" role="search" aria-label="知識マップ内" data-map-search data-teaching={JSON.stringify(Object.fromEntries(teaching))} hidden>
+      <label for="map-query">学びたいことを探す</label>
+      <div class="map-search-controls">
+        <input id="map-query" type="search" placeholder="例　配列、SQL、光と影" autocomplete="off" />
+        <button type="button" class="learn-button" data-clear-search>クリア</button>
+      </div>
+      <p role="status" aria-atomic="true" data-match-count></p>
+    </div>
+  )}
   <ol class="map-regions" role="list" aria-label="知識マップの地域">
     {knowledgeMap.map((region, index) => {
       const current = !!currentPage && region.nodes.some((node) => node.pages.includes(currentPage));
@@ -33,7 +57,7 @@ const ordered = [...columns[column], ...columnEntries(columns).filter(([key]) =>
                 const first = ordered.find(({ id }) => node.pages.includes(id));
                 const status = node.url ? 'external' : here ? 'current' : 'unstarted';
                 return (
-                  <li>
+                  <li data-aliases={descriptions ? workshopAliases.get(node.id) : undefined}>
                     <a class="map-place" href={node.url ?? (first ? pageHref(first.id) : undefined)}
                       data-map-pages={node.url ? undefined : node.pages.join(' ')} data-state={status}>
                       <strong>{node.label}</strong>
@@ -56,6 +80,79 @@ const ordered = [...columns[column], ...columnEntries(columns).filter(([key]) =>
 <script>
   import { loadProgressColumns } from '../lib/progress-client';
   import { connectMap } from '../lib/map-view';
+
+  import { pageHref } from '../lib/page-href';
+  import { searchKey } from '../lib/map-search.mjs';
+
+  for (const form of document.querySelectorAll<HTMLElement>('[data-map-search]')) {
+    const map = form.closest<HTMLElement>('[data-knowledge-map]')!;
+    const input = form.querySelector('input')!;
+    const count = form.querySelector('[data-match-count]')!;
+    const clear = form.querySelector<HTMLButtonElement>('[data-clear-search]')!;
+    const teaching: Record<string, string[][]> = JSON.parse(form.dataset.teaching!);
+    const regions = Array.from(map.querySelectorAll<HTMLElement>('[data-map-region]'), (region) => {
+      const name = region.querySelector('.map-region-title')!.textContent;
+      const entries = Array.from(region.querySelectorAll<HTMLElement>('.map-places > li'), (item) => {
+        const label = item.querySelector('strong')!.textContent;
+        const term = item.querySelector('small')!;
+        const original = term.textContent;
+        const link = item.querySelector<HTMLAnchorElement>('.map-place')!;
+        const aliases = item.dataset.aliases ?? '';
+        const key = searchKey(`${name} ${label} ${original} ${aliases}`);
+        const lessons = (link.dataset.mapPages?.split(' ') ?? []).flatMap((page) =>
+          (teaching[page] ?? []).map((titles) => ({ page, title: titles[0], key: searchKey(titles.join(' ')) })));
+        return { item, link, term, original, key, lessons };
+      });
+      return { region, entries };
+    });
+    function filter() {
+      const words = searchKey(input.value).split(' ').filter(Boolean);
+      let matches = 0;
+      for (const { region, entries } of regions) {
+        const previous = matches;
+        for (const { item, link, term, original, key, lessons } of entries) {
+          const missing = words.filter((word) => !key.includes(word));
+          // A place can group several lessons. Open the one that teaches the matched term.
+          const target = missing.length
+            ? lessons.find((lesson) => missing.every((word) => lesson.key.includes(word)))
+            : undefined;
+          item.hidden = !!missing.length && !target;
+          if (!item.hidden) matches++;
+          if (target) {
+            link.dataset.mapFallback ??= link.href;
+            link.href = pageHref(target.page);
+            term.textContent = target.title;
+          } else if (link.dataset.mapFallback) {
+            link.href = link.dataset.mapFallback;
+            delete link.dataset.mapFallback;
+            term.textContent = original;
+          }
+        }
+        region.hidden = matches === previous;
+      }
+      map.toggleAttribute('data-filtered', !!words.length);
+      clear.disabled = !input.value;
+      count.textContent = !words.length ? `全${matches}件` : matches
+        ? `${matches}件見つかりました` : '該当する項目がありません。短い言葉や別の表記でお試しください。';
+    }
+    input.addEventListener('input', filter);
+    clear.addEventListener('click', () => {
+      input.value = '';
+      filter();
+      input.focus();
+    });
+    window.addEventListener('hashchange', () => {
+      const region = document.getElementById(location.hash.slice(1));
+      if (region?.matches('[data-map-region]') && map.contains(region)) {
+        input.value = '';
+        filter();
+        region.scrollIntoView();
+      }
+    });
+    window.addEventListener('pageshow', filter);
+    filter();
+    form.hidden = false;
+  }
 
   void loadProgressColumns().catch(() => undefined).then((columns) => {
     if (!columns) return;

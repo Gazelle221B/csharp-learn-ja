@@ -1,3 +1,5 @@
+import { workshopLessons } from './workshops.mjs';
+
 /**
  * 概念 ID をキーにする。recap は全角 70 字以内の 1〜2 文。
  * example は任意の短いコード。heading は列ごとの見出しの表示文字。
@@ -7,6 +9,7 @@
 
 /** @type {Record<string, ConceptRecap>} */
 export const conceptRecaps = {
+  ...Object.fromEntries(workshopLessons.map(({ id, heading, recap }) => [id, { recap, heading: { path: heading } }])),
   runtime: {
     recap: ".NET は、C# のプログラムを動かす土台です。動かす部分をランタイム、作る道具一式を SDK と呼びます。",
     heading: { path: "C#、.NET、ランタイム、SDK" },
@@ -23,7 +26,7 @@ export const conceptRecaps = {
   "console-write-line": {
     recap: "Console.WriteLine(...) は、かっこに渡した内容を表示して次の行へ移ります。",
     example: "Console.WriteLine(\"出発\");",
-    heading: { path: "このサイトでコードを実行する", course: "品名を読んで売り場の札を出す" },
+    heading: { path: "1行動かしてみる", course: "品名を読んで売り場の札を出す" },
   },
   "console-write": {
     recap: "Console.Write(...) は、表示した後も同じ行を使います。続けて表示すると、文字が横につながります。",
@@ -128,7 +131,7 @@ export const conceptRecaps = {
   "split-options": {
     recap: "Split に指定すると、区切りが続く場合などに生まれる空の項目を除けます。空白だけの項目は残ります。",
     example: "string[] parts = \"a  b\".Split(' ',\nStringSplitOptions.RemoveEmptyEntries);",
-    heading: { course: "問題" },
+    heading: { path: "まず、判定に渡せる形にする", course: "問題" },
   },
   "string-join": {
     recap: "並べた文字列の間に区切りを挟み、一つの文字列にまとめます。",
@@ -1186,6 +1189,10 @@ export const conceptRecaps = {
     recap: "一緒に使う値を、使う順にすき間なく並べます。並んだ値を順に読むと、取りに行く回数が減ります。",
     heading: { path: "使う値だけを並べる" },
   },
+  "ecs-selection": {
+    recap: "どの物かを示す印、データ、処理を分けます。速さの欄がある物を選ぶと、速さが 0 の物も含まれます。",
+    heading: { path: "速さを持つ雨粒だけを選ぶ" },
+  },
   "array-layout": {
     recap: "class の配列には物を指す矢印が、struct の配列には値そのものが並びます。",
     heading: { path: "class の配列と struct の配列" },
@@ -1262,7 +1269,7 @@ export const conceptRecaps = {
   json: {
     recap: "JSON は、項目名と値を文字で受け渡す書き方です。JsonDocument で読み、項目を選んで値を取り出せます。",
     example: "using JsonDocument doc =\n    JsonDocument.Parse(\"\"\"{\"n\":3}\"\"\");",
-    heading: { course: "JSON で届いた在庫を読む" },
+    heading: { path: "C# の値を本文にして、もう一度読む", course: "JSON で届いた在庫を読む" },
   },
   nuget: {
     recap: "NuGet を使うと、他の人が公開した便利な道具を、自分のプロジェクトに追加できます。",
@@ -1276,7 +1283,7 @@ export const conceptRecaps = {
   nameof: {
     recap: "nameof(変数名) と書くと、その名前を文字列で取り出せます。入力の間違いを知らせるときなどに使えます。",
     example: "int count = 3;\nConsole.WriteLine(nameof(count));",
-    heading: { course: "問題", unity: "設定の名前をエラーに出す" },
+    heading: { path: "希望と棚を混ぜずに試す", course: "問題", unity: "設定の名前をエラーに出す" },
   },
   "file-io": {
     recap: "File で文字を保存し、行ごとに読めます。CSV はカンマで列を分け、StreamWriter で一行ずつ書けます。",
@@ -1405,7 +1412,7 @@ export const conceptRecaps = {
   "input-action": {
     recap: "キーやスティックを「移動」など一つの操作に結び付けます。操作を有効にしてから値を読みます。",
     example: "moveAction.Enable();\nVector2 input = moveAction.ReadValue<Vector2>();",
-    heading: { unity: "入力を二つの数で受け取る" },
+    heading: { path: "手元の Unity で、遅い PC を作る", unity: "入力を二つの数で受け取る" },
   },
   "movement-velocity": {
     recap: "速度は 1 秒でどちらへどれだけ進むかです。たとえば右へ毎秒 3 なら、0.1 秒で右へ 0.3 進みます。",
@@ -1436,7 +1443,7 @@ export const conceptRecaps = {
   },
   "fixed-update": {
     recap: "物の動きを計算する前に、Unity が一定の時間刻みで呼びます。前の計算から進む秒数は fixedDeltaTime です。",
-    heading: { unity: "物理の時計に合わせる" },
+    heading: { path: "Unity で使う", unity: "物理の時計に合わせる" },
   },
   "contact-normal": {
     recap: "触れた面からまっすぐ離れる向きです。平らな床なら上向き、垂直な壁なら真横です。",
@@ -1467,9 +1474,25 @@ export const conceptRecaps = {
     recap: "V字の溝では、左右の急な面から離れる向きを足します。上向きが強く残るなら、球は両側から支えられています。",
     heading: { unity: "急な面が2つあるとき" },
   },
+  "xr-origin": {
+    recap: "機器が位置を測るときの基準点を、会場のどこに置くかを決めます。頭が基準点より右にあるなら、基準点は目標より左に置きます。",
+    heading: { path: "VR で鳥の正面に移ったのに、少し右にいる" },
+  },
+  "bundle-dependency": {
+    recap: "花瓶と模様の絵を別の束にしたら、先に絵を読みます。花瓶の束を読み込んでから、模様に使う絵がそろった状態で花瓶を取り出します。",
+    heading: { path: "配信した会場でだけ模様が消えたら" },
+  },
+  "player-preferences": {
+    recap: "利用者が決めた値を名前付きで端末に残します。音量を 0 と記録したときは 0 が戻り、記録がないときだけ初期値を使います。",
+    heading: { path: "次に開いたときの音量を覚える" },
+  },
+  "tile-spacing": {
+    recap: "マスの幅と絵の幅を比べます。両方が同じでも、マスどうしを離していると、絵の間にすき間ができます。",
+    heading: { path: "床の絵にすき間ができたら" },
+  },
   "unity-late-update": {
     recap: "Update が済んでから Unity が呼びます。動いた後の球を見てカメラを置くと、球の動きに遅れにくくなります。",
-    heading: { unity: "球が動いたあとで追いかける" },
+    heading: { path: "空のシーンで確かめる", unity: "球が動いたあとで追いかける" },
   },
   "body-interpolation": {
     recap: "物理計算と次の計算の間を、前後の位置でつなぎます。画面に出る球の動きが、カメラから滑らかに見えます。",
@@ -1781,7 +1804,7 @@ export const conceptRecaps = {
   },
   "unity-former-field-name": {
     recap: "欄の古い名前を書いておくと、前に保存したシーンを開いても新しい欄へ値を入れ直せます。",
-    heading: { unity: "レベルの仕掛けを決めた順で動かす" },
+    heading: { path: "名前を変えても、9 時を失わない", unity: "レベルの仕掛けを決めた順で動かす" },
   },
   "unity-mesh-winding": {
     recap: "頂点を番号で三つ選びます。表から見て時計回りに結ぶと、その側から三角形が見えます。",
@@ -2057,7 +2080,7 @@ export const conceptRecaps = {
   },
   "unity-particle-system": {
     recap: "小さな粒を生み、位置や色を時間で変え、寿命が来たら消します。たくさんの粒で面の上の流れを見せられます。",
-    heading: { unity: "粒子を生んで消す" },
+    heading: { path: "空中に、いま何枚あるか", unity: "粒子を生んで消す" },
   },
   "unity-particle-job": {
     recap: "粒子ごとの位置と速さを、別々の欄から読み書きします。粒子の更新時にジョブを予約し、計算を分担させます。",

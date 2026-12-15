@@ -1,0 +1,328 @@
+---
+title: 待っている間に選び直したら
+description: 土曜と日曜を続けて選び、返事を届ける順を変えます。取得中、空、失敗を区別し、古い結果で画面が戻るのを防ぎます。
+tldr:
+  - '🎯 返事の順が逆でも最後の選択を保てる!'
+  - '💡 選んだときに番号を付け、表示前に比べる'
+  - '⚠️ キャンセルを頼んでも返事は届きうる'
+sidebar:
+  order: 6
+module:
+  minutes: 35
+  level: 中級
+  objectives:
+    - 取得中、空、失敗の表示を区別できる
+    - 非同期の完了順を自分で変えて再現できる
+    - 古い応答で表示が戻る原因を説明できる
+    - 再試行やキャンセルと表示の判定を使い分けることができる
+  prerequisites:
+    - '[注文を受けて、本人の控えを返す](../05-service/)'
+references:
+  - title: 'Microsoft Learn — CancellationToken と処理の中止'
+    url: https://learn.microsoft.com/ja-jp/dotnet/standard/threading/cancellation-in-managed-threads
+  - title: 'MDN — ブラウザの処理を中止する AbortController'
+    url: https://developer.mozilla.org/ja/docs/Web/API/AbortController
+---
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import Arrival from '../../../viz/web-apps/Arrival.astro';
+
+土曜のパンを見ようとしたところで、受け取りは日曜だったと思い出しました。
+すぐに日曜を選んだのに、少しして一覧だけ土曜に戻りました。最後に押したボタンは日曜のままです。
+
+下の図では、二つの曜日を選んだところから始めます。まず②、次に①を届けてください。
+もう一度、今度は逆の順で試します。二つの画面で表示が違うのはどの時点でしょうか。
+
+<Arrival />
+
+## 待っているのか、商品がないのか
+
+一覧が真っ白なままだと、もう少し待つか、ほかの日を選ぶか決められません。
+[前回の店の処理](../05-service/)に返事を頼んでから表示するまでに、何が分かっているかで案内を分けます。
+
+<ConceptDiagram diagram={{
+  summary: "待っている間は、まだ商品があるか分かりません。0件は調べ終わって得た結果です。",
+  rows: [
+    [{"id":"a1","label":"選んだ直後","detail":"取得中","tone":"reference"}],
+    [{"id":"b1","label":"返事を読めた","detail":"件数が分かる","tone":"value"},{"id":"b2","label":"取得に失敗","detail":"件数は不明","tone":"warning"}],
+    [{"id":"c1","label":"0件の場合","detail":"商品なし","tone":"value"},{"id":"c2","label":"次にできること","detail":"もう一度読む","tone":"accent"}],
+    [{"id":"d1","label":"次にできること","detail":"別の日を選ぶ","tone":"value"},{"id":"d2","label":"再試行後","detail":"取得中に戻る","tone":"accent"}],
+  ],
+  edges: [["a1","b1"],["a1","b2"],["b1","c1"],["b2","c2"],["c1","d1"],["c2","d2"]],
+}} />
+
+次の模型は `null` を失敗、0を空、正の整数を品ぞろえの種類数として扱います。
+`Task.FromResult` はすでに結果が出ている仕事を作ります。ここでは[await の前後](../../async-and-resources/02-async-await/)の表示順を、実際に待たずに試せます。
+
+<Run src="web-apps/06-wait/states.cs" />
+
+`null` を 0 に変えてください。「もう一度読む」が消えます。
+失敗を0件として扱うと、商品があるかもしれない日に「商品なし」と出てしまうわけです。
+実際の通信では失敗が例外や[状態コード](../03-http/)として分かる場合もあります。
+
+<Viz id="step-diagram" caption="再試行でもう一度取得中になり、成功するまで商品の有無は確定しません。" props={{
+  title: "再び読むボタンの行き先",
+  summary: "再試行でもう一度取得中になり、成功するまで商品の有無は確定しません。",
+  rows: [
+    [{"id":"a1","label":"日曜を選ぶ","detail":"取得中","tone":"reference"}],
+    [{"id":"b1","label":"途中で失敗","detail":"件数が分からない","tone":"value"}],
+    [{"id":"c1","label":"操作","detail":"もう一度読む","tone":"value"}],
+    [{"id":"d1","label":"再試行中","detail":"日曜を取得中","tone":"value"}],
+    [{"id":"e1","label":"成功","detail":"2種類から選ぶ","tone":"success"}],
+  ],
+  edges: [["a1","b1"],["b1","c1"],["c1","d1"],["d1","e1"]],
+  steps: [
+    {"note":"結果を待つ間は、別の曜日と見間違えないようにします。","active":["a1"]},
+    {"note":"ここで商品なしとは出せません。","active":["a1","b1"]},
+    {"note":"同じ曜日の一覧を頼み直します。","active":["b1","c1"]},
+    {"note":"まだ2回目の結果は来ていません。","active":["c1","d1"]},
+    {"note":"ここで商品を選べるようになります。","active":["d1","e1"]},
+  ],
+}} />
+
+<Viz id="step-diagram" caption="前回の2種類と、今調べている曜日の結果を混ぜないように、表示する曜日と案内を組にします。" props={{
+  title: "取得できた件数を次の読み込みでどう扱うか",
+  summary: "前回の2種類と、今調べている曜日の結果を混ぜないように、表示する曜日と案内を組にします。",
+  rows: [
+    [{"id":"a1","label":"選んだ曜日","tone":"reference"}],
+    [{"id":"b1","label":"前回の成功","tone":"value"}],
+    [{"id":"c1","label":"今回の状態","tone":"value"}],
+    [{"id":"d1","label":"一覧の見出し","tone":"value"},{"id":"d2","label":"今の案内","tone":"accent"}],
+  ],
+  edges: [["a1","b1"],["b1","c1"],["c1","d1"],["c1","d2"]],
+  steps: [
+    {"note":"土曜の取得が終わりました。","active":["a1","b1","c1","d1","d2"],"values":{"a1":"土曜","b1":"なし","c1":"成功 2種類","d1":"土曜","d2":"2種類"}},
+    {"note":"日曜へ移った瞬間には、まだ日曜の商品数は分かりません。","active":["a1","b1","c1","d1","d2"],"values":{"a1":"日曜","b1":"土曜 2種類","c1":"取得中","d1":"日曜","d2":"取得中"}},
+    {"note":"ここで土曜の2種類を日曜の結果として出さないようにします。","active":["c1","d2"],"values":{"a1":"日曜","b1":"土曜 2種類","c1":"失敗","d1":"日曜","d2":"もう一度読む"}},
+    {"note":"読み直しが成功して0件と分かりました。","active":["c1","d2"],"values":{"a1":"日曜","b1":"土曜 2種類","c1":"成功 0種類","d1":"日曜","d2":"商品なし"}},
+  ],
+}} />
+
+## 始めた順と終わる順を入れ替える
+
+二つの仕事を開始すると、先に始めたほうが先に終わるとは限りません。
+たまたま起こるのを待つ代わりに、`TaskCompletionSource<string>` を使います。
+これは、結果を待てる `Task` と、いつ結果を渡すかを決める `SetResult` を組にした道具です。
+
+<ConceptDiagram diagram={{
+  summary: "土曜の仕事を先に作っても、日曜のほうから結果を渡せます。",
+  rows: [
+    [{"id":"a1","label":"始めた順","detail":"① 土曜 → ② 日曜","tone":"reference"}],
+    [{"id":"b1","label":"first.Task","detail":"まだ待つ","tone":"value"},{"id":"b2","label":"second.Task","detail":"まだ待つ","tone":"accent"}],
+    [{"id":"c1","label":"①の状態","detail":"待っている","tone":"value"},{"id":"c2","label":"②に結果を渡す","detail":"SetResult で日曜","tone":"accent"}],
+    [{"id":"d1","label":"先に終わった仕事","detail":"② 日曜","tone":"value"}],
+  ],
+  edges: [["a1","b1"],["a1","b2"],["b1","c1"],["b2","c2"],["c1","d1"],["c2","d1"]],
+}} />
+
+<Run src="web-apps/06-wait/arrival.cs" />
+
+`Task.WhenAny` はどれか一つが終わったら、その仕事を返します。
+最初の `await` で取り出した `winner` は、すでに完了した仕事です。次の `await winner` でその中の「日曜」を読みます。
+
+<Viz id="step-diagram" caption="土曜の結果を渡す位置を後ろに置くことで、毎回同じ順に完了させています。" props={{
+  title: "1行ずつ表示すると、古い土曜が最後に残る",
+  summary: "土曜の結果を渡す位置を後ろに置くことで、毎回同じ順に完了させています。",
+  rows: [
+    [{"id":"a1","label":"二つの仕事","detail":"first と second","tone":"reference"}],
+    [{"id":"b1","label":"second.SetResult","detail":"日曜を渡す","tone":"value"}],
+    [{"id":"c1","label":"winner の中身","detail":"日曜","tone":"value"}],
+    [{"id":"d1","label":"first.SetResult","detail":"土曜を渡す","tone":"value"}],
+    [{"id":"e1","label":"最後の出力","detail":"土曜","tone":"warning"}],
+  ],
+  edges: [["a1","b1"],["b1","c1"],["c1","d1"],["d1","e1"]],
+  steps: [
+    {"note":"どちらもまだ完了していません。","active":["a1"]},
+    {"note":"ここで二つ目だけが終わります。","active":["a1","b1"]},
+    {"note":"先に終わった仕事の結果を出します。","active":["b1","c1"]},
+    {"note":"その後で最初の仕事も終わります。","active":["c1","d1"]},
+    {"note":"この順で画面を上書きすると土曜に戻ります。","active":["d1","e1"]},
+  ],
+}} />
+
+両方の `SetResult` を消すと、結果を渡す人がいなくなります。順を入れ替える実験は上の図で試してください。
+C# の例では応答の順だけを決めています。通信時間やブラウザの描画速度を測ってはいません。
+
+<ConceptDiagram diagram={{
+  summary: "同じ順番で選んでも、到着の順に画面を置き換えると最後の結果は変わります。",
+  rows: [
+    [{"id":"a1","label":"選んだ順","detail":"土曜 → 日曜","tone":"reference"}],
+    [{"id":"b1","label":"到着順A","detail":"土曜 → 日曜","tone":"value"},{"id":"b2","label":"到着順B","detail":"日曜 → 土曜","tone":"accent"}],
+    [{"id":"c1","label":"初めの表示","detail":"土曜","tone":"value"},{"id":"c2","label":"初めの表示","detail":"日曜","tone":"accent"}],
+    [{"id":"d1","label":"最後","detail":"日曜","tone":"success"},{"id":"d2","label":"最後","detail":"土曜","tone":"warning"}],
+  ],
+  edges: [["a1","b1"],["a1","b2"],["b1","c1"],["b2","c2"],["c1","d1"],["c2","d2"]],
+}} />
+
+## 最後に選んだ番号を、表示の直前に見る
+
+一つの一覧に限って「いちばん新しい選択の結果だけを使う」と決めます。
+選ぶたびに番号を増やし、その仕事に番号を持たせます。新しい順を決めるのは、返事が届く前です。
+
+<Viz id="step-diagram" caption="返事を待っている間に次の選択があれば、前の番号はもう表示に使いません。" props={{
+  title: "2件目を選んだところで基準が変わる",
+  summary: "返事を待っている間に次の選択があれば、前の番号はもう表示に使いません。",
+  rows: [
+    [{"id":"a1","label":"土曜を選ぶ","detail":"最新は1","tone":"reference"}],
+    [{"id":"b1","label":"日曜を選ぶ","detail":"最新は2","tone":"value"}],
+    [{"id":"c1","label":"土曜に付けた番号","detail":"1","tone":"value"},{"id":"c2","label":"日曜に付けた番号","detail":"2","tone":"accent"}],
+    [{"id":"d1","label":"比較","detail":"1 と 2 は違う","tone":"value"},{"id":"d2","label":"比較","detail":"2 と 2 は同じ","tone":"accent"}],
+    [{"id":"e1","label":"見送る","detail":"今の表示を保つ","tone":"value"},{"id":"e2","label":"採用","detail":"日曜を出す","tone":"success"}],
+  ],
+  edges: [["a1","b1"],["b1","c1"],["b1","c2"],["c1","d1"],["c2","d2"],["d1","e1"],["d2","e2"]],
+  steps: [
+    {"note":"最初の仕事に1番を付けます。","active":["a1"]},
+    {"note":"土曜の返事が来る前に基準を変えます。","active":["a1","b1"]},
+    {"note":"仕事の番号は後から書き換えません。","active":["b1","c1","c2"]},
+    {"note":"返事が来た時点の最新番号と比べます。","active":["c1","c2","d1","d2"]},
+    {"note":"到着順には頼りません。","active":["d1","d2","e1","e2"]},
+  ],
+}} />
+
+<Run src="web-apps/06-wait/latest.cs" />
+
+この例では、すでに両方を選んだ後なので `latest` は 2 です。
+`replies` の二つの組を逆にしてください。土曜の結果が先に来ても、日曜の結果が来るまでは「取得中」が残ります。
+
+<ConceptDiagram diagram={{
+  summary: "古い失敗の通知にも同じ条件を使わないと、新しい成功の上にエラーが出ます。",
+  rows: [
+    [{"id":"a1","label":"新しい結果","detail":"2番 日曜の一覧","tone":"reference"}],
+    [{"id":"b1","label":"今の表示","detail":"日曜 2種類","tone":"value"}],
+    [{"id":"c1","label":"遅れた通知","detail":"1番 土曜の失敗","tone":"value"}],
+    [{"id":"d1","label":"無条件で表示","detail":"取得失敗","tone":"warning"},{"id":"d2","label":"番号を確認","detail":"日曜 2種類のまま","tone":"success"}],
+  ],
+  edges: [["a1","b1"],["b1","c1"],["c1","d1"],["c1","d2"]],
+}} />
+
+同じ日曜を2回続けて選んだときも、それぞれに番号を振ります。
+曜日だけを比べると、再試行する前の古い在庫を見分けられません。
+
+<ConceptDiagram diagram={{
+  summary: "同じ曜日でも、読み直す前後で在庫が変わることがあります。",
+  rows: [
+    [{"id":"a1","label":"1回目","detail":"日曜の在庫3個","tone":"reference"},{"id":"a2","label":"2回目","detail":"日曜の在庫1個","tone":"reference"}],
+    [{"id":"b1","label":"曜日で比較","detail":"一致","tone":"value"},{"id":"b2","label":"曜日で比較","detail":"一致","tone":"accent"}],
+    [{"id":"c1","label":"番号を比較","detail":"1 と 2","tone":"value"},{"id":"c2","label":"番号を比較","detail":"2 と 2","tone":"accent"}],
+    [{"id":"d1","label":"古い読み取り","detail":"見送る","tone":"value"},{"id":"d2","label":"今の読み取り","detail":"1個を表示","tone":"success"}],
+  ],
+  edges: [["a1","b1"],["a2","b2"],["b1","c1"],["b2","c2"],["c1","d1"],["c2","d2"]],
+}} />
+
+## キャンセルを頼んだら、番号は要らないか
+
+[キャンセル](../../async-and-resources/03-async-streams-and-cancellation/)は、もう結果を使わない仕事に終了をお願いする仕組みです。
+相手がすでに結果を送り終えていたり、まだ合図を見ていなかったりすれば、結果が届くこともあります。
+
+<Viz id="step-diagram" caption="不要な仕事を減らすことと、届いた結果を画面に使うかどうかは別の判断です。" props={{
+  title: "止めるお願いが間に合わないとき",
+  summary: "不要な仕事を減らすことと、届いた結果を画面に使うかどうかは別の判断です。",
+  rows: [
+    [{"id":"a1","label":"店の側","detail":"土曜の返事を送った","tone":"reference"}],
+    [{"id":"b1","label":"画面の側","detail":"日曜を選ぶ","tone":"value"}],
+    [{"id":"c1","label":"古い仕事へ","detail":"終了を依頼","tone":"value"}],
+    [{"id":"d1","label":"到着","detail":"土曜の返事","tone":"value"}],
+    [{"id":"e1","label":"表示","detail":"日曜を取得中","tone":"success"}],
+  ],
+  edges: [["a1","b1"],["b1","c1"],["c1","d1"],["d1","e1"]],
+  steps: [
+    {"note":"もう返事は店を出ています。","active":["a1"]},
+    {"note":"待つ対象を日曜に替えます。","active":["a1","b1"]},
+    {"note":"送った返事を取り戻せるとは限りません。","active":["b1","c1"]},
+    {"note":"番号が古いと分かります。","active":["c1","d1"]},
+    {"note":"画面は土曜へ戻しません。","active":["d1","e1"]},
+  ],
+}} />
+
+この方法は一つの一覧を入れ替える場面向けです。土曜と日曜を左右に並べて見たいときは、両方とも必要です。
+欄ごとに最新の番号を持てば、片方の読み直しでもう片方を消さずに済みます。
+すでに受け付けられた注文を取り消す処理にも、表示を無視するだけでは足りません。
+
+<Viz id="step-diagram" caption="左右のうち、土曜だけを読み直します。日曜の返事まで古い扱いにしないようにします。" props={{
+  title: "欄を分けたときの番号合わせ",
+  summary: "左右のうち、土曜だけを読み直します。日曜の返事まで古い扱いにしないようにします。",
+  rows: [
+    [{"id":"a1","label":"操作または到着","tone":"reference"}],
+    [{"id":"b1","label":"土曜の最新","tone":"value"},{"id":"b2","label":"日曜の最新","tone":"accent"}],
+    [{"id":"c1","label":"土曜の画面","tone":"value"},{"id":"c2","label":"日曜の画面","tone":"accent"}],
+    [{"id":"d1","label":"採用した結果","tone":"value"}],
+  ],
+  edges: [["a1","b1"],["a1","b2"],["b1","c1"],["b2","c2"],["c1","d1"],["c2","d1"]],
+  steps: [
+    {"note":"曜日ごとに別の欄で待ち始めます。","active":["a1","b1","b2","c1","c2","d1"],"values":{"a1":"①土曜、②日曜を要求","b1":"①","b2":"②","c1":"取得中","c2":"取得中","d1":"まだなし"}},
+    {"note":"土曜だけをもう一度読みます。","active":["a1","b1"],"values":{"a1":"③土曜を要求","b1":"③","b2":"②","c1":"取得中","c2":"取得中","d1":"まだなし"}},
+    {"note":"②は全体で最新でなくても、日曜では最新です。","active":["a1","c2","d1"],"values":{"a1":"②日曜が到着","b1":"③","b2":"②","c1":"取得中","c2":"1種類","d1":"②を表示"}},
+    {"note":"①はすでに読み直した土曜の結果なので見送ります。","active":["a1","d1"],"values":{"a1":"①土曜が到着","b1":"③","b2":"②","c1":"取得中","c2":"1種類","d1":"①を見送る"}},
+    {"note":"③で土曜の欄も埋まります。","active":["a1","c1","d1"],"values":{"a1":"③土曜が到着","b1":"③","b2":"②","c1":"2種類","c2":"1種類","d1":"③を表示"}},
+  ],
+}} />
+
+## 演習
+
+<Exercise id="web-apps-06-ex1" title="次に何をすればよいか伝える" starter="web-apps/06-wait/ex1.starter.cs" solution="web-apps/06-wait/ex1.cs" hints={["null は数が分からない場合です。","0のときは別の日へ、正のときは種類数を使います。"]}>
+失敗、空、商品ありに応じて、次の操作が分かる文を1行ずつ出してください。正のときは種類数から文を組み立てます。
+
+期待される出力
+
+```text
+もう一度読む
+別の日を選ぶ
+3種類から選ぶ
+もう一度読む
+```
+</Exercise>
+
+<ConceptDiagram diagram={{
+  summary: "最初と最後の失敗で、直前の種類数をそのまま出していないか確かめましょう。",
+  rows: [
+    [{"id":"a1","label":"1回目","detail":"件数は不明","tone":"reference"}],
+    [{"id":"b1","label":"2回目","detail":"0種類","tone":"value"}],
+    [{"id":"c1","label":"3回目","detail":"3種類","tone":"value"}],
+    [{"id":"d1","label":"4回目","detail":"再び不明","tone":"value"}],
+    [{"id":"e1","label":"見るところ","detail":"3種類の案内が残っていないか","tone":"value"}],
+  ],
+  edges: [["a1","b1"],["b1","c1"],["c1","d1"],["d1","e1"]],
+}} />
+
+<Exercise id="web-apps-06-ex2" title="遅れてきた失敗と空の応答を除く" starter="web-apps/06-wait/ex2.starter.cs" solution="web-apps/06-wait/ex2.cs" hints={["入力はすでに3回選び終わった後です。","条件の中で画面だけを書き換え、表示は毎回続けます。"]}>
+最新は3番です。2番の失敗、3番の成功、1番の空の順に返事が届きます。最新の結果だけで画面を更新し、各到着後の表示を出してください。
+
+期待される出力
+
+```text
+取得中
+2種類
+2種類
+```
+</Exercise>
+
+<ConceptDiagram diagram={{
+  summary: "3番を待つ時間と、3番を表示した後の両方で、古い結果を見送ります。",
+  rows: [
+    [{"id":"a1","label":"まだ待っている","detail":"取得中","tone":"reference"}],
+    [{"id":"b1","label":"2番の失敗","detail":"変更しない","tone":"value"}],
+    [{"id":"c1","label":"3番の成功","detail":"2種類を採用","tone":"value"}],
+    [{"id":"d1","label":"1番の空","detail":"変更しない","tone":"value"}],
+    [{"id":"e1","label":"最終確認","detail":"成功の表示を保つ","tone":"value"}],
+  ],
+  edges: [["a1","b1"],["b1","c1"],["c1","d1"],["d1","e1"]],
+}} />
+
+## 知識チェック
+
+<Quiz id="web-apps-06-quiz" questions={[
+  {"q":"取得に失敗した時点で分かるのはどれですか。","choices":["商品は0件","件数は未確認","必ず売り切れ"],"answer":1,"explain":"失敗では件数が分かりません。0件や売り切れという結果はまだ得ていません。"},
+  {"q":"どの時点で最新の番号を更新しますか。","choices":["新しく選んだとき","応答が届いたとき","表示を消した後だけ"],"answer":0,"explain":"新しい選択で基準を切り替えます。到着順では逆転を判定できず、表示を消すかにも依存しません。"},
+  {"q":"古い仕事の終了を頼んだ後も必要なのはどれですか。","choices":["古い結果を必ず採用","すべて失敗にする","表示前の番号の確認"],"answer":2,"explain":"すでに送られた返事が届く場合があります。無条件の採用でも一律の失敗でも新しい表示を保てません。"},
+  {"q":"土曜と日曜を同時に別の欄へ出すにはどうしますか。","choices":["全体で最後の1件だけ残す","欄ごとに最新を管理する","毎回両方消す"],"answer":1,"explain":"両方の結果が必要なので欄ごとに判断します。1件に絞ると片方を失い、両方を消す必要もありません。"},
+]} />
+
+## まとめ
+
+<Summary>
+- 取得中、空、失敗を分けると、待つ、選び直す、読み直すを案内できます。
+- 選択時に付けた番号で、成功も失敗も表示の直前に判断します。
+- キャンセルを頼んだ後も、古い結果が届く場合に備えます。
+</Summary>
+
+次は[「返事がなくても注文を重ねない」](../07-retry/)です。

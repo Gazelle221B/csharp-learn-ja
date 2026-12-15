@@ -1,0 +1,97 @@
+---
+import './systems.css';
+import { describeDelivery, initialDelivery, renderDelivery } from './network.ts';
+
+interface Props { caption: string }
+const { caption } = Astro.props;
+---
+<figure class="viz-figure not-content sys-figure" data-sys-delivery>
+  <div class="sys-title">順番を守るか、最新だけを使うか</div>
+  <div data-part="stage" set:html={renderDelivery(initialDelivery)} />
+  <p class="sys-note" data-part="note" aria-live="polite">{describeDelivery(initialDelivery)}</p>
+  <form class="sys-controls" aria-label="届け方と途中の事故を変える">
+    <fieldset class="sys-group">
+      <legend>届け方</legend>
+      <label class="sys-choice"><input type="radio" name="rule" value="ordered" checked /><span>順番を守る</span></label>
+      <label class="sys-choice"><input type="radio" name="rule" value="latest" /><span>最新だけ</span></label>
+    </fieldset>
+    <fieldset class="sys-group">
+      <legend>4 番</legend>
+      <label class="sys-choice"><input type="radio" name="lost" value="yes" checked /><span>消える</span></label>
+      <label class="sys-choice"><input type="radio" name="lost" value="no" /><span>届く</span></label>
+    </fieldset>
+    <label class="sys-slider">出し直すまでの時間
+      <input type="range" name="wait" min="4" max="10" value={initialDelivery.wait} />
+      <output data-for="wait">{initialDelivery.wait}</output>
+    </label>
+  </form>
+  <figcaption>{caption}</figcaption>
+</figure>
+
+<style is:global>
+  .delivery-board { display: grid; gap: .25rem; }
+  .delivery-row {
+    display: grid;
+    grid-template-columns: 2.4rem repeat(var(--ticks), minmax(0, 1fr)) 3.2rem;
+    align-items: stretch;
+    min-block-size: 2.1rem;
+    border-block-end: 1px dotted var(--sys-line);
+  }
+  .delivery-row > * { grid-row: 1; }
+  .delivery-name { grid-column: 1; align-self: center; font-size: 13px; }
+  .delivery-axis { grid-column: 2 / -2; align-self: center; font-size: 13px; color: var(--sys-muted); }
+  .delivery-result { --tone: var(--sys-muted); grid-column: -2; align-self: center; color: var(--tone); font-size: 13px; text-align: center; }
+  .delivery-head { min-block-size: 1.5rem; }
+  .delivery-bar, .delivery-key span {
+    --tone: var(--sys-reference);
+    border: 1.5px solid var(--tone);
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--tone) 22%, var(--sys-bg));
+    font-size: 12px;
+  }
+  .delivery-bar { display: grid; place-content: center; min-inline-size: 0; overflow: hidden; line-height: 1; white-space: nowrap; }
+  .delivery-key { display: flex; flex-wrap: wrap; gap: .35rem; }
+  .delivery-key { margin-block: .6rem; }
+  .delivery-key span { padding: .1rem .45rem; }
+  .delivery-board .is-held, .delivery-key .is-held {
+    --tone: var(--sys-heap);
+    background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--tone) 28%, var(--sys-bg)) 0 4px, var(--sys-bg) 4px 8px);
+  }
+  /* 見本の文字に斜線が重なると読みにくいので、斜線は左端だけに敷く。 */
+  .delivery-key .is-held { padding-inline-start: 1.5rem; background-size: 1.1rem 100%; background-repeat: no-repeat; }
+  .delivery-board .is-lost, .delivery-key .is-lost { --tone: var(--sys-warning); border-style: dashed; background: var(--sys-panel); }
+  .delivery-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+  .delivery-summary b { font-size: 1.15rem; }
+  /* 番号と渡した時刻を上の段に置き、時間の帯に横幅を全部使う。両端の 0 は、帯の列の番号をそろえるため。 */
+  @container (max-width: 15rem) {
+    .delivery-row { grid-template-columns: 0 repeat(var(--ticks), minmax(0, 1fr)) 0; grid-template-rows: auto 1.1rem; row-gap: .15rem; padding-block-end: .15rem; }
+    .delivery-head { grid-template-rows: auto; }
+    .delivery-name { grid-column: 1 / span 8; }
+    .delivery-axis { grid-column: 9 / span 9; justify-self: center; }
+    .delivery-result { grid-column: -9 / -1; text-align: end; }
+    .delivery-bar { grid-row: 2; }
+    .delivery-summary { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+
+<script>
+  import { bindFigure, part } from './client.ts';
+  import { describeDelivery, initialDelivery, renderDelivery, type DeliveryState } from './network.ts';
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-sys-delivery]')) {
+    let state: DeliveryState = { ...initialDelivery };
+    const wait = root.querySelector<HTMLInputElement>('input[name="wait"]')!;
+    bindFigure(root, (data) => {
+      state = {
+        rule: data.get('rule') === 'latest' ? 'latest' : 'ordered',
+        lost: data.get('lost') === 'yes',
+        wait: wait.valueAsNumber,
+      };
+    }, () => {
+      // 出し直しがない組み合わせでは、つまみを動かしても何も変わらない。
+      wait.disabled = state.rule === 'latest' || !state.lost;
+      part(root, 'stage').innerHTML = renderDelivery(state);
+      part(root, 'note').textContent = describeDelivery(state);
+    });
+  }
+</script>

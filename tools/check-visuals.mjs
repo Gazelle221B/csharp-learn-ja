@@ -1,6 +1,7 @@
+import { isMain } from './is-main.mjs';
 import { readFileSync, readdirSync } from 'node:fs';
-import { join, relative, resolve, sep } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { join, relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createProcessor } from '@mdx-js/mdx';
 import remarkFrontmatter from 'remark-frontmatter';
 
@@ -120,4 +121,4 @@ function main() {
   console.log(`図の点検 OK: ${pages.size} ページ、絵あり ${[...pages.values()].filter(Boolean).length}、後で対応 ${pending.length}。`);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) main();
+if (isMain(import.meta)) main();

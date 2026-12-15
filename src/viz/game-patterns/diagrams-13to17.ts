@@ -655,8 +655,16 @@ export const dataLocalityDiagrams = {
     ],
     edges: [['lua-0', 'lua-1'], ['lua-1', 'lua-2']],
   },
+  rainQuery: {
+    summary: '高さと速さが両方ある粒を選びます。A は高さが変わり、C は選ばれても高さが変わりません。B は速さの欄がないので対象外です。',
+    rows: [
+      [{ id: 'drop-a', label: 'A は対象', detail: '高さ 8 − 速さ 2 = 6', tone: 'accent' }],
+      [{ id: 'drop-b', label: 'B は対象外', detail: '速さがなく、8 のまま', tone: 'neutral' }],
+      [{ id: 'drop-c', label: 'C は対象', detail: '高さ 8 − 速さ 0 = 8', tone: 'accent' }],
+    ],
+  },
   unityDots: {
-    summary: 'Unity には、値を種類ごとの配列に並べて、たくさんの物を速く動かすための仕組みがまとめて用意されています。DOTS と呼ばれ、Entities・Jobs・Burst などからできています。この回では名前だけを紹介します。',
+    summary: 'Unity には、値を種類ごとの配列に並べて、たくさんの物を速く動かすための仕組みがまとめて用意されています。DOTS と呼ばれ、Entities・Jobs・Burst などからできています。このあと Entities の選び方を試します。',
     rows: [
       [{ id: 'lud-0', label: 'DOTS', detail: 'Unity の仕組みのまとまり', tone: 'reference' }],
       [

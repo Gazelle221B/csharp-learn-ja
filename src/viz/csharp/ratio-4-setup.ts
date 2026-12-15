@@ -76,6 +76,16 @@ export const setupDiagrams = {
     ],
     edges: [['work', 'create'], ['create', 'code'], ['create', 'settings'], ['code', 'enter'], ['settings', 'enter'], ['enter', 'run'], ['run', 'output']],
   },
+  chooseFolder: {
+    summary: 'プロジェクトの見本は Hello フォルダー、1 ファイルの見本は別の Try フォルダーで試します。実行するコマンドも分かれます。',
+    rows: [
+      [{ id: 'task', label: 'どちらを試す？' }],
+      [{ id: 'project', label: 'アプリの続き', detail: 'Hello フォルダー' }, { id: 'trial', label: '1 ファイルの例', detail: '別の Try フォルダー' }],
+      [{ id: 'main', label: 'Program.cs', detail: 'Hello.csproj と同じ場所' }, { id: 'file', label: 'app.cs', detail: 'この 1 つだけ' }],
+      [{ id: 'project-run', label: 'dotnet run', tone: 'success' }, { id: 'file-run', label: 'dotnet run app.cs', tone: 'success' }],
+    ],
+    edges: [['task', 'project'], ['task', 'trial'], ['project', 'main'], ['trial', 'file'], ['main', 'project-run'], ['file', 'file-run']],
+  },
   singleFile: {
     summary: 'ブラウザで実行しても手元の app.cs を実行しても、「環境構築、完了です」「最初のファイルが動きました」の順で表示されます。',
     rows: [

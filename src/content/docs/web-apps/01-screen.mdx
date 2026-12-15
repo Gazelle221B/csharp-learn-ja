@@ -1,0 +1,349 @@
+---
+title: 幅が変わっても読める注文画面
+description: パンを取り置く小さな画面を動かし、HTML が伝える意味と CSS で変える配置を切り分けます。
+tldr:
+  - '🎯 幅や入力方法を変えて注文画面を点検できる!'
+  - '💡 商品と操作を、読む順に並べる'
+  - '⚠️ すき間を忘れると最後の列がはみ出す'
+sidebar:
+  order: 1
+module:
+  minutes: 30
+  level: 中級
+  objectives:
+    - 画面で読む情報と選べる操作を区別できる
+    - HTML の要素と CSS の配置の役割を説明できる
+    - カードが2枚収まる最小の幅を計算できる
+    - タッチとキーボードの両方で操作を確認できる
+  prerequisites:
+    - '[概要](../)'
+references:
+  - title: 'MDN — グリッドレイアウトの基本'
+    url: https://developer.mozilla.org/ja/docs/Web/CSS/Guides/Grid_layout/Basic_concepts
+---
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import Basket from '../../../viz/web-apps/Basket.astro';
+
+朝のパン屋で、家族の分も買うことになりました。駅まで歩く前に、くるみパンを2個取り置きたいところです。
+まず下の「＋」を1回押して、合計を確かめましょう。幅を狭くしたら、選んだ個数はどうなるでしょうか。
+
+<Basket />
+
+ここで動くのはブラウザに置いた練習用の部品です。注文は送られません。
+この先の C# は、同じ判断を数字と文字で確かめる模型です。実行欄からこの図を操作したり、Web ページを作ったりはしません。
+
+## 「2個ください」の前に知りたいこと
+
+値札に「360円」とだけ書いてあったら、1個の値段か、2個の合計か迷います。
+まず、店が示す情報と、自分で変えられる値を分けます。合計はその両方から求められます。
+
+<ConceptDiagram diagram={{
+  summary: "180円は店の値札、2個は選んだ数です。合計の360円は、この二つから決まります。",
+  rows: [
+    [{"id":"a1","label":"店が決める","detail":"くるみパン","tone":"reference"},{"id":"a2","label":"自分で決める","detail":"取り置く量","tone":"reference"}],
+    [{"id":"b1","label":"単価","detail":"180円","tone":"value"},{"id":"b2","label":"個数","detail":"2個","tone":"accent"}],
+    [{"id":"c1","label":"掛け算","detail":"180 × 2","tone":"value"}],
+    [{"id":"d1","label":"確認する金額","detail":"合計360円","tone":"success"}],
+  ],
+  edges: [["a1","b1"],["a2","b2"],["b1","c1"],["b2","c1"],["c1","d1"]],
+}} />
+
+[変数と型](../../get-started/04-variables-and-types/)で使った値に、画面での役割を付けてみましょう。
+`count` を 1 に変えたら、4行のうち何行が変わるか予想してから実行します。
+
+<Run src="web-apps/01-screen/parts.cs" />
+
+変わるのは「選択」と「確認へ進む」の2行です。商品と単価が一緒に変わったら、どの行で `count` を使ったか見直します。
+
+<Viz id="step-diagram" caption="選ぶ数を変えても、商品の名前と単価は変わりません。" props={{
+  title: "1個に戻したときの読み方",
+  summary: "選ぶ数を変えても、商品の名前と単価は変わりません。",
+  rows: [
+    [{"id":"a1","label":"値札","detail":"くるみパン 180円","tone":"reference"}],
+    [{"id":"b1","label":"変更前","detail":"2個","tone":"value"},{"id":"b2","label":"変更後","detail":"1個","tone":"accent"}],
+    [{"id":"c1","label":"以前の合計","detail":"360円","tone":"value"},{"id":"c2","label":"今の合計","detail":"180円","tone":"accent"}],
+    [{"id":"d1","label":"確認前に読む","detail":"1個 合計180円","tone":"value"}],
+  ],
+  edges: [["a1","b1"],["a1","b2"],["b1","c1"],["b2","c2"],["c1","d1"],["c2","d1"]],
+  steps: [
+    {"note":"商品と単価を先に読みます。","active":["a1"]},
+    {"note":"同じパンの個数だけを変えます。","active":["a1","b1","b2"]},
+    {"note":"それぞれの個数と単価を掛けます。","active":["b1","b2","c1","c2"]},
+    {"note":"今の個数で計算したほうを画面に出します。","active":["c1","c2","d1"]},
+  ],
+}} />
+
+## 見た目を外して、読む順を決める
+
+ブラウザに「ここは見出し」「これは押せる部品」と伝えるのが **HTML** です。
+次は1商品の例です。`<h2>` から `</h2>` までが見出しで、`p` はひとまとまりの文章です。
+
+```html
+<section class="item">
+  <h2>くるみパン</h2>
+  <p>1個 180円</p>
+  <button type="button">くるみパンを1個増やす</button>
+</section>
+```
+
+`section` で関連する内容をまとめ、`button` で操作を表します。
+この断片だけでは押しても個数は増えません。押された後にする仕事は次の回で考えます。
+
+<ConceptDiagram diagram={{
+  summary: "一つの商品の内側に、見出しと値段と操作があります。読む順に上からたどれます。",
+  rows: [
+    [{"id":"a1","label":"ひとまとまり","detail":"section","tone":"reference"}],
+    [{"id":"b1","label":"何の商品か","detail":"h2　くるみパン","tone":"value"}],
+    [{"id":"c1","label":"いくらか","detail":"p　1個 180円","tone":"value"}],
+    [{"id":"d1","label":"何ができるか","detail":"button　くるみパンを1個増やす","tone":"value"}],
+  ],
+  edges: [["a1","b1"],["b1","c1"],["c1","d1"]],
+}} />
+
+見た目を似せても、普通の文章に枠線を引いただけでは、キーボードで順に移る先にはなりません。
+一番上の図で Tab キーを押して、今どこを選んでいるかを示す枠を探してください。
+「＋」に移れたら、スペースキーで1個増やせます。
+
+<Viz id="step-diagram" caption="同じボタンを指でもキーでも押せるので、個数を増やす処理を共有できます。" props={{
+  title: "指とキーの行き先を合わせる",
+  summary: "同じボタンを指でもキーでも押せるので、個数を増やす処理を共有できます。",
+  rows: [
+    [{"id":"a1","label":"始まり","detail":"1個選択中","tone":"reference"}],
+    [{"id":"b1","label":"指で操作","detail":"＋に触れる","tone":"value"},{"id":"b2","label":"キーで移動","detail":"Tab で＋へ","tone":"accent"}],
+    [{"id":"c1","label":"指を離す","detail":"ボタンを押す","tone":"value"},{"id":"c2","label":"スペース","detail":"ボタンを押す","tone":"accent"}],
+    [{"id":"d1","label":"結果","detail":"2個 合計360円","tone":"success"}],
+  ],
+  edges: [["a1","b1"],["a1","b2"],["b1","c1"],["b2","c2"],["c1","d1"],["c2","d1"]],
+  steps: [
+    {"note":"指を使わない場合も考えます。","active":["a1"]},
+    {"note":"キーの場合は枠がどこにあるかを見ます。","active":["a1","b1","b2"]},
+    {"note":"どちらも同じ操作に届きます。","active":["b1","b2","c1","c2"]},
+    {"note":"個数と合計をまとめて確認します。","active":["c1","c2","d1"]},
+  ],
+}} />
+
+「＋」だけでは何が増えるか伝わりにくいので、図のボタンには読み上げ用に「1個増やす」という名前も付けました。
+商品が複数なら、商品名を含めると、操作だけを拾って読む人にも区別がつきます。
+
+<ConceptDiagram diagram={{
+  summary: "同じ「追加」が二つ並ぶと商品を特定できません。商品名を操作に含めると区別できます。",
+  rows: [
+    [{"id":"a1","label":"一覧","detail":"パンが2種類","tone":"reference"}],
+    [{"id":"b1","label":"商品7","detail":"くるみパン","tone":"value"},{"id":"b2","label":"商品9","detail":"あんパン","tone":"accent"}],
+    [{"id":"c1","label":"短い名前","detail":"追加","tone":"warning"},{"id":"c2","label":"短い名前","detail":"追加","tone":"warning"}],
+    [{"id":"d1","label":"区別できる名前","detail":"くるみパンを追加","tone":"success"},{"id":"d2","label":"区別できる名前","detail":"あんパンを追加","tone":"success"}],
+  ],
+  edges: [["a1","b1"],["a1","b2"],["b1","c1"],["b2","c2"],["c1","d1"],["c2","d2"]],
+}} />
+
+## 2列が入るのは何ピクセルからか
+
+文字の大きさや並べ方をブラウザに伝えるのが **CSS** です。
+横幅を表す `px` は、ここでは画面上の長さを測る単位です。カード1枚の最小幅を160px、間を12pxとしましょう。
+
+<ConceptDiagram diagram={{
+  summary: "カード2枚を並べる場合、間に必要なすき間は一つです。",
+  rows: [
+    [{"id":"a1","label":"左のカード","detail":"160px","tone":"reference"},{"id":"a2","label":"右のカード","detail":"160px","tone":"reference"}],
+    [{"id":"b1","label":"カードだけ","detail":"320px","tone":"value"}],
+    [{"id":"c1","label":"間を1か所足す","detail":"320 ＋ 12","tone":"value"}],
+    [{"id":"d1","label":"必要な内幅","detail":"332px","tone":"success"}],
+  ],
+  edges: [["a1","b1"],["a2","b1"],["b1","c1"],["c1","d1"]],
+}} />
+
+<Run src="web-apps/01-screen/layout.cs" />
+
+`width` は、左右の余白を引いた後に使える幅です。最大2枚の模型なので、500pxでも2列です。
+`gap` だけを 16 に変え、332pxの行がどうなるか確かめましょう。
+
+<Viz id="step-diagram" caption="全体が360pxでも左右に16pxずつ取ると、内側は328pxになります。" props={{
+  title: "端の余白を忘れたら",
+  summary: "全体が360pxでも左右に16pxずつ取ると、内側は328pxになります。",
+  rows: [
+    [{"id":"a1","label":"画面の幅","detail":"360px","tone":"reference"}],
+    [{"id":"b1","label":"左の余白","detail":"16px","tone":"value"},{"id":"b2","label":"右の余白","detail":"16px","tone":"accent"}],
+    [{"id":"c1","label":"使える幅","detail":"360 − 32 ","tone":"value"}],
+    [{"id":"d1","label":"判定","detail":"332pxまで4px不足","tone":"value"}],
+    [{"id":"e1","label":"配置","detail":"1列に折り返す","tone":"success"}],
+  ],
+  edges: [["a1","b1"],["a1","b2"],["b1","c1"],["b2","c1"],["c1","d1"],["d1","e1"]],
+  steps: [
+    {"note":"端から端までを測りました。","active":["a1"]},
+    {"note":"カードを置かない場所を足します。","active":["a1","b1","b2"]},
+    {"note":"外側の余白を引いてから比べます。","active":["b1","b2","c1"]},
+    {"note":"横に押し込むと、右端が見えなくなります。","active":["c1","d1"]},
+    {"note":"2枚目を次の段に送ります。","active":["d1","e1"]},
+  ],
+}} />
+
+最初のパンの画面を作るときは、次の CSS から始めます。`display: grid` で部品を行と列に並べます。
+`gap` は間隔です。`grid-template-columns` の行で、入る数だけ列を作り、余った幅を分けます。
+
+```css
+section {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+}
+```
+
+外側が160pxより狭いときは、`min(100%, 160px)` で外側の幅まで縮められます。
+一方、C# の判定は1列に収まるかまでは調べません。長い商品名や文字の拡大は実際の画面でも試します。
+
+最初のパンの画面では、文字を大きくしたときに備えて、この `160px` を `max(160px, 10rem)` にしています。`1rem` はページの基準になる文字の大きさです。基準が16pxならカードの最小幅は160px、32pxなら320pxです。拡大すると、同じ画面幅でも早めに1列に切り替わります。
+
+<ConceptDiagram diagram={{
+  summary: "幅が変わると、商品と個数の位置は変わります。読む順と選択は保ちます。",
+  rows: [
+    [{"id":"a1","label":"同じ内容","detail":"商品 → 個数 → 合計","tone":"reference"}],
+    [{"id":"b1","label":"広い所","detail":"横に2枚","tone":"value"},{"id":"b2","label":"狭い所","detail":"縦に2枚","tone":"accent"}],
+    [{"id":"c1","label":"1段目","detail":"商品　個数","tone":"value"},{"id":"c2","label":"1段目","detail":"商品","tone":"accent"}],
+    [{"id":"d1","label":"次に読む","detail":"合計360円","tone":"value"},{"id":"d2","label":"2段目","detail":"個数 → 合計360円","tone":"accent"}],
+  ],
+  edges: [["a1","b1"],["a1","b2"],["b1","c1"],["b2","c2"],["c1","d1"],["c2","d2"]],
+}} />
+
+<Viz id="step-diagram" caption="内幅332pxで、すき間を8、12、16pxに替えると、余りが不足に変わります。" props={{
+  title: "同じ幅のまま、すき間だけを変える",
+  summary: "内幅332pxで、すき間を8、12、16pxに替えると、余りが不足に変わります。",
+  rows: [
+    [{"id":"a1","label":"使える幅","tone":"reference"}],
+    [{"id":"b1","label":"2枚分","tone":"value"},{"id":"b2","label":"すき間","tone":"accent"}],
+    [{"id":"c1","label":"必要な幅","tone":"value"}],
+    [{"id":"d1","label":"余りと不足","tone":"value"}],
+    [{"id":"e1","label":"置ける列","tone":"value"}],
+  ],
+  edges: [["a1","b1"],["a1","b2"],["b1","c1"],["b2","c1"],["c1","d1"],["d1","e1"]],
+  steps: [
+    {"note":"すき間を小さくすると、左右に分けられる余りが出ます。","active":["a1","b1","b2","c1","d1","e1"],"values":{"a1":"332px","b1":"320px","b2":"8px","c1":"328px","d1":"4px余る","e1":"2列"}},
+    {"note":"最初の例と同じ12pxです。余りがなくても収まります。","active":["b2","c1","d1"],"values":{"a1":"332px","b1":"320px","b2":"12px","c1":"332px","d1":"ちょうど","e1":"2列"}},
+    {"note":"すき間だけを広げると2枚目が次の段に移ります。","active":["b2","c1","d1","e1"],"values":{"a1":"332px","b1":"320px","b2":"16px","c1":"336px","d1":"4px足りない","e1":"1列"}},
+  ],
+}} />
+
+## 「進めない」から、直し方が分かる表示へ
+
+残り2個なのに3個選んだら、金額だけ出すと注文できそうに見えます。
+図では上限で止めますが、次の模型には、選んだ後に残りが減った場合も渡せます。
+
+<Run src="web-apps/01-screen/button.cs" />
+
+0個と3個では、次にすることが逆です。ボタンの色だけを薄くしても、増やせばよいか減らせばよいか伝わりません。
+
+<Viz id="step-diagram" caption="選んだ数と現在の在庫を比べ、直す場所の近くで理由を伝えます。" props={{
+  title: "3個を選んだ直後に残りが減ったら",
+  summary: "選んだ数と現在の在庫を比べ、直す場所の近くで理由を伝えます。",
+  rows: [
+    [{"id":"a1","label":"選んだとき","detail":"3個まで選べた","tone":"reference"}],
+    [{"id":"b1","label":"選択","detail":"3個","tone":"value"},{"id":"b2","label":"新しい残り","detail":"2個","tone":"accent"}],
+    [{"id":"c1","label":"判定","detail":"3 ＞ 2","tone":"warning"}],
+    [{"id":"d1","label":"案内","detail":"残り2個です","tone":"value"}],
+    [{"id":"e1","label":"選び直す","detail":"2個で確認へ進む","tone":"success"}],
+  ],
+  edges: [["a1","b1"],["a1","b2"],["b1","c1"],["b2","c1"],["c1","d1"],["d1","e1"]],
+  steps: [
+    {"note":"選択した値は3です。","active":["a1"]},
+    {"note":"別のお客さんが先に取り置きました。","active":["a1","b1","b2"]},
+    {"note":"確認へ進む前に個数を見直します。","active":["b1","b2","c1"]},
+    {"note":"減らす操作のそばに理由を出します。","active":["c1","d1"]},
+    {"note":"2個なら残りの範囲に収まります。","active":["d1","e1"]},
+  ],
+}} />
+
+<ConceptDiagram diagram={{
+  summary: "残りを0個に変えると、個数を増やすだけでは進めません。売り切れ専用の案内を考えましょう。",
+  rows: [
+    [{"id":"a1","label":"店から届いた残り","detail":"0個","tone":"reference"}],
+    [{"id":"b1","label":"選択0個","detail":"下限に届かない","tone":"value"},{"id":"b2","label":"選択1個","detail":"在庫を超える","tone":"accent"}],
+    [{"id":"c1","label":"今の案内","detail":"個数を選ぶ","tone":"warning"},{"id":"c2","label":"今の案内","detail":"残り0個","tone":"warning"}],
+    [{"id":"d1","label":"改善案","detail":"売り切れ　ほかの商品を見る","tone":"value"}],
+  ],
+  edges: [["a1","b1"],["a1","b2"],["b1","c1"],["b2","c2"],["c1","d1"],["c2","d1"]],
+}} />
+
+<Viz id="step-diagram" caption="読める幅が短くなると折り返しが増えます。高さを固定した場合と、内容に合わせた場合を比べます。" props={{
+  title: "文字を大きくしたときの点検",
+  summary: "読める幅が短くなると折り返しが増えます。高さを固定した場合と、内容に合わせた場合を比べます。",
+  rows: [
+    [{"id":"a1","label":"商品名","tone":"reference"}],
+    [{"id":"b1","label":"1行に入る文字数の例","tone":"value"}],
+    [{"id":"c1","label":"必要な行","tone":"value"}],
+    [{"id":"d1","label":"高さを固定","tone":"value"},{"id":"d2","label":"高さを自動に","tone":"accent"}],
+  ],
+  edges: [["a1","b1"],["b1","c1"],["c1","d1"],["c1","d2"]],
+  steps: [
+    {"note":"6文字までは、どちらも最後まで読めます。","active":["a1","b1","c1","d1","d2"],"values":{"a1":"くるみパン大","b1":"6文字","c1":"1行","d1":"くるみパン大","d2":"くるみパン大"}},
+    {"note":"3文字ずつに折り返します。上の行だけだとパンの大きさが分かりません。","active":["b1","c1","d1","d2"],"values":{"a1":"くるみパン大","b1":"3文字","c1":"2行","d1":"くるみ…","d2":"くるみ・パン大"}},
+    {"note":"2文字ずつなら3行必要です。実際の文字幅は書体によっても変わります。","active":["b1","c1","d1","d2"],"values":{"a1":"くるみパン大","b1":"2文字","c1":"3行","d1":"くる…","d2":"くる・みパ・ン大"}},
+  ],
+}} />
+
+## 演習
+
+<Exercise id="web-apps-01-ex1" title="境目の1pxを確かめる" starter="web-apps/01-screen/ex1.starter.cs" solution="web-apps/01-screen/ex1.cs" hints={["2枚の間は1か所です。","必要な幅と等しい場合も横に並びます。"]}>
+カード1枚が144px、間が16pxです。各内幅で置ける列数を最大2列で求めてください。幅の後に半角空白を1個入れます。
+
+期待される出力
+
+```text
+303px 1列
+304px 2列
+360px 2列
+```
+</Exercise>
+
+<ConceptDiagram diagram={{
+  summary: "303pxと304pxで答えが変わらないときは、等しい場合をどちらに含めたか確認します。",
+  rows: [
+    [{"id":"a1","label":"2枚の幅","detail":"144 × 2","tone":"reference"}],
+    [{"id":"b1","label":"間を足す","detail":"288 ＋ 16","tone":"value"}],
+    [{"id":"c1","label":"1px手前","detail":"303px","tone":"value"},{"id":"c2","label":"ちょうど","detail":"304px","tone":"accent"}],
+    [{"id":"d1","label":"判定の問い","detail":"足りるか","tone":"value"},{"id":"d2","label":"判定の問い","detail":"余りが0でも置けるか","tone":"accent"}],
+  ],
+  edges: [["a1","b1"],["b1","c1"],["b1","c2"],["c1","d1"],["c2","d2"]],
+}} />
+
+<Exercise id="web-apps-01-ex2" title="選び直せる合計欄" starter="web-apps/01-screen/ex2.starter.cs" solution="web-apps/01-screen/ex2.cs" hints={["下限を割るときと残りを超えるときに分けます。","残りと同じ個数は購入できます。単価は price から読みます。"]}>
+1個未満なら個数を選ぶ案内、残りを超えたら残数を出します。範囲内だけ、個数と合計を半角空白1個で区切って表示してください。
+
+期待される出力
+
+```text
+個数を選んでください
+1個 合計180円
+3個 合計540円
+残り3個です
+```
+</Exercise>
+
+<ConceptDiagram diagram={{
+  summary: "同じ単価でも、在庫を減らせば3個の行の役割が変わります。",
+  rows: [
+    [{"id":"a1","label":"入力を固定","detail":"3個、単価180円","tone":"reference"}],
+    [{"id":"b1","label":"在庫3個","detail":"上限ちょうど","tone":"value"},{"id":"b2","label":"在庫2個","detail":"上限を超える","tone":"accent"}],
+    [{"id":"c1","label":"計算する","detail":"180 × 3","tone":"value"},{"id":"c2","label":"案内を選ぶ","detail":"残りの数を読む","tone":"accent"}],
+    [{"id":"d1","label":"合計欄","detail":"3個 合計540円","tone":"success"},{"id":"d2","label":"合計欄","detail":"残り2個です","tone":"success"}],
+  ],
+  edges: [["a1","b1"],["a1","b2"],["b1","c1"],["b2","c2"],["c1","d1"],["c2","d2"]],
+}} />
+
+## 知識チェック
+
+<Quiz id="web-apps-01-quiz" questions={[
+  {"q":"押せる部品だとHTMLで伝えるにはどれを使いますか。","choices":["p","button","h2"],"answer":1,"explain":"button は操作を表します。p は文章、h2 は見出しで、見た目を変えても役割は変わりません。"},
+  {"q":"160pxのカード2枚と間12pxに必要な内幅はどれですか。","choices":["320px","344px","332px"],"answer":2,"explain":"320pxに間を1回足します。320pxは間を省き、344pxは2回足しています。"},
+  {"q":"Tab で点検できることはどれですか。","choices":["操作の移動順","店の在庫","合計の計算式"],"answer":0,"explain":"Tab で移動先と順を追えます。在庫の正しさや計算式はデータや計算結果で調べます。"},
+  {"q":"残り2個で3個選ばれたとき、直し方が伝わるのはどれですか。","choices":["合計だけ出す","残り2個と個数欄に出す","赤い枠だけ付ける"],"answer":1,"explain":"残数を読めば何個まで減らせばよいか分かります。金額と色だけでは上限が分かりません。"},
+]} />
+
+## まとめ
+
+<Summary>
+- HTML で読む順と操作の意味を示し、CSS で並べ方を変えます。
+- 列数は余白を引いた幅と、部品とすき間の合計で決めます。
+- 指とキーで同じ操作を試し、選び直す理由も文字で示します。
+</Summary>
+
+次は[「操作から表示までを一方向にたどる」](../02-events/)です。

@@ -1,0 +1,32 @@
+---
+const { siteTitle, siteTitleHref } = Astro.locals.starlightRoute;
+---
+<a class="site-title sl-flex" href={siteTitleHref} aria-label={siteTitle} translate="no">
+  <span class="full-title">{siteTitle}</span>
+  <span class="short-title" aria-hidden="true">C#</span>
+</a>
+
+<style>
+  :global(.header .title-wrapper) {
+    container-type: inline-size;
+    inline-size: 11rem;
+    max-inline-size: 100%;
+  }
+  .site-title {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 48px;
+    min-inline-size: 48px;
+    color: var(--sl-color-text-accent);
+    font-size: 1.125rem;
+    font-weight: 750;
+    line-height: 1.25;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .short-title { display: none; }
+  @container (max-width: 8.5rem) {
+    .full-title { display: none; }
+    .short-title { display: inline; }
+  }
+</style>

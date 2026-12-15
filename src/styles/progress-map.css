@@ -12,6 +12,11 @@
 .lesson-progress-copy p { margin-block-end: .35rem; }
 .lesson-progress-percent { white-space: nowrap; }
 .lesson-map-access { justify-content: flex-end; }
+@media (max-width: 16rem) {
+  .lesson-progress { flex-wrap: wrap; }
+  .lesson-progress-copy { flex-basis: 100%; }
+  .lesson-progress-percent { white-space: normal; }
+}
 :is(.lesson-progress, .progress-overview) progress {
   display: block;
   inline-size: 100%;
@@ -246,3 +251,38 @@ html:has(.map-dialog[open]) { overflow: hidden; }
 
 /* Nothing finished yet: keep the home page to one clear next step. */
 .progress-overview[data-fresh] .progress-columns { display: none; }
+
+.knowledge-map .map-search {
+  margin-block: 1rem;
+  padding: .9rem;
+  border-radius: .85rem;
+  border: 1px solid var(--learn-border);
+  background: var(--learn-surface);
+}
+
+.map-search label { font-size: 1rem; font-weight: 700; }
+.knowledge-map .map-search-controls {
+  display: flex;
+  gap: .5rem;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-block: .4rem;
+}
+.map-search-controls input {
+  flex: 1 1 12rem;
+  min-block-size: 48px;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding: .55rem .7rem;
+  font: inherit;
+  border: 1px solid var(--sl-color-gray-3);
+  border-radius: .5rem;
+  color: var(--sl-color-white);
+  background: var(--sl-color-bg);
+}
+.map-search-controls input::placeholder { color: var(--learn-muted); }
+.map-search-controls button { margin: 0; }
+.map-search p { margin: 0; font-size: .9rem; color: var(--learn-muted); }
+.knowledge-map[data-filtered] .map-region { grid-area: auto; }
+.knowledge-map[data-filtered] .map-region::after { display: none; }
+.knowledge-map[data-filtered] .map-regions { grid-template-columns: minmax(0, 1fr); gap: 1rem; }

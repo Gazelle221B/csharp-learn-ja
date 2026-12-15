@@ -60,10 +60,11 @@ async function init() {
     if (overview?.hasAttribute('data-home')) overview.toggleAttribute('data-fresh', totalDone === 0);
     if (resume && resumeMessage) {
       const next = resumePage(columns, progress, readLastPage());
-      resume.hidden = !next.id;
-      resumeMessage.hidden = !!next.id;
-      if (next.id) {
-        resume.href = pageHref(next.id);
+      const target = next.id ? pageHref(next.id) : next.group ? `#paths-${next.group}` : undefined;
+      resume.hidden = !target;
+      resumeMessage.hidden = !!target;
+      if (target) {
+        resume.href = target;
         resume.textContent = next.label;
       } else {
         resumeMessage.textContent = next.label;

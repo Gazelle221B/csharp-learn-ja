@@ -29,7 +29,8 @@ export function connectMap(map: HTMLElement, columns: ProgressColumns) {
     for (const { link, pages, icon, status } of places) {
       const inColumn = columns[column].filter((page) => pages.has(page.id));
       const first = inColumn[0] ?? allPages.find((page) => pages.has(page.id));
-      if (first) link.href = pageHref(first.id);
+      if (first && link.dataset.mapFallback) link.dataset.mapFallback = pageHref(first.id);
+      else if (first) link.href = pageHref(first.id);
       const done = countComplete(inColumn, progress);
       const state = current && pages.has(current) ? 'current'
         : !done ? 'unstarted' : done === inColumn.length ? 'complete' : 'partial';

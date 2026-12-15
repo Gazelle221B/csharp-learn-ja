@@ -1,6 +1,6 @@
 ---
 import { palette } from '../viz/_lib/palette';
-import type { ConceptDiagram } from '../viz/reference/concept-diagram';
+import { hasCompactColumns, type ConceptDiagram } from '../viz/reference/concept-diagram';
 import '../viz/csharp/step-diagram.css';
 
 interface Props {
@@ -23,7 +23,8 @@ const bands = rows.map((nodes, index) => {
 ---
 
 <figure class="viz-figure concept-diagram not-content" data-concept-diagram>
-  <div class="step-diagram" role="img" aria-label={summary}>
+  <div class="diagram-viewport">
+  <div class="step-diagram" data-compact-columns={hasCompactColumns(rows) ? '' : undefined} role="img" aria-label={summary} style={{ '--most-columns': Math.max(...rows.map((row) => row.length)) }}>
     {bands.map(({ nodes, links, destinations }) => (
       <>
         <div class="diagram-row" style={{ '--diagram-columns': nodes.length }}>
@@ -49,6 +50,7 @@ const bands = rows.map((nodes, index) => {
       </>
     ))}
   </div>
+  </div>
   <figcaption aria-hidden="true">{summary}</figcaption>
 </figure>
 
@@ -71,6 +73,8 @@ const bands = rows.map((nodes, index) => {
     --viz-warning: #ffafb7;
   }
 
+  /* Keep the edge endpoints aligned when enlarged text needs a wider canvas. */
+  .diagram-viewport { max-inline-size: 100%; overflow-x: auto; }
   .concept-diagram .diagram-row {
     gap: .35rem;
   }

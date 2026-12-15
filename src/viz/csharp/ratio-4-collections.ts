@@ -7,6 +7,22 @@ function trace(summary: string, steps: [label: string, detail: string, tone?: Di
 }
 
 export const collectionDiagrams = {
+  sameInput: {
+    summary: '同じ入力でも、集め方を変えると後から答えられる質問が変わります。',
+    rows: [
+      [{ id: 'input', label: '先ほどの 6 語', detail: 'red, blue, red, green, blue, red' }],
+      [{ id: 'position', label: '順番を残す', detail: 'List', tone: 'value' },
+       { id: 'unique', label: '種類を残す', detail: 'HashSet', tone: 'reference' },
+       { id: 'count', label: '回数を残す', detail: 'Dictionary', tone: 'stack' }],
+      [{ id: 'second', label: '2 番目は？', detail: '添字は 1', tone: 'value' },
+       { id: 'kinds', label: '何種類？', detail: '重なりは除く', tone: 'reference' },
+       { id: 'red', label: 'red は何回？', detail: 'キーは red', tone: 'stack' }],
+      [{ id: 'blue', label: 'blue', tone: 'value' },
+       { id: 'three', label: '3 種類', tone: 'reference' },
+       { id: 'times', label: '3 回', tone: 'stack' }],
+    ],
+    edges: [['input', 'position'], ['input', 'unique'], ['input', 'count'], ['position', 'second'], ['unique', 'kinds'], ['count', 'red'], ['second', 'blue'], ['kinds', 'three'], ['red', 'times']],
+  },
   listEdit: {
     summary: 'todo にメール返信を差し込むと後ろの項目がずれ、買い物と先頭の洗濯を消すと掃除の添字が 1 に変わります。',
     rows: [

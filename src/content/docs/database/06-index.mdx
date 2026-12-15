@@ -1,0 +1,214 @@
+---
+title: 索引で探す手間とキャッシュの鮮度
+description: 同じ一杯を毎回探す場合と、並べて備える場合を比べます。検索のための索引と、古くなる可能性があるキャッシュを使い分けます。
+tldr:
+  - '🎯 探す準備と古い値への対処を選べる!'
+  - '💡 絞り込みと並び順を一緒に見る'
+  - '⚠️ 期限内の写しでも中身は古くなる'
+sidebar:
+  order: 6
+module:
+  minutes: 35
+  level: 中級
+  objectives:
+    - 絞り込みと並べ替えに合う索引の候補を説明できる
+    - 検索結果と探し方の違いを確認できる
+    - 索引を保つ費用を考えて使い分けることができる
+    - キャッシュの期限と更新後の読み直しを実装できる
+  prerequisites:
+    - '[変更の範囲を絞り、失敗したら戻す](../05-update/)'
+references:
+  - title: 'SQLite — 索引を使った検索のしくみ（英語）'
+    url: https://www.sqlite.org/queryplanner.html
+  - title: 'SQLite — EXPLAIN QUERY PLAN の読み方（英語）'
+    url: https://www.sqlite.org/eqp.html
+---
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { diagrams } from '../../../viz/database/06-index.mjs';
+
+朝の画面には「これまで一番長くいれた煎茶」を一杯だけ出します。
+毎朝ノートを開いて全てのページをめくるか、茶葉別の見出しを用意するか。
+見つけた結果を付箋に書いておく手もあります。新しい一杯を記録したとき、その付箋はどうなるでしょう。
+
+実行例と演習は **C# の模型** です。数えるのは調べた要素や読み直した回数です。
+**SQLite 用の SQL** は、空のデータベースで次の準備から順に試します。
+前回の追加は引き継ぎません。`-- →` は検索結果の一行です。
+
+<details>
+<summary>準備用 SQL を開く（茶葉 3 種類と記録 4 件）</summary>
+
+```sql
+PRAGMA foreign_keys = ON;
+CREATE TABLE Tea (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL
+);
+CREATE TABLE Brew (
+  id INTEGER PRIMARY KEY,
+  tea INTEGER NOT NULL REFERENCES Tea(id),
+  sec INTEGER NOT NULL,
+  score INTEGER
+);
+INSERT INTO Tea (id, name)
+VALUES (1, '煎茶'), (2, '紅茶'), (3, 'ほうじ茶');
+INSERT INTO Brew (id, tea, sec, score)
+VALUES (11, 1, 60, 4), (12, 2, 90, NULL),
+       (13, 1, 90, 5), (14, 1, 45, 0);
+```
+
+</details>
+
+## 一度だけなら四杯を見て選べる
+
+まず記録を先頭から読みます。煎茶で、現在の最長を超えたら候補を入れ替えます。
+[同率の場合](../02-query/)には、小さい記録番号を優先します。
+今回は全ての秒数が 0 以上なので、最初の基準を -1 にできます。
+
+<Run src="database/06-index/scan.cs" />
+
+<Viz id="step-diagram" caption="11 番を仮の一位にし、紅茶を飛ばし、13 番で一位を更新します。最後の 14 番も確認します。" props={diagrams.scan} />
+
+表示は一杯でも、見たのは四杯です。最後の 45 を 120 に変えると 14 番に変わります。
+途中までで読むのをやめられない理由が、最後の一杯にあります。
+
+<Viz id="step-diagram" caption="先頭三杯が同じでも、四杯目が 120 秒なら最長記録は変わります。" props={diagrams.tail} />
+
+同じ条件を SQL にします。`LIMIT 1` は返す件数の上限です。
+データベースが調べる行まで一行で済むという意味はありません。
+
+```sql
+SELECT id, sec FROM Brew WHERE tea = 1
+ORDER BY sec DESC, id ASC LIMIT 1;
+-- → 13 90
+```
+
+## よく使う順に並べておく
+
+本の巻末で言葉からページを引くように、目的の行を探す手掛かりを別に持つ仕組みを **索引** と呼びます。
+C# では[辞書](../../control-flow/05-collections/)のキーを茶葉番号にして、長い順に並べた配列を入れてみます。
+
+<Run src="database/06-index/shelf.cs" />
+
+<Viz id="step-diagram" caption="煎茶の配列を 13、11、14 の順にしておけば、長い一杯を求めるたびに全件を並べ直さずに済みます。" props={diagrams.shelf} />
+
+一度整えた `shelf` を繰り返し読めば、煎茶の配列の先頭を取り出せます。
+ただし最初に全件を読んで、分けて、並べています。毎回辞書を作り直すとその分も毎回かかります。
+これは順序を理解する模型です。SQLite 内部の構造や実測の時間を表してはいません。
+
+<Viz id="step-diagram" caption="同じ配列を三度使う場合と、毎回配列を作り直す場合では、並べる回数が違います。" props={diagrams.cost} />
+
+SQLite には `CREATE INDEX` で索引を作れます。
+今回は等しい茶葉をまとめ、その中で秒数の大きい順、記録番号の小さい順になるようにします。
+複数の列を組み合わせた索引です。先頭の名前 `brew_by_tea` はこの索引に付けた名前です。
+
+```sql
+CREATE INDEX brew_by_tea ON Brew(tea, sec DESC, id ASC);
+SELECT id, sec FROM Brew WHERE tea = 1
+ORDER BY sec DESC, id ASC LIMIT 1;
+-- → 13 90
+```
+
+<Viz id="step-diagram" caption="茶葉 1 の範囲が決まると、その中は 90、60、45 秒の順です。全茶葉を通した時間順とは違います。" props={diagrams.order} />
+
+茶葉を限定しない検索では、紅茶の 90 秒と煎茶の 90 秒を隣に並べたいところです。
+この索引の先頭から読むだけではその順になりません。索引があっても `ORDER BY` は残します。
+
+```sql
+SELECT id, sec FROM Brew
+ORDER BY sec DESC, id ASC LIMIT 2;
+-- → 12 90
+-- → 13 90
+```
+
+<Viz id="step-diagram" caption="茶葉を先に並べた列からそのまま二件取ると、紅茶の 12 番が抜けます。" props={diagrams.global} />
+
+## 探し方が変わったか確かめる
+
+検索にどんな手順を使う予定かを示す情報が **実行計画** です。
+次の枠は結果の一杯を返す代わりに、その探し方を表示します。右端の説明を見ます。
+
+```sql
+EXPLAIN QUERY PLAN
+SELECT id, sec FROM Brew WHERE tea = 1
+ORDER BY sec DESC, id ASC LIMIT 1;
+```
+
+`SEARCH` は一部に絞って探す手順、`SCAN` は表や索引を広く順にたどる手順の目印です。
+`brew_by_tea` が説明に出れば今回の索引を使う計画です。
+表示は環境やデータの分布によって変わります。単語だけで何秒かかったかまでは分かりません。
+
+<Viz id="step-diagram" caption="結果の 13 と 90 は記録の内容です。計画の説明はどこから候補を読むかを示します。" props={diagrams.plan} />
+
+索引は保存場所を使います。記録を追加したり、並びに使った列を変更したりすれば、SQLite は索引も整えます。
+たった四杯を一度読むだけなら、準備や維持の負担が見合わないこともあります。
+実際の用途に近い件数で、読み取りと書き込みを分けて比べるのが判断材料です。
+
+<Viz id="step-diagram" caption="14 番を 120 秒に直すと、表の値に加えて索引の中での順番も変わります。" props={diagrams.maintain} />
+
+## 付箋に残した答えはいつ古くなるか
+
+すでに読んだ名前を手元に置き、次回の読み取りに使う写しを **キャッシュ** と呼びます。
+この例では 0 分に名前を保存し、有効期限を 5 分とします。その後に元の名前だけを変えます。
+4 分、5 分、6 分に画面を開くと、どこで表示が変わるでしょう。
+
+<Run src="database/06-index/expiry.cs" />
+
+<Viz id="step-diagram" caption="4 分には古い名前を使います。5 分に読み直して次の期限を 10 分にし、6 分には新しい写しを使います。" props={diagrams.time} />
+
+`>=` を `>` に変えると、5 分の時点でも古い名前が出ます。
+この模型では期限を迎えただけで読み込みは発生しません。期限以降、最初に読もうとしたときに取り直します。
+
+<Viz id="step-diagram" caption="改名を確定したときに該当する写しを捨てれば、次の表示で新しい名前を読めます。" props={diagrams.invalidate} />
+
+改名直後の確認画面なら、更新の確定後に該当する写しを捨てるか、元の値を直接読みます。
+別の端末にも写しがあれば、一台で消しただけでは届きません。
+古い名前をいつまで許せるかを決められない画面では、まず写しを使わずに作る選択もあります。
+
+## 演習
+
+<Exercise id="database-06-ex1" title="短い順の候補を作る" starter="database/06-index/ex1.starter.cs" solution="database/06-index/ex1.cs" hints={["茶葉を先に絞ります。","OrderBy と ThenBy の後で Take を使います。"]}>
+C# で煎茶だけを抽出時間の短い順にし、同率は小さい番号を先にします。先頭二件を番号、秒数の順に半角空白で区切って表示してください。
+
+期待される出力
+
+```text
+14 45
+11 60
+```
+</Exercise>
+
+<Viz id="step-diagram" caption="短い順なら 14 番が先頭です。長い順のままなら 13 番が出ます。" props={diagrams.short} />
+
+<Exercise id="database-06-ex2" title="改名した袋の写しだけを捨てる" starter="database/06-index/ex2.starter.cs" solution="database/06-index/ex2.cs" hints={["Remove で一つのキーだけを外します。","見つからないときだけ teas から cache に戻します。"]}>
+茶葉 1 の改名後、その写しだけを消します。指定順に名前を表示し、写しがない場合だけ直前に「再読込」と番号を半角空白で区切って出します。読み直した名前は次に使えるよう保存します。
+
+期待される出力
+
+```text
+再読込 1
+朝の煎茶
+紅茶
+朝の煎茶
+```
+</Exercise>
+
+<Viz id="step-diagram" caption="1 を二回読んでも、最初に保存し直せば再読込は一回です。2 は消していないので読み直しません。" props={diagrams.fresh} />
+
+## 知識チェック
+
+<Quiz id="database-06-quiz" questions={[
+  { q: "LIMIT 1 が示すものは？", choices: ["必ず一行だけ調べる","必ず索引を使う","返すのは最大一行"], answer: 2, explain: "候補を何行見るかや索引を使うかは実行計画によります。" },
+  { q: "茶葉別の索引で全体の時間順が保証されない理由は？", choices: ["時間より茶葉が優先される","秒数が整数だから","記録が四件だから"], answer: 0, explain: "茶葉ごとに時間順が始まります。整数かどうかや四件という数が原因ではありません。" },
+  { q: "索引を増やすと負担になり得るのは？", choices: ["必ず結果が増える","保存と更新の手間","名前の変更が禁止される"], answer: 1, explain: "検索用の並びを保つ費用があります。件数を増やしたり改名を禁じたりする仕組みではありません。" },
+  { q: "5 分未満だけ再利用する模型で 5 分に読むと？", choices: ["古い値を使う","必ず空欄になる","読み直す"], answer: 2, explain: "期限ちょうどから再読込します。古い値の再利用も、空欄の表示も行いません。" },
+]} />
+
+## まとめ
+
+<Summary>
+- 絞り込む列と並び順を合わせて索引を考える。
+- 結果と実行計画を別々に確認し、書き込みの負担も考える。
+- キャッシュは期限内にも古くなる。更新後の扱いを決めておく。
+</Summary>
+
+次は[記録を残してアプリの単位を変える](../07-evolve/)に進みます。

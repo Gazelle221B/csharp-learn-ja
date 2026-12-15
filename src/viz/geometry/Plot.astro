@@ -1,0 +1,99 @@
+---
+import { scenes } from './scenes';
+
+interface Props {
+  kind: keyof typeof scenes;
+  title: string;
+  label: string;
+  min: number;
+  max: number;
+  start: number;
+  step?: number;
+  caption: string;
+}
+
+const { kind, title, label, min, max, start, step = 1, caption } = Astro.props;
+const initial = scenes[kind](start);
+---
+<figure class="viz-figure not-content geo" data-plot={kind}>
+  <strong>{title}</strong>
+  <svg viewBox="0 0 300 240" aria-hidden="true" set:html={initial.svg} />
+  <div class="reading" aria-live="polite" aria-atomic="true">
+    <b>{initial.first}</b>
+    <span>{initial.second}</span>
+  </div>
+  <div class="control" hidden>
+    <label>
+      <span>{label} <strong data-current>{start}</strong></span>
+      <input type="range" min={min} max={max} step={step} value={start} aria-label={label} />
+    </label>
+    <div class="buttons">
+      <button type="button" aria-label={label + 'を減らす'}>−</button>
+      <button type="button" aria-label={label + 'を初めの値に戻す'}>初めに戻す</button>
+      <button type="button" aria-label={label + 'を増やす'}>＋</button>
+    </div>
+  </div>
+  <figcaption>{caption}</figcaption>
+</figure>
+<script>
+  import { scenes } from './scenes';
+  for (const figure of document.querySelectorAll<HTMLElement>('figure[data-plot]')) {
+    const render = scenes[figure.dataset.plot as keyof typeof scenes];
+    const range = figure.querySelector('input')!;
+    const [minus, reset, plus] = figure.querySelectorAll('button');
+    function update() {
+      const { svg, first, second } = render(range.valueAsNumber);
+      figure.querySelector('svg')!.innerHTML = svg;
+      figure.querySelector('[data-current]')!.textContent = range.value;
+      figure.querySelector('.reading b')!.textContent = first;
+      figure.querySelector('.reading span')!.textContent = second;
+      minus.disabled = range.valueAsNumber <= Number(range.min);
+      plus.disabled = range.valueAsNumber >= Number(range.max);
+    }
+    range.addEventListener('input', update);
+    minus.addEventListener('click', () => { range.stepDown(); update(); });
+    plus.addEventListener('click', () => { range.stepUp(); update(); });
+    reset.addEventListener('click', () => { range.value = range.defaultValue; update(); });
+    figure.querySelector<HTMLElement>('.control')!.hidden = false;
+    update();
+  }
+</script>
+<style>
+  .geo {
+    margin: 1.4rem 0;
+    padding: .65rem;
+    color: var(--sl-color-text);
+    background: var(--sl-color-bg);
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: .75rem;
+    text-align: center;
+    overflow-wrap: anywhere;
+    line-height: 1.6;
+  }
+  svg {
+    display: block;
+    width: min(100%, 26rem);
+    margin: .55rem auto;
+    border-radius: .35rem;
+    background: var(--sl-color-bg);
+  }
+  .reading, label { display: grid; gap: .2rem; }
+  .reading { background: var(--sl-color-gray-6); padding: .5rem; }
+  label { margin-top: .55rem; }
+  input { margin: 0; min-width: 0; width: 100%; height: 48px; accent-color: var(--sl-color-text-accent); }
+  .buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
+  button {
+    min-width: 48px;
+    min-height: 48px;
+    padding: .2rem .6rem;
+    font-size: 1rem;
+    color: inherit;
+    cursor: pointer;
+    background: var(--sl-color-gray-6);
+    border: 1px solid var(--sl-color-gray-3);
+    border-radius: .4rem;
+  }
+  button:disabled { opacity: .5; cursor: default; }
+  :is(button, input):focus-visible { outline: 3px solid var(--sl-color-text-accent); }
+  figcaption { margin-top: .55rem; font-size: .9rem; text-align: start; }
+</style>

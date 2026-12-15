@@ -177,6 +177,10 @@ import { collectionDiagrams } from '../../../viz/csharp/ratio-4-collections';
 どのコレクションを使うか迷ったら、次の順に考えます。順番に並べて、位置で取り出す → `List<T>`。名前や ID などのキーで引く → `Dictionary`。重複を除く・含まれるか調べる → `HashSet`。取り出す順が重要 → `Queue` か `Stack`。長さが決まっていて変わらない → 配列。
 :::
 
+<ConceptDiagram diagram={collectionDiagrams.sameInput} />
+
+最後にもう一つ `red` を足すと、下の三つの答えのうち、変わるのはどれでしょう。先ほどの単語を数える例で確かめてください。
+
 ## 演習
 
 <Exercise id="cf-collections-1" title="リストの操作" starter="control-flow/05-collections/ex1.starter.cs" solution="control-flow/05-collections/ex1.cs" hints={["`names.Add(\"高橋\");` で末尾に追加します。", "`names.Remove(\"佐藤\");` で値を指定して削除します。", "`names.Insert(0, \"山田\");` で先頭に入れます。順番どおりに操作してください。"]}>

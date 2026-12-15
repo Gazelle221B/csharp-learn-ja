@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <title>C# ラーニング</title>
+  <rect width="32" height="32" rx="7" fill="#512bd4"/>
+  <g fill="none" stroke="white" stroke-linecap="round">
+    <path d="M14 9.5C10 6.1 4.5 8.4 4.5 16S10 25.9 14 22.5" stroke-width="3.4"/>
+    <path d="M20.5 9 18 23m8-14-2.5 14M17 13.5h11m-12 5h11" stroke-width="2.2"/>
+  </g>
+</svg>

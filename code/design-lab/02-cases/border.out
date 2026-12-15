@@ -1,0 +1,5 @@
+0枚 一致 期待False 実際False
+1枚 一致 期待True 実際True
+2枚 一致 期待True 実際True
+3枚 不一致 期待True 実際False
+4枚 一致 期待False 実際False

@@ -1,0 +1,72 @@
+---
+// ArrayList と List<int> の中に、実際に何が並ぶかを見比べる図。
+const summary = 'ArrayList の 2 つの場所には参照が並び、1 つ目は int の 3200 が入った入れ物、2 つ目は文字列の "4100" を指します。(int)steps[0] は 3200 になり、(int)steps[1] は例外になります。List<int> の 2 つの場所には、整数の 3200 と 4100 がそのまま並び、steps[0] は 3200、steps[1] は 4100 になります。';
+---
+
+<figure class="viz-figure not-content pr-shelf">
+  <div class="shelves" role="img" aria-label={summary}>
+    <div class="shelf">
+      <strong>ArrayList の中</strong>
+      <div class="slots"><span>参照 ●</span><span>参照 ●</span></div>
+      <svg viewBox="0 0 200 34" preserveAspectRatio="none">
+        <path d="M50 0V26M150 0V26" vector-effect="non-scaling-stroke" />
+      </svg>
+      <div class="things">
+        <div class="holder"><span>入れ物</span><b>int の 3200</b></div>
+        <div class="text"><span>文字列</span><b>"4100"</b></div>
+      </div>
+      <span class="lead">int として取り出すと</span>
+      <div class="takes"><span><code>(int)steps[0]</code><b>○ 3200</b></span><span class="stop"><code>(int)steps[1]</code><b>✕ 例外</b></span></div>
+    </div>
+    <div class="shelf">
+      <strong>List&lt;int&gt; の中</strong>
+      <div class="slots direct"><span>int<b>3200</b></span><span>int<b>4100</b></span></div>
+      <span class="lead">そのまま取り出すと</span>
+      <div class="takes"><span><code>steps[0]</code><b>○ 3200</b></span><span><code>steps[1]</code><b>○ 4100</b></span></div>
+    </div>
+  </div>
+  <figcaption aria-hidden="true">ArrayList に並ぶのは参照だけで、数は別の入れ物に入ります。List&lt;int&gt; には、数がそのまま並びます。</figcaption>
+</figure>
+
+<style>
+  .pr-shelf { --ref: #2056a0; --box: #96451c; --num: #076651; --stop: #a32020; margin: 1rem 0; min-inline-size: 0; container-type: inline-size; }
+  :global([data-theme='dark']) .pr-shelf { --ref: #a2c8ff; --box: #ffc195; --num: #7fe3c2; --stop: #ffb0b0; }
+  .shelves {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr));
+    gap: 1rem;
+    font-size: .9375rem;
+    line-height: 1.5;
+    text-align: center;
+  }
+  .shelf { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; padding: .8rem; border: 1px solid var(--sl-color-gray-3); border-radius: .6rem; min-inline-size: 0; }
+  .shelf > strong { margin-block-end: .5rem; text-align: start; }
+  .slots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 2px solid var(--ref); border-radius: .4rem; }
+  .slots span { padding: .55rem .3rem; color: var(--ref); }
+  .slots span + span { border-inline-start: 2px solid var(--ref); }
+  .slots.direct { border-color: var(--num); }
+  .slots.direct span { display: grid; padding-block: 1.1rem; border-color: var(--num); color: var(--num); background: color-mix(in srgb, var(--num) 10%, var(--sl-color-bg)); }
+  svg { display: block; inline-size: 100%; block-size: 34px; fill: none; stroke: var(--ref); stroke-width: 2; }
+  .things { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
+  .things > div { position: relative; display: grid; padding: .6rem .3rem; border: 2px solid var(--tone); border-radius: .4rem; background: color-mix(in srgb, var(--tone) 10%, var(--sl-color-bg)); }
+  .things > div::before { content: ''; position: absolute; inset: -10px auto auto calc(50% - 5px); border-inline: 5px solid transparent; border-block-start: 8px solid var(--ref); }
+  .holder { --tone: var(--box); border-block-start-width: 8px !important; }
+  .holder::before { inset-block-start: -16px !important; }
+  .text { --tone: var(--sl-color-gray-3); }
+  .slots b, .things b { font-size: 1.1rem; }
+  .lead { margin-block: .9rem .35rem; text-align: start; font-size: .875rem; }
+  .takes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
+  .takes > span { display: grid; padding: .5rem .2rem; border: 1px solid var(--num); border-radius: .4rem; }
+  .takes > .stop { border-color: var(--stop); }
+  .takes code { padding: 0; background: transparent; font-size: .8125rem; }
+  .takes b { color: var(--num); }
+  .takes .stop b { color: var(--stop); }
+  figcaption { margin-block-start: .5rem; font-size: .875rem; line-height: 1.6; color: var(--sl-color-gray-2); }
+  /* 狭い幅で文字を大きくしたとき。取り出し方は 1 列に積み、参照と中身は 2 列のまま余白を詰める。 */
+  @container (max-width: 14rem) {
+    .shelf { padding: .4rem; }
+    .things { gap: .3rem; }
+    .things > div { padding-inline: .1rem; }
+    .takes { grid-template-columns: minmax(0, 1fr); gap: .4rem; }
+  }
+</style>

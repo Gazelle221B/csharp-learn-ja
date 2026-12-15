@@ -1,24 +1,27 @@
 ---
 import { getCollection } from 'astro:content';
-import { paths } from '../lib/paths.mjs';
+import { paths, pathGroups } from '../lib/paths.mjs';
 import { pageHref } from '../lib/page-href';
 import PathProgress from './PathProgress.astro';
 
 const available = new Set((await getCollection('docs', ({ data }) =>
   !data.draft || import.meta.env.DEV
 )).map(({ id }) => id));
-const next = new Set(['advanced', 'missing-semester', 'game-patterns', 'unity']);
-const groups = [
-  { label: '短い単元で順に学ぶ', series: paths.filter(({ slug }) => slug !== 'course' && !next.has(slug)), ordered: true },
-  { label: '週ごとの講義から始める', series: paths.filter(({ slug }) => slug === 'course'), ordered: false },
-  { label: '基礎を身に付けたあとに選ぶ', series: paths.filter(({ slug }) => next.has(slug)), ordered: false },
-];
+const groups = pathGroups.map(({ id, choice, label, slugs }) => ({
+  id, choice, label, ordered: id === 'basics',
+  series: slugs.map((slug) => paths.find((path) => path.slug === slug)!),
+}));
 ---
 <figure class="path-map" data-path-map aria-label="C# の学び方と読む順番の地図">
-  {groups.map(({ label, series, ordered }) => {
+  <div class="path-choices" role="group" aria-label="学ぶ目的を選ぶ" data-path-choices hidden>
+    {groups.map(({ id, choice }) => (
+      <button class="learn-button" type="button" aria-controls={`paths-${id}`} data-path-choice={id}>{choice}</button>
+    ))}
+  </div>
+  {groups.map(({ id, label, series, ordered }) => {
     const List = ordered ? 'ol' : 'ul';
     return (
-      <div class="path-map-group">
+      <div class="path-map-group" id={`paths-${id}`} data-path-group={id}>
         <p class="path-map-label">{label}</p>
         <List class:list={['path-grid', { 'path-route': ordered }]} role="list" aria-label={label}>
           {series.map(({ slug, title, description }, index) => (
@@ -27,8 +30,8 @@ const groups = [
               <p>{description}</p>
               <PathProgress path={slug} />
               {available.has(slug) ? (
-                <a class="path-link" href={pageHref(slug)} aria-label={`${title}を開く`}>
-                  {slug === 'course' ? 'コースを開く' : '学習パスを開く'} <span aria-hidden="true">→</span>
+                <a class="path-link" href={pageHref(slug)} aria-label={`${title}の${slug === 'course' ? 'コースを開く' : '内容を見る'}`}>
+                  {slug === 'course' ? 'コースを開く' : '内容を見る'} <span aria-hidden="true">→</span>
                 </a>
               ) : (
                 <span class="path-pending">準備中</span>
@@ -44,8 +47,42 @@ const groups = [
       </div>
     );
   })}
-  <figcaption>矢印は短い単元で学ぶときの読む順番です。各枠で進み具合が分かります。</figcaption>
+  <figcaption><span data-path-order>矢印は基礎を学ぶ順番です。</span>進み具合はこのブラウザに保存されます。</figcaption>
 </figure>
+
+<script>
+  import { readLastPage } from '../lib/progress';
+  import { pathGroup } from '../lib/paths.mjs';
+
+  for (const map of document.querySelectorAll<HTMLElement>('[data-path-map]')) {
+    const choices = map.querySelector<HTMLElement>('[data-path-choices]')!;
+    const buttons = Array.from(choices.querySelectorAll<HTMLButtonElement>('[data-path-choice]'));
+    const groups = Array.from(map.querySelectorAll<HTMLElement>('[data-path-group]'));
+    const order = map.querySelector<HTMLElement>('[data-path-order]')!;
+    function show(id: string) {
+      order.hidden = id !== 'basics';
+      for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.pathChoice === id));
+      for (const group of groups) group.hidden = group.dataset.pathGroup !== id;
+    }
+    const selected = () => groups.find((group) => '#' + group.id === location.hash)?.dataset.pathGroup;
+    for (const button of buttons) {
+      button.addEventListener('click', () => {
+        show(button.dataset.pathChoice!);
+        history.replaceState(history.state, '', '#' + button.getAttribute('aria-controls'));
+      });
+    }
+    show(selected() ?? pathGroup(readLastPage()?.split('/')[0] ?? '') ?? 'basics');
+    choices.hidden = false;
+    // The destination can be hidden when arriving from the main action on the home page.
+    window.addEventListener('hashchange', () => {
+      const id = selected();
+      if (!id) return;
+      show(id);
+      buttons.find((button) => button.dataset.pathChoice === id)?.focus({ preventScroll: true });
+      choices.scrollIntoView({ block: 'start' });
+    });
+  }
+</script>
 
 <style>
   .path-map {
@@ -54,6 +91,33 @@ const groups = [
     min-inline-size: 0;
   }
 
+  .path-map .path-choices {
+    display: grid;
+    scroll-margin-block-start: calc(var(--sl-nav-height) + .75rem);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .5rem;
+  }
+  .path-map .path-choices button {
+    margin: 0;
+    min-block-size: 48px;
+    padding: .6rem .3rem;
+    justify-content: center;
+    font-weight: 650;
+    line-height: 1.4;
+    text-wrap: balance;
+  }
+  .path-map .path-choices button[aria-pressed='true'] {
+    color: var(--learn-on-primary);
+    background: var(--learn-primary);
+    border-color: var(--learn-primary);
+    box-shadow: inset 0 -4px #0003;
+  }
+  @container (min-width: 35rem) {
+    .path-map .path-choices { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  @container (max-width: 15rem) {
+    .path-map .path-choices { grid-template-columns: minmax(0, 1fr); }
+  }
   .path-map-group { margin-block: 1.25rem; }
   .path-map-label { margin-block-end: .5rem; font-weight: 700; }
   .path-map .path-grid { margin-block-start: 0; padding: 0; list-style: none; }
@@ -61,7 +125,7 @@ const groups = [
   .path-map .path-card { position: relative; gap: .55rem; padding: clamp(.75rem, 2vw, 1.25rem); }
   .path-map .path-card > :global(*) { margin-block: 0; }
   .path-map .path-card h3 { font-size: 1.125rem; line-height: 1.45; }
-  .path-map .path-link { min-inline-size: 44px; align-self: start; }
+  .path-map .path-link { min-inline-size: 48px; min-block-size: 48px; align-self: start; }
   .path-step { color: var(--sl-color-accent-high); }
   .path-arrow {
     position: absolute;

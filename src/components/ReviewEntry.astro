@@ -1,0 +1,15 @@
+---
+import { getCollection } from 'astro:content';
+import { quizPages } from '../lib/review-model.mjs';
+
+// Links are made only from this build's own list of knowledge checks, never from saved text.
+const entries = await getCollection('docs', ({ data }) => !data.draft || import.meta.env.DEV);
+const pages = JSON.stringify(quizPages(entries)).replaceAll('<', '\\u003c');
+---
+<a class="map-link" data-review-entry href="#" hidden>
+  <span aria-hidden="true">🔁</span> 今日の復習 <span data-review-count></span>
+</a>
+<script is:inline type="application/json" data-review-pages set:html={pages}></script>
+<script>
+  import '../lib/review-entry';
+</script>

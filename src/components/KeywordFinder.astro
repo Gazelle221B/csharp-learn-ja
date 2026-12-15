@@ -1,0 +1,154 @@
+<section class="keyword-finder" aria-label="キーワード検索" data-keyword-finder hidden>
+  <label for="keyword-search">単語でも、日本語の意味でも探せます</label>
+  <div class="entry">
+    <input id="keyword-search" type="search" placeholder="例　await、くりかえし、値を返す" autocomplete="off" spellcheck="false" />
+    <button class="learn-button" type="button">クリア</button>
+  </div>
+  <p role="status" aria-atomic="true"></p>
+  <ul class="matches" role="list" hidden></ul>
+</section>
+
+<script>
+  import { searchKey } from '../lib/map-search.mjs';
+
+  const finder = document.querySelector<HTMLElement>('[data-keyword-finder]')!;
+  const input = finder.querySelector('input')!;
+  const clear = finder.querySelector('button')!;
+  const status = finder.querySelector('[role="status"]')!;
+  const results = finder.querySelector('ul')!;
+
+  // Read the printed index and the canonical definitions rather than keeping a second keyword list.
+  const aliases = new Map<string, string[]>();
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('#keyword-index a[href^="#kw-"]')) {
+    const cell = link.closest('tr')?.cells[0];
+    if (cell) {
+      const id = link.hash.slice(1);
+      const names = searchKey(cell.textContent ?? '').split('・').filter(Boolean);
+      aliases.set(id, [...(aliases.get(id) ?? []), ...names]);
+    }
+  }
+  const keywords = Array.from(document.querySelectorAll<HTMLElement>('td > a[id^="kw-"]'), (anchor) => {
+    const word = anchor.id.slice(3);
+    const cells = anchor.closest('tr')!.cells;
+    const meaning = cells[1].textContent ?? '';
+    const example = cells[2].textContent ?? '';
+    const lessons = cells[3].querySelectorAll<HTMLAnchorElement>('a[href]');
+    const names = aliases.get(anchor.id) ?? [];
+    return { word, id: anchor.id, meaning, example, lessons, names, key: searchKey([word, ...names, meaning].join(' ')) };
+  });
+
+  function find() {
+    const query = searchKey(input.value).replace(/^@/, '');
+    const terms = query.split(' ').filter(Boolean);
+    // 「ループ」を探す人に「グループ」の説明を混ぜない。
+    const exact = keywords.filter(({ word, names }) => word === query || names.includes(query));
+    const found = exact.length ? exact : terms.length
+      ? keywords.filter(({ key }) => terms.every((term) => key.includes(term))) : [];
+    found.sort((a, b) => Number(b.word === query) - Number(a.word === query)
+      || Number(b.word.startsWith(query)) - Number(a.word.startsWith(query)));
+    clear.disabled = !input.value;
+    results.hidden = !found.length;
+    results.scrollTop = 0;
+    status.textContent = !terms.length ? '' : found.length
+      ? `${found.length}件。単語を選ぶと表の行へ、例の下のリンクからは学ぶページへ進めます。`
+      : '見つかりません。短い言葉で試すか、あいうえお順の索引を開いてください。';
+    results.replaceChildren(...found.map(({ id, word, meaning, example, lessons }) => {
+      const item = document.createElement('li');
+      const link = document.createElement('a');
+      link.href = '#' + id;
+      const keyword = document.createElement('code');
+      keyword.textContent = word;
+      const description = document.createElement('span');
+      description.textContent = meaning;
+      link.append(keyword, description);
+      const sample = document.createElement('code');
+      sample.className = 'example';
+      sample.textContent = example;
+      const links = document.createElement('div');
+      links.className = 'lessons';
+      for (const source of lessons) {
+        const lesson = document.createElement('a');
+        lesson.className = 'lesson';
+        lesson.href = source.href;
+        lesson.textContent = source.textContent;
+        links.append(lesson);
+      }
+      item.append(link, sample, links);
+      return item;
+    }));
+  }
+  input.addEventListener('input', find);
+  clear.addEventListener('click', () => {
+    input.value = '';
+    find();
+    input.focus();
+  });
+  window.addEventListener('pageshow', find);
+  finder.hidden = false;
+  find();
+</script>
+
+<style>
+  .keyword-finder {
+    padding: .9rem;
+    border-radius: .8rem;
+    background: var(--learn-surface);
+    border: 1px solid var(--learn-border);
+  }
+  label { display: block; font-weight: 700; }
+  .keyword-finder .entry { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .5rem 0; }
+  .entry input {
+    flex: 1 1 12rem;
+    min-block-size: 48px;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    padding: .55rem .7rem;
+    border-radius: .5rem;
+    border: 1px solid var(--sl-color-gray-3);
+    color: var(--sl-color-white);
+    background: var(--sl-color-bg);
+    font: inherit;
+  }
+  .entry input::placeholder { color: var(--learn-muted); }
+  .entry button, .keyword-finder p:empty { margin: 0; }
+  .keyword-finder p { font-size: .9rem; }
+  .keyword-finder .matches {
+    list-style: none;
+    padding: 0;
+    max-block-size: min(24rem, 55vh);
+    overflow: auto;
+    background: var(--sl-color-bg);
+    border: 1px solid var(--learn-border);
+    border-radius: .5rem;
+  }
+  .matches :global(li) { margin: 0; }
+  .matches :global(li + li) { border-block-start: 1px solid var(--learn-border); }
+  .matches :global(a) {
+    display: flex;
+    align-items: center;
+    gap: .2rem .75rem;
+    flex-wrap: wrap;
+    padding: .65rem;
+    min-block-size: 48px;
+    text-decoration: none;
+  }
+  .matches :global(a:focus-visible) { outline-offset: -3px; }
+  .matches :global(a:hover) { background: var(--sl-color-accent-low); }
+  .matches :global(a code) { font-weight: 650; text-decoration: underline; overflow-wrap: anywhere; }
+  .matches :global(.example) {
+    display: block;
+    margin: 0 .65rem;
+    padding: .35rem .5rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    text-align: start;
+  }
+  .matches :global(.lessons) { display: flex; flex-wrap: wrap; gap: 0 .5rem; margin: 0; }
+  .matches :global(.lesson) { font-size: .95rem; min-width: 0; text-decoration: underline; overflow-wrap: anywhere; }
+  .matches :global(span) { flex: 1 1 14rem; margin: 0; color: var(--sl-color-text); }
+  :global(.sl-markdown-content tr:has(a[id^="kw-"]:target)) {
+    background: var(--sl-color-accent-low);
+    box-shadow: inset 4px 0 var(--sl-color-accent);
+  }
+  :global(.sl-markdown-content td > a[id^="kw-"]) { scroll-margin-block-start: calc(var(--sl-nav-height) + 5rem); }
+</style>

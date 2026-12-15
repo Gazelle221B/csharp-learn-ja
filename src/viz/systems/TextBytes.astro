@@ -1,0 +1,70 @@
+---
+import './systems.css';
+import { byteLength, describeText, initialText, renderText, samples } from './text.ts';
+
+interface Props { caption: string }
+const { caption } = Astro.props;
+---
+<figure class="viz-figure not-content sys-figure" data-sys-text>
+  <div class="sys-title">1 文字の中身を、バイトまで開く</div>
+  <div data-part="stage" set:html={renderText(initialText)} />
+  <p class="sys-note" data-part="note" aria-live="polite">{describeText(initialText)}</p>
+  <form class="sys-controls" aria-label="文字と、残すバイト数を変える">
+    <fieldset class="sys-group">
+      <legend>文字</legend>
+      {samples.map(({ label }, index) => (
+        <label class="sys-choice"><input type="radio" name="sample" value={index} checked={index === initialText.sample} /><span>{label}</span></label>
+      ))}
+    </fieldset>
+    <label class="sys-slider">残すバイト数
+      <input type="range" name="limit" min="0" max={byteLength(samples[initialText.sample]!.text)} value={initialText.limit} />
+      <output data-for="limit">{initialText.limit}</output>
+    </label>
+  </form>
+  <figcaption>{caption}</figcaption>
+</figure>
+
+<style is:global>
+  .text-board { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .text-grapheme {
+    flex: var(--bytes) 1 calc(var(--bytes) * 2.4rem);
+    /* 1 バイトの文字でも、下の「見た目 1 文字」が 2 行で収まる幅は残す。 */
+    min-inline-size: min(100%, max(3.6em, calc(var(--bytes) * 2.2rem)));
+    display: grid;
+    gap: .35rem;
+    padding: .4rem;
+    border: 2px solid var(--sys-accent);
+    border-radius: 10px;
+  }
+  .text-glyph { display: grid; justify-items: center; }
+  .text-glyph b { font-size: 1.9rem; line-height: 1.3; }
+  .text-runes { display: flex; gap: .35rem; }
+  .text-rune { flex: var(--bytes) 1 0; display: grid; gap: .25rem; min-inline-size: 0; }
+  .text-code { display: grid; justify-items: center; border-block-end: 1.5px solid var(--sys-line); padding-block-end: .2rem; font-size: 13px; }
+  .text-bytes { display: grid; grid-template-columns: repeat(var(--bytes), minmax(0, 1fr)); gap: .15rem; }
+  .text-board small { font-size: 12px; color: var(--sys-muted); }
+  .text-results { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin-block-start: .7rem; }
+  .text-results b { font-size: 1.25rem; min-block-size: 1.6rem; }
+  @container (max-width: 15rem) { .text-results { grid-template-columns: minmax(0, 1fr); } }
+</style>
+
+<script>
+  import { bindFigure, part } from './client.ts';
+  import { byteLength, describeText, initialText, renderText, samples, type TextState } from './text.ts';
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-sys-text]')) {
+    let state: TextState = { ...initialText };
+    const slider = root.querySelector<HTMLInputElement>('input[name="limit"]')!;
+    bindFigure(root, (data) => {
+      const sample = Number(data.get('sample'));
+      const total = byteLength(samples[sample]!.text);
+      const changed = sample !== state.sample;
+      slider.max = String(total);
+      if (changed) slider.value = String(total);
+      state = { sample, limit: Math.min(Number(slider.value), total) };
+    }, () => {
+      part(root, 'stage').innerHTML = renderText(state);
+      part(root, 'note').textContent = describeText(state);
+    });
+  }
+</script>

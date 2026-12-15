@@ -32,6 +32,7 @@ references:
     url: https://microsoft.github.io/language-server-protocol/
 ---
 import { Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import ShellSession from '../../../components/ShellSession.astro';
 import WorkspaceFile from '../../../components/WorkspaceFile.astro';
 import { steps } from '../../../data/missing-semester/sessions';
@@ -91,6 +92,20 @@ CS8602 は「null かもしれないものを、そのまま使っている」�
 <ShellSession id="l4-run" caption="hello を渡すと 5。何も渡さないと、警告と同じ 4 行目で止まります。2>&1 | head -n 2 で、知らせの最初の 2 行だけを見ています。" />
 
 `< /dev/null` は「中身が空のファイルを入力にする」です(第2回)。読む行が無いので `ReadLine()` が `null` を返し、4 行目の `line.Length` で止まりました。警告の CS8602 と、同じ行です。
+
+では、文字を打たずに Enter を 1 回押したときも止まるでしょうか。真ん中と右を比べます。
+
+<ConceptDiagram diagram={{
+  summary: 'hello の後で改行すると長さは 5。改行だけでも 1 行あるので長さは 0。1 行もないまま入力が終わると null で、Length を読めずに止まります。',
+  rows: [
+    [{ id: 'text', label: '文字と改行', detail: 'hello ↵' }, { id: 'blank', label: '改行だけ', detail: '↵' }, { id: 'end', label: '入力終了', detail: '0 行' }],
+    [{ id: 'word', label: '文字列', detail: '"hello"', tone: 'value' }, { id: 'empty', label: '空の文字列', detail: '""', tone: 'value' }, { id: 'none', label: '読む行なし', detail: 'null', tone: 'warning' }],
+    [{ id: 'five', label: '5 を表示', tone: 'success' }, { id: 'zero', label: '0 を表示', tone: 'success' }, { id: 'stop', label: '4 行目で停止', tone: 'warning' }],
+  ],
+  edges: [['text', 'word'], ['blank', 'empty'], ['end', 'none'], ['word', 'five'], ['empty', 'zero'], ['none', 'stop']],
+}} />
+
+空行には、長さを調べられる文字列があります。入力が 1 行もないときは、その文字列自体がありません。警告の出た行を試すときは、この 2 通りを分けます。
 
 ## エディターに知らせを届ける: 言語サーバー
 

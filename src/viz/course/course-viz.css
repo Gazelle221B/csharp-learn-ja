@@ -44,7 +44,11 @@
   font-weight: 700;
   border: 1px solid currentColor;
   background: var(--viz-surface);
-  white-space: nowrap;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .viz-course-badge[data-tone="reference"] { color: var(--viz-reference); }
@@ -120,7 +124,6 @@
 }
 
 .viz-io-card[data-state="waiting"] {
-  opacity: .72;
   border-style: dashed;
 }
 
@@ -145,7 +148,7 @@
 .viz-io-sub {
   margin: 0;
   font-size: .8125rem;
-  color: var(--viz-neutral);
+  color: var(--viz-text);
 }
 
 .viz-io-pre {

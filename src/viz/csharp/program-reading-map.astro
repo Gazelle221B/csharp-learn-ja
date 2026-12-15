@@ -1,0 +1,78 @@
+---
+// Main を書く形の囲みと、短い形に残る部分を、入れ子の箱で見比べる図。
+const summary = 'Main を書く形は、using System の下に namespace PhotoShop、その中に class Program、さらに中に Fee と Main が入っています。短い形では using と namespace と class の囲みを書かず、A の入口の文と B の Fee だけが残ります。A と B の仕事は、どちらの形でも同じです。';
+const start = ['count に 4 を入れる', 'Fee を呼んで total に入れる', 'total を表示する'];
+---
+
+<figure class="viz-figure not-content pr-map">
+  <div class="map-grid" role="img" aria-label={summary}>
+    <div class="map-side">
+      <strong class="map-title">Main を書く形</strong>
+      <div class="wrap"><code>using System;</code><span>System.Console を、Console と短く書く準備</span></div>
+      <div class="wrap">
+        <code>namespace PhotoShop</code><span>Program の住所</span>
+        <div class="wrap">
+          <code>class Program</code><span>メソッドを入れる囲み</span>
+          <div class="work fee">
+            <b>B</b><code>static int Fee(int sheets)</code><span>呼ばれたら動く。整数を 1 つ受け取り、整数を 1 つ返す</span>
+          </div>
+          <div class="work main">
+            <b>A</b><code>static void Main(string[] args)</code><span>▶ 入口。ここから動く</span>
+            <ul>{start.map((text) => <li>{text}</li>)}</ul>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="map-side">
+      <strong class="map-title">短い形</strong>
+      <div class="work main">
+        <b>A</b><code>直接書いた文</code><span>▶ 入口。ここから動く</span>
+        <ul>{start.map((text) => <li>{text}</li>)}</ul>
+      </div>
+      <div class="work fee">
+        <b>B</b><code>int Fee(int sheets)</code><span>呼ばれたら動く。整数を 1 つ受け取り、整数を 1 つ返す</span>
+      </div>
+      <div class="wrap"><span>点線の囲みは書かなくてよい。入口の Main は C# が用意する</span></div>
+    </div>
+  </div>
+  <figcaption aria-hidden="true">A と B の仕事は、どちらの形でも同じです。点線の囲みは、名前や置き場所を決めます。</figcaption>
+</figure>
+
+<style>
+  .pr-map { --fee: #076651; margin: 1rem 0; min-inline-size: 0; container-type: inline-size; }
+  :global([data-theme='dark']) .pr-map { --fee: #7fe3c2; }
+  .map-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr));
+    gap: 1rem;
+    font-size: .875rem;
+    line-height: 1.5;
+  }
+  .map-side { display: grid; align-content: start; gap: .5rem; min-inline-size: 0; }
+  .map-title { font-size: 1rem; }
+  .wrap, .work { display: grid; gap: .35rem; padding: .55rem; border-radius: .5rem; min-inline-size: 0; }
+  .wrap { border: 2px dashed var(--sl-color-gray-3); }
+  .work { position: relative; padding-inline-start: 2.4rem; border: 2px solid var(--tone); background: color-mix(in srgb, var(--tone) 10%, var(--sl-color-bg)); }
+  .fee { --tone: var(--fee); }
+  .main { --tone: var(--sl-color-text-accent); }
+  .work b {
+    position: absolute;
+    inset: .55rem auto auto .5rem;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--tone);
+    color: var(--sl-color-bg);
+  }
+  code { padding: 0; background: transparent; font-size: .875rem; font-weight: 700; overflow-wrap: anywhere; }
+  ul { margin: 0; padding: 0; list-style: none; display: grid; gap: .25rem; }
+  li { margin: 0; padding: .15rem .5rem; border-radius: .3rem; background: var(--sl-color-bg); }
+  figcaption { margin-block-start: .5rem; font-size: .875rem; line-height: 1.6; color: var(--sl-color-gray-2); }
+  /* 狭い幅で文字を大きくしたとき。入れ子の余白を詰め、A と B の印を文の上へ移して、文の幅を残す。 */
+  @container (max-width: 14rem) {
+    .wrap, .work { padding: .3rem; }
+    .work b { position: static; }
+  }
+</style>

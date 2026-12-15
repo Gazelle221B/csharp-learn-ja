@@ -1,0 +1,283 @@
+---
+title: ロボットの動きを、矢印の表で直す
+description: 呼んでも手を振らない、振り終わる前に歩き出す、二度振る。案内ロボットの動きを、状態と矢印の表にして原因を探します。
+tldr:
+  - '🎯 動きが切り替わらない原因を、表で見つけられる!'
+  - '💡 今の状態から出る矢印だけを、順に読む'
+  - '⚠️ 使われなかった Trigger は残って後で効く'
+sidebar:
+  order: 4
+module:
+  minutes: 45
+  level: 中級
+  objectives:
+    - Animator の状態と矢印を、元、条件、行き先の表に書き出せる
+    - 終了時刻を待つ遷移で、反応がどれだけ遅れるか見積もれる
+    - 残った Trigger が原因の、二度目の動きを見分けられる
+    - 混ぜている途中で調べる矢印の順を説明できる
+  prerequisites:
+    - '[押したのに鳴らないボタンを調べる](../03-input/)'
+references:
+  - title: 'Unity 6 Manual: Animation transitions（英語）'
+    url: https://docs.unity.com/en-us/engine/6000.0/manual/animation-section/animation-mecanim/animation-animator-controller/animation-state-machines/class-transition
+  - title: 'Unity 6.6 Manual — 割り込みと終了時刻（英語）'
+    url: https://docs.unity.com/en-us/engine/6000.6/manual/animation-section/animation-mecanim/animation-animator-controller/animation-state-machines/class-transition
+  - title: 'Unity 6 Scripting API: Animator.SetTrigger（英語）'
+    url: https://docs.unity.com/en-us/engine/6000.0/script-reference/unityengine/animator/settrigger
+  - title: 'Unity 6 Scripting API: Animator.ResetTrigger（英語）'
+    url: https://docs.unity.com/en-us/engine/6000.0/script-reference/unityengine/animator/resettrigger
+  - title: 'Unity 6 Scripting API: AnimatorStateInfo.normalizedTime（英語）'
+    url: https://docs.unity.com/en-us/engine/6000.0/script-reference/unityengine/animatorstateinfo/normalizedtime
+---
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import Lab from '../../../viz/unity-studio/Lab.astro';
+
+入り口に、案内ロボットを置きました。呼ぶと手を振り、来場者と一緒に歩きます。リハーサルをすると、困ったことが三つ出ました。歩いている間は呼んでも手を振りません。腕を上げたまま歩き出すことがあります。一度呼んだだけなのに、二度振ることもあります。
+
+Animator ウィンドウには、箱と矢印が並んでいます。眺めているだけでは、どの矢印が足りないのか分かりません。この回では矢印を表に書き出し、三つの不具合を一つずつ説明できるようにします。
+
+状態を分けて考える方法は[状態のパターン](../../game-patterns/05-state/)で試しました。歩く姿と走る姿を割合で混ぜる話は[Unity の塔防衛の回](../../unity/tower-defense/06-animation/)にあります。ここでは「なぜ切り替わらないか」に絞ります。
+
+## 矢印 1 本を、表の 1 行にする
+
+箱は **状態** です。ロボットが今どの動きをしているかを表します。矢印は **遷移** で、ある合図が来たときに次の状態へ移る道です。
+
+今いる状態と合図を選び、どの矢印が光るか見てください。一つも光らない組み合わせは、いくつあるでしょう。
+
+<Lab scene="04-animation/graph" caption="太い矢印が、選んだ合図で通る道です。光らないときは、合図が届いていても動きません。" />
+
+九通りのうち、動くのは三通りだけです。「呼んだのに手を振らない」のは、合図が届いていないからとは限りません。「移動」から「手を振る」へ向かう矢印がないのです。
+
+<Run src="unity-studio/04-animation/table.cs" />
+
+表にすると、足りない行が見えてきます。最後の行では「手を振る」から出られず、歩く合図が来ても動きません。配列に `new("移動", "呼ぶ", "手を振る"),` を足すと、2 行目の「(矢印なし)」が消えます。代わりに 3 行目からは「手を振る」で止まり、出口のないことがはっきりします。
+
+<ConceptDiagram diagram={{
+  summary: '上段は今ある矢印、下段は足す矢印です。どの状態にも、出ていく矢印が 1 本以上あるかを確かめます。',
+  rows: [
+    [{ id: 'idle', label: '待機', detail: '歩く、呼ぶ', tone: 'success' }, { id: 'walk', label: '移動', detail: '止まる', tone: 'success' }, { id: 'wave', label: '手を振る', detail: '出口なし', tone: 'warning' }],
+    [{ id: 'ok', label: 'そのまま', detail: '2 行', tone: 'neutral' }, { id: 'add1', label: '足す行', detail: '呼ぶ → 手を振る', tone: 'accent' }, { id: 'add2', label: '足す行', detail: '終わったら → 待機', tone: 'accent' }],
+  ],
+  edges: [['idle', 'ok'], ['walk', 'add1'], ['wave', 'add2']],
+}} />
+
+### 一つの矢印に条件が二つなら、両方必要
+
+矢印には条件をいくつも付けられます。「呼ぶ」と「近い」を付けると、両方がそろったときだけ通れます。片方だけで動いてほしいなら、条件を並べるのではなく、矢印をもう 1 本引きます。
+
+<Lab scene="04-animation/both" caption="○ が開いた門、× が閉じた門です。合図が一つだけのとき、どちらの引き方なら通れますか。" />
+
+「条件は合っているはずなのに動かない」ときは、同じ矢印に付いた残りの条件も読みます。下の演習 1 で、この読み方を C# にします。
+
+## 出口の時刻を待つか、すぐ動くか
+
+手を振り終わったら待機へ戻す。その矢印には合図がいりません。代わりに `Has Exit Time` をオンにし、`Exit Time` で動きのどこまで進んだら抜けるかを決めます。`0.8` なら、動き全体の 80% の所です。
+
+では、手を振っている途中で「歩く」合図が来たら、待つべきでしょうか。合図の時刻と設定を変え、抜けるときの腕を見てください。
+
+<Lab scene="04-animation/exit" caption="山の形が、手を振る 1 回分の腕の高さです。点線が出口、丸が実際に抜ける時刻です。" />
+
+<Run src="unity-studio/04-animation/exit.cs" />
+
+900 ms に合図が来ると、`0.8` の出口はもう過ぎています。くり返す動きでは、次の周の 1800 ms まで待ちます。「たまに反応が遅い」の正体は、合図が出口の直後に来たことでした。コードの `door = 800` を `900` に変えると、この合図は待たずに抜けます。代わりに、300 ms の合図が長く待ちます。
+
+くり返す動きでは、`Exit Time` が 1 より小さいときは周ごとに、1 より大きいときは一度だけ出口を調べます。`3.5` なら 3 回半の所です。そこでほかの条件が足りないと、4 回半の所にもう一度出口があるわけではありません。
+
+:::note[見た目が止まっても、時間は進む]
+Unity 6000.6.10f1 で、長さ 1 秒の動きの `Loop Time` をオフにし、出口を 0.8 にしました。見た目は最後の姿で止まりましたが、0.9 秒で合図を出すと約 1.8 秒、2.5 秒で出すと約 2.8 秒で次へ移りました。これはこの設定での実測です。公式資料が周ごとの判定を説明しているのは、くり返す動きの場合です。
+:::
+
+<Lab scene="04-animation/laps" caption="1 周ごとに腕を上げて下ろします。3 周して、腕を下ろした姿で抜ける数を探してください。" />
+
+| 場面 | Has Exit Time | 理由 |
+| --- | --- | --- |
+| 手を振り終えて戻る | オン | 腕を下ろすまで見せたい |
+| 歩き出す | オフ | 待たせると、押した人が戸惑う |
+| 非常停止 | オフ | 動きの途中でも止めたい |
+
+待ち時間をなくすか、姿をきれいにつなぐか。両方を少しずつ満たすのが、次に見る「混ぜる長さ」です。その前に、二度振る不具合を片付けます。
+
+## 使われなかった合図が残る
+
+「呼ぶ」の合図には `Trigger` を使っていました。`Bool` は自分で true と false を切り替えます。`Trigger` は、矢印が使うと自動で元に戻る合図です。押したことを一度だけ伝えるのに向いています。
+
+<Lab scene="04-animation/kinds" caption="上の線は、合図が付いている間だけ高くなります。下は、そのときロボットがしたことです。" />
+
+裏を返すと、使われなかった `Trigger` は戻りません。1 回目の手を振る間に、もう一度呼ぶとどうなるでしょう。
+
+<Lab scene="04-animation/trigger" caption="茶色の帯が、使われずに残っている合図です。帯が待機に届くと、その場で使われます。" />
+
+<Run src="unity-studio/04-animation/trigger.cs" />
+
+`presses` を `[0]` だけにすると、どちらも 1 回です。合図が余っていなければ、消しても消さなくても同じだと分かります。
+
+Unity では `animator.ResetTrigger("Call")` で、残った合図を捨てられます。例えば、手を振っている間の連打を捨てるなら、手を振る状態から出るときに消します。待機に入り始めたときに消すだけでは、二つの姿を混ぜている間にもう一度押した分が残ることがあります。反対に、連打した数だけ振ってほしいなら捨ててはいけません。`Trigger` は押した回数を数えないので、回数が要るときは自分で `int` に数えます。
+
+:::caution[合図を消しても、矢印の不足は直らない]
+「移動」から「手を振る」への矢印がないまま呼ぶと、その `Trigger` も残ります。待機に戻ったとたんに手を振り始めたら、合図を消す前に、その状態で受け取る矢印が要るのかを考えます。
+:::
+
+## 混ぜている途中は、別の決まりで動く
+
+矢印には長さがあります。待機の姿から手を振る姿へ、パッと替えずに少しずつ混ぜる時間です。その途中で「止まる」の合図が来たら、どうなるでしょう。
+
+<Lab scene="04-animation/blend" caption="二つの三角形が重なる間が、姿を混ぜている時間です。赤い帯は、合図が来てから動き出すまでの待ちです。" />
+
+初めの設定は `None` で、混ぜ終わるまで次の矢印を調べません。混ぜる長さが 400 ms なら、最悪で 400 ms 近く待ちます。`Interruption Source` を `Next State` にすると、行き先の状態から出る矢印も途中で調べます。
+
+`Current State` は、元の状態から出る矢印を調べる設定です。両方を順に調べる設定もあります。`Any State` は「どの状態からでも」という印です。例えば、案内ロボットの動きを止める合図に使います。割り込みを許したときは、この印から出る矢印を先に調べます。
+
+`Ordered Interruption` がオンなら、元の状態の一覧では、今通っている矢印まで来ると調べ終わります。途中で「会釈」を受けたいなら、`Current State` を選び、「待機 → 会釈」を「待機 → 手を振る」より上に置きます。
+
+<ConceptDiagram diagram={{
+  summary: '同じ時刻に同じ合図を出しても、今通っている矢印の設定で、次の動きの始まりが変わりました。',
+  rows: [
+    [{ id: 'blend', label: '0.2 秒で呼ぶ', detail: '待機と手を振る姿を 0.4 秒混ぜる', tone: 'reference' }],
+    [{ id: 'sign', label: '0.3 秒で「非常停止」', detail: 'Any State から出る矢印の条件がそろう' }],
+    [{ id: 'none', label: 'None', detail: '混ぜ終わるまで待つ', tone: 'warning' },
+     { id: 'allow', label: 'Current State', detail: '途中で割り込む', tone: 'value' }],
+    [{ id: 'later', label: '約 0.66 秒', detail: '停止へ移り始めた', tone: 'warning' },
+     { id: 'now', label: '約 0.32 秒', detail: '停止へ移り始めた', tone: 'value' }],
+  ],
+  edges: [['blend','sign'], ['sign','none'], ['sign','allow'], ['none','later'], ['allow','now']],
+}} />
+
+これは Unity 6000.6.10f1 で 0.02 秒ずつ進めて記録した例です。公式マニュアルには `Any State` の矢印を調べる列の先頭に置くとあります。一方、この実験で `None` を選ぶと、それも混ぜ終わるまで待ちました。ここからの模型と演習は、この観察に合わせます。
+
+<Viz id="step-diagram" caption="待機から手を振る姿へ混ぜている途中に、三つの合図が一度に届いた場面です。" props={{
+  title: 'Next State then Current State で調べる順',
+  summary: 'Any State の矢印、行き先の状態から出る矢印、元の状態から出る矢印の順に調べます。最初に条件が合った矢印だけを通ります。',
+  rows: [
+    [{ id: 'any', label: 'Any State から', detail: '非常停止', tone: 'warning' }],
+    [{ id: 'next', label: '行き先「手を振る」から', detail: '止まる', tone: 'accent' }],
+    [{ id: 'current', label: '元の「待機」から', detail: '会釈', tone: 'value' }],
+  ],
+  edges: [['any', 'next'], ['next', 'current']],
+  steps: [
+    { note: 'この設定では、まず Any State の矢印を調べます。非常停止の合図があれば、ここで決まりです。', active: ['any'] },
+    { note: '非常停止がなければ、行き先から出る「止まる」を調べます。', active: ['next'] },
+    { note: 'どちらも合わなければ、元の状態から出る「会釈」を調べます。', active: ['current'] },
+    { note: '三つとも合わなければ、今の混ぜ方を最後まで続けます。', active: ['any', 'next', 'current'] },
+  ],
+}} />
+
+割り込みを増やすと反応は速くなりますが、姿が途中から別の姿へ移ります。まず混ぜる長さを短くしてみて、それでも待てない合図だけに割り込みを許すと、原因を追いやすくなります。
+
+## Animator ウィンドウを、観察の道具にする
+
+再生したままロボットを選び、Animator ウィンドウを開きます。今の状態には進み具合の線が出て、通っている矢印も光ります。左の Parameters には、合図の今の値が並びます。この三つを見ながら、次の表で候補を絞ります。
+
+| 見えたこと | 考えられること | 次に試すこと |
+| --- | --- | --- |
+| 値が変わらない | 合図が届いていない | 名前と、選んだロボット |
+| 値は変わり、箱はそのまま | 矢印か条件が足りない | 表に 1 行足す |
+| 遅れて動く | 出口待ちか、混ぜている途中 | Has Exit Time をオフ |
+| Trigger が付いたまま | 使う矢印がない | 今の状態から出る矢印 |
+
+「箱は変わったのに姿が変わらない」なら、矢印の問題ではありません。箱に入れた動きが空か、別のロボットの動きを入れています。
+
+<Lab scene="04-animation/observe" caption="Animator ウィンドウの略図です。青い箱が今の状態、中の線が進み具合を表します。" />
+
+### 箱と矢印だけで試す
+
+きれいな人型の素材がなくても練習できます。
+
+1. 空のシーンに Cube を置き、Animator Controller を作って付けます。
+2. Cube が上下する動き、回る動き、横へ伸びる動きを 1 秒ずつ作ります。待機、手を振る、移動の代わりです。
+3. 最初の状態を「待機」にし、Parameters に `Walk` を Bool、`Call` を Trigger で作ります。下の 4 本だけを引きます。「移動 → 手を振る」は作りません。
+4. どの矢印も、混ぜる時間（Transition Duration）をいったん 0 にします。再生し、`Walk` をオンにして「移動」に入ります。
+5. `Call` を押します。丸い印は消えましたか。ここで `Walk` をオフにするとどうなるかを予想してから、試します。
+
+| 引く矢印 | Conditions | Has Exit Time |
+| --- | --- | --- |
+| 待機 → 移動 | Walk が true | オフ |
+| 移動 → 待機 | Walk が false | オフ |
+| 待機 → 手を振る | Call | オフ |
+| 手を振る → 待機 | なし | オン、Exit Time は 0.8 |
+
+「移動」では使えなかった `Call` が、待機へ戻ると使われます。もう一度試すときは、「移動 → 手を振る」を `Call` で足します。今度はどの箱で印が消えるでしょう。
+
+<ConceptDiagram diagram={{
+  summary: '左は最初の 4 本、右は移動からも呼べるようにした 5 本です。移動中に Call を 1 回だけ押し、印がいつ消えるかを比べます。',
+  rows: [
+    [{ id: 'before', label: '4 本のとき', detail: '移動中', tone: 'neutral' }, { id: 'after', label: '5 本のとき', detail: '移動中', tone: 'neutral' }],
+    [{ id: 'kept', label: 'Call を押す', detail: '印が残る', tone: 'warning' }, { id: 'used', label: 'Call を押す', detail: '印が消える', tone: 'success' }],
+    [{ id: 'walking', label: 'まだ移動中', detail: '歩き続ける', tone: 'warning' }, { id: 'waving', label: '手を振る', detail: 'すぐに始まる', tone: 'accent' }],
+    [{ id: 'stop', label: 'Walk をオフ', detail: '待機へ戻る', tone: 'value' }, { id: 'finish', label: '出口を通る', detail: '待機へ戻る', tone: 'value' }],
+    [{ id: 'late', label: '手を振る', detail: 'ここで印が消える', tone: 'success' }, { id: 'no-repeat', label: '印はもうない', detail: '二度は振らない', tone: 'neutral' }],
+  ],
+  edges: [['before', 'kept'], ['kept', 'walking'], ['walking', 'stop'], ['stop', 'late'],
+    ['after', 'used'], ['used', 'waving'], ['waving', 'finish'], ['finish', 'no-repeat']],
+}} />
+
+手で押して正しく動くなら、矢印は合っています。それでも本番で動かなければ、合図を送るスクリプトの側を調べます。一度に両方を疑わずに済みます。
+
+## 演習
+
+一つ目の演習では、矢印を上から順に調べます。両方の合図が届いたとき、並び順で結果がどう変わるか見てください。
+
+<Lab scene="04-animation/first" caption="丸の数字が、調べる順番です。太い枠が、最初に条件のそろった矢印です。" />
+
+<Exercise id="unity-studio-04-ex1" title="条件が全部そろう矢印だけを通す" starter="unity-studio/04-animation/ex1.starter.cs" solution="unity-studio/04-animation/ex1.cs" hints={["まず arrow.From が now と違う矢印を、continue で飛ばします。", "arrow.Needs.All(signs.Contains) は、必要な合図が全部 signs にあるときだけ true です。", "Needs が空の矢印は、いつでも条件がそろっているとみなします。"]}>
+状態、届いた合図、矢印の表から、次の状態を求めてください。矢印は上から順に調べ、最初に条件がそろった 1 本だけを通ります。3 行目では「歩く」と「手を振る」の両方がそろいますが、先に書いた「歩く」を選びます。
+
+**期待される出力**
+
+```text
+待機
+手を振る
+移動
+待機
+待機
+```
+
+5 行目は、手を振っている途中に「歩く」が来る場面です。今いる場所から出ていない矢印は通れません。
+
+配列の 1 行目と 2 行目を入れ替えると、3 行目の答えが変わります。優先したい合図を、上に置く理由です。
+</Exercise>
+
+次の演習では、混ぜている途中に調べる順番を作ります。先に設定を切り替え、左の番号がどう変わるかを見てください。
+
+<Lab scene="04-animation/interrupt" caption="「-」は、途中では調べない矢印です。届いた合図があっても選ばれません。" />
+
+<Exercise id="unity-studio-04-ex2" title="割り込みの設定から、調べる順を作る" starter="unity-studio/04-animation/ex2.starter.cs" solution="unity-studio/04-animation/ex2.cs" hints={["None のときは order を空のままにします。それ以外のときだけ order.AddRange(any) で先頭を入れます。", "名前が Current で始まるなら current を先に足します。Next State を含むなら next を足します。", "then Current State で終わる設定では、next のあとに current を足します。"]}>
+`Interruption Source` の五つの設定について、途中で調べる矢印を順番に並べてください。上の実測に合わせ、`None` では途中で調べず「なし」と表示します。ほかの設定では `Any State` から出る「非常停止」が先です。「会釈」は今の矢印より上にあるとします。`order.AddRange(any)` は `any` の中身を並び順のまま `order` の末尾に足す書き方です。
+
+**期待される出力**
+
+```text
+None
+  なし
+Current State
+  非常停止 → 会釈
+Next State
+  非常停止 → 止まる
+Current State then Next State
+  非常停止 → 会釈 → 止まる
+Next State then Current State
+  非常停止 → 止まる → 会釈
+```
+</Exercise>
+
+## 知識チェック
+
+<Quiz id="unity-studio-04-quiz" questions={[
+  { q: '「移動」中に呼ぶと、Parameters の Call は付くのに手を振りません。最初に見るのはどれですか。', choices: ['ボタンの入力の取りこぼし', '手を振る動きの長さ', '「移動」から出る矢印'], answer: 2, explain: 'Call が付いたので、合図は届いています。入力は疑わなくてよいと分かります。まだ手を振る状態に入っていないので、動きの長さも関係ありません。' },
+  { q: '1 周 1000 ms の動きで Exit Time が 0.5 です。700 ms に合図が来ました。いつ抜けますか。', choices: ['1500 ms', '700 ms', '1000 ms'], answer: 0, explain: '1 周目の出口 500 ms は過ぎています。次の出口は 1500 ms です。700 ms に抜けるのは待たない設定のとき、1000 ms は周の境目で出口ではありません。' },
+  { q: '呼んだのは 2 回、振っている途中に 1 回混じっています。1 回しか振らせたくないとき、どうしますか。', choices: ['Trigger を Bool に変えるだけにする', '待機へ戻るときに、残った Trigger を消す', 'Exit Time を 0 にする'], answer: 1, explain: '途中の合図は使われずに残っています。受け付け直す前に消せば、二度目は始まりません。Bool は自分で false に戻す必要があり、替えるだけでは直りません。Exit Time を縮めても合図は残ります。' },
+  { q: '矢印に「呼ぶ」「近い」の二つの条件を付けました。「呼ぶ」だけでも動かすには、どうしますか。', choices: ['条件の順番を入れ替える', '「呼ぶ」だけの矢印を、もう 1 本引く', '「近い」をもう一つ足す'], answer: 1, explain: '1 本の矢印では、全部の条件がそろう必要があります。順番を替えても同じです。「どちらか」は、矢印を分けて表します。' },
+  { q: 'この回の実験で、混ぜている途中に Any State からの合図を出しました。Interruption Source が None のとき、どうなりましたか。', choices: ['合図を出すとすぐに割り込んだ', '合図が消えて移れなかった', '混ぜ終わってから移った'], answer: 2, explain: 'Unity 6000.6.10f1 で試したこの設定では、混ぜている途中は待ちました。ほかの四つの設定では Any State の矢印が先でした。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 矢印を「元、条件、行き先」の表にすると、足りない行が見つかる。
+- 一つの矢印に付けた条件は、全部そろわないと通れない。
+- 出口の時刻を待つ矢印では、合図が出口の直後に来ると、次の周まで待つ。
+- 使われなかった `Trigger` は残る。捨てるか、受け取る矢印を足すかを決める。
+- 混ぜている途中に調べる矢印は、`Interruption Source` で決まる。この回の実験では `None` なら待ち、割り込みを許すと `Any State` が先。
+</Summary>
+
+ロボットは手を振り、歩き出しました。[次の回](../05-navigation/)では、その行き先の途中でカートが止まってしまいます。道がないのか、計算中なのか、もう着いたのかを分けて調べます。

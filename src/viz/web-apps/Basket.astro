@@ -1,0 +1,64 @@
+<figure class="viz-figure not-content">
+  <bread-basket>
+    <label><input type="checkbox" /> 幅を狭くしてみる</label>
+    <section aria-label="取り置きの練習">
+      <div class="card">
+        <svg viewBox="0 0 150 90" aria-hidden="true">
+          <path fill="#dc9148" d="M9 55C12 32 37 9 75 9s66 19 66 46c0 17-23 26-66 26S6 72 9 55Z"/>
+          <path d="M41 24q14 4 18 21m5-28q14 6 18 20m6-17q14 6 17 18" stroke="#fce1a2" stroke-linecap="round" stroke-width="7" fill="none"/>
+          <path d="M28 48l8 2m34 7 6 3m38-11 6 1" stroke="#753d24" stroke-linecap="round" stroke-width="6"/>
+        </svg>
+        <strong>くるみパン</strong>
+        <span>1個 180円 ・ 残り3個</span>
+      </div>
+      <div class="card">
+        <strong>取り置く個数</strong>
+        <div class="controls">
+          <button type="button" data-delta="-1" aria-label="1個減らす">−</button>
+          <span data-count>1個</span>
+          <button type="button" data-delta="1" aria-label="1個増やす">＋</button>
+        </div>
+        <span>0〜3個を選べます</span>
+      </div>
+    </section>
+    <span aria-hidden="true">↓</span>
+    <output aria-live="polite">1個 合計180円</output>
+  </bread-basket>
+  <figcaption>幅を変えても選んだ数はそのままです。初めから狭い画面では、どちらも縦に並びます。</figcaption>
+</figure>
+<script>
+  import { basket } from './model.mjs';
+  class BreadBasket extends HTMLElement {
+    connectedCallback() {
+      let count = 1;
+      const less = this.querySelector<HTMLButtonElement>('[data-delta="-1"]')!;
+      const more = this.querySelector<HTMLButtonElement>('[data-delta="1"]')!;
+      const render = (delta: number) => {
+        const next = basket(count, delta);
+        count = next.count;
+        this.querySelector('[data-count]')!.textContent = count + '個';
+        this.querySelector('output')!.textContent = count === 0
+          ? '個数を選んでください' : count + '個 合計' + next.total + '円';
+        less.setAttribute('aria-disabled', String(count === 0));
+        more.setAttribute('aria-disabled', String(count === 3));
+      };
+      less.onclick = () => render(-1);
+      more.onclick = () => render(1);
+      render(0);
+    }
+  }
+  if (!customElements.get('bread-basket')) customElements.define('bread-basket', BreadBasket);
+</script>
+<style>
+  bread-basket, section, .card { display: grid; gap: .75rem; min-width: 0; text-align: center; }
+  section { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(160px, 10rem)), 1fr)); gap: 12px; }
+  bread-basket:has(input:checked) section { max-width: 260px; margin-inline: auto; width: 100%; }
+  label, .controls { display: flex; align-items: center; justify-content: center; gap: .6rem; min-height: 48px; }
+  .controls { flex-wrap: wrap; gap: .35rem; }
+  .card, output { border: 1px solid var(--sl-color-gray-3); border-radius: .65rem; padding: .65rem; align-content: center; }
+  svg { width: min(100%, 9rem); margin: auto; }
+  button { min-width: 48px; min-height: 48px; border: 1px solid; border-radius: .5rem; color: var(--sl-color-text-accent); background: var(--sl-color-bg); font: inherit; cursor: pointer; }
+  [aria-disabled=true] { border-style: dashed; cursor: default; }
+  output { font-weight: bold; background: var(--sl-color-gray-6); }
+  figcaption { font-size: .9rem; margin-top: .5rem; }
+</style>

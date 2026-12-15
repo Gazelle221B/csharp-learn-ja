@@ -1,0 +1,87 @@
+---
+import './systems.css';
+import { renderMachine, trace } from './machine.ts';
+
+interface Props { caption: string }
+const { caption } = Astro.props;
+const first = trace(3)[0]!;
+---
+<figure class="viz-figure not-content sys-figure" data-sys-machine>
+  <div class="sys-title">1 命令ずつ進む小さな機械</div>
+  <div data-part="stage" set:html={renderMachine(first)} />
+  <p class="sys-note" data-part="note" aria-live="polite">{first.note}</p>
+  <form class="sys-controls" aria-label="機械を動かす">
+    <div class="sys-group">
+      <button type="button" class="sys-button" data-go="next">次の命令</button>
+      <button type="button" class="sys-button" data-go="end">最後まで</button>
+      <button type="button" class="sys-button" data-go="start">最初から</button>
+    </div>
+    <label class="sys-slider">数え始めの数
+      <input type="range" name="count" min="0" max="5" value="3" />
+      <output data-for="count">3</output>
+    </label>
+  </form>
+  <figcaption>{caption}</figcaption>
+</figure>
+
+<style is:global>
+  .machine-board { display: flex; flex-wrap: wrap; gap: .8rem; }
+  .machine-memory { flex: 3 1 270px; min-inline-size: 0; }
+  .machine-side { flex: 1 1 170px; display: grid; gap: .6rem; align-content: start; min-inline-size: 0; }
+  .machine-label { font-size: 13px; color: var(--sys-muted); margin-block-end: .25rem; }
+  .machine-program { list-style: none; margin: 0 0 .6rem; padding: 0; border: 1.5px solid var(--sys-line); border-radius: 8px; overflow: hidden; }
+  .machine-row {
+    display: grid;
+    grid-template-columns: 1.2rem 1.5rem 3.8rem minmax(0, 1fr);
+    align-items: center;
+    gap: .5rem;
+    margin: 0;
+    padding: .3rem .4rem;
+    min-block-size: 2.2rem;
+    border-block-start: 1px solid var(--sys-line);
+  }
+  .machine-row:first-child { border-block-start: 0; }
+  .machine-row.is-next { background: color-mix(in srgb, var(--sys-reference) 15%, var(--sys-bg)); font-weight: 700; }
+  .machine-row.is-ran { background: color-mix(in srgb, var(--sys-success) 12%, var(--sys-bg)); }
+  .machine-mark { color: var(--sys-accent); text-align: center; }
+  .machine-address { text-align: end; color: var(--sys-muted); font-variant-numeric: tabular-nums; }
+  .machine-data, .machine-cpu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
+  .machine-cpu .machine-label { grid-column: 1 / -1; margin: 0; }
+  .machine-data b, .machine-cpu b { font-size: 1.2rem; }
+  .machine-output { min-block-size: 7rem; padding: .5rem .7rem; border: 1.5px solid var(--sys-line); border-radius: 8px; background: var(--sys-panel); font-size: 1.1rem; }
+  .machine-output small { font-size: 13px; color: var(--sys-muted); font-family: inherit; }
+  .machine-count { font-size: 14px; }
+  /* 命令の意味を、番地と中身の下の段に置く。 */
+  @container (max-width: 15rem) {
+    .machine-row { grid-template-columns: 1.2rem 1.5rem minmax(0, 1fr); row-gap: 0; }
+    .machine-address { text-align: start; }
+    .machine-row > :last-child { grid-column: 2 / -1; }
+  }
+</style>
+
+<script>
+  import { bindFigure, part } from './client.ts';
+  import { renderMachine, trace } from './machine.ts';
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-sys-machine]')) {
+    let snapshots = trace(3);
+    let at = 0;
+    const button = (name: string) => root.querySelector<HTMLButtonElement>(`[data-go="${name}"]`)!;
+    const draw = () => {
+      const snapshot = snapshots[at]!;
+      const end = at === snapshots.length - 1;
+      part(root, 'stage').innerHTML = renderMachine(snapshot);
+      part(root, 'note').textContent = snapshot.note;
+      button('next').disabled = end;
+      button('end').disabled = end;
+      button('start').disabled = at === 0;
+    };
+    bindFigure(root, (data) => {
+      snapshots = trace(Number(data.get('count')));
+      at = 0;
+    }, draw);
+    button('next').addEventListener('click', () => { at += 1; draw(); });
+    button('end').addEventListener('click', () => { at = snapshots.length - 1; draw(); });
+    button('start').addEventListener('click', () => { at = 0; draw(); });
+  }
+</script>

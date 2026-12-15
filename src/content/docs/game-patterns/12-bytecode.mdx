@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 12
 module:
-  minutes: 60
+  minutes: 65
   level: 中級
   objectives:
     - 効果をコードの switch に書くと、増やすたびに作り直すことを確かめられる
@@ -30,6 +30,7 @@ import { Code } from '@astrojs/starlight/components';
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { bytecodeDiagrams } from '../../../viz/game-patterns/diagrams-8to12';
+import { prize, prizeStack } from '../../../viz/csharp/evaluation-steps';
 import programCode from '../../../../unity/Assets/GamePatterns/12-bytecode/Scripts/SquareProgram.cs?raw';
 import machineCode from '../../../../unity/Assets/GamePatterns/12-bytecode/Scripts/Machine.cs?raw';
 import sceneCode from '../../../../unity/Assets/GamePatterns/12-bytecode/Scripts/GamePatterns12Scene.cs?raw';
@@ -90,6 +91,26 @@ import sceneCode from '../../../../unity/Assets/GamePatterns/12-bytecode/Scripts
 文字から直した並びは `1 0 2 4 5` で、vm.cs と同じです。2 つ目の文字は、2 行目の `積む` の後ろに数がありません。数に直すときに見つかったので、機械で動かす前に止められました。
 
 <ConceptDiagram diagram={bytecodeDiagrams.errorsEarly} />
+
+### 同じ式で、景品まであと何枚？
+
+景品はコイン 12 枚です。手持ちが 3 枚の A と 6 枚の B は、参加賞の 2 枚をもらうとあと何枚必要でしょうか。
+
+`12 − (コイン ＋ 2)` を **式の木** `need` にします。引き算の右の枝は足し算です。`new Add(...)` は何と何を足すかを[レコード](../../types/05-records/)に残すだけで、まだ足しません。
+
+<Run src="game-patterns/12-bytecode/prize.cs" />
+
+式の値を求めることを **評価** と呼びます。`Eval` は[再帰](../../control-flow/06-methods/#再帰)で左右の枝も評価します。`Num` ならその数を使い、`Name` なら名前と値の対応表（**環境**）を引きます。
+
+<Viz id="step-diagram" caption="木は 1 本です。表を替えると、どの枝から値が変わるでしょうか。" props={prize} />
+
+表 `b` の `6` だけを `9` に変えてみましょう。A はあと 7 枚のまま、B はあと 1 枚になります。
+
+元の数で、木から命令を作りましょう。数はそのまま、名前は表で引いた値を積みます。左右がそろったら計算します。
+
+<Viz id="step-diagram" caption="左、右、計算の順で命令にします。スタックの右端が一番上です。" props={prizeStack} />
+
+`vm.cs` なら `0 12 1 0 2 2 3` です。引く向きに迷ったら、先に積んだ 12 を探してください。
 
 ## マスの効果をデータにする
 

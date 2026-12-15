@@ -1,0 +1,278 @@
+---
+title: 説明の声を、BGM に埋もれさせない
+description: 声が聞こえない、スライダーの効き方がおかしい、チャイムが割れる。音の通り道を順にたどり、重なりと音量を調べます。
+tldr:
+  - '🎯 声も効果音も、ちょうどよい大きさに整えられる!'
+  - '💡 説明の間だけ、BGM を静かにする'
+  - '⚠️ 50% は、目盛りの真ん中の -40 dB ではない'
+sidebar:
+  order: 7
+module:
+  minutes: 50
+  level: 中級
+  objectives:
+    - 音が出るまでの通り道をたどり、聞こえない場所を絞れる
+    - 0〜100% の設定を dB に直し、0% を特別に扱える
+    - 同じ音が重なる数を制限し、割れる原因を減らせる
+    - 説明の声が重なっても、BGM を正しい時刻に戻せる
+  prerequisites:
+    - '[画面の形が変わっても、ボタンを残す](../06-layout/)'
+references:
+  - title: 'Unity 6 Manual: Audio Mixer overview（英語）'
+    url: https://docs.unity.com/en-us/engine/6000.0/manual/audio/mixer/overview
+  - title: 'Unity 6 Manual: Audio Mixer（英語）'
+    url: https://docs.unity.com/en-us/engine/6000.0/manual/audio/mixer/mixer
+  - title: 'Unity 6 Manual: AudioGroup Inspector（英語）'
+    url: https://docs.unity.com/en-us/engine/6000.0/manual/audio/mixer/inspectors
+  - title: 'Unity 6 Scripting API: AudioMixer.SetFloat（英語）'
+    url: https://docs.unity.com/en-us/engine/6000.0/script-reference/unityengine/audio/audiomixer/setfloat
+  - title: 'Unity 6 Scripting API: AudioSource.PlayOneShot（英語）'
+    url: https://docs.unity.com/en-us/engine/6000.0/script-reference/unityengine/audiosource/playoneshot
+  - title: 'Unity 6 Scripting API: AudioSource.priority（英語）'
+    url: https://docs.unity.com/en-us/engine/6000.0/script-reference/unityengine/audiosource/priority
+  - title: 'Unity 6 Manual — 音を受け取る Audio Listener（英語）'
+    url: https://docs.unity.com/en-us/engine/6000.0/manual/audio/reference/class-audio-listener
+---
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import Lab from '../../../viz/unity-studio/Lab.astro';
+
+展示会場に、静かな BGM と説明の声を入れました。イヤホンで作っているときは聞き取れます。ところが会場のスピーカーで流すと、声が BGM に埋もれます。BGM を小さくすると、説明のない時間が寂しくなりました。
+
+チャイムにも困りごとがあります。子どもたちが一度に押すと、バリッと割れた音になります。この回では、音の通り道を一段ずつたどり、どこで大きさが変わるのかを調べます。
+
+このページの図は、波の高さを計算した模型です。音は鳴りません。実際の聞こえ方は、最後の手順で、自分の耳と会場に近い場所で確かめます。
+
+## 音が出口に着くまで
+
+Unity の音は、`AudioSource` から出て、いくつかのつまみを通り、`AudioListener` に届きます。`AudioListener` は、ふつうカメラに付いている耳の役です。途中のつまみを一枚にまとめた道具が **Audio Mixer** です。BGM、声、効果音を別々の組に分け、組ごとに音量を決められます。
+
+BGM の設定と Master を動かしてください。声と BGM の差が変わるのは、どちらでしょう。
+
+<Lab scene="07-sound/chain" caption="右端が、出口での波の高さです。BGM には「設定」と「説明中」の二つのつまみがあります。" />
+
+Master は両方に効くので、下げても差は変わりません。声が負けているときに Master を上げると、うるさくなるだけです。差を変えたいなら、BGM か声の組を動かします。
+
+「まったく聞こえない」ときは、音が出る側から順に見ます。途中の一つでも閉じていれば、その先には届きません。
+
+<Lab scene="07-sound/meters" caption="上から下へ音が流れます。右のメーターが動いている所までは、音が届いています。" />
+
+距離で小さくなる計算は、`AudioSource` の側で先に済みます。遠くの音が聞こえないとき、組の音量を上げて補うと、近くへ来たときにうるさくなります。先に `AudioSource` の距離の設定を見ます。
+
+<Lab scene="07-sound/distance" caption="緑の線が、距離ごとの声の大きさです。組を上げると、線が丸ごと上へ動きます。" />
+
+## スライダーの 50% を、-40 にしてはいけない
+
+設定画面のスライダーは 0〜100% です。一方、Audio Mixer のつまみは **dB（デシベル）** という目盛りで、-80 から上へ続きます。dB は、音の波の高さを「何倍か」で表す目盛りです。6 下げると高さは約半分、20 下げると 10 分の 1 になります。
+
+-80 から 0 を等分して、50% を -40 にするとどうなるでしょう。
+
+<Lab scene="07-sound/db" caption="曲がった実線が倍率から直した値、赤い点線が等分した値です。右の波で、出口での高さを比べます。" />
+
+<Run src="unity-studio/07-sound/db.cs" />
+
+等分の 50% は、波の高さでは元の 1% です。つまみを半分にしただけで、ほとんど消えてしまいます。症状は「スライダーの右端だけで音が変わる」です。
+
+倍率から直すには `20 * Math.Log10(割合)` を使います。`Math.Log10` は「10 を何回掛けた数か」を答える計算です。0.1 なら -1 なので、20 を掛けて -20 dB になります。
+
+0% だけは計算できません。10 で何回割っても、0 にはならないからです。そのまま入れると「マイナスの無限大」になるので、先に -80 と決めておきます。`percent` の配列に 5 を足し、-26.0 dB になるか確かめてください。
+
+Unity では、組の `Volume` をスクリプトから動かせるように公開（Expose）し、名前を付けます。
+
+```csharp
+void Start()
+{
+    SetMusic(savedPercent);
+}
+
+void SetMusic(int percent)
+{
+    float ratio = Mathf.Max(percent / 100f, 0.0001f);
+    bool found = mixer.SetFloat("MusicVolume", 20 * Mathf.Log10(ratio));
+    if (!found) Debug.LogWarning("MusicVolume が見つかりません");
+}
+```
+
+`0.0001` は、ちょうど -80 dB にあたる割合です。0 をこの数に置き換えて、計算できない場合をなくしました。
+
+:::caution[起動してすぐの Awake では動かさない]
+保存した音量を `Awake` や `OnEnable` で `SetFloat` に渡すと、そのあとの準備で上書きされることがあります。「スライダーを触ると直るのに、起動した直後だけ大きい」なら、`Start` 以降に移します。
+:::
+
+<Lab scene="07-sound/boot" caption="太い線が BGM のつまみの値です。左から右へ、起動の順番で進みます。" />
+
+## 同じチャイムが重なると、割れる
+
+一つのチャイムでは割れません。同じ瞬間に三つ鳴らすと、波の高さが足されます。出せる高さには上限があり、越えた分は平らに切り取られます。それが割れた音の正体です。
+
+<Lab scene="07-sound/overlap" caption="緑の枠が、出せる高さの範囲です。枠を越えた赤い所が欠けます。" />
+
+<Run src="unity-studio/07-sound/overlap.cs" />
+
+`delay` を 1 にした行では、三つの波の山がそろわず、最大は 40 で済みました。波の一周より短い間だけずらした、きれいな模型だからです。本物の音は形が複雑なので、これほどうまくは打ち消しません。
+
+直し方は三つあります。一つ一つを小さくする、少しずらす、同時に鳴らす数を決める。会場のチャイムなら、三つ目が効きます。十人が押しても、十個分の音は要りません。
+
+<Lab scene="07-sound/limit" caption="棒の長さが、チャイム 1 個の 500 ms です。押す間隔と、同時に鳴らす数を変えてください。" />
+
+`PlayOneShot` は、前の音を止めずに重ねて鳴らします。数の制限はしてくれないので、自分で決めます。演習 2 で、この判断を書きます。
+
+Unity 全体にも、同時に鳴らせる声の数の上限があります。越えると、優先度の低い音から聞こえなくなります。`AudioSource` の `Priority` は、数が小さいほど優先されます。「人が増えると、大事な声だけ途切れる」なら、声の `Priority` を小さくし、チャイムの数を減らします。
+
+<Lab scene="07-sound/voices" caption="枠の数は、図に収まるよう 8 個にしました。実際の数はプロジェクトの設定で決まります。" />
+
+## 説明の間だけ、BGM を沈める
+
+説明が始まったら BGM を 12 dB 下げ、終わったら戻します。書いてみると、二人の説明が重なった日に、声がまた埋もれました。一人目が終わったとき、BGM を戻してしまったのです。
+
+二人目が話し始める時刻を動かし、問題が出る時刻と出ない時刻を探してください。
+
+<Lab scene="07-sound/duck" caption="緑が話している時間、紫が BGM の大きさです。赤い囲みで、声が BGM に負けています。" />
+
+<Run src="unity-studio/07-sound/duck.cs" />
+
+5 秒の行だけ、二つの答えが違います。話している人数を数え、0 人になったときにだけ戻せば、何人重なっても正しく動きます。`(5, -1)` と `(8, -1)` の行を消すと、最後まで戻りません。数え方で直すなら、足したら必ず引く、と組にしておきます。説明が途中で止まったときも、引く処理を通します。
+
+### 設定と演出で、つまみを取り合わない
+
+もう一つ、起きやすい不具合があります。来場者が BGM を 50% にしたのに、説明が終わると 100% に戻る。設定と演出が、同じつまみに書き込んでいるからです。
+
+<Viz id="step-diagram" caption="一つのつまみに二人が書く場合と、つまみを分けた場合を比べます。" props={{
+  title: '設定のつまみと、説明中のつまみ',
+  summary: '同じつまみを使うと、説明の終わりに設定が消えます。組を二段に分けると、説明のつまみだけを 0 に戻せます。',
+  rows: [
+    [{ id: 'who', label: '今していること', detail: '来場者が 50% にする', tone: 'neutral' }],
+    [{ id: 'music', label: '設定のつまみ', detail: '-6 dB', tone: 'value' }, { id: 'duck', label: '説明中のつまみ', detail: 'まだない', tone: 'reference' }],
+    [{ id: 'out', label: 'BGM の大きさ', detail: '-6 dB', tone: 'accent' }],
+  ],
+  edges: [['who', 'music'], ['who', 'duck'], ['music', 'out'], ['duck', 'out']],
+  steps: [
+    { note: '来場者が BGM を 50% にしました。つまみは -6 dB です。', active: ['music', 'out'] },
+    { note: 'つまみが一つなら、説明の終わりに 0 dB へ戻します。来場者の 50% は消えました。', active: ['music', 'out'], values: { who: '説明が終わる', music: '0 dB', out: '0 dB' } },
+    { note: 'つまみを分けます。説明中は、右だけを -12 dB にします。', active: ['duck', 'out'], values: { who: '説明が始まる', duck: '-12 dB', out: '-18 dB' } },
+    { note: '終わったら、右だけを 0 dB に戻します。左の -6 dB は残っています。', active: ['duck', 'out'], values: { who: '説明が終わる', duck: '0 dB', out: '-6 dB' } },
+  ],
+}} />
+
+Audio Mixer では、組の中に子の組を作れます。BGM を子の組へ流し、子を演出用、親を設定用にします。dB は倍率なので、二段を通った結果は足し算で求められます。
+
+つまみの値の組み合わせを保存し、切り替える機能（Snapshot）もあります。ただ、`SetFloat` で動かしたつまみは、その切り替えに従わなくなります。どのつまみをどちらで動かすかを、先に決めておきます。
+
+## 小さな音で、通り道を確かめる
+
+素材がなくても、自分で録った手拍子や机をたたく音で試せます。
+
+1. まず再生音量を小さくします。シーンに `Audio Listener` が一つだけあることを確かめます。Main Camera にあればそれを使います。なければ空の GameObject に一つ付けます。
+2. 別々の GameObject に `Audio Source` を一つずつ付け、BGM、声、チャイムの役にします。それぞれに音声ファイルを割り当て、`Spatial Blend` は 2D にします。BGM と声は `Play On Awake` と `Loop` をオン、チャイムは両方オフです。
+3. Audio Mixer を作り、`Music`、`Voice`、`Chime` の組を足します。それぞれの `Audio Source` の `Output` に対応する組を選びます。
+4. 再生し、BGM と声のメーターを見ます。動かなければ、音声ファイルと `Output` を確かめます。`Edit in Play Mode` を押し、声が聞き取れるまで BGM を下げます。下げた dB を書き留めます。
+5. いったん停止し、チャイムと同じ GameObject に次の `ChimeTest.cs` を付けます。再生し直すと 1 秒後に音が重なります。まず Copies を 1、次に 3 にして、Chime と Master の山の高さを比べます。
+
+<details>
+<summary>同じ音を重ねるコード（ChimeTest.cs）</summary>
+
+```csharp
+using UnityEngine;
+
+public class ChimeTest : MonoBehaviour
+{
+    public int copies = 1;
+
+    void Start() => Invoke(nameof(Ring), 1f);
+
+    void Ring()
+    {
+        var source = GetComponent<AudioSource>();
+        if (source.clip == null)
+        {
+            Debug.Log("チャイムの音声を選んでください");
+            return;
+        }
+        for (int i = 0; i < copies; i++)
+            source.PlayOneShot(source.clip, 0.2f);
+    }
+}
+```
+
+`PlayOneShot` は前の音を止めず、別の音を重ねます。ここでは一つの音を 0.2 倍に抑えました。Master が 0 dB を越えるなら、音量をさらに下げて試します。
+
+</details>
+
+<ConceptDiagram diagram={{
+  summary: '一つの組だけメーターが動かないときと、三つとも動くのに聞こえないときで、見直す場所を分けます。',
+  rows: [
+    [{ id: 'ring', label: '再生中のメーターを見る' }],
+    [{ id: 'one', label: 'Chime だけ動かない', tone: 'reference' },
+     { id: 'all', label: 'Master まで動く', tone: 'value' }],
+    [{ id: 'clip', label: '音声と Output', detail: 'チャイムに割り当てたか' },
+     { id: 'listen', label: '聞く側の設定', detail: 'Listener が一つあるか' }],
+    [{ id: 'low', label: '小さい音で試し直す', tone: 'success' }],
+  ],
+  edges: [['ring','one'], ['ring','all'], ['one','clip'], ['all','listen'], ['clip','low'], ['listen','low']],
+}} />
+
+`Edit in Play Mode` で動かした値は、止めても残ります。[保存された値の回](../02-lifetime/)で見たとおり、実行中に素材を変えているからです。
+
+イヤホン、端末のスピーカー、会場のスピーカーで聞き比べると、ちょうどよい値は変わります。数値で差を決め、最後は聞いて直します。ブラウザ向けに書き出すときは、Audio Mixer の一部の機能しか使えません。早いうちに書き出して確かめます。
+
+## 演習
+
+<Exercise id="unity-studio-07-ex1" title="設定の音量に、説明中の分を足す" starter="unity-studio/07-sound/ex1.starter.cs" solution="unity-studio/07-sound/ex1.cs" hints={["percent が 0 なら、計算せずに -80 を返します。", "percent / 100.0 と書くと、整数の割り算で 0 になるのを防げます。", "説明中は 12 を引き、Math.Max(-80, 値) で下限を守ります。"]}>
+来場者の設定を dB に直し、説明中ならさらに 12 下げてください。どちらの場合も -80 より下にはしません。
+
+**期待される出力**
+
+```text
+設定 100% ふだん: 0.0 dB
+設定 50% ふだん: -6.0 dB
+設定 50% 説明中: -18.0 dB
+設定 0% 説明中: -80.0 dB
+```
+
+最後の行が -92.0 になったら、12 を引いたあとの下限が抜けています。
+</Exercise>
+
+どの設定で試すと抜けに気付けるか、確かめてください。
+
+<Lab scene="07-sound/bottom" caption="丸が来場者の設定、矢印が説明中に下げる分です。床の線が -80 です。" />
+
+<Exercise id="unity-studio-07-ex2" title="チャイムを、同時に二つまで鳴らす" starter="unity-studio/07-sound/ex2.starter.cs" solution="unity-studio/07-sound/ex2.cs" hints={["endings には、鳴っているチャイムが終わる時刻を入れます。", "数える前に endings.RemoveAll(end => end <= now) で、終わった物を外します。", "鳴らしたら now + 500 を足します。見送ったときは足しません。"]}>
+1 個のチャイムは 500 ms 続きます。ボタンが押された時刻の順に、鳴らすか見送るかを決めてください。ちょうど終わる時刻なら、次を鳴らせます。
+
+**期待される出力**
+
+```text
+0 ms: 鳴らす
+100 ms: 鳴らす
+200 ms: 見送る
+500 ms: 鳴らす
+550 ms: 見送る
+600 ms: 鳴らす
+```
+</Exercise>
+
+出力が合わないときは、止まった回の `endings` の中身を、図と見比べます。
+
+<Lab scene="07-sound/queue" caption="鳴っている棒の右端が、終わる時刻です。点線より左で終わった棒は、もう外してあります。" />
+
+## 知識チェック
+
+<Quiz id="unity-studio-07-quiz" questions={[
+  { q: '声が BGM に負けています。Master を 10 dB 上げると、二つの差はどうなりますか。', choices: ['声のほうが 10 dB 大きくなる', '差は変わらない', 'BGM だけが大きくなる'], answer: 1, explain: 'Master は、全部が合わさったあとのつまみです。両方が同じだけ大きくなります。差を変えるには、声か BGM の組を動かします。' },
+  { q: '設定 10% を dB に直すと、いくつですか。', choices: ['-72 dB', '-10 dB', '-20 dB'], answer: 2, explain: '波の高さを 10 分の 1 にするのが -20 dB です。-72 は -80 から 0 を等分した値で、ほとんど聞こえません。% の数字をそのままマイナスにしても合いません。' },
+  { q: '0% のときだけ、先に -80 と決めるのはなぜですか。', choices: ['0 からは倍率の計算ができないから', '-80 が耳にいちばん心地よいから', '0% は使われないから'], answer: 0, explain: '計算するとマイナスの無限大になります。0% は音を消したい人が使う、大事な設定です。下限を自分で決めておきます。' },
+  { q: '一人目の説明が終わると、二人目の途中で BGM が大きくなりました。どう直しますか。', choices: ['二人目の声を、先に録り直す', 'BGM を戻すのをやめる', '話している人数を数え、0 人のときだけ戻す'], answer: 2, explain: 'まだ話している人がいるかを、戻す前に調べます。戻すのをやめると、説明のあとも静かなままです。録り直しても、重なれば同じことが起きます。' },
+  { q: 'チャイムを 10 個同時に鳴らすと割れます。先に試すのはどれですか。', choices: ['Priority を全部 0 にする', '同時に鳴らす数を減らす', '端末の音量を上げる'], answer: 1, explain: '足された波が上限を越えています。重なる数を減らせば、高さも下がります。優先度をそろえても重なりは同じで、端末の音量を上げても欠けた波は戻りません。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 音は、`AudioSource`、組、Master、`AudioListener` の順に通る。メーターで、どこまで届いたかを見る。
+- dB は倍率の目盛り。% を等分せず、`20 * Log10(割合)` で直し、0% は先に分ける。
+- 同じ音が同時に重なると波が足され、上限を越えると割れる。同時に鳴らす数を決める。
+- BGM を下げている理由がまだ残っているかを数え、全部なくなってから戻す。
+- 設定と演出のつまみは分ける。
+</Summary>
+
+最後は、閉館の合図に紙ふぶきを降らせます。[次の回](../08-budget/)では、パソコンでは滑らかだった演出がスマホで引っ掛かる理由を、これまでの調べ方を使って探します。

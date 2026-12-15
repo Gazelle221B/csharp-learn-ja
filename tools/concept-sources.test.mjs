@@ -43,6 +43,7 @@ test('reads quiz questions, choices, explanations and hints without evaluating e
   const result = parseLesson(source, 'quiz.mdx');
   assert.equal(result.quizCount, 1);
   assert.equal(result.quizQuestions, 2);
+  assert.deepEqual(result.quizPrompts.map(({ text, line }) => [text, line]), [['`if` は何？', 2], ['次の問題', 3]]);
   assert.deepEqual(result.code.map(({ text, line, kind }) => ({ text, line, kind })), [
     { text: 'if', line: 2, kind: 'quiz' },
     { text: 'foreach', line: 2, kind: 'quiz' },

@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 1
 module:
-  minutes: 30
+  minutes: 33
   level: 中級
   objectives:
     - Func と Action を使って、関数を変数に入れて呼び出せる
@@ -28,6 +28,7 @@ references:
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { delegateDiagrams } from '../../../viz/csharp/ratio-4-functional';
+import { bookmarks, readTime } from '../../../viz/csharp/evaluation-steps';
 
 ここまでのプログラムでは、メソッドは「呼び出すもの」でした。C# では、あとから呼び出したいメソッドを変数に入れたり、別のメソッドに渡したりもできます。このページでは、こうして渡したり呼び出したりできる処理を「関数」とも呼びます。
 たとえば、配列から値を選ぶとき、どの値を残すかだけを関数で渡せます。偶数を選ぶ場合も、3 の倍数を選ぶ場合も、配列を端から見る部分は共通です。
@@ -144,6 +145,24 @@ Console.WriteLine(add5(10));   // 15
 - `MakeCounter` を呼ぶたびに別の `n` が作られるので、`a` と `b` のカウントは独立している
 
 取り込まれた変数は、それを使うラムダ式が存在する限り、メソッドが終わっても残ります。
+
+### しおりを動かす関数と読む関数
+
+本 A と B の 8 ページにしおりを挟みます。A の位置を控え、A だけ 23 ページに移したら、控え、A、B の順に何が出るでしょうか。
+
+`MakeBookmark` は、動かす `Move` と読む `Read` を[タプル](../../types/04-tuples/)で 1 組にして返します。
+
+<Run src="functional-and-linq/01-delegates-and-lambdas/bookmarks.cs" />
+
+<Viz id="step-diagram" caption="縦の矢印をたどって、書き込む先と読み出す元を確かめましょう。" props={bookmarks} />
+
+`a.Move` と `a.Read` は、1 回目の呼び出しでできた **同じ変数 `page`** を使います。`b.Read` が読むのは 2 回目の `page` です。
+
+移動前に用意した `before` と `later` の違いは、どこで `()` を付けたかです。
+
+<Viz id="step-diagram" caption="整数を控えるときと、読む関数を取っておくときの違いです。" props={readTime} />
+
+`before` には整数の 8 を写しました。`later()` は今の位置を読みます。`a.Move(23)` の `23` だけを `41` に変えて、`控え 8 / A 41 / B 8` になるか試しましょう。
 
 ### ループ変数の落とし穴
 

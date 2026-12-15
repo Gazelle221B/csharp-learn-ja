@@ -1,0 +1,16 @@
+交代の順番 AAABBB
+  A 読む  手元 0 / count 0
+  A 足す  手元 1 / count 0
+  A 書く  手元 1 / count 1
+  B 読む  手元 1 / count 1
+  B 足す  手元 2 / count 1
+  B 書く  手元 2 / count 2
+  最後の count は 2
+交代の順番 ABABAB
+  A 読む  手元 0 / count 0
+  B 読む  手元 0 / count 0
+  A 足す  手元 1 / count 0
+  B 足す  手元 1 / count 0
+  A 書く  手元 1 / count 1
+  B 書く  手元 1 / count 1
+  最後の count は 1

@@ -8,13 +8,14 @@ tldr:
 sidebar:
   order: 9
 module:
-  minutes: 25
+  minutes: 30
   level: 中級
   objectives:
     - namespace で型をグループ化し、完全修飾名で参照できる
     - using、using static、global using、別名を使い分けられる
     - ファイルスコープの namespace を使って、複数ファイルに型を分けられる
     - partial クラスの用途を説明できる
+    - Main から始まるプログラムを、入口から順にたどれる
   prerequisites:
     - "[ジェネリック](../08-generics/)"
 references:
@@ -28,6 +29,9 @@ references:
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { namespaceDiagrams } from '../../../viz/csharp/ratio-7-namespaces';
+import ProgramReadingMap from '../../../viz/csharp/program-reading-map.astro';
+import ProgramReadingFigure from '../../../viz/csharp/program-reading-figure.astro';
+import { programReadingDiagrams } from '../../../viz/csharp/program-reading-diagrams';
 
 プログラムが大きくなると、クラスの数が増えて、同じ名前をつけたくなる場面が出てきます。
 たとえば「`Logger`」は、どのライブラリにも 1 つはありそうな名前です。
@@ -248,6 +252,50 @@ partial class Report
 自分で書くコードでは、使う機会は多くありません。
 大きなクラスは、「注文を記録する」「メールを送る」のように、仕事ごとに分けられないか考えます。
 
+## Main から始まるプログラムを読む
+
+少し前の本や教材を開くと、`using System;` や `static void Main` で始まる長いコードが出てきます。
+囲みが多くて身構えますが、中の仕事は、これまで書いてきたプログラムと変わりません。
+写真の印刷代を、2 通りの形で求めてみます。1 枚 30 円で、最後に封筒代の 20 円を足します。
+
+<Run src="oop/09-namespaces/entry-short.cs" />
+
+次は、同じ計算を `Main` を書く形にしたものです。
+最初に動くのは何行目でしょうか。予想してから実行してください。
+
+<Run src="oop/09-namespaces/entry-main.cs" />
+
+最初に動くのは、13 行目の `Main` です。`Fee` は上に書いてありますが、呼ばれるまで動きません。
+どちらの形でも、`140 円` と表示されます。
+
+<ProgramReadingMap />
+
+`Main` が動くとき、`Program` のインスタンスはまだありません。
+そのため、`new` しなくても呼べるように [`static`](../04-static/) を付けます。`Fee` も同じです。
+`args` は、始めるときに外から渡された文字列が入る配列です。ここでは使いません。
+
+### 数を変えて、戻る所を追う
+
+`count` を 4 から 6 に変えると、`Fee` に渡る数と、戻ってくる数はいくつになるでしょうか。
+2 つの数を紙に書いてから、図の枚数を 6 にして「次へ」を押してください。
+
+<ProgramReadingFigure kind="trace" caption="「短い形」に替えると行番号は変わりますが、行って戻る順番は同じです。" />
+
+`int total = Fee(count);` の行は 2 回光ります。`Fee` を呼ぶときと、戻った値を `total` に入れるときです。
+`count` と `sheets` は別の変数で、渡るのは[値のコピー](../../control-flow/06-methods/#引数は値のコピーで渡される)です。
+
+上の 2 つの実行例でも、`int count = 4;` の 4 を 6 に変えてみましょう。
+図の「画面」と同じ金額が、両方に出れば成功です。
+
+長いコードを初めて開いたときも、入口を探し、呼ばれたメソッドへ移り、戻り値が入る所を見る、という順で読めます。
+
+手元で試すときは、1 つ注意があります。新しいプロジェクトの `Program.cs` には、直接書いた文が最初から入っています。
+その文を消してから、`Main` のあるコードを貼ってください。
+
+文の下に例を丸ごと貼ると、途中に `using System;` が来て、エラー `CS1529` になります。次の図は `using` を先頭に置いたうえで、元の文を残すか消すかを比べたものです。
+
+<ConceptDiagram diagram={programReadingDiagrams.pasteMain} />
+
 ## 演習
 
 <Exercise id="oop09-ex1" title="名前空間に入れる" starter="oop/09-namespaces/ex1.starter.cs" solution="oop/09-namespaces/ex1.cs" hints={["ファイルの末尾で namespace Zoo.Animals { … } のブロックを書き、その中に Cat クラスを移します。", "名前空間の外から使うので、先頭の using Zoo.Animals; のコメントを外します。"]}>
@@ -296,4 +344,5 @@ partial class Report
 - `global using` は、プロジェクト全体で有効な `using`。
 - プロジェクトフォルダー以下の `.cs` は、すべて同じプロジェクトにコンパイルされる。
 - `partial` クラスは、1 つのクラスを複数の宣言に分ける。主に自動生成コードとの併用で使う。
+- `Main` のあるコードは、ファイルの上からではなく `Main` から読む。呼び出した行には、戻り値を持って帰ってくる。
 </Summary>

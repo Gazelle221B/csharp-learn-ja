@@ -1,0 +1,223 @@
+---
+title: 結合で茶葉と記録を並べる
+description: 茶葉三種類の一覧が、記録を添えると四行や五行になる理由を、C# のループと SQLite の結合で追います。
+tldr:
+  - '🎯 まだ試していない茶葉も一覧に出せる!'
+  - '💡 茶葉と一杯が組になるたび一行増える'
+  - '⚠️ 未採点でも記録がある場合に注意'
+sidebar:
+  order: 3
+module:
+  minutes: 35
+  level: 中級
+  objectives:
+    - 一対多の対応から結果の行数を予測できる
+    - INNER JOIN と LEFT JOIN を目的別に選択できる
+    - 一致しない行と未採点の行を区別できる
+    - 条件を置く場所で結果が変わる理由を説明できる
+  prerequisites:
+    - '[飲みたい一杯を条件で探す](../02-query/)'
+references:
+  - title: 'SQLite — SELECT の FROM と結合の種類（英語）'
+    url: https://www.sqlite.org/lang_select.html
+  - title: 'SQLite — JOIN の構文図（英語）'
+    url: https://www.sqlite.org/syntax/join-clause.html
+---
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { diagrams } from '../../../viz/database/03-join.mjs';
+
+戸棚を整理するので、一度もいれていない袋を探します。
+名前の横に一杯ずつの記録を並べたところ、探していたほうじ茶だけが消えました。
+どの段階で消えたのか、袋と記録のカードを重ねて追いましょう。
+
+ブラウザの実行例と演習は **C# の模型** です。[二重のループ](../../control-flow/03-loops/)で組を作ります。
+**SQL は SQLite 用** です。空のデータベースに次の準備を一度入れ、下へ進みます。
+`-- →` は結果の一行です。値がない欄は `NULL` と表示します。
+
+<details>
+<summary>準備用 SQL を開く（茶葉 3 種類と記録 4 件）</summary>
+
+```sql
+PRAGMA foreign_keys = ON;
+CREATE TABLE Tea (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL
+);
+CREATE TABLE Brew (
+  id INTEGER PRIMARY KEY,
+  tea INTEGER NOT NULL REFERENCES Tea(id),
+  sec INTEGER NOT NULL,
+  score INTEGER
+);
+INSERT INTO Tea (id, name)
+VALUES (1, '煎茶'), (2, '紅茶'), (3, 'ほうじ茶');
+INSERT INTO Brew (id, tea, sec, score)
+VALUES (11, 1, 60, 4), (12, 2, 90, NULL),
+       (13, 1, 90, 5), (14, 1, 45, 0);
+```
+
+</details>
+
+## 袋の数で予想すると合わない
+
+一袋から何度でもお茶をいれられます。一杯に使うのは、ここでは一種類と決めています。
+このように一つの茶葉の行に、複数の記録の行が対応できる関係を **一対多** と呼びます。
+
+<Viz id="step-diagram" caption="茶葉 1 は 11、13、14 番と組になります。記録 11 の側からは茶葉を一つに絞れます。" props={diagrams.match} />
+
+外のループで茶葉を一つ選び、内側で四杯を調べます。
+最初の煎茶で何行出るでしょう。最後のほうじ茶ではどうでしょう。
+
+<Run src="database/03-join/pairs.cs" />
+
+<Viz id="step-diagram" caption="煎茶を選んだまま四杯を調べると、二杯目だけを飛ばし、三つの組を出力します。" props={diagrams.loop} />
+
+表示するたびに茶葉の名前が出ても、茶葉の表の行は増えていません。
+同じ煎茶に別の記録が対応しています。名前だけを見て重複を消すと、一杯ごとの違いを失います。
+
+<Viz id="step-diagram" caption="茶葉は三種類ですが、一致した組を足すと 3 ＋ 1 ＋ 0 で四行になります。" props={diagrams.count} />
+
+## 番号を合わせて結合する
+
+複数の表の行を対応させて読む操作を **結合** といいます。
+`INNER JOIN` は、`ON` に書いた条件が真になる組だけを返す内部結合です。
+`Tea AS t` で、この文の中だけ茶葉の表を `t` と短く呼びます。`b` は一杯の表です。
+
+```sql
+SELECT t.name, b.id
+FROM Tea AS t INNER JOIN Brew AS b
+  ON t.id = b.tea
+ORDER BY t.id, b.id;
+-- → 煎茶 11
+-- → 煎茶 13
+-- → 煎茶 14
+-- → 紅茶 12
+```
+
+<Viz id="step-diagram" caption="茶葉の id と比べる列は一杯の tea です。記録番号の 13 は茶葉番号 1 と一致しません。" props={diagrams.columns} />
+
+`ON` の右側を `b.id` に変えると、今回は一行も出ません。
+仮に番号の範囲が重なっていたら、違う意味の番号でも偶然一致します。
+結果が一行でも出たかに加え、見覚えのある 13 番が煎茶につながったかを調べましょう。
+
+## 一致がなくても袋を残す
+
+`LEFT JOIN` は、左に置いた表の行を残す左外部結合です。
+相手が一つもない場合に限り、右の表の欄を `NULL` にした一行を補います。
+まず C# で一致件数が 0 のときに「なし」を表示します。
+
+<Run src="database/03-join/keep.cs" />
+
+<Viz id="step-diagram" caption="一致がある紅茶はその一行を使い、ほうじ茶にだけ右側の欄が空の一行を補います。" props={diagrams.pad} />
+
+```sql
+SELECT t.name, b.id, b.score
+FROM Tea AS t LEFT JOIN Brew AS b
+  ON t.id = b.tea
+ORDER BY t.id, b.id;
+-- → 煎茶 11 4
+-- → 煎茶 13 5
+-- → 煎茶 14 0
+-- → 紅茶 12 NULL
+-- → ほうじ茶 NULL NULL
+```
+
+最後の二行は点数が同じように見えます。紅茶の番号欄には 12 があり、ほうじ茶にはありません。
+もともと空にならない記録の主キー `b.id` を見れば、この違いが分かります。
+
+<Viz id="step-diagram" caption="紅茶の点数は元から空欄です。ほうじ茶の二つの空欄は、結合で補ったものです。" props={diagrams.which} />
+
+```sql
+SELECT t.name
+FROM Tea AS t LEFT JOIN Brew AS b ON t.id = b.tea
+WHERE b.id IS NULL
+ORDER BY t.id;
+-- → ほうじ茶
+```
+
+<Viz id="step-diagram" caption="茶葉を左に置いたときに未開封の袋を拾えます。一杯を左にすると元の四杯が出発点です。" props={diagrams.side} />
+
+## 長くいれた記録だけを添える
+
+今度は全ての袋を見せたまま、90 秒以上の記録だけを添えます。
+C# の `hits` を作る条件を見てください。時間を調べてから「なし」を出すか決めています。
+
+<Run src="database/03-join/long.cs" />
+
+<Viz id="step-diagram" caption="茶葉番号と時間の両方で組を作ると、ほうじ茶に相手がなくても左の行が残ります。" props={diagrams.on} />
+
+```sql
+SELECT t.name, b.id
+FROM Tea AS t LEFT JOIN Brew AS b
+  ON t.id = b.tea AND b.sec >= 90
+ORDER BY t.id, b.id;
+-- → 煎茶 13
+-- → 紅茶 12
+-- → ほうじ茶 NULL
+```
+
+では、時間の条件を `WHERE` に移すとどうなるでしょう。
+結合の結果からさらに選ぶため、補った行でも時間を調べます。
+`NULL` が 90 以上かは不明なので、ほうじ茶が消えます。
+
+```sql
+SELECT t.name, b.id
+FROM Tea AS t LEFT JOIN Brew AS b ON t.id = b.tea
+WHERE b.sec >= 90
+ORDER BY t.id, b.id;
+-- → 煎茶 13
+-- → 紅茶 12
+```
+
+<Viz id="step-diagram" caption="WHERE の判定で、短い二杯と時間が分からない一行が落ちます。" props={diagrams.after} />
+
+90 を 91 に変えた場合も考えてみてください。条件を `ON` に置いた例なら三種類とも記録欄が空で残ります。
+`WHERE` に置いた例なら 0 行です。「長い記録がある茶葉だけ」が目的なら、後者の絞り込みが役に立ちます。
+
+## 演習
+
+<Exercise id="database-03-ex1" title="未開封の袋を探す" starter="database/03-join/ex1.starter.cs" solution="database/03-join/ex1.cs" hints={["hits はその茶葉に対応する記録の配列です。","Length が 0 のときに名前を出します。"]}>
+C# で一致する記録が一杯もない茶葉名だけを、一行ずつ茶葉番号順に表示してください。
+
+期待される出力
+
+```text
+ほうじ茶
+```
+</Exercise>
+
+<Viz id="step-diagram" caption="紅茶は未採点でも一杯あります。件数が 0 の袋だけを通します。" props={diagrams.none} />
+
+<Exercise id="database-03-ex2" title="高得点の記録を添える" starter="database/03-join/ex2.starter.cs" solution="database/03-join/ex2.cs" hints={["hits に格納する前に点数を調べます。","記録の有無は点数の条件を適用した後の Length で判断します。"]}>
+4 点以上の記録を茶葉ごとに並べます。茶葉名と記録番号を半角空白で区切り、該当しない袋には番号の代わりに「なし」と書きます。茶葉番号順、各袋の中では配列順です。
+
+期待される出力
+
+```text
+煎茶 11
+煎茶 13
+紅茶 なし
+ほうじ茶 なし
+```
+</Exercise>
+
+<Viz id="step-diagram" caption="紅茶は点数の条件を通らず、ほうじ茶にはもともと記録がありません。どちらにも一行必要です。" props={diagrams.high} />
+
+## 知識チェック
+
+<Quiz id="database-03-quiz" questions={[
+  { q: "煎茶だけで内部結合の結果は何行？", choices: ["一行","二行","三行"], answer: 2, explain: "11、13、14 の三組です。袋の数や高得点の数ではありません。" },
+  { q: "未開封の袋も残すには？", choices: ["茶葉を左にした LEFT JOIN","記録を左にした LEFT JOIN","INNER JOIN"], answer: 0, explain: "残す側は茶葉です。記録から始めると未開封の行がなく、内部結合でも一致が必要です。" },
+  { q: "記録がないと判断できるのは？", choices: ["b.score が NULL","b.id が NULL","点数が 0"], answer: 1, explain: "主キーは元の記録で必ず埋まります。点数は未採点にも 0 点にもなります。" },
+  { q: "全ての袋に 91 秒以上の記録だけを添えるには？", choices: ["WHERE に時間を書く","時間を無視する","ON に時間も含める"], answer: 2, explain: "ON で相手を絞ると三袋が残ります。WHERE では全て落ち、時間を無視すると短い記録まで出ます。" },
+]} />
+
+## まとめ
+
+<Summary>
+- 一対多の結合では、一致する組の数だけ行ができる。
+- 左外部結合で相手の有無を見るときは、右の主キーを調べる。
+- ON は組を作る条件、WHERE はできた行を残す条件として読む。
+</Summary>
+
+次は[数える単位を決めて集計する](../04-group/)に進みます。

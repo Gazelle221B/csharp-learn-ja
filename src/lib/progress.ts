@@ -1,6 +1,9 @@
 export const progressKey = 'cslearn:v1';
+// Review schedule for knowledge checks (src/lib/review-store.ts); a reset clears it too.
+export const reviewKey = 'cslearn:review:v1';
 const lastPageKey = 'cslearn:last';
 const changeEvent = 'cslearn:progress';
+const resetEvent = 'cslearn:reset';
 
 interface Progress {
   modules: Record<string, true>;
@@ -48,11 +51,27 @@ export function saveProgress<K extends keyof Progress>(
 export function resetProgress() {
   try {
     localStorage.removeItem(progressKey);
+    localStorage.removeItem(reviewKey);
+    localStorage.removeItem(lastPageKey);
   } catch {
     return false;
   }
+  // A quiz can be in progress even when there is no saved score to remove.
+  // Notify the other tabs once and leave no personal data or permanent key.
+  try {
+    localStorage.setItem(resetEvent, '1');
+    localStorage.removeItem(resetEvent);
+  } catch { /* A restricted store must not prevent an in-page reset. */ }
+  window.dispatchEvent(new Event(resetEvent));
   window.dispatchEvent(new Event(changeEvent));
   return true;
+}
+
+export function onProgressReset(reset: () => void) {
+  window.addEventListener(resetEvent, reset);
+  window.addEventListener('storage', (event) => {
+    if (event.key === null || (event.key === resetEvent && event.newValue === '1')) reset();
+  });
 }
 
 export function readLastPage() {

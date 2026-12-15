@@ -1,0 +1,30 @@
+---
+title: みんなで使う空間のしくみ
+description: 同じ展示を何人かで動かし、途中から来た人にも同じ状態を見せます。
+tldr:
+  - '🎯 参加した時刻が違っても、同じ展示を見られるようにする'
+  - '💡 一度だけ鳴る音と、後から来た人にも見せたい状態を分ける'
+  - '⚠️ 操作を受け取った人と、変更を確定する人を区別する'
+sidebar:
+  order: 0
+  label: 概要
+---
+import { PathLessonMap, PathProgress } from '../../../components';
+
+展示室で誰かがボタンを押すと、音が鳴って展示が切り替わります。その直後に入った人にも、音を聞かせる必要はあるでしょうか。展示はどうでしょう。
+
+[条件分岐](../control-flow/01-if/)と[配列](../control-flow/04-arrays/)を使い、複数の人からどう見えるかを一つのブラウザで試します。実際の通信や機器の準備は要りません。
+
+`List` や `Dictionary` が出てきたら[コレクション](../control-flow/05-collections/)、複数の値をまとめて受け取る書き方は[タプル](../types/04-tuples/)で確認できます。
+
+<a class="learn-button learn-primary" href="./01-framing/">第1回から始める</a>
+
+## 全6回の進め方
+
+一度だけの演出は[合図の回](./03-events/)、二人が同時に押したときは[決める係の回](./04-owner/)、途中参加なら[状態をまとめる回](./05-snapshot/)からも読めます。
+
+<PathLessonMap path="shared-worlds" />
+
+## あなたの進捗
+
+<PathProgress path="shared-worlds" />

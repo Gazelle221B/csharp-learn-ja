@@ -1,0 +1,111 @@
+---
+// 「データの扱い方とアルゴリズム」第 1〜5 回の操作できる図。
+// 図が画面に入ったときに first-viz.ts の描画を始めます。共有の登録表(src/viz/index.ts)は使いません。
+interface Props {
+  kind: 'growth' | 'handshake' | 'birthday' | 'search' | 'boundary' | 'sort' | 'stable' | 'divide' | 'bias' | 'calls' | 'routes';
+  caption: string;
+  props?: Record<string, unknown>;
+}
+
+const { kind, caption, props = {} } = Astro.props;
+---
+
+<figure class="viz-figure not-content first-figure">
+  <algo-first-figure data-kind={kind} data-props={JSON.stringify(props)}>
+    <div class="first-slot" data-viz-slot aria-busy="true">図を読み込み中…</div>
+    <noscript>この図は JavaScript を使って動かします。下の説明と、ページの実行例でも同じ数を確かめられます。</noscript>
+  </algo-first-figure>
+  <figcaption>{caption}</figcaption>
+</figure>
+
+<script>
+  import { createVizContext } from '../index';
+  import { figures } from './first-viz';
+
+  class AlgoFirstFigure extends HTMLElement {
+    private cleanup?: () => void;
+    private observer?: IntersectionObserver;
+
+    connectedCallback() {
+      const slot = this.querySelector<HTMLElement>('[data-viz-slot]');
+      const mount = figures[this.dataset.kind ?? ''];
+      if (!slot || !mount) return;
+      const start = () => {
+        this.observer?.disconnect();
+        const ctx = createVizContext();
+        try {
+          const unmount = mount(slot, ctx, JSON.parse(this.dataset.props ?? '{}'));
+          this.cleanup = () => { unmount(); ctx.dispose(); };
+          slot.setAttribute('data-loaded', '');
+        } catch {
+          ctx.dispose();
+          slot.textContent = '図を読み込めませんでした';
+        }
+        slot.removeAttribute('aria-busy');
+      };
+      if (typeof IntersectionObserver === 'undefined') {
+        start();
+        return;
+      }
+      this.observer = new IntersectionObserver((entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) start();
+      }, { rootMargin: '200px' });
+      this.observer.observe(this);
+    }
+
+    disconnectedCallback() {
+      this.observer?.disconnect();
+      this.cleanup?.();
+      this.cleanup = undefined;
+    }
+  }
+
+  if (!customElements.get('algo-first-figure')) customElements.define('algo-first-figure', AlgoFirstFigure);
+</script>
+
+<style>
+  .first-figure {
+    margin-inline: 0;
+    min-width: 0;
+  }
+
+  algo-first-figure {
+    display: block;
+    min-width: 0;
+  }
+
+  algo-first-figure[data-kind="routes"] {
+    container-type: inline-size;
+  }
+
+  /* 6 列の表に 48px のマスが入らない幅では、この図だけ本文の余白まで広げる。13rem は、文字を拡大したときの境目 */
+  @container (max-width: 326px) or (max-width: 13rem) {
+    algo-first-figure[data-kind="routes"] :global(.viz-player) {
+      --edge: var(--sl-content-pad-x, 1rem);
+      margin-inline: calc(-1 * var(--edge));
+      padding-inline: var(--edge);
+      border-inline: 0;
+      border-radius: 0;
+    }
+
+    /* 標準の文字サイズでは左右に 8px 残し、拡大したときは画面の端まで使う */
+    algo-first-figure[data-kind="routes"] :global(.viz-stage) {
+      margin-inline: calc(max(0px, 24px - 1rem) - var(--edge));
+    }
+  }
+
+  .first-slot[aria-busy="true"] {
+    aspect-ratio: 4 / 3;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--sl-color-gray-5, #b9b6c5);
+    border-radius: 12px;
+    color: var(--sl-color-text, inherit);
+  }
+
+  .first-figure figcaption {
+    margin-block-start: .5rem;
+    font-size: .875rem;
+    line-height: 1.6;
+  }
+</style>

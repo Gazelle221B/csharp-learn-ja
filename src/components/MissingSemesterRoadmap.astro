@@ -61,6 +61,7 @@ const published = lessons.filter(({ slug }) => slug).length;
   }
 
   .ms-roadmap-item {
+    container-type: inline-size;
     margin: 0;
     min-width: 0;
   }
@@ -125,6 +126,13 @@ const published = lessons.filter(({ slug }) => slug).length;
     border-radius: 999px;
     border: 1px solid currentColor;
     white-space: nowrap;
+  }
+
+  /* カードの幅を文字サイズと比べ、拡大時は本文をカード全幅へ移します。 */
+  @container (max-width: 15rem) {
+    .ms-roadmap-card { grid-template-columns: 2rem minmax(0, 1fr); }
+    .ms-roadmap-body { grid-column: 1 / -1; grid-row: 2; }
+    .ms-roadmap-badge { grid-column: 2; grid-row: 1; justify-self: end; }
   }
 
   [data-state='published'] .ms-roadmap-badge {

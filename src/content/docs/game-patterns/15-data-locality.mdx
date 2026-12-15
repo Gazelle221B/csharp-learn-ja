@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 15
 module:
-  minutes: 55
+  minutes: 60
   level: 中級
   objectives:
     - 並んだ値を順に読むと、取りに行く回数が少なくなることを、模型で数えて確かめられる
@@ -23,8 +23,12 @@ references:
     url: https://gameprogrammingpatterns.com/data-locality.html
   - title: 'Microsoft Learn: 構造体型'
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/builtin-types/struct
-  - title: 'Unity Entities パッケージの説明(英語)'
-    url: https://docs.unity3d.com/Packages/com.unity.entities@latest
+  - title: 'Unity Entities — ECS の三つの役割（英語）'
+    url: https://docs.unity3d.com/Packages/com.unity.entities@1.4/manual/concepts-intro.html
+  - title: 'Unity Entities — データの種類で対象を選ぶ（英語）'
+    url: https://docs.unity3d.com/Packages/com.unity.entities@1.4/manual/systems-entityquery-intro.html
+  - title: 'Unity Entities — SubScene と変換（英語）'
+    url: https://docs.unity3d.com/Packages/com.unity.entities@1.4/manual/conversion-subscenes.html
 ---
 import { Code } from '@astrojs/starlight/components';
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
@@ -184,6 +188,33 @@ Unity には、値を種類ごとの配列に並べて、たくさんの物を�
 
 撮影では、Play を押してから少し待ちました。雨粒の位置は、配列 `drops` の値をそのまま書き写したものです。
 
+### 速さを持つ雨粒だけを選ぶ
+
+今度は、窓に張り付いた雨粒も混ぜます。張り付いた粒には速さの欄がありません。速さが 0 の粒と、同じ扱いでよいでしょうか。
+
+Unity の `Entities` では、どの粒かを **識別する印（Entity）**、高さや速さといった **データ（Component）**、高さを更新する **処理（System）** を分けます。この三つの頭文字を取った呼び名が **ECS** です。
+
+<ConceptDiagram diagram={dataLocalityDiagrams.rainQuery} />
+
+「高さと速さがそろう粒を選ぶ」と、A と C が残ります。C は速さが 0 でも、速さの欄はあります。次の C# では、[値がないことを表せる `int?`](../../types/03-nullable/) を使い、欄がない場合を `null` でまねます。Unity の中での保存方法とは別の、選び方だけの模型です。
+
+<Run src="game-patterns/15-data-locality/query.cs" />
+
+`{ 2, null, 0 }` の真ん中を `0` に替えてから実行してください。B の高さは 8 のままです。では、出力のどこが変わりましたか。
+
+<details>
+<summary>高さのほかに比べる所と、Unity での呼び名</summary>
+
+B の「対象外」が「対象」に変わります。高さだけを出力していたら、計算に入ったかどうかを見分けられません。
+
+Unity では、持っているデータの種類の組み合わせを **Archetype** と呼びます。初めの A と C は同じ組で、B は別の組です。C だけに色の欄を付けると、C は別の組になります。
+
+それでも「高さと速さがそろう」という検索条件（`EntityQuery`）に合うのは、A と C です。色が増えても、必要な二つは残っています。組ごとに同じ種類の値をまとめておけるので、更新するときは条件に合う組から順に読めます。
+
+Unity の例に出てくる `SubScene` は、編集用に置いた物を実行時のデータに作り替えるための場面です。この変換を **Baking** といいます。上の C# を試すだけなら、追加のパッケージは要りません。
+
+</details>
+
 ## 知識チェック
 
 <Quiz id="game-patterns-15-quiz" questions={[
@@ -202,7 +233,7 @@ Unity には、値を種類ごとの配列に並べて、たくさんの物を�
 - データの局所性は、一緒に使う値を、使う順に、すき間なく並べておく形。
 - 毎フレーム使わない値まで並べると、1 回で読める数が減る。値ごとの配列に分ける手もある。
 - 値ごとの配列では番号の約束を守り、struct の配列では配列の中に直接書く。並べ直すのは、測って遅い所だけ。
-- Unity でも、値を struct の配列に並べて 1 つのループで更新できる。DOTS は、それをまとめて用意した仕組み。
+- Unity でも、値を struct の配列に並べて 1 つのループで更新できる。DOTS の一部である Entities では、必要なデータがそろう物を選んで処理できる。
 </Summary>
 
 次の回では、変わったときだけ計算し直す形を作ります。[ダーティフラグ](../16-dirty-flag/)へ進みましょう。

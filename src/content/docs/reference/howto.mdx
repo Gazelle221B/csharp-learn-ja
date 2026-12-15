@@ -24,6 +24,7 @@ sidebar:
   order: 4
 ---
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { lookupDiagrams } from '../../../viz/reference/lookup-diagrams';
 import { howtoDiagrams } from '../../../viz/reference/ratio-6-howto';
 import { Viz } from '../../../components';
 import { howtoRoute } from '../../../viz/reference/guides';
@@ -77,6 +78,8 @@ import { howtoRoute } from '../../../viz/reference/guides';
 
 <ConceptDiagram diagram={howtoDiagrams.number} />
 
+<ConceptDiagram diagram={lookupDiagrams.divide} />
+
 ## 分岐と繰り返し
 
 | やりたいこと | 書き方 | 学ぶページ |
@@ -109,6 +112,8 @@ import { howtoRoute } from '../../../viz/reference/guides';
 
 <ConceptDiagram diagram={howtoDiagrams.collection} />
 
+<ConceptDiagram diagram={lookupDiagrams.range} />
+
 ## 一覧の絞り込みと集計
 
 LINQ は、一覧から必要なものを選び、並べたり合計したりする道具です。
@@ -126,6 +131,8 @@ LINQ は、一覧から必要なものを選び、並べたり合計したりす
 | 偶数と奇数に分けたい | `var groups = numbers.GroupBy(x => x % 2 == 0);` | [LINQ を使いこなす](/functional-and-linq/06-linq-advanced/) |
 
 <ConceptDiagram diagram={howtoDiagrams.linq} />
+
+<ConceptDiagram diagram={lookupDiagrams.check} />
 
 ## ファイル
 

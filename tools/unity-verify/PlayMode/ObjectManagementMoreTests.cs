@@ -243,22 +243,34 @@ namespace UnityVerify
             Track(game.CreateShape());
             game.SaveGame();
 
+            string savedRandomState = JsonUtility.ToJson(Random.state);
+            var spawnFrame = Object.FindAnyObjectByType<L06.RotatingObject>().transform;
             var firstRun = new List<(Vector3 pos, int id, Color color)>();
             for (int i = 0; i < 3; i++)
             {
                 var shape = Track(game.CreateShape());
-                firstRun.Add((shape.transform.localPosition, shape.ShapeId, shape.Color));
+                firstRun.Add((spawnFrame.InverseTransformPoint(shape.transform.position), shape.ShapeId, shape.Color));
             }
 
             Assert.That(game.LoadGame(), Is.True);
             yield return WaitUntilLoaded(() => game.IsLoading);
             TrackAll(game.Shapes);
             Assert.That(game.Shapes.Count, Is.EqualTo(1));
+            Assert.That(JsonUtility.ToJson(Random.state), Is.EqualTo(savedRandomState),
+                "Loading must restore the exact random state before creating another shape.");
+
+            var loadedRotator = Object.FindAnyObjectByType<L06.RotatingObject>();
+            // Scene loading yields across frames while this fixture keeps rotating.
+            // Compare the generated points in its local frame, not at different world angles.
+            // Deliberately advance it so this check cannot depend on how many fixed steps elapsed.
+            loadedRotator.Step(0.37f);
+            spawnFrame = loadedRotator.transform;
 
             for (int i = 0; i < 3; i++)
             {
                 var shape = Track(game.CreateShape());
-                Assert.That(Vector3.Distance(shape.transform.localPosition, firstRun[i].pos), Is.LessThan(0.0001f));
+                Vector3 point = spawnFrame.InverseTransformPoint(shape.transform.position);
+                Assert.That(Vector3.Distance(point, firstRun[i].pos), Is.LessThan(0.0001f));
                 Assert.That(shape.ShapeId, Is.EqualTo(firstRun[i].id));
                 Assert.That(shape.Color, Is.EqualTo(firstRun[i].color));
             }

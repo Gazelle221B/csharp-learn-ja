@@ -1,0 +1,307 @@
+---
+title: 消えた案内板を、まだ呼んでいないか
+description: 片付けた物を使おうとして止まる、Inspector の値が思ったとおりにならない。物が消える時刻と、値が保存される場所を分けて調べます。
+tldr:
+  - '🎯 片付けた物と保存された値を見分けられる!'
+  - '💡 使う直前に == null で確かめる'
+  - '⚠️ 実行中に変えた値は、止めると元に戻る'
+sidebar:
+  order: 2
+module:
+  minutes: 49
+  level: 中級
+  objectives:
+    - Destroy を呼んだあと、物がいつ消えるか説明できる
+    - 片付けた物を、== null と is null で比べた結果の違いから見分けられる
+    - スクリプトの値、保存された値、実行中の値を区別できる
+    - 欄の名前やファイルを変えても、つながりを残せる
+  prerequisites:
+    - '[同じ素材の大きさと位置をそろえる](../01-import/)'
+references:
+  - title: 'Unity 6 Scripting API: Object（英語）'
+    url: https://docs.unity.com/en-us/engine/6000.0/script-reference/unityengine/object
+  - title: 'Unity 6 Scripting API: Object.Destroy（英語）'
+    url: https://docs.unity.com/en-us/engine/6000.0/script-reference/unityengine/object/destroy
+  - title: 'Unity 6 Manual: Serialization rules（英語）'
+    url: https://docs.unity.com/en-us/engine/6000.0/manual/programming-environment/code-reload-serialization/script-serialization/rules
+  - title: 'Unity 6.6 Manual: Dictionary serialization（英語）'
+    url: https://docs.unity.com/en-us/engine/6000.6/manual/programming-environment/code-reload-serialization/script-serialization/dictionaries
+  - title: 'Unity 6 Scripting API: FormerlySerializedAsAttribute（英語）'
+    url: https://docs.unity.com/en-us/engine/6000.0/script-reference/unityengine/serialization/formerlyserializedasattribute
+  - title: 'Unity 6 Manual: Asset metadata（英語）'
+    url: https://docs.unity.com/en-us/engine/6000.0/manual/assets-and-media/import-assets/asset-metadata
+  - title: 'Unity 6 Manual: Configure how Unity enters Play mode（英語）'
+    url: https://docs.unity.com/en-us/engine/6000.0/manual/programming-environment/code-reload-serialization/code-reloading-editor/configurable-enter-play-mode
+  - title: 'Unity 6 Scripting API — PlayerPrefs に保存できる値（英語）'
+    url: https://docs.unity.com/en-us/engine/6000.0/script-reference/unityengine/playerprefs
+  - title: 'Unity 6 Scripting API — 整数の読み出しと初期値（英語）'
+    url: https://docs.unity.com/en-us/engine/6000.0/script-reference/unityengine/playerprefs/getint
+  - title: 'Unity 6 Scripting API — 一つの設定を消す（英語）'
+    url: https://docs.unity.com/en-us/engine/6000.0/script-reference/unityengine/playerprefs/deletekey
+  - title: 'Unity 6 Scripting API — 変更を書き込むタイミング（英語）'
+    url: https://docs.unity.com/en-us/engine/6000.0/script-reference/unityengine/playerprefs/save
+---
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import Lab from '../../../viz/unity-studio/Lab.astro';
+
+展示が終わり、「昼の部」の案内板を片付けました。ところが係の人の手元には、まだ昼の部の担当表が残っています。表を見て電話をかけると、誰も出ません。
+
+Unity でも似たことが起きます。画面から消した物を、別のスクリプトがまだ覚えていて、次に使おうとして止まります。反対に、値を直したはずなのに古い値が使われることもあります。この回では「物が生きているか」と「値がどこに残っているか」を分けて調べます。
+
+変数が物そのものではなく行き先を持つことは、[値型と参照型](../../types/01-value-and-reference/)で試しました。ここではその先に、もう一つ Unity の物がつながっています。
+
+## 頼んだ瞬間には、まだ消えていない
+
+`Destroy(board)` は、片付けの予約です。呼んだ次の行ですぐ消えるわけではありません。ここでは `Update` の中で予約し、その処理が一通り終わってから、画面を描く前に片付く流れを見ます。見る時点を左から順に選び、札の数が変わる所を見つけてください。
+
+<Lab scene="02-lifetime/destroy" caption="点線の札は、予約が出ているだけの札です。線の右へ進むほど、時間が過ぎています。" />
+
+C# で予約の流れをまねると、次のようになります。頼む所では印を付けるだけにし、数えたあとで外します。
+
+<Run src="unity-studio/02-lifetime/destroy.cs" />
+
+`EndOfUpdate()` を、一つ目の `Console.WriteLine` より前へ動かしてください。どちらも 2 枚になります。「消したのに数が合わない」ときは、消え方ではなく、数えた時刻を疑います。
+
+数を 1 コマ早く使いたいなら、Unity に数えさせるのではなく、自分の `List` から先に外します。Unity の物が消えるのを待たなくても、名簿のほうは自分で決められます。
+
+:::caution[待てない処理を Destroy の直後に置かない]
+残り 0 枚なら「閉館」と出したい。その判定を `Destroy` の次の行に書くと、最後の 1 枚がまだ数に入ります。名簿から外した数で決めるか、次のコマで数えます。
+:::
+
+<Lab scene="02-lifetime/closing" caption="数える相手と時刻を変え、扉の札が「閉館」になる組み合わせを三つ見つけてください。" />
+
+## 変数には、控えが残る
+
+片付いたあと、`board` という変数はどうなるでしょう。自動で空になるわけではありません。C# の側には、案内板の控えが残っています。その先につながっていた Unity の案内板だけが、もうありません。
+
+Unity は `==` の意味を変えて、片付いた物を「null と等しい」と答えるようにしています。C# の `is null` や `?.` は、その工夫を通りません。案内板を「片付けた」にして、確かめ方を三つとも選んでください。
+
+<Lab scene="02-lifetime/check" caption="上向きの矢印が、それぞれの確かめ方で見ている場所です。「片付けた」ときだけ、答えが分かれます。" />
+
+この違いを、小さなクラスで再現しました。`Thing` は、片付けた物を null と等しいと答えるように `==` を書き換えてあります。書き換え方そのものは、今は覚えなくてかまいません。[等値と演算子](../../types/07-equality-and-operators/)で扱っています。
+
+<Run src="unity-studio/02-lifetime/null-check.cs" />
+
+`?.` は「行き先があれば進む」書き方です。控えが残っているので先へ進み、もうない名前を読もうとして失敗しました。`board.Remove();` の行を消すと、今度は「案内板」と読めます。
+
+Unity の物には、`if (board != null)` と書いてから使います。`?.` や `??` で短くしたくなりますが、片付けた物には気付けません。画面に出る物ではない、ふつうの C# のクラスなら、[これまでの null の扱い](../../types/03-nullable/)のままで構いません。
+
+### 止まったときの文字から、原因を分ける
+
+エディターの Console に赤い文字が出たら、最初の行にある名前を読みます。似ていますが、調べる場所が違います。書き出したアプリでは区別されず、`NullReferenceException` と出ることもあります。
+
+| 出た名前 | 起きていること | 最初に見る所 |
+| --- | --- | --- |
+| `UnassignedReferenceException` | 欄に何も入れていない | Inspector の `None` |
+| `MissingReferenceException` | 入れた物がもうない | 片付けた場所と順番 |
+| `NullReferenceException` | 変数が空のまま | 探して入れる処理 |
+
+Inspector の欄にも手掛かりがあります。`None` は、まだ選んでいない印です。`Missing` は、前は入っていた物が見つからない印です。`Missing` なら、新しく入れ直す前に「何が消えたのか」を先に調べます。入れ直すだけだと、次に消えたときも同じことになります。
+
+<Lab scene="02-lifetime/slots" caption="上が Inspector の欄、下が Console に出る名前です。欄の見え方と名前を組で覚えます。" />
+
+<Viz id="step-diagram" caption="案内板が先に消える場面で、時計からの知らせをやめる順番を見ます。" props={{
+  title: '知らせを受ける側が、先に消える',
+  summary: '案内板が時計の知らせを登録したまま消えると、時計は消えた案内板を呼び続けます。消える前に登録を外すと、呼ばれなくなります。',
+  rows: [
+    [{ id: 'clock', label: '時計', detail: '1 時間ごとに知らせる', tone: 'reference' }],
+    [{ id: 'list', label: '知らせる相手', detail: 'なし', tone: 'value' }],
+    [{ id: 'board', label: '案内板', detail: 'ある', tone: 'success' }],
+  ],
+  edges: [['clock', 'list'], ['list', 'board']],
+  steps: [
+    { note: 'OnEnable で、案内板が「時刻が来たら呼んで」と登録します。', active: ['list', 'board'], values: { list: '案内板' } },
+    { note: '登録を外さずに案内板を片付けました。時計の名簿には、まだ残っています。', active: ['board'], values: { list: '案内板', board: 'もうない' } },
+    { note: '時刻が来ると、時計は残った控えを呼びます。案内板の文字や位置に触れた所で、MissingReferenceException が出ます。', active: ['clock', 'list'], values: { list: '案内板', board: 'もうない' } },
+    { note: 'OnDisable で登録を外しておけば、片付けるときに名簿からも消えます。', active: ['list'], values: { list: 'なし', board: 'もうない' } },
+  ],
+}} />
+
+登録と解除の書き方は[イベント](../../functional-and-linq/02-events/)で学びました。Unity では、`OnEnable` で足し、`OnDisable` で外す、と組にしておくと数が合います。片方を忘れたとき、出し入れのたびに何が増えるか見てください。
+
+<Lab scene="02-lifetime/twice" caption="緑が 1 回目の登録、赤が余分な登録です。矢印の数だけ、同じ案内板が呼ばれます。" />
+
+## 値は三か所にある
+
+開館時刻を 9 から 10 に直したのに、動かすと 9 のままでした。スクリプトを保存し忘れたわけではありません。
+
+`[SerializeField]` を付けた欄の値は、三か所にあります。スクリプトに書いた最初の値、シーンやプレハブに保存した値、実行中の値です。前から付いている看板は、保存した値を使います。
+
+<Lab scene="02-lifetime/values" caption="スクリプトの値だけを動かしても、前からある看板は変わりません。太い枠が、今使っている値です。" />
+
+<Run src="unity-studio/02-lifetime/saved.cs" />
+
+`inCode = 5` を 8 に変えると、変わるのは新しく付けた看板だけです。前からある看板も直したいなら、Inspector の値を直します。プレハブから置いた物なら、[前の回](../01-import/)で見た上書きも確かめます。
+
+実行中に Inspector で変えた値は、シーンの物なら止めたときに戻ります。良い値が見つかったら、止める前に書き留めておきます。ただし、Project ウィンドウにある素材の値を実行中に変えた場合は、止めても残ることがあります。「止めれば何でも戻る」とは考えないほうが安全です。
+
+<Lab scene="02-lifetime/playing" caption="左から右へ時間が進みます。太い枠が、選んだ時点の値です。" />
+
+### 次に開いたときの音量を覚える
+
+案内の音を消してアプリを閉じたのに、次に開くとまた鳴ります。
+「音量を 0 にした」と「まだ音量を決めていない」を、どう区別すればよいでしょう。
+
+端末に小さな設定を名前付きで残せるのが `PlayerPrefs` です。整数、小数、文字列を保存できます。
+ここでは前回の音量が 3、初めて開いた人向けの音量が 5 です。つまみを 0 にしたまま、下の三つの操作を比べてください。
+
+<Lab scene="02-lifetime/preferences" caption="毎回、前回の音量が 3 のところから試します。この図を動かしても、端末の設定は変わりません。" />
+
+開いたときに `PlayerPrefs.GetInt("Hall.Volume", 5)` と書くと、`Hall.Volume` という名前の整数を読みます。**記録がなければ 5、0 が記録されていれば 0** です。
+
+- **決定**では `PlayerPrefs.SetInt("Hall.Volume", volume)` で、つまみの値を記録します。
+- **取り消す**ときは、書き込みません。前の 3 が残ります。
+- **音量を初期化**するときは `PlayerPrefs.DeleteKey("Hall.Volume")` で、この名前の記録だけを消します。
+
+変更を端末に書き込む `PlayerPrefs.Save()` は、一瞬動きが止まることがあります。毎回の `Update` で呼ばず、設定画面を閉じるときなどにまとめて呼びます。
+
+記録は暗号化されません。パスワードなどは入れないでください。会場の物を一つずつ元の位置に戻すような、大きな記録の仕組みは[物を保存して読み戻す回](../../unity/object-management/01-persisting-objects/)で試せます。
+
+### Inspector に出ない欄もある
+
+保存されるのは、`public` か `[SerializeField]` を付けた、Unity が扱える型の欄です。`static`、`const`、`readonly` の付いた欄は保存されません。`Dictionary` も、Unity 6.0 の決まりでは、そのまま保存されません。
+
+<Lab scene="02-lifetime/fields" caption="Unity 6.0 の決まりを確かめる模型です。三つとも ○ の書き方が、Inspector に出てシーンに保存されます。" />
+
+<details>
+<summary>Unity 6.6 で Dictionary を使う場合</summary>
+
+Unity 6.6 では、扱える型をキーと値に使った `Dictionary` に `[SerializeField]` を付けると、そのまま保存できます。`public` と書くだけでは保存されません。手元の 6000.6.10f1 でも、この違いを確認しています。上の模型は、教材の基準である Unity 6.0 のままです。使っている版の決まりと照らし合わせてください。
+
+</details>
+
+欄が Inspector に出ないときは、この三つに加えて、Console のコンパイルエラーも見ます。エラーが残っていると、直した欄はいつまでも現れません。
+
+## 名前を変えても、9 時を失わない
+
+`openHour` という欄を `startHour` に改名しました。スクリプトの中は全部直したのに、開館時刻が 8 時に戻っています。8 はスクリプトに書いた最初の値です。
+
+シーンには「openHour は 9」と、名前と組で残っています。新しい名前で探しても見つかりません。
+
+<Lab scene="02-lifetime/rename" caption="「古い名前の案内」は、FormerlySerializedAs を付けた状態にあたります。" />
+
+Unity では、欄に `[FormerlySerializedAs("openHour")]` を付けます。「前はこの名前だった」と教える印です。この印は、改名後も残しておきます。シーンを開いて保存するだけでは、変更のないプレハブや、シーンに置いた物の上書きに古い名前が残ることがあります。6000.6.10f1 の確認でも、シーンだけ保存したあとに印を外すと、一部の値が戻りました。削除は、関連する保存データをすべて調べる必要がある作業です。
+
+```csharp
+using UnityEngine;
+using UnityEngine.Serialization;
+
+public class Sign : MonoBehaviour
+{
+    [FormerlySerializedAs("openHour")]
+    [SerializeField] int startHour = 8;
+}
+```
+
+欄の名前を変えずに、素材のファイルを動かしただけで絵が消えたら、[前の回で見た素材の ID](../01-import/#別の-pc-でも同じ花瓶を開く) を確かめます。次の図で、元の `.meta` を残した場合と、新しく作り直した場合を比べましょう。
+
+<Lab scene="02-lifetime/meta" caption="42 と 87 は、番号が違うことを表す例です。実際の番号は、もっと長い文字の並びです。" />
+
+## 2 回目の再生だけ、数が合わない
+
+来場者数を `static` の変数で数えました。1 回目の再生では 3 人。2 回目は 6 人です。
+
+<Lab scene="02-lifetime/statics" caption="灰色の部分が、前の再生から残った数です。作り直す設定にすると、毎回 0 から始まります。" />
+
+Unity には、再生を速く始めるために、C# の状態を作り直さない設定があります。プロジェクトの設定で、`static` の変数が残るかどうかが変わります。症状が「エディターを開き直すと直る」なら、ここを疑います。再生の始めに自分で 0 を入れておけば、どちらの設定でも同じ結果になります。
+
+設定では、C# の状態を作り直すことを `Reload Domain` と呼びます。6000.6.10f1 に付属する 2D と URP の新規プロジェクト用テンプレートでは、最初から作り直さない設定を確認しました。新しく作ったプロジェクトでも、初期値を決めつけず、Project Settings の Editor にある再生時の設定を見ます。
+
+## 空のシーンで確かめる
+
+1. 空のシーンに Cube を二つ置き、名前を `Board` と `Guide` にします。
+2. `Guide` に、次の `BoardLife.cs` を付けます。Inspector の Board に、Hierarchy の `Board` を入れます。最初の `Update` で一度だけ `Destroy` を呼びます。
+3. `LateUpdate` は、同じコマの `Update` がすべて終わったあとで Unity が呼ぶ処理です。`Destroy` の次の行、`LateUpdate`、次のコマの `Update` の順に、`board == null` の値を予想してから再生します。6000.6.10f1 の確認では、順に `False`、`True`、`True` でした。
+4. 片付いたあとの `board.name` を読む行を足し、出る例外の名前を表と比べます。
+5. 再生中に `Guide` の欄を見ます。`None` と `Missing` のどちらが出るかを確かめます。
+
+<details>
+<summary>時刻を比べるコード（BoardLife.cs）</summary>
+
+```csharp
+using UnityEngine;
+
+public class BoardLife : MonoBehaviour
+{
+    public GameObject board;
+    int updates;
+
+    void Update()
+    {
+        updates++;
+        if (updates == 1)
+        {
+            Debug.Log($"呼ぶ前 {board == null}");
+            Destroy(board);
+            Debug.Log($"呼んだ次の行 {board == null}");
+        }
+        else if (updates == 2)
+        {
+            Debug.Log($"次の Update {board == null}");
+        }
+    }
+
+    void LateUpdate()
+    {
+        if (updates == 1) Debug.Log($"LateUpdate {board == null}");
+    }
+}
+```
+
+</details>
+
+呼ぶ前から `True` なら、まず Inspector の欄と、ほかに消す処理がないかを調べます。`Start` で消す形に変えると、同じコマでも最初の `Update` までに片付くことがあります。「同じコマだから残る」とは判断せず、どの処理で予約し、どの処理で見たかを Console に残しましょう。
+
+## 演習
+
+一つ目の演習では、名簿を前から順に見ます。条件の書き方で、どこまで進めるかが変わります。
+
+<Lab scene="02-lifetime/roll" caption="下の印が、その案内板の扱いです。止まると、後ろの案内板には順番が回りません。" />
+
+<Exercise id="unity-studio-02-ex1" title="片付いた案内板を飛ばして光らせる" starter="unity-studio/02-lifetime/ex1.starter.cs" solution="unity-studio/02-lifetime/ex1.cs" hints={["名簿には、生きている物、片付けた物、null の三種類が入っています。", "board == null なら、後の二つをまとめて見つけられます。", "名簿から外すには boards.RemoveAll(board => 条件) を使います。"]}>
+名簿に四つの案内板があります。展示室の案内板は片付けたあとで、一つは最初から空です。残りだけを光らせ、最後に名簿も片付けてください。
+
+**期待される出力**
+
+```text
+入口 を光らせる
+出口 を光らせる
+名簿に残った数 2
+```
+
+`board is null` で書くと、展示室の名前を読む所で止まります。一度試して、どの行で止まるか確かめましょう。
+</Exercise>
+
+<Exercise id="unity-studio-02-ex2" title="古い名前で保存された時刻を読む" starter="unity-studio/02-lifetime/ex2.starter.cs" solution="unity-studio/02-lifetime/ex2.cs" hints={["新しい名前が見つからなかったときだけ、古い名前を探します。", "saved.TryGetValue(\"openHour\", out int old) が true なら、old を返します。"]}>
+改名の前と後で保存したデータがあります。新しい名前を先に探し、なければ古い名前を探し、どちらもなければ 8 を返してください。「変えた後」のデータには両方の名前が残っています。古い 9 を選ばないように、探す順に気を付けます。
+
+**期待される出力**
+
+```text
+名前を変える前の保存: 9 時
+変えた後の保存: 10 時
+保存なし: 8 時
+```
+</Exercise>
+
+## 知識チェック
+
+<Quiz id="unity-studio-02-quiz" questions={[
+  { q: '`Update` の中で `Destroy(board)` を呼び、その次の行で子の案内板を数えました。どの数になりますか。', choices: ['片付ける前と同じ数', '片付けた分だけ減った数', 'いつも 0'], answer: 0, explain: 'Destroy は予約なので、呼んだ次の行では、まだ減っていません。ほかの案内板もあるので、0 になる理由もありません。' },
+  { q: '片付けたかもしれない Unity の物を使う前に、どう確かめますか。', choices: ['board?.name と書く', 'board is null を見る', 'board != null を見る'], answer: 2, explain: 'Unity の物では、== と != が片付いたかどうかまで調べます。?. と is null は C# の控えだけを見るので、片付けた物を見落とします。' },
+  { q: 'スクリプトの最初の値を 3 から 5 に直しました。前からシーンにある看板は、どの値で動きますか。', choices: ['必ず 5', 'シーンに保存された値', '3 と 5 の間の値'], answer: 1, explain: '前から付いている看板には、保存した値があります。スクリプトの最初の値が使われるのは、新しく付けたときです。値が混ざることはありません。' },
+  { q: 'Inspector の欄が `Missing` になっていました。最初にすることはどれですか。', choices: ['同じ名前の物を入れて終わりにする', '欄の名前を変える', '入っていた物がいつ消えたかを調べる'], answer: 2, explain: 'Missing は、前は入っていた印です。入れ直すだけでは、同じ順番でまた消えます。欄の名前を変えると、保存された値まで見つからなくなります。' },
+  { q: '再生 1 回目は正しく、2 回目だけ人数が多くなります。最初に疑うのはどれですか。', choices: ['前の再生の数が残った static の変数', '画面の大きさ', 'Destroy の予約の遅れ'], answer: 0, explain: '再生をまたいで残る物を探します。static の変数は、設定によって前の数を持ち越します。画面の大きさや Destroy の遅れは、1 回目と 2 回目で変わりません。' },
+]} />
+
+## まとめ
+
+<Summary>
+- `Destroy` は予約。呼んだ次の行と片付いたあとでは、見える物が変わる。
+- Unity の物は `==` と `!=` で確かめる。`?.` と `is null` は、片付いたことに気付かない。
+- 欄の値は、スクリプト、保存、実行中の三か所にある。前からある物は保存した値を使う。
+- 欄を改名するときは `FormerlySerializedAs`、素材を動かすときは `.meta` も一緒に。
+- 2 回目の再生だけおかしいなら、`static` の変数が残っていないかを見る。
+</Summary>
+
+[次の回](../03-input/)では、ボタンを確かに押したのにチャイムが鳴らない、という不具合を調べます。今度は「いつ見たか」が手掛かりです。

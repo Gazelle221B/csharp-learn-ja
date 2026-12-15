@@ -1,0 +1,200 @@
+---
+title: 飲みたい一杯を条件で探す
+description: 抽出ノートの四杯から必要な行と列だけを選び、未採点の扱いと同率の一杯を選ぶ規則を確かめます。
+tldr:
+  - '🎯 条件に合う一杯を選べる!'
+  - '💡 行を選ぶ条件と見せる列を分ける'
+  - '⚠️ 同率の順序も決めてから件数を絞る'
+sidebar:
+  order: 2
+module:
+  minutes: 30
+  level: 中級
+  objectives:
+    - 必要な列と行を選ぶ SQL を作成できる
+    - 未採点と 0 点で条件の違いを確認できる
+    - 同率があっても順番が定まるように指定できる
+  prerequisites:
+    - '[茶葉と一杯の記録をキーで結ぶ](../01-keys/)'
+references:
+  - title: 'SQLite — SELECT で条件と並び順を指定する（英語）'
+    url: https://www.sqlite.org/lang_select.html
+---
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { diagrams } from '../../../viz/database/02-query.mjs';
+
+「一番ゆっくりいれたお茶をもう一度」と頼まれました。ノートを見ると 90 秒が二杯あります。
+小さな画面には一杯しか入りません。今日は「同じ長さなら番号が小さい方」と決めて、いつも同じ一杯を選びます。
+
+「実行」と演習は **C# の模型** です。[LINQ の絞り込み](../../functional-and-linq/05-linq-basics/)と読み比べます。
+**SQLite の SQL** は、空の練習用データベースで準備を一度実行し、上から順に試せます。
+`-- →` の後は結果の一行で、列は半角空白区切りです。
+
+<details>
+<summary>準備用 SQL を開く（茶葉 3 種類と記録 4 件）</summary>
+
+```sql
+PRAGMA foreign_keys = ON;
+CREATE TABLE Tea (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL
+);
+CREATE TABLE Brew (
+  id INTEGER PRIMARY KEY,
+  tea INTEGER NOT NULL REFERENCES Tea(id),
+  sec INTEGER NOT NULL,
+  score INTEGER
+);
+INSERT INTO Tea (id, name)
+VALUES (1, '煎茶'), (2, '紅茶'), (3, 'ほうじ茶');
+INSERT INTO Brew (id, tea, sec, score)
+VALUES (11, 1, 60, 4), (12, 2, 90, NULL),
+       (13, 1, 90, 5), (14, 1, 45, 0);
+```
+
+</details>
+
+## 横に選ぶか、縦に選ぶか
+
+まずは煎茶だけで、60 秒以上いれた記録を探します。煎茶の茶葉番号は 1 です。
+画面に並べるのは記録番号と秒数だけ。点数の列を隠しても、未採点の行を除いたことにはなりません。
+
+<Viz id="step-diagram" caption="茶葉と時間で二行を選び、その二行から番号と秒数だけを読み取ります。" props={diagrams.layout} />
+
+<Run src="database/02-query/pick.cs" />
+
+`Where` の中に `>=` があるので、ちょうど 60 秒の 11 番も通ります。
+`>` に変えると 13 番だけになります。`Select` に渡す列は変えていません。
+
+<Viz id="step-diagram" caption="11 番は 60 秒ちょうどです。等号を外すと、この一杯だけが結果から消えます。" props={diagrams.edge} />
+
+SQL では `SELECT` に欲しい列、`FROM` に元の表、`WHERE` に行の条件を指定します。
+等しいかは `=`、両方を満たすときは `AND` です。`ORDER BY id` で番号を小さい順にします。
+
+```sql
+SELECT id, sec FROM Brew
+WHERE tea = 1 AND sec >= 60
+ORDER BY id;
+-- → 11 60
+-- → 13 90
+```
+
+<Viz id="step-diagram" caption="12 番は 90 秒でも紅茶です。14 番は煎茶でも 45 秒です。両方を通るのは 11 番と 13 番です。" props={diagrams.and} />
+
+## まだ採点していない一杯
+
+飲んだ直後に電話が鳴り、12 番だけ点を付け忘れました。14 番には自分で 0 点を付けました。
+採点を促す通知を出すならどちらでしょう。C# では [値を持たない状態](../../types/03-nullable/)を `int?` で表しました。
+
+<Run src="database/02-query/blank.cs" />
+
+<Viz id="step-diagram" caption="未採点は数がありません。0 点には数があり、採点を終えています。" props={diagrams.nulls} />
+
+SQL の `NULL` を通常の等号で比べると、等しいかどうかも不明です。
+`WHERE` を通るのは条件が真の行だけです。次の一つ目は意図的に間違えた例です。
+値がないかどうかは `IS NULL` で尋ねます。
+
+```sql
+SELECT id FROM Brew WHERE score = NULL;
+-- → 0 行
+SELECT id FROM Brew WHERE score IS NULL;
+-- → 12
+SELECT id FROM Brew WHERE score = 0;
+-- → 14
+```
+
+<Viz id="step-diagram" caption="12 番で点数を 4 と比較しても結果は不明です。IS NULL なら真になります。" props={diagrams.unknown} />
+
+どちらか一つでも満たせばよい場合は `OR` を使います。
+「煎茶で、未採点か 4 点未満」を探すなら、後半をかっこで囲みます。
+下の二つ目では、煎茶という条件が 4 点未満の側だけにかかります。12 番に注目してください。
+
+```sql
+SELECT id FROM Brew
+WHERE tea = 1 AND (score IS NULL OR score < 4)
+ORDER BY id;
+-- → 14
+SELECT id FROM Brew
+WHERE score IS NULL OR tea = 1 AND score < 4
+ORDER BY id;
+-- → 12
+-- → 14
+```
+
+<Viz id="step-diagram" caption="紅茶 12 番の未採点を、煎茶の条件にも通すかどうかで結果が変わります。" props={diagrams.bracket} />
+
+## 何件を、どの順で見せるか
+
+抽出時間の長い順に二杯を並べます。C# の `ThenBy` は最初の比較で並んだものにもう一つ基準を与えます。
+`Take(2)` の数字を 1 に変える前に、どちらが残るか予想してください。
+
+<Run src="database/02-query/rank.cs" />
+
+<Viz id="step-diagram" caption="秒数を大きい順にし、同率の組だけ記録番号を小さい順にすると、先頭が 12 番に決まります。" props={diagrams.sort} />
+
+SQL では `DESC` が大きい順、`ASC` が小さい順です。末尾の `LIMIT` で最大件数を指定します。
+書いた順がそのままデータベース内部の作業順とは限りません。ここでは結果の決まり方を追います。
+
+```sql
+SELECT id, sec FROM Brew
+ORDER BY sec DESC, id ASC LIMIT 2;
+-- → 12 90
+-- → 13 90
+SELECT id, sec FROM Brew
+ORDER BY sec DESC, id ASC LIMIT 1;
+-- → 12 90
+```
+
+<Viz id="step-diagram" caption="主キーを最後の基準にすると同点の中にも順序が付きます。向きを逆にすると先頭は 13 番です。" props={diagrams.tie} />
+
+`ORDER BY` を省くと表示順に保証はありません。秒数だけを指定した場合も、同率の中の順は保証されません。
+同じ端末で何度も同じ順になっても、規則を指定したことにはなりません。
+
+<Viz id="step-diagram" caption="配列の先頭二杯だけを先に取ると 13 番が候補から消え、最長の二杯を取り逃がします。" props={diagrams.cut} />
+
+## 演習
+
+<Exercise id="database-02-ex1" title="採点を見直す候補" starter="database/02-query/ex1.starter.cs" solution="database/02-query/ex1.cs" hints={["Score が null の場合を先に考えます。","二つの条件を || でつなぎます。"]}>
+C# で未採点または 4 点未満の記録番号を配列順に一行ずつ表示してください。ちょうど 4 点は外します。
+
+期待される出力
+
+```text
+12
+14
+```
+</Exercise>
+
+<Viz id="step-diagram" caption="境界の 4 点は対象外です。未採点と 0 点にはそれぞれ別の入口があります。" props={diagrams.review} />
+
+<Exercise id="database-02-ex2" title="同率では大きい番号を先に" starter="database/02-query/ex2.starter.cs" solution="database/02-query/ex2.cs" hints={["最初に Where で候補を決めます。","二番目の並びには ThenByDescending を使えます。"]}>
+60 秒以上を秒数の大きい順に並べ、同じなら記録番号の大きい順にします。先頭二件の番号と秒数を半角空白区切りで表示してください。
+
+期待される出力
+
+```text
+13 90
+12 90
+```
+</Exercise>
+
+<Viz id="step-diagram" caption="60 秒の 11 番は条件に合いますが、二杯で切ると画面には出ません。" props={diagrams.reverse} />
+
+## 知識チェック
+
+<Quiz id="database-02-quiz" questions={[
+  { q: "点数を隠して行を全部残すには？", choices: ["SELECT で必要な列を選ぶ","WHERE で未採点を除く","LIMIT 1 を付ける"], answer: 0, explain: "表示する列を決めれば行数は変わりません。他の二つは行を減らします。" },
+  { q: "未採点だけを選ぶ条件は？", choices: ["score = 0","score = NULL","score IS NULL"], answer: 2, explain: "0 は記入済みの値です。NULL との等号比較では真になりません。" },
+  { q: "90 秒が二杯。小さい番号を先にするには？", choices: ["sec DESC だけ","sec DESC, id ASC","id DESC だけ"], answer: 1, explain: "秒数の次に番号を比較します。秒数だけでは同率が残り、番号の降順だけでは時間を比べません。" },
+  { q: "秒数の降順で LIMIT 1 にすると何行？", choices: ["同率なら二行","一行","順序が決まらずエラー"], answer: 1, explain: "四行のうち最大一行を返します。同率全員を返す指定ではなく、二番目の基準がなくても文は実行できます。" },
+]} />
+
+## まとめ
+
+<Summary>
+- WHERE で対象の行を、SELECT で見せる列を選ぶ。
+- 未採点は IS NULL、記入済みの 0 点は等号で探す。
+- 件数で切るときは同率でも順番が決まるようにする。
+</Summary>
+
+次は[結合で茶葉と記録を並べる](../03-join/)に進みます。

@@ -7,6 +7,8 @@
 
 この方針は Apple と Google の資料に共通する考え方を中心にまとめたものです。Meta の公開資料については末尾の調査結果を参照してください。以下は現行実装の保証ではなく、今後の設計への提案です。Apple の pt、Android の dp は端末向けの単位で、CSS px と厳密に同じではありません。CSS px の数値は、このサイト向けの目標です。
 
+[検査手順と実測結果](READABILITY.md)には、画面幅、配色、文字の拡大率、合格とする数値、測れない箇所をまとめています。操作の流れは、初めて開いたとき、続きを開くとき、復習するときに分けて確かめます。
+
 ## 決まりと当てはめ方
 
 ### タッチ・クリック領域
@@ -42,7 +44,7 @@
 
 | 決まり(具体的な数値や動作) | このサイトでの当てはめ方 | 出典 |
 | --- | --- | --- |
-| 補助情報は小さい画面では下から出すシート、大きい画面では横のパネルにもできる。 | 将来 AI ヘルパーなどを追加する場合、スマホでは下から、大きい画面では横から開く案を検討する。本文と入力内容を隠し過ぎない。 | [Google: 共通レイアウト](https://developer.android.com/design/ui/mobile/guides/layout-and-content/common-layouts)、[Google: Side sheets](https://m3.material.io/components/side-sheets/guidelines) |
+| 補助情報は小さい画面では下から出すシート、大きい画面では横のパネルにもできる。 | 「AI に質問」を開いたときに、本文と入力欄を行き来できるようにする。閉じたら呼び出した場所に戻す。 | [Google: 共通レイアウト](https://developer.android.com/design/ui/mobile/guides/layout-and-content/common-layouts)、[Google: Side sheets](https://m3.material.io/components/side-sheets/guidelines) |
 | 確認画面は重要な選択に使い、閉じる方法を明確にする。 | 進捗リセットと解答を見る確認は維持する。「閉じる」「キャンセル」を設け、表示中はキーボードの操作先が背後へ移らないようにする。閉じたら開く前の操作位置に戻す。 | [Apple: Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets)、[Google: Dialogs](https://m3.material.io/components/dialogs/guidelines) |
 
 ### ボタン・浮かぶボタン
@@ -87,7 +89,7 @@
 
 | 決まり(具体的な数値や動作) | このサイトでの当てはめ方 | 出典 |
 | --- | --- | --- |
-| 必要な情報だけを求め、収集や利用の目的を明確にする。 | 外部 AI への送信機能を作る場合、送信前に送信先、送るコード・質問・キー、目的、保存先と保存期間を、実際の仕組みに合わせて説明する。未確認事項は断定しない。 | [Apple: Privacy](https://developer.apple.com/design/human-interface-guidelines/privacy) |
+| 必要な情報だけを求め、収集や利用の目的を明確にする。 | 「AI に質問」は任意で使う。送信前に、接続先、送る情報、目的、キーの保存先と保存期間を[実際の仕様](AI.md)に合わせて説明する。未確認事項は断定しない。 | [Apple: Privacy](https://developer.apple.com/design/human-interface-guidelines/privacy) |
 | 情報の利用を透明にする。 | 進捗は同じブラウザ内に保存される現行仕様を説明する。保存できない場合は学習を続けられるようにし、保存されなかったことを伝える。 | [Apple: Privacy](https://developer.apple.com/design/human-interface-guidelines/privacy)、[Apple: Feedback](https://developer.apple.com/design/human-interface-guidelines/feedback) |
 
 ## 資料の違いと採用案
@@ -97,7 +99,7 @@
 - **閉じる操作**: Google の比較資料は iOS では文字、Android ではアイコンが多いと説明しています。このサイトは端末を問わず「閉じる」などの文字を優先します。初心者にも操作の意味が分かりやすいためです。[Google: iOS から Android への設計](https://developer.android.com/design/ui/mobile/guides/foundations/translate-designs)
 - **通知**: 短い通知は自動で消せますが、読み直しが必要な情報を消すと困ります。コピー成功は短い通知、エラーや採点結果は残る表示を採ります。
 
-## 現行の docs/SPEC.md との比較
+## 初期仕様からの改善方針
 
 現行仕様は、明暗両対応、色以外による正誤表示、本文の行間、スマホの入力欄、コード領域の横スクロール、キーボード操作を既に定めています。次は仕様への追加・見直しの提案です。
 
@@ -107,7 +109,7 @@
 4. ボタンすべてに一律 `aria-label` を付けるのではなく、画面読み上げで操作名が分かるようにする。表示文字のあるボタンはその文字を名前として使い、アイコンのみの場合などに補う。`aria-label` は読み上げ用の名前を指定する属性です。
 5. 確認画面の開閉、キーボード操作、閉じた後の操作位置への復帰を明記する。進捗リセットと解答を見る確認は維持する。
 6. 実行環境の読み込み、実行、失敗、保存できない場合の表示と、読み直せるエラー表示を明記する。現行の読み込み状態と代替案は維持する。
-7. 将来外部送信やキー入力を追加するときの説明、秘密の入力の扱い、送信対象と保存先の明示を追加する。現行仕様だけでは外部 AI 機能の実装や送信先は確認できません。
+7. 外部 AI を使うときは、端末内で完結する操作と、読者が設定した接続先へ送る操作を分けて示す。接続先を設定せずに、授業・演習・復習を使える状態を保つ。
 
 ## 調査の範囲と限界
 

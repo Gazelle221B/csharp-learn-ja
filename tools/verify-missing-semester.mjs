@@ -172,7 +172,11 @@ function privacyProblems(text) {
  * when copying, and dotnet run file.cs then may reuse a build of an older content that an earlier
  * run left behind (dotnet decides by the file time whether to build again).
  */
-function copyWorkspace(target) {
+function copyWorkspace(sandbox) {
+  // 一時フォルダでも教材と同じ SDK で dotnet new / pack / test を動かす。
+  // 受講者のホームより上に置くので、ls や Git の演習には出てこない。
+  cpSync(path.join(root, 'global.json'), path.join(sandbox, 'global.json'));
+  const target = path.join(sandbox, 'home', 'learner');
   cpSync(workspace, target, { recursive: true });
   const now = new Date();
   for (const entry of readdirSync(target, { recursive: true, withFileTypes: true })) {
@@ -187,7 +191,7 @@ function replayLocal(id, session, context) {
   mkdirSync(path.join(sandboxHost, 'home'), { recursive: true });
   mkdirSync(path.join(sandboxHost, 'cmd'));
   mkdirSync(path.join(sandboxHost, 'out'));
-  copyWorkspace(path.join(sandboxHost, 'home', 'learner'));
+  copyWorkspace(sandboxHost);
   (session.setup ?? []).forEach((command, index) =>
     writeFileSync(path.join(sandboxHost, 'cmd', `setup-${index}`), toLocalCommand(command)));
   session.steps.forEach((step, index) =>
@@ -215,7 +219,7 @@ function replayRemote(id, session, host) {
   mkdirSync(path.join(local, 'home'), { recursive: true });
   mkdirSync(path.join(local, 'cmd'));
   mkdirSync(path.join(local, 'out'));
-  copyWorkspace(path.join(local, 'home', 'learner'));
+  copyWorkspace(local);
   (session.setup ?? []).forEach((command, index) =>
     writeFileSync(path.join(local, 'cmd', `setup-${index}`), toLocalCommand(command)));
   session.steps.forEach((step, index) =>

@@ -8,8 +8,9 @@ import { spawnSync } from 'node:child_process';
 import { conceptRecaps } from '../src/data/concept-recaps.mjs';
 import { concepts } from '../src/data/concepts.mjs';
 import { checkpointNotes } from '../src/data/checkpoints.mjs';
+import { workshopAliases, workshops } from '../src/data/workshops.mjs';
 import { getKnowledgeMap } from '../src/data/knowledge-map.mjs';
-import { loadLessons } from './check-concepts.mjs';
+import { loadLessons, loadReference } from './check-concepts.mjs';
 import { buildNavigationData, priorConceptNames, teachingTargets } from './navigation-data.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -379,6 +380,61 @@ test('the twelve Missing Semester lessons follow Advanced and connect map, check
   assert.ok(byPage.get('unity').prior.some(({ concept }) => concept.id === 'shell-pipe'));
 });
 
+
+test('search aliases point to exactly one existing record per workshop lesson', () => {
+  const lessons = workshops.flatMap((group) => group.lessons);
+  assert.equal(workshopAliases.size, lessons.length);
+  for (const { id } of lessons) assert.ok(workshopAliases.get(id)?.trim(), id);
+});
+
+test('実習の設問と実行例を、ほかの回と同じ内容で二重に登録しない', () => {
+  const practice = new Set(workshops.flatMap(({ lessons }) => lessons.map(({ page }) => page)));
+  const seen = new Map();
+  const cache = new Map();
+  function record(page, kind, line, key) {
+    const location = page.file + ':' + line;
+    const previous = seen.get(kind + key);
+    if (previous && (practice.has(page.slug) || practice.has(previous.slug))) {
+      assert.fail(`${kind}が重複しています。 ${previous.location} / ${location}`);
+    }
+    seen.set(kind + key, { slug: page.slug, location });
+  }
+  for (const page of Object.values(lessons).flat()) {
+    const runs = page.references.filter(({ kind }) => kind === 'run');
+    if (practice.has(page.slug)) {
+      assert.ok(page.quizPrompts.length && runs.length, `${page.slug} の設問と実行例を検査できません`);
+    }
+    for (const { text, line } of page.quizPrompts) {
+      record(page, '設問', line, text.normalize('NFKC').replace(/\s+/gu, ''));
+    }
+    for (const ref of runs) {
+      const { text } = loadReference(ref, page, cache);
+      const lines = text.split(/\r?\n/).map((line) => line.trim()).filter((line) => line && !line.startsWith('//'));
+      record(page, '実行例', ref.line, lines.join('\n'));
+    }
+  }
+});
+
+test('each workshop has a distinct teaching link, glossary entry, map node and final checkpoint', () => {
+  const first = lessons.path.findIndex(({ slug }) => slug === 'algorithms');
+  assert.equal(lessons.path[first - 1].slug, 'game-patterns/19-service-locator');
+  const expected = workshops.flatMap(({ slug, lessons }) => [slug, ...lessons.map(({ page }) => page)]);
+  assert.deepEqual(lessons.path.slice(first).map(({ slug }) => slug), expected);
+  const glossary = regions.flatMap(({ entries }) => entries);
+  for (const group of workshops) {
+    const region = getKnowledgeMap().find(({ id }) => id === group.slug);
+    assert.deepEqual(region.nodes.map(({ pages }) => pages[0]), group.lessons.map(({ page }) => page));
+    assert.equal(checkpointNotes[group.lessons.at(-1).page]?.length, 3, group.slug);
+    assert.equal(checkpointNotes[group.slug], undefined);
+    for (const { page, id } of group.lessons) {
+      const matches = glossary.filter(({ concept }) => concept.id === id);
+      assert.equal(matches.length, 1, id);
+      assert.ok(matches[0].pages.some((entry) => entry.slug === page && entry.anchor), page);
+      assert.ok(byPage.has(page), page);
+    }
+  }
+});
+
 test('the nineteen game pattern lessons follow Missing Semester and connect map, checkpoints and glossary', () => {
   const series = 'game-patterns';
   const slugs = ['01-game-loop', '02-update-method', '03-double-buffer', '04-command', '05-state', '06-observer', '07-event-queue',
@@ -390,7 +446,7 @@ test('the nineteen game pattern lessons follow Missing Semester and connect map,
   assert.equal(lessons.path[start - 1].slug, 'missing-semester/12-beyond-code');
   assert.deepEqual(lessons.path.slice(start, start + slugs.length + 1).map(({ slug }) => slug), [series, ...slugs]);
   assert.equal(lessons.path[start].overview, true);
-  assert.equal(lessons.path.at(-1).slug, slugs.at(-1));
+  assert.equal(lessons.path[start + slugs.length + 1].slug, 'algorithms');
   const nodes = getKnowledgeMap().find(({ id }) => id === series).nodes;
   const glossary = regions.flatMap(({ entries }) => entries);
   for (const slug of slugs) {

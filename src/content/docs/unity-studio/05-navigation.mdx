@@ -1,0 +1,287 @@
+---
+title: 止まったカートは、着いたのか迷ったのか
+description: 出口へ向かうカートが途中で止まる。道がない、計算中、途中まで、到着を区別し、NavMesh のどこで途切れたかを調べます。
+tldr:
+  - '🎯 止まったカートの理由を、四つに分けられる!'
+  - '💡 計算中か、道があるか、残りの距離の順に見る'
+  - '⚠️ 残り 0 だけでは、着いたとは言えない'
+sidebar:
+  order: 5
+module:
+  minutes: 50
+  level: 中級
+  objectives:
+    - カートの半径と扉の幅から、道が切れる場所を予想できる
+    - 計算中、途中までの道、到着を分けて判断できる
+    - 目的地に近い床を探すとき、壁の向こうを選ぶ危険に気付ける
+    - 残りの距離の記録から、立ち往生を見つけられる
+  prerequisites:
+    - '[ロボットの動きを、矢印の表で直す](../04-animation/)'
+references:
+  - title: 'AI Navigation: Create a NavMesh（英語）'
+    url: https://docs.unity3d.com/Packages/com.unity.ai.navigation@2.0/manual/CreateNavMesh.html
+  - title: 'AI Navigation: NavMesh Agent（英語）'
+    url: https://docs.unity3d.com/Packages/com.unity.ai.navigation@2.0/manual/NavMeshAgent.html
+  - title: 'AI Navigation: NavMesh Obstacle（英語）'
+    url: https://docs.unity3d.com/Packages/com.unity.ai.navigation@2.0/manual/NavMeshObstacle.html
+  - title: 'Unity 6 Scripting API: NavMeshAgent.SetDestination（英語）'
+    url: https://docs.unity.com/en-us/engine/6000.0/script-reference/unityengine/ai/navmeshagent/setdestination
+  - title: 'Unity 6 Scripting API: NavMeshAgent.remainingDistance（英語）'
+    url: https://docs.unity.com/en-us/engine/6000.0/script-reference/unityengine/ai/navmeshagent/remainingdistance
+  - title: 'Unity 6 Scripting API: NavMesh.SamplePosition（英語）'
+    url: https://docs.unity.com/en-us/engine/6000.0/script-reference/unityengine/ai/navmesh/sampleposition
+---
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import Lab from '../../../viz/unity-studio/Lab.astro';
+
+資料を運ぶ小さなカートが、受付から出口へ向かいます。扉は開いています。それなのに、カートは扉の手前で止まりました。別の日には、まだ受付にいるのに「到着しました」と表示されました。
+
+どちらも、画面では「止まっている」としか見えません。この回では、止まった理由を四つに分けます。道がない、道を計算している、途中までしか行けない、本当に着いた。この順に確かめると、直す場所が決まります。
+
+いちばん短い道をどう見つけるかは扱いません。計算の中身は、[道順を探すアルゴリズム](../../algorithms/11-routes/)と[六角形の地図で道を探す回](../../unity/hex-map/16-pathfinding/)で作れます。
+
+## 人には通れて、カートには通れない扉
+
+Unity は、歩ける床の地図を前もって作っておきます。これが **NavMesh** です。床と壁の形を調べて地図を作る作業を、焼き込み（Bake）と呼びます。床の見た目が続いていても、焼いた地図が切れていれば、カートは進めません。
+
+地図に描かれるのは、カートの **中心** が通れる範囲です。中心は、壁から半径の分だけ離れます。半径と扉の幅を変え、緑の帯が消える所を探してください。
+
+<Lab scene="05-navigation/door" caption="上から見た扉です。緑の帯の中を、カートの中心が通ります。" />
+
+<Run src="unity-studio/05-navigation/door.cs" />
+
+`radius` を 35 にすると、80 cm の扉にも 10 cm の道ができます。計算で 10 cm 残っても、安心はできません。実際の焼き込みは、床を細かな升目に分けて調べます。升目より細かい幅は、消えることも残ることもあります。余裕のある扉にするか、焼いた結果を目で確かめます。
+
+<Lab scene="05-navigation/cells" caption="緑は、丸ごと帯に入った升目です。分かりやすいように、実際の初めの値より粗い升目も選べます。" />
+
+Unity では `NavMesh Surface` を付けて `Bake` を押すと、歩ける範囲が青く表示されます。扉の所で青が切れていれば、カートのスクリプトを見る前に、地図を直します。
+
+:::caution[カートの Radius を変えても、地図は広がらない]
+`NavMesh Agent` の `Radius` は、近くの物をよけるときの大きさです。地図を焼くときの大きさは、`Agent Type` の設定で決まります。細い扉を通したいなら、そちらを直して焼き直します。見た目の形も、それに合う大きさか確かめます。
+:::
+
+<Lab scene="05-navigation/agent" caption="茶色の点線がよける大きさ、緑が焼いた地図です。どちらを直すと、扉の前後がつながりますか。" />
+
+## 残り 0 は、まだ何も分からない印かもしれない
+
+カートに行き先を頼むと、Unity は道を計算し始めます。答えは、その場で出るとは限りません。何コマか後になることもあります。その間 `pathPending` は true です。
+
+道の状態と残りの距離を動かしてください。残りを 0 にしても「到着」にならない組み合わせが、三つあります。
+
+<Lab scene="05-navigation/status" caption="距離の数字は同じでも、道の状態が違えば意味が変わります。" />
+
+受付に着いた直後に、次の行き先「出口」を頼みました。計算が終わるまでに距離を読むと、前の 0 が残っています。距離だけで判断すると、出発する前に到着してしまいます。
+
+<Run src="unity-studio/05-navigation/arrive.cs" />
+
+一つ目の `new(true, 0)` を `new(false, 0)` に変えると、二つの判断がそろいます。計算中かどうかを見ていない不具合は、止まったまま同じ場所を頼んだときには現れません。遠くの行き先を続けて頼み、初めて見つかります。
+
+<Viz id="step-diagram" caption="行き先を頼んでから着くまでに、三つの値がどう変わるかを追います。" props={{
+  title: '頼む、待つ、進む、着く',
+  summary: 'SetDestination の直後は計算中で、残りの距離に意味がありません。計算が終わると道の状態が決まり、そこから距離が縮みます。',
+  rows: [
+    [{ id: 'pending', label: 'pathPending', detail: 'false', tone: 'reference' }],
+    [{ id: 'status', label: 'pathStatus', detail: '前の道のまま', tone: 'value' }],
+    [{ id: 'left', label: 'remainingDistance', detail: '0（前の残り）', tone: 'accent' }],
+  ],
+  edges: [['pending', 'status'], ['status', 'left']],
+  steps: [
+    { note: '受付に着いています。三つの値は、どれも前の道のものです。', active: ['left'] },
+    { note: '出口を頼みました。計算中の印が付き、下の二つはまだ信用できません。', active: ['pending'], values: { pending: 'true' } },
+    { note: '計算が終わりました。ここで初めて、道が最後まであるかを読みます。', active: ['pending', 'status'], values: { status: 'PathComplete', left: '6.0 m' } },
+    { note: '道は最後まであります。あとは距離だけを見て待ちます。', active: ['left'], values: { status: 'PathComplete', left: '2.5 m' } },
+    { note: '止まる距離より近くなりました。三つの条件がそろったので、到着です。', active: ['pending', 'status', 'left'], values: { status: 'PathComplete', left: '0.4 m' } },
+  ],
+}} />
+
+### 途中までの道にも、終わりがある
+
+`pathStatus` は、計算し終えた道の種類です。`PathComplete` なら最後まで行けます。`PathInvalid` なら使える道がありません。迷いやすいのは `PathPartial` です。行き先までは届かないけれど、いちばん近い所までは行ける、という道です。
+
+`PathPartial` の残りの距離は、行ける端までの長さです。カートは端まで進んで静かに止まり、距離は 0 に近づきます。エラーは出ません。扉の手前で静かに止まったカートなら、まずこれを疑います。
+
+| 確かめる順 | 値 | 意味 |
+| --- | --- | --- |
+| 1 | `pathPending` が true | まだ判断しない |
+| 2 | `PathInvalid` | 地図か、行き先の場所を直す |
+| 3 | `PathPartial` | 途中で切れた所を探す |
+| 4 | `PathComplete` と距離 | 近ければ到着 |
+
+残りの距離は、途中で `Infinity` と出ることもあります。「とても遠い」ではなく「まだ長さが分からない」という意味です。画面に「あと何 m」と出すなら、この値を避けて表示します。
+
+## 近い床が、行ける床とは限らない
+
+来場者が、地図の壁のあたりを押しました。そこは床ではありません。`NavMesh.SamplePosition` を使うと、頼んだ場所の近くにある床を探せます。
+
+床の端が 400 cm、壁の向こうの床が 430 cm から始まります。420 cm を頼むと、どちらの床が見つかるでしょう。
+
+<Lab scene="05-navigation/sample" caption="円の中で、いちばん近い床の点を探します。壁は見ていません。" />
+
+<Run src="unity-studio/05-navigation/sample.cs" />
+
+見つかったのは、壁の向こうの倉庫でした。20 cm 戻るより、10 cm 進むほうが近いからです。この探し方は直線の距離だけを比べ、途中に壁があるかは見ません。
+
+探す範囲を 5 にすると、今度は見つからなくなります。範囲を広げれば失敗は減りますが、思わぬ床を拾いやすくなります。見つかった点は、そのまま信じません。道を計算して `PathComplete` になるかを確かめてから、カートに頼みます。
+
+範囲には高さも入ります。床から 1 m 浮いた場所を頼み、範囲が 0.5 なら、真下に床があっても見つかりません。「たまに失敗する」ときは、頼んだ場所の y も記録します。
+
+<Lab scene="05-navigation/height" caption="今度は横から見た図です。点線の円が床に触れると、床の点が見つかります。" />
+
+## あとから置いた箱を、よけるか、道を変えるか
+
+展示の準備で、左の扉の前に箱を置きました。焼いた地図には、この箱がありません。カートはどうするでしょう。
+
+<Lab scene="05-navigation/carve" caption="赤い点線は、箱の周りの床を地図から切り抜いた範囲です。" />
+
+`NavMesh Obstacle` を付けた箱は、カートが近づいたときによける相手になります。小さな箱なら、それで横を通れます。けれど扉をふさぐ箱は、よけようとしても通る隙間がありません。`Carve` をオンにすると、箱の分だけ地図が切り抜かれ、別の扉へ回る道が選ばれます。
+
+動き続ける物に `Carve` を使うと、地図を何度も直すことになります。歩く人には使わず、置いたら動かない箱に使うのが向いています。初めの設定では、箱が止まってから切り抜きます。押している最中に道が変わらなくても、すぐ故障とは決めつけません。
+
+## 進んでいないことに、自分で気付く
+
+道は最後まである。計算も終わっている。それでも、二台のカートが扉で向かい合えば止まります。Unity は「立ち往生しました」とは教えてくれません。残りの距離を一定の間隔で書き留め、縮んでいるかを見ます。
+
+<Lab scene="05-navigation/stuck" caption="四角が続いた回数で判断します。場面と回数を変え、早過ぎる判断と遅過ぎる判断を探してください。" />
+
+人が前を横切る間だけ待つカートと、ずっと動けないカートは、短い間だけ見ると同じです。待つ回数は、その会場で人が通り過ぎる時間に合わせて決めます。止まったと分かったら、行き先を頼み直すか、少し下がるか、係の人に知らせます。
+
+## 小さな部屋で、四つの止まり方を作る
+
+このサイトの Unity の例には、経路のためのパッケージを入れていません。次の手順は、自分の練習用プロジェクトで試してください。
+
+1. 練習用プロジェクトで `Window` メニューから `Package Manager` を開きます。`Unity Registry` で `AI Navigation` を探し、まだ入っていなければ `Install` を押します。空のシーンの原点に、初めの大きさの Plane（10 m 四方）を置きます。
+2. Cube を二つ作り、Scale は両方とも `(4, 2, 0.5)` にします。位置は `(-3, 1, 0)` と `(3, 1, 0)`。壁が床の左右の端まで届き、真ん中だけが 2 m 開きます。
+3. Plane に `NavMesh Surface` を付けます。半径 0.5 m の Agent Type で `Bake` を押し、青い床が扉を通って奥まで続くか確かめます。
+4. `(0, 0, -3)` の空の GameObject に同じ種類の `NavMesh Agent` と次の `CartRoute.cs` を付けます。目印に、子にした Capsule のローカル位置を `(0, 1, 0)` にします。
+5. 再生して Console を見ます。経路を頼んだ直後と、そのあと 0.5 秒ごとに記録します。計算がすぐに終われば、計算中の表示を見られないこともあります。
+
+<details>
+<summary>行き先を頼み、進み具合を記録するコード（CartRoute.cs）</summary>
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+
+public class CartRoute : MonoBehaviour
+{
+    public Vector3 goal = new Vector3(0, 0, 3);
+    NavMeshAgent agent;
+
+    void Start()
+    {
+        agent = GetComponent<NavMeshAgent>();
+        if (!agent.isOnNavMesh || !agent.SetDestination(goal))
+        {
+            Debug.Log("出発点の青い床と行き先を確認");
+            return;
+        }
+        Report();
+        InvokeRepeating(nameof(Report), 0.5f, 0.5f);
+    }
+
+    void Report()
+    {
+        Debug.Log($"計算中 {agent.pathPending}  経路 {agent.pathStatus}  "
+            + $"残り {agent.remainingDistance} m");
+    }
+}
+```
+
+`SetDestination` が返すのは、行き先の依頼を受け付けたかどうかです。計算が終わってから経路の種類を読みます。`InvokeRepeating` は同じ報告をくり返します。
+
+</details>
+
+再生を止め、左右の壁の Scale の x だけを 5.6 に変えて、もう一度焼きます。すき間は 0.4 m。扉の青い床が切れたら、さっきの記録と比べます。向こう岸にも青い床があり、途中までしか道がつながらなければ `PathPartial` を確認できます。
+
+<ConceptDiagram diagram={{
+  summary: '壁を端まで届かせてから、真ん中のすき間だけを変えます。半径 0.5 m のカートの直径は 1 m です。',
+  rows: [
+    [{ id: 'plane', label: '床の横幅 10 m', detail: '壁の中心は x が −3 と 3' }],
+    [{ id: 'wide', label: '壁の幅 4 m', detail: '内側の端は −1 と 1', tone: 'value' },
+     { id: 'thin', label: '壁の幅 5.6 m', detail: '内側の端は −0.2 と 0.2', tone: 'reference' }],
+    [{ id: 'pass', label: '2 m 開く', detail: '直径より広い', tone: 'success' },
+     { id: 'stop', label: '0.4 m 開く', detail: '直径より狭い', tone: 'warning' }],
+  ],
+  edges: [['plane','wide'], ['plane','thin'], ['wide','pass'], ['thin','stop']],
+}} />
+
+扉が広くても床が切れるときは、地図を焼いたときの半径を見ます。反対に、壁の下まで青いときは、壁が焼き込みの対象から外れていないかを見ます。
+
+「向かい合い」も試すなら、扉を通れる幅に戻して焼き直し、カートをもう 1 台、反対側の `(0, 0, 3)` に置きます。2 台目の Goal の z は −3 にします。すれ違えるか、道があっても残りの距離が縮まらなくなるかを観察します。
+
+下の図は、四つの止まり方を再現した模型です。下の三つの値だけを見て、場面を言い当てられるか試してください。
+
+<Lab scene="05-navigation/four" caption="緑が焼いた地図、紫の丸が向かいから来たカートです。" />
+
+## 演習
+
+<ConceptDiagram diagram={{
+  summary: '距離は最後に見ます。先に距離を見ると、計算中や行き止まりも「到着」になってしまいます。',
+  rows: [
+    [{ id: 'q1', label: '計算中？', detail: 'はい → 待つ', tone: 'reference' }],
+    [{ id: 'q2', label: '道がない？', detail: 'はい → 地図を直す', tone: 'warning' }],
+    [{ id: 'q3', label: '途中まで？', detail: '端までの距離を見る', tone: 'value' }, { id: 'q4', label: '最後まで', detail: '目的地までの距離を見る', tone: 'success' }],
+  ],
+  edges: [['q1', 'q2'], ['q2', 'q3'], ['q2', 'q4']],
+}} />
+
+<Exercise id="unity-studio-05-ex1" title="六つの止まり方に、名前を付ける" starter="unity-studio/05-navigation/ex1.starter.cs" solution="unity-studio/05-navigation/ex1.cs" hints={["距離を見る前に、pending と Route.Invalid を return で片付けます。", "Route.Partial のときも 50 以内かどうかで、二つの言葉に分かれます。"]}>
+計算中か、道の種類、残りの距離の三つから、状態を表す言葉を返してください。50 cm 以内を「近い」とします。
+
+**期待される出力**
+
+```text
+計算中
+移動中
+到着
+途中まで移動中
+行ける端まで来た
+道がない
+```
+
+1 行目と 6 行目は、どちらも残り 0 です。「到着」と出たら、距離を先に見ています。
+</Exercise>
+
+次の演習では、近づかなかった回数を数えます。待っては進むカートで、数え方を比べてください。
+
+<Lab scene="05-navigation/counter" caption="赤い点線の棒が、10 cm も近づかなかった記録です。丸が 3 になると「停止」と判断します。" />
+
+<Exercise id="unity-studio-05-ex2" title="待っているカートと、動けないカートを分ける" starter="unity-studio/05-navigation/ex2.starter.cs" solution="unity-studio/05-navigation/ex2.cs" hints={["progress が 10 未満なら stuck に 1 を足します。", "10 以上進んだら、stuck を 0 に戻します。足し続けるだけでは、途中で少し待った回数まで合計されます。"]}>
+残りの距離を 5 回ずつ記録しました。10 cm 以上近づかない記録が 3 回続いたら、止まったと判断してください。
+
+**期待される出力**
+
+```text
+廊下: 進んでいる
+扉の前: 5 回目の記録で停止と判断
+人を待つ: 進んでいる
+一度進む: 進んでいる
+```
+
+「一度進む」は、途中でちょうど 10 cm 進みます。ここで数え直すので、最後の 5 cm は 1 回目です。停止と出たら、等号の位置と、回数を 0 に戻す場所を確かめましょう。
+
+「3 回」を 2 に変えると、人を待つカートまで停止と判断されます。
+</Exercise>
+
+## 知識チェック
+
+<Quiz id="unity-studio-05-quiz" questions={[
+  { q: '半径 40 cm のカートが、幅 90 cm の扉を通ります。中心が動ける幅は、計算ではいくつですか。', choices: ['50 cm', '10 cm', '90 cm'], answer: 1, explain: '左右から 40 cm ずつ引くので、90 − 80 です。片側だけ引くと 50 cm になります。ぎりぎりなので、焼いた地図で切れていないかも見ます。' },
+  { q: '`pathPending` が true で、`remainingDistance` が 0 です。どう判断しますか。', choices: ['到着した', '道がない', 'まだ決めない'], answer: 2, explain: '計算が終わっていないので、距離にも道の種類にも、まだ意味がありません。次のコマで、もう一度調べます。' },
+  { q: 'カートが扉の手前で止まり、`PathPartial` でした。最初に見るのはどこですか。', choices: ['扉の所で、焼いた青い床が切れていないか', 'カートの速さ', '到着したときの表示の文字'], answer: 0, explain: '途中までの道なので、どこかで床が切れています。速さを変えても、床の切れ目は越えられません。表示の文字は、止まった原因ではありません。' },
+  { q: '`SamplePosition` で見つかった点が、壁の向こうでした。なぜですか。', choices: ['壁のある場所を優先するから', '直線の近さだけを比べ、壁を見ないから', '焼き込みがまだ終わっていないから'], answer: 1, explain: '頼んだ場所から近い床の点を返します。行けるかどうかは、道を計算して確かめます。焼き込みがなければ、点そのものが見つかりません。' },
+  { q: '箱に `Carve` を付けるのが向いているのは、どの場面ですか。', choices: ['会場を歩き回る人', '絶えず揺れている旗', '扉の前に置いたままの箱'], answer: 2, explain: '止まっている物なら、地図を一度直せば済みます。動き続ける物では、直す作業が続きます。人や揺れる物は、近づいたときによけるほうで扱います。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 焼いた地図に描かれるのは、カートの中心が通れる範囲。扉の幅から半径を両側分引いて予想する。
+- 止まったら、計算中、道の種類、残りの距離の順に見る。
+- `PathPartial` の残りは、目的地ではなく、行ける端までの距離。
+- `SamplePosition` は壁を見ない。見つけた点まで道があるかを、別に確かめる。
+- 立ち往生は、残りの距離の記録が縮まないことから自分で見つける。
+</Summary>
+
+カートは出口に着きました。[次の回](../06-layout/)では、その出口を案内するスマホの画面を横向きにします。すると、閉じるボタンが見えなくなります。

@@ -390,7 +390,7 @@ function mount(el: HTMLElement, ctx: VizContext): () => void {
   if (typeof IntersectionObserver !== 'undefined') {
     intersectionObserver = new IntersectionObserver(
       (entries) => {
-        const entry = entries[0];
+        const entry = entries.at(-1);
         if (!entry) return;
         isIntersecting = entry.isIntersecting;
         if (!isIntersecting) {

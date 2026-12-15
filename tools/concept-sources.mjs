@@ -8,7 +8,7 @@ export function parseLesson(source, file) {
   const tree = processor.parse(source);
   const lesson = {
     title: '', draft: false, order: Number.MAX_SAFE_INTEGER, code: [], prose: [], references: [], headings: [],
-    quizCount: 0, quizQuestions: 0,
+    quizCount: 0, quizQuestions: 0, quizPrompts: [],
   };
   const definitions = new Map();
 
@@ -54,7 +54,8 @@ export function parseLesson(source, file) {
     const text = stringValue(node, owner);
     const physicalLine = node.loc?.start.line ?? owner.position.start.line;
     const singleSourceLine = node.loc?.end.line === physicalLine;
-    lesson.prose.push({ ...entry(text, physicalLine, kind), singleSourceLine });
+    const item = { ...entry(text, physicalLine, kind), singleSourceLine };
+    lesson.prose.push(item);
     const raw = source.slice(node.start, node.end);
     let rawCursor = node.type === 'TemplateLiteral' ? 1 : 0;
     for (const match of text.matchAll(/`([^`]+)`/g)) {
@@ -71,6 +72,7 @@ export function parseLesson(source, file) {
     if (/\b\w+\.\w+\s*\(|\b(?:for|foreach|if|while|switch|using)\s*\(|\bnew\s+\w+(?:<[^>\n]+>)?\s*\(|=>/.test(unmarked)) {
       lesson.code.push({ ...entry(unmarked, physicalLine, kind), singleSourceLine });
     }
+    return item;
   }
 
   function attributes(node) {
@@ -99,7 +101,7 @@ export function parseLesson(source, file) {
         }
         fields.set(property.key.name ?? property.key.value, property.value);
       }
-      addString(fields.get('q'), node, 'quiz');
+      lesson.quizPrompts.push(addString(fields.get('q'), node, 'quiz'));
       const choices = fields.get('choices');
       if (choices?.type !== 'ArrayExpression') fail(node, 'Quiz.choices must be a static array');
       for (const choice of choices.elements) addString(choice, node, 'quiz');

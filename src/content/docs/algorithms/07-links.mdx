@@ -1,0 +1,178 @@
+---
+title: 連結リストで曲順を変える
+description: 曲をつなぐ参照をたどり、先頭・途中・末尾の編集に必要な情報を確かめます。双方向の LinkedList で逆再生順も調べます。
+tldr:
+  - '🎯 再生中の曲の後にもう一曲差し込める!'
+  - '💡 古いつなぎ先を先に覚えておく'
+  - '⚠️ 場所を探す手間とつなぎ替える手間は別'
+sidebar:
+  order: 7
+module:
+  minutes: 35
+  level: 中級
+  objectives:
+    - 配列の要素をずらす操作と参照の変更を比較できる
+    - 単方向の列に曲を追加し両端の変化を説明できる
+    - 双方向の列を末尾からたどって順番を確認できる
+    - 次の参照を保存して連続する要素を削除できる
+  prerequisites:
+    - '[ハッシュで探す棚を絞る](../06-hash/)'
+references:
+  - title: 'Microsoft Learn — 双方向の LinkedList'
+    url: https://learn.microsoft.com/ja-jp/dotnet/api/system.collections.generic.linkedlist-1?view=net-10.0
+  - title: 'Open Data Structures — 単方向と双方向の連結リスト（英語）'
+    url: https://opendatastructures.org/ods-java/3_Linked_Lists.html
+---
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { figures as f } from '../../../viz/algorithms/last-links';
+
+放送部の昼休み。流れている「朝」が終わったら、届いたばかりの「昼」をかけたい。
+その後は元の曲順に戻します。後ろに百曲あっても、いまの曲とそのお隣だけで編集できるでしょうか。
+
+[コレクション](../../control-flow/05-collections/)で使った `List<string>` なら `Insert(1, "昼")` と書けます。
+中の配列には曲が順に並んでいるので、空き容量が十分でも挿す場所から後ろをずらします。
+
+<ConceptDiagram diagram={f.shift} />
+
+## 曲に次の行き先を持たせる
+
+曲名と「次の曲はどれか」を一緒に持つ小さな箱を作ります。これを**ノード**（node）と呼びます。
+ノードから次のノードへたどれる列が**連結リスト**（linked list）です。
+まずは「朝」と「夜」だけで、次へしか進めない**単方向**の列を作ります。
+
+<ConceptDiagram diagram={f.parts} />
+
+`Song?` は、曲を指す[参照](../../types/01-value-and-reference/)か、何も指さない `null` です。
+`head` が最初の曲を指します。`Next` を読み、`null` に着いたら再生終了です。
+先ほどの例より1曲少ないので、挿入後は「朝、昼、夜」となるはずです。
+
+<Viz id="step-diagram" caption="曲を動かさず、夜を指す参照がどこにあるかを追います。" props={f.add} />
+
+<Run src="algorithms/07-links/insert.cs" />
+
+`extra.Next = head.Next;` で、朝の次にある夜を、昼からも指せるようにしました。
+曲を複製していません。次の行で朝の行き先を変えても、元の夜へたどり着けます。
+
+この2行を逆にしたらどうなるか、**実行せず図で**確かめてください。
+朝の次がすでに昼なら、昼に写す行き先も昼です。
+
+<ConceptDiagram diagram={f.trap} />
+
+出力が同じ曲の繰り返しになりそうなときは、確認用のループに「最大5曲まで」のような上限を付けてから試しましょう。
+意図した終点が `null` になっているかも調べます。
+
+昼を外して元の2曲に戻すなら、`for` の直前に `head.Next = extra.Next;` を足します。
+出力は「朝」「夜」の2行です。途中を外すには、**手前の曲**から先を指し直します。
+
+<ConceptDiagram diagram={f.skip} />
+
+## 先頭と末尾を覚える
+
+夜の後にもう一曲足すたびに、朝からたどり直すのは大変です。
+そこで、最後の曲も `tail` という変数に覚えておきます。曲がない状態では `head` も `tail` も `null` です。
+
+<Viz id="step-diagram" caption="昼、夜の順に末尾へ加え、朝だけは先頭へ加えます。" props={f.append} />
+
+最初の1曲には手前の曲がありません。そこで `head` にも新しい曲を入れます。
+2曲目からは、古い末尾の `Next` を変更してから `tail` を進めます。
+
+<Run src="algorithms/07-links/ends.cs" />
+
+`new Song("朝") { Next = head }` は、作った朝の次に、今の先頭を設定する書き方です。
+この行では昼と夜がすでにあります。もし空の列に先頭から追加するなら、新しい曲を末尾にも設定します。
+
+再生を終えたら先頭を一つ進めます。たった1曲の列では何が特別でしょうか。
+
+<Viz id="step-diagram" caption="朝を再生した直後と、最後の夜を再生した直後の末尾を比べます。" props={f.play} />
+
+入力の `new[] { "昼", "夜" }` を `new[] { "昼" }` に変えます。朝、昼と流れ、末尾なしは `True` のままです。
+ここで最後の `if` がなければ、列を空にしたのに次の追加先が古い昼のままになります。
+
+一方、末尾を**外す**仕事では、末尾を覚えているだけでは足りません。次の末尾になる曲を探す必要があります。
+
+<ConceptDiagram diagram={f.last} />
+
+## 前の曲へも戻れる列
+
+一つ前を指す `Previous` も持たせたものが**双方向**の連結リストです。
+参照を余分に持つ代わりに、手元の曲からどちらへでも1曲進めます。
+C# の `LinkedList<T>` はこの形です。
+
+<ConceptDiagram diagram={f.double} />
+
+`AddLast` で曲名を渡すと、追加したノードが返ります。そこに入っている曲名が `Value` です。
+「昼」のノードを `noon` に保存して、`AddAfter` でその後に「夕」を入れましょう。
+
+<Run src="algorithms/07-links/back.cs" />
+
+1行目は「朝 → 昼 → 夕 → 夜」です。続けて `Remove(noon)` で昼を外し、夜から逆に読みます。
+「夕」の前が「朝」になっていれば、戻る向きもつながっています。
+
+<Viz id="step-diagram" caption="挿入で変わる二つの向きと、削除後に夕から戻れる曲を確かめます。" props={f.splice} />
+
+自分で双方向に組むなら、昼を外すときに朝の次を夕へ、夕の前を朝へ替えます。
+先頭を外すなら新しい先頭の前を空にし、末尾を外すなら新しい末尾の次を空にします。
+`LinkedList<T>` のメソッドはこの両側の処理をまとめて引き受けます。
+
+## 何を手元に持っているか
+
+「夕の後に挿す」には二つの仕事が隠れています。夕の位置を見つけることと、曲をつなぐことです。
+
+<ConceptDiagram diagram={f.cost} />
+
+`Find("夕")` は先頭から調べるので、曲数を `n` とすると最悪 `O(n)` です。
+その列に属するノードが手元にあれば、直後への挿入は列の長さによらず `O(1)` です。
+曲名が同じでも、指定した位置を覚えられる利点もあります。
+
+<ConceptDiagram diagram={f.duplicates} />
+
+毎回「100曲目」を開くなら、添字で読める配列や `List<T>` の方が向きます。
+連結リストで先頭から100曲目に行くには、99回次へ進みます。ノードごとに参照を置く分の場所も必要です。
+前回の棚のように短い列を順に見るだけなら、まず配列や `List<T>` で足りるか考えましょう。
+
+## 演習
+
+<Exercise id="algorithms-07-ex1" title="リクエストを挟んで最後を外す" starter="algorithms/07-links/ex1.starter.cs" solution="algorithms/07-links/ex1.cs" hints={["AddFirst は前に曲がなくても使えます。","rain は曲名ではなく雨のノードです。AddAfter の第1引数に渡し、最後は RemoveLast() で外します。"]}>
+「雨 → 雪」の先頭に「雲」を足し、雨の直後に「虹」を入れ、末尾の曲を外してください。
+雨を探し直さず、保存済みの `rain` を使います。矢印の前後は半角空白です。
+
+```text
+雲 → 雨 → 虹
+```
+</Exercise>
+
+<ConceptDiagram diagram={f.rain} />
+
+<Exercise id="algorithms-07-ex2" title="続けて入った休みを取り除く" starter="algorithms/07-links/ex2.starter.cs" solution="algorithms/07-links/ex2.cs" hints={["今のノードを外すと、そのノードの Next は null になります。変更する前に保存します。","曲を外しても残しても、最後に保存しておいた参照を p に代入します。"]}>
+「休」と書かれたノードをすべて外してください。元の列の中で編集します。
+初期コードの `p = p.Next;` も変更します。途中に休みが残ったら、最初の削除直後にどこを見ているか調べましょう。
+
+```text
+春 → 秋
+残り 2曲
+```
+</Exercise>
+
+<Viz id="step-diagram" caption="図の①〜③は同じ「休」を見分けるための印です。二つ目の休みへ進めるか確かめます。" props={f.save} />
+
+## 知識チェック
+
+<Quiz id="algorithms-07-quiz" questions={[
+  { q: '朝と夜の間に昼を挿すとき、朝の次を昼へ替える前にすることは？', choices: ['夜の次を朝にする','朝の次を空にする','昼の次を夜にする'], answer: 2, explain: '夜への参照を残せます。朝へ戻すと一周し、先に空にすると元の行き先を失います。' },
+  { q: '単方向で末尾だけを知っています。最後の1曲を外すために通常必要な情報は？', choices: ['その手前のノード','曲名の文字数','列の長さだけ'], answer: 0, explain: '手前の次を空にして、新しい末尾にします。文字数も列の長さも、そのノードへの参照にはなりません。' },
+  { q: '双方向の列で末尾から前へ進むために読むのは？', choices: ['Value','Previous','Next'], answer: 1, explain: 'Previous が直前を指します。Value は曲名で、末尾の Next は空です。' },
+  { q: '長さが増えても一定回数のつなぎ替えで済むのは？', choices: ['曲名で全件から検索','先頭から中央まで移動','手元のノードの直後に挿入'], answer: 2, explain: '指定したノードの近くだけを変えます。名前で探す場合も中央へ進む場合も、何曲もたどることがあります。' },
+]} />
+
+## まとめ
+
+<Summary>
+
+- 曲の位置を変える代わりに、次に進む参照をつなぎ替えました。
+- 空の列と1曲の列では、先頭と末尾の両方を確認します。
+- 双方向なら前にも進めます。削除しながら進むときは、次を先に覚えます。
+
+</Summary>
+
+次は[どちらの端から使うか](../08-ends/)を、入れ子と直近の記録で考えます。

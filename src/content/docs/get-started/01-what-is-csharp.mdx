@@ -2,9 +2,9 @@
 title: C# と .NET
 description: C# で何が作れるのか、.NET との関係、コードが動くまでの流れを知り、このサイトでコードを実行してみます。
 tldr:
-  - '🎯 C# で何が作れるか分かり、実行できる!'
-  - '💡 `Console.WriteLine` で文字を表示できる'
-  - '⚠️ セミコロンや `"` の閉じ忘れでエラーになりがち'
+  - '🎯 「実行」を押してみよう'
+  - '💡 `Console.WriteLine` で文字を表示'
+  - '⚠️ 書き換えるのは `"` の内側だけ'
 sidebar:
   order: 1
 module:
@@ -27,13 +27,26 @@ import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { introDiagrams } from '../../../viz/csharp/ratio-6-fundamentals';
 
-C# は、コンピューターへの指示を書くための決まりです。こうした決まりをプログラミング言語と呼びます。
-C# は、スマホアプリからゲーム、Web サービスまで幅広く使われています。
-このモジュールでは、C# で何が作れるのか、そして書いたコードがどうやって動くのかを大まかにつかみます。
-最後にはブラウザ上で実際に C# を動かします。環境の準備はまだ要りません。
+## 1行動かしてみる
+
+<Run src="get-started/01-what-is-csharp/hello.cs" intro />
+
+`Hello, C#!` と出たら成功です。`Console.WriteLine` は、かっこの中の内容を表示して次の行に移る命令です。
+`"Hello, C#!"` のように、`"` で囲んだ文字の並びを **文字列**（string）と呼びます。両端の `"` は表示されません。
+
+<ConceptDiagram diagram={introDiagrams.hello} />
+
+次は、コードを書き換える欄（エディター）をタップし、`Hello, C#!` を `おはよう` に変えて、もう一度実行します。
+前と同じところに「おはよう」と出ましたか。「元に戻す」を押すと、最初のコードに戻せます。
+
+<ConceptDiagram diagram={introDiagrams.editRun} />
+
+:::tip
+PC ではエディターにカーソルを置き、Ctrl+Enter（Mac は Cmd+Enter）でも実行できます。
+:::
 
 ## C# で何が作れるか
-C#(シーシャープ)は Microsoft が開発した言語です。
+C#（シーシャープ）は、コンピューターに何をしてほしいかを書くためのプログラミング言語です。Microsoft が開発しました。
 書いたプログラムは、たとえば .NET(ドットネット)という、プログラムを動かすための仕組みを使って動きます。
 同じ言語で、次のような幅広い分野のプログラムを書けます。
 
@@ -77,6 +90,10 @@ SDK には、ランタイムとコンパイラも含まれます。できあが�
 
 <ConceptDiagram diagram={introDiagrams.sdkParts} />
 
+手元で準備する道具と、このサイトで試す場合の違いを見てみましょう。
+
+<ConceptDiagram diagram={introDiagrams.development} />
+
 ## コードが動くまでの流れ
 C# のコードは、書いてすぐ動くわけではありません。次の順に処理されます。
 
@@ -92,34 +109,11 @@ C# のコードは、書いてすぐ動くわけではありません。次の�
 
 <ConceptDiagram diagram={introDiagrams.errors} />
 
-次の単元で、さっそく動かして確かめます。
+先ほど「実行」を押したときも、入力したコードを動かす準備が行われました。
 
 書いたコードが機械語になるまでを、段階ごとに見比べます。コンパイラとランタイムが受け持つ処理を確認しましょう。
 
 <Viz id="compile-pipeline" caption="書いた C# の指示が、コンピューターで動くまで" />
-
-## このサイトでコードを実行する
-このサイトのコードは、ブラウザの中でそのまま実行できます。インストールは要りません。
-下のコードを書き換えられる欄(エディター)で、「実行」を押してください。
-
-<ConceptDiagram diagram={introDiagrams.development} />
-
-<Run src="get-started/01-what-is-csharp/hello.cs" />
-
-`Console.WriteLine` は、かっこの中の内容を表示して次の行に移る命令です。
-この例では `Hello, C#!` と表示されます。このような文字の並びを **文字列**(string)と呼びます。
-コードに文字列を直接書くときは、`"Hello, C#!"` のように `"` で囲みます。
-
-<ConceptDiagram diagram={introDiagrams.hello} />
-
-エディタの中身は書き換えられます。`Hello, C#!` を好きな文字に変えて、もう一度実行してください。
-元に戻したいときは「元に戻す」を押します。スマホでは、エディタをタップするとキーボードが出ます。
-
-<ConceptDiagram diagram={introDiagrams.editRun} />
-
-:::tip
-PC では、エディタにカーソルがある状態で Ctrl+Enter(Mac は Cmd+Enter)を押しても実行できます。
-:::
 
 ## 1 文ずつ、上から実行される
 プログラムは、基本的に上から下へ 1 文ずつ実行されます。

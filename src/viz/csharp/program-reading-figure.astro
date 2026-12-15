@@ -1,0 +1,194 @@
+---
+// 古い書き方を読む追補の、操作できる図。共有の登録表(src/viz/index.ts)は使いません。
+//   trace     名前空間の回: 入口から、行って戻る所をたどる。コードは実行例のファイルを読む
+//   object    ジェネリックの回: 整数を object に入れて、取り出す
+//   nullable  null の回: int? を object? に入れて、取り出す
+import { readCode } from '../../lib/code';
+
+interface Props {
+  kind: 'trace' | 'object' | 'nullable';
+  caption: string;
+}
+const { kind, caption } = Astro.props;
+const sources = kind === 'trace' ? [
+  { label: 'Main を書く形', caller: 'Main', code: readCode('oop/09-namespaces/entry-main.cs') },
+  { label: '短い形', caller: '直接書いた文', code: readCode('oop/09-namespaces/entry-short.cs') },
+] : [];
+---
+
+<figure class="viz-figure not-content pr-figure">
+  <program-reading-figure data-kind={kind} data-sources={JSON.stringify(sources)}>
+    <div class="pr-loading" data-viz-slot aria-busy="true">図を読み込み中…</div>
+    <noscript>この図は JavaScript を使って動かします。上の実行例と本文でも、同じことを確かめられます。</noscript>
+  </program-reading-figure>
+  <figcaption>{caption}</figcaption>
+</figure>
+
+<script>
+  import { createVizContext } from '../index';
+  import { mountFigure } from './program-reading-client';
+
+  class ProgramReadingFigure extends HTMLElement {
+    private cleanup?: () => void;
+    private observer?: IntersectionObserver;
+
+    connectedCallback() {
+      const slot = this.querySelector<HTMLElement>('[data-viz-slot]');
+      if (!slot) return;
+      const start = () => {
+        this.observer?.disconnect();
+        const ctx = createVizContext();
+        try {
+          const unmount = mountFigure(slot, ctx, this.dataset.kind ?? '', JSON.parse(this.dataset.sources ?? '[]'));
+          this.cleanup = () => { unmount(); ctx.dispose(); };
+          slot.setAttribute('data-loaded', '');
+        } catch {
+          ctx.dispose();
+          slot.textContent = '図を読み込めませんでした';
+        }
+        slot.removeAttribute('aria-busy');
+      };
+      if (typeof IntersectionObserver === 'undefined') {
+        start();
+        return;
+      }
+      this.observer = new IntersectionObserver((entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) start();
+      }, { rootMargin: '200px' });
+      this.observer.observe(this);
+    }
+
+    disconnectedCallback() {
+      this.observer?.disconnect();
+      this.cleanup?.();
+      this.cleanup = undefined;
+    }
+  }
+
+  if (!customElements.get('program-reading-figure')) customElements.define('program-reading-figure', ProgramReadingFigure);
+</script>
+
+<style>
+  .pr-figure { margin-inline: 0; min-width: 0; }
+  program-reading-figure { display: block; min-width: 0; container-type: inline-size; }
+  .pr-loading[aria-busy="true"] {
+    aspect-ratio: 4 / 3;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 12px;
+  }
+  .pr-figure figcaption { margin-block-start: .5rem; font-size: .875rem; line-height: 1.6; }
+</style>
+
+<style is:global>
+  .pr-figure .viz-stage { gap: .8rem; }
+  .pr-trace {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr));
+    gap: .8rem;
+    align-items: center;
+    min-width: 0;
+  }
+  .pr-code {
+    list-style: none;
+    margin: 0;
+    padding: .4rem 0;
+    border: 1px solid var(--viz-border);
+    border-radius: 8px;
+    background: var(--viz-panel);
+    font-size: .8125rem;
+    line-height: 1.55;
+    min-width: 0;
+  }
+  .pr-line {
+    display: grid;
+    grid-template-columns: 1rem 1.6rem minmax(0, 1fr);
+    margin: 0;
+    padding-inline: .15rem .4rem;
+    border-inline-start: 4px solid transparent;
+  }
+  .pr-line[aria-current] {
+    border-color: var(--viz-accent);
+    background: color-mix(in srgb, var(--viz-accent) 16%, var(--viz-surface));
+    font-weight: 700;
+  }
+  .pr-mark { color: var(--viz-accent); }
+  .pr-number { color: var(--sl-color-gray-2); text-align: end; padding-inline-end: .4rem; white-space: nowrap; }
+  .pr-text {
+    padding: 0 0 0 calc(var(--depth) * .8rem);
+    background: transparent;
+    font-size: inherit;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .pr-desks {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 2.9rem minmax(0, 1fr);
+    gap: .6rem .25rem;
+    min-width: 0;
+  }
+  .pr-frame {
+    display: grid;
+    align-content: start;
+    gap: .35rem;
+    padding: .55rem;
+    border: 2px solid var(--viz-neutral);
+    border-radius: 8px;
+    font-size: .875rem;
+    line-height: 1.4;
+    min-width: 0;
+  }
+  .pr-frame[data-state="running"] {
+    border-color: var(--viz-accent);
+    background: color-mix(in srgb, var(--viz-accent) 9%, var(--viz-surface));
+  }
+  .pr-frame:is([data-state="yet"], [data-state="done"]) { border-style: dashed; }
+  .pr-state { font-size: .8125rem; min-block-size: 2.8em; }
+  .pr-slot {
+    display: flex;
+    justify-content: space-between;
+    gap: .3rem;
+    padding: .2rem .45rem;
+    border-radius: 5px;
+    background: var(--viz-panel);
+  }
+  .pr-slot code { background: transparent; padding: 0; font-size: .8125rem; }
+  .pr-slot b { color: var(--viz-value); font-variant-numeric: tabular-nums; }
+  .pr-move { display: grid; align-content: center; justify-items: center; line-height: 1.3; font-size: .8125rem; }
+  .pr-move b { font-size: 1.05rem; color: var(--viz-value); }
+  .pr-arrow { font-size: 1.6rem; line-height: 1; color: var(--viz-accent); }
+  .pr-route {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 3.2rem minmax(0, 1fr);
+    gap: .3rem;
+    font-size: .8125rem;
+    line-height: 1.3;
+  }
+  .pr-route svg { display: block; width: 100%; height: auto; }
+  .pr-lanes { display: grid; grid-template-rows: 1fr 1fr; align-items: center; }
+  .pr-screen {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: .7rem;
+    align-items: baseline;
+    padding: .5rem .7rem;
+    border: 1px solid var(--viz-success);
+    border-radius: 8px;
+    font-size: .875rem;
+  }
+  .pr-screen samp { font-family: var(--sl-font-mono); font-weight: 700; }
+  /* 狭い幅で文字を大きくしたとき。文字は小さくせず、左右に並べていたものを上下に積む。 */
+  @container (max-width: 14rem) {
+    .pr-line { grid-template-columns: 1.5rem minmax(0, 1fr); }
+    .pr-number { grid-area: 1 / 1; }
+    .pr-mark { grid-area: 2 / 1; text-align: center; line-height: 1; }
+    .pr-text { grid-area: 1 / 2 / span 2; padding-inline-start: calc(var(--depth) * .35rem); }
+    .pr-desks { grid-template-columns: minmax(0, 1fr); }
+    .pr-move { grid-auto-flow: column; place-content: center; align-items: center; gap: .6rem; min-block-size: 1.8rem; }
+    /* → は下向き、← は上向きになり、上下に並んだ相手を指す。 */
+    .pr-arrow { rotate: 90deg; }
+    .pr-screen { flex-direction: column; gap: 0; }
+  }
+</style>

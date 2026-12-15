@@ -1,0 +1,78 @@
+---
+import './systems.css';
+import { describeProcess, initialProcess, renderProcess } from './process.ts';
+
+interface Props { caption: string }
+const { caption } = Astro.props;
+---
+<figure class="viz-figure not-content sys-figure" data-sys-process>
+  <div class="sys-title">1 つの CPU を、3 つの仕事で分ける</div>
+  <div data-part="stage" set:html={renderProcess(initialProcess)} />
+  <p class="sys-note" data-part="note" aria-live="polite">{describeProcess(initialProcess)}</p>
+  <form class="sys-controls" aria-label="交代のしかたを変える">
+    <label class="sys-slider">1 回に続けて動ける時間
+      <input type="range" name="slice" min="1" max="5" value={initialProcess.slice} />
+      <output data-for="slice">{initialProcess.slice}</output>
+    </label>
+    <fieldset class="sys-group">
+      <legend>交代の手間</legend>
+      <label class="sys-choice"><input type="radio" name="cost" value="0" checked /><span>0</span></label>
+      <label class="sys-choice"><input type="radio" name="cost" value="1" /><span>1</span></label>
+    </fieldset>
+  </form>
+  <figcaption>{caption}</figcaption>
+</figure>
+
+<style is:global>
+  .gantt { display: grid; gap: .3rem; margin-block-end: .9rem; }
+  .gantt-title { font-weight: 700; font-size: 14px; }
+  .gantt-row {
+    display: grid;
+    grid-template-columns: 4.4rem repeat(var(--ticks), minmax(0, 1fr));
+    grid-template-rows: 1fr;
+    min-block-size: 1.9rem;
+    align-items: stretch;
+    border-block-end: 1px dotted var(--sys-line);
+  }
+  .gantt-row > * { grid-row: 1; }
+  .gantt-name { grid-column: 1; align-self: center; font-size: 13px; }
+  .gantt-run {
+    --tone: var(--sys-muted);
+    display: grid;
+    place-content: center;
+    min-inline-size: 0;
+    overflow: hidden;
+    border: 1.5px solid var(--tone);
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--tone) 22%, var(--sys-bg));
+    font-size: 12px;
+    line-height: 1;
+  }
+  .gantt-run.is-switch {
+    background: repeating-linear-gradient(45deg, var(--sys-muted) 0 2px, transparent 2px 6px);
+  }
+  .gantt-axis { min-block-size: 1.2rem; border: 0; color: var(--sys-muted); font-size: 12px; }
+  .gantt-axis > * { justify-self: start; }
+  .gantt-results { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr)); gap: .5rem; }
+  /* 仕事の名前を上の段に置き、時間の帯に横幅を全部使う。先頭の 0 は、帯の列の番号をそろえるため。 */
+  @container (max-width: 17rem) {
+    .gantt-row { grid-template-columns: 0 repeat(var(--ticks), minmax(0, 1fr)); grid-template-rows: auto minmax(1.2rem, 1fr); }
+    .gantt-name { grid-column: 1 / -1; }
+    .gantt-run, .gantt-axis > :not(.gantt-name) { grid-row: 2; }
+  }
+</style>
+
+<script>
+  import { bindFigure, part } from './client.ts';
+  import { describeProcess, initialProcess, renderProcess, type ProcessState } from './process.ts';
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-sys-process]')) {
+    let state: ProcessState = { ...initialProcess };
+    bindFigure(root, (data) => {
+      state = { slice: Number(data.get('slice')), cost: Number(data.get('cost')) };
+    }, () => {
+      part(root, 'stage').innerHTML = renderProcess(state);
+      part(root, 'note').textContent = describeProcess(state);
+    });
+  }
+</script>

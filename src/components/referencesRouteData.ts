@@ -5,7 +5,7 @@ import { siteAsset } from '../lib/page-href';
 export const referencesHeading = {
   depth: 2,
   slug: 'official-documentation',
-  text: '公式ドキュメント',
+  text: '公式ドキュメントと参考資料',
 };
 
 export const onRequest = defineRouteMiddleware(({ locals }) => {

@@ -1,6 +1,7 @@
+import { isMain } from './is-main.mjs';
 import { access, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright';
 import { startStaticServer } from './static-server.mjs';
@@ -124,7 +125,7 @@ export const attempts = 3;
 // held a CI run for hours, so each attempt gets a hard limit and is retried.
 export const attemptTimeoutMs = 120_000;
 
-function withTimeout(promise, ms, label) {
+async function withTimeout(promise, ms, label) {
   let timer;
   const timeout = new Promise((_, reject) => {
     timer = setTimeout(() => {
@@ -133,8 +134,11 @@ function withTimeout(promise, ms, label) {
       reject(error);
     }, ms);
   });
-  promise.catch(() => {});
-  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+  try {
+    return await Promise.race([promise, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /**
@@ -272,7 +276,7 @@ async function main() {
   if (errors.length) process.exitCode = 1;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+if (isMain(import.meta)) {
   main().catch((error) => {
     console.error(`絵の面積の検証に失敗しました。${error.stack ?? error.message}`);
     process.exitCode = 1;

@@ -1,6 +1,7 @@
 /* The built CSS places starlight.custom before Starlight's own layers, so rules inside it
    lose to Starlight. Keep anything that must override Starlight outside the layer. */
 :root {
+  --sl-menu-button-size: 48px;
   --sl-color-accent-low: #2d2063;
   --sl-color-accent: #9e85ff;
   --sl-color-accent-high: #e3d9ff;
@@ -13,14 +14,44 @@
 }
 
 .learn-code .editor-frame { margin-block: 0; }
+/* Anchor the reader's place in the lesson, outside the editor being replaced. */
+.learn-code { overflow-anchor: none; }
+@supports (field-sizing: content) {
+  .learn-code:not([data-intro]) .editor-frame textarea[data-source] {
+    field-sizing: content;
+    min-block-size: 5em;
+    max-block-size: 28rem;
+    padding: 4px 6px 4px 34px;
+  }
+}
+.learn-code[data-intro] .editor-header { align-items: center; padding: .3rem .55rem; }
+.learn-code[data-intro] .editor-header button { font: 700 1rem/1.4 var(--sl-font); padding-inline: 1.2rem; }
+.learn-code[data-intro] .cm-content { min-block-size: 3em; }
+/* Keep names and the first string together when text zoom forces the line to wrap. */
+@media (max-width: 30rem) {
+  .learn-code[data-intro] :is(.editor-header, .editor-frame) { margin-inline: -.5rem; }
+  .learn-code[data-intro] .cm-gutters:has(+ .cm-content > .cm-line:only-child) { display: none; }
+  .learn-code[data-intro] .cm-line :is(.tok-variableName, .tok-string) {
+    display: inline-block;
+    max-inline-size: 100%;
+    vertical-align: bottom;
+  }
+}
+.learn-code .cm-editor .cm-scroller { font: inherit; overflow: auto; max-block-size: 28rem; }
+.learn-code .cm-editor .cm-lineWrapping { white-space: pre-wrap; overflow-wrap: anywhere; }
+.learn-code .editor-frame textarea[data-source] {
+  font: max(16px, 1rem)/1.55 var(--sl-font-mono);
+  tab-size: 4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 
 @layer starlight.custom {
   :root {
     --sl-font: "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
     --sl-font-mono: "Cascadia Code", Consolas, "BIZ UDGothic", monospace;
     --sl-content-width: 43rem;
-    --sl-menu-button-size: 44px;
-    --learn-readable-width: 41ic;
+    --learn-readable-width: min(40ic, 40em);
     --learn-primary: #512bd4;
     --learn-on-primary: #fff;
     --learn-surface: #1c1927;
@@ -61,16 +92,6 @@
     overflow-x: auto;
     overflow-wrap: normal;
     white-space: pre;
-  }
-
-  @media (max-width: 37.5rem) {
-    .sl-markdown-content:has(> [data-reference-tables]) :is(th, td) {
-      min-inline-size: 7rem;
-    }
-
-    .sl-markdown-content:has(> [data-reference-tables]) td:not(:first-child):has(> code) {
-      min-inline-size: 9rem;
-    }
   }
 
   [hidden] { display: none !important; }
@@ -123,7 +144,7 @@
   }
 
   .path-card > p { flex: 1; }
-  .path-link { display: inline-flex; align-items: center; gap: .5rem; min-block-size: 44px; }
+  .path-link { display: inline-flex; align-items: center; gap: .5rem; min-block-size: 48px; }
   .path-pending { color: var(--learn-muted); font-size: .875rem; }
 
   .path-progress { color: var(--learn-muted); font-size: .875rem; }
@@ -161,13 +182,13 @@
   }
 
   :is(button[data-open-modal], button[data-close-modal], #starlight__search .pagefind-ui__search-clear) {
-    min-inline-size: 44px;
-    min-block-size: 44px;
+    min-inline-size: 48px;
+    min-block-size: 48px;
   }
 
   .learn-button {
-    min-inline-size: 44px;
-    min-block-size: 44px;
+    min-inline-size: 48px;
+    min-block-size: 48px;
     padding: .45rem .8rem;
     border: 1px solid var(--learn-border);
     border-radius: .45rem;
@@ -217,16 +238,10 @@
     color: var(--sl-color-white);
     background: var(--learn-editor);
     font-family: var(--sl-font-mono);
-    font-size: 16px;
+    font-size: max(16px, 1rem);
     line-height: 1.55;
     overflow-wrap: normal;
     tab-size: 4;
-  }
-
-  .learn-code .cm-scroller {
-    font: inherit;
-    overflow: auto;
-    max-block-size: 28rem;
   }
 
   .learn-code .cm-content { min-block-size: 5em; }
@@ -243,10 +258,10 @@
     resize: vertical;
   }
 
-  .editor-frame textarea { white-space: pre; overflow: auto; }
+  .editor-frame textarea { overflow: auto; }
 
   .stdin-details { margin-block-start: .4rem; }
-  .stdin-details summary { min-block-size: 44px; padding-block: .4rem; cursor: pointer; }
+  .stdin-details summary { min-block-size: 48px; padding-block: .4rem; cursor: pointer; }
   .stdin-details textarea { border: 1px solid var(--learn-border); border-radius: .5rem; }
 
   .sl-markdown-content :is(.learn-status, [data-quiz-status]):empty { margin: 0; }
@@ -260,7 +275,7 @@
   .run-result > p:first-child { font-weight: 700; }
 
   .problem-results summary {
-    min-block-size: 44px;
+    min-block-size: 48px;
     padding-block: .4rem;
     cursor: pointer;
   }
@@ -284,7 +299,7 @@
     display: flex;
     align-items: center;
     gap: .65rem;
-    min-block-size: 44px;
+    min-block-size: 48px;
     margin-block: .4rem;
     padding: .3rem .65rem;
     border: 1px solid var(--learn-border);
@@ -349,4 +364,112 @@
 
   .learn-footer p { margin-block-end: .75rem; }
   .learn-footer [role='status'] { margin-inline-start: .5rem; }
+}
+
+/* The shared header, sidebar and code-copy controls are styled in Starlight's own layer. */
+.header .title-wrapper { min-inline-size: 48px; }
+.header .header-tools, .header > .sl-flex:has(.header-tools) { min-inline-size: 0; }
+.header :is(site-search [data-open-modal], starlight-theme-select select),
+#starlight__sidebar :is(summary, a),
+.expressive-code .copy button,
+.sl-markdown-content :is(details > summary, td > a:only-child),
+.sl-markdown-content > :is(ul, ol) li > a:only-child {
+  min-block-size: 48px;
+  min-inline-size: 48px;
+}
+.header site-search [data-open-modal], .expressive-code .copy button { block-size: max(48px, 2.5rem); }
+.expressive-code .copy button { inline-size: max(48px, 2.5rem); }
+.sl-markdown-content > p[data-standalone-link] > a,
+.sl-markdown-content :is(td, th) a[href],
+.sl-markdown-content section[aria-labelledby] li > a:only-child,
+.sl-markdown-content > :is(ol, ul) li > a:only-child {
+  display: inline-block;
+  vertical-align: middle;
+  align-content: center;
+  min-block-size: 48px;
+  min-inline-size: 48px;
+  max-inline-size: 100%;
+  padding-block: .35rem;
+}
+#starlight__sidebar a { display: flex; }
+#starlight__sidebar summary { align-items: center; }
+.sl-markdown-content details > summary { padding-block: .6rem; cursor: pointer; }
+.sl-markdown-content :is(.sl-heading-wrapper, .starlight-aside__title) { line-height: 1.7; }
+.sl-markdown-content .sl-heading-wrapper :is(h2, h3) { line-height: inherit; }
+.sl-markdown-content .starlight-aside__title { flex-wrap: wrap; overflow-wrap: anywhere; }
+.sl-markdown-content starlight-tabs [role="tabpanel"] p { max-inline-size: var(--learn-readable-width); }
+.sl-markdown-content [role="tablist"] [role="tab"] { display: flex; align-items: center; min-block-size: 48px; }
+/* Keep lines starting with smaller, monospaced text centred against Japanese body text. */
+.sl-markdown-content :is(li, p) > code { vertical-align: .1em; }
+.sl-markdown-content .learn-quiz :is(legend, code, .quiz-choice > span) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.sl-markdown-content a.learn-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-inline-size: 100%;
+  text-decoration: none;
+}
+.sl-markdown-content a.learn-button.learn-primary {
+  color: var(--learn-on-primary);
+  background: var(--learn-primary);
+}
+.sl-markdown-content a.learn-button:hover { text-decoration: underline; }
+.sl-markdown-content :is(.starlight-aside__content p, .checkpoint-notes li),
+.sl-markdown-content > :is(ul, ol):not(.path-grid) li { max-inline-size: var(--learn-readable-width); }
+.sl-markdown-content table { max-inline-size: 100%; overflow-x: auto; }
+.sl-markdown-content :is(th, td) { min-inline-size: 7.5em; }
+.sl-markdown-content td:has(> a:only-child) + td,
+.sl-markdown-content :is(th, td):has(.nav-recap-trigger, > code:only-child) { min-inline-size: 10em; }
+.sl-markdown-content :is(th, td):first-child:last-child { min-inline-size: auto; }
+@media (max-width: 37.5rem) {
+  .sl-markdown-content:has(> [data-reference-tables]) :is(th, td):nth-child(2),
+  .sl-markdown-content:has(> [data-reference-tables]) td:not(:first-child):has(> code) {
+    min-inline-size: 11em;
+  }
+}
+@media (max-width: 49.99rem) {
+  .sl-menu-button { justify-content: center; align-items: center; }
+  .sl-menu-button svg { width: 1.3rem; height: 1.3rem; }
+  .content-panel:has(.tldr), .content-panel:has(.tldr) + .content-panel { padding-block: .85rem; }
+  .content-panel .tldr { margin-block: .65rem; padding: .65rem .8rem; }
+  .header .header-tools { width: auto; }
+  .header > .sl-flex:has(.header-tools) { flex: none; }
+  .header .header-tools site-search { flex: none; }
+  .header .header-tools [data-open-modal] { inline-size: 48px; padding: 0; justify-content: center; }
+  .header { --sl-nav-gap: .375rem; }
+  .pagination-links a { padding: .65rem; gap: .3rem; }
+  .pagination-links .link-title { font-size: 1.1rem; }
+}
+
+/* The home page has no sidebar to open the theme menu from. */
+@media screen and (max-width: 49.99rem) {
+  :root:not([data-has-sidebar]) .header .right-group { display: flex; }
+  :root:not([data-has-sidebar]) .header .title-wrapper { margin-inline-end: auto; }
+  .header .right-group .social-icons:empty { display: none; }
+}
+@media screen and (max-width: 30rem) {
+  .header starlight-theme-select label {
+    --sl-label-icon-size: 1.15rem;
+    --sl-caret-size: 1rem;
+  }
+  .header starlight-theme-select select {
+    margin-inline: 0;
+    inline-size: max(48px, 2.25rem);
+    padding-inline: max(48px, 2.25rem) 0;
+    text-overflow: clip;
+  }
+  .header starlight-theme-select .label-icon { inset-inline-start: 4px; }
+}
+@media (max-width: 16rem) {
+  /* 余白を使って広がる道順の表にも、本文と同じ左右の余白を伝える。 */
+  .content-panel { --sl-content-pad-x: 4vw; padding-inline: var(--sl-content-pad-x); }
+  /* Parentheses can keep an entire English term on one line under Japanese line-break rules. */
+  .sl-markdown-content .sl-heading-wrapper :is(h2, h3, h4) { word-break: break-all; }
+  .sl-markdown-content .sl-heading-wrapper h2 { font-size: 1.2rem; }
+  .sl-markdown-content .sl-heading-wrapper h3 { font-size: 1.1rem; }
 }

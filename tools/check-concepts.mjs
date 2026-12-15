@@ -1,6 +1,7 @@
+import { isMain } from './is-main.mjs';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { extname, isAbsolute, join, posix, relative, resolve, sep } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { concepts } from '../src/data/concepts.mjs';
 import { paths } from '../src/lib/paths.mjs';
 import { readingTracks } from '../src/lib/reading-order.mjs';
@@ -49,7 +50,7 @@ export function loadLessons(projectRoot = root) {
   return ordered;
 }
 
-function loadReference(reference, page, cache, directory = codeRoot) {
+export function loadReference(reference, page, cache, directory = codeRoot) {
   const key = reference.path.replaceAll('\\', '/');
   const unityExample = reference.kind === 'unity-example';
   const projectRoot = resolve(directory, '..');
@@ -118,14 +119,17 @@ export function pathCourseTarget(concept, page) {
 }
 
 // ゲームプログラミングのパターンの「Unity で使う」は、Unity Basics を読んだ人向けです。
-// Basics までに学ぶ Unity の概念と、ページでその場で説明する FixedUpdate・LateUpdate・ScriptableObject を既習とします。
-const gamePatternsUnityExtras = new Set(['fixed-update', 'unity-late-update', 'unity-scriptable-object']);
+// Basics までに学ぶ Unity の概念と、その場で説明する LateUpdate・ScriptableObject を既習とします。
+// FixedUpdate はゲームループの回で初めて教えるため、path の学ぶ回に登録します。
+const gamePatternsUnityExtras = new Set(['unity-late-update', 'unity-scriptable-object']);
 
 export function pathUnityTarget(concept, page) {
-  if (page !== 'game-patterns' && !page.startsWith('game-patterns/')) return undefined;
+  const gamePatterns = page === 'game-patterns' || page.startsWith('game-patterns/');
+  const unityStudio = page === 'unity-studio' || page.startsWith('unity-studio/');
+  if (!gamePatterns && !unityStudio) return undefined;
   const target = concept.introducedIn.unity;
   if (!target) return undefined;
-  if (target === 'unity' || target.startsWith('unity/basics/') || gamePatternsUnityExtras.has(concept.id)) return target;
+  if (target === 'unity' || target.startsWith('unity/basics/') || (gamePatterns && gamePatternsUnityExtras.has(concept.id))) return target;
   return undefined;
 }
 
@@ -133,8 +137,9 @@ export function conceptStatus(concept, page, track, positions) {
   const target = concept.introducedIn[track];
   if (track === 'unity' && concept.introducedIn.path) return null;
   if (target && positions[track].get(target) <= positions[track].get(page)) return null;
-  if (!target && pathCourseTarget(concept, page)) return null;
-  if (!target && track === 'path' && pathUnityTarget(concept, page)) return null;
+  // A path can review an explicitly required course before teaching the same tool itself.
+  if (track === 'path' && pathCourseTarget(concept, page)) return null;
+  if (track === 'path' && pathUnityTarget(concept, page)) return null;
   if (concept.preview?.includes(page)) return null;
   if (target) return { status: 'early', target };
   return {
@@ -284,7 +289,7 @@ export function renderConceptDoc(ordered, registry = concepts) {
   const lines = [
     '# 概念の対応表', '',
     'この表は `src/data/concepts.mjs` から生成します。更新後は `node tools/check-concepts.mjs --write-doc` を実行してください。', '',
-    '本文で概念の働きや書き方を説明する最初のページを載せています。コースは独立した順番で読みます。総合演習と発展ではコース第4週の Random と JSON、第6週のファイル入出力も使います。ソースジェネレーターでは第7週の正規表現も使います。Unity は学習パスの概念を修得済みとして進みます。', '',
+    '本文で概念の働きや書き方を説明する最初のページを載せています。コースは独立した順番で読みます。Unity のトラブルを解く実習は Unity Basics 修了を前提とし、そちらの教授回も参照します。総合演習と発展ではコース第4週の Random と JSON、第6週のファイル入出力も使います。ソースジェネレーターでは第7週の正規表現も使います。Unity は学習パスの概念を修得済みとして進みます。', '',
     '教材の検査は `npm run check:concepts` で実行します。`-- --json` を付けると JSON で出力します。`-- --strict` を付けると、コードに先取りまたは学ぶページが未設定の概念がある場合に終了コード 1 を返します。本文の用語は目視確認の候補です。', '',
   ];
   for (const [track, pages] of Object.entries(ordered)) {
@@ -305,7 +310,7 @@ export function renderReport(report) {
     '# 教材の概念チェック', '',
     `${summary.pages} ページ、${summary.concepts} 概念、C# コードブロック ${summary.fences} 件、クイズ ${summary.quizComponents} 組 ${summary.quizQuestions} 問、外部 C# 参照 ${summary.references} 件（${summary.uniqueCodeFiles} ファイル）。`, '',
     'コードの件数はページ・ファイル・行・概念ごとに集計します。本文の用語と概要ページに並ぶ構文名は文脈を目視確認する候補です。', '',
-    '同じ列の後続ページで教える場合は「先取り」、別の列にだけ学ぶページがある場合は「この列で未教授」と表示します。総合演習と発展ではコース第4週の Random と JSON、第6週のファイル入出力も既習とします。ソースジェネレーターでは第7週の正規表現も使います。Unity では学習パスの内容を既習とします。ゲームプログラミングのパターンでは、Unity Basics までの Unity の概念と、ページで説明する FixedUpdate・LateUpdate・ScriptableObject も既習とします。', '',
+    '同じ列の後続ページで教える場合は「先取り」、別の列にだけ学ぶページがある場合は「この列で未教授」と表示します。総合演習と発展ではコース第4週の Random と JSON、第6週のファイル入出力も既習とします。ソースジェネレーターでは第7週の正規表現も使います。Unity では学習パスの内容を既習とします。ゲームプログラミングのパターンと Unity のトラブルを解く実習では、Unity Basics までの Unity の概念を既習とします。ゲームプログラミングのパターンでは、その場で説明する LateUpdate・ScriptableObject も使います。FixedUpdate はゲームループの回で学びます。', '',
     '| 列 | ページ数 | 先取り | この列で未教授 | 全列で未教授 | 用語の要確認 |',
     '| --- | ---: | ---: | ---: | ---: | ---: |',
   ];
@@ -360,6 +365,6 @@ function main(args) {
   if (flags.has('--strict') && report.findings.length) process.exitCode = 1;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (isMain(import.meta)) {
   main(process.argv.slice(2));
 }

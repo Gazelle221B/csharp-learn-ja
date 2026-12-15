@@ -1,0 +1,347 @@
+---
+title: 押したのに鳴らないボタンを調べる
+description: 呼び出しボタンが、ある PC では鳴らず、別の PC では二度鳴る。1 コマの長さを変えて再現し、入力の渡し方を直します。
+tldr:
+  - '🎯 押したのに鳴らない不具合を再現して直せる!'
+  - '💡 押した合図は預かり、使った所で消す'
+  - '⚠️ 自分の PC で鳴っても、直った証拠にはならない'
+sidebar:
+  order: 3
+module:
+  minutes: 50
+  level: 中級
+  objectives:
+    - 押した瞬間、押し続け、離した瞬間を、目的に合わせて選べる
+    - 1 コマの長さを変えて、入力の取りこぼしと重複を再現できる
+    - Update で受けた合図を、FixedUpdate へ一度だけ渡せる
+    - 入力の不具合と、動きの見え方の不具合を切り分けられる
+  prerequisites:
+    - '[消えた案内板を、まだ呼んでいないか](../02-lifetime/)'
+references:
+  - title: 'Input System の導入と有効化（英語）'
+    url: https://docs.unity3d.com/Packages/com.unity.inputsystem@1.20/manual/Installation.html
+  - title: 'Input System: Missed or duplicate events（英語）'
+    url: https://docs.unity3d.com/Packages/com.unity.inputsystem@1.14/manual/timing-missed-duplicate-events.html
+  - title: 'Input System: Responding to Actions（英語）'
+    url: https://docs.unity3d.com/Packages/com.unity.inputsystem@1.14/manual/RespondingToActions.html
+  - title: 'Unity 6 Manual: Event function execution order（英語）'
+    url: https://docs.unity.com/en-us/engine/6000.0/manual/scripting/managing-update-order/execution-order
+  - title: 'Unity 6 Manual: Time settings（英語）'
+    url: https://docs.unity.com/en-us/engine/6000.0/manual/unity-editor/editor-settings-reference/comp-manager-group/class-time-manager
+  - title: 'Unity 6 Scripting API: Rigidbody.interpolation（英語）'
+    url: https://docs.unity.com/en-us/engine/6000.0/script-reference/unityengine/rigidbody/interpolation
+  - title: 'Input System — 画面のクリックと操作の区別（英語）'
+    url: https://docs.unity3d.com/Packages/com.unity.inputsystem@1.14/manual/UISupport.html#distinguishing-between-ui-and-game-input
+---
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import Lab from '../../../viz/unity-studio/Lab.astro';
+
+受付に、係の人を呼ぶボタンを置きました。自分の PC では毎回鳴ります。ところが会場の新しい PC では、ときどき鳴りません。古いノート PC に移すと、今度は一度押しただけで二度鳴りました。
+
+「たまに起きる」と言われると、何度も押して試したくなります。でも、押す速さを変えても原因には近づけません。この回では 1 コマの長さを自分で決めて、鳴らない PC と二度鳴る PC をブラウザの中に作ります。
+
+## 「押している」を三つの合図に分ける
+
+画面を 1 枚描くまでのひと回りを、ここでは 1 コマと数えます。指がボタンに乗っている間、コマは何枚も過ぎていきます。指を乗せるコマと、乗せておく長さを変えてみてください。
+
+<Lab scene="03-input/edges" caption="横に並ぶ数字がコマの番号です。「乗せておくコマ数」を 0 にすると、1 コマの途中で押して離した場面になります。" />
+
+Unity の Input System では、三つの合図を別々に調べられます。
+
+| 合図 | 調べ方 | 合う仕事 |
+| --- | --- | --- |
+| ▼ 押した瞬間 | `WasPressedThisFrame()` | チャイムを 1 回鳴らす |
+| ■ 乗っている間 | `IsPressed()` | 照明を照らし続ける |
+| ▲ 離した瞬間 | `WasReleasedThisFrame()` | 長さを測り終える |
+
+チャイムに ■ を使うと、押している間じゅう鳴ります。照明に ▼ を使うと、1 コマだけ光って消えます。「鳴り過ぎる」「光らない」という症状なら、まず合図の選び違いを見ます。
+
+<Lab scene="03-input/choose" caption="1 コマ目から 4 コマの間、指を乗せた場面です。仕事を一つ選び、合う合図を探してください。" />
+
+前のコマと今のコマを比べると、三つの合図を自分で作れます。
+
+<Run src="unity-studio/03-input/edges.cs" />
+
+`touching` の真ん中に `false` を一つ挟むと、「押した瞬間」が二度出ます。この作り方には弱点もあります。1 コマの間に押して離すと、どのコマでも指は離れていて、何も出ません。Unity の `WasPressedThisFrame()` は、コマの途中で押したことも覚えています。自作する前に、用意された合図を使いましょう。
+
+<Lab scene="03-input/tap" caption="縦の点線がコマの境目、▼ が「押した」に気付いた所です。自作だけが見落とす時刻を探してください。" />
+
+## 鳴らない PC と、二度鳴る PC を作る
+
+チャイムを鳴らす処理は、`FixedUpdate` に書いてありました。`FixedUpdate` は物理を進める場所で、コマとは別の刻みで呼ばれます。初めの設定は 20 ms ごとです。1 コマが短ければ一度も呼ばれず、長ければ何度も呼ばれます。このしくみは[ゲームループ](../../game-patterns/01-game-loop/)で作りました。
+
+Input System の初めの設定では、入力は `FixedUpdate` のあと、`Update` の前に受け取ります。
+
+<Viz id="step-diagram" caption="4 コマ目に押した合図を、5 コマ目の物理更新が見る様子です。" props={{
+  title: '合図は、次のコマの入り口で見られる',
+  summary: '1 コマの中では、物理更新、入力の受け取り、Update の順に進みます。4 コマ目に押した合図は、5 コマ目の物理更新から見えます。',
+  rows: [
+    [{ id: 'fixed', label: '物理更新', detail: '0 回、1 回、または何回か', tone: 'reference' }],
+    [{ id: 'input', label: '入力を受け取る', detail: 'まだ押していない', tone: 'accent' }],
+    [{ id: 'update', label: 'Update', detail: '必ず 1 回', tone: 'value' }],
+  ],
+  edges: [['fixed', 'input'], ['input', 'update']],
+  steps: [
+    { note: '4 コマ目です。物理更新は、押す前に終わっています。', active: ['fixed'] },
+    { note: '指がボタンに触れ、「押した」の合図が付きました。', active: ['input'], values: { input: '押した' } },
+    { note: '同じコマの Update からは、合図が見えます。ここで鳴らせば 1 回です。', active: ['update'], values: { input: '押した' } },
+    { note: '5 コマ目の物理更新です。次の入力を受け取るまで、合図は残っています。ここが 0 回なら見落とし、2 回なら二度見ます。', active: ['fixed'], values: { input: '押した（残っている）' } },
+    { note: '5 コマ目の入力を受け取ると、合図は消えます。', active: ['input'], values: { input: '押した瞬間ではない' } },
+  ],
+}} />
+
+では、1 コマの長さを変えます。0 回、1 回、2 回のそれぞれを見つけてから、C# でも確かめてください。
+
+<Lab scene="03-input/missed" caption="4 コマ目の「押」は、いつも 1 回だけです。色の付いた 5 コマ目に、物理更新がいくつ入るかを見ます。" />
+
+<Run src="unity-studio/03-input/missed.cs" />
+
+配列の `20` を `40` に変えると、2 回鳴ります。1 コマが 20 ms に近い PC で作っていると、いつも 1 回鳴ります。「自分の PC では動く」の正体がこれでした。
+
+:::caution[1 コマの長さをそろえて直したことにしない]
+毎秒 50 コマに固定すると、症状は隠れます。重い場面で 1 コマが伸びれば、また二度鳴ります。コマの長さではなく、合図の渡し方を直します。
+:::
+
+## 合図を預かり、使ったら消す
+
+直し方は、メモを渡すのと同じです。`Update` で「押された」と書き留めます。`FixedUpdate` はメモを見て仕事をし、済んだらメモを捨てます。物理更新が来ないコマでは、メモが残って次を待ちます。
+
+上の図で「預かって、使ったら消す」に切り替え、1 コマの長さを端から端まで動かしてください。どこでも 1 回のはずです。
+
+<Run src="unity-studio/03-input/reserve.cs" />
+
+`rings++;` の次の `request = false;` を消すと、8 コマ目まで鳴り続けます。「使った所で消す」が抜けた印です。
+
+Unity では、次のように分けます。ここで `button.action` はボタンに割り当てて有効にした操作、`Push()` は台車を押す処理です。`|=` で合図を足しておく書き方は、[物理で球を動かす回](../../unity/movement/02-physics/)のジャンプでも使いました。
+
+```csharp
+void Update()
+{
+    request |= button.action.WasPressedThisFrame();
+}
+
+void FixedUpdate()
+{
+    if (!request) return;
+    request = false;
+    Push();
+}
+```
+
+ただ、チャイムを鳴らすだけなら物理は関係ありません。`Update` でそのまま鳴らすのが、いちばん短い直し方です。預かる方法は、台車を押す、跳ばすなど、物理に力を渡すときに使います。
+
+## 忘れないと、遅れて鳴る
+
+受付の人は、今ほかのお客さんに対応しています。空くのは 300 ms の時点です。少し早く押した人のために合図を覚えておきたい。でも、ずっと前に押した分まで鳴らすと、押した人はもういません。
+
+<Lab scene="03-input/expire" caption="塗った帯が、合図を覚えている時間です。帯が「空いた」の線に届けば鳴ります。" />
+
+<Run src="unity-studio/03-input/expire.cs" />
+
+`keep` を 200 にすると、期限切れだった 120 ms の分も鳴ります。どこまで待つと気持ちよく、どこから「遅い」と感じるかは、計算では決まりません。遊ぶ人に試してもらって決めます。
+
+一時停止でも、同じことが起きます。`Time.timeScale` を 0 にすると `FixedUpdate` は呼ばれません。`Update` は呼ばれ続けるので、止めている間に押した合図が預かられたままです。再開したとたんに台車が動いたら、これを疑います。再開するときに `request = false;` で捨てておきます。
+
+<Lab scene="03-input/pause" caption="停止中に押したときだけ、再開の処理で結果が変わります。" />
+
+## 長押しは、離すまで決まらない
+
+短く押すと呼び出し、長く押すと係の人の部屋を照らす。一つのボタンに二つの仕事を持たせます。難しいのは、押した瞬間にはどちらか分からないことです。
+
+<Lab scene="03-input/hold" caption="境目を動かすと、同じ 300 ms でも短押しになったり長押しになったりします。" />
+
+長押しは境目に届いたコマで、短押しは離したコマで決まります。短押しの仕事は、その分だけ必ず遅れて始まります。急いで反応してほしい仕事には、長押しと同じボタンを使わないほうが向いています。
+
+## 入力は届いているのに、動きがぎこちない
+
+チャイムは直りました。ところが、ボタンで動かす台車が小刻みに震えて見えます。これも入力の取りこぼしでしょうか。
+
+物理の位置は 20 ms ごとにしか変わりません。画面がその間に 2 枚描かれると、1 枚目と 2 枚目で台車は同じ場所です。時刻を 5 ms ずつ進めて、止まってから跳ぶ様子を見てください。
+
+<Lab scene="03-input/interp" caption="上の丸は物理が計算した位置です。「する」に切り替えると、一つ前と今の間に台車を描きます。" />
+
+Unity では `Rigidbody` の `Interpolate` が、この「間をつなぐ」にあたります。初めはオフです。[カメラで球を追う回](../../unity/movement/04-orbit-camera/)では、カメラの震えを止めるために使いました。押した合図が毎回届いているのに動きだけが震えるなら、入力の処理は触らず、こちらを調べます。
+
+## 手元の Unity で、遅い PC を作る
+
+同じマウスの左ボタンを、画面と物理の二つの時計で数えます。キーやボタンを読み取る `Input System` は、教材の `unity/` プロジェクトには入っています。
+
+<details>
+<summary>新しい練習用プロジェクトで Input System を用意する</summary>
+
+1. シーンを保存し、`Window` メニューから `Package Manager` を開きます。`Unity Registry` で `Input System` を探して `Install` を押します。すでに入っていれば、次へ進みます。
+2. 入力の切り替えを聞かれたら、練習用のプロジェクトでは `Yes` を選びます。Unity が再起動します。
+3. 確認が出ないときは、`Edit` → `Project Settings` → `Player` → `Other Settings` の `Active Input Handling` を見ます。`Input System Package (New)` か `Both` なら準備できています。変更すると Unity が再起動します。
+
+</details>
+
+`Edit` → `Project Settings` → `Input System Package` で、`Update Mode` を `Process Events In Dynamic Update` にします。この設定では `WasPressedThisFrame()` を `Update` で読みます。
+
+空の GameObject に次の `BellCounter.cs` を付けます。`press` が「マウスの左ボタンを押す」という操作（Input Action）です。`Enable` で受け取りを始めます。画面にボタンを作る必要はありません。
+
+<details>
+<summary>Unity で試すコードを見る（BellCounter.cs）</summary>
+
+```csharp
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+public class BellCounter : MonoBehaviour
+{
+    public int rate = 100;
+    public bool keep;
+    readonly InputAction press = new InputAction(
+        "Bell", InputActionType.Button, "<Mouse>/leftButton");
+    bool request;
+    int seen, used;
+
+    void OnEnable() => press.Enable();
+    void OnDisable() => press.Disable();
+    void OnDestroy() => press.Dispose();
+
+    void Start()
+    {
+        QualitySettings.vSyncCount = 0;
+        Application.targetFrameRate = rate;
+    }
+
+    void Update()
+    {
+        bool down = press.WasPressedThisFrame();
+        if (keep) request |= down;
+        else request = down;
+        if (down) Debug.Log($"Update: {++seen}");
+    }
+
+    void FixedUpdate()
+    {
+        if (!request) return;
+        if (keep) request = false;
+        Debug.Log($"FixedUpdate: {++used}");
+    }
+}
+```
+
+`Keep` がオフだと、合図を次の `Update` までの間だけ見せます。オンだと、物理の側が一度使うまで残します。二つの読み方を同じ条件で比べるため、入力を読む場所は動かしません。
+
+</details>
+
+1. 再生前に Inspector で `Rate` を 100、`Keep` をオフにします。再生し、Game ビューに入力が届く状態にします。
+2. 左ボタンをゆっくり 20 回押します。Console で二つの数を比べます。`FixedUpdate` の数が少なければ、取りこぼしを再現できました。
+3. 停止して `Rate` を 20 にし、再生し直して同じように押します。今度は、1 回の合図を何度も使うことがあります。
+4. `Keep` をオンにして二つの速さで試します。押す間隔が物理更新より長ければ、使った数は押した数に追いつきます。
+
+実際の 1 コマの長さは揺れるので、模型と同じ回数にはなりません。見るのは、`Update` の数と食い違うかどうかです。
+
+押す前に、二つの数を予想しておきます。
+
+<Lab scene="03-input/counters" caption="棒は計算で出した見込みです。自分で数えた結果は、この横に書き足して比べます。" />
+
+<ConceptDiagram diagram={{
+  summary: '上から順に、合図がどこまで届いたかを確かめます。最初に途切れた所が、調べる場所です。',
+  rows: [
+    [{ id: 'update', label: 'Update の数は合う？', detail: '20 回押して 20', tone: 'reference' }],
+    [{ id: 'no1', label: 'いいえ', detail: '入力の割り当てと有効化', tone: 'warning' }, { id: 'fixed', label: 'FixedUpdate の数は合う？', detail: '20 と比べる', tone: 'reference' }],
+    [{ id: 'no2', label: 'いいえ', detail: '合図の渡し方', tone: 'warning' }, { id: 'view', label: 'はい', detail: '音や表示の側', tone: 'success' }],
+  ],
+  edges: [['update', 'no1'], ['update', 'fixed'], ['fixed', 'no2'], ['fixed', 'view']],
+}} />
+
+`Update` の数がもう足りないなら、操作に割り当てたキーと、入力を有効にしたかを確かめます。
+
+### 同じ 20 回でも、数え方でどう変わるか
+
+別の実験では、マウスの代わりにキーを押す合図を 20 回送りました。Unity 6000.6.10f1 で、`FixedUpdate` の中で入力を直接読んだ場合と、`Update` で預かって渡した場合の比較です。
+
+<ConceptDiagram diagram={{
+  summary: '直接読むと、速い画面では押した回数より少なく、遅い画面では多くなりました。預かって一度使うと、両方で 20 回でした。',
+  rows: [
+    [{ id: 'count', label: 'Update で 20 回確認', detail: '物理の更新は 20 ms おき' }],
+    [{ id: 'fast', label: '画面は 10 ms おき', detail: '物理より速い', tone: 'reference' },
+     { id: 'slow', label: '画面は 50 ms おき', detail: '物理より遅い', tone: 'value' }],
+    [{ id: 'less', label: '直接読むと 12 回', detail: '8 回足りない', tone: 'warning' },
+     { id: 'more', label: '直接読むと 49 回', detail: '29 回多い', tone: 'warning' }],
+    [{ id: 'keep1', label: '預かると 20 回', tone: 'success' },
+     { id: 'keep2', label: '預かると 20 回', tone: 'success' }],
+  ],
+  edges: [['count','fast'], ['count','slow'], ['fast','less'], ['slow','more'], ['less','keep1'], ['more','keep2']],
+}} />
+
+### 画面のボタンだけが反応しないとき
+
+マウスを押したことと、画面のボタンをクリックしたことは別の合図です。ここまで数えたのは前者です。ボタンの `onClick` を数える場合は、指の位置でどの部品がクリックを受け取ったかも調べます。
+
+<Lab scene="03-input/cover" caption="手前の絵の Raycast Target を切り替えます。絵が透明でも、ボタンへのクリックを遮ることがあります。" />
+
+この絵がクリックを受け取っても、左ボタンに直接割り当てた `press` は反応します。両方から同じチャイムを鳴らすと、今度は別の理由で二度鳴ります。
+
+<ConceptDiagram diagram={{
+  summary: '左ボタンを押す操作は、二つの経路から受け取れます。透明な画像が遮るのは画面のボタンに向かう側です。',
+  rows: [
+    [{ id: 'press', label: '左ボタンを押す' }],
+    [{ id: 'action', label: '入力を直接読む', detail: 'マウスの左ボタン', tone: 'value' },
+     { id: 'hit', label: '画面の部品を調べる', detail: '押した場所にある物', tone: 'reference' }],
+    [{ id: 'count', label: 'Update で数える', detail: '押した瞬間に 1 回', tone: 'success' },
+     { id: 'cover', label: '手前の絵が受け取る', detail: 'ボタンの onClick は 0 回', tone: 'warning' }],
+  ],
+  edges: [['press','action'], ['press','hit'], ['action','count'], ['hit','cover']],
+}} />
+
+## 演習
+
+<Exercise id="unity-studio-03-ex1" title="短押しと長押しを、どちらか一度だけ出す" starter="unity-studio/03-input/ex1.starter.cs" solution="unity-studio/03-input/ex1.cs" hints={["長押しは >= ではなく、ちょうど 500 になったコマで足します。>= にすると、その後のコマでも足されます。", "ループを抜けた所が、指を離したときです。そこで 500 に届いていなければ短押しです。"]}>
+1 コマは 100 ms です。500 ms 続いたコマで「長押し」を一度だけ、届かずに離したら「短押し」を出してください。8 コマ押しても、長押しは一度だけです。
+
+**期待される出力**
+
+```text
+2 コマ: 短押し
+5 コマ: 長押し
+8 コマ: 長押し
+```
+
+動いたら、1 コマを 120 ms に変えるとどうなるか予想しましょう。ちょうど 500 になるコマがなくなります。「届いたか」と「もう出したか」を別の変数にすると直せます。
+</Exercise>
+
+最後の問いは、図でも確かめられます。500 ちょうどに丸が来る長さは、いくつあるでしょう。
+
+<Lab scene="03-input/crossing" caption="丸が 1 コマごとの時刻です。色の濃い丸が、初めて 500 に届いたコマです。" />
+
+<Exercise id="unity-studio-03-ex2" title="物理の位置の間を、画面で埋める" starter="unity-studio/03-input/ex2.starter.cs" solution="unity-studio/03-input/ex2.cs" hints={["25 ms では、最後の物理更新から 5 ms 過ぎています。20 ms のうちの 5 ms です。", "進む幅は current - previous です。これに rest を掛けてから 20 で割ります。"]}>
+台車は 20 ms ごとに 20 cm 進みます。画面を描く時刻に合わせて、一つ前の位置と今の位置の間を計算してください。整数なので、割り算は最後にします。
+
+**期待される出力**
+
+```text
+25 ms: 物理 20 cm、表示 5 cm
+30 ms: 物理 20 cm、表示 10 cm
+35 ms: 物理 20 cm、表示 15 cm
+40 ms: 物理 40 cm、表示 20 cm
+45 ms: 物理 40 cm、表示 25 cm
+```
+
+表示は 5 cm ずつ進み、いつも物理より後ろにいます。滑らかさと引き換えに、少し前の姿を見せているからです。
+</Exercise>
+
+## 知識チェック
+
+<Quiz id="unity-studio-03-quiz" questions={[
+  { q: 'チャイムを、押すたびに 1 回だけ鳴らします。`Update` でどれを調べますか。', choices: ['IsPressed()', 'WasPressedThisFrame()', '指が乗っていた合計の時間'], answer: 1, explain: '押した最初のコマだけで鳴らします。IsPressed() は押している間じゅう true です。合計の時間は、長押しを分けるときに使います。' },
+  { q: '`FixedUpdate` で押した瞬間を直接見ています。1 コマが 5 ms の PC で起きやすいのはどちらですか。', choices: ['合図を見落とす', '合図を何度も見る', 'どちらも起きない'], answer: 0, explain: '物理更新は 20 ms ごとなので、来ないコマのほうが多くなります。何度も見るのは、1 コマが 20 ms より長いときです。' },
+  { q: '預かる書き方にしたら、一度押しただけで鳴り続けました。抜けているのはどれですか。', choices: ['Update で預かる行', '1 コマの長さをそろえる設定', '使ったあとに合図を消す行'], answer: 2, explain: '消さないと、次の物理更新も同じ合図を使います。預かる行がなければ、そもそも鳴りません。コマの長さをそろえても、合図は残ったままです。' },
+  { q: '20 回押して、`Update` では 20 回、`FixedUpdate` の処理では 17 回でした。調べる場所はどこですか。', choices: ['ボタンの手前に重なった UI', 'Update から FixedUpdate への渡し方', 'Rigidbody の Interpolate'], answer: 1, explain: 'Update までは全部届いています。左ボタンを直接読む操作は、画面のボタンがクリックを受け取っても反応します。Interpolate は描く位置を変えるだけで、数は変わりません。' },
+  { q: '一時停止を解除したとたん、止めている間に押した分で台車が動きました。どう直しますか。', choices: ['FixedUpdate の刻みを短くする', '再開するときに、預かった合図を捨てる', 'Interpolate をオフにする'], answer: 1, explain: '止めている間も Update は合図を預かります。再開のときに捨てれば、古い合図は使われません。刻みや表示の設定を変えても、預かった合図は残ります。' },
+]} />
+
+## まとめ
+
+<Summary>
+- 押した瞬間、押している間、離した瞬間は別の合図。仕事に合わせて選ぶ。
+- `FixedUpdate` は 1 コマに 0 回のことも、何度も呼ばれることもある。押した瞬間を直接見ると、見落としや重複が起きる。
+- 物理に渡す合図は `Update` で預かり、使った所で消す。物理が関係ない仕事は `Update` で済ませる。
+- 覚えておく長さと、一時停止のときに捨てるかどうかも決める。
+- 入力の数が合っているのに動きが震えるなら、`Interpolate` など表示の側を調べる。
+</Summary>
+
+合図は正しく届くようになりました。[次の回](../04-animation/)では、届いた合図で手を振るはずのロボットが、振り終わらないまま歩き出します。

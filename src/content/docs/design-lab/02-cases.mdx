@@ -1,0 +1,196 @@
+---
+title: どの入力を試すか決める
+description: 希望枚数と棚の残りから試す値を選び、境界の誤りや、単体では見えない在庫更新の失敗を自動照合で見つけます。
+tldr:
+  - '🎯 少ない例で境目の誤りを探せる!'
+  - '💡 同じ扱いの組から代表を選び、端も試す'
+  - '⚠️ 戻り値が合っても棚が合うとは限らない'
+sidebar:
+  order: 2
+module:
+  minutes: 35
+  level: 中級
+  objectives:
+    - 同じ扱いになる入力をまとめて代表を選択できる
+    - 条件が切り替わる両側の値を使って照合できる
+    - 通常の断りと例外を別々に確認できる
+    - 単体と結合で見つかる誤りの違いを説明できる
+  prerequisites:
+    - '[「うまく貸して」を試せる約束にする](../01-requirements/)'
+references:
+  - title: 'Microsoft Learn — 複数の入力を xUnit で試す方法'
+    url: https://learn.microsoft.com/ja-jp/dotnet/core/testing/unit-testing-csharp-with-xunit
+  - title: 'Microsoft Learn — 単体テストの書き方'
+    url: https://learn.microsoft.com/ja-jp/dotnet/core/testing/unit-testing-best-practices
+---
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { cases } from '../../../viz/design-lab/cases';
+
+開園前の試し貸しで 2 枚は借りられました。ところが昼になって「3 枚の組だけ断られた」と連絡が入ります。
+棚にはまだ 8 枚。開園前に、あとどんな数を試しておけばよかったのでしょう。
+
+[前回](../01-requirements/)は一組に 1〜3 枚と決めました。
+今回は、どんな入力なら決まりと実装の食い違いを見つけられるかを考えます。
+期待した答えと比べる基本や xUnit の使い方は、[単体テストの回](../../course/week5/)で確認できます。
+
+## 同じ扱いになる所をまとめる
+
+一組が希望できる枚数だけを考えます。棚は十分にあるとします。
+4、5、6 枚と大きな数を順に試しても、同じ上限に引っかかります。
+「同じ決まりで扱うはず」の入力をまとめ、各組から代表を選ぶ方法を **同値分割** と呼びます。
+
+<ConceptDiagram diagram={cases.partition} />
+
+0 と 4 はどちらも断ります。それでも、0 は少なすぎ、4 は多すぎです。
+上限の確認だけ書き忘れたら、一方だけを通すかもしれません。違う理由で断るものを分けておきます。
+
+<ConceptDiagram diagram={cases.blind} />
+
+代表だけで残りのすべてが正しいとは言えません。
+とくに `<` と `<=` を取り違えると、真ん中は正しいままです。
+
+## 境目の直前と直後も表に入れる
+
+条件の切り替わる所を **境界** と呼びます。
+整数なら、範囲の両端にその前後の数を一つずつ添えてみましょう。
+
+<ConceptDiagram diagram={cases.edges} />
+
+| 希望 | 期待する可否 | 選んだ理由 |
+| --- | --- | --- |
+| 0 | False | 下限の外 |
+| 1 | True | 最小 |
+| 2 | True | 内側 |
+| 3 | True | 最大 |
+| 4 | False | 上限の外 |
+
+下の `cases` はこの表を[タプル](../../types/04-tuples/)にしたものです。
+`expected` は係と決めた答え、`actual` は実際に返った答えです。
+わざと比較記号を一つ間違えたままにしてあります。実行前に、不一致の行を指で選んでみましょう。
+
+<Run src="design-lab/02-cases/border.cs" />
+
+<Viz id="step-diagram" caption="端の前、端、端の後を照合する" props={cases.compare} />
+
+3 枚の行で `期待True 実際False` と出ました。`Allowed` の最後を `want <= 3` に直して再実行します。
+3 枚と一緒に 4 枚も見てください。上限をなくしてしまう修正なら、今度はそちらが失敗します。
+
+<ConceptDiagram diagram={cases.fix} />
+
+表の期待値を `Allowed(want)` で作ってしまうと、間違えた式を自分自身と比べてしまいます。
+実装を直した後も、初めの五つの期待値は残します。
+
+## 希望と棚を混ぜずに試す
+
+棚が 2 枚なら、3 枚を断るのは正しい動きです。
+この棚だけで試すと、一組の上限を間違えたのか、単に棚が足りないのかが見分けにくくなります。
+
+<ConceptDiagram diagram={cases.levels} />
+
+今度は希望を 1 枚に固定します。棚が空なら、係が説明できる日常の出来事です。
+棚が −1 枚ならどうしますか。先ほどまでの貸出記録が壊れているかもしれません。
+
+<ConceptDiagram diagram={cases.negative} />
+
+通常の使い方で想定した道筋を **正常系** と呼びます。
+この受付では「今は渡せない」と 0 を返すのも、想定した結果です。
+決まりに反する値が渡された場合の扱いも別に決めます。
+ここでは負の棚をプログラムの呼び出し間違いとして、[例外](../../control-flow/07-exceptions/)で知らせます。
+
+<Run src="design-lab/02-cases/invalid.cs" />
+
+<Viz id="step-diagram" caption="例外が出た後の行き先を追う" props={cases.catching} />
+
+`ArgumentOutOfRangeException` は、引数が許した範囲から外れたことを知らせます。
+`nameof(left)` は、C# の名前 `left` を文字列 `"left"` にする書き方です。名前を変更すると、この文字列も新しい名前に追従します。ここでは例外に引数の名前を渡し、受け取った側が `ParamName` で読んでいます。
+最後の −1 を 1 に替えると、引数名の行が消え、渡す枚数の行が出ます。
+
+利用者が打ち間違えるたびに内部の例外をそのまま見せると、何を直せばよいか伝わりません。
+希望の誤りは受付で聞き直し、壊れた在庫は係が調べられるよう区別します。
+
+## 戻り値が合っているのに棚が合わない
+
+`Take(1, 2)` に注目します。残り 1 枚で希望 2 枚なら、戻り値は 0 です。
+この一つの働きだけを取り出して比べるのが単体テストです。
+
+<ConceptDiagram diagram={cases.unit} />
+
+二つ以上の部分をつないで、受け渡しがうまくいくかを調べるのが **結合テスト** です。
+ここでは、`Take` の答えを棚から引く処理とつなぎます。
+最初の 3 枚から始め、各組の後の期待値 1、1、0 と照合します。
+
+<Run src="design-lab/02-cases/join.cs" />
+
+<Viz id="code-trace" src="design-lab/02-cases/join.cs" caption="期待値が同じ二組で、渡す枚数は違う" props={{
+  title: "期待値が同じ二組で、渡す枚数は違う",
+  summary: "希望も期待する残りも同じ最初の二組で、Take の戻り値だけが変わる様子を追います。",
+  steps: [
+    { line: 4, vars: {"left":3,"want":2,"expected":1,"give":2}, note: "一組目は希望どおりの枚数が返ります。" },
+    { line: 6, vars: {"left":1,"expected":1}, note: "2 枚引いた後の残りを照合します。", out: "希望2枚 残り1枚 一致=True\n" },
+    { line: 10, vars: {"left":1,"want":2}, note: "次の希望も 2 枚ですが、最後の比較が偽になります。" },
+    { line: 5, vars: {"left":1,"give":0}, note: "戻り値は 0。引き算の後も 1 です。" },
+    { line: 6, vars: {"left":1,"expected":1}, note: "同じ期待値でも今回は何も渡していません。", out: "希望2枚 残り1枚 一致=True\n" },
+    { line: 6, vars: {"left":0,"want":1,"give":1,"expected":0}, note: "三組目に最後の 1 枚を渡し、空になったことを確かめます。", out: "希望1枚 残り0枚 一致=True\n" },
+  ],
+}} />
+
+初めは三つとも `一致=True` です。`left -= give;` の `give` だけを `want` に替えて再実行します。
+最初の `False` は 2 組目です。このとき `Take` の戻り値はまだ正しいでしょうか。
+
+<ConceptDiagram diagram={cases.bad} />
+
+最初にずれた所で止めて、渡す数と引いた数を並べると、直す場所を絞れます。
+3 組目も失敗しますが、すでに誤った棚を引き継いでいます。
+引き算を直したら最初から再実行しましょう。
+
+## 演習
+
+<Exercise id="design-lab-02-ex1" title="棚と希望が同じときの失敗を報告する" starter="design-lab/02-cases/ex1.starter.cs" solution="design-lab/02-cases/ex1.cs" hints={["今回は Take の比較を直す前に報告を作ります。","actual と expected が違うときだけ、希望、期待、実際を表示します。"]}>
+`Take` は残りと同じ枚数を誤って断ります。表の全行を比べ、不一致だけを次の書式で表示してください。
+希望、期待、実際の三つの項目は半角空白一つで区切ります。
+
+期待される出力
+
+```text
+2枚 期待2 実際0
+```
+</Exercise>
+
+<ConceptDiagram diagram={cases.equal} />
+
+採点後に `want < left` を `want <= left` に直し、報告が消えることも確認してください。
+
+<Exercise id="design-lab-02-ex2" title="負の棚のときだけ例外が届くか" starter="design-lab/02-cases/ex2.starter.cs" solution="design-lab/02-cases/ex2.cs" hints={["try の中で Take を呼びます。通常の戻り値は使いません。","指定の型を catch し、ParamName が left の場合だけ caught を true にします。"]}>
+各回で `Take(left)` を呼びます。`ArgumentOutOfRangeException` が出て、引数名も `left` の場合に限って `caught` を真にしてください。
+表示は初期コードのまま使います。負の棚でだけ例外が出れば、確認は 3 行とも成功します。
+
+期待される出力
+
+```text
+残り-1 例外の確認=True
+残り0 例外の確認=True
+残り1 例外の確認=True
+```
+</Exercise>
+
+<ConceptDiagram diagram={cases.caught} />
+
+## 知識チェック
+
+<Quiz id="design-lab-02-quiz" questions={[
+  { q: "0 枚と 4 枚を両方試す理由はどれですか。", choices: ["同じ比較を二度通したい","棚の残りが変わる","下限と上限を別々に調べたい"], answer: 2, explain: "小さすぎる値と大きすぎる値は別の条件に触れます。ここでは棚を使わず、同じ比較の繰り返しでもありません。" },
+  { q: "3 未満と 3 以下を区別する希望はどれですか。", choices: ["3 枚","2 枚","4 枚"], answer: 0, explain: "3 でだけ等号の有無が効きます。2 は両方とも真、4 は両方とも偽です。" },
+  { q: "負の棚を調べるテストで確認したいのはどれですか。", choices: ["何かの例外で止まる","決めた例外の型と引数名が合う","0 枚を返す"], answer: 1, explain: "無関係な例外では判定を誤ります。0 枚は通常の不足にも使う答えです。" },
+  { q: "単体で渡す数は合うのに次の組が借りられません。最初にどこを見ますか。", choices: ["案内の文字色","組の名前","直前の組の後に棚から引いた値"], answer: 2, explain: "更新した棚が次の入力です。色や組名はこの判定の入力に含まれません。" },
+]} />
+
+## まとめ
+
+<Summary>
+- 同じ決まりで扱う入力から代表を選び、境界の内外も試します。
+- 想定した断りと、例外を出すべき呼び出しを区別します。
+- 単体では戻り値、結合ではその値を受け取った後の変化も調べます。
+</Summary>
+
+次は[棚の数を守る担当を決める](../03-responsibility/)ことで、誤った更新そのものを減らします。

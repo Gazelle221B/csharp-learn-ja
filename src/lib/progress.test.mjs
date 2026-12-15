@@ -26,7 +26,7 @@ test('old progress loads and clearing a problem preserves the other categories',
   const legacy = { modules: { first: true }, exercises: { practice: true }, quizzes: { quick: 3 } };
   const values = new Map([[progressKey, JSON.stringify(legacy)]]);
   setupStorage(t, {
-    getItem: (key) => values.get(key),
+    getItem: (key) => values.get(key) ?? null,
     setItem: (key, value) => values.set(key, value),
     removeItem: (key) => values.delete(key),
   });
@@ -36,7 +36,10 @@ test('old progress loads and clearing a problem preserves the other categories',
   assert.equal(saveProgress('problems', 'sample', true), true);
   assert.equal(updates, 1);
   assert.deepEqual(readProgress(), { ...legacy, problems: { sample: true } });
+  rememberPage('database/01-keys');
+  assert.equal(readLastPage(), 'database/01-keys');
   assert.equal(resetProgress(), true);
+  assert.equal(readLastPage(), null);
   assert.equal(updates, 2);
   assert.deepEqual(readProgress(), { modules: {}, exercises: {}, quizzes: {}, problems: {} });
 });
@@ -77,4 +80,27 @@ test('counts, percentages, and resume use old progress and each column’s compl
   saveProgress('problems', 'problem', true);
   assert.equal(completionPercent(columns.course, readProgress()), 100);
   assert.equal(resumePage(columns, readProgress(), readLastPage()).id, undefined);
+});
+
+test('resuming an elective stays in that subject and offers a choice after the last lesson', () => {
+  const paths = ['get-started/01', 'algorithms/01', 'database/01', 'database/02'].map((id) => ({ id }));
+  const columns = { paths, course: [], unity: [] };
+  const modules = { 'database/01': true };
+  assert.equal(resumePage(columns, { modules }, 'database/01').id, 'database/02');
+  assert.equal(resumePage(columns, { modules }, 'algorithms/01').id, 'algorithms/01');
+  assert.equal(resumePage(columns, { modules }, 'database/stale').id, 'get-started/01');
+  const done = { ...modules, 'database/02': true };
+  const choose = { group: 'applied', label: '次のテーマを選ぶ' };
+  assert.deepEqual(resumePage(columns, { modules: done }, 'database/02'), choose);
+  assert.deepEqual(resumePage(columns, { modules: { 'get-started/01': true } }, 'get-started/01'), choose);
+  const complete = Object.fromEntries(paths.map(({ id }) => [id, true]));
+  assert.equal(resumePage(columns, { modules: complete }, 'database/02').label, '学習パスはすべて完了しました');
+});
+
+test('a finished game topic points to the next choice instead of opening an unrelated lesson', () => {
+  const paths = ['get-started/01', 'geometry/01', 'shared-worlds/01'].map((id) => ({ id }));
+  const columns = { paths, course: [], unity: [] };
+  assert.equal(resumePage(columns, { modules: { 'geometry/01': true } }, 'geometry/01').group, 'games');
+  const modules = { 'geometry/01': true, 'shared-worlds/01': true };
+  assert.equal(resumePage(columns, { modules }, 'geometry/01').group, 'basics');
 });

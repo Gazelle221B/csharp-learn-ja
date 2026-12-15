@@ -70,11 +70,31 @@ async function restorePosition(destination: ReturnLocation) {
   await document.fonts.ready;
   await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
   const heading = destination.heading && document.getElementById(destination.heading);
-  const top = heading ? scrollY + heading.getBoundingClientRect().top + destination.offset
-    : destination.ratio * (document.documentElement.scrollHeight - innerHeight);
-  window.scrollTo({ top: Math.max(0, top), behavior: 'instant' });
+  const main = document.querySelector('main');
+  const putBack = () => {
+    const top = heading ? scrollY + heading.getBoundingClientRect().top + destination.offset
+      : destination.ratio * (document.documentElement.scrollHeight - innerHeight);
+    if (Math.abs(top - scrollY) > 1) window.scrollTo({ top: Math.max(0, top), behavior: 'instant' });
+  };
+  putBack();
   marker.hidden = false;
-  window.setTimeout(() => { marker.hidden = true; }, 3000);
+
+  // Returning brings lazy diagrams and editors into view. Preserve the reading position
+  // as they settle, but never pull a reader back once they start interacting.
+  const observer = main && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(putBack) : null;
+  if (main) observer?.observe(main);
+  const inputs = new AbortController();
+  const release = () => {
+    observer?.disconnect();
+    inputs.abort();
+  };
+  for (const event of ['pointerdown', 'wheel', 'touchstart', 'keydown', 'pagehide']) {
+    window.addEventListener(event, release, { capture: true, passive: true, signal: inputs.signal });
+  }
+  window.setTimeout(() => {
+    release();
+    marker.hidden = true;
+  }, 3000);
 }
 
 function arrive() {

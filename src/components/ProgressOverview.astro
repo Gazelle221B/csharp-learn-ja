@@ -2,6 +2,7 @@
 import { getProgressColumns } from '../lib/progress-pages';
 import { columnEntries, progressColumnLabels } from '../lib/progress-model.mjs';
 import { pageHref } from '../lib/page-href';
+import ReviewEntry from './ReviewEntry.astro';
 
 interface Props { home?: boolean }
 const { home = false } = Astro.props;
@@ -22,6 +23,7 @@ const first = columns.paths[0];
     <div class="progress-overview-actions">
       {first && <a class="learn-button learn-primary" data-resume href={pageHref(first.id)}>はじめての C# から始める</a>}
       <p data-resume-message hidden></p>
+      <ReviewEntry />
       <a class="map-link" href={pageHref('map')}><span aria-hidden="true">🗺️</span> 知識マップを見る</a>
     </div>
   )}

@@ -1,0 +1,95 @@
+.studio-lab {
+  --lab-ink: var(--sl-color-text);
+  --lab-paper: var(--sl-color-bg);
+  --lab-panel: var(--sl-color-bg-nav);
+  --lab-line: var(--sl-color-gray-5);
+  --lab-muted: var(--sl-color-gray-2);
+  --lab-accent: var(--sl-color-text-accent);
+  --lab-good: #226331;
+  --lab-warn: #a02e3a;
+  --lab-blue: #2056a0;
+  --lab-violet: #674197;
+  --lab-earth: #96451c;
+  --lab-shade: #4d5260;
+  box-sizing: border-box;
+  display: grid;
+  gap: .7rem;
+  margin-block: 1.25rem;
+  padding: clamp(.6rem, 2vw, 1rem);
+  border: 1px solid var(--lab-line);
+  border-radius: .75rem;
+  background: var(--lab-paper);
+  color: var(--lab-ink);
+  font-size: .9375rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+:root[data-theme='dark'] .studio-lab {
+  --lab-good: #a3dfab;
+  --lab-warn: #ffafb7;
+  --lab-blue: #a2c8ff;
+  --lab-violet: #d4b5ff;
+  --lab-earth: #ffc195;
+  --lab-shade: #050507;
+}
+
+.studio-lab *, .studio-lab *::before { box-sizing: border-box; }
+.studio-lab :is(p, figcaption, fieldset) { margin: 0; }
+.lab-title { font-weight: 700; font-size: 1.05rem; }
+.lab-stage svg { display: block; inline-size: min(100%, 31rem); block-size: auto; margin-inline: auto; }
+.lab-result {
+  padding: .5rem .75rem;
+  border-inline-start: 3px solid var(--lab-accent);
+  background: var(--lab-panel);
+  font-weight: 700;
+}
+.lab-note { font-size: .9375rem; }
+.studio-lab figcaption { color: var(--lab-muted); font-size: .875rem; }
+
+.lab-controls { container-type: inline-size; display: grid; gap: .55rem; margin: 0; }
+.lab-range { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: center; column-gap: .5rem; }
+.lab-range label { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .125rem .6rem; font-size: .875rem; }
+.lab-range output { font-weight: 700; font-variant-numeric: tabular-nums; }
+/* 桁が増えても、指の下にあるつまみを次の行に押し出さない。 */
+@container (max-width: 18rem) {
+  .lab-range output { flex-basis: 100%; }
+}
+.lab-range input { inline-size: 100%; min-inline-size: 0; block-size: 48px; margin: 0; accent-color: var(--lab-accent); }
+.lab-range button {
+  block-size: max(48px, 2rem);
+  padding: 0;
+  border: 1.5px solid var(--lab-line);
+  border-radius: .5rem;
+  background: var(--lab-panel);
+  color: inherit;
+  font: inherit;
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.lab-range button:disabled { opacity: .45; cursor: default; }
+.lab-pick { padding: 0; border: 0; min-inline-size: 0; }
+.lab-pick legend { padding: 0; margin-block-end: .25rem; font-size: .875rem; }
+.lab-pick > div { display: flex; flex-wrap: wrap; gap: .4rem; }
+.lab-pick label { position: relative; display: block; max-inline-size: 100%; }
+.lab-pick input { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.lab-pick span {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 48px;
+  min-inline-size: 48px;
+  justify-content: center;
+  padding: .25rem .55rem;
+  font-weight: 600;
+  border: 1.5px solid var(--lab-line);
+  border-radius: .5rem;
+  background: var(--lab-panel);
+  line-height: 1.35;
+}
+.lab-pick input:checked + span { border-color: var(--lab-accent); box-shadow: inset 0 0 0 1px var(--lab-accent); }
+/* 選んだときに隣のボタンが動かないよう、印の幅を残す。 */
+.lab-pick span::before { content: '✓'; visibility: hidden; margin-inline-end: .25em; }
+.lab-pick input:checked + span::before { visibility: visible; }
+.studio-lab :is(button, input[type='range']):focus-visible,
+.lab-pick input:focus-visible + span { outline: 3px solid var(--lab-accent); outline-offset: 2px; }

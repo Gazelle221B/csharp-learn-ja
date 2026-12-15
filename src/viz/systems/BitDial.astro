@@ -1,0 +1,93 @@
+---
+import './systems.css';
+import { describeBits, initialBits, renderBits } from './bits.ts';
+
+interface Props { caption: string }
+const { caption } = Astro.props;
+---
+<figure class="viz-figure not-content sys-figure" data-sys-bits>
+  <div class="sys-title">同じ並びを、2 通りに読む</div>
+  <div data-part="stage" set:html={renderBits(initialBits)} />
+  <p class="sys-note" data-part="note" aria-live="polite">{describeBits(initialBits)}</p>
+  <form class="sys-controls" aria-label="並びを変える">
+    <fieldset class="sys-group">
+      <legend>ビット数</legend>
+      <label class="sys-choice"><input type="radio" name="width" value="4" checked /><span>4</span></label>
+      <label class="sys-choice"><input type="radio" name="width" value="8" /><span>8</span></label>
+    </fieldset>
+    <fieldset class="sys-group">
+      <legend>読み方</legend>
+      <label class="sys-choice"><input type="radio" name="signed" value="no" checked /><span>符号なし</span></label>
+      <label class="sys-choice"><input type="radio" name="signed" value="yes" /><span>符号あり</span></label>
+    </fieldset>
+    <div class="sys-group">
+      <button type="button" class="sys-button" data-move="-1">1 を引く</button>
+      <button type="button" class="sys-button" data-move="1">1 を足す</button>
+    </div>
+    <label class="sys-slider">並びを選ぶ
+      <input type="range" name="pattern" min="0" max="15" value="13" aria-label="並びの番号" />
+      <output data-for="pattern">13</output>
+    </label>
+  </form>
+  <figcaption>{caption}</figcaption>
+</figure>
+
+<style is:global>
+  .bits-board { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1rem; }
+  .bits-ring { flex: 1 1 260px; max-inline-size: 320px; inline-size: 100%; block-size: auto; }
+  .bits-panel { flex: 1 1 280px; display: grid; gap: .8rem; min-inline-size: 0; }
+  .bits-row { display: grid; grid-template-columns: repeat(var(--bits), minmax(0, 1fr)); gap: .25rem; }
+  .bits-row .is-nibble-end:not(:last-child) { margin-inline-end: .35rem; }
+  .bits-digit { font-size: 1.35rem; }
+  .bits-read { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
+  .bits-read b { font-size: 1.15rem; }
+  .ring-base { fill: none; stroke: var(--sys-line); stroke-width: 2; }
+  .ring-tick { stroke: var(--sys-muted); stroke-width: 2; }
+  .ring-label, .ring-now, .ring-caption { fill: var(--sys-text); text-anchor: middle; dominant-baseline: central; }
+  .ring-label { font-size: 15px; }
+  .ring-now { font-size: 34px; font-weight: 700; }
+  .ring-caption { font-size: 14px; fill: var(--sys-muted); }
+  .ring-seam { stroke: var(--sys-warning); stroke-width: 3; stroke-dasharray: 5 4; }
+  .ring-hand { stroke: var(--sys-accent); stroke-width: 3; }
+  .ring-dot { fill: var(--sys-accent); }
+  @media (max-width: 40rem) { .bits-digit { font-size: 1.15rem; } }
+  /* 8 ビットは 4 つずつ 2 段にする。16 進数の 1 桁が 1 段に当たる。 */
+  @container (max-width: 15rem) {
+    .bits-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .bits-row .is-nibble-end:not(:last-child) { margin-inline-end: 0; }
+    .bits-read { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .bits-read > :last-child { grid-column: 1 / -1; }
+  }
+</style>
+
+<script>
+  import { bindFigure, part } from './client.ts';
+  import { describeBits, initialBits, move, renderBits, type BitsState } from './bits.ts';
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-sys-bits]')) {
+    let state: BitsState = { ...initialBits };
+    const slider = root.querySelector<HTMLInputElement>('input[name="pattern"]')!;
+    const draw = () => {
+      part(root, 'stage').innerHTML = renderBits(state);
+      part(root, 'note').textContent = describeBits(state);
+    };
+    const { refresh } = bindFigure(root, (data) => {
+      const width = data.get('width') === '8' ? 8 : 4;
+      const max = 2 ** width - 1;
+      slider.max = String(max);
+      const pattern = Math.min(Number(slider.value), max);
+      const same = width === state.width && pattern === state.pattern;
+      state = {
+        width, pattern, signed: data.get('signed') === 'yes',
+        moved: same ? state.moved : 0,
+      };
+    }, draw);
+    for (const button of root.querySelectorAll<HTMLButtonElement>('[data-move]')) {
+      button.addEventListener('click', () => {
+        state = move(state, button.dataset.move === '1' ? 1 : -1);
+        slider.value = String(state.pattern);
+        refresh();
+      });
+    }
+  }
+</script>

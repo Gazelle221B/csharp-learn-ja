@@ -1,6 +1,7 @@
 ---
 interface Props {
   filename: string;
+  intro?: boolean;
   source: string;
   stdin?: string | undefined;
   exercise?: {
@@ -16,17 +17,22 @@ interface Props {
   };
 }
 
-const { source, filename, stdin = '', exercise, problem } = Astro.props;
+const { source, filename, stdin = '', exercise, problem, intro = false } = Astro.props;
 const solution = exercise?.solution ?? problem?.solution;
+const runButton = {
+  type: 'button' as const, 'data-active': '', 'data-action': 'run', 'aria-label': '実行',
+  class: exercise || problem ? 'learn-button' : 'learn-button learn-primary',
+};
 ---
-<learn-code class:list={['learn-code', { 'learn-panel': !exercise }]} data-exercise-id={exercise?.id} data-problem-id={problem?.id}>
+<learn-code data-intro={intro || undefined} class:list={['learn-code', { 'learn-panel': !exercise }]} data-exercise-id={exercise?.id} data-problem-id={problem?.id}>
   <div class="editor-header">
     <span>{filename}</span>
+    {intro && <button {...runButton}>実行</button>}
     <span data-mock-label hidden>モック実行</span>
     {exercise && <span data-exercise-complete hidden>✓ 採点済み</span>}
   </div>
   <div class="editor-frame not-content">
-    <textarea data-source aria-label="C# コード" spellcheck="false" autocapitalize="off" rows="5">{source}</textarea>
+    <textarea data-source aria-label="C# コード" spellcheck="false" autocapitalize="off" rows={intro ? 2 : 5}>{intro ? source.trimEnd() : source}</textarea>
     <div data-editor hidden></div>
   </div>
   <details class="stdin-details" data-stdin-panel>
@@ -34,7 +40,7 @@ const solution = exercise?.solution ?? problem?.solution;
     <textarea data-stdin data-initial-input={JSON.stringify(stdin)} aria-label="標準入力" spellcheck="false" autocapitalize="off" rows="3">{stdin}</textarea>
   </details>
   <div class="learn-actions not-content">
-    <button type="button" data-active data-action="run" class:list={['learn-button', { 'learn-primary': !exercise && !problem }]} aria-label="実行">実行</button>
+    {!intro && <button {...runButton}>実行</button>}
     {exercise ? (
       <button type="button" data-active data-action="grade" class="learn-button learn-primary" aria-label="採点">採点</button>
     ) : problem ? (

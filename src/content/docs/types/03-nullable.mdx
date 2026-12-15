@@ -30,6 +30,8 @@ references:
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { nullableDiagrams } from '../../../viz/csharp/ratio-5-types';
+import { programReadingDiagrams } from '../../../viz/csharp/program-reading-diagrams';
+import ProgramReadingFigure from '../../../viz/csharp/program-reading-figure.astro';
 
 C# のプログラムで最も多いエラーの 1 つが、`NullReferenceException` です。「何も指していないものを使おうとした」ときに起きます。
 「該当なし」「未入力」「まだ決まっていない」を表したい場面は多いので、null そのものをなくすことはできません。
@@ -172,6 +174,28 @@ null かどうかは `is null` / `is not null` で判定します。
 `!` を警告消しのために安易に付けないでください。付けるのは、コンパイラには読み取れないが、自分が確実に null でないと言える場合に限ります。
 たいていは、`is not null` の確認や `??` による既定値の指定で書き直せます。
 :::
+
+<details>
+<summary>もっと知りたい人へ — int? を object に入れると、中には何が入る?</summary>
+
+ここは飛ばしても、先のページを読めます。`object` を使う古いコードに出会ったときに、戻ってきてください。
+
+整数を `object` に入れると、写しの入った入れ物ができました([ボックス化](../../oop/08-generics/#整数を-object-として入れると))。
+では `int?` を入れると、「値があるかどうか」も一緒に入るのでしょうか。
+
+<Run src="types/03-nullable/boxed-nullable.cs" />
+
+表示の 1 行目にある `Int32` は、`int` の正式な名前です。`int?` とは出ません。
+
+<ConceptDiagram diagram={programReadingDiagrams.boxNullable} />
+
+図の入れる値を `int? seat = null` にして、3 つの取り出し方を比べてください。例外になるのはどれでしょうか。
+
+<ProgramReadingFigure kind="nullable" caption="値なしかもしれないときは、(int?) で受け取るか、is int で確かめます。" />
+
+最後に、上の実行例の 12 を `null` に変えます。3 行の表示のうち、変わるのはどの行かを予想してから実行してください。
+
+</details>
 
 ## 演習
 

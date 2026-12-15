@@ -46,12 +46,24 @@ jobs:
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
       - run: npm test
+      - run: npm run check:concepts -- --strict
+      - run: npm run verify:database
       - run: npm run verify
       - run: npm run build
       - run: npm run check:anchors
       - run: npm run verify:browser
       - run: npm run verify:visual-ratio
       - run: npm run verify:progress
+      - run: npm run verify:review
+      - run: npm run verify:study
+      - run: npm run verify:readability -- --workshops --report reports/readability.json
+      - name: Keep readability measurements
+        if: ${{ !cancelled() && hashFiles('reports/readability.json') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: readability
+          path: reports/readability.json
+          retention-days: 14
       - run: npm run verify:ai
       - run: npm run verify:nav
       - name: Upload Pages artifact

@@ -1,0 +1,102 @@
+---
+import './lab.css';
+import { initialValues, type Scene } from './lab.ts';
+
+// 値を変えられる図。最初の絵はここで作り、操作が始まると同じ関数で描き直す。
+interface Props {
+  /** 例: 01-import/sink(ファイル名/図の名前) */
+  scene: string;
+  caption: string;
+}
+const { scene: address, caption } = Astro.props;
+const modules = import.meta.glob<{ scenes: Record<string, Scene> }>('./scenes/*.ts', { eager: true });
+const [file, name] = address.split('/') as [string, string];
+const scene = modules[`./scenes/${file}.ts`]?.scenes[name];
+if (!scene) throw new Error(`図「${address}」が見つかりません。`);
+const { title, alt, controls } = scene;
+const { pen, head, note } = scene.draw(initialValues(scene));
+const id = `lab-${address.replace('/', '-')}`;
+---
+<figure class="viz-figure not-content studio-lab" data-studio-lab={address} aria-labelledby={id}>
+  <div class="lab-title" id={id}>{title}</div>
+  <div class="lab-stage" data-part="stage" set:html={pen.svg(alt)} />
+  <form class="lab-controls" aria-label={`${title}の操作`} hidden>
+    {controls.map((control) => control.type === 'range' ? (
+      <div class="lab-range">
+        <label for={`${id}-${control.name}`}>
+          <span>{control.label}</span>
+          <output data-for={control.name} data-unit={control.unit ?? ''}>{control.value}{control.unit ?? ''}</output>
+        </label>
+        <button type="button" data-step="-1" data-target={control.name} aria-label={`${control.label}を減らす`}>−</button>
+        <input type="range" id={`${id}-${control.name}`} name={control.name} autocomplete="off"
+          min={control.min} max={control.max} step={control.step ?? 1} value={control.value} />
+        <button type="button" data-step="1" data-target={control.name} aria-label={`${control.label}を増やす`}>＋</button>
+      </div>
+    ) : (
+      <fieldset class="lab-pick">
+        <legend>{control.label}</legend>
+        <div>
+          {control.options.map(([value, label]) => (
+            <label>
+              <input type="radio" name={control.name} value={value} checked={value === control.value} autocomplete="off" />
+              <span>{label}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+    ))}
+  </form>
+  <div aria-live="polite" aria-atomic="true">
+    <div class="lab-result" data-part="head">{head}</div>
+    <p class="lab-note" data-part="note">{note}</p>
+  </div>
+  <figcaption>{caption}</figcaption>
+</figure>
+
+<script>
+  import type { Scene, Values } from './lab.ts';
+
+  // ページに出てくる回の図だけを読み込む。
+  const modules = import.meta.glob<{ scenes: Record<string, Scene> }>('./scenes/*.ts');
+
+  async function start(root: HTMLElement) {
+    const [file, name] = root.dataset.studioLab!.split('/') as [string, string];
+    const scene = (await modules[`./scenes/${file}.ts`]!()).scenes[name]!;
+    const form = root.querySelector('form')!;
+    const ranges = [...form.querySelectorAll<HTMLInputElement>('input[type="range"]')];
+    const part = (key: string) => root.querySelector<HTMLElement>(`[data-part="${key}"]`)!;
+
+    const refresh = () => {
+      const data = new FormData(form);
+      const values: Values = {};
+      for (const { type, name: key } of scene.controls) {
+        values[key] = type === 'range' ? Number(data.get(key)) : String(data.get(key));
+      }
+      for (const range of ranges) {
+        const output = form.querySelector<HTMLOutputElement>(`output[data-for="${range.name}"]`)!;
+        output.textContent = range.value + output.dataset.unit;
+        const [less, more] = form.querySelectorAll<HTMLButtonElement>(`button[data-target="${range.name}"]`);
+        less!.disabled = range.valueAsNumber <= Number(range.min);
+        more!.disabled = range.valueAsNumber >= Number(range.max);
+      }
+      const { pen, head, note } = scene.draw(values);
+      part('stage').innerHTML = pen.svg(scene.alt);
+      part('head').textContent = head;
+      part('note').textContent = note;
+    };
+
+    form.addEventListener('submit', (event) => event.preventDefault());
+    form.addEventListener('input', refresh);
+    for (const button of form.querySelectorAll<HTMLButtonElement>('button[data-step]')) {
+      button.addEventListener('click', () => {
+        const range = ranges.find((input) => input.name === button.dataset.target)!;
+        if (button.dataset.step === '1') range.stepUp(); else range.stepDown();
+        refresh();
+      });
+    }
+    form.hidden = false;
+    refresh();
+  }
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-studio-lab]')) void start(root);
+</script>

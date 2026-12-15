@@ -263,7 +263,7 @@ export function createVizShell(
   if (typeof IntersectionObserver !== 'undefined') {
     observer = new IntersectionObserver(
       (entries) => {
-        const entry = entries[0];
+        const entry = entries.at(-1);
         if (!entry) return;
         isVisible = entry.isIntersecting;
         if (!isVisible) {

@@ -504,8 +504,10 @@ async function checkMissingSemester(browser, site, width, theme) {
   try {
     await check(`${width}px ${theme} top page lists Missing Semester among the optional paths`, async () => {
       await page.goto(site.url);
-      const group = page.locator('[data-path-map] .path-map-group').filter({ hasText: '基礎を身に付けたあとに選ぶ' });
-      assert.equal(await group.locator('a[href$="/missing-semester/"]').count(), 1);
+      await page.getByRole('button', { name: '実践・応用' }).click();
+      const group = page.locator('[data-path-map] .path-map-group:visible');
+      assert.equal(await group.count(), 1);
+      assert.equal(await group.locator('a[href$="/missing-semester/"]:visible').count(), 1);
       await noOverflow(page, 'top page');
     });
     for (const slug of ['', ...lessons]) {
@@ -629,8 +631,10 @@ async function checkGamePatterns(browser, site, width, theme) {
   try {
     await check(`${width}px ${theme} top page lists the game patterns among the optional paths`, async () => {
       await page.goto(site.url);
-      const group = page.locator('[data-path-map] .path-map-group').filter({ hasText: '基礎を身に付けたあとに選ぶ' });
-      assert.equal(await group.locator('a[href$="/game-patterns/"]').count(), 1);
+      await page.getByRole('button', { name: 'Unity・ゲーム' }).click();
+      const group = page.locator('[data-path-map] .path-map-group:visible');
+      assert.equal(await group.count(), 1);
+      assert.equal(await group.locator('a[href$="/game-patterns/"]:visible').count(), 1);
       await noOverflow(page, 'top page');
     });
     for (const slug of ['', ...lessons]) {
@@ -839,10 +843,23 @@ async function position(page) {
   });
 }
 
+async function settleVisibleEditors(page) {
+  // Let the editors in view replace their textareas without scrolling the word back into view.
+  await page.waitForFunction(() => [...document.querySelectorAll('learn-code')].every((code) => {
+    // A run button can still be visible after its text area has left the viewport.
+    const source = code.querySelector('[data-source]');
+    if (source.hidden) return !!code.querySelector('[data-editor]:not([hidden]) .cm-content');
+    const box = source.getBoundingClientRect();
+    return !box.height || box.bottom <= 0 || box.top >= innerHeight;
+  }));
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+}
+
 async function returnTo(page, url, saved) {
   await page.locator('[data-return-link]').click();
   await page.waitForURL((current) => current.pathname === new URL(url).pathname);
   await page.locator('[data-return-marker]').waitFor({ state: 'visible' });
+  await settleVisibleEditors(page);
   await page.waitForFunction(({ heading, offset, y }) => {
     const target = heading && document.getElementById(heading);
     return Math.abs((target ? target.getBoundingClientRect().top : window.scrollY) - (target ? offset : y)) < 8;
@@ -856,6 +873,9 @@ async function findFixture(page, site) {
     const html = await readFile(new URL(file.replaceAll('\\', '/'), dist), 'utf8');
     if (html.includes('data-nav-recap')) candidates.push(file.replaceAll('\\', '/').replace(/index\.html$/, ''));
   }
+  // Prefer a word directly below a lazy editor. Directory order differs by OS.
+  const regression = 'web-apps/08-release/';
+  candidates.sort((a, b) => Number(b === regression) - Number(a === regression));
   for (const candidate of candidates) {
     await page.goto(site.url + candidate, { waitUntil: 'networkidle' });
     const links = await page.locator('[data-nav-recap]').evaluateAll((buttons) => buttons.map((button) => {
@@ -894,7 +914,11 @@ async function runViewport(browser, site, fixture, width, theme) {
     await reset();
     await check(`${prefix} the inline recap has a 48 × 48 hit area and focuses the teaching link first`, async () => {
       await noTicket(page);
-      await trigger().evaluate((button) => button.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      const top = await trigger().evaluate((button) => {
+        button.scrollIntoView({ block: 'center', behavior: 'instant' });
+        return button.getBoundingClientRect().top;
+      });
+      await settleVisibleEditors(page);
       const hit = await trigger().evaluate((button) => {
         const box = button.getBoundingClientRect();
         const target = getComputedStyle(button, '::before');
@@ -902,11 +926,12 @@ async function runViewport(browser, site, fixture, width, theme) {
         const y = box.top + box.height / 2;
         const corners = [-23, 23].flatMap((dx) => [-23, 23].map((dy) => [x + dx, y + dy]));
         return {
-          x, y: y + 23, boxHeight: box.height, display: getComputedStyle(button).display,
+          x, y: y + 23, top: box.top, boxHeight: box.height, display: getComputedStyle(button).display,
           width: parseFloat(target.width), height: parseFloat(target.height),
           hits: corners.every(([x, y]) => button.contains(document.elementFromPoint(x, y))),
         };
       });
+      assert.ok(Math.abs(hit.top - top) < 24, `Recap moved from ${top} to ${hit.top} while loading`);
       assert.match(hit.display, /^inline(?:-block)?$/);
       assert.ok(hit.boxHeight < 48 && hit.width >= 48 && hit.height >= 48 && hit.hits,
         `Expected an inline word and a separate 48 × 48 hit area, got ${JSON.stringify(hit)}`);
@@ -1023,6 +1048,24 @@ async function runViewport(browser, site, fixture, width, theme) {
       await returnTo(page, fixture.url, original);
       await noTicket(page);
     });
+    await check(`${prefix} manual scrolling ends reading position restoration`, async () => {
+      // Simulate a late layout change after the learner has started moving down.
+      const start = await page.evaluate(() => window.scrollY);
+      // Scroll over the word, outside the independently scrolling desktop sidebar and editor.
+      const word = await trigger().boundingBox();
+      assert.ok(word && word.y >= 0 && word.y + word.height <= 900, 'Return should restore the word in view');
+      await page.mouse.move(word.x + word.width / 2, word.y + word.height / 2);
+      await page.mouse.wheel(0, 180);
+      await page.waitForFunction((y) => window.scrollY > y + 75, start);
+      await page.evaluate(async () => {
+        const main = document.querySelector('main');
+        const padding = main.style.paddingBottom;
+        main.style.paddingBottom = '20rem';
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        main.style.paddingBottom = padding;
+      });
+      assert.ok(await page.evaluate((y) => window.scrollY > y + 75, start), 'A resize pulled the reader back');
+    });
     await check(`${prefix} two detours return through both saved reading positions`, async () => {
       await trigger().click();
       const firstPosition = await position(page);
@@ -1078,6 +1121,9 @@ async function runViewport(browser, site, fixture, width, theme) {
       await reset();
       if (width < 800) await page.locator('button[popovertarget="starlight__sidebar"]').click();
       const link = page.locator('#starlight__sidebar a[href$="/get-started/01-what-is-csharp/"]').first();
+      if (!await link.isVisible()) {
+        await page.locator('#starlight__sidebar details:not([open]):has(a[href$="/get-started/01-what-is-csharp/"])').locator('summary').first().click();
+      }
       await link.click();
       await page.waitForLoadState('networkidle');
       await noTicket(page);

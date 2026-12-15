@@ -14,6 +14,8 @@ prev: false
 next: false
 ---
 import { Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { lookupDiagrams } from '../../../viz/reference/lookup-diagrams';
 import { referenceMap } from '../../../viz/reference/guides';
 
 
@@ -29,6 +31,8 @@ import { referenceMap } from '../../../viz/reference/guides';
 - [用語集](/glossary/) — 「値型」や「例外」など、説明で出てきた言葉の意味を調べます。
 
 ## 使ったことのある言語から探す
+
+<ConceptDiagram diagram={lookupDiagrams.sameGoal} />
 
 - [Python 経験者向け早見表](/reference/from-python/) — リストや辞書、内包表記で書いていた処理を C# で書きます。
 - [JavaScript / TypeScript 経験者向け早見表](/reference/from-javascript/) — 配列の操作や `await` の書き方を比べます。

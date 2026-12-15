@@ -1,0 +1,28 @@
+---
+title: Web アプリのしくみ
+description: 画面の入力を受け取り、通信の失敗から復帰する手順までを試します。
+tldr:
+  - '🎯 入力から画面の更新までを説明する'
+  - '💡 送った内容と受け取った内容を分けて追う'
+  - '⚠️ 遅い応答があとから届く場合も試す'
+sidebar:
+  order: 0
+  label: 概要
+---
+import { PathLessonMap, PathProgress } from '../../../components';
+
+2個注文した直後に画面が固まったら、もう一度押しますか。注文数が画面に表示され、店に届き、控えが返ってくるまでを順に追ってみましょう。
+
+[メソッドと条件分岐](../control-flow/)を使います。通信のやり取りは小さな C# の例で再現するので、自分のサーバーを用意する必要はありません。
+
+<a class="learn-button learn-primary" href="./01-screen/">第1回から始める</a>
+
+## 全8回の進め方
+
+通信の中身なら[HTTP](./03-http/)、待ち時間なら[応答を待つ回](./06-wait/)、失敗時の動きなら[再試行](./07-retry/)から確認できます。
+
+<PathLessonMap path="web-apps" />
+
+## あなたの進捗
+
+<PathProgress path="web-apps" />

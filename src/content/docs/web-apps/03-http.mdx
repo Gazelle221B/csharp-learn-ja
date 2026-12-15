@@ -1,0 +1,325 @@
+---
+title: HTTP で注文の往復を読む
+description: 土曜の品ぞろえを読む場面と取り置く場面で、URL、HTTP のメソッド、結果の番号をつないで読みます。
+tldr:
+  - '🎯 一覧を読む要求と注文する要求を区別できる!'
+  - '💡 宛先と操作を組にしてから返事を読む'
+  - '⚠️ 商品が0件でも一覧の取得は成功しうる'
+sidebar:
+  order: 3
+module:
+  minutes: 35
+  level: 中級
+  objectives:
+    - URL から経路とクエリを取り出すことができる
+    - GET と POST の使い分けを説明できる
+    - 要求と応答の中身を対応付けて説明できる
+    - 状態コードから見直す場所を判断できる
+  prerequisites:
+    - '[操作から表示までを一方向にたどる](../02-events/)'
+references:
+  - title: 'MDN — HTTP メッセージの構成'
+    url: https://developer.mozilla.org/ja/docs/Web/HTTP/Guides/Messages
+  - title: 'MDN — HTTP の応答を表すステータスコード'
+    url: https://developer.mozilla.org/ja/docs/Web/HTTP/Reference/Status
+---
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+
+「土曜のパンは何がありますか」と店に聞いたら、勝手に2個取り置かれてしまいました。
+同じ店に連絡するときでも、品ぞろえを読むのと、注文を決めるのでは用件が違います。
+[個数を選んだ画面](../02-events/)から、どこへ何を伝えるかを組み立てましょう。
+
+## 行きと帰りを1組にする
+
+店の側で、問い合わせを受けて返事を作るプログラムを **サーバー** と呼びます。
+ブラウザから送る用件が **リクエスト**（要求）、返ってくる結果が **レスポンス**（応答）です。
+このやり取りの書き方を決めている約束の一つが **HTTP** です。
+
+<Viz id="step-diagram" caption="画面が送るのは土曜という条件です。くるみパンという答えは、店が一覧を調べて返します。" props={{
+  title: "土曜を押してから一覧が出るまで",
+  summary: "画面が送るのは土曜という条件です。くるみパンという答えは、店が一覧を調べて返します。",
+  rows: [
+    [{"id":"a1","label":"ブラウザ","detail":"土曜を選ぶ","tone":"reference"}],
+    [{"id":"b1","label":"行きの要求","detail":"GET /menu?day=sat","tone":"value"}],
+    [{"id":"c1","label":"店の処理","detail":"土曜の一覧を検索","tone":"value"}],
+    [{"id":"d1","label":"帰りの応答","detail":"200　くるみパン","tone":"value"}],
+    [{"id":"e1","label":"画面","detail":"土曜の欄にくるみパン","tone":"success"}],
+  ],
+  edges: [["a1","b1"],["b1","c1"],["c1","d1"],["d1","e1"]],
+  steps: [
+    {"note":"まだ品ぞろえは分かりません。","active":["a1"]},
+    {"note":"土曜の一覧を読みたいと伝えます。","active":["a1","b1"]},
+    {"note":"店がその日の情報を探します。","active":["b1","c1"]},
+    {"note":"結果の番号と商品を受け取ります。","active":["c1","d1"]},
+    {"note":"ここで初めて商品の名前を出せます。","active":["d1","e1"]},
+  ],
+}} />
+
+以降の短い表記は、用件と結果だけを抜き出した模型です。
+C# の `Uri` は住所の文字列を分解するのに使います。この例では外へ接続せず、店の側も変数で代用します。
+
+## 住所から店と売り場を読む
+
+Web 上の場所を表す文字列が **URL** です。次のアドレスから `#list` まで店に送られるでしょうか。
+出力の最後に注目してください。
+
+<Run src="web-apps/03-http/address.cs" />
+
+<ConceptDiagram diagram={{
+  summary: "URL を左から読むと、通信の方法、店の名前、店の中の宛先、条件、ページ内の位置に分けられます。",
+  rows: [
+    [{"id":"a1","label":"通信の方法","detail":"https","tone":"reference"}],
+    [{"id":"b1","label":"相手の名前","detail":"bread.example","tone":"value"}],
+    [{"id":"c1","label":"経路","detail":"/menu","tone":"value"}],
+    [{"id":"d1","label":"クエリ","detail":"?day=sat","tone":"value"}],
+    [{"id":"e1","label":"ページ内の位置","detail":"#list","tone":"value"}],
+  ],
+  edges: [["a1","b1"],["b1","c1"],["c1","d1"],["d1","e1"]],
+}} />
+
+`https` は通信を暗号化して HTTP のやり取りをする方法です。
+`bread.example` は説明用の店の名前です。`/menu` の部分を **経路**（パス）と呼び、今回は一覧を指します。
+
+`?` の後ろは **クエリ** と呼ぶ追加の条件です。`day=sat` なら、条件の名前が `day`、値が `sat` です。
+一方、`#list` はブラウザがページ内の位置などを扱う印です。HTTP の要求の宛先には含めません。
+
+<Viz id="step-diagram" caption="曜日を替えるとクエリだけが変わります。ページ内の位置は要求に含まれません。" props={{
+  title: "どの文字を変えると一覧の曜日が変わるか",
+  summary: "曜日を替えるとクエリだけが変わります。ページ内の位置は要求に含まれません。",
+  rows: [
+    [{"id":"a1","label":"元の住所","detail":"/menu?day=sat#list","tone":"reference"}],
+    [{"id":"b1","label":"日曜を選ぶ","detail":"day=sun","tone":"value"},{"id":"b2","label":"下へ移動","detail":"#bottom","tone":"accent"}],
+    [{"id":"c1","label":"要求の宛先","detail":"/menu?day=sun","tone":"value"},{"id":"c2","label":"要求に使う部分","detail":"/menu?day=sat","tone":"accent"}],
+    [{"id":"d1","label":"店で見る条件","detail":"日曜","tone":"value"},{"id":"d2","label":"ブラウザで移動","detail":"ページ内の下の方","tone":"accent"}],
+  ],
+  edges: [["a1","b1"],["a1","b2"],["b1","c1"],["b2","c2"],["c1","d1"],["c2","d2"]],
+  steps: [
+    {"note":"同じ店での移動を比べます。","active":["a1"]},
+    {"note":"片方は条件、もう片方はページ内の位置です。","active":["a1","b1","b2"]},
+    {"note":"右は元の宛先と同じです。","active":["b1","b2","c1","c2"]},
+    {"note":"位置を変えるだけなら店に再度聞かずに済む場合があります。","active":["c1","c2","d1","d2"]},
+  ],
+}} />
+
+`url.Query` の出力には先頭の `?` が付きます。アドレスの `sat` だけを `sun` にして、`AbsolutePath` に差がないことも確かめます。
+条件が複数あるときの文字の変換や分解は実際のアプリの道具に任せます。
+
+<ConceptDiagram diagram={{
+  summary: "経路が同じなら、曜日が別でも同じ一覧の処理へ渡せます。",
+  rows: [
+    [{"id":"a1","label":"土曜の宛先","detail":"/menu?day=sat","tone":"reference"},{"id":"a2","label":"日曜の宛先","detail":"/menu?day=sun","tone":"reference"}],
+    [{"id":"b1","label":"経路を読む","detail":"/menu","tone":"value"},{"id":"b2","label":"経路を読む","detail":"/menu","tone":"accent"}],
+    [{"id":"c1","label":"共通の処理","detail":"曜日に合う一覧を探す","tone":"value"}],
+    [{"id":"d1","label":"土曜の結果","detail":"1種類","tone":"value"},{"id":"d2","label":"日曜の結果","detail":"0種類","tone":"accent"}],
+  ],
+  edges: [["a1","b1"],["a2","b2"],["b1","c1"],["b2","c1"],["c1","d1"],["c1","d2"]],
+}} />
+
+<Viz id="step-diagram" caption="同じ店の URL から経路とクエリを取り出し、最後の GET の行に組み直します。" props={{
+  title: "どの部分を変えたか当てる",
+  summary: "同じ店の URL から経路とクエリを取り出し、最後の GET の行に組み直します。",
+  rows: [
+    [{"id":"a1","label":"店の名前の後ろ","tone":"reference"}],
+    [{"id":"b1","label":"経路","tone":"value"},{"id":"b2","label":"クエリ","tone":"accent"}],
+    [{"id":"c1","label":"画面内の位置","tone":"value"}],
+    [{"id":"d1","label":"要求に使う行","tone":"value"}],
+  ],
+  edges: [["a1","b1"],["a1","b2"],["b1","c1"],["b2","c1"],["c1","d1"]],
+  steps: [
+    {"note":"土曜の一覧です。後ろの印は要求に含めません。","active":["a1","b1","b2","c1","d1"],"values":{"a1":"/menu?day=sat#list","b1":"/menu","b2":"?day=sat","c1":"#list","d1":"GET /menu?day=sat"}},
+    {"note":"クエリを外すと疑問符も消えます。","active":["a1","b2","d1"],"values":{"a1":"/menu#list","b1":"/menu","b2":"なし","c1":"#list","d1":"GET /menu"}},
+    {"note":"次は経路だけを変更しました。","active":["a1","b1","d1"],"values":{"a1":"/orders#list","b1":"/orders","b2":"なし","c1":"#list","d1":"GET /orders"}},
+    {"note":"最後にページ内の位置を取り除きます。要求に使う行は変わりません。","active":["a1","c1"],"values":{"a1":"/orders","b1":"/orders","b2":"なし","c1":"なし","d1":"GET /orders"}},
+  ],
+}} />
+
+## 返事の番号と、中身の件数を分ける
+
+応答に付く3桁の番号が **状態コード** です。`200` はここでは「一覧を返せた」、`400` は「送った条件を確認してほしい」です。
+次の C# には、条件を取り出し終えた後の値だけを渡しています。
+
+<Run src="web-apps/03-http/menu.cs" />
+
+日曜の結果は `200 商品なし` です。品ぞろえが空と分かったので、次は別の曜日を選べます。
+入力の `"?"` は曜日として扱えない文字の例です。URL でクエリの始まりを表す記号とは役割が違います。
+
+<Viz id="step-diagram" caption="日曜は探して0件、不明な曜日は条件の確認で止まっています。" props={{
+  title: "同じ「パンが出ない」を切り分ける",
+  summary: "日曜は探して0件、不明な曜日は条件の確認で止まっています。",
+  rows: [
+    [{"id":"a1","label":"一覧の要求","detail":"GET /menu","tone":"reference"}],
+    [{"id":"b1","label":"条件","detail":"sun","tone":"value"},{"id":"b2","label":"条件","detail":"?","tone":"accent"}],
+    [{"id":"c1","label":"一覧を検索","detail":"0件","tone":"value"},{"id":"c2","label":"条件を確認","detail":"曜日を決められない","tone":"warning"}],
+    [{"id":"d1","label":"200","detail":"商品なし","tone":"success"},{"id":"d2","label":"400","detail":"曜日を確認","tone":"warning"}],
+    [{"id":"e1","label":"次の操作","detail":"別の日を見る","tone":"value"},{"id":"e2","label":"次の操作","detail":"入力を直す","tone":"accent"}],
+  ],
+  edges: [["a1","b1"],["a1","b2"],["b1","c1"],["b2","c2"],["c1","d1"],["c2","d2"],["d1","e1"],["d2","e2"]],
+  steps: [
+    {"note":"経路はどちらも見つかります。","active":["a1"]},
+    {"note":"店が受け取った値を読みます。","active":["a1","b1","b2"]},
+    {"note":"右側は商品を探す前に止まります。","active":["b1","b2","c1","c2"]},
+    {"note":"結果の番号で次の案内を分けます。","active":["c1","c2","d1","d2"]},
+    {"note":"どちらも同じ文で済ませると対処が分かりません。","active":["d1","d2","e1","e2"]},
+  ],
+}} />
+
+では、経路を `/menus` と書き間違えたらどうでしょう。この店の模型では `404` と返します。
+店の中の処理で予期しない失敗が起きたときは、`500` が返ることもあります。
+
+<ConceptDiagram diagram={{
+  summary: "返事がある場合は、どこまで進めたかを番号から絞れます。番号だけで原因までは確定できません。",
+  rows: [
+    [{"id":"a1","label":"届いた要求","detail":"一覧を読む","tone":"reference"}],
+    [{"id":"b1","label":"経路を見つけた","detail":"/menu","tone":"value"},{"id":"b2","label":"見つからない","detail":"/menus","tone":"warning"}],
+    [{"id":"c1","label":"店内の処理","detail":"一覧を作る","tone":"value"},{"id":"c2","label":"404","detail":"宛先を見直す","tone":"warning"}],
+    [{"id":"d1","label":"処理中の失敗例","detail":"500","tone":"value"},{"id":"d2","label":"調べる場所","detail":"経路のつづり","tone":"accent"}],
+  ],
+  edges: [["a1","b1"],["a1","b2"],["b1","c1"],["b2","c2"],["c1","d1"],["c2","d2"]],
+}} />
+
+## 注文を増やすのはどの行か
+
+宛先の前にある `GET` は読み取りを頼む印です。このように、どう扱ってほしいかを示す語を **HTTP メソッド** と呼びます。
+`POST` は宛先へデータを渡して処理を頼みます。この店では `POST /orders` で注文を新しく作ります。
+
+<Run src="web-apps/03-http/orders.cs" />
+
+`Add(2)` の 2 はパンの個数です。`orders.Count` は注文の件数なので、2個の注文を1件と数えます。
+最後の `GET` を `POST` に変えてみてください。注文を作ったときの番号 `201` がもう一度出ます。
+
+<Viz id="step-diagram" caption="GET は注文を増やしません。新しく作る POST のときだけ一覧に1行加わります。" props={{
+  title: "2個と2件を読み分ける",
+  summary: "GET は注文を増やしません。新しく作る POST のときだけ一覧に1行加わります。",
+  rows: [
+    [{"id":"a1","label":"開始","detail":"注文の一覧は空","tone":"reference"}],
+    [{"id":"b1","label":"GET /orders","detail":"200　0件","tone":"value"}],
+    [{"id":"c1","label":"POST /orders","detail":"個数2を受け取る","tone":"value"}],
+    [{"id":"d1","label":"保存した行","detail":"1件目　2個","tone":"value"}],
+    [{"id":"e1","label":"GET /orders","detail":"200　1件","tone":"value"}],
+  ],
+  edges: [["a1","b1"],["b1","c1"],["c1","d1"],["d1","e1"]],
+  steps: [
+    {"note":"まだ注文していません。","active":["a1"]},
+    {"note":"読むだけなので空のままです。","active":["a1","b1"]},
+    {"note":"2個を一つの注文として渡します。","active":["b1","c1"]},
+    {"note":"新しく作ったことを201で伝えます。","active":["c1","d1"]},
+    {"note":"読み直しても件数は増えません。","active":["d1","e1"]},
+  ],
+}} />
+
+実際の HTTP には、中身の種類などを伝える **ヘッダー** と、データそのものを入れる **本文** があります。
+この店は注文の個数を要求の本文に入れます。返事の本文には店が決めた受付番号を入れられます。
+
+<ConceptDiagram diagram={{
+  summary: "行きには選んだ数を、帰りには店で発行した控えの番号を入れます。",
+  rows: [
+    [{"id":"a1","label":"要求の先頭","detail":"POST /orders","tone":"reference"}],
+    [{"id":"b1","label":"要求の本文","detail":"商品7を2個","tone":"value"}],
+    [{"id":"c1","label":"店で決める","detail":"受付番号21","tone":"value"}],
+    [{"id":"d1","label":"応答の状態","detail":"201 作成済み","tone":"value"}],
+    [{"id":"e1","label":"応答の本文","detail":"控え21番","tone":"value"}],
+  ],
+  edges: [["a1","b1"],["b1","c1"],["c1","d1"],["d1","e1"]],
+}} />
+
+「一覧を開いたら注文を作る」と決めると、読み直しただけでも注文が増えます。
+一方で、`POST` と書くだけで二重注文を避けられるわけでもありません。返事が届かない場合は[再送の回](../07-retry/)で扱います。
+
+<ConceptDiagram diagram={{
+  summary: "画面上ではどちらも1回押す操作ですが、店の記録に残したい変化が違います。",
+  rows: [
+    [{"id":"a1","label":"指で押す","detail":"一覧を更新","tone":"reference"},{"id":"a2","label":"指で押す","detail":"取り置きを確定","tone":"reference"}],
+    [{"id":"b1","label":"読む","detail":"GET","tone":"value"},{"id":"b2","label":"作る","detail":"POST","tone":"accent"}],
+    [{"id":"c1","label":"前の件数","detail":"1件","tone":"value"},{"id":"c2","label":"前の件数","detail":"1件","tone":"accent"}],
+    [{"id":"d1","label":"後の件数","detail":"1件","tone":"value"},{"id":"d2","label":"後の件数","detail":"2件","tone":"accent"}],
+  ],
+  edges: [["a1","b1"],["a2","b2"],["b1","c1"],["b2","c2"],["c1","d1"],["c2","d2"]],
+}} />
+
+<Viz id="step-diagram" caption="1注文を2個として、読み取りを追加に替えたときの件数と総個数を比べます。" props={{
+  title: "最後の GET を変えた実験",
+  summary: "1注文を2個として、読み取りを追加に替えたときの件数と総個数を比べます。",
+  rows: [
+    [{"id":"a1","label":"届いた用件","tone":"reference"}],
+    [{"id":"b1","label":"記録への操作","tone":"value"}],
+    [{"id":"c1","label":"注文の件数","tone":"value"},{"id":"c2","label":"パンの合計","tone":"accent"}],
+    [{"id":"d1","label":"応答の番号","tone":"value"}],
+  ],
+  edges: [["a1","b1"],["b1","c1"],["b1","c2"],["c1","d1"],["c2","d1"]],
+  steps: [
+    {"note":"最初は空です。","active":["a1","b1","c1","c2","d1"],"values":{"a1":"GET /orders","b1":"読む","c1":"0件","c2":"0個","d1":"200"}},
+    {"note":"注文を1件だけ作りました。","active":["a1","b1","c1","c2","d1"],"values":{"a1":"POST /orders","b1":"2個を追加","c1":"1件","c2":"2個","d1":"201"}},
+    {"note":"元の例の最後は読み取りです。","active":["a1","b1","d1"],"values":{"a1":"GET /orders","b1":"読む","c1":"1件","c2":"2個","d1":"200"}},
+    {"note":"一つ前の読み取りをこちらに替えた場合です。もう1件増えます。","active":["a1","b1","c1","c2","d1"],"values":{"a1":"POST /orders","b1":"2個を追加","c1":"2件","c2":"4個","d1":"201"}},
+  ],
+}} />
+
+## 演習
+
+<Exercise id="web-apps-03-ex1" title="曜日が変わっても一覧に届くようにする" starter="web-apps/03-http/ex1.starter.cs" solution="web-apps/03-http/ex1.cs" hints={["Uri の出力で曜日が含まれなかった行を探します。","比較には AbsolutePath、表示には PathAndQuery を使います。"]}>
+経路が `/menu` なら200、それ以外なら404です。曜日で経路の判定を変えず、宛先と番号を半角空白1個で区切って出してください。
+
+期待される出力
+
+```text
+/menu?day=sat 200
+/menu?day=sun 200
+/help 404
+```
+</Exercise>
+
+<ConceptDiagram diagram={{
+  summary: "クエリ込みで一致を調べると、正しい宛先も見落としてしまいます。",
+  rows: [
+    [{"id":"a1","label":"調べる文字","detail":"/menu?day=sat","tone":"reference"}],
+    [{"id":"b1","label":"条件込み","detail":"/menu?day=sat","tone":"value"},{"id":"b2","label":"経路だけ","detail":"/menu","tone":"accent"}],
+    [{"id":"c1","label":"比較する値","detail":"/menu","tone":"value"},{"id":"c2","label":"比較する値","detail":"/menu","tone":"accent"}],
+    [{"id":"d1","label":"文字数が違う","detail":"一致しない","tone":"warning"},{"id":"d2","label":"同じ経路","detail":"一致する","tone":"success"}],
+  ],
+  edges: [["a1","b1"],["a1","b2"],["b1","c1"],["b2","c2"],["c1","d1"],["c2","d2"]],
+}} />
+
+<Exercise id="web-apps-03-ex2" title="作れた注文だけ数える" starter="web-apps/03-http/ex2.starter.cs" solution="web-apps/03-http/ex2.cs" hints={["個数の上限は3、下限は1です。","状態コードと件数の両方に同じ判定を使います。"]}>
+4回の POST が届きました。1〜3個なら1件追加して201、範囲外なら追加せず400です。番号、半角空白、処理後の件数の順で毎回表示してください。
+
+期待される出力
+
+```text
+400 0件
+201 1件
+400 1件
+201 2件
+```
+</Exercise>
+
+<ConceptDiagram diagram={{
+  summary: "注文を断った直後の件数を見ると、数える位置の誤りに気付けます。",
+  rows: [
+    [{"id":"a1","label":"初期値","detail":"0件","tone":"reference"}],
+    [{"id":"b1","label":"0個を希望","detail":"範囲外","tone":"value"}],
+    [{"id":"c1","label":"2個を希望","detail":"1件作成","tone":"value"}],
+    [{"id":"d1","label":"4個を希望","detail":"直前の件数を保つ","tone":"value"}],
+    [{"id":"e1","label":"3個を希望","detail":"上限を含める","tone":"value"}],
+  ],
+  edges: [["a1","b1"],["b1","c1"],["c1","d1"],["d1","e1"]],
+}} />
+
+## 知識チェック
+
+<Quiz id="web-apps-03-quiz" questions={[
+  {"q":"土曜から日曜に替えるときに変えるのはどれですか。","choices":["クエリ","店の名前","ページ内の位置"],"answer":0,"explain":"day の値で条件を変えます。店の名前は相手を、末尾の印はページ内の位置などを表します。"},
+  {"q":"日曜の一覧が正常に読めて0件でした。この店の応答はどれですか。","choices":["404","400","200"],"answer":2,"explain":"一覧の取得に成功したので200です。404は宛先がなく、400は条件に問題がある例です。"},
+  {"q":"注文を1件作った直後の応答に使った番号はどれですか。","choices":["500","201","404"],"answer":1,"explain":"201は作成を伝えます。500は店側での失敗、404は宛先などが見つからない場合です。"},
+  {"q":"一覧の読み直しで注文を増やさない設計はどれですか。","choices":["GET でも毎回保存","GET は読み取りだけ","GET のたびに POST も送る"],"answer":1,"explain":"読み取りに注文の追加を含めません。GET で保存しても別の POST を連動させても、再表示で増えます。"},
+]} />
+
+## まとめ
+
+<Summary>
+- 経路と条件を分け、HTTP メソッドで何を頼むかを決めます。
+- 一覧の取得に成功しても、商品が0件のことがあります。
+- 状態コードと本文を合わせて、次に何を表示するか決めます。
+</Summary>
+
+次は[「JSON でやり取りの約束を決める」](../04-json/)です。

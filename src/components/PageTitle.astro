@@ -31,40 +31,34 @@ const renderInline = (text: string) =>
   </p>
 )}
 {moduleInfo && (
-  <section class="learn-panel module-overview" aria-label="モジュール情報">
-    <p class="module-details"><span>{moduleInfo.minutes} 分</span><span>{moduleInfo.level}</span></p>
-    <h2>学習目標</h2>
+  <details class="module-overview" aria-label="モジュール情報">
+    <summary><span>{moduleInfo.minutes} 分 · {moduleInfo.level}</span> 学習目標{moduleInfo.prerequisites?.length ? 'と前提' : ''}</summary>
     <ul>{moduleInfo.objectives.map((objective) => <li>{objective}</li>)}</ul>
     {!!moduleInfo.prerequisites?.length && (
       <div>
-        <h2>前提</h2>
+        <h2>先に学ぶこと</h2>
         <ul>{moduleInfo.prerequisites.map((item) => <li set:html={micromark(item)} />)}</ul>
       </div>
     )}
-    <button type="button" class="learn-button learn-primary" data-complete-module={entry.id} aria-label="このモジュールを完了にする">このモジュールを完了にする</button>
-    <span data-module-message role="status"></span>
-  </section>
+  </details>
 )}
 <script>
   import '../lib/problem-markers';
-  import { onProgressChange, readProgress, saveProgress } from '../lib/progress';
-
-  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-complete-module]')) {
-    const slug = button.dataset.completeModule!;
-    const message = button.parentElement?.querySelector('[data-module-message]');
-
-    const update = () => {
-      const complete = readProgress().modules[slug] === true;
-      const text = complete ? '✓ モジュール完了' : 'このモジュールを完了にする';
-      button.disabled = complete;
-      button.textContent = text;
-      button.setAttribute('aria-label', text);
-    };
-    update();
-    onProgressChange(update);
-    button.addEventListener('click', () => {
-      const saved = saveProgress('modules', slug, true);
-      if (message) message.textContent = saved ? '進捗を保存しました。' : '進捗を保存できませんでした。';
-    });
-  }
 </script>
+<style>
+  .module-overview {
+    margin-block-start: .75rem;
+    border-block: 1px solid var(--learn-border);
+    overflow-wrap: anywhere;
+  }
+  .module-overview summary {
+    min-block-size: 48px;
+    padding-block: .5rem;
+    align-content: center;
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--sl-color-accent-high);
+  }
+  .module-overview summary span { margin-inline-end: .5rem; color: var(--learn-muted); font-weight: 400; }
+  .module-overview summary:hover { text-decoration: underline; }
+</style>

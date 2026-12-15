@@ -1,0 +1,187 @@
+---
+title: 札を包んで印を足す
+description: 関数合成とクロージャーで場所ごとの印字を作り、デコレーターで印と枠を重ねます。内外を替えたときの出力を比べます。
+tldr:
+  - '🎯 元の印字を変えずに機能を足せる!'
+  - '💡 内側から戻る文字を一段ずつ読む'
+  - '⚠️ 関数が後で読む変数に注意'
+sidebar:
+  order: 7
+module:
+  minutes: 35
+  level: 中級
+  objectives:
+    - 二つの関数を続けて使い順序による違いを説明できる
+    - 場所を指定して印字用の関数を作成できる
+    - 同じインターフェースを持つ相手を包んで機能を追加できる
+    - 途中の文字列から順序の誤りを特定できる
+  prerequisites:
+    - '[枚数と袋を聞いてから注文を仕上げる](../06-builder/)'
+references:
+  - title: 'Microsoft Learn — ストリームを包んで機能を加える実例 BufferedStream'
+    url: https://learn.microsoft.com/ja-jp/dotnet/api/system.io.bufferedstream?view=net-10.0
+---
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { decorate } from '../../../viz/design-lab/decorate';
+
+札の「2枚」が見づらいので、太いかっこで囲むことにしました。
+丘と川を区別する印も必要です。係が見たいのは枚数だけ、返却係が見たいのは場所を含めた全体です。
+同じ印と枠から、二つの札を作れるでしょうか。
+
+<ConceptDiagram diagram={decorate.goal} />
+
+[前回の注文](../06-builder/)で枚数はもう決まっています。
+今回はその数を変えず、どこまでを囲むかだけを切り替えます。
+
+## 先に囲むと、印は外へ出る
+
+まずは文字列だけで試します。`mark` は「丘」と半角空白を手前に足します。
+`frame` は受け取った文字を丸ごと `【` と `】` で挟みます。
+
+<ConceptDiagram diagram={decorate.functions} />
+
+一つの関数が返したものを、次の関数にそのまま渡すことを **関数合成** と呼びます。
+`frame(mark(text))` のように書くと、`frame` に必要な値を用意するため、内側の `mark` が先に結果を返します。
+
+<Run src="design-lab/07-decorate/compose.cs" />
+
+<Viz id="code-trace" src="design-lab/07-decorate/compose.cs" caption="同じ引数名 s に届く別々の値" props={{
+  title: "同じ引数名 s に届く別々の値",
+  summary: "二つのラムダ式の引数 s を追い、最初の関数から次の関数への受け渡しを見ます。",
+  steps: [
+    { line: 3, vars: {"text":"2枚"}, note: "元の本文は両方の行で使います。" },
+    { line: 1, vars: {"s":"2枚"}, note: "一行目では mark が本文を直接受け取ります。" },
+    { line: 2, vars: {"s":"丘 2枚"}, note: "frame の s には、すでに印が付いています。" },
+    { line: 4, vars: {"text":"2枚"}, note: "元の text は書き換わっていません。", out: "【丘 2枚】\n" },
+    { line: 2, vars: {"s":"2枚"}, note: "二行目では frame が本文を直接受け取ります。" },
+    { line: 1, vars: {"s":"【2枚】"}, note: "mark の s には、すでに枠が付いています。" },
+    { line: 5, vars: {"text":"2枚"}, note: "最後に印を付けたので、枠よりも外に出ます。", out: "丘 【2枚】\n" },
+  ],
+}} />
+
+<Viz id="step-diagram" caption="内側の関数から順に読む" props={decorate.order} />
+
+`mark(text)` だけを一行表示してみましょう。途中の値は `丘 2枚` です。
+ここに枠が付けば、場所も一緒に囲まれます。
+次に `mark` の中だけ「川」に替えると、どちらの行も川になり、枠の位置は変わりません。
+
+### どんな順番でもつながるか
+
+二つの関数の型はどちらも `Func<string, string>` です。
+だから今回の二つは順番を替えても、次の関数が受け取れる値を返します。
+最初が整数の枚数なら、枠を付ける前に文字列を用意する必要があります。
+
+<ConceptDiagram diagram={decorate.types} />
+
+順序を替えて呼べる場合でも、同じ答えになるかは別です。
+間違った札が出たら、二つを一度に直す前に、最初の加工で何が返ったかを確かめます。
+
+## 昼から担当場所が変わったら
+
+朝に丘の札を作る関数を用意して、午後に受付係が川へ移ります。
+その関数で朝の貸出分を印刷すると、札にはどちらの場所が付くでしょう。
+
+<ConceptDiagram diagram={decorate.live} />
+
+[ラムダ式](../../functional-and-linq/01-delegates-and-lambdas/)が、外で宣言された変数を後からも使えるようにしたものを **クロージャー** と呼びます。
+`live` は外側の `place` を読みます。`saved` は `Prefix(place)` から返ってきた関数です。
+
+<Run src="design-lab/07-decorate/keep.cs" />
+
+<Viz id="step-diagram" caption="変数を替えてから二つの関数を呼ぶ" props={decorate.capture} />
+
+`place = "川";` は変数 `place` の値を入れ替えます。
+`Prefix` を呼んだとき、引数 `mark` にはその時点の「丘」が渡っていました。
+`mark` と `place` は別の変数です。`saved` が後から読むのは `mark` の方です。
+
+では、`var saved = Prefix(place);` を川への代入の後ろに移したらどうでしょう。
+今度は二行とも `川 2枚` です。どの変数がいつ値を受け取ったのかで説明できます。
+
+## 同じ呼び方のまま機能を重ねる
+
+すでに受付のコードが `label.Text(2)` で印字を頼んでいるとします。
+枠を足すたびに、受付側のメソッド名や引数を直すのは避けたいところです。
+
+<ConceptDiagram diagram={decorate.layers} />
+
+`ILabel` という[インターフェース](../../oop/07-interfaces/)で、`Text` に枚数を渡すという約束を作ります。
+`Mark` も `Frame` も同じ約束を守ります。内側の相手にも `ILabel` を受け取ります。
+同じ呼び方を保って相手を包み、仕事を足す役を **デコレーター**（Decorator）と呼びます。
+
+<Run src="design-lab/07-decorate/wrap.cs" />
+
+`new Frame(new Mark(plain))` を外側から読むと、受付が直接呼ぶのは `Frame` です。
+では、なぜ印が先に付くのでしょう。`Frame` が囲む文字列を手に入れるには、内側の答えを待つ必要があります。
+
+<Viz id="step-diagram" caption="外側のオブジェクトを入れ替える" props={decorate.back} />
+
+最後の行にも注目してください。`plain.Text(2)` の答えは `2枚` だけです。
+この例の `Mark` は受け取った文字列から新しい文字列を作ります。中心の印字方法を書き換えていません。
+
+<ConceptDiagram diagram={decorate.plain} />
+
+## 内側への依頼も数える
+
+一度の印字で内側の `Text` を二度呼んでも、今の `CountLabel` は二度とも同じ文字を返します。
+もし、[通知の記録](../04-injection/)と同じように、印字のたびに履歴を残す相手だったらどうでしょう。
+
+<ConceptDiagram diagram={decorate.twice} />
+
+`CountLabel.Text` を波かっこのあるメソッドにして、最初に `Console.WriteLine("中心");`、次に `return $"{n}枚";` と書いてみます。
+上の例をそのまま動かせば「中心」は計 3 回です。札一つで二度出たら、どこで余分に呼んでいるか追えます。
+
+加工が一つで決まっているときは、最初のような関数で済みます。
+すでに印字を頼む共通の入口があり、場所ごとに機能の重ね方を変えたいときは、同じ入口のまま包める利点があります。
+
+## 演習
+
+<ConceptDiagram diagram={decorate.rooms} />
+
+<Exercise id="design-lab-07-ex1" title="受付ごとの印を覚える" starter="design-lab/07-decorate/ex1.starter.cs" solution="design-lab/07-decorate/ex1.cs" hints={["AddBox が呼ばれるたび、引数 place にその場所が入ります。","返す関数は本文を受け取り、場所、半角空白、本文の全体を囲みます。"]}>
+`AddBox` を完成させ、場所を渡してから何度でも使える印字関数を返します。
+丘と川の関数を先に作り、それぞれに別の枚数を表す文字列を渡します。
+
+期待される出力
+
+```text
+【丘 3枚】
+【川 1枚】
+```
+</Exercise>
+
+<Exercise id="design-lab-07-ex2" title="袋付の印を枠の内と外に付ける" starter="design-lab/07-decorate/ex2.starter.cs" solution="design-lab/07-decorate/ex2.cs" hints={["Bag の役目は末尾への追加だけです。枠は Frame に任せます。","inner.Text(n) を一度呼んで、その返り値に半角空白と袋付をつなぎます。"]}>
+`Bag.Text` は内側の答えの後ろに 半角空白一つと「袋付」を足します。
+かっこを付ける処理や枚数の印字は内側または外側の相手に任せます。
+最初は袋の印も枠に収め、次は枠から出します。
+
+期待される出力
+
+```text
+【1枚 袋付】
+【3枚】 袋付
+```
+</Exercise>
+
+<ConceptDiagram diagram={decorate.bag} />
+
+採点後、`a` と `b` に同じ枚数を渡すと、閉じかっこが動く位置だけを比較できます。
+
+## 知識チェック
+
+<Quiz id="design-lab-07-quiz" questions={[
+  { q: "frame(mark(text)) で先に文字を返すのはどれですか。", choices: ["frame","両方同時","mark"], answer: 2, explain: "内側の mark の答えを frame が使います。外側を先に完成させたり、同時に答えを作ったりはできません。" },
+  { q: "live が川を印字したのはなぜですか。", choices: ["呼んだ時点の place を読むから","朝の文字列自体が書き換わったから","Prefix が place を変更したから"], answer: 0, explain: "代入で place の値が替わりました。元の文字列は変わらず、Prefix は別の引数を読みます。" },
+  { q: "Frame をさらに Mark で包めるのはなぜですか。", choices: ["名前の長さが同じだから","どちらも ILabel として使えるから","両方が場所を保存するから"], answer: 1, explain: "内側に必要なのは ILabel の約束です。名前や場所の保存は条件に含まれません。" },
+  { q: "袋の印を枠の外へ出す組はどれですか。", choices: ["Frame の中に Bag","Frame だけ","Bag の中に Frame"], answer: 2, explain: "内側で枠を完成させた後に袋の印を足します。逆なら印も囲まれ、Frame だけでは袋の印が付きません。" },
+]} />
+
+## まとめ
+
+<Summary>
+- 内側の関数から結果を追うと、加工する順番が分かります。
+- クロージャーが読む変数と、その変数に値を渡した時点を確認します。
+- 同じ約束で相手を包めば、元の印字をそのまま使いながら機能を重ねられます。
+</Summary>
+
+最後は[予約から返却までをつなぐ総合課題](../08-project/)に挑戦しましょう。

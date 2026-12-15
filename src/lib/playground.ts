@@ -239,6 +239,12 @@ class CodePlayground extends HTMLElement {
         });
         showRunResult(output);
         rememberResult(output);
+        if (this.hasAttribute('data-intro')) {
+          const button = action('run').getBoundingClientRect();
+          if (button.top >= 0 && button.bottom <= window.innerHeight) {
+            result.scrollIntoView({ block: 'nearest' });
+          }
+        }
         if (output.timedOut) {
           announce('✕ 実行時間の上限に達しました。');
         } else if (!output.ok) {
@@ -348,12 +354,15 @@ class CodePlayground extends HTMLElement {
     source.addEventListener('focus', () => { void loadEditor(); }, { once: true });
 
     if ('IntersectionObserver' in window) {
-      const observer = new IntersectionObserver(([entry]) => {
-        if (!entry?.isIntersecting) return;
+      const observer = new IntersectionObserver((entries) => {
+        // Restoring a reading position can queue both exit and entry in one frame.
+        if (!entries.at(-1)?.isIntersecting) return;
         observer.disconnect();
         void loadEditor();
-      }, { rootMargin: '160px' });
-      observer.observe(this);
+      }, { rootMargin: '0px 0px 160px' });
+      // Preload the next text area, but don't resize an offscreen editor above
+      // an anchor jump (e.g. when tapping the first choice in today's review).
+      observer.observe(source);
     } else {
       void loadEditor();
     }

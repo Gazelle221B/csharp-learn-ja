@@ -32,6 +32,7 @@
 
 /* コミットの木(git log --graph の行) */
 .msv-graph {
+  container-type: inline-size;
   margin: 0;
   padding: .35rem 0;
   list-style: none;
@@ -96,6 +97,17 @@
 .msv-ref[data-head] {
   border-color: var(--viz-accent);
   color: var(--viz-accent);
+}
+
+/* 文字を大きくしたときは、枝の線とコミットの名前を上下に並べる。 */
+@container (max-width: 12rem) {
+  .msv-graph li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: .15rem;
+    padding-inline: .3rem;
+  }
+  .msv-graph .msv-lane { width: max-content; max-width: 100%; }
+  .msv-graph .msv-ref { padding-inline: .3rem; }
 }
 
 /* 16 進数の升目(ハッシュの 1 文字ずつ) */

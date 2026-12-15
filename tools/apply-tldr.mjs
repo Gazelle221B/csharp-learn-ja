@@ -1,6 +1,6 @@
+import { isMain } from './is-main.mjs';
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
 
 const MAX_LINE_LENGTH = 40;
 const MIN_LINES = 1;
@@ -122,7 +122,7 @@ async function main() {
   console.log(`Updated ${updatedFiles.length} file(s).`);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta)) {
   main().catch((error) => {
     console.error(error.message);
     process.exit(1);

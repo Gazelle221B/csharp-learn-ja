@@ -1,0 +1,98 @@
+---
+import { initial } from './minimax-model';
+---
+<figure class="viz-figure not-content">
+  <minimax-game>
+    <strong>① 先手が列を選ぶ</strong>
+    <div class="pair">
+      {['A', 'B'].map((row, i) => (
+        <div class="tray">
+          <button type="button" data-row aria-pressed="false">{row}列</button>
+          <svg viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M50 0 V12 H25 V24 M50 12 H75 V24" />
+          </svg>
+          <div class="pair">
+            {initial.slice(i * 2, i * 2 + 2).map(score => (
+              <button type="button" data-card disabled aria-label={row + '列の' + score + '点'} aria-pressed="false">
+                <b>{score}</b>
+                <span aria-hidden="true" class="dots">{Array.from({ length: score }, () => <i />)}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+    <strong>② 後手がその列の札を押す</strong>
+    <div class="result" aria-live="polite">先手の番です。AかBを選びましょう。</div>
+    <button type="button" data-reset>もう一局</button>
+  </minimax-game>
+  <figcaption>A列は7点と5点、B列は3点と11点。押した札の数字が先手の得点です。</figcaption>
+</figure>
+
+<script>
+  class MinimaxGame extends HTMLElement {
+    connectedCallback() {
+      const rows = this.querySelectorAll<HTMLButtonElement>('[data-row]');
+      const cards = this.querySelectorAll<HTMLButtonElement>('[data-card]');
+      const result = this.querySelector<HTMLElement>('.result')!;
+      const reset = this.querySelector<HTMLButtonElement>('[data-reset]')!;
+      const start = (row: number) => {
+        rows.forEach((button, i) => {
+          button.disabled = row >= 0;
+          button.setAttribute('aria-pressed', String(row === i));
+        });
+        cards.forEach((card, i) => {
+          card.disabled = row !== Math.floor(i / 2);
+          card.setAttribute('aria-pressed', 'false');
+        });
+        result.textContent = row < 0 ? '先手の番です。AかBを選びましょう。'
+          : '後手の番です。' + rows[row]!.textContent + 'から1枚選びましょう。';
+      };
+      rows.forEach((button, i) => {
+        button.onclick = () => {
+          start(i);
+          cards[i * 2]!.focus();
+        };
+      });
+      cards.forEach(card => {
+        card.onclick = () => {
+          cards.forEach(button => { button.disabled = true; });
+          card.setAttribute('aria-pressed', 'true');
+          result.textContent = card.getAttribute('aria-label') + 'で決着です。';
+          reset.focus();
+        };
+      });
+      reset.onclick = () => {
+        start(-1);
+        rows[0]!.focus();
+      };
+      start(-1);
+    }
+  }
+  if (!customElements.get('minimax-game')) customElements.define('minimax-game', MinimaxGame);
+</script>
+
+<style>
+  figure { margin: 1rem 0; }
+  minimax-game { display: grid; gap: .75rem; text-align: center; }
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
+  .tray { padding: .35rem; border: 1px solid var(--sl-color-gray-4); border-radius: .8rem; }
+  svg { display: block; width: 100%; height: 2rem; stroke: currentColor; fill: none; }
+  path { vector-effect: non-scaling-stroke; stroke-width: 2; }
+  button {
+    min-height: 48px; min-width: 0; border-radius: .5rem; font: inherit;
+    background: var(--sl-color-bg); color: var(--sl-color-text);
+    border: 2px solid var(--sl-color-text-accent); cursor: pointer;
+  }
+  [data-row] { width: 90%; }
+  [data-reset] { justify-self: center; padding-inline: 1rem; }
+  [data-card] { display: grid; justify-items: center; align-content: start; padding: .25rem 0 .6rem; gap: .35rem; }
+  b { font-size: 1.5rem; line-height: 1.4; }
+  .dots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; min-height: 44px; align-content: start; }
+  i { background: currentColor; border-radius: 50%; width: 8px; height: 8px; }
+  button:disabled { border: 2px dashed var(--sl-color-gray-4); opacity: 1; cursor: default; }
+  [aria-pressed="true"] { border: 3px double currentColor; background: var(--sl-color-accent-low); }
+  button:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+  .result { font-weight: bold; color: var(--sl-color-text-accent); }
+  figcaption { font-size: .875rem; margin-top: .5rem; }
+</style>

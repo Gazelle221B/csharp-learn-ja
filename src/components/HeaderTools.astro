@@ -1,0 +1,22 @@
+---
+import Search from '@astrojs/starlight/components/Search.astro';
+import AILauncher from './AILauncher.astro';
+---
+<div class="header-tools">
+  <Search />
+  <AILauncher />
+</div>
+
+<style>
+  .header-tools {
+    display: flex;
+    gap: .5rem;
+    align-items: center;
+    min-width: 0;
+    width: 100%;
+  }
+  .header-tools :global(site-search) { min-width: 0; }
+  @media (max-width: 49.99rem) {
+    .header-tools { gap: .15rem; }
+  }
+</style>

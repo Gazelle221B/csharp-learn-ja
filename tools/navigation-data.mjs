@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { concepts } from '../src/data/concepts.mjs';
 import { conceptRecaps } from '../src/data/concept-recaps.mjs';
 import { getKnowledgeMap, getPageLocations } from '../src/data/knowledge-map.mjs';
-import { lessonPositions, loadLessons, pathCourseTarget, usedConcepts } from './check-concepts.mjs';
+import { lessonPositions, loadLessons, pathCourseTarget, pathUnityTarget, usedConcepts } from './check-concepts.mjs';
 
 // Astro bundles this module below dist/.prerender during static rendering.
 // Walk from the module so both source and bundled imports find the same lessons.
@@ -102,6 +102,10 @@ export function buildNavigationData(projectRoot = root, { dev = import.meta.env?
     const target = targets.get(concept.id)?.find((page) => page.track === 'course');
     return target ? [{ concept, target, index: positions.course.get(target.slug) }] : [];
   }).sort((a, b) => a.index - b.index);
+  const unityReview = concepts.flatMap((concept) => {
+    const target = targets.get(concept.id)?.find((page) => page.track === 'unity');
+    return target ? [{ concept, target, index: positions.unity.get(target.slug) }] : [];
+  }).sort((a, b) => a.index - b.index);
   for (const track of /** @type {ReadingTrack[]} */ (['path', 'course', 'unity'])) {
     const inherited = track === 'unity' ? ordered.path.length : 0;
     const sequence = concepts.flatMap((concept) => {
@@ -115,8 +119,15 @@ export function buildNavigationData(projectRoot = root, { dev = import.meta.env?
 
     for (const [index, page] of ordered[track].entries()) {
       const prior = sequence.filter((item) => item.index < index + inherited);
-      prior.push(...courseReview.filter(({ concept }) =>
-        !concept.introducedIn[track] && pathCourseTarget(concept, page.slug)));
+      if (track === 'path') {
+        const inheritedIds = new Set(prior.map(({ concept }) => concept.id));
+        for (const item of [...courseReview.filter(({ concept }) => pathCourseTarget(concept, page.slug)),
+          ...unityReview.filter(({ concept }) => pathUnityTarget(concept, page.slug))]) {
+          if (item.concept.introducedIn.path === page.slug || inheritedIds.has(item.concept.id)) continue;
+          prior.push(item);
+          inheritedIds.add(item.concept.id);
+        }
+      }
       const used = usedConcepts(page, track, prior.map(({ concept }) => concept), codeCache, projectRoot);
       const stumble = prior.filter(({ concept }) => used.has(concept.id)).slice(0, 8);
       byPage.set(page.slug, { prior, stumble });

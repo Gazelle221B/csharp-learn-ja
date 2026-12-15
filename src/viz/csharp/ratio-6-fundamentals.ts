@@ -231,7 +231,7 @@ export const methodDiagrams = {
       [{ id: 'i', label: '渡す値', detail: '42' }, { id: 's', label: '渡す値', detail: '"hello"' }, { id: 'pair', label: '渡す値', detail: '3, 4' }],
       [{ id: 'it', label: '型と個数', detail: 'int が 1 つ' }, { id: 'st', label: '型と個数', detail: 'string が 1 つ' }, { id: 'pt', label: '型と個数', detail: 'int が 2 つ' }],
       [{ id: 'im', label: '選ぶ処理', detail: 'Of(int n)' }, { id: 'sm', label: '選ぶ処理', detail: 'Of(string s)' }, { id: 'pm', label: '選ぶ処理', detail: 'Of(int a, int b)' }],
-      [{ id: 'io', label: '返す文字', detail: '整数 42', tone: 'success' }, { id: 'so', label: '返す文字', detail: '文字列 "hello"\n(長さ 5)', tone: 'success' }, { id: 'po', label: '返す文字', detail: '整数が 2 つ:\n3 と 4', tone: 'success' }],
+      [{ id: 'io', label: '返す文字', detail: '整数 42', tone: 'success' }, { id: 'so', label: '返す文字', detail: '文字列\n"hello"\n(長さ 5)', tone: 'success' }, { id: 'po', label: '返す文字', detail: '整数が 2 つ:\n3 と 4', tone: 'success' }],
     ],
     edges: [['i', 'it'], ['s', 'st'], ['pair', 'pt'], ['it', 'im'], ['st', 'sm'], ['pt', 'pm'], ['im', 'io'], ['sm', 'so'], ['pm', 'po']],
   },

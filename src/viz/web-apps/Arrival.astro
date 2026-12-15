@@ -1,0 +1,60 @@
+<figure class="viz-figure not-content">
+  <bread-arrival>
+    <strong>選んだ順番　① 土曜 → ② 日曜</strong>
+    <div>
+      <button type="button" data-id="1">① 土曜を届ける</button>
+      <button type="button" data-id="2">② 日曜を届ける</button>
+    </div>
+    <span aria-hidden="true">↓</span>
+    <output aria-live="polite" aria-atomic="true">
+      <span data-order>まだ届いていません</span>
+      <span class="screens">
+        <span>届くたびに更新<strong data-last>取得中</strong></span>
+        <span>② だけで更新<strong data-latest>取得中</strong></span>
+      </span>
+    </output>
+    <button type="button" data-reset>両方を待つところに戻す</button>
+  </bread-arrival>
+  <figcaption>届く順を自分で決めます。最後に選んだのは、どちらの画面でも日曜です。</figcaption>
+</figure>
+<script>
+  import { arrivals } from './model.mjs';
+  class BreadArrival extends HTMLElement {
+    connectedCallback() {
+      const order: number[] = [];
+      const buttons = this.querySelectorAll<HTMLButtonElement>('[data-id]');
+      const render = () => {
+        const results = arrivals(order);
+        this.querySelector('[data-order]')!.textContent = order.length
+          ? '届いた順番　' + order.join(' → ') : 'まだ届いていません';
+        this.querySelector('[data-last]')!.textContent = results.unguarded;
+        this.querySelector('[data-latest]')!.textContent = results.latest;
+        for (const button of buttons) button.disabled = order.includes(Number(button.dataset.id));
+      };
+      for (const button of buttons) button.onclick = () => {
+        order.push(Number(button.dataset.id));
+        render();
+      };
+      this.querySelector<HTMLButtonElement>('[data-reset]')!.onclick = () => {
+        order.length = 0;
+        render();
+      };
+      render();
+    }
+  }
+  if (!customElements.get('bread-arrival')) customElements.define('bread-arrival', BreadArrival);
+</script>
+<style>
+  bread-arrival, output { display: grid; text-align: center; gap: .7rem; }
+  div, .screens { display: grid; gap: .5rem; }
+  /* ボタンの文字が 1 行に入らない幅では、① の下に ② を置く */
+  div { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5em), 1fr)); }
+  /* 文字を拡大し、左右に 4 字ずつ並ばない幅では上下に分ける。 */
+  .screens { grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.5em), 1fr)); }
+  .screens span { border: 1px solid var(--sl-color-gray-3); padding: .65rem .15rem; border-radius: .5rem; }
+  .screens strong { display: block; margin-top: .5rem; font-size: 1.2rem; }
+  button { min-height: 48px; padding: .5rem; border: 1px solid; border-radius: .5rem; font: inherit; background: var(--sl-color-bg); color: var(--sl-color-text-accent); cursor: pointer; }
+  button:disabled { color: var(--sl-color-gray-2); border-style: dashed; cursor: default; }
+  button:disabled::after { content: '（到着済み）'; }
+  figcaption { margin-top: .5rem; font-size: .9rem; }
+</style>

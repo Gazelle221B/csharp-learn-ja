@@ -1,0 +1,52 @@
+---
+import './systems.css';
+import { describeAddress, initialAddress, renderAddress } from './pages.ts';
+
+interface Props { caption: string }
+const { caption } = Astro.props;
+---
+<figure class="viz-figure not-content sys-figure" data-sys-address>
+  <div class="sys-title">番地を 2 つに分けて、枠を引く</div>
+  <div data-part="stage" set:html={renderAddress(initialAddress)} />
+  <p class="sys-note" data-part="note" aria-live="polite">{describeAddress(initialAddress)}</p>
+  <form class="sys-controls" aria-label="読む番地を変える">
+    <fieldset class="sys-group">
+      <legend>プロセス</legend>
+      <label class="sys-choice"><input type="radio" name="owner" value="A" checked /><span>A</span></label>
+      <label class="sys-choice"><input type="radio" name="owner" value="B" /><span>B</span></label>
+    </fieldset>
+    <label class="sys-slider">読む番地
+      <input type="range" name="address" min="0" max="63" value={initialAddress.address} />
+      <output data-for="address">{initialAddress.address}</output>
+    </label>
+  </form>
+  <figcaption>{caption}</figcaption>
+</figure>
+
+<style is:global>
+  .pages-bits { display: flex; gap: .6rem; }
+  .pages-part { flex: var(--n) 1 0; display: grid; gap: .25rem; justify-items: stretch; text-align: center; }
+  .pages-part small, .pages-label { font-size: 13px; color: var(--sys-muted); }
+  .pages-cells { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: .25rem; }
+  .pages-cells b { font-size: 1.25rem; }
+  .pages-label { margin-block: .6rem .25rem; }
+  .pages-table, .pages-frames { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .35rem; }
+  .pages-frames .sys-cell { min-block-size: 4.2rem; font-size: 13px; }
+  .pages-answer { margin-block-start: .7rem; font-size: 1.1rem; word-break: keep-all; }
+  @media (max-width: 30rem) { .pages-frames { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>
+
+<script>
+  import { bindFigure, part } from './client.ts';
+  import { describeAddress, initialAddress, renderAddress, type AddressState } from './pages.ts';
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-sys-address]')) {
+    let state: AddressState = { ...initialAddress };
+    bindFigure(root, (data) => {
+      state = { owner: data.get('owner') === 'B' ? 'B' : 'A', address: Number(data.get('address')) };
+    }, () => {
+      part(root, 'stage').innerHTML = renderAddress(state);
+      part(root, 'note').textContent = describeAddress(state);
+    });
+  }
+</script>

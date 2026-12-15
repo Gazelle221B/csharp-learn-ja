@@ -7,6 +7,7 @@ tableOfContents: false
 import Glossary from '../../components/Glossary.astro';
 import { Viz } from '../../components';
 
+<Glossary>
 <Viz id="step-diagram" caption="用語のつながりの例。クラスから作った本は、それぞれに題名を持ちます。" props={{
   title: 'クラス・インスタンス・フィールド',
   summary: '本の設計から二冊の本を作り、二冊が別々に題名を持つことを確かめます。',
@@ -28,5 +29,4 @@ import { Viz } from '../../components';
     { note: '本 A の題名を「星」に変えます。本 B の題名は「空」のままです。', active: ['book-a', 'title-a'], values: { 'title-a': '題名「星」' } },
   ],
 }} />
-
-<Glossary />
+</Glossary>

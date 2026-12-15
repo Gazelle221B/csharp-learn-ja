@@ -1,0 +1,3 @@
+board == null: True
+board is null: False
+?. の先へ進んで失敗: もう片付けた物です

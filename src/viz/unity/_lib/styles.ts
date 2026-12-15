@@ -97,7 +97,7 @@ const CSS = `
 .uviz-range {
   width: 120px;
   max-width: 100%;
-  min-height: 44px;
+  min-height: 48px;
   accent-color: var(--uviz-accent);
   cursor: pointer;
 }
@@ -107,8 +107,8 @@ const CSS = `
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-width: 44px;
-  min-height: 44px;
+  min-width: 48px;
+  min-height: 48px;
   padding: 6px 12px;
   border-radius: 8px;
   border: 1px solid var(--uviz-border);
@@ -307,8 +307,9 @@ const CSS = `
 }
 
 .uviz-step-dot {
-  width: 44px;
-  height: 44px;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
   padding: 0;
   border: 0;
   background: transparent;

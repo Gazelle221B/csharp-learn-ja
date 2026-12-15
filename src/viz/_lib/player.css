@@ -96,7 +96,7 @@
 
 .viz-player :is(button, input, select) {
   box-sizing: border-box;
-  min-height: 44px;
+  min-height: 48px;
   max-width: 100%;
   font: inherit;
   line-height: 1.25;
@@ -113,7 +113,7 @@
 }
 
 .viz-player button {
-  min-width: 44px;
+  min-width: 48px;
   cursor: pointer;
 }
 

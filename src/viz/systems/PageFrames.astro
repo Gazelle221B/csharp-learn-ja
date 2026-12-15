@@ -1,0 +1,76 @@
+---
+import './systems.css';
+import { describeFrames, initialFrames, references, renderFrames } from './pages.ts';
+
+interface Props { caption: string }
+const { caption } = Astro.props;
+---
+<figure class="viz-figure not-content sys-figure" data-sys-frames>
+  <div class="sys-title">枠が足りないとき、どれを追い出すか</div>
+  <div data-part="stage" set:html={renderFrames(initialFrames)} />
+  <p class="sys-note" data-part="note" aria-live="polite">{describeFrames(initialFrames)}</p>
+  <form class="sys-controls" aria-label="枠の数と追い出し方を変える">
+    <fieldset class="sys-group">
+      <legend>追い出し方</legend>
+      <label class="sys-choice"><input type="radio" name="rule" value="fifo" checked /><span>FIFO</span></label>
+      <label class="sys-choice"><input type="radio" name="rule" value="lru" /><span>LRU</span></label>
+    </fieldset>
+    <fieldset class="sys-group">
+      <legend>枠の数</legend>
+      {[2, 3, 4].map((count) => (
+        <label class="sys-choice"><input type="radio" name="frames" value={count} checked={count === initialFrames.frames} /><span>{count}</span></label>
+      ))}
+    </fieldset>
+    <label class="sys-slider">何番目まで読むか
+      <input type="range" name="at" min="1" max={references.length} value={initialFrames.at} />
+      <output data-for="at">{initialFrames.at}</output>
+    </label>
+  </form>
+  <figcaption>{caption}</figcaption>
+</figure>
+
+<style is:global>
+  .frames-board { display: grid; gap: .2rem; }
+  .frames-row { display: grid; grid-template-columns: 2.6rem repeat(var(--columns), minmax(0, 1fr)); gap: .15rem; }
+  .frames-name { align-self: center; font-size: 13px; color: var(--sys-muted); }
+  .frames-cell {
+    display: grid;
+    place-content: center;
+    min-block-size: 1.9rem;
+    border: 1.5px solid var(--sys-line);
+    border-radius: 4px;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+  .frames-cell.is-col { border-color: var(--sys-accent); box-shadow: 0 0 0 1px var(--sys-accent); }
+  .frames-cell.is-later { color: var(--sys-muted); border-style: dashed; }
+  .frames-cell.is-fresh { background: color-mix(in srgb, var(--sys-heap) 25%, var(--sys-bg)); font-weight: 700; }
+  .frames-cell.is-hit { color: var(--sys-success); }
+  .frames-cell.is-miss { color: var(--sys-warning); font-weight: 700; }
+  .frames-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin-block-start: .7rem; }
+  .frames-summary b { font-size: 1.15rem; }
+  /* 枠の名前を上の段に置き、読む順番の列に横幅を全部使う。 */
+  @container (max-width: 15rem) {
+    .frames-row { grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); }
+    .frames-name { grid-column: 1 / -1; }
+  }
+</style>
+
+<script>
+  import { bindFigure, part } from './client.ts';
+  import { describeFrames, initialFrames, renderFrames, type FramesState } from './pages.ts';
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-sys-frames]')) {
+    let state: FramesState = { ...initialFrames };
+    bindFigure(root, (data) => {
+      state = {
+        frames: Number(data.get('frames')),
+        lru: data.get('rule') === 'lru',
+        at: Number(data.get('at')),
+      };
+    }, () => {
+      part(root, 'stage').innerHTML = renderFrames(state);
+      part(root, 'note').textContent = describeFrames(state);
+    });
+  }
+</script>

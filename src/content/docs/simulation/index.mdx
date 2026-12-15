@@ -1,0 +1,29 @@
+---
+title: センサーの値と機械学習
+description: 時刻や単位をそろえ、模型の動きや画像の判定が合わない原因を探ります。
+tldr:
+  - '🎯 センサーの記録をそろえて、予測の外れ方を調べる'
+  - '💡 入力を一つ変えて結果を比べる'
+  - '⚠️ 測れなかった値と、測った結果の0を区別する'
+sidebar:
+  order: 0
+  label: 概要
+---
+import { PathLessonMap, PathProgress } from '../../../components';
+
+昨日はうまく動いた模型が、今日は少し遅れて動きます。測った時刻、届いた時刻、表示した時刻のどこに差があるでしょう。
+
+[配列](../control-flow/04-arrays/)と[条件分岐](../control-flow/01-if/)を使って、小さな記録から順に確かめます。
+実際のセンサーや学習済みモデルを用意する必要はありません。
+
+<a class="learn-button learn-primary" href="./01-samples/">第1回から始める</a>
+
+## 全7回の進め方
+
+音の記録なら[信号の回](./02-signal/)、動く模型なら[時刻合わせ](./04-sync/)、画像からの予測なら[入力の並べ方](./05-tensor/)からも読めます。
+
+<PathLessonMap path="simulation" />
+
+## あなたの進捗
+
+<PathProgress path="simulation" />

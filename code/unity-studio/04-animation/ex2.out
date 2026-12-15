@@ -1,0 +1,10 @@
+None
+  なし
+Current State
+  非常停止 → 会釈
+Next State
+  非常停止 → 止まる
+Current State then Next State
+  非常停止 → 会釈 → 止まる
+Next State then Current State
+  非常停止 → 止まる → 会釈

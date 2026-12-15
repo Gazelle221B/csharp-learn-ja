@@ -1,0 +1,61 @@
+---
+const left = [[40, 76, 45], [20, 28, 95], [70, 123, 95], [50, 75, 145], [60, 120, 195]];
+const right = [[20, 179, 45], [40, 203, 95], [50, 227, 145], [60, 251, 195], [70, 275, 245]];
+---
+
+<figure class="viz-figure not-content">
+  <fieldset>
+    <legend>同じ番号を二つの木で探す</legend>
+    <label><input name="lookup" type="radio" value="70" checked /> 70番</label>
+    <label><input name="lookup" type="radio" value="20" /> 20番</label>
+    <label><input name="lookup" type="radio" value="60" /> 60番</label>
+    <svg viewBox="0 0 300 268" role="img" aria-label="左は40の左に20、右に70。70の左に50、その右に60があります。右の木は20、40、50、60、70の順に右の子だけが続きます。">
+      <text x="76" y="12">40から挿入</text>
+      <text x="224" y="12">昇順で挿入</text>
+      <path class="divider" d="M150 26V260" />
+      <path class="edges" d="M28 95 76 45 123 95 75 145 120 195 M179 45 275 245" />
+      <path class="path p70" d="M76 45 123 95 M179 45 275 245" />
+      <path class="path p20" d="M76 45 28 95" />
+      <path class="path p60" d="M76 45 123 95 75 145 120 195 M179 45 251 195" />
+      {[...left, ...right].map(([key, x, y]) => (
+        <g>
+          <circle cx={x} cy={y} r="17" />
+          <circle class={`target p${key}`} cx={x} cy={y} r="21" />
+          <text x={x} y={y}>{key}</text>
+        </g>
+      ))}
+    </svg>
+    <div aria-live="polite">
+      <strong class="p70">70番は左が2回、右が5回の照合です。</strong>
+      <strong class="p20">20番は左が2回、右は根だけの1回です。</strong>
+      <strong class="p60">60番はどちらも4回です。通る番号は異なります。</strong>
+    </div>
+  </fieldset>
+  <figcaption>太線を根から二重丸までたどります。深い木でも、根にある番号は1回で見つかります。</figcaption>
+</figure>
+
+<style>
+  figure { margin: 1rem 0; }
+  fieldset {
+    min-inline-size: 0;
+    padding: .5rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: .75rem;
+    text-align: center;
+  }
+  legend { font-weight: bold; }
+  label { display: inline-flex; gap: .25rem; padding: 0 .35rem; align-items: center; min-height: 48px; }
+  input { accent-color: var(--sl-color-text-accent); }
+  svg { display: block; width: 100%; max-width: 27rem; margin-inline: auto; }
+  text { text-anchor: middle; dominant-baseline: central; font-size: 16px; fill: currentColor; }
+  path, circle { stroke: currentColor; stroke-width: 1.5; fill: none; }
+  .divider { stroke-dasharray: 3 4; stroke: var(--sl-color-gray-3); }
+  circle { fill: var(--sl-color-bg); }
+  .path, .target, strong { display: none; }
+  .path { stroke: var(--sl-color-text-accent); stroke-width: 5; }
+  .target { stroke: var(--sl-color-text-accent); stroke-width: 2; fill: none; }
+  fieldset:has([value="70"]:checked) .p70,
+  fieldset:has([value="20"]:checked) .p20,
+  fieldset:has([value="60"]:checked) .p60 { display: inline; }
+  figcaption { color: var(--sl-color-gray-2); font-size: .875rem; }
+</style>

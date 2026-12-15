@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { concepts } from '../src/data/concepts.mjs';
-import { checkLessons, orderLessons } from './check-concepts.mjs';
+import { checkLessons, loadLessons, orderLessons } from './check-concepts.mjs';
+import { buildNavigationData, teachingTargets } from './navigation-data.mjs';
 import { parseLesson } from './concept-sources.mjs';
 
 function lesson(slug, body = '', order = 0) {
@@ -124,7 +125,7 @@ test('treats Unity Basics and the explained Unity callbacks as known on game pat
     { id: 'unity-update', name: 'Update', code: [/\bvoid\s+Update\s*\(/],
       introducedIn: { unity: 'unity/basics/01-game-objects-and-scripts' } },
     { id: 'fixed-update', name: 'FixedUpdate', code: [/\bvoid\s+FixedUpdate\s*\(/],
-      introducedIn: { unity: 'unity/movement/02-physics' } },
+      introducedIn: { path: 'game-patterns/01-game-loop', unity: 'unity/movement/02-physics' } },
     { id: 'unity-late-update', name: 'LateUpdate', code: [/\bvoid\s+LateUpdate\s*\(/],
       introducedIn: { unity: 'unity/movement/04-orbit-camera' } },
     { id: 'unity-object-pool', name: 'ObjectPool', code: [/\bnew\s+ObjectPool\b/],
@@ -178,4 +179,66 @@ test('matches typed tuples and lambdas without mistaking parameters or switch ar
   assert.deepEqual(report.findings.map(({ concept, line }) => [concept, line]), [
     ['expression-body', 8], ['switch-expression', 9], ['tuple', 10], ['tuple', 11], ['lambda', 12],
   ]);
+});
+
+test('Unity studio inherits Basics only and still checks untaught and advanced Unity APIs', () => {
+  const use = fence('void Update() {}\nvoid LateUpdate() {}\nvar pool = new ObjectPool();\nvoid OnValidate() {}');
+  const ordered = {
+    path: [lesson('get-started/first', use), lesson('unity-studio', use), lesson('unity-studio/03-input', use)],
+    course: [],
+    unity: [lesson('unity/basics/01-game-objects-and-scripts'), lesson('unity/movement/04-orbit-camera'),
+      lesson('unity/object-management/03-reusing-objects')],
+  };
+  const registry = [
+    { id: 'unity-update', name: 'Update', code: [/\bvoid\s+Update\s*\(/],
+      introducedIn: { unity: 'unity/basics/01-game-objects-and-scripts' } },
+    { id: 'unity-late-update', name: 'LateUpdate', code: [/\bvoid\s+LateUpdate\s*\(/],
+      introducedIn: { unity: 'unity/movement/04-orbit-camera' } },
+    { id: 'unity-object-pool', name: 'ObjectPool', code: [/\bnew\s+ObjectPool\b/],
+      introducedIn: { unity: 'unity/object-management/03-reusing-objects' } },
+    { id: 'unknown', name: 'OnValidate', code: [/\bOnValidate\s*\(/], introducedIn: {} },
+  ];
+  const report = checkLessons(ordered, registry);
+  assert.equal(report.findings.length, 10);
+  for (const page of ['unity-studio', 'unity-studio/03-input']) {
+    assert.deepEqual(report.findings.filter((entry) => entry.page === page).map(({ concept }) => concept),
+      ['unity-late-update', 'unity-object-pool', 'unknown']);
+  }
+});
+
+test('course review stays available before a later path introduction without excusing unrelated paths', () => {
+  const use = fence('JsonDocument.Parse(input);');
+  const registry = [{ id: 'json', name: 'JSON', code: [/\bJsonDocument\.Parse\b/],
+    introducedIn: { path: 'web-apps/04-json', course: 'course/week4' } }];
+  const ordered = { path: [lesson('practice/02-todo', use), lesson('advanced/03-source-generators', use),
+    lesson('database/01-first', use), lesson('web-apps/04-json', use)],
+  course: [lesson('course/week4')], unity: [] };
+  assert.deepEqual(checkLessons(ordered, registry).findings.map(({ page, status }) => [page, status]),
+    [['database/01-first', 'early']]);
+});
+
+test('new path teaching locations and scoped prerequisite links resolve to explained lessons', () => {
+  const ordered = loadLessons();
+  const targets = teachingTargets(ordered);
+  for (const [id, slug, heading] of [
+    ['json', 'web-apps/04-json', 'C# の値を本文にして、もう一度読む'],
+    ['nameof', 'design-lab/02-cases', '希望と棚を混ぜずに試す'],
+    ['split-options', 'design-lab/08-project', 'まず、判定に渡せる形にする'],
+    ['fixed-update', 'game-patterns/01-game-loop', 'Unity で使う'],
+    ['input-action', 'unity-studio/03-input', '手元の Unity で、遅い PC を作る'],
+    ['unity-particle-system', 'unity-studio/08-budget', '空中に、いま何枚あるか'],
+    ['unity-late-update', 'unity-studio/02-lifetime', '空のシーンで確かめる'],
+    ['unity-former-field-name', 'unity-studio/02-lifetime', '名前を変えても、9 時を失わない'],
+  ]) {
+    assert.ok(targets.get(id).some((target) => target.track === 'path' && target.slug === slug && target.heading === heading));
+  }
+  const { byPage } = buildNavigationData();
+  assert.ok(byPage.get('practice/02-todo').prior.some(({ concept, target }) => concept.id === 'json' && target.track === 'course'));
+  assert.ok(byPage.get('unity-studio/02-lifetime').prior.some(({ concept, target }) =>
+    concept.id === 'component' && target.slug === 'unity/basics/01-game-objects-and-scripts'));
+  assert.ok(!byPage.get('web-apps/04-json').prior.some(({ concept }) => concept.id === 'component'));
+  assert.ok(!byPage.get('unity-studio/03-input').prior.some(({ concept }) => concept.id === 'unity-object-pool'));
+  const studio = byPage.get('unity-studio/03-input').prior;
+  assert.equal(studio.filter(({ concept }) => concept.id === 'fixed-update').length, 1);
+  assert.equal(studio.find(({ concept }) => concept.id === 'fixed-update').target.slug, 'game-patterns/01-game-loop');
 });

@@ -1,0 +1,188 @@
+---
+title: 棚の数を守る担当を決める
+description: 3枚の棚から4枚貸せてしまう原因を追い、在庫の更新と印字を分けます。棚の共有と書式の交換を通して SOLID の考え方を試します。
+tldr:
+  - '🎯 変更する理由ごとに仕事を分けられる!'
+  - '💡 棚を減らす入口を一つに絞ろう'
+  - '⚠️ 窓口ごとに棚を作ると在庫が増える'
+sidebar:
+  order: 3
+module:
+  minutes: 40
+  level: 中級
+  objectives:
+    - 一つのクラスに集まった変更の理由を分類できる
+    - 外から変更できる範囲を制限できる
+    - 棚を共有する場合と別々に作る場合の違いを確認できる
+    - SOLID の五つの観点で改修の影響を説明できる
+  prerequisites:
+    - '[どの入力を試すか決める](../02-cases/)'
+references:
+  - title: 'Microsoft Learn — 役割を分ける設計の原則'
+    url: https://learn.microsoft.com/ja-jp/dotnet/architecture/modern-web-apps-azure/architectural-principles
+---
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { responsibility } from '../../../viz/design-lab/responsibility';
+
+受付の表示を次の組のために消したら、空き枚数まで元に戻りました。
+開園時に 3 枚しかなかったのに、伝票には合わせて 4 枚の貸出が載っています。
+[前回](../02-cases/)のように、最初に数が合わなくなった瞬間を探しましょう。
+
+## 受付のクラスに何が集まったか
+
+「一組の上限を変えたい」「札を短くしたい」。どちらも今は `Desk.Lend` の修正になります。
+ここへ返却、集計、表示の初期化も増えると、受付のクラスがどんどん大きくなります。
+その縮図として、次の例では在庫、貸出済みの合計、印字を一つに詰めました。
+
+<ConceptDiagram diagram={responsibility.pile} />
+
+返却も補充もない間、残りと貸出済みを足せば最初の 3 枚になるはずです。
+どこまでこの約束が守られるか、`desk.Left = 3;` の前後を予想しましょう。
+
+<Run src="design-lab/03-responsibility/tangle.cs" />
+
+<Viz id="step-diagram" caption="2 回の貸出の間に何が増えたか" props={responsibility.reset} />
+
+最後の「計4枚貸出」は目につきます。でも、二度目の `Lend` より前にもう記録は壊れています。
+
+<Viz id="code-trace" src="design-lab/03-responsibility/tangle.cs" caption="棚の更新を一行ずつたどる" props={{
+  title: "棚の更新を一行ずつたどる",
+  summary: "二つの加減算を終えた時点と、メソッドの外で代入した時点を区別します。",
+  steps: [
+    { line: 1, vars: {"Left":3,"Given":0}, note: "在庫 3 枚から始めます。" },
+    { line: 14, vars: {"Left":3,"Given":2}, note: "貸出済みを先に増やします。まだ一組の処理の途中です。" },
+    { line: 15, vars: {"Left":1,"Given":2}, note: "引き算が終わり、合計は 3 に戻ります。" },
+    { line: 2, vars: {"Left":1,"Given":2}, note: "最初の受付が終わりました。", out: "貸出2枚 残り1枚\n" },
+    { line: 3, vars: {"Left":3,"Given":2}, note: "受付の外で Left だけが戻り、次の組に誤った数を渡します。" },
+    { line: 4, vars: {"Left":1,"Given":4}, note: "次の貸出でも 2 枚を渡してしまいました。", out: "貸出2枚 残り1枚\n" },
+    { line: 5, vars: {"Given":4}, note: "最初に用意した 3 枚を超えました。", out: "計4枚貸出\n" },
+  ],
+}} />
+
+<ConceptDiagram diagram={responsibility.limit} />
+
+試しに `desk.Left = 3;` の行をコメントにしてください。
+二組目は「見送り」になり、計 2 枚で止まります。
+一か所直りましたが、外から誰でも同じ代入を書けるままです。
+
+## 変更してよい場所を狭める
+
+仕事のうち、何を守るかまで含めて引き受ける範囲を **責務** と呼びます。
+`Shelf` は、希望と残りを照らし合わせて渡せるときだけ減らします。
+`Ticket` は、確定した数字から人に見せる文を作ります。
+
+<ConceptDiagram diagram={responsibility.split} />
+
+<Run src="design-lab/03-responsibility/split.cs" />
+
+`Left` の [プロパティ](../../oop/03-properties/)は外から読めます。
+`private set` で、代入できる範囲をこのクラス内に絞りました。
+今は棚の更新を `Take` に集めています。`Ticket` に棚そのものを渡す必要もありません。
+
+<ConceptDiagram diagram={responsibility.access} />
+
+`Ticket.Print` の成功時だけを `$"{give} → {left}"` に替えます。
+一組目が `2 → 1`、二組目が「見送り」なら、札の短縮が次の貸出に影響していません。
+貸出済みの総数が必要なら、補充も返却もない今は初めの数から残りを引いても求められます。
+
+<ConceptDiagram diagram={responsibility.words} />
+
+## 丘と川に窓口を増やす
+
+今度は公園の両端に受付を出します。場所によって札に付ける印が変わります。
+さらに長い札と短い札を選べるようにしたら、窓口の種類はいくつ必要でしょう。
+
+<ConceptDiagram diagram={responsibility.tree} />
+
+[継承](../../oop/05-inheritance/)で共通の手順を受け継ぐことはできます。
+ただ、場所と書式は別々に変わります。組ごとに派生クラスを作ると、書式を増やすたびに両方の場所へ足すことになります。
+ここでは、受付が棚と印を持って仕事を頼む **組み合わせ** を試します。
+
+<Run src="design-lab/03-responsibility/pair.cs" />
+
+<Viz id="step-diagram" caption="丘と川から一つの棚を見る" props={responsibility.share} />
+
+`new Desk(shared, "丘")` の最初の引数を見てください。川にも同じ `shared` を渡しています。
+このように、ある物がどの物とつながるかを **関連** と呼びます。
+ここでは二つの窓口に対して棚は一つです。
+
+川だけ `new Desk(new Shelf(), "川")` に変えてみましょう。
+川の最初の表示が `川 2枚` に変わります。新しい棚にも最初から 3 枚あるためです。
+
+<ConceptDiagram diagram={responsibility.two} />
+
+現物も場所ごとに 3 枚ずつ届く公園なら、別々の棚で合っています。
+クラスの数から決めず、どの窓口から見た残りが一緒に変わるべきかを係に聞きます。
+
+## 改修の相談を五つの角度から見直す
+
+設計を点検する五つの原則を、英語名の頭文字で **SOLID** と呼びます。
+今の改修に当てはめると、それぞれ違う質問になります。
+
+- **S・単一責任**。札の文を直す人が在庫の引き算まで触らずに済むでしょうか。棚と印字を分けた理由です。
+- **O・開放閉鎖**。新しい書式を加えるたびに、既存の貸出手順を書き換えずに済むでしょうか。演習では書式を関数で渡します。
+- **L・リスコフの置換**。同じ役目の別の型に替えても、呼び出し側が頼る約束を守れるでしょうか。たとえば「渡された枚数を正しく伝える」という約束があります。
+
+<ConceptDiagram diagram={responsibility.promise} />
+
+- **I・インターフェース分離**。印字だけ頼みたい人に、貸出や返却の機能まで用意させていないでしょうか。印字には整数から文字列を作る働きで足ります。
+- **D・依存性逆転**。貸出の手順が特定の印刷機の操作に縛られていないでしょうか。必要な働きだけを決め、個々の印刷方法をその約束に合わせます。
+
+[インターフェース](../../oop/07-interfaces/)を一つ増やせば五つを満たせる、という決まりはありません。
+文言が一つで変わる予定もなければ、`Ticket.Print` を直接使う方が追いやすいでしょう。
+
+## 演習
+
+<ConceptDiagram diagram={responsibility.guard} />
+
+<Exercise id="design-lab-03-ex1" title="在庫を外から上書きできなくする" starter="design-lab/03-responsibility/ex1.starter.cs" solution="design-lab/03-responsibility/ex1.cs" hints={["Left の読み取りは public のまま、書き込みの範囲を狭めます。","1〜3 枚を外れたときと、残りを超えたときは更新前に戻ります。"]}>
+`Shelf` の外で `Left` に代入できないようにし、`Take` を完成させます。
+棚は 3 枚です。4、2、2、1 枚の希望を受け、渡した枚数と残りを確認してください。
+
+期待される出力
+
+```text
+貸出0 残り3
+貸出2 残り1
+貸出0 残り1
+貸出1 残り0
+```
+</Exercise>
+
+出力だけでは書き込みの制限は判定できません。採点後に `var shelf = new Shelf();` の直後へ `shelf.Left = 9;` を一時的に足します。
+代入の行でコンパイルが止まったら、制限が効いています。その行を取り除いて続けます。
+
+<ConceptDiagram diagram={responsibility.print} />
+
+<Exercise id="design-lab-03-ex2" title="同じ棚に二つの書式をつなぐ" starter="design-lab/03-responsibility/ex2.starter.cs" solution="design-lab/03-responsibility/ex2.cs" hints={["二度 Take を呼ぶと同じ希望で二度減らしかねません。戻り値を保存します。","成功時は受け取った関数 print に手渡す枚数を渡します。"]}>
+`Desk.Issue` を完成させ、[関数を引数に渡す書き方](../../functional-and-linq/01-delegates-and-lambdas/)で書式を選びます。
+0 枚なら書式にかかわらず「見送り」とします。棚の作り方と二つの書式は変えません。
+
+期待される出力
+
+```text
+貸出2枚
+見送り
+川-1
+```
+</Exercise>
+
+## 知識チェック
+
+<Quiz id="design-lab-03-quiz" questions={[
+  { q: "札の文言だけを変えるなら、分割後のどこを直しますか。", choices: ["Ticket.Print","Shelf.Take","棚の初期値"], answer: 0, explain: "文を作る担当は Ticket です。Take と初期値は渡せる数に影響します。" },
+  { q: "外から残りを読めて、代入だけを止めるのはどれですか。", choices: ["公開フィールド","公開の get と private set","読み書きとも非公開"], answer: 1, explain: "書き込みの範囲だけを絞ります。公開フィールドなら代入でき、両方非公開なら読めません。" },
+  { q: "同じ棚を共有する二つの受付を作るにはどうしますか。", choices: ["同じ名前の変数を別々に作る","各窓口で棚を新しく作る","同じ棚の参照を両方に渡す"], answer: 2, explain: "同じ実体を見ると更新を共有できます。名前が同じでも、新しく作った二つの棚は別物です。" },
+  { q: "書式を替えると貸出2枚が3枚と印字されます。どの約束が崩れましたか。", choices: ["窓口を二つ作る","替えても正しい枚数を示す","残りを公開する"], answer: 1, explain: "書式の置き換えで利用側の期待が壊れました。窓口数や残りの公開範囲では印字の内容を保証できません。" },
+]} />
+
+## まとめ
+
+<Summary>
+- 変更を頼む理由を手掛かりに、棚の更新と札の印字を分けます。
+- 更新の入口を絞り、共用の棚は同じ実体を渡します。
+- 別々に変わるものを組み合わせ、交換後も同じ約束が守られるか試します。
+</Summary>
+
+次は[時計と通知を外から渡す](../04-injection/)ことで、閉園時の動きをいつでも試せるようにします。

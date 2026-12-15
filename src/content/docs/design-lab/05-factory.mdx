@@ -1,0 +1,188 @@
+---
+title: 札を一つ作るか、案内と一式で作るか
+description: 川の受付で丘の返却案内を渡す失敗を直しながら、Factory Method と Abstract Factory で生成の場所がどう変わるかを比べます。
+tldr:
+  - '🎯 作り方を切り替える場所を選べる!'
+  - '💡 変えたいのは一つの手順か、品物の組か'
+  - '⚠️ 型が合っても返却先が違うことがある'
+sidebar:
+  order: 5
+module:
+  minutes: 40
+  level: 中級
+  objectives:
+    - 作る種類を決める箇所の重複を発見できる
+    - 共通の手順から札の作成だけを分離できる
+    - 関連する品を作る役を一式で交換できる
+    - 場所の追加と品目の追加で修正範囲を比較できる
+  prerequisites:
+    - '[時計と通知を外から渡す](../04-injection/)'
+references:
+  - title: 'Microsoft Learn — 生成を任せる実例 IHttpClientFactory'
+    url: https://learn.microsoft.com/ja-jp/dotnet/core/extensions/httpclient-factory
+---
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { factory } from '../../../viz/design-lab/factory';
+
+川の受付でもらった札に「川/2」。その横には「丘の箱へ返却」とあります。
+シートは借りた場所の箱に戻す決まりなのに、どこで案内が入れ替わったのでしょう。
+
+<ConceptDiagram diagram={factory.lost} />
+
+[前回](../04-injection/)は使いたい時計を外から渡しました。
+今度は、受付が使う札と案内をどこで作るかを変えてみます。
+在庫は十分で、開園中とします。数字は貸し出す枚数です。
+
+## 川を選んだのに、丘が残る
+
+最初の例では、`hill` が真なら丘、偽なら川です。
+`new` のある行だけを目で追って、窓口の選択がどこまで伝わるか見てください。
+
+<Run src="design-lab/05-factory/direct.cs" />
+
+<Viz id="code-trace" src="design-lab/05-factory/direct.cs" caption="川の案内が決まってしまう行を探す" props={{
+  title: "川の案内が決まってしまう行を探す",
+  summary: "hill が変わっても同じ案内を作る行をたどります。",
+  steps: [
+    { line: 3, vars: {"hill":true,"ticket":"HillTicket"}, note: "最初は丘の札を作ります。" },
+    { line: 4, vars: {"hill":true,"guide":"HillGuide"}, note: "案内も丘です。" },
+    { line: 5, vars: {"ticket":"HillTicket","guide":"HillGuide"}, note: "最初の出力だけなら問題は見えません。", out: "丘-2 → 丘の箱\n" },
+    { line: 3, vars: {"hill":false,"ticket":"RiverTicket"}, note: "二周目は条件が変わり、川の札を選びます。" },
+    { line: 4, vars: {"hill":false,"guide":"HillGuide"}, note: "次の行では hill を読んでいません。ここで丘の案内に決まります。" },
+    { line: 5, vars: {"ticket":"RiverTicket","guide":"HillGuide"}, note: "印字する前にすでに組がずれています。", out: "川/2 → 丘の箱\n" },
+  ],
+}} />
+
+札は `hill` で選んでいます。案内はいつも `new HillGuide()` です。
+川用の案内を足して、ここにも同じ条件を書けば直せそうです。
+
+<ConceptDiagram diagram={factory.sites} />
+
+ところが、返却案内を別の場所でも作るようになれば、そちらでも対応が必要です。
+このように物を作り、必要な種類を選ぶ役を **ファクトリー** と呼びます。
+作り方をどこに集めると、直し忘れを減らせるでしょう。
+
+## 発行の途中で札だけを選び直す
+
+まず案内を脇に置き、札だけを発行します。どの窓口も 1〜3 枚か調べてから印字します。
+違うのは、丘の札を作るか、川の札を作るかです。
+
+<ConceptDiagram diagram={factory.hook} />
+
+`Desk` には共通の `Issue` を置きます。
+途中で呼ぶ `MakeTicket` の中身は、[派生クラス](../../oop/06-polymorphism/)の `Hill` と `River` がそれぞれ決めます。
+これが **Factory Method**（ファクトリーメソッド）です。手順を受け継いで、その中で何を作るかを変えます。
+
+<Run src="design-lab/05-factory/method.cs" />
+
+<Viz id="step-diagram" caption="受付の実体と希望枚数を切り替える" props={factory.trace} />
+
+`Desk[]` から取り出して同じ `Issue(2)` を呼んでも、実体に合わせて `MakeTicket` の実装が選ばれます。
+返された札には、どちらも `Print(2)` と頼めます。
+4 枚なら、札ができる前に共通の「見送り」で終わります。
+
+<ConceptDiagram diagram={factory.visibility} />
+
+`protected` にした生成メソッドは、基底クラスや派生クラスの中で使います。
+利用者に公開するのは、枚数の検査を含んだ `Issue` です。
+試しに `desk.Issue(4)` を `desk.Issue(3)` に変えると、2 列目も場所に合う札が出ます。
+
+## 札と返却案内の組を選ぶ
+
+最初の問題に戻りましょう。今は札と案内の両方を、その場で作る必要があります。
+受付へ「川の一式」を一つ渡し、そこから必要な二つを取り出す形を考えます。
+
+<ConceptDiagram diagram={factory.kit} />
+
+`IKit` には、札を作る `Ticket()` と案内を作る `Guide()` があります。
+このように関連する品々を作る窓口を共通にし、その窓口ごと取り替える形が **Abstract Factory**（抽象ファクトリー）です。
+下の例は少し長いので、まず `Issue` と二つの `Kit` の末尾だけ読み比べてください。
+
+<Run src="design-lab/05-factory/family.cs" />
+
+<Viz id="step-diagram" caption="丘の一式から川の一式へ替える" props={factory.change} />
+
+今度の `Issue` は丘と川のどちらのクラスも指名しません。
+[引数で渡す方法](../04-injection/)を使い、呼び出す側で選んだ同じ `kit` に二度頼みます。
+`Issue` を受け継いだクラスも用意していません。
+
+### それでも取り違えは起こせる
+
+`RiverKit` の中の `new RiverGuide()` だけを `new HillGuide()` に変えてください。
+コンパイルは通るでしょうか。川の行はどうなりますか。
+
+<ConceptDiagram diagram={factory.leak} />
+
+どちらも `IGuide` を実装しています。型が確かめるのは `ReturnTo()` を呼べることまでです。
+「川の札には川の箱」の対応は、出てきた一組で照合します。
+間違いを直す場所は、川の一式の中に絞れます。試したら川の案内に戻します。
+
+## 次に増えるのは場所か、品目か
+
+「林にも受付を」と頼まれた場合、林の二品とその一式を追加して、使う場所で選びます。
+一方「どこでも貸出時に地図を渡して」と言われたら、`IKit` に地図を作るメソッドを加えると、既存の全ての一式にも実装が必要です。
+
+<ConceptDiagram diagram={factory.axes} />
+
+品物の数だけで名前を決めると、違いを見失います。
+二つの生成メソッドを派生クラスで上書きする設計もできます。
+見分ける手掛かりは、共通の手順の中に作り方を差し込むのか、関連する品を作る相手を渡すのかです。
+
+<ConceptDiagram diagram={factory.choose} />
+
+窓口が一つで書式も決まっているなら、最初の `new` 一つの方が読みやすいでしょう。
+札が毎回同じで、すでに作った物を使い続けてよいなら、使う札そのものを渡す手もあります。
+
+## 演習
+
+<ConceptDiagram diagram={factory.grove} />
+
+<Exercise id="design-lab-05-ex1" title="林の札を発行する" starter="design-lab/05-factory/ex1.starter.cs" solution="design-lab/05-factory/ex1.cs" hints={["Grove の MakeTicket は林用の札を新しく作って返します。","Print は受け取った数字の前に 林・ を付けます。"]}>
+林の受付 `Grove` と札 `GroveTicket` を完成させます。
+1、4、3 枚の順に頼んだとき、4 枚だけは共通の `Issue` が断ります。
+初期コードの未実装を知らせる例外は、札を返す処理に置き換えてください。
+
+期待される出力
+
+```text
+林・1
+見送り
+林・3
+```
+</Exercise>
+
+<Exercise id="design-lab-05-ex2" title="返却案内を取り違えない一式に直す" starter="design-lab/05-factory/ex2.starter.cs" solution="design-lab/05-factory/ex2.cs" hints={["RiverKit がどちらの案内を作っているか確かめます。","Pair の中では同じ kit に Ticket と Guide を頼み、印字と返却先をつなぎます。"]}>
+`RiverKit` の誤りを直し、`Pair` で札の印字と返却先を半角空白一つでつないで返します。
+川、丘の順に 3 枚ずつ発行します。`Pair` は場所の名前を知らなくても動くようにしてください。
+
+期待される出力
+
+```text
+川/3 川の箱
+丘-3 丘の箱
+```
+</Exercise>
+
+<ConceptDiagram diagram={factory.pair} />
+
+最後に 3 を 1 に変え、枚数だけが変わるか試します。行の順を逆にしても、札と返却先は一緒に動くはずです。
+
+## 知識チェック
+
+<Quiz id="design-lab-05-quiz" questions={[
+  { q: "Factory Method の例で派生クラスが選ぶものは何ですか。", choices: ["一組の上限","作る札の種類","発行を頼む順番"], answer: 1, explain: "MakeTicket が札を選びます。上限は共通の Issue、順番は呼び出し側にあります。" },
+  { q: "川の一式を渡す利点は何ですか。", choices: ["印字の誤字がなくなる","在庫が増える","札と案内の場所を一度に選べる"], answer: 2, explain: "作成元が一つにそろいます。文字の誤りは別に確認し、在庫はこの処理で扱っていません。" },
+  { q: "川の一式から丘の案内を返せたのはなぜですか。", choices: ["どちらも IGuide を満たすから","返却先を実行前に検査したから","札が共通の場所に変わったから"], answer: 0, explain: "型が要求するメソッドはあります。場所の組み合わせの検査はなく、札も川のままです。" },
+  { q: "IKit に新しい必須の地図生成を加えるとどこに実装が要りますか。", choices: ["川だけ","既存の各一式","札の Print だけ"], answer: 1, explain: "一式ごとに新しいメソッドが必要です。川だけでは丘に足りず、Print は札の担当です。" },
+]} />
+
+## まとめ
+
+<Summary>
+- Factory Method では、共通の手順から呼ばれる生成処理を派生クラスで変えます。
+- Abstract Factory では、関連する品を作る相手を一式で替えます。
+- 型を満たすことと、返却先が合っていることは別に確認します。
+</Summary>
+
+次は[希望を少しずつ注文にまとめる](../06-builder/)方法で、枚数と袋の組み合わせを守ります。

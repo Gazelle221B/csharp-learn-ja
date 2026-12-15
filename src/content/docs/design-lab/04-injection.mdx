@@ -1,0 +1,186 @@
+---
+title: 時計と通知を外から渡す
+description: 閉園時の貸出を昼間でも再現します。依存性注入で時計と通知を代役に替え、通知の件数と内容を確かめます。
+tldr:
+  - '🎯 閉園の瞬間をいつでも試せる!'
+  - '💡 時計を読む方法と通知先を外から渡す'
+  - '⚠️ 前の試行の記録を混ぜない'
+sidebar:
+  order: 4
+module:
+  minutes: 35
+  level: 中級
+  objectives:
+    - 受付の判断に必要な外部の働きを特定できる
+    - 使う関数や時計を呼び出し側で選択できる
+    - 通知を代役に差し替え、回数と内容を確認できる
+    - 引数で渡す方法と登録先に問い合わせる方法を比較できる
+  prerequisites:
+    - '[棚の数を守る担当を決める](../03-responsibility/)'
+references:
+  - title: 'Microsoft Learn — .NET での依存関係の挿入'
+    url: https://learn.microsoft.com/ja-jp/dotnet/core/extensions/dependency-injection/overview
+---
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { injection } from '../../../viz/design-lab/injection';
+
+「17 時になったら新しい貸出を止めてください」。ところが、受付の動作を試せるのは昼休みだけです。
+もう一つ困りごとがあります。試すたびに、本物の貸出通知が係に届いてしまっては大変です。
+
+<ConceptDiagram diagram={injection.moving} />
+
+[前回](../03-responsibility/)は同じ棚を二つの窓口に渡しました。
+今回は、時計を読む方法と通知を届ける先を渡して、閉園の前後を今すぐに試しましょう。
+
+## 時計の代わりに数を返す関数を渡す
+
+時刻は 0〜23 の整数で表します。朝の開園は済んでいるものとし、閉園だけを判定します。
+受付が仕事をするのに必要な相手を **依存先** と呼びます。この判定の依存先は、今の時刻を教えてくれる時計です。
+
+<ConceptDiagram diagram={injection.feed} />
+
+[ラムダ式](../../functional-and-linq/01-delegates-and-lambdas/)の `() => h` は、呼び出すと `h` の値を返します。
+`Func<int>` は、引数なしで整数を返す関数を入れる型です。
+`new Desk(...)` の時点で、今回使いたい関数を渡します。
+
+<Run src="design-lab/04-injection/hour.cs" />
+
+<Viz id="step-diagram" caption="時計を閉園の前後に合わせる" props={injection.edge} />
+
+`new[] { 16, 17 }` の末尾に 18 を加えると、最後は `18時 False` です。
+次に比較を `<= 17` にすると、17 時だけ結果が変わります。
+試したい値を選べるので、時刻が変わる瞬間を待たずに済みます。
+
+必要な相手を、その相手を使うクラスの外から渡す方法を **依存性注入**（DI）と呼びます。
+この例では、受付を作る人が時計を選びます。受付に残るのは、渡された時計をいつ読み、何時なら締め切るかという判断です。
+
+## 入ってくる値と、出ていく知らせ
+
+今度は時計を `IClock` という[インターフェース](../../oop/07-interfaces/)で表してみます。
+`Hour()` で時刻を受け取れる約束です。`FixedHour` は指定した時刻だけを返す代役です。
+
+<ConceptDiagram diagram={injection.contract} />
+
+通知は逆向きです。受付がメッセージを渡します。
+`Action<string>` は文字列を一つ受け取り、値を返さない働きです。
+ここには、受け取った文字列をリストへ追加する `log.Add` を渡せます。
+
+<ConceptDiagram diagram={injection.record} />
+
+下の例は時間と希望枚数に絞ります。棚は十分あるとします。
+16 時に 2 枚、続いて 4 枚の希望を受けます。リストは何行になるでしょう。
+
+<Run src="design-lab/04-injection/notice.cs" />
+
+<Viz id="step-diagram" caption="二つの希望と通知の記録" props={injection.reject} />
+
+`new FixedHour(16)` の 16 を 17 に替えてください。
+件数は 0 件になり、次は空の行です。通知の内容を見る前に、送る処理が呼ばれなくなりました。
+ここではすべてメモリ上で動き、外へ通知は送っていません。
+
+<ConceptDiagram diagram={injection.count} />
+
+この記録から分かるのは、受付がどんな文を何回渡したかです。
+実際の機器に届くか、届くまでどれくらいかかるかは、この代役では確かめられません。
+知りたいことが「知らせる判断」なのか「相手まで届くこと」なのかで、試す範囲を選びます。
+
+## 17 時の記録に 16 時の分が見える
+
+通知の記録を一度だけ作り、複数の例で使い回したらどうなるでしょう。
+16 時、17 時、もう一度 16 時。それぞれ 2 枚ずつ希望します。
+今度は通知先に枚数だけを渡します。`cases` の各組は、試す時刻と期待する通知件数です。
+
+<ConceptDiagram diagram={injection.scope} />
+
+<Run src="design-lab/04-injection/isolate.cs" />
+
+<Viz id="code-trace" src="design-lab/04-injection/isolate.cs" caption="通知先を作り直す行に注目する" props={{
+  title: "通知先を作り直す行に注目する",
+  summary: "各回でリストを用意するので、閉園直後の記録は空になります。",
+  steps: [
+    { line: 4, vars: {"h":16,"log.Count":0}, note: "一回目は空のリストから始めます。" },
+    { line: 7, vars: {"h":16,"expected":1,"log.Count":1}, note: "送信先に 2 が一件記録されました。", out: "16時 1件 一致=True\n" },
+    { line: 4, vars: {"h":17,"log.Count":0}, note: "二回目は別のリストを作ります。" },
+    { line: 14, vars: {"want":2,"hour()":17}, note: "最初の比較で条件を外れるので、通知を呼びません。" },
+    { line: 7, vars: {"h":17,"expected":0,"log.Count":0}, note: "空のままなら期待どおりです。", out: "17時 0件 一致=True\n" },
+    { line: 7, vars: {"h":16,"expected":1,"log.Count":1}, note: "三回目は再び 16 時です。記録は一回目と独立しています。", out: "16時 1件 一致=True\n" },
+  ],
+}} />
+
+`var log = new List<int>();` を `foreach` の上に移し、表示を比べます。
+17 時の行に 1 件と出ても、17 時に通知したとは限りません。
+一つ前の試行で増えた記録が残っています。
+
+[前回の棚](../03-responsibility/)は窓口をまたいで共有しました。
+一連の貸出を追うなら履歴も続けて使います。一方、閉園の判定を独立に試すなら、例ごとに空の記録から始めます。
+
+## 使う側から取りに行く方法と比べる
+
+あらかじめ皆が知る場所に時計を登録しておき、使うときにそこへ取りに行く方法もあります。
+これを **サービスロケーター** と呼びます。[案内所から取り出す例](../../game-patterns/19-service-locator/)では、登録し忘れたときの振る舞いも試せます。
+
+<ConceptDiagram diagram={injection.route} />
+
+どちらでも時計は交換できます。差が出るのは、誰がいつその時計を見つけるかです。
+引数なら、`Desk` を作る所を読めば時計が要ると分かります。
+
+<ConceptDiagram diagram={injection.miss} />
+
+離れた多くの場所へ時計を渡し続けるのが負担になることもあります。
+一方、共有の登録先を書き換えて試す場合は、別の試行がその登録を使わないかも気にする必要があります。
+今回のように作成場所が一つで、読む働きだけが必要なら、関数一つで十分です。
+
+## 演習
+
+<ConceptDiagram diagram={injection.read} />
+
+<Exercise id="design-lab-04-ex1" title="同じ窓口を開いたまま閉園を迎える" starter="design-lab/04-injection/ex1.starter.cs" solution="design-lab/04-injection/ex1.cs" hints={["readHour は関数です。丸かっこを付けた所で時刻を取得します。","受付できる最後の整数時刻は 16 です。"]}>
+同じ `Desk` で、変数 `hour` を 16、17、18 と切り替えます。
+`Open` が呼ばれるたびに渡された時計を読み、17 時より前かどうかを返してください。
+
+期待される出力
+
+```text
+16時 受付=True
+17時 受付=False
+18時 受付=False
+```
+</Exercise>
+
+<Exercise id="design-lab-04-ex2" title="実際に渡したときだけ通知する" starter="design-lab/04-injection/ex2.starter.cs" solution="design-lab/04-injection/ex2.cs" hints={["範囲外と不足の場合は send を呼ぶ前に戻ります。","受け付けたら在庫を引き、渡した数を一度だけ send に渡します。"]}>
+`Lend` を完成させます。棚は 3 枚。希望は 0、2、2、1 枚です。
+上限は一組 3 枚で、全員分がそろうときだけ渡します。
+通知先は用意済みです。初期コードで回数と順番を確認してください。
+
+期待される出力
+
+```text
+通知2件
+2→1
+```
+</Exercise>
+
+<ConceptDiagram diagram={injection.trail} />
+
+2 件でも通知が `1→0` なら、貸した枚数の代わりに残りを送っていないか見直します。
+一組目の成功時は、手渡しが 2 枚で残りが 1 枚です。
+
+## 知識チェック
+
+<Quiz id="design-lab-04-quiz" questions={[
+  { q: "17 時ちょうどを昼間に試すにはどうしますか。", choices: ["17 時まで待つ","17 を返す時計を渡す","終了条件を昼に変える"], answer: 1, explain: "時計の答えだけを選べます。待つ方法は昼に試せず、条件を変えると元の約束を確認できません。" },
+  { q: "通知先に log.Add を渡して分かることはどれですか。", choices: ["相手が読んだ時刻","実際の通信時間","渡した文と回数"], answer: 2, explain: "リストには渡した値が順に残ります。配信や受け手の操作は動かしていません。" },
+  { q: "別々の試行で通知が混ざらないようにするにはどうしますか。", choices: ["各回で空のリストを作る","時計の名前を変える","件数だけ読む"], answer: 0, explain: "リストを分けると前の分が入りません。名前を替えても、合計件数だけ見ても履歴は残ります。" },
+  { q: "時計を必須の引数にしたとき、作成箇所から何が分かりますか。", choices: ["時刻は必ず正しい","受付には時計が要る","全受付が同じ時計を使う"], answer: 1, explain: "必要な相手が引数に現れます。正確さや、どの実体を共有するかは別に確かめます。" },
+]} />
+
+## まとめ
+
+<Summary>
+- 依存性注入では、使う相手を外で選んで渡します。
+- 時計の代役で入力を選び、通知の代役で出ていく値を記録できます。
+- 一連の操作を試す場合と、各例を独立に試す場合で、記録を共有する範囲を決めます。
+</Summary>
+
+次は[札と返却案内を作る場所](../05-factory/)を決めて、違う窓口の品が混ざるのを防ぎます。

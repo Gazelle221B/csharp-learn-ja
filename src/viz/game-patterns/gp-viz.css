@@ -43,7 +43,9 @@
 
 .gpv-box[data-tone="value"] { border-color: var(--viz-value); }
 .gpv-box[data-tone="warning"] { border-color: var(--viz-warning); }
-.gpv-box[data-tone="muted"] { border-style: dashed; opacity: .75; }
+.gpv-box[data-tone="muted"] { border-style: dashed; opacity: 1; }
+
+.gpv-box > * { min-width: 0; }
 
 .gpv-head {
   font-weight: 700;
@@ -54,7 +56,7 @@
 .gpv-sub {
   font-size: .8125rem;
   line-height: 1.5;
-  color: var(--viz-neutral);
+  color: color-mix(in srgb, var(--viz-neutral) 65%, var(--viz-text));
 }
 
 .gpv-big {
@@ -301,7 +303,7 @@
 .gpv-list li[data-active] { border-color: var(--viz-accent); background: color-mix(in srgb, var(--viz-accent) 12%, var(--viz-surface)); }
 .gpv-list li[data-tone="warning"] { border-color: var(--viz-warning); text-decoration: line-through; }
 .gpv-list li[data-tone="value"] { border-color: var(--viz-value); }
-.gpv-list li[data-tone="muted"] { border-style: dashed; color: var(--viz-neutral); }
+.gpv-list li[data-tone="muted"] { border-style: dashed; color: color-mix(in srgb, var(--viz-neutral) 65%, var(--viz-text)); }
 
 /* 第4〜7回: 残りの升(電池の空き)は、塗らずに枠だけにします。 */
 .gpv-meter span[data-empty] {
@@ -319,6 +321,9 @@
   white-space: pre;
   letter-spacing: .05em;
 }
+
+/* 説明の文章は折り返し、魚などの文字絵だけは元の行を保ちます。 */
+.gpv-sub.gpv-pic { white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* 公園のように行と列が多いマスは、細い線と小さい文字にします。 */
 .gpv-cells[data-dense] {

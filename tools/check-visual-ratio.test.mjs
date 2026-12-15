@@ -181,15 +181,15 @@ test('static-server route discovery and late mounted figures work at both widths
 });
 
 test('a timed-out attempt is abandoned on a fresh page before the retry', async () => {
-  const fakePage = (goto) => {
-    const page = { closed: false, viewports: [] };
-    page.setViewportSize = async (size) => { page.viewports.push(size.width); };
-    page.goto = goto;
-    page.locator = () => ({ elementHandles: async () => [] });
-    page.evaluate = async (fn) => (fn === measureDocument ? { ratio: 0.42 } : undefined);
-    page.close = async () => { page.closed = true; };
-    return page;
-  };
+  const fakePage = (goto) => ({
+    closed: false,
+    viewports: [],
+    goto,
+    async setViewportSize(size) { this.viewports.push(size.width); },
+    locator: () => ({ elementHandles: async () => [] }),
+    evaluate: async (fn) => (fn === measureDocument ? { ratio: 0.42 } : undefined),
+    async close() { this.closed = true; },
+  });
   const stuck = fakePage(() => new Promise(() => {}));
   const healthy = fakePage(async () => ({ ok: () => true }));
   const slot = { page: stuck, reopen: async () => healthy };
