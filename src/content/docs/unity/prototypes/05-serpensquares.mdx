@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 10
 module:
-  minutes: 95
+  minutes: 105
   level: 上級
   objectives:
     - 八つの入口から重複のない四組を作れる
@@ -23,7 +23,7 @@ references:
     url: https://catlikecoding.com/unity/tutorials/prototypes/serpensquares/
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import gridSource from '../../../../../unity/Assets/Prototypes/05-serpensquares/Scripts/Grid.cs?raw';
@@ -81,6 +81,38 @@ Jasper Flick の「Serpensquares」の Unity 2022.3.1f1 更新版をもとに、
 <Viz id="serpensquares-space" props={{ kind: 'rotation' }} caption="橋0—3が1—4へ変わり、左へ戻すと元の組になります。入口を一個だけずらす回転は、原文のルールです。" />
 
 7の次は0です。右回転は `(番号 + 1) % 8` で収めます。左回転には7を足して8で割った余りを使います。0から左へ動くと7になります。右へ八回、または右へ一回と左へ一回で、組が元に戻ることを確かめてください。
+
+<Exercise
+  id="unity-prototypes-05-ex1"
+  title="橋の両端の番号を回す"
+  starter="unity/prototypes/05-serpensquares/ex1.starter.cs"
+  solution="unity/prototypes/05-serpensquares/ex1.cs"
+  hints={[
+    "番号は 0 から 7 までの輪になっています。左へ一つ戻ることは、右へ七つ進むことと同じです。",
+    "clockwise を見て、進む数を決めます。番号に足してから、入口の数で割った余りに収めます。足す前に余りを取ると、7 の次が 8 になります。",
+  ]}
+>
+
+入口の番号 `anchor` を、一つ分だけ回した番号を返してください。`clockwise` が `true` なら右、`false` なら左へ回します。どの番号からでも、答えは 0〜7 に収めます。
+
+表示は、橋 4 本の両端の番号です。毎回、図と同じ組から回し始めます。
+
+Unity では、この番号の位置に橋の端が移ります。どの場合も、0〜7 が一度ずつ出ていることを確かめましょう。
+
+**期待される出力**
+
+```text
+右へ 1 回
+1-4 2-6 3-0 5-7
+左へ 1 回
+7-2 0-4 1-6 3-5
+右へ 3 回
+3-6 4-0 5-2 7-1
+左へ 6 回
+2-5 3-7 4-1 6-0
+```
+
+</Exercise>
 
 回す対象は、これから自分が通る一枚だけです。置いて道が進んだ後のタイルは回しません。完成版の `Game.RotateTile` は、遊んでいる間の現在の人の位置だけを `Grid` へ渡します。すでに通った橋の行先を後から変えることを防ぎます。
 
@@ -189,7 +221,43 @@ Input System 1.20.1の、この回専用の `GameInput` を使います。数字
 <details><summary>Scripts/GridVisualization.cs</summary><Code code={drawingSource} lang="csharp" title="Scripts/GridVisualization.cs" /></details>
 <details><summary>Resources/SerpensquaresInstances.shader</summary><Code code={shaderSource} lang="hlsl" title="Resources/SerpensquaresInstances.shader" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-prototypes-05-ex2"
+  title="橋を渡って次のマスへ進む"
+  starter="unity/prototypes/05-serpensquares/ex2.starter.cs"
+  solution="unity/prototypes/05-serpensquares/ex2.cs"
+  hints={[
+    "今の入口の番号を、どちらかの端に持つ橋を一本探します。どちらの端から入ることもあります。使用済みなら、道を増やさずに止まります。",
+    "渡れる橋には使用済みの印を付けます。Connection は値をコピーする型なので、変えた後に配列へ戻します。橋の本数を一つ増やし、入った端と反対側の番号を Anchor に入れます。最後に StepToAdjacentTile の結果を返します。",
+  ]}
+>
+
+`TryMoveThroughTile` で、歩く人 `walker` を橋一本ぶん進めてください。同じマスにある 4 本の橋から、今の入口 `Anchor` につながる一本を探します。使用済みの橋なら、何も変えずに `false` を返します。
+
+渡れる橋なら、使用済みにして `Length` を 1 増やし、出口の番号を `Anchor` に入れます。`StepToAdjacentTile` は、出口の先の隣へ移り、盤面の中かどうかを返します。この結果を、そのまま返してください。
+
+空のマスへ着くまで繰り返す所は書いてあります。Unity では、`Length` が盤外に出る得点になります。盤の外へ出る最後の橋も 1 点です。
+
+**期待される出力**
+
+```text
+赤: 4 点
+  盤の外で停止
+青: 0 点
+  使用済みで停止
+緑: 2 点
+  盤の外で停止
+黄: 2 点
+  盤の外で停止
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. 図と同じ組 `0—3、1—5、2—7、4—6` を紙に描きます。右へ二回回した後の組を書き、八つの入口が一度ずつ使われているか確かめてください。
 2. 北端から一人で開始し、入口と同じ上辺の別の入口へ出る橋を置きます。盤外へ出た最後の橋が1点になることを確かめてください。

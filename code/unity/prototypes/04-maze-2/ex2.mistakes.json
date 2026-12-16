@@ -1,0 +1,10 @@
+[
+  { "name": "書いている途中の配列を読んだ", "replace": { "sum += old[Neighbor(i, d)];": "sum += next[Neighbor(i, d)];" } },
+  { "name": "前回の配列にも上書きした", "replace": { "next[i] = (old[i] + (sum - old[i] * count) * 0.2f) * 0.5f;": "old[i] = (old[i] + (sum - old[i] * count) * 0.2f) * 0.5f;\n        next[i] = old[i];" } },
+  { "name": "壁の向こうの匂いも足した", "replace": { "(cells[i] & (1 << d)) == 0": "Neighbor(i, d) < 0" } },
+  { "name": "自分の匂いを渡していない", "replace": { "(sum - old[i] * count)": "sum" } },
+  { "name": "隣が一つのときだけ正しい", "replace": { "old[i] * count": "old[i]" } },
+  { "name": "いつも四つの隣へ渡した", "replace": { "old[i] * count": "old[i] * 4" } },
+  { "name": "最後に半分にしていない", "replace": { "* 0.2f) * 0.5f": "* 0.2f)" } },
+  { "name": "受け取る差だけを半分にした", "replace": { "(old[i] + (sum - old[i] * count) * 0.2f) * 0.5f": "old[i] + (sum - old[i] * count) * 0.2f * 0.5f" } }
+]

@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 12
 module:
-  minutes: 120
+  minutes: 130
   level: 上級
   objectives:
     - 高さや大きさを決める時刻を並べて動きを作れる
@@ -23,7 +23,7 @@ references:
     url: https://catlikecoding.com/unity/tutorials/tower-defense/animation/
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import AnimationAssetsSource from '../../../../../unity/Assets/TowerDefense/06-animation/Scripts/AnimationAssets.cs?raw';
@@ -96,6 +96,40 @@ Jasper Flick の「Animation」をもとに、日本語の説明と図解を作�
 登場から移動に切り替えている間に倒れた場合は、登場の姿を混ぜるのをやめます。そのまま残すと、倒れる最中にも登場の動きで体が大きくなって見えます。
 
 <Viz id="tower-animation-timing" props={{ kind: 'blend' }} caption="登場から移動へ切り替えた時点を0秒とし、前のクリップと次のクリップの割合を追います。" />
+
+<Exercise
+  id="unity-tower-defense-06-ex1"
+  title="二つの姿を割合で混ぜる"
+  starter="unity/tower-defense/06-animation/ex1.starter.cs"
+  solution="unity/tower-defense/06-animation/ex1.cs"
+  hints={[
+    "次の動きの割合は、切り替えてからの秒数が、切り替えの時間のどこまで来たかで決まります。0.2 秒を過ぎても、1 より大きくはしません。",
+    "次の動きの割合は、MathF.Min で 1 までに収めます。二つの割合の合計は、いつも 1 です。高さは、割合の大きい動きほど強く効くように混ぜます。まず前の動きの分と次の動きの分を別々に求め、それから合わせます。",
+  ]}
+>
+
+切り替えを始めてから `elapsed` 秒後の、姿の混ぜ方を求めます。`nextWeight` に次の動きの割合、`previousWeight` に前の動きの割合、`height` に混ぜた後の高さを入れてください。
+
+前の動きの高さは 0.25、次の動きの高さは 0.65 とします。0.35 秒後は、切り替えがもう終わっています。
+
+Unity では、二つの割合を `AnimationMixerPlayable` に渡します。すると、混ぜた姿が敵の見た目になります。
+
+**期待される出力**
+
+```text
+0.00 秒 高さ 0.250
+  前 1.00 次 0.00
+0.05 秒 高さ 0.350
+  前 0.75 次 0.25
+0.10 秒 高さ 0.450
+  前 0.50 次 0.50
+0.20 秒 高さ 0.650
+  前 0.00 次 1.00
+0.35 秒 高さ 0.650
+  前 0.00 次 1.00
+```
+
+</Exercise>
 
 ## 移動中だけ塔が狙えるようにする
 
@@ -193,7 +227,57 @@ Jasper Flick の「Animation」をもとに、日本語の説明と図解を作�
 <details><summary>Scripts/WarEntity.cs</summary><Code code={WarEntitySource} lang="csharp" title="Scripts/WarEntity.cs" /></details>
 <details><summary>Scripts/WarFactory.cs</summary><Code code={WarFactorySource} lang="csharp" title="Scripts/WarFactory.cs" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-tower-defense-06-ex2"
+  title="登場から退場までの状態を切り替える"
+  starter="unity/tower-defense/06-animation/ex2.starter.cs"
+  solution="unity/tower-defense/06-animation/ex2.cs"
+  hints={[
+    "敵の状態は、登場、移動、退場と倒れる動きの三つに分けて考えます。登場中と、退場中・倒れている間は、動きの秒数を調べるだけで、道を進めません。",
+    "最初に登場中かを調べます。0.5 秒に届いていなければ、ここで更新を終えます。届いたら移動に切り替えて、狙えるようにします。移動でも登場でもなければ、1 秒に届くまで残すかどうかを返して終わります。最後に体力を調べ、0 以下なら倒れる動きに切り替え、狙えなくして終わります。",
+  ]}
+>
+
+`GameUpdate` の前半を完成させてください。敵を盤面に残すなら `true`、取り除くなら `false` を返します。次の 1〜3 を、この順で調べます。
+
+1. 登場中: 0.5 秒に届くまでは何もしません。届いたら移動に切り替え、塔が狙えるようにして、そのまま 3 へ進みます。
+2. 退場中か、倒れている途中: 1 秒に届いたら取り除きます。届くまでは残し、道も進めません。
+3. 体力が 0 以下: 倒れる動きに切り替え、塔が狙えないようにします。この更新では、道を進めません。
+
+`Play` は動きを切り替え、`ClipTime` を 0 に戻します。道を進めて、目的地で退場に切り替える所は書いてあります。敵 C は、目的地へ着くのと同じ更新で倒れます。先に体力を調べるので、プレイヤーの体力は減りません。
+
+Unity では、`CanTarget` が狙い点の当たり判定の有効・無効になります。`Clip` に合わせて、敵の見た目の動きが変わります。
+
+**期待される出力**
+
+```text
+A: 目的地へ着く
+0.25 秒 登場 狙えない
+0.50 秒 移動 狙える
+1.00 秒 退場 狙えない
+2.00 秒 取り除く
+プレイヤーの体力 2
+B: 道の途中で倒れる
+0.25 秒 登場 狙えない
+0.50 秒 移動 狙える
+1.25 秒 倒れる 狙えない
+2.25 秒 取り除く
+プレイヤーの体力 2
+C: 着く寸前に倒れる
+0.25 秒 登場 狙えない
+0.50 秒 移動 狙える
+1.25 秒 倒れる 狙えない
+2.25 秒 取り除く
+プレイヤーの体力 2
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. 歩く速さが毎秒1.2で大きさが0.8の敵を作ります。移動のクリップを何倍速で流すとよいでしょうか。
 2. 初期体力を2にして、敵を一体だけ出口へ通します。体力が減る時点と、姿が消える時点を見比べてください。次に、初期体力1で同じ操作をし、敗北後の片づけを確かめます。

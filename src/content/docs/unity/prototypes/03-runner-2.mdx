@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 8
 module:
-  minutes: 120
+  minutes: 130
   level: 中級
   objectives:
     - 奥行きごとに街並みの表示範囲を計算できる
@@ -25,7 +25,7 @@ references:
     url: https://bitbucket.org/catlikecodingunitytutorials/prototypes-03-runner-2/
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import source0 from '../../../../../unity/Assets/Prototypes/03-runner-2/Scripts/FloatRange.cs?raw';
@@ -127,6 +127,33 @@ Jasper Flick の「Runner 2」をもとに、日本語への翻案、Unity 6 対
 <Viz id="runner-2-space" props={{ kind: 'gap' }} caption="床のある部品と、空白を表す見えない部品を同じ列へ入れます。穴を越えても Next をたどれます。" />
 
 足場の高さは−4〜7から選びます。ただし、隣り合う続きの高さの差は最大5です。例えば前の床が2なら、次の候補は `max(2−5, −4)` から `min(2+5, 7)`、つまり−3〜7です。範囲の両側をそれぞれ狭めてから乱数を選びます。
+
+<Exercise
+  id="unity-prototypes-03-ex1"
+  title="次の足場の高さの範囲を求める"
+  starter="unity/prototypes/03-runner-2/ex1.starter.cs"
+  solution="unity/prototypes/03-runner-2/ex1.cs"
+  hints={[
+    "前の床から上下へ 5 ずつ広げた範囲と、足場全体の範囲を重ねます。両方に入る高さだけが残ります。",
+    "下の端は、二つの候補のうち高い方を選びます。上の端は、低い方を選びます。MathF.Max と MathF.Min を一度ずつ使います。",
+  ]}
+>
+
+前の床の高さ `y` から、次の足場を抽選する範囲を求めてください。`min` に下の端、`max` に上の端を入れます。
+
+Unity では、この範囲から乱数で選んだ高さに、次の足場が並びます。前の床が高いときは上の端が、低いときは下の端が、全体の範囲で止まることを確かめましょう。`MathF.Max` と `MathF.Min` は、Unity の `Mathf.Max` と `Mathf.Min` と同じ働きをする、C# の命令です。
+
+**期待される出力**
+
+```text
+前 1.5: -3.5 〜 6.5
+前 -2.5: -4.0 〜 2.5
+前 6.0: 1.0 〜 7.0
+前 1.0: -4.0 〜 6.0
+前 7.0: 2.0 〜 7.0
+```
+
+</Exercise>
 
 速度が上がると、同じ長さの屋根でも通過する時間が短くなります。そこで、足場の空白には `速度 × 0.5`、連続する長さには `速度 × 1` を足します。速度10なら基本の0〜5へ5を足して空白5〜10、連続する長さは10〜15です。実際の連続部分は、部品の幅だけ長くなることがあります。
 
@@ -248,7 +275,53 @@ Jasper Flick の「Runner 2」をもとに、日本語への翻案、Unity 6 対
 
 </details>
 
+## 演習
+
+<Exercise
+  id="unity-prototypes-03-ex2"
+  title="押した長さで変わるジャンプを進める"
+  starter="unity/prototypes/03-runner-2/ex2.starter.cs"
+  solution="unity/prototypes/03-runner-2/ex2.cs"
+  hints={[
+    "一つの刻みでは、上へ押す時間が残っていれば上へ加速し、残っていなければ重力を掛けます。両方を同時には掛けません。",
+    "上へ押す時間が刻みより短く残ることがあります。刻みの長さと残り時間の短い方を選び、その時間だけ加速して、残り時間からも引きます。速さを決めた後で、高さを刻みの長さだけ進めます。EndJumping では残り時間を置き換えず、長い方と短い方の差を引きます。",
+  ]}
+>
+
+`EndJumping` と `Run` を完成させてください。`EndJumping` はボタンを離したときに呼ばれ、上へ押す残り時間から、長押しの長さ `longest` と短押しの長さ `shortest` の差を引きます。`Run` は一つの刻みの間に、縦の速さを変えてから高さを進めます。上への加速は 100、重力は 40 です。
+
+刻みごとの違いが見えるように、ここでは本文の 1/120 秒より長い 1/16 秒で進めます。短押しの長さも、本文の 0.1 秒ではなく 0.08 秒にしています。着地する前の、空中にいる間だけを調べます。
+
+Unity では、この高さが走者の Y の位置になります。長押し、すぐに離した場合、遅れて離した場合で、どこから速さが減るかを見比べましょう。すぐに離すと、最後の刻みでは下へ進み始めます。遅れて離すと、残り時間は 0 より小さくなります。
+
+**期待される出力**
+
+```text
+長押し
+1 刻み目 Y 0.89 速さ 6.25
+2 刻み目 Y 1.67 速さ 12.50
+3 刻み目 Y 2.84 速さ 18.75
+4 刻み目 Y 4.09 速さ 20.00
+5 刻み目 Y 5.19 速さ 17.50
+すぐ離す
+1 刻み目 Y 0.89 速さ 6.25
+2 刻み目 Y 1.39 速さ 8.00
+3 刻み目 Y 1.73 速さ 5.50
+4 刻み目 Y 1.92 速さ 3.00
+5 刻み目 Y 1.95 速さ 0.50
+6 刻み目 Y 1.83 速さ -2.00
+遅れて離す
+1 刻み目 Y 0.89 速さ 6.25
+2 刻み目 Y 1.67 速さ 12.50
+3 刻み目 Y 2.84 速さ 18.75
+4 刻み目 Y 3.86 速さ 16.25
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 ### 課題1　入口の境目を比べる
 

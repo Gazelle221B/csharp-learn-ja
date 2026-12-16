@@ -1,0 +1,13 @@
+[
+  { "name": "残り時間より長く加速した", "replace": { "MathF.Min(dt, runner.JumpRemaining)": "dt" } },
+  { "name": "押す時間を使い切っても重力を掛けない", "replace": { "JumpRemaining > 0f": "JumpRemaining >= 0f" } },
+  { "name": "残り時間を減らしていない", "replace": { "        runner.JumpRemaining -= jumpTime;\n": "" } },
+  { "name": "残り時間を短い方の長さに置き換えた", "replace": { "runner.JumpRemaining -= longest - shortest;": "runner.JumpRemaining = shortest;" } },
+  { "name": "差ではなく短い方の長さを引いた", "replace": { "runner.JumpRemaining -= longest - shortest;": "runner.JumpRemaining -= shortest;" } },
+  { "name": "離した瞬間に残り時間を 0 にした", "replace": { "runner.JumpRemaining -= longest - shortest;": "runner.JumpRemaining = 0f;" } },
+  { "name": "上へ押す間も重力を掛けた", "replace": { "    else\n    {\n        runner.SpeedY -= gravity * dt;\n    }\n": "    runner.SpeedY -= gravity * dt;\n" } },
+  { "name": "速さを変える前に高さを進めた", "replace": { "    runner.Y += runner.SpeedY * dt;\n": "", "    if (runner.JumpRemaining > 0f)\n": "    runner.Y += runner.SpeedY * dt;\n    if (runner.JumpRemaining > 0f)\n" } },
+  { "name": "下がる間も上へ進めた", "replace": { "runner.Y += runner.SpeedY * dt;": "runner.Y += MathF.Abs(runner.SpeedY) * dt;" } },
+  { "name": "加速に時間を掛けていない", "replace": { "jumpAcceleration * jumpTime": "jumpAcceleration" } },
+  { "name": "重力の向きが逆", "replace": { "runner.SpeedY -= gravity": "runner.SpeedY += gravity" } }
+]

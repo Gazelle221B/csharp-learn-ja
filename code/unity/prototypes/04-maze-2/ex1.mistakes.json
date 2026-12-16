@@ -1,0 +1,9 @@
+[
+  { "name": "隣のマスに印を付け忘れた", "replace": { "    cells[neighbor] |= 1 << ((direction + 2) % 4);\n": "" } },
+  { "name": "隣にも同じ方向の印を付けた", "replace": { "((direction + 2) % 4)": "direction" } },
+  { "name": "反対の番号を 0 へ戻していない", "replace": { "((direction + 2) % 4)": "(direction + 2)" } },
+  { "name": "今のマスの前の印を上書きした", "replace": { "cells[index] |= 1": "cells[index] = 1" } },
+  { "name": "隣のマスの前の印を上書きした", "replace": { "cells[neighbor] |= 1": "cells[neighbor] = 1" } },
+  { "name": "もう開いている通路の印を足した", "replace": { "cells[index] |= 1": "cells[index] += 1", "cells[neighbor] |= 1": "cells[neighbor] += 1" } },
+  { "name": "方向の番号をそのまま印にした", "replace": { "1 << direction;": "direction;", "1 << ((direction + 2) % 4)": "(direction + 2) % 4" } }
+]

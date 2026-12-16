@@ -1,0 +1,11 @@
+[
+  { "name": "余りを捨てて 0 を返した", "replace": { "return state.Waited;": "return 0f;" } },
+  { "name": "渡された時間をそのまま返した", "replace": { "return state.Waited;": "return deltaTime;" } },
+  { "name": "一回の更新で一体しか出さない", "replace": { "while (state.Waited >=": "if (state.Waited >=" } },
+  { "name": "間隔とちょうど同じときに出していない", "replace": { "state.Waited >= sequence.Cooldown": "state.Waited > sequence.Cooldown" } },
+  { "name": "一体多く出した", "replace": { "state.Count >= sequence.Amount": "state.Count > sequence.Amount" } },
+  { "name": "一体少なく出した", "replace": { "state.Count >= sequence.Amount": "state.Count >= sequence.Amount - 1" } },
+  { "name": "待った時間を 0 に戻した", "replace": { "state.Waited -= sequence.Cooldown;": "state.Waited = 0f;" } },
+  { "name": "最後の一体の後に待っていない", "replace": { "        spawned.Add(sequence.Type);\n": "        spawned.Add(sequence.Type);\n        if (state.Count >= sequence.Amount) return state.Waited;\n" } },
+  { "name": "前の更新で待った時間を捨てた", "replace": { "state.Waited += deltaTime;": "state.Waited = state.Count == 0 ? state.Waited + deltaTime : deltaTime;" } }
+]

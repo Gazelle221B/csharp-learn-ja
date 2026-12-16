@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 11
 module:
-  minutes: 110
+  minutes: 120
   level: 中級
   objectives:
     - 盤面の数字と見た目の更新を分けられる
@@ -23,7 +23,7 @@ references:
     url: https://catlikecoding.com/unity/tutorials/prototypes/match-3/
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import boardSource from '../../../../../unity/Assets/Prototypes/06-match-3/Scripts/Match3Game.cs?raw';
@@ -103,6 +103,41 @@ X=0からX=1へ動く一枚は、0.125秒後にX=0.5、Z=−0.5になります�
   [['消す座標', '中央(2,2)は一回だけ → 五マス']],
   [['合計', '3＋6＝9点、次の列は倍率3']],
 ])} />
+
+<Exercise
+  id="unity-prototypes-06-ex1"
+  title="倍率を上げながら列を採点する"
+  starter="unity/prototypes/06-match-3/ex1.starter.cs"
+  solution="unity/prototypes/06-match-3/ex1.cs"
+  hints={[
+    "一つの列の点は、列の長さと、そのときの倍率で決まります。最初の列の倍率は 1 です。",
+    "先に今の倍率で点を求め、その後で倍率を 1 増やします。増やす順番を先にすると、最初の列から 2 倍になります。",
+  ]}
+>
+
+見つけた列を、順番に採点します。`score` に一列の点を入れ、次の列のために `multiplier` を増やしてください。合計へ足す所は書いてあります。
+
+どちらの操作でも、倍率は 1 から始まります。落下の後にできた列も、同じ操作の続きとして数えます。
+
+Unity では、`score` が盤面に浮かぶ数字になり、`total` が左の得点に足されます。
+
+**期待される出力**
+
+```text
+1 回目の操作
+長さ 3: 3 点
+長さ 3: 6 点
+長さ 4: 12 点
+合計 21 点
+2 回目の操作
+長さ 5: 5 点
+長さ 4: 8 点
+長さ 3: 9 点
+長さ 3: 12 点
+合計 34 点
+```
+
+</Exercise>
 
 消えるタイルは、0.25秒かけて大きさを0へ縮めます。その間、表示のタイルは残りますが、ルール側はすでに空です。縮み終えた形は無効にして取り置き、同じ種類が必要になったら使い回します。再使用するときは位置・大きさ・落下中の印を戻し、以前の動きが残らないようにします。
 
@@ -192,7 +227,49 @@ TextMeshProの初期リソースをまだ入れていなければ、`Window > Te
 <Code code={inputSource} lang="csharp" title="Scripts/GameInput.cs" />
 </details>
 
+## 演習
+
+<Exercise
+  id="unity-prototypes-06-ex2"
+  title="一列から三連を探す"
+  starter="unity/prototypes/06-match-3/ex2.starter.cs"
+  solution="unity/prototypes/06-match-3/ex2.cs"
+  hints={[
+    "同じ種類の並びが始まった番号を覚え、種類が変わるまで先へ進みます。列の最後まで同じ種類のときも、記録する機会が要ります。",
+    "最後の一つ先まで番号を進めます。列の中にいて、始まりと同じ種類なら、次の番号へ進みます。それ以外では並びが終わったので、今の番号と始まりの差を長さにします。3 以上で空でなければ記録し、始まりを今の番号へ移します。",
+  ]}
+>
+
+`FindMatches` で、同じ種類が 3 枚以上続く場所をすべて見つけてください。始まりの番号を `Start`、枚数を `Length` に入れた `Match` を、左から順に `matches` へ加えます。番号は左端を 0 とします。
+
+文字の `A`〜`G` がタイルの種類、`.` が空のマスです。空のマスが続いても、列としては数えません。
+
+本文の `Match3Game` は、横の列を調べた後、同じ手順を縦の列でも使います。Unity では、ここで見つけたタイルが縮んで消えます。
+
+**期待される出力**
+
+```text
+AAABCCCC
+  0 番から 3 枚
+  4 番から 4 枚
+BAAAACBB
+  1 番から 4 枚
+...EFFFE
+  4 番から 3 枚
+DDDGGGDD
+  0 番から 3 枚
+  3 番から 3 枚
+GGGGGGGG
+  0 番から 8 枚
+ABABBABA
+  なし
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 ### 課題1　交差する長さ4と長さ3を数える
 

@@ -1,0 +1,38 @@
+// 2 つ目の数は、何刻み目の後でボタンを離すかです。0 なら離しません。
+Jump("長押し", 0, 5);
+Jump("すぐ離す", 1, 6);
+Jump("遅れて離す", 3, 4);
+
+static void Jump(string name, int releaseAfter, int steps)
+{
+    // 床の上で、ボタンを押したところから始める
+    Runner runner = new Runner { Y = 0.5f, JumpRemaining = 0.2f };
+    Console.WriteLine(name);
+    for (int step = 1; step <= steps; step++)
+    {
+        Run(runner, 0.0625f);
+        Console.WriteLine(FormattableString.Invariant(
+            $"{step} 刻み目 Y {runner.Y:F2} 速さ {runner.SpeedY:F2}"));
+        if (step == releaseAfter) EndJumping(runner);
+    }
+}
+
+static void EndJumping(Runner runner)
+{
+    float shortest = 0.08f;
+    float longest = 0.2f;
+    // TODO: 上へ押す残り時間を減らす
+}
+
+static void Run(Runner runner, float dt)
+{
+    float jumpAcceleration = 100f;
+    float gravity = 40f;
+    // TODO: 残り時間があれば上へ加速し、なければ重力を掛ける。
+    //       その後で、高さを進める
+}
+
+class Runner
+{
+    public float Y, SpeedY, JumpRemaining;
+}

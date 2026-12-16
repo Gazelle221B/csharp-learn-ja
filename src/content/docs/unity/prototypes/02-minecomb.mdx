@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 7
 module:
-  minutes: 100
+  minutes: 110
   level: 中級
   objectives:
     - 行と列から配列の番号と六つの隣を求められる
@@ -22,7 +22,7 @@ references:
     url: https://catlikecoding.com/unity/tutorials/prototypes/minecomb/
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import gridSource from '../../../../../unity/Assets/Prototypes/02-minecomb/Scripts/Grid.cs?raw';
@@ -62,6 +62,34 @@ Jasper Flick の「Minecomb」の2022.3.1f1更新版をもとに、日本語へ�
 <Viz id="minecomb-space" props={{ kind: 'neighbors' }} caption="番号7に地雷を置きます。六つの隣の数字だけが1増え、斜めに見えても接していない番号1には足しません。" />
 
 たとえば3行×5列の番号7は、2・12・6・8・11・13と隣り合います。地雷を置いたら、この六つの状態へ1ずつ足します。盤面の外へ出る行や列は`TryGetIndex`で断ります。左端から配列番号を1引いて、前の行の右端へ回り込まないようにします。
+
+<Exercise
+  id="unity-prototypes-02-ex1"
+  title="列の偶数・奇数から六つの隣を求める"
+  starter="unity/prototypes/02-minecomb/ex1.starter.cs"
+  solution="unity/prototypes/02-minecomb/ex1.cs"
+  hints={[
+    "番号は「行 × 列数 + 列」で付けました。割り算の商と余りを使うと、行と列に戻せます。",
+    "割る数は、1 行に並ぶセルの数です。行と列が決まったら、列のいちばん小さい桁を見て、偶数列か奇数列かを分けます。偶数列の斜めは 1 行増やし、奇数列は 1 行減らします。",
+  ]}
+>
+
+番号 `index` から、行 `row` と列 `column` を求めてください。続いて、斜めの隣が何行ずれるかを `offset` に入れます。偶数列なら 1、奇数列なら -1 です。
+
+六つの隣を調べ、盤面の外を除く所は書いてあります。下・上・左・右・左の斜め・右の斜めの順に番号を表示します。番号 7 は本文の例と同じです。番号 0 では、左と下が盤面の外になります。
+
+Unity では、地雷を置いたとき、ここに出た番号のセルの数字が 1 ずつ増えます。
+
+**期待される出力**
+
+```text
+番号 7: 2 12 6 8 11 13
+番号 8: 3 13 7 9 2 4
+番号 0: 5 1 6
+番号 11: 6 10 12 5 7
+```
+
+</Exercise>
 
 `CellState`の下三桁には0〜6の数字を入れます。地雷は8、公開済みは16、確定の印は32、不明の印は64です。別の桁を使うので、「隣が2・地雷あり・未公開」も一つの値にできます。数字を読むときは`(int)state & 7`で下三桁を取り出します。
 
@@ -211,7 +239,55 @@ Xを6で割り、Zを8で割ったあと、中央へ寄せた量と列のずれ�
 <Code code={shaderSource} lang="hlsl" title="Resources/MinecombBlocks.shader" />
 </details>
 
+## 演習
+
+<Exercise
+  id="unity-prototypes-02-ex2"
+  title="安全な領域をまとめて開く"
+  starter="unity/prototypes/02-minecomb/ex2.starter.cs"
+  solution="unity/prototypes/02-minecomb/ex2.cs"
+  hints={[
+    "最初に、開いてよいセルかを調べます。印が付いているセルと、もう開いたセルでは、何もせずに終わります。",
+    "残ったセルには、公開済みの印を足します。元の数字を消さないように、今の値と組み合わせます。公開した数も 1 増やします。候補に積むのは、地雷も数字もないセルだけです。開く前の値が Zero と同じかを調べると、地雷のセルも除けます。",
+  ]}
+>
+
+`RevealCell` を完成させてください。確定印か不明印のあるセルと、公開済みのセルは開きません。それ以外は公開済みにして、`revealedCount` を 1 増やします。地雷も数字もない `Zero` のセルだけを `stack` に積みます。
+
+積んだセルの六つの隣を調べる所は、`Reveal` に書いてあります。`Stack` は、最後に積んだ番号を先に取り出す入れ物です。
+
+盤面は、上の行から順に表示します。`#` は未公開、`+` は確定印、`?` は不明印、`*` は開いた地雷です。最後の盤面では、数字のセルと、離れた地雷のセルを一つずつ開きます。
+
+Unity では、ここで公開済みになったセルに数字の記号が出ます。公開した数は、成功の判定に使います。
+
+**期待される出力**
+
+```text
+番号 0 を開く
+00001#
+0000?1
+00+000
+000000
+公開 21、隠れ 3
+印と公開済みを選ぶ
+00001#
+0000?1
+00+000
+000000
+公開 21、隠れ 3
+数字と地雷を開く
+######
+#1*###
+######
+######
+公開 2、隠れ 22
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 ### 課題1　奇数列の六つの隣を求める
 

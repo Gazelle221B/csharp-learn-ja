@@ -1,0 +1,15 @@
+[
+  { "name": "端の向こうへ折り返していない", "replace": { "Wrap(b.Position - a.Position)": "b.Position - a.Position" } },
+  { "name": "相手ではなく自分の重さを掛けた", "replace": { "push * b.Mass": "push * a.Mass", "push * a.Mass": "push * b.Mass" } },
+  { "name": "重さの違いを使っていない", "replace": { "push * b.Mass": "push", "push * a.Mass": "push" } },
+  { "name": "離れる向きが逆", "replace": { "a.Velocity -=": "a.Velocity +=", "b.Velocity +=": "b.Velocity -=" } },
+  { "name": "二つの球を同じ向きへ動かした", "replace": { "a.Velocity -=": "a.Velocity +=" } },
+  { "name": "向きの長さを 1 にしていない", "replace": { "p * (1f / distance)": "p" } },
+  { "name": "刻みの長さを掛け忘れた", "replace": { "strength * deltaTime": "strength" } },
+  { "name": "強さと刻みを両方とも掛け忘れた", "replace": { "overlap * strength * deltaTime": "overlap" } },
+  { "name": "強さと刻みと 2 をどれも掛け忘れた", "replace": { "overlap * strength * deltaTime * 2f": "overlap" } },
+  { "name": "重なりを調べずに速度を変えた", "replace": { "overlap <= 0f || distance == 0f": "distance == 0f" } },
+  { "name": "中心が同じときに 0 で割った", "replace": { "overlap <= 0f || distance == 0f": "overlap <= 0f" } },
+  { "name": "重さの合計で割っていない", "replace": { "2f / (a.Mass + b.Mass)": "2f" } },
+  { "name": "弾の命中と同じ比べ方にした", "replace": { "overlap <= 0f": "distance * distance >= a.Radius + b.Radius" } }
+]

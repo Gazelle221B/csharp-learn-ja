@@ -1,0 +1,9 @@
+[
+  { "name": "球の半幅を引き忘れた", "replace": { "arenaExtents - ballExtents": "arenaExtents" } },
+  { "name": "球の半幅を足した", "replace": { "arenaExtents - ballExtents": "arenaExtents + ballExtents" } },
+  { "name": "越えた分を捨てて境界で止めた", "replace": { "2f * boundary - ball.X": "boundary" } },
+  { "name": "境界を 2 倍していない", "replace": { "2f * boundary - ball.X": "boundary - ball.X" } },
+  { "name": "速さの向きを変えていない", "replace": { "    ball.SpeedX = -ball.SpeedX;\n": "" } },
+  { "name": "左の壁でも左向きにした", "replace": { "ball.SpeedX = -ball.SpeedX;": "ball.SpeedX = -MathF.Abs(ball.SpeedX);" } },
+  { "name": "中央をはさんだ反対側へ移した", "replace": { "2f * boundary - ball.X": "-ball.X" } }
+]

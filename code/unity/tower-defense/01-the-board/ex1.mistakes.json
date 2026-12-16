@@ -1,0 +1,9 @@
+[
+  { "name": "左下を原点のままにした", "replace": { "column - (width - 1) * 0.5f": "column", "row - (height - 1) * 0.5f": "row" } },
+  { "name": "枚数から 1 を引いていない", "replace": { "(width - 1) * 0.5f": "width * 0.5f", "(height - 1) * 0.5f": "height * 0.5f" } },
+  { "name": "整数どうしで割って 0.5 が消えた", "replace": { "(width - 1) * 0.5f": "(width - 1) / 2", "(height - 1) * 0.5f": "(height - 1) / 2" } },
+  { "name": "縦と横の枚数を取り違えた", "replace": { "(width - 1)": "(height - 1)", "(height - 1)": "(width - 1)" } },
+  { "name": "列と行を取り違えた", "replace": { "float x = column": "float x = row", "float z = row": "float z = column" } },
+  { "name": "端から端の全部を引いた", "replace": { "(width - 1) * 0.5f": "(width - 1)", "(height - 1) * 0.5f": "(height - 1)" } },
+  { "name": "左右と前後の符号が逆", "replace": { "column - (width - 1) * 0.5f": "(width - 1) * 0.5f - column", "row - (height - 1) * 0.5f": "(height - 1) * 0.5f - row" } }
+]

@@ -1,0 +1,9 @@
+[
+  { "name": "幅ではなく端までの長さだけ動かした", "replace": { "value - 2f * extents": "value - extents", "value + 2f * extents": "value + extents" } },
+  { "name": "右の端ちょうどでも折り返した", "replace": { "value > extents": "value >= extents" } },
+  { "name": "左の端ちょうどでも折り返した", "replace": { "value < -extents": "value <= -extents" } },
+  { "name": "右の端だけ折り返した", "replace": { "value + 2f * extents": "value" } },
+  { "name": "越えた数を端で止めた", "replace": { "value - 2f * extents": "extents", "value + 2f * extents": "-extents" } },
+  { "name": "位置の符号だけを反対にした", "replace": { "value - 2f * extents": "-value", "value + 2f * extents": "-value" } },
+  { "name": "縦にも横の幅を使った", "replace": { "value - 2f * extents": "value - 10f", "value + 2f * extents": "value + 10f" } }
+]

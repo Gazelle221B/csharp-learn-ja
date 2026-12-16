@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 9
 module:
-  minutes: 100
+  minutes: 110
   level: 上級
   objectives:
     - 通路の印からつながった迷路を生成できる
@@ -22,7 +22,7 @@ references:
     url: https://catlikecoding.com/unity/tutorials/prototypes/maze-2/
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import source0 from '../../../../../unity/Assets/Prototypes/04-maze-2/Scripts/Maze.cs?raw';
@@ -53,6 +53,42 @@ Jasper Flick の「Maze 2」の Unity 2022.3.1f1 更新版をもとに、日本�
 部屋の床と天井を置き、閉じた方向にだけ壁を作ります。壁は各部屋の中へ0.25ずつ入ります。隣と合わせた厚さは0.5、開いた通路の幅は `2 − 0.25 − 0.25 = 1.5` です。角の柱は、あとで斜めに通れるかを調べて取り除きます。
 
 まずは一つのマスだけ見てください。北を開けたら、その北隣の南も開けます。片側だけを変えると、片方は「通路」、もう片方は「壁」という食い違いができます。完成版の `Maze.Open` は、この二つの印を一度に変えます。
+
+<Exercise
+  id="unity-prototypes-04-ex1"
+  title="通路の両側に印を付ける"
+  starter="unity/prototypes/04-maze-2/ex1.starter.cs"
+  solution="unity/prototypes/04-maze-2/ex1.cs"
+  hints={[
+    "一つの通路には、出る側と入る側があります。今いるマスには進む方向の印、隣のマスには反対の方向の印を付けます。",
+    "1 を方向の番号だけ左へずらすと、その方向の印になります。反対の番号は二つ先で、3 を越えたら 0 へ戻します。すでに付いている印を残したいので、代入ではなく、ビットを足す書き方を使います。",
+  ]}
+>
+
+マス `index` から `direction` の方向へ通路を開けます。`Open` の中で、マスと、その隣 `neighbor` の両方に印を付けてください。方向は、北 0・東 1・南 2・西 3 の番号です。この番号の順に、印は 1・2・4・8 になります。
+
+隣の番号を求める `Neighbor` と、盤面の外なら何もしない所は書いてあります。表示は、上の行から順に並びます。
+
+Unity では、印のない方向にだけ壁ができます。同じ通路を反対側からもう一度開けても、印が変わらないことも確かめましょう。
+
+**期待される出力**
+
+```text
+番号 5 の北を開ける
+行 2: 0 4 0 0
+行 1: 0 1 0 0
+行 0: 0 0 0 0
+東・南・西も開ける
+行 2: 0 4 0 0
+行 1: 2 15 8 0
+行 0: 0 1 0 0
+同じ通路と盤面の端
+行 2: 0 4 0 0
+行 1: 2 15 8 0
+行 0: 0 1 0 0
+```
+
+</Exercise>
 
 ## 通路を一本ずつ伸ばす
 
@@ -195,7 +231,41 @@ Jasper Flick の「Maze 2」の Unity 2022.3.1f1 更新版をもとに、日本�
 <Code code={source5} lang="csharp" title="Scripts/Game.cs" />
 </details>
 
+## 演習
+
+<Exercise
+  id="unity-prototypes-04-ex2"
+  title="前回の匂いから次の匂いを作る"
+  starter="unity/prototypes/04-maze-2/ex2.starter.cs"
+  solution="unity/prototypes/04-maze-2/ex2.cs"
+  hints={[
+    "どのマスも、読むのは old、書くのは next です。開いている通路の先だけを調べ、匂いの合計と、つながっている隣の数を数えます。",
+    "方向の番号 0 から 3 を順に調べます。その方向の印がなければ、次の方向へ進みます。受け取る量は隣の合計から、渡す量は自分の値とつながる隣の数から決まります。二つの差を自分の値に反映してから、最後に全体を半分にします。",
+  ]}
+>
+
+`Disperse` で、すべてのマスの次の匂いを求めてください。開いた隣一つにつき、自分の値の 20% を渡し、隣の値の 20% を受け取ります。最後に全体を半分にします。壁の向こうの匂いは使いません。
+
+配列の入れ替えと、プレイヤーのいる番号 2 を 1 に戻す所は書いてあります。表示は、匂いを広げた直後の値です。上の行から順に並びます。右上の番号 5 は、四方を壁に囲まれています。
+
+Unity では、この値を追手とゴールが読み、次に進む部屋を選びます。
+
+**期待される出力**
+
+```text
+1 回目
+0.3000 0.1000 0.4000
+0.2250 0.2000 0.4250
+2 回目
+0.1300 0.0800 0.2000
+0.1100 0.1725 0.4200
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. Seedを123に固定し、任意の壁を開く確率だけ0と1へ変えます。天井を外したSceneビューで、輪になる道の増え方を比べてください。追手の速度はそのままにします。
 2. 匂いの計算を紙で追います。一本道の左から古い値が1、0、0で、二つの境界が両方とも開いているとき、一回後の値を求めてください。

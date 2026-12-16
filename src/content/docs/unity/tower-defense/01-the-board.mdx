@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 7
 module:
-  minutes: 100
+  minutes: 110
   level: 上級
   objectives:
     - タイルの座標と配列の番号を対応させられる
@@ -22,7 +22,7 @@ references:
     url: https://catlikecoding.com/unity/tutorials/tower-defense/the-board/
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import tileSource from '../../../../../unity/Assets/TowerDefense/01-the-board/Scripts/GameTile.cs?raw';
@@ -50,6 +50,34 @@ Jasper Flick の「The Board」をもとに、日本語の説明と図解を作�
 盤面の中心を原点にするため、列から `(Width - 1) * 0.5f` を引きます。横5枚の列3は、Xが `3 - 2 = 1` です。横4枚なら引く量は1.5となり、左右が−1.5と1.5にそろいます。小数で半分を求めることが、偶数枚でも中心をそろえる理由です。
 
 まず横5・縦5で再生してみてください。中央のタイルは番号12、位置は `(0, 0, 0)` になります。左右の端はXが−2と2です。格子の線はタイルの中心から0.5離れた位置に来ます。
+
+<Exercise
+  id="unity-tower-defense-01-ex1"
+  title="タイルの番号から床の位置を求める"
+  starter="unity/tower-defense/01-the-board/ex1.starter.cs"
+  solution="unity/tower-defense/01-the-board/ex1.cs"
+  hints={[
+    "列が 1 増えると X が 1 増え、行が 1 増えると Z が 1 増えます。そのままだと左下が原点になるので、盤面の中心が原点に来るようにずらします。",
+    "ずらす量は、端のタイルの中心から、反対の端のタイルの中心までの半分です。X には横の枚数、Z には縦の枚数を使います。4 枚並べたとき、間がいくつあるかを数えてみましょう。整数どうしで割ると 0.5 が消えるので、小数で計算します。",
+  ]}
+>
+
+列 `column` と行 `row` から、タイルの中心の `x` と `z` を求めてください。盤面は横 4 枚、縦 5 枚です。
+
+横は偶数枚なので、中央の二列は X が −0.5 と 0.5 になります。縦は奇数枚なので、中央の行は Z がちょうど 0 です。
+
+Unity では、この二つの数が、床の上でのタイルの位置になります。高さの Y は 0 のままです。
+
+**期待される出力**
+
+```text
+番号 0: X -1.5、Z -2.0
+番号 6: X 0.5、Z -1.0
+番号 9: X -0.5、Z 0.0
+番号 19: X 1.5、Z 2.0
+```
+
+</Exercise>
 
 ## 隣のタイルと道案内を覚える
 
@@ -154,7 +182,49 @@ Jasper Flick の「The Board」をもとに、日本語の説明と図解を作�
 <details><summary>Scripts/GameInput.cs</summary><Code code={inputSource} lang="csharp" title="Scripts/GameInput.cs" /></details>
 <details><summary>Scripts/Game.cs</summary><Code code={gameSource} lang="csharp" title="Scripts/Game.cs" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-tower-defense-01-ex2"
+  title="目的地から道案内を広げる"
+  starter="unity/tower-defense/01-the-board/ex2.starter.cs"
+  solution="unity/tower-defense/01-the-board/ex2.cs"
+  hints={[
+    "先に入れたタイルから順に取り出し、その四隣を調べます。盤面の外の null と、もう道のある隣は飛ばします。",
+    "新しく見つけた隣の距離は、取り出したタイルより 1 大きくします。隣の NextOnPath には、取り出したタイルを入れます。壁にも、ここまでは書き込みます。その後で、壁でない隣だけを調査待ちの末尾に加えます。",
+  ]}
+>
+
+`FindPaths` の中で、調査待ちの `frontier` が空になるまで、道案内を広げてください。距離は `Distance`、次に進むタイルは `NextOnPath` に入れます。壁にも距離と出口を書き込みますが、調査待ちには入れません。
+
+目的地を距離 0 で `frontier` に入れる所と、最後に全タイルの道を確かめる所は書いてあります。`NeighborsOf` は、四隣を本文の市松模様の順で返します。盤面の外は `null` です。
+
+表示は、上の行から順に「次に進む向き」と「距離」です。`◎` が目的地、数字の後の `#` が壁です。最後の盤面では、左下のタイルが壁で閉じ込められます。
+
+Unity では、この向きが床の矢印になり、敵がたどる道になります。
+
+**期待される出力**
+
+```text
+目的地が一つ
+↓6 ←7 →6 →5 ↓4
+↓5 ←6#↓1#↓2#↓3
+↓4 →1#◎0 ←1 ←2
+→3 →2 ↑1 ←2 ←3
+目的地が二つ
+◎0 ←1 ←2 ←3 ↓3
+↑1 ←2 ←3#↓3 ↓2
+↑2 ↑3 →3#↓2 ↓1
+↑3 →3 →2 →1 ◎0
+左下を閉じる
+道のないタイルがある
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. 横5・縦5の盤面で、番号8の列・行・床の位置を求めてください。西隣と南隣の番号も書き、座標の図と比べます。
 2. 中央の目的地を残して、左下にも目的地を足します。二つの間のタイルの距離を予想し、矢印がどちらへ向くか確かめます。目的地を一つずつ消し、最後の一つが残る理由も説明してください。

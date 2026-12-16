@@ -1,0 +1,13 @@
+[
+  { "name": "低い方の角度を選んだ", "replace": { "s2 + MathF.Sqrt(r)": "s2 - MathF.Sqrt(r)" } },
+  { "name": "高さの差の符号が逆", "replace": { "target.y - launch.y": "launch.y - target.y" } },
+  { "name": "砲口の高さを使っていない", "replace": { "target.y - launch.y": "0f" } },
+  { "name": "届かない狙いを調べていない", "replace": { "x <= 0.00001f || r < 0f": "x <= 0.00001f" } },
+  { "name": "真下の狙いを調べていない", "replace": { "x <= 0.00001f || r < 0f": "r < 0f" } },
+  { "name": "X の差だけで距離を求めた", "replace": { "dx * dx + dz * dz": "dx * dx" } },
+  { "name": "Z の差だけで距離を求めた", "replace": { "dx * dx + dz * dz": "dz * dz" } },
+  { "name": "水平距離に高さも入れた", "replace": { "dx * dx + dz * dz": "dx * dx + dz * dz + (target.y - launch.y) * (target.y - launch.y)", "float y = target.y - launch.y;": "float y = -launch.y;" } },
+  { "name": "差の向きを長さ 1 にしていない", "replace": { "horizontal * dx / x": "horizontal * dx", "horizontal * dz / x": "horizontal * dz" } },
+  { "name": "発射の速さを横の速さにした", "replace": { "speed * MathF.Cos(MathF.Atan(tangent))": "speed" } },
+  { "name": "飛行時間を発射の速さで求めた", "replace": { "flightTime = x / horizontal;": "flightTime = x / speed;" } }
+]

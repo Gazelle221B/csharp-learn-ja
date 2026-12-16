@@ -1,0 +1,11 @@
+[
+  { "name": "公開済みのセルを数え直した", "replace": { "\n        | CellState.Revealed;": ";" } },
+  { "name": "不明印のセルを開いた", "replace": { "CellState.MarkedSure | CellState.MarkedUnsure": "CellState.MarkedSure" } },
+  { "name": "確定印のセルを開いた", "replace": { "CellState.MarkedSure | CellState.MarkedUnsure": "CellState.MarkedUnsure" } },
+  { "name": "数字のセルからも広げた", "replace": { "state == CellState.Zero": "(state & CellState.Mine) == 0" } },
+  { "name": "地雷から広げた", "replace": { "state == CellState.Zero": "((int)state & 7) == 0" } },
+  { "name": "隣へ広げていない", "replace": { "    if (state == CellState.Zero) stack.Push(index);\n": "" } },
+  { "name": "元の数字を消した", "replace": { "state | CellState.Revealed;": "CellState.Revealed;" } },
+  { "name": "公開した数を増やし忘れた", "replace": { "    revealedCount++;\n": "" } },
+  { "name": "0 のセルだけを数えた", "replace": { "    revealedCount++;": "    if (state == 0) revealedCount++;" } }
+]

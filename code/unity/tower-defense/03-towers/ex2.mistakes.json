@@ -1,0 +1,12 @@
+[
+  { "name": "毎回新しい相手を探した", "replace": { "TrackTarget() || AcquireTarget()": "AcquireTarget() || TrackTarget()" } },
+  { "name": "見失っても次の相手を探さない", "replace": { "TrackTarget() || AcquireTarget()": "TrackTarget()" } },
+  { "name": "砲塔ではなく土台から測った", "replace": { "Vector3.Distance(turret, point)": "Vector3.Distance(tower, point)" } },
+  { "name": "中心を砲塔の位置に置いた", "replace": { "turret + (point - turret) * 0.5f": "turret" } },
+  { "name": "中心を狙い点に置いた", "replace": { "turret + (point - turret) * 0.5f": "point" } },
+  { "name": "差の半分だけを中心にした", "replace": { "turret + (point - turret) * 0.5f": "(point - turret) * 0.5f" } },
+  { "name": "砲塔の後ろへ伸ばした", "replace": { "turret + (point - turret) * 0.5f": "turret - (point - turret) * 0.5f" } },
+  { "name": "更新の秒数を掛けずに体力を引いた", "replace": { "damagePerSecond * deltaTime": "damagePerSecond" } },
+  { "name": "一秒あたりの量を掛けていない", "replace": { "damagePerSecond * deltaTime": "deltaTime" } },
+  { "name": "相手がいないときもレーザーを残した", "replace": { "    else\n    {\n        laserLength = 0f;\n    }\n": "" } }
+]

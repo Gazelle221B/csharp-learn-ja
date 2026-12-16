@@ -1,0 +1,9 @@
+[
+  { "name": "倍率を掛けて待ち時間を長くした", "replace": { "cooldown / timeScale": "cooldown * timeScale" } },
+  { "name": "一周目から速くした", "replace": { "cycleSpeedUp * cycle": "cycleSpeedUp * (cycle + 1)" } },
+  { "name": "基本の 1 倍を足し忘れた", "replace": { "1f + cycleSpeedUp * cycle": "cycleSpeedUp * cycle" } },
+  { "name": "二周目から先を同じ速さにした", "replace": { "cycleSpeedUp * cycle": "(cycle > 0 ? cycleSpeedUp : 0f)" } },
+  { "name": "増加を足さずに掛け合わせた", "replace": { "1f + cycleSpeedUp * cycle": "MathF.Pow(1f + cycleSpeedUp, cycle)" } },
+  { "name": "待ち時間から倍率の増加を引いた", "replace": { "cooldown / timeScale": "cooldown - cycleSpeedUp * cycle" } },
+  { "name": "増加の設定を使わず 0.5 に決めた", "replace": { "cycleSpeedUp * cycle": "0.5f * cycle" } }
+]
