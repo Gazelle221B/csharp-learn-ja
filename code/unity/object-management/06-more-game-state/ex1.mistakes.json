@@ -1,0 +1,7 @@
+[
+  { "name": "最後の番号を越えてから戻した", "replace": { "nextSequentialIndex >= zoneCount": "nextSequentialIndex > zoneCount" } },
+  { "name": "進めた後の番号を使った", "replace": { "int index = nextSequentialIndex++;": "int index = ++nextSequentialIndex;" } },
+  { "name": "0 番ではなく 1 番へ戻した", "replace": { "nextSequentialIndex = 0;": "nextSequentialIndex = 1;" } },
+  { "name": "次の番号へ進めていない", "replace": { "int index = nextSequentialIndex++;": "int index = nextSequentialIndex;" } },
+  { "name": "最後のゾーンを飛ばした", "replace": { "nextSequentialIndex >= zoneCount": "nextSequentialIndex >= zoneCount - 1" } }
+]

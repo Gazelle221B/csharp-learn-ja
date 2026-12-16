@@ -1,0 +1,8 @@
+[
+  { "name": "中心を引かずに、原点からの向きにした", "replace": { "(t.localPosition - transform.position).normalized": "t.localPosition.normalized" } },
+  { "name": "中心へ集まる向きにした", "replace": { "(t.localPosition - transform.position).normalized": "(transform.position - t.localPosition).normalized" } },
+  { "name": "長さを 1 にそろえていない", "replace": { "(t.localPosition - transform.position).normalized": "t.localPosition - transform.position" } },
+  { "name": "ゾーンの傾きを使わず、真上へ出した", "replace": { "direction = transform.up;": "direction = new Vector3(0f, 1f, 0f);" } },
+  { "name": "上書きの設定を逆に読んだ", "replace": { "if (overrideConfig)": "if (!overrideConfig)" } },
+  { "name": "いつも最初の子ゾーンに任せた", "replace": { "spawnZones[NextIndex()].ConfigureSpawn(shape);": "spawnZones[0].ConfigureSpawn(shape);" } }
+]

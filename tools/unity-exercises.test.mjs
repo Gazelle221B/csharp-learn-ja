@@ -206,7 +206,7 @@ test('演習のある Unity の回は 2 問で、問題文の出力が採点と�
   }
   assert.deepEqual(used.sort(), solutions, 'ページに出ていない演習があります。');
   // ページと答案をまとめて消しても、上の突き合わせは通る。演習のあるコースは数を固定して気付けるようにする。
-  for (const [course, lessons] of [['basics', 7], ['movement', 11], ['prototypes', 7], ['tower-defense', 6]]) {
+  for (const [course, lessons] of [['basics', 7], ['movement', 11], ['prototypes', 7], ['tower-defense', 6], ['object-management', 12]]) {
     const files = used.filter((file) => file.startsWith(`code/unity/${course}/`));
     assert.equal(new Set(files.map((file) => path.posix.dirname(file))).size, lessons,
       `unity/${course} は、${lessons} 回すべてに演習が要ります。`);

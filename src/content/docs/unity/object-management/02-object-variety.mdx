@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 4
 module:
-  minutes: 75
+  minutes: 85
   level: 中級
   objectives:
     - ScriptableObject の工場から種類を選んで形を作れる
@@ -25,7 +25,7 @@ references:
     url: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/MaterialPropertyBlock.html
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary } from '../../../../components';
+import { Exercise, Quiz, Summary } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { earlyObjectDiagrams } from '../../../../viz/unity/ratio-12-objects-early';
 import shapeCode from '../../../../../unity/Assets/ObjectManagement/02-object-variety/Scripts/Shape.cs?raw';
@@ -110,6 +110,39 @@ Game の部品をこの回の `Game` に置き換え、Shape Factory と Storage
 Storage が最初の整数を読み、版と個数に分けて Game へ渡します。Game や `ShapeData` が、それ以降に何を読むか決めます。知らない未来の版は、途中の数を誤って解釈する前に断ります。
 
 <ConceptDiagram diagram={earlyObjectDiagrams.header} />
+
+<Exercise
+  id="unity-object-management-02-ex1"
+  title="先頭の整数から版と個数を見分ける"
+  starter="unity/object-management/02-object-variety/ex1.starter.cs"
+  solution="unity/object-management/02-object-variety/ex1.cs"
+  hints={[
+    "0 版には版の札がないので、先頭がそのまま個数です。札のある保存では、個数は札の次にあります。",
+    "条件演算子を二回使います。一回目は、先頭が負なら符号を戻して版にし、それ以外は 0 にします。二回目は、その版が 0 かどうかで、先頭と次のどちらを個数にするか選びます。",
+  ]}
+>
+
+先頭の整数 `header` と、その次の整数 `next` から、`version` と `count` を求めてください。先頭が負なら版の札、0 以上なら 0 版の個数です。
+
+0 版の保存では、`next` は一つ目の形の情報です。個数として使わないでください。知らない新しい版を断る所は、書いてあります。
+
+Unity では、ここで分けた版を `ShapeData.Read` へ渡し、形ごとに何を読むか決めます。
+
+**期待される出力**
+
+```text
+1 版まで読めるゲーム
+先頭 3、次 9: 0 版、3 個
+先頭 0、次 9: 0 版、0 個
+先頭 -1、次 5: 1 版、5 個
+先頭 -1、次 0: 1 版、0 個
+先頭 -2、次 4: 断る
+2 版まで読めるゲーム
+先頭 -2、次 4: 2 版、4 個
+先頭 6、次 9: 0 版、6 個
+```
+
+</Exercise>
 
 種類の番号は、置き方より前に書きます。球を作るのか、カプセルを作るのかを決めてから、その位置を設定するためです。材質の番号は種類の番号の次です。
 
@@ -200,7 +233,62 @@ Basics と同じ **Window → Analysis → Frame Debugger** で、同じ形と�
 
 <Code code={instancedShapeCode} lang="hlsl" title="Assets/ObjectManagement/02-object-variety/Shaders/InstancedShape.shader" />
 
+## 演習
+
+<Exercise
+  id="unity-object-management-02-ex2"
+  title="古い保存も新しい保存も読む"
+  starter="unity/object-management/02-object-variety/ex2.starter.cs"
+  solution="unity/object-management/02-object-variety/ex2.cs"
+  hints={[
+    "番号は、範囲の外なら配列を見る前に断ります。0 版には番号と色がないので、その分はファイルから読まずに補います。",
+    "HasVariant では、0 以上・配列の長さ未満・null でない、の三つを、形と材質の両方で調べます。Read では、形の番号、材質の番号、HasVariant の確認、位置、色の順に進み、版が 0 の所だけ条件演算子で決めた値に替えます。",
+  ]}
+>
+
+TODO は二か所です。`HasVariant` は、形と材質の番号がどちらも使えるときだけ `true` を返します。使えるのは、番号が配列の範囲の中にあり、その欄が空（`null`）でないときです。
+
+`Read` は、1 版なら形の番号・材質の番号・位置・色の順に読みます。0 版には位置しかないので、番号は 0、色は白で補います。使えない番号なら、`InvalidDataException` を投げてください。
+
+ここでは置き方を位置だけに絞り、形と材質は名前で表しています。一つ目の形を読みすぎたり残したりすると、二つ目の値がずれます。
+
+Unity では、読めた番号を `factory.Get` へ渡し、位置と色をその形に付けます。
+
+**期待される出力**
+
+```text
+形と材質の番号
+0 と 0: ある
+2 と 1: ある
+3 と 0: ない
+4 と 0: ない
+-1 と 0: ない
+0 と 2: ない
+0 と 3: ない
+0 と -1: ない
+1 版
+球・つや多
+位置 (-1.0, 0.5, 2.0)
+色 0.5 0.2 0.8 1.0
+カプセル・つや少
+位置 (3.0, 4.0, 5.0)
+色 0.1 0.9 0.3 1.0
+0 版
+立方体・つや多
+位置 (6.0, 7.0, 8.0)
+色 1.0 1.0 1.0 1.0
+立方体・つや多
+位置 (-9.0, 1.5, 2.5)
+色 1.0 1.0 1.0 1.0
+1 版、材質 2
+断る
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 ### 課題 1　材質を一つにする
 

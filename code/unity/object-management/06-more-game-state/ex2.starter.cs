@@ -1,0 +1,155 @@
+Game game = new Game();
+game.BeginNewGame();
+game.Play(3, 4f, 0.25f, 1.5f, 0.75f);
+byte[] file = game.SaveGame();
+game.Show("保存した時");
+Console.WriteLine($"続きの形:{game.NextShapes()}");
+
+Load("読み直す", file);
+game.reseedOnLoad = true;
+Load("乱数だけ振り直す", file);
+game.reseedOnLoad = false;
+
+Load("2 版を読む", WriteFile(-2, 1, 4, 60));
+game.Play(2, 6f, 0.5f, 3f, 0.125f);
+Load("0 版を読む", WriteFile(2, 70, 80));
+game.Play(2, 6f, 0.5f, 3f, 0.125f);
+Load("ないレベルを読む", WriteFile(
+    -3, 0, 5, 4f, 0.25f, 1.5f, 0.75f, 9));
+
+void Load(string title, byte[] data)
+{
+    bool loaded = game.LoadGame(data);
+    game.Show(title);
+    if (loaded) Console.WriteLine($"続きの形:{game.NextShapes()}");
+    else Console.WriteLine("断ったので今のまま");
+}
+
+// 整数と小数を、並べた順番でバイトの並びにする
+static byte[] WriteFile(params object[] values)
+{
+    MemoryStream stream = new MemoryStream();
+    BinaryWriter writer = new BinaryWriter(stream);
+    foreach (object value in values)
+    {
+        if (value is int number) writer.Write(number);
+        else if (value is float real) writer.Write(real);
+    }
+    return stream.ToArray();
+}
+
+class Game
+{
+    const int SaveVersion = 3;
+    public bool reseedOnLoad;
+
+    readonly List<int> shapes = new List<int>();
+    Random.State mainRandomState = new Random.State { value = 5 };
+    float creationSpeed, creationProgress;
+    float destructionSpeed, destructionProgress;
+    int levelIndex = 1;
+
+    public void BeginNewGame()
+    {
+        // 全体用の乱数から種を一つ取り、新しいゲームの乱数を始める
+        Random.state = mainRandomState;
+        int seed = Random.Next();
+        mainRandomState = Random.state;
+        Random.InitState(seed);
+
+        creationSpeed = 0f;
+        creationProgress = 0f;
+        destructionSpeed = 0f;
+        destructionProgress = 0f;
+        shapes.Clear();
+    }
+
+    public byte[] SaveGame()
+    {
+        MemoryStream stream = new MemoryStream();
+        BinaryWriter writer = new BinaryWriter(stream);
+        writer.Write(-SaveVersion);
+        writer.Write(shapes.Count);
+        writer.Write(Random.state.value);
+        writer.Write(creationSpeed);
+        writer.Write(creationProgress);
+        writer.Write(destructionSpeed);
+        writer.Write(destructionProgress);
+        writer.Write(levelIndex);
+        foreach (int shape in shapes) writer.Write(shape);
+        return stream.ToArray();
+    }
+
+    public bool LoadGame(byte[] file)
+    {
+        using BinaryReader reader = new BinaryReader(new MemoryStream(file));
+        int header = reader.ReadInt32();
+        int version = header < 0 ? -header : 0;
+        int count = version == 0 ? header : reader.ReadInt32();
+
+        Random.State savedRandom = default;
+        float savedCreationSpeed = 0f, savedCreationProgress = 0f;
+        float savedDestructionSpeed = 0f, savedDestructionProgress = 0f;
+        // TODO: 3 版からの五つの値を、SaveGame が書いた順番で読む
+
+
+        int index = version < 2 ? 1 : reader.ReadInt32();
+        if (index < 1 || index > 4) return false;
+        levelIndex = index;
+
+        // TODO: BeginNewGame を呼び、3 版以上なら読んだ値を戻す。
+        //       reseedOnLoad がオンなら、乱数だけは戻さない
+
+        for (int i = 0; i < count; i++) shapes.Add(reader.ReadInt32());
+        return true;
+    }
+
+    // 遊んで、形・速さ・進み具合・レベルが変わったことにする
+    public void Play(int level, float creation, float creationPart,
+        float destruction, float destructionPart)
+    {
+        shapes.Add(Random.Next());
+        shapes.Add(Random.Next());
+        levelIndex = level;
+        creationSpeed = creation;
+        creationProgress = creationPart;
+        destructionSpeed = destruction;
+        destructionProgress = destructionPart;
+    }
+
+    public string NextShapes() =>
+        $" {Random.Next()} {Random.Next()} {Random.Next()}";
+
+    public void Show(string title)
+    {
+        Console.WriteLine($"[{title}]");
+        Console.WriteLine(
+            $"レベル {levelIndex}、形 {string.Join(" ", shapes)}");
+        Console.WriteLine(FormattableString.Invariant(
+            $"生成 {creationSpeed:F2} 途中 {creationProgress:F3}"));
+        Console.WriteLine(FormattableString.Invariant(
+            $"回収 {destructionSpeed:F2} 途中 {destructionProgress:F3}"));
+    }
+}
+
+// Unity の型の代わりに、ここだけの小さな型を用意しています。
+static class Random
+{
+    public struct State
+    {
+        public int value;
+    }
+
+    public static State state;
+
+    // 種をそのまま使わず、始まりの状態へ混ぜて直す
+    public static void InitState(int seed) =>
+        state.value = (seed * 7 + 3) % 101;
+
+    // 今の状態から、次の数を決める
+    public static int Next()
+    {
+        state.value = (state.value * 37 + 11) % 101;
+        return state.value;
+    }
+}

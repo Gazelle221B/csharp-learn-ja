@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 12
 module:
-  minutes: 90
+  minutes: 100
   level: 中級
   objectives:
     - 一度の生成で形と複数の衛星を登録できる
@@ -24,7 +24,7 @@ references:
     url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/Vector3.Cross.html
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary } from '../../../../components';
+import { Exercise, Quiz, Summary } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { satellitesDiagrams } from '../../../../viz/unity/ratio-12-objects-late';
 import IntRangeCode from '../../../../../unity/Assets/ObjectManagement/10-satellites/Scripts/IntRange.cs?raw';
@@ -97,6 +97,46 @@ Vector3 position = focusPosition
 親がいなくなった直前の位置と、その一つ前の位置との差を固定刻みの秒数で割ると、離れた瞬間の速度になります。それを移動の振る舞いへ渡し、衛星の振る舞いは `false` を返して一覧から外れます。衛星は最後に進んでいた方向へ飛び続けます。生成直後に親が消えても飛び出さないように、初期位置と一つ前の位置は同じ値で始めます。
 
 <ConceptDiagram diagram={satellitesDiagrams.generation} />
+
+<Exercise
+  id="unity-object-management-10-ex1"
+  title="借り直された形を、貸出番号で見分ける"
+  starter="unity/object-management/10-satellites/ex1.starter.cs"
+  solution="unity/object-management/10-satellites/ex1.cs"
+  hints={[
+    "同じ形でも、返すたびに InstanceId が進みます。組を作った時の番号を覚えておけば、今も同じ貸し出しのままかを比べられます。",
+    "コンストラクターでは、shape が null でなければ InstanceId を、null なら -1 を覚えます。IsValid では、shape が null でないかを先に調べ、「かつ」で続けて番号が等しいかを調べます。",
+  ]}
+>
+
+`ShapeInstance` の二か所を書いてください。作る時に、今の貸出番号 `InstanceId` を覚えます。形がなければ `-1` にします。
+
+`IsValid` は、形があり、覚えた番号と今の番号が同じときだけ `true` にします。`何も入れていない組` では、形が `null`、番号が `0` になっています。
+
+`親を追う` は、衛星がその形を親として使い続けるという意味です。Unity でも、親が別の場所で借り直されたときに、衛星がそこへ飛び移らなくなります。
+
+**期待される出力**
+
+```text
+借りた直後
+  親を追う
+返した後
+  追うのをやめる
+借り直した後の前の組
+  追うのをやめる
+借り直した後の新しい組
+  親を追う
+もう一度返した後
+  追うのをやめる
+三回目に借りた組
+  親を追う
+形がない組
+  追うのをやめる
+何も入れていない組
+  追うのをやめる
+```
+
+</Exercise>
 
 **問い**　親だけが回収され、同じ形が別の場所で借り直されたとします。衛星は新しい親を探すでしょうか。番号の比較と、振る舞いが `false` を返すところをたどってください。
 
@@ -195,7 +235,51 @@ Vector3 position = focusPosition
 
 <ConceptDiagram diagram={satellitesDiagrams.capTiming} />
 
+## 演習
+
+<Exercise
+  id="unity-object-management-10-ex2"
+  title="親を回り、いなくなったら直進する"
+  starter="unity/object-management/10-satellites/ex2.starter.cs"
+  solution="unity/object-management/10-satellites/ex2.cs"
+  hints={[
+    "親がいる間は、親の今の位置に円の分を足します。離れる時に使えるように、動かす前の位置を毎回覚えます。離れた後は、最後に動いた距離を秒数で割った速度で進みます。",
+    "focalShape の IsValid で分けます。有効なら、previousPosition に今の位置を入れてから、上の節にある円の式で位置を決めます。無効なら、MovementShapeBehavior を足し、今と前の位置の差を deltaTime で割って Velocity に入れます。deltaTime が 0 のときは、割らずに 0 の速度にします。",
+  ]}
+>
+
+`SatelliteShapeBehavior.GameUpdate` を書いてください。親が有効なら、動かす前の位置を `previousPosition` に覚え、円の上の新しい位置へ移します。そのまま続けるので `true` を返します。
+
+親がいなければ、`MovementShapeBehavior` を足し、直前の速度を渡します。周回は終わりなので `false` を返します。更新の秒数が 0 のときは、割り算をせず、速度を 0 にします。
+
+`cosOffset` は右、`sinOffset` は奥への矢印です。表示は、付いている振る舞いと、衛星の位置の X・Y・Z です。足した直進は、同じ更新の中で続けて動きます。
+
+Unity では、親が消えた衛星が、最後に進んでいた向きへまっすぐ飛んでいきます。
+
+**期待される出力**
+
+```text
+[動く親を追う]
+周回 2.00 2.00 4.50
+周回 1.50 2.00 3.00
+周回 2.44 2.00 1.94
+[親が返され、借り直された]
+直進 3.38 2.00 0.88
+直進 5.26 2.00 -1.24
+[作った直後に親が消えた]
+直進 10.50 9.00 9.00
+直進 10.50 9.00 9.00
+[0 秒の更新で離れた]
+周回 9.00 9.00 10.50
+直進 9.00 9.00 10.50
+直進 9.00 9.00 10.50
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 ### 課題 1　親を動かしても距離を保つ
 

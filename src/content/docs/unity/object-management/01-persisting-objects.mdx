@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 3
 module:
-  minutes: 70
+  minutes: 80
   level: 中級
   objectives:
     - 入力に合わせて立方体を作り、一覧で管理できる
@@ -25,7 +25,7 @@ references:
     url: https://docs.unity3d.com/Packages/com.unity.inputsystem@1.20/manual/Actions.html
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary } from '../../../../components';
+import { Exercise, Quiz, Summary } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { persistingDiagrams, transformApplyDiagram } from '../../../../viz/unity/ratio-13-object-management';
 import objectInputCode from '../../../../../unity/Assets/ObjectManagement/01-persisting-objects/Scripts/ObjectInput.cs?raw';
@@ -124,6 +124,37 @@ writer.Write(shapes.Count);
 
 <ConceptDiagram diagram={persistingDiagrams.bytes} />
 
+<Exercise
+  id="unity-object-management-01-ex1"
+  title="個数とファイルの長さが合うか調べる"
+  starter="unity/object-management/01-persisting-objects/ex1.starter.cs"
+  solution="unity/object-management/01-persisting-objects/ex1.cs"
+  hints={[
+    "残りの長さは、ファイルの長さから、次に読む位置を引いたものです。個数から求めた必要な長さと、ぴったり同じときだけ読めます。",
+    "個数が負かどうかと、二つの長さが違うかどうかを、「または」でつなぎます。個数は、掛ける前に (long) を付けて大きな整数へ直します。",
+  ]}
+>
+
+`RequireRecords` の `invalid` に、「読んではいけないか」を入れてください。個数が負のときと、必要なバイト数が残りと合わないときに `true` にします。残りが足りないときも、余るときも断ります。
+
+最後の個数は、40 を掛けると `int` に収まりません。[型変換](/get-started/07-type-conversion/)で学んだように、掛ける前に `long` へ直してください。
+
+Unity では、この検査に通った保存だけを読み進めます。断ったときは、画面の立方体がそのまま残ります。
+
+**期待される出力**
+
+```text
+3 個、残り 120: 読む
+3 個、残り 116: 断る
+3 個、残り 121: 断る
+2 個、残り 120: 断る
+0 個、残り 0: 読む
+-1 個、残り 0: 断る
+536870912 個、残り 0: 断る
+```
+
+</Exercise>
+
 ファイルを開く仕事は `File` が担当します。`File.Create` は、書き込み先を作って開きます。`File.OpenRead` は、すでにあるファイルを読み取り用に開きます。どちらも、使い終わったら閉じる必要があります。
 
 `using` のかっこに書き込み用の道具を入れると、囲んだ処理を抜ける際に片付きます。途中で例外が出ても片付けられます。これは C# で学んだ、使い終わったものを閉じる書き方です。
@@ -217,7 +248,57 @@ Game は保存したい処理を、ラムダ式で Storage へ渡します。`Ac
 
 <Code code={gameCode} lang="csharp" title="Assets/ObjectManagement/01-persisting-objects/Scripts/Game.cs" />
 
+## 演習
+
+<Exercise
+  id="unity-object-management-01-ex2"
+  title="形の並びを保存して、同じ状態へ戻す"
+  starter="unity/object-management/01-persisting-objects/ex2.starter.cs"
+  solution="unity/object-management/01-persisting-objects/ex2.cs"
+  hints={[
+    "書く順番と読む順番をそろえます。読むときは、壊れた所が後ろに見つかるかもしれないので、全部読めるまで今の形に触りません。",
+    "ラムダ式の中では、ReadInt、RequireRecords、個数ぶんの配列、TransformData.Read の順に使います。外では、失敗なら先に戻ります。読めたら一覧を空にし、データごとに新しい PersistableObject を作って ApplyTo で置き方を移します。",
+  ]}
+>
+
+TODO は三か所です。`Save` では、位置・回転・大きさの順に書いてください。`LoadGame` では、まず個数を読んで確かめ、全件を `saved` に読みます。読めたら、今の形を `saved` の形に置き換えて `true` を返します。読めなかったら、今の形に触らず `false` を返します。
+
+ファイルの代わりに、メモリの中のバイトの並びを使います。`TryLoad` は、壊れた保存に出会うと `false` を返します。最初の 4 行は、ファイルの長さと、一つ目の形が書かれた順番です。
+
+そのあとは、一覧にある形の X の位置を並べます。何個あるかも、これで分かります。
+
+壊れた保存は三種類あります。「最後の数が壊れた保存」は長さが正しいので、途中までは読めてしまいます。それでも、今の 3 個を残してください。
+
+Unity では、ここで戻した位置・回転・大きさが、新しく作った立方体の Transform に入ります。
+
+**期待される出力**
+
+```text
+84 バイト、2 個
+1.0 2.0 3.0
+0.1 0.5 -0.5 0.7
+0.5 0.5 0.5
+一つ足してから読む
+読めた 1.0 -4.0
+もう一度読む
+読めた 1.0 -4.0
+最後の数が壊れた保存
+断った 1.0 -4.0 6.0
+途中で切れた保存
+断った 1.0 -4.0 6.0
+余りのある保存
+断った 1.0 -4.0 6.0
+空の保存
+読めた
+空から読む
+読めた 1.0 -4.0
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 ### 課題 1　保存した置き方を調べる
 

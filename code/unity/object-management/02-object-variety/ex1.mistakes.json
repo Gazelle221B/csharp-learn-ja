@@ -1,0 +1,7 @@
+[
+  { "name": "いつも次の整数を個数にした", "replace": { "version == 0 ? header : next": "next" } },
+  { "name": "いつも先頭の整数を個数にした", "replace": { "version == 0 ? header : next": "header" } },
+  { "name": "版の符号を戻していない", "replace": { "header < 0 ? -header : 0": "header < 0 ? header : 0" } },
+  { "name": "負ならどれも 1 版にした", "replace": { "header < 0 ? -header : 0": "header < 0 ? 1 : 0" } },
+  { "name": "0 版と新しい版の読み方が逆", "replace": { "version == 0 ? header : next": "version != 0 ? header : next" } }
+]

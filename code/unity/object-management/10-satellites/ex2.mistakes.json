@@ -1,0 +1,8 @@
+[
+  { "name": "二つの矢印を逆に使った", "replace": { "cosOffset * MathF.Cos(angle) + sinOffset * MathF.Sin(angle)": "cosOffset * MathF.Sin(angle) + sinOffset * MathF.Cos(angle)" } },
+  { "name": "親の位置を足していない", "replace": { "focalShape.Shape.transform.localPosition\n                + cosOffset": "cosOffset" } },
+  { "name": "動かした後の位置を覚えた", "replace": { "previousPosition = shape.transform.localPosition;\n            shape.transform.localPosition =": "shape.transform.localPosition =", "+ sinOffset * MathF.Sin(angle);": "+ sinOffset * MathF.Sin(angle);\n            previousPosition = shape.transform.localPosition;" } },
+  { "name": "動いた距離を秒数で割っていない", "replace": { "(shape.transform.localPosition - previousPosition) / deltaTime": "shape.transform.localPosition - previousPosition" } },
+  { "name": "0 秒の更新でも割った", "replace": { "deltaTime > 0f\n            ?": "deltaTime >= 0f\n            ?" } },
+  { "name": "離れた後も振る舞いを残した", "replace": { "return false;": "return true;" } }
+]

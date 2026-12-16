@@ -1,0 +1,7 @@
+[
+  { "name": "形があるかだけを調べた", "replace": { "shape != null && shape.InstanceId == instanceId": "shape != null" } },
+  { "name": "番号が進んだ形も、同じ形とみなした", "replace": { "shape.InstanceId == instanceId": "shape.InstanceId >= instanceId" } },
+  { "name": "貸出番号を覚えていない", "replace": { "shape != null ? shape.InstanceId : -1": "0" } },
+  { "name": "番号が違うときだけ追った", "replace": { "shape.InstanceId == instanceId": "shape.InstanceId != instanceId" } },
+  { "name": "形がない組でも番号を読んだ", "replace": { "shape != null && shape.InstanceId == instanceId": "shape!.InstanceId == instanceId" } }
+]

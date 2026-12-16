@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 11
 module:
-  minutes: 80
+  minutes: 90
   level: 中級
   objectives:
     - 移動や回転を分けて、必要な動きだけを形に足せる
@@ -24,7 +24,7 @@ references:
     url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/ScriptableObject.CreateInstance.html
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary } from '../../../../components';
+import { Exercise, Quiz, Summary } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { behaviorDiagrams } from '../../../../viz/unity/ratio-12-objects-late';
 import ObjectInputCode from '../../../../../unity/Assets/ObjectManagement/09-shape-behavior/Scripts/ObjectInput.cs?raw';
@@ -91,6 +91,46 @@ previousOscillation = oscillation;
 <ConceptDiagram diagram={behaviorDiagrams.wave} />
 
 Inspector の **Spawn Config** で **Oscillation Direction**、**Oscillation Amplitude**、**Oscillation Frequency** を設定します。方向は最初は **Upward** にします。振幅か周波数のどちらかが 0 なら、往復の振る舞いを足しません。
+
+<Exercise
+  id="unity-object-management-09-ex1"
+  title="形に付ける振る舞いを選ぶ"
+  starter="unity/object-management/09-shape-behavior/ex1.starter.cs"
+  solution="unity/object-management/09-shape-behavior/ex1.cs"
+  hints={[
+    "動かない形に移動を付けても、何も起きない更新が増えるだけです。負の速さは逆向きに進む値なので、0 とは分けて考えます。",
+    "移動は、speed が 0 と違うかを調べます。往復は、amplitude と frequency の両方が 0 と違うときだけ足します。回転を足す行の形が、そのまま手がかりになります。",
+  ]}
+>
+
+回転を足す行に続けて、移動と往復を足すかどうかを決めてください。移動は、速さが 0 でなければ足します。往復は、振幅 `amplitude` と周波数 `frequency` のどちらかが 0 なら足しません。
+
+負の値も使います。負の速さでは逆向きに進み、負の振幅では逆側から揺れ始めます。
+
+ここでは、足した振る舞いを名前で表します。Unity では、`AddBehavior` で形の一覧に足した振る舞いだけが、毎回の更新で動きます。
+
+**期待される出力**
+
+```text
+三つとも使う
+  回転 移動 往復
+その場で回る
+  回転
+振幅が 0
+  移動
+周波数が 0
+  移動
+両方そろった往復
+  往復
+逆向きに進む
+  移動
+逆側から揺れる
+  往復
+全部 0
+  なし
+```
+
+</Exercise>
 
 ![生成ゾーンの Inspector に、往復の方向・中心からの距離・1 秒あたりの回数を決める欄が並んでいます。](../../../../assets/unity/object-management/09-shape-behavior/behavior-inspector.png)
 
@@ -190,7 +230,50 @@ Inspector の **Spawn Config** で **Oscillation Direction**、**Oscillation Amp
 
 <ConceptDiagram diagram={behaviorDiagrams.loadWait} />
 
+## 演習
+
+<Exercise
+  id="unity-object-management-09-ex2"
+  title="前回との差だけを足して、進みながら揺らす"
+  starter="unity/object-management/09-shape-behavior/ex2.starter.cs"
+  solution="unity/object-management/09-shape-behavior/ex2.cs"
+  hints={[
+    "形の位置には、前の更新で足したずれがもう入っています。今回のずれとの違いだけを足すと、移動で進んだ分が残ります。返した振る舞いは、次の形でもう一度使われます。",
+    "Shape では、Age に deltaTime を足してから for 文で一覧をたどります。往復では、MathF.Sin に一周の角度、Frequency、形の Age を掛けた値を渡します。結果から previousOscillation を引いて Offset に掛け、位置に足します。Recycle では previousOscillation を 0 に戻します。",
+  ]}
+>
+
+TODO は三か所です。`Shape.GameUpdate` では、年齢 `Age` を進めてから、一覧の振る舞いを前から順に更新します。
+
+`OscillationShapeBehavior` の `GameUpdate` では、今の波の高さを求め、前回の高さとの差だけ位置をずらします。`Recycle` では、覚えた高さを 0 に戻します。戻さないと、次に借りた形が、揺れの中心からずれてしまいます。
+
+表示は、形の年齢と、位置の X・Y・Z です。どの形も `(0, 3, 0)` から始めます。波を求める `MathF.Sin` と `MathF.PI` は、Unity の `Mathf.Sin` と `Mathf.PI` と同じ働きです。
+
+Unity では、ゾーンから出た形が、進みながら上下へ揺れます。
+
+**期待される出力**
+
+```text
+[進みながら揺れる]
+0.250 秒 0.50 4.00 0.00
+0.500 秒 1.00 3.00 0.00
+0.750 秒 1.50 2.00 0.00
+0.875 秒 1.75 2.29 0.00
+[返して、揺れだけで借りる]
+0.500 秒 0.00 5.00 0.00
+1.500 秒 0.00 1.00 0.00
+[返して、斜めに揺らす]
+1.000 秒 1.00 3.00 -1.50
+1.500 秒 0.71 3.00 -1.06
+[返して、動かさない]
+0.500 秒 0.00 3.00 0.00
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 ### 課題 1　進むだけの形と、揺れながら進む形を見分ける
 

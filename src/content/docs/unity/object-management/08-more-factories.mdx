@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 10
 module:
-  minutes: 85
+  minutes: 95
   level: 中級
   objectives:
     - 複数の MeshRenderer を持つ複合シェイプを作り、部品ごとに色を変えられる
@@ -26,7 +26,7 @@ references:
     url: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/MaterialPropertyBlock.html
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary } from '../../../../components';
+import { Exercise, Quiz, Summary } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { factoriesDiagrams } from '../../../../viz/unity/ratio-12-objects-late';
 import shapeCode from '../../../../../unity/Assets/ObjectManagement/08-more-factories/Scripts/Shape.cs?raw';
@@ -113,6 +113,51 @@ public void Recycle() => OriginFactory.Reclaim(this);
 
 `ShapeFactory` はアセットなので、エディターの再生を終えても非公開フィールドがメモリに残ることがあります。そのため `factoryId` には `NonSerialized` 属性を付けて `int.MinValue` から始め、再生開始時や読み直し時の `OnEnable` で正しく番号を振り直します。
 
+<Exercise
+  id="unity-object-management-08-ex1"
+  title="工場の番号を一度だけ決める"
+  starter="unity/object-management/08-more-factories/ex1.starter.cs"
+  solution="unity/object-management/08-more-factories/ex1.cs"
+  hints={[
+    "調べることは二つあります。工場に番号がまだないことと、入れようとしている値が本物の番号であることです。両方そろったときだけ入れます。",
+    "factoryId は int.MinValue と等しいか、value は int.MinValue と違うかを調べ、「かつ」でつなぎます。合わなければ else で LogError を呼びます。0 番も本物の番号です。",
+  ]}
+>
+
+`FactoryId` の `set` を書いてください。工場の番号が未設定で、新しい値が本物の番号のときだけ入れます。それ以外では、値を変えずに `LogError` を呼びます。
+
+`int.MinValue` は、`int` で表せる一番小さい値です。ここでは番号ではなく、「まだ決まっていない」という印に使います。
+
+Unity では、途中で番号が変わらないので、保存した形を同じ工場から作り直せます。
+
+**期待される出力**
+
+```text
+[単純な形の工場]
+0 番を入れる
+  今: 0 番
+1 番を入れる
+  変えられません
+  今: 0 番
+0 番を入れる
+  変えられません
+  今: 0 番
+[複合シェイプの工場]
+未設定の印を入れる
+  変えられません
+  今: 未設定の印
+2 番を入れる
+  今: 2 番
+未設定の印を入れる
+  変えられません
+  今: 2 番
+1 番を入れる
+  変えられません
+  今: 2 番
+```
+
+</Exercise>
+
 ![Game の Inspector に Shape Factories 配列が開かれており、Element 0 に Simple Shape Factory、Element 1 に Composite Shape Factory が登録されています。](../../../../assets/unity/object-management/08-more-factories/two-factories.png)
 
 5 版の保存では、各形の先頭に `FactoryId` を書きます。
@@ -191,7 +236,67 @@ public void Recycle() => OriginFactory.Reclaim(this);
 
 <ConceptDiagram diagram={factoriesDiagrams.factoryIds} />
 
+## 演習
+
+<Exercise
+  id="unity-object-management-08-ex2"
+  title="色の数が違う保存を読む"
+  starter="unity/object-management/08-more-factories/ex2.starter.cs"
+  solution="unity/object-management/08-more-factories/ex2.cs"
+  hints={[
+    "色を塗る回数、読む回数、白く塗る回数は別々に決まります。保存の色が多いときも、次の速度まで読み進める必要があります。古い版では、色の数が書かれていません。",
+    "塗れる数は、保存の色の数と部品の数の小さいほうです。そこまで読んで塗り、残りの色は ReadColor を呼ぶだけにします。部品が残れば Color.white を塗ります。Load では、Version が 5 以上、1 以上、0 の三つに分けます。",
+  ]}
+>
+
+`Load` では、保存の版に合わせて色の読み方を分けてください。5 版からは `LoadColors` を使います。1〜4 版は色を一つ読み、全部品に塗ります。0 版には色がないので、読まずに白く塗ります。
+
+`LoadColors` では、読んだ色を部品の番号順に塗ります。色が多ければ、塗らずに読み飛ばします。少なければ、残りの部品を白く塗ります。
+
+形には部品が 3 個あり、読む前は前に使った黄色が残っています。読み飛ばしを忘れると、`速度` と `次の形` がずれます。色は赤・緑・青の三つの数だけで表し、位置などの読み込みは省いています。
+
+Unity では、塗った色が複合シェイプの部品ごとの色になります。
+
+**期待される出力**
+
+```text
+[同じ数の色]
+色 赤 緑 青
+速度 1.5, 0.0, -2.0
+次の形 1 番
+[色が多い]
+色 青 赤 緑
+速度 1.5, 0.0, -2.0
+次の形 2 番
+[色が足りない]
+色 緑 白 白
+速度 1.5, 0.0, -2.0
+次の形 3 番
+[色がない]
+色 白 白 白
+速度 1.5, 0.0, -2.0
+次の形 4 番
+[4 版の一色]
+色 青 青 青
+速度 1.5, 0.0, -2.0
+次の形 5 番
+[1 版の一色]
+色 赤 赤 赤
+速度 0.0, 0.0, 0.0
+次の形 6 番
+[0 版は色なし]
+色 白 白 白
+速度 0.0, 0.0, 0.0
+次の形 7 番
+[色の数が負]
+断った
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 ### 課題 1　一部のパーツだけ固定色にする
 

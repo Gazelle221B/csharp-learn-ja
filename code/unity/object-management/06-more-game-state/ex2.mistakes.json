@@ -1,0 +1,8 @@
+[
+  { "name": "値を戻した後で、新しいゲームの準備をした", "replace": { "BeginNewGame();\n        if (version >= 3)": "if (version >= 3)", "for (int i = 0; i < count; i++) shapes.Add(reader.ReadInt32());": "BeginNewGame();\n        for (int i = 0; i < count; i++) shapes.Add(reader.ReadInt32());" } },
+  { "name": "進み具合を速さより先に読んだ", "replace": { "savedCreationSpeed = reader.ReadSingle();\n            savedCreationProgress = reader.ReadSingle();": "savedCreationProgress = reader.ReadSingle();\n            savedCreationSpeed = reader.ReadSingle();" } },
+  { "name": "振り直す設定を逆に読んだ", "replace": { "if (!reseedOnLoad)": "if (reseedOnLoad)" } },
+  { "name": "振り直す設定を見ていない", "replace": { "if (!reseedOnLoad) ": "" } },
+  { "name": "新しいゲームの準備をしていない", "replace": { "BeginNewGame();\n        if (version >= 3)": "if (version >= 3)" } },
+  { "name": "3 版だけを読んでいない", "replace": { "if (version >= 3)\n        {\n            savedRandom": "if (version > 3)\n        {\n            savedRandom" } }
+]

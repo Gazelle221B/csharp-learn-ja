@@ -1,0 +1,8 @@
+[
+  { "name": "個数と同じ番号を、範囲の中と数えた", "replace": { "shapeId < prefabs.Length\n            && prefabs[shapeId] != null": "shapeId <= prefabs.Length\n            && prefabs[shapeId] != null" } },
+  { "name": "空の欄を確かめていない", "replace": { "            && prefabs[shapeId] != null\n": "", "\n            && materials[materialId] != null": "" } },
+  { "name": "材質の番号を先に読んだ", "replace": { "int shapeId = version == 0 ? 0 : reader.ReadInt32();\n        int materialId = version == 0 ? 0 : reader.ReadInt32();": "int materialId = version == 0 ? 0 : reader.ReadInt32();\n        int shapeId = version == 0 ? 0 : reader.ReadInt32();" } },
+  { "name": "色を位置より先に読んだ", "replace": { "Vector3 position = ReadVector3(reader);\n        Color color = version == 0 ? Color.white : ReadColor(reader);": "Color color = version == 0 ? Color.white : ReadColor(reader);\n        Vector3 position = ReadVector3(reader);" } },
+  { "name": "0 版でも色を読んだ", "replace": { "version == 0 ? Color.white : ReadColor(reader)": "ReadColor(reader)" } },
+  { "name": "0 版の色を黒で補った", "replace": { "version == 0 ? Color.white :": "version == 0 ? new Color(0f, 0f, 0f, 1f) :" } }
+]

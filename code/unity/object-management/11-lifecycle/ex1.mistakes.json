@@ -1,0 +1,7 @@
+[
+  { "name": "ずっと同じ速さで育てた", "replace": { "s = (3f - 2f * s) * s * s;": "" } },
+  { "name": "s を掛ける回数が一回足りない", "replace": { "(3f - 2f * s) * s * s": "(3f - 2f * s) * s" } },
+  { "name": "3 と 2 を入れ替えた", "replace": { "3f - 2f * s": "2f - 3f * s" } },
+  { "name": "育つ秒数で割っていない", "replace": { "age / duration": "age" } },
+  { "name": "元の大きさを掛けていない", "replace": { "return s * originalScale;": "return s;" } }
+]

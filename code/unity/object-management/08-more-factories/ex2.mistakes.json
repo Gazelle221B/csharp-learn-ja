@@ -1,0 +1,8 @@
+[
+  { "name": "余った色を読み飛ばしていない", "replace": { "for (; i < count; i++) reader.ReadColor();": "" } },
+  { "name": "足りない部品に、前の色が残った", "replace": { "for (; i < colors.Length; i++) SetColor(Color.white, i);": "" } },
+  { "name": "部品より多い色も塗ろうとした", "replace": { "int max = count <= colors.Length ? count : colors.Length;": "int max = count;" } },
+  { "name": "古い版の色を、最初の部品だけに塗った", "replace": { "else SetColor(reader.Version > 0 ? reader.ReadColor() : Color.white);": "else SetColor(reader.Version > 0 ? reader.ReadColor() : Color.white, 0);" } },
+  { "name": "色のない 0 版でも色を読んだ", "replace": { "reader.Version > 0 ? reader.ReadColor() : Color.white": "reader.ReadColor()" } },
+  { "name": "4 版にも色の数があると考えた", "replace": { "reader.Version >= 5": "reader.Version >= 4" } }
+]

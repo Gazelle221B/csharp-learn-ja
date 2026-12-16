@@ -1,0 +1,7 @@
+[
+  { "name": "番号があっても上書きした", "replace": { "factoryId == int.MinValue && value != int.MinValue": "value != int.MinValue" } },
+  { "name": "未設定の印を、番号として受け取った", "replace": { "factoryId == int.MinValue && value != int.MinValue": "factoryId == int.MinValue" } },
+  { "name": "片方の条件だけで入れた", "replace": { "factoryId == int.MinValue && value": "factoryId == int.MinValue || value" } },
+  { "name": "0 番を受け取らない", "replace": { "value != int.MinValue)": "value > 0)" } },
+  { "name": "番号があるときだけ入れた", "replace": { "if (factoryId == int.MinValue": "if (factoryId != int.MinValue" } }
+]

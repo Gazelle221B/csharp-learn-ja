@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 9
 module:
-  minutes: 90
+  minutes: 100
   level: 中級
   objectives:
     - 形に回転速度と移動速度を持たせ、一括更新で動かせる
@@ -26,7 +26,7 @@ references:
     url: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/EditorGUI.MinMaxSlider.html
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary } from '../../../../components';
+import { Exercise, Quiz, Summary } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { earlyObjectDiagrams } from '../../../../viz/unity/ratio-12-objects-early';
 import floatRangeCode from '../../../../../unity/Assets/ObjectManagement/07-configuring-shapes/Scripts/FloatRange.cs?raw';
@@ -152,6 +152,40 @@ public FloatRange hue, saturation, value;
 
 <ConceptDiagram diagram={earlyObjectDiagrams.sliderFlow} />
 
+<Exercise
+  id="unity-object-management-07-ex1"
+  title="最大値を、最小値より下げない"
+  starter="unity/object-management/07-configuring-shapes/ex1.starter.cs"
+  solution="unity/object-management/07-configuring-shapes/ex1.cs"
+  hints={[
+    "最大値の下の端は、最小値です。範囲の下の端と比べるだけでは、最小値より小さい最大値が残ります。",
+    "最小値を直す 2 行と同じ形です。if では minValue と比べ、小さければ minValue にそろえます。else if では limitMax と比べ、大きければ limitMax にそろえます。",
+  ]}
+>
+
+数値欄へ手で入力した値を、決めた範囲に収めます。最小値を直す所は書いてあります。続けて、最大値 `maxValue` を、直した後の `minValue` から `limitMax` までに収めてください。
+
+`0.75〜0.25` のように左右が逆なら、最大値を最小値と同じ `0.75` にします。範囲の端は 0 と 1 とは限らないので、`limitMax` を使います。
+
+Unity では、この 2 つの値が `FloatRange` の `min` と `max` に入り、その間から色が選ばれます。
+
+**期待される出力**
+
+```text
+0〜1 に収める
+0.25〜0.75→0.25〜0.75
+-0.50〜1.50→0.00〜1.00
+0.75〜0.25→0.75〜0.75
+0.50〜-0.25→0.50〜0.50
+1.50〜1.25→1.00〜1.00
+0.5〜2 に収める
+0.75〜1.50→0.75〜1.50
+0.25〜2.50→0.50〜2.00
+0.00〜0.25→0.50〜0.50
+```
+
+</Exercise>
+
 ![Sphere Spawn Zone の Inspector で、Speed・Angular Speed・Scale が1行に並び、Color の Hue・Saturation・Value が数値欄付きの最小・最大スライダーで表示されています。](../../../../assets/unity/object-management/07-configuring-shapes/spawn-config.png)
 
 **問い**　`FloatRange` には `FloatRangeDrawer` があり、色の欄にはさらに `[FloatRangeSlider(0f, 1f)]` も付いています。両方が当てはまるとき Unity はどちらの描画を使うでしょうか。属性向けと型向けの優先順位を確かめます。
@@ -218,7 +252,66 @@ public FloatRange hue, saturation, value;
 
 <Code code={floatRangeSliderDrawerCode} lang="csharp" title="Assets/ObjectManagement/07-configuring-shapes/Editor/FloatRangeSliderDrawer.cs" />
 
+## 演習
+
+<Exercise
+  id="unity-object-management-07-ex2"
+  title="ゾーンごとの向きと、親の設定を使い分ける"
+  starter="unity/object-management/07-configuring-shapes/ex2.starter.cs"
+  solution="unity/object-management/07-configuring-shapes/ex2.cs"
+  hints={[
+    "外向きは、ゾーンの中心から形への矢印です。矢印の長さは速さに関係しないので、1 にそろえます。上書きするときも、場所だけは子ゾーンから借ります。",
+    "switch 文で MovementDirection ごとに分け、transform の up と forward、Random.onUnitSphere を使います。外向きは、形の位置から中心の位置を引いて normalized を読みます。複合ゾーンは、if で base と子ゾーンのどちらかの ConfigureSpawn を一回だけ呼びます。",
+  ]}
+>
+
+TODO は二か所です。`SpawnZone.ConfigureSpawn` では、設定に合わせて動く向き `direction` を選んでください。`Forward` はゾーンの前、`Upward` はゾーンの上、`Outward` は中心から形へ向かう向き、`Random` は `Random.onUnitSphere` です。
+
+`CompositeSpawnZone.ConfigureSpawn` では、`overrideConfig` がオンなら親の設定を使います。オフなら、`NextIndex` で選んだ子ゾーンに任せます。`NextIndex` は、呼ぶたびに次の番号へ進みます。
+
+親の設定を使うときは、`base.ConfigureSpawn` の中で `SpawnPoint` が読まれ、そこで子ゾーンの番号が進みます。大きさ・回転・速さの範囲は省き、速さは決まった数にしています。
+
+Unity では、`Velocity` が `GameUpdate` で位置に足され、形がその向きへ進みます。
+
+**期待される出力**
+
+```text
+[一つのゾーン]
+青 (1.0, 2.0, 3.0)
+速さ (0.0, 0.0, 2.0)
+赤 (4.0, 0.0, 0.0)
+速さ (1.2, 1.6, 0.0)
+緑 (4.0, 4.0, 0.0)
+速さ (0.9, 1.2, 0.0)
+緑 (1.0, 0.0, 0.0)
+速さ (0.0, 0.0, 0.0)
+白 (0.0, 0.0, 5.0)
+速さ (-3.0, 0.0, 0.0)
+[子の設定を使う]
+青 (1.0, 2.0, 3.0)
+速さ (0.0, 0.0, 2.0)
+赤 (4.0, 0.0, 0.0)
+速さ (1.2, 1.6, 0.0)
+緑 (4.0, 4.0, 0.0)
+速さ (0.9, 1.2, 0.0)
+青 (1.0, 2.0, 3.0)
+速さ (0.0, 0.0, 2.0)
+[親の設定でそろえる]
+橙 (1.0, 2.0, 3.0)
+速さ (0.3, 0.4, 0.0)
+橙 (4.0, 0.0, 0.0)
+速さ (0.3, 0.4, 0.0)
+橙 (4.0, 4.0, 0.0)
+速さ (0.3, 0.4, 0.0)
+橙 (1.0, 2.0, 3.0)
+速さ (0.3, 0.4, 0.0)
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 ### 課題 1　Outward と Forward の違いを比べる
 
