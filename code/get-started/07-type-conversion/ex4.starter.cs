@@ -1,5 +1,5 @@
 double weight = 62.8;
-double weight2 = 62.2;
+double weight2 = 61.2;
 // TODO: 4 つの 0 を、weight か weight2 を使った式に書き換える
 int cut = 0;        // weight の小数部を切り捨てた整数
 int cut2 = 0;       // weight2 の小数部を切り捨てた整数

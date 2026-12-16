@@ -147,13 +147,14 @@ import { operatorDiagrams } from '../../../viz/csharp/ratio-3-operators';
 <ConceptDiagram diagram={operatorDiagrams.guardOrder} />
 
 <Exercise id="gs-06-ex5" title="0 人の組でも止まらない式" starter="get-started/06-operators/ex5.starter.cs" solution="get-started/06-operators/ex5.cs" hints={["調べることは 2 つです。「人数が 0 でない」と「1 人分が 5 個以上」を、「かつ」の記号でつなぎます。", "1 人分は candies を人数で割ると出ます。この割り算は、つなぐ記号の右側に書きます。"]}>
-キャンディー 20 個を、組の全員に同じ数ずつ配ります。
-「人数が 0 でなく、かつ 1 人分が 5 個以上」かを、3 つの組で調べてください。0 人の C 組でも、プログラムが止まらないようにします。
+キャンディー 20 個を、組の全員に同じ数ずつ配ります。余った分は配りません。
+「人数が 0 でなく、かつ 1 人分が 5 個以上」かを、4 つの組で調べてください。0 人の C 組でも、プログラムが止まらないようにします。
 
 ```text
 A 組: True
 B 組: False
 C 組: False
+D 組: True
 ```
 </Exercise>
 

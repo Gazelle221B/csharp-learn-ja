@@ -1,9 +1,9 @@
 double weight = 62.8;
-double weight2 = 62.2;
-// 切り捨ては、小数部の大きさに関係なく 62 になる
+double weight2 = 61.2;
+// 切り捨ては、小数部の大きさに関係なく整数部分が残る
 int cut = (int)weight;
 int cut2 = (int)weight2;
-// 丸めは、近いほうの整数になるので結果が分かれる
+// 丸めは近いほうへ動く。62.8 は上がり、61.2 は下がる
 int rounded = (int)Math.Round(weight);
 int rounded2 = (int)Math.Round(weight2);
 Console.WriteLine($"切り捨て: {cut} と {cut2}");

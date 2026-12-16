@@ -71,14 +71,14 @@ import { conversionDiagrams } from '../../../viz/csharp/ratio-7-conversion';
 :::
 
 <Exercise id="gs-07-ex4" title="切り捨てと丸めを見比べる" starter="get-started/07-type-conversion/ex4.starter.cs" solution="get-started/07-type-conversion/ex4.cs" hints={["切り捨ては、整数の型名をかっこで囲んで、weight の前に書きます。weight2 も同じです。", "近い整数は、Math.Round に元の値を渡してから、その結果を整数へキャストします。2 つの値に同じ書き方を使います。"]}>
-`weight`(62.8)と `weight2`(62.2)から、切り捨てた整数と、いちばん近い整数を作ってください。
-`62` や `63` を直接書かず、`weight` と `weight2` を使った式にします。
+`weight`(62.8)と `weight2`(61.2)から、切り捨てた整数と、いちばん近い整数を作ってください。
+`61`、`62`、`63` を直接書かず、`weight` と `weight2` を使った式にします。
 元の値が変わらないことも、最後の行で確かめます。
 
 ```text
-切り捨て: 62 と 62
-近い整数: 63 と 62
-元の値: 62.8 と 62.2
+切り捨て: 62 と 61
+近い整数: 63 と 61
+元の値: 62.8 と 61.2
 ```
 </Exercise>
 
