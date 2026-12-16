@@ -23,7 +23,7 @@ references:
   - title: 'Microsoft Learn — Windows が次に動かすスレッドを決めるしくみ'
     url: https://learn.microsoft.com/ja-jp/windows/win32/procthread/scheduling
 ---
-import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import RoundRobin from '../../../viz/systems/RoundRobin.astro';
 import { figures as f } from '../../../viz/systems/process-figures';
@@ -35,6 +35,8 @@ import { figures as f } from '../../../viz/systems/process-figures';
 
 [前の回](../03-machine/)の機械も、命令を 1 つずつしか読めませんでした。
 それでも音楽を聞きながら文書を書けるのは、CPU が先生のように、いくつもの仕事を素早く回るからです。
+
+<MediaFigure id="process-and-threads" />
 
 ## 同じアプリを 2 つ開くと、何が 2 つになるか
 

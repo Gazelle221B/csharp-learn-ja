@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { join, relative, sep } from 'node:path';
@@ -37,9 +38,12 @@ function figuresIn(source) {
   return found;
 }
 
-test('絵と動画は 12 件で、どれも説明があり、大きすぎない', () => {
-  assert.equal(entries.length, 12);
-  assert.equal(entries.filter(([, item]) => item.video).length, 3);
+test('絵と動画は 24 件で、どれも説明があり、大きすぎない', () => {
+  assert.equal(entries.length, 24);
+  assert.deepEqual(
+    entries.filter(([, item]) => item.video).map(([id]) => id).sort(),
+    ['async-await', 'double-buffer', 'events', 'graph-routes', 'value-and-reference'],
+  );
   for (const [id, { image, video, alt, caption }] of entries) {
     assert.ok(alt?.trim(), `${id}: alt がありません`);
     assert.ok(caption?.trim(), `${id}: caption がありません`);
@@ -51,13 +55,25 @@ test('絵と動画は 12 件で、どれも説明があり、大きすぎない'
   }
 });
 
+test('絵・動画・説明は、ほかの項目と重ならない', () => {
+  const files = entries.flatMap(([, { image, video }]) => [image, video].filter(Boolean));
+  const contents = files.map((url) => createHash('sha256').update(readFileSync(fileURLToPath(url))).digest('hex'));
+  for (const [name, values] of [
+    ['ファイルの中身', contents],
+    ['alt', entries.map(([, item]) => item.alt)],
+    ['caption', entries.map(([, item]) => item.caption)],
+  ]) {
+    assert.equal(new Set(values).size, values.length, `${name}が重なっています`);
+  }
+});
+
 test('src/assets/media に使っていないファイルがない', () => {
   const used = new Set(entries.flatMap(([, { image, video }]) => [image, video].filter(Boolean)));
   const unused = readdirSync(mediaDirectory).filter((file) => !used.has(pathToFileURL(join(mediaDirectory, file)).href));
   assert.deepEqual(unused, []);
 });
 
-test('MediaFigure の id はすべて実在し、12 件すべてがページで使われる', () => {
+test('MediaFigure の id はすべて実在し、24 件すべてがページで使われる', () => {
   const used = new Set();
   for (const entry of readdirSync(docsDirectory, { recursive: true, withFileTypes: true })) {
     if (!entry.isFile() || !entry.name.endsWith('.mdx')) continue;

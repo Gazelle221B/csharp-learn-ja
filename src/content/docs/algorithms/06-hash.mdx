@@ -23,7 +23,7 @@ references:
   - title: 'Princeton — ハッシュの衝突を解決する方法（英語）'
     url: https://algs4.cs.princeton.edu/34hash/
 ---
-import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { figures as f } from '../../../viz/algorithms/last-hash';
 
@@ -33,6 +33,8 @@ import { figures as f } from '../../../viz/algorithms/last-hash';
 
 [コレクション](../../control-flow/05-collections/)では、辞書がキーから探す場所を絞る様子を見ました。
 今度は同じ場所に何件も集めてみます。手荷物を返して空きができた後も、残りを探せるようにしましょう。
+
+<MediaFigure id="hash-table" />
 
 ## どの棚の、何枚目か
 

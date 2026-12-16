@@ -23,7 +23,7 @@ references:
   - title: 'Microsoft Learn — 整列済みの配列で使う Array.BinarySearch'
     url: https://learn.microsoft.com/ja-jp/dotnet/api/system.array.binarysearch?view=net-10.0
 ---
-import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import FirstFigure from '../../../viz/algorithms/first-figure.astro';
 import FirstStill from '../../../viz/algorithms/first-still.astro';
@@ -34,6 +34,8 @@ import { search as d } from '../../../viz/algorithms/first-diagrams';
 
 控えが 8 枚なら、上から 1 枚ずつ見ればすぐです。では、1000 枚だったら?
 この回では、**10 枚見るだけ** で 1000 枚の中から見つける方法を作ります。その代わり、束には 1 つだけ条件が付きます。
+
+<MediaFigure id="binary-search" />
 
 ## 前から順に見る
 

@@ -23,12 +23,14 @@ references:
   - title: 'SQLite — JOIN の構文図（英語）'
     url: https://www.sqlite.org/syntax/join-clause.html
 ---
-import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import { diagrams } from '../../../viz/database/03-join.mjs';
 
 戸棚を整理するので、一度もいれていない袋を探します。
 名前の横に一杯ずつの記録を並べたところ、探していたほうじ茶だけが消えました。
 どの段階で消えたのか、袋と記録のカードを重ねて追いましょう。
+
+<MediaFigure id="database-join" />
 
 ブラウザの実行例と演習は **C# の模型** です。[二重のループ](../../control-flow/03-loops/)で組を作ります。
 **SQL は SQLite 用** です。空のデータベースに次の準備を一度入れ、下へ進みます。

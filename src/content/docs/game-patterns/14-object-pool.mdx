@@ -27,13 +27,15 @@ references:
     url: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Pool.ObjectPool_1.html
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { objectPoolDiagrams } from '../../../viz/game-patterns/diagrams-13to17';
 import sceneCode from '../../../../unity/Assets/GamePatterns/14-object-pool/Scripts/GamePatterns14Scene.cs?raw';
 
 [第13回](../13-flyweight/)では、同じ値を 1 つにして分け合いました。この回は、**すぐ消える物を何度も作る**ときの作り方を考えます。
 題材は、シャボン玉の機械です。ボタンを押すと玉を吹き、玉は少し飛ぶと割れます。
+
+<MediaFigure id="object-pool" />
 
 ## 吹くたびに作って、割れたら捨てる
 

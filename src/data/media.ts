@@ -8,15 +8,29 @@
 import type { ImageMetadata } from 'astro';
 import asyncAwaitVideo from '../assets/media/async-await.mp4';
 import asyncAwait from '../assets/media/async-await.webp';
+import binarySearch from '../assets/media/binary-search.webp';
 import classesAndObjects from '../assets/media/classes-and-objects.webp';
+import databaseIndex from '../assets/media/database-index.webp';
+import databaseJoin from '../assets/media/database-join.webp';
 import disposeAndUsing from '../assets/media/dispose-and-using.webp';
+import doubleBufferVideo from '../assets/media/double-buffer.mp4';
+import doubleBuffer from '../assets/media/double-buffer.webp';
 import eventsVideo from '../assets/media/events.mp4';
 import events from '../assets/media/events.webp';
 import exceptions from '../assets/media/exceptions.webp';
+import graphRoutesVideo from '../assets/media/graph-routes.mp4';
+import graphRoutes from '../assets/media/graph-routes.webp';
+import hashTable from '../assets/media/hash-table.webp';
+import httpRoundtrip from '../assets/media/http-roundtrip.webp';
 import interfaces from '../assets/media/interfaces.webp';
 import linqPipeline from '../assets/media/linq-pipeline.webp';
 import loops from '../assets/media/loops.webp';
+import memoryPages from '../assets/media/memory-pages.webp';
+import networkPorts from '../assets/media/network-ports.webp';
 import nullable from '../assets/media/nullable.webp';
+import objectPool from '../assets/media/object-pool.webp';
+import processAndThreads from '../assets/media/process-and-threads.webp';
+import spatialPartition from '../assets/media/spatial-partition.webp';
 import threadsAndSync from '../assets/media/threads-and-sync.webp';
 import valueAndReferenceVideo from '../assets/media/value-and-reference.mp4';
 import valueAndReference from '../assets/media/value-and-reference.webp';
@@ -34,7 +48,19 @@ export type MediaId =
   | 'linq-pipeline'
   | 'dispose-and-using'
   | 'async-await'
-  | 'threads-and-sync';
+  | 'threads-and-sync'
+  | 'binary-search'
+  | 'hash-table'
+  | 'graph-routes'
+  | 'process-and-threads'
+  | 'memory-pages'
+  | 'network-ports'
+  | 'http-roundtrip'
+  | 'database-join'
+  | 'database-index'
+  | 'double-buffer'
+  | 'object-pool'
+  | 'spatial-partition';
 
 export interface MediaItem {
   /** 静止画。動画があるときは、再生前に見せる絵にもなります。 */
@@ -108,5 +134,67 @@ export const mediaItems: Record<MediaId, MediaItem> = {
     image: threadsAndSync,
     alt: '川にかかる狭い橋の真ん中に紫の門があり、両岸でロボットが1体ずつ待っている',
     caption: '狭い門は、1人ずつ順番に通ります。2人が同じものを書き換えるときも、順番を決めます。',
+  },
+  'binary-search': {
+    image: binarySearch,
+    alt: '本が並ぶ木の棚。右半分はうすい紫のすりガラスの向こうでかすみ、小さなロボットが左半分の端の紫に光る本に触れている',
+    caption: '真ん中の1冊を確かめると、並び順から、ないほうの半分が分かります。残った半分だけを、同じように調べていきます。',
+  },
+  'hash-table': {
+    image: hashTable,
+    alt: '色分けされた棚の前で、小さなロボットが丸い札を紫の区画に入れていて、札のまわりが光っている。右どなりの紫の区画にも丸い札が1枚ある',
+    caption: '札を手がかりに、入れる棚を決めます。探すときも同じ決め方で棚を選び、そこから調べます。',
+  },
+  'graph-routes': {
+    image: graphRoutes,
+    video: graphRoutesVideo,
+    alt: '海に5つの島がある。左の島、中央に並ぶ2つの島、そばに船が停まる右の島は、途切れずに続く紫の道でつながり、中央の2つの島へは途中から短い道が分かれている。その下の海では、点線の航路が左の島と右の島を結ぶ。右上に離れた1つの島には、どの線も届いていない。動画では光の粒が紫の道を左の島から右の島まで進む',
+    caption: '港と航路のつながりをたどる別の例です。線がつながっていない島へは、どうたどっても着けません。',
+  },
+  'process-and-threads': {
+    image: processAndThreads,
+    alt: '紫の作業台に赤いお盆が置かれ、小さなロボットが青緑のお盆を手にしている。台の右には光る砂時計、左の床には色違いのお盆が重ねてある',
+    caption: '作業台が1つなら、お盆を入れ替えながら仕事を進めます。CPU も同じように、短い時間で交代していくつもの仕事を回します。',
+  },
+  'memory-pages': {
+    image: memoryPages,
+    alt: '木の机に4つの枠が並び、3つには桃色・青・緑の紙が入り、右端の1つは空いている。左の引き出しの上には紙が重ねてあり、小さなロボットが紫に光る紙を持っている',
+    caption: '机の枠の数には限りがあるので、要る紙を持ってきて入れます。主記憶も、限られた場所に要る分を置いて使います。',
+  },
+  'network-ports': {
+    image: networkPorts,
+    alt: '建物の壁に、丸い黄色の窓、紫に光るアーチ形の窓、四角い青緑の窓が並ぶ。紫の封がついた3つの小包が、紫の窓へ向かって飛んでいる',
+    caption: '同じ建物でも、荷物を渡す窓口は分かれています。通信でも、相手の機械の中のどの窓口へ渡すかを、ポートという番号で決めます。',
+  },
+  'http-roundtrip': {
+    image: httpRoundtrip,
+    alt: 'カフェのカウンターで、薄紫の服の人と紫のエプロンのロボットが、クリーム色の封筒を両側から持っている。ロボットはもう片方の手に、飲み物のカップと札をのせた紫のお盆を持っている',
+    caption: '封筒で用件を伝えると、お盆にのせた品が返ってきます。ブラウザと店のやり取りも、行きと帰りを1組にして考えます。',
+  },
+  'database-join': {
+    image: databaseJoin,
+    alt: '左のお盆に緑・橙・薄紫の茶の壺が3つ、右のお盆に札のついた湯のみが6つ並ぶ。薄紫の壺から、紫のリボンが何本も湯のみへ伸びている',
+    caption: '1つの壺から何本もリボンが伸びるように、1種類の茶葉に何件もの記録が組になります。組が1つできるたびに、結果は1行増えます。',
+  },
+  'database-index': {
+    image: databaseIndex,
+    alt: '小さなロボットが、紫の仕切りがそろって並ぶ木の引き出しを開けている。左の床には、白いカードが乱雑に積まれている',
+    caption: '散らばったカードを1枚ずつ見る代わりに、仕切りで整理して備えます。探しやすくなりますが、整理を保つ手間もかかります。',
+  },
+  'double-buffer': {
+    image: doubleBuffer,
+    video: doubleBufferVideo,
+    alt: '丸い木の回転台に2枚のキャンバスが立っている。左には朝焼けの山の絵が完成し、右では小さなロボットが紫の絵の具で塗っている。動画ではロボットが筆を動かして右を塗り進め、左の絵は変わらない',
+    caption: '左の絵は見せたままにして、右に次の絵を描きます。描き終えてから入れ替えれば、描きかけは見えません。',
+  },
+  'object-pool': {
+    image: objectPool,
+    alt: '5つの丸い受け皿がある棚に、透き通ったシャボン玉が4つと、紫に光る小さな玉が1つのっている。そばの小さなロボットは、紫の棒の先についた玉を持っている',
+    caption: '玉を前もって棚に用意しておき、借りて使います。使い終わって返した玉はまた貸せるので、作っては捨てずに済みます。',
+  },
+  'spatial-partition': {
+    image: spatialPartition,
+    alt: '上から見た公園。道で9つの区画に分かれた芝生にハトがいる。紫の服の子どもが立つ中央の区画は薄紫に光り、中にハトが4羽いる。ほかの区画は緑のまま',
+    caption: '公園を区画に分けておけば、子どもの近くの区画にいるハトだけを調べられます。境目の近くでは、隣の区画も調べます。',
   },
 };

@@ -23,7 +23,7 @@ references:
   - title: 'Microsoft Learn — UDP で送受信する UdpClient'
     url: https://learn.microsoft.com/ja-jp/dotnet/api/system.net.sockets.udpclient?view=net-10.0
 ---
-import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import DeliveryTimeline from '../../../viz/systems/DeliveryTimeline.astro';
 import { figures as f } from '../../../viz/systems/network-figures';
@@ -35,6 +35,8 @@ import { figures as f } from '../../../viz/systems/network-figures';
 
 [前の回](../06-stream/)では、届いたバイトを 1 件ずつに組み立てました。
 今回は、その 1 件を離れた相手へ送ります。途中で消えたり、順番が入れ替わったりする場合も考えましょう。
+
+<MediaFigure id="network-ports" />
 
 ## 機械を選び、その中の窓口を選ぶ
 
