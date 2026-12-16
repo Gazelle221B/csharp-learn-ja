@@ -3,5 +3,6 @@
   { "name": "長さを 1 にそろえていない", "replace": { "-gravity.normalized": "-gravity" } },
   { "name": "いつもシーンの Y を上にした", "replace": { "Vector3 upAxis = -gravity.normalized;": "Vector3 upAxis = new Vector3(0f, 1f, 0f);" } },
   { "name": "法線の Y だけを見た", "replace": { "Vector3.Dot(upAxis, normal)": "normal.y" } },
-  { "name": "内積の符号を捨て、天井も床と同じにした", "replace": { "Vector3.Dot(upAxis, normal)": "MathF.Abs(Vector3.Dot(upAxis, normal))" } }
+  { "name": "内積の符号を捨て、天井も床と同じにした", "replace": { "Vector3.Dot(upAxis, normal)": "MathF.Abs(Vector3.Dot(upAxis, normal))" } },
+  { "name": "内積で Z どうしを足し忘れた", "replace": { "Vector3.Dot(upAxis, normal)": "(upAxis.x * normal.x + upAxis.y * normal.y)" } }
 ]

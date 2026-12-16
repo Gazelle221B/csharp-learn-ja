@@ -10,6 +10,7 @@ Vector3 platform = new Vector3(2f, 0f, 0f);
 ShowRoll("床を斜めに進む", new Vector3(3f, 0f, 4f), still, up, 1f);
 ShowRoll("動く床で止まる", new Vector3(2f, 0f, 0f), platform, up, 1f);
 ShowRoll("動く床で右へ跳ぶ", new Vector3(5f, 6f, 0f), platform, up, 0.5f);
+ShowRoll("真上へ跳ぶ", new Vector3(0f, 4f, 0f), still, up, 0.5f);
 ShowRoll("壁を押しながら登る", new Vector3(0f, 2f, 1f), still, wall, 1f);
 ShowRoll("境目より短い距離", new Vector3(0.002f, 0f, 0f), still, up, 1f);
 ShowRoll("ちょうど境目の距離", new Vector3(0.004f, 0f, 0f), still, up, 1f);

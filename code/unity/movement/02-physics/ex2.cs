@@ -2,6 +2,7 @@ const float gravityY = -9.81f;
 
 Vector3 floor = new Vector3(0f, 1f, 0f);
 Vector3 slope = new Vector3(-0.6f, 0.8f, 0f);
+Vector3 forwardSlope = new Vector3(0f, 0.8f, -0.6f);
 // 球の速度、地面の法線、跳びたい高さの順に渡します。
 Show("床で止まっている", Jump(new Vector3(0f, 0f, 0f), floor, 2f));
 Show("床で右へ進み、上昇中", Jump(new Vector3(3f, 4f, 0f), floor, 2f));
@@ -9,6 +10,9 @@ Show("床で落下中", Jump(new Vector3(0f, -3f, 0f), floor, 2f));
 Show("床で速く上昇中", Jump(new Vector3(0f, 8f, 0f), floor, 2f));
 Show("坂で上昇中", Jump(new Vector3(0f, 2f, 0f), slope, 2f));
 Show("坂で右上へ上昇中", Jump(new Vector3(3f, 4f, 0f), slope, 2f));
+Show("坂から離れながら落下中", Jump(new Vector3(-3f, -1f, 0f), slope, 2f));
+Show("奥へ上る坂で上昇中",
+    Jump(new Vector3(0f, 2f, -1f), forwardSlope, 2f));
 Show("高さ 1 で床から跳ぶ", Jump(new Vector3(0f, 0f, 0f), floor, 1f));
 
 static Vector3 Jump(
@@ -16,7 +20,7 @@ static Vector3 Jump(
 {
     float jumpSpeed = MathF.Sqrt(-2f * gravityY * jumpHeight);
     float alignedSpeed = Vector3.Dot(velocity, contactNormal);
-    // 落下中は差し引かない。引くと、初速が増えすぎてしまう
+    // 地面へ近づくときは差し引かない。引くと、初速が増えすぎてしまう
     if (alignedSpeed > 0f)
     {
         jumpSpeed = MathF.Max(jumpSpeed - alignedSpeed, 0f);

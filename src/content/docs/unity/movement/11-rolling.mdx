@@ -257,9 +257,9 @@ rotation = Quaternion.Euler(lastConnectedBody.angularVelocity *
 
 Unity では、`rotationAxis * angle` を `Quaternion.Euler` に渡し、Ball の `localRotation` に重ねます。壁を登るときは、壁の法線を面の向きに使います。
 
-`Quaternion.Euler(rotationAxis * angle)` は、授業のスクリプトに合わせた近い計算です。斜めの軸では、正確な回転と少しずれます。軸のまわりを正確に回すときは `Quaternion.AngleAxis(angle, rotationAxis)` を使います。
+`Quaternion.Euler(rotationAxis * angle)` は、授業のスクリプトに合わせた近い計算です。1回の回転角が大きいほど、ずれが大きくなることがあります。軸のまわりを正確に回すときは `Quaternion.AngleAxis(angle, rotationAxis)` を使います。
 
-動く床で止まっている球は、速度があっても回りません。跳んだ球は、横へ進んだ分だけを、空中の倍率 0.5 で回します。壁へ押し付ける分も、面に沿わないので数えません。最後の 2 つは、距離が 0.001 より短い場合と、ちょうど 0.001 の場合です。
+動く床で止まっている球は、速度があっても回りません。跳んだ球は、横へ進んだ分だけを、空中の倍率 0.5 で回します。真上へ跳んだ球は、横へ進まないので回りません。壁へ押し付ける分も、面に沿わないので数えません。最後の 2 つは、距離が 0.001 より短い場合と、ちょうど 0.001 の場合です。
 
 **期待される出力**
 
@@ -273,6 +273,9 @@ Unity では、`rotationAxis * angle` を `Quaternion.Euler` に渡し、Ball �
 動く床で右へ跳ぶ
 軸 (0.0, 0.0, -1.0)
 角度 42.97 度
+真上へ跳ぶ
+軸 (0.0, 0.0, 0.0)
+角度 0.00 度
 壁を押しながら登る
 軸 (1.0, 0.0, 0.0)
 角度 57.30 度

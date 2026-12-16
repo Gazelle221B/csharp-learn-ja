@@ -7,6 +7,8 @@ ShowClimb("正面の壁を右上へ",
     new Vector3(0f, 0f, -1f), new Vector2(0.6f, 0.8f));
 ShowClimb("正面の壁をゆっくり登る",
     new Vector3(0f, 0f, -1f), new Vector2(0.3f, 0.4f));
+ShowClimb("正面の壁を左下へ",
+    new Vector3(0f, 0f, -1f), new Vector2(-0.6f, -0.8f));
 ShowClimb("左の壁を右上へ",
     new Vector3(1f, 0f, 0f), new Vector2(0.6f, 0.8f));
 ShowClimb("張り出した壁を右へ",

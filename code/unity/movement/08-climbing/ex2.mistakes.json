@@ -7,5 +7,7 @@
   { "name": "壁から離れる向きに加速した", "replace": { "velocity -= contactNormal": "velocity += contactNormal" } },
   { "name": "0.9 を掛け忘れた", "replace": { "maxClimbAcceleration * 0.9f *": "maxClimbAcceleration *" } },
   { "name": "1 回分の秒数を掛け忘れた", "replace": { "0.9f * fixedDeltaTime": "0.9f" } },
-  { "name": "少しだけ倒した入力でも、最高速にした", "replace": { "xAxis * (moveInput.x * maxClimbSpeed) +\n        zAxis * (moveInput.y * maxClimbSpeed)": "(xAxis * moveInput.x + zAxis * moveInput.y).normalized *\n        maxClimbSpeed" } }
+  { "name": "少しだけ倒した入力でも、最高速にした", "replace": { "xAxis * (moveInput.x * maxClimbSpeed) +\n        zAxis * (moveInput.y * maxClimbSpeed)": "(xAxis * moveInput.x + zAxis * moveInput.y).normalized *\n        maxClimbSpeed" } },
+  { "name": "下への入力の符号を捨てた", "replace": { "moveInput.y * maxClimbSpeed": "MathF.Abs(moveInput.y) * maxClimbSpeed" } },
+  { "name": "左への入力の符号を捨てた", "replace": { "moveInput.x * maxClimbSpeed": "MathF.Abs(moveInput.x) * maxClimbSpeed" } }
 ]

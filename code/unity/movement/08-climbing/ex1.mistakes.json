@@ -6,5 +6,7 @@
   { "name": "レイヤーを調べていない", "replace": { "(climbMask & (1 << layer)) != 0": "true" } },
   { "name": "どれか 1 つで登れることにした", "replace": { "desiresClimbing && upDot": "desiresClimbing || upDot" } },
   { "name": "ちょうど上限の角度を外した", "replace": { "upDot >= minClimbDotProduct": "upDot > minClimbDotProduct" } },
-  { "name": "取り出した桁を 1 と比べた", "replace": { "(climbMask & (1 << layer)) != 0": "(climbMask & (1 << layer)) == 1" } }
+  { "name": "取り出した桁を 1 と比べた", "replace": { "(climbMask & (1 << layer)) != 0": "(climbMask & (1 << layer)) == 1" } },
+  { "name": "最後の札で、桁を取り出した結果が負になるのを忘れた", "replace": { "(climbMask & (1 << layer)) != 0": "(climbMask & (1 << layer)) > 0" } },
+  { "name": "少しでも上を向いた面を外した", "replace": { "upDot >= minClimbDotProduct &&": "upDot >= minClimbDotProduct && upDot <= 0f &&" } }
 ]

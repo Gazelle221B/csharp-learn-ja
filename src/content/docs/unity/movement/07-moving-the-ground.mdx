@@ -138,6 +138,8 @@ Unity では、この差が `AdjustVelocity` で使われ、入力が 0 なら�
 床 2.0、差 3.0
 右へ動く床で止まる
 床 2.0、差 -2.0
+右へ動く床で左へ歩く
+床 2.0、差 -5.0
 左へ動く床で止まる
 床 -4.0、差 4.0
 ```
@@ -222,7 +224,7 @@ connectionLocalPosition = connectedBody.transform.InverseTransformPoint(
 
 Unity では、`connectionVelocity` が `AdjustVelocity` で球の速度から引かれます。そのため、球は横に動く床にも、回る床にも付いていきます。
 
-床の代わりに、`TransformPoint` と `InverseTransformPoint` だけを持つ `Floor` を用意しています。床に乗った最初の回は、どの床でも速度が 0 になります。最後の床は回る床と同じ角度ですが、別の床なので、やはり 0 です。
+床の代わりに、`TransformPoint` と `InverseTransformPoint` だけを持つ `Floor` を用意しています。床に乗った最初の回は、どの床でも速度が 0 になります。最後の 2 つは、直前の床と角度が同じ床と、中心の位置が同じ床です。どちらも別の床なので、やはり 0 です。
 
 **期待される出力**
 
@@ -238,6 +240,8 @@ Unity では、`connectionVelocity` が `AdjustVelocity` で球の速度から�
 床が 30 度回る
 (-1.07, 0.00, -4.00)
 同じ角度の別の床へ移る
+(0.00, 0.00, 0.00)
+中心が同じ別の床へ移る
 (0.00, 0.00, 0.00)
 ```
 

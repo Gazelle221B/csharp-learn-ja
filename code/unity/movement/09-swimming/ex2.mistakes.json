@@ -12,5 +12,9 @@
   { "name": "目標の速さを 0 にした", "replace": { "swimInput * maxSwimSpeed": "0f" } },
   { "name": "目標に最高速を掛け忘れた", "replace": { "swimInput * maxSwimSpeed": "swimInput" } },
   { "name": "目標で止めずに足した", "replace": { "MoveTowards(velocityY, swimInput * maxSwimSpeed,\n            maxSwimAcceleration * fixedDeltaTime)": "velocityY +\n            swimInput * maxSwimAcceleration * fixedDeltaTime" } },
-  { "name": "重力と浮力のあとで泳ぐ力を加えた", "replace": { "    if (submergence >= swimThreshold)\n    {\n        velocityY = MoveTowards(velocityY, swimInput * maxSwimSpeed,\n            maxSwimAcceleration * fixedDeltaTime);\n    }\n\n": "", "    return velocityY;\n": "    if (submergence >= swimThreshold)\n    {\n        velocityY = MoveTowards(velocityY, swimInput * maxSwimSpeed,\n            maxSwimAcceleration * fixedDeltaTime);\n    }\n\n    return velocityY;\n" } }
+  { "name": "重力と浮力のあとで泳ぐ力を加えた", "replace": { "    if (submergence >= swimThreshold)\n    {\n        velocityY = MoveTowards(velocityY, swimInput * maxSwimSpeed,\n            maxSwimAcceleration * fixedDeltaTime);\n    }\n\n": "", "    return velocityY;\n": "    if (submergence >= swimThreshold)\n    {\n        velocityY = MoveTowards(velocityY, swimInput * maxSwimSpeed,\n            maxSwimAcceleration * fixedDeltaTime);\n    }\n\n    return velocityY;\n" } },
+  { "name": "最高速と加速度を入れ替えた", "replace": { "swimInput * maxSwimSpeed": "swimInput * maxSwimAcceleration", "maxSwimAcceleration * fixedDeltaTime": "maxSwimSpeed * fixedDeltaTime" } },
+  { "name": "抵抗の強さを掛け忘れた", "replace": { "waterDrag * submergence * fixedDeltaTime": "submergence * fixedDeltaTime" } },
+  { "name": "下への入力を捨てた", "replace": { "swimInput * maxSwimSpeed": "MathF.Max(0f, swimInput) * maxSwimSpeed" } },
+  { "name": "入力が 0 のときは、止まる向きの力を加えなかった", "replace": { "if (submergence >= swimThreshold)": "if (submergence >= swimThreshold && swimInput != 0f)" } }
 ]

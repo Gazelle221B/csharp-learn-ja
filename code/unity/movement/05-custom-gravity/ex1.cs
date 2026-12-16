@@ -2,11 +2,13 @@
 Vector3 floorNormal = new Vector3(0f, 1f, 0f);
 Vector3 ceilingNormal = new Vector3(0f, -1f, 0f);
 Vector3 wallNormal = new Vector3(-1f, 0f, 0f);
+Vector3 slopeNormal = new Vector3(0f, 0.8f, -0.6f);
 ShowUp("下へ引く重力と床", new Vector3(0f, -9.81f, 0f), floorNormal);
 ShowUp("下へ引く重力と天井", new Vector3(0f, -9.81f, 0f), ceilingNormal);
 ShowUp("右へ引く重力と床", new Vector3(9.81f, 0f, 0f), floorNormal);
 ShowUp("右へ引く重力と右の壁", new Vector3(9.81f, 0f, 0f), wallNormal);
 ShowUp("斜めの重力と床", new Vector3(-6f, -8f, 0f), floorNormal);
+ShowUp("斜め奥への重力と坂", new Vector3(0f, -8f, 6f), slopeNormal);
 
 static void ShowUp(string name, Vector3 gravity, Vector3 normal)
 {

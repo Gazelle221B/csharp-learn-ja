@@ -1,6 +1,7 @@
 Floor slide = new Floor(new Vector3(0f, 0f, 0f), 0f);
 Floor turn = new Floor(new Vector3(10f, 0f, 0f), 30f);
 Floor other = new Floor(new Vector3(20f, 0f, 0f), 60f);
+Floor sameCenter = new Floor(new Vector3(20f, 0f, 0f), 0f);
 PlatformSphere sphere = new PlatformSphere();
 
 sphere.Step("横に動く床に乗る", slide, new Vector3(1f, 0f, 1f));
@@ -12,6 +13,8 @@ sphere.Step("回る床へ移る", turn, new Vector3(12f, 0f, 0f));
 turn.angle = 60f;
 sphere.Step("床が 30 度回る", turn, new Vector3(12f, 0f, 0f));
 sphere.Step("同じ角度の別の床へ移る", other, new Vector3(21f, 0f, 0f));
+sphere.Step("中心が同じ別の床へ移る",
+    sameCenter, new Vector3(21f, 0f, 0f));
 
 class PlatformSphere
 {

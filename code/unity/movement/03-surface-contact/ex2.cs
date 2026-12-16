@@ -2,6 +2,7 @@ const float maxSnapSpeed = 12f;
 
 ShowCanSnap("離れた直後", 1, 5, 10f);
 ShowCanSnap("離れて 2 回目", 2, 5, 10f);
+ShowCanSnap("離れて 3 回目", 3, 5, 10f);
 ShowCanSnap("ジャンプの 1 回後", 1, 1, 10f);
 ShowCanSnap("ジャンプの 2 回後", 1, 2, 10f);
 ShowCanSnap("ジャンプの 3 回後", 1, 3, 10f);

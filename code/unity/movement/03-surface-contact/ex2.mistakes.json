@@ -7,5 +7,6 @@
   { "name": "ジャンプの 2 回後を休ませていない", "replace": { "stepsSinceLastJump <= 2": "stepsSinceLastJump < 2" } },
   { "name": "ちょうど上限の速さを外した", "replace": { "speed <= maxSnapSpeed": "speed < maxSnapSpeed" } },
   { "name": "ジャンプのちょうど 2 回後だけを休ませた", "replace": { "stepsSinceLastJump <= 2": "stepsSinceLastJump == 2" } },
-  { "name": "面から離れる速さではなく、上下の速さで判断した", "replace": { "if (leavingSpeed > 0f)": "if (velocity.y >= 0f)" } }
+  { "name": "面から離れる速さではなく、上下の速さで判断した", "replace": { "if (leavingSpeed > 0f)": "if (velocity.y >= 0f)" } },
+  { "name": "離れてちょうど 2 回目だけを外した", "replace": { "stepsSinceLastGrounded > 1": "stepsSinceLastGrounded == 2" } }
 ]
