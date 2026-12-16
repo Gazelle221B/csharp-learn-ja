@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 12
 module:
-  minutes: 100
+  minutes: 110
   level: 上級
   objectives:
     - 端の向こうへ回る位置と近い差を計算できる
@@ -22,7 +22,7 @@ references:
     url: https://catlikecoding.com/unity/tutorials/prototypes/bouncy-ball-shooter/
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import source0 from '../../../../../unity/Assets/Prototypes/07-bouncy-ball-shooter/Scripts/Area2D.cs?raw';
@@ -52,6 +52,38 @@ Jasper Flick の「Bouncy Ball Shooter」（Unity 2022.3.4f1版）をもとに�
 <Viz id="bouncy-ball-steps" props={{ kind: 'wrap' }} caption="横−5〜5の世界で、座標5.2と位置の差−9.6を同じWrapへ渡します。球と弾の移動にも、球同士の判定にも使う計算です。" />
 
 `Wrap` の境界は「端より大きい」「端より小さい」です。X=5ぴったりなら、その場に残ります。X=5.2なら−4.8です。この回の最大速度と0.01秒の刻みでは、一回に世界の全幅を飛び越えません。その範囲で、一回だけ幅を足し引きすれば足ります。
+
+<Exercise
+  id="unity-prototypes-07-ex1"
+  title="端を越えた数を反対側へ回す"
+  starter="unity/prototypes/07-bouncy-ball-shooter/ex1.starter.cs"
+  solution="unity/prototypes/07-bouncy-ball-shooter/ex1.cs"
+  hints={[
+    "端から端までの幅は、中央から端までの長さの 2 倍です。越えた側によって、足すか引くかが変わります。",
+    "右の端より大きいときと、左の端より小さいときを、別々の条件で調べます。どちらでもなければ、受け取った数をそのまま返します。端とちょうど同じ数は、越えていないので動かしません。",
+  ]}
+>
+
+`Wrap` を完成させてください。`extents` は中央から端までの長さです。端を越えた数だけ、世界の幅を一回足すか引くかして、反対側へ回します。
+
+横は -5〜5、縦は -3〜3 の世界です。横の 5.2 と -9.6 は、本文の図と同じ数です。5.2 は球の位置、-9.6 は二つの球の差として使います。
+
+Unity では、球と弾を動かすたびに、この計算を X と Y の両方に使います。
+
+**期待される出力**
+
+```text
+横 5.2 → -4.8
+横 -9.6 → 0.4
+横 5.0 → 5.0
+横 -5.0 → -5.0
+横 -2.5 → -2.5
+縦 3.4 → -2.6
+縦 -4.1 → 1.9
+縦 2.9 → 2.9
+```
+
+</Exercise>
 
 球を二重に描かずに折り返すため、四辺を暗い赤の帯で隠します。帯の半幅は1.24です。最大の球を作る立方体の角まで収まる大きさです。帯に入ると球が見えなくなるため、そこから球が出てくる可能性を覚えておきます。プレイヤーは帯よりさらに半径0.5だけ内側に制限します。
 
@@ -192,7 +224,61 @@ Jasper Flick の「Bouncy Ball Shooter」（Unity 2022.3.4f1版）をもとに�
 <details><summary>Resources/BouncyBullet.shader</summary><Code code={shader0} lang="hlsl" title="Resources/BouncyBullet.shader" /></details>
 <details><summary>Resources/BouncyParticles.shader</summary><Code code={shader1} lang="hlsl" title="Resources/BouncyParticles.shader" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-prototypes-07-ex2"
+  title="重なった球どうしを押し離す"
+  starter="unity/prototypes/07-bouncy-ball-shooter/ex2.starter.cs"
+  solution="unity/prototypes/07-bouncy-ball-shooter/ex2.cs"
+  hints={[
+    "最初に、球 a から球 b への近い差を求めます。重なりの量は、半径の合計から中心間の距離を引いた長さです。重なっていなければ、速度は変わりません。",
+    "差を距離で割ると、離れる向きになります。ふだんは長さ 1 ですが、例外があります。二乗が 0.0001 より小さいほど近い球では、下限から求めた 0.01 で割るので、長さは 1 より短くなります。問題文の順に掛け算と割り算をして、変化の大きさを求めます。a は b から離れる向き、b は a から離れる向きへ速度を変えます。掛けるのは、自分ではなく相手の重さです。距離を求めるときは、長さの二乗と下限のうち、大きい方を選んでから平方根を取ります。",
+  ]}
+>
+
+`Bounce` で、重なった二つの球 `a` と `b` の速度を変えてください。中心の差は、`Wrap` で端の向こうへ折り返してから使います。
+
+速度の変化の大きさは「重なり × 強さ × 刻み × 2 × 相手の重さ ÷ 重さの合計」です。同じ重さなら「重なり × 強さ × 刻み」になり、本文の例と同じです。a と b は、互いに反対の向きへ離れます。重なっていない場合は、何も変えません。
+
+中心がぴったり同じだと、距離 0 で割ることになります。これを避けるため、距離の二乗は 0.0001 を下限にします。つまり、0.01 より近い球は、距離 0.01 として計算します。重なりの量にも、向きを求める割り算にも、この距離を使ってください。中心の差が 0 なら、速度は変わりません。
+
+Unity では、変えた速度が次の刻みの移動に使われます。掛け忘れに気付けるように、刻みは本文より短い 0.004 秒にしています。10 番は、6 番と同じ球を 0.008 秒で進めるので、速度の変化が 2 倍になります。11 番は、8 番の球 b を左右反対に置き、0.02 秒で進めます。b が a の左にいるので、b は左へ、a は右へ速度が変わります。刻みの長さは、渡された `deltaTime` を使ってください。9 番は縦にだけ重なるので、横の速度は 0 のままです。
+
+Unity の型の代わりに、ここだけの小さな型を用意しています。`LengthSquared` は、矢印の長さの二乗を返すメソッドです。
+
+**期待される出力**
+
+```text
+1 a (0.95, 1.94)
+  b (-2.81, 0.76)
+2 a (-0.01, 1.38)
+  b (2.13, -1.10)
+3 a (0.97, 0.49)
+  b (-0.88, 1.55)
+4 a (3.00, 1.00)
+  b (1.50, -2.00)
+5 a (1.00, 1.50)
+  b (-1.00, 2.00)
+6 a (0.84, 0.50)
+  b (-0.84, 1.50)
+7 a (2.00, 1.00)
+  b (-2.00, -1.00)
+8 a (0.93, 1.90)
+  b (-0.71, 1.38)
+9 a (0.00, -0.16)
+  b (0.00, 0.16)
+10 a (0.68, 0.50)
+  b (-0.68, 1.50)
+11 a (1.36, 1.52)
+  b (-2.43, 2.91)
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. 横−5〜5の世界で、X=−5.3を折り返した位置と、X=−4.7から4.9までの近い差を求めてください。向きも含め、符号を確かめます。
 2. 重さ1と0.25の球が重なったとき、軽い方の速度変化は重い方の何倍になるか、反発の式から求めてください。

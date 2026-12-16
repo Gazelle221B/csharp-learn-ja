@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 11
 module:
-  minutes: 110
+  minutes: 120
   level: 上級
   objectives:
     - 敵の大きさ、速さ、体力を種類ごとに設定できる
@@ -23,7 +23,7 @@ references:
     url: https://catlikecoding.com/unity/tutorials/tower-defense/scenarios/
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import BoardViewSource from '../../../../../unity/Assets/TowerDefense/05-scenarios/Scripts/BoardView.cs?raw';
@@ -129,6 +129,39 @@ Jasper Flick の「Scenarios」をもとに、日本語の説明と図解を作�
   [['3周目', '0.6秒 ÷ 2 = 0.3秒']],
 ])} />
 
+<Exercise
+  id="unity-tower-defense-05-ex1"
+  title="周回ごとの待ち時間を求める"
+  starter="unity/tower-defense/05-scenarios/ex1.starter.cs"
+  solution="unity/tower-defense/05-scenarios/ex1.cs"
+  hints={[
+    "時計が速く進むほど、同じ待ち時間が短い秒数で満ちます。速さが 2 倍なら、かかる秒数は半分です。",
+    "先に倍率を決め、その倍率を使って待つ秒数を決めます。一周目の倍率は 1 です。周回を一つ終えるたびに、同じ量を足していきます。毎回掛け合わせるのではありません。待つ秒数は、倍率が大きいほど短くなるように計算します。",
+  ]}
+>
+
+`timeScale` に時計の倍率、`wait` に次の敵が出るまでの実際の秒数を入れてください。`cycle` は終えた周回の数です。一周目は 0、二周目は 1 です。
+
+一つ目は本文と違い、一周ごとに 0.25 ずつ速くなる設定です。二つ目は本文と同じく、0.5 ずつ速くなります。
+
+Unity では、倍率を掛けた時間で出現の時計が進みます。歩いている敵の速さは変わりません。
+
+**期待される出力**
+
+```text
+待ち 0.9 秒、増加 0.25
+1 周目 1.00 倍 0.90 秒
+2 周目 1.25 倍 0.72 秒
+3 周目 1.50 倍 0.60 秒
+4 周目 1.75 倍 0.51 秒
+待ち 1.2 秒、増加 0.50
+1 周目 1.00 倍 1.20 秒
+2 周目 1.50 倍 0.80 秒
+3 周目 2.00 倍 0.60 秒
+```
+
+</Exercise>
+
 これとは別に、試合全体の再生を速めたり、一時停止したりできます。一時停止は全体の時計を止めるので、敵の移動や砲弾の飛行も止まります。
 
 ## Unity で動かす
@@ -174,7 +207,72 @@ Input System 1.20の回専用 `GameInput` を使います。一時停止のSpace
 <details><summary>Scripts/WarEntity.cs</summary><Code code={WarEntitySource} lang="csharp" title="Scripts/WarEntity.cs" /></details>
 <details><summary>Scripts/WarFactory.cs</summary><Code code={WarFactorySource} lang="csharp" title="Scripts/WarFactory.cs" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-tower-defense-05-ex2"
+  title="余った時間を次の出現列へ渡す"
+  starter="unity/tower-defense/05-scenarios/ex2.starter.cs"
+  solution="unity/tower-defense/05-scenarios/ex2.cs"
+  hints={[
+    "渡された時間を、待った時間に足します。待った時間が列の間隔以上の間は、間隔の分を使い、敵を一体出すことを繰り返します。",
+    "間隔の分を引いた後に、もう全員を出したかを調べます。出し終えていたら、引いた後に残った時間がそのまま余りなので、それを返します。まだなら数を 1 増やして、敵を出します。間隔に届かなくなったら、まだ途中という印の -1 を返します。",
+  ]}
+>
+
+`Progress` で、一つの出現列を `deltaTime` 秒だけ進めてください。待った時間 `Waited` が間隔 `Cooldown` に届くたびに、敵を一体出します。敵を出すときは `Count` を 1 増やし、`spawned` に `Type` を加えます。
+
+全員を出した後も、もう一度だけ間隔を待ちます。待ち終わったら、使わなかった時間を返してください。まだ途中なら −1 を返します。最初の敵は待たずに出すため、`Waited` は間隔と同じ値から始まります。
+
+`SpawnState` は、代入すると中身がコピーされる `struct` です。`ref` を付けて渡すので、`Progress` の中で変えた `Waited` と `Count` が、呼び出した側にも残ります。
+
+出力の前半では、小の列だけを合わせて 1 秒進め、返した値を確かめます。最初に渡す時間は 0 秒ですが、待たずに出す一体目はここで出ます。間隔に届かない更新では、敵を出さずに −1 を返します。ちょうど待ち終わったときの余りは 0 です。途中の −1 とは区別します。
+
+次に、波全体を進めます。返された余りを次の列へ渡す所は、`ProgressWave` に書いてあります。列は、小 2 体、中 3 体、大 1 体の順です。3 回目の更新では、余りがちょうど 0 で小の列が終わります。余りが 0 でも次の列へ移るので、中の一体目はすぐに出ます。4 回目は、一度に二体が出ます。5 回目は、途中で中の列から大の列へ移ります。7 回目の更新は波が終わった後なので、渡した 0.5 秒がそのまま余ります。
+
+続いて、波を初めからやり直し、一度に 2 秒進めます。小の列と中の列がこの一回の中で終わり、余りを二度渡して、大の一体目まで続けて出ます。大の一体を出した後は、まだ間隔を待っている途中なので、返す値は −1 です。
+
+最後に、もう一度波を初めからやり直し、今度は一度に 2.5 秒進めます。出る敵は 2 秒のときと同じです。大の一体を出した後に残る時間は、大の列の間隔とちょうど同じ 0.75 秒です。この更新の中で待ち終わり、波も終わるので、返す値は −1 ではなく 0 です。
+
+Unity では、`spawned` に加える所で `SpawnEnemy` が呼ばれ、敵が盤面に現れます。
+
+**期待される出力**
+
+```text
+小の列だけを進める
+0.00 秒進む: 小
+  返した値 -1.00
+0.25 秒進む: なし
+  返した値 -1.00
+0.25 秒進む: 小
+  返した値 -1.00
+0.25 秒進む: なし
+  返した値 -1.00
+0.25 秒進む: なし
+  返した値 0.00
+波を進める
+0.250 秒まで: 小
+0.500 秒まで: 小
+1.000 秒まで: 中
+1.500 秒まで: 中 中
+2.375 秒まで: 大
+2.625 秒まで: なし
+波の終わり、余り 0.125
+3.125 秒まで: なし
+波の終わり、余り 0.500
+新しい波を 2 秒進める
+小 小 中 中 中 大
+  返した値 -1.000
+新しい波を 2.5 秒進める
+小 小 中 中 中 大
+  返した値 0.000
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. 0.5秒間隔で小を3体出す列を書きます。出る時刻と、次の列が始まる時刻を順に並べてください。
 2. 最後の波が終わった画面で、盤面に体力の残った敵が1体います。敵が倒れる場合と、体力1のプレイヤーが通す場合を比べてください。

@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 9
 module:
-  minutes: 110
+  minutes: 120
   level: 上級
   objectives:
     - 道をふさぐ塔を置き、壁と交換できる
@@ -22,7 +22,7 @@ references:
     url: https://catlikecoding.com/unity/tutorials/tower-defense/towers/
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import tileSource from '../../../../../unity/Assets/TowerDefense/03-towers/Scripts/GameTile.cs?raw';
@@ -89,6 +89,37 @@ Jasper Flick の「Towers」をもとに、日本語の説明と図解を作り�
   [['二乗して足す', '2.1² + 1.575² = 6.890625']],
   [['境界と比べる', '2.625² = 6.890625、等しいので追跡を続ける']],
 ])} />
+
+<Exercise
+  id="unity-tower-defense-03-ex1"
+  title="敵の大きさを含めて射程を調べる"
+  starter="unity/tower-defense/03-towers/ex1.starter.cs"
+  solution="unity/tower-defense/03-towers/ex1.cs"
+  hints={[
+    "丸い敵の端が射程の円に触れれば、中心が少し外にあっても狙えます。敵の大きさは、体の倍率によって変わります。",
+    "先に、この敵の半径を含めた境界を決めます。距離は、X の差と Z の差から、直角三角形の斜めの長さとして考えます。平方根を使わず二乗のまま比べるなら、境界の方も二乗にそろえます。ちょうど同じ距離は、射程内に含めます。",
+  ]}
+>
+
+塔が敵を追い続けられるかを調べます。`radius` に敵の半径を含めた境界、`inRange` に射程内かどうかを入れてください。倍率 1 の敵の半径は 0.125 です。
+
+床を上から見た距離なので、高さの違う Y は使いません。1 番目は、境界とちょうど同じ距離です。2 番目は、同じ場所にいる半分の大きさの敵です。
+
+Unity では、この答えが `false` になると塔は相手を手放し、次の敵を探します。
+
+Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+1 境界 1.6250 追う
+2 境界 1.5625 手放す
+3 境界 2.6250 追う
+4 境界 2.7500 追う
+5 境界 2.7500 手放す
+```
+
+</Exercise>
 
 新しく敵を探すときは `Physics.OverlapCapsuleNonAlloc` を使います。上下二点を結んだ太いカプセルの中へ、敵の丸い範囲が重なるか調べる命令です。塔の床上の位置と、その2上の点を渡します。高さに幅を持たせ、床上を動く敵を横から見た距離で探せます。
 
@@ -176,7 +207,54 @@ Input System 1.20の回専用 `GameInput` を使います。左Shiftと主操作
 <details><summary>Scripts/TargetPoint.cs</summary><Code code={targetSource} lang="csharp" title="Scripts/TargetPoint.cs" /></details>
 <details><summary>Scripts/Tower.cs</summary><Code code={towerSource} lang="csharp" title="Scripts/Tower.cs" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-tower-defense-03-ex2"
+  title="狙い続けてレーザーを当てる"
+  starter="unity/tower-defense/03-towers/ex2.starter.cs"
+  solution="unity/tower-defense/03-towers/ex2.cs"
+  hints={[
+    "最初に、今の相手を追えるかを調べます。追えないときだけ、新しい相手を探します。どちらも失敗したら、レーザーを隠します。",
+    "条件を「または」でつなぎ、追う側を左に書くと、追えたときは探しません。レーザーの長さは Vector3.Distance で求めます。中心は、砲塔から狙い点へ向かう途中のちょうど真ん中です。土台ではなく、砲塔から測ります。体力は、一秒あたりの量と、この更新の秒数から減らします。",
+  ]}
+>
+
+`GameUpdate` を完成させてください。`TrackTarget` は今の相手を追えるとき、`AcquireTarget` は新しい相手が見つかったときに `true` を返します。成功すると、相手は `target` に入っています。
+
+相手がいれば、`laserLength` に砲塔から狙い点までの長さ、`laserCenter` にその真ん中の位置を入れます。続いて、敵の体力 `Health` を時間の分だけ減らします。相手がいなければ、`laserLength` を 0 にします。
+
+2 回目の更新では、敵 B も射程に入ります。それでも、先に狙った敵 A を追い続けることを確かめましょう。ここでは毎回同じ結果になるように、`AcquireTarget` は一覧の先頭から順に探します。
+
+Unity では、`laserLength` がレーザーの Z 方向の大きさ、`laserCenter` が置く場所になります。
+
+Unity の型の代わりに、ここだけの小さな型を用意しています。`Vector3.Distance` は、二つの点の距離を返します。
+
+**期待される出力**
+
+```text
+1 回目 敵 A
+  体力 95.0 と 50.0
+  長さ 1.50
+  中心 (1.50, 0.75, -1.25)
+2 回目 敵 A
+  体力 85.0 と 50.0
+  長さ 1.41
+  中心 (0.70, 0.75, -0.60)
+3 回目 敵 B
+  体力 85.0 と 47.5
+  長さ 1.69
+  中心 (0.80, 0.69, -1.60)
+4 回目 相手なし
+  体力 85.0 と 47.5
+  長さ 0.00
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. 射程2.5、倍率0.5の敵を考えます。中心までの距離はいくつまでなら追い続けられるでしょうか。倍率1の図と比べ、境目が狭くなる理由を説明してください。
 2. 倍率1の敵を、毎秒20の塔二つが0.25秒ずつ同じフレームで撃ちます。体力はいくつ残りますか。体力が0になったときに回収する時点も答えてください。

@@ -1,0 +1,8 @@
+[
+  { "name": "大きい方と小さい方を取り違えた", "replace": { "MathF.Max(altitudeMin": "MathF.Min(altitudeMin", "MathF.Min(altitudeMax": "MathF.Max(altitudeMax" } },
+  { "name": "下の端を全体の範囲で止めていない", "replace": { "MathF.Max(altitudeMin, y - maxYDifference)": "y - maxYDifference" } },
+  { "name": "上の端を全体の範囲で止めていない", "replace": { "MathF.Min(altitudeMax, y + maxYDifference)": "y + maxYDifference" } },
+  { "name": "前の床を使わず全体の範囲にした", "replace": { "MathF.Max(altitudeMin, y - maxYDifference)": "altitudeMin", "MathF.Min(altitudeMax, y + maxYDifference)": "altitudeMax" } },
+  { "name": "差を全体の端から測った", "replace": { "y - maxYDifference": "altitudeMax - maxYDifference" } },
+  { "name": "前の床より低い側を選べない", "replace": { "y - maxYDifference": "y" } }
+]

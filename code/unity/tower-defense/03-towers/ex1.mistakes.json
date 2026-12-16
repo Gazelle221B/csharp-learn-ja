@@ -1,0 +1,11 @@
+[
+  { "name": "敵の半径を足し忘れた", "replace": { "targetingRange + 0.125f * scale": "targetingRange" } },
+  { "name": "敵の倍率を掛けていない", "replace": { "0.125f * scale": "0.125f" } },
+  { "name": "当たりの範囲が半分の大きさになるのを忘れた", "replace": { "0.125f * scale": "0.25f * scale" } },
+  { "name": "ちょうど境界の敵を手放した", "replace": { "<= radius * radius": "< radius * radius" } },
+  { "name": "境界を二乗していない", "replace": { "<= radius * radius": "<= radius" } },
+  { "name": "X の差だけで調べた", "replace": { "x * x + z * z": "x * x" } },
+  { "name": "Z の差だけで調べた", "replace": { "x * x + z * z": "z * z" } },
+  { "name": "X と Z の差を足してから二乗した", "replace": { "x * x + z * z": "(x + z) * (x + z)" } },
+  { "name": "高さの差も距離に入れた", "replace": { "x * x + z * z": "x * x + z * z + (tower.y - target.y) * (tower.y - target.y)" } }
+]

@@ -1,0 +1,9 @@
+[
+  { "name": "割合を 1 で止めていない", "replace": { "MathF.Min(1f, elapsed / transitionTime)": "elapsed / transitionTime" } },
+  { "name": "秒数をそのまま割合にした", "replace": { "elapsed / transitionTime": "elapsed" } },
+  { "name": "切り替えの時間を掛けた", "replace": { "elapsed / transitionTime": "elapsed * transitionTime" } },
+  { "name": "前の動きの割合を減らしていない", "replace": { "1f - nextWeight": "1f" } },
+  { "name": "前と次の高さを逆に混ぜた", "replace": { "previousHeight * previousWeight + nextHeight * nextWeight": "previousHeight * nextWeight + nextHeight * previousWeight" } },
+  { "name": "いつも半分ずつ混ぜた", "replace": { "previousHeight * previousWeight + nextHeight * nextWeight": "(previousHeight + nextHeight) / 2f" } },
+  { "name": "次の動きの高さだけを使った", "replace": { "previousHeight * previousWeight + nextHeight * nextWeight": "nextHeight * nextWeight" } }
+]

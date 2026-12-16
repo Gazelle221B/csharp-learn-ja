@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 6
 module:
-  minutes: 90
+  minutes: 100
   level: 中級
   objectives:
     - 球と壁とパドルの接触を数で判定できる
@@ -22,7 +22,7 @@ references:
     url: https://catlikecoding.com/unity/tutorials/prototypes/paddle-square/
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import ball from '../../../../../unity/Assets/Prototypes/01-paddle-square/Scripts/Ball.cs?raw';
@@ -74,6 +74,38 @@ Unity 6000.6.10f1 の URP プロジェクトへ、この回のフォルダーを
 右側の中心の境界9.5に対し、移動後が10.2なら、0.7行き過ぎています。結果は `2 * 9.5 - 10.2 = 8.8` です。横速度の符号も反対にします。縦の位置と速度には触れないので、左右の壁でも斜めの動きが続きます。
 
 図を最後まで進めたら、境界を−9.5、移動後を−10.2に替えて紙で計算してください。結果が−8.8なら、左側にも同じ式が使えると確かめられます。
+
+<Exercise
+  id="unity-prototypes-01-ex1"
+  title="壁で折り返した位置と速さを求める"
+  starter="unity/prototypes/01-paddle-square/ex1.starter.cs"
+  solution="unity/prototypes/01-paddle-square/ex1.cs"
+  hints={[
+    "壁を越えた分だけ、境界から内側へ戻します。10.2 は 9.5 を 0.7 越えたので、9.5 より 0.7 だけ内側が答えです。",
+    "BounceX に届く boundary は、右の壁では正、左の壁では負です。行き過ぎた分だけ内側へ戻すので、境界の 2 倍と移動後の位置を使います。位置を直したら、速さの符号も反対にします。",
+  ]}
+>
+
+`BounceX` で、壁を越えた球の位置 `X` と横の速さ `SpeedX` を直してください。受け取る `boundary` は、球の中心が進める端の X です。左の壁では、負の境界が渡されます。
+
+右の境界は求めてあります。壁に触れるのは球の端なので、中心が進めるのは、壁より半幅だけ手前までです。
+
+Unity では、直した X が球の `localPosition` に入ります。境界にちょうど重なる 9.5 は、まだ越えていないので、そのまま進みます。
+
+`FormattableString.Invariant` は、どのパソコンでも同じ形で数を表示するための命令です。書き換えずに使います。
+
+**期待される出力**
+
+```text
+右の境界 9.5
+10.2 → 8.8 速さ -8.0
+-9.9 → -9.1 速さ 6.0
+9.7 → 9.3 速さ -2.0
+9.5 → 9.5 速さ 4.0
+-3.2 → -3.2 速さ -5.0
+```
+
+</Exercise>
 
 ## パドルのどこへ当たったかを数にする
 
@@ -214,7 +246,42 @@ Global Volume は画面全体に掛ける見た目の設定を入れる箱です
 </details>
 </details>
 
+## 演習
+
+<Exercise
+  id="unity-prototypes-01-ex2"
+  title="触れた瞬間まで戻して打ち返す"
+  starter="unity/prototypes/01-paddle-square/ex2.starter.cs"
+  solution="unity/prototypes/01-paddle-square/ex2.cs"
+  hints={[
+    "先に、境界を通ってからの秒数を求めます。縦に行き過ぎた量を縦の速さで割ります。下へ進む球は両方が負なので、秒数は正になります。",
+    "横の速さとその秒数で、触れた瞬間の X へ戻します。次に、パドルの中心からの差が半幅の合計の何倍かを求め、-1 以上 1 以下かを調べます。命中なら係数から横の速さを決め、触れた瞬間の X から残りの秒数だけ進め直します。",
+  ]}
+>
+
+`BounceY` で、球がパドルに当たったかを調べてください。当たったら `hit` を `true` にし、横の速さ `SpeedX` と位置 `X` を決め直します。外れたら、`X` と `SpeedX` は変えません。横の速さは、本文と同じく「20 × 打点係数」です。
+
+縦の折り返しは書いてあります。ここでは、同じフレームで横の壁に触れる場合は考えません。1 回目は本文の図と同じ数です。2 回目と 3 回目は、ちょうど端に触れます。
+
+Unity では、この `X` が次に描く球の左右の位置になります。
+
+**期待される出力**
+
+```text
+1 命中 X 2.44 速さ 8.89
+2 命中 X 6.25 速さ 20.00
+3 命中 X -3.75 速さ -20.00
+4 命中 X -3.31 速さ -5.00
+5 外れ X 4.75 速さ -8.00
+6 命中 X 5.43 速さ 18.89
+7 外れ X -3.00 速さ 4.00
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 ### 課題1　端の接触を調べる
 

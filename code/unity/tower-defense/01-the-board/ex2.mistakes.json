@@ -1,0 +1,10 @@
+[
+  { "name": "壁の向こうへも道を広げた", "replace": { "if (!neighbor.IsWall) frontier.Enqueue(neighbor);": "frontier.Enqueue(neighbor);" } },
+  { "name": "壁に距離と出口を書いていない", "replace": { "neighbor == null || neighbor.HasPath": "neighbor == null || neighbor.HasPath || neighbor.IsWall" } },
+  { "name": "距離に 1 を足していない", "replace": { "tile.Distance + 1": "tile.Distance" } },
+  { "name": "次に進むタイルを逆向きに書いた", "replace": { "neighbor.NextOnPath = tile;": "tile.NextOnPath = neighbor;" } },
+  { "name": "次に進むタイルを書いていない", "replace": { "            neighbor.NextOnPath = tile;\n": "" } },
+  { "name": "目的地の隣までしか調べていない", "replace": { "if (!neighbor.IsWall)": "if (!neighbor.IsWall && tile.Distance < 1)" } },
+  { "name": "取り出したタイルの最初の隣だけを調べた", "replace": { "if (!neighbor.IsWall) frontier.Enqueue(neighbor);": "if (!neighbor.IsWall) frontier.Enqueue(neighbor);\n            break;" } },
+  { "name": "盤面の外を調べようとした", "replace": { "neighbor == null || neighbor.HasPath": "neighbor!.HasPath" } }
+]

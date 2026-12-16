@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 10
 module:
-  minutes: 120
+  minutes: 130
   level: 上級
   objectives:
     - レーザー塔と迫撃砲を置き分けられる
@@ -22,7 +22,7 @@ references:
     url: https://catlikecoding.com/unity/tutorials/tower-defense/ballistics/
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import BoardViewSource from '../../../../../unity/Assets/TowerDefense/04-ballistics/Scripts/BoardView.cs?raw';
@@ -72,6 +72,34 @@ Jasper Flick の「Ballistics」をもとに、日本語の説明と図解を作
 ![横から見た砲弾と床までの軌道。飛ぶ向きが上向きから下向きへ変わる弧を、黄色の線で示しています。](../../../../assets/unity/tower-defense/04-ballistics/trajectory.png)
 
 <Viz id="tower-ballistics" props={{ kind: 'flight' }} caption="発射点から水平距離3の床を狙います。砲の角度を決めたら、時刻を一つ進めるごとに横の位置と高さを計算します。" />
+
+<Exercise
+  id="unity-tower-defense-04-ex1"
+  title="飛んでいる砲弾の位置を求める"
+  starter="unity/tower-defense/04-ballistics/ex1.starter.cs"
+  solution="unity/tower-defense/04-ballistics/ex1.cs"
+  hints={[
+    "横の位置は、発射した場所から一定の速さで進みます。高さも同じように求めてから、重力で落ちた分を引きます。",
+    "落ちる量は、すぐ上の本文で 0.5 秒後の約 1.226 を求めたときと同じ順に計算します。秒数が 2 倍になると、落ちる量は 2 倍より大きくなります。横にも高さにも、発射した場所の数を足し忘れないようにします。",
+  ]}
+>
+
+発射から `time` 秒後の、横の位置 `x` と高さ `y` を求めてください。空気の抵抗は考えません。
+
+砲弾は、横の位置 −1、高さ 1 から飛び出します。横には毎秒 3、上には毎秒 4 で進みます。重力の大きさは 9.81 です。
+
+Unity では、この位置に砲弾を動かします。高さが一度上がってから下がることを、出力で確かめましょう。
+
+**期待される出力**
+
+```text
+0.00 秒 X -1.00 高さ 1.00
+0.25 秒 X -0.25 高さ 1.69
+0.50 秒 X 0.50 高さ 1.77
+0.80 秒 X 1.40 高さ 1.06
+```
+
+</Exercise>
 
 ## 狙った床へ届く角度を求める
 
@@ -181,7 +209,55 @@ Jasper Flick の「Ballistics」をもとに、日本語の説明と図解を作
 <details><summary>Scripts/WarEntity.cs</summary><Code code={WarEntitySource} lang="csharp" title="Scripts/WarEntity.cs" /></details>
 <details><summary>Scripts/WarFactory.cs</summary><Code code={WarFactorySource} lang="csharp" title="Scripts/WarFactory.cs" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-tower-defense-04-ex2"
+  title="狙った床へ届く速度を求める"
+  starter="unity/tower-defense/04-ballistics/ex2.starter.cs"
+  solution="unity/tower-defense/04-ballistics/ex2.cs"
+  hints={[
+    "最初に、上から見た X と Z の差を求め、その長さを水平距離にします。高さは別に扱います。狙いは砲口より低いので、高さの差は負になります。",
+    "折りたたみの説明のとおりに r を求めます。発射の速さが 0 以下のとき、水平距離がほぼ 0 のとき、r が負のときは、先に終わります。二つの答えから山なりの方を選ぶには、平方根を足します。MathF.Atan と MathF.Cos で横の速さの割合を出し、それを X と Z の差の向きに分けます。飛行時間は、水平距離と横の速さから求めます。",
+  ]}
+>
+
+`TryGetLaunch` で、砲口 `launch` から床の `target` へ山なりに届く速度を求めてください。届くなら、`velocity` に X・Y・Z の速度、`flightTime` に飛行時間を入れて `true` を返します。
+
+使う式は、[角度を求める節](#狙った床へ届く角度を求める)の「角度の式が出るまでを追う」にあります。次のどれかに当てはまるときは、`false` を返します。
+
+- 発射の速さ `speed` が 0 以下
+- 水平距離が 0.00001 以下(0 だと、式の中で 0 で割ってしまいます)
+- `r` が負
+
+3 番目は遠すぎる狙い、4 番目は砲口の真下です。7 番目は `r` がちょうど 0 で、ぎりぎり届きます。9 番目は水平距離が 0.00002 で、真下に近くても断りません。横の速さもとても小さいので、表示では 0.00 になります。Unity では、`velocity` が砲弾の進み始める速度になり、砲身もその向きを指します。
+
+Unity の型の代わりに、ここだけの小さな型を用意しています。`MathF.Atan` は、Unity の `Mathf.Atan` と同じ角度を求めます。
+
+**期待される出力**
+
+```text
+1 1.166 秒で届く
+  (1.54, 4.86, -2.06)
+2 1.378 秒で届く
+  (-0.73, 5.67, 1.81)
+3 届かない
+4 届かない
+5 届かない
+6 1.237 秒で届く
+  (0.00, 5.26, 1.62)
+7 0.465 秒で届く
+  (1.82, 0.91, 0.00)
+8 届かない
+9 0.153 秒で届く
+  (0.00, 0.10, 0.00)
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. 爆発の中心から1.7離れた場所に、倍率1と倍率2の敵がいます。半径1.5の爆発はどちらへ届くでしょうか。
 2. 迫撃砲から弾が出た直後に壁を外し、歩いていた敵を別の道へ向かわせます。敵と砲弾のどちらが、どの時点で進む先を変えるか確かめてください。

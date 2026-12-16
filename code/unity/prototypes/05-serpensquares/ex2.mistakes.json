@@ -1,0 +1,15 @@
+[
+  { "name": "変えたコピーを配列へ戻していない", "replace": { "        connections[i] = c;\n": "" } },
+  { "name": "使用済みの橋も渡った", "replace": { "        if (c.Visited) return false;\n": "" } },
+  { "name": "A の側からしか入れない", "replace": { "c.A != walker.Anchor && c.B != walker.Anchor": "c.A != walker.Anchor" } },
+  { "name": "B の側からしか入れない", "replace": { "c.A != walker.Anchor && c.B != walker.Anchor": "c.B != walker.Anchor" } },
+  { "name": "止まったときも得点を足した", "replace": { "if (c.Visited) return false;": "if (c.Visited) { walker.Length++; return false; }" } },
+  { "name": "いつも B の側へ出た", "replace": { "c.A == walker.Anchor ? c.B : c.A": "c.B" } },
+  { "name": "入った側へ戻った", "replace": { "? c.B : c.A": "? c.A : c.B" } },
+  { "name": "盤の外へ出る橋を数えていない", "replace": { "        walker.Length++;\n": "", "return StepToAdjacentTile(ref walker);": "if (!StepToAdjacentTile(ref walker)) return false; walker.Length++; return true;" } },
+  { "name": "盤の外かどうかを返していない", "replace": { "return StepToAdjacentTile(ref walker);": "StepToAdjacentTile(ref walker); return true;" } },
+  { "name": "空のマスへ着いたときに false を返した", "replace": { "return StepToAdjacentTile(ref walker);": "return StepToAdjacentTile(ref walker)\n            && created[walker.Row * columns + walker.Column];" } },
+  { "name": "歩く人のコピーだけを隣へ動かした", "replace": { "return StepToAdjacentTile(ref walker);": "Walker copy = walker;\n        return StepToAdjacentTile(ref copy);" } },
+  { "name": "A の側から入ったときだけ、使用済みかを調べた", "replace": { "if (c.Visited) return false;": "if (c.Visited && c.A == walker.Anchor) return false;" } },
+  { "name": "B の側から入ったときだけ、使用済みにした", "replace": { "        connections[i] = c;": "        if (walker.Anchor == c.B) connections[i] = c;" } }
+]

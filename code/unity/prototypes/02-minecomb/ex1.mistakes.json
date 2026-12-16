@@ -1,0 +1,9 @@
+[
+  { "name": "列数ではなく行数で割った", "replace": { "index / columns": "index / rows", "index % columns": "index % rows" } },
+  { "name": "行と列を入れ替えた", "replace": { "index / columns": "index % columns", "index % columns": "index / columns" } },
+  { "name": "偶数列と奇数列のずれが逆", "replace": { "? 1 : -1": "? -1 : 1" } },
+  { "name": "列ではなく行の偶数・奇数で分けた", "replace": { "(column & 1)": "(row & 1)" } },
+  { "name": "列ではなく番号の偶数・奇数で分けた", "replace": { "(column & 1)": "(index & 1)" } },
+  { "name": "どの列も上へずらした", "replace": { "? 1 : -1": "? 1 : 1" } },
+  { "name": "どの列も下へずらした", "replace": { "? 1 : -1": "? -1 : -1" } }
+]

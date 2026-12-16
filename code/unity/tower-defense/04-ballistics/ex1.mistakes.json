@@ -1,0 +1,9 @@
+[
+  { "name": "秒数を一回しか掛けていない", "replace": { "gravity * time * time / 2f": "gravity * time / 2f" } },
+  { "name": "落ちる量を半分にしていない", "replace": { "gravity * time * time / 2f": "gravity * time * time" } },
+  { "name": "重力で上へ進めた", "replace": { "speedY * time - gravity": "speedY * time + gravity" } },
+  { "name": "重力を引き忘れた", "replace": { " - gravity * time * time / 2f": "" } },
+  { "name": "発射した高さを足し忘れた", "replace": { "launchY + speedY * time": "speedY * time" } },
+  { "name": "発射した横の位置を足し忘れた", "replace": { "launchX + speedX * time": "speedX * time" } },
+  { "name": "横と上の速さを取り違えた", "replace": { "speedX * time;": "speedY * time;", "speedY * time -": "speedX * time -" } }
+]

@@ -1,0 +1,18 @@
+[
+  { "name": "公開済みのセルを数え直した", "replace": { "\n        | CellState.Revealed;": ";" } },
+  { "name": "不明印のセルを開いた", "replace": { "CellState.MarkedSure | CellState.MarkedUnsure": "CellState.MarkedSure" } },
+  { "name": "確定印のセルを開いた", "replace": { "CellState.MarkedSure | CellState.MarkedUnsure": "CellState.MarkedUnsure" } },
+  { "name": "数字のセルからも広げた", "replace": { "state == CellState.Zero": "(state & CellState.Mine) == 0" } },
+  { "name": "地雷から広げた", "replace": { "state == CellState.Zero": "((int)state & 7) == 0" } },
+  { "name": "隣へ広げていない", "replace": { "    if (state == CellState.Zero) stack.Push(index);\n": "" } },
+  { "name": "元の数字を消した", "replace": { "state | CellState.Revealed;": "CellState.Revealed;" } },
+  { "name": "公開した数を増やし忘れた", "replace": { "    revealedCount++;\n": "" } },
+  { "name": "0 のセルだけを数えた", "replace": { "    revealedCount++;": "    if (state == 0) revealedCount++;" } },
+  { "name": "奇数の数字だけで止めた", "replace": { "state == CellState.Zero": "(state & CellState.Mine) == 0 && ((int)state & 1) == 0" } },
+  { "name": "数字の下の 2 桁だけを見て、4 を 0 と同じに扱った", "replace": { "state == CellState.Zero": "(state & CellState.Mine) == 0 && ((int)state & 3) == 0" } },
+  { "name": "数字のあるセルの確定印を見落とした", "replace": { "(state & closed) != 0": "state == CellState.MarkedSure\n        || (state & (CellState.MarkedUnsure | CellState.Revealed)) != 0" } },
+  { "name": "数字のあるセルの不明印を見落とした", "replace": { "(state & closed) != 0": "state == CellState.MarkedUnsure\n        || (state & (CellState.MarkedSure | CellState.Revealed)) != 0" } },
+  { "name": "数字のある地雷を、印の付いたセルと間違えた", "replace": { "if ((state & closed) != 0) return;": "if ((int)state > (int)CellState.Mine) return;" } },
+  { "name": "公開済みかを調べる前に、地雷を開いて数えた", "replace": { "    CellState state = states[index];\n": "    CellState state = states[index];\n    if ((state & CellState.Mine) != 0)\n    {\n        states[index] = state | CellState.Revealed;\n        revealedCount++;\n        return;\n    }\n" } },
+  { "name": "公開済みかを調べた後、印を調べる前に地雷を開いた", "replace": { "    if ((state & closed) != 0) return;\n": "    if ((state & CellState.Revealed) != 0) return;\n    if ((state & CellState.Mine) != 0)\n    {\n        states[index] = state | CellState.Revealed;\n        revealedCount++;\n        return;\n    }\n    if ((state & closed) != 0) return;\n" } }
+]

@@ -1,0 +1,18 @@
+[
+  { "name": "登場の時間を待っていない", "replace": { "        if (enemy.ClipTime < introLength) return true;\n": "" } },
+  { "name": "登場がちょうど終わっても待った", "replace": { "enemy.ClipTime < introLength": "enemy.ClipTime <= introLength" } },
+  { "name": "退場がちょうど終わっても残した", "replace": { "enemy.ClipTime < exitLength": "enemy.ClipTime <= exitLength" } },
+  { "name": "退場も登場と同じ時間で終えた", "replace": { "enemy.ClipTime < exitLength": "enemy.ClipTime < introLength" } },
+  { "name": "移動を始めても狙えない", "replace": { "        enemy.CanTarget = true;\n": "" } },
+  { "name": "退場中も道を進めた", "replace": { "return enemy.ClipTime < exitLength;": "if (enemy.ClipTime >= exitLength) return false;" } },
+  { "name": "体力がちょうど 0 の敵を残した", "replace": { "enemy.Health <= 0f": "enemy.Health < 0f" } },
+  { "name": "倒れた敵を狙えるままにした", "replace": { "        Play(enemy, Clip.Dying);\n        enemy.CanTarget = false;\n": "        Play(enemy, Clip.Dying);\n" } },
+  { "name": "倒れた敵が道を進んだ", "replace": { "        Play(enemy, Clip.Dying);\n        enemy.CanTarget = false;\n        return true;\n": "        Play(enemy, Clip.Dying);\n        enemy.CanTarget = false;\n" } },
+  { "name": "倒れた敵をすぐに取り除いた", "replace": { "        enemy.CanTarget = false;\n        return true;\n": "        enemy.CanTarget = false;\n        return false;\n" } },
+  { "name": "登場が終わった更新で道を進めていない", "replace": { "        enemy.CanTarget = true;\n": "        enemy.CanTarget = true;\n        return true;\n" } },
+  { "name": "登場が 0.5 秒ちょうどのときだけ移動へ切り替えた", "replace": { "enemy.ClipTime < introLength": "enemy.ClipTime != introLength" } },
+  { "name": "1 秒ちょうどのときだけ取り除いた", "replace": { "enemy.ClipTime < exitLength": "enemy.ClipTime != exitLength" } },
+  { "name": "倒れる動きだけ、1 秒ちょうどのときに取り除いた", "replace": { "return enemy.ClipTime < exitLength;": "return enemy.Clip == Clip.Dying\n            ? enemy.ClipTime != exitLength : enemy.ClipTime < exitLength;" } },
+  { "name": "体力が 1 より小さい敵を倒れたことにした", "replace": { "enemy.Health <= 0f": "enemy.Health < 1f" } },
+  { "name": "登場が終わった更新で体力を調べていない", "replace": { "    }\n\n    if (enemy.Health <= 0f)": "    }\n    else if (enemy.Health <= 0f)" } }
+]

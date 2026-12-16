@@ -1,0 +1,9 @@
+[
+  { "name": "一回の更新で一体しか出さない", "replace": { "while (spawnProgress >= 1f)": "if (spawnProgress >= 1f)" } },
+  { "name": "ちょうど 1 のときに出していない", "replace": { "spawnProgress >= 1f": "spawnProgress > 1f" } },
+  { "name": "残りを 0 に戻した", "replace": { "spawnProgress -= 1f;": "spawnProgress = 0f;" } },
+  { "name": "前の更新の残りを捨てた", "replace": { "spawnProgress += spawnSpeed": "spawnProgress = spawnSpeed" } },
+  { "name": "一秒あたりの数を掛けていない", "replace": { "spawnSpeed * deltaTime": "deltaTime" } },
+  { "name": "更新の秒数を掛けていない", "replace": { "spawnSpeed * deltaTime": "spawnSpeed" } },
+  { "name": "一回の更新で 3 体までしか出さない", "replace": { "while (spawnProgress >= 1f)": "while (spawnProgress >= 1f && count < 3)" } }
+]

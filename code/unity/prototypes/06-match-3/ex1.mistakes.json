@@ -1,0 +1,8 @@
+[
+  { "name": "倍率を増やし忘れた", "replace": { "        multiplier++;\n": "" } },
+  { "name": "採点の前に倍率を増やした", "replace": { "int score = length * multiplier;": "int score = length * ++multiplier;", "        multiplier++;\n": "" } },
+  { "name": "倍率を 2 倍ずつにした", "replace": { "multiplier++;": "multiplier *= 2;" } },
+  { "name": "長さに倍率を足した", "replace": { "length * multiplier": "length + multiplier" } },
+  { "name": "どの列も長さ 3 として数えた", "replace": { "length * multiplier": "3 * multiplier" } },
+  { "name": "倍率を列の長さだけ増やした", "replace": { "multiplier++;": "multiplier += length;" } }
+]

@@ -1,0 +1,13 @@
+[
+  { "name": "移動した後の X で打点を調べた", "replace": { "(bounceX - paddle.X)": "(ball.X - paddle.X)" } },
+  { "name": "触れた瞬間へ戻さず先へ進めた", "replace": { "ball.X - ball.SpeedX * elapsed": "ball.X + ball.SpeedX * elapsed" } },
+  { "name": "パドルの中心を引き忘れた", "replace": { "(bounceX - paddle.X)": "bounceX" } },
+  { "name": "球の半幅を足し忘れた", "replace": { "(paddle.Extents + ballExtents)": "paddle.Extents" } },
+  { "name": "ちょうど右端を外れにした", "replace": { "factor <= 1f": "factor < 1f" } },
+  { "name": "ちょうど左端を外れにした", "replace": { "-1f <= factor": "-1f < factor" } },
+  { "name": "右端だけを調べた", "replace": { "-1f <= factor && factor <= 1f": "factor <= 1f" } },
+  { "name": "左端だけを調べた", "replace": { "-1f <= factor && factor <= 1f": "-1f <= factor" } },
+  { "name": "残りの時間を進めていない", "replace": { "bounceX + ball.SpeedX * elapsed": "bounceX" } },
+  { "name": "移動した後の X からさらに進めた", "replace": { "bounceX + ball.SpeedX * elapsed": "ball.X + ball.SpeedX * elapsed" } },
+  { "name": "縦の行き過ぎの符号が逆", "replace": { "(ball.Y - boundary)": "(boundary - ball.Y)" } }
+]
