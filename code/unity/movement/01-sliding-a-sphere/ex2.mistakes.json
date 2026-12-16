@@ -1,0 +1,8 @@
+[
+  { "name": "位置だけを端に戻し、速度を変えない", "replace": { "positionX = xMax;\n        velocityX = -velocityX * bounciness;": "positionX = xMax;", "positionX = xMin;\n        velocityX = -velocityX * bounciness;": "positionX = xMin;" } },
+  { "name": "跳ね返る向きを逆にしていない", "replace": { "positionX = xMax;\n        velocityX = -velocityX * bounciness;": "positionX = xMax;\n        velocityX = velocityX * bounciness;" } },
+  { "name": "左の端を調べていない", "replace": { "else if (positionX < xMin)": "else if (false)" } },
+  { "name": "加速度に秒数を掛け忘れた", "replace": { "maxAcceleration * deltaTime": "maxAcceleration" } },
+  { "name": "一瞬で最高速度にした", "replace": { "MoveTowards(velocityX, desiredVelocityX, change)": "desiredVelocityX" } },
+  { "name": "速度を変える前に位置を進めた", "replace": { "    velocityX = MoveTowards(velocityX, desiredVelocityX, change);\n    positionX += velocityX * deltaTime;": "    positionX += velocityX * deltaTime;\n    velocityX = MoveTowards(velocityX, desiredVelocityX, change);" } }
+]

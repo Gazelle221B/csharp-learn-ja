@@ -1,0 +1,9 @@
+[
+  { "name": "元の速さに戻していない", "replace": { "(velocity - normal * leavingSpeed).normalized * speed": "velocity - normal * leavingSpeed" } },
+  { "name": "落ちているときも向きを変えた", "replace": { "if (leavingSpeed > 0f)": "if (leavingSpeed != 0f)" } },
+  { "name": "離れる分を足した", "replace": { "velocity - normal * leavingSpeed": "velocity - normal * -leavingSpeed" } },
+  { "name": "空中でずっと地面を探した", "replace": { "stepsSinceLastGrounded > 1 || ": "" } },
+  { "name": "ジャンプ直後に引き戻した", "replace": { " || stepsSinceLastJump <= 2": "" } },
+  { "name": "ジャンプの 2 回後を休ませていない", "replace": { "stepsSinceLastJump <= 2": "stepsSinceLastJump < 2" } },
+  { "name": "ちょうど上限の速さを外した", "replace": { "speed <= maxSnapSpeed": "speed < maxSnapSpeed" } }
+]

@@ -1,0 +1,7 @@
+[
+  { "name": "時間で割っていない", "replace": { "(now - before) / fixedDeltaTime": "now - before" } },
+  { "name": "床の動いた向きが逆", "replace": { "now - before": "before - now" } },
+  { "name": "床の速度を足した", "replace": { "velocity - connectionVelocity": "velocity + connectionVelocity" } },
+  { "name": "引く順番が逆", "replace": { "velocity - connectionVelocity": "connectionVelocity - velocity" } },
+  { "name": "割らずに掛けた", "replace": { "/ fixedDeltaTime": "* fixedDeltaTime" } }
+]

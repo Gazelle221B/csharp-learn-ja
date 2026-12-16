@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 7
 module:
-  minutes: 60
+  minutes: 70
   level: 中級
   objectives:
     - アニメーションと物理の更新時点をそろえられる
@@ -33,7 +33,7 @@ references:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary } from '../../../../components';
+import { Exercise, Quiz, Summary } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { platformDiagrams } from '../../../../viz/unity/ratio-13-movement-contact-camera';
 import sphereCode from '../../../../../unity/Assets/Movement/07-moving-the-ground/Scripts/PlatformSphere.cs?raw';
@@ -114,6 +114,34 @@ Play を押し、球が床に押し上げられ、床と一緒に下がること
 Vector3 relativeVelocity = velocity - connectionVelocity;
 ```
 
+<Exercise
+  id="unity-movement-07-ex1"
+  title="床から見た球の速度を求める"
+  starter="unity/movement/07-moving-the-ground/ex1.starter.cs"
+  solution="unity/movement/07-moving-the-ground/ex1.cs"
+  hints={[
+    "速度は「動いた距離 ÷ かかった時間」です。右へ動いたときに正になるように、どちらからどちらを引くかを考えます。",
+    "接続の速度は、今の位置と前の位置の差を、fixedDeltaTime で割ります。相対速度は、球の速度から接続の速度を引きます。",
+  ]}
+>
+
+床の前と今の位置から `connectionVelocity` を求め、床から見た球の速度を `relativeVelocity` に入れてください。右向きを正とします。
+
+Unity では、この差が `AdjustVelocity` で使われ、入力が 0 なら差を 0 に近づけるように `velocity` が変わります。床と同じ速さなら差は 0 で、球は床の上で止まって見えます。
+
+**期待される出力**
+
+```text
+床と同じ速さ
+床 2.0、差 0.0
+床より速く歩く
+床 2.0、差 3.0
+左へ動く床で止まる
+床 -4.0、差 4.0
+```
+
+</Exercise>
+
 `AdjustVelocity` では、この差を地面の右向きと前向きへ分けます。入力が0なら差を0へ近づけます。入力があれば、床の上をその方向へ歩く速さへ近づけます。最後に足すのは、これまでと同じ加速度による変更量です。
 
 床の移動量を球の位置へ直接足すと、床が急に速くなっても瞬時に追従します。今回の球は Max Acceleration の範囲で追いつきます。そのため動き始めに少しずれ、速く加速する床では置いていかれます。加速度の上限が、床への追いつき方にも効いています。
@@ -175,7 +203,45 @@ connectionLocalPosition = connectedBody.transform.InverseTransformPoint(
 
 <Code code={sphereCode} lang="csharp" title="Assets/Movement/07-moving-the-ground/Scripts/PlatformSphere.cs" />
 
+## 演習
+
+<Exercise
+  id="unity-movement-07-ex2"
+  title="乗っている床の一点を追いかける"
+  starter="unity/movement/07-moving-the-ground/ex2.starter.cs"
+  solution="unity/movement/07-moving-the-ground/ex2.cs"
+  hints={[
+    "前の回に付けた印が、今どこへ来たかを調べます。印は床側の点で残してあるので、シーン全体の点へ直してから、前の回の点と比べます。",
+    "同じ床かどうかは、connectedBody と previousConnectedBody を比べます。動いた量は TransformPoint の結果から connectionWorldPosition を引き、時間で割ります。そのあとで、position と、InverseTransformPoint の結果を残します。",
+  ]}
+>
+
+`UpdateConnectionState` を書いてください。前の回と同じ床なら、床に付けた印の動きから `connectionVelocity` を求めます。そのあと、今の球の位置を `connectionWorldPosition` と `connectionLocalPosition` に残します。
+
+Unity では、`connectionVelocity` が `AdjustVelocity` で球の速度から引かれます。そのため、球は横に動く床にも、回る床にも付いていきます。
+
+床の代わりに、`TransformPoint` と `InverseTransformPoint` だけを持つ `Floor` を用意しています。床に乗った最初の回は、どちらの床でも速度が 0 になります。
+
+**期待される出力**
+
+```text
+横に動く床に乗る
+(0.00, 0.00, 0.00)
+床が右へ 0.5 動く
+(2.00, 0.00, 0.00)
+床が右へ 0.25 動く
+(1.00, 0.00, 0.00)
+回る床へ移る
+(0.00, 0.00, 0.00)
+床が 30 度回る
+(-1.07, 0.00, -4.00)
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 ### 課題1 床の速さと歩く速さを分ける
 

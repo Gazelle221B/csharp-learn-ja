@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 9
 module:
-  minutes: 75
+  minutes: 85
   level: 中級
   objectives:
     - 水の範囲と沈んだ割合を調べられる
@@ -32,7 +32,7 @@ references:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary } from '../../../../components';
+import { Exercise, Quiz, Summary } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { swimmingDiagrams } from '../../../../viz/unity/ratio-12-movement';
 import swimInputCode from '../../../../../unity/Assets/Movement/09-swimming/Scripts/SwimInput.cs?raw';
@@ -102,6 +102,38 @@ submergence = 1f - hit.distance / submergenceRange;
 水面まで0.25なら、割合は0.75です。水面まで0.75なら0.25になります。自分で二つの数値を式へ入れ、深い位置のほうが大きくなることを確かめてください。
 
 線の始点まで水中へ入ると、その水の Collider は線で検出できません。原文と同じく、当たらなかった場合は割合を1にします。線の長さは `submergenceRange + 1f` に延ばします。水を出る直前の知らせの遅れを補い、まだ下にある水面を見つけるためです。算出した割合が負になれば、水の外として扱います。
+
+<Exercise
+  id="unity-movement-09-ex1"
+  title="水面までの距離から沈んだ割合を求める"
+  starter="unity/movement/09-swimming/ex1.starter.cs"
+  solution="unity/movement/09-swimming/ex1.cs"
+  hints={[
+    "始点は球の上側にあります。水面が始点に近いほど、深く沈んでいます。距離が大きいほど、割合は小さくなります。",
+    "距離を submergenceRange で割ると「水から出ている割合」になります。沈んだ割合は、1 からそれを引いた残りです。線が当たらなかったときは、完全に沈んだ 1 にします。",
+  ]}
+>
+
+`submergence` に沈んだ割合を入れてください。水面に当たったら、本文の式で距離から求めます。当たらなかったら、始点まで水中にあるので 1 にします。
+
+Unity では、`distance` に `hit.distance` が入ります。求めた割合は、水の抵抗と浮力の強さを決めます。水を出る直前は割合が負になり、水の外として扱います。
+
+**期待される出力**
+
+```text
+少し沈む: 0.375
+水の中
+深く沈む: 0.875
+水の中
+大きい球: 0.750
+水の中
+水面より上: -0.250
+水の外
+完全に潜る: 1.000
+水の中
+```
+
+</Exercise>
 
 床へ飛ばす線は `QueryTriggerInteraction.Ignore`、水面へ飛ばす線は `QueryTriggerInteraction.Collide` を明記します。前者は通り抜ける範囲を除き、後者は含めます。プロジェクト全体の `Physics.queriesHitTriggers` がどちらでも、目的に合う判定になります。前回までの床とカメラのコードには Ignore がすでに付いています。
 
@@ -258,7 +290,45 @@ Yのずれを0.1ほどにしてみます。その点が上へ向く姿勢へ戻�
 
 <ConceptDiagram diagram={swimmingDiagrams.pointLoop} />
 
+## 演習
+
+<Exercise
+  id="unity-movement-09-ex2"
+  title="抵抗・泳ぎ・浮力の順に速度を変える"
+  starter="unity/movement/09-swimming/ex2.starter.cs"
+  solution="unity/movement/09-swimming/ex2.cs"
+  hints={[
+    "順番は、抵抗、泳ぐ力、重力と浮力、の 3 つです。抵抗と浮力は、沈んだ割合が大きいほど強く働きます。水の外では、割合が 0 なので普通の重力だけが残ります。",
+    "抵抗では、1 より少しだけ小さい割合を作り、速度に掛けます。減らす量には、秒数も入れます。泳ぐ力は、swimThreshold 以上のときだけ MoveTowards で加えます。重力は、浮力が打ち消した残りに秒数を掛けて足します。",
+  ]}
+>
+
+上下の速度だけを取り出して、物理の 1 回分を計算します。`FixedUpdateY` に、水の抵抗、上下の泳ぎ、浮力を含む重力を、この順番で書いてください。泳げるのは、沈んだ割合が `swimThreshold` 以上のときです。
+
+Unity では、この値が `body.linearVelocity` の上下の成分になります。水の外では普通の重力だけが働きます。浮力 1 で完全に潜ると、重力と釣り合います。
+
+`Mathf.MoveTowards` の代わりに、同じ計算の `MoveTowards` を用意しています。1 回分は 0.02 秒なので、変化は小さな数になります。
+
+**期待される出力**
+
+```text
+水の外
+2 から 1.804
+浅い所
+2 から 1.843
+泳げる境目で上へ
+-2 から -1.978
+深い所で上へ
+-2 から -1.860
+強い浮力で下へ
+1 から 0.978
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 ### 課題1 浮力と抵抗を分けて比べる
 

@@ -1,0 +1,6 @@
+[
+  { "name": "残す割合ではなく、縮める割合を使った", "replace": { "1f - focusCentering": "focusCentering" } },
+  { "name": "フレームの長さを使っていない", "replace": { "MathF.Pow(1f - focusCentering, deltaTime)": "1f - focusCentering" } },
+  { "name": "割合に秒数を掛けた", "replace": { "MathF.Pow(1f - focusCentering, deltaTime)": "(1f - focusCentering) * deltaTime" } },
+  { "name": "Lerp の順番が逆", "replace": { "Lerp(target, focusPoint, t)": "Lerp(focusPoint, target, t)" } }
+]

@@ -1,0 +1,10 @@
+[
+  { "name": "最後の源だけを使った", "replace": { "gravity += sources[i]": "gravity = sources[i]" } },
+  { "name": "最初の源だけを使った", "replace": { "i < sources.Count": "i < 1" } },
+  { "name": "外側の届かない範囲を忘れた", "replace": { "distance > outerFalloffRadius || ": "" } },
+  { "name": "中心の近くの、重力のない範囲を忘れた", "replace": { " || distance < innerFalloffRadius": "" } },
+  { "name": "弱まる幅ではなく半径で割った", "replace": { "(outerFalloffRadius - outerRadius)": "outerFalloffRadius" } },
+  { "name": "内側を弱めていない", "replace": { "else if (distance < innerRadius)": "else if (false)" } },
+  { "name": "外側の割合が逆", "replace": { "1f - (distance - outerRadius) /": "(distance - outerRadius) /" } },
+  { "name": "内側の割合が逆", "replace": { "1f - (innerRadius - distance) /": "(innerRadius - distance) /" } }
+]

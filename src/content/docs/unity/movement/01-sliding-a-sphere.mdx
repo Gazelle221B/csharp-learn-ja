@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 1
 module:
-  minutes: 60
+  minutes: 70
   level: 中級
   objectives:
     - Input System でキーボードとゲームパッドの入力を読める
@@ -25,7 +25,7 @@ references:
     url: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Vector2.ClampMagnitude.html
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary } from '../../../../components';
+import { Exercise, Quiz, Summary } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { slidingDiagrams } from '../../../../viz/unity/ratio-14-sliding';
 import movementInputCode from '../../../../../unity/Assets/Movement/01-sliding-a-sphere/Scripts/MovementInput.cs?raw';
@@ -107,6 +107,34 @@ transform.localPosition += desiredVelocity * Time.deltaTime;
 
 入力の前後を床の Z 軸に対応させています。高さの Y は 0 のままです。`maxSpeed` を 10 とすると、右を押し続けたときの目標は毎秒 10 になります。
 
+<Exercise
+  id="unity-movement-01-ex1"
+  title="速度から球の位置を進める"
+  starter="unity/movement/01-sliding-a-sphere/ex1.starter.cs"
+  solution="unity/movement/01-sliding-a-sphere/ex1.cs"
+  hints={[
+    "速度は「1 秒でどちらへ、どれだけ進むか」です。1 回で進むのは、そのうち deltaTime 秒のぶんだけです。",
+    "desiredVelocity には、左右の入力を X、前後の入力を Z に入れた Vector3 を作り、maxSpeed を掛けます。その速度に秒数を掛けたものが、今回の移動です。",
+  ]}
+>
+
+位置を進める計算だけなら、Unity を開かなくても、ここで確かめられます。`desiredVelocity` に 1 秒で進む向きと距離を入れ、`localPosition` を 1 回分だけ進めてください。
+
+Unity では、この値が Player の `localPosition` になり、球が床の上を動きます。1 秒に 4 回でも 8 回でも、同じ場所に着くことを出力で確かめましょう。
+
+`FormattableString.Invariant` は、どのパソコンでも同じ形で数を表示するための命令です。書き換えずに使います。
+
+**期待される出力**
+
+```text
+0.25 秒ごとに 4 回
+(5.00, 0.00, -2.50)
+0.125 秒ごとに 8 回
+(5.00, 0.00, -2.50)
+```
+
+</Exercise>
+
 右と上を同時に押すと、未調整の入力は (1, 1) です。この矢印は (1, 0) より長いので、そのまま使うと斜めだけ速くなります。`Vector2.ClampMagnitude(input, 1f)` で、長さが 1 を超えた分だけ縮めます。半分倒したスティックの値はそのまま残せます。
 
 <ConceptDiagram diagram={slidingDiagrams.clamp} />
@@ -167,7 +195,42 @@ if (position.x > allowedArea.xMax)
 
 <Code code={slidingSphereCode} lang="csharp" title="Assets/Movement/01-sliding-a-sphere/Scripts/SlidingSphere.cs" />
 
+## 演習
+
+<Exercise
+  id="unity-movement-01-ex2"
+  title="加速して、端で跳ね返る球を動かす"
+  starter="unity/movement/01-sliding-a-sphere/ex2.starter.cs"
+  solution="unity/movement/01-sliding-a-sphere/ex2.cs"
+  hints={[
+    "順番は、速度を変える、位置を進める、端を調べる、の 3 つです。1 回で変えてよい速度は、加速度のうち 0.5 秒のぶんだけです。",
+    "速度には MoveTowards を使い、今の速度、目標、変えてよい量の順に渡します。端では、はみ出した側の端の値を位置に入れ、速度は符号を逆にして bounciness を掛けます。右と左の両方に要ります。",
+  ]}
+>
+
+この回の中心になる「加速」と「跳ね返り」を、続けて計算します。速度 `velocityX` を目標へ近付け、位置 `positionX` を進め、端を越えたら跳ね返してください。計算は左右だけで、加速度は 8、1 回は 0.5 秒です。
+
+Unity では、`positionX` が `localPosition` の X になり、球の見た目の場所が決まります。`velocityX` は次の回へ残る速度です。`Mathf.MoveTowards` の代わりに、同じ計算の `MoveTowards` を用意しています。
+
+3 回目は右の端、5 回目は左の端で跳ね返ります。キーを離した 6 回目からは、少しずつ止まります。
+
+**期待される出力**
+
+```text
+1: 位置 0.0、速度 4.0
+2: 位置 4.0、速度 8.0
+3: 位置 4.5、速度 -5.0
+4: 位置 0.0、速度 -9.0
+5: 位置 -4.5、速度 5.0
+6: 位置 -4.0、速度 1.0
+7: 位置 -4.0、速度 0.0
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 ### 課題 1　ゆっくり動き出す球
 

@@ -1,0 +1,8 @@
+[
+  { "name": "重力の向きが逆", "replace": { "return up * gravityY;": "return -up * gravityY;" } },
+  { "name": "位置の長さを 1 にそろえていない", "replace": { "Vector3 up = position.normalized;": "Vector3 up = position;" } },
+  { "name": "外へ押す重力でも上を反転していない", "replace": { "gravityY < 0f ? up : -up": "up" } },
+  { "name": "前向きの長さを 1 に戻していない", "replace": { "(direction - normal * Vector3.Dot(direction, normal)).normalized": "direction - normal * Vector3.Dot(direction, normal)" } },
+  { "name": "いつもの床のように Y だけを 0 にした", "replace": { "(direction - normal * Vector3.Dot(direction, normal)).normalized": "new Vector3(direction.x, 0f, direction.z).normalized" } },
+  { "name": "上向きの分を足した", "replace": { "direction - normal *": "direction - -normal *" } }
+]

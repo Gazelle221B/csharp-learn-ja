@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 5
 module:
-  minutes: 70
+  minutes: 80
   level: 中級
   objectives:
     - 重力の向きからその場所の上を求められる
@@ -30,7 +30,7 @@ references:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary } from '../../../../components';
+import { Exercise, Quiz, Summary } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { customGravityDiagrams } from '../../../../viz/unity/ratio-12-movement';
 import gravityCode from '../../../../../unity/Assets/Movement/05-custom-gravity/Scripts/CustomGravity.cs?raw';
@@ -73,6 +73,42 @@ Gravity のYを9.81へ変えると、球は上へ落ちます。第3回までの
 重力を (9.81, 0, 0) にすると、右側が下になります。右側へ Cube の壁を置き、球がそこへ落ちるか確かめます。壁を地面として扱えても、まだカメラや入力が元の上向きのままなら、操作しにくくなります。次に、その基準をそろえます。
 
 <ConceptDiagram diagram={customGravityDiagrams.contact} />
+
+<Exercise
+  id="unity-movement-05-ex1"
+  title="重力から上の向きを求める"
+  starter="unity/movement/05-custom-gravity/ex1.starter.cs"
+  solution="unity/movement/05-custom-gravity/ex1.cs"
+  hints={[
+    "上は、引かれる向きの反対です。重力が強くても弱くても向きだけが欲しいので、長さは 1 にそろえます。",
+    "upAxis は、gravity の normalized に、マイナスの符号を付けて求めます。upDot には Vector3.Dot を使い、その上向きと面の法線を渡します。",
+  ]}
+>
+
+`upAxis` に、重力と反対を向く長さ 1 の矢印を入れてください。`upDot` には、その上向きと面の法線の内積を入れます。
+
+Unity では、`upAxis` がジャンプや地面を探す向きの基準になります。内積が大きい面ほど床に近く、基準の角度以内なら `contactNormal` に足されます。
+
+右へ引く重力では、元の床の内積が 0、右の壁の内積が 1 になります。床と壁の役割が入れ替わることを確かめましょう。
+
+**期待される出力**
+
+```text
+下へ引く重力と床
+上 (0.0, 1.0, 0.0)
+内積 1.0
+右へ引く重力と床
+上 (-1.0, 0.0, 0.0)
+内積 0.0
+右へ引く重力と右の壁
+上 (-1.0, 0.0, 0.0)
+内積 1.0
+斜めの重力と床
+上 (0.6, 0.8, 0.0)
+内積 0.8
+```
+
+</Exercise>
 
 ## 新しい上に沿って動く
 
@@ -180,7 +216,47 @@ Cube を惑星の少し上へ置き、Rigidbody と `CustomGravityRigidbody` を
 
 <ConceptDiagram diagram={customGravityDiagrams.lateUpdate} />
 
+## 演習
+
+<Exercise
+  id="unity-movement-05-ex2"
+  title="惑星の重力と進む向きを求める"
+  starter="unity/movement/05-custom-gravity/ex2.starter.cs"
+  solution="unity/movement/05-custom-gravity/ex2.cs"
+  hints={[
+    "原点から球の位置へ伸びる矢印が、惑星の外向きです。中心へ引く重力なら外向きが上、外へ押す重力ならその反対が上です。",
+    "外向きは position の normalized で求め、gravityY を掛けると重力になります。面へ寝かせるには、Vector3.Dot で法線の向きの分を調べ、その分だけ引きます。最後に normalized を使います。",
+  ]}
+>
+
+`GetGravity` で、原点を中心とする重力を返し、`upAxis` にその場所の上向きを入れてください。`gravityY` が負なら中心へ引き、正なら外へ押します。`ProjectDirectionOnPlane` では、カメラの前向きを面に寝かせ、長さを 1 にそろえます。
+
+Unity では、重力が `velocity` に足され、`upAxis` が球とカメラの上になります。「前」は、W を押したときに球が進む向きです。
+
+真上では、下を向いたカメラの前向きが水平になります。斜め下では、惑星の表面に沿う向きに変わります。
+
+**期待される出力**
+
+```text
+惑星の真上
+上 (0.00, 1.00, 0.00)
+重力 (0.00, -9.81, 0.00)
+前 (0.00, 0.00, 1.00)
+惑星の斜め下
+上 (0.60, -0.80, 0.00)
+重力 (-5.89, 7.85, 0.00)
+前 (0.80, 0.60, 0.00)
+球の部屋の内側
+上 (0.00, 0.00, 1.00)
+重力 (0.00, 0.00, -9.81)
+前 (1.00, 0.00, 0.00)
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 ### 課題1 右側へ落ちる部屋
 

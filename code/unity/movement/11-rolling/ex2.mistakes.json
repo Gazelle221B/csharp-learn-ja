@@ -1,0 +1,10 @@
+[
+  { "name": "床に運ばれた分も転がした", "replace": { "(velocity - lastConnectionVelocity) * deltaTime": "velocity * deltaTime" } },
+  { "name": "跳び上がる分も転がした", "replace": { "    movement -= rotationPlaneNormal *\n        Vector3.Dot(movement, rotationPlaneNormal);\n": "" } },
+  { "name": "外積の順番が逆", "replace": { "Vector3.Cross(rotationPlaneNormal, movement / distance)": "Vector3.Cross(movement / distance, rotationPlaneNormal)" } },
+  { "name": "動いていないときも軸を求めた", "replace": { "if (distance >= 0.001f)": "if (true)" } },
+  { "name": "移動の長さを 1 にしていない", "replace": { "movement / distance": "movement" } },
+  { "name": "ラジアンのままにした", "replace": { " * (180f / MathF.PI)": "" } },
+  { "name": "回転の倍率を使っていない", "replace": { "distance * rotationFactor": "distance" } },
+  { "name": "いつも床の法線で軸を作った", "replace": { "Vector3.Cross(rotationPlaneNormal,": "Vector3.Cross(new Vector3(0f, 1f, 0f)," } }
+]

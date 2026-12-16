@@ -1,0 +1,9 @@
+[
+  { "name": "別の床へ移った回も速度を求めた", "replace": { "if (connectedBody == previousConnectedBody)": "if (true)" } },
+  { "name": "床の中心の位置だけで比べた", "replace": { "floor.TransformPoint(connectionLocalPosition)": "(connectionLocalPosition + floor.position)" } },
+  { "name": "差を求める前に記録を書き換えた", "replace": { "        if (connectedBody == previousConnectedBody)": "        connectionWorldPosition = position;\n        connectionLocalPosition = floor.InverseTransformPoint(position);\n        if (connectedBody == previousConnectedBody)" } },
+  { "name": "時間で割り忘れた", "replace": { "connectionMovement / fixedDeltaTime": "connectionMovement" } },
+  { "name": "床側の点を残し忘れた", "replace": { "        connectionLocalPosition = floor.InverseTransformPoint(position);\n": "" } },
+  { "name": "シーン全体の点を残し忘れた", "replace": { "        connectionWorldPosition = position;\n": "" } },
+  { "name": "床側の点に、シーン全体の点を入れた", "replace": { "floor.InverseTransformPoint(position)": "position" } }
+]

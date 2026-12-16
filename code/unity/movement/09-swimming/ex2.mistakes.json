@@ -1,0 +1,9 @@
+[
+  { "name": "浅い所でも泳いだ", "replace": { "submergence >= swimThreshold": "submergence > 0f" } },
+  { "name": "境目を泳げない深さにした", "replace": { "submergence >= swimThreshold": "submergence > swimThreshold" } },
+  { "name": "抵抗に沈んだ割合を使っていない", "replace": { "waterDrag * submergence * fixedDeltaTime": "waterDrag * fixedDeltaTime" } },
+  { "name": "浮力に沈んだ割合を使っていない", "replace": { "buoyancy * submergence": "buoyancy" } },
+  { "name": "浮力の符号が逆", "replace": { "1f - buoyancy * submergence": "1f + buoyancy * submergence" } },
+  { "name": "重力に秒数を掛け忘れた", "replace": { "((1f - buoyancy * submergence) * fixedDeltaTime)": "(1f - buoyancy * submergence)" } },
+  { "name": "泳いだあとに抵抗を掛けた", "replace": { "    velocityY *= 1f - waterDrag * submergence * fixedDeltaTime;\n": "", "    velocityY += gravityY": "    velocityY *= 1f - waterDrag * submergence * fixedDeltaTime;\n    velocityY += gravityY" } }
+]

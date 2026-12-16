@@ -1,0 +1,8 @@
+[
+  { "name": "度のまま Cos に渡した", "replace": { "MathF.Cos(maxClimbAngle * Deg2Rad)": "MathF.Cos(maxClimbAngle)" } },
+  { "name": "比べる向きが逆", "replace": { "upDot >= minClimbDotProduct": "upDot <= minClimbDotProduct" } },
+  { "name": "ボタンを調べていない", "replace": { "desiresClimbing && upDot": "upDot" } },
+  { "name": "角度を調べていない", "replace": { "upDot >= minClimbDotProduct &&": "true &&" } },
+  { "name": "レイヤーを調べていない", "replace": { "(climbMask & (1 << layer)) != 0": "true" } },
+  { "name": "どれか 1 つで登れることにした", "replace": { "desiresClimbing && upDot": "desiresClimbing || upDot" } }
+]

@@ -1,0 +1,9 @@
+[
+  { "name": "端で止めて、越えた分を捨てた", "replace": { "value = 2f - value;": "value = 1f;" } },
+  { "name": "0 の側で越えた分を捨てた", "replace": { "value = -value;": "value = 0f;" } },
+  { "name": "向きを変え忘れた", "replace": { "reversed = true;": "reversed = false;" } },
+  { "name": "戻るときも増やした", "replace": { "value -= delta;": "value += delta;" } },
+  { "name": "秒数を掛けて進めた", "replace": { "fixedDeltaTime / duration": "fixedDeltaTime * duration" } },
+  { "name": "出発の高さを足し忘れた", "replace": { "from + (to - from) * t": "(to - from) * t" } },
+  { "name": "到着の高さをそのまま掛けた", "replace": { "from + (to - from) * t": "from + to * t" } }
+]

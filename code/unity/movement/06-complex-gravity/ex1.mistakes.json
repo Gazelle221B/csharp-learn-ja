@@ -1,0 +1,7 @@
+[
+  { "name": "届かない高さでも計算を続けた", "replace": { "    if (distance > range) return 0f;\n": "" } },
+  { "name": "平面より下でも割合を掛けた", "replace": { "if (distance > 0f) g *=": "if (true) g *=" } },
+  { "name": "離れるほど強くなった", "replace": { "1f - distance / range": "distance / range" } },
+  { "name": "割る順番が逆", "replace": { "distance / range;": "range / distance;" } },
+  { "name": "平面より下を届かないことにした", "replace": { "if (distance > range)": "if (distance > range || distance < 0f)" } }
+]

@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 11
 module:
-  minutes: 65
+  minutes: 75
   level: 中級
   objectives:
     - 速度の差をまとめて制限できる
@@ -30,7 +30,7 @@ references:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary } from '../../../../components';
+import { Exercise, Quiz, Summary } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { rollingDiagrams } from '../../../../viz/unity/ratio-13-rolling';
 import sphereCode from '../../../../../unity/Assets/Movement/11-rolling/Scripts/RollingSphere.cs?raw';
@@ -113,6 +113,36 @@ float angle = distance * rotationFactor * (180f / Mathf.PI) / ballRadius;
 ```
 
 <ConceptDiagram diagram={rollingDiagrams.circumference} />
+
+<Exercise
+  id="unity-movement-11-ex1"
+  title="進んだ距離を回る角度に直す"
+  starter="unity/movement/11-rolling/ex1.starter.cs"
+  solution="unity/movement/11-rolling/ex1.cs"
+  hints={[
+    "同じ距離なら、小さい球ほど多く回ります。半径は、掛けるのか割るのかを考えます。",
+    "距離は、速さに秒数を掛けます。角度は、距離と ballRadius から求めたあと、単位を度に直します。直す倍率は 180 / π で、π は MathF.PI です。",
+  ]}
+>
+
+`distance` に 1 回で進んだ距離、`angle` に球が回る角度を入れてください。角度の単位は度です。地上の倍率は 1 なので、ここでは `rotationFactor` を省いています。
+
+Unity では、この角度が `Quaternion.Euler` に渡す回転の大きさになり、Ball の `localRotation` に重なります。半径を 2 倍にすると角度が半分になることを確かめましょう。
+
+**期待される出力**
+
+```text
+基準の球
+距離 0.50、57.30 度
+半径が 2 倍の球
+距離 0.50、28.65 度
+速さが 2 倍の球
+距離 1.00、114.59 度
+時間が半分の球
+距離 0.25、28.65 度
+```
+
+</Exercise>
 
 物理の計算は `FixedUpdate`、見た目は `Update` で更新します。Rigidbody の Interpolate は、物理更新の合間の位置をなめらかに見せる設定でした。ここでも有効にします。見た目の回転は速度から見積もるため、物理の正確な回転そのものを求める処理ではありません。
 
@@ -210,7 +240,47 @@ rotation = Quaternion.Euler(lastConnectedBody.angularVelocity *
 
 <Code code={sphereCode} lang="csharp" title="Assets/Movement/11-rolling/Scripts/RollingSphere.cs" />
 
+## 演習
+
+<Exercise
+  id="unity-movement-11-ex2"
+  title="転がる軸と角度を求める"
+  starter="unity/movement/11-rolling/ex2.starter.cs"
+  solution="unity/movement/11-rolling/ex2.cs"
+  hints={[
+    "転がるのは、床や壁の表面に沿って動いた分だけです。床に運ばれた速度を引き、次に、面の法線に沿う分を引きます。残った矢印の長さが距離です。",
+    "法線に沿う分は Vector3.Dot で調べ、距離は magnitude で求めます。軸は Vector3.Cross に、法線、長さ 1 の移動の向きの順で渡します。角度は最初の演習の計算に、rotationFactor を掛けます。",
+  ]}
+>
+
+球の速度と床の速度から、見た目を回す軸 `rotationAxis` と角度 `angle` を求めてください。床から見た移動を使い、面の法線に沿う分は取り除きます。距離が 0.001 未満なら、どちらも 0 のままにします。
+
+Unity では、`rotationAxis * angle` を `Quaternion.Euler` に渡し、Ball の `localRotation` に重ねます。壁を登るときは、壁の法線を面の向きに使います。
+
+動く床で止まっている球は、速度があっても回りません。跳んだ球は、横へ進んだ分だけを、空中の倍率 0.5 で回します。
+
+**期待される出力**
+
+```text
+床を斜めに進む
+軸 (0.8, 0.0, -0.6)
+角度 143.24 度
+動く床で止まる
+軸 (0.0, 0.0, 0.0)
+角度 0.00 度
+動く床で右へ跳ぶ
+軸 (0.0, 0.0, -1.0)
+角度 42.97 度
+壁を登る
+軸 (1.0, 0.0, 0.0)
+角度 57.30 度
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 ### 課題1 半径と回転数を比べる
 

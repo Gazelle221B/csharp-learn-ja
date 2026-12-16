@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 4
 module:
-  minutes: 60
+  minutes: 70
   level: 中級
   objectives:
     - LateUpdate で球を追いかけるカメラを作れる
@@ -30,7 +30,7 @@ references:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary } from '../../../../components';
+import { Exercise, Quiz, Summary } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { cameraDiagrams } from '../../../../viz/unity/ratio-13-movement-contact-camera';
 import cameraCode from '../../../../../unity/Assets/Movement/04-orbit-camera/Scripts/OrbitCamera.cs?raw';
@@ -84,6 +84,34 @@ focusPoint = Vector3.Lerp(target, focusPoint, t);
 `Time.unscaledDeltaTime` は、ゲーム内の時間の進み方を変えても、実際に過ぎた時間を返します。球の動きをスローモーションにしたときも、カメラの操作感を保つために使います。Focus Radius を0にして遅れをなくした状態とも比べ、最後は1へ戻します。
 
 <ConceptDiagram diagram={cameraDiagrams.focus} />
+
+<Exercise
+  id="unity-movement-04-ex1"
+  title="注目点を球へ近づける"
+  starter="unity/movement/04-orbit-camera/ex1.starter.cs"
+  solution="unity/movement/04-orbit-camera/ex1.cs"
+  hints={[
+    "t は、縮める割合ではなく「残す割合」です。focusCentering が 0.75 なら、1 秒で残るずれは 4 分の 1 です。",
+    "MathF.Pow に、1 秒で残す割合と deltaTime を渡します。Lerp は、t が 0 のときに球の位置、1 のときに今の注目点になる順番で渡します。",
+  ]}
+>
+
+`t` に「今回のあとに残すずれの割合」を入れ、`focusPoint` を `target` へ近づけてください。違いが見やすいように、Focus Centering は 0.75 にしています。1 秒で、ずれが 4 分の 1 になる設定です。
+
+Unity では、`focusPoint` がカメラの見ている点になります。フレームの長さが違っても、1 秒後には同じ場所まで近づくことを確かめましょう。
+
+**期待される出力**
+
+```text
+0.5 秒ごとに 2 回
+1 回目: 4.00
+1 秒後: 6.00
+0.25 秒ごとに 4 回
+1 回目: 2.34
+1 秒後: 6.00
+```
+
+</Exercise>
 
 ## 見る角度を変える
 
@@ -179,7 +207,43 @@ Scene ビューでは、カメラの目印が壁に重なって見える場合�
 
 <Code code={cameraCode} lang="csharp" title="Assets/Movement/04-orbit-camera/Scripts/OrbitCamera.cs" />
 
+## 演習
+
+<Exercise
+  id="unity-movement-04-ex2"
+  title="入力からカメラの位置を求める"
+  starter="unity/movement/04-orbit-camera/ex2.starter.cs"
+  solution="unity/movement/04-orbit-camera/ex2.cs"
+  hints={[
+    "縦の角度は、大きいほど下を向きます。上への入力では小さくします。横の角度は、右への入力で大きくします。どちらも、1 回で変わる量は速さと秒数で決まります。",
+    "縦には Clamp、横には Repeat を使い、結果を orbitAngles に書き戻します。カメラの位置は、向きの矢印に距離を掛け、注目点から引いて求めます。",
+  ]}
+>
+
+`Rotate` で、入力に合わせて縦と横の角度を変えてください。縦は -30〜60 度に収め、横は 0〜360 度に戻します。`GetLookPosition` では、注目点から見ている向きの逆へ `distance` だけ下がった位置を返します。
+
+Unity では、この値がカメラの `transform` の位置になります。`GetLookDirection` は、本文の `lookRotation * Vector3.forward` と同じ向きを返します。
+
+入力は 0.5 秒続けたものとして計算します。「上へ」と「下へ」は、縦の角度が上限と下限で止まる場合です。
+
+**期待される出力**
+
+```text
+右へ: 縦 30、横 15
+(-0.90, 2.50, -3.35)
+左へ: 縦 30、横 330
+(1.73, 2.50, -3.00)
+上へ: 縦 -30、横 30
+(-1.73, -1.50, -3.00)
+下へ: 縦 60、横 30
+(-1.00, 3.96, -1.73)
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 ### 課題1 注目点の遅れを比べる
 
