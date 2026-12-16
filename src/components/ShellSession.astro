@@ -1,6 +1,7 @@
 ---
 // ターミナルの画面を、検証で記録した本物の出力から描きます(Missing Semester の各回で使います)。
 // 出力は src/data/missing-semester/sessions.json にあり、npm run verify:missing-semester で照合します。
+import goals from '../data/missing-semester/goals.json';
 import { steps as readSteps } from '../data/missing-semester/sessions';
 
 interface Props {
@@ -12,6 +13,7 @@ interface Props {
 
 const { id, caption, steps: indexes } = Astro.props;
 const steps = readSteps(id, indexes);
+const tasks = goals[id as keyof typeof goals];
 // 動かすたびに変わる所(時間・乱数など)を含む画面には、「例」と添えます。
 const varies = steps.some((step) => step.varies);
 // 改行で終わらない出力(cat で見たファイルの最後に改行が無いときなど)の後でも、次の $ は新しい行から始めます。
@@ -21,19 +23,64 @@ const lineEnded = (out: string) => (out.endsWith('\n') ? out : `${out}\n`);
 
 <figure class="viz-figure not-content shell-session" data-shell-session={id}>
   <div class="shell-window">
-    <div class="shell-bar" aria-hidden="true">
+    <div class="shell-bar">
+      <div class="shell-title" aria-hidden="true">
       <span class="shell-dot"></span><span class="shell-dot"></span><span class="shell-dot"></span>
       <span class="shell-name">bash</span>
+      </div>
+      <button class="learn-button" type="button" data-type aria-expanded="false">自分で打つ</button>
     </div>
     {varies && <p class="shell-varies">時間や乱数など、動かすたびに変わる所は記録したときの例です。</p>}
-    <pre class="shell-screen" aria-label={`ターミナルの画面。${caption}`}><code>{steps.map((step) => (
-      <Fragment><span class="shell-prompt">{step.dir} $ </span><span class="shell-command">{step.cmd}</span>{'\n'}{step.out && <span class="shell-output">{lineEnded(step.out)}</span>}</Fragment>
-    ))}</code></pre>
+    <pre class="shell-screen" aria-label={`ターミナルの画面。${caption}`}><code>{steps.map((step, i) => {
+      const task = tasks[indexes?.[i] ?? i];
+      return <span data-goal={typeof task === 'string' ? task : task.goal} data-skip={typeof task !== 'string' && task.skip || undefined}><span class="shell-prompt">{step.dir} $ </span><span class="shell-command">{step.cmd}</span>{'\n'}{step.out && <span class="shell-output">{lineEnded(step.out)}</span>}</span>;
+    })}</code></pre>
+    <form class="shell-practice" hidden autocomplete="off">
+      <p>この練習では、記録したコマンドだけが動きます。</p>
+      <p data-task></p>
+      <label data-prompt>
+        <span class="shell-prompt"></span>
+        <input aria-label="コマンド" spellcheck="false" autocapitalize="off" />
+      </label>
+      <button type="submit" class="learn-button learn-primary">実行</button>
+      <p role="status"></p>
+      <pre data-answer data-ai-exclude hidden></pre>
+    </form>
   </div>
   <figcaption>{caption}</figcaption>
 </figure>
 
+<script>
+  import { mountShell } from '../lib/shell-practice';
+  document.querySelectorAll<HTMLElement>('[data-shell-session]').forEach(mountShell);
+</script>
+
 <style>
+  .shell-session [hidden] { display: none; }
+  .shell-session { overflow-wrap: anywhere; }
+  .shell-title { display: flex; align-items: center; gap: .4rem; }
+  .shell-bar { flex-wrap: wrap; justify-content: space-between; }
+  .shell-practice { padding: .75rem; }
+  .shell-practice p { margin: 0 0 .6rem; }
+  .shell-practice [data-task] { font-weight: 700; }
+  .shell-practice input {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    padding: .35rem;
+    border: 1px solid var(--learn-border);
+    border-radius: .35rem;
+    font: max(16px, 1rem)/1.5 var(--sl-font-mono);
+    background: var(--learn-editor);
+    color: var(--sl-color-white);
+    margin-block: .35rem;
+  }
+  .shell-practice input:focus-visible { outline: 2px solid var(--sl-color-accent); }
+  .shell-practice pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .shell-practice [role=status] { margin-block-start: .5rem; }
+  .shell-screen:not(:has([data-goal]:not([hidden]))) { display: none; }
+
   .shell-session {
     margin-inline: 0;
     margin-block: 1.5rem;

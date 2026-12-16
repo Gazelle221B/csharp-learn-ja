@@ -1,5 +1,8 @@
 ---
+import { levels } from '../lib/rewrite-model.mjs';
+
 interface Props {
+  rewrite?: { id: string; expected?: string | undefined } | undefined;
   filename: string;
   intro?: boolean;
   source: string;
@@ -17,7 +20,7 @@ interface Props {
   };
 }
 
-const { source, filename, stdin = '', exercise, problem, intro = false } = Astro.props;
+const { source, rewrite, filename, stdin = '', exercise, problem, intro = false } = Astro.props;
 const solution = exercise?.solution ?? problem?.solution;
 const runButton = {
   type: 'button' as const, 'data-active': '', 'data-action': 'run', 'aria-label': '実行',
@@ -25,6 +28,21 @@ const runButton = {
 };
 ---
 <learn-code data-intro={intro || undefined} class:list={['learn-code', { 'learn-panel': !exercise }]} data-exercise-id={exercise?.id} data-problem-id={problem?.id}>
+  {rewrite && <section data-rewrite={rewrite.id} class="not-content" aria-label="自分で書く" hidden>
+    <div class="learn-actions" role="group" aria-label="書く量">
+      {levels.map((label, index) => (
+        <button type="button" class="learn-button" data-level={index + 1} aria-pressed="false">{label}</button>
+      ))}
+    </div>
+    <p data-achievement></p>
+    <p>この出力になるように書く</p>
+    <pre data-target>{rewrite.expected}</pre>
+    <div class="learn-actions">
+      <button type="button" class="learn-button" data-peek aria-expanded="false">見本を見る</button>
+      <button type="button" class="learn-button" data-back>見本に戻る</button>
+    </div>
+    <pre data-original data-ai-exclude hidden>{source}</pre>
+  </section>}
   <div class="editor-header">
     <span>{filename}</span>
     {intro && <button {...runButton}>実行</button>}
@@ -56,9 +74,11 @@ const runButton = {
       <button type="button" data-active data-action="reset" class="learn-button" aria-label={problem ? '課題をリセット' : '演習をリセット'}>リセット</button>
     </>}
     <button type="button" data-action="copy" class="learn-button" aria-label="コードをコピー">コピー</button>
+    {rewrite && <button type="button" data-active data-action="rewrite" class="learn-button">自分で書く</button>}
   </div>
   <p data-fallback hidden>この環境ではブラウザ実行できません。コピーしてローカルで <code>dotnet run</code> してください。</p>
   <p class="learn-status" data-status role="status"></p>
+  {rewrite && <button type="button" class="learn-button" data-next-level hidden></button>}
   {problem && <>
     <p class="learn-status" data-problem-cleared hidden>✓ この課題をクリアしました</p>
     <section class="run-result" data-problem-results aria-label="チェック結果" hidden>

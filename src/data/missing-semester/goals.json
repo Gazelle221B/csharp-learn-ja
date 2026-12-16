@@ -1,0 +1,989 @@
+{
+  "ov-first": [
+    "はじめまして と表示する",
+    "programs/hello.cs を動かす"
+  ],
+  "ov-files": [
+    "今のフォルダの中身を見る",
+    "programs の中身を見る",
+    "wrangling の中身を見る"
+  ],
+  "l1-echo": [
+    "hello と表示する",
+    "hello と shell を別々の言葉として渡して表示する",
+    "hello と shell の間に半角の空白を5個入れて表示する"
+  ],
+  "l1-pwd-ls": [
+    "今いる場所を表示する",
+    "今のフォルダの中身を見る",
+    "notes フォルダの中身を見る"
+  ],
+  "l1-cd": [
+    "notes に移る",
+    "今いる場所を表示する",
+    "今のフォルダの中身を見る",
+    "1つ上のフォルダに戻る",
+    "戻った場所を表示する"
+  ],
+  "l1-paths": [
+    "/home/learner/notes に移る",
+    "今いる場所を表示する",
+    "1つ上の programs に移る",
+    "移った場所を表示する",
+    "1つ上の notes の中身を見る",
+    "波線1文字でホームに戻る",
+    "戻った場所を表示する"
+  ],
+  "l1-files": [
+    "practice フォルダを作る",
+    "今のフォルダの中身を見る",
+    "practice に移る",
+    "空の memo.txt を作る",
+    "今のフォルダの中身を見る",
+    "memo.txt を copy.txt に写す",
+    "今のフォルダの中身を見る",
+    "copy.txt の名前を plan.txt に変える",
+    "今のフォルダの中身を見る",
+    "plan.txt を消す",
+    "今のフォルダの中身を見る"
+  ],
+  "l1-cat": [
+    "notes/todo.txt の中身を読む",
+    "notes/shopping.txt の中身を読む",
+    "存在しない notes/nothing.txt を読もうとする"
+  ],
+  "l1-redirect": [
+    "list.txt に milk と書く",
+    "list.txt を読む",
+    "list.txt の末尾に eggs を書き足す",
+    "list.txt を読む",
+    "list.txt を bread で上書きする",
+    "list.txt を読む"
+  ],
+  "l1-redirect-cs": [
+    "programs/hello.cs を動かして出力を hello.txt に入れる",
+    "hello.txt を読む"
+  ],
+  "l1-input": [
+    "notes/todo.txt の行数とファイル名を表示する",
+    "notes/todo.txt を入力にして行数だけを表示する"
+  ],
+  "l1-pipe": [
+    "programs/fruits.cs を動かす",
+    "programs/fruits.cs の出力を並べ替える",
+    "programs/fruits.cs の出力を並べ替え、先頭3行を表示する"
+  ],
+  "l1-pipe-more": [
+    "programs/fruits.cs の出力から an を含む行を選ぶ",
+    "programs/fruits.cs の出力で an を含む行を数える"
+  ],
+  "l1-help": [
+    "先頭を取り出す道具の使い方を最初の4行だけ読む",
+    "フォルダの中身を表示する道具の説明書を開く"
+  ],
+  "l1-script": [
+    "scripts/run-hello.sh を読む",
+    "シェルに scripts/run-hello.sh を渡して動かす",
+    "今の場所から scripts/run-hello.sh を直接動かす"
+  ],
+  "l1-ex1": [
+    "semester フォルダを作る",
+    "semester に移る",
+    "空の notes.txt を作る",
+    "今のフォルダの中身を見る",
+    "今いる場所を表示する"
+  ],
+  "l1-ex2": [
+    "programs/fruits.cs の出力を fruits.txt に入れる",
+    "fruits.txt から n を含む行を選ぶ",
+    "fruits.txt から n を含む行を選んで数える"
+  ],
+  "l1-ex3": [
+    "programs/fruits.cs の出力を並べ替える命令を sorted.sh に書く",
+    "sorted.sh を読む",
+    "シェルで sorted.sh を動かし、先頭2行を表示する"
+  ],
+  "l2-args": [
+    "programs/args.cs に one、two、three の3語を渡す",
+    "programs/args.cs に one と「two three」の2つを渡す"
+  ],
+  "l2-options": [
+    "notes の隠れた名前も . と .. も含めて一覧を見る",
+    "今の場所で . と .. 以外の隠れた名前も見る",
+    "短い指定で notes/todo.txt の先頭1行を読む",
+    "長い指定で notes/todo.txt の先頭1行を読む"
+  ],
+  "l2-glob": [
+    "notes の中で .txt で終わる名前を一覧にする",
+    "programs/args.cs に notes の .txt ファイルをまとめて渡す",
+    "notes の .md で終わる名前を展開して表示する",
+    "波かっこで programs 内の hello と args に .cs を付けて表示する"
+  ],
+  "l2-streams": [
+    "programs/errors.cs を動かす",
+    "programs/errors.cs の普通の出力を out.txt に入れる",
+    "out.txt を読む",
+    "programs/errors.cs のエラーだけを err.txt に入れる",
+    "err.txt を読む",
+    "programs/errors.cs の普通の出力とエラーを all.txt にまとめる",
+    "all.txt を読む",
+    "programs/errors.cs のエラーだけを捨てる"
+  ],
+  "l2-vars": [
+    "name に learner を入れる",
+    "name の値を表示する",
+    "name の値を使って「こんにちは、learner さん」と表示する",
+    "「こんにちは、$name さん」をそのまま表示する",
+    "name と learner を結ぶ等号の両側に空白を置いてみる"
+  ],
+  "l2-env": [
+    "GREETING に やあ を入れる",
+    "programs/greet.cs を動かす",
+    "GREETING を子のプログラムにも渡す設定にする",
+    "programs/greet.cs をもう一度動かす",
+    "今回だけ GREETING を おはよう にして programs/greet.cs を動かす",
+    "GREETING の値を表示する",
+    "GREETING を取り除く",
+    "programs/greet.cs を動かす"
+  ],
+  "l2-path": [
+    "PATH の値を表示する",
+    "フォルダの一覧を出す道具の場所を調べる",
+    "C# を動かす道具の場所を調べる",
+    "hello-cs を名前だけで動かしてみる",
+    "bin にある hello-cs を場所を付けて動かす",
+    "PATH の先頭にホームの bin を加える",
+    "hello-cs を名前だけで動かす",
+    "hello-cs の場所を調べる",
+    "PATH の値を表示する"
+  ],
+  "l2-exit": [
+    "notes の中身を見る",
+    "直前の終了コードを表示する",
+    "存在しない nothing の中身を見ようとする",
+    "直前の終了コードを表示する",
+    "programs/check.cs を引数なしで動かす",
+    "直前の終了コードを表示する",
+    "programs/check.cs に learner を渡して動かす",
+    "直前の終了コードを表示する"
+  ],
+  "l2-andor": [
+    "notes/shopping.txt に milk があれば「牛乳はリストにあります」とだけ表示する",
+    "notes/shopping.txt に rice がなければ「米はリストにありません」とだけ表示する",
+    "programs/check.cs が失敗したら「check.cs は失敗しました」と表示する",
+    {
+      "goal": "notes/shopping.txt に eggs があるかで、卵を買うかどうかの表示を変える",
+      "skip": true
+    }
+  ],
+  "l2-jobs": [
+    "30秒待つ仕事を裏で始める",
+    "仕事の一覧を見る",
+    "1番の仕事に終了を頼む",
+    "1番の仕事が終わるまで待つ",
+    "直前の終了コードを表示する",
+    "仕事の一覧を見る"
+  ],
+  "l2-signals": [
+    "30秒待つ仕事を裏で始める",
+    "1番の仕事に TSTP を送る",
+    "仕事の一覧を見る",
+    "1番の仕事を裏で再開する",
+    "仕事の一覧を見る",
+    "1番の仕事に INT を送る",
+    "1番の仕事が終わるまで待つ",
+    "直前の終了コードを表示する"
+  ],
+  "l2-alias": [
+    ".bashrc を読む",
+    "今のシェルに .bashrc の設定を読み込む",
+    "設定した別名 la を使う",
+    "別名 la の定義を見る",
+    "別名 la を取り消す",
+    "取り消した la をもう一度試す"
+  ],
+  "l2-ex1": [
+    "オプションの終わりを示して -myfile を作る",
+    "今のフォルダの中身を見る",
+    "-myfile をそのまま名前に渡して削除を試す",
+    "オプションの終わりを示して -myfile を消す",
+    "今のフォルダの中身を見る"
+  ],
+  "l2-ex2": [
+    "logs を作り、エラーは捨てて失敗したら「logs はもうあります」と表示する",
+    "同じ条件でもう一度 logs を作り、失敗したら「logs はもうあります」と表示する"
+  ],
+  "l2-ex3": [
+    "notes と nothing の一覧を found.txt に、エラーを missing.txt に入れる",
+    "found.txt を読む",
+    "missing.txt を読む"
+  ],
+  "l2-ex4": [
+    "60秒待つ仕事を裏で始める",
+    "70秒待つ仕事を裏で始める",
+    "仕事の一覧を見る",
+    "2番の仕事に終了を頼む",
+    "2番の仕事が終わるまで待つ",
+    "直前の終了コードを表示する",
+    "仕事の一覧を見る",
+    "1番の仕事に終了を頼む"
+  ],
+  "l3-make": [
+    "make-log.cs の出力を new.log に入れる",
+    "new.log と ssh.log を比べ、一致したら「同じ中身です」と表示する",
+    "ssh.log の行数を調べる",
+    "ssh.log の先頭3行を読む"
+  ],
+  "l3-grep": [
+    "ssh.log で Disconnected from を含む行の数だけを出す",
+    "ssh.log で Disconnected from を含む行の先頭3行を読む",
+    "ssh.log で Disconnected from を含まない行の先頭2行を読む"
+  ],
+  "l3-sed": [
+    {
+      "goal": "ssh.log から Disconnected from の後ろを取り出して先頭3行を読む",
+      "skip": true
+    }
+  ],
+  "l3-regex": [
+    "regex-sample.txt を読む",
+    "regex-sample.txt の ab をすべて角かっこで囲む",
+    "regex-sample.txt の a と c の間に1文字ある部分をすべて角かっこで囲む",
+    "regex-sample.txt の a と c の間に b が0回以上ある部分をすべて角かっこで囲む",
+    "regex-sample.txt の a と c の間に b が1回以上ある部分をすべて角かっこで囲む",
+    "regex-sample.txt の a と c の間に b がちょうど2回ある部分をすべて角かっこで囲む",
+    "regex-sample.txt の cat と cot を文字の候補で選び、すべて角かっこで囲む",
+    "regex-sample.txt の連続した数字をすべて角かっこで囲む",
+    "regex-sample.txt の行頭の user を角かっこで囲む",
+    "regex-sample.txt の行末の連続した数字を角かっこで囲む",
+    "regex-sample.txt の root または admin をすべて角かっこで囲む",
+    "regex-sample.txt の各行で最後の from までを角かっこで囲む"
+  ],
+  "l3-greedy": [
+    "ssh.log で user Disconnected を含む行を選ぶ",
+    {
+      "goal": "その行の最後の Disconnected from より後ろを取り出す",
+      "skip": true
+    }
+  ],
+  "l3-capture": [
+    "user admin from の真ん中を取り出し、name=admin に置き換える",
+    {
+      "goal": "ssh.log の切断記録から利用者名を抜き出し、先頭4行を読む",
+      "skip": true
+    },
+    {
+      "goal": "抜き出した利用者名を users.txt に保存する",
+      "skip": true
+    },
+    "users.txt の行数を調べる"
+  ],
+  "l3-small": [
+    "names.txt を読む",
+    "names.txt を並べ替える",
+    "names.txt を並べ替えて同じ行を数える",
+    "names.txt を並べ替えて同じ行を数え、多い順にする",
+    "names.txt を並べ替えずに連続する同じ行を数える"
+  ],
+  "l3-count": [
+    "users.txt を並べ替えて同じ行を数え、多い順にする",
+    "users.txt を並べ替えて同じ行を数え、多い順に3行だけ出す"
+  ],
+  "l3-awk": [
+    "users.txt の同じ行を数えて多い順に counts.txt に保存する",
+    "counts.txt の2列目を表示する",
+    "counts.txt の1列目が30以上の行で2列目を表示する",
+    "counts.txt の1列目を sum に足して最後に合計を出す",
+    "ssh.log の先頭1行から3列目と6列目を取り出す",
+    {
+      "goal": "ssh.log の先頭1行にある各列に番号を付けて表示する",
+      "skip": true
+    }
+  ],
+  "l3-paste": [
+    "counts.txt の2列目の先頭3行を出す",
+    "counts.txt の2列目の先頭3行をコンマでつなぐ"
+  ],
+  "l3-csharp": [
+    "users.txt を入力にして tally.cs を動かす",
+    "users.txt を入力にして tally.cs を動かし、数の大きい順に3行だけ出す"
+  ],
+  "l3-xargs": [
+    "names.txt と words.txt の名前を表示する",
+    "names.txt と words.txt の名前を表示し、行数を調べる道具に引数として渡す"
+  ],
+  "l3-ex2": [
+    "words.txt から a が3個以上ある行を選び、末尾が 's の行を除く",
+    "words.txt で a が3個以上あり、末尾が 's ではない行を選んで数える",
+    {
+      "goal": "選んだ単語の末尾2文字を集計し、多い順に3行だけ出す",
+      "skip": true
+    }
+  ],
+  "l3-ex3": [
+    "names.txt を copy.txt に写す",
+    "copy.txt の admin を ADMIN に置き換え、出力先も copy.txt にしてみる",
+    "copy.txt の行数を調べる",
+    "names.txt をもう一度 copy.txt に写す",
+    "copy.txt の admin を ADMIN に置き換えて直接保存する",
+    "copy.txt の先頭2行を読む"
+  ],
+  "l3-ex4": [
+    "build-times.txt を読む",
+    "build-times.txt を3列目の数で並べ、最後の1行を読む",
+    "build-times.txt の3列目を sum に足して行数で割り、平均を出す"
+  ],
+  "l1-try-echo": [
+    "hello と shell をそれぞれ引用符で囲んで表示する"
+  ],
+  "l1-try-path": [
+    "1つ上から notes に入ってさらに1つ上の中身を見る"
+  ],
+  "l1-try-append": [
+    "list.txt に eggs を書き足す",
+    "list.txt にもう一度 eggs を書き足す",
+    "list.txt を読む"
+  ],
+  "l1-try-order": [
+    "programs/fruits.cs の出力を先頭3行に絞ってから並べ替える"
+  ],
+  "l2-try-args": [
+    "programs/args.cs に「a b」と c と d の3つを渡す"
+  ],
+  "l2-try-glob": [
+    "programs/args.cs に programs の .cs ファイルをまとめて渡す"
+  ],
+  "l2-try-null": [
+    "programs/errors.cs のエラーを捨て、出力の行数を数える"
+  ],
+  "l2-try-and": [
+    "programs/check.cs に learner を渡し、成功したら「成功」と表示する"
+  ],
+  "l2-quiz-or": [
+    "必ず失敗する命令に、失敗時に B、続いて成功時に C を表示する命令をつなぐ"
+  ],
+  "l3-try-regex": [
+    "cat cot cut の c と t の間に1文字ある部分をすべて角かっこで囲む"
+  ],
+  "l3-try-uniq": [
+    "names.txt を並べ替えて重複を除く",
+    "names.txt を並べ替えて重複を除き、行数を数える"
+  ],
+  "l3-try-awk": [
+    "counts.txt の1列目が20未満の行で2列目を表示する"
+  ],
+  "l4-build": [
+    "今のプロジェクトをビルドする"
+  ],
+  "l4-run": [
+    "hello を入力して今のプロジェクトを動かす",
+    "入力を空にして動かし、エラーも合わせて先頭2行を読む"
+  ],
+  "l4-strict": [
+    ".editorconfig に [*.cs] と書く",
+    {
+      "goal": ".editorconfig に CS8602 をエラーにする設定を書き足す",
+      "skip": true
+    },
+    ".editorconfig を読む",
+    "今のプロジェクトをビルドする",
+    "直前の終了コードを表示する"
+  ],
+  "l4-format": [
+    "sum.cs を読む",
+    "今のフォルダの空白が整っているか、変更せずに調べる",
+    "直前の終了コードを表示する",
+    "今のフォルダの空白を整える",
+    "sum.cs をもう一度読む",
+    {
+      "goal": "空白を再検査し、成功したら「整っています」と表示する",
+      "skip": true
+    }
+  ],
+  "l4-ex1": [
+    "ビルドの出力を build.txt に入れる",
+    "build.txt で warning を含む行の数だけを出す",
+    "build.txt から warning の行を選んで並べ、重複を除いて行数を数える"
+  ],
+  "l4-ex2": [
+    ".editorconfig に [*.cs] と書く",
+    {
+      "goal": ".editorconfig に CS0219 をエラーにする設定を書き足す",
+      "skip": true
+    },
+    "ビルドの出力を build.txt に入れ、続けて終了コードを表示する",
+    "build.txt で error を含む行を並べ替え、重複を除く"
+  ],
+  "l5-version": [
+    "この回のエディターの版を先頭1行で確かめる"
+  ],
+  "l5-quit": [
+    "memo.txt を読む",
+    {
+      "goal": "memo.txt の先頭に hello と空白を入れ、保存せずに閉じようとする",
+      "skip": true
+    },
+    {
+      "goal": "同じ変更を捨てて閉じる",
+      "skip": true
+    },
+    "memo.txt を読み直す",
+    {
+      "goal": "先頭に hello と空白を入れ、保存して閉じる",
+      "skip": true
+    },
+    "保存した memo.txt を読む"
+  ],
+  "l5-insert": [
+    {
+      "goal": "memo.txt の先頭に hello と空白を入れる",
+      "skip": true
+    },
+    {
+      "goal": "memo.txt の行末に ! を付ける",
+      "skip": true
+    },
+    {
+      "goal": "memo.txt の下に行を作って next line と書く",
+      "skip": true
+    }
+  ],
+  "l5-motion": [
+    {
+      "goal": "words.txt で次の単語の先頭に移る",
+      "skip": true
+    },
+    {
+      "goal": "次の単語へ3回移る",
+      "skip": true
+    },
+    {
+      "goal": "回数を指定して3語先に移る",
+      "skip": true
+    },
+    {
+      "goal": "単語の末尾に移る",
+      "skip": true
+    },
+    {
+      "goal": "行末に移る",
+      "skip": true
+    },
+    {
+      "goal": "行末から単語の先頭に戻る",
+      "skip": true
+    }
+  ],
+  "l5-motion-line": [
+    {
+      "goal": "words.txt で1行下に移る",
+      "skip": true
+    },
+    {
+      "goal": "下の行の開きかっこまで移る",
+      "skip": true
+    },
+    {
+      "goal": "下の行の開きかっこの手前へ移る",
+      "skip": true
+    },
+    {
+      "goal": "下の行の開きかっこから対になる閉じかっこへ移る",
+      "skip": true
+    },
+    {
+      "goal": "最後の行へ移る",
+      "skip": true
+    }
+  ],
+  "l5-delete": [
+    {
+      "goal": "words.txt の先頭から次の単語の手前まで消す",
+      "skip": true
+    },
+    {
+      "goal": "3語分を消す",
+      "skip": true
+    },
+    {
+      "goal": "行末まで消す",
+      "skip": true
+    },
+    {
+      "goal": "行ごと消す",
+      "skip": true
+    },
+    {
+      "goal": "1文字消す",
+      "skip": true
+    },
+    {
+      "goal": "3語分を消して元に戻す",
+      "skip": true
+    }
+  ],
+  "l5-change": [
+    {
+      "goal": "words.txt の先頭の単語を ONE に変える",
+      "skip": true
+    },
+    {
+      "goal": "下の行の引用符の中を Hi に変える",
+      "skip": true
+    },
+    {
+      "goal": "下の行の丸かっこの中だけを消す",
+      "skip": true
+    },
+    {
+      "goal": "下の行の丸かっこも含めて消す",
+      "skip": true
+    }
+  ],
+  "l5-search": [
+    {
+      "goal": "words.txt で four を探す",
+      "skip": true
+    },
+    {
+      "goal": "すべての行で o を 0 に置き換える",
+      "skip": true
+    }
+  ],
+  "l5-fizz": [
+    "fizzbuzz.cs を動かす",
+    {
+      "goal": "fizzbuzz.cs の開始と上限、9行目の数を直して保存する",
+      "skip": true
+    },
+    "fizzbuzz.cs に 15 を渡して動かす",
+    "fizzbuzz.cs を読む"
+  ],
+  "l5-vimrc": [
+    {
+      "goal": "sample.vimrc を読み込んで行番号と大文字小文字の設定を確かめる",
+      "skip": true
+    }
+  ],
+  "l6-bug": [
+    "average.cs を動かす"
+  ],
+  "l6-print": [
+    "average-debug.cs を動かす",
+    "average-debug.cs のエラー出力だけを捨てる",
+    "average-debug.cs のエラー出力を trace.txt に入れる",
+    "trace.txt を読む"
+  ],
+  "l6-log": [
+    "log.cs を動かす",
+    "今回だけ LOG_LEVEL を debug にして log.cs を動かす",
+    "今回だけ LOG_LEVEL を error にして log.cs を動かす"
+  ],
+  "l6-crash": [
+    "crash.cs を動かす"
+  ],
+  "l6-time": [
+    "1秒待つ仕事にかかる時間を測る",
+    "primes.cs の実行にかかる時間を測る"
+  ],
+  "l6-stopwatch": [
+    "primes.cs を動かす"
+  ],
+  "l6-ex1": [
+    "average.cs の int i = 1 を int i = 0 に変えて fixed.cs に入れる",
+    "fixed.cs を動かす"
+  ],
+  "l6-ex2": [
+    "LOG_LEVEL を debug にして log.cs を動かし、両方の出力で debug の行を数える",
+    {
+      "goal": "同じ設定でエラー出力だけから error の行を選ぶ",
+      "skip": true
+    }
+  ],
+  "l5-ex1": [
+    {
+      "goal": "words.txt で2語進んでから three を THREE に変える",
+      "skip": true
+    },
+    {
+      "goal": "three を探して THREE に変える",
+      "skip": true
+    }
+  ],
+  "l5-ex2": [
+    {
+      "goal": "fizzbuzz.cs の fizz をすべて Fizz に変えて保存する",
+      "skip": true
+    },
+    "fizzbuzz.cs で Fizz を含む行を行番号付きで表示する"
+  ],
+  "l6-ex3": [
+    "primes.cs の 60000 を 120000 に変え、primes2.cs に入れる",
+    "primes.cs を動かす",
+    "primes2.cs を動かす"
+  ],
+  "l6-ex4": [
+    "crash.cs の「<= values」を「< values」に変えて crash-fixed.cs に入れる",
+    "crash-fixed.cs を動かす"
+  ],
+  "l7-init": [
+    "今のフォルダで版の管理を始める",
+    "変更の状態を見る",
+    "recipe.txt を次の記録に加える",
+    "変更の状態を見る",
+    "この場所の記録者名を Learner にする",
+    "この場所の記録者のメールを learner@example.com にする",
+    "「ホットケーキのレシピを書く」と説明を付けて記録する",
+    "版の履歴を見る"
+  ],
+  "l7-change": [
+    "recipe.txt に「バター 10g」を書き足す",
+    "変更の状態を見る",
+    "まだ記録に加えていない変更を見る",
+    "recipe.txt を次の記録に加える",
+    "変更の状態を見る",
+    "「バターを足す」と説明を付けて記録する",
+    "版の履歴を1件1行で見る"
+  ],
+  "l7-objects": [
+    "版の履歴を1件1行で見る",
+    "HEAD が指す記録の中身を表示する",
+    "HEAD が指す版のフォルダの中身を表示する",
+    "HEAD が指す版の recipe.txt の中身を表示する",
+    ".git/HEAD を読む",
+    ".git/refs/heads/main を読む"
+  ],
+  "l7-branch": [
+    "ブランチの一覧を見る",
+    "butter というブランチを作って移る",
+    "recipe.txt に「バター 10g」を書き足す",
+    "recipe.txt を次の記録に加える",
+    "「バターを足す」と説明を付けて記録する",
+    "全ブランチの履歴を1件1行で枝と名前を付けて見る",
+    "main に移る",
+    "recipe.txt を読む",
+    "butter を今のブランチに取り込む",
+    "全ブランチの履歴を1件1行で枝と名前を付けて見る"
+  ],
+  "l7-merge": [
+    "toppings というブランチを作って移る",
+    "toppings.txt に「いちご」と書く",
+    "toppings.txt を次の記録に加える",
+    "「トッピングを書く」と説明を付けて記録する",
+    "main に移る",
+    "recipe.txt に「バター 10g」を書き足す",
+    "recipe.txt を次の記録に加える",
+    "「バターを足す」と説明を付けて記録する",
+    "全ブランチの履歴を1件1行で枝と名前を付けて見る",
+    "toppings を今のブランチに取り込む",
+    "全ブランチの履歴を1件1行で枝と名前を付けて見る"
+  ],
+  "l7-conflict": [
+    "honey というブランチを作って移る",
+    "recipe.txt に「はちみつ 大さじ1」を書き足す",
+    "recipe.txt を次の記録に加える",
+    "「はちみつを足す」と説明を付けて記録する",
+    "main に移る",
+    "recipe.txt に「バター 10g」を書き足す",
+    "recipe.txt を次の記録に加える",
+    "「バターを足す」と説明を付けて記録する",
+    "honey を今のブランチに取り込む",
+    "変更の状態を見る",
+    "recipe.txt を読む",
+    {
+      "goal": "recipe.txt から衝突の印が付いた行を除いて fixed.txt に保存する",
+      "skip": true
+    },
+    "fixed.txt の名前を recipe.txt に変える",
+    "recipe.txt を読む",
+    "recipe.txt を次の記録に加える",
+    "用意された説明を変えずに記録する",
+    "全ブランチの履歴を1件1行で枝と名前を付けて見る"
+  ],
+  "l7-remote": [
+    "../server.git に共有用の置き場を作る",
+    "../server.git を origin として登録する",
+    "main を origin に送り、次回からの送り先にもする",
+    "1つ上へ移る",
+    "server.git の作業用の写しを friend に作る",
+    "friend に移る",
+    "recipe.txt に「バター 10g」を書き足す",
+    "recipe.txt を次の記録に加える",
+    "「バターを足す」と説明を付けて記録する",
+    "記録を登録済みの送り先に送る",
+    "1つ上の recipe に移る",
+    "共有先から新しい記録を取り込む",
+    "版の履歴を1件1行で見る"
+  ],
+  "l7-ignore": [
+    "今のプロジェクトを動かす",
+    "今のフォルダの中身を見る",
+    "変更の状態を短く表示する",
+    ".gitignore に bin/ と書く",
+    ".gitignore に obj/ を書き足す",
+    "変更の状態を短く表示する"
+  ],
+  "l7-ex1": [
+    {
+      "goal": "すべての枝と名前を1件1行で表示する履歴に graph という別名を付ける",
+      "skip": true
+    },
+    "付けた別名 graph で履歴を見る",
+    "recipe.txt の各行を最後に変えた記録を見る"
+  ],
+  "l7-ex2": [
+    "recipe.txt に「バター 10g」を書き足す",
+    "書きかけの変更を一時的に預ける",
+    "変更の状態を短く表示する",
+    "recipe.txt を読む",
+    "預けた変更を戻して預け先から取り除く",
+    "変更の状態を短く表示する"
+  ],
+  "l7-ex3": [
+    ".NET 用の除外設定をひな形から作る",
+    ".gitignore で [Bb]in/ または [Oo]bj/ から始まる行を行番号付きで見る",
+    "今のプロジェクトを動かす",
+    "変更の状態を短く表示する"
+  ],
+  "l8-missing": [
+    "今のプロジェクトをビルドする"
+  ],
+  "l8-pack": [
+    "greeting-1.0.0 をパッケージにして feed に置く",
+    "feed の中身を見る",
+    "feed/Learner.Greeting.1.0.0.nupkg を展開せずに中身の一覧を見る"
+  ],
+  "l8-add": [
+    "Learner.Greeting の 1.0.0 を追加する",
+    "App.csproj の PackageReference を含む行を見る",
+    "今のプロジェクトを動かす",
+    "../packages/learner.greeting の中身を見る"
+  ],
+  "l8-semver": [
+    "../feed の中身を見る",
+    "更新できるパッケージを調べる",
+    {
+      "goal": "Learner.Greeting を 1.1.0 に変えて普通の出力を捨てる",
+      "skip": true
+    },
+    "App.csproj の PackageReference を含む行を見る",
+    "今のプロジェクトを動かす",
+    {
+      "goal": "Learner.Greeting を 2.0.0 に変えて普通の出力を捨てる",
+      "skip": true
+    },
+    "App.csproj の PackageReference を含む行を見る",
+    "今のプロジェクトをビルドする"
+  ],
+  "l8-lock": [
+    "使う版を記録するファイルを作りながらパッケージを復元する",
+    "packages.lock.json を読む",
+    {
+      "goal": "復元せずに Learner.Greeting の指定だけを 1.1.0 に変える",
+      "skip": true
+    },
+    "版の記録を変えずに復元を試す",
+    "通常の方法で復元する",
+    "packages.lock.json の resolved を含む行を見る"
+  ],
+  "l8-publish": [
+    "実行環境を含めず fd に配布用のファイルを作る",
+    "fd の中身を見る",
+    "fd/Hello.dll を動かす",
+    "linux-x64 用に実行環境も含めて sc に配布用のファイルを作る",
+    "sc の中身を一覧にして行数を数える",
+    "fd と sc の合計サイズをそれぞれ読みやすい単位で見る"
+  ],
+  "l8-ex1": [
+    {
+      "goal": "Learner.Greeting の版を 1.* と指定し、普通の出力を捨てる",
+      "skip": true
+    },
+    "App.csproj の PackageReference を含む行を見る",
+    "使っているパッケージを一覧にする",
+    "今のプロジェクトを動かす"
+  ],
+  "l9-entropy": [
+    "entropy.cs を動かす"
+  ],
+  "l9-hash": [
+    "改行なしの hello の SHA-256 を求める",
+    "改行なしの hellp の SHA-256 を求める",
+    "改行なしの hello の SHA-256 をもう一度求める",
+    "hash.cs に hello と hellp を渡して動かす",
+    "memo.txt の SHA-256 を求める"
+  ],
+  "l9-kdf": [
+    "kdf.cs に「orange boat pencil cloud」を1つの引数として渡す",
+    "kdf.cs に「orange boat pencil clouds」を1つの引数として渡す"
+  ],
+  "l9-aes": [
+    "aes.cs を動かす",
+    "aes.cs をもう一度動かす"
+  ],
+  "l9-rsa": [
+    "keys.cs を動かす"
+  ],
+  "l9-sign": [
+    "sign.cs を動かす"
+  ],
+  "l9-openssl": [
+    "ed25519 の秘密鍵を key.pem に作る",
+    "key.pem から公開鍵を pub.pem に取り出す",
+    "pub.pem の先頭1行を読む",
+    {
+      "goal": "key.pem で memo.txt に署名して memo.sig に保存する",
+      "skip": true
+    },
+    "memo.sig のバイト数を調べる",
+    {
+      "goal": "pub.pem と memo.sig で memo.txt の署名を確かめる",
+      "skip": true
+    },
+    "memo.txt に「9 時に変更」を書き足す",
+    {
+      "goal": "変更後の memo.txt を同じ署名で確かめる",
+      "skip": true
+    },
+    "練習用の key.pem を消す"
+  ],
+  "l9-pw": [
+    "pw.cs を動かす",
+    "pw.cs をもう一度動かす"
+  ],
+  "l9-ssh": [
+    "ed25519 の練習用の鍵を合言葉なし、コメント demo、名前 demo_key で作る",
+    "demo_key.pub を空白で区切り、1列目だけを表示する",
+    "練習用の demo_key と demo_key.pub を消す"
+  ],
+  "l9-ex1": [
+    "memo.txt の SHA-256 を SHA256SUMS に入れる",
+    "SHA256SUMS の記録と照合する",
+    "memo.txt に「9 時に変更」を書き足す",
+    "もう一度 SHA256SUMS の記録と照合する"
+  ],
+  "l9-ex2": [
+    {
+      "goal": "memo.txt を練習用の合言葉で暗号化して memo.enc にする",
+      "skip": true
+    },
+    "memo.enc の先頭8バイトを表示し、続けて改行する",
+    {
+      "goal": "同じ合言葉で memo.enc を開いて memo.dec にする",
+      "skip": true
+    },
+    "memo.txt と memo.dec を比べ、一致したら「同じです」と表示する"
+  ],
+  "l10-new": [
+    "xUnit のプロジェクトを Shop.Tests に作る",
+    "Shop.Tests から Shop を参照できるようにする",
+    "Shop.Tests/UnitTest1.cs を消す",
+    "../parts/tests/PriceTests.cs を Shop.Tests/ に写す",
+    "Shop.Tests の中身を見る"
+  ],
+  "l10-red": [
+    "Shop.Tests のテストを動かす"
+  ],
+  "l10-green": [
+    "../parts/fix/Price.cs を Shop/Price.cs に写す",
+    "Shop.Tests のテストを動かす"
+  ],
+  "l10-theory": [
+    "../parts/tests/PriceBorderTests.cs を Shop.Tests/ に写す",
+    "Shop.Tests のテストを動かす",
+    "../parts/short/Price.cs を Shop/Price.cs に写す",
+    "Shop.Tests のテストをもう一度動かす"
+  ],
+  "l10-cover": [
+    "Shop.Tests のテストで XPlat Code Coverage を集める",
+    {
+      "goal": "測定結果から通った行数と全行数を読む",
+      "skip": true
+    },
+    {
+      "goal": "一度も通らなかった行の番号を重複なしで見る",
+      "skip": true
+    }
+  ],
+  "l10-ex1": [
+    "Shop.Tests のテストで XPlat Code Coverage を集める",
+    {
+      "goal": "測定結果から通った行数と全行数を読む",
+      "skip": true
+    },
+    {
+      "goal": "一度も通らなかった行の番号を重複なしで見る",
+      "skip": true
+    }
+  ],
+  "l10-check": [
+    "シェルで check.sh を動かす",
+    "../parts/tidy-miss/Price.cs を Shop/Price.cs に写す",
+    "シェルで check.sh をもう一度動かす",
+    "直前の終了コードを表示する"
+  ],
+  "l10-hook": [
+    "../parts/hooks/pre-commit を .git/hooks/pre-commit に写す",
+    ".git/hooks/pre-commit に実行の許可を付ける",
+    "../parts/short/Price.cs を Shop/Price.cs に写す",
+    "追跡中の変更を「割引きの式を短くする」とまとめて記録してみる",
+    "版の履歴を1件1行で見る",
+    "変更の状態を短く表示する"
+  ],
+  "l11-start": [
+    "版の履歴を1件1行で見る",
+    "../start/ShippingTests.cs を Shop.Tests/ に写す",
+    "Shop.Tests のテストを動かす",
+    "Shop.Tests/ShippingTests.cs を次の記録に加える",
+    "「送料のテストを先に書く」と説明を付けて記録する"
+  ],
+  "l11-bad": [
+    "../changes/bad.patch の変更を取り込む",
+    "Shop.Tests のテストを動かす",
+    "変更量をファイルごとに見る",
+    "Shop.Tests だけの変更を見る",
+    "Shop.Tests の変更だけを元に戻す",
+    "Shop.Tests のテストをもう一度動かす",
+    "今のフォルダ以下の未登録の変更を戻す",
+    "変更の状態を短く表示する"
+  ],
+  "l11-good": [
+    "../changes/good.patch の変更を取り込む",
+    "変更量をファイルごとに見る",
+    "まだ記録に加えていない変更を見る",
+    "シェルで check.sh を動かす",
+    "追跡中の変更を「送料を足す WithShipping を作る」とまとめて記録する",
+    "版の履歴を1件1行で見る"
+  ],
+  "l11-ex1": [
+    "../changes/ex.patch の変更を取り込む",
+    "Shop.Tests のテストを動かす",
+    "変更量をファイルごとに見る",
+    "Shop.Tests だけの変更を見る",
+    "今のフォルダ以下の未登録の変更を戻す"
+  ],
+  "l12-log": [
+    "版の履歴を1件1行で見る",
+    "HEAD の1つ前の記録と変更を見る",
+    "最新の記録を1件だけ見る",
+    "Shop/Price.cs の18〜20行目を最後に変えた記録を見る"
+  ],
+  "l12-split": [
+    "変更量をファイルごとに見る",
+    {
+      "goal": "変更を部分ごとに選び、最初だけを次の記録に加える",
+      "skip": true
+    },
+    "変更の状態を短く表示する",
+    "「コメントの誤字を直す」と説明を付けて記録する",
+    "まだ記録に加えていない変更を見る",
+    "追跡中の変更を ../messages/why.txt の説明でまとめて記録する",
+    "版の履歴を1件1行で見る"
+  ],
+  "l12-repro": [
+    "average.cs を動かす",
+    "min.cs を動かす",
+    ".NET SDK の版を表示する",
+    "away.cs を動かす"
+  ]
+}

@@ -14,6 +14,30 @@
 }
 
 .learn-code .editor-frame { margin-block: 0; }
+/* A hidden practice panel must not add Starlight's paragraph gap above the filename. */
+.learn-code [data-rewrite][hidden] + .editor-header { margin-block-start: 0; }
+.learn-code [data-rewrite] { margin-block-end: .75rem; overflow-wrap: anywhere; }
+.learn-code [data-rewrite] pre {
+  padding: .5rem;
+  border-inline-start: .2rem solid var(--sl-color-accent);
+  background: var(--learn-editor);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.learn-code [data-rewrite] p { margin-block: .4rem; }
+.learn-code [data-level][aria-pressed=true] {
+  box-shadow: inset 0 0 0 2px var(--sl-color-accent);
+  font-weight: 700;
+  text-decoration: underline;
+}
+.learn-code .learn-button, .shell-session .learn-button {
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 30rem) {
+  .learn-code .learn-actions:has([data-action="rewrite"]) { gap: .25rem; }
+  .learn-code .learn-actions:has([data-action="rewrite"]) .learn-button { padding-inline: .35rem; }
+}
 /* Anchor the reader's place in the lesson, outside the editor being replaced. */
 .learn-code { overflow-anchor: none; }
 @supports (field-sizing: content) {

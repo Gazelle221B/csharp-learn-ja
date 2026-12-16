@@ -1,3 +1,5 @@
+import { mountRewrite } from './rewrite';
+import { marker } from './rewrite-model.mjs';
 import { gradeOutput, type DiffLine } from './grading.mjs';
 import { getProblemRunOptions, gradeProblemCase, parseProblemTests } from './problem-grading.mjs';
 import { onProgressChange, readProgress, saveProgress } from './progress';
@@ -146,14 +148,24 @@ class CodePlayground extends HTMLElement {
     }
     this.querySelector<HTMLElement>('[data-mock-label]')!.hidden = !mockEnabled;
 
+    let previousInput = '';
+    const rewrite = mountRewrite(this, source.defaultValue, getCode, (code) => {
+      if (!stdin.readOnly) previousInput = stdin.value;
+      stdin.readOnly = !!rewrite?.active;
+      stdin.value = rewrite?.active ? initialInput : previousInput;
+      source.value = code;
+      editor?.replaceDocument(code);
+      result.hidden = true;
+      updateActions();
+    }, announce);
     const updateActions = () => {
       for (const button of actions) {
-        button.hidden = !available;
+        button.hidden = !available || (button.dataset.action === 'rewrite' && !!rewrite?.active);
         button.disabled = busy
           || (button.dataset.action === 'hint' && hintsShown === hints.length)
           || (button.dataset.action === 'solution' && solution?.hidden === false);
       }
-      this.querySelector<HTMLElement>('[data-stdin-panel]')!.hidden = !available;
+      this.querySelector<HTMLElement>('[data-stdin-panel]')!.hidden = !available || (!!rewrite?.active && !initialInput);
       fallback.hidden = available;
     };
 
@@ -214,10 +226,11 @@ class CodePlayground extends HTMLElement {
       }
     };
 
-    const run = async (mode: 'run' | 'grade' | 'check') => {
+    const run = async (mode: 'run' | 'grade' | 'check' | 'rewrite') => {
       if (busy || !available) return;
       touchEditor(this);
       busy = true;
+      rewrite?.busy(true);
       updateActions();
       result.hidden = true;
       diffGroup.hidden = true;
@@ -230,11 +243,26 @@ class CodePlayground extends HTMLElement {
           announce('');
           return;
         }
+        if (mode === 'rewrite' && rewrite) {
+          let target = rewrite.expected;
+          if (!target) {
+            const model = await runner.run(source.defaultValue, initialInput, { onStatus: announce });
+            if (!model.ok || !model.stdout.trim()) {
+              announce('見本の出力を確認できませんでした。');
+              return;
+            }
+            target = model.stdout;
+          }
+          rewrite.busy(false);
+          rewrite.enter(target);
+          return;
+        }
         if (mode === 'check') {
           await checkProblem(runner, getCode());
           return;
         }
-        const output = await runner.run(getCode(), mode === 'grade' ? initialInput : stdin.value, {
+        const code = getCode();
+        const output = await runner.run(code, mode === 'grade' || rewrite?.active ? initialInput : stdin.value, {
           onStatus: announce,
         });
         showRunResult(output);
@@ -249,6 +277,17 @@ class CodePlayground extends HTMLElement {
           announce('✕ 実行時間の上限に達しました。');
         } else if (!output.ok) {
           announce('✕ 実行に失敗しました。');
+        } else if (rewrite?.active) {
+          const assessment = gradeOutput(rewrite.expected, output.stdout);
+          const marked = code.includes(marker);
+          const message = marked ? '✕ 「' + marker + '」をすべて書き換えてください。'
+            : assessment.correct ? rewrite.pass() : '✕ 見本と出力が違います。';
+          announce(message);
+          rememberResult(output, message);
+          if (!assessment.correct) {
+            diffGroup.hidden = false;
+            renderDiff(diffGroup.querySelector('pre')!, assessment.diff);
+          }
         } else if (mode === 'grade' && expected && id) {
           const assessment = gradeOutput(expected.content.textContent ?? '', output.stdout);
           rememberResult(output, assessment.correct ? '正解' : '不正解');
@@ -268,6 +307,7 @@ class CodePlayground extends HTMLElement {
         recordEditorResult(this, { ok: false, stdout: '', stderr: error instanceof Error ? error.message : '実行に失敗しました。', diagnostics: [], timedOut: false });
       } finally {
         busy = false;
+        rewrite?.busy(false);
         updateActions();
       }
     };
@@ -277,6 +317,7 @@ class CodePlayground extends HTMLElement {
       if (!button || button.disabled) return;
       switch (button.dataset.action) {
         case 'run':
+        case 'rewrite':
         case 'grade':
         case 'check':
           await run(button.dataset.action);
@@ -290,6 +331,10 @@ class CodePlayground extends HTMLElement {
           }
           break;
         case 'reset':
+          if (rewrite?.active) {
+            rewrite.retry();
+            break;
+          }
           if (editor) editor.setCode(source.defaultValue);
           source.value = source.defaultValue;
           saveCode(source.value);
