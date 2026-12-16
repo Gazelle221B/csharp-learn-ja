@@ -3,7 +3,7 @@ int resolution = 10;
 // TODO: 長さ 2 の範囲を等分した、1 区間の幅を求める
 float step = 0f;
 Console.WriteLine(FormattableString.Invariant(
-    $"{resolution} 個に分けた 1 区間の幅 {step:F1}"));
+    $"個数 {resolution}、1 区間の幅 {step:F1}"));
 
 // 最初、その次、最後の立方体だけを調べる
 foreach (int i in new[] { 0, 1, 9 })

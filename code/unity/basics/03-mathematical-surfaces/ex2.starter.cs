@@ -14,8 +14,9 @@ static Vector3 Sphere(float u, float v, float r)
 static void Show(float u, float v)
 {
     Vector3 p = Sphere(u, v, 0.9f);
+    Console.WriteLine(FormattableString.Invariant($"u {u:F2}、v {v:F2}"));
     Console.WriteLine(FormattableString.Invariant(
-        $"u {u:F2}、v {v:F2} → ({p.x:F2}, {p.y:F2}, {p.z:F2})"));
+        $"({p.x:F2}, {p.y:F2}, {p.z:F2})"));
 }
 
 // Unity の型の代わりに、ここだけの小さな型を用意しています。

@@ -11,8 +11,9 @@ for (int x = 0; x < 16; x++)
 foreach (int index in new[] { 0, 1, 10, 99 })
 {
     Vector3 p = FunctionLibraryGPU.positions[index];
+    Console.WriteLine($"{index} 番の位置");
     Console.WriteLine(FormattableString.Invariant(
-        $"{index} 番: ({p.x:F2}, {p.y:F2}, {p.z:F2})"));
+        $"({p.x:F2}, {p.y:F2}, {p.z:F2})"));
 }
 
 static class FunctionLibraryGPU

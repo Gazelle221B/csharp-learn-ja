@@ -25,7 +25,8 @@ static void UpdatePoints(Transform[] points, float time)
 
 static void ShowHeights(Transform[] points, float time)
 {
-    string line = FormattableString.Invariant($"{time:F1} 秒:");
+    Console.WriteLine(FormattableString.Invariant($"{time:F1} 秒の高さ"));
+    string line = "Y";
     foreach (Transform point in points)
     {
         float y = point.localPosition.y;

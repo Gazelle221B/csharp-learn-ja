@@ -94,6 +94,10 @@ function unstableNumbers(output, preciseOutput) {
   });
 }
 
+/** 幅 320px の画面でも、「期待される出力」を横に動かさずに読める長さ。 */
+const maxOutputWidth = 26;
+const displayWidth = (line) => [...line].reduce((width, character) => width + (character > '\u00ff' ? 2 : 1), 0);
+
 const solutions = await filesIn('code/unity', /\/ex\d+\.cs$/);
 await mkdir(workspace, { recursive: true });
 
@@ -126,6 +130,8 @@ describe('Unity の演習を動かして採点する', { concurrency }, () => {
       const [source, expected] = await Promise.all([read('.cs'), read('.out')]);
       assert.doesNotMatch(source, /TODO/);
       assert.doesNotMatch(expected, /NaN|Infinity|∞/);
+      const tooLong = expected.split('\n').filter((line) => displayWidth(line) > maxOutputWidth);
+      assert.deepEqual(tooLong, [], `出力の 1 行は、全角を 2 と数えて ${maxOutputWidth} までにしてください。`);
       const result = await runSource(exercise, 'culture', withForeignCulture(source));
       assert.ok(result.ok, result.log);
       assert.equal(normalizeOutput(result.stdout), normalizeOutput(expected),

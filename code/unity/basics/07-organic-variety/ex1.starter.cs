@@ -4,7 +4,8 @@ ShowSequence(0.618f, 0.25f);
 
 static void ShowSequence(float factor, float offset)
 {
-    string line = FormattableString.Invariant($"ずらし {offset:F2}:");
+    Console.WriteLine(FormattableString.Invariant($"ずらし {offset:F2}"));
+    string line = "値";
     for (int id = 1; id <= 3; id++)
     {
         // TODO: 番号 id に係数とずらす量を使い、小数部分を取る前の値を求める

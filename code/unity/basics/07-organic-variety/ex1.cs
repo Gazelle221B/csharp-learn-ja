@@ -4,7 +4,8 @@ ShowSequence(0.618f, 0.25f);
 
 static void ShowSequence(float factor, float offset)
 {
-    string line = FormattableString.Invariant($"ずらし {offset:F2}:");
+    Console.WriteLine(FormattableString.Invariant($"ずらし {offset:F2}"));
+    string line = "値";
     for (int id = 1; id <= 3; id++)
     {
         // ずらす量には番号を掛けず、最後に足す

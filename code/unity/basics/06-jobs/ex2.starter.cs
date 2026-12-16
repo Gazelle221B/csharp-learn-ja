@@ -42,8 +42,9 @@ static void Execute(
 void Show(int level, int i)
 {
     float3 p = parts[level][i].worldPosition;
+    Console.WriteLine($"レベル {level} の {i} 番");
     Console.WriteLine(FormattableString.Invariant(
-        $"レベル {level} の {i} 番: ({p.x:F3}, {p.y:F3}, {p.z:F3})"));
+        $"({p.x:F3}, {p.y:F3}, {p.z:F3})"));
 }
 
 struct FractalPart
