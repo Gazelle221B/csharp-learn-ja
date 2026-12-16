@@ -46,6 +46,16 @@ Console.WriteLine(Names(together));
 Console.WriteLine(FormattableString.Invariant(
     $"  返した値 {NormalizeZero(togetherRest):F3}"));
 
+// もう一度やり直し、最後の待ち時間がちょうど終わるまで進める
+Console.WriteLine("新しい波を 2.5 秒進める");
+index = 0;
+current = Begin(sequences[0]);
+List<string> whole = new List<string>();
+float wholeRest = ProgressWave(2.5f, whole);
+Console.WriteLine(Names(whole));
+Console.WriteLine(FormattableString.Invariant(
+    $"  返した値 {NormalizeZero(wholeRest):F3}"));
+
 // 0 に負の符号が付いても、同じ 0 として表示する
 static float NormalizeZero(float value) => value == 0f ? 0f : value;
 

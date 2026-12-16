@@ -35,6 +35,13 @@ Reveal(12);
 Reveal(12);
 Show("数字と地雷を開く");
 
+// 残った二つの地雷に印を付けて選ぶ。地雷でも、印があれば開かない
+states[14] |= CellState.MarkedSure;
+states[19] |= CellState.MarkedUnsure;
+Reveal(14);
+Reveal(19);
+Show("印のある地雷を選ぶ");
+
 void RevealCell(int index, Stack<int> stack)
 {
     // TODO: 開いてよいセルなら公開済みにして数え、
