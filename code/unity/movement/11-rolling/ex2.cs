@@ -3,6 +3,7 @@ const float deltaTime = 0.25f;
 
 Vector3 up = new Vector3(0f, 1f, 0f);
 Vector3 wall = new Vector3(0f, 0f, -1f);
+Vector3 slope = new Vector3(0.6f, 0.8f, 0f);
 Vector3 still = new Vector3(0f, 0f, 0f);
 Vector3 platform = new Vector3(2f, 0f, 0f);
 
@@ -12,6 +13,8 @@ ShowRoll("動く床で止まる", new Vector3(2f, 0f, 0f), platform, up, 1f);
 ShowRoll("動く床で右へ跳ぶ", new Vector3(5f, 6f, 0f), platform, up, 0.5f);
 ShowRoll("真上へ跳ぶ", new Vector3(0f, 4f, 0f), still, up, 0.5f);
 ShowRoll("壁を押しながら登る", new Vector3(0f, 2f, 1f), still, wall, 1f);
+ShowRoll("傾いた面で右へ進む", new Vector3(4f, 0f, 0f), still, slope, 1f);
+ShowRoll("わずかに横へ跳ぶ", new Vector3(0.006f, 4f, 0f), still, up, 0.5f);
 ShowRoll("境目より短い距離", new Vector3(0.002f, 0f, 0f), still, up, 1f);
 ShowRoll("ちょうど境目の距離", new Vector3(0.004f, 0f, 0f), still, up, 1f);
 

@@ -9,10 +9,12 @@ const float maxSwimAcceleration = 10f;
 ShowStep("水の外", 2f, -0.25f, 1f, 1f);
 ShowStep("浅い所", 2f, 0.25f, 1f, 1f);
 ShowStep("泳げる境目で上へ", -2f, 0.5f, 1f, 1f);
+ShowStep("境目より深い所で上へ", -1f, 0.75f, 1f, 1f);
 ShowStep("深い所で上へ", -2f, 1f, 1f, 1f);
 ShowStep("強い浮力で下へ", 1f, 1f, 1.5f, -1f);
 ShowStep("沈みながらさらに下へ", -1f, 1f, 1f, -1f);
 ShowStep("入力を離して減速", 2f, 1f, 1f, 0f);
+ShowStep("入力なしで沈む", -2f, 1f, 1f, 0f);
 ShowStep("最高速で上へ", 5f, 0.5f, 1f, 1f);
 
 static float FixedUpdateY(

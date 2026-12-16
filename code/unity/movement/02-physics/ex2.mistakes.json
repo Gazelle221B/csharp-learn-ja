@@ -9,5 +9,6 @@
   { "name": "Y どうしだけを掛けて速さを測った", "replace": { "Vector3.Dot(velocity, contactNormal)": "velocity.y * contactNormal.y" } },
   { "name": "平方根の外で高さを掛けた", "replace": { "MathF.Sqrt(-2f * gravityY * jumpHeight)": "MathF.Sqrt(-gravityY) * jumpHeight" } },
   { "name": "面から離れる速さではなく、上昇中かどうかで判断した", "replace": { "if (alignedSpeed > 0f)": "if (velocity.y > 0f)" } },
-  { "name": "内積で Z どうしを足し忘れた", "replace": { "Vector3.Dot(velocity, contactNormal)": "(velocity.x * contactNormal.x + velocity.y * contactNormal.y)" } }
+  { "name": "内積で Z どうしを足し忘れた", "replace": { "Vector3.Dot(velocity, contactNormal)": "(velocity.x * contactNormal.x + velocity.y * contactNormal.y)" } },
+  { "name": "上昇中なら、近づいていても差し引いた", "replace": { "if (alignedSpeed > 0f)": "if (velocity.y > 0f || alignedSpeed > 0f)" } }
 ]

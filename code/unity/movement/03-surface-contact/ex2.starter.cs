@@ -11,8 +11,11 @@ ShowCanSnap("上限より速い", 1, 5, 13f);
 
 Vector3 floor = new Vector3(0f, 1f, 0f);
 Vector3 downhill = new Vector3(0f, 0.8f, 0.6f);
+Vector3 sideDownhill = new Vector3(0.6f, 0.8f, 0f);
 Show("床から浮く", SnapVelocity(new Vector3(3f, 4f, 0f), floor));
 Show("下り坂へ出る", SnapVelocity(new Vector3(0f, 0f, 5f), downhill));
+Show("右へ下る坂へ出る",
+    SnapVelocity(new Vector3(5f, 0f, 0f), sideDownhill));
 Show("下りながら離れる",
     SnapVelocity(new Vector3(0f, -1f, 5f), downhill));
 Show("床へ落ちる", SnapVelocity(new Vector3(3f, -4f, 0f), floor));

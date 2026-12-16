@@ -10,6 +10,7 @@ Show("床で落下中", Jump(new Vector3(0f, -3f, 0f), floor, 2f));
 Show("床で速く上昇中", Jump(new Vector3(0f, 8f, 0f), floor, 2f));
 Show("坂で上昇中", Jump(new Vector3(0f, 2f, 0f), slope, 2f));
 Show("坂で右上へ上昇中", Jump(new Vector3(3f, 4f, 0f), slope, 2f));
+Show("坂へ近づきつつ上昇中", Jump(new Vector3(10f, 7f, 0f), slope, 2f));
 Show("坂から離れながら落下中", Jump(new Vector3(-3f, -1f, 0f), slope, 2f));
 Show("奥へ上る坂で上昇中",
     Jump(new Vector3(0f, 2f, -1f), forwardSlope, 2f));

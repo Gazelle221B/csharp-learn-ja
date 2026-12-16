@@ -16,6 +16,7 @@ ShowClimb("垂直な壁", 0f, 0, true);
 ShowClimb("床に数えない急な坂", 0.5f, 0, true);
 ShowClimb("張り出した壁", -0.5f, 0, true);
 ShowClimb("ちょうど上限の壁", minClimbDotProduct, 0, true);
+ShowClimb("上限を超えた張り出し", -0.9f, 0, true);
 ShowClimb("天井", -1f, 0, true);
 ShowClimb("階段の札の壁", 0f, stairs, true);
 ShowClimb("最後の札の壁", 0f, lastLayer, true);

@@ -16,5 +16,7 @@
   { "name": "最高速と加速度を入れ替えた", "replace": { "swimInput * maxSwimSpeed": "swimInput * maxSwimAcceleration", "maxSwimAcceleration * fixedDeltaTime": "maxSwimSpeed * fixedDeltaTime" } },
   { "name": "抵抗の強さを掛け忘れた", "replace": { "waterDrag * submergence * fixedDeltaTime": "submergence * fixedDeltaTime" } },
   { "name": "下への入力を捨てた", "replace": { "swimInput * maxSwimSpeed": "MathF.Max(0f, swimInput) * maxSwimSpeed" } },
-  { "name": "入力が 0 のときは、止まる向きの力を加えなかった", "replace": { "if (submergence >= swimThreshold)": "if (submergence >= swimThreshold && swimInput != 0f)" } }
+  { "name": "入力が 0 のときは、止まる向きの力を加えなかった", "replace": { "if (submergence >= swimThreshold)": "if (submergence >= swimThreshold && swimInput != 0f)" } },
+  { "name": "入力が 0 のとき、下へ泳いだ", "replace": { "swimInput * maxSwimSpeed": "swimInput > 0f ? maxSwimSpeed : -maxSwimSpeed" } },
+  { "name": "境目と完全に潜ったときだけ泳いだ", "replace": { "submergence >= swimThreshold": "submergence == swimThreshold || submergence == 1f" } }
 ]
