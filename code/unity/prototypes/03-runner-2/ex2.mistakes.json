@@ -11,5 +11,6 @@
   { "name": "加速に時間を掛けていない", "replace": { "jumpAcceleration * jumpTime": "jumpAcceleration" } },
   { "name": "重力の向きが逆", "replace": { "runner.SpeedY -= gravity": "runner.SpeedY += gravity" } },
   { "name": "残り時間から刻みの長さをそのまま引いた", "replace": { "runner.JumpRemaining -= jumpTime;": "runner.JumpRemaining -= dt;" } },
-  { "name": "負になった残り時間を 0 に直した", "replace": { "runner.JumpRemaining -= longest - shortest;": "runner.JumpRemaining = MathF.Max(0f, runner.JumpRemaining - (longest - shortest));" } }
+  { "name": "負になった残り時間を 0 に直した", "replace": { "runner.JumpRemaining -= longest - shortest;": "runner.JumpRemaining = MathF.Max(0f, runner.JumpRemaining - (longest - shortest));" } },
+  { "name": "残り時間が 0.01 以下なら、使い切ったことにした", "replace": { "JumpRemaining > 0f": "JumpRemaining > 0.01f" } }
 ]

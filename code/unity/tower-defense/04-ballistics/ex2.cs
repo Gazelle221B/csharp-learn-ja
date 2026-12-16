@@ -12,6 +12,8 @@ Show(7, 2.04f, new Vector3(0f, 0.6363302f, 0f),
     new Vector3(0.84844023f, 0f, 0f));
 // 速さが 0 より小さい
 Show(8, -5.5f, new Vector3(-1f, 1f, 2f), new Vector3(0.8f, 0f, -0.4f));
+// 水平距離が 0.00002。とても近いが、断る距離よりは遠い
+Show(9, 0.1f, new Vector3(0f, 0.1f, 0f), new Vector3(0.00002f, 0f, 0f));
 
 static bool TryGetLaunch(Vector3 launch, Vector3 target, float speed,
     out Vector3 velocity, out float flightTime)
@@ -38,6 +40,9 @@ static bool TryGetLaunch(Vector3 launch, Vector3 target, float speed,
     return true;
 }
 
+// 0 に負の符号が付いても、同じ 0 として表示する
+static float NormalizeZero(float value) => value == 0f ? 0f : value;
+
 static void Show(int number, float speed, Vector3 launch, Vector3 target)
 {
     if (!TryGetLaunch(launch, target, speed, out Vector3 v, out float time))
@@ -45,6 +50,9 @@ static void Show(int number, float speed, Vector3 launch, Vector3 target)
         Console.WriteLine($"{number} 届かない");
         return;
     }
+    time = NormalizeZero(time);
+    v = new Vector3(
+        NormalizeZero(v.x), NormalizeZero(v.y), NormalizeZero(v.z));
     Console.WriteLine(FormattableString.Invariant(
         $"{number} {time:F3} 秒で届く"));
     Console.WriteLine(FormattableString.Invariant(

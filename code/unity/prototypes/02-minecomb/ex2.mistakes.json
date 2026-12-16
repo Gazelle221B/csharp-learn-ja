@@ -8,5 +8,8 @@
   { "name": "元の数字を消した", "replace": { "state | CellState.Revealed;": "CellState.Revealed;" } },
   { "name": "公開した数を増やし忘れた", "replace": { "    revealedCount++;\n": "" } },
   { "name": "0 のセルだけを数えた", "replace": { "    revealedCount++;": "    if (state == 0) revealedCount++;" } },
-  { "name": "奇数の数字だけで止めた", "replace": { "state == CellState.Zero": "(state & CellState.Mine) == 0 && ((int)state & 1) == 0" } }
+  { "name": "奇数の数字だけで止めた", "replace": { "state == CellState.Zero": "(state & CellState.Mine) == 0 && ((int)state & 1) == 0" } },
+  { "name": "数字の下の 2 桁だけを見て、4 を 0 と同じに扱った", "replace": { "state == CellState.Zero": "(state & CellState.Mine) == 0 && ((int)state & 3) == 0" } },
+  { "name": "数字のあるセルの確定印を見落とした", "replace": { "(state & closed) != 0": "state == CellState.MarkedSure\n        || (state & (CellState.MarkedUnsure | CellState.Revealed)) != 0" } },
+  { "name": "数字のあるセルの不明印を見落とした", "replace": { "(state & closed) != 0": "state == CellState.MarkedUnsure\n        || (state & (CellState.MarkedSure | CellState.Revealed)) != 0" } }
 ]

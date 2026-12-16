@@ -1,6 +1,7 @@
 // 横の枚数、縦の枚数、位置を調べるタイルの番号です。
 ShowTiles(4, 5, new[] { 0, 6, 9, 19 });
 ShowTiles(6, 4, new[] { 0, 10, 23 });
+ShowTiles(5, 4, new[] { 0, 7, 19 });
 
 static void ShowTiles(int width, int height, int[] indices)
 {
@@ -14,7 +15,12 @@ static void ShowTiles(int width, int height, int[] indices)
         float x = 0f;
         float z = 0f;
 
+        x = NormalizeZero(x);
+        z = NormalizeZero(z);
         Console.WriteLine(FormattableString.Invariant(
             $"番号 {index}: X {x:F1}、Z {z:F1}"));
     }
 }
+
+// 0 に負の符号が付いても、同じ 0 として表示する
+static float NormalizeZero(float value) => value == 0f ? 0f : value;

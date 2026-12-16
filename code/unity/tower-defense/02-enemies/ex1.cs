@@ -2,7 +2,7 @@
 float spawnSpeed = 4f;
 float spawnProgress = 0f;
 
-foreach (float deltaTime in new[] { 0.3125f, 0.1875f, 0.125f, 0.6875f })
+foreach (float deltaTime in new[] { 0.3125f, 0.1875f, 0.125f, 0.9375f })
 {
     int count = 0;
     spawnProgress += spawnSpeed * deltaTime;

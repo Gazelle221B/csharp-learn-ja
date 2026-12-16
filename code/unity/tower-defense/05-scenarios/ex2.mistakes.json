@@ -11,5 +11,8 @@
   { "name": "余りがちょうど 0 のときに -1 を返した", "replace": { "return state.Waited;": "return state.Waited == 0f ? -1f : state.Waited;" } },
   { "name": "途中の印に、間隔を負にした数を返した", "replace": { "        spawned.Add(sequence.Type);\n    }\n    return -1f;": "        spawned.Add(sequence.Type);\n    }\n    return -sequence.Cooldown;" } },
   { "name": "波が終わった後も最後の列を進めた", "replace": { "    if (index >= sequences.Length) return deltaTime;\n": "" } },
-  { "name": "波が終わった後の更新で -1 を返した", "replace": { "return deltaTime;": "return -1f;" } }
+  { "name": "波が終わった後の更新で -1 を返した", "replace": { "return deltaTime;": "return -1f;" } },
+  { "name": "渡された時間が 0 なら、何も出さずに -1 を返した", "replace": { "    state.Waited += deltaTime;": "    if (deltaTime <= 0f) return -1f;\n    state.Waited += deltaTime;" } },
+  { "name": "途中の印に、間隔まで足りない時間を返した", "replace": { "        spawned.Add(sequence.Type);\n    }\n    return -1f;": "        spawned.Add(sequence.Type);\n    }\n    return state.Waited - sequence.Cooldown;" } },
+  { "name": "余りがちょうど 0 のときに次の列へ移らない", "replace": { "while (rest >= 0f)": "while (rest > 0f)" } }
 ]

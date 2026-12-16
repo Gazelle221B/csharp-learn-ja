@@ -9,5 +9,7 @@
   { "name": "盤の外へ出る橋を数えていない", "replace": { "        walker.Length++;\n": "", "return StepToAdjacentTile(ref walker);": "if (!StepToAdjacentTile(ref walker)) return false; walker.Length++; return true;" } },
   { "name": "盤の外かどうかを返していない", "replace": { "return StepToAdjacentTile(ref walker);": "StepToAdjacentTile(ref walker); return true;" } },
   { "name": "空のマスへ着いたときに false を返した", "replace": { "return StepToAdjacentTile(ref walker);": "return StepToAdjacentTile(ref walker)\n            && created[walker.Row * columns + walker.Column];" } },
-  { "name": "歩く人のコピーだけを隣へ動かした", "replace": { "return StepToAdjacentTile(ref walker);": "Walker copy = walker;\n        return StepToAdjacentTile(ref copy);" } }
+  { "name": "歩く人のコピーだけを隣へ動かした", "replace": { "return StepToAdjacentTile(ref walker);": "Walker copy = walker;\n        return StepToAdjacentTile(ref copy);" } },
+  { "name": "A の側から入ったときだけ、使用済みかを調べた", "replace": { "if (c.Visited) return false;": "if (c.Visited && c.A == walker.Anchor) return false;" } },
+  { "name": "B の側から入ったときだけ、使用済みにした", "replace": { "        connections[i] = c;": "        if (walker.Anchor == c.B) connections[i] = c;" } }
 ]

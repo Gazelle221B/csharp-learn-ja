@@ -15,6 +15,7 @@ Walk("赤", new Walker { Row = 1, Column = 1, Anchor = 1 });
 Walk("青", new Walker { Row = 1, Column = 0, Anchor = 0 });
 Walk("緑", new Walker { Row = 1, Column = 1, Anchor = 0 });
 Walk("黄", new Walker { Row = 0, Column = 0, Anchor = 7 });
+Walk("紫", new Walker { Row = 1, Column = 1, Anchor = 6 });
 
 // 呼び出した側の walker を動かすので、ref を付けて受け取る
 bool TryMoveThroughTile(ref Walker walker)

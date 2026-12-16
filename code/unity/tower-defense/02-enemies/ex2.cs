@@ -18,7 +18,7 @@ Enemy second = new Enemy
 };
 
 Walk("一体目", first,
-    new[] { 0.25f, 0.25f, 0.25f, 0.5f, 1.5f, 0.4f, 0.6f });
+    new[] { 0.25f, 0.25f, 0.25f, 0.5f, 1.5f, 0.403f, 0.597f });
 Walk("二体目", second, new[] { 0.3f, 0.25f, 1f, 0.5f, 1f });
 
 // 一秒あたりに、進み具合をどれだけ増やすか
@@ -70,12 +70,16 @@ static void Walk(string title, Enemy enemy, float[] updates)
     {
         string state = GameUpdate(enemy, deltaTime)
             ? Name(enemy.Route[enemy.Index])
-                + FormattableString.Invariant($" {enemy.Progress:F2}")
+                + FormattableString.Invariant(
+                    $" {NormalizeZero(enemy.Progress):F2}")
             : "到着";
         Console.WriteLine(
-            FormattableString.Invariant($"{deltaTime:F2} 秒進む {state}"));
+            FormattableString.Invariant($"{deltaTime:F3} 秒進む {state}"));
     }
 }
+
+// 0 に負の符号が付いても、同じ 0 として表示する
+static float NormalizeZero(float value) => value == 0f ? 0f : value;
 
 static string Name(Section section) => section switch
 {

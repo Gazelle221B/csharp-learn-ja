@@ -7,5 +7,7 @@
   { "name": "どの列も 3 枚として記録した", "replace": { "Length = length }": "Length = 3 }" } },
   { "name": "終わりの番号を記録した", "replace": { "{ Start = start,": "{ Start = x - 1," } },
   { "name": "並びの長さを 1 短く数えた", "replace": { "int length = x - start;": "int length = x - start - 1;" } },
-  { "name": "列の最後に続く空のマスを数えた", "replace": { "length >= 3 && line[start] != '.'": "length >= 3 && (x == line.Length || line[start] != '.')" } }
+  { "name": "列の最後に続く空のマスを数えた", "replace": { "length >= 3 && line[start] != '.'": "length >= 3 && (x == line.Length || line[start] != '.')" } },
+  { "name": "列の最後だけ、4 枚以上を記録した", "replace": { "length >= 3": "length >= (x == line.Length ? 4 : 3)" } },
+  { "name": "すぐ後ろが空のマスの並びを記録していない", "replace": { "line[start] != '.'": "line[start] != '.'\n            && (x == line.Length || line[x] != '.')" } }
 ]

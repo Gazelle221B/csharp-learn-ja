@@ -10,14 +10,17 @@ static void Jump(string name, int releaseAfter, int steps)
     Console.WriteLine(name);
     for (int step = 1; step <= steps; step++)
     {
-        Run(runner, 0.0625f);
+        Run(runner, 0.066f);
         Console.WriteLine(FormattableString.Invariant(
             $"{step} 刻み目 Y {runner.Y:F2} 速さ {runner.SpeedY:F2}"));
         if (step == releaseAfter) EndJumping(runner);
     }
     Console.WriteLine(FormattableString.Invariant(
-        $"上へ押す残り {runner.JumpRemaining:F4}"));
+        $"上へ押す残り {NormalizeZero(runner.JumpRemaining):F4}"));
 }
+
+// 0 に負の符号が付いても、同じ 0 として表示する
+static float NormalizeZero(float value) => value == 0f ? 0f : value;
 
 static void EndJumping(Runner runner)
 {

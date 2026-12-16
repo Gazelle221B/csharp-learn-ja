@@ -1,12 +1,14 @@
 int playerHealth = 3;
 
 // 敵の体力、目的地までの道の長さ、塔が一秒に減らす体力です。
+// 最後に 0.3 と書いた敵は、0.3 秒ごとに進める。書かなければ 0.25 秒
 Run("A: 目的地へ着く", new Enemy { Health = 100f, Remaining = 1.5f }, 0f);
-Run("B: 道の途中で倒れる", new Enemy { Health = 30f, Remaining = 6f }, 40f);
+Run("B: 道の途中で倒れる", new Enemy { Health = 36.5f, Remaining = 6f },
+    40f, 0.3f);
 Run("C: 着く寸前に倒れる", new Enemy { Health = 50f, Remaining = 2f }, 80f);
-// 最後の数は、更新の間隔。0.5 秒や 1 秒をちょうどには通らない
 Run("D: 0.3 秒ごとに進める", new Enemy { Health = 100f, Remaining = 1f },
     0f, 0.3f);
+Run("E: 体力 0 で登場する", new Enemy { Health = 0f, Remaining = 2f }, 0f);
 
 bool GameUpdate(Enemy enemy, float deltaTime)
 {

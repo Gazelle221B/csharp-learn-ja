@@ -5,8 +5,10 @@ CellState[] states = new CellState[rows * columns];
 int revealedCount = 0;
 
 SetMine(23);
-states[8] |= CellState.MarkedSure;
-states[16] |= CellState.MarkedUnsure;
+states[8] |= CellState.MarkedUnsure;
+// 番号 16 と 17 は、地雷の隣なので数字も持っている
+states[16] |= CellState.MarkedSure;
+states[17] |= CellState.MarkedUnsure;
 Reveal(0);
 Show("番号 0 を開く");
 
@@ -19,11 +21,14 @@ Show("印と公開済みを選ぶ");
 // 盤面を作り直し、数字のセルと地雷を開く
 states = new CellState[rows * columns];
 revealedCount = 0;
-// 番号 13 は、二つの地雷にはさまれる
+// 番号 13 は、四つの地雷の隣になる
+SetMine(7);
 SetMine(12);
 SetMine(14);
+SetMine(19);
 Reveal(13);
-Reveal(14);
+// 番号 7 の地雷は、隣に地雷がないので数字は 0 のまま
+Reveal(7);
 Show("数字と地雷を開く");
 
 void RevealCell(int index, Stack<int> stack)

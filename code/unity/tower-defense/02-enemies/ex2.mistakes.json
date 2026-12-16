@@ -10,5 +10,6 @@
   { "name": "一回の更新で一つの区間しか越えない", "replace": { "while (enemy.Progress >= 1f)": "if (enemy.Progress >= 1f)" } },
   { "name": "ちょうど 1 のときに次へ移らない", "replace": { "enemy.Progress >= 1f": "enemy.Progress > 1f" } },
   { "name": "経過秒数に係数を掛けていない", "replace": { "deltaTime * enemy.ProgressFactor;": "deltaTime;" } },
-  { "name": "目的地の区間を歩かずに到着した", "replace": { "if (!PrepareNextSection(enemy)) return false;": "if (!PrepareNextSection(enemy)\n            || enemy.Route[enemy.Index] == Section.Goal) return false;" } }
+  { "name": "目的地の区間を歩かずに到着した", "replace": { "if (!PrepareNextSection(enemy)) return false;": "if (!PrepareNextSection(enemy)\n            || enemy.Route[enemy.Index] == Section.Goal) return false;" } },
+  { "name": "円周率を 3.14 に丸めた", "replace": { "MathF.PI * radius / 2f": "3.14f * radius / 2f" } }
 ]

@@ -23,6 +23,12 @@ Show(7, Ball(1f, 0f, 2f, 1f, 0.5f, 0.25f),
 // 8 中心の距離が 0.005 しかない
 Show(8, Ball(0f, 0f, 1f, 2f, 1f, 1f),
     Ball(0.003f, 0.004f, -1f, 1f, 0.5f, 0.25f));
+// 9 止まっている小球が、縦に並んで重なる
+Show(9, Ball(0f, 0f, 0f, 0f, 0.5f, 0.25f),
+    Ball(0f, 0.6f, 0f, 0f, 0.5f, 0.25f));
+// 10 は 6 と同じ球を、2 倍の長さの刻みで進める
+Show(10, Ball(0f, 1f, 1f, 0.5f, 0.5f, 0.25f),
+    Ball(0.6f, 1f, -1f, 1.5f, 0.5f, 0.25f), 0.008f);
 
 static void Bounce(ref BallState a, ref BallState b, float deltaTime)
 {
@@ -63,9 +69,18 @@ static BallState Ball(
         Mass = mass,
     };
 
-static void Show(int number, BallState a, BallState b)
+// 0 に負の符号が付いても、同じ 0 として表示する
+static float NormalizeZero(float value) => value == 0f ? 0f : value;
+
+static float2 NormalizeZeros(float2 v) =>
+    new float2(NormalizeZero(v.x), NormalizeZero(v.y));
+
+static void Show(
+    int number, BallState a, BallState b, float deltaTime = 0.004f)
 {
-    Bounce(ref a, ref b, 0.004f);
+    Bounce(ref a, ref b, deltaTime);
+    a.Velocity = NormalizeZeros(a.Velocity);
+    b.Velocity = NormalizeZeros(b.Velocity);
     Console.WriteLine(FormattableString.Invariant(
         $"{number} a ({a.Velocity.x:F2}, {a.Velocity.y:F2})"));
     Console.WriteLine(FormattableString.Invariant(

@@ -7,5 +7,7 @@
   { "name": "端から端の全部を引いた", "replace": { "(width - 1) * 0.5f": "(width - 1)", "(height - 1) * 0.5f": "(height - 1)" } },
   { "name": "左右と前後の符号が逆", "replace": { "column - (width - 1) * 0.5f": "(width - 1) * 0.5f - column", "row - (height - 1) * 0.5f": "(height - 1) * 0.5f - row" } },
   { "name": "縦だけ整数どうしで割った", "replace": { "(height - 1) * 0.5f": "(height - 1) / 2" } },
-  { "name": "縦のずれを、横の枚数の半分にした", "replace": { "(height - 1) * 0.5f": "width * 0.5f" } }
+  { "name": "縦のずれを、横の枚数の半分にした", "replace": { "(height - 1) * 0.5f": "width * 0.5f" } },
+  { "name": "横の枚数を、先に整数どうしで割った", "replace": { "(width - 1) * 0.5f": "(width / 2 - 0.5f)" } },
+  { "name": "縦の枚数を、先に整数どうしで割った", "replace": { "(height - 1) * 0.5f": "(height / 2 - 0.5f)" } }
 ]
