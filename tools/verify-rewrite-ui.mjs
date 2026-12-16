@@ -43,6 +43,7 @@ async function keyboard(page) {
   assert.ok(await panel.locator('[data-level="1"]').evaluate(el => el === document.activeElement));
   for (let i = 0; i < 5; i++) await page.keyboard.press('Tab');
   assert.ok(await panel.locator('.cm-content').evaluate(el => el === document.activeElement));
+  await grade(page, panel, 'Console.WriteLine( // ここに書く', /まだ「\/\/ ここに書く」が残っています。/);
   await grade(page, panel, alternative + ' // ここに書く', /すべて書き換え/);
   await grade(page, panel, 'Console.WriteLine(23);', /出力が違います/);
   assert.match(await panel.locator('[data-diff] pre').innerText(), /＋ 23/);
@@ -64,6 +65,8 @@ async function keyboard(page) {
   await grade(page, panel, alternative, /合格　自分で書けた/);
   await next.press('Enter');
   assert.equal((await panel.locator('.cm-content').innerText()).trim(), '');
+  await grade(page, panel, alternative, /合格　見本を見て書けた/);
+  await panel.locator('[data-action="reset"]').press('Enter');
   await grade(page, panel, alternative, /合格　自分で書けた/);
   assert.ok(await next.isHidden());
   await page.reload();
@@ -77,6 +80,60 @@ async function keyboard(page) {
   await panel.locator('[data-achievement]').waitFor({ state: 'hidden' });
   assert.equal(await page.evaluate(() => localStorage.getItem('cslearn:rewrite:v1')), null);
   console.log('3段階、別解、目印、差分、見本、再挑戦、保存、リセット、キーボード OK');
+}
+
+async function exercise(page, blocked = false) {
+  await page.goto(site.url + 'about/');
+  const panel = page.locator('learn-code[data-exercise-id="about-total"]');
+  const badge = panel.locator('[data-exercise-complete]');
+  const solution = panel.locator('[data-solution]');
+  const peek = async () => {
+    page.once('dialog', dialog => dialog.accept());
+    await panel.locator('[data-action="solution"]').click();
+    await solution.waitFor();
+  };
+  const solve = async (status, best) => {
+    await edit(page, panel, 'Console.WriteLine("合計: 12");');
+    await panel.locator('[data-action="grade"]').click();
+    const message = panel.locator('[data-status]');
+    await message.filter({ hasText: /正解|✕/ }).waitFor({ timeout: 120000 });
+    assert.equal(await message.innerText(), status + (blocked ? '（進捗を保存できませんでした）' : ''));
+    assert.equal(await badge.innerText(), '✓ 採点済み（' + best + '）');
+    assert.ok(await badge.isVisible());
+  };
+  await panel.scrollIntoViewIfNeeded();
+  await panel.locator('.cm-content').waitFor();
+  await peek();
+  await solve('✓ 正解（見本を見て書けた）', '見本を見て書けた');
+  if (!blocked) {
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('cslearn:v1')).exercises['about-total']), true);
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('cslearn:exercise-mode:v1'))['about-total']), 'helped');
+  }
+  await panel.locator('[data-action="reset"]').click();
+  assert.ok(await solution.isHidden());
+  await solve('✓ 正解', '自分で書けた');
+  await peek();
+  await solve('✓ 正解（見本を見て書けた）', '自分で書けた');
+  if (blocked) return;
+  await page.reload();
+  await badge.waitFor();
+  assert.equal(await badge.innerText(), '✓ 採点済み（自分で書けた）');
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('cslearn:exercise-mode:v1'))['about-total']), 'alone');
+  // A legacy completion has no mode. Changing just that key must update other tabs.
+  const other = await page.context().newPage();
+  await other.goto(site.url + 'about/');
+  const modes = await other.evaluate(() => localStorage.getItem('cslearn:exercise-mode:v1'));
+  await other.evaluate(() => localStorage.removeItem('cslearn:exercise-mode:v1'));
+  await badge.filter({ hasText: /^✓ 採点済み$/ }).waitFor();
+  await other.evaluate(value => localStorage.setItem('cslearn:exercise-mode:v1', value), modes);
+  await badge.filter({ hasText: /自分で書けた/ }).waitFor();
+  await other.close();
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator('[data-reset-progress]').first().press('Enter');
+  await badge.waitFor({ state: 'hidden' });
+  assert.equal(await page.evaluate(() => localStorage.getItem('cslearn:exercise-mode:v1')), null);
+  assert.equal(await page.evaluate(() => localStorage.getItem('cslearn:v1')), null);
+  console.log('演習の解答表示、解き直し、記録の優先順位、再読み込み、旧記録、タブ間同期、進捗リセット OK');
 }
 
 async function generatedTarget(page) {
@@ -104,6 +161,11 @@ async function typeCommands(page) {
   const term = terminal(page);
   await term.locator('[data-type]').press('Enter');
   const input = term.locator('input');
+  const task = term.locator('[data-task]');
+  const output = term.locator('[data-step-output][aria-live="polite"]');
+  assert.equal(await input.getAttribute('aria-describedby'), await task.getAttribute('id'));
+  const ids = await page.locator('[data-shell-session] [data-task]').evaluateAll(tasks => tasks.map(t => t.id));
+  assert.ok(ids.every(Boolean) && new Set(ids).size === ids.length);
   assert.ok(await input.evaluate(el => el === document.activeElement));
   assert.equal(await term.locator('.shell-command:visible').count(), 0);
   await input.fill('unknown');
@@ -115,9 +177,13 @@ async function typeCommands(page) {
   await input.fill(" echo   'hello' ");
   await page.keyboard.press('Enter');
   assert.equal(await term.locator('.shell-output:visible').count(), 1);
+  assert.equal((await output.textContent()).trim(), 'hello');
+  assert.equal(await term.locator('[role=status]').textContent(), '✓ 確認しました。次は ' + await task.textContent());
   assert.ok(await term.locator('[data-answer]').isHidden());
   await input.fill('echo hello shell');
   await term.locator('[type=submit]').click();
+  assert.equal((await output.textContent()).trim(), 'hello shell');
+  assert.equal(await term.locator('[role=status]').textContent(), '✓ 確認しました。次は ' + await task.textContent());
   await input.fill('echo "hello shell"');
   await page.keyboard.press('Enter');
   assert.match(await term.locator('[role=status]').innerText(), /記録したコマンドと違います/);
@@ -134,6 +200,7 @@ async function typeCommands(page) {
   const skip = page.locator('[data-shell-session="l3-sed"]');
   await skip.locator('[data-type]').click();
   assert.ok(await skip.locator('input').isHidden());
+  assert.equal(await skip.locator('[type=submit]').getAttribute('aria-describedby'), await skip.locator('[data-task]').getAttribute('id'));
   await skip.getByRole('button', { name: '次へ' }).click();
   assert.ok(await skip.locator('.shell-output').isVisible());
   console.log('入力、助け2段階、正解、次へ、閉じた解答 OK');
@@ -160,8 +227,9 @@ async function layout(page, panel) {
 
 async function screens(browser) {
   let count = 0;
-  for (const width of [320, 375, 768, 1280]) for (const colorScheme of ['light', 'dark']) for (const scale of [1, 2]) {
-    const page = await browser.newPage({ viewport: { width, height: 850 }, colorScheme, reducedMotion: 'reduce' });
+  for (const colorScheme of ['light', 'dark']) for (const scale of [1, 2]) {
+    const page = await browser.newPage({ colorScheme, reducedMotion: 'reduce' });
+    page.on('pageerror', error => errors.push(error.message));
     if (scale === 2) {
       const session = await page.context().newCDPSession(page);
       await session.send('Page.enable');
@@ -172,32 +240,64 @@ async function screens(browser) {
       const panel = kind === 'rewrite' ? await enter(page) : terminal(page);
       if (kind === 'shell') await panel.locator('[data-type]').click();
       assert.equal(await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize)), 16 * scale);
-      await layout(page, panel);
-      if ([1280, 375].includes(width) && scale === 1 && colorScheme === 'light') {
+      const checkWidths = async () => {
+        for (const width of [320, 375, 768, 1280]) {
+          await page.setViewportSize({ width, height: 850 });
+          await page.evaluate(() => document.fonts.ready);
+          await layout(page, panel);
+          count++;
+        }
+      };
+      await checkWidths();
+      if (kind === 'rewrite') {
+        await panel.locator('[data-peek]').click();
+        await panel.locator('[data-original]').waitFor();
+        await checkWidths();
+        await panel.locator('[data-peek]').click();
+        await grade(page, panel, 'Console.WriteLine(23);', /出力が違います/);
+        await panel.locator('[data-diff]').waitFor();
+        await checkWidths();
+        await grade(page, panel, alternative, /合格/);
+        await panel.locator('[data-next-level]').waitFor();
+        await checkWidths();
+        await panel.locator('[data-action="reset"]').click();
+      } else {
+        await panel.locator('input').fill('unknown');
+        await page.keyboard.press('Enter');
+        await panel.locator('[role=status]').filter({ hasText: /echo/ }).waitFor();
+        await checkWidths();
+        await page.keyboard.press('Enter');
+        await panel.locator('[data-answer]').waitFor();
+        await checkWidths();
+      }
+      if (scale === 1 && colorScheme === 'light') {
         if (kind === 'shell') {
           await panel.locator('input').fill('echo hello');
           await page.keyboard.press('Enter');
           await panel.locator('input').fill('echo hello shell');
         }
-        await page.setViewportSize({ width, height: 1100 });
-        await panel.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
-        await page.evaluate(() => document.fonts.ready);
-        await page.screenshot({ path: 'reports/' + kind + '-' + width + '.png' });
+        for (const width of [375, 1280]) {
+          await page.setViewportSize({ width, height: 1100 });
+          await panel.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+          await page.evaluate(() => document.fonts.ready);
+          await page.screenshot({ path: 'reports/' + kind + '-' + width + '.png' });
+        }
       }
-      count++;
     }
     await page.close();
   }
-  console.log('4幅 × 明暗 × 文字100/200% × 2種類', count, '画面 OK');
+  console.log('4幅 × 明暗 × 文字100/200% × 7状態', count, '画面 OK');
 }
 
 let browser;
 try {
   await mkdir('reports', { recursive: true });
   browser = await chromium.launch();
-  const page = await browser.newPage({ reducedMotion: 'reduce' });
+  const context = await browser.newContext({ reducedMotion: 'reduce' });
+  const page = await context.newPage();
   page.on('pageerror', error => errors.push(error.message));
   await keyboard(page);
+  await exercise(page);
   await generatedTarget(page);
   await typeCommands(page);
   await page.addInitScript(() => {
@@ -207,6 +307,7 @@ try {
   const panel = await enter(page);
   await grade(page, panel, alternative, /合格.*保存できません/);
   assert.match(await panel.locator('[data-achievement]').innerText(), /自分で書けた/);
+  await exercise(page, true);
   console.log('保存禁止 OK');
   await screens(browser);
   assert.deepEqual(errors, []);

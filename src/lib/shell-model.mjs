@@ -5,16 +5,19 @@ function tokens(command) {
   let quote = '';
   let word = '';
   let started = false;
+  let quoted = false;
   const flush = () => {
     if (started) words.push('word:' + word);
     word = '';
     started = false;
+    quoted = false;
   };
   for (let i = 0; i < command.length; i++) {
     const c = command[i];
     if (c === quote) { quote = ''; continue; }
     if (!quote && (c === '"' || c === "'")) {
       quote = c;
+      quoted = true;
       started = true;
     } else if (!quote && /[ \t]/.test(c)) {
       flush();
@@ -28,11 +31,19 @@ function tokens(command) {
       i += op.length - 1;
     } else if (c === '\\' && quote !== "'" && (!quote || /["$\\\x60]/.test(command[i + 1]))) {
       if (++i === command.length) return null;
+      quoted = true;
       word += command[i];
+      started = true;
+    } else if (quote !== "'" && c === '$' && command[i + 1] === '?') {
+      word += '\0$?';
+      i++;
       started = true;
     } else {
       // Quoting a wildcard or single-quoting $ changes what bash receives.
-      if ((!quote && /[*?[\]{}~]/.test(c)) || (quote !== "'" && /[$\x60]/.test(c))) word += '\0';
+      const expansion = /[*?[\]]/.test(c) || (c === '~' && !started)
+        || (c === '{' && /^\{[^{}\s]*(?:,|\.\.)[^{}\s]*\}/.test(command.slice(i)));
+      const assignment = c === '=' && !quoted && /^[a-zA-Z_]\w*$/.test(word);
+      if ((!quote && (expansion || assignment)) || (quote !== "'" && /[$\x60]/.test(c))) word += '\0';
       word += c;
       started = true;
     }

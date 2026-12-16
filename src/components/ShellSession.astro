@@ -40,10 +40,11 @@ const lineEnded = (out: string) => (out.endsWith('\n') ? out : `${out}\n`);
       <p data-task></p>
       <label data-prompt>
         <span class="shell-prompt"></span>
-        <input aria-label="コマンド" spellcheck="false" autocapitalize="off" />
+        <input aria-label="コマンド" spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="go" />
       </label>
       <button type="submit" class="learn-button learn-primary">実行</button>
       <p role="status"></p>
+      <span class="sr-only" data-step-output aria-live="polite" aria-atomic="true"></span>
       <pre data-answer data-ai-exclude hidden></pre>
     </form>
   </div>

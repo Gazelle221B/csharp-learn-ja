@@ -1,5 +1,7 @@
 import { commandHint, sameCommand } from './shell-model.mjs';
 
+let instance = 0;
+
 export function mountShell(figure: HTMLElement) {
   const steps = [...figure.querySelectorAll<HTMLElement>('[data-goal]')];
   const toggle = figure.querySelector<HTMLButtonElement>('[data-type]')!;
@@ -9,8 +11,12 @@ export function mountShell(figure: HTMLElement) {
   const input = form.querySelector('input')!;
   const submit = form.querySelector('button')!;
   const status = form.querySelector<HTMLElement>('[role=status]')!;
+  const output = form.querySelector<HTMLElement>('[data-step-output]')!;
   const answer = form.querySelector<HTMLElement>('[data-answer]')!;
   const caption = figure.querySelector('figcaption')!;
+  goal.id = 'shell-task-' + ++instance;
+  input.setAttribute('aria-describedby', goal.id);
+  submit.setAttribute('aria-describedby', goal.id);
   let index = 0;
   let tries = 0;
 
@@ -32,7 +38,8 @@ export function mountShell(figure: HTMLElement) {
     prompt.hidden = skip;
     submit.hidden = false;
     submit.textContent = skip ? '次へ' : '実行';
-    status.textContent = skip ? 'この手順は「次へ」で記録を見ます。' : index ? '✓ 前の手順を確認しました。' : '';
+    status.textContent = (index ? '✓ 確認しました。次は ' + goal.textContent : '')
+      + (skip ? 'この手順は「次へ」で記録を見ます。' : '');
     if (!skip) prompt.querySelector('span')!.textContent = step.querySelector('.shell-prompt')!.textContent;
     (skip ? submit : input).focus();
   }
@@ -40,6 +47,7 @@ export function mountShell(figure: HTMLElement) {
   toggle.addEventListener('click', () => {
     const start = form.hidden;
     index = 0;
+    output.textContent = '';
     for (const step of steps) step.hidden = start;
     caption.hidden = start;
     form.hidden = !start;
@@ -63,6 +71,7 @@ export function mountShell(figure: HTMLElement) {
       return;
     }
     step.hidden = false;
+    output.textContent = step.querySelector('.shell-output')?.textContent ?? '';
     index++;
     showStep();
     form.scrollIntoView({ block: 'nearest' });

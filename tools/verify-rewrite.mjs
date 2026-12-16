@@ -58,8 +58,8 @@ const work = await mkdtemp(path.join(root, 'node_modules/.rewrite-'));
 const bin = path.join(work, 'bin/Debug/net10.0');
 const options = { cwd: work, env, encoding: 'utf8', windowsHide: true, timeout: 180000 };
 const stats = { compileError: 0, different: 0, noOutput: 0 };
-async function execute(name, input) {
-  const cwd = path.join(work, name);
+async function execute(name, input, suffix = '') {
+  const cwd = path.join(work, name + suffix);
   await mkdir(cwd);
   const args = ['exec', '--runtimeconfig', path.join(bin, 'Check.runtimeconfig.json'), path.join(work, name + '.dll')];
   return new Promise((resolve, reject) => {
@@ -88,6 +88,9 @@ try {
       if (!emitted.has(name + '.dll')) continue; // compilation error already reported above
       try {
         const output = await execute(name, input);
+        if (expected === undefined && output !== await execute(name, input, '_repeat')) {
+          failures.push(src + ' 見本を2回実行した出力が不一致');
+        }
         if (expected !== undefined && !gradeOutput(expected, output).correct) failures.push(src + ' 見本と .out が不一致');
         if (!output.trim()) {
           stats.noOutput++;

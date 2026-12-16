@@ -43,8 +43,9 @@ export function mountRewrite(
     update();
   });
 
+  const markSampleSeen = () => levels.forEach((_, i) => seen.add(i + 1));
   const showSample = (show: boolean) => {
-    if (show) seen.add(level);
+    if (show) markSampleSeen();
     original.hidden = !show;
     peek.setAttribute('aria-expanded', String(show));
     peek.textContent = show ? '見本を隠す' : '見本を見る';
@@ -68,7 +69,7 @@ export function mountRewrite(
   peek.addEventListener('click', () => showSample(original.hidden));
   back.addEventListener('click', () => {
     drafts.set(level, getCode());
-    seen.add(level);
+    markSampleSeen();
     panel.hidden = true;
     next.hidden = true;
     reset.textContent = '元に戻す';

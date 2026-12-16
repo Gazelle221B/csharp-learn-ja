@@ -2,6 +2,7 @@ export const progressKey = 'cslearn:v1';
 // Review schedule for knowledge checks (src/lib/review-store.ts); a reset clears it too.
 export const reviewKey = 'cslearn:review:v1';
 export const rewriteKey = 'cslearn:rewrite:v1';
+export const exerciseModeKey = 'cslearn:exercise-mode:v1';
 export const drillKey = 'cslearn:drill:v1';
 const lastPageKey = 'cslearn:last';
 const changeEvent = 'cslearn:progress';
@@ -16,6 +17,16 @@ interface Progress {
 
 function record(value: unknown) {
   return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+}
+
+export type ExerciseMode = 'alone' | 'helped';
+
+export function readExerciseModes(): Record<string, ExerciseMode> {
+  try {
+    return record(JSON.parse(localStorage.getItem(exerciseModeKey) ?? '{}')) as Record<string, ExerciseMode>;
+  } catch {
+    return {};
+  }
 }
 
 export function readProgress(): Progress {
@@ -56,6 +67,7 @@ export function resetProgress() {
     localStorage.removeItem(reviewKey);
     localStorage.removeItem(drillKey);
     localStorage.removeItem(rewriteKey);
+    localStorage.removeItem(exerciseModeKey);
     localStorage.removeItem(lastPageKey);
   } catch {
     return false;
@@ -97,6 +109,6 @@ export function rememberPage(id: string) {
 export function onProgressChange(update: () => void) {
   window.addEventListener(changeEvent, update);
   window.addEventListener('storage', (event) => {
-    if (event.key === progressKey || event.key === lastPageKey || event.key === null) update();
+    if (event.key === progressKey || event.key === exerciseModeKey || event.key === lastPageKey || event.key === null) update();
   });
 }

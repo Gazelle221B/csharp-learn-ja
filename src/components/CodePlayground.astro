@@ -28,7 +28,7 @@ const runButton = {
 };
 ---
 <learn-code data-intro={intro || undefined} class:list={['learn-code', { 'learn-panel': !exercise }]} data-exercise-id={exercise?.id} data-problem-id={problem?.id}>
-  {rewrite && <section data-rewrite={rewrite.id} class="not-content" aria-label="自分で書く" hidden>
+  {rewrite && <section data-rewrite={rewrite.id} data-pagefind-ignore class="not-content" aria-label="自分で書く" hidden>
     <div class="learn-actions" role="group" aria-label="書く量">
       {levels.map((label, index) => (
         <button type="button" class="learn-button" data-level={index + 1} aria-pressed="false">{label}</button>
@@ -47,7 +47,7 @@ const runButton = {
     <span>{filename}</span>
     {intro && <button {...runButton}>実行</button>}
     <span data-mock-label hidden>モック実行</span>
-    {exercise && <span data-exercise-complete hidden>✓ 採点済み</span>}
+    {exercise && <span data-exercise-complete data-pagefind-ignore hidden>✓ 採点済み</span>}
   </div>
   <div class="editor-frame not-content">
     <textarea data-source aria-label="C# コード" spellcheck="false" autocapitalize="off" rows={intro ? 2 : 5}>{intro ? source.trimEnd() : source}</textarea>

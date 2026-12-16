@@ -32,6 +32,10 @@ test('余分な区切りの空白と同じ意味の引用符は許す', () => {
   assert.ok(sameCommand('echo "a b"', 'echo a\\ b'));
   assert.ok(sameCommand('echo "a"b', 'echo ab'));
   assert.ok(sameCommand('echo "$name"', 'echo $name'));
+  assert.ok(sameCommand('echo "$?"', 'echo $?'));
+  assert.ok(sameCommand('git show "HEAD~1"', 'git show HEAD~1'));
+  assert.ok(sameCommand("git cat-file -p 'HEAD^{tree}'", 'git cat-file -p HEAD^{tree}'));
+  assert.ok(sameCommand('name="learner"', 'name=learner'));
   assert.match(commandHint('LOG_LEVEL=debug dotnet run log.cs'), /dotnet/);
 });
 
@@ -40,5 +44,7 @@ test('1つの引数の中の空白、展開の有無、出力先や未完の引�
     ['echo "a  b"', 'echo "a b"'], ['echo "a b"', 'echo a b'], ['echo "a', 'echo a'],
     ["echo '$name'", 'echo "$name"'], ['ls "*.txt"', 'ls *.txt'], ['echo ""', 'echo'],
     ['run 2 > a', 'run 2> a'], ['echo a > a', 'echo a >> a'], ['echo "|" a', 'echo | a'],
+    ['"name"=learner', 'name=learner'], ["echo '$?'", 'echo $?'], ['cd "~"', 'cd ~'],
+    ['echo "{a,b}"', 'echo {a,b}'], ['echo "{1..3}"', 'echo {1..3}'],
   ]) assert.ok(!sameCommand(input, answer), input);
 });
