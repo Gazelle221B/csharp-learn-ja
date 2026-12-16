@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 10
 module:
-  minutes: 75
+  minutes: 85
   level: 中級
   objectives:
     - 領域の上向きへ物を加速できる
@@ -29,7 +29,7 @@ references:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary } from '../../../../components';
+import { Exercise, Quiz, Summary } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { reactiveDiagrams } from '../../../../viz/unity/ratio-13-reactive-environment';
 import sphereCode from '../../../../../unity/Assets/Movement/10-reactive-environment/Scripts/ReactiveSphere.cs?raw';
@@ -69,6 +69,40 @@ velocity.y = Mathf.MoveTowards(
 ```
 
 <ConceptDiagram diagram={reactiveDiagrams.acceleration} />
+
+<Exercise
+  id="unity-movement-10-ex1"
+  title="入った物を目標の速さまで押し上げる"
+  starter="unity/movement/10-reactive-environment/ex1.starter.cs"
+  solution="unity/movement/10-reactive-environment/ex1.cs"
+  hints={[
+    "この領域は、遅い物を速くするだけです。すでに十分速い物には、何もせずに戻ります。",
+    "1 つ目は、velocityY と speed を比べて return します。2 つ目は MoveTowards に、今の速さ、目標の速さ、1 回に変えられる量を渡し、結果を velocityY に入れます。変えられる量には秒数を掛けます。",
+  ]}
+>
+
+`Accelerate` の足りない 2 か所を書いてください。目標の `speed` 以上ならそのまま返します。それより遅く、`acceleration` が 0 より大きいときは、1 回に変えられる分だけ目標へ近づけます。
+
+Unity では、この値が領域から見た `velocity.y` になり、球の `linearVelocity` へ戻されます。「ジャンプ台」は Acceleration が 0 の場合で、1 回で目標の速さになります。「弱い力で持ち上げる」は 5 の場合で、目標の速さは 10 のままです。「速い物がジャンプ台へ」は、Acceleration が 0 でも、すでに目標より速いので変わりません。
+
+**期待される出力**
+
+```text
+ジャンプ台
+-4.000 から 10.000
+持ち上げる領域
+-4.000 から -3.800
+弱い力で持ち上げる
+8.000 から 8.100
+目標のすぐ手前
+9.875 から 10.000
+目標より速い
+12.000 から 12.000
+速い物がジャンプ台へ
+12.000 から 12.000
+```
+
+</Exercise>
 
 Acceleration を0と10で切り替え、同じ速度で球を入れます。一気に跳ぶ場合と、少しずつ持ち上がる場合を比べてください。持ち上げる領域では、球の Max Air Acceleration を1ほどにすると、空中の横移動を調整しやすくなります。
 
@@ -216,7 +250,48 @@ On Value Changed の `+` で床を入れ、**Dynamic float の `PositionInterpol
 
 <Code code={positionCode} lang="csharp" title="Assets/Movement/10-reactive-environment/Scripts/PositionInterpolator.cs" />
 
+## 演習
+
+<Exercise
+  id="unity-movement-10-ex2"
+  title="進み具合を往復させて床を動かす"
+  starter="unity/movement/10-reactive-environment/ex2.starter.cs"
+  solution="unity/movement/10-reactive-environment/ex2.cs"
+  hints={[
+    "進み具合は、duration 秒で 0 から 1 まで進みます。端を越えたら、端にそろえるのではなく、越えた分だけ反対側へ戻します。",
+    "先に 1 回に進む量を求め、reversed で増やすか減らすかを分けます。次に、端に着いたかを >= や <= で調べます。着いたら、越えた分を戻し、MathF.Max や MathF.Min で 0〜1 に収めてから、向きを変えます。高さは、from から to までの道のりを、t の割合だけ進んだ所です。",
+  ]}
+>
+
+`FixedUpdate` に、進み具合 `value` を 0〜1 の間で往復させる処理を書いてください。Auto Reverse を有効にした `AutomaticSlider` と同じ動きです。戻した結果も 0〜1 に収め、端にちょうど着いたときも向きを変えます。`Interpolate` では、その値から床の高さを求めます。
+
+Unity では、`value` が On Value Changed で渡されます。`Interpolate` の高さが `MovePosition` に入り、床が上下します。ここでは高さだけを計算し、1 から 4 までを往復させます。行の終わりは、次に動く向きです。
+
+「2 秒で端へ」では、3 回目に 1 を、6 回目に 0 を越えて折り返します。「0.75 秒で端へ」は、ちょうど端に着く場合です。「0.25 秒で端へ」は、1 回で端を大きく越える場合です。戻すだけでは 0〜1 からはみ出すので、端の値に収めます。
+
+**期待される出力**
+
+```text
+2 秒で端へ
+1: 0.375、高さ 2.125、上へ
+2: 0.750、高さ 3.250、上へ
+3: 0.875、高さ 3.625、下へ
+4: 0.500、高さ 2.500、下へ
+5: 0.125、高さ 1.375、下へ
+6: 0.250、高さ 1.750、上へ
+0.75 秒で端へ
+1: 1.000、高さ 4.000、下へ
+2: 0.000、高さ 1.000、上へ
+0.25 秒で端へ
+1: 0.000、高さ 1.000、下へ
+2: 1.000、高さ 4.000、上へ
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 ### 課題1 二つの物でスイッチを保つ
 

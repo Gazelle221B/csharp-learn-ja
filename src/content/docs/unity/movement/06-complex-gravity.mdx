@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 6
 module:
-  minutes: 90
+  minutes: 100
   level: 中級
   objectives:
     - 有効な重力の源を登録して足し合わせられる
@@ -30,7 +30,7 @@ references:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary } from '../../../../components';
+import { Exercise, Quiz, Summary } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { complexGravityDiagrams } from '../../../../viz/unity/ratio-12-movement';
 import registryCode from '../../../../../unity/Assets/Movement/06-complex-gravity/Scripts/ComplexGravity.cs?raw';
@@ -97,6 +97,35 @@ Cube を Position (0, -0.5, 0)、Scale (20, 1, 20) にして床にします。�
 平面より上で、Range 以内なら、強さへ `1f - distance / range` を掛けます。Range が4なら、高さ0で元の強さ、高さ2で半分、高さ4で0です。平面より下では、元の強さのままです。球を高さ2から落とし、近づくほど強く引かれる動きを観察します。
 
 <ConceptDiagram diagram={complexGravityDiagrams.plane} />
+
+<Exercise
+  id="unity-movement-06-ex1"
+  title="平面から離れるほど重力を弱める"
+  starter="unity/movement/06-complex-gravity/ex1.starter.cs"
+  solution="unity/movement/06-complex-gravity/ex1.cs"
+  hints={[
+    "場所は 3 つに分かれます。届かない上側、弱まる上側、弱まらない下側です。弱めるのは、平面より上のときだけです。",
+    "先に、distance が range を越えたかを調べます。次に、0 より上なら残す割合を g に掛けます。割合は、平面で 1、range の高さで 0 になるように、1 から引いて作ります。",
+  ]}
+>
+
+平面からの高さ `distance` から、重力の強さを返してください。`range` を越えた上側では 0、0 から `range` の間では高いほど弱くなり、平面より下では元の強さのままです。
+
+Unity では、この強さを平面の上向きと逆の向きに掛けたものが、`GravityPlane` の返す重力になります。球を高い所から落とすと、平面に近づくほど強く引かれます。
+
+**期待される出力**
+
+```text
+高さ -5: 強さ 9.81
+高さ -2: 強さ 9.81
+高さ 0: 強さ 9.81
+高さ 1: 強さ 7.36
+高さ 3: 強さ 2.45
+高さ 4: 強さ 0.00
+高さ 5: 強さ 0.00
+```
+
+</Exercise>
 
 ### 線で範囲を見えるようにする
 
@@ -224,7 +253,49 @@ Inner Distance までは元の強さです。そこから Inner Falloff Distance
 
 <ConceptDiagram diagram={complexGravityDiagrams.body} />
 
+## 演習
+
+<Exercise
+  id="unity-movement-06-ex2"
+  title="二つの惑星の重力を足し合わせる"
+  starter="unity/movement/06-complex-gravity/ex2.starter.cs"
+  solution="unity/movement/06-complex-gravity/ex2.cs"
+  hints={[
+    "中心からの距離で、届かない、弱まる、元の強さ、の場所に分けます。弱まる範囲では、元の強さの側の端で 1、届かない側の端で 0 になる割合を掛けます。",
+    "割合は、元の強さの側の端から進んだ距離を、弱まる範囲の幅で割り、1 から引いて作ります。外側の幅は 8 から 12 まで、内側は 3 から 1 までです。合計は、for で源を順に呼び、gravity に足していきます。",
+  ]}
+>
+
+`GetStrength` に、中心からの距離で変わる強さを書いてください。半径は本文の例と同じで、内側の 2 つが 1 と 3、外側の 2 つが 8 と 12 です。1 より内側と 12 より外側は 0、3〜8 は元の強さ、その間は少しずつ変わります。次に `GetGravity` で、すべての源の重力を足します。
+
+Unity では、この合計が `velocity` に加わり、反対の向きが `upAxis` になります。惑星は X が 0 と 20 の場所にあり、どちらも同じ強さです。惑星の中心ちょうどでは引く向きが決まらないので、用意したコードが先に 0 を返します。
+
+真ん中の (10, 0, 0) では、左右へ引く力が打ち消し合って 0 になります。少し右の (11, 0, 0) では、右の惑星へ引かれます。
+
+**期待される出力**
+
+```text
+(0, 0, 0) の重力
+(0.000, 0.000, 0.000)
+(0.5, 0, 0) の重力
+(0.000, 0.000, 0.000)
+(2.25, 0, 0) の重力
+(-6.131, 0.000, 0.000)
+(0, 6, 0) の重力
+(0.000, -9.810, 0.000)
+(6, 8, 0) の重力
+(-2.943, -3.924, 0.000)
+(10, 0, 0) の重力
+(0.000, 0.000, 0.000)
+(11, 0, 0) の重力
+(4.905, 0.000, 0.000)
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 ### 課題1 平面からの距離で比べる
 

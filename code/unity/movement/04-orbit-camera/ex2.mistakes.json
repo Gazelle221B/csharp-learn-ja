@@ -1,0 +1,13 @@
+[
+  { "name": "縦の入力の符号を反転していない", "replace": { "orbitAngles.x -=": "orbitAngles.x +=" } },
+  { "name": "縦と横の入力を入れ替えた", "replace": { "input.y * rotationSpeed": "input.x * rotationSpeed", "input.x * rotationSpeed": "input.y * rotationSpeed" } },
+  { "name": "縦の角度を収めていない", "replace": { "    orbitAngles.x = Clamp(orbitAngles.x, minVerticalAngle, maxVerticalAngle);\n": "" } },
+  { "name": "横の角度を戻していない", "replace": { "    orbitAngles.y = Repeat(orbitAngles.y, 360f);\n": "" } },
+  { "name": "球の前へ出た", "replace": { "focusPoint - lookDirection": "focusPoint - lookDirection * -1f" } },
+  { "name": "経過した秒数を掛け忘れた", "replace": { "input.y * rotationSpeed * deltaTime": "input.y * rotationSpeed", "input.x * rotationSpeed * deltaTime": "input.x * rotationSpeed" } },
+  { "name": "注目点を足し忘れた", "replace": { "return focusPoint - lookDirection * distance;": "return lookDirection * -distance;" } },
+  { "name": "縦だけ、経過した秒数を掛け忘れた", "replace": { "input.y * rotationSpeed * deltaTime": "input.y * rotationSpeed" } },
+  { "name": "縦を回すと、横を回さなかった", "replace": { "orbitAngles.x -=": "if (input.y != 0f) orbitAngles.x -=", "orbitAngles.y +=": "else orbitAngles.y +=" } },
+  { "name": "ちょうど 360 度を 0 度へ戻していない", "replace": { "    orbitAngles.y = Repeat(orbitAngles.y, 360f);\n": "    if (orbitAngles.y > 360f) orbitAngles.y -= 360f;\n    else if (orbitAngles.y < 0f) orbitAngles.y += 360f;\n" } },
+  { "name": "左へ回して 0 度になると、360 度にした", "replace": { "    orbitAngles.y = Repeat(orbitAngles.y, 360f);\n": "    if (orbitAngles.y >= 360f) orbitAngles.y -= 360f;\n    else if (orbitAngles.y <= 0f) orbitAngles.y += 360f;\n" } }
+]

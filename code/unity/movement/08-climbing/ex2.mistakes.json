@@ -1,0 +1,13 @@
+[
+  { "name": "外積の順番が逆", "replace": { "Vector3.Cross(contactNormal, upAxis)": "Vector3.Cross(upAxis, contactNormal)" } },
+  { "name": "床と同じように、奥を前にした", "replace": { "Vector3 zAxis = upAxis;": "Vector3 zAxis = new Vector3(0f, 0f, 1f);" } },
+  { "name": "上向きを壁に沿わせていない", "replace": { "Vector3.ProjectOnPlane(zAxis, contactNormal).normalized": "zAxis" } },
+  { "name": "上向きの長さを 1 にしていない", "replace": { "Vector3.ProjectOnPlane(zAxis, contactNormal).normalized": "Vector3.ProjectOnPlane(zAxis, contactNormal)" } },
+  { "name": "横向きの長さを 1 にしていない", "replace": { "Vector3.ProjectOnPlane(xAxis, contactNormal).normalized": "Vector3.ProjectOnPlane(xAxis, contactNormal)" } },
+  { "name": "壁から離れる向きに加速した", "replace": { "velocity -= contactNormal": "velocity += contactNormal" } },
+  { "name": "0.9 を掛け忘れた", "replace": { "maxClimbAcceleration * 0.9f *": "maxClimbAcceleration *" } },
+  { "name": "1 回分の秒数を掛け忘れた", "replace": { "0.9f * fixedDeltaTime": "0.9f" } },
+  { "name": "少しだけ倒した入力でも、最高速にした", "replace": { "xAxis * (moveInput.x * maxClimbSpeed) +\n        zAxis * (moveInput.y * maxClimbSpeed)": "(xAxis * moveInput.x + zAxis * moveInput.y).normalized *\n        maxClimbSpeed" } },
+  { "name": "下への入力の符号を捨てた", "replace": { "moveInput.y * maxClimbSpeed": "MathF.Abs(moveInput.y) * maxClimbSpeed" } },
+  { "name": "左への入力の符号を捨てた", "replace": { "moveInput.x * maxClimbSpeed": "MathF.Abs(moveInput.x) * maxClimbSpeed" } }
+]

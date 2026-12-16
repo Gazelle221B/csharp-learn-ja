@@ -205,17 +205,11 @@ test('演習のある Unity の回は 2 問で、問題文の出力が採点と�
     }
   }
   assert.deepEqual(used.sort(), solutions, 'ページに出ていない演習があります。');
-  // ページと答案をまとめて消しても、上の突き合わせは通る。全回に演習があるシリーズは数を固定して気付けるようにする。
-  const basics = used.filter((file) => file.startsWith('code/unity/basics/'));
-  assert.equal(new Set(basics.map((file) => path.posix.dirname(file))).size, 7,
-    'unity/basics は、7 回すべてに演習が要ります。');
-  assert.equal(basics.length, 14, 'unity/basics の演習は、14 問です。');
-  const prototypes = used.filter((file) => file.startsWith('code/unity/prototypes/'));
-  assert.equal(new Set(prototypes.map((file) => path.posix.dirname(file))).size, 7,
-    'unity/prototypes は、7 回すべてに演習が要ります。');
-  assert.equal(prototypes.length, 14, 'unity/prototypes の演習は、14 問です。');
-  const towerDefense = used.filter((file) => file.startsWith('code/unity/tower-defense/'));
-  assert.equal(new Set(towerDefense.map((file) => path.posix.dirname(file))).size, 6,
-    'unity/tower-defense は、6 回すべてに演習が要ります。');
-  assert.equal(towerDefense.length, 12, 'unity/tower-defense の演習は、12 問です。');
+  // ページと答案をまとめて消しても、上の突き合わせは通る。演習のあるコースは数を固定して気付けるようにする。
+  for (const [course, lessons] of [['basics', 7], ['movement', 11], ['prototypes', 7], ['tower-defense', 6]]) {
+    const files = used.filter((file) => file.startsWith(`code/unity/${course}/`));
+    assert.equal(new Set(files.map((file) => path.posix.dirname(file))).size, lessons,
+      `unity/${course} は、${lessons} 回すべてに演習が要ります。`);
+    assert.equal(files.length, lessons * 2, `unity/${course} の演習は、${lessons * 2} 問です。`);
+  }
 });
