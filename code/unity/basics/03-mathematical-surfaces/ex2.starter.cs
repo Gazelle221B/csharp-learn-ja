@@ -1,6 +1,6 @@
 // u と v を 3 組だけ選んで、球の表面の位置を調べます。
 Show(0.1f, 0.3f);
-Show(0.7f, -0.6f);
+Show(-0.7f, -0.6f);
 Show(0.25f, 0f);
 
 static Vector3 Sphere(float u, float v, float r)

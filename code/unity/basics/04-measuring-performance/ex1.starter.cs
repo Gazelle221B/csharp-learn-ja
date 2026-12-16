@@ -1,5 +1,5 @@
 // 4 フレームぶんの実時間(秒)です。3 枚目だけ時間がかかりました。
-float[] frameDurations = { 0.01f, 0.01f, 0.04f, 0.02f };
+float[] frameDurations = { 0.01f, 0.02f, 0.04f, 0.01f };
 
 int frames = 0;
 float duration = 0f;

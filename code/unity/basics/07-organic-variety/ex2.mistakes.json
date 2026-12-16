@@ -2,5 +2,7 @@
   { "name": "長さ 0 を分けずに割った", "replace": { "if (sagMagnitude > 0f)": "if (true)" } },
   { "name": "外積の順番が逆", "replace": { "cross(up(), upAxis)": "cross(upAxis, up())" } },
   { "name": "軸の長さを 1 にしていない", "replace": { "        sagAxis /= sagMagnitude;\n": "" } },
-  { "name": "どの傾きでも最大の角度にした", "replace": { "maxSagAngle * sagMagnitude": "maxSagAngle" } }
+  { "name": "どの傾きでも最大の角度にした", "replace": { "maxSagAngle * sagMagnitude": "maxSagAngle" } },
+  { "name": "最大の角度を 20 度に決め打ちした", "replace": { "maxSagAngle * sagMagnitude": "20f * sagMagnitude" } },
+  { "name": "長さを、成分の大きさの合計にした", "replace": { "float sagMagnitude = length(sagAxis);": "float sagMagnitude =\n        MathF.Abs(sagAxis.x) + MathF.Abs(sagAxis.y) + MathF.Abs(sagAxis.z);" } }
 ]

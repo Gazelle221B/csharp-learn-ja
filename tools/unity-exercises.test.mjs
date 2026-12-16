@@ -22,9 +22,9 @@ async function filesIn(directory, pattern) {
     .filter((file) => pattern.test(file)).sort();
 }
 
-function run(file) {
+function dotnet(args) {
   return new Promise((resolve) => {
-    execFile('dotnet', ['run', '--file', file, '--no-launch-profile'], {
+    execFile('dotnet', args, {
       cwd: workspace,
       env: {
         ...process.env,
@@ -38,6 +38,13 @@ function run(file) {
       resolve({ ok: !error, timedOut: Boolean(error?.killed), stdout, log: stdout + stderr });
     });
   });
+}
+
+// ビルドと実行を分け、コンパイラの警告がプログラムの出力に混ざらないようにする。
+async function run(file) {
+  const build = await dotnet(['build', file, '--nologo', '--verbosity', 'quiet']);
+  if (!build.ok) return { ...build, stdout: '' };
+  return dotnet(['run', '--file', file, '--no-build', '--no-launch-profile']);
 }
 
 async function runSource(exercise, name, source) {
@@ -198,4 +205,9 @@ test('演習のある Unity の回は 2 問で、問題文の出力が採点と�
     }
   }
   assert.deepEqual(used.sort(), solutions, 'ページに出ていない演習があります。');
+  // ページと答案をまとめて消しても、上の突き合わせは通る。Basics は数を固定して気付けるようにする。
+  const basics = used.filter((file) => file.startsWith('code/unity/basics/'));
+  assert.equal(new Set(basics.map((file) => path.posix.dirname(file))).size, 7,
+    'unity/basics は、7 回すべてに演習が要ります。');
+  assert.equal(basics.length, 14, 'unity/basics の演習は、14 問です。');
 });

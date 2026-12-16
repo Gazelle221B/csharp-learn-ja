@@ -8,10 +8,14 @@ Console.WriteLine(FormattableString.Invariant(
 float duration = 0f;
 bool transitioning = false;
 
-// 変化が見やすいように、1 フレームを 0.375 秒と長めにしています。
-for (int frame = 1; frame <= 7; frame++)
+// 変化が見やすいように、1 フレームの秒数を長めにしています。
+float[] deltaTimes =
 {
-    Update(0.375f);
+    0.375f, 0.375f, 0.375f, 0.375f, 0.5f, 0.5f, 0.25f, 0.375f,
+};
+for (int frame = 1; frame <= deltaTimes.Length; frame++)
+{
+    Update(deltaTimes[frame - 1]);
     string state = transitioning ? "切り替え中" : "通常";
     Console.WriteLine(FormattableString.Invariant(
         $"{frame} 枚目 {state} {duration:F3} 秒"));

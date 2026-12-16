@@ -5,6 +5,7 @@ using static SmallMath;
 ShowSag("真上", new float3(0f, 1f, 0f), 20f);
 ShowSag("斜め", new float3(0.6f, 0.8f, 0f), 20f);
 ShowSag("真横", new float3(0f, 0f, 1f), 20f);
+ShowSag("斜め2", new float3(0.36f, 0.8f, 0.48f), 15f);
 
 static void ShowSag(string name, float3 upAxis, float maxSagAngle)
 {
