@@ -28,7 +28,7 @@ references:
   - title: "Microsoft Learn: メソッドのパラメーターと修飾子"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/keywords/method-parameters
 ---
-import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { valueReferenceDiagrams } from '../../../viz/csharp/ratio-5-types';
 
@@ -37,6 +37,8 @@ import { valueReferenceDiagrams } from '../../../viz/csharp/ratio-5-types';
 2 つの変数が指すオブジェクトは、1 つのままです。
 この違いを知らないと、「片方を書き換えたらもう片方も変わった」「メソッドに渡したのに値が戻ってこない」といった不思議な動きに悩まされます。
 このモジュールでは、C# の型を **値型** と **参照型** に分けて考え、メソッドへの渡し方まで一気に整理します。
+
+<MediaFigure id="value-and-reference" />
 
 ## 値型と参照型の違い
 

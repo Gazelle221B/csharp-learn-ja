@@ -32,13 +32,15 @@ references:
   - title: 'Microsoft Learn: Parallel.For ループ'
     url: https://learn.microsoft.com/ja-jp/dotnet/standard/parallel-programming/how-to-write-a-simple-parallel-for-loop
 ---
-import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { runtimeDiagrams } from '../../../viz/csharp/ratio-6-runtime';
 
 注文を2か所の窓口から受け付けるとします。
 窓口ごとに仕事が進めば便利ですが、同じ注文数を書き換えるときには工夫が要ります。
 このページでは、仕事を分けることと、共有する値を守ることを順に学びます。
+
+<MediaFigure id="threads-and-sync" />
 
 ## なぜ必要か — 仕事を分けると困る場面
 

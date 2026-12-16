@@ -26,7 +26,7 @@ references:
   - title: "Microsoft Learn: IEnumerable<T> インターフェイス"
     url: https://learn.microsoft.com/ja-jp/dotnet/api/system.collections.generic.ienumerable-1?view=net-10.0
 ---
-import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { interfacesDiagrams } from '../../../viz/csharp/ratio-3-oop';
 
@@ -35,6 +35,8 @@ USB の差込口は、機器の中身が何であっても「この形のもの�
 インターフェースは「このメソッドやプロパティを持っている」という約束を決めます。
 その約束に沿って、クラスに実際の処理を書くことを「インターフェースを実装する」と呼びます。
 継承関係のない型どうしを、同じ形で扱えるようになります。
+
+<MediaFigure id="interfaces" />
 
 ## インターフェースを定義して実装する
 

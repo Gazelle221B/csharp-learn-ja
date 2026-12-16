@@ -30,13 +30,15 @@ references:
   - title: "Microsoft Learn: Enumerable.OrderBy メソッド"
     url: https://learn.microsoft.com/ja-jp/dotnet/api/system.linq.enumerable.orderby?view=net-10.0
 ---
-import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { linqDiagrams } from '../../../viz/csharp/ratio-5-flow';
 
 「このリストから 60 点以上だけを取り出して、点数の高い順に並べたい」。こうした処理を `for` と `if` と一時的なリストで書くと、数行から十数行になります。
 たとえば `scores.Where(n => n >= 60)` と書くと、60 点以上の点数を選べます。`Where` に並べ替えのメソッドをつなげて、選んだ点数を並べられます。こうしたデータ処理を C# の中で書く仕組みを、LINQ(Language Integrated Query、リンク)と呼びます。ここでは、配列やリストに使える[拡張メソッド](../03-extension-methods/)を学びます。
 このモジュールでは、日常で一番よく使うメソッドを、1 つずつ動かして確かめます。
+
+<MediaFigure id="linq-pipeline" />
 
 :::note
 ここで使うメソッドは `System.Linq` にあります。このサイトでは[暗黙の using](../../oop/09-namespaces/) の設定で、`using System.Linq;` が自動で補われます。

@@ -2,6 +2,7 @@ import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import http from 'node:http';
 import path from 'node:path';
+import { pipeline } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 
 const mimeTypes = {
@@ -13,9 +14,28 @@ const mimeTypes = {
   '.wasm': 'application/wasm',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.mp4': 'video/mp4',
   '.ico': 'image/x-icon',
   '.woff2': 'font/woff2',
 };
+
+/**
+ * Read a Range header. Returns { start, end } (inclusive) for one byte range,
+ * false when it cannot be satisfied, and undefined when the whole file should
+ * be sent (no header, another unit, or several ranges).
+ */
+function parseRange(header, size) {
+  const spec = /^bytes=(.*)$/i.exec(header ?? '')?.[1];
+  if (spec === undefined || spec.includes(',')) return undefined;
+  const [, first, last] = /^(\d*)-(\d*)$/.exec(spec.trim()) ?? [];
+  if (!first && !last) return false;
+  // "-N" means the last N bytes.
+  const start = first ? Number(first) : Math.max(size - Number(last), 0);
+  const end = first && last ? Math.min(Number(last), size - 1) : size - 1;
+  // An end before the start also covers an empty file and "-0".
+  return start <= end ? { start, end } : false;
+}
 
 /** Serve the built site using the same base path as GitHub Pages. */
 export async function startStaticServer({
@@ -47,12 +67,25 @@ export async function startStaticServer({
         response.writeHead(404).end('Not Found');
         return;
       }
-      response.writeHead(200, {
+      // Range is defined for GET only. Browsers need it to seek in <video>.
+      const range = request.method === 'GET' ? parseRange(request.headers.range, info.size) : undefined;
+      if (range === false) {
+        response.writeHead(416, {
+          'Accept-Ranges': 'bytes',
+          'Content-Range': `bytes */${info.size}`,
+          'Content-Length': 0,
+        }).end();
+        return;
+      }
+      response.writeHead(range ? 206 : 200, {
         'Content-Type': mimeTypes[path.extname(file)] ?? 'application/octet-stream',
-        'Content-Length': info.size,
+        'Content-Length': range ? range.end - range.start + 1 : info.size,
+        ...(range && { 'Content-Range': `bytes ${range.start}-${range.end}/${info.size}` }),
+        'Accept-Ranges': 'bytes',
         'Cache-Control': 'no-cache',
       });
-      createReadStream(file).on('error', () => response.destroy()).pipe(response);
+      // pipeline also closes the file when the browser cancels a request mid-way.
+      pipeline(createReadStream(file, range), response, () => {});
     } catch (error) {
       response.writeHead(error.code === 'ENOENT' ? 404 : 400).end('Not Found');
     }

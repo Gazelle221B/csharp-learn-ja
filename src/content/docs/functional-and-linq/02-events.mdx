@@ -26,13 +26,15 @@ references:
   - title: "Microsoft Learn: EventHandler<TEventArgs> 代理人"
     url: https://learn.microsoft.com/ja-jp/dotnet/api/system.eventhandler-1?view=net-10.0
 ---
-import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { eventDiagrams } from '../../../viz/csharp/ratio-4-functional';
 
 ボタンが押された、温度が変わった、ダウンロードが終わった。プログラムでは、こうした「何かが起きた」ことを他の部品に知らせたい場面がよくあります。
 ボタンのコードに通知先を一つずつ書くと、通知先を増やすたびにボタンのコードも直すことになります。通知を受けたい側が自分で登録できる仕組みを、イベント(event)と呼びます。たとえば、画面の表示と効果音をそれぞれ登録できます。
 このモジュールでは、デリゲートの上に作られたイベントの書き方を学びます。
+
+<MediaFigure id="events" />
 
 ## イベントの基本形
 
