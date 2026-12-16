@@ -97,4 +97,36 @@ export const setupDiagrams = {
     ],
     edges: [['same', 'browser'], ['same', 'local'], ['browser', 'button'], ['local', 'command'], ['button', 'first'], ['command', 'first'], ['first', 'second']],
   },
+  chooseEditor: {
+    summary: '使う OS と、入れた後の準備で選びます。どれを選んでも、書く C# のコードと動かした結果は同じです。',
+    rows: [
+      [{ id: 'start', label: 'どのエディターにする？' }],
+      [{ id: 'code', label: 'Visual Studio Code', detail: '無料。迷ったらこれ', tone: 'value' }, { id: 'studio', label: 'Visual Studio', detail: '無料版あり。機能が最初からそろう' }],
+      [{ id: 'codeOs', label: '使える OS', detail: 'Windows・macOS・Linux' }, { id: 'studioOs', label: '使える OS', detail: 'Windows だけ' }],
+      [{ id: 'codeAdd', label: '入れた後の準備', detail: 'C# Dev Kit を追加する' }, { id: 'studioAdd', label: '入れるときの準備', detail: '目的に合う機能の組を選ぶ' }],
+      [{ id: 'same', label: '同じ C# のコードが動く', tone: 'success' }],
+    ],
+    edges: [['start', 'code'], ['start', 'studio'], ['code', 'codeOs'], ['studio', 'studioOs'], ['codeOs', 'codeAdd'], ['studioOs', 'studioAdd'], ['codeAdd', 'same'], ['studioAdd', 'same']],
+  },
+  saveThenRun: {
+    summary: 'dotnet run は、保存してあるファイルを読みます。保存を忘れると、画面で書き換えた文字ではなく、前に保存した文字が出ます。',
+    rows: [
+      [{ id: 'edit', label: 'エディターで書き換える', detail: 'Hello, World! → こんにちは' }],
+      [{ id: 'saved', label: '保存した', detail: 'ファイルの中も「こんにちは」', tone: 'value' }, { id: 'unsaved', label: '保存を忘れた', detail: 'ファイルの中は Hello, World! のまま', tone: 'warning' }],
+      [{ id: 'run1', label: 'ターミナルで動かす', detail: 'dotnet run', code: true }, { id: 'run2', label: 'ターミナルで動かす', detail: 'dotnet run', code: true }],
+      [{ id: 'new', label: '新しい文字が出る', detail: 'こんにちは', tone: 'success' }, { id: 'old', label: '前の文字が出る', detail: 'Hello, World!', tone: 'warning' }],
+    ],
+    edges: [['edit', 'saved'], ['edit', 'unsaved'], ['saved', 'run1'], ['unsaved', 'run2'], ['run1', 'new'], ['run2', 'old']],
+  },
+  commandRoles: {
+    summary: 'この回のコマンドは、確かめる・作る・移る・動かすの 4 つの役目に分かれます。1 ファイルなら、作る・移るを飛ばして動かせます。',
+    rows: [
+      [{ id: 'check', label: '確かめる（入れた後に 1 回）', detail: 'dotnet --version', code: true }],
+      [{ id: 'project', label: 'アプリを作るとき' }, { id: 'file', label: '1 ファイルを試すとき' }],
+      [{ id: 'new', label: '作る', detail: 'dotnet new console -o Hello', code: true }, { id: 'save', label: '保存する', detail: 'app.cs', code: true }],
+      [{ id: 'cd', label: '移る', detail: 'cd Hello', code: true }, { id: 'same', label: 'app.cs のある場所で' }],
+      [{ id: 'run', label: '動かす', detail: 'dotnet run', code: true, tone: 'success' }, { id: 'runFile', label: '動かす', detail: 'dotnet run app.cs', code: true, tone: 'success' }],
+    ],
+    edges: [['check', 'project'], ['check', 'file'], ['project', 'new'], ['file', 'save'], ['new', 'cd'], ['save', 'same'], ['cd', 'run'], ['same', 'runFile']],
+  },
 } satisfies Record<string, ConceptDiagram>;

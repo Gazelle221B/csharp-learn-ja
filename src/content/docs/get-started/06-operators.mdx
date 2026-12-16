@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 6
 module:
-  minutes: 30
+  minutes: 35
   level: 初級
   objectives:
     - 算術演算子で計算でき、整数の割り算と剰余の結果を予想できる
@@ -26,12 +26,13 @@ references:
   - title: "Microsoft Learn: 代入演算子 (C# リファレンス)"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/operators/assignment-operator
 ---
-import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { operatorDiagrams } from '../../../viz/csharp/ratio-3-operators';
 
 演算子は、値を計算したり比べたりするための記号です。足し算の `+` のように身近なものから、条件を組み立てる `&&` まで、プログラムのほとんどの処理は演算子で成り立っています。
 このモジュールでは、結果を正しく予想できるようになることを目標にします。
+「実行」を押す前に、答えを 1 つ予想してみてください。外れた所が、覚えどころです。
 
 ## 算術演算子
 数の計算に使う記号を **算術演算子** と呼びます。
@@ -41,7 +42,9 @@ import { operatorDiagrams } from '../../../viz/csharp/ratio-3-operators';
 
 <ConceptDiagram diagram={operatorDiagrams.arithmetic} />
 
-注意したいのは `/` と `%` です。
+注意したいのは `/` と `%` です。**`/` は「何組できるか」、`%` は「いくつ余るか」** と読み替えると、迷いにくくなります。
+
+<MediaFigure id="int-division-remainder" />
 
 - **整数どうしの割り算は、小数部が切り捨てられます**。`7 / 3` は 2 です(2.33… ではありません)。どちらかが小数なら、小数の結果になります(`7.0 / 3`)。
 - **剰余 `%`** は、割った余りです。`7 % 3` は 1。負の数では、余りの符号は左辺と同じになります(`-7 % 2` は -1)。
@@ -69,6 +72,16 @@ import { operatorDiagrams } from '../../../viz/csharp/ratio-3-operators';
 
 <ConceptDiagram diagram={operatorDiagrams.time} />
 
+<Exercise id="gs-06-ex4" title="クッキーを袋に分ける" starter="get-started/06-operators/ex4.starter.cs" solution="get-started/06-operators/ex4.cs" hints={["袋の数は「何組できるか」、残りは「いくつ余るか」です。", "どちらの式も、左に cookies、右に perBag を書きます。違うのは、間の記号だけです。"]}>
+クッキー 19 個を、5 個ずつ袋に入れます。袋の数と余りを、`cookies` と `perBag` の式で求めてください。
+
+```text
+3 袋できて 4 個余る
+```
+
+合格したら、`cookies` を 25 に変えて、余りがいくつになるかも予想してみましょう。
+</Exercise>
+
 :::caution
 整数を 0 で割ると、計算を続けられないという知らせが出ます。
 この知らせを **例外** と呼び、種類ごとに名前が付いています。
@@ -77,7 +90,7 @@ import { operatorDiagrams } from '../../../viz/csharp/ratio-3-operators';
 :::
 
 ## 比較演算子と論理演算子
-比較演算子は、2 つの値を比べて `bool`(`true` か `false`)を返します。
+比較演算子は、2 つの値を比べて `bool`(`true` か `false`)を返します。質問をして、「はい」か「いいえ」をもらうのと同じです。
 
 | 演算子 | 意味 |
 |---|---|
@@ -105,6 +118,10 @@ import { operatorDiagrams } from '../../../viz/csharp/ratio-3-operators';
 
 <ConceptDiagram diagram={operatorDiagrams.stringComparison} />
 
+`%` と `==` を組み合わせると、「割り切れるか」を調べられます。割り切れるとは、**余りが 0 になる** ことだからです。
+
+<ConceptDiagram diagram={operatorDiagrams.divisible} />
+
 ## 短絡評価
 式の計算や確認をして値を求めることを **評価** と呼びます。
 `&&` と `||` は、左側だけで結果が決まると、右側の計算や呼び出しを省きます。
@@ -112,6 +129,8 @@ import { operatorDiagrams } from '../../../viz/csharp/ratio-3-operators';
 
 - `false && …` は、右側が何であっても false。
 - `true || …` は、右側が何であっても true。
+
+<MediaFigure id="short-circuit-gates" />
 
 <Run src="get-started/06-operators/shortcircuit.cs" />
 
@@ -123,11 +142,27 @@ import { operatorDiagrams } from '../../../viz/csharp/ratio-3-operators';
 
 <ConceptDiagram diagram={operatorDiagrams.shortCircuitWithFive} />
 
+この性質は、0 で割るのを防ぐときに役立ちます。**安全の確認を左、割り算を右** に書くのがこつです。
+
+<ConceptDiagram diagram={operatorDiagrams.guardOrder} />
+
+<Exercise id="gs-06-ex5" title="0 人の組でも止まらない式" starter="get-started/06-operators/ex5.starter.cs" solution="get-started/06-operators/ex5.cs" hints={["調べることは 2 つです。「人数が 0 でない」と「1 人分が 5 個以上」を、「かつ」の記号でつなぎます。", "1 人分は candies を人数で割ると出ます。この割り算は、つなぐ記号の右側に書きます。"]}>
+キャンディー 20 個を、組の全員に同じ数ずつ配ります。余った分は配りません。
+「人数が 0 でなく、かつ 1 人分が 5 個以上」かを、4 つの組で調べてください。0 人の C 組でも、プログラムが止まらないようにします。
+
+```text
+A 組: True
+B 組: False
+C 組: False
+D 組: True
+```
+</Exercise>
+
 なお、`bool` の値を `&` や `|` でつなぐと、両側の計算や呼び出しを行います。
 この段階では `&&` と `||` を使えば十分です。
 
 ## 代入と複合代入、++ と --
-`x += 3` は、`x` に 3 を足して、その結果を `x` に入れ直します。
+`x += 3` は、`x` に 3 を足して、その結果を `x` に入れ直します。前に学んだ `x = x + 3` を、短く書いた形です。
 このように、計算と代入をまとめる書き方を **複合代入** と呼びます。
 `-=`、`*=`、`/=`、`%=` も同様です。
 
@@ -145,9 +180,19 @@ import { operatorDiagrams } from '../../../viz/csharp/ratio-3-operators';
 - **前置** `++c`: `d = ++c;` では、`c` を 1 増やした値を `d` に入れます。
 
 出力の `b=5` と `d=6` が、その違いです。
+記号が **後ろなら「渡してから増やす」、前なら「増やしてから渡す」** です。
 読みやすさのために、`++` は 1 つの文として単独で書き、他の計算と混ぜないのが無難です。`x = x++ + ++x;` のようなコードは、読み手を混乱させます。
 
 <ConceptDiagram diagram={operatorDiagrams.increment} />
+
+<Exercise id="gs-06-ex3" title="前置と後置の違いを確かめる" starter="get-started/06-operators/ex3.starter.cs" solution="get-started/06-operators/ex3.cs" hints={["後置は、今の値を渡してから 1 増やします。前置は、先に 1 増やしてから、増えた値を渡します。", "x には増やす前の 5、y には増やしたあとの 6 が入ります。増やす記号を、変数名の後ろと前のどちらに付けるかを、それぞれ選びます。"]}>
+`a` と `b` はどちらも 5 です。`a` を後置 `++`、`b` を前置 `++` で増やしながら、それぞれ変数 `x`、`y` に代入し、次のように 2 行表示してください。
+
+```text
+x=5 y=6
+a=6 b=6
+```
+</Exercise>
 
 ## 優先順位
 1 つの式に複数の演算子があるとき、どれから計算するかには順序があります。おおまかには次のとおりです(上ほど先)。
@@ -177,8 +222,9 @@ import { operatorDiagrams } from '../../../viz/csharp/ratio-3-operators';
 :::
 
 ## 演習
+組み合わせて使う問題です。紙に書いて、順に計算してみるのもよい方法です。
 
-<Exercise id="gs-06-ex1" title="秒を時・分・秒に分ける" starter="get-started/06-operators/ex1.starter.cs" solution="get-started/06-operators/ex1.cs" hints={["時間は `seconds / 3600`(整数の割り算で切り捨て)です。", "秒の部分は `seconds % 60` です。", "分は、時間を除いた残り `seconds % 3600` を 60 で割ります。"]}>
+<Exercise id="gs-06-ex1" title="秒を時・分・秒に分ける" starter="get-started/06-operators/ex1.starter.cs" solution="get-started/06-operators/ex1.cs" hints={["時間は seconds / 3600(整数の割り算で切り捨て)です。", "秒の部分は seconds % 60 です。", "分は、時間を除いた残り seconds % 3600 を 60 で割ります。"]}>
 `seconds` の値(3725 秒)を、時間・分・秒に分けて表示してください。
 
 ```text
@@ -186,7 +232,7 @@ import { operatorDiagrams } from '../../../viz/csharp/ratio-3-operators';
 ```
 </Exercise>
 
-<Exercise id="gs-06-ex2" title="うるう年を判定する" starter="get-started/06-operators/ex2.starter.cs" solution="get-started/06-operators/ex2.cs" hints={["条件は「4 で割り切れ、かつ 100 で割り切れない」です。", "例外として「400 で割り切れる」年もうるう年なので、`||` でつなぎます。", "割り切れるかは、`year % 4 == 0` で調べます。"]}>
+<Exercise id="gs-06-ex2" title="うるう年を判定する" starter="get-started/06-operators/ex2.starter.cs" solution="get-started/06-operators/ex2.cs" hints={["条件は「4 で割り切れ、かつ 100 で割り切れない」です。", "例外として「400 で割り切れる」年もうるう年なので、|| でつなぎます。", "割り切れるかは、year % 4 == 0 で調べます。"]}>
 西暦 `year` がうるう年かどうかを式で調べてください。
 4 で割り切れて 100 で割り切れない年と、400 で割り切れる年がうるう年です。
 式の結果を `Console.WriteLine` で 1 行に表示してください。2000 年の出力は次のとおりです。
@@ -196,15 +242,6 @@ True
 ```
 
 `year` を 1900 に変えて実行すると、`False` になります。
-</Exercise>
-
-<Exercise id="gs-06-ex3" title="前置と後置の違いを確かめる" starter="get-started/06-operators/ex3.starter.cs" solution="get-started/06-operators/ex3.cs" hints={["`int x = a++;` は、a を増やす前の値を x に入れます。", "`int y = ++b;` は、b を増やしたあとの値を y に入れます。"]}>
-`a` と `b` はどちらも 5 です。`a` を後置 `++`、`b` を前置 `++` で増やしながら、それぞれ変数 `x`、`y` に代入し、次のように 2 行表示してください。
-
-```text
-x=5 y=6
-a=6 b=6
-```
 </Exercise>
 
 ## 知識チェック
@@ -220,9 +257,10 @@ a=6 b=6
 ## まとめ
 
 <Summary>
-- 整数どうしの `/` は小数部を切り捨て、`%` は余りを返します。整数を 0 で割ると例外になります。
+- 整数どうしの `/` は「何組できるか」、`%` は「いくつ余るか」です。余りが 0 なら割り切れます。
+- 整数を 0 で割ると例外になります。割る前に、0 でないかを確かめます。
 - 比較演算子と論理演算子(`&&`、`||`、`!`)は `bool` を返します。`==` は比較、`=` は代入です。
-- `&&` と `||` は短絡評価で、左側で結果が決まれば右側を評価しません。
+- `&&` と `||` は、左側で結果が決まれば右側を調べません。安全の確認は左に書きます。
 - `+=` などの複合代入と `++` / `--` があります。前置と後置では式の値が変わります。
 - 優先順位があいまいなときは、かっこを付けて意図を示します。
 </Summary>

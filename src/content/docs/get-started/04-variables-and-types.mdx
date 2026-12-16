@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 4
 module:
-  minutes: 30
+  minutes: 35
   level: 初級
   objectives:
     - 変数を宣言して、値を代入できる
@@ -46,7 +46,23 @@ import { variablesDiagrams } from '../../../viz/csharp/ratio-5-variables';
 `int age = 20;` は、「整数を入れる `age` という箱を作り、20 を入れる」という意味です。
 変数に値を入れることを **代入** と呼びます。
 最初に値を入れて使う準備をすることは **初期化** と呼びます。
-`=` は「右の値を左の変数へ入れる」という意味です。
+
+`int` を書くのは、箱を作る最初の 1 回だけです。`age = 21;` のように、2 回目からは名前だけで入れ直します。
+
+`=` は、算数の「等しい」とは違います。**「右側を先に計算し、その答えを左の箱へ入れる」** という合図です。
+だから `age = age + 1;` とも書けます。今の `age` に 1 を足し、その答えを同じ `age` に入れ直す、という意味です。
+
+<ConceptDiagram diagram={variablesDiagrams.addToSame} />
+
+<Exercise id="gs-04-ex4" title="ポイントを足して入れ直す" starter="get-started/04-variables-and-types/ex4.starter.cs" solution="get-started/04-variables-and-types/ex4.cs" hints={["箱はもうあるので、int は付けません。名前だけで入れ直します。", "= の右側に「今の points に 35 を足す式」を書き、左側に入れ直す箱の名前を書きます。"]}>
+買い物をして、35 ポイントもらいました。`points` に 35 を足した答えを、同じ `points` に入れ直してください。
+155 という数は自分で計算せず、C# に計算してもらいます。
+
+```text
+120
+155
+```
+</Exercise>
 
 宣言のときに、値を入れずに型と名前だけ書くこともできますが、値を入れる前に使うとコンパイルエラーになります。
 
@@ -82,10 +98,11 @@ C# の変数には、型を必ず決めます。基本の型を、まず 1 つ�
 例えば、9 の次は 10、99 の次は 100 です。
 `decimal` は、扱える桁数の範囲なら 0.1 などの小数を正確に保存できます。
 
-選び方の目安は次のとおりです。
+全部を一度に覚えなくて大丈夫です。選ぶときは、**「数えるなら `int`、量るなら `double`、お金は `decimal`」** から始めましょう。
 
-- 整数はまず `int`。`int` に入らない大きさのときだけ `long`。
-- 小数はまず `double`。お金のように、桁の誤差を許さない値には `decimal`。
+- 人数や個数のように数える値は `int`。`int` に入らない大きさのときだけ `long`。
+- 長さや重さのように量る値は `double`。
+- お金のように、桁の誤差を許さない値は `decimal`。
 - 「はい / いいえ」の状態は `bool`。
 
 型が合わない代入はコンパイルエラーです。`int age = "20";` や `bool ok = 1;` はどちらも通りません。
@@ -138,7 +155,23 @@ C# の変数には、型を必ず決めます。基本の型を、まず 1 つ�
 `const` は、あとから書き換えられない値(定数)を作ります。税率や円周率のように、プログラム中で変わらない値に使います。
 `const` の値を変更しようとするとコンパイルエラーになるので、うっかり書き換える事故を防げます。
 
+変わる値は変数、変えない値は定数、と使い分けてみましょう。
+
 <ConceptDiagram diagram={variablesDiagrams.readConstant} />
+
+変数の中身は、説明の文字と一緒に表示できます。文字列に数値を `+` でつなぐと、数値も文字としてそのままつながって表示されます。
+
+<Exercise id="gs-04-ex2" title="商品価格と一律送料を表示する" starter="get-started/04-variables-and-types/ex2.starter.cs" solution="get-started/04-variables-and-types/ex2.cs" hints={["送料は変わらないので、const decimal で宣言します。", "整数に見える送料にも m を付けると、decimal の値になります。"]}>
+商品価格は 1200.50 円、送料は一律 350 円です。
+送料を `decimal` の定数 `ShippingFee` にして、次の 2 行を表示してください。
+
+```text
+商品価格: 1200.50
+送料: 350
+```
+</Exercise>
+
+<ConceptDiagram diagram={variablesDiagrams.shipping} />
 
 ## 名前の付け方
 変数名には決まりと慣習があります。
@@ -152,7 +185,10 @@ C# の変数には、型を必ず決めます。基本の型を、まず 1 つ�
 名前は、中身が分かるものを付けてください。`a` や `x1` よりも、`price` や `userName` のほうが、あとで読み返したときに意味が通ります。
 
 ## スコープ
-変数は、宣言した **ブロック**(`{` から `}` まで)の中でだけ使えます。この範囲をスコープと呼びます。
+変数は、宣言した **ブロック**(`{` から `}` まで)の中でだけ使えます。この範囲を **スコープ** と呼びます。
+ブロックは「部屋」だと考えると、つかみやすくなります。部屋の中で用意した箱は、部屋を出ると使えません。
+
+<MediaFigure id="variable-assign-scope" />
 
 <Run src="get-started/04-variables-and-types/scope.cs" />
 
@@ -161,13 +197,27 @@ C# の変数には、型を必ず決めます。基本の型を、まず 1 つ�
 内側のブロックから、外側で宣言した変数は見えます。逆に、内側で宣言した変数は、ブロックを出ると使えません。
 後のモジュールで学ぶ `if` や `for` の `{ }` の中でも、同じルールが働きます。
 
+ブロックを出たあとも使いたい変数は、`{` の **前** で宣言しておきます。
+
+<ConceptDiagram diagram={variablesDiagrams.placeOfBox} />
+
 :::note
 同じスコープの中で、同じ名前の変数を 2 回宣言するとコンパイルエラーになります。
 :::
 
-## 演習
+<Exercise id="gs-04-ex5" title="箱をブロックの前へ移す" starter="get-started/04-variables-and-types/ex5.starter.cs" solution="get-started/04-variables-and-types/ex5.cs" hints={["int を付けて箱を作る文は 1 つだけです。その文を { の前へ動かします。", "移したら、最後の文で、決まった文字のうしろに total を + でつなぎます。"]}>
+`total` はブロックの中で作られているので、外では使えません。`total` を作る行を `{` の前へ移し、最後の行でも `total` を表示してください。
 
-<Exercise id="gs-04-ex1" title="自己紹介を表示する" starter="get-started/04-variables-and-types/ex1.starter.cs" solution="get-started/04-variables-and-types/ex1.cs" hints={["`name` と `age` に値を代入します。", "表示は `\"名前: \" + name` のように、文字列と変数を `+` でつなげます。数値の `age` とつなげても構いません。"]}>
+```text
+中: 15
+外: 15
+```
+</Exercise>
+
+## 演習
+箱を作る、入れ直す、表示する。この 3 つを自分の手で書きます。
+
+<Exercise id="gs-04-ex1" title="自己紹介を表示する" starter="get-started/04-variables-and-types/ex1.starter.cs" solution="get-started/04-variables-and-types/ex1.cs" hints={["name と age に値を代入します。", "表示は \"名前: \" + name のように、文字列と変数を + でつなげます。数値の age とつなげても構いません。"]}>
 `name` に「たろう」、`age` に 25 を入れ、次の 2 行を表示してください。
 
 ```text
@@ -176,19 +226,7 @@ C# の変数には、型を必ず決めます。基本の型を、まず 1 つ�
 ```
 </Exercise>
 
-<Exercise id="gs-04-ex2" title="商品価格と一律送料を表示する" starter="get-started/04-variables-and-types/ex2.starter.cs" solution="get-started/04-variables-and-types/ex2.cs" hints={["送料は変わらないので、`const decimal` で宣言します。", "整数に見える送料にも `m` を付けると、`decimal` の値になります。"]}>
-商品価格は 1200.50 円、送料は一律 350 円です。
-送料を `decimal` の定数 `ShippingFee` にして、次の 2 行を表示してください。
-
-```text
-商品価格: 1200.50
-送料: 350
-```
-</Exercise>
-
-<ConceptDiagram diagram={variablesDiagrams.shipping} />
-
-<Exercise id="gs-04-ex3" title="長方形の寸法を更新する" starter="get-started/04-variables-and-types/ex3.starter.cs" solution="get-started/04-variables-and-types/ex3.cs" hints={["高さ `height` は、幅と同じように `var` で宣言します。", "幅を入れ直すときは、すでにある変数に `=` で代入します。"]}>
+<Exercise id="gs-04-ex3" title="長方形の寸法を更新する" starter="get-started/04-variables-and-types/ex3.starter.cs" solution="get-started/04-variables-and-types/ex3.cs" hints={["高さ height は、幅と同じように var で宣言します。", "幅を入れ直すときは、すでにある変数に = で代入します。"]}>
 高さ `height` を `var` で宣言し、5 を入れてください。
 幅 `width` を 12 から 8 に変更して、次の 2 行を表示してください。
 
@@ -213,11 +251,12 @@ C# の変数には、型を必ず決めます。基本の型を、まず 1 つ�
 ## まとめ
 
 <Summary>
-- 変数は「型 名前 = 値;」で宣言し、`=` で代入します。
-- 基本の型は `int`、`long`、`double`、`decimal`、`bool`、`char`、`string` です。金額には `decimal` を使います。
+- 変数は「型 名前 = 値;」で宣言します。型を書くのは最初だけで、2 回目からは `名前 = 値;` です。
+- `=` は「右側を先に計算し、左の箱へ入れる」合図です。
+- 数えるなら `int`、量るなら `double`、お金は `decimal`。はい / いいえは `bool`、1 文字は `char`、文字列は `string` です。
 - リテラルには `_` の桁区切り、`0x` / `0b`、`L` / `f` / `m` の接尾辞が使えます。
 - `var` は右辺から型を決めるだけで、型は変わりません。`const` は書き換えられない定数です。
-- 変数は、宣言したブロックの中でだけ使えます。
+- 変数は、宣言したブロックの中でだけ使えます。外でも使うなら `{` の前で作ります。
 </Summary>
 
 次は、文字列を自由に扱う方法を学びます。→ [文字列](../05-strings/)

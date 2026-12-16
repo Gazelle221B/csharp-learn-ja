@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 7
 module:
-  minutes: 30
+  minutes: 35
   level: 初級
   objectives:
     - 暗黙の変換と明示的な変換(キャスト)を使い分けられる
@@ -26,11 +26,12 @@ references:
   - title: "Microsoft Learn: .NET での数値文字列の解析"
     url: https://learn.microsoft.com/ja-jp/dotnet/standard/base-types/parsing-numeric
 ---
-import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { conversionDiagrams } from '../../../viz/csharp/ratio-7-conversion';
 
-入力は文字列で届き、計算は数値で行います。整数を小数に直したいときも、小数を整数に丸めたいときもあります。
+入力欄の `120` は、見た目は数でも、届くのは文字列です。`"120" + "35"` と書くと、`12035` とつながってしまいます。
+計算するには、数に直さなければなりません。整数を小数に直したいときも、小数を整数に丸めたいときもあります。
 このモジュールでは、型を変えるときに何が起き、どこでつまずきやすいのかを学びます。ここまでの「はじめての C#」の総仕上げです。
 
 ## 暗黙の変換とキャスト
@@ -38,6 +39,8 @@ import { conversionDiagrams } from '../../../viz/csharp/ratio-7-conversion';
 例えば、整数の 5 を `double` の 5.0 として扱う場合です。
 `int` から `double` のように、自動で行われるものを **暗黙の変換** と呼びます。
 自分で `(int)` などの型名を書く変換を **明示的な変換**、または **キャスト** と呼びます。
+
+<MediaFigure id="widening-vs-cast" />
 
 <Run src="get-started/07-type-conversion/implicit.cs" />
 
@@ -55,7 +58,10 @@ import { conversionDiagrams } from '../../../viz/csharp/ratio-7-conversion';
 逆向き(`double` から `int` など)は、小数部が欠けるので、`(int)` のように型名をかっこで書きます。
 小数を整数へキャストすると、小数点より後を取り除きます。
 `(int)3.99` は 3、`(int)-3.99` は -3 です。
-これを小数部の **切り捨て** と呼びます。丸め方を変えたいときは `Math.Round` などを使います。
+これを小数部の **切り捨て** と呼びます。
+
+いちばん近い整数にしたいときは、先に `Math.Round` で丸めます。丸めた結果もまだ `double` なので、`(int)Math.Round(pi)` のように、最後に `int` へキャストします。
+
 `(double)7 / 2` は、キャストが `/` より先に効くので 3.5 になります。
 
 <ConceptDiagram diagram={conversionDiagrams.rounding} />
@@ -64,8 +70,21 @@ import { conversionDiagrams } from '../../../viz/csharp/ratio-7-conversion';
 `int n = 3.5;` はコンパイルエラーです。`double` から `int` へは暗黙に変換できないので、`(int)` を付けるか、`double` の変数に入れてください。
 :::
 
+<Exercise id="gs-07-ex4" title="切り捨てと丸めを見比べる" starter="get-started/07-type-conversion/ex4.starter.cs" solution="get-started/07-type-conversion/ex4.cs" hints={["切り捨ては、整数の型名をかっこで囲んで、weight の前に書きます。weight2 も同じです。", "近い整数は、Math.Round に元の値を渡してから、その結果を整数へキャストします。2 つの値に同じ書き方を使います。"]}>
+`weight`(62.8)と `weight2`(61.2)から、切り捨てた整数と、いちばん近い整数を作ってください。
+`61`、`62`、`63` を直接書かず、`weight` と `weight2` を使った式にします。
+元の値が変わらないことも、最後の行で確かめます。
+
+```text
+切り捨て: 62 と 61
+近い整数: 63 と 61
+元の値: 62.8 と 61.2
+```
+</Exercise>
+
 ## 桁あふれと checked
 整数の型には、入る値の範囲があります。`int` は約 -21 億から約 21 億までです。範囲を超えると **桁あふれ**(オーバーフロー)が起きます。
+車の走行距離のメーターが、いちばん大きな数の次に 0 へ戻るのと似ています。`int` の場合は、0 ではなく最小値へ戻ります。
 
 <Run src="get-started/07-type-conversion/overflow.cs" />
 
@@ -103,7 +122,7 @@ import { conversionDiagrams } from '../../../viz/csharp/ratio-7-conversion';
 - **`int.Parse(s)`**: 文字列を整数に直します。`"123"` なら整数の 123 になります。数字の書き方が正しくなければ、例外 `FormatException` が出ます。
 - **`int.TryParse(s, out int n)`**: 成功したら `true`、失敗したら `false` になります。変換した整数は `n` に入ります。失敗しても例外にならず、`n` は 0 になります。
 
-`out` は、メソッドに結果を入れてもらう変数を指定する書き方です。
+`out` は、メソッドに結果を入れてもらう変数を指定する書き方です。空の封筒を渡して、中に答えを入れてもらうのに似ています。
 このように、呼び出す際にかっこの中へ渡す値や変数を **引数** と呼びます。
 入力が正しいとは限らない場合は、`TryParse` を使います。
 例では、成功したかどうかと、変換した値を横に並べています。
@@ -112,12 +131,30 @@ import { conversionDiagrams } from '../../../viz/csharp/ratio-7-conversion';
 
 <ConceptDiagram diagram={conversionDiagrams.tryParse} />
 
+答えは 2 つ届きます。**「できたかどうか」は左の変数、「変換した数」は `out` の変数** です。自分でも受け取ってみましょう。
+
+<Exercise id="gs-07-ex3" title="整数に変換できたか表示する" starter="get-started/07-type-conversion/ex3.starter.cs" solution="get-started/07-type-conversion/ex3.cs" hints={["2 つの文字列を、それぞれ int.TryParse に渡します。", "成功したかどうかは bool の変数へ、整数の結果は out で受け取ります。"]}>
+`first` と `second` を `int.TryParse` で整数に変換してください。
+変換できたかどうかと整数の結果を、半角の空白 1 つでつないで表示します。
+`first` の結果を 1 行目に、`second` の結果を 2 行目に表示してください。
+
+```text
+True 10
+False 0
+```
+</Exercise>
+
 逆に、数値から文字列にするのは `ToString()` です。文字列補間の `$"{x}"` も、内部で同じことをしています。
 
 <ConceptDiagram diagram={conversionDiagrams.toText} />
 
+ここまでの変換を 1 枚にまとめます。迷ったら、「何を、何に変えたいか」から選んでください。
+
+<ConceptDiagram diagram={conversionDiagrams.chooseWay} />
+
 ## double の誤差と decimal
 `double` は 2 進数で小数を表すため、`0.1` のような 10 進数の小数を **正確には表せません**。計算を重ねると、小さな誤差が出ます。
+10 ÷ 3 を 3.333… と書くとき、どこかで書くのをやめるのと似ています。`double` も、書ききれない分を近い値で済ませています。
 
 <Run src="get-started/07-type-conversion/decimal.cs" />
 
@@ -131,11 +168,24 @@ import { conversionDiagrams } from '../../../viz/csharp/ratio-7-conversion';
 - 科学計算、座標、ほとんどの用途: `double`(速くて、範囲が広い)。
 - 金額、数量など、10 進数の桁がそのまま意味を持つ値: `decimal`。
 
+<MediaFigure id="parse-and-decimal" />
+
 `double` と `decimal` を混ぜた計算はコンパイルエラーなので、必要なら `(decimal)` で明示的に変換します。
 
 :::note
 `decimal` は計算が遅く、範囲も `double` より狭いので、何にでも使うものではありません。「お金には decimal」と覚えておけば十分です。
 :::
+
+<Exercise id="gs-07-ex5" title="合計をぴったり合わせる" starter="get-started/07-type-conversion/ex5.starter.cs" solution="get-started/07-type-conversion/ex5.cs" hints={["まずそのまま実行して、double の合計がどう表示されるかを見ます。", "型の名前を変えたら、3 つの数の末尾にも、decimal を示す 1 文字を付けます。"]}>
+お茶 1.1 ドルとケーキ 2.2 ドルの合計が、払った 3.3 ドルと同じにならず困っています。
+3 つの変数を `decimal` に変えて、ぴったり合うようにしてください。
+数の小数部分は 1 桁のままにしてください。`1.10` のように 0 を足すと、合計の表示も `3.30` に変わります。
+
+```text
+合計: 3.3
+ちょうど: True
+```
+</Exercise>
 
 小数もビット列で表されます。図の **符号** は、正と負の区別です。
 例えば、1.5 に 2 を 3 回掛けると 12 です。
@@ -146,8 +196,9 @@ import { conversionDiagrams } from '../../../viz/csharp/ratio-7-conversion';
 <Viz id="double-bits" caption="double の符号・指数・仮数と小数の誤差" />
 
 ## 演習
+「はじめての C#」の仕上げです。変換してから計算する、という順番を意識しましょう。
 
-<Exercise id="gs-07-ex1" title="整数の割り算を小数で求める" starter="get-started/07-type-conversion/ex1.starter.cs" solution="get-started/07-type-conversion/ex1.cs" hints={["`total / people` のままだと整数の割り算で 3 になります。", "割られる側を `(double)total` と変換してから割ります。"]}>
+<Exercise id="gs-07-ex1" title="整数の割り算を小数で求める" starter="get-started/07-type-conversion/ex1.starter.cs" solution="get-started/07-type-conversion/ex1.cs" hints={["total / people のままだと整数の割り算で 3 になります。", "割られる側を (double)total と変換してから割ります。"]}>
 `total`(7)を `people`(2)で割った値を、小数のまま表示してください。
 
 ```text
@@ -155,24 +206,13 @@ import { conversionDiagrams } from '../../../viz/csharp/ratio-7-conversion';
 ```
 </Exercise>
 
-<Exercise id="gs-07-ex2" title="2 つの数を読んで合計する" starter="get-started/07-type-conversion/ex2.starter.cs" solution="get-started/07-type-conversion/ex2.cs" hints={["`ReadLine` で読んだ文字列を、1 行ずつ `int.TryParse` に渡します。", "今回は入力が必ず整数なので、`out` で受け取った 2 つの値を足します。"]}>
+<Exercise id="gs-07-ex2" title="2 つの数を読んで合計する" starter="get-started/07-type-conversion/ex2.starter.cs" solution="get-started/07-type-conversion/ex2.cs" hints={["ReadLine で読んだ文字列を、1 行ずつ int.TryParse に渡します。", "今回は入力が必ず整数なので、out で受け取った 2 つの値を足します。"]}>
 標準入力から文字列を 2 行読み、`int.TryParse` で整数に直して合計してください。
 各行には必ず整数が入り、合計は `int` の範囲内です。
 1 行目が `120`、2 行目が `35` のとき、出力は次のとおりです。
 
 ```text
 合計: 155
-```
-</Exercise>
-
-<Exercise id="gs-07-ex3" title="整数に変換できたか表示する" starter="get-started/07-type-conversion/ex3.starter.cs" solution="get-started/07-type-conversion/ex3.cs" hints={["2 つの文字列を、それぞれ `int.TryParse` に渡します。", "成功したかどうかは `bool` の変数へ、整数の結果は `out` で受け取ります。"]}>
-`first` と `second` を `int.TryParse` で整数に変換してください。
-変換できたかどうかと整数の結果を、半角の空白 1 つでつないで表示します。
-`first` の結果を 1 行目に、`second` の結果を 2 行目に表示してください。
-
-```text
-True 10
-False 0
 ```
 </Exercise>
 
@@ -190,6 +230,7 @@ False 0
 
 <Summary>
 - `int` から `double` へは自動で変換されます。小数を整数へ変えるときは `(int)x` と書き、小数部を切り捨てます。
+- いちばん近い整数にしたいときは `(int)Math.Round(x)` です。
 - 整数どうしの割り算は整数になるので、小数にしたいときは割る前に変換します。
 - `unchecked` では桁あふれで値が一周します。`checked` は例外で知らせます。
 - 入力の変換は、失敗しうるなら `TryParse` を使い、`Parse` は必ず正しい場合に限ります。

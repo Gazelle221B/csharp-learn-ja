@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 5
 module:
-  minutes: 30
+  minutes: 35
   level: 初級
   objectives:
     - 文字列を + と文字列補間で組み立てられる
@@ -28,11 +28,11 @@ references:
   - title: "Microsoft Learn: String クラス"
     url: https://learn.microsoft.com/ja-jp/dotnet/api/system.string?view=net-10.0
 ---
-import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { stringsDiagrams } from '../../../viz/csharp/ratio-5-strings';
 
-画面の表示、メッセージ、入力されたデータなど、プログラムは文字列だらけです。
+お店の注文画面を思い浮かべてみましょう。商品の名前も、「3 点で 1,980 円です」という案内も、文字列です。
 このモジュールでは、文字列を組み立てる方法と、整える・切り出す・探す基本の操作を学びます。
 
 ## 文字列を連結する
@@ -53,12 +53,26 @@ import { stringsDiagrams } from '../../../viz/csharp/ratio-5-strings';
 文字列の前に `$` を付けると、`{ }` の中に書いた値を埋め込めます。
 これを **文字列補間** と呼びます。
 たとえば `{qty}` と書くと、変数 `qty` の値が文字列に入ります。
+**`$` は「この文には穴があります」という印、`{ }` がその穴** です。
+
+<MediaFigure id="string-interpolation" />
 
 <Run src="get-started/05-strings/interpolation.cs" />
 
 <ConceptDiagram diagram={stringsDiagrams.fillSlots} />
 
+`$` を忘れると、穴ではなくただの文字になり、`{qty}` がそのまま画面に出ます。
+
+<Exercise id="gs-05-ex1" title="得点を文字列補間で表示する" starter="get-started/05-strings/ex1.starter.cs" solution="get-started/05-strings/ex1.cs" hints={["$\"…\" の中で、{name} や {score} を使います。"]}>
+`name` と `score` を文字列補間で埋め込み、次の 1 行を表示してください。
+
+```text
+さくらさんの得点は 85 点です
+```
+</Exercise>
+
 `{ }` の中で変数や数のあとに `:` と書式を続けると、見た目を整えられます。
+`:` の左が「何を出すか」、右が「どう見せるか」です。変わるのは見た目だけで、変数の値はそのままです。
 
 | 書式 | 意味 | 例(値 → 結果) |
 |---|---|---|
@@ -105,6 +119,10 @@ Windows のパスは `C:\Users` のように `\` を使います。
 
 <ConceptDiagram diagram={stringsDiagrams.quotesInside} />
 
+どれを使うか迷ったら、文の中を見て決めます。
+
+<ConceptDiagram diagram={stringsDiagrams.chooseLiteral} />
+
 `"name": "taro"` のように、項目名と値を組にしてデータを書ける形式を **JSON** と呼びます。
 生文字列リテラルなら、JSON に出てくる `"` をそのまま書けます。
 この例は文字の表示だけを試します。JSON として使うときは、パスの `\` を JSON の決まりに沿って `\\` と書きます。
@@ -121,8 +139,22 @@ Windows のパスは `C:\Users` のように `\` を使います。
 
 <ConceptDiagram diagram={stringsDiagrams.invalidPath} />
 
+エラーにならない間違いもあります。`"C:\new"` は、`\n` が改行として働き、画面では 2 行に分かれてしまいます。
+
+<ConceptDiagram diagram={stringsDiagrams.newlineInPath} />
+
+<Exercise id="gs-05-ex4" title="\ と引用符をそのまま出す" starter="get-started/05-strings/ex4.starter.cs" solution="get-started/05-strings/ex4.cs" hints={["1 行目の場所の名前には、\\n の並びがあります。改行にならない書き方を選びます。", "2 行目は、文の中の引用符の前に \\ を付けます。三重の引用符で囲む生文字列でも構いません。ただし、この行は末尾も引用符なので、生文字列を使う場合は複数行の形にします。始まりと終わりの三重の引用符を、文とは別の行に置きます。"]}>
+次の 2 行を表示してください。`\` と `"` も、画面にそのまま出します。書き方は、上の 3 通りのどれを使っても構いません。
+
+```text
+保存先: C:\notes
+札の文字: "本日限り"
+```
+</Exercise>
+
 ## よく使うメソッド
 文字列には、操作のためのメソッドがたくさん付いています。`変数名.メソッド名(…)` の形で呼び出します。
+名前を全部覚えなくても大丈夫です。**整える・探す・切り出す・つなぐ** の 4 つができる、とだけつかんでください。
 
 <Run src="get-started/05-strings/methods.cs" />
 
@@ -134,7 +166,7 @@ Windows のパスは `C:\Users` のように `\` を使います。
 
 | 書き方 | 働き |
 |---|---|
-| `Length` | `char` の数を読む。こうした情報をプロパティと呼び、`()` は付けない |
+| `Length` | 文字(`char`)の数を読む。こうした情報をプロパティと呼び、`()` は付けない |
 | `Trim()` | 前後の空白を取り除く |
 | `ToUpper()` / `ToLower()` | 大文字・小文字にする |
 | `Substring(開始, 長さ)` | 一部を切り出す(先頭は 0 番目) |
@@ -153,6 +185,9 @@ Windows のパスは `C:\Users` のように `\` を使います。
 
 ## 文字列は不変
 文字列は、一度作ると **中身を変えられません**(不変、immutable)。`ToUpper()` などのメソッドは、元の文字列を書き換えず、**新しい文字列を返します**。
+「返す」とは、できた結果を、呼び出した場所に渡すことです。受け取らなければ、その結果は使われないまま消えます。
+
+<MediaFigure id="string-immutable" />
 
 <Run src="get-started/05-strings/immutable.cs" />
 
@@ -174,6 +209,17 @@ Windows のパスは `C:\Users` のように `\` を使います。
   ],
 }} />
 
+**「変えたいなら、`=` で受け取る」** と覚えましょう。ここで手を動かして確かめます。
+
+<Exercise id="gs-05-ex5" title="整えた結果を受け取る" starter="get-started/05-strings/ex5.starter.cs" solution="get-started/05-strings/ex5.cs" hints={["そのまま実行すると、空白も小文字も変わりません。結果をどこにも入れていないためです。", "1 行ごとに、左側へ name = を書き足します。これで、整えた結果が name に入ります。"]}>
+`Trim()` と `ToUpper()` を呼んでいるのに、`name` が変わりません。2 つの結果を `name` に入れ直して、次の 1 行にしてください。
+`[` と `]` は、前後の空白がなくなったことを見るための目印です。
+
+```text
+[SORA]
+```
+</Exercise>
+
 また、文字列は `char` が並んだものです。
 `word[0]` のように、`[ ]` に位置を示す番号(添字)を書いて取り出せます。
 `dotnet` の先頭は 0 番目の `d`、末尾は 5 番目の `t` です。
@@ -183,16 +229,9 @@ Windows のパスは `C:\Users` のように `\` を使います。
 <ConceptDiagram diagram={stringsDiagrams.readPositions} />
 
 ## 演習
+ここでは、学んだ操作を組み合わせます。1 つずつ結果を表示しながら進めても構いません。
 
-<Exercise id="gs-05-ex1" title="得点を文字列補間で表示する" starter="get-started/05-strings/ex1.starter.cs" solution="get-started/05-strings/ex1.cs" hints={["`$\"…\"` の中で、`{name}` や `{score}` を使います。"]}>
-`name` と `score` を文字列補間で埋め込み、次の 1 行を表示してください。
-
-```text
-さくらさんの得点は 85 点です
-```
-</Exercise>
-
-<Exercise id="gs-05-ex2" title="整えて、分けて、つなぎ直す" starter="get-started/05-strings/ex2.starter.cs" solution="get-started/05-strings/ex2.cs" hints={["最初に `Trim()` で前後の空白を取り除きます。", "`Split(',')` で配列にします。", "`string.Join(\" | \", parts)` でつなぎ、最後に `ToUpper()` します。"]}>
+<Exercise id="gs-05-ex2" title="整えて、分けて、つなぎ直す" starter="get-started/05-strings/ex2.starter.cs" solution="get-started/05-strings/ex2.cs" hints={["最初に Trim() で前後の空白を取り除きます。", "Split(',') で配列にします。", "string.Join(\" | \", parts) でつなぎ、最後に ToUpper() します。"]}>
 `line` の前後の空白を取り除き、`,` で分割し、大文字にして ` | ` でつなげて 1 行で表示してください。
 
 ```text
@@ -202,7 +241,7 @@ APPLE | BANANA | CHERRY
 
 <ConceptDiagram diagram={stringsDiagrams.cleanupExercise} />
 
-<Exercise id="gs-05-ex3" title="割引価格を書式付きで表示する" starter="get-started/05-strings/ex3.starter.cs" solution="get-started/05-strings/ex3.cs" hints={["`price` は定価、`rate` は割引率、`discounted` は割引後の価格です。", "桁区切りは `N0`、小数 2 桁の桁区切りは `N2` です。", "`$\"定価: {price:N0} 円\"` のように書けます。"]}>
+<Exercise id="gs-05-ex3" title="割引価格を書式付きで表示する" starter="get-started/05-strings/ex3.starter.cs" solution="get-started/05-strings/ex3.cs" hints={["price は定価、rate は割引率、discounted は割引後の価格です。", "桁区切りは N0、小数 2 桁の桁区切りは N2 です。", "$\"定価: {price:N0} 円\" のように書けます。"]}>
 用意された定価、割引率、割引後の価格を、文字列補間で次の 3 行に整えてください。
 
 ```text
@@ -227,11 +266,11 @@ APPLE | BANANA | CHERRY
 ## まとめ
 
 <Summary>
-- 文字列は `+` で連結できますが、読みやすさでは文字列補間 `$"…{x}…"` のほうが優れています。
-- 補間の中では `:F2`、`:N0`、`:D3` のような書式で、見た目を整えられます。
+- 文字列は `+` でつなげます。値をいくつも入れる文は、補間 `$"…{x}…"` のほうが読みやすくなります。
+- `{値:書式}` の `:` の右で、見せ方を整えます。`:F2` は小数 2 桁、`:N0` は桁区切り、`:D3` は 3 桁のゼロ埋めです。
 - `\` が多いときは逐語的文字列 `@"…"`、引用符が多いときは生文字列リテラル `"""…"""` を使います。
 - `Trim`、`Substring`、`Contains`、`IndexOf`、`Replace`、`Split` などで、文字列を加工・検索できます。
-- 文字列そのものの中身は変えられません。`ToUpper()` などの結果は、変数へ代入して使います。
+- 文字列そのものの中身は変えられません。変えたいなら、`s = s.ToUpper();` のように `=` で受け取ります。
 </Summary>
 
 次は、計算や比較に使う演算子を学びます。→ [演算子](../06-operators/)

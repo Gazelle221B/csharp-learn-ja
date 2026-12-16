@@ -10,9 +10,14 @@ import asyncAwaitVideo from '../assets/media/async-await.mp4';
 import asyncAwait from '../assets/media/async-await.webp';
 import binarySearch from '../assets/media/binary-search.webp';
 import classesAndObjects from '../assets/media/classes-and-objects.webp';
+import compileErrorFix from '../assets/media/compile-error-fix.webp';
+import consoleIo from '../assets/media/console-io.webp';
+import csharpBuildFlowVideo from '../assets/media/csharp-build-flow.mp4';
+import csharpBuildFlow from '../assets/media/csharp-build-flow.webp';
 import databaseIndex from '../assets/media/database-index.webp';
 import databaseJoin from '../assets/media/database-join.webp';
 import disposeAndUsing from '../assets/media/dispose-and-using.webp';
+import dotnetWorkbench from '../assets/media/dotnet-workbench.webp';
 import doubleBufferVideo from '../assets/media/double-buffer.mp4';
 import doubleBuffer from '../assets/media/double-buffer.webp';
 import eventsVideo from '../assets/media/events.mp4';
@@ -22,6 +27,7 @@ import graphRoutesVideo from '../assets/media/graph-routes.mp4';
 import graphRoutes from '../assets/media/graph-routes.webp';
 import hashTable from '../assets/media/hash-table.webp';
 import httpRoundtrip from '../assets/media/http-roundtrip.webp';
+import intDivisionRemainder from '../assets/media/int-division-remainder.webp';
 import interfaces from '../assets/media/interfaces.webp';
 import linqPipeline from '../assets/media/linq-pipeline.webp';
 import loops from '../assets/media/loops.webp';
@@ -29,15 +35,33 @@ import memoryPages from '../assets/media/memory-pages.webp';
 import networkPorts from '../assets/media/network-ports.webp';
 import nullable from '../assets/media/nullable.webp';
 import objectPool from '../assets/media/object-pool.webp';
+import parseAndDecimal from '../assets/media/parse-and-decimal.webp';
 import processAndThreads from '../assets/media/process-and-threads.webp';
+import shortCircuitGates from '../assets/media/short-circuit-gates.webp';
 import spatialPartition from '../assets/media/spatial-partition.webp';
+import stringImmutableVideo from '../assets/media/string-immutable.mp4';
+import stringImmutable from '../assets/media/string-immutable.webp';
+import stringInterpolation from '../assets/media/string-interpolation.webp';
 import threadsAndSync from '../assets/media/threads-and-sync.webp';
 import valueAndReferenceVideo from '../assets/media/value-and-reference.mp4';
 import valueAndReference from '../assets/media/value-and-reference.webp';
+import variableAssignScope from '../assets/media/variable-assign-scope.webp';
 import variablesAndTypes from '../assets/media/variables-and-types.webp';
+import wideningVsCast from '../assets/media/widening-vs-cast.webp';
 
 export type MediaId =
+  | 'csharp-build-flow'
+  | 'dotnet-workbench'
+  | 'console-io'
+  | 'compile-error-fix'
   | 'variables-and-types'
+  | 'variable-assign-scope'
+  | 'string-interpolation'
+  | 'string-immutable'
+  | 'int-division-remainder'
+  | 'short-circuit-gates'
+  | 'widening-vs-cast'
+  | 'parse-and-decimal'
   | 'loops'
   | 'exceptions'
   | 'value-and-reference'
@@ -72,10 +96,67 @@ export interface MediaItem {
 }
 
 export const mediaItems: Record<MediaId, MediaItem> = {
+  'csharp-build-flow': {
+    image: csharpBuildFlow,
+    video: csharpBuildFlowVideo,
+    alt: '木の机の上で、小さなロボットが白い巻紙を紫の四角い機械の口に差し込んでいる。機械の右側から光の帯が出て、台の上で光る紫の筒につながっている。動画では、ロボットが巻紙から手を離すまでに機械の口が光り、筒の上へ紫の星がつぎつぎと舞い上がる',
+    caption: '巻紙が人の書いたソースコード、機械がコンパイラ、光る筒が訳し終えた形です。紙のままでは動かず、機械を通してから動きます。',
+  },
+  'dotnet-workbench': {
+    image: dotnetWorkbench,
+    alt: '木の机の上に、留め金のついた紫とクリーム色の道具箱、白いノートと鉛筆、緑に光る丸いボタンが並んでいる',
+    caption: '道具箱が SDK、ノートと鉛筆がコードを書くエディター、緑のボタンが「動かして」という合図です。この回で、順にそろえます。',
+  },
+  'console-io': {
+    image: consoleIo,
+    alt: '小さなロボットが、左の郵便受けから青空の絵のカードを1枚取り出している。右の木の掲示板には、上の段にクリーム色のカードが2枚、下の段の左に紫のカードが1枚あり、右下は空いている',
+    caption: '郵便受けから1枚受け取るのが ReadLine、掲示板にカードを貼るのが Write や WriteLine です。受け取っただけでは、まだ画面には出ません。',
+  },
+  'compile-error-fix': {
+    image: compileErrorFix,
+    alt: '横一列に立つ6個の木のブロック。左から2番目だけが傾いて琥珀色に光り、そのすぐ右で、小さなロボットが虫めがねを持って調べている',
+    caption: 'エラーの知らせは、どのブロックが傾いているかを教える光です。全部を疑わず、知らされた場所から1つずつ直します。',
+  },
   'variables-and-types': {
     image: variablesAndTypes,
     alt: '丸い穴に赤い球、四角い枠に青い立方体とびんが収まる木の棚。形の合わない紫の立体は外に置かれている',
     caption: '型は、入れられる形が決まった棚のようなものです。形の合わないものは入りません。',
+  },
+  'variable-assign-scope': {
+    image: variableAssignScope,
+    alt: '机の上の、ふたが開いたクリーム色の箱に琥珀色の玉が入っている。となりの小さなロボットは紫の玉を持っている。奥の壁の紫のくぼみには、空の水色の箱が置かれている',
+    caption: '手前の箱は、玉を入れ替えながら使えます。奥の箱は、くぼみの中だけで使う箱です。{ } の中で作った変数も、{ } の外では使えません。',
+  },
+  'string-interpolation': {
+    image: stringInterpolation,
+    alt: '小さなロボットが、大きなクリーム色の板にある2つの紫の穴のうち、左の穴へ赤い札を差し込もうとしている。右の穴は空いていて、その手前に青い札が置かれている',
+    caption: '板が、先に書いておく文です。2つの穴が { } で、札が変数の値です。穴に札を差し込むと、1つの文ができあがります。',
+  },
+  'string-immutable': {
+    image: stringImmutable,
+    video: stringImmutableVideo,
+    alt: '左のガラスのおおいの中にクリーム色のリボンの飾り、右の台に同じ形の紫のリボンの飾りがある。間に立つロボットは、先の光る紫の杖を持っている。動画では、ロボットが杖を左から右へ振ると紫の飾りのまわりに星がきらめき、ガラスの中の飾りは変わらない',
+    caption: 'ガラスの中が、元の文字列です。ToUpper() などは元の文字列に触れず、変えた結果を右の台のように新しく作ります。',
+  },
+  'int-division-remainder': {
+    image: intDivisionRemainder,
+    alt: '上から見た木の机。大きなクリーム色の皿2枚にりんごが3個ずつ、手前の小さな紫の皿にりんごが1個のっている',
+    caption: 'りんご7個を3個ずつ分けた様子です。3個そろった皿の数2が 7 / 3、紫の皿に残った1個が 7 % 3 です。',
+  },
+  'short-circuit-gates': {
+    image: shortCircuitGates,
+    alt: '草地の小道に紫の門が2つある。左手前の門は錠がついて閉まり、その前に小さなロボットが立っている。道の先の右奥にある門は、左右に開いている',
+    caption: '2つの門を両方通れたら true、と考えます。1つ目が閉まっていれば、2つ目を見に行かなくても答えは false です。&& は、こうして右側を省きます。',
+  },
+  'widening-vs-cast': {
+    image: wideningVsCast,
+    alt: '左では、小さなカップから大きな紫の水差しへ水を注いでいて、どこにもこぼれていない。右では、大きな水差しから小さなカップへ注いだ水があふれ、受け皿と机にこぼれている',
+    caption: '左は、ここで扱う int から double への変換です。整数の値が欠けないので、そのまま移せます。右は double から int への変換です。小数部がこぼれることがあるので、(int) と書き、欠けてもよいと伝えます。',
+  },
+  'parse-and-decimal': {
+    image: parseAndDecimal,
+    alt: '左では、小さなロボットが白い紙を紫のじょうごに入れ、その下の皿に紫の小さな立方体が積まれている。右では、天びんの両側の皿に同じ金色の円盤が1つずつのり、つり合っている',
+    caption: '左は、紙に書かれた文字を、計算に使える数に変える Parse です。右は、合計がぴったりつり合う decimal です。お金の計算では、このぴったりが大切です。',
   },
   loops: {
     image: loops,
