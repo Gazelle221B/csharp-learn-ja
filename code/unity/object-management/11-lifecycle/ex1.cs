@@ -21,7 +21,9 @@ static float GetScale(float age, float duration, float originalScale)
     // 育ち終えた形は、ちょうど元の大きさにそろえる
     if (age >= duration) return originalScale;
 
+    // 育つ時間のどこまで進んだかを、0 から 1 の数で表す
     float s = age / duration;
+
     s = (3f - 2f * s) * s * s;
     return s * originalScale;
 }

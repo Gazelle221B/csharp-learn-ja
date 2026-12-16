@@ -15,8 +15,9 @@ foreach (float deltaTime in new[]
         destructionProgress -= 1f;
         DestroyShape();
     }
+    float rest = NormalizeZero(destructionProgress);
     Console.WriteLine(FormattableString.Invariant(
-        $"{deltaTime:F4} 秒: {shapeCount} 個、端数 {destructionProgress:F2}"));
+        $"{deltaTime:F4} 秒: {shapeCount} 個、端数 {rest:F2}"));
 }
 
 void DestroyShape()
@@ -25,3 +26,6 @@ void DestroyShape()
     if (shapeCount == 0) return;
     shapeCount--;
 }
+
+// 0 に負の符号が付いても、同じ 0 として表示する
+static float NormalizeZero(float value) => value == 0f ? 0f : value;

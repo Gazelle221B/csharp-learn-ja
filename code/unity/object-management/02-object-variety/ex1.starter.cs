@@ -7,6 +7,7 @@ Open(-1, 0, 1);
 Open(-2, 4, 1);
 Console.WriteLine("2 版まで読めるゲーム");
 Open(-2, 4, 2);
+Open(-1, 4, 2);
 Open(6, 9, 2);
 
 static void Open(int header, int next, int latestVersion)

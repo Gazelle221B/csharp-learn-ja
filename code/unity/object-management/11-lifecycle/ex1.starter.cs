@@ -21,8 +21,11 @@ static float GetScale(float age, float duration, float originalScale)
     // 育ち終えた形は、ちょうど元の大きさにそろえる
     if (age >= duration) return originalScale;
 
-    // TODO: 今の年齢から進み具合を求め、始めと終わりがゆっくりになる
-    //       倍率へ直して、元の大きさに掛ける
+    // 育つ時間のどこまで進んだかを、0 から 1 の数で表す
+    float s = age / duration;
+
+    // TODO: 進み具合 s を、始めと終わりがゆっくりになる倍率へ直す。
+    //       その倍率を、元の大きさに掛けて返す
     return 0f;
 }
 

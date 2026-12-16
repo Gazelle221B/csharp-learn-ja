@@ -12,6 +12,8 @@ game.MarkAsDying(a);
 game.Show("A が縮み始める");
 game.MarkAsDying(c);
 game.Show("C をもう一度");
+game.MarkAsDying(a);
+game.Show("A をもう一度");
 game.MarkAsDying(b);
 game.Show("B が縮み始める");
 
@@ -27,6 +29,18 @@ game.Kill(b);
 game.Show("B を回収");
 game.Kill(d);
 game.Show("元気な D を回収");
+
+Shape f = game.AddShape("F");
+Shape g = game.AddShape("G");
+game.AddShape("H");
+game.Show("F・G・H を足す");
+game.MarkAsDying(g);
+game.Show("G が縮み始める");
+game.Kill(f);
+game.Show("元気な F を回収");
+// 一覧に入れていない形は、番号を -1 にしておく
+game.Kill(new Shape("I", -1));
+game.Show("一覧にない I を回収");
 
 class Game
 {
@@ -52,7 +66,8 @@ class Game
 
     // 覚えている番号の場所に、その形が本当にいるかを確かめる
     bool ContainsShape(Shape shape) =>
-        shape.SaveIndex < shapes.Count && shapes[shape.SaveIndex] == shape;
+        shape.SaveIndex >= 0 && shape.SaveIndex < shapes.Count
+        && shapes[shape.SaveIndex] == shape;
 
     void MarkAsDyingImmediately(Shape shape)
     {

@@ -4,11 +4,17 @@ foreach (float deltaTime in new[] { 0.25f, 0.25f, 0.125f, 1f, 0.375f })
     Update(spawnZone, deltaTime);
 Console.WriteLine("[自動では出さないゾーン]");
 Update(new SpawnZone(0f), 1f);
+Console.WriteLine("[一秒に 1.5 回出すゾーン]");
+spawnZone = new SpawnZone(1.5f);
+Update(spawnZone, 0.5f);
+Update(spawnZone, 0.5f);
 
 Collider a = new Collider("A", new Shape());
 Collider b = new Collider("B", new Shape());
 Collider c = new Collider("C", new Shape());
 Collider d = new Collider("D", new Shape());
+Collider e = new Collider("E", new Shape());
+Collider f = new Collider("F", new Shape());
 // 台は Shape ではない物
 Collider stand = new Collider("台", null);
 
@@ -21,6 +27,7 @@ Enter(new KillZone(2f), b);
 Enter(killNow, b);
 Enter(killNow, stand);
 Enter(killSlowly, stand);
+Enter(new KillZone(-1f), e);
 
 Console.WriteLine("[生存ゾーンから出る]");
 LifeZone lifeSlowly = new LifeZone(1.5f);
@@ -28,13 +35,18 @@ Exit(lifeSlowly, c);
 Exit(lifeSlowly, c);
 Exit(new LifeZone(0f), d);
 Exit(lifeSlowly, stand);
+Exit(new LifeZone(0.5f), f);
 
 static void Update(SpawnZone zone, float deltaTime)
 {
     zone.GameUpdate(deltaTime);
+    float progress = NormalizeZero(zone.spawnProgress);
     Console.WriteLine(FormattableString.Invariant(
-        $"{deltaTime:F3} 秒: {zone.shapeCount} 個、{zone.spawnProgress:F2}"));
+        $"{deltaTime:F3} 秒: {zone.shapeCount} 個、{progress:F2}"));
 }
+
+// 0 に負の符号が付いても、同じ 0 として表示する
+static float NormalizeZero(float value) => value == 0f ? 0f : value;
 
 static void Enter(KillZone zone, Collider other)
 {
@@ -84,7 +96,8 @@ class LifeZone : ShapeZone
     public void OnTriggerExit(Collider other) => Remove(other);
 }
 
-// 二つのゾーンは、知らせの受け方だけが違い、回収のしかたは同じ
+// 二つのゾーンは、知らせの受け方だけが違い、回収のしかたは同じ。
+// 完成版では KillZone と LifeZone に分けて書く処理を、演習用にまとめた
 abstract class ShapeZone
 {
     readonly float dyingDuration;

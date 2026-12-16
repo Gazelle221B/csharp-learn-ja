@@ -2,7 +2,7 @@ Vector3[] points =
 {
     new Vector3(0f, 0f, 0f),
     new Vector3(0.5f, -0.5f, 0.25f),
-    new Vector3(0f, 1f, -0.5f),
+    new Vector3(0f, 0.5f, -0.75f),
 };
 
 Show("広くて平たいゾーン",

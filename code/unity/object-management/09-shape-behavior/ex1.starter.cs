@@ -6,6 +6,7 @@ Show("周波数が 0", 0f, 2f, 1f, 0f);
 Show("両方そろった往復", 0f, 0f, 1f, 0.5f);
 Show("逆向きに進む", 0f, -1.5f, 0f, 0f);
 Show("逆側から揺れる", 0f, 0f, -1f, 0.5f);
+Show("周波数が負", 0f, 0f, 1f, -0.5f);
 Show("全部 0", 0f, 0f, 0f, 0f);
 
 static void Show(string title, float angularSpeed, float speed,

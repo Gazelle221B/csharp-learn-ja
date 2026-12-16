@@ -31,10 +31,10 @@ class ShapeFactory
         set
         {
             // 印を入れ直せると、もう一度番号を変えられてしまう
-            if (factoryId == int.MinValue && value != int.MinValue)
-                factoryId = value;
-            else
-                LogError();
+            bool canSet = factoryId == int.MinValue && value != int.MinValue;
+
+            if (canSet) factoryId = value;
+            else LogError();
         }
     }
 

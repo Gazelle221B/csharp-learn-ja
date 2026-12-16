@@ -17,12 +17,30 @@ game.Play(2, 6f, 0.5f, 3f, 0.125f);
 Load("ないレベルを読む", WriteFile(
     -3, 0, 5, 4f, 0.25f, 1.5f, 0.75f, 9));
 
+Console.WriteLine("[読めない保存]");
+Reject("未来の版", WriteFile(-4, 1, 5, 4f, 0.25f, 1.5f, 0.75f, 3, 9));
+Reject("負の個数", WriteFile(-3, -1, 5, 4f, 0.25f, 1.5f, 0.75f, 3));
+Reject("途中まで", WriteFile(-3, 1, 5, 4f, 0.25f));
+Reject("形が不足", WriteFile(-3, 2, 5, 4f, 0.25f, 1.5f, 0.75f, 3, 9));
+Reject("無効な小数", WriteFile(-3, 1, 5, 4f, float.NaN, 1.5f, 0.75f, 3, 9));
+Reject("無限大", WriteFile(
+    -3, 1, 5, float.PositiveInfinity, 0.25f, 1.5f, 0.75f, 3, 9));
+
 void Load(string title, byte[] data)
 {
     bool loaded = game.LoadGame(data);
     game.Show(title);
     if (loaded) Console.WriteLine($"続きの形:{game.NextShapes()}");
     else Console.WriteLine("断ったので今のまま");
+}
+
+// 読む前と後で保存し直し、中身が同じなら、今のゲームは変わっていない
+void Reject(string title, byte[] data)
+{
+    byte[] before = game.SaveGame();
+    string result = game.LoadGame(data) ? "読めた" : "断る";
+    bool same = before.SequenceEqual(game.SaveGame());
+    Console.WriteLine($"{title}: {result}、{(same ? "変化なし" : "変わった")}");
 }
 
 // 整数と小数を、並べた順番でバイトの並びにする
@@ -82,25 +100,41 @@ class Game
 
     public bool LoadGame(byte[] file)
     {
-        using BinaryReader reader = new BinaryReader(new MemoryStream(file));
-        int header = reader.ReadInt32();
-        int version = header < 0 ? -header : 0;
-        int count = version == 0 ? header : reader.ReadInt32();
-
+        int version, index;
         Random.State savedRandom = default;
         float savedCreationSpeed = 0f, savedCreationProgress = 0f;
         float savedDestructionSpeed = 0f, savedDestructionProgress = 0f;
-        // TODO: 3 版からの五つの値を、SaveGame が書いた順番で読む
+        List<int> savedShapes = new List<int>();
+        try
+        {
+            GameDataReader reader = new GameDataReader(file);
+            int header = reader.ReadInt();
+            if (header < -SaveVersion)
+                throw new InvalidDataException("新しすぎる版です。");
+            version = header < 0 ? -header : 0;
+            int count = version == 0 ? header : reader.ReadInt();
+            if (count < 0) throw new InvalidDataException("個数が不正です。");
+
+            // TODO: 3 版からの五つの値を、SaveGame が書いた順番で読む
 
 
-        int index = version < 2 ? 1 : reader.ReadInt32();
-        if (index < 1 || index > 4) return false;
-        levelIndex = index;
+            index = version < 2 ? 1 : reader.ReadInt();
+            if (index < 1 || index > 4)
+                throw new InvalidDataException("レベルがありません。");
+            for (int i = 0; i < count; i++) savedShapes.Add(reader.ReadInt());
+        }
+        catch (Exception error)
+            when (error is IOException || error is InvalidDataException)
+        {
+            // まだ何も変えていないので、今のゲームをそのまま続けられる
+            return false;
+        }
 
         // TODO: BeginNewGame を呼び、3 版以上なら読んだ値を戻す。
         //       reseedOnLoad がオンなら、乱数だけは戻さない
 
-        for (int i = 0; i < count; i++) shapes.Add(reader.ReadInt32());
+        levelIndex = index;
+        shapes.AddRange(savedShapes);
         return true;
     }
 
@@ -125,10 +159,34 @@ class Game
         Console.WriteLine($"[{title}]");
         Console.WriteLine(
             $"レベル {levelIndex}、形 {string.Join(" ", shapes)}");
-        Console.WriteLine(FormattableString.Invariant(
-            $"生成 {creationSpeed:F2} 途中 {creationProgress:F3}"));
-        Console.WriteLine(FormattableString.Invariant(
-            $"回収 {destructionSpeed:F2} 途中 {destructionProgress:F3}"));
+        Console.WriteLine(Format("生成", creationSpeed, creationProgress));
+        Console.WriteLine(
+            Format("回収", destructionSpeed, destructionProgress));
+    }
+
+    static string Format(string name, float speed, float progress) =>
+        FormattableString.Invariant(
+        $"{name} {NormalizeZero(speed):F2} 途中 {NormalizeZero(progress):F3}");
+
+    // 0 に負の符号が付いても、同じ 0 として表示する
+    static float NormalizeZero(float value) => value == 0f ? 0f : value;
+}
+
+class GameDataReader
+{
+    readonly BinaryReader reader;
+
+    public GameDataReader(byte[] file) =>
+        reader = new BinaryReader(new MemoryStream(file));
+
+    public int ReadInt() => reader.ReadInt32();
+
+    public float ReadFloat()
+    {
+        float value = reader.ReadSingle();
+        if (!float.IsFinite(value))
+            throw new InvalidDataException("無効な小数があります。");
+        return value;
     }
 }
 

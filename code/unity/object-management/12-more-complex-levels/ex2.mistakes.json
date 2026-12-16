@@ -4,5 +4,8 @@
   { "name": "端数を捨てた", "replace": { "spawnProgress -= 1f;": "spawnProgress = 0f;" } },
   { "name": "縮んでいる形に、もう一度足した", "replace": { "else if (!shape.IsMarkedAsDying) shape.StartDying": "else shape.StartDying" } },
   { "name": "縮む時間が 0 でも、縮む振る舞いを足した", "replace": { "dyingDuration <= 0f": "dyingDuration < 0f" } },
-  { "name": "縮んでいる形は、すぐに回収しない", "replace": { "if (dyingDuration <= 0f) shape.Die();\n        else if (!shape.IsMarkedAsDying) shape.StartDying(dyingDuration);": "if (shape.IsMarkedAsDying) return;\n        if (dyingDuration <= 0f) shape.Die();\n        else shape.StartDying(dyingDuration);" } }
+  { "name": "縮んでいる形は、すぐに回収しない", "replace": { "if (dyingDuration <= 0f) shape.Die();\n        else if (!shape.IsMarkedAsDying) shape.StartDying(dyingDuration);": "if (shape.IsMarkedAsDying) return;\n        if (dyingDuration <= 0f) shape.Die();\n        else shape.StartDying(dyingDuration);" } },
+  { "name": "ちょうど 0 のときだけ、すぐに回収した", "replace": { "dyingDuration <= 0f": "dyingDuration == 0f" } },
+  { "name": "1 秒より短いと、すぐに回収した", "replace": { "dyingDuration <= 0f": "dyingDuration < 1f" } },
+  { "name": "一秒あたりの回数を整数にした", "replace": { "deltaTime * spawnSpeed": "deltaTime * (int)spawnSpeed" } }
 ]

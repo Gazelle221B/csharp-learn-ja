@@ -8,6 +8,7 @@ Load(7, -0.25f, 6);
 Load(6, 7);
 Load(3, 8);
 Load(8, 0.5f, 9);
+Load(7, float.NaN, 10);
 
 static void Load(int version, params object[] values)
 {
@@ -71,5 +72,10 @@ class GameDataReader
 
     public int ReadInt() => reader.ReadInt32();
 
-    public float ReadFloat() => reader.ReadSingle();
+    public float ReadFloat()
+    {
+        float value = reader.ReadSingle();
+        if (!float.IsFinite(value)) throw new InvalidDataException();
+        return value;
+    }
 }

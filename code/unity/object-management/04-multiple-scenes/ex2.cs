@@ -25,6 +25,15 @@ SceneManager.OpenInEditor(1);
 game.SwitchLevel(2);
 game.WaitForLoading();
 
+Console.WriteLine("[レベル 2 の保存を読む]");
+game.LoadGame(2, new[] { "緑の柱", "赤い球", "青い箱" });
+game.WaitForLoading();
+
+Console.WriteLine("[ないレベル 3 へ]");
+if (!game.SwitchLevel(3)) Console.WriteLine("切り替えを断る");
+if (!game.LoadGame(3, new[] { "白い輪" })) Console.WriteLine("読み込みを断る");
+game.WaitForLoading();
+
 class Game
 {
     int loadedLevelBuildIndex = -1;
@@ -38,17 +47,19 @@ class Game
 
     public bool SwitchLevel(int level)
     {
-        if (IsLoading) return false;
+        int index = FindBuildIndex(level);
+        if (IsLoading || index < 0) return false;
         shapes.Clear();
-        StartCoroutine(LoadLevel(level, FindBuildIndex(level), null));
+        StartCoroutine(LoadLevel(level, index, null));
         return true;
     }
 
     public bool LoadGame(int level, string[] saved)
     {
-        if (IsLoading) return false;
+        int index = FindBuildIndex(level);
+        if (IsLoading || index < 0) return false;
         shapes.Clear();
-        StartCoroutine(LoadLevel(level, FindBuildIndex(level), saved));
+        StartCoroutine(LoadLevel(level, index, saved));
         return true;
     }
 
@@ -88,7 +99,12 @@ class Game
     }
 
     // この演習では、レベル 1 が 2 番、レベル 2 が 1 番のシーンです。
-    static int FindBuildIndex(int level) => level == 1 ? 2 : 1;
+    static int FindBuildIndex(int level) => level switch
+    {
+        1 => 2,
+        2 => 1,
+        _ => -1,
+    };
 
     // Unity と同じく、最初に待つ所まではすぐに進む
     void StartCoroutine(IEnumerator routine)
@@ -108,6 +124,8 @@ class Game
         }
         Console.WriteLine($"レベル {currentLevel}、形 {shapes.Count} 個、"
             + $"開 {SceneManager.LoadedScenes}");
+        if (shapes.Count > 0)
+            Console.WriteLine($"並び: {string.Join(" ", shapes)}");
     }
 
     void MoveNext()

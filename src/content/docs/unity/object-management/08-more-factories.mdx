@@ -120,11 +120,11 @@ public void Recycle() => OriginFactory.Reclaim(this);
   solution="unity/object-management/08-more-factories/ex1.cs"
   hints={[
     "調べることは二つあります。工場に番号がまだないことと、入れようとしている値が本物の番号であることです。両方そろったときだけ入れます。",
-    "factoryId は int.MinValue と等しいか、value は int.MinValue と違うかを調べ、「かつ」でつなぎます。合わなければ else で LogError を呼びます。0 番も本物の番号です。",
+    "factoryId は int.MinValue と等しいか、value は int.MinValue と違うかを調べ、「かつ」でつなぎます。その結果を canSet に入れます。0 番も本物の番号です。",
   ]}
 >
 
-`FactoryId` の `set` を書いてください。工場の番号が未設定で、新しい値が本物の番号のときだけ入れます。それ以外では、値を変えずに `LogError` を呼びます。
+`FactoryId` の `set` で、番号を入れてよいかどうかを `canSet` に入れてください。工場の番号が未設定で、新しい値が本物の番号のときだけ `true` にします。それ以外では、次の行が、値を変えずに `LogError` を呼びます。
 
 `int.MinValue` は、`int` で表せる一番小さい値です。ここでは番号ではなく、「まだ決まっていない」という印に使います。
 

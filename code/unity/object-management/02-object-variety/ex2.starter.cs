@@ -1,12 +1,12 @@
-// 番号 3 の形と番号 2 の材質は、Inspector で欄が空のままです。
+// 番号 2 の形と番号 1 の材質は、Inspector で欄が空のままです。
 ShapeFactory factory = new ShapeFactory(
-    new string?[] { "立方体", "球", "カプセル", null },
-    new string?[] { "つや多", "つや少", null });
+    new string?[] { "立方体", "球", null, "カプセル" },
+    new string?[] { "つや多", null, "つや少" });
 
 Console.WriteLine("形と材質の番号");
 foreach ((int shapeId, int materialId) in new[]
 {
-    (0, 0), (2, 1), (3, 0), (4, 0), (-1, 0), (0, 2), (0, 3), (0, -1),
+    (0, 0), (3, 2), (2, 0), (4, 0), (-1, 0), (0, 1), (0, 3), (0, -1),
 })
 {
     string result = factory.HasVariant(shapeId, materialId) ? "ある" : "ない";
@@ -16,10 +16,12 @@ foreach ((int shapeId, int materialId) in new[]
 
 Load("1 版", 1, 2, WriteFile(
     1, 0, -1f, 0.5f, 2f, 0.5f, 0.2f, 0.8f, 1f,
-    2, 1, 3f, 4f, 5f, 0.1f, 0.9f, 0.3f, 1f));
+    3, 2, 3f, 4f, 5f, 0.1f, 0.9f, 0.3f, 1f));
 Load("0 版", 0, 2, WriteFile(6f, 7f, 8f, -9f, 1.5f, 2.5f));
-Load("1 版、材質 2", 1, 1, WriteFile(
-    0, 2, 1f, 1f, 1f, 1f, 1f, 1f, 1f));
+Load("1 版、材質 1", 1, 1, WriteFile(
+    0, 1, 1f, 1f, 1f, 1f, 1f, 1f, 1f));
+Load("1 版、形 2", 1, 1, WriteFile(
+    2, 0, 1f, 1f, 1f, 1f, 1f, 1f, 1f));
 
 void Load(string title, int version, int count, byte[] file)
 {

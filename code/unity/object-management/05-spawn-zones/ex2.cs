@@ -20,6 +20,7 @@ Show("複合の 2 番", composite, 0.875f, 0.75f, 0.25f, 0.25f, 0.25f);
 CompositeSpawnZone outer = new CompositeSpawnZone(
     new SpawnZone[] { surface, composite });
 Show("複合の中の複合", outer, 0.5f, 0.5f, 0.75f, 0.25f, 0.625f, 0.25f);
+Show("外でも中でも最後を選ぶ", outer, 0.875f, 0.875f, 0.25f, 0.75f, 0.5f, 0f);
 
 static void Show(string title, SpawnZone zone, params float[] values)
 {

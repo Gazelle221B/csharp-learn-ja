@@ -1,8 +1,14 @@
 [
-  { "name": "値を戻した後で、新しいゲームの準備をした", "replace": { "BeginNewGame();\n        if (version >= 3)": "if (version >= 3)", "for (int i = 0; i < count; i++) shapes.Add(reader.ReadInt32());": "BeginNewGame();\n        for (int i = 0; i < count; i++) shapes.Add(reader.ReadInt32());" } },
-  { "name": "進み具合を速さより先に読んだ", "replace": { "savedCreationSpeed = reader.ReadSingle();\n            savedCreationProgress = reader.ReadSingle();": "savedCreationProgress = reader.ReadSingle();\n            savedCreationSpeed = reader.ReadSingle();" } },
+  { "name": "値を戻した後で、新しいゲームの準備をした", "replace": { "BeginNewGame();\n        if (version >= 3)": "if (version >= 3)", "levelIndex = index;\n        shapes.AddRange": "BeginNewGame();\n        levelIndex = index;\n        shapes.AddRange" } },
+  { "name": "進み具合を速さより先に読んだ", "replace": { "savedCreationSpeed = reader.ReadFloat();\n                savedCreationProgress = reader.ReadFloat();": "savedCreationProgress = reader.ReadFloat();\n                savedCreationSpeed = reader.ReadFloat();" } },
   { "name": "振り直す設定を逆に読んだ", "replace": { "if (!reseedOnLoad)": "if (reseedOnLoad)" } },
   { "name": "振り直す設定を見ていない", "replace": { "if (!reseedOnLoad) ": "" } },
   { "name": "新しいゲームの準備をしていない", "replace": { "BeginNewGame();\n        if (version >= 3)": "if (version >= 3)" } },
-  { "name": "3 版だけを読んでいない", "replace": { "if (version >= 3)\n        {\n            savedRandom": "if (version > 3)\n        {\n            savedRandom" } }
+  { "name": "3 版だけを読んでいない", "replace": { "if (version >= 3)\n            {\n                savedRandom": "if (version > 3)\n            {\n                savedRandom" } },
+  { "name": "読み終える前に、新しいゲームの準備をした", "replace": { "if (version >= 3)\n            {\n                savedRandom": "BeginNewGame();\n            if (version >= 3)\n            {\n                savedRandom", "BeginNewGame();\n        if (version >= 3)": "if (version >= 3)" } },
+  { "name": "未来の版も読もうとした", "replace": { "if (header < -SaveVersion)\n                throw new InvalidDataException(\"新しすぎる版です。\");": "" } },
+  { "name": "負の個数を受け取った", "replace": { "if (count < 0) throw new InvalidDataException(\"個数が不正です。\");": "" } },
+  { "name": "途中で切れた保存を断っていない", "replace": { "error is IOException || error is InvalidDataException": "error is InvalidDataException" } },
+  { "name": "数として使えない小数を受け取った", "replace": { "!float.IsFinite(value)": "float.IsInfinity(value)" } },
+  { "name": "無限大を受け取った", "replace": { "!float.IsFinite(value)": "float.IsNaN(value)" } }
 ]

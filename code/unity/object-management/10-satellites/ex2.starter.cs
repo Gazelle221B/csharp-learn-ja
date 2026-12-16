@@ -1,10 +1,10 @@
-// 親の周りを、半径 1.5 で 2 秒に一周する衛星です。
+// 最後の二つの数は、円の半径と、一秒に回る回数です。
 Console.WriteLine("[動く親を追う]");
 Shape parent = new Shape();
 parent.transform.localPosition = new Vector3(1f, 2f, 3f);
 parent.AddBehavior<MovementShapeBehavior>().Velocity =
     new Vector3(2f, 0f, 0f);
-Shape satellite = CreateSatellite(parent);
+Shape satellite = CreateSatellite(parent, 1.5f, 0.5f);
 Step(parent, satellite, 0.5f);
 Step(parent, satellite, 0.5f);
 Step(parent, satellite, 0.25f);
@@ -16,23 +16,36 @@ Step(parent, satellite, 0.25f);
 Step(parent, satellite, 0.5f);
 
 Console.WriteLine("[作った直後に親が消えた]");
-satellite = CreateSatellite(parent);
+satellite = CreateSatellite(parent, 1.5f, 0.5f);
 parent.Recycle();
 Step(parent, satellite, 0.5f);
 Step(parent, satellite, 0.5f);
 
 Console.WriteLine("[0 秒の更新で離れた]");
-satellite = CreateSatellite(parent);
+satellite = CreateSatellite(parent, 1.5f, 0.5f);
 Step(parent, satellite, 0.5f);
 parent.Recycle();
 Step(parent, satellite, 0f);
 Step(parent, satellite, 0.5f);
 
-static Shape CreateSatellite(Shape parent)
+Console.WriteLine("[大きくゆっくり回る]");
+satellite = CreateSatellite(parent, 2f, 0.25f);
+Step(parent, satellite, 0.5f);
+Step(parent, satellite, 0.5f);
+parent.Recycle();
+Step(parent, satellite, 0.5f);
+Step(parent, satellite, 0.25f);
+
+Console.WriteLine("[親を決めていない]");
+satellite = new Shape();
+satellite.AddBehavior<SatelliteShapeBehavior>();
+Step(parent, satellite, 0.5f);
+
+static Shape CreateSatellite(Shape parent, float radius, float frequency)
 {
     Shape shape = new Shape();
     shape.AddBehavior<SatelliteShapeBehavior>().Initialize(
-        shape, parent, 1.5f, 0.5f);
+        shape, parent, radius, frequency);
     return shape;
 }
 
@@ -148,7 +161,8 @@ struct ShapeInstance
     readonly int instanceId;
 
     public Shape Shape { get; }
-    public bool IsValid => Shape.InstanceId == instanceId;
+    // 何も入れていない組では、形が null なので番号を読まない
+    public bool IsValid => Shape != null && Shape.InstanceId == instanceId;
 
     public ShapeInstance(Shape shape)
     {

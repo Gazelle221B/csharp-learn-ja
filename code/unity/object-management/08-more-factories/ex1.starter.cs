@@ -30,9 +30,11 @@ class ShapeFactory
         get => factoryId;
         set
         {
-            // TODO: まだ番号がなく、本物の番号が来たときだけ入れる。
-            //       それ以外では LogError を呼ぶ
-            factoryId = value;
+            // TODO: まだ番号がなく、本物の番号が来たときだけ true にする
+            bool canSet = true;
+
+            if (canSet) factoryId = value;
+            else LogError();
         }
     }
 

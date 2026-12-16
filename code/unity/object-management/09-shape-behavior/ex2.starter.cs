@@ -23,6 +23,13 @@ shape.Recycle();
 Borrow();
 Step(0.5f);
 
+Console.WriteLine("[動かす順番を見る]");
+shape.Recycle();
+Borrow();
+foreach (string name in new[] { "一つ目", "二つ目", "三つ目" })
+    shape.AddBehavior<ReportShapeBehavior>().Name = name;
+Step(0.5f);
+
 void Borrow() => shape.transform.localPosition = new Vector3(0f, 3f, 0f);
 
 void AddOscillation(Vector3 offset, float frequency)
@@ -39,7 +46,8 @@ void Step(params float[] deltaTimes)
     {
         shape.GameUpdate(deltaTime);
         Vector3 p = shape.transform.localPosition;
-        string age = FormattableString.Invariant($"{shape.Age:F3}");
+        string age = FormattableString.Invariant(
+            $"{NormalizeZero(shape.Age):F3}");
         Console.WriteLine($"{age} 秒 {Format(p.x)} {Format(p.y)} {Format(p.z)}");
     }
 }
@@ -114,6 +122,18 @@ sealed class OscillationShapeBehavior : ShapeBehavior
 
         ShapeBehaviorPool<OscillationShapeBehavior>.Reclaim(this);
     }
+}
+
+// 順番を確かめるために、動いたことを表示するだけの振る舞い
+sealed class ReportShapeBehavior : ShapeBehavior
+{
+    public string Name { get; set; } = "";
+
+    public override void GameUpdate(Shape shape, float deltaTime) =>
+        Console.WriteLine($"{Name}が動いた");
+
+    public override void Recycle() =>
+        ShapeBehaviorPool<ReportShapeBehavior>.Reclaim(this);
 }
 
 // 振る舞いの種類ごとに、使い終えた物を積んでおく

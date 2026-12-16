@@ -5,6 +5,8 @@ string[] buildScenes =
     "Assets/Day/Level 2.unity",
     "Assets/Day/Level 1.unity",
     "Assets/Night/Level 2.unity",
+    "Assets/Menu/Title.unity",
+    "Assets/Menu/Ending.unity",
 };
 
 // Game の Level Scenes です。先頭がレベル 1 になります。
@@ -13,7 +15,7 @@ string[] levelScenes =
     "Level 1", "", "Level 9", "Assets/Night/Level 2.unity",
 };
 
-foreach (int level in new[] { 1, 2, 3, 4, 5, 0, -1 })
+foreach (int level in new[] { 1, 2, 3, 4, 5, 6, 0, -1 })
     Console.WriteLine(FormattableString.Invariant(
         $"レベル {level}: 番号 {FindBuildIndex(level)}"));
 

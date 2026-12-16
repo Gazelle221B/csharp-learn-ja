@@ -4,5 +4,6 @@
   { "name": "周波数だけを調べた", "replace": { "amplitude != 0f && frequency != 0f": "frequency != 0f" } },
   { "name": "負の速さでは移動を足さない", "replace": { "if (speed != 0f)": "if (speed > 0f)" } },
   { "name": "負の振幅では往復を足さない", "replace": { "amplitude != 0f &&": "amplitude > 0f &&" } },
-  { "name": "速さが 0 でも移動を足した", "replace": { "if (speed != 0f) ": "" } }
+  { "name": "速さが 0 でも移動を足した", "replace": { "if (speed != 0f) ": "" } },
+  { "name": "負の周波数では往復を足さない", "replace": { "frequency != 0f": "frequency > 0f" } }
 ]

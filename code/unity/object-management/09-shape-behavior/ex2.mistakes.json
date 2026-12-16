@@ -4,5 +4,6 @@
   { "name": "前の形で使った高さを残した", "replace": { "previousOscillation = 0f;": "" } },
   { "name": "一周の角度を半分にした", "replace": { "2f * MathF.PI": "MathF.PI" } },
   { "name": "年齢を進める前に更新した", "replace": { "Age += deltaTime;\n        for (int i = 0; i < behaviorList.Count; i++)\n            behaviorList[i].GameUpdate(this, deltaTime);": "for (int i = 0; i < behaviorList.Count; i++)\n            behaviorList[i].GameUpdate(this, deltaTime);\n        Age += deltaTime;" } },
-  { "name": "最初の振る舞いだけを更新した", "replace": { "i < behaviorList.Count; i++": "i < behaviorList.Count && i < 1; i++" } }
+  { "name": "最初の振る舞いだけを更新した", "replace": { "i < behaviorList.Count; i++": "i < behaviorList.Count && i < 1; i++" } },
+  { "name": "一覧の後ろから更新した", "replace": { "for (int i = 0; i < behaviorList.Count; i++)": "for (int i = behaviorList.Count - 1; i >= 0; i--)" } }
 ]
