@@ -1,6 +1,11 @@
+import { mountRewrite } from './rewrite';
+import { marker } from './rewrite-model.mjs';
 import { gradeOutput, type DiffLine } from './grading.mjs';
 import { getProblemRunOptions, gradeProblemCase, parseProblemTests } from './problem-grading.mjs';
-import { onProgressChange, readProgress, saveProgress } from './progress';
+import {
+  exerciseModeKey, onProgressChange, onProgressReset, readExerciseModes, readProgress, saveProgress,
+  type ExerciseMode,
+} from './progress';
 import { getRunner, mockEnabled, type RunResult } from './runner';
 import { registerEditor, touchEditor, recordEditorResult } from './ai/editor-context';
 
@@ -92,6 +97,8 @@ class CodePlayground extends HTMLElement {
     const problemTests = this.querySelector<HTMLTemplateElement>('[data-problem-tests]');
     const codeKey = problemId ? `cslearn:problem-code:${problemId}` : undefined;
     let clearedWithoutStorage = false;
+    let solutionSeen = false;
+    let unsavedMode: ExerciseMode | undefined;
     let hintsShown = 0;
     let editor: ReturnType<typeof import('./editor')['mountEditor']> | undefined;
     let busy = false;
@@ -133,9 +140,16 @@ class CodePlayground extends HTMLElement {
       source.addEventListener('input', () => saveCode(source.value));
     }
 
+    const bestMode = (stored: ExerciseMode | undefined) =>
+      stored === 'alone' ? stored : unsavedMode ?? stored;
     const updateProgress = () => {
       const progress = readProgress();
-      if (id && completed) completed.hidden = progress.exercises[id] !== true;
+      if (id && completed) {
+        const mode = bestMode(readExerciseModes()[id]);
+        completed.hidden = !unsavedMode && progress.exercises[id] !== true;
+        completed.textContent = mode === 'alone' ? '✓ 採点済み（自分で書けた）'
+          : mode === 'helped' ? '✓ 採点済み（見本を見て書けた）' : '✓ 採点済み';
+      }
       if (problemId && problemComplete) {
         problemComplete.hidden = !clearedWithoutStorage && progress.problems[problemId] !== true;
       }
@@ -144,16 +158,30 @@ class CodePlayground extends HTMLElement {
       updateProgress();
       onProgressChange(updateProgress);
     }
+    if (id) onProgressReset(() => {
+      unsavedMode = undefined;
+      updateProgress();
+    });
     this.querySelector<HTMLElement>('[data-mock-label]')!.hidden = !mockEnabled;
 
+    let previousInput = '';
+    const rewrite = mountRewrite(this, source.defaultValue, getCode, (code) => {
+      if (!stdin.readOnly) previousInput = stdin.value;
+      stdin.readOnly = !!rewrite?.active;
+      stdin.value = rewrite?.active ? initialInput : previousInput;
+      source.value = code;
+      editor?.replaceDocument(code);
+      result.hidden = true;
+      updateActions();
+    }, announce);
     const updateActions = () => {
       for (const button of actions) {
-        button.hidden = !available;
+        button.hidden = !available || (button.dataset.action === 'rewrite' && !!rewrite?.active);
         button.disabled = busy
           || (button.dataset.action === 'hint' && hintsShown === hints.length)
           || (button.dataset.action === 'solution' && solution?.hidden === false);
       }
-      this.querySelector<HTMLElement>('[data-stdin-panel]')!.hidden = !available;
+      this.querySelector<HTMLElement>('[data-stdin-panel]')!.hidden = !available || (!!rewrite?.active && !initialInput);
       fallback.hidden = available;
     };
 
@@ -214,10 +242,11 @@ class CodePlayground extends HTMLElement {
       }
     };
 
-    const run = async (mode: 'run' | 'grade' | 'check') => {
+    const run = async (mode: 'run' | 'grade' | 'check' | 'rewrite') => {
       if (busy || !available) return;
       touchEditor(this);
       busy = true;
+      rewrite?.busy(true);
       updateActions();
       result.hidden = true;
       diffGroup.hidden = true;
@@ -230,11 +259,26 @@ class CodePlayground extends HTMLElement {
           announce('');
           return;
         }
+        if (mode === 'rewrite' && rewrite) {
+          let target = rewrite.expected;
+          if (!target) {
+            const model = await runner.run(source.defaultValue, initialInput, { onStatus: announce });
+            if (!model.ok || !model.stdout.trim()) {
+              announce('見本の出力を確認できませんでした。');
+              return;
+            }
+            target = model.stdout;
+          }
+          rewrite.busy(false);
+          rewrite.enter(target);
+          return;
+        }
         if (mode === 'check') {
           await checkProblem(runner, getCode());
           return;
         }
-        const output = await runner.run(getCode(), mode === 'grade' ? initialInput : stdin.value, {
+        const code = getCode();
+        const output = await runner.run(code, mode === 'grade' || rewrite?.active ? initialInput : stdin.value, {
           onStatus: announce,
         });
         showRunResult(output);
@@ -248,13 +292,36 @@ class CodePlayground extends HTMLElement {
         if (output.timedOut) {
           announce('✕ 実行時間の上限に達しました。');
         } else if (!output.ok) {
-          announce('✕ 実行に失敗しました。');
+          announce('✕ 実行に失敗しました。' + (rewrite?.active && code.includes(marker)
+            ? `まだ「${marker}」が残っています。` : ''));
+        } else if (rewrite?.active) {
+          const assessment = gradeOutput(rewrite.expected, output.stdout);
+          const marked = code.includes(marker);
+          const message = marked ? '✕ 「' + marker + '」をすべて書き換えてください。'
+            : assessment.correct ? rewrite.pass() : '✕ 見本と出力が違います。';
+          announce(message);
+          rememberResult(output, message);
+          if (!assessment.correct) {
+            diffGroup.hidden = false;
+            renderDiff(diffGroup.querySelector('pre')!, assessment.diff);
+          }
         } else if (mode === 'grade' && expected && id) {
           const assessment = gradeOutput(expected.content.textContent ?? '', output.stdout);
           rememberResult(output, assessment.correct ? '正解' : '不正解');
           if (assessment.correct) {
-            const saved = saveProgress('exercises', id, true);
-            announce(saved ? '✓ 正解' : '✓ 正解（進捗を保存できませんでした）');
+            const result = solutionSeen ? 'helped' : 'alone';
+            const modes = readExerciseModes();
+            const best = bestMode(modes[id]) === 'alone' ? 'alone' : result;
+            unsavedMode = best;
+            if (saveProgress('exercises', id, true)) {
+              try {
+                localStorage.setItem(exerciseModeKey, JSON.stringify({ ...modes, [id]: best }));
+                unsavedMode = undefined;
+              } catch { /* Keep the best result for this page. */ }
+            }
+            updateProgress();
+            const message = result === 'helped' ? '✓ 正解（見本を見て書けた）' : '✓ 正解';
+            announce(message + (unsavedMode ? '（進捗を保存できませんでした）' : ''));
           } else {
             announce('✕ 不正解');
             diffGroup.hidden = false;
@@ -268,6 +335,7 @@ class CodePlayground extends HTMLElement {
         recordEditorResult(this, { ok: false, stdout: '', stderr: error instanceof Error ? error.message : '実行に失敗しました。', diagnostics: [], timedOut: false });
       } finally {
         busy = false;
+        rewrite?.busy(false);
         updateActions();
       }
     };
@@ -277,6 +345,7 @@ class CodePlayground extends HTMLElement {
       if (!button || button.disabled) return;
       switch (button.dataset.action) {
         case 'run':
+        case 'rewrite':
         case 'grade':
         case 'check':
           await run(button.dataset.action);
@@ -290,7 +359,13 @@ class CodePlayground extends HTMLElement {
           }
           break;
         case 'reset':
-          if (editor) editor.setCode(source.defaultValue);
+          if (rewrite?.active) {
+            rewrite.retry();
+            break;
+          }
+          solutionSeen = false;
+          if (id) editor?.replaceDocument(source.defaultValue);
+          else editor?.setCode(source.defaultValue);
           source.value = source.defaultValue;
           saveCode(source.value);
           stdin.value = initialInput;
@@ -315,6 +390,7 @@ class CodePlayground extends HTMLElement {
         case 'solution':
           if (solution && (problemComplete?.hidden === false || window.confirm('解答例を表示しますか？'))) {
             solution.hidden = false;
+            solutionSeen = true;
             announce('解答例を表示しました。');
             updateActions();
           }

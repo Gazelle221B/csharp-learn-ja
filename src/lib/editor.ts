@@ -23,9 +23,8 @@ export function mountEditor(
   exit: () => void,
   onChange?: (code: string) => void,
 ) {
-  const view = new EditorView({
-    parent,
-    doc: source,
+  const createState = (doc: string) => EditorState.create({
+    doc,
     extensions: [
       siteTheme,
       lineNumbers(),
@@ -51,7 +50,10 @@ export function mountEditor(
       ]),
     ],
   });
+  const view = new EditorView({ parent, state: createState(source) });
   return {
+    // Keep undo within this draft. It must not reveal the previous example.
+    replaceDocument: (code: string) => view.setState(createState(code)),
     getCode: () => view.state.doc.toString(),
     setCode: (code: string) => view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: code } }),
     focus: () => view.focus(),

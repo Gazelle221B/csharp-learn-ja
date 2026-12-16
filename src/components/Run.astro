@@ -1,13 +1,18 @@
 ---
 import CodePlayground from './CodePlayground.astro';
 import { companionFile, readCode } from '../lib/code';
+import { exclusion } from '../lib/rewrite-model.mjs';
 
 interface Props { src: string; intro?: boolean }
+
 const { src, intro = false } = Astro.props;
+const source = readCode(src);
+const expected = readCode(companionFile(src, 'out'), { optional: true });
 ---
 <CodePlayground
   intro={intro}
-  source={readCode(src)}
+  source={source}
+  rewrite={exclusion(source, expected, intro) ? undefined : { id: src, expected }}
   stdin={readCode(companionFile(src, 'in'), { optional: true })}
   filename={src.split('/').at(-1)!}
 />
