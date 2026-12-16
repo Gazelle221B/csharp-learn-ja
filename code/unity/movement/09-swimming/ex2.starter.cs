@@ -6,18 +6,21 @@ const float maxSwimSpeed = 5f;
 const float maxSwimAcceleration = 5f;
 
 // 上下の速度、沈んだ割合、浮力、上下の入力の順です。
-ShowStep("水の外", 2f, 0f, 1f, 1f);
+ShowStep("水の外", 2f, -0.25f, 1f, 1f);
 ShowStep("浅い所", 2f, 0.25f, 1f, 1f);
 ShowStep("泳げる境目で上へ", -2f, 0.5f, 1f, 1f);
 ShowStep("深い所で上へ", -2f, 1f, 1f, 1f);
 ShowStep("強い浮力で下へ", 1f, 1f, 1.5f, -1f);
+ShowStep("最高速で上へ", 5f, 0.5f, 1f, 1f);
 
 static float FixedUpdateY(
     float velocityY, float submergence, float buoyancy, float swimInput)
 {
-    // TODO: 沈んだ割合に合わせて、水の抵抗で速度を弱める
+    // 水面より上では割合が負になるので、水の力を働かせない
+    bool inWater = submergence > 0f;
+    // TODO: 水の中なら、沈んだ割合に合わせた抵抗で速度を弱める
     // TODO: 泳げる深さなら、入力の速さへ近づける
-    // TODO: 浮力の分を減らした重力を加える
+    // TODO: 重力を加える。水の中なら、浮力の分を減らす
     return velocityY;
 }
 

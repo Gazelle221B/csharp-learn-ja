@@ -2,6 +2,7 @@ const float maxSnapSpeed = 12f;
 
 ShowCanSnap("離れた直後", 1, 5, 10f);
 ShowCanSnap("離れて 2 回目", 2, 5, 10f);
+ShowCanSnap("ジャンプの 1 回後", 1, 1, 10f);
 ShowCanSnap("ジャンプの 2 回後", 1, 2, 10f);
 ShowCanSnap("ジャンプの 3 回後", 1, 3, 10f);
 ShowCanSnap("ちょうど上限の速さ", 1, 5, 12f);
@@ -11,6 +12,8 @@ Vector3 floor = new Vector3(0f, 1f, 0f);
 Vector3 downhill = new Vector3(0f, 0.8f, 0.6f);
 Show("床から浮く", SnapVelocity(new Vector3(3f, 4f, 0f), floor));
 Show("下り坂へ出る", SnapVelocity(new Vector3(0f, 0f, 5f), downhill));
+Show("下りながら離れる",
+    SnapVelocity(new Vector3(0f, -1f, 5f), downhill));
 Show("床へ落ちる", SnapVelocity(new Vector3(3f, -4f, 0f), floor));
 
 static bool CanSnap(

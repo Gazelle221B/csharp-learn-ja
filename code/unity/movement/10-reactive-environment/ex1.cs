@@ -4,6 +4,7 @@ const float fixedDeltaTime = 0.02f;
 // 領域から見た上向きの速さと、Acceleration の順です。
 ShowAccelerate("ジャンプ台", -4f, 0f);
 ShowAccelerate("持ち上げる領域", -4f, 10f);
+ShowAccelerate("弱い力で持ち上げる", 8f, 5f);
 ShowAccelerate("目標のすぐ手前", 9.875f, 10f);
 ShowAccelerate("目標より速い", 12f, 10f);
 

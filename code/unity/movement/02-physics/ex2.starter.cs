@@ -1,15 +1,18 @@
 const float gravityY = -9.81f;
-const float jumpHeight = 2f;
 
 Vector3 floor = new Vector3(0f, 1f, 0f);
 Vector3 slope = new Vector3(-0.6f, 0.8f, 0f);
-Show("床で止まっている", Jump(new Vector3(0f, 0f, 0f), floor));
-Show("床で右へ進み、上昇中", Jump(new Vector3(3f, 4f, 0f), floor));
-Show("床で落下中", Jump(new Vector3(0f, -3f, 0f), floor));
-Show("床で速く上昇中", Jump(new Vector3(0f, 8f, 0f), floor));
-Show("坂で上昇中", Jump(new Vector3(0f, 2f, 0f), slope));
+// 球の速度、地面の法線、跳びたい高さの順に渡します。
+Show("床で止まっている", Jump(new Vector3(0f, 0f, 0f), floor, 2f));
+Show("床で右へ進み、上昇中", Jump(new Vector3(3f, 4f, 0f), floor, 2f));
+Show("床で落下中", Jump(new Vector3(0f, -3f, 0f), floor, 2f));
+Show("床で速く上昇中", Jump(new Vector3(0f, 8f, 0f), floor, 2f));
+Show("坂で上昇中", Jump(new Vector3(0f, 2f, 0f), slope, 2f));
+Show("坂で右上へ上昇中", Jump(new Vector3(3f, 4f, 0f), slope, 2f));
+Show("高さ 1 で床から跳ぶ", Jump(new Vector3(0f, 0f, 0f), floor, 1f));
 
-static Vector3 Jump(Vector3 velocity, Vector3 contactNormal)
+static Vector3 Jump(
+    Vector3 velocity, Vector3 contactNormal, float jumpHeight)
 {
     // TODO: 高さ jumpHeight に届く初速を求める
     // TODO: すでに跳ぶ向きへ進んでいるなら、その速さを差し引く

@@ -4,8 +4,10 @@ List<GravitySphereSource> sources = new List<GravitySphereSource>
     new GravitySphereSource(new Vector3(20f, 0f, 0f)),
 };
 
+ShowGravity("(0, 0, 0) の重力", new Vector3(0f, 0f, 0f));
 ShowGravity("(0.5, 0, 0) の重力", new Vector3(0.5f, 0f, 0f));
-ShowGravity("(2.5, 0, 0) の重力", new Vector3(2.5f, 0f, 0f));
+ShowGravity("(2.25, 0, 0) の重力", new Vector3(2.25f, 0f, 0f));
+ShowGravity("(0, 6, 0) の重力", new Vector3(0f, 6f, 0f));
 ShowGravity("(6, 8, 0) の重力", new Vector3(6f, 8f, 0f));
 ShowGravity("(10, 0, 0) の重力", new Vector3(10f, 0f, 0f));
 ShowGravity("(11, 0, 0) の重力", new Vector3(11f, 0f, 0f));
@@ -30,7 +32,7 @@ void ShowGravity(string name, Vector3 position)
 class GravitySphereSource
 {
     const float gravity = 9.81f;
-    const float innerFalloffRadius = 1f, innerRadius = 5f;
+    const float innerFalloffRadius = 1f, innerRadius = 3f;
     const float outerRadius = 8f, outerFalloffRadius = 12f;
     Vector3 center;
 
@@ -44,6 +46,8 @@ class GravitySphereSource
         // 中心へ向かう矢印の長さを 1 にそろえ、強さを掛ける
         Vector3 vector = center - position;
         float distance = vector.magnitude;
+        // 中心ちょうどでは向きが決まらず、0 で割ることにもなる
+        if (distance == 0f) return new Vector3(0f, 0f, 0f);
         return vector * (GetStrength(distance) / distance);
     }
 

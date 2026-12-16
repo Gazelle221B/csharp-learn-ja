@@ -5,5 +5,6 @@
   { "name": "時間で割り忘れた", "replace": { "connectionMovement / fixedDeltaTime": "connectionMovement" } },
   { "name": "床側の点を残し忘れた", "replace": { "        connectionLocalPosition = floor.InverseTransformPoint(position);\n": "" } },
   { "name": "シーン全体の点を残し忘れた", "replace": { "        connectionWorldPosition = position;\n": "" } },
-  { "name": "床側の点に、シーン全体の点を入れた", "replace": { "floor.InverseTransformPoint(position)": "position" } }
+  { "name": "床側の点に、シーン全体の点を入れた", "replace": { "floor.InverseTransformPoint(position)": "position" } },
+  { "name": "同じ床かではなく、同じ角度かを比べた", "replace": { "connectedBody == previousConnectedBody": "connectedBody?.angle == previousConnectedBody?.angle" } }
 ]

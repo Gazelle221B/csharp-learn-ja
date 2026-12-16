@@ -13,6 +13,7 @@ static void ShowMask(string name, int mask)
     Console.WriteLine($"Agent {Mark(mask, 8)}");
     Console.WriteLine($"Stairs {Mark(mask, 9)}");
     Console.WriteLine($"Detailed {Mark(mask, 10)}");
+    Console.WriteLine($"Layer 31 {Mark(mask, 31)}");
 }
 
 static string Mark(int mask, int layer)

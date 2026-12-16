@@ -5,5 +5,7 @@
   { "name": "空中でずっと地面を探した", "replace": { "stepsSinceLastGrounded > 1 || ": "" } },
   { "name": "ジャンプ直後に引き戻した", "replace": { " || stepsSinceLastJump <= 2": "" } },
   { "name": "ジャンプの 2 回後を休ませていない", "replace": { "stepsSinceLastJump <= 2": "stepsSinceLastJump < 2" } },
-  { "name": "ちょうど上限の速さを外した", "replace": { "speed <= maxSnapSpeed": "speed < maxSnapSpeed" } }
+  { "name": "ちょうど上限の速さを外した", "replace": { "speed <= maxSnapSpeed": "speed < maxSnapSpeed" } },
+  { "name": "ジャンプのちょうど 2 回後だけを休ませた", "replace": { "stepsSinceLastJump <= 2": "stepsSinceLastJump == 2" } },
+  { "name": "面から離れる速さではなく、上下の速さで判断した", "replace": { "if (leavingSpeed > 0f)": "if (velocity.y >= 0f)" } }
 ]

@@ -121,13 +121,13 @@ Vector3 relativeVelocity = velocity - connectionVelocity;
   solution="unity/movement/07-moving-the-ground/ex1.cs"
   hints={[
     "速度は「動いた距離 ÷ かかった時間」です。右へ動いたときに正になるように、どちらからどちらを引くかを考えます。",
-    "接続の速度は、今の位置と前の位置の差を、fixedDeltaTime で割ります。相対速度は、球の速度から接続の速度を引きます。",
+    "先に before と now から床の動いた距離を出し、fixedDeltaTime を使って速度に直します。次に、その結果と velocity を比べます。床と同じ速さなら 0、床より左へ動いて見えるなら負になる順番を選びます。",
   ]}
 >
 
 床の前と今の位置から `connectionVelocity` を求め、床から見た球の速度を `relativeVelocity` に入れてください。右向きを正とします。
 
-Unity では、この差が `AdjustVelocity` で使われ、入力が 0 なら差を 0 に近づけるように `velocity` が変わります。床と同じ速さなら差は 0 で、球は床の上で止まって見えます。
+Unity では、この差が `AdjustVelocity` で使われ、入力が 0 なら差を 0 に近づけるように `velocity` が変わります。床と同じ速さなら差は 0 で、球は床の上で止まって見えます。差が負なら、床から見て左へ動いています。
 
 **期待される出力**
 
@@ -136,6 +136,8 @@ Unity では、この差が `AdjustVelocity` で使われ、入力が 0 なら�
 床 2.0、差 0.0
 床より速く歩く
 床 2.0、差 3.0
+右へ動く床で止まる
+床 2.0、差 -2.0
 左へ動く床で止まる
 床 -4.0、差 4.0
 ```
@@ -220,7 +222,7 @@ connectionLocalPosition = connectedBody.transform.InverseTransformPoint(
 
 Unity では、`connectionVelocity` が `AdjustVelocity` で球の速度から引かれます。そのため、球は横に動く床にも、回る床にも付いていきます。
 
-床の代わりに、`TransformPoint` と `InverseTransformPoint` だけを持つ `Floor` を用意しています。床に乗った最初の回は、どちらの床でも速度が 0 になります。
+床の代わりに、`TransformPoint` と `InverseTransformPoint` だけを持つ `Floor` を用意しています。床に乗った最初の回は、どの床でも速度が 0 になります。最後の床は回る床と同じ角度ですが、別の床なので、やはり 0 です。
 
 **期待される出力**
 
@@ -235,6 +237,8 @@ Unity では、`connectionVelocity` が `AdjustVelocity` で球の速度から�
 (0.00, 0.00, 0.00)
 床が 30 度回る
 (-1.07, 0.00, -4.00)
+同じ角度の別の床へ移る
+(0.00, 0.00, 0.00)
 ```
 
 </Exercise>

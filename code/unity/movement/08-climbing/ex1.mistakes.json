@@ -4,5 +4,7 @@
   { "name": "ボタンを調べていない", "replace": { "desiresClimbing && upDot": "upDot" } },
   { "name": "角度を調べていない", "replace": { "upDot >= minClimbDotProduct &&": "true &&" } },
   { "name": "レイヤーを調べていない", "replace": { "(climbMask & (1 << layer)) != 0": "true" } },
-  { "name": "どれか 1 つで登れることにした", "replace": { "desiresClimbing && upDot": "desiresClimbing || upDot" } }
+  { "name": "どれか 1 つで登れることにした", "replace": { "desiresClimbing && upDot": "desiresClimbing || upDot" } },
+  { "name": "ちょうど上限の角度を外した", "replace": { "upDot >= minClimbDotProduct": "upDot > minClimbDotProduct" } },
+  { "name": "取り出した桁を 1 と比べた", "replace": { "(climbMask & (1 << layer)) != 0": "(climbMask & (1 << layer)) == 1" } }
 ]

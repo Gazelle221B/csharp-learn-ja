@@ -3,5 +3,6 @@
   { "name": "選ばれている、の判定が逆", "replace": { "!= 0": "== 0" } },
   { "name": "ほかのレイヤーが選ばれた札を見落とした", "replace": { "(mask & layerBit) != 0": "mask == layerBit" } },
   { "name": "& ではなく | を使った", "replace": { "mask & layerBit": "mask | layerBit" } },
-  { "name": "番号を 1 から数えた", "replace": { "1 << layer;": "1 << (layer + 1);" } }
+  { "name": "番号を 1 から数えた", "replace": { "1 << layer;": "1 << (layer + 1);" } },
+  { "name": "0 より大きいかで比べ、いちばん上の桁を見落とした", "replace": { "!= 0": "> 0" } }
 ]

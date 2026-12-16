@@ -5,6 +5,8 @@ const float fixedDeltaTime = 0.02f;
 // 壁から外へ向かう法線と、入力(右、前)の順に渡します。
 ShowClimb("正面の壁を右上へ",
     new Vector3(0f, 0f, -1f), new Vector2(0.6f, 0.8f));
+ShowClimb("正面の壁をゆっくり登る",
+    new Vector3(0f, 0f, -1f), new Vector2(0.3f, 0.4f));
 ShowClimb("左の壁を右上へ",
     new Vector3(1f, 0f, 0f), new Vector2(0.6f, 0.8f));
 ShowClimb("張り出した壁を右へ",

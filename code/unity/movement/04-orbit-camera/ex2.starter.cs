@@ -8,6 +8,7 @@ ShowCamera("右へ", new Vector2(30f, 330f), new Vector2(1f, 0f));
 ShowCamera("左へ", new Vector2(30f, 15f), new Vector2(-1f, 0f));
 ShowCamera("上へ", new Vector2(-10f, 30f), new Vector2(0f, 1f));
 ShowCamera("下へ", new Vector2(30f, 30f), new Vector2(0f, -1f));
+ShowCamera("右上へ", new Vector2(30f, 30f), new Vector2(0.6f, 0.8f));
 
 static Vector2 Rotate(Vector2 orbitAngles, Vector2 input, float deltaTime)
 {

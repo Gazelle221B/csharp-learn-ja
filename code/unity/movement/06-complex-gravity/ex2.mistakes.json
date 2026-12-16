@@ -6,5 +6,8 @@
   { "name": "弱まる幅ではなく半径で割った", "replace": { "(outerFalloffRadius - outerRadius)": "outerFalloffRadius" } },
   { "name": "内側を弱めていない", "replace": { "else if (distance < innerRadius)": "else if (false)" } },
   { "name": "外側の割合が逆", "replace": { "1f - (distance - outerRadius) /": "(distance - outerRadius) /" } },
-  { "name": "内側の割合が逆", "replace": { "1f - (innerRadius - distance) /": "(innerRadius - distance) /" } }
+  { "name": "内側の割合が逆", "replace": { "1f - (innerRadius - distance) /": "(innerRadius - distance) /" } },
+  { "name": "中心ちょうどで、0 で割った", "replace": { "        if (distance == 0f) return new Vector3(0f, 0f, 0f);\n": "" } },
+  { "name": "元の強さの範囲にも、内側の割合を掛けた", "replace": { "else if (distance < innerRadius)": "else" } },
+  { "name": "外側と内側の幅を取り違えた", "replace": { "(outerFalloffRadius - outerRadius)": "(innerRadius - innerFalloffRadius)", "(innerRadius - innerFalloffRadius)": "(outerFalloffRadius - outerRadius)" } }
 ]

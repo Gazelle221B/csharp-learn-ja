@@ -2,5 +2,6 @@
   { "name": "度のまま Cos に渡した", "replace": { "MathF.Cos(maxGroundAngle * Deg2Rad)": "MathF.Cos(maxGroundAngle)" } },
   { "name": "Cos ではなく Sin を使った", "replace": { "MathF.Cos(": "MathF.Sin(" } },
   { "name": "比べる向きが逆", "replace": { "normalY >= minGroundDotProduct": "normalY <= minGroundDotProduct" } },
-  { "name": "ちょうど下限の面を地面にしていない", "replace": { "normalY >= minGroundDotProduct": "normalY > minGroundDotProduct" } }
+  { "name": "ちょうど下限の面を地面にしていない", "replace": { "normalY >= minGroundDotProduct": "normalY > minGroundDotProduct" } },
+  { "name": "法線の Y の符号を捨て、天井も地面にした", "replace": { "normalY >= minGroundDotProduct": "MathF.Abs(normalY) >= minGroundDotProduct" } }
 ]

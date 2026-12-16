@@ -6,5 +6,9 @@
   { "name": "移動の長さを 1 にしていない", "replace": { "movement / distance": "movement" } },
   { "name": "ラジアンのままにした", "replace": { " * (180f / MathF.PI)": "" } },
   { "name": "回転の倍率を使っていない", "replace": { "distance * rotationFactor": "distance" } },
-  { "name": "いつも床の法線で軸を作った", "replace": { "Vector3.Cross(rotationPlaneNormal,": "Vector3.Cross(new Vector3(0f, 1f, 0f)," } }
+  { "name": "いつも床の法線で軸を作った", "replace": { "Vector3.Cross(rotationPlaneNormal,": "Vector3.Cross(new Vector3(0f, 1f, 0f)," } },
+  { "name": "面の法線ではなく、いつも上下の分を取り除いた", "replace": { "    movement -= rotationPlaneNormal *\n        Vector3.Dot(movement, rotationPlaneNormal);\n": "    movement.y = 0f;\n" } },
+  { "name": "面から離れるときだけ、法線に沿う分を取り除いた", "replace": { "    movement -= rotationPlaneNormal *\n        Vector3.Dot(movement, rotationPlaneNormal);\n": "    if (Vector3.Dot(movement, rotationPlaneNormal) > 0f)\n    movement -= rotationPlaneNormal *\n        Vector3.Dot(movement, rotationPlaneNormal);\n" } },
+  { "name": "ごく短い距離でも回した", "replace": { "distance >= 0.001f": "distance > 0f" } },
+  { "name": "ちょうど境目の距離を外した", "replace": { "distance >= 0.001f": "distance > 0.001f" } }
 ]

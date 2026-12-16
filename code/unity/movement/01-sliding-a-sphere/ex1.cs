@@ -1,7 +1,7 @@
-// 描き直しの間隔が違う 2 台で、同じ 1 秒だけ球を動かします。
+// 描き直しの間隔が違う 2 台で、同じ 2 秒だけ球を動かします。
 const float maxSpeed = 10f;
-Move("0.25 秒ごとに 4 回", 0.25f, 4);
-Move("0.125 秒ごとに 8 回", 0.125f, 8);
+Move("0.25 秒ごとに 8 回", 0.25f, 8);
+Move("0.125 秒ごとに 16 回", 0.125f, 16);
 
 static void Move(string name, float deltaTime, int count)
 {

@@ -5,5 +5,7 @@
   { "name": "坂でも真上に跳んだ", "replace": { "velocity += contactNormal * jumpSpeed;": "velocity += new Vector3(0f, 1f, 0f) * jumpSpeed;" } },
   { "name": "平方根の中の 2 を忘れた", "replace": { "-2f * gravityY": "-1f * gravityY" } },
   { "name": "今の速度を捨てた", "replace": { "velocity += contactNormal": "velocity = contactNormal" } },
-  { "name": "法線ではなく Y だけで速さを測った", "replace": { "Vector3.Dot(velocity, contactNormal)": "velocity.y" } }
+  { "name": "法線ではなく Y だけで速さを測った", "replace": { "Vector3.Dot(velocity, contactNormal)": "velocity.y" } },
+  { "name": "Y どうしだけを掛けて速さを測った", "replace": { "Vector3.Dot(velocity, contactNormal)": "velocity.y * contactNormal.y" } },
+  { "name": "平方根の外で高さを掛けた", "replace": { "MathF.Sqrt(-2f * gravityY * jumpHeight)": "MathF.Sqrt(-gravityY) * jumpHeight" } }
 ]

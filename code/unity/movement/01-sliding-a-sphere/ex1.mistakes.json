@@ -3,5 +3,6 @@
   { "name": "入力の前後を高さに入れた", "replace": { "playerInput.x, 0f, playerInput.y": "playerInput.x, playerInput.y, 0f" } },
   { "name": "最高速度を掛け忘れた", "replace": { "playerInput.y) * maxSpeed;": "playerInput.y);" } },
   { "name": "秒数で割った", "replace": { "desiredVelocity * deltaTime": "desiredVelocity * (1f / deltaTime)" } },
-  { "name": "足さずに置き換えた", "replace": { "localPosition +=": "localPosition =" } }
+  { "name": "足さずに置き換えた", "replace": { "localPosition +=": "localPosition =" } },
+  { "name": "1 秒を回数で割り、渡された秒数を使っていない", "replace": { "desiredVelocity * deltaTime": "desiredVelocity * (1f / count)" } }
 ]
