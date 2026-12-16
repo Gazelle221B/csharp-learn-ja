@@ -26,11 +26,13 @@ references:
   - title: "Microsoft Learn: ガベージ コレクションの基礎"
     url: https://learn.microsoft.com/ja-jp/dotnet/standard/garbage-collection/fundamentals
 ---
-import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { resourceDiagrams } from '../../../viz/csharp/ratio-4-resources';
 
 ファイルを開いたら閉じる。通信をつないだら切る。こうした「使い終わったら返すもの」を、返し忘れず、途中で失敗しても確実に返すための仕組みが `IDisposable` と `using` です。このモジュールでは、その基本の形を実際に動かして覚えます。
+
+<MediaFigure id="dispose-and-using" />
 
 ## ガベージコレクションが面倒を見るもの、見ないもの
 

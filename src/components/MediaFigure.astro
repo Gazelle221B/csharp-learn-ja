@@ -1,0 +1,84 @@
+---
+import { mediaItems, type MediaId } from '../data/media';
+
+interface Props {
+  id: MediaId;
+  /** 省くと src/data/media.ts の caption を使います。 */
+  caption?: string;
+}
+
+const { id, caption } = Astro.props;
+const item = mediaItems[id];
+if (!item) throw new Error(`MediaFigure の id が見つかりません: ${id}`);
+---
+
+<figure class="media-figure not-content" data-media-id={id}>
+  {item.video ? (
+    // 自動では再生しません。動きを減らす設定の人と、通信量を抑えたい人のためです。
+    <video
+      controls
+      muted
+      loop
+      playsinline
+      preload="metadata"
+      poster={item.image.src}
+      width="864"
+      height="480"
+      aria-label={item.alt}
+    >
+      <source src={item.video} type="video/mp4" />
+    </video>
+  ) : (
+    <img
+      src={item.image.src}
+      width={item.image.width}
+      height={item.image.height}
+      alt={item.alt}
+      loading="lazy"
+      decoding="async"
+    />
+  )}
+  <figcaption>
+    {caption ?? item.caption}
+    {item.video && <span class="media-note" data-pagefind-ignore>5秒アニメ（音声なし・再生ボタンで動きます）</span>}
+  </figcaption>
+</figure>
+
+<style>
+  .media-figure {
+    margin-inline: 0;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    overflow: hidden;
+    border: 1px solid var(--learn-border);
+    border-radius: 12px;
+    background: var(--sl-color-bg-nav);
+  }
+
+  .media-figure :is(img, video) {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    aspect-ratio: 9 / 5;
+    object-fit: cover;
+  }
+
+  /* 角を丸めるための overflow: hidden で切れないよう、枠の内側に描きます。 */
+  .media-figure video:focus-visible {
+    outline: 3px solid var(--sl-color-accent);
+    outline-offset: -3px;
+  }
+
+  .media-figure figcaption {
+    padding: .625rem .875rem;
+    color: var(--sl-color-text);
+    font-size: .9375rem;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+  }
+
+  .media-note {
+    display: block;
+    font-size: .875rem;
+  }
+</style>

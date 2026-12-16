@@ -27,7 +27,7 @@ references:
   - title: "Microsoft Learn: 例外のベスト プラクティス"
     url: https://learn.microsoft.com/ja-jp/dotnet/standard/exceptions/best-practices-for-exceptions
 ---
-import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { exceptionDiagrams } from '../../../viz/csharp/ratio-6-fundamentals';
 
@@ -35,6 +35,8 @@ import { exceptionDiagrams } from '../../../viz/csharp/ratio-6-fundamentals';
 こうした問題が起きると、プログラムは**例外**（exception）を発生させます。
 その行から先の処理は中断されます。配列の範囲外を読もうとした場合も同様です。
 例外は、「受け止めて、続きを実行できるようにする」ことができます。このモジュールでは、例外の受け止め方と、自分で例外を発生させる方法を学びます。
+
+<MediaFigure id="exceptions" />
 
 ## 例外とは
 

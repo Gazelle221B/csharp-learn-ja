@@ -23,12 +23,14 @@ references:
   - title: "Microsoft Learn: ジャンプ ステートメント - break、 continue、 return、および goto"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/statements/jump-statements
 ---
-import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { loopDiagrams } from '../../../viz/csharp/ratio-5-flow';
 
 「1 から 100 までを足す」「全員の点数を調べる」のように、同じ処理を何度も繰り返したい場面はよくあります。同じ文を 100 回書くわけにはいきません。
 同じ処理を繰り返す仕組みを**ループ**（loop）と呼びます。C# には `while`、`do-while`、`for`、`foreach` があり、このモジュールでは最初の三つを学びます。`foreach` は次の[配列](../04-arrays/)で扱います。
+
+<MediaFigure id="loops" />
 
 ## while: 条件が成り立つ間、繰り返す
 

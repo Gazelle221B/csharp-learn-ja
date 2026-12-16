@@ -27,11 +27,13 @@ references:
   - title: "Microsoft Learn: Task.WhenAll メソッド"
     url: https://learn.microsoft.com/ja-jp/dotnet/api/system.threading.tasks.task.whenall?view=net-10.0
 ---
-import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { asyncDiagrams } from '../../../viz/csharp/ratio-4-async';
 
 通信の返事を待つ、ディスクの読み込みを待つ。こうした「待ち」の間、プログラム全体が固まっては困ります。C# の `async` / `await` を使うと、待ち時間のある処理を、普通の順番どおりの文章のように書けます。このモジュールでは、`await` の前後で実際に何が起きるのかを、出力を見ながら確かめます。
+
+<MediaFigure id="async-await" />
 
 ## なぜ非同期が必要か
 

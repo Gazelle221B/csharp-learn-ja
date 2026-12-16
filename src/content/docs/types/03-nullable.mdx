@@ -27,7 +27,7 @@ references:
   - title: "Microsoft Learn: ?? 演算子と ??= 演算子 - null 結合演算子"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/operators/null-coalescing-operator
 ---
-import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { nullableDiagrams } from '../../../viz/csharp/ratio-5-types';
 import { programReadingDiagrams } from '../../../viz/csharp/program-reading-diagrams';
@@ -36,6 +36,8 @@ import ProgramReadingFigure from '../../../viz/csharp/program-reading-figure.ast
 C# のプログラムで最も多いエラーの 1 つが、`NullReferenceException` です。「何も指していないものを使おうとした」ときに起きます。
 「該当なし」「未入力」「まだ決まっていない」を表したい場面は多いので、null そのものをなくすことはできません。
 このモジュールでは、null を安全に扱うための道具を一通りそろえます。
+
+<MediaFigure id="nullable" />
 
 ## null とは何か
 
