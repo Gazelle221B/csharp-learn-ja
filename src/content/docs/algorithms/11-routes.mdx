@@ -23,7 +23,7 @@ references:
   - title: 'Princeton — ダイクストラ法と最短経路（英語）'
     url: https://algs4.cs.princeton.edu/44sp/
 ---
-import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { figures as f } from '../../../viz/algorithms/last-routes';
 import Harbor from '../../../viz/algorithms/last-harbor.astro';
@@ -36,6 +36,8 @@ import Harbor from '../../../viz/algorithms/last-harbor.astro';
 
 港1から3への2分も足すと、2区間で11分と、3区間で5分です。
 この回では同じ航路で「行けるか」「最少何区間か」「最短何分か」を順に解きます。
+
+<MediaFigure id="graph-routes" />
 
 ## 行ける向きだけを書き出す
 

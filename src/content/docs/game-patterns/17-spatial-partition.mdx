@@ -27,13 +27,15 @@ references:
     url: https://docs.unity3d.com/6000.0/Documentation/Manual/class-PhysicsManager.html
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { spatialPartitionDiagrams } from '../../../viz/game-patterns/diagrams-13to17';
 import sceneCode from '../../../../unity/Assets/GamePatterns/17-spatial-partition/Scripts/GamePatterns17Scene.cs?raw';
 
 [第16回](../16-dirty-flag/)では、計算し直す回数を減らしました。この回は、たくさんの物の中から**近くにある物だけ**を探す手間を減らします。
 題材は、ハトがたくさんいる公園です。子どもが歩くと、近くのハトが飛び立ちます。そのために、毎フレーム「子どもの近くにいるハト」を探します。
+
+<MediaFigure id="spatial-partition" />
 
 ## 全部と比べる
 

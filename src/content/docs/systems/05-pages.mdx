@@ -23,7 +23,7 @@ references:
   - title: 'ウィスコンシン大学 OSTEP — ページフォールトの処理（英語・PDF）'
     url: https://pages.cs.wisc.edu/~remzi/OSTEP/vm-beyondphys.pdf
 ---
-import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import AddressSplit from '../../../viz/systems/AddressSplit.astro';
 import PageFrames from '../../../viz/systems/PageFrames.astro';
@@ -36,6 +36,8 @@ import { figures as f } from '../../../viz/systems/pages-figures';
 
 [前の回](../04-process/)で、プロセスは主記憶を別々に持つと書きました。けれども、機械にある主記憶は 1 つです。
 2 つのプロセスが同じ 5 番地を使っても混ざらないのは、作文と同じように「貼った場所の表」があるからです。
+
+<MediaFigure id="memory-pages" />
 
 ## 番地を、何枚目の何行目かに分ける
 

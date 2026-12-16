@@ -23,12 +23,14 @@ references:
   - title: 'SQLite — EXPLAIN QUERY PLAN の読み方（英語）'
     url: https://www.sqlite.org/eqp.html
 ---
-import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import { diagrams } from '../../../viz/database/06-index.mjs';
 
 朝の画面には「これまで一番長くいれた煎茶」を一杯だけ出します。
 毎朝ノートを開いて全てのページをめくるか、茶葉別の見出しを用意するか。
 見つけた結果を付箋に書いておく手もあります。新しい一杯を記録したとき、その付箋はどうなるでしょう。
+
+<MediaFigure id="database-index" />
 
 実行例と演習は **C# の模型** です。数えるのは調べた要素や読み直した回数です。
 **SQLite 用の SQL** は、空のデータベースで次の準備から順に試します。
