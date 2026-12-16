@@ -5,5 +5,6 @@
   { "name": "目標より遅い物を返した", "replace": { "velocityY >= speed": "velocityY < speed" } },
   { "name": "速い物も目標の速さにそろえた", "replace": { "return velocityY;\n    if": "return speed;\n    if" } },
   { "name": "目標に、speed ではなく acceleration を渡した", "replace": { "velocityY, speed, acceleration *": "velocityY, acceleration, acceleration *" } },
-  { "name": "変えられる量を、speed から求めた", "replace": { "velocityY, speed, acceleration *": "velocityY, speed, speed *" } }
+  { "name": "変えられる量を、speed から求めた", "replace": { "velocityY, speed, acceleration *": "velocityY, speed, speed *" } },
+  { "name": "Acceleration が 0 のときは、速い物も遅くした", "replace": { "if (velocityY >= speed) return velocityY;": "if (velocityY >= speed && acceleration > 0f) return velocityY;" } }
 ]

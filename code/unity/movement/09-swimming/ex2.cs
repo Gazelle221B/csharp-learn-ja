@@ -15,6 +15,7 @@ ShowStep("強い浮力で下へ", 1f, 1f, 1.5f, -1f);
 ShowStep("沈みながらさらに下へ", -1f, 1f, 1f, -1f);
 ShowStep("入力を離して減速", 2f, 1f, 1f, 0f);
 ShowStep("入力なしで沈む", -2f, 1f, 1f, 0f);
+ShowStep("止まった所から浮く", 0f, 0.75f, 1.5f, 0f);
 ShowStep("最高速で上へ", 5f, 0.5f, 1f, 1f);
 
 static float FixedUpdateY(

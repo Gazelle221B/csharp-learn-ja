@@ -9,5 +9,6 @@
   { "name": "ジャンプのちょうど 2 回後だけを休ませた", "replace": { "stepsSinceLastJump <= 2": "stepsSinceLastJump == 2" } },
   { "name": "面から離れる速さではなく、上下の速さで判断した", "replace": { "if (leavingSpeed > 0f)": "if (velocity.y >= 0f)" } },
   { "name": "離れてちょうど 2 回目だけを外した", "replace": { "stepsSinceLastGrounded > 1": "stepsSinceLastGrounded == 2" } },
-  { "name": "内積で X どうしを足し忘れた", "replace": { "Vector3.Dot(velocity, normal)": "(velocity.y * normal.y + velocity.z * normal.z)" } }
+  { "name": "内積で X どうしを足し忘れた", "replace": { "Vector3.Dot(velocity, normal)": "(velocity.y * normal.y + velocity.z * normal.z)" } },
+  { "name": "上向きの速度なら、坂へ向かっていても向きを変えた", "replace": { "if (leavingSpeed > 0f)": "if (velocity.y > 0f || leavingSpeed > 0f)" } }
 ]

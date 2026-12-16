@@ -18,6 +18,8 @@ Show("右へ下る坂へ出る",
     SnapVelocity(new Vector3(5f, 0f, 0f), sideDownhill));
 Show("下りながら離れる",
     SnapVelocity(new Vector3(0f, -1f, 5f), downhill));
+Show("上りながら坂へ向かう",
+    SnapVelocity(new Vector3(-5f, 1f, 0f), sideDownhill));
 Show("床へ落ちる", SnapVelocity(new Vector3(3f, -4f, 0f), floor));
 
 static bool CanSnap(
