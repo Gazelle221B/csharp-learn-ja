@@ -93,4 +93,14 @@ export const conversionDiagrams = {
     ],
     edges: [['double', 'x'], ['decimal', 'y'], ['x', 'difference'], ['y', 'equal'], ['difference', 'range'], ['range', 'close']],
   },
+  chooseWay: {
+    summary: '何を何に変えたいかで道具を選びます。広い型へはそのまま、狭い型へはキャスト、文字列からは TryParse、文字列へは ToString です。',
+    rows: [
+      [{ id: 'what', label: '変えたいものは何？' }],
+      [{ id: 'number', label: '数を、別の型の数へ' }, { id: 'text', label: '文字列と数の間で' }],
+      [{ id: 'wide', label: 'int → double', detail: '欠けない' }, { id: 'narrow', label: 'double → int', detail: '小数部が欠ける' }, { id: 'toNumber', label: '文字列 → 数', detail: '失敗しうる' }, { id: 'toText', label: '数 → 文字列', detail: '失敗しない' }],
+      [{ id: 'auto', label: 'そのまま', detail: 'double d = i;', code: true, tone: 'success' }, { id: 'cast', label: 'キャスト', detail: '(int)d', code: true, tone: 'success' }, { id: 'try', label: '成否も聞く', detail: 'int.TryParse', code: true, tone: 'success' }, { id: 'string', label: '文字にする', detail: 'ToString()', code: true, tone: 'success' }],
+    ],
+    edges: [['what', 'number'], ['what', 'text'], ['number', 'wide'], ['number', 'narrow'], ['text', 'toNumber'], ['text', 'toText'], ['wide', 'auto'], ['narrow', 'cast'], ['toNumber', 'try'], ['toText', 'string']],
+  },
 } satisfies Record<string, ConceptDiagram>;

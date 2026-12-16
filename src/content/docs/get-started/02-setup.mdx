@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 2
 module:
-  minutes: 25
+  minutes: 30
   level: 初級
   objectives:
     - .NET 10 SDK をインストールして、バージョンを確認できる
@@ -26,13 +26,16 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/core/tools/dotnet-run
 ---
 import { Tabs, TabItem } from '@astrojs/starlight/components';
-import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { setupDiagrams } from '../../../viz/csharp/ratio-4-setup';
 
 このコースの演習は、このサイトだけで最後まで進められます。
 それでも自分のパソコンに環境を作っておくと、自作のプログラムを書いたり、ファイルを扱ったりできます。
 このモジュールでは、.NET 10 SDK を入れて、最初のプログラムを動かすところまで進みます。
+することは 3 つです。**道具を入れる、書く場所を決める、動かす**。この順に進めます。
+
+<MediaFigure id="dotnet-workbench" />
 
 :::note
 スマホやタブレットだけで学ぶ場合は、このモジュールを読み飛ばして構いません。
@@ -43,7 +46,8 @@ import { setupDiagrams } from '../../../viz/csharp/ratio-4-setup';
 
 ## .NET 10 SDK をインストールする
 SDK(プログラムを作るための道具一式)を入れます。Windows や macOS など、お使いの OS のタブを選んでください。
-コマンドは、パソコンに文字で伝える指示です。文字で指示を入力する画面を **ターミナル**(terminal)と呼びます。
+入れるときは、マウスの代わりに文字で指示を出します。この文字の指示を **コマンド** と呼びます。
+コマンドを入力する画面は **ターミナル**(terminal)です。1 行書いて Enter キーを押すと、1 つ実行されます。
 
 <ConceptDiagram diagram={setupDiagrams.installation} />
 
@@ -124,6 +128,8 @@ dotnet --version
 
 迷ったら Visual Studio Code から始めてください。このコースのコードは、どのエディターでも同じように動きます。
 
+<ConceptDiagram diagram={setupDiagrams.chooseEditor} />
+
 ## コンソールアプリを作って動かす
 ターミナルで文字を表示したり、入力を受け取ったりするプログラムを **コンソールアプリ** と呼びます。
 ここでは、`Hello, World!` と表示するコンソールアプリを作ります。
@@ -135,9 +141,12 @@ cd Hello
 dotnet run
 ```
 
-1 行目は、書き始めに使える見本(テンプレート)をもとに、必要なファイルを `Hello` フォルダーに作ります。
-`cd Hello` で、ターミナルの作業場所をそのフォルダーに移します。
-`dotnet run` は、ファイルをコンパイルして、動かせる形にそろえてから実行します。動かせる形にする作業を **ビルド**(build)と呼びます。
+3 行は、**「作る → 移る → 動かす」** の順に並んでいます。
+
+1. `dotnet new console -o Hello` は、書き始めに使える見本(テンプレート)をもとに、必要なファイルを `Hello` フォルダーに作ります。
+2. `cd Hello` は、ターミナルの作業場所を、できたフォルダーの中に移します。
+3. `dotnet run` は、ファイルをコンパイルして、動かせる形にそろえてから実行します。動かせる形にする作業を **ビルド**(build)と呼びます。
+
 画面に `Hello, World!` と出れば成功です。
 
 1 つのアプリを作るのに使うコードと設定をまとめたものを **プロジェクト** と呼びます。
@@ -151,6 +160,9 @@ dotnet run
 <ConceptDiagram diagram={setupDiagrams.projectLocation} />
 
 `Program.cs` を開いて、表示する文字を書き換えて保存し、もう一度 `dotnet run` してみてください。変更が反映されます。
+「直したのに前の文字が出る」ときは、まず保存を忘れていないか確かめましょう。
+
+<ConceptDiagram diagram={setupDiagrams.saveThenRun} />
 
 <Viz id="step-diagram" caption="エディターで保存し、ターミナルで動かします。画面を模した図です。" props={{
   title: '書く場所と動かす場所',
@@ -167,11 +179,22 @@ dotnet run
   ],
 }} />
 
+手元に環境がなくても、同じ書き換えをここで試せます。
+
+<Exercise id="gs-02-ex2" title="見本に 1 行書き足す" starter="get-started/02-setup/ex2.starter.cs" solution="get-started/02-setup/ex2.cs" hints={["1 行目の文は残します。その下に、同じ形の文をもう 1 つ書きます。", "Console.WriteLine のかっこの中に、引用符で囲んだ文字を書きます。最後に ; を付けます。"]}>
+初期コードの 1 行目は、`dotnet new console` で作った `Program.cs` と同じ文です。この文を残したまま、下に文を 1 つ書き足して、次の 2 行を表示してください。
+
+```text
+Hello, World!
+書き足して保存しました
+```
+</Exercise>
+
 ## 1 ファイルだけで動かす
 .NET 10 では、プロジェクトを作らなくても、`.cs` ファイル 1 つだけを直接実行できます。
 短い試し書きや、このサイトのサンプルを手元で動かすときに便利です。
 
-手元で試すときは、先ほどの `Hello` の隣に空の `Try` フォルダーを作ります。二つの例が混ざらないように、次のコードは `Try` の中に `app.cs` という名前で保存しましょう。
+手元で試すときは、先ほどの `Hello` の隣に空の `Try` フォルダーを作ります。2 つの例が混ざらないように、次のコードは `Try` の中に `app.cs` という名前で保存しましょう。
 
 <ConceptDiagram diagram={setupDiagrams.chooseFolder} />
 
@@ -193,10 +216,28 @@ dotnet run app.cs
 コードをいくつかのファイルに分けたくなったら、`dotnet new console` でプロジェクトを用意できます。
 :::
 
+ここまでのコマンドを、役目ごとに並べます。全部を暗記せず、必要なときにこの図へ戻ってきてください。
+
+<ConceptDiagram diagram={setupDiagrams.commandRoles} />
+
+前の回で学んだ「1 行受け取る」も使って、ターミナルのまねをしてみましょう。
+
+<Exercise id="gs-02-ex3" title="入力したコマンドを表示する" starter="get-started/02-setup/ex3.starter.cs" solution="get-started/02-setup/ex3.cs" hints={["書き足す文は 2 つです。まず受け取った 1 行を表示し、次に決まった文字を表示します。", "1 行受け取る命令は Console.ReadLine() です。表示する命令のかっこの中に書きます。"]}>
+標準入力には、1 ファイルを動かすコマンドが 1 行入っています。受け取った 1 行をそのまま表示し、最後の行も書き足してください。
+
+```text
+入力したコマンド
+dotnet run app.cs
+ファイルが動きました
+```
+
+1 行受け取る書き方は、[入力を受け取るプログラム](../01-what-is-csharp/#入力を受け取るプログラム) で見直せます。
+</Exercise>
+
 ## 演習
 環境が整っているか、ここでも確かめます。
 
-<Exercise id="gs-02-ex1" title="準備完了を表示する" starter="get-started/02-setup/ex1.starter.cs" solution="get-started/02-setup/ex1.cs" hints={["`Console.WriteLine` のかっこの中で、`\"` に囲まれた文字を書き換えます。"]}>
+<Exercise id="gs-02-ex1" title="準備完了を表示する" starter="get-started/02-setup/ex1.starter.cs" solution="get-started/02-setup/ex1.cs" hints={["Console.WriteLine のかっこの中で、\" に囲まれた文字を書き換えます。"]}>
 次の 1 行を表示してください。手元の環境で `dotnet run ex1.cs` として動かしても構いません。
 
 ```text
@@ -217,9 +258,10 @@ dotnet run app.cs
 ## まとめ
 
 <Summary>
-- OS に合わせて .NET 10 SDK を入れ、`dotnet --version` で確認します。
+- OS に合わせて .NET 10 SDK を入れ、ターミナルを開き直して `dotnet --version` で確認します。
 - エディターは Visual Studio Code(C# Dev Kit)か Visual Studio が定番です。
-- `dotnet new console` で見本をもとにファイルを作り、`dotnet run` で動かします。
+- プロジェクトは「作る → 移る → 動かす」の順です。`dotnet new console`、`cd`、`dotnet run` を使います。
+- 書き換えたら、保存してから動かします。
 - .NET 10 では `dotnet run app.cs` で、1 ファイルだけのプログラムを動かせます。
 - 手元の環境がなくても、このサイトの実行機能でコースを進められます。
 </Summary>

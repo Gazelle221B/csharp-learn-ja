@@ -272,4 +272,49 @@ export const operatorDiagrams = {
     edges: [['sum', 'compare'], ['compare', 'orLast'], ['compare', 'orInside'], ['orLast', 'skipRight'],
       ['orInside', 'andLast'], ['skipRight', 'r'], ['andLast', 'r2']],
   },
+  divisible: {
+    summary: '4 で割った余りが 0 なら割り切れる、0 でなければ割り切れない、と余りを 0 と比べるだけで調べられます。',
+    rows: [
+      [
+        { id: 'twelve', label: '4 個ずつ分ける 12 個', detail: '●●●● ●●●● ●●●●' },
+        { id: 'fourteen', label: '4 個ずつ分ける 14 個', detail: '●●●● ●●●● ●●●● ●●' },
+      ],
+      [
+        { id: 'zero', label: '余りは', detail: '12 % 4 → 0', code: true, tone: 'value' },
+        { id: 'two', label: '余りは', detail: '14 % 4 → 2', code: true, tone: 'value' },
+      ],
+      [
+        { id: 'compareZero', label: '0 と等しいか', detail: '0 == 0', code: true },
+        { id: 'compareTwo', label: '0 と等しいか', detail: '2 == 0', code: true },
+      ],
+      [
+        { id: 'yes', label: '割り切れる', detail: 'true', code: true, tone: 'success' },
+        { id: 'no', label: '割り切れない', detail: 'false', code: true, tone: 'warning' },
+      ],
+    ],
+    edges: [['twelve', 'zero'], ['fourteen', 'two'], ['zero', 'compareZero'], ['two', 'compareTwo'],
+      ['compareZero', 'yes'], ['compareTwo', 'no']],
+  },
+  guardOrder: {
+    summary: '0 でないかを左側で先に確かめれば割り算を省けますが、割り算を左側に書くと、確かめる前に 0 で割って止まります。',
+    rows: [
+      [
+        { id: 'guard', label: '確認を左に書く', detail: 'divisor != 0 && …', code: true },
+        { id: 'divide', label: '割り算を左に書く', detail: '10 / divisor > 1 && …', code: true },
+      ],
+      [
+        { id: 'false', label: 'divisor は 0', detail: '0 != 0 → false', code: true, tone: 'value' },
+        { id: 'zero', label: 'divisor は 0', detail: '10 / 0', code: true, tone: 'warning' },
+      ],
+      [
+        { id: 'skip', label: '右側の割り算を省く' },
+        { id: 'error', label: '計算を続けられない', detail: '例外', tone: 'warning' },
+      ],
+      [
+        { id: 'next', label: '答えは false', detail: '次の文へ進む', tone: 'success' },
+        { id: 'stop', label: 'プログラムが止まる', tone: 'warning' },
+      ],
+    ],
+    edges: [['guard', 'false'], ['divide', 'zero'], ['false', 'skip'], ['zero', 'error'], ['skip', 'next'], ['error', 'stop']],
+  },
 } satisfies Record<string, ConceptDiagram>;

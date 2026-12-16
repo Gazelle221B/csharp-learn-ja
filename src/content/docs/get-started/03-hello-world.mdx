@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 3
 module:
-  minutes: 25
+  minutes: 30
   level: 初級
   objectives:
     - Console.WriteLine と Console.Write を使い分けて表示できる
@@ -26,7 +26,7 @@ references:
   - title: "Microsoft Learn: コード コメント - // と /* - */"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/tokens/comments
 ---
-import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { helloWorldDiagrams } from '../../../viz/csharp/hello-world-diagrams';
 
@@ -38,6 +38,7 @@ import { helloWorldDiagrams } from '../../../viz/csharp/hello-world-diagrams';
 C# 9 以降では、ファイルに実行したい文をそのまま書き始められます。
 たとえば、下の例は `Console.WriteLine` の文だけで、あいさつを表示します。
 ファイルに直接書く文を **トップレベルステートメント**(top-level statements)と呼びます。
+名前は長いですが、「ファイルにそのまま書いた文」のことです。
 
 <Run src="get-started/03-hello-world/hello.cs" />
 
@@ -45,6 +46,7 @@ C# 9 以降では、ファイルに実行したい文をそのまま書き始め
 `Console.WriteLine("…");` は、表示してほしいと伝える 1 つの文です。この文は `;` で終わります。
 `Console` は、文字を表示したり入力を受け取ったりするための部品です。その文字をやりとりする画面を **コンソール** と呼びます。
 `WriteLine` は、「表示して次の行に移る」という働きに付いた名前です。こうした名前付きの処理を **メソッド**(method)と呼びます。
+`Console.WriteLine` の `.` は「の」と読むと分かりやすくなります。「`Console` の `WriteLine`」です。
 
 ここでは `"はじめまして、C#"` のように、表示する文字をコードに直接書いています。
 この書き方では `"` で囲むと、C# が表示する文字の並びとして読み取れます。
@@ -53,8 +55,9 @@ C# 9 以降では、ファイルに実行したい文をそのまま書き始め
 
 <ConceptDiagram diagram={helloWorldDiagrams.statement} />
 
-## 改行する Write、しない Write
+## 改行する WriteLine、しない Write
 `Console.WriteLine` は表示のあとで改行しますが、`Console.Write` は改行しません。
+**名前に `Line`(行)が付いていたら、行を変える** と覚えましょう。
 
 <Run src="get-started/03-hello-world/write.cs" />
 
@@ -82,6 +85,19 @@ C# 9 以降では、ファイルに実行したい文をそのまま書き始め
 
 <ConceptDiagram diagram={helloWorldDiagrams.lastLines} />
 
+行が変わるのは、`WriteLine` で表示した **あと** です。どの文を `WriteLine` にするかで、改行の場所が決まります。
+
+<ConceptDiagram diagram={helloWorldDiagrams.breakPlace} />
+
+<Exercise id="gs-03-ex4" title="お店の札を 2 行にする" starter="get-started/03-hello-world/ex4.starter.cs" solution="get-started/03-hello-world/ex4.cs" hints={["まず、そのまま実行します。どの文字のあとで行を変えたいかを、画面で確かめます。", "行を変えたい場所の文を、表示したあとで改行するメソッドに変えます。"]}>
+初期コードを実行すると、全部が 1 行につながります。1 か所だけ直して、次の 2 行にしてください。
+
+```text
+営業中
+10:00 - 18:00
+```
+</Exercise>
+
 ## コメントで意図を残す
 コメントは、コンパイラが無視するメモです。コードを読む人(未来の自分も含みます)に意図を伝えます。
 
@@ -107,11 +123,17 @@ C# 9 以降では、ファイルに実行したい文をそのまま書き始め
 ## 入力を受け取る
 `Console.ReadLine()` は、プログラムに渡された文字を 1 行読み取ります。
 プログラムが普段使うこの入力の受け口を **標準入力** と呼びます。ターミナルで動かすと、通常はキーボードから入力します。
+
+<MediaFigure id="console-io" />
+
 下の例では、標準入力欄に `カレー` が入っています。値を書き換えて試してください。
 
 <Run src="get-started/03-hello-world/readline.cs" />
 
-読み取った文字列は、`food` という名前の **変数** に入ります。`string` は文字列を表す型の名前です。
+読み取った文字列は、`food` という名前の **変数** に入ります。変数は、値をあとで使うためにしまっておく、名前付きの箱です。
+`string` は文字列を表す型の名前です。箱の作り方は、次の回でくわしく学びます。
+
+`food` には `"` を付けません。`"food"` と書くと、箱の中身ではなく、`food` という 4 文字が表示されます。
 `+` で文字列をつなぐと、入力が `カレー` の場合は `あなたの好物は カレー ですね` と表示されます。
 
 <ConceptDiagram diagram={helloWorldDiagrams.readLine} />
@@ -125,6 +147,18 @@ C# 9 以降では、ファイルに実行したい文をそのまま書き始め
 :::
 
 <ConceptDiagram diagram={helloWorldDiagrams.inputEnd} />
+
+読み取った文字を、自分の文の間に入れてみましょう。
+
+<Exercise id="gs-03-ex3" title="名前を読んであいさつする" starter="get-started/03-hello-world/ex3.starter.cs" solution="get-started/03-hello-world/ex3.cs" hints={["name の前後を + でつなげます。", "「こんにちは、」の後ろと「さん!」の前に、name を挟みます。"]}>
+標準入力から名前を 1 行読み取り、あいさつを表示してください。入力が `ゆうき` のとき、出力は次のとおりです。
+
+```text
+こんにちは、ゆうきさん!
+```
+</Exercise>
+
+<ConceptDiagram diagram={helloWorldDiagrams.greeting} />
 
 ## Main メソッドとの関係
 プログラムには、どこから動かすかを示す開始場所が要ります。
@@ -148,8 +182,12 @@ C# 9 以降では、ファイルに実行したい文をそのまま書き始め
 
 ## よくあるコンパイルエラー
 エラーが出ても慌てなくて大丈夫です。メッセージには、直すためのヒントが書かれています。
+
+<MediaFigure id="compile-error-fix" />
+
 エラーは `ファイル名(行,桁): error CSxxxx: メッセージ` の形で表示されます。
-`行,桁` の 2 つの数字で、何行目の何文字目かが分かります。行番号、メッセージ、コード番号の順に確認します。
+`行,桁` の 2 つの数字で、何行目の何文字目かが分かります。**「どこ(行番号) → 何が(メッセージ)」** の順に読みましょう。
+コード番号の `CSxxxx` は、調べものをするときの手がかりになります。
 
 | コード | メッセージの意味 | 原因の例 |
 |---|---|---|
@@ -176,9 +214,27 @@ Console.WriteLine("さようなら");
 
 <ConceptDiagram diagram={helloWorldDiagrams.unclosedText} />
 
-## 演習
+ここまでの直し方は、いつも同じ手順です。
 
-<Exercise id="gs-03-ex1" title="3 行を表示する" starter="get-started/03-hello-world/ex1.starter.cs" solution="get-started/03-hello-world/ex1.cs" hints={["`Console.WriteLine` を 3 回書きます。", "1 行分の文字を `\"` で囲み、1 回分の `Console.WriteLine` のかっこに書きます。"]}>
+<ConceptDiagram diagram={helloWorldDiagrams.repairLoop} />
+
+わざとエラーを出して、直す練習をします。
+
+<Exercise id="gs-03-ex5" title="エラーを 2 か所直す" starter="get-started/03-hello-world/ex5.starter.cs" solution="get-started/03-hello-world/ex5.cs" hints={["1 つ目の文には、文の終わりの記号がありません。", "2 つ目の文は、先頭の部品の名前を見ます。小文字と大文字は別の文字として扱われます。"]}>
+初期コードの下の 2 行は、エラーになるので `//` で止めてあります。
+1 行目の `//` を外して実行し、メッセージを読んで直します。直ったら、2 行目も同じように進めてください。
+
+```text
+修理を始めます
+1 か所目を直しました
+2 か所目を直しました
+```
+</Exercise>
+
+## 演習
+見本を見ずに書けるか、確かめます。
+
+<Exercise id="gs-03-ex1" title="3 行を表示する" starter="get-started/03-hello-world/ex1.starter.cs" solution="get-started/03-hello-world/ex1.cs" hints={["Console.WriteLine を 3 回書きます。", "1 行分の文字を \" で囲み、1 回分の Console.WriteLine のかっこに書きます。"]}>
 次の 3 行を表示してください。
 
 ```text
@@ -190,7 +246,7 @@ Console.WriteLine("さようなら");
 
 <ConceptDiagram diagram={helloWorldDiagrams.seasons} />
 
-<Exercise id="gs-03-ex2" title="同じ行につなげて表示する" starter="get-started/03-hello-world/ex2.starter.cs" solution="get-started/03-hello-world/ex2.cs" hints={["`Write` は改行しないので、同じ行に続けて表示されます。", "最後の 1 つだけ `WriteLine` にすると、行の終わりで改行されます。"]}>
+<Exercise id="gs-03-ex2" title="同じ行につなげて表示する" starter="get-started/03-hello-world/ex2.starter.cs" solution="get-started/03-hello-world/ex2.cs" hints={["Write は改行しないので、同じ行に続けて表示されます。", "最後の 1 つだけ WriteLine にすると、行の終わりで改行されます。"]}>
 `Console.Write` を使って、次の 1 行を表示してください。`-` も 1 つずつ別に出力します。
 
 ```text
@@ -199,16 +255,6 @@ Console.WriteLine("さようなら");
 </Exercise>
 
 <ConceptDiagram diagram={helloWorldDiagrams.cities} />
-
-<Exercise id="gs-03-ex3" title="名前を読んであいさつする" starter="get-started/03-hello-world/ex3.starter.cs" solution="get-started/03-hello-world/ex3.cs" hints={["`name` の前後を `+` でつなげます。", "「こんにちは、」の後ろと「さん!」の前に、`name` を挟みます。"]}>
-標準入力から名前を 1 行読み取り、あいさつを表示してください。入力が `ゆうき` のとき、出力は次のとおりです。
-
-```text
-こんにちは、ゆうきさん!
-```
-</Exercise>
-
-<ConceptDiagram diagram={helloWorldDiagrams.greeting} />
 
 ## 知識チェック
 
@@ -228,7 +274,7 @@ Console.WriteLine("さようなら");
 - `WriteLine` は表示して改行、`Write` は改行しません。
 - コメントは `//`、`/* */`、`///` の 3 種類で、「なぜ」を書くと役に立ちます。
 - `Console.ReadLine()` で 1 行の入力を文字列として受け取れます。
-- エラーメッセージは、行番号、メッセージ、コード番号の順に読み、上から直します。
+- エラーは「どこ → 何が」の順に読み、上から 1 か所ずつ直します。
 </Summary>
 
 次は、値を入れておく「変数」と「型」を学びます。→ [変数と型](../04-variables-and-types/)

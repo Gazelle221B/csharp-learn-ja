@@ -192,4 +192,24 @@ export const variablesDiagrams = {
     ['height を読む', '5'],
     ['高さの表示', '高さ: 5', 'success'],
   ]),
+  addToSame: lanes('= の右側を先に計算し、できた 22 を左の箱へ入れるので、同じ age という名前を両側に書けます。', [
+    ['今の age', '21', 'value'],
+    ['= の右側を先に計算', 'age + 1 → 21 + 1'],
+    ['計算の答え', '22'],
+    ['= の左側の箱へ入れる', 'age: 21 → 22', 'value'],
+    ['age を表示', '22', 'success'],
+  ]),
+  placeOfBox: lanes('ブロックの中で作った箱は } で使えなくなり、{ の前で作った箱は、中で入れ直した値を持ったまま外でも使えます。', [
+    ['{ に入る', '箱はまだない'],
+    ['中で箱を作る', 'int count = 1;', 'value'],
+    ['中で入れ直す', 'count: 1 → 2'],
+    ['} から出る', '箱はもう使えない', 'warning'],
+    ['外で count を読む', 'コンパイルエラー', 'warning'],
+  ], [
+    ['{ の前で箱を作る', 'int count = 1;', 'value'],
+    ['{ に入る', 'count は使える'],
+    ['中で入れ直す', 'count: 1 → 2'],
+    ['} から出る', '箱は残っている', 'value'],
+    ['外で count を読む', '2', 'success'],
+  ]),
 } satisfies Record<string, ConceptDiagram>;

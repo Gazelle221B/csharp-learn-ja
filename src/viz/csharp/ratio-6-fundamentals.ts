@@ -110,6 +110,36 @@ export const introDiagrams = {
     ],
     edges: [['prompt', 'stdin'], ['stdin', 'read'], ['read', 'write'], ['write', 'out']],
   },
+  cooking: {
+    summary: '左の料理と右のプログラムは、同じ段どうしが対応します。訳す係のコンパイラと動かす係のランタイムは、どちらも SDK に入っています。',
+    rows: [
+      [{ id: 'recipe', label: '料理: レシピを書く' }, { id: 'code', label: 'プログラム: C# で書く' }],
+      [{ id: 'rewrite', label: '書き直す係', detail: '読める手順書にする', tone: 'reference' }, { id: 'compiler', label: 'コンパイラ', detail: '実行用の形に訳す', tone: 'reference' }],
+      [{ id: 'cook', label: '作る係', detail: '手順書を読んで作る', tone: 'reference' }, { id: 'runtime', label: 'ランタイム', detail: '訳した指示を行う', tone: 'reference' }],
+      [{ id: 'dish', label: '料理ができる', tone: 'success' }, { id: 'screen', label: '画面に文字が出る', tone: 'success' }],
+    ],
+    edges: [['recipe', 'rewrite'], ['rewrite', 'cook'], ['cook', 'dish'], ['code', 'compiler'], ['compiler', 'runtime'], ['runtime', 'screen']],
+  },
+  swapLines: {
+    summary: '画面に出る順番は、文の中身ではなく、文を書いた場所で決まります。上下を入れ替えると、画面の行も入れ替わります。',
+    rows: [
+      [{ id: 'a1', label: '上の文', detail: '「起きる」を表示' }, { id: 'b1', label: '上の文', detail: '「食べる」を表示', tone: 'reference' }],
+      [{ id: 'a2', label: '下の文', detail: '「食べる」を表示', tone: 'reference' }, { id: 'b2', label: '下の文', detail: '「起きる」を表示' }],
+      [{ id: 'a3', label: '上から順に実行' }, { id: 'b3', label: '上から順に実行' }],
+      [{ id: 'a4', label: '画面', detail: '起きる\n食べる', tone: 'success' }, { id: 'b4', label: '入れ替えた後の画面', detail: '食べる\n起きる', tone: 'success' }],
+    ],
+    edges: [['a1', 'a2'], ['b1', 'b2'], ['a2', 'a3'], ['b2', 'b3'], ['a3', 'a4'], ['b3', 'b4']],
+  },
+  sameCode: {
+    summary: 'コードは 1 文字も変えていません。標準入力の文字を変えるだけで、画面に出る文字が変わります。',
+    rows: [
+      [{ id: 'in1', label: '標準入力', detail: 'Hanako', tone: 'value' }, { id: 'in2', label: '別の標準入力', detail: 'Taro', tone: 'value' }],
+      [{ id: 'read', label: 'どちらも同じコードが 1 行受け取る', detail: 'Console.ReadLine()', code: true, tone: 'reference' }],
+      [{ id: 'write', label: '受け取った文字を、そのまま渡す', detail: 'Console.WriteLine', code: true, tone: 'reference' }],
+      [{ id: 'out1', label: '画面の 2 行目', detail: 'Hanako', tone: 'success' }, { id: 'out2', label: '画面の 2 行目', detail: 'Taro', tone: 'success' }],
+    ],
+    edges: [['in1', 'read'], ['in2', 'read'], ['read', 'write'], ['write', 'out1'], ['write', 'out2']],
+  },
 } satisfies Record<string, ConceptDiagram>;
 
 export const methodDiagrams = {

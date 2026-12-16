@@ -167,4 +167,22 @@ export const stringsDiagrams = {
     ],
     edges: [['price', 'group'], ['rate', 'mark'], ['discount', 'cents'], ['group', 'output'], ['mark', 'output'], ['cents', 'output']],
   },
+  newlineInPath: {
+    summary: '"C:\\new" は \\n を改行と読むため、エラーは出ないまま 2 行に分かれます。@ を付けると、書いたとおりに表示されます。',
+    rows: [
+      [{ id: 'plain', label: '@ を付けない', detail: '"C:\\new"', code: true, tone: 'warning' }, { id: 'at', label: '@ を付ける', detail: '@"C:\\new"', code: true, tone: 'value' }],
+      [{ id: 'pair', label: '\\ と n を組にする', detail: '\\n は改行' }, { id: 'each', label: '1 文字ずつ読む', detail: '\\ も n もただの文字' }],
+      [{ id: 'split', label: '画面は 2 行になる', detail: 'C:\new', tone: 'warning' }, { id: 'ok', label: '画面は 1 行', detail: 'C:\\new', tone: 'success' }],
+    ],
+    edges: [['plain', 'pair'], ['at', 'each'], ['pair', 'split'], ['each', 'ok']],
+  },
+  chooseLiteral: {
+    summary: '文の中に何があるかで書き方を選びます。\\ が多ければ @、" が多いか複数行なら三重の引用符、どちらもなければ普通の引用符で足ります。',
+    rows: [
+      [{ id: 'look', label: '表示したい文の中を見る' }],
+      [{ id: 'none', label: '普通の文字だけ', detail: 'こんにちは' }, { id: 'slash', label: '\\ が多い', detail: 'C:\\Users\\taro' }, { id: 'quote', label: '" が多い、複数行', detail: '"name": "taro"' }],
+      [{ id: 'normal', label: '普通の文字列', detail: '"…"', code: true, tone: 'success' }, { id: 'verbatim', label: '逐語的文字列', detail: '@"…"', code: true, tone: 'success' }, { id: 'raw', label: '生文字列', detail: '"""…"""', code: true, tone: 'success' }],
+    ],
+    edges: [['look', 'none'], ['look', 'slash'], ['look', 'quote'], ['none', 'normal'], ['slash', 'verbatim'], ['quote', 'raw']],
+  },
 } satisfies Record<string, ConceptDiagram>;

@@ -31,7 +31,7 @@ export const conceptRecaps = {
   "console-write": {
     recap: "Console.Write(...) は、表示した後も同じ行を使います。続けて表示すると、文字が横につながります。",
     example: "Console.Write(\"赤\");\nConsole.Write(\"青\");",
-    heading: { path: "改行する Write、しない Write", course: "品名を読んで売り場の札を出す" },
+    heading: { path: "改行する WriteLine、しない Write", course: "品名を読んで売り場の札を出す" },
   },
   "console-read-line": {
     recap: "Console.ReadLine() は、入力から文字を1行受け取ります。数字を読んだ場合も、文字列になります。",

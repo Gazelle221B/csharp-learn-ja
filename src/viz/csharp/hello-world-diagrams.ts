@@ -200,4 +200,25 @@ export const helloWorldDiagrams = {
     ],
     edges: [['input', 'name'], ['name', 'middle'], ['before', 'output'], ['middle', 'output'], ['after', 'output']],
   },
+  breakPlace: {
+    summary: '先の文が Write なら次の文字は右どなりに、WriteLine なら次の行の先頭に出ます。▏は次に文字を出す位置です。',
+    rows: [
+      [{ id: 'w', label: '先の文', detail: 'Console.Write("あか");', code: true }, { id: 'l', label: '先の文', detail: 'Console.WriteLine("あか");', code: true }],
+      [{ id: 'wPos', label: '右どなりで待つ', detail: 'あか▏', tone: 'value' }, { id: 'lPos', label: '次の行で待つ', detail: 'あか\n▏', tone: 'value' }],
+      [{ id: 'wNext', label: '次の文', detail: 'Console.Write("あお");', code: true }, { id: 'lNext', label: '次の文', detail: 'Console.Write("あお");', code: true }],
+      [{ id: 'wOut', label: '画面', detail: 'あかあお▏', tone: 'success' }, { id: 'lOut', label: '画面', detail: 'あか\nあお▏', tone: 'success' }],
+    ],
+    edges: [['w', 'wPos'], ['l', 'lPos'], ['wPos', 'wNext'], ['lPos', 'lNext'], ['wNext', 'wOut'], ['lNext', 'lOut']],
+  },
+  repairLoop: {
+    summary: 'エラーが出たら、知らされた場所を 1 か所だけ直してすぐ実行します。まだエラーが出たら、同じ手順をもう一度たどります。',
+    rows: [
+      [{ id: 'run', label: '1. 実行する' }],
+      [{ id: 'where', label: '2. 何行目かを見る', detail: '(行,桁)' }, { id: 'what', label: '3. 何が足りないかを読む', detail: 'メッセージ' }],
+      [{ id: 'fix', label: '4. 1 か所だけ直す', tone: 'value' }],
+      [{ id: 'again', label: '5. もう一度実行する' }],
+      [{ id: 'ok', label: 'エラーが消えた', detail: '次の行へ進む', tone: 'success' }, { id: 'more', label: 'まだエラーが出た', detail: '2 へ戻る', tone: 'warning' }],
+    ],
+    edges: [['run', 'where'], ['run', 'what'], ['where', 'fix'], ['what', 'fix'], ['fix', 'again'], ['again', 'ok'], ['again', 'more']],
+  },
 } satisfies Record<string, ConceptDiagram>;
