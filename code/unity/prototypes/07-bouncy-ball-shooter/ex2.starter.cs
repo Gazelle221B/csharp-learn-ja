@@ -8,12 +8,21 @@ Show(2, Ball(4.9f, -2.8f, 0.5f, 1f, 0.5f, 0.25f),
 // 3 距離 1.3。半径の合計 1.5 より少し近い
 Show(3, Ball(-1.2f, 0f, 1f, 0.5f, 1f, 1f),
     Ball(0f, 0.5f, -1f, 1.5f, 0.5f, 0.25f));
-// 4 距離 2。重なっていない
+// 4 横に距離 2。重なっていない
 Show(4, Ball(1f, 1f, 3f, 1f, 1f, 1f),
     Ball(-1f, 1f, 1.5f, -2f, 0.5f, 0.25f));
 // 5 中心がぴったり同じ
 Show(5, Ball(2f, 1f, 1f, 1.5f, 0.5f, 0.25f),
     Ball(2f, 1f, -1f, 2f, 0.5f, 0.25f));
+// 6 同じ重さの小球が、横に並んで重なる
+Show(6, Ball(0f, 1f, 1f, 0.5f, 0.5f, 0.25f),
+    Ball(0.6f, 1f, -1f, 1.5f, 0.5f, 0.25f));
+// 7 斜めに少し離れている。横の差も縦の差も 0.8
+Show(7, Ball(1f, 0f, 2f, 1f, 0.5f, 0.25f),
+    Ball(1.8f, 0.8f, -2f, -1f, 0.5f, 0.25f));
+// 8 中心の距離が 0.005 しかない
+Show(8, Ball(0f, 0f, 1f, 2f, 1f, 1f),
+    Ball(0.003f, 0.004f, -1f, 1f, 0.5f, 0.25f));
 
 static void Bounce(ref BallState a, ref BallState b, float deltaTime)
 {
@@ -32,7 +41,7 @@ static float2 Wrap(float2 p)
     return p;
 }
 
-static float Length(float2 v) => MathF.Sqrt(v.x * v.x + v.y * v.y);
+static float LengthSquared(float2 v) => v.x * v.x + v.y * v.y;
 
 static BallState Ball(
     float x, float y, float speedX, float speedY, float radius, float mass) =>

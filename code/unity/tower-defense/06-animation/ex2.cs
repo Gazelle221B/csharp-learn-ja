@@ -4,6 +4,9 @@ int playerHealth = 3;
 Run("A: 目的地へ着く", new Enemy { Health = 100f, Remaining = 1.5f }, 0f);
 Run("B: 道の途中で倒れる", new Enemy { Health = 30f, Remaining = 6f }, 40f);
 Run("C: 着く寸前に倒れる", new Enemy { Health = 50f, Remaining = 2f }, 80f);
+// 最後の数は、更新の間隔。0.5 秒や 1 秒をちょうどには通らない
+Run("D: 0.3 秒ごとに進める", new Enemy { Health = 100f, Remaining = 1f },
+    0f, 0.3f);
 
 bool GameUpdate(Enemy enemy, float deltaTime)
 {
@@ -47,12 +50,12 @@ static void Play(Enemy enemy, Clip clip)
     enemy.ClipTime = 0f;
 }
 
-void Run(string title, Enemy enemy, float damagePerSecond)
+void Run(string title, Enemy enemy, float damagePerSecond,
+    float deltaTime = 0.25f)
 {
-    float deltaTime = 0.25f;
     string before = "";
     Console.WriteLine(title);
-    // 書き間違えても終わるように、5 秒で止める
+    // 書き間違えても終わるように、20 回で止める
     for (int step = 1; step <= 20; step++)
     {
         bool alive = GameUpdate(enemy, deltaTime);

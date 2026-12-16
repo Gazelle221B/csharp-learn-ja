@@ -17,7 +17,8 @@ Enemy second = new Enemy
     },
 };
 
-Walk("一体目", first, new[] { 0.25f, 0.25f, 0.25f, 0.5f, 1.5f, 1f });
+Walk("一体目", first,
+    new[] { 0.25f, 0.25f, 0.25f, 0.5f, 1.5f, 0.4f, 0.6f });
 Walk("二体目", second, new[] { 0.3f, 0.25f, 1f, 0.5f, 1f });
 
 // 一秒あたりに、進み具合をどれだけ増やすか

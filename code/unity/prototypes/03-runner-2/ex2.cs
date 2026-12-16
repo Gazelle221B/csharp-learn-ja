@@ -15,6 +15,8 @@ static void Jump(string name, int releaseAfter, int steps)
             $"{step} 刻み目 Y {runner.Y:F2} 速さ {runner.SpeedY:F2}"));
         if (step == releaseAfter) EndJumping(runner);
     }
+    Console.WriteLine(FormattableString.Invariant(
+        $"上へ押す残り {runner.JumpRemaining:F4}"));
 }
 
 static void EndJumping(Runner runner)

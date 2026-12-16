@@ -7,5 +7,9 @@
   { "name": "一体少なく出した", "replace": { "state.Count >= sequence.Amount": "state.Count >= sequence.Amount - 1" } },
   { "name": "待った時間を 0 に戻した", "replace": { "state.Waited -= sequence.Cooldown;": "state.Waited = 0f;" } },
   { "name": "最後の一体の後に待っていない", "replace": { "        spawned.Add(sequence.Type);\n": "        spawned.Add(sequence.Type);\n        if (state.Count >= sequence.Amount) return state.Waited;\n" } },
-  { "name": "前の更新で待った時間を捨てた", "replace": { "state.Waited += deltaTime;": "state.Waited = state.Count == 0 ? state.Waited + deltaTime : deltaTime;" } }
+  { "name": "前の更新で待った時間を捨てた", "replace": { "state.Waited += deltaTime;": "state.Waited = state.Count == 0 ? state.Waited + deltaTime : deltaTime;" } },
+  { "name": "余りがちょうど 0 のときに -1 を返した", "replace": { "return state.Waited;": "return state.Waited == 0f ? -1f : state.Waited;" } },
+  { "name": "途中の印に、間隔を負にした数を返した", "replace": { "        spawned.Add(sequence.Type);\n    }\n    return -1f;": "        spawned.Add(sequence.Type);\n    }\n    return -sequence.Cooldown;" } },
+  { "name": "波が終わった後も最後の列を進めた", "replace": { "    if (index >= sequences.Length) return deltaTime;\n": "" } },
+  { "name": "波が終わった後の更新で -1 を返した", "replace": { "return deltaTime;": "return -1f;" } }
 ]

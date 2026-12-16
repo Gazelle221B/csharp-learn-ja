@@ -4,11 +4,12 @@ int columns = 5;
 
 foreach (int index in new[] { 7, 8, 0, 11 })
 {
-    // 1 行に columns 個並ぶので、商が行、余りが列になる
+    // 1 行に columns 個並ぶので、商が行になる
     int row = index / columns;
-    int column = index % columns;
 
-    // 偶数列は半行上へずれているので、斜めの隣も上側にある
+    // 余りが列になる。偶数列は半行上へずれているので、
+    // 斜めの隣も上側にある
+    int column = index % columns;
     int offset = (column & 1) == 0 ? 1 : -1;
 
     string line = $"番号 {index}:";

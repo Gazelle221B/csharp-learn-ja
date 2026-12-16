@@ -3,6 +3,15 @@ Show(1, 5.5f, new Vector3(-1f, 1f, 2f), new Vector3(0.8f, 0f, -0.4f));
 Show(2, 6f, new Vector3(0.5f, 1.5f, -1f), new Vector3(-0.5f, 0f, 1.5f));
 Show(3, 4f, new Vector3(0f, 1f, 0f), new Vector3(3f, 0f, 4f));
 Show(4, 5f, new Vector3(1f, 1f, -2f), new Vector3(1f, 0f, -2f));
+// 水平距離が、ちょうど 0.00001
+Show(5, 5f, new Vector3(0f, 1f, 0f), new Vector3(0.00001f, 0f, 0f));
+// X の差は 0、Z の差は 2
+Show(6, 5.5f, new Vector3(0f, 1f, -1f), new Vector3(0f, 0f, 1f));
+// r がちょうど 0 になる、ぎりぎりの狙い
+Show(7, 2.04f, new Vector3(0f, 0.6363302f, 0f),
+    new Vector3(0.84844023f, 0f, 0f));
+// 速さが 0 より小さい
+Show(8, -5.5f, new Vector3(-1f, 1f, 2f), new Vector3(0.8f, 0f, -0.4f));
 
 static bool TryGetLaunch(Vector3 launch, Vector3 target, float speed,
     out Vector3 velocity, out float flightTime)
@@ -18,7 +27,7 @@ static bool TryGetLaunch(Vector3 launch, Vector3 target, float speed,
 
     float s2 = speed * speed;
     float r = s2 * s2 - gravity * (gravity * x * x + 2f * y * s2);
-    if (x <= 0.00001f || r < 0f) return false;
+    if (speed <= 0f || x <= 0.00001f || r < 0f) return false;
 
     // 平方根を足す方が、高く上がる角度になる
     float tangent = (s2 + MathF.Sqrt(r)) / (gravity * x);

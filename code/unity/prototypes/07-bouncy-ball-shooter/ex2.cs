@@ -8,21 +8,31 @@ Show(2, Ball(4.9f, -2.8f, 0.5f, 1f, 0.5f, 0.25f),
 // 3 距離 1.3。半径の合計 1.5 より少し近い
 Show(3, Ball(-1.2f, 0f, 1f, 0.5f, 1f, 1f),
     Ball(0f, 0.5f, -1f, 1.5f, 0.5f, 0.25f));
-// 4 距離 2。重なっていない
+// 4 横に距離 2。重なっていない
 Show(4, Ball(1f, 1f, 3f, 1f, 1f, 1f),
     Ball(-1f, 1f, 1.5f, -2f, 0.5f, 0.25f));
 // 5 中心がぴったり同じ
 Show(5, Ball(2f, 1f, 1f, 1.5f, 0.5f, 0.25f),
     Ball(2f, 1f, -1f, 2f, 0.5f, 0.25f));
+// 6 同じ重さの小球が、横に並んで重なる
+Show(6, Ball(0f, 1f, 1f, 0.5f, 0.5f, 0.25f),
+    Ball(0.6f, 1f, -1f, 1.5f, 0.5f, 0.25f));
+// 7 斜めに少し離れている。横の差も縦の差も 0.8
+Show(7, Ball(1f, 0f, 2f, 1f, 0.5f, 0.25f),
+    Ball(1.8f, 0.8f, -2f, -1f, 0.5f, 0.25f));
+// 8 中心の距離が 0.005 しかない
+Show(8, Ball(0f, 0f, 1f, 2f, 1f, 1f),
+    Ball(0.003f, 0.004f, -1f, 1f, 0.5f, 0.25f));
 
 static void Bounce(ref BallState a, ref BallState b, float deltaTime)
 {
     float strength = 100f;
     // 端の向こうにいる球も、近い側の差で調べる
     float2 p = Wrap(b.Position - a.Position);
-    float distance = Length(p);
+    // 中心が同じでも 0 で割らないように、二乗に下限を付ける
+    float distance = MathF.Sqrt(MathF.Max(LengthSquared(p), 0.0001f));
     float overlap = a.Radius + b.Radius - distance;
-    if (overlap <= 0f || distance == 0f) return;
+    if (overlap <= 0f) return;
 
     float2 direction = p * (1f / distance);
     float push = overlap * strength * deltaTime * 2f / (a.Mass + b.Mass);
@@ -41,7 +51,7 @@ static float2 Wrap(float2 p)
     return p;
 }
 
-static float Length(float2 v) => MathF.Sqrt(v.x * v.x + v.y * v.y);
+static float LengthSquared(float2 v) => v.x * v.x + v.y * v.y;
 
 static BallState Ball(
     float x, float y, float speedX, float speedY, float radius, float mass) =>

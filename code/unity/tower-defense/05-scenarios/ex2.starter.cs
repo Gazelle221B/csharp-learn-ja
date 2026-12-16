@@ -5,25 +5,43 @@ SpawnSequence[] sequences =
     new SpawnSequence { Type = "中", Amount = 3, Cooldown = 0.25f },
     new SpawnSequence { Type = "大", Amount = 1, Cooldown = 0.75f },
 };
+
+Console.WriteLine("小の列だけを進める");
+SpawnState small = Begin(sequences[0]);
+foreach (float deltaTime in new[] { 0.25f, 0.25f, 0.5f })
+{
+    List<string> spawned = new List<string>();
+    float result = Progress(ref small, deltaTime, spawned);
+    Console.WriteLine(FormattableString.Invariant(
+        $"{deltaTime:F2} 秒進む: {Names(spawned)}"));
+    Console.WriteLine(FormattableString.Invariant(
+        $"  返した値 {result:F2}"));
+}
+
+Console.WriteLine("波を進める");
 int index = 0;
 SpawnState current = Begin(sequences[0]);
-
 float time = 0f;
-foreach (float deltaTime in new[] { 0.25f, 0.25f, 0.375f, 0.5f, 1f, 0.25f })
+// 最後の 0.5 秒は、波が終わった後の更新
+foreach (float deltaTime in
+    new[] { 0.25f, 0.25f, 0.375f, 0.5f, 1f, 0.25f, 0.5f })
 {
     List<string> spawned = new List<string>();
     float rest = ProgressWave(deltaTime, spawned);
     time += deltaTime;
-    string names = spawned.Count == 0 ? "なし" : string.Join(" ", spawned);
-    Console.WriteLine(
-        FormattableString.Invariant($"{time:F3} 秒まで: {names}"));
+    Console.WriteLine(FormattableString.Invariant(
+        $"{time:F3} 秒まで: {Names(spawned)}"));
     if (rest >= 0f)
         Console.WriteLine(FormattableString.Invariant(
             $"波の終わり、余り {rest:F3}"));
 }
 
+static string Names(List<string> spawned) =>
+    spawned.Count == 0 ? "なし" : string.Join(" ", spawned);
+
+// 呼び出した側の state を進めるので、ref を付けて受け取る
 static float Progress(
-    SpawnState state, float deltaTime, List<string> spawned)
+    ref SpawnState state, float deltaTime, List<string> spawned)
 {
     SpawnSequence sequence = state.Sequence;
     // TODO: 時間を進めて敵を出し、列が終わったら余りの時間を返す
@@ -33,13 +51,16 @@ static float Progress(
 // 波を進める。列が終わったら、余りの時間で次の列を始める
 float ProgressWave(float deltaTime, List<string> spawned)
 {
-    float rest = Progress(current, deltaTime, spawned);
+    // もう終わっていたら、渡された時間は全部余る
+    if (index >= sequences.Length) return deltaTime;
+
+    float rest = Progress(ref current, deltaTime, spawned);
     while (rest >= 0f)
     {
         index++;
         if (index >= sequences.Length) return rest;
         current = Begin(sequences[index]);
-        rest = Progress(current, rest, spawned);
+        rest = Progress(ref current, rest, spawned);
     }
     return -1f;
 }
@@ -56,9 +77,9 @@ class SpawnSequence
 }
 
 // どこまで進んだかの記録
-class SpawnState
+struct SpawnState
 {
-    public SpawnSequence Sequence = new SpawnSequence();
+    public SpawnSequence Sequence;
     public int Count;
     public float Waited;
 }

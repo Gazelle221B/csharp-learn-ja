@@ -7,5 +7,6 @@
   { "name": "隣へ広げていない", "replace": { "    if (state == CellState.Zero) stack.Push(index);\n": "" } },
   { "name": "元の数字を消した", "replace": { "state | CellState.Revealed;": "CellState.Revealed;" } },
   { "name": "公開した数を増やし忘れた", "replace": { "    revealedCount++;\n": "" } },
-  { "name": "0 のセルだけを数えた", "replace": { "    revealedCount++;": "    if (state == 0) revealedCount++;" } }
+  { "name": "0 のセルだけを数えた", "replace": { "    revealedCount++;": "    if (state == 0) revealedCount++;" } },
+  { "name": "奇数の数字だけで止めた", "replace": { "state == CellState.Zero": "(state & CellState.Mine) == 0 && ((int)state & 1) == 0" } }
 ]

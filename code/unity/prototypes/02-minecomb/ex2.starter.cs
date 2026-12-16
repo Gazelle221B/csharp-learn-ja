@@ -19,6 +19,8 @@ Show("印と公開済みを選ぶ");
 // 盤面を作り直し、数字のセルと地雷を開く
 states = new CellState[rows * columns];
 revealedCount = 0;
+// 番号 13 は、二つの地雷にはさまれる
+SetMine(12);
 SetMine(14);
 Reveal(13);
 Reveal(14);

@@ -4,11 +4,12 @@ int columns = 5;
 
 foreach (int index in new[] { 7, 8, 0, 11 })
 {
-    // TODO: 番号から、行と列を求める
-    int row = 0;
-    int column = 0;
+    // 1 行に columns 個並ぶので、商が行になる
+    int row = index / columns;
 
-    // TODO: 斜めの隣の行のずれを、偶数列と奇数列で分ける
+    // TODO: 番号から列を求め、斜めの隣の行のずれを、
+    //       偶数列と奇数列で分ける
+    int column = 0;
     int offset = 0;
 
     string line = $"番号 {index}:";

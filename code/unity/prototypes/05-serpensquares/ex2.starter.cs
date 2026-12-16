@@ -10,12 +10,14 @@ SetTile(0, 1, new[] { 0, 2, 1, 6, 3, 4, 5, 7 });
 SetTile(1, 0, new[] { 0, 5, 1, 2, 3, 6, 4, 7 });
 SetTile(1, 1, new[] { 0, 6, 1, 4, 2, 5, 3, 7 });
 
+Walk("白", new Walker { Row = 1, Column = 1, Anchor = 5 });
 Walk("赤", new Walker { Row = 1, Column = 1, Anchor = 1 });
 Walk("青", new Walker { Row = 1, Column = 0, Anchor = 0 });
 Walk("緑", new Walker { Row = 1, Column = 1, Anchor = 0 });
 Walk("黄", new Walker { Row = 0, Column = 0, Anchor = 7 });
 
-bool TryMoveThroughTile(Walker walker)
+// 呼び出した側の walker を動かすので、ref を付けて受け取る
+bool TryMoveThroughTile(ref Walker walker)
 {
     // 一つのマスの橋は、first から 4 本続けて入っている
     int first = (walker.Row * columns + walker.Column) * 4;
@@ -23,7 +25,7 @@ bool TryMoveThroughTile(Walker walker)
     return false;
 }
 
-bool StepToAdjacentTile(Walker walker)
+bool StepToAdjacentTile(ref Walker walker)
 {
     int exit = walker.Anchor;
     if (exit < 2) walker.Row++;
@@ -50,7 +52,7 @@ void Walk(string name, Walker walker)
             result = "空のマスに到着";
             break;
         }
-        if (!TryMoveThroughTile(walker))
+        if (!TryMoveThroughTile(ref walker))
         {
             result = Contains(walker) ? "使用済みで停止" : "盤の外で停止";
             break;
@@ -77,7 +79,7 @@ struct Connection
     public bool Visited;
 }
 
-class Walker
+struct Walker
 {
     public int Row, Column, Anchor, Length;
 }

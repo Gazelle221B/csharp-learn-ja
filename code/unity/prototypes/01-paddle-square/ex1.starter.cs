@@ -2,8 +2,8 @@
 float arenaExtents = 10f;
 float ballExtents = 0.5f;
 
-// TODO: 球の端が壁に触れるときの、球の中心の X を求める
-float boundary = 0f;
+// 壁に触れるのは球の端なので、半幅の分だけ手前になる
+float boundary = arenaExtents - ballExtents;
 Console.WriteLine(FormattableString.Invariant($"右の境界 {boundary:F1}"));
 
 Check(new Ball { X = 10.2f, SpeedX = 8f });

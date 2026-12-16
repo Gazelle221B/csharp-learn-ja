@@ -5,6 +5,7 @@ ShowMatches("...EFFFE");
 ShowMatches("DDDGGGDD");
 ShowMatches("GGGGGGGG");
 ShowMatches("ABABBABA");
+ShowMatches("AAAB....");
 
 static List<Match> FindMatches(string line)
 {
