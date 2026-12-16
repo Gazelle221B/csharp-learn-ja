@@ -1,0 +1,8 @@
+[
+  { "name": "変えたコピーを書き戻していない", "replace": { "        points[i].localPosition = position;\n": "" } },
+  { "name": "π を掛け忘れた", "replace": { "MathF.PI * (position.x + time)": "position.x + time" } },
+  { "name": "時間を引いた", "replace": { "position.x + time": "position.x - time" } },
+  { "name": "かっこを忘れて時間に π が掛からない", "replace": { "MathF.PI * (position.x + time)": "MathF.PI * position.x + time" } },
+  { "name": "時間を X に足して、点を横に動かした", "replace": { "position.y = MathF.Sin(MathF.PI * (position.x + time));": "position.x += time;\n        position.y = MathF.Sin(MathF.PI * position.x);" } },
+  { "name": "時間を 5 倍にした", "replace": { "position.x + time": "position.x + 5f * time" } }
+]

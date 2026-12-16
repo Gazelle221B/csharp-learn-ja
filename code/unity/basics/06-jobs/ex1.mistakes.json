@@ -1,0 +1,5 @@
+[
+  { "name": "商と余りを入れ替えた", "replace": { "parentIndex = i / 5": "parentIndex = i % 5", "childIndex = i % 5": "childIndex = i / 5" } },
+  { "name": "番号を 1 から数えた", "replace": { "parentIndex = i / 5": "parentIndex = (i - 1) / 5", "childIndex = i % 5": "childIndex = (i - 1) % 5" } },
+  { "name": "子の数を 4 とした", "replace": { "parentIndex = i / 5": "parentIndex = i / 4", "childIndex = i % 5": "childIndex = i % 4" } }
+]

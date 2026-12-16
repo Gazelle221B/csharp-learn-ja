@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 7
 module:
-  minutes: 60
+  minutes: 70
   level: 上級
   objectives:
     - レベルごとの色を、Gradient とシェーダーの instance ID から決められる
@@ -30,7 +30,7 @@ references:
     url: https://catlikecoding.com/unity/tutorials/basics/organic-variety/
 ---
 import { Steps } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { organicFractalDiagrams } from '../../../../viz/unity/ratio-12-fractal';
 
@@ -92,6 +92,34 @@ sequenceNumbers[i] = new Vector4(Random.value, Random.value);
 <ConceptDiagram diagram={organicFractalDiagrams.sequenceExample} />
 
 <ConceptDiagram diagram={organicFractalDiagrams.sequenceRoles} />
+
+<Exercise
+  id="unity-basics-07-ex1"
+  title="番号から色の割合を作る"
+  starter="unity/basics/07-organic-variety/ex1.starter.cs"
+  solution="unity/basics/07-organic-variety/ex1.cs"
+  hints={[
+    "小数部分は、元の値から、切り捨てた整数を引いた残りです。1.236 なら、1 を引いて 0.236 が残ります。",
+    "番号に係数を掛け、ずらす量を足した値を raw に入れます。小数部分を取るのは最後です。先に取ってからずらすと、1 を超えることがあります。",
+  ]}
+>
+
+部品の番号 `id` から、`frac(番号 × 係数 + ずらし)` の値を求めてください。`raw` には小数部分を取る前の値、`value` には小数部分だけを入れます。
+
+Unity では、この値が、次に説明する「2 色を混ぜる割合」になります。0 に近い部品は 1 つ目の色、1 に近い部品は 2 つ目の色に近づきます。
+
+`frac` の代わりに、`MathF.Floor` を使います。小数点以下を切り捨てる命令で、`MathF.Floor(1.236f)` は 1 です。
+
+**期待される出力**
+
+```text
+ずらし 0.00
+値 0.618 0.236 0.854
+ずらし 0.25
+値 0.868 0.486 0.104
+```
+
+</Exercise>
 
 ### 2 つのグラデーション
 
@@ -764,7 +792,43 @@ Shader "Basics/OrganicVariety/Fractal"
 
 深さ 6〜7 では、部品ごとの回転の計算が増え、更新に時間がかかります。Burst と並列実行で計算時間を減らせます。実際のフレームレートは、[第 4 回](../04-measuring-performance/)の方法で確かめます。
 
+## 演習
+
+<Exercise
+  id="unity-basics-07-ex2"
+  title="たるみの軸と角度を求める"
+  starter="unity/basics/07-organic-variety/ex2.starter.cs"
+  solution="unity/basics/07-organic-variety/ex2.cs"
+  hints={[
+    "外積からは、軸の向きと、たるみの強さの 2 つが分かります。強さは外積の長さです。軸の長さを 1 にそろえる前に、元の長さを変数に取っておきます。",
+    "cross には、世界の上、部品の上の順で渡します。長さが 0 より大きいときだけ、軸を長さで割り、最大の角度に長さを掛けます。",
+  ]}
+>
+
+部品の「上」の向き `upAxis` から、たるませるときの軸 `sagAxis` と角度 `sagAngle` を求めてください。軸は、長さを 1 にそろえます。角度は、最大のたるみ角に外積の長さを掛けた値です。真上を向いた部品では軸を決められないので、軸も角度も 0 のままにします。
+
+Unity では、この 2 つを `quaternion.AxisAngle` に渡すと、枝が下へ傾きます。Unity に渡す角度はラジアンですが、ここでは見やすいように度のまま計算します。
+
+Unity の命令と型の代わりに、`up`、`cross`、`length` と、小さな `float3` を用意しています。
+
+**期待される出力**
+
+```text
+真上: 軸 (0.0, 0.0, 0.0)
+真上: 角度 0.0 度
+斜め: 軸 (0.0, 0.0, -1.0)
+斜め: 角度 12.0 度
+真横: 軸 (1.0, 0.0, 0.0)
+真横: 角度 20.0 度
+斜め2: 軸 (0.8, 0.0, -0.6)
+斜め2: 角度 9.0 度
+```
+
+</Exercise>
+
 ## 確認してみよう(課題)
+
+ここから先の課題は、Unity のプロジェクトで試します。画面での見え方まで確かめましょう。
 
 ### 課題 1: たるみを強める
 

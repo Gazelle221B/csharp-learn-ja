@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 2
 module:
-  minutes: 50
+  minutes: 60
   level: 初級
   objectives:
     - プレハブを作り、スクリプトから Instantiate で複製できる
@@ -29,7 +29,7 @@ references:
     url: https://catlikecoding.com/unity/tutorials/basics/building-a-graph/
 ---
 import { Steps } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { graphDiagrams } from '../../../../viz/unity/ratio-13-graph';
 
@@ -154,6 +154,32 @@ public class Graph : MonoBehaviour
 <ConceptDiagram diagram={graphDiagrams.bounds} />
 
 ![Graph の Inspector で、Point Prefab に Point を割り当て、Resolution のスライダーで点の数を設定します。](../../../../assets/unity/basics/02-building-a-graph/graph-settings.png)
+
+<Exercise
+  id="unity-basics-02-ex1"
+  title="立方体の中心の X を求める"
+  starter="unity/basics/02-building-a-graph/ex1.starter.cs"
+  solution="unity/basics/02-building-a-graph/ex1.cs"
+  hints={[
+    "範囲の長さは 2 です。整数どうしで割ると、小数点以下が消えて 0 になります。割られる数を小数にします。",
+    "立方体の中心は、区間の左端から半分だけ右にあります。番号に 0.5 を足してから幅を掛けると、範囲の左端からの距離になります。範囲は -1 から始まるので、最後にその分をずらします。",
+  ]}
+>
+
+10 個の立方体を、-1 〜 1 の範囲に並べます。`step` に 1 区間の幅、`x` に i 番目の立方体の中心の X を入れてください。
+
+Unity では、`step` が立方体の大きさ（`localScale`）、`x` が左右の位置（`localPosition` の X）になります。両端の立方体の中心が、範囲の端より少し内側に来ることを、出力で確かめましょう。
+
+**期待される出力**
+
+```text
+個数 10、1 区間の幅 0.2
+0 番目の X -0.9
+1 番目の X -0.7
+9 番目の X 0.9
+```
+
+</Exercise>
 
 ## 色を付ける
 
@@ -458,7 +484,44 @@ public class Graph : MonoBehaviour
 
 <Viz id="graph-points" caption="点の数（解像度）・大きさ・時間で変わるサイン波" />
 
+## 演習
+
+<Exercise
+  id="unity-basics-02-ex2"
+  title="グラフの点を波の形に動かす"
+  starter="unity/basics/02-building-a-graph/ex2.starter.cs"
+  solution="unity/basics/02-building-a-graph/ex2.cs"
+  hints={[
+    "1 つの点ですることは、「位置を読む」「高さだけ変える」「点に戻す」の 3 つです。戻し忘れると、点の高さは変わりません。",
+    "取り出した Vector3 を変数に入れ、その y に MathF.Sin の結果を入れます。X と時間を足した全体に π を掛けるので、足し算をかっこで囲みます。最後に、変数を localPosition へ代入します。",
+  ]}
+>
+
+`UpdatePoints` は、本文の `Update` に当たるメソッドです。どの点の高さも `Sin(π × (x + t))` になるように書いてください。X と Z は変えません。
+
+Unity では、この高さが立方体の上下の位置になります。時間を進めて何度も呼ぶと、波が流れて見えます。ここでは、0 秒、0.125 秒、0.5 秒の高さを左の点から順に表示します。最後に X と Z も表示して、変わっていないことを確かめます。
+
+Unity の型の代わりに、ここだけの小さな型を用意しています。`localPosition` を取り出すとコピーになるところは、Unity と同じです。`MathF.Sin` と `MathF.PI` は C# に元からある命令で、Unity の `Mathf.Sin`、`Mathf.PI` と同じ値を求めます。
+
+**期待される出力**
+
+```text
+0.000 秒の高さ
+Y -0.71 -0.71 0.71 0.71
+0.125 秒の高さ
+Y -0.92 -0.38 0.92 0.38
+0.500 秒の高さ
+Y -0.71 0.71 0.71 -0.71
+動かした後の X と Z
+X -0.75 -0.25 0.25 0.75
+Z 0.50 0.25 -0.25 -0.50
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。画面での見え方まで確かめましょう。
 
 ### 課題 1: 波の速さを変える
 

@@ -1,0 +1,6 @@
+[
+  { "name": "回る向きの符号が逆", "replace": { "= hoursToDegrees * hour": "= -hoursToDegrees * hour", "= minutesToDegrees * minute": "= -minutesToDegrees * minute" } },
+  { "name": "時と分を入れ替えた", "replace": { "hoursToDegrees * hour;": "hoursToDegrees * minute;", "minutesToDegrees * minute;": "minutesToDegrees * hour;" } },
+  { "name": "分針にも時針の係数を使った", "replace": { "minutesToDegrees * minute;": "hoursToDegrees * minute;" } },
+  { "name": "掛けずに割った", "replace": { "hoursToDegrees * hour;": "hoursToDegrees / hour;", "minutesToDegrees * minute;": "minutesToDegrees / minute;" } }
+]

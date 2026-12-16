@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 4
 module:
-  minutes: 55
+  minutes: 65
   level: 中級
   objectives:
     - フレーム時間と FPS の関係を説明できる
@@ -33,7 +33,7 @@ references:
     url: https://catlikecoding.com/unity/tutorials/basics/measuring-performance/
 ---
 import { Steps } from '@astrojs/starlight/components';
-import { Quiz, Summary } from '../../../../components';
+import { Exercise, Quiz, Summary } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { performanceDiagrams } from '../../../../viz/unity/ratio-12-performance-compute';
 
@@ -236,6 +236,31 @@ public class FrameRateCounter : MonoBehaviour
 <ConceptDiagram diagram={performanceDiagrams.sample} />
 
 <ConceptDiagram diagram={performanceDiagrams.units} />
+
+<Exercise
+  id="unity-basics-04-ex1"
+  title="平均と最悪の FPS を求める"
+  starter="unity/basics/04-measuring-performance/ex1.starter.cs"
+  solution="unity/basics/04-measuring-performance/ex1.cs"
+  hints={[
+    "FPS は「1 秒あたり何枚か」です。4 枚を描くのに、全部で何秒かかったかを考えます。平均は、最良と最悪の真ん中の値とは違います。",
+    "平均には、数えた枚数 frames と、合計の時間 duration を使います。最悪は bestFps と同じ形の式で、使う時間だけを変えます。",
+  ]}
+>
+
+4 フレームぶんの時間から、1 回分の表示を作ります。`averageFps` に平均、`worstFps` に最悪の FPS を入れてください。枚数、合計の時間、いちばん短い時間と長い時間は、上のループで集めてあります。
+
+Unity では、この 3 つの数が、FPS を出す画面の文字になります。3 枚目の 0.04 秒だけが長いので、一瞬の引っかかりが「最悪」の数に表れます。
+
+**期待される出力**
+
+```text
+最良 100 FPS
+平均 50 FPS
+最悪 25 FPS
+```
+
+</Exercise>
 
 メモリの確保とは、データを置く場所を新しく用意することです。エディターでは、テキストの更新時にこの確保が記録される場合があります。開発ビルドでも測り、この表示処理が毎回メモリを確保していないか確かめます。
 
@@ -569,7 +594,45 @@ public class Graph : MonoBehaviour
 本サイトの確認用リポジトリでは名前空間（`namespace CatlikeBasics.MeasuringPerformance`）で囲んでいます。本文のコードでは省いています。
 :::
 
+## 演習
+
+<Exercise
+  id="unity-basics-04-ex2"
+  title="通常と切り替え中を行き来する"
+  starter="unity/basics/04-measuring-performance/ex2.starter.cs"
+  solution="unity/basics/04-measuring-performance/ex2.cs"
+  hints={[
+    "比べる長さは、状態によって違います。先に、今が切り替え中かどうかで分けます。",
+    "切り替え中なら transitionDuration、通常なら functionDuration と比べます。届いていたら、duration を 0 にせず、その長さを引きます。続けて transitioning を反対の値にします。",
+  ]}
+>
+
+`Update` に、2 つの状態を行き来する処理を書いてください。`transitioning` が `false` なら通常、`true` なら切り替え中です。`duration` が今の状態の長さ以上になったら、その長さを引いて、もう一方の状態へ移ります。
+
+Unity では、切り替え中の間だけ、グラフが前の形から次の形へ少しずつ変わります。`duration` は、どこまで変わったかを決める値です。
+
+3 枚目では、通常の 1 秒を 0.125 秒だけ過ぎています。この余りが、次の状態へ繰り越されることを出力で確かめましょう。4 枚目と 6 枚目は、今の状態の長さにちょうど届いた場合です。7 枚目は切り替えの途中で、8 枚目は切り替えの終わりに 0.125 秒が余ります。
+
+**期待される出力**
+
+```text
+通常の長さ 1.0 秒
+切り替えの長さ 0.5 秒
+1 枚目 通常 0.375 秒
+2 枚目 通常 0.750 秒
+3 枚目 切り替え中 0.125 秒
+4 枚目 通常 0.000 秒
+5 枚目 通常 0.500 秒
+6 枚目 切り替え中 0.000 秒
+7 枚目 切り替え中 0.250 秒
+8 枚目 通常 0.125 秒
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。画面での見え方まで確かめましょう。
 
 ### 課題 1: 解像度ごとの FPS を測る
 

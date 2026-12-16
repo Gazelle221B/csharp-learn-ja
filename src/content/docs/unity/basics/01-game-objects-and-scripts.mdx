@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 1
 module:
-  minutes: 45
+  minutes: 55
   level: 初級
   objectives:
     - ゲームオブジェクトと Transform の親子関係を使って、簡単な形を組み立てられる
@@ -32,7 +32,7 @@ references:
     url: https://catlikecoding.com/unity/tutorials/basics/game-objects-and-scripts/
 ---
 import { Steps } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { clockDiagrams } from '../../../../viz/unity/ratio-13-clock';
 
@@ -305,6 +305,35 @@ public class Clock : MonoBehaviour
 
 <ConceptDiagram diagram={clockDiagrams.sample} />
 
+<Exercise
+  id="unity-basics-01-ex1"
+  title="針の角度を計算する"
+  starter="unity/basics/01-game-objects-and-scripts/ex1.starter.cs"
+  solution="unity/basics/01-game-objects-and-scripts/ex1.cs"
+  hints={[
+    "時針は、1 時間で右へ 30 度進みます。3 時なら、その 3 つぶんです。20 分の分針も、1 分ぶんの角度から同じように考えます。",
+    "先頭にある 2 つの定数を使います。時針には hour、分針には minute を組み合わせます。定数に負の符号が付いているので、右回りは自然に負の角度になります。",
+  ]}
+>
+
+角度の計算だけなら、Unity を開かなくても、ここで確かめられます。`ShowHands` の `hoursAngle` に時針の角度、`minutesAngle` に分針の角度を入れてください。
+
+Unity では、この値を `Quaternion.Euler` の 3 つ目に渡し、ピボットの `localRotation` に入れます。この段階の時針は「時」だけを使うので、3 時 20 分でも 3 時の位置を指します。
+
+`FormattableString.Invariant` は、どのパソコンでも同じ形で数を表示するための命令です。書き換えずに使います。
+
+**期待される出力**
+
+```text
+1 時間 -30 度、1 分 -6 度
+3 時 20 分
+時針 -90 度、分針 -120 度
+10 時 45 分
+時針 -300 度、分針 -270 度
+```
+
+</Exercise>
+
 ### Update で毎フレーム動かす
 
 `Awake` は 1 回しか呼ばれないので、針が止まっています。ゲームは画面を何度も描き直して動きを見せます。この 1 回分をフレーム（frame）と呼びます。
@@ -366,7 +395,43 @@ public class Clock : MonoBehaviour
 このサイトでは、全回のコードを 1 つのプロジェクトに入れて確認しています。同じ名前のクラスを区別できるよう、回ごとに [名前空間](../../../oop/09-namespaces/) で分けています。例は `namespace CatlikeBasics.ClockDemo` です。1 回ごとに別のプロジェクトで進める場合は、本文のコードのままで動きます。
 :::
 
+## 演習
+
+<Exercise
+  id="unity-basics-01-ex2"
+  title="なめらかに回る針の角度を求める"
+  starter="unity/basics/01-game-objects-and-scripts/ex2.starter.cs"
+  solution="unity/basics/01-game-objects-and-scripts/ex2.cs"
+  hints={[
+    "1 時間 30 分は、1.5 時間です。本文で使った Total で始まる値なら、時・分・秒の途中まで小数で表せます。",
+    "TotalHours、TotalMinutes、TotalSeconds は double です。(float) で型を直してから、本文の換算係数を掛けます。時針は -30、分針と秒針は -6 です。",
+  ]}
+>
+
+なめらかに回る時計の計算を、自分で組み立てます。`HoursAngle`、`MinutesAngle`、`SecondsAngle` が、0 時からの経過時間 `time` を受け取り、それぞれの針の角度を返すようにしてください。単位は度で、右回りが負です。
+
+Unity では、この値が 3 つのピボットの `localRotation` に入ります。1 時 30 分 20 秒なら、時針は 1 時と 2 時の間を指します。
+
+1 日の間に、針は何周もします。1 周多く回しても向きは同じなので、`ShowHands` で 360 度で割った余りに直してから表示します。この部分は書いてあります。
+
+**期待される出力**
+
+```text
+1 時 30 分 20 秒
+時針 -45.17 度
+分針 -182.00 度
+秒針 -120.00 度
+10 時 8 分 30.5 秒
+時針 -304.25 度
+分針 -51.05 度
+秒針 -183.00 度
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。画面での見え方まで確かめましょう。
 
 ### 課題 1: 秒針をカチッと動かす
 

@@ -1,0 +1,9 @@
+[
+  { "name": "変えたコピーを書き戻していない", "replace": { "    parts[i] = part;\n": "" } },
+  { "name": "いつも先頭の部品を親にした", "replace": { "parents[i / 5]": "parents[0]" } },
+  { "name": "余りで親を選んだ", "replace": { "parents[i / 5]": "parents[i % 5]" } },
+  { "name": "親の半径だけ離した", "replace": { "1.5f * scale * part.direction": "scale * part.direction" } },
+  { "name": "親の位置を足していない", "replace": { "parent.worldPosition + ": "" } },
+  { "name": "6 で割って親を選んだ", "replace": { "parents[i / 5]": "parents[i / 6]" } },
+  { "name": "番号を 1 ずらしてから割った", "replace": { "parents[i / 5]": "parents[(i - 1) / 5]" } }
+]

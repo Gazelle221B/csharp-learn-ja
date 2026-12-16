@@ -1,0 +1,6 @@
+[
+  { "name": "ずらす量にも番号を掛けた", "replace": { "id * factor + offset": "id * (factor + offset)" } },
+  { "name": "小数部分を取ったあとにずらした", "replace": { "id * factor + offset": "id * factor", "raw - MathF.Floor(raw)": "raw - MathF.Floor(raw) + offset" } },
+  { "name": "ずらす量を忘れた", "replace": { "id * factor + offset": "id * factor" } },
+  { "name": "小数部分を取り忘れた", "replace": { "raw - MathF.Floor(raw)": "raw" } }
+]

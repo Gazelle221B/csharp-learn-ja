@@ -1,0 +1,7 @@
+[
+  { "name": "緯度に掛ける 0.5 を忘れた", "replace": { "Cos(0.5f * MathF.PI * v)": "Cos(MathF.PI * v)", "Sin(0.5f * MathF.PI * v)": "Sin(MathF.PI * v)" } },
+  { "name": "どの高さでも円の半径が同じ", "replace": { "float s = r * MathF.Cos(0.5f * MathF.PI * v);": "float s = r;" } },
+  { "name": "X と Z で sin と cos を入れ替えた", "replace": { "p.x = s * MathF.Sin(": "p.x = s * MathF.Cos(", "p.z = s * MathF.Cos(": "p.z = s * MathF.Sin(" } },
+  { "name": "ラジアンではなく度で渡した", "replace": { "Cos(0.5f * MathF.PI * v)": "Cos(90f * v)", "Sin(0.5f * MathF.PI * v)": "Sin(90f * v)", "Sin(MathF.PI * u)": "Sin(180f * u)", "Cos(MathF.PI * u)": "Cos(180f * u)" } },
+  { "name": "u の符号を捨てた", "replace": { "Sin(MathF.PI * u)": "Sin(MathF.PI * MathF.Abs(u))" } }
+]

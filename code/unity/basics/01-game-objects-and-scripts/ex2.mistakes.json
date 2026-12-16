@@ -1,0 +1,7 @@
+[
+  { "name": "整数の時・分・秒を使った", "replace": { "(float)time.TotalHours": "time.Hours", "(float)time.TotalMinutes": "time.Minutes", "(float)time.TotalSeconds": "time.Seconds" } },
+  { "name": "秒針だけ整数の秒を使った", "replace": { "(float)time.TotalSeconds": "time.Seconds" } },
+  { "name": "回る向きの符号が逆", "replace": { "-30f *": "30f *", "-6f * (float)time.TotalMinutes": "6f * (float)time.TotalMinutes", "-6f * (float)time.TotalSeconds": "6f * (float)time.TotalSeconds" } },
+  { "name": "時針を 24 時間で 1 周にした", "replace": { "-30f *": "-15f *" } },
+  { "name": "時針にも分針の係数を使った", "replace": { "-30f *": "-6f *" } }
+]

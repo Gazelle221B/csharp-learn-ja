@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 6
 module:
-  minutes: 70
+  minutes: 80
   level: 上級
   objectives:
     - 再帰的なオブジェクトの階層を、レベルごとの配列(フラットな構造)に作り替えられる
@@ -32,7 +32,7 @@ references:
     url: https://catlikecoding.com/unity/tutorials/basics/jobs/
 ---
 import { Steps } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { jobsFractalDiagrams } from '../../../../viz/unity/ratio-12-fractal';
 
@@ -147,6 +147,32 @@ struct FractalPart
 こうすると、レベル `i` の部品 `p` の親は、レベル `i - 1` の配列の `p / 5` 番目です。子は、同じ親を持つものが 5 つずつ連続して並びます。
 
 <ConceptDiagram diagram={jobsFractalDiagrams.parentLookup} />
+
+<Exercise
+  id="unity-basics-06-ex1"
+  title="親の番号と、付く側を求める"
+  starter="unity/basics/06-jobs/ex1.starter.cs"
+  solution="unity/basics/06-jobs/ex1.cs"
+  hints={[
+    "同じ親の子は、5 つずつ続きます。番号 5 〜 9 の親は、どれも 1 です。親が変わるたびに、子の番号は 0 に戻ります。",
+    "整数どうしの割り算では、小数点以下が消えます。割った余りは % で求めます。5 で割った答えと余りの、どちらが親で、どちらが子の番号かを考えます。",
+  ]}
+>
+
+レベル 2 の部品の番号 `i` から、`parentIndex` に親の番号、`childIndex` に「その親の何番目の子か」を入れてください。子の番号は 0 から数え、上・右・左・前・後ろの順です。
+
+Unity では、親の番号で「どの球に付くか」、子の番号で「どちら側に付くか」が決まります。
+
+**期待される出力**
+
+```text
+部品 4: 親 0 の後ろ
+部品 5: 親 1 の上
+部品 13: 親 2 の前
+部品 24: 親 4 の後ろ
+```
+
+</Exercise>
 
 ### 変換行列を自分で作る
 
@@ -748,7 +774,45 @@ namespace CatlikeBasics.Jobs
 
 深さ 8 で、立方体のメッシュに替えても 100 fps を超えるのが目安です(GPU 次第)。更新(CPU)の時間は小さく、ボトルネックは描画(GPU)側に移ります。
 
+## 演習
+
+<Exercise
+  id="unity-basics-06-ex2"
+  title="親の位置から子の位置を求める"
+  starter="unity/basics/06-jobs/ex2.starter.cs"
+  solution="unity/basics/06-jobs/ex2.cs"
+  hints={[
+    "親は、1 つ上のレベルの配列 parents にあります。親の番号は、最初の演習と同じように i から求めます。この部品自身は parts の i 番目です。",
+    "親の位置に、「距離 × 向き」を足します。FractalPart は構造体なので、取り出した部品はコピーです。位置を変えたら、parts の同じ番号へ書き戻します。",
+  ]}
+>
+
+`Execute` は、番号 `i` の部品 1 つぶんの仕事です。親の位置から `direction` の向きへ離れた場所を求め、この部品の `worldPosition` に入れてください。離れる距離は、本文と同じ `1.5 * scale` です。
+
+Unity では、この位置に球が描かれ、枝分かれした形になります。ここでは回転を止めて、位置だけを計算します。そのため、親の回転に合わせる `mul` は要りません。
+
+`NativeArray` の代わりに、普通の配列を使います。`float3` も Unity の型の代わりで、足し算と、数との掛け算だけができる小さな型です。
+
+**期待される出力**
+
+```text
+レベル 1 の 1 番
+(0.750, 0.000, 0.000)
+レベル 2 の 0 番
+(0.000, 1.125, 0.000)
+レベル 2 の 5 番
+(0.750, 0.375, 0.000)
+レベル 2 の 7 番
+(0.375, 0.000, 0.000)
+レベル 2 の 13 番
+(-0.750, 0.000, 0.375)
+```
+
+</Exercise>
+
 ## 確認してみよう(課題)
+
+ここから先の課題は、Unity のプロジェクトで試します。画面での見え方まで確かめましょう。
 
 ### 課題 1: 枝を 4 本に減らす
 

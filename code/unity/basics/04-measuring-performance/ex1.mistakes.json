@@ -1,0 +1,8 @@
+[
+  { "name": "平均の割り算が上下逆", "replace": { "frames / duration": "duration / frames" } },
+  { "name": "1 枚ごとの FPS を平均した", "replace": { "frames / duration": "(1f / 0.01f + 1f / 0.02f + 1f / 0.04f + 1f / 0.01f) / 4f" } },
+  { "name": "最良と最悪の真ん中を平均にした", "replace": { "frames / duration": "(bestFps + 1f / worstDuration) / 2f" } },
+  { "name": "いちばん短い時間を最悪とした", "replace": { "1f / worstDuration": "1f / bestDuration" } },
+  { "name": "最悪を時間のまま出した", "replace": { "1f / worstDuration": "worstDuration" } },
+  { "name": "最後のフレームを最悪とした", "replace": { "1f / worstDuration": "1f / frameDurations[frames - 1]" } }
+]

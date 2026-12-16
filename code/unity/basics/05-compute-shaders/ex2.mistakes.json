@@ -1,0 +1,7 @@
+[
+  { "name": "範囲を確かめていない", "replace": { "if (x < resolution && y < resolution)": "if (true)" } },
+  { "name": "番号の合計だけで範囲を確かめた", "replace": { "if (x < resolution && y < resolution)": "if (x + y * resolution < positions.Length)" } },
+  { "name": "端の番号も含めてしまった", "replace": { "x < resolution && y < resolution": "x <= resolution && y <= resolution" } },
+  { "name": "番号の x と y を入れ替えた", "replace": { "positions[x + y * resolution]": "positions[y + x * resolution]" } },
+  { "name": "区間の真ん中へずらす 0.5 を忘れた", "replace": { "(x + 0.5f) * step": "x * step", "(y + 0.5f) * step": "y * step" } }
+]

@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 3
 module:
-  minutes: 60
+  minutes: 70
   level: 中級
   objectives:
     - static クラスにメソッドをまとめ、関数ライブラリとして分離できる
@@ -29,7 +29,7 @@ references:
     url: https://catlikecoding.com/unity/tutorials/basics/mathematical-surfaces/
 ---
 import { Steps } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { surfaceDiagrams } from '../../../../viz/unity/ratio-13-surfaces';
 
@@ -167,6 +167,33 @@ FunctionLibrary.FunctionName function;
 ![Graph の Inspector にある Function 欄で、描く関数を選び、まず Wave に設定します。](../../../../assets/unity/basics/03-mathematical-surfaces/function-picker.png)
 
 <ConceptDiagram diagram={surfaceDiagrams.selection} />
+
+<Exercise
+  id="unity-basics-03-ex1"
+  title="選んだ名前の関数を返す"
+  starter="unity/basics/03-mathematical-surfaces/ex1.starter.cs"
+  solution="unity/basics/03-mathematical-surfaces/ex1.cs"
+  hints={[
+    "enum の名前は、0 から順の整数です。Wave は 0、MultiWave は 1、Ripple は 2 です。配列も同じ順に並べると、番号がそろいます。",
+    "配列には、メソッドの名前だけを、かっこを付けずに並べます。GetFunction では、name を (int) で整数に直し、配列の番号に使います。",
+  ]}
+>
+
+Inspector で選んだ名前から、呼び出す関数を決める部分です。`functions` に 3 つの関数を正しい順で並べ、`GetFunction` が `name` に合う関数を返すようにしてください。
+
+Unity では、ここで返した関数が、グラフの各点の高さを決めます。
+
+出力では、`Ripple`、`Wave`、`MultiWave` の順に呼びます。`FunctionName` とわざと順番を変えてあるので、並び順を間違えると、名前と高さの組が合わなくなります。
+
+**期待される出力**
+
+```text
+Ripple: 高さ 0.20
+Wave: 高さ 1.00
+MultiWave: 高さ 0.62
+```
+
+</Exercise>
 
 ## 3 次元の曲面にする
 
@@ -473,7 +500,41 @@ public static class FunctionLibrary
 
 <Viz id="math-surfaces" caption="関数で切り替わる波・球・トーラスの曲面" />
 
+## 演習
+
+<Exercise
+  id="unity-basics-03-ex2"
+  title="球の表面の位置を求める"
+  starter="unity/basics/03-mathematical-surfaces/ex2.starter.cs"
+  solution="unity/basics/03-mathematical-surfaces/ex2.cs"
+  hints={[
+    "先に、緯度 v の高さで球を横に切った円の、半径を求めます。赤道では r と同じで、南極と北極では 0 になります。",
+    "横の角度は π × u、縦の角度は π / 2 × v です。縦の角度のコサインで円の半径、サインで高さが決まります。円の上の X と Z には、横の角度のサインとコサインを使います。",
+  ]}
+>
+
+`Sphere` が、`u` と `v` から、半径 `r` の球の表面の位置を返すようにしてください。`p.x`、`p.y`、`p.z` の 3 つを求めます。
+
+Unity では、この位置に立方体を 1 つずつ置くと、点の集まりが球に見えます。ここでは波打つ動きを外し、`r` をいつも 0.9 にしています。3 つ目の点は赤道の上にあるので、高さは 0 です。
+
+Unity の型の代わりに、ここだけの小さな型を用意しています。サインは `MathF.Sin`、コサインは `MathF.Cos`、π は `MathF.PI` です。
+
+**期待される出力**
+
+```text
+u 0.10、v 0.30
+(0.25, 0.41, 0.76)
+u -0.70、v -0.60
+(-0.43, -0.73, -0.31)
+u 0.25、v 0.00
+(0.64, 0.00, 0.64)
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。画面での見え方まで確かめましょう。
 
 ### 課題 1: 新しい関数を足す
 

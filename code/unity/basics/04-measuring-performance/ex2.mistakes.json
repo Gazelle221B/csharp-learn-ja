@@ -1,0 +1,10 @@
+[
+  { "name": "切り替えの終わりで、引かずに 0 へ戻した", "replace": { "duration -= transitionDuration;": "duration = 0f;" } },
+  { "name": "通常の終わりで、引かずに 0 へ戻した", "replace": { "duration -= functionDuration;": "duration = 0f;" } },
+  { "name": "通常の側が、ちょうど届いたときに切り替えない", "replace": { "duration >= functionDuration": "duration > functionDuration" } },
+  { "name": "切り替え中の側が、ちょうど届いたときに切り替えない", "replace": { "duration >= transitionDuration": "duration > transitionDuration" } },
+  { "name": "切り替えの長さに届く前に終えた", "replace": { "duration >= transitionDuration": "true" } },
+  { "name": "2 つの長さを入れ替えた", "replace": { "duration >= transitionDuration": "duration >= functionDuration", "duration -= transitionDuration": "duration -= functionDuration", "duration >= functionDuration": "duration >= transitionDuration", "duration -= functionDuration": "duration -= transitionDuration" } },
+  { "name": "通常へ戻す代入を忘れた", "replace": { "            transitioning = false;\n": "" } },
+  { "name": "今どちらの状態かを見ていない", "replace": { "    if (transitioning)\n": "    if (false)\n" } }
+]
