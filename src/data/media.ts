@@ -149,7 +149,7 @@ export const mediaItems: Record<MediaId, MediaItem> = {
     image: graphRoutes,
     video: graphRoutesVideo,
     alt: '海に5つの島がある。左の島、中央に並ぶ2つの島、そばに船が停まる右の島は、途切れずに続く紫の道でつながり、中央の2つの島へは途中から短い道が分かれている。その下の海では、点線の航路が左の島と右の島を結ぶ。右上に離れた1つの島には、どの線も届いていない。動画では光の粒が紫の道を左の島から右の島まで進む',
-    caption: '港と航路のつながりをたどって、目的の港までの道を探します。線がつながっていない島へは、どうたどっても着けません。',
+    caption: '港と航路のつながりをたどる別の例です。線がつながっていない島へは、どうたどっても着けません。',
   },
   'process-and-threads': {
     image: processAndThreads,
@@ -179,7 +179,7 @@ export const mediaItems: Record<MediaId, MediaItem> = {
   'database-index': {
     image: databaseIndex,
     alt: '小さなロボットが、紫の仕切りがそろって並ぶ木の引き出しを開けている。左の床には、白いカードが乱雑に積まれている',
-    caption: '散らばったカードを1枚ずつ見る代わりに、仕切りで整理して備えます。索引もこうして探しやすくしますが、整理を保つ手間もかかります。',
+    caption: '散らばったカードを1枚ずつ見る代わりに、仕切りで整理して備えます。探しやすくなりますが、整理を保つ手間もかかります。',
   },
   'double-buffer': {
     image: doubleBuffer,
