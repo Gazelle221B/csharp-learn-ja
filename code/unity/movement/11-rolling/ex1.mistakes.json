@@ -1,0 +1,7 @@
+[
+  { "name": "ラジアンのまま表示した", "replace": { " * (180f / MathF.PI)": "" } },
+  { "name": "度に直す倍率が逆", "replace": { "(180f / MathF.PI)": "(MathF.PI / 180f)" } },
+  { "name": "半径を掛けた", "replace": { "distance / ballRadius": "distance * ballRadius" } },
+  { "name": "半径ではなく直径で割った", "replace": { "distance / ballRadius": "distance / (2f * ballRadius)" } },
+  { "name": "距離を秒数で割った", "replace": { "speed * deltaTime": "speed / deltaTime" } }
+]

@@ -1,0 +1,7 @@
+[
+  { "name": "1 から引き忘れた", "replace": { "1f - distance / submergenceRange": "distance / submergenceRange" } },
+  { "name": "調べる長さで割り忘れた", "replace": { "distance / submergenceRange": "distance" } },
+  { "name": "当たらないときを水の外にした", "replace": { "float submergence = 1f;": "float submergence = 0f;" } },
+  { "name": "当たったかを調べていない", "replace": { "if (hitWater) submergence = 1f - distance / submergenceRange;": "submergence = 1f - distance / submergenceRange;" } },
+  { "name": "ちょうど 0 を水の中にした", "replace": { "submergence > 0f": "submergence >= 0f" } }
+]

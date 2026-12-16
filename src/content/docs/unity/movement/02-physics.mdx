@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 2
 module:
-  minutes: 75
+  minutes: 85
   level: 中級
   objectives:
     - Rigidbody の速度を FixedUpdate で調整できる
@@ -27,7 +27,7 @@ references:
     url: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/MonoBehaviour.FixedUpdate.html
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary } from '../../../../components';
+import { Exercise, Quiz, Summary } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { physicsDiagrams } from '../../../../viz/unity/ratio-13-movement-contact-camera';
 import physicsSphereCode from '../../../../../unity/Assets/Movement/02-physics/Scripts/PhysicsSphere.cs?raw';
@@ -114,6 +114,39 @@ if (normal.y >= minGroundDotProduct)
 
 複数の床に同時に触れる場合もあるので、地面の数と矢印の合計を記録します。次の物理更新で合計の長さを 1 に直し、共通の上向きとして使います。その更新の終わりに記録を空にし、次の衝突通知を待ちます。古い接触情報を残すと、床から離れても接地したままになります。
 
+<Exercise
+  id="unity-movement-02-ex1"
+  title="立てる地面かどうかを見分ける"
+  starter="unity/movement/02-physics/ex1.starter.cs"
+  solution="unity/movement/02-physics/ex1.cs"
+  hints={[
+    "坂が急になるほど、法線の Y は小さくなります。上限の角度のときの Y を求めておけば、それ以上の Y を持つ面が地面です。",
+    "角度から矢印の高さを求めるのは MathF.Cos です。渡す前に、度の値へ Deg2Rad を掛けて単位を合わせます。比べるときは、ちょうど同じ値も地面に含めます。",
+  ]}
+>
+
+角度の上限から `minGroundDotProduct` を求め、`IsGround` で地面かどうかを返してください。`○` が地面、`×` が地面ではない面です。
+
+Unity では、`normalY` に `collision.GetContact(i).normal` の Y が入ります。地面と分かった面だけが `contactNormal` に足され、球はそこから跳べます。
+
+上限を 20 度にすると、25 度の坂では跳べなくなります。上限が 0 度でも、水平な床だけは地面になることを確かめましょう。天井の法線は真下を向き、Y は -1 なので、いつも地面ではありません。
+
+**期待される出力**
+
+```text
+上限 40 度、下限 0.77
+床 ○、坂 ○
+壁 ×、天井 ×
+上限 20 度、下限 0.94
+床 ○、坂 ×
+壁 ×、天井 ×
+上限 0 度、下限 1.00
+床 ○、坂 ×
+壁 ×、天井 ×
+```
+
+</Exercise>
+
 坂の Cube を作り、Position (2, 0.5, 0)、Rotation (0, 0, 25)、Scale (4, 0.25, 3) にします。完成版を動かし、Max Ground Angle を 20 と 40 に変えて、同じ坂でジャンプできるか比べてください。確認は Play モード中の Player を選んで行います。再生中の変更は停止すると戻るので、採用する値は停止後にも設定します。
 
 ![傾けた Cube が坂になり、球が床から坂へ移動できる配置を Scene ビューで確認します。](../../../../assets/unity/movement/02-physics/slope.png)
@@ -184,7 +217,55 @@ float jumpSpeed = Mathf.Sqrt(-2f * Physics.gravity.y * jumpHeight);
 
 <Code code={physicsSphereCode} lang="csharp" title="Assets/Movement/02-physics/Scripts/PhysicsSphere.cs" />
 
+## 演習
+
+<Exercise
+  id="unity-movement-02-ex2"
+  title="地面からのジャンプを計算する"
+  starter="unity/movement/02-physics/ex2.starter.cs"
+  solution="unity/movement/02-physics/ex2.cs"
+  hints={[
+    "順番は、初速を求める、すでに進んでいる速さを差し引く、法線の向きに足す、の 3 つです。差し引くのは、地面から離れる向きへ進んでいるときだけです。",
+    "初速は MathF.Sqrt で、重力と高さから求めます。離れる速さは Vector3.Dot で速度と法線から調べ、0 より大きいときだけ引きます。引いた結果が負にならないように MathF.Max を使います。",
+  ]}
+>
+
+`Jump` が、ジャンプした直後の速度を返すようにしてください。初速を求め、すでに法線の向きへ進んでいる速さを差し引いてから、`contactNormal` の向きに足します。重力は毎秒 -9.81、高さ `jumpHeight` は最後の例だけ 1 で、ほかは 2 です。
+
+Unity では、この値が `body.linearVelocity` に入り、次の物理計算で球が跳び上がります。
+
+落下して地面へ近づいているときは差し引きません。「坂から離れながら落下中」は、速度が下向きでも、斜面からは離れていく場合です。このときは差し引きます。「坂へ近づきつつ上昇中」は逆に、速度が上向きでも、斜面へは近づいている場合です。このときは差し引きません。法線方向に初速より速く離れているときは、足す速さが 0 になります。坂では、斜面から離れる向きへ跳ぶので、坂の向きに合わせて X や Z も変わります。
+
+**期待される出力**
+
+```text
+床で止まっている
+(0.00, 6.26, 0.00)
+床で右へ進み、上昇中
+(3.00, 6.26, 0.00)
+床で落下中
+(0.00, 3.26, 0.00)
+床で速く上昇中
+(0.00, 8.00, 0.00)
+坂で上昇中
+(-2.80, 5.73, 0.00)
+坂で右上へ上昇中
+(0.08, 7.89, 0.00)
+坂へ近づきつつ上昇中
+(6.24, 12.01, 0.00)
+坂から離れながら落下中
+(-6.16, 3.21, 0.00)
+奥へ上る坂で上昇中
+(0.00, 5.25, -3.44)
+高さ 1 で床から跳ぶ
+(0.00, 4.43, 0.00)
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 ### 課題 1　低いジャンプにする
 

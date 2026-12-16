@@ -1,0 +1,14 @@
+[
+  { "name": "端で止めて、越えた分を捨てた", "replace": { "value = MathF.Max(0f, 2f - value);": "value = 1f;" } },
+  { "name": "0 の側で越えた分を捨てた", "replace": { "value = MathF.Min(1f, -value);": "value = 0f;" } },
+  { "name": "向きを変え忘れた", "replace": { "reversed = true;": "reversed = false;" } },
+  { "name": "戻るときも増やした", "replace": { "value -= delta;": "value += delta;" } },
+  { "name": "秒数を掛けて進めた", "replace": { "fixedDeltaTime / duration": "fixedDeltaTime * duration" } },
+  { "name": "出発の高さを足し忘れた", "replace": { "from + (to - from) * t": "(to - from) * t" } },
+  { "name": "到着の高さをそのまま掛けた", "replace": { "from + (to - from) * t": "from + to * t" } },
+  { "name": "1 の側で、戻した結果を 0 以上に収めていない", "replace": { "MathF.Max(0f, 2f - value)": "2f - value" } },
+  { "name": "0 の側で、戻した結果を 1 以下に収めていない", "replace": { "MathF.Min(1f, -value)": "-value" } },
+  { "name": "どちらの側でも、戻した結果を収めていない", "replace": { "MathF.Max(0f, 2f - value)": "2f - value", "MathF.Min(1f, -value)": "-value" } },
+  { "name": "ちょうど 1 に着いても向きを変えていない", "replace": { "value >= 1f": "value > 1f" } },
+  { "name": "ちょうど 0 に着いても向きを変えていない", "replace": { "value <= 0f": "value < 0f" } }
+]

@@ -1,0 +1,9 @@
+[
+  { "name": "時間で割っていない", "replace": { "(now - before) / fixedDeltaTime": "now - before" } },
+  { "name": "床の動いた向きが逆", "replace": { "now - before": "before - now" } },
+  { "name": "床の速度を足した", "replace": { "velocity - connectionVelocity": "velocity + connectionVelocity" } },
+  { "name": "引く順番が逆", "replace": { "velocity - connectionVelocity": "connectionVelocity - velocity" } },
+  { "name": "割らずに掛けた", "replace": { "/ fixedDeltaTime": "* fixedDeltaTime" } },
+  { "name": "差の符号を捨てた", "replace": { "velocity - connectionVelocity": "MathF.Abs(velocity - connectionVelocity)" } },
+  { "name": "球の速度の符号を捨ててから引いた", "replace": { "velocity - connectionVelocity": "MathF.Abs(velocity) - connectionVelocity" } }
+]

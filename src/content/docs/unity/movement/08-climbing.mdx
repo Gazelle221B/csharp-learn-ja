@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 8
 module:
-  minutes: 65
+  minutes: 75
   level: 中級
   objectives:
     - 登れる角度とレイヤーを指定できる
@@ -28,7 +28,7 @@ references:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary } from '../../../../components';
+import { Exercise, Quiz, Summary } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { climbingDiagrams } from '../../../../viz/unity/ratio-13-climbing';
 import sphereCode from '../../../../../unity/Assets/Movement/08-climbing/Scripts/ClimbingSphere.cs?raw';
@@ -83,6 +83,39 @@ Tags and Layers で User Layer 11 を `Unclimbable` にします。「登れな�
 この回のフォルダーに `ClimbInput.cs` を作り、`CreateClimb` を書きます。第1回の `MovementInput` と同じ形の、操作を作るだけの `static` クラスです。Climb は Button 型の InputAction とし、`<Keyboard>/leftShift` と `<Gamepad>/buttonWest` を割り当てます。ジャンプは「押した瞬間」を読みました。登る操作は `IsPressed()` で「今も押しているか」を読みます。
 
 その結果を `desiresClimbing` に残します。壁の角度とレイヤーを調べるときに、この値も条件へ入れます。青い壁へ近づき、Shift を離したままでは登らず、押すと壁をつかむことを確認します。パッドでも押し続ける操作と離す操作を試します。
+
+<Exercise
+  id="unity-movement-08-ex1"
+  title="登れる接触を見分ける"
+  starter="unity/movement/08-climbing/ex1.starter.cs"
+  solution="unity/movement/08-climbing/ex1.cs"
+  hints={[
+    "内積は、床で 1、垂直な壁で 0、天井で -1 です。上限の角度のときの内積を求めておけば、それ以上の面が登れる角度です。",
+    "下限は、MathF.Cos に、Deg2Rad で単位を直した角度を渡して求めます。canClimb では、ボタン、内積と下限の比較、レイヤーの桁の確認を && でつなぎます。レイヤーは第 3 回と同じ調べ方です。",
+  ]}
+>
+
+`minClimbDotProduct` に内積の下限を入れ、`canClimb` に登れるかどうかを入れてください。登れるのは、ボタンを押していて、角度が上限以内で、レイヤーが Climb Mask に含まれる面だけです。ちょうど上限の角度も登れます。階段の札(9)と最後の札(31)は Climb Mask に含まれ、登れない札(11)は外れています。「床に数えない急な坂」は、水平から 60 度の面です。内積は 0.5 で、上限より床に近いので登れます。「上限を超えた張り出し」は、内積が -0.9 の面です。天井ほど真下は向いていませんが、上限を超えるので登れません。
+
+Unity では、`○` の接触だけが `climbContactCount` に数えられ、法線が `climbNormal` に足されます。1 つでも欠けると、その接触では登れません。床に立っているなど、ほかに支えがなければ、球は通常の重力で落ちます。
+
+**期待される出力**
+
+```text
+内積の下限 -0.77
+垂直な壁 ○
+床に数えない急な坂 ○
+張り出した壁 ○
+ちょうど上限の壁 ○
+上限を超えた張り出し ×
+天井 ×
+階段の札の壁 ○
+最後の札の壁 ○
+登れない札の壁 ×
+ボタンを離した壁 ×
+```
+
+</Exercise>
 
 ### 登る判定を先にする
 
@@ -183,7 +216,53 @@ velocity -= contactNormal *
 
 <Code code={sphereCode} lang="csharp" title="Assets/Movement/08-climbing/Scripts/ClimbingSphere.cs" />
 
+## 演習
+
+<Exercise
+  id="unity-movement-08-ex2"
+  title="壁に沿って登り、壁へ吸い付く"
+  starter="unity/movement/08-climbing/ex2.starter.cs"
+  solution="unity/movement/08-climbing/ex2.cs"
+  hints={[
+    "横向きは、法線と上向きの両方に直角な矢印です。張り出した壁では、上向きをそのまま使うと壁へ食い込むので、壁に沿わせてから使います。",
+    "Vector3.Cross には、法線、上向きの順で渡します。2 つの向きは Vector3.ProjectOnPlane で壁に沿わせ、normalized で長さをそろえます。吸い付く加速は、最大加速度の 0.9 倍に 1 回分の秒数を掛け、法線の逆向きに加えます。",
+  ]}
+>
+
+`GetClimbVelocity` で、壁の横と上を入力の向きにし、壁に沿う速度を返してください。`Stick` では、その速度に、壁へ向かう加速の 1 回分を加えます。加速は `maxClimbAcceleration` の 0.9 倍です。
+
+Unity では、「登る」が `AdjustVelocity` で近づける目標の速度、「吸着」が `ApplyGravity` のあとの `velocity` にあたります。ここでは、目標の速度にもう届いているとして計算します。
+
+スティックを半分だけ倒した「ゆっくり登る」では、速さも半分です。左や下への入力は負の数で、壁を左や下へ進みます。張り出した壁では、上への入力が、手前へ傾いた斜めの向きになります。吸い付く加速は、いつも壁の方を向きます。
+
+**期待される出力**
+
+```text
+正面の壁を右上へ
+登る (1.20, 1.60, 0.00)
+吸着 (1.20, 1.60, 0.36)
+正面の壁をゆっくり登る
+登る (0.60, 0.80, 0.00)
+吸着 (0.60, 0.80, 0.36)
+正面の壁を左下へ
+登る (-1.20, -1.60, 0.00)
+吸着 (-1.20, -1.60, 0.36)
+左の壁を右上へ
+登る (0.00, 1.60, 1.20)
+吸着 (-0.36, 1.60, 1.20)
+張り出した壁を右へ
+登る (2.00, 0.00, 0.00)
+吸着 (2.00, 0.22, 0.29)
+張り出した壁を上へ
+登る (0.00, 1.60, -1.20)
+吸着 (0.00, 1.82, -0.91)
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 ### 課題1 同じ形の二枚の壁を作る
 
