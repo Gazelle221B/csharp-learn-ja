@@ -73,10 +73,10 @@ import { operatorDiagrams } from '../../../viz/csharp/ratio-3-operators';
 <ConceptDiagram diagram={operatorDiagrams.time} />
 
 <Exercise id="gs-06-ex4" title="クッキーを袋に分ける" starter="get-started/06-operators/ex4.starter.cs" solution="get-started/06-operators/ex4.cs" hints={["袋の数は「何組できるか」、残りは「いくつ余るか」です。", "どちらの式も、左に cookies、右に perBag を書きます。違うのは、間の記号だけです。"]}>
-クッキー 23 個を、5 個ずつ袋に入れます。袋の数と余りを、`cookies` と `perBag` の式で求めてください。
+クッキー 19 個を、5 個ずつ袋に入れます。袋の数と余りを、`cookies` と `perBag` の式で求めてください。
 
 ```text
-4 袋できて 3 個余る
+3 袋できて 4 個余る
 ```
 
 合格したら、`cookies` を 25 に変えて、余りがいくつになるかも予想してみましょう。
@@ -147,7 +147,7 @@ import { operatorDiagrams } from '../../../viz/csharp/ratio-3-operators';
 <ConceptDiagram diagram={operatorDiagrams.guardOrder} />
 
 <Exercise id="gs-06-ex5" title="0 人の組でも止まらない式" starter="get-started/06-operators/ex5.starter.cs" solution="get-started/06-operators/ex5.cs" hints={["調べることは 2 つです。「人数が 0 でない」と「1 人分が 5 個以上」を、「かつ」の記号でつなぎます。", "1 人分は candies を人数で割ると出ます。この割り算は、つなぐ記号の右側に書きます。"]}>
-キャンディー 24 個を、組の全員に同じ数ずつ配ります。
+キャンディー 20 個を、組の全員に同じ数ずつ配ります。
 「人数が 0 でなく、かつ 1 人分が 5 個以上」かを、3 つの組で調べてください。0 人の C 組でも、プログラムが止まらないようにします。
 
 ```text
@@ -184,7 +184,7 @@ C 組: False
 
 <ConceptDiagram diagram={operatorDiagrams.increment} />
 
-<Exercise id="gs-06-ex3" title="前置と後置の違いを確かめる" starter="get-started/06-operators/ex3.starter.cs" solution="get-started/06-operators/ex3.cs" hints={["int x = a++; は、a を増やす前の値を x に入れます。", "int y = ++b; は、b を増やしたあとの値を y に入れます。"]}>
+<Exercise id="gs-06-ex3" title="前置と後置の違いを確かめる" starter="get-started/06-operators/ex3.starter.cs" solution="get-started/06-operators/ex3.cs" hints={["後置は、今の値を渡してから 1 増やします。前置は、先に 1 増やしてから、増えた値を渡します。", "x には増やす前の 5、y には増やしたあとの 6 が入ります。増やす記号を、変数名の後ろと前のどちらに付けるかを、それぞれ選びます。"]}>
 `a` と `b` はどちらも 5 です。`a` を後置 `++`、`b` を前置 `++` で増やしながら、それぞれ変数 `x`、`y` に代入し、次のように 2 行表示してください。
 
 ```text

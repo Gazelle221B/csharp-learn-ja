@@ -1,4 +1,4 @@
-int candies = 24;
+int candies = 20;
 int a = 4;   // A 組の人数
 int b = 8;   // B 組の人数
 int c = 0;   // C 組は全員お休み

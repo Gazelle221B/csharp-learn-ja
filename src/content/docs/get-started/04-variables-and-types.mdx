@@ -159,6 +159,8 @@ C# の変数には、型を必ず決めます。基本の型を、まず 1 つ�
 
 <ConceptDiagram diagram={variablesDiagrams.readConstant} />
 
+変数の中身は、説明の文字と一緒に表示できます。文字列に数値を `+` でつなぐと、数値も文字としてそのままつながって表示されます。
+
 <Exercise id="gs-04-ex2" title="商品価格と一律送料を表示する" starter="get-started/04-variables-and-types/ex2.starter.cs" solution="get-started/04-variables-and-types/ex2.cs" hints={["送料は変わらないので、const decimal で宣言します。", "整数に見える送料にも m を付けると、decimal の値になります。"]}>
 商品価格は 1200.50 円、送料は一律 350 円です。
 送料を `decimal` の定数 `ShippingFee` にして、次の 2 行を表示してください。

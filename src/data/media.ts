@@ -151,7 +151,7 @@ export const mediaItems: Record<MediaId, MediaItem> = {
   'widening-vs-cast': {
     image: wideningVsCast,
     alt: '左では、小さなカップから大きな紫の水差しへ水を注いでいて、どこにもこぼれていない。右では、大きな水差しから小さなカップへ注いだ水があふれ、受け皿と机にこぼれている',
-    caption: '左のように広い入れ物へ移すなら、そのままで平気です。右のように狭い入れ物へ移すと、こぼれることがあります。だから (int) と書き、欠けてもよいと伝えます。',
+    caption: '左は、ここで扱う int から double への変換です。整数の値が欠けないので、そのまま移せます。右は double から int への変換です。小数部がこぼれることがあるので、(int) と書き、欠けてもよいと伝えます。',
   },
   'parse-and-decimal': {
     image: parseAndDecimal,

@@ -94,7 +94,7 @@ export const conversionDiagrams = {
     edges: [['double', 'x'], ['decimal', 'y'], ['x', 'difference'], ['y', 'equal'], ['difference', 'range'], ['range', 'close']],
   },
   chooseWay: {
-    summary: '何を何に変えたいかで道具を選びます。広い型へはそのまま、狭い型へはキャスト、文字列からは TryParse、文字列へは ToString です。',
+    summary: '何を何に変えたいかで道具を選びます。ここで扱う int から double への変換はそのまま、double から int への変換はキャストです。文字列から数へは TryParse、数から文字列へは ToString を使います。',
     rows: [
       [{ id: 'what', label: '変えたいものは何？' }],
       [{ id: 'number', label: '数を、別の型の数へ' }, { id: 'text', label: '文字列と数の間で' }],

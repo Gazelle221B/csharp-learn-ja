@@ -1,4 +1,4 @@
-int cookies = 23;
+int cookies = 19;
 int perBag = 5;
 // TODO: 0 を、cookies と perBag を使った式に書き換える
 int bags = 0;
