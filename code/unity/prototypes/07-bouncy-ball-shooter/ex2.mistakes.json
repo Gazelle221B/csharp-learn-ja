@@ -19,5 +19,7 @@
   { "name": "重さの合計を 1.25 に決めつけた", "replace": { "(a.Mass + b.Mass)": "1.25f" } },
   { "name": "横と縦を別々に見て重なりを決めた", "replace": { "overlap <= 0f": "MathF.Abs(p.x) >= a.Radius + b.Radius\n        || MathF.Abs(p.y) >= a.Radius + b.Radius" } },
   { "name": "横の差が 0 なら何もしなかった", "replace": { "overlap <= 0f": "overlap <= 0f || p.x == 0f" } },
-  { "name": "刻みの長さを 0.004 秒に決めつけた", "replace": { "strength * deltaTime": "strength * 0.004f" } }
+  { "name": "刻みの長さを 0.004 秒に決めつけた", "replace": { "strength * deltaTime": "strength * 0.004f" } },
+  { "name": "重なりの計算で、距離の下限を使っていない", "replace": { "float overlap = a.Radius + b.Radius - distance;": "float overlap = a.Radius + b.Radius - MathF.Sqrt(LengthSquared(p));" } },
+  { "name": "横の差の符号を消した", "replace": { "    float2 p = Wrap(b.Position - a.Position);\n": "    float2 p = Wrap(b.Position - a.Position);\n    p.x = MathF.Abs(p.x);\n" } }
 ]

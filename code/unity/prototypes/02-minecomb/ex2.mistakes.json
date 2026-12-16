@@ -11,5 +11,6 @@
   { "name": "奇数の数字だけで止めた", "replace": { "state == CellState.Zero": "(state & CellState.Mine) == 0 && ((int)state & 1) == 0" } },
   { "name": "数字の下の 2 桁だけを見て、4 を 0 と同じに扱った", "replace": { "state == CellState.Zero": "(state & CellState.Mine) == 0 && ((int)state & 3) == 0" } },
   { "name": "数字のあるセルの確定印を見落とした", "replace": { "(state & closed) != 0": "state == CellState.MarkedSure\n        || (state & (CellState.MarkedUnsure | CellState.Revealed)) != 0" } },
-  { "name": "数字のあるセルの不明印を見落とした", "replace": { "(state & closed) != 0": "state == CellState.MarkedUnsure\n        || (state & (CellState.MarkedSure | CellState.Revealed)) != 0" } }
+  { "name": "数字のあるセルの不明印を見落とした", "replace": { "(state & closed) != 0": "state == CellState.MarkedUnsure\n        || (state & (CellState.MarkedSure | CellState.Revealed)) != 0" } },
+  { "name": "数字のある地雷を、印の付いたセルと間違えた", "replace": { "if ((state & closed) != 0) return;": "if ((int)state > (int)CellState.Mine) return;" } }
 ]

@@ -36,6 +36,14 @@ foreach (float deltaTime in
             $"波の終わり、余り {NormalizeZero(rest):F3}"));
 }
 
+// 初めからやり直し、三つの列を一度の更新で続けて進める
+Console.WriteLine("新しい波を 2 秒進める");
+index = 0;
+current = Begin(sequences[0]);
+List<string> together = new List<string>();
+ProgressWave(2f, together);
+Console.WriteLine(Names(together));
+
 // 0 に負の符号が付いても、同じ 0 として表示する
 static float NormalizeZero(float value) => value == 0f ? 0f : value;
 

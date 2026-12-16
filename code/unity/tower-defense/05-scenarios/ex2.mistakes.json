@@ -14,5 +14,8 @@
   { "name": "波が終わった後の更新で -1 を返した", "replace": { "return deltaTime;": "return -1f;" } },
   { "name": "渡された時間が 0 なら、何も出さずに -1 を返した", "replace": { "    state.Waited += deltaTime;": "    if (deltaTime <= 0f) return -1f;\n    state.Waited += deltaTime;" } },
   { "name": "途中の印に、間隔まで足りない時間を返した", "replace": { "        spawned.Add(sequence.Type);\n    }\n    return -1f;": "        spawned.Add(sequence.Type);\n    }\n    return state.Waited - sequence.Cooldown;" } },
-  { "name": "余りがちょうど 0 のときに次の列へ移らない", "replace": { "while (rest >= 0f)": "while (rest > 0f)" } }
+  { "name": "余りがちょうど 0 のときに次の列へ移らない", "replace": { "while (rest >= 0f)": "while (rest > 0f)" } },
+  { "name": "最後の一体を出したところで、その更新を終えた", "replace": { "        spawned.Add(sequence.Type);\n": "        spawned.Add(sequence.Type);\n        if (state.Count == sequence.Amount) break;\n" } },
+  { "name": "一回の更新で、次の列へ一度しか移らない", "replace": { "while (rest >= 0f)": "if (rest >= 0f)" } },
+  { "name": "一回の更新で二体までしか出さない", "replace": { "while (state.Waited >= sequence.Cooldown)": "while (state.Waited >= sequence.Cooldown && spawned.Count < 2)" } }
 ]

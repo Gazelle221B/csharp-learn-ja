@@ -29,6 +29,8 @@ SetMine(19);
 Reveal(13);
 // 番号 7 の地雷は、隣に地雷がないので数字は 0 のまま
 Reveal(7);
+// 番号 12 の地雷は、番号 19 の地雷の隣なので数字も持っている
+Reveal(12);
 Show("数字と地雷を開く");
 
 void RevealCell(int index, Stack<int> stack)

@@ -12,5 +12,7 @@
   { "name": "重力の向きが逆", "replace": { "runner.SpeedY -= gravity": "runner.SpeedY += gravity" } },
   { "name": "残り時間から刻みの長さをそのまま引いた", "replace": { "runner.JumpRemaining -= jumpTime;": "runner.JumpRemaining -= dt;" } },
   { "name": "負になった残り時間を 0 に直した", "replace": { "runner.JumpRemaining -= longest - shortest;": "runner.JumpRemaining = MathF.Max(0f, runner.JumpRemaining - (longest - shortest));" } },
-  { "name": "残り時間が 0.01 以下なら、使い切ったことにした", "replace": { "JumpRemaining > 0f": "JumpRemaining > 0.01f" } }
+  { "name": "残り時間が 0.01 以下なら、使い切ったことにした", "replace": { "JumpRemaining > 0f": "JumpRemaining > 0.01f" } },
+  { "name": "刻みの長さを 0.066 秒に決めつけた", "replace": { "MathF.Min(dt, runner.JumpRemaining)": "MathF.Min(0.066f, runner.JumpRemaining)", "gravity * dt": "gravity * 0.066f", "runner.SpeedY * dt": "runner.SpeedY * 0.066f" } },
+  { "name": "重力を掛けるときだけ、刻みの長さを 0.066 秒に決めつけた", "replace": { "gravity * dt": "gravity * 0.066f" } }
 ]

@@ -29,6 +29,9 @@ Show(9, Ball(0f, 0f, 0f, 0f, 0.5f, 0.25f),
 // 10 は 6 と同じ球を、2 倍の長さの刻みで進める
 Show(10, Ball(0f, 1f, 1f, 0.5f, 0.5f, 0.25f),
     Ball(0.6f, 1f, -1f, 1.5f, 0.5f, 0.25f), 0.008f);
+// 11 は 8 の球 b を左右反対に置き、5 倍の長さの刻みで進める
+Show(11, Ball(0f, 0f, 1f, 2f, 1f, 1f),
+    Ball(-0.003f, 0.004f, -1f, 1f, 0.5f, 0.25f), 0.02f);
 
 static void Bounce(ref BallState a, ref BallState b, float deltaTime)
 {
