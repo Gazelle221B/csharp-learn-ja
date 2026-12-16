@@ -11,5 +11,6 @@
   { "name": "列の最後だけ、4 枚以上を記録した", "replace": { "length >= 3": "length >= (x == line.Length ? 4 : 3)" } },
   { "name": "すぐ後ろが空のマスの並びを記録していない", "replace": { "line[start] != '.'": "line[start] != '.'\n            && (x == line.Length || line[x] != '.')" } },
   { "name": "空のマスのすぐ後から始まる並びを記録していない", "replace": { "line[start] != '.'": "line[start] != '.'\n            && (start == 0 || line[start - 1] != '.')" } },
-  { "name": "列の途中で続く空のマスを数えた", "replace": { "length >= 3 && line[start] != '.'": "length >= 3 && (line[start] != '.'\n            || (start > 0 && x < line.Length))" } }
+  { "name": "列の途中で続く空のマスを数えた", "replace": { "length >= 3 && line[start] != '.'": "length >= 3 && (line[start] != '.'\n            || (start > 0 && x < line.Length))" } },
+  { "name": "空のマスを読み飛ばし、その前後の同じ種類をつなげた", "replace": { "    int start = 0;\n": "    int start = 0;\n    int count = 1;\n", "        if (x < line.Length && line[x] == line[start]) continue;\n": "        if (x < line.Length && line[x] == '.') continue;\n        if (x < line.Length && line[x] == line[start])\n        {\n            count++;\n            continue;\n        }\n", "int length = x - start;": "int length = count;\n        count = 1;" } }
 ]

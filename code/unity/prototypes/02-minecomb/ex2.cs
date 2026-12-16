@@ -31,6 +31,8 @@ Reveal(13);
 Reveal(7);
 // 番号 12 の地雷は、番号 19 の地雷の隣なので数字も持っている
 Reveal(12);
+// 開いた地雷をもう一度選んでも、公開した数は増えない
+Reveal(12);
 Show("数字と地雷を開く");
 
 void RevealCell(int index, Stack<int> stack)

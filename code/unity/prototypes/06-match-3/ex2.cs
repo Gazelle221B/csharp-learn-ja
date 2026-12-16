@@ -8,6 +8,7 @@ ShowMatches("ABABBABA");
 ShowMatches("AAAB....");
 ShowMatches("AAA.BCCC");
 ShowMatches("A...BBBC");
+ShowMatches("AA.ABCDE");
 
 static List<Match> FindMatches(string line)
 {

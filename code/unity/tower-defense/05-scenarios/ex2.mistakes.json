@@ -17,5 +17,6 @@
   { "name": "余りがちょうど 0 のときに次の列へ移らない", "replace": { "while (rest >= 0f)": "while (rest > 0f)" } },
   { "name": "最後の一体を出したところで、その更新を終えた", "replace": { "        spawned.Add(sequence.Type);\n": "        spawned.Add(sequence.Type);\n        if (state.Count == sequence.Amount) break;\n" } },
   { "name": "一回の更新で、次の列へ一度しか移らない", "replace": { "while (rest >= 0f)": "if (rest >= 0f)" } },
-  { "name": "一回の更新で二体までしか出さない", "replace": { "while (state.Waited >= sequence.Cooldown)": "while (state.Waited >= sequence.Cooldown && spawned.Count < 2)" } }
+  { "name": "一回の更新で二体までしか出さない", "replace": { "while (state.Waited >= sequence.Cooldown)": "while (state.Waited >= sequence.Cooldown && spawned.Count < 2)" } },
+  { "name": "最後の一体を出した直後に、間隔以上残った時間をそのまま返した", "replace": { "        spawned.Add(sequence.Type);\n": "        spawned.Add(sequence.Type);\n        if (state.Count == sequence.Amount && state.Waited >= sequence.Cooldown) return state.Waited;\n" } }
 ]
