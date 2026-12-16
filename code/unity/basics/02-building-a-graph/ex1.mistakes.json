@@ -1,0 +1,6 @@
+[
+  { "name": "整数どうしで割った", "replace": { "2f / resolution": "2 / resolution" } },
+  { "name": "区間の真ん中へずらす 0.5 を忘れた", "replace": { "(i + 0.5f) * step": "i * step" } },
+  { "name": "左端の -1 を忘れた", "replace": { "* step - 1f": "* step" } },
+  { "name": "足し算のかっこを忘れた", "replace": { "(i + 0.5f) * step": "i + 0.5f * step" } }
+]

@@ -1,0 +1,7 @@
+[
+  { "name": "引かずに 0 へ戻した", "replace": { "duration -= transitionDuration;": "duration = 0f;", "duration -= functionDuration;": "duration = 0f;" } },
+  { "name": "ちょうど届いたときに切り替えない", "replace": { "duration >= transitionDuration": "duration > transitionDuration", "duration >= functionDuration": "duration > functionDuration" } },
+  { "name": "2 つの長さを入れ替えた", "replace": { "duration >= transitionDuration": "duration >= functionDuration", "duration -= transitionDuration": "duration -= functionDuration", "duration >= functionDuration": "duration >= transitionDuration", "duration -= functionDuration": "duration -= transitionDuration" } },
+  { "name": "通常へ戻す代入を忘れた", "replace": { "            transitioning = false;\n": "" } },
+  { "name": "今どちらの状態かを見ていない", "replace": { "    if (transitioning)\n": "    if (false)\n" } }
+]

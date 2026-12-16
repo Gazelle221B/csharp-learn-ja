@@ -1,0 +1,22 @@
+const float functionDuration = 1f;
+const float transitionDuration = 0.5f;
+Console.WriteLine(FormattableString.Invariant(
+    $"通常 {functionDuration:F1} 秒、切り替え {transitionDuration:F1} 秒"));
+
+float duration = 0f;
+bool transitioning = false;
+
+// 変化が見やすいように、1 フレームを 0.375 秒と長めにしています。
+for (int frame = 1; frame <= 7; frame++)
+{
+    Update(0.375f);
+    string state = transitioning ? "切り替え中" : "通常";
+    Console.WriteLine(FormattableString.Invariant(
+        $"{frame} 枚目: {state} {duration:F3} 秒"));
+}
+
+void Update(float deltaTime)
+{
+    duration += deltaTime;
+    // TODO: 今の状態の長さに届いたら、その長さを引いて、状態を入れ替える
+}

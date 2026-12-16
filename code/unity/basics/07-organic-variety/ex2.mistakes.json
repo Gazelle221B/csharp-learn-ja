@@ -1,0 +1,6 @@
+[
+  { "name": "長さ 0 を分けずに割った", "replace": { "if (sagMagnitude > 0f)": "if (true)" } },
+  { "name": "外積の順番が逆", "replace": { "cross(up(), upAxis)": "cross(upAxis, up())" } },
+  { "name": "軸の長さを 1 にしていない", "replace": { "        sagAxis /= sagMagnitude;\n": "" } },
+  { "name": "どの傾きでも最大の角度にした", "replace": { "maxSagAngle * sagMagnitude": "maxSagAngle" } }
+]

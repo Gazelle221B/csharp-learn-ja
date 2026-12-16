@@ -1,0 +1,47 @@
+// 点を 4 個に減らしたグラフです。X は、左から順に入れてあります。
+Transform[] points =
+{
+    new Transform { localPosition = new Vector3(-0.75f, 0f, 0f) },
+    new Transform { localPosition = new Vector3(-0.25f, 0f, 0f) },
+    new Transform { localPosition = new Vector3(0.25f, 0f, 0f) },
+    new Transform { localPosition = new Vector3(0.75f, 0f, 0f) },
+};
+
+UpdatePoints(points, 0f);
+ShowHeights(points, 0f);
+UpdatePoints(points, 0.5f);
+ShowHeights(points, 0.5f);
+
+static void UpdatePoints(Transform[] points, float time)
+{
+    // TODO: どの点も、高さが sin(π × (x + time)) になるようにする
+}
+
+static void ShowHeights(Transform[] points, float time)
+{
+    string line = FormattableString.Invariant($"{time:F1} 秒:");
+    foreach (Transform point in points)
+    {
+        float y = point.localPosition.y;
+        line += FormattableString.Invariant($" {y:F2}");
+    }
+    Console.WriteLine(line);
+}
+
+// Unity の型の代わりに、ここだけの小さな型を用意しています。
+struct Vector3
+{
+    public float x, y, z;
+
+    public Vector3(float x, float y, float z)
+    {
+        this.x = x;
+        this.y = y;
+        this.z = z;
+    }
+}
+
+class Transform
+{
+    public Vector3 localPosition { get; set; }
+}

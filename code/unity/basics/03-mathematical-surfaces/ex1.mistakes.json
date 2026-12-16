@@ -1,0 +1,6 @@
+[
+  { "name": "配列の順番が列挙型と違う", "replace": { "functions = { Wave, MultiWave, Ripple }": "functions = { Wave, Ripple, MultiWave }" } },
+  { "name": "呼び出す順に並べた", "replace": { "functions = { Wave, MultiWave, Ripple }": "functions = { Ripple, Wave, MultiWave }" } },
+  { "name": "いつも先頭の関数を返した", "replace": { "functions[(int)name]": "functions[0]" } },
+  { "name": "番号を 1 から数えた", "replace": { "functions[(int)name]": "functions[(int)name - 1]" } }
+]

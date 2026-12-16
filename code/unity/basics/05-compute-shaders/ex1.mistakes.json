@@ -1,0 +1,6 @@
+[
+  { "name": "整数の割り算で端数を捨てた", "replace": { "(int)MathF.Ceiling(resolution / 8f)": "resolution / 8" } },
+  { "name": "割り切れるときも 1 を足した", "replace": { "(int)MathF.Ceiling(resolution / 8f)": "resolution / 8 + 1" } },
+  { "name": "整数で割ってから切り上げた", "replace": { "resolution / 8f": "resolution / 8" } },
+  { "name": "切り上げずに切り捨てた", "replace": { "MathF.Ceiling": "MathF.Floor" } }
+]

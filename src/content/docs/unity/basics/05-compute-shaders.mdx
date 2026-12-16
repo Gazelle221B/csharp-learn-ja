@@ -31,7 +31,7 @@ references:
     url: https://catlikecoding.com/unity/tutorials/basics/compute-shaders/
 ---
 import { Steps } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { computeDiagrams } from '../../../../viz/unity/ratio-12-performance-compute';
 
@@ -255,6 +255,33 @@ void UpdateFunctionOnGPU()
 CPU で順に計算する場合と、GPU にグループ単位で渡す場合を見比べます。解像度から必要なグループ数が決まることを確認します。
 
 <Viz id="gpu-threads" caption="CPU が順に点を計算する場合と、GPU が点をグループに分けて計算する場合" />
+
+<Exercise
+  id="unity-basics-05-ex1"
+  title="必要なグループの数を求める"
+  starter="unity/basics/05-compute-shaders/ex1.starter.cs"
+  solution="unity/basics/05-compute-shaders/ex1.cs"
+  hints={[
+    "解像度 10 では、1 グループだと 2 点足りません。その 2 点のために、もう 1 グループ要ります。200 は 8 で割り切れるので、足す必要はありません。",
+    "整数どうしで割ると、端数が消えてしまいます。8f で割って端数を残し、それを切り上げてから整数に直します。",
+  ]}
+>
+
+`Dispatch` に渡すグループ数を求め、`groups` に入れてください。1 グループは、1 つの方向に 8 点を受け持ちます。すべての点を覆い、余分なグループは作らない数にします。
+
+Unity では、この数を横と縦の 2 か所に渡します。足りないと、グラフの端にある点の位置が計算されません。
+
+本文の `Mathf.CeilToInt` は、切り上げて整数に直すところまでを 1 回で行います。C# に元からある `MathF.Ceiling` は切り上げるだけで、結果は `float` のままです。前に `(int)` を付けると整数に直せます。
+
+**期待される出力**
+
+```text
+解像度 10: 2 グループで 16 スレッド
+解像度 100: 13 グループで 104 スレッド
+解像度 200: 25 グループで 200 スレッド
+```
+
+</Exercise>
 
 ## インスタンシングで描く
 
@@ -885,7 +912,39 @@ namespace CatlikeBasics.ComputeShaders
 
 カーネルの数や並びを変えたら、`FunctionLibrary.FunctionName` の並びと `#pragma kernel` の並びが合っているかを必ず確認してください。ずれると、別の関数に切り替わったように見えます。
 
+## 演習
+
+<Exercise
+  id="unity-basics-05-ex2"
+  title="スレッド 1 つぶんの仕事を書く"
+  starter="unity/basics/05-compute-shaders/ex2.starter.cs"
+  solution="unity/basics/05-compute-shaders/ex2.cs"
+  hints={[
+    "本文の GetUV、Wave、SetPosition と同じことを順に行います。書き込んでよいのは、x と y の両方が resolution より小さいときだけです。",
+    "u は x から、v は y から、区間の真ん中を求める式で作ります。配列には、y が 1 増えるごとに resolution 個ずつ後ろの場所を使います。",
+  ]}
+>
+
+`WaveKernel` は、GPU のスレッド 1 つぶんの仕事です。番号 `x`、`y` のスレッドが、担当する点の位置を `Wave` で求め、`positions` に書き込むようにしてください。
+
+Unity では、ここに入った位置を使って、GPU が立方体を並べます。本物のカーネルは HLSL で書きますが、ここでは同じ手順を C# で書きます。
+
+横も縦も 10 点ですが、8 スレッドのグループを 2 つずつ使うので、番号は 0 〜 15 まであります。担当する点がないスレッドは、何も書き込みません。Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+0 番: (-0.90, 0.99, -0.90)
+1 番: (-0.70, 0.89, -0.90)
+10 番: (-0.90, 0.89, -0.70)
+99 番: (0.90, 0.16, 0.90)
+```
+
+</Exercise>
+
 ## 確認してみよう(課題)
+
+ここから先の課題は、Unity のプロジェクトで試します。画面での見え方まで確かめましょう。
 
 ### 課題 1: 関数を追加する
 

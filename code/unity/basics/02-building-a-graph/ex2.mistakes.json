@@ -1,0 +1,6 @@
+[
+  { "name": "変えたコピーを書き戻していない", "replace": { "        points[i].localPosition = position;\n": "" } },
+  { "name": "π を掛け忘れた", "replace": { "MathF.PI * (position.x + time)": "position.x + time" } },
+  { "name": "時間を引いた", "replace": { "position.x + time": "position.x - time" } },
+  { "name": "かっこを忘れて時間に π が掛からない", "replace": { "MathF.PI * (position.x + time)": "MathF.PI * position.x + time" } }
+]
