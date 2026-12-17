@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 6
 module:
-  minutes: 30
+  minutes: 40
   level: 中級
   objectives:
     - 型パターンと定数パターンで値を判定できる
@@ -28,21 +28,23 @@ references:
   - title: "Microsoft Learn: switch expression - switch キーワードを使用したパターン マッチング式"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/operators/switch-expression
 ---
-import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { patternsDiagrams } from '../../../viz/csharp/ratio-4-patterns';
+import { typesPracticeDiagrams } from '../../../viz/csharp/ratio-8-types';
 
 `if (x == 3)` のように、値を直接比べる条件分岐は、これまでたくさん書いてきました。
 現実のデータでは、「注文額が 1 万円以上で、購入者が会員か」なども調べます。
 型や中身についての条件をまとめて書けるのが **パターンマッチング(pattern matching)** です。
 `is` 式と `switch` 式で使います。
 
-調べる手順を細かく書かず、満たしてほしい条件を並べます。
-このように条件を書くことを、宣言的に書くといいます。
+「まずこれを調べ、次にあれを調べ」と手順を書く代わりに、「こういう形なら、こうする」という行を並べます。
 
 ## 型・定数・関係・論理のパターン
 
-まず、基本の 4 種類を見ていきましょう。
+届いた荷物を、形や大きさで別々の棚へ分けるように、値を種類や大きさで分けます。まず、基本の 4 種類を見ていきましょう。
+
+<MediaFigure id="pattern-sorter" />
 
 | パターン | 書き方の例 | 意味 |
 |---|---|---|
@@ -98,6 +100,33 @@ import { patternsDiagrams } from '../../../viz/csharp/ratio-4-patterns';
 `switch` 式は、すべての入力を網羅していなければなりません。漏れがあると警告(CS8509)が出て、漏れた値が来たときに実行時例外になります。迷ったら最後に `_ =>` を置きます。
 :::
 
+<Exercise id="types-pattern-4" title="届いた値の種類を見分ける" starter="types/06-pattern-matching/ex4.starter.cs" solution="types/06-pattern-matching/ex4.cs" hints={["null、0、整数、文字列の順に行を足します。0 の行は、すべての整数に合う行より上に置きます。", "整数の行は int n、文字列の行は string s と書くと、中の値を n や s で使えます。文字数は s の Length です。"]}>
+`Label` メソッドの switch 式に、次の 4 つの行を足してください。
+
+- null は「空き」
+- 整数の 0 は「ゼロ」
+- ほかの整数は「整数 12」のように値を付ける
+- 文字列は「文字 3 個」のように文字数を付ける
+
+6 番目の `"0"` は、数字に見えても文字列です。5 番目の空の文字列も、null とは区別します。最後の 2 つは、小数の `2.5` と `bool` の `true` です。どちらも「その他」になります。
+
+期待される出力:
+
+```text
+1: 整数 12
+2: ゼロ
+3: 整数 -3
+4: 文字 3 個
+5: 文字 0 個
+6: 文字 1 個
+7: 空き
+8: その他
+9: その他
+```
+</Exercise>
+
+<ConceptDiagram diagram={typesPracticeDiagrams.labelOrder} />
+
 ## プロパティパターンと位置パターン
 
 オブジェクトの **プロパティの値** で判定するのが、プロパティパターンです。`{ プロパティ名: パターン }` の形で書きます。
@@ -123,6 +152,32 @@ Janken の例のように、タプルをその場で作って `switch` に渡す
 :::tip
 プロパティパターンでは、プロパティが null かどうかも調べられます。`{ Address: null }` は「`Address` が null」、`{ Address: not null }` は「null でない」です。
 :::
+
+1 つの波かっこの中に、条件をカンマで並べることもできます。`{ Total: >= 10000, Customer.IsMember: true }` なら、**両方** に当てはまるときだけ一致します。
+
+<Exercise id="types-pattern-5" title="2 つの条件で運び方を決める" starter="types/06-pattern-matching/ex5.starter.cs" solution="types/06-pattern-matching/ex5.cs" hints={["10 kg 以上の割れ物は、「10 kg 以上」の行にも当てはまります。先に判定されるように、その行より上に書きます。", "1 行目は、波かっこの中に Weight と IsFragile の条件をカンマで並べます。3 行目は、IsFragile の条件だけで足ります。10 kg 以上の荷物は、もう上の行で決まっているからです。"]}>
+荷物の重さ `Weight` と、割れ物かどうかを表す `IsFragile` から、運び方を決めます。`Carry` メソッドに、次の 2 行を足してください。
+
+- 10 kg 以上の割れ物は「2 人で運ぶ」
+- 10 kg 未満の割れ物は「両手で運ぶ」
+
+境目の 10 kg と、そのすぐ下の 9 kg も調べます。
+
+期待される出力:
+
+```text
+3 kg: そのまま運ぶ
+3 kg 割れ物: 両手で運ぶ
+9 kg: そのまま運ぶ
+9 kg 割れ物: 両手で運ぶ
+10 kg: 台車で運ぶ
+10 kg 割れ物: 2 人で運ぶ
+25 kg: 台車で運ぶ
+25 kg 割れ物: 2 人で運ぶ
+```
+</Exercise>
+
+<ConceptDiagram diagram={typesPracticeDiagrams.parcelChoices} />
 
 ## リストパターン
 
@@ -181,51 +236,79 @@ if (obj is Order { Total: > 0 } order)
 <ConceptDiagram diagram={patternsDiagrams.orderIs} />
 
 :::caution
-パターンは上から順に判定されます。先に広いパターン(`int`)を書き、後に狭いパターン(`int n when n < 0`)を書くと、後ろには決して到達しません。コンパイラはこれをエラー(CS8120)として知らせてくれます。
+パターンは上から順に判定されます。先に広いパターン(`int`)を書き、後に狭いパターン(`int n when n < 0`)を書くと、後ろの行まで進むことはありません。コンパイラが、これをエラーとして知らせてくれます(switch 文では CS8120、switch 式では CS8510)。
 :::
 
 ## 演習
 
-<Exercise id="types-pattern-1" title="気温を関係パターンで分類する" starter="types/06-pattern-matching/ex1.starter.cs" solution="types/06-pattern-matching/ex1.cs" hints={["`t switch { < 0 => \"凍える\", ... }` の形で書きます。", "上から順に判定されるので、`< 20`、`< 30` と小さい順に並べると、`and` が要りません。"]}>
+<Exercise id="types-pattern-1" title="気温を関係パターンで分類する" starter="types/06-pattern-matching/ex1.starter.cs" solution="types/06-pattern-matching/ex1.cs" hints={["switch 式の各行の左側に、< と境目の数を書きます。小さい境目から順に並べます。", "上の行で決まらなかった気温だけが、次の行へ進みます。そのため「0 以上」や「20 以上」を書き足す必要はありません。最後は _ で受けます。"]}>
 `Feel` メソッドを switch 式で完成させ、気温を分類してください。0 未満は「凍える」、0 以上 20 未満は「涼しい」、20 以上 30 未満は「快適」、30 以上は「暑い」です。
+
+境目の 0・20・30 と、そのすぐ下の -1・19・29 も調べます。
 
 期待される出力:
 
 ```text
 -5: 凍える
+-1: 凍える
 0: 涼しい
 12: 涼しい
+19: 涼しい
+20: 快適
 25: 快適
+29: 快適
+30: 暑い
 37: 暑い
 ```
 </Exercise>
 
-<Exercise id="types-pattern-2" title="プロパティパターンで料金を決める" starter="types/06-pattern-matching/ex2.starter.cs" solution="types/06-pattern-matching/ex2.cs" hints={["`{ Age: < 6 } => 0` のように、中かっこでプロパティを指定します。", "条件が重なるときは、上に書いたものが優先されます。"]}>
+<ConceptDiagram diagram={typesPracticeDiagrams.feelBoundaries} />
+
+<Exercise id="types-pattern-2" title="プロパティパターンで料金を決める" starter="types/06-pattern-matching/ex2.starter.cs" solution="types/06-pattern-matching/ex2.cs" hints={["各行の左側に波かっこを書き、調べたいプロパティの名前、コロン、条件の順に並べます。", "条件が重なるときは、上の行が優先されます。問題文に出てくる順に、年齢、学生、年齢の行を並べ、最後を _ で受けます。"]}>
 `Price` メソッドを、プロパティパターンを使った switch 式で完成させてください。上から順に判定し、6 歳未満は 0 円、学生は 500 円、65 歳以上は 700 円、それ以外は 1000 円です。
+
+5 歳の学生は 0 円、70 歳の学生は 500 円です。2 つの条件に当てはまる人では、行の順番が答えを決めます。
 
 期待される出力:
 
 ```text
-5 歳(学生: False) => 0 円
-30 歳(学生: False) => 1000 円
-70 歳(学生: False) => 700 円
+3 歳(学生: False) => 0 円
+5 歳(学生: True) => 0 円
+6 歳(学生: False) => 1000 円
 30 歳(学生: True) => 500 円
+30 歳(学生: False) => 1000 円
+64 歳(学生: False) => 1000 円
+65 歳(学生: False) => 700 円
+70 歳(学生: True) => 500 円
+80 歳(学生: False) => 700 円
 ```
 </Exercise>
 
-<Exercise id="types-pattern-3" title="リストパターンでコマンドを解析する" starter="types/06-pattern-matching/ex3.starter.cs" solution="types/06-pattern-matching/ex3.cs" hints={["`[\"help\"]` のように、要素の定数パターンを並べます。", "`[\"add\", .. var items]` で、`add` の後ろをまとめて取り出せます。", "`[\"add\", var item]` を、`.. var items` の行より先に書きます。"]}>
-`Run` メソッドを、リストパターンを使った switch 式で完成させてください。コマンドの並びごとの結果は、問題のコメントに書いてあります。
+<ConceptDiagram diagram={typesPracticeDiagrams.ticketOrder} />
+
+<Exercise id="types-pattern-3" title="リストパターンでコマンドを解析する" starter="types/06-pattern-matching/ex3.starter.cs" solution="types/06-pattern-matching/ex3.cs" hints={["角かっこの中に、要素を順に書きます。決まった語は文字列のまま、取り出したい所は var と名前で書きます。", "add の後ろがちょうど 1 個の行を先に書きます。その下に、add の後ろの残り全部を .. var items で受ける行を書き、items の Length で数えます。"]}>
+`Run` メソッドを、リストパターンを使った switch 式で完成させてください。分類の決まりは、コードのコメントに書いてあります。
+
+`..` は、0 個の要素にも一致します。そのため、`add` だけのコマンドは「まとめて追加: 0 個」になります。`help` の後ろに余計な語があるときは、使い方を表示しません。
 
 期待される出力:
 
 ```text
 [] => コマンドなし
 [help] => 使い方を表示
+[help me] => 不明なコマンド
+[add] => まとめて追加: 0 個
 [add milk] => 追加: milk
+[add tea] => 追加: tea
 [add bread butter] => まとめて追加: 2 個
+[add egg salt tea] => まとめて追加: 3 個
+[remove] => 不明なコマンド
 [remove milk] => 不明なコマンド
+[remove egg salt] => 不明なコマンド
 ```
 </Exercise>
+
+<ConceptDiagram diagram={typesPracticeDiagrams.commandShapes} />
 
 ## 知識チェック
 

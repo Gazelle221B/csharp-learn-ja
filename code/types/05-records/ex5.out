@@ -1,0 +1,3 @@
+Point { X = 1, Y = 2 } → Point { X = 4, Y = 2 }
+Point { X = 1, Y = 2 } → Point { X = 1, Y = -3 }
+Point { X = -4, Y = 6 } → Point { X = 6, Y = 7 }

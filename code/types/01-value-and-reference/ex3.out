@@ -1,3 +1,5 @@
-7: 正
--4: 負
-0: 判定なし
+7: True [正] null か: False
+0: False [] null か: False
+-4: True [負] null か: False
+1: True [正] null か: False
+-1: True [負] null か: False

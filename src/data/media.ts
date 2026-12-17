@@ -22,9 +22,11 @@ import disposeAndUsing from '../assets/media/dispose-and-using.webp';
 import dotnetWorkbench from '../assets/media/dotnet-workbench.webp';
 import doubleBufferVideo from '../assets/media/double-buffer.mp4';
 import doubleBuffer from '../assets/media/double-buffer.webp';
+import enumChoices from '../assets/media/enum-choices.webp';
 import eventsVideo from '../assets/media/events.mp4';
 import events from '../assets/media/events.webp';
 import exceptions from '../assets/media/exceptions.webp';
+import flagsSwitches from '../assets/media/flags-switches.webp';
 import graphRoutesVideo from '../assets/media/graph-routes.mp4';
 import graphRoutes from '../assets/media/graph-routes.webp';
 import hashTable from '../assets/media/hash-table.webp';
@@ -39,13 +41,18 @@ import memoryPages from '../assets/media/memory-pages.webp';
 import methodMachine from '../assets/media/method-machine.webp';
 import nestedBranches from '../assets/media/nested-branches.webp';
 import networkPorts from '../assets/media/network-ports.webp';
+import nullCoalescing from '../assets/media/null-coalescing.webp';
 import nullable from '../assets/media/nullable.webp';
 import objectPool from '../assets/media/object-pool.webp';
 import parseAndDecimal from '../assets/media/parse-and-decimal.webp';
+import patternSorter from '../assets/media/pattern-sorter.webp';
 import processAndThreads from '../assets/media/process-and-threads.webp';
 import queueVsStackVideo from '../assets/media/queue-vs-stack.mp4';
 import queueVsStack from '../assets/media/queue-vs-stack.webp';
+import recordWithCopyVideo from '../assets/media/record-with-copy.mp4';
+import recordWithCopy from '../assets/media/record-with-copy.webp';
 import recursionDolls from '../assets/media/recursion-dolls.webp';
+import refOutIn from '../assets/media/ref-out-in.webp';
 import shortCircuitGates from '../assets/media/short-circuit-gates.webp';
 import spatialPartition from '../assets/media/spatial-partition.webp';
 import stringImmutableVideo from '../assets/media/string-immutable.mp4';
@@ -55,8 +62,11 @@ import switchTracksVideo from '../assets/media/switch-tracks.mp4';
 import switchTracks from '../assets/media/switch-tracks.webp';
 import threadsAndSync from '../assets/media/threads-and-sync.webp';
 import tryCatchFinally from '../assets/media/try-catch-finally.webp';
+import tupleUnpackVideo from '../assets/media/tuple-unpack.mp4';
+import tupleUnpack from '../assets/media/tuple-unpack.webp';
 import valueAndReferenceVideo from '../assets/media/value-and-reference.mp4';
 import valueAndReference from '../assets/media/value-and-reference.webp';
+import valueVsRefEquality from '../assets/media/value-vs-ref-equality.webp';
 import variableAssignScope from '../assets/media/variable-assign-scope.webp';
 import variablesAndTypes from '../assets/media/variables-and-types.webp';
 import wideningVsCast from '../assets/media/widening-vs-cast.webp';
@@ -87,7 +97,15 @@ export type MediaId =
   | 'exceptions'
   | 'try-catch-finally'
   | 'value-and-reference'
+  | 'ref-out-in'
+  | 'enum-choices'
+  | 'flags-switches'
   | 'nullable'
+  | 'null-coalescing'
+  | 'tuple-unpack'
+  | 'record-with-copy'
+  | 'pattern-sorter'
+  | 'value-vs-ref-equality'
   | 'classes-and-objects'
   | 'interfaces'
   | 'events'
@@ -248,10 +266,52 @@ export const mediaItems: Record<MediaId, MediaItem> = {
     alt: '左は石が1つずつ入った2つの箱、右は1つの石に結んだリボンを両手で持つ絵。動画では左は片方の石だけ色が変わり、右は2人の持つ1つの石の色が変わる',
     caption: '左は中身を写した別々の2つで、片方を変えても他方はそのままです。右は1つを2か所から使うので、変化はどちらにも見えます。',
   },
+  'ref-out-in': {
+    image: refOutIn,
+    alt: '木の机に3つの台が並ぶ。左の台では紫に光る宝石に小さなロボットが手を触れ、台から紫のコードが伸びている。中央では木の箱から出た黄色い宝石が、下の空のかごへ落ちていく。右では赤い宝石がガラスのおおいの中にあり、虫めがねが立てかけてある',
+    caption: '左が ref です。呼び出し元のものに直接触れて、読み書きできます。中央が out です。メソッドが、空のかごに結果を必ず入れます。右が in です。見るだけで、別のものに入れ替えることはできません。',
+  },
+  'enum-choices': {
+    image: enumChoices,
+    alt: '上から見た丸い白い台に、丸い木の札が4枚はまっている。札の絵は太陽・月・雲・しずくで、太陽の札の上にだけ紫に光るピンが立っている',
+    caption: '台にはまった4枚の札が、enum で名前を付けた選択肢です。紫のピンが立つ太陽の札が、今の変数の値です。',
+  },
+  'flags-switches': {
+    image: flagsSwitches,
+    alt: '木の台に紫の箱のスイッチが4つ並ぶ。1番目と3番目はレバーが紫に光って右へ倒れ、2番目と4番目はクリーム色のまま左へ倒れている。右端のランタンには紫の明かりがともっている',
+    caption: 'スイッチ1つが、Read や Write のような項目1つです。それぞれ別に入れたり切ったりできるので、1番目と3番目だけ、という組み合わせも1つの値で表せます。',
+  },
   nullable: {
     image: nullable,
     alt: '青い石が入った箱と、何も入っていない箱。空の箱には虫めがねが立てかけてある',
     caption: '右の空の箱が「何もない」状態、つまり null です。使う前に、中があるかを確かめます。',
+  },
+  'null-coalescing': {
+    image: nullCoalescing,
+    alt: 'ベルトの上に木のお盆が2つ並ぶ。左のお盆には、小さなロボットが光る黄色い立方体を1つ置いている。右のお盆には、緑の立方体が1つのっている',
+    caption: '左のお盆は空だったので、ロボットが代わりの黄色い立方体を置きます。右にはもう緑があるので、そのまま使います。?? も、左側が null のときだけ代わりの値を選びます。',
+  },
+  'tuple-unpack': {
+    image: tupleUnpack,
+    video: tupleUnpackVideo,
+    alt: '紫の布の包みに赤・緑・青の宝石が1つずつ入り、手前に空の白い皿が3枚並んでいる。動画では、宝石が包みから浮いて出て、左の皿に赤、中央の皿に緑、右の皿に青が収まり、包みは空になる',
+    caption: '1つにまとめた包みがタプル、3枚の皿が受け取る変数です。分解すると、1番目の値は1番目の変数へ、というように並び順で入ります。',
+  },
+  'record-with-copy': {
+    image: recordWithCopy,
+    video: recordWithCopyVideo,
+    alt: '机の上に同じ形の小さな家が2軒ある。左の家はガラスのおおいの中にあり、屋根は赤い。右の家の上では、小さなロボットが緑の屋根を持って浮いている。動画では、右の家に緑の屋根がかぶさり、赤い屋根が見えなくなる。壁・窓・ドアはそのままで、左の家は赤い屋根のまま変わらない',
+    caption: 'ガラスの中が元のデータ、右が with で作ったコピーです。指定した屋根の色だけが変わり、ほかは元と同じです。元の家には、誰も手を触れていません。',
+  },
+  'pattern-sorter': {
+    image: patternSorter,
+    alt: '紫に光るアーチの門から、手前へ3本のすべり台が伸びている。左には赤い玉が5個あり、先にクリーム色のクッションが置かれている。中央には光る紫の大きな立方体が4個、右には金色の小さな立方体が8個並んでいる',
+    caption: '門が、届いたものの形と大きさを調べて行き先を決めます。丸いものは左、大きな立方体は中央、小さな立方体は右です。パターンも、値の種類や中身に合う行を1つ選びます。',
+  },
+  'value-vs-ref-equality': {
+    image: valueVsRefEquality,
+    alt: '左右に分かれた絵。左では、同じ形と色の木の立方体が2つ、別々の丸い台にのり、紫の光の弧で結ばれている。右では、台に立つ紫の水晶が1つあり、台の左右から紫のリボンが1本ずつ伸びている',
+    caption: '左は、別々の2つでも中身が同じなら「同じ」とみなす、値の等値性です。右は、2本のリボンがたどり着く先が1つのものかを調べる、参照の等値性です。',
   },
   'classes-and-objects': {
     image: classesAndObjects,

@@ -1,12 +1,20 @@
-var base1 = new Settings("ja", 14, false);
+Show(new Settings("ja", 14, false));
+Show(new Settings("en", 20, true));
+Show(new Settings("ja", 20, false));
+Show(new Settings("ja", 14, true));
+Show(new Settings("ja", 20, true));
 
-// TODO: with 式で、FontSize を 18 にした設定 big を作る
-// TODO: with 式で、DarkMode を true にした設定 dark を作る(base1 から)
-var big = base1;
-var dark = base1;
+void Show(Settings original)
+{
+    // TODO 1: with 式で、FontSize だけを今より 4 大きくしたコピーにする
+    Settings big = original;
+    // TODO 2: with 式で、DarkMode だけを逆にしたコピーにする(original から作る)
+    Settings toggled = original;
 
-Console.WriteLine(base1);
-Console.WriteLine(big);
-Console.WriteLine(dark);
+    Console.WriteLine($"元: {original}");
+    Console.WriteLine($"大: {big}");
+    Console.WriteLine($"逆: {toggled}");
+    Console.WriteLine($"元と違う: {original != big}, {original != toggled}");
+}
 
-record Settings(string Language, int FontSize, bool DarkMode);
+record Settings(string Lang, int FontSize, bool DarkMode);

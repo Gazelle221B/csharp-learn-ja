@@ -1,3 +1,5 @@
 a == b: True
 a == c: False
+a == d: False
 Tag { Name = news, Level = 2 }
+Tag { Name = event, Level = 1 }

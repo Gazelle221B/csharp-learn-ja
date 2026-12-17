@@ -1,17 +1,7 @@
-Report(7);
-Report(-4);
-Report(0);
-
-void Report(int n)
+foreach (int n in new[] { 7, 0, -4, 1, -1 })
 {
-    if (TrySign(n, out string label))
-    {
-        Console.WriteLine($"{n}: {label}");
-    }
-    else
-    {
-        Console.WriteLine($"{n}: 判定なし");
-    }
+    bool ok = TrySign(n, out string label);
+    Console.WriteLine($"{n}: {ok} [{label}] null か: {label is null}");
 }
 
 bool TrySign(int n, out string label)

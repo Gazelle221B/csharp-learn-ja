@@ -1,8 +1,8 @@
-string[] inputs = ["High", "low", "Urgent", "Normal"];
+string[] inputs = ["High", "low", "nORMAL", "Urgent", "5", "7", "0", "99"];
 
 foreach (string text in inputs)
 {
-    if (Enum.TryParse(text, ignoreCase: true, out Priority p))
+    if (Enum.TryParse(text, ignoreCase: true, out Priority p) && Enum.IsDefined(p))
     {
         Console.WriteLine($"{text} -> {p}({(int)p})");
     }

@@ -1,5 +1,12 @@
-var (q, r) = DivRem(17, 5);
-Console.WriteLine($"商={q}, あまり={r}");
+Show(17, 5);
+Show(20, 4);
+Show(3, 7);
+
+void Show(int a, int b)
+{
+    var (q, r) = DivRem(a, b);
+    Console.WriteLine($"{a} ÷ {b}: 商={q}, あまり={r}");
+}
 
 (int Quotient, int Remainder) DivRem(int a, int b)
 {

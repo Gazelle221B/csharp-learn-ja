@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 5
 module:
-  minutes: 25
+  minutes: 35
   level: 中級
   objectives:
     - 位置指定の構文で record を定義できる
@@ -26,9 +26,10 @@ references:
   - title: "Microsoft Learn: with式 - 非破壊的変更により、プロパティが変更された新しいオブジェクトが作成されます。"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/operators/with-expression
 ---
-import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { recordDiagrams, moreRecordDiagrams } from '../../../viz/csharp/ratio-3-types';
+import { typesPracticeDiagrams } from '../../../viz/csharp/ratio-8-types';
 
 注文、座標、設定、書籍情報など、「値を持ち運ぶだけ」のデータは、プログラムの中にたくさん出てきます。
 クラスで書くと、プロパティ、コンストラクター、比較、表示用の `ToString` と、定型のコードが長くなりがちです。
@@ -76,11 +77,37 @@ record PersonRecord(string Name, int Age);
 `record` と書いたとき、種類は `record class`(参照型)です。`record class Person(...)` と書いても同じ意味です。
 :::
 
+値で比べられるので、「同じ札が何枚あるか」も `==` だけで数えられます。
+
+<Exercise id="types-record-4" title="同じ札を数える" starter="types/05-records/ex4.starter.cs" solution="types/05-records/ex4.cs" hints={["まず実行して、新しく作った札を探すと、すべて 0 枚になることを確かめます。手札とは別に new したオブジェクトだからです。最後の hand[0] で見つかるのも自分自身だけなので、2 枚ではなく 1 枚です。", "record の == は、中身がすべて同じかを調べます。if の条件を、card と target の比較に書き換えます。"]}>
+手札 `hand` の中から、`target` と同じ絵柄・同じ数の札を数えます。今は「同じオブジェクトか」を調べているので、新しく作った札を探すと、1 枚も見つかりません。手札の 1 枚目 `hand[0]` を渡しても、見つかるのはその札自身の 1 枚だけです。
+`if` の条件を、**中身** の比較に直してください。絵柄だけ、数だけが同じ札は数えません。
+
+はじめの 4 枚の絵柄は、`Substring` で切り出した文字列です。手札の絵柄とは別に作った文字列ですが、文字の並びは同じです。
+5 枚目の絵柄には、手札の 1 枚目と同じ文字列 `hand[0].Suit` を使います。
+最後は新しい札を作らず、`hand[0]` をそのまま渡します。どの渡し方でも、ハートの 3 は 2 枚です。
+
+期待される出力:
+
+```text
+ハートの 3: 2 枚
+ハートの 5: 1 枚
+スペードの 3: 1 枚
+スペードの 5: 0 枚
+ハートの 3: 2 枚
+ハートの 3: 2 枚
+```
+</Exercise>
+
+<ConceptDiagram diagram={typesPracticeDiagrams.sameCards} />
+
 ## with 式で一部だけ変えたコピーを作る
 
 上の書き方で作られるプロパティは `init` 専用です。
 作成後に値を変えたいときは、変更した **新しい** レコードを作ります。
 `with` 式を使うと、元のレコードをコピーして、指定したプロパティだけを差し替えられます。
+
+<MediaFigure id="record-with-copy" />
 
 ```csharp
 var sale = original with { Price = 2000 };
@@ -152,6 +179,23 @@ readonly record struct Money(decimal Amount, string Currency);
 
 最後の `Rectangle` のように、record の本体に `{ ... }` を書けば、メソッドや計算プロパティを追加できます。
 
+`record struct` は値型なので、メソッドに渡すとコピーされます。渡した先でプロパティを変えても、呼び出し元の値は変わりません。
+
+<Exercise id="types-record-5" title="コピーを動かして返す" starter="types/05-records/ex5.starter.cs" solution="types/05-records/ex5.cs" hints={["p は、呼び出し元の start を写したコピーです。record struct のプロパティは変更できるので、今の値に足し込めます。", "X には dx、Y には dy を足します。= で入れ直すのではなく、+= で今の値に足します。書き終えた p は、return で返されます。"]}>
+`Move` メソッドを完成させ、点を横に `dx`、縦に `dy` だけ動かした結果を返してください。
+矢印の左は動かす前の `start`、右は動かした後の点です。**左の値が、元のまま** であることも確かめます。
+
+期待される出力:
+
+```text
+Point { X = 1, Y = 2 } → Point { X = 4, Y = 2 }
+Point { X = 1, Y = 2 } → Point { X = 1, Y = -3 }
+Point { X = -4, Y = 6 } → Point { X = 6, Y = 7 }
+```
+</Exercise>
+
+<ConceptDiagram diagram={typesPracticeDiagrams.movePoint} />
+
 ## record とクラスの使い分け
 
 どれを選ぶかは、扱うデータの性格で決めます。
@@ -173,38 +217,68 @@ readonly record struct Money(decimal Amount, string Currency);
 
 ## 演習
 
-<Exercise id="types-record-1" title="クラスを record に書き換える" starter="types/05-records/ex1.starter.cs" solution="types/05-records/ex1.cs" hints={["`record Tag(string Name, int Level);` の 1 行で置き換えられます。", "元の class の本体は、まるごと削除して構いません。"]}>
+<Exercise id="types-record-1" title="クラスを record に書き換える" starter="types/05-records/ex1.starter.cs" solution="types/05-records/ex1.cs" hints={["record は、型名の後ろのかっこに、プロパティの型と名前を並べます。クラスの本体にあったプロパティは、もう要りません。", "書き換えるのは class の部分だけです。かっこの中は、string の Name、int の Level の順にします。Name と Level は大文字で始めます。"]}>
 `Tag` は今はクラスなので、`a == b` が `False` になり、表示も `Tag` だけになります。`Name`(`string`)と `Level`(`int`)を持つ `record` に書き換えてください。
+
+`c` は `Level` だけ、`d` は `Name` だけが `a` と違います。どちらも「等しくない」と判定されます。
 
 期待される出力:
 
 ```text
 a == b: True
 a == c: False
+a == d: False
 Tag { Name = news, Level = 2 }
+Tag { Name = event, Level = 1 }
 ```
 </Exercise>
 
-<Exercise id="types-record-2" title="設定を少しだけ変えたコピーを作る" starter="types/05-records/ex2.starter.cs" solution="types/05-records/ex2.cs" hints={["`base1 with { FontSize = 18 }` の形で書きます。", "`dark` も `base1` から作ります。`big` からではありません。"]}>
-`base1` を元にして、`FontSize` を 18 にした `big` と、`DarkMode` を `true` にした `dark` を、`with` 式で作ってください。
+<Exercise id="types-record-2" title="設定を少しだけ変えたコピーを作る" starter="types/05-records/ex2.starter.cs" solution="types/05-records/ex2.cs" hints={["original の後ろに with を書き、波かっこの中で、変えたいプロパティだけに新しい値を入れます。", "FontSize の新しい値は、original の FontSize に 4 を足して求めます。DarkMode は ! で逆にします。toggled も big からではなく original から作ります。"]}>
+`original` を元にして、`with` 式で次の 2 つを作ってください。
+
+- `big`: `FontSize` だけを、今より 4 大きくしたもの
+- `toggled`: `DarkMode` だけを、今と逆にしたもの
+
+言葉、文字の大きさ、DarkMode の組み合わせを変えた、5 種類の設定で調べます。「元」の行は、コピーを作った **後** の `original` です。最初の値のまま変わっていないことを確かめてください。
 
 期待される出力:
 
 ```text
-Settings { Language = ja, FontSize = 14, DarkMode = False }
-Settings { Language = ja, FontSize = 18, DarkMode = False }
-Settings { Language = ja, FontSize = 14, DarkMode = True }
+元: Settings { Lang = ja, FontSize = 14, DarkMode = False }
+大: Settings { Lang = ja, FontSize = 18, DarkMode = False }
+逆: Settings { Lang = ja, FontSize = 14, DarkMode = True }
+元と違う: True, True
+元: Settings { Lang = en, FontSize = 20, DarkMode = True }
+大: Settings { Lang = en, FontSize = 24, DarkMode = True }
+逆: Settings { Lang = en, FontSize = 20, DarkMode = False }
+元と違う: True, True
+元: Settings { Lang = ja, FontSize = 20, DarkMode = False }
+大: Settings { Lang = ja, FontSize = 24, DarkMode = False }
+逆: Settings { Lang = ja, FontSize = 20, DarkMode = True }
+元と違う: True, True
+元: Settings { Lang = ja, FontSize = 14, DarkMode = True }
+大: Settings { Lang = ja, FontSize = 18, DarkMode = True }
+逆: Settings { Lang = ja, FontSize = 14, DarkMode = False }
+元と違う: True, True
+元: Settings { Lang = ja, FontSize = 20, DarkMode = True }
+大: Settings { Lang = ja, FontSize = 24, DarkMode = True }
+逆: Settings { Lang = ja, FontSize = 20, DarkMode = False }
+元と違う: True, True
 ```
 </Exercise>
 
-<Exercise id="types-record-3" title="record を分解して集計する" starter="types/05-records/ex3.starter.cs" solution="types/05-records/ex3.cs" hints={["`foreach (var (name, count) in items)` で、record を分解しながら回せます。", "`totals[name] = totals.GetValueOrDefault(name) + count;` で、未登録なら 0 から足せます。"]}>
-`items` の各 `Item` について、名前ごとの数量の合計を求め、`名前: 合計` の形で表示してください。表示の順序は、名前が最初に出てきた順です。
+<ConceptDiagram diagram={typesPracticeDiagrams.settingsCopies} />
+
+<Exercise id="types-record-3" title="record を分解して集計する" starter="types/05-records/ex3.starter.cs" solution="types/05-records/ex3.cs" hints={["foreach の変数の所に var (name, count) と書くと、record を分解しながら回せます。", "今までの合計に count を足して、同じ名前の場所へ入れ直します。初めて出た名前の合計は、GetValueOrDefault で 0 として読めます。"]}>
+`items` の各 `Item` について、名前ごとの数量の合計を `totals` に求めてください。表示は書いてあります。
+`pen` と `note` は、離れた場所に 2 回ずつ出てきます。最後に出た数ではなく、合計になることを確かめます。
 
 期待される出力:
 
 ```text
 pen: 8
-note: 2
+note: 3
+clip: 4
 ```
 </Exercise>
 

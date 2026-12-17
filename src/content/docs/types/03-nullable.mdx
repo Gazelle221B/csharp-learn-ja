@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 3
 module:
-  minutes: 25
+  minutes: 35
   level: 初級
   objectives:
     - null が「何も指していない」状態であることを説明できる
@@ -30,6 +30,7 @@ references:
 import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { nullableDiagrams } from '../../../viz/csharp/ratio-5-types';
+import { typesPracticeDiagrams } from '../../../viz/csharp/ratio-8-types';
 import { programReadingDiagrams } from '../../../viz/csharp/program-reading-diagrams';
 import ProgramReadingFigure from '../../../viz/csharp/program-reading-figure.astro';
 
@@ -79,13 +80,35 @@ Console.WriteLine(name.Length);   // 実行時に NullReferenceException
 - `HasValue` で値の有無を調べる。
 - `Value` で値を取り出せる。ただし値がないときに読むと、操作できないことを知らせる例外 `InvalidOperationException` になる。
 - `??` を使うと、null のときの代わりの値を指定できる。`GetValueOrDefault()` は 0 などの既定値を返す。
-- 計算では、どちらかが null なら結果も null になる。比較(`>` など)は `false` になる。
+- 計算では、どちらかが null なら結果も null になる。
+- 比較の `>`・`<`・`>=`・`<=` では、どちらかが null なら `false` になる。
 
 :::caution
 `int?` を `int` に代入するには、値の取り出しが必要です。`int x = score;`(`score` は `int?`)はコンパイルエラーになります。
 `score ?? 0` なら、null のときは 0 を使います。
 `score.Value` は、値があることを確認してから使います。
 :::
+
+比較が `false` になる決まりは、見落としやすい所です。`score >= 60` が `false` でも、「60 点に届かなかった」とは限りません。点数そのものがない人も混じります。
+
+<ConceptDiagram diagram={typesPracticeDiagrams.compareNull} />
+
+<Exercise id="types-null-4" title="未受験と 0 点を区別する" starter="types/03-nullable/ex4.starter.cs" solution="types/03-nullable/ex4.cs" hints={["まず実行して、点数のない人まで不合格になることを確かめます。score >= 60 が false という結果だけでは、60 点未満と未受験を区別できません。", "HasValue は、値があれば true です。先頭に if を足し、値がないときは未受験を返して終えます。score.Value で点数を読むなら、その前に必ず null かどうかを調べます。"]}>
+`Judge` メソッドを直してください。点数がない(null の)人は「未受験」、60 点以上は「合格」、それ以外は「不合格」を返します。
+0 点の人は、試験を受けています。「未受験」ではなく「不合格」です。
+
+期待される出力:
+
+```text
+[85] 合格
+[] 未受験
+[0] 不合格
+[60] 合格
+[59] 不合格
+```
+</Exercise>
+
+<ConceptDiagram diagram={typesPracticeDiagrams.judgeStates} />
 
 `int?` は `Nullable<int>` の短縮記法です。`double?`、`bool?`、`DateTime?`、自分で作った struct にも付けられます。
 
@@ -119,7 +142,9 @@ null にならないものは `string`、なるものだけ `string?` にしま�
 
 ## null を安全に扱う演算子
 
-null かもしれない値を扱うための演算子が 3 つあります。
+null かもしれない値を扱うための演算子が 3 つあります。どれも、「もし null なら」の `if` を短く書いたものです。
+
+<MediaFigure id="null-coalescing" />
 
 | 演算子 | 意味 | 例 |
 |---|---|---|
@@ -154,6 +179,25 @@ null になった位置によって、どこで値を読むのをやめるかを
 最後に代わりの値が選ばれる流れも確認します。
 
 <Viz id="nullable-flow" caption="?. で読み取りを止め、?? で代わりの値を選ぶ流れ" />
+
+<Exercise id="types-null-5" title="途中が null でも都市をたどる" starter="types/03-nullable/ex5.starter.cs" solution="types/03-nullable/ex5.cs" hints={["人、住所、都市のどれも null になりえます。先へ進む前に null かもしれない所には、すべて ?. を使います。", "たどった結果の後ろに ?? を続け、null のときの代わりの文字列を書きます。空の文字列は null ではないので、そのまま返ります。"]}>
+`CityOf` メソッドを完成させてください。人 → 住所 → 都市とたどり、都市の名前を返します。途中のどれかが null なら「不明」を返します。
+
+5 人目の都市は、null ではなく空の文字列 `""` です。このときは「不明」にせず、空のまま返します。`??` が代わりを選ぶのは、null のときだけです。
+
+期待される出力:
+
+```text
+1 人目: [Osaka]
+2 人目: [不明]
+3 人目: [不明]
+4 人目: [不明]
+5 人目: []
+6 人目: [Kyoto]
+```
+</Exercise>
+
+<ConceptDiagram diagram={typesPracticeDiagrams.cityChain} />
 
 ## null の判定と ! 演算子
 
@@ -201,14 +245,15 @@ null かどうかは `is null` / `is not null` で判定します。
 
 ## 演習
 
-<Exercise id="types-null-1" title="欠席を表示する" starter="types/03-nullable/ex1.starter.cs" solution="types/03-nullable/ex1.cs" hints={["`s?.ToString()` は、`s` が null のとき null になります。", "`s?.ToString() ?? \"欠席\"` と書くと 1 行で済みます。"]}>
-`scores` の各要素を表示してください。値があればその数、null なら `欠席` と表示します。
+<Exercise id="types-null-1" title="欠席を表示する" starter="types/03-nullable/ex1.starter.cs" solution="types/03-nullable/ex1.cs" hints={["数を文字列に変えるには ToString を使います。?. を付けて呼ぶと、値がないときは呼ばれず、結果が null になります。", "結果が null のときの代わりの文字列を、?? の右側に書きます。できた 1 つの式を Console.WriteLine に渡します。"]}>
+`scores` の各要素を表示してください。値があればその数、null なら `欠席` と表示します。0 点は、欠席ではありません。
 
 期待される出力:
 
 ```text
 90
 欠席
+0
 75
 欠席
 ```
@@ -216,25 +261,40 @@ null かどうかは `is null` / `is not null` で判定します。
 
 <ConceptDiagram diagram={nullableDiagrams.scores} />
 
-<Exercise id="types-null-2" title="null を含む文字数の合計" starter="types/03-nullable/ex2.starter.cs" solution="types/03-nullable/ex2.cs" hints={["`w?.Length` は `int?` になります。", "`w?.Length ?? 0` で、null のとき 0 として足せます。"]}>
-`words` には null や空文字列が混じっています。null は 0 文字として、全体の文字数の合計を表示してください。
+<Exercise id="types-null-2" title="null を含む文字数の合計" starter="types/03-nullable/ex2.starter.cs" solution="types/03-nullable/ex2.cs" hints={["?. を使って Length を読むと、null の要素では結果も null になります。そのままでは足せないので、?? で 0 に置き換えます。", "null を数えるときは、is null で調べます。文字数が 0 かどうかで調べると、空の文字列まで数えてしまいます。"]}>
+`words` には null と空文字列 `""` が混じっています。次の 2 つを求めてください。
+
+- null を 0 文字とみなした、全体の文字数の合計
+- null の個数。空文字列は「0 文字の文字列がある」ので、数えません
 
 期待される出力:
 
 ```text
-合計文字数: 9
+合計文字数: 12
+null の個数: 2
 ```
 </Exercise>
 
 <ConceptDiagram diagram={nullableDiagrams.wordTotal} />
 
-<Exercise id="types-null-3" title="変換できたものだけを集計する" starter="types/03-nullable/ex3.starter.cs" solution="types/03-nullable/ex3.cs" hints={["`int.TryParse(text, out int n) ? n : null` と書くと、`int?` を返せます。", "`if (value is int v)` で、null でないときだけ中の値 `v` を使えます。"]}>
-`ParseOrNull` を完成させ、変換できた数値の合計と、変換できなかった個数を表示してください。
+<Exercise id="types-null-3" title="変換できたものだけを集計する" starter="types/03-nullable/ex3.starter.cs" solution="types/03-nullable/ex3.cs" hints={["ParseOrNull では、int.TryParse の結果が true なら変換した数を、false なら null を返します。", "呼び出す側では、value が null かどうかで分けます。if (value is int v) と書くと、null でないときだけ中の数を v で使えます。0 は変換できた数なので、失敗には数えません。"]}>
+2 か所を完成させてください。`ParseOrNull` は、変換できれば数値を、できなければ null を返します。呼び出す側は、数値を合計し、null だった個数を数えます。
+
+`"0"` や `"-5"` は、正しく変換できる数です。失敗の個数に入れないように注意します。`"0"` は 3 つ、変換できない文字列は 2 つあるので、取り違えると個数が合いません。
+途中の行は「[元の文字列] → [変換した数]」です。null のときは、右の `[ ]` が空になります。
 
 期待される出力:
 
 ```text
-合計: 49, 失敗: 2
+[12] → [12]
+[abc] → []
+[0] → [0]
+[-5] → [-5]
+[] → []
+[30] → [30]
+[0] → [0]
+[0] → [0]
+合計: 37, 失敗: 2
 ```
 </Exercise>
 

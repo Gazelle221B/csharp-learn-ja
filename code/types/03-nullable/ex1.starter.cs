@@ -1,4 +1,4 @@
-int?[] scores = [90, null, 75, null];
+int?[] scores = [90, null, 0, 75, null];
 
 foreach (int? s in scores)
 {

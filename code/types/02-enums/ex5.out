@@ -1,0 +1,8 @@
+None: False
+Read: False
+Write: False
+Read, Write: True
+Execute: False
+Read, Execute: False
+Write, Execute: False
+Read, Write, Execute: True
