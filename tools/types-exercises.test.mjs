@@ -144,6 +144,7 @@ const mistakes = {
     '太字がなければ、下線を付けてから外した': [['current & ~item', '(current | (current.HasFlag(Style.Bold) ? Style.None : Style.Underline)) & ~item']],
     '太字がなければ、斜体を付けてから外した': [['current & ~item', '(current | (current.HasFlag(Style.Bold) ? Style.None : Style.Italic)) & ~item']],
     '太字を外したら、斜体を調べない': [['return current & ~item;', 'Style remove = current & item;\n    if (remove.HasFlag(Style.Bold)) current ^= Style.Bold;\n    else if (remove.HasFlag(Style.Italic)) current ^= Style.Italic;\n    if (remove.HasFlag(Style.Underline)) current ^= Style.Underline;\n    return current;']],
+    '入っていない項目があると、そこで調べるのをやめる': [['return current & ~item;', 'foreach (Style flag in Enum.GetValues<Style>())\n    {\n        if (!item.HasFlag(flag)) continue;\n        if (!current.HasFlag(flag)) break;\n        current &= ~flag;\n    }\n    return current;']],
   },
   '02-enums/ex3': {
     '大文字と小文字を区別した': [['ignoreCase: true', 'ignoreCase: false']],
