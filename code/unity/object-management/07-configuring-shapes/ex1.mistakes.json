@@ -1,0 +1,8 @@
+[
+  { "name": "最小値ではなく、下の端と比べた", "replace": { "if (maxValue < minValue) maxValue = minValue;": "if (maxValue < limitMin) maxValue = limitMin;" } },
+  { "name": "最小値のほうを下げた", "replace": { "if (maxValue < minValue) maxValue = minValue;": "if (maxValue < minValue) minValue = maxValue;" } },
+  { "name": "下の端まで戻した", "replace": { "if (maxValue < minValue) maxValue = minValue;": "if (maxValue < minValue) maxValue = limitMin;" } },
+  { "name": "上の端を確かめていない", "replace": { "else if (maxValue > limitMax) maxValue = limitMax;": "" } },
+  { "name": "上の端を 1 に決めつけた", "replace": { "else if (maxValue > limitMax) maxValue = limitMax;": "else if (maxValue > 1f) maxValue = 1f;" } },
+  { "name": "最小値ではなく、0.5 と比べた", "replace": { "if (maxValue < minValue)": "if (maxValue < 0.5f)" } }
+]

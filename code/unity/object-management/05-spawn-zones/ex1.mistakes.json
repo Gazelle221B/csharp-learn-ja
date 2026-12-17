@@ -1,0 +1,7 @@
+[
+  { "name": "動かしてから広げた", "replace": { "point.x * scale.x + position.x": "(point.x + position.x) * scale.x", "point.y * scale.y + position.y": "(point.y + position.y) * scale.y", "point.z * scale.z + position.z": "(point.z + position.z) * scale.z" } },
+  { "name": "位置を足していない", "replace": { " + position.x": "", " + position.y": "", " + position.z": "" } },
+  { "name": "大きさを掛けていない", "replace": { "point.x * scale.x": "point.x", "point.y * scale.y": "point.y", "point.z * scale.z": "point.z" } },
+  { "name": "どの向きにも X の大きさを掛けた", "replace": { "point.y * scale.y": "point.y * scale.x", "point.z * scale.z": "point.z * scale.x" } },
+  { "name": "位置を引いた", "replace": { " + position.x": " - position.x", " + position.y": " - position.y", " + position.z": " - position.z" } }
+]

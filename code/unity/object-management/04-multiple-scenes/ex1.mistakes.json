@@ -1,0 +1,9 @@
+[
+  { "name": "レベルの番号を、そのまま配列に使った", "replace": { "levelScenes[level - 1]": "levelScenes[level]" } },
+  { "name": "最後のレベルまで断った", "replace": { "level > levelScenes.Length": "level >= levelScenes.Length" } },
+  { "name": "大きすぎる番号を確かめていない", "replace": { "level < 1 || level > levelScenes.Length": "level < 1" } },
+  { "name": "0 を断っていない", "replace": { "level < 1 ||": "level < 0 ||" } },
+  { "name": "見つからない印を 0 にした", "replace": { "level > levelScenes.Length) return -1;": "level > levelScenes.Length) return 0;" } },
+  { "name": "登録一覧の長さと比べた", "replace": { "level > levelScenes.Length": "level > buildScenes.Length" } },
+  { "name": "すぐ次の番号だけを断った", "replace": { "level > levelScenes.Length": "level == levelScenes.Length + 1" } }
+]

@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 7
 module:
-  minutes: 75
+  minutes: 85
   level: 中級
   objectives:
     - 球や箱の生成ゾーンで形が出る位置と広がりを変えられる
@@ -26,7 +26,7 @@ references:
     url: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Gizmos.html
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary } from '../../../../components';
+import { Exercise, Quiz, Summary } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { zoneDiagrams } from '../../../../viz/unity/ratio-13-object-management';
 import objectInputCode from '../../../../../unity/Assets/ObjectManagement/05-spawn-zones/Scripts/ObjectInput.cs?raw';
@@ -80,6 +80,38 @@ private void OnDrawGizmos()
 <ConceptDiagram diagram={zoneDiagrams.gizmo} />
 
 **問い**　ゾーンの Scale を (10, 2, 5) にしたとき、半径5をコードの中に固定で掛ける必要がなくなるのはなぜでしょうか。`TransformPoint` が拡大縮小も含めて変換する点を考えます。
+
+<Exercise
+  id="unity-object-management-05-ex1"
+  title="ゾーンの中の点を、レベルの中の位置に直す"
+  starter="unity/object-management/05-spawn-zones/ex1.starter.cs"
+  solution="unity/object-management/05-spawn-zones/ex1.cs"
+  hints={[
+    "ゾーンの真ん中 (0, 0, 0) は、広げても真ん中のままです。答えは、ゾーンの position と同じになります。",
+    "X・Y・Z を別々に計算します。それぞれ、先に同じ向きの scale を掛け、次に同じ向きの position を足します。三つを new Vector3 でまとめて返します。",
+  ]}
+>
+
+`TransformPoint` の中身を書いてください。半径 1 の球の中の点 `point` を、ゾーンの大きさ `scale` に広げ、ゾーンの位置 `position` へ動かします。
+
+ゾーンは回していないものとして、向きの計算は省きます。一つ目のゾーンの大きさは、上の問いと同じ (10, 2, 5) です。どちらのゾーンでも、最初の点は中心です。
+
+Unity の `transform.TransformPoint` は、この計算に回転も加えます。返した点に、新しい形が現れます。
+
+**期待される出力**
+
+```text
+広くて平たいゾーン
+(1.00, 2.00, 3.00)
+(6.00, 1.00, 4.25)
+(1.00, 3.00, -0.75)
+奥へ長いゾーン
+(-2.00, 0.00, 1.00)
+(0.00, -0.25, 3.00)
+(-2.00, 0.25, -5.00)
+```
+
+</Exercise>
 
 ## シーンをまたいでつなぐ
 
@@ -184,7 +216,55 @@ Level 3 の切り替え操作は、この回専用の `ObjectInput` に分けま
 
 <ConceptDiagram diagram={zoneDiagrams.create} />
 
+## 演習
+
+<Exercise
+  id="unity-object-management-05-ex2"
+  title="箱の表面と複合ゾーンから場所を選ぶ"
+  starter="unity/object-management/05-spawn-zones/ex2.starter.cs"
+  solution="unity/object-management/05-spawn-zones/ex2.cs"
+  hints={[
+    "箱の中の点を先に決めます。表面だけにするときは、選んだ軸の値の符号を見て、近いほうの面へ動かします。複合ゾーンは、自分で場所を計算せず、選んだゾーンに任せます。",
+    "小数の Random.Range を x・y・z の順に呼びます。surfaceOnly なら、整数の Random.Range で軸を選び、p の角かっこにその番号を入れて読み書きします。最後に TransformPoint を通します。複合ゾーンでは、配列の Length を使って番号を選びます。",
+  ]}
+>
+
+二つの `SpawnPoint` を書いてください。`CubeSpawnZone` は、`x`・`y`・`z` の順に `-0.5f` から `0.5f` の間で選びます。`surfaceOnly` なら、次に軸を一つ選び、その値を近いほうの面へ寄せます。負なら `-0.5f`、それ以外なら `0.5f` です。
+
+`CompositeSpawnZone` は、配列から一つ選び、そのゾーンの `SpawnPoint` を返します。複合ゾーンの中に複合ゾーンを入れた場合も、同じ書き方で動きます。子ゾーンの数は、複合ゾーンごとに違います。
+
+ここの `Random` は、用意した数を順番に使います。例えば、半分の位置を表す `0.5` なら、小数の範囲では `0`、軸では 1 番の `y` になります。選ぶ順番を変えると、答えも変わります。
+
+Unity では、返した位置がそのまま `t.localPosition` に入り、形が箱の面に沿って並びます。
+
+**期待される出力**
+
+```text
+箱の中
+(0.250, -0.250, 0.375)
+左の面へ寄せる
+(-0.500, 0.250, 0.125)
+上の面へ寄せる
+(-0.250, 0.500, 0.125)
+奥の面へ寄せる
+(-0.250, 0.250, 0.500)
+広げて動かした箱
+(0.000, 1.000, 5.000)
+複合の 0 番
+(0.250, -0.250, 0.375)
+複合の 2 番
+(3.000, 1.500, 1.000)
+複合の中の複合
+(0.500, -0.250, 0.125)
+外でも中でも最後を選ぶ
+(-1.000, 2.500, 3.000)
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 ### 課題 1　複合ゾーンの中に複合ゾーンを入れる
 

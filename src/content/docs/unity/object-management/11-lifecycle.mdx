@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 13
 module:
-  minutes: 85
+  minutes: 95
   level: 中級
   objectives:
     - 大きさを変えて形をなめらかに出し入れできる
@@ -24,7 +24,7 @@ references:
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { lifecycleDiagrams } from '../../../../viz/unity/ratio-12-lifecycle-levels';
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary } from '../../../../components';
+import { Exercise, Quiz, Summary } from '../../../../components';
 import GrowingShapeBehaviorCode from '../../../../../unity/Assets/ObjectManagement/11-lifecycle/Scripts/GrowingShapeBehavior.cs?raw';
 import DyingShapeBehaviorCode from '../../../../../unity/Assets/ObjectManagement/11-lifecycle/Scripts/DyingShapeBehavior.cs?raw';
 import LifecycleShapeBehaviorCode from '../../../../../unity/Assets/ObjectManagement/11-lifecycle/Scripts/LifecycleShapeBehavior.cs?raw';
@@ -50,6 +50,49 @@ import GameCode from '../../../../../unity/Assets/ObjectManagement/11-lifecycle/
 前回のレベルを複製して、この回の部品へ差し替えます。まずゾーンの **Lifecycle** で育つ時間を 2 秒に固定し、成長後の時間と縮む時間を 0 にします。**C** またはゲームパッドの下ボタンで形を少しずつ出し、大きさが異なる形を見比べます。
 
 <ConceptDiagram diagram={lifecycleDiagrams.growthCurve} />
+
+<Exercise
+  id="unity-object-management-11-ex1"
+  title="始めと終わりがゆっくり育つ大きさを求める"
+  starter="unity/object-management/11-lifecycle/ex1.starter.cs"
+  solution="unity/object-management/11-lifecycle/ex1.cs"
+  hints={[
+    "s は、育つ時間のどこまで進んだかを 0 から 1 の数で表します。2 秒で育つ形が 0.5 秒たったら、s は 0.25 です。このまま元の大きさに掛けると、ずっと同じ速さで育ちます。",
+    "上の説明にある倍率の式を C# で書き、結果を s に入れ直します。二乗は同じ数を二回、三乗は三回掛けます。最後に originalScale を掛けて返します。",
+  ]}
+>
+
+`GetScale` の続きを書いてください。進み具合 `s` は、年齢 `age` を育つ秒数 `duration` で割って求めてあります。`s` を上の曲線で倍率に直し、元の大きさ `originalScale` に掛けて返します。
+
+育つ時間が終わった形を元の大きさにする行は、書いてあります。育つ時間が 0 のときも、この行で戻ります。
+
+2 秒で大きさ 1 に育つ形は、0.5 秒で `0.156`、1 秒で `0.500` です。上の説明の `s` が 0.25 と 0.5 のときに当たります。Unity では、この大きさが `localScale` に入ります。
+
+**期待される出力**
+
+```text
+2 秒で大きさ 1 に育つ
+0.00 秒: 0.000
+0.50 秒: 0.156
+1.00 秒: 0.500
+1.50 秒: 0.844
+2.00 秒: 1.000
+2.50 秒: 1.000
+1 秒で大きさ 0.5 に育つ
+0.25 秒: 0.078
+0.50 秒: 0.250
+0.75 秒: 0.422
+1.00 秒: 0.500
+2 秒で大きさ 1.5 に育つ
+0.50 秒: 0.234
+1.00 秒: 0.750
+1.50 秒: 1.266
+2.00 秒: 1.500
+育つ時間なし
+0.00 秒: 1.500
+```
+
+</Exercise>
 
 ![出たばかりの小さな形と、本来の大きさへ近づいた形が同じ場面に並んでいます。](../../../../assets/unity/object-management/11-lifecycle/growing-shapes.png)
 
@@ -161,7 +204,73 @@ import GameCode from '../../../../../unity/Assets/ObjectManagement/11-lifecycle/
 
 <ConceptDiagram diagram={lifecycleDiagrams.loadFailure} />
 
+## 演習
+
+<Exercise
+  id="unity-object-management-11-ex2"
+  title="縮む形を一覧の前へ集め、穴を順に埋める"
+  starter="unity/object-management/11-lifecycle/ex2.starter.cs"
+  solution="unity/object-management/11-lifecycle/ex2.cs"
+  hints={[
+    "縮んでいる数は、元気な形の先頭の番号でもあります。入れ替えでは、動いた二つの形の番号を両方直します。回収では、縮む側の最後、一覧の末尾の順に穴を埋めます。",
+    "縮み始める処理では、今の番号が縮んでいる数より小さければ戻ります。違えば元気な先頭の形を今の番号へ、渡された形を境目へ置きます。回収では、先に縮んでいる数を減らします。その数は、縮む側の最後の番号になります。",
+  ]}
+>
+
+TODO は二か所です。`MarkAsDyingImmediately` では、渡された形を、元気な形の先頭と入れ替えます。縮んでいる数 `dyingShapeCount` を一つ増やしてください。もう縮んでいる形なら何もしません。
+
+`KillImmediately` では、縮んでいる形を回収したときの穴を埋めます。縮む側の最後の形を穴へ移し、`index` を新しい穴の番号にしてください。その後で一覧の末尾の形を移す所は、書いてあります。
+
+`C0 A1 | B2` は、縦線の左が縮んでいる形、右が元気な形です。数字は、形が覚えている `SaveIndex` です。どの行でも、左から 0、1、2 と並びます。`I` は一覧に入れていない形なので、回収しようとしても何も変わりません。最後は別の一覧で、縮んでいる三つの真ん中にある `A` を先に回収します。
+
+Unity では、縦線の右にある形だけが、次に回収する候補と個数の上限に数えられます。
+
+**期待される出力**
+
+```text
+はじめ
+  | A0 B1 C2 D3 E4
+C が縮み始める
+  C0 | B1 A2 D3 E4
+A が縮み始める
+  C0 A1 | B2 D3 E4
+C をもう一度
+  C0 A1 | B2 D3 E4
+A をもう一度
+  C0 A1 | B2 D3 E4
+B が縮み始める
+  C0 A1 B2 | D3 E4
+C を回収
+  B0 A1 | E2 D3
+A を回収
+  B0 | D1 E2
+元気な E を回収
+  B0 | D1
+E をもう一度
+  B0 | D1
+B を回収
+  | D0
+元気な D を回収
+  |
+F・G・H を足す
+  | F0 G1 H2
+G が縮み始める
+  G0 | F1 H2
+元気な F を回収
+  G0 | H1
+一覧にない I を回収
+  G0 | H1
+別の一覧で三つが縮む
+  C0 A1 B2 | D3 E4
+途中の A を回収
+  C0 B1 | E2 D3
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 ### 課題 1　親と衛星が別々に消えるようにする
 

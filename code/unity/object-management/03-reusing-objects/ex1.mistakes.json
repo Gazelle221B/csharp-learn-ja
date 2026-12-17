@@ -1,0 +1,8 @@
+[
+  { "name": "一回の更新で一個しか回収しない", "replace": { "while (destructionProgress >= 1f)": "if (destructionProgress >= 1f)" } },
+  { "name": "ちょうど 1 のときに回収していない", "replace": { "destructionProgress >= 1f": "destructionProgress > 1f" } },
+  { "name": "端数を 0 に捨てた", "replace": { "destructionProgress -= 1f;": "destructionProgress = 0f;" } },
+  { "name": "前の更新の端数を捨てた", "replace": { "destructionProgress += destructionSpeed": "destructionProgress = destructionSpeed" } },
+  { "name": "一秒あたりの数を掛けていない", "replace": { "destructionSpeed * deltaTime": "deltaTime" } },
+  { "name": "形がなくなると、進み具合も引かない", "replace": { "while (destructionProgress >= 1f)": "while (destructionProgress >= 1f && shapeCount > 0)" } }
+]

@@ -1,0 +1,8 @@
+[
+  { "name": "プールの先頭から取った", "replace": { "int last = pool.Count - 1;": "int last = 0;" } },
+  { "name": "借りた形をプールから削っていない", "replace": { "pool.RemoveAt(last);": "" } },
+  { "name": "もう返した形を、もう一度足した", "replace": { "shape.OriginFactory != this || !shape.activeSelf": "shape.OriginFactory != this" } },
+  { "name": "別の工場の形を受け取った", "replace": { "shape.OriginFactory != this || !shape.activeSelf": "!shape.activeSelf" } },
+  { "name": "返した形を無効にしていない", "replace": { "shape.SetActive(false);": "" } },
+  { "name": "使い回さない工場でもプールへ足した", "replace": { "if (!recycle)\n        {\n            Destroy(shape);\n            return;\n        }": "" } }
+]

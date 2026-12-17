@@ -1,0 +1,13 @@
+[
+  { "name": "縮んでいる形を、もう一度移した", "replace": { "if (index < dyingShapeCount) return;": "" } },
+  { "name": "入れ替えた相手の番号を直していない", "replace": { "int index = shape.SaveIndex;\n        if (index < dyingShapeCount) return;\n        shapes[dyingShapeCount].SaveIndex = index;": "int index = shape.SaveIndex;\n        if (index < dyingShapeCount) return;" } },
+  { "name": "縮んでいる数を減らしていない", "replace": { "dyingShapeCount--;\n            if (index < dyingShapeCount)": "if (index < dyingShapeCount - 1)" } },
+  { "name": "新しい穴へ進んでいない", "replace": { "index = dyingShapeCount;": "" } },
+  { "name": "縮む側の穴も、末尾の形で埋めた", "replace": { "shapes[dyingShapeCount].SaveIndex = index;\n                shapes[index] = shapes[dyingShapeCount];\n                index = dyingShapeCount;": "" } },
+  { "name": "縮む側で移した形の番号を直していない", "replace": { "// 縮む側の最後を移すと、穴は境目へ動く\n                shapes[dyingShapeCount].SaveIndex = index;": "" } },
+  { "name": "先頭の形だけを、もう縮んでいると数えた", "replace": { "if (index < dyingShapeCount) return;": "if (index == 0) return;" } },
+  { "name": "末尾でなければ、縮んでいる形と数えた", "replace": { "if (index < dyingShapeCount)\n        {\n            dyingShapeCount--;": "if (index < shapes.Count - 1)\n        {\n            dyingShapeCount--;" } },
+  { "name": "一覧にない形の番号を確かめていない", "replace": { "shape.SaveIndex >= 0 && ": "" } },
+  { "name": "縮む側の最後の一つ手前を、穴と数えなかった", "replace": { "dyingShapeCount--;\n            if (index < dyingShapeCount)": "dyingShapeCount--;\n            if (index < dyingShapeCount - 1)" } },
+  { "name": "縮む側で移した形の番号を、いつも 0 にした", "replace": { "// 縮む側の最後を移すと、穴は境目へ動く\n                shapes[dyingShapeCount].SaveIndex = index;": "// 縮む側の最後を移すと、穴は境目へ動く\n                shapes[dyingShapeCount].SaveIndex = 0;" } }
+]

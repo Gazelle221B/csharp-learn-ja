@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 14
 module:
-  minutes: 90
+  minutes: 100
   level: 中級
   objectives:
     - ゾーンが自動生成する速さと途中経過を設定できる
@@ -28,7 +28,7 @@ references:
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { levelDiagrams } from '../../../../viz/unity/ratio-12-lifecycle-levels';
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary } from '../../../../components';
+import { Exercise, Quiz, Summary } from '../../../../components';
 import GameLevelObjectCode from '../../../../../unity/Assets/ObjectManagement/12-more-complex-levels/Scripts/GameLevelObject.cs?raw';
 import RotatingObjectCode from '../../../../../unity/Assets/ObjectManagement/12-more-complex-levels/Scripts/RotatingObject.cs?raw';
 import SpawnZoneCode from '../../../../../unity/Assets/ObjectManagement/12-more-complex-levels/Scripts/SpawnZone.cs?raw';
@@ -61,6 +61,41 @@ import RegisterLevelObjectMenuItemCode from '../../../../../unity/Assets/ObjectM
 進み具合 `SpawnProgress` が 0.8 のところで保存したら、読み込み後も 0.8 から始めます。7 版の単体ゾーンは、従来の位置・回転・大きさのあとに、進み具合を記録します。複合ゾーンは進み具合と、次に使うゾーンの番号を保存します。6 版以前の進み具合は 0 から始め、単体ゾーンの位置などと複合ゾーンの順番はこれまでどおりに読みます。
 
 <ConceptDiagram diagram={levelDiagrams.progressSave} />
+
+<Exercise
+  id="unity-object-management-12-ex1"
+  title="自動生成の進み具合を、版に合わせて読む"
+  starter="unity/object-management/12-more-complex-levels/ex1.starter.cs"
+  solution="unity/object-management/12-more-complex-levels/ex1.cs"
+  hints={[
+    "6 版までの保存には、進み具合が書かれていません。そこで読んでしまうと、次の値を進み具合だと思って読むことになります。",
+    "Version が 7 以上のときだけ ReadFloat を呼び、ほかは 0 にします。形を一つ出すたびに 1 を引くので、進み具合は 0 以上、1 より小さいはずです。その範囲から外れるかを、「または」でつないで調べます。",
+  ]}
+>
+
+`LoadSpawnProgress` の二か所を書いてください。7 版からは `ReadFloat` で進み具合を読みます。それより前の版では、読まずに 0 にします。
+
+次に、進み具合が 0 より小さいか、1 以上なら `invalid` を `true` にします。その後の行が読み込みを断ります。`次は 7` のような数は、この後に続く値です。読む場所がずれると違う数になります。最後の保存には、数として使えない小数が入っています。これは `ReadFloat` が断ります。
+
+Unity では、続きから始めても、次の形が出るまでの残り時間が変わりません。
+
+**期待される出力**
+
+```text
+7 版: 0.7500、次は 1
+7 版: 0.0000、次は 2
+7 版: 0.9375、次は 3
+7 版: 断った
+7 版: 断った
+7 版: 断った
+6 版: 0.0000、次は 7
+3 版: 0.0000、次は 8
+8 版: 0.5000、次は 9
+7 版: 0.9922、次は 10
+7 版: 断った
+```
+
+</Exercise>
 
 ## 入った形を回収する
 
@@ -198,7 +233,64 @@ Inspector 上部の **Layer → Add Layer** から A と B を作ります。片
 
 <ConceptDiagram diagram={levelDiagrams.menuTarget} />
 
+## 演習
+
+<Exercise
+  id="unity-object-management-12-ex2"
+  title="自動で形を出し、ゾーンの出入りで回収する"
+  starter="unity/object-management/12-more-complex-levels/ex2.starter.cs"
+  solution="unity/object-management/12-more-complex-levels/ex2.cs"
+  hints={[
+    "生成では、今回の秒数に一秒あたりの回数を掛けてためます。長い更新では、何回分もたまることがあります。回収では、縮む時間が 0 以下かどうかを先に調べます。",
+    "spawnProgress が 1 以上の間、1 を引いて SpawnShapes を呼ぶことを繰り返します。Remove では、dyingDuration が 0 以下なら Die を呼びます。違えば IsMarkedAsDying を調べ、まだ縮んでいないときだけ StartDying を呼びます。",
+  ]}
+>
+
+TODO は二か所です。`SpawnZone.GameUpdate` では、経過時間の分だけ `spawnProgress` を増やし、1 回分たまるたびに `SpawnShapes` を呼びます。余った分は次の更新へ残してください。
+
+`ShapeZone.Remove` は、この演習のために用意した共通のメソッドです。完成版では、同じ処理を `KillZone` と `LifeZone` のそれぞれに書いています。
+
+`Remove` は、回収ゾーンに入った時と、生存ゾーンから出た時の両方で呼ばれます。縮む時間が 0 以下なら、すぐに `Die` で工場へ返します。0 より長ければ、`StartDying` で縮ませます。もう縮んでいる形には重ねません。
+
+台には `Shape` が付いていないので、何も起きません。`StartDying` は、完成版で縮む振る舞いを足す 1 行をまとめた名前です。
+
+Unity では、箱に入った形や球の外へ出た形が、すぐ消えるか、縮んでから消えます。
+
+**期待される出力**
+
+```text
+[一秒に 2 回出すゾーン]
+0.250 秒: 0 個、0.50
+0.250 秒: 1 個、0.00
+0.125 秒: 1 個、0.25
+1.000 秒: 3 個、0.25
+0.375 秒: 4 個、0.00
+[自動では出さないゾーン]
+1.000 秒: 0 個、0.00
+[一秒に 1.5 回出すゾーン]
+0.500 秒: 0 個、0.75
+0.500 秒: 1 個、0.50
+[回収ゾーンに入る]
+A: 工場へ戻った
+B: 1.0 秒で縮む
+B: 1.0 秒で縮む
+B: 工場へ戻った
+台: そのまま
+台: そのまま
+E: 工場へ戻った
+[生存ゾーンから出る]
+C: 1.5 秒で縮む
+C: 1.5 秒で縮む
+D: 工場へ戻った
+台: そのまま
+F: 0.5 秒で縮む
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 ### 課題 1　レイヤーで形の通り道を分ける
 

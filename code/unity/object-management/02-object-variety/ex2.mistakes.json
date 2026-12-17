@@ -1,0 +1,15 @@
+[
+  { "name": "個数と同じ番号を、範囲の中と数えた", "replace": { "shapeId < prefabs.Length\n            && prefabs[shapeId] != null": "shapeId <= prefabs.Length\n            && prefabs[shapeId] != null" } },
+  { "name": "空の欄を確かめていない", "replace": { "            && prefabs[shapeId] != null\n": "", "\n            && materials[materialId] != null": "" } },
+  { "name": "材質の番号を先に読んだ", "replace": { "int shapeId = version == 0 ? 0 : reader.ReadInt32();\n        int materialId = version == 0 ? 0 : reader.ReadInt32();": "int materialId = version == 0 ? 0 : reader.ReadInt32();\n        int shapeId = version == 0 ? 0 : reader.ReadInt32();" } },
+  { "name": "色を位置より先に読んだ", "replace": { "Vector3 position = ReadVector3(reader);\n        Color color = version == 0 ? Color.white : ReadColor(reader);": "Color color = version == 0 ? Color.white : ReadColor(reader);\n        Vector3 position = ReadVector3(reader);" } },
+  { "name": "0 版でも色を読んだ", "replace": { "version == 0 ? Color.white : ReadColor(reader)": "ReadColor(reader)" } },
+  { "name": "0 版の色を黒で補った", "replace": { "version == 0 ? Color.white :": "version == 0 ? new Color(0f, 0f, 0f, 1f) :" } },
+  { "name": "形の番号を、材質の数と比べた", "replace": { "shapeId < prefabs.Length": "shapeId < materials.Length" } },
+  { "name": "最後の形を使えないと数えた", "replace": { "shapeId < prefabs.Length": "shapeId < prefabs.Length - 1" } },
+  { "name": "読んだ形の番号を確かめていない", "replace": { "if (!factory.HasVariant(shapeId, materialId))": "if (!factory.HasVariant(0, materialId))" } },
+  { "name": "負の形の番号を、-1 だけ断った", "replace": { "shapeId >= 0": "shapeId != -1" } },
+  { "name": "負の材質の番号を、-1 だけ断った", "replace": { "materialId >= 0": "materialId != -1" } },
+  { "name": "大きすぎる形の番号を、形の数と同じ時だけ断った", "replace": { "shapeId < prefabs.Length": "shapeId != prefabs.Length" } },
+  { "name": "大きすぎる材質の番号を、材質の数と同じ時だけ断った", "replace": { "materialId < materials.Length": "materialId != materials.Length" } }
+]

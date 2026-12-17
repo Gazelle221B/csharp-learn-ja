@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 5
 module:
-  minutes: 75
+  minutes: 85
   level: 中級
   objectives:
     - 一覧から順番を保たずに形を取り除ける
@@ -26,7 +26,7 @@ references:
     url: https://docs.unity3d.com/6000.0/Documentation/Manual/ProfilerCPU.html
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary } from '../../../../components';
+import { Exercise, Quiz, Summary } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { reusingDiagrams } from '../../../../viz/unity/ratio-13-object-management';
 import objectInputCode from '../../../../../unity/Assets/ObjectManagement/03-reusing-objects/Scripts/ObjectInput.cs?raw';
@@ -88,6 +88,36 @@ while (creationProgress >= 1f)
 <ConceptDiagram diagram={reusingDiagrams.progress} />
 
 回収も同じ計算です。`DestructionSpeed` と `destructionProgress` を別に持ちます。完成版の `Advance` は、まず作る分、次に回収する分を進めます。
+
+<Exercise
+  id="unity-object-management-03-ex1"
+  title="経過時間に合わせて形を回収する"
+  starter="unity/object-management/03-reusing-objects/ex1.starter.cs"
+  solution="unity/object-management/03-reusing-objects/ex1.cs"
+  hints={[
+    "増える量は、一秒に回収する数に、今回の更新の秒数を掛けたものです。前の更新の端数に足します。",
+    "if は、条件に合っても中を一回しか動かしません。同じ条件のまま、合う間は何度も中を動かす書き方に替えます。形が残っているかは DestroyShape が調べるので、条件に足しません。",
+  ]}
+>
+
+毎秒 4 個の速さで形を回収します。更新のたびに `destructionProgress` を増やす 1 行を足してください。次に、`if` の行を、たまった分をすべて回収する書き方に直します。
+
+3 回目の更新では、進み具合がちょうど 1 になります。このときも一個回収します。5 回目は 5 個分たまりますが、残りは 4 個です。形がなくなっても、進み具合は 5 個分すべて引きます。
+
+Unity では、`DestroyShape` が呼ばれるたびに、画面の形が一つ工場へ戻ります。
+
+**期待される出力**
+
+```text
+0.1250 秒: 8 個、端数 0.50
+0.3125 秒: 7 個、端数 0.75
+0.0625 秒: 6 個、端数 0.00
+0.6250 秒: 4 個、端数 0.50
+1.1250 秒: 0 個、端数 0.00
+0.0625 秒: 0 個、端数 0.25
+```
+
+</Exercise>
 
 **問い**　毎秒2.5個で0.6秒進めると、何個作れて、何個分残るでしょうか。1.5個分なので、一つ作り、0.5個分を次へ持ち越します。
 
@@ -181,7 +211,59 @@ X とゲームパッドの右側のボタンを、この回専用の Input Syste
 
 <ConceptDiagram diagram={reusingDiagrams.advance} />
 
+## 演習
+
+<Exercise
+  id="unity-object-management-03-ex2"
+  title="形をプールへ返して、また借りる"
+  starter="unity/object-management/03-reusing-objects/ex2.starter.cs"
+  solution="unity/object-management/03-reusing-objects/ex2.cs"
+  hints={[
+    "借りるときは、末尾の形を受け取るだけでなく、プールからも外します。返すときは、受け取ってよい形かを先に調べます。",
+    "TakeShape では、recycle と Count を確かめ、末尾の形を覚えてから RemoveAt で削り、その形を返します。Reclaim では、OriginFactory と activeSelf、次に recycle を調べます。残った形を、ShapeId のプールへ Add してから SetActive で無効にします。",
+  ]}
+>
+
+TODO は二か所です。`TakeShape` は、使い回す設定（`recycle`）のとき、同じ種類のプールの末尾から一つ取り出して返します。プールが空なら、下の `Instantiate` で新しく作ります。
+
+`Reclaim` は、作り元が自分で、使用中の形だけを受け取ります。使い回さない設定なら `Destroy` で破棄します。使い回すなら、プールへ足して無効にしてください。
+
+`1 号` は、作った順番の番号です。同じ番号がまた出れば、使い回せています。`プール 2・1` は、立方体が 2 個、球が 1 個待っている状態です。`別の工場へ返す` では、返す先の工場のプールを表示します。
+
+Unity では、待機中の形が Hierarchy に薄い文字で残り、借りると明るい文字へ戻ります。
+
+**期待される出力**
+
+```text
+新しく作る
+1 号: 使用中、プール 0・0
+2 号: 使用中、プール 0・0
+3 号: 使用中、プール 0・0
+工場へ返す
+1 号: 待機中、プール 1・0
+2 号: 待機中、プール 2・0
+3 号: 待機中、プール 2・1
+同じ形をもう一度返す
+1 号: 待機中、プール 2・1
+プールから借りる
+2 号: 使用中、プール 1・1
+1 号: 使用中、プール 0・1
+4 号: 使用中、プール 0・1
+3 号: 使用中、プール 0・0
+別の工場へ返す
+3 号: 使用中、プール 0・0
+5 号: 使用中、プール 0・0
+使い回さない工場
+6 号: 使用中、プール 0・0
+6 号: 破棄、プール 0・0
+7 号: 使用中、プール 0・0
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 ### 課題 1　毎秒2.5個を作る
 

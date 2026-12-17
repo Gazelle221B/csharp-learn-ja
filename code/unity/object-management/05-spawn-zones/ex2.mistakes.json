@@ -1,0 +1,9 @@
+[
+  { "name": "ちょうど 0 を負の面へ寄せた", "replace": { "p[axis] < 0f ?": "p[axis] <= 0f ?" } },
+  { "name": "遠いほうの面へ寄せた", "replace": { "? -0.5f : 0.5f;": "? 0.5f : -0.5f;" } },
+  { "name": "Z の面を選べない", "replace": { "Random.Range(0, 3)": "Random.Range(0, 2)" } },
+  { "name": "箱の位置と大きさに合わせていない", "replace": { "return TransformPoint(p);": "return p;" } },
+  { "name": "いつも最初のゾーンを使った", "replace": { "int index = Random.Range(0, spawnZones.Length);": "int index = 0;" } },
+  { "name": "最後のゾーンを選べない", "replace": { "Random.Range(0, spawnZones.Length)": "Random.Range(0, spawnZones.Length - 1)" } },
+  { "name": "ゾーンの数を 3 に決めつけた", "replace": { "Random.Range(0, spawnZones.Length)": "Random.Range(0, 3)" } }
+]

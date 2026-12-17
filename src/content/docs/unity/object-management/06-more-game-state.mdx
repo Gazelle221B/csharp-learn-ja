@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 8
 module:
-  minutes: 85
+  minutes: 95
   level: 中級
   objectives:
     - 乱数の状態を保存し、読み込み後に同じ並びを再現できる
@@ -26,7 +26,7 @@ references:
     url: https://docs.unity3d.com/6000.0/Documentation/ScriptReference/JsonUtility.html
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary } from '../../../../components';
+import { Exercise, Quiz, Summary } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { earlyObjectDiagrams } from '../../../../viz/unity/ratio-12-objects-early';
 import objectInputCode from '../../../../../unity/Assets/ObjectManagement/06-more-game-state/Scripts/ObjectInput.cs?raw';
@@ -97,6 +97,42 @@ public void Write(Random.State value) => writer.Write(JsonUtility.ToJson(value))
 `SpawnZone` を `PersistableObject` から継承させ、`CompositeSpawnZone` の `Save` と `Load` で `nextSequentialIndex` を読み書きします。
 
 <ConceptDiagram diagram={earlyObjectDiagrams.sequential} />
+
+<Exercise
+  id="unity-object-management-06-ex1"
+  title="ゾーンを順番に使い、最後まで来たら戻る"
+  starter="unity/object-management/06-more-game-state/ex1.starter.cs"
+  solution="unity/object-management/06-more-game-state/ex1.cs"
+  hints={[
+    "今回使う番号と、次に使う番号は別のものです。今回の番号を覚えてから、次の番号を一つ進めます。",
+    "使う番号を index に入れ、nextSequentialIndex を 1 増やします。増やした番号がゾーンの数に届いたら 0 にします。番号は 0 から始まるので、ゾーンの数と同じ番号のゾーンはありません。",
+  ]}
+>
+
+`NextIndex` は、今回使うゾーンの番号を返し、`nextSequentialIndex` を次の番号へ進めます。最後のゾーンまで使ったら、次は 0 番へ戻してください。`zoneCount` は、配列 `spawnZones` の長さです。
+
+2 番から始める例は、保存から読み込んだ直後と同じ状態です。途中の番号からでも、続きを正しく回ります。
+
+Unity では、この番号のゾーンが形を出します。`保存する番号` が、ファイルに書かれる値です。
+
+**期待される出力**
+
+```text
+3 つのゾーン
+使う: 0 1 2 0 1
+保存する番号: 2
+2 番から続ける
+使う: 2 0 1 2
+保存する番号: 0
+2 つのゾーン
+使う: 1 0 1
+保存する番号: 0
+ゾーンが 1 つだけ
+使う: 0 0 0
+保存する番号: 0
+```
+
+</Exercise>
 
 二つ目は、一定速度で回り続ける `RotatingObject` です。`PersistableObject` を継承しているため、位置・回転・拡大縮小がそのまま保存と復元の対象になります。
 
@@ -201,7 +237,91 @@ Level 4 の切り替えは、この回専用の `ObjectInput` にキーボード
 
 <ConceptDiagram diagram={earlyObjectDiagrams.loadLifecycle} />
 
+## 演習
+
+<Exercise
+  id="unity-object-management-06-ex2"
+  title="乱数・速さ・進み具合の続きへ戻す"
+  starter="unity/object-management/06-more-game-state/ex2.starter.cs"
+  solution="unity/object-management/06-more-game-state/ex2.cs"
+  hints={[
+    "BeginNewGame は、乱数も速さも新しいゲームの状態に変えます。保存した値を先に戻すと、ここで消えてしまいます。古い版の保存には、五つの値がありません。",
+    "一つ目の所では、version が 3 以上のときだけ、ReadInt を一回、ReadFloat を四回使います。二つ目の所では、BeginNewGame の後に同じ条件で値を戻します。乱数の状態だけは、reseedOnLoad がオフのときに戻します。",
+  ]}
+>
+
+`LoadGame` の二か所を書いてください。一つ目では、3 版からの値を、乱数の状態・生成の速さ・生成の進み具合・回収の速さ・回収の進み具合の順に読みます。整数は `ReadInt`、小数は `ReadFloat` で読みます。`ReadFloat` は、数として使えない小数を断ります。
+
+二つ目では、`BeginNewGame` で今のゲームを片付けてから、読んだ値を戻します。`reseedOnLoad` がオンなら、乱数の状態は戻しません。2 版までの保存には五つの値がないので、`BeginNewGame` が決めた値のまま進めます。
+
+`続きの形` は、次に出てくる三つの形の番号です。`読み直す` では、保存した時と同じ並びになります。ここでは乱数の状態を、整数一つで表しています。
+
+形が 0 個の保存でも、3 版なら五つの値が入っています。
+
+`読めない保存` では、未来の版や、途中で切れた保存などを読みます。版・個数・レベルの確認は書いてあります。`変化なし` は、乱数の状態も含めて、読む前と同じという意味です。全部読み終えるまで今のゲームを変えなければ、断った後もそのまま遊べます。
+
+この演習では、形の番号も全部読み終えてから、今のゲームを片付けます。完成版では、先にレベルを開き、その後でレベルの状態と形を読みます。そこで保存が途中で切れていると、読み込み前の状態には戻せません。
+
+Unity では、これで読み込み後も、同じ形と色が同じ順番で出てきます。
+
+**期待される出力**
+
+```text
+[保存した時]
+レベル 3、形 83 52
+生成 4.00 途中 0.250
+回収 1.50 途中 0.750
+続きの形: 16 98 1
+[読み直す]
+レベル 3、形 83 52
+生成 4.00 途中 0.250
+回収 1.50 途中 0.750
+続きの形: 16 98 1
+[乱数だけ振り直す]
+レベル 3、形 83 52
+生成 4.00 途中 0.250
+回収 1.50 途中 0.750
+続きの形: 49 6 31
+[2 版を読む]
+レベル 4、形 60
+生成 0.00 途中 0.000
+回収 0.00 途中 0.000
+続きの形: 68 2 85
+[1 版を読む]
+レベル 1、形 51
+生成 0.00 途中 0.000
+回収 0.00 途中 0.000
+続きの形: 64 56 63
+[0 版を読む]
+レベル 1、形 70 80
+生成 0.00 途中 0.000
+回収 0.00 途中 0.000
+続きの形: 17 34 57
+[空の 3 版を読む]
+レベル 3、形 なし
+生成 4.00 途中 0.250
+回収 1.50 途中 0.750
+続きの形: 95 92 82
+[ないレベルを読む]
+レベル 2、形 15 61
+生成 6.00 途中 0.500
+回収 3.00 途中 0.125
+断ったので今のまま
+[読めない保存]
+ないレベル: 断る、変化なし
+未来の版: 断る、変化なし
+負の個数: 断る、変化なし
+途中まで: 断る、変化なし
+形が不足: 断る、変化なし
+無効な小数: 断る、変化なし
+無限大: 断る、変化なし
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 ### 課題 1　保存した続きが同じになるか比べる
 

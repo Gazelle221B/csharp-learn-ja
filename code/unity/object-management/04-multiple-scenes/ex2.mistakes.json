@@ -1,0 +1,12 @@
+[
+  { "name": "古いレベルを閉じていない", "replace": { "if (SceneManager.IsLoaded(loadedLevelBuildIndex))\n                yield return SceneManager.UnloadSceneAsync(\n                    loadedLevelBuildIndex);": "" } },
+  { "name": "開いたレベルがなくても閉じた", "replace": { "if (SceneManager.IsLoaded(loadedLevelBuildIndex))": "" } },
+  { "name": "読み込みの完了を待っていない", "replace": { "yield return SceneManager.LoadSceneAsync(index);": "SceneManager.LoadSceneAsync(index);" } },
+  { "name": "開いてあるシーンを二重に開いた", "replace": { "if (!SceneManager.IsLoaded(index))": "" } },
+  { "name": "レベルを開く前に形を戻した", "replace": { "if (!SceneManager.IsLoaded(index))": "if (saved != null) RestoreShapes(saved);\n            if (!SceneManager.IsLoaded(index))", "ActivateLevel(level, index);\n            if (saved != null) RestoreShapes(saved);": "ActivateLevel(level, index);" } },
+  { "name": "新しいレベルを先に開いた", "replace": { "if (SceneManager.IsLoaded(loadedLevelBuildIndex))\n                yield return SceneManager.UnloadSceneAsync(\n                    loadedLevelBuildIndex);": "if (!SceneManager.IsLoaded(index))\n                yield return SceneManager.LoadSceneAsync(index);", "if (!SceneManager.IsLoaded(index))\n                yield return SceneManager.LoadSceneAsync(index);\n\n            // 開き": "if (SceneManager.IsLoaded(loadedLevelBuildIndex))\n                yield return SceneManager.UnloadSceneAsync(\n                    loadedLevelBuildIndex);\n\n            // 開き" } },
+  { "name": "保存と逆の順番で形を戻した", "replace": { "RestoreShapes(saved);": "RestoreShapes(saved.Reverse().ToArray());" } },
+  { "name": "個数だけ合わせて、空の形を戻した", "replace": { "RestoreShapes(saved);": "RestoreShapes(new string[2]);" } },
+  { "name": "ないレベルで、別のシーンを開いた", "replace": { "_ => -1,": "_ => 1," } },
+  { "name": "同じ名前の形を、一つにまとめた", "replace": { "RestoreShapes(saved);": "RestoreShapes(saved.Distinct().ToArray());" } }
+]
