@@ -34,7 +34,7 @@ Console.WriteLine($"太字と斜体から、太字と下線を外す: {Remove(St
 Console.WriteLine($"3 つ全部から、太字と下線を外す: {Remove(Style.Bold | Style.Italic | Style.Underline, Style.Bold | Style.Underline)}");
 Console.WriteLine($"斜体と下線から、斜体と下線を外す: {Remove(Style.Italic | Style.Underline, Style.Italic | Style.Underline)}");
 Console.WriteLine($"何もない所に、3 つ全部を追加: {Add(Style.None, Style.Bold | Style.Italic | Style.Underline)}");
-Console.WriteLine($"斜体だけの所から、3 つ全部を外す: {Remove(Style.Italic, Style.Bold | Style.Italic | Style.Underline)}");
+Console.WriteLine($"太字と斜体から、3 つ全部を外す: {Remove(Style.Bold | Style.Italic, Style.Bold | Style.Italic | Style.Underline)}");
 
 // TODO 1: current に item を追加した値を返す
 Style Add(Style current, Style item)
