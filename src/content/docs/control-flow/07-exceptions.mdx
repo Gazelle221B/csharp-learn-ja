@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 7
 module:
-  minutes: 30
+  minutes: 35
   level: 初級
   objectives:
     - 例外とは何かを説明し、try / catch で受け止められる
@@ -31,10 +31,9 @@ import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../compone
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { exceptionDiagrams } from '../../../viz/csharp/ratio-6-fundamentals';
 
-`int.Parse("abc")` は、整数にできない文字を数値に変えようとしています。
-こうした問題が起きると、プログラムは**例外**（exception）を発生させます。
-その行から先の処理は中断されます。配列の範囲外を読もうとした場合も同様です。
-例外は、「受け止めて、続きを実行できるようにする」ことができます。このモジュールでは、例外の受け止め方と、自分で例外を発生させる方法を学びます。
+注文の数を入れる欄に、お客さんが「三つ」と書きました。`int.Parse("三つ")` は、整数に直せません。
+こうした問題が起きると、プログラムは **例外**（exception）を発生させます。「このままでは続けられません」という知らせです。その行から先の処理は中断されます。配列の範囲外を読もうとした場合も同じです。
+何もしなければ、プログラムはそこで終わります。けれども、例外を受け止めれば、続きを実行できます。このモジュールでは、例外の受け止め方と、自分で例外を発生させる方法を学びます。
 
 <MediaFigure id="exceptions" />
 
@@ -69,7 +68,7 @@ import { exceptionDiagrams } from '../../../viz/csharp/ratio-6-fundamentals';
 
 ## try / catch で受け止める
 
-例外が起きうる処理を `try` ブロックに書き、起きたときの対処を `catch` ブロックに書きます。
+例外が起きるかもしれない処理を `try` ブロックに書き、起きたときの対処を `catch` ブロックに書きます。**`try` は「やってみる」、`catch` は「受け止める」** です。
 
 ```csharp
 try
@@ -86,7 +85,8 @@ catch (例外の型)
 
 <ConceptDiagram diagram={exceptionDiagrams.catch} />
 
-`try` の中で例外が発生すると、その行より後ろの `try` の処理はとばして、合う `catch` へ移ります。`catch` の処理が終われば、`try` / `catch` の後ろから通常どおり続きます。例外が起きなければ `catch` は実行されません。
+`try` の中で例外が発生すると、その行より後ろの `try` の処理はとばして、合う `catch` へ移ります。`catch` の処理が終われば、`try` / `catch` の後ろから通常どおり続きます。**`try` の途中には戻りません**。
+例外が起きなければ、`catch` は実行されません。
 
 `catch (DivideByZeroException ex)` のように書くと、例外を変数 `ex` で使えます。
 `ex.Message` などで、問題の説明文や発生した場所を調べられます。
@@ -106,9 +106,24 @@ catch (例外の型)
 
 <ConceptDiagram diagram={exceptionDiagrams.unhandled} />
 
+では、読めない入力が混じっていても、最後まで進むプログラムにしてみましょう。
+
+<Exercise id="cf-exceptions-1" title="読めない入力を飛ばす" starter="control-flow/07-exceptions/ex1.starter.cs" solution="control-flow/07-exceptions/ex1.cs" hints={["try と catch は、foreach の { } の中に書きます。外側に書くと、1 つ失敗しただけで残りの入力も読まれません。", "try の中で、読み取った整数を total に足します。catch では、形式が合わないことを表す FormatException を受け止め、text の値を使って 1 行表示します。"]}>
+文字列の配列 `inputs` を順に整数として読み取り、合計 `total` を求めてください。読み取れなかった文字列は、「◯◯ は無視しました」と表示して、合計には足さずに次へ進みます。`try` / `catch` を使ってください。
+
+期待される出力:
+
+```text
+abc は無視しました
+合計: 32
+```
+</Exercise>
+
+<ConceptDiagram diagram={exceptionDiagrams.skipInvalid} />
+
 ## 例外の種類で分ける
 
-`catch` は、種類ごとに複数並べられます。上から順に調べられ、**最初に合ったものだけ**が実行されます。
+「数字ではない」と「0 では割れない」では、伝えたい言葉が違います。`catch` は、種類ごとに複数並べられます。上から順に調べられ、**最初に合ったものだけ** が実行されます。`else if` や `switch` と同じ考え方です。
 
 <Run src="control-flow/07-exceptions/multi-catch.cs" />
 
@@ -116,11 +131,34 @@ catch (例外の型)
 
 `catch (Exception ex)` は、前の表のどの種類にも合うので、**最後**に置きます。
 先に置くと、その後ろの `catch (FormatException)` などには進めません。
-このような並びは、コンパイルエラー（CS0160）になります。
+このような並びは、コンパイルエラー（CS0160）になります。**細かい網を先に、大きい網を最後に** 張る、と覚えましょう。
+
+<Exercise id="cf-exceptions-4" title="失敗の理由を伝え分ける" starter="control-flow/07-exceptions/ex4.starter.cs" solution="control-flow/07-exceptions/ex4.cs" hints={["このページの最初の表から、「形式が合わない」と「配列の範囲外」を表す例外の名前を探します。", "型の違う catch を 2 つ、try と今ある catch の間に並べます。それぞれの中で、text の値と理由を 1 行で表示します。"]}>
+番号を読み取って、その番号の値段を表示するプログラムです。今は、何が起きても「失敗」としか表示しません。
+`catch` を 2 種類足して、理由がわかるようにしてください。
+
+- 数字に直せない文字のとき: 「x: 数字ではない」
+- 配列にない番号のとき: 「3: 番号がない」
+
+元からある `catch (Exception)` は、どちらでもない例外のために、最後に残しておきます。桁が多すぎる入力は、ここで受け止めます。
+
+期待される出力:
+
+```text
+1: 200 円
+x: 数字ではない
+3: 番号がない
+9999999999: 失敗
+```
+</Exercise>
 
 ## finally で後片付けをする
 
-`finally` ブロックは、**例外が起きても起きなくても、最後に必ず実行**されます。`try` の中で `return` して関数を抜けるときも実行されます。ファイルやネットワーク接続を閉じるような後片付けに使います。
+出かける日に何が起きても、最後にドアの錠は必ずかけます。`finally` ブロックは、そのための場所です。**例外が起きても起きなくても、最後に必ず実行** されます。
+
+<MediaFigure id="try-catch-finally" />
+
+`try` の中で `return` してメソッドを抜けるときも実行されます。ファイルやネットワーク接続を閉じるような後片付けに使います。
 
 <Run src="control-flow/07-exceptions/finally.cs" />
 
@@ -145,7 +183,7 @@ catch (例外の型)
 
 ## throw で例外を発生させる
 
-例外は、自分のコードからも `throw` で発生させられます。「このメソッドにこの値を渡してはいけない」のような、呼び出し側のミスを知らせるために使います。
+ここまでは受け止める側でした。今度は、知らせる側です。例外は、自分のコードからも `throw` で発生させられます。「このメソッドにこの値を渡してはいけない」のような、呼び出し側のミスを知らせるために使います。
 
 <Run src="control-flow/07-exceptions/throw-rethrow.cs" />
 
@@ -158,6 +196,9 @@ catch (例外の型)
 - まだ実装していない: `NotImplementedException`
 
 `catch` の中で記録だけして、同じ例外を呼び出し元に伝えたいときは、**`throw;`** と書きます（再スロー）。
+記録だけして終わると、呼び出し元は「うまくいった」と思い込んで進んでしまいます。
+
+<ConceptDiagram diagram={exceptionDiagrams.swallowOrRethrow} />
 
 <Viz id="step-diagram" caption="Process 内で発生した例外が、再スローで呼び出し元へ伝わる流れです。後半の例だけを抜き出しています。" props={{
   title: '例外を呼び出し元まで伝える',
@@ -181,6 +222,21 @@ catch (例外の型)
 再スローで `throw ex;` と書いてはいけません。例外が発生した場所の記録（スタックトレース）が書き換わってしまい、元の原因を追いにくくなります。必ず `throw;` だけを書いてください。
 :::
 
+<Exercise id="cf-exceptions-5" title="失敗を呼び出し元へ伝え直す" starter="control-flow/07-exceptions/ex5.starter.cs" solution="control-flow/07-exceptions/ex5.cs" hints={["まず実行して、つながらなかったのに「送りました」と出ることを確かめます。例外が Send の中で消えています。", "Send の catch で記録を表示した後に、再スローの 1 文を足します。例外の変数を付けず、新しい例外も作りません。"]}>
+送信に失敗したのに、画面には「送りました」と表示されます。`Send` の `catch` が、例外を受け止めたまま終えているためです。
+記録を残したうえで、**同じ例外** を呼び出し元へ伝え直してください。
+
+最後の行は、例外が最初に起きた `Connect` の記録が残っているかを表します。`True` になれば、原因の場所をたどれます。
+
+期待される出力:
+
+```text
+記録: 送信に失敗
+画面: つながりません
+発生場所の記録: True
+```
+</Exercise>
+
 ## 状態に合う例外を選ぶ
 
 引数だけでなく、今の状態が原因で処理を続けられない場合もあります。
@@ -197,7 +253,7 @@ catch (例外の型)
 
 ## 例外を使う場面、使わない場面
 
-例外は便利ですが、**よく起きる失敗や、予想できる失敗**には向いていません。例外を作って伝える処理は、通常の `if` よりずっと重く、コードの流れも追いにくくなるからです。
+例外は、いわば非常ベルです。便利ですが、**よく起きる失敗や、予想できる失敗** には向いていません。例外を作って伝える処理は、通常の `if` よりずっと時間がかかり、コードの流れも追いにくくなるからです。
 
 <Run src="control-flow/07-exceptions/tryparse-vs-catch.cs" />
 
@@ -219,20 +275,9 @@ catch (例外の型)
 
 ## 演習
 
-<Exercise id="cf-exceptions-1" title="読めない入力を飛ばす" starter="control-flow/07-exceptions/ex1.starter.cs" solution="control-flow/07-exceptions/ex1.cs" hints={["`try { total += int.Parse(text); }` と書きます。", "`catch (FormatException)` で、`Console.WriteLine($\"{text} は無視しました\");` と表示します。"]}>
-文字列の配列 `inputs` を順に整数として読み取り、合計 `total` を求めてください。読み取れなかった文字列は、「◯◯ は無視しました」と表示して、合計には足さずに次へ進みます。`try` / `catch` を使ってください。
+このパスの仕上げです。どの行で例外が起き、次にどの行へ移るかを、指でたどってから書き始めましょう。
 
-期待される出力:
-
-```text
-abc は無視しました
-合計: 32
-```
-</Exercise>
-
-<ConceptDiagram diagram={exceptionDiagrams.skipInvalid} />
-
-<Exercise id="cf-exceptions-2" title="catch と finally" starter="control-flow/07-exceptions/ex2.starter.cs" solution="control-flow/07-exceptions/ex2.cs" hints={["`catch (Exception)` を `catch (IndexOutOfRangeException)` に書き換えて、ブロックの中で「範囲外でした」を表示します。", "`catch` ブロックのあとに `finally { ... }` を足し、「後片付け」を表示します。"]}>
+<Exercise id="cf-exceptions-2" title="catch と finally" starter="control-flow/07-exceptions/ex2.starter.cs" solution="control-flow/07-exceptions/ex2.cs" hints={["配列の範囲外を表す例外は、IndexOutOfRangeException です。今の catch の型を、これに変えて、ブロックの中に表示を足します。", "catch のブロックの後ろに finally のブロックを続けて、後片付けの表示を入れます。"]}>
 初期コードは、範囲外の添字にアクセスして例外が発生します。その例外を `IndexOutOfRangeException` で受け止めて「範囲外でした」と表示し、さらに `finally` で「後片付け」と表示してください。最後の「終了」が表示されることも確かめます。
 
 期待される出力:
@@ -248,7 +293,7 @@ abc は無視しました
 
 <ConceptDiagram diagram={exceptionDiagrams.arrayCleanup} />
 
-<Exercise id="cf-exceptions-3" title="年齢を検査する" starter="control-flow/07-exceptions/ex3.starter.cs" solution="control-flow/07-exceptions/ex3.cs" hints={["`Check` の中で、`age < 0 || age > 150` かどうかを `if` で調べます。", "範囲外なら `throw new ArgumentOutOfRangeException(\"age\");` とします。呼び出し側はすでに書いてあります。"]}>
+<Exercise id="cf-exceptions-3" title="年齢を検査する" starter="control-flow/07-exceptions/ex3.starter.cs" solution="control-flow/07-exceptions/ex3.cs" hints={["範囲外とは、0 より小さいか、150 より大きいことです。0 と 150 は範囲の中に入ります。", "if で範囲外を調べ、throw で ArgumentOutOfRangeException を新しく作って知らせます。かっこの中には、引数の名前を文字列で渡します。"]}>
 `Check` メソッドを完成させてください。`age` が 0〜150 の範囲外のとき、`ArgumentOutOfRangeException` を `throw` します。呼び出し側の `catch` と表示は書いてあります。
 
 期待される出力:
@@ -278,7 +323,7 @@ abc は無視しました
 <Summary>
 
 - 例外は、問題の種類や説明文をまとめたオブジェクトです。問題が起きると処理を中断して知らせます。受け止められないと、プログラムは異常終了します。
-- `try` に処理、`catch` に対処を書きます。`catch` は具体的な型から並べ、広い `Exception` は最後に置きます。握りつぶさないようにします。
+- `try` でやってみて、`catch` で受け止めます。`catch` は具体的な型から並べ、広い `Exception` は最後に置きます。握りつぶさないようにします。
 - `finally` は、例外の有無にかかわらず実行されます。後片付けに使います。
 - `catch (…) when (条件)` で、条件を満たすときだけ受け止められます。
 - `throw` で例外を発生させます。再スローは `throw;` と書き、`throw ex;` は避けます。今の状態では実行できない場合は `InvalidOperationException` で知らせられます。

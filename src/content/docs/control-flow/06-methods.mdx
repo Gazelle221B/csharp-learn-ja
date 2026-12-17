@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 6
 module:
-  minutes: 30
+  minutes: 35
   level: 初級
   objectives:
     - 引数と戻り値のあるメソッドを定義して呼び出せる
@@ -29,11 +29,12 @@ references:
   - title: "Microsoft Learn: メソッドのパラメーターと修飾子"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/keywords/method-parameters
 ---
-import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { methodDiagrams } from '../../../viz/csharp/ratio-6-fundamentals';
 
-プログラムが大きくなると、同じ計算や表示を何か所にも書くことになります。**メソッド**（method）は、ひとまとまりの処理に名前を付けたものです。一度定義すれば、名前を書くだけで何度でも呼び出せます。
+割引の計算を 10 か所に書いたあとで、割引率が変わったらどうでしょう。10 か所を全部直すことになり、1 か所でも忘れると間違いが残ります。
+**メソッド**（method）は、ひとまとまりの処理に名前を付けたものです。一度書けば、名前を呼ぶだけで何度でも使えます。**直すときも 1 か所で済みます**。
 ここまで `Console.WriteLine(...)` や `Array.Sort(...)` を、中身を知らずに使ってきました。それらもメソッドです。このモジュールでは、自分でメソッドを作る方法を学びます。
 
 :::note
@@ -63,17 +64,25 @@ C# のメソッドは、処理などをまとめるクラスの中に書きま�
 - **戻り値**（return value）: 呼び出した場所へ返す値。`Add(3, 4)` なら計算結果の `7`。`return` で返し、その場で処理を終える。
 - 値を返さないメソッドは、戻り値の型を **`void`** にします。
 
+<MediaFigure id="method-machine" />
+
+**入れるのが引数、出てくるのが戻り値** です。まずは、いろいろなメソッドを呼び出してみましょう。
+
 <Run src="control-flow/06-methods/basic.cs" />
 
 <ConceptDiagram diagram={methodDiagrams.basic} />
 
-`Add(3, 4)` は式として値（7）を持つので、変数に代入したり、`Console.WriteLine` の中に直接書いたりできます。一方、`void` のメソッドは値を持たないので、`int x = Greet("花子");` のようには書けません。
+`Add(3, 4)` と書いた場所は、実行すると 7 という値に変わります。だから、変数に代入したり、`Console.WriteLine` の中に直接書いたりできます。
+一方、`void` のメソッドからは何も返ってきません。`int x = Greet("花子");` のようには書けません。
 
-メソッド名は、処理を表す動詞で始め、`PascalCase`（単語の先頭を大文字）で書くのが C# の慣習です（`Add`、`IsEven`、`PrintReport`）。真偽値を返すメソッドは `Is…`、`Has…` のように名前を付けると、`if` の条件に書いたとき読みやすくなります。
+メソッド名は、処理を表す動詞で始め、`PascalCase`（単語の先頭を大文字）で書くのが C# の慣習です（`Add`、`PrintReport`）。
+真偽値を返すメソッドは、`IsEven` のように `Is…`、`Has…` で始めます。`if (IsEven(n))` と書いたとき、「もし n が偶数なら」とそのまま読めます。
 
 :::caution
 戻り値のあるメソッドは、**すべての経路で値を返さなければなりません**。`if` の中だけで `return` して、条件が成り立たない場合の `return` がないと、コンパイルエラー（CS0161）になります。また、パラメーターの数と合わない呼び出しは、CS7036 のようなエラーになります。
 :::
+
+<ConceptDiagram diagram={methodDiagrams.missingReturn} />
 
 <ConceptDiagram diagram={methodDiagrams.predicates} />
 
@@ -95,24 +104,58 @@ C# のメソッドは、処理などをまとめるクラスの中に書きま�
   {line: 3, vars: {number: 4, result: 8}, out: "8\n", note: "呼び出し元で result の値 8 を表示します。"}
 ] }} />
 
+メソッドの中身を、自分で書いてみましょう。
+
+<Exercise id="cf-methods-1" title="長方形の面積" starter="control-flow/06-methods/ex1.starter.cs" solution="control-flow/06-methods/ex1.cs" hints={["初期コードは、いつも 0 を返しています。return の後ろに書いたものが、呼び出した場所へ届きます。", "縦と横は、width と height というパラメーターに入っています。2 つを掛けた結果を返します。"]}>
+長方形の面積（縦 × 横）を返すメソッド `Area` を完成させてください。呼び出し側のコードは、初期コードに書いてあります。
+
+期待される出力:
+
+```text
+12
+20
+```
+</Exercise>
+
+<ConceptDiagram diagram={methodDiagrams.area} />
+
 ## 引数は値のコピーで渡される
 
-メソッドに渡した引数は、**値のコピー**です。パラメーターを書き換えても、呼び出し元の変数は変わりません。
+メソッドに渡した引数は、**値のコピー** です。書類のコピーを渡すのと同じで、相手がコピーに何を書き込んでも、手元の原本は変わりません。
 
 <Run src="control-flow/06-methods/pass-by-value.cs" />
 
 <ConceptDiagram diagram={methodDiagrams.copy} />
 
 `TryChange` の中で `n` を 99 にしても、呼び出し元の `x` は 10 のままです。
-配列の場合は、[配列のページ](../04-arrays/)で学んだ参照型の仕組みを使います。
-配列そのものではなく、その置き場所を表す値（参照）をコピーして渡します。
+では、メソッドで計算した値を `x` に反映したいときは、どうすればよいでしょうか。**`return` で返して、`=` で受け取ります**。
+
+<ConceptDiagram diagram={methodDiagrams.returnValue} />
+
+<Exercise id="cf-methods-4" title="値引きした値段を受け取る" starter="control-flow/06-methods/ex4.starter.cs" solution="control-flow/06-methods/ex4.cs" hints={["void のままでは、計算した値段がメソッドの中で消えてしまいます。戻り値の型を、値段の型に変えます。", "200 円以上の場合と、それ以外の場合の両方で return が要ります。呼び出す側では、返ってきた値を = で元の変数に入れ直します。"]}>
+値引きのメソッド `Discount` を呼んでいるのに、値段が 1 円も変わりません。次の 2 か所を直してください。
+
+1. `Discount` が、計算した値段を返すようにする。200 円以上なら 100 円引き、それ以外は元の値段のまま
+2. 呼び出す側で、返ってきた値段を `cup`・`pen`・`book` に入れ直す
+
+期待される出力:
+
+```text
+カップ: 100 円
+ペン: 150 円
+本: 880 円
+```
+</Exercise>
+
+配列を渡した場合は、少し違って見えます。[配列のページ](../04-arrays/)で学んだ参照型の仕組みを使うからです。
+配列そのものではなく、その置き場所を表す値（参照）をコピーして渡します。部屋の合鍵を渡すようなものです。
 両方から同じ配列を使うので、`Fill` で要素を変えると、呼び出し元からも変化が見えます。
 
 値型と参照型の違いは、[値型と参照型](../../types/01-value-and-reference/)で、`ref` や `out` を使った渡し方とあわせて詳しく学びます。
 
 ## オーバーロード
 
-引数の**型や個数が違えば**、同じ名前のメソッドを複数定義できます。これを**オーバーロード**（overload）と呼びます。呼び出すとき、コンパイラが引数に合うものを選びます。
+`Console.WriteLine` は、文字列も整数も同じ名前で表示できます。引数の **型や個数が違えば**、同じ名前のメソッドを複数定義できるからです。これを **オーバーロード**（overload）と呼びます。どれを使うかは、コンパイラが引数を見て選びます。
 
 例の `public` は、クラスの外からメソッドを呼べるようにする指定です。
 ここでは、その指定を付けるとだけ覚えておきます。
@@ -130,9 +173,11 @@ C# のメソッドは、処理などをまとめるクラスの中に書きま�
 この例では、同じ名前のメソッドを `static class` の中に書いています。
 :::
 
+<ConceptDiagram diagram={methodDiagrams.overloadRule} />
+
 ## 省略可能な引数と名前付き引数
 
-パラメーターに、省略したときに使う値（既定値）を書くと、その引数を**省略**できます。
+「いつもはこれでよい」という値があるなら、毎回書かずに済ませたいところです。パラメーターに、省略したときに使う値（既定値）を書くと、その引数を **省略** できます。
 たとえば `int b = 10` と書けば、`b` に渡す引数を省略すると 10 が入ります。
 省略できるパラメーターは、`()` 内の並びの**末尾側**に置きます。
 
@@ -148,6 +193,23 @@ C# のメソッドは、処理などをまとめるクラスの中に書きま�
 
 <ConceptDiagram diagram={methodDiagrams.prices} />
 
+<Exercise id="cf-methods-5" title="必要な引数だけを渡して注文する" starter="control-flow/06-methods/ex5.starter.cs" solution="control-flow/06-methods/ex5.cs" hints={["パラメーターの並びと既定値を見ます。既定値と同じでよい引数は、書かなくて構いません。", "紅茶は 2 番目の引数だけが既定値と違います。緑茶は 3 番目だけが違うので、途中をとばすために引数名を付けて渡します。"]}>
+飲み物の注文を作る `Order` は、杯数が 1、氷ありが既定値です。2 つの呼び出しに引数を足して、次の注文にしてください。`Order` の中身は変えません。
+
+- 紅茶: 3 杯で、氷あり
+- 緑茶: 1 杯で、氷なし
+
+緑茶では、杯数を書かずに済ませる方法を試しましょう。
+
+期待される出力:
+
+```text
+麦茶 1 杯 氷あり
+紅茶 3 杯 氷あり
+緑茶 1 杯 氷なし
+```
+</Exercise>
+
 ## 引数の数が決まっていない: params
 
 引数を何個でも受け取りたいときは、最後のパラメーターに **`params`** を付けた配列を使います。呼び出し側は、配列を作らず値を並べるだけで済みます。`Console.WriteLine("{0} {1}", a, b)` のようなメソッドも、この仕組みです。
@@ -156,7 +218,7 @@ C# のメソッドは、処理などをまとめるクラスの中に書きま�
 
 <ConceptDiagram diagram={methodDiagrams.params} />
 
-`params` には 3 つの決まりがあります。
+「残りは全部、この配列に入れてください」という指定だと考えると、次の 3 つの決まりも納得できます。
 
 - 1 つのメソッドに 1 つだけ。
 - 必ずパラメーターリストの最後に置く。
@@ -168,7 +230,7 @@ C# 13 以降では、配列以外のコレクション型（`params List<int> va
 
 ## 式形式とローカル関数
 
-本体が 1 つの式だけのメソッドは、`{ return …; }` を **`=>`** に置き換えて短く書けます。これを**式形式**（expression-bodied）のメソッドと呼びます。
+本体が 1 つの式だけのメソッドは、`{ return …; }` を **`=>`** に置き換えて短く書けます。これを **式形式**（expression-bodied）のメソッドと呼びます。`switch` 式と同じく、`=>` の右が答えです。
 
 ```csharp
 int Square(int n) => n * n;
@@ -206,9 +268,15 @@ int Square(int n) => n * n;
 1. **終了条件**: これ以上分けずに答えを返す場合（`n <= 1` のとき 1 を返す、など）。
 2. **前に進む呼び出し**: 呼び出すたびに、問題が終了条件に近づくこと。
 
+<MediaFigure id="recursion-dolls" />
+
+どの大きさの殻も、開ければ中に「少し小さい、同じ形」があります。**最後に何が残るかを先に決めておく** から、安心して開けていけます。
+
 :::danger
-終了条件がなかったり、問題が小さくならない呼び出しをしたりすると、メソッドが際限なく呼ばれ続けます。やがてプログラムが強制終了します。再帰を書くときは、まず終了条件から書きましょう。
+終了条件がなかったり、問題が小さくならない呼び出しをしたりすると、メソッドが際限なく呼ばれ続けます。やがてプログラムが強制終了します。再帰を書くときは、**まず終了条件から** 書きましょう。
 :::
+
+<ConceptDiagram diagram={methodDiagrams.recursionStop} />
 
 再帰で書けるものの多くは、ループでも書けます。深くなりすぎない範囲で、読みやすい書き方を選びます。
 
@@ -221,20 +289,9 @@ int Square(int n) => n * n;
 
 ## 演習
 
-<Exercise id="cf-methods-1" title="長方形の面積" starter="control-flow/06-methods/ex1.starter.cs" solution="control-flow/06-methods/ex1.cs" hints={["戻り値の型は `int` なので、`return` のあとに `int` の式を書きます。", "`return width * height;` です。"]}>
-長方形の面積（縦 × 横）を返すメソッド `Area` を完成させてください。呼び出し側のコードは、初期コードに書いてあります。
+どちらも、メソッドの中身だけを書きます。「どの場合に、何を返すか」を先に決めてから書き始めましょう。
 
-期待される出力:
-
-```text
-12
-20
-```
-</Exercise>
-
-<ConceptDiagram diagram={methodDiagrams.area} />
-
-<Exercise id="cf-methods-2" title="平均を求める" starter="control-flow/06-methods/ex2.starter.cs" solution="control-flow/06-methods/ex2.cs" hints={["`values.Length == 0` のとき、先に `return 0;` で戻ります。", "合計を `foreach` で求め、`(double)sum / values.Length` で割ります。`int` 同士の割り算にならないようにキャストします。"]}>
+<Exercise id="cf-methods-2" title="平均を求める" starter="control-flow/06-methods/ex2.starter.cs" solution="control-flow/06-methods/ex2.cs" hints={["0 個のときに割り算へ進むと困ります。要素の個数を先に調べて、0 個なら早めに戻ります。", "合計は foreach で求めます。整数どうしの割り算は小数が消えるので、割る前に片方を double に変換します。"]}>
 `params` で受け取った整数の平均を、`double` で返すメソッド `Average` を完成させてください。引数が 1 つもないときは 0 を返します。
 
 期待される出力:
@@ -248,7 +305,7 @@ int Square(int n) => n * n;
 
 <ConceptDiagram diagram={methodDiagrams.average} />
 
-<Exercise id="cf-methods-3" title="累乗を再帰で" starter="control-flow/06-methods/ex3.starter.cs" solution="control-flow/06-methods/ex3.cs" hints={["終了条件は `exponent == 0` のときで、1 を返します。", "それ以外は `b * Power(b, exponent - 1)` を返します。"]}>
+<Exercise id="cf-methods-3" title="累乗を再帰で" starter="control-flow/06-methods/ex3.starter.cs" solution="control-flow/06-methods/ex3.cs" hints={["これ以上小さくできないのは、指数が 0 のときです。どんな数も 0 乗は 1 と決めて、ここで止めます。", "それ以外は、b を 1 回だけ掛け、残りを自分自身に任せます。任せるときの指数は、今より 1 小さくします。"]}>
 `b` の `exponent` 乗を返す、再帰メソッド `Power` を完成させてください。自分自身を呼び出して求め、ループは使いません。
 
 期待される出力:
@@ -277,7 +334,8 @@ int Square(int n) => n * n;
 <Summary>
 
 - メソッドは、処理に名前を付けたものです。`戻り値の型 名前(パラメーター)` で定義し、`return` で値を返します。値を返さないときは `void` です。
-- 引数は値のコピーで渡されます。配列などの参照型では、データの置き場所を表す参照をコピーします。同じ配列の要素を変えるので、呼び出し元からも変化が見えます。
+- 引数は値のコピーで渡されます。計算した結果を使いたいときは、`return` で返して `=` で受け取ります。
+- 配列などの参照型では、データの置き場所を表す参照をコピーします。同じ配列の要素を変えるので、呼び出し元からも変化が見えます。
 - 引数の型や個数が違えば、同名のメソッドを定義できます（オーバーロード）。
 - 既定値で引数を省略でき、`名前: 値` で名前付き引数を使えます。`params` で、引数の個数が決まっていないメソッドも作れます。
 - 本体が式 1 つなら `=>` で短く書けます。メソッドの中にローカル関数を書くと、補助処理を隠せます。

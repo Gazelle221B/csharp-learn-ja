@@ -332,6 +332,47 @@ export const methodDiagrams = {
     ],
     edges: [['pair', 'length'], ['empty', 'zero'], ['length', 'sum'], ['zero', 'early'], ['sum', 'divide'], ['divide', 'result']],
   },
+  returnValue: {
+    summary: 'メソッドの中で計算しただけでは x は 10 のままです。return で返し、呼び出し元で x に入れ直すと、x が 20 に変わります。',
+    rows: [
+      [{ id: 'x1', label: 'x', detail: '10', tone: 'value' }, { id: 'x2', label: 'x', detail: '10', tone: 'value' }],
+      [{ id: 'void', label: 'void で計算だけする', detail: 'Change(x);', code: true }, { id: 'return', label: '計算して return する', detail: 'x = Twice(x);', code: true }],
+      [{ id: 'lost', label: '結果は中で消える', detail: '写しの n だけが 20', tone: 'warning' }, { id: 'back', label: '結果が返ってくる', detail: '20 を = で受け取る' }],
+      [{ id: 'same', label: 'x は変わらない', detail: '10', tone: 'warning' }, { id: 'changed', label: 'x に新しい値が入る', detail: '20', tone: 'success' }],
+    ],
+    edges: [['x1', 'void'], ['x2', 'return'], ['void', 'lost'], ['return', 'back'], ['lost', 'same'], ['back', 'changed']],
+  },
+  overloadRule: {
+    summary: '引数の型や個数が違えば、呼び出しを見てどちらを使うか決められます。戻り値の型だけの違いでは決められず、エラーになります。',
+    rows: [
+      [{ id: 'ask', label: '同じ名前で何を変えるか' }],
+      [{ id: 'params', label: '引数の型や個数', detail: 'Of(int) と Of(string)' }, { id: 'return', label: '戻り値の型だけ', detail: 'int Of(int) と string Of(int)' }],
+      [{ id: 'call1', label: 'Of("hello") と呼ぶ', detail: '文字列用だとわかる' }, { id: 'call2', label: 'Of(42) と呼ぶ', detail: 'どちらにも合ってしまう' }],
+      [{ id: 'ok', label: '選べる', detail: '2 つとも定義できる', tone: 'success' }, { id: 'ng', label: '選べない', detail: 'コンパイルエラー', tone: 'warning' }],
+    ],
+    edges: [['ask', 'params'], ['ask', 'return'], ['params', 'call1'], ['return', 'call2'], ['call1', 'ok'], ['call2', 'ng']],
+  },
+  missingReturn: {
+    summary: '50 点で呼び出す例です。if の中にしか return がないと、60 点未満のときに返す値がなく、コンパイルエラーになります。最後にも return を置けば、どちらの道でも値を返せます。',
+    rows: [
+      [{ id: 'one', label: 'return が 1 つだけ', detail: '60 以上なら「合格」' }, { id: 'two', label: 'return が 2 つ', detail: '最後に「不合格」も返す' }],
+      [{ id: 'false1', label: '50 >= 60', detail: 'false' }, { id: 'false2', label: '50 >= 60', detail: 'false' }],
+      [{ id: 'none', label: 'if の後ろ', detail: '返す値がない' }, { id: 'last', label: 'if の後ろ', detail: '最後の return へ' }],
+      [{ id: 'error', label: '実行前に止まる', detail: 'CS0161', tone: 'warning' }, { id: 'value', label: '呼び出し元へ返る', detail: '不合格', tone: 'success' }],
+    ],
+    edges: [['one', 'false1'], ['two', 'false2'], ['false1', 'none'], ['false2', 'last'], ['none', 'error'], ['last', 'value']],
+  },
+  recursionStop: {
+    summary: 'どちらも引数を 1 ずつ減らしています。0 で止める if がないと、0 を過ぎても -1、-2 と呼び続け、やがてプログラムが強制終了します。',
+    rows: [
+      [{ id: 'stop', label: '終了条件がある', detail: '0 なら return' }, { id: 'noStop', label: '終了条件がない', detail: '止める if を忘れた' }],
+      [{ id: 'one1', label: '引数 1 で呼ぶ', detail: '次は 0 で呼ぶ' }, { id: 'one2', label: '引数 1 で呼ぶ', detail: '次は 0 で呼ぶ' }],
+      [{ id: 'zero1', label: '引数 0 で呼ぶ', detail: 'もう呼ばずに return' }, { id: 'zero2', label: '引数 0 で呼ぶ', detail: '次は -1 で呼ぶ' }],
+      [{ id: 'back', label: '順に戻る', detail: '呼び出し元まで帰る', tone: 'success' }, { id: 'more', label: '-1、-2、-3、…', detail: '呼び出しが続く', tone: 'warning' }],
+      [{ id: 'crash', label: '覚えておく場所が足りなくなる', detail: '強制終了', tone: 'warning' }],
+    ],
+    edges: [['stop', 'one1'], ['noStop', 'one2'], ['one1', 'zero1'], ['one2', 'zero2'], ['zero1', 'back'], ['zero2', 'more'], ['more', 'crash']],
+  },
 } satisfies Record<string, ConceptDiagram>;
 
 export const exceptionDiagrams = {
@@ -495,5 +536,14 @@ export const exceptionDiagrams = {
       [{ id: 'out', label: '繰り返しの後に表示', detail: '合計: 32', tone: 'success' }],
     ],
     edges: [['start', 'first'], ['first', 'bad'], ['bad', 'catch'], ['catch', 'keep'], ['keep', 'last'], ['last', 'out']],
+  },
+  swallowOrRethrow: {
+    summary: 'catch で記録だけして終えると、呼び出し元は成功したと思って進みます。最後に throw; を書けば、同じ例外が呼び出し元へ届きます。',
+    rows: [
+      [{ id: 'catch', label: 'メソッドの中の catch', detail: '記録を残す' }],
+      [{ id: 'stop', label: '何も書かずに終える', detail: '例外はここで消える', tone: 'warning' }, { id: 'throw', label: 'throw; と書く', detail: '同じ例外を伝え直す' }],
+      [{ id: 'unaware', label: '呼び出し元の try', detail: '成功したと思って次の行へ', tone: 'warning' }, { id: 'aware', label: '呼び出し元の catch', detail: '失敗に気づいて対処する', tone: 'success' }],
+    ],
+    edges: [['catch', 'stop'], ['catch', 'throw'], ['stop', 'unaware'], ['throw', 'aware']],
   },
 } satisfies Record<string, ConceptDiagram>;

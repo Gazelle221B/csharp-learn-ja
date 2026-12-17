@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 4
 module:
-  minutes: 30
+  minutes: 35
   level: 初級
   objectives:
     - 配列を宣言・初期化し、添字で要素を読み書きできる
@@ -26,12 +26,12 @@ references:
   - title: "Microsoft Learn: Array クラス"
     url: https://learn.microsoft.com/ja-jp/dotnet/api/system.array?view=net-10.0
 ---
-import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { arrayDiagrams } from '../../../viz/csharp/ratio-3-control-flow';
 
-クラス全員の点数を扱うとき、`score1`、`score2`、… と変数を 40 個宣言するのは現実的ではありません。そこで、同じ型の値を**番号付きで並べて**扱う**配列**（array）を使います。
-配列に入っている一つひとつの値を**要素**と呼びます。
+クラス 40 人の点数を、`score1`、`score2`、… と 40 個の変数に入れるのは大変です。合計を求める式も、40 個の名前を書き並べることになります。
+そこで、同じ型の値を **番号付きで並べて** 扱う **配列**（array）を使います。名前は 1 つ、中身はいくつでも、という入れ物です。配列に入っている一つひとつの値を **要素** と呼びます。
 このモジュールでは、配列の作り方、要素の読み書き、繰り返しとの組み合わせを学びます。配列は、値をまとめて扱う[コレクション](../05-collections/)の土台にもなります。
 
 ## 配列の宣言と初期化
@@ -52,7 +52,12 @@ import { arrayDiagrams } from '../../../viz/csharp/ratio-3-control-flow';
 
 <ConceptDiagram diagram={arrayDiagrams.defaults} />
 
-要素には**添字**（index）で番号を付けて、`scores[0]` のように読み書きします。**添字は 0 から始まります。** 要素が 3 個の配列なら、有効な添字は 0、1、2 です。要素数は `Length` で得られます。
+要素には番号が付いていて、`scores[0]` のように読み書きします。この番号を **添字**（index）と呼びます。**添字は 0 から始まります。**
+
+<MediaFigure id="array-lockers" />
+
+「先頭からいくつ離れているか」と考えると、0 から始まる理由がつかめます。先頭の要素は、先頭から 0 個離れた場所にあります。
+要素が 3 個の配列なら、使える添字は 0、1、2 です。個数は `Length` でわかります。**最後の番号は、いつも個数より 1 小さい**、と覚えましょう。
 
 配列は、作ったあとで**長さを変えられません**。要素を増減できる入れ物は、次の[コレクション](../05-collections/)で学びます。
 
@@ -60,12 +65,12 @@ import { arrayDiagrams } from '../../../viz/csharp/ratio-3-control-flow';
 要素が 3 個の配列に `scores[3]` と書くと、存在しない 4 個目を読もうとします。
 すると、実行中の問題を知らせる**例外**が発生します。名前は `IndexOutOfRangeException` です。
 メッセージは「Index was outside the bounds of the array.」です。
-コンパイルは通るので、実行して初めて気づきます。最後の添字は `Length - 1` です。
+コンパイルは通るので、実行して初めて気づきます。最後の要素は `scores[scores.Length - 1]` です。
 :::
 
 ## 配列とループ
 
-配列とループは、セットで使います。添字が必要なときは `for`、全要素を順に読むだけなら `foreach` が適しています。
+配列とループは、いつも一緒に使うと言ってよいほどの名コンビです。番号が必要なときは `for`、全要素を順に読むだけなら `foreach` が向いています。
 
 <Run src="control-flow/04-arrays/loop.cs" />
 
@@ -75,15 +80,32 @@ import { arrayDiagrams } from '../../../viz/csharp/ratio-3-control-flow';
 
 <ConceptDiagram diagram={arrayDiagrams.maximum} />
 
-`foreach (int s in scores)` は、「`scores` の要素を先頭から順に `s` に取り出して、ブロックを実行する」という意味です。添字の管理が要らないので、範囲外のミスも起こりません。
+`foreach (int s in scores)` は、「`scores` の要素を先頭から順に `s` に取り出して、ブロックを実行する」という意味です。添字を書かないので、範囲外のミスも起こりません。
 
-ただし、`foreach` の変数は読み取り専用で、`s = 0;` のような代入はできません。要素を書き換えたいときは、`for` と添字を使います。また、`foreach` で全要素を調べて最大値を探す形は、上の例のように定番のパターンです。最初の値で初期化してから、より大きい値が出てきたら入れ替えます。
+最大値を探す形は、よく使う定番です。まず先頭の値を「今のところの 1 位」にします。あとは順に比べて、もっと大きい値が出てきたら 1 位を入れ替えます。
+
+`foreach` の変数 `s` は読み取り専用です。`s = 0;` のような代入はできません。**読むだけなら `foreach`、書き換えるなら `for`** と使い分けます。
+
+<ConceptDiagram diagram={arrayDiagrams.readOrWrite} />
+
+では、すべての要素を書き換えてみます。
+
+<Exercise id="cf-arrays-4" title="全員の点数に 5 点足す" starter="control-flow/04-arrays/ex4.starter.cs" solution="control-flow/04-arrays/ex4.cs" hints={["foreach の変数は書き換えられません。番号を 0 から数える for を使います。", "番号が配列の個数より小さい間だけ続けます。ブロックの中では、その番号の要素に 5 を足して、同じ場所へ入れ直します。"]}>
+テストに出題ミスがあったので、配列 `scores` の全員の点数を 5 点ずつ増やします。
+`for` と添字を使って、配列の中身を書き換えてください。表示する行は、初期コードに書いてあります。
+
+期待される出力:
+
+```text
+75 90 65 97
+```
+</Exercise>
 
 ## 末尾からの添字と範囲
 
-配列の最後の要素を `scores[scores.Length - 1]` と書くのは、少し長くなります。C# には、末尾から数える **`^`**（ハット）演算子があります。`a[^1]` が最後、`a[^2]` が最後から 2 番目です。
+配列の最後の要素を `scores[scores.Length - 1]` と書くのは、少し長くなります。C# では、**`^`**（ハット）を付けると末尾から数えられます。`a[^1]` が最後、`a[^2]` が最後から 2 番目です。前から数えるときは 0 番から、後ろから数えるときは 1 番からです。
 
-また、**範囲** `開始..終了` で、配列の一部を取り出せます。開始は含み、終了は**含みません**。どちらも省略できます。
+また、**範囲** `開始..終了` で、配列の一部を取り出せます。開始は含み、終了は **含みません**。終了には「ここで止まる」位置を書く、と考えてください。どちらも省略できます。
 
 <Run src="control-flow/04-arrays/index-range.cs" />
 
@@ -93,6 +115,10 @@ import { arrayDiagrams } from '../../../viz/csharp/ratio-3-control-flow';
 | `a[..2]` | 先頭から 2 要素（添字 0、1） |
 | `a[3..]` | 添字 3 から最後まで |
 | `a[^2..]` | 最後の 2 要素 |
+
+終了を含まないおかげで、個数は引き算で求まります。`a[1..4]` なら 4 − 1 で 3 個です。
+
+<ConceptDiagram diagram={arrayDiagrams.rangeCount} />
 
 範囲で取り出した結果は、**元の配列とは別の新しい配列**です。コピーの結果を書き換えても、元の配列には影響しません。
 
@@ -105,6 +131,20 @@ import { arrayDiagrams } from '../../../viz/csharp/ratio-3-control-flow';
 添字と範囲が、配列のどの要素を指すかを見てみましょう。末尾から数える場合と、範囲の終端を含まない点を確認します。
 
 <Viz id="array-index-range" caption="配列の添字と範囲で選ばれる要素" />
+
+<Exercise id="cf-arrays-5" title="1 週間の気温を切り出す" starter="control-flow/04-arrays/ex5.starter.cs" solution="control-flow/04-arrays/ex5.cs" hints={["月曜が 0 番なので、水曜は何番かを指で数えます。範囲の終わりには、最後に取り出す金曜の、次の番号を書きます。", "最後の 2 日は、末尾から数える ^ を使うと、全部の個数を知らなくても書けます。終わりは省略できます。"]}>
+配列 `temps` には、月曜から日曜までの気温が順に入っています。範囲 `..` を使って、次の 2 つの配列を作ってください。
+
+- `midweek`: 水曜・木曜・金曜の 3 日
+- `weekend`: 最後の 2 日（土曜・日曜）
+
+期待される出力:
+
+```text
+水〜金: 11 14 17
+土日: 19 16
+```
+</Exercise>
 
 ## 配列を扱う便利なメソッド
 
@@ -131,8 +171,8 @@ import { arrayDiagrams } from '../../../viz/csharp/ratio-3-control-flow';
 
 <ConceptDiagram diagram={arrayDiagrams.resize} />
 
-`int[] same = a;` と書いても、配列はもう一つ作られません。
-`a` と `same` の両方から、同じ配列を読み書きします。
+もう 1 つ、大事な注意があります。`int[] same = a;` と書いても、配列はもう一つ作られません。
+1 つの部屋に、合鍵を 2 本作るのと同じです。`a` と `same` の両方から、同じ配列を読み書きします。
 上の実行結果でも、`a[0]` を変えると `same[0]` も変わっています。
 このように、変数がデータの置き場所を覚える型を**参照型**と呼びます。
 その置き場所を表す値が**参照**です。
@@ -158,11 +198,13 @@ import { arrayDiagrams } from '../../../viz/csharp/ratio-3-control-flow';
 
 多次元配列では、`Length` は全要素の数になります。行数や列数は `GetLength(0)`、`GetLength(1)` で得ます。ジャグ配列は、行ごとに独立した配列を持つので、`jagged[i].Length` で行ごとの長さを調べられます。ジャグ配列は、`new int[3][]` で行の入れ物だけを作り、あとから各行の配列を作って入れる点に注意してください。
 
+<ConceptDiagram diagram={arrayDiagrams.jaggedRows} />
+
 使い分けの目安は、「行の長さが全部同じならば多次元配列」「違う可能性があるならジャグ配列」です。
 
 ## 演習
 
-<Exercise id="cf-arrays-1" title="最高気温と最低気温" starter="control-flow/04-arrays/ex1.starter.cs" solution="control-flow/04-arrays/ex1.cs" hints={["`max` と `min` は、先頭の値で初期化済みです。", "`foreach (int t in temps)` で全要素を取り出し、`t > max` なら `max = t;`、`t < min` なら `min = t;` とします。"]}>
+<Exercise id="cf-arrays-1" title="最高気温と最低気温" starter="control-flow/04-arrays/ex1.starter.cs" solution="control-flow/04-arrays/ex1.cs" hints={["max と min には、先頭の値が「今のところの 1 位」として入っています。foreach で残りと順に比べます。", "今の max より大きければ max を、今の min より小さければ min を入れ替えます。片方の if の中に、もう片方を入れないようにします。"]}>
 配列 `temps` の最高気温と最低気温を求めて、表示してください。
 
 期待される出力:
@@ -172,7 +214,7 @@ import { arrayDiagrams } from '../../../viz/csharp/ratio-3-control-flow';
 ```
 </Exercise>
 
-<Exercise id="cf-arrays-2" title="逆順に表示する" starter="control-flow/04-arrays/ex2.starter.cs" solution="control-flow/04-arrays/ex2.cs" hints={["`for (int i = 1; i <= words.Length; i++)` で、`i` を 1 から `Length` まで回します。", "`words[^1]` が最後の要素です。ループの中で `words[^i]` を表示します。"]}>
+<Exercise id="cf-arrays-2" title="逆順に表示する" starter="control-flow/04-arrays/ex2.starter.cs" solution="control-flow/04-arrays/ex2.cs" hints={["末尾から数える ^ は 1 から始まります。for の変数も、1 から語の個数までにします。", "ループの中では、[ ] の中で ^ の後ろにループの変数を書き、その要素を 1 行ずつ表示します。"]}>
 配列 `words` の要素を、末尾から先頭へ向かって、1 行に 1 語ずつ表示してください。最後に語数を表示する行は、初期コードに用意してあります。
 
 期待される出力:
@@ -187,7 +229,7 @@ alpha
 ```
 </Exercise>
 
-<Exercise id="cf-arrays-3" title="店舗ごとの売上合計" starter="control-flow/04-arrays/ex3.starter.cs" solution="control-flow/04-arrays/ex3.cs" hints={["外側は `for (int i = 0; i < sales.Length; i++)`。`sales[i]` が 1 店舗ぶんの配列です。", "内側で `foreach (int v in sales[i])` として、店舗の合計 `rowSum` を求めます。`rowSum` は店舗ごとに 0 から数え直します。", "店舗を 1 つ処理するたびに、`total += rowSum;` で全体の合計に足します。"]}>
+<Exercise id="cf-arrays-3" title="店舗ごとの売上合計" starter="control-flow/04-arrays/ex3.starter.cs" solution="control-flow/04-arrays/ex3.cs" hints={["外側の for で店舗の番号を 0 から進めます。sales に番号を付けて取り出した 1 行が、その店舗の配列です。", "店舗ごとの合計は、外側のループの中で 0 から数え直します。内側の foreach で足し終えたら、1 行表示し、全体の合計にも足します。"]}>
 ジャグ配列 `sales` には、店舗ごとの日別売上が入っています。店舗ごとの合計と、全店舗の合計を表示してください。
 
 期待される出力:
@@ -217,9 +259,9 @@ alpha
 <Summary>
 
 - 配列は、同じ型の値を並べたものです。`new int[3]`、`{ 1, 2, 3 }`、`[1, 2, 3]` で作り、長さは変えられません。
-- 添字は 0 から始まり、有効な範囲は 0〜`Length - 1` です。範囲外にアクセスすると実行時に例外になります。
-- 全要素を読むだけなら `foreach`、添字が必要なら `for` を使います。
-- `^1` で末尾から、`a[1..4]` で一部を取り出せます（終了は含まない。結果はコピー）。
+- 添字は 0 から始まり、最後の番号は個数より 1 小さい `Length - 1` です。範囲外にアクセスすると、実行時に例外になります。
+- 読むだけなら `foreach`、書き換えるときや番号が必要なときは `for` を使います。
+- `^1` で末尾から、`a[1..4]` で一部を取り出せます。終了は含まないので、個数は 4 − 1 で 3 個です。結果は新しい配列です。
 - 配列は参照型なので、代入は複製になりません。`Array.Sort`、`Array.Reverse`、`Array.IndexOf` などの基本メソッドも使えます。
 - 表形式のデータは、多次元配列 `int[,]` か、行ごとに長さを変えられるジャグ配列 `int[][]` で扱えます。
 

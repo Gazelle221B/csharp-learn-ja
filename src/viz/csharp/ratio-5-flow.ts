@@ -299,6 +299,15 @@ export const loopDiagrams = {
       ["innerBreak-4-0","innerBreak-5-0"],
     ],
   },
+  chooseLoop: {
+    summary: '回数が先に決まっていれば for、決まっていなければ while を選びます。必ず 1 回やってから調べたいときだけ do-while を使います。',
+    rows: [
+      [{ id: 'ask', label: '何回くり返すか、先にわかるか' }],
+      [{ id: 'known', label: 'わかる', detail: '10 回・1 から 100 まで' }, { id: 'unknown', label: 'わからない', detail: '目標に届くまで' }],
+      [{ id: 'for', label: 'for', detail: '回数を数える', tone: 'success' }, { id: 'while', label: 'while', detail: '調べてから実行', tone: 'success' }, { id: 'do', label: 'do-while', detail: '1 回やってから調べる', tone: 'success' }],
+    ],
+    edges: [['ask', 'known'], ['ask', 'unknown'], ['known', 'for'], ['unknown', 'while'], ['unknown', 'do']],
+  },
 } satisfies Record<string, ConceptDiagram>;
 
 export const linqDiagrams = {
