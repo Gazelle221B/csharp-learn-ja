@@ -109,9 +109,13 @@ const mistakes = {
   '02-enums/ex2': {
     '足すたびに前の項目が消える': [['current | item', 'item']],
     '足すときに ^ を使った': [['current | item', 'current ^ item']],
+    'まとめて入っていないときに ^ で足した': [['current | item', 'current.HasFlag(item) ? current : current ^ item']],
+    '一部でも入っていれば足さない': [['current | item', '(current & item) != 0 ? current : current | item']],
     '数として足した': [['current | item', '(Style)((int)current + (int)item)']],
     '何も足さない': [['current | item', 'current']],
     '外すときに ^ を使った': [['current & ~item', 'current ^ item']],
+    '一部でも入っていれば ^ で外した': [['current & ~item', '(current & item) != 0 ? current ^ item : current']],
+    '全部入っているときだけ外した': [['current & ~item', 'current.HasFlag(item) ? current & ~item : current']],
     '数として引いた': [['current & ~item', '(Style)((int)current - (int)item)']],
     '外す項目だけを残した': [['current & ~item', 'current & item']],
     '全部外した': [['current & ~item', 'Style.None']],
@@ -224,6 +228,7 @@ const mistakes = {
   },
   '04-tuples/ex4': {
     '同じ長さなら後ろを選んだ': [['word.Length > longest.Length', 'word.Length >= longest.Length']],
+    '2 文字以上長いときだけ入れ替えた': [['word.Length > longest.Length', 'word.Length > longest.Length + 1']],
     'いつも先頭の語': [['longest = word;', 'longest = words[0];']],
     'いつも最後の語': [['word.Length > longest.Length', 'true']],
     'いつも先頭の語と比べた': [['word.Length > longest.Length', 'word.Length > words[0].Length']],
@@ -275,6 +280,7 @@ const mistakes = {
   },
   '05-records/ex4': {
     '同じオブジェクトかを調べた': [['card == target', 'ReferenceEquals(card, target)']],
+    '絵柄を同じ文字列オブジェクトかで比べた': [['card == target', 'ReferenceEquals(card.Suit, target.Suit) && card.Number == target.Number']],
     '絵柄だけを比べた': [['card == target', 'card.Suit == target.Suit']],
     '数だけを比べた': [['card == target', 'card.Number == target.Number']],
     '3 の札だけを数えた': [['card == target', 'card == target && target.Number == 3']],
@@ -409,6 +415,7 @@ const mistakes = {
   },
   '07-equality-and-operators/ex4': {
     '列だけを比べた': [[' && Number == other.Number', '']],
+    '列を同じ文字列オブジェクトかで比べた': [['Row == other.Row', 'ReferenceEquals(Row, other.Row)']],
     '番号だけを比べた': [['Row == other.Row && ', '']],
     '列と番号の両方が違うときも等しいとした': [['Row == other.Row && Number == other.Number', '(Row == other.Row) == (Number == other.Number)']],
     '型を調べない': [['obj is Seat other && Row == other.Row && Number == other.Number', 'Row == ((Seat)obj!).Row && Number == ((Seat)obj!).Number']],

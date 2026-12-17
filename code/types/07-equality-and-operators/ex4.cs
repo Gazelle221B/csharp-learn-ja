@@ -1,9 +1,9 @@
 var seat = new Seat("A", 1);
-var same = new Seat("A", 1);
+var same = new Seat(new string(['A']), 1);   // 列の文字列も新しく作る
 var rowOnly = new Seat("B", 1);
 var numberOnly = new Seat("A", 2);
 var far = new Seat("C", 12);
-object farCopy = new Seat("C", 12);   // object 型の変数に入れた席
+object farCopy = new Seat(new string(['C']), 12);   // object 型の変数に入れた席
 
 Console.WriteLine($"同じ席: {seat.Equals(same)}, {same.Equals(seat)}");
 Console.WriteLine($"自分自身: {seat.Equals(seat)}");
@@ -15,7 +15,7 @@ Console.WriteLine($"別の型: {seat.Equals("A1")}");
 
 var reserved = new HashSet<Seat> { seat, far };
 Console.WriteLine($"A1 は予約済み: {reserved.Contains(same)}");
-Console.WriteLine($"C12 は予約済み: {reserved.Contains(new Seat("C", 12))}");
+Console.WriteLine($"C12 は予約済み: {reserved.Contains(new Seat(new string(['C']), 12))}");
 Console.WriteLine($"A2 は予約済み: {reserved.Contains(numberOnly)}");
 
 Console.WriteLine($"null: {seat.Equals(null)}");

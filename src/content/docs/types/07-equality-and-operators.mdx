@@ -116,6 +116,8 @@ import { typesPracticeDiagrams } from '../../../viz/csharp/ratio-8-types';
 <Exercise id="types-equality-4" title="同じ席を見つけられるようにする" starter="types/07-equality-and-operators/ex4.starter.cs" solution="types/07-equality-and-operators/ex4.cs" hints={["Equals では、本文の GoodKey と同じように、obj が Seat かを調べながら other に取り出します。続けて、Row と Number の 2 つを && でつないで比べます。", "GetHashCode では、Equals で比べた 2 つの値を、両方とも HashCode.Combine に渡します。"]}>
 `Seat` の `Equals` と `GetHashCode` を完成させてください。列 `Row` と番号 `Number` の **両方** が同じなら、別々に `new` した席でも等しいと判定します。2 つ並んだ結果は、左右を逆にして比べたものです。
 
+`new string(['A'])` は、`"A"` と同じ中身の文字列を、新しく作ります。別々に作った文字列でも、文字の並びが同じなら、同じ列です。
+
 「A1 は予約済み」と「C12 は予約済み」の行は、`Equals` だけを直しても `True` になりません。`HashSet` が、ハッシュコードで探す場所を絞るからです。
 
 期待される出力:

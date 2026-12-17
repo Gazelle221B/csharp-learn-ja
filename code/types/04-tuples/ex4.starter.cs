@@ -4,6 +4,7 @@ Show(["log", "boat", "anchor"]);
 Show(["sun", "sky", "by"]);
 Show(["a", "treasure", "boat"]);
 Show(["treasure", "a", "boat"]);
+Show(["map", "boat", "ship"]);
 
 void Show(string[] words)
 {

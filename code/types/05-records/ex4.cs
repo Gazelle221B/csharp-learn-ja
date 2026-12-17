@@ -6,10 +6,15 @@ List<Card> hand =
     new("ハート", 3),
 ];
 
-Show(new Card("ハート", 3));
-Show(new Card("ハート", 5));
-Show(new Card("スペード", 3));
-Show(new Card("スペード", 5));
+// 探す札の絵柄は、長い文字列から切り出して、新しく作る
+string suits = "ハートスペード";
+string heart = suits.Substring(0, 3);
+string spade = suits.Substring(3, 4);
+
+Show(new Card(heart, 3));
+Show(new Card(heart, 5));
+Show(new Card(spade, 3));
+Show(new Card(spade, 5));
 
 void Show(Card target)
 {
