@@ -6,15 +6,18 @@ var far = new Seat("C", 12);
 object farCopy = new Seat(new string(['C']), 12);   // object 型の変数に入れた席
 
 Console.WriteLine($"同じ席: {seat.Equals(same)}, {same.Equals(seat)}");
+Console.WriteLine($"列に同じ文字列を使った席: {seat.Equals(new Seat(seat.Row, 1))}, {new Seat(seat.Row, 1).Equals(seat)}");
 Console.WriteLine($"自分自身: {seat.Equals(seat)}");
 Console.WriteLine($"C12 どうし: {far.Equals(farCopy)}, {farCopy.Equals(far)}");
 Console.WriteLine($"列だけ違う: {seat.Equals(rowOnly)}, {rowOnly.Equals(seat)}");
 Console.WriteLine($"番号だけ違う: {seat.Equals(numberOnly)}, {numberOnly.Equals(seat)}");
+Console.WriteLine($"列の文字列は別で、番号が違う: {same.Equals(numberOnly)}, {numberOnly.Equals(same)}");
 Console.WriteLine($"列も番号も違う: {seat.Equals(far)}, {far.Equals(seat)}");
 Console.WriteLine($"別の型: {seat.Equals("A1")}");
 
 var reserved = new HashSet<Seat> { seat, far };
 Console.WriteLine($"A1 は予約済み: {reserved.Contains(same)}");
+Console.WriteLine($"列に同じ文字列を使った A1 は予約済み: {reserved.Contains(new Seat(seat.Row, 1))}");
 Console.WriteLine($"C12 は予約済み: {reserved.Contains(new Seat(new string(['C']), 12))}");
 Console.WriteLine($"A2 は予約済み: {reserved.Contains(numberOnly)}");
 

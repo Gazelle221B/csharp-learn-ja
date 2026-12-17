@@ -6,7 +6,9 @@
 太字と斜体を外す: Underline
 何もない所に斜体を追加: Italic
 太字だけの所に斜体を追加: Bold, Italic
+斜体だけの所に太字を追加: Bold, Italic
 斜体と太字から太字を外す: Italic
 太字と下線から太字を外す: Underline
 太字と斜体に、太字と下線を追加: Bold, Italic, Underline
 太字と斜体から、太字と下線を外す: Italic
+3 つ全部から、太字と下線を外す: Italic

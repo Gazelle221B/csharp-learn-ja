@@ -127,6 +127,9 @@ const mistakes = {
     '何か入っていれば、足した後はいつも 3 つとも付けた': [['current | item', 'current == Style.None ? item : Style.Bold | Style.Italic | Style.Underline']],
     '外すときに item だけで答えを決めた': [['current & ~item', 'item == Style.Bold ? Style.Italic : (Style.Bold | Style.Underline) & ~item']],
     '外すときにいつも斜体まで外した': [['current & ~item', 'current & ~(item | Style.Italic)']],
+    'まとめて渡された項目の、最初の 1 つだけを外した': [['current & ~item', 'current & ~(item.HasFlag(Style.Bold) ? Style.Bold : item.HasFlag(Style.Italic) ? Style.Italic : item)']],
+    '下線だけは外さない': [['current & ~item', 'current & ~(item & ~Style.Underline)']],
+    '斜体を調べる所でも太字を調べた': [['current | item', 'item | (current.HasFlag(Style.Bold) ? Style.Bold : Style.None) | (current.HasFlag(Style.Bold) ? Style.Italic : Style.None) | (current & Style.Underline)']],
   },
   '02-enums/ex3': {
     '大文字と小文字を区別した': [['ignoreCase: true', 'ignoreCase: false']],
@@ -281,6 +284,7 @@ const mistakes = {
   '05-records/ex4': {
     '同じオブジェクトかを調べた': [['card == target', 'ReferenceEquals(card, target)']],
     '絵柄を同じ文字列オブジェクトかで比べた': [['card == target', 'ReferenceEquals(card.Suit, target.Suit) && card.Number == target.Number']],
+    '絵柄が別の文字列オブジェクトのときだけ数えた': [['card == target', 'card == target && !ReferenceEquals(card.Suit, target.Suit)']],
     '絵柄だけを比べた': [['card == target', 'card.Suit == target.Suit']],
     '数だけを比べた': [['card == target', 'card.Number == target.Number']],
     '3 の札だけを数えた': [['card == target', 'card == target && target.Number == 3']],
@@ -416,6 +420,7 @@ const mistakes = {
   '07-equality-and-operators/ex4': {
     '列だけを比べた': [[' && Number == other.Number', '']],
     '列を同じ文字列オブジェクトかで比べた': [['Row == other.Row', 'ReferenceEquals(Row, other.Row)']],
+    '列が別の文字列オブジェクトなら、番号を比べずに等しいとした': [['obj is Seat other && Row == other.Row && Number == other.Number', 'ReferenceEquals(this, obj) || (obj is Seat other && Row == other.Row && !ReferenceEquals(Row, other.Row))']],
     '番号だけを比べた': [['Row == other.Row && ', '']],
     '列と番号の両方が違うときも等しいとした': [['Row == other.Row && Number == other.Number', '(Row == other.Row) == (Number == other.Number)']],
     '型を調べない': [['obj is Seat other && Row == other.Row && Number == other.Number', 'Row == ((Seat)obj!).Row && Number == ((Seat)obj!).Number']],

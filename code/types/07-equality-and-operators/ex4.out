@@ -1,11 +1,14 @@
 同じ席: True, True
+列に同じ文字列を使った席: True, True
 自分自身: True
 C12 どうし: True, True
 列だけ違う: False, False
 番号だけ違う: False, False
+列の文字列は別で、番号が違う: False, False
 列も番号も違う: False, False
 別の型: False
 A1 は予約済み: True
+列に同じ文字列を使った A1 は予約済み: True
 C12 は予約済み: True
 A2 は予約済み: False
 null: False
