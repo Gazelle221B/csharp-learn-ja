@@ -1,20 +1,29 @@
+int[] data = { 1, 2, 3 };
+string[] inputs = { "5", "x" };
+
 Console.WriteLine("開始");
 
-try
+foreach (string text in inputs)
 {
-    Console.WriteLine("処理中");
-    int[] data = { 1, 2, 3 };
-    int index = 5;
-    Console.WriteLine(data[index]);
-    Console.WriteLine("ここには来ない");
-}
-catch (IndexOutOfRangeException)
-{
-    Console.WriteLine("範囲外でした");
-}
-finally
-{
-    Console.WriteLine("後片付け");
+    try
+    {
+        Console.WriteLine($"処理中: {text}");
+        int index = int.Parse(text);
+        Console.WriteLine(data[index]);
+        Console.WriteLine("ここには来ない");
+    }
+    catch (IndexOutOfRangeException)
+    {
+        Console.WriteLine("範囲外でした");
+    }
+    catch (Exception)
+    {
+        Console.WriteLine("ほかの失敗");
+    }
+    finally
+    {
+        Console.WriteLine("後片付け");
+    }
 }
 
 Console.WriteLine("終了");

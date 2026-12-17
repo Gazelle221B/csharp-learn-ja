@@ -1,19 +1,37 @@
-int red = 30;
-int blue = 9;
+int number = 30;
 
-string redMark = red switch
+string mark = number switch
 {
     int n when n % 3 == 0 && n % 5 == 0 => "大当たり",
     int n when n % 3 == 0 => "当たり",
     _ => "はずれ",
 };
 
-string blueMark = blue switch
+Console.WriteLine($"札 {number}: {mark}");
+
+number = 9;
+mark = number switch
 {
     int n when n % 3 == 0 && n % 5 == 0 => "大当たり",
     int n when n % 3 == 0 => "当たり",
     _ => "はずれ",
 };
+Console.WriteLine($"札 {number}: {mark}");
 
-Console.WriteLine($"赤い札 {red}: {redMark}");
-Console.WriteLine($"青い札 {blue}: {blueMark}");
+number = 10;
+mark = number switch
+{
+    int n when n % 3 == 0 && n % 5 == 0 => "大当たり",
+    int n when n % 3 == 0 => "当たり",
+    _ => "はずれ",
+};
+Console.WriteLine($"札 {number}: {mark}");
+
+number = 7;
+mark = number switch
+{
+    int n when n % 3 == 0 && n % 5 == 0 => "大当たり",
+    int n when n % 3 == 0 => "当たり",
+    _ => "はずれ",
+};
+Console.WriteLine($"札 {number}: {mark}");

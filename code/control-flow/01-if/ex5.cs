@@ -1,10 +1,21 @@
 bool hasTicket = false;
 bool isMember = true;
-bool hallFull = true;  // 広間は満員
-bool roomFull = false; // 小部屋には空きがある
-
+bool hallFull = false; // 広間が満員なら true
 bool canEnterHall = !hallFull && (hasTicket || isMember);
-bool canEnterRoom = !roomFull && (hasTicket || isMember);
+Console.WriteLine($"会員証だけ: {canEnterHall}");
 
-Console.WriteLine($"広間: {canEnterHall}");
-Console.WriteLine($"小部屋: {canEnterRoom}");
+hasTicket = true;
+isMember = false;
+canEnterHall = !hallFull && (hasTicket || isMember);
+Console.WriteLine($"チケットだけ: {canEnterHall}");
+
+hasTicket = false;
+isMember = false;
+canEnterHall = !hallFull && (hasTicket || isMember);
+Console.WriteLine($"どちらもない: {canEnterHall}");
+
+hasTicket = true;
+isMember = true;
+hallFull = true;
+canEnterHall = !hallFull && (hasTicket || isMember);
+Console.WriteLine($"両方あるが満員: {canEnterHall}");

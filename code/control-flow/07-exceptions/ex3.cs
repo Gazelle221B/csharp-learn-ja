@@ -1,4 +1,4 @@
-int[] ages = { 30, -4, 200, 18 };
+int[] ages = { 30, -4, 0, 150, 200, 18 };
 
 foreach (int age in ages)
 {

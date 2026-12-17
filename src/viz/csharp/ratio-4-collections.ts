@@ -169,8 +169,19 @@ export const collectionDiagrams = {
     ],
     edges: [['basic', 'keep'], ['basic', 'spread'], ['keep', 'basicCount'], ['spread', 'partySeed'], ['partySeed', 'party'], ['extra', 'party'], ['party', 'partyCount']],
   },
+  stockArrival: {
+    summary: 'りんごは 1 回目に新しく登録し、2 回目は今の 3 個に 4 個を足します。みかんは、はじめの 1 個に 5 個を足します。',
+    rows: [
+      [{ id: 'start', label: 'はじめの stock', detail: 'みかん 1', tone: 'value' }],
+      [{ id: 'apple', label: '0 番が届く', detail: 'りんご 3 個' }, { id: 'register', label: '辞書にない', detail: '3 で登録する' }],
+      [{ id: 'orange', label: '1 番が届く', detail: 'みかん 5 個' }, { id: 'addOrange', label: '辞書に 1 がある', detail: '1 + 5 → 6' }],
+      [{ id: 'again', label: '2 番が届く', detail: 'りんご 4 個' }, { id: 'addApple', label: '辞書に 3 がある', detail: '3 + 4 → 7' }],
+      [{ id: 'end', label: '終わりの stock', detail: 'みかん 6 ／ りんご 7', tone: 'success' }],
+    ],
+    edges: [['start', 'apple'], ['apple', 'register'], ['register', 'orange'], ['orange', 'addOrange'], ['addOrange', 'again'], ['again', 'addApple'], ['addApple', 'end']],
+  },
   chooseCollection: {
-    summary: '「何を手がかりに取り出すか」で選びます。番号なら List、名前などのキーなら Dictionary、有無だけなら HashSet、入れた順なら Queue か Stack です。',
+    summary: '「何を手がかりに取り出すか」で選びます。番号なら List、名前などのキーなら Dictionary、有無だけなら HashSet です。先に入れたものからなら Queue、後に入れたものからなら Stack を選びます。',
     rows: [
       [{ id: 'ask', label: '何を手がかりに取り出すか' }],
       [{ id: 'position', label: '何番目か', detail: 'List', tone: 'success' }, { id: 'key', label: '名前や ID', detail: 'Dictionary', tone: 'success' }, { id: 'exists', label: 'あるかないか', detail: 'HashSet', tone: 'success' }],

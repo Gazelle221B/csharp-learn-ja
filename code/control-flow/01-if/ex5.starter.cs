@@ -1,12 +1,23 @@
 bool hasTicket = false;
 bool isMember = true;
-bool hallFull = true;  // 広間は満員
-bool roomFull = false; // 小部屋には空きがある
+bool hallFull = false; // 広間が満員なら true
 
-// TODO: 「満員ではない」かつ「チケットか会員証がある」を条件式で書く
-//   広間は hallFull、小部屋は roomFull を使う
+// TODO 1: 「満員ではない」かつ「チケットか会員証がある」を条件式で書く
 bool canEnterHall = hasTicket;
-bool canEnterRoom = hasTicket;
+Console.WriteLine($"会員証だけ: {canEnterHall}");
 
-Console.WriteLine($"広間: {canEnterHall}");
-Console.WriteLine($"小部屋: {canEnterRoom}");
+hasTicket = true;
+isMember = false;
+canEnterHall = hasTicket; // TODO 2: 同じ条件式を写す
+Console.WriteLine($"チケットだけ: {canEnterHall}");
+
+hasTicket = false;
+isMember = false;
+canEnterHall = hasTicket; // TODO 3: 同じ条件式を写す
+Console.WriteLine($"どちらもない: {canEnterHall}");
+
+hasTicket = true;
+isMember = true;
+hallFull = true;
+canEnterHall = hasTicket; // TODO 4: 同じ条件式を写す
+Console.WriteLine($"両方あるが満員: {canEnterHall}");

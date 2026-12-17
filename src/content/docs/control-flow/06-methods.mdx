@@ -292,12 +292,13 @@ int Square(int n) => n * n;
 どちらも、メソッドの中身だけを書きます。「どの場合に、何を返すか」を先に決めてから書き始めましょう。
 
 <Exercise id="cf-methods-2" title="平均を求める" starter="control-flow/06-methods/ex2.starter.cs" solution="control-flow/06-methods/ex2.cs" hints={["0 個のときに割り算へ進むと困ります。要素の個数を先に調べて、0 個なら早めに戻ります。", "合計は foreach で求めます。整数どうしの割り算は小数が消えるので、割る前に片方を double に変換します。"]}>
-`params` で受け取った整数の平均を、`double` で返すメソッド `Average` を完成させてください。引数が 1 つもないときは 0 を返します。
+`params` で受け取った整数の平均を、`double` で返すメソッド `Average` を完成させてください。引数が 1 つもないときは 0 を返します。80 と 85 の平均のように、小数になる場合も正しく返してください。
 
 期待される出力:
 
 ```text
 85
+82.5
 85
 0
 ```

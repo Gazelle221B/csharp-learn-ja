@@ -1,4 +1,4 @@
-int signal = 2;
+int signal = 1;
 
 string meaning = signal switch
 {
@@ -8,4 +8,24 @@ string meaning = signal switch
     _ => "故障",
 };
 
+Console.WriteLine($"信号 {signal}: {meaning}");
+
+signal = 2;
+meaning = signal switch
+{
+    0 => "赤",
+    1 => "黄",
+    2 => "青",
+    _ => "故障",
+};
+Console.WriteLine($"信号 {signal}: {meaning}");
+
+signal = 5;
+meaning = signal switch
+{
+    0 => "赤",
+    1 => "黄",
+    2 => "青",
+    _ => "故障",
+};
 Console.WriteLine($"信号 {signal}: {meaning}");

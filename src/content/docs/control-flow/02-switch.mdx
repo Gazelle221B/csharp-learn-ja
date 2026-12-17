@@ -94,14 +94,19 @@ C# には、処理を実行する `switch` 文と、値を選ぶ `switch` 式の
 - 水: 資源ごみ
 - それ以外: 収集なし
 
-できたら、`day` を `"水"` や `"日"` に変えて、行き先が変わることも確かめます。採点するときは `"木"` に戻してください。
+火曜日の分が書けたら、その `switch` 文を、水・木・日の所にもそのまま写してください。同じ文でも、`day` の値によって行き先が変わることを確かめます。
 
 期待される出力:
 
 ```text
+火曜日: 燃えるごみ
+水曜日: 資源ごみ
 木曜日: 燃えるごみ
+日曜日: 収集なし
 ```
 </Exercise>
+
+<ConceptDiagram diagram={switchDiagrams.garbageDays} />
 
 ## case の中の変数と goto case
 
@@ -150,13 +155,15 @@ switch 文と比べて、次の違いがあります。
 
 文の `switch` との形の違いを、短い例で確かめます。
 
-<Exercise id="cf-switch-2" title="信号の意味" starter="control-flow/02-switch/ex2.starter.cs" solution="control-flow/02-switch/ex2.cs" hints={["調べる変数 signal を先に書き、その後ろに switch と { } を続けます。{ } の中に、番号と色の組をカンマで区切って並べます。", "0、1、2 の腕の後に、「それ以外」を表す _ の腕を置きます。{ } の後ろのセミコロンも忘れずに書きます。"]}>
-`switch` 式を使って、信号の番号 `signal` を文字列 `meaning` に変換してください。0 は「赤」、1 は「黄」、2 は「青」、それ以外は「故障」とします。
+<Exercise id="cf-switch-2" title="信号の意味" starter="control-flow/02-switch/ex2.starter.cs" solution="control-flow/02-switch/ex2.cs" hints={["調べる変数 signal を先に書き、その後ろに switch と { } を続けます。{ } の中に、番号と色の組をカンマで区切って並べます。", "0、1、2 の腕の後に、「それ以外」を表す _ の腕を置きます。{ } の後ろのセミコロンも忘れずに書きます。できたら、= の右側を残りの 2 か所へ写します。"]}>
+`switch` 式を使って、信号の番号 `signal` を文字列 `meaning` に変換してください。0 は「赤」、1 は「黄」、2 は「青」、それ以外は「故障」とします。1、2、5 の 3 つの番号を、同じ `switch` 式で調べます。
 
 期待される出力:
 
 ```text
+信号 1: 黄
 信号 2: 青
+信号 5: 故障
 ```
 </Exercise>
 
@@ -173,8 +180,8 @@ switch 文と比べて、次の違いがあります。
 
 2 つ目の例を見てください。`0` は偶数でもありますが、先に `0 => "ゼロ"` を書いているため、そちらが選ばれます。順番が結果を左右する点は、`else if` と同じです。
 
-<Exercise id="cf-switch-5" title="札の番号で当たりを決める" starter="control-flow/02-switch/ex5.starter.cs" solution="control-flow/02-switch/ex5.cs" hints={["3 でも 5 でも割り切れる番号は、「3 で割り切れる」にも当てはまります。どちらの腕を先に書くかを考えます。", "腕の左側は、int で名前を付けて受け取り、when の後ろに余りを 0 と比べる条件を書きます。1 つ目の札ができたら、写して調べる変数を blue に変えます。"]}>
-`switch` 式と `when` を使い、札の番号から結果の文字列を選んでください。`red` と `blue` に、同じ決まりを使います。
+<Exercise id="cf-switch-5" title="札の番号で当たりを決める" starter="control-flow/02-switch/ex5.starter.cs" solution="control-flow/02-switch/ex5.cs" hints={["3 でも 5 でも割り切れる番号は、「3 で割り切れる」にも当てはまります。どちらの腕を先に書くかを考えます。", "腕の左側は、int で名前を付けて受け取り、when の後ろに余りを 0 と比べる条件を書きます。1 つ目の札ができたら、= の右側を残りの 3 か所へ写します。"]}>
+`switch` 式と `when` を使い、札の番号 `number` から結果の文字列 `mark` を選んでください。30、9、10、7 の 4 枚に、同じ `switch` 式を使います。
 
 - 3 でも 5 でも割り切れる: 大当たり
 - 3 で割り切れる: 当たり
@@ -183,10 +190,14 @@ switch 文と比べて、次の違いがあります。
 期待される出力:
 
 ```text
-赤い札 30: 大当たり
-青い札 9: 当たり
+札 30: 大当たり
+札 9: 当たり
+札 10: はずれ
+札 7: はずれ
 ```
 </Exercise>
+
+<ConceptDiagram diagram={switchDiagrams.ticketChecks} />
 
 `switch` 文のほうの `case` にも `when` は使えます（`case int x when x > 0:`）。ただし、`case` と `when` を重ねた複雑な `switch` 文は読みにくくなりがちです。こうした場面では `switch` 式のほうが短く書けます。
 
@@ -212,8 +223,8 @@ switch 文と比べて、次の違いがあります。
 
 ## 演習
 
-<Exercise id="cf-switch-1" title="季節を表示する" starter="control-flow/02-switch/ex1.starter.cs" solution="control-flow/02-switch/ex1.cs" hints={["月ごとに 12 回書く必要はありません。処理を書かずに case を重ねれば、3 か月を同じ処理にまとめられます。12 月、1 月、2 月も同じです。", "季節の名前を入れる変数を 1 つ用意し、case ごとに代入します。どれにも合わない月は default で受け、最後に 1 回だけ表示します。"]}>
-`switch` 文を使って、変数 `month` の月から季節を判定し、表示してください。
+<Exercise id="cf-switch-1" title="季節を表示する" starter="control-flow/02-switch/ex1.starter.cs" solution="control-flow/02-switch/ex1.cs" hints={["月ごとに 12 回書く必要はありません。処理を書かずに case を重ねれば、3 か月を同じ処理にまとめられます。12 月、1 月、2 月も同じです。", "季節の名前を入れる変数 season は用意してあります。case ごとに代入し、どれにも合わない月は default で受けます。1 つ目ができたら、残りの月の所へ写します。"]}>
+`switch` 文を使って、変数 `month` の月から季節を判定し、`season` に入れてください。表示は書いてあります。
 
 - 3〜5 月: 春
 - 6〜8 月: 夏
@@ -221,14 +232,20 @@ switch 文と比べて、次の違いがあります。
 - 12〜2 月: 冬
 - それ以外: 範囲外
 
+3 月の分が書けたら、その `switch` 文を、残りの 4 か所にもそのまま写します。どの季節にも 1 回ずつ進むことを確かめましょう。同じ処理を写さずに済ませる方法は、次の[繰り返し](../03-loops/)で学びます。
+
 期待される出力:
 
 ```text
-4 月は春です
+3 月は春です
+8 月は夏です
+11 月は秋です
+12 月は冬です
+13 月は範囲外です
 ```
 </Exercise>
 
-<Exercise id="cf-switch-3" title="荷物の送料" starter="control-flow/02-switch/ex3.starter.cs" solution="control-flow/02-switch/ex3.cs" hints={["「500 以下」のような範囲は、<= と数を書く関係パターンで表せます。", "軽い荷物の条件から順に並べます。重いほうを先に書くと、500 g の荷物まで 400 円の腕に入ってしまいます。3000 g を超える場合は、最後の _ で受けます。"]}>
+<Exercise id="cf-switch-3" title="荷物の送料" starter="control-flow/02-switch/ex3.starter.cs" solution="control-flow/02-switch/ex3.cs" hints={["「500 以下」のような範囲は、<= と数を書く関係パターンで表せます。", "軽い荷物の条件から順に並べます。重いほうを先に書くと、500 g の荷物まで 400 円の腕に入ってしまいます。3000 g を超える場合は、最後の _ で受けます。できたら、= の右側を残りの 2 か所へ写します。"]}>
 荷物の重さ `weight`（グラム）から、送料 `fee` を `switch` 式で求めてください。
 
 - 500 g 以下: 200 円
@@ -236,10 +253,14 @@ switch 文と比べて、次の違いがあります。
 - 3000 g 以下: 700 円
 - 3000 g を超える: 1200 円
 
+境目の 500 g と 3000 g、境目を超えた 3500 g の 3 つを、同じ `switch` 式で調べます。
+
 期待される出力:
 
 ```text
-2300 g の送料は 700 円
+500 g の送料は 200 円
+3000 g の送料は 700 円
+3500 g の送料は 1200 円
 ```
 </Exercise>
 

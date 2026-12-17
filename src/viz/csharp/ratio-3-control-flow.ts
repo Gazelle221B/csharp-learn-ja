@@ -171,15 +171,39 @@ export const ifDiagrams = {
     ],
   },
   parentheses: {
-    summary: '雨の日で会員ではない人の例です。かっこがないと && が先にまとまって true になり、かっこで || を先にまとめると false になります。',
+    summary: '雨の日で会員ではない人の例です。かっこの有無で、式のまとまりが変わります。調べる順番はどちらも左からで、答えが決まったら残りは調べません。',
     rows: [
       [{ id: 'values', label: '雨・誕生日・会員の順に', detail: 'true ／ false ／ false', tone: 'value' }],
       [{ id: 'bare', label: 'かっこなし', detail: '雨 || 誕生日 && 会員' }, { id: 'wrapped', label: 'かっこあり', detail: '(雨 || 誕生日) && 会員' }],
-      [{ id: 'andFirst', label: '先に && を計算', detail: 'false && false → false' }, { id: 'orFirst', label: '先に || を計算', detail: 'true || false → true' }],
-      [{ id: 'thenOr', label: '残りの || を計算', detail: 'true || false' }, { id: 'thenAnd', label: '残りの && を計算', detail: 'true && false' }],
+      [{ id: 'andGroup', label: 'まとまり: && が強い', detail: '雨 || (誕生日 && 会員)' }, { id: 'orGroup', label: 'まとまり: かっこの中', detail: '(雨 || 誕生日) && 会員' }],
+      [{ id: 'bareOrder', label: '左の雨から調べる', detail: '雨が true → 右側は調べない' }, { id: 'wrappedOrder', label: '左の雨から調べる', detail: '雨が true → 誕生日をとばし、会員を調べる' }],
       [{ id: 'yes', label: '会員でなくても割引', detail: 'true', tone: 'warning' }, { id: 'no', label: '会員だけが割引', detail: 'false', tone: 'success' }],
     ],
-    edges: [['values', 'bare'], ['values', 'wrapped'], ['bare', 'andFirst'], ['wrapped', 'orFirst'], ['andFirst', 'thenOr'], ['orFirst', 'thenAnd'], ['thenOr', 'yes'], ['thenAnd', 'no']],
+    edges: [['values', 'bare'], ['values', 'wrapped'], ['bare', 'andGroup'], ['wrapped', 'orGroup'], ['andGroup', 'bareOrder'], ['orGroup', 'wrappedOrder'], ['bareOrder', 'yes'], ['wrappedOrder', 'no']],
+  },
+  hallChecks: {
+    summary: '持ち物と混み具合を変えた 4 人です。持ち物の条件か、満員の条件のどちらかを忘れると、4 人のうち誰かの答えが変わります。',
+    rows: [
+      [{ id: 'first', label: '1 人目', detail: '会員証だけ', tone: 'value' }, { id: 'second', label: '2 人目', detail: 'チケットだけ', tone: 'value' }],
+      [{ id: 'firstCheck', label: '満員ではない', detail: '持ち物が 1 つある' }, { id: 'secondCheck', label: '満員ではない', detail: '持ち物が 1 つある' }],
+      [{ id: 'firstResult', label: '入れる', detail: 'True', tone: 'success' }, { id: 'secondResult', label: '入れる', detail: 'True', tone: 'success' }],
+      [{ id: 'third', label: '3 人目', detail: 'どちらもない', tone: 'value' }, { id: 'fourth', label: '4 人目', detail: '両方ある', tone: 'value' }],
+      [{ id: 'thirdCheck', label: '満員ではない', detail: '持ち物がない' }, { id: 'fourthCheck', label: '満員', detail: '持ち物はある' }],
+      [{ id: 'thirdResult', label: '入れない', detail: 'False', tone: 'warning' }, { id: 'fourthResult', label: '入れない', detail: 'False', tone: 'warning' }],
+    ],
+    edges: [['first', 'firstCheck'], ['firstCheck', 'firstResult'], ['second', 'secondCheck'], ['secondCheck', 'secondResult'], ['third', 'thirdCheck'], ['thirdCheck', 'thirdResult'], ['fourth', 'fourthCheck'], ['fourthCheck', 'fourthResult']],
+  },
+  leapChecks: {
+    summary: '4 つの年は、当てはまる規則がすべて違います。1900 年だけで試すと、400 年の規則を忘れていても気づけません。',
+    rows: [
+      [{ id: 'first', label: 'year', detail: '1900', tone: 'value' }, { id: 'second', label: 'year', detail: '2000', tone: 'value' }],
+      [{ id: 'firstCheck', label: '100 で割り切れる', detail: '400 では割り切れない' }, { id: 'secondCheck', label: '100 で割り切れる', detail: '400 でも割り切れる' }],
+      [{ id: 'firstResult', label: '平年', detail: 'isLeap = false', tone: 'warning' }, { id: 'secondResult', label: 'うるう年', detail: 'isLeap = true', tone: 'success' }],
+      [{ id: 'third', label: 'year', detail: '2024', tone: 'value' }, { id: 'fourth', label: 'year', detail: '2023', tone: 'value' }],
+      [{ id: 'thirdCheck', label: '4 で割り切れる', detail: '100 では割り切れない' }, { id: 'fourthCheck', label: '4 で割り切れない', detail: '100 と 400 でも割り切れない' }],
+      [{ id: 'thirdResult', label: 'うるう年', detail: 'isLeap = true', tone: 'success' }, { id: 'fourthResult', label: '平年', detail: 'isLeap = false', tone: 'warning' }],
+    ],
+    edges: [['first', 'firstCheck'], ['firstCheck', 'firstResult'], ['second', 'secondCheck'], ['secondCheck', 'secondResult'], ['third', 'thirdCheck'], ['thirdCheck', 'thirdResult'], ['fourth', 'fourthCheck'], ['fourthCheck', 'fourthResult']],
   },
 } satisfies Record<string, ConceptDiagram>;
 
@@ -324,14 +348,14 @@ export const switchDiagrams = {
     edges: [['score', 'pass'], ['pass', 's'], ['s', 'fifty'], ['retake', 'yes'], ['fifty', 'when'], ['yes', 'when'], ['when', 'decision'], ['decision', 'output']],
   },
   shipping: {
-    summary: '2300 g は 500 以下と 1000 以下を通過し、3000 以下の腕から 700 を fee に受け取ります。',
+    summary: '3000 g は 500 以下と 1000 以下を通過します。「以下」は境目を含むので、3000 以下の腕から 700 を fee に受け取ります。',
     rows: [
-      [{ id: 'weight', label: 'weight', detail: '2300', tone: 'value' }],
-      [{ id: 'small', label: '2300 <= 500', detail: '一致しない' }, { id: 'two', label: '200 円', detail: '選ばない' }],
-      [{ id: 'medium', label: '2300 <= 1000', detail: '一致しない' }, { id: 'four', label: '400 円', detail: '選ばない' }],
-      [{ id: 'large', label: '2300 <= 3000', detail: '最初の一致', tone: 'success' }],
+      [{ id: 'weight', label: 'weight', detail: '3000', tone: 'value' }],
+      [{ id: 'small', label: '3000 <= 500', detail: '一致しない' }, { id: 'two', label: '200 円', detail: '選ばない' }],
+      [{ id: 'medium', label: '3000 <= 1000', detail: '一致しない' }, { id: 'four', label: '400 円', detail: '選ばない' }],
+      [{ id: 'large', label: '3000 <= 3000', detail: '最初の一致', tone: 'success' }],
       [{ id: 'fee', label: 'fee に入れる', detail: '700', tone: 'value' }, { id: 'other', label: '_ の 1200 円', detail: '調べずに飛ばす' }],
-      [{ id: 'output', label: '表示', detail: '2300 g の送料は 700 円', tone: 'success' }],
+      [{ id: 'output', label: '表示', detail: '3000 g の送料は 700 円', tone: 'success' }],
     ],
     edges: [['weight', 'small'], ['small', 'medium'], ['medium', 'large'], ['large', 'fee'], ['fee', 'output']],
   },
@@ -345,13 +369,37 @@ export const switchDiagrams = {
     edges: [['ask', 'value'], ['ask', 'action'], ['value', 'twoValues'], ['value', 'manyValues'], ['action', 'fewActions'], ['action', 'manyActions']],
   },
   caseEnd: {
-    summary: 'case に処理を書いたら break で外へ出ます。break を忘れると実行前に止まり、処理が空の case だけは次の case へ続けられます。',
+    summary: 'case に処理を書いたら、break などで終えます。処理を書いたまま、次の case に進めてしまうとコンパイルエラーです。処理が空の case だけは、次の case へ続けられます。',
     rows: [
       [{ id: 'ask', label: 'case の中に処理があるか' }],
       [{ id: 'some', label: 'ある', detail: '表示などを書いた' }, { id: 'empty', label: '空', detail: 'case だけを重ねた' }],
-      [{ id: 'with', label: 'break がある', detail: 'switch の外へ', tone: 'success' }, { id: 'without', label: 'break がない', detail: '実行前に止まる', tone: 'warning' }, { id: 'next', label: 'break 不要', detail: '次と同じ処理', tone: 'success' }],
+      [{ id: 'with', label: 'break で終える', detail: 'switch の外へ', tone: 'success' }, { id: 'without', label: '次の case に進めてしまう', detail: 'コンパイルエラー', tone: 'warning' }, { id: 'next', label: 'break 不要', detail: '次と同じ処理', tone: 'success' }],
     ],
     edges: [['ask', 'some'], ['ask', 'empty'], ['some', 'with'], ['some', 'without'], ['empty', 'next']],
+  },
+  garbageDays: {
+    summary: '4 つの曜日で、すべての行き先を 1 回ずつ確かめます。火は処理が空なので、すぐ下の木と同じ処理へ進みます。',
+    rows: [
+      [{ id: 'first', label: 'day', detail: '火', tone: 'value' }, { id: 'second', label: 'day', detail: '水', tone: 'value' }],
+      [{ id: 'firstCheck', label: 'case "火" に一致', detail: '処理は空 → 次の case へ' }, { id: 'secondCheck', label: 'case "水" に一致', detail: '処理がある' }],
+      [{ id: 'firstResult', label: '木と同じ処理', detail: '燃えるごみ', tone: 'success' }, { id: 'secondResult', label: '水の処理', detail: '資源ごみ', tone: 'success' }],
+      [{ id: 'third', label: 'day', detail: '木', tone: 'value' }, { id: 'fourth', label: 'day', detail: '日', tone: 'value' }],
+      [{ id: 'thirdCheck', label: 'case "木" に一致', detail: '処理がある' }, { id: 'fourthCheck', label: 'どの case にも合わない', detail: 'default へ' }],
+      [{ id: 'thirdResult', label: '火と同じ処理', detail: '燃えるごみ', tone: 'success' }, { id: 'fourthResult', label: 'それ以外の処理', detail: '収集なし', tone: 'success' }],
+    ],
+    edges: [['first', 'firstCheck'], ['firstCheck', 'firstResult'], ['second', 'secondCheck'], ['secondCheck', 'secondResult'], ['third', 'thirdCheck'], ['thirdCheck', 'thirdResult'], ['fourth', 'fourthCheck'], ['fourthCheck', 'fourthResult']],
+  },
+  ticketChecks: {
+    summary: '4 枚の札は、割り切れ方がすべて違います。10 で試すと、大当たりの条件から「3 で割り切れる」を落とした間違いに気づけます。',
+    rows: [
+      [{ id: 'first', label: 'number', detail: '30', tone: 'value' }, { id: 'second', label: 'number', detail: '9', tone: 'value' }],
+      [{ id: 'firstCheck', label: '3 で割り切れる', detail: '5 でも割り切れる' }, { id: 'secondCheck', label: '3 で割り切れる', detail: '5 では割り切れない' }],
+      [{ id: 'firstResult', label: 'mark', detail: '大当たり', tone: 'success' }, { id: 'secondResult', label: 'mark', detail: '当たり', tone: 'success' }],
+      [{ id: 'third', label: 'number', detail: '10', tone: 'value' }, { id: 'fourth', label: 'number', detail: '7', tone: 'value' }],
+      [{ id: 'thirdCheck', label: '3 で割り切れない', detail: '5 では割り切れる' }, { id: 'fourthCheck', label: '3 で割り切れない', detail: '5 でも割り切れない' }],
+      [{ id: 'thirdResult', label: 'mark', detail: 'はずれ', tone: 'success' }, { id: 'fourthResult', label: 'mark', detail: 'はずれ', tone: 'success' }],
+    ],
+    edges: [['first', 'firstCheck'], ['firstCheck', 'firstResult'], ['second', 'secondCheck'], ['secondCheck', 'secondResult'], ['third', 'thirdCheck'], ['thirdCheck', 'thirdResult'], ['fourth', 'fourthCheck'], ['fourthCheck', 'fourthResult']],
   },
 } satisfies Record<string, ConceptDiagram>;
 
@@ -510,12 +558,12 @@ export const arrayDiagrams = {
     edges: [['first', 'sum1'], ['total0', 'total300'], ['sum1', 'second'], ['total300', 'second'], ['second', 'sum2'], ['second', 'total540'], ['sum2', 'third'], ['total540', 'third'], ['third', 'sum3'], ['third', 'total840']],
   },
   readOrWrite: {
-    summary: '要素を読むだけなら foreach、書き換えるか番号を使うなら for を選びます。foreach の変数へ代入しても、配列は変えられません。',
+    summary: '要素を読むだけなら foreach、書き換えるか番号を使うなら for を選びます。foreach の変数には代入できません。',
     rows: [
       [{ id: 'ask', label: '要素をどう使うか' }],
       [{ id: 'read', label: '順に読むだけ', detail: '合計・最大値' }, { id: 'write', label: '書き換える・番号を使う', detail: '5 点ずつ足す・◯人目' }],
       [{ id: 'foreach', label: 'foreach', detail: 's に値が入る' }, { id: 'for', label: 'for', detail: 'i に番号が入る' }],
-      [{ id: 'sum', label: '値を使う', detail: 'sum += s;', code: true, tone: 'success' }, { id: 'index', label: '番号の場所を変える', detail: 'scores[i] = 0;', code: true, tone: 'success' }],
+      [{ id: 'sum', label: '値を使う', detail: 'sum += s;', code: true, tone: 'success' }, { id: 'index', label: '番号の場所を変える', detail: 'scores[i] += 5;', code: true, tone: 'success' }],
     ],
     edges: [['ask', 'read'], ['ask', 'write'], ['read', 'foreach'], ['write', 'for'], ['foreach', 'sum'], ['for', 'index']],
   },

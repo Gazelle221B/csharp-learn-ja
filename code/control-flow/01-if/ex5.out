@@ -1,2 +1,4 @@
-広間: False
-小部屋: True
+会員証だけ: True
+チケットだけ: True
+どちらもない: False
+両方あるが満員: False

@@ -277,15 +277,23 @@ x: 数字ではない
 
 このパスの仕上げです。どの行で例外が起き、次にどの行へ移るかを、指でたどってから書き始めましょう。
 
-<Exercise id="cf-exceptions-2" title="catch と finally" starter="control-flow/07-exceptions/ex2.starter.cs" solution="control-flow/07-exceptions/ex2.cs" hints={["配列の範囲外を表す例外は、IndexOutOfRangeException です。今の catch の型を、これに変えて、ブロックの中に表示を足します。", "catch のブロックの後ろに finally のブロックを続けて、後片付けの表示を入れます。"]}>
-初期コードは、範囲外の添字にアクセスして例外が発生します。その例外を `IndexOutOfRangeException` で受け止めて「範囲外でした」と表示し、さらに `finally` で「後片付け」と表示してください。最後の「終了」が表示されることも確かめます。
+<Exercise id="cf-exceptions-2" title="catch と finally" starter="control-flow/07-exceptions/ex2.starter.cs" solution="control-flow/07-exceptions/ex2.cs" hints={["配列の範囲外を表す例外は、IndexOutOfRangeException です。これを受け止める catch を、今ある catch の前に足します。先にある catch から順に調べられるからです。", "finally のブロックは、すべての catch の後ろに続けます。その中に、後片付けの表示を入れます。"]}>
+初期コードは、2 つの入力を順に調べます。`"5"` では配列の範囲外、`"x"` では数字に直せない、という別々の例外が発生します。次の 2 つを書き足してください。
+
+1. 範囲外の例外だけを `IndexOutOfRangeException` で受け止めて、「範囲外でした」と表示する
+2. `finally` で、どちらの入力でも「後片付け」と表示する
+
+元からある `catch (Exception)` は、ほかの例外のために、そのまま残します。最後の「終了」が表示されることも確かめます。
 
 期待される出力:
 
 ```text
 開始
-処理中
+処理中: 5
 範囲外でした
+後片付け
+処理中: x
+ほかの失敗
 後片付け
 終了
 ```
@@ -294,13 +302,15 @@ x: 数字ではない
 <ConceptDiagram diagram={exceptionDiagrams.arrayCleanup} />
 
 <Exercise id="cf-exceptions-3" title="年齢を検査する" starter="control-flow/07-exceptions/ex3.starter.cs" solution="control-flow/07-exceptions/ex3.cs" hints={["範囲外とは、0 より小さいか、150 より大きいことです。0 と 150 は範囲の中に入ります。", "if で範囲外を調べ、throw で ArgumentOutOfRangeException を新しく作って知らせます。かっこの中には、引数の名前を文字列で渡します。"]}>
-`Check` メソッドを完成させてください。`age` が 0〜150 の範囲外のとき、`ArgumentOutOfRangeException` を `throw` します。呼び出し側の `catch` と表示は書いてあります。
+`Check` メソッドを完成させてください。`age` が 0〜150 の範囲外のとき、`ArgumentOutOfRangeException` を `throw` します。境目の 0 と 150 は、範囲の中です。呼び出し側の `catch` と表示は書いてあります。
 
 期待される出力:
 
 ```text
 30: OK
 -4: age が範囲外です
+0: OK
+150: OK
 200: age が範囲外です
 18: OK
 ```

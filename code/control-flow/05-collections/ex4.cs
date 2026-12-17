@@ -1,4 +1,5 @@
-var stock = new Dictionary<string, int> { ["みかん"] = 1 };
+var stock = new Dictionary<string, int>();
+stock["みかん"] = 1; // はじめから 1 個ある
 
 // 届いた品物と、その数(同じ番号どうしが組)
 string[] names = { "りんご", "みかん", "りんご" };

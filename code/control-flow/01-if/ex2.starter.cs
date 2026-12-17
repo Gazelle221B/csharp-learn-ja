@@ -1,8 +1,16 @@
-int age = 70;
+int age = 64;
 int fare = 0;
 
-// TODO: 年齢に応じて fare に料金を代入する
+// TODO 1: 年齢に応じて fare に料金を代入する
 //   5 歳以下: 0 円 / 6〜12 歳: 500 円 / 13〜64 歳: 1000 円 / 65 歳以上: 700 円
 //   (else if を使う)
+
+Console.WriteLine($"{age} 歳の料金は {fare} 円");
+
+// 2 人目: 同じ変数に次の年齢を入れて、もう一度調べる
+age = 70;
+fare = 0;
+
+// TODO 2: TODO 1 で書いた分岐を、ここにそのまま写す
 
 Console.WriteLine($"{age} 歳の料金は {fare} 円");

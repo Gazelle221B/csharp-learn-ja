@@ -3,7 +3,7 @@ int count = 12;   // 買った個数
 int point;
 int discount;
 
-// TODO: 2 つの分岐とも、条件の順番を直す
+// TODO 1: 2 つの分岐とも、条件の順番を直す
 //   ポイント: 3000 円以上は 50、1000 円以上は 10、ほかは 0
 //   割引: 10 個以上は 10 %、5 個以上は 5 %、ほかは 0 %
 if (total >= 1000)
@@ -32,5 +32,16 @@ else
     discount = 0;
 }
 
-Console.WriteLine($"ポイント: {point}");
-Console.WriteLine($"割引: {discount} %");
+Console.WriteLine($"{total} 円: ポイント {point}");
+Console.WriteLine($"{count} 個: 割引 {discount} %");
+
+// 2 枚目のレシート: 同じ変数に次の値を入れて、もう一度調べる
+total = 3500;
+count = 10;
+point = 0;
+discount = 0;
+
+// TODO 2: TODO 1 で直した 2 つの分岐を、ここにそのまま写す
+
+Console.WriteLine($"{total} 円: ポイント {point}");
+Console.WriteLine($"{count} 個: 割引 {discount} %");
