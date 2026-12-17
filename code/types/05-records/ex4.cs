@@ -7,6 +7,7 @@ List<Card> hand =
 ];
 
 Show(new Card("ハート", 3));
+Show(new Card("ハート", 5));
 Show(new Card("スペード", 3));
 Show(new Card("スペード", 5));
 

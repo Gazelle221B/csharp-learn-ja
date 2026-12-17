@@ -1,21 +1,34 @@
 var a = new Point2(3, 4);
-var b = new Point2(3, 4);   // 中身が同じ、別のオブジェクト
-var c = new Point2(4, 3);   // 数を入れ替えたもの
-var d = new Point2(3, 9);   // Y だけ違う
-var e = new Point2(8, 4);   // X だけ違う
+var b = new Point2(3, 4);    // 中身が同じ、別のオブジェクト
+var c = new Point2(4, 3);    // 数を入れ替えたもの
+var d = new Point2(3, 9);    // Y だけ違う
+var e = new Point2(8, 4);    // X だけ違う
+var f = new Point2(-2, 7);
+var g = new Point2(-2, 7);   // f と中身が同じ、別のオブジェクト
 Point2? none = null;
 
-Console.WriteLine($"b と同じ: {a == b}, 違う: {a != b}");
-Console.WriteLine($"c と同じ: {a == c}, 違う: {a != c}");
-Console.WriteLine($"d と同じ: {a == d}, 違う: {a != d}");
-Console.WriteLine($"e と同じ: {a == e}, 違う: {a != e}");
-Console.WriteLine($"null どうし: {none == null}, 違う: {none != null}");
-Console.WriteLine($"Equals: {a.Equals(b)}, {a.Equals(d)}");
+Show("a と b", a, b);
+Show("a と a", a, a);
+Show("f と g", f, g);
+Show("a と c", a, c);
+Show("a と d", a, d);
+Show("a と e", a, e);
+Show("a と f", a, f);
 
-var set = new HashSet<Point2> { a, b, c, d, e };
+var set = new HashSet<Point2> { a, b, c, d, e, f, g };
 Console.WriteLine($"集合の要素数: {set.Count}");
 
-Console.WriteLine($"null と同じ: {a.Equals(null)}, {a == null}, {null == a}");
+Console.WriteLine($"null どうし: == {none == null}, != {none != null}");
+Console.WriteLine($"a と null: == {a == null}, != {a != null}, Equals {a.Equals(null)}");
+Console.WriteLine($"null と a: == {null == a}, != {null != a}");
+
+void Show(string name, Point2 l, Point2 r)
+{
+    object lo = l;   // object 型の変数に入れると、
+    object ro = r;   // Equals(object? obj) のほうが呼ばれる
+    Console.WriteLine($"{name}: == {l == r}, != {l != r}");
+    Console.WriteLine($"  Equals {l.Equals(r)}, {r.Equals(l)} / object {l.Equals(ro)}, {r.Equals(lo)}");
+}
 
 sealed class Point2(int x, int y) : IEquatable<Point2>
 {

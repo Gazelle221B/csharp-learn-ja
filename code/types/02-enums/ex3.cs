@@ -1,4 +1,4 @@
-string[] inputs = ["High", "low", "nORMAL", "Urgent", "5", "7"];
+string[] inputs = ["High", "low", "nORMAL", "Urgent", "5", "7", "0", "99"];
 
 foreach (string text in inputs)
 {

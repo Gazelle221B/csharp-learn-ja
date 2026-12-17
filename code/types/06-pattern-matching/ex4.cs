@@ -1,4 +1,4 @@
-object?[] items = [12, 0, -3, "りんご", "", "0", null, 2.5];
+object?[] items = [12, 0, -3, "りんご", "", "0", null, 2.5, true];
 
 for (int i = 0; i < items.Length; i++)
 {

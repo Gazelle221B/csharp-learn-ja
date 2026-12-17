@@ -1,8 +1,18 @@
-b と同じ: True, 違う: False
-c と同じ: False, 違う: True
-d と同じ: False, 違う: True
-e と同じ: False, 違う: True
-null どうし: True, 違う: False
-Equals: True, False
-集合の要素数: 4
-null と同じ: False, False, False
+a と b: == True, != False
+  Equals True, True / object True, True
+a と a: == True, != False
+  Equals True, True / object True, True
+f と g: == True, != False
+  Equals True, True / object True, True
+a と c: == False, != True
+  Equals False, False / object False, False
+a と d: == False, != True
+  Equals False, False / object False, False
+a と e: == False, != True
+  Equals False, False / object False, False
+a と f: == False, != True
+  Equals False, False / object False, False
+集合の要素数: 5
+null どうし: == True, != False
+a と null: == False, != True, Equals False
+null と a: == False, != True

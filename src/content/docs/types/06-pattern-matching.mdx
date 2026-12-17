@@ -108,7 +108,7 @@ import { typesPracticeDiagrams } from '../../../viz/csharp/ratio-8-types';
 - ほかの整数は「整数 12」のように値を付ける
 - 文字列は「文字 3 個」のように文字数を付ける
 
-6 番目の `"0"` は、数字に見えても文字列です。5 番目の空の文字列も、null とは区別します。
+6 番目の `"0"` は、数字に見えても文字列です。5 番目の空の文字列も、null とは区別します。最後の 2 つは、小数の `2.5` と `bool` の `true` です。どちらも「その他」になります。
 
 期待される出力:
 
@@ -121,6 +121,7 @@ import { typesPracticeDiagrams } from '../../../viz/csharp/ratio-8-types';
 6: 文字 1 個
 7: 空き
 8: その他
+9: その他
 ```
 </Exercise>
 
@@ -298,8 +299,10 @@ if (obj is Order { Total: > 0 } order)
 [help me] => 不明なコマンド
 [add] => まとめて追加: 0 個
 [add milk] => 追加: milk
+[add tea] => 追加: tea
 [add bread butter] => まとめて追加: 2 個
 [add egg salt tea] => まとめて追加: 3 個
+[remove] => 不明なコマンド
 [remove milk] => 不明なコマンド
 [remove egg salt] => 不明なコマンド
 ```

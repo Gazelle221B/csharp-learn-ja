@@ -7,7 +7,8 @@ var scores = new List<Score>
 
 AddPoint(scores, 0, 5);
 AddPoint(scores, 2, 30);
-AddPoint(scores, 0, 5);
+AddPoint(scores, 0, 8);
+AddPoint(scores, 1, 12);
 
 foreach (Score score in scores)
 {

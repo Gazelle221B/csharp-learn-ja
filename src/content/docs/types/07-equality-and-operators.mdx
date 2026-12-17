@@ -114,18 +114,21 @@ import { typesPracticeDiagrams } from '../../../viz/csharp/ratio-8-types';
 比べる値が 2 つ以上あるときは、`HashCode.Combine(Row, Number)` のように並べて渡します。2 つの値から、1 つのハッシュコードを作ってくれます。
 
 <Exercise id="types-equality-4" title="同じ席を見つけられるようにする" starter="types/07-equality-and-operators/ex4.starter.cs" solution="types/07-equality-and-operators/ex4.cs" hints={["Equals では、本文の GoodKey と同じように、obj が Seat かを調べながら other に取り出します。続けて、Row と Number の 2 つを && でつないで比べます。", "GetHashCode では、Equals で比べた 2 つの値を、両方とも HashCode.Combine に渡します。"]}>
-`Seat` の `Equals` と `GetHashCode` を完成させてください。列 `Row` と番号 `Number` の **両方** が同じなら、別々に `new` した席でも等しいと判定します。
+`Seat` の `Equals` と `GetHashCode` を完成させてください。列 `Row` と番号 `Number` の **両方** が同じなら、別々に `new` した席でも等しいと判定します。2 つ並んだ結果は、左右を逆にして比べたものです。
 
-「A1 は予約済み」の行は、`Equals` だけを直しても `True` になりません。`HashSet` が、ハッシュコードで探す場所を絞るからです。
+「A1 は予約済み」と「C12 は予約済み」の行は、`Equals` だけを直しても `True` になりません。`HashSet` が、ハッシュコードで探す場所を絞るからです。
 
 期待される出力:
 
 ```text
-同じ席: True
-列だけ違う: False
-番号だけ違う: False
+同じ席: True, True
+自分自身: True
+C12 どうし: True, True
+列だけ違う: False, False
+番号だけ違う: False, False
 別の型: False
 A1 は予約済み: True
+C12 は予約済み: True
 A2 は予約済み: False
 null: False
 ```
@@ -189,7 +192,7 @@ public static Vec operator +(Vec left, Vec right) => new(left.X + right.X, left.
 <Exercise id="types-equality-5" title="時間の足し算を定義する" starter="types/07-equality-and-operators/ex5.starter.cs" solution="types/07-equality-and-operators/ex5.cs" hints={["まず実行して、0 分 60 秒や 3 分 75 秒という、おかしな時間になることを確かめます。60 秒は 1 分に直します。", "秒の合計を 60 で割った商が、繰り上げる分です。分の合計に足します。秒に残すのは、60 で割ったあまりです。"]}>
 `Duration` は、何分何秒という時間の長さを表す型です。`+` の中身を直し、秒が 60 以上になったら分へ繰り上げてください。
 
-繰り上がらない組、ちょうど 60 秒になる組、60 秒を超える組の 3 つで確かめます。
+繰り上がらない組、ちょうど 60 秒になる組、60 秒を超える組で確かめます。合計が 59 秒の組は、まだ繰り上がりません。
 
 期待される出力:
 
@@ -197,6 +200,8 @@ public static Vec operator +(Vec left, Vec right) => new(left.X + right.X, left.
 1 分 10 秒 + 2 分 20 秒 = 3 分 30 秒
 0 分 30 秒 + 0 分 30 秒 = 1 分 0 秒
 2 分 50 秒 + 1 分 25 秒 = 4 分 15 秒
+0 分 20 秒 + 0 分 39 秒 = 0 分 59 秒
+5 分 40 秒 + 2 分 30 秒 = 8 分 10 秒
 ```
 </Exercise>
 
@@ -245,20 +250,33 @@ public int this[string name]
 次の場合も、正しく判定できるようにします。
 
 - 数を入れ替えた `c`、Y だけ違う `d`、X だけ違う `e` は、どれも等しくない
+- 自分自身とは等しい。左右を逆にしても、`object` 型の変数に入れて渡しても、`Equals` の答えは変わらない
 - null どうしは等しい。null と `Point2` は、どちらを左に書いても等しくなく、例外も起きない
-- 5 つを `HashSet` に入れると、同じ値の `a` と `b` は 1 つにまとまる
+- 7 つを `HashSet` に入れると、`a` と `b`、`f` と `g` はそれぞれ 1 つにまとまる
+
+`Equals` の行では、`/` の左が `Point2` のまま渡した結果、右が `object` 型の変数に入れて渡した結果です。
 
 期待される出力:
 
 ```text
-b と同じ: True, 違う: False
-c と同じ: False, 違う: True
-d と同じ: False, 違う: True
-e と同じ: False, 違う: True
-null どうし: True, 違う: False
-Equals: True, False
-集合の要素数: 4
-null と同じ: False, False, False
+a と b: == True, != False
+  Equals True, True / object True, True
+a と a: == True, != False
+  Equals True, True / object True, True
+f と g: == True, != False
+  Equals True, True / object True, True
+a と c: == False, != True
+  Equals False, False / object False, False
+a と d: == False, != True
+  Equals False, False / object False, False
+a と e: == False, != True
+  Equals False, False / object False, False
+a と f: == False, != True
+  Equals False, False / object False, False
+集合の要素数: 5
+null どうし: == True, != False
+a と null: == False, != True, Equals False
+null と a: == False, != True
 ```
 </Exercise>
 
@@ -266,17 +284,20 @@ null と同じ: False, False, False
 
 <Exercise id="types-equality-2" title="金額の演算子を定義する" starter="types/07-equality-and-operators/ex2.starter.cs" solution="types/07-equality-and-operators/ex2.cs" hints={["+ と * は、Yen を計算した結果から、新しい Money を作って返します。元の Money は変えません。", "> と < は、左の Yen と右の Yen を比べた結果をそのまま返します。同じ金額のときは、どちらも False です。"]}>
 `Money` 構造体に、`+`、`*`(`Money` と `int`)、`>`、`<` の各演算子を定義してください。
-300 円を 3 個と 50 円の合計、300 円を 2 個と 1 個の合計を求めます。続けて、900 円より高い・同じ・安い金額で、大小の比較を確かめます。最後は、相手を 100 円に変えて比べます。
+300 円を 3 個と 50 円の合計、300 円を 2 個と 1 個の合計、120 円を 4 個の金額を求めます。続けて、900 円より高い・同じ・安い金額で、大小の比較を確かめます。最後に、相手を 100 円に変えた組と、1 円だけ違う 2 組を比べます。
 
 期待される出力:
 
 ```text
 合計: 950 円
 2 個と 1 個: 900 円
+120 円を 4 個: 480 円
 950 円 と 900 円: > は True, < は False
 900 円 と 900 円: > は False, < は False
 300 円 と 900 円: > は False, < は True
 300 円 と 100 円: > は True, < は False
+901 円 と 900 円: > は True, < は False
+900 円 と 901 円: > は False, < は True
 ```
 </Exercise>
 

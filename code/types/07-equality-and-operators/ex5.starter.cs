@@ -1,6 +1,8 @@
 Show(new Duration(1, 10), new Duration(2, 20));
 Show(new Duration(0, 30), new Duration(0, 30));
 Show(new Duration(2, 50), new Duration(1, 25));
+Show(new Duration(0, 20), new Duration(0, 39));
+Show(new Duration(5, 40), new Duration(2, 30));
 
 void Show(Duration l, Duration r)
 {

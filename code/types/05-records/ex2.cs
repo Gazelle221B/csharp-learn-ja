@@ -1,5 +1,7 @@
 Show(new Settings("ja", 14, false));
 Show(new Settings("en", 20, true));
+Show(new Settings("ja", 20, false));
+Show(new Settings("ja", 14, true));
 
 void Show(Settings original)
 {

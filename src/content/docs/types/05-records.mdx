@@ -87,6 +87,7 @@ record PersonRecord(string Name, int Age);
 
 ```text
 ハートの 3: 2 枚
+ハートの 5: 1 枚
 スペードの 3: 1 枚
 スペードの 5: 0 枚
 ```
@@ -232,7 +233,7 @@ Tag { Name = event, Level = 1 }
 - `big`: `FontSize` だけを、今より 4 大きくしたもの
 - `toggled`: `DarkMode` だけを、今と逆にしたもの
 
-2 種類の設定で調べます。「元」の行は、コピーを作った **後** の `original` です。最初の値のまま変わっていないことを確かめてください。
+言葉、文字の大きさ、DarkMode の組み合わせを変えた、4 種類の設定で調べます。「元」の行は、コピーを作った **後** の `original` です。最初の値のまま変わっていないことを確かめてください。
 
 期待される出力:
 
@@ -244,6 +245,14 @@ Tag { Name = event, Level = 1 }
 元: Settings { Lang = en, FontSize = 20, DarkMode = True }
 大: Settings { Lang = en, FontSize = 24, DarkMode = True }
 逆: Settings { Lang = en, FontSize = 20, DarkMode = False }
+元と違う: True, True
+元: Settings { Lang = ja, FontSize = 20, DarkMode = False }
+大: Settings { Lang = ja, FontSize = 24, DarkMode = False }
+逆: Settings { Lang = ja, FontSize = 20, DarkMode = True }
+元と違う: True, True
+元: Settings { Lang = ja, FontSize = 14, DarkMode = True }
+大: Settings { Lang = ja, FontSize = 18, DarkMode = True }
+逆: Settings { Lang = ja, FontSize = 14, DarkMode = False }
 元と違う: True, True
 ```
 </Exercise>

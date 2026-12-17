@@ -4,3 +4,5 @@ nORMAL -> Normal(5)
 Urgent -> 不明
 5 -> Normal(5)
 7 -> 不明
+0 -> 不明
+99 -> 不明

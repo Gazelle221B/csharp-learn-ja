@@ -3,7 +3,9 @@
 [help me] => 不明なコマンド
 [add] => まとめて追加: 0 個
 [add milk] => 追加: milk
+[add tea] => 追加: tea
 [add bread butter] => まとめて追加: 2 個
 [add egg salt tea] => まとめて追加: 3 個
+[remove] => 不明なコマンド
 [remove milk] => 不明なコマンド
 [remove egg salt] => 不明なコマンド

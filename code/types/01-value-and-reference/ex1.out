@@ -2,3 +2,7 @@ struct: a=10, b=50
 struct: a=20, b=50
 class : c=50, d=50
 class : c=20, d=20
+struct: a=70, b=110
+struct: a=20, b=110
+class : c=110, d=110
+class : c=20, d=20

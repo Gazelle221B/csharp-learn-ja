@@ -1,4 +1,4 @@
-string?[] words = ["apple", null, "kiwi", "", null];
+string?[] words = ["apple", null, "kiwi", "", null, "fig"];
 
 int total = 0;
 int missing = 0;

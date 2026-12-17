@@ -1,10 +1,11 @@
-string[] inputs = ["12", "abc", "0", "7", "", "30"];
+string[] inputs = ["12", "abc", "0", "-5", "", "30", "0"];
 
 int sum = 0;
 int failed = 0;
 foreach (string text in inputs)
 {
     int? value = ParseOrNull(text);
+    Console.WriteLine($"[{text}] → [{value}]");
     if (value is int v)
     {
         sum += v;

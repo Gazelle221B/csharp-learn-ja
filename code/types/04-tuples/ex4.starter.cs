@@ -2,6 +2,7 @@ Show(["map", "treasure", "key"]);
 Show(["compass", "sea"]);
 Show(["log", "boat", "anchor"]);
 Show(["sun", "sky", "by"]);
+Show(["a", "treasure", "boat"]);
 
 void Show(string[] words)
 {

@@ -44,14 +44,14 @@ import { typesPracticeDiagrams } from '../../../viz/csharp/ratio-8-types';
 <MediaFigure id="enum-choices" />
 
 ```csharp
+Weekday today = Weekday.Tuesday;
+
 enum Weekday
 {
     Monday,
     Tuesday,
     Wednesday,
 }
-
-Weekday today = Weekday.Tuesday;
 ```
 
 enum は値型で、中身は整数です。何も指定しなければ、先頭の値が 0、次が 1、と並びます。
@@ -265,6 +265,7 @@ Winter: 雪
 `Style` の値に項目を足す `Add` と、項目を外す `Remove` を完成させてください。`item` には、`Bold | Underline` のような組み合わせも渡されます。
 
 もう入っている項目を足しても、入っていない項目を外しても、値が変わらないことも確かめます。
+最後の 2 行では、別の値から始めます。どちらも、渡された `current` をもとに計算します。
 
 期待される出力:
 
@@ -275,16 +276,18 @@ Winter: 雪
 斜体を外す: Bold, Underline
 もう一度外す: Bold, Underline
 太字と斜体を外す: Underline
+何もない所に斜体を追加: Italic
+斜体と太字から太字を外す: Italic
 ```
 </Exercise>
 
 <ConceptDiagram diagram={typesPracticeDiagrams.styleSteps} />
 
-<Exercise id="types-enum-3" title="文字列を優先度に変換する" starter="types/02-enums/ex3.starter.cs" solution="types/02-enums/ex3.cs" hints={["Enum.TryParse に ignoreCase: true を渡すと、大文字と小文字を区別しません。変換できた値は、out の変数に入ります。", "7 は変換できても、定義にはない数です。変換できたかと、定義にあるかを && でつなぎます。数値は (int) を付けて取り出します。"]}>
+<Exercise id="types-enum-3" title="文字列を優先度に変換する" starter="types/02-enums/ex3.starter.cs" solution="types/02-enums/ex3.cs" hints={["Enum.TryParse に ignoreCase: true を渡すと、大文字と小文字を区別しません。変換できた値は、out の変数に入ります。", "7、0、99 は変換できても、定義にはない数です。変換できたかと、定義にあるかを && でつなぎます。数値は (int) を付けて取り出します。"]}>
 `inputs` の各文字列を、大文字・小文字を区別せずに `Priority` へ変換してください。
 変換できて、しかも **定義にもある** 値なら `入力 -> 名前(数値)` と表示します。そうでなければ `入力 -> 不明` と表示します。
 
-`"5"` は `Normal` の数値なので受け入れます。`"7"` は、どの優先度の数値でもありません。
+`"5"` は `Normal` の数値なので受け入れます。`"7"`・`"0"`・`"99"` は、どの優先度の数値でもありません。
 
 期待される出力:
 
@@ -295,6 +298,8 @@ nORMAL -> Normal(5)
 Urgent -> 不明
 5 -> Normal(5)
 7 -> 不明
+0 -> 不明
+99 -> 不明
 ```
 </Exercise>
 
@@ -304,7 +309,7 @@ Urgent -> 不明
   { q: "次の enum で、`Cherry` の値はいくつですか。\n`enum Fruit { Apple, Banana = 5, Cherry }`", choices: ["2", "5", "6", "7"], answer: 2, explain: "値を書かない項目は、直前の値に 1 を足した値になります。`Banana` が 5 なので `Cherry` は 6 です。" },
   { q: "`(Weekday)42` のように、定義にない数値を enum にキャストするとどうなりますか。", choices: ["コンパイルエラーになる", "実行時に例外が出る", "エラーにならず、そのまま 42 を持つ値になる"], answer: 2, explain: "キャストは検査されません。範囲を確かめたいなら `Enum.IsDefined` を使います。" },
   { q: "`p` が `Read | Write` のとき、`Write` だけを取り除く式はどれですか。", choices: ["`p & ~Permission.Write`", "`p | ~Permission.Write`", "`p - Permission.Write`", "`p ^ Permission.Read`"], answer: 0, explain: "`~Permission.Write` は Write の桁を 0、ほかを 1 にします。`&` で共通の 1 だけを残すと、Write だけが消えます。`|` はどちらかが 1 の桁を残し、`-` は数値の差を返します。`^ Permission.Read` は Read の有無を切り替えます。" },
-  { q: "`Enum.TryParse<Color>(\"99\", out var c)` の結果はどうなりますか。", choices: ["`false` を返す", "`true` を返し、`c` は 99 に相当する値になる", "例外が発生する"], answer: 1, explain: "数字の文字列は、定義にない値でも成功します。名前だけを受け入れたいなら、`Enum.IsDefined` でも確かめます。" },
+  { q: "`Enum.TryParse<Color>(\"99\", out var c)` の結果はどうなりますか。", choices: ["`false` を返す", "`true` を返し、`c` は 99 に相当する値になる", "例外が発生する"], answer: 1, explain: "数字の文字列は、定義にない値でも成功します。定義済みの値だけを受け入れたいなら、`Enum.IsDefined` でも確かめます。" },
   { q: "`[Flags]` を付ける enum の単独の項目に使う値として、適切な並びはどれですか。", choices: ["1, 2, 3, 4", "1, 2, 4, 8", "0, 1, 2, 3"], answer: 1, explain: "各項目が別の桁を使えるよう、2 のべき乗にします。1, 2, 3 では 1|2 と 3 が区別できません。0 は、どの項目も選んでいない状態に使います。" }
 ]} />
 

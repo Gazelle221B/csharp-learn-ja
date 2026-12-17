@@ -40,9 +40,19 @@ export const typesPracticeDiagrams = {
       [{ id: 'inside', label: 'index', detail: '1' }, { id: 'low', label: 'index', detail: '-1' }, { id: 'high', label: 'index', detail: '3' }],
       [{ id: 'insideCheck', label: '0 以上で 3 未満', detail: '範囲の中' }, { id: 'lowCheck', label: '0 より小さい', detail: '範囲の外' }, { id: 'highCheck', label: '長さ 3 と同じ', detail: '範囲の外' }],
       [{ id: 'insideOut', label: 'cell に入れる', detail: 'source[1]', tone: 'value' }, { id: 'lowOut', label: 'cell に入れる', detail: '既定値', tone: 'value' }, { id: 'highOut', label: 'cell に入れる', detail: '既定値', tone: 'value' }],
-      [{ id: 'insideEnd', label: 'True', detail: '2-5 [売店]', tone: 'success' }, { id: 'lowEnd', label: 'False', detail: '0-0 []', tone: 'success' }, { id: 'highEnd', label: 'False', detail: '0-0 []', tone: 'success' }],
+      [{ id: 'insideEnd', label: 'True', detail: '2-9 [売店]', tone: 'success' }, { id: 'lowEnd', label: 'False', detail: '0-0 []', tone: 'success' }, { id: 'highEnd', label: 'False', detail: '0-0 []', tone: 'success' }],
     ],
     edges: [['inside', 'insideCheck'], ['low', 'lowCheck'], ['high', 'highCheck'], ['insideCheck', 'insideOut'], ['lowCheck', 'lowOut'], ['highCheck', 'highOut'], ['insideOut', 'insideEnd'], ['lowOut', 'lowEnd'], ['highOut', 'highEnd']],
+  },
+  emptyOrNull: {
+    summary: '空の文字列も null も、[ ] の中に表示すると空に見えます。is null で調べると、0 文字の文字列があるのか、文字列そのものがないのかを見分けられます。',
+    rows: [
+      [{ id: 'empty', label: 'label', detail: '""', tone: 'value' }, { id: 'none', label: 'label', detail: 'null', tone: 'reference' }],
+      [{ id: 'emptyBody', label: '指している文字列', detail: 'ある（0 文字）' }, { id: 'noneBody', label: '指している文字列', detail: 'ない' }],
+      [{ id: 'emptyShow', label: '[ ] の中に表示', detail: '[]' }, { id: 'noneShow', label: '[ ] の中に表示', detail: '[]' }],
+      [{ id: 'emptyOut', label: 'label is null', detail: 'False', tone: 'success' }, { id: 'noneOut', label: 'label is null', detail: 'True', tone: 'success' }],
+    ],
+    edges: [['empty', 'emptyBody'], ['none', 'noneBody'], ['emptyBody', 'emptyShow'], ['noneBody', 'noneShow'], ['emptyShow', 'emptyOut'], ['noneShow', 'noneOut']],
   },
   levelGaps: {
     summary: '20 には Mid という名前があります。15 は 10 と 30 の間にありますが、名前がありません。0 も、Level の既定値なのに名前がありません。',
@@ -78,17 +88,17 @@ export const typesPracticeDiagrams = {
     edges: [['start', 'add'], ['add', 'italic'], ['italic', 'again'], ['again', 'remove'], ['remove', 'removeAgain'], ['removeAgain', 'end']],
   },
   compareNull: {
-    summary: '75 点と 40 点では、60 以上か 60 未満のどちらか一方が True です。null では両方とも False なので、点数がないことは比較だけではわかりません。',
+    summary: 'score >= 60 が False という結果だけでは、60 点未満と未受験を区別できません。40 点でも null でも False だからです。score.Value で点数を読むときは、先に null かどうかを調べます。',
     rows: [
       [{ id: 'high', label: 'score', detail: '75', tone: 'value' }, { id: 'low', label: 'score', detail: '40', tone: 'value' }, { id: 'none', label: 'score', detail: 'null' }],
       [{ id: 'highOver', label: 'score >= 60', detail: 'True' }, { id: 'lowOver', label: 'score >= 60', detail: 'False' }, { id: 'noneOver', label: 'score >= 60', detail: 'False', tone: 'warning' }],
       [{ id: 'highUnder', label: 'score < 60', detail: 'False' }, { id: 'lowUnder', label: 'score < 60', detail: 'True' }, { id: 'noneUnder', label: 'score < 60', detail: 'False', tone: 'warning' }],
-      [{ id: 'highOut', label: 'わかること', detail: '60 点以上', tone: 'success' }, { id: 'lowOut', label: 'わかること', detail: '60 点未満', tone: 'success' }, { id: 'noneOut', label: 'わかること', detail: 'どちらでもない', tone: 'warning' }],
+      [{ id: 'highOut', label: 'わかること', detail: '60 点以上', tone: 'success' }, { id: 'lowOut', label: 'わかること', detail: '60 点未満', tone: 'success' }, { id: 'noneOut', label: '両方とも False', detail: '点数がない', tone: 'warning' }],
     ],
     edges: [['high', 'highOver'], ['low', 'lowOver'], ['none', 'noneOver'], ['highOver', 'highUnder'], ['lowOver', 'lowUnder'], ['noneOver', 'noneUnder'], ['highUnder', 'highOut'], ['lowUnder', 'lowOut'], ['noneUnder', 'noneOut']],
   },
   judgeStates: {
-    summary: '値がない人は、点数を読む前に未受験と決まります。0 点の人には値があるので、60 点と比べて不合格になります。',
+    summary: 'score.Value を読む前に、値があるかを調べます。値がない人は、ここで未受験と決まります。0 点の人には値があるので、60 点と比べて不合格になります。',
     rows: [
       [{ id: 'pass', label: 'score', detail: '85', tone: 'value' }, { id: 'none', label: 'score', detail: 'null' }, { id: 'zero', label: 'score', detail: '0', tone: 'value' }],
       [{ id: 'passHas', label: 'HasValue', detail: 'True' }, { id: 'noneHas', label: 'HasValue', detail: 'False' }, { id: 'zeroHas', label: 'HasValue', detail: 'True' }],

@@ -5,6 +5,7 @@ Person?[] people =
     new Person(null),
     new Person(new Address(null)),
     new Person(new Address("")),
+    new Person(new Address("Kyoto")),
 ];
 
 for (int i = 0; i < people.Length; i++)

@@ -1,14 +1,26 @@
-var cells = new[]
+var floor1 = new[]
 {
     new Cell { Row = 1, Col = 4, Label = "入口" },
-    new Cell { Row = 2, Col = 5, Label = "売店" },
-    new Cell { Row = 3, Col = 6, Label = "出口" },
+    new Cell { Row = 2, Col = 9, Label = "売店" },
+    new Cell { Row = 7, Col = 3, Label = "出口" },
+};
+var floor2 = new[]
+{
+    new Cell { Row = 5, Col = 8, Label = "受付" },
+    new Cell { Row = 6, Col = 2, Label = "階段" },
 };
 
-foreach (int index in new[] { 1, 3, 0, -1, 2 })
+Show(floor1, new[] { 1, 3, 0, -1, 2, 4, -2 });
+Show(floor2, new[] { 1, 2 });
+
+void Show(Cell[] cells, int[] indexes)
 {
-    bool ok = TryGetCell(cells, index, out Cell cell);
-    Console.WriteLine($"{index}: {ok} {cell.Row}-{cell.Col} [{cell.Label}]");
+    Console.WriteLine($"長さ {cells.Length}");
+    foreach (int index in indexes)
+    {
+        bool ok = TryGetCell(cells, index, out Cell cell);
+        Console.WriteLine($"{index}: {ok} {cell.Row}-{cell.Col} [{cell.Label}] null か: {cell.Label is null}");
+    }
 }
 
 bool TryGetCell(Cell[] source, int index, out Cell cell)

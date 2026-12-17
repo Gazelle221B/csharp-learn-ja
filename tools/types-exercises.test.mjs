@@ -3,6 +3,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
+import { availableParallelism } from 'node:os';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -15,6 +16,7 @@ const codeRoot = path.join(root, 'code/types');
 const docsRoot = path.join(root, 'src/content/docs/types');
 // 答案を決まった場所に書くと、2 回目からは前回のビルドが使われて速い。
 const workspace = path.join(root, 'node_modules/.cache/types-exercises');
+const concurrency = Math.min(availableParallelism(), 8);
 const lessons = ['01-value-and-reference', '02-enums', '03-nullable', '04-tuples', '05-records', '06-pattern-matching', '07-equality-and-operators'];
 /** 演習の id に使う短い名前。学習の記録に残るので、変えない。 */
 const idNames = {
@@ -39,10 +41,17 @@ function rewrite(solution, edits) {
   }, solution);
 }
 
+/** 書き換えても解答と同じなら、何も確かめていないので止める。 */
+function rewriteAnswer(solution, edits) {
+  const rewritten = rewrite(solution, edits);
+  assert.notEqual(rewritten, solution, '書き換えた答案が、解答と同じです。');
+  return rewritten;
+}
+
 /** 名前: 置き換えの一覧。1 組だけのときも配列の配列で書く。 */
 const mistakes = {
   '01-value-and-reference/ex1': {
-    'b に代入しない': [['Score b = a;', 'Score b = new Score { Value = 10 };\nb.Value = 0;']],
+    'b に代入しない': [['Score b = a;', 'Score b = new Score { Value = 10 };']],
     'd へ中身だけ写した': [['Board d = c;', 'Board d = new Board { Value = c.Value };']],
     'struct を class に変えた': [['struct Score', 'class Score']],
     'class を struct に変えた': [['class Board', 'struct Board']],
@@ -64,11 +73,13 @@ const mistakes = {
     '-4 だけを負とした': [['n < 0', 'n == -4']],
     'いつも true': [['return false;', 'return true;']],
     '文字を入れ替えた': [['"正"', '"仮"'], ['"負"', '"正"'], ['"仮"', '"負"']],
+    '空の文字列の代わりに null を入れた': [['label = "";', 'label = null;']],
   },
   '01-value-and-reference/ex4': {
     '書き戻さない': [['    list[index] = score;         // 直したコピーを書き戻す\n', '']],
     'いつも先頭へ書き戻した': [['list[index] = score;', 'list[0] = score;']],
     '末尾に足した': [['list[index] = score;', 'list.Add(score);']],
+    '点数を番号だけで決めた': [['score.Value += point;', 'score.Value += index == 0 ? 5 : 30;']],
     '足す前に書き戻した': [['    score.Value += point;\n    list[index] = score;', '    list[index] = score;\n    score.Value += point;']],
   },
   '01-value-and-reference/ex5': {
@@ -81,6 +92,10 @@ const mistakes = {
     'いつも true': [['return false;', 'return true;']],
     'いつも範囲外にした': [['index >= 0 && index < source.Length', 'false']],
     '先頭の要素だけを返した': [['cell = source[index];', 'cell = source[0];']],
+    'すぐ外側の番号だけを断った': [['index >= 0 && index < source.Length', 'index != -1 && index != source.Length']],
+    '長さをいつも 3 とした': [['index < source.Length', 'index < 3']],
+    '行と列を番号から計算した': [['cell = source[index];', 'cell = new Cell { Row = index + 1, Col = index + 4, Label = source[index].Label };']],
+    'null の代わりに空の文字列を入れた': [['cell = default;', 'cell = new Cell { Label = "" };']],
   },
   '02-enums/ex1': {
     '春の行がない': [['    Season.Spring => "花",\n', '']],
@@ -102,11 +117,15 @@ const mistakes = {
     '全部外した': [['current & ~item', 'Style.None']],
     '何も外さない': [['current & ~item', 'current']],
     'いつも斜体だけを外した': [['~item', '~Style.Italic']],
+    '足すときに current を読まない': [['current | item', 'Style.Bold | Style.Underline | item']],
+    '外すときに current を読まない': [['current & ~item', '(Style.Bold | Style.Underline) & ~item']],
+    '外すときにいつも斜体まで外した': [['current & ~item', 'current & ~(item | Style.Italic)']],
   },
   '02-enums/ex3': {
     '大文字と小文字を区別した': [['ignoreCase: true', 'ignoreCase: false']],
     '定義にあるかを調べない': [[' && Enum.IsDefined(p)', '']],
     '数字の入力をすべて断った': [['Enum.IsDefined(p)', '!int.TryParse(text, out _)']],
+    '7 だけを断った': [['Enum.IsDefined(p)', '(int)p != 7']],
     '名前ではなく入力を表示した': [['-> {p}(', '-> {text}(']],
     '数値を表示しない': [['({(int)p})', '']],
   },
@@ -136,6 +155,7 @@ const mistakes = {
   '03-nullable/ex2': {
     '空文字列も null と数えた': [['w is null', 'string.IsNullOrEmpty(w)']],
     '空文字列だけを数えた': [['w is null', 'w == ""']],
+    '文字がある語を数えた': [['w is null', 'w?.Length > 0']],
     'null で止めた': [['missing++;', 'missing++;\n        break;']],
     'null を 1 文字と数えた': [['?? 0', '?? 1']],
     '文字数ではなく語を数えた': [['w?.Length ?? 0', 'w is null ? 0 : 1']],
@@ -144,6 +164,10 @@ const mistakes = {
   },
   '03-nullable/ex3': {
     '0 を失敗に数えた': [['value is int v', 'value is int v && v != 0']],
+    '負の数を失敗に数えた': [['value is int v', 'value is int v && v >= 0']],
+    '負の数を null にした': [['out int n) ? n', 'out int n) && n >= 0 ? n']],
+    '空の文字列を数えず、0 を失敗に数えた': [['value is int v', 'value is int v && v != 0'], ['    else\n', '    else if (text != "")\n']],
+    '空の文字列をとばした': [['    int? value', '    if (text == "") continue;\n    int? value']],
     '失敗したら 0 を返した': [['? n : null', '? n : 0']],
     '失敗を数えない': [['        failed++;\n', '']],
     '合計しない': [['        sum += v;\n', '']],
@@ -167,6 +191,7 @@ const mistakes = {
     '代わりの文字列がない': [[' ?? "不明"', ' ?? ""']],
     '空の都市も不明にした': [['return person?.Address?.City ?? "不明";', 'string? city = person?.Address?.City;\n    return string.IsNullOrEmpty(city) ? "不明" : city;']],
     'いつも大阪': [['person?.Address?.City ?? "不明"', 'person is null ? "不明" : "Osaka"']],
+    '都市があればいつも大阪': [['person?.Address?.City ?? "不明"', 'person?.Address?.City switch { null => "不明", "" => "", _ => "Osaka" }']],
   },
   '04-tuples/ex1': {
     '順番が逆': [['(a / b, a % b)', '(a % b, a / b)']],
@@ -194,6 +219,7 @@ const mistakes = {
     '同じ長さなら後ろを選んだ': [['word.Length > longest.Length', 'word.Length >= longest.Length']],
     'いつも先頭の語': [['longest = word;', 'longest = words[0];']],
     'いつも最後の語': [['word.Length > longest.Length', 'true']],
+    'いつも先頭の語と比べた': [['word.Length > longest.Length', 'word.Length > words[0].Length']],
     'いちばん短い語': [['word.Length > longest.Length', 'word.Length < longest.Length']],
     '先頭の語の文字数を返した': [['longest.Length);', 'words[0].Length);']],
     '語の個数を返した': [['longest.Length);', 'words.Length);']],
@@ -205,6 +231,8 @@ const mistakes = {
     '大きい順にした': [['a > b', 'a < b']],
     '1 行ずつ代入した': [['(a, b) = (b, a);', 'a = b;\n        b = a;']],
     '負の数を入れ替えない': [['a > b', 'a > b && a > 0']],
+    '差が 5 のときだけ入れ替えた': [['a > b', 'a - b == 5']],
+    '差が 1 なら入れ替えない': [['a > b', 'a > b + 1']],
   },
   '05-records/ex1': {
     'class のまま': [['record Tag(string Name, int Level);', 'class Tag(string name, int level)\n{\n    public string Name { get; } = name;\n    public int Level { get; } = level;\n}']],
@@ -217,6 +245,9 @@ const mistakes = {
     'toggled を big から作った': [['toggled = original with', 'toggled = big with']],
     'いつも 18 にした': [['original.FontSize + 4', '18']],
     'いつも true にした': [['!original.DarkMode', 'true']],
+    'DarkMode を Lang から決めた': [['!original.DarkMode', 'original.Lang == "ja"']],
+    'DarkMode を FontSize から決めた': [['!original.DarkMode', 'original.FontSize == 14']],
+    'FontSize を DarkMode から決めた': [['original.FontSize + 4', 'original.DarkMode ? 24 : 18']],
     'big を変えない': [['original with { FontSize = original.FontSize + 4 }', 'original']],
     'toggled を変えない': [['original with { DarkMode = !original.DarkMode }', 'original']],
     '言葉がいつも ja': [['original with { FontSize = original.FontSize + 4 }', 'new Settings("ja", original.FontSize + 4, original.DarkMode)']],
@@ -232,6 +263,7 @@ const mistakes = {
     '同じオブジェクトかを調べた': [['card == target', 'ReferenceEquals(card, target)']],
     '絵柄だけを比べた': [['card == target', 'card.Suit == target.Suit']],
     '数だけを比べた': [['card == target', 'card.Number == target.Number']],
+    '3 の札だけを数えた': [['card == target', 'card == target && target.Number == 3']],
     'どちらかが同じなら数えた': [['card == target', 'card.Suit == target.Suit || card.Number == target.Number']],
     '違う札を数えた': [['card == target', 'card != target']],
     '1 枚目で止めた': [['count++;', 'count++;\n            break;']],
@@ -279,6 +311,8 @@ const mistakes = {
     'まとめて追加で add を調べない': [['["add", .. var items]', '[_, .. var items]']],
     '2 個以上を求めた': [['["add", .. var items] => $"まとめて追加: {items.Length} 個"', '["add", _, _, .. var items] => $"まとめて追加: {items.Length + 2} 個"']],
     'add も個数に入れた': [['items.Length', 'cmd.Length']],
+    '品物をいつも milk にした': [['$"追加: {item}"', '"追加: milk"']],
+    '知らない 1 語でも使い方を表示した': [['    ["help"] => "使い方を表示",\n', ''], ['    _ => "不明なコマンド"', '    [_] => "使い方を表示",\n    _ => "不明なコマンド"']],
   },
   '06-pattern-matching/ex4': {
     'null の行がない': [['    null => "空き",\n', '']],
@@ -290,6 +324,7 @@ const mistakes = {
     '文字列の 0 もゼロにした': [['0 => "ゼロ"', '0 or "0" => "ゼロ"']],
     '文字列をそのまま表示した': [['{s.Length} 個', '{s}']],
     '残りをすべて整数にした': [['_ => "その他"', '_ => $"整数 {item}"']],
+    '小数だけをその他にした': [['_ => "その他"', 'double => "その他",\n    _ => "不明"']],
   },
   '06-pattern-matching/ex5': {
     '1 行目がない': [['    { Weight: >= 10, IsFragile: true } => "2 人で運ぶ",\n', '']],
@@ -301,6 +336,9 @@ const mistakes = {
     '9 kg を含めた': [['Weight: >= 10, ', 'Weight: >= 9, ']],
     '割れ物かどうかが逆': [['IsFragile: true } => "両手', 'IsFragile: false } => "両手']],
   },
+  // ex1 と ex4 では「等しくない値のハッシュコードは違う」とは確かめない。C# では、違う値が同じハッシュコードでもよい。
+  // 出力で確かめるのは、等しい値のハッシュコードがそろい、HashSet や Dictionary で同じ値として見つかること。
+  // HashSet は、ハッシュコードと Equals の両方が合ったときだけ同じ要素とみなすので、要素数と Contains の結果でわかる。
   '07-equality-and-operators/ex1': {
     'X だけを比べた': [[' && Y == other.Y', '']],
     'Y だけを比べた': [['X == other.X && ', '']],
@@ -312,6 +350,15 @@ const mistakes = {
     '左が null ならいつも等しい': [['left is null ? right is null :', 'left is null ? true :']],
     '!= が == と同じ': [['!(left == right)', 'left == right']],
     '!= がいつも true': [['!(left == right)', 'true']],
+    '!= は片方が null ならいつも false': [['!(left == right)', 'left is null || right is null ? false : !left.Equals(right)']],
+    '!= で左だけが null のときに止まる': [['!(left == right)', 'left is null && right is null ? false : !left!.Equals(right)']],
+    '== だけを正しく書き、Equals は Y だけを比べた': [
+      ['X == other.X && ', ''],
+      ['left is null ? right is null : left.Equals(right)', 'left is null ? right is null : right is not null && left.X == right.X && left.Y == right.Y'],
+    ],
+    'object 用の Equals が参照を比べる': [['Equals(obj as Point2)', 'base.Equals(obj)']],
+    '自分自身と等しくない': [['other is not null && ', 'other is not null && !ReferenceEquals(this, other) && ']],
+    '(3, 4) だけを等しいとした': [['X == other.X && Y == other.Y', 'X == 3 && Y == 4 && other.X == 3 && other.Y == 4']],
     'ハッシュコードを作らない': [['HashCode.Combine(X, Y)', 'base.GetHashCode()']],
   },
   '07-equality-and-operators/ex2': {
@@ -321,6 +368,10 @@ const mistakes = {
     '< がいつも true': [['l.Yen < r.Yen', 'true']],
     '> と < が逆': [['l.Yen > r.Yen', 'l.Yen 仮 r.Yen'], ['l.Yen < r.Yen', 'l.Yen > r.Yen'], ['仮', '<']],
     '> でいつも 900 円と比べた': [['l.Yen > r.Yen', 'l.Yen > 900']],
+    '> で 1 円の差を無視した': [['l.Yen > r.Yen', 'l.Yen > r.Yen + 1']],
+    '< で 1 円の差を無視した': [['l.Yen < r.Yen', 'l.Yen + 1 < r.Yen']],
+    '< は差が 600 円のときだけ': [['l.Yen < r.Yen', 'r.Yen - l.Yen == 600']],
+    '単価をいつも 300 円にした': [['m.Yen * k', '300 * k']],
     '< でいつも 900 円と比べた': [['l.Yen < r.Yen', 'l.Yen < 900']],
     '個数を掛けない': [['m.Yen * k', 'm.Yen']],
     'いつも 3 個': [['m.Yen * k', 'm.Yen * 3']],
@@ -343,6 +394,8 @@ const mistakes = {
     '型を調べない': [['obj is Seat other && Row == other.Row && Number == other.Number', 'Row == ((Seat)obj!).Row && Number == ((Seat)obj!).Number']],
     'Equals がいつも true': [['obj is Seat other && Row == other.Row && Number == other.Number', 'true']],
     '同じオブジェクトかを調べた': [['obj is Seat other && Row == other.Row && Number == other.Number', 'ReferenceEquals(this, obj)']],
+    '自分自身と等しくない': [['obj is Seat other && ', 'obj is Seat other && !ReferenceEquals(this, obj) && ']],
+    'A1 だけを等しいとした': [['Row == other.Row && Number == other.Number', 'Row == "A" && Number == 1 && other.Row == "A" && other.Number == 1']],
     'ハッシュコードを作らない': [['HashCode.Combine(Row, Number)', 'base.GetHashCode()']],
   },
   '07-equality-and-operators/ex5': {
@@ -351,6 +404,8 @@ const mistakes = {
     '秒を直し忘れた': [['seconds % 60', 'seconds']],
     '60 秒ちょうどを繰り上げない': [[' + seconds / 60', ' + (seconds > 60 ? 1 : 0)'], ['seconds % 60', 'seconds > 60 ? seconds - 60 : seconds']],
     'いつも 1 分繰り上げた': [['seconds / 60', '1']],
+    '59 秒で繰り上げた': [[' + seconds / 60', ' + (seconds >= 59 ? 1 : 0)'], ['seconds % 60', 'seconds >= 59 ? seconds - 60 : seconds']],
+    '分の合計を 0 か 3 に決めつけた': [['l.Minutes + r.Minutes', '(l.Minutes == 0 ? 0 : 3)']],
     '右の分を足さない': [['l.Minutes + r.Minutes', 'l.Minutes']],
     '左の秒を足さない': [['l.Seconds + r.Seconds', 'r.Seconds']],
   },
@@ -400,6 +455,7 @@ const alternatives = {
   },
   '03-nullable/ex5': { 'if で順に調べる': [['    return person?.Address?.City ?? "不明";', '    if (person is null || person.Address is null || person.Address.City is null)\n    {\n        return "不明";\n    }\n    return person.Address.City;']] },
   '04-tuples/ex1': { '変数に入れてから返す': [['return (a / b, a % b);', 'int quotient = a / b;\n    return (quotient, a - quotient * b);']] },
+  '04-tuples/ex2': { '左辺の順番を変える': [['(first, second, third) = (second, third, first)', '(third, first, second) = (first, second, third)']] },
   '04-tuples/ex3': { 'タプルの代入で書く': [['        x = X;\n        y = Y;\n        z = Z;', '        (x, y, z) = (X, Y, Z);']] },
   '04-tuples/ex4': { '名前を付けて返す': [['(longest, longest.Length);', '(Word: longest, Length: longest.Length);']] },
   '04-tuples/ex5': {
@@ -407,6 +463,13 @@ const alternatives = {
     '同じ数でも入れ替える': [['a > b', 'a >= b']],
   },
   '05-records/ex1': { 'record class と書く': [['record Tag', 'record class Tag']] },
+  '05-records/ex2': {
+    'false と比べて逆にする': [['!original.DarkMode', 'original.DarkMode == false']],
+    '新しい record を作る': [
+      ['original with { FontSize = original.FontSize + 4 }', 'new Settings(original.Lang, original.FontSize + 4, original.DarkMode)'],
+      ['original with { DarkMode = !original.DarkMode }', 'new Settings(original.Lang, original.FontSize, !original.DarkMode)'],
+    ],
+  },
   '05-records/ex3': { 'TryGetValue で調べる': [['    totals[name] = totals.GetValueOrDefault(name) + count;', '    totals.TryGetValue(name, out int current);\n    totals[name] = current + count;']] },
   '05-records/ex4': {
     'Equals で比べる': [['card == target', 'card.Equals(target)']],
@@ -477,14 +540,15 @@ async function runSource(exercise, name, source) {
 
 await mkdir(workspace, { recursive: true });
 
-test('35 問すべてにファイルがあり、よくある間違いを 1 つ以上書いてある', async () => {
+test('35 問すべてにファイルがあり、よくある間違いと別の正しい書き方を 1 つ以上書いてある', async () => {
   const files = (await readdir(codeRoot, { recursive: true })).map((file) => file.split(path.sep).join('/'));
   assert.deepEqual(files.filter((file) => /\/ex\d+\.cs$/.test(file)).sort(), exercises.map((name) => `${name}.cs`).sort());
   assert.deepEqual(Object.keys(mistakes).sort(), [...exercises].sort());
+  assert.deepEqual(Object.keys(alternatives).sort(), [...exercises].sort());
   for (const name of exercises) {
     assert.ok(Object.keys(mistakes[name]).length > 0, `${name} のよくある間違いが空です。`);
+    assert.ok(Object.keys(alternatives[name]).length > 0, `${name} の別の正しい書き方が空です。`);
   }
-  for (const name of Object.keys(alternatives)) assert.ok(exercises.includes(name), name);
 });
 
 test('演習の id は変わらず、問題文の出力が採点と同じ', async () => {
@@ -560,8 +624,8 @@ test('図の線は、すぐ下の段にある枠だけを結ぶ', async () => {
   assert.ok(checked > 0, '図を 1 つも調べていません。');
 });
 
-// dotnet を同時に動かさないように、1 つずつ順に進める。
-describe('型の演習を動かして採点する', { concurrency: 1 }, () => {
+// 答案ごとに別のファイルへ書くので、同時に動かしても混ざらない。
+describe('型の演習を動かして採点する', { concurrency }, () => {
   for (const exercise of exercises) {
     const read = (extension) => readFile(path.join(codeRoot, exercise + extension), 'utf8');
 
@@ -573,11 +637,11 @@ describe('型の演習を動かして採点する', { concurrency: 1 }, () => {
       assert.equal(gradeOutput(expected, result.stdout).correct, false, '何も書かずに合格します。');
     });
 
-    for (const [index, [name, edits]] of Object.entries({ 解答: [], ...alternatives[exercise] }).entries()) {
+    for (const [index, [name, edits]] of Object.entries({ 解答: undefined, ...alternatives[exercise] }).entries()) {
       test(`${exercise}: 合格する — ${name}`, async () => {
         const [solution, expected] = await Promise.all([read('.cs'), read('.out')]);
         assert.doesNotMatch(solution, /TODO/);
-        const result = await runSource(exercise, `accepted-${index}`, rewrite(solution, edits));
+        const result = await runSource(exercise, `accepted-${index}`, edits ? rewriteAnswer(solution, edits) : solution);
         assert.ok(result.ok, result.log);
         assert.deepEqual(gradeOutput(expected, result.stdout).diff, []);
       });
@@ -586,7 +650,7 @@ describe('型の演習を動かして採点する', { concurrency: 1 }, () => {
     for (const [index, [name, edits]] of Object.entries(mistakes[exercise]).entries()) {
       test(`${exercise}: 不合格になる — ${name}`, async () => {
         const [solution, expected] = await Promise.all([read('.cs'), read('.out')]);
-        const result = await runSource(exercise, `mistake-${index}`, rewrite(solution, edits));
+        const result = await runSource(exercise, `mistake-${index}`, rewriteAnswer(solution, edits));
         // 途中で止まった答案は、画面でも合格にならない。
         assert.equal(result.ok && gradeOutput(expected, result.stdout).correct, false,
           'この間違いでも合格します。違いが出力に表れる入力を選んでください。');

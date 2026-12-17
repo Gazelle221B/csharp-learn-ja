@@ -1,7 +1,7 @@
 foreach (int n in new[] { 7, 0, -4, 1, -1 })
 {
     bool ok = TrySign(n, out string label);
-    Console.WriteLine($"{n}: {ok} [{label}]");
+    Console.WriteLine($"{n}: {ok} [{label}] null か: {label is null}");
 }
 
 bool TrySign(int n, out string label)

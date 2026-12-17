@@ -120,13 +120,13 @@ readonly struct Temperature(double celsius)
 <Exercise id="types-valref-4" title="直したコピーを書き戻す" starter="types/01-value-and-reference/ex4.starter.cs" solution="types/01-value-and-reference/ex4.cs" hints={["まず実行して、点を足したはずなのに、誰の点も増えていないことを確かめます。直したのは、リストの中身ではなくコピーです。", "リストの要素は、取り出すときと同じ番号を使って代入できます。左辺にリストの要素、右辺に直したコピーを書きます。"]}>
 `Score` は `struct` です。`AddPoint` は点を足したつもりなのに、リストの中の点が変わりません。
 直した `score` を、リストの **同じ場所** へ書き戻す 1 行を足してください。
-Aki には 2 回足します。1 回目の結果が残っていれば、2 回目はその続きから増えます。
+Aki には、5 点と 8 点を 2 回に分けて足します。1 回目の結果が残っていれば、2 回目はその続きから増えます。
 
 期待される出力:
 
 ```text
-Aki: 50
-Ben: 65
+Aki: 53
+Ben: 77
 Chika: 110
 ```
 </Exercise>
@@ -230,19 +230,30 @@ Chika: 110
 
 `out` 引数を持つメソッドが失敗したときにも、`default` が役立ちます。`out` には必ず何かを入れる決まりなので、「入れるものがない」ときは既定値を入れます。
 
+文字列の既定値は null です。`[ ]` の中に表示すると、空の文字列 `""` と同じに見えます。見分けたいときは、`is null` で調べます。
+
+<ConceptDiagram diagram={typesPracticeDiagrams.emptyOrNull} />
+
 <Exercise id="types-valref-5" title="見つからないときは既定値を返す" starter="types/01-value-and-reference/ex5.starter.cs" solution="types/01-value-and-reference/ex5.cs" hints={["配列の番号は 0 から始まり、最後は「長さより 1 小さい数」です。0 以上で、しかも長さより小さいときだけ、要素を読めます。", "範囲の中なら、その番号の要素を cell に入れて true を返します。範囲の外では、cell に default を代入してから false を返します。"]}>
 `TryGetCell` メソッドを完成させてください。`index` が配列の範囲内なら、その要素を `cell` に入れて `true` を返します。範囲外なら、`cell` に既定値を入れて `false` を返します。
 
-先頭の 0、最後の 2、すぐ外側の -1 と 3 も調べます。直前に見つけたセルの内容が、失敗した行に残ってはいけません。
+長さ 3 の配列では、先頭の 0、最後の 2、外側の -2・-1・3・4 も調べます。長さ 2 の配列では、2 はもう範囲外です。
+失敗した行に、直前に見つけたセルの内容が残ってはいけません。`Label` の既定値は、空の文字列ではなく null です。
 
 期待される出力:
 
 ```text
-1: True 2-5 [売店]
-3: False 0-0 []
-0: True 1-4 [入口]
--1: False 0-0 []
-2: True 3-6 [出口]
+長さ 3
+1: True 2-9 [売店] null か: False
+3: False 0-0 [] null か: True
+0: True 1-4 [入口] null か: False
+-1: False 0-0 [] null か: True
+2: True 7-3 [出口] null か: False
+4: False 0-0 [] null か: True
+-2: False 0-0 [] null か: True
+長さ 2
+1: True 6-2 [階段] null か: False
+2: False 0-0 [] null か: True
 ```
 </Exercise>
 
@@ -255,7 +266,7 @@ Chika: 110
 <Exercise id="types-valref-1" title="コピーされるのはどちら?" starter="types/01-value-and-reference/ex1.starter.cs" solution="types/01-value-and-reference/ex1.cs" hints={["b と d には、今は新しく作った別のものが入っています。どちらの変数にも、代入したい変数の名前をそのまま書きます。", "書き方は 2 つとも同じです。代入したら実行して、struct の行と class の行で、数の変わり方がどう違うかを見比べます。"]}>
 `Score` は `struct`、`Board` は `class` です。`b` には `a` を、`d` には `c` を代入してください。
 
-その後、プログラムはコピー先を変え、次にコピー元も変えます。`struct` では 2 つが別々に変わり、`class` では 2 つがいつも同じ値になることを確かめましょう。
+その後、プログラムはコピー先を変え、次にコピー元も変えます。10 から始める回と、70 から始める回の 2 回くり返します。`struct` では 2 つが別々に変わり、`class` では 2 つがいつも同じ値になることを確かめましょう。
 
 期待される出力:
 
@@ -263,6 +274,10 @@ Chika: 110
 struct: a=10, b=50
 struct: a=20, b=50
 class : c=50, d=50
+class : c=20, d=20
+struct: a=70, b=110
+struct: a=20, b=110
+class : c=110, d=110
 class : c=20, d=20
 ```
 </Exercise>
@@ -286,16 +301,16 @@ p=-5, q=12
 <Exercise id="types-valref-3" title="out 引数で判定結果を返す" starter="types/01-value-and-reference/ex3.starter.cs" solution="types/01-value-and-reference/ex3.cs" hints={["正の数、負の数、それ以外(0)の 3 つに分けて考えます。どの道を通っても、return の前に label へ代入します。", "正と負では、文字を入れてから true を返します。0 では、空の文字列を入れてから false を返します。"]}>
 `TrySign` メソッドを完成させてください。正の数なら `"正"`、負の数なら `"負"` を `label` に入れて `true` を返します。0 のときは、空の文字列 `""` を入れて `false` を返します。
 
-表示は「数: 戻り値 [label の中身]」の形です。0 の行の `[ ]` の中は、空になります。
+表示は「数: 戻り値 [label の中身] null か」の形です。0 の行の `[ ]` の中は、空になります。空の文字列は null ではないので、最後はどの行も `False` です。
 
 期待される出力:
 
 ```text
-7: True [正]
-0: False []
--4: True [負]
-1: True [正]
--1: True [負]
+7: True [正] null か: False
+0: False [] null か: False
+-4: True [負] null か: False
+1: True [正] null か: False
+-1: True [負] null か: False
 ```
 </Exercise>
 

@@ -1,7 +1,10 @@
-同じ席: True
-列だけ違う: False
-番号だけ違う: False
+同じ席: True, True
+自分自身: True
+C12 どうし: True, True
+列だけ違う: False, False
+番号だけ違う: False, False
 別の型: False
 A1 は予約済み: True
+C12 は予約済み: True
 A2 は予約済み: False
 null: False
