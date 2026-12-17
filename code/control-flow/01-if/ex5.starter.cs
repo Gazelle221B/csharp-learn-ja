@@ -21,3 +21,15 @@ isMember = true;
 hallFull = true;
 canEnterHall = hasTicket; // TODO 4: 同じ条件式を写す
 Console.WriteLine($"両方あるが満員: {canEnterHall}");
+
+hasTicket = true;
+isMember = true;
+hallFull = false;
+canEnterHall = hasTicket; // TODO 5: 同じ条件式を写す
+Console.WriteLine($"両方あって空いている: {canEnterHall}");
+
+hasTicket = true;
+isMember = false;
+hallFull = true;
+canEnterHall = hasTicket; // TODO 6: 同じ条件式を写す
+Console.WriteLine($"チケットがあるが満員: {canEnterHall}");

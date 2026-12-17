@@ -7,10 +7,14 @@ int fee = 0;
 
 Console.WriteLine($"{weight} g の送料は {fee} 円");
 
-weight = 3000;
+weight = 1000;
 fee = 0; // TODO 2: 同じ switch 式を写す
 Console.WriteLine($"{weight} g の送料は {fee} 円");
 
-weight = 3500;
+weight = 3000;
 fee = 0; // TODO 3: 同じ switch 式を写す
+Console.WriteLine($"{weight} g の送料は {fee} 円");
+
+weight = 3500;
+fee = 0; // TODO 4: 同じ switch 式を写す
 Console.WriteLine($"{weight} g の送料は {fee} 円");

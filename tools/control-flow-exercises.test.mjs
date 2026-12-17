@@ -6,7 +6,7 @@ import { execFile } from 'node:child_process';
 import { availableParallelism } from 'node:os';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createProcessor } from '@mdx-js/mdx';
 import remarkFrontmatter from 'remark-frontmatter';
 import { gradeOutput, normalizeOutput } from '../src/lib/grading.mjs';
@@ -37,6 +37,9 @@ const mistakes = {
   '01-if/ex2': {
     '64 歳を含めない': [['age <= 64', 'age < 64']],
     '1000 円の枝がない': [['else if (age <= 64)\n{\n    fare = 1000;\n}\n', '']],
+    '子供料金の 2 枝がない': [['if (age <= 5)\n{\n    fare = 0;\n}\nelse if (age <= 12)\n{\n    fare = 500;\n}\nelse if (age <= 64)', 'if (age <= 64)']],
+    '5 歳を含めない': [['age <= 5)', 'age < 5)']],
+    '12 歳を含めない': [['age <= 12', 'age < 12']],
   },
   '01-if/ex3': {
     'いつも平年': [['(year % 4 == 0 && year % 100 != 0) || year % 400 == 0', 'false']],
@@ -49,6 +52,12 @@ const mistakes = {
     '3000 円を含めない': [['total >= 3000', 'total > 3000']],
     '10 個を含めない': [['count >= 10', 'count > 10']],
     '10 個ちょうどだけ': [['count >= 10', 'count == 10']],
+    '順番を直さず代入する数だけ入れ替えた': [
+      ['total >= 3000', 'total >= 仮'], ['total >= 1000', 'total >= 3000'], ['total >= 仮', 'total >= 1000'],
+      ['count >= 10', 'count >= 仮'], ['count >= 5', 'count >= 10'], ['count >= 仮', 'count >= 5'],
+    ],
+    '1000 円を含めない': [['total >= 1000', 'total > 1000']],
+    '5 個を含めない': [['count >= 5', 'count > 5']],
   },
   '01-if/ex5': {
     'チケットを無視': [['(hasTicket || isMember)', 'isMember']],
@@ -58,9 +67,13 @@ const mistakes = {
     '両方の持ち物が要る': [['hasTicket || isMember', 'hasTicket && isMember']],
     'かっこがない': [['(hasTicket || isMember)', 'hasTicket || isMember']],
     'かっこがなく、順番も逆': [['(hasTicket || isMember)', 'isMember || hasTicket']],
+    '満員を無視して片方だけ許可': [['!hallFull && (hasTicket || isMember)', 'hasTicket != isMember']],
+    '両方ある人を入れない': [['hasTicket || isMember', 'hasTicket != isMember']],
   },
   '02-switch/ex1': {
     '3 月がない': [['    case 3:\n', '']],
+    '1 月・2 月がない': [['    case 1:\n', ''], ['    case 2:\n', '']],
+    '12 月がない': [['    case 12:\n', '']],
     '春の枝がない': [['    case 3:\n    case 4:\n    case 5:\n        season = "春";\n        break;\n', '']],
     '夏の枝がない': [['    case 6:\n    case 7:\n    case 8:\n        season = "夏";\n        break;\n', '']],
     '秋の枝がない': [['    case 9:\n    case 10:\n    case 11:\n        season = "秋";\n        break;\n', '']],
@@ -70,12 +83,16 @@ const mistakes = {
   },
   '02-switch/ex2': {
     '黄と青が逆': [['1 => "黄"', '1 => "青"'], ['2 => "青"', '2 => "黄"']],
+    '赤の腕がない': [['    0 => "赤",\n', '']],
     '黄の腕がない': [['    1 => "黄",\n', '']],
+    '青の腕がない': [['    2 => "青",\n', '']],
     '故障も青にした': [['"故障"', '"青"']],
   },
   '02-switch/ex3': {
     '3000 g を含めない': [['<= 3000', '< 3000']],
     '500 g を含めない': [['<= 500', '< 500']],
+    '400 円の腕がない': [['    <= 1000 => 400,\n', '']],
+    '1000 g を含めない': [['<= 1000', '< 1000']],
     '3000 g を超えても 700 円': [['_ => 1200', '_ => 700']],
   },
   '02-switch/ex4': {
@@ -126,6 +143,7 @@ const mistakes = {
     'どの例外も範囲外と表示した': [['    catch (IndexOutOfRangeException)\n    {\n        Console.WriteLine("範囲外でした");\n    }\n', ''],
       ['ほかの失敗', '範囲外でした']],
     'finally がない': [['    finally\n    {\n        Console.WriteLine("後片付け");\n    }\n', '']],
+    'finally ではなく try/catch の後ろに書いた': [['    finally\n    {\n        Console.WriteLine("後片付け");\n    }\n', '    Console.WriteLine("後片付け");\n']],
   },
   '07-exceptions/ex3': {
     '0 歳と 150 歳も範囲外': [['age < 0 || age > 150', 'age <= 0 || age >= 150']],
@@ -208,6 +226,9 @@ test('35 問すべてにファイルがあり、よくある間違いを 1 つ�
   const files = (await readdir(codeRoot, { recursive: true })).map((file) => file.split(path.sep).join('/'));
   assert.deepEqual(files.filter((file) => /\/ex\d+\.cs$/.test(file)).sort(), exercises.map((name) => `${name}.cs`).sort());
   assert.deepEqual(Object.keys(mistakes).sort(), [...exercises].sort());
+  for (const name of exercises) {
+    assert.ok(Object.keys(mistakes[name]).length > 0, `${name} のよくある間違いが空です。`);
+  }
   for (const name of Object.keys(alternatives)) assert.ok(exercises.includes(name), name);
 });
 
@@ -238,6 +259,50 @@ test('演習の id は変わらず、問題文の出力が採点と同じ', asyn
     assert.deepEqual([...found].sort(), ['1', '2', '3', '4', '5'], `${lesson} の演習は 5 問です。`);
     assert.equal(nodes.length, 5, lesson);
   }
+});
+
+test('図の線は、すぐ下の段にある枠だけを結ぶ', async () => {
+  // ConceptDiagram は隣り合う段の線しか描かない。それ以外の線は、エラーも出ずに消える。
+  const processor = createProcessor({ remarkPlugins: [remarkFrontmatter] });
+  const pages = (await readdir(docsRoot)).filter((file) => file.endsWith('.mdx'));
+  let checked = 0;
+  for (const page of pages) {
+    const imports = new Map();
+    const references = [];
+    const visit = (node) => {
+      if (node.type === 'mdxjsEsm') {
+        for (const statement of node.data.estree.body) {
+          if (statement.type !== 'ImportDeclaration') continue;
+          for (const item of statement.specifiers) {
+            if (item.type === 'ImportSpecifier') imports.set(item.local.name, { name: item.imported.name, source: statement.source.value });
+          }
+        }
+      }
+      if (node.name === 'ConceptDiagram') {
+        references.push(node.attributes.find((item) => item.name === 'diagram').value.data.estree.body[0].expression);
+      }
+      for (const child of node.children ?? []) visit(child);
+    };
+    visit(processor.parse(await readFile(path.join(docsRoot, page), 'utf8')));
+    for (const expression of references) {
+      assert.equal(expression.type, 'MemberExpression', `${page}: diagram は「図の一覧.名前」で渡してください。`);
+      const label = `${page} ${expression.object.name}.${expression.property.name}`;
+      const found = imports.get(expression.object.name);
+      assert.ok(found, `${label} の import がありません。`);
+      const file = path.resolve(docsRoot, found.source.replace(/(?:\.ts)?$/, '.ts'));
+      const diagram = (await import(pathToFileURL(file).href))[found.name]?.[expression.property.name];
+      assert.ok(diagram, `${label} の図がありません。`);
+      const rowOf = new Map(diagram.rows.flatMap((row, index) => row.map(({ id }) => [id, index])));
+      assert.equal(rowOf.size, diagram.rows.flat().length, `${label} の枠の id が重なっています。`);
+      for (const [from, to] of diagram.edges ?? []) {
+        assert.ok(rowOf.has(from), `${label} に「${from}」の枠がありません。`);
+        assert.ok(rowOf.has(to), `${label} に「${to}」の枠がありません。`);
+        assert.equal(rowOf.get(to), rowOf.get(from) + 1, `${label} の線 ${from} → ${to} は、すぐ下の段へ向かっていないので描かれません。`);
+      }
+      checked += 1;
+    }
+  }
+  assert.ok(checked > 0, '図を 1 つも調べていません。');
 });
 
 describe('制御フローの演習を動かして採点する', { concurrency }, () => {

@@ -182,7 +182,7 @@ export const ifDiagrams = {
     edges: [['values', 'bare'], ['values', 'wrapped'], ['bare', 'andGroup'], ['wrapped', 'orGroup'], ['andGroup', 'bareOrder'], ['orGroup', 'wrappedOrder'], ['bareOrder', 'yes'], ['wrappedOrder', 'no']],
   },
   hallChecks: {
-    summary: '持ち物と混み具合を変えた 4 人です。持ち物の条件か、満員の条件のどちらかを忘れると、4 人のうち誰かの答えが変わります。',
+    summary: '持ち物と混み具合を変えた 6 人です。持ち物の条件か、満員の条件のどちらかを忘れると、6 人のうち誰かの答えが変わります。',
     rows: [
       [{ id: 'first', label: '1 人目', detail: '会員証だけ', tone: 'value' }, { id: 'second', label: '2 人目', detail: 'チケットだけ', tone: 'value' }],
       [{ id: 'firstCheck', label: '満員ではない', detail: '持ち物が 1 つある' }, { id: 'secondCheck', label: '満員ではない', detail: '持ち物が 1 つある' }],
@@ -190,8 +190,11 @@ export const ifDiagrams = {
       [{ id: 'third', label: '3 人目', detail: 'どちらもない', tone: 'value' }, { id: 'fourth', label: '4 人目', detail: '両方ある', tone: 'value' }],
       [{ id: 'thirdCheck', label: '満員ではない', detail: '持ち物がない' }, { id: 'fourthCheck', label: '満員', detail: '持ち物はある' }],
       [{ id: 'thirdResult', label: '入れない', detail: 'False', tone: 'warning' }, { id: 'fourthResult', label: '入れない', detail: 'False', tone: 'warning' }],
+      [{ id: 'fifth', label: '5 人目', detail: '両方ある', tone: 'value' }, { id: 'sixth', label: '6 人目', detail: 'チケットだけ', tone: 'value' }],
+      [{ id: 'fifthCheck', label: '満員ではない', detail: '持ち物が 2 つある' }, { id: 'sixthCheck', label: '満員', detail: '持ち物はある' }],
+      [{ id: 'fifthResult', label: '入れる', detail: 'True', tone: 'success' }, { id: 'sixthResult', label: '入れない', detail: 'False', tone: 'warning' }],
     ],
-    edges: [['first', 'firstCheck'], ['firstCheck', 'firstResult'], ['second', 'secondCheck'], ['secondCheck', 'secondResult'], ['third', 'thirdCheck'], ['thirdCheck', 'thirdResult'], ['fourth', 'fourthCheck'], ['fourthCheck', 'fourthResult']],
+    edges: [['first', 'firstCheck'], ['firstCheck', 'firstResult'], ['second', 'secondCheck'], ['secondCheck', 'secondResult'], ['third', 'thirdCheck'], ['thirdCheck', 'thirdResult'], ['fourth', 'fourthCheck'], ['fourthCheck', 'fourthResult'], ['fifth', 'fifthCheck'], ['fifthCheck', 'fifthResult'], ['sixth', 'sixthCheck'], ['sixthCheck', 'sixthResult']],
   },
   leapChecks: {
     summary: '4 つの年は、当てはまる規則がすべて違います。1900 年だけで試すと、400 年の規則を忘れていても気づけません。',
@@ -378,7 +381,7 @@ export const switchDiagrams = {
     edges: [['ask', 'some'], ['ask', 'empty'], ['some', 'with'], ['some', 'without'], ['empty', 'next']],
   },
   garbageDays: {
-    summary: '4 つの曜日で、すべての行き先を 1 回ずつ確かめます。火は処理が空なので、すぐ下の木と同じ処理へ進みます。',
+    summary: '4 つの曜日で、3 種類の案内を確かめます。火は処理が空なので、すぐ下の木と同じ処理へ進みます。',
     rows: [
       [{ id: 'first', label: 'day', detail: '火', tone: 'value' }, { id: 'second', label: 'day', detail: '水', tone: 'value' }],
       [{ id: 'firstCheck', label: 'case "火" に一致', detail: '処理は空 → 次の case へ' }, { id: 'secondCheck', label: 'case "水" に一致', detail: '処理がある' }],

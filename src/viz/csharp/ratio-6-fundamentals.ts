@@ -424,14 +424,14 @@ export const exceptionDiagrams = {
     edges: [['zero', 'division'], ['division', 'exception'], ['exception', 'catch'], ['catch', 'name'], ['name', 'output']],
   },
   arrayCleanup: {
-    summary: '5 では配列の範囲外、x では整数への変換で例外が起きます。合う catch は別々ですが、finally はどちらでも実行されます。',
+    summary: '5 では配列の範囲外、x では整数への変換で例外が起きます。合う catch は別々ですが、finally はどちらでも実行されます。x の catch には continue; がありますが、finally は先に実行されます。',
     rows: [
       [{ id: 'five', label: '1 つ目の入力', detail: '"5"', tone: 'value' }, { id: 'x', label: '2 つ目の入力', detail: '"x"', tone: 'value' }],
       [{ id: 'fiveStart', label: 'try に入る', detail: '処理中: 5' }, { id: 'xStart', label: 'try に入る', detail: '処理中: x' }],
       [{ id: 'index', label: '添字 5 を読む', detail: '使える添字は 0・1・2', tone: 'warning' }, { id: 'parse', label: 'int.Parse で読む', detail: '数字に直せない', tone: 'warning' }],
       [{ id: 'fiveSkip', label: 'try の残りを飛ばす', detail: 'ここには来ない → 表示しない' }, { id: 'xSkip', label: 'try の残りを飛ばす', detail: '配列を読む行も通らない' }],
-      [{ id: 'outOfRange', label: '範囲外用の catch', detail: '範囲外でした' }, { id: 'others', label: 'catch (Exception)', detail: 'ほかの失敗' }],
-      [{ id: 'fiveFinally', label: 'finally', detail: '後片付け' }, { id: 'xFinally', label: 'finally', detail: '後片付け' }],
+      [{ id: 'outOfRange', label: '範囲外用の catch', detail: '範囲外でした' }, { id: 'others', label: 'catch (Exception)', detail: 'ほかの失敗 → continue;' }],
+      [{ id: 'fiveFinally', label: 'finally', detail: '後片付け' }, { id: 'xFinally', label: 'finally', detail: 'continue; でも実行 → 後片付け' }],
       [{ id: 'next', label: '次の入力へ', detail: '"x" を調べる' }, { id: 'end', label: 'foreach の後ろへ', detail: '終了', tone: 'success' }],
     ],
     edges: [['five', 'fiveStart'], ['x', 'xStart'], ['fiveStart', 'index'], ['xStart', 'parse'], ['index', 'fiveSkip'], ['parse', 'xSkip'], ['fiveSkip', 'outOfRange'], ['xSkip', 'others'], ['outOfRange', 'fiveFinally'], ['others', 'xFinally'], ['fiveFinally', 'next'], ['xFinally', 'end']],

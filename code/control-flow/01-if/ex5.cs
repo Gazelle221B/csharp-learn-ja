@@ -19,3 +19,15 @@ isMember = true;
 hallFull = true;
 canEnterHall = !hallFull && (hasTicket || isMember);
 Console.WriteLine($"両方あるが満員: {canEnterHall}");
+
+hasTicket = true;
+isMember = true;
+hallFull = false;
+canEnterHall = !hallFull && (hasTicket || isMember);
+Console.WriteLine($"両方あって空いている: {canEnterHall}");
+
+hasTicket = true;
+isMember = false;
+hallFull = true;
+canEnterHall = !hallFull && (hasTicket || isMember);
+Console.WriteLine($"チケットがあるが満員: {canEnterHall}");

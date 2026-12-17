@@ -14,3 +14,17 @@ fare = 0;
 // TODO 2: TODO 1 で書いた分岐を、ここにそのまま写す
 
 Console.WriteLine($"{age} 歳の料金は {fare} 円");
+
+// 3 人目: fare には、前の人の料金が入ったまま
+age = 5;
+
+// TODO 3: 同じ分岐を、ここにも写す
+
+Console.WriteLine($"{age} 歳の料金は {fare} 円");
+
+// 4 人目: ここでも、前の人の料金が入ったまま
+age = 12;
+
+// TODO 4: 同じ分岐を、ここにも写す
+
+Console.WriteLine($"{age} 歳の料金は {fare} 円");

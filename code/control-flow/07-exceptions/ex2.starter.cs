@@ -17,6 +17,8 @@ foreach (string text in inputs)
     catch (Exception)
     {
         Console.WriteLine("ほかの失敗");
+        // 今回の残りをとばして次の入力へ進む。その前に finally は必ず実行される
+        continue;
     }
     // TODO 2: この位置に、例外の有無にかかわらず
     //         「後片付け」と表示する finally を足す

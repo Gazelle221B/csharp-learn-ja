@@ -45,3 +45,21 @@ discount = 0;
 
 Console.WriteLine($"{total} 円: ポイント {point}");
 Console.WriteLine($"{count} 個: 割引 {discount} %");
+
+// 3 枚目のレシート: point と discount には、前のレシートの答えが入ったまま
+total = 1000;
+count = 5;
+
+// TODO 3: 直した 2 つの分岐を、ここにも写す
+
+Console.WriteLine($"{total} 円: ポイント {point}");
+Console.WriteLine($"{count} 個: 割引 {discount} %");
+
+// 4 枚目のレシート: ここでも、前のレシートの答えが入ったまま
+total = 999;
+count = 4;
+
+// TODO 4: 直した 2 つの分岐を、ここにも写す
+
+Console.WriteLine($"{total} 円: ポイント {point}");
+Console.WriteLine($"{count} 個: 割引 {discount} %");
