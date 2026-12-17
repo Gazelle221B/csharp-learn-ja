@@ -86,28 +86,32 @@ Dog d = new Animal();   // エラー。Animal は Dog とは限らない
 
 基底クラスの計算を `base.` で呼び、その結果を使って運賃を決めてみましょう。
 
-<Exercise id="oop06-ex4" title="3 種類の運賃" starter="oop/06-polymorphism/ex4.starter.cs" solution="oop/06-polymorphism/ex4.cs" hints={["初乗りの BaseFee や 1 km 20 円を、もう一度書く必要はありません。ふつうの運賃を求めてから、割引や追加をします。", "Price を override します。基底クラスの処理は base を付けて呼び、同じ km を渡します。戻ってきた運賃を使って計算します。"]}>
+<Exercise id="oop06-ex4" title="3 種類の運賃" starter="oop/06-polymorphism/ex4.starter.cs" solution="oop/06-polymorphism/ex4.cs" hints={["初乗りと 1 km ごとの運賃は、Fare の private なフィールドです。ChildFare からは読めないので、ふつうの運賃は Fare に求めてもらいます。そのあとで、割引や追加をします。", "Price を override します。基底クラスの処理は base を付けて呼び、同じ km を渡します。戻ってきた運賃を使って計算します。"]}>
 ふつうの運賃は、`Fare` の `Price` に書いてあります。これを使って、2 つのクラスで `Price` を上書きしてください。
 
 - `ChildFare` は、ふつうの運賃の半額です。
 - `NightFare` は、ふつうの運賃に 500 円足します。
 
-`BaseFee + km * 20` は書き写さず、`base.Price(km)` を呼びます。`Fare` の運賃を変えれば、2 つの運賃も一緒に変わるようにします。
+初乗りの `baseFee` と、1 km ごとの `perKm` は、`Fare` の `private` なフィールドです。`ChildFare` と `NightFare` からは読めません。
+計算の式は書き写さず、`base.Price(km)` を呼びます。`Fare` の運賃を変えれば、2 つの運賃も一緒に変わるようにします。
 
-先頭のコードは、初乗りが 100 円と 200 円の 2 通りを、`Fare` 型の変数から呼んで確かめます。書き換えません。
+先頭のコードは、初乗りと 1 km ごとの運賃を 2 通りにして、`Fare` 型の変数から呼んで確かめます。書き換えません。
 
 期待される出力:
 
 ```text
-初乗り 100 円
+初乗り 100 円、1 km 20 円
 ふつう: 3 km 160 円、10 km 300 円
 こども: 3 km 80 円、10 km 150 円
 深夜: 3 km 660 円、10 km 800 円
-初乗り 200 円
-ふつう: 3 km 260 円、10 km 400 円
-こども: 3 km 130 円、10 km 200 円
-深夜: 3 km 760 円、10 km 900 円
+初乗り 200 円、1 km 30 円
+ふつう: 3 km 290 円、10 km 500 円
+こども: 3 km 145 円、10 km 250 円
+深夜: 3 km 790 円、10 km 1000 円
 ```
+
+合格したら、`Fare` の `Price` の式を `baseFee + km * perKm * 2` に変えて、もう一度実行してみます。
+1 km ごとの運賃が 2 倍になり、こどもと深夜の運賃も一緒に変われば、`base.Price(km)` を使えています。確かめたら、式を元に戻します。
 </Exercise>
 
 <ConceptDiagram diagram={oopPracticeDiagrams.fareSteps} />

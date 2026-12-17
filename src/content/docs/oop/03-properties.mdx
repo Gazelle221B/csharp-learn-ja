@@ -279,12 +279,17 @@ C# 14 では、`field` キーワードで、コンパイラが用意した裏の
 
 <ConceptDiagram diagram={propertiesDiagrams.hpExercise} />
 
-<Exercise id="oop-props-3" title="商品クラスを安全にする" starter="oop/03-properties/ex3.starter.cs" solution="oop/03-properties/ex3.cs" hints={["値を入れられるのを作るときだけにする書き方と、指定を忘れさせない書き方があります。上の Member を見返しましょう。", "税は、価格を 10 で割った数です。整数の割り算なので、1 円未満は自然に切り捨てられます。価格に税を足して返します。"]}>
+<Exercise id="oop-props-3" title="商品クラスを安全にする" starter="oop/03-properties/ex3.starter.cs" solution="oop/03-properties/ex3.cs" hints={["値を入れられるのを作るときだけにする書き方と、指定を忘れさせない書き方があります。上の Member を見返しましょう。", "税は、価格を 10 で割った数です。整数の割り算なので、1 円未満は自然に切り捨てられます。価格に税を足して返します。", "先に 110 を掛けてから 100 で割ると、2000 万円の金の像では、途中の 22 億が int の上限を超えます。価格を先に 10 で割れば、途中の値も税込価格より大きくなりません。"]}>
 `Product` クラスを、次のように直してください。
 
 - `Name` に `required` を付けて、必ず指定させます。`set` は `init` に替えて、作るときだけ設定できるようにします。
 - `Price` も、`set` を `init` に替えます。
-- `PriceWithTax` は、税率 10% を足した価格を返します。1 円未満は切り捨てます。価格は 0 円以上とします。
+- `PriceWithTax` は、税率 10% を足した価格を返します。1 円未満は切り捨てます。
+
+価格は 0 以上の整数で、税込価格も `int` に収まるものとします。
+2000 万円の金の像は、税込で 2200 万円です。`int` の上限は約 21 億なので、税込価格は収まります。
+ただし `Price * 110 / 100` と書くと、先に掛けた途中の値が 22 億になり、上限を超えて正しい値になりません。
+`Price + Price / 10` なら、先に 10 で割るので、途中の値は 200 万円です。足しても 2200 万円で、上限を超えません。
 
 `required` と `init` は出力に表れないので、税込価格だけを直しても合格します。
 合格したら、`class Product` の行のすぐ上に次の 3 行を足して、実行してください。
@@ -303,12 +308,15 @@ tea.Price = 1;                // 作ったあとで変える → CS8852
 お茶: 200円 (税込 220円)
 ガム: 55円 (税込 60円)
 試供品: 0円 (税込 0円)
+金の像: 20000000円 (税込 22000000円)
 ```
 </Exercise>
 
 <ConceptDiagram diagram={propertiesDiagrams.productExercise} />
 
 <ConceptDiagram diagram={oopPracticeDiagrams.taxFloor} />
+
+<ConceptDiagram diagram={oopPracticeDiagrams.taxBigPrice} />
 
 ## 知識チェック
 

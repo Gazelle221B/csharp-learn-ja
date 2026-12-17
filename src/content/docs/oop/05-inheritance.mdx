@@ -266,10 +266,14 @@ class Puppy : Dog { }   // CS0509: 'Puppy': cannot derive from sealed type 'Dog'
 
 <ConceptDiagram diagram={oopDiagrams.managerExercise} />
 
-<Exercise id="oop-inherit-3" title="体力を回復する" starter="oop/05-inheritance/ex3.starter.cs" solution="oop/05-inheritance/ex3.cs" hints={["足した結果が上限を超えたら、上限の値にします。超えなければ、足した値のままです。", "引き継いだ hp と MaxHp は、Hero の中から使えます。2 つの値の小さいほうを選ぶ Math のメソッドが役に立ちます。"]}>
+<Exercise id="oop-inherit-3" title="体力を回復する" starter="oop/05-inheritance/ex3.starter.cs" solution="oop/05-inheritance/ex3.cs" hints={["上限まであといくつ回復できるかは、MaxHp から今の hp を引けば分かります。回復量がそれより多ければ、上限までだけ回復します。", "引き継いだ hp と MaxHp は、Hero の中から使えます。回復量と上限までの残りの、小さいほうを hp に足します。2 つの値の小さいほうを選ぶ Math のメソッドが役に立ちます。"]}>
 `Hero` の `Heal` メソッドを完成させ、`hp` を `amount` だけ回復してください。
 
-ただし、`MaxHp` の 100 を超えないようにします。
+ただし、`MaxHp` の 100 を超えないようにします。回復量の `amount` は 0 以上とします。
+
+最後の `friend.Heal(int.MaxValue)` は、`int` に入る最大の回復量です。
+先に `hp + amount` を計算すると、`int` の上限を超えて負の数になってしまいます。
+足す前に、上限まであといくつか(`MaxHp - hp`)と回復量を比べます。
 
 期待される出力:
 
@@ -278,6 +282,7 @@ HP: 50
 HP: 80
 HP: 100
 HP: 17
+HP: 100
 ```
 </Exercise>
 

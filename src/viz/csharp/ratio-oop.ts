@@ -1102,7 +1102,7 @@ export const oopDiagrams = {
     ],
   },
   healExercise: {
-    summary: '体力回復の演習では基底から引き継いだ hp に 30 を足し、2 回目は 110 を上限の 100 に抑えます。',
+    summary: '体力回復の演習では、基底から引き継いだ hp に、回復量と上限までの残りの小さいほうを足します。2 回目は残りが 20 しかないので、100 で止まります。',
     rows: [
       [
         { id: 'healExercise-0-0', label: 'new Hero に渡す', detail: '50' },
@@ -1111,16 +1111,16 @@ export const oopDiagrams = {
         { id: 'healExercise-1-0', label: '基底部分に保存', detail: 'hp = 50 ／ MaxHp = 100', tone: 'reference' },
       ],
       [
-        { id: 'healExercise-2-0', label: '1 回目の Heal(30)', detail: '50 + 30 = 80' },
+        { id: 'healExercise-2-0', label: '1 回目の Heal(30)', detail: '上限まで あと 50' },
       ],
       [
-        { id: 'healExercise-3-0', label: '上限と比べて保存', detail: '80 < 100 → hp = 80', tone: 'reference' },
+        { id: 'healExercise-3-0', label: '小さいほうを足す', detail: '30 と 50 → 30 ／ hp = 80', tone: 'reference' },
       ],
       [
-        { id: 'healExercise-4-0', label: '2 回目の Heal(30)', detail: '80 + 30 = 110' },
+        { id: 'healExercise-4-0', label: '2 回目の Heal(30)', detail: '上限まで あと 20' },
       ],
       [
-        { id: 'healExercise-5-0', label: '上限と比べて保存', detail: '110 > 100 → hp = 100', tone: 'warning' },
+        { id: 'healExercise-5-0', label: '小さいほうを足す', detail: '30 と 20 → 20 ／ hp = 100', tone: 'warning' },
       ],
       [
         { id: 'healExercise-6-0', label: '最後の Show()', detail: 'HP: 100', tone: 'success' },

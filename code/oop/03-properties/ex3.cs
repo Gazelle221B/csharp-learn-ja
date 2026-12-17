@@ -1,10 +1,12 @@
 Product tea = new Product { Name = "お茶", Price = 200 };
 Product gum = new Product { Name = "ガム", Price = 55 };
 Product sample = new Product { Name = "試供品" };
+Product statue = new Product { Name = "金の像", Price = 20_000_000 };   // 税込でも int に収まる高い品
 
 tea.Show();
 gum.Show();
 sample.Show();
+statue.Show();
 
 class Product
 {

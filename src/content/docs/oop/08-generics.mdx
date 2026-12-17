@@ -190,7 +190,8 @@ import ProgramReadingShelf from '../../../viz/csharp/program-reading-shelf.astro
 - 同じ値段のものがあれば、先にあるほうを返します。
 
 リストには、必ず 1 つ以上入っています。戻り値は `Book` や `Meal` のままなので、呼び出した側で `Title` や `Menu` を読めます。
-最後の `shelf` は、いちばん後ろの漫画がいちばん安いリストです。最後の 1 つまで比べます。
+`shelf` は、いちばん後ろの漫画がいちばん安いリストです。最後の 1 つまで比べます。
+`snacks` は、先頭のあめがいちばん安いリストです。比べる相手は、すぐ前のものではなく、今の候補です。先頭も候補に入れて比べます。
 
 期待される出力:
 
@@ -199,10 +200,13 @@ import ProgramReadingShelf from '../../../viz/csharp/program-reading-shelf.astro
 うどん
 おにぎり
 漫画
+あめ
 ```
 </Exercise>
 
 <ConceptDiagram diagram={oopPracticeDiagrams.cheapestItem} />
+
+<ConceptDiagram diagram={oopPracticeDiagrams.cheapestFirst} />
 
 ## 標準ライブラリのジェネリック
 

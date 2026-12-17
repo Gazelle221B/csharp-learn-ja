@@ -112,7 +112,7 @@ export const oopPracticeDiagrams = {
     edges: [['new', 'base'], ['base', 'baseOut'], ['baseOut', 'own'], ['own', 'end']],
   },
   fareSteps: {
-    summary: '3 km のふつうの運賃は 160 円です。こどもはその 160 円を半分にし、深夜はその 160 円に 500 円を足します。',
+    summary: '初乗り 100 円、1 km 20 円のとき、3 km のふつうの運賃は 160 円です。こどもはその 160 円を半分にし、深夜はその 160 円に 500 円を足します。初乗りと 1 km の運賃は Fare の private なフィールドなので、計算は Fare の Price だけが行います。',
     rows: [
       [{ id: 'normal', label: 'ふつう', detail: 'Price(3)' }, { id: 'child', label: 'こども', detail: 'Price(3)' }, { id: 'night', label: '深夜', detail: 'Price(3)' }],
       [{ id: 'normalBase', label: 'Fare の計算', detail: '100 + 3 × 20\n= 160' }, { id: 'childBase', label: '基底の計算を使う', detail: '160', tone: 'value' }, { id: 'nightBase', label: '基底の計算を使う', detail: '160', tone: 'value' }],
@@ -142,12 +142,12 @@ export const oopPracticeDiagrams = {
     edges: [['list', 'book'], ['list', 'meal'], ['book', 'sum'], ['meal', 'sum'], ['sum', 'end']],
   },
   urgentNotice: {
-    summary: 'Mail は Urgent を書いていないので、既定の実装が「至急」を付けて Mail の Notify へ渡します。Phone は自分の Urgent を使います。',
+    summary: 'Mail は Urgent を書いていないので、既定の実装が「至急」を付けて Mail の Notify へ渡します。Phone は自分の Urgent を使います。宛先は作るときに渡した名前なので、警備室の Phone なら「警備室へすぐ電話」になります。',
     rows: [
       [{ id: 'mail', label: 'Mail の Urgent', detail: '"雨もり"' }, { id: 'phone', label: 'Phone の Urgent', detail: '"雨もり"' }],
       [{ id: 'mailHas', label: '自分で書いたか', detail: '書いていない' }, { id: 'phoneHas', label: '自分で書いたか', detail: '書いた' }],
       [{ id: 'mailUse', label: '既定の実装', detail: '「至急 雨もり」を\nNotify へ渡す', tone: 'reference' }, { id: 'phoneUse', label: 'Phone の処理', detail: 'すぐ電話する', tone: 'reference' }],
-      [{ id: 'mailEnd', label: '表示', detail: '総務へメール:\n至急 雨もり', tone: 'success' }, { id: 'phoneEnd', label: '表示', detail: '受付へすぐ電話:\n雨もり', tone: 'success' }],
+      [{ id: 'mailEnd', label: '表示', detail: '総務へメール:\n至急 雨もり', tone: 'success' }, { id: 'phoneEnd', label: '表示', detail: '受付へすぐ電話:\n雨もり\n(警備室なら\n警備室へすぐ電話)', tone: 'success' }],
     ],
     edges: [['mail', 'mailHas'], ['phone', 'phoneHas'], ['mailHas', 'mailUse'], ['phoneHas', 'phoneUse'], ['mailUse', 'mailEnd'], ['phoneUse', 'phoneEnd']],
   },
@@ -320,14 +320,14 @@ export const oopPracticeDiagrams = {
     edges: [['pri', 'priIn'], ['pro', 'proIn'], ['pub', 'pubIn'], ['priIn', 'priSub'], ['proIn', 'proSub'], ['pubIn', 'pubSub'], ['priSub', 'priOut'], ['proSub', 'proOut'], ['pubSub', 'pubOut']],
   },
   healTwo: {
-    summary: 'hero と friend は、別々の hp を持ちます。hero は上限の 100 で止まり、friend は 5 に 12 を足した 17 です。friend は上限に届かないので、足した値がそのまま残ります。',
+    summary: 'hero と friend は、別々の hp を持ちます。足す前に、上限まであといくつかと回復量を比べ、小さいほうを足します。hero は残り 20 しか足せないので 100 で止まり、friend は 12 をそのまま足して 17 です。int.MaxValue のような大きな回復量でも、足すのは残りの 83 だけなので、int の上限を超えません。',
     rows: [
-      [{ id: 'hero', label: 'hero', detail: 'hp = 80', tone: 'reference' }, { id: 'friend', label: 'friend', detail: 'hp = 5', tone: 'reference' }],
-      [{ id: 'heroHeal', label: 'Heal(30)', detail: '80 + 30 = 110' }, { id: 'friendHeal', label: 'Heal(12)', detail: '5 + 12 = 17' }],
-      [{ id: 'heroCheck', label: '上限 100 と比べる', detail: '超えている' }, { id: 'friendCheck', label: '上限 100 と比べる', detail: '超えていない' }],
-      [{ id: 'heroEnd', label: '残る hp', detail: '100', tone: 'success' }, { id: 'friendEnd', label: '残る hp', detail: '17', tone: 'success' }],
+      [{ id: 'hero', label: 'hero', detail: 'hp = 80', tone: 'reference' }, { id: 'friend', label: 'friend', detail: 'hp = 5', tone: 'reference' }, { id: 'friend2', label: 'friend', detail: 'hp = 17', tone: 'reference' }],
+      [{ id: 'heroHeal', label: 'Heal(30)', detail: '上限まで あと 20' }, { id: 'friendHeal', label: 'Heal(12)', detail: '上限まで あと 95' }, { id: 'friend2Heal', label: 'Heal(int.MaxValue)', detail: '上限まで あと 83' }],
+      [{ id: 'heroCheck', label: '小さいほうを足す', detail: '30 と 20 → 20' }, { id: 'friendCheck', label: '小さいほうを足す', detail: '12 と 95 → 12' }, { id: 'friend2Check', label: '小さいほうを足す', detail: '約 21 億と 83\n→ 83' }],
+      [{ id: 'heroEnd', label: '残る hp', detail: '100', tone: 'success' }, { id: 'friendEnd', label: '残る hp', detail: '17', tone: 'success' }, { id: 'friend2End', label: '残る hp', detail: '100', tone: 'success' }],
     ],
-    edges: [['hero', 'heroHeal'], ['friend', 'friendHeal'], ['heroHeal', 'heroCheck'], ['friendHeal', 'friendCheck'], ['heroCheck', 'heroEnd'], ['friendCheck', 'friendEnd']],
+    edges: [['hero', 'heroHeal'], ['friend', 'friendHeal'], ['friend2', 'friend2Heal'], ['heroHeal', 'heroCheck'], ['friendHeal', 'friendCheck'], ['friend2Heal', 'friend2Check'], ['heroCheck', 'heroEnd'], ['friendCheck', 'friendEnd'], ['friend2Check', 'friend2End']],
   },
   addNewKind: {
     summary: '種類を増やすときは、Speak を上書きした Bird クラスを足します。foreach の中の a.Speak() は、そのまま鳥にも使えます。',
@@ -395,6 +395,25 @@ export const oopPracticeDiagrams = {
     ],
     edges: [['int', 'intHas'], ['string', 'stringHas'], ['book', 'bookHas'], ['intHas', 'intEnd'], ['stringHas', 'stringEnd'], ['bookHas', 'bookEnd']],
   },
+  cheapestFirst: {
+    summary: 'snacks では、先頭のあめがいちばん安い 100 円です。今の候補と比べれば、ケーキもプリンもあめより高いので、あめのままです。すぐ前のものと比べると、プリンはケーキより安いので候補が替わり、あめを見落とします。',
+    rows: [
+      [{ id: 'best', label: '今の候補と比べる', detail: '候補: あめ 100 円', tone: 'value' }, { id: 'prev', label: 'すぐ前と比べる', detail: '候補: あめ 100 円', tone: 'value' }],
+      [{ id: 'bestCake', label: 'ケーキ 300 円', detail: 'あめより高い\n替えない' }, { id: 'prevCake', label: 'ケーキ 300 円', detail: 'すぐ前のあめより高い\n替えない' }],
+      [{ id: 'bestPudding', label: 'プリン 200 円', detail: 'あめより高い\n替えない' }, { id: 'prevPudding', label: 'プリン 200 円', detail: 'すぐ前のケーキより安い\n替えてしまう', tone: 'warning' }],
+      [{ id: 'bestEnd', label: '返すもの', detail: 'あめ', tone: 'success' }, { id: 'prevEnd', label: '返すもの', detail: 'プリン(間違い)', tone: 'warning' }],
+    ],
+    edges: [['best', 'bestCake'], ['prev', 'prevCake'], ['bestCake', 'bestPudding'], ['prevCake', 'prevPudding'], ['bestPudding', 'bestEnd'], ['prevPudding', 'prevEnd']],
+  },
+  taxBigPrice: {
+    summary: '2000 万円の金の像は、税込で 2200 万円です。先に 110 を掛けると途中の値が 22 億になり、int の上限の約 21 億を超えて正しい値になりません。先に 10 で割れば、途中の値は 200 万円なので、足しても上限を超えません。',
+    rows: [
+      [{ id: 'mul', label: 'Price * 110 / 100', detail: '20000000', tone: 'reference' }, { id: 'div', label: 'Price + Price / 10', detail: '20000000', tone: 'reference' }],
+      [{ id: 'mulStep', label: '先に 110 を掛ける', detail: '2200000000\n(int の上限を超える)', tone: 'warning' }, { id: 'divStep', label: '先に 10 で割る', detail: '2000000' }],
+      [{ id: 'mulEnd', label: '結果', detail: '正しい値にならない', tone: 'warning' }, { id: 'divEnd', label: '価格に足す', detail: '22000000', tone: 'success' }],
+    ],
+    edges: [['mul', 'mulStep'], ['div', 'divStep'], ['mulStep', 'mulEnd'], ['divStep', 'divEnd']],
+  },
   taxFloor: {
     summary: '税は、価格を 10 で割った数です。55 円の税は 5.5 円になるところを、整数の割り算なので 5 円です。価格に税を足すと 60 円です。値段を書かなかった試供品は 0 円です。',
     rows: [
@@ -423,11 +442,11 @@ export const oopPracticeDiagrams = {
     edges: [['vehicle', 'taxi'], ['taxi', 'all']],
   },
   fareTen: {
-    summary: '10 km のふつうの運賃は 300 円です。こどもは半分の 150 円、深夜は 500 円足した 800 円です。距離を変えても、計算の順は 3 km と同じです。',
+    summary: '初乗り 200 円、1 km 30 円に変えると、10 km のふつうの運賃は 500 円です。こどもは半分の 250 円、深夜は 500 円足した 1000 円です。運賃の決め方を変えても、こどもと深夜は base.Price で同じ計算を使うので、一緒に変わります。',
     rows: [
       [{ id: 'normal', label: 'ふつう', detail: 'Price(10)' }, { id: 'child', label: 'こども', detail: 'Price(10)' }, { id: 'night', label: '深夜', detail: 'Price(10)' }],
-      [{ id: 'normalBase', label: 'ふつうの運賃', detail: '100 + 200\n= 300', tone: 'value' }, { id: 'childBase', label: 'ふつうの運賃', detail: '300', tone: 'value' }, { id: 'nightBase', label: 'ふつうの運賃', detail: '300', tone: 'value' }],
-      [{ id: 'normalEnd', label: '運賃', detail: '300 円', tone: 'success' }, { id: 'childEnd', label: '運賃', detail: '150 円', tone: 'success' }, { id: 'nightEnd', label: '運賃', detail: '800 円', tone: 'success' }],
+      [{ id: 'normalBase', label: 'ふつうの運賃', detail: '200 + 10 × 30\n= 500', tone: 'value' }, { id: 'childBase', label: 'base.Price(10)', detail: '500', tone: 'value' }, { id: 'nightBase', label: 'base.Price(10)', detail: '500', tone: 'value' }],
+      [{ id: 'normalEnd', label: '運賃', detail: '500 円', tone: 'success' }, { id: 'childEnd', label: '半分にする', detail: '250 円', tone: 'success' }, { id: 'nightEnd', label: '500 円足す', detail: '1000 円', tone: 'success' }],
     ],
     edges: [['normal', 'normalBase'], ['child', 'childBase'], ['night', 'nightBase'], ['normalBase', 'normalEnd'], ['childBase', 'childEnd'], ['nightBase', 'nightEnd']],
   },

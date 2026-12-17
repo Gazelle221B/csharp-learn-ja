@@ -1,5 +1,5 @@
 // 確かめる側(書き換えない)。INotifier 型の変数から呼ぶ
-INotifier[] notifiers = [new Mail("総務"), new Phone("受付")];
+INotifier[] notifiers = [new Mail("総務"), new Phone("受付"), new Phone("警備室")];
 
 foreach (INotifier n in notifiers)
 {

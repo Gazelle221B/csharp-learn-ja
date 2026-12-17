@@ -1,9 +1,11 @@
-// 確かめる側(書き換えない)。初乗りを 100 円と 200 円にして、Fare 型の変数から呼ぶ
-int[] baseFees = [100, 200];
-foreach (int baseFee in baseFees)
+// 確かめる側(書き換えない)。初乗りと 1 km ごとの運賃を 2 通りにして、Fare 型の変数から呼ぶ
+Check(100, 20);
+Check(200, 30);
+
+void Check(int baseFee, int perKm)
 {
-    Console.WriteLine($"初乗り {baseFee} 円");
-    Fare[] fares = [new Fare { BaseFee = baseFee }, new ChildFare { BaseFee = baseFee }, new NightFare { BaseFee = baseFee }];
+    Console.WriteLine($"初乗り {baseFee} 円、1 km {perKm} 円");
+    Fare[] fares = [new Fare(baseFee, perKm), new ChildFare(baseFee, perKm), new NightFare(baseFee, perKm)];
     foreach (Fare f in fares)
     {
         Console.WriteLine($"{f.Name}: 3 km {f.Price(3)} 円、10 km {f.Price(10)} 円");
@@ -12,19 +14,35 @@ foreach (int baseFee in baseFees)
 
 class Fare
 {
-    public int BaseFee = 100;   // 初乗り
+    private int baseFee;   // 初乗り。private なので、ChildFare や NightFare からは読めない
+    private int perKm;     // 1 km ごとの運賃。これも private
+
+    public Fare(int baseFee, int perKm)
+    {
+        this.baseFee = baseFee;
+        this.perKm = perKm;
+    }
+
     public virtual string Name => "ふつう";
-    public virtual int Price(int km) => BaseFee + km * 20;
+    public virtual int Price(int km) => baseFee + km * perKm;
 }
 
 class ChildFare : Fare
 {
+    public ChildFare(int baseFee, int perKm) : base(baseFee, perKm)
+    {
+    }
+
     public override string Name => "こども";
     public override int Price(int km) => base.Price(km) / 2;
 }
 
 class NightFare : Fare
 {
+    public NightFare(int baseFee, int perKm) : base(baseFee, perKm)
+    {
+    }
+
     public override string Name => "深夜";
     public override int Price(int km) => base.Price(km) + 500;
 }
