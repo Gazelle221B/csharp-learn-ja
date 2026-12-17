@@ -16,6 +16,7 @@ Show(new Card(heart, 5));
 Show(new Card(spade, 3));
 Show(new Card(spade, 5));
 Show(new Card(hand[0].Suit, 3));   // 絵柄は、手札の 1 枚目と同じ文字列を使う
+Show(hand[0]);                     // 新しく作らず、手札の 1 枚目そのものを渡す
 
 void Show(Card target)
 {

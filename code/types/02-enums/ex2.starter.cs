@@ -19,9 +19,11 @@ Console.WriteLine($"太字だけの所に斜体を追加: {Add(Style.Bold, Style
 Console.WriteLine($"斜体だけの所に太字を追加: {Add(Style.Italic, Style.Bold)}");
 Console.WriteLine($"斜体と太字から太字を外す: {Remove(Style.Italic | Style.Bold, Style.Bold)}");
 Console.WriteLine($"太字と下線から太字を外す: {Remove(Style.Bold | Style.Underline, Style.Bold)}");
+Console.WriteLine($"太字と下線から下線を外す: {Remove(Style.Bold | Style.Underline, Style.Underline)}");
 Console.WriteLine($"太字と斜体に、太字と下線を追加: {Add(Style.Bold | Style.Italic, Style.Bold | Style.Underline)}");
 Console.WriteLine($"太字と斜体から、太字と下線を外す: {Remove(Style.Bold | Style.Italic, Style.Bold | Style.Underline)}");
 Console.WriteLine($"3 つ全部から、太字と下線を外す: {Remove(Style.Bold | Style.Italic | Style.Underline, Style.Bold | Style.Underline)}");
+Console.WriteLine($"斜体と下線から、斜体と下線を外す: {Remove(Style.Italic | Style.Underline, Style.Italic | Style.Underline)}");
 
 // TODO 1: current に item を追加した値を返す
 Style Add(Style current, Style item)

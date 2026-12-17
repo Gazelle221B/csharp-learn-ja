@@ -129,6 +129,8 @@ const mistakes = {
     '外すときにいつも斜体まで外した': [['current & ~item', 'current & ~(item | Style.Italic)']],
     'まとめて渡された項目の、最初の 1 つだけを外した': [['current & ~item', 'current & ~(item.HasFlag(Style.Bold) ? Style.Bold : item.HasFlag(Style.Italic) ? Style.Italic : item)']],
     '下線だけは外さない': [['current & ~item', 'current & ~(item & ~Style.Underline)']],
+    '太字を残すかどうかを、下線が入っているかで決めた': [['current & ~item', '(current.HasFlag(Style.Underline) && !item.HasFlag(Style.Bold) ? Style.Bold : Style.None) | (current & ~item & ~Style.Bold)']],
+    '下線を外すときに太字まで外した': [['current & ~item', 'current & ~item & ~(item.HasFlag(Style.Underline) ? Style.Bold : Style.None)']],
     '斜体を調べる所でも太字を調べた': [['current | item', 'item | (current.HasFlag(Style.Bold) ? Style.Bold : Style.None) | (current.HasFlag(Style.Bold) ? Style.Italic : Style.None) | (current & Style.Underline)']],
   },
   '02-enums/ex3': {
@@ -285,6 +287,7 @@ const mistakes = {
     '同じオブジェクトかを調べた': [['card == target', 'ReferenceEquals(card, target)']],
     '絵柄を同じ文字列オブジェクトかで比べた': [['card == target', 'ReferenceEquals(card.Suit, target.Suit) && card.Number == target.Number']],
     '絵柄が別の文字列オブジェクトのときだけ数えた': [['card == target', 'card == target && !ReferenceEquals(card.Suit, target.Suit)']],
+    '探す札そのものは数えなかった': [['card == target', 'card == target && !ReferenceEquals(card, target)']],
     '絵柄だけを比べた': [['card == target', 'card.Suit == target.Suit']],
     '数だけを比べた': [['card == target', 'card.Number == target.Number']],
     '3 の札だけを数えた': [['card == target', 'card == target && target.Number == 3']],
