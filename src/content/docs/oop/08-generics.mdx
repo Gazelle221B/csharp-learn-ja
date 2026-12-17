@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 8
 module:
-  minutes: 35
+  minutes: 45
   level: 中級
   objectives:
     - ジェネリックが必要になる理由を説明できる
@@ -26,9 +26,10 @@ references:
   - title: "Microsoft Learn: 型パラメーターの制約 (C# プログラミング ガイド)"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/programming-guide/generics/constraints-on-type-parameters
 ---
-import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { genericsDiagrams } from '../../../viz/csharp/ratio-3-oop';
+import { oopPracticeDiagrams } from '../../../viz/csharp/ratio-9-oop';
 import { programReadingDiagrams } from '../../../viz/csharp/program-reading-diagrams';
 import ProgramReadingFigure from '../../../viz/csharp/program-reading-figure.astro';
 import ProgramReadingShelf from '../../../viz/csharp/program-reading-shelf.astro';
@@ -59,6 +60,8 @@ import ProgramReadingShelf from '../../../viz/csharp/program-reading-shelf.astro
 
 クラス名の後ろに `<T>` と書くと、`T` を型の代わりに使えます。`T` を**型パラメーター**と呼びます。
 名前は自由ですが、型引数が 1 つなら `T`、複数なら `TKey`、`TValue` のように `T` で始めるのが慣習です。
+
+<MediaFigure id="generic-container" />
 
 <Run src="oop/08-generics/class.cs" />
 
@@ -97,6 +100,28 @@ import ProgramReadingShelf from '../../../viz/csharp/program-reading-shelf.astro
 :::
 
 <ConceptDiagram diagram={genericsDiagrams.targetTypeNew} />
+
+点数にもページ名にも使える、「1 つ前の値も覚えておく入れ物」を作ってみましょう。
+
+<Exercise id="oop08-ex4" title="1 つ前の値を覚える" starter="oop/08-generics/ex4.starter.cs" solution="oop/08-generics/ex4.cs" hints={["新しい値を入れると、今の値は消えてしまいます。消える前に、どこかへ移しておきます。", "2 つのプロパティへ順に代入します。どちらを先にするかで結果が変わります。紙に今の値と 1 つ前の値を書いて確かめましょう。"]}>
+`Recent<T>` の `Set` を完成させてください。
+
+`Current` は今の値、`Previous` は 1 つ前の値です。新しい値を受け取ったら、今の値を 1 つ前へ移し、新しい値を今の値にします。
+
+同じクラスを、整数と文字列の両方で使います。
+
+期待される出力:
+
+```text
+10 → 15
+15 → 12
+差: -3
+表紙 → 表紙
+目次 → 1 章
+```
+</Exercise>
+
+<ConceptDiagram diagram={oopPracticeDiagrams.recentValues} />
 
 ## ジェネリックメソッド
 
@@ -153,6 +178,29 @@ import ProgramReadingShelf from '../../../viz/csharp/program-reading-shelf.astro
 
 制約はカンマで並べられます。たとえば `where T : class, IComparable<T>, new()` のように書きます(`new()` は最後に置きます)。
 制約を満たさない型を指定すると、コンパイルエラー(CS0452、CS0310 など)になります。
+
+<ConceptDiagram diagram={oopPracticeDiagrams.constraintGate} />
+
+自分で書いたインターフェースも、制約に使えます。
+
+<Exercise id="oop08-ex5" title="いちばん安いものを選ぶ" starter="oop/08-generics/ex5.starter.cs" solution="oop/08-generics/ex5.cs" hints={["本でも食事でも、比べるのに要るのは値段だけです。値段を読める型だけに限れば、Price を使えます。", "where で IPriced を実装する型に限ります。1 つずつ取り出し、今の候補より安いときだけ best を入れ替えます。"]}>
+`Cheapest` を完成させ、リストの中でいちばん安いものを返してください。
+
+- `T` を、`IPriced` を実装する型に限ります。
+- 同じ値段のものがあれば、先にあるほうを返します。
+
+リストには、必ず 1 つ以上入っています。戻り値は `Book` や `Meal` のままなので、呼び出した側で `Title` や `Menu` を読めます。
+
+期待される出力:
+
+```text
+絵本
+うどん
+おにぎり
+```
+</Exercise>
+
+<ConceptDiagram diagram={oopPracticeDiagrams.cheapestItem} />
 
 ## 標準ライブラリのジェネリック
 
@@ -217,22 +265,40 @@ import ProgramReadingShelf from '../../../viz/csharp/program-reading-shelf.astro
 
 ## 演習
 
-<Exercise id="oop08-ex1" title="ジェネリックな箱にする" starter="oop/08-generics/ex1.starter.cs" solution="oop/08-generics/ex1.cs" hints={["class Box<T>(T value) のように、クラス名とプライマリコンストラクターの両方で T を使います。", "Value の型も T にすると、取り出した値を指定した型のまま使えます。"]}>
-`Box` を `Box<T>` に書き換え、`Box<int>` と `Box<string>` の両方で動かして、次のように表示してください。
+<Exercise id="oop08-ex1" title="ジェネリックな箱にする" starter="oop/08-generics/ex1.starter.cs" solution="oop/08-generics/ex1.cs" hints={["object のままでは、取り出した値で足し算ができません。箱を使うときに決めた型のまま、取り出せるようにします。", "クラス名の後ろに型パラメーターを付けます。受け取る値の型と Value の型も、object からその型パラメーターに替えます。"]}>
+`Box` を `Box<T>` に書き換えてください。整数の箱にも文字列の箱にも使えるようにします。
+
+書けたら、1 行目を消し、`TODO 2` の 6 行のコメントを外します。
+
+`a.Value + 1` と `b.Value.Length` は、値の型が分かっているので、キャストなしで書けます。
+
+期待される出力:
 
 ```text
 [5]
 [abc]
+6
+3
 ```
 </Exercise>
 
 <ConceptDiagram diagram={genericsDiagrams.boxExercise} />
 
-<Exercise id="oop08-ex2" title="先頭または代わりの値" starter="oop/08-generics/ex2.starter.cs" solution="oop/08-generics/ex2.cs" hints={["T FirstOr<T>(List<T> list, T fallback) のように宣言します。", "list.Count が 0 より大きければ list[0]、そうでなければ fallback を返します。"]}>
-`FirstOr` を、型を問わず使えるジェネリックメソッドにしてください。リストが空なら 2 番目の引数を返します。
+<ConceptDiagram diagram={oopPracticeDiagrams.boxValueUse} />
+
+<Exercise id="oop08-ex2" title="先頭または代わりの値" starter="oop/08-generics/ex2.starter.cs" solution="oop/08-generics/ex2.cs" hints={["先頭の値が 0 のリストと、空のリストは違います。値ではなく、入っている個数で分けます。", "メソッド名の後ろに型パラメーターを付け、int と書いた場所を替えます。個数は Count、先頭は番号 0 で読めます。"]}>
+`FirstOr` を、型を問わず使えるジェネリックメソッドにしてください。
+
+- リストに値があれば、先頭を返します。
+- リストが空なら、2 番目の引数を返します。
+
+書けたら、`TODO 2` の 2 行のコメントを外します。
+
+期待される出力:
 
 ```text
-1
+7
+0
 -1
 x
 なし
@@ -241,12 +307,22 @@ x
 
 <ConceptDiagram diagram={genericsDiagrams.firstExercise} />
 
-<Exercise id="oop08-ex3" title="小さいほうを返す" starter="oop/08-generics/ex3.starter.cs" solution="oop/08-generics/ex3.cs" hints={["T Smaller<T>(T a, T b) where T : IComparable<T> と書きます。", "a.CompareTo(b) が 0 以下なら a のほうが小さい(または同じ)です。"]}>
-2 つの値のうち小さいほうを返す `Smaller` を、`IComparable<T>` の制約付きジェネリックメソッドにしてください。
+<ConceptDiagram diagram={oopPracticeDiagrams.firstStrings} />
+
+<Exercise id="oop08-ex3" title="小さいほうを返す" starter="oop/08-generics/ex3.starter.cs" solution="oop/08-generics/ex3.cs" hints={["どんな型でも < が使えるとは限りません。大小を比べるメソッドを持つ型だけに限れば、そのメソッドを呼べます。", "型パラメーターに where で IComparable の条件を付けます。CompareTo の結果が負なら左、正なら右が小さい値です。"]}>
+`Smaller` を、整数以外にも使えるジェネリックメソッドにしてください。
+
+型パラメーターには、`IComparable<T>` を実装する型だけという制約を付けます。
+
+書けたら、`TODO 2` の 3 行のコメントを外します。`string` は、文字数ではなく辞書の順で比べます。
+
+期待される出力:
 
 ```text
 3
+9
 apple
+fig
 2.5
 ```
 </Exercise>

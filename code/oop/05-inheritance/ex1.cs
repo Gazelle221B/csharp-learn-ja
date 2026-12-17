@@ -3,6 +3,11 @@ tama.Name = "タマ";
 tama.Introduce();
 tama.Meow();
 
+Cat mike = new Cat();
+mike.Name = "ミケ";
+mike.Introduce();
+mike.Meow();
+
 class Animal
 {
     public string Name = "";

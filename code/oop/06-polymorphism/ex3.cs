@@ -1,4 +1,4 @@
-object[] values = [10, "abc", 3.5, true, "hello world"];
+object[] values = [10, "abc", 3.5, true, "hello world", -7, "10", ""];
 
 foreach (object v in values)
 {

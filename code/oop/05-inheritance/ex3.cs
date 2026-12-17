@@ -2,8 +2,12 @@ Hero hero = new Hero(50);
 hero.Show();
 hero.Heal(30);
 hero.Show();
-hero.Heal(30);
+hero.Heal(30);      // 110 ではなく、上限の 100 で止まる
 hero.Show();
+
+Hero friend = new Hero(5);
+friend.Heal(12);
+friend.Show();
 
 class Character
 {

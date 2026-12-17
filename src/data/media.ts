@@ -6,6 +6,7 @@
  * どちらも、そのページまでに学んだ言葉と日常の言葉だけで書きます（docs/STYLE.md）。
  */
 import type { ImageMetadata } from 'astro';
+import abstractMold from '../assets/media/abstract-mold.webp';
 import arrayLockers from '../assets/media/array-lockers.webp';
 import asyncAwaitVideo from '../assets/media/async-await.mp4';
 import asyncAwait from '../assets/media/async-await.webp';
@@ -14,6 +15,7 @@ import breakVsContinue from '../assets/media/break-vs-continue.webp';
 import classesAndObjects from '../assets/media/classes-and-objects.webp';
 import compileErrorFix from '../assets/media/compile-error-fix.webp';
 import consoleIo from '../assets/media/console-io.webp';
+import constructorAssembly from '../assets/media/constructor-assembly.webp';
 import csharpBuildFlowVideo from '../assets/media/csharp-build-flow.mp4';
 import csharpBuildFlow from '../assets/media/csharp-build-flow.webp';
 import databaseIndex from '../assets/media/database-index.webp';
@@ -22,16 +24,20 @@ import disposeAndUsing from '../assets/media/dispose-and-using.webp';
 import dotnetWorkbench from '../assets/media/dotnet-workbench.webp';
 import doubleBufferVideo from '../assets/media/double-buffer.mp4';
 import doubleBuffer from '../assets/media/double-buffer.webp';
+import encapsulationVault from '../assets/media/encapsulation-vault.webp';
 import enumChoices from '../assets/media/enum-choices.webp';
 import eventsVideo from '../assets/media/events.mp4';
 import events from '../assets/media/events.webp';
 import exceptions from '../assets/media/exceptions.webp';
 import flagsSwitches from '../assets/media/flags-switches.webp';
+import genericContainer from '../assets/media/generic-container.webp';
 import graphRoutesVideo from '../assets/media/graph-routes.mp4';
 import graphRoutes from '../assets/media/graph-routes.webp';
 import hashTable from '../assets/media/hash-table.webp';
 import httpRoundtrip from '../assets/media/http-roundtrip.webp';
 import ifElseFork from '../assets/media/if-else-fork.webp';
+import inheritanceExtendVideo from '../assets/media/inheritance-extend.mp4';
+import inheritanceExtend from '../assets/media/inheritance-extend.webp';
 import intDivisionRemainder from '../assets/media/int-division-remainder.webp';
 import interfaces from '../assets/media/interfaces.webp';
 import linqPipeline from '../assets/media/linq-pipeline.webp';
@@ -39,6 +45,7 @@ import listVsDictionary from '../assets/media/list-vs-dictionary.webp';
 import loops from '../assets/media/loops.webp';
 import memoryPages from '../assets/media/memory-pages.webp';
 import methodMachine from '../assets/media/method-machine.webp';
+import namespaceDistricts from '../assets/media/namespace-districts.webp';
 import nestedBranches from '../assets/media/nested-branches.webp';
 import networkPorts from '../assets/media/network-ports.webp';
 import nullCoalescing from '../assets/media/null-coalescing.webp';
@@ -46,6 +53,8 @@ import nullable from '../assets/media/nullable.webp';
 import objectPool from '../assets/media/object-pool.webp';
 import parseAndDecimal from '../assets/media/parse-and-decimal.webp';
 import patternSorter from '../assets/media/pattern-sorter.webp';
+import polymorphismDispatchVideo from '../assets/media/polymorphism-dispatch.mp4';
+import polymorphismDispatch from '../assets/media/polymorphism-dispatch.webp';
 import processAndThreads from '../assets/media/process-and-threads.webp';
 import queueVsStackVideo from '../assets/media/queue-vs-stack.mp4';
 import queueVsStack from '../assets/media/queue-vs-stack.webp';
@@ -55,6 +64,7 @@ import recursionDolls from '../assets/media/recursion-dolls.webp';
 import refOutIn from '../assets/media/ref-out-in.webp';
 import shortCircuitGates from '../assets/media/short-circuit-gates.webp';
 import spatialPartition from '../assets/media/spatial-partition.webp';
+import staticSharedBoard from '../assets/media/static-shared-board.webp';
 import stringImmutableVideo from '../assets/media/string-immutable.mp4';
 import stringImmutable from '../assets/media/string-immutable.webp';
 import stringInterpolation from '../assets/media/string-interpolation.webp';
@@ -107,7 +117,15 @@ export type MediaId =
   | 'pattern-sorter'
   | 'value-vs-ref-equality'
   | 'classes-and-objects'
+  | 'constructor-assembly'
+  | 'encapsulation-vault'
+  | 'static-shared-board'
+  | 'inheritance-extend'
+  | 'polymorphism-dispatch'
+  | 'abstract-mold'
   | 'interfaces'
+  | 'generic-container'
+  | 'namespace-districts'
   | 'events'
   | 'linq-pipeline'
   | 'dispose-and-using'
@@ -318,10 +336,52 @@ export const mediaItems: Record<MediaId, MediaItem> = {
     alt: '1枚の家の設計図と、そのとなりに並ぶ屋根の色が違う3軒の小さな家',
     caption: '設計図がクラス、そこから建てた家がインスタンスです。1枚の設計図から何軒でも建てられます。',
   },
+  'constructor-assembly': {
+    image: constructorAssembly,
+    alt: '左で、小さなロボットが紫に光る歯車を持ち、赤い屋根の家の模型に手を添えている。家の正面は開いていて、中に歯車と時計が見える。右には、できあがった赤い屋根の家が3軒並ぶ',
+    caption: 'ロボットの準備がコンストラクター、手に持つ歯車が作るときに渡す値です。準備が済んだ右の家は、すぐに使えます。',
+  },
+  'encapsulation-vault': {
+    image: encapsulationVault,
+    alt: '金具の付いた木の宝箱のふたが開き、中でこはく色の結晶が光っている。結晶はガラスのおおいの中にあり、手前の紫の枠には細い口が1つだけある。ふたの陰から小さなロボットが手を振っている',
+    caption: '結晶が、クラスの中にしまった値です。外からじかには触れず、決めておいた細い口を通して頼みます。',
+  },
+  'static-shared-board': {
+    image: staticSharedBoard,
+    alt: '広場の真ん中に、紫の丸い文字盤を付けた高い柱が1本立つ。まわりには、扉の色が1軒ずつ違う家が並んでいる',
+    caption: '扉の色は、家ごとに別々です。真ん中の文字盤は1つだけで、どの家からも同じものを見ます。static が付くのは、この1つのほうです。',
+  },
+  'inheritance-extend': {
+    image: inheritanceExtend,
+    video: inheritanceExtendVideo,
+    alt: '木の巣箱から2本の紫の板が下へ伸び、2つの巣箱につながる絵。左下の巣箱には青い屋根と煙突、右下の巣箱には丸い扉と光るランタンが付いている。動画では、上の巣箱に明かりがつき、紫の光の粒が2本の板を下りて、下の2つの巣箱にも明かりがつく',
+    caption: '上の巣箱が基底クラスです。下の2つは同じ作りを受け取ったうえで、煙突やランタンのような自分だけの部品を足しています。',
+  },
+  'polymorphism-dispatch': {
+    image: polymorphismDispatch,
+    video: polymorphismDispatchVideo,
+    alt: '小さなロボットが、先の光るつえを持って立ち、その前に赤い太鼓、金色のチャイム、青い笛が並ぶ絵。動画では、太鼓、チャイム、笛の順に光り、光の輪の色が楽器ごとに変わる',
+    caption: 'ロボットの合図は、どの楽器にも同じです。それでも太鼓は太鼓の、笛は笛の音で応えます。合図が呼び出し、鳴り方がそれぞれの override です。',
+  },
+  'abstract-mold': {
+    image: abstractMold,
+    alt: '左には、製図の紙の上に、中が空の半透明の白い枠がある。右には木の枠が2つ立ち、片方には赤い星、もう片方には緑の葉の枝が入っている',
+    caption: '左の枠は、中に入れるものがまだ決まっていません。これが抽象クラスです。右の2つのように中身を決めた派生クラスを作ると、使えるようになります。',
+  },
   interfaces: {
     image: interfaces,
     alt: '紫と白の持ち手の先に、紫に光る角ばった差込口がある。となりには付け替え用のライト、小さな扇風機、泡立て器が並び、どれも付け根が同じように紫に光る角ばった形をしている',
     caption: '付け根の形が同じなので、ライトも扇風機も泡立て器も、同じ持ち手に付け替えて使えます。インターフェースは、この形の約束です。',
+  },
+  'generic-container': {
+    image: genericContainer,
+    alt: '木の棚に、紫の台が付いた同じ形の透明なケースが3つ並ぶ。左には赤い宝石、真ん中にはどんぐり、右には金色の鍵が、3個ずつ入っている',
+    caption: 'ケースの作りは3つとも同じで、何を入れるケースかは使うときに決めます。決めたあとは、ほかの種類が混ざりません。',
+  },
+  'namespace-districts': {
+    image: namespaceDistricts,
+    alt: '低い塀で囲まれた2つの区画が、道をはさんで並ぶ。どちらの区画にも同じ形の赤い屋根の家とランプがあり、左は赤茶色、右は薄い緑の敷石が置かれている',
+    caption: '家の見た目が同じでも、どちらの区画の家かを言えば区別できます。塀で囲んだ区画が名前空間、中の家が型です。',
   },
   events: {
     image: events,

@@ -1,5 +1,7 @@
 Manager m = new Manager("佐藤", 400000, 5);
+Manager n = new Manager("田中", 520000, 0);
 m.Report();
+n.Report();
 
 class Employee
 {

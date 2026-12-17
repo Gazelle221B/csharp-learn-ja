@@ -1,7 +1,10 @@
 Stepper s = new Stepper(5);
-Console.WriteLine(s.Next());
-Console.WriteLine(s.Next());
-Console.WriteLine(s.Next());
+Stepper t = new Stepper(3);
+Console.WriteLine($"s: {s.Next()}");
+Console.WriteLine($"s: {s.Next()}");
+Console.WriteLine($"t: {t.Next()}");    // t は t だけの合計を持つ
+Console.WriteLine($"s: {s.Next()}");
+Console.WriteLine($"t: {t.Next()}");
 
 class Stepper(int step)
 {

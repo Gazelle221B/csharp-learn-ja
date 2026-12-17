@@ -1,4 +1,4 @@
-List<string> words = ["banana", "fig", "cherry", "kiwi"];
+string[] words = ["banana", "fig", "cherries", "kiwi", "apple"];
 List<Word> list = [];
 foreach (string word in words)
 {
@@ -11,6 +11,9 @@ foreach (Word w in list)
 {
     Console.WriteLine(w.Text);
 }
+
+// 相手がいないときは、正の数を返す約束
+Console.WriteLine(list[0].CompareTo(null) > 0);
 
 class Word(string text) : IComparable<Word>
 {

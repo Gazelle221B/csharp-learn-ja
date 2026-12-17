@@ -3,6 +3,7 @@ IGreeter[] greeters = [new Japanese(), new English()];
 foreach (IGreeter g in greeters)
 {
     Console.WriteLine(g.Greet("Ken"));
+    Console.WriteLine(g.Greet("Mio"));
 }
 
 interface IGreeter
@@ -12,12 +13,12 @@ interface IGreeter
 
 class Japanese : IGreeter
 {
-    // TODO: "こんにちは、Ken さん" の形(名前は name)を返す
+    // TODO 1: 「こんにちは、(名前) さん」の形で返す
     public string Greet(string name) => "";
 }
 
 class English : IGreeter
 {
-    // TODO: "Hello, Ken!" の形(名前は name)を返す
+    // TODO 2: 「Hello, (名前)!」の形で返す
     public string Greet(string name) => "";
 }

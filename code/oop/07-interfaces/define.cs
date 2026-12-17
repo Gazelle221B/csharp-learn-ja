@@ -1,9 +1,9 @@
 // 「飛べる」「泳げる」という能力を、別々のインターフェースで表す
-Duck duck = new("ダック");
+Duck duck = new Duck("ダック");
 duck.Fly();
 duck.Swim();
 
-Fish fish = new("サバ");
+Fish fish = new Fish("サバ");
 fish.Swim();
 
 // インターフェースは、実装する型が持つべきメンバーの約束

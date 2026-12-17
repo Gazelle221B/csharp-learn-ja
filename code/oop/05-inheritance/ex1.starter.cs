@@ -3,6 +3,11 @@ tama.Name = "タマ";
 tama.Introduce();
 tama.Meow();
 
+Cat mike = new Cat();
+mike.Name = "ミケ";
+mike.Introduce();
+mike.Meow();
+
 class Animal
 {
     public string Name = "";
@@ -13,11 +18,10 @@ class Animal
     }
 }
 
-// TODO: Meow メソッドを完成させる。Name は Animal から引き継いだものを使う
 class Cat : Animal
 {
     public void Meow()
     {
-        // TODO: 「(名前): ニャー」と表示する
+        // TODO: Animal から引き継いだ名前を使って鳴く
     }
 }

@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 5
 module:
-  minutes: 25
+  minutes: 35
   level: 初級
   objectives:
     - 継承を使って、共通の機能を基底クラスにまとめられる
@@ -28,13 +28,16 @@ references:
   - title: "Microsoft Learn: sealed (C# リファレンス)"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/keywords/sealed
 ---
-import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { oopDiagrams } from '../../../viz/csharp/ratio-oop';
+import { oopPracticeDiagrams } from '../../../viz/csharp/ratio-9-oop';
 
 犬も猫も「名前があって、食べる」という共通の性質を持っています。
 `Dog` と `Cat` のクラスに同じコードを書き写すと、直すときに両方を直さなければなりません。
 継承を使うと、共通の部分を 1 か所に書き、違う部分だけをそれぞれのクラスに足せます。
+
+<ConceptDiagram diagram={oopPracticeDiagrams.copyOrInherit} />
 
 ## 基底クラスと派生クラス
 クラス名のあとに `: 基底クラス名` と書くと、そのクラスの機能を引き継げます。
@@ -44,6 +47,8 @@ import { oopDiagrams } from '../../../viz/csharp/ratio-oop';
 
 派生クラスは、基底クラスの `public` なメンバーを自分のメンバーとして使えます。
 そのうえで、独自のメンバーを足せます。
+
+<MediaFigure id="inheritance-extend" />
 
 <Run src="oop/05-inheritance/basic.cs" />
 
@@ -82,7 +87,32 @@ C# のクラスは、基底クラスを 1 つしか指定できません(単一�
 ただし、`Animal` 型の変数からは、`Animal` が持つメンバーしか見えません。`pet.Bark()` はコンパイルエラーです。
 
 <ConceptDiagram diagram={oopDiagrams.animalView} />
+
 この性質を活かした書き方は、[多態性と抽象クラス](../06-polymorphism/)で扱います。
+
+乗り物のクラスから機能を引き継いで、タクシーに運賃を足してみましょう。
+
+<Exercise id="oop-inherit-4" title="タクシーに運賃を足す" starter="oop/05-inheritance/ex4.starter.cs" solution="oop/05-inheritance/ex4.cs" hints={["走る処理は Vehicle に書いてあります。Taxi に足すのは、運賃の計算だけです。", "クラス名のあとに、引き継ぐクラスの名前を書きます。Ride の中では、引き継いだ Drive を呼んでから、Fare に今回の分を足します。"]}>
+`Taxi` に、`Vehicle` の機能を引き継がせてください。
+
+- `Ride` は、客を乗せて `km` だけ走ります。距離と運賃の両方が増えます。
+- 運賃は、1 km につき 400 円です。
+- 客を乗せずに `Drive` を呼んだときは、距離だけが増えます。
+
+書けたら、先頭のコードの `TODO 3` にある 7 行のコメントを外します。
+
+期待される出力:
+
+```text
+バス: 12 km
+タクシー: 10 km
+運賃: 2000 円
+```
+</Exercise>
+
+<ConceptDiagram diagram={oopPracticeDiagrams.taxiRide} />
+
+<ConceptDiagram diagram={oopPracticeDiagrams.taxiMembers} />
 
 ## コンストラクターの呼ばれ方
 派生クラスのインスタンスを作ると、**基底クラスのコンストラクターが先**に実行されます。
@@ -117,9 +147,35 @@ required parameter 'x' of 'B.B(int)'
 
 <ConceptDiagram diagram={oopDiagrams.missingBase} />
 
+基底クラスへ渡す値を、少し変えてから渡してみましょう。どちらの処理が先に動くかも確かめます。
+
+<Exercise id="oop-inherit-5" title="贈り物の箱を作る" starter="oop/05-inheritance/ex5.starter.cs" solution="oop/05-inheritance/ex5.cs" hints={["箱の用意は Box の仕事です。GiftBox のコンストラクターの中身が動く前に、Box のコンストラクターが終わっています。", "base の丸かっこの中で、文字列をつなげられます。リボンは、波かっこの中で保存してから表示します。"]}>
+`GiftBox` のコンストラクターを、次のように直してください。
+
+- 受け取った名前の前に `贈り物の` を付けて、大きさ `3` と一緒に `Box` へ渡します。
+- リボンの色を保存し、`リボンを結ぶ: 赤` のように表示します。
+
+実行する前に、`箱を用意` と `リボンを結ぶ` のどちらが先に出るか、予想してみましょう。
+
+期待される出力:
+
+```text
+箱を用意: 贈り物の本
+リボンを結ぶ: 赤
+贈り物の本 / 3 号 / 赤
+箱を用意: 贈り物のコップ
+リボンを結ぶ: 青
+贈り物のコップ / 3 号 / 青
+```
+</Exercise>
+
+<ConceptDiagram diagram={oopPracticeDiagrams.giftBox} />
+
 ## protected と base
 `private` なメンバーは、派生クラスからも使えません。
 派生クラスには見せたいが、外には隠したいときは `protected` を使います。
+
+<ConceptDiagram diagram={oopPracticeDiagrams.memberReach} />
 
 <Run src="oop/05-inheritance/protected-base.cs" />
 
@@ -174,46 +230,56 @@ class Puppy : Dog { }   // CS0509: 'Puppy': cannot derive from sealed type 'Dog'
 
 ## 演習
 
-<Exercise id="oop-inherit-1" title="猫に鳴かせる" starter="oop/05-inheritance/ex1.starter.cs" solution="oop/05-inheritance/ex1.cs" hints={["Cat は Animal を継承しているので、Name がそのまま使えます。", "Console.WriteLine($\"{Name}: ニャー\"); と書きます。"]}>
-`Cat` クラスの `Meow` メソッドを完成させてください。
-`Name` は、基底クラスの `Animal` から引き継いだものを使います。
+<Exercise id="oop-inherit-1" title="猫に鳴かせる" starter="oop/05-inheritance/ex1.starter.cs" solution="oop/05-inheritance/ex1.cs" hints={["Cat に Name は書いてありません。それでも、Animal から引き継いでいるので使えます。", "Meow の中で、自分の名前と鳴き声を 1 行に表示します。文字列補間に Name を入れます。"]}>
+`Cat` の `Meow` メソッドを完成させ、`タマ: ニャー` のように表示してください。
+
+名前は、基底クラスの `Animal` から引き継いだ `Name` を使います。
 
 期待される出力:
 
-```
+```text
 わたしはタマです
 タマ: ニャー
+わたしはミケです
+ミケ: ニャー
 ```
 </Exercise>
 
 <ConceptDiagram diagram={oopDiagrams.catExercise} />
 
-<Exercise id="oop-inherit-2" title="基底コンストラクターに渡す" starter="oop/05-inheritance/ex2.starter.cs" solution="oop/05-inheritance/ex2.cs" hints={["派生クラスのコンストラクターの : base(...) の中身を変えます。", "name と salary を、そのまま基底コンストラクターに渡します。 : base(name, salary) と書きます。"]}>
-`Manager` のコンストラクターが、受け取った `name` と `salary` を基底クラス `Employee` に渡すように直してください。
+<Exercise id="oop-inherit-2" title="基底コンストラクターに渡す" starter="oop/05-inheritance/ex2.starter.cs" solution="oop/05-inheritance/ex2.cs" hints={["名前と給与を保存するのは、基底クラスの仕事です。Manager は、受け取った値を渡すだけです。", "base の丸かっこの中を、受け取ったパラメーターに替えます。順番は、Employee のコンストラクターと同じです。"]}>
+`Manager` のコンストラクターを直し、受け取った名前と給与を基底クラスの `Employee` に渡してください。
+
+部下の人数は、もう保存できています。
 
 期待される出力:
 
-```
+```text
 佐藤 給与 400000円 部下 5人
+田中 給与 520000円 部下 0人
 ```
 </Exercise>
 
 <ConceptDiagram diagram={oopDiagrams.managerExercise} />
 
-<Exercise id="oop-inherit-3" title="体力を回復する" starter="oop/05-inheritance/ex3.starter.cs" solution="oop/05-inheritance/ex3.cs" hints={["hp と MaxHp は基底クラスの protected メンバーです。Hero の中から使えます。", "hp に amount を足した値と MaxHp の小さいほうを、hp に代入します。", "hp = Math.Min(MaxHp, hp + amount); と書きます。"]}>
+<Exercise id="oop-inherit-3" title="体力を回復する" starter="oop/05-inheritance/ex3.starter.cs" solution="oop/05-inheritance/ex3.cs" hints={["足した結果が上限を超えたら、上限の値にします。超えなければ、足した値のままです。", "引き継いだ hp と MaxHp は、Hero の中から使えます。2 つの値の小さいほうを選ぶ Math のメソッドが役に立ちます。"]}>
 `Hero` の `Heal` メソッドを完成させ、`hp` を `amount` だけ回復してください。
-ただし、`MaxHp`(100)を超えないようにします。
+
+ただし、`MaxHp` の 100 を超えないようにします。
 
 期待される出力:
 
-```
+```text
 HP: 50
 HP: 80
 HP: 100
+HP: 17
 ```
 </Exercise>
 
 <ConceptDiagram diagram={oopDiagrams.healExercise} />
+
+<ConceptDiagram diagram={oopPracticeDiagrams.healTwo} />
 
 ## 知識チェック
 

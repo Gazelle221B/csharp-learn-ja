@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 9
 module:
-  minutes: 30
+  minutes: 40
   level: 中級
   objectives:
     - namespace で型をグループ化し、完全修飾名で参照できる
@@ -26,9 +26,10 @@ references:
   - title: "Microsoft Learn: 部分クラスとメンバー (C# プログラミング ガイド)"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/programming-guide/classes-and-structs/partial-classes-and-methods
 ---
-import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { namespaceDiagrams } from '../../../viz/csharp/ratio-7-namespaces';
+import { oopPracticeDiagrams } from '../../../viz/csharp/ratio-9-oop';
 import ProgramReadingMap from '../../../viz/csharp/program-reading-map.astro';
 import ProgramReadingFigure from '../../../viz/csharp/program-reading-figure.astro';
 import { programReadingDiagrams } from '../../../viz/csharp/program-reading-diagrams';
@@ -47,6 +48,8 @@ import { programReadingDiagrams } from '../../../viz/csharp/program-reading-diag
 自分の型も、`namespace` で名前空間に入れられます。
 `Shop.Models` のように、ドットで大きな区分から細かな区分へ名前をつなげます。
 別の名前空間にある型を使うには、`using` で名前を短くするか、完全修飾名で書きます。
+
+<MediaFigure id="namespace-districts" />
 
 <Run src="oop/09-namespaces/block.cs" />
 
@@ -78,6 +81,25 @@ import { programReadingDiagrams } from '../../../viz/csharp/program-reading-diag
 この例は 1 ファイルで動かすため、`namespace 名前 { … }` のブロック形式で複数の名前空間を並べています。
 実際のプロジェクトでは、1 つのファイルに 1 つの名前空間を書くことが多く、そのときはブロックではなく、次に紹介するファイルスコープの形式を使います。
 :::
+
+同じ名前のクラスが 2 つあるときに、完全修飾名で使い分けてみましょう。
+
+<Exercise id="oop09-ex4" title="同じ名前のクラスを使い分ける" starter="oop/09-namespaces/ex4.starter.cs" solution="oop/09-namespaces/ex4.cs" hints={["Ball という名前だけでは、どちらのクラスか決まりません。名前の前に、どの名前空間のものかを書きます。", "試合用の 2 行では、変数の型と、new の後ろの両方を直します。"]}>
+`Ball` クラスは、`Toys` と `Sports` の 2 つの名前空間にあります。
+
+今は、4 つともおもちゃのボールです。試合用の `leather` と `match` を、`Sports` の `Ball` に直してください。
+
+期待される出力:
+
+```text
+ゴムのボールを転がす
+革のボールをける
+スポンジのボールを転がす
+合成皮革のボールをける
+```
+</Exercise>
+
+<ConceptDiagram diagram={oopPracticeDiagrams.twoBalls} />
 
 ## ファイルスコープの namespace
 
@@ -289,6 +311,26 @@ partial class Report
 
 長いコードを初めて開いたときも、入口を探し、呼ばれたメソッドへ移り、戻り値が入る所を見る、という順で読めます。
 
+今度は、`Fee` の中身と、戻り値の受け取り方を自分で書いてみましょう。
+
+<Exercise id="oop09-ex5" title="Main のある形で印刷代を求める" starter="oop/09-namespaces/ex5.starter.cs" solution="oop/09-namespaces/ex5.cs" hints={["Main が枚数を渡し、Fee が金額を返します。まず Fee だけで、4 枚なら 140 になるかを考えましょう。", "Fee では、枚数に合う 1 枚の値段を先に決めます。封筒代は、掛け算のあとに 1 回だけ足します。Main では、Fee の戻り値を total に入れます。"]}>
+写真の印刷代を、4 通りの枚数で求めます。次の 2 か所を直してください。
+
+- `Fee` は、1 枚 30 円で計算します。10 枚以上なら、すべての写真が 1 枚 25 円になります。最後に、封筒代の 20 円を足して返します。
+- `Main` は、`Fee` を呼び、戻った値を `total` に入れます。
+
+期待される出力:
+
+```text
+4 枚: 140 円
+9 枚: 290 円
+10 枚: 270 円
+12 枚: 320 円
+```
+</Exercise>
+
+<ConceptDiagram diagram={oopPracticeDiagrams.photoFee} />
+
 手元で試すときは、1 つ注意があります。新しいプロジェクトの `Program.cs` には、直接書いた文が最初から入っています。
 その文を消してから、`Main` のあるコードを貼ってください。
 
@@ -298,32 +340,61 @@ partial class Report
 
 ## 演習
 
-<Exercise id="oop09-ex1" title="名前空間に入れる" starter="oop/09-namespaces/ex1.starter.cs" solution="oop/09-namespaces/ex1.cs" hints={["ファイルの末尾で namespace Zoo.Animals { … } のブロックを書き、その中に Cat クラスを移します。", "名前空間の外から使うので、先頭の using Zoo.Animals; のコメントを外します。"]}>
-`Cat` クラスを `Zoo.Animals` 名前空間に入れ、`using` で取り込んで、次のように表示してください。
+<Exercise id="oop09-ex1" title="名前空間に入れる" starter="oop/09-namespaces/ex1.starter.cs" solution="oop/09-namespaces/ex1.cs" hints={["型を名前空間の波かっこで囲むと、型の名前の前に区分が付きます。使う側では、その区分を知らせます。", "namespace と名前空間の名前を書き、波かっこの中にクラスを移します。それから、先頭の using の行のコメントを外します。"]}>
+`Cat` クラスを、`Zoo.Animals` という名前空間の `{ }` に入れてください。
+
+移したあとは、先頭の `using` のコメントも外します。最後の行には、名前空間を含む型の名前が出ます。
+
+期待される出力:
 
 ```text
 タマ: ニャー
+ミケ: ニャー
+Zoo.Animals.Cat
 ```
 </Exercise>
 
-<Exercise id="oop09-ex2" title="using を使って短く書く" starter="oop/09-namespaces/ex2.starter.cs" solution="oop/09-namespaces/ex2.cs" hints={["ファイルの先頭に using static System.Math; を書くと、Math.Pow を Pow と書けます。", "using Pair = (string Key, int Value); と別名を宣言すると、変数の型を Pair と書けます。"]}>
-`using static` と別名を使って、`Pow(2, 10)` と `Pair pair = …` の形に書き換えてください。出力は変わりません。
+<ConceptDiagram diagram={oopPracticeDiagrams.zooName} />
+
+<Exercise id="oop09-ex2" title="using を使って短く書く" starter="oop/09-namespaces/ex2.starter.cs" solution="oop/09-namespaces/ex2.cs" hints={["使う名前が 2 つあります。Pow は Math のメソッド、Pair は自分で付ける別名です。どちらもファイルの先頭で決めます。", "1 行目は using static で System.Math を指定します。2 行目は、文字列の Key と整数の Value の組に、Pair という別名を付けます。差は、Math の絶対値を求めるメソッドでマイナスをなくします。"]}>
+ファイルの先頭に `using` を 2 行書いて、下の 8 行を動かしてください。
+
+- `Math` の静的メンバーを、型名なしで呼べるようにします。
+- `(string Key, int Value)` に、`Pair` という別名を付けます。
+
+`using を書く前` を表示する行は消します。最後に、`Gap` が 2 つの `Value` の差を返すように直します。逆の順に渡しても、同じ差になります。
+
+期待される出力:
 
 ```text
 1024
 りんご=3
+みかん=8
+差: 5
+差: 5
 ```
 </Exercise>
 
 <ConceptDiagram diagram={namespaceDiagrams.shortNames} />
 
-<Exercise id="oop09-ex3" title="partial で分ける" starter="oop/09-namespaces/ex3.starter.cs" solution="oop/09-namespaces/ex3.cs" hints={["クラスの宣言に partial を付け、同じ名前の partial クラスをもう 1 つ書きます。", "Describe メソッドを、2 つ目の宣言に移します。Count には、同じクラスなので 2 つ目の宣言からもアクセスできます。"]}>
-`Counter` クラスを `partial` にして、`Describe` メソッドを別の宣言に移してください。出力は変わりません。
+<Exercise id="oop09-ex3" title="partial で分ける" starter="oop/09-namespaces/ex3.starter.cs" solution="oop/09-namespaces/ex3.cs" hints={["ツールが作った側には手を入れません。自分の処理は、同じ名前のクラスをもう 1 つ宣言して、そこに書きます。", "もう 1 つの宣言にも partial を付けます。同じクラスなので、Count は自分の側からも読み書きできます。"]}>
+`Counter` の宣言をもう 1 つ書き、次の 2 つのメソッドを足してください。ツールが作った側は書き換えません。
+
+- `Describe` は、`カウント: 2` のように返します。
+- `Reset` は、`Count` を 0 に戻します。
+
+書けたら、`c.Count` を表示する 1 行を消し、`TODO 2` の 5 行のコメントを外します。
+
+期待される出力:
 
 ```text
 カウント: 2
+カウント: 0
+カウント: 1
 ```
 </Exercise>
+
+<ConceptDiagram diagram={oopPracticeDiagrams.counterParts} />
 
 ## 知識チェック
 

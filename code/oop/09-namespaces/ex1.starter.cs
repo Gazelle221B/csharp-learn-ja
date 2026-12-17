@@ -1,10 +1,13 @@
+// TODO 2: 次の行のコメントを外す
 // using Zoo.Animals;
 
-Cat cat = new("タマ");
-Console.WriteLine(cat.Speak());
+Cat tama = new Cat("タマ");
+Cat mike = new Cat("ミケ");
+Console.WriteLine(tama.Speak());
+Console.WriteLine(mike.Speak());
+Console.WriteLine(typeof(Cat).FullName);    // 名前空間を含む型の名前
 
-// TODO: Cat クラスを、Zoo.Animals という名前空間(ブロック形式)の中に入れ、
-//       先頭の using のコメントを外す
+// TODO 1: Cat クラスを、Zoo.Animals という名前空間の { } で囲む
 class Cat(string name)
 {
     public string Speak() => $"{name}: ニャー";

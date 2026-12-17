@@ -4,6 +4,12 @@ w.Add(300);
 w.Pay(200);
 w.Show();
 
+w.Pay(601);         // 残高より 1 円多い
+w.Show();
+
+w.Pay(600);         // 残高とちょうど同じ
+w.Show();
+
 class Wallet
 {
     public int Balance;

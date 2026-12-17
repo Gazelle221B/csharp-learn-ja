@@ -1,0 +1,40 @@
+Vehicle bus = new Vehicle();
+bus.Name = "バス";
+bus.Drive(12);
+bus.Show();
+
+Taxi taxi = new Taxi();
+taxi.Name = "タクシー";
+taxi.Ride(3);
+taxi.Drive(5);      // 客を乗せずに走る
+taxi.Ride(2);
+taxi.Show();
+Console.WriteLine($"運賃: {taxi.Fare} 円");
+
+class Vehicle
+{
+    public string Name = "";
+    public int Distance;
+
+    public void Drive(int km)
+    {
+        Distance += km;
+    }
+
+    public void Show()
+    {
+        Console.WriteLine($"{Name}: {Distance} km");
+    }
+}
+
+class Taxi : Vehicle
+{
+    public int Fare;
+
+    // 客を乗せて走る。運賃は 1 km につき 400 円
+    public void Ride(int km)
+    {
+        Drive(km);
+        Fare += km * 400;
+    }
+}

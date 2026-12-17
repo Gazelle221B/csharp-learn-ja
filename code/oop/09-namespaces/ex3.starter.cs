@@ -1,14 +1,21 @@
-Counter c = new();
+Counter c = new Counter();
 c.Increment();
 c.Increment();
-Console.WriteLine(c.Describe());
+Console.WriteLine(c.Count);
 
-// TODO: Counter を partial クラスにして、Describe を別の宣言に移す
-class Counter
+// TODO 2: すぐ上の 1 行を消し、下の 5 行のコメントを外す
+// Console.WriteLine(c.Describe());
+// c.Reset();
+// Console.WriteLine(c.Describe());
+// c.Increment();
+// Console.WriteLine(c.Describe());
+
+// ツールが作った側(書き換えない)
+partial class Counter
 {
     public int Count { get; private set; }
 
     public void Increment() => Count++;
-
-    public string Describe() => $"カウント: {Count}";
 }
+
+// TODO 1: もう 1 つの宣言を書き、Describe と Reset を足す

@@ -129,12 +129,13 @@ export const namespaceDiagrams = {
     edges: [['data', 'type'], ['print', 'type'], ['type', 'instance'], ['instance', 'call'], ['call', 'out']],
   },
   shortNames: {
-    summary: "演習 2 では、短く書いた Pow は using static で Math.Pow として、Pair は別名の宣言で (string Key, int Value) として読まれるので、出力は 1024 と りんご=3 のまま変わりません。",
+    summary: "短く書いた Pow は Math.Pow として、Pair は文字列と整数の組として読まれます。Pair の 2 つの値からは、どちらの順に渡しても同じ差 5 を求めます。",
     rows: [
-      [{ id: "pow", label: "短く書いた呼び出し", detail: "Pow(2, 10)" }, { id: "pair", label: "短く書いた型", detail: "Pair pair" }],
+      [{ id: "pow", label: "短く書いた呼び出し", detail: "Pow(2, 10)" }, { id: "pair", label: "短く書いた型", detail: "Pair apple\nPair orange" }],
       [{ id: "math", label: "using static System.Math", detail: "Math.Pow(2, 10) と同じ" }, { id: "alias", label: "using Pair = …", detail: "(string Key, int Value) と同じ" }],
-      [{ id: "powOut", label: "1 行目", detail: "1024", tone: "success" }, { id: "pairOut", label: "2 行目", detail: "りんご=3", tone: "success" }],
+      [{ id: "powOut", label: "表示", detail: "1024", tone: "success" }, { id: "pairOut", label: "表示", detail: "りんご=3\nみかん=8", tone: "success" }],
+      [{ id: "gap", label: "どちらの順でも", detail: "差: 5", tone: "success" }],
     ],
-    edges: [["pow", "math"], ["pair", "alias"], ["math", "powOut"], ["alias", "pairOut"]],
+    edges: [["pow", "math"], ["pair", "alias"], ["math", "powOut"], ["alias", "pairOut"], ["pairOut", "gap"]],
   },
 } satisfies Record<string, ConceptDiagram>;

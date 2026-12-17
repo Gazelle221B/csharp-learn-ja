@@ -1,4 +1,4 @@
-Vehicle[] vehicles = [new Car(), new Bicycle()];
+Vehicle[] vehicles = [new Car(), new Bicycle(), new Vehicle()];
 
 foreach (Vehicle v in vehicles)
 {

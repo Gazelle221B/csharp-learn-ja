@@ -88,7 +88,7 @@ import { Run, Exercise, Quiz, Summary } from '../../../components';
   - `exN.cs`: 模範解答。`exN.out` が期待出力(採点に使う)。入力が要るなら `exN.in`。
   - 問題文には「期待される出力」をコードブロックで載せる。
   - 採点は出力の完全一致なので、出力の書式(区切り文字・空白)を問題文ではっきり指定する。
-  - 初期コードのままでは必ず不合格になるようにする。よくある間違いと別解もテストに書いて確かめる。制御フローの演習は `node --test tools/control-flow-exercises.test.mjs`、「型をもっと知る」の演習は `node --test tools/types-exercises.test.mjs` で動かす。
+  - 初期コードのままでは必ず不合格になるようにする。よくある間違いと別解もテストに書いて確かめる。制御フローの演習は `node --test tools/control-flow-exercises.test.mjs`、オブジェクト指向の演習は `node --test tools/oop-exercises.test.mjs`、「型をもっと知る」の演習は `node --test tools/types-exercises.test.mjs` で動かす。
 - 知識チェック: 選択肢は 3〜4 個。正解の位置を偏らせない。解説では、なぜ他の選択肢が誤りかも 1 文で触れる。
 
 ### Unity の回の演習

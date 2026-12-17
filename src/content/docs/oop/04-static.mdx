@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 4
 module:
-  minutes: 20
+  minutes: 30
   level: 初級
   objectives:
     - インスタンスメンバーと static メンバーの違いを説明できる
@@ -26,9 +26,10 @@ references:
   - title: "Microsoft Learn: readonly (C# リファレンス)"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/keywords/readonly
 ---
-import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { oopDiagrams } from '../../../viz/csharp/ratio-oop';
+import { oopPracticeDiagrams } from '../../../viz/csharp/ratio-9-oop';
 
 `Math.Max(3, 8)` を呼ぶとき、`new Math()` とは書きません。
 `Console.WriteLine` も、`Console` のインスタンスを作らずに使えます。
@@ -39,6 +40,8 @@ import { oopDiagrams } from '../../../viz/csharp/ratio-oop';
 来場者の名前は、一人ずつ別に記録します。このような項目が**インスタンスメンバー**です。
 来場者の合計は、全員で使う 1 つの値です。このような項目が**静的メンバー**(static member)です。
 
+<MediaFigure id="static-shared-board" />
+
 | | インスタンスメンバー | static メンバー |
 |---|---|---|
 | 属する先 | 各インスタンス | クラス自身 |
@@ -46,6 +49,8 @@ import { oopDiagrams } from '../../../viz/csharp/ratio-oop';
 | フィールドの値 | 一人ずつ別に持つ | 全員で同じ値を使う |
 
 static メンバーは、インスタンスを経由せず、クラス名で呼びます。
+
+<ConceptDiagram diagram={oopPracticeDiagrams.ownOrShared} />
 
 ## static フィールド
 インスタンスの数を数えたり、全員で共有する値を持ったりするときは、`static` フィールドを使います。
@@ -79,6 +84,30 @@ static メンバーは、インスタンスを経由せず、クラス名で呼�
 
 <ConceptDiagram diagram={oopDiagrams.sharedMutation} />
 
+一人ずつの点と、チームで 1 つの点を、書き分けてみましょう。
+
+<Exercise id="oop-static-4" title="チームの点を数える" starter="oop/04-static/ex4.starter.cs" solution="oop/04-static/ex4.cs" hints={["Score は一人ずつ別の値、TeamScore はチームで 1 つの値です。今は、どちらも一人ずつ別になっています。", "TeamScore の宣言に、全員で共有する印を付けます。AddScore では、2 つの点の両方に point を足します。"]}>
+`Player` クラスを直して、一人ずつの点とチームの点を数えてください。
+
+- `TeamScore` を、全員で 1 つだけ持つ値にします。
+- `AddScore` で、自分の点とチームの点の両方に足します。
+
+最後の行に注目しましょう。ユイが点を取っていなくても、チームの点は増えています。
+
+期待される出力:
+
+```text
+アオ: 3 点 (チーム 3 点)
+ユイ: 5 点 (チーム 8 点)
+アオ: 7 点 (チーム 12 点)
+ユイ: 5 点 (チーム 12 点)
+```
+</Exercise>
+
+<ConceptDiagram diagram={oopPracticeDiagrams.teamScore} />
+
+<ConceptDiagram diagram={oopPracticeDiagrams.withoutStatic} />
+
 ## static メソッド
 `static` メソッドは、`Math.Max(3, 8)` のように、引数だけで答えを出す処理に使えます。
 `this` がないので、特定のインスタンスの値を読むには、どれを使うか指定します。
@@ -99,10 +128,32 @@ static メンバーは、インスタンスを経由せず、クラス名で呼�
 
 <ConceptDiagram diagram={oopDiagrams.missingDice} />
 
+<ConceptDiagram diagram={oopPracticeDiagrams.reachFromMethod} />
+
 次のような場合に、static メソッドが向いています。
 
 - 入力だけで結果が決まる計算(温度の変換、最大値の計算など)
 - インスタンスを作る前に呼びたい処理
+
+2 つのインスタンスを受け取り、片方を返す `static` メソッドを書いてみましょう。
+
+<Exercise id="oop-static-5" title="広いほうの庭を返す" starter="oop/04-static/ex5.starter.cs" solution="oop/04-static/ex5.cs" hints={["Larger は、どちらの庭のものでもない処理です。比べたい 2 つを x と y で受け取ります。", "x と y のそれぞれに Area を呼び、広さを比べます。返すのは広さの数ではなく、庭そのものです。"]}>
+`Garden.Larger` を完成させ、2 つの庭のうち広いほうを返してください。同じ広さなら `x` を返します。
+
+呼び出した側は、返ってきた庭の `Name` を表示します。
+
+期待される出力:
+
+```text
+ハーブ園
+ハーブ園
+チューリップ園
+バラ園
+バラ園
+```
+</Exercise>
+
+<ConceptDiagram diagram={oopPracticeDiagrams.largerGarden} />
 
 ## static クラス
 `Temperature` のように、温度を変換する道具を集めたいときは `static class` と書けます。
@@ -117,6 +168,7 @@ static メンバーは、インスタンスを経由せず、クラス名で呼�
 `Math` は標準ライブラリの static クラスです。
 
 <ConceptDiagram diagram={oopDiagrams.mathResults} />
+
 自作の `Temperature` も同じ形で、関連する計算をまとめています。
 
 `static class` は道具箱のように使えます。`Temperature.ToFahrenheit(100)` を呼ぶと `212` が返ります。
@@ -150,44 +202,52 @@ static メンバーは、インスタンスを経由せず、クラス名で呼�
 
 ## 演習
 
-<Exercise id="oop-static-1" title="温度変換の static メソッド" starter="oop/04-static/ex1.starter.cs" solution="oop/04-static/ex1.cs" hints={["static メソッドの本体を書くだけです。引数 c を使います。", "return c * 9 / 5 + 32; と書きます。"]}>
-`Converter.ToFahrenheit` を完成させ、摂氏を華氏に変換してください。
-計算は整数のまま、`c * 9 / 5 + 32` で行います。
+<Exercise id="oop-static-1" title="温度変換の static メソッド" starter="oop/04-static/ex1.starter.cs" solution="oop/04-static/ex1.cs" hints={["水が沸く 100 度は華氏で 212 度、水が凍る 0 度は 32 度です。この 2 つに合うか確かめましょう。", "引数の c を使って、問題文の式をそのまま計算し、return で返します。掛け算を割り算より先にします。"]}>
+`Converter.ToFahrenheit` を完成させ、摂氏を華氏に変えてください。
+
+摂氏の温度に 9 を掛け、5 で割り、最後に 32 を足します。計算は整数のまま行います。
 
 期待される出力:
 
-```
+```text
 212
 32
 98
+-40
 ```
 </Exercise>
 
 <ConceptDiagram diagram={oopDiagrams.converterExercise} />
 
-<Exercise id="oop-static-2" title="発行枚数を数える" starter="oop/04-static/ex2.starter.cs" solution="oop/04-static/ex2.cs" hints={["Issued は、すべてのチケットで共有する枚数です。作るたびに、同じ Issued を増やします。", "コンストラクターの中で Issued++; と書きます。"]}>
-`Ticket` クラスのコンストラクターで、作られるたびに `Issued` を 1 増やしてください。
-3 枚作ったあとの値を表示します。
+<Exercise id="oop-static-2" title="発行枚数を数える" starter="oop/04-static/ex2.starter.cs" solution="oop/04-static/ex2.cs" hints={["どのチケットを作っても、増えるのは同じ 1 つの Issued です。", "コンストラクターは、1 枚作るたびに 1 回動きます。その中で、Issued を 1 増やします。"]}>
+`Ticket` のコンストラクターを完成させ、1 枚作られるたびに `Issued` を 1 増やしてください。
+
+まだ 1 枚も作っていないとき、1 枚作ったとき、3 枚作ったときの数を表示します。
 
 期待される出力:
 
-```
+```text
+発行数: 0
+発行数: 1
 発行数: 3
 ```
 </Exercise>
 
 <ConceptDiagram diagram={oopDiagrams.ticketCount} />
 
-<Exercise id="oop-static-3" title="注文番号を自動で振る" starter="oop/04-static/ex3.starter.cs" solution="oop/04-static/ex3.cs" hints={["nextId は全注文で共有される static フィールドです。", "コンストラクターで、Id = nextId; と書いたあと、nextId++; と書きます。", "順序を逆にすると、最初の注文が 1002 になってしまいます。"]}>
-`Order` のコンストラクターで、`Id` に `nextId` の値を代入し、そのあと `nextId` を 1 増やしてください。
-最初の注文の番号は 1001 です。
+<Exercise id="oop-static-3" title="注文番号を自動で振る" starter="oop/04-static/ex3.starter.cs" solution="oop/04-static/ex3.cs" hints={["先に、この注文の番号を決めます。次の番号を用意するのは、そのあとです。逆にすると、最初の注文が 1002 になります。", "共有の nextId の値を、この注文の Id に写します。それから nextId を 1 増やします。"]}>
+`Order` のコンストラクターを完成させ、注文を作るたびに 1001、1002 と続く番号を付けてください。
+
+番号は、一度決まったら変わりません。最後に、もう一度 `a` の番号を表示して確かめます。
 
 期待される出力:
 
-```
+```text
 1001
 1002
 1003
+1004
+1001
 ```
 </Exercise>
 

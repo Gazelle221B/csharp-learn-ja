@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 7
 module:
-  minutes: 30
+  minutes: 40
   level: 中級
   objectives:
     - インターフェースを定義し、クラスに実装できる
@@ -29,6 +29,7 @@ references:
 import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { interfacesDiagrams } from '../../../viz/csharp/ratio-3-oop';
+import { oopPracticeDiagrams } from '../../../viz/csharp/ratio-9-oop';
 
 USB の差込口は、機器の中身が何であっても「この形のものなら使える」と決めています。
 プログラムにも同じ考え方があり、それがインターフェース(interface)です。
@@ -96,6 +97,29 @@ USB の差込口は、機器の中身が何であっても「この形のもの�
 
 <ConceptDiagram diagram={interfacesDiagrams.visibleMembers} />
 
+本と食事は、継承関係のないクラスです。値段を読める約束を通して、合計を求めてみましょう。
+
+<Exercise id="oop07-ex4" title="本と食事の合計" starter="oop/07-interfaces/ex4.starter.cs" solution="oop/07-interfaces/ex4.cs" hints={["Total は、渡されたものが本か食事かを知らなくても計算できます。どちらにも Price があるからです。", "食事の値段は、1 皿の値段と皿の数から求めます。Total では、0 から始めて、1 つずつ取り出した品物の値段を足します。"]}>
+次の 2 つを直してください。
+
+- `Meal` の `Price` は、1 皿の値段 `unit` と皿の数 `count` から求めます。
+- `Total` は、リストにある品物の値段をすべて足して返します。
+
+水曜のリストは空です。このときは 0 を返します。
+
+期待される出力:
+
+```text
+月曜: 3200 円
+火曜: 450 円
+水曜: 0 円
+```
+</Exercise>
+
+<ConceptDiagram diagram={oopPracticeDiagrams.pricedTotal} />
+
+<ConceptDiagram diagram={oopPracticeDiagrams.totalDays} />
+
 ## 既定の実装
 
 インターフェースのメソッドには、共通で使う処理も書けます。
@@ -122,6 +146,28 @@ USB の差込口は、機器の中身が何であっても「この形のもの�
 :::
 
 <ConceptDiagram diagram={interfacesDiagrams.warningVisibility} />
+
+既定の実装をそのまま使うクラスと、自分で書き換えるクラスを作ってみましょう。
+
+<Exercise id="oop07-ex5" title="急ぎの連絡" starter="oop/07-interfaces/ex5.starter.cs" solution="oop/07-interfaces/ex5.cs" hints={["Mail に Urgent を書かなくても、既定の実装が動きます。既定の実装は、文を少し変えてから Notify に任せます。", "インターフェースの中からも、約束の Notify を呼べます。Phone では、同じ名前と同じ引数の Urgent を public で書きます。"]}>
+`INotifier` に、急ぎの連絡をする `Urgent` を用意します。
+
+- 既定の実装では、文の先頭に `至急 ` を付けて、`Notify` に渡します。「急」の後ろは半角スペース 1 つです。
+- `Phone` だけは自分で `Urgent` を書き、`受付へすぐ電話: 雨もり` の形で返します。
+
+`Mail` は直しません。
+
+期待される出力:
+
+```text
+総務へメール: 会議は 3 時
+総務へメール: 至急 雨もり
+受付へ電話: 会議は 3 時
+受付へすぐ電話: 雨もり
+```
+</Exercise>
+
+<ConceptDiagram diagram={oopPracticeDiagrams.urgentNotice} />
 
 ## よく使う標準のインターフェース
 
@@ -183,36 +229,61 @@ USB の差込口は、機器の中身が何であっても「この形のもの�
 
 ## 演習
 
-<Exercise id="oop07-ex1" title="あいさつのインターフェース" starter="oop/07-interfaces/ex1.starter.cs" solution="oop/07-interfaces/ex1.cs" hints={["`$\"こんにちは、{name} さん\"` のように、補間文字列で name を埋め込みます。", "戻り値の型は string です。2 つのクラスでそれぞれ別の文字列を返します。"]}>
-`IGreeter` を実装した 2 つのクラスの `Greet` メソッドを完成させ、次のように表示してください。
+<Exercise id="oop07-ex1" title="あいさつのインターフェース" starter="oop/07-interfaces/ex1.starter.cs" solution="oop/07-interfaces/ex1.cs" hints={["どちらのクラスも、同じ Greet という約束を守ります。返す文だけが違います。", "受け取った name を、文字列補間で文の中に入れます。記号と空白の位置は、期待される出力に合わせます。"]}>
+`IGreeter` を実装した 2 つのクラスの `Greet` を完成させてください。
+
+- `Japanese` は、`こんにちは、Ken さん` の形で返します。名前の後ろに半角スペースが 1 つ入ります。
+- `English` は、`Hello, Ken!` の形で返します。
+
+期待される出力:
 
 ```text
 こんにちは、Ken さん
+こんにちは、Mio さん
 Hello, Ken!
+Hello, Mio!
 ```
 </Exercise>
 
 <ConceptDiagram diagram={interfacesDiagrams.greeters} />
 
-<Exercise id="oop07-ex2" title="複数のインターフェースを実装する" starter="oop/07-interfaces/ex2.starter.cs" solution="oop/07-interfaces/ex2.cs" hints={["class Smartphone(string model) : ICamera, IPhone のように、カンマで区切って書きます。", "TakePhoto と Dial は public を付けて実装します。プライマリコンストラクターの model が使えます。"]}>
-`Smartphone` に `ICamera` と `IPhone` の両方を実装し、次のように表示してください。コメントアウトされた 4 行も有効にします。
+<Exercise id="oop07-ex2" title="複数のインターフェースを実装する" starter="oop/07-interfaces/ex2.starter.cs" solution="oop/07-interfaces/ex2.cs" hints={["1 つのクラスが、撮影の約束と発信の約束の両方を守ります。", "クラスの宣言の後ろに、コロンと 2 つのインターフェース名をカンマで区切って書きます。約束のメソッドは public で書き、機種の名前には model を使います。"]}>
+`Smartphone` に、`ICamera` と `IPhone` の両方を実装してください。
+
+- `TakePhoto` は、`Pixel で撮影` のように返します。
+- `Dial` は、`Pixel から 0120 に発信` のように返します。
+
+書けたら、`用意:` を表示する 1 行を消し、`TODO 2` の 8 行のコメントを外します。
+
+期待される出力:
 
 ```text
 Pixel で撮影
 Pixel から 0120 に発信
+Nova で撮影
+Nova から 117 に発信
 ```
 </Exercise>
 
 <ConceptDiagram diagram={interfacesDiagrams.smartphone} />
 
-<Exercise id="oop07-ex3" title="文字数で並べ替える" starter="oop/07-interfaces/ex3.starter.cs" solution="oop/07-interfaces/ex3.cs" hints={["class Word(string text) : IComparable<Word> と書き、public int CompareTo(Word? other) を実装します。", "Text.Length.CompareTo(other.Text.Length) で、文字数を比べられます。other が null の場合も考えます。"]}>
-`Word` クラスに `IComparable<Word>` を実装し、`Sort()` で文字数の短い順に並べてください。
+<Exercise id="oop07-ex3" title="文字数で並べ替える" starter="oop/07-interfaces/ex3.starter.cs" solution="oop/07-interfaces/ex3.cs" hints={["Sort は、2 つの単語のどちらが先かを CompareTo に尋ねます。文字数の少ないほうが先なら、負の数を返します。", "数にも CompareTo があります。自分の文字数と相手の文字数を比べます。先に、相手が null かどうかを調べます。"]}>
+`Word` に `IComparable<Word>` を実装し、文字数の短い順に並べ替えてください。
+
+- 相手が `null` のときは、正の数を返します。
+- 書けたら、`TODO 2` と `TODO 3` のコメントを外します。
+
+最後の `True` は、相手が `null` のときに正の数を返せたことを表します。
+
+期待される出力:
 
 ```text
 fig
 kiwi
+apple
 banana
-cherry
+cherries
+True
 ```
 </Exercise>
 

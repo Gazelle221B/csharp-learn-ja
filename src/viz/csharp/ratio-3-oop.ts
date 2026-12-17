@@ -279,13 +279,13 @@ export const interfacesDiagrams = {
     ],
   },
   wordSort: {
-    summary: '単語の演習では単語そのものの順ではなく文字数を比べ、fig、kiwi、6 文字の単語の順に並べます。',
+    summary: '単語の演習では単語そのものの順ではなく文字数を比べ、3 文字の fig から 8 文字の cherries まで、短い順に並べます。',
     rows: [
       [
-        { id: 'wordSort-0-0', label: '最初の並び', detail: 'banana → fig → cherry → kiwi' },
+        { id: 'wordSort-0-0', label: '最初の並び', detail: 'banana → fig → cherries → kiwi → apple' },
       ],
       [
-        { id: 'wordSort-1-0', label: '比較に使う値', detail: '6 → 3 → 6 → 4', tone: 'value' },
+        { id: 'wordSort-1-0', label: '比較に使う値', detail: '6 → 3 → 8 → 4 → 5', tone: 'value' },
       ],
       [
         { id: 'wordSort-2-0', label: 'fig と banana', detail: '3.CompareTo(6) → 負' },
@@ -294,7 +294,7 @@ export const interfacesDiagrams = {
         { id: 'wordSort-3-0', label: '短いほうを先へ', detail: 'fig が banana より前' },
       ],
       [
-        { id: 'wordSort-4-0', label: 'Sort 後', detail: 'fig → kiwi → banana → cherry', tone: 'success' },
+        { id: 'wordSort-4-0', label: 'Sort 後', detail: 'fig → kiwi → apple → banana → cherries', tone: 'success' },
       ],
     ],
     edges: [
@@ -869,7 +869,7 @@ export const genericsDiagrams = {
     summary: 'FirstOr の演習では型が同じでも空かどうかで戻る場所が変わり、要素があると先頭、空なら代わりの値を返します。',
     rows: [
       [
-        { id: 'firstExercise-0-0', label: '整数のリスト', detail: '1 ／ 2 ／ 3' },
+        { id: 'firstExercise-0-0', label: '整数のリスト', detail: '7 ／ 2 ／ 3' },
         { id: 'firstExercise-0-1', label: '整数のリスト', detail: '空' },
       ],
       [
@@ -885,7 +885,7 @@ export const genericsDiagrams = {
         { id: 'firstExercise-3-1', label: '選ぶ場所', detail: 'fallback' },
       ],
       [
-        { id: 'firstExercise-4-0', label: '返る値', detail: '1', tone: 'success' },
+        { id: 'firstExercise-4-0', label: '返る値', detail: '7', tone: 'success' },
         { id: 'firstExercise-4-1', label: '返る値', detail: '-1', tone: 'success' },
       ],
       [

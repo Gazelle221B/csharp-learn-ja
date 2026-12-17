@@ -5,6 +5,10 @@ Console.WriteLine(a.Id);
 Console.WriteLine(b.Id);
 Console.WriteLine(c.Id);
 
+Order d = new Order();
+Console.WriteLine(d.Id);
+Console.WriteLine(a.Id);    // 前の注文の番号は変わらない
+
 class Order
 {
     // 次に割り当てる番号(全注文で共有する)
@@ -14,6 +18,6 @@ class Order
 
     public Order()
     {
-        // TODO: nextId を Id に代入し、そのあとで nextId を 1 増やす
+        // TODO: この注文の番号を決め、次の注文のための番号も用意する
     }
 }

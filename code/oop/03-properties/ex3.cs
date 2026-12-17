@@ -1,5 +1,10 @@
 Product tea = new Product { Name = "お茶", Price = 200 };
-Console.WriteLine($"{tea.Name}: {tea.Price}円 (税込 {tea.PriceWithTax}円)");
+Product gum = new Product { Name = "ガム", Price = 55 };
+Product sample = new Product { Name = "試供品" };
+
+tea.Show();
+gum.Show();
+sample.Show();
 
 class Product
 {
@@ -8,4 +13,9 @@ class Product
     public int Price { get; init; }
 
     public int PriceWithTax => Price * 110 / 100;
+
+    public void Show()
+    {
+        Console.WriteLine($"{Name}: {Price}円 (税込 {PriceWithTax}円)");
+    }
 }
