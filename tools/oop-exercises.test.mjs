@@ -52,7 +52,7 @@ function rewriteAnswer(solution, edits) {
 
 /**
  * 名前: 置き換えの一覧。1 組だけのときも配列の配列で書く。
- * private・init・required の書き忘れは、出力には表れないので、ここでは確かめられない。
+ * private・init・required・abstract の書き忘れは、出力には表れないので、下の compileErrors で確かめる。
  */
 const mistakes = {
   '01-classes/ex1': {
@@ -75,6 +75,7 @@ const mistakes = {
     '残高を支払い額に置き換えた': [['Balance -= amount;', 'Balance = amount;']],
     '引いていない': [['        Balance -= amount;\n', '']],
     'いつも 200 円引いた': [['Balance -= amount;', 'Balance -= 200;']],
+    'いつも 600 円と比べた': [['amount > Balance', 'amount > 600']],
   },
   '01-classes/ex3': {
     'third が first と同じものを指す': [['Score third = new Score();', 'Score third = first;']],
@@ -174,25 +175,26 @@ const mistakes = {
     '範囲外ならどちらの端でも 0 にした': [['Math.Clamp(value, 0, 100)', 'value > 100 ? 0 : Math.Max(value, 0)']],
   },
   '03-properties/ex3': {
-    '税だけを返した': [['Price * 110 / 100', 'Price * 10 / 100']],
-    '先に割った': [['Price * 110 / 100', 'Price / 100 * 110']],
-    '10 円を足した': [['Price * 110 / 100', 'Price + 10']],
-    '税を足さない': [['Price * 110 / 100', 'Price']],
-    'いつも 220 円': [['Price * 110 / 100', '220']],
-    '1 円未満を切り上げた': [['Price * 110 / 100', '(Price * 110 + 99) / 100']],
-    '税率を 8% にした': [['Price * 110 / 100', 'Price * 108 / 100']],
+    '税だけを返した': [['Price + Price / 10', 'Price / 10']],
+    '100 で割った': [['Price + Price / 10', 'Price + Price / 100']],
+    '10 円を足した': [['Price + Price / 10', 'Price + 10']],
+    '税を足さない': [['Price + Price / 10', 'Price']],
+    'いつも 220 円': [['Price + Price / 10', '220']],
+    '1 円未満を切り上げた': [['Price + Price / 10', 'Price + (Price + 9) / 10']],
+    '税率を 8% にした': [['Price + Price / 10', 'Price + Price * 8 / 100']],
   },
   '03-properties/ex4': {
-    'ちょうど 10 L も断った': [['water + liters > 10', 'water + liters >= 10']],
-    '今の量を足さずに調べた': [['water + liters > 10', 'liters > 10']],
+    'ちょうど 10 L も断った': [['liters > 10 - water', 'liters >= 10 - water']],
+    '今の量を足さずに調べた': [['liters > 10 - water', 'liters > 10']],
     '0 以下を調べない': [['liters <= 0 || ', '']],
     '0 を受け入れた': [['liters <= 0', 'liters < 0']],
-    '上限を調べない': [[' || water + liters > 10', '']],
+    '上限を調べない': [[' || liters > 10 - water', '']],
     '断ったあとで足してしまった': [['            return;\n', '']],
-    'あふれる分だけ捨てた': [['        if (liters <= 0 || water + liters > 10)', '        if (water + liters > 10)\n        {\n            liters = 10 - water;\n        }\n        if (liters <= 0)']],
+    'あふれる分だけ捨てた': [['        if (liters <= 0 || liters > 10 - water)', '        if (liters > 10 - water)\n        {\n            liters = 10 - water;\n        }\n        if (liters <= 0)']],
     '足さずに入れ直した': [['water += liters;', 'water = liters;']],
     '断ったことを知らせない': [['            Console.WriteLine("入れられません");\n', '']],
-    '両方の条件がそろったときだけ断った': [['liters <= 0 || water', 'liters <= 0 && water']],
+    '両方の条件がそろったときだけ断った': [['liters <= 0 || liters', 'liters <= 0 && liters']],
+    '足してから比べたので、大きな量で int の上限を超えた': [['liters > 10 - water', 'water + liters > 10']],
   },
   '03-properties/ex5': {
     'ちょうど 10 では上がらない': [['Exp >= 10', 'Exp > 10']],
@@ -284,6 +286,7 @@ const mistakes = {
     '距離を入れ直した': [['        Drive(km);\n', '        Distance = km;\n']],
     '客がいないときも運賃を足した': [['        Drive(km);\n        Fare += km * 400;\n    }\n', '        Drive(km);\n    }\n\n    public new void Drive(int km)\n    {\n        base.Drive(km);\n        Fare += km * 400;\n    }\n']],
     'Distance をもう 1 つ書いた': [['    public int Fare;', '    public int Fare;\n    public new int Distance;'], ['        Drive(km);\n', '        Distance += km;\n']],
+    '運賃をいつも 2000 円にした': [['Fare += km * 400;', 'Fare = 2000;']],
   },
   '05-inheritance/ex5': {
     '「贈り物の」を付けない': [['base("贈り物の" + label, 3)', 'base(label, 3)']],
@@ -325,6 +328,8 @@ const mistakes = {
     '数字の文字列を整数にした': [['    string s =>', '    string t when int.TryParse(t, out int m) => $"整数: {m}",\n    string s =>']],
   },
   '06-polymorphism/ex4': {
+    'こどもの運賃に、初乗り 100 円を書き写した': [['base.Price(km) / 2', '(100 + km * 20) / 2']],
+    '深夜の運賃に、初乗り 100 円を書き写した': [['base.Price(km) + 500', '(100 + km * 20) + 500']],
     'こどもを上書きしない': [['    public override int Price(int km) => base.Price(km) / 2;\n', '']],
     '深夜を上書きしない': [['    public override int Price(int km) => base.Price(km) + 500;\n', '']],
     '運賃ではなく距離を半分にした': [['base.Price(km) / 2', 'base.Price(km / 2)']],
@@ -370,6 +375,7 @@ const mistakes = {
     '相手がいないときに負の数を返した': [['? 1 :', '? -1 :']],
     '相手がいないときに 0 を返した': [['? 1 :', '? 0 :']],
     '引き算の順が逆': [['Text.Length.CompareTo(other.Text.Length)', 'other.Text.Length - Text.Length']],
+    '同じ文字数でも正の数を返した': [['other is null ? 1 : Text.Length.CompareTo(other.Text.Length)', 'other is null ? 1 : Text.Length < other.Text.Length ? -1 : 1']],
   },
   '07-interfaces/ex4': {
     '最後の値段だけを返した': [['sum += item.Price;', 'sum = item.Price;']],
@@ -381,6 +387,7 @@ const mistakes = {
     '皿の数をいつも 2 にした': [['unit * count', 'unit * 2']],
     '先頭の値段を 2 回足した': [['int sum = 0;', 'int sum = items.Count > 0 ? items[0].Price : 0;']],
     '空のリストでも先頭を読んだ': [['    int sum = 0;\n    foreach (IPriced item in items)\n    {\n        sum += item.Price;\n    }', '    int sum = items[0].Price;\n    for (int i = 1; i < items.Count; i++)\n    {\n        sum += items[i].Price;\n    }']],
+    '2 つ目までしか足さない': [['    foreach (IPriced item in items)\n    {\n        sum += item.Price;\n    }', '    for (int i = 0; i < items.Count && i < 2; i++)\n    {\n        sum += items[i].Price;\n    }']],
   },
   '07-interfaces/ex5': {
     '既定の実装で Notify を使わない': [['Notify("至急 " + message)', '"至急 " + message']],
@@ -390,6 +397,7 @@ const mistakes = {
     'Mail にも Urgent を書いた': [['へメール: {message}";', 'へメール: {message}";\n\n    public string Urgent(string message) => $"{to}へすぐメール: {message}";']],
     '宛先をいつも総務にした': [['{to}へすぐ電話', '総務へすぐ電話']],
     '連絡の文をいつも同じにした': [['"至急 " + message', '"至急 会議は 3 時"']],
+    '既定の実装の文を雨もりに決めた': [['Notify("至急 " + message)', 'Notify("至急 雨もり")']],
   },
 
   '08-generics/ex1': {
@@ -433,6 +441,7 @@ const mistakes = {
     '最初に見つけた安いもので止めた': [['best = item;', 'best = item;\n            break;']],
     '先頭とだけ比べた': [['item.Price < best.Price', 'item.Price < items[0].Price']],
     '1 個のときを考えず、2 番目を返した': [['return best;', 'return items[1];']],
+    '最後の 1 つと比べない': [['    foreach (T item in items)\n    {\n        if (item.Price < best.Price)\n        {\n            best = item;\n        }\n    }', '    for (int i = 1; i < items.Count - 1; i++)\n    {\n        if (items[i].Price < best.Price)\n        {\n            best = items[i];\n        }\n    }']],
   },
 
   '09-namespaces/ex1': {
@@ -450,6 +459,8 @@ const mistakes = {
     '差をいつも 0 にした': [['Abs(left.Value - right.Value)', '0']],
     'マイナスなら 0 にした': [['Abs(left.Value - right.Value)', 'Max(left.Value - right.Value, 0)']],
     '名前の長さを比べた': [['Abs(left.Value - right.Value)', 'Abs(left.Key.Length - right.Key.Length)']],
+    '差をいつも 5 にした': [['Abs(left.Value - right.Value)', '5']],
+    '受け取った組ではなく、りんごとみかんを比べた': [['Abs(left.Value - right.Value)', 'Math.Abs(apple.Value - orange.Value)']],
   },
   '09-namespaces/ex3': {
     'Reset が何もしない': [['public void Reset() => Count = 0;', 'public void Reset() { }']],
@@ -503,10 +514,13 @@ const alternatives = {
     'if で直す': [['set => field = Math.Clamp(value, 0, 100);', 'set\n        {\n            if (value < 0) value = 0;\n            if (value > 100) value = 100;\n            field = value;\n        }']],
     'フィールドを自分で用意する': [['    public int Hp\n    {\n        get;\n        set => field = Math.Clamp(value, 0, 100);', '    private int hp;\n\n    public int Hp\n    {\n        get => hp;\n        set => hp = Math.Clamp(value, 0, 100);']],
   },
-  '03-properties/ex3': { '税を求めてから足す': [['Price * 110 / 100', 'Price + Price * 10 / 100']] },
+  '03-properties/ex3': {
+    '税を変数に入れてから足す': [['    public int PriceWithTax => Price + Price / 10;', '    public int PriceWithTax\n    {\n        get\n        {\n            int tax = Price / 10;\n            return Price + tax;\n        }\n    }']],
+    '110 を掛けてから 100 で割る': [['Price + Price / 10', 'Price * 110 / 100']],
+  },
   '03-properties/ex4': {
-    '2 回に分けて断る': [['        if (liters <= 0 || water + liters > 10)', '        if (liters <= 0)\n        {\n            Console.WriteLine("入れられません");\n            return;\n        }\n        if (water + liters > 10)']],
-    '空きの量と比べる': [['water + liters > 10', 'liters > 10 - water']],
+    '2 回に分けて断る': [['        if (liters <= 0 || liters > 10 - water)', '        if (liters <= 0)\n        {\n            Console.WriteLine("入れられません");\n            return;\n        }\n        if (liters > 10 - water)']],
+    '空きの量を変数に入れる': [['        if (liters <= 0 || liters > 10 - water)', '        int space = 10 - water;\n        if (liters <= 0 || liters > space)']],
   },
   '03-properties/ex5': { '割り算で求める': [['        while (Exp >= 10)\n        {\n            Exp -= 10;\n            Level++;\n        }', '        Level += Exp / 10;\n        Exp %= 10;']] },
 
@@ -562,6 +576,100 @@ const alternatives = {
   '09-namespaces/ex5': { 'if で値段を決める': [['            int price = sheets >= 10 ? 25 : 30;', '            int price = 30;\n            if (sheets >= 10)\n            {\n                price = 25;\n            }']] },
 };
 
+/**
+ * 出力には表れない約束を、コンパイルエラーで確かめる。名前: { edits, errors, loose }
+ * - edits: 解答への置き換え。確かめる行を足すか、約束を守らない書き方に替える。
+ * - errors: 出るはずのエラー番号。
+ * - loose: 約束を外す置き換え(edits のあとに当てる)。外すとコンパイルできることで、
+ *   エラーが約束から来ていることと、初期コードのままでは確かめる行が通ってしまうことが分かる。
+ */
+const looseProduct = [['public required string Name { get; init; }', 'public string Name { get; set; } = "";'], ['public int Price { get; init; }', 'public int Price { get; set; }']];
+const compileErrors = {
+  '03-properties/ex3': {
+    '問題文の確かめる行 1: Name を指定せずに作る': { edits: [['class Product', 'new Product { Price = 50 };\n\nclass Product']], errors: 'CS9035', loose: looseProduct },
+    '問題文の確かめる行 2: 作ったあとで Name を変える': { edits: [['class Product', 'tea.Name = "変更";\n\nclass Product']], errors: 'CS8852', loose: looseProduct },
+    '問題文の確かめる行 3: 作ったあとで Price を変える': { edits: [['class Product', 'tea.Price = 1;\n\nclass Product']], errors: 'CS8852', loose: looseProduct },
+    '問題文の確かめる 3 行をまとめて足す': { edits: [['class Product', 'new Product { Price = 50 };   // Name がない → CS9035\ntea.Name = "変更";            // 作ったあとで変える → CS8852\ntea.Price = 1;                // 作ったあとで変える → CS8852\n\nclass Product']], errors: ['CS9035', 'CS8852'], loose: looseProduct },
+  },
+  '03-properties/ex4': {
+    'water は外から変えられない': { edits: [['class WaterTank', 'tank.water = 99;\n\nclass WaterTank']], errors: 'CS0122', loose: [['private int water;', 'public int water;']] },
+  },
+  '03-properties/ex5': {
+    'Level は外から変えられない': { edits: [['class Hero', 'luna.Level = 99;\n\nclass Hero']], errors: 'CS0272', loose: [['public int Level { get; private set; }', 'public int Level { get; set; }']] },
+    'Exp は外から変えられない': { edits: [['class Hero', 'luna.Exp = 99;\n\nclass Hero']], errors: 'CS0272', loose: [['public int Exp { get; private set; }', 'public int Exp { get; set; }']] },
+  },
+
+  '05-inheritance/ex2': {
+    '基底クラスに渡さず、あとから代入した': {
+      edits: [['base(name, salary)', 'base("", 0)'], ['        TeamSize = teamSize;', '        Name = name;\n        Salary = salary;\n        TeamSize = teamSize;']],
+      errors: 'CS0200',
+      loose: [['public string Name { get; }', 'public string Name { get; set; }'], ['public int Salary { get; }', 'public int Salary { get; set; }']],
+    },
+  },
+  '05-inheritance/ex4': {
+    'Vehicle を引き継がず、Taxi に全部書き写した': {
+      edits: [['class Taxi : Vehicle\n{\n    public int Fare;', 'class Taxi\n{\n    public string Name = "";\n    public int Distance;\n    public int Fare;\n\n    public void Drive(int km)\n    {\n        Distance += km;\n    }\n\n    public void Show()\n    {\n        Console.WriteLine($"{Name}: {Distance} km");\n    }']],
+      errors: 'CS0029',
+      loose: [['Vehicle vehicle = taxi;', 'Taxi vehicle = taxi;']],
+    },
+  },
+
+  '06-polymorphism/ex1': {
+    'virtual がないと override できない': { edits: [['public virtual string Move()', 'public string Move()']], errors: 'CS0506' },
+  },
+  '06-polymorphism/ex2': {
+    '問題文の確かめ 1: override を消す': { edits: [['    public override int Pay() => monthly;\n', '']], errors: 'CS0534', loose: [['public abstract int Pay();', 'public virtual int Pay() => 0;']] },
+    '問題文の確かめ 2: 基底クラスを作る': { edits: [['abstract class Employee', 'new Employee("仮");\n\nabstract class Employee']], errors: 'CS0144', loose: [['abstract class Employee(string name)', 'class Employee(string name)'], ['public abstract int Pay();', 'public virtual int Pay() => 0;']] },
+  },
+  '06-polymorphism/ex4': {
+    'virtual がないと override できない': { edits: [['public virtual int Price(int km)', 'public int Price(int km)']], errors: 'CS0506' },
+  },
+  '06-polymorphism/ex5': {
+    '問題文の確かめ 1: override を消す': { edits: [['    public override string Wrap(string text) => $"★{text}★";\n', '']], errors: 'CS0534', loose: [['public abstract string Wrap(string text);', 'public virtual string Wrap(string text) => text;']] },
+    '問題文の確かめ 2: 基底クラスを作る': { edits: [['abstract class Frame', 'new Frame();\n\nabstract class Frame']], errors: 'CS0144', loose: [['abstract class Frame\n', 'class Frame\n'], ['public abstract string Wrap(string text);', 'public virtual string Wrap(string text) => text;']] },
+  },
+
+  '07-interfaces/ex1': {
+    'IGreeter を実装しないと、IGreeter の配列に入らない': { edits: [['class Japanese : IGreeter', 'class Japanese']], errors: 'CS0029' },
+  },
+  '07-interfaces/ex2': {
+    'IPhone を実装しないと、IPhone の変数に入らない': { edits: [['ICamera, IPhone\n', 'ICamera\n']], errors: 'CS0266' },
+  },
+  '07-interfaces/ex3': {
+    'IComparable<Word> を書かずに CompareTo だけを書いた': { edits: [[' : IComparable<Word>', '']], errors: 'CS0266' },
+  },
+  '07-interfaces/ex4': {
+    'IPriced を実装しないと、IPriced のリストに入らない': { edits: [['class Meal(string menu, int unit, int count) : IPriced', 'class Meal(string menu, int unit, int count)']], errors: 'CS0029' },
+  },
+  '07-interfaces/ex5': {
+    '既定の実装は、Mail の型からは呼べない': { edits: [['interface INotifier', 'new Mail("仮").Urgent("確かめ");\n\ninterface INotifier']], errors: 'CS1061' },
+  },
+
+  '08-generics/ex1': {
+    'Box<int> に文字列は入らない': { edits: [['class Box<T>', 'Box<int> wrong = new("abc");\n\nclass Box<T>']], errors: 'CS1503' },
+  },
+  '08-generics/ex2': {
+    '整数のリストと文字列の代わりの値は、まぜられない': { edits: [['T FirstOr<T>', 'FirstOr(new List<int>(), "なし");\n\nT FirstOr<T>']], errors: 'CS0411' },
+  },
+  '08-generics/ex3': {
+    '<T> のない IComparable にした': { edits: [['where T : IComparable<T>', 'where T : IComparable']], errors: 'CS0311' },
+    '比べられない型は渡せない': { edits: [['T Smaller<T>', 'Smaller(new object(), new object());\n\nT Smaller<T>']], errors: 'CS0311' },
+  },
+  '08-generics/ex4': {
+    'Recent<int> に文字列は入らない': { edits: [['// 今の値と、1 つ前の値を覚えておく入れ物', 'score.Set("文字");\n\n// 今の値と、1 つ前の値を覚えておく入れ物']], errors: 'CS1503' },
+  },
+  '08-generics/ex5': {
+    'IPriced を実装しない型のリストは渡せない': { edits: [['interface IPriced', 'Cheapest(new List<string>());\n\ninterface IPriced']], errors: 'CS0311' },
+  },
+
+  '09-namespaces/ex1': {
+    'using がないと、名前空間の中の Cat は見つからない': { edits: [['using Zoo.Animals;\n\n', '']], errors: 'CS0246' },
+  },
+  '09-namespaces/ex4': {
+    'Toys.Ball と Sports.Ball は別の型': { edits: [['namespace Toys', 'Sports.Ball wrong = rubber;\n\nnamespace Toys']], errors: 'CS0029' },
+  },
+};
+
 function dotnet(args) {
   return new Promise((resolve) => {
     execFile('dotnet', args, {
@@ -580,13 +688,18 @@ function dotnet(args) {
   });
 }
 
-/** 一時的な場所に答案を置き、ビルドしてから動かす。コンパイルできない答案では採点を確かめられない。 */
-async function runSource(exercise, name, source) {
+/** 一時的な場所に答案を置き、ビルドする。 */
+async function buildSource(exercise, name, source) {
   const file = path.join(workspace, exercise, `${name}.cs`);
   await mkdir(path.dirname(file), { recursive: true });
   const current = await readFile(file, 'utf8').catch(() => undefined);
   if (current !== source) await writeFile(file, source, 'utf8');
-  const build = await dotnet(['build', file, '--nologo', '--verbosity', 'quiet']);
+  return { file, build: await dotnet(['build', file, '--nologo', '--verbosity', 'quiet']) };
+}
+
+/** 一時的な場所に答案を置き、ビルドしてから動かす。コンパイルできない答案では採点を確かめられない。 */
+async function runSource(exercise, name, source) {
+  const { file, build } = await buildSource(exercise, name, source);
   assert.ok(build.ok, `${exercise} ${name} をコンパイルできません。\n${build.log}`);
   const result = await dotnet(['run', '--file', file, '--no-build', '--no-launch-profile']);
   assert.equal(result.timedOut, false, '終わらない答案です。');
@@ -603,6 +716,7 @@ test('45 問すべてにファイルがあり、よくある間違いを 3 つ�
   }
   assert.deepEqual(Object.keys(mistakes).sort(), [...exercises].sort());
   assert.deepEqual(Object.keys(alternatives).sort(), [...exercises].sort());
+  for (const name of Object.keys(compileErrors)) assert.ok(exercises.includes(name), `${name} という演習はありません。`);
   for (const name of exercises) {
     assert.ok(Object.keys(mistakes[name]).length >= 3, `${name} のよくある間違いが 3 つありません。`);
     assert.ok(Object.keys(alternatives[name]).length > 0, `${name} の別の正しい書き方が空です。`);
@@ -716,6 +830,26 @@ describe('オブジェクト指向の演習を動かして採点する', { concu
         assert.equal(result.ok && gradeOutput(expected, result.stdout).correct, false,
           'この間違いでも合格します。違いが出力に表れる入力を選んでください。');
         if (!result.ok) assert.match(result.log, /Unhandled exception/, result.log);
+      });
+    }
+  }
+});
+
+describe('出力に表れない約束を、コンパイルエラーで確かめる', { concurrency }, () => {
+  for (const [exercise, probes] of Object.entries(compileErrors)) {
+    const read = () => readFile(path.join(codeRoot, `${exercise}.cs`), 'utf8');
+    for (const [index, [name, { edits, errors, loose }]] of Object.entries(probes).entries()) {
+      test(`${exercise}: コンパイルできない — ${name}`, async () => {
+        const { build } = await buildSource(exercise, `compile-${index}`, rewriteAnswer(await read(), edits));
+        assert.equal(build.ok, false, 'コンパイルできてしまいます。約束がコードに表れていません。');
+        for (const code of [errors].flat()) {
+          assert.match(build.log, new RegExp(`error ${code}\\b`), `${code} のエラーが出ません。\n${build.log}`);
+        }
+      });
+      if (!loose) continue;
+      test(`${exercise}: 約束を外すとコンパイルできる — ${name}`, async () => {
+        const { build } = await buildSource(exercise, `loose-${index}`, rewriteAnswer(rewrite(await read(), edits), loose));
+        assert.ok(build.ok, `約束を外してもコンパイルできません。エラーが約束から来ていない恐れがあります。\n${build.log}`);
       });
     }
   }

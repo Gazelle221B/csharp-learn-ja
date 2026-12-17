@@ -1,3 +1,4 @@
+// 確かめる側(書き換えない)。Employee 型の変数から Pay を呼ぶ
 Employee[] staff =
 [
     new FullTime("佐藤", 300000),

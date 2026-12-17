@@ -127,11 +127,11 @@ public Person(string name, int age)
 受け取る値の個数や型を変えて同じ名前で用意することを、[オーバーロード](../../control-flow/06-methods/)と呼びます。
 ただし、似た処理をあちこちに書くと、あとで直すときに書き換え忘れが出ます。
 
-<ConceptDiagram diagram={oopPracticeDiagrams.chainOrRepeat} />
-
 `: this(...)` は、同じクラスの別のコンストラクターを呼ぶ書き方です。
 たとえば価格を受け取らない方からは、`0` を補って価格を受け取る方を呼びます。
 順につないで準備を 1 か所にまとめることを、コンストラクターの連鎖と呼びます。
+
+<ConceptDiagram diagram={oopPracticeDiagrams.chainOrRepeat} />
 
 <Run src="oop/02-constructors/chain.cs" />
 
@@ -168,6 +168,7 @@ public Person(string name, int age)
 
 <ConceptDiagram diagram={oopPracticeDiagrams.requiredOrOptional} />
 
+最初の例の `Person` には、あだ名の `Nickname` フィールドもあります。
 両方を組み合わせて、`new Person("Ann", 20) { Nickname = "A" }` のように書くこともできます。
 
 <ConceptDiagram diagram={oopDiagrams.combinedInitialization} />

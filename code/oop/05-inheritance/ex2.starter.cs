@@ -5,8 +5,9 @@ n.Report();
 
 class Employee
 {
-    public string Name;
-    public int Salary;
+    // 読むだけ。値を入れられるのは、このコンストラクターだけ
+    public string Name { get; }
+    public int Salary { get; }
 
     public Employee(string name, int salary)
     {

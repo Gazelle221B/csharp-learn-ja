@@ -44,10 +44,10 @@ export const oopPracticeDiagrams = {
     edges: [['tea', 'teaCtor'], ['cola', 'colaCtor'], ['water', 'waterCtor'], ['teaCtor', 'teaSet'], ['colaCtor', 'colaSet'], ['waterCtor', 'waterSet'], ['teaSet', 'teaEnd'], ['colaSet', 'colaEnd'], ['waterSet', 'waterEnd']],
   },
   tankPour: {
-    summary: '4 L 入ったタンクに 7 L を足すと 11 L になるので断ります。0 以下の量も断ります。6 L ならちょうど 10 L なので入ります。',
+    summary: '4 L 入ったタンクの空きは 10 - 4 で 6 L です。7 L は空きより多いので断ります。0 以下の量も断ります。6 L は空きと同じなので入ります。int.MaxValue のような大きな量も、足さずに空きと比べるので断れます。',
     rows: [
-      [{ id: 'now', label: '今の水', detail: '4 L', tone: 'value' }],
-      [{ id: 'seven', label: 'Pour(7)', detail: '4 + 7 = 11' }, { id: 'zero', label: 'Pour(0)', detail: '0 以下の量' }, { id: 'six', label: 'Pour(6)', detail: '4 + 6 = 10' }],
+      [{ id: 'now', label: '今の水', detail: '4 L ／ 空き 6 L', tone: 'value' }],
+      [{ id: 'seven', label: 'Pour(7)', detail: '7 は空き 6 より多い' }, { id: 'zero', label: 'Pour(0)', detail: '0 以下の量' }, { id: 'six', label: 'Pour(6)', detail: '6 は空き 6 と同じ' }],
       [{ id: 'sevenCheck', label: '10 L を超える', detail: '断る', tone: 'warning' }, { id: 'zeroCheck', label: '入れる量がない', detail: '断る', tone: 'warning' }, { id: 'sixCheck', label: 'ちょうど 10 L', detail: '受け入れる' }],
       [{ id: 'sevenEnd', label: 'タンクの水', detail: '4 L のまま' }, { id: 'zeroEnd', label: 'タンクの水', detail: '4 L のまま' }, { id: 'sixEnd', label: 'タンクの水', detail: '10 L', tone: 'success' }],
     ],
@@ -89,14 +89,14 @@ export const oopPracticeDiagrams = {
     edges: [['a', 'aArea'], ['b', 'bArea'], ['c', 'cArea'], ['aArea', 'aPick'], ['bArea', 'bPick'], ['cArea', 'cPick'], ['aPick', 'aEnd'], ['bPick', 'bEnd'], ['cPick', 'cEnd']],
   },
   taxiRide: {
-    summary: '客を乗せる Ride では、走った距離と運賃の両方が増えます。客を乗せない Drive では、距離だけが増えます。合わせて 10 km を走り、運賃は 5 km 分の 2000 円です。',
+    summary: '客を乗せる Ride では、走った距離と運賃の両方が増えます。1 回目のあとの運賃は 1200 円です。客を乗せない Drive では、距離だけが増えます。合わせて 10 km を走り、運賃は 5 km 分の 2000 円です。最後は Vehicle 型の変数から Show を呼びます。',
     rows: [
       [{ id: 'ride3', label: 'Ride(3)', detail: '客を乗せる' }],
-      [{ id: 'state3', label: 'タクシーの記録', detail: '3 km ／ 1200 円', tone: 'reference' }],
+      [{ id: 'state3', label: 'タクシーの記録', detail: '3 km ／ 1200 円\n(運賃を表示)', tone: 'reference' }],
       [{ id: 'drive5', label: 'Drive(5)', detail: '客を乗せない' }],
       [{ id: 'state5', label: 'タクシーの記録', detail: '8 km ／ 1200 円', tone: 'reference' }],
       [{ id: 'ride2', label: 'Ride(2)', detail: '客を乗せる' }],
-      [{ id: 'state2', label: 'タクシーの記録', detail: '10 km ／ 2000 円', tone: 'success' }],
+      [{ id: 'state2', label: 'タクシーの記録', detail: '10 km ／ 2000 円\n(Vehicle として Show)', tone: 'success' }],
     ],
     edges: [['ride3', 'state3'], ['state3', 'drive5'], ['drive5', 'state5'], ['state5', 'ride2'], ['ride2', 'state2']],
   },
@@ -275,8 +275,8 @@ export const oopPracticeDiagrams = {
     summary: 'Name を読むときは、どの来場者かを先に決めます。Total は全員で 1 つなので、クラス名の Visitor から読みます。',
     rows: [
       [{ id: 'askName', label: '名前を知りたい', detail: '誰の名前？' }, { id: 'askTotal', label: '合計を知りたい', detail: '全員で 1 つ' }],
-      [{ id: 'who', label: '一人を選ぶ', detail: 'ann というインスタンス', tone: 'reference' }, { id: 'cls', label: '選ばなくてよい', detail: 'Visitor というクラス', tone: 'reference' }],
-      [{ id: 'name', label: '読み方', detail: 'ann.Name', tone: 'success' }, { id: 'total', label: '読み方', detail: 'Visitor.Total', tone: 'success' }],
+      [{ id: 'who', label: '一人を選ぶ', detail: 'a というインスタンス', tone: 'reference' }, { id: 'cls', label: '選ばなくてよい', detail: 'Visitor というクラス', tone: 'reference' }],
+      [{ id: 'name', label: '読み方', detail: 'a.Name', tone: 'success' }, { id: 'total', label: '読み方', detail: 'Visitor.Total', tone: 'success' }],
     ],
     edges: [['askName', 'who'], ['askTotal', 'cls'], ['who', 'name'], ['cls', 'total']],
   },
@@ -396,11 +396,11 @@ export const oopPracticeDiagrams = {
     edges: [['int', 'intHas'], ['string', 'stringHas'], ['book', 'bookHas'], ['intHas', 'intEnd'], ['stringHas', 'stringEnd'], ['bookHas', 'bookEnd']],
   },
   taxFloor: {
-    summary: '先に 110 を掛けてから 100 で割ります。55 円は 60.5 円になるところを、整数の割り算なので 60 円です。値段を書かなかった試供品は 0 円です。',
+    summary: '税は、価格を 10 で割った数です。55 円の税は 5.5 円になるところを、整数の割り算なので 5 円です。価格に税を足すと 60 円です。値段を書かなかった試供品は 0 円です。',
     rows: [
       [{ id: 'tea', label: 'お茶', detail: '200 円' }, { id: 'gum', label: 'ガム', detail: '55 円' }, { id: 'free', label: '試供品', detail: '指定なし → 0 円' }],
-      [{ id: 'teaMul', label: '110 を掛ける', detail: '22000' }, { id: 'gumMul', label: '110 を掛ける', detail: '6050' }, { id: 'freeMul', label: '110 を掛ける', detail: '0' }],
-      [{ id: 'teaEnd', label: '100 で割る', detail: '220 円', tone: 'success' }, { id: 'gumEnd', label: '100 で割る', detail: '60 円\n(端数を切り捨て)', tone: 'success' }, { id: 'freeEnd', label: '100 で割る', detail: '0 円', tone: 'success' }],
+      [{ id: 'teaMul', label: '10 で割って税', detail: '20' }, { id: 'gumMul', label: '10 で割って税', detail: '5\n(端数を切り捨て)' }, { id: 'freeMul', label: '10 で割って税', detail: '0' }],
+      [{ id: 'teaEnd', label: '価格に足す', detail: '220 円', tone: 'success' }, { id: 'gumEnd', label: '価格に足す', detail: '60 円', tone: 'success' }, { id: 'freeEnd', label: '価格に足す', detail: '0 円', tone: 'success' }],
     ],
     edges: [['tea', 'teaMul'], ['gum', 'gumMul'], ['free', 'freeMul'], ['teaMul', 'teaEnd'], ['gumMul', 'gumEnd'], ['freeMul', 'freeEnd']],
   },
@@ -432,13 +432,13 @@ export const oopPracticeDiagrams = {
     edges: [['normal', 'normalBase'], ['child', 'childBase'], ['night', 'nightBase'], ['normalBase', 'normalEnd'], ['childBase', 'childEnd'], ['nightBase', 'nightEnd']],
   },
   totalDays: {
-    summary: '火曜はパン 150 円が 3 個で 450 円です。水曜のリストは空なので、foreach は一度も足さず、初めの 0 を返します。',
+    summary: '火曜はパン 150 円が 3 個で 450 円です。水曜のリストは空なので、foreach は一度も足さず、初めの 0 を返します。木曜は 3 つの品物を、最後の地図まで足して 2500 円です。',
     rows: [
-      [{ id: 'tue', label: '火曜のリスト', detail: 'パン 3 個' }, { id: 'wed', label: '水曜のリスト', detail: '空' }],
-      [{ id: 'tueLoop', label: '取り出す品物', detail: '1 つ' }, { id: 'wedLoop', label: '取り出す品物', detail: 'なし' }],
-      [{ id: 'tueSum', label: '合計', detail: '0 → 450', tone: 'value' }, { id: 'wedSum', label: '合計', detail: '0 のまま', tone: 'value' }],
-      [{ id: 'tueEnd', label: '表示', detail: '火曜: 450 円', tone: 'success' }, { id: 'wedEnd', label: '表示', detail: '水曜: 0 円', tone: 'success' }],
+      [{ id: 'tue', label: '火曜のリスト', detail: 'パン 3 個' }, { id: 'wed', label: '水曜のリスト', detail: '空' }, { id: 'thu', label: '木曜のリスト', detail: '絵本 ／ うどん ／ 地図' }],
+      [{ id: 'tueLoop', label: '取り出す品物', detail: '1 つ' }, { id: 'wedLoop', label: '取り出す品物', detail: 'なし' }, { id: 'thuLoop', label: '取り出す品物', detail: '3 つ' }],
+      [{ id: 'tueSum', label: '合計', detail: '0 → 450', tone: 'value' }, { id: 'wedSum', label: '合計', detail: '0 のまま', tone: 'value' }, { id: 'thuSum', label: '合計', detail: '0 → 900 → 1300\n→ 2500', tone: 'value' }],
+      [{ id: 'tueEnd', label: '表示', detail: '火曜: 450 円', tone: 'success' }, { id: 'wedEnd', label: '表示', detail: '水曜: 0 円', tone: 'success' }, { id: 'thuEnd', label: '表示', detail: '木曜: 2500 円', tone: 'success' }],
     ],
-    edges: [['tue', 'tueLoop'], ['wed', 'wedLoop'], ['tueLoop', 'tueSum'], ['wedLoop', 'wedSum'], ['tueSum', 'tueEnd'], ['wedSum', 'wedEnd']],
+    edges: [['tue', 'tueLoop'], ['wed', 'wedLoop'], ['thu', 'thuLoop'], ['tueLoop', 'tueSum'], ['wedLoop', 'wedSum'], ['thuLoop', 'thuSum'], ['tueSum', 'tueEnd'], ['wedSum', 'wedEnd'], ['thuSum', 'thuEnd']],
   },
 } satisfies Record<string, ConceptDiagram>;

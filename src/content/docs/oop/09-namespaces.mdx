@@ -89,6 +89,8 @@ import { programReadingDiagrams } from '../../../viz/csharp/program-reading-diag
 
 今は、4 つともおもちゃのボールです。試合用の `leather` と `match` を、`Sports` の `Ball` に直してください。
 
+`Toys.Ball` と `Sports.Ball` は、名前が同じでも別の型です。`Sports.Ball` の変数に `Toys.Ball` を入れると、エラー(`CS0029`)になります。
+
 期待される出力:
 
 ```text
@@ -357,12 +359,13 @@ Zoo.Animals.Cat
 <ConceptDiagram diagram={oopPracticeDiagrams.zooName} />
 
 <Exercise id="oop09-ex2" title="using を使って短く書く" starter="oop/09-namespaces/ex2.starter.cs" solution="oop/09-namespaces/ex2.cs" hints={["使う名前が 2 つあります。Pow は Math のメソッド、Pair は自分で付ける別名です。どちらもファイルの先頭で決めます。", "1 行目は using static で System.Math を指定します。2 行目は、文字列の Key と整数の Value の組に、Pair という別名を付けます。差は、Math の絶対値を求めるメソッドでマイナスをなくします。"]}>
-ファイルの先頭に `using` を 2 行書いて、下の 8 行を動かしてください。
+ファイルの先頭に `using` を 2 行書いて、下の 10 行を動かしてください。
 
 - `Math` の静的メンバーを、型名なしで呼べるようにします。
 - `(string Key, int Value)` に、`Pair` という別名を付けます。
 
 `using を書く前` を表示する行は消します。最後に、`Gap` が 2 つの `Value` の差を返すように直します。逆の順に渡しても、同じ差になります。
+`Gap` の中では、受け取った `left` と `right` だけを使います。ぶどうとりんごの組では、差が 9 になります。
 
 期待される出力:
 
@@ -372,6 +375,7 @@ Zoo.Animals.Cat
 みかん=8
 差: 5
 差: 5
+差: 9
 ```
 </Exercise>
 

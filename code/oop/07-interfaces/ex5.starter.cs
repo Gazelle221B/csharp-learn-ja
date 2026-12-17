@@ -1,9 +1,11 @@
+// 確かめる側(書き換えない)。INotifier 型の変数から呼ぶ
 INotifier[] notifiers = [new Mail("総務"), new Phone("受付")];
 
 foreach (INotifier n in notifiers)
 {
     Console.WriteLine(n.Notify("会議は 3 時"));
     Console.WriteLine(n.Urgent("雨もり"));
+    Console.WriteLine(n.Urgent("停電"));
 }
 
 interface INotifier

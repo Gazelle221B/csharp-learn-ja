@@ -6,9 +6,11 @@ bus.Show();
 Taxi taxi = new Taxi();
 taxi.Name = "タクシー";
 taxi.Ride(3);
-taxi.Drive(5);      // 客を乗せずに走る
+Console.WriteLine($"運賃: {taxi.Fare} 円");
+taxi.Drive(5);              // 客を乗せずに走る
 taxi.Ride(2);
-taxi.Show();
+Vehicle vehicle = taxi;     // Taxi は Vehicle として扱える
+vehicle.Show();
 Console.WriteLine($"運賃: {taxi.Fare} 円");
 
 class Vehicle

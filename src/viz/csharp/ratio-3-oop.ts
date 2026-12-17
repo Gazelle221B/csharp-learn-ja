@@ -1386,7 +1386,7 @@ export const propertiesDiagrams = {
       ],
       [
         { id: 'productExercise-2-0', label: '作成後に名前を読む', detail: 'お茶' },
-        { id: 'productExercise-2-1', label: 'PriceWithTax を読む', detail: '200 × 110 ÷ 100' },
+        { id: 'productExercise-2-1', label: 'PriceWithTax を読む', detail: '200 + 200 ÷ 10' },
       ],
       [
         { id: 'productExercise-3-0', label: '表示に使う名前', detail: 'お茶' },

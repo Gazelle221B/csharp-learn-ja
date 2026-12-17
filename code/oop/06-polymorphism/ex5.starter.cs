@@ -1,3 +1,4 @@
+// 確かめる側(書き換えない)。Frame 型の変数から Print を呼ぶ
 Frame[] frames = [new StarFrame(), new BoxFrame()];
 string[] words = ["夏", "おはよう"];
 

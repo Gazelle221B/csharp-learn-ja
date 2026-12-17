@@ -10,6 +10,9 @@ w.Show();
 w.Pay(600);         // 残高とちょうど同じ
 w.Show();
 
+w.Pay(1);           // 残高が 0 円のとき
+w.Show();
+
 class Wallet
 {
     public int Balance;

@@ -86,20 +86,27 @@ Dog d = new Animal();   // エラー。Animal は Dog とは限らない
 
 基底クラスの計算を `base.` で呼び、その結果を使って運賃を決めてみましょう。
 
-<Exercise id="oop06-ex4" title="3 種類の運賃" starter="oop/06-polymorphism/ex4.starter.cs" solution="oop/06-polymorphism/ex4.cs" hints={["初めの 100 円や 1 km 20 円を、もう一度書く必要はありません。ふつうの運賃を求めてから、割引や追加をします。", "Price を override します。基底クラスの処理は base を付けて呼び、同じ km を渡します。戻ってきた運賃を使って計算します。"]}>
+<Exercise id="oop06-ex4" title="3 種類の運賃" starter="oop/06-polymorphism/ex4.starter.cs" solution="oop/06-polymorphism/ex4.cs" hints={["初乗りの BaseFee や 1 km 20 円を、もう一度書く必要はありません。ふつうの運賃を求めてから、割引や追加をします。", "Price を override します。基底クラスの処理は base を付けて呼び、同じ km を渡します。戻ってきた運賃を使って計算します。"]}>
 ふつうの運賃は、`Fare` の `Price` に書いてあります。これを使って、2 つのクラスで `Price` を上書きしてください。
 
 - `ChildFare` は、ふつうの運賃の半額です。
 - `NightFare` は、ふつうの運賃に 500 円足します。
 
-`100 + km * 20` は書き写しません。`Fare` の運賃を変えれば、2 つの運賃も一緒に変わるようにします。
+`BaseFee + km * 20` は書き写さず、`base.Price(km)` を呼びます。`Fare` の運賃を変えれば、2 つの運賃も一緒に変わるようにします。
+
+先頭のコードは、初乗りが 100 円と 200 円の 2 通りを、`Fare` 型の変数から呼んで確かめます。書き換えません。
 
 期待される出力:
 
 ```text
+初乗り 100 円
 ふつう: 3 km 160 円、10 km 300 円
 こども: 3 km 80 円、10 km 150 円
 深夜: 3 km 660 円、10 km 800 円
+初乗り 200 円
+ふつう: 3 km 260 円、10 km 400 円
+こども: 3 km 130 円、10 km 200 円
+深夜: 3 km 760 円、10 km 900 円
 ```
 </Exercise>
 
@@ -171,6 +178,11 @@ Dog d = new Animal();   // エラー。Animal は Dog とは限らない
 
 `Print` は直しません。文字数には、付けた記号も入ります。
 
+`abstract` は出力に表れません。合格したら、次の 2 つを 1 つずつ試し、エラーになるかを確かめてから元に戻します。
+
+- `StarFrame` の `override` の行を消す → 書き忘れの `CS0534`
+- `abstract class Frame` の行のすぐ上に `new Frame();` を足す → 作れない `CS0144`
+
 期待される出力:
 
 ```text
@@ -232,6 +244,8 @@ Dog d = new Animal();   // エラー。Animal は Dog とは限らない
 
 `Vehicle` をそのまま作ったときは、今までどおり `進む` を返します。
 
+`Vehicle` の `Move` の中で `this is Car` のように型で分けても、出力は同じです。それでは種類を足すたびに `Vehicle` を直すので、`virtual` と `override` で書きます。
+
 期待される出力:
 
 ```text
@@ -250,6 +264,11 @@ Dog d = new Animal();   // エラー。Animal は Dog とは限らない
 - `PartTime` は、時給 `hourly` と時間 `hours` を掛けた額を返します。
 
 `class FullTime(...) : Employee(name)` の `Employee(name)` は、受け取った名前を基底クラスに渡す書き方です。
+
+`abstract` は出力に表れません。合格したら、次の 2 つを 1 つずつ試し、エラーになるかを確かめてから元に戻します。
+
+- `FullTime` の `override` の行を消す → 書き忘れの `CS0534`
+- `abstract class Employee` の行のすぐ上に `new Employee("仮");` を足す → 作れない `CS0144`
 
 期待される出力:
 

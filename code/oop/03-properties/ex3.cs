@@ -12,7 +12,7 @@ class Product
 
     public int Price { get; init; }
 
-    public int PriceWithTax => Price * 110 / 100;
+    public int PriceWithTax => Price + Price / 10;
 
     public void Show()
     {

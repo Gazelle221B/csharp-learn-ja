@@ -190,6 +190,7 @@ import ProgramReadingShelf from '../../../viz/csharp/program-reading-shelf.astro
 - 同じ値段のものがあれば、先にあるほうを返します。
 
 リストには、必ず 1 つ以上入っています。戻り値は `Book` や `Meal` のままなので、呼び出した側で `Title` や `Menu` を読めます。
+最後の `shelf` は、いちばん後ろの漫画がいちばん安いリストです。最後の 1 つまで比べます。
 
 期待される出力:
 
@@ -197,6 +198,7 @@ import ProgramReadingShelf from '../../../viz/csharp/program-reading-shelf.astro
 絵本
 うどん
 おにぎり
+漫画
 ```
 </Exercise>
 
@@ -309,12 +311,14 @@ x
 
 <ConceptDiagram diagram={oopPracticeDiagrams.firstStrings} />
 
-<Exercise id="oop08-ex3" title="小さいほうを返す" starter="oop/08-generics/ex3.starter.cs" solution="oop/08-generics/ex3.cs" hints={["どんな型でも < が使えるとは限りません。大小を比べるメソッドを持つ型だけに限れば、そのメソッドを呼べます。", "型パラメーターに where で IComparable の条件を付けます。CompareTo の結果が負なら左、正なら右が小さい値です。"]}>
+<Exercise id="oop08-ex3" title="小さいほうを返す" starter="oop/08-generics/ex3.starter.cs" solution="oop/08-generics/ex3.cs" hints={["どんな型でも < が使えるとは限りません。大小を比べるメソッドを持つ型だけに限れば、そのメソッドを呼べます。", "型パラメーターに where で IComparable<T> の条件を付けます。CompareTo の結果が負なら左、正なら右が小さい値です。"]}>
 `Smaller` を、整数以外にも使えるジェネリックメソッドにしてください。
 
 型パラメーターには、`IComparable<T>` を実装する型だけという制約を付けます。
 
-書けたら、`TODO 2` の 3 行のコメントを外します。`string` は、文字数ではなく辞書の順で比べます。
+書けたら、`TODO 2` の 4 行のコメントを外します。`string` は、文字数ではなく辞書の順で比べます。
+
+最後の `Mark` は、`IComparable<Mark>` だけを実装した型です。`<T>` のない `where T : IComparable` では、`Mark` を渡せずにエラー(`CS0311`)になります。
 
 期待される出力:
 
@@ -324,6 +328,7 @@ x
 apple
 fig
 2.5
+65
 ```
 </Exercise>
 

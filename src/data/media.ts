@@ -361,7 +361,7 @@ export const mediaItems: Record<MediaId, MediaItem> = {
     image: polymorphismDispatch,
     video: polymorphismDispatchVideo,
     alt: '小さなロボットが、先の光るつえを持って立ち、その前に赤い太鼓、金色のチャイム、青い笛が並ぶ絵。動画では、太鼓、チャイム、笛の順に光り、光の輪の色が楽器ごとに変わる',
-    caption: 'ロボットの合図は、どの楽器にも同じです。それでも太鼓は太鼓の、笛は笛の音で応えます。合図が呼び出し、鳴り方がそれぞれの override です。',
+    caption: '同じ合図でも、楽器ごとに違う色の光の輪が広がります。同じ呼び出しに対して、相手ごとに違う動きになるのが多態性です。',
   },
   'abstract-mold': {
     image: abstractMold,

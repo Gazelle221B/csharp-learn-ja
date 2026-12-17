@@ -5,6 +5,7 @@ tank.Show();
 tank.Pour(7);       // 合わせて 11 L になる
 tank.Pour(-3);
 tank.Pour(0);
+tank.Pour(int.MaxValue);    // int でいちばん大きな数
 tank.Show();
 
 tank.Pour(6);       // ちょうど 10 L
@@ -17,6 +18,7 @@ class WaterTank
     public void Pour(int liters)
     {
         // TODO: 0 以下の量と、合わせて 10 L を超える量は断る
+        //       (足すと int の上限を超える量もあるので、空きの量 10 - water と比べる)
         water += liters;
     }
 

@@ -7,11 +7,13 @@ List<Book> books =
 ];
 List<Meal> meals = [new("カレー", 700), new("うどん", 450), new("そば", 450)];
 List<Meal> one = [new("おにぎり", 130)];
+List<Book> shelf = [new("小説", 1500), new("雑誌", 800), new("漫画", 500)];    // 最後がいちばん安い
 
-// 戻り値は Book や Meal のままなので、Title や Menu も読める
+// 確かめる側(書き換えない)。戻り値は Book や Meal のままなので、Title や Menu も読める
 Console.WriteLine(Cheapest(books).Title);
 Console.WriteLine(Cheapest(meals).Menu);
 Console.WriteLine(Cheapest(one).Menu);
+Console.WriteLine(Cheapest(shelf).Title);
 
 // いちばん安いものを返す。同じ値段なら、先にあるほうを返す
 // TODO 1: T を、Price を読める型に限定する

@@ -5,6 +5,7 @@ tank.Show();
 tank.Pour(7);       // 合わせて 11 L になる
 tank.Pour(-3);
 tank.Pour(0);
+tank.Pour(int.MaxValue);    // int でいちばん大きな数
 tank.Show();
 
 tank.Pour(6);       // ちょうど 10 L
@@ -16,7 +17,7 @@ class WaterTank
 
     public void Pour(int liters)
     {
-        if (liters <= 0 || water + liters > 10)
+        if (liters <= 0 || liters > 10 - water)
         {
             Console.WriteLine("入れられません");
             return;

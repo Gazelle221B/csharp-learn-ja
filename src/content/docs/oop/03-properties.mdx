@@ -81,7 +81,7 @@ import { oopPracticeDiagrams } from '../../../viz/csharp/ratio-9-oop';
 
 `private` のフィールドを、メソッドだけが変えられるようにします。
 
-<Exercise id="oop-props-4" title="タンクに水を入れる" starter="oop/03-properties/ex4.starter.cs" solution="oop/03-properties/ex4.cs" hints={["先に、断る場合を考えます。0 以下の量と、今の量と合わせて 10 L を超える量の 2 つです。", "2 つの条件を「または」でつなぎます。断るときは、表示したあとにメソッドを終えて、水を足さないようにします。"]}>
+<Exercise id="oop-props-4" title="タンクに水を入れる" starter="oop/03-properties/ex4.starter.cs" solution="oop/03-properties/ex4.cs" hints={["先に、断る場合を考えます。0 以下の量と、今の量と合わせて 10 L を超える量の 2 つです。超えるかどうかは、10 から今の量を引いた空きと比べます。", "2 つの条件を「または」でつなぎます。断るときは、表示したあとにメソッドを終えて、水を足さないようにします。"]}>
 10 L まで入るタンクがあります。`WaterTank` の `Pour` を直し、次の量は断ってください。
 
 - 0 以下の量
@@ -89,10 +89,14 @@ import { oopPracticeDiagrams } from '../../../viz/csharp/ratio-9-oop';
 
 断るときは `入れられません` と表示し、水の量は変えません。ちょうど 10 L になる量は入れられます。
 
+`int.MaxValue` は `int` でいちばん大きな数です。`water + liters` と足すと `int` の上限を超えるので、足さずに空きの量 `10 - water` と比べます。
+`water` の `private` は残します。外から `tank.water = 99;` と書くとエラー(`CS0122`)になる形が正解です。
+
 期待される出力:
 
 ```text
 水: 4 L
+入れられません
 入れられません
 入れられません
 入れられません
@@ -179,6 +183,8 @@ import { oopPracticeDiagrams } from '../../../viz/csharp/ratio-9-oop';
 `Level` と `Exp` は、外からは読むだけです。値を変えるのは `Gain` だけにします。
 
 `Gain` を完成させて、経験値が 10 たまるごとに、その 10 を使ってレベルを 1 上げてください。余った経験値は残します。
+
+`private set` は残します。外から `luna.Level = 99;` と書くとエラー(`CS0272`)になる形が正解です。
 
 期待される出力:
 
@@ -273,15 +279,23 @@ C# 14 では、`field` キーワードで、コンパイラが用意した裏の
 
 <ConceptDiagram diagram={propertiesDiagrams.hpExercise} />
 
-<Exercise id="oop-props-3" title="商品クラスを安全にする" starter="oop/03-properties/ex3.starter.cs" solution="oop/03-properties/ex3.cs" hints={["値を入れられるのを作るときだけにする書き方と、指定を忘れさせない書き方があります。上の Member を見返しましょう。", "税込価格は、先に 110 を掛けてから 100 で割ります。整数の割り算なので、1 円未満は自然に切り捨てられます。"]}>
+<Exercise id="oop-props-3" title="商品クラスを安全にする" starter="oop/03-properties/ex3.starter.cs" solution="oop/03-properties/ex3.cs" hints={["値を入れられるのを作るときだけにする書き方と、指定を忘れさせない書き方があります。上の Member を見返しましょう。", "税は、価格を 10 で割った数です。整数の割り算なので、1 円未満は自然に切り捨てられます。価格に税を足して返します。"]}>
 `Product` クラスを、次のように直してください。
 
-- `Name` は、必ず指定させます。作るときだけ設定できます。
-- `Price` も、作るときだけ設定できます。
-- `PriceWithTax` は、税率 10% を足した価格を返します。1 円未満は切り捨てます。
+- `Name` に `required` を付けて、必ず指定させます。`set` は `init` に替えて、作るときだけ設定できるようにします。
+- `Price` も、`set` を `init` に替えます。
+- `PriceWithTax` は、税率 10% を足した価格を返します。1 円未満は切り捨てます。価格は 0 円以上とします。
 
-`Name` と `Price` の直し忘れは、出力には表れません。
-合格したら、`new Product { Price = 50 }` の行を足してみてください。`Name` がないというエラーになれば、直せています。確かめたら、その行は消します。
+`required` と `init` は出力に表れないので、税込価格だけを直しても合格します。
+合格したら、`class Product` の行のすぐ上に次の 3 行を足して、実行してください。
+
+```csharp
+new Product { Price = 50 };   // Name がない → CS9035
+tea.Name = "変更";            // 作ったあとで変える → CS8852
+tea.Price = 1;                // 作ったあとで変える → CS8852
+```
+
+3 つともエラーになれば、直せています。確かめたら、足した 3 行は消します。
 
 期待される出力:
 
