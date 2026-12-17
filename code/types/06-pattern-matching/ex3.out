@@ -1,5 +1,9 @@
 [] => コマンドなし
 [help] => 使い方を表示
+[help me] => 不明なコマンド
+[add] => まとめて追加: 0 個
 [add milk] => 追加: milk
 [add bread butter] => まとめて追加: 2 個
+[add egg salt tea] => まとめて追加: 3 個
 [remove milk] => 不明なコマンド
+[remove egg salt] => 不明なコマンド

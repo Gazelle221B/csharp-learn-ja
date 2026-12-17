@@ -1,9 +1,10 @@
-string[] inputs = ["High", "low", "Urgent", "Normal"];
+string[] inputs = ["High", "low", "nORMAL", "Urgent", "5", "7"];
 
 foreach (string text in inputs)
 {
     // TODO: 大文字・小文字を区別せずに Priority へ変換する。
-    //       成功したら「<入力> -> <名前>(<数値>)」、失敗したら「<入力> -> 不明」と表示する。
+    //       変換できて、定義にもある値なら「<入力> -> <名前>(<数値>)」、
+    //       そうでなければ「<入力> -> 不明」と表示する。
 }
 
 enum Priority

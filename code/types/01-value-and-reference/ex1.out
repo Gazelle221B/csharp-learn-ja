@@ -1,1 +1,4 @@
-a=10, b=50
+struct: a=10, b=50
+struct: a=20, b=50
+class : c=50, d=50
+class : c=20, d=20

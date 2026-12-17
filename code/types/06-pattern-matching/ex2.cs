@@ -1,9 +1,14 @@
 var tickets = new[]
 {
-    new Ticket(5, false),
-    new Ticket(30, false),
-    new Ticket(70, false),
+    new Ticket(3, false),
+    new Ticket(5, true),
+    new Ticket(6, false),
     new Ticket(30, true),
+    new Ticket(30, false),
+    new Ticket(64, false),
+    new Ticket(65, false),
+    new Ticket(70, true),
+    new Ticket(80, false),
 };
 
 foreach (var t in tickets)

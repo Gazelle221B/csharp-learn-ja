@@ -3,9 +3,16 @@ var items = new List<Item>
     new("pen", 3),
     new("note", 2),
     new("pen", 5),
+    new("clip", 4),
+    new("note", 1),
 };
 
-// TODO: 名前ごとの数量を合計して、「名前: 合計」の形で表示する(出現順)
-//       ヒント: Dictionary<string, int> を使う
+var totals = new Dictionary<string, int>();
+// TODO: items を分解しながら回し、名前ごとの数量を totals に足していく
+
+foreach (var (name, total) in totals)
+{
+    Console.WriteLine($"{name}: {total}");
+}
 
 record Item(string Name, int Count);

@@ -2,9 +2,13 @@ var inputs = new[]
 {
     new string[] { },
     ["help"],
+    ["help", "me"],
+    ["add"],
     ["add", "milk"],
     ["add", "bread", "butter"],
+    ["add", "egg", "salt", "tea"],
     ["remove", "milk"],
+    ["remove", "egg", "salt"],
 };
 
 foreach (var cmd in inputs)

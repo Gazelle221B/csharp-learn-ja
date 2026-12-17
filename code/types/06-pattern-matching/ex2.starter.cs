@@ -1,9 +1,14 @@
 var tickets = new[]
 {
-    new Ticket(5, false),
-    new Ticket(30, false),
-    new Ticket(70, false),
+    new Ticket(3, false),
+    new Ticket(5, true),
+    new Ticket(6, false),
     new Ticket(30, true),
+    new Ticket(30, false),
+    new Ticket(64, false),
+    new Ticket(65, false),
+    new Ticket(70, true),
+    new Ticket(80, false),
 };
 
 foreach (var t in tickets)
@@ -12,7 +17,7 @@ foreach (var t in tickets)
 }
 
 // TODO: プロパティパターンで料金を決める(上から順に判定)
-//       Age が 6 未満 => 0、IsStudent が true => 500、Age が 65 以上 => 700、それ以外 => 1000
+//       6 歳未満は 0、学生は 500、65 歳以上は 700、それ以外は 1000
 int Price(Ticket t)
 {
     return 0;

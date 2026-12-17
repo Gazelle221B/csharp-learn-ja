@@ -1,11 +1,30 @@
 Style style = Style.None;
 
-// TODO: Bold と Underline を追加する
-// TODO: Italic を追加してから、すぐ取り除く(最終的には Italic を含まない)
+style = Add(style, Style.Bold | Style.Underline);
+Console.WriteLine($"太字と下線を追加: {style}");
+style = Add(style, Style.Italic);
+Console.WriteLine($"斜体を追加: {style}");
+style = Add(style, Style.Italic);
+Console.WriteLine($"もう一度追加: {style}");
 
-Console.WriteLine(style);
-Console.WriteLine($"Bold を含む: {style.HasFlag(Style.Bold)}");
-Console.WriteLine($"Italic を含む: {style.HasFlag(Style.Italic)}");
+style = Remove(style, Style.Italic);
+Console.WriteLine($"斜体を外す: {style}");
+style = Remove(style, Style.Italic);
+Console.WriteLine($"もう一度外す: {style}");
+style = Remove(style, Style.Bold | Style.Italic);
+Console.WriteLine($"太字と斜体を外す: {style}");
+
+// TODO 1: current に item を追加した値を返す
+Style Add(Style current, Style item)
+{
+    return current;
+}
+
+// TODO 2: current から item を取り除いた値を返す
+Style Remove(Style current, Style item)
+{
+    return current;
+}
 
 [Flags]
 enum Style

@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 7
 module:
-  minutes: 30
+  minutes: 40
   level: 上級
   objectives:
     - 参照の等値性と値の等値性の違いを説明できる
@@ -30,9 +30,10 @@ references:
   - title: "Microsoft Learn: インデクサー"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/programming-guide/indexers/
 ---
-import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { equalityDiagrams } from '../../../viz/csharp/ratio-7-equality';
+import { typesPracticeDiagrams } from '../../../viz/csharp/ratio-8-types';
 
 `1 + 2` や `a == b` のように、`int` では計算や比較ができます。
 自分で作った `Money` や `Vector` でも、`+` や `==` の動きを決められます。
@@ -44,8 +45,10 @@ import { equalityDiagrams } from '../../../viz/csharp/ratio-7-equality';
 
 「同じ」には、2 通りの意味があります。
 
-- **参照の等値性**: 同じオブジェクト(同じ場所)を指している。
-- **値の等値性**: 中身が等しい。
+- **参照の等値性**: 同じオブジェクト(同じ場所)を指している。2 人が、同じ 1 冊の本を見ているような状態。
+- **値の等値性**: 中身が等しい。2 人が、同じ題名の本を 1 冊ずつ持っているような状態。
+
+<MediaFigure id="value-vs-ref-equality" />
 
 何も定義していない `class` では、`==` も `Equals` も **参照の等値性** です。中身が同じでも、`new` を 2 回していれば別物になります。
 
@@ -108,6 +111,28 @@ import { equalityDiagrams } from '../../../viz/csharp/ratio-7-equality';
 ハッシュコードが変わると、保存した場所と探す場所がずれてしまいます。
 :::
 
+比べる値が 2 つ以上あるときは、`HashCode.Combine(Row, Number)` のように並べて渡します。2 つの値から、1 つのハッシュコードを作ってくれます。
+
+<Exercise id="types-equality-4" title="同じ席を見つけられるようにする" starter="types/07-equality-and-operators/ex4.starter.cs" solution="types/07-equality-and-operators/ex4.cs" hints={["Equals では、本文の GoodKey と同じように、obj が Seat かを調べながら other に取り出します。続けて、Row と Number の 2 つを && でつないで比べます。", "GetHashCode では、Equals で比べた 2 つの値を、両方とも HashCode.Combine に渡します。"]}>
+`Seat` の `Equals` と `GetHashCode` を完成させてください。列 `Row` と番号 `Number` の **両方** が同じなら、別々に `new` した席でも等しいと判定します。
+
+「A1 は予約済み」の行は、`Equals` だけを直しても `True` になりません。`HashSet` が、ハッシュコードで探す場所を絞るからです。
+
+期待される出力:
+
+```text
+同じ席: True
+列だけ違う: False
+番号だけ違う: False
+別の型: False
+A1 は予約済み: True
+A2 は予約済み: False
+null: False
+```
+</Exercise>
+
+<ConceptDiagram diagram={typesPracticeDiagrams.seatFields} />
+
 ## IEquatable&lt;T&gt; と == / != を実装する
 
 `IEquatable<T>` は、「同じ T 型の値と比べる Equals を持つ」という約束です。
@@ -159,6 +184,24 @@ public static Vec operator +(Vec left, Vec right) => new(left.X + right.X, left.
 
 <ConceptDiagram diagram={equalityDiagrams.conversion} />
 
+演算子の中身は、ふつうのメソッドと同じです。1 行で書けないときは、`{ }` の中で順に計算し、最後に新しい値を `return` します。
+
+<Exercise id="types-equality-5" title="時間の足し算を定義する" starter="types/07-equality-and-operators/ex5.starter.cs" solution="types/07-equality-and-operators/ex5.cs" hints={["まず実行して、0 分 60 秒や 3 分 75 秒という、おかしな時間になることを確かめます。60 秒は 1 分に直します。", "秒の合計を 60 で割った商が、繰り上げる分です。分の合計に足します。秒に残すのは、60 で割ったあまりです。"]}>
+`Duration` は、何分何秒という時間の長さを表す型です。`+` の中身を直し、秒が 60 以上になったら分へ繰り上げてください。
+
+繰り上がらない組、ちょうど 60 秒になる組、60 秒を超える組の 3 つで確かめます。
+
+期待される出力:
+
+```text
+1 分 10 秒 + 2 分 20 秒 = 3 分 30 秒
+0 分 30 秒 + 0 分 30 秒 = 1 分 0 秒
+2 分 50 秒 + 1 分 25 秒 = 4 分 15 秒
+```
+</Exercise>
+
+<ConceptDiagram diagram={typesPracticeDiagrams.durationCarry} />
+
 :::caution
 情報が失われる変換や、例外を起こしうる変換は、`implicit` ではなく `explicit` にします。
 また、意味が直感的でない演算子(たとえば、ユーザー情報の `+` で何かを連結するなど)は、読む人を混乱させます。数学的に自然な型(ベクトル、金額、分数など)に限って使いましょう。
@@ -196,43 +239,65 @@ public int this[string name]
 
 ## 演習
 
-<Exercise id="types-equality-1" title="値で比較できる Point2 を完成させる" starter="types/07-equality-and-operators/ex1.starter.cs" solution="types/07-equality-and-operators/ex1.cs" hints={["`Equals(Point2? other)` は、`other is not null && X == other.X && Y == other.Y` です。", "`GetHashCode` は `HashCode.Combine(X, Y)` です。", "`==` は `left is null ? right is null : left.Equals(right)` と書きます。"]}>
-`Point2` の `Equals`、`GetHashCode`、`==`、`!=` を完成させ、X と Y が同じなら等しいと判定されるようにしてください。
+<Exercise id="types-equality-1" title="値で比較できる Point2 を完成させる" starter="types/07-equality-and-operators/ex1.starter.cs" solution="types/07-equality-and-operators/ex1.cs" hints={["Equals では、other が null でないこと、X が同じこと、Y が同じことの 3 つを && でつなぎます。ハッシュコードは、X と Y の両方から作ります。", "== は、まず left が null かを調べます。null なら right も null かどうかが答えです。null でなければ Equals に任せます。!= は == の結果を ! で逆にします。"]}>
+`Point2` の `Equals`、`GetHashCode`、`==`、`!=` を完成させてください。X と Y が両方とも同じなら、別々に `new` したオブジェクトでも等しいと判定します。
+
+次の場合も、正しく判定できるようにします。
+
+- 数を入れ替えた `c`、Y だけ違う `d`、X だけ違う `e` は、どれも等しくない
+- null どうしは等しい。null と `Point2` は、どちらを左に書いても等しくなく、例外も起きない
+- 5 つを `HashSet` に入れると、同じ値の `a` と `b` は 1 つにまとまる
 
 期待される出力:
 
 ```text
-a == b: True
-a == c: False
-Equals: True
-集合の要素数: 2
+b と同じ: True, 違う: False
+c と同じ: False, 違う: True
+d と同じ: False, 違う: True
+e と同じ: False, 違う: True
+null どうし: True, 違う: False
+Equals: True, False
+集合の要素数: 4
+null と同じ: False, False, False
 ```
 </Exercise>
 
-<Exercise id="types-equality-2" title="金額の演算子を定義する" starter="types/07-equality-and-operators/ex2.starter.cs" solution="types/07-equality-and-operators/ex2.cs" hints={["`new(l.Yen + r.Yen)` のように、新しい `Money` を返します。", "`>` と `<` は、`Yen` どうしを比較した `bool` を返します。"]}>
-`Money` 構造体に、`+`、`*`(`Money` と `int`)、`>`、`<` の各演算子を定義してください。`300 円 × 3 + 50 円` の合計と、900 円との大小を表示します。
+<ConceptDiagram diagram={typesPracticeDiagrams.nullSides} />
+
+<Exercise id="types-equality-2" title="金額の演算子を定義する" starter="types/07-equality-and-operators/ex2.starter.cs" solution="types/07-equality-and-operators/ex2.cs" hints={["+ と * は、Yen を計算した結果から、新しい Money を作って返します。元の Money は変えません。", "> と < は、左の Yen と右の Yen を比べた結果をそのまま返します。同じ金額のときは、どちらも False です。"]}>
+`Money` 構造体に、`+`、`*`(`Money` と `int`)、`>`、`<` の各演算子を定義してください。
+300 円を 3 個と 50 円の合計、300 円を 2 個と 1 個の合計を求めます。続けて、900 円より高い・同じ・安い金額で、大小の比較を確かめます。最後は、相手を 100 円に変えて比べます。
 
 期待される出力:
 
 ```text
-950 円
-True
-False
+合計: 950 円
+2 個と 1 個: 900 円
+950 円 と 900 円: > は True, < は False
+900 円 と 900 円: > は False, < は False
+300 円 と 900 円: > は False, < は True
+300 円 と 100 円: > は True, < は False
 ```
 </Exercise>
 
-<Exercise id="types-equality-3" title="2 次元のインデクサー" starter="types/07-equality-and-operators/ex3.starter.cs" solution="types/07-equality-and-operators/ex3.cs" hints={["Grid のクラス名の後ろで受け取った width は、インデクサーの中でも使えます。", "配列の位置は `y * 幅 + x` です。`get` と `set` の両方で同じ式を使います。"]}>
+<Exercise id="types-equality-3" title="2 次元のインデクサー" starter="types/07-equality-and-operators/ex3.starter.cs" solution="types/07-equality-and-operators/ex3.cs" hints={["セルは 1 列の配列に、上の行から順に並んでいます。1 行下がるごとに、番号は幅のぶんだけ進みます。", "Grid のかっこで受け取った width は、インデクサーの中でも使えます。get では計算した位置の要素を返し、set では同じ位置に value を入れます。"]}>
 `Grid` クラスのインデクサー `this[int x, int y]` を完成させ、`grid[x, y]` でセルを読み書きできるようにしてください。
+幅 3 の盤と幅 2 の盤の、2 種類で確かめます。真ん中あたりの `grid[1, 1]` だけは、書いた後に 5 を足します。ほかのセルまで変わってはいけません。
 
 期待される出力:
 
 ```text
-1
-15
-9
-0
+幅 3、高さ 2
+10 11 12
+20 26 22
+幅 2、高さ 3
+10 11
+20 26
+30 31
 ```
 </Exercise>
+
+<ConceptDiagram diagram={typesPracticeDiagrams.gridIndex} />
 
 ## 知識チェック
 

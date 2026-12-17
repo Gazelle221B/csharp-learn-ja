@@ -1,8 +1,17 @@
 var price = new Money(300);
 var total = price * 3 + new Money(50);
-Console.WriteLine(total);
-Console.WriteLine(total > new Money(900));
-Console.WriteLine(total < new Money(900));
+Console.WriteLine($"合計: {total}");
+Console.WriteLine($"2 個と 1 個: {price * 2 + price}");
+
+Compare(total, new Money(900));
+Compare(new Money(900), new Money(900));
+Compare(price, new Money(900));
+Compare(price, new Money(100));
+
+void Compare(Money l, Money r)
+{
+    Console.WriteLine($"{l} と {r}: > は {l > r}, < は {l < r}");
+}
 
 readonly struct Money(int yen)
 {
@@ -10,13 +19,13 @@ readonly struct Money(int yen)
 
     public override string ToString() => $"{Yen} 円";
 
-    // TODO: + (Money 同士の足し算)
+    // TODO 1: Money どうしの足し算
     public static Money operator +(Money l, Money r) => new(0);
 
-    // TODO: * (Money と int の掛け算)
+    // TODO 2: Money と int の掛け算
     public static Money operator *(Money m, int k) => new(0);
 
-    // TODO: > と < (金額の比較。対にして定義する必要がある)
+    // TODO 3: 金額の比較(> と < は、対にして定義する必要がある)
     public static bool operator >(Money l, Money r) => false;
     public static bool operator <(Money l, Money r) => false;
 }

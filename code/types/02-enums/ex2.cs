@@ -1,12 +1,28 @@
 Style style = Style.None;
 
-style |= Style.Bold | Style.Underline;
-style |= Style.Italic;
-style &= ~Style.Italic;
+style = Add(style, Style.Bold | Style.Underline);
+Console.WriteLine($"太字と下線を追加: {style}");
+style = Add(style, Style.Italic);
+Console.WriteLine($"斜体を追加: {style}");
+style = Add(style, Style.Italic);
+Console.WriteLine($"もう一度追加: {style}");
 
-Console.WriteLine(style);
-Console.WriteLine($"Bold を含む: {style.HasFlag(Style.Bold)}");
-Console.WriteLine($"Italic を含む: {style.HasFlag(Style.Italic)}");
+style = Remove(style, Style.Italic);
+Console.WriteLine($"斜体を外す: {style}");
+style = Remove(style, Style.Italic);
+Console.WriteLine($"もう一度外す: {style}");
+style = Remove(style, Style.Bold | Style.Italic);
+Console.WriteLine($"太字と斜体を外す: {style}");
+
+Style Add(Style current, Style item)
+{
+    return current | item;
+}
+
+Style Remove(Style current, Style item)
+{
+    return current & ~item;
+}
 
 [Flags]
 enum Style

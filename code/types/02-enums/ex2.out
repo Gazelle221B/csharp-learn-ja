@@ -1,3 +1,6 @@
-Bold, Underline
-Bold を含む: True
-Italic を含む: False
+太字と下線を追加: Bold, Underline
+斜体を追加: Bold, Italic, Underline
+もう一度追加: Bold, Italic, Underline
+斜体を外す: Bold, Underline
+もう一度外す: Bold, Underline
+太字と斜体を外す: Underline

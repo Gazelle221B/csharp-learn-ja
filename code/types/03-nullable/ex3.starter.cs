@@ -1,16 +1,16 @@
-string[] inputs = ["12", "abc", "7", "", "30"];
+string[] inputs = ["12", "abc", "0", "7", "", "30"];
 
 int sum = 0;
 int failed = 0;
 foreach (string text in inputs)
 {
     int? value = ParseOrNull(text);
-    // TODO: value が null でなければ sum に足し、null なら failed を 1 増やす
+    // TODO 1: value が null でなければ sum に足し、null なら failed を 1 増やす
 }
 
 Console.WriteLine($"合計: {sum}, 失敗: {failed}");
 
-// TODO: 変換できれば数値、できなければ null を返す
+// TODO 2: 変換できれば数値、できなければ null を返す
 int? ParseOrNull(string text)
 {
     return null;

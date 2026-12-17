@@ -1,4 +1,6 @@
 High -> High(10)
 low -> Low(1)
+nORMAL -> Normal(5)
 Urgent -> 不明
-Normal -> Normal(5)
+5 -> Normal(5)
+7 -> 不明

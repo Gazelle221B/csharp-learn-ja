@@ -1,4 +1,4 @@
-foreach (int t in new[] { -5, 0, 12, 25, 37 })
+foreach (int t in new[] { -5, -1, 0, 12, 19, 20, 25, 29, 30, 37 })
 {
     Console.WriteLine($"{t}: {Feel(t)}");
 }

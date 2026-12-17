@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 2
 module:
-  minutes: 25
+  minutes: 35
   level: 初級
   objectives:
     - enum を定義し、名前付きの定数として使える
@@ -27,9 +27,10 @@ references:
   - title: "Microsoft Learn: Enum.TryParse メソッド"
     url: https://learn.microsoft.com/ja-jp/dotnet/api/system.enum.tryparse?view=net-10.0
 ---
-import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { enumDiagrams, moreEnumDiagrams } from '../../../viz/csharp/ratio-3-types';
+import { typesPracticeDiagrams } from '../../../viz/csharp/ratio-8-types';
 
 「曜日」「Sサイズ・Mサイズ・Lサイズ」「読み取り・書き込み権限」のように、取りうる値が決まっているものを数値や文字列で表すと、ミスのもとになります。
 `1` が何を表すのか、`"Large"` と `"large"` は同じなのか、といった疑問が出るからです。
@@ -39,6 +40,8 @@ import { enumDiagrams, moreEnumDiagrams } from '../../../viz/csharp/ratio-3-type
 ## enum の定義と使い方
 
 `enum` キーワードで定義し、`型名.値名` で使います。
+
+<MediaFigure id="enum-choices" />
 
 ```csharp
 enum Weekday
@@ -117,6 +120,27 @@ enum の既定値は、先頭の項目に関係なく 0 です。
 
 <ConceptDiagram diagram={enumDiagrams.levelDefault} />
 
+`Level` のように値がとびとびだと、「10 から 30 の間か」だけでは、定義にある値かどうかを見分けられません。`Enum.IsDefined` で確かめましょう。
+
+<Exercise id="types-enum-4" title="定義にある数だけを受け入れる" starter="types/02-enums/ex4.starter.cs" solution="types/02-enums/ex4.cs" hints={["まず実行して、15 や 0 が数字のまま表示されることを確かめます。変換はできても、名前がない値です。", "Enum.IsDefined に level を渡すと、定義にあるかどうかが true か false でわかります。if で分け、ないときは不明という文字列を返します。"]}>
+`LevelName` メソッドを直してください。`number` が `Level` の定義にある値なら、その名前を返します。定義にない値なら `"不明"` を返します。
+
+15 は 10 と 30 の間の数、0 は既定値です。どちらも定義にはないので、「不明」になります。
+
+期待される出力:
+
+```text
+10: Low
+20: Mid
+30: High
+15: 不明
+0: 不明
+40: 不明
+```
+</Exercise>
+
+<ConceptDiagram diagram={typesPracticeDiagrams.levelGaps} />
+
 ## switch と組み合わせる
 
 enum は、`switch` と組み合わせると効果を発揮します。名前で分岐できるので、数値のままより読みやすくなります。
@@ -136,6 +160,10 @@ enum に項目を足したとき、`switch` の更新を忘れると、実行時
 ## [Flags]: 複数の値を組み合わせる
 
 「読み取りと書き込みの両方を許可する」のように、複数の値を同時に持ちたいときは、`[Flags]` を付けた enum を使います。
+1 つの項目を 1 つのスイッチと考え、入れたいものだけを入れます。
+
+<MediaFigure id="flags-switches" />
+
 単独の項目には、1、2、4、8…と、2 倍ずつ増える値を使います。
 この並びを **2 のべき乗** と呼びます。
 2 進数でそれぞれ別の桁が 1 になり、項目ごとのスイッチとして扱えます。
@@ -153,7 +181,7 @@ enum に項目を足したとき、`switch` の更新を忘れると、実行時
 - `a | b`: どちらかを含む(追加する)
 - `a & b`: 両方に含まれる(取り出す)
 - `a & ~b`: `b` を取り除く(`~` は 0 と 1 を入れ替える)
-- `a.HasFlag(b)`: `b` を含むか調べる
+- `a.HasFlag(b)`: `b` を含むか調べる。`b` が組み合わせなら、**全部** を含むときだけ `true`
 
 <Run src="types/02-enums/flags.cs" />
 
@@ -174,6 +202,26 @@ enum に項目を足したとき、`switch` の更新を忘れると、実行時
 :::
 
 <ConceptDiagram diagram={enumDiagrams.flagsCollision} />
+
+<Exercise id="types-enum-5" title="必要な許可がそろっているか調べる" starter="types/02-enums/ex5.starter.cs" solution="types/02-enums/ex5.cs" hints={["まず実行して、Read だけの行や Execute だけの行も True になることを確かめます。何か 1 つあればよい、という条件になっています。", "HasFlag には、| でまとめた組み合わせも渡せます。まとめた項目が全部そろっているときだけ true になります。"]}>
+ファイルを編集するには、`Read` と `Write` の **両方** の許可が要ります。`CanEdit` メソッドを直し、両方を含むときだけ `true` を返してください。
+`Execute` は、あってもなくてもかまいません。3 つの許可の組み合わせは全部で 8 通りあり、すべてを順に調べます。
+
+期待される出力:
+
+```text
+None: False
+Read: False
+Write: False
+Read, Write: True
+Execute: False
+Read, Execute: False
+Write, Execute: False
+Read, Write, Execute: True
+```
+</Exercise>
+
+<ConceptDiagram diagram={typesPracticeDiagrams.editPermissions} />
 
 ## 文字列から enum へ変換する
 
@@ -197,8 +245,9 @@ enum に項目を足したとき、`switch` の更新を忘れると、実行時
 
 ## 演習
 
-<Exercise id="types-enum-1" title="季節を漢字一文字で表す" starter="types/02-enums/ex1.starter.cs" solution="types/02-enums/ex1.cs" hints={["`s switch { Season.Spring => \"花\", ... }` の形で書きます。", "最後に `_ => \"\"` を置くと、すべての値を網羅できます。"]}>
+<Exercise id="types-enum-1" title="季節を漢字一文字で表す" starter="types/02-enums/ex1.starter.cs" solution="types/02-enums/ex1.cs" hints={["switch 式では、季節の名前を左、返す文字を右に書き、間を => でつなぎます。1 行に 1 つずつ、4 つ並べます。", "最後の行に _ を書くと、4 つのどれでもない値を受け止められます。"]}>
 `Describe` メソッドを switch 式で完成させてください。`Spring` は「花」、`Summer` は「海」、`Autumn` は「月」、`Winter` は「雪」を返します。
+4 や -1 のように、定義にない値が来たら「不明」を返します。
 
 期待される出力:
 
@@ -207,31 +256,45 @@ Spring: 花
 Summer: 海
 Autumn: 月
 Winter: 雪
+4: 不明
+-1: 不明
 ```
 </Exercise>
 
-<Exercise id="types-enum-2" title="文字装飾のフラグを操作する" starter="types/02-enums/ex2.starter.cs" solution="types/02-enums/ex2.cs" hints={["追加は `style |= Style.Bold | Style.Underline;` のように書きます。", "取り除くには `style &= ~Style.Italic;` を使います。"]}>
-`Style` の変数に、`Bold` と `Underline` を追加してください。続けて `Italic` を追加し、すぐに取り除きます。
+<Exercise id="types-enum-2" title="文字装飾のフラグを操作する" starter="types/02-enums/ex2.starter.cs" solution="types/02-enums/ex2.cs" hints={["追加は「どちらかにある桁を残す」演算、取り除くのは「外したい桁だけを 0 にする」演算です。本文の一覧から、合う書き方を選びます。", "取り除くときは、item の 0 と 1 を ~ で入れ替えたものと、& を組み合わせます。どちらのメソッドも 1 行で書けます。"]}>
+`Style` の値に項目を足す `Add` と、項目を外す `Remove` を完成させてください。`item` には、`Bold | Underline` のような組み合わせも渡されます。
+
+もう入っている項目を足しても、入っていない項目を外しても、値が変わらないことも確かめます。
 
 期待される出力:
 
 ```text
-Bold, Underline
-Bold を含む: True
-Italic を含む: False
+太字と下線を追加: Bold, Underline
+斜体を追加: Bold, Italic, Underline
+もう一度追加: Bold, Italic, Underline
+斜体を外す: Bold, Underline
+もう一度外す: Bold, Underline
+太字と斜体を外す: Underline
 ```
 </Exercise>
 
-<Exercise id="types-enum-3" title="文字列を優先度に変換する" starter="types/02-enums/ex3.starter.cs" solution="types/02-enums/ex3.cs" hints={["`Enum.TryParse(text, ignoreCase: true, out Priority p)` を `if` の条件にします。", "数値は `(int)p` で取り出せます。"]}>
-`inputs` の各文字列を、大文字・小文字を区別せずに `Priority` へ変換してください。成功したら `入力 -> 名前(数値)`、失敗したら `入力 -> 不明` と表示します。
+<ConceptDiagram diagram={typesPracticeDiagrams.styleSteps} />
+
+<Exercise id="types-enum-3" title="文字列を優先度に変換する" starter="types/02-enums/ex3.starter.cs" solution="types/02-enums/ex3.cs" hints={["Enum.TryParse に ignoreCase: true を渡すと、大文字と小文字を区別しません。変換できた値は、out の変数に入ります。", "7 は変換できても、定義にはない数です。変換できたかと、定義にあるかを && でつなぎます。数値は (int) を付けて取り出します。"]}>
+`inputs` の各文字列を、大文字・小文字を区別せずに `Priority` へ変換してください。
+変換できて、しかも **定義にもある** 値なら `入力 -> 名前(数値)` と表示します。そうでなければ `入力 -> 不明` と表示します。
+
+`"5"` は `Normal` の数値なので受け入れます。`"7"` は、どの優先度の数値でもありません。
 
 期待される出力:
 
 ```text
 High -> High(10)
 low -> Low(1)
+nORMAL -> Normal(5)
 Urgent -> 不明
-Normal -> Normal(5)
+5 -> Normal(5)
+7 -> 不明
 ```
 </Exercise>
 

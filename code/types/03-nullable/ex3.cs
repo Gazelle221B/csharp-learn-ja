@@ -1,4 +1,4 @@
-string[] inputs = ["12", "abc", "7", "", "30"];
+string[] inputs = ["12", "abc", "0", "7", "", "30"];
 
 int sum = 0;
 int failed = 0;

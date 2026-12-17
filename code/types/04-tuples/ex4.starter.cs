@@ -1,0 +1,21 @@
+Show(["map", "treasure", "key"]);
+Show(["compass", "sea"]);
+Show(["log", "boat", "anchor"]);
+Show(["sun", "sky", "by"]);
+
+void Show(string[] words)
+{
+    var result = FindLongest(words);
+    Console.WriteLine($"{result.Word}: {result.Length} 文字");
+}
+
+(string Word, int Length) FindLongest(string[] words)
+{
+    string longest = words[0];
+    foreach (string word in words)
+    {
+        // TODO 1: word が longest より長ければ、longest を word に替える
+    }
+    // TODO 2: 見つけた語と、その文字数を組にして返す
+    return ("", 0);
+}

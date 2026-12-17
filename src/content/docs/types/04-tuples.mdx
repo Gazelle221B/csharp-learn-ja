@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 4
 module:
-  minutes: 25
+  minutes: 35
   level: 初級
   objectives:
     - タプルを作り、要素に名前を付けて使える
@@ -25,9 +25,10 @@ references:
   - title: "Microsoft Learn: タプルとその他の型を分解する"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/fundamentals/patterns/deconstruct
 ---
-import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { tupleDiagrams, moreTupleDiagrams } from '../../../viz/csharp/ratio-3-types';
+import { typesPracticeDiagrams } from '../../../viz/csharp/ratio-8-types';
 
 「最小値と最大値を両方返したい」「名前と年齢を 1 組として持ち回りたい」。そのためだけにクラスを定義するのは、少し大げさです。
 **タプル(tuple)** を使えば、型を定義せずに、複数の値をその場でひとまとめにできます。
@@ -43,7 +44,7 @@ import { tupleDiagrams, moreTupleDiagrams } from '../../../viz/csharp/ratio-3-ty
 
 <ConceptDiagram diagram={tupleDiagrams.bookElements} />
 
-要素には `Item1`、`Item2` でアクセスできますが、意味がわかりにくくなります。**名前付き要素**にすると読みやすくなります。
+要素は `Item1`、`Item2` で読めます。ただ、番号だけでは、どちらが値段なのかわかりません。そこで、要素に名前を付けます。これを **名前付き要素** と呼びます。
 
 ```csharp
 (string Title, int Price) item = ("基礎ノート", 500);
@@ -103,10 +104,30 @@ Console.WriteLine(item.Title);
 
 <ConceptDiagram diagram={moreTupleDiagrams.elementCount} />
 
+<Exercise id="types-tuple-4" title="いちばん長い語と文字数を返す" starter="types/04-tuples/ex4.starter.cs" solution="types/04-tuples/ex4.cs" hints={["longest には、先頭の語が仮の答えとして入っています。もっと長い語が来たときだけ入れ替えます。同じ長さなら、先に出た語を残します。", "返すときは、かっこの中に語と文字数をカンマで並べます。順番は、戻り値の型に書いてある順に合わせます。"]}>
+`FindLongest` メソッドを完成させ、いちばん長い語と、その文字数を 1 組にして返してください。同じ長さの語があれば、先に出たほうを選びます。
+
+長い語が、途中・先頭・最後にある 3 通りと、同じ長さの語が 2 つある組で確かめます。
+
+期待される出力:
+
+```text
+treasure: 8 文字
+compass: 7 文字
+anchor: 6 文字
+sun: 3 文字
+```
+</Exercise>
+
+<ConceptDiagram diagram={typesPracticeDiagrams.longestWord} />
+
 ## 分解と値の入れ替え
 
-分解は、タプルだけの機能ではありません。かっこで囲んだ変数の並びに代入すると、右辺のタプルの要素が順に入ります。
-この性質を使うと、一時変数なしの **値の入れ替え** が書けます。
+かっこで囲んだ変数の並びに代入すると、右辺のタプルの要素が、左から順に入ります。
+
+<MediaFigure id="tuple-unpack" />
+
+この性質を使うと、一時変数なしの **値の入れ替え** が書けます。`ref` の演習で書いた「別の変数に残しておく」手順が要りません。
 
 <Run src="types/04-tuples/swap.cs" />
 
@@ -129,6 +150,22 @@ Console.WriteLine(item.Title);
     { note: 'そろえた (2, 1) を、左側の x と y に順に入れます。x を先に変えても、右側にそろえた 1 は変わりません。', active: ['pair', 'newx', 'newy'], values: { newx: '2', newy: '1' } },
   ],
 }} />
+
+<Exercise id="types-tuple-5" title="2 つの数を小さい順にする" starter="types/04-tuples/ex5.starter.cs" solution="types/04-tuples/ex5.cs" hints={["入れ替えが要るのは、左の a のほうが大きいときだけです。もう順番どおりの組や、同じ数の組では何もしません。", "if の中に、本文の入れ替えと同じ形の 1 行を書きます。左辺と右辺で、変数の並びを逆にします。"]}>
+`Sort` メソッドを完成させ、2 つの数を小さい順に並べた組を返してください。`a` のほうが大きいときだけ、タプルの代入で入れ替えます。
+もう小さい順の組、同じ数の組、負の数の組でも確かめます。
+
+期待される出力:
+
+```text
+8 と 3 → 3, 8
+2 と 9 → 2, 9
+5 と 5 → 5, 5
+-1 と -6 → -6, -1
+```
+</Exercise>
+
+<ConceptDiagram diagram={typesPracticeDiagrams.sortPair} />
 
 `foreach (var (name, age) in ages)` のように、ループの変数でも分解できます。
 `Dictionary` の各要素は、キーと値を 1 組にした `KeyValuePair` です。
@@ -170,34 +207,44 @@ public void Deconstruct(out int w, out int h)
 
 ## 演習
 
-<Exercise id="types-tuple-1" title="商とあまりを返す" starter="types/04-tuples/ex1.starter.cs" solution="types/04-tuples/ex1.cs" hints={["戻り値は `(a / b, a % b)` のようにタプルで返します。", "名前付き要素は、メソッドの戻り値の型の側で宣言済みです。"]}>
-`DivRem` メソッドを完成させ、商とあまりをタプルで返してください。
+<Exercise id="types-tuple-1" title="商とあまりを返す" starter="types/04-tuples/ex1.starter.cs" solution="types/04-tuples/ex1.cs" hints={["商は /、あまりは % で求めます。整数どうしの / は、小数部分を切り捨てます。", "かっこの中に 2 つの計算をカンマで並べて返します。商が先、あまりが後です。"]}>
+`DivRem` メソッドを完成させ、商とあまりを、この順でタプルにして返してください。割り切れる組と、割られる数のほうが小さい組でも確かめます。
 
 期待される出力:
 
 ```text
-商=3, あまり=2
+17 ÷ 5: 商=3, あまり=2
+20 ÷ 4: 商=5, あまり=0
+3 ÷ 7: 商=0, あまり=3
 ```
 </Exercise>
 
-<Exercise id="types-tuple-2" title="3 つの値を回す" starter="types/04-tuples/ex2.starter.cs" solution="types/04-tuples/ex2.cs" hints={["`(a, b) = (b, a)` の形を、3 つに拡張します。", "右辺は `(second, third, first)` の順になります。"]}>
+<Exercise id="types-tuple-2" title="3 つの値を回す" starter="types/04-tuples/ex2.starter.cs" solution="types/04-tuples/ex2.cs" hints={["2 つの入れ替えと同じ形を、3 つに増やします。左辺には、受け取る変数を first、second、third の順に並べます。", "右辺には、first に入れたい値、second に入れたい値、third に入れたい値を順に並べます。"]}>
 3 つの変数 `first`、`second`、`third` の値を、タプルの代入 1 行で左へ 1 つずつ回してください。`first` には `second` の値、`second` には `third` の値、`third` には `first` の値が入ります。
 
+この 1 行を 3 回くり返します。どの値もなくさずに回せていれば、3 回目で最初の並びに戻ります。
+
 期待される出力:
 
 ```text
-みかん ぶどう りんご
+1 回目: みかん ぶどう りんご
+2 回目: ぶどう りんご みかん
+3 回目: りんご みかん ぶどう
 ```
 </Exercise>
 
-<Exercise id="types-tuple-3" title="自作の型を分解できるようにする" starter="types/04-tuples/ex3.starter.cs" solution="types/04-tuples/ex3.cs" hints={["`Deconstruct` の引数はすべて `out` です。", "`x = X;` のように、プロパティの値を out 引数に代入します。引数名とプロパティ名の大文字・小文字に注意してください。"]}>
-`Point3` クラスの `Deconstruct` メソッドを完成させ、`X`、`Y`、`Z` を取り出せるようにしてください。
+<ConceptDiagram diagram={typesPracticeDiagrams.rotation} />
+
+<Exercise id="types-tuple-3" title="自作の型を分解できるようにする" starter="types/04-tuples/ex3.starter.cs" solution="types/04-tuples/ex3.cs" hints={["Deconstruct の引数はすべて out です。3 つとも、メソッドが終わるまでに値を入れます。", "小文字の x は out の引数、大文字の X はプロパティです。左辺に引数、右辺にプロパティを書きます。"]}>
+`Point3` クラスの `Deconstruct` メソッドを完成させ、`X`、`Y`、`Z` をこの順で取り出せるようにしてください。
+最後の行は、真ん中の要素を `_` で捨てて、両端だけを受け取ります。
 
 期待される出力:
 
 ```text
 x=1, y=2, z=3
-px=10, py=20
+x=30, y=10, z=20
+px=7, pz=9
 ```
 </Exercise>
 

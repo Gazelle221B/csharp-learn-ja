@@ -1,4 +1,8 @@
-a == b: True
-a == c: False
-Equals: True
-集合の要素数: 2
+b と同じ: True, 違う: False
+c と同じ: False, 違う: True
+d と同じ: False, 違う: True
+e と同じ: False, 違う: True
+null どうし: True, 違う: False
+Equals: True, False
+集合の要素数: 4
+null と同じ: False, False, False

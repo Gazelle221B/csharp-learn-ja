@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 1
 module:
-  minutes: 30
+  minutes: 40
   level: 中級
   objectives:
     - 値型と参照型で、代入したときの動きが違うことを説明できる
@@ -31,12 +31,14 @@ references:
 import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { valueReferenceDiagrams } from '../../../viz/csharp/ratio-5-types';
+import { typesPracticeDiagrams } from '../../../viz/csharp/ratio-8-types';
 
-`int` の変数を別の変数に代入すると、値がコピーされます。
-クラスの変数では、どのオブジェクトを使うかを示す情報がコピーされます。
-2 つの変数が指すオブジェクトは、1 つのままです。
-この違いを知らないと、「片方を書き換えたらもう片方も変わった」「メソッドに渡したのに値が戻ってこない」といった不思議な動きに悩まされます。
-このモジュールでは、C# の型を **値型** と **参照型** に分けて考え、メソッドへの渡し方まで一気に整理します。
+友だちにレシピを渡す方法は 2 つあります。紙に書き写して渡すか、台所に貼った 1 枚の場所を教えるかです。
+書き写した紙は、友だちが書き込んでも、自分の紙は変わりません。貼った 1 枚に書き込めば、2 人とも同じ書き込みを見ます。
+
+C# の変数も同じです。`int` の変数を代入すると、値が書き写されます。クラスの変数を代入すると、「どのオブジェクトか」という場所だけが伝わります。
+この違いを知らないと、「片方を書き換えたら、もう片方も変わった」という動きに悩まされます。
+このモジュールでは、C# の型を **値型** と **参照型** に分け、メソッドへの渡し方まで順に確かめます。
 
 <MediaFigure id="value-and-reference" />
 
@@ -73,8 +75,7 @@ C# の型は、大きく 2 種類に分かれます。
 `struct`(構造体)は、小さな値のまとまりを表すのに向いています。座標、色、金額と通貨のペアなどです。
 `class` と同じようにフィールドやメソッドを持てますが、値型としてコピーされます。
 
-ただし、フィールドが参照型なら、コピー後も指す先は同じです。
-たとえばリストを持つ struct をコピーしても、リスト自体は増えません。
+次の `Money` は、金額と通貨の名前を 1 つにまとめた型です。
 
 ```csharp
 struct Money
@@ -85,6 +86,9 @@ struct Money
 ```
 
 <ConceptDiagram diagram={valueReferenceDiagrams.moneyFields} />
+
+フィールドが参照型なら、コピー後も指す先は同じです。
+たとえばリストを持つ struct をコピーしても、リスト自体は増えません。
 
 struct と class のどちらにするかは、次の目安で考えます。
 
@@ -107,10 +111,30 @@ readonly struct Temperature(double celsius)
 
 <ConceptDiagram diagram={valueReferenceDiagrams.temperature} />
 
-:::caution
-struct のコピーは「別物になる」ので、コレクションの中の struct を取り出して変更しても、元の要素は変わりません。
-`list[0].X = 5;` は `List<T>` の要素が struct だとコンパイルエラーになります。変更したいときは、取り出して直し、書き戻します。
-変更が必要なデータは `class` にするか、変更せず新しい値を作る設計(`readonly struct`)にすると安全です。
+### リストの中の struct を直す
+
+リストから struct を取り出すと、手元に来るのは **コピー** です。コピーを直しても、リストの中の要素は変わりません。
+`list[0].X = 5;` と直接書くと、要素が struct のときはコンパイルエラーになります。
+そこで、**取り出す → 直す → 書き戻す** の 3 段階で変更します。
+
+<Exercise id="types-valref-4" title="直したコピーを書き戻す" starter="types/01-value-and-reference/ex4.starter.cs" solution="types/01-value-and-reference/ex4.cs" hints={["まず実行して、点を足したはずなのに、誰の点も増えていないことを確かめます。直したのは、リストの中身ではなくコピーです。", "リストの要素は、取り出すときと同じ番号を使って代入できます。左辺にリストの要素、右辺に直したコピーを書きます。"]}>
+`Score` は `struct` です。`AddPoint` は点を足したつもりなのに、リストの中の点が変わりません。
+直した `score` を、リストの **同じ場所** へ書き戻す 1 行を足してください。
+Aki には 2 回足します。1 回目の結果が残っていれば、2 回目はその続きから増えます。
+
+期待される出力:
+
+```text
+Aki: 50
+Ben: 65
+Chika: 110
+```
+</Exercise>
+
+<ConceptDiagram diagram={typesPracticeDiagrams.writeBack} />
+
+:::tip
+変更が多いデータは、はじめから `class` にするほうが書き忘れがありません。変更しない小さな値なら、`readonly struct` が向いています。
 :::
 
 ## メソッドへの渡し方
@@ -142,7 +166,9 @@ struct のコピーは「別物になる」ので、コレクションの中の 
 
 ## ref・out・in 修飾子
 
-引数の前に付けるキーワードで、渡し方を変えられます。
+引数の前に `ref`・`out`・`in` を付けると、渡し方を変えられます。どれも、コピーではなく **変数そのもの** をメソッドに見せる書き方です。違いは、メソッドがその変数に何をしてよいかです。
+
+<MediaFigure id="ref-out-in" />
 
 | 修飾子 | 呼び出し側の書き方 | 意味 |
 |---|---|---|
@@ -150,12 +176,12 @@ struct のコピーは「別物になる」ので、コレクションの中の 
 | `out` | `F(out x)` | 結果を返すための引数。メソッドが必ず代入する |
 | `in` | `F(in x)` | 読み取り専用で、コピーせずに渡す |
 
+<ConceptDiagram diagram={typesPracticeDiagrams.paramRules} />
+
 `out` は、戻り値以外にも結果を返したいときに使います。`int.TryParse` と同じ形です。
 呼び出し側で `out int q` のように宣言できます。結果が要らないときは `out _` と書いて捨てます。
 
-`in` は、大きな struct のコピーにかかる手間を減らすために使います。
-こうして処理の手間を減らす工夫を、最適化と呼びます。
-メソッド内でその引数に代入はできません。
+`in` は、大きな struct を、コピーの手間をかけずに渡したいときに使います。見るだけの約束なので、メソッドの中でその引数に代入はできません。
 
 <Run src="types/01-value-and-reference/out-in.cs" />
 
@@ -172,9 +198,8 @@ struct のコピーは「別物になる」ので、コレクションの中の 
 
 ## 既定値 default
 
-型ごとに決まった、数値の 0 などの値を **既定値** と呼びます。
-この値は `default` で指定できます。
-フィールドや、新しく作った配列の要素にも、この値が使われます。
+まだ何も入れていないフィールドや、新しく作った配列の要素には、型ごとに決まった値が入っています。この値を **既定値** と呼びます。
+自分で既定値を入れたいときは、`default` と書きます。
 
 - 数値型: `0`(`double` は `0.0`)
 - `bool`: `false`
@@ -203,37 +228,74 @@ struct のコピーは「別物になる」ので、コレクションの中の 
 `default` はコンストラクターを呼ばず、各フィールドを既定値にします。
 :::
 
-## 演習
+`out` 引数を持つメソッドが失敗したときにも、`default` が役立ちます。`out` には必ず何かを入れる決まりなので、「入れるものがない」ときは既定値を入れます。
 
-<Exercise id="types-valref-1" title="コピーされるのはどちら?" starter="types/01-value-and-reference/ex1.starter.cs" solution="types/01-value-and-reference/ex1.cs" hints={["Score は struct なので、`var b = a;` で中身がコピーされます。", "文字列補間 `$\"a={a.Value}, b={b.Value}\"` を使います。"]}>
-`Score` は `struct` です。`b` を変更した後に、`a` と `b` の `Value` を次の形式で表示してください。
+<Exercise id="types-valref-5" title="見つからないときは既定値を返す" starter="types/01-value-and-reference/ex5.starter.cs" solution="types/01-value-and-reference/ex5.cs" hints={["配列の番号は 0 から始まり、最後は「長さより 1 小さい数」です。0 以上で、しかも長さより小さいときだけ、要素を読めます。", "範囲の中なら、その番号の要素を cell に入れて true を返します。範囲の外では、cell に default を代入してから false を返します。"]}>
+`TryGetCell` メソッドを完成させてください。`index` が配列の範囲内なら、その要素を `cell` に入れて `true` を返します。範囲外なら、`cell` に既定値を入れて `false` を返します。
+
+先頭の 0、最後の 2、すぐ外側の -1 と 3 も調べます。直前に見つけたセルの内容が、失敗した行に残ってはいけません。
+
+期待される出力:
 
 ```text
-a=10, b=50
+1: True 2-5 [売店]
+3: False 0-0 []
+0: True 1-4 [入口]
+-1: False 0-0 []
+2: True 3-6 [出口]
 ```
 </Exercise>
 
-<Exercise id="types-valref-2" title="2 つの値を入れ替える" starter="types/01-value-and-reference/ex2.starter.cs" solution="types/01-value-and-reference/ex2.cs" hints={["入れ替える間、片方の値を一時的に別の変数に退避します。", "`ref` 引数への代入は、呼び出し元の変数に反映されます。"]}>
-`Swap` メソッドを完成させ、`x` と `y` の値を入れ替えてください。
+<ConceptDiagram diagram={typesPracticeDiagrams.tryCell} />
+
+## 演習
+
+ここからは、学んだことを組み合わせます。実行する前に、どの変数が変わるかを予想してみてください。
+
+<Exercise id="types-valref-1" title="コピーされるのはどちら?" starter="types/01-value-and-reference/ex1.starter.cs" solution="types/01-value-and-reference/ex1.cs" hints={["b と d には、今は新しく作った別のものが入っています。どちらの変数にも、代入したい変数の名前をそのまま書きます。", "書き方は 2 つとも同じです。代入したら実行して、struct の行と class の行で、数の変わり方がどう違うかを見比べます。"]}>
+`Score` は `struct`、`Board` は `class` です。`b` には `a` を、`d` には `c` を代入してください。
+
+その後、プログラムはコピー先を変え、次にコピー元も変えます。`struct` では 2 つが別々に変わり、`class` では 2 つがいつも同じ値になることを確かめましょう。
+
+期待される出力:
+
+```text
+struct: a=10, b=50
+struct: a=20, b=50
+class : c=50, d=50
+class : c=20, d=20
+```
+</Exercise>
+
+<ConceptDiagram diagram={typesPracticeDiagrams.copyOrShare} />
+
+<Exercise id="types-valref-2" title="2 つの値を入れ替える" starter="types/01-value-and-reference/ex2.starter.cs" solution="types/01-value-and-reference/ex2.cs" hints={["a に b の値を入れると、a の元の値は消えてしまいます。消える前に、別の変数へ残しておきます。", "残す、a を書き換える、b を書き換える、の 3 行です。ref の引数に代入すると、呼び出し元の変数が変わります。"]}>
+`Swap` メソッドを完成させ、渡された 2 つの変数の値を入れ替えてください。
+1 組目は左が小さく、2 組目は左が大きくなっています。どちらの組でも入れ替わることを確かめます。
 
 期待される出力:
 
 ```text
 x=8, y=3
+p=-5, q=12
 ```
 </Exercise>
 
 <ConceptDiagram diagram={valueReferenceDiagrams.swap} />
 
-<Exercise id="types-valref-3" title="out 引数で判定結果を返す" starter="types/01-value-and-reference/ex3.starter.cs" solution="types/01-value-and-reference/ex3.cs" hints={["`out` 引数 `label` には、`return` する前のすべての経路で代入します。", "0 のときは `label = \"\"; return false;` で終わらせます。"]}>
-`TrySign` メソッドを完成させてください。正の数なら `"正"`、負の数なら `"負"` を `label` に入れて `true` を返し、0 のときは `false` を返します。
+<Exercise id="types-valref-3" title="out 引数で判定結果を返す" starter="types/01-value-and-reference/ex3.starter.cs" solution="types/01-value-and-reference/ex3.cs" hints={["正の数、負の数、それ以外(0)の 3 つに分けて考えます。どの道を通っても、return の前に label へ代入します。", "正と負では、文字を入れてから true を返します。0 では、空の文字列を入れてから false を返します。"]}>
+`TrySign` メソッドを完成させてください。正の数なら `"正"`、負の数なら `"負"` を `label` に入れて `true` を返します。0 のときは、空の文字列 `""` を入れて `false` を返します。
+
+表示は「数: 戻り値 [label の中身]」の形です。0 の行の `[ ]` の中は、空になります。
 
 期待される出力:
 
 ```text
-7: 正
--4: 負
-0: 判定なし
+7: True [正]
+0: False []
+-4: True [負]
+1: True [正]
+-1: True [負]
 ```
 </Exercise>
 

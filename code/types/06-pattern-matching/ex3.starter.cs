@@ -2,9 +2,13 @@ var inputs = new[]
 {
     new string[] { },
     ["help"],
+    ["help", "me"],
+    ["add"],
     ["add", "milk"],
     ["add", "bread", "butter"],
+    ["add", "egg", "salt", "tea"],
     ["remove", "milk"],
+    ["remove", "egg", "salt"],
 };
 
 foreach (var cmd in inputs)
@@ -13,11 +17,11 @@ foreach (var cmd in inputs)
 }
 
 // TODO: リストパターンで、次のように分類する(上から順に判定)
-//   []                     => "コマンドなし"
-//   ["help"]               => "使い方を表示"
-//   ["add", var item]      => "追加: <item>"
-//   ["add", ..var items]   => "まとめて追加: <個数> 個"   (items.Length を使う)
-//   上のどれでもない       => "不明なコマンド"
+//   空                      => "コマンドなし"
+//   help だけ               => "使い方を表示"
+//   add と品物がちょうど 1 個 => "追加: <品物>"
+//   add で始まる、ほかの形    => "まとめて追加: <add の後ろの個数> 個"
+//   上のどれでもない         => "不明なコマンド"
 string Run(string[] cmd)
 {
     return "";

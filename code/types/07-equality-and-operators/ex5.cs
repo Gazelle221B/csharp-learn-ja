@@ -1,0 +1,23 @@
+Show(new Duration(1, 10), new Duration(2, 20));
+Show(new Duration(0, 30), new Duration(0, 30));
+Show(new Duration(2, 50), new Duration(1, 25));
+
+void Show(Duration l, Duration r)
+{
+    Console.WriteLine($"{l} + {r} = {l + r}");
+}
+
+readonly struct Duration(int minutes, int seconds)
+{
+    public int Minutes { get; } = minutes;
+    public int Seconds { get; } = seconds;
+
+    public override string ToString() => $"{Minutes} 分 {Seconds} 秒";
+
+    public static Duration operator +(Duration l, Duration r)
+    {
+        int seconds = l.Seconds + r.Seconds;
+        int minutes = l.Minutes + r.Minutes + seconds / 60;
+        return new Duration(minutes, seconds % 60);
+    }
+}
