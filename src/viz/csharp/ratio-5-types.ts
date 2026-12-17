@@ -316,12 +316,12 @@ export const nullableDiagrams = {
     edges: [['source', 'value'], ['source', 'null'], ['value', 'convert'], ['null', 'skip'], ['convert', 'keep'], ['skip', 'fallback'], ['keep', 'out'], ['fallback', 'out']],
   },
   parseResults: {
-    summary: 'ParseOrNull は12・0・-5・30・0を数値として返して合計37へ足し、abc と空文字列は null を返して失敗を2回数えます。0 や負の数は変換できた数なので、失敗には数えません。',
+    summary: 'ParseOrNull は12・0・-5・30・0・0を数値として返して合計37へ足し、abc と空文字列は null を返して失敗を2回数えます。0 や負の数は変換できた数なので、失敗には数えません。',
     rows: [
-      [{ id: 'inputs', label: 'inputs を順に読む', detail: '12 ／ abc ／ 0 ／ -5 ／ 空文字列 ／ 30 ／ 0' }],
-      [{ id: 'numbers', label: '変換できる入力', detail: '12 ／ 0 ／ -5 ／ 30 ／ 0' }, { id: 'invalid', label: '変換できない入力', detail: 'abc ／ 空文字列' }],
-      [{ id: 'values', label: 'ParseOrNull の戻り値', detail: '12 ／ 0 ／ -5 ／ 30 ／ 0', tone: 'value' }, { id: 'nulls', label: 'ParseOrNull の戻り値', detail: 'null ／ null' }],
-      [{ id: 'sum', label: 'sum に足す', detail: '12 + 0 - 5 + 30 + 0 → 37' }, { id: 'failed', label: 'failed を増やす', detail: '0 → 1 → 2' }],
+      [{ id: 'inputs', label: 'inputs を順に読む', detail: '12 ／ abc ／ 0 ／ -5 ／ 空文字列 ／ 30 ／ 0 ／ 0' }],
+      [{ id: 'numbers', label: '変換できる入力', detail: '12 ／ 0 ／ -5 ／ 30 ／ 0 ／ 0' }, { id: 'invalid', label: '変換できない入力', detail: 'abc ／ 空文字列' }],
+      [{ id: 'values', label: 'ParseOrNull の戻り値', detail: '12 ／ 0 ／ -5 ／ 30 ／ 0 ／ 0', tone: 'value' }, { id: 'nulls', label: 'ParseOrNull の戻り値', detail: 'null ／ null' }],
+      [{ id: 'sum', label: 'sum に足す', detail: '12 + 0 - 5 + 30 + 0 + 0 → 37' }, { id: 'failed', label: 'failed を増やす', detail: '0 → 1 → 2' }],
       [{ id: 'out', label: '表示', detail: '合計: 37, 失敗: 2', tone: 'success' }],
     ],
     edges: [['inputs', 'numbers'], ['inputs', 'invalid'], ['numbers', 'values'], ['invalid', 'nulls'], ['values', 'sum'], ['nulls', 'failed'], ['sum', 'out'], ['failed', 'out']],

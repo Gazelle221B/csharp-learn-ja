@@ -26,7 +26,7 @@ void Show(string name, Point2 l, Point2 r)
 {
     object lo = l;   // object 型の変数に入れると、
     object ro = r;   // Equals(object? obj) のほうが呼ばれる
-    Console.WriteLine($"{name}: == {l == r}, != {l != r}");
+    Console.WriteLine($"{name}: == {l == r}, {r == l} / != {l != r}, {r != l}");
     Console.WriteLine($"  Equals {l.Equals(r)}, {r.Equals(l)} / object {l.Equals(ro)}, {r.Equals(lo)}");
 }
 

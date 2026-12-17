@@ -15,7 +15,9 @@ style = Remove(style, Style.Bold | Style.Italic);
 Console.WriteLine($"太字と斜体を外す: {style}");
 
 Console.WriteLine($"何もない所に斜体を追加: {Add(Style.None, Style.Italic)}");
+Console.WriteLine($"太字だけの所に斜体を追加: {Add(Style.Bold, Style.Italic)}");
 Console.WriteLine($"斜体と太字から太字を外す: {Remove(Style.Italic | Style.Bold, Style.Bold)}");
+Console.WriteLine($"太字と下線から太字を外す: {Remove(Style.Bold | Style.Underline, Style.Bold)}");
 
 Style Add(Style current, Style item)
 {

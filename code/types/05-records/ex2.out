@@ -14,3 +14,7 @@
 大: Settings { Lang = ja, FontSize = 18, DarkMode = True }
 逆: Settings { Lang = ja, FontSize = 14, DarkMode = False }
 元と違う: True, True
+元: Settings { Lang = ja, FontSize = 20, DarkMode = True }
+大: Settings { Lang = ja, FontSize = 24, DarkMode = True }
+逆: Settings { Lang = ja, FontSize = 20, DarkMode = False }
+元と違う: True, True

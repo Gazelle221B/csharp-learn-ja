@@ -126,6 +126,7 @@ import { typesPracticeDiagrams } from '../../../viz/csharp/ratio-8-types';
 C12 どうし: True, True
 列だけ違う: False, False
 番号だけ違う: False, False
+列も番号も違う: False, False
 別の型: False
 A1 は予約済み: True
 C12 は予約済み: True
@@ -192,7 +193,7 @@ public static Vec operator +(Vec left, Vec right) => new(left.X + right.X, left.
 <Exercise id="types-equality-5" title="時間の足し算を定義する" starter="types/07-equality-and-operators/ex5.starter.cs" solution="types/07-equality-and-operators/ex5.cs" hints={["まず実行して、0 分 60 秒や 3 分 75 秒という、おかしな時間になることを確かめます。60 秒は 1 分に直します。", "秒の合計を 60 で割った商が、繰り上げる分です。分の合計に足します。秒に残すのは、60 で割ったあまりです。"]}>
 `Duration` は、何分何秒という時間の長さを表す型です。`+` の中身を直し、秒が 60 以上になったら分へ繰り上げてください。
 
-繰り上がらない組、ちょうど 60 秒になる組、60 秒を超える組で確かめます。合計が 59 秒の組は、まだ繰り上がりません。
+繰り上がらない組、ちょうど 60 秒になる組、60 秒を超える組で確かめます。合計が 59 秒の組は、まだ繰り上がりません。ちょうど 60 秒になる組には、左右の秒が同じ組、右が大きい組、左が大きい組があります。
 
 期待される出力:
 
@@ -201,6 +202,8 @@ public static Vec operator +(Vec left, Vec right) => new(left.X + right.X, left.
 0 分 30 秒 + 0 分 30 秒 = 1 分 0 秒
 2 分 50 秒 + 1 分 25 秒 = 4 分 15 秒
 0 分 20 秒 + 0 分 39 秒 = 0 分 59 秒
+0 分 20 秒 + 0 分 40 秒 = 1 分 0 秒
+1 分 40 秒 + 2 分 20 秒 = 4 分 0 秒
 5 分 40 秒 + 2 分 30 秒 = 8 分 10 秒
 ```
 </Exercise>
@@ -249,29 +252,30 @@ public int this[string name]
 
 次の場合も、正しく判定できるようにします。
 
-- 数を入れ替えた `c`、Y だけ違う `d`、X だけ違う `e` は、どれも等しくない
-- 自分自身とは等しい。左右を逆にしても、`object` 型の変数に入れて渡しても、`Equals` の答えは変わらない
+- 数を入れ替えた `c`、Y だけ違う `d`、X だけ違う `e`、X も Y も違う `f` は、どれも `a` と等しくない
+- 自分自身とは等しい。左右を逆にしても、`==`、`!=`、`Equals` の答えは変わらない
+- `object` 型の変数に入れて渡しても、`Equals` の答えは変わらない
 - null どうしは等しい。null と `Point2` は、どちらを左に書いても等しくなく、例外も起きない
 - 7 つを `HashSet` に入れると、`a` と `b`、`f` と `g` はそれぞれ 1 つにまとまる
 
-`Equals` の行では、`/` の左が `Point2` のまま渡した結果、右が `object` 型の変数に入れて渡した結果です。
+2 つ並んだ結果は、左右を逆にして比べたものです。`Equals` の行では、`/` の左が `Point2` のまま渡した結果、右が `object` 型の変数に入れて渡した結果です。
 
 期待される出力:
 
 ```text
-a と b: == True, != False
+a と b: == True, True / != False, False
   Equals True, True / object True, True
-a と a: == True, != False
+a と a: == True, True / != False, False
   Equals True, True / object True, True
-f と g: == True, != False
+f と g: == True, True / != False, False
   Equals True, True / object True, True
-a と c: == False, != True
+a と c: == False, False / != True, True
   Equals False, False / object False, False
-a と d: == False, != True
+a と d: == False, False / != True, True
   Equals False, False / object False, False
-a と e: == False, != True
+a と e: == False, False / != True, True
   Equals False, False / object False, False
-a と f: == False, != True
+a と f: == False, False / != True, True
   Equals False, False / object False, False
 集合の要素数: 5
 null どうし: == True, != False

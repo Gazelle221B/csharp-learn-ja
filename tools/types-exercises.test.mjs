@@ -119,6 +119,9 @@ const mistakes = {
     'いつも斜体だけを外した': [['~item', '~Style.Italic']],
     '足すときに current を読まない': [['current | item', 'Style.Bold | Style.Underline | item']],
     '外すときに current を読まない': [['current & ~item', '(Style.Bold | Style.Underline) & ~item']],
+    '足すときに item だけで答えを決めた': [['current | item', 'item == Style.Italic ? Style.Bold | Style.Italic | Style.Underline : item']],
+    '何か入っていれば、足した後はいつも 3 つとも付けた': [['current | item', 'current == Style.None ? item : Style.Bold | Style.Italic | Style.Underline']],
+    '外すときに item だけで答えを決めた': [['current & ~item', 'item == Style.Bold ? Style.Italic : (Style.Bold | Style.Underline) & ~item']],
     '外すときにいつも斜体まで外した': [['current & ~item', 'current & ~(item | Style.Italic)']],
   },
   '02-enums/ex3': {
@@ -167,6 +170,10 @@ const mistakes = {
     '負の数を失敗に数えた': [['value is int v', 'value is int v && v >= 0']],
     '負の数を null にした': [['out int n) ? n', 'out int n) && n >= 0 ? n']],
     '空の文字列を数えず、0 を失敗に数えた': [['value is int v', 'value is int v && v != 0'], ['    else\n', '    else if (text != "")\n']],
+    'null ではなく 0 を失敗に数えた': [[
+      '    if (value is int v)\n    {\n        sum += v;\n    }\n    else\n    {\n        failed++;\n    }',
+      '    if (value == 0)\n    {\n        failed++;\n    }\n    else\n    {\n        sum += value ?? 0;\n    }',
+    ]],
     '空の文字列をとばした': [['    int? value', '    if (text == "") continue;\n    int? value']],
     '失敗したら 0 を返した': [['? n : null', '? n : 0']],
     '失敗を数えない': [['        failed++;\n', '']],
@@ -220,6 +227,11 @@ const mistakes = {
     'いつも先頭の語': [['longest = word;', 'longest = words[0];']],
     'いつも最後の語': [['word.Length > longest.Length', 'true']],
     'いつも先頭の語と比べた': [['word.Length > longest.Length', 'word.Length > words[0].Length']],
+    'すぐ前の語と比べた': [
+      ['    string longest = words[0];\n', '    string longest = words[0];\n    string previous = words[0];\n'],
+      ['word.Length > longest.Length', 'word.Length > previous.Length'],
+      ['            longest = word;\n        }\n', '            longest = word;\n        }\n        previous = word;\n'],
+    ],
     'いちばん短い語': [['word.Length > longest.Length', 'word.Length < longest.Length']],
     '先頭の語の文字数を返した': [['longest.Length);', 'words[0].Length);']],
     '語の個数を返した': [['longest.Length);', 'words.Length);']],
@@ -251,6 +263,8 @@ const mistakes = {
     'big を変えない': [['original with { FontSize = original.FontSize + 4 }', 'original']],
     'toggled を変えない': [['original with { DarkMode = !original.DarkMode }', 'original']],
     '言葉がいつも ja': [['original with { FontSize = original.FontSize + 4 }', 'new Settings("ja", original.FontSize + 4, original.DarkMode)']],
+    'big の言葉を FontSize と DarkMode から決めた': [['original with { FontSize = original.FontSize + 4 }', 'new Settings(original.FontSize == 20 && original.DarkMode ? "en" : "ja", original.FontSize + 4, original.DarkMode)']],
+    'toggled の言葉を FontSize と DarkMode から決めた': [['original with { DarkMode = !original.DarkMode }', 'new Settings(original.FontSize == 20 && original.DarkMode ? "en" : "ja", original.FontSize, !original.DarkMode)']],
     'DarkMode がいつも False': [['original with { FontSize = original.FontSize + 4 }', 'new Settings(original.Lang, original.FontSize + 4, false)']],
   },
   '05-records/ex3': {
@@ -356,6 +370,11 @@ const mistakes = {
       ['X == other.X && ', ''],
       ['left is null ? right is null : left.Equals(right)', 'left is null ? right is null : right is not null && left.X == right.X && left.Y == right.Y'],
     ],
+    'X と Y の両方が違うときも等しいとした': [['X == other.X && Y == other.Y', '(X == other.X) == (Y == other.Y)']],
+    '== で左の Y が大きいときも等しいとした': [['left is null ? right is null : left.Equals(right)', 'left is null ? right is null : right is not null && left.X == right.X && left.Y >= right.Y']],
+    '== で左の X が大きいときも等しいとした': [['left is null ? right is null : left.Equals(right)', 'left is null ? right is null : right is not null && left.X >= right.X && left.Y == right.Y']],
+    '!= で左の Y が大きいときを見落とした': [['!(left == right)', 'left is null ? right is not null : right is null || left.X != right.X || left.Y < right.Y']],
+    '!= で左の X が大きいときを見落とした': [['!(left == right)', 'left is null ? right is not null : right is null || left.X < right.X || left.Y != right.Y']],
     'object 用の Equals が参照を比べる': [['Equals(obj as Point2)', 'base.Equals(obj)']],
     '自分自身と等しくない': [['other is not null && ', 'other is not null && !ReferenceEquals(this, other) && ']],
     '(3, 4) だけを等しいとした': [['X == other.X && Y == other.Y', 'X == 3 && Y == 4 && other.X == 3 && other.Y == 4']],
@@ -391,6 +410,7 @@ const mistakes = {
   '07-equality-and-operators/ex4': {
     '列だけを比べた': [[' && Number == other.Number', '']],
     '番号だけを比べた': [['Row == other.Row && ', '']],
+    '列と番号の両方が違うときも等しいとした': [['Row == other.Row && Number == other.Number', '(Row == other.Row) == (Number == other.Number)']],
     '型を調べない': [['obj is Seat other && Row == other.Row && Number == other.Number', 'Row == ((Seat)obj!).Row && Number == ((Seat)obj!).Number']],
     'Equals がいつも true': [['obj is Seat other && Row == other.Row && Number == other.Number', 'true']],
     '同じオブジェクトかを調べた': [['obj is Seat other && Row == other.Row && Number == other.Number', 'ReferenceEquals(this, obj)']],
@@ -408,6 +428,10 @@ const mistakes = {
     '分の合計を 0 か 3 に決めつけた': [['l.Minutes + r.Minutes', '(l.Minutes == 0 ? 0 : 3)']],
     '右の分を足さない': [['l.Minutes + r.Minutes', 'l.Minutes']],
     '左の秒を足さない': [['l.Seconds + r.Seconds', 'r.Seconds']],
+    '左の秒だけで繰り上げを決めた': [['seconds / 60', '(l.Seconds + l.Seconds) / 60']],
+    '右の秒だけで繰り上げを決めた': [['seconds / 60', '(r.Seconds + r.Seconds) / 60']],
+    '左の分を 2 回足した': [['l.Minutes + r.Minutes', 'l.Minutes + l.Minutes']],
+    '右の分を 2 回足した': [['l.Minutes + r.Minutes', 'r.Minutes + r.Minutes']],
   },
 };
 

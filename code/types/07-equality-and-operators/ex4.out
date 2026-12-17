@@ -3,6 +3,7 @@
 C12 どうし: True, True
 列だけ違う: False, False
 番号だけ違う: False, False
+列も番号も違う: False, False
 別の型: False
 A1 は予約済み: True
 C12 は予約済み: True

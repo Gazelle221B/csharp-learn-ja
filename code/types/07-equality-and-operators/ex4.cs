@@ -10,6 +10,7 @@ Console.WriteLine($"自分自身: {seat.Equals(seat)}");
 Console.WriteLine($"C12 どうし: {far.Equals(farCopy)}, {farCopy.Equals(far)}");
 Console.WriteLine($"列だけ違う: {seat.Equals(rowOnly)}, {rowOnly.Equals(seat)}");
 Console.WriteLine($"番号だけ違う: {seat.Equals(numberOnly)}, {numberOnly.Equals(seat)}");
+Console.WriteLine($"列も番号も違う: {seat.Equals(far)}, {far.Equals(seat)}");
 Console.WriteLine($"別の型: {seat.Equals("A1")}");
 
 var reserved = new HashSet<Seat> { seat, far };
