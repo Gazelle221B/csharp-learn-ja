@@ -7,6 +7,7 @@ Console.WriteLine("形と材質の番号");
 foreach ((int shapeId, int materialId) in new[]
 {
     (0, 0), (3, 2), (2, 0), (4, 0), (-1, 0), (0, 1), (0, 3), (0, -1),
+    (5, 0), (-2, 0), (0, 4), (0, -2),
 })
 {
     string result = factory.HasVariant(shapeId, materialId) ? "ある" : "ない";

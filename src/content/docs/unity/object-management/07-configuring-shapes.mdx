@@ -178,10 +178,12 @@ Unity では、この 2 つの値が `FloatRange` の `min` と `max` に入り�
 0.75〜0.25→0.75〜0.75
 0.50〜-0.25→0.50〜0.50
 1.50〜1.25→1.00〜1.00
+0.00〜0.25→0.00〜0.25
 0.5〜2 に収める
 0.75〜1.50→0.75〜1.50
 0.25〜2.50→0.50〜2.00
 0.00〜0.25→0.50〜0.50
+1.50〜0.75→1.50〜1.50
 ```
 
 </Exercise>
@@ -265,7 +267,7 @@ Unity では、この 2 つの値が `FloatRange` の `min` と `max` に入り�
   ]}
 >
 
-TODO は二か所です。`SpawnZone.ConfigureSpawn` では、設定に合わせて動く向き `direction` を選んでください。`Forward` はゾーンの前、`Upward` はゾーンの上、`Outward` は中心から形へ向かう向き、`Random` は `Random.onUnitSphere` です。
+TODO は二か所です。`SpawnZone.ConfigureSpawn` では、設定に合わせて動く向き `direction` を選んでください。`Forward` はゾーンの前、`Upward` はゾーンの上、`Outward` は中心から形へ向かう向き、`Random` は `Random.onUnitSphere` です。紫の形を出すゾーンは右へ 90 度回してあり、ゾーンの前がほかと違います。
 
 `CompositeSpawnZone.ConfigureSpawn` では、`overrideConfig` がオンなら親の設定を使います。オフなら、`NextIndex` で選んだ子ゾーンに任せます。`NextIndex` は、呼ぶたびに次の番号へ進みます。
 
@@ -287,6 +289,8 @@ Unity では、`Velocity` が `GameUpdate` で位置に足され、形がその�
 速さ (0.0, 0.0, 0.0)
 白 (0.0, 0.0, 5.0)
 速さ (-3.0, 0.0, 0.0)
+紫 (1.0, 1.0, 1.0)
+速さ (1.6, -1.2, 0.0)
 [子の設定を使う]
 青 (1.0, 2.0, 3.0)
 速さ (0.0, 0.0, 2.0)

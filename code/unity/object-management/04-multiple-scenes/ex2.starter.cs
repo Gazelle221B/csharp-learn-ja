@@ -16,6 +16,10 @@ Console.WriteLine("[レベル 1 の保存を読む]");
 game.LoadGame(1, new[] { "赤い球", "青い箱" });
 game.WaitForLoading();
 
+Console.WriteLine("[同じ名前の形がある保存]");
+game.LoadGame(1, new[] { "赤い球", "青い箱", "赤い球" });
+game.WaitForLoading();
+
 Console.WriteLine("[同じレベル 1 へ]");
 game.SwitchLevel(1);
 game.WaitForLoading();

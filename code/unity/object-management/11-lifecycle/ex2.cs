@@ -42,6 +42,20 @@ game.Show("元気な F を回収");
 game.Kill(new Shape("I", -1));
 game.Show("一覧にない I を回収");
 
+// 縮む側の途中から回収すると、先頭を回収した時とは違う穴があく
+Game other = new Game();
+Shape a2 = other.AddShape("A");
+Shape b2 = other.AddShape("B");
+Shape c2 = other.AddShape("C");
+other.AddShape("D");
+other.AddShape("E");
+other.MarkAsDying(c2);
+other.MarkAsDying(a2);
+other.MarkAsDying(b2);
+other.Show("別の一覧で三つが縮む");
+other.Kill(a2);
+other.Show("途中の A を回収");
+
 class Game
 {
     readonly List<Shape> shapes = new List<Shape>();

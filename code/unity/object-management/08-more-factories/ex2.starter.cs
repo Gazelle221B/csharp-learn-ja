@@ -12,11 +12,17 @@ Load("4 版の一色", 4, blue, velocity, 5);
 Load("1 版の一色", 1, red, 6);
 Load("0 版は色なし", 0, 7);
 Load("色の数が負", 5, -1, velocity, 8);
+LoadParts(2, "部品が 2 個", 5, 3, red, green, blue, velocity, 9);
+LoadParts(4, "6 版、部品が 4 個", 6, 3, red, green, blue, velocity, 10);
 
-static void Load(string title, int version, params object[] values)
+static void Load(string title, int version, params object[] values) =>
+    LoadParts(3, title, version, values);
+
+static void LoadParts(
+    int partCount, string title, int version, params object[] values)
 {
     // プールから借りた形に、前の色と速度が残っていることにする
-    Shape shape = new Shape(3);
+    Shape shape = new Shape(partCount);
     shape.SetColor(new Color(1f, 1f, 0f));
     shape.Velocity = new Vector3(9f, 9f, 9f);
 

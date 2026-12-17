@@ -5,5 +5,6 @@
   { "name": "ちょうど 1 を受け取った", "replace": { "spawnProgress >= 1f": "spawnProgress > 1f" } },
   { "name": "負の値を受け取った", "replace": { "spawnProgress < 0f || ": "" } },
   { "name": "ちょうど 0 を断った", "replace": { "spawnProgress < 0f": "spawnProgress <= 0f" } },
-  { "name": "数として使えない小数を受け取った", "replace": { "!float.IsFinite(value)": "float.IsInfinity(value)" } }
+  { "name": "数として使えない小数を受け取った", "replace": { "!float.IsFinite(value)": "float.IsInfinity(value)" } },
+  { "name": "1 になる少し手前から断った", "replace": { "spawnProgress >= 1f": "spawnProgress >= 0.99f" } }
 ]

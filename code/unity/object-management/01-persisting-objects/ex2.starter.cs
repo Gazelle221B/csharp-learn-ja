@@ -14,7 +14,9 @@ BitConverter.GetBytes(float.NaN).CopyTo(broken, broken.Length - 4);
 Load("最後の数が壊れた保存", broken);
 Load("途中で切れた保存", file[..^4]);
 Load("余りのある保存", file.Concat(new byte[4]).ToArray());
-Load("空の保存", SaveGame(new List<PersistableObject>()));
+byte[] empty = SaveGame(new List<PersistableObject>());
+Load("余りのある空の保存", empty.Concat(new byte[4]).ToArray());
+Load("空の保存", empty);
 Load("空から読む", file);
 
 static byte[] SaveGame(List<PersistableObject> shapes)

@@ -8,7 +8,8 @@ Load(7, -0.25f, 6);
 Load(6, 7);
 Load(3, 8);
 Load(8, 0.5f, 9);
-Load(7, float.NaN, 10);
+Load(7, 0.9921875f, 10);
+Load(7, float.NaN, 11);
 
 static void Load(int version, params object[] values)
 {

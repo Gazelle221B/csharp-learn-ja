@@ -11,6 +11,11 @@ Set(composite, 2);
 Set(composite, int.MinValue);
 Set(composite, 1);
 
+Console.WriteLine("[負の番号を使う工場]");
+ShapeFactory negative = new ShapeFactory();
+Set(negative, -1);
+Set(negative, 3);
+
 static void Set(ShapeFactory factory, int value)
 {
     Console.WriteLine($"{Name(value)}を入れる");
@@ -19,7 +24,8 @@ static void Set(ShapeFactory factory, int value)
 }
 
 // int.MinValue は番号ではなく、まだ決まっていない印として使う
-static string Name(int id) => id == int.MinValue ? "未設定の印" : $"{id} 番";
+static string Name(int id) => id == int.MinValue
+    ? "未設定の印" : FormattableString.Invariant($"{id} 番");
 
 class ShapeFactory
 {

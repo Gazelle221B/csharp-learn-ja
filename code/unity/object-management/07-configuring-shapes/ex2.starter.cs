@@ -14,6 +14,11 @@ Console.WriteLine("[一つのゾーン]");
 foreach (SpawnZone zone in new[] { forward, upward, outward, center, random })
     Spawn(zone);
 
+PointSpawnZone turned = new PointSpawnZone(
+    "紫", MovementDirection.Forward, 2f, new Vector3(1f, 1f, 1f));
+turned.TurnRight();
+Spawn(turned);
+
 SpawnZone[] children = { forward, upward, outward };
 Console.WriteLine("[子の設定を使う]");
 CompositeSpawnZone composite = new CompositeSpawnZone(
@@ -90,6 +95,10 @@ class PointSpawnZone : SpawnZone
         spawnConfig.speed = speed;
         this.point = point;
     }
+
+    // 傾いた上向きを軸にして、ゾーンを右へ 90 度回す
+    public void TurnRight() =>
+        transform.forward = new Vector3(0.8f, -0.6f, 0f);
 }
 
 class CompositeSpawnZone : SpawnZone

@@ -12,19 +12,26 @@ game.reseedOnLoad = false;
 
 Load("2 版を読む", WriteFile(-2, 1, 4, 60));
 game.Play(2, 6f, 0.5f, 3f, 0.125f);
+Load("1 版を読む", WriteFile(-1, 1, 51));
+game.Play(2, 6f, 0.5f, 3f, 0.125f);
 Load("0 版を読む", WriteFile(2, 70, 80));
 game.Play(2, 6f, 0.5f, 3f, 0.125f);
+Load("空の 3 版を読む", WriteFile(
+    -3, 0, 5, 4f, 0.25f, 1.5f, 0.75f, 3));
+game.Play(2, 6f, 0.5f, 3f, 0.125f);
 Load("ないレベルを読む", WriteFile(
-    -3, 0, 5, 4f, 0.25f, 1.5f, 0.75f, 9));
+    -3, 0, 23, 4f, 0.25f, 1.5f, 0.75f, 9));
 
+// 乱数の状態も毎回変える。先に戻してしまうと、必ず違いが出る
 Console.WriteLine("[読めない保存]");
-Reject("未来の版", WriteFile(-4, 1, 5, 4f, 0.25f, 1.5f, 0.75f, 3, 9));
-Reject("負の個数", WriteFile(-3, -1, 5, 4f, 0.25f, 1.5f, 0.75f, 3));
-Reject("途中まで", WriteFile(-3, 1, 5, 4f, 0.25f));
-Reject("形が不足", WriteFile(-3, 2, 5, 4f, 0.25f, 1.5f, 0.75f, 3, 9));
-Reject("無効な小数", WriteFile(-3, 1, 5, 4f, float.NaN, 1.5f, 0.75f, 3, 9));
+Reject("ないレベル", WriteFile(-3, 0, 17, 4f, 0.25f, 1.5f, 0.75f, 9));
+Reject("未来の版", WriteFile(-4, 1, 42, 4f, 0.25f, 1.5f, 0.75f, 3, 9));
+Reject("負の個数", WriteFile(-3, -1, 58, 4f, 0.25f, 1.5f, 0.75f, 3));
+Reject("途中まで", WriteFile(-3, 1, 64, 4f, 0.25f));
+Reject("形が不足", WriteFile(-3, 2, 71, 4f, 0.25f, 1.5f, 0.75f, 3, 9));
+Reject("無効な小数", WriteFile(-3, 1, 86, 4f, float.NaN, 1.5f, 0.75f, 3, 9));
 Reject("無限大", WriteFile(
-    -3, 1, 5, float.PositiveInfinity, 0.25f, 1.5f, 0.75f, 3, 9));
+    -3, 1, 93, float.PositiveInfinity, 0.25f, 1.5f, 0.75f, 3, 9));
 
 void Load(string title, byte[] data)
 {
@@ -157,8 +164,8 @@ class Game
     public void Show(string title)
     {
         Console.WriteLine($"[{title}]");
-        Console.WriteLine(
-            $"レベル {levelIndex}、形 {string.Join(" ", shapes)}");
+        string list = shapes.Count == 0 ? "なし" : string.Join(" ", shapes);
+        Console.WriteLine($"レベル {levelIndex}、形 {list}");
         Console.WriteLine(Format("生成", creationSpeed, creationProgress));
         Console.WriteLine(
             Format("回収", destructionSpeed, destructionProgress));

@@ -18,6 +18,12 @@ Borrow();
 AddOscillation(new Vector3(1f, 0f, -1.5f), 0.25f);
 Step(1f, 0.5f);
 
+Console.WriteLine("[返して、逆側から揺らす]");
+shape.Recycle();
+Borrow();
+AddOscillation(new Vector3(0f, 1f, 0f), -0.5f);
+Step(0.5f, 1f);
+
 Console.WriteLine("[返して、動かさない]");
 shape.Recycle();
 Borrow();

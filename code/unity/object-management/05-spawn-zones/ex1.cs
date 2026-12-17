@@ -23,10 +23,8 @@ void Show(string title, Vector3 position, Vector3 scale)
 static Vector3 TransformPoint(Vector3 point, Vector3 position, Vector3 scale)
 {
     // ゾーンの中心は 0 なので、広げてから動かすと中心がずれない
-    return new Vector3(
-        point.x * scale.x + position.x,
-        point.y * scale.y + position.y,
-        point.z * scale.z + position.z);
+    return new Vector3(point.x * scale.x + position.x,
+        point.y * scale.y + position.y, point.z * scale.z + position.z);
 }
 
 static string Format(float value) =>

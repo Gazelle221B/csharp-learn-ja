@@ -10,5 +10,11 @@
   { "name": "負の個数を受け取った", "replace": { "if (count < 0) throw new InvalidDataException(\"個数が不正です。\");": "" } },
   { "name": "途中で切れた保存を断っていない", "replace": { "error is IOException || error is InvalidDataException": "error is InvalidDataException" } },
   { "name": "数として使えない小数を受け取った", "replace": { "!float.IsFinite(value)": "float.IsInfinity(value)" } },
-  { "name": "無限大を受け取った", "replace": { "!float.IsFinite(value)": "float.IsNaN(value)" } }
+  { "name": "無限大を受け取った", "replace": { "!float.IsFinite(value)": "float.IsNaN(value)" } },
+  { "name": "読み終える前に、読んだ乱数の状態を戻した", "replace": { "savedRandom.value = reader.ReadInt();": "savedRandom.value = reader.ReadInt();\n                Random.state = savedRandom;" } },
+  { "name": "今の乱数の状態へ、じかに読み込んだ", "replace": { "savedRandom.value = reader.ReadInt();": "Random.state.value = reader.ReadInt();\n                savedRandom = Random.state;" } },
+  { "name": "1 版にも五つの値があると考えて読んだ", "replace": { "if (version >= 3)\n            {": "if (version != 2 && version != 0)\n            {" } },
+  { "name": "1 版でも、読んでいない値を戻した", "replace": { "if (version >= 3)\n        {": "if (version != 2 && version != 0)\n        {" } },
+  { "name": "形が 0 個の保存では、五つの値を読まなかった", "replace": { "if (version >= 3)\n            {": "if (version >= 3 && count > 0)\n            {" } },
+  { "name": "形が 0 個の保存では、読んだ値を戻さなかった", "replace": { "if (version >= 3)\n        {": "if (version >= 3 && savedShapes.Count > 0)\n        {" } }
 ]

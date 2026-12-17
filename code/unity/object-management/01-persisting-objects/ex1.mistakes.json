@@ -4,5 +4,6 @@
   { "name": "余るときだけ断った", "replace": { "!= length - position;": "< length - position;" } },
   { "name": "合うときに断った", "replace": { "!= length - position;": "== length - position;" } },
   { "name": "int のまま掛けて、桁があふれた", "replace": { "(long)count * bytesPerRecord": "count * bytesPerRecord" } },
-  { "name": "一個分のバイト数を掛けていない", "replace": { "(long)count * bytesPerRecord": "(long)count" } }
+  { "name": "一個分のバイト数を掛けていない", "replace": { "(long)count * bytesPerRecord": "(long)count" } },
+  { "name": "次に読む位置を 4 に決めつけた", "replace": { "!= length - position;": "!= length - 4;" } }
 ]

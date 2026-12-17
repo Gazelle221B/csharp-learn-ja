@@ -20,7 +20,9 @@ Show("何も入れていない組", default);
 static void Show(string title, ShapeInstance instance)
 {
     Console.WriteLine(title);
-    Console.WriteLine(instance.IsValid ? "  親を追う" : "  追うのをやめる");
+    string result = instance.IsValid ? "親を追う" : "追うのをやめる";
+    Console.WriteLine(FormattableString.Invariant(
+        $"  番号 {instance.InstanceId}、{result}"));
 }
 
 // 形と、組を作った時の貸出番号を一緒に覚える
@@ -28,6 +30,8 @@ struct ShapeInstance
 {
     readonly Shape? shape;
     readonly int instanceId;
+
+    public int InstanceId => instanceId;
 
     public ShapeInstance(Shape? shape)
     {

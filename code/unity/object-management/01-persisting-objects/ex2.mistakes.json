@@ -4,5 +4,6 @@
   { "name": "読み終える前に片付けた", "replace": { "bool loaded = TryLoad(": "shapes.Clear();\n    bool loaded = TryLoad(" } },
   { "name": "個数と長さを確かめていない", "replace": { "reader.RequireRecords(count, TransformData.ByteSize);": "" } },
   { "name": "読めなかったときも置き換えた", "replace": { "if (!loaded) return false;": "" } },
-  { "name": "一つの形を使い回して一覧へ足した", "replace": { "foreach (TransformData data in saved)\n    {\n        PersistableObject shape = new PersistableObject();": "PersistableObject shape = new PersistableObject();\n    foreach (TransformData data in saved)\n    {" } }
+  { "name": "一つの形を使い回して一覧へ足した", "replace": { "foreach (TransformData data in saved)\n    {\n        PersistableObject shape = new PersistableObject();": "PersistableObject shape = new PersistableObject();\n    foreach (TransformData data in saved)\n    {" } },
+  { "name": "0 個のときは、長さを確かめなかった", "replace": { "reader.RequireRecords(count, TransformData.ByteSize);": "if (count > 0) reader.RequireRecords(count, TransformData.ByteSize);" } }
 ]
