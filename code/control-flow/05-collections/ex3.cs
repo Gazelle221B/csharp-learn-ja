@@ -5,3 +5,4 @@ Console.WriteLine($"異なる値は {unique.Count} 個");
 
 int[] extended = [-1, ..data];
 Console.WriteLine($"extended は {extended.Length} 個");
+Console.WriteLine(string.Join(" ", extended));

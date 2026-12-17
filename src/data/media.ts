@@ -6,9 +6,11 @@
  * どちらも、そのページまでに学んだ言葉と日常の言葉だけで書きます（docs/STYLE.md）。
  */
 import type { ImageMetadata } from 'astro';
+import arrayLockers from '../assets/media/array-lockers.webp';
 import asyncAwaitVideo from '../assets/media/async-await.mp4';
 import asyncAwait from '../assets/media/async-await.webp';
 import binarySearch from '../assets/media/binary-search.webp';
+import breakVsContinue from '../assets/media/break-vs-continue.webp';
 import classesAndObjects from '../assets/media/classes-and-objects.webp';
 import compileErrorFix from '../assets/media/compile-error-fix.webp';
 import consoleIo from '../assets/media/console-io.webp';
@@ -27,22 +29,32 @@ import graphRoutesVideo from '../assets/media/graph-routes.mp4';
 import graphRoutes from '../assets/media/graph-routes.webp';
 import hashTable from '../assets/media/hash-table.webp';
 import httpRoundtrip from '../assets/media/http-roundtrip.webp';
+import ifElseFork from '../assets/media/if-else-fork.webp';
 import intDivisionRemainder from '../assets/media/int-division-remainder.webp';
 import interfaces from '../assets/media/interfaces.webp';
 import linqPipeline from '../assets/media/linq-pipeline.webp';
+import listVsDictionary from '../assets/media/list-vs-dictionary.webp';
 import loops from '../assets/media/loops.webp';
 import memoryPages from '../assets/media/memory-pages.webp';
+import methodMachine from '../assets/media/method-machine.webp';
+import nestedBranches from '../assets/media/nested-branches.webp';
 import networkPorts from '../assets/media/network-ports.webp';
 import nullable from '../assets/media/nullable.webp';
 import objectPool from '../assets/media/object-pool.webp';
 import parseAndDecimal from '../assets/media/parse-and-decimal.webp';
 import processAndThreads from '../assets/media/process-and-threads.webp';
+import queueVsStackVideo from '../assets/media/queue-vs-stack.mp4';
+import queueVsStack from '../assets/media/queue-vs-stack.webp';
+import recursionDolls from '../assets/media/recursion-dolls.webp';
 import shortCircuitGates from '../assets/media/short-circuit-gates.webp';
 import spatialPartition from '../assets/media/spatial-partition.webp';
 import stringImmutableVideo from '../assets/media/string-immutable.mp4';
 import stringImmutable from '../assets/media/string-immutable.webp';
 import stringInterpolation from '../assets/media/string-interpolation.webp';
+import switchTracksVideo from '../assets/media/switch-tracks.mp4';
+import switchTracks from '../assets/media/switch-tracks.webp';
 import threadsAndSync from '../assets/media/threads-and-sync.webp';
+import tryCatchFinally from '../assets/media/try-catch-finally.webp';
 import valueAndReferenceVideo from '../assets/media/value-and-reference.mp4';
 import valueAndReference from '../assets/media/value-and-reference.webp';
 import variableAssignScope from '../assets/media/variable-assign-scope.webp';
@@ -62,8 +74,18 @@ export type MediaId =
   | 'short-circuit-gates'
   | 'widening-vs-cast'
   | 'parse-and-decimal'
+  | 'if-else-fork'
+  | 'nested-branches'
+  | 'switch-tracks'
   | 'loops'
+  | 'break-vs-continue'
+  | 'array-lockers'
+  | 'list-vs-dictionary'
+  | 'queue-vs-stack'
+  | 'method-machine'
+  | 'recursion-dolls'
   | 'exceptions'
+  | 'try-catch-finally'
   | 'value-and-reference'
   | 'nullable'
   | 'classes-and-objects'
@@ -158,15 +180,67 @@ export const mediaItems: Record<MediaId, MediaItem> = {
     alt: '左では、小さなロボットが白い紙を紫のじょうごに入れ、その下の皿に紫の小さな立方体が積まれている。右では、天びんの両側の皿に同じ金色の円盤が1つずつのり、つり合っている',
     caption: '左は、紙に書かれた文字を、計算に使える数に変える Parse です。右は、合計がぴったりつり合う decimal です。お金の計算では、このぴったりが大切です。',
   },
+  'if-else-fork': {
+    image: ifElseFork,
+    alt: '草地の石だたみの道が、紫の明かりがともる道しるべの左右で2本に分かれている。左は日の当たる黄色い道、右は日かげの灰色の道で、小さなロボットは左の道を歩いている',
+    caption: '道しるべの所で調べるのが条件、2本の道が if と else です。通るのは、いつもどちらか1本だけです。もう片方の道にある処理は実行されません。',
+  },
+  'nested-branches': {
+    image: nestedBranches,
+    alt: '木の門が上から順に3つ並ぶ、石の水路。いちばん上の門の先には水がたまり、紫に光る真ん中の門からは、水が丸い木のおけへ流れ落ちている。いちばん下の門の前には、水が流れていない',
+    caption: '水は上の門から順に進み、紫に光る門で行き先が決まりました。else if も、条件を上から順に調べます。最初に成り立った枝だけを実行し、その下の条件は調べません。',
+  },
+  'switch-tracks': {
+    image: switchTracks,
+    video: switchTracksVideo,
+    alt: '紫に光る丸い台から、4本のレールが十字に伸びている。左上のさんご色のレールにはクリーム色の車両が1両いて、右上と左手前のレールは水色と緑、右手前のレールは紫。動画では、車両が丸い台を通り、右手前の紫のレールへ進む',
+    caption: '左上から来た車両が調べる値、丸い台が switch、その先のレールが case です。値に合う1本へ進み、ほかのレールは通りません。',
+  },
   loops: {
     image: loops,
     alt: '輪の形をした台の上でりんごを回しているロボットと、りんごがたまったかご',
     caption: '輪を回るように、同じ作業を何度もくり返すのがループです。',
   },
+  'break-vs-continue': {
+    image: breakVsContinue,
+    alt: '輪の形をした道が2つある。左では、小さなロボットがだいだい色に光る玉を跳び越えている。右では、ロボットが開いた紫の扉を通り、輪の外へ伸びる道に出ている',
+    caption: '左が continue です。玉の回だけを跳び越えて、次の周へ進みます。右が break です。扉から外へ出て、輪にはもう戻りません。',
+  },
+  'array-lockers': {
+    image: arrayLockers,
+    alt: '5つに仕切られた横長の木の棚に、左から赤・黄・緑・青・紫の箱が1つずつ入っている。小さなロボットが、真ん中の緑の箱に手を触れている',
+    caption: '棚全体が配列、箱の1つずつが要素です。番号は左から 0、1、2 と数えます。ロボットが触れている箱は、3つ目ですが 2 番です。',
+  },
+  'list-vs-dictionary': {
+    image: listVsDictionary,
+    alt: '左には、クリーム色の小さな貨車が並び、右端に中が光る紫の貨車が1両つながっている。右には、壁の板に掛かった黄・緑・赤の3枚の札から、同じ色の引き出しへ帯が1本ずつ伸びている',
+    caption: '左は、順番に並べて後ろへ足していく List です。右は、札を手がかりに引き出しを選ぶ Dictionary です。札がキー、引き出しの中身が値にあたります。',
+  },
+  'queue-vs-stack': {
+    image: queueVsStack,
+    video: queueVsStackVideo,
+    alt: '左では、紫のベルトに緑・クリーム色・赤の立方体が3個並んでいる。右では、木の皿に円盤が4枚積まれ、その上に紫の円盤が1枚浮いている。動画では、立方体がそろって右へ進み、先頭の赤から枠の外へ出ていく。紫の円盤は降りてきて、山のいちばん上に重なる',
+    caption: '左がキューです。先に並んだ赤い立方体から出ていきます。右がスタックです。最後に重ねた紫の円盤がいちばん上に来るので、取り出すときは紫が最初です。',
+  },
+  'method-machine': {
+    image: methodMachine,
+    alt: '紫の四角い機械の左の口へ、木のすべり台に並んだ5個のブロックが入っていく。右の口の先にある皿には、金色の球が1個のっている',
+    caption: '左から入れるブロックが引数、右から出てくる1個の球が戻り値です。機械の中を毎回のぞかなくても、名前を呼べば同じ仕事をしてくれます。',
+  },
+  'recursion-dolls': {
+    image: recursionDolls,
+    alt: '同じ形の殻が中に何枚も重なった入れ物が4組、左から右へだんだん小さくなって並んでいる。右端の小さな台には、殻のない琥珀色の玉が1つ光っている',
+    caption: '同じ形のまま小さくなっていくのが、自分自身を呼ぶ部分です。もう開けるものがない右端の玉が、呼び出しを止める終了条件にあたります。',
+  },
   exceptions: {
     image: exceptions,
     alt: '線路の上の大きな岩と、岩をよけて駅へ向かう紫色の回り道。手前に汽車がある',
     caption: '岩があっても、回り道を用意しておけば先へ進めます。例外も、受け止め方を用意しておきます。',
+  },
+  'try-catch-finally': {
+    image: tryCatchFinally,
+    alt: '谷をはさんだ2つの木の足場の間に、紫の網が張られている。右の足場では、小さなロボットが、明かりのともる家の緑のドアの錠に手をかけている',
+    caption: '落ちたときに受け止める網が catch です。ドアの錠をかけるのが finally です。落ちた日も落ちなかった日も、錠は最後に必ずかけます。',
   },
   'value-and-reference': {
     image: valueAndReference,

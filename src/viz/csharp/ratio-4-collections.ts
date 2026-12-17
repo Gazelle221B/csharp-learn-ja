@@ -169,4 +169,46 @@ export const collectionDiagrams = {
     ],
     edges: [['basic', 'keep'], ['basic', 'spread'], ['keep', 'basicCount'], ['spread', 'partySeed'], ['partySeed', 'party'], ['extra', 'party'], ['party', 'partyCount']],
   },
+  stockArrival: {
+    summary: 'りんごは 1 回目に新しく登録し、2 回目は今の 3 個に 4 個を足します。みかんは、はじめの 1 個に 5 個を足します。',
+    rows: [
+      [{ id: 'start', label: 'はじめの stock', detail: 'みかん 1', tone: 'value' }],
+      [{ id: 'apple', label: '0 番: りんご 3 個が届く', detail: '辞書にない → 3 で登録' }],
+      [{ id: 'orange', label: '1 番: みかん 5 個が届く', detail: '辞書に 1 がある → 1 + 5 = 6' }],
+      [{ id: 'again', label: '2 番: りんご 4 個が届く', detail: '辞書に 3 がある → 3 + 4 = 7' }],
+      [{ id: 'end', label: '終わりの stock', detail: 'みかん 6 ／ りんご 7', tone: 'success' }],
+    ],
+    edges: [['start', 'apple'], ['apple', 'orange'], ['orange', 'again'], ['again', 'end']],
+  },
+  chooseCollection: {
+    summary: '「何を手がかりに取り出すか」で選びます。番号なら List、名前などのキーなら Dictionary、有無だけなら HashSet です。先に入れたものからなら Queue、後に入れたものからなら Stack を選びます。',
+    rows: [
+      [{ id: 'ask', label: '何を手がかりに取り出すか' }],
+      [{ id: 'position', label: '何番目か', detail: 'List', tone: 'success' }, { id: 'key', label: '名前や ID', detail: 'Dictionary', tone: 'success' }, { id: 'exists', label: 'あるかないか', detail: 'HashSet', tone: 'success' }],
+      [{ id: 'order', label: '入れた順番' }],
+      [{ id: 'oldest', label: '先に入れた物から', detail: 'Queue', tone: 'success' }, { id: 'newest', label: '後に入れた物から', detail: 'Stack', tone: 'success' }],
+    ],
+    edges: [['ask', 'position'], ['ask', 'key'], ['ask', 'exists'], ['order', 'oldest'], ['order', 'newest']],
+  },
+  removeInLoop: {
+    summary: '5・8・8 から 8 を消す例です。前から進むと、詰めて移動した 2 つ目の 8 を見落とします。後ろから進めば、まだ見ていない要素の位置は変わりません。',
+    rows: [
+      [{ id: 'list', label: '8 を全部消したい', detail: '[0] 5 ／ [1] 8 ／ [2] 8', tone: 'value' }],
+      [{ id: 'front', label: '前から進む', detail: '[1] の 8 を消す' }, { id: 'back', label: '後ろから進む', detail: '[2] の 8 を消す' }],
+      [{ id: 'shift', label: '後ろの 8 が前へずれる', detail: '[0] 5 ／ [1] 8' }, { id: 'stay', label: '前の要素はずれない', detail: '[0] 5 ／ [1] 8' }],
+      [{ id: 'skip', label: '次に見るのは [2]', detail: '[1] の 8 をとばす' }, { id: 'again', label: '次に見るのは [1]', detail: '残りの 8 も消す' }],
+      [{ id: 'left', label: '8 が残る', detail: '5 ／ 8', tone: 'warning' }, { id: 'done', label: '8 が全部消える', detail: '5', tone: 'success' }],
+    ],
+    edges: [['list', 'front'], ['list', 'back'], ['front', 'shift'], ['back', 'stay'], ['shift', 'skip'], ['stay', 'again'], ['skip', 'left'], ['again', 'done']],
+  },
+  addOrAssign: {
+    summary: 'りんごが 10 個で登録済みのとき、[ ] への代入は 5 に上書きします。Add は同じキーを受け付けず、例外になります。',
+    rows: [
+      [{ id: 'dict', label: '登録済みの組', detail: 'りんご → 10', tone: 'value' }],
+      [{ id: 'assign', label: '[ ] で代入', detail: 'dict["りんご"] = 5;', code: true }, { id: 'add', label: 'Add で追加', detail: 'dict.Add("りんご", 5);', code: true }],
+      [{ id: 'same', label: '同じキーがある', detail: '値を置き換える' }, { id: 'reject', label: '同じキーがある', detail: '二重には登録しない' }],
+      [{ id: 'after', label: '上書きされる', detail: 'りんご → 5', tone: 'success' }, { id: 'error', label: '例外が起きる', detail: 'ArgumentException', tone: 'warning' }],
+    ],
+    edges: [['dict', 'assign'], ['dict', 'add'], ['assign', 'same'], ['add', 'reject'], ['same', 'after'], ['reject', 'error']],
+  },
 } satisfies Record<string, ConceptDiagram>;

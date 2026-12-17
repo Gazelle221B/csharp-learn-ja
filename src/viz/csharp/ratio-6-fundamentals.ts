@@ -332,6 +332,47 @@ export const methodDiagrams = {
     ],
     edges: [['pair', 'length'], ['empty', 'zero'], ['length', 'sum'], ['zero', 'early'], ['sum', 'divide'], ['divide', 'result']],
   },
+  returnValue: {
+    summary: 'メソッドの中で計算しただけでは x は 10 のままです。return で返し、呼び出し元で x に入れ直すと、x が 20 に変わります。',
+    rows: [
+      [{ id: 'x1', label: 'x', detail: '10', tone: 'value' }, { id: 'x2', label: 'x', detail: '10', tone: 'value' }],
+      [{ id: 'void', label: 'void で計算だけする', detail: 'Change(x);', code: true }, { id: 'return', label: '計算して return する', detail: 'x = Twice(x);', code: true }],
+      [{ id: 'lost', label: '結果は中で消える', detail: '写しの n だけが 20', tone: 'warning' }, { id: 'back', label: '結果が返ってくる', detail: '20 を = で受け取る' }],
+      [{ id: 'same', label: 'x は変わらない', detail: '10', tone: 'warning' }, { id: 'changed', label: 'x に新しい値が入る', detail: '20', tone: 'success' }],
+    ],
+    edges: [['x1', 'void'], ['x2', 'return'], ['void', 'lost'], ['return', 'back'], ['lost', 'same'], ['back', 'changed']],
+  },
+  overloadRule: {
+    summary: '引数の型や個数が違えば、呼び出しを見てどちらを使うか決められます。戻り値の型だけの違いでは決められず、エラーになります。',
+    rows: [
+      [{ id: 'ask', label: '同じ名前で何を変えるか' }],
+      [{ id: 'params', label: '引数の型や個数', detail: 'Of(int) と Of(string)' }, { id: 'return', label: '戻り値の型だけ', detail: 'int Of(int) と string Of(int)' }],
+      [{ id: 'call1', label: 'Of("hello") と呼ぶ', detail: '文字列用だとわかる' }, { id: 'call2', label: 'Of(42) と呼ぶ', detail: 'どちらにも合ってしまう' }],
+      [{ id: 'ok', label: '選べる', detail: '2 つとも定義できる', tone: 'success' }, { id: 'ng', label: '選べない', detail: 'コンパイルエラー', tone: 'warning' }],
+    ],
+    edges: [['ask', 'params'], ['ask', 'return'], ['params', 'call1'], ['return', 'call2'], ['call1', 'ok'], ['call2', 'ng']],
+  },
+  missingReturn: {
+    summary: '50 点で呼び出す例です。if の中にしか return がないと、60 点未満のときに返す値がなく、コンパイルエラーになります。最後にも return を置けば、どちらの道でも値を返せます。',
+    rows: [
+      [{ id: 'one', label: 'return が 1 つだけ', detail: '60 以上なら「合格」' }, { id: 'two', label: 'return が 2 つ', detail: '最後に「不合格」も返す' }],
+      [{ id: 'false1', label: '50 >= 60', detail: 'false' }, { id: 'false2', label: '50 >= 60', detail: 'false' }],
+      [{ id: 'none', label: 'if の後ろ', detail: '返す値がない' }, { id: 'last', label: 'if の後ろ', detail: '最後の return へ' }],
+      [{ id: 'error', label: '実行前に止まる', detail: 'CS0161', tone: 'warning' }, { id: 'value', label: '呼び出し元へ返る', detail: '不合格', tone: 'success' }],
+    ],
+    edges: [['one', 'false1'], ['two', 'false2'], ['false1', 'none'], ['false2', 'last'], ['none', 'error'], ['last', 'value']],
+  },
+  recursionStop: {
+    summary: 'どちらも引数を 1 ずつ減らしています。0 で止める if がないと、0 を過ぎても -1、-2 と呼び続け、やがてプログラムが強制終了します。',
+    rows: [
+      [{ id: 'stop', label: '終了条件がある', detail: '0 なら return' }, { id: 'noStop', label: '終了条件がない', detail: '止める if を忘れた' }],
+      [{ id: 'one1', label: '引数 1 で呼ぶ', detail: '次は 0 で呼ぶ' }, { id: 'one2', label: '引数 1 で呼ぶ', detail: '次は 0 で呼ぶ' }],
+      [{ id: 'zero1', label: '引数 0 で呼ぶ', detail: 'もう呼ばずに return' }, { id: 'zero2', label: '引数 0 で呼ぶ', detail: '次は -1 で呼ぶ' }],
+      [{ id: 'back', label: '順に戻る', detail: '呼び出し元まで帰る', tone: 'success' }, { id: 'more', label: '-1、-2、-3、…', detail: '呼び出しが続く', tone: 'warning' }],
+      [{ id: 'crash', label: '覚えておく場所が足りなくなる', detail: '強制終了', tone: 'warning' }],
+    ],
+    edges: [['stop', 'one1'], ['noStop', 'one2'], ['one1', 'zero1'], ['one2', 'zero2'], ['zero1', 'back'], ['zero2', 'more'], ['more', 'crash']],
+  },
 } satisfies Record<string, ConceptDiagram>;
 
 export const exceptionDiagrams = {
@@ -383,24 +424,25 @@ export const exceptionDiagrams = {
     edges: [['zero', 'division'], ['division', 'exception'], ['exception', 'catch'], ['catch', 'name'], ['name', 'output']],
   },
   arrayCleanup: {
-    summary: '演習の配列は添字 0 から 2 までなので 5 を読む行で止まり、残りの表示を飛ばして catch、finally、終了の表示へ順に進みます。',
+    summary: '5 では配列の範囲外、x では整数への変換で例外が起きます。合う catch は別々ですが、finally はどちらでも実行されます。x の catch には continue; がありますが、finally は先に実行されます。',
     rows: [
-      [{ id: 'start', label: '開始 → 処理中を表示', detail: 'data = [1, 2, 3]' }],
-      [{ id: 'index', label: '添字 5 を読む', detail: '使える添字は 0・1・2', tone: 'warning' }],
-      [{ id: 'skip', label: 'try の残りを飛ばす', detail: 'ここには来ない → 表示しない' }],
-      [{ id: 'catch', label: 'catch', detail: '範囲外でした' }],
-      [{ id: 'finally', label: 'finally', detail: '後片付け' }],
-      [{ id: 'end', label: '通常の流れへ戻る', detail: '終了', tone: 'success' }],
+      [{ id: 'five', label: '1 つ目の入力', detail: '"5"', tone: 'value' }, { id: 'x', label: '2 つ目の入力', detail: '"x"', tone: 'value' }],
+      [{ id: 'fiveStart', label: 'try に入る', detail: '処理中: 5' }, { id: 'xStart', label: 'try に入る', detail: '処理中: x' }],
+      [{ id: 'index', label: '添字 5 を読む', detail: '使える添字は 0・1・2', tone: 'warning' }, { id: 'parse', label: 'int.Parse で読む', detail: '数字に直せない', tone: 'warning' }],
+      [{ id: 'fiveSkip', label: 'try の残りを飛ばす', detail: 'ここには来ない → 表示しない' }, { id: 'xSkip', label: 'try の残りを飛ばす', detail: '配列を読む行も通らない' }],
+      [{ id: 'outOfRange', label: '範囲外用の catch', detail: '範囲外でした' }, { id: 'others', label: 'catch (Exception)', detail: 'ほかの失敗 → continue;' }],
+      [{ id: 'fiveFinally', label: 'finally', detail: '後片付け' }, { id: 'xFinally', label: 'finally', detail: 'continue; でも実行 → 後片付け' }],
+      [{ id: 'next', label: '次の入力へ', detail: '"x" を調べる' }, { id: 'end', label: 'foreach の後ろへ', detail: '終了', tone: 'success' }],
     ],
-    edges: [['start', 'index'], ['index', 'skip'], ['skip', 'catch'], ['catch', 'finally'], ['finally', 'end']],
+    edges: [['five', 'fiveStart'], ['x', 'xStart'], ['fiveStart', 'index'], ['xStart', 'parse'], ['index', 'fiveSkip'], ['parse', 'xSkip'], ['fiveSkip', 'outOfRange'], ['xSkip', 'others'], ['outOfRange', 'fiveFinally'], ['others', 'xFinally'], ['fiveFinally', 'next'], ['xFinally', 'end']],
   },
   ages: {
-    summary: 'Check は 30 と 18 ではそのまま戻って OK を表示し、-4 と 200 では範囲外の例外を伝え、catch が ParamName の age を表示します。',
+    summary: 'Check は 30・0・150・18 ではそのまま戻って OK を表示し、-4 と 200 では範囲外の例外を伝え、catch が ParamName の age を表示します。',
     rows: [
-      [{ id: 'valid', label: '30 と 18 を渡す', detail: 'Check(age)' }, { id: 'invalid', label: '-4 と 200 を渡す', detail: 'Check(age)' }],
+      [{ id: 'valid', label: '30・0・150・18 を渡す', detail: 'Check(age)' }, { id: 'invalid', label: '-4 と 200 を渡す', detail: 'Check(age)' }],
       [{ id: 'within', label: 'age < 0 または age > 150', detail: 'false' }, { id: 'outside', label: 'age < 0 または age > 150', detail: 'true' }],
       [{ id: 'return', label: '呼び出し元へ戻る', detail: 'throw を通らない' }, { id: 'throw', label: 'throw で知らせる', detail: 'ArgumentOutOfRangeException', tone: 'warning' }],
-      [{ id: 'ok', label: 'try の続きで表示', detail: '30: OK ／ 18: OK', tone: 'success' }, { id: 'catch', label: 'catch へ移る', detail: 'ex.ParamName → age' }],
+      [{ id: 'ok', label: 'try の続きで表示', detail: '30・0・150・18 → OK', tone: 'success' }, { id: 'catch', label: 'catch へ移る', detail: 'ex.ParamName → age' }],
       [{ id: 'error', label: '範囲外の入力について表示', detail: '-4: age が範囲外です\n200: age が範囲外です' }],
     ],
     edges: [['valid', 'within'], ['invalid', 'outside'], ['within', 'return'], ['outside', 'throw'], ['return', 'ok'], ['throw', 'catch'], ['catch', 'error']],
@@ -495,5 +537,14 @@ export const exceptionDiagrams = {
       [{ id: 'out', label: '繰り返しの後に表示', detail: '合計: 32', tone: 'success' }],
     ],
     edges: [['start', 'first'], ['first', 'bad'], ['bad', 'catch'], ['catch', 'keep'], ['keep', 'last'], ['last', 'out']],
+  },
+  swallowOrRethrow: {
+    summary: 'catch で記録だけして終えると、呼び出し元は成功したと思って進みます。最後に throw; を書けば、同じ例外が呼び出し元へ届きます。',
+    rows: [
+      [{ id: 'catch', label: 'メソッドの中の catch', detail: '記録を残す' }],
+      [{ id: 'stop', label: '何も書かずに終える', detail: '例外はここで消える', tone: 'warning' }, { id: 'throw', label: 'throw; と書く', detail: '同じ例外を伝え直す' }],
+      [{ id: 'unaware', label: '呼び出し元の try', detail: '成功したと思って次の行へ', tone: 'warning' }, { id: 'aware', label: '呼び出し元の catch', detail: '失敗に気づいて対処する', tone: 'success' }],
+    ],
+    edges: [['catch', 'stop'], ['catch', 'throw'], ['stop', 'unaware'], ['throw', 'aware']],
   },
 } satisfies Record<string, ConceptDiagram>;
