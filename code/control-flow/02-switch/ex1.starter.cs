@@ -25,14 +25,20 @@ season = "";
 
 Console.WriteLine($"{month} 月は{season}です");
 
-month = 2;
+month = 1;
 season = "";
 // TODO 5: TODO 1 の switch 文を、そのまま写す
 
 Console.WriteLine($"{month} 月は{season}です");
 
-month = 13;
+month = 2;
 season = "";
 // TODO 6: TODO 1 の switch 文を、そのまま写す
+
+Console.WriteLine($"{month} 月は{season}です");
+
+month = 13;
+season = "";
+// TODO 7: TODO 1 の switch 文を、そのまま写す
 
 Console.WriteLine($"{month} 月は{season}です");

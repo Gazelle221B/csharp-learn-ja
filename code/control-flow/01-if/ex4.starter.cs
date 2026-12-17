@@ -36,19 +36,18 @@ Console.WriteLine($"{total} 円: ポイント {point}");
 Console.WriteLine($"{count} 個: 割引 {discount} %");
 
 // 2 枚目のレシート: 同じ変数に次の値を入れて、もう一度調べる
+//   point と discount には、前のレシートの答えが入ったまま
 total = 3500;
-count = 10;
-point = 0;
-discount = 0;
+count = 4;
 
 // TODO 2: TODO 1 で直した 2 つの分岐を、ここにそのまま写す
 
 Console.WriteLine($"{total} 円: ポイント {point}");
 Console.WriteLine($"{count} 個: 割引 {discount} %");
 
-// 3 枚目のレシート: point と discount には、前のレシートの答えが入ったまま
+// 3 枚目のレシート: ここでも、前のレシートの答えが入ったまま
 total = 1000;
-count = 5;
+count = 10;
 
 // TODO 3: 直した 2 つの分岐を、ここにも写す
 
@@ -56,10 +55,19 @@ Console.WriteLine($"{total} 円: ポイント {point}");
 Console.WriteLine($"{count} 個: 割引 {discount} %");
 
 // 4 枚目のレシート: ここでも、前のレシートの答えが入ったまま
-total = 999;
-count = 4;
+total = 1500;
+count = 5;
 
 // TODO 4: 直した 2 つの分岐を、ここにも写す
+
+Console.WriteLine($"{total} 円: ポイント {point}");
+Console.WriteLine($"{count} 個: 割引 {discount} %");
+
+// 5 枚目のレシート: ここでも、前のレシートの答えが入ったまま
+total = 999;
+count = 7;
+
+// TODO 5: 直した 2 つの分岐を、ここにも写す
 
 Console.WriteLine($"{total} 円: ポイント {point}");
 Console.WriteLine($"{count} 個: 割引 {discount} %");
