@@ -31,6 +31,58 @@ function rewrite(solution, edits) {
   }, solution);
 }
 
+// 01-if/ex4 の解答にある 2 つの分岐。5 枚のレシートで同じものを使う。
+const pointBranch = `if (total >= 3000)
+{
+    point = 50;
+}
+else if (total >= 1000)
+{
+    point = 10;
+}
+else
+{
+    point = 0;
+}
+`;
+const discountBranch = `if (count >= 10)
+{
+    discount = 10;
+}
+else if (count >= 5)
+{
+    discount = 5;
+}
+else
+{
+    discount = 0;
+}
+`;
+
+/** 2〜5 枚目のどれか 1 枚で、片方の分岐だけを写し忘れた答案。前のレシートの答えが残る。 */
+const forgottenBranches = Object.fromEntries([
+  [2, 'total = 1500;\ncount = 5;\n\n'],
+  [3, 'total = 3500;\ncount = 4;\n\n'],
+  [4, 'total = 1000;\ncount = 10;\n\n'],
+  [5, 'total = 999;\ncount = 7;\n\n'],
+].flatMap(([number, values]) => [
+  [`${number} 枚目のポイントの分岐がない`, [[values + pointBranch, values]]],
+  [`${number} 枚目の割引の分岐がない`, [[`${values}${pointBranch}\n${discountBranch}`, values + pointBranch]]],
+]));
+
+// 真ん中の枝を境目ちょうどだけにし、else も条件付きにした答案。
+// どの枝にも進まない 1500 円と 7 個では、前のレシートの答えが残る。
+const pointKeepsPrevious = [
+  ['int point;', 'int point = 0;'],
+  ['total >= 1000', 'total == 1000'],
+  ['else\n{\n    point = 0;', 'else if (total < 1000)\n{\n    point = 0;'],
+];
+const discountKeepsPrevious = [
+  ['int discount;', 'int discount = 0;'],
+  ['count >= 5', 'count == 5'],
+  ['else\n{\n    discount = 0;', 'else if (count < 5)\n{\n    discount = 0;'],
+];
+
 /** 名前: 置き換えの一覧。1 組だけのときも配列の配列で書く。 */
 const mistakes = {
   '01-if/ex1': { '条件が逆': [['== 0', '!= 0']] },
@@ -65,6 +117,10 @@ const mistakes = {
     '1000 円と 5 個だけ == にした': [['total >= 1000', 'total == 1000'], ['count >= 5', 'count == 5']],
     '個数ではなく金額で割引を決めた': [['count >= 10', 'total >= 3000'], ['count >= 5', 'total >= 1000']],
     '金額ではなく個数でポイントを決めた': [['total >= 3000', 'count >= 10'], ['total >= 1000', 'count >= 5']],
+    '1000 円ちょうどと 1000 円未満だけ調べた': pointKeepsPrevious,
+    '5 個ちょうどと 5 個未満だけ調べた': discountKeepsPrevious,
+    '金額も個数も、境目ちょうどと未満だけ調べた': [...pointKeepsPrevious, ...discountKeepsPrevious],
+    ...forgottenBranches,
   },
   '01-if/ex5': {
     'チケットを無視': [['(hasTicket || isMember)', 'isMember']],
