@@ -1,0 +1,23 @@
+[
+  { "name": "時刻に Speed を掛けていない", "replace": { "seconds * Speed + noise": "seconds + noise" } },
+  { "name": "開始時刻のずれにも Speed を掛けた", "replace": { "seconds * Speed + noise": "(seconds + noise) * Speed" } },
+  { "name": "進み具合の小数部分を取っていない", "replace": { " - MathF.Floor(time + phase)": "" } },
+  { "name": "B の半周期を、進み具合に入れていない", "replace": { "time + phase - MathF.Floor(time + phase)": "time - MathF.Floor(time)" } },
+  { "name": "変形の始まりのずれを足していない", "replace": { "progress + offset": "progress" } },
+  { "name": "変形の始まりのずれを引いた", "replace": { "progress + offset": "progress - offset" } },
+  { "name": "流れと同じ向きへ読む場所を動かした", "replace": { "uv.x - flow.x * shift": "uv.x + flow.x * shift", "uv.y - flow.y * shift": "uv.y + flow.y * shift" } },
+  { "name": "繰り返し数を掛けてから流れでずらした", "replace": { "(uv.x - flow.x * shift) * tiling": "uv.x * tiling - flow.x * shift", "(uv.y - flow.y * shift) * tiling": "uv.y * tiling - flow.y * shift" } },
+  { "name": "B の 0.5 を読む位置に足していない", "replace": { "* tiling + phase + jumps * jumpX": "* tiling + jumps * jumpX", "* tiling + phase + jumps * jumpY": "* tiling + jumps * jumpY" } },
+  { "name": "周期ごとの飛び先を足していない", "replace": { " + jumps * jumpX": "", " + jumps * jumpY": "" } },
+  { "name": "飛び先を、切り捨てた時刻から求めた", "replace": { "time - progress;": "MathF.Floor(time);" } },
+  { "name": "縦にも横の飛び先を使った", "replace": { "jumps * jumpY": "jumps * jumpX" } },
+  { "name": "重みが逆で、戻る瞬間に最も見える", "replace": { "1f - MathF.Abs(1f - 2f * progress)": "MathF.Abs(1f - 2f * progress)" } },
+  { "name": "進み具合を、そのまま重みにした", "replace": { "1f - MathF.Abs(1f - 2f * progress)": "progress" } },
+  { "name": "保存した傾きを −1〜1 へ戻していない", "replace": { "(mapA.x * 2f - 1f)": "mapA.x", "(mapB.x * 2f - 1f)": "mapB.x", "(mapA.y * 2f - 1f)": "mapA.y", "(mapB.y * 2f - 1f)": "mapB.y" } },
+  { "name": "高さまで −1〜1 へ戻した", "replace": { "(mapA.height * weightA + mapB.height * weightB)": "((mapA.height * 2f - 1f) * weightA + (mapB.height * 2f - 1f) * weightB)" } },
+  { "name": "傾きに重みを掛けず、平均した", "replace": { "(mapA.x * 2f - 1f) * weightA": "(mapA.x * 2f - 1f) * 0.5f", "(mapB.x * 2f - 1f) * weightB": "(mapB.x * 2f - 1f) * 0.5f", "(mapA.y * 2f - 1f) * weightA": "(mapA.y * 2f - 1f) * 0.5f", "(mapB.y * 2f - 1f) * weightB": "(mapB.y * 2f - 1f) * 0.5f" } },
+  { "name": "傾きに速さの倍率を掛けていない", "replace": { "(mapB.x * 2f - 1f) * weightB) * scale": "(mapB.x * 2f - 1f) * weightB)", "(mapB.y * 2f - 1f) * weightB) * scale": "(mapB.y * 2f - 1f) * weightB)" } },
+  { "name": "高さに速さの倍率を掛けていない", "replace": { "mapB.height * weightB) * scale": "mapB.height * weightB)" } },
+  { "name": "法線を傾きと同じ向きにした", "replace": { "-d.x / length, -d.y / length": "d.x / length, d.y / length" } },
+  { "name": "法線の長さをそろえていない", "replace": { "-d.x / length, -d.y / length, 1f / length": "-d.x, -d.y, 1f" } }
+]

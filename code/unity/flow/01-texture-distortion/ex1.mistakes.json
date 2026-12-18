@@ -1,0 +1,12 @@
+[
+  { "name": "保存した値をそのまま流れにした", "replace": { "color.x * 2f - 1f": "color.x", "color.y * 2f - 1f": "color.y" } },
+  { "name": "2 倍した後に 1 を引いていない", "replace": { "color.x * 2f - 1f": "color.x * 2f", "color.y * 2f - 1f": "color.y * 2f" } },
+  { "name": "0.5 を引いただけで、2 倍していない", "replace": { "color.x * 2f - 1f": "color.x - 0.5f", "color.y * 2f - 1f": "color.y - 0.5f" } },
+  { "name": "流れに倍率を掛けていない", "replace": { "(color.x * 2f - 1f) * strength": "color.x * 2f - 1f", "(color.y * 2f - 1f) * strength": "color.y * 2f - 1f" } },
+  { "name": "−1〜1 へ戻す前に倍率を掛けた", "replace": { "(color.x * 2f - 1f) * strength": "color.x * strength * 2f - 1f", "(color.y * 2f - 1f) * strength": "color.y * strength * 2f - 1f" } },
+  { "name": "速さも −1〜1 に戻した", "replace": { "color.z * strength": "(color.z * 2f - 1f) * strength" } },
+  { "name": "速さに倍率を掛けていない", "replace": { "color.z * strength": "color.z" } },
+  { "name": "読む場所を流れと同じ向きへ動かした", "replace": { "uv.x - flow.x * time": "uv.x + flow.x * time", "uv.y - flow.y * time": "uv.y + flow.y * time" } },
+  { "name": "時刻を掛けていない", "replace": { "uv.x - flow.x * time": "uv.x - flow.x", "uv.y - flow.y * time": "uv.y - flow.y" } },
+  { "name": "縦のずれに横の流れを使った", "replace": { "flow.y * time": "flow.x * time" } }
+]

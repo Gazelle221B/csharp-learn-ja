@@ -1,0 +1,13 @@
+[
+  { "name": "点から遠ざかる向きの符号が逆", "replace": { "s.dx = -p.x": "s.dx = p.x", "s.dy = -p.y": "s.dy = p.y", "s.dz = -p.z": "s.dz = p.z" } },
+  { "name": "差を距離で割っていない", "replace": { "-p.x / s.v": "-p.x", "-p.y / s.v": "-p.y", "-p.z / s.v": "-p.z" } },
+  { "name": "Y の傾きを入れていない", "replace": { "        s.dy = -p.y / s.v;\n": "" } },
+  { "name": "距離 0 でも割り算をした", "replace": { "    if (s.v > 0f)\n": "" } },
+  { "name": "一番が替わるとき、前の一番を残していない", "replace": { "        data.b = data.a;\n": "" } },
+  { "name": "一番を入れ替えた後で、二番へ写した", "replace": { "        data.b = data.a;\n        data.a = sample;\n": "        data.a = sample;\n        data.b = data.a;\n" } },
+  { "name": "二番だけの更新を忘れた", "replace": { "    else if (sample.v < data.b.v)\n    {\n        data.b = sample;\n    }\n": "" } },
+  { "name": "二番をいつも新しい標本にした", "replace": { "else if (sample.v < data.b.v)": "else" } },
+  { "name": "一番の距離だけ写し、傾きを残した", "replace": { "data.a = sample;": "data.a.v = sample.v;" } },
+  { "name": "二番の距離だけ写し、傾きを残した", "replace": { "data.b = sample;": "data.b.v = sample.v;" } },
+  { "name": "遠い方を一番に選んだ", "replace": { "sample.v < data.a.v": "sample.v > data.a.v || data.a.v == 2f" } }
+]

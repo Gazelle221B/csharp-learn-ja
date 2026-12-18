@@ -1,0 +1,17 @@
+[
+  { "name": "Y に変位の強さを掛けていない", "replace": { "noise * displacement": "noise" } },
+  { "name": "Y に変位の強さを足した", "replace": { "noise * displacement": "noise + displacement" } },
+  { "name": "負の変位で境界を縮めた", "replace": { "MathF.Abs(displacement)": "displacement" } },
+  { "name": "境界を広げていない", "replace": { "0.5f + MathF.Abs(displacement)": "0.5f" } },
+  { "name": "元の半幅を足していない", "replace": { "0.5f + MathF.Abs(displacement)": "MathF.Abs(displacement)" } },
+  { "name": "模様を移動していない", "replace": { " + domain.translation.x": "", " + domain.translation.z": "" } },
+  { "name": "移動してから拡大した", "replace": { "p.x * domain.scale.x + domain.translation.x": "(p.x + domain.translation.x) * domain.scale.x", "p.z * domain.scale.z + domain.translation.z": "(p.z + domain.translation.z) * domain.scale.z" } },
+  { "name": "X の倍率を Z にも使った", "replace": { "p.z * domain.scale.z": "p.z * domain.scale.x" } },
+  { "name": "どの層にも同じ種を使った", "replace": { "settings.seed + octave": "settings.seed" } },
+  { "name": "元の種を使わず、層の番号だけにした", "replace": { "settings.seed + octave": "octave" } },
+  { "name": "高さに重みを掛けていない", "replace": { "height * amplitude": "height" } },
+  { "name": "重みの合計で割っていない", "replace": { "sum / amplitudeSum": "sum" } },
+  { "name": "層の数で割った", "replace": { "sum / amplitudeSum": "sum / settings.octaves" } },
+  { "name": "周波数をいつも 2 倍にした", "replace": { "frequency *= settings.lacunarity": "frequency *= 2" } },
+  { "name": "重みをいつも半分にした", "replace": { "amplitude *= settings.persistence": "amplitude *= 0.5f" } }
+]

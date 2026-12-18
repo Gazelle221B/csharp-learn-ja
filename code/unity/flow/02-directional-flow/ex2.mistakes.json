@@ -1,0 +1,16 @@
+[
+  { "name": "一重目の格子だけを使った", "replace": { "(a.x + b.x) * 0.5f": "a.x", "(a.y + b.y) * 0.5f": "a.y", "(a.height + b.height) * 0.5f": "a.height" } },
+  { "name": "二つの格子を足したまま、半分にしていない", "replace": { "(a.x + b.x) * 0.5f": "a.x + b.x", "(a.y + b.y) * 0.5f": "a.y + b.y", "(a.height + b.height) * 0.5f": "a.height + b.height" } },
+  { "name": "高さだけ半分にし忘れた", "replace": { "(a.height + b.height) * 0.5f": "a.height + b.height" } },
+  { "name": "区画の端で A を最も強くした", "replace": { "cell == 0f ? 1f - t : t": "cell == 0f ? t : 1f - t" } },
+  { "name": "0〜1 の形を三角形にしていない", "replace": { "MathF.Abs(2f * (p - MathF.Floor(p)) - 1f)": "p - MathF.Floor(p)" } },
+  { "name": "負の位置で、切り捨ての向きを間違えた", "replace": { "p - MathF.Floor(p)": "p - MathF.Truncate(p)" } },
+  { "name": "中央でも、負の位置を 0 の側へ切り捨てた", "replace": { "MathF.Floor(position * resolution + offset)": "MathF.Truncate(position * resolution + offset)" } },
+  { "name": "重みに二重目のずれを入れていない", "replace": { "position * resolution + gridShift": "position * resolution" } },
+  { "name": "二重目のずれを、区画数を掛ける前に足した", "replace": { "position * resolution + gridShift": "(position + gridShift) * resolution" } },
+  { "name": "組ごとの半区画のずれを足していない", "replace": { "cell * 0.5f + gridShift": "gridShift" } },
+  { "name": "中央の採取点に二重目のずれを入れていない", "replace": { "cell * 0.5f + gridShift": "cell * 0.5f", "(1f - cell) * 0.5f - gridShift": "(1f - cell) * 0.5f" } },
+  { "name": "中央へ戻すとき、二重目のずれを引いていない", "replace": { "(1f - cell) * 0.5f - gridShift": "(1f - cell) * 0.5f" } },
+  { "name": "どの組にも 0.5 を足した", "replace": { "(1f - cell) * 0.5f - gridShift": "0.5f - gridShift" } },
+  { "name": "区画数で割って UV へ戻していない", "replace": { "\n        / resolution;": ";" } }
+]

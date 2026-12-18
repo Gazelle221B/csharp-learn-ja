@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 11
 module:
-  minutes: 100
+  minutes: 110
   level: 上級
   objectives:
     - 水面と背景までの長さの差を求められる
@@ -22,7 +22,7 @@ references:
     url: https://catlikecoding.com/unity/tutorials/flow/looking-through-water/
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import mathSource from '../../../../../unity/Assets/Flow/04-looking-through-water/Scripts/WaterMath.cs?raw';
@@ -99,6 +99,55 @@ Jasper Flick の「Looking Through Water」をもとに、説明・図解・確�
 
 ![密度0.8、背景のずれ0で描いた水槽。手前のタイルは形が見えますが、深い奥の底と球は青い水の色へ近づき、輪郭が見えにくくなります。](../../../../assets/unity/flow/04-looking-through-water/fog.png)
 
+<Exercise
+  id="unity-flow-04-ex1"
+  title="水の深さで色を混ぜる"
+  starter="unity/flow/04-looking-through-water/ex1.starter.cs"
+  solution="unity/flow/04-looking-through-water/ex1.cs"
+  hints={[
+    "二つの奥行きの差が、水の中を通る長さです。長いほど背景の残る割合が小さくなり、色が水の色へ近づきます。",
+    "長さは、背景の奥行きから水面の奥行きを引きます。割合は MathF.Pow で、2 を、密度と長さの積に −1 を掛けた数だけ累乗します。色は、背景の色から水の色を引いた差に割合を掛け、水の色に足します。",
+  ]}
+>
+
+`GetWaterLength`、`GetVisibility`、`Mix` の三つを書いてください。`Mix` は、赤・緑・青の成分ごとに一回ずつ呼ばれます。
+
+最初の結果は、本文の例と同じ色です。水面と背景が同じ奥行きなら、背景の色がそのまま残ります。Unity では、この割合の違いで、浅い底がはっきり見え、深い底が青く沈みます。
+
+Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[水面 5.0・背景 9.0]
+密度 0.25
+水中の長さ 4.000
+残る背景 0.500
+色 0.450 0.450 0.350
+[水面 5.0・背景 13.0]
+密度 0.25
+水中の長さ 8.000
+残る背景 0.250
+色 0.275 0.375 0.425
+[水面 5.0・背景 9.0]
+密度 0.15
+水中の長さ 4.000
+残る背景 0.660
+色 0.562 0.498 0.302
+[水面 6.0・背景 6.0]
+密度 0.80
+水中の長さ 0.000
+残る背景 1.000
+色 0.800 0.600 0.200
+[水面 2.0・背景 6.5]
+密度 0.80
+水中の長さ 4.500
+残る背景 0.082
+色 0.158 0.325 0.475
+```
+
+</Exercise>
+
 ### 背景の色を一度だけ混ぜる
 
 水面の色と、水の中の色を分けます。水面の不透明さが0.25なら、水中の色を `1 - 0.25 = 0.75` 倍します。そこへ、水面自身が光を受けた分を足します。水面の光る部分は、透明度を下げても残します。
@@ -174,7 +223,69 @@ Built-in RPのSurface Shaderを、URP 17.6のHLSLと `UniversalFragmentPBR` に�
 <details><summary>Scripts/WaterScene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/WaterScene.cs" /></details>
 <details><summary>Shaders/LookingThroughWater.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/LookingThroughWater.shader" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-flow-04-ex2"
+  title="背景をずらして水の中を描く"
+  starter="unity/flow/04-looking-through-water/ex2.starter.cs"
+  solution="unity/flow/04-looking-through-water/ex2.cs"
+  hints={[
+    "一度ずらして奥行きを調べ、その結果でずれを弱めてから、もう一度調べます。色と水中の長さには、二度目の場所を使います。",
+    "横のずれは、nx と strength の積を w で割ります。縦は、ny と strength の積に画面の幅を掛け、高さと w で割ります。画素の中央は、位置に size を掛け、MathF.Floor で切り捨て、0.5 を足して size で割ります。倍率は、Math.Clamp で difference を 0 から 1 に収めます。元の位置に、倍率を掛けたずれを足し、もう一度 Align へ渡します。その場所で読み直した奥行きから水面の奥行きを引き、MathF.Max で 0 以上にします。届く色は、1 から alpha を引いた数を三つの成分に掛けます。",
+  ]}
+>
+
+四か所を書いてください。法線から求めるずれ、ずれを弱めて読み直す部分、`Align`、`GetTransmitted` です。奥行きと色を読む二つのメソッドには、小さな場面を用意してあります。
+
+二番目では、ずらした先に水面より手前の球があります。倍率が 0 になり、元の場所の深い底を読み直します。最後は元の場所も球なので、水中の長さを 0 で止めます。
+
+Unity では、この「届く色」に、水面で反射した光を足して画面に置きます。水から出た球の色が、水の中へにじまなくなります。
+
+Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[深い所]
+最初の位置 0.325 0.470
+奥行きの差 4.000
+ずれの倍率 1.000
+最後の位置 0.325 0.470
+水中の長さ 4.000
+水中の色 0.562 0.498 0.302
+届く色 0.421 0.373 0.227
+[球の手前で止める]
+最初の位置 0.565 0.510
+奥行きの差 -1.000
+ずれの倍率 0.000
+最後の位置 0.545 0.490
+水中の長さ 4.000
+水中の色 0.562 0.498 0.302
+届く色 0.421 0.373 0.227
+[浅い所]
+最初の位置 0.285 0.270
+奥行きの差 0.500
+ずれの倍率 0.500
+最後の位置 0.295 0.250
+水中の長さ 0.500
+水中の色 0.765 0.680 0.405
+届く色 0.573 0.510 0.304
+[水から出た球]
+最初の位置 0.625 0.510
+奥行きの差 -1.000
+ずれの倍率 0.000
+最後の位置 0.605 0.490
+水中の長さ 0.000
+水中の色 0.900 0.200 0.100
+届く色 0.675 0.150 0.075
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. 水面まで5、背景まで13、密度0.25のとき、背景が残る割合を求めてください。背景まで9の場合と比べ、水中を通る長さが倍でも、残る割合がどう変わるか説明してください。
 2. 傾きXYが `(0.4, -0.2)`、強さ0.25、画面の幅÷高さが2、水面のWが5、最初の深度差が0.5です。最終的なUVのずれを求めてください。深度差が−1ならどうなりますか。

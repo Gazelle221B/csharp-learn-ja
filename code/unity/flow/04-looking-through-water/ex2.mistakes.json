@@ -1,0 +1,17 @@
+[
+  { "name": "縦のずれに画面の形を入れていない", "replace": { "ny * strength * Width / Height / w": "ny * strength / w" } },
+  { "name": "画面の高さ ÷ 幅を掛けた", "replace": { "ny * strength * Width / Height / w": "ny * strength * Height / Width / w" } },
+  { "name": "ずれを w で割っていない", "replace": { "nx * strength / w": "nx * strength", "Width / Height / w": "Width / Height" } },
+  { "name": "ずれに強さを掛けていない", "replace": { "nx * strength / w": "nx / w", "ny * strength * Width": "ny * Width" } },
+  { "name": "倍率を 1 で止めていない", "replace": { "Math.Clamp(difference, 0f, 1f)": "MathF.Max(0f, difference)" } },
+  { "name": "負の倍率を 0 で止めていない", "replace": { "Math.Clamp(difference, 0f, 1f)": "MathF.Min(1f, difference)" } },
+  { "name": "手前の物だけを避け、浅い所で弱めていない", "replace": { "Math.Clamp(difference, 0f, 1f)": "difference < 0f ? 0f : 1f" } },
+  { "name": "最初の位置のまま使った", "replace": { "Align(u + offsetX * factor, Width)": "firstU", "Align(v + offsetY * factor, Height)": "firstV" } },
+  { "name": "弱めた位置を画素の中央へそろえていない", "replace": { "Align(u + offsetX * factor, Width)": "u + offsetX * factor", "Align(v + offsetY * factor, Height)": "v + offsetY * factor" } },
+  { "name": "奥行きを読み直していない", "replace": { "MathF.Max(0f, ReadDepth(lastU, lastV) - surfaceDepth)": "MathF.Max(0f, difference)" } },
+  { "name": "水中の長さを 0 で止めていない", "replace": { "MathF.Max(0f, ReadDepth(lastU, lastV) - surfaceDepth)": "ReadDepth(lastU, lastV) - surfaceDepth" } },
+  { "name": "画素の左下の端へそろえた", "replace": { "(MathF.Floor(position * size) + 0.5f) / size": "MathF.Floor(position * size) / size" } },
+  { "name": "一番近い画素の境目へそろえた", "replace": { "(MathF.Floor(position * size) + 0.5f) / size": "MathF.Round(position * size) / size" } },
+  { "name": "隠れる割合のほうを掛けた", "replace": { "1f - alpha": "alpha" } },
+  { "name": "水面の不透明さの分を除いていない", "replace": { "1f - alpha": "1f" } }
+]

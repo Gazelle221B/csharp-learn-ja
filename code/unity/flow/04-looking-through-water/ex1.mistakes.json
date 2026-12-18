@@ -1,0 +1,13 @@
+[
+  { "name": "背景の奥行きを、そのまま長さにした", "replace": { "backgroundDepth - surfaceDepth;": "backgroundDepth;" } },
+  { "name": "引く順が逆", "replace": { "backgroundDepth - surfaceDepth;": "surfaceDepth - backgroundDepth;" } },
+  { "name": "深いほど背景が増える符号にした", "replace": { "-density * length": "density * length" } },
+  { "name": "密度を掛けていない", "replace": { "-density * length": "-length" } },
+  { "name": "2 ではなく e を使った", "replace": { "MathF.Pow(2f, -density * length)": "MathF.Exp(-density * length)" } },
+  { "name": "まっすぐ減る割合にした", "replace": { "MathF.Pow(2f, -density * length)": "MathF.Max(0f, 1f - density * length)" } },
+  { "name": "水の割合を返した", "replace": { "MathF.Pow(2f, -density * length)": "1f - MathF.Pow(2f, -density * length)" } },
+  { "name": "水の色と背景の色を入れ替えて混ぜた", "replace": { "water + (background - water) * visibility": "background + (water - background) * visibility" } },
+  { "name": "水の色を、弱めずに足した", "replace": { "water + (background - water) * visibility": "water + background * visibility" } },
+  { "name": "背景を暗くしただけで、水の色を混ぜていない", "replace": { "water + (background - water) * visibility": "background * visibility" } },
+  { "name": "いつも半分ずつ混ぜた", "replace": { "(background - water) * visibility": "(background - water) * 0.5f" } }
+]

@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 7
 module:
-  minutes: 100
+  minutes: 110
   level: 中級
   objectives:
     - 値の式からその点の傾きを求められる
@@ -22,7 +22,7 @@ references:
     url: https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/simplex-derivatives/
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import source0 from '../../../../../unity/Assets/PseudorandomSurfaces/02-simplex-derivatives/Scripts/MathExtensions.cs?raw';
@@ -99,6 +99,63 @@ Jasper Flick の「Simplex Derivatives」をもとに、日本語への翻案、
 <Viz id="noise-space" props={{ kind: 'kernel' }} caption="値に掛ける重みが端で0へ弱まる形を振り返ります。同じ重みから、傾きの式も作ります。" />
 
 二次元では `f = 0.5 - x² - z²`、重みは `8f³` です。X の傾きは `8f²(f * gx - 6x * g)`、Z も同じ形です。`gx` は寄与 `g` の X の傾きを表します。`f` が負なら値も傾きも0にします。三次元では Y の二乗と Y の傾きを一つ足します。
+
+<Exercise
+  id="unity-pseudorandom-surfaces-02-ex1"
+  title="一つの角の重みと傾きを求める"
+  starter="unity/pseudorandom-surfaces/02-simplex-derivatives/ex1.starter.cs"
+  solution="unity/pseudorandom-surfaces/02-simplex-derivatives/ex1.cs"
+  hints={[
+    "角から離れると、重みが変わります。矢印を置いた角では、角の寄与も一緒に変わります。傾きには、この二つの変化を両方とも数えます。",
+    "1 から x の二乗を引いた数を f とします。重みは f の三乗、重みの傾きは −6 と x と f の二乗の積です。値は、重みと g.v の積です。傾きは、重みの傾きと g.v の積に、重みと g.dx の積を足します。",
+  ]}
+>
+
+`GetKernel` の中を書いてください。`x` は角からの差、`g.v` は角の寄与、`g.dx` はその傾きです。角に高さを置いたときは、`g.dx` が 0 になります。
+
+最初の合計は、本文の約 0.0965 と約 0.7238 です。最後の点は角の真上なので、矢印の寄与は 0 でも、傾きが残ります。Unity では、この傾きから面の明暗が決まります。
+
+**期待される出力**
+
+```text
+[角に高さ・X 0.25]
+角 0 の値 0.0226
+ 傾き -0.0362
+角 1 の値 0.0739
+ 傾き 0.7600
+二つの合計 0.0965
+ 傾き 0.7238
+[角に高さ・X -0.35]
+角 -1 の値 0.0113
+ 傾き -0.0765
+角 0 の値 0.0185
+ 傾き 0.0444
+二つの合計 0.0299
+ 傾き -0.0321
+[角に矢印・X 0.25]
+角 0 の値 -0.3696
+ 傾き -0.8869
+角 1 の値 0.1445
+ 傾き 1.2936
+二つの合計 -0.2251
+ 傾き 0.4066
+[角に矢印・X -0.35]
+角 -1 の値 -0.2269
+ 傾き 1.1834
+角 0 の値 0.4243
+ 傾き -0.1969
+二つの合計 0.1973
+ 傾き 0.9865
+[角に矢印・X 3.00]
+角 3 の値 0.0000
+ 傾き -1.3525
+角 4 の値 0.0000
+ 傾き 0.0000
+二つの合計 0.0000
+ 傾き -1.3525
+```
+
+</Exercise>
 
 ## 倍率を追う連鎖律
 
@@ -327,7 +384,69 @@ Unity 6000.6 同梱の Job System、Burst 2.0.0、Collections 6.6.0、Mathematic
 
 </details>
 
+## 演習
+
+<Exercise
+  id="unity-pseudorandom-surfaces-02-ex2"
+  title="傾きを床へ戻して法線を作る"
+  starter="unity/pseudorandom-surfaces/02-simplex-derivatives/ex2.starter.cs"
+  solution="unity/pseudorandom-surfaces/02-simplex-derivatives/ex2.cs"
+  hints={[
+    "座標に掛けた倍率は、傾きにも一段ずつ掛けます。折り返した所では高さと傾きの符号を一緒に変え、法線は坂の上がる向きと反対へ傾けます。",
+    "まず dx と dz に scale を掛けます。折り返しでは、v が負のときだけ三つの符号を変えます。丸める前の v を使い、傾きには 6 と v と 1 − v の積を掛け、その後で v を v の二乗と 3 − 2v の積にします。床の dx は、xToX と模様の dx の積に、xToZ と模様の dz の積を足します。床の dz では、zToX と zToZ を使います。三つの値すべてに displacement を掛けます。法線は −dx、1、−dz、接線は 1、dx、0 の順に並べ、どちらも normalize で長さを 1 にします。",
+  ]}
+>
+
+五か所を書いてください。`GetNoise` の傾きの倍率、`GetSmoothTurbulence`、`ToFloor`、`GetNormal`、`GetTangent` です。三つの角を足す `GetSimplex` は用意してあります。
+
+`Domain` の四つの数は、床で一歩動いたときに、模様を読む場所が動く量です。例えば `xToZ` は、床の X を 1 進めたときに、模様の Z が動く量です。三つ目の点は谷なので折り返し、四つ目の点は山なのでそのまま丸めます。
+
+接線の四つ目の数は、どの点でも −1 なので省いています。Unity では、この法線で斜面の明暗が、接線で画像の右の向きが決まります。
+
+Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[そのまま]
+模様の高さ 0.446
+ 傾き 0.209 -4.137
+床の高さ 0.223
+ 傾き 0.105 -2.068
+法線 -0.046 0.435 0.899
+接線 0.995 0.104 0.000
+[回して伸ばす]
+模様の高さ -0.311
+ 傾き -5.294 -3.123
+床の高さ -0.155
+ 傾き -3.023 -1.338
+法線 0.875 0.290 0.387
+接線 0.314 -0.949 0.000
+[谷を折り返す]
+模様の高さ -0.311
+ 傾き -5.294 -3.123
+丸めた模様の高さ 0.229
+ 傾き 6.801 4.013
+床の高さ 0.115
+ 傾き 3.884 1.719
+法線 -0.890 0.229 -0.394
+接線 0.249 0.968 0.000
+[折り返さない山]
+模様の高さ 0.251
+ 傾き -0.254 -5.291
+丸めた模様の高さ 0.157
+ 傾き -0.286 -5.969
+床の高さ -0.047
+ 傾き -1.642 0.797
+法線 0.789 0.481 -0.383
+接線 0.520 -0.854 0.000
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 ### 課題1　傾きの倍率を追う
 

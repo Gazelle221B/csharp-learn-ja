@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 8
 module:
-  minutes: 100
+  minutes: 110
   level: 上級
   objectives:
     - UVを時刻と流れの向きでずらせる
@@ -22,7 +22,7 @@ references:
     url: https://catlikecoding.com/unity/tutorials/flow/texture-distortion/
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import mathSource from '../../../../../unity/Assets/Flow/01-texture-distortion/Scripts/FlowMath.cs?raw';
@@ -72,6 +72,50 @@ Jasper Flick の「Texture Distortion」をもとに、日本語の説明・図�
 ])} />
 
 流れは `FlowStrength` でも調整できます。0.2倍なら変形の幅が小さくなります。負の値なら向きが逆になります。これは時刻を進める速さとは別の調整です。完成版の青い速さにも同じ倍率を掛け、水の凹凸を強める計算に渡します。
+
+<Exercise
+  id="unity-flow-01-ex1"
+  title="画像の色から読む場所を決める"
+  starter="unity/flow/01-texture-distortion/ex1.starter.cs"
+  solution="unity/flow/01-texture-distortion/ex1.cs"
+  hints={[
+    "赤と緑は、−1〜1 を 0〜1 に縮めて保存した数です。まず元の幅へ戻します。模様を流れの向きへ進めるには、読む場所を反対へ動かします。",
+    "赤と緑は、2 倍して 1 を引いてから strength を掛けます。青は戻さず、strength だけを掛けます。読む場所は、横と縦のそれぞれで、元の UV から、流れと time の積を引きます。",
+  ]}
+>
+
+`GetFlow`、`GetSpeed`、`MoveUV` の三つを書いてください。`color` の `x`・`y`・`z` に、赤・緑・青の値が入っています。
+
+最初の点は、本文の図と同じ値です。倍率を負にすると流れが逆になり、読む場所も反対へ動きます。赤と緑がともに 0.5 の所は、時間がたっても動きません。Unity では、画面の点ごとにこの計算をして、模様を流します。
+
+Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[流れに乗る]
+流れ 0.200 -0.100
+速さ 0.750
+読む UV 0.550 0.425
+[流れを弱める]
+流れ 0.040 -0.020
+速さ 0.150
+読む UV 0.590 0.405
+[反対へ流す]
+流れ -0.200 0.100
+速さ -0.750
+読む UV 0.650 0.375
+[止まった所]
+流れ 0.000 0.000
+速さ 0.000
+読む UV 0.300 0.800
+[左上へ流れる]
+流れ -0.300 0.400
+速さ 0.400
+読む UV 0.550 0.100
+```
+
+</Exercise>
 
 ## 二枚を交代させて巻き戻しを隠す
 
@@ -159,7 +203,58 @@ Built-in RPのサーフェスシェーダーを、URPの頂点・フラグメン
 <details><summary>Scripts/FlowScene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/FlowScene.cs" /></details>
 <details><summary>Shaders/FlowURP.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/FlowURP.shader" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-flow-01-ex2"
+  title="二枚の模様を混ぜて光の向きを作る"
+  starter="unity/flow/01-texture-distortion/ex2.starter.cs"
+  solution="unity/flow/01-texture-distortion/ex2.cs"
+  hints={[
+    "A と B は、半周期だけずれた同じ計算です。それぞれの読む場所と重みを先に求めます。法線は、二枚の傾きを混ぜた後に一度だけ作ります。",
+    "時刻は、秒数に Speed を掛けてから noise を足します。進み具合は、時刻と phase の和から、MathF.Floor で切り捨てた数を引きます。読む場所は、進み具合と offset の和を流れに掛けて UV から引き、tiling を掛け、phase を足し、時刻と進み具合の差に飛び先を掛けて足します。重みは、1 から、進み具合の 2 倍を 1 から引いた数の大きさを引きます。傾きの x と y は、2 倍して 1 を引いてから重みを掛けて足します。高さは、そのまま重みを掛けて足します。三つとも scale を掛けます。法線は、−x、−y、1 を、その三つを二乗した和の平方根で割ります。",
+  ]}
+>
+
+`GetTime`、`GetPart`、`Mix`、`GetNormal` の四つを書いてください。表示の A と B は、読む場所の U と V、重みの順です。
+
+`jumpX` と `jumpY` は、一周するたびに読む場所をずらす量です。`scale` には、一定の分と速さで増える分を足した倍率が入ります。三つ目は `offset` が −0.5 なので、重みが 1 に近いほど変形が小さくなります。
+
+A と B の重みを足すと、いつも 1 です。Unity では、この法線で平らな面に水の光が流れます。
+
+Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[始まりの近く]
+時刻 0.250
+A 1.650 1.275 0.500
+B 1.730 1.821 0.500
+傾き -0.540 0.055
+高さ 0.346
+法線 0.475 -0.048 0.879
+[何周もした後]
+時刻 3.050
+A 2.490 1.840 0.100
+B 2.570 2.386 0.900
+傾き -0.267 -0.295
+高さ 0.515
+法線 0.248 0.274 0.929
+[変形の始まりを変える]
+時刻 7.622
+A 3.407 2.695 0.756
+B 4.327 3.149 0.244
+傾き 0.209 -0.025
+高さ 0.382
+法線 -0.205 0.024 0.979
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. 図のUVを使い、0.5秒でのAとBの読み取り位置と重みを紙に書いてください。時刻を0.5へ動かして答えを比べます。
 2. 横の飛び先を0.25、縦を0.1、Speedを0.5にします。両方向の飛び先がそろうまでの秒数を求め、元の設定と比べてください。

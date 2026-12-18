@@ -1,0 +1,16 @@
+[
+  { "name": "半径で割っていない", "replace": { "derivatives / (1f + h)": "derivatives" } },
+  { "name": "半径を掛けた", "replace": { "derivatives / (1f + h)": "derivatives * (1f + h)" } },
+  { "name": "変位だけで割った", "replace": { "derivatives / (1f + h)": "derivatives / h" } },
+  { "name": "外向きの分を取り除いていない", "replace": { "slope - p * dot(p, slope)": "slope" } },
+  { "name": "外向きの分を足した", "replace": { "slope - p * dot(p, slope)": "slope + p * dot(p, slope)" } },
+  { "name": "Y を 0 にすれば面に沿うと考えた", "replace": { "slope - p * dot(p, slope)": "new float3(slope.x, 0f, slope.z)" } },
+  { "name": "内積に外向きを掛けていない", "replace": { "slope - p * dot(p, slope)": "slope - new float3(1f, 1f, 1f) * dot(p, slope)" } },
+  { "name": "法線を坂の上がる側へ傾けた", "replace": { "p - surfaceSlope": "p + surfaceSlope" } },
+  { "name": "平面と同じように、Y を 1 にした", "replace": { "p - surfaceSlope": "new float3(-surfaceSlope.x, 1f, -surfaceSlope.z)" } },
+  { "name": "法線の長さをそろえていない", "replace": { "normalize(p - surfaceSlope)": "p - surfaceSlope" } },
+  { "name": "接線を変えていない", "replace": { "normalize(tangent + p * dot(tangent, slope))": "tangent" } },
+  { "name": "接線を外向きと反対に動かした", "replace": { "tangent + p * dot": "tangent - p * dot" } },
+  { "name": "接線の長さをそろえていない", "replace": { "normalize(tangent + p * dot(tangent, slope))": "tangent + p * dot(tangent, slope)" } },
+  { "name": "接線に X の傾きだけを使った", "replace": { "dot(tangent, slope))": "slope.x)" } }
+]

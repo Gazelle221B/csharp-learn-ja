@@ -1,0 +1,12 @@
+[
+  { "name": "重みの傾きだけを使った", "replace": { "weightSlope * g.v + weight * g.dx": "weightSlope * g.v" } },
+  { "name": "角の寄与の傾きだけを使った", "replace": { "weightSlope * g.v + weight * g.dx": "weight * g.dx" } },
+  { "name": "二つの傾きどうしを掛けた", "replace": { "weightSlope * g.v + weight * g.dx": "weightSlope * g.dx" } },
+  { "name": "重みの傾きの符号が逆", "replace": { "-6f * x": "6f * x" } },
+  { "name": "中の式を微分した -2x を掛けていない", "replace": { "-6f * x * f * f": "3f * f * f" } },
+  { "name": "三乗の微分の 3 を掛けていない", "replace": { "-6f * x": "-2f * x" } },
+  { "name": "重みの傾きに f を一回だけ掛けた", "replace": { "-6f * x * f * f": "-6f * x * f" } },
+  { "name": "重みを二乗で止めた", "replace": { "f * f * f;\n    float weightSlope": "f * f;\n    float weightSlope" } },
+  { "name": "距離を二乗していない", "replace": { "1f - x * x": "1f - MathF.Abs(x)" } },
+  { "name": "値に重みを掛けていない", "replace": { "v = weight * g.v": "v = g.v" } }
+]

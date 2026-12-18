@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 6
 module:
-  minutes: 75
+  minutes: 85
   level: 中級
   objectives:
     - メッシュの頂点にノイズの高さを設定できる
@@ -21,7 +21,7 @@ references:
     url: https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/surface-elevation/
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import { meshShared } from '../../../../viz/unity/mesh-lesson-steps';
@@ -82,6 +82,56 @@ Jasper Flick の「Surface Elevation」をもとに、日本語への翻案、Un
 <Viz id="mesh-steps" props={{ diagram: meshShared }} caption="解像度4の格子は、共用する25個の頂点と、番号で結ぶ32枚の三角形から成ります。" />
 
 四点ずつ同じ計算をするため、頂点を四個ずつの組へ分けます。25個なら六組と、最後の一個です。最後の組の読み取りは末尾の点を再利用し、書き込みは実在する点だけにします。元の25頂点と32三角形を保ったまま、同じ四点ぶんのノイズ計算を使えます。
+
+<Exercise
+  id="unity-pseudorandom-surfaces-01-ex1"
+  title="点を四つずつの組に分ける"
+  starter="unity/pseudorandom-surfaces/01-surface-elevation/ex1.starter.cs"
+  solution="unity/pseudorandom-surfaces/01-surface-elevation/ex1.cs"
+  hints={[
+    "端まで含めると、一辺の点は四角の数より一つ多くなります。点が四つずつに割り切れないときは、余りのためにもう一組が要ります。",
+    "三角形は、縦と横の四角の数を掛けて 2 倍します。組の数は、頂点の数に 3 を足してから、整数どうしの割り算で 4 で割ります。読む番号は、start と lane の和と last の小さい方を Math.Min で選びます。書き込むのは、その和が last 以下のときだけです。",
+  ]}
+>
+
+頂点・三角形・組の数を返す三つのメソッドと、`ShowGroup` の `index`、`canWrite` を書いてください。`start` は組の最初の番号、`lane` は組の中の 0〜3 番目、`last` は末尾の頂点の番号です。
+
+解像度 5 は 36 頂点なので、ちょうど九組に分かれます。ほかの解像度でも、Unity の `SurfaceJob` は、末尾の点を読んで欄を埋め、実在する頂点だけを書き換えます。
+
+**期待される出力**
+
+```text
+[解像度 4]
+頂点 25
+三角形 32
+四点ずつの組 7
+最後の組
+読む 24 24 24 24
+書く 24
+[解像度 5]
+頂点 36
+三角形 50
+四点ずつの組 9
+最後の組
+読む 32 33 34 35
+書く 32 33 34 35
+[解像度 6]
+頂点 49
+三角形 72
+四点ずつの組 13
+最後の組
+読む 48 48 48 48
+書く 48
+[解像度 1]
+頂点 4
+三角形 2
+四点ずつの組 1
+最後の組
+読む 0 1 2 3
+書く 0 1 2 3
+```
+
+</Exercise>
 
 ## 高さを動かす変位
 
@@ -312,7 +362,69 @@ Unity 6000.6 同梱の Job System、Burst 2.0.0、Collections 6.6.0、Mathematic
 
 </details>
 
+## 演習
+
+<Exercise
+  id="unity-pseudorandom-surfaces-01-ex2"
+  title="ノイズの高さで頂点と境界を動かす"
+  starter="unity/pseudorandom-surfaces/01-surface-elevation/ex2.starter.cs"
+  solution="unity/pseudorandom-surfaces/01-surface-elevation/ex2.cs"
+  hints={[
+    "先に模様を読む場所を決め、層ごとの高さを重みを付けて足します。最後に変位の強さを掛けます。境界は、山が下を向いても同じだけ広げます。",
+    "読む場所は、三軸それぞれに scale を掛けてから translation を足します。層の種は settings.seed に octave を足した数です。sum には高さと重みの積、amplitudeSum には重みを足し、その後で周波数に lacunarity、重みに persistence を掛けます。最後に sum を amplitudeSum で割ります。頂点の Y は noise と displacement の積、境界の半幅は 0.5 に MathF.Abs で求めた displacement の大きさを足した数です。",
+  ]}
+>
+
+三か所を書いてください。模様を読む場所を返す `ToDomain`、層を重ねる `GetFractalNoise` の中、頂点の Y と境界の半幅です。一層分の高さを求める `GetPerlin` は用意してあります。
+
+周波数は層ごとに `lacunarity` 倍、重みは `persistence` 倍になります。種は層ごとに 1 ずつ増えます。頂点の X と Z は元のままです。Unity では、この Y が面の起伏になり、境界の半幅が、カメラに映るかを調べる箱の大きさになります。
+
+Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[一層]
+読む場所 -0.300 0.100
+周波数 4・重み 1.000
+ 高さ 0.277
+ノイズ 0.277
+頂点 -0.300 0.138 0.100
+境界の半幅 1.000
+[山を裏返す]
+読む場所 -0.300 0.100
+周波数 4・重み 1.000
+ 高さ 0.277
+ノイズ 0.277
+頂点 -0.300 -0.138 0.100
+境界の半幅 1.000
+[三層]
+読む場所 -0.300 0.100
+周波数 4・重み 1.000
+ 高さ 0.277
+周波数 8・重み 0.500
+ 高さ -0.211
+周波数 16・重み 0.250
+ 高さ -0.226
+ノイズ 0.065
+頂点 -0.300 0.033 0.100
+境界の半幅 1.000
+[模様を伸ばす]
+読む場所 1.100 -1.300
+周波数 2・重み 1.000
+ 高さ -0.207
+周波数 6・重み 0.400
+ 高さ -0.445
+ノイズ -0.275
+頂点 0.400 -0.220 -0.200
+境界の半幅 1.300
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 ### 課題1　点と三角形を数える
 

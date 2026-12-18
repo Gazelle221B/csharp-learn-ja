@@ -1,0 +1,16 @@
+[
+  { "name": "粒の今の高さのままノイズを読んだ", "replace": { "    p.y = 0f;\n": "" } },
+  { "name": "粒を面の高さより上へ出していない", "replace": { "h + 0.05f": "h" } },
+  { "name": "粒を面の下へ置いた", "replace": { "h + 0.05f": "h - 0.05f" } },
+  { "name": "元の高さに足した", "replace": { "h + 0.05f": "particle.position.y + h + 0.05f" } },
+  { "name": "坂を上る向きにした", "replace": { "new float3(-dx, 0f, -dz)": "new float3(dx, 0f, dz)" } },
+  { "name": "Z だけ向きを変え忘れた", "replace": { "new float3(-dx, 0f, -dz)": "new float3(-dx, 0f, dz)" } },
+  { "name": "下る向きではなく、横へ回る向きにした", "replace": { "new float3(-dx, 0f, -dz)": "new float3(dz, 0f, -dx)" } },
+  { "name": "変位の強さを掛ける前の傾きを使った", "replace": { "new float3(-dx, 0f, -dz)": "new float3(-noise.dx, 0f, -noise.dz)" } },
+  { "name": "速度に上向きの高さを入れた", "replace": { "new float3(-dx, 0f, -dz)": "new float3(-dx, h, -dz)" } },
+  { "name": "外へ出た粒の寿命を変えていない", "replace": { "particle.aliveTimePercent = 100f;": "particle.aliveTimePercent += 0f;" } },
+  { "name": "Z の外を調べていない", "replace": { " || MathF.Abs(p.z) > 0.5f": "" } },
+  { "name": "負の側の外を見落とした", "replace": { "MathF.Abs(p.x) > 0.5f || MathF.Abs(p.z) > 0.5f": "p.x > 0.5f || p.z > 0.5f" } },
+  { "name": "境目ちょうどの粒も外とみなした", "replace": { "MathF.Abs(p.z) > 0.5f": "MathF.Abs(p.z) >= 0.5f" } },
+  { "name": "両方が外のときだけにした", "replace": { "> 0.5f || MathF": "> 0.5f && MathF" } }
+]

@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 9
 module:
-  minutes: 100
+  minutes: 110
   level: 中級
   objectives:
     - 距離の微分の向きと大きさを求められる
@@ -22,7 +22,7 @@ references:
     url: https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/voronoi-derivatives/
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import source0 from '../../../../../unity/Assets/PseudorandomSurfaces/04-voronoi-derivatives/Scripts/MathExtensions.cs?raw';
@@ -104,6 +104,58 @@ Worley の二次元・三次元では、探索中は距離の二乗を比べま�
 `F2 - F1` では、値を引くと同時に微分も引きます。近い二点の距離が同じになる場所では値が0です。その両側では、一番と二番を担当する点が入れ替わります。明るさにも、どの点が選ばれたかが現れます。
 
 ![二番目の距離から一番目の距離を引いた面。近い二点が並ぶ境目が低くなり、細い溝としてつながります。](../../../../assets/unity/pseudorandom-surfaces/04-voronoi-derivatives/f2-minus-f1.png)
+
+<Exercise
+  id="unity-pseudorandom-surfaces-04-ex1"
+  title="最寄りの点を傾きごと選ぶ"
+  starter="unity/pseudorandom-surfaces/04-voronoi-derivatives/ex1.starter.cs"
+  solution="unity/pseudorandom-surfaces/04-voronoi-derivatives/ex1.cs"
+  hints={[
+    "調べる場所を点から遠ざける向きへ動かすと、距離が増えます。距離と傾きは、いつも同じ点の組のまま動かします。",
+    "距離が 0 より大きいときだけ、p の三つの成分を距離で割り、符号を反対にします。新しい標本が a より近ければ、先に a を b へ写してから、標本を a へ入れます。そうでなく b より近ければ、標本を b へ入れます。どちらも Sample を丸ごと写します。",
+  ]}
+>
+
+`GetDistance` の傾きと、`UpdateVoronoiData` の中を書いてください。`p` は、調べる場所から候補の点への差です。
+
+`data.a` が一番近い標本、`data.b` が二番目の標本です。点と同じ場所では、向きを決められないので、傾きを 0 のままにします。1 以上の距離を止める `Finish` は用意してあります。Unity で `F2 - F1` を選ぶと、この差が面の高さと傾きになります。
+
+Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[近い点が先]
+F1 0.500
+ 0.600 0.000 0.800
+F2 0.700
+ -0.286 0.857 -0.429
+F2 - F1 0.200
+ -0.886 0.857 -1.229
+[近い点が後]
+F1 0.374
+ -0.267 -0.535 0.802
+F2 0.671
+ 0.596 -0.745 -0.298
+F2 - F1 0.297
+ 0.864 -0.211 -1.100
+[点と同じ場所]
+F1 0.000
+ 0.000 0.000 0.000
+F2 0.735
+ -0.953 -0.272 -0.136
+F2 - F1 0.735
+ -0.953 -0.272 -0.136
+[二番目が遠い]
+F1 0.640
+ -0.312 0.156 -0.937
+F2 1.000
+ 0.000 0.000 0.000
+F2 - F1 0.360
+ 0.312 -0.156 0.937
+```
+
+</Exercise>
 
 ## チェビシェフ距離の坂
 
@@ -329,7 +381,69 @@ Unity 6000.6 同梱の Job System、Burst 2.0.0、Collections 6.6.0、Mathematic
 
 </details>
 
+## 演習
+
+<Exercise
+  id="unity-pseudorandom-surfaces-04-ex2"
+  title="二つの方法で最小値を丸める"
+  starter="unity/pseudorandom-surfaces/04-voronoi-derivatives/ex2.starter.cs"
+  solution="unity/pseudorandom-surfaces/04-voronoi-derivatives/ex2.cs"
+  hints={[
+    "一つ目は、近い点ほど重くした平均です。二つ目は、二つの距離が近いときだけ少し下げます。どちらも、距離に使った割合を傾きにも使います。",
+    "指数の重みは、−10 と距離の積を MathF.Exp へ渡して求め、重みの合計と、重みを掛けた傾きの合計へ足します。仕上げでは、距離を MathF.Log の結果を −10 で割って求め、二つの傾きを重みの合計で割ります。多項式の h は、1 から、差の大きさを s で割った数を引き、MathF.Max で 0 以上にします。距離からは、s と h の二乗の積を 4 で割って引きます。傾きからは、a の傾きから b の傾きを引いた差に h を掛け、2 で割った数を引きます。ただし、a のほうが遠いか同じ距離なら、その数の符号を反対にします。",
+  ]}
+>
+
+`AddExp`、`FinishExp`、`MixPoly` の三つを書いてください。指数の滑らかさは 10、多項式の丸める幅 `s` は 0.25 です。`min` には、近い方の標本が入っています。
+
+最初の二つは、同じ二点を逆の順に混ぜています。二点なら結果は同じです。離れた二点では、多項式は近い方の距離のままです。すぐ近くに三点があると距離が負になるので、用意してある `GetSmoothstep` が 0 にします。Unity では、この仕上げで、尖った尾根が丸い起伏に変わります。
+
+**期待される出力**
+
+```text
+[近い二点]
+指数の合計 0.437
+ 傾き -0.058 0.573
+仕上げ 0.406
+ 傾き -0.086 0.846
+多項式 0.447
+ 傾き -0.101 0.609
+仕上げ 0.421
+ 傾き -0.149 0.903
+[逆の順に混ぜる]
+指数の合計 0.437
+ 傾き -0.058 0.573
+仕上げ 0.406
+ 傾き -0.086 0.846
+多項式 0.447
+ 傾き -0.101 0.609
+仕上げ 0.421
+ 傾き -0.149 0.903
+[離れた二点]
+指数の合計 0.223
+ 傾き -0.448 0.888
+仕上げ 0.127
+ 傾き -0.466 0.924
+多項式 0.224
+ 傾き -0.447 0.894
+仕上げ 0.128
+ 傾き -0.466 0.932
+[すぐ近くの三点]
+指数の合計 -0.085
+ 傾き 0.153 -0.142
+仕上げ 0.000
+ 傾き 0.000 0.000
+多項式 -0.072
+ 傾き -0.716 -0.356
+仕上げ 0.000
+ 傾き 0.000 0.000
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 ### 課題1　二つの距離の傾きを比べる
 
