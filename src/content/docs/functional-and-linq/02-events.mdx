@@ -107,6 +107,8 @@ import { funcAsyncPracticeDiagrams } from '../../../viz/csharp/ratio-10-func-asy
 
 <ConceptDiagram diagram={funcAsyncPracticeDiagrams.stockSetSteps} />
 
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.notifyTiming} />
+
 ## 購読の解除
 
 `+=` で登録したら、不要になったときに `-=` で解除します。
@@ -124,6 +126,8 @@ import { funcAsyncPracticeDiagrams } from '../../../viz/csharp/ratio-10-func-asy
 たとえば、開いている画面を定期通知に登録したとします。画面を閉じても登録が残っていると、通知元はその画面のメソッドを呼び続けます。画面への参照が残るので、画面のオブジェクトもメモリから片付けられません。画面を閉じるときなどに、`-=` で解除してください。
 
 この例では、最後の登録を解除すると `Ticked` が `null` になります。そのまま呼ぶと、呼び出す相手がいないため `NullReferenceException` になります。`Ticked?.Invoke(...)` の `?.` は、`Ticked` が `null` のときに呼び出しを飛ばします。
+
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.noSubscriber} />
 
 :::caution
 `+=` に書いたラムダ式を `-=` に書き直しても、同じ登録を指せるとは限りません。あとで解除したいときは、次のようにデリゲートを変数に入れます。その変数を `+=` と `-=` の両方に渡すと、同じ登録を解除できます。

@@ -140,6 +140,8 @@ Kei
 `greeter.Hello()` は、`Greeter` クラスの中にある `Hello()` を呼びます。実行すると「インスタンスメソッドの Hello」と表示されます。
 一方、`greeter.Hello("世界")` は、引数が合うインスタンスメソッドがないので拡張メソッドが呼ばれます。
 
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.extensionLookup} />
+
 :::caution
 元の型に同じ形のメソッドが後から追加されると、拡張メソッドは呼ばれなくなり、動作が静かに変わることがあります。警告も出ません。既存の型に似た名前のメソッドを足すときは、特に注意してください。
 :::
@@ -245,6 +247,8 @@ False
 <ConceptDiagram diagram={extensionExecutionDiagrams.even} />
 
 <ConceptDiagram diagram={funcAsyncPracticeDiagrams.evenNegative} />
+
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.evenRemainder} />
 
 <Exercise
   id="fl-ext-2"

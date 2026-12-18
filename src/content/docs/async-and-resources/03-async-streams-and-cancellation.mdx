@@ -157,6 +157,8 @@ if (token.IsCancellationRequested) { /* 後片付けをして return など */ }
 
 <ConceptDiagram diagram={funcAsyncPracticeDiagrams.packCancel} />
 
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.packCheckTiming} />
+
 ## タイムアウトを作る
 
 「何秒たっても終わらなければやめる」というタイムアウトは、`CancelAfter` で作れます。指定した時間がたつと、自動的に `Cancel()` が呼ばれます。

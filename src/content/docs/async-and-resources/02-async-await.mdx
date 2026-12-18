@@ -175,6 +175,8 @@ import { funcAsyncPracticeDiagrams } from '../../../viz/csharp/ratio-10-func-asy
 
 <ConceptDiagram diagram={funcAsyncPracticeDiagrams.brewOrder} />
 
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.brewNoAwait} />
+
 ## 例外の伝わり方
 
 `async` メソッドの中で投げられた例外は、呼び出した時点では出てきません。`Task` の中にしまわれ、**その `Task` を `await` したところで、もう一度投げ直されます**。そのため、普通の `try` / `catch` で受け取れます。
@@ -188,6 +190,8 @@ import { funcAsyncPracticeDiagrams } from '../../../viz/csharp/ratio-10-func-asy
 :::caution
 `await` を忘れて `Task` を放っておくと、例外はその `Task` の中に残ったまま、誰にも気づかれません。`async` メソッドを呼んだら、結果を使わなくても `await` するのが基本です。コンパイラが警告(CS4014)を出す場面もあります。
 :::
+
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.forgetAwait} />
 
 ## 複数の Task を扱う: WhenAll と WhenAny
 
@@ -249,6 +253,8 @@ F 店
 <ConceptDiagram diagram={funcAsyncPracticeDiagrams.firstReply} />
 
 <ConceptDiagram diagram={funcAsyncPracticeDiagrams.anyOrAll} />
+
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.replyDeadline} />
 
 ## やってはいけない書き方
 

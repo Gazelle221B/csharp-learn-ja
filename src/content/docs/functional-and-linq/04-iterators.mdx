@@ -167,6 +167,8 @@ import { funcAsyncPracticeDiagrams } from '../../../viz/csharp/ratio-10-func-asy
 
 逆に、遅延評価には注意点もあります。同じシーケンスを何度も取り出すと、毎回計算し直しになります。計算結果を使い回したいときは、`foreach` で取り出した値をリストに保存します。
 
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.saveSequence} />
+
 <Exercise
   id="fl-iter-5"
   title="頼まれた分だけ番号札を作る"
@@ -291,6 +293,8 @@ import { funcAsyncPracticeDiagrams } from '../../../viz/csharp/ratio-10-func-asy
 
 <ConceptDiagram diagram={iteratorExecutionDiagrams.nonEmpty} />
 
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.unreadStop} />
+
 <Exercise
   id="fl-iter-3"
   title="倍々の無限シーケンス"
@@ -314,6 +318,8 @@ import { funcAsyncPracticeDiagrams } from '../../../viz/csharp/ratio-10-func-asy
 <ConceptDiagram diagram={iteratorExecutionDiagrams.powers} />
 
 <ConceptDiagram diagram={funcAsyncPracticeDiagrams.powersRestart} />
+
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.powersLimit} />
 
 ## 知識チェック
 
