@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 16
 module:
-  minutes: 90
+  minutes: 100
   level: 中級
   objectives:
     - 三角化の結果を上面用と壁用の2つのメッシュへ分けて組み立てられる
@@ -24,7 +24,7 @@ references:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import voxelSource from '../../../../../unity/Assets/MarchingSquares/04-erecting-walls/Scripts/Voxel.cs?raw';
@@ -62,6 +62,41 @@ Jasper Flick の「Marching Squares 4」をもとに、日本語の説明と図�
 壁は、輪郭の交点 1 つにつき 2 個の頂点で作ります。同じ `(x, y)` に、奥の頂点（`z` が `wallDepth`）と手前の頂点（`z = 0`）を続けて追加します。最初の頂点の番号を `a` とすると、奥が `a`、手前が `a + 1` です。カメラは +Z の方向を見ているので、`z` が大きい方が奥になります。
 
 隣り合う 2 つの交点の組 `a` と `b` を、`AddSection` が 2 つの三角形でつなぎます。三角形は `(a, b, b + 1)` と `(a, b + 1, a + 1)` で、合わせて縦長の四角形になります。`wallDepth` は `VoxelMap` の Inspector で決め、`0.01` 未満にはなりません。
+
+<Exercise
+  id="unity-marching-squares-04-ex1"
+  title="二つの交点の組を壁でつなぐ"
+  starter="unity/marching-squares/04-erecting-walls/ex1.starter.cs"
+  solution="unity/marching-squares/04-erecting-walls/ex1.cs"
+  hints={[
+    "縦長の四角形を、対角線で二枚の三角形に分けます。手前の頂点の番号は、どちらの組でも一つ大きい数です。",
+    "一枚目は組 a の奥から組 b の奥、組 b の手前へ回ります。二枚目も組 a の奥から始め、組 b の手前、組 a の手前へ回ります。",
+  ]}
+>
+
+`AddSection` に、二枚の三角形の番号を追加してください。
+
+壁の表がどちらを向くかも表示します。四枚とも四角の外を向けば、Unity で外から見たときに壁が消えません。
+
+**期待される出力**
+
+```text
+[左の壁]
+0 2 3: 左向き
+0 3 1: 左向き
+[上の壁]
+2 4 5: 上向き
+2 5 3: 上向き
+[右の壁]
+4 6 7: 右向き
+4 7 5: 右向き
+[下の壁]
+6 0 1: 下向き
+6 1 7: 下向き
+番号は全部で 24 個
+```
+
+</Exercise>
 
 交点の頂点番号は、上面と同じく1次元キャッシュで共有します。下辺と上辺の交点は `xEdgesMin` と `xEdgesMax`、左辺と右辺の交点は `yEdgeMin` と `yEdgeMax` に入れ、行が進むたびに参照を入れ替えます。
 
@@ -121,7 +156,63 @@ Unity は、カメラから見て頂点が時計回りに並んだ面を表と�
 <details><summary>Scripts/VoxelMap.cs</summary><Code code={mapSource} lang="csharp" title="Scripts/VoxelMap.cs" /></details>
 <details><summary>Scripts/MarchingSquares04Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/MarchingSquares04Scene.cs" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-marching-squares-04-ex2"
+  title="鋭い角で法線を分けた壁を張る"
+  starter="unity/marching-squares/04-erecting-walls/ex2.starter.cs"
+  solution="unity/marching-squares/04-erecting-walls/ex2.cs"
+  hints={[
+    "一つの交点は、奥と手前で二つの頂点になります。角では同じ位置に組を二つ置き、前の壁と後ろの壁に別々の法線を渡します。",
+    "角の一組目は normals の a 番目を持たせて a とつなぎ、二組目は b 番目を持たせて b へつなぎます。ケース 14 は、下辺の組から左辺の組へ進みます。",
+  ]}
+>
+
+三か所を書いてください。頂点の組を足す `AddPair`、角の点を受け取る `AddSection`、ケース 14 で使う `AddABAC` の進む順番です。
+
+頂点の行は「番号: X Y Z / 法線の X Y」です。四枚とも外向きなら、どの三角形の表も法線と同じ側を向いています。Unity では、同じ位置に並んだ二つの法線が、角の明るさをくっきり分けます。
+
+**期待される出力**
+
+```text
+[ケース 1・角あり]
+頂点 8・法線 8
+0: 1.3 1.0 0.5 / 1.0 0.0
+1: 1.3 1.0 0.0 / 1.0 0.0
+2: 1.0 1.4 0.5 / 0.0 1.0
+3: 1.0 1.4 0.0 / 0.0 1.0
+4: 1.3 1.4 0.5 / 0.0 1.0
+5: 1.3 1.4 0.0 / 0.0 1.0
+6: 1.3 1.4 0.5 / 1.0 0.0
+7: 1.3 1.4 0.0 / 1.0 0.0
+三角形 2 4 5
+三角形 2 5 3
+三角形 6 0 1
+三角形 6 1 7
+外向き 4 枚
+[ケース 14・角あり]
+頂点 8・法線 8
+0: 1.3 1.0 0.5 / -1.0 0.0
+1: 1.3 1.0 0.0 / -1.0 0.0
+2: 1.0 1.4 0.5 / 0.0 -1.0
+3: 1.0 1.4 0.0 / 0.0 -1.0
+4: 1.3 1.4 0.5 / -1.0 0.0
+5: 1.3 1.4 0.0 / -1.0 0.0
+6: 1.3 1.4 0.5 / 0.0 -1.0
+7: 1.3 1.4 0.0 / 0.0 -1.0
+三角形 0 4 5
+三角形 0 5 1
+三角形 6 2 3
+三角形 6 3 7
+外向き 4 枚
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. 交点の組 `a = 4` と `b = 10` を `AddSection(a, b)` でつなぐとき、追加される 2 つの三角形の頂点番号を書いてください。
 2. 1 つのチャンクの中で、輪郭が 12 本の辺と交わり、4 か所に鋭い角がある四角い島があります。壁の頂点数と三角形の数を求めてください。

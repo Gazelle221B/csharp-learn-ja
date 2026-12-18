@@ -1,0 +1,11 @@
+[
+  { "name": "左奥と右手前の角を入れ替えた", "replace": { "cell.b = h0.Eat(spanZ.p1)": "cell.b = h1.Eat(spanZ.p0)", "cell.c = h1.Eat(spanZ.p0)": "cell.c = h0.Eat(spanZ.p1)" } },
+  { "name": "右の角にも左のハッシュを使った", "replace": { "cell.c = h1.Eat(spanZ.p0)": "cell.c = h0.Eat(spanZ.p0)", "cell.d = h1.Eat(spanZ.p1)": "cell.d = h0.Eat(spanZ.p1)" } },
+  { "name": "X を入れた途中の値を使わなかった", "replace": { "cell.d = h1.Eat(spanZ.p1)": "cell.d = hash.Eat(spanZ.p1)" } },
+  { "name": "左辺と右辺を X の重みで混ぜた", "replace": { "Lerp(cell.a, cell.b, spanZ.t)": "Lerp(cell.a, cell.b, spanX.t)", "Lerp(cell.c, cell.d, spanZ.t)": "Lerp(cell.c, cell.d, spanX.t)" } },
+  { "name": "最後も Z の重みで混ぜた", "replace": { "Lerp(cell.left, cell.right, spanX.t)": "Lerp(cell.left, cell.right, spanZ.t)" } },
+  { "name": "右から左へ混ぜた", "replace": { "Lerp(cell.left, cell.right, spanX.t)": "Lerp(cell.right, cell.left, spanX.t)" } },
+  { "name": "−1〜1 の幅に移していない", "replace": { "Lerp(cell.left, cell.right, spanX.t) * 2f - 1f": "Lerp(cell.left, cell.right, spanX.t)" } },
+  { "name": "2 倍せずに 1 を引いた", "replace": { "Lerp(cell.left, cell.right, spanX.t) * 2f - 1f": "Lerp(cell.left, cell.right, spanX.t) - 1f" } },
+  { "name": "重みを使わず、左右の平均にした", "replace": { "Lerp(cell.left, cell.right, spanX.t)": "(cell.left + cell.right) / 2f" } }
+]

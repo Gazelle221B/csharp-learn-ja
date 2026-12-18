@@ -1,0 +1,14 @@
+[
+  { "name": "座標に掛ける定数を間違えた", "replace": { "(uint)data * PrimeC": "(uint)data * PrimeB" } },
+  { "name": "回した後に D を掛けていない", "replace": { "RotateLeft(mixed, 17) * PrimeD": "RotateLeft(mixed, 17)" } },
+  { "name": "回す桁数を間違えた", "replace": { "RotateLeft(mixed, 17)": "RotateLeft(mixed, 15)" } },
+  { "name": "はみ出した桁を捨てた", "replace": { "(data << steps) | (data >> (32 - steps))": "data << steps" } },
+  { "name": "右へ回した", "replace": { "(data << steps) | (data >> (32 - steps))": "(data >> steps) | (data << (32 - steps))" } },
+  { "name": "座標に定数を掛けずに足した", "replace": { "accumulator + (uint)data * PrimeC": "accumulator + (uint)data" } },
+  { "name": "最初の重ね合わせを忘れた", "replace": { "        value ^= value >> 15;\n": "" } },
+  { "name": "最後の重ね合わせを忘れた", "replace": { "        value ^= value >> 16;\n": "" } },
+  { "name": "B と C を逆の順に掛けた", "replace": { "unchecked(value * PrimeB)": "unchecked(value * PrimeC)", "unchecked(value * PrimeC)": "unchecked(value * PrimeB)" } },
+  { "name": "^ で重ねずに、ずらした数だけを残した", "replace": { "value ^= value >> 13;": "value = value >> 13;" } },
+  { "name": "8 桁ではなく 1 桁ずつずらした", "replace": { "(value >> (8 * index)) & 255u": "(value >> index) & 255u" } },
+  { "name": "下の 8 ビットだけを残していない", "replace": { "(value >> (8 * index)) & 255u": "value >> (8 * index)" } }
+]

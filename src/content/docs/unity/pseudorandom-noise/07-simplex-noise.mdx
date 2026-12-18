@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 11
 module:
-  minutes: 90
+  minutes: 100
   level: 中級
   objectives:
     - 角からの距離で寄与を弱められる
@@ -21,7 +21,7 @@ references:
     url: https://catlikecoding.com/unity/tutorials/pseudorandom-noise/simplex-noise/
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { triangleSum } from '../../../../viz/unity/noise-followup-steps';
 
@@ -61,6 +61,52 @@ Jasper Flick の「Simplex Noise」をもとに、日本語への翻案、Unity 
 <Viz id="noise-space" props={{ kind: 'kernel' }} caption="角から半マス、一マスと離れながら、一次元の式が出す重みをグラフ上で追います。" />
 
 まずは値ノイズと同じく、角にハッシュで作った数を置き、距離から作った重みを掛けます。調べる点への寄与は、その積です。一次元なら点をはさんだ二つの角の寄与を足します。例えば種0、周波数1で X = 0.25 なら、およそ 0.09651 です。二つの重みは合計1へ直さないので、この足し方は[値ノイズの補間](/unity/pseudorandom-noise/03-value-noise/)とは異なります。模様の強弱には、角の値と重なり方の両方が現れます。
+
+<Exercise
+  id="unity-pseudorandom-noise-07-ex1"
+  title="距離の重みで二つの角を足す"
+  starter="unity/pseudorandom-noise/07-simplex-noise/ex1.starter.cs"
+  solution="unity/pseudorandom-noise/07-simplex-noise/ex1.cs"
+  hints={[
+    "値ノイズのように左右の間を混ぜるのではなく、角ごとに弱めた値を足します。二つの重みの合計は 1 になりません。",
+    "重みは、1 から d の二乗を引いた数を三回掛けます。寄与は weight と value の積で、sum に足していきます。",
+  ]}
+>
+
+`GetWeight` と、寄与を足す一行を書いてください。`value` は角のハッシュから作った −1〜1 の高さです。
+
+X が 3 の点は角の上なので、その角の重みが 1、隣の角の重みが 0 です。Unity では、この合計が `Dimensions` を 1 にした `Simplex Value` の高さになります。
+
+**期待される出力**
+
+```text
+[X = 0.25]
+角 0
+重み 0.8240
+角 1
+重み 0.0837
+高さ 0.0965
+[X = 2.60]
+角 2
+重み 0.2621
+角 3
+重み 0.5927
+高さ -0.6546
+[X = -0.35]
+角 -1
+重み 0.1926
+角 0
+重み 0.6757
+高さ 0.0299
+[X = 3.00]
+角 3
+重み 1.0000
+角 4
+重み 0.0000
+高さ -0.7176
+```
+
+</Exercise>
 
 ## 三角形の三つの角を選ぶ
 
@@ -201,7 +247,78 @@ Unity 6000.6 同梱の Job System、Burst 2.0.0、Collections 6.6.0、Mathematic
 <Code code={source17} lang="csharp" title="Scripts/SpaceTRS.cs" />
 </details>
 
+## 演習
+
+<Exercise
+  id="unity-pseudorandom-noise-07-ex2"
+  title="三角形の角から届く高さを足す"
+  starter="unity/pseudorandom-noise/07-simplex-noise/ex2.starter.cs"
+  solution="unity/pseudorandom-noise/07-simplex-noise/ex2.cs"
+  hints={[
+    "三つ目の角は、正方形のどちら側に点があるかで決まります。どの角かは斜めに移した座標で選び、距離は元の空間で測ります。",
+    "両方に足す量は、x と z の和に、3 の平方根から 1 を引いて 2 で割った数を掛けます。角を戻す量は、lx と lz の和に、3 から 3 の平方根を引いて 6 で割った数を掛けます。重みは、0.5 から二つの差の二乗を引いた数を三乗します。負になった重みは MathF.Max で 0 に切り上げ、8 倍します。",
+  ]}
+>
+
+三か所を書いてください。斜めに移した座標 `sx` と `sz`、三つ目の角の選び方、角から届く重み `weight` です。`Kernel` は、重みと角の高さの積を返します。
+
+最初の点は、本文の図と同じ (0.25, 0.5) です。最後の点では、遠い二つの角の重みが 0 になります。Unity では、この合計が `Simplex Value` の高さです。
+
+**期待される出力**
+
+```text
+[X 0.25・Z 0.50]
+斜め 0.303 0.447
+角 (0, 0)
+ 0.496 × -0.051
+角 (1, 1)
+ 0.096 × 0.122
+角 (0, 1)
+ 0.015 × -0.224
+高さ -0.017
+[X 0.90・Z 0.10]
+斜め 0.731 0.269
+角 (0, 0)
+ 0.093 × -0.051
+角 (1, 1)
+ 0.093 × 0.122
+角 (1, 0)
+ 0.359 × -0.827
+高さ -0.290
+[X -0.70・Z -0.60]
+斜め -0.679 -0.621
+角 (-1, -1)
+ 0.579 × 0.773
+角 (0, 0)
+ 0.081 × -0.051
+角 (-1, 0)
+ 0.001 × -0.396
+高さ 0.443
+[X 1.40・Z 0.50]
+斜め 1.210 0.690
+角 (1, 0)
+ 0.124 × -0.827
+角 (2, 1)
+ 0.049 × -0.380
+角 (1, 1)
+ 0.384 × 0.122
+高さ -0.075
+[X 0.05・Z 0.02]
+斜め 0.044 0.026
+角 (0, 0)
+ 0.994 × -0.051
+角 (1, 1)
+ 0.000 × 0.122
+角 (1, 0)
+ 0.000 × -0.827
+高さ -0.051
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 ### 課題1　次の角が届くか確かめる
 

@@ -1,0 +1,14 @@
+[
+  { "name": "2 番を反時計回りに張った", "replace": { "case 2: AddTriangle(b, bottom, right); break;": "case 2: AddTriangle(b, right, bottom); break;" } },
+  { "name": "2 番で左の辺の中点を使った", "replace": { "case 2: AddTriangle(b, bottom, right); break;": "case 2: AddTriangle(b, bottom, left); break;" } },
+  { "name": "9 番で右上の三角形を忘れた", "replace": { "                AddTriangle(a, left, bottom);\n                AddTriangle(d, right, top);\n": "                AddTriangle(a, left, bottom);\n" } },
+  { "name": "9 番を 6 番と同じ隅に張った", "replace": { "                AddTriangle(a, left, bottom);\n                AddTriangle(d, right, top);\n": "                AddTriangle(b, bottom, right);\n                AddTriangle(c, top, left);\n" } },
+  { "name": "12 番で下半分を塗った", "replace": { "AddQuad(left, c, d, right)": "AddQuad(a, left, right, b)" } },
+  { "name": "12 番を反時計回りに張った", "replace": { "AddQuad(left, c, d, right)": "AddQuad(left, right, d, c)" } },
+  { "name": "14 番で空いた左下を塗った", "replace": { "AddPentagon(d, b, bottom, left, c)": "AddPentagon(a, c, top, right, b)" } },
+  { "name": "14 番を反時計回りに張った", "replace": { "AddPentagon(d, b, bottom, left, c)": "AddPentagon(d, c, left, bottom, b)" } },
+  { "name": "五角形の三枚目を忘れた", "replace": { "        triangles.AddRange([index, index + 3, index + 4]);\n": "" } },
+  { "name": "五角形の三枚目を扇の形につないでいない", "replace": { "[index, index + 3, index + 4]": "[index + 2, index + 3, index + 4]" } },
+  { "name": "五角形の三枚目を裏返した", "replace": { "[index, index + 3, index + 4]": "[index, index + 4, index + 3]" } },
+  { "name": "五角形の後ろに要らない番号を足した", "replace": { "[index, index + 3, index + 4]": "[index, index + 3, index + 4, index]" } }
+]

@@ -1,0 +1,9 @@
+[
+  { "name": "差を二乗していない", "replace": { "1f - d * d": "1f - MathF.Abs(d)" } },
+  { "name": "三乗せず、そのまま返した", "replace": { "return f * f * f;": "return f;" } },
+  { "name": "二乗で止めた", "replace": { "return f * f * f;": "return f * f;" } },
+  { "name": "二次元の範囲 0.5 を使った", "replace": { "1f - d * d": "0.5f - d * d" } },
+  { "name": "重みを足した", "replace": { "sum += weight * value;": "sum += weight + value;" } },
+  { "name": "右の角の分だけを残した", "replace": { "sum += weight * value;": "sum = weight * value;" } },
+  { "name": "重みの合計が 1 になるように割った", "replace": { "return f * f * f;": "float g = 1f - (1f - MathF.Abs(d)) * (1f - MathF.Abs(d));\n    return f * f * f / (f * f * f + g * g * g);" } }
+]

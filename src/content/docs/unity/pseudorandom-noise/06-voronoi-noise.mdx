@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 10
 module:
-  minutes: 75
+  minutes: 85
   level: 中級
   objectives:
     - ハッシュからマスの中に点を置ける
@@ -21,7 +21,7 @@ references:
     url: https://catlikecoding.com/unity/tutorials/pseudorandom-noise/voronoi-noise/
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { nearestTwo } from '../../../../viz/unity/noise-followup-steps';
 
@@ -74,6 +74,41 @@ Jasper Flick の「Voronoi Noise」をもとに、日本語への翻案、Unity 
 一番近い距離を **F1**、二番目に近い距離を **F2** と呼びます。近い順に全候補を並べる必要はありません。たとえば今までの一番が 0.47、二番が 0.82 で、新しい距離が 0.16 なら、0.47を二番に移してから0.16を一番に入れます。新しい距離が一番と二番の間に来たら、二番だけを書き換えます。
 
 <ConceptDiagram diagram={nearestTwo} />
+
+<Exercise
+  id="unity-pseudorandom-noise-06-ex1"
+  title="近い距離を二つだけ覚える"
+  starter="unity/pseudorandom-noise/06-voronoi-noise/ex1.starter.cs"
+  solution="unity/pseudorandom-noise/06-voronoi-noise/ex1.cs"
+  hints={[
+    "新しい距離が来る場所は、一番の前、一番と二番の間、二番の後ろの三通りです。",
+    "先に f1 より近いかを調べ、近ければ今までの f1 を二番へ送ります。そうでなければ f2 と比べ、近ければ二番だけを書き換えます。",
+  ]}
+>
+
+`UpdateVoronoiMinima` の続きを書いてください。戻り値は、一番近い距離と二番目に近い距離の順です。
+
+Unity では、最後に残る二つの差が `F2 Minus F1` の明るさになります。差が 0 の場所が区画の境目です。
+
+**期待される出力**
+
+```text
+[近い点を探す]
+0.9 が来た: 0.9 2.0
+0.5 が来た: 0.5 0.9
+0.7 が来た: 0.5 0.7
+0.5 が来た: 0.5 0.5
+0.3 が来た: 0.3 0.5
+0.6 が来た: 0.3 0.5
+F2−F1 = 0.2
+[近い点を探す]
+0.2 が来た: 0.2 2.0
+0.8 が来た: 0.2 0.8
+0.4 が来た: 0.2 0.4
+F2−F1 = 0.2
+```
+
+</Exercise>
 
 ![Worley F2。同じ種でも最寄りの点が黒い穴には見えず、二番目になる点が入れ替わる場所で明暗の向きが変わります。](../../../../assets/unity/pseudorandom-noise/06-voronoi-noise/worley-f2.png)
 
@@ -189,7 +224,54 @@ Unity 6000.6 同梱の Job System、Burst 2.0.0、Collections 6.6.0、Mathematic
 <Code code={source16} lang="csharp" title="Scripts/SpaceTRS.cs" />
 </details>
 
+## 演習
+
+<Exercise
+  id="unity-pseudorandom-noise-06-ex2"
+  title="九つのマスから近い二点を探す"
+  starter="unity/pseudorandom-noise/06-voronoi-noise/ex2.starter.cs"
+  solution="unity/pseudorandom-noise/06-voronoi-noise/ex2.cs"
+  hints={[
+    "一つのマスには点が二つあります。一つ目は A と B、二つ目は C と D のバイトが、マスの中の X と Z です。",
+    "点までの差は、A に offsetX、B に offsetZ を足した数です。その差から距離を求め、UpdateVoronoiMinima の結果を f1 と f2 に入れます。C と D でも繰り返します。直線距離の方は二乗のまま返します。",
+  ]}
+>
+
+三か所を書いてください。二つの点で `f1` と `f2` を更新する所、端の番号を戻す `ValidateSingleStep`、二種類の `GetDistance` です。
+
+同じ位置でも、タイルにすると端の外で選ばれる点が変わります。Unity では、この `F1`・`F2`・`F2−F1` が Noise Type で選ぶ明るさになります。
+
+**期待される出力**
+
+```text
+[X 0.05・Z 0.50]
+直線距離
+F1 0.1644 F2 0.4735
+F2−F1 0.3092
+チェビシェフ
+F1 0.1196 F2 0.4245
+F2−F1 0.3049
+[X 0.02・Z 0.96]
+直線距離
+F1 0.1096 F2 0.4502
+F2−F1 0.3406
+チェビシェフ
+F1 0.1035 F2 0.4502
+F2−F1 0.3467
+[X 0.02・Z 0.96・タイル]
+直線距離
+F1 0.6836 F2 0.7399
+F2−F1 0.0563
+チェビシェフ
+F1 0.6125 F2 0.6478
+F2−F1 0.0353
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 ### 課題1　新しい距離を二つの欄に入れる
 

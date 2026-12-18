@@ -1,0 +1,9 @@
+[
+  { "name": "今までの一番を二番へ移していない", "replace": { "return (distance, f1);": "return (distance, f2);" } },
+  { "name": "二番だけが変わる場合を忘れた", "replace": { "    if (distance < f2) return (f1, distance);\n": "" } },
+  { "name": "先に二番と比べて終わった", "replace": { "    if (distance < f1) return (distance, f1);\n": "" } },
+  { "name": "一番と同じ距離を数えなかった", "replace": { "if (distance < f2)": "if (distance < f2 && distance != f1)" } },
+  { "name": "遠い方を残した", "replace": { "if (distance < f1)": "if (distance > f1)" } },
+  { "name": "いつも二番を書き換えた", "replace": { "if (distance < f2) return (f1, distance);": "return (f1, distance);" } },
+  { "name": "二つの欄を逆の順に返した", "replace": { "return (f1, distance);": "return (distance, f1);" } }
+]

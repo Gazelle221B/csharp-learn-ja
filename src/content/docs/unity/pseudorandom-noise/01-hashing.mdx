@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 5
 module:
-  minutes: 65
+  minutes: 75
   level: 中級
   objectives:
     - 箱の番号を行と列に分けられる
@@ -23,7 +23,7 @@ references:
     url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/Graphics.RenderMeshPrimitives.html
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { hashIndex, hashMix, hashFinish } from '../../../../viz/unity/noise-lesson-steps';
 import smallHash from '../../../../../unity/Assets/PseudorandomNoise/01-hashing/Scripts/SmallXXHash.cs?raw';
@@ -50,6 +50,43 @@ Jasper Flick の「Hashing」をもとに、日本語への翻案、Unity 6 対�
 住所には、格子の中央の番号を引いた値を使います。解像度が8なら、最初の列から最後の列は −4〜3 です。解像度だけを上げても、中央付近は同じ住所から同じ色を作ります。偶数と奇数を切り替えると箱自体の中心位置が半マスずれます。
 
 <ConceptDiagram diagram={hashIndex} />
+
+<Exercise
+  id="unity-pseudorandom-noise-01-ex1"
+  title="箱の番号から中央からの住所を求める"
+  starter="unity/pseudorandom-noise/01-hashing/ex1.starter.cs"
+  solution="unity/pseudorandom-noise/01-hashing/ex1.cs"
+  hints={[
+    "行が決まれば、前の行までに並んだ箱の数が分かります。番号からその数を引いた残りが列です。",
+    "rows を Floor で下の整数にそろえて v にします。u は番号から resolution と v の積を引きます。中央の番号を引くのは、u を求めた後です。",
+  ]}
+>
+
+`GetAddress` で、列 `u` と行 `v` を求めてください。
+
+解像度が奇数の 5 でも、`resolution / 2` は整数の 2 です。Unity では、この二つの数をハッシュに入れて箱の色を決めます。
+
+**期待される出力**
+
+```text
+8 列の 0 番: -4 -4
+8 列の 7 番: 3 -4
+8 列の 8 番: -4 -3
+8 列の 46 番: 2 1
+8 列の 63 番: 3 3
+5 列の 12 番: 0 0
+5 列の 24 番: 2 2
+[解像度 8 の全部]
+違う住所 64 個
+u は -4 〜 3
+v は -4 〜 3
+[解像度 5 の全部]
+違う住所 25 個
+u は -2 〜 2
+v は -2 〜 2
+```
+
+</Exercise>
 
 まず番号の下8ビットだけで明るさを決めると、256個ごとに同じ並びが戻ります。番号に 0.381 を掛け、小数部分だけを使っても、帯が現れます。行と列の積を使う方法では、例えば `1 × 6` と `2 × 3` が同じ明るさです。箱の住所を変えても同じ筋が出ないよう、二つの数字を順に混ぜます。
 
@@ -126,7 +163,57 @@ Job が `NativeArray<uint>` に数を入れます。計算が終わったらそ�
 <Code code={hlsl} lang="hlsl" title="HashGPU.hlsl" />
 </details>
 
+## 演習
+
+<Exercise
+  id="unity-pseudorandom-noise-01-ex2"
+  title="種と座標を混ぜて色と高さを作る"
+  starter="unity/pseudorandom-noise/01-hashing/ex2.starter.cs"
+  solution="unity/pseudorandom-noise/01-hashing/ex2.cs"
+  hints={[
+    "座標を入れる手順と、最後の仕上げは別の計算です。本文の図にある種 0・座標 (−1, 2) の途中の数と見比べると、どこで食い違ったかが分かります。",
+    "回すときは、左へずらした数と、右へ 32 − steps 桁ずらした数を | で合わせます。仕上げは ^= と >> を使い、TODO の順に五行で書きます。",
+  ]}
+>
+
+四か所を書いてください。桁を回す `RotateLeft`、座標を入れる `Eat`、最後の仕上げ、バイトを取り出す `GetByte` です。あふれた桁を捨てる掛け算は `unchecked` で囲みます。
+
+同じ二つの座標でも、入れる順番を替えると別の数になります。Unity では、最後の四つの数が箱の色と高さになります。
+
+**期待される出力**
+
+```text
+[種 0・座標 (-1, 2)]
+出発 165667B1
+列の後 0210E309
+行の後 1C6E6154
+仕上げ 99FE49BD
+赤 189・緑 73
+青 254・高さ用 153
+高さ 0.100
+[種 0・座標 (2, -1)]
+出発 165667B1
+列の後 27796BD9
+行の後 24356FE3
+仕上げ F8688764
+赤 100・緑 135
+青 104・高さ用 248
+高さ 0.473
+[種 1・座標 (3, -4)]
+出発 165667B2
+列の後 603EA064
+行の後 F06D6D69
+仕上げ 3520A891
+赤 145・緑 168
+青 32・高さ用 53
+高さ -0.292
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 ### 課題1　模様の出発点を戻す
 

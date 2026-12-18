@@ -1,0 +1,9 @@
+[
+  { "name": "矢印の長さに 1 を足していない", "replace": { "1f + hash.Floats01A": "hash.Floats01A" } },
+  { "name": "差を掛けずに、矢印だけを返した", "replace": { "length * x : -length * x": "length : -length" } },
+  { "name": "向きの左右を逆にした", "replace": { "== 0u ? length * x : -length * x": "== 0u ? -length * x : length * x" } },
+  { "name": "矢印をすべて右へ向けた", "replace": { "length * x : -length * x": "length * x : length * x" } },
+  { "name": "8 番目のビットを見た", "replace": { "& 256u": "& 128u" } },
+  { "name": "長さに使うビットで向きも決めた", "replace": { "& 256u": "& 1u" } },
+  { "name": "差の符号を捨てた", "replace": { "length * x : -length * x": "length * MathF.Abs(x) : -length * MathF.Abs(x)" } }
+]

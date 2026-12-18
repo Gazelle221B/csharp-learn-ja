@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 8
 module:
-  minutes: 75
+  minutes: 85
   level: 中級
   objectives:
     - 角から点への差を使って高さを決められる
@@ -21,7 +21,7 @@ references:
     url: https://catlikecoding.com/unity/tutorials/pseudorandom-noise/perlin-noise/
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { gradient2D, perlinCorners } from '../../../../viz/unity/noise-lesson-steps';
 import source0 from '../../../../../unity/Assets/PseudorandomNoise/04-perlin-noise/Scripts/Noise.Gradient.cs?raw';
@@ -56,6 +56,44 @@ X が0と1の間を考えます。見る点は X = 0.25 です。左の角から
 完成版で矢印の長さを決めるのは、ハッシュの下8ビットを0〜1に直し、1を足した数です。矢印の向きは右から9番目のビットで決めます。0なら右、1なら左です。`select` は各点の条件を見て、偽の場合の値と真の場合の値から一つを選びます。
 
 角そのものを調べると、角から点までの差は0なので、矢印がどちらを向いていても高さは0です。角の間の高さは、左右の角から計算した数を第3回と同じ五次式の重みでつなぎます。
+
+<Exercise
+  id="unity-pseudorandom-noise-04-ex1"
+  title="角のハッシュから左右の矢印を作る"
+  starter="unity/pseudorandom-noise/04-perlin-noise/ex1.starter.cs"
+  solution="unity/pseudorandom-noise/04-perlin-noise/ex1.cs"
+  hints={[
+    "右から 9 番目のビットだけが 1 の数は 256 です。ハッシュと & で重ねた結果が 0 なら右向き、0 でなければ左向きです。",
+    "長さは Floats01A に 1 を足した数です。右向きなら長さと x の積、左向きなら負の符号を付けた積を返します。",
+  ]}
+>
+
+`Evaluate` を書いてください。`hash.Floats01A` は下 8 ビットを 0〜1 に直した数です。ビットを調べるときは `(uint)hash` と書きます。
+
+X が 4 の点は左の角の上にあるので、矢印に関係なく高さが 0 になります。Unity では、`Dimensions` が 1 のときの帯の高さがこの値です。
+
+**期待される出力**
+
+```text
+[X = 0.25]
+左の角から -0.3784
+右の角から 1.4559
+高さ -0.1886
+[X = 2.70]
+左の角から -0.7439
+右の角から 0.3424
+高さ 0.1652
+[X = -0.40]
+左の角から -0.9176
+右の角から 0.6055
+高さ 0.1220
+[X = 4.00]
+左の角から 0.0000
+右の角から 1.0078
+高さ 0.0000
+```
+
+</Exercise>
 
 ![X だけ読むパーリンノイズの平面を斜めから見た画面。帯の隆起とくぼみが交互に見えます。](../../../../assets/unity/pseudorandom-noise/04-perlin-noise/one-dimensional.png)
 
@@ -176,7 +214,61 @@ X が0と1の間を考えます。見る点は X = 0.25 です。左の角から
 <Code code={source13} lang="hlsl" title="Shaders/NoiseGPU.hlsl" />
 </details>
 
+## 演習
+
+<Exercise
+  id="unity-pseudorandom-noise-04-ex2"
+  title="四隅の矢印からパーリンノイズを作る"
+  starter="unity/pseudorandom-noise/04-perlin-noise/ex2.starter.cs"
+  solution="unity/pseudorandom-noise/04-perlin-noise/ex2.cs"
+  hints={[
+    "gz を決めるのは、gx を内へ移す前です。寄与は、矢印と差の横どうし・縦どうしを掛けて足した数から作ります。",
+    "gx は Floats01A を 2 倍して 1 を引きます。gz は 0.5 から gx の絶対値を引きます。その後で、gx に 0.5 を足して切り下げた数を、gx から引きます。",
+  ]}
+>
+
+矢印を作る `GetGradient` と、角の寄与を求める `Evaluate` を書いてください。本文の `gz` は、`float2` の二つ目の `y` に入れます。
+
+最初の点は、本文の図と同じ (0.25, 0.5) です。四つの寄与を混ぜた「高さ」が、Unity で箱を動かす量になります。
+
+**期待される出力**
+
+```text
+[X 0.25・Z 0.50]
+角 (0, 0)
+矢印 -0.051 0.449
+寄与 0.791
+角 (0, 1)
+矢印 -0.224 0.276
+寄与 -0.725
+角 (1, 0)
+矢印 0.173 -0.327
+寄与 -1.095
+角 (1, 1)
+矢印 0.122 0.378
+寄与 -1.048
+高さ -0.081
+[X -1.30・Z 0.80]
+角 (-2, 0)
+矢印 -0.227 -0.273
+寄与 -1.410
+角 (-2, 1)
+矢印 0.169 0.331
+寄与 0.193
+角 (-1, 0)
+矢印 -0.396 0.104
+寄与 0.755
+角 (-1, 1)
+矢印 0.337 -0.163
+寄与 -0.256
+高さ -0.149
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 ### 課題1　角の高さを比べる
 

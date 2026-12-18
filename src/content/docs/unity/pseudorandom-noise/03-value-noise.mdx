@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 7
 module:
-  minutes: 75
+  minutes: 85
   level: 中級
   objectives:
     - 格子の角と点の小数部分を分けられる
@@ -21,7 +21,7 @@ references:
     url: https://catlikecoding.com/unity/tutorials/pseudorandom-noise/value-noise/
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { valueCorners, valuePipeline } from '../../../../viz/unity/noise-lesson-steps';
 import source0 from '../../../../../unity/Assets/PseudorandomNoise/03-value-noise/Scripts/Visualization.cs?raw';
@@ -81,6 +81,43 @@ X と Z でマスを区切ると、点を囲む角は四つになります。座
 <Viz id="noise-space" props={{ kind: 'curve' }} caption="直線、三次式、五次式で、同じ距離 0.25 の重みと、曲線の端の形を比べます。" />
 
 確認です。0、0.5、1 で三つの式を試すと、どれも 0、0.5、1 です。差を見るには、0.25 のように端と中央の間を選びます。例えば五次式では約 0.103516 です。
+
+<Exercise
+  id="unity-pseudorandom-noise-03-ex1"
+  title="両端の目盛りとなめらかな重みを求める"
+  starter="unity/pseudorandom-noise/03-value-noise/ex1.starter.cs"
+  solution="unity/pseudorandom-noise/03-value-noise/ex1.cs"
+  hints={[
+    "重みに入れるのは座標そのものではなく、左の目盛りからの距離です。負の座標でも、この距離は 0 以上 1 未満になります。",
+    "先に coordinate から points を引きます。その距離を、本文にある五次の補間曲線の式に入れて span.t に書きます。",
+  ]}
+>
+
+`GetLatticeSpan` で、右の目盛り `p1` と重み `t` を求めてください。
+
+座標 3 はちょうど目盛りの上なので、重みが 0 になります。Unity では、この重みで左右の角の値を混ぜ、箱の高さをなめらかに変えます。
+
+**期待される出力**
+
+```text
+[座標 0.25]
+目盛り 0 と 1
+重み 0.1035
+[座標 -0.25]
+目盛り -1 と 0
+重み 0.8965
+[座標 2.90]
+目盛り 2 と 3
+重み 0.9914
+[座標 -1.60]
+目盛り -2 と -1
+重み 0.3174
+[座標 3.00]
+目盛り 3 と 4
+重み 0.0000
+```
+
+</Exercise>
 
 ## 八つの角を使う
 
@@ -176,7 +213,51 @@ Y を足すと格子のマスは立方体になります。まず Z に沿って
 <Code code={source12} lang="hlsl" title="Shaders/NoiseGPU.hlsl" />
 </details>
 
+## 演習
+
+<Exercise
+  id="unity-pseudorandom-noise-03-ex2"
+  title="四つの角から値ノイズの高さを求める"
+  starter="unity/pseudorandom-noise/03-value-noise/ex2.starter.cs"
+  solution="unity/pseudorandom-noise/03-value-noise/ex2.cs"
+  hints={[
+    "h0 は左、h1 は右の二つの角につながる途中のハッシュです。四つの角、二本の辺、一つの高さの順に数を減らします。",
+    "b・c・d は、a と同じ形で h0 と h1、spanZ の p0 と p1 を組み合わせます。辺は spanZ の重み、高さは spanX の重みで Lerp し、2 倍して 1 を引きます。",
+  ]}
+>
+
+`GetNoise` の続きを書いてください。左手前の角 `a` は用意してあります。角の値と辺の値は 0〜1 のまま残し、`noise` だけを −1〜1 に移します。
+
+最初の点は、本文の図と同じ (0.25, 0.5) です。Unity では、この高さだけ箱が法線の方向へ動きます。
+
+**期待される出力**
+
+```text
+[X 0.25・Z 0.50]
+左の角 0.4745 0.3882
+右の角 0.0863 0.5608
+左辺 0.4314
+右辺 0.3235
+高さ -0.1596
+[X -0.40・Z 1.30]
+左の角 0.1686 0.7412
+右の角 0.3882 0.4353
+左辺 0.2620
+右辺 0.3959
+高さ -0.2932
+[X 2.70・Z -0.80]
+左の角 0.3922 0.6118
+右の角 0.9137 0.9373
+左辺 0.4049
+右辺 0.9151
+高さ 0.6638
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 ### 課題1　四隅で計算を止める
 

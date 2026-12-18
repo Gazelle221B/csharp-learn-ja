@@ -1,0 +1,10 @@
+[
+  { "name": "直線の割合をそのまま使った", "replace": { "t * t * t * (t * (t * 6f - 15f) + 10f)": "t" } },
+  { "name": "三次の式を使った", "replace": { "t * t * t * (t * (t * 6f - 15f) + 10f)": "t * t * (3f - 2f * t)" } },
+  { "name": "最初の t を一つ少なく掛けた", "replace": { "t * t * t * (t * (t * 6f - 15f) + 10f)": "t * t * (t * (t * 6f - 15f) + 10f)" } },
+  { "name": "15 を足した", "replace": { "t * 6f - 15f": "t * 6f + 15f" } },
+  { "name": "座標をそのまま式に入れた", "replace": { "float t = coordinate - points;": "float t = coordinate;" } },
+  { "name": "右の目盛りからの距離を使った", "replace": { "float t = coordinate - points;": "float t = points + 1f - coordinate;" } },
+  { "name": "右の目盛りを左と同じにした", "replace": { "span.p1 = span.p0 + 1;": "span.p1 = span.p0;" } },
+  { "name": "右の目盛りを上の整数で求めた", "replace": { "span.p1 = span.p0 + 1;": "span.p1 = (int)MathF.Ceiling(coordinate);" } }
+]

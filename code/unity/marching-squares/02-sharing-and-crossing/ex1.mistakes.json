@@ -1,0 +1,14 @@
+[
+  { "name": "平方根を取っていない", "replace": { "MathF.Sqrt(sqrRadius - dy * dy)": "sqrRadius - dy * dy" } },
+  { "name": "高さの差を引かずに足した", "replace": { "MathF.Sqrt(sqrRadius - dy * dy)": "MathF.Sqrt(sqrRadius + dy * dy)" } },
+  { "name": "高さの差を二乗していない", "replace": { "MathF.Sqrt(sqrRadius - dy * dy)": "MathF.Sqrt(sqrRadius - dy)" } },
+  { "name": "円ではなくひし形の式を使った", "replace": { "MathF.Sqrt(sqrRadius - dy * dy)": "MathF.Sqrt(sqrRadius) - MathF.Abs(dy)" } },
+  { "name": "左の端でも中心に足した", "replace": { "float x = centerX - dx;": "float x = centerX + dx;" } },
+  { "name": "左の端でも大きい方を残した", "replace": { "xMin.xEdge > x) xMin.xEdge = x;": "xMin.xEdge < x) xMin.xEdge = x;" } },
+  { "name": "左の端で、いつも上書きした", "replace": { "if (xMin.xEdge == float.MinValue || xMin.xEdge > x) xMin.xEdge = x;": "xMin.xEdge = x;" } },
+  { "name": "左の端で、交点がまだ無い場合を忘れた", "replace": { "if (xMin.xEdge == float.MinValue || xMin.xEdge > x)": "if (xMin.xEdge > x)" } },
+  { "name": "交点を右のボクセルに書いた", "replace": { "xMin.xEdge > x) xMin.xEdge = x;": "xMin.xEdge > x) xMax.xEdge = x;" } },
+  { "name": "左の端で、交点が辺の中にあるかを調べていない", "replace": { "float x = centerX - dx;\n            if (x < xMin.x || x > xMax.x) return;\n": "float x = centerX - dx;\n" } },
+  { "name": "左の端で、辺より左にある交点を除いていない", "replace": { "float x = centerX - dx;\n            if (x < xMin.x || x > xMax.x) return;\n": "float x = centerX - dx;\n            if (x > xMax.x) return;\n" } },
+  { "name": "左の端で、辺より右にある交点を除いていない", "replace": { "float x = centerX - dx;\n            if (x < xMin.x || x > xMax.x) return;\n": "float x = centerX - dx;\n            if (x < xMin.x) return;\n" } }
+]

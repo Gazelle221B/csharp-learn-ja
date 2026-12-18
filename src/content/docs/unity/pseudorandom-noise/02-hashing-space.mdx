@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 6
 module:
-  minutes: 80
+  minutes: 90
   level: 中級
   objectives:
     - 形と模様の座標を別々に動かせる
@@ -21,7 +21,7 @@ references:
     url: https://catlikecoding.com/unity/tutorials/pseudorandom-noise/hashing-space/
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { sampleSpace, spaceLanes } from '../../../../viz/unity/noise-lesson-steps';
 import hash from '../../../../../unity/Assets/PseudorandomNoise/02-hashing-space/Scripts/SmallXXHash.cs?raw';
@@ -52,6 +52,40 @@ Jasper Flick の「Hashing Space」をもとに、日本語への翻案、Unity 
 <ConceptDiagram diagram={sampleSpace} />
 
 どのマスに入ったかは、X・Y・Z それぞれを `floor` で下の整数にそろえて決めます。例えば −0.2 は −1 です。型を `int` に変えるだけだと 0 になり、原点を挟んだ二マスが一つにつながります。`Seed(seed).Eat(x).Eat(y).Eat(z)` の順を守れば、点をどの形から作ったかに関係なく同じマスの色を読みます。
+
+<Exercise
+  id="unity-pseudorandom-noise-02-ex1"
+  title="点が入る模様のマスを求める"
+  starter="unity/pseudorandom-noise/02-hashing-space/ex1.starter.cs"
+  solution="unity/pseudorandom-noise/02-hashing-space/ex1.cs"
+  hints={[
+    "箱を置く点は変えず、模様を読む座標だけを計算します。負の座標では、0 に近い方ではなく小さい方の整数を選びます。",
+    "軸ごとに scale を掛け、その後で translation を足します。マスの番号は、MathF.Floor の結果を int に直します。",
+  ]}
+>
+
+`ToDomain` と `GetCell` を書いてください。この演習では回転を省き、拡大と移動だけを使います。
+
+Unity では、拡大と移動は Domain の `Scale` と `Translation` です。マスが同じ点は、ハッシュも色も同じになります。
+
+**期待される出力**
+
+```text
+[そのまま]
+座標 -0.20 0.50 1.90
+マス -1 0 1
+ハッシュ D28A923F
+[8 倍]
+座標 3.20 -0.40 -2.40
+マス 3 -1 -3
+ハッシュ 26960160
+[拡大して移動]
+座標 2.60 -1.40 -1.30
+マス 2 -2 -2
+ハッシュ D70D5F44
+```
+
+</Exercise>
 
 ## 平面の点を球と輪に移す
 
@@ -112,7 +146,54 @@ Jasper Flick の「Hashing Space」をもとに、日本語への翻案、Unity 
 <Code code={hlsl} lang="hlsl" title="HashGPU.hlsl" />
 </details>
 
+## 演習
+
+<Exercise
+  id="unity-pseudorandom-noise-02-ex2"
+  title="同じ平面の点から球と輪を作る"
+  starter="unity/pseudorandom-noise/02-hashing-space/ex2.starter.cs"
+  solution="unity/pseudorandom-noise/02-hashing-space/ex2.cs"
+  hints={[
+    "球では、Z が負になった分だけ X と Y を 0 の方へ近づけます。輪の法線は、原点ではなく、断面の円の中心から点へ向かいます。",
+    "折る量は、−z と 0 の大きい方です。球の倍率は 0.5 を今の長さで割ります。輪の ring は 0.375 に、0.125 と V の角度の Cos の積を足します。断面の円の中心は、X が 0.375 と sine の積、Z が 0.375 と cosine の積です。",
+  ]}
+>
+
+`Sphere` の折り返しと倍率、`Torus` の `ring`・点・法線を書いてください。角かっこの中の二つの数は、平面の `u` と `v` です。
+
+Unity では、点が箱を置く位置、法線が箱をずらす向きになります。この二つがそろうと、同じ模様を別の形の上で読めます。
+
+**期待される出力**
+
+```text
+[球 0.60 0.30]
+点 0.167 -0.333 0.333
+法線 0.333 -0.667 0.667
+[球 0.10 0.20]
+点 -0.333 -0.167 -0.333
+法線 -0.667 -0.333 -0.667
+[球 0.80 0.90]
+点 0.167 0.333 -0.333
+法線 0.333 0.667 -0.667
+[球 0.10 0.80]
+点 -0.333 0.167 -0.333
+法線 -0.667 0.333 -0.667
+[輪 0.25 0.25]
+点 0.375 0.125 0.000
+法線 0.000 1.000 0.000
+[輪 0.62 0.85]
+点 -0.307 -0.101 -0.327
+法線 -0.402 -0.809 -0.428
+[輪 0.17 0.40]
+点 0.240 0.073 0.132
+法線 -0.709 0.588 -0.390
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 ### 課題1　模様だけを細かくする
 
