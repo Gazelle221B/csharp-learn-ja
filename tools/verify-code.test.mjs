@@ -1,10 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { access, copyFile, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { access, copyFile, mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isolatedDotnetEnv } from './exercise-batch.mjs';
 import { createPrograms, hasFileDirective } from './verify-code.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -17,23 +18,27 @@ async function makeDirectory(t) {
   return directory;
 }
 
-function execute(command, args, cwd = root) {
+function execute(command, args, cwd = root, extraEnv = {}) {
   return new Promise((resolve) => {
-    execFile(command, args, { cwd }, (error, stdout, stderr) => resolve({ code: error?.code ?? 0, stdout, stderr }));
+    execFile(command, args, { cwd, env: { ...process.env, ...extraEnv } }, (error, stdout, stderr) => resolve({ code: error?.code ?? 0, stdout, stderr }));
   });
 }
 
-test('#: の行があるファイルだけを見分ける', () => {
-  for (const source of ['#:property AllowUnsafeBlocks=true\n', '// 説明\r\n#:package A@1.0.0\r\n', '\uFEFF  #:sdk A\n']) {
+test('#! で始まるか、#: の行があるファイルだけを見分ける', () => {
+  for (const source of ['#:property AllowUnsafeBlocks=true\n', '// 説明\r\n#:package A@1.0.0\r\n', '\uFEFF  #:sdk A\n',
+    ...['\r', '\u0085', '\u2028', '\u2029'].map((newline) => `// 説明${newline}${newline} #:sdk A`),
+    '#!/usr/bin/env dotnet\n', '\uFEFF#!/usr/bin/env dotnet\n']) {
     assert.equal(hasFileDirective(source), true, source);
   }
-  for (const source of ['', '#if DEBUG\n#endif\n', '// #:property A=B\n', 'Console.Write("#:property");\n']) {
+  for (const source of ['', '#if DEBUG\n#endif\n', '// #:property A=B\n', 'Console.Write("#:property");\n',
+    '// #!/usr/bin/env dotnet\n', 'Console.Write(1);\n#!/usr/bin/env dotnet\n']) {
     assert.equal(hasFileDirective(source), false, source);
   }
 });
 
 test('ふつうの .cs はまとめてコンパイルし、#: のあるファイルとないファイルは dotnet build に任せる', async (t) => {
   const directory = await makeDirectory(t);
+  const extraEnv = isolatedDotnetEnv(directory); // dotnet の記録も、テストの後に残さない。
   const write = async (name, source) => {
     const file = path.join(directory, name);
     await writeFile(file, source);
@@ -46,7 +51,7 @@ test('ふつうの .cs はまとめてコンパイルし、#: のあるファイ
   const directive = await write('directive.local.cs', `#:property AllowUnsafeBlocks=true\n${unsafe}`);
   const missing = path.join(directory, 'missing.cs');
 
-  const programs = await createPrograms([plain, broken, unsafeOnly, directive, missing], { cacheDir: directory });
+  const programs = await createPrograms([plain, broken, unsafeOnly, directive, missing], { cacheDir: directory, extraEnv });
   try {
     assert.equal(programs.batched, 3);
     await programs.compile();
@@ -65,13 +70,48 @@ test('ふつうの .cs はまとめてコンパイルし、#: のあるファイ
     const native = await programs.build(directive);
     assert.equal(native.ok, true, native.log);
     assert.deepEqual(native.runArgs, ['run', '--file', directive, '--no-build', '--no-launch-profile']);
-    assert.equal((await execute('dotnet', native.runArgs, directory)).stdout, '5');
+    assert.equal((await execute('dotnet', native.runArgs, directory, extraEnv)).stdout, '5');
+    const records = await readdir(path.join(directory, 'dotnet/runfile'));
+    assert.ok(records.some((name) => name.startsWith('directive.local-')), records.join());
 
     assert.equal((await programs.build(missing)).ok, false);
   } finally {
     await programs.cleanup();
   }
   await assert.rejects(access(programs.directory), { code: 'ENOENT' });
+});
+
+test('#! で始まるファイルは dotnet build に任せる。どちらでも、プログラムに付く属性は同じ', async (t) => {
+  const directory = await makeDirectory(t);
+  const extraEnv = isolatedDotnetEnv(directory);
+  const source = `var attributes = System.Reflection.Assembly.GetExecutingAssembly().GetCustomAttributesData();
+Console.Write(string.Join("\\n", attributes.Select(attribute => attribute.ToString()).Order(StringComparer.Ordinal)));
+`;
+  // 属性にはファイル名が入るので、別のフォルダーに同じ名前で置く。
+  const files = await Promise.all(['', '#!/usr/bin/env dotnet\n', '\uFEFF#!/usr/bin/env dotnet\n'].map(async (start, index) => {
+    const file = path.join(directory, String(index), 'attributes.local.cs');
+    await mkdir(path.dirname(file));
+    await writeFile(file, start + source);
+    return file;
+  }));
+  const programs = await createPrograms(files, { cacheDir: directory, extraEnv });
+  try {
+    assert.equal(programs.batched, 1);
+    await programs.compile();
+    const outputs = [];
+    for (const [index, file] of files.entries()) {
+      const { ok, log, runArgs } = await programs.build(file);
+      assert.equal(ok, true, log);
+      assert.equal(runArgs[0] === 'run', index > 0);
+      outputs.push((await execute('dotnet', runArgs, directory, extraEnv)).stdout);
+    }
+    assert.match(outputs[0], /AssemblyTitleAttribute\("attributes\.local"\)/);
+    assert.match(outputs[0], /TargetFrameworkAttribute\("\.NETCoreApp,Version=v10\.0"/);
+    assert.equal(outputs[1], outputs[0]);
+    assert.equal(outputs[2], outputs[0]);
+  } finally {
+    await programs.cleanup();
+  }
 });
 
 test('まとめてコンパイルするものがなければ、一時フォルダーを作らない', async (t) => {

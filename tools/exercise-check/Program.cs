@@ -52,7 +52,10 @@ var results = new ConcurrentDictionary<string, Result>();
 Parallel.ForEach(jobs, job =>
 {
     var tree = CSharpSyntaxTree.ParseText(job.code, parseOptions, job.path ?? job.name + ".cs", Encoding.UTF8);
-    var compilation = CSharpCompilation.Create(job.name, [imports, tree], references, options);
+    // Like MSBuild, put this file after the source, so a duplicate attribute (CS0579) is reported here.
+    var info = CSharpSyntaxTree.ParseText(AssemblyInfo(job.path is null ? job.name : Path.GetFileNameWithoutExtension(job.path)),
+        parseOptions, job.name + ".AssemblyInfo.cs", Encoding.UTF8);
+    var compilation = CSharpCompilation.Create(job.name, [imports, tree, info], references, options);
     using var stream = new MemoryStream();
     // Line numbers in stack traces help only when the source is a real file.
     var errors = Compile(compilation, stream, job.path is null ? null : new EmitOptions(debugInformationFormat: DebugInformationFormat.Embedded));
@@ -80,6 +83,22 @@ Diagnostic[] Compile(CSharpCompilation source, Stream output, EmitOptions? emitO
     if (!result.Success && errors.Length == 0) throw new InvalidOperationException("Emit failed without an error.");
     if (errors.Length > 0 || analyzers.IsEmpty) return errors;
     return Errors(compilation.WithAnalyzers(analyzers).GetAnalyzerDiagnosticsAsync().GetAwaiter().GetResult());
+}
+
+// The attributes the SDK adds to every program. Update them together with TargetFramework in ExerciseCheck.csproj.
+static string AssemblyInfo(string name)
+{
+    var title = SymbolDisplay.FormatLiteral(name, quote: true);
+    return $"""
+        [assembly: global::System.Runtime.Versioning.TargetFrameworkAttribute(".NETCoreApp,Version=v10.0", FrameworkDisplayName = ".NET 10.0")]
+        [assembly: global::System.Reflection.AssemblyCompanyAttribute({title})]
+        [assembly: global::System.Reflection.AssemblyConfigurationAttribute("Debug")]
+        [assembly: global::System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
+        [assembly: global::System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+        [assembly: global::System.Reflection.AssemblyProductAttribute({title})]
+        [assembly: global::System.Reflection.AssemblyTitleAttribute({title})]
+        [assembly: global::System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
+        """;
 }
 
 static Diagnostic[] Errors(IEnumerable<Diagnostic> diagnostics) =>

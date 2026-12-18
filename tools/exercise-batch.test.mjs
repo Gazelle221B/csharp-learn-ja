@@ -4,9 +4,10 @@ import { execFile } from 'node:child_process';
 import { access, copyFile, lutimes, mkdir, mkdtemp, rm, symlink, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { setTimeout } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { createExerciseBatch } from './exercise-batch.mjs';
+import { createExerciseBatch, mapConcurrently } from './exercise-batch.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 
@@ -283,9 +284,10 @@ formatter.Serialize(Stream.Null, 1);
 [System.Runtime.Versioning.RequiresPreviewFeatures] static class Preview { public static void Run() { } }
 `);
     const unsafe = batch.add('unsafe { int a = 1; int* p = &a; }\n');
+    const title = batch.add('[assembly: System.Reflection.AssemblyTitle("A")]\nConsole.Write(1);\n'); // SDK が足す属性と重なる。
     await batch.compile();
     assert.equal((await regex.run()).stdout, 'True');
-    for (const [job, code] of [[obsolete, 'SYSLIB0011'], [preview, 'CA2252'], [unsafe, 'CS0227']]) {
+    for (const [job, code] of [[obsolete, 'SYSLIB0011'], [preview, 'CA2252'], [unsafe, 'CS0227'], [title, 'CS0579']]) {
       const { ok, log } = await job.build();
       assert.equal(ok, false, code);
       assert.match(log, new RegExp(`: error ${code}: `));
@@ -293,6 +295,34 @@ formatter.Serialize(Stream.Null, 1);
   } finally {
     await batch.cleanup();
   }
+});
+
+test('mapConcurrently は、上限の数ずつ動かし、元の順で結果を返す', async () => {
+  let running = 0;
+  let most = 0;
+  const results = await mapConcurrently([5, 1, 4, 2, 3], async (item) => {
+    most = Math.max(most, ++running);
+    await setTimeout(item * 10);
+    running--;
+    return item * 2;
+  }, 2);
+  assert.deepEqual(results, [10, 2, 8, 4, 6]);
+  assert.equal(most, 2);
+  assert.deepEqual(await mapConcurrently([], () => assert.fail()), []);
+});
+
+test('mapConcurrently は、失敗したら残りを始めない', async () => {
+  const started = [];
+  const gate = Promise.withResolvers();
+  const running = mapConcurrently([1, 2, 3, 4], async (item) => {
+    started.push(item);
+    if (item === 1) throw new Error('失敗 1');
+    await gate.promise;
+  }, 2);
+  await assert.rejects(running, /失敗 1/);
+  gate.resolve();
+  await setTimeout(0); // 動いていた 2 が終わっても、3 は始まらない。
+  assert.deepEqual(started, [1, 2]);
 });
 
 test('残っていた古い一時フォルダーだけを消す', async (t) => {

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { createProcessor } from '@mdx-js/mdx';
 import remarkFrontmatter from 'remark-frontmatter';
 import { getProblemRunOptions, gradeProblemCase } from '../src/lib/problem-grading.mjs';
-import { createExerciseBatch } from './exercise-batch.mjs';
+import { createExerciseBatch, mapConcurrently } from './exercise-batch.mjs';
 import { isMain } from './is-main.mjs';
 import { collectProblemFiles, describeMismatches, readProblemTests, stageProblemFiles } from './problem-tests.mjs';
 
@@ -106,7 +106,7 @@ async function validateReferences() {
     console.log('MDX 参照検証 ' + pages.length + ' ページ');
 }
 
-function executeDotnet(args, stdin = '', timeoutMs = 120_000, cwd = root) {
+function executeDotnet(args, stdin = '', timeoutMs = 120_000, cwd = root, extraEnv = {}) {
     return new Promise((resolve) => {
         let output = '';
         let errors = '';
@@ -115,7 +115,7 @@ function executeDotnet(args, stdin = '', timeoutMs = 120_000, cwd = root) {
         try {
             child = spawn('dotnet', args, {
                 cwd,
-                env: environment,
+                env: { ...environment, ...extraEnv },
                 windowsHide: true,
                 detached: process.platform !== 'win32',
                 stdio: ['pipe', 'pipe', 'pipe'],
@@ -170,23 +170,32 @@ function executeDotnet(args, stdin = '', timeoutMs = 120_000, cwd = root) {
 // than the build used. Copy it so every run uses the pinned SDK.
 async function makeWorkingDirectory(prefix) {
     const directory = await mkdtemp(path.join(tmpdir(), prefix));
-    await copyFile(path.join(root, 'global.json'), path.join(directory, 'global.json'));
+    try {
+        await copyFile(path.join(root, 'global.json'), path.join(directory, 'global.json'));
+    } catch (error) {
+        await rm(directory, { recursive: true, force: true });
+        throw error;
+    }
     return directory;
 }
 
-/** Whether the source has a `#:` line (`#:property`, `#:package`, ...), which only the dotnet CLI understands. */
-export const hasFileDirective = (source) => /^\s*#:/m.test(source);
+/**
+ * Whether the source starts with `#!` or has a `#:` line (`#:property`, `#:package`, ...).
+ * Only the dotnet CLI understands them. U+0085 ends a line in C#, but not for `^` or `\s` in JavaScript.
+ */
+export const hasFileDirective = (source) => /^\uFEFF?#!|(?:^|[\r\n\u0085\u2028\u2029])[\s\u0085]*#:/.test(source);
 
 /**
  * Compiles every plain .cs file in one pass. Starting `dotnet build` for each file would take longer than CI allows.
- * Projects and files with `#:` lines need MSBuild, so `build` runs `dotnet build` for those.
+ * Projects and files with `#!` or `#:` lines need the dotnet CLI, so `build` runs `dotnet build` for those.
  * `build(file)` returns `{ ok, log, runArgs }`, where `runArgs` are the dotnet arguments that run the program.
  * Call `cleanup` at the end, even when `compile` fails. `batched` counts the files compiled in one pass.
+ * `extraEnv` adds environment variables to `dotnet build`. Run the program with the same ones.
  */
-export async function createPrograms(files, options = {}) {
+export async function createPrograms(files, { extraEnv, ...options } = {}) {
     const batch = createExerciseBatch('verify-code', { ...options, fileBased: true });
     const artifacts = new Map();
-    const sources = await Promise.all(files.map((file) => file.endsWith('.cs') ? optionalText(file) : undefined));
+    const sources = await mapConcurrently(files, (file) => file.endsWith('.cs') ? optionalText(file) : undefined);
     for (const [index, file] of files.entries()) {
         const source = sources[index];
         // A missing file also goes to `dotnet build`, which reports it.
@@ -202,7 +211,7 @@ export async function createPrograms(files, options = {}) {
             return { ok, log, runArgs: [dllPath] };
         }
         // Build separately so compiler warnings never become application stdout.
-        const result = await executeDotnet(['build', file, '--nologo', '--verbosity', 'quiet']);
+        const result = await executeDotnet(['build', file, '--nologo', '--verbosity', 'quiet'], '', 120_000, root, extraEnv);
         const option = path.extname(file) === '.csproj' ? '--project' : '--file';
         return {
             ok: result.ok,

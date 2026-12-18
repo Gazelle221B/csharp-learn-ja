@@ -18,6 +18,7 @@ const env = {
 
 const maxBuffer = 16 * 1024 * 1024; // 標準出力と標準エラーの、それぞれの上限。
 const staleAge = 60 * 60 * 1000;
+const fileConcurrency = 32; // 同時に開くファイルの数。上限が低い環境でも、EMFILE で失敗しない。
 
 const children = new Set(); // 動いている dotnet。
 const folders = new Set(); // まだ消していない一時フォルダー。
@@ -41,6 +42,30 @@ for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
     if (process.listenerCount(signal) === 0) process.kill(process.pid, signal);
   });
 }
+
+/** `Promise.all(items.map(run))` と同じ結果を、`limit` 個ずつ動かして返す。失敗したら、残りは始めない。 */
+export async function mapConcurrently(items, run, limit = fileConcurrency) {
+  const results = new Array(items.length);
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (next < items.length) {
+      const index = next++;
+      try {
+        results[index] = await run(items[index]);
+      } catch (error) {
+        next = items.length;
+        throw error;
+      }
+    }
+  }));
+  return results;
+}
+
+/**
+ * dotnet が .cs だけのアプリのビルドの記録を置く場所を、`directory` の中にする環境変数。
+ * Windows は TMP、ほかは XDG_DATA_HOME で決まる。
+ */
+export const isolatedDotnetEnv = (directory) => ({ TMP: directory, TEMP: directory, TMPDIR: directory, XDG_DATA_HOME: directory });
 
 function isRunning(pid) {
   try {
@@ -107,8 +132,7 @@ async function readFileBasedConfig(work) {
   const directory = path.join(work, 'probe');
   await mkdir(directory);
   await writeFile(path.join(directory, 'probe.cs'), 'return;\n');
-  // dotnet がビルドの記録を置く場所も、一時フォルダーの中にして、後に残さない(Windows は TMP、ほかは XDG_DATA_HOME)。
-  const extraEnv = { TMP: directory, TEMP: directory, TMPDIR: directory, XDG_DATA_HOME: directory };
+  const extraEnv = isolatedDotnetEnv(directory); // ビルドの記録を、後に残さない。
   const result = await dotnet(['build', 'probe.cs', '--nologo', '--verbosity', 'quiet', '--output', path.join(directory, 'out'),
     `-p:ArtifactsPath=${path.join(directory, 'artifacts')}`], { cwd: directory, timeout: 300_000, extraEnv });
   if (!result.ok) throw new Error(`.cs だけのアプリの設定を調べられません${result.timedOut ? '(時間切れ)' : ''}。\n${result.log}`);
@@ -209,8 +233,8 @@ export function createExerciseBatch(prefix, { cacheDir = defaultCacheDir, fileBa
     const config = fileBased ? await readFileBasedConfig(work)
       : JSON.parse(await readFile(path.join(bin, 'ExerciseCheck.runtimeconfig.json'), 'utf8'));
     // .dll の隣に設定があれば、`dotnet <dllPath>` だけで動く。
-    await Promise.all(jobs.filter((job) => results[job.name]?.ok).map((job) =>
-      writeFile(path.join(work, job.name, `${job.name}.runtimeconfig.json`), configFor(config, job.file))));
+    await mapConcurrently(jobs.filter((job) => results[job.name]?.ok), (job) =>
+      writeFile(path.join(work, job.name, `${job.name}.runtimeconfig.json`), configFor(config, job.file)));
     for (const job of jobs) job.build = results[job.name];
   }
 
