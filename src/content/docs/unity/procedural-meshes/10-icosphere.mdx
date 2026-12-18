@@ -26,7 +26,10 @@ import { Code } from '@astrojs/starlight/components';
 import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import MeshPlates from '../../../../components/MeshPlates.astro';
 import { icosahedronStripSteps, icosphereSubdivisionSteps, geodesicIcosphereSteps } from '../../../../viz/unity/geodesic-lesson-steps';
-import { icosphereFacePlates, icosphereRotationPlates } from '../../../../viz/unity/geodesic-plates';
+import {
+  icosphereBoundaryPlates, icosphereColumnPlates, icosphereCornerPlates, icosphereEdgePlates,
+  icosphereFacePlates, icosphereRingPlates, icosphereRotationPlates, icosphereWalkPlates,
+} from '../../../../viz/unity/geodesic-plates';
 import source0 from '../../../../../unity/Assets/ProceduralMeshes/10-icosphere/Scripts/Icosphere.cs?raw';
 import source1 from '../../../../../unity/Assets/ProceduralMeshes/10-icosphere/Scripts/GeoIcosphere.cs?raw';
 import source2 from '../../../../../unity/Assets/ProceduralMeshes/10-icosphere/Scripts/ProceduralMesh.cs?raw';
@@ -61,6 +64,8 @@ import source9 from '../../../../../unity/Assets/ProceduralMeshes/10-icosphere/S
 角を半径 1 の球に載せると、輪の高さは `±sqrt(5) / 5`、横の半径は `2 * sqrt(5) / 5` です。およそ高さ ±0.447、半径 0.894 になります。高さと半径の二乗の和は 1 です。この値を使うと、輪の隣同士の辺と極へ向かう辺の長さがそろいます。
 
 角の番号を id、上下を `ySign` の −1 または 1 で指定します。`GetCorner` は、角度 `0.2f * PI * id` の sine と cosine に横の半径を掛け、Y に輪の高さを入れます。下の輪は偶数の番号、上の輪は奇数の番号を使います。
+
+<MeshPlates id="corner-rings" plates={icosphereRingPlates} caption="二つの輪を上と横から見て、36° ずらすと辺の長さがそろうことを確かめます。" />
 
 <Exercise
   id="unity-procedural-meshes-10-ex1"
@@ -112,6 +117,10 @@ import source9 from '../../../../../unity/Assets/ProceduralMeshes/10-icosphere/S
 
 帯の各列を一つの仕事にするので、仕事の数は `5r` です。仕事の番号 i を 5 で割ると列番号、余りが帯番号になります。各仕事が自分の列だけに書けば、同時に作っても同じ頂点を書き換えません。両極は最初の仕事が一度だけ書きます。
 
+<MeshPlates id="strip-corners" plates={icosphereCornerPlates} caption="帯ごとに使う角の番号と、仕事の番号から列と帯を選ぶ計算を追います。" />
+
+<MeshPlates id="strip-columns" plates={icosphereColumnPlates} caption="一本の帯が持つ点を数え、列ごとの仕事へ分けます。" />
+
 ## 面を分けて二十面体球へ移す
 
 列番号 u と段番号 v で、どの面を通っているか判定します。ここでの u は列を一つ進めた後の 1〜r です。南極側から順に、`v <= r - u`、`v < r`、`v <= 2r - u`、その残りです。それぞれ違う三角形に点を置きます。
@@ -120,6 +129,8 @@ import source9 from '../../../../../unity/Assets/ProceduralMeshes/10-icosphere/S
 
 最初と最後の面は、第8回の上下の面に対応します。中央二枚には、下の輪と上の輪の角を使います。各面で列の両端を求め、`lerp` で間に点を並べます。上の二面では縦の割合から 1 を引き、その面に入った所を 0 にそろえます。
 
+<MeshPlates id="strip-walk" plates={icosphereWalkPlates} caption="段を一つずつ上げ、列の途中でどの面の式へ切り替わるかを追います。" />
+
 この平面上の点を正規化して半径 1 に移したものを、**二十面体球**（icosphere）と呼びます。r = 1 では十二個の角だけなので、まだ正二十面体の輪郭です。r を増やすと面の途中にも点が増え、球の輪郭へ近づきます。
 
 <Viz id="mesh-steps" props={{ diagram: icosphereSubdivisionSteps }} caption="南極側の一面から帯の四面へ広げ、面の境目でつながった点を球の表面へ移します。" />
@@ -127,6 +138,8 @@ import source9 from '../../../../../unity/Assets/ProceduralMeshes/10-icosphere/S
 帯の内側では、一つ左の列は頂点番号を `ResolutionV` 個戻した所です。最初の列は隣の帯の点を参照します。下側の最初の辺を進む間は、隣の列へ進むために `ResolutionV` 個ずつ番号を増やします。その辺を抜けたら、一個ずつ増やす形へ切り替えます。
 
 これが `firstColumn && v <= Resolution - u` の条件です。八面体から縦を二倍にしたときに、すべての段で列一つ分を足すと、中央の面を飛び越えてしまいます。列の途中で条件を変え、最後は北極の番号 1 で閉じます。
+
+<MeshPlates id="strip-boundary" plates={icosphereBoundaryPlates} caption="左の点の番号が、最初の列と内側の列でどう進むかを見比べます。" />
 
 ![解像度を上げて正規化した二十面体球。三角形が各面を細かく分け、帯の境界をまたいでつながります。](../../../../assets/unity/procedural-meshes/10-icosphere/normalized-subdivision.png)
 
@@ -149,6 +162,8 @@ import source9 from '../../../../../unity/Assets/ProceduralMeshes/10-icosphere/S
 <MeshPlates id="strip-rotations" plates={icosphereRotationPlates} caption="面ごとに二本の辺を選び、辺の上と面の内側で、どの角度の割合を使うか見比べます。" />
 
 例えば r = 4、u = 1、v = 4 なら三枚目の面です。h = 5、辺の割合は 1/4、面の割合は 0 です。右の辺上から新しい面を描き始める点になります。条件と二つの割合を別々に求めると、面の境目を追いやすくなります。
+
+<MeshPlates id="edge-shares" plates={icosphereEdgePlates} caption="辺の角度を求めてから、辺の上の割合と面の内側の割合を順に決めます。" />
 
 左右の二点を得た後は、外積で軸、内積と `acos` で角度を求めます。その角度に面の割合を掛け、`quaternion.AxisAngle` と `mul` で右の点を回します。球の内側を通る直線を使わずに、面の途中の点も球の上へ置けます。
 

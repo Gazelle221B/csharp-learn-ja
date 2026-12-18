@@ -26,7 +26,10 @@ import { Code } from '@astrojs/starlight/components';
 import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import MeshPlates from '../../../../components/MeshPlates.astro';
 import { geodesicMeridianSteps, geodesicInterpolationSteps, geodesicBasisSteps } from '../../../../viz/unity/geodesic-lesson-steps';
-import { geodesicComparisonPlates, geodesicRowPlates } from '../../../../viz/unity/geodesic-plates';
+import {
+  geodesicComparisonPlates, geodesicMeridianPlates, geodesicRotationPlates, geodesicRowPlates, geodesicSharePlates,
+  geodesicTangentPlates,
+} from '../../../../viz/unity/geodesic-plates';
 import source0 from '../../../../../unity/Assets/ProceduralMeshes/09-geodesic-octasphere/Scripts/GeoOctasphere.cs?raw';
 import source1 from '../../../../../unity/Assets/ProceduralMeshes/09-geodesic-octasphere/Scripts/ProceduralMesh.cs?raw';
 import source2 from '../../../../../unity/Assets/ProceduralMeshes/09-geodesic-octasphere/Scripts/IMeshGenerator.cs?raw';
@@ -58,6 +61,8 @@ import source6 from '../../../../../unity/Assets/ProceduralMeshes/09-geodesic-oc
 次は普通の列の下端です。南極から右の赤道の角へ向かう角度を、列番号 u で決めます。横方向の sine は、右の角の向きに掛けます。四つのひし形で同じ計算を使えます。上側も同じように、赤道から北極へ進む角度を段数で決めます。
 
 ここで一度、r = 4 の球を考えます。南極から二段目は 45 度進んだ所です。Y は約 −0.707、赤道の角へ向かう横の長さは約 0.707 になります。中心からの距離を計算すると、二つの二乗の和が約 1 になることを確かめられます。
+
+<MeshPlates id="meridian-angles" plates={geodesicMeridianPlates} caption="角度を分けた点と高さを分けた点を比べ、段の番号から画像の高さと継ぎ目の位置を求めます。" />
 
 ## 左右の子午線の間を埋める
 
@@ -112,6 +117,8 @@ import source6 from '../../../../../unity/Assets/ProceduralMeshes/09-geodesic-oc
 
 <Viz id="mesh-steps" props={{ diagram: geodesicInterpolationSteps }} caption="左右の辺の点を選び、直線から球へ押し出す方法と、中心の周りを回す方法の違いを段階ごとに見ます。" />
 
+<MeshPlates id="arc-shares" plates={geodesicSharePlates} caption="同じ二点の間を、直線で進む場合と球に沿って進む場合で比べます。" />
+
 ## 軸と角度から回転を作る
 
 回す向きを決めるには、回転の中心を貫く軸が必要です。観覧車なら車輪に垂直な棒が軸です。今回は左右の点と中心で作る平面に、まっすぐ立つ矢印を使います。この矢印を、[三角形の法線](../01-creating-a-mesh/)と同じ外積 `cross(pRight, pLeft)` で求めます。
@@ -132,6 +139,8 @@ float3 position = mul(quaternion.AxisAngle(axis, angle), pRight);
 
 ここで `fraction` は南半分の `v / h`、または北半分の `(r - u) / (2f * r - h)` です。回した位置を頂点と法線へ書きます。`quaternion` は小文字で始まる Mathematics の型です。`using quaternion = Unity.Mathematics.quaternion;` と書いて、この型を明示します。
 
+<MeshPlates id="rotation-checks" plates={geodesicRotationPlates} caption="軸の向き、内積から戻した角度、途中の点の位置を、計算しやすい値で順に確かめます。" />
+
 ![測地線に沿って点を置いた八面体球。元の角へ集まっていた三角形の幅が改善し、球全体へ並びます。](../../../../assets/unity/procedural-meshes/09-geodesic-octasphere/geodesic-distribution.png)
 
 ## 接続と模様を保って比較する
@@ -139,6 +148,8 @@ float3 position = mul(quaternion.AxisAngle(axis, angle), pRight);
 頂点を作る順番と三角形の番号は、第8回を引き継ぎます。頂点数は `4r² + 2r + 7`、三角形数は `8r²` です。点の位置を動かしても、隣同士を結ぶ関係は同じです。画面写真と図で、外から見て時計回りになる三つの番号を確かめます。
 
 長方形の画像を巻く継ぎ目と、極で分けた点も残します。普通の頂点では、移動後の位置から `atan2` と `asin` で UV を取り直します。法線は中心から頂点へ向かい、接線は同じ高さで画像の U が増える向きを向きます。極ではひし形ごとの接線を使います。
+
+<MeshPlates id="tangent-directions" plates={geodesicTangentPlates} caption="輪の上と極で、画像の横方向に合わせて接線の向きを選びます。" />
 
 <Viz id="mesh-steps" props={{ diagram: geodesicBasisSteps }} caption="頂点番号を順につないで表の向きを確かめ、同じ位置を持つ継ぎ目の UV、外向きの法線、画像の横方向の接線を見ます。" />
 

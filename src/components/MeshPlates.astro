@@ -38,7 +38,8 @@ const { id, plates, caption } = Astro.props;
 <style>
   .mesh-plates { margin-block: 2rem; }
   .mesh-plate-grid { display: grid; gap: 1.25rem; }
-  .mesh-plate { border-block: 1px solid var(--sl-color-hairline); padding-block: .75rem; min-width: 0; }
+  /* 本文の「隣り合う要素の余白」を外し、二列の上端をそろえます。 */
+  .mesh-plate { margin: 0; border-block: 1px solid var(--sl-color-hairline); padding-block: .75rem; min-width: 0; }
   .mesh-plate h3 { margin: 0; font-size: 1rem; }
   .mesh-plate svg { display: block; width: 100%; aspect-ratio: 1; margin-block: .5rem; overflow: visible; color: var(--sl-color-text); }
   .mesh-plate text { fill: var(--sl-color-text); font-size: 16px; font-family: var(--sl-font); }
