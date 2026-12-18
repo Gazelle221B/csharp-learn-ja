@@ -1,11 +1,17 @@
+// 緑のチームには、まだ誰もいない
 Team[] teams =
 [
     new("赤", ["ア", "イ"]),
     new("青", ["ウ"]),
+    new("緑", []),
     new("黄", ["エ", "オ", "カ"]),
 ];
 
-Console.WriteLine(string.Join(",", teams.SelectMany(t => t.Members)));
-Console.WriteLine(string.Join(",", teams.Where(t => t.Members.Length >= 2).Select(t => t.Name)));
+IEnumerable<string> everyone = teams.SelectMany(t => t.Members);
+IEnumerable<string> bigTeams = teams.Where(t => t.Members.Length >= 2).Select(t => t.Name);
+
+// 確かめる側(書き換えない)
+Console.WriteLine(string.Join(",", everyone));
+Console.WriteLine(string.Join(",", bigTeams));
 
 record Team(string Name, string[] Members);

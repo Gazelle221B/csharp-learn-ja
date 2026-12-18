@@ -1,11 +1,13 @@
-string[] words = ["apple", "", "kiwi", "banana", "", "cherry"];
+// 先頭・末尾・続けて並んだ所に、空文字列 "" がある。空白 1 文字の " " は空文字列ではない
+string[] words = ["", "apple", "", "", "kiwi", " ", "banana", ""];
 
-foreach (var w in NonEmpty(words))
+// 確かめる側(書き換えない)。[ ] で囲んで、" " も見えるようにする
+foreach (string w in NonEmpty(words))
 {
-    Console.WriteLine(w);
+    Console.WriteLine($"[{w}]");
 }
 
-// TODO: 空文字列を飛ばして、残りを順に yield return する
+// TODO: 空文字列 "" を飛ばして、残りを元の順に yield return する
 static IEnumerable<string> NonEmpty(string[] source)
 {
     yield break;

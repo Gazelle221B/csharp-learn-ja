@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 3
 module:
-  minutes: 25
+  minutes: 35
   level: 中級
   objectives:
     - this 引数を使った拡張メソッドを書いて呼び出せる
@@ -25,15 +25,18 @@ references:
   - title: "Microsoft Learn: 拡張宣言 (C# リファレンス)"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/keywords/extension
 ---
-import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { extensionExecutionDiagrams } from '../../../viz/csharp/extension-execution-diagrams';
+import { funcAsyncPracticeDiagrams } from '../../../viz/csharp/ratio-10-func-async';
 
 `"abc".ToUpper()` のように、文字列には便利なメソッドが最初から付いています。でも、「もう 1 つ、こんなメソッドがほしい」と思ったとき、`string` クラスの中身は書き換えられません。
 別のクラスに処理を書いて、`"hello".Shout()` のように文字列に続けて呼ぶ方法があります。この書き方で足したメソッドを、拡張メソッド(extension method)と呼びます。
 [LINQ の `Where`](../05-linq-basics/) も、配列やリストに続けて呼べる拡張メソッドです。指定した条件に合う要素を選びます。
 
 ## 拡張メソッドを書く
+
+<MediaFigure id="extension-clip" />
 
 最初に、`this` を使う書き方を試します。
 
@@ -92,6 +95,34 @@ import { extensionExecutionDiagrams } from '../../../viz/csharp/extension-execut
 `CountIf<T>` に渡すのは「この要素を数えるか」を `true` か `false` で返す関数(述語)です。例では、3 より大きい数が 3 個、3 文字の名前が 2 個と数えられます。
 LINQ の `Where` や `Count` も、配列やリストなどに同じ形で使えます。
 
+<Exercise
+  id="fl-ext-4"
+  title="条件に合う最後の要素"
+  starter="functional-and-linq/03-extension-methods/ex4.starter.cs"
+  solution="functional-and-linq/03-extension-methods/ex4.cs"
+  hints={["最初は result に fallback を入れておきます。foreach で前から順に見て、match が true を返した要素で result を置き換えます。", "途中で止めずに最後まで見ると、最後に置き換えた要素が残ります。1 つも合わなければ、fallback のままです。"]}
+>
+`IEnumerable<T>` の拡張メソッド `LastMatch` の中身を書いてください。条件 `match` に合う要素のうち、いちばん後ろのものを返します。1 つも合わなければ `fallback` を返します。
+
+確かめる側は、同じ `LastMatch` を、整数の配列にも文字列のリストにも続けて呼びます。`T` は、呼ぶたびに `int` や `string` に決まります。
+
+**確かめてみよう。** 合格したら、確かめる側の下に `Console.WriteLine(temps.LastMatch(t => t > 0, "なし"));` を足してください。整数の並びに文字列の代わりの値を渡すと、`T` を `int` と `string` のどちらにも決められないので、コンパイルエラー(`CS0411`)になります。もう 1 つ、最初の引数の `this` を消してみてください。今度は `temps.LastMatch(...)` の形で呼べなくなり、呼び出しの行ごとにエラー(`CS1061`)が出ます。確かめたら元に戻します。
+
+期待される出力:
+
+```text
+30
+22
+-1
+Kei
+なし
+```
+</Exercise>
+
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.lastMatch} />
+
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.lastMatchLoop} />
+
 ## 優先順位と、拡張メソッドの限界
 
 拡張メソッドは、あくまで「呼び出し側の書き方を便利にする仕組み」です。型の中身が変わるわけではありません。
@@ -149,6 +180,30 @@ C# 14 では、`extension` ブロックという新しい書き方が使える�
 `extension` ブロックは C# 14 の機能で、.NET 10 SDK 以降が必要です。古い SDK では、`extension` が解釈されずにコンパイルエラーになります。従来の `this` 引数の書き方も引き続き使えるので、チームの SDK が古いうちはそちらを使ってください。
 :::
 
+<Exercise
+  id="fl-ext-5"
+  title="番号の一部を隠す拡張プロパティ"
+  starter="functional-and-linq/03-extension-methods/ex5.starter.cs"
+  solution="functional-and-linq/03-extension-methods/ex5.cs"
+  hints={["get の中で、まず 4 文字以下ならそのまま返します。", "隠す文字の数は s.Length - 4 です。その数だけ * をつないだ文字列を作り、最後の 4 文字を Substring で取り出して後ろに足します。"]}
+>
+`extension` ブロックの拡張プロパティ `Masked` を書いてください。最後の 4 文字だけを残し、その前の文字を、文字数と同じ数の `*` に置き換えた文字列を返します。4 文字以下なら、隠さずにそのまま返します。
+
+確かめる側は、`"12345".Masked` のように、カッコを付けずにプロパティとして読みます。ちょうど 4 文字の `"1234"` と、1 文字だけ長い `"12345"` で、境目を確かめます。
+
+期待される出力:
+
+```text
+*********5678
+****1234
+*2345
+1234
+12
+```
+</Exercise>
+
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.maskedSteps} />
+
 ## 乱用しない
 
 拡張メソッドは便利ですが、次のような使い方は避けましょう。
@@ -162,59 +217,83 @@ C# 14 では、`extension` ブロックという新しい書き方が使える�
 
 ## 演習
 
+ここからの 3 問は、どれも「確かめる側」の行を書き換えません。TODO の所だけを書きます。
+
 <Exercise
   id="fl-ext-1"
   title="偶数かどうかを調べる"
   starter="functional-and-linq/03-extension-methods/ex1.starter.cs"
   solution="functional-and-linq/03-extension-methods/ex1.cs"
-  hints={["this int n の形で、最初の引数に this を付けます。", "n % 2 == 0 を返します。"]}
+  hints={["2 で割った余りを % で求めます。偶数なら、余りは 0 です。", "マイナスの奇数では余りが -1 になります。余りが 1 かどうかではなく、0 かどうかで調べます。"]}
 >
-`int` に、偶数なら `true` を返す拡張メソッド `IsEven` を足してください(`this` 引数を使う書き方)。
+`int` に、偶数なら `true` を返す拡張メソッド `IsEven` を書いてください(`this` 引数を使う書き方)。確かめる側は、0 とマイナスの数でも呼び、最後の行では `IntExtensions.IsEven(11)` とクラス名から呼びます。
+
+期待される出力:
 
 ```text
 True
 False
 True
+False
+True
+False
 ```
 </Exercise>
 
 <ConceptDiagram diagram={extensionExecutionDiagrams.even} />
+
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.evenNegative} />
 
 <Exercise
   id="fl-ext-2"
   title="長い文字列を切り詰める"
   starter="functional-and-linq/03-extension-methods/ex2.starter.cs"
   solution="functional-and-linq/03-extension-methods/ex2.cs"
-  hints={["s.Length が maxLength 以下なら、そのまま返します。", "それ以外は s.Substring(0, maxLength) + \"...\" を返します。"]}
+  hints={["先に長さを比べます。s.Length が maxLength 以下なら、そのまま返します。", "長いときは、Substring で先頭から maxLength 文字を取り出し、その後ろに点を 3 つ足します。"]}
 >
-`string` の拡張メソッド `Truncate(maxLength)` を書いてください。`maxLength` 文字を超えるときは、先頭 `maxLength` 文字の後ろに `...` を付けて返し、超えないときはそのまま返します。
+`string` の拡張メソッド `Truncate(maxLength)` を書いてください。`maxLength` 文字を超えるときは、先頭 `maxLength` 文字の後ろに `...` を付けて返し、超えないときはそのまま返します。確かめる側は、ちょうど 5 文字の `"12345"` と、1 文字だけ長い `"123456"` も試します。最大 0 文字なら、点だけが残ります。
+
+期待される出力:
 
 ```text
 こんにちは...
 短い
 12345
+12345...
+こんに...
+...
 ```
 </Exercise>
 
 <ConceptDiagram diagram={extensionExecutionDiagrams.truncate} />
+
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.truncateEdges} />
 
 <Exercise
   id="fl-ext-3"
   title="回文を判定する拡張プロパティ"
   starter="functional-and-linq/03-extension-methods/ex3.starter.cs"
   solution="functional-and-linq/03-extension-methods/ex3.cs"
-  hints={["extension(string s) のブロックの中に、get を持つプロパティを書きます。", "for で前半の位置 i を動かし、s[i] と s[s.Length - 1 - i] を比べます。違えば false、最後まで同じなら true を返します。"]}
+  hints={["extension(string s) のブロックの中に、get を持つプロパティを書きます。", "for で前半の位置 i を動かし、前から i 番目と後ろから i 番目の文字を比べます。違えば false、最後まで同じなら true を返します。"]}
 >
-`extension` ブロックを使って、`string` に拡張プロパティ `IsPalindrome` を足してください。前から読んでも後ろから読んでも同じ文字列(回文)なら `true` です。空文字列は回文として扱います。
+`extension` ブロックを使って、`string` に拡張プロパティ `IsPalindrome` を足してください。前から読んでも後ろから読んでも同じ文字列(回文)なら `true` です。空文字列と 1 文字の文字列は、回文として扱います。`"abca"` のように両端だけが同じ文字列は、回文ではありません。
+
+期待される出力:
 
 ```text
 True
+False
+True
+True
+False
 False
 True
 ```
 </Exercise>
 
 <ConceptDiagram diagram={extensionExecutionDiagrams.palindrome} />
+
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.palindromeEdges} />
 
 ## 知識チェック
 

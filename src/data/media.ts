@@ -12,6 +12,7 @@ import asyncAwaitVideo from '../assets/media/async-await.mp4';
 import asyncAwait from '../assets/media/async-await.webp';
 import binarySearch from '../assets/media/binary-search.webp';
 import breakVsContinue from '../assets/media/break-vs-continue.webp';
+import cancellationToken from '../assets/media/cancellation-token.webp';
 import classesAndObjects from '../assets/media/classes-and-objects.webp';
 import compileErrorFix from '../assets/media/compile-error-fix.webp';
 import consoleIo from '../assets/media/console-io.webp';
@@ -20,6 +21,7 @@ import csharpBuildFlowVideo from '../assets/media/csharp-build-flow.mp4';
 import csharpBuildFlow from '../assets/media/csharp-build-flow.webp';
 import databaseIndex from '../assets/media/database-index.webp';
 import databaseJoin from '../assets/media/database-join.webp';
+import delegateSlot from '../assets/media/delegate-slot.webp';
 import disposeAndUsing from '../assets/media/dispose-and-using.webp';
 import dotnetWorkbench from '../assets/media/dotnet-workbench.webp';
 import doubleBufferVideo from '../assets/media/double-buffer.mp4';
@@ -29,6 +31,7 @@ import enumChoices from '../assets/media/enum-choices.webp';
 import eventsVideo from '../assets/media/events.mp4';
 import events from '../assets/media/events.webp';
 import exceptions from '../assets/media/exceptions.webp';
+import extensionClip from '../assets/media/extension-clip.webp';
 import flagsSwitches from '../assets/media/flags-switches.webp';
 import genericContainer from '../assets/media/generic-container.webp';
 import graphRoutesVideo from '../assets/media/graph-routes.mp4';
@@ -40,6 +43,7 @@ import inheritanceExtendVideo from '../assets/media/inheritance-extend.mp4';
 import inheritanceExtend from '../assets/media/inheritance-extend.webp';
 import intDivisionRemainder from '../assets/media/int-division-remainder.webp';
 import interfaces from '../assets/media/interfaces.webp';
+import linqGroupbyJoin from '../assets/media/linq-groupby-join.webp';
 import linqPipeline from '../assets/media/linq-pipeline.webp';
 import listVsDictionary from '../assets/media/list-vs-dictionary.webp';
 import loops from '../assets/media/loops.webp';
@@ -79,7 +83,11 @@ import valueAndReference from '../assets/media/value-and-reference.webp';
 import valueVsRefEquality from '../assets/media/value-vs-ref-equality.webp';
 import variableAssignScope from '../assets/media/variable-assign-scope.webp';
 import variablesAndTypes from '../assets/media/variables-and-types.webp';
+import whenAllAnyVideo from '../assets/media/when-all-any.mp4';
+import whenAllAny from '../assets/media/when-all-any.webp';
 import wideningVsCast from '../assets/media/widening-vs-cast.webp';
+import yieldDispenserVideo from '../assets/media/yield-dispenser.mp4';
+import yieldDispenser from '../assets/media/yield-dispenser.webp';
 
 export type MediaId =
   | 'csharp-build-flow'
@@ -126,10 +134,16 @@ export type MediaId =
   | 'interfaces'
   | 'generic-container'
   | 'namespace-districts'
+  | 'delegate-slot'
   | 'events'
+  | 'extension-clip'
+  | 'yield-dispenser'
   | 'linq-pipeline'
+  | 'linq-groupby-join'
   | 'dispose-and-using'
   | 'async-await'
+  | 'when-all-any'
+  | 'cancellation-token'
   | 'threads-and-sync'
   | 'binary-search'
   | 'hash-table'
@@ -383,16 +397,37 @@ export const mediaItems: Record<MediaId, MediaItem> = {
     alt: '低い塀で囲まれた2つの区画が、道をはさんで並ぶ。どちらの区画にも同じ形の赤い屋根の家とランプがあり、左は赤茶色、右は薄い緑の敷石が置かれている',
     caption: '家の見た目が同じでも、どちらの区画の家かを言えば区別できます。塀で囲んだ区画が名前空間、中の家が型です。',
   },
+  'delegate-slot': {
+    image: delegateSlot,
+    alt: '小さな白いロボットが、紫に光るカードを、白と紫の装置の差し込み口へ入れている。そばの台には、同じ模様の赤いカードが置いてある',
+    caption: '差し込むカードを替えると、同じ装置が別の動きをします。変数に入れる関数を替えると、同じ呼び出し方でも結果が変わるのと同じです。',
+  },
   events: {
     image: events,
     video: eventsVideo,
     alt: '光の輪を広げる紫の塔と、その両側にある2軒の家。動画では光の輪が届くと家の明かりがつく',
     caption: '塔が合図を出すと、待っていた家がそれぞれ動きます。イベントは、この「お知らせ」の仕組みです。',
   },
+  'extension-clip': {
+    image: extensionClip,
+    alt: '小さなロボットが、台の上の大きな透明なガラス玉に、紫の輪の形の留め具を取り付けている',
+    caption: 'ガラス玉そのものは作り直さずに、外から留め具を足しています。拡張メソッドも、元のクラスを書き換えずに、呼び出せるメソッドを外から足します。',
+  },
+  'yield-dispenser': {
+    image: yieldDispenser,
+    video: yieldDispenserVideo,
+    alt: '背の高い木の箱の口に、オレンジ色に光る玉が1つ出ていて、そばのロボットが手を伸ばしている。動画では玉がとなりのカップへ移り、箱の口に次の玉が出てくる',
+    caption: '箱は、頼まれたときに玉を 1 つだけ出して待ちます。yield return も値を 1 つ渡すとそこで止まり、次を頼まれると続きから動きます。',
+  },
   'linq-pipeline': {
     image: linqPipeline,
     alt: 'レモンや洋ナシが混じった果物がベルトで2つの門を順に通り、りんごがかごに入る',
     caption: '門を通るごとに、選ぶなどの作業を順に進めます。LINQ は、こうした手順をつなげて書く仕組みです。',
+  },
+  'linq-groupby-join': {
+    image: linqGroupbyJoin,
+    alt: '机の上に、星の形の粒をのせた赤い皿と、葉の形の粒をのせた緑の皿が並ぶ。右には紫のリボンを掛けた箱が2つ重なり、上の箱には赤い星、下の箱には緑の葉の印と、同じ色の札が付いている',
+    caption: '同じ形の粒を 1 枚の皿にまとめる作業と、皿の色と同じ印の箱を組にする作業があります。このページで学ぶ GroupBy と Join は、この 2 つにあたります。',
   },
   'dispose-and-using': {
     image: disposeAndUsing,
@@ -404,6 +439,17 @@ export const mediaItems: Record<MediaId, MediaItem> = {
     video: asyncAwaitVideo,
     alt: '湯気を立てるやかんと砂時計のとなりで、ロボットが野菜を切っている。動画ではお湯を沸かしながら切り続ける',
     caption: 'お湯が沸くのを待つ間も、ほかの作業は進められます。await は、こうした待ち方を書くための言葉です。',
+  },
+  'when-all-any': {
+    image: whenAllAny,
+    video: whenAllAnyVideo,
+    alt: '3本の長い棚の左端に、紫の砂の入った砂時計が1つずつある。右端には紫のアーチの門と、ガラスのふたの付いた小さなランプが3つ。動画では3つの砂がそれぞれ違う量ずつ落ち、すべて落ちきると3つのランプが一緒にともる',
+    caption: '3 つの砂時計は一緒に落ち始め、全部が落ちきってからランプがともります。これが WhenAll の待ち方です。WhenAny なら、最初の 1 つが落ちきったところで先へ進みます。',
+  },
+  'cancellation-token': {
+    image: cancellationToken,
+    alt: '楕円の木の線路に、赤とクリーム色の木の汽車がのっている。そばのロボットが、紫に光るランタンを下げた棒を持っている',
+    caption: 'ロボットは汽車を手でつかんで止めるのではなく、合図の明かりを見せるだけです。止まるかどうかは、合図を見た汽車が決めます。CancellationToken は、この合図を処理に届けるものです。',
   },
   'threads-and-sync': {
     image: threadsAndSync,

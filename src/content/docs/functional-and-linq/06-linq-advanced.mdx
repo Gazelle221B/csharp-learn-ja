@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 6
 module:
-  minutes: 30
+  minutes: 40
   level: 中級
   objectives:
     - GroupBy でデータをキーごとにまとめて集計できる
@@ -30,12 +30,15 @@ references:
   - title: "Microsoft Learn: 言語統合クエリ (LINQ)"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/linq/
 ---
-import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { linqDiagrams } from '../../../viz/csharp/ratio-7-linq';
+import { funcAsyncPracticeDiagrams } from '../../../viz/csharp/ratio-10-func-async';
 
 前のモジュールでは、1 つのコレクションを絞り込み、並べ替え、集計する方法を学びました。実際のデータ処理では、「クラスごとの平均点を出す」「顧客と注文を結び付ける」のように、まとめたり、つなげたりする場面が多くあります。
 このモジュールでは、そうした処理に使う LINQ のメソッドを学びます。`from` から始めて条件を書くクエリ式も試します。最後に、同じ結果を何度も取り出すときの注意点を見ます。
+
+<MediaFigure id="linq-groupby-join" />
 
 ## GroupBy でまとめる
 
@@ -86,6 +89,29 @@ import { linqDiagrams } from '../../../viz/csharp/ratio-7-linq';
 
 `Join` で組になるのは、顧客と注文が両方見つかった場合だけです。この結び付け方を内部結合(inner join)と呼びます。注文のない夏男は表示されません。
 `GroupJoin` は顧客 1 人につき、その人の注文の並びを返します。注文がなければ空の並びなので、夏男も `夏男: 0 件` と表示できます。
+
+<Exercise
+  id="fl-linq2-4"
+  title="顧客と注文を結び付ける"
+  starter="functional-and-linq/06-linq-advanced/ex4.starter.cs"
+  solution="functional-and-linq/06-linq-advanced/ex4.cs"
+  hints={["customers に続けて Join を呼びます。1 つ目の引数は orders、次の 2 つは、それぞれの側から結び付けに使う番号を取り出すラムダ式です。", "最後の引数は、組になった顧客と注文を受け取り、名前と品物をつないだ文字列を返すラムダ式です。"]}
+>
+`customers` に `Join` で `orders` を結び付け、「春子: 傘」の形の文字列の並びを作ってください。結び付けるのは、顧客の `Id` と、注文の `CustomerId` が同じものどうしです。
+
+確かめる側は、並びを 1 行ずつ表示してから、件数を数えます。注文のない夏男と、顧客のいない番号 4 の注文は、どちらも結果に出てきません。並びは顧客の順で、同じ顧客の中では注文の順です。
+
+期待される出力:
+
+```text
+春子: 傘
+秋代: 本
+秋代: ペン
+3 件
+```
+</Exercise>
+
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.joinOrders} />
 
 ## SelectMany で平らにする
 
@@ -163,38 +189,72 @@ import { linqDiagrams } from '../../../viz/csharp/ratio-7-linq';
 
 <Viz id="linq-lazy-pipeline" caption="取り出すたびに計算する場合と、保存した値を読む場合" />
 
+<Exercise
+  id="fl-linq2-5"
+  title="税込みの値段を 1 回だけ計算する"
+  starter="functional-and-linq/06-linq-advanced/ex5.starter.cs"
+  solution="functional-and-linq/06-linq-advanced/ex5.cs"
+  hints={["Select の結果は、Max や Sum で取り出すたびに計算し直されます。calls が 12 になるのはそのためです。", "Select の閉じかっこの後ろで ToList を呼び、計算した値をリストに保存します。"]}
+>
+`withTax` は、税込みの値段を計算する手順を持っています。確かめる側は、同じ `withTax` から最高・合計・最安の 3 つを取り出します。今のままでは、取り出すたびに 4 品を計算し直すので、`calls` が 12 になります。1 品につき 1 回だけ計算するようにしてください。
+
+期待される出力:
+
+```text
+最高 330 円
+合計 615 円
+最安 60 円
+計算した回数 4
+```
+</Exercise>
+
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.toListOnce} />
+
 ## 演習
+
+ここからの 3 問は、どれも「確かめる側」の行を書き換えません。TODO の所だけを書きます。
 
 <Exercise
   id="fl-linq2-1"
   title="頭文字ごとに数える"
   starter="functional-and-linq/06-linq-advanced/ex1.starter.cs"
   solution="functional-and-linq/06-linq-advanced/ex1.cs"
-  hints={["words.GroupBy(w => w[0]) で、先頭の 1 文字をキーにできます。", "OrderBy(g => g.Key) で頭文字の昇順に並べ、g.Count() で個数を求めます。"]}
+  hints={["GroupBy に、単語の先頭の 1 文字を取り出すラムダ式を渡します。文字列の 0 番目が先頭の文字です。", "グループは、頭文字が最初に出てきた順に並びます。OrderBy で、グループの Key の順に並べ替えます。"]}
 >
-`words` を頭文字でグループ化し、「頭文字: 個数」の形で、頭文字の昇順に 1 行ずつ表示してください。
+`words` を頭文字ごとにまとめ、頭文字の順(a、b、c)に並べてください。確かめる側が、頭文字と、その頭文字の単語の数を表示します。頭文字が最初に出てくる順は c、b、a です。
+
+期待される出力:
 
 ```text
-a: 3
+a: 2
 b: 3
 c: 1
 ```
 </Exercise>
+
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.groupLetters} />
 
 <Exercise
   id="fl-linq2-2"
   title="Zip と ToDictionary"
   starter="functional-and-linq/06-linq-advanced/ex2.starter.cs"
   solution="functional-and-linq/06-linq-advanced/ex2.cs"
-  hints={["ids.Zip(names) は、同じ位置の番号と名前を 1 組ずつ返します。", "foreach (var (id, name) in ids.Zip(names)) で番号と名前を分けて受け取れます。辞書を作るには .ToDictionary(p => p.First, p => p.Second) を使います。"]}
+  hints={["ids.Zip(names) は、同じ位置の番号と名前を 1 組ずつ返します。foreach では、組を番号と名前の 2 つの変数に分けて受け取れます。", "辞書は、同じ Zip の結果に ToDictionary を続けて作ります。キーには組の First、値には Second を取り出すラムダ式を渡します。"]}
 >
-`ids` と `names` を `Zip` で組にして、`1=春` の形で 1 行ずつ表示してください。続けて、`ids` をキー、`names` を値にした辞書を作り、キー `3` に対応する値を表示します。
+1. TODO 1: `ids` と `names` を `Zip` で組にして、`103=春` の形で 1 行ずつ表示する
+2. TODO 2: 同じ組から、番号をキー、名前を値にした辞書を作る
+
+番号は小さい順に並んでいません。並べ替えずに、同じ位置どうしを組にします。名前は 1 つ多いので、余った「冬」は組になりません。確かめる側が、辞書から 102 と 103 を引き、組の数を表示します。
+
+期待される出力:
 
 ```text
-1=春
-2=夏
-3=秋
+103=春
+101=夏
+102=秋
 秋
+春
+3 組
 ```
 </Exercise>
 
@@ -205,15 +265,22 @@ c: 1
   title="チームのメンバーを集める"
   starter="functional-and-linq/06-linq-advanced/ex3.starter.cs"
   solution="functional-and-linq/06-linq-advanced/ex3.cs"
-  hints={["teams.SelectMany(t => t.Members) で、全メンバーが 1 本の並びになります。", "2 人以上のチームは Where(t => t.Members.Length >= 2) で選び、Select で名前を取り出します。"]}
+  hints={["SelectMany に、チームからメンバーの配列を取り出すラムダ式を渡すと、全員が 1 本の並びになります。", "2 人以上のチームは Where で選びます。ちょうど 2 人も入ります。選んだチームから、Select で名前を取り出します。"]}
 >
-`teams` の全メンバーを `SelectMany` で 1 本にして、`,` 区切りで 1 行に表示してください。続けて、メンバーが 2 人以上のチームの名前も、`,` 区切りで 1 行に表示します。
+1. TODO 1: `SelectMany` で、全チームのメンバーを 1 本の並びにする
+2. TODO 2: メンバーが 2 人以上のチームの名前だけを集める
+
+緑のチームには、まだ誰もいません。確かめる側が、どちらの並びも `,` 区切りで 1 行に表示します。
+
+期待される出力:
 
 ```text
 ア,イ,ウ,エ,オ,カ
 赤,黄
 ```
 </Exercise>
+
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.teamsFlat} />
 
 ## 知識チェック
 

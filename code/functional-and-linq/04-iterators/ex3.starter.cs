@@ -1,11 +1,22 @@
-// 1, 2, 4, 8, ... と倍々になる無限シーケンスから、100 未満の値だけを表示する
-foreach (var n in Powers())
+// 確かめる側(書き換えない)。1, 2, 4, 8, ... のうち 100 未満だけを集める
+List<int> small = [];
+foreach (int n in Powers())
 {
     if (n >= 100) break;
-    Console.WriteLine(n);
+    small.Add(n);
 }
+Console.WriteLine(string.Join(",", small));
 
-// TODO: 1 から始めて、2 倍ずつ増える値を無限に yield return する
+// もう一度取り出すと、また 1 から始まる。今度は 3 個で止める
+List<int> firstThree = [];
+foreach (int n in Powers())
+{
+    firstThree.Add(n);
+    if (firstThree.Count == 3) break;
+}
+Console.WriteLine(string.Join(",", firstThree));
+
+// TODO: 1 から始めて、2 倍ずつ増える値を、終わりなく yield return する
 static IEnumerable<int> Powers()
 {
     yield break;

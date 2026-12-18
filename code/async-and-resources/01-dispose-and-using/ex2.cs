@@ -1,7 +1,15 @@
-using var a = new Tray("A");
-using var b = new Tray("B");
-using var c = new Tray("C");
-Console.WriteLine("処理");
+// 確かめる側(書き換えない)。2 回呼ぶ。どちらも、メソッドを抜ける前に逆の順で解放する
+Work("1 回目");
+Console.WriteLine("次へ");
+Work("2 回目");
+
+static void Work(string label)
+{
+    using var a = new Tray("A");
+    using var b = new Tray("B");
+    using var c = new Tray("C");
+    Console.WriteLine($"{label}の処理");
+}
 
 class Tray : IDisposable
 {

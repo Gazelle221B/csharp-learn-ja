@@ -1,20 +1,27 @@
 using System.Runtime.CompilerServices;
 
-using var cts = new CancellationTokenSource();
+// 確かめる側(書き換えない)。止める値を変えて 2 回確かめる
+await ReadUntilAsync(4);
+await ReadUntilAsync(2);
 
-try
+async Task ReadUntilAsync(int stop)
 {
-    await foreach (int n in TicksAsync(cts.Token))
+    using var cts = new CancellationTokenSource();
+    try
     {
-        Console.WriteLine(n);
-        if (n == 4) cts.Cancel();
+        await foreach (int n in TicksAsync(cts.Token))
+        {
+            Console.WriteLine(n);
+            if (n == stop) cts.Cancel();
+        }
+    }
+    catch (OperationCanceledException)
+    {
+        Console.WriteLine($"{stop} でキャンセル");
     }
 }
-catch (OperationCanceledException)
-{
-    Console.WriteLine("キャンセル");
-}
 
+// 1, 2, 3, ... を終わりなく流すストリーム
 async IAsyncEnumerable<int> TicksAsync([EnumeratorCancellation] CancellationToken token)
 {
     int i = 1;

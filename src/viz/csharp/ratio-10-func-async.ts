@@ -1,0 +1,399 @@
+import type { ConceptDiagram } from '../reference/concept-diagram';
+
+/**
+ * 「関数型と LINQ」「非同期とリソース」の演習 4・5 と、本文の確かめに使う図。
+ * 線は、すぐ下の段の枠へだけ引く(ConceptDiagram は、それ以外の線を描かない)。
+ */
+export const funcAsyncPracticeDiagrams = {
+  shippingSteps: {
+    summary: '送料の関数は、上から順に条件を調べ、最初に当てはまった行で値を返します。999 円は 500 円、1000 円は 300 円、3000 円は 0 円です。',
+    rows: [
+      [{ id: 'a', label: '999 円', detail: '1000 に 1 円足りない', tone: 'value' }, { id: 'b', label: '1000 円', detail: 'ちょうど境目', tone: 'value' }, { id: 'c', label: '3000 円', detail: 'ちょうど境目', tone: 'value' }],
+      [{ id: 'a1', label: 'total >= 3000', detail: 'false' }, { id: 'b1', label: 'total >= 3000', detail: 'false' }, { id: 'c1', label: 'total >= 3000', detail: 'true → ここで返す', tone: 'accent' }],
+      [{ id: 'a2', label: 'total >= 1000', detail: 'false' }, { id: 'b2', label: 'total >= 1000', detail: 'true → ここで返す', tone: 'accent' }, { id: 'c2', label: '次の行', detail: '調べない' }],
+      [{ id: 'a3', label: '送料', detail: '500 円', tone: 'success' }, { id: 'b3', label: '送料', detail: '300 円', tone: 'success' }, { id: 'c3', label: '送料', detail: '0 円', tone: 'success' }],
+    ],
+    edges: [['a', 'a1'], ['b', 'b1'], ['c', 'c1'], ['a1', 'a2'], ['b1', 'b2'], ['c1', 'c2'], ['a2', 'a3'], ['b2', 'b3'], ['c2', 'c3']],
+  },
+  loopCopy: {
+    summary: 'i をそのまま取り込むと、4 つの関数が同じ 1 つの i を見るので、呼ぶ時には全部 5 です。1 周ごとに number へ写すと、4 つの関数がそれぞれ別の箱を持ちます。',
+    rows: [
+      [{ id: 'direct', label: 'i を取り込む', detail: 'ループ全体で i は 1 つ', tone: 'warning' }, { id: 'copy', label: 'number を取り込む', detail: '1 周ごとに新しい number', tone: 'success' }],
+      [{ id: 'direct1', label: 'ループが終わった後', detail: 'i は 5' }, { id: 'copy1', label: 'ループが終わった後', detail: '1 ／ 2 ／ 3 ／ 4 の 4 つの箱' }],
+      [{ id: 'direct2', label: 'まとめて呼ぶ', detail: '5 番の方どうぞ × 4', tone: 'warning' }, { id: 'copy2', label: 'まとめて呼ぶ', detail: '1 番〜4 番の方どうぞ', tone: 'success' }],
+    ],
+    edges: [['direct', 'direct1'], ['copy', 'copy1'], ['direct1', 'direct2'], ['copy1', 'copy2']],
+  },
+  unsubscribeTwiceLog: {
+    summary: 'Log、Beep、Log の順に登録しました。Log を 1 回解除すると、後ろの Log だけが消えます。Beep を外しても、先に登録した Log は残ります。',
+    rows: [
+      [{ id: 'first', label: '先に登録', detail: 'Log', tone: 'accent' }, { id: 'beep', label: '次に登録', detail: 'Beep' }, { id: 'last', label: '追加した分', detail: 'Log', tone: 'warning' }],
+      [{ id: 'all', label: '1 回目の通知', detail: 'Log → Beep → Log' }],
+      [{ id: 'two', label: 'Log を 1 回解除', detail: '残りは Log → Beep', tone: 'value' }],
+      [{ id: 'one', label: 'Beep を解除', detail: '最初の Log が残る', tone: 'accent' }],
+      [{ id: 'again', label: 'もう一度 Log を解除', detail: 'ここで初めて 0 件', tone: 'success' }],
+    ],
+    edges: [['first', 'all'], ['beep', 'all'], ['last', 'all'], ['all', 'two'], ['two', 'one'], ['one', 'again']],
+  },
+  stockChanges: {
+    summary: 'りんごとみかんの Set を順に見ると、数が変わったときだけ Print が呼ばれます。同じ数を入れた 2 回は、知らせずに戻ります。',
+    rows: [
+      [{ id: 'apple', label: 'りんご', detail: '最初は 0 個' }, { id: 'orange', label: 'みかん', detail: '最初は 0 個' }],
+      [{ id: 'a1', label: 'Set(5)', detail: '0 → 5 を知らせる', tone: 'accent' }, { id: 'o1', label: 'Set(3)', detail: '0 → 3 を知らせる', tone: 'accent' }],
+      [{ id: 'a2', label: 'Set(5)', detail: '同じなので知らせない', tone: 'warning' }, { id: 'o2', label: 'Set(3)', detail: '同じなので知らせない', tone: 'warning' }],
+      [{ id: 'a3', label: 'Set(2)', detail: '5 → 2 を知らせる', tone: 'accent' }, { id: 'o3', label: 'Set(0)', detail: '3 → 0 を知らせる', tone: 'accent' }],
+      [{ id: 'print', label: '同じ Print が受け取る', detail: 'Item ／ Old ／ New', tone: 'success' }],
+    ],
+    edges: [['apple', 'a1'], ['orange', 'o1'], ['a1', 'a2'], ['o1', 'o2'], ['a2', 'a3'], ['o2', 'o3'], ['a3', 'print'], ['o3', 'print']],
+  },
+  eventKeyword: {
+    summary: 'event を付けると、クラスの外からは += と -= しか書けません。付けないと = で上書きでき、先に登録した受付が消えてしまいます。',
+    rows: [
+      [{ id: 'with', label: 'event を付けた Rang', detail: '外からは += と -= だけ', tone: 'success' }, { id: 'without', label: 'event のない Rang', detail: '外から = も書ける', tone: 'warning' }],
+      [{ id: 'with1', label: '受付を += で登録', detail: '受付' }, { id: 'without1', label: '受付を = で入れる', detail: '受付' }],
+      [{ id: 'with2', label: '記録を += で登録', detail: '受付 → 記録' }, { id: 'without2', label: '記録を = で入れる', detail: '記録だけ。受付が消えた', tone: 'warning' }],
+      [{ id: 'with3', label: 'bell.Rang = null; と書く', detail: 'コンパイルエラーで止まる', tone: 'success' }, { id: 'without3', label: 'bell.Rang = null; と書く', detail: '登録が全部消える', tone: 'warning' }],
+    ],
+    edges: [['with', 'with1'], ['without', 'without1'], ['with1', 'with2'], ['without1', 'without2'], ['with2', 'with3'], ['without2', 'without3']],
+  },
+  lastMatch: {
+    summary: 'LastMatch は、前から順に見て、条件に合うたびに覚え直します。最後に覚えていた値を返し、1 つも合わなければ fallback を返します。',
+    rows: [
+      [{ id: 't', label: 'T は int', detail: '12 25 18 30 22', tone: 'value' }, { id: 'n', label: 'T は string', detail: 'Ken Aya Kei Mio', tone: 'value' }, { id: 'x', label: 'T は int', detail: '12 25 18 30 22', tone: 'value' }],
+      [{ id: 't1', label: 't >= 25', detail: '25 と 30 が合う' }, { id: 'n1', label: 'K で始まる', detail: 'Ken と Kei が合う' }, { id: 'x1', label: 't > 40', detail: '1 つも合わない', tone: 'warning' }],
+      [{ id: 't2', label: '最後に覚えた値', detail: '30', tone: 'success' }, { id: 'n2', label: '最後に覚えた値', detail: 'Kei', tone: 'success' }, { id: 'x2', label: 'result はそのまま', detail: 'fallback の -1', tone: 'success' }],
+    ],
+    edges: [['t', 't1'], ['n', 'n1'], ['x', 'x1'], ['t1', 't2'], ['n1', 'n2'], ['x1', 'x2']],
+  },
+  maskedSteps: {
+    summary: 'Masked は、4 文字以下ならそのまま返します。それより長ければ、最後の 4 文字の前を、文字数と同じ数の * に置き換えます。',
+    rows: [
+      [{ id: 'a', label: '"090-1234-5678"', detail: '13 文字', tone: 'value' }, { id: 'b', label: '"12345"', detail: '5 文字', tone: 'value' }, { id: 'c', label: '"12"', detail: '2 文字', tone: 'value' }],
+      [{ id: 'a1', label: '4 文字以下か', detail: 'いいえ' }, { id: 'b1', label: '4 文字以下か', detail: 'いいえ' }, { id: 'c1', label: '4 文字以下か', detail: 'はい', tone: 'accent' }],
+      [{ id: 'a2', label: '* を 13 - 4 個', detail: '*********' }, { id: 'b2', label: '* を 5 - 4 個', detail: '*' }, { id: 'c2', label: 'そのまま返す', detail: '12', tone: 'success' }],
+      [{ id: 'a3', label: '最後の 4 文字を足す', detail: '*********5678', tone: 'success' }, { id: 'b3', label: '最後の 4 文字を足す', detail: '*2345', tone: 'success' }],
+    ],
+    edges: [['a', 'a1'], ['b', 'b1'], ['c', 'c1'], ['a1', 'a2'], ['b1', 'b2'], ['c1', 'c2'], ['a2', 'a3'], ['b2', 'b3']],
+  },
+  fitsSteps: {
+    summary: '上限 9 では、3、4、2 と足して合計がちょうど 9 になります。次の 5 を足すと 14 で上限を超えるので、yield break で取り出しを終え、後ろの 1 は調べません。',
+    rows: [
+      [{ id: 'start', label: '上限 9', detail: 'total = 0' }, { id: 'small', label: '上限 2', detail: 'total = 0' }],
+      [{ id: 's1', label: '3 を調べる', detail: '0 + 3 = 3 → 渡す' }, { id: 'small1', label: '3 を調べる', detail: '0 + 3 = 3 は 2 を超える', tone: 'warning' }],
+      [{ id: 's2', label: '4 を調べる', detail: '3 + 4 = 7 → 渡す' }, { id: 'small2', label: 'yield break', detail: '1 つも渡さずに終わる → なし', tone: 'success' }],
+      [{ id: 's3', label: '2 を調べる', detail: '7 + 2 = 9 → ちょうど上限なので渡す' }],
+      [{ id: 's4', label: '5 を調べる', detail: '9 + 5 = 14 → yield break', tone: 'warning' }],
+      [{ id: 's5', label: '後ろの 1', detail: '調べずに終わる', tone: 'success' }],
+    ],
+    edges: [['start', 's1'], ['small', 'small1'], ['s1', 's2'], ['small1', 'small2'], ['s2', 's3'], ['s3', 's4'], ['s4', 's5']],
+  },
+  ticketsCompare: {
+    summary: 'yield return で書くと、頼まれた分だけ番号札を作るので、2 で止めると 3 から 5 は作りません。リストに全部ためる書き方では、最初に 5 枚とも作ってしまいます。',
+    rows: [
+      [{ id: 'lazy', label: 'yield return 版', detail: '頼まれたら 1 枚作る', tone: 'success' }, { id: 'eager', label: 'リストにためる版', detail: '先に 5 枚とも作る', tone: 'warning' }],
+      [{ id: 'lazy1', label: '1 枚目を頼む', detail: '作る: 1 → 受け取った: 1' }, { id: 'eager1', label: 'Tickets(5) を呼ぶ', detail: '作る: 1 〜 作る: 5' }],
+      [{ id: 'lazy2', label: '2 枚目を頼む', detail: '作る: 2 → 受け取った: 2' }, { id: 'eager2', label: '受け取る', detail: '受け取った: 1 → 受け取った: 2' }],
+      [{ id: 'lazy3', label: 'break', detail: '3 から 5 は作らない', tone: 'success' }, { id: 'eager3', label: 'break', detail: '3 から 5 は作ったまま使わない', tone: 'warning' }],
+    ],
+    edges: [['lazy', 'lazy1'], ['eager', 'eager1'], ['lazy1', 'lazy2'], ['eager1', 'eager2'], ['lazy2', 'lazy3'], ['eager2', 'eager3']],
+  },
+  ticketsLater: {
+    summary: 'Tickets(3) を変数に入れただけでは、まだ 1 枚も作りません。foreach が 1 つずつ頼んだ時に、作るの表示と受け取ったの表示が交互に出ます。',
+    rows: [
+      [{ id: 'call', label: 'later = Tickets(3)', detail: 'まだ何も作らない' }],
+      [{ id: 'note', label: 'まだ作らない と表示', detail: '作るの表示はまだ出ない', tone: 'accent' }],
+      [{ id: 'one', label: '1 つ目を頼む', detail: '作る: 1 → 受け取った: 1' }],
+      [{ id: 'two', label: '2 つ目を頼む', detail: '作る: 2 → 受け取った: 2' }],
+      [{ id: 'three', label: '3 つ目を頼む', detail: '作る: 3 → 受け取った: 3' }],
+      [{ id: 'end', label: '4 つ目を頼む', detail: 'i が 4 なので終わる', tone: 'success' }],
+    ],
+    edges: [['call', 'note'], ['note', 'one'], ['one', 'two'], ['two', 'three'], ['three', 'end']],
+  },
+  passScores: {
+    summary: 'Where は、60 点以上かを 1 つずつ調べ、true になった点数だけを元の順のまま残します。ちょうど 60 点は残り、59 点は落ちます。',
+    rows: [
+      [{ id: 'scores', label: '8 つの点数', detail: '72 45 88 60 95 31 59 100', tone: 'value' }],
+      [{ id: 'keep', label: '60 以上なので残す', detail: '72 88 60 95 100', tone: 'success' }, { id: 'drop', label: '60 未満なので落とす', detail: '45 31 59', tone: 'warning' }],
+      [{ id: 'out', label: '元の順のまま表示', detail: '72,88,60,95,100', tone: 'success' }],
+    ],
+    edges: [['scores', 'keep'], ['scores', 'drop'], ['keep', 'out']],
+  },
+  sortWords: {
+    summary: 'まず文字数で 3 文字、4 文字、5 文字以上に分かれます。同じ文字数の中は、ThenBy でアルファベット順に並べ直します。',
+    rows: [
+      [{ id: 'words', label: '元の並び', detail: 'banana fig cherry kiwi apple date pear ant', tone: 'value' }],
+      [{ id: 'l3', label: '3 文字', detail: 'fig ant → ant fig' }, { id: 'l4', label: '4 文字', detail: 'kiwi date pear → date kiwi pear' }, { id: 'l5', label: '5 文字以上', detail: 'apple ／ banana cherry' }],
+      [{ id: 'out', label: '並べ替えた結果', detail: 'ant fig date kiwi pear apple banana cherry', tone: 'success' }],
+    ],
+    edges: [['words', 'l3'], ['words', 'l4'], ['words', 'l5'], ['l3', 'out'], ['l4', 'out'], ['l5', 'out']],
+  },
+  waitReport: {
+    summary: '同じ 3 つの問いを、並びを変えて調べます。30 分以上の最初の待ち、0 分の窓口があるか、全部が 60 分未満か、です。',
+    rows: [
+      [{ id: 'a', label: '12 0 35 8 40', detail: '5 つの窓口', tone: 'value' }, { id: 'b', label: '5 10', detail: '2 つの窓口', tone: 'value' }, { id: 'c', label: '60 0', detail: '2 つの窓口', tone: 'value' }],
+      [{ id: 'a1', label: '30 以上の最初', detail: '35' }, { id: 'b1', label: '30 以上の最初', detail: 'ない → -1', tone: 'warning' }, { id: 'c1', label: '30 以上の最初', detail: '60' }],
+      [{ id: 'a2', label: '0 があるか', detail: 'True' }, { id: 'b2', label: '0 があるか', detail: 'False' }, { id: 'c2', label: '0 があるか', detail: 'True' }],
+      [{ id: 'a3', label: '全部 60 未満か', detail: 'True', tone: 'success' }, { id: 'b3', label: '全部 60 未満か', detail: 'True', tone: 'success' }, { id: 'c3', label: '全部 60 未満か', detail: '60 があるので False', tone: 'warning' }],
+    ],
+    edges: [['a', 'a1'], ['b', 'b1'], ['c', 'c1'], ['a1', 'a2'], ['b1', 'b2'], ['c1', 'c2'], ['a2', 'a3'], ['b2', 'b3'], ['c2', 'c3']],
+  },
+  pageSteps: {
+    summary: '3 曲ずつの 2 ページ目は、前の 1 ページ分の 3 曲を飛ばしてから 3 曲取ります。4 ページ目は 9 曲飛ばすので、取れる曲が残っていません。',
+    rows: [
+      [{ id: 'songs', label: '7 曲', detail: '朝 海 星 風 雪 月 花', tone: 'value' }],
+      [{ id: 'p2', label: 'Skip((2 - 1) × 3)', detail: '3 曲飛ばす' }, { id: 'p4', label: 'Skip((4 - 1) × 3)', detail: '9 曲飛ばす → 残りなし', tone: 'warning' }],
+      [{ id: 'p2b', label: 'Take(3)', detail: '風 雪 月' }, { id: 'p4b', label: 'Take(3)', detail: '取れる曲がない' }],
+      [{ id: 'p2c', label: 'ToList()', detail: '風,雪,月', tone: 'success' }, { id: 'p4c', label: 'ToList()', detail: '空 → なし と表示', tone: 'success' }],
+    ],
+    edges: [['songs', 'p2'], ['songs', 'p4'], ['p2', 'p2b'], ['p4', 'p4b'], ['p2b', 'p2c'], ['p4b', 'p4c']],
+  },
+  orderTotals: {
+    summary: '1000 円以上の注文は A-1、A-3、A-5、A-7 の 4 件で、合計は 9300 円です。高い順に並べた上位 2 件は A-3 と A-5 です。',
+    rows: [
+      [{ id: 'all', label: '7 件の注文', detail: '1200 300 4500 800 2600 150 1000', tone: 'value' }],
+      [{ id: 'big', label: '1000 円以上', detail: 'A-1 ／ A-3 ／ A-5 ／ A-7' }],
+      [{ id: 'top', label: '高い順の上位 2 件', detail: 'A-3 → A-5', tone: 'success' }, { id: 'sum', label: '合計', detail: '1200 + 4500 + 2600 + 1000 = 9300', tone: 'success' }],
+    ],
+    edges: [['all', 'big'], ['big', 'top'], ['big', 'sum']],
+  },
+  joinOrders: {
+    summary: 'Join は、顧客の番号と注文の顧客番号が同じものだけを組にします。注文のない夏男と、顧客のいない番号 4 の皿は、結果に出てきません。',
+    rows: [
+      [{ id: 'customers', label: '顧客', detail: '1 春子 ／ 2 夏男 ／ 3 秋代', tone: 'value' }, { id: 'orders', label: '注文', detail: '3 本 ／ 1 傘 ／ 3 ペン ／ 4 皿', tone: 'value' }],
+      [{ id: 'haruko', label: '春子 (1)', detail: '1 の注文: 傘' }, { id: 'akiyo', label: '秋代 (3)', detail: '3 の注文: 本、ペン' }, { id: 'left', label: '組にならない', detail: '夏男 ／ 皿 (4)', tone: 'warning' }],
+      [{ id: 'result', label: '結果は顧客の順', detail: '春子: 傘 → 秋代: 本 → 秋代: ペン', tone: 'success' }],
+    ],
+    edges: [['customers', 'haruko'], ['customers', 'akiyo'], ['customers', 'left'], ['orders', 'haruko'], ['orders', 'akiyo'], ['orders', 'left'], ['haruko', 'result'], ['akiyo', 'result']],
+  },
+  toListOnce: {
+    summary: 'ToList を付けると、税込みの計算は 4 回だけで、Max、Sum、Min は保存した値を読みます。付けないと、使うたびに 4 回ずつ計算し直して 12 回になります。',
+    rows: [
+      [{ id: 'list', label: 'Select して ToList', detail: 'ここで 4 つ計算して保存', tone: 'success' }, { id: 'lazy', label: 'Select だけ', detail: 'まだ計算しない', tone: 'warning' }],
+      [{ id: 'list1', label: 'Max', detail: '保存した 4 つを読む' }, { id: 'lazy1', label: 'Max', detail: '4 つ計算する' }],
+      [{ id: 'list2', label: 'Sum と Min', detail: '読むだけ' }, { id: 'lazy2', label: 'Sum と Min', detail: 'また 4 つずつ計算する' }],
+      [{ id: 'list3', label: 'calls', detail: '4', tone: 'success' }, { id: 'lazy3', label: 'calls', detail: '12', tone: 'warning' }],
+    ],
+    edges: [['list', 'list1'], ['lazy', 'lazy1'], ['list1', 'list2'], ['lazy1', 'lazy2'], ['list2', 'list3'], ['lazy2', 'lazy3']],
+  },
+  groupLetters: {
+    summary: '頭文字でまとめると、c、b、a の順に出てきたグループができます。Key で並べ替えてから、それぞれの単語の数を数えます。',
+    rows: [
+      [{ id: 'words', label: '6 つの単語', detail: 'cherry banana apple blueberry avocado blackberry', tone: 'value' }],
+      [{ id: 'c', label: 'c のグループ', detail: 'cherry' }, { id: 'b', label: 'b のグループ', detail: 'banana blueberry blackberry' }, { id: 'a', label: 'a のグループ', detail: 'apple avocado' }],
+      [{ id: 'sorted', label: 'Key で並べ替え', detail: 'a: 2 → b: 3 → c: 1', tone: 'success' }],
+    ],
+    edges: [['words', 'c'], ['words', 'b'], ['words', 'a'], ['c', 'sorted'], ['b', 'sorted'], ['a', 'sorted']],
+  },
+  teamsFlat: {
+    summary: 'SelectMany は、チームごとのメンバーの並びを 1 本につなげます。だれもいない緑は何も足しません。2 人以上のチームは赤と黄です。',
+    rows: [
+      [{ id: 'red', label: '赤', detail: 'アイ' }, { id: 'blue', label: '青', detail: 'ウ' }, { id: 'green', label: '緑', detail: 'なし', tone: 'warning' }, { id: 'yellow', label: '黄', detail: 'エオカ' }],
+      [{ id: 'flat', label: 'SelectMany でつなぐ', detail: 'ア,イ,ウ,エ,オ,カ', tone: 'success' }, { id: 'big', label: '2 人以上', detail: '赤,黄', tone: 'success' }],
+    ],
+    edges: [['red', 'flat'], ['blue', 'flat'], ['green', 'flat'], ['yellow', 'flat'], ['red', 'big'], ['yellow', 'big']],
+  },
+  loanShelf: {
+    summary: '借りるたびに棚の本が 1 冊減り、using を抜けるときに返して 1 冊戻ります。途中で例外が起きても、catch へ進む前に返します。',
+    rows: [
+      [{ id: 'a', label: '図鑑 を借りる', detail: '棚: 1 冊' }, { id: 'e', label: '絵本 を借りる', detail: '棚: 1 冊' }],
+      [{ id: 'a1', label: '辞書 を借りる', detail: '棚: 0 冊' }, { id: 'e1', label: 'throw', detail: 'ページが破れていた', tone: 'warning' }],
+      [{ id: 'a2', label: '内側の } を抜ける', detail: '辞書 を返す → 棚: 1 冊', tone: 'accent' }, { id: 'e2', label: 'using を抜ける', detail: '絵本 を返す', tone: 'accent' }],
+      [{ id: 'a3', label: '外側の } を抜ける', detail: '図鑑 を返す → 棚: 2 冊', tone: 'success' }, { id: 'e3', label: 'catch で表示', detail: 'ページが破れていた → 棚: 2 冊', tone: 'success' }],
+    ],
+    edges: [['a', 'a1'], ['e', 'e1'], ['a1', 'a2'], ['e1', 'e2'], ['a2', 'a3'], ['e2', 'e3']],
+  },
+  burnerScopes: {
+    summary: '波かっこの中で宣言したフライパンは、その } で火を止めます。鍋は Cook の最後まで使うので、メソッドを抜けるときに火を止めます。',
+    rows: [
+      [{ id: 'pot', label: 'using var pot', detail: '鍋: 火をつけた' }],
+      [{ id: 'pan', label: '{ の中で using var pan', detail: 'フライパン: 火をつけた' }],
+      [{ id: 'fry', label: '野菜を炒める', detail: '鍋とフライパンの両方がついている' }],
+      [{ id: 'close', label: '内側の } を抜ける', detail: 'フライパン: 火を止めた', tone: 'success' }],
+      [{ id: 'stew', label: 'スープを煮込む', detail: '鍋だけがついている' }],
+      [{ id: 'end', label: 'Cook を抜ける', detail: '鍋: 火を止めた', tone: 'success' }],
+    ],
+    edges: [['pot', 'pan'], ['pan', 'fry'], ['fry', 'close'], ['close', 'stew'], ['stew', 'end']],
+  },
+  brewOrder: {
+    summary: 'BrewAsync は、お湯を沸かし始めたと表示してから await で一度戻ります。その間に呼び出した側がカップを出し、待ち終わってから続きの表示が出ます。',
+    rows: [
+      [{ id: 'call', label: 'BrewAsync("緑茶", 30)', detail: '緑茶: お湯を沸かし始める' }],
+      [{ id: 'await', label: 'await Task.Delay(30)', detail: '呼び出した側へ一度戻る', tone: 'accent' }],
+      [{ id: 'cup', label: '呼び出した側の続き', detail: 'カップを出す' }],
+      [{ id: 'wait', label: 'await green', detail: '30 ミリ秒たつまで待つ' }],
+      [{ id: 'resume', label: 'BrewAsync の続き', detail: '緑茶: お湯が沸いた' }],
+      [{ id: 'done', label: 'green の結果', detail: '緑茶 ができた', tone: 'success' }],
+    ],
+    edges: [['call', 'await'], ['await', 'cup'], ['cup', 'wait'], ['wait', 'resume'], ['resume', 'done']],
+  },
+  firstReply: {
+    summary: 'WhenAny は、先に終わった Task を返します。どちらが先かは、渡した順ではなく、返事が届く早さで決まります。もう終わっている Task なら、それがすぐ選ばれます。',
+    rows: [
+      [{ id: 'a', label: 'A 店 100 ms', detail: 'B 店 10 ms', tone: 'value' }, { id: 'c', label: 'C 店 10 ms', detail: 'D 店 100 ms', tone: 'value' }, { id: 'e', label: 'E 店 30 ms', detail: 'F 店 もう終わっている', tone: 'value' }],
+      [{ id: 'a1', label: 'WhenAny が返す', detail: 'B 店の Task' }, { id: 'c1', label: 'WhenAny が返す', detail: 'C 店の Task' }, { id: 'e1', label: 'WhenAny が返す', detail: 'F 店の Task' }],
+      [{ id: 'a2', label: 'await first', detail: 'B 店', tone: 'success' }, { id: 'c2', label: 'await first', detail: 'C 店', tone: 'success' }, { id: 'e2', label: 'await first', detail: 'F 店', tone: 'success' }],
+    ],
+    edges: [['a', 'a1'], ['c', 'c1'], ['e', 'e1'], ['a1', 'a2'], ['c1', 'c2'], ['e1', 'e2']],
+  },
+  packCancel: {
+    summary: '2 箱目を詰めたあとで中止を頼むと、3 箱目を詰める前の確かめで止まり、2 箱で中止を返します。頼まない場合は、毎回の確かめを通って 3 箱すべて詰めます。',
+    rows: [
+      [{ id: 'one', label: 'i = 1', detail: '頼まれていない → 1 箱目を詰めた' }, { id: 'calm', label: 'calm で 3 箱', detail: '1 → 2 → 3 箱目を詰めた' }],
+      [{ id: 'two', label: 'i = 2', detail: '2 箱目を詰めた → cts.Cancel()', tone: 'accent' }, { id: 'calm1', label: '毎回確かめる', detail: 'いつも頼まれていない' }],
+      [{ id: 'three', label: 'i = 3 の最初', detail: 'IsCancellationRequested は true', tone: 'warning' }, { id: 'calm2', label: 'ループが終わる', detail: '3 箱すべて詰めた', tone: 'success' }],
+      [{ id: 'stop', label: 'return', detail: '2 箱で中止', tone: 'success' }],
+    ],
+    edges: [['one', 'two'], ['calm', 'calm1'], ['two', 'three'], ['calm1', 'calm2'], ['three', 'stop']],
+  },
+  uploadDispose: {
+    summary: 'await using で宣言すると、メソッドの終わりで DisposeAsync を待ちます。送り終えて切ったと表示されるまで、次の動画には進みません。',
+    rows: [
+      [{ id: 'open', label: 'await using var upload', detail: '写真: つなぐ' }],
+      [{ id: 'send', label: 'SendAsync の本体', detail: '写真 を送る' }],
+      [{ id: 'end', label: 'メソッドの終わり', detail: 'DisposeAsync を await する', tone: 'accent' }],
+      [{ id: 'wait', label: '10 ミリ秒待つ', detail: '写真: 送り終えて切った' }],
+      [{ id: 'next', label: 'await SendAsync が終わる', detail: '次の 動画 へ進む', tone: 'success' }],
+    ],
+    edges: [['open', 'send'], ['send', 'end'], ['end', 'wait'], ['wait', 'next']],
+  },
+  countersThree: {
+    summary: '上限の違う 3 つのカウンターを 5 回ずつ増やします。上限 3 は 3 回目、上限 1 は 1 回目に 1 度だけ知らせ、上限 10 は 5 回では届かないので知らせません。',
+    rows: [
+      [{ id: 'c3', label: 'Counter(3)', detail: '5 回増やす', tone: 'value' }, { id: 'c1', label: 'Counter(1)', detail: '5 回増やす', tone: 'value' }, { id: 'c10', label: 'Counter(10)', detail: '5 回増やす', tone: 'value' }],
+      [{ id: 'c3a', label: 'Value が 3 の回', detail: '3 回目だけ', tone: 'accent' }, { id: 'c1a', label: 'Value が 1 の回', detail: '1 回目だけ', tone: 'accent' }, { id: 'c10a', label: 'Value が 10 の回', detail: 'ない', tone: 'warning' }],
+      [{ id: 'c3b', label: '表示', detail: '上限 3 に到達 → 最終値 5', tone: 'success' }, { id: 'c1b', label: '表示', detail: '上限 1 に到達 → 最終値 5', tone: 'success' }, { id: 'c10b', label: '表示', detail: '最終値 5 だけ', tone: 'success' }],
+    ],
+    edges: [['c3', 'c3a'], ['c1', 'c1a'], ['c10', 'c10a'], ['c3a', 'c3b'], ['c1a', 'c1b'], ['c10a', 'c10b']],
+  },
+  stockSetSteps: {
+    summary: 'りんごの Set(2) では、今の 5 を old に控えてから _count を 2 に書き換えます。控えた 5 と新しい 2 を EventArgs に入れて知らせるので、Print は 5 個から 2 個への変化を表示できます。',
+    rows: [
+      [{ id: 'call', label: 'apple.Set(2)', detail: '_count は 5' }],
+      [{ id: 'check', label: '2 は 5 と違う', detail: '知らせる側へ進む' }],
+      [{ id: 'keep', label: '前の数を控える', detail: 'old = 5', tone: 'value' }],
+      [{ id: 'write', label: '書き換える', detail: '_count = 2', tone: 'accent' }],
+      [{ id: 'args', label: 'EventArgs を作る', detail: 'りんご ／ 5 ／ 2' }],
+      [{ id: 'print', label: 'Print が表示', detail: 'りんご: 5 個 -> 2 個', tone: 'success' }],
+    ],
+    edges: [['call', 'check'], ['check', 'keep'], ['keep', 'write'], ['write', 'args'], ['args', 'print']],
+  },
+  evenNegative: {
+    summary: 'マイナスの奇数を 2 で割った余りは -1 です。余りが 0 かどうかで調べれば、-3 も -8 も正しく判定できます。クラス名から呼んでも、同じメソッドが動きます。',
+    rows: [
+      [{ id: 'a', label: '(-3).IsEven()', detail: 'n = -3', tone: 'value' }, { id: 'b', label: '(-8).IsEven()', detail: 'n = -8', tone: 'value' }, { id: 'c', label: 'IntExtensions.IsEven(11)', detail: 'n = 11', tone: 'value' }],
+      [{ id: 'a1', label: 'n % 2', detail: '-1' }, { id: 'b1', label: 'n % 2', detail: '0' }, { id: 'c1', label: 'n % 2', detail: '1' }],
+      [{ id: 'a2', label: '0 と同じか', detail: 'False', tone: 'success' }, { id: 'b2', label: '0 と同じか', detail: 'True', tone: 'success' }, { id: 'c2', label: '0 と同じか', detail: 'False', tone: 'success' }],
+    ],
+    edges: [['a', 'a1'], ['b', 'b1'], ['c', 'c1'], ['a1', 'a2'], ['b1', 'b2'], ['c1', 'c2']],
+  },
+  truncateEdges: {
+    summary: '6 文字の 123456 は 5 文字を 1 文字だけ超えるので切り詰めます。最大 3 文字なら先頭 3 文字、最大 0 文字なら点だけが残ります。',
+    rows: [
+      [{ id: 'a', label: '"123456" と 5', detail: '6 文字', tone: 'value' }, { id: 'b', label: '"こんにちは世界" と 3', detail: '7 文字', tone: 'value' }, { id: 'c', label: '"abc" と 0', detail: '3 文字', tone: 'value' }],
+      [{ id: 'a1', label: '最大を超える', detail: '6 > 5' }, { id: 'b1', label: '最大を超える', detail: '7 > 3' }, { id: 'c1', label: '最大を超える', detail: '3 > 0' }],
+      [{ id: 'a2', label: '先頭 5 文字 + 点', detail: '12345...', tone: 'success' }, { id: 'b2', label: '先頭 3 文字 + 点', detail: 'こんに...', tone: 'success' }, { id: 'c2', label: '先頭 0 文字 + 点', detail: '...', tone: 'success' }],
+    ],
+    edges: [['a', 'a1'], ['b', 'b1'], ['c', 'c1'], ['a1', 'a2'], ['b1', 'b2'], ['c1', 'c2']],
+  },
+  palindromeEdges: {
+    summary: '1 文字の a は比べる組がないので回文です。ab は最初の組で違います。abca は両端が同じでも、内側の b と c で違うので回文ではありません。',
+    rows: [
+      [{ id: 'a', label: '"a"', detail: '1 文字', tone: 'value' }, { id: 'b', label: '"ab"', detail: '2 文字', tone: 'value' }, { id: 'c', label: '"abca"', detail: '4 文字', tone: 'value' }],
+      [{ id: 'a1', label: '比べる組', detail: '0 組' }, { id: 'b1', label: '両端', detail: 'a ≠ b', tone: 'warning' }, { id: 'c1', label: '両端', detail: 'a = a' }],
+      [{ id: 'a2', label: '違いがない', detail: 'True', tone: 'success' }, { id: 'b2', label: 'ここで終わる', detail: 'False', tone: 'success' }, { id: 'c2', label: '一つ内側', detail: 'b ≠ c', tone: 'warning' }],
+      [{ id: 'c3', label: 'ここで終わる', detail: 'False', tone: 'success' }],
+    ],
+    edges: [['a', 'a1'], ['b', 'b1'], ['c', 'c1'], ['a1', 'a2'], ['b1', 'b2'], ['c1', 'c2'], ['c2', 'c3']],
+  },
+  lastMatchLoop: {
+    summary: 't >= 25 の場合を 1 つずつ追います。result は -1 から始まり、25 と 30 で覚え直します。合わない 18 と 22 では変わらないので、最後に 30 が残ります。',
+    rows: [
+      [{ id: 'start', label: '始め', detail: 'result = -1' }],
+      [{ id: 'v12', label: '12', detail: '合わない → -1 のまま' }],
+      [{ id: 'v25', label: '25', detail: '合う → result = 25', tone: 'accent' }],
+      [{ id: 'v18', label: '18', detail: '合わない → 25 のまま' }],
+      [{ id: 'v30', label: '30', detail: '合う → result = 30', tone: 'accent' }],
+      [{ id: 'v22', label: '22', detail: '合わない → 30 のまま' }],
+      [{ id: 'end', label: '返す値', detail: '30', tone: 'success' }],
+    ],
+    edges: [['start', 'v12'], ['v12', 'v25'], ['v25', 'v18'], ['v18', 'v30'], ['v30', 'v22'], ['v22', 'end']],
+  },
+  doorException: {
+    summary: '2 回目の Visit では、中にいる間に例外が起きます。using のブロックを抜けるときに Dispose が先に呼ばれ、ドアを閉じてから catch へ進みます。',
+    rows: [
+      [{ id: 'open', label: 'Visit(true)', detail: 'ドアを開けた' }],
+      [{ id: 'in', label: 'using の中', detail: '中に入る' }],
+      [{ id: 'throw', label: 'throw', detail: '忘れ物', tone: 'warning' }],
+      [{ id: 'close', label: 'ブロックを抜ける前', detail: 'Dispose → ドアを閉じた', tone: 'accent' }],
+      [{ id: 'catch', label: '確かめる側の catch', detail: '忘れ物に気づいた' }],
+      [{ id: 'out', label: 'その後', detail: '外に出た', tone: 'success' }],
+    ],
+    edges: [['open', 'in'], ['in', 'throw'], ['throw', 'close'], ['close', 'catch'], ['catch', 'out']],
+  },
+  burnerCompare: {
+    summary: '波かっこがないと、フライパンも鍋と一緒にメソッドの終わりまで火がついたままです。波かっこで囲むと、炒め終えたところで火を止めます。',
+    rows: [
+      [{ id: 'none', label: '波かっこなし', detail: 'pan もメソッドの終わりまで', tone: 'warning' }, { id: 'brace', label: '波かっこで囲む', detail: 'pan は } まで', tone: 'success' }],
+      [{ id: 'none1', label: '野菜を炒める', detail: '鍋とフライパン' }, { id: 'brace1', label: '野菜を炒める', detail: '鍋とフライパン' }],
+      [{ id: 'none2', label: 'スープを煮込む', detail: 'フライパンもまだついている', tone: 'warning' }, { id: 'brace2', label: '} を抜ける', detail: 'フライパン: 火を止めた', tone: 'success' }],
+      [{ id: 'none3', label: 'メソッドの終わり', detail: 'フライパン → 鍋 の順に止める' }, { id: 'brace3', label: 'スープを煮込む', detail: '鍋だけがついている' }],
+    ],
+    edges: [['none', 'none1'], ['brace', 'brace1'], ['none1', 'none2'], ['brace1', 'brace2'], ['none2', 'none3'], ['brace2', 'brace3']],
+  },
+  pendingCheck: {
+    summary: 'await Task.Delay があると、メソッドは待ちの途中で一度戻るので、頼んだ直後の IsCompleted は False です。待たずに足すと、戻る前に終わってしまい True になります。',
+    rows: [
+      [{ id: 'wait', label: 'await Task.Delay(10) あり', detail: 'AddAfterDelayAsync(2, 9)', tone: 'success' }, { id: 'nowait', label: '待たずに足す', detail: 'AddAfterDelayAsync(2, 9)', tone: 'warning' }],
+      [{ id: 'wait1', label: 'await で一度戻る', detail: 'まだ途中' }, { id: 'nowait1', label: '最後まで一気に進む', detail: 'もう 11 が出ている' }],
+      [{ id: 'wait2', label: 'IsCompleted', detail: 'False', tone: 'success' }, { id: 'nowait2', label: 'IsCompleted', detail: 'True', tone: 'warning' }],
+    ],
+    edges: [['wait', 'wait1'], ['nowait', 'nowait1'], ['wait1', 'wait2'], ['nowait1', 'nowait2']],
+  },
+  catchFive: {
+    summary: '5 つの文字列のうち、abc と x1 は数に変換できません。ShowAsync の中の catch が受け止めて表示するので、確かめる側は止まらずに最後まで進みます。',
+    rows: [
+      [{ id: 't1', label: '12', detail: '24' }, { id: 't2', label: 'abc', detail: '失敗', tone: 'warning' }, { id: 't3', label: '7', detail: '14' }, { id: 't4', label: 'x1', detail: '失敗', tone: 'warning' }, { id: 't5', label: '-3', detail: '-6' }],
+      [{ id: 'ok', label: 'await の結果を表示', detail: '12 -> 24 ／ 7 -> 14 ／ -3 -> -6', tone: 'success' }, { id: 'ng', label: 'catch で受け止める', detail: '変換できません: abc ／ x1', tone: 'accent' }],
+      [{ id: 'end', label: '5 つとも終えた', detail: '最後まで進んだ', tone: 'success' }],
+    ],
+    edges: [['t1', 'ok'], ['t3', 'ok'], ['t5', 'ok'], ['t2', 'ng'], ['t4', 'ng'], ['ok', 'end'], ['ng', 'end']],
+  },
+  powersRestart: {
+    summary: 'Powers() をもう一度呼ぶと、新しく 1 から数え直します。3 個集めたところで break するので、4 個目は作りません。',
+    rows: [
+      [{ id: 'call', label: 'もう一度 Powers()', detail: 'value はまた 1 から' }],
+      [{ id: 'take', label: '1 ／ 2 ／ 4 を受け取る', detail: 'リストの数が 3 になる' }],
+      [{ id: 'stop', label: 'break', detail: '8 は作らない', tone: 'accent' }],
+      [{ id: 'out', label: '表示', detail: '1,2,4', tone: 'success' }],
+    ],
+    edges: [['call', 'take'], ['take', 'stop'], ['stop', 'out']],
+  },
+  lambdaRemove: {
+    summary: '-= に reader を渡すと、登録した関数そのものが外れます。同じ形のラムダ式を新しく書いて渡しても、別の関数なので何も外れず、読者にも届き続けます。',
+    rows: [
+      [{ id: 'same', label: '-= reader', detail: '登録したのと同じ関数', tone: 'success' }, { id: 'other', label: '-= 新しく書いたラムダ式', detail: '形は同じでも別の関数', tone: 'warning' }],
+      [{ id: 'same1', label: '外れるもの', detail: 'reader', tone: 'success' }, { id: 'other1', label: '外れるもの', detail: 'なし', tone: 'warning' }],
+      [{ id: 'same2', label: '速報 3', detail: '記録: 速報 3 だけ' }, { id: 'other2', label: '速報 3', detail: '読者にも記録にも届く' }],
+    ],
+    edges: [['same', 'same1'], ['other', 'other1'], ['same1', 'same2'], ['other1', 'other2']],
+  },
+  traysTwice: {
+    summary: 'Work を呼ぶたびに、A、B、C の順に取得し、処理のあとで C、B、A の順に解放します。1 回目の解放が終わってから、次へと表示されます。',
+    rows: [
+      [{ id: 'w1', label: 'Work("1 回目")', detail: 'A → B → C を取得' }, { id: 'w2', label: 'Work("2 回目")', detail: 'A → B → C を取得' }],
+      [{ id: 'w1a', label: '処理', detail: '1 回目の処理' }, { id: 'w2a', label: '処理', detail: '2 回目の処理' }],
+      [{ id: 'w1b', label: 'メソッドを抜ける前', detail: 'C → B → A を解放', tone: 'success' }, { id: 'w2b', label: 'メソッドを抜ける前', detail: 'C → B → A を解放', tone: 'success' }],
+      [{ id: 'next', label: '確かめる側', detail: '次へ', tone: 'accent' }],
+    ],
+    edges: [['w1', 'w1a'], ['w2', 'w2a'], ['w1a', 'w1b'], ['w2a', 'w2b'], ['w1b', 'next']],
+  },
+  anyOrAll: {
+    summary: 'A 店は 100 ミリ秒、B 店は 10 ミリ秒で返事が届きます。WhenAny なら先に届いた B 店を使えます。WhenAll では両方を待つので、遅い A 店まで待つことになります。',
+    rows: [
+      [{ id: 'any', label: 'WhenAny(a, b) を await', detail: 'どちらか 1 つが終わるまで', tone: 'success' }, { id: 'all', label: 'WhenAll(a, b) を await', detail: '両方が終わるまで', tone: 'warning' }],
+      [{ id: 'any1', label: '10 ミリ秒後', detail: 'B 店の Task が返る' }, { id: 'all1', label: '100 ミリ秒後', detail: 'A 店 ／ B 店 の配列' }],
+      [{ id: 'any2', label: 'await first', detail: 'B 店', tone: 'success' }, { id: 'all2', label: '先頭を使うと', detail: 'A 店', tone: 'warning' }],
+    ],
+    edges: [['any', 'any1'], ['all', 'all1'], ['any1', 'any2'], ['all1', 'all2']],
+  },
+} satisfies Record<string, ConceptDiagram>;

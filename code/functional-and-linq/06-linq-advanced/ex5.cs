@@ -1,0 +1,15 @@
+int calls = 0;
+int[] prices = [125, 80, 300, 55];
+
+// 税込みの値段(1 円未満は切り捨て)。計算するたびに calls を 1 増やす
+var withTax = prices.Select(p =>
+{
+    calls++;
+    return p * 11 / 10;
+}).ToList();
+
+// 確かめる側(書き換えない)。同じ値段を 3 回使う
+Console.WriteLine($"最高 {withTax.Max()} 円");
+Console.WriteLine($"合計 {withTax.Sum()} 円");
+Console.WriteLine($"最安 {withTax.Min()} 円");
+Console.WriteLine($"計算した回数 {calls}");

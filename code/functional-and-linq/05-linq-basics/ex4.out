@@ -1,0 +1,4 @@
+長い待ち 35 / 空き True / 全部短い True
+長い待ち -1 / 空き False / 全部短い True
+長い待ち 60 / 空き True / 全部短い False
+長い待ち 30 / 空き False / 全部短い True

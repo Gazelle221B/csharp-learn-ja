@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 2
 module:
-  minutes: 25
+  minutes: 35
   level: 中級
   objectives:
     - event を宣言して、購読(+=)と解除(-=)ができる
@@ -29,6 +29,7 @@ references:
 import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { eventDiagrams } from '../../../viz/csharp/ratio-4-functional';
+import { funcAsyncPracticeDiagrams } from '../../../viz/csharp/ratio-10-func-async';
 
 ボタンが押された、温度が変わった、ダウンロードが終わった。プログラムでは、こうした「何かが起きた」ことを他の部品に知らせたい場面がよくあります。
 ボタンのコードに通知先を一つずつ書くと、通知先を増やすたびにボタンのコードも直すことになります。通知を受けたい側が自分で登録できる仕組みを、イベント(event)と呼びます。たとえば、画面の表示と効果音をそれぞれ登録できます。
@@ -77,6 +78,31 @@ import { eventDiagrams } from '../../../viz/csharp/ratio-4-functional';
 `EventHandler<T>` は、以前は `T` が `EventArgs` の派生型であることを求めていました。今の .NET ではその制約がなく、`EventHandler<string>` のように、情報を直接渡す書き方もできます。ただし、将来項目を足せるように、専用の `EventArgs` クラスを作る流儀もよく使われます。
 :::
 
+<Exercise
+  id="fl-events-4"
+  title="在庫が変わったときだけ知らせる"
+  starter="functional-and-linq/02-events/ex4.starter.cs"
+  solution="functional-and-linq/02-events/ex4.cs"
+  hints={["先に、知らせない場合を考えます。新しい数が今の _count と同じなら、何もせずに戻ります。", "書き換える前に、今の _count を別の変数に控えます。書き換えたあとで、控えた数と新しい数を EventArgs に入れて OnChanged に渡します。"]}
+>
+`Stock` の `Set` を直して、在庫の数が変わったときだけ `Changed` で知らせてください。知らせるときは、品物の名前と、変わる前と後の数を `StockChangedEventArgs` に入れます。
+
+確かめる側は、りんごとみかんの 2 つに同じ `Print` を登録し、同じ数を 2 回入れる場合も試します。`sender` を使わなくても、`e.Item` を見れば、どちらの品物の知らせかが分かります。
+
+期待される出力:
+
+```text
+りんご: 0 個 -> 5 個
+みかん: 0 個 -> 3 個
+りんご: 5 個 -> 2 個
+みかん: 3 個 -> 0 個
+```
+</Exercise>
+
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.stockChanges} />
+
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.stockSetSteps} />
+
 ## 購読の解除
 
 `+=` で登録したら、不要になったときに `-=` で解除します。
@@ -87,17 +113,7 @@ import { eventDiagrams } from '../../../viz/csharp/ratio-4-functional';
 
 **1 行だけ足してみよう。** `timer.Ticked += Beep;` のすぐ下に、もう一度 `timer.Ticked += Log;` と書きます。「全部解除」と表示された後にも、何か出るでしょうか。見出しは元のままなので、その下に出た名前を数えます。
 
-<ConceptDiagram diagram={{
-  summary: 'Log、Beep、Log の順に登録しました。Log を 1 回解除すると、後ろの Log だけが消えます。Beep を外しても、先に登録した Log は残ります。',
-  rows: [
-    [{ id: 'first', label: '先に登録', detail: 'Log', tone: 'accent' }, { id: 'beep', label: '次に登録', detail: 'Beep' }, { id: 'last', label: '追加した分', detail: 'Log', tone: 'warning' }],
-    [{ id: 'all', label: '1 回目の通知', detail: 'Log → Beep → Log' }],
-    [{ id: 'two', label: 'Log を 1 回解除', detail: '残りは Log → Beep', tone: 'value' }],
-    [{ id: 'one', label: 'Beep を解除', detail: '最初の Log が残る', tone: 'accent' }],
-    [{ id: 'again', label: 'もう一度 Log を解除', detail: 'ここで初めて 0 件', tone: 'success' }],
-  ],
-  edges: [['first', 'all'], ['beep', 'all'], ['last', 'all'], ['all', 'two'], ['two', 'one'], ['one', 'again']],
-}} />
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.unsubscribeTwiceLog} />
 
 同じ相手を 2 回登録すると、通知も 2 回届きます。`-=` で一致する最後の 1 件が外れます。最後の `timer.Tick();` の前にもう一つ `timer.Ticked -= Log;` を入れて、今度は名前が出ないことを確かめましょう。
 
@@ -143,20 +159,55 @@ public EventHandler? Clicked2;        // 外から代入も呼び出しもでき
 購読側は、`+=` の代わりに誤って `=` と書くと、コンパイルエラーになります(`event` が付いている場合)。逆に `event` を付け忘れたフィールドでは `=` が通ってしまい、他の購読者を上書きする不具合になります。
 :::
 
+<Exercise
+  id="fl-events-5"
+  title="呼び鈴を event で守る"
+  starter="functional-and-linq/02-events/ex5.starter.cs"
+  solution="functional-and-linq/02-events/ex5.cs"
+  hints={["TODO 1 は、Rang の宣言に 1 語だけ足します。足すと、TODO 2 の = の行がエラーになります。", "TODO 2 は、2 つの = を、登録を付け足す書き方に変えます。"]}
+>
+`Bell` の `Rang` は、今は `event` の付かないフィールドです。そのため、外から `=` で入れると、先に入れた受付が消えてしまいます。
+
+1. TODO 1: `Rang` を、外からは登録と解除だけができるイベントにする
+2. TODO 2: 受付と記録の両方が、この順で呼ばれるように登録する
+
+**確かめてみよう。** 合格したら、確かめる側の最後の行の下に `bell.Rang = null;` を足してください。コンパイルエラー(`CS0070`)になれば、外からの上書きを `event` が防いでいます。`bell.Rang?.Invoke(bell, EventArgs.Empty);` と外から呼ぶ行も、同じエラーになります。確かめたら、足した行を消して戻します。
+
+期待される出力:
+
+```text
+1 回目
+受付: 玄関へ向かう
+記録: 呼び鈴が鳴った
+2 回目
+受付: 玄関へ向かう
+記録: 呼び鈴が鳴った
+```
+</Exercise>
+
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.eventKeyword} />
+
 ## 演習
+
+ここからの 3 問は、どれも「確かめる側」の行を書き換えません。TODO の所だけを書きます。
 
 <Exercise
   id="fl-events-1"
   title="ドアのイベントを購読する"
   starter="functional-and-linq/02-events/ex1.starter.cs"
   solution="functional-and-linq/02-events/ex1.cs"
-  hints={["door.Opened += (sender, e) => ...; の形で登録します。", "登録は door.Open() を呼ぶより前に行います。"]}
+  hints={["イベントへの登録は += で書きます。右側には、sender と e を受け取るラムダ式を置きます。", "登録は、確かめる側が door.Open() を呼ぶより前に済ませます。"]}
 >
-`door.Opened` イベントを購読して、ドアが開くたびに `ドアが開いた` と表示してください。`Open()` を 2 回呼んでいるので、2 行表示されます。
+`door.Opened` イベントを購読して、ドアが開くたびに `ドアが開いた` と表示してください。確かめる側が `Open()` を 2 回呼ぶので、それぞれの「何回目」の表示のすぐ後に 1 行ずつ出ます。
+
+期待される出力:
 
 ```text
+1 回目
 ドアが開いた
+2 回目
 ドアが開いた
+おしまい
 ```
 </Exercise>
 
@@ -167,35 +218,49 @@ public EventHandler? Clicked2;        // 外から代入も呼び出しもでき
   title="上限に達したら通知する"
   starter="functional-and-linq/02-events/ex2.starter.cs"
   solution="functional-and-linq/02-events/ex2.cs"
-  hints={["Increment の中で、Value が limit と等しいか調べます。", "等しいときに ReachedLimit?.Invoke(this, new LimitEventArgs(limit)); を呼びます。"]}
+  hints={["Increment の中で、増やしたあとの Value が limit と等しいかを調べます。", "等しいときだけ、ReachedLimit に null 条件の ?. を付けて Invoke し、上限の値を LimitEventArgs に入れて渡します。"]}
 >
-`Counter` の `Increment` で、`Value` がちょうど `limit` になった瞬間だけ `ReachedLimit` イベントを発生させてください。上限(3)を超えた 4 回目、5 回目では通知しません。
+`Counter` の `Increment` で、`Value` がちょうど `limit` になった瞬間だけ `ReachedLimit` イベントを発生させてください。確かめる側は、上限が 3、1、10 の 3 つのカウンターを 5 回ずつ増やします。上限を超えたあとの回では知らせません。上限 10 のカウンターは、一度も上限に届きません。
+
+期待される出力:
 
 ```text
 上限 3 に到達
+最終値 5
+上限 1 に到達
+最終値 5
 最終値 5
 ```
 </Exercise>
 
 <ConceptDiagram diagram={eventDiagrams.limitOnce} />
 
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.countersThree} />
+
 <Exercise
   id="fl-events-3"
   title="購読を途中で解除する"
   starter="functional-and-linq/02-events/ex3.starter.cs"
   solution="functional-and-linq/02-events/ex3.cs"
-  hints={["速報 2 を知らせる行の後に -= を書きます。", "登録したときと同じ変数 reader を -= に渡します。"]}
+  hints={["速報 2 を知らせる行の後、速報 3 の前に 1 行足します。", "登録したときと同じ変数 reader を、-= の右に置きます。同じ形のラムダ式を新しく書いても、別の関数なので外れません。"]}
 >
-`reader` の購読を、`速報 2` の後・`速報 3` の前に解除してください。解除後は読者に通知が届かなくなります。
+`reader` の購読だけを、`速報 2` の後・`速報 3` の前に解除してください。`archive` は残すので、速報 3 は記録だけに届きます。
+
+期待される出力:
 
 ```text
 読者: 速報 1
+記録: 速報 1
 読者: 速報 2
+記録: 速報 2
+記録: 速報 3
 終了
 ```
 </Exercise>
 
 <ConceptDiagram diagram={eventDiagrams.newsUnsubscribe} />
+
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.lambdaRemove} />
 
 ## 知識チェック
 
