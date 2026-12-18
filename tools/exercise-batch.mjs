@@ -2,7 +2,7 @@
 // 答案ごとに `dotnet build` と `dotnet run` を起動すると、1 つに約 3 秒かかり、CI の制限時間に収まらない。
 import { execFile } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
-import { cp, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { access, cp, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { setImmediate } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
@@ -51,17 +51,25 @@ function isRunning(pid) {
   }
 }
 
-/** 強制終了などで残った、古い一時フォルダーを消す。名前に入れた番号のプロセスが動いていれば、使用中なので残す。 */
+/**
+ * 強制終了などで残った、古い一時フォルダーを消す。名前に入れた番号のプロセスが動いていれば、使用中なので残す。
+ * ファイルやリンク、`compile` が作る名前と違うフォルダーには触らない。
+ */
 async function removeStaleFolders() {
-  const names = (await readdir(cache)).filter((name) => name.startsWith('exercise-check-'));
-  await Promise.all(names.map(async (name) => {
+  const entries = (await readdir(cache, { withFileTypes: true })).filter((entry) => entry.isDirectory());
+  await Promise.all(entries.map(async ({ name }) => {
+    // 最後の 6 文字は mkdtemp が付ける。番号は、以前の版が作ったフォルダーにはない。
+    const match = name.match(/^exercise-check-.+?(?:-(\d+))?-[A-Za-z0-9]{6}$/);
+    if (!match) return;
     const folder = path.join(cache, name);
-    const pid = Number(name.match(/-(\d+)-[^-]+$/)?.[1]);
+    const pid = Number(match[1]);
     try {
       if (Date.now() - (await stat(folder)).mtimeMs < staleAge || (pid && isRunning(pid))) return;
+      // 番号がないと、`exercise-check-custom-output` のような無関係の名前と区別できないので、中身も確かめる。
+      if (!pid) await access(path.join(folder, 'checker/ExerciseCheck.csproj'));
       await rm(folder, { recursive: true, force: true });
     } catch {
-      // ほかのテストファイルが同時に消していることもある。
+      // 中身が違うか、ほかのテストファイルが同時に消している。
     }
   }));
 }
@@ -78,13 +86,14 @@ function dotnet(args, { cwd, timeout, stdin = '' }) {
     });
     children.add(child);
     // execFile の timeout は、SIGTERM を受け取って正常に終わるプログラムを成功とみなすので、自分で計る。
-    const timer = setTimeout(() => {
+    // 0 は、execFile の timeout と同じく、時間の制限なし。
+    const timer = typeof timeout === 'number' && timeout > 0 ? setTimeout(() => {
       timedOut = true;
       // プログラムが起動した別のプロセスが出力を開いたままでも、待ち続けない。
       child.stdout.destroy();
       child.stderr.destroy();
       child.kill('SIGKILL');
-    }, timeout);
+    }, timeout) : undefined;
     child.stdin.on('error', () => {}); // 入力を読まずに終わるプログラムもある。
     child.stdin.end(stdin);
   });
@@ -117,7 +126,7 @@ export function createExerciseBatch(prefix) {
       return { ...job.build };
     }
 
-    /** 動かした結果。コンパイルできない答案は、その記録を `log` に入れて返す。 */
+    /** 動かした結果。コンパイルできない答案は、その記録を `log` に入れて返す。`timeout` はミリ秒で、0 なら制限なし。 */
     async function run({ stdin, timeout = 120_000 } = {}) {
       const result = await build();
       if (!result.ok) return { ...result, timedOut: false, stdout: '' };
