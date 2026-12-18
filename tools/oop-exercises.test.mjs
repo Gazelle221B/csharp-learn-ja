@@ -182,7 +182,11 @@ const mistakes = {
     'いつも 220 円': [['Price + Price / 10', '220']],
     '1 円未満を切り上げた': [['Price + Price / 10', 'Price + (Price + 9) / 10']],
     '税率を 8% にした': [['Price + Price / 10', 'Price + Price * 8 / 100']],
-    '先に 110 を掛けたので、2000 万円で int の上限を超えた': [['Price + Price / 10', 'Price * 110 / 100']],
+    '先に 110 を掛けたので、2 億円で int の上限を超えた': [['Price + Price / 10', 'Price * 110 / 100']],
+    // 200000009 * 11 は int の上限を超え、-209496719 になる。
+    '先に 11 を掛けたので、2 億円で int の上限を超えた': [['Price + Price / 10', 'Price * 11 / 10']],
+    // 200000009 * 1.1 = 220000009.9 を四捨五入すると 220000010 になり、1 円多い。
+    '小数で掛けて四捨五入した': [['Price + Price / 10', '(int)Math.Round(Price * 1.1m)']],
   },
   '03-properties/ex4': {
     'ちょうど 10 L も断った': [['liters > 10 - water', 'liters >= 10 - water']],
@@ -382,6 +386,9 @@ const mistakes = {
     '相手がいないときに 0 を返した': [['? 1 :', '? 0 :']],
     '引き算の順が逆': [['Text.Length.CompareTo(other.Text.Length)', 'other.Text.Length - Text.Length']],
     '同じ文字数でも正の数を返した': [['other is null ? 1 : Text.Length.CompareTo(other.Text.Length)', 'other is null ? 1 : Text.Length < other.Text.Length ? -1 : 1']],
+    // 片側だけを調べ、ほかは 0 にした。cat と a、cat と apple の確かめで分かる。
+    '短いときだけ負の数を返し、長くても 0 を返した': [['other is null ? 1 : Text.Length.CompareTo(other.Text.Length)', 'other is null ? 1 : Text.Length < other.Text.Length ? -1 : 0']],
+    '長いときだけ正の数を返し、短くても 0 を返した': [['other is null ? 1 : Text.Length.CompareTo(other.Text.Length)', 'other is null ? 1 : Text.Length > other.Text.Length ? 1 : 0']],
     // Word 型から呼ぶ CompareTo だけを 0 にして、Sort が使うほうは壊れたまま。
     'Word の CompareTo と IComparable<Word> の CompareTo を別々に書いた': [['    public int CompareTo(Word? other) =>\n        other is null ? 1 : Text.Length.CompareTo(other.Text.Length);', '    public int CompareTo(Word? other) => 0;\n\n    int IComparable<Word>.CompareTo(Word? other) =>\n        other is null ? 1 : Text.Length < other.Text.Length ? -1 : 1;']],
   },
@@ -407,6 +414,7 @@ const mistakes = {
     '宛先をいつも受付にした': [['$"{to}へすぐ電話: {message}"', '$"受付へすぐ電話: {message}"']],
     '連絡の文をいつも同じにした': [['"至急 " + message', '"至急 会議は 3 時"']],
     '既定の実装の文を雨もりに決めた': [['Notify("至急 " + message)', 'Notify("至急 雨もり")']],
+    '既定の実装で Notify を呼ばず、総務への文を書いた': [['Notify("至急 " + message)', '$"総務へメール: 至急 {message}"']],
   },
 
   '08-generics/ex1': {
@@ -448,6 +456,7 @@ const mistakes = {
     'いちばん高いものを返した': [['item.Price < best.Price', 'item.Price > best.Price']],
     '同じ値段なら後ろを選んだ': [['item.Price < best.Price', 'item.Price <= best.Price']],
     '最初に見つけた安いもので止めた': [['best = item;', 'best = item;\n            break;']],
+    '高いものが出たところで止めた': [['        if (item.Price < best.Price)\n        {\n            best = item;\n        }', '        if (item.Price > best.Price)\n        {\n            break;\n        }\n        if (item.Price < best.Price)\n        {\n            best = item;\n        }']],
     '先頭とだけ比べた': [['item.Price < best.Price', 'item.Price < items[0].Price']],
     '1 個のときを考えず、2 番目を返した': [['return best;', 'return items[1];']],
     '最後の 1 つと比べない': [['    foreach (T item in items)\n    {\n        if (item.Price < best.Price)\n        {\n            best = item;\n        }\n    }', '    for (int i = 1; i < items.Count - 1; i++)\n    {\n        if (items[i].Price < best.Price)\n        {\n            best = items[i];\n        }\n    }']],

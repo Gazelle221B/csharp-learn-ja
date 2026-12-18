@@ -406,11 +406,11 @@ export const oopPracticeDiagrams = {
     edges: [['best', 'bestCake'], ['prev', 'prevCake'], ['bestCake', 'bestPudding'], ['prevCake', 'prevPudding'], ['bestPudding', 'bestEnd'], ['prevPudding', 'prevEnd']],
   },
   taxBigPrice: {
-    summary: '2000 万円の金の像は、税込で 2200 万円です。先に 110 を掛けると途中の値が 22 億になり、int の上限の約 21 億を超えて正しい値になりません。先に 10 で割れば、途中の値は 200 万円なので、足しても上限を超えません。',
+    summary: '200000009 円の金の像は、税込で 220000009 円です。先に 11 を掛けると途中の値が 22 億を超え、int の上限の約 21 億を超えて、負の数になります。先に 10 で割れば、途中の値は 20000000 なので、足しても上限を超えません。',
     rows: [
-      [{ id: 'mul', label: 'Price * 110 / 100', detail: '20000000', tone: 'reference' }, { id: 'div', label: 'Price + Price / 10', detail: '20000000', tone: 'reference' }],
-      [{ id: 'mulStep', label: '先に 110 を掛ける', detail: '2200000000\n(int の上限を超える)', tone: 'warning' }, { id: 'divStep', label: '先に 10 で割る', detail: '2000000' }],
-      [{ id: 'mulEnd', label: '結果', detail: '正しい値にならない', tone: 'warning' }, { id: 'divEnd', label: '価格に足す', detail: '22000000', tone: 'success' }],
+      [{ id: 'mul', label: 'Price * 11 / 10', detail: '200000009', tone: 'reference' }, { id: 'div', label: 'Price + Price / 10', detail: '200000009', tone: 'reference' }],
+      [{ id: 'mulStep', label: '先に 11 を掛ける', detail: '2200000099\n(int の上限を超える)', tone: 'warning' }, { id: 'divStep', label: '先に 10 で割る', detail: '20000000\n(0.9 円は切り捨て)' }],
+      [{ id: 'mulEnd', label: '結果', detail: '-209496719\n(正しい値にならない)', tone: 'warning' }, { id: 'divEnd', label: '価格に足す', detail: '220000009', tone: 'success' }],
     ],
     edges: [['mul', 'mulStep'], ['div', 'divStep'], ['mulStep', 'mulEnd'], ['divStep', 'divEnd']],
   },
