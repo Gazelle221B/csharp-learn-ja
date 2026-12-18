@@ -1,58 +1,25 @@
 // Unity の回の演習(`code/unity/**/exN.*`)を実際に動かし、間違った答えが必ず不合格になることを確かめる。
 // 演習を足す手順は docs/STYLE.md の「Unity の回の演習」。このファイルに演習ごとの追記は要らない。
-import { describe, test } from 'node:test';
+import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFile } from 'node:child_process';
 import { availableParallelism } from 'node:os';
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createProcessor } from '@mdx-js/mdx';
 import remarkFrontmatter from 'remark-frontmatter';
 import { gradeOutput, normalizeOutput } from '../src/lib/grading.mjs';
+import { createExerciseBatch } from './exercise-batch.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-// 答案を決まった場所に書くと、2 回目からは前回のビルドが使われて速い。
-const workspace = path.join(root, 'node_modules/.cache/unity-exercises');
+// 答案はすべて先に登録し、まとめてコンパイルしてから 1 つずつ動かす。
+const batch = createExerciseBatch('unity');
 const concurrency = Math.min(availableParallelism(), 8);
 
 async function filesIn(directory, pattern) {
   const entries = await readdir(path.join(root, directory), { recursive: true });
   return entries.map((file) => `${directory}/${file.split(path.sep).join('/')}`)
     .filter((file) => pattern.test(file)).sort();
-}
-
-function dotnet(args) {
-  return new Promise((resolve) => {
-    execFile('dotnet', args, {
-      cwd: workspace,
-      env: {
-        ...process.env,
-        DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: '1',
-        DOTNET_NOLOGO: '1',
-        DOTNET_CLI_TELEMETRY_OPTOUT: '1',
-      },
-      timeout: 120_000,
-      windowsHide: true,
-    }, (error, stdout, stderr) => {
-      resolve({ ok: !error, timedOut: Boolean(error?.killed), stdout, log: stdout + stderr });
-    });
-  });
-}
-
-// ビルドと実行を分け、コンパイラの警告がプログラムの出力に混ざらないようにする。
-async function run(file) {
-  const build = await dotnet(['build', file, '--nologo', '--verbosity', 'quiet']);
-  if (!build.ok) return { ...build, stdout: '' };
-  return dotnet(['run', '--file', file, '--no-build', '--no-launch-profile']);
-}
-
-async function runSource(exercise, name, source) {
-  const file = path.join(workspace, exercise.replace('code/unity/', ''), `${name}.cs`);
-  await mkdir(path.dirname(file), { recursive: true });
-  const current = await readFile(file, 'utf8').catch(() => undefined);
-  if (current !== source) await writeFile(file, source, 'utf8');
-  return run(file);
 }
 
 /** 解答の決まった場所だけを置き換えて、間違った答案を作る。 */
@@ -85,6 +52,9 @@ System.Globalization.CultureInfo.CurrentCulture = foreignCulture;
 ${source.slice(usings.length)}`;
 }
 
+/** 表示する桁を増やす。 */
+const withMoreDigits = (source) => source.replace(/(\{[^{}"]+):F\d+\}/g, '$1:F9}');
+
 const numbers = (output) => output.match(/(?<![\d.])-?\d+(?:\.\d+)?/g) ?? [];
 
 /** 別の正しい書き方や別の環境で、最後の桁や符号が変わりうる値を返す。 */
@@ -106,7 +76,13 @@ const maxOutputWidth = 26;
 const displayWidth = (line) => [...line].reduce((width, character) => width + (character > '\u00ff' ? 2 : 1), 0);
 
 const solutions = await filesIn('code/unity', /\/ex\d+\.cs$/);
-await mkdir(workspace, { recursive: true });
+// 答案は、テストを始める前に数まで決まっていないと登録できない。読めないときは、その演習のテストで失敗させる。
+const mistakeCounts = new Map(await Promise.all(solutions.map(async (file) => {
+  const mistakes = await readFile(path.join(root, file.replace(/\.cs$/, '.mistakes.json')), 'utf8').then(JSON.parse).catch(() => []);
+  return [file, mistakes.length];
+})));
+before(() => batch.compile());
+after(() => batch.cleanup());
 
 test('間違った答案は、解答のちょうど 1 か所ずつを置き換えて作る', () => {
   assert.equal(applyMistake('a + b * c', { a: 'b', b: 'a' }), 'b + a * c');
@@ -126,9 +102,15 @@ describe('Unity の演習を動かして採点する', { concurrency }, () => {
     const exercise = solutionFile.replace(/\.cs$/, '');
     const read = (extension) => readFile(path.join(root, exercise + extension), 'utf8');
 
+    const starterAnswer = batch.add(() => read('.starter.cs'));
+    const cultureAnswer = batch.add(async () => withForeignCulture(await read('.cs')));
+    const preciseAnswer = batch.add(async () => withMoreDigits(await read('.cs')));
+    const mistakeAnswers = Array.from({ length: mistakeCounts.get(solutionFile) }, (_, index) => batch.add(async () =>
+      applyMistake(await read('.cs'), JSON.parse(await read('.mistakes.json'))[index].replace)));
+
     test(`${exercise}: 初期コードは動くが不合格`, async () => {
       assert.match(await read('.starter.cs'), /\/\/ TODO: /, '書く場所を // TODO: で示してください。');
-      const result = await run(path.join(root, `${exercise}.starter.cs`));
+      const result = await starterAnswer.run();
       assert.ok(result.ok, result.log);
       assert.equal(gradeOutput(await read('.out'), result.stdout).correct, false, '何も書かずに合格します。');
     });
@@ -139,7 +121,7 @@ describe('Unity の演習を動かして採点する', { concurrency }, () => {
       assert.doesNotMatch(expected, /NaN|Infinity|∞/);
       const tooLong = expected.split('\n').filter((line) => displayWidth(line) > maxOutputWidth);
       assert.deepEqual(tooLong, [], `出力の 1 行は、全角を 2 と数えて ${maxOutputWidth} までにしてください。`);
-      const result = await runSource(exercise, 'culture', withForeignCulture(source));
+      const result = await cultureAnswer.run();
       assert.ok(result.ok, result.log);
       assert.equal(normalizeOutput(result.stdout), normalizeOutput(expected),
         '小数は FormattableString.Invariant で表示してください。');
@@ -147,21 +129,21 @@ describe('Unity の演習を動かして採点する', { concurrency }, () => {
 
     test(`${exercise}: 表示する値が、丸めの境目や 0 のすぐ近くでない`, async () => {
       const [source, expected] = await Promise.all([read('.cs'), read('.out')]);
-      const precise = source.replace(/(\{[^{}"]+):F\d+\}/g, '$1:F9}');
+      const precise = withMoreDigits(source);
       if (precise === source) return;
-      const result = await runSource(exercise, 'precise', precise);
+      const result = await preciseAnswer.run();
       assert.ok(result.ok, result.log);
       assert.deepEqual(unstableNumbers(expected, result.stdout), [],
         '入力か桁数を変えてください。正しい答えでも、書き方や環境の違いで表示が変わります。');
     });
 
     test(`${exercise}: よくある間違いは不合格`, async (t) => {
-      const [source, expected, data] = await Promise.all([read('.cs'), read('.out'), read('.mistakes.json')]);
+      const [expected, data] = await Promise.all([read('.out'), read('.mistakes.json')]);
       const mistakes = JSON.parse(data);
       assert.ok(mistakes.length >= 2, 'よくある間違いを 2 つ以上書いてください。');
-      for (const [index, { name, replace }] of mistakes.entries()) {
+      for (const [index, { name }] of mistakes.entries()) {
         await t.test(name, async () => {
-          const result = await runSource(exercise, `mistake-${index + 1}`, applyMistake(source, replace));
+          const result = await mistakeAnswers[index].run();
           assert.doesNotMatch(result.log, /error CS\d+/, 'コンパイルできない答えでは、採点を確かめられません。');
           assert.equal(result.timedOut, false, '終わらない答えです。');
           // 途中で止まった答え(範囲外の番号など)は、画面でも合格にならない。
