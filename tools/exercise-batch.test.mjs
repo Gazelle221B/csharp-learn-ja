@@ -1,12 +1,21 @@
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { access, lutimes, mkdir, mkdtemp, rm, symlink, utimes, writeFile } from 'node:fs/promises';
+import { access, copyFile, lutimes, mkdir, mkdtemp, rm, symlink, utimes, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createExerciseBatch } from './exercise-batch.mjs';
 
-const cache = fileURLToPath(new URL('../node_modules/.cache/', import.meta.url));
+const root = fileURLToPath(new URL('../', import.meta.url));
+
+/** 共有の `node_modules/.cache` に触らないように、テスト専用の置き場所を作る。テストが終わると、丸ごと消す。 */
+async function makeCacheDir(t) {
+  const directory = await mkdtemp(path.join(tmpdir(), 'exercise-batch-test-'));
+  t.after(() => rm(directory, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
+  await copyFile(path.join(root, 'global.json'), path.join(directory, 'global.json')); // リポジトリの外でも、同じ SDK を使う。
+  return directory;
+}
 
 describe('答案をまとめてコンパイルして動かす', () => {
   const batch = createExerciseBatch('self-test');
@@ -160,7 +169,10 @@ test('一時フォルダーはまとまりごとに別で、cleanup で消える
     await Promise.all(batches.map((batch) => batch.compile()));
     assert.notEqual(batches[0].directory, batches[1].directory);
     assert.deepEqual(await Promise.all(jobs.map(async (job) => (await job.run()).stdout)), ['0', '1']);
-    for (const { directory } of batches) assert.match(path.basename(directory), /^exercise-check-self-test-/);
+    for (const { directory } of batches) {
+      assert.match(path.basename(directory), /^exercise-check-self-test-/);
+      assert.equal(path.dirname(directory), path.join(root, 'node_modules/.cache')); // cacheDir を省略したとき。
+    }
   } finally {
     await Promise.all(batches.map((batch) => batch.cleanup()));
   }
@@ -205,11 +217,11 @@ test('cleanup を呼ばずに終わっても、動いている答案を止めて
   }
 });
 
-test('残っていた古い一時フォルダーだけを消す', async () => {
-  await mkdir(cache, { recursive: true });
+test('残っていた古い一時フォルダーだけを消す', async (t) => {
+  const cacheDir = await makeCacheDir(t);
   const hours = (count) => new Date(Date.now() - count * 60 * 60 * 1000);
   const make = async (name, modified) => {
-    const directory = await mkdtemp(path.join(cache, name));
+    const directory = await mkdtemp(path.join(cacheDir, name));
     await mkdir(path.join(directory, 'checker'));
     await writeFile(path.join(directory, 'checker/ExerciseCheck.csproj'), '');
     await utimes(directory, modified, modified);
@@ -220,29 +232,29 @@ test('残っていた古い一時フォルダーだけを消す', async () => {
   const recent = await make('exercise-check-self-test-', hours(0.5));
   const inUse = await make(`exercise-check-self-test-${process.pid}-`, hours(2));
   const unrelated = await make('self-test-', hours(2));
-  const batch = createExerciseBatch('self-test');
+  const batch = createExerciseBatch('self-test', { cacheDir });
   try {
     await batch.compile();
+    assert.equal(path.dirname(batch.directory), cacheDir);
     for (const directory of [stale, legacy]) await assert.rejects(access(directory), { code: 'ENOENT' });
     for (const directory of [recent, inUse, unrelated]) await access(directory);
   } finally {
     await batch.cleanup();
-    for (const directory of [stale, legacy, recent, inUse, unrelated]) await rm(directory, { recursive: true, force: true });
   }
 });
 
-test('名前が似ているだけの古いファイル・フォルダー・リンクは消さない', async () => {
-  await mkdir(cache, { recursive: true });
+test('名前が似ているだけの古いファイル・フォルダー・リンクは消さない', async (t) => {
+  const cacheDir = await makeCacheDir(t);
   const old = new Date(Date.now() - 3 * 60 * 60 * 1000);
-  const report = path.join(cache, 'exercise-check-report.json');
-  const output = path.join(cache, 'exercise-check-custom-output'); // output は 6 文字で、mkdtemp が付ける文字と見分けられない。
-  const file = path.join(cache, 'exercise-check-self-test-2147483647-abcdef');
-  const link = path.join(cache, 'exercise-check-self-test-2147483647-ghijkl');
-  const target = await mkdtemp(path.join(cache, 'self-test-'));
-  const batch = createExerciseBatch('self-test');
+  const report = path.join(cacheDir, 'exercise-check-report.json');
+  const output = path.join(cacheDir, 'exercise-check-custom-output'); // output は 6 文字で、mkdtemp が付ける文字と見分けられない。
+  const file = path.join(cacheDir, 'exercise-check-self-test-2147483647-abcdef');
+  const link = path.join(cacheDir, 'exercise-check-self-test-2147483647-ghijkl');
+  const target = await mkdtemp(path.join(cacheDir, 'self-test-'));
+  const batch = createExerciseBatch('self-test', { cacheDir });
   try {
     await writeFile(report, '{}');
-    await mkdir(output, { recursive: true });
+    await mkdir(output);
     await writeFile(path.join(output, 'result.txt'), '');
     await writeFile(file, '');
     await symlink(target, link, 'junction'); // junction は、Windows で管理者でなくても作れる。
@@ -252,6 +264,5 @@ test('名前が似ているだけの古いファイル・フォルダー・リ�
     for (const entry of [report, path.join(output, 'result.txt'), file, link, target]) await access(entry);
   } finally {
     await batch.cleanup();
-    for (const entry of [report, output, file, link, target]) await rm(entry, { recursive: true, force: true });
   }
 });

@@ -8,7 +8,7 @@ import { setImmediate } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const cache = path.join(root, 'node_modules/.cache');
+const defaultCacheDir = path.join(root, 'node_modules/.cache');
 const env = {
   ...process.env,
   DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: '1',
@@ -55,13 +55,13 @@ function isRunning(pid) {
  * 強制終了などで残った、古い一時フォルダーを消す。名前に入れた番号のプロセスが動いていれば、使用中なので残す。
  * ファイルやリンク、`compile` が作る名前と違うフォルダーには触らない。
  */
-async function removeStaleFolders() {
-  const entries = (await readdir(cache, { withFileTypes: true })).filter((entry) => entry.isDirectory());
+async function removeStaleFolders(cacheDir) {
+  const entries = (await readdir(cacheDir, { withFileTypes: true })).filter((entry) => entry.isDirectory());
   await Promise.all(entries.map(async ({ name }) => {
     // 最後の 6 文字は mkdtemp が付ける。番号は、以前の版が作ったフォルダーにはない。
     const match = name.match(/^exercise-check-.+?(?:-(\d+))?-[A-Za-z0-9]{6}$/);
     if (!match) return;
-    const folder = path.join(cache, name);
+    const folder = path.join(cacheDir, name);
     const pid = Number(match[1]);
     try {
       if (Date.now() - (await stat(folder)).mtimeMs < staleAge || (pid && isRunning(pid))) return;
@@ -107,8 +107,10 @@ function dotnet(args, { cwd, timeout, stdin = '' }) {
  * 4. `after(() => batch.cleanup())` で、一時フォルダーを消す。
  * 一時フォルダーは毎回別に作るので、ほかのテストファイルと同時に動かしても混ざらない。
  * `cleanup` を呼ぶ前にプロセスが終わっても、一時フォルダーは残さない。
+ * `cacheDir` は、一時フォルダーを作り、残った古いものを消す場所。省略すると `node_modules/.cache`。
  */
-export function createExerciseBatch(prefix) {
+export function createExerciseBatch(prefix, { cacheDir = defaultCacheDir } = {}) {
+  const cache = path.resolve(cacheDir); // dotnet は別のフォルダーで動かすので、相対パスのままでは使えない。
   const jobs = [];
   let started = false;
   let work;
@@ -153,7 +155,7 @@ export function createExerciseBatch(prefix) {
     }))).filter(Boolean);
 
     await mkdir(cache, { recursive: true });
-    await removeStaleFolders();
+    await removeStaleFolders(cache);
     work = mkdtempSync(path.join(cache, `exercise-check-${prefix}-${process.pid}-`));
     folders.add(work);
     bin = path.join(work, 'checker/bin/Debug/net10.0');
