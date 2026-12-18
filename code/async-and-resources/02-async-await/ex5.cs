@@ -17,11 +17,16 @@ var replyE = new TaskCompletionSource<string>();
 pick = FirstReplyAsync(replyE.Task, Task.FromResult("F 店"));
 await ShowAsync(pick, replyE, "E 店");
 
-// 先に届いた返事で決まるのを待ってから(両方を待つ答案は 1 秒で見切る)、遅いほうを失敗で届ける。
+// 先に届いた返事で決まるのを待ってから、遅いほうを失敗で届ける。
+// 1 秒待っても決まらない答案は、遅いほうまで待っているので、そう表示してから先へ進む。
 // 決まった結果を表示したあと、遅いほうの失敗も受け取っておく
 async Task ShowAsync(Task<string> answer, TaskCompletionSource<string> late, string lateName)
 {
-    await Task.WhenAny(answer, Task.Delay(1000));
+    Task done = await Task.WhenAny(answer, Task.Delay(1000));
+    if (done != answer)
+    {
+        Console.WriteLine("遅い店を待ってしまった");
+    }
     late.SetException(new InvalidOperationException($"{lateName}は休み"));
     Console.WriteLine(await answer);
     try

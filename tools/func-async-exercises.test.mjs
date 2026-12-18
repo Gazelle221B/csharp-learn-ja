@@ -396,6 +396,9 @@ const mistakes = {
     // 両方を待つ答案は、その失敗を投げ直して止まる。どの答案も終わる。
     'WhenAny のあとで、両方を待った': [bothAfterAny],
     '続きを後回しにする合図で、WhenAny のあとで両方を待った': [laterContinuations, bothAfterAny],
+    // 遅いほうの失敗を受け止めれば止まらないが、1 秒待っても決まらないので「遅い店を待ってしまった」が表示される。
+    '両方を待ち、失敗を受け止めてから、うまくいったほうを返した': [[firstReply, '    try\n    {\n        await Task.WhenAll(a, b);\n    }\n    catch (InvalidOperationException)\n    {\n    }\n    return a.IsCompletedSuccessfully ? await a : await b;']],
+    'a を待ち、失敗したら b を返した': [[firstReply, '    try\n    {\n        return await a;\n    }\n    catch (InvalidOperationException)\n    {\n        return await b;\n    }']],
   },
   'async-and-resources/03-async-streams-and-cancellation/ex1': {
     '数と 2 乗を逆に表示した': [['$"{n} -> {square}"', '$"{square} -> {n}"']],
