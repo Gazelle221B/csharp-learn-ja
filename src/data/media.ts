@@ -416,7 +416,7 @@ export const mediaItems: Record<MediaId, MediaItem> = {
   'yield-dispenser': {
     image: yieldDispenser,
     video: yieldDispenserVideo,
-    alt: '背の高い木の箱の口に、オレンジ色に光る玉が1つ出ていて、そばのロボットが手を伸ばしている。動画ではロボットが箱のレバーを軽くたたくと、口の玉がとなりのカップに入り、箱の口に次の玉が出てくる',
+    alt: '背の高い木の箱の口に、琥珀色に光る玉が1つ出ていて、そばのロボットが木のカップに手を伸ばしている。動画では、ロボットがカップのほうへ手を伸ばし、光る琥珀色の玉がカップの中へ移り、箱の口に次の琥珀色の玉が出てくる',
     caption: '箱は、頼まれたときに玉を 1 つだけ出して待ちます。yield return も値を 1 つ渡すとそこで止まり、次を頼まれると続きから動きます。',
   },
   'linq-pipeline': {

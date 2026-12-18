@@ -6,6 +6,8 @@ Show(coins, 9);
 Show(coins, 7);
 Show(coins, 2);
 Show(coins, 100);
+// 0 円玉が入っていても、合計は増えないので、上限まで取り出し続ける
+Show([3, 0, 4, 0, 1], 7);
 // 足すと int に収まらない大きさになっても、上限を超えたと分かるか
 Show([int.MaxValue, 1], int.MaxValue);
 

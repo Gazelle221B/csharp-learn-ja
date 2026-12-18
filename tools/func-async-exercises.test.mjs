@@ -77,6 +77,11 @@ const packCheck = '        if (token.IsCancellationRequested) return $"{i - 1} �
 const sendBody = '    await using var upload = new Upload(name);\n    Console.WriteLine($"{name} を送る");\n    check();';
 const brewBody = '    Console.WriteLine($"{tea}: お湯を沸かし始める");\n    await boil();';
 const traysWork = trays + '\n    Console.WriteLine($"{label}の処理");\n    step();';
+// 合図の Task の続きを、SetResult を呼んだ流れの中では動かさず、後回しにする作り方。
+// 続きがすぐ動くかどうかに頼らずに採点できることを、こちらの作り方でも確かめる。
+const laterContinuations = ['new TaskCompletionSource<string>()', 'new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously)'];
+const firstReplyYield = '    Task<string> first = await Task.WhenAny(a, b);\n    await Task.Yield();\n    return await first;';
+const bothAfterAny = ['    return await first;', '    await Task.WhenAll(a, b);\n    return await first;'];
 
 /**
  * 名前: 置き換えの一覧。1 組だけのときも配列の配列で書く。
@@ -209,6 +214,8 @@ const mistakes = {
     '先に 2 倍してから返した': [['        yield return value;\n        value *= 2;', '        value *= 2;\n        yield return value;']],
     '3 倍した': [['value *= 2;', 'value *= 3;']],
     '100 未満だけ作った': [['    while (true)\n', '    while (value < 100)\n']],
+    // 1000 未満で作るのをやめると、確かめる側の break より先に終わるので、止めた値の 1024 が来ない。
+    '1000 未満だけ作った': [['    while (true)\n', '    while (value < 1000)\n']],
   },
   'functional-and-linq/04-iterators/ex4': {
     '入らない値を飛ばして続けた': [['yield break;', 'continue;']],
@@ -218,6 +225,8 @@ const mistakes = {
     '1 つの値だけを上限と比べた': [['total + value > limit', 'value > limit']],
     // int.MaxValue に 1 を足すと、int の合計はマイナスに回り込み、上限を超えたと分からない。
     '合計を int で数えた': [['long total = 0;', 'int total = 0;']],
+    // 0 は足しても合計が増えないので、[3, 0, 4, 0, 1] の上限 7 では 2 つ目の 0 まで渡す。
+    '0 が来たら止めた': [['if (total + value > limit) yield break;', 'if (value <= 0 || total + value > limit) yield break;']],
     // 全部を先に集めると、財布から出す表示が、受け取った表示より先にまとめて出る。
     '先にリストへ全部集めた': [[fitsLoop, '    List<int> fits = [];\n    long total = 0;\n    foreach (int value in source)\n    {\n        if (total + value > limit) break;\n        total += value;\n        fits.Add(value);\n    }\n    return fits;']],
   },
@@ -259,6 +268,8 @@ const mistakes = {
     // 空の並びでは First が例外を投げる。12, 65, 31 では先頭の 12 だけを見てしまう。
     '先頭だけを 60 分と比べた': [['waits.All(w => w < 60)', 'waits.First() < 60']],
     '60 分ちょうどがないかだけを調べた': [['waits.All(w => w < 60)', '!waits.Any(w => w == 60)']],
+    // ほかの並びでは 3 つとも同じ答えになる。境目のすぐそばの [29, 1, 59] で、3 つとも違いが出る。
+    '境目を 3 つとも 1 つずらした': [['w >= 30', 'w >= 29'], ['w == 0', 'w <= 1'], ['w < 60', 'w < 59']],
   },
   'functional-and-linq/05-linq-basics/ex5': {
     'ページ番号をそのまま掛けた': [['(long)(page - 1) * size', '(long)page * size']],
@@ -299,11 +310,14 @@ const mistakes = {
   'functional-and-linq/06-linq-advanced/ex5': {
     'ToList を付け忘れた': [['}).ToList();', '});']],
     'Select の前に ToList した': [['prices.Select(p =>', 'prices.ToList().Select(p =>'], ['}).ToList();', '});']],
-    '先に 10 で割った': [['p + p / 10', 'p / 10 * 11']],
+    '先に 10 で割った': [['(long)p + p / 10', '(long)p / 10 * 11']],
     '数え忘れた': [['    calls++;\n', '']],
     // 200_000_000 * 11 は int に収まらないので、マイナスの値に回り込む。
-    '11 倍してから 10 で割った': [['p + p / 10', 'p * 11 / 10']],
-    '110 倍してから 100 で割った': [['p + p / 10', 'p * 110 / 100']],
+    '11 倍してから 10 で割った': [['(long)p + p / 10', 'p * 11 / 10']],
+    '110 倍してから 100 で割った': [['(long)p + p / 10', 'p * 110 / 100']],
+    // 20 億円の税込み 22 億円はマイナスに回り込む。19 億円と 2 億円の税込みの合計では、Sum が例外を投げる。
+    'long にせず int のまま足した': [['(long)p + p / 10', 'p + p / 10']],
+    'int で足してから long にした': [['(long)p + p / 10', '(long)(p + p / 10)']],
   },
 
   'async-and-resources/01-dispose-and-using/ex1': {
@@ -349,6 +363,8 @@ const mistakes = {
     'await を付け忘れた': [['await wait();', 'wait();']],
     '待たずに、終わった Task で返した': [['    await wait();\n    return a + b;', '    return await Task.FromResult(a + b);']],
     '掛け算にした': [['return a + b;', 'return a * b;']],
+    // 合図の前には終わらないが、渡された wait を呼ばないので「待ちに入る」が表示されない。
+    'wait の代わりに自分で Task.Delay を待った': [['await wait();', 'await Task.Delay(10);']],
   },
   'async-and-resources/02-async-await/ex2': {
     '小さい順に渡した': [['WhenAll(t3, t1, t2)', 'WhenAll(t1, t2, t3)']],
@@ -368,14 +384,18 @@ const mistakes = {
     '待たなかった': [['    await boil();\n', '']],
     'await を付け忘れた': [['await boil();', 'boil();']],
     'いつも緑茶を返した': [['return tea;', 'return "緑茶";']],
+    // カップを出す前に戻るが、渡された boil を呼ばないので「やかんを火にかけた」が表示されない。
+    'boil の代わりに自分で Task.Delay を待った': [['await boil();', 'await Task.Delay(10);']],
   },
   'async-and-resources/02-async-await/ex5': {
     'いつも b を返した': [['return await first;', 'return await b;']],
     'いつも a を返した': [['return await first;', 'return await a;']],
     '両方を待って先頭を返した': [[firstReply, '    string[] both = await Task.WhenAll(a, b);\n    return both[0];']],
     '先に終わらなかったほうを返した': [['return await first;', 'return first == a ? await b : await a;']],
-    // 確かめる側は、片方だけが届いた時点で決まったかを見る。そのあと残りも届けるので、どの答案も終わる。
-    'WhenAny のあとで、両方を待った': [['    return await first;', '    await Task.WhenAll(a, b);\n    return await first;']],
+    // 確かめる側は、先に届いた返事で決まるのを待ってから(両方を待つ答案は 1 秒で見切る)、遅いほうを失敗で届ける。
+    // 両方を待つ答案は、その失敗を投げ直して止まる。どの答案も終わる。
+    'WhenAny のあとで、両方を待った': [bothAfterAny],
+    '続きを後回しにする合図で、WhenAny のあとで両方を待った': [laterContinuations, bothAfterAny],
   },
   'async-and-resources/03-async-streams-and-cancellation/ex1': {
     '数と 2 乗を逆に表示した': [['$"{n} -> {square}"', '$"{square} -> {n}"']],
@@ -390,6 +410,10 @@ const mistakes = {
     '集めずに最後の 1 つだけを残した': [['        values.Add(value);\n', '        values.Clear();\n        values.Add(value);\n']],
     // await がないと、合図を待たずに最後まで進むので、合図の前に集め終わってしまう。
     '一休みを await しなかった': [['await rest();', 'rest();']],
+    // 確かめる側が rest の呼ばれた回数と、受け取った値を順に表示するので、待ちと受け取りの並びが崩れる。
+    '渡してから一休みした': [['        await rest();\n        yield return n;', '        yield return n;\n        await rest();']],
+    '最初の 1 回だけ一休みした': [['        await rest();\n', '        if (n == 2) await rest();\n']],
+    'rest の代わりに自分で Task.Delay を待った': [['await rest();', 'await Task.Delay(5);']],
   },
   'async-and-resources/03-async-streams-and-cancellation/ex3': {
     // 止める値を外す間違い(n == 0 など)は終わらないので、ここには入れない。
@@ -470,8 +494,7 @@ const alternatives = {
   'functional-and-linq/05-linq-basics/ex5': { '多めに取ってから飛ばす': [['items.Skip((int)offset).Take(size)', 'items.Take((int)offset + size).Skip((int)offset)']] },
   'functional-and-linq/06-linq-advanced/ex1': { '先に単語を並べてからまとめる': [['words.GroupBy(w => w[0]).OrderBy(g => g.Key)', 'words.OrderBy(w => w).GroupBy(w => w[0])']] },
   'functional-and-linq/06-linq-advanced/ex2': {
-    // ToDictionary と同じく、同じ番号が 2 回来たら例外になる Add で入れる。
-    'foreach で辞書に Add する': [['var dict = ids.Zip(names).ToDictionary(p => p.First, p => p.Second);', 'var dict = new Dictionary<int, string>();\nforeach (var (id, name) in ids.Zip(names))\n{\n    dict.Add(id, name);\n}']],
+    'Zip で名前の付いた組を作ってから ToDictionary する': [['var dict = ids.Zip(names).ToDictionary(p => p.First, p => p.Second);', 'var dict = ids.Zip(names, (id, name) => (Id: id, Name: name)).ToDictionary(p => p.Id, p => p.Name);']],
     '組に長い名前を付ける': [['ToDictionary(p => p.First, p => p.Second)', 'ToDictionary(pair => pair.First, pair => pair.Second)']],
   },
   'functional-and-linq/06-linq-advanced/ex3': {
@@ -479,7 +502,10 @@ const alternatives = {
     'Count() で数える': [['t.Members.Length >= 2', 't.Members.Count() >= 2']],
   },
   'functional-and-linq/06-linq-advanced/ex4': { 'ラムダ式の引数に長い名前を付ける': [[joinExpression, 'customers.Join(\n    orders,\n    customer => customer.Id,\n    order => order.CustomerId,\n    (customer, order) => customer.Name + ": " + order.Item)']] },
-  'functional-and-linq/06-linq-advanced/ex5': { '配列にする': [['}).ToList();', '}).ToArray();']] },
+  'functional-and-linq/06-linq-advanced/ex5': {
+    '配列にする': [['}).ToList();', '}).ToArray();']],
+    'long の変数に入れてから足す': [['        return (long)p + p / 10;', '        long price = p;\n        return price + price / 10;']],
+  },
 
   'async-and-resources/01-dispose-and-using/ex1': {
     '変数の型を書く': [['using (var door = new Door())', 'using (Door door = new Door())']],
@@ -491,13 +517,19 @@ const alternatives = {
     '表示してから戻す': [['        _shelf.Count++;\n        Console.WriteLine($"{_title} を返す");', '        Console.WriteLine($"{_title} を返す");\n        _shelf.Count++;']],
     'まだのときだけ中に入る': [['        if (_disposed) return;\n        _disposed = true;\n        _shelf.Count++;\n        Console.WriteLine($"{_title} を返す");', '        if (!_disposed)\n        {\n            _disposed = true;\n            _shelf.Count++;\n            Console.WriteLine($"{_title} を返す");\n        }']],
   },
-  'async-and-resources/01-dispose-and-using/ex5': { 'using 文で書く': [[panBlock, '    using (var pan = new Burner("フライパン"))\n    {\n        Console.WriteLine("野菜を炒める");\n    }']] },
+  'async-and-resources/01-dispose-and-using/ex5': { 'using 宣言で変数の型を書く': [['using var pot = new Burner("鍋");', 'using Burner pot = new Burner("鍋");'], ['using var pan = new Burner("フライパン");', 'using Burner pan = new Burner("フライパン");']] },
 
   'async-and-resources/02-async-await/ex1': { '先に足してから待つ': [['    await wait();\n    return a + b;', '    int sum = a + b;\n    await wait();\n    return sum;']] },
   'async-and-resources/02-async-await/ex2': { 'まとめた Task を変数に入れてから待つ': [['int[] results = await Task.WhenAll(t3, t1, t2);', 'Task<int[]> all = Task.WhenAll(t3, t1, t2);\nint[] results = await all;']] },
   'async-and-resources/02-async-await/ex3': { '表示の中で await する': [[doubleTry, '        Console.WriteLine($"{text} -> {await DoubleAsync(text)}");']] },
   'async-and-resources/02-async-await/ex4': { '表示する文を先に作る': [['    Console.WriteLine($"{tea}: お湯が沸いた");', '    string message = $"{tea}: お湯が沸いた";\n    Console.WriteLine(message);']] },
-  'async-and-resources/02-async-await/ex5': { 'await を 2 つ重ねる': [[firstReply, '    return await await Task.WhenAny(a, b);']] },
+  'async-and-resources/02-async-await/ex5': {
+    'await を 2 つ重ねる': [[firstReply, '    return await await Task.WhenAny(a, b);']],
+    // 決まったあとで一度後回しにしても、先に終わったほうの結果を返せば合格する。
+    'Task.Yield を挟む': [[firstReply, firstReplyYield]],
+    '続きを後回しにする合図でも、解答のまま合格する': [laterContinuations],
+    '続きを後回しにする合図で、Task.Yield を挟む': [laterContinuations, [firstReply, firstReplyYield]],
+  },
   'async-and-resources/03-async-streams-and-cancellation/ex1': { '分解せずに名前で読む': [[squaresLoop, '    await foreach (var pair in SquaresAsync(count))\n    {\n        Console.WriteLine($"{pair.N} -> {pair.Square}");\n    }']] },
   'async-and-resources/03-async-streams-and-cancellation/ex2': { '1 ずつ数えて偶数だけ返す': [[evensLoop, '    for (int n = 1; n <= max; n++)\n    {\n        if (n % 2 != 0) continue;\n        await rest();\n        yield return n;\n    }']] },
   'async-and-resources/03-async-streams-and-cancellation/ex3': { '止める値以上で頼む': [['n == stop', 'n >= stop']] },

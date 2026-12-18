@@ -207,7 +207,7 @@ using var lamp = new Lamp("机のライト");
 <ConceptDiagram diagram={resourceDiagrams.guard} />
 
 :::note
-このモジュールのクラスは `sealed`(継承されない)にしています。継承されうるクラスでは、`protected virtual void Dispose(bool disposing)` を使う標準パターンがありますが、`sealed` なクラスなら上の形で十分です。まずはこの基本形を身につけてください。
+上の `Report` と `Counter` には、`sealed`(継承されない)を付けています。継承されうるクラスでは、`protected virtual void Dispose(bool disposing)` を使う標準パターンがありますが、`sealed` なクラスなら上の形で十分です。このページのほかの例や演習のクラスには `sealed` を付けていませんが、どれも継承して使わないので、同じ基本形で書いています。まずはこの基本形を身につけてください。
 :::
 
 <Exercise

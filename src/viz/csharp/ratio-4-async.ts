@@ -175,10 +175,10 @@ export const asyncDiagrams = {
     edges: [['sleep', 'occupied'], ['delay', 'return'], ['occupied', 'noOther'], ['return', 'other'], ['noOther', 'sleepEnd'], ['other', 'delayEnd']],
   },
   exerciseAdd: {
-    summary: '足す演習では、確かめる側が合図を出すまで、最初の Task は待ちの途中なので IsCompleted は False です。a と b を保ったまま待ち、再開してから 2 と 9 は 11、3 と 4 は 7 を返します。',
+    summary: '足す演習では、まず確かめる側の wait が呼ばれて、待ちに入ると表示します。確かめる側が合図を出すまで、最初の Task は待ちの途中なので IsCompleted は False です。a と b を保ったまま待ち、再開してから 2 と 9 は 11、3 と 4 は 7 を返します。',
     rows: [
       [{ id: 'first', label: 'pending を頼む', detail: 'a = 2 ／ b = 9' }, { id: 'second', label: '次の呼び出し', detail: 'a = 3 ／ b = 4' }],
-      [{ id: 'wait1', label: '合図の前', detail: 'await wait() の途中 → IsCompleted は False', tone: 'accent' }, { id: 'wait2', label: 'await wait()', detail: '10 ミリ秒待つ間も 3 と 4 を保つ' }],
+      [{ id: 'wait1', label: '合図の前', detail: 'wait が呼ばれて待ちに入る → IsCompleted は False', tone: 'accent' }, { id: 'wait2', label: 'await wait()', detail: 'wait が呼ばれて 10 ミリ秒の待ちに入る。その間も 3 と 4 を保つ' }],
       [{ id: 'add1', label: '再開して a + b', detail: '2 + 9 → 11', tone: 'value' }, { id: 'add2', label: '再開して a + b', detail: '3 + 4 → 7', tone: 'value' }],
       [{ id: 'return1', label: 'Task<int> が完了', detail: '11' }, { id: 'return2', label: 'Task<int> が完了', detail: '7' }],
       [{ id: 'out1', label: 'await で受け取って表示', detail: '2 + 9 = 11', tone: 'success' }, { id: 'out2', label: 'await で受け取って表示', detail: '3 + 4 = 7', tone: 'success' }],
@@ -186,11 +186,11 @@ export const asyncDiagrams = {
     edges: [['first', 'wait1'], ['second', 'wait2'], ['wait1', 'add1'], ['wait2', 'add2'], ['add1', 'return1'], ['add2', 'return2'], ['return1', 'out1'], ['return2', 'out2']],
   },
   exerciseAll: {
-    summary: 'まとめて待つ演習は、3、1、2 を2乗する三つの Task を先に作ります。いちばん早く終わるのは t1 ですが、結果は渡した順の 9、1、4 に並び、合計は 14 です。',
+    summary: 'まとめて待つ演習は、3、1、2 を2乗する三つの Task を先に作ります。待ち時間がいちばん短い t1 が先に終わることが多いですが、終わる順はその時々で変わることがあります。どの順で終わっても、結果は渡した順の 9、1、4 に並び、合計は 14 です。',
     rows: [
       [{ id: 'three', label: 't3', detail: 'SquareAsync(3) 30 ms' }, { id: 'one', label: 't1', detail: 'SquareAsync(1) 10 ms' }, { id: 'two', label: 't2', detail: 'SquareAsync(2) 20 ms' }],
       [{ id: 'r3', label: '3 × 3', detail: '9' }, { id: 'r1', label: '1 × 1', detail: '1' }, { id: 'r2', label: '2 × 2', detail: '4' }],
-      [{ id: 'all', label: 'await WhenAll(t3, t1, t2)', detail: '終わる順は t1 → t2 → t3' }],
+      [{ id: 'all', label: 'await WhenAll(t3, t1, t2)', detail: '完了順の一例: t1 → t2 → t3' }],
       [{ id: 'array', label: 'results は渡した順', detail: '9 ／ 1 ／ 4', tone: 'value' }],
       [{ id: 'join', label: 'カンマでつなぐ', detail: '9,1,4' }, { id: 'sum', label: 'Sum で足す', detail: '9 + 1 + 4 = 14' }],
       [{ id: 'output', label: '表示', detail: '9,1,4\n合計 14', tone: 'success' }],
