@@ -124,7 +124,7 @@ import { funcAsyncPracticeDiagrams } from '../../../viz/csharp/ratio-10-func-asy
 2. TODO 2: 待ち時間が 0 分の窓口が、1 つでもあるか
 3. TODO 3: どの窓口も、待ち時間が 60 分未満か
 
-確かめる側は、並びを変えて 4 回呼びます。ちょうど 30 分と、ちょうど 60 分の窓口も入っています。
+確かめる側は、並びを変えて 6 回呼びます。ちょうど 30 分と、ちょうど 60 分の窓口も入っています。`[12, 65, 31]` では、30 分以上の最初は、並べ替えずに前から探した 65 です。60 分ちょうどではない 65 も、60 分未満ではありません。最後の `[]` は窓口が 1 つもない空の並びです。`All` は、調べる値が 1 つもないと `True` を返します。
 
 期待される出力:
 
@@ -133,6 +133,8 @@ import { funcAsyncPracticeDiagrams } from '../../../viz/csharp/ratio-10-func-asy
 長い待ち -1 / 空き False / 全部短い True
 長い待ち 60 / 空き True / 全部短い False
 長い待ち 30 / 空き False / 全部短い True
+長い待ち 65 / 空き False / 全部短い False
+長い待ち -1 / 空き False / 全部短い True
 ```
 </Exercise>
 
@@ -182,9 +184,11 @@ import { funcAsyncPracticeDiagrams } from '../../../viz/csharp/ratio-10-func-asy
   title="曲をページに分ける"
   starter="functional-and-linq/05-linq-basics/ex5.starter.cs"
   solution="functional-and-linq/05-linq-basics/ex5.cs"
-  hints={["page ページ目より前には、page - 1 ページ分の曲があります。その数だけ Skip で飛ばします。", "飛ばしたあとで Take で size 曲まで取り、最後に ToList でリストにします。順番を逆にすると、飛ばす前に取ってしまいます。"]}
+  hints={["page ページ目より前には、page - 1 ページ分の曲があります。その数を long で求め、曲の数以上なら、空のリストを返します。", "飛ばす数が曲の数より少ないときは、int に戻して Skip に渡します。飛ばしたあとで Take で size 曲まで取り、最後に ToList でリストにします。"]}
 >
 `Page` が、`page` ページ目(1 から数える)の曲を、`size` 曲までのリストにして返すようにしてください。確かめる側は、1 ページの曲数を 3 曲と 4 曲に変えて呼びます。最後のページは曲が足りず、その先のページは空になります。
+
+最後に、`int.MaxValue` ページ目も呼びます。飛ばす曲の数 `(page - 1) * size` を `int` のまま掛けると、`int` に収まらずにマイナスの値に変わり、`Skip` が何も飛ばさなくなります。そこで、`(long)(page - 1) * size` のように `long` にしてから掛けます。曲の数以上を飛ばすなら空のリストを返し、そうでなければ `(int)` で `int` に戻して `Skip` に渡します。
 
 期待される出力:
 
@@ -195,6 +199,7 @@ import { funcAsyncPracticeDiagrams } from '../../../viz/csharp/ratio-10-func-asy
 3 曲ずつ 4 ページ目: なし
 4 曲ずつ 1 ページ目: 朝,海,星,風
 4 曲ずつ 2 ページ目: 雪,月,花
+4 曲ずつ 2147483647 ページ目: なし
 ```
 </Exercise>
 
@@ -231,10 +236,13 @@ import { funcAsyncPracticeDiagrams } from '../../../viz/csharp/ratio-10-func-asy
 >
 `scores` から 60 点以上の点数だけを `Where` で選び、元の順序のまま残してください。確かめる側が `,` 区切りで 1 行に表示します。ちょうど 60 点と、1 点足りない 59 点もあります。
 
+確かめる側は、そのあとで `scores` に 61 点と 12 点を足してから、もう一度表示します。上の「遅延評価に注意する」で見たとおり、`Where` の結果は取り出すときに `scores` から選び直すので、足した 61 点も入ります。すぐに `ToList()` で保存すると、足す前の結果のままなので外れます。
+
 期待される出力:
 
 ```text
 72,88,60,95,100
+72,88,60,95,100,61
 ```
 </Exercise>
 

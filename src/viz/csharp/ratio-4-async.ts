@@ -175,10 +175,10 @@ export const asyncDiagrams = {
     edges: [['sleep', 'occupied'], ['delay', 'return'], ['occupied', 'noOther'], ['return', 'other'], ['noOther', 'sleepEnd'], ['other', 'delayEnd']],
   },
   exerciseAdd: {
-    summary: '足す演習では、頼んだ直後の Task はまだ 10 ミリ秒の待ちの途中なので IsCompleted は False です。a と b を保ったまま待ち、再開してから 2 と 9 は 11、3 と 4 は 7 を返します。',
+    summary: '足す演習では、確かめる側が合図を出すまで、最初の Task は待ちの途中なので IsCompleted は False です。a と b を保ったまま待ち、再開してから 2 と 9 は 11、3 と 4 は 7 を返します。',
     rows: [
       [{ id: 'first', label: 'pending を頼む', detail: 'a = 2 ／ b = 9' }, { id: 'second', label: '次の呼び出し', detail: 'a = 3 ／ b = 4' }],
-      [{ id: 'wait1', label: '頼んだ直後', detail: 'まだ待ちの途中 → IsCompleted は False', tone: 'accent' }, { id: 'wait2', label: 'await Delay(10)', detail: '3 と 4 を保つ' }],
+      [{ id: 'wait1', label: '合図の前', detail: 'await wait() の途中 → IsCompleted は False', tone: 'accent' }, { id: 'wait2', label: 'await wait()', detail: '10 ミリ秒待つ間も 3 と 4 を保つ' }],
       [{ id: 'add1', label: '再開して a + b', detail: '2 + 9 → 11', tone: 'value' }, { id: 'add2', label: '再開して a + b', detail: '3 + 4 → 7', tone: 'value' }],
       [{ id: 'return1', label: 'Task<int> が完了', detail: '11' }, { id: 'return2', label: 'Task<int> が完了', detail: '7' }],
       [{ id: 'out1', label: 'await で受け取って表示', detail: '2 + 9 = 11', tone: 'success' }, { id: 'out2', label: 'await で受け取って表示', detail: '3 + 4 = 7', tone: 'success' }],
@@ -198,13 +198,13 @@ export const asyncDiagrams = {
     edges: [['one', 'r1'], ['two', 'r2'], ['three', 'r3'], ['r1', 'all'], ['r2', 'all'], ['r3', 'all'], ['all', 'array'], ['array', 'join'], ['array', 'sum'], ['join', 'output'], ['sum', 'output']],
   },
   exerciseCatch: {
-    summary: '文字を 2 倍にする演習は 12 と 7 から 24 と 14 を返し、abc だけは Parse の失敗を await の行で受け取り、catch の表示へ進みます。',
+    summary: '文字を 2 倍にする演習の最初の 3 つを追います。12 と 7 は 24 と 14 を返し、abc は Parse の失敗を await の行で受け取って catch の表示へ進みます。続く x1 と -3 も同じ流れです。',
     rows: [
-      [{ id: 'twelve', label: '1 回目', detail: '12' }, { id: 'abc', label: '2 回目', detail: 'abc' }, { id: 'seven', label: '3 回目', detail: '7' }],
+      [{ id: 'twelve', label: '1 つ目', detail: '12' }, { id: 'abc', label: '2 つ目', detail: 'abc' }, { id: 'seven', label: '3 つ目', detail: '7' }],
       [{ id: 'wait12', label: 'DoubleAsync', detail: '10 ms 待つ' }, { id: 'waitAbc', label: 'DoubleAsync', detail: '10 ms 待つ' }, { id: 'wait7', label: 'DoubleAsync', detail: '10 ms 待つ' }],
       [{ id: 'parse12', label: 'Parse → 2 倍', detail: '12 → 24' }, { id: 'fail', label: 'Parse で失敗', detail: 'FormatException', tone: 'warning' }, { id: 'parse7', label: 'Parse → 2 倍', detail: '7 → 14' }],
-      [{ id: 'value12', label: 'await の結果', detail: '24', tone: 'value' }, { id: 'catch', label: 'await → catch', detail: '変換できない' }, { id: 'value7', label: 'await の結果', detail: '14', tone: 'value' }],
-      [{ id: 'out', label: '繰り返しは次の文字へ進む', detail: '12 → 24\nabc は失敗の表示\n7 → 14', tone: 'success' }],
+      [{ id: 'value12', label: 'await の結果', detail: '24', tone: 'value' }, { id: 'catch', label: 'await → catch', detail: '変換できません: abc' }, { id: 'value7', label: 'await の結果', detail: '14', tone: 'value' }],
+      [{ id: 'out', label: '次の文字列へ進む', detail: '12 -> 24\n変換できません: abc\n7 -> 14\n(このあと x1 と -3)', tone: 'success' }],
     ],
     edges: [['twelve', 'wait12'], ['abc', 'waitAbc'], ['seven', 'wait7'], ['wait12', 'parse12'], ['waitAbc', 'fail'], ['wait7', 'parse7'], ['parse12', 'value12'], ['fail', 'catch'], ['parse7', 'value7'], ['value12', 'out'], ['catch', 'out'], ['value7', 'out']],
   },

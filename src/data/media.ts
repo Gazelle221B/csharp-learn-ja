@@ -416,7 +416,7 @@ export const mediaItems: Record<MediaId, MediaItem> = {
   'yield-dispenser': {
     image: yieldDispenser,
     video: yieldDispenserVideo,
-    alt: '背の高い木の箱の口に、オレンジ色に光る玉が1つ出ていて、そばのロボットが手を伸ばしている。動画では玉がとなりのカップへ移り、箱の口に次の玉が出てくる',
+    alt: '背の高い木の箱の口に、オレンジ色に光る玉が1つ出ていて、そばのロボットが手を伸ばしている。動画ではロボットが箱のレバーを軽くたたくと、口の玉がとなりのカップに入り、箱の口に次の玉が出てくる',
     caption: '箱は、頼まれたときに玉を 1 つだけ出して待ちます。yield return も値を 1 つ渡すとそこで止まり、次を頼まれると続きから動きます。',
   },
   'linq-pipeline': {
@@ -443,7 +443,7 @@ export const mediaItems: Record<MediaId, MediaItem> = {
   'when-all-any': {
     image: whenAllAny,
     video: whenAllAnyVideo,
-    alt: '3本の長い棚の左端に、紫の砂の入った砂時計が1つずつある。右端には紫のアーチの門と、ガラスのふたの付いた小さなランプが3つ。動画では3つの砂がそれぞれ違う量ずつ落ち、すべて落ちきると3つのランプが一緒にともる',
+    alt: '3本の長い棚の左端に、紫の砂の入った砂時計が1つずつある。右端には紫のアーチの門と、ガラスのふたの付いた小さなランプが3つ。動画では3つの砂がそれぞれ違う量ずつ落ち、すべて落ちきると3つのランプがともる',
     caption: '3 つの砂時計は一緒に落ち始め、全部が落ちきってからランプがともります。これが WhenAll の待ち方です。WhenAny なら、最初の 1 つが落ちきったところで先へ進みます。',
   },
   'cancellation-token': {

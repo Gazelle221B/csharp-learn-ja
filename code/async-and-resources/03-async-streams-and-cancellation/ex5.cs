@@ -1,12 +1,22 @@
-// 確かめる側(書き換えない)。1 つ送り終えてから、次を送る
-await SendAsync("写真");
-await SendAsync("動画");
-Console.WriteLine("すべて送った");
+// 確かめる側(書き換えない)。1 つ送り終えてから、次を送る。3 つ目は、送る途中で失敗する
+await SendAsync("写真", () => { });
+await SendAsync("動画", () => { });
+try
+{
+    await SendAsync("音声", () => { throw new InvalidOperationException("音声 は途中で切れた"); });
+}
+catch (InvalidOperationException e)
+{
+    Console.WriteLine(e.Message);
+}
+Console.WriteLine("おしまい");
 
-async Task SendAsync(string name)
+// check は、送ったデータを確かめる処理。失敗すると例外を投げる
+async Task SendAsync(string name, Action check)
 {
     await using var upload = new Upload(name);
     Console.WriteLine($"{name} を送る");
+    check();
 }
 
 class Upload : IAsyncDisposable

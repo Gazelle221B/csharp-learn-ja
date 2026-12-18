@@ -1,6 +1,6 @@
 var shelf = new Shelf(2);
 
-// 確かめる側(書き換えない)。入れ子の using と、途中で起きる例外で確かめる
+// 確かめる側(書き換えない)。入れ子の using と、先に自分で返す場合と、途中で起きる例外で確かめる
 using (var a = new Loan(shelf, "図鑑"))
 {
     shelf.Show();
@@ -8,6 +8,8 @@ using (var a = new Loan(shelf, "図鑑"))
     {
         shelf.Show();
     }
+    shelf.Show();
+    a.Dispose();    // 先に自分で返す。using を抜けるときに、もう一度返してはいけない
     shelf.Show();
 }
 shelf.Show();
@@ -48,6 +50,7 @@ class Loan : IDisposable
 
     public void Dispose()
     {
-        // TODO: 借りた本を棚に返す。「図鑑 を返す」のように表示し、棚の数を 1 増やす
+        // TODO: 借りた本を棚に返す。「図鑑 を返す」のように表示し、棚の数を 1 増やす。
+        //       もう返した本なら、何もしない(返したかを覚える bool のフィールドを足す)
     }
 }

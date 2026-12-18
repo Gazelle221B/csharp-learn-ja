@@ -54,27 +54,29 @@ function rewriteAnswer(solution, edits) {
 }
 
 // 何度も使う、解答の中のまとまり。
-const shippingLambda = 'total =>\n{\n    if (total >= 3000) return 0;\n    if (total >= 1000) return 300;\n    return 500;\n};';
 const counterFire = '        if (Value == limit)\n        {\n            ReachedLimit?.Invoke(this, new LimitEventArgs(limit));\n        }';
 const stockSet = '        if (count == _count) return;\n        int old = _count;\n        _count = count;\n        OnChanged(new StockChangedEventArgs(item, old, count));';
 const truncateBody = 'public static string Truncate(this string s, int maxLength) =>\n        s.Length <= maxLength ? s : s.Substring(0, maxLength) + "...";';
 const palindromeLoop = '                for (int i = 0; i < s.Length / 2; i++)\n                {\n                    if (s[i] != s[s.Length - 1 - i]) return false;\n                }';
 const lastMatchBody = '        T result = fallback;\n        foreach (T item in source)\n        {\n            if (match(item))\n            {\n                result = item;\n            }\n        }\n        return result;';
-const countdownLoop = '    for (int i = n; i >= 1; i--)\n    {\n        yield return i;\n    }';
+const countdownLoop = '    for (int i = n; i >= 1; i--)\n    {\n        Console.WriteLine($"数える: {i}");\n        yield return i;\n    }';
+const nonEmptyLoop = '    foreach (string w in source)\n    {\n        if (w != "") yield return w;\n    }';
+const fitsLoop = '    long total = 0;\n    foreach (int value in source)\n    {\n        if (total + value > limit) yield break;\n        total += value;\n        yield return value;\n    }';
 const powersBody = '    int value = 1;\n    while (true)\n    {\n        yield return value;\n        value *= 2;\n    }';
 const fitsBody = '        if (total + value > limit) yield break;\n        total += value;\n        yield return value;';
 const ticketsLoop = '    for (int i = 1; i <= count; i++)\n    {\n        Console.WriteLine($"作る: {i}");\n        yield return i;\n    }';
 const joinExpression = 'customers.Join(\n    orders,\n    c => c.Id,\n    o => o.CustomerId,\n    (c, o) => $"{c.Name}: {o.Item}")';
 const doorUsing = '    using (var door = new Door())\n    {\n        Console.WriteLine("中に入る");\n        if (forgot) throw new InvalidOperationException("忘れ物");\n    }';
-const doorBody = '        Console.WriteLine("中に入る");\n        if (forgot) throw new InvalidOperationException("忘れ物");';
 const trays = '    using var a = new Tray("A");\n    using var b = new Tray("B");\n    using var c = new Tray("C");';
 const panBlock = '    {\n        using var pan = new Burner("フライパン");\n        Console.WriteLine("野菜を炒める");\n    }';
 const doubleTry = '        int value = await DoubleAsync(text);\n        Console.WriteLine($"{text} -> {value}");';
 const firstReply = '    Task<string> first = await Task.WhenAny(a, b);\n    return await first;';
 const squaresLoop = '    await foreach (var (n, square) in SquaresAsync(count))\n    {\n        Console.WriteLine($"{n} -> {square}");\n    }';
-const evensLoop = '    for (int n = 2; n <= max; n += 2)\n    {\n        await Task.Delay(5);\n        yield return n;\n    }';
+const evensLoop = '    for (int n = 2; n <= max; n += 2)\n    {\n        await rest();\n        yield return n;\n    }';
 const packCheck = '        if (token.IsCancellationRequested) return $"{i - 1} 箱で中止";\n        Console.WriteLine($"{i} 箱目を詰めた");\n        onPacked(i);';
-const sendBody = '    await using var upload = new Upload(name);\n    Console.WriteLine($"{name} を送る");';
+const sendBody = '    await using var upload = new Upload(name);\n    Console.WriteLine($"{name} を送る");\n    check();';
+const brewBody = '    Console.WriteLine($"{tea}: お湯を沸かし始める");\n    await boil();';
+const traysWork = trays + '\n    Console.WriteLine($"{label}の処理");\n    step();';
 
 /**
  * 名前: 置き換えの一覧。1 組だけのときも配列の配列で書く。
@@ -112,6 +114,8 @@ const mistakes = {
     'コピーする変数をループの外に置いた': [['List<Func<string>> calls = [];\nfor (int i = 1; i <= 4; i++)\n{\n    int number = i;', 'List<Func<string>> calls = [];\nint number = 0;\nfor (int i = 1; i <= 4; i++)\n{\n    number = i;']],
     '1 ずれた番号をコピーした': [['int number = i;', 'int number = i + 1;']],
     '4 番を作らなかった': [['i <= 4', 'i < 4']],
+    // 逆の順に呼ぶので、呼ぶたびに 1 つの変数を増やす書き方は 1、2、3、4 の順になってしまう。
+    '1 つの変数を呼ぶたびに増やした': [['for (int i = 1; i <= 4; i++)\n{\n    int number = i;\n    calls.Add(() => $"{number} 番の方どうぞ");\n}', 'int number = 0;\nfor (int i = 1; i <= 4; i++)\n{\n    calls.Add(() => $"{++number} 番の方どうぞ");\n}']],
   },
 
   'functional-and-linq/02-events/ex1': {
@@ -124,6 +128,9 @@ const mistakes = {
     '上限の倍数のたびに知らせた': [['Value == limit', 'Value % limit == 0']],
     '条件を調べずに毎回知らせた': [[counterFire, '        ReachedLimit?.Invoke(this, new LimitEventArgs(limit));']],
     '運ぶ上限の値が違う': [['new LimitEventArgs(limit)', 'new LimitEventArgs(5)']],
+    // 知らせを受けた時点の Value を表示するので、1 回遅れて知らせると値がずれ、上限 5 では知らせが来ない。
+    '上限を 1 つ過ぎてから知らせた': [['Value == limit', 'Value == limit + 1']],
+    '増やす前に知らせた': [['        Value++;\n' + counterFire, counterFire.replace('Value == limit', 'Value + 1 == limit') + '\n        Value++;']],
   },
   'functional-and-linq/02-events/ex3': {
     '記録のほうを外した': [['news.Published -= reader;', 'news.Published -= archive;']],
@@ -137,6 +144,8 @@ const mistakes = {
     '前の値を覚える前に書き換えた': [['        int old = _count;\n        _count = count;', '        _count = count;\n        int old = _count;']],
     '前と後を逆に渡した': [['new StockChangedEventArgs(item, old, count)', 'new StockChangedEventArgs(item, count, old)']],
     '変わったときに止めた': [['if (count == _count) return;', 'if (count != _count) return;']],
+    // 知らせを受けた側が Count を読むので、書き換える前に知らせると前の数が見えてしまう。
+    '書き換える前に知らせた': [[stockSet, '        if (count == _count) return;\n        int old = _count;\n        OnChanged(new StockChangedEventArgs(item, old, count));\n        _count = count;']],
   },
   'functional-and-linq/02-events/ex5': {
     // event を付けたままでは = が書けない(compileErrors で確かめる)。付け忘れると、上書きで受付が消える。
@@ -168,6 +177,8 @@ const mistakes = {
     '条件を調べずに入れ替えた': [['            if (match(item))\n            {\n                result = item;\n            }', '            result = item;']],
     '見つからないときに型の既定値を返した': [['T result = fallback;', 'T result = default!;']],
     '条件に合わないものを選んだ': [['if (match(item))', 'if (!match(item))']],
+    '先頭を飛ばして調べた': [['foreach (T item in source)', 'foreach (T item in source.Skip(1))']],
+    '空のときに型の既定値を返した': [['        T result = fallback;\n', '        if (!source.Any()) return default!;\n        T result = fallback;\n']],
   },
   'functional-and-linq/03-extension-methods/ex5': {
     '* を 1 つ多く付けた': [['i < s.Length - 4', 'i < s.Length - 3']],
@@ -181,18 +192,23 @@ const mistakes = {
     '1 を返さなかった': [['i >= 1', 'i > 1']],
     '小さい順に返した': [['for (int i = n; i >= 1; i--)', 'for (int i = 1; i <= n; i++)']],
     '1 つ少ないところから数えた': [['int i = n;', 'int i = n - 1;']],
+    '先にリストへ全部数えた': [[countdownLoop, '    List<int> counted = [];\n    for (int i = n; i >= 1; i--)\n    {\n        Console.WriteLine($"数える: {i}");\n        counted.Add(i);\n    }\n    return counted;']],
+    '渡したあとで表示した': [['        Console.WriteLine($"数える: {i}");\n        yield return i;', '        yield return i;\n        Console.WriteLine($"数える: {i}");']],
   },
   'functional-and-linq/04-iterators/ex2': {
     '空白 1 文字も取り除いた': [['w != ""', 'w.Trim() != ""']],
     '空文字列だけを返した': [['w != ""', 'w == ""']],
     '2 文字以上だけにした': [['w != ""', 'w.Length > 1']],
     '何も取り除かなかった': [['if (w != "") yield return w;', 'yield return w;']],
+    // 全部を先に読むと、止めたあとの所で例外が起きる。
+    '先にリストへ全部集めた': [[nonEmptyLoop, '    List<string> kept = [];\n    foreach (string w in source)\n    {\n        if (w != "") kept.Add(w);\n    }\n    return kept;']],
   },
   'functional-and-linq/04-iterators/ex3': {
     '2 ずつ足した': [['value *= 2;', 'value += 2;']],
     '2 から始めた': [['int value = 1;', 'int value = 2;']],
     '先に 2 倍してから返した': [['        yield return value;\n        value *= 2;', '        value *= 2;\n        yield return value;']],
     '3 倍した': [['value *= 2;', 'value *= 3;']],
+    '100 未満だけ作った': [['    while (true)\n', '    while (value < 100)\n']],
   },
   'functional-and-linq/04-iterators/ex4': {
     '入らない値を飛ばして続けた': [['yield break;', 'continue;']],
@@ -200,6 +216,10 @@ const mistakes = {
     '返してから調べた': [[fitsBody, '        total += value;\n        yield return value;\n        if (total > limit) yield break;']],
     '合計に足し忘れた': [['        total += value;\n', '']],
     '1 つの値だけを上限と比べた': [['total + value > limit', 'value > limit']],
+    // int.MaxValue に 1 を足すと、int の合計はマイナスに回り込み、上限を超えたと分からない。
+    '合計を int で数えた': [['long total = 0;', 'int total = 0;']],
+    // 全部を先に集めると、財布から出す表示が、受け取った表示より先にまとめて出る。
+    '先にリストへ全部集めた': [[fitsLoop, '    List<int> fits = [];\n    long total = 0;\n    foreach (int value in source)\n    {\n        if (total + value > limit) break;\n        total += value;\n        fits.Add(value);\n    }\n    return fits;']],
   },
   'functional-and-linq/04-iterators/ex5': {
     '渡したあとで表示した': [['        Console.WriteLine($"作る: {i}");\n        yield return i;', '        yield return i;\n        Console.WriteLine($"作る: {i}");']],
@@ -213,6 +233,8 @@ const mistakes = {
     '不合格のほうを選んだ': [['s >= 60', 's < 60']],
     '59 点も入れた': [['s >= 60', 's >= 59']],
     '100 点を落とした': [['s >= 60', 's >= 60 && s < 100']],
+    // 確かめる側が、あとで scores に点数を足す。先に保存すると、足した 61 点が選ばれない。
+    'すぐに ToList で保存した': [['scores.Where(s => s >= 60);', 'scores.Where(s => s >= 60).ToList();']],
   },
   'functional-and-linq/05-linq-basics/ex2': {
     '長さだけで並べた': [['.ThenBy(w => w, StringComparer.Ordinal)', '']],
@@ -233,12 +255,18 @@ const mistakes = {
     '全部を調べるのに Any を使った': [['waits.All(w => w < 60)', 'waits.Any(w => w < 60)']],
     '60 分ちょうども短いとした': [['w < 60', 'w <= 60']],
     '空きを All で調べた': [['waits.Any(w => w == 0)', 'waits.All(w => w == 0)']],
+    '並べ替えてから最初を選んだ': [['waits.FirstOrDefault(w => w >= 30, -1)', 'waits.OrderBy(w => w).FirstOrDefault(w => w >= 30, -1)']],
+    // 空の並びでは First が例外を投げる。12, 65, 31 では先頭の 12 だけを見てしまう。
+    '先頭だけを 60 分と比べた': [['waits.All(w => w < 60)', 'waits.First() < 60']],
+    '60 分ちょうどがないかだけを調べた': [['waits.All(w => w < 60)', '!waits.Any(w => w == 60)']],
   },
   'functional-and-linq/05-linq-basics/ex5': {
-    'ページ番号をそのまま掛けた': [['(page - 1) * size', 'page * size']],
-    '先に取ってから飛ばした': [['items.Skip((page - 1) * size).Take(size)', 'items.Take(size).Skip((page - 1) * size)']],
-    '飛ばす数に size を掛け忘れた': [['Skip((page - 1) * size)', 'Skip(page - 1)']],
+    'ページ番号をそのまま掛けた': [['(long)(page - 1) * size', '(long)page * size']],
+    '先に取ってから飛ばした': [['items.Skip((int)offset).Take(size)', 'items.Take(size).Skip((int)offset)']],
+    '飛ばす数に size を掛け忘れた': [['(long)(page - 1) * size', '(long)(page - 1)']],
     'いつも 3 曲取った': [['Take(size)', 'Take(3)']],
+    // (int.MaxValue - 1) * 4 は int に収まらず -8 に回り込むので、Skip が何も飛ばさない。
+    '飛ばす数を int のまま掛けた': [['long offset = (long)(page - 1) * size;', 'int offset = (page - 1) * size;']],
   },
   'functional-and-linq/06-linq-advanced/ex1': {
     '並べ替えなかった': [['.OrderBy(g => g.Key)', '']],
@@ -251,12 +279,16 @@ const mistakes = {
     '表示する前に番号を並べ替えた': [['in ids.Zip(names))', 'in ids.Order().Zip(names))']],
     '名前を 1 つずらした': [['var dict = ids.Zip(names)', 'var dict = ids.Zip(names.Skip(1))']],
     '名前と番号を逆に表示した': [['$"{id}={name}"', '$"{name}={id}"']],
+    '101 の名前だけを書き換えた': [['p => p.Second)', 'p => p.First == 101 ? "冬" : p.Second)']],
   },
   'functional-and-linq/06-linq-advanced/ex3': {
     '2 人ちょうどのチームを落とした': [['t.Members.Length >= 2', 't.Members.Length > 2']],
     '1 人のチームも入れた': [['t.Members.Length >= 2', 't.Members.Length >= 1']],
     'メンバーの代わりにチーム名を並べた': [['teams.SelectMany(t => t.Members)', 'teams.Select(t => t.Name)']],
     '名前の代わりに先頭のメンバーを並べた': [['Select(t => t.Name)', 'Select(t => t.Members[0])']],
+    // 確かめる側が、あとで白のチームを足す。先に保存すると、白のメンバーと名前が入らない。
+    'メンバーをすぐに ToList で保存した': [['teams.SelectMany(t => t.Members);', 'teams.SelectMany(t => t.Members).ToList();']],
+    'チームの名前をすぐに ToList で保存した': [['.Select(t => t.Name);', '.Select(t => t.Name).ToList();']],
   },
   'functional-and-linq/06-linq-advanced/ex4': {
     '注文の側から結び付けた': [[joinExpression, 'orders.Join(\n    customers,\n    o => o.CustomerId,\n    c => c.Id,\n    (o, c) => $"{c.Name}: {o.Item}")']],
@@ -267,8 +299,11 @@ const mistakes = {
   'functional-and-linq/06-linq-advanced/ex5': {
     'ToList を付け忘れた': [['}).ToList();', '});']],
     'Select の前に ToList した': [['prices.Select(p =>', 'prices.ToList().Select(p =>'], ['}).ToList();', '});']],
-    '先に 10 で割った': [['p * 11 / 10', 'p / 10 * 11']],
+    '先に 10 で割った': [['p + p / 10', 'p / 10 * 11']],
     '数え忘れた': [['    calls++;\n', '']],
+    // 200_000_000 * 11 は int に収まらないので、マイナスの値に回り込む。
+    '11 倍してから 10 で割った': [['p + p / 10', 'p * 11 / 10']],
+    '110 倍してから 100 で割った': [['p + p / 10', 'p * 110 / 100']],
   },
 
   'async-and-resources/01-dispose-and-using/ex1': {
@@ -282,6 +317,8 @@ const mistakes = {
     '作る順番を逆にした': [[trays, '    using var c = new Tray("C");\n    using var b = new Tray("B");\n    using var a = new Tray("A");']],
     '取得する前に処理した': [[trays + '\n    Console.WriteLine($"{label}の処理");', '    Console.WriteLine($"{label}の処理");\n' + trays]],
     'C にだけ using を付け忘れた': [['using var c', 'var c']],
+    // 2 回目は step が例外を投げるので、最後に並べた Dispose まで進まない。
+    'using を使わず、最後に自分で Dispose した': [[traysWork, '    var a = new Tray("A");\n    var b = new Tray("B");\n    var c = new Tray("C");\n    Console.WriteLine($"{label}の処理");\n    step();\n    c.Dispose();\n    b.Dispose();\n    a.Dispose();']],
   },
   'async-and-resources/01-dispose-and-using/ex3': {
     '2 回目を止めなかった': [['        if (_disposed) return;\n', '']],
@@ -294,6 +331,9 @@ const mistakes = {
     '返すときも減らした': [['_shelf.Count++;', '_shelf.Count--;']],
     '返したことを表示し忘れた': [['        Console.WriteLine($"{_title} を返す");\n', '']],
     'いつも 2 冊に戻した': [['_shelf.Count++;', '_shelf.Count = 2;']],
+    // 確かめる側が using の中で a.Dispose() を呼ぶので、2 回目を止めないと図鑑を 2 回返して 3 冊になる。
+    '2 回目を止めなかった': [['        if (_disposed) return;\n', '']],
+    '返した印を付け忘れた': [['        _disposed = true;\n', '']],
   },
   'async-and-resources/01-dispose-and-using/ex5': {
     '波かっこを付けなかった': [[panBlock, '    using var pan = new Burner("フライパン");\n    Console.WriteLine("野菜を炒める");']],
@@ -302,10 +342,12 @@ const mistakes = {
     'フライパンを自分でも止めた': [['        Console.WriteLine("野菜を炒める");\n', '        Console.WriteLine("野菜を炒める");\n        pan.Dispose();\n']],
   },
 
+  // 合図は確かめる側が出すので、.Wait() で止まって待つ答案は、合図が来ないまま終わらない。
+  // 終わらない答案はここに入れられないので、.Result と .Wait() は本文で理由を説明する。
   'async-and-resources/02-async-await/ex1': {
-    '待たなかった': [['    await Task.Delay(10);\n', '']],
-    'await を付け忘れた': [['await Task.Delay(10);', 'Task.Delay(10);']],
-    '止まって待った': [['await Task.Delay(10);', 'Task.Delay(10).Wait();']],
+    '待たなかった': [['    await wait();\n', '']],
+    'await を付け忘れた': [['await wait();', 'wait();']],
+    '待たずに、終わった Task で返した': [['    await wait();\n    return a + b;', '    return await Task.FromResult(a + b);']],
     '掛け算にした': [['return a + b;', 'return a * b;']],
   },
   'async-and-resources/02-async-await/ex2': {
@@ -322,9 +364,9 @@ const mistakes = {
     'await の代わりに Result で待った': [['await DoubleAsync(text)', 'DoubleAsync(text).Result']],
   },
   'async-and-resources/02-async-await/ex4': {
-    '待ってから沸かし始めた': [['    Console.WriteLine($"{tea}: お湯を沸かし始める");\n    await Task.Delay(ms);', '    await Task.Delay(ms);\n    Console.WriteLine($"{tea}: お湯を沸かし始める");']],
-    '待たなかった': [['    await Task.Delay(ms);\n', '']],
-    '止まって待った': [['await Task.Delay(ms);', 'Task.Delay(ms).Wait();']],
+    '待ってから沸かし始めた': [[brewBody, '    await boil();\n    Console.WriteLine($"{tea}: お湯を沸かし始める");']],
+    '待たなかった': [['    await boil();\n', '']],
+    'await を付け忘れた': [['await boil();', 'boil();']],
     'いつも緑茶を返した': [['return tea;', 'return "緑茶";']],
   },
   'async-and-resources/02-async-await/ex5': {
@@ -332,6 +374,8 @@ const mistakes = {
     'いつも a を返した': [['return await first;', 'return await a;']],
     '両方を待って先頭を返した': [[firstReply, '    string[] both = await Task.WhenAll(a, b);\n    return both[0];']],
     '先に終わらなかったほうを返した': [['return await first;', 'return first == a ? await b : await a;']],
+    // 確かめる側は、片方だけが届いた時点で決まったかを見る。そのあと残りも届けるので、どの答案も終わる。
+    'WhenAny のあとで、両方を待った': [['    return await first;', '    await Task.WhenAll(a, b);\n    return await first;']],
   },
   'async-and-resources/03-async-streams-and-cancellation/ex1': {
     '数と 2 乗を逆に表示した': [['$"{n} -> {square}"', '$"{square} -> {n}"']],
@@ -344,6 +388,8 @@ const mistakes = {
     '0 から始めた': [['int n = 2;', 'int n = 0;']],
     '1 ずつ進めた': [['n += 2', 'n++']],
     '集めずに最後の 1 つだけを残した': [['        values.Add(value);\n', '        values.Clear();\n        values.Add(value);\n']],
+    // await がないと、合図を待たずに最後まで進むので、合図の前に集め終わってしまう。
+    '一休みを await しなかった': [['await rest();', 'rest();']],
   },
   'async-and-resources/03-async-streams-and-cancellation/ex3': {
     // 止める値を外す間違い(n == 0 など)は終わらないので、ここには入れない。
@@ -357,12 +403,17 @@ const mistakes = {
     '中止した箱の数を 1 つ多く数えた': [['{i - 1} 箱で中止', '{i} 箱で中止']],
     '調べ忘れた': [['        if (token.IsCancellationRequested) return $"{i - 1} 箱で中止";\n', '']],
     '例外を投げて止めた': [['        if (token.IsCancellationRequested) return $"{i - 1} 箱で中止";', '        token.ThrowIfCancellationRequested();']],
+    // 詰める前に調べないので、始める前から頼まれていても 1 箱詰め、最後の箱のあとでも中止と答える。
+    '詰めたあとに調べた': [[packCheck, '        Console.WriteLine($"{i} 箱目を詰めた");\n        onPacked(i);\n        if (token.IsCancellationRequested) return $"{i} 箱で中止";']],
+    '2 箱で中止と決め打ちした': [['return $"{i - 1} 箱で中止";', 'return "2 箱で中止";']],
   },
   'async-and-resources/03-async-streams-and-cancellation/ex5': {
     '後片付けを待たなかった': [['await using var upload', 'var upload'], ['    Console.WriteLine($"{name} を送る");\n', '    Console.WriteLine($"{name} を送る");\n    _ = upload.DisposeAsync();\n']],
     '後片付けを書き忘れた': [['await using var upload', 'var upload']],
-    '送る前に切った': [[sendBody, '    await using (var upload = new Upload(name))\n    {\n    }\n    Console.WriteLine($"{name} を送る");']],
+    '送る前に切った': [[sendBody, '    await using (var upload = new Upload(name))\n    {\n    }\n    Console.WriteLine($"{name} を送る");\n    check();']],
     '自分でも後片付けを呼んだ': [['    Console.WriteLine($"{name} を送る");\n', '    Console.WriteLine($"{name} を送る");\n    await upload.DisposeAsync();\n']],
+    // 3 つ目は check が例外を投げるので、最後に書いた後片付けまで進まない。
+    'await using を使わず、最後に自分で後片付けを待った': [[sendBody, '    var upload = new Upload(name);\n    Console.WriteLine($"{name} を送る");\n    check();\n    await upload.DisposeAsync();']],
   },
 };
 
@@ -372,7 +423,6 @@ const alternatives = {
   'functional-and-linq/01-delegates-and-lambdas/ex2': { 'いったん変数に入れてから返す': [['    return x => x * factor;', '    Func<int, int> result = x => factor * x;\n    return result;']] },
   'functional-and-linq/01-delegates-and-lambdas/ex3': { '途中の値に名前を付ける': [['    return x => second(first(x));', '    return x =>\n    {\n        int middle = first(x);\n        return second(middle);\n    };']] },
   'functional-and-linq/01-delegates-and-lambdas/ex4': {
-    '条件演算子の式 1 つで書く': [[shippingLambda, 'total => total >= 3000 ? 0 : total >= 1000 ? 300 : 500;']],
     '安いほうから調べる': [['    if (total >= 3000) return 0;\n    if (total >= 1000) return 300;\n    return 500;', '    if (total < 1000) return 500;\n    if (total < 3000) return 300;\n    return 0;']],
   },
   'functional-and-linq/01-delegates-and-lambdas/ex5': { '文を先に作ってコピーする': [['    int number = i;\n    calls.Add(() => $"{number} 番の方どうぞ");', '    string text = $"{i} 番の方どうぞ";\n    calls.Add(() => text);']] },
@@ -386,7 +436,7 @@ const alternatives = {
     '今の値を運ぶ': [['new LimitEventArgs(limit)', 'new LimitEventArgs(Value)']],
   },
   'functional-and-linq/02-events/ex3': { '記録をいったん外して、また登録する': [['news.Published -= reader;', 'news.Published -= reader;\nnews.Published -= archive;\nnews.Published += archive;']] },
-  'functional-and-linq/02-events/ex4': { '変わったときだけ中に入る': [[stockSet, '        if (count != _count)\n        {\n            OnChanged(new StockChangedEventArgs(item, _count, count));\n            _count = count;\n        }']] },
+  'functional-and-linq/02-events/ex4': { '変わったときだけ中に入る': [[stockSet, '        if (count != _count)\n        {\n            int old = _count;\n            _count = count;\n            OnChanged(new StockChangedEventArgs(item, old, count));\n        }']] },
   'functional-and-linq/02-events/ex5': { '波かっこのラムダ式': [['bell.Rang += (sender, e) => Console.WriteLine("受付: 玄関へ向かう");', 'bell.Rang += (sender, e) =>\n{\n    Console.WriteLine("受付: 玄関へ向かう");\n};']] },
 
   'functional-and-linq/03-extension-methods/ex1': { '割り切れなくないか': [['n % 2 == 0', '!(n % 2 != 0)']], '2 で割って掛け戻す': [['n % 2 == 0', 'n / 2 * 2 == n']] },
@@ -401,10 +451,13 @@ const alternatives = {
     '* の数から残す位置を決める': [['s.Substring(s.Length - 4)', 's.Substring(stars.Length)']],
   },
 
-  'functional-and-linq/04-iterators/ex1': { 'while で数える': [[countdownLoop, '    while (n > 0)\n    {\n        yield return n;\n        n--;\n    }']] },
+  'functional-and-linq/04-iterators/ex1': { 'while で数える': [[countdownLoop, '    while (n > 0)\n    {\n        Console.WriteLine($"数える: {n}");\n        yield return n;\n        n--;\n    }']] },
   'functional-and-linq/04-iterators/ex2': { '長さで調べる': [['w != ""', 'w.Length > 0']], 'IsNullOrEmpty で調べる': [['w != ""', '!string.IsNullOrEmpty(w)']] },
   'functional-and-linq/04-iterators/ex3': { 'for の更新で 2 倍する': [[powersBody, '    for (int value = 1; ; value *= 2)\n    {\n        yield return value;\n    }']] },
-  'functional-and-linq/04-iterators/ex4': { '足してから調べる': [[fitsBody, '        total += value;\n        if (total > limit) yield break;\n        yield return value;']] },
+  'functional-and-linq/04-iterators/ex4': {
+    '足してから調べる': [[fitsBody, '        total += value;\n        if (total > limit) yield break;\n        yield return value;']],
+    '残りの余裕と比べる': [['if (total + value > limit) yield break;', 'if (value > limit - total) yield break;']],
+  },
   'functional-and-linq/04-iterators/ex5': { 'while で数える': [[ticketsLoop, '    int i = 1;\n    while (i <= count)\n    {\n        Console.WriteLine($"作る: {i}");\n        yield return i;\n        i++;\n    }']] },
 
   'functional-and-linq/05-linq-basics/ex1': { '60 未満でないもの': [['s >= 60', '!(s < 60)']], '左に 60 を書く': [['s >= 60', '60 <= s']] },
@@ -414,41 +467,42 @@ const alternatives = {
     'Contains で 0 を探す': [['waits.Any(w => w == 0)', 'waits.Contains(0)']],
     '60 分以上が 1 つもないか': [['waits.All(w => w < 60)', '!waits.Any(w => w >= 60)']],
   },
-  'functional-and-linq/05-linq-basics/ex5': { '多めに取ってから飛ばす': [['items.Skip((page - 1) * size).Take(size)', 'items.Take(page * size).Skip((page - 1) * size)']] },
+  'functional-and-linq/05-linq-basics/ex5': { '多めに取ってから飛ばす': [['items.Skip((int)offset).Take(size)', 'items.Take((int)offset + size).Skip((int)offset)']] },
   'functional-and-linq/06-linq-advanced/ex1': { '先に単語を並べてからまとめる': [['words.GroupBy(w => w[0]).OrderBy(g => g.Key)', 'words.OrderBy(w => w).GroupBy(w => w[0])']] },
   'functional-and-linq/06-linq-advanced/ex2': {
-    'foreach で辞書に入れる': [['var dict = ids.Zip(names).ToDictionary(p => p.First, p => p.Second);', 'var dict = new Dictionary<int, string>();\nforeach (var (id, name) in ids.Zip(names))\n{\n    dict[id] = name;\n}']],
-    'for で番号を数えて表示する': [['foreach (var (id, name) in ids.Zip(names))\n{\n    Console.WriteLine($"{id}={name}");\n}', 'for (int i = 0; i < ids.Length; i++)\n{\n    Console.WriteLine($"{ids[i]}={names[i]}");\n}']],
+    // ToDictionary と同じく、同じ番号が 2 回来たら例外になる Add で入れる。
+    'foreach で辞書に Add する': [['var dict = ids.Zip(names).ToDictionary(p => p.First, p => p.Second);', 'var dict = new Dictionary<int, string>();\nforeach (var (id, name) in ids.Zip(names))\n{\n    dict.Add(id, name);\n}']],
+    '組に長い名前を付ける': [['ToDictionary(p => p.First, p => p.Second)', 'ToDictionary(pair => pair.First, pair => pair.Second)']],
   },
   'functional-and-linq/06-linq-advanced/ex3': {
     '1 人より多い': [['t.Members.Length >= 2', 't.Members.Length > 1']],
     'Count() で数える': [['t.Members.Length >= 2', 't.Members.Count() >= 2']],
   },
-  'functional-and-linq/06-linq-advanced/ex4': { '顧客ごとに番号の合う注文を探す': [[joinExpression, 'customers.SelectMany(c => orders.Where(o => o.CustomerId == c.Id), (c, o) => $"{c.Name}: {o.Item}")']] },
+  'functional-and-linq/06-linq-advanced/ex4': { 'ラムダ式の引数に長い名前を付ける': [[joinExpression, 'customers.Join(\n    orders,\n    customer => customer.Id,\n    order => order.CustomerId,\n    (customer, order) => customer.Name + ": " + order.Item)']] },
   'functional-and-linq/06-linq-advanced/ex5': { '配列にする': [['}).ToList();', '}).ToArray();']] },
 
   'async-and-resources/01-dispose-and-using/ex1': {
-    'using 宣言で書く': [[doorUsing, '    using var door = new Door();\n' + doorBody.replaceAll('        ', '    ')]],
-    'try と finally で書く': [[doorUsing, '    var door = new Door();\n    try\n    {\n' + doorBody + '\n    }\n    finally\n    {\n        door.Dispose();\n    }']],
+    '変数の型を書く': [['using (var door = new Door())', 'using (Door door = new Door())']],
   },
-  'async-and-resources/01-dispose-and-using/ex2': { 'using 文を重ねる': [[trays + '\n    Console.WriteLine($"{label}の処理");', '    using (var a = new Tray("A"))\n    using (var b = new Tray("B"))\n    using (var c = new Tray("C"))\n    {\n        Console.WriteLine($"{label}の処理");\n    }']] },
+  'async-and-resources/01-dispose-and-using/ex2': { '変数の型を書く': [['using var a = new Tray("A");', 'using Tray a = new Tray("A");'], ['using var b = new Tray("B");', 'using Tray b = new Tray("B");'], ['using var c = new Tray("C");', 'using Tray c = new Tray("C");']] },
   'async-and-resources/01-dispose-and-using/ex3': { 'まだのときだけ中に入る': [['        if (_disposed) return;\n        _disposed = true;\n        Console.WriteLine($"{_name} 切断");', '        if (!_disposed)\n        {\n            _disposed = true;\n            Console.WriteLine($"{_name} 切断");\n        }']] },
   'async-and-resources/01-dispose-and-using/ex4': {
     '+= 1 で戻す': [['_shelf.Count++;', '_shelf.Count += 1;']],
     '表示してから戻す': [['        _shelf.Count++;\n        Console.WriteLine($"{_title} を返す");', '        Console.WriteLine($"{_title} を返す");\n        _shelf.Count++;']],
+    'まだのときだけ中に入る': [['        if (_disposed) return;\n        _disposed = true;\n        _shelf.Count++;\n        Console.WriteLine($"{_title} を返す");', '        if (!_disposed)\n        {\n            _disposed = true;\n            _shelf.Count++;\n            Console.WriteLine($"{_title} を返す");\n        }']],
   },
   'async-and-resources/01-dispose-and-using/ex5': { 'using 文で書く': [[panBlock, '    using (var pan = new Burner("フライパン"))\n    {\n        Console.WriteLine("野菜を炒める");\n    }']] },
 
-  'async-and-resources/02-async-await/ex1': { '先に足してから待つ': [['    await Task.Delay(10);\n    return a + b;', '    int sum = a + b;\n    await Task.Delay(10);\n    return sum;']] },
-  'async-and-resources/02-async-await/ex2': { '1 つずつ await する': [['int[] results = await Task.WhenAll(t3, t1, t2);', 'int[] results = [await t3, await t1, await t2];']] },
+  'async-and-resources/02-async-await/ex1': { '先に足してから待つ': [['    await wait();\n    return a + b;', '    int sum = a + b;\n    await wait();\n    return sum;']] },
+  'async-and-resources/02-async-await/ex2': { 'まとめた Task を変数に入れてから待つ': [['int[] results = await Task.WhenAll(t3, t1, t2);', 'Task<int[]> all = Task.WhenAll(t3, t1, t2);\nint[] results = await all;']] },
   'async-and-resources/02-async-await/ex3': { '表示の中で await する': [[doubleTry, '        Console.WriteLine($"{text} -> {await DoubleAsync(text)}");']] },
   'async-and-resources/02-async-await/ex4': { '表示する文を先に作る': [['    Console.WriteLine($"{tea}: お湯が沸いた");', '    string message = $"{tea}: お湯が沸いた";\n    Console.WriteLine(message);']] },
   'async-and-resources/02-async-await/ex5': { 'await を 2 つ重ねる': [[firstReply, '    return await await Task.WhenAny(a, b);']] },
   'async-and-resources/03-async-streams-and-cancellation/ex1': { '分解せずに名前で読む': [[squaresLoop, '    await foreach (var pair in SquaresAsync(count))\n    {\n        Console.WriteLine($"{pair.N} -> {pair.Square}");\n    }']] },
-  'async-and-resources/03-async-streams-and-cancellation/ex2': { '1 ずつ数えて偶数だけ返す': [[evensLoop, '    for (int n = 1; n <= max; n++)\n    {\n        if (n % 2 != 0) continue;\n        await Task.Delay(5);\n        yield return n;\n    }']] },
+  'async-and-resources/03-async-streams-and-cancellation/ex2': { '1 ずつ数えて偶数だけ返す': [[evensLoop, '    for (int n = 1; n <= max; n++)\n    {\n        if (n % 2 != 0) continue;\n        await rest();\n        yield return n;\n    }']] },
   'async-and-resources/03-async-streams-and-cancellation/ex3': { '止める値以上で頼む': [['n == stop', 'n >= stop']] },
-  'async-and-resources/03-async-streams-and-cancellation/ex4': { '詰めたあとに調べる': [[packCheck, '        Console.WriteLine($"{i} 箱目を詰めた");\n        onPacked(i);\n        if (token.IsCancellationRequested) return $"{i} 箱で中止";']] },
-  'async-and-resources/03-async-streams-and-cancellation/ex5': { 'await using 文で書く': [[sendBody, '    await using (var upload = new Upload(name))\n    {\n        Console.WriteLine($"{name} を送る");\n    }']] },
+  'async-and-resources/03-async-streams-and-cancellation/ex4': { '詰めた数を変数に入れてから返す': [['        if (token.IsCancellationRequested) return $"{i - 1} 箱で中止";', '        if (token.IsCancellationRequested)\n        {\n            int packed = i - 1;\n            return $"{packed} 箱で中止";\n        }']] },
+  'async-and-resources/03-async-streams-and-cancellation/ex5': { 'await using 文で書く': [[sendBody, '    await using (var upload = new Upload(name))\n    {\n        Console.WriteLine($"{name} を送る");\n        check();\n    }']] },
 };
 
 /**
@@ -461,7 +515,7 @@ const alternatives = {
  */
 const noEventDoor = [['public event EventHandler? Opened;', 'public EventHandler? Opened;']];
 const noEventBell = [['public event EventHandler? Rang;', 'public EventHandler? Rang;']];
-const leverInsteadOfToken = [['CancellationToken token', 'CancellationTokenSource token'], ['cts.Token', 'cts'], ['calm.Token', 'calm']];
+const leverInsteadOfToken = [['CancellationToken token', 'CancellationTokenSource token'], ['cts.Token', 'cts'], ['early.Token', 'early'], ['calm.Token', 'calm']];
 const compileErrors = {
   'functional-and-linq/02-events/ex1': {
     'event は外から直接呼べない': { edits: [['class Door', 'door.Opened?.Invoke(door, EventArgs.Empty);\n\nclass Door']], errors: 'CS0070', loose: noEventDoor },
@@ -472,7 +526,7 @@ const compileErrors = {
     '= で登録すると、前の登録を消してしまう書き方になるので通らない': { edits: [['bell.Rang += (sender, e) => Console.WriteLine("記録', 'bell.Rang = (sender, e) => Console.WriteLine("記録']], errors: 'CS0070', loose: noEventBell },
   },
   'functional-and-linq/03-extension-methods/ex4': {
-    'this がないと、拡張メソッドとして呼べない': { edits: [['(this IEnumerable<T> source', '(IEnumerable<T> source']], errors: ['CS1061', 'CS1061', 'CS1061', 'CS1061', 'CS1061'] },
+    'this がないと、拡張メソッドとして呼べない': { edits: [['(this IEnumerable<T> source', '(IEnumerable<T> source']], errors: ['CS1061', 'CS1061', 'CS1061', 'CS1061', 'CS1061', 'CS1061', 'CS1061'] },
     '整数の並びに、文字列の代わりの値はまぜられない': { edits: [['static class SequenceExtensions', 'Console.WriteLine(temps.LastMatch(t => t > 0, "なし"));\n\nstatic class SequenceExtensions']], errors: 'CS0411' },
   },
   'functional-and-linq/04-iterators/ex5': {

@@ -3,6 +3,8 @@ Report([12, 0, 35, 8, 40]);
 Report([5, 10]);
 Report([60, 0]);
 Report([30]);
+Report([12, 65, 31]);
+Report([]);
 
 void Report(int[] waits)
 {

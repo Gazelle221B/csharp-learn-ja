@@ -134,16 +134,26 @@ import { funcAsyncPracticeDiagrams } from '../../../viz/csharp/ratio-10-func-asy
 
 <ConceptDiagram diagram={asyncDiagrams.beforeFirstAwait} />
 
+### 確かめる側が出す「合図」
+
+このページの演習の「確かめる側」は、`Task.Delay` の代わりに `TaskCompletionSource` という道具で待ち時間を作ります。書くのは確かめる側だけで、答えの中には出てきません。
+
+- `new TaskCompletionSource()` で作ると、合図を出すまで終わらない `Task` が 1 つ用意される。その `Task` は `.Task` で取り出せる
+- `SetResult()` を呼ぶと、それが合図になり、その `Task` が終わる。`await` で待っていた所は、そこから続きを進める
+- `Func<Task>` は、引数を取らずに `Task` を返す関数。確かめる側は `() => greenWater.Task` のようなラムダ式を渡す。受け取ったメソッドは、それを呼んで返ってきた `Task` を `await` する
+
+`Task.Delay(30)` と `Task.Delay(10)` の早さ比べで順番を決めると、パソコンが混んでいるときに順番が入れ替わることがあります。合図なら、いつ終わるかを確かめる側が決めるので、毎回同じ順で表示されます。
+
 <Exercise
   id="async-4"
   title="お湯を待つ間にカップを出す"
   starter="async-and-resources/02-async-await/ex4.starter.cs"
   solution="async-and-resources/02-async-await/ex4.cs"
-  hints={["最初の表示は、await より前に書きます。そこまでは、呼んだ側に戻る前に動きます。", "Task.Delay に ms を渡して await し、待ち終わってから沸いたことを表示して、tea を返します。"]}
+  hints={["最初の表示は、await より前に書きます。そこまでは、呼んだ側に戻る前に動きます。", "boil を呼ぶと Task が返ってきます。それを await で待ち、待ち終わってから沸いたことを表示して、tea を返します。"]}
 >
-`BrewAsync` を書いてください。「緑茶: お湯を沸かし始める」のように表示してから `ms` ミリ秒待ち、「緑茶: お湯が沸いた」と表示して、お茶の名前を返します。
+`BrewAsync` を書いてください。「緑茶: お湯を沸かし始める」のように表示してから、`boil()` が返す `Task` を `await` で待ちます。待ち終わったら「緑茶: お湯が沸いた」と表示して、お茶の名前を返します。
 
-確かめる側は、`BrewAsync` を呼んだすぐ後に「カップを出す」と表示し、そのあとで結果を `await` します。お湯を待つ間に、呼び出した側の続きが進むかを、表示の順で確かめます。
+確かめる側は、`BrewAsync` を呼んだすぐ後に「カップを出す」と表示し、それから沸いた合図(`SetResult()`)を出して、結果を `await` します。合図を待つ間に、呼び出した側の続きが進むかを、表示の順で確かめます。
 
 期待される出力:
 
@@ -214,15 +224,18 @@ import { funcAsyncPracticeDiagrams } from '../../../viz/csharp/ratio-10-func-asy
   solution="async-and-resources/02-async-await/ex5.cs"
   hints={["Task.WhenAny に a と b を渡して await すると、先に終わったほうの Task が返ってきます。", "返ってきた Task を、もう一度 await すると、その中の文字列を取り出せます。"]}
 >
-`FirstReplyAsync` が、`a` と `b` のうち先に終わったほうの結果を返すようにしてください。確かめる側は、どちらが先に終わるかを入れ替えて 3 回呼びます。3 回目の `Task.FromResult("F 店")` は、作った時点でもう終わっている `Task` です。
+`FirstReplyAsync` が、`a` と `b` のうち先に終わったほうの結果を返すようにしてください。確かめる側は、どちらの返事を先に届ける(`SetResult`)かを入れ替えて 3 回呼びます。片方だけを届けた時点で、もう結果が決まったか(`IsCompleted`)を表示し、そのあとで残りの返事も届けます。3 回目の `Task.FromResult("F 店")` は、作った時点でもう終わっている `Task` です。
 
-渡した順ではなく、終わった順で決まることを確かめます。いつも `a` を返すと、1 回目で外れます。
+渡した順ではなく、終わった順で決まることを確かめます。いつも `a` を返すと、1 回目で外れます。`Task.WhenAll` で両方を待つと、片方が届いた時点ではまだ決まらないので、やはり外れます。
 
 期待される出力:
 
 ```text
+B 店が届いた時点で決まったか: True
 B 店
+C 店が届いた時点で決まったか: True
 C 店
+呼んだ時点で決まったか: True
 F 店
 ```
 </Exercise>
@@ -302,14 +315,14 @@ await Task.Delay(1000);          // 良い例: スレッドを止めずに待つ
   title="待ってから足す"
   starter="async-and-resources/02-async-await/ex1.starter.cs"
   solution="async-and-resources/02-async-await/ex1.cs"
-  hints={["メソッドの中で Task.Delay に 10 を渡し、await で待ちます。", "待ち終わったら、a と b を足した値を return します。async の付いたメソッドなので、戻り値は int のまま書けます。"]}
+  hints={["メソッドの中で wait を呼び、返ってきた Task を await で待ちます。", "待ち終わったら、a と b を足した値を return します。async の付いたメソッドなので、戻り値は int のまま書けます。"]}
 >
-`AddAfterDelayAsync` を、10 ミリ秒待ってから `a + b` を返すように書いてください。確かめる側は、最初の `Task` を頼んだ直後に、もう終わっているかを表示します。待たずにすぐ返すと、ここが `True` になります。
+`AddAfterWaitAsync` を、`wait()` が返す `Task` を `await` で待ってから `a + b` を返すように書いてください。確かめる側は、最初の呼び出しでは、合図(`SetResult()`)を出す前に、もう終わっているかを表示します。待たずにすぐ返すと、ここが `True` になります。あとの 2 回には、10 ミリ秒待つ `Task.Delay(10)` を渡します。
 
 期待される出力:
 
 ```text
-頼んだ直後に終わっているか: False
+合図の前に終わっているか: False
 2 + 9 = 11
 3 + 4 = 7
 -5 + 5 = 0
@@ -338,6 +351,10 @@ await Task.Delay(1000);          // 良い例: スレッドを止めずに待つ
 </Exercise>
 
 <ConceptDiagram diagram={asyncDiagrams.exerciseAll} />
+
+:::note
+この演習で、`await` の代わりに `.Result` で 1 つずつ結果を取り出しても、出力は同じになることがあります。採点は出力だけを比べるので、`.Result` を使ったかどうかは見分けられません。見分けるには、まだ終わらない `Task` を `.Result` で待たせる必要があります。すると、スレッドが 1 つのこのサイトの実行環境では、終わりの合図を出す側まで止まり、画面が固まります。そのため採点では確かめず、上の「.Result と .Wait() で同期的に待たない」で理由を説明しています。答えは `await` で書いてください。
+:::
 
 <Exercise
   id="async-3"

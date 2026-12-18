@@ -1,8 +1,10 @@
-// 確かめる側(書き換えない)。2 つの品物を、同じメソッドで見張る
+// 確かめる側(書き換えない)。2 つの品物を、同じメソッドで見張る。
+// りんごは、知らせを受けた時点の Count も読んで、もう新しい数になっているかを確かめる
 var apple = new Stock("りんご");
 var orange = new Stock("みかん");
 apple.Changed += Print;
 orange.Changed += Print;
+apple.Changed += (sender, e) => Console.WriteLine($"  りんごの Count: {apple.Count} 個");
 
 apple.Set(5);
 apple.Set(5);       // 変わらないので、知らせない
@@ -26,6 +28,8 @@ class StockChangedEventArgs(string item, int old, int next) : EventArgs
 class Stock(string item)
 {
     private int _count;
+
+    public int Count => _count;
 
     public event EventHandler<StockChangedEventArgs>? Changed;
 

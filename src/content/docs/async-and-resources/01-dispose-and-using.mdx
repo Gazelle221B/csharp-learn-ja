@@ -124,40 +124,6 @@ finally
 
 <ConceptDiagram diagram={resourceDiagrams.exception} />
 
-<Exercise
-  id="dispose-4"
-  title="借りた本を必ず返す"
-  starter="async-and-resources/01-dispose-and-using/ex4.starter.cs"
-  solution="async-and-resources/01-dispose-and-using/ex4.cs"
-  hints={["using を抜けるとき、Loan の Dispose が呼ばれます。返す処理は、その Dispose の中に書きます。", "コンストラクターで減らした棚の数を、Dispose で 1 増やします。続けて、返したことを表示します。"]}
->
-`Loan` は、作ると棚から本を 1 冊借ります。`Dispose` の中身を書いて、using を抜けるときに本を棚へ返すようにしてください。返すときは「図鑑 を返す」のように表示し、棚の数を 1 増やします。
-
-確かめる側は、using を入れ子にした場合と、中で例外が起きる場合を試します。例外が起きても、`catch` へ進む前に本が返っているかを見てください。
-
-**確かめてみよう。** 合格したら、`class Loan : IDisposable` の `: IDisposable` を消してください。`Dispose` メソッドが残っていても、using の 3 行がどれもコンパイルエラー(`CS1674`)になります。using に使えるのは、`IDisposable` を実装したクラスだけです。確かめたら元に戻します。
-
-期待される出力:
-
-```text
-図鑑 を借りる
-棚: 1 冊
-辞書 を借りる
-棚: 0 冊
-辞書 を返す
-棚: 1 冊
-図鑑 を返す
-棚: 2 冊
-絵本 を借りる
-棚: 1 冊
-絵本 を返す
-ページが破れていた
-棚: 2 冊
-```
-</Exercise>
-
-<ConceptDiagram diagram={funcAsyncPracticeDiagrams.loanShelf} />
-
 ## using 宣言でもっと簡潔に
 
 `using` 文は、ブロックの分だけインデントが深くなります。C# 8.0 からは、変数宣言の前に `using` を付けるだけの **using 宣言** が使えます。
@@ -244,6 +210,41 @@ using var lamp = new Lamp("机のライト");
 このモジュールのクラスは `sealed`(継承されない)にしています。継承されうるクラスでは、`protected virtual void Dispose(bool disposing)` を使う標準パターンがありますが、`sealed` なクラスなら上の形で十分です。まずはこの基本形を身につけてください。
 :::
 
+<Exercise
+  id="dispose-4"
+  title="借りた本を必ず返す"
+  starter="async-and-resources/01-dispose-and-using/ex4.starter.cs"
+  solution="async-and-resources/01-dispose-and-using/ex4.cs"
+  hints={["using を抜けるとき、Loan の Dispose が呼ばれます。返す処理は、その Dispose の中に書きます。コンストラクターで減らした棚の数を 1 増やし、返したことを表示します。", "もう返したかを覚える bool のフィールドを Loan に足します。Dispose の最初で、もう返していたらすぐ return します。まだなら、印を付けてから返します。"]}
+>
+`Loan` は、作ると棚から本を 1 冊借ります。`Dispose` の中身を書いて、using を抜けるときに本を棚へ返すようにしてください。返すときは「図鑑 を返す」のように表示し、棚の数を 1 増やします。上の `_disposed` と同じように、もう返した本なら何もしないようにします。
+
+確かめる側は、using を入れ子にした場合と、中で例外が起きる場合を試します。例外が起きても、`catch` へ進む前に本が返っているかを見てください。図鑑は、using の中で `a.Dispose()` を呼んで先に返します。using を抜けるときにもう一度 `Dispose` が呼ばれても、2 回目は何もしないので、棚は 2 冊のままです。2 回目を止めないと、3 冊に増えてしまいます。
+
+**確かめてみよう。** 合格したら、`class Loan : IDisposable` の `: IDisposable` を消してください。`Dispose` メソッドが残っていても、using の 3 行がどれもコンパイルエラー(`CS1674`)になります。この `Loan` クラスを using で使うには、`IDisposable` の実装が必要です。確かめたら元に戻します。
+
+期待される出力:
+
+```text
+図鑑 を借りる
+棚: 1 冊
+辞書 を借りる
+棚: 0 冊
+辞書 を返す
+棚: 1 冊
+図鑑 を返す
+棚: 2 冊
+棚: 2 冊
+絵本 を借りる
+棚: 1 冊
+絵本 を返す
+ページが破れていた
+棚: 2 冊
+```
+</Exercise>
+
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.loanShelf} />
+
 ## 演習
 
 ここからの 3 問は、どれも「確かめる側」の行を書き換えません。TODO の所だけを書きます。
@@ -284,7 +285,7 @@ using var lamp = new Lamp("机のライト");
   solution="async-and-resources/01-dispose-and-using/ex2.cs"
   hints={["3 行の var の前に、それぞれ using を付けます。波かっこは要りません。", "using 宣言の変数は、メソッドを抜ける前に、宣言と逆の順で片付けられます。"]}
 >
-`Work` の中の 3 行を、using 宣言(`using var`)に書き換えてください。確かめる側は `Work` を 2 回呼びます。どちらの回も、処理のあとで、最後に取得した C から順に解放されます。
+`Work` の中の 3 行を、using 宣言(`using var`)に書き換えてください。確かめる側は `Work` を 2 回呼びます。どちらの回も、処理のあとで、最後に取得した C から順に解放されます。2 回目は、処理の続き(`step()`)が例外を投げます。例外で抜けるときも、解放を済ませてから確かめる側の `catch` へ進むかを確かめます。using を使わずに、メソッドの最後で `Dispose` を自分で呼ぶ書き方では、例外のときに解放が飛ばされて外れます。
 
 期待される出力:
 
@@ -304,6 +305,7 @@ C 取得
 C 解放
 B 解放
 A 解放
+トレーを落とした
 ```
 </Exercise>
 

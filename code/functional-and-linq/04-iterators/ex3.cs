@@ -1,8 +1,8 @@
-// 確かめる側(書き換えない)。1, 2, 4, 8, ... のうち 100 未満だけを集める
+// 確かめる側(書き換えない)。1, 2, 4, 8, ... のうち 1000 未満だけを集める
 List<int> small = [];
 foreach (int n in Powers())
 {
-    if (n >= 100) break;
+    if (n >= 1000) break;
     small.Add(n);
 }
 Console.WriteLine(string.Join(",", small));

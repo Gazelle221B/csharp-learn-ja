@@ -126,7 +126,7 @@ if (token.IsCancellationRequested) { /* 後片付けをして return など */ }
 >
 `PackAsync` は、`boxes` 箱を順に詰めます。1 箱詰める前に `token` を調べ、中止を頼まれていたら、例外は投げずに「2 箱で中止」の形で、詰め終えた数を返してください。
 
-確かめる側は、2 箱目を詰めたところで中止を頼みます。続けて、中止を頼まない場合は最後まで詰めることも確かめます。
+確かめる側は、中止を頼む場所を変えて確かめます。2 箱目と 4 箱目を詰めたところで頼む場合、最後の 5 箱目を詰めたあとで頼む場合、始める前から頼んである場合、頼まない場合の 5 通りです。最後の箱のあとで頼んでも、もう詰める箱がないので「5 箱すべて詰めた」になります。詰めたあとで調べる書き方では、始める前から頼んであっても 1 箱詰めてしまい、外れます。
 
 **確かめてみよう。** 合格したら、`PackAsync` の中で `onPacked(i);` の下に `token.Cancel();` を足してください。`CancellationToken` には中止を頼む `Cancel` がないので、コンパイルエラー(`CS1061`)になります。中止を頼めるのは、`CancellationTokenSource` を持っている依頼する側だけです。確かめたら消します。
 
@@ -136,6 +136,18 @@ if (token.IsCancellationRequested) { /* 後片付けをして return など */ }
 1 箱目を詰めた
 2 箱目を詰めた
 2 箱で中止
+1 箱目を詰めた
+2 箱目を詰めた
+3 箱目を詰めた
+4 箱目を詰めた
+4 箱で中止
+1 箱目を詰めた
+2 箱目を詰めた
+3 箱目を詰めた
+4 箱目を詰めた
+5 箱目を詰めた
+5 箱すべて詰めた
+0 箱で中止
 1 箱目を詰めた
 2 箱目を詰めた
 3 箱目を詰めた
@@ -205,7 +217,7 @@ if (token.IsCancellationRequested) { /* 後片付けをして return など */ }
   solution="async-and-resources/03-async-streams-and-cancellation/ex5.cs"
   hints={["var で作っている upload を、using 宣言に変えます。後片付けを待つので、using の前に await を付けます。", "using 宣言なので、波かっこは要りません。メソッドを抜ける前に、DisposeAsync が呼ばれて待ちます。"]}
 >
-`SendAsync` の中で、`upload` を `await using` で使ってください。このメソッドを抜ける前に、`Upload` の後片付け(`DisposeAsync`)が終わるのを待ちます。確かめる側は、写真を送り終えてから動画を送ります。
+`SendAsync` の中で、`upload` を `await using` で使ってください。このメソッドを抜ける前に、`Upload` の後片付け(`DisposeAsync`)が終わるのを待ちます。確かめる側は、写真を送り終えてから動画を送ります。3 つ目の音声では、送ったデータを確かめる `check()` が例外を投げます。例外で抜けるときも、後片付けを済ませてから `catch` へ進むかを確かめます。`await using` を使わずに、メソッドの最後で `DisposeAsync` を自分で待つ書き方では、例外のときに後片付けが飛ばされて外れます。
 
 **確かめてみよう。** 合格したら、`await using` の `await` を消して `using` だけにしてください。`Upload` は `IDisposable` を実装していないので、コンパイルエラー(`CS8418`)になります。エラーの文には、`await using` を使うようにという案内が出ます。確かめたら元に戻します。
 
@@ -218,7 +230,11 @@ if (token.IsCancellationRequested) { /* 後片付けをして return など */ }
 動画: つなぐ
 動画 を送る
 動画: 送り終えて切った
-すべて送った
+音声: つなぐ
+音声 を送る
+音声: 送り終えて切った
+音声 は途中で切れた
+おしまい
 ```
 </Exercise>
 
@@ -255,15 +271,18 @@ if (token.IsCancellationRequested) { /* 後片付けをして return など */ }
   title="偶数を流す非同期イテレーター"
   starter="async-and-resources/03-async-streams-and-cancellation/ex2.starter.cs"
   solution="async-and-resources/03-async-streams-and-cancellation/ex2.cs"
-  hints={["for で 2 から始め、2 ずつ増やします。続ける条件は、max 以下である間です。", "ループの中で 5 ミリ秒を await してから、その数を yield return します。"]}
+  hints={["for で 2 から始め、2 ずつ増やします。続ける条件は、max 以下である間です。", "ループの中で rest を呼び、返ってきた Task を await で待ってから、その数を yield return します。"]}
 >
-`EvensAsync(max)` が、2 から `max` までの偶数を、5 ミリ秒待ちながら 1 つずつ返すようにしてください。確かめる側は、上限が偶数のとき、奇数のとき、偶数が 1 つもないときを試します。
+`EvensAsync(max, rest)` が、2 から `max` までの偶数を 1 つずつ返すようにしてください。1 つ渡す前に、毎回 `rest()` が返す `Task` を `await` で待ちます(一休み)。
+
+確かめる側は、最初の呼び出しにだけ、合図(`SetResult()`)を出すまで終わらない一休みを渡します。合図の前に、もう集め終わっているかを表示するので、`await` を付け忘れると、ここが `True` になります。合図の作り方は、[前のモジュール](../02-async-await/)の「確かめる側が出す合図」で見たものと同じです。あとの呼び出しでは 5 ミリ秒ずつ一休みし、上限が奇数のときと、偶数が 1 つもないときを試します。
 
 **確かめてみよう。** 合格したら、確かめる側の `await foreach` から `await` を消してください。`IAsyncEnumerable` は `await` のない `foreach` では回せないので、コンパイルエラー(`CS8414`)になります。確かめたら元に戻します。
 
 期待される出力:
 
 ```text
+合図の前に集め終わっているか: False
 6 まで: 2,4,6
 7 まで: 2,4,6
 2 まで: 2
