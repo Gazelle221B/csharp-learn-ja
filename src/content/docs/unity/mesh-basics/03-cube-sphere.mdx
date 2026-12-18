@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 14
 module:
-  minutes: 75
+  minutes: 85
   level: 中級
   objectives:
     - 立方体の外殻に必要な頂点と面を計算できる
@@ -24,7 +24,7 @@ references:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import sphereSource from '../../../../../unity/Assets/MeshBasics/03-cube-sphere/Scripts/CubeSphere.cs?raw';
@@ -48,6 +48,40 @@ Jasper Flick の「Cube Sphere」をもとに、Unity 6 向けに翻案しまし
 <Viz id="mesh-basics-sphere-deform" props={{ kind: 'cube-to-sphere' }} caption="同じ正方形の格子を二つの方法で球面に写します。球へ移す割合を動かして、中心と角のマスを見比べます。" />
 
 ![同じ角度から見た二つの球。左の単純正規化では元の立方体の角に格子が集まり、右の解析的写像では間隔の差が小さくなります。](../../../../assets/unity/mesh-basics/03-cube-sphere/normalized-vs-mapped.png)
+
+<Exercise
+  id="unity-mesh-basics-03-ex1"
+  title="整数の格子を球の表面へ写す"
+  starter="unity/mesh-basics/03-cube-sphere/ex1.starter.cs"
+  solution="unity/mesh-basics/03-cube-sphere/ex1.cs"
+  hints={[
+    "まず 0〜gridSize を 0〜2 の幅にそろえ、真ん中が 0 になるようにずらします。球へ写すときは、どの点も中心からの距離で割ると、距離が 1 にそろいます。",
+    "ToCube では、2f を掛けてから gridSize で割り、最後に 1 を引きます。ToSphere では、用意した v.magnitude で v を割ります。",
+  ]}
+>
+
+`ToCube` で整数座標を −1〜1 に直し、`ToSphere` で長さを 1 にそろえてください。`magnitude` は、原点からの長さです。
+
+面の中心 `(5, 5, 0)` は動かず、角ほど大きく縮みます。Unity では、この点に球の頂点が並びます。
+
+**期待される出力**
+
+```text
+分割 10 の (5, 5, 0)
+箱 0.000 0.000 -1.000
+球 0.000 0.000 -1.000
+分割 10 の (10, 10, 10)
+箱 1.000 1.000 1.000
+球 0.577 0.577 0.577
+分割 10 の (10, 9, 5)
+箱 1.000 0.800 0.000
+球 0.781 0.625 0.000
+分割 8 の (1, 8, 3)
+箱 -0.750 1.000 -0.250
+球 -0.588 0.784 -0.196
+```
+
+</Exercise>
 
 ## 解析的写像で格子の密度をそろえる
 
@@ -97,7 +131,55 @@ Z、X、Yの順に、向かい合う2面を一組のサブメッシュにしま�
 <details><summary>Shaders/CubeSphereGrid.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/CubeSphereGrid.shader" /></details>
 <details><summary>Scripts/CubeSphereScene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/CubeSphereScene.cs" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-mesh-basics-03-ex2"
+  title="解析的写像で法線と位置を決める"
+  starter="unity/mesh-basics/03-cube-sphere/ex2.starter.cs"
+  solution="unity/mesh-basics/03-cube-sphere/ex2.cs"
+  hints={[
+    "X の平方根の中には Y と Z だけが入ります。Y なら X と Z、Z なら X と Y です。元の軸の値は、平方根の外に掛けて符号を残します。",
+    "MathF.Sqrt の中は、1 から残り二軸の二乗を半分ずつ引き、二つの積の三分の一を足します。三成分を new Vector3 にまとめて法線にし、位置は法線に radius を掛けて求めます。",
+  ]}
+>
+
+`GetVertex` の TODO に、写像の三つの式と、`normal`・`vertex` への代入を書いてください。`x2`・`y2`・`z2` は、座標の二乗です。
+
+半径を 2 にしても、法線の長さは 1 のままです。最後の `(2, 1, 0)` は、手前の面の点です。奥行きは球の丸みに合わせて変わります。
+
+Unity では、`vertices` に入る位置だけが半径で変わり、光の向きは同じままです。
+
+**期待される出力**
+
+```text
+半径 1 の (4, 3, 2)
+法線 0.935 0.354 0.000
+位置 0.935 0.354 0.000
+法線の長さ 1.000
+半径 1 の (0, 0, 0)
+法線 -0.577 -0.577 -0.577
+位置 -0.577 -0.577 -0.577
+法線の長さ 1.000
+半径 2 の (5, 4, 2)
+法線 0.897 0.421 -0.133
+位置 1.794 0.843 -0.265
+法線の長さ 1.000
+半径 2 の (1, 5, 3)
+法線 -0.421 0.897 0.133
+位置 -0.843 1.794 0.265
+法線の長さ 1.000
+半径 2 の (2, 1, 0)
+法線 -0.133 -0.421 -0.897
+位置 -0.265 -0.843 -1.794
+法線の長さ 1.000
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. Grid Sizeが4のとき、外殻の頂点数と全サブメッシュのインデックス数を求めてください。
 2. 点 `(1, 1, 0)` の写像先と、Radiusを2にしたときの頂点位置を求めてください。

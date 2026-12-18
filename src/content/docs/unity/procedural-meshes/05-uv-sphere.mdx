@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 8
 module:
-  minutes: 70
+  minutes: 80
   level: 中級
   objectives:
     - 格子の行と列から球の上の点を求められる
@@ -23,7 +23,7 @@ references:
     url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/Mesh.MeshData.html
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import { uvSphereSteps } from '../../../../viz/unity/sphere-lesson-steps';
 import source0 from '../../../../../unity/Assets/ProceduralMeshes/05-uv-sphere/Scripts/UVSphere.cs?raw';
 import source1 from '../../../../../unity/Assets/ProceduralMeshes/05-uv-sphere/Scripts/ProceduralMesh.cs?raw';
@@ -54,6 +54,40 @@ import source8 from '../../../../../unity/Assets/ProceduralMeshes/05-uv-sphere/S
 縦の角度を b とすると、輪の半径は `sin(b)`、高さは `-cos(b)` です。b が 90 度なら、輪の半径は 1 で高さは 0 です。b が 0 度なら、輪の半径は 0 で高さは −1 です。筒の X と Z にその輪の半径を掛けると、各列の点が球に乗ります。
 
 半径 1 の球では、中心から頂点までの矢印がそのまま法線です。普通の列の接線は U が増える方向です。筒の輪の向きを横に 90 度回した `(cos(a), 0, sin(a))` を使います。同じ列の点なら高さが変わっても接線は同じです。
+
+<Exercise
+  id="unity-procedural-meshes-05-ex1"
+  title="U と V から球の上の位置を求める"
+  starter="unity/procedural-meshes/05-uv-sphere/ex1.starter.cs"
+  solution="unity/procedural-meshes/05-uv-sphere/ex1.cs"
+  hints={[
+    "先に縦の角度 b で輪を一つ選びます。その輪の半径と高さが決まったら、横の角度 a で輪の上の一点を選びます。",
+    "輪の半径は b の正弦、高さは b の余弦の符号を逆にした値です。筒の X と Z にはその半径を掛け、高さには掛けません。",
+  ]}
+>
+
+`GetPosition` に、`a` と `b` から位置を求める式を書いてください。二つの角度はすでにラジアンにしてあります。`sin` と `cos` は `MathF.Sin`・`MathF.Cos` です。
+
+位置の行は X・Y・Z の順です。半径が 1 にならない点があると、もう一行表示されます。Unity では、この位置が頂点と法線の両方に入ります。
+
+**期待される出力**
+
+```text
+正面の赤道
+0.00 0.00 -1.00
+右の赤道
+1.00 0.00 0.00
+裏の赤道
+0.00 0.00 1.00
+南極
+0.00 -1.00 0.00
+右前の南寄り
+0.50 -0.71 -0.50
+左の北寄り
+-0.71 0.71 0.00
+```
+
+</Exercise>
 
 <Viz id="mesh-steps" props={{ diagram: uvSphereSteps }} caption="格子を巻いて両端をしぼり、球の位置と模様の座標がどこで分かれるか確かめます。" />
 
@@ -165,7 +199,65 @@ import source8 from '../../../../../unity/Assets/ProceduralMeshes/05-uv-sphere/S
 
 </details>
 
+## 演習
+
+<Exercise
+  id="unity-procedural-meshes-05-ex2"
+  title="極と継ぎ目をつなぎ、つぶれた面を省く"
+  starter="unity/procedural-meshes/05-uv-sphere/ex2.starter.cs"
+  solution="unity/procedural-meshes/05-uv-sphere/ex2.cs"
+  hints={[
+    "極では四角の二つの角が同じ位置に重なるので、面積のある一枚だけを作ります。左端の列には極がなく、番号の差がほかの列より 1 小さくなります。",
+    "最初の列では左へ V 個、残りの列では V + 1 個戻ります。南極の三角形は、南極・左の点・今の点の順です。北極では、左の一段下・北極・今の一段下の順に結びます。",
+  ]}
+>
+
+`ExecuteRegular` の四か所を書いてください。極の U、左の列までの番号の差 `shiftLeft`、南極の三角形、北極の三角形です。途中の段は用意してあります。
+
+コードの `resolutionV` は、本文の V です。`shiftLeft` は、足すと左の点の番号になる負の数です。列の数は、三角形の番号を作った順に表示します。
+
+「外を向く」が全部の枚数と同じなら、裏向きも、つぶれた面もありません。Unity では、地図が極の近くでも左右にかたよらず貼られます。
+
+**期待される出力**
+
+```text
+[解像度 1]
+列 1
+1 0 2
+0 3 2
+極の U 0.1250
+列 4
+10 8 11
+8 12 11
+極の U 0.8750
+全部で 8 枚
+外を向く 8 枚
+[解像度 2]
+列 1
+3 0 4
+0 1 4
+4 1 5
+1 2 5
+5 2 6
+2 7 6
+極の U 0.0625
+列 2
+8 4 9
+4 5 9
+9 5 10
+5 6 10
+10 6 11
+6 12 11
+極の U 0.1875
+全部で 48 枚
+外を向く 48 枚
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 ### 課題 1　極の三角形を数える
 

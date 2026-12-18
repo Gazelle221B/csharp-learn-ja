@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 5
 module:
-  minutes: 60
+  minutes: 70
   level: 中級
   objectives:
     - 行と列の番号から格子の位置を求められる
@@ -23,7 +23,7 @@ references:
     url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/Mesh.MeshData.html
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import { meshRow } from '../../../../viz/unity/mesh-lesson-steps';
 import source0 from '../../../../../unity/Assets/ProceduralMeshes/02-square-grid/Scripts/Vertex.cs?raw';
 import source1 from '../../../../../unity/Assets/ProceduralMeshes/02-square-grid/Scripts/IMeshStreams.cs?raw';
@@ -54,6 +54,39 @@ import source7 from '../../../../../unity/Assets/ProceduralMeshes/02-square-grid
 縦と横にいくつ並べるかを **解像度**（resolution）と呼びます。`Resolution` が 4 なら、四角は 4 × 4 で 16 枚です。一枚につき頂点が四つ、番号が六つなので、全部で頂点が 64 個、番号が 96 個になります。
 
 床全体の幅と奥行きは 1 のままにします。解像度 4 なら、端から 0、1、2、3、4 マス目の位置を 4 で割ります。そこから 0.5 を引くと、−0.5 から +0.5 の間に並びます。解像度を上げてもカメラを引く必要はありません。
+
+<Exercise
+  id="unity-procedural-meshes-02-ex1"
+  title="四角の左右の端を床の幅に収める"
+  starter="unity/procedural-meshes/02-square-grid/ex1.starter.cs"
+  solution="unity/procedural-meshes/02-square-grid/ex1.cs"
+  hints={[
+    "解像度 4 なら、端は 0 から 4 まであります。まず 0〜1 の割合に直すと、床の幅がいつも 1 になります。",
+    "index を float に直してから resolution で割り、最後に 0.5 を引きます。整数どうしで割ると、途中の端がすべて 0 になります。",
+  ]}
+>
+
+`GetEdge` に、`index` マス目の端の位置を返す式を書いてください。四角の左端には `x`、右端には `x + 1` を渡します。
+
+隣の四角とは、端の位置が同じになります。Unity では、この値が頂点の X と Z に入ります。
+
+**期待される出力**
+
+```text
+[解像度 4]
+0 枚目 -0.50 〜 -0.25
+1 枚目 -0.25 〜 0.00
+2 枚目 0.00 〜 0.25
+3 枚目 0.25 〜 0.50
+[解像度 5]
+0 枚目 -0.50 〜 -0.30
+1 枚目 -0.30 〜 -0.10
+2 枚目 -0.10 〜 0.10
+3 枚目 0.10 〜 0.30
+4 枚目 0.30 〜 0.50
+```
+
+</Exercise>
 
 ![同じ幅の床を横四つ、奥へ四つに分け、模様が各マスに繰り返し貼られています。](../../../../assets/unity/procedural-meshes/02-square-grid/grid-resolution.png)
 
@@ -161,7 +194,65 @@ Unity 6000.6 同梱の Job System と、Burst 2.0.0、Collections 6.6.0、Mathem
 
 </details>
 
+## 演習
+
+<Exercise
+  id="unity-procedural-meshes-02-ex2"
+  title="行ごとに場所を分けて格子を作る"
+  starter="unity/procedural-meshes/02-square-grid/ex2.starter.cs"
+  solution="unity/procedural-meshes/02-square-grid/ex2.cs"
+  hints={[
+    "一枚の四角は、頂点を四つ、三角形を二枚使います。一行ではその枚数が横に並ぶので、前の行までが使った数を飛ばして始めます。",
+    "頂点は左下・右下・左上・右上の順に vi から四つ書きます。三角形は、左下・左上・右下、右下・左上・右上の順に結び、番号には vi を足します。",
+  ]}
+>
+
+`Execute` の二か所を書いてください。一つ目は、行 `z` が書き始める番号です。二つ目は、四角一枚の残りの頂点と、二枚の三角形です。
+
+頂点の順番は、左下・右下・左上・右上です。行は後ろから順に作ります。それでも「空き」と「二度書き」が 0 なら、どの行も自分の場所だけに書けています。
+
+頂点は二行ずつ表示します。一行目は番号と、位置の X と Z です。二行目は UV です。Unity では、この `Execute` を行ごとのジョブが呼びます。
+
+**期待される出力**
+
+```text
+[解像度 2]
+頂点 16・三角形 8
+空き 0・二度書き 0
+行 1 の 0 枚目
+8: -0.50 0.00
+UV 0.00 0.00
+9: 0.00 0.00
+UV 1.00 0.00
+10: -0.50 0.50
+UV 0.00 1.00
+11: 0.00 0.50
+UV 1.00 1.00
+三角形 4: 8 10 9
+三角形 5: 9 10 11
+上を向く 8 枚
+[解像度 3]
+頂点 36・三角形 18
+空き 0・二度書き 0
+行 1 の 2 枚目
+20: 0.17 -0.17
+UV 0.00 0.00
+21: 0.50 -0.17
+UV 1.00 0.00
+22: 0.17 0.17
+UV 0.00 1.00
+23: 0.50 0.17
+UV 1.00 1.00
+三角形 10: 20 22 21
+三角形 11: 21 22 23
+上を向く 18 枚
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 ### 課題 1　解像度 3 の数を数える
 

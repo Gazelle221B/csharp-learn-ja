@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 15
 module:
-  minutes: 80
+  minutes: 90
   level: 中級
   objectives:
     - 元の位置、変形後の位置、速度を頂点配列で管理できる
@@ -24,7 +24,7 @@ references:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import deformerSource from '../../../../../unity/Assets/MeshBasics/04-mesh-deformation/Scripts/MeshDeformer.cs?raw';
@@ -65,6 +65,40 @@ Jasper Flick の「Mesh Deformation」をもとに、日本語の説明と図解
 <Viz id="mesh-basics-sphere-deform" props={{ kind: 'force-attenuation' }} caption="forceOffset を動かすと、命中点の近くに働く力と反対側の遠い頂点に届く力の差が変わります。" />
 
 ![24ステップ押し続けた球のへこみ。作用点の近くほど大きなオレンジ色の速度矢印が内側へ向かっています。](../../../../assets/unity/mesh-basics/04-mesh-deformation/dent.png)
+
+<Exercise
+  id="unity-mesh-basics-04-ex1"
+  title="作用点から離れるほど弱く押す"
+  starter="unity/mesh-basics/04-mesh-deformation/ex1.starter.cs"
+  solution="unity/mesh-basics/04-mesh-deformation/ex1.cs"
+  hints={[
+    "強さと向きを分けて考えます。強さは距離の二乗で弱め、向きは作用点から頂点へ向かう長さ 1 の矢印を使います。",
+    "force を、1 と sqrMagnitude の和で割ります。その強さに deltaTime を掛け、normalized の矢印に掛けてから、前の velocity に足して返します。",
+  ]}
+>
+
+`AddDeformingForce` に、距離で弱めた力と、新しい速度を求める式を書いてください。`sqrMagnitude` は長さの二乗、`normalized` は長さを 1 にそろえた矢印です。
+
+押し続けると、速度は毎回たまります。Unity では、この値が `vertexVelocities` に入り、頂点がへこんでいきます。
+
+**期待される出力**
+
+```text
+押した所
+1 回目 0.00 0.00 0.96
+2 回目 0.00 0.00 1.92
+少し横
+1 回目 0.40 0.00 0.30
+2 回目 0.80 0.00 0.60
+反対側
+1 回目 0.00 0.00 0.17
+2 回目 0.00 0.00 0.34
+作用点と同じ所
+1 回目 0.00 0.00 0.00
+2 回目 0.00 0.00 0.00
+```
+
+</Exercise>
 
 ## バネと減衰で元の形へ戻す
 
@@ -112,7 +146,50 @@ Jasper Flick の「Mesh Deformation」をもとに、日本語の説明と図解
 <details><summary>Scripts/CubeSphere.cs</summary><Code code={sphereSource} lang="csharp" title="Scripts/CubeSphere.cs" /></details>
 <details><summary>Shaders/CubeSphereGrid.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/CubeSphereGrid.shader" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-mesh-basics-04-ex2"
+  title="バネと減衰で頂点を元の位置へ戻す"
+  starter="unity/mesh-basics/04-mesh-deformation/ex2.starter.cs"
+  solution="unity/mesh-basics/04-mesh-deformation/ex2.cs"
+  hints={[
+    "変位、バネ、減衰、書き戻しの順に進めます。変位と速度は世界での長さで考え、配列の位置だけがローカルの長さです。",
+    "変位は今と元の差に uniformScale を掛けます。速度から変位・springForce・deltaTime の積を引き、Math.Clamp で 0〜1 に収めた係数を掛けます。位置へ足すときは、deltaTime を uniformScale で割ってから使います。",
+  ]}
+>
+
+`Step` の中で、一つの頂点の速度と位置を更新してください。順番は、上の図の「バネ」「減衰」「書き戻し」と同じです。`Mathf.Clamp01` の代わりに `Math.Clamp(値, 0f, 1f)` を使います。
+
+表示は、世界での X のずれと速度です。2 倍の球はローカルの半径が半分なので、正しく直せば、どちらの行も同じ数になります。0.3 秒の更新では、減衰の係数が 0 になり、一度止まります。
+
+Unity では、`displacedVertices` を `Mesh.vertices` に戻すと、へこみが弾みながら元へ戻ります。
+
+**期待される出力**
+
+```text
+[0.1 秒]
+1 倍 -0.180 0.200
+2 倍 -0.180 0.200
+[0.1 秒]
+1 倍 -0.152 0.280
+2 倍 -0.152 0.280
+[0.1 秒]
+1 倍 -0.123 0.292
+2 倍 -0.123 0.292
+[0.3 秒]
+1 倍 -0.123 0.000
+2 倍 -0.123 0.000
+[0.1 秒]
+1 倍 -0.111 0.123
+2 倍 -0.111 0.123
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. `force = 10` のとき、作用点からの距離が `0.1` の頂点と `2.1` の頂点へ働く距離で弱めた力をそれぞれ求めてください。
 2. `damping = 5` で `deltaTime = 0.5` のとき、`Mathf.Clamp01` が無い場合とある場合で減衰係数がどう変わるか比べてください。

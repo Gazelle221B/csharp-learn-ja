@@ -1,0 +1,9 @@
+[
+  { "name": "極の U を戻していない", "replace": { "(u - 0.5f) / resolutionU": "(float)u / resolutionU" } },
+  { "name": "極の U を一列ぶん戻した", "replace": { "(u - 0.5f) / resolutionU": "(u - 1f) / resolutionU" } },
+  { "name": "最初の列も同じ差で戻った", "replace": { "u == 1 ? -resolutionV : -resolutionV - 1": "-resolutionV - 1" } },
+  { "name": "どの列も短い列の差で戻った", "replace": { "u == 1 ? -resolutionV : -resolutionV - 1": "-resolutionV" } },
+  { "name": "南極の三角形を反時計回りにした", "replace": { "new int3(vi - 1, vi + shiftLeft, vi)": "new int3(vi - 1, vi, vi + shiftLeft)" } },
+  { "name": "北極の三角形を反時計回りにした", "replace": { "new int3(vi + shiftLeft - 1, vi, vi - 1)": "new int3(vi + shiftLeft - 1, vi - 1, vi)" } },
+  { "name": "北極で、つぶれた側の三角形を作った", "replace": { "new int3(vi + shiftLeft - 1, vi, vi - 1)": "new int3(vi - 1, vi + shiftLeft, vi)" } }
+]

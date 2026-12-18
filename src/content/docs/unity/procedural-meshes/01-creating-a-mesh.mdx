@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 4
 module:
-  minutes: 65
+  minutes: 75
   level: 中級
   objectives:
     - 頂点の番号を指定して三角形を作れる
@@ -23,7 +23,7 @@ references:
     url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/Mesh.MeshData.html
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import { meshWinding, meshCoordinates } from '../../../../viz/unity/mesh-lesson-steps';
 import source0 from '../../../../../unity/Assets/ProceduralMeshes/01-creating-a-mesh/Scripts/SimpleProceduralMesh.cs?raw';
 import source1 from '../../../../../unity/Assets/ProceduralMeshes/01-creating-a-mesh/Scripts/AdvancedMultiStreamProceduralMesh.cs?raw';
@@ -58,6 +58,40 @@ Unity は、見る側から時計回りに並ぶ三角形を表として描き�
 ![正面に三角形が一枚描かれ、四角の右上に当たる半分は背景の色のままです。](../../../../assets/unity/procedural-meshes/01-creating-a-mesh/triangle.png)
 
 四角を完成させるには、右上に頂点 3 を足し、`1, 2, 3` で二枚目を作ります。左上と右下は前の三角形と同じ番号です。辺を二枚で使い、頂点は合わせて四つです。
+
+<Exercise
+  id="unity-procedural-meshes-01-ex1"
+  title="三つの番号を時計回りに並べて四角を作る"
+  starter="unity/procedural-meshes/01-creating-a-mesh/ex1.starter.cs"
+  solution="unity/procedural-meshes/01-creating-a-mesh/ex1.cs"
+  hints={[
+    "紙に四つの点と番号を書き、左下・左上・右下と、右上・右下・左上のように、対角線をはさんで三つずつ選びます。どの点から始めても、回る向きが同じなら表になります。",
+    "A の二枚目は、一枚目の対角線にある二点と、残りの右上の点を使います。B は先に左下から時計回りに三つ選び、同じ対角線の反対側をもう一枚で埋めます。",
+  ]}
+>
+
+四角 A は二枚目の番号を足し、四角 B は六つの番号を最初から書いてください。B は、頂点の番号の付け方が A と違います。
+
+「番号」は、配列に入れた番号の数です。三角形一枚に三つずつ使うので、二枚なら 6 個です。余分な番号は残しません。
+
+最後の行は、四角の左・右・上・下に近い点を、表の三角形が何枚ずつ覆うかです。すべて 1 なら、すき間も重なりもありません。Unity では、この配列を `mesh.triangles` に入れると、四角が正面から見えます。
+
+**期待される出力**
+
+```text
+[四角 A]
+番号 6 個
+1 枚目: 表
+2 枚目: 表
+左 1・右 1・上 1・下 1
+[四角 B]
+番号 6 個
+1 枚目: 表
+2 枚目: 表
+左 1・右 1・上 1・下 1
+```
+
+</Exercise>
 
 ## 光が当たる向きを決める
 
@@ -132,7 +166,47 @@ Unity は、見る側から時計回りに並ぶ三角形を表として描き�
 
 </details>
 
+## 演習
+
+<Exercise
+  id="unity-procedural-meshes-01-ex2"
+  title="一列と四列で、値を置く場所を求める"
+  starter="unity/procedural-meshes/01-creating-a-mesh/ex2.starter.cs"
+  solution="unity/procedural-meshes/01-creating-a-mesh/ex2.cs"
+  hints={[
+    "一列なら、自分より前の頂点の四項目と、同じ頂点で先に書いた項目を飛ばします。四列なら、同じ項目だけを数えます。",
+    "16 ビットは 2 バイトです。一列では、頂点番号に四項目の合計を掛け、for で自分より前の項目の大きさを足します。四列では、頂点番号にその項目の大きさだけを掛けます。",
+  ]}
+>
+
+位置・法線・接線・UV の大きさと、二つの並べ方で値が始まる場所を求めてください。場所は、列の先頭を 0 としたバイト数です。接線は 16 ビットの小数を四つ、UV は二つ使います。
+
+最後の行は、頂点四つを一列に書いたときに使うバイト数です。項目どうしが重なると、144 より小さくなります。
+
+Unity では、`SetVertexBufferParams` に渡した型と順番から、同じ場所が決まります。
+
+**期待される出力**
+
+```text
+頂点一つ 36 バイト
+[一列にまとめる]
+頂点 2 の位置 72
+頂点 2 の法線 84
+頂点 2 の接線 96
+頂点 2 のUV 104
+[四列に分ける]
+位置の列、頂点 2 は 24
+法線の列、頂点 2 は 24
+接線の列、頂点 2 は 16
+UVの列、頂点 2 は 8
+一列で使う場所 144
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 ### 課題 1　右上の三角形を裏返す
 

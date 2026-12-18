@@ -132,7 +132,7 @@ import { Viz } from '../../../components';
 | `advanced-rendering-aa-triplanar` | unity/advanced-rendering/06〜07 | FXAA で真ん中と上下左右の明るさの差を2つのしきい値の大きいほうと比べて処理する画素を選ぶ所、重み 2 と 1 のまわりの平均から smoothstep と2乗で混ぜる量を決める所、階段の1段の縁に沿って歩幅を変えながら端を探し、近い端の距離と明るさの変わる向きから混ぜる量を決める所、Triplanar Mapping で面の向きの大きさから Offset・何乗か・合計で割る段を経て3つの重みを決める所、Offset と何乗かで2つの向きが混ざる角度の幅が変わる所、真上から見た箱の横の面で U の向きと外から見た右を比べ、裏返る面の符号を逆にする所を、段階プレーヤーとスライダーで追う。`props.kind` は `fxaa-contrast`、`fxaa-subpixel`、`fxaa-edge-search`、`triplanar-weights`、`triplanar-blend-curve`、`triplanar-mirror` |
 | `mesh-steps` + `sphere-lesson-steps.ts` | unity/procedural-meshes/概要・05〜08 | `uvSphereSteps` は円筒から球と極・UV、`cubeSphereSteps` は立方体から球と時計回りの接続、`seamlessSphereSteps` は境界の番号の共有、`octasphereSteps` はひし形を折る境界と球への移動を SVG の段階図で見せる。概要用は `sphereOverviewSteps` |
 | `mesh-steps` + `geodesic-lesson-steps.ts` | unity/procedural-meshes/概要・09〜10 | 球の表面をたどる角度、三角形の番号と法線・UV、正二十面体の帯と面の分割を段階ごとに比べる。概要用は `geodesicOverviewSteps` |
-| `MeshPlates.astro` + `geodesic-plates.ts` | unity/procedural-meshes/09〜10 | 同じ角度を分けた点、ひし形の行、帯の四面の境目、回転に使う辺を並べて、座標や式を見比べる |
+| `MeshPlates.astro` + `geodesic-plates.ts` | unity/procedural-meshes/概要・09〜10 | 格子の点の共用、同じ角度を分けた点、ひし形の行、二つの輪と帯の角の番号、帯の四面の境目、回転に使う辺を並べて、座標や式を見比べる |
 | `noise-space` と `noise-lesson-steps.ts` | unity/pseudorandom-noise/概要・01〜04 | 番号から格子の位置を求め、形と模様の座標を分け、四隅の値と補間曲線、角からの矢印を段階ごとに見る。数字の受け渡しには `ConceptDiagram`、四点のハッシュには `step-diagram` を使う |
 | `noise-space` と `noise-followup-steps.ts` | unity/pseudorandom-noise/概要・05〜07 | 絶対値で折る曲線、隣のマスの探索、三角形の角の選択と距離の重みを段階図で見る。層の重み、二番目の距離、三角形の寄与は `ConceptDiagram` で数を追う |
 | `surface-steps` | unity/pseudorandom-surfaces/概要・01〜04 | 頂点の高さ、曲線の値と傾き、二方向の傾きと法線、補間と距離の微分、滑らかな最小値を実際の出力値で追う |

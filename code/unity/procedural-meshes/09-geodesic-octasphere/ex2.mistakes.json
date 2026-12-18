@@ -1,0 +1,11 @@
+[
+  { "name": "軸の向きを逆にした", "replace": { "cross(pRight, pLeft)": "cross(pLeft, pRight)" } },
+  { "name": "割合を掛けず、左の点まで回した", "replace": { "angle * fraction": "angle" } },
+  { "name": "角度を度に直してから渡した", "replace": { "angle * fraction": "angle * fraction * 180f / MathF.PI" } },
+  { "name": "軸の長さを 1 にそろえていない", "replace": { "normalize(cross(pRight, pLeft))": "cross(pRight, pLeft)" } },
+  { "name": "内積をそのまま角度にした", "replace": { "MathF.Acos(Math.Clamp(dot(pRight, pLeft), -1f, 1f))": "dot(pRight, pLeft)" } },
+  { "name": "直線の途中の点を、球へ押し出した", "replace": { "mul(quaternion.AxisAngle(axis, angle * fraction), pRight)": "normalize(pRight * (1f - fraction) + pLeft * fraction)" } },
+  { "name": "左の点から右へ回した", "replace": { "AxisAngle(axis, angle * fraction), pRight)": "AxisAngle(axis, -angle * fraction), pLeft)" } },
+  { "name": "左右の角を逆にした", "replace": { "height + right *": "height + left *", "height + left *": "height + right *" } },
+  { "name": "高さを等間隔に分けた", "replace": { "-MathF.Cos(climb)": "h / r - 1f" } }
+]

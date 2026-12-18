@@ -1,0 +1,8 @@
+[
+  { "name": "外積の順番を逆にして、法線を内側へ向けた", "replace": { "cross(pC - pA, tangentLow)": "cross(tangentLow, pC - pA)", "cross(pD - pB, tangentLow)": "cross(tangentLow, pD - pB)", "cross(pC - pA, tangentHigh)": "cross(tangentHigh, pC - pA)", "cross(pD - pB, tangentHigh)": "cross(tangentHigh, pD - pB)" } },
+  { "name": "上の辺にも下の接線を使った", "replace": { "normalize(pD - pC)": "normalize(pB - pA)" } },
+  { "name": "接線の長さを 1 にそろえていない", "replace": { "normalize(pB - pA)": "pB - pA", "normalize(pD - pC)": "pD - pC" } },
+  { "name": "右側の角にも左の辺を使った", "replace": { "cross(pD - pB, tangentLow)": "cross(pC - pA, tangentLow)", "cross(pD - pB, tangentHigh)": "cross(pC - pA, tangentHigh)" } },
+  { "name": "接線を右から左へ向けた", "replace": { "pB - pA": "pA - pB", "pD - pC": "pC - pD" } },
+  { "name": "球の中心からの向きを法線にした", "replace": { "normalize(cross(pC - pA, tangentLow))": "normalize(pA)", "normalize(cross(pD - pB, tangentLow))": "normalize(pB)", "normalize(cross(pC - pA, tangentHigh))": "normalize(pC)", "normalize(cross(pD - pB, tangentHigh))": "normalize(pD)" } }
+]

@@ -1,0 +1,11 @@
+[
+  { "name": "左の下に番号 0 を使っていない", "replace": { "atMinimum ? 0 : vi - resolution;": "vi - resolution;" } },
+  { "name": "端に触れない列でも番号 0 を使った", "replace": { "atMinimum ? 0 : vi - resolution;": "0;" } },
+  { "name": "面の番号の差を、そのまま頂点番号に足した", "replace": { "side.seamStep * faceSize": "side.seamStep" } },
+  { "name": "面の大きさを一列ぶんと考えた", "replace": { "side.seamStep * faceSize": "side.seamStep * resolution" } },
+  { "name": "端に触れる列でも、一つ前の列を使った", "replace": { "atMinimum ? vi + side.seamStep * faceSize\n            : vi - resolution + 1": "vi - resolution + 1" } },
+  { "name": "最大側の端を番号 1 で閉じていない", "replace": { ": lastColumn ? 1 : leftUp + 1": ": leftUp + 1" } },
+  { "name": "最大側の面を、どの列も番号 1 で閉じた", "replace": { "lastColumn ? 1 : leftUp + 1": "1" } },
+  { "name": "最小側の面も、一点だけ進んだ", "replace": { "side.TouchesMinimumPole ? leftUp + resolution\n            : lastColumn": "lastColumn && !side.TouchesMinimumPole" } },
+  { "name": "最小側と最大側の面を逆にした", "replace": { "rightUp = side.TouchesMinimumPole": "rightUp = !side.TouchesMinimumPole" } }
+]

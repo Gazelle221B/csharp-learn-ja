@@ -1,0 +1,8 @@
+[
+  { "name": "筒のまま、輪の半径を掛けていない", "replace": { "MathF.Sin(a) * radius": "MathF.Sin(a)", "-MathF.Cos(a) * radius": "-MathF.Cos(a)" } },
+  { "name": "南と北を逆にした", "replace": { "-MathF.Cos(b)": "MathF.Cos(b)" } },
+  { "name": "裏側から回り始めた", "replace": { "-MathF.Cos(a) * radius": "MathF.Cos(a) * radius" } },
+  { "name": "X と Z を入れ替えた", "replace": { "MathF.Sin(a) * radius": "-MathF.Cos(a) * radius", "-MathF.Cos(a) * radius": "MathF.Sin(a) * radius" } },
+  { "name": "輪の半径に余弦を使った", "replace": { "radius = MathF.Sin(b)": "radius = MathF.Cos(b)" } },
+  { "name": "高さに V の割合をそのまま使った", "replace": { "-MathF.Cos(b)": "2f * v - 1f" } }
+]

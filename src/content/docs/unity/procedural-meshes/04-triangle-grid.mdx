@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 7
 module:
-  minutes: 75
+  minutes: 85
   level: 中級
   objectives:
     - 格子の行を半マスずらして正三角形を作れる
@@ -23,7 +23,7 @@ references:
     url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/Mesh.MeshData.html
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import { meshTriangles } from '../../../../viz/unity/mesh-lesson-steps';
 import source0 from '../../../../../unity/Assets/ProceduralMeshes/04-triangle-grid/Scripts/Vertex.cs?raw';
 import source1 from '../../../../../unity/Assets/ProceduralMeshes/04-triangle-grid/Scripts/IMeshStreams.cs?raw';
@@ -59,6 +59,40 @@ import source13 from '../../../../../unity/Assets/ProceduralMeshes/04-triangle-g
 完成版の `z & 1` は、整数を二進数で見たときの一番右の桁を取り出します。偶数なら 0、奇数なら 1 です。例えば 4 の右端は 0、5 の右端は 1 です。この値で上の行がどちらに寄るかを選び、三つの番号を決めます。
 
 <Viz id="mesh-steps" props={{ diagram: meshTriangles }} caption="行を移したあとに選ぶ辺と、六角形の最後の辺を確かめます。" />
+
+<Exercise
+  id="unity-procedural-meshes-04-ex1"
+  title="行の寄り方に合わせて短い対角線を選ぶ"
+  starter="unity/procedural-meshes/04-triangle-grid/ex1.starter.cs"
+  solution="unity/procedural-meshes/04-triangle-grid/ex1.cs"
+  hints={[
+    "行の番号が奇数のとき、上の行は右に寄ります。そのときは B と C が近づくので、二枚とも B と C を使う三角形にします。",
+    "z & 1 が 1 と等しいかを if で調べます。中で triangleA に A・C・B、triangleB に B・C・D を、この順番で入れ直します。",
+  ]}
+>
+
+奇数の行のときだけ、内側の辺が B と C になるように、`triangleA` と `triangleB` の三つの番号をそれぞれ作り直してください。番号は、本文と同じ順に並べます。格子の解像度は 4 で、一行に頂点が五つあります。
+
+短い方の対角線を選ぶと、どの辺も長さが 1 になります。長い方を選ぶと、1.73 の辺が残ります。Unity では、左右の三角形が同じ形にそろって見えます。
+
+**期待される出力**
+
+```text
+[行 1]
+0 5 1 / 1 5 6
+いちばん長い辺 1.00
+[行 2]
+5 10 11 / 5 11 6
+いちばん長い辺 1.00
+[行 3]
+10 15 11 / 11 15 16
+いちばん長い辺 1.00
+[行 4]
+15 20 21 / 15 21 16
+いちばん長い辺 1.00
+```
+
+</Exercise>
 
 ## 画像の縦横の比をそろえる
 
@@ -196,7 +230,67 @@ Type を Pointy Hexagon Grid と Flat Hexagon Grid で切り替えます。辺�
 
 </details>
 
+## 演習
+
+<Exercise
+  id="unity-procedural-meshes-04-ex2"
+  title="六角形の中心と角を並べて一周を閉じる"
+  starter="unity/procedural-meshes/04-triangle-grid/ex2.starter.cs"
+  solution="unity/procedural-meshes/04-triangle-grid/ex2.cs"
+  hints={[
+    "隣の中心は 2h 右、次の行は 0.75 奥です。奇数の行だけ、さらに h 右へずらします。角は、上から見て下の角から時計回りに置くので、二つ目は左側になります。",
+    "角の X は 0・-h・-h・0・h・h、奥行きは -0.5・-0.25・0.25・0.5・0.25・-0.25 の順です。解像度で割って中心に足します。三角形は中心・今の角・次の角を結び、6 の次は 1 へ戻します。",
+  ]}
+>
+
+二か所を書いてください。`GetCenter` では、行 0 の左端から目的の中心までの差 `step` を作ります。`Execute` では、六つの角と六枚の三角形を作ります。
+
+`float2` の `x` は横、`y` は奥行きです。中心から角までの差は、解像度で割ってから足します。
+
+「角の場所」は、同じ位置の角を一か所と数えた数です。中心の間隔が合うと、隣の角とぴったり重なります。Unity では、六角形がすき間なく並びます。
+
+**期待される出力**
+
+```text
+[解像度 1 の (0, 0)]
+角 1: 0.00 -0.50
+角 2: -0.43 -0.25
+角 3: -0.43 0.25
+角 4: 0.00 0.50
+角 5: 0.43 0.25
+角 6: 0.43 -0.25
+三角形: 0 1 2
+三角形: 0 2 3
+三角形: 0 3 4
+三角形: 0 4 5
+三角形: 0 5 6
+三角形: 0 6 1
+[解像度 3 の (1, 1)]
+角 1: 0.07 -0.17
+角 2: -0.07 -0.08
+角 3: -0.07 0.08
+角 4: 0.07 0.17
+角 5: 0.22 0.08
+角 6: 0.22 -0.08
+三角形: 28 29 30
+三角形: 28 30 31
+三角形: 28 31 32
+三角形: 28 32 33
+三角形: 28 33 34
+三角形: 28 34 29
+[解像度 3 の中心]
+行 0 の先頭 -0.36 -0.25
+行 1 の先頭 -0.22 0.00
+行 2 の先頭 -0.36 0.25
+行 2 の最後 0.22 0.25
+角の場所 30 か所
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 ### 課題 1　短い辺を選ぶ
 

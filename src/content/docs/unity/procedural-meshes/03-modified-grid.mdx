@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 6
 module:
-  minutes: 70
+  minutes: 80
   level: 中級
   objectives:
     - 頂点を共用する格子で必要な頂点数を求められる
@@ -23,7 +23,7 @@ references:
     url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/Mesh.MeshData.html
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import { meshShared } from '../../../../viz/unity/mesh-lesson-steps';
 import source0 from '../../../../../unity/Assets/ProceduralMeshes/03-modified-grid/Scripts/Vertex.cs?raw';
 import source1 from '../../../../../unity/Assets/ProceduralMeshes/03-modified-grid/Scripts/IMeshStreams.cs?raw';
@@ -50,6 +50,37 @@ import source10 from '../../../../../unity/Assets/ProceduralMeshes/03-modified-g
 解像度を r と書くと、一行に r + 1 個の頂点を置きます。行 0 では点だけを並べます。行 1 以降では、並べた一行と直前の一行の間に三角形を二枚ずつ置きます。各行のジョブは、前の行の座標を読む必要がありません。前の行の番号だけを計算します。
 
 例えば r が 4 のとき、一行目は頂点 0〜4、二行目は 5〜9 です。最初の四角は左下 0、右下 1、左上 5、右上 6 です。右上から見ると、左上は −1、右下は −5、左下は −6 です。この差を使えば右へずれても、同じ計算を使えます。
+
+<Exercise
+  id="unity-procedural-meshes-03-ex1"
+  title="右上の番号から、四角の残りの角を求める"
+  starter="unity/procedural-meshes/03-modified-grid/ex1.starter.cs"
+  solution="unity/procedural-meshes/03-modified-grid/ex1.cs"
+  hints={[
+    "同じ行の左隣は、番号が 1 小さくなります。真下の点は、一行に並ぶ頂点の数だけ前にあります。",
+    "一行の頂点の数は、解像度より 1 多くなります。右下は vi からその数を引き、左下はさらに 1 を引きます。",
+  ]}
+>
+
+右上の番号 `vi` から、左上・右下・左下の番号を求めてください。表示は、左下・左上・右下と、右下・左上・右上の二枚です。
+
+Unity では、この番号が `SetTriangle` に渡ります。前の行の位置を読まなくても、番号だけでつながります。
+
+**期待される出力**
+
+```text
+[解像度 4 の (0, 0)]
+0 5 1
+1 5 6
+[解像度 4 の (3, 2)]
+13 18 14
+14 18 19
+[解像度 2 の (1, 1)]
+4 7 5
+5 7 8
+```
+
+</Exercise>
 
 <Viz id="mesh-steps" props={{ diagram: meshShared }} caption="境目で二つあった番号を一つにすると、画像の座標も一つになります。" />
 
@@ -178,7 +209,57 @@ X に沿う坂の矢印を (1, X の傾き, 0)、Z に沿う坂の矢印を (0, 
 
 </details>
 
+## 演習
+
+<Exercise
+  id="unity-procedural-meshes-03-ex2"
+  title="波の高さと、坂に沿う接線・法線を求める"
+  starter="unity/procedural-meshes/03-modified-grid/ex2.starter.cs"
+  solution="unity/procedural-meshes/03-modified-grid/ex2.cs"
+  hints={[
+    "高さは正弦、坂の急さは余弦で決まります。坂の急さに、中心から見て X と Z へどれだけ向いているかを掛けると、二方向の傾きになります。",
+    "正弦の入力 f を先に作ります。傾きは 2π・振幅・Period・cos(f) の積を、下限付きの d で割ったものです。p.x を掛けて接線に、p.z を掛けて Z に沿う矢印に入れます。cross には Z 側を先に渡します。",
+  ]}
+>
+
+`Ripple` の TODO で、`positionOut`・`tangentOut`・`normalOut` を決めてください。Shader の処理を C# に直したものです。`sin` と `cos` は `MathF.Sin`・`MathF.Cos`、距離の下限は `MathF.Max` で書きます。
+
+「波の中心」では距離が 0 です。下限を付けないと割り算ができません。振幅 0 では、床と同じ向きに戻ります。最後の点は高さ 0.2 から始め、位置が元のまま残ることも確かめます。
+
+「位置」は X・Y・Z の順です。波で変わるのは Y だけです。
+
+接線と法線の長さは、1 にそろえずに表示します。Unity では Shader がこの計算を頂点ごとに行い、坂に合わせて光が当たります。
+
+**期待される出力**
+
+```text
+[床の中央]
+位置 0.000 -0.067 0.000
+接線 1.000 0.987 0.000
+法線 -0.987 1.000 0.987
+[中央から右と手前]
+位置 0.500 -0.067 -0.250
+接線 1.000 -1.070 0.000
+法線 1.070 1.000 -0.892
+[同じ点の少し後]
+位置 0.500 0.100 -0.250
+接線 1.000 -0.070 0.000
+法線 0.070 1.000 -0.058
+[波の中心]
+位置 -1.000 -0.100 1.000
+接線 1.000 0.000 0.000
+法線 0.000 1.000 0.000
+[高さ 0.2・振幅 0]
+位置 0.500 0.200 -0.250
+接線 1.000 0.000 0.000
+法線 0.000 1.000 0.000
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 ### 課題 1　頂点がいくつ減るかを求める
 

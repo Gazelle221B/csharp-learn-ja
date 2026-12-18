@@ -1,0 +1,8 @@
+[
+  { "name": "折れ目で曲げず、南極側の面を伸ばした", "replace": { "? lerp(bottomStart, bottomEnd, t)\n            : lerp(topStart, topEnd, t)": "? lerp(bottomStart, bottomEnd, t)\n            : lerp(bottomStart, bottomEnd, t)" } },
+  { "name": "どの列も真ん中の段で曲げた", "replace": { "v <= resolution - u": "v <= resolution / 2" } },
+  { "name": "列の番号と同じ段で曲げた", "replace": { "v <= resolution - u": "v <= u" } },
+  { "name": "整数どうしで割った", "replace": { "(float)v / resolution": "v / resolution" } },
+  { "name": "面ごとに割合を 0 から始めた", "replace": { "lerp(topStart, topEnd, t)": "lerp(topStart, topEnd, t - (float)(resolution - u) / resolution)" } },
+  { "name": "南極側と北極側を逆にした", "replace": { "lerp(bottomStart, bottomEnd, t)": "lerp(topStart, topEnd, t)", "lerp(topStart, topEnd, t)": "lerp(bottomStart, bottomEnd, t)" } }
+]

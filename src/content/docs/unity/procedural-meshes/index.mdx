@@ -15,9 +15,11 @@ references:
     url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/Mesh.MeshData.html
 ---
 import { PathLessonMap, Viz } from '../../../../components';
+import MeshPlates from '../../../../components/MeshPlates.astro';
 import { meshOverview } from '../../../../viz/unity/mesh-lesson-steps';
 import { sphereOverviewSteps } from '../../../../viz/unity/sphere-lesson-steps';
 import { geodesicOverviewSteps } from '../../../../viz/unity/geodesic-lesson-steps';
+import { meshGridPlates } from '../../../../viz/unity/geodesic-plates';
 
 :::note[出典とライセンス]
 このページは Jasper Flick「[Catlike Coding](https://catlikecoding.com/)」の「[Procedural Meshes](https://catlikecoding.com/unity/tutorials/procedural-meshes/)」をもとに、日本語で構成した概要です。原文は [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)、コードは [MIT-0](https://catlikecoding.com/unity/tutorials/license/) で提供されています。変更点は日本語への翻案、Unity 6 対応、全10回の案内と図解です。このページも CC BY-NC-SA 4.0 で提供します。
@@ -32,6 +34,12 @@ Unity で立方体を置くときは、すでに用意された形を選びま�
 右上の空いた部分も埋めるには、今ある 3 点のうち、どの 2 点をもう一度使えるでしょうか。斜めの辺の両端に注目して、次の図を進めてください。
 
 <Viz id="mesh-steps" props={{ diagram: meshOverview }} caption="点を新しく足す場合と、同じ点を別の面から使う場合を比べます。" />
+
+## 三角形を並べて格子にする
+
+第2〜4回では、三角形を並べて広い面を作ります。点を使い回すか、どれだけ細かく分けるか、どの形を並べるかを順に選びます。
+
+<MeshPlates id="grid-choices" plates={meshGridPlates} caption="第2〜4回で選ぶ、点の使い回し方、分ける細かさ、三角形の並べ方を見比べます。" />
 
 ## 格子から球へ進む
 
@@ -54,6 +62,7 @@ Unity で立方体を置くときは、すでに用意された形を選びま�
 - 全10回を原文の順に読み進めます。第1〜4回で格子を作り、第5〜10回で球の組み立て方と点の置き方を比べます。
 - [Unity で学ぶ C#](../)と同じ URP のプロジェクトを使います。Unity 6000.6.10f1、URP 17.6.0 で確認します。
 - 完成版は `unity/Assets/ProceduralMeshes/` にあります。その回のフォルダーにあるファイルだけで動かせます。回を進めたら、前のシーンを別名で残し、新しい回の部品を付けます。
+- 各回に、ブラウザで書いて採点できる C# の演習が 2 問あります。回の終わりには、Unity で試す課題と知識チェックもあります。
 - Inspector の数字や材質の設定を変えて試します。プレイ中にボタンで形を動かす操作はありません。
 
 :::note[Unity 6 での変更]

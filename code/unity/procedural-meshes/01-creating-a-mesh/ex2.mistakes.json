@@ -1,0 +1,10 @@
+[
+  { "name": "16 ビットの小数を 4 バイトと数えた", "replace": { "4 * 2, 2 * 2": "4 * 4, 2 * 4" } },
+  { "name": "法線も 16 ビットと数えた", "replace": { "3 * sizeof(float), 4 * 2": "3 * 2, 4 * 2" } },
+  { "name": "接線を三つの値と数えた", "replace": { "4 * 2, 2 * 2": "3 * 2, 2 * 2" } },
+  { "name": "前の頂点を、その項目のぶんだけ飛ばした", "replace": { "vertex * sizes.Sum()": "vertex * sizes[attribute]" } },
+  { "name": "自分の項目の大きさまで足した", "replace": { "i < attribute": "i <= attribute" } },
+  { "name": "同じ頂点の前の項目を飛ばしていない", "replace": { "offset += sizes[i]": "offset += 0" } },
+  { "name": "分けた列でも、頂点一つぶんを全部飛ばした", "replace": { "vertex * sizes[attribute]": "vertex * sizes.Sum()" } },
+  { "name": "番号をそのまま場所にした", "replace": { "vertex * sizes[attribute]": "vertex" } }
+]

@@ -1,0 +1,8 @@
+[
+  { "name": "整数どうしで割った", "replace": { "(float)column / resolution": "column / resolution", "(float)row / resolution": "row / resolution" } },
+  { "name": "右と上の割合を逆にした", "replace": { "side.uVector * u": "side.uVector * v", "side.vVector * v": "side.vVector * u" } },
+  { "name": "起点を足していない", "replace": { "side.uvOrigin + side.uVector": "side.uVector" } },
+  { "name": "割合に直していない", "replace": { "(float)column / resolution": "column", "(float)row / resolution": "row" } },
+  { "name": "上の矢印を足していない", "replace": { "+ side.vVector * v": "" } },
+  { "name": "どの面も X と Y に進めた", "replace": { "side.uVector * u + side.vVector * v": "new float3(2f * u, 2f * v, 0f)" } }
+]

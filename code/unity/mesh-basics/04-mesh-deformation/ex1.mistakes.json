@@ -1,0 +1,8 @@
+[
+  { "name": "前の速度に足していない", "replace": { "return velocity\n        + pointToVertex": "return pointToVertex" } },
+  { "name": "分母に 1 を足していない", "replace": { "(1f + pointToVertex.sqrMagnitude)": "pointToVertex.sqrMagnitude" } },
+  { "name": "二乗せず、距離のまま割った", "replace": { "pointToVertex.sqrMagnitude": "MathF.Sqrt(pointToVertex.sqrMagnitude)" } },
+  { "name": "向きの長さを 1 にそろえていない", "replace": { "pointToVertex.normalized": "pointToVertex" } },
+  { "name": "頂点から作用点へ向けた", "replace": { "velocity\n        +": "velocity\n        -" } },
+  { "name": "時間を掛けていない", "replace": { "(attenuatedForce * deltaTime)": "attenuatedForce" } }
+]
