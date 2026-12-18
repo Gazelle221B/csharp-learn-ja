@@ -1,0 +1,9 @@
+[
+  { "name": "int に変えるだけで、負の数が 0 に寄った", "replace": { "(int)MathF.Floor(domain.x)": "(int)domain.x", "(int)MathF.Floor(domain.y)": "(int)domain.y", "(int)MathF.Floor(domain.z)": "(int)domain.z" } },
+  { "name": "近い整数にそろえた", "replace": { "MathF.Floor(domain.x)": "MathF.Round(domain.x)", "MathF.Floor(domain.y)": "MathF.Round(domain.y)", "MathF.Floor(domain.z)": "MathF.Round(domain.z)" } },
+  { "name": "上の整数にそろえた", "replace": { "MathF.Floor(domain.x)": "MathF.Ceiling(domain.x)", "MathF.Floor(domain.y)": "MathF.Ceiling(domain.y)", "MathF.Floor(domain.z)": "MathF.Ceiling(domain.z)" } },
+  { "name": "移動してから拡大した", "replace": { "point.x * scale.x + translation.x": "(point.x + translation.x) * scale.x", "point.y * scale.y + translation.y": "(point.y + translation.y) * scale.y", "point.z * scale.z + translation.z": "(point.z + translation.z) * scale.z" } },
+  { "name": "掛けずに割った", "replace": { "point.x * scale.x": "point.x / scale.x", "point.y * scale.y": "point.y / scale.y", "point.z * scale.z": "point.z / scale.z" } },
+  { "name": "どの軸にも X の倍率を使った", "replace": { "point.y * scale.y": "point.y * scale.x", "point.z * scale.z": "point.z * scale.x" } },
+  { "name": "Y と Z のマスを入れ替えた", "replace": { "(int)MathF.Floor(domain.y)": "(int)MathF.Floor(domain.z)", "(int)MathF.Floor(domain.z)": "(int)MathF.Floor(domain.y)" } }
+]

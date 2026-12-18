@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 17
 module:
-  minutes: 100
+  minutes: 110
   level: 中級
   objectives:
     - ボクセルに塗りの種類を持たせ、種類ごとに上面と壁のメッシュを分けられる
@@ -25,7 +25,7 @@ references:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import voxelSource from '../../../../../unity/Assets/MarchingSquares/05-being-colorful/Scripts/Voxel.cs?raw';
@@ -90,6 +90,38 @@ Jasper Flick の「Marching Squares 5」をもとに、日本語の説明と図�
 - 4色：`0123`
 
 `VoxelGrid` の `TriangulateCell` は、`a.state == b.state` などの比較を順に重ねて、`Triangulate0012` や `Triangulate0123` のような15個の関数のどれか1つを呼びます。
+
+<Exercise
+  id="unity-marching-squares-05-ex1"
+  title="四隅の状態を 15 通りに振り直す"
+  starter="unity/marching-squares/05-being-colorful/ex1.starter.cs"
+  solution="unity/marching-squares/05-being-colorful/ex1.cs"
+  hints={[
+    "色そのものではなく、その色が何番目に新しく出たかを書きます。空いた隅の 0 も、ほかの色と同じように扱います。",
+    "先に、state がまだ seen に無いときだけ足します。その後で、seen の中で state が何番目にあるかを pattern につなげます。",
+  ]}
+>
+
+`foreach` の中を書いてください。`seen` は、これまでに出た状態を出た順に並べたリストです。
+
+後半では 256 通りの組み合わせをすべて調べます。パターンが 15 通りにまとまれば正解です。Unity では、このパターンごとに `Triangulate0012` などの関数を一つ選びます。
+
+**期待される出力**
+
+```text
+2231 は 0012
+0330 は 0110
+3032 は 0102
+1222 は 0111
+2010 は 0121
+3102 は 0123
+[全部で 15 通り]
+0000 0001 0010 0011 0012
+0100 0101 0102 0110 0111
+0112 0120 0121 0122 0123
+```
+
+</Exercise>
 
 <Viz id="marching-squares-colors" props={{ kind: 'multi-state-patterns' }} caption="パターンを切り替え、段階を進めて、共有する交点と合流点、色ごとに塗る範囲、空いた隅に面した辺だけに立つ壁を確かめます。" />
 
@@ -162,7 +194,51 @@ Jasper Flick の「Marching Squares 5」をもとに、日本語の説明と図�
 <details><summary>Scripts/VoxelMap.cs</summary><Code code={mapSource} lang="csharp" title="Scripts/VoxelMap.cs" /></details>
 <details><summary>Scripts/MarchingSquares05Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/MarchingSquares05Scene.cs" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-marching-squares-05-ex2"
+  title="合流点を決めて空いた側にだけ壁を張る"
+  starter="unity/marching-squares/05-being-colorful/ex2.starter.cs"
+  solution="unity/marching-squares/05-being-colorful/ex2.cs"
+  hints={[
+    "三つの色が同じ合流点を使うので、境目に隙間ができません。壁は、自分が塗られていて、隣の隅が空いているときだけ必要です。",
+    "平均は、見つかった候補の数を数えながら X と Y を足し、その数で割ります。壁は、すぐ上の FillAB と同じように、隣を調べてから、来る辺・合流点・出る辺の順に渡します。",
+  ]}
+>
+
+四か所を書いてください。候補の平均、候補が無いときの真ん中、`FillC` と `FillD` の半分の壁です。壁の向きは、それぞれのコメントのとおりに進めます。
+
+`AC`・`BD`・`CD` は、左辺・右辺・上辺の交点です。「色1 始点→終点」の行が半分の壁を表します。Unity では、その色の `VoxelRenderer` が持つ壁のメッシュに入ります。
+
+**期待される出力**
+
+```text
+[候補が三つ]
+合流点 0.50 0.60
+色1 0.00 0.45→0.50 0.60
+色3 0.50 0.60→0.56 1.00
+壁 2 本
+[候補が二つ]
+合流点 0.50 0.65
+色3 0.50 0.65→1.00 0.65
+色2 0.56 1.00→0.50 0.65
+壁 2 本
+[候補なし]
+合流点 0.52 0.70
+色2 0.52 0.70→0.00 0.45
+色1 1.00 0.65→0.52 0.70
+壁 2 本
+[空きなし]
+合流点 0.40 0.50
+壁 0 本
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. 隅の状態が A=3・B=1・C=3・D=1 のセルは、15通りのどのパターンになりますか。呼ばれる `Triangulate` の関数と、使う角の点の名前も答えてください。
 2. 隅の状態が A=2・B=2・C=0・D=1 のセルで、角の点が求まったとします。どの色のレンダラーが、どの半分の壁を張りますか。

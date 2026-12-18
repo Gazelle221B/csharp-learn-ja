@@ -1,0 +1,12 @@
+[
+  { "name": "gx を −1〜1 に広げていない", "replace": { "hash.Floats01A * 2f - 1f": "hash.Floats01A" } },
+  { "name": "gz を 1 から引いた", "replace": { "0.5f - MathF.Abs(gx)": "1f - MathF.Abs(gx)" } },
+  { "name": "gx の絶対値を取っていない", "replace": { "0.5f - MathF.Abs(gx)": "0.5f - gx" } },
+  { "name": "gx の外側を内へ移していない", "replace": { "    gx -= MathF.Floor(gx + 0.5f);\n": "" } },
+  { "name": "gx を移してから gz を決めた", "replace": { "    float gz = 0.5f - MathF.Abs(gx);\n    gx -= MathF.Floor(gx + 0.5f);\n": "    gx -= MathF.Floor(gx + 0.5f);\n    float gz = 0.5f - MathF.Abs(gx);\n" } },
+  { "name": "0.5 を足さずに切り下げた", "replace": { "MathF.Floor(gx + 0.5f)": "MathF.Floor(gx)" } },
+  { "name": "X と Z を掛け合わせた", "replace": { "g.x * x + g.y * z": "g.x * z + g.y * x" } },
+  { "name": "X の分だけで高さを決めた", "replace": { "g.x * x + g.y * z": "g.x * x" } },
+  { "name": "出力の幅をそろえていない", "replace": { " * (2f / 0.53528f)": "" } },
+  { "name": "2 倍を忘れて幅をそろえた", "replace": { "2f / 0.53528f": "1f / 0.53528f" } }
+]

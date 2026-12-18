@@ -1,0 +1,12 @@
+[
+  { "name": "負の番号を戻していない", "replace": { "    if (span.p0 < 0) span.p0 += frequency;\n": "" } },
+  { "name": "負の番号の符号だけを変えた", "replace": { "if (span.p0 < 0) span.p0 += frequency;": "if (span.p0 < 0) span.p0 = -span.p0;" } },
+  { "name": "右の角を 0 に戻していない", "replace": { "    if (span.p1 == frequency) span.p1 = 0;\n": "" } },
+  { "name": "一つ多く並べてから戻した", "replace": { "span.p1 == frequency": "span.p1 > frequency" } },
+  { "name": "左の角を端に押し止めた", "replace": { "(int)points % frequency;": "Math.Clamp((int)points, 0, frequency - 1);" } },
+  { "name": "戻した番号から差を測った", "replace": { "    span.g0 = coordinate - points;\n": "", "    if (span.p1 == frequency) span.p1 = 0;\n": "    if (span.p1 == frequency) span.p1 = 0;\n    span.g0 = coordinate - span.p0;\n" } },
+  { "name": "番号の余りを取っていない", "replace": { "(int)points % frequency": "(int)points" } },
+  { "name": "谷を 0 で切り落とした", "replace": { "MathF.Abs(noise)": "MathF.Max(noise, 0f)" } },
+  { "name": "谷ではなく山を下へ折り返した", "replace": { "MathF.Abs(noise)": "-MathF.Abs(noise)" } },
+  { "name": "折り返しを忘れた", "replace": { "MathF.Abs(noise)": "noise" } }
+]

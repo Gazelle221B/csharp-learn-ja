@@ -1,0 +1,15 @@
+[
+  { "name": "一つ目の点しか調べていない", "replace": { "            (f1, f2) = UpdateVoronoiMinima(f1, f2, GetDistance(\n                hash.Floats01C + offsetX, hash.Floats01D + offsetZ, chebyshev));\n": "" } },
+  { "name": "二つ目の点にも同じバイトを使った", "replace": { "hash.Floats01C + offsetX, hash.Floats01D + offsetZ": "hash.Floats01A + offsetX, hash.Floats01B + offsetZ" } },
+  { "name": "二つの点のバイトの組を取り違えた", "replace": { "hash.Floats01A + offsetX, hash.Floats01B + offsetZ": "hash.Floats01A + offsetX, hash.Floats01C + offsetZ", "hash.Floats01C + offsetX, hash.Floats01D + offsetZ": "hash.Floats01B + offsetX, hash.Floats01D + offsetZ" } },
+  { "name": "点の X と Z を入れ替えた", "replace": { "hash.Floats01A + offsetX, hash.Floats01B + offsetZ": "hash.Floats01B + offsetX, hash.Floats01A + offsetZ" } },
+  { "name": "差を足さずに引いた", "replace": { "hash.Floats01A + offsetX, hash.Floats01B + offsetZ": "hash.Floats01A - offsetX, hash.Floats01B - offsetZ" } },
+  { "name": "マスの位置を足していない", "replace": { "hash.Floats01A + offsetX, hash.Floats01B + offsetZ": "hash.Floats01A, hash.Floats01B" } },
+  { "name": "左の端を戻していない", "replace": { "    if (point == -1) return frequency - 1;\n": "" } },
+  { "name": "右の端を戻していない", "replace": { "    if (point == frequency) return 0;\n": "" } },
+  { "name": "左の端を 0 に戻した", "replace": { "if (point == -1) return frequency - 1;": "if (point == -1) return 0;" } },
+  { "name": "チェビシェフ距離で小さい方を選んだ", "replace": { "MathF.Max(MathF.Abs(x), MathF.Abs(z))": "MathF.Min(MathF.Abs(x), MathF.Abs(z))" } },
+  { "name": "チェビシェフ距離で絶対値を取っていない", "replace": { "MathF.Max(MathF.Abs(x), MathF.Abs(z))": "MathF.Max(x, z)" } },
+  { "name": "横と縦の歩数を足した", "replace": { "MathF.Max(MathF.Abs(x), MathF.Abs(z))": "MathF.Abs(x) + MathF.Abs(z)" } },
+  { "name": "平方根を二回取った", "replace": { "return x * x + z * z;": "return MathF.Sqrt(x * x + z * z);" } }
+]

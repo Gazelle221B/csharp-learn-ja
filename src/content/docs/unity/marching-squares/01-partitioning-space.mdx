@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 13
 module:
-  minutes: 75
+  minutes: 85
   level: 中級
   objectives:
     - 空間をチャンクとボクセル格子に分割して配置できる
@@ -24,7 +24,7 @@ references:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import voxelSource from '../../../../../unity/Assets/MarchingSquares/01-partitioning-space/Scripts/Voxel.cs?raw';
@@ -68,6 +68,44 @@ Jasper Flick の「Marching Squares」をもとに、日本語の説明と図解
 - 4 隅オン（`15`）：四角形 1 枚＝三角形 2 枚
 
 ![全16通り（0〜15）のセル構成を4×4に並べた画面。橙の点がオンの隅、青い面が各ケースで生成される三角形メッシュです。](../../../../assets/unity/marching-squares/01-partitioning-space/sixteen-cases.png)
+
+<Exercise
+  id="unity-marching-squares-01-ex1"
+  title="四隅の状態を 0〜15 の番号にまとめる"
+  starter="unity/marching-squares/01-partitioning-space/ex1.starter.cs"
+  solution="unity/marching-squares/01-partitioning-space/ex1.cs"
+  hints={[
+    "隅ごとに違う桁を使うと、どの隅が塗られているかを一つの数から読み取れます。",
+    "左下の行と同じ形で、右下・左上・右上の順に、本文で割り当てた数を重ねます。",
+  ]}
+>
+
+`GetCellType` の続きを書いてください。左下 `a` の行は用意してあります。
+
+例えば `1100` は、左下と右下だけが塗られたセルです。Unity では、この番号でセルごとの三角形の張り方を選びます。
+
+**期待される出力**
+
+```text
+0000 は 0 番
+1000 は 1 番
+0100 は 2 番
+0010 は 4 番
+0001 は 8 番
+1100 は 3 番
+1010 は 5 番
+1001 は 9 番
+0110 は 6 番
+0101 は 10 番
+0011 は 12 番
+1110 は 7 番
+1101 は 11 番
+1011 は 13 番
+0111 は 14 番
+1111 は 15 番
+```
+
+</Exercise>
 
 Unity の XY 平面では、カメラがある `−Z` 側から見て頂点を**時計回り**に結んだ面が表になります。三角形の 3 頂点 `(v0, v1, v2)` に対して外積 `Vector3.Cross(v1 - v0, v2 - v0)` の Z 成分が負（`< 0`）になれば、すべてのケースで法線が `(0, 0, -1)` にそろい、裏返って消える面が出ません。
 
@@ -121,7 +159,80 @@ Unity の XY 平面では、カメラがある `−Z` 側から見て頂点を**
 <details><summary>Scripts/VoxelMap.cs</summary><Code code={mapSource} lang="csharp" title="Scripts/VoxelMap.cs" /></details>
 <details><summary>Scripts/MarchingSquares01Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/MarchingSquares01Scene.cs" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-marching-squares-01-ex2"
+  title="番号からセルの三角形を張る"
+  starter="unity/marching-squares/01-partitioning-space/ex2.starter.cs"
+  solution="unity/marching-squares/01-partitioning-space/ex2.cs"
+  hints={[
+    "塗られた隅から出発し、辺の中点や隣の隅を −Z 側から見て時計回りにたどります。頂点の個数で、使う関数が決まります。",
+    "9 番は離れた隅に三角形が一枚ずつです。14 番は右上の d から始め、右下・下の中点・左の中点・左上の順に五つ渡します。五角形の三角形は、どれも index から始めます。",
+  ]}
+>
+
+`TriangulateCell` の 2 番・9 番・12 番・14 番と、`AddPentagon` の三角形を書いてください。最初の頂点は、2 番が `b`、9 番が `a` と `d`、12 番が左の中点 `left`、14 番が `d` です。
+
+面積が負になったら、張る向きが逆です。隅を切り取った三角形は 0.125、三つの隅が塗られた五角形は 0.875 になります。Unity では、この頂点と番号がチャンクのメッシュに入ります。
+
+**期待される出力**
+
+```text
+[2 番]
+0: 2.50 0.50
+1: 2.00 0.50
+2: 2.50 1.00
+三角形 0 1 2
+[9 番]
+0: 1.50 0.50
+1: 1.50 1.00
+2: 2.00 0.50
+3: 2.50 1.50
+4: 2.50 1.00
+5: 2.00 1.50
+三角形 0 1 2
+三角形 3 4 5
+[12 番]
+0: 1.50 1.00
+1: 1.50 1.50
+2: 2.50 1.50
+3: 2.50 1.00
+三角形 0 1 2
+三角形 0 2 3
+[14 番]
+0: 2.50 1.50
+1: 2.50 0.50
+2: 2.00 0.50
+3: 1.50 1.00
+4: 1.50 1.50
+三角形 0 1 2
+三角形 0 2 3
+三角形 0 3 4
+[全16通り 点・枚・面積]
+0: 0 0 0.000
+1: 3 1 0.125
+2: 3 1 0.125
+3: 4 2 0.500
+4: 3 1 0.125
+5: 4 2 0.500
+6: 6 2 0.250
+7: 5 3 0.875
+8: 3 1 0.125
+9: 6 2 0.250
+10: 4 2 0.500
+11: 5 3 0.875
+12: 4 2 0.500
+13: 5 3 0.875
+14: 5 3 0.875
+15: 4 2 1.000
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. セルの左下 `a` と右上 `d` だけがオンのとき、`cellType` の番号と生成される三角形の枚数を答えてください。
 2. `chunkResolution = 2`・`voxelResolution = 8` のマップで、チャンク `(1, 0)` の左端列（グローバル X = 8）を塗ったとき、なぜチャンク `(0, 0)` も再構築が必要なのか説明してください。

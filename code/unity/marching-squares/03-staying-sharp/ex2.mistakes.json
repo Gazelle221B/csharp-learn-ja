@@ -1,0 +1,13 @@
+[
+  { "name": "u2 の符号を付け忘れた", "replace": { "-Dot(n1, p1ToP2)": "Dot(n1, p1ToP2)" } },
+  { "name": "二つの交点の差を逆向きに取った", "replace": { "new Vector2(p2.x - p1.x, p2.y - p1.y)": "new Vector2(p1.x - p2.x, p1.y - p2.y)" } },
+  { "name": "2 本目の法線で内積を取った", "replace": { "-Dot(n1, p1ToP2)": "-Dot(n2, p1ToP2)" } },
+  { "name": "p1 から進んだ", "replace": { "new Vector2(p2.x + d2.x * u2, p2.y + d2.y * u2)": "new Vector2(p1.x + d2.x * u2, p1.y + d2.y * u2)" } },
+  { "name": "接線ではなく法線の向きへ進んだ", "replace": { "new Vector2(p2.x + d2.x * u2, p2.y + d2.y * u2)": "new Vector2(p2.x + n2.x * u2, p2.y + n2.y * u2)" } },
+  { "name": "割り算を忘れた", "replace": { "-Dot(n1, p1ToP2) / denominator": "-Dot(n1, p1ToP2)" } },
+  { "name": "平行なときに片方の交点を返した", "replace": { "new Vector2((p1.x + p2.x) / 2f, (p1.y + p2.y) / 2f)": "p2" } },
+  { "name": "左や下にある点も端へ押し戻した", "replace": { "if (point.x <= min.x || point.y <= min.y) return false;": "if (point.x < min.x) point.x = min.x;\n    if (point.y < min.y) point.y = min.y;" } },
+  { "name": "左と下の両方へ出たときだけ失敗にした", "replace": { "point.x <= min.x || point.y <= min.y": "point.x <= min.x && point.y <= min.y" } },
+  { "name": "右へはみ出した点を押し戻していない", "replace": { "    if (point.x > max.x) point.x = max.x;\n": "" } },
+  { "name": "上へはみ出した点を失敗にした", "replace": { "if (point.y > max.y) point.y = max.y;": "if (point.y > max.y) return false;" } }
+]

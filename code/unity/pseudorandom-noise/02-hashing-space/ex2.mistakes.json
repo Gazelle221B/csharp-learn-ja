@@ -1,0 +1,14 @@
+[
+  { "name": "裏側を折っていない", "replace": { "MathF.Max(-z, 0f)": "0f" } },
+  { "name": "表側の点まで動かした", "replace": { "MathF.Max(-z, 0f)": "-z" } },
+  { "name": "外へ向けて折った", "replace": { "x += x < 0f ? offset : -offset;": "x += x < 0f ? -offset : offset;", "y += y < 0f ? offset : -offset;": "y += y < 0f ? -offset : offset;" } },
+  { "name": "X だけを折った", "replace": { "    y += y < 0f ? offset : -offset;\n": "" } },
+  { "name": "八面体のまま押し出していない", "replace": { "0.5f / MathF.Sqrt(x * x + y * y + z * z)": "1f" } },
+  { "name": "球の半径を 1 にした", "replace": { "0.5f / MathF.Sqrt(x * x + y * y + z * z)": "1f / MathF.Sqrt(x * x + y * y + z * z)" } },
+  { "name": "長さの平方根を取っていない", "replace": { "0.5f / MathF.Sqrt(x * x + y * y + z * z)": "0.5f / (x * x + y * y + z * z)" } },
+  { "name": "輪の二つの半径を入れ替えた", "replace": { "0.375f + 0.125f * MathF.Cos(2f * MathF.PI * v)": "0.125f + 0.375f * MathF.Cos(2f * MathF.PI * v)" } },
+  { "name": "断面の円に U を使った", "replace": { "0.125f * MathF.Cos(2f * MathF.PI * v)": "0.125f * MathF.Cos(2f * MathF.PI * u)" } },
+  { "name": "輪の X と Z を入れ替えた", "replace": { "new float3(ring * sine, height, ring * cosine)": "new float3(ring * cosine, height, ring * sine)" } },
+  { "name": "輪の法線を原点から引いた", "replace": { "position.x - 0.375f * sine, height, position.z - 0.375f * cosine": "position.x, height, position.z" } },
+  { "name": "輪の法線を内側に向けた", "replace": { "position.x - 0.375f * sine, height, position.z - 0.375f * cosine": "0.375f * sine - position.x, -height, 0.375f * cosine - position.z" } }
+]

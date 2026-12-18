@@ -1,0 +1,12 @@
+[
+  { "name": "ダミーの角の分だけ短い", "replace": { "rowCacheMin = new int[resolution * 2 + 1];": "rowCacheMin = new int[resolution * 2];", "rowCacheMax = new int[resolution * 2 + 1];": "rowCacheMax = new int[resolution * 2];" } },
+  { "name": "キャッシュを一つ長く作った", "replace": { "rowCacheMax = new int[resolution * 2 + 1];": "rowCacheMax = new int[resolution * 2 + 2];" } },
+  { "name": "行の入れ替えを忘れた", "replace": { "            (rowCacheMin, rowCacheMax) = (rowCacheMax, rowCacheMin);\n": "" } },
+  { "name": "入れ替えずに同じ配列を使い回した", "replace": { "(rowCacheMin, rowCacheMax) = (rowCacheMax, rowCacheMin);": "rowCacheMin = rowCacheMax;" } },
+  { "name": "辺と角のしまう場所を逆にした", "replace": { "rowCacheMax[i + 1] = AddVertex(x + 0.5f, y)": "rowCacheMax[i + 2] = AddVertex(x + 0.5f, y)", "rowCacheMax[i + 2] = AddVertex(x + 1f, y)": "rowCacheMax[i + 1] = AddVertex(x + 1f, y)" } },
+  { "name": "両端が同じときに交点を作った", "replace": { "if (IsFilled(x, y) != IsFilled(x + 1, y))": "if (IsFilled(x, y) == IsFilled(x + 1, y))" } },
+  { "name": "空いた角にも頂点を作った", "replace": { "        if (IsFilled(x + 1, y))\n": "" } },
+  { "name": "左の角をもう一度登録した", "replace": { "rowCacheMax[i + 2] = AddVertex(x + 1f, y)": "rowCacheMax[i + 2] = AddVertex(x, y)" } },
+  { "name": "左の辺を残していない", "replace": { "        edgeCacheMin = edgeCacheMax;\n": "" } },
+  { "name": "左右の辺を逆に写した", "replace": { "edgeCacheMin = edgeCacheMax;": "edgeCacheMax = edgeCacheMin;" } }
+]

@@ -1,0 +1,11 @@
+[
+  { "name": "振幅を掛けずに足した", "replace": { "sum += amplitude * noise;": "sum += noise;" } },
+  { "name": "最後の層の高さだけを残した", "replace": { "sum += amplitude * noise;": "sum = amplitude * noise;" } },
+  { "name": "振幅の合計ではなく層の数で割った", "replace": { "sum / amplitudeSum": "sum / settings.Octaves" } },
+  { "name": "最後に割っていない", "replace": { "sum / amplitudeSum": "sum" } },
+  { "name": "周波数に足した", "replace": { "frequency *= settings.Lacunarity;": "frequency += settings.Lacunarity;" } },
+  { "name": "周波数を変えていない", "replace": { "        frequency *= settings.Lacunarity;\n": "" } },
+  { "name": "振幅を変えていない", "replace": { "        amplitude *= settings.Persistence;\n": "" } },
+  { "name": "二つの倍率を取り違えた", "replace": { "frequency *= settings.Lacunarity;": "amplitude *= settings.Lacunarity;", "amplitude *= settings.Persistence;": "frequency = (int)(frequency * settings.Persistence);" } },
+  { "name": "次の層の振幅を先に決めてから足した", "replace": { "        amplitudeSum += amplitude;\n": "", "        amplitude *= settings.Persistence;\n": "        amplitude *= settings.Persistence;\n        amplitudeSum += amplitude;\n" } }
+]

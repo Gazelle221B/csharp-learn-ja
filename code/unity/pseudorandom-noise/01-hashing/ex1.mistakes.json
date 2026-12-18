@@ -1,0 +1,9 @@
+[
+  { "name": "行と列を逆に返した", "replace": { "return (u - resolution / 2, v - resolution / 2);": "return (v - resolution / 2, u - resolution / 2);" } },
+  { "name": "中央の番号を引いていない", "replace": { "return (u - resolution / 2, v - resolution / 2);": "return (u, v);" } },
+  { "name": "行だけ中央から数えた", "replace": { "return (u - resolution / 2, v - resolution / 2);": "return (u, v - resolution / 2);" } },
+  { "name": "前の行までの箱を引いていない", "replace": { "i - resolution * v": "i" } },
+  { "name": "箱の数ではなく行の数だけ引いた", "replace": { "i - resolution * v": "i - v" } },
+  { "name": "下の整数ではなく近い整数にした", "replace": { "MathF.Floor(rows)": "MathF.Round(rows)" } },
+  { "name": "先に中央へ寄せた行で列を求めた", "replace": { "(int)MathF.Floor(rows);": "(int)MathF.Floor(rows) - resolution / 2;", "v - resolution / 2);": "v);" } }
+]

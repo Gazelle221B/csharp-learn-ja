@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 15
 module:
-  minutes: 90
+  minutes: 100
   level: 中級
   objectives:
     - 辺の交点ごとに塗られた側の外向き法線 xNormal と yNormal を記録できる
@@ -24,7 +24,7 @@ references:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import voxelSource from '../../../../../unity/Assets/MarchingSquares/03-staying-sharp/Scripts/Voxel.cs?raw';
@@ -63,6 +63,49 @@ Jasper Flick の「Marching Squares 3」をもとに、日本語の説明と図�
 `VoxelGrid.IsSharpFeature` は、片方の法線を反対向きにしてからもう片方と内積を取ります。この値は「角の内側の開き具合」を表し、直角の角では `0`、まっすぐな線では `-1` になります。値が `sharpFeatureLimit` 以上なら鋭い角です。`sharpFeatureLimit` は、Inspector で決める角度 `maxFeatureAngle`（既定 135°）のコサインで、135° なら約 `-0.71` です。
 
 ただし内積が `0.9999` 以上、つまり針のように細い角は除外します。このとき 2 本の接線はほぼ平行になり、交点がとても遠くへ飛んでしまうからです。反対に内積が `-0.9999` 以下、つまりほぼまっすぐな線も、`maxFeatureAngle` を `180` にしたときでさえ角とは扱いません。どちらかの法線が `Vector2.zero` のときも判定しません。
+
+<Exercise
+  id="unity-marching-squares-03-ex1"
+  title="二本の法線から鋭い角を見分ける"
+  starter="unity/marching-squares/03-staying-sharp/ex1.starter.cs"
+  solution="unity/marching-squares/03-staying-sharp/ex1.cs"
+  hints={[
+    "内積は、横どうしと縦どうしを掛けて足した数です。この値が大きいほど、角は細くとがっています。",
+    "判定は三つの条件を && でつなぎます。上限の角度から作った値以上、まっすぐの -0.9999 より大きい、針の 0.9999 より小さい、の順に書きます。",
+  ]}
+>
+
+`GetCornerDot` の内積と、`IsSharpFeature` の判定を書いてください。
+
+最後の行は、`maxFeatureAngle` が 60・135・180 度のときの結果です。Unity では、ここで「角」になったセルにだけ角の点を足します。
+
+**期待される出力**
+
+```text
+[まっすぐ]
+内積 -1.00
+60:- 135:- 180:-
+[ゆるい曲がり]
+内積 -0.87
+60:- 135:- 180:角
+[広い角]
+内積 -0.50
+60:- 135:角 180:角
+[直角]
+内積 0.00
+60:- 135:角 180:角
+[とがった角]
+内積 0.64
+60:角 135:角 180:角
+[針のような角]
+内積 1.00
+60:- 135:- 180:-
+[法線が無い]
+内積 0.00
+60:- 135:- 180:-
+```
+
+</Exercise>
 
 <ConceptDiagram diagram={flow('セルの4隅から形を決め、交点の法線で鋭い角を判定し、角の点を足した多角形で三角化する流れです。', [
   [['交点と法線を記録', 'SetCrossings で xEdge / xNormal と yEdge / yNormal']],
@@ -121,7 +164,54 @@ Jasper Flick の「Marching Squares 3」をもとに、日本語の説明と図�
 <details><summary>Scripts/VoxelMap.cs</summary><Code code={mapSource} lang="csharp" title="Scripts/VoxelMap.cs" /></details>
 <details><summary>Scripts/MarchingSquares03Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/MarchingSquares03Scene.cs" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-marching-squares-03-ex2"
+  title="接線の交点を求めてセルに収める"
+  starter="unity/marching-squares/03-staying-sharp/ex2.starter.cs"
+  solution="unity/marching-squares/03-staying-sharp/ex2.cs"
+  hints={[
+    "2 本目の接線の上を進み、1 本目の接線に乗る所で止めます。1 本目の接線の上では、p1 からの差と n1 の内積が 0 になります。",
+    "p1 から p2 への差と n1 の内積に負の符号を付け、denominator で割ると u2 です。収めるときは、先に左と下を調べて false を返し、その後で右と上を直します。",
+  ]}
+>
+
+`ComputeIntersection` の二か所と、`ClampToCellMaxMax` の中を書いてください。`d2` は 2 本目の接線が進む向き、`u2` はその向きへ進む長さです。
+
+ここで調べるのは、左下の隅 `a` だけが塗られたケース 1 です。Unity では「角の点」が四角形の頂点になり、直角がそのまま残ります。
+
+**期待される出力**
+
+```text
+[直角]
+接線の交点 1.300 1.400
+角の点 1.300 1.400
+[傾いた角]
+接線の交点 1.416 1.379
+角の点 1.416 1.379
+[上へはみ出す]
+接線の交点 1.802 2.034
+角の点 1.802 2.000
+[右と上へはみ出す]
+接線の交点 2.129 2.129
+角の点 2.000 2.000
+[隅 a より左]
+接線の交点 0.267 1.700
+三角形に戻す
+[隅 a より下]
+接線の交点 1.700 0.267
+三角形に戻す
+[平行]
+接線の交点 1.200 1.300
+角の点 1.200 1.300
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. 下辺の交点の法線が `(1, 0)`、左辺の交点の法線が `(0, 1)` のとき、`maxFeatureAngle` が `135` と `60` のそれぞれで鋭い角と判定されるか答えてください。
 2. 下辺の交点 `(0.3, 0)` の法線が `(1, 0)`、左辺の交点 `(0, 0.4)` の法線が `(0, 1)` のとき、2 本の接線の交点を求めてください。

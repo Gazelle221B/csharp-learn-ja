@@ -1,0 +1,8 @@
+[
+  { "name": "左上と右上の数を入れ替えた", "replace": { "if (c) cellType |= 4;": "if (c) cellType |= 8;", "if (d) cellType |= 8;": "if (d) cellType |= 4;" } },
+  { "name": "右下と左上の数を入れ替えた", "replace": { "if (b) cellType |= 2;": "if (b) cellType |= 4;", "if (c) cellType |= 4;": "if (c) cellType |= 2;" } },
+  { "name": "隅の順番の 1・2・3・4 を使った", "replace": { "if (c) cellType |= 4;": "if (c) cellType |= 3;", "if (d) cellType |= 8;": "if (d) cellType |= 4;" } },
+  { "name": "足さずに上書きした", "replace": { "if (d) cellType |= 8;": "if (d) cellType = 8;" } },
+  { "name": "右上の隅を調べていない", "replace": { "    if (d) cellType |= 8;\n": "" } },
+  { "name": "前の隅が塗られているときだけ次を調べた", "replace": { "if (c) cellType |= 4;": "else if (c) cellType |= 4;" } }
+]

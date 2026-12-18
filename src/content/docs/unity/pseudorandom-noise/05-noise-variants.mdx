@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 9
 module:
-  minutes: 75
+  minutes: 85
   level: 中級
   objectives:
     - 大きさと強さを変えて模様を重ねられる
@@ -21,7 +21,7 @@ references:
     url: https://catlikecoding.com/unity/tutorials/pseudorandom-noise/noise-variants/
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { octaveSum, repeatIndices } from '../../../../viz/unity/noise-followup-steps';
 
@@ -63,6 +63,52 @@ Jasper Flick の「Noise Variants」をもとに、日本語への翻案、Unity
 三層の高さを足したら、振幅の合計 1.75 で割ります。すべての層が仮に高さ1を返しても、結果は1です。種、最初の周波数、層数、二つの倍率は `Noise.Settings` にまとめ、Inspector の Noise Settings から変えます。
 
 同じ種を全層に使うと、模様の原点で粗い層と細かい層が同じ形を重ねます。層の番号をハッシュの途中の数に足す `hash + octave` で、層ごとに出発点をずらします。図では種0の計算を始めてから、0、1、2 を足しています。
+
+<Exercise
+  id="unity-pseudorandom-noise-05-ex1"
+  title="大きさの違う模様を重ねる"
+  starter="unity/pseudorandom-noise/05-noise-variants/ex1.starter.cs"
+  solution="unity/pseudorandom-noise/05-noise-variants/ex1.cs"
+  hints={[
+    "一層ごとに、高さは振幅を掛けて足し、振幅そのものも合計します。次の層へ進む前に、周波数と振幅をそれぞれの倍率で変えます。",
+    "足し算を二つ済ませてから、frequency に Lacunarity、amplitude に Persistence を掛けます。ループの後で、高さの合計を振幅の合計で割ります。",
+  ]}
+>
+
+`GetFractalNoise` の二か所を書いてください。
+
+一つ目は、上の図と同じ三層です。Unity では `Octaves` がこの層の数で、増やすと大きな起伏の上に細かな凹凸が乗ります。
+
+**期待される出力**
+
+```text
+[本文の図と同じ]
+周波数 2・振幅 1.000
+  高さ 0.1159
+周波数 4・振幅 0.500
+  高さ 0.1804
+周波数 8・振幅 0.250
+  高さ -0.4824
+結果 0.0489
+[3 倍ずつ細かく]
+周波数 1・振幅 1.000
+  高さ 0.1669
+周波数 3・振幅 0.400
+  高さ 0.1457
+周波数 9・振幅 0.160
+  高さ -0.8524
+周波数 27・振幅 0.064
+  高さ -0.0010
+結果 0.0546
+[最初の層だけ]
+周波数 1・振幅 1.000
+  高さ 0.1669
+周波数 2・振幅 0.000
+  高さ 0.1675
+結果 0.1669
+```
+
+</Exercise>
 
 ![同じ値ノイズを三層にした斜めの平面。最初の大きなうねりを残したまま、斜面に小さな隆起が増えています。](../../../../assets/unity/pseudorandom-noise/05-noise-variants/three-octaves.png)
 
@@ -173,7 +219,58 @@ Unity 6000.6 同梱の Job System、Burst 2.0.0、Collections 6.6.0、Mathematic
 <Code code={source13} lang="csharp" title="Scripts/SpaceTRS.cs" />
 </details>
 
+## 演習
+
+<Exercise
+  id="unity-pseudorandom-noise-05-ex2"
+  title="角の番号を戻して模様を繰り返す"
+  starter="unity/pseudorandom-noise/05-noise-variants/ex2.starter.cs"
+  solution="unity/pseudorandom-noise/05-noise-variants/ex2.cs"
+  hints={[
+    "ハッシュに渡す番号だけを戻し、左角からの差は戻す前の座標で測ります。C# の % は、負の数を割ると 0 以下の余りになります。",
+    "差は coordinate から points を引きます。p0 は frequency で割った余りを取り、負なら frequency を足します。p1 は p0 の次の番号で、frequency と同じになったら 0 にします。",
+  ]}
+>
+
+`GetLatticeSpan` の中と、谷を折り返す `GetTurbulence` を書いてください。
+
+X が 0.9 と 1.9 の点は 1 だけ離れているので、角の番号も高さも同じになります。Unity で `Tiling` をオンにしたとき、模様の端がつながるのはこのためです。
+
+**期待される出力**
+
+```text
+[周波数 4・X 0.90]
+角 3 と 0
+左角からの差 0.6000
+高さ 0.1959
+折り返し 0.1959
+[周波数 4・X 1.90]
+角 3 と 0
+左角からの差 0.6000
+高さ 0.1959
+折り返し 0.1959
+[周波数 4・X -0.60]
+角 1 と 2
+左角からの差 0.6000
+高さ -0.0796
+折り返し 0.0796
+[周波数 4・X -1.00]
+角 0 と 1
+左角からの差 0.0000
+高さ 0.0000
+折り返し 0.0000
+[周波数 3・X 1.90]
+角 2 と 0
+左角からの差 0.7000
+高さ 0.2587
+折り返し 0.2587
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 ### 課題1　三層目だけ弱めてみる
 

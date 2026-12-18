@@ -1,0 +1,8 @@
+[
+  { "name": "同じ状態も毎回足した", "replace": { "if (!seen.Contains(state)) seen.Add(state);\n        pattern += seen.IndexOf(state);": "seen.Add(state);\n        pattern += seen.Count - 1;" } },
+  { "name": "番号を 1 から始めた", "replace": { "pattern += seen.IndexOf(state);": "pattern += seen.IndexOf(state) + 1;" } },
+  { "name": "前に出た状態にも最新の番号を付けた", "replace": { "pattern += seen.IndexOf(state);": "pattern += seen.Count - 1;" } },
+  { "name": "空いた隅だけ別に扱った", "replace": { "pattern += seen.IndexOf(state);": "pattern += state == 0 ? 0 : seen.IndexOf(state);" } },
+  { "name": "一つ前の隅とだけ比べた", "replace": { "if (!seen.Contains(state)) seen.Add(state);": "if (seen.Count == 0 || seen[^1] != state) seen.Add(state);" } },
+  { "name": "状態の小さい順に番号を付けた", "replace": { "pattern += seen.IndexOf(state);": "pattern += states.Distinct().Order().ToList().IndexOf(state);" } }
+]

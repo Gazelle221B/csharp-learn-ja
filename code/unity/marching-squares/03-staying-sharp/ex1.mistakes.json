@@ -1,0 +1,10 @@
+[
+  { "name": "2 本目を反対向きにしていない", "replace": { "n1.x * -n2.x + n1.y * -n2.y": "n1.x * n2.x + n1.y * n2.y" } },
+  { "name": "X だけを反対向きにした", "replace": { "n1.y * -n2.y": "n1.y * n2.y" } },
+  { "name": "横と縦を掛け合わせた", "replace": { "n1.x * -n2.x + n1.y * -n2.y": "n1.x * -n2.y + n1.y * -n2.x" } },
+  { "name": "角度の条件の大小が逆", "replace": { "dot >= sharpFeatureLimit": "dot <= sharpFeatureLimit" } },
+  { "name": "まっすぐな線を除いていない", "replace": { " && dot > -0.9999f": "" } },
+  { "name": "針のような角を除いていない", "replace": { " && dot < 0.9999f": "" } },
+  { "name": "角度の上限を使っていない", "replace": { "dot >= sharpFeatureLimit && ": "" } },
+  { "name": "どれか一つで角とみなした", "replace": { "dot >= sharpFeatureLimit && dot > -0.9999f && dot < 0.9999f": "dot >= sharpFeatureLimit || dot > -0.9999f && dot < 0.9999f" } }
+]

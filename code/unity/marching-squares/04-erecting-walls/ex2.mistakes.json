@@ -1,0 +1,12 @@
+[
+  { "name": "奥と手前を逆の順に足した", "replace": { "vertices.Add(new Vector3(point.x, point.y, bottom));": "vertices.Add(new Vector3(point.x, point.y, top));", "vertices.Add(new Vector3(point.x, point.y, top));": "vertices.Add(new Vector3(point.x, point.y, bottom));" } },
+  { "name": "壁をカメラの側へ伸ばした", "replace": { "new Vector3(point.x, point.y, bottom)": "new Vector3(point.x, point.y, -bottom)" } },
+  { "name": "法線を組に一つしか足していない", "replace": { "        normals.Add(normal);\n        normals.Add(normal);\n": "        normals.Add(normal);\n" } },
+  { "name": "角で頂点の組を一つだけ作って共有した", "replace": { "        p = AddPair(extraPoint, normals[b]);\n": "" } },
+  { "name": "角の二組に同じ法線を入れた", "replace": { "normals[b]": "normals[a]" } },
+  { "name": "角の二組の法線を入れ替えた", "replace": { "normals[a]": "normals[b]", "normals[b]": "normals[a]" } },
+  { "name": "角の後ろの壁を忘れた", "replace": { "        AddSection(p, b);\n": "" } },
+  { "name": "角の後ろの壁を逆向きに張った", "replace": { "AddSection(p, b);": "AddSection(b, p);" } },
+  { "name": "角の点を使わず、まっすぐつないだ", "replace": { "        int p = AddPair(extraPoint, normals[a]);\n        AddSection(a, p);\n        p = AddPair(extraPoint, normals[b]);\n        AddSection(p, b);\n": "        AddSection(a, b);\n" } },
+  { "name": "ケース 14 もケース 1 と同じ向きに進んだ", "replace": { "AddSection(xEdge, yEdge, extraPoint)": "AddSection(yEdge, xEdge, extraPoint)" } }
+]
