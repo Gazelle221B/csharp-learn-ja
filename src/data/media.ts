@@ -7,6 +7,7 @@
  */
 import type { ImageMetadata } from 'astro';
 import abstractMold from '../assets/media/abstract-mold.webp';
+import agentWorkbench from '../assets/media/agent-workbench.webp';
 import arrayLockers from '../assets/media/array-lockers.webp';
 import asyncAwaitVideo from '../assets/media/async-await.mp4';
 import asyncAwait from '../assets/media/async-await.webp';
@@ -14,13 +15,17 @@ import binarySearch from '../assets/media/binary-search.webp';
 import breakVsContinue from '../assets/media/break-vs-continue.webp';
 import cancellationToken from '../assets/media/cancellation-token.webp';
 import classesAndObjects from '../assets/media/classes-and-objects.webp';
+import cliStreams from '../assets/media/cli-streams.webp';
 import compileErrorFix from '../assets/media/compile-error-fix.webp';
 import consoleIo from '../assets/media/console-io.webp';
 import constructorAssembly from '../assets/media/constructor-assembly.webp';
+import cryptoSeal from '../assets/media/crypto-seal.webp';
 import csharpBuildFlowVideo from '../assets/media/csharp-build-flow.mp4';
 import csharpBuildFlow from '../assets/media/csharp-build-flow.webp';
+import dataSieve from '../assets/media/data-sieve.webp';
 import databaseIndex from '../assets/media/database-index.webp';
 import databaseJoin from '../assets/media/database-join.webp';
+import debugStopwatch from '../assets/media/debug-stopwatch.webp';
 import delegateSlot from '../assets/media/delegate-slot.webp';
 import disposeAndUsing from '../assets/media/dispose-and-using.webp';
 import dotnetWorkbench from '../assets/media/dotnet-workbench.webp';
@@ -34,10 +39,12 @@ import exceptions from '../assets/media/exceptions.webp';
 import extensionClip from '../assets/media/extension-clip.webp';
 import flagsSwitches from '../assets/media/flags-switches.webp';
 import genericContainer from '../assets/media/generic-container.webp';
+import gitBranches from '../assets/media/git-branches.webp';
 import graphRoutesVideo from '../assets/media/graph-routes.mp4';
 import graphRoutes from '../assets/media/graph-routes.webp';
 import hashTable from '../assets/media/hash-table.webp';
 import httpRoundtrip from '../assets/media/http-roundtrip.webp';
+import ideWorkbench from '../assets/media/ide-workbench.webp';
 import ifElseFork from '../assets/media/if-else-fork.webp';
 import inheritanceExtendVideo from '../assets/media/inheritance-extend.mp4';
 import inheritanceExtend from '../assets/media/inheritance-extend.webp';
@@ -55,17 +62,21 @@ import networkPorts from '../assets/media/network-ports.webp';
 import nullCoalescing from '../assets/media/null-coalescing.webp';
 import nullable from '../assets/media/nullable.webp';
 import objectPool from '../assets/media/object-pool.webp';
+import packageCrate from '../assets/media/package-crate.webp';
 import parseAndDecimal from '../assets/media/parse-and-decimal.webp';
 import patternSorter from '../assets/media/pattern-sorter.webp';
 import polymorphismDispatchVideo from '../assets/media/polymorphism-dispatch.mp4';
 import polymorphismDispatch from '../assets/media/polymorphism-dispatch.webp';
 import processAndThreads from '../assets/media/process-and-threads.webp';
+import qualityGate from '../assets/media/quality-gate.webp';
 import queueVsStackVideo from '../assets/media/queue-vs-stack.mp4';
 import queueVsStack from '../assets/media/queue-vs-stack.webp';
 import recordWithCopyVideo from '../assets/media/record-with-copy.mp4';
 import recordWithCopy from '../assets/media/record-with-copy.webp';
 import recursionDolls from '../assets/media/recursion-dolls.webp';
 import refOutIn from '../assets/media/ref-out-in.webp';
+import reviewBridge from '../assets/media/review-bridge.webp';
+import shellPipes from '../assets/media/shell-pipes.webp';
 import shortCircuitGates from '../assets/media/short-circuit-gates.webp';
 import spatialPartition from '../assets/media/spatial-partition.webp';
 import staticSharedBoard from '../assets/media/static-shared-board.webp';
@@ -83,6 +94,7 @@ import valueAndReference from '../assets/media/value-and-reference.webp';
 import valueVsRefEquality from '../assets/media/value-vs-ref-equality.webp';
 import variableAssignScope from '../assets/media/variable-assign-scope.webp';
 import variablesAndTypes from '../assets/media/variables-and-types.webp';
+import vimModes from '../assets/media/vim-modes.webp';
 import whenAllAnyVideo from '../assets/media/when-all-any.mp4';
 import whenAllAny from '../assets/media/when-all-any.webp';
 import wideningVsCast from '../assets/media/widening-vs-cast.webp';
@@ -145,6 +157,18 @@ export type MediaId =
   | 'when-all-any'
   | 'cancellation-token'
   | 'threads-and-sync'
+  | 'shell-pipes'
+  | 'cli-streams'
+  | 'data-sieve'
+  | 'ide-workbench'
+  | 'vim-modes'
+  | 'debug-stopwatch'
+  | 'git-branches'
+  | 'package-crate'
+  | 'crypto-seal'
+  | 'quality-gate'
+  | 'agent-workbench'
+  | 'review-bridge'
   | 'binary-search'
   | 'hash-table'
   | 'graph-routes'
@@ -455,6 +479,66 @@ export const mediaItems: Record<MediaId, MediaItem> = {
     image: threadsAndSync,
     alt: '川にかかる狭い橋の真ん中に紫の門があり、両岸でロボットが1体ずつ待っている',
     caption: '狭い門は、1人ずつ順番に通ります。2人が同じものを書き換えるときも、順番を決めます。',
+  },
+  'shell-pipes': {
+    image: shellPipes,
+    alt: '木の机の上で、左のクリーム色の機械から透明な管が伸び、紫のしずくが真ん中の漏斗を通って右の木の箱へ流れていく。手前の小さなロボットが、しずくの進む先を指さしている',
+    caption: '左の機械が最初のコマンド、管が | です。しずく(出力の行)は、途中のコマンドを通って、右の箱(画面)に届きます。',
+  },
+  'cli-streams': {
+    image: cliStreams,
+    alt: 'クリーム色の箱の側面に、金色の口が上下に2つある。上の口からは緑の液体がガラス瓶へ、下の口からは黄色い液体が手前の鉢へ、別々に流れ落ちている',
+    caption: '箱がプログラム、2 つの口が 1 番と 2 番の出口です。受ける器を別々に替えられるので、結果はファイルへ、注意は画面へ、と分けられます。',
+  },
+  'data-sieve': {
+    image: dataSieve,
+    alt: '木の箱から色とりどりの玉がこぼれ、紫・赤・緑の枠の3枚のふるいを順に通っていく。いちばん下の白いお盆には、赤い星の形の粒だけがたまっている',
+    caption: 'ふるいの 1 枚が、パイプでつないだコマンド 1 つにあたります。一度に全部をやろうとせず、段ごとに少しずつ絞ります。',
+  },
+  'ide-workbench': {
+    image: ideWorkbench,
+    alt: '木の机に大きな白いノートが置かれ、その上に木の棒が1本のっている。そばに立つ小さなロボットが、金の縁の虫めがねをノートに向けている',
+    caption: 'ノートがエディターで書いているコード、虫めがねのロボットが言語サーバーです。書く人の隣で読み続け、気になる所を知らせます。',
+  },
+  'vim-modes': {
+    image: vimModes,
+    alt: 'クリーム色の丸い台が4つ並び、左から順に、回すつまみ、青い針、赤いペン先、内側が光る紫の窓枠がのっている',
+    caption: '針は場所を選ぶノーマルモード、ペン先は文字を書く挿入モード、窓は命令を打つコマンドラインモードです。左のつまみを回すように、キーで切り替えます。',
+  },
+  'debug-stopwatch': {
+    image: debugStopwatch,
+    alt: '透明なふたの中で金色の歯車がかみ合う丸い機械がある。その隣で、小さなロボットが体ほどもある丸い時計を両手で抱え、足もとの近くに虫めがねが見える',
+    caption: '歯車の見えるふたが「中を見る」道具、時計が「時間を測る」道具です。思い込みではなく、見えた値と測った数から原因を探します。',
+  },
+  'git-branches': {
+    image: gitBranches,
+    alt: 'おもちゃの線路が上下に2本並び、上には紫の貨車、下には赤い貨車が連なる。2本の線路は右で合流して、1本になっている',
+    caption: '2 本の線路が 2 つの枝、貨車 1 両が 1 つのコミットです。右の合流点が merge で、その先は両方の変更が同じ道に載ります。',
+  },
+  'package-crate': {
+    image: packageCrate,
+    alt: '小さなロボットが、金の角飾りと紫のリボンの付いた大きな白い箱に両手を添えている。右には、同じ作りで留め金の付いた小さな箱がある',
+    caption: '箱が包み(パッケージ)です。中身をそろえて封をしておけば、受け取る人は作り方を知らなくても使えます。',
+  },
+  'crypto-seal': {
+    image: cryptoSeal,
+    alt: '丸めた紙の筒に、金色の南京錠がかかっている。手前には、すりガラスの丸い板と、金の鍵をのせた白い円盤、紫の鍵をのせた紫の円盤が並ぶ',
+    caption: '錠のかかった紙が暗号文、2 本の鍵が公開鍵と秘密鍵の組です。すりガラスの板は、中身が変わっていないかを確かめる印にあたります。',
+  },
+  'quality-gate': {
+    image: qualityGate,
+    alt: 'クリーム色の床に、緑・青・紫のアーチの門が左から小さい順に並ぶ。小さな木の積み木が緑と青の門のまわりに置かれ、内側の光る紫の門の下には白い丸い台がある',
+    caption: '小さい門ほど、早く終わる確認です。書き方、警告、テストの順にくぐらせ、全部通った変更だけを先へ進めます。',
+  },
+  'agent-workbench': {
+    image: agentWorkbench,
+    alt: '小さなロボットが、赤・緑・青・紫の積み木をのせたお盆を差し出している。向かいの人は虫めがねで積み木をのぞき込み、もう片方の手を空の額縁に添えている',
+    caption: 'お盆の積み木が、エージェントから返ってきた変更です。額縁に入れる(採用する)のは、1 つずつ自分の目で確かめた後です。',
+  },
+  'review-bridge': {
+    image: reviewBridge,
+    alt: '2つの机の間に紫と白の橋がかかっている。橋の真ん中で、巻いた紙を持った2体の小さなロボットが向かい合い、ほほ笑んでいる',
+    caption: '橋の両側から来たのが、書いた人と読む人です。渡すのは相手を責める言葉ではなく、「なぜ」の説明と、確かめたい質問です。',
   },
   'binary-search': {
     image: binarySearch,

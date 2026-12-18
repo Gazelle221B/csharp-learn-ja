@@ -494,6 +494,22 @@
         }
       ]
     },
+    "l1-ex4": {
+      "steps": [
+        {
+          "cmd": "dotnet run programs/fruits.cs | sort > sorted.txt",
+          "dir": "~",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "tail -n 2 sorted.txt",
+          "dir": "~",
+          "out": "melon\norange\n",
+          "status": 0
+        }
+      ]
+    },
     "l2-args": {
       "steps": [
         {
@@ -1655,12 +1671,50 @@
         }
       ]
     },
+    "l2-try-env": {
+      "steps": [
+        {
+          "cmd": "GREETING=やあ dotnet run programs/greet.cs",
+          "dir": "~",
+          "out": "やあ、C# です\n",
+          "status": 0
+        },
+        {
+          "cmd": "echo \"[$GREETING]\"",
+          "dir": "~",
+          "out": "[]\n",
+          "status": 0
+        }
+      ]
+    },
     "l2-quiz-or": {
       "steps": [
         {
           "cmd": "false || echo B && echo C",
           "dir": "~",
           "out": "B\nC\n",
+          "status": 0
+        }
+      ]
+    },
+    "l2-quiz-status": {
+      "steps": [
+        {
+          "cmd": "ls nothing",
+          "dir": "~",
+          "out": "ls: cannot access 'nothing': No such file or directory\n",
+          "status": 2
+        },
+        {
+          "cmd": "echo $?",
+          "dir": "~",
+          "out": "2\n",
+          "status": 0
+        },
+        {
+          "cmd": "echo $?",
+          "dir": "~",
+          "out": "0\n",
           "status": 0
         }
       ]
@@ -1674,6 +1728,16 @@
           "cmd": "echo \"cat cot cut\" | sed -E 's/c.t/[&]/g'",
           "dir": "~/wrangling",
           "out": "[cat] [cot] [cut]\n",
+          "status": 0
+        }
+      ]
+    },
+    "l3-try-code": {
+      "steps": [
+        {
+          "cmd": "grep -n \"Console.Error\" programs/*.cs",
+          "dir": "~",
+          "out": "programs/errors.cs:3:Console.Error.WriteLine(\"注意: これはエラー用の出口です\");\n",
           "status": 0
         }
       ]
@@ -1707,6 +1771,16 @@
           "cmd": "awk '$1 < 20 {print $2}' counts.txt",
           "dir": "~/wrangling",
           "out": "postgres\nguest\nDisconnected\n",
+          "status": 0
+        }
+      ]
+    },
+    "l3-quiz-dot": {
+      "steps": [
+        {
+          "cmd": "echo 1000 | grep \"10.0\"",
+          "dir": "~",
+          "out": "1000\n",
           "status": 0
         }
       ]
@@ -1789,6 +1863,43 @@
         }
       ]
     },
+    "l4-try-none": {
+      "setup": [
+        "cd devenv/warn"
+      ],
+      "steps": [
+        {
+          "cmd": "echo '[*.cs]' > .editorconfig",
+          "dir": "~/devenv/warn",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "echo 'dotnet_diagnostic.CS8602.severity = none' >> .editorconfig",
+          "dir": "~/devenv/warn",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet build > build.txt",
+          "dir": "~/devenv/warn",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "grep warning build.txt | sort | uniq",
+          "dir": "~/devenv/warn",
+          "out": "/home/learner/devenv/warn/Program.cs(3,5): warning CS0219: 変数 'unused' は割り当てられていますが、その値は使用されていません [/home/learner/devenv/warn/Warn.csproj]\n",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet run < /dev/null 2>&1 | head -n 2",
+          "dir": "~/devenv/warn",
+          "out": "Unhandled exception. System.NullReferenceException: Object reference not set to an instance of an object.\n   at Program.<Main>$(String[] args) in /home/learner/devenv/warn/Program.cs:line 4\n",
+          "status": 0
+        }
+      ]
+    },
     "l4-format": {
       "setup": [
         "cd devenv/tidy"
@@ -1826,6 +1937,25 @@
         },
         {
           "cmd": "dotnet format whitespace --folder --verify-no-changes && echo \"整っています\"",
+          "dir": "~/devenv/tidy",
+          "out": "整っています\n",
+          "status": 0
+        }
+      ]
+    },
+    "l4-try-chain": {
+      "setup": [
+        "cd devenv/tidy"
+      ],
+      "steps": [
+        {
+          "cmd": "dotnet format whitespace --folder --verify-no-changes 2> /dev/null && echo \"整っています\"",
+          "dir": "~/devenv/tidy",
+          "out": "",
+          "status": 2
+        },
+        {
+          "cmd": "dotnet format whitespace --folder && dotnet format whitespace --folder --verify-no-changes && echo \"整っています\"",
           "dir": "~/devenv/tidy",
           "out": "整っています\n",
           "status": 0
@@ -1888,6 +2018,43 @@
           "cmd": "grep error build.txt | sort | uniq",
           "dir": "~/devenv/warn",
           "out": "/home/learner/devenv/warn/Program.cs(3,5): error CS0219: 変数 'unused' は割り当てられていますが、その値は使用されていません [/home/learner/devenv/warn/Warn.csproj]\n",
+          "status": 0
+        }
+      ]
+    },
+    "l4-ex3": {
+      "setup": [
+        "cd devenv/warn"
+      ],
+      "steps": [
+        {
+          "cmd": "cp ../fix/Program.cs Program.cs",
+          "dir": "~/devenv/warn",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet build > build.txt; echo $?",
+          "dir": "~/devenv/warn",
+          "out": "0\n",
+          "status": 0
+        },
+        {
+          "cmd": "grep -c warning build.txt",
+          "dir": "~/devenv/warn",
+          "out": "0\n",
+          "status": 1
+        },
+        {
+          "cmd": "dotnet run < /dev/null",
+          "dir": "~/devenv/warn",
+          "out": "入力がありません\n",
+          "status": 0
+        },
+        {
+          "cmd": "echo hello | dotnet run",
+          "dir": "~/devenv/warn",
+          "out": "5\n",
           "status": 0
         }
       ]
@@ -1966,6 +2133,25 @@
           "cmd": "bash press.sh 'onext line<Esc>' memo.txt",
           "dir": "~/vim",
           "out": "buy milk\nnext lin[e]\n",
+          "status": 0
+        }
+      ]
+    },
+    "l5-try-mode": {
+      "setup": [
+        "cd vim"
+      ],
+      "steps": [
+        {
+          "cmd": "bash press.sh 'i:q!' memo.txt",
+          "dir": "~/vim",
+          "out": ":q[!]buy milk\n",
+          "status": 0
+        },
+        {
+          "cmd": "bash press.sh 'i:q!<Esc>u' memo.txt",
+          "dir": "~/vim",
+          "out": "[b]uy milk\n",
           "status": 0
         }
       ]
@@ -2143,6 +2329,19 @@
         }
       ]
     },
+    "l5-try-sub": {
+      "setup": [
+        "cd vim"
+      ],
+      "steps": [
+        {
+          "cmd": "bash press.sh ':%s/o/0/<CR>' words.txt",
+          "dir": "~/vim",
+          "out": "0ne two three four five\n[C]0nsole.WriteLine(\"Hello, Vim!\");\nlast line\n",
+          "status": 0
+        }
+      ]
+    },
     "l5-fizz": {
       "setup": [
         "cd vim"
@@ -2256,6 +2455,19 @@
         }
       ]
     },
+    "l6-try-quiet": {
+      "setup": [
+        "cd debug"
+      ],
+      "steps": [
+        {
+          "cmd": "LOG_LEVEL=debug dotnet run log.cs 2> /dev/null",
+          "dir": "~/debug",
+          "out": "平均: 81\n",
+          "status": 0
+        }
+      ]
+    },
     "l6-crash": {
       "setup": [
         "cd debug"
@@ -2266,6 +2478,31 @@
           "dir": "~/debug",
           "out": "Unhandled exception. System.IndexOutOfRangeException: Index was outside the bounds of the array.\n   at Program.<<Main>$>g__Sum|0_0(Int32[] values) in /home/learner/debug/crash.cs:line 10\n   at Program.<Main>$(String[] args) in /home/learner/debug/crash.cs:line 3\n",
           "status": 127
+        }
+      ]
+    },
+    "l6-try-stack": {
+      "setup": [
+        "cd debug"
+      ],
+      "steps": [
+        {
+          "cmd": "dotnet run crash.cs 2> crash.txt",
+          "dir": "~/debug",
+          "out": "",
+          "status": 127
+        },
+        {
+          "cmd": "head -n 1 crash.txt",
+          "dir": "~/debug",
+          "out": "Unhandled exception. System.IndexOutOfRangeException: Index was outside the bounds of the array.\n",
+          "status": 0
+        },
+        {
+          "cmd": "grep -o \"crash.cs:line [0-9]*\" crash.txt",
+          "dir": "~/debug",
+          "out": "crash.cs:line 10\ncrash.cs:line 3\n",
+          "status": 0
         }
       ]
     },
@@ -2433,6 +2670,25 @@
           "cmd": "dotnet run crash-fixed.cs",
           "dir": "~/debug",
           "out": "245\n",
+          "status": 0
+        }
+      ]
+    },
+    "l6-ex5": {
+      "setup": [
+        "cd debug"
+      ],
+      "steps": [
+        {
+          "cmd": "sed 's/\"70\", \"85\", \"abc\", \"90\"/\"abc\"/' log.cs > empty.cs",
+          "dir": "~/debug",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet run empty.cs 2>&1 | head -n 4",
+          "dir": "~/debug",
+          "out": "[info] 1 個の点数を読みます\n[error] abc は数ではないので飛ばします\n[info] 0 個を足しました\nUnhandled exception. System.DivideByZeroException: Attempted to divide by zero.\n",
           "status": 0
         }
       ]
@@ -2992,6 +3248,54 @@
         }
       ]
     },
+    "l7-try-tracked": {
+      "git": true,
+      "setup": [
+        "cd git/recipe",
+        "git init -q",
+        "echo '1 回目' > build.log",
+        "git add .",
+        "git commit -q -m \"最初の記録\""
+      ],
+      "steps": [
+        {
+          "cmd": "echo '*.log' > .gitignore",
+          "dir": "~/git/recipe",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "echo '2 回目' >> build.log",
+          "dir": "~/git/recipe",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "git status --short",
+          "dir": "~/git/recipe",
+          "out": " M build.log\n?? .gitignore\n",
+          "status": 0
+        },
+        {
+          "cmd": "git rm --cached build.log",
+          "dir": "~/git/recipe",
+          "out": "rm 'build.log'\n",
+          "status": 0
+        },
+        {
+          "cmd": "git status --short",
+          "dir": "~/git/recipe",
+          "out": "D  build.log\n?? .gitignore\n",
+          "status": 0
+        },
+        {
+          "cmd": "cat build.log",
+          "dir": "~/git/recipe",
+          "out": "1 回目\n2 回目\n",
+          "status": 0
+        }
+      ]
+    },
     "l7-ex1": {
       "git": true,
       "setup": [
@@ -3253,6 +3557,41 @@
         }
       ]
     },
+    "l8-try-down": {
+      "setup": [
+        "cd shipping",
+        "dotnet pack greeting-1.0.0 -o feed",
+        "dotnet pack greeting-1.1.0 -o feed",
+        "cd app",
+        "dotnet add package Learner.Greeting --version 1.1.0"
+      ],
+      "steps": [
+        {
+          "cmd": "echo 'Console.WriteLine(Greeter.Bye(\"Ada\"));' >> Program.cs",
+          "dir": "~/shipping/app",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet run",
+          "dir": "~/shipping/app",
+          "out": "こんにちは、Ada さん\nまたね、Ada さん\n",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet add package Learner.Greeting --version 1.0.0 > /dev/null",
+          "dir": "~/shipping/app",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet build | grep error | sort | uniq",
+          "dir": "~/shipping/app",
+          "out": "/home/learner/shipping/app/Program.cs(4,27): error CS0117: 'Greeter' に 'Bye' の定義がありません [/home/learner/shipping/app/App.csproj]\n",
+          "status": 0
+        }
+      ]
+    },
     "l8-lock": {
       "setup": [
         "cd shipping",
@@ -3447,6 +3786,28 @@
           "cmd": "sha256sum memo.txt",
           "dir": "~/crypto",
           "out": "57cd8fa9cca9eea09577e813c6ebed096f4bc6c3ccfb487521ba95272c7d7858 *memo.txt\n",
+          "status": 0
+        }
+      ]
+    },
+    "l9-try-newline": {
+      "steps": [
+        {
+          "cmd": "echo -n hello | sha256sum",
+          "dir": "~",
+          "out": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824 *-\n",
+          "status": 0
+        },
+        {
+          "cmd": "echo hello | sha256sum",
+          "dir": "~",
+          "out": "5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03 *-\n",
+          "status": 0
+        },
+        {
+          "cmd": "echo hello | wc -c",
+          "dir": "~",
+          "out": "6\n",
           "status": 0
         }
       ]
@@ -3859,6 +4220,40 @@
         }
       ]
     },
+    "l10-try-filter": {
+      "nuget": true,
+      "setup": [
+        "cd quality/project",
+        "dotnet new xunit -o Shop.Tests",
+        "dotnet add Shop.Tests reference Shop",
+        "rm Shop.Tests/UnitTest1.cs",
+        "cp ../parts/tests/PriceTests.cs Shop.Tests/",
+        "cp ../parts/fix/Price.cs Shop/Price.cs",
+        "cp ../parts/tests/PriceBorderTests.cs Shop.Tests/"
+      ],
+      "steps": [
+        {
+          "cmd": "dotnet test Shop.Tests --filter \"FullyQualifiedName~Border\" > test.txt",
+          "dir": "~/quality/project",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "grep \"合計:\" test.txt",
+          "dir": "~/quality/project",
+          "out": "成功!   -失敗:     0、合格:     3、スキップ:     0、合計:     3、期間: 76 ms - Shop.Tests.dll (net10.0)\n",
+          "status": 0,
+          "vary": [
+            "[\\d.]+ (?:ミリ秒|秒)",
+            "\\[xUnit\\.net [\\d:.]+\\]",
+            "\\[[^\\]\\n]*\\bms\\]",
+            "期間: [\\d.]+ (?:ms|s|秒|ミリ秒)",
+            "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
+            "(?:^   at (?:System\\.Reflection\\.|InvokeStub_).*\\n)+"
+          ]
+        }
+      ]
+    },
     "l10-cover": {
       "setup": [
         "cd quality/project",
@@ -4107,6 +4502,34 @@
         }
       ]
     },
+    "l11-try-short": {
+      "git": true,
+      "nuget": true,
+      "setup": [
+        "cd agent/project",
+        "cp ../start/ShippingTests.cs Shop.Tests/"
+      ],
+      "steps": [
+        {
+          "cmd": "dotnet build Shop.Tests > build.txt",
+          "dir": "~/agent/project",
+          "out": "",
+          "status": 1
+        },
+        {
+          "cmd": "wc -l < build.txt",
+          "dir": "~/agent/project",
+          "out": "13\n",
+          "status": 0
+        },
+        {
+          "cmd": "grep error build.txt | sort | uniq",
+          "dir": "~/agent/project",
+          "out": "/home/learner/agent/project/Shop.Tests/ShippingTests.cs(14,38): error CS0117: 'Price' に 'WithShipping' の定義がありません [/home/learner/agent/project/Shop.Tests/Shop.Tests.csproj]\n",
+          "status": 0
+        }
+      ]
+    },
     "l11-bad": {
       "setup": [
         "cd agent/project",
@@ -4182,6 +4605,50 @@
           "cmd": "git status --short",
           "dir": "~/agent/project",
           "out": "",
+          "status": 0
+        }
+      ]
+    },
+    "l11-try-new": {
+      "git": true,
+      "setup": [
+        "cd agent/project",
+        "git init -q",
+        "git add .",
+        "git commit -q -m \"割引きの計算とテストを足す\"",
+        "cp ../start/ShippingTests.cs Shop.Tests/",
+        "git add Shop.Tests/ShippingTests.cs",
+        "git commit -q -m \"送料のテストを先に書く\""
+      ],
+      "steps": [
+        {
+          "cmd": "cp Shop/Price.cs Shop/PriceOld.cs",
+          "dir": "~/agent/project",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "git diff --stat",
+          "dir": "~/agent/project",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "git status --short",
+          "dir": "~/agent/project",
+          "out": "?? Shop/PriceOld.cs\n",
+          "status": 0
+        },
+        {
+          "cmd": "git restore .",
+          "dir": "~/agent/project",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "git status --short",
+          "dir": "~/agent/project",
+          "out": "?? Shop/PriceOld.cs\n",
           "status": 0
         }
       ]
@@ -4294,6 +4761,50 @@
           "cmd": "git restore .",
           "dir": "~/agent/project",
           "out": "",
+          "status": 0
+        }
+      ]
+    },
+    "l11-try-quiet": {
+      "git": true,
+      "setup": [
+        "cd agent/project",
+        "git init -q",
+        "git add .",
+        "git commit -q -m \"割引きの計算とテストを足す\"",
+        "cp ../start/ShippingTests.cs Shop.Tests/",
+        "git add Shop.Tests/ShippingTests.cs",
+        "git commit -q -m \"送料のテストを先に書く\""
+      ],
+      "steps": [
+        {
+          "cmd": "git apply ../changes/bad.patch",
+          "dir": "~/agent/project",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "git diff --quiet Shop.Tests && echo \"テストは元のまま\" || echo \"テストが変わっています\"",
+          "dir": "~/agent/project",
+          "out": "テストが変わっています\n",
+          "status": 0
+        },
+        {
+          "cmd": "git restore .",
+          "dir": "~/agent/project",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "git apply ../changes/good.patch",
+          "dir": "~/agent/project",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "git diff --quiet Shop.Tests && echo \"テストは元のまま\" || echo \"テストが変わっています\"",
+          "dir": "~/agent/project",
+          "out": "テストは元のまま\n",
           "status": 0
         }
       ]
@@ -4425,6 +4936,31 @@
           "cmd": "dotnet run away.cs",
           "dir": "~/beyond/bug",
           "out": "3\n4\n",
+          "status": 0
+        }
+      ]
+    },
+    "l12-try-round": {
+      "setup": [
+        "cd beyond/bug"
+      ],
+      "steps": [
+        {
+          "cmd": "echo 'Console.WriteLine(Math.Round(0.5));' > try.cs",
+          "dir": "~/beyond/bug",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "echo 'Console.WriteLine(Math.Round(1.5));' >> try.cs",
+          "dir": "~/beyond/bug",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "dotnet run try.cs",
+          "dir": "~/beyond/bug",
+          "out": "0\n2\n",
           "status": 0
         }
       ]

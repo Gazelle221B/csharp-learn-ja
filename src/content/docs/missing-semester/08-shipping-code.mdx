@@ -35,7 +35,7 @@ references:
   - title: 'Semantic Versioning 2.0.0(日本語)'
     url: https://semver.org/lang/ja/
 ---
-import { Quiz, Summary, Viz } from '../../../components';
+import { MediaFigure, Quiz, Summary, Viz } from '../../../components';
 import ShellSession from '../../../components/ShellSession.astro';
 import WorkspaceFile from '../../../components/WorkspaceFile.astro';
 import { steps } from '../../../data/missing-semester/sessions';
@@ -68,6 +68,8 @@ MIT の講義「The Missing Semester of Your CS Education」の「Shipping Code�
 csproj には、包みの名前(`PackageId`)と版(`Version`)を書きます。
 
 <WorkspaceFile file="shipping/greeting-1.0.0/Greeting.csproj" lang="xml" />
+
+<MediaFigure id="package-crate" />
 
 `dotnet pack` が、ビルドしてから包みを作ります。`-o feed` で、隣の `feed` フォルダに置きます。この `feed` を、手元の取り先として使います。
 
@@ -129,6 +131,17 @@ readme が無い、という案内も出ました。nuget.org に出すときは
 
 </details>
 
+**やってみよう**: 1.1.0 を借りて `Greeter.Bye("Ada")` を呼ぶ行を足しました。その後、版だけを 1.0.0 に下げると、どうなるでしょう。
+
+<details>
+<summary>答え</summary>
+
+ビルドで止まります。`Bye` は 1.1.0 で足された物で、1.0.0 には無いからです。「中」の数が上がっても前の呼び方は使えますが、逆向き(下げる)は約束されていません。
+
+<ShellSession id="l8-try-down" caption="答えの確かめ。1.1.0 では 2 行出て、1.0.0 では CS0117 で止まります。" />
+
+</details>
+
 ## 借りる版を固定する: packages.lock.json
 
 csproj の `Version="1.0.0"` は、「1.0.0 以上」という意味です。取り先に 1.0.0 が無ければ、それより上でいちばん低い版を使います。同じ csproj でも、取り先の様子しだいで、別のパソコンで別の版を借りることがあります。
@@ -155,6 +168,19 @@ csproj の `Version="1.0.0"` は、「1.0.0 以上」という意味です。取
 `ls fd` の `Hello.exe` は、Windows で作ったときだけできる、起動用のファイルです。Linux と Mac では、拡張子の無い `Hello` になります。どこでも動くのは、`dotnet Hello.dll` の形です。
 
 <Viz id="shipping" caption="上の画面の出力から、2 つの配り方の中身と大きさを比べます。" props={{ kind: 'publish', steps: steps('l8-publish') }} />
+
+:::tip[bin/Debug をそのまま渡さない]
+`bin/Debug` は、自分が試すための置き場です。人に渡すときは `dotnet publish` で作ったフォルダを、中のファイルごと全部渡します。`Hello.exe` や `Hello.dll` だけを抜き出すと、隣の `Hello.runtimeconfig.json` などが無いので動きません。
+:::
+
+**やってみよう**: .NET を入れていない友だちのパソコンに、`fd` のフォルダを渡しました。動くでしょうか。
+
+<details>
+<summary>答え</summary>
+
+動きません。`fd` はフレームワーク依存なので、受け取る側にランタイムが要ります。ランタイムを入れてもらうか、友だちのパソコンの種類に合わせて自己完結で作り直します(Windows なら `-r win-x64 --self-contained`)。上の `sc` は `linux-x64` 向けなので、Windows の友だちには渡せません。
+
+</details>
 
 ### 中身をまるごと箱に入れる: コンテナ
 
@@ -216,6 +242,8 @@ csproj の `Version="1.0.0"` は、「1.0.0 以上」という意味です。取
   { q: '3.4.1 の次に、前の呼び方が使えなくなる変更を出すときの版は？', choices: ['3.4.2', '3.5.0', '4.0.0'], answer: 2, explain: '前の呼び方が使えなくなる変更は、1 つ目(大)の数を上げます。足しただけなら 3.5.0、直しただけなら 3.4.2 です。' },
   { q: '`packages.lock.json` を使う一番の目的は？', choices: ['どのパソコンでも同じ版を借りること', 'ビルドを速くすること', '包みを小さくすること'], answer: 0, explain: '実際に使った版と中身の番号を書き留め、--locked-mode で食い違いを止めます。' },
   { q: '`--self-contained` で publish すると？', choices: ['受け取る側に .NET のランタイムが必要になる', 'ファイルが少なく、小さくなる', 'ランタイムも一緒に入り、大きくなる'], answer: 2, explain: '例では 5 個 186K が、192 個 80M になりました。その代わり、受け取る側に .NET が無くても動きます。' },
+  { q: 'csproj の `Version="1.0.0"` が表すのは？', choices: ['ちょうど 1.0.0 だけ', '1.0.0 以上', '1 で始まる、いちばん新しい版'], answer: 1, explain: '1.0.0 が取り先に無ければ、それより上でいちばん低い版を使います。1 で始まるいちばん新しい版は 1.*、ちょうどだけなら [1.0.0] と書きます。' },
+  { q: 'CI の `dotnet restore --locked-mode` が NU1004 で止まりました。まずするのは？', choices: ['手元で restore し、ロック ファイルの違いを見て commit する', '`--locked-mode` を外す', 'ロック ファイルを消して push する'], answer: 0, explain: 'csproj とロック ファイルが食い違っている知らせです。確かめを外したり消したりすると、どの版を使うかが分からなくなります。' },
 ]} />
 
 ## まとめ

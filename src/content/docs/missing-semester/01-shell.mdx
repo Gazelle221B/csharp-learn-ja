@@ -27,7 +27,7 @@ references:
   - title: 'GNU Bash マニュアル（英語）'
     url: https://www.gnu.org/software/bash/manual/bash.html
 ---
-import { Quiz, Summary, Viz } from '../../../components';
+import { MediaFigure, Quiz, Summary, Viz } from '../../../components';
 import ShellSession from '../../../components/ShellSession.astro';
 import WorkspaceFile from '../../../components/WorkspaceFile.astro';
 import { steps } from '../../../data/missing-semester/sessions';
@@ -156,6 +156,8 @@ C# のプログラムも、出力の行き先を変えられます。`Console.Wr
 
 `|`(パイプ)は、左のコマンドの出力を、画面ではなく右のコマンドの入力へ流します。C# のプログラム `fruits.cs` は、果物の名前を 8 行出します。
 
+<MediaFigure id="shell-pipes" />
+
 <WorkspaceFile file="programs/fruits.cs" />
 
 `sort` は行をアルファベット順に並べ替え、`head -n 3` は最初の 3 行だけを出します。`| sort`、`| head -n 3` と 1 つずつ足していきます。
@@ -180,6 +182,10 @@ C# のプログラムも、出力の行き先を変えられます。`Console.Wr
 <ShellSession id="l1-try-order" caption="答えの確かめ。" />
 
 </details>
+
+:::tip[長い出力は、ファイルに取っておく]
+C# のプログラムの出力が長いときは、`dotnet run a.cs > out.txt` で一度保存します。そのあと `grep` や `head` を何度試しても、プログラムを動かし直さずに済みます。
+:::
 
 ## 使い方を調べる
 
@@ -219,6 +225,7 @@ PowerShell にも `ls`・`cd`・`pwd`・`cat`・`rm` という名前がありま
 1. ホームフォルダに `semester` というフォルダを作って中に入り、空のファイル `notes.txt` を作ります。`ls` で確かめ、`pwd` で今いる場所を出してください。
 2. `fruits.cs` の出力を `fruits.txt` に保存し、`n` を含む行だけを出してください。次に、その行の数を出してください。
 3. `echo` と `>` で、`dotnet run programs/fruits.cs | sort` という 1 行を `sorted.sh` に書き込みます。`bash sorted.sh` の出力から、最初の 2 行だけを出してください。
+4. `fruits.cs` の出力を並べ替えて `sorted.txt` に保存し、最後の 2 行だけを出してください(ヒント: `tail --help`)。
 
 <details>
 <summary>ヒントと解答例</summary>
@@ -235,6 +242,10 @@ PowerShell にも `ls`・`cd`・`pwd`・`cat`・`rm` という名前がありま
 
 <ShellSession id="l1-ex3" caption="課題 3 の解答例。sorted.sh の中身を cat で確かめてから動かします。" />
 
+4. `|` で並べ替えてから、最後に `>` を付けます。`tail` は `head` の反対で、終わりの行を出します。
+
+<ShellSession id="l1-ex4" caption="課題 4 の解答例。1 行目では、画面に何も出ません。出力はファイルへ行きました。" />
+
 </details>
 
 ## 知識チェック
@@ -244,6 +255,8 @@ PowerShell にも `ls`・`cd`・`pwd`・`cat`・`rm` という名前がありま
   { q: '`~/programs` で `cd ../notes` を打つと、今いる場所は？', choices: ['~/programs/notes', '/notes', '~/notes'], answer: 2, explain: '.. で 1 つ上の ~ へ上がり、そこから notes へ入ります。' },
   { q: '中身が milk の list.txt に `echo bread > list.txt` を打つと、中身は？', choices: ['milk と bread の 2 行', 'bread だけ', 'milk だけ'], answer: 1, explain: '> はファイルを空にしてから書きます。書き足すのは >> です。' },
   { q: '`dotnet run programs/fruits.cs | sort` の `|` がすることは？', choices: ['左の出力を、右のコマンドの入力へ流す', '左と右を同時に動かして、出力を混ぜる', '左の出力をファイルに保存する'], answer: 0, explain: 'C# の出力は画面に出ずに sort へ流れ、画面には sort の出力だけが出ます。' },
+  { q: '`rm notes.txt` で消したファイルを、後から戻すには？', choices: ['エクスプローラーのごみ箱から戻す', '`rm` をもう一度打つ', '`rm` では戻せないので、消す前に `ls` で確かめる'], answer: 2, explain: 'rm はごみ箱を通さずに消します。ごみ箱に入るのは、エクスプローラーで消したときです。' },
+  { q: '`dotnet run programs/fruits.cs | sort > sorted.txt` を打った直後、画面には何が出る？', choices: ['並べ替えた 8 行', '何も出ない', '並べ替える前の 8 行'], answer: 1, explain: '最後の > が sort の出力をファイルへ向けます。失敗ではなく、cat sorted.txt で中身を見られます。' },
 ]} />
 
 ## まとめ

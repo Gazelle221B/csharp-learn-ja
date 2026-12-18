@@ -28,7 +28,7 @@ references:
   - title: 'Model Context Protocol'
     url: https://modelcontextprotocol.io/
 ---
-import { Quiz, Summary, Viz } from '../../../components';
+import { MediaFigure, Quiz, Summary, Viz } from '../../../components';
 import ShellSession from '../../../components/ShellSession.astro';
 import WorkspaceFile from '../../../components/WorkspaceFile.astro';
 import { steps } from '../../../data/missing-semester/sessions';
@@ -98,6 +98,15 @@ AI の返事は、同じ頼みでも毎回変わります。このページで�
 
 <WorkspaceFile file="agent/examples/request.txt" lang="text" />
 
+**やってみよう**: この頼みから「テストのファイルは変えない」の 1 行を消すと、どんな変更が返ってきやすくなるでしょう。
+
+<details>
+<summary>答え</summary>
+
+テストのほうを書き換えて通す変更です。「テストが通るように」だけを読むと、`InlineData` の数を変えても頼みどおりに見えます。ゴールと一緒に、変えてはいけない物を書きます。
+
+</details>
+
 毎回同じことを書くのは大変なので、多くのエージェントは、リポジトリの説明ファイルを最初に読み込みます。決まった名前の 1 つが **AGENTS.md** です(README の、エージェント向け版です)。
 
 <WorkspaceFile file="agent/project/AGENTS.md" lang="markdown" />
@@ -110,11 +119,24 @@ AI の返事は、同じ頼みでも毎回変わります。このページで�
 - 長い出力は、要る所だけを渡す
 - 毎回の決まりは AGENTS.md に、たまにしか要らない説明は別のファイルに分けて、要るときだけ読ませる
 
+**やってみよう**: ビルドの失敗をエージェントに渡します。`dotnet build Shop.Tests` の出力から、要る行だけを取り出してください。
+
+<details>
+<summary>答え</summary>
+
+第4回と同じく、`error` の行を選び、重なりを 1 つにします。13 行が 1 行になりました。ファイル・行・番号・説明がそろっているので、直すにはこの 1 行で足ります。
+
+<ShellSession id="l11-try-short" caption="答えの確かめ。渡す文が短いほど、大事な所が埋もれません。" />
+
+</details>
+
 :::note[道具ごとの名前]
 AGENTS.md は、[agents.md](https://agents.md/) で決まりが公開されていて、多くのエージェントが読みます。Claude Code は `CLAUDE.md` という名前の説明ファイルを読みます(AGENTS.md も読めます)。原文が挙げるエージェントは、Claude Code(Anthropic)、Codex CLI(OpenAI)、opencode(オープンソース)です。エージェントにほかの道具をつなぐ決まりとして、**MCP**(Model Context Protocol)もあります。どれも 2026 年 12 月 12 日に公式の説明で確かめました。
 :::
 
 ## 返ってきた変更を確かめる
+
+<MediaFigure id="agent-workbench" />
 
 エージェントが仕事を終えて、次のように返事をしたとします(例のファイルです)。
 
@@ -143,7 +165,7 @@ AGENTS.md は、[agents.md](https://agents.md/) で決まりが公開されて�
 確かめる順番をまとめます。
 
 1. 頼む前に commit して、戻れる所を作る
-2. `git diff --stat` で、頼んでいないファイルが変わっていないかを見る
+2. `git diff --stat` と `git status --short` で、頼んでいないファイルが変わったり増えたりしていないかを見る
 3. `git diff` で、変わった行を読む。テストの期待する値が変わっていたら、まず疑う
 4. テストと check.sh を、自分で動かす(返事の「通りました」をそのまま信じない)
 5. 採用するなら commit、しないなら `git restore` で戻す
@@ -151,6 +173,17 @@ AGENTS.md は、[agents.md](https://agents.md/) で決まりが公開されて�
 :::caution[git restore は、記録していない変更を消します]
 `git restore .` は、commit していない変更を、確かめずに全部消します。消した変更は Git にも残りません。自分で書いた物が混ざっていないかを `git status` で確かめてから使います。
 :::
+
+**やってみよう**: エージェントが新しいファイル `Shop/PriceOld.cs` を作っていました。`git diff --stat` には出るでしょうか。`git restore .` で消えるでしょうか。
+
+<details>
+<summary>答え</summary>
+
+どちらも、いいえです。`git diff` と `git restore` が扱うのは、Git が追いかけているファイルだけです。新しいファイルは `git status --short` の `??` で見つけ、中を読んでから、要らなければ自分で `rm` します。
+
+<ShellSession id="l11-try-new" caption="答えの確かめ。git diff --stat は何も出さず、git restore . の後も ?? が残ります。" />
+
+</details>
 
 ## 権限と秘密
 
@@ -163,6 +196,17 @@ AGENTS.md は、[agents.md](https://agents.md/) で決まりが公開されて�
 :::danger[自分の設定や鍵で試さない]
 この回の課題は、例のフォルダの中だけで行います。ふだん使っているエージェントの設定ファイルや、API キー(サービスを使うための秘密の文字列)を、課題のために書き換えたり、貼り付けたりしないでください。
 :::
+
+**やってみよう**: テストのフォルダが変わったかどうかを、目で探さず、1 行のコマンドで見分けてください(`git diff --quiet` は何も出さず、違いがあれば終了コード 1 を返します)。
+
+<details>
+<summary>答え</summary>
+
+第2回の `&&` と `||` を使います。変更 A では「変わっています」、変更 B では「元のまま」と出ました。`check.sh` に足しておけば、毎回自動で確かめられます。
+
+<ShellSession id="l11-try-quiet" caption="答えの確かめ。変更 A と変更 B を順に当てて、同じ 1 行で見分けました。" />
+
+</details>
 
 最後に、原文が挙げる気を付けることです。エージェントは、もっともらしい間違いを自信を持って書くことがあります。同じ失敗をくり返して抜け出せなくなることもあります。そうなったら、新しい会話でやり直すか、自分で書きます。確かめるのが書くより難しい大事な所は、自分で書くことも選べます。
 
@@ -198,6 +242,7 @@ AGENTS.md は、[agents.md](https://agents.md/) で決まりが公開されて�
   { q: '返ってきた変更で、テストは全部通りました。git diff --stat に、頼んでいないテストのファイルが出ています。どうする？', choices: ['テストが通ったので commit する', 'テストのファイルを消す', 'git diff でテストの何が変わったかを読む'], answer: 2, explain: 'テストの期待する値が書き換えられていると、テストが通っても何も確かめていません。まず中を読みます。' },
   { q: 'コンテキストの窓について正しいのは？', choices: ['会話が長いほど、モデルは前の話をよく覚えている', 'モデルが一度に読める文の量には上限がある', 'AGENTS.md は窓に入らない'], answer: 1, explain: '上限があり、長くなるほど見落としやすくなります。AGENTS.md も、最初に窓に入る文の 1 つです。' },
   { q: 'エージェントに渡してはいけないものは？', choices: ['テストの失敗の出力', '頼みたいことの説明', 'API キーを書いた .env のファイル'], answer: 2, explain: '渡した物は、たいていモデルのある所へ送られます。秘密は渡さず、漏れたら作り直します。' },
+  { q: 'エージェントが新しく作ったファイルが、`git diff` に出ません。どうする？', choices: ['`git status` の ?? を見て、中を読む', '変更は無いと考えて commit する', '`git restore .` で消す'], answer: 0, explain: 'git diff は、まだ追いかけていないファイルを見せません。git restore . でも消えないので、status で見つけて自分で決めます。' },
 ]} />
 
 ## まとめ

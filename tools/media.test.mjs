@@ -38,8 +38,8 @@ function figuresIn(source) {
   return found;
 }
 
-test('絵と動画は 67 件で、どれも説明があり、大きすぎない', () => {
-  assert.equal(entries.length, 67);
+test('絵と動画は 79 件で、どれも説明があり、大きすぎない', () => {
+  assert.equal(entries.length, 79);
   assert.deepEqual(
     entries.filter(([, item]) => item.video).map(([id]) => id).sort(),
     ['async-await', 'csharp-build-flow', 'double-buffer', 'events', 'graph-routes', 'inheritance-extend', 'polymorphism-dispatch', 'queue-vs-stack', 'record-with-copy', 'string-immutable', 'switch-tracks', 'tuple-unpack', 'value-and-reference', 'when-all-any', 'yield-dispenser'],
@@ -73,7 +73,7 @@ test('src/assets/media に使っていないファイルがない', () => {
   assert.deepEqual(unused, []);
 });
 
-test('MediaFigure の id はすべて実在し、67 件すべてがページで使われる', () => {
+test('MediaFigure の id はすべて実在し、79 件すべてがページで使われる', () => {
   const used = new Set();
   for (const entry of readdirSync(docsDirectory, { recursive: true, withFileTypes: true })) {
     if (!entry.isFile() || !entry.name.endsWith('.mdx')) continue;

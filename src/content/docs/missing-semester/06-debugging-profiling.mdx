@@ -32,7 +32,8 @@ references:
   - title: 'Microsoft Learn — dotnet-counters'
     url: https://learn.microsoft.com/ja-jp/dotnet/core/diagnostics/dotnet-counters
 ---
-import { Quiz, Summary, Viz } from '../../../components';
+import { MediaFigure, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import ShellSession from '../../../components/ShellSession.astro';
 import WorkspaceFile from '../../../components/WorkspaceFile.astro';
 import { steps } from '../../../data/missing-semester/sessions';
@@ -93,6 +94,17 @@ printf デバッグの行は、直したら消します。ずっと残してお�
 
 第2回の `変数=値 コマンド` の形で、そのコマンドにだけ環境変数を渡しています。コードを書き換えずに、細かさを変えられるのがログのよい所です。
 
+**やってみよう**: `LOG_LEVEL=debug dotnet run log.cs 2> /dev/null` は、何を出すでしょう。
+
+<details>
+<summary>答え</summary>
+
+`平均: 81` の 1 行だけです。ログは全部 2 番の出口に出ているので、まとめて捨てられます。結果だけを別のコマンドへ流したいときに使えます。
+
+<ShellSession id="l6-try-quiet" caption="答えの確かめ。ログの段階を細かくしても、結果の行は変わりません。" />
+
+</details>
+
 :::note[本物のアプリでは]
 .NET のアプリでは、`Microsoft.Extensions.Logging` の `ILogger` がよく使われます。段階は Trace・Debug・Information・Warning・Error・Critical で、設定ファイルからどの段階を出すか選べます。ほかの人が作ったコマンドにも、細かい様子を出させるオプションがあります。`dotnet build -v d` の `-v`(verbosity、話の細かさ)がその例です。
 :::
@@ -130,6 +142,17 @@ printf デバッグの行は、直したら消します。ずっと残してお�
 2. いちばん上の `at` の行の、ファイルと `:line` を見る(どこで起きたか)
 3. 下の `at` へ進み、誰がそこを呼んだかをたどる
 
+**やってみよう**: 例外の知らせを `crash.txt` に保存し、「何が起きたか」の 1 行と、「どの行か」だけを取り出してください(`grep -o` は、行の全部ではなく、当たった所だけを出します)。
+
+<details>
+<summary>答え</summary>
+
+例外の知らせは 2 番の出口に出るので、`2>` で保存します。上の `line 10` が止まった所、下の `line 3` が呼んだ所です。長い知らせでも、自分のファイルの名前で絞ると、読む行が減ります。
+
+<ShellSession id="l6-try-stack" caption="答えの確かめ。知らせから、読む 3 行だけを取り出しました。" />
+
+</details>
+
 :::caution[警告を先に読む]
 `i <= values.Length` のような 1 つずれた条件は、よくあるまちがいです。配列の番号は 0 から始まるので、最後の番号は `Length - 1` です。第4回の `dotnet build` の警告と同じく、止まる前に気付ける所は、先に読んでおきます。
 :::
@@ -162,9 +185,15 @@ printf デバッグの行は、直したら消します。ずっと残してお�
 
 <ShellSession id="l6-stopwatch" caption="2 つのやり方の時間と、どちらが速いかの判定。個数と判定の行は、毎回同じになります。" />
 
+<MediaFigure id="debug-stopwatch" />
+
 <Viz id="debugging" caption="上の画面の時間を棒にします。数は記録したときの例で、照合では個数と判定の行だけを確かめています。" props={{ kind: 'time-bars', steps: steps('l6-stopwatch') }} />
 
 時間の数は、動かすたびに変わります。同じパソコンでも、ほかに動いているものや、温まり具合で変わるからです。だから比べるのは、数そのものより大小の関係です。このプログラムは、判定の行を自分で出しています。
+
+:::tip[測る所に、余計な仕事を入れない]
+`Stopwatch` で測る間に `Console.WriteLine` があると、画面に出す時間まで混ざります。`primes.cs` のように、時間を変数に取ってから、最後にまとめて出します。速さを比べるときは、`dotnet run -c Release`(配るときの設定)で動かすと、実際の速さに近づきます。
+:::
 
 ## プロファイラー: 時間の使い道を自動で調べる
 
@@ -172,6 +201,18 @@ printf デバッグの行は、直したら消します。ずっと残してお�
 
 - **サンプリング**: 1 秒に何百回も「今どのメソッドを動かしている?」とのぞき見て、多く出てきたメソッドを「時間を使っている」とみなす。プログラムをほとんど遅くしない
 - **トレース**: メソッドを呼ぶたび、戻るたびに全部記録する。正確だが、記録の分だけ遅くなる
+
+<ConceptDiagram diagram={{
+  summary: 'プロファイラーで場所を見つけ、Stopwatch で直す前と後を比べます。速くならなければ、もう一度場所から探します。',
+  rows: [
+    [{ id: 'slow', label: '遅い。でも場所が分からない', tone: 'warning' }],
+    [{ id: 'profile', label: 'プロファイラー', detail: '時間を多く使うメソッドを探す', tone: 'value' }],
+    [{ id: 'before', label: 'Stopwatch で測る', detail: '直す前の時間を残す' }],
+    [{ id: 'fix', label: 'そのメソッドだけを直す', detail: 'ほかの所は変えない' }],
+    [{ id: 'after', label: '同じ測り方でもう一度', detail: '本当に速くなったか', tone: 'success' }],
+  ],
+  edges: [['slow', 'profile'], ['profile', 'before'], ['before', 'fix'], ['fix', 'after']],
+}} />
 
 <details>
 <summary>.NET のプロファイラーの道具(dotnet-trace と dotnet-counters)</summary>
@@ -189,6 +230,20 @@ printf デバッグの行は、直したら消します。ずっと残してお�
 原文の `strace` は、プログラムが OS に頼んだ仕事(ファイルを開く、など)を 1 つずつ見せる Linux の道具です。Git Bash にも `strace` という名前のコマンドがありますが、別の作りで、Linux の `strace` と同じ使い方はできません。Mac では `dtruss` が近い役目です。原文の `perf`(CPU の細かい数を数えるプロファイラー)も Linux の道具です。
 :::
 
+## 困りごとから道具を選ぶ
+
+ここまでの道具を、困りごとから選べるように並べます。
+
+<ConceptDiagram diagram={{
+  summary: '答えが違うなら途中の値、止まるなら例外の知らせ、遅いなら時間から調べ始めます。',
+  rows: [
+    [{ id: 'wrong', label: '答えが違う', detail: '止まらない' }, { id: 'crash', label: '止まる', detail: '例外が出る', tone: 'warning' }, { id: 'slow', label: '遅い', detail: '答えは合う' }],
+    [{ id: 'value', label: '途中の値を見る', detail: 'Console.Error', tone: 'value' }, { id: 'stack', label: '知らせを読む', detail: '1 行目と at', tone: 'value' }, { id: 'time', label: '全体を測る', detail: 'time', tone: 'value' }],
+    [{ id: 'break', label: '止めて見る', detail: 'F9 と F10', tone: 'success' }, { id: 'line', label: 'その行を直す', detail: ':line の番号', tone: 'success' }, { id: 'part', label: '部分を測る', detail: 'Stopwatch', tone: 'success' }],
+  ],
+  edges: [['wrong', 'value'], ['crash', 'stack'], ['slow', 'time'], ['value', 'break'], ['stack', 'line'], ['stack', 'break'], ['time', 'part']],
+}} />
+
 ## 課題
 
 原文の演習(デバッガーでバグを探す、ログを読む、2 つのやり方の時間を比べる)をもとに、このサイトで作った課題です。
@@ -197,6 +252,7 @@ printf デバッグの行は、直したら消します。ずっと残してお�
 2. `LOG_LEVEL=debug` で動かしたとき、debug の行がいくつ出るかを数えてください。次に、結果の行を捨てて、error の行だけを出してください。
 3. `primes.cs` の 60000 を 120000 にすると、2 つのやり方の時間はそれぞれ何倍くらいになるでしょう。予想してから確かめてください。
 4. `crash.cs` を直して、点数の合計 245 を出してください。
+5. `log.cs` の点数が、全部 `abc` のような数でない文字だったら、何が起きるでしょう。ログの行から予想してから確かめ、直し方も考えてください。
 
 <details>
 <summary>ヒントと解答例</summary>
@@ -217,6 +273,10 @@ printf デバッグの行は、直したら消します。ずっと残してお�
 
 <ShellSession id="l6-ex4" caption="課題 4 の解答例。" />
 
+5. 数えた個数が 0 のまま `total / count` を計算するので、0 で割る例外で止まります。すぐ上の「0 個を足しました」のログが手がかりです。割る前に `if (count == 0)` で分け、「数が 1 つもありません」と出して終わるように直します。
+
+<ShellSession id="l6-ex5" caption="課題 5 の確かめ。例外の 1 行前に、原因のヒントが出ています。" />
+
 </details>
 
 ## 知識チェック
@@ -226,6 +286,8 @@ printf デバッグの行は、直したら消します。ずっと残してお�
   { q: '例外の知らせの `at` の行で、いちばん上にあるのは？', choices: ['例外が起きた所(止まった所)', 'プログラムの最初の行', 'いちばん最初に呼ばれたメソッド'], answer: 0, explain: '上が止まった所で、下へ行くほど、それを呼んだ側になります。' },
   { q: '`time sleep 1` で real が約 1 秒、user がほぼ 0 になるのはなぜ？', choices: ['Git Bash が時間を数えられないから', 'sleep が 1 秒間ずっと計算しているから', 'sleep は計算せずに待つだけで、待つ時間は real にだけ入るから'], answer: 2, explain: 'user は CPU で計算した時間です。待っている間は CPU を使いません。' },
   { q: '時間を測る例を照合するとき、このサイトが確かめているものは？', choices: ['ms の数がぴったり同じこと', '個数と、どちらが速いかの判定の行', '何も確かめていない'], answer: 1, explain: '時間の数は毎回変わるので「例」とし、変わらない個数と判定の行、行の並びを確かめています。' },
+  { q: 'ブレークポイントで止まったとき、赤い丸の行は？', choices: ['まだ動いていない。これから動く', 'もう動き終わっている', '間違いのある行だと決まった'], answer: 0, explain: 'その行を動かす直前で止まります。その行で変わる値を見るには、F10 で 1 行進めます。止まる場所は自分で選んだ所で、間違いの場所とは限りません。' },
+  { q: '1 回ずつ測ると、A は 102 ms、B は 105 ms でした。言えることは？', choices: ['A のほうが必ず速い', 'B のコードには間違いがある', 'この差だけでは決められないので、何度か測って比べる'], answer: 2, explain: '時間は動かすたびに少し変わります。小さな差は、たまたまかもしれません。何度測っても同じ側が速いかを見ます。' },
 ]} />
 
 ## まとめ

@@ -29,7 +29,7 @@ references:
   - title: 'Pro Git(日本語版)— Git フック'
     url: https://git-scm.com/book/ja/v2/Git-%E3%81%AE%E3%82%AB%E3%82%B9%E3%82%BF%E3%83%9E%E3%82%A4%E3%82%BA-Git-%E3%83%95%E3%83%83%E3%82%AF
 ---
-import { Quiz, Summary, Viz } from '../../../components';
+import { MediaFigure, Quiz, Summary, Viz } from '../../../components';
 import ShellSession from '../../../components/ShellSession.astro';
 import WorkspaceFile from '../../../components/WorkspaceFile.astro';
 import { steps } from '../../../data/missing-semester/sessions';
@@ -55,6 +55,8 @@ MIT の講義「The Missing Semester of Your CS Education」の「Code Quality�
 - **怪しい書き方を見つける道具**(リンター): 動かさずにコードを読み、間違えやすい書き方に警告を出す。C# では、コンパイラーとアナライザーが出す警告です。これも第4回で、`.editorconfig` を使って重さを決めました
 - **テスト**: コードを実際に動かして、答えが合っているかを確かめる。この回の中心です
 - **commit の前の確認**と **CI**: 上の 3 つを、忘れずに毎回動かすしかけ
+
+<MediaFigure id="quality-gate" />
 
 上の 2 つは数秒で終わり、テストは少し時間がかかります。早く終わる物から順に動かすと、間違いに早く気付けます。
 
@@ -137,6 +139,17 @@ MIT の講義「The Missing Semester of Your CS Education」の「Code Quality�
 
 </details>
 
+**やってみよう**: 直している間は、境目のテストだけを何度も動かしたいとします。`dotnet test Shop.Tests --filter "FullyQualifiedName~Border"` は、5 個のうち何個を動かすでしょう。
+
+<details>
+<summary>答え</summary>
+
+3 個です。`~` は「含む」という意味で、名前に `Border` を含む `PriceBorderTests` の 3 回だけが動きます。直し終えたら、`--filter` を外して全部を動かします。
+
+<ShellSession id="l10-try-filter" caption="答えの確かめ。結果をファイルに取り、数の行だけを見ています。" />
+
+</details>
+
 ## テストで動かなかった行: カバレッジ
 
 テストが全部通っても、テストが一度も通らない行が残っているかもしれません。どの行が動いたかを数えた記録を **カバレッジ** と呼びます。`dotnet new xunit` のテンプレートには、数える部品(coverlet)が最初から入っています。
@@ -148,6 +161,15 @@ MIT の講義「The Missing Semester of Your CS Education」の「Code Quality�
 <Viz id="quality" caption="上の画面の記録から、一度も動かなかった行に印を付けます。最後は、課題 1 でテストを足した後の記録です。" props={{ kind: 'coverage', source: fixedSource, steps: [...steps('l10-cover'), ...steps('l10-ex1')] }} />
 
 数が 100% に近いほどよい、とは限りません。行が動いても、答えを確かめていなければ意味がありません。カバレッジは「まだ確かめていない所」を探すための道具として使います。
+
+**やってみよう**: 5 個のテストから `Assert.Equal` を全部消し、`Price.Total` を呼ぶだけにしました。カバレッジはどうなるでしょう。
+
+<details>
+<summary>答え</summary>
+
+変わりません。同じ行が動くので、14 行のうち 12 行のままです。でも、答えを確かめていないので、`>` と `>=` を間違えても通ってしまいます。カバレッジと一緒に、テストが何を確かめているかを読みます。
+
+</details>
 
 :::note[ファイルの場所に入る長い名前]
 `TestResults` の下の、数字と英字が長く並んだ名前のフォルダは、動かすたびに新しく作られます(画面の名前は記録したときの例です)。`*` を使うと、名前を知らなくてもファイルを指せます。
@@ -229,6 +251,7 @@ check.sh を動かし忘れたまま、commit してしまうことがありま�
   { q: '`[InlineData(5001, 4501)]` の 2 つの数は、どこに入る？', choices: ['テストのメソッドの引数に、書いた順に入る', 'Price.Total の引数に入る', 'dotnet test の引数に入る'], answer: 0, explain: 'Theory のメソッドの引数 sum と expected に、左から順に入ります。メソッドの中で Price.Total を呼ぶのはテスト自身です。' },
   { q: 'カバレッジで「14 行のうち 14 行が動いた」と分かりました。言えることは？', choices: ['バグが 1 つも無い', '全部のテストが正しい答えを確かめている', 'どの行も、テストの間に少なくとも 1 回は動いた'], answer: 2, explain: 'カバレッジが数えるのは、行が動いたかだけです。答えを確かめたか、間違いが無いかは分かりません。' },
   { q: 'CI で dotnet format を「直す」動かし方にしない理由は？', choices: ['CI では dotnet format が動かないから', 'CI が直した物は記録に残らず、人の手元とずれるから', '直すと時間がかかりすぎるから'], answer: 1, explain: 'CI は確かめて知らせる役です。直すのは人が手元で行い、commit して記録に残します。' },
+  { q: '`sum >= 5000` を `sum > 5000` と打ち間違えました。気付けるテストの値は？', choices: ['5000', '4999', '5001'], answer: 0, explain: '2 つの式の答えが違うのは、ちょうど 5000 のときだけです。4999 はどちらも割引きなし、5001 はどちらも割引きありになります。' },
 ]} />
 
 ## まとめ

@@ -29,7 +29,7 @@ references:
   - title: 'Microsoft Learn — dotnet new のテンプレート(gitignore)'
     url: https://learn.microsoft.com/ja-jp/dotnet/core/tools/dotnet-new-sdk-templates
 ---
-import { Quiz, Summary, Viz } from '../../../components';
+import { MediaFigure, Quiz, Summary, Viz } from '../../../components';
 import ShellSession from '../../../components/ShellSession.astro';
 import WorkspaceFile from '../../../components/WorkspaceFile.astro';
 import { steps } from '../../../data/missing-semester/sessions';
@@ -142,6 +142,8 @@ Git が `.git` の中にしまう物は、3 種類しかありません。
 
 <Viz id="git" caption="上の画面の merge の前と後を並べます。名前の札がどこを指すかに注目します。" props={{ kind: 'graph', steps: steps('l7-branch', [5, 8, 9]) }} />
 
+<MediaFigure id="git-branches" />
+
 両方の枝で別々の記録をしていると、早送りはできません。Git は、2 本の先を両方とも「1 つ前」に持つ、新しいコミットを作ります。
 
 <ShellSession id="l7-merge" caption="toppings の枝でいちごのファイルを、main でバターの行を記録します。merge で、親が 2 つあるコミットができます。" />
@@ -197,6 +199,17 @@ C# のプロジェクトをビルドすると、`bin` と `obj` のフォルダ�
 
 `.gitignore` 自体は、記録に入れます。同じリポジトリを使う人みんなに、同じ決まりが効くようにするためです。
 
+**やってみよう**: 先に記録してしまった `build.log` を、後から `.gitignore` に書くと、変更は出なくなるでしょうか。
+
+<details>
+<summary>答え</summary>
+
+出続けます。`.gitignore` が効くのは、まだ追いかけていないファイルだけです。`git rm --cached` で「追いかける物」から外し、その結果を commit します。`--cached` を付けると、手元のファイルは消えません。`bin` や `obj` を記録してしまったときも、`git rm -r --cached bin obj` で同じように外せます。
+
+<ShellSession id="l7-try-tracked" caption="答えの確かめ。M(変更あり)が出続け、外した後は D(記録から消す)になります。手元の中身は残っています。" />
+
+</details>
+
 Unity でも、別の PC で作り直せる `Library` は外します。画像と一緒に記録するファイルは、[Unity で素材を渡す例](../../unity-studio/01-import/#別の-pc-でも同じ花瓶を開く)で確かめられます。
 
 **やってみよう**: パスワードや鍵を書いたファイルも、`.gitignore` に入れるべきでしょうか。
@@ -247,6 +260,7 @@ Unity でも、別の PC で作り直せる `Library` は外します。画像�
   { q: '`git merge` が Fast-forward と出したとき、起きたことは？', choices: ['main の名前の紙が、先のコミットへ動いただけ', '親が 2 つある新しいコミットができた', '衝突が起きて止まった'], answer: 0, explain: '1 本道の先へ進めるだけなので、新しいコミットは作りません。親が 2 つのコミットは、両方の枝に別々の記録があるときにできます。' },
   { q: '`<<<<<<< HEAD` と `=======` の間にあるのは？', choices: ['取り込もうとした枝の案', '今いる枝の案', 'Git が自動で選んだ答え'], answer: 1, explain: 'HEAD は今いる所です。======= の下から >>>>>>> までが、取り込もうとした枝の案です。Git は選ばず、人に任せます。' },
   { q: '`bin` と `obj` を `.gitignore` に書く理由は？', choices: ['Git が C# を読めないから', '中身が秘密だから', 'dotnet build でいつでも作り直せるから'], answer: 2, explain: 'ビルドで作れる物は、記録に入れても役に立たず、変わるたびに違いが出て邪魔になります。' },
+  { q: 'もう記録してある `build.log` を `.gitignore` に書くと？', choices: ['変更は出続ける。`git rm --cached` で外す', 'その時から変更が出なくなる', '手元の build.log が消える'], answer: 0, explain: '.gitignore は、まだ追いかけていないファイルにだけ効きます。--cached を付ければ、手元のファイルは残したまま外せます。' },
 ]} />
 
 ## まとめ
