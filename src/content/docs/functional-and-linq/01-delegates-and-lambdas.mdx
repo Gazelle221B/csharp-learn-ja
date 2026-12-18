@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 1
 module:
-  minutes: 33
+  minutes: 43
   level: 中級
   objectives:
     - Func と Action を使って、関数を変数に入れて呼び出せる
@@ -25,9 +25,10 @@ references:
   - title: "Microsoft Learn: ラムダ式と匿名関数"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/operators/lambda-expressions
 ---
-import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { delegateDiagrams } from '../../../viz/csharp/ratio-4-functional';
+import { funcAsyncPracticeDiagrams } from '../../../viz/csharp/ratio-10-func-async';
 import { bookmarks, readTime } from '../../../viz/csharp/evaluation-steps';
 
 ここまでのプログラムでは、メソッドは「呼び出すもの」でした。C# では、あとから呼び出したいメソッドを変数に入れたり、別のメソッドに渡したりもできます。このページでは、こうして渡したり呼び出したりできる処理を「関数」とも呼びます。
@@ -37,6 +38,8 @@ import { bookmarks, readTime } from '../../../viz/csharp/evaluation-steps';
 ## 関数を値として扱う
 
 数値を `int` 型の変数に入れるように、あとで呼び出す関数も変数に入れられます。どの関数を入れられるかは、引数の型や個数、戻り値の型で決まります。このような変数の型をデリゲート(delegate)と呼びます。
+
+<MediaFigure id="delegate-slot" />
 
 とはいえ、型を自分で定義する場面はまれです。.NET には、よく使う形があらかじめ用意されています。
 
@@ -94,6 +97,38 @@ x => x * 2               // 引数 1 つ(かっこ省略可)
 :::caution
 `var f = x => x * 2;` はコンパイルエラーになります。代入先に型情報がなく、`x` の型を決められないためです。`var` を使うときは `(int x) => x * 2` のように、引数の型を書きます。
 :::
+
+ここで、文形式のラムダ式を 1 つ書いてみましょう。
+
+<Exercise
+  id="fl-delegates-4"
+  title="送料を決める文形式のラムダ式"
+  starter="functional-and-linq/01-delegates-and-lambdas/ex4.starter.cs"
+  solution="functional-and-linq/01-delegates-and-lambdas/ex4.cs"
+  hints={["=> の右を波かっこで囲むと、if や return を何行でも書けます。", "高い境目から順に調べ、当てはまったらすぐ return します。どれにも当てはまらないときの 500 は、最後の return に書きます。"]}
+>
+`shipping` を、文形式のラムダ式に書き換えてください。注文の合計 `total` に対して、送料を次のように返します。
+
+- 3000 円以上: 0 円
+- 1000 円以上: 300 円
+- それより安い: 500 円
+
+下の「確かめる側」は書き換えません。境目の 1000 円と 3000 円、その 1 円前の 999 円と 2999 円で確かめます。境目の比べ方を `>` にすると、ちょうどの金額で外れます。
+
+期待される出力:
+
+```text
+999 円: 送料 500 円
+1000 円: 送料 300 円
+2999 円: 送料 300 円
+3000 円: 送料 0 円
+8000 円: 送料 0 円
+```
+</Exercise>
+
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.shippingSteps} />
+
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.shippingOrder} />
 
 ## 関数を引数にする、関数を返す
 
@@ -184,6 +219,32 @@ Console.WriteLine(add5(10));   // 15
 
 <Viz id="closure-capture" caption="同じ変数を見る場合と、毎回別の変数を見る場合" />
 
+<Exercise
+  id="fl-delegates-5"
+  title="呼び出し番号を覚えておく"
+  starter="functional-and-linq/01-delegates-and-lambdas/ex5.starter.cs"
+  solution="functional-and-linq/01-delegates-and-lambdas/ex5.cs"
+  hints={["for の i は、ループ全体で 1 つしかありません。ためた関数を呼ぶころには、i は 5 になっています。", "ループの中で int の変数を宣言して i を入れ、ラムダ式ではその変数のほうを使います。"]}
+>
+`calls` には、あとでまとめて呼ぶ関数を 4 つためます。今のままでは 4 つとも同じ `i` を見るので、呼ぶと全部「5 番の方どうぞ」になります。ループの中で、その回の番号を別の変数に写してから使ってください。
+
+確かめる側は、ループが終わってから、ためた関数を逆の順(4 番から)に呼び、最後に 2 番をもう一度呼びます。1 つの変数を呼ぶたびに増やして番号を作る書き方では、呼んだ順に 1、2、3 と数えてしまうので外れます。それぞれの関数が、作った時の番号を持っているかを確かめます。
+
+合格したら、写す変数の宣言をループの外へ出して、`number = i;` と代入だけをループの中に残してみましょう。4 つの関数がまた 1 つの変数を見るので、全部「4 番の方どうぞ」に戻ります。
+
+期待される出力:
+
+```text
+4 番の方どうぞ
+3 番の方どうぞ
+2 番の方どうぞ
+1 番の方どうぞ
+2 番の方どうぞ
+```
+</Exercise>
+
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.loopCopy} />
+
 ## メソッドグループ
 
 すでにあるメソッドは、`Console.WriteLine` のように名前だけを書いて渡せます。この名前が指す同名のメソッドの候補を、メソッドグループ(method group)と呼びます。
@@ -200,19 +261,25 @@ Console.WriteLine(add5(10));   // 15
 
 ## 演習
 
+ここからの 3 問は、どれも下の「確かめる側」を書き換えません。TODO の所だけを書きます。
+
 <Exercise
   id="fl-delegates-1"
   title="3 倍にする関数"
   starter="functional-and-linq/01-delegates-and-lambdas/ex1.starter.cs"
   solution="functional-and-linq/01-delegates-and-lambdas/ex1.cs"
-  hints={["ラムダ式は x => 式 の形です。", "x => x * 3 のように、掛け算の式を書きます。"]}
+  hints={["=> の左に受け取る値の名前を、右に戻り値になる式を書きます。", "受け取った x に 3 を掛けた式を、=> の右に置きます。"]}
 >
-`triple` に「受け取った数を 3 倍にする」ラムダ式を入れてください。次の出力になれば正解です。
+`triple` に「受け取った数を 3 倍にする」ラムダ式を入れてください。確かめる側は、0 とマイナスの数でも呼びます。
+
+期待される出力:
 
 ```text
 3
 6
-9
+21
+0
+-12
 ```
 </Exercise>
 
@@ -223,13 +290,18 @@ Console.WriteLine(add5(10));   // 15
   title="倍率を覚えた関数を作る"
   starter="functional-and-linq/01-delegates-and-lambdas/ex2.starter.cs"
   solution="functional-and-linq/01-delegates-and-lambdas/ex2.cs"
-  hints={["MakeMultiplier が返すラムダ式の中で、引数 factor を使えます。", "return x => x * factor; と書きます。"]}
+  hints={["返すラムダ式の中からも、MakeMultiplier の引数 factor が見えます。", "受け取った x に factor を掛けた値を返すラムダ式を、return で返します。"]}
 >
-`MakeMultiplier(factor)` が「引数に `factor` を掛けた値を返す関数」を返すようにしてください。`times3` と `times10` は、それぞれ別の倍率を覚えています。
+`MakeMultiplier(factor)` が「引数に `factor` を掛けた値を返す関数」を返すようにしてください。`times3`、`times10`、`times0` は、それぞれ別の倍率を覚えています。最後の行は、`times3` の結果をさらに `times10` に渡しています。
+
+期待される出力:
 
 ```text
 21
 70
+-6
+0
+60
 ```
 </Exercise>
 
@@ -240,15 +312,19 @@ Console.WriteLine(add5(10));   // 15
   title="2 つの関数をつなげる"
   starter="functional-and-linq/01-delegates-and-lambdas/ex3.starter.cs"
   solution="functional-and-linq/01-delegates-and-lambdas/ex3.cs"
-  hints={["Compose が返す関数の中で、まず first に x を渡します。", "first の戻り値を second に渡すので、x => second(first(x)) と書きます。"]}
+  hints={["Compose が返す関数は、受け取った x をまず first に渡します。", "first の戻り値を、そのまま second の引数にします。"]}
 >
-`Compose(first, second)` が、2 つの処理を順に呼ぶ関数を返すようにしてください。まず受け取った値で `first` を呼び、その戻り値を `second` に渡します。`f` は「1 を足してから 2 倍」、`g` は「2 倍してから 1 を足す」ので、順序で結果が変わります。
+`Compose(first, second)` が、2 つの処理を順に呼ぶ関数を返すようにしてください。まず受け取った値で `first` を呼び、その戻り値を `second` に渡します。`f` は「1 を足してから 2 倍」、`g` は「2 倍してから 1 を足す」なので、順序で結果が変わります。`h` は、その場で書いたラムダ式 2 つをつなぎます。
+
+期待される出力:
 
 ```text
 12
 2
 11
 1
+4
+49
 ```
 </Exercise>
 

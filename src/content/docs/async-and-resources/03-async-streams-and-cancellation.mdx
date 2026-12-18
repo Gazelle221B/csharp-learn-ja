@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 3
 module:
-  minutes: 30
+  minutes: 40
   level: 中級
   objectives:
     - IAsyncEnumerable<T> を返す非同期イテレーターを書き、await foreach で受け取れる
@@ -26,9 +26,10 @@ references:
   - title: "Microsoft Learn: DisposeAsync メソッドの実装"
     url: https://learn.microsoft.com/ja-jp/dotnet/standard/garbage-collection/implementing-disposeasync
 ---
-import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { runtimeDiagrams } from '../../../viz/csharp/ratio-6-runtime';
+import { funcAsyncPracticeDiagrams } from '../../../viz/csharp/ratio-10-func-async';
 
 `Task<T>` は、完了したときに `T` の値を 1 つ返します。では、ニュースのように、時間をおいて届く値を 1 件ずつ受け取るにはどうするのでしょうか。途中でユーザーが「やめる」と言ったときに、止める方法も必要です。このモジュールでは、順次受け取る方法と中止を依頼する方法を学びます。
 
@@ -89,6 +90,8 @@ await foreach (int n in CountdownAsync(3))
 
 処理を書く側が、区切りのよい場所で `token` を確認して、自分で止まります。依頼する側と、依頼を確認する側が協力するため、**協調的キャンセル** と呼びます。
 
+<MediaFigure id="cancellation-token" />
+
 確認の方法は 2 つです。
 
 ```csharp
@@ -113,6 +116,48 @@ if (token.IsCancellationRequested) { /* 後片付けをして return など */ }
 キャンセルの依頼は、各処理に渡した `CancellationToken`(トークン)で確認できます。次の図で、各処理が依頼に気づいて止まるまでを追います。
 
 <Viz id="cancellation-flow" caption="Cancel で中止を依頼し、各処理がトークンを確認して止まるまで" />
+
+<Exercise
+  id="stream-4"
+  title="頼まれたら箱詰めをやめる"
+  starter="async-and-resources/03-async-streams-and-cancellation/ex4.starter.cs"
+  solution="async-and-resources/03-async-streams-and-cancellation/ex4.cs"
+  hints={["1 箱詰める前に、token の IsCancellationRequested を調べます。true なら、そこで return します。", "i 箱目の前で止まったときに詰め終えているのは、i - 1 箱です。例外は投げずに、その数を文字列にして返します。"]}
+>
+`PackAsync` は、`boxes` 箱を順に詰めます。1 箱詰める前に `token` を調べ、中止を頼まれていたら、例外は投げずに「2 箱で中止」の形で、詰め終えた数を返してください。
+
+確かめる側は、中止を頼む場所を変えて確かめます。2 箱目と 4 箱目を詰めたところで頼む場合、最後の 5 箱目を詰めたあとで頼む場合、始める前から頼んである場合、頼まない場合の 5 通りです。最後の箱のあとで頼んでも、もう詰める箱がないので「5 箱すべて詰めた」になります。詰めたあとで調べる書き方では、始める前から頼んであっても 1 箱詰めてしまい、外れます。
+
+**確かめてみよう。** 合格したら、`PackAsync` の中で `onPacked(i);` の下に `token.Cancel();` を足してください。`CancellationToken` には中止を頼む `Cancel` がないので、コンパイルエラー(`CS1061`)になります。中止を頼めるのは、`CancellationTokenSource` を持っている依頼する側だけです。確かめたら消します。
+
+期待される出力:
+
+```text
+1 箱目を詰めた
+2 箱目を詰めた
+2 箱で中止
+1 箱目を詰めた
+2 箱目を詰めた
+3 箱目を詰めた
+4 箱目を詰めた
+4 箱で中止
+1 箱目を詰めた
+2 箱目を詰めた
+3 箱目を詰めた
+4 箱目を詰めた
+5 箱目を詰めた
+5 箱すべて詰めた
+0 箱で中止
+1 箱目を詰めた
+2 箱目を詰めた
+3 箱目を詰めた
+3 箱すべて詰めた
+```
+</Exercise>
+
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.packCancel} />
+
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.packCheckTiming} />
 
 ## タイムアウトを作る
 
@@ -167,19 +212,48 @@ if (token.IsCancellationRequested) { /* 後片付けをして return など */ }
 
 `using` 文と同じく、ブロックを抜けるとき(宣言の場合はスコープの終わり)に、`DisposeAsync` が呼ばれて `await` されます。ネットワークやファイルを扱う標準ライブラリの型には、`IDisposable` と `IAsyncDisposable` の両方を実装しているものも多くあります。
 
+<Exercise
+  id="stream-5"
+  title="送り終えるまで待ってから次へ"
+  starter="async-and-resources/03-async-streams-and-cancellation/ex5.starter.cs"
+  solution="async-and-resources/03-async-streams-and-cancellation/ex5.cs"
+  hints={["var で作っている upload を、using 宣言に変えます。後片付けを待つので、using の前に await を付けます。", "using 宣言なので、波かっこは要りません。メソッドを抜ける前に、DisposeAsync が呼ばれて待ちます。"]}
+>
+`SendAsync` の中で、`upload` を `await using` で使ってください。このメソッドを抜ける前に、`Upload` の後片付け(`DisposeAsync`)が終わるのを待ちます。確かめる側は、写真を送り終えてから動画を送ります。3 つ目の音声では、送ったデータを確かめる `check()` が例外を投げます。例外で抜けるときも、後片付けを済ませてから `catch` へ進むかを確かめます。`await using` を使わずに、メソッドの最後で `DisposeAsync` を自分で待つ書き方では、例外のときに後片付けが飛ばされて外れます。
+
+**確かめてみよう。** 合格したら、`await using` の `await` を消して `using` だけにしてください。`Upload` は `IDisposable` を実装していないので、コンパイルエラー(`CS8418`)になります。エラーの文には、`await using` を使うようにという案内が出ます。確かめたら元に戻します。
+
+期待される出力:
+
+```text
+写真: つなぐ
+写真 を送る
+写真: 送り終えて切った
+動画: つなぐ
+動画 を送る
+動画: 送り終えて切った
+音声: つなぐ
+音声 を送る
+音声: 送り終えて切った
+音声 は途中で切れた
+おしまい
+```
+</Exercise>
+
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.uploadDispose} />
+
 ## 演習
+
+ここからの 3 問は、どれも「確かめる側」の行を書き換えません。TODO の所だけを書きます。
 
 <Exercise
   id="stream-1"
   title="非同期ストリームを受け取る"
   starter="async-and-resources/03-async-streams-and-cancellation/ex1.starter.cs"
   solution="async-and-resources/03-async-streams-and-cancellation/ex1.cs"
-  hints={[
-    "`await foreach (var (n, square) in SquaresAsync(3))` のように、タプルを分解して受け取れます。",
-    "ループの中で `Console.WriteLine($\"{n} -> {square}\");` と表示します。"
-  ]}
+  hints={["IAsyncEnumerable の値は、foreach の前に await を付けて 1 件ずつ受け取ります。", "届く値は、元の数と 2 乗の組です。かっこで 2 つの変数に分けて受け取ると、そのまま表示に使えます。"]}
 >
-`SquaresAsync(3)` から届く値を、`await foreach` で 1 件ずつ受け取り、`元の数 -> 2 乗` の形で表示してください。
+`PrintSquaresAsync` を書いてください。`SquaresAsync(count)` から届く値を 1 件ずつ受け取り、「元の数 -> 2 乗」の形で 1 行ずつ表示します。確かめる側は、届く数を変えて 2 回呼びます。
 
 期待される出力:
 
@@ -187,6 +261,8 @@ if (token.IsCancellationRequested) { /* 後片付けをして return など */ }
 1 -> 1
 2 -> 4
 3 -> 9
+---
+1 -> 1
 ```
 </Exercise>
 
@@ -194,22 +270,41 @@ if (token.IsCancellationRequested) { /* 後片付けをして return など */ }
 
 <Exercise
   id="stream-2"
-  title="非同期イテレーターを書く"
+  title="偶数を流す非同期イテレーター"
   starter="async-and-resources/03-async-streams-and-cancellation/ex2.starter.cs"
   solution="async-and-resources/03-async-streams-and-cancellation/ex2.cs"
-  hints={[
-    "`for (int n = 2; n <= max; n += 2)` で偶数を作れます。",
-    "ループの中で `await Task.Delay(5);` してから `yield return n;` します。"
-  ]}
+  hints={["for で 2 から始め、2 ずつ増やします。続ける条件は、max 以下である間です。", "ループの中で rest を呼び、返ってきた Task を await で待ってから、その数を yield return します。"]}
 >
-`EvensAsync(max)` を書き直し、2 から `max` までの偶数を、5 ミリ秒待ちながら 1 つずつ `yield return` してください。
+`EvensAsync(max, rest)` が、2 から `max` までの偶数を 1 つずつ返すようにしてください。1 つ渡す前に、毎回 `rest()` が返す `Task` を `await` で待ちます(一休み)。
+
+確かめる側は、最初の呼び出しにだけ、合図(`SetResult()`)を出すまで終わらない一休みを渡します。合図の前に、もう集め終わっているかを表示するので、`await` を付け忘れると、ここが `True` になります。合図の作り方は、[前のモジュール](../02-async-await/)の「確かめる側が出す合図」で見たものと同じです。あとの呼び出しでは 5 ミリ秒ずつ一休みし、上限が奇数のときと、偶数が 1 つもないときを試します。
+
+確かめる側は、渡した `rest` が呼ばれるたびに「待ち 1」「待ち 2」のように数えて表示し、値を 1 つ受け取るたびに「受け取り: 2」と表示します。1 つ渡す前に毎回 1 回だけ一休みしていれば、待ちと受け取りが交互に出ます。渡したあとで一休みしたり、最初の 1 回だけ一休みしたり、`rest()` の代わりに自分で `Task.Delay` を待ったりすると、この並びが崩れて外れます。
+
+**確かめてみよう。** 合格したら、確かめる側の `await foreach` から `await` を消してください。`IAsyncEnumerable` は `await` のない `foreach` では回せないので、コンパイルエラー(`CS8414`)になります。確かめたら元に戻します。
 
 期待される出力:
 
 ```text
-偶数: 2
-偶数: 4
-偶数: 6
+待ち 1
+合図の前に集め終わっているか: False
+受け取り: 2
+待ち 2
+受け取り: 4
+待ち 3
+受け取り: 6
+6 まで: 2,4,6
+待ち 1
+受け取り: 2
+待ち 2
+受け取り: 4
+待ち 3
+受け取り: 6
+7 まで: 2,4,6
+待ち 1
+受け取り: 2
+2 まで: 2
+1 まで: なし
 ```
 </Exercise>
 
@@ -217,15 +312,12 @@ if (token.IsCancellationRequested) { /* 後片付けをして return など */ }
 
 <Exercise
   id="stream-3"
-  title="4 で止める"
+  title="途中でストリームを止める"
   starter="async-and-resources/03-async-streams-and-cancellation/ex3.starter.cs"
   solution="async-and-resources/03-async-streams-and-cancellation/ex3.cs"
-  hints={[
-    "`try` の中に `await foreach (int n in TicksAsync(cts.Token))` を書きます。",
-    "ループの中で値を表示し、`n == 4` になったら `cts.Cancel();` を呼びます。次の待ちで例外が投げられ、`catch` に入ります。"
-  ]}
+  hints={["try の中で、TicksAsync に cts.Token を渡して await foreach で受け取ります。受け取った値は、まず表示します。", "値が stop と同じになったら、cts で中止を頼みます。次の値を待つところで例外が投げられ、確かめる側の catch へ進みます。"]}
 >
-無限に続く `TicksAsync` から届く値を表示し、4 を受け取ったらキャンセルを依頼してください。キャンセルを受け取ったら「キャンセル」と表示します。
+`ReadUntilAsync` の中で、終わりのないストリーム `TicksAsync` を受け取ってください。値を表示し、値が `stop` になったら中止を頼みます。中止を頼んだあとは、次の値を待つところで `OperationCanceledException` が起き、確かめる側の `catch` が「4 でキャンセル」のように表示します。確かめる側は、止める値を変えて 2 回呼びます。
 
 期待される出力:
 
@@ -234,7 +326,10 @@ if (token.IsCancellationRequested) { /* 後片付けをして return など */ }
 2
 3
 4
-キャンセル
+4 でキャンセル
+1
+2
+2 でキャンセル
 ```
 </Exercise>
 

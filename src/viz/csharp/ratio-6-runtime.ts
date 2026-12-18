@@ -503,14 +503,14 @@ export const runtimeDiagrams = {
     ],
   },
   evens: {
-    summary: "EvensAsync(6) は2から2ずつ増やして2、4、6を渡し、次の8が範囲外になると止まります。",
+    summary: "EvensAsync(6, rest) は2から2ずつ増やし、渡す前に毎回 rest() を await で待ちます。確かめる側は、rest が呼ばれるたびに待ち 1、待ち 2 と数え、受け取るたびに受け取り: 2 のように表示するので、待ちと受け取りが交互に出ます。2、4、6を渡し、次の8が範囲外になると止まります。",
     rows: [
       [{ id: "r0n0", label: "開始", detail: "max = 6 ／ n = 2" }],
-      [{ id: "r1n0", label: "2 <= 6 → true", detail: "5ミリ秒待つ → 偶数: 2" }],
+      [{ id: "r1n0", label: "2 <= 6 → true", detail: "await rest() で待ち 1 → 2 を渡す → 受け取り: 2" }],
       [{ id: "r2n0", label: "n += 2", detail: "2 → 4" }],
-      [{ id: "r3n0", label: "4 <= 6 → true", detail: "5ミリ秒待つ → 偶数: 4" }],
+      [{ id: "r3n0", label: "4 <= 6 → true", detail: "await rest() で待ち 2 → 4 を渡す → 受け取り: 4" }],
       [{ id: "r4n0", label: "n += 2", detail: "4 → 6" }],
-      [{ id: "r5n0", label: "6 <= 6 → true", detail: "5ミリ秒待つ → 偶数: 6" }],
+      [{ id: "r5n0", label: "6 <= 6 → true", detail: "await rest() で待ち 3 → 6 を渡す → 受け取り: 6" }],
       [{ id: "r6n0", label: "次の更新と判定", detail: "n = 8 ／ 8 <= 6 → false", tone: "success" }],
     ],
     edges: [

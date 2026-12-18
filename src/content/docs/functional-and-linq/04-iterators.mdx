@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 4
 module:
-  minutes: 25
+  minutes: 35
   level: 中級
   objectives:
     - foreach が IEnumerable と IEnumerator で動く仕組みを説明できる
@@ -28,9 +28,10 @@ references:
   - title: "Microsoft Learn: IEnumerable<T> インターフェイス"
     url: https://learn.microsoft.com/ja-jp/dotnet/api/system.collections.generic.ienumerable-1?view=net-10.0
 ---
-import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { iteratorExecutionDiagrams } from '../../../viz/csharp/iterator-execution-diagrams';
+import { funcAsyncPracticeDiagrams } from '../../../viz/csharp/ratio-10-func-async';
 
 配列も `List<T>` も、`foreach` で 1 つずつ取り出せます。計算で作った値も、同じように 1 つずつ渡せます。
 たとえば、5 から 1 まで数えるなら、次の値を求められるたびに 5、4、3 と渡せます。こうして値を順に渡す仕組みを、イテレーター(iterator)と呼びます。
@@ -62,6 +63,8 @@ import { iteratorExecutionDiagrams } from '../../../viz/csharp/iterator-executio
 列挙子を手で書くのは面倒です。`yield return` を使うと、コンパイラが代わりに作ってくれます。
 
 メソッドの戻り値を `IEnumerable<T>` にして、本体の中で `yield return 値;` と書きます。値を返したあと、メソッドは**そこで一時停止**し、次の値が要求されたとき続きから再開します。
+
+<MediaFigure id="yield-dispenser" />
 
 <Run src="functional-and-linq/04-iterators/yield-basic.cs" />
 
@@ -111,6 +114,41 @@ import { iteratorExecutionDiagrams } from '../../../viz/csharp/iterator-executio
 イテレーターメソッドの中では `return 値;` は使えません。値を返したいときは `yield return`、終わらせたいときは `yield break` です。また、`ref` や `out` の引数も受け取れません。
 :::
 
+<Exercise
+  id="fl-iter-4"
+  title="上限に収まる分だけ取り出す"
+  starter="functional-and-linq/04-iterators/ex4.starter.cs"
+  solution="functional-and-linq/04-iterators/ex4.cs"
+  hints={["値を渡す前に、今の合計にその値を足すと limit を超えるかを調べます。超えるなら yield break です。", "超えないときは、先に合計へ足してから yield return します。ちょうど limit になるときは、まだ超えていません。"]}
+>
+`TakeWhileFits` は、`source` の値を前から順に足していきます。足すと合計が `limit` を超える値が来たら、そこで取り出しを終えてください。その後ろに小さい値があっても、もう渡しません。値はどれも 0 以上です。
+
+確かめる側は、上限を変えて 5 回呼びます。上限 9 では合計がちょうど 9 になる所まで、上限 2 では最初の値から入らないので 1 つも渡しません。次に、0 の入った `[3, 0, 4, 0, 1]` を上限 7 で調べます。0 は足しても合計が増えないので、合計がちょうど 7 になったあとの 0 も渡し、次の 1 で止まります。0 が来たところで止める書き方では外れます。
+
+続けて、`int.MaxValue`(`int` で表せるいちばん大きな数)と 1 を、上限 `int.MaxValue` で調べます。合計を `int` で数えると、足した結果が `int` に収まらずにマイナスの値に変わり、上限を超えたと分かりません。そのため、合計の `total` は初めから `long` にしてあります。
+
+最後に、1 枚出すたびに「財布から」と表示する並び `Purse` を渡します。`yield return` で 1 つずつ渡していれば、財布から出すのと受け取るのが交互に進みます。先にリストへ全部集めてから返すと、「財布から」がまとめて先に出るので外れます。
+
+期待される出力:
+
+```text
+上限 10: 3 4 2
+上限 9: 3 4 2
+上限 7: 3 4
+上限 2: なし
+上限 100: 3 4 2 5 1
+上限 7: 3 0 4 0
+上限 2147483647: 2147483647
+財布から: 3
+受け取った: 3
+財布から: 4
+受け取った: 4
+財布から: 2
+```
+</Exercise>
+
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.fitsSteps} />
+
 ## 遅延評価
 
 イテレーターの本体は、`foreach` などで実際に取り出すまで**実行されません**。これを遅延評価(lazy evaluation)と呼びます。
@@ -128,6 +166,43 @@ import { iteratorExecutionDiagrams } from '../../../viz/csharp/iterator-executio
 - 途中で `break` すれば、残りの計算はしない
 
 逆に、遅延評価には注意点もあります。同じシーケンスを何度も取り出すと、毎回計算し直しになります。計算結果を使い回したいときは、`foreach` で取り出した値をリストに保存します。
+
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.saveSequence} />
+
+<Exercise
+  id="fl-iter-5"
+  title="頼まれた分だけ番号札を作る"
+  starter="functional-and-linq/04-iterators/ex5.starter.cs"
+  solution="functional-and-linq/04-iterators/ex5.cs"
+  hints={["リストに Add してまとめて返す代わりに、1 枚作るたびに yield return でその番号を渡します。", "作るの表示は、yield return の前に置きます。渡す直前に作ったことが、表示の順で分かります。"]}
+>
+`Tickets` は今、番号札をリストに全部作ってから返しています。そのため、2 枚目で `break` しても、5 枚とも作ってしまいます。`yield return` を使って、頼まれた分だけ 1 枚ずつ作るように書き換えてください。
+
+確かめる側は、`Tickets(5)` を 2 枚目で止めます。続いて `Tickets(3)` を変数に入れてから「まだ作らない」と表示し、そのあとで取り出します。
+
+**確かめてみよう。** 合格したら、表示の順を見てください。「まだ作らない」が「作る: 1」より先に出ていれば、変数に入れただけでは本体が動かない、遅延評価になっています。`yield return` を書いたまま、メソッドの最後に `return new List<int>();` を足すと、コンパイルエラー(`CS1622`)になることも確かめられます。確かめたら消します。
+
+期待される出力:
+
+```text
+作る: 1
+受け取った: 1
+作る: 2
+受け取った: 2
+---
+まだ作らない
+作る: 1
+受け取った: 1
+作る: 2
+受け取った: 2
+作る: 3
+受け取った: 3
+```
+</Exercise>
+
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.ticketsCompare} />
+
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.ticketsLater} />
 
 ## 無限シーケンス
 
@@ -160,21 +235,35 @@ import { iteratorExecutionDiagrams } from '../../../viz/csharp/iterator-executio
 
 ## 演習
 
+ここからの 3 問は、どれも「確かめる側」の行を書き換えません。TODO の所だけを書きます。
+
 <Exercise
   id="fl-iter-1"
   title="カウントダウン"
   starter="functional-and-linq/04-iterators/ex1.starter.cs"
   solution="functional-and-linq/04-iterators/ex1.cs"
-  hints={["for (int i = n; i >= 1; i--) の中で yield return i; と書きます。", "最後の yield break; は不要なので消してかまいません。"]}
+  hints={["for で n から始めて、1 ずつ減らしながら回します。続ける条件は、1 以上である間です。", "ループの中で、数えたことを表示してから、その回の値を yield return します。最後の yield break は、なくても終わります。"]}
 >
-`Countdown(n)` が、`n` から 1 まで 1 ずつ減らしながら値を返すイテレーターになるように書いてください。`Countdown(5)` なら次の出力になります。
+`Countdown(n)` が、`n` から 1 まで、1 ずつ減らしながら値を返すようにしてください。1 つ渡す直前に「数える: 5」の形で表示します。確かめる側は、数え始めを変えて 3 回呼びます。`Countdown(0)` は 1 つも返さないので「なし」と表示されます。
+
+最後に、`Countdown(5)` を 3 まで聞いたところで `break` します。必要な分だけ数えていれば、止めたあとの 2 と 1 は数えません。先にリストへ全部数えてから返すと、「数える」がまとめて先に出て、2 と 1 まで数えてしまうので外れます。
+
+期待される出力:
 
 ```text
-5
-4
-3
-2
-1
+数える: 3
+数える: 2
+数える: 1
+3 から: 3 2 1
+数える: 1
+1 から: 1
+0 から: なし
+数える: 5
+聞いた: 5
+数える: 4
+聞いた: 4
+数える: 3
+聞いた: 3
 ```
 </Exercise>
 
@@ -185,41 +274,52 @@ import { iteratorExecutionDiagrams } from '../../../viz/csharp/iterator-executio
   title="空の文字列を飛ばす"
   starter="functional-and-linq/04-iterators/ex2.starter.cs"
   solution="functional-and-linq/04-iterators/ex2.cs"
-  hints={["foreach で source を 1 つずつ見て、条件に合うときだけ yield return します。", "条件は w != \"\" です。"]}
+  hints={["foreach で source を 1 つずつ見て、条件に合うときだけ yield return します。", "空文字列は、引用符の間に何もない文字列です。空白 1 文字の文字列は、空文字列とは違うので残します。"]}
 >
-`NonEmpty(source)` が、空文字列 `""` を飛ばして、残りの文字列を元の順序のまま返すようにしてください。
+`NonEmpty` が、空文字列 `""` を飛ばして、残りを元の順に返すようにしてください。`words` には、先頭・末尾・続けて並んだ所に空文字列があります。空白 1 文字の `" "` は残すので、確かめる側は `[ ]` で囲んで、空白も見えるように表示します。
+
+最後に、3 つ目を読もうとすると例外を投げる並び `Unread` を渡し、最初の 1 つを受け取ったところで `break` します。1 つずつ `yield return` で渡していれば、止めたあとの所は読まないので、例外は起きません。先にリストへ全部集めてから返すと、例外の所まで読んでしまい、途中で止まります。
+
+期待される出力:
 
 ```text
-apple
-kiwi
-banana
-cherry
+[apple]
+[kiwi]
+[ ]
+[banana]
+最初: [melon]
 ```
 </Exercise>
 
 <ConceptDiagram diagram={iteratorExecutionDiagrams.nonEmpty} />
+
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.unreadStop} />
 
 <Exercise
   id="fl-iter-3"
   title="倍々の無限シーケンス"
   starter="functional-and-linq/04-iterators/ex3.starter.cs"
   solution="functional-and-linq/04-iterators/ex3.cs"
-  hints={["値を保持する変数を用意し、while (true) の中で yield return します。", "返したあとに value *= 2; で次の値を作ります。"]}
+  hints={["値を覚える変数を 1 から始め、while (true) の中で yield return します。", "渡したあとで、その変数を 2 倍にします。止めるのは、使う側の break です。"]}
 >
-`Powers()` が、1 から始めて 2 倍ずつ増える値(1, 2, 4, 8, …)を無限に返すように書いてください。呼び出し側は 100 未満の値だけを表示して `break` します。
+`Powers()` が `1, 2, 4, 8, ...` と 2 倍ずつ増える値を、使う側が止めるまで返し続けるようにしてください。確かめる側は 1000 以上の値が来たところで止め、止めるきっかけになったその値も「止めた値」として表示します。100 を超えた 128、256、512 も入るので、100 未満で作るのをやめる書き方では外れます。1000 未満で作るのをやめる書き方でも、1024 が来ないので外れます。もう一度 `Powers()` を呼ぶと、また 1 から始まるので、今度は 3 個で止めます。
+
+ただし、値は `int` です。`int` で 2 倍ずつ表せるのは、2 の 30 乗の 1073741824 までです。その次の 2 倍は `int` に収まらず、マイナスの値に変わります。だから、本当に「どこまでも」正しい値が出るわけではありません。使う側は、それより手前で止めます。
+
+期待される出力:
 
 ```text
-1
-2
-4
-8
-16
-32
-64
+1,2,4,8,16,32,64,128,256,512
+止めた値: 1024
+1,2,4
 ```
 </Exercise>
 
 <ConceptDiagram diagram={iteratorExecutionDiagrams.powers} />
+
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.powersRestart} />
+
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.powersLimit} />
 
 ## 知識チェック
 

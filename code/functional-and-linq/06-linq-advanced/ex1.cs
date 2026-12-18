@@ -1,6 +1,9 @@
-string[] words = ["apple", "avocado", "banana", "blueberry", "cherry", "apricot", "blackberry"];
+// 頭文字が最初に出てくる順は c、b、a。個数は a が 2、b が 3、c が 1
+string[] words = ["cherry", "banana", "apple", "blueberry", "avocado", "blackberry"];
 
 var groups = words.GroupBy(w => w[0]).OrderBy(g => g.Key);
+
+// 確かめる側(書き換えない)。頭文字と、その頭文字の単語の数を表示する
 foreach (var g in groups)
 {
     Console.WriteLine($"{g.Key}: {g.Count()}");

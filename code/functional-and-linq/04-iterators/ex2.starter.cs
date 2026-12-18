@@ -1,12 +1,29 @@
-string[] words = ["apple", "", "kiwi", "banana", "", "cherry"];
+// 先頭・末尾・続けて並んだ所に、空文字列 "" がある。空白 1 文字の " " は空文字列ではない
+string[] words = ["", "apple", "", "", "kiwi", " ", "banana", ""];
 
-foreach (var w in NonEmpty(words))
+// 確かめる側(書き換えない)。[ ] で囲んで、" " も見えるようにする
+foreach (string w in NonEmpty(words))
 {
-    Console.WriteLine(w);
+    Console.WriteLine($"[{w}]");
 }
 
-// TODO: 空文字列を飛ばして、残りを順に yield return する
-static IEnumerable<string> NonEmpty(string[] source)
+// 最初の 1 つを受け取ったら止める。止めたあとの所は、読まないはず
+foreach (string w in NonEmpty(Unread()))
+{
+    Console.WriteLine($"最初: [{w}]");
+    break;
+}
+
+// 3 つ目を読もうとすると、例外を投げる並び
+static IEnumerable<string> Unread()
+{
+    yield return "";
+    yield return "melon";
+    throw new InvalidOperationException("止めたあとの所まで読んだ");
+}
+
+// TODO: 空文字列 "" を飛ばして、残りを元の順に 1 つずつ yield return する
+static IEnumerable<string> NonEmpty(IEnumerable<string> source)
 {
     yield break;
 }

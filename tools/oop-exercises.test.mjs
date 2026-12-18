@@ -1,21 +1,21 @@
 // 「オブジェクト指向」の演習 45 問(`code/oop/**/exN.*`)を実際に動かして採点する。
 // 初期コードとよくある間違いは必ず不合格、解答と別の正しい書き方は合格になることを確かめる。
-import { describe, test } from 'node:test';
+import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFile } from 'node:child_process';
 import { availableParallelism } from 'node:os';
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createProcessor } from '@mdx-js/mdx';
 import remarkFrontmatter from 'remark-frontmatter';
 import { gradeOutput, normalizeOutput } from '../src/lib/grading.mjs';
+import { createExerciseBatch } from './exercise-batch.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const codeRoot = path.join(root, 'code/oop');
 const docsRoot = path.join(root, 'src/content/docs/oop');
-// 答案を決まった場所に書くと、2 回目からは前回のビルドが使われて速い。
-const workspace = path.join(root, 'node_modules/.cache/oop-exercises');
+// 答案はすべて先に登録し、まとめてコンパイルしてから 1 つずつ動かす。
+const batch = createExerciseBatch('oop');
 const concurrency = Math.min(availableParallelism(), 8);
 /** 演習の id の、番号より前の部分。学習の記録に残るので、変えない。 */
 const idPrefixes = {
@@ -706,24 +706,6 @@ const compileErrors = {
   },
 };
 
-function dotnet(args) {
-  return new Promise((resolve) => {
-    execFile('dotnet', args, {
-      cwd: workspace,
-      env: {
-        ...process.env,
-        DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: '1',
-        DOTNET_NOLOGO: '1',
-        DOTNET_CLI_TELEMETRY_OPTOUT: '1',
-      },
-      timeout: 120_000,
-      windowsHide: true,
-    }, (error, stdout, stderr) => {
-      resolve({ ok: !error, timedOut: Boolean(error?.killed), stdout, log: stdout + stderr });
-    });
-  });
-}
-
 /**
  * ビルドの記録から、コンパイルエラーの番号を並べて返す。
  * 同じエラーは、ビルドの途中と最後のまとめで 2 回表示されるので、(行, 番号) ごとに 1 つにする。
@@ -739,25 +721,17 @@ function compileErrorCodes(log) {
   return [...found.values()].sort();
 }
 
-/** 一時的な場所に答案を置き、ビルドする。 */
-async function buildSource(exercise, name, source) {
-  const file = path.join(workspace, exercise, `${name}.cs`);
-  await mkdir(path.dirname(file), { recursive: true });
-  const current = await readFile(file, 'utf8').catch(() => undefined);
-  if (current !== source) await writeFile(file, source, 'utf8');
-  return { file, build: await dotnet(['build', file, '--nologo', '--verbosity', 'quiet']) };
-}
-
-/** 一時的な場所に答案を置き、ビルドしてから動かす。コンパイルできない答案では採点を確かめられない。 */
-async function runSource(exercise, name, source) {
-  const { file, build } = await buildSource(exercise, name, source);
+/** 登録した答案を動かす。コンパイルできない答案では採点を確かめられない。 */
+async function runSource(exercise, name, answer) {
+  const build = await answer.build();
   assert.ok(build.ok, `${exercise} ${name} をコンパイルできません。\n${build.log}`);
-  const result = await dotnet(['run', '--file', file, '--no-build', '--no-launch-profile']);
+  const result = await answer.run();
   assert.equal(result.timedOut, false, '終わらない答案です。');
   return result;
 }
 
-await mkdir(workspace, { recursive: true });
+before(() => batch.compile());
+after(() => batch.cleanup());
 
 test('45 問すべてにファイルがあり、よくある間違いを 3 つ以上、別の正しい書き方を 1 つ以上書いてある', async () => {
   const files = (await readdir(codeRoot, { recursive: true })).map((file) => file.split(path.sep).join('/'));
@@ -850,33 +824,36 @@ test('図の線は、すぐ下の段にある枠だけを結ぶ', async () => {
   assert.ok(checked > 0, '図を 1 つも調べていません。');
 });
 
-// 答案ごとに別のファイルへ書くので、同時に動かしても混ざらない。
+// 答案ごとに別のフォルダーで動かすので、同時に動かしても混ざらない。
 describe('オブジェクト指向の演習を動かして採点する', { concurrency }, () => {
   for (const exercise of exercises) {
     const read = (extension) => readFile(path.join(codeRoot, exercise + extension), 'utf8');
 
+    const starterAnswer = batch.add(() => read('.starter.cs'));
     test(`${exercise}: 初期コードは動くが不合格`, async () => {
       const [starter, expected] = await Promise.all([read('.starter.cs'), read('.out')]);
       assert.match(starter, /\/\/ TODO(?: \d)?: /, '書く場所を // TODO: で示してください。');
-      const result = await runSource(exercise, 'starter', starter);
+      const result = await runSource(exercise, 'starter', starterAnswer);
       assert.ok(result.ok, result.log);
       assert.equal(gradeOutput(expected, result.stdout).correct, false, '何も書かずに合格します。');
     });
 
     for (const [index, [name, edits]] of Object.entries({ 解答: undefined, ...alternatives[exercise] }).entries()) {
+      const answer = batch.add(async () => edits ? rewriteAnswer(await read('.cs'), edits) : read('.cs'));
       test(`${exercise}: 合格する — ${name}`, async () => {
         const [solution, expected] = await Promise.all([read('.cs'), read('.out')]);
         assert.doesNotMatch(solution, /TODO/);
-        const result = await runSource(exercise, `accepted-${index}`, edits ? rewriteAnswer(solution, edits) : solution);
+        const result = await runSource(exercise, `accepted-${index}`, answer);
         assert.ok(result.ok, result.log);
         assert.deepEqual(gradeOutput(expected, result.stdout).diff, []);
       });
     }
 
     for (const [index, [name, edits]] of Object.entries(mistakes[exercise]).entries()) {
+      const answer = batch.add(async () => rewriteAnswer(await read('.cs'), edits));
       test(`${exercise}: 不合格になる — ${name}`, async () => {
-        const [solution, expected] = await Promise.all([read('.cs'), read('.out')]);
-        const result = await runSource(exercise, `mistake-${index}`, rewriteAnswer(solution, edits));
+        const expected = await read('.out');
+        const result = await runSource(exercise, `mistake-${index}`, answer);
         // 途中で止まった答案は、画面でも合格にならない。
         assert.equal(result.ok && gradeOutput(expected, result.stdout).correct, false,
           'この間違いでも合格します。違いが出力に表れる入力を選んでください。');
@@ -903,16 +880,18 @@ test('コンパイルエラーの読み取り: 同じ行の同じエラーは 1 
 describe('出力に表れない約束を、コンパイルエラーで確かめる', { concurrency }, () => {
   for (const [exercise, probes] of Object.entries(compileErrors)) {
     const read = () => readFile(path.join(codeRoot, `${exercise}.cs`), 'utf8');
-    for (const [index, [name, { edits, errors, loose }]] of Object.entries(probes).entries()) {
+    for (const [name, { edits, errors, loose }] of Object.entries(probes)) {
+      const broken = batch.add(async () => rewriteAnswer(await read(), edits));
       test(`${exercise}: コンパイルできない — ${name}`, async () => {
-        const { build } = await buildSource(exercise, `compile-${index}`, rewriteAnswer(await read(), edits));
+        const build = await broken.build();
         assert.equal(build.ok, false, 'コンパイルできてしまいます。約束がコードに表れていません。');
         // ほかのエラー(足した行の書き間違いなど)が混ざっても、数が足りなくても、ここで止まる。
         assert.deepEqual(compileErrorCodes(build.log), [errors].flat().sort(), `出たエラーが、確かめたいエラーと違います。\n${build.log}`);
       });
       if (!loose) continue;
+      const loosened = batch.add(async () => rewriteAnswer(rewrite(await read(), edits), loose));
       test(`${exercise}: 約束を外すとコンパイルできる — ${name}`, async () => {
-        const { build } = await buildSource(exercise, `loose-${index}`, rewriteAnswer(rewrite(await read(), edits), loose));
+        const build = await loosened.build();
         assert.ok(build.ok, `約束を外してもコンパイルできません。エラーが約束から来ていない恐れがあります。\n${build.log}`);
       });
     }
@@ -951,19 +930,21 @@ describe('06-polymorphism/ex4: Fare の計算を変えると、こどもと深�
     assert.notEqual(normalizeOutput(changed), normalizeOutput(original), '変えた式でも出力が同じです。');
   });
 
+  const followed = batch.add(async () => rewriteAnswer(await read('.cs'), changedFormula));
   test(`${exercise}: 解答は、Fare の式を変えるとついてくる`, async () => {
-    const result = await runSource(exercise, 'follow-solution', rewriteAnswer(await read('.cs'), changedFormula));
+    const result = await runSource(exercise, 'follow-solution', followed);
     assert.ok(result.ok, result.log);
     assert.deepEqual(gradeOutput(changed, result.stdout).diff, []);
   });
 
   for (const [index, [name, edits]] of Object.entries(copied).entries()) {
+    const copiedAnswer = batch.add(async () => rewriteAnswer(await read('.cs'), edits));
+    const copiedChanged = batch.add(async () => rewriteAnswer(rewrite(await read('.cs'), edits), changedFormula));
     test(`${exercise}: 書き写した答案は今の出力では合格するが、Fare の式を変えると取り残される — ${name}`, async () => {
-      const solution = await read('.cs');
-      const before = await runSource(exercise, `follow-copied-${index}`, rewriteAnswer(solution, edits));
+      const before = await runSource(exercise, `follow-copied-${index}`, copiedAnswer);
       assert.ok(before.ok, before.log);
       assert.equal(gradeOutput(original, before.stdout).correct, true, '書き写した答案が、今の出力で合格しません。確かめたい抜け道になっていません。');
-      const after = await runSource(exercise, `follow-copied-changed-${index}`, rewriteAnswer(rewrite(solution, edits), changedFormula));
+      const after = await runSource(exercise, `follow-copied-changed-${index}`, copiedChanged);
       assert.ok(after.ok, after.log);
       assert.equal(gradeOutput(changed, after.stdout).correct, false, 'Fare の式を変えても、書き写した答案がついてきてしまいます。');
     });

@@ -1,6 +1,14 @@
-await foreach (var (n, square) in SquaresAsync(3))
+// 確かめる側(書き換えない)。届く数を変えて 2 回確かめる
+await PrintSquaresAsync(3);
+Console.WriteLine("---");
+await PrintSquaresAsync(1);
+
+async Task PrintSquaresAsync(int count)
 {
-    Console.WriteLine($"{n} -> {square}");
+    await foreach (var (n, square) in SquaresAsync(count))
+    {
+        Console.WriteLine($"{n} -> {square}");
+    }
 }
 
 async IAsyncEnumerable<(int N, int Square)> SquaresAsync(int count)

@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 5
 module:
-  minutes: 30
+  minutes: 40
   level: 中級
   objectives:
     - Where と Select でコレクションを絞り込み・変換できる
@@ -33,6 +33,7 @@ references:
 import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { linqDiagrams } from '../../../viz/csharp/ratio-5-flow';
+import { funcAsyncPracticeDiagrams } from '../../../viz/csharp/ratio-10-func-async';
 
 「このリストから 60 点以上だけを取り出して、点数の高い順に並べたい」。こうした処理を `for` と `if` と一時的なリストで書くと、数行から十数行になります。
 たとえば `scores.Where(n => n >= 60)` と書くと、60 点以上の点数を選べます。`Where` に並べ替えのメソッドをつなげて、選んだ点数を並べられます。こうしたデータ処理を C# の中で書く仕組みを、LINQ(Language Integrated Query、リンク)と呼びます。ここでは、配列やリストに使える[拡張メソッド](../03-extension-methods/)を学びます。
@@ -110,6 +111,36 @@ import { linqDiagrams } from '../../../viz/csharp/ratio-5-flow';
 
 結果が 2 つ以上なら例外にしたいときは `Single` や `SingleOrDefault` が使えます。最後の要素を取り出す場合は、`Last` や `LastOrDefault` を使います。
 
+<Exercise
+  id="fl-linq1-4"
+  title="窓口の待ち時間を調べる"
+  starter="functional-and-linq/05-linq-basics/ex4.starter.cs"
+  solution="functional-and-linq/05-linq-basics/ex4.cs"
+  hints={["最初に条件に合うものは FirstOrDefault で探します。見つからないときの -1 は、2 つ目の引数で渡します。", "1 つでもあるかは Any、全部がそうかは All です。60 分ちょうどは、60 分未満ではありません。"]}
+>
+`Report` の 3 つの変数を、LINQ で求めてください。
+
+1. TODO 1: 30 分以上の待ち時間のうち、最初のもの。1 つもなければ `-1`
+2. TODO 2: 待ち時間が 0 分の窓口が、1 つでもあるか
+3. TODO 3: どの窓口も、待ち時間が 60 分未満か
+
+確かめる側は、並びを変えて 7 回呼びます。ちょうど 30 分と、ちょうど 60 分の窓口も入っています。`[12, 65, 31]` では、30 分以上の最初は、並べ替えずに前から探した 65 です。60 分ちょうどではない 65 も、60 分未満ではありません。`[29, 1, 59]` は、どれも境目のすぐそばです。29 分は 30 分に足りず、1 分は 0 分ではなく、59 分は 60 分未満です。境目を 1 つずらして `>= 29`、`<= 1`、`< 59` と書くと、ここで外れます。最後の `[]` は窓口が 1 つもない空の並びです。`All` は、調べる値が 1 つもないと `True` を返します。
+
+期待される出力:
+
+```text
+長い待ち 35 / 空き True / 全部短い True
+長い待ち -1 / 空き False / 全部短い True
+長い待ち 60 / 空き True / 全部短い False
+長い待ち 30 / 空き False / 全部短い True
+長い待ち 65 / 空き False / 全部短い False
+長い待ち 59 / 空き False / 全部短い True
+長い待ち -1 / 空き False / 全部短い True
+```
+</Exercise>
+
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.waitReport} />
+
 ## 集計: Count、Sum、Average、Max、Min
 
 要素の個数、合計、平均などを求めることを集計と呼びます。たとえば、買い物かごの商品代を合計するには、商品名に加えて記録した単価と個数を使います。
@@ -149,6 +180,32 @@ import { linqDiagrams } from '../../../viz/csharp/ratio-5-flow';
 
 `Where` や `Select` の結果は、`IEnumerable<T>` として順に取り出せます。`Add` で値を足したいなら、`ToList()` でリストにします。`[0]` のように位置を指定して読みたいときは、リストか配列にします。
 
+<Exercise
+  id="fl-linq1-5"
+  title="曲をページに分ける"
+  starter="functional-and-linq/05-linq-basics/ex5.starter.cs"
+  solution="functional-and-linq/05-linq-basics/ex5.cs"
+  hints={["page ページ目より前には、page - 1 ページ分の曲があります。その数を long で求め、曲の数以上なら、空のリストを返します。", "飛ばす数が曲の数より少ないときは、int に戻して Skip に渡します。飛ばしたあとで Take で size 曲まで取り、最後に ToList でリストにします。"]}
+>
+`Page` が、`page` ページ目(1 から数える)の曲を、`size` 曲までのリストにして返すようにしてください。確かめる側は、1 ページの曲数を 3 曲と 4 曲に変えて呼びます。最後のページは曲が足りず、その先のページは空になります。
+
+最後に、`int.MaxValue` ページ目も呼びます。飛ばす曲の数 `(page - 1) * size` を `int` のまま掛けると、`int` に収まらずにマイナスの値に変わり、`Skip` が何も飛ばさなくなります。そこで、`(long)(page - 1) * size` のように `long` にしてから掛けます。曲の数以上を飛ばすなら空のリストを返し、そうでなければ `(int)` で `int` に戻して `Skip` に渡します。
+
+期待される出力:
+
+```text
+3 曲ずつ 1 ページ目: 朝,海,星
+3 曲ずつ 2 ページ目: 風,雪,月
+3 曲ずつ 3 ページ目: 花
+3 曲ずつ 4 ページ目: なし
+4 曲ずつ 1 ページ目: 朝,海,星,風
+4 曲ずつ 2 ページ目: 雪,月,花
+4 曲ずつ 2147483647 ページ目: なし
+```
+</Exercise>
+
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.pageSteps} />
+
 ### 遅延評価に注意する
 
 `Where` や `Select` は、呼んだ時点では各要素を処理しません。`foreach` や `ToList()` などで結果が必要になってから処理します。この動きは、[イテレーター](../04-iterators/)で見た遅延評価と同じです。
@@ -169,54 +226,73 @@ import { linqDiagrams } from '../../../viz/csharp/ratio-5-flow';
 
 ## 演習
 
+ここからの 3 問は、どれも「確かめる側」の行を書き換えません。TODO の所だけを書きます。
+
 <Exercise
   id="fl-linq1-1"
   title="合格点だけを取り出す"
   starter="functional-and-linq/05-linq-basics/ex1.starter.cs"
   solution="functional-and-linq/05-linq-basics/ex1.cs"
-  hints={["scores.Where(...) を使います。", "条件は s => s >= 60 です。並べ替えはしないので、元の順序のままになります。"]}
+  hints={["Where には、残すかどうかを true か false で返すラムダ式を渡します。", "ちょうど 60 点も合格です。並べ替えはしないので、元の順序のまま残ります。"]}
 >
-`scores` から 60 点以上の点数だけを `Where` で選び、元の順序のまま `,` 区切りで 1 行に表示してください。
+`scores` から 60 点以上の点数だけを `Where` で選び、元の順序のまま残してください。確かめる側が `,` 区切りで 1 行に表示します。ちょうど 60 点と、1 点足りない 59 点もあります。
+
+確かめる側は、そのあとで `scores` に 61 点と 12 点を足してから、もう一度表示します。上の「遅延評価に注意する」で見たとおり、`Where` の結果は取り出すときに `scores` から選び直すので、足した 61 点も入ります。すぐに `ToList()` で保存すると、足す前の結果のままなので外れます。
+
+期待される出力:
 
 ```text
-72,88,60,95
+72,88,60,95,100
+72,88,60,95,100,61
 ```
 </Exercise>
+
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.passScores} />
 
 <Exercise
   id="fl-linq1-2"
   title="文字数順に並べる"
   starter="functional-and-linq/05-linq-basics/ex2.starter.cs"
   solution="functional-and-linq/05-linq-basics/ex2.cs"
-  hints={["OrderBy(w => w.Length) で文字数の少ない順に並べます。", "続けて .ThenBy(w => w, StringComparer.Ordinal) と書きます。例の小文字の単語は、同じ長さならアルファベット順になります。"]}
+  hints={["まず OrderBy で文字数の少ない順に並べます。キーは単語の Length です。", "同じ文字数どうしの順番は、続けて ThenBy で決めます。比べ方には StringComparer.Ordinal を渡します。"]}
 >
-`words` を、文字数の少ない順に並べ、同じ文字数ならアルファベット順にして、1 行ずつ表示してください。
+`words` を、文字数の少ない順に並べ、同じ文字数ならアルファベット順にしてください。3 文字の `fig` と `ant` は、元の並びでは `fig` が先ですが、並べ替えたあとは `ant` が先です。
+
+期待される出力:
 
 ```text
+ant
 fig
 date
 kiwi
+pear
 apple
 banana
 cherry
 ```
 </Exercise>
 
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.sortWords} />
+
 <Exercise
   id="fl-linq1-3"
   title="高額注文の上位と合計"
   starter="functional-and-linq/05-linq-basics/ex3.starter.cs"
   solution="functional-and-linq/05-linq-basics/ex3.cs"
-  hints={["Where で 1000 円以上の注文を選び、ToList() でリストに保存します。", "同じリストから上位 2 件と合計を求めます。上位は OrderByDescending(o => o.Amount).Take(2)、合計は Sum(o => o.Amount) です。"]}
+  hints={["Where で 1000 円以上の注文を選び、ToList でリストに保存します。ちょうど 1000 円も入ります。", "同じ big から、上位 2 件と合計を求めます。上位は金額の高い順に並べてから Take、合計は Sum に金額を取り出すラムダ式を渡します。"]}
 >
-`orders` のうち、金額が 1000 円以上の注文だけを対象にします。金額の高い順に上位 2 件の番号を 1 行ずつ表示し、続けて対象の合計金額を `合計: 8300` の形で表示してください。
+`orders` のうち、金額が 1000 円以上の注文だけを対象にします。3 つの変数を順に作ってください。確かめる側が、上位 2 件の番号と、対象の合計金額を表示します。
+
+期待される出力:
 
 ```text
 A-3
 A-5
-合計: 8300
+合計: 9300
 ```
 </Exercise>
+
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.orderTotals} />
 
 ## 知識チェック
 

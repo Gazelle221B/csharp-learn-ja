@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 2
 module:
-  minutes: 35
+  minutes: 45
   level: 中級
   objectives:
     - 非同期処理が必要な理由を説明できる
@@ -30,6 +30,7 @@ references:
 import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { asyncDiagrams } from '../../../viz/csharp/ratio-4-async';
+import { funcAsyncPracticeDiagrams } from '../../../viz/csharp/ratio-10-func-async';
 
 通信の返事を待つ、ディスクの読み込みを待つ。こうした「待ち」の間、プログラム全体が固まっては困ります。C# の `async` / `await` を使うと、待ち時間のある処理を、普通の順番どおりの文章のように書けます。このモジュールでは、`await` の前後で実際に何が起きるのかを、出力を見ながら確かめます。
 
@@ -133,6 +134,49 @@ import { asyncDiagrams } from '../../../viz/csharp/ratio-4-async';
 
 <ConceptDiagram diagram={asyncDiagrams.beforeFirstAwait} />
 
+### 確かめる側が出す「合図」
+
+このページの演習の「確かめる側」は、`Task.Delay` の代わりに `TaskCompletionSource` という道具で待ち時間を作ります。書くのは確かめる側だけで、答えの中には出てきません。
+
+- `new TaskCompletionSource()` で作ると、合図を出すまで終わらない `Task` が 1 つ用意される。その `Task` は `.Task` で取り出せる
+- `SetResult()` を呼ぶと、それが合図になり、その `Task` が終わる。`await` で待っていた所は、そこから続きを進める
+- `Func<Task>` は、引数を取らずに `Task` を返す関数。確かめる側は `() => greenWater.Task` のようなラムダ式を渡す。受け取ったメソッドは、それを呼んで返ってきた `Task` を `await` する
+
+`Task.Delay(30)` と `Task.Delay(10)` の早さ比べで順番を決めると、パソコンが混んでいるときに順番が入れ替わることがあります。合図なら、いつ終わるかを確かめる側が決めるので、毎回同じ順で表示されます。
+
+<Exercise
+  id="async-4"
+  title="お湯を待つ間にカップを出す"
+  starter="async-and-resources/02-async-await/ex4.starter.cs"
+  solution="async-and-resources/02-async-await/ex4.cs"
+  hints={["最初の表示は、await より前に書きます。そこまでは、呼んだ側に戻る前に動きます。", "boil を呼ぶと Task が返ってきます。それを await で待ち、待ち終わってから沸いたことを表示して、tea を返します。"]}
+>
+`BrewAsync` を書いてください。「緑茶: お湯を沸かし始める」のように表示してから、`boil()` が返す `Task` を `await` で待ちます。待ち終わったら「緑茶: お湯が沸いた」と表示して、お茶の名前を返します。
+
+確かめる側は、`BrewAsync` を呼んだすぐ後に「カップを出す」と表示し、それから沸いた合図(`SetResult()`)を出して、結果を `await` します。合図を待つ間に、呼び出した側の続きが進むかを、表示の順で確かめます。
+
+確かめる側が渡す `boil` は、呼ばれると「やかんを火にかけた」と表示してから、合図の `Task` を返します。だから「カップを出す」より前にこの表示が出ていれば、`boil` を本当に呼んで待ち始めたと分かります。`boil()` の代わりに自分で `Task.Delay` を待つと、この表示が出ないので外れます。
+
+期待される出力:
+
+```text
+緑茶: お湯を沸かし始める
+やかんを火にかけた
+カップを出す
+緑茶: お湯が沸いた
+緑茶 ができた
+紅茶: お湯を沸かし始める
+やかんを火にかけた
+砂糖を出す
+紅茶: お湯が沸いた
+紅茶 ができた
+```
+</Exercise>
+
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.brewOrder} />
+
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.brewNoAwait} />
+
 ## 例外の伝わり方
 
 `async` メソッドの中で投げられた例外は、呼び出した時点では出てきません。`Task` の中にしまわれ、**その `Task` を `await` したところで、もう一度投げ直されます**。そのため、普通の `try` / `catch` で受け取れます。
@@ -147,12 +191,16 @@ import { asyncDiagrams } from '../../../viz/csharp/ratio-4-async';
 `await` を忘れて `Task` を放っておくと、例外はその `Task` の中に残ったまま、誰にも気づかれません。`async` メソッドを呼んだら、結果を使わなくても `await` するのが基本です。コンパイラが警告(CS4014)を出す場面もあります。
 :::
 
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.forgetAwait} />
+
 ## 複数の Task を扱う: WhenAll と WhenAny
 
 先に始めておいた複数の非同期処理を待つには、次の 2 つを使います。どちらも、待ち終わったことを知らせる `Task` を返します。これに `await` を付けて待ちます。
 
 - `Task.WhenAll(...)` を `await` すると、**すべて** が終わるまで待ちます。`Task<T>` の配列なら、結果は `T[]` で、**渡した順**に並びます。
 - `Task.WhenAny(...)` を `await` すると、**どれか 1 つ** が終わるまで待ちます。その結果として、最初に終わった `Task` を受け取ります。
+
+<MediaFigure id="when-all-any" />
 
 <Run src="async-and-resources/02-async-await/whenall.cs" />
 
@@ -176,6 +224,37 @@ import { asyncDiagrams } from '../../../viz/csharp/ratio-4-async';
 待っている時間と処理している時間を、時間軸で見比べます。await の前後と、WhenAll で複数の処理を待つ場合を確認します。
 
 <Viz id="async-timeline" caption="その場で待つ場合と、await で中断して待つ場合を比べる" />
+
+<Exercise
+  id="async-5"
+  title="先に届いた返事を使う"
+  starter="async-and-resources/02-async-await/ex5.starter.cs"
+  solution="async-and-resources/02-async-await/ex5.cs"
+  hints={["Task.WhenAny に a と b を渡して await すると、先に終わったほうの Task が返ってきます。", "返ってきた Task を、もう一度 await すると、その中の文字列を取り出せます。"]}
+>
+`FirstReplyAsync` が、`a` と `b` のうち先に終わったほうの結果を返すようにしてください。確かめる側は、どちらの返事を先に届ける(`SetResult`)かを入れ替えて 3 回呼びます。3 回目の `Task.FromResult("F 店")` は、作った時点でもう終わっている `Task` です。
+
+確かめる側は、先に届いた返事で決まるのを待ってから、遅いほうの返事を失敗として届けます。`SetResult` の代わりに `SetException(例外)` を呼ぶと、その `Task` は例外で終わり、`await` したところでその例外が投げ直されます。決まった結果を表示したあと、確かめる側は遅いほうも `try` / `catch` で `await` して、届いた失敗を表示します。両方を待つ答案は、1 秒待っても決まらないので、「遅い店を待ってしまった」と表示してから、遅いほうの失敗を届けます。
+
+渡した順ではなく、終わった順で決まることを確かめます。いつも `a` を返すと、1 回目に `a` の失敗を受け取って止まります。`Task.WhenAll` で両方を待つと、遅いほうの失敗まで待ってしまい、その例外が投げ直されるので、やはり止まります。遅いほうの失敗を `catch` で受け止めて止まらないようにしても、1 秒待ってしまうので、その表示が出て合格になりません。
+
+期待される出力:
+
+```text
+B 店
+あとで届いた知らせ: A 店は休み
+C 店
+あとで届いた知らせ: D 店は休み
+F 店
+あとで届いた知らせ: E 店は休み
+```
+</Exercise>
+
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.firstReply} />
+
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.anyOrAll} />
+
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.replyDeadline} />
 
 ## やってはいけない書き方
 
@@ -241,61 +320,69 @@ await Task.Delay(1000);          // 良い例: スレッドを止めずに待つ
 
 ## 演習
 
+ここからの 3 問は、どれも「確かめる側」の行を書き換えません。TODO の所だけを書きます。
+
 <Exercise
   id="async-1"
   title="待ってから足す"
   starter="async-and-resources/02-async-await/ex1.starter.cs"
   solution="async-and-resources/02-async-await/ex1.cs"
-  hints={[
-    "メソッドは `async Task<int>` なので、`return a + b;` のように int をそのまま返せます。",
-    "`await Task.Delay(10);` を return の前に書きます。"
-  ]}
+  hints={["メソッドの中で wait を呼び、返ってきた Task を await で待ちます。", "待ち終わったら、a と b を足した値を return します。async の付いたメソッドなので、戻り値は int のまま書けます。"]}
 >
-`AddAfterDelayAsync` が、10 ミリ秒待ってから `a + b` を返すようにしてください。
+`AddAfterWaitAsync` を、`wait()` が返す `Task` を `await` で待ってから `a + b` を返すように書いてください。確かめる側は、最初の呼び出しでは、合図(`SetResult()`)を出す前に、もう終わっているかを表示します。待たずにすぐ返すと、ここが `True` になります。あとの 2 回には、10 ミリ秒待つ `Task.Delay(10)` を返す `wait` を渡します。
+
+確かめる側が渡す `wait` は、呼ばれると「2 + 9: 合図を待ちに入る」のように表示してから `Task` を返します。この表示が出ていれば、渡された `wait` を本当に呼んだと分かります。`wait()` の代わりに自分で `Task.Delay(10)` を待つと、この表示が出ないので外れます。
 
 期待される出力:
 
 ```text
+2 + 9: 合図を待ちに入る
+合図の前に終わっているか: False
+2 + 9 = 11
+3 + 4: 10 ミリ秒の待ちに入る
 3 + 4 = 7
-10 + 20 = 30
+-5 + 5: 10 ミリ秒の待ちに入る
+-5 + 5 = 0
 ```
 </Exercise>
 
 <ConceptDiagram diagram={asyncDiagrams.exerciseAdd} />
+
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.pendingCheck} />
 
 <Exercise
   id="async-2"
   title="まとめて待つ"
   starter="async-and-resources/02-async-await/ex2.starter.cs"
   solution="async-and-resources/02-async-await/ex2.cs"
-  hints={[
-    "`await Task.WhenAll(t1, t2, t3)` の結果は `int[]` です。",
-    "`results` に代入するので、`int[] results = await Task.WhenAll(...)` の形になります。"
-  ]}
+  hints={["3 つの Task は、もう始まっています。Task.WhenAll に、t3、t1、t2 の順で渡して await します。", "結果は、終わった順ではなく、渡した順に並んだ int の配列になります。"]}
 >
-3 つの `Task<int>` を `Task.WhenAll` でまとめて待ち、結果をカンマ区切りで表示し、合計も表示してください。
+すでに始めた 3 つの `Task` を、`Task.WhenAll` でまとめて待ち、結果を `results` に入れてください。いちばん長く待つ `t3` を先頭に渡します。確かめる側が、結果の並びと合計を表示します。
 
 期待される出力:
 
 ```text
-1,4,9
+9,1,4
 合計 14
 ```
 </Exercise>
 
 <ConceptDiagram diagram={asyncDiagrams.exerciseAll} />
 
+:::note
+この演習で、`await` の代わりに `.Result` で 1 つずつ結果を取り出しても、出力は同じになることがあります。採点は出力だけを比べるので、`.Result` を使ったかどうかは見分けられません。見分けるには、まだ終わらない `Task` を `.Result` で待たせる必要があります。すると、スレッドが 1 つのこのサイトの実行環境では、終わりの合図を出す側まで止まり、画面が固まります。そのため採点では確かめず、上の「.Result と .Wait() で同期的に待たない」で理由を説明しています。答えは `await` で書いてください。
+:::
+
 <Exercise
   id="async-3"
-  title="await した例外を受け取る"
+  title="非同期の例外を受け止める"
   starter="async-and-resources/02-async-await/ex3.starter.cs"
   solution="async-and-resources/02-async-await/ex3.cs"
-  hints={[
-    "`try` の中で `await DoubleAsync(text)` します。",
-    "`int.Parse` が失敗すると `FormatException` が投げられます。それを `catch` します。"
-  ]}
+  hints={["await の行を try の中に入れます。変換に失敗した例外は、await の行で投げ直されます。", "catch では FormatException を受け止め、変換できなかった文字列を表示します。ShowAsync を抜けたあと、確かめる側は次の文字列へ進みます。"]}
 >
-`texts` の各文字列について `DoubleAsync` を `await` し、成功したら `元の文字列 -> 結果` を表示してください。数値に変換できない文字列は、`変換できません: 元の文字列` を表示します。
+`ShowAsync` を書いてください。`await DoubleAsync(text)` の結果を「12 -> 24」の形で表示します。数に変換できない文字列では `FormatException` が起きるので、受け止めて「変換できません: abc」の形で表示します。
+
+確かめる側は、5 つの文字列を順に渡します。変換できない文字列は、間をあけて 2 つあります。最後まで進めば「最後まで進んだ」と表示されます。
 
 期待される出力:
 
@@ -303,10 +390,15 @@ await Task.Delay(1000);          // 良い例: スレッドを止めずに待つ
 12 -> 24
 変換できません: abc
 7 -> 14
+変換できません: x1
+-3 -> -6
+最後まで進んだ
 ```
 </Exercise>
 
 <ConceptDiagram diagram={asyncDiagrams.exerciseCatch} />
+
+<ConceptDiagram diagram={funcAsyncPracticeDiagrams.catchFive} />
 
 ## 知識チェック
 
