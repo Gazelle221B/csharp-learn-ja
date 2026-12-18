@@ -408,7 +408,7 @@ export const funcAsyncPracticeDiagrams = {
     edges: [['any', 'any1'], ['all', 'all1'], ['any1', 'any2'], ['all1', 'all2'], ['any2', 'any3'], ['all2', 'all3']],
   },
   replyDeadline: {
-    summary: '確かめる側は、答えの Task と 1 秒の待ちを WhenAny で比べます。先に終わったほうだけを待つ答案は、すぐ決まるので何も表示されません。両方を待つ答案は 1 秒たっても決まらないので、「遅い店を待ってしまった」と表示されます。',
+    summary: '確かめる側は、答えの Task と 1 秒の待ちを WhenAny で比べます。先に終わったほうだけを待つ答案は、すぐ決まるので『遅い店を待ってしまった』は表示されません。両方を待つ答案は 1 秒たっても決まらないので、「遅い店を待ってしまった」と表示されます。',
     rows: [
       [{ id: 'any', label: 'WhenAny で待つ答案', detail: '先に終わったほうを使う', tone: 'success' }, { id: 'all', label: 'WhenAll で待つ答案', detail: '両方がそろうまで待つ', tone: 'warning' }],
       [{ id: 'any1', label: 'B 店の返事が届く', detail: 'SetResult("B 店")', tone: 'value' }, { id: 'all1', label: 'B 店の返事が届く', detail: 'SetResult("B 店")', tone: 'value' }],
@@ -432,15 +432,16 @@ export const funcAsyncPracticeDiagrams = {
     edges: [['wait', 'wait1'], ['forget', 'forget1'], ['wait1', 'wait2'], ['forget1', 'forget2'], ['wait2', 'wait3'], ['forget2', 'forget3'], ['wait3', 'wait4'], ['forget3', 'forget4']],
   },
   returnMark: {
-    summary: '図鑑の Dispose は、自分で 1 回、using を抜けるときに 1 回の、合わせて 2 回呼ばれます。返した印があれば 2 回目は何もしません。印がないと、1 冊の本を 2 回返したことになり、棚が 3 冊に増えます。',
+    summary: '図鑑の Dispose は、自分で 1 回、using を抜けるときに 1 回の、合わせて 2 回呼ばれます。先に返した印を付けてから本を返せば、2 回目は何もしません。印がないと、1 冊の本を 2 回返したことになり、棚が 3 冊に増えます。',
     rows: [
       [{ id: 'mark', label: '返した印を付ける', detail: '棚: 1 冊', tone: 'success' }, { id: 'none', label: '印を付けない', detail: '棚: 1 冊', tone: 'warning' }],
-      [{ id: 'mark1', label: 'a.Dispose() を自分で呼ぶ', detail: '図鑑 を返す → 棚: 2 冊' }, { id: 'none1', label: 'a.Dispose() を自分で呼ぶ', detail: '図鑑 を返す → 棚: 2 冊' }],
-      [{ id: 'mark2', label: '返したことを覚える', detail: '_disposed = true', tone: 'accent' }, { id: 'none2', label: '何も覚えていない', detail: '返したかどうか分からない', tone: 'warning' }],
-      [{ id: 'mark3', label: 'using を抜ける', detail: '2 回目の Dispose はすぐ return' }, { id: 'none3', label: 'using を抜ける', detail: '2 回目の Dispose でまた返す', tone: 'warning' }],
-      [{ id: 'mark4', label: '最後の棚', detail: '棚: 2 冊', tone: 'success' }, { id: 'none4', label: '最後の棚', detail: '棚: 3 冊。元の 2 冊より多い', tone: 'warning' }],
+      [{ id: 'mark1', label: 'a.Dispose() を自分で呼ぶ', detail: 'まだ返していないので、先へ進む' }, { id: 'none1', label: 'a.Dispose() を自分で呼ぶ', detail: '返したかどうかを調べない' }],
+      [{ id: 'mark2', label: '先に印を付ける', detail: '_disposed = true', tone: 'accent' }, { id: 'none2', label: '何も覚えない', detail: '返したかどうか、あとで分からない', tone: 'warning' }],
+      [{ id: 'mark3', label: 'それから本を返す', detail: '図鑑 を返す → 棚: 2 冊' }, { id: 'none3', label: '本を返す', detail: '図鑑 を返す → 棚: 2 冊' }],
+      [{ id: 'mark4', label: 'using を抜ける', detail: '2 回目の Dispose はすぐ return' }, { id: 'none4', label: 'using を抜ける', detail: '2 回目の Dispose でまた返す', tone: 'warning' }],
+      [{ id: 'mark5', label: '最後の棚', detail: '棚: 2 冊', tone: 'success' }, { id: 'none5', label: '最後の棚', detail: '棚: 3 冊。元の 2 冊より多い', tone: 'warning' }],
     ],
-    edges: [['mark', 'mark1'], ['none', 'none1'], ['mark1', 'mark2'], ['none1', 'none2'], ['mark2', 'mark3'], ['none2', 'none3'], ['mark3', 'mark4'], ['none3', 'none4']],
+    edges: [['mark', 'mark1'], ['none', 'none1'], ['mark1', 'mark2'], ['none1', 'none2'], ['mark2', 'mark3'], ['none2', 'none3'], ['mark3', 'mark4'], ['none3', 'none4'], ['mark4', 'mark5'], ['none4', 'none5']],
   },
   traysSkipped: {
     summary: '2 回目の Work では、処理の途中で例外が起きます。using 宣言なら、抜ける前に C、B、A を解放します。メソッドの最後に自分で Dispose を書くと、その行まで進めないので、3 つとも解放されません。',
@@ -528,13 +529,13 @@ export const funcAsyncPracticeDiagrams = {
     edges: [['again', 'again1'], ['save', 'save1'], ['again1', 'again2'], ['save1', 'save2'], ['again2', 'again3'], ['save2', 'save3']],
   },
   unreadStop: {
-    summary: 'Unread は、3 つ目を読もうとすると例外を投げます。1 つずつ渡せば、melon を受け取って break した所で終わり、3 つ目は読みません。先に全部集めると、渡す前に 3 つ目を読んでしまいます。',
+    summary: 'Unread は、3 つ目を読もうとすると例外を投げます。1 つずつ渡せば、melon を受け取って表示し、break した所で終わるので、3 つ目は読みません。先に全部集めると、渡す前に 3 つ目を読んでしまいます。',
     rows: [
       [{ id: 'lazy', label: '1 つずつ yield return', detail: '頼まれた分だけ読む', tone: 'success' }, { id: 'eager', label: '先にリストへ全部集める', detail: '最後まで読んでから渡す', tone: 'warning' }],
       [{ id: 'lazy1', label: '1 つ目の "" を読む', detail: '空なので飛ばす' }, { id: 'eager1', label: '1 つ目の "" を読む', detail: '空なので飛ばす' }],
       [{ id: 'lazy2', label: '2 つ目の "melon" を読む', detail: 'すぐに渡す', tone: 'accent' }, { id: 'eager2', label: '2 つ目の "melon" を読む', detail: 'リストに入れて、次へ進む' }],
-      [{ id: 'lazy3', label: '受け取った側が break', detail: '3 つ目は読まない' }, { id: 'eager3', label: '3 つ目を読もうとする', detail: '例外が投げられる', tone: 'warning' }],
-      [{ id: 'lazy4', label: '表示', detail: '最初: [melon]', tone: 'success' }, { id: 'eager4', label: '表示', detail: '最初: は出ずに止まる', tone: 'warning' }],
+      [{ id: 'lazy3', label: '受け取った側が表示', detail: '最初: [melon]', tone: 'success' }, { id: 'eager3', label: '3 つ目を読もうとする', detail: '例外が投げられる', tone: 'warning' }],
+      [{ id: 'lazy4', label: '表示したあとで break', detail: '3 つ目は読まずに終わる', tone: 'success' }, { id: 'eager4', label: '表示', detail: '最初: は出ずに止まる', tone: 'warning' }],
     ],
     edges: [['lazy', 'lazy1'], ['eager', 'eager1'], ['lazy1', 'lazy2'], ['eager1', 'eager2'], ['lazy2', 'lazy3'], ['eager2', 'eager3'], ['lazy3', 'lazy4'], ['eager3', 'eager4']],
   },
