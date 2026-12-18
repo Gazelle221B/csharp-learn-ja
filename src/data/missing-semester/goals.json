@@ -1082,6 +1082,10 @@
     "Shop.Tests の変更を台に載せる",
     "PriceTests.cs を NewTests.cs に写す(新しいテストが増えた場面の代わり)",
     {
+      "goal": "テストのフォルダの変更を、git add した物も新しいファイルも 1 行ずつ出す",
+      "skip": true
+    },
+    {
       "goal": "テストのフォルダが変わっていたら失敗にする",
       "skip": true
     },

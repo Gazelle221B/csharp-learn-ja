@@ -4802,9 +4802,15 @@
           "status": 0
         },
         {
-          "cmd": "git status --porcelain --untracked-files=all -- Shop.Tests > ../tests.txt && ! grep . ../tests.txt",
+          "cmd": "git status --porcelain --untracked-files=all -- Shop.Tests",
           "dir": "~/agent/project",
           "out": "M  Shop.Tests/ShippingTests.cs\n?? Shop.Tests/NewTests.cs\n",
+          "status": 0
+        },
+        {
+          "cmd": "changes=$(git status --porcelain --untracked-files=all -- Shop.Tests) && test -z \"$changes\"",
+          "dir": "~/agent/project",
+          "out": "",
           "status": 1
         },
         {
@@ -4832,7 +4838,7 @@
           "status": 0
         },
         {
-          "cmd": "git status --porcelain --untracked-files=all -- Shop.Tests > ../tests.txt && ! grep . ../tests.txt",
+          "cmd": "changes=$(git status --porcelain --untracked-files=all -- Shop.Tests) && test -z \"$changes\"",
           "dir": "~/agent/project",
           "out": "",
           "status": 0
