@@ -1,5 +1,5 @@
 Show(2, 1, 0);
-Show(3, 2, 2);
+Show(3, 1, 2);
 
 // 行 z の、左から x 枚目の四角を見る
 static void Show(int resolution, int z, int x)
@@ -87,7 +87,7 @@ class SquareGrid
     {
         Vertex vertex = vertices[index];
         return $"{Format(vertex.x)} {Format(vertex.z)}"
-            + $" UV {vertex.u:0} {vertex.v:0}";
+            + $"\nUV {Format(vertex.u)} {Format(vertex.v)}";
     }
 
     // 0 に負の符号が付いても、同じ 0 として表示する

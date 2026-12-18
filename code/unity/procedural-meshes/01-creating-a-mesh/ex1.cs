@@ -27,6 +27,7 @@ static void Show(string name, float2[] points, int[] triangles)
     int[] covered = new int[spots.Length];
 
     Console.WriteLine($"[{name}]");
+    Console.WriteLine($"番号 {triangles.Length} 個");
     for (int i = 0; i + 2 < triangles.Length; i += 3)
     {
         float2 a = points[triangles[i]];

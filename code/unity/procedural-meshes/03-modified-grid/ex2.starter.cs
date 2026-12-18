@@ -6,7 +6,7 @@ Show("床の中央", new float3(0f, 0f, 0f), 0.1f, 1.2f);
 Show("中央から右と手前", new float3(0.5f, 0f, -0.25f), 0.1f, 0.8f);
 Show("同じ点の少し後", new float3(0.5f, 0f, -0.25f), 0.1f, 2f);
 Show("波の中心", origin, 0.1f, 0.8f);
-Show("振幅 0", new float3(0.5f, 0f, -0.25f), 0f, 0.8f);
+Show("高さ 0.2・振幅 0", new float3(0.5f, 0.2f, -0.25f), 0f, 0.8f);
 
 static void Ripple(float3 positionIn, float3 origin,
     float period, float speed, float amplitude, float time,
@@ -25,7 +25,7 @@ void Show(string name, float3 point, float amplitude, float time)
     Ripple(point, origin, 3f, 0.1f, amplitude, time,
         out float3 position, out float3 normal, out float3 tangent);
     Console.WriteLine($"[{name}]");
-    Console.WriteLine($"高さ {Round(position.y)}");
+    Console.WriteLine($"位置 {Format(position)}");
     Console.WriteLine($"接線 {Format(tangent)}");
     Console.WriteLine($"法線 {Format(normal)}");
 }

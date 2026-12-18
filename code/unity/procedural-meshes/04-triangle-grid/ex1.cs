@@ -1,4 +1,4 @@
-for (int z = 1; z <= 4; z++) Show(2, z);
+for (int z = 1; z <= 4; z++) Show(4, z);
 
 // 行 z と、その一つ手前の行をつなぐ最初の四角
 static void Show(int resolution, int z)

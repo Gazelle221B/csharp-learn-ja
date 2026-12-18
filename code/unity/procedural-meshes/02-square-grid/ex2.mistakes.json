@@ -6,5 +6,8 @@
   { "name": "右下と左上の頂点を逆に置いた", "replace": { "SetVertex(vi + 1,": "SetVertex(vi + 2,", "SetVertex(vi + 2,": "SetVertex(vi + 1," } },
   { "name": "UV の縦と横を逆にした", "replace": { "right, front, 1f, 0f": "right, front, 0f, 1f", "left, back, 0f, 1f": "left, back, 1f, 0f" } },
   { "name": "三角形の番号に vi を足していない", "replace": { "new int3(vi, vi + 2, vi + 1)": "new int3(0, 2, 1)", "new int3(vi + 1, vi + 2, vi + 3)": "new int3(1, 2, 3)" } },
-  { "name": "右上の UV を付け忘れた", "replace": { "right, back, 1f, 1f": "right, back, 0f, 0f" } }
+  { "name": "右上の UV を付け忘れた", "replace": { "right, back, 1f, 1f": "right, back, 0f, 0f" } },
+  { "name": "右上の V に奥の位置を入れた", "replace": { "right, back, 1f, 1f": "right, back, 1f, back" } },
+  { "name": "右上の V を 0.5 にした", "replace": { "right, back, 1f, 1f": "right, back, 1f, 0.5f" } },
+  { "name": "右上の V を 0.75 にした", "replace": { "right, back, 1f, 1f": "right, back, 1f, 0.75f" } }
 ]

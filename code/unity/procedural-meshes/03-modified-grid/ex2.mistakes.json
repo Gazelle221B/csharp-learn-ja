@@ -6,5 +6,9 @@
   { "name": "傾きに波の細かさを掛けていない", "replace": { "2f * MathF.PI * amplitude * period *": "amplitude *" } },
   { "name": "中心からの向きを使っていない", "replace": { "slope * p.x": "slope", "slope * p.z": "slope" } },
   { "name": "X と Z の傾きを逆にした", "replace": { "slope * p.x": "slope * p.z", "slope * p.z": "slope * p.x" } },
-  { "name": "割る数の下限を付けていない", "replace": { "MathF.Max(d, 0.0001f)": "d" } }
+  { "name": "割る数の下限を付けていない", "replace": { "MathF.Max(d, 0.0001f)": "d" } },
+  { "name": "元の位置を足し忘れた", "replace": { "positionOut = positionIn": "positionOut = new float3(0f, 0f, 0f)" } },
+  { "name": "元の位置に p も足した", "replace": { "positionOut = positionIn": "positionOut = positionIn + p" } },
+  { "name": "元の位置の代わりに p を使った", "replace": { "positionOut = positionIn": "positionOut = p" } },
+  { "name": "元の高さを波の高さで置き換えた", "replace": { "amplitude * MathF.Sin(f), 0f)": "amplitude * MathF.Sin(f) - positionIn.y, 0f)" } }
 ]
