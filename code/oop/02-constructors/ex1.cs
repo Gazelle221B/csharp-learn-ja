@@ -1,7 +1,9 @@
 Pet cat = new Pet("タマ", 3);
 Pet dog = new Pet("ポチ", 5);
+Pet chick = new Pet("ピヨ", 0);
 cat.Describe();
 dog.Describe();
+chick.Describe();
 
 class Pet
 {

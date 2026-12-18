@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 6
 module:
-  minutes: 30
+  minutes: 40
   level: 中級
   objectives:
     - virtual と override で、実体の型に応じたメソッドを呼び出せる
@@ -25,9 +25,10 @@ references:
   - title: "Microsoft Learn: 型テスト演算子とキャスト式 - is、as、typeof、キャスト"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/operators/type-testing-and-cast
 ---
-import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { polymorphismDiagrams } from '../../../viz/csharp/ratio-5-oop';
+import { oopPracticeDiagrams } from '../../../viz/csharp/ratio-9-oop';
 
 図形、動物、従業員のように「種類は違うが同じ操作ができるもの」を、まとめて扱いたい場面は多くあります。
 前のモジュールで学んだ継承を使うと、基底クラスの変数に派生クラスのインスタンスを入れられます。
@@ -54,6 +55,8 @@ Dog d = new Animal();   // エラー。Animal は Dog とは限らない
 基底クラスのメソッドに `virtual` を付けると、派生クラスがそのメソッドを `override` で上書きできるようになります。
 上書きされたメソッドは、変数の型ではなく、**実体(実際に作られたインスタンス)の型**に応じて呼ばれます。
 
+<MediaFigure id="polymorphism-dispatch" />
+
 <Run src="oop/06-polymorphism/virtual.cs" />
 
 <ConceptDiagram diagram={polymorphismDiagrams.animalVoices} />
@@ -64,6 +67,8 @@ Dog d = new Animal();   // エラー。Animal は Dog とは限らない
 
 多態性の利点は、呼び出す側のコードを変えずに種類を増やせることです。
 たとえば `Bird` クラスを追加しても、`foreach` のループには手を入れる必要がありません。
+
+<ConceptDiagram diagram={oopPracticeDiagrams.addNewKind} />
 
 :::caution
 `override` するには、基底クラス側のメソッドが `virtual`(または `abstract`、`override`)でなければなりません。
@@ -78,6 +83,40 @@ Dog d = new Animal();   // エラー。Animal は Dog とは限らない
 <ConceptDiagram diagram={polymorphismDiagrams.overrideContract} />
 
 <ConceptDiagram diagram={polymorphismDiagrams.callBase} />
+
+基底クラスの計算を `base.` で呼び、その結果を使って運賃を決めてみましょう。
+
+<Exercise id="oop06-ex4" title="3 種類の運賃" starter="oop/06-polymorphism/ex4.starter.cs" solution="oop/06-polymorphism/ex4.cs" hints={["初乗りと 1 km ごとの運賃は、Fare の private なフィールドです。ChildFare からは読めないので、ふつうの運賃は Fare に求めてもらいます。そのあとで、割引や追加をします。", "Price を override します。基底クラスの処理は base を付けて呼び、同じ km を渡します。戻ってきた運賃を使って計算します。"]}>
+ふつうの運賃は、`Fare` の `Price` に書いてあります。これを使って、2 つのクラスで `Price` を上書きしてください。
+
+- `ChildFare` は、ふつうの運賃の半額です。
+- `NightFare` は、ふつうの運賃に 500 円足します。
+
+初乗りの `baseFee` と、1 km ごとの `perKm` は、`Fare` の `private` なフィールドです。`ChildFare` と `NightFare` からは読めません。
+計算の式は書き写さず、`base.Price(km)` を呼びます。`Fare` の運賃を変えれば、2 つの運賃も一緒に変わるようにします。
+
+先頭のコードは、初乗りと 1 km ごとの運賃を 2 通りにして、`Fare` 型の変数から呼んで確かめます。書き換えません。
+
+期待される出力:
+
+```text
+初乗り 100 円、1 km 20 円
+ふつう: 3 km 160 円、10 km 300 円
+こども: 3 km 80 円、10 km 150 円
+深夜: 3 km 660 円、10 km 800 円
+初乗り 200 円、1 km 30 円
+ふつう: 3 km 290 円、10 km 500 円
+こども: 3 km 145 円、10 km 250 円
+深夜: 3 km 790 円、10 km 1000 円
+```
+
+合格したら、`Fare` の `Price` の式を `baseFee + km * perKm * 2` に変えて、もう一度実行してみます。
+1 km ごとの運賃が 2 倍になり、こどもと深夜の運賃も一緒に変われば、`base.Price(km)` を使えています。確かめたら、式を元に戻します。
+</Exercise>
+
+<ConceptDiagram diagram={oopPracticeDiagrams.fareSteps} />
+
+<ConceptDiagram diagram={oopPracticeDiagrams.fareTen} />
 
 ## new による隠蔽との違い
 
@@ -111,6 +150,8 @@ Dog d = new Animal();   // エラー。Animal は Dog とは限らない
 - `abstract` メソッド: 名前や戻り値の型だけを書き、処理をまだ書かないメソッド。
 - `abstract` クラス: `abstract` メソッドを持てるクラス。`new` でインスタンスを作れない。
 
+<MediaFigure id="abstract-mold" />
+
 `new` で作れる派生クラスには、残っている `abstract` メソッドの処理を `override` で書きます。
 `abstract` でない、このようなクラスを具象クラスと呼びます。
 たとえば、図形の `Area()` の計算を、円や長方形のクラスに書きます。
@@ -131,6 +172,33 @@ Dog d = new Animal();   // エラー。Animal は Dog とは限らない
 
 <ConceptDiagram diagram={polymorphismDiagrams.abstractBoundary} />
 
+絵と同じように、中身の決まっていない枠から、2 種類の枠を作ってみましょう。
+
+<Exercise id="oop06-ex5" title="言葉を枠で囲む" starter="oop/06-polymorphism/ex5.starter.cs" solution="oop/06-polymorphism/ex5.cs" hints={["Print は、囲んだ結果を表示するだけです。どう囲むかは、派生クラスの Wrap が決めます。", "基底クラスの Wrap は abstract にして、処理を書かずにセミコロンで終えます。2 つの派生クラスでは、text の前後に記号を付けた文字列を返します。"]}>
+`Frame` の `Wrap` を `abstract` メソッドにして、2 つの派生クラスで上書きしてください。
+
+- `StarFrame` は、言葉の両側に `★` を 1 つずつ付けます。
+- `BoxFrame` は、言葉を `[` と `]` ではさみます。
+
+`Print` は直しません。文字数には、付けた記号も入ります。
+
+`abstract` は出力に表れません。合格したら、次の 2 つを 1 つずつ試し、エラーになるかを確かめてから元に戻します。
+
+- `StarFrame` の `override` の行を消す → 書き忘れの `CS0534`
+- `abstract class Frame` の行のすぐ上に `new Frame();` を足す → 作れない `CS0144`
+
+期待される出力:
+
+```text
+★夏★ (3 文字)
+★おはよう★ (6 文字)
+[夏] (3 文字)
+[おはよう] (6 文字)
+```
+</Exercise>
+
+<ConceptDiagram diagram={oopPracticeDiagrams.frameWrap} />
+
 ## 型の判定とキャスト
 
 基底クラス型の変数から、派生クラス固有のメンバーを使いたいことがあります。
@@ -144,6 +212,9 @@ Dog d = new Animal();   // エラー。Animal は Dog とは限らない
 
 `switch` 式の中で型を書く**型パターン**を使うと、型ごとの分岐をまとめて書けます。
 例の `object?` の `?` は、「`null`(何も入っていない)も入れてよい」という印です。詳しくは [null 許容型](../../types/03-nullable/) で学びます。
+
+例の `class Dog(string name) : Animal(name)` では、受け取った `name` を `Animal` のコンストラクターへ渡しています。
+前のページの `: base(name)` と同じ働きです。
 
 <Run src="oop/06-polymorphism/patterns.cs" />
 
@@ -165,33 +236,67 @@ Dog d = new Animal();   // エラー。Animal は Dog とは限らない
 型ごとの処理を `virtual` メソッドに書くと、新しい型を足しても呼び出す側を直さずに済みます。
 型判定は、`object` で受け取った値や、自分で変更できないクラスを扱うときに使います。
 
+<ConceptDiagram diagram={oopPracticeDiagrams.chooseTypeCheck} />
+
 ## 演習
 
-<Exercise id="oop06-ex1" title="乗り物の動き" starter="oop/06-polymorphism/ex1.starter.cs" solution="oop/06-polymorphism/ex1.cs" hints={["基底クラス側のメソッドに virtual を付けます。", "派生クラスでは public override string Move() => \"…\"; と書きます。"]}>
-`Vehicle` クラスの `Move` メソッドを上書きして、次のように表示してください。
+<Exercise id="oop06-ex1" title="乗り物の動き" starter="oop/06-polymorphism/ex1.starter.cs" solution="oop/06-polymorphism/ex1.cs" hints={["Vehicle 型の変数から呼んでも、車なら車の動きになるようにします。上書きしてよいという印は、基底クラスの側に付けます。", "基底クラスには virtual、派生クラスには override を付けます。メソッド名と戻り値の型は、基底クラスと同じにします。"]}>
+`Car` と `Bicycle` で `Move` を上書きしてください。
+
+- `Car` は `車が走る` を返します。
+- `Bicycle` は `自転車をこぐ` を返します。
+
+`Vehicle` をそのまま作ったときは、今までどおり `進む` を返します。
+
+`Vehicle` の `Move` の中で `this is Car` のように型で分けても、出力は同じです。それでは種類を足すたびに `Vehicle` を直すので、`virtual` と `override` で書きます。
+
+期待される出力:
 
 ```text
 車が走る
 自転車をこぐ
+進む
 ```
 </Exercise>
 
 <ConceptDiagram diagram={polymorphismDiagrams.vehicleExercise} />
 
-<Exercise id="oop06-ex2" title="給与を計算する" starter="oop/06-polymorphism/ex2.starter.cs" solution="oop/06-polymorphism/ex2.cs" hints={["基底クラスの Pay を public abstract int Pay(); に変えます。abstract メソッドは本体を持ちません。", "PartTime の Pay は hourly * hours を返します。プライマリコンストラクターのパラメーターは、クラスの中で使えます。"]}>
-`Employee` を抽象クラスにして、`FullTime`(月給)と `PartTime`(時給 × 時間)で `Pay` を実装してください。
+<Exercise id="oop06-ex2" title="給与を計算する" starter="oop/06-polymorphism/ex2.starter.cs" solution="oop/06-polymorphism/ex2.cs" hints={["給与の決め方は、働き方によって違います。基底クラスでは「Pay がある」ことだけを決めます。", "abstract メソッドは、波かっこも => も書かず、セミコロンで終えます。派生クラスでは、受け取ったパラメーターから給与を求めます。"]}>
+`Pay` を `abstract` メソッドにして、2 つの派生クラスで上書きしてください。
+
+- `FullTime` は、月給 `monthly` をそのまま返します。
+- `PartTime` は、時給 `hourly` と時間 `hours` を掛けた額を返します。
+
+`class FullTime(...) : Employee(name)` の `Employee(name)` は、受け取った名前を基底クラスに渡す書き方です。
+
+`abstract` は出力に表れません。合格したら、次の 2 つを 1 つずつ試し、エラーになるかを確かめてから元に戻します。
+
+- `FullTime` の `override` の行を消す → 書き忘れの `CS0534`
+- `abstract class Employee` の行のすぐ上に `new Employee("仮");` を足す → 作れない `CS0144`
+
+期待される出力:
 
 ```text
 佐藤: 300000
 鈴木: 80000
+高橋: 15000
+林: 245000
 ```
 </Exercise>
 
 <ConceptDiagram diagram={polymorphismDiagrams.salaryExercise} />
 
-<Exercise id="oop06-ex3" title="型で書き分ける" starter="oop/06-polymorphism/ex3.starter.cs" solution="oop/06-polymorphism/ex3.cs" hints={["string Describe(object value) => value switch { … }; の形で書きます。", "腕は int n => …、string s => …、_ => … の 3 つです。補間文字列の中で n や s.Length が使えます。"]}>
-`Describe` メソッドを `switch` 式の型パターンで書いてください。
-`int` なら `整数: 値`、`string` なら `文字列(長さ 文字数)`、それ以外は `その他` と返します。
+<ConceptDiagram diagram={oopPracticeDiagrams.payMore} />
+
+<Exercise id="oop06-ex3" title="型で書き分ける" starter="oop/06-polymorphism/ex3.starter.cs" solution="oop/06-polymorphism/ex3.cs" hints={["数字だけの文字列 \"10\" は、整数ではなく文字列です。見た目ではなく、入っている値の型で分けます。", "型の名前のあとに変数名を書いた腕を、_ の腕より上に 2 つ足します。文字数は Length で読めます。"]}>
+`Describe` の `switch` 式に、2 つの腕を足してください。
+
+- `int` なら、`整数: 10` のように値を返します。
+- `string` なら、`文字列(長さ 3)` のように文字数を返します。
+
+それ以外は、今のまま `その他` を返します。
+
+期待される出力:
 
 ```text
 整数: 10
@@ -199,10 +304,15 @@ Dog d = new Animal();   // エラー。Animal は Dog とは限らない
 その他
 その他
 文字列(長さ 11)
+整数: -7
+文字列(長さ 2)
+文字列(長さ 0)
 ```
 </Exercise>
 
 <ConceptDiagram diagram={polymorphismDiagrams.describeExercise} />
+
+<ConceptDiagram diagram={oopPracticeDiagrams.trickyTypes} />
 
 ## 知識チェック
 

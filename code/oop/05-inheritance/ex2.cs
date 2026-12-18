@@ -1,10 +1,13 @@
 Manager m = new Manager("佐藤", 400000, 5);
+Manager n = new Manager("田中", 520000, 0);
 m.Report();
+n.Report();
 
 class Employee
 {
-    public string Name;
-    public int Salary;
+    // 読むだけ。値を入れられるのは、このコンストラクターだけ
+    public string Name { get; }
+    public int Salary { get; }
 
     public Employee(string name, int salary)
     {

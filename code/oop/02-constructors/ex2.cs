@@ -1,9 +1,11 @@
 Ticket normal = new Ticket("映画", 1800, 2);
 Ticket single = new Ticket("展覧会", 1200);
+Ticket talk = new Ticket("朗読会", 500);
 Ticket free = new Ticket("試写会");
 
 normal.Show();
 single.Show();
+talk.Show();
 free.Show();
 
 class Ticket

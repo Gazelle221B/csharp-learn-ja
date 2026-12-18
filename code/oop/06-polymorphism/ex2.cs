@@ -1,4 +1,11 @@
-Employee[] staff = [new FullTime("佐藤", 300000), new PartTime("鈴木", 1000, 80)];
+// 確かめる側(書き換えない)。Employee 型の変数から Pay を呼ぶ
+Employee[] staff =
+[
+    new FullTime("佐藤", 300000),
+    new PartTime("鈴木", 1000, 80),
+    new PartTime("高橋", 1250, 12),
+    new FullTime("林", 245000),
+];
 
 foreach (Employee e in staff)
 {

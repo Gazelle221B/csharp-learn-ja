@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 3
 module:
-  minutes: 30
+  minutes: 40
   level: 初級
   objectives:
     - アクセス修飾子 public / private / internal / protected の違いを説明できる
@@ -30,9 +30,10 @@ references:
   - title: "Microsoft Learn: field - フィールドに基づくプロパティ宣言"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/keywords/field
 ---
-import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { propertiesDiagrams } from '../../../viz/csharp/ratio-3-oop';
+import { oopPracticeDiagrams } from '../../../viz/csharp/ratio-9-oop';
 
 これまでの例では、フィールドを `public` にして、外から自由に書き換えていました。
 小さなプログラムなら動きますが、`Age = -5` のようなおかしな値が入っても、クラスは止められません。
@@ -59,6 +60,8 @@ import { propertiesDiagrams } from '../../../viz/csharp/ratio-3-oop';
 たとえば、口座の残高を直接書き換える代わりに、入金や引き出しを頼むようにします。
 こうしてデータと処理をまとめ、外から使える操作を絞る設計を**カプセル化**(encapsulation)と呼びます。
 
+<MediaFigure id="encapsulation-vault" />
+
 <Run src="oop/03-properties/access.cs" />
 
 <ConceptDiagram diagram={propertiesDiagrams.bankBalance} />
@@ -75,6 +78,34 @@ import { propertiesDiagrams } from '../../../viz/csharp/ratio-3-oop';
 :::
 
 `protected` は継承と一緒に使うので、[継承](../05-inheritance/)で改めて扱います。
+
+`private` のフィールドを、メソッドだけが変えられるようにします。
+
+<Exercise id="oop-props-4" title="タンクに水を入れる" starter="oop/03-properties/ex4.starter.cs" solution="oop/03-properties/ex4.cs" hints={["先に、断る場合を考えます。0 以下の量と、今の量と合わせて 10 L を超える量の 2 つです。超えるかどうかは、10 から今の量を引いた空きと比べます。", "2 つの条件を「または」でつなぎます。断るときは、表示したあとにメソッドを終えて、水を足さないようにします。"]}>
+10 L まで入るタンクがあります。`WaterTank` の `Pour` を直し、次の量は断ってください。
+
+- 0 以下の量
+- 今の水と合わせると 10 L を超える量
+
+断るときは `入れられません` と表示し、水の量は変えません。ちょうど 10 L になる量は入れられます。
+
+`int.MaxValue` は `int` でいちばん大きな数です。`water + liters` と足すと `int` の上限を超えるので、足さずに空きの量 `10 - water` と比べます。
+`water` の `private` は残します。外から `tank.water = 99;` と書くとエラー(`CS0122`)になる形が正解です。
+
+期待される出力:
+
+```text
+水: 4 L
+入れられません
+入れられません
+入れられません
+入れられません
+水: 4 L
+水: 10 L
+```
+</Exercise>
+
+<ConceptDiagram diagram={oopPracticeDiagrams.tankPour} />
 
 ## プロパティ
 温度を変えるときに `t.Target = 22;` と書けるようにします。
@@ -146,6 +177,28 @@ import { propertiesDiagrams } from '../../../viz/csharp/ratio-3-oop';
 
 <ConceptDiagram diagram={propertiesDiagrams.memberBoundaries} />
 
+`private set` を使って、外からは読むだけ、中では書き換えられるプロパティを作ってみましょう。
+
+<Exercise id="oop-props-5" title="経験値でレベルを上げる" starter="oop/03-properties/ex5.starter.cs" solution="oop/03-properties/ex5.cs" hints={["25 の経験値を一度にもらうと、レベルは 2 つ上がり、5 が残ります。10 を使う処理を、使えなくなるまで続けます。", "経験値が 10 以上ある間、繰り返します。1 回ごとに、経験値から 10 を引き、レベルを 1 上げます。"]}>
+`Level` と `Exp` は、外からは読むだけです。値を変えるのは `Gain` だけにします。
+
+`Gain` を完成させて、経験値が 10 たまるごとに、その 10 を使ってレベルを 1 上げてください。余った経験値は残します。
+もらう経験値は 0 以上で、今の経験値に足しても `int` に収まるものとします。
+
+`private set` は残します。外から `luna.Level = 99;` と書くとエラー(`CS0272`)になる形が正解です。
+
+期待される出力:
+
+```text
+ルナ: Lv1 経験値 4
+ルナ: Lv2 経験値 0
+ルナ: Lv4 経験値 5
+ソラ: Lv1 経験値 9
+```
+</Exercise>
+
+<ConceptDiagram diagram={oopPracticeDiagrams.heroLevels} />
+
 ## field キーワード(C# 14)
 自動実装プロパティの `set` や `get` に、少しだけ処理を足したいことがあります。
 従来は、バッキングフィールドを自分で宣言して、プロパティ全体を書き直す必要がありました。
@@ -192,49 +245,81 @@ C# 14 では、`field` キーワードで、コンパイラが用意した裏の
 
 ## 演習
 
-<Exercise id="oop-props-1" title="氏名を組み立てる" starter="oop/03-properties/ex1.starter.cs" solution="oop/03-properties/ex1.cs" hints={["FullName を読むたびに、Last と First をつなぎます。その式を => のあとに書きます。", "文字列補間で $\"{Last} {First}\" と書きます。"]}>
-`Person` の計算プロパティ `FullName` を完成させ、「姓 名」の形(間は半角スペース 1 つ)で返してください。
-姓を変えると、結果も変わります。
+<Exercise id="oop-props-1" title="氏名を組み立てる" starter="oop/03-properties/ex1.starter.cs" solution="oop/03-properties/ex1.cs" hints={["氏名を保存しておく必要はありません。読まれたときに、今の姓と今の名をつなぎます。", "=> の右に、姓、半角スペース、名の順に並ぶ文字列を書きます。文字列補間が使えます。"]}>
+`Person` の計算プロパティ `FullName` を完成させ、「姓 名」の形で返してください。姓と名の間は、半角スペース 1 つです。
+
+姓だけを変えたときも、名だけを変えたときも、次に読む氏名が変わります。
 
 期待される出力:
 
-```
+```text
 鈴木 花子
 田中 花子
+林 次郎
+林 三郎
 ```
 </Exercise>
 
 <ConceptDiagram diagram={propertiesDiagrams.fullNameExercise} />
 
-<Exercise id="oop-props-2" title="体力の範囲を守る" starter="oop/03-properties/ex2.starter.cs" solution="oop/03-properties/ex2.cs" hints={["get; は残し、set だけを変えます。value が範囲外なら、0 か 100 に直して保存します。", "set => field = Math.Clamp(value, 0, 100); と書きます。"]}>
-`Player` の `Hp` プロパティを、代入された値が常に 0 以上 100 以下になるように直してください。
-範囲を超えた値は、近い端の値に丸めます。
+<Exercise id="oop-props-2" title="体力の範囲を守る" starter="oop/03-properties/ex2.starter.cs" solution="oop/03-properties/ex2.cs" hints={["0 より小さい値は 0 に、100 より大きい値は 100 に直してから保存します。間の値はそのままです。", "get は残し、set だけを変えます。上の Gauge で使った Math のメソッドに、代入された値と 2 つの端を渡します。"]}>
+`Player` の `Hp` を、いつも 0 以上 100 以下になるように直してください。
+
+範囲を外れた値は、近いほうの端に直します。`p.Hp += 30;` のように今の値へ足すときも、`set` を通ります。
 
 期待される出力:
 
-```
+```text
 80
 100
+0
+30
 0
 ```
 </Exercise>
 
 <ConceptDiagram diagram={propertiesDiagrams.hpExercise} />
 
-<Exercise id="oop-props-3" title="商品クラスを安全にする" starter="oop/03-properties/ex3.starter.cs" solution="oop/03-properties/ex3.cs" hints={["Name は public required string Name { get; init; } の形です。", "Price は set を init に変えるだけです。", "税込価格は Price * 110 / 100 で、整数のまま計算します。"]}>
-`Product` クラスを直してください。
-`Name` は必須で、作成時だけ設定できるようにします。
-`Price` も作成時だけ設定できるようにします。
-`PriceWithTax` は、税率 10% を足した価格を返す計算プロパティです。
+<Exercise id="oop-props-3" title="商品クラスを安全にする" starter="oop/03-properties/ex3.starter.cs" solution="oop/03-properties/ex3.cs" hints={["値を入れられるのを作るときだけにする書き方と、指定を忘れさせない書き方があります。上の Member を見返しましょう。", "税は、価格を 10 で割った数です。整数の割り算なので、1 円未満は自然に切り捨てられます。価格に税を足して返します。", "先に 11 や 110 を掛けると、約 2 億円の金の像では、途中の値が 22 億を超え、int の上限を超えます。価格を先に 10 で割れば、途中の値も税込価格より大きくなりません。"]}>
+`Product` クラスを、次のように直してください。
+
+- `Name` に `required` を付けて、必ず指定させます。`set` は `init` に替えて、作るときだけ設定できるようにします。
+- `Price` も、`set` を `init` に替えます。
+- `PriceWithTax` は、税率 10% を足した価格を返します。1 円未満は切り捨てます。
+
+価格は 0 以上の整数で、税込価格も `int` に収まるものとします。
+金の像は 200000009 円です。税は 20000000.9 円ですが、1 円未満を切り捨てるので 20000000 円です。税込は 220000009 円です。
+`int` の上限は約 21 億なので、税込価格は収まります。
+ただし `Price * 11 / 10` や `Price * 110 / 100` と書くと、先に掛けた途中の値が 22 億を超え、上限を超えて正しい値になりません。
+`Price + Price / 10` なら、先に 10 で割るので、途中の値は 20000000 です。足しても 220000009 で、上限を超えません。
+1.1 を掛けて四捨五入すると、0.9 円が切り上がって 1 円多くなります。1 円未満は切り捨てます。
+
+`required` と `init` は出力に表れないので、税込価格だけを直しても合格します。
+合格したら、`class Product` の行のすぐ上に次の 3 行を足して、実行してください。
+
+```csharp
+new Product { Price = 50 };   // Name がない → CS9035
+tea.Name = "変更";            // 作ったあとで変える → CS8852
+tea.Price = 1;                // 作ったあとで変える → CS8852
+```
+
+3 つともエラーになれば、直せています。確かめたら、足した 3 行は消します。
 
 期待される出力:
 
-```
+```text
 お茶: 200円 (税込 220円)
+ガム: 55円 (税込 60円)
+試供品: 0円 (税込 0円)
+金の像: 200000009円 (税込 220000009円)
 ```
 </Exercise>
 
 <ConceptDiagram diagram={propertiesDiagrams.productExercise} />
+
+<ConceptDiagram diagram={oopPracticeDiagrams.taxFloor} />
+
+<ConceptDiagram diagram={oopPracticeDiagrams.taxBigPrice} />
 
 ## 知識チェック
 

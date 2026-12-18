@@ -2,8 +2,14 @@ Hero hero = new Hero(50);
 hero.Show();
 hero.Heal(30);
 hero.Show();
-hero.Heal(30);
+hero.Heal(30);      // 110 ではなく、上限の 100 で止まる
 hero.Show();
+
+Hero friend = new Hero(5);
+friend.Heal(12);
+friend.Show();
+friend.Heal(int.MaxValue);      // とても大きな回復量でも、上限の 100 で止まる
+friend.Show();
 
 class Character
 {
@@ -27,9 +33,8 @@ class Hero : Character
     {
     }
 
-    // TODO: hp を amount だけ回復する。ただし MaxHp を超えないようにする
-    //       (Math.Min を使うと簡単)
     public void Heal(int amount)
     {
+        // TODO: hp を amount だけ増やす。ただし MaxHp で止める(amount は 0 以上)
     }
 }

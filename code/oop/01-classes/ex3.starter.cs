@@ -7,8 +7,7 @@ second.Value = 99;
 Console.WriteLine(first);
 Console.WriteLine(second);
 
-// TODO: first が 99 のまま残るように、次の行を書き換える
-//       (third に新しい Score インスタンスを入れる)
+// TODO 1: third が別のオブジェクトを指すように、次の行を書き換える
 Score third = first;
 third.Value = 20;
 Console.WriteLine(first);
@@ -18,5 +17,5 @@ class Score
 {
     public int Value;
 
-    // TODO: "Score(値)" の形で返すように ToString を上書きする
+    // TODO 2: 「Score(値)」の形で返すように ToString を上書きする
 }

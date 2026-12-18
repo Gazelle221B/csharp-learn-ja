@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 2
 module:
-  minutes: 25
+  minutes: 35
   level: 初級
   objectives:
     - コンストラクターを定義し、new で引数を渡してインスタンスを作れる
@@ -26,9 +26,10 @@ references:
   - title: "Microsoft Learn: クラスと構造体のプライマリ コンストラクターを宣言する"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/whats-new/tutorials/primary-constructors
 ---
-import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { oopDiagrams } from '../../../viz/csharp/ratio-oop';
+import { oopPracticeDiagrams } from '../../../viz/csharp/ratio-9-oop';
 
 前のモジュールでは、`new Book()` でインスタンスを作ってから、1 つずつフィールドに値を入れました。
 この書き方だと、値を入れ忘れたまま使ってしまうことがあります。
@@ -39,10 +40,14 @@ import { oopDiagrams } from '../../../viz/csharp/ratio-oop';
 たとえば、人を 1 人作るときに名前と年齢を保存します。
 この準備を**初期化**(initialization)、準備のために呼ばれる処理を**コンストラクター**(constructor)と呼びます。
 
+<MediaFigure id="constructor-assembly" />
+
 書き方には 2 つの決まりがあります。
 
 - 名前はクラス名と同じにする
 - 戻り値の型を書かない(`void` も書かない)
+
+<ConceptDiagram diagram={oopPracticeDiagrams.constructorShape} />
 
 <Run src="oop/02-constructors/basic.cs" />
 
@@ -99,6 +104,24 @@ public Person(string name, int age)
 
 <ConceptDiagram diagram={oopDiagrams.constructorArguments} />
 
+次は、フィールドとパラメーターを、小文字まで同じ名前にした例です。
+
+<Exercise id="oop-ctors-4" title="同じ名前を this で区別する" starter="oop/02-constructors/ex4.starter.cs" solution="oop/02-constructors/ex4.cs" hints={["title とだけ書くと、フィールドではなくパラメーターを指します。今のコードは、パラメーターを自分自身に入れ直しているだけです。", "左辺のほうに、作っている本を指す言葉を付けます。右辺は受け取った値なので、そのままにします。"]}>
+`Book` のフィールドとパラメーターは、どちらも `title` と `pages` です。
+
+今のままでは、受け取った値が本に残りません。
+パラメーターの名前は変えずに、コンストラクターを直してください。
+
+期待される出力:
+
+```text
+夜の図書館 / 240 ページ
+ねこ日和 / 96 ページ
+```
+</Exercise>
+
+<ConceptDiagram diagram={oopPracticeDiagrams.sameNames} />
+
 ## オーバーロードと this(...) の連鎖
 名前だけで作る `new Item("袋")` と、価格も渡す `new Item("袋", 100)` を使い分けられます。
 受け取る値の個数や型を変えて同じ名前で用意することを、[オーバーロード](../../control-flow/06-methods/)と呼びます。
@@ -107,6 +130,8 @@ public Person(string name, int age)
 `: this(...)` は、同じクラスの別のコンストラクターを呼ぶ書き方です。
 たとえば価格を受け取らない方からは、`0` を補って価格を受け取る方を呼びます。
 順につないで準備を 1 か所にまとめることを、コンストラクターの連鎖と呼びます。
+
+<ConceptDiagram diagram={oopPracticeDiagrams.chainOrRepeat} />
 
 <Run src="oop/02-constructors/chain.cs" />
 
@@ -141,9 +166,31 @@ public Person(string name, int age)
 - 必ず必要な値は、コンストラクターの引数にする
 - あってもなくてもよい設定は、初期化子で指定する
 
+<ConceptDiagram diagram={oopPracticeDiagrams.requiredOrOptional} />
+
+最初の例の `Person` には、あだ名の `Nickname` フィールドもあります。
 両方を組み合わせて、`new Person("Ann", 20) { Nickname = "A" }` のように書くこともできます。
 
 <ConceptDiagram diagram={oopDiagrams.combinedInitialization} />
+
+必ず要る名前はコンストラクターで、好みで変える設定は `{ }` で渡してみましょう。
+
+<Exercise id="oop-ctors-5" title="飲み物の注文を作る" starter="oop/02-constructors/ex5.starter.cs" solution="oop/02-constructors/ex5.cs" hints={["名前は必ず受け取ります。大きさと氷は、変えたいものだけを作るときに指定します。", "コンストラクターで名前を保存します。注文の行では、丸かっこのあとに波かっこを続け、変えるフィールドをカンマで区切って並べます。"]}>
+飲み物の大きさは `M`、氷は「あり」が初めの設定です。次の 2 つを直してください。
+
+- コンストラクターで、受け取った名前を保存します。
+- コーラは `L` で氷なし、水は氷なしにします。水の大きさは変えません。
+
+期待される出力:
+
+```text
+お茶: M 氷あり
+コーラ: L 氷なし
+水: M 氷なし
+```
+</Exercise>
+
+<ConceptDiagram diagram={oopPracticeDiagrams.drinkOrders} />
 
 ## プライマリコンストラクター
 C# 12 からは、`class Player(string name, int maxHp)` のように書けます。
@@ -177,48 +224,61 @@ C# 12 からは、`class Player(string name, int maxHp)` のように書けま�
 
 ## 演習
 
-<Exercise id="oop-ctors-1" title="ペットのコンストラクター" starter="oop/02-constructors/ex1.starter.cs" solution="oop/02-constructors/ex1.cs" hints={["受け取った名前と年齢を、作っているペットの Name と Age に保存します。", "Name = name; Age = age; と書きます。"]}>
+<Exercise id="oop-ctors-1" title="ペットのコンストラクター" starter="oop/02-constructors/ex1.starter.cs" solution="oop/02-constructors/ex1.cs" hints={["受け取った値は、そのままでは消えてしまいます。作っているペットのフィールドに入れて残します。", "左にフィールド、右にパラメーターを書いて代入します。大文字で始まるほうがフィールドです。"]}>
 `Pet` のコンストラクターを完成させ、渡された名前と年齢を保存してください。
+
+3 匹とも、それぞれ自分の名前と年齢を表示します。
 
 期待される出力:
 
-```
+```text
 タマは3歳です
 ポチは5歳です
+ピヨは0歳です
 ```
 </Exercise>
 
 <ConceptDiagram diagram={oopDiagrams.petExercise} />
 
-<Exercise id="oop-ctors-2" title="チケットのコンストラクター連鎖" starter="oop/02-constructors/ex2.starter.cs" solution="oop/02-constructors/ex2.cs" hints={["席数を省略したときは 1、価格も省略したときは 0 になるようにします。", "2 引数のコンストラクターは : this(eventName, price, 1) とします。", "1 引数のコンストラクターは : this(eventName, 0) とします。2 引数のほうに任せます。"]}>
-`Ticket` の 2 つのコンストラクターを書き換えて、引数を省略したときの値を補ってください。
-席数を省略したら 1 席、価格も省略したら 0 円とします。
+<Exercise id="oop-ctors-2" title="チケットのコンストラクター連鎖" starter="oop/02-constructors/ex2.starter.cs" solution="oop/02-constructors/ex2.cs" hints={["省かれた値だけを自分で決め、残りは受け取ったまま次のコンストラクターへ渡します。", "2 引数のほうは、this の丸かっこに名前・価格・席数の順で 3 つ並べます。1 引数のほうは、名前と価格の 2 つを並べて、2 引数のほうに任せます。"]}>
+`Ticket` の 2 つのコンストラクターで、`: this(...)` に渡す値を直してください。
+
+- 席数を省いたら、1 席にします。
+- 価格も省いたら、0 円にします。
+
+波かっこの中には、何も書きません。
 
 期待される出力:
 
-```
+```text
 映画: 1800円 2席 合計 3600円
 展覧会: 1200円 1席 合計 1200円
+朗読会: 500円 1席 合計 500円
 試写会: 0円 1席 合計 0円
 ```
 </Exercise>
 
 <ConceptDiagram diagram={oopDiagrams.ticketExercise} />
 
-<Exercise id="oop-ctors-3" title="プライマリコンストラクターで数える" starter="oop/02-constructors/ex3.starter.cs" solution="oop/02-constructors/ex3.cs" hints={["Next を呼ぶたびに、total が step ずつ増えていきます。", "total += step; のあと、return total; とします。"]}>
-`Stepper` はプライマリコンストラクターで、増やす量 `step` を受け取ります。
-`Next` を呼ぶたびに合計が `step` ずつ増え、増えたあとの合計を返すようにしてください。
+<Exercise id="oop-ctors-3" title="プライマリコンストラクターで数える" starter="oop/02-constructors/ex3.starter.cs" solution="oop/02-constructors/ex3.cs" hints={["合計は、次に呼ばれるときまで残しておきます。s と t は、それぞれ自分の合計と増やす量を持ちます。", "フィールドの total に step を足してから、その total を返します。"]}>
+`Stepper` は、増やす量 `step` をプライマリコンストラクターで受け取ります。
+
+`Next` を呼ぶたびに合計を `step` ずつ増やし、増えたあとの合計を返してください。
 
 期待される出力:
 
-```
-5
-10
-15
+```text
+s: 5
+s: 10
+t: 3
+s: 15
+t: 6
 ```
 </Exercise>
 
 <ConceptDiagram diagram={oopDiagrams.stepperExercise} />
+
+<ConceptDiagram diagram={oopPracticeDiagrams.twoSteppers} />
 
 ## 知識チェック
 

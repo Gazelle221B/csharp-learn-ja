@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 1
 module:
-  minutes: 25
+  minutes: 35
   level: 初級
   objectives:
     - オブジェクト指向の基本的な考え方を説明できる
@@ -30,6 +30,7 @@ references:
 import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { classDiagrams } from '../../../viz/csharp/ratio-5-oop';
+import { oopPracticeDiagrams } from '../../../viz/csharp/ratio-9-oop';
 
 プログラムが大きくなると、「本のタイトルとページ数」「照明の名前と点灯状態」のように、いつも一緒に扱うデータが増えてきます。
 それらをばらばらの変数で持つと、どれがどれの値なのか分からなくなります。
@@ -103,6 +104,28 @@ C# では、オブジェクトの設計図を**クラス**(class)として書き
 クラスの中身を守る書き方は、[カプセル化とプロパティ](../03-properties/)で学びます。
 :::
 
+スタンプカードを 2 枚作り、それぞれに違う回数だけスタンプを押してみましょう。
+
+<Exercise id="oop-classes-4" title="スタンプカードを押す" starter="oop/01-classes/ex4.starter.cs" solution="oop/01-classes/ex4.cs" hints={["Press を呼んだカードの数だけが増えます。もう 1 枚のカードの数は変わりません。", "数を 1 増やすには ++ が使えます。表示では、文字列補間の中に名前と数の 2 つを入れます。"]}>
+`StampCard` クラスの 2 つのメソッドを完成させてください。
+
+- `Press` は、そのカードのスタンプを 1 個増やします。
+- `Show` は、`アキ: 3 個` のように、名前と数を表示します。
+
+最後にもう一度だけ `ren` を押します。`aki` の数が変わらないことも確かめましょう。
+
+期待される出力:
+
+```text
+アキ: 3 個
+レン: 1 個
+アキ: 3 個
+レン: 2 個
+```
+</Exercise>
+
+<ConceptDiagram diagram={oopPracticeDiagrams.stampCards} />
+
 ## クラスは参照型
 図書館で同じ本の番号を 2 人がメモしても、本は 1 冊です。
 同じように、クラスの変数に入るのは、どのオブジェクトを使うかを示す手がかりです。
@@ -142,12 +165,34 @@ Console.WriteLine(none.Count);   // NullReferenceException
 たとえば整数を別の変数に代入しても、その後の変更は元の変数には反映されません。
 :::
 
-メソッドにオブジェクトを渡したときも、渡されるのは参照のコピーです。
-メソッドの中でフィールドを書き換えると、呼び出し元のオブジェクトも変わります。
+<ConceptDiagram diagram={oopPracticeDiagrams.copyNumber} />
 
 変数がどのインスタンスを指すかを見てみましょう。同じインスタンスを共有すると、変更も共有されることを確認します。
 
 <Viz id="class-instance" caption="2 つの変数が同じインスタンスを指すと、どちらからも同じ値が見えます" />
+
+メソッドにオブジェクトを渡したときも、渡されるのは参照のコピーです。
+メソッドの中でフィールドを書き換えると、呼び出し元のオブジェクトも変わります。
+
+2 つの箱をメソッドに渡して、箱の中の数を移してみましょう。
+
+<Exercise id="oop-classes-5" title="箱の中身を移す" starter="oop/01-classes/ex5.starter.cs" solution="oop/01-classes/ex5.cs" hints={["giver は渡す側の箱、receiver は受け取る側の箱です。片方を減らした分だけ、もう片方を増やします。", "ドットで、それぞれの箱の Count を使います。戻り値はいりません。箱そのものの数を書き換えます。"]}>
+`Move` メソッドを完成させて、`giver` から `receiver` へ `count` 個を移してください。
+
+`Move` は何も返しません。渡された 2 つの箱の `Count` を書き換えます。
+
+2 回目は、`shelf` と同じ箱を指す `same` に移します。`shelf` の数も増えるでしょうか。予想してから実行してください。
+
+期待される出力:
+
+```text
+棚 6 個、かばん 5 個
+棚 8 個、かばん 3 個
+棚 0 個、かばん 11 個
+```
+</Exercise>
+
+<ConceptDiagram diagram={oopPracticeDiagrams.passBoxes} />
 
 ## ToString を上書きする
 `Console.WriteLine` にオブジェクトを渡すと、内部で `ToString` メソッドが呼ばれます。
@@ -177,41 +222,59 @@ public override string ToString()
 
 ## 演習
 
-<Exercise id="oop-classes-1" title="長方形の面積" starter="oop/01-classes/ex1.starter.cs" solution="oop/01-classes/ex1.cs" hints={["Area メソッドの中で、フィールドの Width と Height を掛け算します。", "return Width * Height; と書きます。"]}>
+<Exercise id="oop-classes-1" title="長方形の面積" starter="oop/01-classes/ex1.starter.cs" solution="oop/01-classes/ex1.cs" hints={["面積は、幅と高さを掛けた数です。どの長方形の Width と Height を使うかは、Area を呼んだ側で決まります。", "Area の中では、フィールドを名前だけで読めます。計算した結果を return で返します。"]}>
 `Rectangle` クラスの `Area` メソッドを完成させて、長方形の面積を返してください。
-幅 4、高さ 3 の長方形を作って面積を表示します。
+
+2 つの長方形で呼びます。1 つ目は、途中で幅を 4 から 6 に変えて、もう一度呼びます。
 
 期待される出力:
 
-```
+```text
 面積: 12
+面積: 10
+面積: 18
 ```
 </Exercise>
 
 <ConceptDiagram diagram={classDiagrams.areaExercise} />
 
-<Exercise id="oop-classes-2" title="財布クラス" starter="oop/01-classes/ex2.starter.cs" solution="oop/01-classes/ex2.cs" hints={["Pay の中で、まず amount が Balance より大きいかを if で調べます。", "足りないときは Console.WriteLine(\"残高不足\"); を呼び、return; で抜けます。", "足りるときは Balance -= amount; とします。"]}>
-`Wallet` クラスに、`amount` 円を支払う `Pay` メソッドを書いてください。
-残高が足りないときは `残高不足` と表示し、残高は変えません。
-ファイルの先頭のコードで、500 円と 300 円を入れて 200 円を支払います。
+<ConceptDiagram diagram={oopPracticeDiagrams.areaCalls} />
+
+<Exercise id="oop-classes-2" title="財布クラス" starter="oop/01-classes/ex2.starter.cs" solution="oop/01-classes/ex2.cs" hints={["払えない場合を先に片づけると、残りは引くだけです。残高とちょうど同じ金額は払えます。", "if で amount と Balance を比べます。足りないときは、表示したあとに return でメソッドを終えます。"]}>
+`Wallet` クラスの `Pay` メソッドを完成させて、`amount` 円を支払えるようにしてください。
+
+- 残高が足りなければ `残高不足` と表示し、残高は変えません。
+- 足りれば、残高から `amount` を引きます。
+
+残高より 1 円多い金額と、残高とちょうど同じ金額も試します。最後に、残高が 0 円になってから 1 円を払おうとします。
 
 期待される出力:
 
-```
+```text
 残高: 600円
+残高不足
+残高: 600円
+残高: 0円
+残高不足
+残高: 0円
 ```
 </Exercise>
 
 <ConceptDiagram diagram={classDiagrams.walletExercise} />
 
-<Exercise id="oop-classes-3" title="参照とコピー" starter="oop/01-classes/ex3.starter.cs" solution="oop/01-classes/ex3.cs" hints={["ToString は public override string ToString() で始めます。中で $\"Score({Value})\" を返します。", "third に first を代入すると、同じオブジェクトを指してしまいます。new Score() で別のインスタンスを作ります。", "third = new Score(); のあとで third.Value = 20; を実行します。"]}>
-`Score` クラスの `ToString` を上書きして、`Score(値)` の形で表示されるようにしてください。
-また、`third` が `first` とは別のオブジェクトになるように、コードを直してください。
+<ConceptDiagram diagram={oopPracticeDiagrams.walletLimits} />
+
+<Exercise id="oop-classes-3" title="参照とコピー" starter="oop/01-classes/ex3.starter.cs" solution="oop/01-classes/ex3.cs" hints={["new を書いた回数だけ、新しいオブジェクトができます。代入だけでは、同じオブジェクトを指す変数が増えるだけです。", "third の行では、first を使わずに Score をもう 1 つ作ります。ToString は、この上の Point と同じ 1 行目で書き始めます。"]}>
+次の 2 つを直してください。
+
+- `third` が、`first` とは別のオブジェクトを指すようにします。
+- `Score` クラスの `ToString` を上書きして、`Score(値)` の形で表示します。
+
 `second` は `first` と同じオブジェクトを指すので、2 つとも 99 になるのが正しい結果です。
 
 期待される出力:
 
-```
+```text
 Score(99)
 Score(99)
 Score(99)

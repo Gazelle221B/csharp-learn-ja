@@ -1,10 +1,13 @@
 Manager m = new Manager("佐藤", 400000, 5);
+Manager n = new Manager("田中", 520000, 0);
 m.Report();
+n.Report();
 
 class Employee
 {
-    public string Name;
-    public int Salary;
+    // 読むだけ。値を入れられるのは、このコンストラクターだけ
+    public string Name { get; }
+    public int Salary { get; }
 
     public Employee(string name, int salary)
     {
@@ -17,7 +20,7 @@ class Manager : Employee
 {
     public int TeamSize;
 
-    // TODO: name と salary を基底クラスのコンストラクターに渡す (: base(...))
+    // TODO: 受け取った名前と給与を、基底クラスに渡す
     public Manager(string name, int salary, int teamSize) : base("", 0)
     {
         TeamSize = teamSize;

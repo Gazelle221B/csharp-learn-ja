@@ -1,4 +1,5 @@
-Vehicle[] vehicles = [new Car(), new Bicycle()];
+// 確かめる側(書き換えない)。Vehicle 型の変数から Move を呼ぶ
+Vehicle[] vehicles = [new Car(), new Bicycle(), new Vehicle()];
 
 foreach (Vehicle v in vehicles)
 {

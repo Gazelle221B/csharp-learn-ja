@@ -1,17 +1,18 @@
 Pet cat = new Pet("タマ", 3);
 Pet dog = new Pet("ポチ", 5);
+Pet chick = new Pet("ピヨ", 0);
 cat.Describe();
 dog.Describe();
+chick.Describe();
 
 class Pet
 {
     public string Name = "";
     public int Age;
 
-    // TODO: name と age を受け取り、Name と Age に代入するコンストラクターを書く。
-    //       これを書くと、new Pet("タマ", 3) が使えるようになる
     public Pet(string name, int age)
     {
+        // TODO: 受け取った name と age を、Name と Age に保存する
     }
 
     public void Describe()

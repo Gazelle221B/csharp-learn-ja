@@ -9,11 +9,14 @@ class Person
 {
     public string Name;
     public int Age;
+    public string Nickname = "";    // あだ名。なくてもよいので、初めは空
 
     // 戻り値の型は書かない。名前はクラス名と同じ
     public Person(string name, int age)
     {
-        // フィールドとパラメーターが同名なので this. で区別する
+        // C# は大文字と小文字を区別するので、フィールドの Name とパラメーターの name は別の名前。
+        // this. を省いても区別できるが、ここではフィールドだと分かるように付けた。
+        // 大文字と小文字まで同じ名前どうしなら、this. がないとパラメーターを指すので、this. が必要になる
         this.Name = name;
         this.Age = age;
     }

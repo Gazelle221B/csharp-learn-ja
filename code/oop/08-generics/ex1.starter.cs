@@ -1,15 +1,18 @@
-// TODO: Box をジェネリッククラス Box<T> にする。そのあと、次の 1 行を消して、その下の 4 行のコメントを外す
 Console.WriteLine(new Box(1).Show());
+
+// TODO 2: Box を Box<T> にしたら、上の 1 行を消し、
+//         下の 6 行のコメントを外す
 // Box<int> a = new(5);
 // Box<string> b = new("abc");
 // Console.WriteLine(a.Show());
 // Console.WriteLine(b.Show());
+// Console.WriteLine(a.Value + 1);         // int のまま計算できる
+// Console.WriteLine(b.Value.Length);      // string のまま長さを読める
 
+// TODO 1: 入れる型を後から決められる Box<T> にする
 class Box(object value)
 {
-    // TODO: Value の型を T にする
     public object Value { get; } = value;
 
-    // "[値]" の形で返す
     public string Show() => $"[{Value}]";
 }

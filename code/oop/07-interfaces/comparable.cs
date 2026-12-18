@@ -1,8 +1,8 @@
 List<Student> students =
 [
-    new("花子", 82),
-    new("太郎", 95),
-    new("次郎", 70),
+    new Student("花子", 82),
+    new Student("太郎", 95),
+    new Student("次郎", 70),
 ];
 
 // Sort は、要素が IComparable<T> を実装していれば並べ替えられる
