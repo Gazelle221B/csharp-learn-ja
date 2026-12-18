@@ -1,0 +1,15 @@
+[
+  { "name": "重みが替わる分を X で忘れた", "replace": { "(move + change) * frequency": "move * frequency" } },
+  { "name": "寄与の動く分を X で忘れた", "replace": { "(move + change) * frequency": "change * frequency" } },
+  { "name": "右から左への変化の符号が逆", "replace": { "(right - left) * x.dt": "(left - right) * x.dt" } },
+  { "name": "X の変化に Z の重みの傾きを使った", "replace": { "(right - left) * x.dt": "(right - left) * z.dt" } },
+  { "name": "重みの傾きではなく、重みを掛けた", "replace": { "(right - left) * x.dt": "(right - left) * x.t" } },
+  { "name": "X の寄与を Z の方向に混ぜていない", "replace": { "Lerp(Lerp(a.dx, b.dx, z.t), Lerp(c.dx, d.dx, z.t), x.t)": "Lerp(a.dx, c.dx, x.t)" } },
+  { "name": "混ぜる重みの X と Z を取り違えた", "replace": { "Lerp(Lerp(a.dx, b.dx, z.t), Lerp(c.dx, d.dx, z.t), x.t)": "Lerp(Lerp(a.dx, b.dx, x.t), Lerp(c.dx, d.dx, x.t), z.t)" } },
+  { "name": "列の傾きで、重みが替わる分を忘れた", "replace": { " + (b.v - a.v) * z.dt": "", " + (d.v - c.v) * z.dt": "" } },
+  { "name": "列の傾きで、寄与の動く分を忘れた", "replace": { "Lerp(a.dz, b.dz, z.t) + ": "", "Lerp(c.dz, d.dz, z.t) + ": "" } },
+  { "name": "左の列の傾きだけを Z に使った", "replace": { "Lerp(leftSlope, rightSlope, x.t)": "leftSlope" } },
+  { "name": "左右の列を、半分ずつ混ぜた", "replace": { "Lerp(leftSlope, rightSlope, x.t)": "Lerp(leftSlope, rightSlope, 0.5f)" } },
+  { "name": "傾きに周波数を掛けていない", "replace": { "(move + change) * frequency": "move + change", "rightSlope, x.t) * frequency": "rightSlope, x.t)" } },
+  { "name": "Z だけ周波数を忘れた", "replace": { "rightSlope, x.t) * frequency": "rightSlope, x.t)" } }
+]

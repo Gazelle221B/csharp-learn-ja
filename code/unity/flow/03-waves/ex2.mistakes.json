@@ -1,0 +1,16 @@
+[
+  { "name": "前の波で動かした点を、次の波に使った", "replace": { "GetOffset(wave, point, time,": "GetOffset(wave, result, time," } },
+  { "name": "最後の波だけを残した", "replace": { "result += GetOffset(wave, point, time, ref tangent, ref binormal)": "result = point + GetOffset(wave, point, time, ref tangent, ref binormal)" } },
+  { "name": "波の向きの長さをそろえていない", "replace": { "wave.x / length, dz = wave.z / length": "wave.x, dz = wave.z" } },
+  { "name": "Z の向きへ進む分を角度に入れていない", "replace": { "dx * point.x + dz * point.z": "dx * point.x" } },
+  { "name": "時間の符号が逆", "replace": { " - speed * time": " + speed * time" } },
+  { "name": "Y の移動を横と同じ cos にした", "replace": { "radius * sine": "radius * cosine" } },
+  { "name": "Z へ移動を分けていない", "replace": { "dz * radius * cosine": "0f" } },
+  { "name": "険しさを、そのまま半径にした", "replace": { "float radius = s / k": "float radius = s" } },
+  { "name": "接線を平面の向きから始めず、波の差だけにした", "replace": { "tangent += new float3(": "tangent = new float3(", "binormal += new float3(": "binormal = new float3(" } },
+  { "name": "X 方向の接線で、奥への変わり方を忘れた", "replace": { "dx * s * cosine, -dx * dz * s * sine": "dx * s * cosine, 0f" } },
+  { "name": "Z 方向の接線に、X の向きの成分を使った", "replace": { "dz * s * cosine, -dz * dz * s * sine": "dx * s * cosine, -dx * dx * s * sine" } },
+  { "name": "Z 方向の接線を変えていない", "replace": { "binormal += new float3(\n        -dx * dz * s * sine, dz * s * cosine, -dz * dz * s * sine);": "" } },
+  { "name": "外積の順が逆で、法線が下を向いた", "replace": { "cross(binormal, tangent)": "cross(tangent, binormal)" } },
+  { "name": "法線の長さをそろえていない", "replace": { "normalize(cross(binormal, tangent))": "cross(binormal, tangent)" } }
+]

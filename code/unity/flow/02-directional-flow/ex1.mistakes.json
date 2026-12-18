@@ -1,0 +1,13 @@
+[
+  { "name": "UV を回していない", "replace": { "d.y * uv.x - d.x * uv.y": "uv.x", "d.x * uv.x + d.y * uv.y - time": "uv.y - time" } },
+  { "name": "UV を傾きと同じ向きに回した", "replace": { "d.y * uv.x - d.x * uv.y": "d.y * uv.x + d.x * uv.y", "d.x * uv.x + d.y * uv.y - time": "-d.x * uv.x + d.y * uv.y - time" } },
+  { "name": "V へ進んだ分を足した", "replace": { " - time * speed": " + time * speed" } },
+  { "name": "速さを掛けず、時刻だけを引いた", "replace": { " - time * speed": " - time" } },
+  { "name": "進んだ分を引いていない", "replace": { " - time * speed": "" } },
+  { "name": "繰り返し数を掛けてから、進んだ分を引いた", "replace": { " - time * speed": "", "v * tiling": "v * tiling - time * speed" } },
+  { "name": "進んだ分を U からも引いた", "replace": { "d.y * uv.x - d.x * uv.y": "d.y * uv.x - d.x * uv.y - time * speed" } },
+  { "name": "繰り返し数を掛けていない", "replace": { "u * tiling, v * tiling": "u, v" } },
+  { "name": "傾きを回していない", "replace": { "d.y * slope.x + d.x * slope.y": "slope.x", "-d.x * slope.x + d.y * slope.y": "slope.y" } },
+  { "name": "傾きを UV と同じ向きに回した", "replace": { "d.y * slope.x + d.x * slope.y": "d.y * slope.x - d.x * slope.y", "-d.x * slope.x": "d.x * slope.x" } },
+  { "name": "縦の傾きの符号を忘れた", "replace": { "-d.x * slope.x": "d.x * slope.x" } }
+]

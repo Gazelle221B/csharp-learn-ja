@@ -1,0 +1,13 @@
+[
+  { "name": "一辺の点の数を、四角の数と同じにした", "replace": { "return (resolution + 1) * (resolution + 1);": "return resolution * resolution;" } },
+  { "name": "四角ごとに頂点を四つずつ用意した", "replace": { "return (resolution + 1) * (resolution + 1);": "return 4 * resolution * resolution;" } },
+  { "name": "片方の辺だけ端の点を足した", "replace": { "return (resolution + 1) * (resolution + 1);": "return resolution * (resolution + 1);" } },
+  { "name": "四角 1 枚を三角形 1 枚と数えた", "replace": { "return 2 * resolution * resolution;": "return resolution * resolution;" } },
+  { "name": "三角形の数ではなく、番号の数を返した", "replace": { "return 2 * resolution * resolution;": "return 6 * resolution * resolution;" } },
+  { "name": "余った点の組を数えていない", "replace": { "(vertexCount + 3) / 4": "vertexCount / 4" } },
+  { "name": "割り切れるときも 1 組増やした", "replace": { "(vertexCount + 3) / 4": "vertexCount / 4 + 1" } },
+  { "name": "末尾の点で止めずに読んだ", "replace": { "Math.Min(start + lane, last)": "start + lane" } },
+  { "name": "末尾を超えた欄で、最初の点を読んだ", "replace": { "Math.Min(start + lane, last)": "start + lane <= last ? start + lane : 0" } },
+  { "name": "止めた番号で調べたので、同じ点へ何度も書いた", "replace": { "start + lane <= last;": "index <= last;" } },
+  { "name": "末尾の点への書き込みを飛ばした", "replace": { "start + lane <= last;": "start + lane < last;" } }
+]

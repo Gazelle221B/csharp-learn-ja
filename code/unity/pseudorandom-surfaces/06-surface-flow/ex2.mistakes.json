@@ -1,0 +1,15 @@
+[
+  { "name": "粒の位置を、長さ 1 の向きに直していない", "replace": { "normalize(current)": "current" } },
+  { "name": "元の球の半径 1 を足していない", "replace": { "p * (1f + h + 0.05f)": "p * (h + 0.05f)" } },
+  { "name": "粒を面より外へ出していない", "replace": { "p * (1f + h + 0.05f)": "p * (1f + h)" } },
+  { "name": "平面のように、上へ 0.05 だけ動かした", "replace": { "p * (1f + h + 0.05f)": "p * (1f + h) + new float3(0f, 0.05f, 0f)" } },
+  { "name": "面の半径で割っていない", "replace": { "derivatives / (1f + h)": "derivatives" } },
+  { "name": "粒の中心までの半径で割った", "replace": { "derivatives / (1f + h)": "derivatives / (1f + h + 0.05f)" } },
+  { "name": "外向きの分を取り除いていない", "replace": { "d - p * dot(p, d)": "d" } },
+  { "name": "外向きの分を足した", "replace": { "d - p * dot(p, d)": "d + p * dot(p, d)" } },
+  { "name": "Y を 0 にして、面に沿わせたつもりになった", "replace": { "d - p * dot(p, d)": "new float3(d.x, 0f, d.z)" } },
+  { "name": "坂を上る向きにした", "replace": { "slope * -1f": "slope" } },
+  { "name": "外積の順を逆にした", "replace": { "cross(p, slope)": "cross(slope, p)" } },
+  { "name": "平面の式をそのまま使った", "replace": { "cross(p, slope)": "new float3(slope.z, 0f, slope.x * -1f)" } },
+  { "name": "世界の上向きを軸にした", "replace": { "cross(p, slope)": "cross(new float3(0f, 1f, 0f), slope)" } }
+]

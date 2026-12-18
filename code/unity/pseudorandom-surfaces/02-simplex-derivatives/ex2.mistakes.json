@@ -1,0 +1,18 @@
+[
+  { "name": "傾きに周波数の倍率を掛けていない", "replace": { "    s.dx *= scale;\n    s.dz *= scale;\n": "" } },
+  { "name": "傾きに、3 の平方根で割る前の周波数を掛けた", "replace": { "s.dx *= scale": "s.dx *= frequency", "s.dz *= scale": "s.dz *= frequency" } },
+  { "name": "Z の傾きだけ倍率を忘れた", "replace": { "    s.dz *= scale;\n": "" } },
+  { "name": "高さだけ折り返し、傾きの符号を残した", "replace": { "        s.dx = -s.dx;\n        s.dz = -s.dz;\n": "" } },
+  { "name": "いつも傾きの符号を変えた", "replace": { "    if (s.v < 0f)\n    {\n        s.v = -s.v;": "    {\n        s.v = MathF.Abs(s.v);" } },
+  { "name": "谷を折り返していない", "replace": { "s.v < 0f": "s.v < -9f" } },
+  { "name": "高さを丸めてから、その高さで傾きを求めた", "replace": { "    float slope = 6f * s.v * (1f - s.v);\n": "    s.v = s.v * s.v * (3f - 2f * s.v);\n    float slope = 6f * s.v * (1f - s.v);\n", "    s.dz *= slope;\n    s.v = s.v * s.v * (3f - 2f * s.v);\n": "    s.dz *= slope;\n" } },
+  { "name": "高さだけ丸めて、傾きをそのままにした", "replace": { "    s.dx *= slope;\n    s.dz *= slope;\n": "" } },
+  { "name": "模様の傾きを、回さずに床で使った", "replace": { "(domain.xToX * s.dx + domain.xToZ * s.dz)": "s.dx", "(domain.zToX * s.dx + domain.zToZ * s.dz)": "s.dz" } },
+  { "name": "床の点を動かすときと同じ向きに回した", "replace": { "domain.xToZ * s.dz)": "domain.zToX * s.dz)", "(domain.zToX * s.dx": "(domain.xToZ * s.dx" } },
+  { "name": "傾きに変位の強さを掛けていない", "replace": { "domain.xToZ * s.dz) * displacement": "domain.xToZ * s.dz)", "domain.zToZ * s.dz) * displacement": "domain.zToZ * s.dz)" } },
+  { "name": "高さに変位の強さを掛けていない", "replace": { "v = s.v * displacement": "v = s.v" } },
+  { "name": "法線を坂の上がる向きへ傾けた", "replace": { "new float3(-floor.dx, 1f, -floor.dz)": "new float3(floor.dx, 1f, floor.dz)" } },
+  { "name": "法線の長さをそろえていない", "replace": { "return normalize(new float3(-floor.dx, 1f, -floor.dz));": "return new float3(-floor.dx, 1f, -floor.dz);" } },
+  { "name": "接線の長さをそろえていない", "replace": { "return normalize(new float3(1f, floor.dx, 0f));": "return new float3(1f, floor.dx, 0f);" } },
+  { "name": "接線に Z の傾きを使った", "replace": { "new float3(1f, floor.dx, 0f)": "new float3(1f, floor.dz, 0f)" } }
+]

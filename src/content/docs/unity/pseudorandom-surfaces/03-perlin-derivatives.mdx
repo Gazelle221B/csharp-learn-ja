@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 8
 module:
-  minutes: 90
+  minutes: 100
   level: 中級
   objectives:
     - 五次の補間曲線の傾きを求められる
@@ -21,7 +21,7 @@ references:
     url: https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/perlin-derivatives/
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import source0 from '../../../../../unity/Assets/PseudorandomSurfaces/03-perlin-derivatives/Scripts/MathExtensions.cs?raw';
@@ -84,6 +84,52 @@ Jasper Flick の「Perlin Derivatives」をもとに、日本語への翻案、U
 ])} />
 
 角のハッシュから0〜1の数を作ったあと、値ノイズでは2倍して1を引きます。この例の角は、ハッシュの下位バイト131と240から得た数です。131なら `2 * 131 / 255 - 1 = 7 / 255`、240なら `225 / 255` です。値だけでなく、微分にもこの2倍が含まれています。
+
+<Exercise
+  id="unity-pseudorandom-surfaces-03-ex1"
+  title="重みの傾きから高さの傾きを求める"
+  starter="unity/pseudorandom-surfaces/03-perlin-derivatives/ex1.starter.cs"
+  solution="unity/pseudorandom-surfaces/03-perlin-derivatives/ex1.cs"
+  hints={[
+    "二つの角の値は、マスの中では変わりません。変わるのは重みだけなので、重みの傾きを、角の値の差の分だけ伸び縮みさせます。",
+    "重みの傾きは、x の四乗の 30 倍から、三乗の 60 倍を引き、二乗の 30 倍を足します。x の二乗でくくると、掛け算を減らせます。高さの傾きは、b から a を引いた差に dt を掛けます。",
+  ]}
+>
+
+`GetWeightSlope` と `GetSlope` の中を書いてください。`a` は左の角の値、`b` は右の角の値です。
+
+X が 0.25 のとき、本文と同じ約 0.1159 と約 0.9017 になります。X が 1 の点は角の真上なので、重みの傾きが 0 です。Unity の面でも、値ノイズの角の場所は平らになります。
+
+**期待される出力**
+
+```text
+[X = 0.25]
+角の値 0.0275 0.8824
+重み 0.1035
+重みの傾き 1.0547
+高さ 0.1159
+高さの傾き 0.9017
+[X = -0.40]
+角の値 0.0588 0.0275
+重み 0.6826
+重みの傾き 1.7280
+高さ 0.0374
+高さの傾き -0.0542
+[X = 2.50]
+角の値 -0.8745 -0.7176
+重み 0.5000
+重みの傾き 1.8750
+高さ -0.7961
+高さの傾き 0.2941
+[X = 1.00]
+角の値 0.8824 -0.8745
+重み 0.0000
+重みの傾き 0.0000
+高さ 0.8824
+高さの傾き 0.0000
+```
+
+</Exercise>
 
 ## 二段の補間を、一方向ずつ調べる
 
@@ -318,7 +364,69 @@ Unity 6000.6 同梱の Job System、Burst 2.0.0、Collections 6.6.0、Mathematic
 
 </details>
 
+## 演習
+
+<Exercise
+  id="unity-pseudorandom-surfaces-03-ex2"
+  title="四隅から X と Z の傾きを求める"
+  starter="unity/pseudorandom-surfaces/03-perlin-derivatives/ex2.starter.cs"
+  solution="unity/pseudorandom-surfaces/03-perlin-derivatives/ex2.cs"
+  hints={[
+    "一方向ずつ調べます。どちらの方向でも、角の寄与が動く分と、重みが替わる分の二つがあります。止めている方向の重みは、ただの数として混ぜます。",
+    "move は、a と b の dx、c と d の dx を z.t で混ぜ、その二つを x.t で混ぜます。change は、right から left を引いた差に x.dt を掛けます。左の列の傾きは、a と b の dz を z.t で混ぜた数に、b.v から a.v を引いた差と z.dt の積を足します。右の列は c と d で同じ計算をします。dx は move と change の和、dz は二つの列の傾きを x.t で混ぜた数です。最後に、両方へ frequency を掛けます。",
+  ]}
+>
+
+`GetNoise` の中の三か所を書いてください。X の傾きの二つの分、Z の傾きに使う左右の列の傾き、最後に返す `dx` と `dz` です。
+
+`x.t` と `z.t` は混ぜる重み、`x.dt` と `z.dt` はその重みの傾きです。値ノイズでは、角の寄与の傾きが 0 なので、重みの替わる分だけが残ります。最後の点は角の真上です。高さは 0 でも、矢印の傾きが残ります。Unity では、ここから作る法線で斜面が明るくなったり暗くなったりします。
+
+**期待される出力**
+
+```text
+[値ノイズ・周波数 1]
+X 0.30・Z 0.60
+寄与の動く分 0.000
+重みの替わる分 -0.014
+左の列の傾き -0.298
+右の列の傾き 1.640
+高さ -0.171
+dx -0.014
+dz 0.018
+[パーリン・周波数 1]
+X 0.30・Z 0.60
+寄与の動く分 -0.444
+重みの替わる分 -1.095
+左の列の傾き -1.550
+右の列の傾き 1.098
+高さ -0.287
+dx -1.539
+dz -1.118
+[パーリン・周波数 4]
+X -0.30・Z 0.45
+寄与の動く分 1.726
+重みの替わる分 -1.085
+左の列の傾き -1.110
+右の列の傾き 0.307
+高さ -0.313
+dx 2.564
+dz 0.900
+[パーリン・周波数 1]
+X 1.00・Z -2.00
+寄与の動く分 -1.407
+重みの替わる分 0.000
+左の列の傾き -0.462
+右の列の傾き 0.183
+高さ 0.000
+dx -1.407
+dz -0.462
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 ### 課題1　重みの端と中央
 

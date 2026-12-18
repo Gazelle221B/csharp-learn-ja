@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 11
 module:
-  minutes: 100
+  minutes: 110
   level: 中級
   objectives:
     - 粒子の発生と寿命を設定できる
@@ -22,7 +22,7 @@ references:
     url: https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/surface-flow/
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import source0 from '../../../../../unity/Assets/PseudorandomSurfaces/06-surface-flow/Scripts/FlowJob.cs?raw';
@@ -161,6 +161,54 @@ X または Z の絶対値が0.5を超えた粒は、正方形の外です。`al
 ![坂を下る設定で動かした平面の粒子。時間がたつと、山から離れて低い谷へ集まります。](../../../../assets/unity/pseudorandom-surfaces/06-surface-flow/plane-downhill.png)
 
 これは、その場所での傾きを直ちに速度へ使う動きです。慣性や加速度を積み重ねる Rigidbody の移動とは、計算する量が違います。ノイズの種・周波数・ドメインの変換は、メッシュと粒でそろえます。回転や拡大を含むドメインでは、前回までと同じ微分用行列で傾きも変換します。
+
+<Exercise
+  id="unity-pseudorandom-surfaces-06-ex1"
+  title="粒を平面へ戻して坂を下らせる"
+  starter="unity/pseudorandom-surfaces/06-surface-flow/ex1.starter.cs"
+  solution="unity/pseudorandom-surfaces/06-surface-flow/ex1.cs"
+  hints={[
+    "粒は前のフレームで面から浮いています。ノイズは、浮いた場所ではなく、変形前の平面の点で読みます。速度は、高さが増える向きと反対です。",
+    "ノイズを読む前に p.y を 0 にします。位置は、X と Z を残し、Y を h に 0.05 を足した数にします。速度は、dx と dz の符号を反対にし、Y を 0 にします。X か Z のどちらかで、MathF.Abs で求めた大きさが 0.5 を超えたら、寿命の割合を 100 にします。",
+  ]}
+>
+
+`UpdateParticle` の TODO を埋めてください。`h`・`dx`・`dz` には、変位の強さを掛けた高さと傾きが入っています。
+
+粒の今の高さは、どれも 0 ではありません。二番目の粒は Z がちょうど −0.5 で、正方形の端にいます。まだ外ではないので、寿命を変えません。三番目から六番目の粒は、正方形の四つの辺から一つずつ外へ出ています。Unity では、次のフレームで粒が速度の分だけ動き、またこの計算で面へ戻ります。
+
+Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[粒 0.10 0.30 0.20]
+位置 0.10 0.25 0.20
+速度 -0.30 0.00 -0.40
+寿命の割合 40.00
+[粒 -0.40 -0.20 -0.50]
+位置 -0.40 0.17 -0.50
+速度 0.40 0.00 0.10
+寿命の割合 40.00
+[粒 0.60 0.10 -0.10]
+位置 0.60 0.13 -0.10
+速度 0.00 0.00 -0.90
+寿命の割合 100.00
+[粒 0.30 -0.40 -0.70]
+位置 0.30 0.27 -0.70
+速度 -0.48 0.00 0.48
+寿命の割合 100.00
+[粒 -0.70 0.10 0.30]
+位置 -0.70 -0.03 0.30
+速度 -0.40 0.00 0.40
+寿命の割合 100.00
+[粒 0.20 -0.30 0.60]
+位置 0.20 0.48 0.60
+速度 -0.70 0.00 -0.50
+寿命の割合 100.00
+```
+
+</Exercise>
 
 ### 球で外向きの成分を取り除く
 
@@ -401,7 +449,59 @@ Unity 6000.6 同梱の Job System、Burst 2.0.0、Collections 6.6.0、Mathematic
 
 </details>
 
+## 演習
+
+<Exercise
+  id="unity-pseudorandom-surfaces-06-ex2"
+  title="球の表面で下る流れと回る流れを作る"
+  starter="unity/pseudorandom-surfaces/06-surface-flow/ex2.starter.cs"
+  solution="unity/pseudorandom-surfaces/06-surface-flow/ex2.cs"
+  hints={[
+    "粒の位置から、まず中心から見た向きだけを取り出します。粒を置く半径と、傾きを割る半径は違います。回る向きは、外向きと傾きの両方に直角です。",
+    "current を normalize に渡して p にします。粒の位置は、1 と h と 0.05 の和を p に掛けます。傾きは、0.05 を含めず、1 に h を足した数で割ります。そこから、p と割った傾きの内積を p に掛けた分を引きます。下る速度は、三つの成分に −1 を掛けます。回る速度は、p、傾きの順に cross へ渡します。",
+  ]}
+>
+
+五か所を書いてください。長さ 1 の向き `p`、`GetPosition`、`GetSurfaceSlope`、`GetDownhill`、`GetCurl` です。`derivatives` には、変位の強さを掛けた傾きが入っています。
+
+「北の端」は本文と同じ値です。下る速度は (−0.3, 0, −0.4)、回る速度は (0.4, 0, −0.3) になります。傾きと回る向きの内積は、どの粒でも 0 です。高さの変わらない向きへ進むので、Unity の粒は山の周りを巡ります。
+
+Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[北の端]
+面の高さ 0.250
+位置 0.000 1.300 0.000
+傾き 0.300 0.000 0.400
+下る -0.300 0.000 -0.400
+回る 0.400 0.000 -0.300
+傾きと回る向きの内積
+ 0.000
+[横の面]
+面の高さ 0.317
+位置 0.820 0.000 1.094
+傾き 0.068 0.569 -0.051
+下る -0.068 -0.569 0.051
+回る -0.456 0.085 0.342
+傾きと回る向きの内積
+ 0.000
+[南の斜面]
+面の高さ -0.325
+位置 -0.207 -0.621 0.311
+傾き 0.162 0.092 0.292
+下る -0.162 -0.092 -0.292
+回る -0.290 0.153 0.113
+傾きと回る向きの内積
+ 0.000
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 ### 課題1　坂を下る速度と回る速度を比べる
 

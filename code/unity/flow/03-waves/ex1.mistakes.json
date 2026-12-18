@@ -1,0 +1,13 @@
+[
+  { "name": "険しさに k を掛けた", "replace": { "steepness / k": "steepness * k" } },
+  { "name": "険しさを、そのまま半径にした", "replace": { "steepness / k": "steepness" } },
+  { "name": "険しさを無視して半径を決めた", "replace": { "steepness / k": "1f / k" } },
+  { "name": "速さの平方根を取っていない", "replace": { "MathF.Sqrt(9.8f / k)": "9.8f / k" } },
+  { "name": "速さで k を掛けた", "replace": { "MathF.Sqrt(9.8f / k)": "MathF.Sqrt(9.8f * k)" } },
+  { "name": "時間を入れていない", "replace": { "x - speed * time": "x" } },
+  { "name": "波を左へ進めた", "replace": { "x - speed * time": "x + speed * time" } },
+  { "name": "進んだ距離に k を掛けていない", "replace": { "k * (x - speed * time)": "k * x - speed * time" } },
+  { "name": "元の X を足していない", "replace": { "x + radius * MathF.Cos(f)": "radius * MathF.Cos(f)" } },
+  { "name": "上下だけに動かした", "replace": { "x + radius * MathF.Cos(f)": "x" } },
+  { "name": "横と上の cos と sin を入れ替えた", "replace": { "radius * MathF.Cos(f)": "radius * MathF.Sin(f)", "movedY = radius * MathF.Sin(f)": "movedY = radius * MathF.Cos(f)" } }
+]

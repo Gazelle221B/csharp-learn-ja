@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 10
 module:
-  minutes: 85
+  minutes: 95
   level: 中級
   objectives:
     - ノイズを足した半径で球の頂点を動かせる
@@ -23,7 +23,7 @@ references:
     url: https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/spherical-elevation/
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import { geodesicOverviewSteps } from '../../../../viz/unity/geodesic-lesson-steps';
@@ -105,6 +105,48 @@ Jasper Flick の「Spherical Elevation」をもとに、日本語への翻案、
 `ProceduralSurface` は各描画部品に `_IsPlane` を渡します。同じマテリアルを二つの物体で使っても、片方は Y、もう片方は半径の増減を読めます。写真では、球の横や下にも明るい山と赤い谷が現れます。
 
 ![球の半径の増減で色を変えた表示。球の上側と下側の両方に、明るいふくらみと赤いへこみがあります。](../../../../assets/unity/pseudorandom-surfaces/05-spherical-elevation/radius-colors.png)
+
+<Exercise
+  id="unity-pseudorandom-surfaces-05-ex1"
+  title="球の半径を変え、増減を色へ渡す"
+  starter="unity/pseudorandom-surfaces/05-spherical-elevation/ex1.starter.cs"
+  solution="unity/pseudorandom-surfaces/05-spherical-elevation/ex1.cs"
+  hints={[
+    "球では、どの向きの点も中心から同じ割合で遠ざけます。色へ渡すのは、その結果、半径がどれだけ増えたか、減ったかです。",
+    "新しい半径は 1 に h を足した数です。元の位置の長さは 1 なので、X、Y、Z の三つに新しい半径を掛けます。色へ渡す数は、三つの成分の二乗の和を MathF.Sqrt に渡し、最後に 1 を引きます。",
+  ]}
+>
+
+`MoveVertex` と `GetColorValue` の、球のときの計算を書いてください。平面のときの計算は書いてあります。
+
+球の色へ渡す数は、頂点がどの向きにあっても変位と同じになります。Unity でも、球の横や下に、上と同じ色の山と谷が現れます。
+
+Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[球・変位 0.25]
+位置 0.750 1.000 0.000
+色へ渡す数 0.250
+[球・変位 -0.25]
+位置 0.450 0.600 0.000
+色へ渡す数 -0.250
+[球・変位 0.40]
+位置 0.672 -0.840 -0.896
+色へ渡す数 0.400
+[球・変位 0.00]
+位置 0.000 1.000 0.000
+色へ渡す数 0.000
+[平面・変位 0.25]
+位置 0.300 0.250 -0.400
+色へ渡す数 0.250
+[平面・変位 -0.35]
+位置 -0.500 -0.350 0.200
+色へ渡す数 -0.350
+```
+
+</Exercise>
 
 ## 接線を斜面に合わせる
 
@@ -338,7 +380,63 @@ Jasper Flick の「Spherical Elevation」をもとに、日本語への翻案、
 
 </details>
 
+## 演習
+
+<Exercise
+  id="unity-pseudorandom-surfaces-05-ex2"
+  title="球の斜面に合う法線と接線を作る"
+  starter="unity/pseudorandom-surfaces/05-spherical-elevation/ex2.starter.cs"
+  solution="unity/pseudorandom-surfaces/05-spherical-elevation/ex2.cs"
+  hints={[
+    "傾きを新しい半径に合わせてから、外向きに伸びる分を取り除きます。法線は外向きから斜面の分だけ倒し、接線は斜面に沿うように外向きへ起こします。",
+    "傾きを、1 に h を足した数で割ります。dot で p と傾きの内積を求め、p にその数を掛けて傾きから引くと、面に沿う傾きになります。法線は、p から面に沿う傾きを引いて normalize に渡します。接線は、tangent と slope の内積を p に掛け、tangent に足して normalize に渡します。",
+  ]}
+>
+
+四つのメソッドの中を書いてください。傾きを半径で割る `GetSlope`、外向きの分を取り除く `ProjectToPlane`、`GetNormal`、`GetTangent` です。`p` は元の球の頂点で、長さが 1 です。
+
+「北の端」は本文の図と同じ値です。二番目は半径が 1 より小さくなるので、傾きが元より急になります。最後の球には接線がありませんが、法線は求められます。Unity では、この法線で球の起伏に明暗が付きます。
+
+Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[北の端]
+位置 0.000 1.250 0.000
+傾き 0.300 0.600 0.400
+面に沿う傾き
+ 0.300 0.000 0.400
+法線 -0.268 0.894 -0.358
+接線 0.958 0.287 0.000
+[へこんだ横の面]
+位置 0.480 0.000 0.640
+傾き 0.500 -0.750 -0.375
+面に沿う傾き
+ 0.500 -0.750 -0.375
+法線 0.072 0.537 0.841
+接線 0.996 0.000 -0.085
+[斜めの接線]
+位置 0.720 0.900 0.960
+傾き -0.600 0.200 0.500
+面に沿う傾き
+ -0.673 0.109 0.403
+法線 0.904 0.385 0.186
+接線 0.292 -0.874 0.389
+[接線のない球]
+位置 0.600 -0.750 -0.800
+傾き 0.400 0.800 -0.200
+面に沿う傾き
+ 0.477 0.704 -0.302
+法線 0.002 -0.968 -0.251
+接線なし
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 ### 課題1　元の球の内側へ動かす
 

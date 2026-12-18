@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 9
 module:
-  minutes: 100
+  minutes: 110
   level: 上級
   objectives:
     - 流れる方向と読む位置の回転を結び付けられる
@@ -22,7 +22,7 @@ references:
     url: https://catlikecoding.com/unity/tutorials/flow/directional-flow/
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import mathSource from '../../../../../unity/Assets/Flow/02-directional-flow/Scripts/FlowMath.cs?raw';
@@ -78,6 +78,46 @@ Jasper Flick の「Directional Flow」をもとに、日本語の説明と図解
 ])} />
 
 ![流れの画像を色として表示した水面。赤と緑が場所ごとの方向、青が速さです。明るさだけから向きを決めず、二方向の値を組にして読みます。](../../../../assets/unity/flow/02-directional-flow/alignment.png)
+
+<Exercise
+  id="unity-flow-02-ex1"
+  title="模様と傾きを流れの向きへ回す"
+  starter="unity/flow/02-directional-flow/ex1.starter.cs"
+  solution="unity/flow/02-directional-flow/ex1.cs"
+  hints={[
+    "読む座標と、読み出した傾きは、互いに逆の向きへ回します。水が前へ進む分は、回した後の V だけから引きます。",
+    "読む U は、d.y と U の積から、d.x と V の積を引きます。読む V は、d.x と U の積に d.y と V の積を足し、time と speed の積を引きます。その後で、両方に tiling を掛けます。傾きの横は、d.y と横の積に d.x と縦の積を足します。縦は、d.y と縦の積から d.x と横の積を引きます。",
+  ]}
+>
+
+`GetDirectionalUV` と `RotateSlope` の中を書いてください。`d` は、長さを 1 にそろえた流れの向きです。流れのない所では、上向きを使います。
+
+右向きでは、本文の図と同じ (−1.2, −2.4) を読みます。上向きでは、模様も傾きも回りません。Unity では、傾きも一緒に回すことで、波紋の見た目と光の当たり方がそろいます。
+
+Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[右]
+向き 1.000 0.000
+読む UV -1.200 -2.400
+傾き 0.200 -0.100
+[上]
+向き 0.000 1.000
+読む UV 0.600 -1.800
+傾き 0.100 0.200
+[左下]
+向き -0.600 -0.800
+読む UV 0.240 -4.320
+傾き -0.200 -0.100
+[向きのない所]
+向き 0.000 1.000
+読む UV 0.600 -0.300
+傾き 0.100 0.200
+```
+
+</Exercise>
 
 ## 水面を区画に分ける
 
@@ -165,7 +205,65 @@ Built-in RPのサーフェスシェーダーを、URP 17.6の頂点・画素を�
 <details><summary>Scripts/FlowScene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/FlowScene.cs" /></details>
 <details><summary>Shaders/DirectionalFlow.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/DirectionalFlow.shader" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-flow-02-ex2"
+  title="四つの区画と二つの格子を混ぜる"
+  starter="unity/flow/02-directional-flow/ex2.starter.cs"
+  solution="unity/flow/02-directional-flow/ex2.cs"
+  hints={[
+    "重みは、その組の中央で最も大きくなります。重みと中央の場所には、同じずれを入れます。二つの格子は、最後に同じ割合で混ぜます。",
+    "重みでは、position に resolution を掛けて gridShift を足した数を p とします。MathF.Floor は整数へ切り捨てるので、小数部分は p - MathF.Floor(p) です。それを 2 倍して 1 を引き、MathF.Abs で大きさにした数が t です。cell が 0 なら 1 から t を引いた数、1 なら t を返します。中央は、position に resolution を掛けた数へ、cell の半分と gridShift を足してから MathF.Floor で切り捨てます。次に、1 から cell を引いた数の半分を足し、gridShift を引いて、resolution で割ります。最後に、傾きの x と y、高さの三つとも、a と b を足して 0.5 を掛けます。",
+  ]}
+>
+
+三か所を書いてください。一方向の重みを返す `GetWeight`、区画の中央を返す `GetCenter`、二つの格子を混ぜる `mixed` です。縦と横の重みを掛ける処理は書いてあります。
+
+A〜D の行には、重みと、流れを読む場所の U、V が並びます。最初の場所では、一重目の重みが本文の図と同じです。どちらの格子でも、四つの重みの合計は 1 です。
+
+二番目の場所は U が負です。0 の側へ切り捨てると、隣の区画を選んでしまいます。Unity では、この二つの格子の平均で、四角い光のむらが目立ちにくくなります。
+
+Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[UV 0.1250 0.1375]
+区画数 10
+一重目の格子
+A 0.3750 0.1500 0.1500
+B 0.3750 0.1000 0.1500
+C 0.1250 0.1500 0.1000
+D 0.1250 0.1000 0.1000
+二重目の格子
+A 0.7500 0.1250 0.1250
+B 0.0000 0.1750 0.1250
+C 0.2500 0.1250 0.1750
+D 0.0000 0.1750 0.1750
+傾き 0.0410 0.0329
+高さ 0.1545
+[UV -0.2300 0.3700]
+区画数 3
+一重目の格子
+A 0.1364 -0.1667 0.5000
+B 0.0836 -0.3333 0.5000
+C 0.4836 -0.1667 0.3333
+D 0.2964 -0.3333 0.3333
+二重目の格子
+A 0.6336 -0.2500 0.4167
+B 0.0864 -0.0833 0.4167
+C 0.2464 -0.2500 0.2500
+D 0.0336 -0.0833 0.2500
+傾き 0.0079 0.0075
+高さ 0.1322
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. 右向きの流れ `(1,0)`、速度0.5、時刻1秒、繰り返し3を使います。元のUV `(0.2,0.4)` から、画像を読む位置を順に求めてください。上の回転の図を1秒まで進めて確かめます。
 2. 区画数10、UV `(0.125,0.1375)` の四つの重みを求めます。二重目の格子ではどう変わるでしょうか。重みの図と二重格子の図で比べます。

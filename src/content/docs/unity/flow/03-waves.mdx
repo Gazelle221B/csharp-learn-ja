@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 10
 module:
-  minutes: 100
+  minutes: 110
   level: 上級
   objectives:
     - 波長と経過時間から頂点の高さを求められる
@@ -22,7 +22,7 @@ references:
     url: https://catlikecoding.com/unity/tutorials/flow/waves/
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import mathSource from '../../../../../unity/Assets/Flow/03-waves/Scripts/WaveMath.cs?raw';
@@ -90,6 +90,58 @@ Jasper Flick の「Waves」をもとに、日本語の説明と図解を作り�
 
 山が元の位置へ戻るまでの秒数は、波長を速さで割ります。波長10なら約2.532秒です。二つの波を同時に繰り返す映像にしたいときは、例えば波長64と16を選べます。長い波が一周する約6.406秒の間に、短い波は二周するので、両方が最初の形へ戻ります。
 
+<Exercise
+  id="unity-flow-03-ex1"
+  title="一つの波で点を円に沿って動かす"
+  starter="unity/flow/03-waves/ex1.starter.cs"
+  solution="unity/flow/03-waves/ex1.cs"
+  hints={[
+    "波長から求めた k が、円の半径と波の速さの両方を決めます。点は元の場所を中心に回るので、元の X を残します。",
+    "半径は、険しさを k で割ります。速さは、9.8 を k で割り、MathF.Sqrt へ渡します。角度 f は、x から speed と time の積を引き、k を掛けます。横は x に半径と cos の積を足し、上は半径と sin の積にします。",
+  ]}
+>
+
+`GetRadius` と `GetSpeed` の中、動いた後の `movedX` と `movedY` を書いてください。`k` は 2π を波長で割った数です。
+
+二番目の点は、ちょうど山の頂上にいます。険しさを半分にすると、波の速さを変えずに高さだけが半分になります。波長が 10 から 40 になると、速さも一周の秒数も 2 倍です。Unity では、格子のすべての頂点がこの計算で動きます。
+
+**期待される出力**
+
+```text
+[X 0.0・0.0 秒]
+険しさ 0.50・波長 10
+半径 0.796
+速さ 3.949
+一周 2.532 秒
+位置 0.796 0.000
+[X 2.5・0.0 秒]
+険しさ 0.50・波長 10
+半径 0.796
+速さ 3.949
+一周 2.532 秒
+位置 2.500 0.796
+[X 2.5・0.0 秒]
+険しさ 0.25・波長 10
+半径 0.398
+速さ 3.949
+一周 2.532 秒
+位置 2.500 0.398
+[X 3.0・1.2 秒]
+険しさ 0.50・波長 40
+半径 3.183
+速さ 7.899
+一周 5.064 秒
+位置 4.672 -2.708
+[X -4.0・0.7 秒]
+険しさ 0.30・波長 16
+半径 0.764
+速さ 4.996
+一周 3.203 秒
+位置 -4.749 -0.150
+```
+
+</Exercise>
+
 ## 曲がった面の上向きを計算する
 
 点の高さを変えただけでは、明るさは平らな面のままです。面が光をどの向きで受けるかには、**法線**という上向きの矢印を使います。[面の高さと傾き](/unity/pseudorandom-surfaces/01-surface-elevation/)と同じく、今回も変形後の斜面へ合わせて計算し直します。
@@ -156,7 +208,63 @@ Built-in RPのSurface Shaderを、URP 17.6のHLSLへ置き換えました。色�
 <details><summary>Scripts/WaveSurface.cs</summary><Code code={surfaceSource} lang="csharp" title="Scripts/WaveSurface.cs" /></details>
 <details><summary>Shaders/Waves.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/Waves.shader" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-flow-03-ex2"
+  title="三つの波を足して法線を作る"
+  starter="unity/flow/03-waves/ex2.starter.cs"
+  solution="unity/flow/03-waves/ex2.cs"
+  hints={[
+    "どの波も、変形前の同じ点から計算します。平らな面の二本の接線は始めに一度だけ用意してあるので、波ごとの差だけを足します。",
+    "向きの二つの数を、その長さで割って dx と dz にします。f は、dx と point.x の積に dz と point.z の積を足し、speed と time の積を引き、k を掛けます。X 方向の接線には、横へ −dx・dx・s・sin、上へ dx・s・cos、奥へ −dx・dz・s・sin を足します。Z 方向の接線には、横へ −dx・dz・s・sin、上へ dz・s・cos、奥へ −dz・dz・s・sin を足します。半径は s を k で割ります。移動は、横が dx と半径と cos の積、上が半径と sin の積、奥が dz と半径と cos の積です。法線は、binormal、tangent の順に cross へ渡し、normalize で長さを 1 にします。",
+  ]}
+>
+
+三か所を書いてください。移動量を足す一行、一つの波を計算する `GetOffset` の中、`GetNormal` です。`tangent` は X 方向、`binormal` は Z 方向の接線です。
+
+「三つの波」は、本文の図と同じ波です。X と Z の移動は約 0.965 になります。険しさが 0 の波では、点は動かず、法線が真上を向きます。最後の波は、向きの長さが 1 ではありません。Unity では、この位置と法線を、色と影の両方の描画に使います。
+
+Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[険しさ 0]
+位置 2.000 0.000 -1.000
+X 方向の接線
+ 1.000 0.000 0.000
+Z 方向の接線
+ 0.000 0.000 1.000
+法線 0.000 1.000 0.000
+[三つの波]
+位置 0.965 0.000 0.965
+X 方向の接線
+ 1.000 0.606 0.000
+Z 方向の接線
+ 0.000 0.356 1.000
+法線 -0.496 0.818 -0.291
+[時間を進める]
+位置 1.784 -1.535 -2.837
+X 方向の接線
+ 1.486 0.178 0.054
+Z 方向の接線
+ 0.054 -0.206 1.266
+法線 -0.123 0.979 0.164
+[斜めの一つの波]
+位置 -1.873 1.126 0.831
+X 方向の接線
+ 0.788 0.066 0.283
+Z 方向の接線
+ 0.283 -0.089 0.623
+法線 -0.156 0.965 0.209
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. 波長10、険しさ0.25の一波で、時刻0秒、元のX=2.5の高さを求めてください。険しさ0.5の図と比べ、横の山の間隔が変わるかも答えてください。
 2. 波長64と16の二波について、長い波が一周する間に短い波が何周するか求めます。波長が4倍のとき、速さと一周の秒数がそれぞれ何倍になるかを順に考えてください。

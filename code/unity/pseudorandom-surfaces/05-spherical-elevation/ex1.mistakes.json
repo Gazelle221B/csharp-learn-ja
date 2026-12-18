@@ -1,0 +1,13 @@
+[
+  { "name": "球でも Y だけを変位に置き換えた", "replace": { "return new float3(p.x * radius, p.y * radius, p.z * radius);": "return new float3(p.x, h, p.z);" } },
+  { "name": "Y に変位を足した", "replace": { "return new float3(p.x * radius, p.y * radius, p.z * radius);": "return new float3(p.x, p.y + h, p.z);" } },
+  { "name": "元の半径 1 を足していない", "replace": { "1f + h": "h" } },
+  { "name": "半径から変位を引いた", "replace": { "1f + h": "1f - h" } },
+  { "name": "負の変位でもふくらませた", "replace": { "1f + h": "1f + MathF.Abs(h)" } },
+  { "name": "Z だけ半径を掛けていない", "replace": { "p.z * radius": "p.z" } },
+  { "name": "三つの座標に変位を足した", "replace": { "p.x * radius, p.y * radius, p.z * radius": "p.x + h, p.y + h, p.z + h" } },
+  { "name": "元の半径 1 を引いていない", "replace": { "p.z * p.z) - 1f": "p.z * p.z)" } },
+  { "name": "平方根を取っていない", "replace": { "return MathF.Sqrt(p.x * p.x + p.y * p.y + p.z * p.z) - 1f;": "return p.x * p.x + p.y * p.y + p.z * p.z - 1f;" } },
+  { "name": "球でも Y を色へ渡した", "replace": { "return MathF.Sqrt(p.x * p.x + p.y * p.y + p.z * p.z) - 1f;": "return p.y;" } },
+  { "name": "Y を除いて長さを測った", "replace": { "p.x * p.x + p.y * p.y + p.z * p.z": "p.x * p.x + p.z * p.z" } }
+]

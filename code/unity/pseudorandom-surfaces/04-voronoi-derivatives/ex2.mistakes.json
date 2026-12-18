@@ -1,0 +1,17 @@
+[
+  { "name": "傾きに重みを掛けずに足した", "replace": { "weight * sample.dx": "sample.dx", "weight * sample.dz": "sample.dz" } },
+  { "name": "遠いほど重くした", "replace": { "MathF.Exp(-10f * sample.v)": "MathF.Exp(10f * sample.v)" } },
+  { "name": "滑らかさの 10 を掛けていない", "replace": { "MathF.Exp(-10f * sample.v)": "MathF.Exp(-sample.v)" } },
+  { "name": "前の点の重みを残していない", "replace": { "sum.v += weight": "sum.v = weight" } },
+  { "name": "合計した傾きを割っていない", "replace": { "sum.dx / sum.v": "sum.dx", "sum.dz / sum.v": "sum.dz" } },
+  { "name": "log の後の符号を忘れた", "replace": { "MathF.Log(sum.v) / -10f": "MathF.Log(sum.v) / 10f" } },
+  { "name": "log の後に 10 で割っていない", "replace": { "MathF.Log(sum.v) / -10f": "-MathF.Log(sum.v)" } },
+  { "name": "離れた二つも混ぜた", "replace": { "MathF.Max(0f, 1f - MathF.Abs(a.v - b.v) / s)": "1f - MathF.Abs(a.v - b.v) / s" } },
+  { "name": "前の結果が大きいとき、差が負のまま", "replace": { "MathF.Abs(a.v - b.v)": "(a.v - b.v)" } },
+  { "name": "近さを二乗していない", "replace": { "s * h * h / 4f": "s * h / 4f" } },
+  { "name": "引く量を 4 で割っていない", "replace": { "s * h * h / 4f": "s * h * h" } },
+  { "name": "高さだけ混ぜて、傾きは近い方のまま", "replace": { "    min.dx -= sign * (a.dx - b.dx) * h / 2f;\n    min.dz -= sign * (a.dz - b.dz) * h / 2f;\n": "" } },
+  { "name": "どちらが近くても同じ符号にした", "replace": { "a.v <= b.v ? 1f : -1f": "1f" } },
+  { "name": "傾きを、平均ではなく差の分だけ動かした", "replace": { "(a.dx - b.dx) * h / 2f": "(a.dx - b.dx) * h", "(a.dz - b.dz) * h / 2f": "(a.dz - b.dz) * h" } },
+  { "name": "同じ距離のとき、選んだ側と違う符号にした", "replace": { "a.v <= b.v": "a.v < b.v" } }
+]
