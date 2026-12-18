@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { createProcessor } from '@mdx-js/mdx';
 import remarkFrontmatter from 'remark-frontmatter';
 import { getProblemRunOptions, gradeProblemCase } from '../src/lib/problem-grading.mjs';
+import { createExerciseBatch } from './exercise-batch.mjs';
+import { isMain } from './is-main.mjs';
 import { collectProblemFiles, describeMismatches, readProblemTests, stageProblemFiles } from './problem-tests.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -172,25 +174,69 @@ async function makeWorkingDirectory(prefix) {
     return directory;
 }
 
-async function verifyFile(file, buildOnly = file.endsWith('.starter.cs')) {
+/** Whether the source has a `#:` line (`#:property`, `#:package`, ...), which only the dotnet CLI understands. */
+export const hasFileDirective = (source) => /^\s*#:/m.test(source);
+
+/**
+ * Compiles every plain .cs file in one pass. Starting `dotnet build` for each file would take longer than CI allows.
+ * Projects and files with `#:` lines need MSBuild, so `build` runs `dotnet build` for those.
+ * `build(file)` returns `{ ok, log, runArgs }`, where `runArgs` are the dotnet arguments that run the program.
+ * Call `cleanup` at the end, even when `compile` fails. `batched` counts the files compiled in one pass.
+ */
+export async function createPrograms(files, options = {}) {
+    const batch = createExerciseBatch('verify-code', { ...options, fileBased: true });
+    const artifacts = new Map();
+    const sources = await Promise.all(files.map((file) => file.endsWith('.cs') ? optionalText(file) : undefined));
+    for (const [index, file] of files.entries()) {
+        const source = sources[index];
+        // A missing file also goes to `dotnet build`, which reports it.
+        if (source !== undefined && !hasFileDirective(source)) {
+            artifacts.set(file, batch.add(source.replace(/^\uFEFF/, ''), { path: file }).artifact);
+        }
+    }
+
+    async function build(file) {
+        const artifact = artifacts.get(file);
+        if (artifact) {
+            const { ok, dllPath, log } = await artifact();
+            return { ok, log, runArgs: [dllPath] };
+        }
+        // Build separately so compiler warnings never become application stdout.
+        const result = await executeDotnet(['build', file, '--nologo', '--verbosity', 'quiet']);
+        const option = path.extname(file) === '.csproj' ? '--project' : '--file';
+        return {
+            ok: result.ok,
+            log: result.output + result.errors,
+            runArgs: ['run', option, file, '--no-build', '--no-launch-profile'],
+        };
+    }
+
+    return {
+        batched: artifacts.size,
+        compile: async () => { if (artifacts.size) await batch.compile(); },
+        build,
+        cleanup: batch.cleanup,
+        get directory() { return batch.directory; },
+    };
+}
+
+async function verifyFile(programs, file, buildOnly = file.endsWith('.starter.cs')) {
     const label = display(file);
-    // Build separately so compiler warnings never become application stdout.
-    const build = await executeDotnet(['build', file, '--nologo', '--verbosity', 'quiet']);
+    const build = await programs.build(file);
     if (!build.ok) {
-        failures.push(label + ' のビルドに失敗\n' + build.output + build.errors);
+        failures.push(label + ' のビルドに失敗\n' + build.log);
         return;
     }
     if (buildOnly) {
         console.log('成功 ' + label + ' (ビルドのみ)');
         return;
     }
-    const project = path.extname(file) === '.csproj';
     const stem = file.slice(0, -path.extname(file).length);
     const input = await optionalText(stem + '.in') ?? '';
     // Examples may write files (week 6 does). Run each one in its own folder so nothing lands in the repository.
     const workingDirectory = await makeWorkingDirectory('cslearn-example-');
     const execution = await executeDotnet(
-        ['run', project ? '--project' : '--file', file, '--no-build', '--no-launch-profile'],
+        build.runArgs,
         input,
         10_000,
         workingDirectory,
@@ -207,15 +253,15 @@ async function verifyFile(file, buildOnly = file.endsWith('.starter.cs')) {
     console.log('成功 ' + label + (expected === undefined ? ' (実行)' : ' (出力一致)'));
 }
 
-async function verifyProblem(testsFile) {
+async function verifyProblem(programs, testsFile) {
     const tests = await readProblemTests(testsFile);
     const directory = path.dirname(testsFile);
     const solution = path.join(directory, 'solution.cs');
     const starter = path.join(directory, 'starter.cs');
-    await verifyFile(starter, true);
-    const build = await executeDotnet(['build', solution, '--nologo', '--verbosity', 'quiet']);
+    await verifyFile(programs, starter, true);
+    const build = await programs.build(solution);
     if (!build.ok) {
-        failures.push(display(solution) + ' のビルドに失敗\n' + build.output + build.errors);
+        failures.push(display(solution) + ' のビルドに失敗\n' + build.log);
         return;
     }
     for (const test of tests) {
@@ -225,7 +271,7 @@ async function verifyProblem(testsFile) {
             const options = getProblemRunOptions(test);
             await stageProblemFiles(workingDirectory, options.files);
             const execution = await executeDotnet(
-                ['run', '--file', solution, '--no-build', '--no-launch-profile'],
+                build.runArgs,
                 test.stdin ?? '',
                 10_000,
                 workingDirectory,
@@ -276,17 +322,27 @@ async function main() {
     const concurrency = Math.min(availableParallelism(), jobs.length, 8);
     console.log('C# 検証 ' + allFiles.length + ' ファイル / プロジェクト ' + projects.length +
         ' 件 / 課題 ' + testsFiles.length + ' 件 / 並列数 ' + concurrency);
-    let next = 0;
-    await Promise.all(Array.from({ length: concurrency }, async () => {
-        while (next < jobs.length) {
-            const { file, verify } = jobs[next++];
-            try {
-                await verify(file);
-            } catch (error) {
-                failures.push(display(file) + ' の検証に失敗。' + error.message);
+    const programs = await createPrograms([...new Set([...allFiles, ...projects, ...problemSources])].sort());
+    try {
+        console.log('まとめてコンパイル ' + programs.batched + ' ファイル');
+        await programs.compile();
+        let next = 0;
+        await Promise.all(Array.from({ length: concurrency }, async () => {
+            while (next < jobs.length) {
+                const { file, verify } = jobs[next++];
+                try {
+                    await verify(programs, file);
+                } catch (error) {
+                    failures.push(display(file) + ' の検証に失敗。' + error.message);
+                }
             }
-        }
-    }));
+        }));
+    } catch (error) {
+        failures.push(error.message);
+    } finally {
+        // Report a cleanup problem together with the other failures instead of hiding them.
+        await programs.cleanup().catch((error) => failures.push('一時フォルダーを消せません。' + error.message));
+    }
     if (failures.length) {
         console.error('\n失敗 ' + failures.length + ' 件\n\n' + failures.join('\n\n'));
         process.exitCode = 1;
@@ -295,7 +351,9 @@ async function main() {
     }
 }
 
-main().catch((error) => {
-    console.error('検証を開始できません。' + error.message);
-    process.exitCode = 1;
-});
+if (isMain(import.meta)) {
+    main().catch((error) => {
+        console.error('検証を開始できません。' + error.message);
+        process.exitCode = 1;
+    });
+}

@@ -117,7 +117,7 @@ import { Run, Exercise, Quiz, Summary } from '../../../components';
 - アクセシビリティ: ボタンに aria-label、正誤は色だけでなく文字とアイコンでも示す。
 
 ## 検証(`npm run verify`)
-- `code/` 配下の全 `.cs` について、`.starter.cs` 以外をすべて実行する。`.NET 10` の file-based app として `dotnet run <file>` で実行する(暗黙の using はコンソールアプリと同じ)。
+- `code/` 配下の全 `.cs` について、`.starter.cs` 以外をすべて実行する。`.NET 10` の file-based app (`dotnet run <file>`)と同じ設定で実行する(暗黙の using はコンソールアプリと同じ)。1 つずつビルドすると CI の制限時間に収まらないので、`tools/exercise-batch.mjs` でまとめてコンパイルし、できた `.dll` を 1 つずつ別のプロセスで動かす。`#:` の行があるファイルと `.local.csproj` は、`dotnet build` と `dotnet run` を使う。
 - `.out` があれば出力を比較し、不一致は失敗。`.in` があれば標準入力に渡す。
 - `.starter.cs` はコンパイルが通ること(未完成の `// TODO` があってよいが構文エラーは不可)だけを確認する。
 - MDX 中の `src=` / `starter=` / `solution=` が指すファイルが実在することも確認する。

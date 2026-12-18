@@ -74,10 +74,10 @@ async function removeStaleFolders(cacheDir) {
   }));
 }
 
-function dotnet(args, { cwd, timeout, stdin = '' }) {
+function dotnet(args, { cwd, timeout, stdin = '', extraEnv }) {
   return new Promise((resolve) => {
     let timedOut = false;
-    const child = execFile('dotnet', args, { cwd, env, maxBuffer, killSignal: 'SIGKILL', windowsHide: true }, (error, stdout, stderr) => {
+    const child = execFile('dotnet', args, { cwd, env: { ...env, ...extraEnv }, maxBuffer, killSignal: 'SIGKILL', windowsHide: true }, (error, stdout, stderr) => {
       clearTimeout(timer);
       children.delete(child);
       // 起動できない・出力が多すぎるなど、プログラムの終了コード以外の失敗は、理由も残す。
@@ -100,6 +100,33 @@ function dotnet(args, { cwd, timeout, stdin = '' }) {
 }
 
 /**
+ * `dotnet run ファイル.cs` と同じ実行時の設定を、空のファイルを 1 つビルドして調べる。
+ * .cs だけのアプリは、プロジェクトのアプリと設定が違う(たとえば、JSON の変換にリフレクションを使えない)。
+ */
+async function readFileBasedConfig(work) {
+  const directory = path.join(work, 'probe');
+  await mkdir(directory);
+  await writeFile(path.join(directory, 'probe.cs'), 'return;\n');
+  // dotnet がビルドの記録を置く場所も、一時フォルダーの中にして、後に残さない(Windows は TMP、ほかは XDG_DATA_HOME)。
+  const extraEnv = { TMP: directory, TEMP: directory, TMPDIR: directory, XDG_DATA_HOME: directory };
+  const result = await dotnet(['build', 'probe.cs', '--nologo', '--verbosity', 'quiet', '--output', path.join(directory, 'out'),
+    `-p:ArtifactsPath=${path.join(directory, 'artifacts')}`], { cwd: directory, timeout: 300_000, extraEnv });
+  if (!result.ok) throw new Error(`.cs だけのアプリの設定を調べられません${result.timedOut ? '(時間切れ)' : ''}。\n${result.log}`);
+  return JSON.parse(await readFile(path.join(directory, 'out/probe.runtimeconfig.json'), 'utf8'));
+}
+
+/** 実行時の設定のうち、元のファイルの場所を、実際のものに合わせる。 */
+function configFor(config, file) {
+  const properties = { ...config.runtimeOptions.configProperties };
+  for (const [name, value] of [['EntryPointFilePath', file], ['EntryPointFileDirectoryPath', file && path.dirname(file)]]) {
+    if (!(name in properties)) continue;
+    if (value) properties[name] = value;
+    else delete properties[name];
+  }
+  return JSON.stringify({ runtimeOptions: { ...config.runtimeOptions, configProperties: properties } });
+}
+
+/**
  * テストファイル 1 つ分の答案をまとめる。使い方は次の順。
  * 1. `add(source)` で、動かす答案をすべて登録する(`describe` の中でよい)。`source` は文字列か、それを返す関数。
  * 2. `before(() => batch.compile())` で、まとめてコンパイルする。
@@ -108,17 +135,20 @@ function dotnet(args, { cwd, timeout, stdin = '' }) {
  * 一時フォルダーは毎回別に作るので、ほかのテストファイルと同時に動かしても混ざらない。
  * `cleanup` を呼ぶ前にプロセスが終わっても、一時フォルダーは残さない。
  * `cacheDir` は、一時フォルダーを作り、残った古いものを消す場所。省略すると `node_modules/.cache`。
+ * `fileBased` を true にすると、プロジェクトのアプリではなく、`dotnet run ファイル.cs` と同じ設定で動かす。
  */
-export function createExerciseBatch(prefix, { cacheDir = defaultCacheDir } = {}) {
+export function createExerciseBatch(prefix, { cacheDir = defaultCacheDir, fileBased = false } = {}) {
   const cache = path.resolve(cacheDir); // dotnet は別のフォルダーで動かすので、相対パスのままでは使えない。
   const jobs = [];
   let started = false;
   let work;
-  let bin;
 
-  function add(source) {
+  const dllPath = (job) => path.join(work, job.name, `${job.name}.dll`);
+
+  /** `path` は元のファイルの絶対パス。渡すと、エラーと例外の表示に、その場所と行番号が出る。 */
+  function add(source, { path: file } = {}) {
     if (started) throw new Error('答案は、コンパイルを始める前に登録してください。');
-    const job = { name: `j${jobs.length}`, source, runs: 0 };
+    const job = { name: `j${jobs.length}`, source, file, runs: 0 };
     jobs.push(job);
 
     /** コンパイルの結果。`source` が投げた例外は、登録した答案を使うテストで投げ直す。 */
@@ -128,18 +158,25 @@ export function createExerciseBatch(prefix, { cacheDir = defaultCacheDir } = {})
       return { ...job.build };
     }
 
+    /**
+     * コンパイルの結果と、できた .dll の絶対パス(できなければ undefined)。
+     * `dotnet <dllPath>` だけで、好きなフォルダーから動かせる。`cleanup` を呼ぶまで残る。
+     */
+    async function artifact() {
+      const { ok, log } = await build();
+      return { ok, dllPath: ok ? dllPath(job) : undefined, log };
+    }
+
     /** 動かした結果。コンパイルできない答案は、その記録を `log` に入れて返す。`timeout` はミリ秒で、0 なら制限なし。 */
     async function run({ stdin, timeout = 120_000 } = {}) {
       const result = await build();
       if (!result.ok) return { ...result, timedOut: false, stdout: '' };
-      const directory = path.join(work, job.name);
-      const cwd = path.join(directory, `run-${job.runs++}`);
+      const cwd = path.join(work, job.name, `run-${job.runs++}`);
       await mkdir(cwd);
-      return dotnet(['exec', '--runtimeconfig', path.join(bin, 'ExerciseCheck.runtimeconfig.json'),
-        path.join(directory, `${job.name}.dll`)], { cwd, timeout, stdin });
+      return dotnet(['exec', dllPath(job)], { cwd, timeout, stdin });
     }
 
-    return { build, run };
+    return { build, artifact, run };
   }
 
   async function compile() {
@@ -148,7 +185,7 @@ export function createExerciseBatch(prefix, { cacheDir = defaultCacheDir } = {})
     started = true;
     const sources = (await Promise.all(jobs.map(async (job) => {
       try {
-        return { name: job.name, code: await (typeof job.source === 'function' ? job.source() : job.source) };
+        return { name: job.name, path: job.file, code: await (typeof job.source === 'function' ? job.source() : job.source) };
       } catch (error) {
         job.failure = { error };
       }
@@ -158,7 +195,7 @@ export function createExerciseBatch(prefix, { cacheDir = defaultCacheDir } = {})
     await removeStaleFolders(cache);
     work = mkdtempSync(path.join(cache, `exercise-check-${prefix}-${process.pid}-`));
     folders.add(work);
-    bin = path.join(work, 'checker/bin/Debug/net10.0');
+    const bin = path.join(work, 'checker/bin/Debug/net10.0');
     await cp(path.join(root, 'tools/exercise-check'), path.join(work, 'checker'), { recursive: true });
     await writeFile(path.join(work, 'jobs.json'), JSON.stringify(sources));
     for (const args of [
@@ -169,6 +206,11 @@ export function createExerciseBatch(prefix, { cacheDir = defaultCacheDir } = {})
       if (!result.ok) throw new Error(`答案をまとめてコンパイルできません${result.timedOut ? '(時間切れ)' : ''}。\n${result.log}`);
     }
     const results = JSON.parse(await readFile(path.join(work, 'results.json'), 'utf8'));
+    const config = fileBased ? await readFileBasedConfig(work)
+      : JSON.parse(await readFile(path.join(bin, 'ExerciseCheck.runtimeconfig.json'), 'utf8'));
+    // .dll の隣に設定があれば、`dotnet <dllPath>` だけで動く。
+    await Promise.all(jobs.filter((job) => results[job.name]?.ok).map((job) =>
+      writeFile(path.join(work, job.name, `${job.name}.runtimeconfig.json`), configFor(config, job.file))));
     for (const job of jobs) job.build = results[job.name];
   }
 

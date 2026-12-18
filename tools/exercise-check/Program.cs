@@ -1,8 +1,13 @@
 using System.Collections.Concurrent;
+using System.Collections.Immutable;
 using System.Globalization;
+using System.Reflection;
+using System.Text;
 using System.Text.Json;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.Diagnostics;
+using Microsoft.CodeAnalysis.Emit;
 
 // Compile every exercise answer of one test file with one SDK load. Node runs each emitted program separately.
 // Usage: ExerciseCheck <jobs.json> <results.json>. Programs go to <name>/<name>.dll in the current directory.
@@ -25,18 +30,32 @@ var imports = CSharpSyntaxTree.ParseText("""
             global::System.Console.InputEncoding = global::System.Console.OutputEncoding = new global::System.Text.UTF8Encoding(false);
         }
     }
-    """, parseOptions, "__GlobalUsings.g.cs");
+    """, parseOptions, "__GlobalUsings.g.cs", Encoding.UTF8);
 var references = File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "references.txt"))
     .Select(path => MetadataReference.CreateFromFile(path)).ToArray();
-var options = new CSharpCompilationOptions(OutputKind.ConsoleApplication, nullableContextOptions: NullableContextOptions.Enable);
+// The SDK turns these warnings into errors (/warnaserror+:NU1605,SYSLIB0011).
+var options = new CSharpCompilationOptions(OutputKind.ConsoleApplication, nullableContextOptions: NullableContextOptions.Enable,
+    specificDiagnosticOptions: [new("NU1605", ReportDiagnostic.Error), new("SYSLIB0011", ReportDiagnostic.Error)]);
+// dotnet build also runs the SDK's source generators ([GeneratedRegex], [JsonSerializable]) and analyzers.
+// Only errors matter here, so analyzers that never report one by default are left out.
+var loader = new AnalyzerLoader();
+var analyzerFiles = File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "analyzers.txt")).Where(path => path != "")
+    .Select(path => new AnalyzerFileReference(path, loader)).ToArray();
+foreach (var file in analyzerFiles)
+    file.AnalyzerLoadFailed += (_, failure) => throw new InvalidOperationException($"{file.FullPath}: {failure.Message}", failure.Exception);
+var generators = analyzerFiles.SelectMany(file => file.GetGenerators(LanguageNames.CSharp)).ToArray();
+var analyzers = analyzerFiles.SelectMany(file => file.GetAnalyzers(LanguageNames.CSharp))
+    .Where(analyzer => analyzer.SupportedDiagnostics.Any(rule => rule.IsEnabledByDefault && rule.DefaultSeverity == DiagnosticSeverity.Error))
+    .ToImmutableArray();
 var jobs = JsonSerializer.Deserialize<Job[]>(File.ReadAllText(args[0]))!;
 var results = new ConcurrentDictionary<string, Result>();
 Parallel.ForEach(jobs, job =>
 {
-    var tree = CSharpSyntaxTree.ParseText(job.code, parseOptions, job.name + ".cs");
+    var tree = CSharpSyntaxTree.ParseText(job.code, parseOptions, job.path ?? job.name + ".cs", Encoding.UTF8);
     var compilation = CSharpCompilation.Create(job.name, [imports, tree], references, options);
     using var stream = new MemoryStream();
-    var errors = Compile(compilation, stream);
+    // Line numbers in stack traces help only when the source is a real file.
+    var errors = Compile(compilation, stream, job.path is null ? null : new EmitOptions(debugInformationFormat: DebugInformationFormat.Embedded));
     if (errors.Length == 0)
     {
         // A program without .deps.json loads every .dll next to it, so each one gets its own directory.
@@ -48,15 +67,19 @@ Parallel.ForEach(jobs, job =>
 File.WriteAllText(args[1], JsonSerializer.Serialize(results));
 
 // Like csc, stop after the first stage (syntax, declarations, method bodies) that has errors.
-static Diagnostic[] Compile(CSharpCompilation compilation, Stream output)
+Diagnostic[] Compile(CSharpCompilation source, Stream output, EmitOptions? emitOptions)
 {
-    var errors = Errors(compilation.GetParseDiagnostics());
-    if (errors.Length == 0) errors = Errors(compilation.GetDeclarationDiagnostics());
+    var errors = Errors(source.GetParseDiagnostics());
     if (errors.Length > 0) return errors;
-    var result = compilation.Emit(output);
+    CSharpGeneratorDriver.Create(generators.AsEnumerable(), parseOptions: parseOptions)
+        .RunGeneratorsAndUpdateCompilation(source, out var compilation, out var generated);
+    errors = [.. Errors(generated), .. Errors(compilation.GetDeclarationDiagnostics())];
+    if (errors.Length > 0) return errors;
+    var result = compilation.Emit(output, options: emitOptions);
     errors = Errors(result.Diagnostics);
     if (!result.Success && errors.Length == 0) throw new InvalidOperationException("Emit failed without an error.");
-    return errors;
+    if (errors.Length > 0 || analyzers.IsEmpty) return errors;
+    return Errors(compilation.WithAnalyzers(analyzers).GetAnalyzerDiagnosticsAsync().GetAwaiter().GetResult());
 }
 
 static Diagnostic[] Errors(IEnumerable<Diagnostic> diagnostics) =>
@@ -66,5 +89,11 @@ static Diagnostic[] Errors(IEnumerable<Diagnostic> diagnostics) =>
 static string Format(Diagnostic error) =>
     (error.Location == Location.None ? "CSC : " : "") + CSharpDiagnosticFormatter.Instance.Format(error, CultureInfo.InvariantCulture);
 
-record Job(string name, string code);
+record Job(string name, string code, string? path = null);
 record Result(bool ok, string log);
+
+class AnalyzerLoader : IAnalyzerAssemblyLoader
+{
+    public void AddDependencyLocation(string fullPath) { }
+    public Assembly LoadFromPath(string fullPath) => Assembly.LoadFrom(fullPath); // Also finds dependencies in the same directory.
+}
