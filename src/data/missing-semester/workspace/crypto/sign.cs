@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 
-// 署名: 秘密鍵で印を付け、公開鍵で「本人が書き、書き換えられていない」ことを確かめます。
+// 署名: 秘密鍵で印を付け、公開鍵で「組になる秘密鍵で署名され、書き換えられていない」ことを確かめます。
 using ECDsa signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
 byte[] memo = Encoding.UTF8.GetBytes("1000 円を Ada に払う");
 byte[] signature = signer.SignData(memo, HashAlgorithmName.SHA256);

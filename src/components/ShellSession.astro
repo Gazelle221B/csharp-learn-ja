@@ -14,7 +14,7 @@ interface Props {
 const { id, caption, steps: indexes } = Astro.props;
 const steps = readSteps(id, indexes);
 const tasks = goals[id as keyof typeof goals];
-// 動かすたびに変わる所(時間・乱数など)を含む画面には、「例」と添えます。
+// 動かすたびや OS ごとに変わる所(時間・乱数・sha256sum の印など)を含む画面には、「例」と添えます。
 const varies = steps.some((step) => step.varies);
 // 改行で終わらない出力(cat で見たファイルの最後に改行が無いときなど)の後でも、次の $ は新しい行から始めます。
 // Git Bash の既定のプロンプトも、改行してから表示されます。
@@ -30,7 +30,7 @@ const lineEnded = (out: string) => (out.endsWith('\n') ? out : `${out}\n`);
       </div>
       <button class="learn-button" type="button" data-type aria-expanded="false">自分で打つ</button>
     </div>
-    {varies && <p class="shell-varies">時間や乱数など、動かすたびに変わる所は記録したときの例です。</p>}
+    {varies && <p class="shell-varies">時間や乱数、OS の違いなどで変わる所は、記録したときの例です。</p>}
     <pre class="shell-screen" aria-label={`ターミナルの画面。${caption}`}><code>{steps.map((step, i) => {
       const task = tasks[indexes?.[i] ?? i];
       return <span data-goal={typeof task === 'string' ? task : task.goal} data-skip={typeof task !== 'string' && task.skip || undefined}><span class="shell-prompt">{step.dir} $ </span><span class="shell-command">{step.cmd}</span>{'\n'}{step.out && <span class="shell-output">{lineEnded(step.out)}</span>}</span>;

@@ -470,7 +470,7 @@ export const concepts = [
   concept('kdf', 'パスワードから鍵を作る(鍵導出)', { path: ms.security }, ['CryptographicOperations.FixedTimeEquals'], [], ['鍵導出関数', '塩']),
   concept('symmetric-encryption', 'AES で閉じて開ける', { path: ms.security }, ['RandomNumberGenerator.GetBytes', 'nonce'], [], ['共通鍵暗号']),
   concept('public-key', '公開鍵と秘密鍵', { path: ms.security }, [], [], ['公開鍵暗号', '公開鍵', '秘密鍵']),
-  concept('signature', '署名で、書いた人と書き換えを確かめる', { path: ms.security }, ['openssl', 'ssh-keygen'], [], ['署名']),
+  concept('signature', '署名で、署名した鍵と書き換えを確かめる', { path: ms.security }, ['openssl', 'ssh-keygen'], [], ['署名']),
   concept('code-coverage', 'テストで動いた行を数える(カバレッジ)', { path: ms.quality }, [], [], ['カバレッジ']),
   concept('check-script', '確かめる順を 1 つのファイルにまとめる', { path: ms.quality }, ['bash check.sh', 'dotnet format whitespace --folder --verify-no-changes']),
   concept('git-hook', 'Git のフックで commit の前に確かめる', { path: ms.quality }, ['.git/hooks', 'git commit --no-verify'], [], ['フック']),

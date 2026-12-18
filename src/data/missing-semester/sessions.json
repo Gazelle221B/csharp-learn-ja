@@ -1735,7 +1735,7 @@
     "l3-try-code": {
       "steps": [
         {
-          "cmd": "grep -n \"Console.Error\" programs/*.cs",
+          "cmd": "grep -nF \"Console.Error\" programs/*.cs",
           "dir": "~",
           "out": "programs/errors.cs:3:Console.Error.WriteLine(\"注意: これはエラー用の出口です\");\n",
           "status": 0
@@ -3796,13 +3796,19 @@
           "cmd": "echo -n hello | sha256sum",
           "dir": "~",
           "out": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824 *-\n",
-          "status": 0
+          "status": 0,
+          "vary": [
+            " [ *]-$"
+          ]
         },
         {
           "cmd": "echo hello | sha256sum",
           "dir": "~",
           "out": "5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03 *-\n",
-          "status": 0
+          "status": 0,
+          "vary": [
+            " [ *]-$"
+          ]
         },
         {
           "cmd": "echo hello | wc -c",
@@ -4784,13 +4790,37 @@
           "status": 0
         },
         {
-          "cmd": "git diff --quiet Shop.Tests && echo \"テストは元のまま\" || echo \"テストが変わっています\"",
+          "cmd": "git add Shop.Tests",
           "dir": "~/agent/project",
-          "out": "テストが変わっています\n",
+          "out": "",
           "status": 0
         },
         {
-          "cmd": "git restore .",
+          "cmd": "cp Shop.Tests/PriceTests.cs Shop.Tests/NewTests.cs",
+          "dir": "~/agent/project",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "git status --porcelain --untracked-files=all -- Shop.Tests > ../tests.txt && ! grep . ../tests.txt",
+          "dir": "~/agent/project",
+          "out": "M  Shop.Tests/ShippingTests.cs\n?? Shop.Tests/NewTests.cs\n",
+          "status": 1
+        },
+        {
+          "cmd": "echo $?",
+          "dir": "~/agent/project",
+          "out": "1\n",
+          "status": 0
+        },
+        {
+          "cmd": "git restore --source=HEAD --staged --worktree .",
+          "dir": "~/agent/project",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "rm Shop.Tests/NewTests.cs",
           "dir": "~/agent/project",
           "out": "",
           "status": 0
@@ -4802,9 +4832,15 @@
           "status": 0
         },
         {
-          "cmd": "git diff --quiet Shop.Tests && echo \"テストは元のまま\" || echo \"テストが変わっています\"",
+          "cmd": "git status --porcelain --untracked-files=all -- Shop.Tests > ../tests.txt && ! grep . ../tests.txt",
           "dir": "~/agent/project",
-          "out": "テストは元のまま\n",
+          "out": "",
+          "status": 0
+        },
+        {
+          "cmd": "echo $?",
+          "dir": "~/agent/project",
+          "out": "0\n",
           "status": 0
         }
       ]
