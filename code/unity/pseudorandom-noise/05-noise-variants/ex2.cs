@@ -1,6 +1,8 @@
 Show(4, 0.9f);
 Show(4, 1.9f);
+Show(4, 2.9f);
 Show(4, -0.6f);
+Show(4, -1.6f);
 Show(4, -1f);
 Show(3, 1.9f);
 

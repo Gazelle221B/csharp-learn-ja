@@ -6,12 +6,18 @@ Show("傾いた角", 1.7f, new Vector2(0.8f, 0.6f),
     1.5f, new Vector2(0.28f, 0.96f));
 Show("上へはみ出す", 1.5f, new Vector2(0.96f, -0.28f),
     1.8f, new Vector2(-0.28f, 0.96f));
+Show("右へはみ出す", 1.8f, new Vector2(0.96f, -0.28f),
+    1.5f, new Vector2(-0.28f, 0.96f));
 Show("右と上へはみ出す", 1.8f, new Vector2(0.96f, -0.28f),
     1.8f, new Vector2(-0.28f, 0.96f));
 Show("隅 a より左", 1.2f, new Vector2(0.6f, 0.8f),
     1.7f, new Vector2(0f, 1f));
 Show("隅 a より下", 1.7f, new Vector2(1f, 0f),
     1.2f, new Vector2(0.8f, 0.6f));
+Show("左の辺の上", 1.4f, new Vector2(0.6f, 0.8f),
+    1.5f, new Vector2(1f, 0f));
+Show("下の辺の上", 1.4f, new Vector2(0f, 1f),
+    1.5f, new Vector2(0.5f, 0.866f));
 Show("平行", 1.4f, new Vector2(0.6f, 0.8f), 1.6f, new Vector2(0.6f, 0.8f));
 
 // 下辺の交点の X と、左辺の交点の Y を、それぞれの法線と一緒に渡す

@@ -16,7 +16,8 @@ static void Show(string title, VoxelCell cell,
 {
     Console.WriteLine($"[{title}]");
     FeaturePoint junction = cell.Junction(FeaturePoint.Average(ew, ne, nw));
-    Console.WriteLine($"合流点 {junction}");
+    string mark = junction.exists ? "あり" : "なし";
+    Console.WriteLine($"合流点 {junction} 印{mark}");
     cell.FillAB(junction);
     cell.FillC(junction);
     cell.FillD(junction);

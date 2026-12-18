@@ -10,5 +10,6 @@
   { "name": "C の左辺の壁を忘れた", "replace": { "        if (ab == 0) AddHalfSection(c, f, AC);\n": "" } },
   { "name": "D の壁で調べる隣を取り違えた", "replace": { "if (ab == 0) AddHalfSection(d, BD, f);": "if (c == 0) AddHalfSection(d, BD, f);", "if (c == 0) AddHalfSection(d, f, CD);": "if (ab == 0) AddHalfSection(d, f, CD);" } },
   { "name": "D の壁を隣の色で塗った", "replace": { "AddHalfSection(d, f, CD)": "AddHalfSection(ab, f, CD)" } },
-  { "name": "D の壁を逆向きに張った", "replace": { "AddHalfSection(d, BD, f)": "AddHalfSection(d, f, BD)" } }
+  { "name": "D の壁を逆向きに張った", "replace": { "AddHalfSection(d, BD, f)": "AddHalfSection(d, f, BD)" } },
+  { "name": "真ん中を使った点に印を付け忘れた", "replace": { "        f.exists = true;\n": "" } }
 ]

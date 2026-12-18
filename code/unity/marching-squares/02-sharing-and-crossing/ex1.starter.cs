@@ -9,6 +9,8 @@ Show("内側の古い交点", brush, 1f, true, false, 1.3f);
 Show("外側の古い交点", brush, 1f, true, false, 1.8f);
 Show("左で内側の古い交点", brush, 0f, false, true, 0.7f);
 Show("左で外側の古い交点", brush, 0f, false, true, 0.2f);
+Show("左の端が辺より左", brush, 1f, false, true, 1.3f);
+Show("左の端が辺より右", brush, -1f, false, true, none);
 Show("消しゴムの右の端", eraser, 1f, false, true, none);
 Show("両端とも塗り", brush, 1f, true, true, 1.3f);
 

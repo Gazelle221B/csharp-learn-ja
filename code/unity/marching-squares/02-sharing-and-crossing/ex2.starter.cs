@@ -2,7 +2,8 @@
 VoxelGrid grid = new VoxelGrid(2, ["110", "110", "011"]);
 grid.Triangulate();
 
-Console.WriteLine($"キャッシュの長さ {grid.CacheLength}");
+Console.WriteLine($"下のキャッシュの長さ {grid.CacheMinLength}");
+Console.WriteLine($"上のキャッシュの長さ {grid.CacheMaxLength}");
 for (int i = 0; i < grid.vertices.Count; i++)
     Console.WriteLine($"{i}: {grid.vertices[i]}");
 for (int i = 0; i < grid.triangles.Count; i += 3)
@@ -20,7 +21,8 @@ class VoxelGrid
     int[] rowCacheMin, rowCacheMax;
     int edgeCacheMin, edgeCacheMax;
 
-    public int CacheLength => rowCacheMax.Length;
+    public int CacheMinLength => rowCacheMin.Length;
+    public int CacheMaxLength => rowCacheMax.Length;
 
     public VoxelGrid(int resolution, string[] rows)
     {

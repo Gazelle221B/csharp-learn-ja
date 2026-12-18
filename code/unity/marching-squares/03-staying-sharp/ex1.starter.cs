@@ -1,9 +1,13 @@
 // 法線の向きは、右を 0 度、上を 90 度として渡す
 Show("まっすぐ", Direction(0f), Direction(0f));
+Show("ほぼまっすぐ", Direction(0f), Direction(0.5f));
 Show("ゆるい曲がり", Direction(90f), Direction(120f));
 Show("広い角", Direction(80f), Direction(140f));
 Show("直角", Direction(45f), Direction(135f));
 Show("とがった角", Direction(200f), Direction(330f));
+// 60 度の上限と、内積がちょうど同じになる向き
+Vector2 limit = Direction(60f);
+Show("上限ちょうど", Direction(0f), new Vector2(-limit.x, limit.y));
 Show("針のような角", Direction(90f), Direction(269.9f));
 Show("法線が無い", Direction(0f), new Vector2(0f, 0f));
 

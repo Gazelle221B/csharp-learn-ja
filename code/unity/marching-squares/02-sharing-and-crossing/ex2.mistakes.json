@@ -8,5 +8,7 @@
   { "name": "空いた角にも頂点を作った", "replace": { "        if (IsFilled(x + 1, y))\n": "" } },
   { "name": "左の角をもう一度登録した", "replace": { "rowCacheMax[i + 2] = AddVertex(x + 1f, y)": "rowCacheMax[i + 2] = AddVertex(x, y)" } },
   { "name": "左の辺を残していない", "replace": { "        edgeCacheMin = edgeCacheMax;\n": "" } },
-  { "name": "左右の辺を逆に写した", "replace": { "edgeCacheMin = edgeCacheMax;": "edgeCacheMax = edgeCacheMin;" } }
+  { "name": "左右の辺を逆に写した", "replace": { "edgeCacheMin = edgeCacheMax;": "edgeCacheMax = edgeCacheMin;" } },
+  { "name": "下のキャッシュを仮の長さのまま残した", "replace": { "rowCacheMin = new int[resolution * 2 + 1];": "rowCacheMin = new int[99];" } },
+  { "name": "上のキャッシュを仮の長さのまま残した", "replace": { "rowCacheMax = new int[resolution * 2 + 1];": "rowCacheMax = new int[99];" } }
 ]

@@ -1,6 +1,7 @@
 Show(0.25f, 0.5f);
 Show(0.9f, 0.1f);
 Show(-0.7f, -0.6f);
+Show(1.4f, 0.5f);
 Show(0.05f, 0.02f);
 
 static void Show(float x, float z)

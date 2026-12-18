@@ -16,7 +16,8 @@ static void Show(string title, VoxelCell cell,
 {
     Console.WriteLine($"[{title}]");
     FeaturePoint junction = cell.Junction(FeaturePoint.Average(ew, ne, nw));
-    Console.WriteLine($"合流点 {junction}");
+    string mark = junction.exists ? "あり" : "なし";
+    Console.WriteLine($"合流点 {junction} 印{mark}");
     cell.FillAB(junction);
     cell.FillC(junction);
     cell.FillD(junction);
@@ -61,7 +62,7 @@ class VoxelCell
     public FeaturePoint Junction(FeaturePoint f)
     {
         if (f.exists) return f;
-        // TODO: 候補が無いときは、三つの交点の真ん中を使う
+        // TODO: 候補が無いときは、三つの交点の真ん中を使い、印を付ける
 
         return f;
     }

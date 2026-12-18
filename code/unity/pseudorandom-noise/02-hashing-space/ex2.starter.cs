@@ -1,6 +1,7 @@
 ShowSphere(0.6f, 0.3f);
 ShowSphere(0.1f, 0.2f);
 ShowSphere(0.8f, 0.9f);
+ShowSphere(0.1f, 0.8f);
 ShowTorus(0.25f, 0.25f);
 ShowTorus(0.62f, 0.85f);
 ShowTorus(0.17f, 0.4f);

@@ -6,5 +6,7 @@
   { "name": "まっすぐな線を除いていない", "replace": { " && dot > -0.9999f": "" } },
   { "name": "針のような角を除いていない", "replace": { " && dot < 0.9999f": "" } },
   { "name": "角度の上限を使っていない", "replace": { "dot >= sharpFeatureLimit && ": "" } },
-  { "name": "どれか一つで角とみなした", "replace": { "dot >= sharpFeatureLimit && dot > -0.9999f && dot < 0.9999f": "dot >= sharpFeatureLimit || dot > -0.9999f && dot < 0.9999f" } }
+  { "name": "どれか一つで角とみなした", "replace": { "dot >= sharpFeatureLimit && dot > -0.9999f && dot < 0.9999f": "dot >= sharpFeatureLimit || dot > -0.9999f && dot < 0.9999f" } },
+  { "name": "上限ちょうどの角を除いた", "replace": { "dot >= sharpFeatureLimit": "dot > sharpFeatureLimit" } },
+  { "name": "ほぼまっすぐな線を除いていない", "replace": { "dot > -0.9999f": "dot > -1f" } }
 ]

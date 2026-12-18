@@ -10,5 +10,7 @@
   { "name": "角を逆の向きに戻した", "replace": { "x - (lx - unskew), dz = z - (lz - unskew)": "x - (lx + unskew), dz = z - (lz + unskew)" } },
   { "name": "一次元の範囲 1 を使った", "replace": { "0.5f - dx * dx - dz * dz": "1f - dx * dx - dz * dz" } },
   { "name": "8 倍を忘れた", "replace": { "8f * MathF.Max(0f, f * f * f)": "MathF.Max(0f, f * f * f)" } },
-  { "name": "届かない角の負の重みを残した", "replace": { "8f * MathF.Max(0f, f * f * f)": "8f * f * f * f" } }
+  { "name": "届かない角の負の重みを残した", "replace": { "8f * MathF.Max(0f, f * f * f)": "8f * f * f * f" } },
+  { "name": "三つ目の角を、端数ではなく斜めの座標そのもので選んだ", "replace": { "if (sx - x0 > sz - z0)": "if (sx > sz)" } },
+  { "name": "三つ目の角を、元の空間の座標で選んだ", "replace": { "if (sx - x0 > sz - z0)": "if (x > z)" } }
 ]

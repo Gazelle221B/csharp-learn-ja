@@ -9,5 +9,9 @@
   { "name": "左や下にある点も端へ押し戻した", "replace": { "if (point.x <= min.x || point.y <= min.y) return false;": "if (point.x < min.x) point.x = min.x;\n    if (point.y < min.y) point.y = min.y;" } },
   { "name": "左と下の両方へ出たときだけ失敗にした", "replace": { "point.x <= min.x || point.y <= min.y": "point.x <= min.x && point.y <= min.y" } },
   { "name": "右へはみ出した点を押し戻していない", "replace": { "    if (point.x > max.x) point.x = max.x;\n": "" } },
-  { "name": "上へはみ出した点を失敗にした", "replace": { "if (point.y > max.y) point.y = max.y;": "if (point.y > max.y) return false;" } }
+  { "name": "上へはみ出した点を失敗にした", "replace": { "if (point.y > max.y) point.y = max.y;": "if (point.y > max.y) return false;" } },
+  { "name": "左や下の辺の上にある点も使った", "replace": { "point.x <= min.x || point.y <= min.y": "point.x < min.x || point.y < min.y" } },
+  { "name": "左の辺の上にある点だけを使った", "replace": { "point.x <= min.x": "point.x < min.x" } },
+  { "name": "下の辺の上にある点だけを使った", "replace": { "point.y <= min.y": "point.y < min.y" } },
+  { "name": "右へはみ出した点を右上の隅へ動かした", "replace": { "point.x = max.x;": "point = max;" } }
 ]
