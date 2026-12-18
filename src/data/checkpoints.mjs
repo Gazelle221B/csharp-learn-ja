@@ -89,7 +89,7 @@ export const checkpointNotes = {
   ],
   "missing-semester/09-security": [
     "📦 ここまで: 当てにくさをビットで数え、ハッシュ・鍵導出・AES・公開鍵・署名が何を守るかを見分けられるようになった。",
-    "🔗 つながり: Git のコミットの番号と、包みの contentHash もハッシュ。署名は push や包みの作者を確かめるのに使われる。",
+    "🔗 つながり: Git のコミットの番号と、包みの contentHash もハッシュ。署名は push や包みに署名した人を確かめるのに使われる。",
     "🧭 次は: 作ったコードが壊れたらすぐ気付けるように、テスト・フック・CI で守る。"
   ],
   "missing-semester/10-code-quality": [

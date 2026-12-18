@@ -6,12 +6,13 @@ import {
   type Diagnostic, type Step, arrow, badge, box, codeView, command, diagnostics, el, lines, need, root, text, wordEnd,
 } from './tools-lib';
 
-const kinds = ['lsp', 'severity', 'format'] as const;
+const kinds = ['lsp', 'severity', 'silence', 'format'] as const;
 type Kind = (typeof kinds)[number];
 
 const titles: Record<Kind, string> = {
   lsp: 'エディターと言語サーバーのやり取り',
   severity: '.editorconfig で知らせの重さを変える',
+  silence: '知らせを消すのと、コードを直すのの違い',
   format: 'フォーマッターが空白をそろえる前と後',
 };
 
@@ -146,6 +147,50 @@ function renderSeverity(stage: HTMLElement, step: number, warn: Step, strict: St
   view.append(row);
 }
 
+// ---- silence -----------------------------------------------------------------------------------------
+// 同じ「入力なし」で、そのまま・none で消す・コードを直す、の 3 通りの知らせの数と動いた結果を並べる。
+
+interface SilenceCase { name: string; change: string; codes: string[]; run: Step; stopped: boolean }
+
+function silenceCases(warn: Step, run: Step[], hidden: Step[], fixed: Step[]): SilenceCase[] {
+  const codes = (out: string) => diagnostics(out).map((item) => item.code);
+  const stopped = (step: Step) => step.out.startsWith('Unhandled exception.');
+  const entry = (name: string, change: string, found: string[], step: Step) => ({ name, change, codes: found, run: step, stopped: stopped(step) });
+  if (fixed[2]!.out.trim() !== '0') throw new Error('silence の図には、警告が 0 個になった記録が必要です');
+  return [
+    entry('そのまま', '何も変えない', codes(warn.out), run[1]!),
+    entry('知らせを消す', hidden[1]!.cmd.match(/'(.*)'/)?.[1] ?? '', codes(hidden[3]!.out), hidden[4]!),
+    entry('コードを直す', 'null の道を書き、使わない変数を消す', [], fixed[3]!),
+  ];
+}
+
+function silenceNotes(cases: SilenceCase[]) {
+  const [before, hidden, fixed] = cases;
+  const gone = before!.codes.filter((code) => !hidden!.codes.includes(code)).join('、');
+  return [
+    `そのままのコードです。dotnet build は ${before!.codes.join(' と ')} を知らせ、入力なしで動かすと例外で止まります。`,
+    `none にすると、${gone} は出なくなりました。でも、コードは同じなので、入力なしで動かすと同じように止まります。消えたのは知らせだけです。`,
+    `line が null のときの道を書き、使わない変数も消すと、知らせは ${fixed!.codes.length} 個になり、入力なしでも「${fixed!.run.out.trim()}」と出して終わります。原因が無くなったので、知らせも消えました。`,
+  ];
+}
+
+function renderSilence(stage: HTMLElement, step: number, cases: SilenceCase[]) {
+  const view = root(stage);
+  const list = el('div', 'msv-states');
+  cases.forEach((item, index) => {
+    const card = box(item.name, { sub: item.change, active: index === step, tone: item.stopped ? 'warning' : 'value' });
+    if (index <= step) {
+      card.append(badge(item.codes.length ? `知らせ: ${item.codes.join('、')}` : '知らせ: なし', item.codes.length ? 'accent' : 'neutral'));
+      card.append(badge(item.stopped ? '入力なし → 止まる' : '入力なし → 最後まで動く', item.stopped ? 'warning' : 'value'));
+    }
+    list.append(card);
+  });
+  const current = cases[step]!;
+  const screen = box('画面', { tone: current.stopped ? 'warning' : 'value' });
+  screen.append(lines(current.run.out.split('\n')[0]!));
+  view.append(list, command(current.run), screen);
+}
+
 // ---- format ------------------------------------------------------------------------------------------
 // dotnet format whitespace が挙げた所と、直した後の行を並べる。
 
@@ -240,7 +285,7 @@ function renderFormat(stage: HTMLElement, step: number, s: Step[]) {
 
 export default {
   title: '開発環境とツールの図',
-  summary: 'エディターと言語サーバーのやり取り、.editorconfig で知らせの重さを変えたときのビルドの結果、フォーマッターが空白をそろえる前と後を、記録した本物の出力で段階ごとに確かめます。',
+  summary: 'エディターと言語サーバーのやり取り、.editorconfig で知らせの重さを変えたときのビルドの結果、知らせを消すのとコードを直すのの違い、フォーマッターが空白をそろえる前と後を、記録した本物の出力で段階ごとに確かめます。',
   mount(host, ctx, props = {}) {
     const kind: Kind = kinds.find((item) => item === props.kind) ?? 'lsp';
     let notes: () => string[];
@@ -261,6 +306,13 @@ export default {
         const strict = need(props.strict as Step[] | undefined, 5, kind);
         notes = () => severityNotes(warn, strict);
         render = (stage, step) => renderSeverity(stage, step, warn, strict);
+        break;
+      }
+      case 'silence': {
+        const cases = silenceCases(need(props.steps as Step[] | undefined, 1, kind)[0]!, need(props.run as Step[] | undefined, 2, kind),
+          need(props.hidden as Step[] | undefined, 5, kind), need(props.fixed as Step[] | undefined, 4, kind));
+        notes = () => silenceNotes(cases);
+        render = (stage, step) => renderSilence(stage, step, cases);
         break;
       }
       case 'format': {

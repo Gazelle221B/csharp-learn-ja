@@ -28,7 +28,7 @@ references:
   - title: 'VSCodeVim(VS Code の Vim 拡張機能、英語)'
     url: https://marketplace.visualstudio.com/items?itemName=vscodevim.vim
 ---
-import { Quiz, Summary, Viz } from '../../../components';
+import { MediaFigure, Quiz, Summary, Viz } from '../../../components';
 import ShellSession from '../../../components/ShellSession.astro';
 import WorkspaceFile from '../../../components/WorkspaceFile.astro';
 import { steps } from '../../../data/missing-semester/sessions';
@@ -75,12 +75,29 @@ Vim を開いた直後に `x` を押しても、x の文字は入りません。
 - **挿入モード**: 打った文字が入るモード。ノーマルモードで `i` を押すと入り、`Esc` で戻ります
 - **コマンドラインモード**: `:` を押すと入り、`:wq` のような命令を打ちます
 
+<MediaFigure id="vim-modes" />
+
 <ShellSession id="l5-insert" caption="i はカーソルの前に、A は行の終わりに、o は下に新しい行を作ってから、挿入モードに入ります。" />
 
 <Viz id="vim" caption="モードの移り変わりと、押したキーで中身がどう変わったか。中身は上の 2 つの画面と同じ記録です。" props={{ kind: 'modes', steps: steps('l5-quit'), insert: steps('l5-insert') }} />
 
+**やってみよう**: `i` を押した後、`Esc` を押さずに `:q!` と打つと、Vim は閉じるでしょうか。
+
+<details>
+<summary>答え</summary>
+
+閉じません。挿入モードなので、`:q!` の 3 文字が本文に入ります。`Esc` でノーマルモードに戻り、`u` で取り消してから打ち直します。
+
+<ShellSession id="l5-try-mode" caption="答えの確かめ。1 回目は :q! が本文に入り、2 回目は Esc と u で元に戻りました。" />
+
+</details>
+
 :::tip[迷ったら Esc]
 今どのモードか分からなくなったら、`Esc` を押します。何度押してもノーマルモードに戻るだけなので、困ることはありません。そこから `:q!` で、いつでも閉じられます。
+:::
+
+:::caution[Ctrl+S で保存しない]
+VS Code のくせで `Ctrl+S` を押すと、ターミナルによっては画面が固まったように見えます。画面を一時停止する古い合図だからです。`Ctrl+Q` で動き出します。Vim の保存は `:w` です。
 :::
 
 ## 動き: カーソルを狙った所へ
@@ -148,6 +165,17 @@ Vim のキーは、文の組み立てに似ています。**操作**(operator)�
 
 <ShellSession id="l5-search" caption="/four で four の頭へ。:%s/o/0/g で、すべての o を 0 に置き換えます。" />
 
+**やってみよう**: 最後の `g` を付けずに `:%s/o/0/` と打つと、words.txt はどう変わるでしょう。
+
+<details>
+<summary>答え</summary>
+
+各行で、最初に当たった 1 つだけが 0 になります。1 行目は one の o だけで、two と four の o は残ります。`%` が「全部の行」、`g` が「行の中の全部」です。
+
+<ShellSession id="l5-try-sub" caption="答えの確かめ。2 行目も、Console の最初の o だけが変わりました。" />
+
+</details>
+
 ## 実演: FizzBuzz の 3 か所を直す
 
 原文の実演にならって、まちがいのあるプログラムを Vim で直します。1 から数を数え、3 の倍数で fizz、5 の倍数で buzz、両方の倍数で fizzbuzz と出したいプログラムです。
@@ -210,6 +238,8 @@ Vim のキーは、ほかの道具でも使えます。bash では `set -o vi` �
   { q: '変更を保存せずに Vim を閉じるのは？', choices: [':q!', ':wq', ':w'], answer: 0, explain: ':wq は保存してから閉じ、:w は保存だけします。:q は変更があると閉じません。' },
   { q: '`d3w` がすることは？', choices: ['3 行を消す', 'カーソルから 3 つ先の言葉の頭までを消す', '3 文字を消す'], answer: 1, explain: 'd が操作、3w が動きです。行ごと消すのは dd、1 文字は x です。' },
   { q: '`ci"` がすることは？', choices: ['" の内側を消して、打ち替えられるようにする', '" を 1 つ足す', '" ごと消して、元に戻せなくする'], answer: 0, explain: 'c は消して挿入モードに入る操作で、i" は " の内側です。" ごと選ぶのは a" です。消した後でも u で戻せます。' },
+  { q: '挿入モードのまま `:wq` と打つと？', choices: ['保存して閉じる', '`:wq` の文字が本文に入る', '何も起きない'], answer: 1, explain: '挿入モードでは、記号も文字として入ります。Esc でノーマルモードに戻ってから :wq と打ちます。' },
+  { q: '`:%s/fizz/Fizz/g` を打つと、どこの fizz が変わる？', choices: ['カーソルのある行だけ', '" で囲んだ文字列の中だけ', 'コメントも fizzbuzz の頭も含めて、全部'], answer: 2, explain: 'Vim は C# の意味を見ずに、文字の形だけで探します。名前をまとめて変えるときは、第4回の F2(名前を変える)のほうが安全です。' },
 ]} />
 
 ## まとめ

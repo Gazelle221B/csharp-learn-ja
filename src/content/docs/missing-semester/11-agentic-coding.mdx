@@ -28,7 +28,7 @@ references:
   - title: 'Model Context Protocol'
     url: https://modelcontextprotocol.io/
 ---
-import { Quiz, Summary, Viz } from '../../../components';
+import { MediaFigure, Quiz, Summary, Viz } from '../../../components';
 import ShellSession from '../../../components/ShellSession.astro';
 import WorkspaceFile from '../../../components/WorkspaceFile.astro';
 import { steps } from '../../../data/missing-semester/sessions';
@@ -90,13 +90,22 @@ AI の返事は、同じ頼みでも毎回変わります。このページで�
 
 <ShellSession id="l11-start" caption="テストを写して動かすと、WithShipping がまだ無いのでビルドで止まります(CS0117)。頼む前に、テストだけを commit しておきます。" />
 
-頼む前に commit しておくのが大事です。エージェントが何を変えても、`git diff` で「commit との違い」として全部見えます。
+頼む前に commit しておくのが大事です。エージェントが何を変えても、commit と見比べられます。元からあるファイルの変更は `git diff HEAD`(最後の commit との違い)で、新しく増えたファイルは `git status` で見ます。`HEAD` を付けない `git diff` は、`git add` した変更を見せません。
 
 ## 文脈を渡す: 頼みの文と AGENTS.md
 
 モデルが知っているのは、渡された文だけです。頼みの文には、何を、どこまで、どう確かめるかを書きます。
 
 <WorkspaceFile file="agent/examples/request.txt" lang="text" />
+
+**やってみよう**: この頼みから「テストのファイルは変えない」の 1 行を消すと、どんな変更が返ってきやすくなるでしょう。
+
+<details>
+<summary>答え</summary>
+
+テストのほうを書き換えて通す変更です。「テストが通るように」だけを読むと、`InlineData` の数を変えても頼みどおりに見えます。ゴールと一緒に、変えてはいけない物を書きます。
+
+</details>
 
 毎回同じことを書くのは大変なので、多くのエージェントは、リポジトリの説明ファイルを最初に読み込みます。決まった名前の 1 つが **AGENTS.md** です(README の、エージェント向け版です)。
 
@@ -110,11 +119,24 @@ AI の返事は、同じ頼みでも毎回変わります。このページで�
 - 長い出力は、要る所だけを渡す
 - 毎回の決まりは AGENTS.md に、たまにしか要らない説明は別のファイルに分けて、要るときだけ読ませる
 
+**やってみよう**: ビルドの失敗をエージェントに渡します。`dotnet build Shop.Tests` の出力から、要る行だけを取り出してください。
+
+<details>
+<summary>答え</summary>
+
+第4回と同じく、`error` の行を選び、重なりを 1 つにします。13 行が 1 行になりました。ファイル・行・番号・説明がそろっているので、直すにはこの 1 行で足ります。
+
+<ShellSession id="l11-try-short" caption="答えの確かめ。渡す文が短いほど、大事な所が埋もれません。" />
+
+</details>
+
 :::note[道具ごとの名前]
 AGENTS.md は、[agents.md](https://agents.md/) で決まりが公開されていて、多くのエージェントが読みます。Claude Code は `CLAUDE.md` という名前の説明ファイルを読みます(AGENTS.md も読めます)。原文が挙げるエージェントは、Claude Code(Anthropic)、Codex CLI(OpenAI)、opencode(オープンソース)です。エージェントにほかの道具をつなぐ決まりとして、**MCP**(Model Context Protocol)もあります。どれも 2026 年 12 月 12 日に公式の説明で確かめました。
 :::
 
 ## 返ってきた変更を確かめる
+
+<MediaFigure id="agent-workbench" />
 
 エージェントが仕事を終えて、次のように返事をしたとします(例のファイルです)。
 
@@ -128,7 +150,7 @@ AGENTS.md は、[agents.md](https://agents.md/) で決まりが公開されて�
 
 <ShellSession id="l11-bad" steps={[2, 3]} caption="git diff --stat は、変わったファイルと行の数の一覧です。頼んでいないテストのファイルが変わっていました。git diff で中を見ると、期待する値が 3000 から 3500 に書き換えられています。" />
 
-テストを答えに合わせて書き換えると、テストは何も確かめなくなります([第10回](../10-code-quality/)の注意と同じです)。**git restore** は、作業フォルダのファイルを、最後の commit の中身に戻すコマンドです。テストのファイルだけを戻して、もう一度動かします。
+テストを答えに合わせて書き換えると、テストは何も確かめなくなります([第10回](../10-code-quality/)の注意と同じです)。**git restore** は、Git が追いかけているファイルを、台(ステージ)の中身に戻すコマンドです。ここでは何も `git add` していないので、最後の commit と同じ中身に戻ります。テストのファイルだけを戻して、もう一度動かします。
 
 <ShellSession id="l11-bad" steps={[4, 5, 6, 7]} caption="テストを元に戻すと、3000 円の場合が落ちます(3000 を期待して 3500)。WithShipping が 3000 円にも送料を足していました。git restore . で全部を戻し、変更 A は採用しません。" />
 
@@ -143,14 +165,34 @@ AGENTS.md は、[agents.md](https://agents.md/) で決まりが公開されて�
 確かめる順番をまとめます。
 
 1. 頼む前に commit して、戻れる所を作る
-2. `git diff --stat` で、頼んでいないファイルが変わっていないかを見る
-3. `git diff` で、変わった行を読む。テストの期待する値が変わっていたら、まず疑う
+2. `git status --short` と `git diff HEAD --stat` で、頼んでいないファイルが変わったり増えたりしていないかを見る
+3. `git diff HEAD` で、変わった行を読む。テストの期待する値が変わっていたら、まず疑う
 4. テストと check.sh を、自分で動かす(返事の「通りました」をそのまま信じない)
-5. 採用するなら commit、しないなら `git restore` で戻す
+5. 採用するなら commit、しないなら `git restore --source=HEAD --staged --worktree .` で戻し、`??` の新しいファイルは自分で消す
+
+上の画面では、何も `git add` していないので、`HEAD` を付けない `git diff` でも同じ結果でした。エージェントが `git add` していることもあるので、ふだんは `HEAD` を付けます。
 
 :::caution[git restore は、記録していない変更を消します]
-`git restore .` は、commit していない変更を、確かめずに全部消します。消した変更は Git にも残りません。自分で書いた物が混ざっていないかを `git status` で確かめてから使います。
+`git restore .` は、追いかけているファイルの、まだ `git add` していない変更を、確かめずに全部消します。消した変更は Git にも残りません。自分で書いた物が混ざっていないかを `git status` で確かめてから使います。
+
+`git add` した変更は台に残ります。それも含めて最後の commit の中身に戻すには、`git restore --source=HEAD --staged --worktree .` と打ちます(`HEAD` は最後の commit、`--staged` は台、`--worktree` は作業フォルダ)。
+
+新しいファイルは、`git status --short` の印で分かれます。
+
+- `??`(まだ `git add` していない): どちらの形でも消えません。要らなければ自分で消します
+- `A`(`git add` した): `git restore .` では残り、`--source=HEAD --staged --worktree` を付けた形では、ファイルごと消えます
 :::
+
+**やってみよう**: エージェントが新しいファイル `Shop/PriceOld.cs` を作っていました。`git diff --stat` には出るでしょうか。`git restore .` で消えるでしょうか。
+
+<details>
+<summary>答え</summary>
+
+どちらも、いいえです。`git diff` と `git restore` が扱うのは、Git が追いかけているファイルだけです。まだ `git add` していない新しいファイルは、`git diff HEAD` にも出ません。`git status --short` の `??` で見つけ、中を読んでから、要らなければ自分で `rm` します。
+
+<ShellSession id="l11-try-new" caption="答えの確かめ。git diff --stat は何も出さず、git restore . の後も ?? が残ります。" />
+
+</details>
 
 ## 権限と秘密
 
@@ -163,6 +205,27 @@ AGENTS.md は、[agents.md](https://agents.md/) で決まりが公開されて�
 :::danger[自分の設定や鍵で試さない]
 この回の課題は、例のフォルダの中だけで行います。ふだん使っているエージェントの設定ファイルや、API キー(サービスを使うための秘密の文字列)を、課題のために書き換えたり、貼り付けたりしないでください。
 :::
+
+**やってみよう**: テストのフォルダが変わっていたら失敗(0 でない終了コード)になる、1 行のコマンドを書いてください。`git status --porcelain --untracked-files=all -- Shop.Tests` は、`git add` した変更も新しいファイルも 1 行ずつ出し、変わっていなければ何も出しません。
+
+<details>
+<summary>答え</summary>
+
+```bash
+changes=$(git status --porcelain --untracked-files=all -- Shop.Tests) && test -z "$changes"
+```
+
+- `changes=$(…)` は、かっこの中のコマンドを動かし、画面に出るはずの文字を `changes` に入れます
+- `test -z "$changes"` は、`changes` が空なら成功(0)、1 文字でもあれば失敗(1)になります
+- `git status` が失敗したときは、`&&` の所で止まり、全体も失敗になります。調べられなかったのに「変更なし」とは答えません
+
+<ShellSession id="l11-try-quiet" caption="答えの確かめ。変更 A を git add し、新しいテストも足した場面では、一覧に 2 つとも出て、1 行のコマンドは終了コード 1。変更 B では 0 です。" />
+
+`git diff --quiet Shop.Tests` では、この 2 つをどちらも見逃します。`git add` した変更も、新しいファイルも、`git diff` には出ないからです。
+
+この 1 行を `check.sh` の最初の確認の前に置き、終わりに `&&` を付けてつなぎます。テストが変わっていれば、`check.sh` はそこで失敗します。エージェントが commit までした変更は出ないので、`git log` も見ます。
+
+</details>
 
 最後に、原文が挙げる気を付けることです。エージェントは、もっともらしい間違いを自信を持って書くことがあります。同じ失敗をくり返して抜け出せなくなることもあります。そうなったら、新しい会話でやり直すか、自分で書きます。確かめるのが書くより難しい大事な所は、自分で書くことも選べます。
 
@@ -184,7 +247,7 @@ AGENTS.md は、[agents.md](https://agents.md/) で決まりが公開されて�
 
 2. 例: 「テストの数を減らさないでください。`InlineData` の行を消す必要があると思ったら、消さずに聞いてください」。課題 1 のように、落ちるテストを消して通す失敗を防ぎます。決まりは短く、1 つずつ書きます。
 
-3. 返ってくる変更は毎回違うので、解答例はありません。5 つの順番(commit してから頼む → `git diff --stat` → `git diff` → 自分でテスト → commit か `git restore`)を、そのまま当てはめます。
+3. 返ってくる変更は毎回違うので、解答例はありません。5 つの順番(commit してから頼む → `git status --short` と `git diff HEAD --stat` → `git diff HEAD` → 自分でテスト → commit か、`git restore --source=HEAD --staged --worktree .` と `??` の新しいファイルの片付け)を、そのまま当てはめます。
 
 4. 例: 「ファイルは書き換えないでください。置き換える `sed` のコマンドを 1 行だけ書いてください。私が `git diff` で確かめてから動かします」。直接書き換えさせると、どこを変えたかを後から探す手間があり、想定より広く置き換えられても気付きにくくなります。コマンドなら、動かす前に読めて、同じことを何度でもくり返せます。
 
@@ -194,10 +257,11 @@ AGENTS.md は、[agents.md](https://agents.md/) で決まりが公開されて�
 
 <Quiz id="missing-semester-11-quiz" questions={[
   { q: 'エージェントの中で、ファイルを実際に読み書きするのはどれ？', choices: ['モデル(文の続きを書く AI)', '道具の係(モデルが書いた操作を手元で行う)', 'AGENTS.md'], answer: 1, explain: 'モデルは「このファイルを読む」と文で書くだけです。手元で実際に行うのは道具の係で、結果がまたモデルに渡されます。AGENTS.md は最初に読ませる説明です。' },
-  { q: 'エージェントに頼む前に commit しておく理由は？', choices: ['エージェントの変更を、git diff で全部見られるようにするため', 'エージェントが commit を読めないから', 'テストが速くなるから'], answer: 0, explain: 'commit との違いとして、エージェントが変えた所が全部見えます。採用しないときは git restore で、その commit に戻せます。' },
+  { q: 'エージェントに頼む前に commit しておく理由は？', choices: ['エージェントの変更を、最後の commit と見比べられるようにするため', 'エージェントが commit を読めないから', 'テストが速くなるから'], answer: 0, explain: '元からあるファイルの変更は git diff HEAD、新しいファイルは git status --short の ??(git add の前)や A(git add の後)で見つけます。採用しないときは `git restore --source=HEAD --staged --worktree .` で commit の中身に戻します。A のファイルはこれで消え、?? のファイルは残るので自分で消します。' },
   { q: '返ってきた変更で、テストは全部通りました。git diff --stat に、頼んでいないテストのファイルが出ています。どうする？', choices: ['テストが通ったので commit する', 'テストのファイルを消す', 'git diff でテストの何が変わったかを読む'], answer: 2, explain: 'テストの期待する値が書き換えられていると、テストが通っても何も確かめていません。まず中を読みます。' },
   { q: 'コンテキストの窓について正しいのは？', choices: ['会話が長いほど、モデルは前の話をよく覚えている', 'モデルが一度に読める文の量には上限がある', 'AGENTS.md は窓に入らない'], answer: 1, explain: '上限があり、長くなるほど見落としやすくなります。AGENTS.md も、最初に窓に入る文の 1 つです。' },
   { q: 'エージェントに渡してはいけないものは？', choices: ['テストの失敗の出力', '頼みたいことの説明', 'API キーを書いた .env のファイル'], answer: 2, explain: '渡した物は、たいていモデルのある所へ送られます。秘密は渡さず、漏れたら作り直します。' },
+  { q: 'エージェントが新しく作ったファイルが、`git diff HEAD` に出ません。どうする？', choices: ['`git status --short` の ?? を見て、中を読む', '変更は無いと考えて commit する', '`git restore .` で消す'], answer: 0, explain: 'git diff HEAD は、git add した新しいファイルは見せますが、まだ追いかけていない ?? のファイルは見せません。git restore でも消えないので、git status --short で見つけて自分で決めます。' },
 ]} />
 
 ## まとめ
@@ -205,8 +269,8 @@ AGENTS.md は、[agents.md](https://agents.md/) で決まりが公開されて�
 <Summary>
 - エージェントは、文を書くモデルと、ファイルやコマンドを扱う道具の係でできています。道具の結果が返るたびに、モデルは会話の全部を読み直します。
 - 頼みの文には、何を・どこまで・どう確かめるかを書き、毎回の決まりは AGENTS.md に書きます。読める量には上限があるので、要る物だけを渡します。
-- 頼む前に commit し、返ってきた変更は `git diff --stat` → `git diff` → 自分でテスト、の順に確かめます。
-- テストが通っても、テストの書き換えや削除が無いかを見ます。採用しない変更は `git restore` で戻します。
+- 頼む前に commit し、返ってきた変更は `git status --short` と `git diff HEAD --stat` → `git diff HEAD` → 自分でテスト、の順に確かめます。
+- テストが通っても、テストの書き換えや削除が無いかを見ます。採用しない変更は `git restore --source=HEAD --staged --worktree .` で戻します。`git add` した新しいファイル(`A`)はこれで消え、まだのファイル(`??`)は自分で消します。
 - 秘密は渡さず、書き換えやコマンドの前の確かめを残します。全部を自動で許すのは、仮の箱の中だけにします。
 </Summary>
 

@@ -30,7 +30,8 @@ references:
   - title: 'Microsoft Learn — Main() とコマンドライン引数'
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/fundamentals/program-structure/main-command-line
 ---
-import { Quiz, Summary, Viz } from '../../../components';
+import { MediaFigure, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import ShellSession from '../../../components/ShellSession.astro';
 import WorkspaceFile from '../../../components/WorkspaceFile.astro';
 import { steps } from '../../../data/missing-semester/sessions';
@@ -41,6 +42,16 @@ import { steps } from '../../../data/missing-semester/sessions';
 :::note[出典とライセンス]
 MIT の講義「The Missing Semester of Your CS Education」の「Command-line Environment」(2026 年版)をもとに、2020 年版の同じ回も参考にして、日本語の説明と図と例を作りました。原文の Python のプログラムは C# のプログラムに置き換え、ssh・tmux・ドットファイルの管理は扱いを小さくしています。原文と同じ CC BY-NC-SA 4.0 で公開しています。[原文](https://missing.csail.mit.edu/2026/command-line-environment/)・[ライセンス](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)
 :::
+
+<ConceptDiagram diagram={{
+  summary: 'この回で使う出入り口。上の 2 つから入り、下の 3 つから出ます。',
+  rows: [
+    [{ id: 'args', label: '引数', detail: '打つときに渡す言葉' }, { id: 'env', label: '環境変数', detail: '外から読む設定の値' }],
+    [{ id: 'program', label: 'C# のプログラム', detail: 'dotnet run で動かす', tone: 'accent' }],
+    [{ id: 'out', label: '1 番の出口', detail: '結果', tone: 'success' }, { id: 'err', label: '2 番の出口', detail: 'エラーや注意', tone: 'warning' }, { id: 'code', label: '終了コード', detail: '終わりに返す数', tone: 'value' }],
+  ],
+  edges: [['args', 'program'], ['env', 'program'], ['program', 'out'], ['program', 'err'], ['program', 'code']],
+}} />
 
 ## 引数: コマンドに渡す言葉
 
@@ -96,6 +107,8 @@ MIT の講義「The Missing Semester of Your CS Education」の「Command-line E
 
 <WorkspaceFile file="programs/errors.cs" />
 
+<MediaFigure id="cli-streams" />
+
 画面ではどちらも同じに見えますが、行き先を別々に変えられます。`>` は 1 番だけを、`2>` は 2 番だけを付け替えます。`2>&1` は「2 番も 1 番と同じ所へ」です。`/dev/null` は、書いたものが消える特別な行き先です。
 
 <ShellSession id="l2-streams" caption="> では注意の行が画面に残り、2> では結果の行が画面に残ります。" />
@@ -103,6 +116,10 @@ MIT の講義「The Missing Semester of Your CS Education」の「Command-line E
 <Viz id="shell" caption="上の画面と同じ 5 つのコマンドで、1 番と 2 番の出口がどこへつながるかを描きます。" props={{ kind: 'redirect', mode: 'stderr', steps: steps('l2-streams') }} />
 
 出口が分かれていると、結果だけをファイルやパイプへ流し、エラーは画面で読めます。第1回の `cat` のエラーの行も、2 番から出ていました。
+
+:::tip[途中のお知らせは 2 番へ]
+「読み込み中です」のようなお知らせを `Console.WriteLine` で出すと、`> out.txt` や `| sort` に混ざります。お知らせを `Console.Error.WriteLine` にすると、結果だけを次へ流せます。
+:::
 
 **やってみよう**: `dotnet run programs/errors.cs 2> /dev/null | wc -l` は、何を出すでしょう。
 
@@ -137,6 +154,17 @@ C# では、`Environment.GetEnvironmentVariable("名前")` で環境変数を読
 <Viz id="shell" caption="上の画面と同じ 8 つのコマンドで、シェルの変数と、子のプログラムに写る値を描きます。" props={{ kind: 'env', steps: steps('l2-env') }} />
 
 `unset` は変数を消します。環境変数は、プログラムの外から設定を変えたいとき(たとえば接続先や、ログを細かく出すかどうか)によく使います。
+
+**やってみよう**: `GREETING=やあ dotnet run programs/greet.cs` の後で `echo "[$GREETING]"` と打つと、何が出るでしょう。
+
+<details>
+<summary>答え</summary>
+
+`[]` です。コマンドの前に書いた値は、その 1 回に動かすプログラムにだけ渡ります。シェルの変数にはならないので、次の行では空です。続けて使うなら `export` します。
+
+<ShellSession id="l2-try-env" caption="答えの確かめ。greet.cs には届き、シェルには残りません。" />
+
+</details>
 
 ## PATH: コマンドを探す場所
 
@@ -262,6 +290,8 @@ Git Bash は、窓を開いたときに `.bashrc` ではなく `.bash_profile` �
   { q: '`dotnet run programs/errors.cs > out.txt` で、画面に残るのは？', choices: ['結果: 42', '何も残らない', '注意: これはエラー用の出口です'], answer: 2, explain: '> が付け替えるのは 1 番(標準出力)だけです。Console.Error.WriteLine の 2 番は画面に出ます。' },
   { q: '`GREETING=やあ` のあと、export せずに greet.cs を動かすと？', choices: ['GREETING はありません', 'やあ、C# です', 'エラーで止まる'], answer: 0, explain: 'export していない変数は、シェルの中だけのものです。子のプログラムには写りません。' },
   { q: '`false || echo B && echo C` で出るのは？(`false` は何もせず失敗するコマンド)', choices: ['何も出ない', 'C だけ', 'B と C'], answer: 2, explain: 'false が失敗したので || の右の echo B が動き、それが成功したので && の右の echo C も動きます。' },
+  { q: '失敗する `ls nothing` の後、`echo $?` を続けて 2 回打ちました。2 回目に出る数は？', choices: ['1 回目と同じ 2', '0', '何も出ない'], answer: 1, explain: '$? は直前のコマンドの終了コードです。2 回目の直前は、成功した 1 回目の echo です。後で使う数は code=$? のように、すぐ変数に取っておきます。' },
+  { q: 'シェルで `name = learner` と打つと？', choices: ['`name` というコマンドを探して、見つからない', '変数 name に learner が入る', '変数 name が空になる'], answer: 0, explain: '= の前後に空白があると、name が最初の言葉、つまりコマンドの名前として読まれます。C# と違い、空白を入れずに name=learner と書きます。' },
 ]} />
 
 ## まとめ

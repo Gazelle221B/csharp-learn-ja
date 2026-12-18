@@ -103,6 +103,10 @@
     "sorted.sh を読む",
     "シェルで sorted.sh を動かし、先頭2行を表示する"
   ],
+  "l1-ex4": [
+    "fruits.cs の出力を並べ替えて sorted.txt に保存する",
+    "sorted.txt の最後の2行を見る"
+  ],
   "l2-args": [
     "programs/args.cs に one、two、three の3語を渡す",
     "programs/args.cs に one と「two three」の2つを渡す"
@@ -359,11 +363,23 @@
   "l2-try-and": [
     "programs/check.cs に learner を渡し、成功したら「成功」と表示する"
   ],
+  "l2-try-env": [
+    "この1回だけ GREETING に やあ を渡して greet.cs を動かす",
+    "シェルに残った GREETING の値を角かっこで囲んで表示する"
+  ],
   "l2-quiz-or": [
     "必ず失敗する命令に、失敗時に B、続いて成功時に C を表示する命令をつなぐ"
   ],
+  "l2-quiz-status": [
+    "無い名前 nothing の中身を見ようとする",
+    "直前の終了コードを表示する",
+    "もう一度、直前の終了コードを表示する"
+  ],
   "l3-try-regex": [
     "cat cot cut の c と t の間に1文字ある部分をすべて角かっこで囲む"
+  ],
+  "l3-try-code": [
+    "programs の .cs から Console.Error の行を番号つきで探す"
   ],
   "l3-try-uniq": [
     "names.txt を並べ替えて重複を除く",
@@ -371,6 +387,9 @@
   ],
   "l3-try-awk": [
     "counts.txt の1列目が20未満の行で2列目を表示する"
+  ],
+  "l3-quiz-dot": [
+    "1000 の行に、パターン 10.0 が当たるかを見る"
   ],
   "l4-build": [
     "今のプロジェクトをビルドする"
@@ -389,6 +408,16 @@
     "今のプロジェクトをビルドする",
     "直前の終了コードを表示する"
   ],
+  "l4-try-none": [
+    ".editorconfig に .cs の見出しを書く",
+    {
+      "goal": "CS8602 の重さを none にする行を足す",
+      "skip": true
+    },
+    "ビルドの出力を build.txt に保存する",
+    "build.txt の警告を、重ならないように見る",
+    "何も入力しないで動かし、最初の2行を見る"
+  ],
   "l4-format": [
     "sum.cs を読む",
     "今のフォルダの空白が整っているか、変更せずに調べる",
@@ -397,6 +426,16 @@
     "sum.cs をもう一度読む",
     {
       "goal": "空白を再検査し、成功したら「整っています」と表示する",
+      "skip": true
+    }
+  ],
+  "l4-try-chain": [
+    {
+      "goal": "整っているときだけ知らせる",
+      "skip": true
+    },
+    {
+      "goal": "直してから確かめ、整っていれば知らせる",
       "skip": true
     }
   ],
@@ -413,6 +452,13 @@
     },
     "ビルドの出力を build.txt に入れ、続けて終了コードを表示する",
     "build.txt で error を含む行を並べ替え、重複を除く"
+  ],
+  "l4-ex3": [
+    "直した fix の Program.cs を写す",
+    "ビルドの出力を build.txt に保存し、終了コードを見る",
+    "build.txt の warning の行を数える",
+    "何も入力しないで動かす",
+    "hello を渡して動かす"
   ],
   "l5-version": [
     "この回のエディターの版を先頭1行で確かめる"
@@ -445,6 +491,16 @@
     },
     {
       "goal": "memo.txt の下に行を作って next line と書く",
+      "skip": true
+    }
+  ],
+  "l5-try-mode": [
+    {
+      "goal": "挿入モードに入ったまま :q! と打つ",
+      "skip": true
+    },
+    {
+      "goal": "Esc で戻り、打った文字を取り消す",
       "skip": true
     }
   ],
@@ -550,6 +606,12 @@
       "skip": true
     }
   ],
+  "l5-try-sub": [
+    {
+      "goal": "最後の g を付けずに、o を 0 に置き換える",
+      "skip": true
+    }
+  ],
   "l5-fizz": [
     "fizzbuzz.cs を動かす",
     {
@@ -579,8 +641,16 @@
     "今回だけ LOG_LEVEL を debug にして log.cs を動かす",
     "今回だけ LOG_LEVEL を error にして log.cs を動かす"
   ],
+  "l6-try-quiet": [
+    "ログを全部出す設定にしたまま、エラー用の出口を捨てて動かす"
+  ],
   "l6-crash": [
     "crash.cs を動かす"
+  ],
+  "l6-try-stack": [
+    "例外の知らせを crash.txt に保存する",
+    "crash.txt の最初の1行を見る",
+    "ファイルの名前と行の番号だけを取り出す"
   ],
   "l6-time": [
     "1秒待つ仕事にかかる時間を測る",
@@ -625,6 +695,10 @@
   "l6-ex4": [
     "crash.cs の「<= values」を「< values」に変えて crash-fixed.cs に入れる",
     "crash-fixed.cs を動かす"
+  ],
+  "l6-ex5": [
+    "点数を abc だけにした empty.cs を作る",
+    "empty.cs を動かし、最初の4行を見る"
   ],
   "l7-init": [
     "今のフォルダで版の管理を始める",
@@ -723,6 +797,14 @@
     ".gitignore に obj/ を書き足す",
     "変更の状態を短く表示する"
   ],
+  "l7-try-tracked": [
+    ".gitignore に .log のファイルを書く",
+    "build.log に1行足す",
+    "様子を短い形で見る",
+    "手元に残したまま、build.log を追いかけるのをやめる",
+    "もう一度、様子を短い形で見る",
+    "build.log が手元に残っているかを見る"
+  ],
   "l7-ex1": [
     {
       "goal": "すべての枝と名前を1件1行で表示する履歴に graph という別名を付ける",
@@ -775,6 +857,15 @@
     "App.csproj の PackageReference を含む行を見る",
     "今のプロジェクトをビルドする"
   ],
+  "l8-try-down": [
+    "Program.cs に Bye を呼ぶ行を足す",
+    "プログラムを動かす",
+    {
+      "goal": "借りる版を 1.0.0 に下げる",
+      "skip": true
+    },
+    "ビルドして、エラーの行を重ならないように見る"
+  ],
   "l8-lock": [
     "使う版を記録するファイルを作りながらパッケージを復元する",
     "packages.lock.json を読む",
@@ -812,6 +903,11 @@
     "改行なしの hello の SHA-256 をもう一度求める",
     "hash.cs に hello と hellp を渡して動かす",
     "memo.txt の SHA-256 を求める"
+  ],
+  "l9-try-newline": [
+    "改行を付けない hello のハッシュを見る",
+    "改行の付いた hello のハッシュを見る",
+    "改行の付いた hello のバイト数を数える"
   ],
   "l9-kdf": [
     "kdf.cs に「orange boat pencil cloud」を1つの引数として渡す",
@@ -894,6 +990,13 @@
     "../parts/short/Price.cs を Shop/Price.cs に写す",
     "Shop.Tests のテストをもう一度動かす"
   ],
+  "l10-try-filter": [
+    {
+      "goal": "名前に Border を含むテストだけを動かし、結果を test.txt に保存する",
+      "skip": true
+    },
+    "test.txt から、合計の数が出た行を見る"
+  ],
   "l10-cover": [
     "Shop.Tests のテストで XPlat Code Coverage を集める",
     {
@@ -937,6 +1040,11 @@
     "Shop.Tests/ShippingTests.cs を次の記録に加える",
     "「送料のテストを先に書く」と説明を付けて記録する"
   ],
+  "l11-try-short": [
+    "Shop.Tests のビルドの出力を build.txt に保存する",
+    "build.txt の行の数だけを見る",
+    "build.txt のエラーの行を、重ならないように見る"
+  ],
   "l11-bad": [
     "../changes/bad.patch の変更を取り込む",
     "Shop.Tests のテストを動かす",
@@ -946,6 +1054,13 @@
     "Shop.Tests のテストをもう一度動かす",
     "今のフォルダ以下の未登録の変更を戻す",
     "変更の状態を短く表示する"
+  ],
+  "l11-try-new": [
+    "Price.cs を PriceOld.cs に写す(頼んでいないファイルが増えた場面の代わり)",
+    "変わったファイルの一覧を見る",
+    "新しいファイルも含めて、様子を短い形で見る",
+    "追いかけているファイルの変更だけを戻す",
+    "新しいファイルが残っているかを短い形で見る"
   ],
   "l11-good": [
     "../changes/good.patch の変更を取り込む",
@@ -961,6 +1076,31 @@
     "変更量をファイルごとに見る",
     "Shop.Tests だけの変更を見る",
     "今のフォルダ以下の未登録の変更を戻す"
+  ],
+  "l11-try-quiet": [
+    "変更 A を当てる",
+    "Shop.Tests の変更を台に載せる",
+    "PriceTests.cs を NewTests.cs に写す(新しいテストが増えた場面の代わり)",
+    {
+      "goal": "テストのフォルダの変更を、git add した物も新しいファイルも 1 行ずつ出す",
+      "skip": true
+    },
+    {
+      "goal": "テストのフォルダが変わっていたら失敗にする",
+      "skip": true
+    },
+    "直前の終了コードを表示する",
+    {
+      "goal": "台に載せた分も含めて、追いかけているファイルを最後の commit の中身に戻す",
+      "skip": true
+    },
+    "新しいファイル NewTests.cs を自分で消す",
+    "変更 B を当てる",
+    {
+      "goal": "もう一度、同じ 1 行で確かめる",
+      "skip": true
+    },
+    "直前の終了コードを表示する"
   ],
   "l12-log": [
     "版の履歴を1件1行で見る",
@@ -985,5 +1125,10 @@
     "min.cs を動かす",
     ".NET SDK の版を表示する",
     "away.cs を動かす"
+  ],
+  "l12-try-round": [
+    "0.5 を丸める1行を try.cs に書く",
+    "1.5 を丸める1行を try.cs に足す",
+    "try.cs を動かす"
   ]
 }

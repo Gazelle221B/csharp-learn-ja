@@ -15,7 +15,7 @@ module:
     - ハッシュの 3 つの性質と、使い道を説明できる
     - パスワードを、そのままではなく鍵にして保存する理由を説明できる
     - 同じ鍵の暗号と、公開鍵の暗号の違いを説明できる
-    - 署名で、書いた人と書き換えの有無を確かめられる
+    - 署名で、どの鍵で署名されたかと書き換えの有無を確かめられる
   prerequisites:
     - '[パッケージと配布](../08-shipping-code/)'
     - '[バージョン管理と Git](../07-version-control/)'
@@ -31,7 +31,8 @@ references:
   - title: 'OWASP Password Storage Cheat Sheet'
     url: https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
 ---
-import { Quiz, Summary, Viz } from '../../../components';
+import { MediaFigure, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import ShellSession from '../../../components/ShellSession.astro';
 import WorkspaceFile from '../../../components/WorkspaceFile.astro';
 import { steps } from '../../../data/missing-semester/sessions';
@@ -86,6 +87,17 @@ C# では `SHA256.HashData` 1 行で計算できます。
 
 Git Bash の `sha256sum` は、数の後ろに ` *-` や ` *memo.txt` と出します。`*` は「ファイルをバイトのまま読んだ」という印です。Linux と Mac で試すと、ここは空白 2 つでした(数は同じです)。
 
+**やってみよう**: `echo hello | sha256sum` と、`-n` を付けた `echo -n hello | sha256sum` は、同じ数になるでしょうか。
+
+<details>
+<summary>答え</summary>
+
+なりません。`echo` は最後に改行を付けるので、中身は 6 バイトです。画面では同じに見えても、1 バイト違えば別の数になります。C# の結果と合わないときは、最後の改行や、Windows の改行(`\r\n`)が混ざっていないかを調べます。
+
+<ShellSession id="l9-try-newline" caption="答えの確かめ。wc -c はバイトの数を数えます。hello の 5 と、改行の 1 です。" />
+
+</details>
+
 **やってみよう**: 配っているファイルの横に、SHA-256 の数が書いてあることがあります。何に使うのでしょう。
 
 <details>
@@ -101,6 +113,17 @@ Git Bash の `sha256sum` は、数の後ろに ` *-` や ` *memo.txt` と出し�
 
 そこで、わざと遅いハッシュ(**鍵導出関数**、パスワードから鍵を作る計算)を使います。PBKDF2 は、ハッシュを何十万回も重ねます。利用者ごとに違う乱数(**塩**、salt)を混ぜて、同じパスワードでも違う結果にします。
 
+<ConceptDiagram diagram={{
+  summary: '2 人が同じパスワードを選んでも、塩が違うので、保存する鍵は別になります。鍵を見比べても、同じパスワードだとは分かりません。',
+  rows: [
+    [{ id: 'ada', label: 'Ada のパスワード', detail: 'sakura' }, { id: 'bob', label: 'Bob のパスワード', detail: 'sakura' }],
+    [{ id: 'saltA', label: 'Ada の塩', detail: '乱数 A', tone: 'accent' }, { id: 'saltB', label: 'Bob の塩', detail: '乱数 B', tone: 'accent' }],
+    [{ id: 'loopA', label: 'PBKDF2', detail: '600,000 回' }, { id: 'loopB', label: 'PBKDF2', detail: '600,000 回' }],
+    [{ id: 'keyA', label: '保存する鍵', detail: '鍵 A', tone: 'success' }, { id: 'keyB', label: '保存する鍵', detail: '鍵 B', tone: 'success' }],
+  ],
+  edges: [['ada', 'saltA'], ['bob', 'saltB'], ['saltA', 'loopA'], ['saltB', 'loopB'], ['loopA', 'keyA'], ['loopB', 'keyB']],
+}} />
+
 <WorkspaceFile file="crypto/kdf.cs" />
 
 <ShellSession id="l9-kdf" caption="最後に s を足しただけで、全く違う鍵になり、ログインできません。" />
@@ -108,6 +131,15 @@ Git Bash の `sha256sum` は、数の後ろに ` *-` や ` *memo.txt` と出し�
 <Viz id="security" caption="上の画面の 2 回の出力から、保存する物と、ログインで鍵を比べる様子を描きます。" props={{ kind: 'kdf', source: kdfSource, steps: steps('l9-kdf') }} />
 
 比べるのに `==` ではなく `CryptographicOperations.FixedTimeEquals` を使うのは、どこまで同じだったかで比べる時間が変わり、そこから手がかりを与えないためです。回数の 600,000 は、OWASP(Web の守りの資料をまとめる団体)の、PBKDF2 と SHA-256 の組の目安です。
+
+**やってみよう**: 塩を全員同じ値にすると、何が困るでしょう。
+
+<details>
+<summary>答え</summary>
+
+同じパスワードの人は、保存した鍵も同じになります。盗んだ人は、1 つ当てれば同じ鍵の人を全員当てたことになり、よくあるパスワードの鍵を先に計算しておくこともできます。`kdf.cs` の塩は、結果を見比べるために固定しています。本物では `RandomNumberGenerator.GetBytes(16)` で利用者ごとに作り、鍵と一緒に保存します。塩は秘密にしなくてかまいません。
+
+</details>
 
 ## 同じ鍵で閉じて開ける: AES
 
@@ -136,9 +168,13 @@ Git Bash の `sha256sum` は、数の後ろに ` *-` や ` *memo.txt` と出し�
 
 公開鍵暗号は遅いので、実際には「公開鍵で共通鍵を送り、本文は AES で閉じる」と組み合わせます。
 
-## 署名: 書いた人と、書き換えの有無
+<MediaFigure id="crypto-seal" />
 
-公開鍵の組は、逆向きにも使えます。秘密鍵で **署名**(本人しか作れない印)を付け、公開鍵で確かめます。誰でも確かめられ、作れるのは秘密鍵を持つ本人だけです。
+## 署名: 署名した鍵と、書き換えの有無
+
+公開鍵の組は、逆向きにも使えます。秘密鍵で **署名**(秘密鍵を使える人が作れる印)を付け、公開鍵で確かめます。確かめるのは、公開鍵があれば誰でもできます。
+
+確かめて分かるのは、その公開鍵と組になる秘密鍵で署名され、その後に変わっていないことです。「誰が署名したか」まで言うには、その公開鍵が確かに相手の物だと、先に信頼できる方法で確かめておきます。また、署名した人が、中身を書いた人とは限りません。
 
 <WorkspaceFile file="crypto/sign.cs" />
 
@@ -162,7 +198,24 @@ Mac に最初から入っている `openssl` は、LibreSSL という別の作�
 - **2 段階の確かめ**: パスワードに加えて、手元の物(スマートフォンや鍵の機械)で本人を確かめます
 - **ディスクの暗号化**: パソコンをなくしても、中身を読めなくします(Windows の BitLocker、Mac の FileVault)
 - **SSH の鍵**: 遠くのコンピューターに入るとき、パスワードの代わりに署名で本人を示します
-- **署名付きの記録と包み**: Git のコミットや NuGet の包みに署名し、作った人を確かめられます
+- **署名付きの記録と包み**: Git のコミットや NuGet の包みに署名します。公開鍵が誰の物かを信頼できれば、署名した人と、その後の書き換えの有無を確かめられます
+
+守りたいことから、この回の道具を選べるように並べます。
+
+<ConceptDiagram diagram={{
+  summary: '読ませないのが暗号、変わったと気付くのがハッシュ、信頼した公開鍵で、署名した人と書き換えの有無を確かめるのが署名です。パスワードは鍵導出で保存します。',
+  rows: [
+    [{ id: 'hide', label: '読まれたくない', detail: '文やファイル' }, { id: 'same', label: '変化に気付きたい', detail: '届いた物' }],
+    [{ id: 'aes', label: '暗号', detail: 'AES・RSA', tone: 'value' }, { id: 'hash', label: 'ハッシュ', detail: 'SHA-256', tone: 'value' }],
+    [{ id: 'who', label: '署名者を示したい', detail: '公開鍵を信頼' }, { id: 'pass', label: 'パスワードの保存', detail: 'ログイン' }],
+    [{ id: 'sign', label: '署名', detail: 'ECDsa・Ed25519', tone: 'value' }, { id: 'kdf', label: '鍵導出', detail: 'PBKDF2 と塩', tone: 'value' }],
+  ],
+  edges: [['hide', 'aes'], ['same', 'hash'], ['who', 'sign'], ['pass', 'kdf']],
+}} />
+
+:::tip[開発中の秘密は、コードの外に置く]
+API キーのような秘密の文字を `Program.cs` や設定ファイルに書くと、うっかり commit しがちです。C# では `dotnet user-secrets` で、プロジェクトの外のフォルダに置けます。暗号化はされないので、手元で開発するとき専用です。
+:::
 
 パスワード係と同じように、当てにくい文字列を作るプログラムです。
 
@@ -210,8 +263,9 @@ SSH の鍵の組は `ssh-keygen` で作ります。ここでは練習用の鍵�
   { q: '「戻せない・ぶつからない」ハッシュがあると、できることは？', choices: ['ファイルが書き換えられていないかを確かめる', 'ファイルを、鍵が無いと読めない形にする', '消したファイルを元に戻す'], answer: 0, explain: '同じ中身なら同じ数、違えば別の数なので、数を比べて確かめられます。読めない形にするのは暗号化です。' },
   { q: 'パスワードを保存するのに、SHA-256 を 1 回ではなく PBKDF2 を使う理由は？', choices: ['結果が短くなるから', '戻せるようにするため', 'わざと遅くして、次々に試されにくくするため'], answer: 2, explain: '1 回のハッシュは速すぎて、よくあるパスワードを大量に試されます。塩と回数で、1 回の試しを重くします。' },
   { q: '公開鍵暗号で、相手にだけ読ませたい文を閉じるときに使うのは？', choices: ['自分の秘密鍵', '相手の公開鍵', '相手の秘密鍵'], answer: 1, explain: '相手の公開鍵で閉じると、相手の秘密鍵でしか開けません。相手の秘密鍵は、相手しか持っていません。' },
-  { q: '署名を確かめて True になったとき、分かることは？', choices: ['文が秘密に保たれていた', '文が新しい', '秘密鍵の持ち主が書き、その後書き換えられていない'], answer: 2, explain: '署名は中身を隠しません。分かるのは、書いた人と、書き換えが無いことです。' },
+  { q: '署名を確かめて True になったとき、分かることは？', choices: ['文が秘密に保たれていた', '文が新しい', '公開鍵と組になる秘密鍵で署名され、その後書き換えられていない'], answer: 2, explain: '署名は中身を隠しません。誰の署名かまで言えるのは、その公開鍵が本人の物だと信頼できるときです。署名した人が、書いた人とは限りません。' },
   { q: '守るために使ってよいのはどれ？', choices: ['MD5', 'SHA-256', 'SHA-1'], answer: 1, explain: 'MD5 と SHA-1 は、同じ数になる別の入力を作れることが分かっています。' },
+  { q: '保存した鍵を見ると、同じパスワードの 2 人が同じ値でした。足りないのは？', choices: ['利用者ごとに違う塩', '計算を重ねる回数', '公開鍵と秘密鍵の組'], answer: 0, explain: '塩が人ごとに違えば、同じパスワードでも別の鍵になります。回数を増やしても、塩が同じなら 2 人の鍵は同じままです。' },
 ]} />
 
 ## まとめ
@@ -220,7 +274,7 @@ SSH の鍵の組は `ssh-keygen` で作ります。ここでは練習用の鍵�
 - パスワードの当てにくさは、作り方の選べる数からビットで数えます。大事なのは乱数で選ぶことです。
 - ハッシュ(SHA-256)は中身の指紋で、決まっている・戻せない・ぶつからないの 3 つの性質を持ちます。
 - パスワードは、塩と回数を付けた鍵導出(PBKDF2)で鍵にして保存し、`FixedTimeEquals` で比べます。
-- AES は同じ鍵で閉じて開け、公開鍵暗号は公開鍵で閉じて秘密鍵で開けます。署名は秘密鍵で付け、公開鍵で確かめます。
+- AES は同じ鍵で閉じて開け、公開鍵暗号は公開鍵で閉じて秘密鍵で開けます。署名は秘密鍵で付け、持ち主を信頼できる公開鍵で確かめます。
 - 暗号は自分で作らず、決まった道具を使います。MD5・SHA-1・ECB は守りに使いません。
 </Summary>
 
