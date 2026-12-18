@@ -880,7 +880,7 @@ test('コンパイルエラーの読み取り: 同じ行の同じエラーは 1 
 describe('出力に表れない約束を、コンパイルエラーで確かめる', { concurrency }, () => {
   for (const [exercise, probes] of Object.entries(compileErrors)) {
     const read = () => readFile(path.join(codeRoot, `${exercise}.cs`), 'utf8');
-    for (const [index, [name, { edits, errors, loose }]] of Object.entries(probes).entries()) {
+    for (const [name, { edits, errors, loose }] of Object.entries(probes)) {
       const broken = batch.add(async () => rewriteAnswer(await read(), edits));
       test(`${exercise}: コンパイルできない — ${name}`, async () => {
         const build = await broken.build();

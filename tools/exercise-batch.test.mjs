@@ -1,8 +1,12 @@
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { access } from 'node:fs/promises';
+import { execFile } from 'node:child_process';
+import { access, mkdir, mkdtemp, rm, utimes } from 'node:fs/promises';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createExerciseBatch } from './exercise-batch.mjs';
+
+const cache = fileURLToPath(new URL('../node_modules/.cache/', import.meta.url));
 
 describe('答案をまとめてコンパイルして動かす', () => {
   const batch = createExerciseBatch('self-test');
@@ -27,6 +31,29 @@ static class Extensions
   const noMain = batch.add('class A { }\n');
   const crash = batch.add('Console.WriteLine("途中");\nthrow new InvalidOperationException("壊れた");\n');
   const endless = batch.add('Console.WriteLine("始め");\nThread.Sleep(Timeout.Infinite);\n');
+  // Windows のプログラムは SIGTERM で必ず止まるので、受け取って正常に終わるのは Windows 以外だけ。
+  const trapping = batch.add(`using System.Runtime.InteropServices;
+using var stop = new ManualResetEventSlim();
+using var handler = OperatingSystem.IsWindows() ? null : PosixSignalRegistration.Create(PosixSignal.SIGTERM, context =>
+{
+    context.Cancel = true;
+    stop.Set();
+});
+Console.WriteLine("始め");
+stop.Wait();
+`);
+  const symbols = batch.add(`#if DEBUG && NET10_0 && NET10_0_OR_GREATER && TRACE
+Console.Write("記号あり");
+#else
+Console.Write("記号なし");
+#endif
+Log();
+
+[System.Diagnostics.Conditional("DEBUG")]
+static void Log() => Console.Write("・呼ばれた");
+`);
+  const ownConsole = batch.add('System.Console.Write(new Console().Name);\nclass Console { public string Name => "自作"; }\n');
+  const flood = batch.add('var line = new string(\'a\', 100_000);\nwhile (true) Console.WriteLine(line);\n');
   const broken = batch.add(() => assert.fail('書き換えられません'));
   const errorsOf = async (job) => {
     const { ok, log } = await job.build();
@@ -85,6 +112,29 @@ static class Extensions
     assert.equal(result.timedOut, true);
   });
 
+  test('SIGTERM を受け取って正常に終わろうとするプログラムも、時間切れにする', async () => {
+    const result = await trapping.run({ timeout: 5000 });
+    assert.match(result.stdout, /^始め\r?\n$/); // 時間切れの前に、SIGTERM を受け取る用意ができている。
+    assert.equal(result.ok, false);
+    assert.equal(result.timedOut, true);
+  });
+
+  test('出力が多すぎるプログラムは止めて、理由を log に残す', async () => {
+    const result = await flood.run();
+    assert.equal(result.ok, false);
+    assert.equal(result.timedOut, false);
+    assert.match(result.log.slice(0, 200), /^stdout maxBuffer length exceeded\n/);
+  });
+
+  test('dotnet build と同じ記号が #if と Conditional で使える', async () => {
+    assert.equal((await symbols.run()).stdout, '記号あり・呼ばれた');
+  });
+
+  test('答案が Console という名前の型を作ってもよい', async () => {
+    const result = await ownConsole.run();
+    assert.equal(result.stdout, '自作', result.log);
+  });
+
   test('答案を作れないときは、その答案を使うテストだけが失敗する', async () => {
     await assert.rejects(broken.build(), /書き換えられません/);
     await assert.rejects(broken.run(), /書き換えられません/);
@@ -108,4 +158,66 @@ test('一時フォルダーはまとまりごとに別で、cleanup で消える
     await Promise.all(batches.map((batch) => batch.cleanup()));
   }
   for (const { directory } of batches) await assert.rejects(access(directory), { code: 'ENOENT' });
+});
+
+/** 答案を動かしている途中で `ending` を実行するスクリプトを、別のプロセスで動かす。 */
+function runInterrupted(ending) {
+  const script = `
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { setTimeout } from 'node:timers/promises';
+import { createExerciseBatch } from ${JSON.stringify(new URL('./exercise-batch.mjs', import.meta.url).href)};
+const batch = createExerciseBatch('self-test');
+const endless = batch.add('File.WriteAllText("started", "");\\nThread.Sleep(Timeout.Infinite);\\n');
+await batch.compile();
+console.log(batch.directory);
+endless.run();
+while (!existsSync(path.join(batch.directory, 'j0/run-0/started'))) await setTimeout(20);
+${ending}
+await setTimeout(60_000);
+`;
+  return new Promise((resolve) => {
+    execFile(process.execPath, ['--input-type=module', '--eval', script], { timeout: 120_000, killSignal: 'SIGKILL' }, (error, stdout, stderr) => {
+      resolve({ code: error?.code, signal: error?.signal, directory: stdout.trim(), stderr });
+    });
+  });
+}
+
+test('cleanup を呼ばずに終わっても、動いている答案を止めて一時フォルダーを消す', async () => {
+  const [exited, signaled] = await Promise.all([
+    runInterrupted('process.exit(7);'),
+    // Windows には SIGTERM が届かないので、受け取ったときの処理を直接呼ぶ。
+    runInterrupted("if (process.platform === 'win32') process.emit('SIGTERM'); else process.kill(process.pid, 'SIGTERM');"),
+  ]);
+  assert.equal(exited.code, 7, exited.stderr);
+  if (process.platform === 'win32') assert.equal(signaled.code, 1, signaled.stderr);
+  else assert.equal(signaled.signal, 'SIGTERM', signaled.stderr);
+  for (const { directory } of [exited, signaled]) {
+    assert.match(path.basename(directory), /^exercise-check-self-test-/);
+    await assert.rejects(access(directory), { code: 'ENOENT' });
+  }
+});
+
+test('残っていた古い一時フォルダーだけを消す', async () => {
+  await mkdir(cache, { recursive: true });
+  const hours = (count) => new Date(Date.now() - count * 60 * 60 * 1000);
+  const make = async (name, modified) => {
+    const directory = await mkdtemp(path.join(cache, name));
+    await mkdir(path.join(directory, 'j0'));
+    await utimes(directory, modified, modified);
+    return directory;
+  };
+  const stale = await make('exercise-check-self-test-', hours(2));
+  const recent = await make('exercise-check-self-test-', hours(0.5));
+  const inUse = await make(`exercise-check-self-test-${process.pid}-`, hours(2));
+  const unrelated = await make('self-test-', hours(2));
+  const batch = createExerciseBatch('self-test');
+  try {
+    await batch.compile();
+    await assert.rejects(access(stale), { code: 'ENOENT' });
+    for (const directory of [recent, inUse, unrelated]) await access(directory);
+  } finally {
+    await batch.cleanup();
+    for (const directory of [stale, recent, inUse, unrelated]) await rm(directory, { recursive: true, force: true });
+  }
 });

@@ -10,8 +10,9 @@
     <Reference Include="Microsoft.CodeAnalysis" HintPath="$(MSBuildToolsPath)/Roslyn/bincore/Microsoft.CodeAnalysis.dll" />
     <Reference Include="Microsoft.CodeAnalysis.CSharp" HintPath="$(MSBuildToolsPath)/Roslyn/bincore/Microsoft.CodeAnalysis.CSharp.dll" />
   </ItemGroup>
-  <!-- Exercises compile against the same reference assemblies as dotnet build, not the runtime's own assemblies. -->
-  <Target Name="ListFrameworkReferences" AfterTargets="Build" DependsOnTargets="ResolveTargetingPackAssets">
+  <!-- Exercises compile with the same reference assemblies and #if symbols as dotnet build. -->
+  <Target Name="ListCompilerInputs" AfterTargets="Build" DependsOnTargets="ResolveTargetingPackAssets">
     <WriteLinesToFile File="$(OutDir)references.txt" Lines="@(Reference->WithMetadataValue('FrameworkReferenceName', 'Microsoft.NETCore.App'))" Overwrite="true" />
+    <WriteLinesToFile File="$(OutDir)symbols.txt" Lines="$(DefineConstants)" Overwrite="true" />
   </Target>
 </Project>

@@ -6,6 +6,9 @@ using Microsoft.CodeAnalysis.CSharp;
 
 // Compile every exercise answer of one test file with one SDK load. Node runs each emitted program separately.
 // Usage: ExerciseCheck <jobs.json> <results.json>. Programs go to <name>/<name>.dll in the current directory.
+var symbols = File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "symbols.txt")).Where(symbol => symbol != "");
+var parseOptions = CSharpParseOptions.Default.WithPreprocessorSymbols(symbols);
+// An exercise may declare its own Console, so the setup code spells out every name from global::.
 var imports = CSharpSyntaxTree.ParseText("""
     global using global::System;
     global using global::System.Collections.Generic;
@@ -16,13 +19,13 @@ var imports = CSharpSyntaxTree.ParseText("""
     global using global::System.Threading.Tasks;
     file static class ConsoleSetup
     {
-        [System.Runtime.CompilerServices.ModuleInitializer]
+        [global::System.Runtime.CompilerServices.ModuleInitializer]
         internal static void Init()
         {
-            Console.InputEncoding = Console.OutputEncoding = new System.Text.UTF8Encoding(false);
+            global::System.Console.InputEncoding = global::System.Console.OutputEncoding = new global::System.Text.UTF8Encoding(false);
         }
     }
-    """, CSharpParseOptions.Default, "__GlobalUsings.g.cs");
+    """, parseOptions, "__GlobalUsings.g.cs");
 var references = File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "references.txt"))
     .Select(path => MetadataReference.CreateFromFile(path)).ToArray();
 var options = new CSharpCompilationOptions(OutputKind.ConsoleApplication, nullableContextOptions: NullableContextOptions.Enable);
@@ -30,7 +33,7 @@ var jobs = JsonSerializer.Deserialize<Job[]>(File.ReadAllText(args[0]))!;
 var results = new ConcurrentDictionary<string, Result>();
 Parallel.ForEach(jobs, job =>
 {
-    var tree = CSharpSyntaxTree.ParseText(job.code, CSharpParseOptions.Default, job.name + ".cs");
+    var tree = CSharpSyntaxTree.ParseText(job.code, parseOptions, job.name + ".cs");
     var compilation = CSharpCompilation.Create(job.name, [imports, tree], references, options);
     using var stream = new MemoryStream();
     var errors = Compile(compilation, stream);

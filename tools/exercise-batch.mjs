@@ -1,7 +1,8 @@
 // 演習の答案を、1 回の起動でまとめてコンパイルし、1 つずつ別のプロセスで動かす。
 // 答案ごとに `dotnet build` と `dotnet run` を起動すると、1 つに約 3 秒かかり、CI の制限時間に収まらない。
 import { execFile } from 'node:child_process';
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { cp, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { setImmediate } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
@@ -15,13 +16,75 @@ const env = {
   DOTNET_CLI_TELEMETRY_OPTOUT: '1',
 };
 
+const maxBuffer = 16 * 1024 * 1024; // 標準出力と標準エラーの、それぞれの上限。
+const staleAge = 60 * 60 * 1000;
+
+const children = new Set(); // 動いている dotnet。
+const folders = new Set(); // まだ消していない一時フォルダー。
+
+// テストが途中で終わると cleanup が呼ばれないので、プロセスが終わるときにも消す。
+function removeFolders() {
+  for (const child of children) child.kill('SIGKILL'); // 動いたままだと、Windows ではフォルダーを消せない。
+  for (const folder of folders) {
+    try {
+      rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+    } catch {
+      // 消せなくても、元の終了コードを変えない。残ったものは removeStaleFolders が後で消す。
+    }
+  }
+}
+process.once('exit', removeFolders);
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+  process.once(signal, () => {
+    removeFolders();
+    // 受け取ったシグナルを送り直して、受け取らなかったときと同じように終わる。
+    if (process.listenerCount(signal) === 0) process.kill(process.pid, signal);
+  });
+}
+
+function isRunning(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return error.code === 'EPERM';
+  }
+}
+
+/** 強制終了などで残った、古い一時フォルダーを消す。名前に入れた番号のプロセスが動いていれば、使用中なので残す。 */
+async function removeStaleFolders() {
+  const names = (await readdir(cache)).filter((name) => name.startsWith('exercise-check-'));
+  await Promise.all(names.map(async (name) => {
+    const folder = path.join(cache, name);
+    const pid = Number(name.match(/-(\d+)-[^-]+$/)?.[1]);
+    try {
+      if (Date.now() - (await stat(folder)).mtimeMs < staleAge || (pid && isRunning(pid))) return;
+      await rm(folder, { recursive: true, force: true });
+    } catch {
+      // ほかのテストファイルが同時に消していることもある。
+    }
+  }));
+}
+
 function dotnet(args, { cwd, timeout, stdin = '' }) {
   return new Promise((resolve) => {
-    const child = execFile('dotnet', args, { cwd, env, timeout, windowsHide: true }, (error, stdout, stderr) => {
-      // dotnet を起動できなかったときは、出力の代わりに理由を残す。
-      const log = error?.syscall ? error.message : stdout + stderr;
-      resolve({ ok: !error, timedOut: Boolean(error?.killed), stdout, log });
+    let timedOut = false;
+    const child = execFile('dotnet', args, { cwd, env, maxBuffer, killSignal: 'SIGKILL', windowsHide: true }, (error, stdout, stderr) => {
+      clearTimeout(timer);
+      children.delete(child);
+      // 起動できない・出力が多すぎるなど、プログラムの終了コード以外の失敗は、理由も残す。
+      const reason = typeof error?.code === 'string' ? `${error.message}\n` : '';
+      resolve({ ok: !error && !timedOut, timedOut, stdout, log: reason + stdout + stderr });
     });
+    children.add(child);
+    // execFile の timeout は、SIGTERM を受け取って正常に終わるプログラムを成功とみなすので、自分で計る。
+    const timer = setTimeout(() => {
+      timedOut = true;
+      // プログラムが起動した別のプロセスが出力を開いたままでも、待ち続けない。
+      child.stdout.destroy();
+      child.stderr.destroy();
+      child.kill('SIGKILL');
+    }, timeout);
     child.stdin.on('error', () => {}); // 入力を読まずに終わるプログラムもある。
     child.stdin.end(stdin);
   });
@@ -34,6 +97,7 @@ function dotnet(args, { cwd, timeout, stdin = '' }) {
  * 3. テストの中で、`add` が返した `build()` か `run()` を呼ぶ。
  * 4. `after(() => batch.cleanup())` で、一時フォルダーを消す。
  * 一時フォルダーは毎回別に作るので、ほかのテストファイルと同時に動かしても混ざらない。
+ * `cleanup` を呼ぶ前にプロセスが終わっても、一時フォルダーは残さない。
  */
 export function createExerciseBatch(prefix) {
   const jobs = [];
@@ -80,7 +144,9 @@ export function createExerciseBatch(prefix) {
     }))).filter(Boolean);
 
     await mkdir(cache, { recursive: true });
-    work = await mkdtemp(path.join(cache, `exercise-check-${prefix}-`));
+    await removeStaleFolders();
+    work = mkdtempSync(path.join(cache, `exercise-check-${prefix}-${process.pid}-`));
+    folders.add(work);
     bin = path.join(work, 'checker/bin/Debug/net10.0');
     await cp(path.join(root, 'tools/exercise-check'), path.join(work, 'checker'), { recursive: true });
     await writeFile(path.join(work, 'jobs.json'), JSON.stringify(sources));
@@ -97,7 +163,9 @@ export function createExerciseBatch(prefix) {
 
   async function cleanup() {
     // Windows では、終わったばかりのプログラムのファイルをしばらく消せないことがある。
-    if (work) await rm(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    if (!work) return;
+    await rm(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    folders.delete(work);
   }
 
   return { add, compile, cleanup, get directory() { return work; } };
