@@ -1,0 +1,12 @@
+[
+  { "name": "最後の帯で、0 番へ戻っていない", "replace": { "id == 4 ? 0 : 2 * id + 2": "2 * id + 2" } },
+  { "name": "最初の帯で、9 番へ戻っていない", "replace": { "id == 0 ? 9 : 2 * id - 1": "2 * id - 1" } },
+  { "name": "上の輪の左右を逆にした", "replace": { "highLeft = id == 0 ? 9 : 2 * id - 1": "highLeft = 2 * id + 1", "highRight = 2 * id + 1": "highRight = id == 0 ? 9 : 2 * id - 1" } },
+  { "name": "下の輪も番号を 1 ずつ進めた", "replace": { "lowLeft = 2 * id,": "lowLeft = id,", "2 * id + 2": "id + 1" } },
+  { "name": "最初の列も一点ずつ進めた", "replace": { "firstColumn && v <= resolution - u ? resolutionV : 1": "1" } },
+  { "name": "最初の列では、ずっと一列ぶん進めた", "replace": { "firstColumn && v <= resolution - u ?": "firstColumn ?" } },
+  { "name": "どの列でも下側で一列ぶん進めた", "replace": { "firstColumn && v <= resolution - u ?": "v <= resolution - u ?" } },
+  { "name": "一列ぶんを、縦ではなく横の分割数にした", "replace": { "? resolutionV : 1": "? resolution : 1" } },
+  { "name": "北極で閉じていない", "replace": { "u < resolution ? leftUp + 1 : 1": "leftUp + 1" } },
+  { "name": "どの列も北極で閉じた", "replace": { "u < resolution ? leftUp + 1 : 1": "1" } }
+]

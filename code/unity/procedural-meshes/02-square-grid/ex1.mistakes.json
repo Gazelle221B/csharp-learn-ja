@@ -1,0 +1,7 @@
+[
+  { "name": "整数どうしで割った", "replace": { "(float)index / resolution": "index / resolution" } },
+  { "name": "真ん中を 0 へ移していない", "replace": { "(float)index / resolution - 0.5f": "(float)index / resolution" } },
+  { "name": "解像度で割っていない", "replace": { "(float)index / resolution - 0.5f": "index - 0.5f" } },
+  { "name": "先に 0.5 を引いてから割った", "replace": { "(float)index / resolution - 0.5f": "(index - 0.5f) / resolution" } },
+  { "name": "端の数ではなく、その一つ先で割った", "replace": { "(float)index / resolution": "(float)index / (resolution + 1)" } }
+]

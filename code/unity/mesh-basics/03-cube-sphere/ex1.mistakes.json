@@ -1,0 +1,8 @@
+[
+  { "name": "整数どうしで割った", "replace": { "position * 2f / gridSize": "position * 2 / gridSize" } },
+  { "name": "範囲を 0 〜 1 にした", "replace": { "position * 2f / gridSize - 1f": "(float)position / gridSize" } },
+  { "name": "中心を原点へ移していない", "replace": { "position * 2f / gridSize - 1f": "position * 2f / gridSize" } },
+  { "name": "範囲を −0.5 〜 0.5 にした", "replace": { "position * 2f / gridSize - 1f": "(float)position / gridSize - 0.5f" } },
+  { "name": "長さではなく、長さの二乗で割った", "replace": { "v / v.magnitude": "v / (v.magnitude * v.magnitude)" } },
+  { "name": "角の長さに決めつけて割った", "replace": { "v / v.magnitude": "v / MathF.Sqrt(3f)" } }
+]

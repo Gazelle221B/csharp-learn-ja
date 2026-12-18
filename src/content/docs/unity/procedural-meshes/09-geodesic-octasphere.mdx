@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 12
 module:
-  minutes: 75
+  minutes: 85
   level: 中級
   objectives:
     - 子午線に沿って点を等しい角度で置ける
@@ -23,7 +23,7 @@ references:
     url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/Mesh.MeshData.html
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import MeshPlates from '../../../../components/MeshPlates.astro';
 import { geodesicMeridianSteps, geodesicInterpolationSteps, geodesicBasisSteps } from '../../../../viz/unity/geodesic-lesson-steps';
 import { geodesicComparisonPlates, geodesicRowPlates } from '../../../../viz/unity/geodesic-plates';
@@ -66,6 +66,39 @@ import source6 from '../../../../../unity/Assets/ProceduralMeshes/09-geodesic-oc
 最初は、右の点 `pRight` と左の点 `pLeft` を `lerp` で結んでみます。南半分では、その横一列の区間数が h です。右から v 区間進むため、割合は `v / h` になります。r = 4、u = 1、v = 2 なら h = 3、割合は 2/3 です。
 
 北半分は北極へ向かって列が短くなります。区間数は `2r − h`、右から進む区間数は `r − u` です。割合を `(r - u) / (2f * r - h)` に切り替えます。南北の境界は前の回と同じ `v <= r - u` です。
+
+<Exercise
+  id="unity-procedural-meshes-09-ex1"
+  title="南と北で、横へ進む割合を使い分ける"
+  starter="unity/procedural-meshes/09-geodesic-octasphere/ex1.starter.cs"
+  solution="unity/procedural-meshes/09-geodesic-octasphere/ex1.cs"
+  hints={[
+    "南半分の横一列は h 区間で、右から v 区間進みます。赤道を過ぎると、上へ行くほど横一列が短くなります。",
+    "v が r - u 以下かどうかで分けます。南半分は v を h で割り、北半分は r - u を、2r から h を引いた区間数で割ります。h は float なので、そのまま割り算に使えます。",
+  ]}
+>
+
+`GetFraction` に、右の辺から左の辺へ進む割合を返す式を書いてください。赤道 `v <= r - u` までは南半分の式を使います。
+
+解像度 3 の列 3 は、ひし形の右の辺そのものなので、割合はいつも 0 です。Unity では、この割合が次の節の `fraction` になります。
+
+**期待される出力**
+
+```text
+[解像度 4 の列 1]
+段 1: 0.500
+段 2: 0.667
+段 3: 0.750
+[解像度 4 の列 3]
+段 1: 0.250
+段 2: 0.333
+段 3: 0.500
+[解像度 3 の列 3]
+段 1: 0.000
+段 2: 0.000
+```
+
+</Exercise>
 
 <MeshPlates id="rhombus-rows" plates={geodesicRowPlates} caption="ひし形の中の同じ高さの列を追い、南半分と北半分で横に進む割合がどう変わるか確かめます。" />
 
@@ -186,7 +219,49 @@ Resolution を 4、12 と変えて、頂点の集まり方を観察します。�
 
 </details>
 
+## 演習
+
+<Exercise
+  id="unity-procedural-meshes-09-ex2"
+  title="右の点を、球の表面に沿って左へ回す"
+  starter="unity/procedural-meshes/09-geodesic-octasphere/ex2.starter.cs"
+  solution="unity/procedural-meshes/09-geodesic-octasphere/ex2.cs"
+  hints={[
+    "まず南極から climb だけ進んだ左右の点を作ります。高さは両方同じで、横へ出る向きだけが違います。次に、右から左へ回す軸と、二点の間の角度を求めます。",
+    "高さは climb の余弦の符号を逆にした値、横の長さは正弦です。軸は右・左の順の cross を normalize します。角度は、dot を Math.Clamp で −1〜1 に収めて MathF.Acos に渡し、fraction を掛けて AxisAngle に入れます。",
+  ]}
+>
+
+`GetPosition` を完成させてください。左右の子午線の上に `pRight` と `pLeft` を作り、右の点を `fraction` の割合だけ左へ回します。`left` と `right` は、赤道にある角の向きです。
+
+`cross`・`dot`・`normalize`・`mul` と `quaternion.AxisAngle` は、本文と同じ順番で値を渡せます。`acos` と `clamp` は `MathF.Acos` と `Math.Clamp` で書きます。
+
+値は X・Y・Z の順です。半径が 1 にならない点があると、もう一行表示されます。Unity では、この点が八面体球の頂点になります。
+
+**期待される出力**
+
+```text
+[ひし形 0・解像度 4]
+列 1 の段 2
+0.427 -0.491 -0.759
+列 1 の段 3
+0.383 0.000 -0.924
+列 2 の段 1
+0.759 -0.491 -0.427
+列 3 の段 2
+0.759 0.491 -0.427
+[ひし形 1・解像度 3]
+列 1 の段 1
+0.548 -0.632 0.548
+列 2 の段 2
+0.548 0.632 0.548
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 ### 課題 1　同じ角度になる位置を予想する
 

@@ -1,0 +1,8 @@
+[
+  { "name": "対角の端の二点を数えていない", "replace": { "resolution * resolution + 2": "resolution * resolution" } },
+  { "name": "面ごとに四隅のある格子として数えた", "replace": { "6 * resolution * resolution + 2": "6 * (resolution + 1) * (resolution + 1)" } },
+  { "name": "四角ごとに四つの頂点を数えた", "replace": { "6 * resolution * resolution + 2": "24 * resolution * resolution" } },
+  { "name": "先頭の二点を飛ばしていない", "replace": { "+ row + 2": "+ row" } },
+  { "name": "前の面を一列ぶんしか飛ばしていない", "replace": { "resolution * side + column": "side + column" } },
+  { "name": "列と段を逆にした", "replace": { "resolution * side + column": "resolution * side + row", "+ row + 2": "+ column + 2" } }
+]

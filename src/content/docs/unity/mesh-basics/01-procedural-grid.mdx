@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 12
 module:
-  minutes: 65
+  minutes: 75
   level: 中級
   objectives:
     - 行と列から頂点番号を計算できる
@@ -24,7 +24,7 @@ references:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import gridSource from '../../../../../unity/Assets/MeshBasics/01-procedural-grid/Scripts/ProceduralGrid.cs?raw';
@@ -45,6 +45,37 @@ Jasper Flick の「Procedural Grid」をもとに、日本語の説明と図解�
 <Viz id="mesh-basics-grid" props={{ kind: 'vertices' }} caption="横4・縦3なら一行5頂点です。行を進めると番号が5増え、最後は番号19になります。" />
 
 点はXY平面の `(x, y, 0)` に置きます。外側のループが行、内側が列です。横4なら `(0, 0)` は番号0、`(4, 0)` は4、次の行の `(0, 1)` は5です。どの点も `i = y * (xSize + 1) + x` で配列番号へ戻せます。
+
+<Exercise
+  id="unity-mesh-basics-01-ex1"
+  title="行と列から頂点番号を求める"
+  starter="unity/mesh-basics/01-procedural-grid/ex1.starter.cs"
+  solution="unity/mesh-basics/01-procedural-grid/ex1.cs"
+  hints={[
+    "マスが 4 つ並ぶとき、区切りの点は両端も入れて 5 つです。縦も同じように数えます。",
+    "番号は、下にある行の頂点をすべて数え、その行の中で右へ進んだ数を足します。一行の頂点の数は、横のマス数より 1 多くなります。",
+  ]}
+>
+
+`GetVertexCount` に頂点の数、`GetVertexIndex` に `(x, y)` の点の番号を返す式を書いてください。番号は 0 から始まります。
+
+Unity では、この個数で `vertices` を用意し、この番号の場所へ点の位置を入れます。
+
+**期待される出力**
+
+```text
+横10・縦5: 66 個
+横4・縦3: 20 個
+横1・縦2: 6 個
+[横4・縦3の番号]
+(0, 0) は 0 番
+(4, 0) は 4 番
+(0, 1) は 5 番
+(3, 2) は 13 番
+(4, 3) は 19 番
+```
+
+</Exercise>
 
 ![小さな格子の頂点を球で示した画面。左から右へ点が並び、次の行でも同じ間隔が続きます。](../../../../assets/unity/mesh-basics/01-procedural-grid/vertices.png)
 
@@ -103,7 +134,57 @@ Unity は、見る側から頂点を時計回りにたどる面を表として�
 <details><summary>Scripts/ProceduralGrid.cs</summary><Code code={gridSource} lang="csharp" title="Scripts/ProceduralGrid.cs" /></details>
 <details><summary>Scripts/ProceduralGridScene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/ProceduralGridScene.cs" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-mesh-basics-01-ex2"
+  title="二枚の三角形と UV で格子を完成させる"
+  starter="unity/mesh-basics/01-procedural-grid/ex2.starter.cs"
+  solution="unity/mesh-basics/01-procedural-grid/ex2.cs"
+  hints={[
+    "マスの左下の番号が決まれば、右は 1、上は一行の頂点の数だけ進んだ番号です。UV は、端から何マス進んだかの割合です。",
+    "左下の番号を変数に入れ、左下・左上・右下、右下・左上・右上の順に 6 か所へ入れます。UV は、x と y をそれぞれ float に直してからマス数で割ります。",
+  ]}
+>
+
+`Generate` の二か所を書いてください。一つ目は頂点の `uv[i]`、二つ目は一マスぶんの 6 つの番号です。番号は、上の図と同じ順に並べます。
+
+「表が手前の面」は、−Z 側から見て時計回りになった三角形の数です。どの面も表なら、三角形の総数と同じです。
+
+Unity では、この番号を `Mesh.triangles`、UV を `Mesh.uv` に渡すと、色付きの板が見えます。
+
+**期待される出力**
+
+```text
+[横4・縦3]
+番号 72 個
+左下のマス
+0 5 1 1 5 6
+二段目の左のマス
+5 10 6 6 10 11
+右上のマス
+13 18 14 14 18 19
+表が手前の面 24 枚
+(1, 1) の UV 0.25 0.33
+(4, 2) の UV 1.00 0.67
+[横2・縦5]
+番号 60 個
+左下のマス
+0 3 1 1 3 4
+二段目の左のマス
+3 6 4 4 6 7
+右上のマス
+13 16 14 14 16 17
+表が手前の面 20 枚
+(1, 1) の UV 0.50 0.20
+(2, 4) の UV 1.00 0.80
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. 横6・縦2の格子の頂点数、三角形数、インデックス数を求めてください。
 2. 横4の格子で `(x, y) = (2, 1)` の頂点番号とUVを求めてください。縦は3とします。

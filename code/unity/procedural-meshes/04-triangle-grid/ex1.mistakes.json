@@ -1,0 +1,7 @@
+[
+  { "name": "偶数の行を替えた", "replace": { "(z & 1) == 1": "(z & 1) == 0" } },
+  { "name": "どの行も B と C で結んだ", "replace": { "(z & 1) == 1": "z > 0" } },
+  { "name": "1 行目だけを替えた", "replace": { "(z & 1) == 1": "z == 1" } },
+  { "name": "一枚目だけを替えた", "replace": { "triangleB = new int3(b, c, d);": "" } },
+  { "name": "二枚目を反時計回りにした", "replace": { "new int3(b, c, d)": "new int3(b, d, c)" } }
+]

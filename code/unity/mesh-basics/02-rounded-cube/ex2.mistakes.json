@@ -1,0 +1,9 @@
+[
+  { "name": "法線の長さを 1 にそろえていない", "replace": { "(point - inner).normalized": "point - inner" } },
+  { "name": "内側から外ではなく、外から内へ向けた", "replace": { "(point - inner).normalized": "(inner - point).normalized" } },
+  { "name": "半径を掛け忘れた", "replace": { "inner + normal * roundness": "inner + normal" } },
+  { "name": "内側の点ではなく元の点から進めた", "replace": { "inner + normal * roundness": "point + normal * roundness" } },
+  { "name": "小さい側を箱の端まで広げた", "replace": { "Math.Clamp(x, roundness, xSize - roundness)": "Math.Clamp(x, 0f, xSize - roundness)" } },
+  { "name": "大きい側から半径を引いていない", "replace": { "xSize - roundness": "xSize", "ySize - roundness": "ySize", "zSize - roundness": "zSize" } },
+  { "name": "高さを収めていない", "replace": { "Math.Clamp(y, roundness, ySize - roundness)": "y" } }
+]

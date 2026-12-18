@@ -1,0 +1,10 @@
+[
+  { "name": "外積の順番を逆にした", "replace": { "cross(new float3(0f, slope * p.z, 1f), tangentOut)": "cross(tangentOut, new float3(0f, slope * p.z, 1f))" } },
+  { "name": "傾きにも正弦を使った", "replace": { "MathF.Cos(f)": "MathF.Sin(f)" } },
+  { "name": "時間が進むと波が中心へ集まる", "replace": { "d - speed * time": "d + speed * time" } },
+  { "name": "2π を掛けていない", "replace": { "float f = 2f * MathF.PI * period": "float f = period" } },
+  { "name": "傾きに波の細かさを掛けていない", "replace": { "2f * MathF.PI * amplitude * period *": "amplitude *" } },
+  { "name": "中心からの向きを使っていない", "replace": { "slope * p.x": "slope", "slope * p.z": "slope" } },
+  { "name": "X と Z の傾きを逆にした", "replace": { "slope * p.x": "slope * p.z", "slope * p.z": "slope * p.x" } },
+  { "name": "割る数の下限を付けていない", "replace": { "MathF.Max(d, 0.0001f)": "d" } }
+]

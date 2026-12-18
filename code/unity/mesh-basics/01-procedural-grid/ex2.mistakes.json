@@ -1,0 +1,10 @@
+[
+  { "name": "一枚目を反時計回りにした", "replace": { "triangles[t + 1] = i + xSize + 1;": "triangles[t + 1] = i + 1;", "triangles[t + 2] = i + 1;": "triangles[t + 2] = i + xSize + 1;" } },
+  { "name": "二枚目を反時計回りにした", "replace": { "triangles[t + 3] = i + 1;": "triangles[t + 3] = i + xSize + 1;", "triangles[t + 4] = i + xSize + 1;": "triangles[t + 4] = i + 1;" } },
+  { "name": "行の終わりで端の頂点を飛ばしていない", "replace": { "int i = y * (xSize + 1) + x;": "int i = y * xSize + x;" } },
+  { "name": "上の行を一つ手前から数えた", "replace": { "triangles[t + 1] = i + xSize + 1;": "triangles[t + 1] = i + xSize;", "triangles[t + 4] = i + xSize + 1;": "triangles[t + 4] = i + xSize;", "triangles[t + 5] = i + xSize + 2;": "triangles[t + 5] = i + xSize + 1;" } },
+  { "name": "書き込み位置を 3 ずつ進めた", "replace": { "t += 6": "t += 3" } },
+  { "name": "UV を整数どうしで割った", "replace": { "(float)x / xSize, (float)y / ySize": "x / xSize, y / ySize" } },
+  { "name": "UV を頂点の数で割った", "replace": { "(float)x / xSize, (float)y / ySize": "(float)x / (xSize + 1), (float)y / (ySize + 1)" } },
+  { "name": "UV の縦も横のマス数で割った", "replace": { "(float)y / ySize": "(float)y / xSize" } }
+]

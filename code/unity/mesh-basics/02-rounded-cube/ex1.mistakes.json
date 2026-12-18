@@ -1,0 +1,8 @@
+[
+  { "name": "輪の角を二度数えた", "replace": { "(xSize + zSize) * 2": "(xSize + 1 + zSize + 1) * 2" } },
+  { "name": "輪の向かいの辺を数えていない", "replace": { "(xSize + zSize) * 2": "xSize + zSize" } },
+  { "name": "いちばん上の輪を忘れた", "replace": { "ring * (ySize + 1)": "ring * ySize" } },
+  { "name": "蓋を片方だけ足した", "replace": { "(zSize - 1) * 2": "(zSize - 1)" } },
+  { "name": "蓋に輪の頂点も含めた", "replace": { "(xSize - 1) * (zSize - 1) * 2": "(xSize + 1) * (zSize + 1) * 2" } },
+  { "name": "蓋の奥行きに高さを使った", "replace": { "(xSize - 1) * (zSize - 1) * 2": "(xSize - 1) * (ySize - 1) * 2" } }
+]

@@ -1,0 +1,12 @@
+[
+  { "name": "高さの割合をそのまま V にした", "replace": { "MathF.Asin(p.y) / MathF.PI": "p.y / 2f" } },
+  { "name": "縦の角度を一周の 2π で割った", "replace": { "MathF.Asin(p.y) / MathF.PI": "MathF.Asin(p.y) / (2f * MathF.PI)" } },
+  { "name": "継ぎ目の U を 1 に直していない", "replace": { "if (u < 0.000001f) u = 1f;": "" } },
+  { "name": "画像が左右逆に回った", "replace": { "(-2f * MathF.PI)": "(2f * MathF.PI)" } },
+  { "name": "atan2 に Z と X を逆の順で渡した", "replace": { "MathF.Atan2(p.x, p.z)": "MathF.Atan2(p.z, p.x)" } },
+  { "name": "接線を逆向きに回した", "replace": { "new float2(-p.z / length, p.x / length)": "new float2(p.z / length, -p.x / length)" } },
+  { "name": "接線の長さを 1 にそろえていない", "replace": { "new float2(-p.z / length, p.x / length)": "new float2(-p.z, p.x)" } },
+  { "name": "高さも含めた長さで割った", "replace": { "MathF.Sqrt(p.z * p.z + p.x * p.x)": "MathF.Sqrt(p.z * p.z + p.x * p.x + p.y * p.y)" } },
+  { "name": "極の接線を逆向きに回した", "replace": { "new float2(-pole.tangentXZ.y, pole.tangentXZ.x)": "new float2(pole.tangentXZ.y, -pole.tangentXZ.x)" } },
+  { "name": "極の U を進めていない", "replace": { "pole.u += 0.25f;": "" } }
+]

@@ -1,0 +1,8 @@
+[
+  { "name": "輪の半径を 1 にした", "replace": { "radius = 0.4f * MathF.Sqrt(5f)": "radius = 1f" } },
+  { "name": "輪の半径と高さを逆にした", "replace": { "radius = 0.4f": "radius = 0.2f", "ySign * 0.2f": "ySign * 0.4f" } },
+  { "name": "高さの上下を付けていない", "replace": { "ySign * 0.2f": "0.2f" } },
+  { "name": "0 番を Z の正の側に置いた", "replace": { "-radius * MathF.Cos(angle)": "radius * MathF.Cos(angle)" } },
+  { "name": "正弦と余弦を逆にした", "replace": { "radius * MathF.Sin(angle),": "radius * MathF.Cos(angle),", "-radius * MathF.Cos(angle)": "-radius * MathF.Sin(angle)" } },
+  { "name": "高さの平方根を忘れた", "replace": { "ySign * 0.2f * MathF.Sqrt(5f)": "ySign * 0.2f" } }
+]

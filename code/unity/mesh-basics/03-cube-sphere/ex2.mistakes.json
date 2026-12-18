@@ -1,0 +1,9 @@
+[
+  { "name": "元の軸の値を掛けていない", "replace": { "v.x * MathF.Sqrt(": "MathF.Sqrt(", "v.y * MathF.Sqrt(": "MathF.Sqrt(", "v.z * MathF.Sqrt(": "MathF.Sqrt(" } },
+  { "name": "平方根を取っていない", "replace": { "v.x * MathF.Sqrt(": "v.x * (", "v.y * MathF.Sqrt(": "v.y * (", "v.z * MathF.Sqrt(": "v.z * (" } },
+  { "name": "三軸の項を足していない", "replace": { "+ y2 * z2 / 3f": "", "+ x2 * z2 / 3f": "", "+ x2 * y2 / 3f": "" } },
+  { "name": "X の式をそのまま Y に使った", "replace": { "1f - x2 / 2f - z2 / 2f + x2 * z2 / 3f": "1f - y2 / 2f - z2 / 2f + y2 * z2 / 3f" } },
+  { "name": "二軸の項を半分にしていない", "replace": { "y2 / 2f - z2 / 2f + y2": "y2 - z2 + y2" } },
+  { "name": "法線にも半径を掛けた", "replace": { "normal = s;": "normal = s * radius;", "vertex = normal * radius;": "vertex = normal;" } },
+  { "name": "位置に半径を掛けていない", "replace": { "vertex = normal * radius;": "vertex = normal;" } }
+]

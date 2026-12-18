@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 13
 module:
-  minutes: 90
+  minutes: 100
   level: 中級
   objectives:
     - 輪と蓋から外殻の頂点を作成できる
@@ -24,7 +24,7 @@ references:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import cubeSource from '../../../../../unity/Assets/MeshBasics/02-rounded-cube/Scripts/RoundedCube.cs?raw';
@@ -50,6 +50,40 @@ Jasper Flick の「Rounded Cube」をもとに、日本語の説明と図解を�
 ![小さな箱の外殻を点と線で示した画面。四角い輪が高さ方向に並び、蓋の内側にも頂点が置かれています。](../../../../assets/unity/mesh-basics/02-rounded-cube/ring-layout.png)
 
 完成例の幅6・高さ4・奥行き5なら、角8、辺48、面内94で150頂点です。輪は22頂点を5段で110頂点、上下の蓋の内側は各20頂点なので、同じ150になります。輪どうしを四角形でつなぎ、上の蓋は+Y、下の蓋は−Yへ表が向く順番で閉じます。
+
+<Exercise
+  id="unity-mesh-basics-02-ex1"
+  title="輪と蓋から外殻の頂点を数える"
+  starter="unity/mesh-basics/02-rounded-cube/ex1.starter.cs"
+  solution="unity/mesh-basics/02-rounded-cube/ex1.cs"
+  hints={[
+    "輪は、幅の辺と奥行きの辺を二回ずつ通ります。角は次の辺の始まりとして一度だけ数えるので、一辺の点の数はマスの数と同じです。",
+    "輪は高さのマス数より一段多く積みます。蓋の内側は、幅も奥行きもマス数より 1 少ない点が並びます。蓋は上下に一枚ずつあります。",
+  ]}
+>
+
+`GetRing` に一段の輪の頂点の数、`GetVertexCount` に輪と蓋を合わせた頂点の数を返す式を書いてください。
+
+最後の行は、角と辺と面に分けて数えた答えです。二通りの数え方が同じになれば、重なりも抜けもありません。Unity では、この数で `vertices` を用意します。
+
+**期待される出力**
+
+```text
+[幅6・高さ4・奥行き5]
+一段の輪 22 個
+輪と蓋 150 個
+角と辺と面 150 個
+[幅2・高さ3・奥行き4]
+一段の輪 12 個
+輪と蓋 54 個
+角と辺と面 54 個
+[幅5・高さ2・奥行き3]
+一段の輪 16 個
+輪と蓋 64 個
+角と辺と面 64 個
+```
+
+</Exercise>
 
 ## 内側の箱から丸みと法線を求める
 
@@ -123,7 +157,53 @@ Jasper Flick の「Rounded Cube」をもとに、日本語の説明と図解を�
 <details><summary>Shaders/RoundedCubeGrid.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/RoundedCubeGrid.shader" /></details>
 <details><summary>Scripts/RoundedCubeScene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/RoundedCubeScene.cs" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-mesh-basics-02-ex2"
+  title="内側の箱から法線と丸めた位置を求める"
+  starter="unity/mesh-basics/02-rounded-cube/ex2.starter.cs"
+  solution="unity/mesh-basics/02-rounded-cube/ex2.cs"
+  hints={[
+    "内側の箱は、どの向きにも半径ぶん小さくなっています。元の点をその範囲に収めた点から見て、元の点がある方向が法線です。",
+    "Math.Clamp に、値、半径、サイズから半径を引いた値の順で渡し、x・y・z をそろえて inner にします。次に引き算の結果の normalized を取り、最後に inner から法線の向きへ半径だけ進めます。",
+  ]}
+>
+
+`GetVertex` の中で、`inner`・`normal`・`vertex` を順に求めてください。Unity の `Mathf.Clamp` の代わりに、同じ働きの `Math.Clamp` を使います。
+
+後ろの二つは、サイズも半径も違う箱です。「角の近く」の点では、三つの軸の差がそろわないので、長さを 1 にする前と後で数が変わります。
+
+Unity では、求めた値を `normals` と `vertices` に入れると、角の光がなめらかにつながります。
+
+**期待される出力**
+
+```text
+角 (0, 0, 0)
+法線 -0.577 -0.577 -0.577
+位置 0.423 0.423 0.423
+向かいの角 (6, 4, 5)
+法線 0.577 0.577 0.577
+位置 5.577 3.577 4.577
+縦の辺 (6, 2, 0)
+法線 0.707 0.000 -0.707
+位置 5.707 2.000 0.293
+手前の面 (3, 2, 0)
+法線 0.000 0.000 -1.000
+位置 3.000 2.000 0.000
+半径2の角の近く (1, 0, 0)
+法線 -0.333 -0.667 -0.667
+位置 1.333 0.667 0.667
+半径2の上の面 (3, 5, 7)
+法線 0.000 0.894 0.447
+位置 3.000 4.789 6.894
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. 幅6・高さ4・奥行き4の外殻頂点数を、角・辺・面内の式と、輪・蓋の式の両方で求めてください。
 2. 半径1で元の点 `(0, 2, 0)` を丸めた位置と法線を求め、図の角の場合と比べてください。

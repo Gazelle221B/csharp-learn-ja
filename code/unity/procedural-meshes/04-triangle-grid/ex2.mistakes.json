@@ -1,0 +1,11 @@
+[
+  { "name": "行をずらしていない", "replace": { "(z & 1) == 1 ? h : 0f": "0f" } },
+  { "name": "行が進むたびに右へずらした", "replace": { "(z & 1) == 1 ? h : 0f": "h * z" } },
+  { "name": "ずらす幅を六角形一枚分にした", "replace": { "(z & 1) == 1 ? h : 0f": "(z & 1) == 1 ? 2f * h : 0f" } },
+  { "name": "隣の中心を横幅の半分だけ離した", "replace": { "2f * h * x": "h * x" } },
+  { "name": "次の行を六角形の高さだけ離した", "replace": { "0.75f * z": "z" } },
+  { "name": "最後の三角形で一周を閉じていない", "replace": { "i < 6 ? i + 1 : 1": "i + 1" } },
+  { "name": "角を解像度で割っていない", "replace": { "corners[i - 1] / resolution": "corners[i - 1]" } },
+  { "name": "三角形を反時計回りにした", "replace": { "new int3(vi, vi + i, vi + next)": "new int3(vi, vi + next, vi + i)" } },
+  { "name": "角を反時計回りに並べた", "replace": { "new float2(-h, -0.25f)": "new float2(h, -0.25f)", "new float2(-h, 0.25f)": "new float2(h, 0.25f)", "new float2(h, 0.25f)": "new float2(-h, 0.25f)", "new float2(h, -0.25f)": "new float2(-h, -0.25f)" } }
+]

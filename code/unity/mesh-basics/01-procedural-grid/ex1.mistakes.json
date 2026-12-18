@@ -1,0 +1,7 @@
+[
+  { "name": "マスの数を頂点の数にした", "replace": { "(xSize + 1) * (ySize + 1)": "xSize * ySize" } },
+  { "name": "端の点を横だけ足した", "replace": { "(xSize + 1) * (ySize + 1)": "(xSize + 1) * ySize" } },
+  { "name": "一行の頂点数をマスの数にした", "replace": { "y * (xSize + 1) + x": "y * xSize + x" } },
+  { "name": "行と列を逆にした", "replace": { "y * (xSize + 1) + x": "x * (xSize + 1) + y" } },
+  { "name": "番号を 1 から数えた", "replace": { "y * (xSize + 1) + x": "y * (xSize + 1) + x + 1" } }
+]

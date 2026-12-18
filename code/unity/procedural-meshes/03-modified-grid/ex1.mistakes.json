@@ -1,0 +1,7 @@
+[
+  { "name": "前の行へ、マスの数だけ戻った", "replace": { "vi - (resolution + 1)": "vi - resolution" } },
+  { "name": "解像度を 4 に決めつけた", "replace": { "vi - (resolution + 1)": "vi - 5" } },
+  { "name": "左下を、右下の右側に置いた", "replace": { "rightBottom - 1": "rightBottom + 1" } },
+  { "name": "左上と右下を逆にした", "replace": { "int leftTop = vi - 1;": "int leftTop = vi - (resolution + 1);", "int rightBottom = vi - (resolution + 1);": "int rightBottom = vi - 1;", "rightBottom - 1;": "vi - resolution - 2;" } },
+  { "name": "四角ごとに四つの頂点がある前提で戻った", "replace": { "vi - (resolution + 1)": "vi - 2", "rightBottom - 1": "vi - 3" } }
+]

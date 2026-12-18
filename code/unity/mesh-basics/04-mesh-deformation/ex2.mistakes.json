@@ -1,0 +1,10 @@
+[
+  { "name": "バネで元の位置から遠ざけた", "replace": { "velocity -= displacement": "velocity += displacement" } },
+  { "name": "減衰の係数を 0 〜 1 に収めていない", "replace": { "Math.Clamp(1f - damping * deltaTime, 0f, 1f)": "1f - damping * deltaTime" } },
+  { "name": "減衰させていない", "replace": { "velocity *= Math.Clamp(1f - damping * deltaTime, 0f, 1f);": "" } },
+  { "name": "速度を配列へ書き戻していない", "replace": { "vertexVelocities[i] = velocity;": "" } },
+  { "name": "ずれに倍率を掛けていない", "replace": { "(displacedVertices[i] - originalVertices[i]) * uniformScale": "displacedVertices[i] - originalVertices[i]" } },
+  { "name": "位置を倍率で割り戻していない", "replace": { "velocity * (deltaTime / uniformScale)": "velocity * deltaTime" } },
+  { "name": "位置に倍率を掛けた", "replace": { "deltaTime / uniformScale": "deltaTime * uniformScale" } },
+  { "name": "バネより先に減衰させた", "replace": { "velocity -= displacement * springForce * deltaTime;": "velocity *= Math.Clamp(1f - damping * deltaTime, 0f, 1f);", "velocity *= Math.Clamp(1f - damping * deltaTime, 0f, 1f);": "velocity -= displacement * springForce * deltaTime;" } }
+]

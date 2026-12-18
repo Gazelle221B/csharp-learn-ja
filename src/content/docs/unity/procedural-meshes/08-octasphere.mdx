@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 11
 module:
-  minutes: 75
+  minutes: 85
   level: 中級
   objectives:
     - 八面体の三角形を四組に分けて扱える
@@ -23,7 +23,7 @@ references:
     url: https://docs.unity3d.com/6000.6/Documentation/ScriptReference/Mesh.MeshData.html
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import { octasphereSteps } from '../../../../viz/unity/sphere-lesson-steps';
 import source0 from '../../../../../unity/Assets/ProceduralMeshes/08-octasphere/Scripts/Octasphere.cs?raw';
 import source1 from '../../../../../unity/Assets/ProceduralMeshes/08-octasphere/Scripts/ProceduralMesh.cs?raw';
@@ -54,6 +54,36 @@ import source6 from '../../../../../unity/Assets/ProceduralMeshes/08-octasphere/
 列を一つ選んで下から上へ点を置きます。折れ目までなら南極側の三角形の上を進みます。折れ目を過ぎたら北極側の三角形の上に進みます。例えば解像度 4 の列 1 なら、段 3 が折れ目で、段 4 はその上です。こうすると列の中で三角形が切り替わっても、同じ赤道の辺で出会います。
 
 二つの点の間を一定の割合で進む計算には `lerp` を使います。例えば (0, −1, 0) から (1, 0, 0) へ半分進むと (0.5, −0.5, 0) です。
+
+<Exercise
+  id="unity-procedural-meshes-08-ex1"
+  title="赤道の折れ目で、進む面を切り替える"
+  starter="unity/procedural-meshes/08-octasphere/ex1.starter.cs"
+  solution="unity/procedural-meshes/08-octasphere/ex1.cs"
+  hints={[
+    "ひし形の中で、列と段の割合を足して 1 になる所が折れ目です。列 u なら、段 resolution - u がちょうど赤道です。",
+    "段 v を float に直して resolution で割り、割合を作ります。折れ目までなら bottomStart と bottomEnd、過ぎたら topStart と topEnd を lerp に渡します。",
+  ]}
+>
+
+段 `v` の点 `p` を、二つの面から選んで求めてください。どちらの面でも、列の始まりから終わりへ進む割合は、段を解像度で割った値です。
+
+値は X・Y・Z の順です。Y が 0 になる段が赤道で、その次から正に変わります。Unity では、この点の長さを 1 にそろえて球へ移します。
+
+**期待される出力**
+
+```text
+[解像度 4 の列 1]
+段 1: 0.25 -0.50 -0.25
+段 2: 0.25 -0.25 -0.50
+段 3: 0.25 0.00 -0.75
+[解像度 4 の列 3]
+段 1: 0.75 0.00 -0.25
+段 2: 0.50 0.25 -0.25
+段 3: 0.25 0.50 -0.25
+```
+
+</Exercise>
 
 位置を求めたら、立方体球と同じ正規化で距離を 1 にします。このように八面体の各面を割り、点を球に移した形を**八面体球**（octasphere）と呼びます。距離が 1 の位置をそのまま法線として使います。
 
@@ -140,7 +170,59 @@ UV 球では、あらかじめ決めた角度から位置を作りました。�
 
 </details>
 
+## 演習
+
+<Exercise
+  id="unity-procedural-meshes-08-ex2"
+  title="球の位置から UV と接線を求める"
+  starter="unity/procedural-meshes/08-octasphere/ex2.starter.cs"
+  solution="unity/procedural-meshes/08-octasphere/ex2.cs"
+  hints={[
+    "U は上から眺めた横の角度、V は高さから戻した縦の角度です。どちらも角度を 0〜1 の範囲へ直します。接線は、水平の向きだけを使います。",
+    "U は MathF.Atan2 に X、Z の順で渡し、-2π で割って 0.5 を足します。V は MathF.Asin を π で割って 0.5 を足します。U がほぼ 0 なら 1 にします。接線と極では、二つの成分を入れ替え、一つ目の符号を逆にします。",
+  ]}
+>
+
+三か所を書いてください。`GetTexCoord` は U と V、`GetTangentXZ` は長さ 1 の接線を返します。極の繰り返しでは、次のひし形のために `tangentXZ` と `u` を変えます。
+
+接線は X と Z の二成分だけを `float2` に入れます。`x` が X、`y` が Z です。U がほぼ 0 かどうかは、`0.000001f` より小さいかで調べます。
+
+位置は、すでに半径 1 の球の上にあります。Unity では、この UV と接線で地図の画像を球に巻きます。
+
+**期待される出力**
+
+```text
+[赤道の X = 1]
+UV 0.250 0.500
+接線 0.000 1.000
+[赤道の Z = -1]
+UV 1.000 0.500
+接線 1.000 0.000
+[北の斜め]
+UV 0.375 0.696
+接線 -0.707 0.707
+[南の斜め]
+UV 0.824 0.366
+接線 0.447 -0.894
+[北極の近く]
+UV 0.500 0.852
+接線 -1.000 0.000
+[極]
+0: U 0.125
+接線 0.707 0.707
+1: U 0.375
+接線 -0.707 0.707
+2: U 0.625
+接線 -0.707 -0.707
+3: U 0.875
+接線 0.707 -0.707
+```
+
+</Exercise>
+
 ## 確認してみよう（課題）
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 ### 課題 1　解像度 2 の球に使う点を数える
 
