@@ -4,6 +4,7 @@ const int Width = 100, Height = 50;
 Show("深い所", 0.301f, 0.499f, 0.4f, -0.2f);
 Show("球の手前で止める", 0.541f, 0.499f, 0.4f, 0.2f);
 Show("浅い所", 0.301f, 0.249f, -0.4f, 0.2f);
+Show("深い所から浅い所へ", 0.301f, 0.301f, 0.4f, -0.2f);
 Show("水から出た球", 0.601f, 0.499f, 0.4f, 0.2f);
 
 static void Show(string name, float u, float v, float nx, float ny)

@@ -9,5 +9,6 @@
   { "name": "二番をいつも新しい標本にした", "replace": { "else if (sample.v < data.b.v)": "else" } },
   { "name": "一番の距離だけ写し、傾きを残した", "replace": { "data.a = sample;": "data.a.v = sample.v;" } },
   { "name": "二番の距離だけ写し、傾きを残した", "replace": { "data.b = sample;": "data.b.v = sample.v;" } },
-  { "name": "遠い方を一番に選んだ", "replace": { "sample.v < data.a.v": "sample.v > data.a.v || data.a.v == 2f" } }
+  { "name": "遠い方を一番に選んだ", "replace": { "sample.v < data.a.v": "sample.v > data.a.v || data.a.v == 2f" } },
+  { "name": "一番と同じ距離の標本を、二番に入れていない", "replace": { "else if (sample.v < data.b.v)": "else if (sample.v > data.a.v && sample.v < data.b.v)" } }
 ]

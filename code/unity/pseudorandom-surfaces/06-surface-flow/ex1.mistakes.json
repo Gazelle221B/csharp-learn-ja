@@ -12,5 +12,8 @@
   { "name": "Z の外を調べていない", "replace": { " || MathF.Abs(p.z) > 0.5f": "" } },
   { "name": "負の側の外を見落とした", "replace": { "MathF.Abs(p.x) > 0.5f || MathF.Abs(p.z) > 0.5f": "p.x > 0.5f || p.z > 0.5f" } },
   { "name": "境目ちょうどの粒も外とみなした", "replace": { "MathF.Abs(p.z) > 0.5f": "MathF.Abs(p.z) >= 0.5f" } },
-  { "name": "両方が外のときだけにした", "replace": { "> 0.5f || MathF": "> 0.5f && MathF" } }
+  { "name": "両方が外のときだけにした", "replace": { "> 0.5f || MathF": "> 0.5f && MathF" } },
+  { "name": "X の正の側と Z の負の側だけを調べた", "replace": { "MathF.Abs(p.x) > 0.5f || MathF.Abs(p.z) > 0.5f": "p.x > 0.5f || p.z < -0.5f" } },
+  { "name": "X の負の側の外を見落とした", "replace": { "MathF.Abs(p.x) > 0.5f": "p.x > 0.5f" } },
+  { "name": "Z の正の側の外を見落とした", "replace": { "MathF.Abs(p.z) > 0.5f": "p.z < -0.5f" } }
 ]

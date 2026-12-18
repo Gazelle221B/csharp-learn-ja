@@ -11,6 +11,7 @@
   { "name": "近さを二乗していない", "replace": { "s * h * h / 4f": "s * h / 4f" } },
   { "name": "引く量を 4 で割っていない", "replace": { "s * h * h / 4f": "s * h * h" } },
   { "name": "高さだけ混ぜて、傾きは近い方のまま", "replace": { "    min.dx -= sign * (a.dx - b.dx) * h / 2f;\n    min.dz -= sign * (a.dz - b.dz) * h / 2f;\n": "" } },
-  { "name": "どちらが近くても同じ符号にした", "replace": { "a.v < b.v ? 1f : -1f": "1f" } },
-  { "name": "傾きを、平均ではなく差の分だけ動かした", "replace": { "(a.dx - b.dx) * h / 2f": "(a.dx - b.dx) * h", "(a.dz - b.dz) * h / 2f": "(a.dz - b.dz) * h" } }
+  { "name": "どちらが近くても同じ符号にした", "replace": { "a.v <= b.v ? 1f : -1f": "1f" } },
+  { "name": "傾きを、平均ではなく差の分だけ動かした", "replace": { "(a.dx - b.dx) * h / 2f": "(a.dx - b.dx) * h", "(a.dz - b.dz) * h / 2f": "(a.dz - b.dz) * h" } },
+  { "name": "同じ距離のとき、選んだ側と違う符号にした", "replace": { "a.v <= b.v": "a.v < b.v" } }
 ]

@@ -214,7 +214,7 @@ Built-in RPのサーフェスシェーダーを、URP 17.6の頂点・画素を�
   solution="unity/flow/02-directional-flow/ex2.cs"
   hints={[
     "重みは、その組の中央で最も大きくなります。重みと中央の場所には、同じずれを入れます。二つの格子は、最後に同じ割合で混ぜます。",
-    "重みは、position に resolution を掛けて gridShift を足し、MathF.Floor で小数部分だけにします。それを 2 倍して 1 を引き、MathF.Abs で大きさにした数が t です。中央は、cell の半分と gridShift を足してから MathF.Floor で切り捨てます。次に、1 から cell を引いた数の半分を足し、gridShift を引いて、resolution で割ります。最後に、傾きの x と y、高さの三つとも、a と b を足して 0.5 を掛けます。",
+    "重みでは、position に resolution を掛けて gridShift を足した数を p とします。MathF.Floor は整数へ切り捨てるので、小数部分は p - MathF.Floor(p) です。それを 2 倍して 1 を引き、MathF.Abs で大きさにした数が t です。cell が 0 なら 1 から t を引いた数、1 なら t を返します。中央は、position に resolution を掛けた数へ、cell の半分と gridShift を足してから MathF.Floor で切り捨てます。次に、1 から cell を引いた数の半分を足し、gridShift を引いて、resolution で割ります。最後に、傾きの x と y、高さの三つとも、a と b を足して 0.5 を掛けます。",
   ]}
 >
 

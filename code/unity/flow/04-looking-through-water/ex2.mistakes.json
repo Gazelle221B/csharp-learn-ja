@@ -13,5 +13,6 @@
   { "name": "画素の左下の端へそろえた", "replace": { "(MathF.Floor(position * size) + 0.5f) / size": "MathF.Floor(position * size) / size" } },
   { "name": "一番近い画素の境目へそろえた", "replace": { "(MathF.Floor(position * size) + 0.5f) / size": "MathF.Round(position * size) / size" } },
   { "name": "隠れる割合のほうを掛けた", "replace": { "1f - alpha": "alpha" } },
-  { "name": "水面の不透明さの分を除いていない", "replace": { "1f - alpha": "1f" } }
+  { "name": "水面の不透明さの分を除いていない", "replace": { "1f - alpha": "1f" } },
+  { "name": "二度目の奥行きを、ずらす前の場所で読んだ", "replace": { "ReadDepth(lastU, lastV)": "ReadDepth(u, v)" } }
 ]

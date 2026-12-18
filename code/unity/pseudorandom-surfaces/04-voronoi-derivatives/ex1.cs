@@ -22,6 +22,11 @@ Show("二番目が遠い", new[]
     new float3(0.2f, -0.1f, 0.6f),
     new float3(-0.9f, 0.8f, 0.3f)
 });
+Show("同じ距離の二点", new[]
+{
+    new float3(0.2f, -0.4f, 0.4f),
+    new float3(0.4f, 0.2f, -0.4f)
+});
 
 static void Show(string name, float3[] differences)
 {

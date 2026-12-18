@@ -13,5 +13,8 @@
   { "name": "重みの合計で割っていない", "replace": { "sum / amplitudeSum": "sum" } },
   { "name": "層の数で割った", "replace": { "sum / amplitudeSum": "sum / settings.octaves" } },
   { "name": "周波数をいつも 2 倍にした", "replace": { "frequency *= settings.lacunarity": "frequency *= 2" } },
-  { "name": "重みをいつも半分にした", "replace": { "amplitude *= settings.persistence": "amplitude *= 0.5f" } }
+  { "name": "重みをいつも半分にした", "replace": { "amplitude *= settings.persistence": "amplitude *= 0.5f" } },
+  { "name": "読む場所の Y を 0 にした", "replace": { "p.y * domain.scale.y + domain.translation.y": "0f" } },
+  { "name": "読む場所の Y を拡大していない", "replace": { "p.y * domain.scale.y": "p.y" } },
+  { "name": "読む場所の Y を移動していない", "replace": { " + domain.translation.y": "" } }
 ]

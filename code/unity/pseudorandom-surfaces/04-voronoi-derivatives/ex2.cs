@@ -50,7 +50,7 @@ static Sample MixPoly(Sample a, Sample b)
     const float s = 0.25f;
     Sample min = b.v < a.v ? b : a;
     float h = MathF.Max(0f, 1f - MathF.Abs(a.v - b.v) / s);
-    float sign = a.v < b.v ? 1f : -1f;
+    float sign = a.v <= b.v ? 1f : -1f;
     min.v -= s * h * h / 4f;
     min.dx -= sign * (a.dx - b.dx) * h / 2f;
     min.dz -= sign * (a.dz - b.dz) * h / 2f;

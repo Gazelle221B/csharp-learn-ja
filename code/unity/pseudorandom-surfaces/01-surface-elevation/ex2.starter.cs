@@ -13,20 +13,22 @@ Settings other = new Settings
 Domain same = new Domain { scale = new float3(1f, 1f, 1f) };
 Domain stretched = new Domain
 {
-    scale = new float3(2f, 1f, 0.5f), translation = new float3(0.3f, 0f, -1.2f)
+    scale = new float3(2f, 3f, 0.5f),
+    translation = new float3(0.3f, -0.1f, -1.2f)
 };
 
 Show("一層", new float3(-0.3f, 0f, 0.1f), single, same, 0.5f);
 Show("山を裏返す", new float3(-0.3f, 0f, 0.1f), single, same, -0.5f);
 Show("三層", new float3(-0.3f, 0f, 0.1f), layered, same, 0.5f);
-Show("模様を伸ばす", new float3(0.4f, 0f, -0.2f), other, stretched, 0.8f);
+Show("模様を伸ばす", new float3(0.4f, 0.2f, -0.2f), other, stretched, 0.8f);
 
 static void Show(string name, float3 vertex, Settings settings,
     Domain domain, float displacement)
 {
     Console.WriteLine($"[{name}]");
     float3 p = ToDomain(vertex, domain);
-    Console.WriteLine($"読む場所 {Round(p.x)} {Round(p.z)}");
+    Console.WriteLine("読む場所");
+    Console.WriteLine($" {Format(p)}");
     float noise = GetFractalNoise(p, settings);
     Console.WriteLine($"ノイズ {Round(noise)}");
     // TODO: 頂点の Y を決め、境界の Y の半幅を変位の強さだけ広げる
