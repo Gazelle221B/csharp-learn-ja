@@ -1,0 +1,22 @@
+[
+  { "name": "水位と同じ標高へ流せなくした", "replace": { "\n                || WaterLevel == neighbor.Elevation": "" } },
+  { "name": "水位より低い標高へも、すべて流した", "replace": { "WaterLevel == neighbor.Elevation": "WaterLevel >= neighbor.Elevation" } },
+  { "name": "相手の水位と比べた", "replace": { "WaterLevel == neighbor.Elevation": "neighbor.WaterLevel == neighbor.Elevation" } },
+  { "name": "同じ標高へ流せなくした", "replace": { "Elevation >= neighbor.Elevation": "Elevation > neighbor.Elevation" } },
+  { "name": "標高の大小を逆にした", "replace": { "(Elevation >= neighbor.Elevation": "(Elevation <= neighbor.Elevation" } },
+  { "name": "地図の外を調べていない", "replace": { "neighbor != null\n            && (Elevation >= neighbor.Elevation\n                || WaterLevel == neighbor.Elevation)": "Elevation >= neighbor.Elevation\n            || WaterLevel == neighbor.Elevation" } },
+  { "name": "入口も、自分から見て流せるかで調べた", "replace": { "!Incoming.IsValidRiverDestination(this)": "!IsValidRiverDestination(Incoming)" } },
+  { "name": "出口を、相手から見て流せるかで調べた", "replace": { "!IsValidRiverDestination(Outgoing)": "!Outgoing.IsValidRiverDestination(this)" } },
+  { "name": "相手の入口を残した", "replace": { "            Outgoing.Incoming = null;\n": "" } },
+  { "name": "相手の出口を残した", "replace": { "            Incoming.Outgoing = null;\n": "" } },
+  { "name": "湖面で切った後にゆらした", "replace": { "        V1 = Perturb(V1);\n        V2 = Perturb(V2);\n        V3 = Perturb(V3);\n        V4 = Perturb(V4);\n": "", "        V4 = Vector3.Lerp(V4, V2, t);\n": "        V4 = Vector3.Lerp(V4, V2, t);\n        V1 = Perturb(V1);\n        V2 = Perturb(V2);\n        V3 = Perturb(V3);\n        V4 = Perturb(V4);\n" } },
+  { "name": "ゆらした点を、切った後にもう一度ゆらした", "replace": { "        V4 = Vector3.Lerp(V4, V2, t);\n": "        V3 = Perturb(V3);\n        V4 = Perturb(Vector3.Lerp(V4, V2, t));\n" } },
+  { "name": "高さだけを湖面へそろえた", "replace": { "V3 = Vector3.Lerp(V3, V1, t);": "V3.y = waterY;", "V4 = Vector3.Lerp(V4, V2, t);": "V4.y = waterY;" } },
+  { "name": "上端から進む割合を使った", "replace": { "(waterY - y2) / (y1 - y2)": "(y1 - waterY) / (y1 - y2)" } },
+  { "name": "上の二点を動かした", "replace": { "V3 = Vector3.Lerp(V3, V1, t);": "V1 = Vector3.Lerp(V3, V1, t);", "V4 = Vector3.Lerp(V4, V2, t);": "V2 = Vector3.Lerp(V4, V2, t);" } },
+  { "name": "左右の点を取り違えて進めた", "replace": { "V3 = Vector3.Lerp(V3, V1, t);": "V3 = Vector3.Lerp(V3, V2, t);", "V4 = Vector3.Lerp(V4, V2, t);": "V4 = Vector3.Lerp(V4, V1, t);" } },
+  { "name": "U だけを反転した", "replace": { "            V = 0.8f - v;\n": "" } },
+  { "name": "V だけを反転した", "replace": { "            U = 1f - u;\n": "" } },
+  { "name": "V を 1 から引いた", "replace": { "0.8f - v": "1f - v" } },
+  { "name": "湖へ入る川のほうを反転した", "replace": { "if (!incoming)": "if (incoming)" } }
+]

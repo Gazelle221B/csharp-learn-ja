@@ -1,0 +1,16 @@
+[
+  { "name": "根元を下げていない", "replace": { " * fraction + WallYOffset": " * fraction" } },
+  { "name": "根元を上げた", "replace": { " * fraction + WallYOffset": " * fraction - WallYOffset" } },
+  { "name": "下げる量にも割合を掛けた", "replace": { "(far.y - near.y) * fraction + WallYOffset": "(far.y - near.y + WallYOffset) * fraction" } },
+  { "name": "壁の高さを 3 のまま使った", "replace": { "baseY + WallHeight": "baseY + 3f" } },
+  { "name": "上端も、もう一度下げた", "replace": { "baseY + WallHeight": "baseY + WallHeight + WallYOffset" } },
+  { "name": "左右の標高を調べていない", "replace": { "leftLevel == rightLevel && ": "" } },
+  { "name": "標高が違う角だけに塔を置いた", "replace": { "leftLevel == rightLevel": "leftLevel != rightLevel" } },
+  { "name": "抽選値がちょうど 0.5 の角にも塔を置いた", "replace": { "e < WallTowerThreshold": "e <= WallTowerThreshold" } },
+  { "name": "抽選値が大きい角に塔を置いた", "replace": { "e < WallTowerThreshold": "e > WallTowerThreshold" } },
+  { "name": "左右の位置を足したままにした", "replace": { "(left + right) * 0.5f": "(left + right)" } },
+  { "name": "塔を右端へ置いた", "replace": { "(left + right) * 0.5f": "right" } },
+  { "name": "塔の向きに、壁の傾きを残した", "replace": { "        direction.y = 0f;\n": "" } },
+  { "name": "右端から左端へ向けた", "replace": { "right - left": "left - right" } },
+  { "name": "向きに左右の合計を使った", "replace": { "right - left": "right + left" } }
+]

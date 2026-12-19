@@ -1,0 +1,16 @@
+[
+  { "name": "高さも半分ずつ混ぜた", "replace": { "near.y < far.y\n            ? WallElevationOffset : 1f - WallElevationOffset": "0.5f" } },
+  { "name": "いつも手前から 1/3 進めた", "replace": { "? WallElevationOffset : 1f - WallElevationOffset": "? WallElevationOffset : WallElevationOffset" } },
+  { "name": "高い側から 1/3 の高さにした", "replace": { "near.y < far.y": "near.y > far.y" } },
+  { "name": "低い側の高さをそのまま使った", "replace": { "near.y += (far.y - near.y) * fraction": "near.y = MathF.Min(near.y, far.y)" } },
+  { "name": "横も 1/3 だけ進めた", "replace": { "(far.x - near.x) * 0.5f": "(far.x - near.x) / 3f", "(far.z - near.z) * 0.5f": "(far.z - near.z) / 3f" } },
+  { "name": "X を進め忘れた", "replace": { "        near.x += (far.x - near.x) * 0.5f;\n": "" } },
+  { "name": "両側へ厚さを丸ごと離した", "replace": { "WallThickness * 0.5f / length": "WallThickness / length" } },
+  { "name": "向きの長さを 1 にしていない", "replace": { "WallThickness * 0.5f / length": "WallThickness * 0.5f" } },
+  { "name": "高さの差も長さへ含めた", "replace": { "x * x + z * z": "x * x + z * z + (far.y - near.y) * (far.y - near.y)" } },
+  { "name": "厚みを高さの方向にも付けた", "replace": { "new Vector3(x * scale, 0f, z * scale)": "new Vector3(x * scale, (far.y - near.y) * scale, z * scale)" } },
+  { "name": "手前と向こうを入れ替えた", "replace": { "center - offset": "center + offset", "center + offset": "center - offset" } },
+  { "name": "片側だけを離した", "replace": { "NearBase = center - offset": "NearBase = center" } },
+  { "name": "上端に 3 を足していない", "replace": { "center.y + HexMetrics.WallHeight": "center.y" } },
+  { "name": "上端を地形の点から求めた", "replace": { "center.y + HexMetrics.WallHeight": "near.y + HexMetrics.WallHeight" } }
+]

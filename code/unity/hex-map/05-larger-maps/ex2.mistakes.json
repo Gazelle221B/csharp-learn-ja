@@ -1,0 +1,17 @@
+[
+  { "name": "中央の行を二度塗った", "replace": { "z > centerZ": "z >= centerZ" } },
+  { "name": "中央の行を塗り忘れた", "replace": { "z <= centerZ": "z < centerZ" } },
+  { "name": "四角い範囲を塗った", "replace": { "int x = centerX - r;": "int x = centerX - brushSize;", "x <= centerX + r;": "x <= centerX + brushSize;" } },
+  { "name": "下半分で左端をそろえた", "replace": { "int x = centerX - r; x <= centerX + brushSize;": "int x = centerX - brushSize; x <= centerX + r;" } },
+  { "name": "上半分で右端をそろえた", "replace": { "int x = centerX - brushSize; x <= centerX + r;": "int x = centerX - r; x <= centerX + brushSize;" } },
+  { "name": "各行の右端を一つ手前で止めた", "replace": { "x <= centerX + brushSize;": "x < centerX + brushSize;", "x <= centerX + r;": "x < centerX + r;" } },
+  { "name": "上半分で、行ごとの幅を増やしていない", "replace": { "z > centerZ; z--, r++": "z > centerZ; z--" } },
+  { "name": "下半分の始まりを一行ずらした", "replace": { "z = centerZ - brushSize;": "z = centerZ - brushSize + 1;" } },
+  { "name": "列へ戻すとき、行の半分を足していない", "replace": { "coordinates.X + row / 2": "coordinates.X" } },
+  { "name": "列へ戻すとき、行の半分を切り上げた", "replace": { "coordinates.X + row / 2": "coordinates.X + (row + 1) / 2" } },
+  { "name": "右の端を調べず、上の行の左端を塗った", "replace": { "column < 0 || column >= Width": "column < 0 || column + row * Width >= Cells.Length" } },
+  { "name": "左の端を調べず、下の行の右端を塗った", "replace": { "column < 0 || column >= Width": "column + row * Width < 0 || column >= Width" } },
+  { "name": "下の端を調べずに読んだ", "replace": { "row < 0 || row >= Height": "row >= Height" } },
+  { "name": "上の端を調べずに読んだ", "replace": { "row < 0 || row >= Height": "row < 0" } },
+  { "name": "外へ出た列を、端のセルへ寄せた", "replace": { "if (column < 0 || column >= Width) return null;": "column = Math.Clamp(column, 0, Width - 1);" } }
+]

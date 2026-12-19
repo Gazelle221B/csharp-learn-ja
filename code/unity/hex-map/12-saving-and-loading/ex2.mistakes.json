@@ -1,0 +1,19 @@
+[
+  { "name": "標高と水位を逆の順に書いた", "replace": { "writer.Write((byte)Elevation)": "writer.Write((byte)Water)", "writer.Write((byte)Water)": "writer.Write((byte)Elevation)" } },
+  { "name": "標高と水位を逆の順に読んだ", "replace": { "cell.Elevation = reader": "cell.Water = reader", "cell.Water = reader": "cell.Elevation = reader" } },
+  { "name": "書く順と読む順を、両方とも変えた", "replace": { "writer.Write((byte)Farm)": "writer.Write((byte)Plant)", "writer.Write((byte)Plant)": "writer.Write((byte)Farm)", "cell.Farm = reader": "cell.Plant = reader", "cell.Plant = reader": "cell.Farm = reader" } },
+  { "name": "入口と出口を逆の順に書いた", "replace": { "writer.Write((byte)Incoming)": "writer.Write((byte)Outgoing)", "writer.Write((byte)Outgoing)": "writer.Write((byte)Incoming)" } },
+  { "name": "標高を四バイトのまま書いた", "replace": { "writer.Write((byte)Elevation)": "writer.Write(Elevation)" } },
+  { "name": "囲む印を書き忘れた", "replace": { "        writer.Write((byte)Wall);\n": "" } },
+  { "name": "長さが足りないときだけ止めた", "replace": { "data.Length != 4 +": "data.Length < 4 +" } },
+  { "name": "長すぎるときだけ止めた", "replace": { "data.Length != 4 +": "data.Length > 4 +" } },
+  { "name": "先頭の四バイトを長さに含めていない", "replace": { "data.Length != 4 + Cells": "data.Length != Cells" } },
+  { "name": "形式番号を確かめていない", "replace": { "version != FormatVersion": "version < 0" } },
+  { "name": "使えない値を調べていない", "replace": { "!loaded[i].IsValid()": "loaded[i] == null" } },
+  { "name": "読んだセルから順に、地図へ戻した", "replace": { "            loaded[i] = HexCell.ReadSave(reader);\n": "            loaded[i] = Cells[i] = HexCell.ReadSave(reader);\n" } },
+  { "name": "確かめたセルから順に、地図へ戻した", "replace": { "return \"値が違う\";\n": "return \"値が違う\";\n            Cells[i] = loaded[i];\n" } },
+  { "name": "隣の道がそろっているか調べていない", "replace": { "road != eastRoad\n                || ": "" } },
+  { "name": "隣の川がそろっているか調べていない", "replace": { "\n                || (cell.Outgoing == 129) != (east.Incoming == 132)": "" } },
+  { "name": "東と西で、同じ欄を調べた", "replace": { "east.Roads & 16": "east.Roads & 2" } },
+  { "name": "読んだ値を地図へ適用していない", "replace": { "        Cells = loaded;\n": "" } }
+]

@@ -1,0 +1,16 @@
+[
+  { "name": "地図の外を調べていない", "replace": { "neighbors[(int)direction] != null\n            && !roads": "!roads" } },
+  { "name": "川の通る辺にも道を作った", "replace": { "            && !rivers[(int)direction]\n": "" } },
+  { "name": "崖にも道を作った", "replace": { "            && GetElevationDifference(direction) <= 1)": "            )" } },
+  { "name": "同じ標高の隣にだけ道を作った", "replace": { "GetElevationDifference(direction) <= 1": "GetElevationDifference(direction) == 0" } },
+  { "name": "斜面にだけ道を作った", "replace": { "GetElevationDifference(direction) <= 1": "GetElevationDifference(direction) == 1" } },
+  { "name": "二段差まで道を作った", "replace": { "GetElevationDifference(direction) <= 1": "GetElevationDifference(direction) <= 2" } },
+  { "name": "自分の側だけへ記録した", "replace": { "        neighbor.roads[(int)direction.Opposite()] = state;\n": "" } },
+  { "name": "隣の側にも同じ方角で記録した", "replace": { "neighbor.roads[(int)direction.Opposite()] = state": "neighbor.roads[(int)direction] = state" } },
+  { "name": "隣の道を消していない", "replace": { "direction.Opposite()] = state;": "direction.Opposite()] = true;" } },
+  { "name": "標高を変えても道を調べていない", "replace": { "GetElevationDifference(d) > 1": "GetElevationDifference(d) > 9" } },
+  { "name": "標高の差が 1 の道まで消した", "replace": { "GetElevationDifference(d) > 1": "GetElevationDifference(d) > 0" } },
+  { "name": "川を作っても道を残した", "replace": { "        SetRoad(direction, false);\n": "" } },
+  { "name": "川を作ると、すべての道を消した", "replace": { "        SetRoad(direction, false);\n": "        for (int i = 0; i < 6; i++)\n            if (roads[i]) SetRoad((HexDirection)i, false);\n" } },
+  { "name": "標高が高くなった場合だけを調べた", "replace": { "Math.Abs(Elevation - neighbors[(int)direction].Elevation)": "Elevation - neighbors[(int)direction].Elevation" } }
+]

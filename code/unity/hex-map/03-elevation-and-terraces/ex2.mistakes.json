@@ -1,0 +1,21 @@
+[
+  { "name": "A をいつも下にした", "replace": { "b < a && b <= c": "b < 0", "c < a && c < b": "c < 0" } },
+  { "name": "B が下のとき、左右を入れ替えた", "replace": { "        left = cellC;\n        right = cellA;": "        left = cellA;\n        right = cellC;" } },
+  { "name": "C が下のとき、左右を入れ替えた", "replace": { "        left = cellA;\n        right = cellB;": "        left = cellB;\n        right = cellA;" } },
+  { "name": "B と C が同じ低さのとき、C を選んだ", "replace": { "b < a && b <= c": "b < a && b < c", "c < a && c < b": "c < a" } },
+  { "name": "A と B が同じ低さのとき、B を選んだ", "replace": { "b < a && b <= c": "b <= a && b <= c" } },
+  { "name": "一番高いセルを下にした", "replace": { "b < a && b <= c": "b > a && b >= c", "c < a && c < b": "c > a && c > b" } },
+  { "name": "段々の角も三角形一枚にした", "replace": { "slopes > 0 && cliffs == 0": "slopes > 2" } },
+  { "name": "段々の最初の三角形を数え忘れた", "replace": { "1 + 4 * 2": "4 * 2" } },
+  { "name": "最後の一区間を数え忘れた", "replace": { "1 + 4 * 2": "1 + 3 * 2" } },
+  { "name": "斜面が一つでも二つでも、同じ枚数にした", "replace": { "5 + 1;": "5 + 5;" } },
+  { "name": "斜面が二つの角で、残りを一枚で埋めた", "replace": { "5 + 5;": "5 + 1;" } },
+  { "name": "崖だけの角も、境目の面として数えた", "replace": { "slopes == 1 && cliffs > 0": "slopes <= 1 && cliffs > 0" } },
+  { "name": "境界点を、いつも右の崖へ置いた", "replace": { "end = left;": "end = right;" } },
+  { "name": "上の二つが斜面でも、下のセルから進めた", "replace": { "leftEdge != HexEdgeType.Slope": "slopes > 2" } },
+  { "name": "上の二つのうち、低い方から進めた", "replace": { "left.Elevation > right.Elevation": "left.Elevation < right.Elevation" } },
+  { "name": "上の二つのうち、いつも右から進めた", "replace": { "left.Elevation > right.Elevation ? left : right": "right" } },
+  { "name": "境界点をいつも崖の半分に置いた", "replace": { "1f / Math.Abs(end.Elevation - begin.Elevation)": "0.5f" } },
+  { "name": "下る向きの符号を外していない", "replace": { "Math.Abs(end.Elevation - begin.Elevation)": "(end.Elevation - begin.Elevation)" } },
+  { "name": "整数どうしで割った", "replace": { "1f / Math.Abs": "1 / Math.Abs" } }
+]

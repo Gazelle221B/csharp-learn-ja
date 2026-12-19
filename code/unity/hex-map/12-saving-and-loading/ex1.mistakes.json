@@ -1,0 +1,19 @@
+[
+  { "name": "川がなくても 128 を足した", "replace": { "hasRiver ? 128 + (int)direction : 0": "128 + (int)direction" } },
+  { "name": "川ありの目印を付けていない", "replace": { "128 + (int)direction : 0": "(int)direction : 0" } },
+  { "name": "川の方向を 1 から数えた", "replace": { "128 + (int)direction : 0": "129 + (int)direction : 0" } },
+  { "name": "川がないとき、方向の番号を残した", "replace": { "128 + (int)direction : 0": "128 + (int)direction : (int)direction" } },
+  { "name": "128 以上なら、すべて川ありにした", "replace": { " || value > 133": "" } },
+  { "name": "128 より大きい数だけを川ありにした", "replace": { "value < 128 || ": "value <= 128 || " } },
+  { "name": "127 以下を川なしにした", "replace": { "value == 0": "value < 128" } },
+  { "name": "読む方向を一つ戻した", "replace": { "(HexDirection)(value - 128)": "(HexDirection)((value - 128 + 5) % 6)" } },
+  { "name": "道の印を、方向の番号のまま足した", "replace": { "flags |= 1 << i": "flags += i" } },
+  { "name": "印を重ねず、最後の一つだけを残した", "replace": { "flags |= 1 << i": "flags = 1 << i" } },
+  { "name": "道の欄を一つ左へずらした", "replace": { "flags |= 1 << i": "flags |= 1 << (i + 1)" } },
+  { "name": "道の欄を逆の順に並べた", "replace": { "flags |= 1 << i": "flags |= 32 >> i" } },
+  { "name": "方向の番号そのものと & した", "replace": { "flags & (1 << (int)direction)": "flags & (int)direction" } },
+  { "name": "読むときだけ、欄を逆の順に調べた", "replace": { "flags & (1 << (int)direction)": "flags & (32 >> (int)direction)" } },
+  { "name": "印が一つだけの数しか読めない", "replace": { "(flags & (1 << (int)direction)) != 0": "flags == 1 << (int)direction" } },
+  { "name": "読めない道の数も受け付けた", "replace": { "flags >= 0 && flags <= 63": "flags >= 0 && flags <= 255" } },
+  { "name": "六方向すべての道を読めなくした", "replace": { "flags <= 63": "flags < 63" } }
+]

@@ -1,0 +1,14 @@
+[
+  { "name": "下りの一段差を崖にした", "replace": { "delta == 1 || delta == -1": "delta == 1" } },
+  { "name": "二段差まで斜面にした", "replace": { "delta == 1 || delta == -1": "Math.Abs(delta) <= 2" } },
+  { "name": "下りをすべて斜面にした", "replace": { "delta == 1 || delta == -1": "delta <= 1" } },
+  { "name": "崖と斜面を逆にした", "replace": { "delta == 1 || delta == -1": "delta > 1 || delta < -1" } },
+  { "name": "高さも毎回進めた", "replace": { "((step + 1) / 2) * VerticalTerraceStepSize": "step * HorizontalTerraceStepSize" } },
+  { "name": "割り算を小数で行った", "replace": { "((step + 1) / 2) *": "((step + 1) / 2f) *" } },
+  { "name": "2・4 番目で高さを進めた", "replace": { "((step + 1) / 2) *": "(step / 2) *" } },
+  { "name": "高さを五等分した", "replace": { "((step + 1) / 2) * VerticalTerraceStepSize": "((step + 1) / 2) * HorizontalTerraceStepSize" } },
+  { "name": "横を三等分した", "replace": { "float h = step * HorizontalTerraceStepSize": "float h = step * VerticalTerraceStepSize" } },
+  { "name": "Z を進め忘れた", "replace": { "        a.z += (b.z - a.z) * h;\n": "" } },
+  { "name": "終点から始点へ進めた", "replace": { "float h = step *": "float h = 1f - step *" } },
+  { "name": "色に高さの割合を使った", "replace": { "return a + (b - a) * (step * HorizontalTerraceStepSize)": "return a + (b - a) * ((step + 1) / 2 * VerticalTerraceStepSize)" } }
+]

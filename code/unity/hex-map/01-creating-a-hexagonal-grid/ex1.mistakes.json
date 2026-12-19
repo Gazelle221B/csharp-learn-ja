@@ -1,0 +1,13 @@
+[
+  { "name": "二行ごとに一マス戻していない", "replace": { "row * 0.5f - row / 2)": "row * 0.5f)" } },
+  { "name": "戻す数を小数で割った", "replace": { "row * 0.5f - row / 2)": "row * 0.5f - row / 2f)" } },
+  { "name": "半マス左へずらした", "replace": { "column + row * 0.5f - row / 2": "column - row * 0.5f + row / 2" } },
+  { "name": "横の幅に外半径を使った", "replace": { "(InnerRadius * 2f)": "(OuterRadius * 2f)" } },
+  { "name": "偶数行をずらした", "replace": { "column + row * 0.5f - row / 2": "column + (row + 1) % 2 * 0.5f" } },
+  { "name": "最初の数字に列をそのまま使った", "replace": { "column - row / 2, row": "column, row" } },
+  { "name": "行をそのまま引いた", "replace": { "column - row / 2, row": "column - row, row" } },
+  { "name": "奇数行で余分に引いた", "replace": { "column - row / 2, row": "column - (row + 1) / 2, row" } },
+  { "name": "最初の数字へ足した", "replace": { "column - row / 2, row": "column + row / 2, row" } },
+  { "name": "行番号の符号を反対にしていない", "replace": { "-x - z": "-x + z" } },
+  { "name": "三つの数の符号を反対にした", "replace": { "-x - z": "x + z" } }
+]

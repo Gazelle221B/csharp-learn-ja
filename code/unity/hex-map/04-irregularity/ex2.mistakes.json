@@ -1,0 +1,20 @@
+[
+  { "name": "辺を四分割する割合を使った", "replace": { "1f / 3f": "0.25f", "2f / 3f": "0.75f" } },
+  { "name": "二点の順を逆にした", "replace": { "1f / 3f": "2f / 3f", "2f / 3f": "1f / 3f" } },
+  { "name": "二点とも同じ場所に置いた", "replace": { "2f / 3f": "1f / 3f" } },
+  { "name": "割合を整数どうしで割った", "replace": { "1f / 3f": "1 / 3", "2f / 3f": "2 / 3" } },
+  { "name": "中心の一辺を三角形一枚のまま数えた", "replace": { "6 * 3": "6" } },
+  { "name": "一辺ぶんだけを数えた", "replace": { "6 * 3": "3" } },
+  { "name": "四角い帯を三角形一枚と数えた", "replace": { "3 * 2": "3" } },
+  { "name": "橋を三分割していない", "replace": { "3 * 2": "2" } },
+  { "name": "下りの一段差を斜面と数えていない", "replace": { "Math.Abs(elevation1 - elevation2) == 1": "elevation2 - elevation1 == 1" } },
+  { "name": "差が 1 以上なら、すべて段々にした", "replace": { "Math.Abs(elevation1 - elevation2) == 1": "Math.Abs(elevation1 - elevation2) >= 1" } },
+  { "name": "三区間だけを段々にした", "replace": { "TerraceSteps * strip": "3 * strip" } },
+  { "name": "ずらす前の線へ境界点を置いた", "replace": { "Perturb(begin), Perturb(end), t": "begin, end, t" } },
+  { "name": "境界点を求めてからずらした", "replace": { "Vector3.Lerp(Perturb(begin), Perturb(end), t)": "Perturb(Vector3.Lerp(begin, end, t))" } },
+  { "name": "ずらした線の点を、もう一度ずらした", "replace": { "Vector3.Lerp(Perturb(begin), Perturb(end), t)": "Perturb(Vector3.Lerp(Perturb(begin), Perturb(end), t))" } },
+  { "name": "始点だけをずらした", "replace": { "Perturb(end), t": "end, t" } },
+  { "name": "いつも崖の半分へ置いた", "replace": { "1f / Math.Abs(endLevel - beginLevel)": "0.5f" } },
+  { "name": "下る向きの符号を外していない", "replace": { "Math.Abs(endLevel - beginLevel)": "(endLevel - beginLevel)" } },
+  { "name": "終点から一つ分だけ戻った", "replace": { "float t = 1f / ": "float t = 1f - 1f / " } }
+]

@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 12
 module:
-  minutes: 80
+  minutes: 90
   level: 中級
   objectives:
     - 行の偶奇に応じて隣のセルを結べる
@@ -26,7 +26,7 @@ references:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import metricsSource from '../../../../../unity/Assets/HexMap/02-blending-cell-colors/Scripts/HexMetrics.cs?raw';
@@ -61,6 +61,51 @@ Jasper Flick の「Blending Cell Colors」（公式一覧の第2回）をもと�
 幅3、列1の例で比べます。行1のセルは配列の4番です。奇数行では右へ半マスずれているので、左下は前の行の同じ列の1番、右下は右の列の2番です。行2の7番では、左下は前の行の左の列の3番、右下は同じ列の4番です。盤の端から外へ出る方角にはセルがありません。
 
 完成版は既習の [ビット演算](/types/02-enums/)を使い、`row & 1` で行番号の一番右の桁を読みます。2を二進数で書くと `10` なので結果は0、3は `11` なので結果は1です。0のときは偶数行の手順へ進みます。
+
+<Exercise
+  id="unity-hex-map-02-ex1"
+  title="隣のセルを両側から記録する"
+  starter="unity/hex-map/02-blending-cell-colors/ex1.starter.cs"
+  solution="unity/hex-map/02-blending-cell-colors/ex1.cs"
+  hints={[
+    "奇数の行は右へ半マスずれています。偶数の行から見た右下は、下の行の同じ列です。奇数の行から見ると、同じ列は左下になります。",
+    "反対の方角は、番号が 3 より小さければ 3 を足し、そうでなければ 3 を引きます。記録するときは、自分の配列と、相手の配列の反対の方角の両方へ入れます。偶数の行では左端の左下、奇数の行では右端の右下にセルがないので、列を調べてからつなぎます。",
+  ]}
+>
+
+`Opposite` と `SetNeighbor`、それに下の行へつなぐ二か所を書いてください。西隣へつなぐ処理は用意してあります。
+
+行は 0 から数えます。0 行目は偶数の行です。盤の外には隣がないので、つながずに飛ばします。各行には、隣の番号を NE、E、SE、SW、W、NW の順に表示します。隣がなければ `-` です。この記録をたどって、Unity では二つのセルの色を混ぜます。
+
+**期待される出力**
+
+```text
+NE の反対 SW
+E の反対 W
+SE の反対 NW
+SW の反対 NE
+W の反対 E
+NW の反対 SE
+[3列 4行]
+0: 3 1 - - - -
+1: 4 2 - - 0 3
+2: 5 - - - 1 4
+3: 7 4 1 0 - 6
+4: 8 5 2 1 3 7
+5: - - - 2 4 8
+6: 9 7 3 - - -
+7: 10 8 4 3 6 9
+8: 11 - 5 4 7 10
+9: - 10 7 6 - -
+10: - 11 8 7 9 -
+11: - - - 8 10 -
+[1列 3行]
+0: 1 - - - - -
+1: - - - 0 - 2
+2: - - 1 - - -
+```
+
+</Exercise>
 
 ## 混ぜる場所を辺の近くに絞る
 
@@ -140,7 +185,57 @@ Jasper Flick の「Blending Cell Colors」（公式一覧の第2回）をもと�
 <details><summary>HexMap.prefab</summary><Code code={prefabSource} lang="yaml" title="HexMap.prefab" /></details>
 <details><summary>Scripts/HexDirection.cs</summary><Code code={directionSource} lang="csharp" title="Scripts/HexDirection.cs" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-hex-map-02-ex2"
+  title="橋と角の三角形を一度だけ作る"
+  starter="unity/hex-map/02-blending-cell-colors/ex2.starter.cs"
+  solution="unity/hex-map/02-blending-cell-colors/ex2.cs"
+  hints={[
+    "橋は、自分の辺を隣の辺まで運ぶ移動量です。一つの隙間を両側から作らないように、六方向のうち三方向だけを担当します。",
+    "橋は、辺の両端の角を足し、外側の割合を掛けます。角の三角形の二点は、自分の頂点へ、今の方角の橋と次の方角の橋を別々に足して求めます。橋は NE から SE まで、角は NE と E だけで数えます。角には、二つの隣が両方とも要ります。",
+  ]}
+>
+
+`GetBridge`、角の二点、橋と角の数え方を書いてください。中心側の割合は `0.75`、外側は `0.25` です。
+
+座標は X と Z だけを表示します。橋は四角形一枚なので、三角形二枚と数えます。隣が盤の外なら、橋も角も作りません。3 列 3 行の合計が 94 枚になれば、Unity の盤と同じです。
+
+Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[NE の角]
+橋 2.165 3.750
+自分 8.495 6.750
+隣 10.660 10.500
+次の隣 12.825 6.750
+[E の角]
+橋 4.330 0.000
+自分 8.495 -0.750
+隣 12.825 -0.750
+次の隣 10.660 -4.500
+[3列 3行]
+中心 54 橋 32 角 8
+合計 94
+[4列 2行]
+中心 48 橋 26 角 6
+合計 80
+[1列 3行]
+中心 18 橋 4 角 0
+合計 22
+[1列 1行]
+中心 6 橋 0 角 0
+合計 6
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. パレットの黄と青で隣り合うセルを塗ります。色の境目が、完成版の第1回と第2回でどう違うか確かめます。
 2. 角の図で、赤・緑・青のセルが集まる所を見ます。赤の頂点から青の頂点へ向かう辺の中点では、緑がいくつ入るか答えます。

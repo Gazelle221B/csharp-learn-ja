@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 16
 module:
-  minutes: 130
+  minutes: 140
   level: 中級
   objectives:
     - 川の入口と出口を両側のセルへ記録できる
@@ -27,7 +27,7 @@ references:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import metricsSource from '../../../../../unity/Assets/HexMap/06-rivers/Scripts/HexMetrics.cs?raw';
@@ -76,6 +76,68 @@ Jasper Flick の「Rivers」（公式一覧の第6回）をもとに、日本語
 出口を付け替えるときは、前の隣の入口も外します。新しい相手に別の入口があるなら、その古い相手の出口も外します。同じ辺へ逆向きの川が残る場合も片付けます。`RemoveRiver` は入口と出口を両方外し、接続先にも伝えます。各セルが持つ入口一つ・出口一つという約束を保ちます。
 
 高さを編集した後にも条件を調べます。下流を高くして上り坂になったら、その接続を外します。向きだけ残したままでは、見た目と流せる条件が食い違うためです。まず同じ標高の二セルで追加と削除を試し、それから標高の違うセルを結びます。
+
+<Exercise
+  id="unity-hex-map-06-ex1"
+  title="川を付け替え、対で外す"
+  starter="unity/hex-map/06-rivers/ex1.starter.cs"
+  solution="unity/hex-map/06-rivers/ex1.cs"
+  hints={[
+    "川の一つの接続は、二つのセルに書かれています。新しくつなぐ前に、二つのセルに残る古い接続を片付けます。",
+    "先に、隣が null か、自分の標高が隣より低ければ return します。次に自分の出口を外し、入口が同じ方角にあれば入口も外します。相手の入口を外してから、自分に出口を、相手に反対の方角の入口を書きます。標高を変えた後は、出口では自分が低くなった場合、入口では自分が高くなった場合に外します。",
+  ]}
+>
+
+`SetOutgoingRiver` と `SetElevation` の中を書いてください。3 列 3 行の盤で、標高は 8 番だけが 2、ほかは 1 です。番号は左手前から右へ進みます。
+
+同じ標高の隣へは流せます。上りになる隣と、地図の外へは流せません。流せないときは、前の川も変えずに終えます。標高を変えた後は、上りになった接続だけを外します。`RemoveOutgoingRiver` と `RemoveIncomingRiver` は、相手側の記録も一緒に外します。この約束が崩れると、Unity では川が途中で切れて見えます。
+
+**期待される出力**
+
+```text
+[3から東]
+3: 出口E
+4: 入口W
+[4から東]
+3: 出口E
+4: 入口W 出口E
+5: 入口W
+[もう一度]
+3: 出口E
+4: 入口W 出口E
+5: 入口W
+[4から北東(上り)]
+3: 出口E
+4: 入口W 出口E
+5: 入口W
+[4から南東]
+2: 入口NW
+3: 出口E
+4: 入口W 出口SE
+[8から南西]
+2: 入口NW
+4: 入口NE 出口SE
+8: 出口SW
+[8の標高を1]
+2: 入口NW
+4: 入口NE 出口SE
+8: 出口SW
+[4から北東]
+4: 出口NE
+8: 入口SW
+[5から東(地図の外)]
+4: 出口NE
+8: 入口SW
+[8の標高を3]
+川はない
+[0から東]
+0: 出口E
+1: 入口W
+[0の標高を0]
+川はない
+```
+
+</Exercise>
 
 ## 隣のセルへなぞって川を作る
 
@@ -183,7 +245,69 @@ Jasper Flick の「Rivers」（公式一覧の第6回）をもとに、日本語
 <details><summary>Scripts/HexEdgeType.cs</summary><Code code={edgeTypeSource} lang="csharp" title="Scripts/HexEdgeType.cs" /></details>
 <details><summary>Scripts/EdgeVertices.cs</summary><Code code={edgeVerticesSource} lang="csharp" title="Scripts/EdgeVertices.cs" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-hex-map-06-ex2"
+  title="川底と川幅と流れる向きを決める"
+  starter="unity/hex-map/06-rivers/ex2.starter.cs"
+  solution="unity/hex-map/06-rivers/ex2.cs"
+  hints={[
+    "高さは、標高の番号から段の数を引いた後で、一段の高さを掛けます。曲がりでは、内側になる点だけを動かし、外側の点を中心に残します。",
+    "直線では、前の方角の最初の角と、次の方角の二番目の角へ 0.25 倍だけ進めます。隣どうしの辺では、共有する角へ 2/3 進めます。二つ離れた辺では、間にある辺の中央へ、0.5 と InnerToOuter の積を掛けて進めます。Next2 なら右、そうでなければ左の点です。入口側の V は、0.8 と 0.6 から v を引きます。",
+  ]}
+>
+
+川底と水面の高さ、川の中心側の左右の点、水面の UV を書いてください。一段の高さは `3`、中心側の割合は `0.8` です。
+
+`direction` は今作っている辺、`other` は川が通るもう一つの辺です。中心は `(0, 0, 0)` で、X と Z だけを表示します。直線では左右を別の角へ向けて広げます。曲がりでは、内側の点だけを動かします。緩い曲がりの内側は、二つの川の辺に挟まれた辺です。
+
+出口側の U は左が 0、右が 1 です。V は、中心に近い側から遠い側へ 0.2 増えます。入口側では U を入れ替えます。V は、`0.8` から v を引いた値から、0.2 減らします。この向きをそろえると、Unity の水面の模様が上流から下流へ流れます。
+
+Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+標高0 底 -5.25 水面 -1.50
+標高1 底 -2.25 水面 1.50
+標高2 底 0.75 水面 4.50
+[E と W]
+左 0.00 2.00
+右 0.00 -2.00
+[E と SE]
+左 0.00 0.00
+右 4.62 -2.67
+[E と NE]
+左 4.62 2.67
+右 0.00 0.00
+[E と SW]
+左 0.00 0.00
+右 2.00 -3.46
+[E と NW]
+左 2.00 3.46
+右 0.00 0.00
+[出口側]
+U 0 1
+V 0.4 から 0.6
+U 0 1
+V 0.6 から 0.8
+U 0 1
+V 0.8 から 1.0
+[入口側]
+U 1 0
+V 0.4 から 0.2
+U 1 0
+V 0.2 から 0.0
+U 1 0
+V 0.0 から -0.2
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. 標高3のセルについて、川底と水面の Y 座標を求めます。地表の高さへだけゆらぎを足す理由も説明します。
 2. 同じ標高の三セルを順に結び、真ん中の出口を別の隣へ付け替えます。元の下流の入口が消えたことを確かめます。

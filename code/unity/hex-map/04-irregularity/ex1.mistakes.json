@@ -1,0 +1,19 @@
+[
+  { "name": "位置を縮めずに画像を読んだ", "replace": { "position.x * NoiseScale, position.z * NoiseScale": "position.x, position.z" } },
+  { "name": "X と Z を入れ替えて画像を読んだ", "replace": { "position.x * NoiseScale, position.z * NoiseScale": "position.z * NoiseScale, position.x * NoiseScale" } },
+  { "name": "Z の代わりに Y で画像を読んだ", "replace": { "position.z * NoiseScale)": "position.y * NoiseScale)" } },
+  { "name": "値を −1〜1 へ変えずに掛けた", "replace": { "(sample.r * 2f - 1f)": "sample.r", "(sample.b * 2f - 1f)": "sample.b" } },
+  { "name": "強さを掛け忘れた", "replace": { "(sample.r * 2f - 1f) * CellPerturbStrength": "(sample.r * 2f - 1f)", "(sample.b * 2f - 1f) * CellPerturbStrength": "(sample.b * 2f - 1f)" } },
+  { "name": "幅の半分だけずらした", "replace": { "(sample.r * 2f - 1f)": "(sample.r - 0.5f)", "(sample.b * 2f - 1f)": "(sample.b - 0.5f)" } },
+  { "name": "Z にも赤を使った", "replace": { "(sample.b * 2f": "(sample.r * 2f" } },
+  { "name": "赤と青を入れ替えた", "replace": { "(sample.b * 2f": "(sample.r * 2f", "(sample.r * 2f": "(sample.b * 2f" } },
+  { "name": "反対の向きへずらした", "replace": { "position.x += ": "position.x -= ", "position.z += ": "position.z -= " } },
+  { "name": "頂点の高さも別々にずらした", "replace": { "        position.x += ": "        position.y += (sample.g * 2f - 1f) * ElevationPerturbStrength;\n        position.x += " } },
+  { "name": "先にずらした後の場所で、青を読んだ", "replace": { "        position.z += (sample.b": "        sample = SampleNoise(position);\n        position.z += (sample.b" } },
+  { "name": "高さに緑ではなく青を使った", "replace": { "(sample.g * 2f - 1f)": "(sample.b * 2f - 1f)" } },
+  { "name": "高さに横の強さを使った", "replace": { "* ElevationPerturbStrength;": "* CellPerturbStrength;" } },
+  { "name": "高さのゆらぎにも標高を掛けた", "replace": { "return elevation * ElevationStep\n            + (": "return elevation * ElevationStep\n            + elevation * (" } },
+  { "name": "標高に一段の高さを掛け忘れた", "replace": { "return elevation * ElevationStep": "return elevation" } },
+  { "name": "高さのゆらぎを足していない", "replace": { "return elevation * ElevationStep\n            + (sample.g * 2f - 1f) * ElevationPerturbStrength;": "return elevation * ElevationStep;" } },
+  { "name": "緑を 0〜1 のまま足した", "replace": { "(sample.g * 2f - 1f)": "sample.g" } }
+]

@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 17
 module:
-  minutes: 130
+  minutes: 140
   level: 中級
   objectives:
     - 道の追加と削除を両側のセルへ伝えられる
@@ -27,7 +27,7 @@ references:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import metricsSource from '../../../../../unity/Assets/HexMap/07-roads/Scripts/HexMetrics.cs?raw';
@@ -80,6 +80,69 @@ Jasper Flick の「Roads」（公式一覧の第7回）をもとに、日本語�
 標高2と3の差は1なので、段に沿う道を引けます。2と4の差は2なので追加しません。先に道を作ってから高さを変えた場合も、六方向を調べ直します。差が2以上になった辺だけ、両側の道を消します。
 
 川を追加したときは、その辺の道を消します。地形の編集で約束が崩れたら、その場で接続も直すためです。`SetRoad` に両側の記録と作り直しをまとめると、追加・削除・高さの変更で同じ処理を使えます。
+
+<Exercise
+  id="unity-hex-map-07-ex1"
+  title="道を両側へ記録し、条件で消す"
+  starter="unity/hex-map/07-roads/ex1.starter.cs"
+  solution="unity/hex-map/07-roads/ex1.cs"
+  hints={[
+    "一本の道は、自分と隣の二か所に書きます。書く処理を一つにまとめると、追加と削除で同じ約束を守れます。",
+    "AddRoad では、隣が null でないかを最初に調べます。続けて、道がまだないこと、川がないこと、標高の差が 1 以下であることを && でつなぎます。SetRoad では、隣の配列へ反対の方角で同じ値を書きます。標高を変えた後は、道があり、差が 1 より大きい方角だけを false にします。川を作ったら、その方角の道を false にします。",
+  ]}
+>
+
+`AddRoad`、`SetRoad`、`SetElevation`、`SetRiver` の中を書いてください。中心の標高は 2 です。隣の標高は NE から順に 3、4、1、2、2 で、NW は地図の外です。W には初めから川があります。
+
+標高の差は、どちらが高くても同じ大きさで比べます。差が 0 か 1 なら道を作れます。条件を満たさなければ、何も変えません。標高を戻しても、消えた道は戻りません。両側の記録がそろうと、Unity ではどちらのセルから見ても道がつながります。
+
+**期待される出力**
+
+```text
+[NEへ追加]
+中心: NE
+NEの隣: SW
+[Eへ追加]
+中心: NE
+NEの隣: SW
+[SEへ追加]
+中心: NE SE
+NEの隣: SW
+SEの隣: NW
+[SWへ追加]
+中心: NE SE SW
+NEの隣: SW
+SEの隣: NW
+SWの隣: NE
+[Wへ追加]
+中心: NE SE SW
+NEの隣: SW
+SEの隣: NW
+SWの隣: NE
+[NWへ追加]
+中心: NE SE SW
+NEの隣: SW
+SEの隣: NW
+SWの隣: NE
+[中心の標高を1]
+中心: SE SW
+SEの隣: NW
+SWの隣: NE
+[SEへ川を追加]
+中心: SW
+SWの隣: NE
+[SWの隣の標高を3]
+中心:
+[SWの隣を2へ戻す]
+中心:
+[隣から追加]
+中心: SW
+SWの隣: NE
+[SWの道を削除]
+中心:
+```
+
+</Exercise>
 
 ## なぞった隣へ道を引く
 
@@ -188,7 +251,75 @@ Jasper Flick の「Roads」（公式一覧の第7回）をもとに、日本語�
 <details><summary>Shaders/Road.shader</summary><Code code={roadShaderSource} lang="hlsl" title="Shaders/Road.shader" /></details>
 <details><summary>Road.mat</summary><Code code={roadMaterialSource} lang="yaml" title="Road.mat" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-hex-map-07-ex2"
+  title="道幅と、川のそばの道の中心を決める"
+  starter="unity/hex-map/07-roads/ex2.starter.cs"
+  solution="unity/hex-map/07-roads/ex2.cs"
+  hints={[
+    "道がつながる側は広く、途切れる側は狭くします。川があるセルでは、道の中心を、川のない側へ動かします。",
+    "今の辺に道があれば左右とも 0.5、なければ前の方角で左を、次の方角で右を決めます。川の端では、反対側の辺の中央へ 1/3 だけ寄せます。直線では、前の方角に川があれば次の方角を見て、二番目の角へ寄せます。なければ前の方角を見て、最初の角へ寄せます。濃さは、赤に 0.5 を足した数を U に掛け、SmoothStep へ渡します。",
+  ]}
+>
+
+道幅の割合、川のそばの道の中心、道の濃さと明るさを書いてください。道のない側の割合は `0.25` です。
+
+川の端があるセルでは、道の中心だけを動かし、岸の中心は動かしません。直線の川では、今の方角と、同じ岸にあるもう一つの方角を調べます。どちらにも道がなければ、その岸に道の面を作りません。面を作るときは、川から離れた角へ、道の中心を 0.5 倍、岸の中心を 0.25 倍だけ寄せます。
+
+U は道の中央で 1、端で 0 です。濃さは、`0.4` 以下で 0、`0.7` 以上で 1 になります。明るさは、緑 0 で元の 1/4、緑 1 で元のままです。この二つで、Unity の道の端が土になじみます。
+
+Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[東だけに道]
+NE: 0.25 0.50
+E: 0.50 0.50
+SE: 0.50 0.25
+SW: 0.25 0.25
+W: 0.25 0.25
+NW: 0.25 0.25
+[SEで終わる川 W]
+道 -1.15 2.00
+岸 0.00 0.00
+[NEからSWへの川 E]
+道 3.46 -2.00
+岸 1.73 -1.00
+[同じ川 SE]
+道 3.46 -2.00
+岸 1.73 -1.00
+[同じ川 W]
+道の面なし
+[同じ川 NW]
+道の面なし
+[NWにも道 W]
+道 -3.46 2.00
+岸 -1.73 1.00
+[NWにも道 NW]
+道 -3.46 2.00
+岸 -1.73 1.00
+[U 0.55 赤 0.5 緑 0.6]
+不透明 0.500
+明るさ 0.70
+[U 0.60 赤 0.4 緑 0.0]
+不透明 0.450
+明るさ 0.25
+[U 0.50 赤 0.2 緑 1.0]
+不透明 0.000
+明るさ 1.00
+[U 0.80 赤 0.9 緑 0.2]
+不透明 1.000
+明るさ 0.40
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. 標高2のセルから、標高1・3・4の隣へ道を作れるか答えます。作った後で自分を標高4へ変えた場合も考えます。
 2. 同じ高さの三方向へ道を引き、一方向だけに川を追加します。どの道が残ったか、両側のセルの記録で確かめます。

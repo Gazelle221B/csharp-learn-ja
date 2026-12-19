@@ -1,0 +1,18 @@
+[
+  { "name": "上りの川も作った", "replace": { " || Elevation < neighbor.Elevation": "" } },
+  { "name": "同じ標高へ流せなくした", "replace": { " || Elevation < neighbor.Elevation": " || Elevation <= neighbor.Elevation" } },
+  { "name": "高い方へだけ流した", "replace": { " || Elevation < neighbor.Elevation": " || Elevation > neighbor.Elevation" } },
+  { "name": "地図の外を調べていない", "replace": { "neighbor == null || Elevation": "Elevation" } },
+  { "name": "前の出口の先に、入口を残した", "replace": { "        RemoveOutgoingRiver();\n        if (HasIncomingRiver && I": "        if (HasIncomingRiver && I" } },
+  { "name": "流せるかを調べる前に、前の出口を外した", "replace": { "        HexCell neighbor = GetNeighbor(direction);\n": "        RemoveOutgoingRiver();\n        HexCell neighbor = GetNeighbor(direction);\n" } },
+  { "name": "同じ辺に、逆向きの川を残した", "replace": { "        if (HasIncomingRiver && IncomingRiver == direction)\n            RemoveIncomingRiver();\n": "" } },
+  { "name": "自分の入口を、いつも外した", "replace": { "HasIncomingRiver && IncomingRiver == direction": "HasIncomingRiver" } },
+  { "name": "相手へ流れていた川の、元の出口を残した", "replace": { "        neighbor.RemoveIncomingRiver();\n": "" } },
+  { "name": "相手の入口に、同じ方角を記録した", "replace": { "neighbor.IncomingRiver = direction.Opposite()": "neighbor.IncomingRiver = direction" } },
+  { "name": "相手へ入口を記録していない", "replace": { "        neighbor.HasIncomingRiver = true;\n": "" } },
+  { "name": "相手の出口まで外した", "replace": { "        neighbor.RemoveIncomingRiver();\n": "        neighbor.RemoveIncomingRiver();\n        neighbor.RemoveOutgoingRiver();\n" } },
+  { "name": "標高を変えたとき、入口だけを調べた", "replace": { "Elevation < GetNeighbor(OutgoingRiver).Elevation": "Elevation < -9" } },
+  { "name": "標高を変えたとき、出口だけを調べた", "replace": { "Elevation > GetNeighbor(IncomingRiver).Elevation": "Elevation > 9" } },
+  { "name": "同じ標高になった川も外した", "replace": { "Elevation > GetNeighbor(IncomingRiver).Elevation": "Elevation >= GetNeighbor(IncomingRiver).Elevation", "Elevation < GetNeighbor(OutgoingRiver).Elevation": "Elevation <= GetNeighbor(OutgoingRiver).Elevation" } },
+  { "name": "標高を変えたら、いつも川を外した", "replace": { "            && Elevation < GetNeighbor(OutgoingRiver).Elevation)": "            )", "            && Elevation > GetNeighbor(IncomingRiver).Elevation)": "            )" } }
+]

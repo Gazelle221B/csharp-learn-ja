@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 22
 module:
-  minutes: 150
+  minutes: 160
   level: 中級
   objectives:
     - 地形の種類を色の番号で記録できる
@@ -31,7 +31,7 @@ references:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import completedSource0 from '../../../../../unity/Assets/HexMap/12-saving-and-loading/Editor/HexCoordinatesDrawer.cs?raw';
@@ -148,6 +148,60 @@ writer.Write((byte)waterLevel);
 
 地形などの七項目で7バイト、囲む印で1、川の入口と出口で2、道で1です。合計11バイトになります。書く項目は減らさず、同じ内容を小さい数へまとめました。
 
+<Exercise
+  id="unity-hex-map-12-ex1"
+  title="川と道を一バイトへまとめる"
+  starter="unity/hex-map/12-saving-and-loading/ex1.starter.cs"
+  solution="unity/hex-map/12-saving-and-loading/ex1.cs"
+  hints={[
+    "川は「あるか」と「どの方角か」を一つの数にします。道は六つの「あるか」を、一つずつ別の欄へ入れます。",
+    "川があれば 128 に方角の番号を足し、なければ 0 にします。読むときは、0、128 から 133、それ以外の三つに分け、128 を引いて HexDirection へ直します。道は、1 を左へ番号の数だけ動かし、| で重ねます。調べるときは、同じ欄を & で残し、0 でないかを見ます。六つの欄がすべて 1 なら 63 です。",
+  ]}
+>
+
+川を書く・読む、道を書く・調べる、道の数を確かめる、の五つを書いてください。
+
+川の方角が決まっていても、川がなければ `0` を書きます。読むときは、`0` を `なし`、`128` から `133` を方角、それ以外を `読めない` とします。道の数は `0` から `63` までを受け付けます。この一バイトずつの数が、Unity の保存ファイルに並びます。
+
+**期待される出力**
+
+```text
+川 なし を書く 0
+川 NE を書く 128
+川 E を書く 129
+川 SE を書く 130
+川 SW を書く 131
+川 W を書く 132
+川 NW を書く 133
+川 0 を読む なし
+川 128 を読む NE
+川 131 を読む SW
+川 133 を読む NW
+川 127 を読む 読めない
+川 134 を読む 読めない
+川 255 を読む 読めない
+[道 なし]
+ 書く 0
+[道 E W]
+ 書く 18
+[道 NE E SW]
+ 書く 11
+[道 NE E SE SW W NW]
+ 書く 63
+[道 0 を読む]
+ なし
+[道 18 を読む]
+ E W
+[道 11 を読む]
+ NE E SW
+[道 63 を読む]
+ NE E SE SW W NW
+[道 64 を読む]
+ 読めない
+```
+
+</Exercise>
+
 ## 先頭へ形式の番号を書く
 
 ファイルの先頭には、今回の保存形式を表す整数0を書きます。この先頭の目印を **ヘッダー** と呼びます。将来項目を増やした場合でも、先頭を読めば、どの順で書かれたファイルかを選べます。
@@ -247,7 +301,83 @@ Unity 6へ更新した公式5.2「Save and Load Menu」まで確認し、描画�
 <details><summary>Water.mat</summary><Code code={completedSource31} lang="yaml" title="Water.mat" /></details>
 <details><summary>WaterShore.mat</summary><Code code={completedSource32} lang="yaml" title="WaterShore.mat" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-hex-map-12-ex2"
+  title="全セルを確かめてから地図へ戻す"
+  starter="unity/hex-map/12-saving-and-loading/ex2.starter.cs"
+  solution="unity/hex-map/12-saving-and-loading/ex2.cs"
+  hints={[
+    "書く順と読む順は、一項目ずつ対になります。読み込みでは、今の地図に触るのを一番最後にします。",
+    "七つの値の後に、壁、入口、出口、道を、どれも byte で書き、同じ順に ReadByte で読みます。長さは、4 に、セルの数と Size の積を足した数と比べます。形式番号、各セルの IsValid、隣どうしの順に調べ、合わなければすぐ return します。道は欄を & で残した結果が同じか、川は 129 と 132 が両側でそろうかを見ます。最後に Cells を入れ替えます。",
+  ]}
+>
+
+三つのセルが東西に並ぶ小さな地図を、保存して読み戻します。`WriteSave`、`ReadSave`、`Load` の中を書いてください。形式番号は `0`、一セルは 11 バイトです。
+
+書く順は、地形、標高、水位、建物、畑、植物、特別番号、壁、川の入口、川の出口、道です。川と道は、まとめた後の数をそのまま書きます。
+
+読み込みでは、長さ、形式、値、隣とのつながりの順に調べます。長さは、短くても長くても `長さが違う` です。使えない値を見分ける `IsValid` は用意してあります。隣とのつながりでは、西のセルの東側と、東のセルの西側を比べます。道は E の欄が `2`、W の欄が `16` です。川は、片方の出口ともう片方の入口が、E の `129` と W の `132` で対になります。
+
+一つでも合わなければ、地図を前のままにします。Unity でも、壊れたファイルで編集中の地図が半分だけ変わることを防げます。
+
+**期待される出力**
+
+```text
+全部で 37 バイト
+先頭 0 0 0 0
+セル0 2 3 1 3 1 2 0
+ 1 0 129 0
+セル1 4 2 0 0 0 3 0
+ 0 132 0 2
+セル2 0 2 0 0 2 0 0
+ 0 0 0 16
+[最後が欠けた]
+長さが違う
+標高 0 0 0
+[そのまま]
+読めた
+標高 3 2 2
+標高3 水位1 畑1
+植物2 出口129
+[1バイト多い]
+長さが違う
+標高 3 2 2
+[形式が1]
+形式が違う
+標高 3 2 2
+[A標高9 C地形5]
+値が違う
+標高 3 2 2
+[A建物4]
+値が違う
+標高 3 2 2
+[A特別1]
+値が違う
+標高 3 2 2
+[B入口134]
+値が違う
+標高 3 2 2
+[C道64]
+値が違う
+標高 3 2 2
+[B入口なし]
+隣と合わない
+標高 3 2 2
+[C道なし]
+隣と合わない
+標高 3 2 2
+[A標高3から4]
+読めた
+標高 4 2 2
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. 道がNE、SE、NWにあるセルの道路の数を求めます。Eに道があるかを調べる式も書きます。
 2. SWへ流れる川の出口を保存する数と、読み戻す引き算を求めます。

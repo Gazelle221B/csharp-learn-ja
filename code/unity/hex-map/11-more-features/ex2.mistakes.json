@@ -1,0 +1,21 @@
+[
+  { "name": "両岸をゆらしていない", "replace": { "        roadCenter1 = Perturb(roadCenter1);\n        roadCenter2 = Perturb(roadCenter2);\n": "" } },
+  { "name": "橋の中心を、平均してからゆらした", "replace": { "        roadCenter1 = Perturb(roadCenter1);\n        roadCenter2 = Perturb(roadCenter2);\n": "", "Position = (roadCenter1 + roadCenter2) * 0.5f": "Position = Perturb((roadCenter1 + roadCenter2) * 0.5f)" } },
+  { "name": "向こう岸から手前の岸へ向けた", "replace": { "roadCenter2 - roadCenter1": "roadCenter1 - roadCenter2" } },
+  { "name": "距離をそのまま倍率にした", "replace": { "\n            / BridgeDesignLength": "" } },
+  { "name": "倍率の割り算を逆にした", "replace": { "Vector3.Distance(roadCenter1, roadCenter2)\n            / BridgeDesignLength": "BridgeDesignLength\n            / Vector3.Distance(roadCenter1, roadCenter2)" } },
+  { "name": "川のない方向すべてから橋を作った", "replace": { "bool isOwner = incoming == direction.Next();": "bool isOwner = true;" } },
+  { "name": "川の入口が前にある方向を担当にした", "replace": { "incoming == direction.Next()": "incoming == direction.Previous()" } },
+  { "name": "向こう岸の道を調べていない", "replace": { "isOwner && near && far": "isOwner && near" } },
+  { "name": "手前の岸の道を調べていない", "replace": { "isOwner && near && far": "isOwner && far" } },
+  { "name": "この方向の真向かいの道だけを調べた", "replace": { "HasRoad(direction.Next2()) || HasRoad(direction.Opposite())": "HasRoad(direction.Opposite())" } },
+  { "name": "この方向の道だけで、手前の岸を調べた", "replace": { "HasRoad(direction) || HasRoad(direction.Previous())": "HasRoad(direction)" } },
+  { "name": "番号をそのまま配列に使った", "replace": { "special[specialIndex - 1]": "special[specialIndex]" } },
+  { "name": "同じ番号でも道を消した", "replace": { "specialIndex == value || HasRiver": "HasRiver" } },
+  { "name": "川のあるセルへ特別な物を置いた", "replace": { "specialIndex == value || HasRiver": "specialIndex == value" } },
+  { "name": "特別な物を置いても道を残した", "replace": { "        specialIndex = value;\n        SetRoad(false);": "        specialIndex = value;" } },
+  { "name": "自分のセルだけを調べて道を作った", "replace": { " && !Neighbor.IsSpecial": "" } },
+  { "name": "隣のセルだけを調べて道を作った", "replace": { "!HasRiver && !IsSpecial && ": "!HasRiver && " } },
+  { "name": "川の手前のセルだけ番号を戻した", "replace": { "        Neighbor.specialIndex = 0;\n": "" } },
+  { "name": "川の先のセルだけ番号を戻した", "replace": { "        specialIndex = 0;\n        Neighbor": "        Neighbor" } }
+]

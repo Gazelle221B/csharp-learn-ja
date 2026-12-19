@@ -1,0 +1,21 @@
+[
+  { "name": "区画の数に、余りを求めた", "replace": { "width / ChunkSizeX": "width % ChunkSizeX", "height / ChunkSizeZ": "height % ChunkSizeZ" } },
+  { "name": "区画を一つずつ余分に数えた", "replace": { "width / ChunkSizeX": "width / ChunkSizeX + 1", "height / ChunkSizeZ": "height / ChunkSizeZ + 1" } },
+  { "name": "奥の区画に列の数を使った", "replace": { "height / ChunkSizeZ": "width / ChunkSizeZ" } },
+  { "name": "0 列の地図も許した", "replace": { "width <= 0 ||": "width < 0 ||" } },
+  { "name": "行が負の地図も許した", "replace": { " || height <= 0": "" } },
+  { "name": "列の余りを調べていない", "replace": { "width % ChunkSizeX != 0 || ": "" } },
+  { "name": "行の余りを調べていない", "replace": { " || height % ChunkSizeZ != 0": "" } },
+  { "name": "列と行の両方に余りがあるときだけ断った", "replace": { "!= 0 || height %": "!= 0 && height %" } },
+  { "name": "セル数の上限を調べていない", "replace": { "(long)width * height <= MaxCells": "true" } },
+  { "name": "int のまま掛けて、あふれた", "replace": { "(long)width * height": "width * height" } },
+  { "name": "掛けた後で long へ直した", "replace": { "(long)width * height": "(long)(width * height)" } },
+  { "name": "上限ちょうどの地図を断った", "replace": { "<= MaxCells": "< MaxCells" } },
+  { "name": "横の上限を、半マス足りない所にした", "replace": { "(Width - 0.5f)": "(Width - 1)" } },
+  { "name": "横の上限を、列の数そのものから求めた", "replace": { "(Width - 0.5f)": "Width" } },
+  { "name": "横の上限に、外半径の二倍を使った", "replace": { "(InnerRadius * 2f)": "(OuterRadius * 2f)" } },
+  { "name": "奥の上限を一行ぶん広げた", "replace": { "(Height - 1)": "Height" } },
+  { "name": "奥の上限に、一行の間隔ではなく外半径の二倍を使った", "replace": { "(OuterRadius * 1.5f)": "(OuterRadius * 2f)" } },
+  { "name": "下の端へ戻していない", "replace": { "Math.Clamp(position.x, 0f, maxX)": "MathF.Min(position.x, maxX)", "Math.Clamp(position.z, 0f, maxZ)": "MathF.Min(position.z, maxZ)" } },
+  { "name": "地図の外なら、左手前へ戻した", "replace": { "Math.Clamp(position.x, 0f, maxX)": "(position.x > maxX ? 0f : MathF.Max(position.x, 0f))" } }
+]

@@ -1,0 +1,17 @@
+[
+  { "name": "橋の長さに中心側の割合を掛けた", "replace": { "(int)direction + 1]) * BlendFactor": "(int)direction + 1]) * SolidFactor" } },
+  { "name": "片方の角だけで橋を作った", "replace": { "(corners[(int)direction] + corners[(int)direction + 1]) * B": "corners[(int)direction] * B" } },
+  { "name": "二つの角の平均を使った", "replace": { "* BlendFactor;": "* (BlendFactor * 0.5f);" } },
+  { "name": "次の角へ進む番号を一つずらした", "replace": { "corners[(int)direction] + corners[(int)direction + 1]": "corners[(int)direction + 1] + corners[((int)direction + 2) % 6]" } },
+  { "name": "次の隣へ、最初の橋を使った", "replace": { "c = a + HexMetrics.GetBridge(direction.Next());": "c = a + HexMetrics.GetBridge(direction);" } },
+  { "name": "次の隣を、隣の頂点から求めた", "replace": { "c = a + HexMetrics": "c = b + HexMetrics" } },
+  { "name": "次ではなく前の方角の橋を使った", "replace": { "c = a + HexMetrics.GetBridge(direction.Next());": "c = a + HexMetrics.GetBridge(direction.Previous());" } },
+  { "name": "六方向すべてに橋を作った", "replace": { "d <= HexDirection.SE && neighbor": "neighbor" } },
+  { "name": "橋を二方向だけにした", "replace": { "d <= HexDirection.SE && neighbor": "d <= HexDirection.E && neighbor" } },
+  { "name": "隣がなくても橋を作った", "replace": { "d <= HexDirection.SE && neighbor": "d <= HexDirection.SE" } },
+  { "name": "四角い橋を三角形一枚と数えた", "replace": { "bridge += 2": "bridge++" } },
+  { "name": "角を三方向で作った", "replace": { "d <= HexDirection.E && neighbor && next": "d <= HexDirection.SE && neighbor && next" } },
+  { "name": "次の隣がなくても角を埋めた", "replace": { "neighbor && next": "neighbor" } },
+  { "name": "隣がなくても角を埋めた", "replace": { "neighbor && next": "next" } },
+  { "name": "角を北東だけで作った", "replace": { "d <= HexDirection.E && neighbor && next": "d <= HexDirection.NE && neighbor && next" } }
+]

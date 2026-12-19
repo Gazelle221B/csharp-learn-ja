@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 13
 module:
-  minutes: 100
+  minutes: 110
   level: 中級
   objectives:
     - セルの標高から面と文字の高さを決められる
@@ -29,7 +29,7 @@ references:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import metricsSource from '../../../../../unity/Assets/HexMap/03-elevation-and-terraces/Scripts/HexMetrics.cs?raw';
@@ -100,6 +100,61 @@ Jasper Flick の「Elevation and Terraces」（公式一覧の第3回）をも�
 
 橋の両端を同時に `TerraceLerp` で進め、隣り合う二本の辺を四角い帯で結びます。四角一枚は三角形二枚なので、一段差の橋は五区間で十枚です。同じ高さや二段差以上の橋は、前回と同じ二枚で結びます。段々を付ける辺だけ、面が増える仕組みです。
 
+<Exercise
+  id="unity-hex-map-03-ex1"
+  title="辺の種類と段の途中の点を求める"
+  starter="unity/hex-map/03-elevation-and-terraces/ex1.starter.cs"
+  solution="unity/hex-map/03-elevation-and-terraces/ex1.cs"
+  hints={[
+    "横と色は、五つの区間を同じ幅で進みます。高さだけは、二区間に一度止まるので、別の割合を使います。",
+    "標高の差が 0 なら Flat、1 か −1 なら Slope、それ以外なら Cliff を返します。X・Z・色は、区間の番号に 1/5 を掛けた割合で進めます。Y の割合は、番号に 1 を足して整数の 2 で割り、その後で 1/3 を掛けます。小数で割らないようにします。",
+  ]}
+>
+
+`GetEdgeType` と、位置と色の `TerraceLerp` を書いてください。
+
+標高の差は、上りでも下りでも同じに扱います。0 番目は始点、5 番目は終点です。位置は X、Y、Z の順に表示します。1 と 2、3 と 4 で Y が同じになる所が、Unity の画面に見える平らな段です。
+
+Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+標高 1 と 1: Flat
+標高 1 と 2: Slope
+標高 2 と 1: Slope
+標高 0 と 2: Cliff
+標高 3 と 0: Cliff
+[上り]
+0: 2.00 0.00 -3.00
+   赤 0.90
+1: 3.00 1.67 -1.00
+   赤 0.76
+2: 4.00 1.67 1.00
+   赤 0.62
+3: 5.00 3.33 3.00
+   赤 0.48
+4: 6.00 3.33 5.00
+   赤 0.34
+5: 7.00 5.00 7.00
+   赤 0.20
+[下り]
+0: -1.00 10.00 4.00
+   赤 0.90
+1: -0.20 8.33 3.40
+   赤 0.76
+2: 0.60 8.33 2.80
+   赤 0.62
+3: 1.40 6.67 2.20
+   赤 0.48
+4: 2.20 6.67 1.60
+   赤 0.34
+5: 3.00 5.00 1.00
+   赤 0.20
+```
+
+</Exercise>
+
 ## 三つのセルが会う角をつなぐ
 
 辺に段々を足したら、三セルが会う角にも同じ段の点が要ります。前回の三角形一枚のままでは、橋の途中の点と角の辺が合いません。辺で決めた点の位置と色を、角でも使ってつなぎます。
@@ -157,7 +212,75 @@ Jasper Flick の「Elevation and Terraces」（公式一覧の第3回）をも�
 <details><summary>Scripts/HexDirection.cs</summary><Code code={directionSource} lang="csharp" title="Scripts/HexDirection.cs" /></details>
 <details><summary>Scripts/HexEdgeType.cs</summary><Code code={edgeTypeSource} lang="csharp" title="Scripts/HexEdgeType.cs" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-hex-map-03-ex2"
+  title="三つのセルが会う角の形を決める"
+  starter="unity/hex-map/03-elevation-and-terraces/ex2.starter.cs"
+  solution="unity/hex-map/03-elevation-and-terraces/ex2.cs"
+  hints={[
+    "一番低いセルから見ると、角の形は、三つの辺に斜面と崖がいくつあるかで決まります。境界点は、崖の両端のうち、斜面とつながるセルの側から測ります。",
+    "B が A より低く C 以下なら B から、C が A と B の両方より低ければ C から、回る順に置きます。崖がなく斜面があれば 9 枚、崖があり斜面が一つなら 6 枚、二つなら 10 枚です。右が斜面なら左へ、左が斜面なら右へ、どちらも違えば上の二つの高い方から下へ進めます。割合は、1 を標高の差の大きさで割ります。",
+  ]}
+>
+
+三つの標高から、下のセル、面の枚数、境界点を求めてください。A、B、C は、角の周りを回る順に並んでいます。
+
+一番低いセルが二つ以上あるときは、A、B、C の順で先のセルを下にします。残りは、回る順を変えずに左、右へ置きます。段々だけの角は、三角形一枚と四角形四枚です。崖が混ざる角では、斜面の辺は三角形五枚、残った崖の側は一枚で埋めます。斜面が一つもない角は、三角形一枚です。
+
+境界点は、下のセルから斜面が出ていれば、下のセルから標高一つ分だけ崖を上った所です。上の二つの間だけが斜面なら、その高い方から一つ分だけ下ります。高さには一段の `5` を掛けます。この点へ面を集めると、Unity の角に穴が開きません。
+
+**期待される出力**
+
+```text
+[0 1 1]
+下A 左B 右C
+面 9枚
+[1 0 0]
+下B 左C 右A
+面 9枚
+[0 1 2]
+下A 左B 右C
+面 10枚
+境界 AからCへ 0.500
+高さ 5.00
+[2 1 0]
+下C 左A 右B
+面 10枚
+境界 CからAへ 0.500
+高さ 5.00
+[4 1 2]
+下B 左C 右A
+面 6枚
+境界 BからAへ 0.333
+高さ 10.00
+[0 2 3]
+下A 左B 右C
+面 6枚
+境界 CからAへ 0.333
+高さ 10.00
+[4 3 1]
+下C 左A 右B
+面 6枚
+境界 AからCへ 0.333
+高さ 15.00
+[2 2 2]
+下A 左B 右C
+面 1枚
+[3 1 1]
+下B 左C 右A
+面 1枚
+[2 4 0]
+下C 左A 右B
+面 1枚
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. 色を変えずに標高0・1・2のセルを一列に作ります。0と1、1と2の間で、平らな部分がそれぞれ二つあるか確認します。
 2. 図の始点 `(0, 0, 0)` と終点 `(5, 5, 0)` について、2番目と3番目の点の X と Y を紙に書きます。図を進め、整数の割り算を使った結果と比べます。

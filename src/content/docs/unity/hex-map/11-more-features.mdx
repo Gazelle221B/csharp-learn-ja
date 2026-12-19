@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 21
 module:
-  minutes: 150
+  minutes: 160
   level: 中級
   objectives:
     - 同じ高さの壁の角へ塔を選んで置ける
@@ -27,7 +27,7 @@ references:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import completedSource0 from '../../../../../unity/Assets/HexMap/11-more-features/Editor/HexCoordinatesDrawer.cs?raw';
@@ -104,6 +104,48 @@ Jasper Flick の「More Features」（公式一覧の第11回）をもとに、�
 下げる量は壁の位置を決める共通処理に入れます。通常の辺、角、切り口、崖へ細く伸ばす所で同じ結果を使うためです。一か所の塔だけを下げると、壁の底とのつながりがずれてしまいます。カメラを低くし、塔と壁の根元を横から確かめます。
 
 ![塔付きの壁と川の橋を広く見た完成画面。城、段状の建物、大きな植物が盤の目印になっています。](../../../../assets/unity/hex-map/11-more-features/overview.png)
+
+<Exercise
+  id="unity-hex-map-11-ex1"
+  title="壁の根元を下げ、角に塔を置く"
+  starter="unity/hex-map/11-more-features/ex1.starter.cs"
+  solution="unity/hex-map/11-more-features/ex1.cs"
+  hints={[
+    "根元を 1 下げた分だけ、壁を高くします。すると、上端は前と同じ高さに残ります。塔は、壁の左端と右端の間に立てます。",
+    "前の回と同じ割合で Y を進めた後で、WallYOffset をそのまま足します。上端は、その根元に WallHeight を足します。塔は、左右の標高が同じで、抽選値が境目より小さいときだけ置きます。位置は両端を足して半分にし、向きは右端から左端を引いて、Y を 0 にします。",
+  ]}
+>
+
+根元の高さ、上端の高さ、塔を置く条件、塔の位置と向きを書いてください。横へ進める計算と、低い側から 1/3 になる割合は用意してあります。壁の高さは `4`、根元の下げ幅は `1` です。
+
+抽選値がちょうど `0.5` の角には、塔を置きません。左右のセルの標高が違う角にも置きません。標高が同じでも、ゆらぎのために左右の高さは少し違います。塔の位置の高さは、その平均にします。向きは長さを 1 にそろえずに表示します。Unity では、塔の右向きをこの向きに合わせます。
+
+Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[抽選値 0.49]
+左 底 0.00 上 4.00
+右 底 0.20 上 4.20
+塔 1.00 0.10 2.00
+向き -2.00 0.00 4.00
+[抽選値 0.50]
+左 底 0.00 上 4.00
+右 底 0.20 上 4.20
+塔なし
+[左右の標高が違う]
+左 底 -1.00 上 3.00
+右 底 0.20 上 4.20
+塔なし
+[中心役が高い]
+左 底 3.00 上 7.00
+右 底 2.60 上 6.60
+塔 1.50 2.80 0.50
+向き 5.00 0.00 -7.00
+```
+
+</Exercise>
 
 ## 両岸の道の中心から橋を作る
 
@@ -208,7 +250,85 @@ Jasper Flick の「More Features」（公式一覧の第11回）をもとに、�
 <details><summary>Water.mat</summary><Code code={completedSource29} lang="yaml" title="Water.mat" /></details>
 <details><summary>WaterShore.mat</summary><Code code={completedSource30} lang="yaml" title="WaterShore.mat" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-hex-map-11-ex2"
+  title="橋を一度だけ架け、特別な物を守る"
+  starter="unity/hex-map/11-more-features/ex2.starter.cs"
+  solution="unity/hex-map/11-more-features/ex2.cs"
+  hints={[
+    "橋は両岸の道の中心で決まります。六方向のうち一つだけを担当にすれば、橋は重なりません。特別な物では、川、特別な物、道の順に優先します。",
+    "二つの中心を先にゆらし、足して半分にした所へ置きます。前の向きは二つ目から一つ目を引き、倍率は Vector3.Distance を元の長さで割ります。担当は、入口が次の方角にある方向です。同じ岸は今と前の方角、向こう岸は Next2 と Opposite を調べます。特別番号は、同じ番号か川があれば return し、変えたら SetRoad で道を消します。名前の配列は 0 から始まります。",
+  ]}
+>
+
+橋の中心・向き・長さの倍率、橋を担当する方向、特別番号の決まりを書いてください。橋の元の長さは `7` です。
+
+まっすぐな川だけを調べます。手前の岸には、今の方角と一つ前の方角があります。向こう岸には、二つ次の方角と反対の方角があります。両方の岸に一本以上の道があるときだけ、担当の方向が橋を架けます。
+
+特別番号は 0 から 3 へ収めてあります。0 は指定なしです。今と同じ番号なら、道を残したまま終えます。川があるセルの番号は変えません。番号を変えたら道を消します。自分か隣が特別なら、新しい道を作りません。川を引いたら、両側の番号を 0 へ戻します。この順に守ると、Unity の城へ道や川が入りません。
+
+Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[橋]
+中心 3.00 3.00 4.00
+前 6.00 0.00 8.00
+長さの倍率 1.429
+[橋]
+中心 1.00 6.00 1.00
+前 -8.00 0.00 0.00
+長さの倍率 1.143
+[川 E-W 道 NE SW]
+担当 NE
+[川 E-W 道 NW SE]
+担当 NE
+[川 W-E 道 NE SW]
+担当 SW
+[川 E-W 道 NE NW]
+橋なし
+[川 E-W 道 SE SW]
+橋なし
+[Bを5]
+A なし B 大きな植物
+道 False
+[Aから道]
+A なし B 大きな植物
+道 False
+[Bを0]
+A なし B なし
+道 False
+[Aから道]
+A なし B なし
+道 True
+[Aを-2]
+A なし B なし
+道 True
+[Aを2]
+A 段の建物 B なし
+道 False
+[Aから道]
+A 段の建物 B なし
+道 False
+[Bを1]
+A 段の建物 B 城
+道 False
+[AからBへ川]
+A なし B なし
+道 False
+[Aを1]
+A なし B なし
+道 False
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. 塔の抽選値が0.49、0.50、0.83の三つの角で、どこに塔ができるか答えます。左右の標高が違う場合も考えます。
 2. ゆらした後の両岸が `(0,0,0)` と `(6,0,8)` の場合、橋の中心とZ倍率を求めます。

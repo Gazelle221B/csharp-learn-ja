@@ -1,0 +1,17 @@
+[
+  { "name": "三点の合計を 3 で割っていない", "replace": { "(center + v1 + v5) * (1f / 3f)": "(center + v1 + v5)" } },
+  { "name": "割合を整数どうしで割った", "replace": { "(1f / 3f)": "(1 / 3)" } },
+  { "name": "辺の二点だけを平均した", "replace": { "(center + v1 + v5) * (1f / 3f)": "(v1 + v5) * 0.5f" } },
+  { "name": "建物の高さをそのまま足した", "replace": { "height * 0.5f": "height" } },
+  { "name": "建物を下げた", "replace": { "position.y += height": "position.y -= height" } },
+  { "name": "負の数を床関数で丸めた", "replace": { "(int)(position.x * HashGridScale)": "(int)MathF.Floor(position.x * HashGridScale)", "(int)(position.z * HashGridScale)": "(int)MathF.Floor(position.z * HashGridScale)" } },
+  { "name": "四捨五入して整数へ直した", "replace": { "(int)(position.x * HashGridScale)": "(int)MathF.Round(position.x * HashGridScale)", "(int)(position.z * HashGridScale)": "(int)MathF.Round(position.z * HashGridScale)" } },
+  { "name": "縮める前に整数の余りを求めた", "replace": { "(int)(position.x * HashGridScale) % HashGridSize": "(int)((int)position.x % HashGridSize * HashGridScale)" } },
+  { "name": "0.25 倍を忘れた", "replace": { "(int)(position.x * HashGridScale)": "(int)position.x", "(int)(position.z * HashGridScale)": "(int)position.z" } },
+  { "name": "Z の代わりに高さを使った", "replace": { "position.z * HashGridScale": "position.y * HashGridScale" } },
+  { "name": "負の余りの符号だけを外した", "replace": { "x += HashGridSize": "x = -x", "z += HashGridSize": "z = -z" } },
+  { "name": "列だけを表の中へ戻した", "replace": { "        if (z < 0) z += HashGridSize;\n": "" } },
+  { "name": "負の余りに 255 を足した", "replace": { "x += HashGridSize": "x += HashGridSize - 1", "z += HashGridSize": "z += HashGridSize - 1" } },
+  { "name": "列と行を入れ替えた", "replace": { "x + z * HashGridSize": "z + x * HashGridSize" } },
+  { "name": "表の端で折り返していない", "replace": { "(int)(position.x * HashGridScale) % HashGridSize": "(int)(position.x * HashGridScale)", "(int)(position.z * HashGridScale) % HashGridSize": "(int)(position.z * HashGridScale)" } }
+]

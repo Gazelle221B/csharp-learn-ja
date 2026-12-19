@@ -1,0 +1,22 @@
+[
+  { "name": "形式番号を書いていない", "replace": { "        writer.Write(FormatVersion);\n": "" } },
+  { "name": "前の形式番号のまま書いた", "replace": { "writer.Write(FormatVersion)": "writer.Write(0)" } },
+  { "name": "列数と行数を逆の順に書いた", "replace": { "writer.Write(FormatVersion);\n        writer.Write(width);\n        writer.Write(height);": "writer.Write(FormatVersion);\n        writer.Write(height);\n        writer.Write(width);" } },
+  { "name": "列数と行数を一バイトで書いた", "replace": { "writer.Write(FormatVersion);\n        writer.Write(width);\n        writer.Write(height);": "writer.Write(FormatVersion);\n        writer.Write((byte)width);\n        writer.Write((byte)height);" } },
+  { "name": "列数と行数を逆の順に読んだ", "replace": { "header.Width = reader.ReadInt32();\n            header.Height": "header.Height = reader.ReadInt32();\n            header.Width" } },
+  { "name": "形式 0 を読めなくした", "replace": { "version != 0 && version": "version" } },
+  { "name": "知らない形式も形式 0 として読んだ", "replace": { "version != 0 && version != FormatVersion": "false" } },
+  { "name": "1 より大きい形式だけを止めた", "replace": { "version != 0 && version != FormatVersion": "version > FormatVersion" } },
+  { "name": "先頭の長さを確かめずに読んだ", "replace": { "        if (data.Length < 4) return Fail(\"先頭がない\");\n": "" } },
+  { "name": "大きさの欄があるかを確かめていない", "replace": { "            if (data.Length < 12) return Fail(\"大きさがない\");\n": "" } },
+  { "name": "形式 0 にも大きさの欄があると考えた", "replace": { "if (version == 1)": "if (version <= 1)" } },
+  { "name": "形式 1 のセルも、四バイト目から始めた", "replace": { "            header.Start = 12;\n": "" } },
+  { "name": "長さが足りないときだけ止めた", "replace": { "data.Length != header.Start": "data.Length < header.Start" } },
+  { "name": "先頭の長さを数えていない", "replace": { "header.Start + cellBytes": "cellBytes" } },
+  { "name": "全体の長さを確かめていない", "replace": { "\n            || data.Length != header.Start + cellBytes": "" } },
+  { "name": "5 で割り切れるかを確かめていない", "replace": { "!IsValidMapSize(header.Width, header.Height)\n            || ": "" } },
+  { "name": "行へ、いつも 20 を掛けた", "replace": { "row * Width": "row * 20" } },
+  { "name": "行へ、行数を掛けた", "replace": { "row * Width": "row * Height" } },
+  { "name": "セルの番号をそのまま位置にした", "replace": { "(column + row * Width) * CellSize": "(column + row * Width)" } },
+  { "name": "位置に先頭の長さを足していない", "replace": { "return Start + (column": "return (column" } }
+]

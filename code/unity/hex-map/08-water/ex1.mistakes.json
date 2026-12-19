@@ -1,0 +1,22 @@
+[
+  { "name": "標高と水位が同じときも沈めた", "replace": { "WaterLevel > Elevation": "WaterLevel >= Elevation" } },
+  { "name": "標高が高いほうを水没にした", "replace": { "WaterLevel > Elevation": "WaterLevel < Elevation" } },
+  { "name": "水位が 0 より大きければ水没にした", "replace": { "WaterLevel > Elevation": "WaterLevel > 0" } },
+  { "name": "水面に標高を使った", "replace": { "(WaterLevel - 0.5f)": "(Elevation - 0.5f)" } },
+  { "name": "水面を段ではなく長さで引いた", "replace": { "(WaterLevel - 0.5f) * HexMetrics.ElevationStep": "WaterLevel * HexMetrics.ElevationStep - 0.5f" } },
+  { "name": "水面を地面と同じ高さにした", "replace": { "(WaterLevel - 0.5f)": "WaterLevel" } },
+  { "name": "水の橋に、地形の外側の割合を掛けた", "replace": { "(1f - WaterFactor)": "(1f - SolidFactor)" } },
+  { "name": "水の橋に、中心側の割合を掛けた", "replace": { "(1f - WaterFactor)": "WaterFactor" } },
+  { "name": "陸の側にも水の角を使った", "replace": { "HexMetrics.GetSecondSolidCorner(opposite)": "HexMetrics.GetSecondWaterCorner(opposite)", "HexMetrics.GetFirstSolidCorner(opposite)": "HexMetrics.GetFirstWaterCorner(opposite)" } },
+  { "name": "陸の側の二点を逆の順に並べた", "replace": { "HexMetrics.GetSecondSolidCorner(opposite)": "HexMetrics.GetFirstSolidCorner(opposite)", "HexMetrics.GetFirstSolidCorner(opposite)": "HexMetrics.GetSecondSolidCorner(opposite)" } },
+  { "name": "隣のセルの、向こう側の辺を使った", "replace": { "direction.Opposite()": "direction" } },
+  { "name": "陸の側の V を 0 のままにした", "replace": { "            FarV = 1f;\n": "" } },
+  { "name": "三番目に、いつも地形の角を使った", "replace": { "next.IsUnderwater\n            ? HexMetrics.GetFirstWaterCorner(previous)": "next.IsUnderwater\n            ? HexMetrics.GetFirstSolidCorner(previous)" } },
+  { "name": "三番目の角の、水と陸を逆にした", "replace": { "center3 + (next": "center3 + (!next" } },
+  { "name": "三番目の V を、いつも 1 にした", "replace": { "next.IsUnderwater ? 0f : 1f": "1f" } },
+  { "name": "三番目の V に、隣の陸と水を使った", "replace": { "next.IsUnderwater ? 0f : 1f": "neighbor.IsUnderwater ? 0f : 1f" } },
+  { "name": "平方根を忘れた", "replace": { "MathF.Sqrt(Math.Clamp(v, 0f, 1f))": "Math.Clamp(v, 0f, 1f)" } },
+  { "name": "0.9 倍を忘れた", "replace": { "Math.Clamp(v, 0f, 1f)) * 0.9f": "Math.Clamp(v, 0f, 1f))" } },
+  { "name": "先に 0.9 倍してから平方根を求めた", "replace": { "MathF.Sqrt(Math.Clamp(v, 0f, 1f)) * 0.9f": "MathF.Sqrt(Math.Clamp(v, 0f, 1f) * 0.9f)" } },
+  { "name": "上の端を 1 へ収めていない", "replace": { "Math.Clamp(v, 0f, 1f)": "MathF.Max(v, 0f)" } }
+]
