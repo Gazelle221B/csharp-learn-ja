@@ -1,0 +1,22 @@
+[
+  { "name": "透ける物も G バッファに書いた", "replace": { "if (thing.Alpha < 1 || !thing.HasGBufferPass) continue;": "if (!thing.HasGBufferPass) continue;" } },
+  { "name": "パスのない物も書いた", "replace": { "if (thing.Alpha < 1 || !thing.HasGBufferPass) continue;": "if (thing.Alpha < 1) continue;" } },
+  { "name": "後から書いた物で上書きした", "replace": { "if (thing.Depth >= depths[x]) continue;\n                depths[x] = thing.Depth;": "depths[x] = thing.Depth;" } },
+  { "name": "深さを覚えていない", "replace": { "depths[x] = thing.Depth;\n": "" } },
+  { "name": "終わりの画素を覆い忘れた", "replace": { "for (int x = thing.From; x <= thing.To; x++)\n            {\n                if (thing.Depth >= depths[x]) continue;\n                depths[x]": "for (int x = thing.From; x < thing.To; x++)\n            {\n                if (thing.Depth >= depths[x]) continue;\n                depths[x]" } },
+  { "name": "発光を書き忘れた", "replace": { "thing.Color * 0.2f + thing.Emission": "thing.Color * 0.2f" } },
+  { "name": "間接光を書き忘れた", "replace": { "thing.Color * 0.2f + thing.Emission": "thing.Emission" } },
+  { "name": "光で、画面の色を上書きした", "replace": { "Screen[x] += surface * light.Color": "Screen[x] = surface * light.Color" } },
+  { "name": "面の色でなく、画面の色に光を掛けた", "replace": { "Screen[x] += surface * light.Color": "Screen[x] += Screen[x] * light.Color" } },
+  { "name": "面のない画素にも光を足した", "replace": { "if (surfaces[x] is Color surface)\n                Screen[x] += surface * light.Color;": "Screen[x] += (surfaces[x] ?? new Color(1, 1, 1)) * light.Color;" } },
+  { "name": "透ける物を近い順に混ぜた", "replace": { "OrderByDescending(t => t.Depth)": "OrderBy(t => t.Depth)" } },
+  { "name": "隠れた透ける物も混ぜた", "replace": { "if (thing.Depth >= depths[x]) continue;\n                Screen[x] = thing.Color * thing.Alpha": "Screen[x] = thing.Color * thing.Alpha" } },
+  { "name": "後ろの色を薄くしていない", "replace": { "Screen[x] * (1 - thing.Alpha)": "Screen[x]" } },
+  { "name": "不透明な物も、もう一度描いた", "replace": { "things.Where(t => t.Alpha < 1)": "things.Where(t => t.Alpha <= 1)" } },
+  { "name": "描かれない物も数えた", "replace": { "things.Count(t => t.Alpha < 1 || t.HasGBufferPass) + lights": "things.Length + lights" } },
+  { "name": "物の数と光の数を掛けた", "replace": { "t.HasGBufferPass) + lights": "t.HasGBufferPass) * lights" } },
+  { "name": "透ける物を数えなかった", "replace": { "t.Alpha < 1 || t.HasGBufferPass": "t.Alpha == 1 && t.HasGBufferPass" } },
+  { "name": "上限を見ていない", "replace": { "Math.Min(lights, limit)": "lights" } },
+  { "name": "先に書いた面を残した", "replace": { "if (thing.Depth >= depths[x]) continue;\n                depths[x] = thing.Depth;": "if (surfaces[x] != null) continue;\n                depths[x] = thing.Depth;" } },
+  { "name": "透ける物も、G バッファのパスがある物だけを数えた", "replace": { "t.Alpha < 1 || t.HasGBufferPass": "t.HasGBufferPass" } }
+]

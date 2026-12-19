@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 26
 module:
-  minutes: 75
+  minutes: 85
   level: 中級
   objectives:
     - Forward と Deferred で、光を足す時と回数がどう違うか説明できる
@@ -27,7 +27,7 @@ references:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import inputSource from '../../../../../unity/Assets/Rendering/13-deferred-shading/Shaders/MyInput.hlsl?raw';
@@ -92,6 +92,62 @@ GBuffer3 は、特別な1枚です。中身は画面の色そのもので、G �
 - 反射の割合は、左が 0.039、右が 1.000 でした（0.04 と 1 を、0〜255 の 256 段で記録した値です）。
 - 法線を × 0.5 ＋ 0.5 で色にすると、正面を向いた左の板が (0.498, 0.498, 0.000)、30 度傾けた右の板が (0.749, 0.498, 0.067) でした。図の法線 (0.50, 0.00, −0.87) と同じ向きです。
 - なめらかさは 0.298 と 0.804、光る板の GBuffer3 は発光の色 (0.298, 0.600, 0.098) でした。
+
+<Exercise
+  id="unity-rendering-13-ex1"
+  title="G バッファに詰めて、取り出す"
+  starter="unity/rendering/13-deferred-shading/ex1.starter.cs"
+  solution="unity/rendering/13-deferred-shading/ex1.cs"
+  hints={[
+    "金属度そのものは書かず、反射の割合に直して書きます。取り出すときは逆の計算をしますが、256段で記録した値は少しずれるので、0〜1 に収めます。",
+    "ToByte は、255 を掛けて MathF.Round で丸め、255 で割ります。ToSigned は、127 で同じことをします。Pack は、Color0 に面の色、Reflectivity に 0.04 ＋ 0.96 × 金属度、Occlusion に遮蔽を入れ、どれも ToByte を通します。法線の三成分となめらかさは ToSigned を通します。Color3 は間接光と発光の合計で、丸めません。GetMetallic は、0.04 を引いて 0.96 で割り、0〜1 に収めます。GetNormal は、Normalized を呼びます。",
+  ]}
+>
+
+面の材料を4枚の G バッファに詰める `Pack` と、光のパスが使う金属度と法線を取り出す関数を書いてください。
+
+`G0` は面の色、`G1` は反射の割合と遮蔽、`G2` は法線、`G2A` はなめらかさ、`G3` は間接光と発光を足した色です。間接光と発光は光源の数に関係しないので、ここで足しておきます。
+
+G バッファの値は、細かさに限りがあります。0〜1の値は1/255刻みに、法線となめらかさは、負の値も入るように1/127刻みに丸めます。この演習では、G3 は丸めません。取り出した金属度が、元の値と少しだけ違うのはこのためです。金属度0の反射の割合0.04は、丸めると0.039になります。逆算すると負になるので、0で止めます。法線も丸めで長さが少し変わるので、1に戻します。Unity の Deferred でも、この丸めのずれは見分けられないほど小さく、Forward とほぼ同じ色になります。Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[木の板]
+G0 0.800,0.451,0.200
+G1 0.039 1.000
+G2 0.000,0.000,-1.000
+G2A 0.299
+G3 0.100,0.120,0.200
+金属度 0.000
+法線 0.000,0.000,-1.000
+[傾いた金属]
+G0 0.800,0.451,0.200
+G1 1.000 0.502
+G2 0.504,0.000,-0.866
+G2A 0.803
+G3 0.100,0.120,0.200
+金属度 1.000
+法線 0.503,0.000,-0.864
+[さびた金属]
+G0 0.329,0.212,0.102
+G1 0.329 0.698
+G2 -0.362,0.480,-0.803
+G2A 0.102
+G3 0.100,0.120,0.200
+金属度 0.301
+法線 -0.361,0.479,-0.800
+[光る板]
+G0 0.000,0.000,0.000
+G1 0.522 0.000
+G2 0.000,1.000,0.000
+G2A 1.000
+G3 0.300,2.500,0.100
+金属度 0.502
+法線 0.000,1.000,0.000
+```
+
+</Exercise>
 
 ## G バッファへ書くパス
 
@@ -206,7 +262,58 @@ G バッファを画面に出す部品は、Render Graph の `RecordRenderGraph`
 <details><summary>Scripts/Rendering13Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/Rendering13Scene.cs" /></details>
 <details><summary>Editor/MyLightingShaderGUI.cs</summary><Code code={guiSource} lang="csharp" title="Editor/MyLightingShaderGUI.cs" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-rendering-13-ex2"
+  title="材料、光、透ける物の順に描く"
+  starter="unity/rendering/13-deferred-shading/ex2.starter.cs"
+  solution="unity/rendering/13-deferred-shading/ex2.cs"
+  hints={[
+    "G バッファの一画素に残るのは、いちばん手前の不透明な面だけです。光のパスは、面のある画素だけに光を足します。透ける物は、光を足し終えた画面に混ぜます。",
+    "WriteGBuffer は、Alpha が 1 で HasGBufferPass が true の物だけを書きます。覆う画素は From から To まで（To も入る）です。深さが、覚えている深さより小さいときだけ、surfaces に物の色、depths に深さ、Screen に色 × 0.2 ＋ 発光を入れます。AddLight は、光の届く画素のうち surfaces が null でない所へ、面の色 × 光の色を足します。DrawTransparent は、Alpha が 1 より小さい物を OrderByDescending で遠い順に並べ、深さが覚えている深さより小さい画素で、物の色 × α ＋ 画面の色 × (1 − α) にします。深さは書きません。CountDraws は、書けた不透明な物、光、透ける物の数の合計です。CountForwardLights は、光の数と上限の小さいほうです。",
+  ]}
+>
+
+Deferred の三つの段階と、描く回数を書いてください。画面は横一列の4画素です。物は `From` から `To` までの画素を覆います。
+
+「G」は、G バッファを書いた直後です。面の名前と、G3 に入る「面の色 × 0.2 ＋ 発光」の赤、緑、青を表示します。「光」は二つの光を足した後、「透」は透ける物を Forward で混ぜた後です。面のない画素には、光を足せません。
+
+`UniversalGBuffer` のパスがない `古い物` は描かれず、後ろの物を隠すこともありません。物は、並んだ順に G バッファへ書きます。箱は床より後に書きますが、手前なので床を上書きします。奥の壁は、床に隠れて残りません。透ける物は G バッファに書かないので、後ろの面の材料は残ります。箱の後ろにある煙は、箱に隠れます。透ける物の色は、Forward で照らし終えた色とします。
+
+最後の行は、描く回数と、一枚の床に当たる追加の光の数です。Deferred の回数は「書けた不透明な物 ＋ 光 ＋ 透ける物」です。隠れた奥の壁も、書く作業はしたので数えます。ガラスには `UniversalGBuffer` のパスがありませんが、透ける物は Forward で描くので、これも数えます。Forward では `Per Object Limit` の4個までしか床に届きませんが、Deferred では全部が届きます。Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[G]
+0 床 0.100,0.120,0.100
+1 箱 0.160,0.400,0.670
+2 床 0.100,0.120,0.100
+3 なし 0.000,0.000,0.000
+[光]
+0 0.600,0.600,0.400
+1 1.040,0.900,0.780
+2 0.150,0.240,0.350
+3 0.000,0.000,0.000
+[透]
+0 0.700,0.660,0.400
+1 0.830,0.775,0.785
+2 0.406,0.460,0.481
+3 0.050,0.100,0.200
+[回数と届く光]
+この場面 7回
+光0個 F0 D0 1回
+光3個 F3 D3 4回
+光4個 F4 D4 5回
+光8個 F4 D8 9回
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. 物が 5 個、光が 10 個の場面を Deferred で描くと、描く回数はいくつですか。Per Object Limit 4 の Forward では、1つの物に足せる追加の光はいくつですか。
 2. 金属度 0.5 の物を G バッファに書くと、GBuffer1 の R はいくつですか。

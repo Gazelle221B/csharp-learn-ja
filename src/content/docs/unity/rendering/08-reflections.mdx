@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 21
 module:
-  minutes: 90
+  minutes: 100
   level: 中級
   objectives:
     - reflect で反射の向きを求め、キューブマップから映り込みの色を読める
@@ -26,7 +26,7 @@ references:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import inputSource from '../../../../../unity/Assets/Rendering/08-reflections/Shaders/MyInput.hlsl?raw';
@@ -70,6 +70,64 @@ float3 reflectionDir = reflect(-inputData.viewDirectionWS, inputData.normalWS);
 ![空のキューブマップを映した3つの金属の球。左から Smoothness 1（段 0.0）、0.65（段 3.1）、0.3（段 5.1）。上半分に青い空、下半分に茶色の地面が映り、右の球ほど境目がぼやけています。](../../../../assets/unity/rendering/08-reflections/environment-map.png)
 
 テストでは、市松模様のキューブマップを映した球の模様のばらつきが、Smoothness 1 で 0.436、0.7 で 0.185、0.2 で 0.000（Gamma の場合。Linear では 0.345、0.129、0.000）と、粗いほど消えることを確かめました。
+
+<Exercise
+  id="unity-rendering-08-ex1"
+  title="反射の先の面と、ぼかした段を選ぶ"
+  starter="unity/rendering/08-reflections/ex1.starter.cs"
+  solution="unity/rendering/08-reflections/ex1.cs"
+  hints={[
+    "視線は、面からカメラへ向かう向きで渡されます。折り返す前に符号を逆にします。キューブマップのどの面を読むかは、反射の向きで、符号を除いていちばん大きい成分が決めます。",
+    "Reflect は、まず視線の三成分の符号を逆にして向き i を作り、i と法線の Dot を 2 倍して法線に掛け、i から引きます。GetFace は、三成分の MathF.Abs を比べ、いちばん大きい成分が 0 より大きければ + の面、違えば − の面を返します。GetMipLevel は、1 から滑らかさを引いた粗さ r を使い、r × (1.7 − 0.7 × r) × 6 です。SampleLevel は、段の番号を切り下げた段と次の段を、番号の小数部の割合で混ぜます。次の段が 6 を超えるときは、6 で止めます。",
+  ]}
+>
+
+反射の向き、キューブマップの面、粗さから決まる段、二つの段を混ぜる読み方を書いてください。
+
+「R」は反射の向きです。`視線` は `viewDirectionWS` と同じで、面からカメラへ向かいます。球の真ん中のように正面を向いた面では、反射がカメラの側の −Z へ戻ります。法線が少し傾くだけで、向きは2倍傾きます。
+
+段は0から6まであり、Smoothness 1 なら段0、0なら段6です。`levels` は、段ごとにぼかした、明るい一点の値です。粗くなるほど、ぼけて暗くなります。段の間の番号では、隣の段を混ぜます。Unity の球の映り込みも、この番号の段を読んでぼやけます。Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[球の真ん中]
+R 0.000,0.000,-1.000
+面 -Z
+[球の右上]
+R 0.768,0.576,-0.280
+面 +X
+[球の右のふち]
+R 0.538,0.000,0.843
+面 +Z
+[球の上のふち]
+R 0.000,0.538,0.843
+面 +Z
+[球の上]
+R 0.000,0.960,-0.280
+面 +Y
+[球の下]
+R 0.000,-0.960,-0.280
+面 -Y
+[床を見下ろす]
+R -0.800,0.600,0.000
+面 -X
+[斜めの壁]
+R 0.768,-0.600,0.224
+面 +X
+[天井]
+R -0.280,-0.960,0.000
+面 -Y
+[滑らかさ 段 明るさ]
+1.00 0.00 1.000
+0.90 0.98 0.902
+0.65 3.06 0.439
+0.50 4.05 0.252
+0.30 5.08 0.096
+0.00 6.00 0.050
+```
+
+</Exercise>
 
 ## URP の反射の関数
 
@@ -144,7 +202,85 @@ Built-in の `UNITY_SAMPLE_TEXCUBE_LOD` と `Unity_GlossyEnvironment` の代わ�
 <details><summary>Shaders/MyReflectionShader.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/MyReflectionShader.shader" /></details>
 <details><summary>Scripts/Rendering08Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/Rendering08Scene.cs" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-rendering-08-ex2"
+  title="部屋の壁を、本物の位置に映す"
+  starter="unity/rendering/08-reflections/ex2.starter.cs"
+  solution="unity/rendering/08-reflections/ex2.cs"
+  hints={[
+    "壁にぶつかるまで反射の向きへ進み、ぶつかった点をプローブの位置から見直します。三つの軸のうち、いちばん早くぶつかる壁を選びます。重みが余った分は、空で埋めます。",
+    "GetFactor は、向きが正なら max、負なら min の壁を選び、壁から位置を引いた値を向きで割ります。向きの絶対値が 0.00001 以下なら 100000 を返します。BoxProject は、UseBox が false なら向きをそのまま返します。true なら、三つの倍率の最小を向きに掛け、位置を足し、プローブの位置を引きます。GetWeight は、六つの壁までの距離の最小を BlendDistance で割り、0〜1 に収めます。Blend は、二つの重みの合計が 1 を超えるときだけ、それぞれを合計で割ります。余りは 1 から合計を引いた値で、0 より小さくなりません。",
+  ]}
+>
+
+ボックス投影と、二つのプローブの混ぜ合わせを書いてください。部屋は、横8、高さ3、奥行き6の箱です。
+
+「読む向き」は、キューブマップを読む向きです。`(1, 0, 0)` の反射でも、床の点から見た右の壁と、プローブから見た同じ場所では向きが違います。斜めの反射では、三つの軸のうち、先にぶつかる壁で止まります。`Box Projection` がオフのプローブでは、反射の向きをそのまま使います。プローブが部屋の真ん中にないときは、ぶつかった点からプローブの位置を引きます。
+
+「重み」は、プローブ A、プローブ B、空の順です。二つのプローブは同じ重要度で、同じ大きさとします。重なった場所では、合計を1にそろえます。端に近い場所や箱の外では、余った分を空で埋めます。「色」は、それぞれの明るさ0.8、0.3、0.1を重みで混ぜた値です。Unity でも、プローブの境目で映り込みがなめらかに切り替わります。Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[右へ]
+4.00,-1.50,1.00
+[左上へ]
+-0.25,1.50,1.00
+[手前の上へ]
+2.00,-0.33,-3.00
+[奥の上へ]
+2.00,-0.92,3.00
+[三つの軸]
+4.00,-0.60,2.20
+[下へ]
+0.50,-1.50,1.00
+[ずれたプローブ]
+3.00,-1.00,2.00
+[オフ]
+-0.60,0.80,0.00
+[混ぜる重み]
+(-4.5,1,0)
+重み 0.25 0.00 0.75
+色 0.275
+(-2,1,0)
+重み 1.00 0.00 0.00
+色 0.800
+(-0.5,1,0)
+重み 0.57 0.43 0.00
+色 0.586
+(0,1,0)
+重み 0.50 0.50 0.00
+色 0.550
+(1,1,0)
+重み 0.33 0.67 0.00
+色 0.467
+(4,1,0)
+重み 0.00 0.50 0.50
+色 0.200
+(7,1,0)
+重み 0.00 0.00 1.00
+色 0.100
+(0,3.5,0)
+重み 0.25 0.25 0.50
+色 0.325
+(0,-1.5,0)
+重み 0.25 0.25 0.50
+色 0.325
+(-2,1,-2.5)
+重み 0.25 0.00 0.75
+色 0.275
+(2,1,2.5)
+重み 0.00 0.25 0.75
+色 0.150
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. カメラから右へまっすぐ見た線 V = (1, 0) が、法線 N = (−1, 0) の面に当たりました。反射の向き R はどうなりますか。
 2. Smoothness 0.5 のとき、`PerceptualRoughnessToMipmapLevel` は何段目を読みますか。

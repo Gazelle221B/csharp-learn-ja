@@ -1,0 +1,18 @@
+[
+  { "name": "負の番号を、符号を消して数えた", "replace": { "(index % size + size) % size": "Math.Abs(index) % size" } },
+  { "name": "Clamp でも繰り返した", "replace": { "return Math.Clamp(index, 0, size - 1);": "return (index % size + size) % size;" } },
+  { "name": "Repeat でも端で止めた", "replace": { "if (repeat) return (index % size + size) % size;\n": "" } },
+  { "name": "Clamp の上の端を止めていない側の値にした", "replace": { "return Math.Clamp(index, 0, size - 1);": "return index < 0 ? 0 : index % size;" } },
+  { "name": "四捨五入で画素を選んだ", "replace": { "(int)MathF.Floor(u * image.Width)": "(int)MathF.Round(u * image.Width)" } },
+  { "name": "負の値を 0 に向けて切り捨てた", "replace": { "(int)MathF.Floor(u * image.Width)": "(int)(u * image.Width)" } },
+  { "name": "縦にも横の画素数を掛けた", "replace": { "(int)MathF.Floor(v * image.Height)": "(int)MathF.Floor(v * image.Width)" } },
+  { "name": "半画素ずらしていない", "replace": { "u * image.Width - 0.5f, y = v * image.Height - 0.5f": "u * image.Width, y = v * image.Height" } },
+  { "name": "隣の画素も同じ番号を読んだ", "replace": { "Read(x0 + 1, y0), tx)": "Read(x0, y0), tx)" } },
+  { "name": "縦の割合を逆にした", "replace": { "Lerp(lower, upper, ty)": "Lerp(upper, lower, ty)" } },
+  { "name": "割合を 0 に向けた切り捨てで求めた", "replace": { "int x0 = (int)MathF.Floor(x), y0": "int x0 = (int)x, y0" } },
+  { "name": "画素の数をそのまま段にした", "replace": { "MathF.Log2(pixels)": "pixels - 1" } },
+  { "name": "1 より少ないときも段を下げた", "replace": { "Math.Clamp(MathF.Log2(pixels), 0, count - 1)": "MathF.Min(MathF.Log2(pixels), count - 1)" } },
+  { "name": "段を切り下げて、混ぜていない", "replace": { "Bilinear(levels[upper], u, v, repeat), level - lower)": "Bilinear(levels[upper], u, v, repeat), 0)" } },
+  { "name": "最後の段の次を読んだ", "replace": { "Math.Min(lower + 1, levels.Length - 1)": "lower + 1" } },
+  { "name": "2 段を半分ずつ混ぜた", "replace": { "repeat), level - lower)": "repeat), 0.5f)" } }
+]

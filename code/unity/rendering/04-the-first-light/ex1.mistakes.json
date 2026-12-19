@@ -1,0 +1,17 @@
+[
+  { "name": "位置と同じように倍率を掛けた", "replace": { "normal.X / scale.X, normal.Y / scale.Y,\n            normal.Z / scale.Z": "normal.X * scale.X, normal.Y * scale.Y,\n            normal.Z * scale.Z" } },
+  { "name": "倍率を使わなかった", "replace": { "normal.X / scale.X, normal.Y / scale.Y,\n            normal.Z / scale.Z": "normal.X, normal.Y, normal.Z" } },
+  { "name": "Z だけ割り忘れた", "replace": { "normal.Z / scale.Z": "normal.Z" } },
+  { "name": "倍率の負の符号を消した", "replace": { "normal.X / scale.X": "normal.X / MathF.Abs(scale.X)" } },
+  { "name": "頂点で長さを 1 にしていない", "replace": { "normal.Z / scale.Z).Normalized()": "normal.Z / scale.Z)" } },
+  { "name": "法線の色で、長さを 1 に戻していない", "replace": { "Vector3 n = interpolated.Normalized();": "Vector3 n = interpolated;" } },
+  { "name": "0.5 を足していない", "replace": { "n.Y * 0.5f + 0.5f": "n.Y * 0.5f" } },
+  { "name": "半分にしないで 0.5 を足した", "replace": { "n.X * 0.5f + 0.5f": "n.X + 0.5f" } },
+  { "name": "負の成分を 0 にした", "replace": { "n.Z * 0.5f + 0.5f": "Math.Max(n.Z, 0)" } },
+  { "name": "拡散反射で、長さを 1 に戻していない", "replace": { "Vector3.Dot(interpolated.Normalized(), light)": "Vector3.Dot(interpolated, light)" } },
+  { "name": "裏側を 0 にしていない", "replace": { "Math.Clamp(\n            Vector3.Dot(interpolated.Normalized(), light), 0, 1)": "\n            Vector3.Dot(interpolated.Normalized(), light)" } },
+  { "name": "裏側も明るくした", "replace": { "Math.Clamp(\n            Vector3.Dot(interpolated.Normalized(), light), 0, 1)": "MathF.Abs(\n            Vector3.Dot(interpolated.Normalized(), light))" } },
+  { "name": "光の向きの符号を逆にした", "replace": { "interpolated.Normalized(), light)": "interpolated.Normalized(), new Vector3(-light.X, -light.Y, -light.Z))" } },
+  { "name": "光の色を掛け忘れた", "replace": { "albedo.Z * lightColor.Z * nDotL": "albedo.Z * nDotL" } },
+  { "name": "アルベドを掛け忘れた", "replace": { "albedo.Y * lightColor.Y * nDotL": "lightColor.Y * nDotL" } }
+]

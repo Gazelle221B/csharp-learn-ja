@@ -1,0 +1,15 @@
+[
+  { "name": "縦と横を取り違えた", "replace": { "bayer4x4[row * 4 + column]": "bayer4x4[column * 4 + row]" } },
+  { "name": "横だけ繰り返していない", "replace": { "(int)x % 4, row": "Math.Min((int)x, 3), row" } },
+  { "name": "縦だけ繰り返していない", "replace": { "row = (int)y % 4": "row = Math.Min((int)y, 3)" } },
+  { "name": "位置を四捨五入した", "replace": { "(int)x % 4": "(int)(x + 0.5f) % 4" } },
+  { "name": "0.5 を足していない", "replace": { "+ 0.5f) / 16": "+ 0f) / 16" } },
+  { "name": "1 を足した", "replace": { "+ 0.5f) / 16": "+ 1f) / 16" } },
+  { "name": "15 で割った", "replace": { "+ 0.5f) / 16": "+ 0.5f) / 15" } },
+  { "name": "ちょうど同じ画素を捨てた", "replace": { ">= 0;": "> 0;" } },
+  { "name": "光を止める画素と通す画素を逆にした", "replace": { ">= 0;": "< 0;" } },
+  { "name": "いつも 0.5 で切り抜いた", "replace": { "alpha - GetThreshold(x, y)": "alpha - 0.5f" } },
+  { "name": "一行だけを数えた", "replace": { "for (int y = 0; y < 4; y++)\n            for": "for (int y = 0; y < 1; y++)\n            for" } },
+  { "name": "一画素だけを見て、全部を決めた", "replace": { "if (StopsLight(alpha, x + 0.5f, y + 0.5f)) count++;": "if (StopsLight(alpha, 0.5f, 0.5f)) count++;" } },
+  { "name": "個数を、α × 16 の切り捨てで求めた", "replace": { "return count;": "return (int)(alpha * 16);" } }
+]

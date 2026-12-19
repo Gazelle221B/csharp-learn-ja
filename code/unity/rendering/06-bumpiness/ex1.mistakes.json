@@ -1,0 +1,16 @@
+[
+  { "name": "坂を上る向きへ倒した", "replace": { "(u1 - u2) * scale": "(u2 - u1) * scale" } },
+  { "name": "縦だけ、上る向きへ倒した", "replace": { "(v1 - v2) * scale": "(v2 - v1) * scale" } },
+  { "name": "今の場所と右だけを比べた", "replace": { "Sample(u - du, v), u2 = Sample(u + du, v)": "Sample(u, v), u2 = Sample(u + 2 * du, v)" } },
+  { "name": "1 画素ずつずらした", "replace": { "float du = 0.5f / width, dv = 0.5f / height;": "float du = 1f / width, dv = 1f / height;" } },
+  { "name": "縦も横の画素の大きさでずらした", "replace": { "dv = 0.5f / height": "dv = 0.5f / width" } },
+  { "name": "縦と横の大きさを取り違えた", "replace": { "float du = 0.5f / width, dv = 0.5f / height;": "float du = 0.5f / height, dv = 0.5f / width;" } },
+  { "name": "横の強さを掛け忘れた", "replace": { "(u1 - u2) * scale": "(u1 - u2)" } },
+  { "name": "Z にも強さを掛けた", "replace": { "(v1 - v2) * scale, 1)": "(v1 - v2) * scale, scale)" } },
+  { "name": "縦の傾きを足し忘れた", "replace": { "(v1 - v2) * scale": "0" } },
+  { "name": "X と Y を入れ替えた", "replace": { "(u1 - u2) * scale, (v1 - v2) * scale": "(v1 - v2) * scale, (u1 - u2) * scale" } },
+  { "name": "高さの差をずらした幅で割った", "replace": { "(u1 - u2) * scale": "(u1 - u2) / (2 * du) * scale" } },
+  { "name": "長さを求めるとき、平方根を取り忘れた", "replace": { "MathF.Sqrt(n.X * n.X + n.Y * n.Y + n.Z * n.Z)": "n.X * n.X + n.Y * n.Y + n.Z * n.Z" } },
+  { "name": "長さに Y を入れ忘れた", "replace": { "n.X * n.X + n.Y * n.Y + n.Z * n.Z": "n.X * n.X + n.Z * n.Z" } },
+  { "name": "Z を長さで割り忘れた", "replace": { "n.Z / length": "n.Z" } }
+]

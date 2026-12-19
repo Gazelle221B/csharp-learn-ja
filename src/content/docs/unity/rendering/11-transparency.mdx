@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 24
 module:
-  minutes: 90
+  minutes: 100
   level: 中級
   objectives:
     - 色の画像の A と _Tint の A から α を求め、clip で _Cutoff より小さい所を捨てられる
@@ -28,7 +28,7 @@ references:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import inputSource from '../../../../../unity/Assets/Rendering/11-transparency/Shaders/MyInput.hlsl?raw';
@@ -97,6 +97,55 @@ half4 MyShadowFragmentProgram(ShadowInterpolators i) : SV_TARGET
 もう1つ、URP は場面によって、カメラから見た深さだけを先に描くことがあります。第7回の影の画像の「光から見た深さ」と同じ考えで、こちらは「カメラから見た深さ」です。このとき使うのが `DepthOnly` パスです。このシリーズのシェーダーにもこのパスを足し、同じ `clip` をします。
 
 テストでは、真上からの光で、高さ 1.5 に浮かせた同じ板の影を床に落としました。左半分の真下の床は明るさ 0.965 で光が届き（影なし）、右半分の真下は 0.000（影）でした。Opaque にすると、左半分の真下も 0.000 になりました。`DepthOnly` パスだけで描いた深さは、左半分が 0.000（何も書かない）、右半分が 0.804（Linear では 0.906）でした。
+
+<Exercise
+  id="unity-rendering-11-ex1"
+  title="画面・影・深さで同じ穴を開ける"
+  starter="unity/rendering/11-transparency/ex1.starter.cs"
+  solution="unity/rendering/11-transparency/ex1.cs"
+  hints={[
+    "色の画像の A がなめらかさに使われているときは、α に掛けません。clip で捨てるのは、引いた結果が 0 より小さい画素だけです。",
+    "GetAlpha は tintAlpha から始め、smoothnessFromAlbedo が false のときだけ画像の A を掛けます。IsDiscarded は、cutout が true で、しかも GetAlpha の結果から cutoff を引いた値が 0 より小さいときだけ true です。DrawColor、DrawShadow、DrawDepth は、どれも最初に IsDiscarded を調べ、捨てる画素なら、前からあった値をそのまま返します。捨てなければ、板の色、光からの深さ、カメラからの深さを返します。",
+  ]}
+>
+
+α を求める `GetAlpha`、捨てる画素を決める `IsDiscarded`、三つのパスを書いてください。画素のもとの値は、画面が背景の0.1、影の画像と深さの画像は、何もないことを表す99です。板の色は0.9、光からの深さは2、カメラからの深さは5です。
+
+各行は、画像の A、α、画面、影の画像、深さの画像の順です。α が `_Cutoff` とちょうど同じ画素は残ります。捨てた画素は、三つのパスのどれでも、もとの値のままです。影や深さのパスで切り抜きを忘れると、穴の開いた板が、穴のない影を落としてしまいます。
+
+`_SMOOTHNESS_ALBEDO` がオンのときは、画像の A をなめらかさに使うので、α は `_Tint` の A だけになります。`Opaque` では、α がいくつでも切り抜きません。Unity でも、三つのパスが同じ関数を呼ぶと、見た目と影の穴がそろいます。
+
+**期待される出力**
+
+```text
+[Cutout 0.5]
+0.0 0.00 0.1 99 99
+0.3 0.30 0.1 99 99
+0.5 0.50 0.9 2 5
+0.8 0.80 0.9 2 5
+[Tint 0.5]
+0.0 0.00 0.1 99 99
+0.3 0.15 0.1 99 99
+0.5 0.25 0.9 2 5
+0.8 0.40 0.9 2 5
+[A はなめらかさ]
+0.0 0.60 0.9 2 5
+0.3 0.60 0.9 2 5
+0.5 0.60 0.9 2 5
+0.8 0.60 0.9 2 5
+[A はなめらかさ 2]
+0.0 0.40 0.1 99 99
+0.3 0.40 0.1 99 99
+0.5 0.40 0.1 99 99
+0.8 0.40 0.1 99 99
+[Opaque]
+0.0 0.00 0.9 2 5
+0.3 0.30 0.9 2 5
+0.5 0.50 0.9 2 5
+0.8 0.80 0.9 2 5
+```
+
+</Exercise>
 
 ## 描画モード
 
@@ -234,7 +283,73 @@ URP 17.6 の Lit シェーダーは、`_Surface`（Opaque・Transparent）、`_B
 <details><summary>Scripts/Rendering11Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/Rendering11Scene.cs" /></details>
 <details><summary>Editor/MyLightingShaderGUI.cs</summary><Code code={guiSource} lang="csharp" title="Editor/MyLightingShaderGUI.cs" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-rendering-11-ex2"
+  title="透ける物を奥から順に混ぜる"
+  starter="unity/rendering/11-transparency/ex2.starter.cs"
+  solution="unity/rendering/11-transparency/ex2.cs"
+  hints={[
+    "描く順番の番号が小さい物から描き、同じ番号なら遠い物から描きます。混ぜるときは、面の色と後ろの色に、それぞれの行で決めた割合を掛けます。",
+    "GetSettings は、本文の表の一行を返します。番号は Opaque が 2000、Cutout が 2450、残りの二つが 3000 で、深さを書くのは Opaque と Cutout だけです。source は「面の色に α を掛けるか」、destination は「後ろの色に 1 − α を掛けて残すか」です。Opaque と Cutout はどちらも false、Fade はどちらも true、Transparent は destination だけ true です。Sort は、OrderBy で Queue、ThenByDescending で Depth の順に並べます。GetOutput は、Transparent のときだけ、拡散に α を掛け、残す割合を 0.96 ×（1 − 金属度）とし、α を 1 − 残す割合 ＋ α × 残す割合 に変えます。返す色は、拡散と映り込みの合計です。Draw は、物の深さが覚えている深さより大きければ何もしません。そうでなければ色を混ぜ、深さを書く設定のときだけ深さを覚えます。",
+  ]}
+>
+
+描画モードの設定、描く順番、Transparent の α、色の混ぜ方を書いてください。一つの画素に、重なった物を順に描いていきます。Cutout の `_Cutoff` は0.5で、それより α が小さい物を捨てる所は用意してあります。
+
+「部屋」では、物の名前と描く順番の番号、描いた後の画素の赤、緑、青を表示します。`隠れた` は、手前の物に隠れて描かれなかった物です。壁は深さを書くので、「壁の裏」の赤い板は描かれません。壁とちょうど同じ深さの板は、隠れずに描かれます。透ける物は深さを書かないので、後から描く物を隠しません。Fade は映り込みも薄くなりますが、Transparent は拡散だけを薄くし、映り込みを残します。金属度が高いほど、Transparent の α は大きくなり、後ろが見えにくくなります。
+
+「番号をずらす」は、奥の緑の板だけを3001にした場合です。後から描かれるので、奥の緑が手前にあるように見えてしまいます。Transparent でも、深さを書かないので同じことが起きます。Unity で透ける物の前後がおかしく見えるときは、この順番を疑います。Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[部屋]
+壁 2000
+ 0.600,0.400,0.500
+葉 2450
+ 0.100,0.600,0.200
+奥の煙 3000
+ 隠れた
+煙 3000
+ 0.380,0.680,0.440
+金属の膜 3000
+ 0.348,0.388,0.378
+ガラス 3000
+ 0.400,0.480,0.572
+[壁の裏]
+壁 2000
+ 0.600,0.400,0.500
+赤 3000
+ 隠れた
+[壁と同じ深さ]
+壁 2000
+ 0.600,0.400,0.500
+赤 3000
+ 0.800,0.200,0.250
+[ふつうの順]
+緑 3000
+ 0.000,0.500,0.000
+赤 3000
+ 0.500,0.250,0.000
+[番号をずらす]
+赤 3000
+ 0.500,0.000,0.000
+緑 3001
+ 0.250,0.500,0.000
+[Transparent をずらす]
+赤 3000
+ 0.500,0.000,0.000
+緑 3001
+ 0.240,0.500,0.000
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. 色の画像の A が 0.6、`_Tint` の A が 0.5、`_Cutoff` が 0.25 です。この画素は残りますか、捨てられますか。
 2. Fade の α 0.4 の白い面（明るさ 1）が、明るさ 0.5 の灰色の壁の前にあります。画面の明るさはいくつですか。

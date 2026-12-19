@@ -1,0 +1,21 @@
+[
+  { "name": "光から画素への向きにした", "replace": { "(position - pixel).Normalized()": "(pixel - position).Normalized()" } },
+  { "name": "長さを 1 にしていない", "replace": { "(position - pixel).Normalized()": "position - pixel" } },
+  { "name": "Range の外で 0 に止めていない", "replace": { "Math.Clamp(1 - factor * factor, 0, 1)": "1 - factor * factor" } },
+  { "name": "係数を 2 乗していない", "replace": { "smooth * smooth / squared": "smooth / squared" } },
+  { "name": "距離の比を 2 乗していない", "replace": { "1 - factor * factor": "1 - factor" } },
+  { "name": "距離で 1 回だけ割った", "replace": { "smooth * smooth / squared": "smooth * smooth / MathF.Sqrt(squared)" } },
+  { "name": "逆二乗を掛け忘れた", "replace": { "smooth * smooth / squared": "smooth * smooth" } },
+  { "name": "Range を 2 乗していない", "replace": { "squared / (range * range)": "squared / range" } },
+  { "name": "角度を半分にしていない", "replace": { "MathF.Cos(outer / 2 * MathF.PI / 180)": "MathF.Cos(outer * MathF.PI / 180)" } },
+  { "name": "内側の角度だけ半分にしていない", "replace": { "MathF.Cos(inner / 2 * MathF.PI / 180)": "MathF.Cos(inner * MathF.PI / 180)" } },
+  { "name": "度のまま cos へ渡した", "replace": { "MathF.Cos(inner / 2 * MathF.PI / 180)": "MathF.Cos(inner / 2)" } },
+  { "name": "光の中心の向きの符号を変えていない", "replace": { "-Vector3.Dot(direction, toLight)": "Vector3.Dot(direction, toLight)" } },
+  { "name": "光の後ろも照らした", "replace": { "-Vector3.Dot(direction, toLight)": "MathF.Abs(Vector3.Dot(direction, toLight))" } },
+  { "name": "割合を 1 で止めていない", "replace": { "Math.Clamp((cosAngle - cosOuter) / difference, 0, 1)": "Math.Max((cosAngle - cosOuter) / difference, 0)" } },
+  { "name": "割合を 0 で止めていない", "replace": { "Math.Clamp((cosAngle - cosOuter) / difference, 0, 1)": "Math.Min((cosAngle - cosOuter) / difference, 1)" } },
+  { "name": "割合を 2 乗していない", "replace": { "return t * t;": "return t;" } },
+  { "name": "内側と外側を逆にした", "replace": { "(cosAngle - cosOuter) / difference": "(cosInner - cosAngle) / difference" } },
+  { "name": "内側と外側の差を 0.001 で止めていない", "replace": { "Math.Max(cosInner - cosOuter, 0.001f)": "cosInner - cosOuter" } },
+  { "name": "1 より近い画素で、距離の弱まりを 1 に止めた", "replace": { "smooth * smooth / squared": "smooth * smooth / Math.Max(squared, 1)" } }
+]

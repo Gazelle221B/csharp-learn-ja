@@ -1,0 +1,16 @@
+[
+  { "name": "金属度となめらかさを取り違えた", "replace": { "return new Surface(pixel.r,\n            GetOcclusion(pixel.g, strength, occlusionMap), pixel.a);": "return new Surface(pixel.a,\n            GetOcclusion(pixel.g, strength, occlusionMap), pixel.r);" } },
+  { "name": "遮蔽に R を読んだ", "replace": { "pixel.g": "pixel.r" } },
+  { "name": "遮蔽に B を読んだ", "replace": { "pixel.g": "pixel.b" } },
+  { "name": "なめらかさに B を読んだ", "replace": { ", occlusionMap), pixel.a)": ", occlusionMap), pixel.b)" } },
+  { "name": "キーワードがオフでも画像を読んだ", "replace": { "if (!occlusionMap) return 1;\n": "" } },
+  { "name": "キーワードがオフなら真っ暗にした", "replace": { "if (!occlusionMap) return 1;": "if (!occlusionMap) return 0;" } },
+  { "name": "強さをそのまま掛けた", "replace": { "1 + (value - 1) * strength": "value * strength" } },
+  { "name": "強さを無視した", "replace": { "1 + (value - 1) * strength": "value" } },
+  { "name": "強さの効き方を逆にした", "replace": { "1 + (value - 1) * strength": "value + (1 - value) * strength" } },
+  { "name": "直接の光にも遮蔽を掛けた", "replace": { "direct * lightIntensity + indirect": "direct * lightIntensity * Occlusion + indirect" } },
+  { "name": "環境光にだけ遮蔽を掛けた", "replace": { "(ambient + reflection) * Occlusion": "ambient * Occlusion + reflection" } },
+  { "name": "映り込みにだけ遮蔽を掛けた", "replace": { "(ambient + reflection) * Occlusion": "ambient + reflection * Occlusion" } },
+  { "name": "映り込みを足し忘れた", "replace": { "(ambient + reflection) * Occlusion": "ambient * Occlusion" } },
+  { "name": "間接光にも光源の強さを掛けた", "replace": { "direct * lightIntensity + indirect": "(direct + indirect) * lightIntensity" } }
+]

@@ -1,0 +1,19 @@
+[
+  { "name": "裏から来る光を引いてしまった", "replace": { "Math.Clamp(Vector3.Dot(normal, direction), 0, 1)": "Vector3.Dot(normal, direction)" } },
+  { "name": "裏から来る光も足した", "replace": { "Math.Clamp(Vector3.Dot(normal, direction), 0, 1)": "MathF.Abs(Vector3.Dot(normal, direction))" } },
+  { "name": "面の傾きを考えていない", "replace": { "light.Attenuation(position) * nDotL": "light.Attenuation(position)" } },
+  { "name": "距離で弱めていない", "replace": { "light.Attenuation(position) * nDotL": "nDotL" } },
+  { "name": "最後の光だけを残した", "replace": { "color += light.Color": "color = light.Color" } },
+  { "name": "向きの長さを 1 にしていない", "replace": { "(light.Position - position).Normalized()": "light.Position - position" } },
+  { "name": "光の向きを逆にした", "replace": { "(light.Position - position).Normalized()": "(position - light.Position).Normalized()" } },
+  { "name": "混ぜた場所で計算し直した", "replace": { "return AddLights(corners[0], Up) * a + AddLights(corners[1], Up) * b\n            + AddLights(corners[2], Up) * c;": "return AddLights(corners[0] * a + corners[1] * b + corners[2] * c, Up);" } },
+  { "name": "三つの頂点を同じ割合で混ぜた", "replace": { "return AddLights(corners[0], Up) * a + AddLights(corners[1], Up) * b\n            + AddLights(corners[2], Up) * c;": "return (AddLights(corners[0], Up) + AddLights(corners[1], Up)\n            + AddLights(corners[2], Up)) * (1 / 3f);" } },
+  { "name": "b と c の重みを取り違えた", "replace": { "AddLights(corners[1], Up) * b\n            + AddLights(corners[2], Up) * c": "AddLights(corners[1], Up) * c\n            + AddLights(corners[2], Up) * b" } },
+  { "name": "環境光の負の値を残した", "replace": { "Math.Max(0, sh.w + Vector3.Dot(sh.xyz, normal))": "sh.w + Vector3.Dot(sh.xyz, normal)" } },
+  { "name": "向きの分だけを 0 で止めた", "replace": { "Math.Max(0, sh.w + Vector3.Dot(sh.xyz, normal))": "sh.w + Math.Max(0, Vector3.Dot(sh.xyz, normal))" } },
+  { "name": "環境光の平均を足し忘れた", "replace": { "sh.w + Vector3.Dot(sh.xyz, normal)": "Vector3.Dot(sh.xyz, normal)" } },
+  { "name": "追加の光を、画素と頂点の両方で足した", "replace": { "mainLight + additional + SampleSH(Up)": "mainLight + additional + VertexLight(a, b, c) + SampleSH(Up)" } },
+  { "name": "頂点ごとと画素ごとを逆に選んだ", "replace": { "Vector3 additional = perVertex": "Vector3 additional = !perVertex" } },
+  { "name": "主ライトを足し忘れた", "replace": { "mainLight + additional + SampleSH(Up)": "additional + SampleSH(Up)" } },
+  { "name": "環境光にアルベドを掛けていない", "replace": { "(mainLight + additional + SampleSH(Up)) * albedo": "(mainLight + additional) * albedo + SampleSH(Up)" } }
+]

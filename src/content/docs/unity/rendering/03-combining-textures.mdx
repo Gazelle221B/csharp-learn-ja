@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 16
 module:
-  minutes: 70
+  minutes: 80
   level: 中級
   objectives:
     - 2組の UV を1つの float4 に詰めて、2枚の画像を別々の繰り返しで読める
@@ -26,7 +26,7 @@ references:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import detailSource from '../../../../../unity/Assets/Rendering/03-combining-textures/Shaders/TexturedWithDetail.shader?raw';
@@ -92,6 +92,50 @@ color.rgb *= SAMPLE_TEXTURE2D(_DetailTex, sampler_DetailTex, i.uv.zw).rgb * unit
 
 ![同じ床を手前から奥まで見た比較。左は細部の模様が奥まで残ってざらつき、右は奥へ行くほど灰色に寄って元の石畳だけになります。](../../../../assets/unity/rendering/03-combining-textures/detail-fade.png)
 
+<Exercise
+  id="unity-rendering-03-ex1"
+  title="細部の灰色を「変えない」にする"
+  starter="unity/rendering/03-combining-textures/ex1.starter.cs"
+  solution="unity/rendering/03-combining-textures/ex1.cs"
+  hints={[
+    "画像の色は、色空間に合わせて直してから掛けます。不透明度は色ではないので、直さず、細部も掛けません。",
+    "Read は、Linear のときだけ R、G、B に ToLinear を使い、A はそのまま返します。Shade は、main と tint を四成分とも掛け、R、G、B にだけ detail と倍率を掛けます。倍率は Gamma なら 2、Linear なら 4.59479380f です。Fade は、mip を 3f で割って 0〜1 に収めた割合で、元の値から 128f / 255 へ近づけます。",
+  ]}
+>
+
+色空間に合わせた画像の読み方、細部の重ね方、小さい段ほど灰色へ寄せる計算を書いてください。sRGB とリニアを行き来する `ToLinear` と `ToScreen` は用意してあります。Linear では、画像の色と同じように `_Tint` の色もリニアに直ります。
+
+「中」はシェーダーの中の値、「外」は画面で見える値で、どちらも赤、緑、青、不透明度です。最初の細部 `(0.5, 0.5, 0.5)` は、どちらの色空間でも元の色とほぼ同じになります。次の細部 `(0.25, 0.5, 0.75)` は、赤を暗く、青を明るくします。1を超えた中の値は、画面へ出すときに1で止まります。
+
+最後は、細部の値0.2と0.8を、段0から段4まで灰色へ寄せた値です。段3から先は、ちょうど128の灰色なので、遠くの床では細部の模様が消えます。
+
+**期待される出力**
+
+```text
+[Gamma]
+細部 0.5,0.5,0.5
+中 0.600,0.200,0.800,0.400
+外 0.600,0.200,0.800,0.400
+細部 0.25,0.5,0.75
+中 0.300,0.200,1.200,0.400
+外 0.300,0.200,1.000,0.400
+[Linear]
+細部 0.5,0.5,0.5
+中 0.313,0.028,0.594,0.400
+外 0.595,0.183,0.794,0.400
+細部 0.25,0.5,0.75
+中 0.074,0.028,1.450,0.400
+外 0.302,0.183,1.000,0.400
+[段ごとの細部]
+0 0.200 0.800
+1 0.301 0.701
+2 0.401 0.601
+3 0.502 0.502
+4 0.502 0.502
+```
+
+</Exercise>
+
 ## Splat Map で4枚を塗り分ける
 
 広い地面を、草や砂の画像で塗り分けたいとします。1枚の大きな画像に全部を描くと、細かさが足りません。代わりに、**どこにどの画像を使うか**だけを描いた小さな画像を用意します。これを **Splat Map** と呼びます。
@@ -146,7 +190,53 @@ Splat Map の値は色ではなく**割合**です。Linear の色空間では�
 <details><summary>Shaders/TextureSplatting.shader</summary><Code code={splattingSource} lang="hlsl" title="Shaders/TextureSplatting.shader" /></details>
 <details><summary>Scripts/Rendering03Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/Rendering03Scene.cs" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-rendering-03-ex2"
+  title="四枚の模様を割合で塗り分ける"
+  starter="unity/rendering/03-combining-textures/ex2.starter.cs"
+  solution="unity/rendering/03-combining-textures/ex2.cs"
+  hints={[
+    "四枚目の割合は、三つの割合の残りです。残りが負になる画素では 0 にし、四つを合計で割って、合計を 1 にそろえます。",
+    "GetWeights は、1 から R、G、B を引いた値を Math.Clamp で 0〜1 に収め、四つの値を四つの合計で割ります。Read は、IsColor が true で、しかも Linear のときだけ ToLinear を使います。Shade は、Splat Map を元の uv で読み、四枚の模様を、Tiling を掛けて Offset を足した場所で読みます。四枚の色に割合を掛けて、R、G、B ごとに足します。",
+  ]}
+>
+
+Splat Map から四枚の割合を求め、模様の色を混ぜてください。画像は横2画素、縦1画素の小さなものです。はみ出した UV は、画像の側で繰り返します。
+
+「割合」の二行は、一枚目と二枚目、三枚目と四枚目の割合です。`(0.75, 0.5, 0.25)` は合計が1を超えるので、四枚目を0にしてから合計をそろえます。真っ黒な画素は、四枚目だけになります。
+
+Tiling と Offset は模様にだけ使い、Splat Map は面全体に一回だけ広げます。Linear では、模様の色はリニアの値に直しますが、Splat Map は割合のデータなので直しません。Unity で `linear: true` を付けて作った画像と同じ読み方です。最後の行が、画素の赤、緑、青です。
+
+**期待される出力**
+
+```text
+[Gamma]
+割合 0.200 0.300
+     0.100 0.400
+u 0.1 0.500 0.505 0.230
+割合 0.500 0.333
+     0.167 0.000
+u 0.8 0.533 0.667 0.250
+割合 0.000 0.000
+     0.000 1.000
+u 0.45 0.300 0.200 0.100
+割合 0.000 1.000
+     0.000 0.000
+u 0.6 0.900 0.700 0.500
+[Linear]
+u 0.1 0.356 0.306 0.089
+u 0.8 0.400 0.426 0.119
+u 0.45 0.073 0.033 0.010
+u 0.6 0.787 0.448 0.214
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. Gamma の色空間で、元の色 0.6 に細部の値 0.25 と 0.75 を重ねると、それぞれ何になりますか。
 2. Linear の色空間で、細部の値を2倍するだけにすると、0.5 の灰色の場所はどうなりますか。

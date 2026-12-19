@@ -1,0 +1,18 @@
+[
+  { "name": "Tiling と Offset を取り違えた", "replace": { "uv.X * st.X + st.Z, uv.Y * st.Y + st.W": "uv.X * st.Z + st.X, uv.Y * st.W + st.Y" } },
+  { "name": "Offset を足してから Tiling を掛けた", "replace": { "uv.X * st.X + st.Z, uv.Y * st.Y + st.W": "(uv.X + st.Z) * st.X, (uv.Y + st.W) * st.Y" } },
+  { "name": "Offset を足し忘れた", "replace": { "uv.X * st.X + st.Z, uv.Y * st.Y + st.W": "uv.X * st.X, uv.Y * st.Y" } },
+  { "name": "縦にも横の Tiling を使った", "replace": { "uv.Y * st.Y + st.W": "uv.Y * st.X + st.W" } },
+  { "name": "三つの頂点を同じ割合で混ぜた", "replace": { "a.Uv.X * wa + b.Uv.X * wb + c.Uv.X * wc": "(a.Uv.X + b.Uv.X + c.Uv.X) / 3" } },
+  { "name": "b と c の重みを取り違えた", "replace": { "a.Uv.Y * wa + b.Uv.Y * wb + c.Uv.Y * wc": "a.Uv.Y * wa + b.Uv.Y * wc + c.Uv.Y * wb" } },
+  { "name": "位置を混ぜず、頂点 a の位置を使った", "replace": { "return new Interpolators(uv, position);": "return new Interpolators(uv, a.Local);" } },
+  { "name": "頂点で小数部にしてから混ぜた", "replace": { "uv.X * st.X + st.Z, uv.Y * st.Y + st.W": "uv.X * st.X + st.Z - MathF.Floor(uv.X * st.X + st.Z), uv.Y * st.Y + st.W - MathF.Floor(uv.Y * st.Y + st.W)" } },
+  { "name": "0 に近いほうの整数を引いた", "replace": { "i.Uv.Y - MathF.Floor(i.Uv.Y)": "i.Uv.Y - MathF.Truncate(i.Uv.Y)" } },
+  { "name": "小数部でなく、1 で割った余りを使った", "replace": { "i.Uv.X - MathF.Floor(i.Uv.X)": "i.Uv.X % 1" } },
+  { "name": "小数部でなく、0〜1 に切り詰めた", "replace": { "float u = i.Uv.X - MathF.Floor(i.Uv.X);": "float u = Math.Clamp(i.Uv.X, 0, 1);" } },
+  { "name": "赤と緑を入れ替えた", "replace": { "new Vector4(u, v, 0, 1)": "new Vector4(v, u, 0, 1)" } },
+  { "name": "不透明度を 0 にした", "replace": { "new Vector4(u, v, 0, 1)": "new Vector4(u, v, 0, 0)" } },
+  { "name": "切り詰めてから 0.5 を足した", "replace": { "Math.Clamp(i.Local.Z + 0.5f, 0, 1)": "Math.Clamp(i.Local.Z, 0, 1) + 0.5f" } },
+  { "name": "上の端だけを切り詰めた", "replace": { "Math.Clamp(i.Local.Z + 0.5f, 0, 1)": "Math.Min(i.Local.Z + 0.5f, 1)" } },
+  { "name": "下の端だけを切り詰めた", "replace": { "Math.Clamp(i.Local.Y + 0.5f, 0, 1)": "Math.Max(i.Local.Y + 0.5f, 0)" } }
+]

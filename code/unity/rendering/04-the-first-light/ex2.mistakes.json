@@ -1,0 +1,18 @@
+[
+  { "name": "非金属の鏡面の 4% を引き忘れた", "replace": { "0.96f * (1 - metallic)": "1 - metallic" } },
+  { "name": "金属でも拡散を残した", "replace": { "0.96f * (1 - metallic)": "0.96f" } },
+  { "name": "金属度の効き方を逆にした", "replace": { "0.96f * (1 - metallic)": "0.96f * metallic" } },
+  { "name": "鏡面の色を、いつも白っぽい灰色にした", "replace": { "Lerp(0.04f, albedo.X, metallic)": "0.04f" } },
+  { "name": "鏡面の色を 0 から混ぜた", "replace": { "Lerp(0.04f, albedo.Y, metallic)": "Lerp(0, albedo.Y, metallic)" } },
+  { "name": "鏡面の色を 1 へ近づけた", "replace": { "Lerp(0.04f, albedo.Z, metallic)": "Lerp(0.04f, 1, metallic)" } },
+  { "name": "拡散に NdotL を掛け忘れた", "replace": { "OneMinusReflectivity() * NdotL(normal, light)": "OneMinusReflectivity()" } },
+  { "name": "拡散に光の色を掛け忘れた", "replace": { "albedo * lightColor * amount": "albedo * amount" } },
+  { "name": "裏側でもハイライトを出した", "replace": { "if (NdotL(normal, light) <= 0) return 0;\n": "" } },
+  { "name": "ハーフベクトルの長さを 1 に戻していない", "replace": { "(light + view).Normalized()": "light + view" } },
+  { "name": "二つで割って、長さを戻した気になった", "replace": { "(light + view).Normalized()": "(light + view) * 0.5f" } },
+  { "name": "ハーフベクトルでなく、視線の向きを使った", "replace": { "(light + view).Normalized()": "view" } },
+  { "name": "光から視線を引いた", "replace": { "(light + view).Normalized()": "(light + view * -1).Normalized()" } },
+  { "name": "1 を足さずに何乗かした", "replace": { "1 + smoothness * 100": "smoothness * 100" } },
+  { "name": "滑らかさを使わず、いつも同じ鋭さにした", "replace": { "1 + smoothness * 100": "50" } },
+  { "name": "ハイライトにも NdotL を掛けた", "replace": { "return MathF.Pow(": "return NdotL(normal, light) * MathF.Pow(" } }
+]

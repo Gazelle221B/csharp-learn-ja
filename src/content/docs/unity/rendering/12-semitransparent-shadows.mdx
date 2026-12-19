@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 25
 module:
-  minutes: 75
+  minutes: 85
   level: 中級
   objectives:
     - Fade と Transparent の物に、切り抜きの影を落とせる
@@ -26,7 +26,7 @@ references:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import inputSource from '../../../../../unity/Assets/Rendering/12-semitransparent-shadows/Shaders/MyInput.hlsl?raw';
@@ -103,6 +103,77 @@ float DitherThreshold(float2 pixel)
 ![真上から見た床に、α 0・0.25・0.5・0.75・1 の5枚の板の影が並んだ画像。α 0 の下には影がなく、0.25 はまばらな黒い点、0.5 は市松模様のような点、0.75 は白い点がまばらに残る黒、1 は真っ黒な四角です。それぞれの下に 0/16、4/16、8/16、12/16、16/16 block と書かれています。](../../../../assets/unity/rendering/12-semitransparent-shadows/dither-density.png)
 
 テストでは、真上からの光で、高さ 1.5 に浮かせた一様な α の板の影を床に落とし、影の濃さ（1 − 影の中の明るさ ÷ 日なたの明るさ）を測りました。Fade でも Transparent でも、α 0 で 0.000、0.25 で 0.248、0.5 で 0.499、0.75 で 0.749、1 で 1.000 になり、α とほぼ同じでした（Linear でも同じ値です）。
+
+<Exercise
+  id="unity-rendering-12-ex1"
+  title="しきい値の表で影の点を並べる"
+  starter="unity/rendering/12-semitransparent-shadows/ex1.starter.cs"
+  solution="unity/rendering/12-semitransparent-shadows/ex1.cs"
+  hints={[
+    "画素の位置は 0.5 の付いた値なので、整数に直してから 4 で割った余りを使います。しきい値とちょうど同じ α の画素は、捨てずに残ります。",
+    "GetThreshold は、x と y をそれぞれ int に直して 4 で割った余りにし、y の余り × 4 ＋ x の余りで表を引きます。その数に 0.5 を足して 16 で割ります。StopsLight は、α からしきい値を引いた値が 0 以上なら true です。CountStopped は、縦 4、横 4 の画素の真ん中、つまり番号に 0.5 を足した位置で StopsLight を呼び、true の数を数えます。",
+  ]}
+>
+
+しきい値の表を引く `GetThreshold`、光を止めるかを決める `StopsLight`、16画素のうち止めた数を数える `CountStopped` を書いてください。
+
+前半は、影の画像の上の位置と、しきい値です。表は4×4画素ごとに繰り返すので、遠い位置でも同じ表を使います。
+
+後半は、一様な α の板が影の画像に残す点です。`#` は光を止めた画素、`.` は通した画素です。α が0なら一つも止めず、1なら全部止めます。0.28125 は、表の4のしきい値とちょうど同じです。`clip` は0より小さいときだけ捨てるので、この画素は残り、5個になります。Unity の床に落ちる薄い影も、この点の集まりです。
+
+**期待される出力**
+
+```text
+0.5,0.5 0.03125
+1.5,0.5 0.53125
+0.5,1.5 0.78125
+5.5,6.5 0.71875
+103.5,9.5 0.40625
+[α 0]
+....
+....
+....
+....
+0個
+[α 0.03]
+....
+....
+....
+....
+0個
+[α 0.25]
+#.#.
+....
+#.#.
+....
+4個
+[α 0.28125]
+#.#.
+.#..
+#.#.
+....
+5個
+[α 0.5]
+#.#.
+.#.#
+#.#.
+.#.#
+8個
+[α 0.8]
+####
+##.#
+####
+.#.#
+13個
+[α 1]
+####
+####
+####
+####
+16個
+```
+
+</Exercise>
 
 ## 影の画像の細かさとぼかし
 
@@ -181,7 +252,86 @@ public static void SetShadowMode(Material material, ShadowMode mode)
 <details><summary>Scripts/Rendering12Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/Rendering12Scene.cs" /></details>
 <details><summary>Editor/MyLightingShaderGUI.cs</summary><Code code={guiSource} lang="csharp" title="Editor/MyLightingShaderGUI.cs" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-rendering-12-ex2"
+  title="影の種類を選び、点をぼかす"
+  starter="unity/rendering/12-semitransparent-shadows/ex2.starter.cs"
+  solution="unity/rendering/12-semitransparent-shadows/ex2.cs"
+  hints={[
+    "影を落とさないときは、キーワードではなくパスを止めます。不透明な物には、キーワードが残っていても点の影を使いません。ぼかすときは、α でなく、止めた画素の 1 と通した画素の 0 を混ぜます。",
+    "SetShadowMode は、mode が Semitransparent のときだけキーワードを true、Off でないときだけパスを true にします。SetRenderingMode は、描画モードを入れ、Opaque か Cutout ならパスを true に戻します。StopsLight は、パスが止まっていれば false、Opaque なら true です。描画モードが Fade か Transparent で、しかもキーワードがオンなら、α が GetThreshold の値以上のとき true です。残りは、α が cutoff 以上のとき true です。GetSoftWeight は、縦横に −1 から 1 まで動かし、StopsLight が true の画素の重み (2 − dx の絶対値) × (2 − dy の絶対値) を足します。",
+  ]}
+>
+
+影の種類の切り替え、光を止める画素の決め方、Soft Shadows のぼかしを書いてください。しきい値の表は用意してあります。切り抜きの `_Cutoff` は0.5です。
+
+`キー` は `_SEMITRANSPARENT_SHADOWS`、`パス` は `ShadowCaster` パスで、1がオン、0がオフです。`止める` は、α が0.3の板と0.8の板が、16画素のうち何個で光を止めるかです。影の種類を Off にした後で Opaque に戻すと、パスはまた動き、キーワードが残っていても普通の影になります。その後 Fade に戻すと、残っていたキーワードで点の影に戻ります。点の影は、Fade だけでなく Transparent でも使います。影の種類を Off から別の種類に戻したときも、パスはまた動きます。
+
+「ぼかす」では、影の画像の横一行を、ぼかす前と後で比べます。前は止めた画素が16、通した画素が0です。後は3×3画素を、真ん中4、上下左右2、斜め1の重みで足した値で、最大は16です。α が0.25と0.5では点が完全に消え、どの画素も α の16倍になります。0.3では、少しむらが残ります。最後は、α がしきい値や `_Cutoff` とちょうど同じ場合です。どちらも、その画素は光を止めます。
+
+**期待される出力**
+
+```text
+[Opaque]
+キー 0 パス 1
+止める 16 16
+[Cutout]
+キー 0 パス 1
+止める 0 16
+[Fade Semi]
+キー 1 パス 1
+止める 5 13
+[Fade Cutout]
+キー 0 パス 1
+止める 0 16
+[Fade Off]
+キー 0 パス 0
+止める 0 0
+[Transparent Off]
+キー 0 パス 0
+止める 0 0
+[Transparent Semi]
+キー 1 パス 1
+止める 5 13
+[影を Off→Cutout]
+キー 0 パス 1
+止める 0 16
+[Off から Cutout]
+キー 0 パス 1
+止める 0 16
+[Off から Opaque]
+キー 0 パス 1
+止める 16 16
+[Semi から Cutout]
+キー 1 パス 1
+止める 0 16
+[Semi から Opaque]
+キー 1 パス 1
+止める 16 16
+[Fade に戻す]
+キー 1 パス 1
+止める 5 13
+[ぼかす α 0.25]
+前 16 0 16 0
+後 4 4 4 4
+[ぼかす α 0.3]
+前 16 0 16 0
+後 5 6 5 4
+[ぼかす α 0.5]
+前 16 0 16 0
+後 8 8 8 8
+[しきい値と同じ α]
+点の影 5
+切り抜き 16
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. α が 0.5 のとき、4 × 4 の表の 16 画素のうち、光を止めるのはどの数の画素ですか。いくつありますか。
 2. 表の数が 4 の画素のしきい値はいくつですか。α 0.3 のとき、この画素は光を止めますか。

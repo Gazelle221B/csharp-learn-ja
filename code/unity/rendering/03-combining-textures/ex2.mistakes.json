@@ -1,0 +1,18 @@
+[
+  { "name": "四枚目の割合を 0 のままにした", "replace": { "weights[3] = Math.Clamp(1 - splat.r - splat.g - splat.b, 0, 1);": "" } },
+  { "name": "四枚目が負になるのを止めていない", "replace": { "Math.Clamp(1 - splat.r - splat.g - splat.b, 0, 1)": "1 - splat.r - splat.g - splat.b" } },
+  { "name": "四枚目を三つの掛け算にした", "replace": { "Math.Clamp(1 - splat.r - splat.g - splat.b, 0, 1)": "splat.r * splat.g * splat.b" } },
+  { "name": "四枚目から青を引き忘れた", "replace": { "1 - splat.r - splat.g - splat.b": "1 - splat.r - splat.g" } },
+  { "name": "合計をそろえていない", "replace": { "weights[i] /= sum;": "weights[i] /= 1;" } },
+  { "name": "一枚目をそろえ忘れた", "replace": { "int i = 0; i < weights.Length": "int i = 1; i < weights.Length" } },
+  { "name": "四つの合計でなく、三つの合計で割った", "replace": { "float sum = weights[0] + weights[1] + weights[2] + weights[3];": "float sum = Math.Max(weights[0] + weights[1] + weights[2], 0.0001f);" } },
+  { "name": "割合のデータまでリニアに直した", "replace": { "linear && texture.IsColor": "linear" } },
+  { "name": "色の画像を直さず、データだけを直した", "replace": { "linear && texture.IsColor": "linear && !texture.IsColor" } },
+  { "name": "Gamma でも直した", "replace": { "linear && texture.IsColor": "texture.IsColor" } },
+  { "name": "模様も元の UV で読んだ", "replace": { "u * tiling + offset": "u" } },
+  { "name": "Offset を足し忘れた", "replace": { "u * tiling + offset": "u * tiling" } },
+  { "name": "Offset を足してから Tiling を掛けた", "replace": { "u * tiling + offset": "(u + offset) * tiling" } },
+  { "name": "Splat Map にも Tiling を掛けた", "replace": { "GetWeights(Read(splatMap, u))": "GetWeights(Read(splatMap, u * tiling + offset))" } },
+  { "name": "四枚目を混ぜ忘れた", "replace": { "i < tiles.Length": "i < tiles.Length - 1" } },
+  { "name": "割合がいちばん大きい一枚だけを使った", "replace": { "color.g += tile.g * weights[i];": "if (weights[i] >= weights.Max()) color.g = tile.g;" } }
+]

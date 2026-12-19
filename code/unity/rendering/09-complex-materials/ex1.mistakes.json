@@ -1,0 +1,17 @@
+[
+  { "name": "画像を外しても、キーワードをオンのままにした", "replace": { "SetKeyword(\"_METALLIC_MAP\", map != null);": "if (map != null) SetKeyword(\"_METALLIC_MAP\", true);" } },
+  { "name": "画像の有無と逆にした", "replace": { "map != null": "map == null" } },
+  { "name": "前の読み元のキーワードを消していない", "replace": { "SetKeyword(\"_SMOOTHNESS_ALBEDO\", source == SmoothnessSource.Albedo);": "if (source == SmoothnessSource.Albedo) SetKeyword(\"_SMOOTHNESS_ALBEDO\", true);" } },
+  { "name": "Uniform でないとき、両方をオンにした", "replace": { "SetKeyword(\"_SMOOTHNESS_METALLIC\", source == SmoothnessSource.Metallic);": "SetKeyword(\"_SMOOTHNESS_METALLIC\", source != SmoothnessSource.Uniform);" } },
+  { "name": "二つの読み元を取り違えた", "replace": { "\"_SMOOTHNESS_ALBEDO\", source == SmoothnessSource.Albedo": "\"_SMOOTHNESS_ALBEDO\", source != SmoothnessSource.Albedo" } },
+  { "name": "キーワードでなく、画像の有無を見た", "replace": { "if (Keywords.Contains(\"_METALLIC_MAP\")) return MetallicMap![pixel].R;": "if (MetallicMap != null) return MetallicMap[pixel].R;" } },
+  { "name": "画像の値にスライダーも掛けた", "replace": { "return MetallicMap![pixel].R;": "return MetallicMap![pixel].R * metallic;" } },
+  { "name": "金属度に A を読んだ", "replace": { "return MetallicMap![pixel].R;": "return MetallicMap![pixel].A;" } },
+  { "name": "金属度の画像を使わなかった", "replace": { "if (Keywords.Contains(\"_METALLIC_MAP\")) return MetallicMap![pixel].R;\n": "" } },
+  { "name": "色の画像の A にスライダーを掛け忘れた", "replace": { "albedoAlpha[pixel] * smoothness": "albedoAlpha[pixel]" } },
+  { "name": "金属度の画像の A にスライダーを掛け忘れた", "replace": { "MetallicMap![pixel].A * smoothness": "MetallicMap![pixel].A" } },
+  { "name": "なめらかさに R を読んだ", "replace": { "MetallicMap![pixel].A * smoothness": "MetallicMap![pixel].R * smoothness" } },
+  { "name": "読む画像がないとき、なめらかさを 0 にした", "replace": { "return smoothness;": "return Keywords.Contains(\"_SMOOTHNESS_METALLIC\") ? 0 : smoothness;" } },
+  { "name": "金属度の画像があれば、いつもその A を読んだ", "replace": { "if (Keywords.Contains(\"_SMOOTHNESS_METALLIC\")\n            && Keywords": "if (true\n            && Keywords" } },
+  { "name": "金属度の画像がないと、色の画像の A も読まなかった", "replace": { "if (Keywords.Contains(\"_SMOOTHNESS_ALBEDO\"))": "if (Keywords.Contains(\"_SMOOTHNESS_ALBEDO\")\n            && Keywords.Contains(\"_METALLIC_MAP\"))" } }
+]

@@ -1,0 +1,18 @@
+[
+  { "name": "Gamma でもリニアに直した", "replace": { "if (!linear) return color;\n": "" } },
+  { "name": "Linear でも直さなかった", "replace": { "if (!linear) return color;": "return color;" } },
+  { "name": "不透明度までリニアに直した", "replace": { "ToLinear(color.B), color.A);": "ToLinear(color.B), ToLinear(color.A));" } },
+  { "name": "緑だけ直し忘れた", "replace": { "ToLinear(color.G)": "color.G" } },
+  { "name": "どちらの色空間でも 2 を掛けた", "replace": { "linear ? 4.59479380f : 2": "2" } },
+  { "name": "どちらの色空間でも 4.59 を掛けた", "replace": { "linear ? 4.59479380f : 2": "4.59479380f" } },
+  { "name": "倍率を掛け忘れた", "replace": { "linear ? 4.59479380f : 2": "1" } },
+  { "name": "Tint を掛け忘れた", "replace": { "main.G * tint.G * detail.G": "main.G * detail.G" } },
+  { "name": "細部を足した", "replace": { "main.R * tint.R * detail.R * times": "main.R * tint.R + detail.R * times - 1" } },
+  { "name": "不透明度にも細部を掛けた", "replace": { "main.A * tint.A": "main.A * tint.A * detail.A" } },
+  { "name": "不透明度に Tint を掛け忘れた", "replace": { "main.A * tint.A": "main.A" } },
+  { "name": "シェーダーの中で 1 に切り詰めた", "replace": { "main.B * tint.B * detail.B * times": "Math.Min(main.B * tint.B * detail.B * times, 1)" } },
+  { "name": "整数どうしで割った", "replace": { "mip / 3f": "mip / 3" } },
+  { "name": "割合を 1 で止めていない", "replace": { "Math.Clamp(mip / 3f, 0, 1)": "mip / 3f" } },
+  { "name": "灰色をちょうど 0.5 にした", "replace": { "128f / 255 - value": "0.5f - value" } },
+  { "name": "元の値へ近づけた", "replace": { "value + (128f / 255 - value) * t": "128f / 255 + (value - 128f / 255) * t" } }
+]

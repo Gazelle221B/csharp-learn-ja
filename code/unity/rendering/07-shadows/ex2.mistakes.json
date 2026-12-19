@@ -1,0 +1,19 @@
+[
+  { "name": "画素の数を幅で割った", "replace": { "width / resolution": "resolution / width" } },
+  { "name": "光へ近づけた", "replace": { "position - toLight * (depthBias * texel)": "position - toLight * (depthBias * -texel)" } },
+  { "name": "面の外側へ押し出した", "replace": { "- normal * (normalBias * texel * grazing)": "- normal * (normalBias * -texel * grazing)" } },
+  { "name": "正面からの光ほど、大きく押し込んだ", "replace": { "1 - Math.Clamp(Vector3.Dot(normal, toLight), 0, 1)": "Math.Clamp(Vector3.Dot(normal, toLight), 0, 1)" } },
+  { "name": "裏から当たるときに、0 で止めていない", "replace": { "1 - Math.Clamp(Vector3.Dot(normal, toLight), 0, 1)": "1 - Vector3.Dot(normal, toLight)" } },
+  { "name": "Normal Bias をいつも同じだけ効かせた", "replace": { "normalBias * texel * grazing": "normalBias * texel" } },
+  { "name": "Depth Bias に 1 画素の大きさを掛けていない", "replace": { "depthBias * texel": "depthBias" } },
+  { "name": "Normal Bias も光の向きへずらした", "replace": { "- normal * (normalBias": "- toLight * (normalBias" } },
+  { "name": "ちょうど境目を、内側の範囲に入れた", "replace": { "distance < splits[i]": "distance <= splits[i]" } },
+  { "name": "外側の範囲から調べた", "replace": { "for (int i = 0; i < splits.Length; i++)\n": "for (int i = splits.Length - 1; i >= 0; i--)\n" } },
+  { "name": "遠い所にも、最後の範囲を使った", "replace": { "return -1;": "return splits.Length - 1;" } },
+  { "name": "九つの画素を同じ重みで混ぜた", "replace": { "light += weight;": "light += 16f / 9;" } },
+  { "name": "深さを平均してから比べた", "replace": { "if (depth <= depths[row + y, column + x]) light += weight;\n            }\n        }\n        return light / 16;": "light += weight * depths[row + y, column + x];\n            }\n        }\n        return depth <= light / 16 ? 1 : 0;" } },
+  { "name": "同じ深さも影にした", "replace": { "depth <= depths[row + y, column + x]": "depth < depths[row + y, column + x]" } },
+  { "name": "影の割合を返した", "replace": { "return light / 16;": "return 1 - light / 16;" } },
+  { "name": "縦と横の番号を取り違えた", "replace": { "depths[row + y, column + x]": "depths[Math.Min(column + x, 3), row + y]" } },
+  { "name": "重みの片方だけを使った", "replace": { "(2 - Math.Abs(x)) * (2 - Math.Abs(y))": "(2 - Math.Abs(x)) * 4 / 3" } }
+]
