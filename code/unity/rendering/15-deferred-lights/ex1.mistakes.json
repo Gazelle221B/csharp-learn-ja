@@ -1,0 +1,17 @@
+[
+  { "name": "何もない画素を調べていない", "replace": { "if (depth == Far) return null;": "" } },
+  { "name": "u を −1〜1 に直し忘れた", "replace": { "(u * 2 - 1) * HalfWidth": "u * HalfWidth" } },
+  { "name": "v を −1〜1 に直し忘れた", "replace": { "(v * 2 - 1) * HalfHeight": "v * HalfHeight" } },
+  { "name": "中心を引いただけで、2 を掛け忘れた", "replace": { "(u * 2 - 1)": "(u - 0.5f)" } },
+  { "name": "画面の上下を逆にした", "replace": { "(v * 2 - 1)": "(1 - v * 2)" } },
+  { "name": "画面の左右を逆にした", "replace": { "(u * 2 - 1)": "(1 - u * 2)" } },
+  { "name": "幅と高さを取り違えた", "replace": { "* HalfWidth": "* HalfHeight", "* HalfHeight;": "* HalfWidth;" } },
+  { "name": "カメラの右と上を取り違えた", "replace": { "Right * x + Up * y": "Up * x + Right * y" } },
+  { "name": "カメラの向きを使わず、世界の右と上へ伸ばした", "replace": { "Forward + Right * x + Up * y": "Forward + new Vector3(x, y, 0)" } },
+  { "name": "深度を、まっすぐな距離として使った", "replace": { "ray * depth": "ray * (depth / MathF.Sqrt(1 + x * x + y * y))" } },
+  { "name": "横と縦のずれに、深度を掛け忘れた", "replace": { "ray * depth": "Forward * depth + Right * x + Up * y" } },
+  { "name": "カメラの位置を足し忘れた", "replace": { "Position + ray * depth": "ray * depth" } },
+  { "name": "色に 0.5 を足し忘れた", "replace": { "x / 8 + 0.5f": "x / 8" } },
+  { "name": "色を 1 で止めていない", "replace": { "Math.Clamp(x / 8 + 0.5f, 0, 1)": "Math.Max(x / 8 + 0.5f, 0)" } },
+  { "name": "色を 0 で止めていない", "replace": { "Math.Clamp(x / 8 + 0.5f, 0, 1)": "Math.Min(x / 8 + 0.5f, 1)" } }
+]

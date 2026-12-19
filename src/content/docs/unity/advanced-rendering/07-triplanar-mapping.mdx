@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 21
 module:
-  minutes: 75
+  minutes: 85
   level: 中級
   objectives:
     - 世界の位置から、X・Y・Z の向きに映す3組の UV を作れる
@@ -28,7 +28,7 @@ references:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import mappingSource from '../../../../../unity/Assets/AdvancedRendering/07-triplanar-mapping/Shaders/MyTriplanarMapping.hlsl?raw';
@@ -100,6 +100,61 @@ return triW / (triW.x + triW.y + triW.z);
 石畳の模様を混ぜるとき、石の高い所が、目地の低い所より優先して見えると自然です。原文は、[Rendering 第10回](/unity/rendering/10-more-complexity/)で1枚にまとめた金属度・くぼみの暗さ・なめらかさの画像に、**高さ**も入れた **MOHS マップ**を使います。R が金属度（Metallic）、G がくぼみの暗さ（Occlusion）、B が高さ（Height）、A がなめらかさ（Smoothness）です。
 
 重みには、3つの向きで読んだ高さを掛けます。`Blend Height Strength`（0〜0.99、既定 0.5）が 0 なら掛けず、大きいほど高さが効きます。1 にしないのは、高さ 0 の所の重みが全部 0 になるのを避けるためです。何乗かする前に掛けるので、高い所の差も広がります。
+
+<Exercise
+  id="unity-advanced-rendering-07-ex1"
+  title="面の向きと高さから、3つの重みを決める"
+  starter="unity/advanced-rendering/07-triplanar-mapping/ex1.starter.cs"
+  solution="unity/advanced-rendering/07-triplanar-mapping/ex1.cs"
+  hints={[
+    "面がまっすぐ向いている向きほど、その向きの重みが大きくなります。小さい成分を0にしてから、高さを掛け、差を広げ、最後に3つの合計を1にします。順番を変えると、結果も変わります。",
+    "GetOne は、法線の成分の大きさから BlendOffset を引き、MathF.Max で 0 より小さくしません。次に、高さが 1 なら 1 倍、0 なら 1 から HeightStrength を引いた倍率になる値を掛けて、MathF.Pow で BlendExponent 乗します。GetWeights は、3つの向きの結果を、それぞれ合計で割ります。IsMixed は、一番大きい重みが 0.9 より小さいときだけ true です。",
+  ]}
+>
+
+1つの向きの重みを求める `GetOne`、3つの重みの合計を1にする `GetWeights`、2つ以上の向きがはっきり混ざる画素かを調べる `IsMixed` を書いてください。高さを使わない例では、`Blend Height Strength` を0にしています。
+
+「面の向き」の `右上 差を広げない` と `右上` は、法線 (0.6, 0.8, 0) の面です。`Blend Offset` を0、`Blend Exponent` を1にすると、重みは0.429と0.571です。既定の0.25と2にすると0.288と0.712になり、Yの向きがより強くなります。
+
+「高さ」では、`3つの間` と同じ面でも、石の高い所を読んだ向きの重みが大きくなります。`全部低い` は、3つの向きとも高さ0です。`Blend Height Strength` が0.99なら、重みは小さくなっても0にはならず、合計で割ると高さを使わないときと同じに戻ります。
+
+「境目」では、一番大きい重みが0.9の組と0.89の組を調べます。0.9より小さいときだけ混ざるとするので、ちょうど0.9なら `ほぼ1つ`、0.89なら `混ざる` と表示します。マテリアルの `Debug View` を `Weights` にすると、この3つの重みが、画素の赤・緑・青になります。Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[面の向き]
+真上
+0.000 1.000 0.000 ほぼ1つ
+右上 差を広げない
+0.429 0.571 0.000 混ざる
+右上
+0.288 0.712 0.000 混ざる
+右上 8乗
+0.026 0.974 0.000 ほぼ1つ
+左下
+0.288 0.712 0.000 混ざる
+下の手前
+0.000 0.288 0.712 混ざる
+3つの間
+0.162 0.374 0.464 混ざる
+少しだけ右
+0.000 0.051 0.949 ほぼ1つ
+[高さ]
+Xが高い
+0.300 0.390 0.310 混ざる
+Zが高い
+0.082 0.260 0.658 混ざる
+Xだけ高い 強さ0.99
+0.973 0.027 0.000 ほぼ1つ
+全部低い 強さ0.99
+0.162 0.374 0.464 混ざる
+[境目]
+0.900 0.100 0.000 ほぼ1つ
+0.110 0.000 0.890 混ざる
+```
+
+</Exercise>
 
 色・MOHS・法線は、どれも3つの向きで読み、同じ重みで混ぜます。
 
@@ -212,7 +267,86 @@ G バッファのパスは `PackGBuffersBRDFData` に、くぼみの暗さを掛
 <details><summary>Scripts/TriplanarTextures.cs</summary><Code code={texturesSource} lang="csharp" title="Scripts/TriplanarTextures.cs" /></details>
 <details><summary>Scripts/AdvancedRendering07Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/AdvancedRendering07Scene.cs" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-advanced-rendering-07-ex2"
+  title="裏返りを直して、3つの向きの色と法線を混ぜる"
+  starter="unity/advanced-rendering/07-triplanar-mapping/ex2.starter.cs"
+  solution="unity/advanced-rendering/07-triplanar-mapping/ex2.cs"
+  hints={[
+    "模様が裏返る面では、UV の U と、法線マップの横の傾きの両方を逆にします。どちらも同じ面で逆にするので、符号を1か所で決めておくと、ずれません。",
+    "GetSigns は、法線の X と Y が 0 より小さいとき、Z が 0 以上のときに −1、ほかは 1 を並べます。GetUV は、位置に MapScale を掛け、X の向きは z と y、Y の向きは x と z、Z の向きは x と y を取り、U に符号を掛けてから、X の V と Z の U に 0.5 を足します。GetColor は、SeparateTop が true で、しかも法線の Y が 0 より大きいときだけ、Y の向きに上の面用の色を使います。GetNormal は、傾きの X に符号を掛け、並べ替えた法線と AddTilt で重ね、元の並びに戻して重みで足し、長さを 1 にします。",
+  ]}
+>
+
+裏返る面の符号を決める `GetSigns`、3組の UV を求める `GetUV`、色を混ぜる `GetColor`、法線を混ぜる `GetNormal` を書いてください。重みは、前の演習と同じ式で求めてあるので、引数の値をそのまま使います。
+
+「UV」は、位置 (3, 2, 1) の画素を、`Map Scale` 0.5で読む場所です。1行に、Xの向き、Yの向き、Zの向きの順で、UとVを並べます。`+X` と `-X`、`+Y` と `-Y`、`+Z` と `-Z` を比べると、符号が変わった向きのUだけが変わります。法線のZが0の面でも、Zの向きのUは逆にします。その面のZの向きの重みは0なので、見た目には影響しません。
+
+「色」は、赤い画像と、上の面用の緑の画像を混ぜた色です。`Separate Top Maps` をオンにしても、上を向いていない面は赤のままです。`横 オン 確認用` は、実際にはない重みを渡して、法線のYがちょうど0の面でも元の画像を使うことを確かめます。`右上` では、Yの向きだけが緑に変わり、赤と緑が重みに合わせて混ざります。`奥の上` でも、Zの向きは元の赤い画像のままです。
+
+「法線」の `+X` から `-Z` では、どの面にも、UとVへ傾いた同じ法線マップを貼ります。`平らな画像` は傾きのない法線マップなので、面の法線がそのまま返ります。`斜め` では、3つの向きに別々の傾きを与えて混ぜます。この法線で光を計算すると、石畳の凹凸が、どの面でも正しい側から照らされます。
+
+**期待される出力**
+
+```text
+[UV]
++X
+0.5,1.5 1.5,0.5 -1.0,1.0
+-X
+-0.5,1.5 1.5,0.5 -1.0,1.0
++Y
+0.5,1.5 1.5,0.5 -1.0,1.0
+-Y
+0.5,1.5 -1.5,0.5 -1.0,1.0
++Z
+0.5,1.5 1.5,0.5 -1.0,1.0
+-Z
+0.5,1.5 1.5,0.5 2.0,1.0
+[色]
+上 オフ
+0.800 0.200 0.200
+上 オン
+0.200 0.800 0.200
+横 オン
+0.800 0.200 0.200
+横 オン 確認用
+0.800 0.200 0.200
+手前 オン
+0.800 0.200 0.200
+下 オン
+0.800 0.200 0.200
+右上 オン
+0.373 0.627 0.200
+奥の上 オン
+0.373 0.627 0.200
+右下 オン
+0.800 0.200 0.200
+[法線]
++X
+0.800 0.360 0.480
+-X
+-0.800 0.360 -0.480
++Y
+0.480 0.800 0.360
+-Y
+-0.480 -0.800 0.360
++Z
+-0.480 0.360 0.800
+-Z
+0.480 0.360 -0.800
+平らな画像
+0.480 0.600 0.640
+斜め
+0.682 0.332 0.652
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. 法線 (0.6, 0.8, 0) の面です。Blend Offset 0、Blend Exponent 1 のとき、3つの重みはいくつですか。Offset 0.25、Exponent 2 ならどうですか（高さは使いません）。
 2. `Map Scale` 0.5 のとき、模様1枚は世界の長さでいくつ分ですか。位置 (3, 0, 1) の画素の、Y の向きの UV はいくつですか（上を向いた面）。

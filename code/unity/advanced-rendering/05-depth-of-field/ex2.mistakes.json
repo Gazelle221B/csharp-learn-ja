@@ -1,0 +1,23 @@
+[
+  { "name": "いつも一番大きい値を選んだ", "replace": { "max >= -min ? max : min": "max" } },
+  { "name": "大きさだけを残して、符号を消した", "replace": { "max >= -min ? max : min": "MathF.Max(max, -min)" } },
+  { "name": "大きさが同じとき、負の方を選んだ", "replace": { "max >= -min": "max > -min" } },
+  { "name": "重みを 1 で止めていない", "replace": { "Math.Clamp((coc - radius + 2) / 2, 0, 1)": "MathF.Max((coc - radius + 2) / 2, 0)" } },
+  { "name": "重みを 0 で止めていない", "replace": { "Math.Clamp((coc - radius + 2) / 2, 0, 1)": "MathF.Min((coc - radius + 2) / 2, 1)" } },
+  { "name": "なめらかに変えず、届くかどうかだけにした", "replace": { "Math.Clamp((coc - radius + 2) / 2, 0, 1)": "(coc >= radius ? 1 : 0)" } },
+  { "name": "重みの合計が 0 のときに、そのまま割った", "replace": { "weight == 0 ? 0 : sum / weight": "sum / weight" } },
+  { "name": "重みの合計で割り忘れた", "replace": { "weight == 0 ? 0 : sum / weight": "sum" } },
+  { "name": "奥のぼけを、ピントの合った画素にも届かせた", "replace": { "MathF.Max(0, MathF.Min(point.CoC, coc))": "MathF.Max(0, point.CoC)" } },
+  { "name": "画素自身の CoC だけで、奥の重みを決めた", "replace": { "MathF.Max(0, MathF.Min(point.CoC, coc))": "MathF.Max(0, coc)" } },
+  { "name": "手前の点の CoC を、0 以上に直していない", "replace": { "MathF.Max(0, MathF.Min(point.CoC, coc))": "MathF.Min(point.CoC, coc)" } },
+  { "name": "手前の CoC の符号を逆にしていない", "replace": { "Weigh(-point.CoC, point.Radius)": "Weigh(point.CoC, point.Radius)" } },
+  { "name": "手前のぼけも、画素自身の CoC で止めた", "replace": { "Weigh(-point.CoC, point.Radius)": "Weigh(MathF.Min(-point.CoC, MathF.Abs(coc)), point.Radius)" } },
+  { "name": "手前の割合に、π を掛け忘れた", "replace": { "nearWeight * MathF.PI / points.Length": "nearWeight / points.Length" } },
+  { "name": "手前の割合を、1 で止めていない", "replace": { "MathF.Min(1, nearWeight * MathF.PI / points.Length)": "nearWeight * MathF.PI / points.Length" } },
+  { "name": "手前の CoC の大きさを取らずに、割合を決めた", "replace": { "MathF.Abs(coc)": "coc" } },
+  { "name": "二つの割合を、ただ足した", "replace": { "x + y - x * y": "x + y" } },
+  { "name": "手前のぼけの割合を使っていない", "replace": { "x + y - x * y": "x" } },
+  { "name": "いつも2番目の画素の CoC を返した", "replace": { "float min = cocs.Min(), max = cocs.Max();\n        return max >= -min ? max : min;": "return cocs[1];" } },
+  { "name": "最後の画素の CoC を調べ忘れた", "replace": { "cocs.Min(), max = cocs.Max()": "cocs[..3].Min(), max = cocs[..3].Max()" } },
+  { "name": "はじめの画素の CoC を調べ忘れた", "replace": { "cocs.Min(), max = cocs.Max()": "cocs[1..].Min(), max = cocs[1..].Max()" } }
+]

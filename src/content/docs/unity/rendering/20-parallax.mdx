@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 33
 module:
-  minutes: 80
+  minutes: 90
   level: 中級
   objectives:
     - 見る向きを、第6回の接線・従法線・法線で接線空間に直せる
@@ -28,7 +28,7 @@ references:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import inputSource from '../../../../../unity/Assets/Rendering/20-parallax/Shaders/MyInput.hlsl?raw';
@@ -120,6 +120,66 @@ i.uv.zw += uvOffset * (detailST.xy / mainST.xy);
 ```
 
 テストでは、元の画像に 8 × 8 の市松模様、細部の画像に 4 × 4 の市松模様を 2 回くり返して貼り、画面で同じ模様が重なるようにしました。視差で明るさの変わった画素は 7.9% ありましたが、細部の画像を重ねて変わった画素は 0.0% でした。細部の模様も同じだけずれて、元の模様と重なったままです。
+
+<Exercise
+  id="unity-rendering-20-ex1"
+  title="見る向きから、UV のずれを求める"
+  starter="unity/rendering/20-parallax/ex1.starter.cs"
+  solution="unity/rendering/20-parallax/ex1.cs"
+  hints={[
+    "見る向きを面の三つの向きで測り直すと、X と Y が画像に沿った分、Z が面から離れる分になります。高さ 0.5 ならずれは 0 で、それより高い所と低い所では、ずれる向きが逆になります。",
+    "ToTangent は、toCamera と Tangent、Binormal、Normal の内積を、この順に X、Y、Z へ入れます。GetOffset は、まず ToTangent の結果を Normalized で長さ 1 にします。Limited でなければ、X と Y を、Z に Bias を足した値で割ります。高さから 0.5 を引いて Strength を掛けた値を、X と Y に掛ければ、ずれになります。GetDetailOffset は、ずれの U と V のそれぞれに、細部のタイリングを元のタイリングで割った値を掛けます。",
+  ]}
+>
+
+見る向きを接線空間に直す `ToTangent`、UV のずれを求める `GetOffset`、細部の画像のずれに直す `GetDetailOffset` を書いてください。
+
+`toCamera` は、面の点からカメラへ向かう矢印です。長さは1ではないので、割る前にそろえます。`壁`、`床`、`横の面` は向きの違う面で、`Strength` は0.1、`Bias` は0.42です。`壁` を見るカメラは上のテストと同じ (3, 1.5, −3) で、高さ1の Offset と Limited のずれは、テストの式の値と同じになります。
+
+`高さ` が0.5より低いと、ずれは反対向きになります。`左から` はカメラを x ＝ −3 へ移したので、U のずれだけが逆になります。`横の面` は +X を向いた面です。接線が世界の Z の向きなので、接線空間の X 成分（U 方向の成分）は世界の Z から決まります。`浅い角度` では Offset のずれがとても大きくなりますが、Limited では高さの分の0.05を超えません。「細部」は、元の画像を (2, 4) 回、細部の画像を (6, 2) 回くり返すときの、細部の UV のずれです。このずれを UV に足してから、色や法線の画像を読みます。Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[Offset]
+高さ1.0
+  0.0307,0.0153
+高さ0.5
+  0.0000,0.0000
+高さ0.2
+  -0.0184,-0.0092
+左から
+  -0.0307,0.0153
+床
+  0.0153,-0.0307
+横の面
+  -0.0307,0.0153
+浅い角度
+  -0.1044,0.0209
+[Limited]
+高さ1.0
+  0.0333,0.0167
+高さ0.5
+  0.0000,0.0000
+高さ0.2
+  -0.0200,-0.0100
+左から
+  -0.0333,0.0167
+床
+  0.0167,-0.0333
+横の面
+  -0.0333,0.0167
+浅い角度
+  -0.0490,0.0098
+[Bias 0]
+高さ1.0
+  0.0500,0.0250
+[細部]
+高さ1.0
+  0.0920,0.0077
+```
+
+</Exercise>
 
 ## 光線を進める
 
@@ -233,7 +293,71 @@ URP の Lit は、ForwardLit・GBuffer・DepthOnly・DepthNormals のパスに `
 <details><summary>Scripts/Rendering20Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/Rendering20Scene.cs" /></details>
 <details><summary>Editor/MyLightingShaderGUI.cs</summary><Code code={guiSource} lang="csharp" title="Editor/MyLightingShaderGUI.cs" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-rendering-20-ex2"
+  title="光線を進めて、高さの画像に当てる"
+  starter="unity/rendering/20-parallax/ex2.starter.cs"
+  solution="unity/rendering/20-parallax/ex2.cs"
+  hints={[
+    "光線は高さ 1 から始め、1歩ごとに同じだけ下げながら、見る向きの反対へ進めます。光線の高さが、その場所の画像の高さ以下になったら止まります。止まる1つ前の歩も覚えておくと、あとで間を詰められます。",
+    "回数は Math.Clamp で 1〜64 に収め、1 ÷ 回数を1歩の高さにします。1歩の UV は、見る向き、1歩の高さ、強さの積です。for 文は n を 1 から始め、n が回数より小さく、光線が画像より高い間、1つ前の値を覚えてから、ずれと高さを引いて、新しい場所の高さを読みます。Interpolate は、1つ前の差を、二つの差の合計で割ります。合計は MathF.Max で Tiny より小さくせず、割合は MathF.Min で 1 より大きくしません。1つ前のずれから、1歩の UV にこの割合を掛けて引きます。Search は、1歩の UV と高さを半分にし、光線が画像より低ければ足して戻り、そうでなければ引いて進み、高さを読み直します。これを3回くり返します。",
+  ]}
+>
+
+光線を少しずつ進めて UV のずれを求める `FindOffset` を、三つの方法で書いてください。V の向きも同じ計算なので、この演習では U だけを扱います。
+
+`viewDir` は、見る向きの U の分を、Z ＋ Bias で割った値です。`getHeight` に UV を渡すと、その場所の高さが返ります。光線が読む場所は、`uv` に、今までのずれを足した所です。強さは0.1です。
+
+「平ら 0.54」は、上のテストの板を少しだけ低くしたものです。光線は、テストと同じ5歩目で止まります。「平ら 1」では、はじめから光線と画像の高さが同じなので、はじめのくり返し（Raymarch）では1歩も進みません。「平ら 0」では、最後まで画像に当たりません。9歩進んだ所で止まり、Interpolate でも、それより先へは進めません。「縁」は、溝からタイルの側面に当たる場所です。「坂」は、進むほど高くなる場所です。「ちょうど」では、光線と画像の高さが0.5で同じになります。同じなら、はじめのくり返しはそこで止まります。どちらの場合も、Search はその後の3回の半分ずつの動きを必ず行うので、値が少し動きます。「わずかな差」では、二つの差の合計が `Tiny` より小さくなります。0でなくても、`Tiny` で割ります。
+
+「回数」では、回数を範囲の外の値にします。0は1に、100は64に収めてから計算します。1回では光線が1歩も進まず、1つ前の歩と今の歩が同じです。二つの差の合計が0になるので、割る数は `Tiny` になり、割合は1で止まります。だから Interpolate のずれは、ちょうど1歩分です。求めたずれを UV に足すと、光線が当たった場所の色を読めます。
+
+**期待される出力**
+
+```text
+[平ら 0.54]
+Raymarch -0.05000
+Interpolate -0.04600
+Search -0.04625
+[平ら 1]
+Raymarch 0.00000
+Interpolate 0.00000
+Search -0.00125
+[平ら 0]
+Raymarch -0.09000
+Interpolate -0.09000
+Search -0.09875
+[縁]
+Raymarch -0.03000
+Interpolate -0.02846
+Search -0.02625
+[坂]
+Raymarch -0.05000
+Interpolate -0.04667
+Search -0.04625
+[ちょうど]
+Raymarch -0.05000
+Interpolate -0.05000
+Search -0.05156
+[わずかな差]
+Raymarch -0.01250
+Interpolate -0.00238
+Search -0.01094
+[回数]
+0 0.00000 0.05000
+1 0.00000 0.05000
+4 0.02500 0.02250
+64 0.02266 0.02250
+100 0.02266 0.02250
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. 面から 45° の角度で見ています（見る向きは (0.71, 0.71)）。高さ 1、強さ 0.1、Bias 0 の Offset のずれはいくつですか。
 2. 同じ条件で Limited にすると、ずれはいくつですか。

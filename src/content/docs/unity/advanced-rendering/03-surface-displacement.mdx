@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 17
 module:
-  minutes: 70
+  minutes: 80
   level: 中級
   objectives:
     - 頂点のプログラムで高さの画像を読み、(高さ − 0.5) × 強さ だけ法線の向きに頂点を動かせる
@@ -27,7 +27,7 @@ references:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import tessellationSource from '../../../../../unity/Assets/AdvancedRendering/03-surface-displacement/Shaders/MyTessellation.hlsl?raw';
@@ -72,6 +72,59 @@ void DisplaceVertex(inout float4 vertex, inout float3 normal, float2 uv)
 分ける係数が小さいと、こぶの間に頂点が足りず、形をなぞれません。変位は、テッセレーションで頂点を増やしてはじめて使える方法です。
 
 テストでは、半径 1 の球を、全部 0.5 の高さの画像と強さ 0.6 で描いた絵と、強さ 0 で描いた絵を比べ、違いの最大は 0 でした。高さを全部 1 にすると、画面に映る画素が 16554 から 54218 に増えました。また、半径 0.5 の球を、真上から遠近のないカメラで見て、強さ 0.4 で描きました。高さが全部 1 だと、半径は 1.4003 倍（式の値は (0.5 ＋ 0.2) ÷ 0.5 ＝ 1.4）、全部 0 だと 0.5993 倍（式の値は 0.6）になりました。
+
+<Exercise
+  id="unity-advanced-rendering-03-ex1"
+  title="高さの画像で、頂点を動かす"
+  starter="unity/advanced-rendering/03-surface-displacement/ex1.starter.cs"
+  solution="unity/advanced-rendering/03-surface-displacement/ex1.cs"
+  hints={[
+    "動く向きは、長さを 1 にそろえた法線の向きです。高さ 0.5 では動かず、それより高ければ外へ、低ければ内へ動きます。高さを読む場所は、色を読む場所と同じように、タイリングとオフセットで直した UV です。",
+    "TransformTex は、UV に Tiling を掛けてから Offset を足します。Displace は、まず法線を Normalized で長さ 1 にします。次に、TransformTex の結果を GetHeight に渡し、読んだ高さから 0.5 を引いて Strength を掛けます。法線にこの値を掛けて頂点の位置に足し、動かした位置と、長さを 1 にした法線を入れた Vertex を返します。GetShadowPosition は、Displace(vertex).Position を返します。",
+  ]}
+>
+
+UV を直す `TransformTex`、頂点を法線の向きに動かす `Displace`、影のパスが書く位置を返す `GetShadowPosition` を書いてください。
+
+「球」は、半径0.5の球のてっぺんの頂点を、強さ0.4で動かします。高さ1なら球の半径が0.7に、高さ0なら0.3になり、上のテストの式の値と合います。高さ0.5では動きません。法線は、テッセレーションで混ぜた後なので、長さが1ではありません。動かす前に、長さをそろえます。
+
+「板」は、3 × 3 画素の高さの画像を、`Tiling` (2, 3)、`Offset` (0.1, 0.3) で貼った板です。強さは1です。`斜め` の頂点は、傾いた法線の向きに動くので、横にもずれます。`横向き` の頂点は、法線が Z の向きなので、Z だけが変わります。`影` は、影のパスで `斜め` の頂点を動かした結果です。色のパスと同じ関数を使うので、同じ位置になり、こぶの形の影が出ます。
+
+法線の向きは、動かしても変わりません。だから、陰影には法線マップが要ります。Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[球]
+高さ1.0
+  位置 0.00,0.70,0.00
+  法線 0.00,1.00,0.00
+高さ0.5
+  位置 0.00,0.50,0.00
+  法線 0.00,1.00,0.00
+高さ0.0
+  位置 0.00,0.30,0.00
+  法線 0.00,1.00,0.00
+[板]
+左
+  位置 -2.00,0.40,1.00
+  法線 0.00,1.00,0.00
+右
+  位置 2.00,-0.30,1.00
+  法線 0.00,1.00,0.00
+斜め
+  位置 0.88,-0.16,0.00
+  法線 0.60,0.80,0.00
+横向き
+  位置 1.00,0.00,-0.20
+  法線 0.00,0.00,1.00
+影 0.88,-0.16,0.00
+強さ0
+  位置 1.00,0.00,0.00
+  法線 0.60,0.80,0.00
+```
+
+</Exercise>
 
 ## 影も動かす
 
@@ -161,7 +214,53 @@ URP は影のパスでも `_WorldSpaceCameraPos` をメインカメラの位置�
 <details><summary>Shaders/MySurfaceDisplacementShader.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/MySurfaceDisplacementShader.shader" /></details>
 <details><summary>Scripts/AdvancedRendering03Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/AdvancedRendering03Scene.cs" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-advanced-rendering-03-ex2"
+  title="視界の外の三角形を、余白を残して捨てる"
+  starter="unity/advanced-rendering/03-surface-displacement/ex2.starter.cs"
+  solution="unity/advanced-rendering/03-surface-displacement/ex2.cs"
+  hints={[
+    "面からの距離が負なら、その点は映る側の外です。三つの頂点が全部、同じ1枚の面の外にあるときだけ捨てます。持ち上がって視界に入るかもしれないので、余白より外にあるかを調べます。",
+    "GetDistance は、点の X、Y、Z と面の X、Y、Z をそれぞれ掛けて足し、最後に W を足します。IsCulled は、CullingBias と強さの積を負にした値を余白にします。面の番号 0 から 3 までを for 文で調べ、三つの頂点の距離がどれも余白より小さい面があれば、true を返します。余白とちょうど同じなら捨てません。GetFactor は、捨てるなら 0、捨てないなら渡された係数を返します。",
+  ]}
+>
+
+点と面の距離を求める `GetDistance`、三角形を捨てるかを決める `IsCulled`、係数を返す `GetFactor` を書いてください。
+
+`planes` は、`unity_CameraWorldClipPlanes` と同じ、左、右、下、上、手前、奥の6枚です。`X`、`Y`、`Z` は映る側を向いた長さ1の向きで、`W` は面の位置を決める数です。カメラは高さ2にあり、+Z を向いています。
+
+各行は、左が余白の割合0.5、右が余白の割合0のときの係数です。強さは、書いてあるもののほかは1です。`左の外 強さ4` の4は、インスペクターで選べる範囲（0〜1）の外の値です。強さに合わせて余白が広がることを確かめるために、ここだけで使います。動かす前の三角形を調べるので、余白0では、持ち上がって視界に入る三角形まで捨ててしまいます。`二つだけ左` と `別々の面` は、三つとも同じ面の外にあるわけではないので残します。`面の上` は、三つの頂点がちょうど左の面にあります。余白0では、距離0と余白0が同じなので残ります。`手前の外` と `奥の外` は、手前と奥の面を調べないので残ります。
+
+0を受け取ったテッセレーターは、その三角形を捨て、domain のプログラムへ何も渡しません。Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+内側 8 8
+内側の端 8 8
+左の外 0 0
+右の外 0 0
+下の外 0 0
+上の外 0 0
+少し左 8 0
+少し左 強さ0.4 0 0
+左の外 強さ4 8 0
+二つだけ左 A 8 8
+二つだけ左 B 8 8
+二つだけ左 C 8 8
+別々の面 8 8
+面の上 8 8
+手前の外 8 8
+奥の外 8 8
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. 高さ 0.8、強さ 0.5 の頂点は、法線の向きにどれだけ動きますか。高さ 0.2 ならどうですか。
 2. 強さ 0.5、余白の割合 0.5 のとき、三角形を捨てるのは、3つの頂点が全部、面からどれだけより外にあるときですか。

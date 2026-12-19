@@ -1,0 +1,20 @@
+[
+  { "name": "何もない画素にも光を足した", "replace": { "if (Depth == Far) return Copied;": "" } },
+  { "name": "何もない画素で、URP の光が足された色を返した", "replace": { "return Copied;": "return Screen;" } },
+  { "name": "URP の光が足された色に、もう一度光を足した", "replace": { "Copied + Albedo": "Screen + Albedo" } },
+  { "name": "間接光と発光を足し忘れた", "replace": { "Copied + Albedo * light": "Albedo * light" } },
+  { "name": "影を受けない面にも影を落とした", "replace": { "ReceiveShadows ? Shadow : 1": "Shadow" } },
+  { "name": "影を受けない面を、真っ暗な影にした", "replace": { "ReceiveShadows ? Shadow : 1": "ReceiveShadows ? Shadow : 0" } },
+  { "name": "影を受けるかどうかを逆にした", "replace": { "ReceiveShadows ? Shadow : 1": "ReceiveShadows ? 1 : Shadow" } },
+  { "name": "影の割合を掛け忘れた", "replace": { "* shadow)": ")" } },
+  { "name": "影の割合を逆にした", "replace": { "* shadow)": "* (1 - shadow))" } },
+  { "name": "背中の面で、光を引いてしまった", "replace": { "MathF.Max(Facing, 0)": "Facing" } },
+  { "name": "面の色を掛け忘れた", "replace": { "Albedo * light": "light" } },
+  { "name": "球の形が写らない画素も候補にした", "replace": { "if (offset >= Range) return \"候補外\";": "" } },
+  { "name": "球の端をかすめる画素を候補に入れた", "replace": { "offset >= Range": "offset > Range" } },
+  { "name": "ずれた画素でも、球の厚みを同じにした", "replace": { "MathF.Sqrt(Range * Range - offset * offset)": "Range" } },
+  { "name": "球の手前の面を調べていない", "replace": { "surfaceDepth > front && surfaceDepth < back": "surfaceDepth < back" } },
+  { "name": "球の奥の面を調べていない", "replace": { "surfaceDepth > front && surfaceDepth < back": "surfaceDepth > front" } },
+  { "name": "球の面のちょうど上にも印を付けた", "replace": { "surfaceDepth > front && surfaceDepth < back": "surfaceDepth >= front && surfaceDepth <= back" } },
+  { "name": "球の厚みの、小数の部分を切り捨てた", "replace": { "MathF.Sqrt(Range * Range - offset * offset)": "(int)MathF.Sqrt(Range * Range - offset * offset)" } }
+]

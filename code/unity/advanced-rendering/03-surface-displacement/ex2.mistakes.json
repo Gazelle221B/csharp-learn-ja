@@ -1,0 +1,19 @@
+[
+  { "name": "面の W を足し忘れた", "replace": { "p.Z * plane.Z + plane.W": "p.Z * plane.Z" } },
+  { "name": "Z の分を足し忘れた", "replace": { "p.Y * plane.Y + p.Z * plane.Z": "p.Y * plane.Y" } },
+  { "name": "W を引いた", "replace": { "+ plane.W": "- plane.W" } },
+  { "name": "余白の符号を逆にした", "replace": { "-CullingBias * strength": "CullingBias * strength" } },
+  { "name": "余白に、強さを掛け忘れた", "replace": { "-CullingBias * strength": "-CullingBias" } },
+  { "name": "余白を使わず、いつも 0 と比べた", "replace": { "float bias = -CullingBias * strength;": "float bias = 0;" } },
+  { "name": "強さだけを余白にした", "replace": { "-CullingBias * strength": "-strength" } },
+  { "name": "1つでも外なら捨てた", "replace": { "< bias\n                && GetDistance(triangle[1], Planes[i]) < bias\n                && GetDistance": "< bias\n                || GetDistance(triangle[1], Planes[i]) < bias\n                || GetDistance" } },
+  { "name": "三つ目の頂点を調べ忘れた", "replace": { "\n                && GetDistance(triangle[2], Planes[i]) < bias": "" } },
+  { "name": "外と内を逆に調べた", "replace": { "GetDistance(triangle[0], Planes[i]) < bias\n                && GetDistance(triangle[1], Planes[i]) < bias\n                && GetDistance(triangle[2], Planes[i]) < bias": "GetDistance(triangle[0], Planes[i]) > bias\n                && GetDistance(triangle[1], Planes[i]) > bias\n                && GetDistance(triangle[2], Planes[i]) > bias" } },
+  { "name": "ちょうど面の上にある三角形も捨てた", "replace": { "GetDistance(triangle[0], Planes[i]) < bias\n                && GetDistance(triangle[1], Planes[i]) < bias\n                && GetDistance(triangle[2], Planes[i]) < bias": "GetDistance(triangle[0], Planes[i]) <= bias\n                && GetDistance(triangle[1], Planes[i]) <= bias\n                && GetDistance(triangle[2], Planes[i]) <= bias" } },
+  { "name": "手前と奥の面も調べた", "replace": { "i < 4": "i < 6" } },
+  { "name": "上の面を調べ忘れた", "replace": { "i < 4": "i < 3" } },
+  { "name": "左の面だけを調べた", "replace": { "i < 4": "i < 1" } },
+  { "name": "頂点ごとに、別の面の外でもよいことにした", "replace": { "GetDistance(triangle[0], Planes[i]) < bias\n                && GetDistance(triangle[1], Planes[i]) < bias\n                && GetDistance(triangle[2], Planes[i]) < bias": "triangle.All(p => Planes[..4].Any(plane => GetDistance(p, plane) < bias))" } },
+  { "name": "捨てる三角形の係数を、1 にした", "replace": { "? 0 : factor": "? 1 : factor" } },
+  { "name": "残す三角形の係数を、0 にした", "replace": { "? 0 : factor": "? factor : 0" } }
+]

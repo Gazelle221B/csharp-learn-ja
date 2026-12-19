@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 20
 module:
-  minutes: 75
+  minutes: 85
   level: 中級
   objectives:
     - Renderer Feature を URP の後処理の後に差し込み、出来上がった画面を描き直せる
@@ -27,7 +27,7 @@ references:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import shaderSource from '../../../../../unity/Assets/AdvancedRendering/06-fxaa/Shaders/Fxaa.shader?raw';
@@ -123,6 +123,52 @@ return blendFactor * blendFactor * _SubpixelBlending;
 
 テストでは、黒い背景に1画素の幅の白い縦線を描きました。`Subpixel Blending` 0 では、線の明るさは 1.0000 のままでした。1 では 0.4549 に下がり、右隣の黒い画素は 0.0667 になりました。式では、平均 1/3 と真ん中 1 の差 2/3 から、混ぜる量は 0.549、線の明るさは 1 − 0.549 ＝ 0.451 です（画像に書くとき 256 段階に丸めるので、少しずれます）。
 
+<Exercise
+  id="unity-advanced-rendering-06-ex1"
+  title="処理する画素を選び、混ぜる量を決める"
+  starter="unity/advanced-rendering/06-fxaa/ex1.starter.cs"
+  solution="unity/advanced-rendering/06-fxaa/ex1.cs"
+  hints={[
+    "縁かどうかは、真ん中と上下左右の5つだけで決めます。斜めの4つは、平均を求めるときにだけ使います。平均が真ん中から離れているほど、大きく混ぜます。",
+    "GetLuminance は、三つの成分を Math.Clamp で 0〜1 に収めてから、0.2126、0.7152、0.0722 を掛けて足します。GetContrast は、5つの一番大きい値から一番小さい値を引きます。ShouldSkip は、ContrastThreshold と、RelativeThreshold に一番大きい値を掛けたものの大きい方をしきい値にし、差がそれより小さいときだけ true です。GetBlend は、上下左右の合計の2倍に斜めの合計を足して 12 で割り、真ん中との差の大きさを GetContrast の結果で割ります。それを MathF.Min で 1 より大きくせずに Smooth へ渡し、二乗して Subpixel を掛けます。",
+  ]}
+>
+
+色から明るさを求める `GetLuminance`、5つの明るさの差を求める `GetContrast`、処理しない画素を見分ける `ShouldSkip`、混ぜる量を決める `GetBlend` を書いてください。
+
+「明るさ」の `範囲の外A` と `範囲の外B` は、0より小さい成分と1より大きい成分を持つ色です。どの成分も0〜1に収めてから計算します。この演習の重み0.2126、0.7152、0.0722は、簡単にした値です。URP が使う `Luminance` の重みは、もう少し細かい値です。
+
+「まわり」では、3 × 3 の明るさから混ぜる量を求めます。`暗い差` は差がしきい値の0.0312より小さく、`明るい差` は一番明るい値に0.063を掛けた値より小さいので、どちらも飛ばします。`明るい隣` は、真ん中が0.94、右が1です。割合は真ん中ではなく一番明るい1に掛けるので、しきい値は0.063になり、差の0.06は飛ばします。`斜めだけ` は、上下左右に差がないので飛ばします。`縦の線` は、上のテストの1画素の線で、混ぜる量は0.549です。`点` ではまわりが全部0なので、`Subpixel Blending` の値がそのまま混ぜる量になります。`明るい角` では、平均が5つの明るさの範囲より明るくなるので、差を割った値を1で止めます。
+
+「しきい値0.0625」では、差がしきい値とちょうど同じ0.0625です。より小さいときだけ飛ばすので、処理します。この量だけ縁の向こうへずらして読むと、隣と混ざった色になります。Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[明るさ]
+赤 0.2126
+緑 0.7152
+青 0.0722
+灰色 0.5000
+範囲の外A 0.7152
+範囲の外B 0.2848
+[まわり]
+同じ 飛ばす
+暗い差 飛ばす
+明るい差 飛ばす
+明るい隣 飛ばす
+斜めだけ 飛ばす
+右が明るい 0.024
+縦の線 0.549
+線の隣 0.067
+点 0.500
+明るい角 1.000
+[しきい値0.0625]
+同じ差 0.024
+```
+
+</Exercise>
+
 ## 縁の向きを決める
 
 混ぜる相手は、縁の向こう側の画素です。縁が横に走っているなら上か下、縦に走っているなら左か右です。横の縁では、上下の明るさが真ん中と違います。真ん中の列を 2 倍の重みにして、3列分の違いを足します。
@@ -205,7 +251,7 @@ FXAA と SMAA は、描き終えた絵の明るさしか知りません。1画�
 
 シェーダーのキーワード（`LUMINANCE_GREEN`・`LOW_QUALITY`・`GAMMA_BLENDING`）は、カメラごとの設定に合わせて描く直前に切り替えるので、`multi_compile_local_fragment` で全部の組み合わせを用意し、`LocalKeyword` と `context.cmd.SetKeyword` で切り替えます。描く関数の中でマテリアルの状態を変えるので、Render Graph には `builder.AllowGlobalStateModification(true)` で伝えます（Core RP Library の `RenderGraphUtilsBlit.cs` も同じ書き方です）。描く命令は第4回と同じ `DrawProcedural` と `MaterialPropertyBlock`、`Blit.hlsl` の `Vert` と `_BlitTexture` です。
 
-原文の明るさの3つの選び方（α・緑・計算）のうち、「α にもう入っている」は使いません。URP のカメラの色の α には、明るさが入っていないからです。明るさは Core RP Library の `Color.hlsl` の `Luminance`（重み 0.2126729・0.7151522・0.0721750）で求め、Gamma の目盛りへの変換は、原文の `LinearToGammaSpace` の代わりに、sRGB の正確な式の `LinearToSRGB`・`SRGBToLinear` を使います。`Gamma Blending` は、明るさを計算するときで、プロジェクトが Linear のときだけ働きます（緑を使うときは明るさのパスを通らないので、原文と同じく変換しません）。FXAA のパスは α に 1 を書きます。
+原文の明るさの3つの選び方（α・緑・計算）のうち、「α にもう入っている」は使いません。URP のカメラの色の α には、明るさが入っていないからです。明るさは Core RP Library の `Color.hlsl` の `Luminance`（重み 0.2126729・0.7151522・0.0721750。演習では、簡単にした 0.2126・0.7152・0.0722 を使います）で求め、Gamma の目盛りへの変換は、原文の `LinearToGammaSpace` の代わりに、sRGB の正確な式の `LinearToSRGB`・`SRGBToLinear` を使います。`Gamma Blending` は、明るさを計算するときで、プロジェクトが Linear のときだけ働きます（緑を使うときは明るさのパスを通らないので、原文と同じく変換しません）。FXAA のパスは α に 1 を書きます。
 
 URP の FXAA は `Common.hlsl` で `FXAA_QUALITY__PRESET 12`・`FXAA_GREEN_AS_LUMA 0` とし、`kSubpixelBlendAmount` 0.65・`kRelativeContrastThreshold` 0.15・`kAbsoluteContrastThreshold` 0.03 の決まった値を使います。カメラの `Post Processing` がオンで、画面へ書き出すカメラのときに、`FinalPost.shader` の `_FXAA` で掛かります。URP の MSAA は、カメラが描き先の画像（`targetTexture`）を持つときは、その画像の `antiAliasing` を使い、持たないときは URP アセットの値を使います。どちらも、カメラの `allowMSAA` がオンのときだけです。
 
@@ -219,7 +265,65 @@ URP の FXAA は `Common.hlsl` で `FXAA_QUALITY__PRESET 12`・`FXAA_GREEN_AS_LU
 <details><summary>Shaders/Fxaa.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/Fxaa.shader" /></details>
 <details><summary>Scripts/AdvancedRendering06Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/AdvancedRendering06Scene.cs" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-advanced-rendering-06-ex2"
+  title="縁の端を探して、隣と混ぜる"
+  starter="unity/advanced-rendering/06-fxaa/ex2.starter.cs"
+  solution="unity/advanced-rendering/06-fxaa/ex2.cs"
+  hints={[
+    "縁の向きは、上下の違いと左右の違いを比べて決めます。次に、真ん中と向こう側の間の線を、縁に沿って両方へ進みます。線の明るさが二つの平均から大きく離れた所が、段の端です。",
+    "FindEdge は、本文の horizontal と vertical を求め、horizontal が vertical 以上なら横の縁です。横なら上と下、縦なら右と左で真ん中との差の大きさを比べ、上か右の差が小さいときだけ、Side を −1 にします。FindEnd は、Steps の歩幅を順に足しながら ReadLine で線の明るさを読み、平均との差の大きさが Gradient の 4 分の 1 以上なら、距離と差を返します。見つからなければ、Guess を足した距離と最後の差を返します。GetEdgeBlend は、近い方の端の差が 0 以上かと、真ん中と平均の差が 0 以上かを比べ、同じなら 0、違えば 0.5 − 近い距離 ÷ 距離の合計です。Resolve は、二つの量の大きい方だけ、向こう側へずらして読みます。",
+  ]}
+>
+
+縁の向きと向こう側を決める `FindEdge`、縁に沿って端を探す `FindEnd`、混ぜる量を決める `GetEdgeBlend`、混ざった明るさを読む `Resolve` を書いてください。
+
+`模様1` 〜 `模様4` は、3 × 3 の明るさから、縁の向きと向こう側だけを決めます。`段` は、8画素ごとに1画素ずつ下がる階段で、下側が明るい絵です。`明るい側 7番目` は、長さ8の段の左から7番目の画素です。右の端まで2.5画素、左の端まで6.5画素なので、混ぜる量は0.222になります。同じ段でも左寄りの画素では、近い端の先で縁が画素から離れていくので、混ぜません。`暗い側` は、縁の向こう側の画素です。`縦の段` は、同じ絵の縦と横を入れ替えたものです。`縦の段 暗い側` では、縁の向こう側が左になるので、左へずらして読みます。
+
+`長い段` では、右の端は2.5画素先にありますが、左の端は見つかりません。標準の品質では10回進んだ20.5画素に8を足し、`低品質` では4回進んだ8.5画素に12を足して見積もります。`点` では縦と横の違いが同じなので横の縁とし、上と下の差も同じなので上を選びます。
+
+各行の `量` は縁から決めた量、`色` は、まわりの平均から決めた量（`点` は0.5、`段 平均0.3` は0.3、ほかは0）と比べて、大きい方だけずらして読んだ明るさです。この明るさが、ならした縁の画素になります。
+
+**期待される出力**
+
+```text
+模様1 縦 左
+模様2 横 上
+模様3 横 上
+模様4 縦 左
+[段 明るい側 7番目]
+横 上 量0.222 色0.778
+[段 明るい側 2番目]
+横 上 量0.000 色1.000
+[段 暗い側 2番目]
+横 下 量0.222 色0.222
+[段 暗い側 7番目]
+横 下 量0.000 色0.000
+[段 平均0.3]
+横 上 量0.222 色0.700
+[灰色の段]
+横 上 量0.222 色0.889
+[縦の段]
+縦 右 量0.222 色0.778
+[縦の段 暗い側]
+縦 左 量0.222 色0.222
+[上が明るい段]
+横 下 量0.222 色0.778
+[長い段]
+横 上 量0.419 色0.581
+[長い段 低品質]
+横 上 量0.391 色0.609
+[点]
+横 上 量0.000 色0.500
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. 真ん中の明るさ 0.6、上・右・下も 0.6、左が 0.65 です。既定のしきい値（0.0312 と 0.063）で、この画素は処理されますか。
 2. 1画素だけ明るさ 1 の点があり、まわり8画素は 0 です。`Subpixel Blending` 0.5 のとき、まわりの平均から求める混ぜる量はいくつですか。

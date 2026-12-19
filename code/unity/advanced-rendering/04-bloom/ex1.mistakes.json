@@ -1,0 +1,20 @@
+[
+  { "name": "やわらかさを、しきい値に掛けずに引いた数にした", "replace": { "threshold * soft;": "threshold - soft;" } },
+  { "name": "残し始める明るさを、しきい値のままにした", "replace": { "threshold - knee": "threshold" } },
+  { "name": "残し始める明るさを、しきい値より上にした", "replace": { "threshold - knee": "threshold + knee" } },
+  { "name": "幅を knee の1倍にした", "replace": { "2 * knee": "knee" } },
+  { "name": "やわらかさ 0 で、0 で割った", "replace": { "0.25f / (knee + Tiny)": "0.25f / knee" } },
+  { "name": "4 で割り忘れた", "replace": { "0.25f / (knee + Tiny)": "1 / (knee + Tiny)" } },
+  { "name": "明るさに、赤だけを使った", "replace": { "MathF.Max(color.R, MathF.Max(color.G, color.B))": "color.R" } },
+  { "name": "明るさに、三つの平均を使った", "replace": { "MathF.Max(color.R, MathF.Max(color.G, color.B))": "(color.R + color.G + color.B) / 3" } },
+  { "name": "明るさに、一番小さい成分を使った", "replace": { "MathF.Max(color.R, MathF.Max(color.G, color.B))": "MathF.Min(color.R, MathF.Min(color.G, color.B))" } },
+  { "name": "やわらかい分を、下で止めていない", "replace": { "Math.Clamp(brightness - Start, 0, Width)": "MathF.Min(brightness - Start, Width)" } },
+  { "name": "やわらかい分を、上で止めていない", "replace": { "Math.Clamp(brightness - Start, 0, Width)": "MathF.Max(brightness - Start, 0)" } },
+  { "name": "やわらかい分を二乗し忘れた", "replace": { "soft * soft * Scale": "soft * Scale" } },
+  { "name": "しきい値を超えた分だけを使った", "replace": { "MathF.Max(soft, brightness - Threshold)": "MathF.Max(0, brightness - Threshold)" } },
+  { "name": "やわらかい分だけを使った", "replace": { "MathF.Max(soft, brightness - Threshold)": "soft" } },
+  { "name": "小さい方を残した", "replace": { "MathF.Max(soft, brightness - Threshold)": "MathF.Min(soft, brightness - Threshold)" } },
+  { "name": "元の明るさで割らずに、色に掛けた", "replace": { "kept / MathF.Max(brightness, Tiny)": "kept" } },
+  { "name": "明るさが 0 のときに、そのまま割った", "replace": { "MathF.Max(brightness, Tiny)": "brightness" } },
+  { "name": "やわらかさに、しきい値を掛け忘れた", "replace": { "threshold * soft;": "soft;" } }
+]

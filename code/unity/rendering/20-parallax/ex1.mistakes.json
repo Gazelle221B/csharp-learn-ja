@@ -1,0 +1,20 @@
+[
+  { "name": "接線空間に直さず、世界の向きのまま使った", "replace": { "ToTangent(toCamera).Normalized()": "toCamera.Normalized()" } },
+  { "name": "接線と従法線を取り違えた", "replace": { "Vector3.Dot(toCamera, Tangent),\n            Vector3.Dot(toCamera, Binormal)": "Vector3.Dot(toCamera, Binormal),\n            Vector3.Dot(toCamera, Tangent)" } },
+  { "name": "面から離れる分に、従法線を使った", "replace": { "Vector3.Dot(toCamera, Normal)": "Vector3.Dot(toCamera, Binormal)" } },
+  { "name": "見る向きの長さを 1 にしていない", "replace": { "ToTangent(toCamera).Normalized()": "ToTangent(toCamera)" } },
+  { "name": "高さ 0 を、面そのものにした", "replace": { "(height - 0.5f)": "height" } },
+  { "name": "高い所と低い所で、ずれる向きを逆にした", "replace": { "(height - 0.5f)": "(0.5f - height)" } },
+  { "name": "低い所をずらしていない", "replace": { "(height - 0.5f)": "MathF.Max(height - 0.5f, 0)" } },
+  { "name": "強さを掛け忘れた", "replace": { "(height - 0.5f) * Strength": "(height - 0.5f)" } },
+  { "name": "高さに強さを掛けてから 0.5 を引いた", "replace": { "(height - 0.5f) * Strength": "(height * Strength - 0.5f)" } },
+  { "name": "Bias を足し忘れた", "replace": { "view.Z + Bias": "view.Z" } },
+  { "name": "Z に Bias を掛けた", "replace": { "view.Z + Bias": "view.Z * Bias" } },
+  { "name": "Z で割り忘れた", "replace": { "limited ? 1 : view.Z + Bias": "1" } },
+  { "name": "Limited でも割った", "replace": { "limited ? 1 : view.Z + Bias": "view.Z + Bias" } },
+  { "name": "Limited で、Bias だけで割った", "replace": { "limited ? 1 : view.Z + Bias": "limited ? Bias : view.Z + Bias" } },
+  { "name": "細部のずれを、元の画像と同じにした", "replace": { "new Vector2(offset.X * detail.X / main.X,\n            offset.Y * detail.Y / main.Y)": "offset" } },
+  { "name": "タイリングの割り算を逆にした", "replace": { "offset.X * detail.X / main.X,\n            offset.Y * detail.Y / main.Y": "offset.X * main.X / detail.X,\n            offset.Y * main.Y / detail.Y" } },
+  { "name": "元のタイリングで割り忘れた", "replace": { "offset.X * detail.X / main.X,\n            offset.Y * detail.Y / main.Y": "offset.X * detail.X,\n            offset.Y * detail.Y" } },
+  { "name": "接線との内積の代わりに、世界の X を使った", "replace": { "Vector3.Dot(toCamera, Tangent)": "toCamera.X" } }
+]

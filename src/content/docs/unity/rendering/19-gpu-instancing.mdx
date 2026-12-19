@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 32
 module:
-  minutes: 70
+  minutes: 80
   level: 中級
   objectives:
     - 1つずつ描く場合、SRP Batcher、GPU インスタンシングで、描く命令と描く前の準備の回数がどう変わるかを説明できる
@@ -32,7 +32,7 @@ references:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import inputSource from '../../../../../unity/Assets/Rendering/19-gpu-instancing/Shaders/MyInput.hlsl?raw';
@@ -135,6 +135,56 @@ sphereRenderers[i].SetPropertyBlock(block);
 | SRP Batcher ＋ 物ごとの色 | 1003 | 1003 |
 | SRP Batcher とインスタンシング ＋ 物ごとの色 | 8 | 8 |
 | インスタンシング ＋ 物ごとの色 | 8 | 8 |
+
+<Exercise
+  id="unity-rendering-19-ex1"
+  title="描き方を選んで、命令と準備を数える"
+  starter="unity/rendering/19-gpu-instancing/ex1.starter.cs"
+  solution="unity/rendering/19-gpu-instancing/ex1.cs"
+  hints={[
+    "SRP Batcher が使える物には、先に SRP Batcher を使います。物ごとの色を入れた物は、SRP Batcher から外れます。インスタンシングの命令の数は、最後の表が半端でも1回と数えます。",
+    "ChoosePath は、SRP Batcher がオンで、物ごとの色がなければ SrpBatcher です。次に、インスタンシングがオンなら Instancing、残りは Single です。CountDraws は、Instancing なら物の数を PerTable で割って切り上げ、ほかは物の数です。整数どうしで割ると端数が消えるので、小数にしてから MathF.Ceiling を使います。CountSetups は、Instancing なら描く命令と同じ数です。ほかは、物ごとの色があるときだけ物の数で、なければ 1 です。",
+  ]}
+>
+
+設定から描き方を選ぶ `ChoosePath`、描く命令を数える `CountDraws`、描く前の準備を数える `CountSetups` を書いてください。
+
+`S` は SRP Batcher、`I` はインスタンシング、`色` は物ごとの色です。「設定」では、1000個の球を、上の表と同じ7通りの設定で描きます。左が描く命令、右が描く前の準備の数です。
+
+この演習では、球だけを数えます。1回のインスタンシングの表には250個まで入るとします。準備は、同じ設定が続く間は1回で済み、インスタンシングでは命令ごとに1回、SRP Batcher から外れて1つずつ描く球では1個ごとに1回とします。上の表のテストの数には床なども入っているので、少し違います。
+
+「数を変える」は、インスタンシングで描く命令の数です。250個までは1回で描け、251個目から2回目の命令が要ります。「混ざった場面」では、色を入れた球だけが SRP Batcher から外れ、残りは SRP Batcher のまま描かれます。Unity では、この数がプロファイラーの `Draw Calls Count` と `SetPass Calls Count` に表れます。
+
+**期待される出力**
+
+```text
+[設定]
+なし Single
+  命令1000 準備1
+S SrpBatcher
+  命令1000 準備1
+I Instancing
+  命令4 準備4
+S+I SrpBatcher
+  命令1000 準備1
+S+色 Single
+  命令1000 準備1000
+S+I+色 Instancing
+  命令4 準備4
+I+色 Instancing
+  命令4 準備4
+[数を変える]
+1個 命令1 準備1
+249個 命令1 準備1
+250個 命令1 準備1
+251個 命令2 準備2
+700個 命令3 準備3
+[混ざった場面]
+色なし300個 命令300 準備1
+色あり400個 命令2 準備2
+```
+
+</Exercise>
 
 ## 番号で表を読む
 
@@ -253,7 +303,63 @@ Unity 6 には、同じ物を GPU の側でまとめて管理して描く **GPU 
 <details><summary>Scripts/Rendering19Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/Rendering19Scene.cs" /></details>
 <details><summary>Editor/MyLightingShaderGUI.cs</summary><Code code={guiSource} lang="csharp" title="Editor/MyLightingShaderGUI.cs" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-rendering-19-ex2"
+  title="番号で、表の行を読む"
+  starter="unity/rendering/19-gpu-instancing/ex2.starter.cs"
+  solution="unity/rendering/19-gpu-instancing/ex2.cs"
+  hints={[
+    "命令を分けると、どの命令でもインスタンスの番号は 0 から始まります。だから表には、その命令で描く物だけを、はじめの位置から順に並べます。最後の命令は、残りの数だけを描きます。",
+    "Split は、start を 0 から max ずつ増やす for 文で、start が物の数より小さい間だけ、max と残りの数を Math.Min で比べ、小さい方を数にして足します。MakeTable は、その命令で描く球の数 batch.Count だけ行を作り、i 行目に start ＋ i 番目の物を使います。色は、物ごとの Tint が null なら materialTint です。ColorSpace が Linear のときは、どちらの色も ToLinear で直します。GetLeft と GetTint は、渡された番号の行を読みます。GetLeft は、行の X から、球の半分の幅の 0.5 を引きます。",
+  ]}
+>
+
+たくさんの物を命令に分ける `Split`、物ごとの値の表を作る `MakeTable`、番号の行を読む `GetLeft` と `GetTint` を書いてください。
+
+「分け方」は、`Graphics.RenderMeshInstanced` に渡す「はじめの位置」と「数」です。1回に511個までなので、1022個ならちょうど2回、1023個なら3回に分かれます。
+
+「描いた球」では、7個の球を、1回に3個までとして描きます。この数は、動きを見やすくするための小さい例です。`番号` は、GPU が命令ごとに0から付けるインスタンスの番号です。`左` は球の左端の位置で、物の行列の代わりに、表の `X` から半分の幅の0.5を引いて求めます。`Tint` が `null` の球には物ごとの色がないので、マテリアルの色0.9を行に入れます。はじめの球の `Tint` は0です。0は黒という色で、`null` とは違うので、そのまま行に入れます。
+
+「色を直す」は、プロジェクトの Color Space が Linear のときです。`SetVectorArray` は数をそのまま渡すので、表に入れる前に `ToLinear` で直します。直し忘れると、ゲームオブジェクトで描いた球より明るくなります。
+
+**期待される出力**
+
+```text
+[分け方]
+200個
+  0番から200個
+511個
+  0番から511個
+1000個
+  0番から511個
+  511番から489個
+1022個
+  0番から511個
+  511番から511個
+1023個
+  0番から511個
+  511番から511個
+  1022番から1個
+[描いた球]
+番号0 左-4.5 色0.000
+番号1 左1.5 色0.200
+番号2 左4.5 色0.900
+番号0 左-1.5 色0.400
+番号1 左2.5 色0.900
+番号2 左-0.5 色0.600
+番号0 左6.5 色0.700
+[色を直す]
+番号0 左1.5 色0.033
+番号1 左4.5 色0.787
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. SRP Batcher がオンのまま、1000 個の球に `MaterialPropertyBlock` で色を入れました。描く前の準備を減らすには、何をオンにすればよいですか。
 2. 1回のインスタンシングで 250 個まで描けるとき、700 個の球は何回の命令で描けますか。

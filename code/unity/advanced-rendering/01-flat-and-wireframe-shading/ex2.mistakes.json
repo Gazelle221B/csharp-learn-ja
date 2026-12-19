@@ -1,0 +1,19 @@
+[
+  { "name": "下隣との差を足し忘れた", "replace": { "MathF.Abs(dx.Z) + MathF.Abs(dy.Z)": "MathF.Abs(dx.Z)" } },
+  { "name": "下の辺で、右隣との差だけを使った", "replace": { "MathF.Abs(dx.Y) + MathF.Abs(dy.Y)": "MathF.Abs(dx.Y)" } },
+  { "name": "大きさにせず、負の差のまま足した", "replace": { "MathF.Abs(dx.Z) + MathF.Abs(dy.Z)": "dx.Z + dy.Z" } },
+  { "name": "差ではなく、隣の値そのものを使った", "replace": { "dx = right - here": "dx = right" } },
+  { "name": "0 より小さい t を止めていない", "replace": { "Math.Clamp((x - a) / (b - a), 0, 1)": "MathF.Min((x - a) / (b - a), 1)" } },
+  { "name": "1 より大きい t を止めていない", "replace": { "Math.Clamp((x - a) / (b - a), 0, 1)": "MathF.Max((x - a) / (b - a), 0)" } },
+  { "name": "まっすぐな変わり方にした", "replace": { "t * t * (3 - 2 * t)": "t" } },
+  { "name": "t の二乗だけを返した", "replace": { "t * t * (3 - 2 * t)": "t * t" } },
+  { "name": "a を引き忘れた", "replace": { "(x - a) / (b - a)": "x / (b - a)" } },
+  { "name": "1画素の変化量の代わりに、決まった値 0.01 を掛けた", "replace": { "delta * wire.Thickness,\n            delta * wire.Thickness + delta * wire.Smoothing": "0.01f * wire.Thickness,\n            0.01f * wire.Thickness + 0.01f * wire.Smoothing" } },
+  { "name": "面の色の始まりに、太さの分の代わりに 0.0001 を足した", "replace": { "delta * wire.Thickness + delta * wire.Smoothing": "delta * wire.Smoothing + 0.0001f" } },
+  { "name": "太さとなめらかさを取り違えた", "replace": { "delta * wire.Thickness,\n            delta * wire.Thickness + delta * wire.Smoothing": "delta * wire.Smoothing,\n            delta * wire.Smoothing + delta * wire.Thickness" } },
+  { "name": "一番大きい値を選んだ", "replace": { "return MathF.Min(Step(barys.X, deltas.X), MathF.Min(": "return MathF.Max(Step(barys.X, deltas.X), MathF.Max(" } },
+  { "name": "右の辺を調べていない", "replace": { "MathF.Min(\n            Step(barys.Y, deltas.Y), Step(barys.Z, deltas.Z))": "Step(barys.Y, deltas.Y)" } },
+  { "name": "三つの割合を掛け合わせた", "replace": { "return MathF.Min(Step(barys.X, deltas.X), MathF.Min(\n            Step(barys.Y, deltas.Y), Step(barys.Z, deltas.Z)));": "return Step(barys.X, deltas.X) * Step(barys.Y, deltas.Y) * Step(barys.Z, deltas.Z);" } },
+  { "name": "線の色と面の色を逆に混ぜた", "replace": { "wireColor + (albedo - wireColor) * face": "albedo + (wireColor - albedo) * face" } },
+  { "name": "線の色に、面の色をそのまま足した", "replace": { "(albedo - wireColor) * face": "albedo * face" } }
+]

@@ -1,0 +1,21 @@
+[
+  { "name": "カメラの位置を引き忘れた", "replace": { "position - Position;": "position;" } },
+  { "name": "引く順番を逆にした", "replace": { "position - Position": "Position - position" } },
+  { "name": "深度と距離を逆に選んだ", "replace": { "? offset.Length()\n            : Vector3.Dot(offset, Forward)": "? Vector3.Dot(offset, Forward)\n            : offset.Length()" } },
+  { "name": "いつも距離で測った", "replace": { ": Vector3.Dot(offset, Forward)": ": offset.Length()" } },
+  { "name": "カメラの向きを使わず、Z の差を深度にした", "replace": { "Vector3.Dot(offset, Forward)": "offset.Z" } },
+  { "name": "距離を二乗のまま使った", "replace": { "offset.Length()": "Vector3.Dot(offset, offset)" } },
+  { "name": "Near を引き忘れた", "replace": { "depth - Near": "depth" } },
+  { "name": "負の値を 0 で止めていない", "replace": { "MathF.Max(depth - Near, 0)": "(depth - Near)" } },
+  { "name": "0 の代わりに Near で止めた", "replace": { "MathF.Max(depth - Near, 0)": "MathF.Max(depth - Near, Near)" } },
+  { "name": "負の値を、正の値にひっくり返した", "replace": { "MathF.Max(depth - Near, 0)": "MathF.Abs(depth - Near)" } },
+  { "name": "透ける物にも、霧のパスを使った", "replace": { "deferred && !thing.Transparent": "deferred" } },
+  { "name": "Forward の不透明な物にも、霧のパスを使った", "replace": { "deferred && !thing.Transparent": "!thing.Transparent" } },
+  { "name": "不透明と透ける物を逆にした", "replace": { "!thing.Transparent": "thing.Transparent" } },
+  { "name": "正射影でも霧のパスを使った", "replace": { "if (Orthographic) return null;": "" } },
+  { "name": "透視と正射影を逆にした", "replace": { "if (Orthographic)": "if (!Orthographic)" } },
+  { "name": "Deferred の不透明な物にも、距離を使った", "replace": { "GetCoordinate(thing.Position, false)": "GetCoordinate(thing.Position, thing.FogByDistance)" } },
+  { "name": "自分のシェーダーで、距離の設定を無視した", "replace": { "GetCoordinate(thing.Position, thing.FogByDistance)": "GetCoordinate(thing.Position, false)" } },
+  { "name": "カメラの上下の向きを、内積に入れ忘れた", "replace": { "Vector3.Dot(offset, Forward)": "offset.X * Forward.X + offset.Z * Forward.Z" } },
+  { "name": "深度だけを 0 で止めて、距離は負のままにした", "replace": { "return MathF.Max(depth - Near, 0);": "return byDistance ? depth - Near : MathF.Max(depth - Near, 0);" } }
+]

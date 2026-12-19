@@ -1,0 +1,17 @@
+[
+  { "name": "物ごとの色があっても、SRP Batcher を使った", "replace": { "SrpBatcher && !PerObjectColor": "SrpBatcher" } },
+  { "name": "SRP Batcher がオフでも使った", "replace": { "SrpBatcher && !PerObjectColor": "!PerObjectColor" } },
+  { "name": "インスタンシングを先に調べた", "replace": { "if (SrpBatcher && !PerObjectColor) return Path.SrpBatcher;\n        if (Instancing) return Path.Instancing;": "if (Instancing) return Path.Instancing;\n        if (SrpBatcher && !PerObjectColor) return Path.SrpBatcher;" } },
+  { "name": "外れた球を、まとめて描かなかった", "replace": { "if (Instancing) return Path.Instancing;": "if (Instancing && !PerObjectColor) return Path.Instancing;" } },
+  { "name": "インスタンシングを使っていない", "replace": { "if (Instancing) return Path.Instancing;": "" } },
+  { "name": "SRP Batcher で、描く命令も1回にした", "replace": { "!= Path.Instancing) return count;": "!= Path.Instancing) return ChoosePath() == Path.SrpBatcher ? 1 : count;" } },
+  { "name": "整数どうしで割って、端数を捨てた", "replace": { "(int)MathF.Ceiling(count / (float)PerTable)": "count / PerTable" } },
+  { "name": "ちょうど割り切れるときも、1回足した", "replace": { "(int)MathF.Ceiling(count / (float)PerTable)": "count / PerTable + 1" } },
+  { "name": "切り上げずに四捨五入した", "replace": { "MathF.Ceiling": "MathF.Round" } },
+  { "name": "インスタンシングを、いつも1回で描いた", "replace": { "(int)MathF.Ceiling(count / (float)PerTable)": "1" } },
+  { "name": "SRP Batcher でも、1個ごとに準備した", "replace": { "PerObjectColor ? count : 1": "SrpBatcher || PerObjectColor ? count : 1" } },
+  { "name": "インスタンシングの準備を1回にした", "replace": { "return CountDraws(count);": "return 1;" } },
+  { "name": "インスタンシングで、1個ごとに準備した", "replace": { "return CountDraws(count);": "return count;" } },
+  { "name": "外れた球の準備を、1回で済ませた", "replace": { "PerObjectColor ? count : 1": "1" } },
+  { "name": "同じマテリアルでも、1個ごとに準備した", "replace": { "PerObjectColor ? count : 1": "count" } }
+]

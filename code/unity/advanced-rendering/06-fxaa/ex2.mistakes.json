@@ -1,0 +1,21 @@
+[
+  { "name": "縦と横の判定を逆にした", "replace": { "horizontal >= vertical": "horizontal < vertical" } },
+  { "name": "縦と横の違いが同じとき、縦の縁にした", "replace": { "horizontal >= vertical": "horizontal > vertical" } },
+  { "name": "真ん中の違いを、2倍にし忘れた", "replace": { "MathF.Abs(n + s - 2 * m) * 2": "MathF.Abs(n + s - 2 * m)", "MathF.Abs(e + w - 2 * m) * 2": "MathF.Abs(e + w - 2 * m)" } },
+  { "name": "両わきの違いを足し忘れた", "replace": { "\n            + MathF.Abs(ne + se - 2 * e) + MathF.Abs(nw + sw - 2 * w)": "", "\n            + MathF.Abs(ne + nw - 2 * n) + MathF.Abs(se + sw - 2 * s)": "" } },
+  { "name": "差の小さい方を、向こう側にした", "replace": { "up < down": "up > down" } },
+  { "name": "上下の差が同じとき、下を選んだ", "replace": { "up < down": "up <= down" } },
+  { "name": "歩幅を足さずに、置き換えた", "replace": { "distance += step": "distance = step" } },
+  { "name": "平均からの差が、ちょうど 4 分の 1 なら進み続けた", "replace": { "MathF.Abs(delta) >= edge.Gradient * 0.25f": "MathF.Abs(delta) > edge.Gradient * 0.25f" } },
+  { "name": "明るくなる端だけを探した", "replace": { "MathF.Abs(delta) >= edge": "delta >= edge" } },
+  { "name": "縁の差の大きさを見ずに決まった値と比べた", "replace": { "edge.Gradient * 0.25f": "0.25f" } },
+  { "name": "縁の線ではなく、向こう側の明るさと比べた", "replace": { "direction * distance) - average": "direction * distance) - edge.Opposite" } },
+  { "name": "見つからないとき、見積もりの距離を足し忘れた", "replace": { "distance + Quality.Guess": "distance" } },
+  { "name": "どちらの向きにも、右へ進んだ", "replace": { "direction * distance": "distance" } },
+  { "name": "遠い方の端を使った", "replace": { "p.Distance <= n.Distance ? p : n": "p.Distance <= n.Distance ? n : p" } },
+  { "name": "明るさの変わり方を確かめずに混ぜた", "replace": { "if (near.Delta >= 0 == isBright) return 0;": "" } },
+  { "name": "変わり方が違う側で、混ぜるのをやめた", "replace": { "near.Delta >= 0 == isBright": "near.Delta >= 0 != isBright" } },
+  { "name": "二つの量の、小さい方を使った", "replace": { "MathF.Max(pixelBlend,": "MathF.Min(pixelBlend," } },
+  { "name": "縁の向こうと反対の側へずらした", "replace": { "edge.Side * blend": "-edge.Side * blend" } },
+  { "name": "縦の縁では、いつも右へずらした", "replace": { "Image.Read(x + shift, y)": "Image.Read(x + blend, y)" } }
+]

@@ -1,0 +1,18 @@
+[
+  { "name": "タイリングとオフセットを使わずに読んだ", "replace": { "GetHeight(TransformTex(vertex.Uv))": "GetHeight(vertex.Uv)" } },
+  { "name": "タイリングを掛け忘れた", "replace": { "uv.X * Tiling.X + Offset.X,\n            uv.Y * Tiling.Y + Offset.Y": "uv.X + Offset.X,\n            uv.Y + Offset.Y" } },
+  { "name": "オフセットを足し忘れた", "replace": { "uv.X * Tiling.X + Offset.X,\n            uv.Y * Tiling.Y + Offset.Y": "uv.X * Tiling.X,\n            uv.Y * Tiling.Y" } },
+  { "name": "オフセットの縦と横を取り違えた", "replace": { "uv.X * Tiling.X + Offset.X,\n            uv.Y * Tiling.Y + Offset.Y": "uv.X * Tiling.X + Offset.Y,\n            uv.Y * Tiling.Y + Offset.X" } },
+  { "name": "法線の長さをそろえずに動かした", "replace": { "vertex.Normal.Normalized()": "vertex.Normal" } },
+  { "name": "動かした後の頂点に、元の法線を残した", "replace": { "Normal = normal": "Normal = vertex.Normal" } },
+  { "name": "高さ 0 を、動かさない高さにした", "replace": { "(height - 0.5f)": "height" } },
+  { "name": "高い所を内へ動かした", "replace": { "(height - 0.5f)": "(0.5f - height)" } },
+  { "name": "低い所を動かさなかった", "replace": { "(height - 0.5f)": "MathF.Max(height - 0.5f, 0)" } },
+  { "name": "強さを掛け忘れた", "replace": { "(height - 0.5f) * Strength": "(height - 0.5f)" } },
+  { "name": "強さを掛けてから 0.5 を引いた", "replace": { "(height - 0.5f) * Strength": "height * Strength - 0.5f" } },
+  { "name": "いつも真上へ動かした", "replace": { "normal * displacement": "new Vector3(0, displacement, 0)" } },
+  { "name": "元の位置を足し忘れた", "replace": { "vertex.Position + normal * displacement": "normal * displacement" } },
+  { "name": "影のパスで、頂点を動かさなかった", "replace": { "return Displace(vertex).Position;": "return vertex.Position;" } },
+  { "name": "影のパスで、タイリングを使い忘れた", "replace": { "return Displace(vertex).Position;": "return (this with { Tiling = new Vector2(1, 1) }).Displace(vertex).Position;" } },
+  { "name": "Z の向きに動かし忘れた", "replace": { "normal * displacement": "new Vector3(normal.X * displacement,\n                normal.Y * displacement, 0)" } }
+]

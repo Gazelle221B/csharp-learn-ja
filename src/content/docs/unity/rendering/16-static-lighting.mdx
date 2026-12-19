@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 29
 module:
-  minutes: 80
+  minutes: 90
   level: 中級
   objectives:
     - Light Mode を Baked にし、動かない物の光をライトマップに焼ける
@@ -30,7 +30,7 @@ references:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import inputSource from '../../../../../unity/Assets/Rendering/16-static-lighting/Shaders/MyInput.hlsl?raw';
@@ -98,6 +98,39 @@ half3 BakedDiffuse(Interpolators i, float3 normalWS)
 ```
 
 Baked の光は、ゲーム中の光の一覧に入りません。だから、毎フレームの光の計算（`GetMainLight` と `LightingPhysicallyBased`）は、そのまま書いておいても何も足しません。テストでは、自作シェーダーと URP の Lit で同じ場面を焼き、床・壁・箱の明るさの差は 0.000 でした。
+
+<Exercise
+  id="unity-rendering-16-ex1"
+  title="焼いた光を読んで、面の明るさを決める"
+  starter="unity/rendering/16-static-lighting/ex1.starter.cs"
+  solution="unity/rendering/16-static-lighting/ex1.cs"
+  hints={[
+    "ライトマップを持つ物と持たない物では、光源から直接来ない光の読み先が違います。使うのは、どちらか一方だけです。Baked の光はもう画像に入っているので、ゲーム中にもう一度足しません。",
+    "ToLightmap は、第2回の Tiling と Offset と同じ順です。U には ST の X を掛けて Z を足し、V には Y を掛けて W を足します。GetIndirect は、HasLightmap が true なら ToLightmap の結果を SampleLightmap に渡し、false なら Probe を返します。GetBrightness は、GetIndirect の値から始め、Mode が Baked でない光の強さだけを foreach で足し、最後に面の色を掛けます。",
+  ]}
+>
+
+UV2 をライトマップの中の場所に直す `ToLightmap`、光源から直接来ない光を選ぶ `GetIndirect`、面の明るさを求める `GetBrightness` を書いてください。
+
+`ST` は `unity_LightmapST` です。`X` と `Y` が大きさ、`Z` と `W` がずらす量です。`球` は動く物なので、ライトマップを持ちません。代わりに、`SampleSH` で読む環境光の値が `Probe` に入っています。色はどれも灰色なので、1つの数で表します。光は、どの面にも正面から当たるとします。
+
+「明るさ」の数は、左から順に、Baked の光だけがあるとき、その光を消したとき、毎フレーム計算する Realtime の光を足したときです。Baked の光は、あってもなくても結果が変わりません。この値が、画素の色になります。Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[ライトマップの場所]
+床 u0.350 v0.420
+壁 u0.750 v0.350
+箱 u0.670 v0.730
+[明るさ]
+床 0.520 0.520 0.880
+壁 0.075 0.075 0.300
+箱 0.330 0.330 0.600
+球 0.140 0.140 0.455
+```
+
+</Exercise>
 
 ## 跳ね返った光と Meta パス
 
@@ -183,7 +216,71 @@ URP 17.6 では、キーワードは `LIGHTMAP_ON` と `DIRLIGHTMAP_COMBINED` �
 <details><summary>Editor/StaticLightingSceneBuilder.cs</summary><Code code={builderSource} lang="csharp" title="Editor/StaticLightingSceneBuilder.cs" /></details>
 <details><summary>Editor/MyLightingShaderGUI.cs</summary><Code code={guiSource} lang="csharp" title="Editor/MyLightingShaderGUI.cs" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-rendering-16-ex2"
+  title="焼くときの答えと、向き、プローブ"
+  starter="unity/rendering/16-static-lighting/ex2.starter.cs"
+  solution="unity/rendering/16-static-lighting/ex2.cs"
+  hints={[
+    "Meta パスは、光を焼く Unity に面の色と発光を答えます。この演習では、焼くと決めた物だけが発光を答えるようにします。向きつきのライトマップでは、法線が光の来る向きに近いほど明るくします。プローブは、近い方ほど大きい割合で混ぜます。",
+    "GetMetaAlbedo は、Specular に Roughness と 0.5 を掛けて Diffuse に足します。GetMetaEmission は、GI が Baked なら Emission、ほかは黒です。SampleDirectional は、向きの三成分から 0.5 を引いたものと法線の Vector3.Dot に 0.5 を足し、明るさを掛け、W で割ります。W が 0.0001 より小さいときは、MathF.Max で 0.0001 にします。BlendProbes は、左のプローブからの遠さを二つの間隔で割り、Math.Clamp で 0〜1 に収めて、その割合で右の明るさを混ぜます。",
+  ]}
+>
+
+焼くときに面が答える `GetMetaAlbedo` と `GetMetaEmission`、向きの画像を使って明るさを変える `SampleDirectional`、動く球の明るさを決める `BlendProbes` を書いてください。
+
+「Meta」は、面の色と発光です。つやの色（`Specular`）にざらざらの度合い（`Roughness`）と0.5を掛けて、拡散の色に足します。発光は、`Global Illumination` が Baked の物だけが答え、ほかは黒にします。Unity では、Meta パスが発光を返し、それを焼くかどうかは、Unity がこの設定を見て決めます。この演習では、その二つを `GetMetaEmission` にまとめています。
+
+「向き」は、最初の4例が明るさ0.8の所を、法線を変えて読んだ結果です。残りの2例は、とても暗い所を読んだ結果です。向きの画像は、−1〜1の向きを0〜1に直して `X`、`Y`、`Z` にしまってあります。0.5を引くと、半分の長さの向きに戻ります。0.5を引いた三成分を、長さをそろえずそのまま内積に使います。明るさは、次の式で求めます。
+
+明るさ × (法線と「向き − 0.5」の内積 ＋ 0.5) ÷ W
+
+`W` は、平らな面で元の明るさに近くなるように、焼くときに決まる数です。0で割らないように、0.0001より小さい W は0.0001にします。`暗い所` と `Wが小さい` は、どちらも明るさが0.00004で、向きの画像の `X`、`Y`、`Z` が0.5です。`暗い所` の W は0、`Wが小さい` の W は0.00005で、どちらも0.0001で割ります。
+
+「プローブ」は、位置1にある影の中のプローブと、位置5にある日なたのプローブの間を、球が動いたときの明るさです。この演習では、二つの外側へ出た球には、近い方のプローブの値をそのまま使います。この値が、球の `SampleSH` で読む光になります。Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[Meta]
+赤い壁
+  色 0.790,0.120,0.100
+  光 0.000,0.000,0.000
+粗い金
+  色 0.288,0.192,0.064
+  光 0.000,0.000,0.000
+滑らかな金
+  色 0.018,0.012,0.004
+  光 0.000,0.000,0.000
+緑の光
+  色 0.000,0.000,0.000
+  光 0.100,2.000,0.100
+焼かない光
+  色 0.000,0.000,0.000
+  光 0.000,0.000,0.000
+[向き]
+平ら 0.800
+光の方 0.889
+反対 0.569
+奥の方 0.676
+暗い所 0.200
+Wが小さい 0.200
+[プローブ]
+位置0 0.040
+位置1 0.040
+位置2 0.210
+位置4 0.550
+位置5 0.720
+位置7 0.720
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. `unity_LightmapST` が (0.5, 0.5, 0.5, 0) の物の UV2 (0.5, 0.5) は、ライトマップのどこですか。
 2. Baked の光源を消しても、床の明るさが変わらないのはなぜですか。
