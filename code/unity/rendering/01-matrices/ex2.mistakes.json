@@ -1,0 +1,16 @@
+[
+  { "name": "180 でなく 360 で割った", "replace": { "MathF.PI / 180": "MathF.PI / 360" } },
+  { "name": "度のまま三角関数へ渡した", "replace": { "degrees * MathF.PI / 180": "degrees" } },
+  { "name": "Y まわりの sin の符号を逆にした", "replace": { "{ c, 0, s, 0 }, { 0, 1, 0, 0 }, { -s, 0, c, 0 }": "{ c, 0, -s, 0 }, { 0, 1, 0, 0 }, { s, 0, c, 0 }" } },
+  { "name": "Z → X → Y の順にした（Quaternion.Euler と同じ）", "replace": { "Multiply(RotateX(x), Multiply(RotateY(y), RotateZ(z)))": "Multiply(RotateY(y), Multiply(RotateX(x), RotateZ(z)))" } },
+  { "name": "X → Y → Z の順にした", "replace": { "Multiply(RotateX(x), Multiply(RotateY(y), RotateZ(z)))": "Multiply(RotateZ(z), Multiply(RotateY(y), RotateX(x)))" } },
+  { "name": "Y の回転を掛け忘れた", "replace": { "Multiply(RotateY(y), RotateZ(z))": "RotateZ(z)" } },
+  { "name": "写した後にも z を残した", "replace": { "m[2, 2] = 0;": "" } },
+  { "name": "縦にだけ焦点距離を掛け忘れた", "replace": { "m[1, 1] = focalLength;": "m[1, 1] = 1;" } },
+  { "name": "正射影にも焦点距離を掛けた", "replace": { "if (!perspective) return m;\n        m[0, 0] = focalLength;\n        m[1, 1] = focalLength;": "m[0, 0] = focalLength;\n        m[1, 1] = focalLength;\n        if (!perspective) return m;" } },
+  { "name": "w を z + 1 にした", "replace": { "m[3, 3] = 0;": "m[3, 3] = 1;" } },
+  { "name": "w を z でなく 1 のままにした", "replace": { "m[3, 2] = 1;\n        m[3, 3] = 0;": "" } },
+  { "name": "3 行 2 列でなく 2 行 3 列に入れた", "replace": { "m[3, 2] = 1;": "m[2, 3] = 1;" } },
+  { "name": "Y を w で割り忘れた", "replace": { "Row(1) / w": "Row(1)" } },
+  { "name": "w の符号を消した", "replace": { "float w = Row(3);": "float w = MathF.Abs(Row(3));" } }
+]

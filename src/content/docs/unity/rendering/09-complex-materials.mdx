@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 22
 module:
-  minutes: 90
+  minutes: 100
   level: 中級
   objectives:
     - ShaderGUI でマテリアルのインスペクターを自分で描き、シェーダーの CustomEditor で指定できる
@@ -26,7 +26,7 @@ references:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import inputSource from '../../../../../unity/Assets/Rendering/09-complex-materials/Shaders/MyInput.hlsl?raw';
@@ -112,6 +112,64 @@ if (EditorGUI.EndChangeCheck())
 
 テストでは、色の画像の A を 0.3、金属度の画像の A を 0.6、`_Smoothness` を 0.9 にして、球のいちばん明るい点を比べました。`Uniform`（0.9）は 1.000、`Metallic`（0.6 × 0.9）は 0.796、`Albedo`（0.3 × 0.9）は 0.518 で、なめらかなほど光が狭い所に集まって明るくなりました（Gamma の場合。Linear では 1.000、0.521、0.238）。
 
+<Exercise
+  id="unity-rendering-09-ex1"
+  title="画像とキーワードで材質を決める"
+  starter="unity/rendering/09-complex-materials/ex1.starter.cs"
+  solution="unity/rendering/09-complex-materials/ex1.cs"
+  hints={[
+    "画像が入っているかどうかと、キーワードがオンかどうかは別のものです。金属度となめらかさは、画像でなくキーワードを見て決めます。",
+    "SetMetallicMap は、画像が null でないときだけ _METALLIC_MAP をオンにします。SetSource は、二つのキーワードをそれぞれ SetKeyword で、source が同じ名前のときだけオンにします。GetMetallic は、_METALLIC_MAP がオンなら画素の R、オフなら metallic です。GetSmoothness は、_SMOOTHNESS_ALBEDO がオンなら色の画像の A × smoothness、_SMOOTHNESS_METALLIC と _METALLIC_MAP が両方オンなら金属度の画像の A × smoothness、どちらでもなければ smoothness だけです。",
+  ]}
+>
+
+キーワードの切り替えと、`GetMetallic`、`GetSmoothness` を書いてください。キーワードを足したり外したりする `SetKeyword` は用意してあります。
+
+金属度の画像は、画素ごとに R が金属度、A がなめらかさです。画像を入れたら `_METALLIC_MAP` をオンにし、外したらオフに戻します。なめらかさの読み元のキーワードは、二つのうち多くても一つだけがオンになります。
+
+各行は、画素の名前、金属度、なめらかさです。「画像を外す」では、読み元が `Metallic` のままでも読む画像がないので、スライダーの値だけを使います。「キーワードなし」は、インスペクターを通さずに画像だけを入れた場合です。画像があっても読まれません。Unity のマテリアルでも、画像とキーワードがずれると、同じことが起きます。
+
+**期待される出力**
+
+```text
+[はじめ]
+配線 0.20 0.90
+板 0.20 0.90
+部品 0.20 0.90
+[金属度の画像]
+_METALLIC_MAP
+配線 1.00 0.90
+板 0.00 0.90
+部品 0.50 0.90
+[読み元 Albedo]
+_METALLIC_MAP
+_SMOOTHNESS_ALBEDO
+配線 1.00 0.27
+板 0.00 0.72
+部品 0.50 0.45
+[読み元 Metallic]
+_METALLIC_MAP
+_SMOOTHNESS_METALLIC
+配線 1.00 0.81
+板 0.00 0.36
+部品 0.50 0.54
+[画像を外す]
+_SMOOTHNESS_METALLIC
+配線 0.20 0.90
+板 0.20 0.90
+部品 0.20 0.90
+[読み元 Uniform]
+配線 0.20 0.90
+板 0.20 0.90
+部品 0.20 0.90
+[キーワードなし]
+配線 0.70 0.50
+板 0.70 0.50
+部品 0.70 0.50
+```
+
+</Exercise>
+
 ## 発光
 
 部品の明かりや溶岩のように、自分で光る面は、光が当たらなくても色が出ます。この色を**発光**（Emission）と呼びます。発光は、光の計算が全部終わった後に**足す**だけです。
@@ -185,7 +243,62 @@ color += GetEmission(i);
 <details><summary>Scripts/Rendering09Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/Rendering09Scene.cs" /></details>
 <details><summary>Editor/MyLightingShaderGUI.cs</summary><Code code={guiSource} lang="csharp" title="Editor/MyLightingShaderGUI.cs" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-rendering-09-ex2"
+  title="発光を足し、使う形を数える"
+  starter="unity/rendering/09-complex-materials/ex2.starter.cs"
+  solution="unity/rendering/09-complex-materials/ex2.cs"
+  hints={[
+    "発光は、光の強さを掛け終わった後の色に足します。画面で1に止めるのは、最後だけです。使う形は、キーワードのオンとオフの組み合わせが同じマテリアルを、一つにまとめて数えます。",
+    "GetEmission は、EmissionMap が null なら EmissionColor、違えば画像と EmissionColor を掛けた色です。Shade は、Lit に光の強さを掛け、GetEmission を足します。ToScreen は、三成分それぞれを Math.Min で 1 以下にします。CountUsed は、Distinct で同じ組み合わせを除き、Count で数えます。CountAll は、1 から始めて、行ごとの形の数を全部掛けます。",
+  ]}
+>
+
+発光の色、光の計算との足し算、画面の値、シェーダーの形の数を書いてください。
+
+「計算」は、光の分に発光を足した値、「画面」は、HDR を使わない画面に出る値です。各行は赤、緑、青です。光の強さが0でも、発光の分は残ります。発光の画像が黒い画素は光りません。発光の色は1より大きくでき、画面でだけ1に止まります。
+
+最後に、キーワードの切り替えでできるシェーダーの形を数えます。`shader_feature` は、マテリアルで使われている形だけを作ります。同じ形を使うマテリアルが何枚あっても、形は一つです。`multi_compile` は、行ごとの選び方を全部掛け合わせた数だけ作ります。`_METALLIC_MAP` は2通り、なめらかさの読み元は3通り、`_EMISSION_MAP` は2通りです。この差が、Unity の書き出しにかかる時間と、アプリの大きさに効きます。Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[発光なし]
+計算 0.10,0.50,0.20
+画面 0.10,0.50,0.20
+[部品]
+計算 0.30,1.20,1.70
+画面 0.30,1.00,1.00
+[部品 光なし]
+計算 0.20,0.70,1.50
+画面 0.20,0.70,1.00
+[板 画像が黒]
+計算 0.05,0.25,0.10
+画面 0.05,0.25,0.10
+[画像なしで光る]
+計算 0.25,0.95,1.60
+画面 0.25,0.95,1.00
+[溶岩]
+計算 3.00,0.72,0.10
+画面 1.00,0.72,0.10
+[強い光]
+計算 0.50,2.20,2.10
+画面 0.50,1.00,1.00
+[シェーダーの形]
+使う形 5
+前の2枚 2
+全部 12
+行を足す 48
+行なし 1
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. 金属度の画像のある画素が R = 1、A = 0.9 です。読み元 `Metallic`、`_Smoothness` 0.5 のとき、この画素の金属度となめらかさはいくつですか。
 2. 金属度の画像を入れたのに、インスペクターを通さずスクリプトで `SetTexture` しただけでは、画像が使われませんでした。なぜですか。

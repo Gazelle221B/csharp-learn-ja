@@ -1,0 +1,17 @@
+[
+  { "name": "画像の A をいつも掛けた", "replace": { "if (!smoothnessFromAlbedo) alpha *= textureAlpha;": "alpha *= textureAlpha;" } },
+  { "name": "掛けるときと掛けないときを逆にした", "replace": { "if (!smoothnessFromAlbedo)": "if (smoothnessFromAlbedo)" } },
+  { "name": "画像の A だけを使った", "replace": { "alpha *= textureAlpha": "alpha = textureAlpha" } },
+  { "name": "画像の A を足した", "replace": { "alpha *= textureAlpha": "alpha += textureAlpha" } },
+  { "name": "画像の A を引いた", "replace": { "alpha *= textureAlpha": "alpha -= textureAlpha" } },
+  { "name": "ちょうど境目の画素も捨てた", "replace": { "- cutoff < 0": "- cutoff <= 0" } },
+  { "name": "残す画素と捨てる画素を逆にした", "replace": { "- cutoff < 0": "- cutoff > 0" } },
+  { "name": "Opaque でも切り抜いた", "replace": { "return cutout && GetAlpha": "return GetAlpha" } },
+  { "name": "α でなく、画像の A で切り抜いた", "replace": { "GetAlpha(textureAlpha) - cutoff": "textureAlpha - cutoff" } },
+  { "name": "切り抜く値を 0.5 に決め打ちした", "replace": { "GetAlpha(textureAlpha) - cutoff": "GetAlpha(textureAlpha) - 0.5f" } },
+  { "name": "画面で切り抜き忘れた", "replace": { "IsDiscarded(textureAlpha) ? previous : 0.9f": "0.9f" } },
+  { "name": "捨てた画素を黒くした", "replace": { "IsDiscarded(textureAlpha) ? previous : 0.9f": "IsDiscarded(textureAlpha) ? 0 : 0.9f" } },
+  { "name": "板の色に α を掛けた", "replace": { "IsDiscarded(textureAlpha) ? previous : 0.9f": "IsDiscarded(textureAlpha) ? previous : 0.9f * GetAlpha(textureAlpha)" } },
+  { "name": "影のパスで切り抜き忘れた", "replace": { "IsDiscarded(textureAlpha) ? previous : 2": "2" } },
+  { "name": "深さのパスで切り抜き忘れた", "replace": { "IsDiscarded(textureAlpha) ? previous : 5": "5" } }
+]

@@ -1,0 +1,18 @@
+[
+  { "name": "丸めずに切り捨てた", "replace": { "MathF.Round(x * 255) / 255": "MathF.Floor(x * 255) / 255" } },
+  { "name": "256 段なので、256 で割った", "replace": { "MathF.Round(x * 255) / 255": "MathF.Round(x * 256) / 256" } },
+  { "name": "丸めた整数のまま書いた", "replace": { "MathF.Round(x * 255) / 255": "MathF.Round(x * 255)" } },
+  { "name": "法線も 255 段で丸めた", "replace": { "MathF.Round(x * 127) / 127": "MathF.Round(x * 255) / 255" } },
+  { "name": "法線の負の値を 0 にした", "replace": { "MathF.Round(x * 127) / 127": "MathF.Round(Math.Max(x, 0) * 127) / 127" } },
+  { "name": "金属度をそのまま書いた", "replace": { "ToByte(0.04f + 0.96f * s.Metallic)": "ToByte(s.Metallic)" } },
+  { "name": "拡散に残る割合を書いた", "replace": { "ToByte(0.04f + 0.96f * s.Metallic)": "ToByte(0.96f * (1 - s.Metallic))" } },
+  { "name": "反射の割合と遮蔽を取り違えた", "replace": { "ToByte(0.04f + 0.96f * s.Metallic),\n            ToByte(s.Occlusion),": "ToByte(s.Occlusion),\n            ToByte(0.04f + 0.96f * s.Metallic)," } },
+  { "name": "なめらかさの代わりに、粗さを書いた", "replace": { "ToSigned(s.Smoothness)": "ToSigned(1 - s.Smoothness)" } },
+  { "name": "なめらかさを 255 段で丸めた", "replace": { "ToSigned(s.Smoothness)": "ToByte(s.Smoothness)" } },
+  { "name": "発光を足し忘れた", "replace": { "s.Indirect + s.Emission": "s.Indirect" } },
+  { "name": "発光を 1 で止めた", "replace": { "s.Indirect + s.Emission": "(s.Indirect + s.Emission).Map(x => Math.Min(x, 1))" } },
+  { "name": "間接光に遮蔽をもう一度掛けた", "replace": { "s.Indirect + s.Emission": "s.Indirect.Map(x => x * s.Occlusion) + s.Emission" } },
+  { "name": "0.04 を引き忘れた", "replace": { "(Reflectivity - 0.04f) / 0.96f": "Reflectivity / 0.96f" } },
+  { "name": "0.96 で割り忘れた", "replace": { "(Reflectivity - 0.04f) / 0.96f": "Reflectivity - 0.04f" } },
+  { "name": "金属度を 0 で止めていない", "replace": { "Math.Clamp((Reflectivity - 0.04f) / 0.96f, 0, 1)": "Math.Min((Reflectivity - 0.04f) / 0.96f, 1)" } }
+]

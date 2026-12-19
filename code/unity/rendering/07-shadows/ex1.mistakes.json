@@ -1,0 +1,17 @@
+[
+  { "name": "影の画像の番号に、ワールドの X を使った", "replace": { "Vector2.Dot(point, right) / TexelSize": "point.X / TexelSize" } },
+  { "name": "画素の大きさで割っていない", "replace": { "Vector2.Dot(point, right) / TexelSize": "Vector2.Dot(point, right)" } },
+  { "name": "負の番号を 0 に向けて切り捨てた", "replace": { "(int)MathF.Floor(Vector2.Dot(point, right) / TexelSize)": "(int)(Vector2.Dot(point, right) / TexelSize)" } },
+  { "name": "光に近いほど大きい深さにした", "replace": { "10 - Vector2.Dot(point, toLight)": "10 + Vector2.Dot(point, toLight)" } },
+  { "name": "深さに、高さだけを使った", "replace": { "10 - Vector2.Dot(point, toLight)": "10 - point.Y" } },
+  { "name": "後から書いた深さで上書きした", "replace": { "Math.Min(depths[texel], depth)": "depth" } },
+  { "name": "いちばん遠い深さを残した", "replace": { "Math.Min(depths[texel], depth)": "float.IsFinite(depths[texel]) ? Math.Max(depths[texel], depth) : depth" } },
+  { "name": "最初に書いた深さを残した", "replace": { "Math.Min(depths[texel], depth)": "float.IsFinite(depths[texel]) ? depths[texel] : depth" } },
+  { "name": "画像の外の点を、端の画素へ書いた", "replace": { "if (IsInside(texel)) depths[texel] = Math.Min(depths[texel], depth);": "texel = Math.Clamp(texel, 0, 7);\n        depths[texel] = Math.Min(depths[texel], depth);" } },
+  { "name": "画像の外を影にした", "replace": { "if (!IsInside(texel)) return 1;": "if (!IsInside(texel)) return 0;" } },
+  { "name": "画像の外を、端の画素と比べた", "replace": { "if (!IsInside(texel)) return 1;": "texel = Math.Clamp(texel, 0, 7);" } },
+  { "name": "同じ深さも影にした", "replace": { "depth <= depths[texel]": "depth < depths[texel]" } },
+  { "name": "光と影を逆にした", "replace": { "depth <= depths[texel] ? 1 : 0": "depth <= depths[texel] ? 0 : 1" } },
+  { "name": "濃さをそのまま掛けた", "replace": { "1 + (attenuation - 1) * strength": "attenuation * strength" } },
+  { "name": "濃さの効き方を逆にした", "replace": { "1 + (attenuation - 1) * strength": "1 + (attenuation - 1) * (1 - strength)" } }
+]

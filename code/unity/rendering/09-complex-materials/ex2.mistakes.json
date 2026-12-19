@@ -1,0 +1,18 @@
+[
+  { "name": "画像がないときは光らせなかった", "replace": { "return EmissionColor;": "return new Color(0, 0, 0);" } },
+  { "name": "画像の色だけを使った", "replace": { "EmissionMap.Value * EmissionColor": "EmissionMap.Value" } },
+  { "name": "画像と色を足した", "replace": { "EmissionMap.Value * EmissionColor": "EmissionMap.Value + EmissionColor" } },
+  { "name": "画像を使わなかった", "replace": { "EmissionMap.Value * EmissionColor": "EmissionColor" } },
+  { "name": "発光にも光の強さを掛けた", "replace": { "Lit * new Color(intensity, intensity, intensity) + GetEmission()": "(Lit + GetEmission()) * new Color(intensity, intensity, intensity)" } },
+  { "name": "発光を面の色に掛けた", "replace": { "Lit * new Color(intensity, intensity, intensity) + GetEmission()": "Lit * new Color(intensity, intensity, intensity) * GetEmission()" } },
+  { "name": "光の強さを掛け忘れた", "replace": { "Lit * new Color(intensity, intensity, intensity) + GetEmission()": "Lit + GetEmission()" } },
+  { "name": "足す前に、発光を 1 で止めた", "replace": { "intensity) + GetEmission()": "intensity) + ToScreen(GetEmission())" } },
+  { "name": "計算の途中で 1 に止めた", "replace": { "return Lit * new Color(intensity, intensity, intensity) + GetEmission();": "return ToScreen(\n            Lit * new Color(intensity, intensity, intensity) + GetEmission());" } },
+  { "name": "青だけ止め忘れた", "replace": { "Math.Min(color.B, 1)": "color.B" } },
+  { "name": "いちばん明るい成分で、全部を割った", "replace": { "new Color(Math.Min(color.R, 1), Math.Min(color.G, 1),\n            Math.Min(color.B, 1))": "color * new Color(1 / Math.Max(color.R, 1), 1 / Math.Max(color.R, 1),\n            1 / Math.Max(color.R, 1))" } },
+  { "name": "マテリアルの枚数を数えた", "replace": { "materials.Distinct().Count()": "materials.Length" } },
+  { "name": "金属度のキーワードだけで数えた", "replace": { "materials.Distinct().Count()": "materials.Select(m => m.MetallicMap).Distinct().Count()" } },
+  { "name": "なめらかさの読み元を区別しなかった", "replace": { "materials.Distinct().Count()": "materials.Select(m => (m.MetallicMap, m.EmissionMap)).Distinct().Count()" } },
+  { "name": "選び方の数を足した", "replace": { "count *= choices": "count += choices" } },
+  { "name": "どの行も二通りとして数えた", "replace": { "count *= choices": "count *= 2" } }
+]

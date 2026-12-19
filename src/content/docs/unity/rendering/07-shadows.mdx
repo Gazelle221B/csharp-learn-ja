@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 20
 module:
-  minutes: 90
+  minutes: 100
   level: 中級
   objectives:
     - 光から見た深さの画像と画素の深さを比べて、影かどうかを決める仕組みを説明できる
@@ -26,7 +26,7 @@ references:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import inputSource from '../../../../../unity/Assets/Rendering/07-shadows/Shaders/MyInput.hlsl?raw';
@@ -74,6 +74,54 @@ Light mainLight = GetMainLight(shadowCoord, inputData.positionWS, half4(1, 1, 1,
 3つ目の引数 `shadowMask` は、前もって計算して保存しておく影（ベイクした影）のための値です。この回の影は毎フレーム描くリアルタイムの影なので、使わない印として 1 を渡します。
 
 Light の `Strength`（`shadowStrength`）を 0.5 にすると、影の中も半分だけ光が届きます。第7回のテストでは、影の中の明るさが光の当たる床のちょうど半分（誤差 0.06 以内）になることを確かめました。
+
+<Exercise
+  id="unity-rendering-07-ex1"
+  title="影の画像を書いて、深さを比べる"
+  starter="unity/rendering/07-shadows/ex1.starter.cs"
+  solution="unity/rendering/07-shadows/ex1.cs"
+  hints={[
+    "影の画像の場所と深さは、どちらも内積で求めます。画像には、光にいちばん近い深さだけを残します。深さが同じなら、その点自身が書いた深さなので、光が当たります。",
+    "ToShadowCoord は、Right との Dot を TexelSize で割って MathF.Floor で切り下げ、番号にします。深さは、10 から ToLight との Dot を引きます。Write は、番号が 0 以上で画素の数より小さいときだけ、今の値と新しい深さの小さいほうを残します。GetAttenuation は、番号が画像の外なら 1、深さが書かれた値以下なら 1、より大きければ 0 です。ApplyStrength は、1 から attenuation へ、strength の割合だけ近づけます。",
+  ]}
+>
+
+影の画像の座標、深さの書き込み、影かどうかの判定、影の濃さを書いてください。横から見た二次元の場面で、影の画像は横一列の8画素です。
+
+`ToLight` は光へ向かう向き、`Right` はそれに直角な、影の画像の右の向きです。深さは、光から離れるほど大きくなります。物は「鳥、箱の上、床」の順に書きますが、光に近い順とは限りません。後から書いた遠い面で、手前の深さを消してはいけません。画像の外に来た点は、書き込まず、影も付けません。
+
+最初の二行が、書き終えた影の画像です。`-` は、何も書かれていない画素です。次の各行は、点の深さ、`shadowAttenuation`、`Strength` を0.7にしたときの光の割合です。斜めの光では、影が光と反対の側へ動きます。Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[真上からの光]
+10.00 - 10.00 7.00
+8.00 9.00 10.00 -
+箱 2.4 9.00 0.0 0.3
+箱 2.9 9.00 1.0 1.0
+床 0.3 10.00 1.0 1.0
+床 1.05 10.00 1.0 1.0
+床 1.8 10.00 0.0 0.3
+床 2.55 10.00 0.0 0.3
+床 3.3 10.00 1.0 1.0
+床 4.05 10.00 1.0 1.0
+外 -1 10.00 1.0 1.0
+[右上からの光]
+9.82 6.96 7.76 7.46
+8.47 8.02 7.57 -
+箱 2.4 7.76 1.0 1.0
+箱 2.9 7.46 1.0 1.0
+床 0.3 9.82 1.0 1.0
+床 1.05 9.37 0.0 0.3
+床 1.8 8.92 0.0 0.3
+床 2.55 8.47 1.0 1.0
+床 3.3 8.02 1.0 1.0
+床 4.05 7.57 1.0 1.0
+外 -1 10.60 1.0 1.0
+```
+
+</Exercise>
 
 ## 影を落とすパス
 
@@ -168,7 +216,64 @@ Built-in は、主ライトの影を画面全体に一度まとめてから（�
 <details><summary>Shaders/MyShadowShader.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/MyShadowShader.shader" /></details>
 <details><summary>Scripts/Rendering07Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/Rendering07Scene.cs" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-rendering-07-ex2"
+  title="縞を防ぎ、影のふちをぼかす"
+  starter="unity/rendering/07-shadows/ex2.starter.cs"
+  solution="unity/rendering/07-shadows/ex2.cs"
+  hints={[
+    "バイアスの単位は、影の画像の1画素の大きさです。光に近いカスケードから順に調べ、最初に入った範囲を使います。ぼかすときは、深さを混ぜず、比べた結果の 0 と 1 を混ぜます。",
+    "GetTexelSize は、幅を画素の数で割ります。ApplyShadowBias は、光へ向かう向きに「Depth Bias × 1画素」を掛けて位置から引き、法線に「Normal Bias × 1画素 × (1 − 法線と光の Dot を 0〜1 に収めた値)」を掛けて、さらに引きます。GetCascade は、番号の小さい順に見て、距離が境目より小さければその番号を返し、どれにも入らなければ −1 を返します。SoftShadow は、x と y を −1 から 1 まで動かし、その画素の深さと比べて、光が当たるときだけ重みを足します。重みは (2 − x の絶対値) × (2 − y の絶対値) で、最後に 16 で割ります。",
+  ]}
+>
+
+影の画像を描くときのバイアス、カスケードの選び方、ふちをぼかす計算を書いてください。
+
+「ずれ」は、バイアスで頂点が動いた量で、単位は cm です。Depth Bias は光から遠ざかる向き、Normal Bias は面の内側へ動かします。光が面の真正面から当たると Normal Bias は効かず、面すれすれほど大きく効きます。影の画像の1画素が小さいほど、ずれも小さくなります。
+
+カスケードは、カメラからの距離で選びます。ちょうど境目の距離は、外側の範囲に入ります。Max Distance より遠い所は「影なし」です。
+
+最後は、影の画像の3×3画素と比べて混ぜた光の割合です。真ん中の重みは4、上下左右は2、斜めは1で、合計は16です。深さが同じなら、光が当たります。この混ぜ方で、Unity の影のふちが、0と1の間をなめらかに変わります。Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[真上の光]
+1画素 0.0098
+ずれ 0.00,-0.98,0.00
+[床から30度]
+1画素 0.0195
+ずれ -1.69,-1.95,0.00
+[Normal だけ]
+1画素 0.0195
+ずれ 0.00,-1.56,0.00
+[裏から当たる]
+1画素 0.0391
+ずれ 0.00,-2.73,-1.56
+[カスケード]
+2枚 0m 0番
+2枚 9.5m 0番
+2枚 10m 1番
+2枚 39m 1番
+2枚 40m 影なし
+4枚 2m 0番
+4枚 2.5m 1番
+4枚 12m 2番
+4枚 18m 3番
+4枚 41m 影なし
+[ふちをぼかす]
+0.1875 0.6250 0.9375
+0.0625 0.3750 0.8125
+箱の上 1.0000
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. 光が床から 45° の角度で当たり、高さ 1 の箱の上の角が x = 0.5 にあります。影は床の x = 0.5 からどこまで伸びますか。
 2. 光が床から 30° の角度で当たるとき、Normal Bias 1 は面を何画素ぶん内側へ押し込みますか（内側へ動かす量は Normal Bias × (1 − sin 角度) です）。

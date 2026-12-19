@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 17
 module:
-  minutes: 80
+  minutes: 90
   level: 中級
   objectives:
     - 非一様な拡大縮小でも、法線をワールド空間へ正しく移せる
@@ -26,7 +26,7 @@ references:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import shaderSource from '../../../../../unity/Assets/Rendering/04-the-first-light/Shaders/MyFirstLightingShader.shader?raw';
@@ -71,6 +71,58 @@ return half4(albedo * light.color * NdotL, 1);
 ```
 
 `GetMainLight()` は、URP が選んだ一番明るい平行光（または `RenderSettings.sun`）の向き `light.direction` と色 `light.color` を返します。面そのものの色は**アルベド**（Albedo）と呼び、ここでは画像の色に `_Tint` を掛けたものです。
+
+<Exercise
+  id="unity-rendering-04-ex1"
+  title="伸ばした球を正しい向きで照らす"
+  starter="unity/rendering/04-the-first-light/ex1.starter.cs"
+  solution="unity/rendering/04-the-first-light/ex1.cs"
+  hints={[
+    "法線には、倍率でなく倍率の逆数を掛けます。三角形の中で混ざった法線は短くなっているので、光と比べる前に長さを 1 に戻します。",
+    "TransformNormal は、X、Y、Z を同じ軸の倍率で割り、Normalized を呼びます。NormalColor は、Normalized を呼んだ後、各成分に 0.5 を掛けて 0.5 を足します。Diffuse は、Normalized を呼んだ法線と光の向きの Dot を 0〜1 に収め、アルベドの成分、光の色の成分と掛けます。",
+  ]}
+>
+
+法線をワールド空間へ移す計算、法線を色にする計算、拡散反射を書いてください。長さを1にする `Normalized` と内積の `Dot` は用意してあります。
+
+「接線と」は、伸ばした面に沿う向きと法線の内積です。0なら、法線は面に垂直なままです。倍率が負でも、X だけ裏返した球の法線は、正しく反対を向きます。
+
+「色」は、法線を色にした表示です。「光」は、アルベドが `(0.8, 0.4, 0.2)`、光の色が `(1, 0.9, 0.5)` のときの拡散反射の赤、緑、青です。光の反対を向いた面は0になります。最後は、二つの頂点の法線をちょうど半分ずつ混ぜた画素です。Unity でも、頂点で法線を移し、画素で長さを戻してから照らします。Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[等倍]
+法線 0.447,0.894,0.000
+接線と 0.000
+色 0.724,0.947,0.500
+光 0.601,0.270,0.075
+[X だけ 3 倍]
+法線 0.316,0.949,0.000
+接線と 0.000
+色 0.658,0.974,0.500
+光 0.577,0.260,0.072
+[軸ごとに違う]
+法線 0.985,-0.123,-0.123
+接線と 0.000
+色 0.992,0.438,0.438
+光 0.382,0.172,0.048
+[X を裏返す]
+法線 -0.447,0.894,0.000
+接線と 0.000
+色 0.276,0.947,0.500
+光 0.258,0.116,0.032
+[光の反対側]
+法線 -0.667,-0.333,0.667
+接線と 0.000
+色 0.167,0.333,0.833
+光 0.000,0.000,0.000
+[混ざった法線]
+色 0.874,0.735,0.265
+光 0.753,0.339,0.094
+```
+
+</Exercise>
 
 ## 鏡面反射（Blinn-Phong）
 
@@ -164,7 +216,67 @@ return half4(LightingPhysicallyBased(brdfData, light, normal, viewDir), 1);
 <details><summary>Shaders/MyFirstLightingShader.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/MyFirstLightingShader.shader" /></details>
 <details><summary>Scripts/Rendering04Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/Rendering04Scene.cs" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-rendering-04-ex2"
+  title="金属度で拡散と鏡面を配る"
+  starter="unity/rendering/04-the-first-light/ex2.starter.cs"
+  solution="unity/rendering/04-the-first-light/ex2.cs"
+  hints={[
+    "金属度が上がるほど、拡散は減り、鏡面の色はアルベドへ近づきます。ハイライトは、光と視線のちょうど間の向きが、法線にそろうほど強くなります。",
+    "拡散の割合は、0.96 に「1 − 金属度」を掛けます。鏡面の色は、成分ごとに Lerp で 0.04 からアルベドへ金属度の割合だけ近づけます。Diffuse は、アルベド、拡散の割合、光の色、NdotL を掛けます。ハイライトは、L と V を足して Normalized を呼び、法線との Dot を 0〜1 に収め、1 ＋ 滑らかさ × 100 乗します。NdotL が 0 以下なら 0 です。Specular は、鏡面の色、光の色、ハイライトを掛けます。",
+  ]}
+>
+
+第4回のシェーダーの Blinn-Phong の形を書いてください。`NdotL` は用意してあり、0〜1に収まっています。
+
+「拡散」「鏡面」「合計」は、それぞれ赤、緑、青です。金属度0では、鏡面の色はどの成分も0.04です。金属度1では、拡散が0になり、鏡面の色がアルベドになります。滑らかさが大きいほど、正面から少し外れただけでハイライトが弱くなります。
+
+「裏から照らす」では、ハーフベクトルが法線と同じ側を向いていても、光の当たらない面なのでハイライトを出しません。「真後ろから」では、光と視線がちょうど反対を向き、足すと長さが0になります。`Normalized` は、このとき0で割らず `(0, 0, 0)` を返します。Unity で `Shading Mode` を BlinnPhong にしたときも、画素ごとに同じ計算をします。Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[木 正面で反射]
+拡散 0.691,0.369,0.077
+鏡面 0.040,0.032,0.020
+合計 0.731,0.401,0.097
+[木 少し外れる]
+拡散 0.691,0.369,0.077
+鏡面 0.000,0.000,0.000
+合計 0.691,0.369,0.077
+[木 ざらざら]
+拡散 0.691,0.369,0.077
+鏡面 0.035,0.028,0.018
+合計 0.727,0.397,0.094
+[半分だけ金属]
+拡散 0.346,0.184,0.038
+鏡面 0.094,0.051,0.012
+合計 0.439,0.235,0.050
+[金属 正面で反射]
+拡散 0.000,0.000,0.000
+鏡面 0.900,0.480,0.100
+合計 0.900,0.480,0.100
+[金属 少し外れる]
+拡散 0.000,0.000,0.000
+鏡面 0.230,0.123,0.026
+合計 0.230,0.123,0.026
+[裏から照らす]
+拡散 0.000,0.000,0.000
+鏡面 0.000,0.000,0.000
+合計 0.000,0.000,0.000
+[真後ろから]
+拡散 0.691,0.369,0.077
+鏡面 0.000,0.000,0.000
+合計 0.691,0.369,0.077
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. 法線が真上 (0, 1, 0)、光の来る向きが斜め 60° のとき、拡散反射の明るさは正面のときの何倍ですか。
 2. 球を X だけ2倍に伸ばしました。オブジェクト空間の法線 (1, 1, 0) を、正しく移した向きは (2, 1, 0) と (0.5, 1, 0) のどちらの向きに近いですか。

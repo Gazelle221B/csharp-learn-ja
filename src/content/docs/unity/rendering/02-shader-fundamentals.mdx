@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 15
 module:
-  minutes: 70
+  minutes: 80
   level: 中級
   objectives:
     - 頂点シェーダーとフラグメントシェーダーの役割を分けて書ける
@@ -26,7 +26,7 @@ references:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import shaderSource from '../../../../../unity/Assets/Rendering/02-shader-fundamentals/Shaders/MyFirstShader.shader?raw';
@@ -109,6 +109,73 @@ uv' = v.uv * _MainTex_ST.xy + _MainTex_ST.zw
 
 <Viz id="rendering-matrices-shaders" props={{ kind: 'uv-tiling-offset' }} caption="Tiling と Offset を動かし、画面の1点が画像のどこを読むかを Repeat と Clamp で比べます。" />
 
+<Exercise
+  id="unity-rendering-02-ex1"
+  title="頂点の UV を画素の色にする"
+  starter="unity/rendering/02-shader-fundamentals/ex1.starter.cs"
+  solution="unity/rendering/02-shader-fundamentals/ex1.cs"
+  hints={[
+    "Tiling は掛け、Offset は後から足します。小数部は、元の数から、その数を超えない一番大きい整数を引いた残りです。色に直すのは、頂点の値を混ぜた後です。",
+    "TransformTex は、X 同士、Y 同士で st の X、Y を掛けてから、st の Z、W を足します。Interpolate は、UV の二成分と位置の三成分を、a、b、c の重みで掛けて足します。FragmentUV は、二成分それぞれから MathF.Floor の結果を引き、青を 0、不透明度を 1 にします。FragmentLocalPos は、三成分に 0.5 を足し、Math.Clamp で 0〜1 に収め、不透明度を 1 にします。",
+  ]}
+>
+
+頂点シェーダーの Tiling と Offset、三角形の中の補間、二つのデバッグ表示の色を書いてください。`_MainTex_ST` は、X と Y が Tiling、Z と W が Offset です。
+
+`[0.5 0.25 0.25]` は、三つの頂点 a、b、c の値を混ぜる割合です。`uv` は混ざった後の座標、`UV` と `LP` は、UV 表示と LocalPos 表示で出る赤、緑、青、不透明度です。
+
+負の座標でも、小数部は0以上1未満になります。たとえば −0.25 の小数部は0.75です。この三角形は −0.5〜0.5 の外にも頂点があるので、LocalPos の色は0〜1に収めます。Unity の画面でも、同じ値が画素の色になります。Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[等倍]
+[0 0 1]
+uv 0.000,1.000
+UV 0.000,0.000,0.000,1.000
+LP 0.000,1.000,0.000,1.000
+[0 1 0]
+uv 1.000,0.000
+UV 0.000,0.000,0.000,1.000
+LP 1.000,0.000,1.000,1.000
+[0.5 0.25 0.25]
+uv 0.250,0.250
+UV 0.250,0.250,0.000,1.000
+LP 0.375,0.375,0.750,1.000
+[0.25 0.5 0.25]
+uv 0.500,0.250
+UV 0.500,0.250,0.000,1.000
+LP 0.750,0.375,0.875,1.000
+[Tiling 2,3]
+[0 0 1]
+uv 0.250,3.500
+UV 0.250,0.500,0.000,1.000
+[0 1 0]
+uv 2.250,0.500
+UV 0.250,0.500,0.000,1.000
+[0.5 0.25 0.25]
+uv 0.750,1.250
+UV 0.750,0.250,0.000,1.000
+[0.25 0.5 0.25]
+uv 1.250,1.250
+UV 0.250,0.250,0.000,1.000
+[負の値]
+[0 0 1]
+uv 0.500,-0.250
+UV 0.500,0.750,0.000,1.000
+[0 1 0]
+uv -0.500,-0.750
+UV 0.500,0.250,0.000,1.000
+[0.5 0.25 0.25]
+uv 0.250,-0.625
+UV 0.250,0.375,0.000,1.000
+[0.25 0.5 0.25]
+uv 0.000,-0.625
+UV 0.000,0.375,0.000,1.000
+```
+
+</Exercise>
+
 ## 画像の端と拡大縮小の設定
 
 画像を読むときの決まりは、画像の側の設定です。
@@ -145,7 +212,60 @@ uv' = v.uv * _MainTex_ST.xy + _MainTex_ST.zw
 <details><summary>Shaders/MyFirstShader.shader</summary><Code code={shaderSource} lang="hlsl" title="Shaders/MyFirstShader.shader" /></details>
 <details><summary>Scripts/Rendering02Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/Rendering02Scene.cs" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-rendering-02-ex2"
+  title="画像の端と、縮めた版の間を読む"
+  starter="unity/rendering/02-shader-fundamentals/ex2.starter.cs"
+  solution="unity/rendering/02-shader-fundamentals/ex2.cs"
+  hints={[
+    "画像の外の番号は、Repeat なら反対側から数え直し、Clamp なら端で止めます。Bilinear は、画素の真ん中どうしの間を混ぜるので、半画素ずらしてから番号と割合に分けます。",
+    "Wrap は、Repeat では size で割った余りに size を足し、もう一度余りを取ります。Clamp では 0 から size − 1 に収めます。Point は、uv に幅と高さを掛け、MathF.Floor で切り下げます。Bilinear は、掛けた後に 0.5 を引き、切り下げた番号を x0、y0、残りを割合 tx、ty にします。隣は 1 を足した番号です。横を Lerp してから縦を Lerp します。GetLevel は MathF.Log2 の結果を 0 から最後の段の番号に収めます。Trilinear は、level を切り下げた段と次の段を Bilinear で読み、level の小数部で Lerp します。次の段が最後の段を超えるときは、最後の段で止めます。",
+  ]}
+>
+
+Wrap Mode、Point、Bilinear、ミップマップの段、Trilinear を書いてください。画像は横4画素、縦2画素の白黒で、縮めた版は横2画素と1画素の二段です。
+
+`P` と `B` は、同じ UV を Point と Bilinear で読んだ値です。画像の外を指す UV でも、Repeat は反対側、Clamp は端の画素を使います。Bilinear の隣の画素も、一つずつ Wrap Mode に従います。
+
+段の番号は、画面の1画素に入る画像の画素の数で決まります。1つなら段0、2つなら段1、4つなら段2です。1より少ないときは段0、最後の段より小さい版がないときは段2で止めます。`T` は、その番号を使って Trilinear で読んだ値です。遠い床で画像がちらつかず、段の境目も目立たないのは、この混ぜ方のためです。
+
+**期待される出力**
+
+```text
+[Repeat]
+0.3,0.6
+ P 1.000 B 3.430
+0.9,0.2
+ P 2.000 B 2.310
+-0.1,0.3
+ P 2.000 B 2.310
+2.55,-1.4
+ P 3.000 B 3.240
+[Clamp]
+0.3,0.6
+ P 1.000 B 3.430
+0.9,0.2
+ P 2.000 B 2.000
+-0.1,0.3
+ P 0.000 B 0.600
+2.55,-1.4
+ P 2.000 B 2.000
+[段の番号]
+0.25つ 段0.000 T 3.430
+1つ 段0.000 T 3.430
+2つ 段1.000 T 3.775
+2.5つ 段1.322 T 3.807
+4つ 段2.000 T 3.875
+50つ 段2.000 T 3.875
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. Tiling (3, 1)、Offset (0.5, 0) のとき、UV (0.5, 0.5) の画素は画像のどこを読みますか。Wrap Mode が Repeat と Clamp の場合を答えてください。
 2. LocalPos 表示で、球の右端と上端はそれぞれ何色に近くなりますか。

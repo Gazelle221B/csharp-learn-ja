@@ -1,0 +1,19 @@
+[
+  { "name": "Cutout でもキーワードをオンにした", "replace": { "shadows == ShadowMode.Semitransparent": "shadows != ShadowMode.Off" } },
+  { "name": "キーワードを消し忘れた", "replace": { "SemitransparentShadows = shadows == ShadowMode.Semitransparent;": "if (shadows == ShadowMode.Semitransparent) SemitransparentShadows = true;" } },
+  { "name": "Off でパスを止めていない", "replace": { "ShadowCasterPass = shadows != ShadowMode.Off;": "ShadowCasterPass = true;" } },
+  { "name": "影の種類を戻しても、パスを止めたままにした", "replace": { "ShadowCasterPass = shadows != ShadowMode.Off;": "ShadowCasterPass = shadows == ShadowMode.Semitransparent;" } },
+  { "name": "Opaque に戻したとき、パスを動かし忘れた", "replace": { "if (mode is RenderingMode.Opaque or RenderingMode.Cutout)": "if (mode is RenderingMode.Cutout)" } },
+  { "name": "どの描画モードでもパスを動かした", "replace": { "if (mode is RenderingMode.Opaque or RenderingMode.Cutout)\n": "" } },
+  { "name": "描画モードを変えたとき、キーワードを消した", "replace": { "ShadowCasterPass = true;\n": "(ShadowCasterPass, SemitransparentShadows) = (true, false);\n" } },
+  { "name": "パスが止まっていても影を落とした", "replace": { "if (!ShadowCasterPass) return false;\n": "" } },
+  { "name": "不透明な物も切り抜いた", "replace": { "if (mode == RenderingMode.Opaque) return true;\n": "" } },
+  { "name": "Cutout のマテリアルでも点の影にした", "replace": { "transparent && SemitransparentShadows": "SemitransparentShadows" } },
+  { "name": "Transparent を忘れ、Fade だけを点の影にした", "replace": { "if (!ShadowCasterPass) return false;": "if (!ShadowCasterPass) return mode == RenderingMode.Transparent;" } },
+  { "name": "キーワードを見ずに、いつも点の影にした", "replace": { "transparent && SemitransparentShadows": "transparent" } },
+  { "name": "点の影の、止める画素と通す画素を逆にした", "replace": { "alpha - GetThreshold(x, y) >= 0": "alpha - GetThreshold(x, y) < 0" } },
+  { "name": "九つの画素を同じ重みで足した", "replace": { "sum += (2 - Math.Abs(dx)) * (2 - Math.Abs(dy));": "sum += 1;" } },
+  { "name": "横だけをぼかした", "replace": { "for (int dy = -1; dy <= 1; dy++)": "for (int dy = 0; dy <= 0; dy++)" } },
+  { "name": "真ん中の画素だけで決めた", "replace": { "StopsLight(alpha, x + dx, y + dy)": "StopsLight(alpha, x, y)" } },
+  { "name": "通した画素の重みを足した", "replace": { "if (StopsLight(alpha, x + dx, y + dy))": "if (!StopsLight(alpha, x + dx, y + dy))" } }
+]

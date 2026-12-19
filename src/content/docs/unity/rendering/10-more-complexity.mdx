@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 23
 module:
-  minutes: 90
+  minutes: 100
   level: 中級
   objectives:
     - 遮蔽の画像の G と強さから遮蔽の値を求め、間接光だけに掛けられる
@@ -26,7 +26,7 @@ references:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import inputSource from '../../../../../unity/Assets/Rendering/10-more-complexity/Shaders/MyInput.hlsl?raw';
@@ -79,6 +79,54 @@ return (diffuse + reflection * EnvironmentBRDFSpecular(brdfData, fresnelTerm)) *
 金属度は R、なめらかさは A、遮蔽は G を読むので、3つを**1枚の画像**に入れられます。Custom SRP の第8回のマスクマップと同じ考えです。完成版のタイルの画像は、R が鋲だけ 1（金属）、G が溝の奥ほど小さい遮蔽、A が鋲 0.9・タイル 0.55・溝 0.1 のなめらかさです。
 
 同じ画像を、金属度の欄と遮蔽の欄の両方に入れます。シェーダーはそれぞれの欄から、自分の役目のチャンネルだけを読みます。テストでは、R = 0、G が左 0.5・右 1 の画像を両方の欄に入れ、環境光だけで左 ÷ 右が 0.500 になることを確かめました。
+
+<Exercise
+  id="unity-rendering-10-ex1"
+  title="一枚の画像から溝の暗さを作る"
+  starter="unity/rendering/10-more-complexity/ex1.starter.cs"
+  solution="unity/rendering/10-more-complexity/ex1.cs"
+  hints={[
+    "三つの役目は、同じ画素の別の成分に入っています。溝の奥でも、光源から直接届く光は暗くしません。",
+    "Read は、金属度に R、遮蔽に GetOcclusion の結果、なめらかさに A を入れます。GetOcclusion は、キーワードがオフなら 1 です。オンなら、1 から G へ、強さの割合だけ近づけます。Shade は、環境光と映り込みを足してから遮蔽を掛け、最後に直接の光を足します。",
+  ]}
+>
+
+まとめた画像の読み方、遮蔽の強さ、間接光だけを暗くする計算を書いてください。タイルの画像は、R が金属度、G が遮蔽、A がなめらかさです。B は使いません。
+
+「材」の行は、金属度、遮蔽、なめらかさです。`_OcclusionStrength` が0なら遮蔽は1、1なら画像の G のままになります。`_OCCLUSION_MAP` がオフのときは、画像が入っていても遮蔽は1です。
+
+「色」は、直接の光 `(0.4, 0.3, 0.2)`、環境光 `(0.2, 0.25, 0.3)`、映り込み `(0.1, 0.05, 0.2)` を足した赤、緑、青です。遮蔽は、後ろの二つを足した間接光にだけ掛けます。「光源を消す」では、溝の暗さがいちばんはっきり見えます。Unity でも、光の当たる溝は明るいまま、日陰の溝だけが深く見えます。
+
+**期待される出力**
+
+```text
+[鋲]
+材 1.00 0.90 0.90
+色 0.670,0.570,0.650
+[タイル]
+材 0.00 1.00 0.55
+色 0.700,0.600,0.700
+[溝]
+材 0.00 0.20 0.10
+色 0.460,0.360,0.300
+[溝 強さ0.5]
+材 0.00 0.60 0.10
+色 0.580,0.480,0.500
+[溝 強さ0]
+材 0.00 1.00 0.10
+色 0.700,0.600,0.700
+[溝 キーワードなし]
+材 0.00 1.00 0.10
+色 0.700,0.600,0.700
+[溝 光源を消す]
+材 0.00 0.20 0.10
+色 0.060,0.060,0.100
+[鋲 強さ0.4]
+材 1.00 0.96 0.90
+色 0.488,0.438,0.580
+```
+
+</Exercise>
 
 ## 細部マスク
 
@@ -167,7 +215,56 @@ URP 17.6 の Lit シェーダーでは、遮蔽は `_OCCLUSIONMAP` のとき `Li
 <details><summary>Scripts/Rendering10Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/Rendering10Scene.cs" /></details>
 <details><summary>Editor/MyLightingShaderGUI.cs</summary><Code code={guiSource} lang="csharp" title="Editor/MyLightingShaderGUI.cs" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-rendering-10-ex2"
+  title="細部の場所とキーワードをそろえる"
+  starter="unity/rendering/10-more-complexity/ex2.starter.cs"
+  solution="unity/rendering/10-more-complexity/ex2.cs"
+  hints={[
+    "マスクが0なら、細部の前と同じ色と法線に戻ります。法線を消すときの「何もない」は、0でなく平らな向きです。キーワードは、マテリアルごとに自分の画像で決めます。",
+    "ApplyAlbedo は、細部を掛けて 2 倍した色を作り、元の色からその色へ、マスクの割合だけ近づけます。MaskNormal は、X と Y にマスクを掛け、Z は 1 から n の Z へマスクの割合だけ近づけます。BlendNormals は、二つの法線の X と Y を足し、Z を掛け、Normalized を呼びます。Sync は、targets の一つずつに対して、そのマテリアルの Textures に image が入っていれば keyword を足し、なければ外します。",
+  ]}
+>
+
+細部マスクの色と法線、複数のマテリアルのキーワードをそろえる `Sync` を書いてください。この演習の色は Gamma なので、細部の色には2を掛けます。灰色0.5の細部は、元の色を変えません。
+
+「色」は面の赤、緑、青、「細」はマスクで弱めた細部の法線、「重」は Whiteout で元の法線に重ねた結果です。弱めた細部の法線は、長さが1より短いままで構いません。重ねた後に、長さを1に戻します。
+
+後半では、三つのマテリアルを同時に選び、遮蔽、細部マスク、法線マップの順にキーワードをそろえます。「布」には前の版のキーワードが残っているので、画像のない物は外れます。選んでいない「石」は変わりません。最初のマテリアルの画像で全部を決めると、他のマテリアルがずれます。Unity のインスペクターで複数のマテリアルを編集するときと同じです。Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[マスク 0]
+色 0.600,0.400,0.200
+細 0.000,0.000,1.000
+重 0.360,-0.480,0.800
+[マスク 0.3]
+色 0.708,0.400,0.152
+細 -0.180,0.000,0.940
+重 0.198,-0.527,0.826
+[マスク 1]
+色 0.960,0.400,0.040
+細 -0.600,0.000,0.800
+重 -0.287,-0.575,0.766
+[タイル]
+_NORMAL_MAP
+_OCCLUSION_MAP
+[布]
+_DETAIL_MASK
+[無地]
+なし
+[石]
+なし
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. 遮蔽の画像の G が 0.4、強さが 0.5 です。遮蔽の値はいくつですか。
 2. 溝の奥の画素に、直接の光 0.3、環境光 0.4、映り込み 0.2 が届き、遮蔽の値が 0.25 です。合計はいくつですか。遮蔽を全部の光に掛けたら、いくつになりますか。

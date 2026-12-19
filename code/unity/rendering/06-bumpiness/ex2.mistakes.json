@@ -1,0 +1,20 @@
+[
+  { "name": "x を R だけから読んだ", "replace": { "color.X * color.W * 2 - 1": "color.X * 2 - 1" } },
+  { "name": "x を A だけから読んだ", "replace": { "color.X * color.W * 2 - 1": "color.W * 2 - 1" } },
+  { "name": "R と A を足した", "replace": { "color.X * color.W * 2 - 1": "(color.X + color.W) * 2 - 1" } },
+  { "name": "y の負の側を戻していない", "replace": { "color.Y * 2 - 1": "color.Y" } },
+  { "name": "z を B から読んだ", "replace": { "MathF.Sqrt(Math.Max(0, 1 - x * x - y * y))": "color.Z * 2 - 1" } },
+  { "name": "平方根を取り忘れた", "replace": { "MathF.Sqrt(Math.Max(0, 1 - x * x - y * y))": "Math.Max(0, 1 - x * x - y * y)" } },
+  { "name": "強さを掛けた後の傾きから z を求めた", "replace": { "1 - x * x - y * y": "1 - x * x * scale * scale - y * y * scale * scale" } },
+  { "name": "z にも強さを掛けた", "replace": { "x * scale, y * scale, z)": "x * scale, y * scale, z * scale)" } },
+  { "name": "重ねる前に長さを 1 へ戻していない", "replace": { "new Vector3(x * scale, y * scale, z).Normalized()": "new Vector3(x * scale, y * scale, z)" } },
+  { "name": "二つの法線を平均した", "replace": { "main.X + detail.X, main.Y + detail.Y,\n            main.Z * detail.Z": "(main.X + detail.X) / 2, (main.Y + detail.Y) / 2,\n            (main.Z + detail.Z) / 2" } },
+  { "name": "重ねた後に長さを 1 へ戻していない", "replace": { "main.Z * detail.Z).Normalized()": "main.Z * detail.Z)" } },
+  { "name": "傾きも掛けた", "replace": { "main.X + detail.X, main.Y + detail.Y": "main.X * detail.X, main.Y * detail.Y" } },
+  { "name": "外積の順番を逆にした", "replace": { "Vector3.Cross(normal, tangent) * sign": "Vector3.Cross(tangent, normal) * sign" } },
+  { "name": "w を掛け忘れた", "replace": { "float sign = w * (": "float sign = 1 * (" } },
+  { "name": "裏返した物の符号を掛け忘れた", "replace": { "(scale.X * scale.Y * scale.Z < 0 ? -1 : 1)": "1" } },
+  { "name": "二つの軸を裏返しても、符号を逆にした", "replace": { "scale.X * scale.Y * scale.Z < 0": "scale.X < 0 || scale.Y < 0 || scale.Z < 0" } },
+  { "name": "接線と従法線を取り違えた", "replace": { "tangent * n.X + binormal * n.Y": "tangent * n.Y + binormal * n.X" } },
+  { "name": "法線の成分を足し忘れた", "replace": { "binormal * n.Y + normal * n.Z": "binormal * n.Y" } }
+]

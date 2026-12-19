@@ -1,0 +1,18 @@
+[
+  { "name": "細部の色を 2 倍にしていない", "replace": { "a * d * 2": "a * d" } },
+  { "name": "マスクが 0 の所を黒くした", "replace": { "a + (detailed - a) * mask": "detailed * mask" } },
+  { "name": "マスクの効き方を逆にした", "replace": { "a + (detailed - a) * mask": "detailed + (a - detailed) * mask" } },
+  { "name": "マスクを使わなかった", "replace": { "a + (detailed - a) * mask": "detailed" } },
+  { "name": "細部の色を 1 で止めた", "replace": { "a * d * 2": "Math.Min(d * 2, 1) * a" } },
+  { "name": "Z も 0 へ近づけた", "replace": { "1 + (n.Z - 1) * mask": "n.Z * mask" } },
+  { "name": "Z をマスクで変えていない", "replace": { "1 + (n.Z - 1) * mask": "n.Z" } },
+  { "name": "マスクで混ぜた後に、長さを 1 へ戻した", "replace": { "return new Vector3(n.X * mask, n.Y * mask, 1 + (n.Z - 1) * mask);": "return new Vector3(\n            n.X * mask, n.Y * mask, 1 + (n.Z - 1) * mask).Normalized();" } },
+  { "name": "二つの Z を足した", "replace": { "a.Z * b.Z": "a.Z + b.Z" } },
+  { "name": "重ねた後に長さを 1 へ戻していない", "replace": { "a.Z * b.Z).Normalized()": "a.Z * b.Z)" } },
+  { "name": "細部の Y を足し忘れ、X を二度足した", "replace": { "a.X + b.X, a.Y + b.Y": "a.X + b.X * 2, a.Y" } },
+  { "name": "最初のマテリアルの画像で、全部を決めた", "replace": { "material.Textures.Contains(image)": "targets[0].Textures.Contains(image)" } },
+  { "name": "最初のマテリアルだけをそろえた", "replace": { "foreach (Material material in targets)": "foreach (Material material in targets[..1])" } },
+  { "name": "画像がないときに、キーワードを外していない", "replace": { "else material.Keywords.Remove(keyword);": "" } },
+  { "name": "画像の有無と逆にした", "replace": { "if (material.Textures.Contains(image))": "if (!material.Textures.Contains(image))" } },
+  { "name": "どれか一つに画像があれば、全部をオンにした", "replace": { "material.Textures.Contains(image)": "targets.Any(m => m.Textures.Contains(image))" } }
+]

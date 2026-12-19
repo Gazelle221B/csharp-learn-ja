@@ -1,0 +1,20 @@
+[
+  { "name": "Cutout を不透明と同じ番号にした", "replace": { "new Settings(2450,": "new Settings(2000," } },
+  { "name": "Fade で、面の色に α を掛けていない", "replace": { "new Settings(3000, true, true, false)": "new Settings(3000, false, true, false)" } },
+  { "name": "Transparent で、面の色にもう一度 α を掛けた", "replace": { "new Settings(3000, false, true, false)": "new Settings(3000, true, true, false)" } },
+  { "name": "Fade で、深さを書いた", "replace": { "new Settings(3000, true, true, false)": "new Settings(3000, true, true, true)" } },
+  { "name": "不透明な物が、深さを書かないようにした", "replace": { "_ => new Settings(2000, false, false, true)": "_ => new Settings(2000, false, false, false)" } },
+  { "name": "近い物から描いた", "replace": { "ThenByDescending(t => t.Depth)": "ThenBy(t => t.Depth)" } },
+  { "name": "番号を見ずに、遠い順に描いた", "replace": { "things.OrderBy(t => t.Queue).ThenByDescending(t => t.Depth)": "things.OrderByDescending(t => t.Depth)" } },
+  { "name": "番号だけで並べた", "replace": { ".ThenByDescending(t => t.Depth)": "" } },
+  { "name": "拡散を薄くし忘れた", "replace": { "diffuse *= alpha;\n": "" } },
+  { "name": "α を変えた後に、拡散に掛けた", "replace": { "alpha = 1 - oneMinusReflectivity + alpha * oneMinusReflectivity;": "alpha = 1 - oneMinusReflectivity + alpha * oneMinusReflectivity;\n            diffuse = thing.Diffuse * alpha;" } },
+  { "name": "反射の分だけ α を増やしていない", "replace": { "alpha = 1 - oneMinusReflectivity + alpha * oneMinusReflectivity;": "" } },
+  { "name": "非金属の反射の 4% を忘れた", "replace": { "0.96f * (1 - thing.Metallic)": "1 - thing.Metallic" } },
+  { "name": "金属度を考えずに α を増やした", "replace": { "0.96f * (1 - thing.Metallic)": "0.96f" } },
+  { "name": "Fade でも、拡散だけを薄くした", "replace": { "if (thing.Mode == RenderingMode.Transparent)": "if (thing.Mode >= RenderingMode.Fade)" } },
+  { "name": "深さを比べていない", "replace": { "if (thing.Depth > depth) return false;\n": "" } },
+  { "name": "手前の物を隠した", "replace": { "thing.Depth > depth": "thing.Depth < depth" } },
+  { "name": "後ろの色を、薄くせずに足した", "replace": { "settings.Destination ? 1 - alpha : 0": "settings.Destination ? 1 : 0" } },
+  { "name": "透ける物も深さを覚えた", "replace": { "if (settings.ZWrite) depth": "depth" } }
+]

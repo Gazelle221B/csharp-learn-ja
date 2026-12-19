@@ -1,0 +1,19 @@
+[
+  { "name": "視線の符号を逆にしていない", "replace": { "new Vector3(-view.X, -view.Y, -view.Z)": "view" } },
+  { "name": "2 倍せず、面に沿う向きにした", "replace": { "2 * Vector3.Dot(i, normal)": "Vector3.Dot(i, normal)" } },
+  { "name": "引かずに足した", "replace": { "i.X - twice * normal.X": "i.X + twice * normal.X" } },
+  { "name": "Y の折り返しを忘れた", "replace": { "i.Y - twice * normal.Y": "i.Y" } },
+  { "name": "内積の符号を消した", "replace": { "2 * Vector3.Dot(i, normal)": "2 * MathF.Abs(Vector3.Dot(i, normal))" } },
+  { "name": "いちばん大きい成分の、符号を見ていない", "replace": { "d.X > 0 ? \"+X\" : \"-X\"": "\"+X\"" } },
+  { "name": "上下の面を逆にした", "replace": { "d.Y > 0 ? \"+Y\" : \"-Y\"": "d.Y > 0 ? \"-Y\" : \"+Y\"" } },
+  { "name": "手前と奥の面を逆にした", "replace": { "d.Z > 0 ? \"+Z\" : \"-Z\"": "d.Z > 0 ? \"-Z\" : \"+Z\"" } },
+  { "name": "符号を付けたまま比べた", "replace": { "x > y && x > z": "d.X > d.Y && d.X > d.Z" } },
+  { "name": "X が Y より大きいだけで選んだ", "replace": { "x > y && x > z": "x > y" } },
+  { "name": "滑らかさをそのまま粗さにした", "replace": { "1 - smoothness": "smoothness" } },
+  { "name": "粗さに比例した段にした", "replace": { "roughness * (1.7f - 0.7f * roughness) * 6": "roughness * 6" } },
+  { "name": "段の数を 7 にした", "replace": { "(1.7f - 0.7f * roughness) * 6": "(1.7f - 0.7f * roughness) * 7" } },
+  { "name": "段を切り下げて、混ぜていない", "replace": { "float t = level - lower;": "float t = 0;" } },
+  { "name": "混ぜる割合を逆にした", "replace": { "levels[lower] + (levels[upper] - levels[lower]) * t": "levels[upper] + (levels[lower] - levels[upper]) * t" } },
+  { "name": "段 6 の次も読もうとした", "replace": { "upper = Math.Min(lower + 1, 6)": "upper = lower + 1" } },
+  { "name": "近いほうの段だけを読んだ", "replace": { "return levels[lower] + (levels[upper] - levels[lower]) * t;": "return t < 0.5f ? levels[lower] : levels[upper];" } }
+]
