@@ -1,0 +1,100 @@
+const int Width = 6, Height = 4;
+
+Show(9f, 6f);
+Show(24f, 8f);
+Show(-1f, 9.5f);
+Show(47f, 22f);
+Show(95f, 45f);
+// 奥の行の左端と、右端の外。X と列の番号が違うところ
+Show(1f, 29f);
+Show(104f, 31f);
+Show(103f, 1f);
+Show(-16f, 2f);
+Show(26f, -15f);
+Show(2f, 60f);
+
+// 二つの数が、丸めで同じだけ変わるところ
+ShowRounded(0.375f, 0.25f);
+ShowRounded(0.375f, 0.375f);
+ShowRounded(-0.75f, 0.375f);
+
+static void Show(float x, float z)
+{
+    HexCoordinates cell = HexCoordinates.FromPosition(new Vector3(x, 0f, z));
+    int index = GetCellIndex(cell);
+    Print($"[({x:F1}, {z:F1}) を押す]");
+    Print($"番号 ({cell.X}, {cell.Y}, {cell.Z})");
+    Print($"配列 {index}");
+}
+
+static void ShowRounded(float x, float y)
+{
+    HexCoordinates cell = HexCoordinates.Round(x, y);
+    Print($"[{x:F3} {y:F3}]");
+    Print($"番号 ({cell.X}, {cell.Y}, {cell.Z})");
+}
+
+// 盤の外なら -1 を返す
+static int GetCellIndex(HexCoordinates cell)
+{
+    // TODO: 行と列へ戻し、盤の中なら配列の番号を返す
+    return cell.X + cell.Z * Width;
+}
+
+// 小数点や負の符号が、環境で変わらないように表示する
+static void Print(FormattableString text) =>
+    Console.WriteLine(FormattableString.Invariant(text));
+
+static class HexMetrics
+{
+    public const float OuterRadius = 10f;
+    public const float InnerRadius = OuterRadius * 0.866025404f;
+}
+
+readonly struct HexCoordinates
+{
+    public readonly int X, Z;
+    public int Y => -X - Z;
+
+    public HexCoordinates(int x, int z)
+    {
+        X = x;
+        Z = z;
+    }
+
+    public static HexCoordinates FromPosition(Vector3 position)
+    {
+        float x = position.x / (HexMetrics.InnerRadius * 2f);
+        float y = -x;
+        // TODO: 行のずれを、x と y の両方から引く
+
+        return Round(x, y);
+    }
+
+    public static HexCoordinates Round(float x, float y)
+    {
+        float z = -x - y;
+        int ix = (int)MathF.Round(x);
+        int iy = (int)MathF.Round(y);
+        int iz = (int)MathF.Round(z);
+        if (ix + iy + iz != 0)
+        {
+            // TODO: 一番変わった数が X か Z なら、残る二つから作り直す
+
+        }
+        return new HexCoordinates(ix, iz);
+    }
+}
+
+// Unity の型の代わりに、ここだけの小さな型を用意しています。
+struct Vector3
+{
+    public float x, y, z;
+
+    public Vector3(float x, float y, float z)
+    {
+        this.x = x;
+        this.y = y;
+        this.z = z;
+    }
+}

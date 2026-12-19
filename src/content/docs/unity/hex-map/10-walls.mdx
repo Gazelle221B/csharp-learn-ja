@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 20
 module:
-  minutes: 150
+  minutes: 160
   level: 中級
   objectives:
     - セルの囲む印から壁を作る辺を選べる
@@ -27,7 +27,7 @@ references:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import completedSource0 from '../../../../../unity/Assets/HexMap/10-walls/Editor/HexCoordinatesDrawer.cs?raw';
@@ -126,6 +126,54 @@ Jasper Flick の「Walls」（公式一覧の第10回）をもとに、日本語
 
 ![標高差による壁の違いを上下で比べた画面。上段の差1の斜面には壁が続き、下段の差2の崖では辺の壁を作りません。](../../../../assets/unity/hex-map/10-walls/comparison.png)
 
+<Exercise
+  id="unity-hex-map-10-ex1"
+  title="壁の底と厚みを決める"
+  starter="unity/hex-map/10-walls/ex1.starter.cs"
+  solution="unity/hex-map/10-walls/ex1.cs"
+  hints={[
+    "横の位置は二つの点の真ん中です。高さは、どちらから数えても、低い側から 1/3 の所にします。厚みは水平な向きにだけ付けます。",
+    "Y を進める割合は、手前が向こうより低ければ 1/3、そうでなければ 1 から 1/3 を引いた数です。厚みの向きは、X の差と Z の差だけで長さを MathF.Sqrt で求め、その長さで割ります。そこへ厚さの半分を掛けます。手前は中心線から引き、向こうは足します。上端は底に WallHeight を足します。",
+  ]}
+>
+
+`WallLerp`、`WallThicknessOffset`、`WallEnd` の三つを書いてください。壁の高さは `3`、厚さは `0.75` です。
+
+渡される点は、ゆらした後のものです。もう一度ずらす必要はありません。手前と向こうを入れ替えても、中心線と高さは変わりません。厚みの移動量の Y は 0 です。二つの底と上端を面で結ぶと、Unity の壁の一区間になります。
+
+Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[同じ高さ]
+手前の底
+ 7.700 0.000 2.275
+向こうの底
+ 8.300 0.000 2.725
+上端 3.000
+[向こうが高い]
+手前の底
+ 7.700 1.000 2.275
+向こうの底
+ 8.300 1.000 2.725
+上端 4.000
+[手前が高い]
+手前の底
+ 8.300 1.000 2.725
+向こうの底
+ 7.700 1.000 2.275
+上端 4.000
+[高い所の段]
+手前の底
+ -3.275 7.000 -3.300
+向こうの底
+ -3.725 7.000 -2.700
+上端 10.000
+```
+
+</Exercise>
+
 ## 道と川を通す所を開ける
 
 道も川も、辺の中央を通ります。そこへ壁を置くと通り道をふさぎます。道か川がある辺は、四区間のうち外側の二つを残し、中央の二つを作りません。残すのは `V1→V2` と `V4→V5` です。
@@ -210,7 +258,87 @@ Jasper Flick の「Walls」（公式一覧の第10回）をもとに、日本語
 <details><summary>WaterShore.mat</summary><Code code={completedSource29} lang="yaml" title="WaterShore.mat" /></details>
 <details><summary>HexMap.prefab</summary><Code code={completedSource30} lang="yaml" title="HexMap.prefab" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-hex-map-10-ex2"
+  title="壁の切れ目と角の形を選ぶ"
+  starter="unity/hex-map/10-walls/ex2.starter.cs"
+  solution="unity/hex-map/10-walls/ex2.cs"
+  hints={[
+    "辺に壁があるかを先に決めると、角でも同じ判定を使えます。角では、一つだけ印が違うセルを中心役にします。",
+    "壁は、囲む印が違い、両方とも水没せず、標高の差が 1 以下の辺に作ります。A と C の印が同じなら B、A と B の印が同じなら C が中心役です。左と右は、中心役の次から回る順に置きます。片側だけ壁が続くときは、続く側と続かない側の標高を比べます。続かない側が高ければくさび形、それ以外は切り口です。",
+  ]}
+>
+
+`HasWallBetween`、道や川を通す辺の区間、中心役の選び方、角の端の形を書いてください。A、B、C は、角の周りを回る順に並んでいます。
+
+標高の差は、どちらが高くても同じ大きさで比べます。川か道のどちらかが通る辺では、中央の二区間を作らず、`端V2` と `端V4` で切り口を閉じます。
+
+角の左と右の両方に壁があれば、二つをつなぎます。片方だけなら、左と右の標高を比べます。壁が続かない側のほうが高いときだけ、くさび形を伸ばします。同じ標高なら切り口で閉じます。この形を選び分けると、Unity の崖のそばにもすき間が残りません。
+
+**期待される出力**
+
+```text
+[同じ高さの境目]
+V1-V2 V2-V3 V3-V4 V4-V5
+[外から見る]
+V1-V2 V2-V3 V3-V4 V4-V5
+[囲いの中どうし]
+壁なし
+[段に道]
+V1-V2 端V2 端V4 V4-V5
+[下る段に川]
+V1-V2 端V2 端V4 V4-V5
+[崖]
+壁なし
+[下りの崖]
+壁なし
+[外が水没]
+壁なし
+[中が水没]
+壁なし
+[角 Aだけ]
+中心A 左B 右C
+左右をつなぐ
+[角 Bだけ]
+中心B 左C 右A
+左右をつなぐ
+[角 Cのほかを囲む]
+中心C 左A 右B
+左右をつなぐ
+[角 全部囲む]
+印が同じ
+[角 全部外]
+印が同じ
+[角 標高0 0 2]
+中心A 左B 右C
+左からくさび形
+[角 標高0 2 1]
+中心A 左B 右C
+右からくさび形
+[角 標高2 1 0]
+中心A 左B 右C
+左に切り口
+[角 標高3 1 2]
+中心A 左B 右C
+右に切り口
+[角 標高0 2 3]
+中心A 左B 右C
+壁なし
+[角 Bが水没]
+中心A 左B 右C
+右に切り口
+[角 Cが水没]
+中心A 左B 右C
+左に切り口
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. 囲む印が `true, true, false` の三セルの角で、どのセルを中心役にするか答えます。全員 `true` の場合も考えます。
 2. 高さ3と0の辺から壁の底と上の高さを求めます。引数を交換しても同じ結果になることを式で確かめます。

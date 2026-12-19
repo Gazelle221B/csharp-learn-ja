@@ -77,5 +77,5 @@ import { Problem } from '../../../../components';
 - ランナー API に `files` を追加する: `run(code, stdin, { files?: Record<string, string>, collectFiles?: string[] })`。実行前に仮想ファイルシステムの作業フォルダへファイルを置き、実行後に `collectFiles` で指定したファイルの中身を結果の `files` に入れて返す。実行ごとに作業フォルダを空にする。
 
 ## 検証
-- `npm run verify`: 各課題の solution.cs を全テストケースで実行して合格すること(files は一時フォルダに置き、そこを作業フォルダにして `dotnet run`)。starter.cs はビルドが通ること。
+- `npm run verify`: 各課題の solution.cs を全テストケースで実行して合格すること(files は一時フォルダに置き、そこを作業フォルダにして実行する)。starter.cs はビルドが通ること。
 - `npm run verify:browser`: 同じことをブラウザランナーで行う。

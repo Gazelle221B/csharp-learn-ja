@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 14
 module:
-  minutes: 100
+  minutes: 110
   level: 中級
   objectives:
     - ノイズ画像から位置に応じた値を読める
@@ -29,7 +29,7 @@ references:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import metricsSource from '../../../../../unity/Assets/HexMap/04-irregularity/Scripts/HexMetrics.cs?raw';
@@ -94,6 +94,45 @@ Jasper Flick の「Irregularity」（公式一覧の第4回）をもとに、日
 隣へ渡る橋にも、ゆらぎを含めた相手の `Position.y` を渡します。ここで標高に3を掛け直すと、先ほどの0.75を落としてしまい、面の高さが合いません。中心、橋、角が同じセルの高さを読むようにそろえます。
 
 辺の種類は、前回と同じ整数の標高で決めます。標高0と0なら、高さのゆらぎが違っても `Flat` です。標高0と1なら `Slope` です。見た目の小さな起伏と、段々を付けるための標高の段数を分けて使います。
+
+<Exercise
+  id="unity-hex-map-04-ex1"
+  title="画像の値で点とセルをずらす"
+  starter="unity/hex-map/04-irregularity/ex1.starter.cs"
+  solution="unity/hex-map/04-irregularity/ex1.cs"
+  hints={[
+    "画像の値は 0 から 1 です。真ん中の 0.5 が「動かさない」になるように、−1 から 1 の値へ直してから強さを掛けます。",
+    "画像は、X と Z に NoiseScale を掛けた場所で読みます。値を 2 倍して 1 を引くと、−1 から 1 になります。赤は X へ、青は Z へ、CellPerturbStrength を掛けて足します。高さでは、標高に一段の高さを掛け、緑へ ElevationPerturbStrength を掛けた分を足します。",
+  ]}
+>
+
+`SampleNoise`、`Perturb`、`GetCellHeight` の三つを書いてください。画像の代わりに、四つの色だけの小さな模様を用意しています。
+
+頂点ごとに変えるのは X と Z だけです。セルの高さは、中心で読んだ緑から一度だけ決めます。表示する三点は、セルの中心と、東の辺の両端です。一つ目のセルでは、中心と辺が違う画素を読みますが、Y は同じままです。Unity でも、この約束でセルの面が平らに保たれます。
+
+Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[標高 1]
+セルの高さ 3.75
+162.00 3.75 48.00
+163.80 3.75 58.00
+163.80 3.75 50.00
+[標高 0]
+セルの高さ 0.30
+-23.20 0.30 34.00
+-16.20 0.30 38.00
+-16.20 0.30 30.00
+[標高 2]
+セルの高さ 4.80
+34.00 4.80 199.20
+41.00 4.80 203.20
+41.00 4.80 195.20
+```
+
+</Exercise>
 
 ## 辺に二つの頂点を増やす
 
@@ -165,7 +204,59 @@ Jasper Flick の「Irregularity」（公式一覧の第4回）をもとに、日
 <details><summary>Scripts/HexEdgeType.cs</summary><Code code={edgeTypeSource} lang="csharp" title="Scripts/HexEdgeType.cs" /></details>
 <details><summary>Scripts/EdgeVertices.cs</summary><Code code={edgeVerticesSource} lang="csharp" title="Scripts/EdgeVertices.cs" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-hex-map-04-ex2"
+  title="辺を三分割し、崖の境界点を合わせる"
+  starter="unity/hex-map/04-irregularity/ex2.starter.cs"
+  solution="unity/hex-map/04-irregularity/ex2.cs"
+  hints={[
+    "二つの点を足すと、一つの辺は三つに分かれます。崖の両端を先にずらせば、途中の点も、ずれた後の崖の上に乗ります。",
+    "辺の二点は、端から 1/3 と 2/3 へ Vector3.Lerp で進めます。どちらも小数で割ります。中心は六辺に三枚ずつです。橋の帯は四角形三枚なので三角形六枚で、標高の差が 1 なら五区間ぶんになります。境界点は、両端へ Perturb を掛けてから、1 を標高の差の大きさで割った割合で進め、もうずらしません。",
+  ]}
+>
+
+`EdgeVertices` の二点、二つの枚数、`GetBoundary` を書いてください。`Perturb` は、位置によって動き方が変わる計算用のものを用意しています。
+
+東の辺の `X = 6`、`Z = ±4.5` は、三等分を暗算で確かめやすくした座標です。Unity の盤で使う `SolidFactor = 0.8` の角は、X が約 `6.928`、Z が `±4` なので、この数とは違います。
+
+標高の差は、上りでも下りでも同じ大きさで比べます。差が 0 か 2 以上なら、橋は一区間です。境界点は、始点の側から標高一つ分だけ進んだ所に置きます。この点が崖の線から外れると、Unity の角にすき間が見えます。
+
+Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[東の辺]
+6.00 3.00 4.50
+6.00 3.00 1.50
+6.00 3.00 -1.50
+6.00 3.00 -4.50
+[北東の辺]
+0.00 6.00 9.00
+2.00 6.00 7.50
+4.00 6.00 6.00
+6.00 6.00 4.50
+[三角形の枚数]
+中心 18
+差0 6
+下り1 30
+上り1 30
+差2 6
+[標高0から2へ]
+4.00 3.00 0.00
+[標高0から3へ]
+1.67 3.00 -3.00
+[標高3から1へ]
+6.50 7.50 -4.50
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. 計算用のノイズの値が赤0.25・緑0.5・青1のとき、X・高さ・Zへ足す量を求めます。横の強さは4、高さの強さは1.5です。
 2. 一つの辺を三分割した完成版について、孤立した一セルの中心側の三角形の数と、一段差の橋の三角形の数を数えます。

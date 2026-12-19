@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 15
 module:
-  minutes: 110
+  minutes: 120
   level: 中級
   objectives:
     - セルを5×5の組へ振り分けられる
@@ -27,7 +27,7 @@ references:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import metricsSource from '../../../../../unity/Assets/HexMap/05-larger-maps/Scripts/HexMetrics.cs?raw';
@@ -95,6 +95,56 @@ Jasper Flick の「Larger Maps」（公式一覧の第5回）をもとに、日�
 頂点、色、三角形番号のリストは、組み立て中だけ使う作業台です。この回では組を順に作るので、`static` の同じリストを使えます。作業台の内容をメッシュへ渡してから空にし、次の組で使います。全組の作業用リストを別々に確保する量を減らせます。
 
 ![二つの組の境目で色と標高を変えた近景。高いセルの面から隣の段々と色の橋まで連続し、組の境界にも背景の見える裂け目がない。](../../../../assets/unity/hex-map/05-larger-maps/detail.png)
+
+<Exercise
+  id="unity-hex-map-05-ex1"
+  title="セルの組と作り直す範囲を求める"
+  starter="unity/hex-map/05-larger-maps/ex1.starter.cs"
+  solution="unity/hex-map/05-larger-maps/ex1.cs"
+  hints={[
+    "5 で割った答えが組の場所、余りの分が組の中の場所です。更新は、自分の組と、隣のセルがいる別の組だけに頼みます。",
+    "組の番号は、組の列に、組の行と ChunkCountX の積を足します。中の番号は、組の左手前からの列に、行と ChunkSizeX の積を足します。隣は、null でなく、自分と違う組にいるときだけ Refresh を呼びます。自分の組には、繰り返しの外で一回呼びます。",
+  ]}
+>
+
+`AddCellToChunk` と `RefreshCell` を書いてください。地図は 20 列 15 行、一組は 5 列 5 行です。組は横に 4 つ、奥に 3 つ並びます。
+
+組も、組の中のセルも、左手前から右へ番号を付けます。自分の組へ一回頼んだ後、六方向の隣を調べます。隣が別の組にいれば、その隣一つにつき一回頼みます。同じ組の隣には頼みません。「受けた依頼」は、作り直す組と同じ順に並びます。何度頼まれても、Unity で面を作り直すのは最後の一回だけです。
+
+**期待される出力**
+
+```text
+[列 6 行 7]
+組 5 中の番号 11
+作り直す組 5
+受けた依頼 1
+[列 12 行 8]
+組 6 中の番号 17
+作り直す組 6
+受けた依頼 1
+[列 5 行 5]
+組 5 中の番号 0
+作り直す組 1 4 5
+受けた依頼 2 1 1
+[列 4 行 4]
+組 0 中の番号 24
+作り直す組 0 1 4
+受けた依頼 1 1 2
+[列 9 行 10]
+組 9 中の番号 4
+作り直す組 5 9 10
+受けた依頼 2 1 1
+[列 19 行 14]
+組 11 中の番号 24
+作り直す組 11
+受けた依頼 1
+[列 0 行 0]
+組 0 中の番号 0
+作り直す組 0
+受けた依頼 1
+```
+
+</Exercise>
 
 ## カメラの支点から地図を見回す
 
@@ -167,7 +217,68 @@ Jasper Flick の「Larger Maps」（公式一覧の第5回）をもとに、日�
 <details><summary>Scripts/HexEdgeType.cs</summary><Code code={edgeTypeSource} lang="csharp" title="Scripts/HexEdgeType.cs" /></details>
 <details><summary>Scripts/EdgeVertices.cs</summary><Code code={edgeVerticesSource} lang="csharp" title="Scripts/EdgeVertices.cs" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-hex-map-05-ex2"
+  title="地図の端でも六角形のブラシで塗る"
+  starter="unity/hex-map/05-larger-maps/ex2.starter.cs"
+  solution="unity/hex-map/05-larger-maps/ex2.cs"
+  hints={[
+    "座標の X で考えます。下から中央までは、終わりの X が同じで、始まりが左へ一つずつ広がります。中央より上は、始まりの X が同じで、上へ行くほど終わりが左へ縮みます。",
+    "一つ目の繰り返しは Z を下の端から中央まで進め、X を中心から r だけ左の所から、中心に半径を足した所まで進めます。二つ目は上の端から中央の一つ手前まで下り、X を中心から半径を引いた所から r だけ右の所まで進めます。r は行ごとに 1 増やします。列は、X に整数で割った行の半分を足して求め、行と列を別々に調べます。",
+  ]}
+>
+
+`EditCells` の二つの繰り返しと、`GetCell` を書いてください。地図は 10 列 5 行です。
+
+半径 0 では中心だけを塗ります。範囲の両端のセルも塗ります。中央の行は、一つ目の繰り返しだけで塗ります。数字は、そのセルを塗った回数です。どこかが `2` になったら、二度塗っています。地図の外のセルは `null` にして飛ばします。上の行ほど奥にあります。Unity で塗った六角形の範囲と、同じ形になります。
+
+**期待される出力**
+
+```text
+[列 4 行 2 半径 2]
+ . . . 1 1 1 . . . .
+  . . 1 1 1 1 . . . .
+ . . 1 1 1 1 1 . . .
+  . . 1 1 1 1 . . . .
+ . . . 1 1 1 . . . .
+塗ったセル 19
+[列 5 行 3 半径 1]
+ . . . . . 1 1 . . .
+  . . . . 1 1 1 . . .
+ . . . . . 1 1 . . .
+  . . . . . . . . . .
+ . . . . . . . . . .
+塗ったセル 7
+[列 2 行 1 半径 0]
+ . . . . . . . . . .
+  . . . . . . . . . .
+ . . . . . . . . . .
+  . . 1 . . . . . . .
+ . . . . . . . . . .
+塗ったセル 1
+[列 0 行 0 半径 2]
+ . . . . . . . . . .
+  . . . . . . . . . .
+ 1 1 . . . . . . . .
+  1 1 . . . . . . . .
+ 1 1 1 . . . . . . .
+塗ったセル 7
+[列 9 行 4 半径 2]
+ . . . . . . . 1 1 1
+  . . . . . . . 1 1 1
+ . . . . . . . . 1 1
+  . . . . . . . . . .
+ . . . . . . . . . .
+塗ったセル 8
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. 列12・行8のセルについて、所属する組の列と行、組の中の列と行、組の中の配列番号を求めます。一組は5×5です。
 2. 半径1・2・3のブラシで、地図の端から離れた場所を塗ります。それぞれのセルの数を数え、端で塗ると何が変わるか確かめます。

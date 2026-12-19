@@ -1,0 +1,18 @@
+[
+  { "name": "扇の使わない二つを 0 で埋めた", "replace": { "new TerrainTypes(cell, cell, cell)": "new TerrainTypes(cell, 0, 0)" } },
+  { "name": "辺の使わない三つ目を 0 で埋めた", "replace": { "TerrainTypes(cell, neighbor, cell)": "TerrainTypes(cell, neighbor, 0)" } },
+  { "name": "辺の三つ目に隣の番号を入れた", "replace": { "TerrainTypes(cell, neighbor, cell)": "TerrainTypes(cell, neighbor, neighbor)" } },
+  { "name": "辺の自分と隣を逆にした", "replace": { "TerrainTypes(cell, neighbor, cell)": "TerrainTypes(neighbor, cell, neighbor)" } },
+  { "name": "角の左と右を逆にした", "replace": { "TerrainTypes(bottom, left, right)": "TerrainTypes(bottom, right, left)" } },
+  { "name": "角の番号を小さい順に並べた", "replace": { "TerrainTypes(bottom, left, right)": "TerrainTypes(Math.Min(bottom, Math.Min(left, right)), bottom + left + right - Math.Min(bottom, Math.Min(left, right)) - Math.Max(bottom, Math.Max(left, right)), Math.Max(bottom, Math.Max(left, right)))" } },
+  { "name": "配分を、段の高さと同じ割合で進めた", "replace": { "step * 0.2f": "(step + 1) / 2 / 3f" } },
+  { "name": "配分を、最初から二枚目にした", "replace": { "new Weights(1f, 0f, 0f), new Weights(0f, 1f, 0f), t": "new Weights(0f, 1f, 0f), new Weights(1f, 0f, 0f), t" } },
+  { "name": "一枚目を減らし忘れた", "replace": { "return Lerp(new Weights(1f, 0f, 0f), new Weights(0f, 1f, 0f), t)": "return new Weights(1f, t, 0f)" } },
+  { "name": "段でも三枚目と混ぜた", "replace": { "new Weights(0f, 1f, 0f), t)": "new Weights(0f, 0f, 1f), t)" } },
+  { "name": "分け目を、いつも半分にした", "replace": { "1f / Math.Abs(top - bottom)": "0.5f" } },
+  { "name": "標高の差の符号を外していない", "replace": { "Math.Abs(top - bottom)": "(top - bottom)" } },
+  { "name": "分け目の割合を整数どうしで割った", "replace": { "1f / Math.Abs": "1 / Math.Abs" } },
+  { "name": "右の崖と左の崖を逆にした", "replace": { "isRight\n": "!isRight\n" } },
+  { "name": "いつも二枚目と混ぜた", "replace": { "? new Weights(0f, 0f, 1f)": "? new Weights(0f, 1f, 0f)" } },
+  { "name": "分け目を、反対側の端から測った", "replace": { "new Weights(1f, 0f, 0f), end, t": "end, new Weights(1f, 0f, 0f), t" } }
+]

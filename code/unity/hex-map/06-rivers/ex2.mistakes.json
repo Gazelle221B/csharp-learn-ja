@@ -1,0 +1,19 @@
+[
+  { "name": "川底を段ではなく長さで引いた", "replace": { "(elevation - 1.75f) * ElevationStep": "elevation * ElevationStep - 1.75f" } },
+  { "name": "水面を段ではなく長さで引いた", "replace": { "(elevation - 0.5f) * ElevationStep": "elevation * ElevationStep - 0.5f" } },
+  { "name": "川底と水面の差し引きを入れ替えた", "replace": { "elevation - 1.75f": "elevation - 0.5f", "elevation - 0.5f": "elevation - 1.75f" } },
+  { "name": "直線の左右を、同じ辺の角から作った", "replace": { "GetFirstSolidCorner(direction.Previous())": "GetFirstSolidCorner(direction)", "GetSecondSolidCorner(direction.Next())": "GetSecondSolidCorner(direction)" } },
+  { "name": "直線の左右を入れ替えた", "replace": { "GetFirstSolidCorner(direction.Previous())": "GetSecondSolidCorner(direction.Next())", "GetSecondSolidCorner(direction.Next())": "GetFirstSolidCorner(direction.Previous())" } },
+  { "name": "次の辺へ曲がる側を、半分までで止めた", "replace": { "center, v5, 2f / 3f": "center, v5, 0.5f" } },
+  { "name": "次の辺へ曲がるとき、左の点を動かした", "replace": { "c.Right = Vector3.Lerp(center, v5": "c.Left = Vector3.Lerp(center, v5" } },
+  { "name": "前の辺へ曲がる側にも、次の角を使った", "replace": { "center, v1, 2f / 3f": "center, v5, 2f / 3f" } },
+  { "name": "前の辺へ曲がる側を、角まで進めた", "replace": { "center, v1, 2f / 3f": "center, v1, 1f" } },
+  { "name": "緩い曲がりで、長さを補っていない", "replace": { "0.5f * HexMetrics.InnerToOuter": "0.5f" } },
+  { "name": "緩い曲がりで、辺の中央まで進めた", "replace": { "0.5f * HexMetrics.InnerToOuter": "HexMetrics.InnerToOuter" } },
+  { "name": "緩い曲がりの左右を逆にした", "replace": { "other == direction.Next2()": "other != direction.Next2()" } },
+  { "name": "入口側も出口側と同じ UV にした", "replace": { "if (reversed)": "if (v < 0f)" } },
+  { "name": "入口側で、U だけを入れ替えた", "replace": { "            Near = 0.8f - v;\n            Far = 0.6f - v;\n": "" } },
+  { "name": "入口側で、V だけを戻した", "replace": { "            Left = 1f;\n            Right = 0f;\n": "" } },
+  { "name": "入口側で、近い側と遠い側を逆にした", "replace": { "0.8f - v": "0.6f - v", "0.6f - v": "0.8f - v" } },
+  { "name": "V を 0.1 ずつ進めた", "replace": { "v + 0.2f": "v + 0.1f" } }
+]

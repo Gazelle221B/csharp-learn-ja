@@ -1,0 +1,13 @@
+[
+  { "name": "相手の側へ記録していない", "replace": { "        cell.neighbors[(int)direction.Opposite()] = this;\n": "" } },
+  { "name": "相手の側にも同じ方角で記録した", "replace": { "(int)direction.Opposite()] = this": "(int)direction] = this" } },
+  { "name": "三つ先ではなく、二つ先の方角を返した", "replace": { "(int)direction < 3 ? direction + 3 : direction - 3": "(HexDirection)(((int)direction + 2) % 6)" } },
+  { "name": "偶数行にも、奇数行のつなぎ方を使った", "replace": { "row % 2 == 0": "row < 0" } },
+  { "name": "奇数行にも、偶数行のつなぎ方を使った", "replace": { "row % 2 == 0": "row > 0" } },
+  { "name": "奇数行と偶数行を逆にした", "replace": { "row % 2 == 0": "row % 2 == 1" } },
+  { "name": "偶数行の左端を調べず、前の行の右端へつないだ", "replace": { "                if (column > 0)\n                    cell.SetNeighbor(HexDirection.SW": "                if (i > width)\n                    cell.SetNeighbor(HexDirection.SW" } },
+  { "name": "奇数行の右端を調べず、次の行の左端へつないだ", "replace": { "column < width - 1": "width > 0" } },
+  { "name": "奇数行の右から二番目も、外へ出ると考えた", "replace": { "column < width - 1": "column < width - 2" } },
+  { "name": "偶数行の左下と右下を入れ替えた", "replace": { "HexDirection.SE, cells[i - width]": "HexDirection.SW, cells[i - width]", "HexDirection.SW, cells[i - width - 1]": "HexDirection.SE, cells[i - width - 1]" } },
+  { "name": "奇数行の左下をつなぎ忘れた", "replace": { "                cell.SetNeighbor(HexDirection.SW, cells[i - width]);\n": "" } }
+]

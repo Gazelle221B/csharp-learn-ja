@@ -1,0 +1,23 @@
+[
+  { "name": "行のずれを x だけから引いた", "replace": { "        y -= offset;\n": "" } },
+  { "name": "行のずれを足した", "replace": { "x -= offset;": "x += offset;", "y -= offset;": "y += offset;" } },
+  { "name": "二行ぶんではなく一行ぶんの奥行きで割った", "replace": { "OuterRadius * 3f": "OuterRadius * 1.5f" } },
+  { "name": "合計が 0 でなくても、そのまま使った", "replace": { "if (ix + iy + iz != 0)": "if (false)" } },
+  { "name": "いつも Z を作り直した", "replace": { "if (dx > dy && dx > dz) ix = -iy - iz;\n            else if (dz > dy) iz": "iz" } },
+  { "name": "いつも X を作り直した", "replace": { "if (dx > dy && dx > dz) ix": "ix", "            else if (dz > dy) iz = -ix - iy;\n": "" } },
+  { "name": "Y が一番変わったのに、Z を作り直した", "replace": { "else if (dz > dy)": "else" } },
+  { "name": "X を Y とだけ比べた", "replace": { "dx > dy && dx > dz": "dx > dy" } },
+  { "name": "X を Z とだけ比べた", "replace": { "dx > dy && dx > dz": "dx > dz" } },
+  { "name": "X と Z が同じだけ変わったとき、X を選んだ", "replace": { "dx > dz": "dx >= dz" } },
+  { "name": "X と Y が同じだけ変わったとき、X を選んだ", "replace": { "dx > dy": "dx >= dy" } },
+  { "name": "Y と Z が同じだけ変わったとき、Z を選んだ", "replace": { "dz > dy": "dz >= dy" } },
+  { "name": "列へ戻すとき、行の半分を足していない", "replace": { "cell.X + row / 2": "cell.X" } },
+  { "name": "配列の番号だけで盤の外を調べた", "replace": { "row < 0 || row >= Height || column < 0 || column >= Width": "column + row * Width < 0 || column + row * Width >= Width * Height" } },
+  { "name": "右の端を調べていない", "replace": { " || column >= Width": "" } },
+  { "name": "左の端を調べていない", "replace": { " || column < 0": "" } },
+  { "name": "下の端を調べていない", "replace": { "row < 0 || ": "" } },
+  { "name": "上の端を調べていない", "replace": { "row >= Height || ": "" } },
+  { "name": "行に高さを掛けた", "replace": { "column + row * Width": "column + row * Height" } },
+  { "name": "左の端を、列へ戻す前の X で調べた", "replace": { "column < 0": "cell.X < 0" } },
+  { "name": "右の端を、列へ戻す前の X で調べた", "replace": { "column >= Width": "cell.X >= Width" } }
+]

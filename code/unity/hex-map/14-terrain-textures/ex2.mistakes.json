@@ -1,0 +1,16 @@
+[
+  { "name": "V に高さを使った", "replace": { "position.z * TextureScale": "position.y * TextureScale" } },
+  { "name": "U と V を入れ替えた", "replace": { "position.x * TextureScale, position.z * TextureScale": "position.z * TextureScale, position.x * TextureScale" } },
+  { "name": "0.02 で割った", "replace": { "position.x * TextureScale, position.z * TextureScale": "position.x / TextureScale, position.z / TextureScale" } },
+  { "name": "縮めずに読んだ", "replace": { "position.x * TextureScale, position.z * TextureScale": "position.x, position.z" } },
+  { "name": "負の位置の符号を外した", "replace": { "position.x * TextureScale, position.z * TextureScale": "MathF.Abs(position.x) * TextureScale, MathF.Abs(position.z) * TextureScale" } },
+  { "name": "0〜1 の外を端の値に止めた", "replace": { "position.x * TextureScale, position.z * TextureScale": "Math.Clamp(position.x * TextureScale, 0f, 1f), Math.Clamp(position.z * TextureScale, 0f, 1f)" } },
+  { "name": "地形番号ではなく、何番目かで画像を選んだ", "replace": { "Sample(types[i], uv)": "Sample(i, uv)" } },
+  { "name": "いつも一枚目の画像を読んだ", "replace": { "Sample(types[i], uv)": "Sample(types[0], uv)" } },
+  { "name": "配分を掛けずに足した", "replace": { "c.R * weights[i]": "c.R", "c.G * weights[i]": "c.G", "c.B * weights[i]": "c.B" } },
+  { "name": "三枚を同じ割合で混ぜた", "replace": { "c.R * weights[i]": "c.R / 3f", "c.G * weights[i]": "c.G / 3f", "c.B * weights[i]": "c.B / 3f" } },
+  { "name": "赤・緑・青へ、別々の配分を掛けた", "replace": { "c.R * weights[i]": "c.R * weights[0]", "c.G * weights[i]": "c.G * weights[1]", "c.B * weights[i]": "c.B * weights[2]" } },
+  { "name": "足さずに、最後の一枚で上書きした", "replace": { "sum.R += ": "sum.R = ", "sum.G += ": "sum.G = ", "sum.B += ": "sum.B = " } },
+  { "name": "先に番号を混ぜてから、一枚だけ読んだ", "replace": { "Sample(types[i], uv)": "Sample((int)(types[0] * weights[0] + types[1] * weights[1] + types[2] * weights[2]), uv)" } },
+  { "name": "三枚目を足し忘れた", "replace": { "i < 3": "i < 2" } }
+]

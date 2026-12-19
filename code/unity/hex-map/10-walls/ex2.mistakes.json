@@ -1,0 +1,20 @@
+[
+  { "name": "囲む印が同じ辺にも壁を作った", "replace": { "a.Walled != b.Walled\n            && ": "" } },
+  { "name": "手前が囲む側のときだけ壁を作った", "replace": { "a.Walled != b.Walled": "a.Walled && !b.Walled" } },
+  { "name": "向こうの水没を調べていない", "replace": { " && !b.IsUnderwater": "" } },
+  { "name": "手前の水没を調べていない", "replace": { "!a.IsUnderwater && ": "" } },
+  { "name": "崖にも壁を作った", "replace": { "\n            && Math.Abs(a.Elevation - b.Elevation) <= 1": "" } },
+  { "name": "同じ標高の辺だけに壁を作った", "replace": { "Math.Abs(a.Elevation - b.Elevation) <= 1": "a.Elevation == b.Elevation" } },
+  { "name": "標高の差の符号を外していない", "replace": { "Math.Abs(a.Elevation - b.Elevation)": "(b.Elevation - a.Elevation)" } },
+  { "name": "川のある辺を開けていない", "replace": { "hasRiver || hasRoad": "hasRoad" } },
+  { "name": "川と道がそろった辺だけを開けた", "replace": { "hasRiver || hasRoad": "hasRiver && hasRoad" } },
+  { "name": "切り口を閉じていない", "replace": { " 端V2 端V4": "" } },
+  { "name": "B が中心役のとき、左右を入れ替えた", "replace": { "        left = c;\n        right = a;": "        left = a;\n        right = c;" } },
+  { "name": "C が中心役のとき、左右を入れ替えた", "replace": { "        left = a;\n        right = b;": "        left = b;\n        right = a;" } },
+  { "name": "A をいつも中心役にした", "replace": { "a.Walled == c.Walled)\n    {\n        pivot = b": "a == c)\n    {\n        pivot = b", "a.Walled == b.Walled)\n    {\n        pivot = c": "a == b)\n    {\n        pivot = c" } },
+  { "name": "囲むセルを、いつも中心役にした", "replace": { "a.Walled == c.Walled)\n    {\n        pivot = b": "b.Walled)\n    {\n        pivot = b", "a.Walled == b.Walled)\n    {\n        pivot = c": "c.Walled)\n    {\n        pivot = c" } },
+  { "name": "いつも切り口で閉じた", "replace": { "left.Elevation < right.Elevation": "left == right", "right.Elevation < left.Elevation": "left == right" } },
+  { "name": "低い崖へくさび形を伸ばした", "replace": { "left.Elevation < right.Elevation": "left.Elevation > right.Elevation", "right.Elevation < left.Elevation": "right.Elevation > left.Elevation" } },
+  { "name": "続かない側を、中心役の標高と比べた", "replace": { "left.Elevation < right.Elevation": "left.Elevation < pivot.Elevation", "right.Elevation < left.Elevation": "right.Elevation < pivot.Elevation" } },
+  { "name": "同じ標高でも、くさび形を選んだ", "replace": { "left.Elevation < right.Elevation": "left.Elevation <= right.Elevation", "right.Elevation < left.Elevation": "right.Elevation <= left.Elevation" } }
+]

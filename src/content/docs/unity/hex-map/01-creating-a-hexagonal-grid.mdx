@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 11
 module:
-  minutes: 90
+  minutes: 100
   level: 中級
   objectives:
     - 中心と六つの角から六角形を作れる
@@ -27,7 +27,7 @@ references:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import metricsSource from '../../../../../unity/Assets/HexMap/01-creating-a-hexagonal-grid/Scripts/HexMetrics.cs?raw';
@@ -94,6 +94,45 @@ Jasper Flick の「Creating a Hexagonal Grid」（公式一覧の第1回）を�
 
 再生中に Hierarchy の `Hex Grid` を開いてセルを選ぶと、Inspector でも三つの数が読めます。`HexCoordinatesDrawer` は、Inspector の値の見せ方を差し替える **プロパティドロワー** です。実際に保存した X と Z を読むときに Y を計算し、一行の編集できない札として表示します。
 
+<Exercise
+  id="unity-hex-map-01-ex1"
+  title="行と列から中心と番号を求める"
+  starter="unity/hex-map/01-creating-a-hexagonal-grid/ex1.starter.cs"
+  solution="unity/hex-map/01-creating-a-hexagonal-grid/ex1.cs"
+  hints={[
+    "行が二つ進むと、セルは横に一マス分ずれます。中心の位置では、そのずれを元へ戻します。番号では、戻した分だけ最初の数字が小さくなります。",
+    "中心の X は、列に行の半分を足し、整数で割った行の半分を引いてから、内半径の二倍を掛けます。最初の数字は、列から整数で割った行の半分を引きます。真ん中の数字は、ほかの二つの数の符号を反対にして足します。",
+  ]}
+>
+
+`Position` の X、`FromOffsetCoordinates`、`Y` の三つを書いてください。奥へ進む Z は用意してあります。
+
+奇数の行だけが、半マス右へずれます。行の半分は整数の割り算で求め、小数を切り捨てます。番号は X、Y、Z の順に表示します。この中心に置いた六角形が、Unity の盤の一セルになります。
+
+Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[列 0 行 0]
+中心 0.00 0.00 0.00
+番号 (0, 0, 0)
+[列 1 行 1]
+中心 25.98 0.00 15.00
+番号 (1, -2, 1)
+[列 2 行 2]
+中心 34.64 0.00 30.00
+番号 (1, -3, 2)
+[列 0 行 3]
+中心 8.66 0.00 45.00
+番号 (-1, -2, 3)
+[列 5 行 3]
+中心 95.26 0.00 45.00
+番号 (4, -7, 3)
+```
+
+</Exercise>
+
 ## 押した位置をセルの番号へ直す
 
 押した点から [レイキャスト](/unity/movement/03-surface-contact/)で盤に当たった位置を取ります。画面から盤へ糸を伸ばし、最初に触れた点を読むイメージです。当たる形には、表示と同じメッシュを `MeshCollider` に渡します。盤をシーン内で動かしても計算できるように、当たった位置を盤自身が原点の座標に戻します。
@@ -153,7 +192,76 @@ Unity 5.3.1 の元の第1回から、半径10、行のずれ、六枚の三角�
 <details><summary>HexCells.mat</summary><Code code={materialSource} lang="yaml" title="HexCells.mat" /></details>
 <details><summary>HexMap.prefab</summary><Code code={prefabSource} lang="yaml" title="HexMap.prefab" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-hex-map-01-ex2"
+  title="押した場所からセルを探す"
+  starter="unity/hex-map/01-creating-a-hexagonal-grid/ex2.starter.cs"
+  solution="unity/hex-map/01-creating-a-hexagonal-grid/ex2.cs"
+  hints={[
+    "小数の三つの数を別々に丸めると、合計が 0 でなくなる場合があります。丸めで一番大きく変わった数を捨て、残る二つから作り直します。",
+    "行のずれは、Z を外半径の三倍で割って求め、x と y の両方から引きます。丸める前と後の差は MathF.Abs で比べます。X の差がほかの二つのどちらよりも大きければ X を、そうでなく Z の差が Y の差より大きければ Z を作り直します。盤の中かは、行と、戻した列を別々に調べてから、配列の番号を計算します。",
+  ]}
+>
+
+`FromPosition`、`Round`、`GetCellIndex` の中を書いてください。盤は 6 列 4 行です。
+
+丸めた三つの数の合計が 0 なら、そのまま使います。0 でなければ、一番大きく変わった数を作り直します。Y と同じだけ変わったときは Y を、X と Z が同じだけ変わって Y より大きいときは Z を作り直す数に選びます。Y は、いつも X と Z から求まるので、Y を選んだときは何も変えません。
+
+盤の外を押したら、配列の番号の代わりに `-1` を返します。隣の行のセルへ間違って入らないように、列も調べます。奥の行では、左端のセルの X が負の数になります。盤の中かどうかは、X ではなく、戻した列で決めます。Unity の盤では、この番号のセルに色が付きます。
+
+Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[(9.0, 6.0) を押す]
+番号 (0, -1, 1)
+配列 6
+[(24.0, 8.0) を押す]
+番号 (1, -2, 1)
+配列 7
+[(-1.0, 9.5) を押す]
+番号 (-1, 0, 1)
+配列 -1
+[(47.0, 22.0) を押す]
+番号 (2, -3, 1)
+配列 8
+[(95.0, 45.0) を押す]
+番号 (4, -7, 3)
+配列 23
+[(1.0, 29.0) を押す]
+番号 (-1, -1, 2)
+配列 12
+[(104.0, 31.0) を押す]
+番号 (5, -7, 2)
+配列 -1
+[(103.0, 1.0) を押す]
+番号 (6, -6, 0)
+配列 -1
+[(-16.0, 2.0) を押す]
+番号 (-1, 1, 0)
+配列 -1
+[(26.0, -15.0) を押す]
+番号 (2, -1, -1)
+配列 -1
+[(2.0, 60.0) を押す]
+番号 (-2, -2, 4)
+配列 -1
+[0.375 0.250]
+番号 (0, 0, 0)
+[0.375 0.375]
+番号 (0, 1, -1)
+[-0.750 0.375]
+番号 (-1, 1, 0)
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. 列0・行3の中心の X と Z を計算してください。行1の先頭と横の位置を比べます。
 2. 幅4・高さ3の盤を作り、三角形が何枚になるか予想します。座標の札で最後の列と行も確認します。

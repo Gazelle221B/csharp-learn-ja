@@ -1,0 +1,44 @@
+[NEへ追加]
+中心: NE
+NEの隣: SW
+[Eへ追加]
+中心: NE
+NEの隣: SW
+[Eの隣から追加]
+中心: NE
+NEの隣: SW
+[SEへ追加]
+中心: NE SE
+NEの隣: SW
+SEの隣: NW
+[SWへ追加]
+中心: NE SE SW
+NEの隣: SW
+SEの隣: NW
+SWの隣: NE
+[Wへ追加]
+中心: NE SE SW
+NEの隣: SW
+SEの隣: NW
+SWの隣: NE
+[NWへ追加]
+中心: NE SE SW
+NEの隣: SW
+SEの隣: NW
+SWの隣: NE
+[中心の標高を1]
+中心: SE SW
+SEの隣: NW
+SWの隣: NE
+[SEへ川を追加]
+中心: SW
+SWの隣: NE
+[SWの隣の標高を3]
+中心:
+[SWの隣を2へ戻す]
+中心:
+[隣から追加]
+中心: SW
+SWの隣: NE
+[SWの道を削除]
+中心:

@@ -1,0 +1,15 @@
+[
+  { "name": "割り算ではなく余りで組を選んだ", "replace": { "int chunkX = cell.Column / HexMetrics.ChunkSizeX": "int chunkX = cell.Column % HexMetrics.ChunkCountX", "int chunkZ = cell.Row / HexMetrics.ChunkSizeZ": "int chunkZ = cell.Row % 3" } },
+  { "name": "組の行へ、セルの列数を掛けた", "replace": { "chunkX + chunkZ * HexMetrics.ChunkCountX": "Math.Min(chunkX + chunkZ * HexMetrics.ChunkSizeX, 11)" } },
+  { "name": "組の行と列を入れ替えた", "replace": { "chunkX + chunkZ * HexMetrics.ChunkCountX": "chunkZ + chunkX * 3" } },
+  { "name": "組の中の行と列を入れ替えた", "replace": { "localX + localZ * HexMetrics.ChunkSizeX": "localZ + localX * HexMetrics.ChunkSizeX" } },
+  { "name": "組の中の番号に、地図全体の列を使った", "replace": { "int localX = cell.Column - chunkX * HexMetrics.ChunkSizeX": "int localX = cell.Column" } },
+  { "name": "組の中の番号に、地図全体の行を使った", "replace": { "int localZ = cell.Row - chunkZ * HexMetrics.ChunkSizeZ": "int localZ = cell.Row" } },
+  { "name": "組の中の行へ、組の列数を掛けた", "replace": { "localX + localZ * HexMetrics.ChunkSizeX": "localX + localZ * HexMetrics.ChunkCountX" } },
+  { "name": "自分の組だけを作り直した", "replace": { "            neighbor.Chunk.Refresh();": "            _ = neighbor.Chunk;" } },
+  { "name": "同じ組の隣にも、何度も依頼した", "replace": { " && neighbor.Chunk != cell.Chunk": "" } },
+  { "name": "地図の外を調べずに読んだ", "replace": { "neighbor != null && ": "" } },
+  { "name": "三方向の隣だけを調べた", "replace": { "neighbor != null && ": "d <= HexDirection.SE && neighbor != null && " } },
+  { "name": "隣の組への依頼を一回で打ち切った", "replace": { "            neighbor.Chunk.Refresh();": "        {\n            neighbor.Chunk.Refresh();\n            break;\n        }" } },
+  { "name": "同じ組の隣へだけ依頼した", "replace": { "neighbor.Chunk != cell.Chunk": "neighbor.Chunk == cell.Chunk" } }
+]

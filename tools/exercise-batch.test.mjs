@@ -4,8 +4,10 @@ import { execFile } from 'node:child_process';
 import { access, copyFile, lutimes, mkdir, mkdtemp, rm, symlink, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { setTimeout } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
-import { createExerciseBatch } from './exercise-batch.mjs';
+import { promisify } from 'node:util';
+import { createExerciseBatch, mapConcurrently } from './exercise-batch.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 
@@ -215,6 +217,112 @@ test('cleanup を呼ばずに終わっても、動いている答案を止めて
     assert.match(path.basename(directory), /^exercise-check-self-test-/);
     await assert.rejects(access(directory), { code: 'ENOENT' });
   }
+});
+
+test('artifact の .dll は、cleanup を呼ぶまで、好きなフォルダーから dotnet だけで動かせる', async (t) => {
+  const cacheDir = await makeCacheDir(t);
+  const elsewhere = await mkdtemp(path.join(cacheDir, 'elsewhere-'));
+  const batch = createExerciseBatch('self-test', { cacheDir });
+  try {
+    const good = batch.add('Console.Write(Path.GetFileName(Environment.CurrentDirectory));\n');
+    const bad = batch.add('int a = "文字";\n', { path: path.join(cacheDir, 'bad.cs') });
+    await assert.rejects(good.artifact(), /まだコンパイルされていません/);
+    await batch.compile();
+
+    const { ok, dllPath, log } = await good.artifact();
+    assert.deepEqual({ ok, log }, { ok: true, log: '' });
+    assert.equal(path.isAbsolute(dllPath), true);
+    assert.equal(path.dirname(path.dirname(dllPath)), batch.directory);
+    const { stdout } = await promisify(execFile)('dotnet', [dllPath], { cwd: elsewhere });
+    assert.equal(stdout, path.basename(elsewhere));
+
+    const failed = await bad.artifact();
+    assert.deepEqual([failed.ok, failed.dllPath], [false, undefined]);
+    assert.ok(failed.log.startsWith(`${path.join(cacheDir, 'bad.cs')}(1,9): error CS0029: `), failed.log);
+
+    await batch.cleanup();
+    await assert.rejects(access(dllPath), { code: 'ENOENT' });
+  } finally {
+    await batch.cleanup();
+  }
+});
+
+test('fileBased なら、dotnet run ファイル.cs と同じ設定で動かす', async (t) => {
+  const cacheDir = await makeCacheDir(t);
+  const file = path.join(cacheDir, 'example.cs');
+  const json = 'Console.Write(System.Text.Json.JsonSerializer.Serialize(new Box(3)));\nrecord Box(int Size);\n';
+  const project = createExerciseBatch('self-test', { cacheDir });
+  const single = createExerciseBatch('self-test', { cacheDir, fileBased: true });
+  try {
+    const [projectJson, singleJson] = [project, single].map((batch) => batch.add(json));
+    const entry = single.add('Console.Write(AppContext.GetData("EntryPointFilePath"));\n', { path: file });
+    const crash = single.add('\nthrow new Exception("壊れた");\n', { path: file });
+    await Promise.all([project.compile(), single.compile()]);
+    assert.equal((await projectJson.run()).stdout, '{"Size":3}');
+    // .cs だけのアプリでは、リフレクションを使う JSON の変換が止められている。
+    const failed = await singleJson.run();
+    assert.equal(failed.ok, false);
+    assert.match(failed.log, /InvalidOperationException: Reflection-based serialization has been disabled/);
+    assert.equal((await entry.run()).stdout, file);
+    assert.ok((await crash.run()).log.includes(`${file}:line 2`)); // 例外の表示に、元のファイルの行番号が出る。
+  } finally {
+    await Promise.all([project, single].map((batch) => batch.cleanup()));
+  }
+});
+
+test('dotnet build と同じく、ソースジェネレーターが動き、エラー扱いの警告と分析も失敗にする', async (t) => {
+  const batch = createExerciseBatch('self-test', { cacheDir: await makeCacheDir(t) });
+  try {
+    const regex = batch.add(`using System.Text.RegularExpressions;
+Console.Write(Pattern.Digits().IsMatch("a1"));
+partial class Pattern { [GeneratedRegex("[0-9]")] public static partial Regex Digits(); }
+`);
+    const obsolete = batch.add(`var formatter = new System.Runtime.Serialization.Formatters.Binary.BinaryFormatter();
+formatter.Serialize(Stream.Null, 1);
+`);
+    const preview = batch.add(`Preview.Run();
+[System.Runtime.Versioning.RequiresPreviewFeatures] static class Preview { public static void Run() { } }
+`);
+    const unsafe = batch.add('unsafe { int a = 1; int* p = &a; }\n');
+    const title = batch.add('[assembly: System.Reflection.AssemblyTitle("A")]\nConsole.Write(1);\n'); // SDK が足す属性と重なる。
+    await batch.compile();
+    assert.equal((await regex.run()).stdout, 'True');
+    for (const [job, code] of [[obsolete, 'SYSLIB0011'], [preview, 'CA2252'], [unsafe, 'CS0227'], [title, 'CS0579']]) {
+      const { ok, log } = await job.build();
+      assert.equal(ok, false, code);
+      assert.match(log, new RegExp(`: error ${code}: `));
+    }
+  } finally {
+    await batch.cleanup();
+  }
+});
+
+test('mapConcurrently は、上限の数ずつ動かし、元の順で結果を返す', async () => {
+  let running = 0;
+  let most = 0;
+  const results = await mapConcurrently([5, 1, 4, 2, 3], async (item) => {
+    most = Math.max(most, ++running);
+    await setTimeout(item * 10);
+    running--;
+    return item * 2;
+  }, 2);
+  assert.deepEqual(results, [10, 2, 8, 4, 6]);
+  assert.equal(most, 2);
+  assert.deepEqual(await mapConcurrently([], () => assert.fail()), []);
+});
+
+test('mapConcurrently は、失敗したら残りを始めない', async () => {
+  const started = [];
+  const gate = Promise.withResolvers();
+  const running = mapConcurrently([1, 2, 3, 4], async (item) => {
+    started.push(item);
+    if (item === 1) throw new Error('失敗 1');
+    await gate.promise;
+  }, 2);
+  await assert.rejects(running, /失敗 1/);
+  gate.resolve();
+  await setTimeout(0); // 動いていた 2 が終わっても、3 は始まらない。
+  assert.deepEqual(started, [1, 2]);
 });
 
 test('残っていた古い一時フォルダーだけを消す', async (t) => {
