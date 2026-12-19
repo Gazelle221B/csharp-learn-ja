@@ -16,5 +16,10 @@
   { "name": "対象の側とその反対側を、取り違えた", "replace": { "(near.Delta >= 0) == (middle >= average)": "(near.Delta >= 0) != (middle >= average)" } },
   { "name": "近い端までの距離を、遠い端だけで割った", "replace": { "near.Distance / (ahead.Distance + back.Distance)": "near.Distance / MathF.Max(ahead.Distance, back.Distance)" } },
   { "name": "二つの量の大きい方を選ばず、足した", "replace": { "MathF.Max(nearby, blend)": "(nearby + blend)" } },
-  { "name": "縁を横切らず、縁に沿ってずらした", "replace": { "? Image.Read(x, y + shift) : Image.Read(x + shift, y)": "? Image.Read(x + shift, y) : Image.Read(x, y + shift)" } }
+  { "name": "縁を横切らず、縁に沿ってずらした", "replace": { "? Image.Read(x, y + shift) : Image.Read(x + shift, y)": "? Image.Read(x + shift, y) : Image.Read(x, y + shift)" } },
+  { "name": "横向きの判定で、左の列を足し忘れた", "replace": { " + MathF.Abs(nw + sw - 2 * w)": "" } },
+  { "name": "縦向きの判定で、中央の行を足し忘れた", "replace": { "2 * MathF.Abs(e + w - 2 * m)\n            + MathF.Abs(ne + nw - 2 * n)": "MathF.Abs(ne + nw - 2 * n)" } },
+  { "name": "縦向きの判定で、上の行を足し忘れた", "replace": { "MathF.Abs(ne + nw - 2 * n) + MathF.Abs(se + sw - 2 * s)": "MathF.Abs(se + sw - 2 * s)" } },
+  { "name": "縦向きの判定で、下の行を足し忘れた", "replace": { " + MathF.Abs(se + sw - 2 * s)": "" } },
+  { "name": "端が見つからないときに、差を 0 にした", "replace": { "distance + 8, delta": "distance + 8, 0" } }
 ]

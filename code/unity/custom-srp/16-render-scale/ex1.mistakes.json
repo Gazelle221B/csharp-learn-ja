@@ -16,5 +16,6 @@
   { "name": "幅の下限 1 を、付け忘れた", "replace": { "Math.Max(1, (int)(output.Width * scale))": "(int)(output.Width * scale)" } },
   { "name": "高さの下限 1 を、付け忘れた", "replace": { "Math.Max(1, (int)(output.Height * scale))": "(int)(output.Height * scale)" } },
   { "name": "画素数ではなく、幅だけの割合を求めた", "replace": { "size.Width * size.Height;": "size.Width;", "pixels / (output.Width * output.Height)": "pixels / output.Width" } },
-  { "name": "割合の割る数と割られる数を、逆にした", "replace": { "pixels / (output.Width * output.Height)": "output.Width * output.Height / pixels" } }
+  { "name": "割合の割る数と割られる数を、逆にした", "replace": { "pixels / (output.Width * output.Height)": "output.Width * output.Height / pixels" } },
+  { "name": "カメラの倍率を掛ける前にも、全体の倍率を範囲へ収めた", "replace": { "float scale = pipeline;": "pipeline = Math.Clamp(pipeline, CameraBuffer.Min, CameraBuffer.Max);\n        float scale = pipeline;" } }
 ]

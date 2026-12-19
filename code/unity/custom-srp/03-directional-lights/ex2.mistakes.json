@@ -16,5 +16,6 @@
   { "name": "Fade でも、拡散を先にアルファ倍して二重に薄めた", "replace": { "if (material.PremultiplyAlpha) diffuse": "diffuse" } },
   { "name": "Transparent で、光沢も先にアルファ倍した", "replace": { " * GetStrength(material.Smoothness, n, l, v);": " * GetStrength(material.Smoothness, n, l, v)\n            * (material.PremultiplyAlpha ? material.Alpha : 1);" } },
   { "name": "Transparent でも、返した色全体をアルファ倍した", "replace": { "material.PremultiplyAlpha ? 1 : material.Alpha": "material.Alpha" } },
-  { "name": "背景を減らさずに重ねた", "replace": { "screen * (1 - material.Alpha)": "screen" } }
+  { "name": "背景を減らさずに重ねた", "replace": { "screen * (1 - material.Alpha)": "screen" } },
+  { "name": "法線と中間の向きの内積の、負の値を 0 にし忘れた", "replace": { "Square(Saturate(Vector3.Dot(n, h)))": "Square(Vector3.Dot(n, h))" } }
 ]

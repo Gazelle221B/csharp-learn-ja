@@ -19,7 +19,7 @@ ShowFade("幅0.5", lods with { FadeWidth = 0.5f }, 0.7f);
 
 Console.WriteLine("[しきい値と描く形]");
 float[] thresholds = { 0.1f, 0.25f, 0.5f, 0.7f, 0.95f };
-foreach (float fade in new[] { 1, 0.75f, 0.5f, 0.25f, 0.05f })
+foreach (float fade in new[] { 1, 0.75f, 0.5f, 0.25f, 0.05f, 0 })
 {
     string pixels = "";
     foreach (float threshold in thresholds)

@@ -35,6 +35,8 @@ foreach (ClearFlags flags in Enum.GetValues<ClearFlags>())
     Show(new Camera(1, flags, gray, [red]), first);
     Show(new Camera(1, flags, gray, []), first);
 }
+Console.WriteLine("[Depthの小さい順に渡す]");
+Show(first, new Camera(1, ClearFlags.SolidColor, gray, [red]));
 
 static void Show(params Camera[] cameras)
 {

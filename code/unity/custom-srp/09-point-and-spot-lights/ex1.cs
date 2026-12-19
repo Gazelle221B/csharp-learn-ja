@@ -5,6 +5,7 @@ ShowDirection("真上", new Vector3(0, 2, 0), floor);
 ShowDirection("右上", new Vector3(3, 4, 0), floor);
 ShowDirection("床の端から", new Vector3(1, 3, 5), new Vector3(3, 2, 3));
 ShowDirection("同じ所", new Vector3(1, 2, 3), new Vector3(1, 2, 3));
+ShowDirection("極近", new Vector3(0, 0.001f, 0), floor);
 
 Console.WriteLine("[距離の係数 Range4]");
 foreach (float distance in new[] { 0.5f, 1, 2, 3, 4, 5 })
@@ -45,7 +46,7 @@ record PointLight(Vector3 Position, float Range, Vector3 Color)
 {
     const float Smallest = 0.00001f; // 距離の二乗の下限
 
-    // 面から光源へ向かう、長さ 1 の矢印
+    // 面から光源へ向かう矢印。長さは 1。下限より近いと 1 より短い
     public static Vector3 GetDirection(Vector3 light, Vector3 surface)
     {
         Vector3 ray = light + surface * -1;

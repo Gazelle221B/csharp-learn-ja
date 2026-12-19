@@ -7,6 +7,8 @@ foreach (float degrees in new[] { 0, 20, 25, 30, 35, 40, 60 })
     ShowAngle(spot, degrees);
 float middle = (GetCosine(20) + GetCosine(40)) / 2;
 Print($"コサインの中間 {OtherLights.SpotAttenuation(middle, spot):F2}");
+Console.WriteLine("[角度の係数 内20 外60]");
+ShowAngle(OtherLights.GetSpotAngles(20, 60), 20);
 
 Console.WriteLine("[境目の幅がない]");
 ShowAngle(OtherLights.GetSpotAngles(80, 80), 39.97f);
@@ -68,7 +70,7 @@ static class OtherLights
     // inner と outer は、端から反対の端までの度。内積 × X ＋ Y で使う
     public static Vector2 GetSpotAngles(float inner, float outer)
     {
-        // TODO: 内側のコサインを 1、外側のコサインを 0 に数え直す値を作る
+        // TODO: 下限を付けたコサインの差から、数え直す値を作る
         return new Vector2(0, 1);
     }
 

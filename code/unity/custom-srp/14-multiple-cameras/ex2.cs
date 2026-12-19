@@ -1,4 +1,5 @@
 const LightType Sun = LightType.Directional, Lamp = LightType.Point;
+const LightType Torch = LightType.Spot;
 const uint A = 0b01, B = 0b10, Both = 0b11, Last = 1u << 31;
 
 Console.WriteLine("[共通の印があるか]");
@@ -15,7 +16,8 @@ foreach (uint mask in new[] { A, 0x00018000u, Last | A, uint.MaxValue })
 
 Light red = new Light("赤", Lamp, A), blue = new Light("青", Lamp, B);
 Light white = new Light("白", Lamp, Both), sun = new Light("太陽", Sun, B);
-Light[] lights = [red, sun, blue, white];
+Light orange = new Light("橙", Torch, B);
+Light[] lights = [red, sun, blue, white, orange];
 Camera left = new Camera(A, true), right = new Camera(B, true);
 Console.WriteLine("[近くの光の番号]");
 ShowMap("左カメラ01", lights, left);

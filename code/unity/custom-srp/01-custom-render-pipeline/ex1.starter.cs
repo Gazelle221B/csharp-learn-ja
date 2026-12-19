@@ -15,6 +15,8 @@ Show("左の外", camera, new Vector3(-4.25f, 0, 4), Default);
 Show("上の境目", camera, new Vector3(0, 2, 4), Default);
 Show("上の外", camera, new Vector3(0, 2.25f, 4), Default);
 Show("下の外", camera, new Vector3(0, -2.25f, 4), Default);
+Show("近くの右", camera, new Vector3(3, 0, 2), Default);
+Show("遠くの右上", camera, new Vector3(6, 3, 8), Default);
 
 Console.WriteLine("[Culling Mask]");
 Show("Ignore", camera, front, IgnoreRaycast);

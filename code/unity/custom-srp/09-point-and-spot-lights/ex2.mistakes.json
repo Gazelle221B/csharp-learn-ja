@@ -16,5 +16,6 @@
   { "name": "候補の番号を、表の番号に直し忘れた", "replace": { "map[candidate]": "candidate" } },
   { "name": "表にない −1 も、物の番号に入れた", "replace": { "            if (index < 0) continue;\n": "" } },
   { "name": "表の番号 0 の光も、除いた", "replace": { "index < 0": "index <= 0" } },
-  { "name": "物ごとの光を、8 個で止めなかった", "replace": { "            if (result.Count == MaxLightsPerObject) break;\n": "" } }
+  { "name": "物ごとの光を、8 個で止めなかった", "replace": { "            if (result.Count == MaxLightsPerObject) break;\n": "" } },
+  { "name": "外側の角度を、いつも 80 度にした", "replace": { "outer / 2 * MathF.PI": "80f / 2 * MathF.PI" } }
 ]

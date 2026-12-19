@@ -14,5 +14,8 @@
   { "name": "通る割合に、青の成分を使った", "replace": { "mask.G": "mask.B" } },
   { "name": "直接光にも、通る割合を掛けた", "replace": { "direct + indirect * occlusion": "(direct + indirect) * occlusion" } },
   { "name": "回り込んだ光ではなく、直接光に通る割合を掛けた", "replace": { "direct + indirect * occlusion": "direct * occlusion + indirect" } },
-  { "name": "回り込んだ光に、通る割合を掛け忘れた", "replace": { "direct + indirect * occlusion": "direct + indirect" } }
+  { "name": "回り込んだ光に、通る割合を掛け忘れた", "replace": { "direct + indirect * occlusion": "direct + indirect" } },
+  { "name": "Metallic と Smoothness の設定を、取り違えた", "replace": { "material.Metallic * mask.R": "material.Smoothness * mask.R", "material.Smoothness * mask.A": "material.Metallic * mask.A" } },
+  { "name": "Mask map がオンのとき、青の成分を入れ忘れた", "replace": { "useMask ? sample": "useMask ? sample with { B = 0 }" } },
+  { "name": "Mask map がオフのとき、青の成分だけを 0 にした", "replace": { "new Mask(1, 1, 1, 1)": "new Mask(1, 1, 0, 1)" } }
 ]

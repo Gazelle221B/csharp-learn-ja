@@ -16,5 +16,8 @@
   { "name": "大きさが同じでも、バイキュービックを使った", "replace": { "source == output || mode == Bicubic.Off": "mode == Bicubic.Off" } },
   { "name": "UpOnly でも、縮めるときに使った", "replace": { "mode == Bicubic.UpAndDown || source.Width < output.Width\n            || source.Height < output.Height": "true" } },
   { "name": "UpOnly で、横に広げるかだけを調べた", "replace": { "source.Width < output.Width\n            || source.Height < output.Height": "source.Width < output.Width" } },
-  { "name": "UpOnly で、縦横とも広げるときだけ使った", "replace": { "source.Width < output.Width\n            || source.Height < output.Height": "source.Width < output.Width\n            && source.Height < output.Height" } }
+  { "name": "UpOnly で、縦横とも広げるときだけ使った", "replace": { "source.Width < output.Width\n            || source.Height < output.Height": "source.Width < output.Width\n            && source.Height < output.Height" } },
+  { "name": "UpOnly で、幅が同じときも広げると判断した", "replace": { "source.Width < output.Width": "source.Width <= output.Width" } },
+  { "name": "UpOnly で、高さが同じときも広げると判断した", "replace": { "source.Height < output.Height": "source.Height <= output.Height" } },
+  { "name": "にじみの最初の段で、半分にした端数を切り上げた", "replace": { "size.Width / 2, size.Height / 2": "(size.Width + 1) / 2, (size.Height + 1) / 2" } }
 ]

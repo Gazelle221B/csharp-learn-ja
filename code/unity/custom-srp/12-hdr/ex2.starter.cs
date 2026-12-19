@@ -21,6 +21,7 @@ ShowFinish("暗い床", 0.2f, 0);
 Console.WriteLine("[Intensityの端]");
 ShowFinish("強さ2", 2, 0.5f, 2);
 ShowFinish("強さ0", 2, 0.5f, 0);
+ShowFinish("負の強さ", 2, 0.5f, -0.5f);
 
 Console.WriteLine("[Reinhard]");
 foreach (float value in new[] { -1, 0, 0.5f, 1, 4, 60, 200 })

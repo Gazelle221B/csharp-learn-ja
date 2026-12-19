@@ -14,6 +14,10 @@ float[] line = new float[16];
 line[5] = 0.8f;
 line[15] = 0.5f;
 ShowImage(Bloom.BlurHorizontal(line));
+Console.WriteLine("[9画素から4画素へ]");
+float[] odd = new float[9];
+odd[4] = 1;
+ShowImage(Bloom.BlurHorizontal(odd));
 
 Console.WriteLine("[小さい段から足し戻す]");
 float[] large = [0.1f, 0, 0, 0.4f, 0, 0, 0, 0.2f];

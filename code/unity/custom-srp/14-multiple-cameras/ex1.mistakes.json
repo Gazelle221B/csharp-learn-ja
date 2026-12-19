@@ -15,5 +15,7 @@
   { "name": "長方形の位置を使わず、画面の左下へ置いた", "replace": { "left = (int)rect.X, bottom = (int)rect.Y": "left = 0, bottom = 0" } },
   { "name": "長方形の横と縦の位置を、取り違えた", "replace": { "left = (int)rect.X, bottom = (int)rect.Y": "left = (int)rect.Y, bottom = (int)rect.X" } },
   { "name": "小窓の右端の列を、書き忘れた", "replace": { "x < rect.Width": "x < rect.Width - 1" } },
-  { "name": "小窓の上下を、逆さに置いた", "replace": { "image[y, x]": "image[1 - y, x]" } }
+  { "name": "小窓の上下を、逆さに置いた", "replace": { "image[y, x]": "image[1 - y, x]" } },
+  { "name": "上の色の割合を、設定によらず 1 にした", "replace": { "GetFactor(source, upper.A)": "1" } },
+  { "name": "小窓を置くときに、渡された混ぜ方を使わなかった", "replace": { "Blend(image[y, x], lower, source, destination)": "Blend(image[y, x], lower, BlendMode.One,\n                        BlendMode.OneMinusSrcAlpha)" } }
 ]

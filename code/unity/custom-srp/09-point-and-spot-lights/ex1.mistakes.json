@@ -14,5 +14,6 @@
   { "name": "面と光の向きの合い方を、掛け忘れた", "replace": { "Math.Clamp(facing, 0, 1)\n            * DistanceAttenuation(distance, Range)": "DistanceAttenuation(distance, Range)" } },
   { "name": "裏を向く面から、光を引いた", "replace": { "Math.Clamp(facing, 0, 1)": "facing" } },
   { "name": "距離の係数を、掛け忘れた", "replace": { "\n            * DistanceAttenuation(distance, Range)": "" } },
-  { "name": "光源の高さだけを、距離にした", "replace": { "MathF.Sqrt(Vector3.Dot(ray, ray))": "MathF.Abs(ray.Y)" } }
+  { "name": "光源の高さだけを、距離にした", "replace": { "MathF.Sqrt(Vector3.Dot(ray, ray))": "MathF.Abs(ray.Y)" } },
+  { "name": "長さがちょうど 0 のときだけ、割る数を直した", "replace": { "MathF.Max(Vector3.Dot(ray, ray), Smallest)": "Vector3.Dot(ray, ray) == 0\n            ? 1 : Vector3.Dot(ray, ray)" } }
 ]

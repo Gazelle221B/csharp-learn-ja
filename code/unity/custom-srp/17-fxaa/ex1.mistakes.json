@@ -10,11 +10,15 @@
   { "name": "二つの境目の、小さい方を使った", "replace": { "MathF.Max(FixedThreshold, relative)": "MathF.Min(FixedThreshold, relative)" } },
   { "name": "固定の境目だけで、判定した", "replace": { "MathF.Max(FixedThreshold, relative)": "FixedThreshold" } },
   { "name": "相対の境目だけで、判定した", "replace": { "MathF.Max(FixedThreshold, relative)": "relative" } },
-  { "name": "差が境目と同じときに、飛ばした", "replace": { "luma.GetRange() >= MathF": "luma.GetRange() > MathF" } },
+  { "name": "差が境目と同じときに、飛ばした", "replace": { "range >= MathF": "range > MathF" } },
   { "name": "上下左右と斜めを、同じ重みで平均した", "replace": { "(2 * sides + corners) / 12": "(sides + corners) / 8" } },
   { "name": "平均との差を、明るさの範囲で割り忘れた", "replace": { "difference / luma.GetRange()": "difference" } },
   { "name": "平均との差の割合を、1 で止め忘れた", "replace": { "Math.Clamp(difference / luma.GetRange(), 0, 1)": "difference / luma.GetRange()" } },
   { "name": "滑らかにつなぐ式を、使い忘れた", "replace": { "t * t * (3 - 2 * t)": "t" } },
   { "name": "滑らかにした値を、二乗し忘れた", "replace": { "smooth * smooth * Strength": "smooth * Strength" } },
-  { "name": "Subpixel Blending の強さを、掛け忘れた", "replace": { "smooth * smooth * Strength": "smooth * smooth" } }
+  { "name": "Subpixel Blending の強さを、掛け忘れた", "replace": { "smooth * smooth * Strength": "smooth * smooth" } },
+  { "name": "相対の境目に、最大ではなく中央の明るさを使った", "replace": { "luma.GetHighest() * RelativeThreshold": "luma.Middle * RelativeThreshold" } },
+  { "name": "最大を選ぶときに、左だけを入れ忘れた", "replace": { "MathF.Max(Left, Right)": "Right" } },
+  { "name": "最小を選ぶときに、右だけを入れ忘れた", "replace": { "MathF.Min(Left, Right)": "Left" } },
+  { "name": "差が 0 のときに、飛ばし忘れた", "replace": { "range > 0 && range >=": "range >=" } }
 ]

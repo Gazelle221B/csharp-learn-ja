@@ -21,6 +21,7 @@ ShowStrength("斜め 滑1", 1, up, slant);
 ShowStrength("低い光 滑0", 0, new Vector3(0.96f, 0.28f, 0),
     new Vector3(-0.96f, 0.28f, 0));
 ShowStrength("反対向き 滑0", 0, up, new Vector3(0, -1, 0));
+ShowStrength("裏の中間方向", 0.5f, up * -1, up * -1);
 
 Console.WriteLine("[返す光]");
 Show("正面", brown, up, up, white);

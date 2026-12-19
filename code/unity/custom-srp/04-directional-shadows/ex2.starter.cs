@@ -33,6 +33,8 @@ Console.WriteLine("[カスケード]");
 ShowCascade("球0の中", new Vector3(1, 2, 3));
 ShowCascade("球1に近い", new Vector3(0, 1, 5.5f));
 ShowCascade("球0の境目", new Vector3(0, 0, 7));
+ShowCascade("球1の右寄り", new Vector3(8, 2, 6));
+ShowCascade("球1の上寄り", new Vector3(1, 9, 6));
 ShowCascade("横へ外れる", new Vector3(10, 2, 6));
 ShowCascade("上へ外れる", new Vector3(0, 15, 12));
 ShowCascade("奥", new Vector3(0, 0, 53));
@@ -46,6 +48,9 @@ ShowRead("月", 4, uv, far);
 ShowRead("月の右上", 4, new Vector2(1, 1), new Vector3(0, 0, 53));
 ShowRead("月の球の外", 4, uv, new Vector3(0, 0, 54));
 ShowRead("影なし", -1, uv, far);
+Vector2 half = ShadowAtlas.ToAtlas(uv, 1, 2);
+Console.WriteLine(FormattableString.Invariant(
+    $"2分割の区画1 {half.X:F4},{half.Y:F4}"));
 
 static void ShowTiles(ShadowAtlas atlas, Light[] lights)
 {

@@ -16,5 +16,8 @@
   { "name": "溝と傷を、逆の順に重ねた", "replace": { "BlendNormalRNM(normal, detail)": "BlendNormalRNM(detail, normal)" } },
   { "name": "外積の順番を逆にした", "replace": { "Vector3.Cross(normal, tangent)": "Vector3.Cross(tangent, normal)" } },
   { "name": "もう一本の向きに、符号を掛け忘れた", "replace": { "Vector3.Cross(normal, tangent) * sign": "Vector3.Cross(normal, tangent)" } },
-  { "name": "右と上の成分を入れ替えた", "replace": { "tangent * normalTS.X + bitangent * normalTS.Y": "tangent * normalTS.Y + bitangent * normalTS.X" } }
+  { "name": "右と上の成分を入れ替えた", "replace": { "tangent * normalTS.X + bitangent * normalTS.Y": "tangent * normalTS.Y + bitangent * normalTS.X" } },
+  { "name": "三本を足した後、長さを 1 に戻し忘れた", "replace": { "+ normal * normalTS.Z).Normalize()": "+ normal * normalTS.Z)" } },
+  { "name": "板の正面の長さを、1 にそろえ忘れた", "replace": { "        normal = normal.Normalize();\n": "" } },
+  { "name": "接線の長さを、1 にそろえ忘れた", "replace": { "        tangent = tangent.Normalize();\n": "" } }
 ]

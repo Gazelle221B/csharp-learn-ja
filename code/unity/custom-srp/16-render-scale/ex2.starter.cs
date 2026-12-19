@@ -33,6 +33,7 @@ ShowBloom("倍率0.5", low, screen, false);
 ShowBloom("倍率0.5 Ignore", low, screen, true);
 ShowBloom("倍率2", new Size(1600, 800), screen, false);
 ShowBloom("倍率2 Ignore", new Size(1600, 800), screen, true);
+ShowBloom("801×603", new Size(801, 603), screen, false);
 
 Console.WriteLine("[バイキュービックを使う]");
 ShowBicubic("広げる", low, screen);
@@ -40,6 +41,8 @@ ShowBicubic("縮める", new Size(1600, 800), screen);
 ShowBicubic("同じ", screen, screen);
 ShowBicubic("横だけ広げる", new Size(400, 800), screen);
 ShowBicubic("縦だけ広げる", new Size(800, 200), screen);
+ShowBicubic("縦だけ縮める", new Size(800, 800), screen);
+ShowBicubic("横だけ縮める", new Size(1600, 400), screen);
 
 static void ShowImage(string name, float[,] pixels, int width, int height)
 {

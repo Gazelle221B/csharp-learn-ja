@@ -1,5 +1,6 @@
 Vector3 up = new Vector3(0, 1, 0);
 Vector3 slope = new Vector3(0.48f, 0.6f, 0.64f);
+Vector3 ramp = new Vector3(0.6f, 0.8f, 0);
 Vector3 side = new Vector3(0.866025f, 0.5f, 0); // 上から 60 度
 
 Console.WriteLine("[折り返した向き]");
@@ -8,6 +9,7 @@ ShowVector("横から", Reflection.Reflect(new Vector3(0.6f, 0.8f, 0), up));
 ShowVector("壁", Reflection.Reflect(new Vector3(0.36f, 0.48f, -0.8f),
     new Vector3(0, 0, -1)));
 ShowVector("傾いた面", Reflection.Reflect(up, slope));
+ShowVector("傾いた面の正面", Reflection.Reflect(ramp, ramp));
 
 Console.WriteLine("[読んだ景色]");
 Vector3 wall = new Vector3(1, 0, 0);
@@ -19,6 +21,7 @@ ShowVector("天井", Reflection.SampleEnvironment(up, up, 1));
 
 Console.WriteLine("[フレネルの重み]");
 ShowWeight("正面", 1, up, up);
+ShowWeight("傾いた面の正面", 1, ramp, ramp);
 ShowWeight("60度", 1, up, side);
 ShowWeight("60度 強さ0.4", 0.4f, up, side);
 ShowWeight("60度 強さ0", 0, up, side);

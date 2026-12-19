@@ -23,6 +23,13 @@ foreach (LightMode mode in Enum.GetValues<LightMode>())
     Show("焼き直す", room);
 }
 
+Console.WriteLine("[粗い壁 Mixed]");
+Light roughSun = new Light(LightMode.Mixed, white * 0.8f, white);
+Room rough = new Room(green with { Smoothness = 0 }, gray, roughSun);
+rough.Bake();
+roughSun.Enabled = false;
+Show("太陽を消す", rough);
+
 Console.WriteLine("[光る壁]");
 Room sign = new Room(green, gray,
     new Light(LightMode.Mixed, none, none));

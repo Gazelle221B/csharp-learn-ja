@@ -25,6 +25,10 @@ Fxaa exact = new Fxaa(0.0625f, 0.125f, 0.75f);
 Show("相対の境目と同じ", exact, Around.Flat(1) with { Left = 0.875f });
 Show("固定の境目と同じ", exact, Around.Flat(0.25f) with
     { Down = 0.1875f });
+Show("左だけ明るい", normal, Around.Flat(0.65625f) with
+    { Left = 0.78125f });
+Show("右だけ暗い", normal, Around.Flat(0.5f) with { Right = 0.25f });
+Show("境目0で差もない", new Fxaa(0, 0, 0.75f), Around.Flat(0.5f));
 
 Console.WriteLine("[混ぜる量]");
 Around near = new Around(0.25f, 0.75f, 0.5f, 0.25f, 0.5f,
@@ -110,8 +114,9 @@ record Fxaa(float FixedThreshold, float RelativeThreshold, float Strength)
 
     public bool NeedsBlend(Around luma)
     {
+        float range = luma.GetRange();
         float relative = luma.GetHighest() * RelativeThreshold;
-        return luma.GetRange() >= MathF.Max(FixedThreshold, relative);
+        return range > 0 && range >= MathF.Max(FixedThreshold, relative);
     }
 
     public float GetSubpixelBlend(Around luma)

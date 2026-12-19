@@ -1,5 +1,5 @@
 Console.WriteLine("[本文の例]");
-Show("半分の距離", 0.25f, 0.75f, 0.5f, 0.8f);
+Show("重み0.5", 0.25f, 0.75f, 0.5f, 0.8f);
 
 Console.WriteLine("[距離を変える]");
 foreach (float weight in new[] { 1, 0.75f, 0.25f, 0 })

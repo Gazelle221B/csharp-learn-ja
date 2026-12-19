@@ -16,5 +16,7 @@
   { "name": "元の UV へ、足し忘れた", "replace": { "uv.X + direction.X * scale": "direction.X * scale", "uv.Y + direction.Y * scale": "direction.Y * scale" } },
   { "name": "粒の割合から、Blend を引き忘れた", "replace": { "Math.Clamp(alpha - blend, 0, 1)": "alpha" } },
   { "name": "負の割合を、0 にし忘れた", "replace": { "Math.Clamp(alpha - blend, 0, 1)": "(alpha - blend)" } },
-  { "name": "粒と背景の割合を、逆にした", "replace": { "particle * amount + background * (1 - amount)": "particle * (1 - amount) + background * amount" } }
+  { "name": "粒と背景の割合を、逆にした", "replace": { "particle * amount + background * (1 - amount)": "particle * (1 - amount) + background * amount" } },
+  { "name": "幅がちょうど 0 のときだけ、下限を使った", "replace": { "MathF.Max(range, SmallestRange)": "range == 0 ? SmallestRange : range" } },
+  { "name": "壁までの距離を、いつも 1.75 にした", "replace": { "SoftFade(wall, particle, 0, 1)": "SoftFade(1.75f, particle, 0, 1)" } }
 ]

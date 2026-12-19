@@ -16,5 +16,6 @@
   { "name": "壁を描くときに、Baked の直接光を二重に足した", "replace": { "if (sun.Enabled && sun.Mode != LightMode.Baked) light += sun.ToWall": "if (sun.Enabled) light += sun.ToWall" } },
   { "name": "太陽を消しても、床へ直接光を足し続けた", "replace": { "if (sun.Enabled && sun.Mode != LightMode.Baked) light += sun.ToFloor": "if (sun.Mode != LightMode.Baked) light += sun.ToFloor" } },
   { "name": "壁自身の発光を、画面に足し忘れた", "replace": { "light * Wall.GetDiffuse() + Wall.Emission": "light * Wall.GetDiffuse()" } },
-  { "name": "床の色にも、壁の発光を直接足した", "replace": { "light * floor.GetDiffuse()": "light * floor.GetDiffuse() + Wall.Emission" } }
+  { "name": "床の色にも、壁の発光を直接足した", "replace": { "light * floor.GetDiffuse()": "light * floor.GetDiffuse() + Wall.Emission" } },
+  { "name": "焼く計算へ、広がった光沢を含まない拡散の色を使った", "replace": { "sun.ToWall * Wall.GetMetaColor(1)": "sun.ToWall * Wall.GetDiffuse()" } }
 ]

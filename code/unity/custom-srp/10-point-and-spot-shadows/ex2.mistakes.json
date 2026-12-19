@@ -1,6 +1,6 @@
 [
   { "name": "点光源にも、1 区画だけ予約した", "replace": { "isPoint ? PointFaceCount : 1": "1" } },
-  { "name": "残りが足りない点光源にも、途中まで予約した", "replace": { "tileCount + faces > MaxTiles": "tileCount >= MaxTiles" } },
+  { "name": "残り区画数を確認せず、16区画を超えて予約した", "replace": { "tileCount + faces > MaxTiles": "tileCount >= MaxTiles" } },
   { "name": "16 区画ちょうどになる光を、外した", "replace": { "tileCount + faces > MaxTiles": "tileCount + faces >= MaxTiles" } },
   { "name": "区画が足りない光があると、残りの光を調べずに終えた", "replace": { "new ShadowData(-light.Strength, 0, false,\n                    light.Channel));\n                continue;": "new ShadowData(-light.Strength, 0, false,\n                    light.Channel));\n                break;" } },
   { "name": "区画を取れない光の強さを、負にし忘れた", "replace": { "-light.Strength": "light.Strength" } },

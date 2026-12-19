@@ -18,6 +18,8 @@ Show("2×2", new CameraSettings(Game, Multiply, 2), 2, screen);
 Show("0.2×0.25", new CameraSettings(Game, Multiply, 0.25f), 0.2f, screen);
 Show("全体2 カメラ0.25", new CameraSettings(Game, Multiply, 0.25f), 2,
     screen);
+Show("全体3 カメラ0.5", new CameraSettings(Game, Multiply, 0.5f), 3,
+    screen);
 Show("全体3", new CameraSettings(Game, Inherit, 1), 3, screen);
 Show("カメラ0.05", new CameraSettings(Game, Override, 0.05f), 1, screen);
 

@@ -3,6 +3,7 @@ foreach (float distance in new[] { 0.5f, 1, 1.5f, 1.8f, 2, 3 })
     Print($"距離{distance:F1} {Particle.Fade(distance, 1, 1):F3}");
 Print($"課題1 {Particle.Fade(2, 1, 2):F3}");
 Print($"幅0 {Particle.Fade(1.0004f, 1, 0):F3}");
+Print($"幅0.0005 {Particle.Fade(1.0004f, 1, 0.0005f):F3}");
 
 Console.WriteLine("[壁までの距離]");
 DepthCamera flat = new DepthCamera(1, 11, true, false);
@@ -23,6 +24,7 @@ ShowSoft("壁と同じ距離", 5, 5, 0, 1);
 ShowSoft("壁の奥", 5, 5.5f, 0, 1);
 ShowSoft("離れた粒", 5, 2, 0, 1);
 Print($"両方で薄める {Particle.GetAlpha(0.8f, 1.5f, 1.75f):F3}");
+Print($"両方 壁まで2 {Particle.GetAlpha(0.8f, 1.25f, 2):F3}");
 
 Console.WriteLine("[背景を読む場所]");
 Vector2 center = new Vector2(0.5f, 0.5f), point = new Vector2(0.25f, 0.75f);
@@ -94,7 +96,7 @@ static class Particle
         return Fade(wall - particle, start, range);
     }
 
-    // 始まり 1・幅 1 のニアフェードと、壁まで 1.75 のソフトパーティクル
+    // 始まり 1・幅 1 のニアフェードと、始まり 0・幅 1 のソフトパーティクル
     public static float GetAlpha(float alpha, float particle, float wall)
     {
         return alpha * Fade(particle, 1, 1) * SoftFade(wall, particle, 0, 1);

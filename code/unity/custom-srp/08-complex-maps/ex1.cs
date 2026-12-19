@@ -9,6 +9,15 @@ Console.WriteLine("[場所を変える]");
 Show("金属の筋", board, new Mask(1, 0.9f, 0, 1), true);
 Show("塗った板", board, new Mask(0, 0.6f, 1, 0.3f), true);
 
+Console.WriteLine("[材質の設定を変える]");
+Show("金属0.4 滑らか0.6", new Material(0.4f, 0.6f, 0.5f), sample, true);
+
+Console.WriteLine("[模様に使う青]");
+float on = Surface.GetMask(sample, true).B;
+float off = Surface.GetMask(sample, false).B;
+Console.WriteLine(FormattableString.Invariant($"マスクあり {on:F3}"));
+Console.WriteLine(FormattableString.Invariant($"マスクなし {off:F3}"));
+
 Console.WriteLine("[Occlusionを変える]");
 foreach (float occlusion in new[] { 0, 0.2f, 1 })
     Show(FormattableString.Invariant($"設定{occlusion:F2}"),

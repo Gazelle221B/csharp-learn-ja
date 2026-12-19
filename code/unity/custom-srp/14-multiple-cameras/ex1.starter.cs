@@ -18,6 +18,8 @@ Console.WriteLine("[重ねた色]");
 Color red = new Color(0.5f, 0, 0, 0.5f), blue = new Color(0, 0, 1, 1);
 ShowColor("赤を青へ透かす", Compositor.Blend(red, blue, One, Keep));
 ShowColor("入れ替える", Compositor.Blend(red, blue, One, Zero));
+ShowColor("下だけを残す", Compositor.Blend(red, blue, Zero, One));
+ShowColor("上を半分足す", Compositor.Blend(red, blue, Keep, One));
 ShowColor("課題2", Compositor.Blend(new Color(0, 0.25f, 0, 0.25f),
     new Color(1, 0, 0, 1), One, Keep));
 ShowColor("何も描かない所", Compositor.Blend(new Color(0, 0, 0, 0),
@@ -39,8 +41,10 @@ for (int y = 0; y < 2; y++)
     for (int x = 0; x < 3; x++)
         window[y, x] = new Color(0.1f + 0.1f * x + 0.3f * y, 0, 0, 0.5f);
 Compositor.Place(screen, window, new Rect(2, 1, 3, 2), One, Keep);
-ShowScreen("赤", screen, color => color.R);
-ShowScreen("青", screen, color => color.B);
+ShowScreen("小窓を置いた画面の赤", screen, color => color.R);
+ShowScreen("小窓を置いた画面の青", screen, color => color.B);
+Compositor.Place(screen, window, new Rect(2, 1, 3, 2), Keep, Zero);
+ShowScreen("混ぜ方を変えた小窓の赤", screen, color => color.R);
 
 static void ShowRect(string name, Rect viewport, int width, int height)
 {
@@ -57,7 +61,7 @@ static void ShowColor(string name, Color c)
 
 static void ShowScreen(string name, Color[,] screen, Func<Color, float> read)
 {
-    Console.WriteLine($"[小窓を置いた画面の{name}]");
+    Console.WriteLine($"[{name}]");
     for (int y = 3; y >= 0; y--)
     {
         IEnumerable<string> row = Enumerable.Range(0, 5).Select(x =>

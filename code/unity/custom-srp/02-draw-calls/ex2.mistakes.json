@@ -4,7 +4,7 @@
   { "name": "シェーダーの組み合わせの違いを見なかった", "replace": { "i > 0 && items[i].Variant == items[i - 1].Variant": "i > 0" } },
   { "name": "物ごとの色を渡した物でも、準備を共用した", "replace": { "\n                && !items[i].HasPropertyBlock\n                && !items[i - 1].HasPropertyBlock": "" } },
   { "name": "物ごとの色を渡した物の、次の物の準備を数え忘れた", "replace": { "\n                && !items[i - 1].HasPropertyBlock": "" } },
-  { "name": "準備の回数から、先頭の 1 回を数え忘れた", "replace": { "int setups = 0;": "int setups = -1;" } },
+  { "name": "準備の回数から、先頭の 1 回を数え忘れた", "replace": { "if (!shared) setups++;": "if (i > 0 && !shared) setups++;" } },
   { "name": "パイプラインの設定を見ずに、まとめた", "replace": { "i > 0 && pipelineInstancing\n                && items[i].EnableInstancing": "i > 0\n                && items[i].EnableInstancing" } },
   { "name": "材質の Enable GPU Instancing を見ずに、まとめた", "replace": { "\n                && items[i].EnableInstancing": "" } },
   { "name": "違う形も、一回の指示にまとめた", "replace": { "\n                && items[i].Mesh == items[i - 1].Mesh": "" } },

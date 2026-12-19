@@ -16,5 +16,6 @@
   { "name": "平行光にも、近くの光の番号を振った", "replace": { "isOther && IsUsed(lights[i], camera)": "IsUsed(lights[i], camera)" } },
   { "name": "カメラが使わない光にも、番号を振った", "replace": { "isOther && IsUsed(lights[i], camera)": "isOther" } },
   { "name": "物と光の印を、比べ忘れた", "replace": { "IsUsed(light, camera) && HasCommon(light.Mask, objectMask)": "IsUsed(light, camera)" } },
-  { "name": "物の印ではなく、カメラの印と光を比べた", "replace": { "HasCommon(light.Mask, objectMask)": "HasCommon(light.Mask, camera.Mask)" } }
+  { "name": "物の印ではなく、カメラの印と光を比べた", "replace": { "HasCommon(light.Mask, objectMask)": "HasCommon(light.Mask, camera.Mask)" } },
+  { "name": "スポットライトを、近くの光の表に入れなかった", "replace": { "lights[i].Type != LightType.Directional": "lights[i].Type == LightType.Point" } }
 ]

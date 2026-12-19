@@ -6,7 +6,7 @@ ShowUV("途中", new Vector2(0.25f, 0.75f), st);
 ShowUV("右上", new Vector2(1, 1), st);
 
 Console.WriteLine("[画像×材質の色]");
-Color leaf = new Color(0.5f, 0.8f, 0.4f, 0.5f);
+Color leaf = new Color(0.2f, 0.8f, 0.4f, 0.5f);
 Color tint = new Color(0.4f, 0.5f, 0.75f, 0.6f);
 Console.WriteLine(Surface.GetColor(new Color(1, 1, 1, 1), tint));
 Console.WriteLine(Surface.GetColor(leaf, tint));
@@ -23,8 +23,8 @@ Color floor = new Color(0.1f, 0.4f, 0.8f, 1);
 foreach (float alpha in new[] { 0, 0.25f, 0.75f, 1 })
 {
     Color glass = new Color(0.9f, 0.6f, 0.2f, alpha);
-    Color result = Surface.Blend(glass, floor);
-    Print($"α{alpha:F2} {result.R:F3} {result.G:F3} {result.B:F3}");
+    Color c = Surface.Blend(glass, floor);
+    Print($"α{alpha:F2} {c.R:F2} {c.G:F2} {c.B:F2} {c.A:F2}");
 }
 
 static void ShowUV(string name, Vector2 uv, Vector4 st)
@@ -65,7 +65,7 @@ static class Surface
         return true;
     }
 
-    // Blend SrcAlpha OneMinusSrcAlpha。画面のアルファは 1 のままにする
+    // Blend SrcAlpha OneMinusSrcAlpha。混ぜた後のアルファは、ここでは 1 にする
     public static Color Blend(Color source, Color screen)
     {
         // TODO: 新しい色をアルファ倍、元の色を 1 − アルファ 倍して足す

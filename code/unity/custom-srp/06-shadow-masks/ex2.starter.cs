@@ -9,6 +9,7 @@ Light d = new Light("D", LightMode.Realtime, 2, 1, true, 0.6f);
 Show("二つの光", 0.5f, a, b);
 Show("Aを無効にする", 0.5f, a with { Enabled = false }, b);
 Show("距離の外", 0, a, b);
+Show("重み0.25", 0.25f, a);
 Show("影を描く相手がいないC", 0.5f, c, b);
 Show("保存した影がないD", 0.5f, d, a);
 Show("Dに影を描く相手もいない", 0.5f, d with { HasCasters = false });

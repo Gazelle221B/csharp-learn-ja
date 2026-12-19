@@ -13,5 +13,7 @@
   { "name": "新しい色と元の色の割合を逆にした", "replace": { "float rest = 1 - source.A;\n        return new Color(source.R * source.A + screen.R * rest,\n            source.G * source.A + screen.G * rest,\n            source.B * source.A + screen.B * rest, 1);": "float rest = 1 - source.A;\n        return new Color(source.R * rest + screen.R * source.A,\n            source.G * rest + screen.G * source.A,\n            source.B * rest + screen.B * source.A, 1);" } },
   { "name": "元の色を減らさずに足した", "replace": { "float rest = 1 - source.A;": "float rest = 1;" } },
   { "name": "新しい色をアルファ倍し忘れた", "replace": { "source.R * source.A + screen.R * rest,\n            source.G * source.A + screen.G * rest,\n            source.B * source.A + screen.B * rest": "source.R + screen.R * rest,\n            source.G + screen.G * rest,\n            source.B + screen.B * rest" } },
-  { "name": "アルファを見ず、いつも半分ずつ混ぜた", "replace": { "source.R * source.A + screen.R * rest,\n            source.G * source.A + screen.G * rest,\n            source.B * source.A + screen.B * rest": "(source.R + screen.R) / 2,\n            (source.G + screen.G) / 2,\n            (source.B + screen.B) / 2" } }
+  { "name": "アルファを見ず、いつも半分ずつ混ぜた", "replace": { "source.R * source.A + screen.R * rest,\n            source.G * source.A + screen.G * rest,\n            source.B * source.A + screen.B * rest": "(source.R + screen.R) / 2,\n            (source.G + screen.G) / 2,\n            (source.B + screen.B) / 2" } },
+  { "name": "画像の赤の代わりに、画像のアルファを掛けた", "replace": { "map.R * baseColor.R": "map.A * baseColor.R" } },
+  { "name": "混ぜた後のアルファに、新しい色のアルファを入れた", "replace": { "screen.B * rest, 1)": "screen.B * rest, source.A)" } }
 ]

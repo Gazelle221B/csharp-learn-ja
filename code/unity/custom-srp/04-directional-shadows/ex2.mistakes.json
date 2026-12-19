@@ -16,5 +16,9 @@
   { "name": "球の外の点で、次の光の区画を読んだ", "replace": { "firstTile < 0 || cascade == CascadeCount": "firstTile < 0" } },
   { "name": "影のない光の −1 にも、カスケードの番号を足した", "replace": { "firstTile < 0 || cascade == CascadeCount": "cascade == CascadeCount" } },
   { "name": "列と行を入れ替えた", "replace": { "(uv.X + column) / split, (uv.Y + row) / split": "(uv.X + row) / split, (uv.Y + column) / split" } },
-  { "name": "区画の中の位置を、分割数で割り忘れた", "replace": { "(uv.X + column) / split, (uv.Y + row) / split": "uv.X + (float)column / split, uv.Y + (float)row / split" } }
+  { "name": "区画の中の位置を、分割数で割り忘れた", "replace": { "(uv.X + column) / split, (uv.Y + row) / split": "uv.X + (float)column / split, uv.Y + (float)row / split" } },
+  { "name": "球の中心の X を、引き忘れた", "replace": { "position.X - center.X": "position.X" } },
+  { "name": "球の中心の Y を、引き忘れた", "replace": { "position.Y - center.Y": "position.Y" } },
+  { "name": "球の中心の X と Y を、取り違えた", "replace": { "position.X - center.X": "position.X - center.Y", "position.Y - center.Y": "position.Y - center.X" } },
+  { "name": "一辺の分割数を使わず、いつも 4 分割にした", "replace": { "tile % split": "tile % 4", "tile / split": "tile / 4", "(uv.X + column) / split, (uv.Y + row) / split": "(uv.X + column) / 4, (uv.Y + row) / 4" } }
 ]

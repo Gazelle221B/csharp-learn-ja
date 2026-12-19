@@ -7,6 +7,8 @@ foreach (float degrees in new[] { 0, 20, 25, 30, 35, 40, 60 })
     ShowAngle(spot, degrees);
 float middle = (GetCosine(20) + GetCosine(40)) / 2;
 Print($"コサインの中間 {OtherLights.SpotAttenuation(middle, spot):F2}");
+Console.WriteLine("[角度の係数 内20 外60]");
+ShowAngle(OtherLights.GetSpotAngles(20, 60), 20);
 
 Console.WriteLine("[境目の幅がない]");
 ShowAngle(OtherLights.GetSpotAngles(80, 80), 39.97f);

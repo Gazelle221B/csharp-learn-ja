@@ -16,5 +16,7 @@
   { "name": "フレネルの重みを使い忘れた", "replace": { "Vector3.Lerp(specular,\n            new Vector3(bright, bright, bright), weight)": "specular" } },
   { "name": "粗さで弱め忘れた", "replace": { "environment * color * (1 / (roughness * roughness + 1))": "environment * color" } },
   { "name": "弱めるときに、粗さを二乗し忘れた", "replace": { "roughness * roughness + 1": "roughness + 1" } },
-  { "name": "景色の色を掛け忘れた", "replace": { "environment * color": "color" } }
+  { "name": "景色の色を掛け忘れた", "replace": { "environment * color": "color" } },
+  { "name": "折り返すときの内積に、X を入れ忘れた", "replace": { "Vector3.Dot(toCamera, normal)": "(toCamera.Y * normal.Y\n            + toCamera.Z * normal.Z)" } },
+  { "name": "法線との内積の代わりに、カメラへ向かう矢印の高さを使った", "replace": { "Vector3.Dot(normal, toCamera)": "toCamera.Y" } }
 ]

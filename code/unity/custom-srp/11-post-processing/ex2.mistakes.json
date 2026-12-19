@@ -16,5 +16,6 @@
   { "name": "一番大きい段を、足し忘れた", "replace": { "i >= 0; i--": "i > 0; i--" } },
   { "name": "最後の段で、強さを掛け忘れた", "replace": { "result[x] * intensity": "result[x]" } },
   { "name": "元の色にも、強さを掛けた", "replace": { "source[x] + result[x] * intensity": "(source[x] + result[x]) * intensity" } },
-  { "name": "元の色を足さず、にじみだけを返した", "replace": { "source[x] + result[x] * intensity": "result[x] * intensity" } }
+  { "name": "元の色を足さず、にじみだけを返した", "replace": { "source[x] + result[x] * intensity": "result[x] * intensity" } },
+  { "name": "元の画像の 2 画素ではなく、出力の 1 画素を歩幅にした", "replace": { "(k - 4) * 2f / image.Length": "(k - 4) / (float)result.Length" } }
 ]

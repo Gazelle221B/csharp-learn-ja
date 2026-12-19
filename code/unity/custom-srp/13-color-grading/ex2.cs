@@ -20,13 +20,15 @@ foreach (float value in new[] { 0.1f, 0.2f, 0.3f, 0.4f, 0.8f, 1, 2 })
 Regions narrow = new Regions(0.1f, 0.5f, 0.6f, 0.9f);
 Show("範囲を変えた輝度0.2",
     narrow.Apply(new Color(0.2f, 0.2f, 0.2f), x, y, z));
+Show("範囲を変えた輝度0.8",
+    narrow.Apply(new Color(0.8f, 0.8f, 0.8f), x, y, z));
 Show("緑の面", regions.Apply(new Color(0.1f, 0.9f, 0.2f), x, y, z));
 Color cool = new Color(0.5f, 0.75f, 2), warm = new Color(1.5f, 1, 0.5f);
 Show("赤い面を寒色へ", regions.Apply(new Color(0.6f, 0.1f, 0.2f),
     cool, new Color(1, 1, 1), warm));
 
 Console.WriteLine("[計算の組]");
-foreach (int resolution in new[] { 16, 17, 32, 64 })
+foreach (int resolution in new[] { 16, 17, 18, 19, 32, 64 })
 {
     int groups = new ColorLut(resolution).GetGroupCount();
     Console.WriteLine($"{resolution}段 {groups}組");

@@ -31,6 +31,7 @@ static void ShowThreshold(string name, BloomThreshold t)
     Console.WriteLine(name);
     Print($" 境目{t.Value:F3} 幅{t.Width:F3}");
     Print($" 曲線の始まり{-t.Offset:F3}");
+    Print($" 二乗に掛ける数{t.Scale:F4}");
 }
 
 static void ShowRatio(BloomThreshold threshold, float brightness)

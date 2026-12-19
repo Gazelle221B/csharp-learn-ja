@@ -16,5 +16,6 @@
   { "name": "区画を取れない光でも、区画 0 の影を混ぜた", "replace": { "        if (data.Strength > 0)\n            shadow": "        shadow" } },
   { "name": "近くほど、保存した影を使った", "replace": { "Lerp(shadow, atlas[data.Tile], weight)": "Lerp(atlas[data.Tile], shadow, weight)" } },
   { "name": "影の強さの負の印を取り忘れた", "replace": { "MathF.Abs(data.Strength)": "data.Strength" } },
-  { "name": "区画を取れない光を、影なしにした", "replace": { "MathF.Abs(data.Strength)": "MathF.Max(data.Strength, 0)" } }
+  { "name": "区画を取れない光を、影なしにした", "replace": { "MathF.Abs(data.Strength)": "MathF.Max(data.Strength, 0)" } },
+  { "name": "その場の影を使う割合を、なめらかな曲線に変えた", "replace": { "Lerp(shadow, atlas[data.Tile], weight)": "Lerp(shadow, atlas[data.Tile],\n                weight * weight * (3 - 2 * weight))" } }
 ]

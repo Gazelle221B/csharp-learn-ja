@@ -15,5 +15,6 @@
   { "name": "曲線を使わず、境目で折れ曲がったままにした", "replace": { "MathF.Max(soft, brightness - Value)": "MathF.Max(0, brightness - Value)" } },
   { "name": "二つのうち、小さい方を残した", "replace": { "MathF.Max(soft, brightness - Value)": "MathF.Min(soft, brightness - Value)" } },
   { "name": "明るさで割らず、残す量をそのまま掛けた", "replace": { "kept / MathF.Max(brightness, Smallest)": "kept" } },
-  { "name": "明るさが 0 のときも、そのまま割った", "replace": { "kept / MathF.Max(brightness, Smallest)": "kept / brightness" } }
+  { "name": "明るさが 0 のときも、そのまま割った", "replace": { "kept / MathF.Max(brightness, Smallest)": "kept / brightness" } },
+  { "name": "二乗に掛ける数で、小さな数を足さずに下限として使った", "replace": { "0.25f / (width + Smallest)": "0.25f / MathF.Max(width, Smallest)" } }
 ]

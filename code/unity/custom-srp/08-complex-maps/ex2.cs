@@ -36,6 +36,10 @@ ShowVector("上へも傾く", Surface.ToWorld(tilt, back, right, -1));
 ShowVector("板を寝かせる", Surface.ToWorld(tilt, up, right, -1));
 ShowVector("板を右へ向ける", Surface.ToWorld(tilt, right, front, -1));
 ShowVector("鏡写し", Surface.ToWorld(tilt, back, right, 1));
+ShowVector("直角でない接線", Surface.ToWorld(groove, front,
+    new Vector3(0.8f, 0, 0.6f), 1));
+ShowVector("長さが違う二本", Surface.ToWorld(groove, back * 0.5f,
+    right * 2, -1));
 
 static void ShowUV(string name, Vector2 uv, Vector4 st)
 {
@@ -106,9 +110,11 @@ static class Surface
     public static Vector3 ToWorld(Vector3 normalTS, Vector3 normal,
         Vector3 tangent, float sign)
     {
+        normal = normal.Normalize();
+        tangent = tangent.Normalize();
         Vector3 bitangent = Vector3.Cross(normal, tangent) * sign;
-        return tangent * normalTS.X + bitangent * normalTS.Y
-            + normal * normalTS.Z;
+        return (tangent * normalTS.X + bitangent * normalTS.Y
+            + normal * normalTS.Z).Normalize();
     }
 
     // 右と上への傾きを scale 倍して、長さを 1 に戻す

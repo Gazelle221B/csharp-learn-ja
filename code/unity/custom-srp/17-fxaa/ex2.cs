@@ -8,6 +8,7 @@ Image wide = Image.Parse("66666666666666666666666666666666",
 Image line = Image.Parse("2222222222222222222222222222222222222222",
     "6666666666666666666666666666666666666666",
     "6666666666666666666666666666666666666666");
+Image faint = Image.Parse("66666", "76667", "22222");
 // 品質ごとに、一歩ずつ進む歩幅。最初の 1 も含む
 float[] low = [1, 1.5f, 2, 2];
 float[] medium = [1, 1.5f, 2, 2, 2, 2, 2, 2, 4];
@@ -23,6 +24,8 @@ ShowEdge("上下の差が同じ", "666", "444", "222");
 ShowEdge("中央の列が強い", "272", "222", "225");
 ShowEdge("横と縦が同じ", "262", "222", "226");
 ShowEdge("角", "226", "222", "666");
+ShowEdge("左の列で決まる", "666", "664", "442");
+ShowEdge("縦の三行で決まる", "226", "226", "462");
 
 Console.WriteLine("[端までの距離と差 左/右]");
 ShowTrace("High 2番目", stairs, 9, 2, high);
@@ -31,6 +34,7 @@ ShowTrace("High 7番目", stairs, 14, 2, high);
 ShowTrace("長い縁 Low", wide, 9, 2, low);
 ShowTrace("長い縁 High", wide, 9, 2, high);
 ShowTrace("終わらない縁 Medium", line, 20, 1, medium);
+ShowTrace("両端が少し明るい Low", faint, 2, 1, low);
 ShowTrace("縦の縁 High", stairs.Turn(), 2, 9, high);
 
 Console.WriteLine("[端から決める量]");
@@ -68,8 +72,8 @@ static void ShowTrace(string name, Image image, int x, int y, float[] steps)
     End back = fxaa.TraceEdge(x, y, edge, -1);
     End ahead = fxaa.TraceEdge(x, y, edge, 1);
     Console.WriteLine(name);
-    Print($" {back.Distance:F1} {back.Delta:F3}");
-    Print($" {ahead.Distance:F1} {ahead.Delta:F3}");
+    Print($" {back.Distance:F1} {back.Delta:F4}");
+    Print($" {ahead.Distance:F1} {ahead.Delta:F4}");
 }
 
 static void ShowBlend(string name, End ahead, End back, float middle)
