@@ -1,0 +1,18 @@
+[
+  { "name": "D で、近くほど保存した影を使った", "replace": { "Lerp(baked, realtime, weight)": "Lerp(realtime, baked, weight)" } },
+  { "name": "D で、影の強さを使い忘れた", "replace": { "return Lerp(1, shadow, strength);": "return shadow;" } },
+  { "name": "D で、影の強さを掛けただけにした", "replace": { "Lerp(1, shadow, strength)": "shadow * strength" } },
+  { "name": "D で、影の強さを、二つを混ぜる割合に掛けた", "replace": { "        float shadow = Lerp(baked, realtime, weight);\n        return Lerp(1, shadow, strength);": "        return Lerp(baked, realtime, weight * strength);" } },
+  { "name": "D で、距離を使わずに、小さい方を選んだ", "replace": { "Lerp(baked, realtime, weight)": "MathF.Min(baked, realtime)" } },
+  { "name": "D で、距離の重みを、なめらかな曲線に変えた", "replace": { "Lerp(baked, realtime, weight)": "Lerp(baked, realtime, weight * weight * (3 - 2 * weight))" } },
+  { "name": "S で、その場の影を距離で薄め忘れた", "replace": { "float faded = Lerp(1, realtime, weight);": "float faded = realtime;" } },
+  { "name": "S で、その場の影を 1 ではなく、保存した値へ戻した", "replace": { "float faded = Lerp(1, realtime, weight);": "float faded = Lerp(baked, realtime, weight);" } },
+  { "name": "S で、大きい方を選んだ", "replace": { "MathF.Min(baked, faded)": "MathF.Max(baked, faded)" } },
+  { "name": "S で、小さい方を選ばずに、二つを掛けた", "replace": { "MathF.Min(baked, faded)": "baked * faded" } },
+  { "name": "S で、いつも保存した値を使った", "replace": { "MathF.Min(baked, faded)": "baked" } },
+  { "name": "S で、影の強さを保存した値だけに使った", "replace": { "Lerp(1, MathF.Min(baked, faded), strength)": "MathF.Min(Lerp(1, baked, strength), faded)" } },
+  { "name": "S で、影の強さを使い忘れた", "replace": { "Lerp(1, MathF.Min(baked, faded), strength)": "MathF.Min(baked, faded)" } },
+  { "name": "R で、距離で薄め忘れた", "replace": { "weight * strength": "strength" } },
+  { "name": "R で、影の強さを使い忘れた", "replace": { "weight * strength": "weight" } },
+  { "name": "R で、重みと影の強さを掛けずに、小さい方を使った", "replace": { "weight * strength": "MathF.Min(weight, strength)" } }
+]

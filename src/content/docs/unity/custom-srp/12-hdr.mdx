@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 20
 module:
-  minutes: 150
+  minutes: 160
   level: 上級
   objectives:
     - カメラとパイプラインの設定からHDRを選べる
@@ -55,7 +55,7 @@ import RuntimeShadowSettingscsSource from '../../../../../unity/Assets/CustomSRP
 import RuntimeShadowscsSource from '../../../../../unity/Assets/CustomSRP/12-hdr/Runtime/Shadows.cs?raw';
 import RuntimeShadowshlslSource from '../../../../../unity/Assets/CustomSRP/12-hdr/Runtime/Shadows.hlsl?raw';
 import RuntimeUnlitshaderSource from '../../../../../unity/Assets/CustomSRP/12-hdr/Runtime/Unlit.shader?raw';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 
@@ -107,6 +107,69 @@ HDRでは、暗い画素の間に非常に明るい一点が現れることが�
 ![二本の発光する棒の間を拡大した比較。上段は Fade Fireflies が有効で、白い点の周りのにじみが抑えられている。下段は無効で、白い点に沿って光が帯状に広がっている。](../../../../assets/unity/custom-srp/12-hdr/fireflies.png)
 
 上段は Fade Fireflies が有効、下段は無効です。同じ位置に並ぶ白い点の周りを比べます。これは点の影響を減らす処理なので、すべてのちらつきを消す保証にはなりません。点の大きさを変え、ゆっくりカメラを動かして、強い点が現れる瞬間を観察します。後の横・縦のぼかしも続けて使います。
+
+<Exercise
+  id="unity-custom-srp-12-ex1"
+  title="強い光を残し、孤立した点を弱く混ぜる"
+  starter="unity/custom-srp/12-hdr/ex1.starter.cs"
+  solution="unity/custom-srp/12-hdr/ex1.cs"
+  hints={[
+    "0〜1 に収めた値は、後の計算で元へ戻せません。強い点を弱めるときは、色を消すのではなく、平均に加わる割合を小さくします。",
+    "UseHdr は、反射を撮るカメラなら true です。ほかは、二つの設定を && でつなぎます。Store は、useHdr が false のときだけ、三つの成分を Math.Clamp で 0〜1 に収めます。AverageFireflies は、輝度に 1 を足した数で 1 を割って重みを作ります。重みを掛けた色の合計と、重みの合計を別々に足し、最後に色の合計を重みの合計で割ります。",
+  ]}
+>
+
+画像の形式を選ぶ `UseHdr`、形式に合わせて色を残す `Store`、五点を重み付きで混ぜる `AverageFireflies` を書いてください。
+
+「HDRを使うか」は、パイプラインとカメラの Allow HDR が両方オンのときだけ HDR になります。`反射を撮るカメラ` は、二つの設定によらず HDR 形式を使います。
+
+「保存される色」は、同じ色を二つの形式で残した結果です。LDR では、成分ごとに0〜1へ収めるので、1と4の区別がなくなります。HDR では、1を超える値も負の値もそのまま残します。
+
+「五点の平均」の `一点だけ10` は、本文の図と同じ約0.222です。`全部10` は、重みの合計で割るので10へ戻ります。`緑の点` と `青の点` は同じ10でも、目で感じる明るさが違うので、緑のほうが弱く混ざります。
+
+「同じ点をLDRで保存」すると、10が1になってから平均されます。約0.111まで下がり、光の強さの差も残りません。この平均は、Fade Fireflies をオンにしたとき、最初の半分の画像を作る所で使います。Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[HDRを使うか]
+両方オン HDR
+カメラがオフ LDR
+全体がオフ LDR
+両方オフ LDR
+反射を撮るカメラ HDR
+[保存される色]
+LDR 0.5と1と4
+ 0.500 1.000 1.000
+HDR 0.5と1と4
+ 0.500 1.000 4.000
+LDR 8と負と0.75
+ 1.000 0.000 0.750
+HDR 8と負と0.75
+ 8.000 -0.250 0.750
+LDR 負と4と負
+ 0.000 1.000 0.000
+[五点の平均]
+一点だけ10
+ 0.222 0.222 0.222
+中央だけ10
+ 0.222 0.222 0.222
+全部10
+ 10.000 10.000 10.000
+1の中に10
+ 1.391 1.391 1.391
+緑の点
+ 0.000 0.298 0.000
+青の点
+ 0.000 0.000 1.268
+色の違う点
+ 0.640 0.863 1.739
+[同じ点をLDRで保存]
+一点だけ10
+ 0.111 0.111 0.111
+```
+
+</Exercise>
 
 ## 光を足す量と散らす量を分ける
 
@@ -198,7 +261,78 @@ HDRの許可、重み付きの五点、加算型と散乱型、最後の補償�
 <details><summary>Runtime/Shadows.hlsl</summary><Code code={RuntimeShadowshlslSource} lang="hlsl" title="Runtime/Shadows.hlsl" /></details>
 <details><summary>Runtime/Unlit.shader</summary><Code code={RuntimeUnlitshaderSource} lang="hlsl" title="Runtime/Unlit.shader" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-custom-srp-12-ex2"
+  title="光を散らして混ぜ、画面へ収める"
+  starter="unity/custom-srp/12-hdr/ex2.starter.cs"
+  solution="unity/custom-srp/12-hdr/ex2.cs"
+  hints={[
+    "加算型は光を足し、散乱型は割合で混ぜます。散乱型では、取り出さなかった暗い部分を補わないと、画面全体が暗くなります。範囲へ収める計算は、光を使い終えてから一度だけ行います。",
+    "CombineLevels は、一番小さい段から始めます。加算型は足し、散乱型は、Math.Clamp で 0.05〜0.95 に収めた Scatter を割合にして、大きい段から今までの光へ Lerp で進みます。Finish の散乱型は、元の値から Extract の結果を引いた残りへ、ぼかした光を足します。元の値からそこへ、0〜0.95 に収めた Intensity の割合だけ進みます。Develop は、CombineLevels、Finish、Reinhard の順に使います。Reinhard は、0〜60 に収めてから割ります。",
+  ]}
+>
+
+にじみの段を合わせる `CombineLevels`、元の画像と合わせる `Finish`、明るさを0〜1へ収める `Reinhard`、三つを順に使う `Develop` を書いてください。一つの画素を、白黒の明るさで追います。
+
+「段を混ぜる」は、大きい段から順に並べた明るさを一つにします。`本文の2段` は、Scatter 0.7で0.8と0.2を混ぜるので0.38です。加算型では、段を増やすほど光の合計も増えます。「Scatterの端」のように0や1を指定しても、割合は0.05〜0.95に収めます。
+
+「元画像と合わせる」では、明るさ0.6を越えた分だけをにじみの元にします。散乱型は、元の値から取り出した光を引いた残りも補います。そのため、にじみが届かない `暗い床` は0.2のままです。「Intensityの端」では、散乱型の割合を0〜0.95に収めます。加算型の強さは、指定した値をそのまま掛けます。`負の強さ` では、散乱型は元の値のままで、加算型は光の分だけ暗くなります。
+
+「Reinhard」では、負の値を0に、60を越える値を60にしてから変換します。「画面に出る明るさ」は、段を合わせ、元の画像と合わせ、最後に変換した結果です。`PostFXStack.cs` も、この順にパスを登録します。
+
+**期待される出力**
+
+```text
+[段を混ぜる]
+本文の2段
+ 散乱0.380 加算1.000
+課題3の2段
+ 散乱0.260 加算0.600
+3段
+ 散乱0.627 加算1.800
+4段
+ 散乱0.597 加算2.400
+1段
+ 散乱0.500 加算0.500
+[Scatterの端]
+0.0 0.770
+0.5 0.500
+1.0 0.230
+[元画像と合わせる]
+明るい看板
+ 散乱1.280 加算2.400
+看板の横の壁
+ 散乱0.600 加算0.600
+暗い床
+ 散乱0.200 加算0.200
+[Intensityの端]
+強さ2
+ 散乱1.145 加算3.000
+強さ0
+ 散乱2.000 加算2.000
+負の強さ
+ 散乱2.000 加算1.750
+[Reinhard]
+-1.0 0.000
+0.0 0.000
+0.5 0.333
+1.0 0.500
+4.0 0.800
+60.0 0.984
+200.0 0.984
+[画面に出る明るさ]
+散乱 0.701
+加算 0.888
+暗い壁 0.465
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. 明るさ8をLDRへ保存すると、後で「元は4だった画素」と見分けられますか。どの段階の画像を変える必要がありますか。
 2. Threshold 0の白黒の五点が、すべて明るさ10だった場合、重み付きの平均はいくつになりますか。

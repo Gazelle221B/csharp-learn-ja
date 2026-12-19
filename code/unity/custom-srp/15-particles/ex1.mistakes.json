@@ -1,0 +1,18 @@
+[
+  { "name": "今のコマと次のコマを、逆に混ぜた", "replace": { "from * (1 - t) + to * t": "from * t + to * (1 - t)" } },
+  { "name": "混ぜずに、近い方のコマへ切り替えた", "replace": { "from * (1 - t) + to * t": "t < 0.5f ? from : to" } },
+  { "name": "割合を、滑らかな曲線に変えてから混ぜた", "replace": { "from * (1 - t) + to * t": "from + (to - from) * (t * t * (3 - 2 * t))" } },
+  { "name": "今のコマを薄めずに、次のコマを足した", "replace": { "from * (1 - t) + to * t": "from + to * t" } },
+  { "name": "割合を使わず、いつも半分ずつ混ぜた", "replace": { "from * (1 - t) + to * t": "(from + to) / 2" } },
+  { "name": "スイッチがオフでも、コマを混ぜた", "replace": { "        if (!FlipbookBlending) return current;\n": "" } },
+  { "name": "スイッチがオフのときに、次のコマを返した", "replace": { "return current;": "return next;" } },
+  { "name": "α を混ぜず、今のコマの値にした", "replace": { "Lerp(current.A, next.A, blend)": "current.A" } },
+  { "name": "青の成分を、混ぜ忘れた", "replace": { "Lerp(current.B, next.B, blend)": "current.B" } },
+  { "name": "材質の色を、掛け忘れた", "replace": { "Color color = Multiply(image, material);": "Color color = image;" } },
+  { "name": "頂点の色を、使わなかった", "replace": { "VertexColors ? Multiply(color, vertex) : color": "color" } },
+  { "name": "スイッチがオフでも、頂点の色を掛けた", "replace": { "VertexColors ? Multiply(color, vertex) : color": "Multiply(color, vertex)" } },
+  { "name": "頂点の色を掛けるときに、材質の色を外した", "replace": { "Multiply(color, vertex)": "Multiply(image, vertex)" } },
+  { "name": "α を掛けず、画像の α を残した", "replace": { "a.A * b.A": "a.A" } },
+  { "name": "α だけ、掛けずに小さい方を選んだ", "replace": { "a.A * b.A": "MathF.Min(a.A, b.A)" } },
+  { "name": "色を掛けず、平均した", "replace": { "a.R * b.R, a.G * b.G, a.B * b.B": "(a.R + b.R) / 2, (a.G + b.G) / 2, (a.B + b.B) / 2" } }
+]

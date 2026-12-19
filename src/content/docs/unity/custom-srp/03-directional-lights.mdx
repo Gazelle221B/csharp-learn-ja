@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 11
 module:
-  minutes: 120
+  minutes: 130
   level: 上級
   objectives:
     - 法線と光へ向かう向きから明るさを求められる
@@ -24,7 +24,7 @@ references:
     url: https://catlikecoding.com/unity/custom-srp/7-0-0/
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import assetSource from '../../../../../unity/Assets/CustomSRP/03-directional-lights/Runtime/CustomRenderPipelineAsset.cs?raw';
@@ -98,6 +98,62 @@ Jasper Flick の「Directional Lights」をもとに、日本語の説明と図�
 この回の上限は、原文と同じ四つです。配列の長さも4へそろえ、四つ集まったら打ち切ります。Point や Spot の光は、この一覧に入れません。距離で弱まる光を足すには別の計算が要るため、このページで平行光の計算へ混ぜないようにします。
 
 ![暖色と青の平行光を別方向から当てた球。二つの光の色がそれぞれ向きに応じて加わり、片側だけの光との違いが分かります。](../../../../assets/unity/custom-srp/03-directional-lights/colors.png)
+
+<Exercise
+  id="unity-custom-srp-03-ex1"
+  title="面に届く平行光を足す"
+  starter="unity/custom-srp/03-directional-lights/ex1.starter.cs"
+  solution="unity/custom-srp/03-directional-lights/ex1.cs"
+  hints={[
+    "二本の矢印の向きが合うほど、光の量は大きくなります。長さが違うと数が変わるので、先に長さをそろえます。裏からの光は、引かずに 0 として扱います。",
+    "Dot は、X どうし、Y どうし、Z どうしを掛けて足します。DiffuseFactor は、二本に Normalize を呼んでから Dot を求め、Math.Clamp で 0〜1 に収めます。TransformNormal は、法線の成分を、それぞれ同じ向きの倍率で割ります。AddLights は、Type が Directional でない光を飛ばし、四つ集まったら止めます。光へ向かう矢印は Forward に −1 を掛けた値です。光の色に DiffuseFactor の結果を掛けて足します。",
+  ]}
+>
+
+内積を求める `Dot`、光の量を求める `DiffuseFactor`、伸ばした物の法線を直す `TransformNormal`、届く光を合計する `AddLights` を書いてください。
+
+「光の量」は、上の図の4つの角度と、ほかの3つの向きです。`短い法線` は、三角形の内側で混ざって長さが0.5になった法線です。長さをそろえてから比べるので、光の量は1のままです。
+
+「伸ばした面の法線」は、法線に逆の倍率を使い、長さを1にそろえた結果です。`縦2倍` では、(0.6, 0.8, 0) の法線が横へ傾きます。面が縦に伸びて、切り立つからです。この演習では、物を回さず、伸ばすだけにしています。
+
+「光を足す」は、上を向いた面に届く光の合計です。反射を掛ける前なので、1を超えることもあります。`四つ` と `五つ目の青` では、途中に電球（Point）があります。電球は飛ばすだけで、四つの中には数えません。五つ目の平行光は足さないので、`五つ目の青` は `四つ` と同じ色です。この向きと色の一覧が、シェーダーの `_DirectionalLightDirections` と `_DirectionalLightColors` に入ります。Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[光の量]
+0度 1.000
+60度 0.500
+90度 0.000
+120度 0.000
+ななめ 0.627
+短い法線 1.000
+長い矢印 0.800
+[伸ばした面の法線]
+そのまま
+ 0.480 0.600 0.640
+縦2倍
+ 0.832 0.555 0.000
+全部違う
+ 0.183 0.114 0.976
+[光を足す]
+なし
+ 0.000 0.000 0.000
+赤と緑
+ 1.000 1.000 0.000
+横からの光
+ 0.160 0.320 0.800
+裏からの青
+ 1.000 0.000 0.000
+電球は別
+ 1.000 0.000 0.000
+四つ
+ 2.160 1.320 0.800
+五つ目の青
+ 2.160 1.320 0.800
+```
+
+</Exercise>
 
 ## 広がる光と光沢へ配分する
 
@@ -174,7 +230,75 @@ Unity 2022.3.5f1 へ更新された第3回の、法線の変換、内積から�
 <details><summary>Runtime/Present.shader</summary><Code code={presentSource} lang="hlsl" title="Runtime/Present.shader" /></details>
 <details><summary>Editor/CustomShaderGUI.cs</summary><Code code={editorSource} lang="csharp" title="Editor/CustomShaderGUI.cs" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-custom-srp-03-ex2"
+  title="広がる光と光沢を合わせる"
+  starter="unity/custom-srp/03-directional-lights/ex2.starter.cs"
+  solution="unity/custom-srp/03-directional-lights/ex2.cs"
+  hints={[
+    "金属らしさは、基本色を拡散と光沢のどちらへ回すかを決めます。滑らかさは、光沢の広がり方を決めます。アルファで薄くするのは、拡散だけか、色全体かのどちらか一方です。",
+    "GetDiffuse は、基本色に 0.96 と (1 − 金属らしさ) を掛けます。GetSpecular は、白の 0.04 に、基本色から 0.04 を引いた差 × 金属らしさ を足します。GetStrength は、l と v を足して SafeNormalize で h を作り、r、r2、nh2、lh2、d2 の順に求めてから割ります。nh2 と lh2 は、内積を Saturate で 0〜1 に収めてから二乗します。Evaluate は、PremultiplyAlpha のときだけ拡散をアルファ倍し、光沢 × 強さ を足して、光の色と、法線と光の内積を 0〜1 に収めた値を掛けます。Blend は、返した色に掛ける値を PremultiplyAlpha で 1 かアルファに分け、先に描いた色には 1 − アルファ を掛けます。",
+  ]}
+>
+
+拡散の色を求める `GetDiffuse`、光沢の色を求める `GetSpecular`、光沢の強さを求める `GetStrength`、面が返す光を求める `Evaluate`、先に描いた色へ重ねる `Blend` を書いてください。
+
+「光沢の強さ」は、本文の図の式どおりに求めます。`r2 ÷ ((nh2 × (r2 − 1) + 1.00001)² × max(0.1, lh2) × (4r + 2))` です。`滑` は滑らかさです。`斜め 滑1` では `r` が0になりますが、`r2` を作る前に0.0078125までの下限を置くので、強さは0になりません。`低い光` では `lh2` が0.0784なので、代わりに0.1を使います。`裏の中間方向` は、滑らかさ0.5で、光もカメラも面の裏にあるときです。法線と `h` の内積は−1ですが、二乗する前に0へ収めるので、`正面 滑0.5` より弱くなります。
+
+「返す光」の `正面` は、本文の約 (0.390667, 0.198667, 0.102667) を、小数3桁で表示した値です。`裏の光` は、光の量が0なので、拡散も光沢も0です。
+
+「半透明」は、青い背景に、アルファ0.25の面を重ねた色です。`Fade` は、シェーダーが返した色全体を4分の1にします。`Transparent` は、シェーダーの中で拡散だけを4分の1にしておき、`Blend One OneMinusSrcAlpha` で足すので、光沢が元の強さで残ります。背景は、どちらも4分の3です。材質の Inspector で二つのプリセットを切り替えたときの違いが、この計算です。Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[配分]
+金属らしさ0.00
+拡散 0.384 0.192 0.096
+光沢 0.040 0.040 0.040
+金属らしさ0.25
+拡散 0.288 0.144 0.072
+光沢 0.130 0.080 0.055
+金属らしさ0.50
+拡散 0.192 0.096 0.048
+光沢 0.220 0.120 0.070
+金属らしさ1.00
+拡散 0.000 0.000 0.000
+光沢 0.400 0.200 0.100
+[光沢の強さ]
+正面 滑0 0.1667
+正面 滑0.5 5.3316
+斜め 滑0 0.1852
+斜め 滑0.5 0.9480
+斜め 滑1 0.0034
+低い光 滑0 1.6666
+反対向き 滑0 1.6666
+裏の中間方向 0.0208
+[返す光]
+正面
+ 0.391 0.199 0.103
+ななめの光
+ 0.313 0.160 0.083
+金属
+ 2.133 1.066 0.533
+色と強さ
+ 3.240 0.877 0.252
+裏の光
+ 0.000 0.000 0.000
+[半透明 α0.25]
+Fade
+ 0.299 0.401 0.677
+Transparent
+ 0.459 0.561 0.837
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. 法線 `(0, 1, 0)` と、光へ向かう向き `(0, -1, 0)` の内積を求め、光の量に使う値を答えてください。裏側の光で色を引いてしまわない理由も説明します。
 2. 基本色 `(0.4, 0.2, 0.1)`、金属らしさ0.5で、拡散の色と光沢の色を求めてください。いきなり最終の光沢の式へ進まず、配分だけを求めます。

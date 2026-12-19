@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 17
 module:
-  minutes: 150
+  minutes: 160
   level: 上級
   objectives:
     - 光と面の座標から面が光を見る向きを求められる
@@ -49,7 +49,7 @@ import CSharpLearnCustomSRPPointAndSpotLightsEditorasmdefSource from '../../../.
 import CustomLightEditorcsSource from '../../../../../unity/Assets/CustomSRP/09-point-and-spot-lights/Editor/CustomLightEditor.cs?raw';
 import CustomShaderGUIcsSource from '../../../../../unity/Assets/CustomSRP/09-point-and-spot-lights/Editor/CustomShaderGUI.cs?raw';
 import PointAndSpotLightsSceneBuildercsSource from '../../../../../unity/Assets/CustomSRP/09-point-and-spot-lights/Editor/PointAndSpotLightsSceneBuilder.cs?raw';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 
@@ -85,6 +85,69 @@ Jasper Flick の「Point and Spot Lights」をもとに、日本語の説明、�
 ])} />
 
 ![点光源だけにした部屋。左の光源の近くでは床と球が橙に色付き、離れた右の床では光が薄くなる。](../../../../assets/unity/custom-srp/09-point-and-spot-lights/point.png)
+
+<Exercise
+  id="unity-custom-srp-09-ex1"
+  title="点光源の向きと、届く強さを求める"
+  starter="unity/custom-srp/09-point-and-spot-lights/ex1.starter.cs"
+  solution="unity/custom-srp/09-point-and-spot-lights/ex1.cs"
+  hints={[
+    "点光源では、面の場所ごとに、光を見る向きも距離も変わります。強さは、距離の二乗で割る分と、Range の端で消す分の二つで決まります。",
+    "GetDirection は、光源の位置から面の位置を引き、自分との内積で長さの二乗を求めます。MathF.Max で Smallest より小さくならないようにしてから、その平方根で割ります。DistanceAttenuation は、同じ下限を付けた距離の二乗を range の二乗で割り、その比を二乗して 1 から引き、Math.Clamp で 0〜1 に収めます。それを二乗して、距離の二乗で割ります。GetLight は、法線と GetDirection の結果の内積を 0〜1 に収め、DistanceAttenuation の結果と一緒に光の色へ掛けます。",
+  ]}
+>
+
+面が光を見る向きを求める `GetDirection`、距離による係数を求める `DistanceAttenuation`、面に届く光を求める `GetLight` を書いてください。
+
+「光を見る向き」は、面から光源へ向かう矢印で、普通は長さ1です。0で割らないように、長さの二乗には0.00001の下限を置きます。`極近` のように下限より近いと、矢印の長さは1より短くなります。光源と面がまったく `同じ所` なら、長さは0です。
+
+「距離の係数」は、Range が4の光源から離れたときの値です。距離2では、上の図と同じ約0.220です。Range と同じ4から先は0になります。「Rangeを変える」は、どちらも距離2の値です。Range を8にすると、距離の二乗で割っただけの0.25に近づきます。「とても近い」では、距離の二乗の下限を使うので、距離0.001でも0でも、同じ100000です。
+
+「床に届く光」は、高さ2に置いた橙の光源から届く、反射を掛ける前の色です。真下から離れると、距離が伸びるうえに、床が光を斜めに受けるので、二つの理由で暗くなります。`横の壁` は光源から1だけ離れて、正面を向いているので明るくなり、`裏を向く面` は0です。この色に、第3回と同じ拡散と光沢の計算を掛けます。Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[光を見る向き]
+真上
+ 0.000 1.000 0.000
+右上
+ 0.600 0.800 0.000
+床の端から
+ -0.667 0.333 0.667
+同じ所
+ 0.000 0.000 0.000
+極近
+ 0.000 0.316 0.000
+[距離の係数 Range4]
+距離0.500 3.998
+距離1.000 0.992
+距離2.000 0.220
+距離3.000 0.052
+距離4.000 0.000
+距離5.000 0.000
+[Rangeを変える]
+距離2.000 0.087
+距離2.000 0.248
+[とても近い]
+距離0.001 100000.000
+距離0.000 100000.000
+[床に届く光]
+真下
+ 0.439 0.220 0.110
+横へ1
+ 0.291 0.146 0.073
+奥へ2
+ 0.099 0.050 0.025
+横の壁
+ 1.984 0.992 0.496
+裏を向く面
+ 0.000 0.000 0.000
+届かない床
+ 0.000 0.000 0.000
+```
+
+</Exercise>
 
 ## 懐中電灯は中心の向きから外れると弱める
 
@@ -179,7 +242,67 @@ Mixed の光では、直接光の色を毎フレーム計算し、遮られる�
 <details><summary>Editor/CustomShaderGUI.cs</summary><Code code={CustomShaderGUIcsSource} lang="csharp" title="Editor/CustomShaderGUI.cs" /></details>
 <details><summary>Editor/PointAndSpotLightsSceneBuilder.cs</summary><Code code={PointAndSpotLightsSceneBuildercsSource} lang="csharp" title="Editor/PointAndSpotLightsSceneBuilder.cs" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-custom-srp-09-ex2"
+  title="円すいの端で弱め、物ごとに光を選ぶ"
+  starter="unity/custom-srp/09-point-and-spot-lights/ex2.starter.cs"
+  solution="unity/custom-srp/09-point-and-spot-lights/ex2.cs"
+  hints={[
+    "角度は、コサインのまま比べます。内側と外側のコサインの差が 0.001 以上なら、円すいの内側の端で 1、外側の端で 0 になるように数え直します。光の番号は、カリング結果の番号と、近くの光だけの表の番号の二つがあります。",
+    "GetSpotAngles は、inner と outer を半分にしてラジアンに直し、MathF.Cos を求めます。差に MathF.Max で 0.001 の下限を付け、1 をその値で割ったものを X、外側のコサインに X と −1 を掛けたものを Y にします。SpotAttenuation は、内積 × X ＋ Y を Math.Clamp で 0〜1 に収めて二乗します。MakeIndexMap は、平行光、IsBaked の光、64 個を越えた光に −1 を、ほかの光に 0 から順の番号を入れます。GetObjectLights は、候補の番号を map で直し、負なら飛ばし、8 個入ったら止めます。",
+  ]}
+>
+
+角度を数え直す値を作る `GetSpotAngles`、角度の係数を求める `SpotAttenuation`、近くの光の表へ番号を振る `MakeIndexMap`、物ごとの番号を選ぶ `GetObjectLights` を書いてください。
+
+「角度の係数」の角度は、円すいの中心から測った値です。Inspector の角度は端から反対の端までなので、Inner Spot Angle 40、Spot Angle 80なら、中心から20度までは1、40度から外は0です。30度は角度の真ん中ですが、コサインで比べるので、`コサインの中間` の0.25とは少し違います。「内20 外60」では、中心から10度までが1、30度から外が0なので、20度は途中の値です。
+
+「境目の幅がない」では、内側と外側の角度が同じか、ほとんど同じです。割る数が0にならないように、コサインの差は0.001より小さくしません。差がこの下限より小さいときは、内側の端でも係数は1になりません。「点光源は角度を見ない」では、X を0、Y を1にして渡すので、どの向きでも係数は1です。
+
+「番号の対応」は、カリング結果の順に、近くの光の表の番号を並べたものです。平行光と、Baked にした光は−1です。表に入るのは64個までなので、電球が70個あると、64個目の番号は63、65個目は−1です。
+
+「箱ごとの番号」は、Unity が物に関連付けた光を、表の番号に直した結果です。`右の箱` には、平行光を除いた番号1だけが届きます。`大きな床` の候補は平行光を除いて9個ありますが、8個で止めます。`Lit.shader` は、この番号の光だけを順に計算し、平行光は別に足します。Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[角度の係数 内40 外80]
+0.00度 1.00
+20.00度 1.00
+25.00度 0.65
+30.00度 0.33
+35.00度 0.09
+40.00度 0.00
+60.00度 0.00
+コサインの中間 0.25
+[角度の係数 内20 外60]
+20.00度 0.38
+[境目の幅がない]
+39.97度 0.11
+39.97度 0.11
+[点光源は角度を見ない]
+180.00度 1.00
+[番号の対応]
+本文の順 -1 0 1
+課題の順 0 -1 1
+焼いた電球 -1 0 -1 1
+電球70個の64個目 63
+電球70個の65個目 -1
+[箱ごとの番号]
+左の箱 [0]
+右の箱 [1]
+両方届く箱 [1 0]
+大きな床 [8 7 6 5 4 3 2 1]
+表にない光 [63]
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. 端で消す分を考える前に、距離1と距離3で同じ光の強さを比べます。
 2. 光の正面から離れる角度を調べます。Inner Spot Angle が40度、Spot Angle が80度なら、20度と40度で角度の係数はそれぞれいくつですか？

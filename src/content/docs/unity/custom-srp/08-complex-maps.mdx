@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 16
 module:
-  minutes: 150
+  minutes: 160
   level: 上級
   objectives:
     - 一枚の画像の四つの成分を別々の材質の値に使える
@@ -45,7 +45,7 @@ import UnlitshaderSource from '../../../../../unity/Assets/CustomSRP/08-complex-
 import ComplexMapsSceneBuildercsSource from '../../../../../unity/Assets/CustomSRP/08-complex-maps/Editor/ComplexMapsSceneBuilder.cs?raw';
 import CSharpLearnCustomSRPComplexMapsEditorasmdefSource from '../../../../../unity/Assets/CustomSRP/08-complex-maps/Editor/CSharpLearn.CustomSRP.ComplexMaps.Editor.asmdef?raw';
 import CustomShaderGUIcsSource from '../../../../../unity/Assets/CustomSRP/08-complex-maps/Editor/CustomShaderGUI.cs?raw';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 
@@ -85,6 +85,66 @@ Jasper Flick の「Complex Maps」をもとに、日本語の説明、図解、�
 ])} />
 
 ![同じ色の模様を持つ材質で、マスクによる光沢や間接光の違いを比べる。](../../../../assets/unity/custom-srp/08-complex-maps/masks.png)
+
+<Exercise
+  id="unity-custom-srp-08-ex1"
+  title="一枚のマスクから、四つの手がかりを読む"
+  starter="unity/custom-srp/08-complex-maps/ex1.starter.cs"
+  solution="unity/custom-srp/08-complex-maps/ex1.cs"
+  hints={[
+    "金属らしさと滑らかさは、材質の設定にマスクの値を掛けます。回り込む光だけは、設定が 0 ならマスクを使わず、1 ならマスクの値そのものになる式です。",
+    "GetMask は、useMask が true なら sample、false なら四つとも 1 のマスクを返します。GetMetallic は Metallic に R を、GetSmoothness は Smoothness に A を掛けます。GetOcclusion は、1 に (G − 1) × Occlusion を足します。AddLight は、indirect に occlusion を掛けてから direct に足します。",
+  ]}
+>
+
+使うマスクを決める `GetMask`、金属らしさの `GetMetallic`、滑らかさの `GetSmoothness`、回り込む光が通る割合の `GetOcclusion`、光を足す `AddLight` を書いてください。
+
+1行に、金属らしさ、滑らかさ、回り込む光が通る割合を並べます。`マスクあり` は、上の図と同じ地点です。金属らしさは0.8 × 0.25 = 0.2、滑らかさは0.8 × 0.5 = 0.4、通る割合は1から0.25へ半分進んだ0.625になります。`マスクなし` は、材質の Mask map をオフにしたときです。四つの成分をどれも1とするので、設定の値がそのまま残ります。
+
+「材質の設定を変える」では、マスクは同じままで、金属らしさが0.4 × 0.25 = 0.1、滑らかさが0.6 × 0.5 = 0.3になります。「模様に使う青」は、`GetMask` が返す `B` です。次の節の細かな模様で使います。
+
+「Occlusionを変える」の設定0では、マスクの緑が0.25でも通る割合は1です。金属らしさと滑らかさは、この設定では変わりません。
+
+「面に当たる光」は、直接光と、回り込んだ光の合計です。通る割合は回り込んだ光だけに掛けるので、`遮る` でも直接光はそのまま残ります。求めた金属らしさと滑らかさを使って、`Lit.shader` が拡散と光沢の配分を決めます。Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[本文の地点]
+マスクあり
+ 金0.200 滑0.400 通0.625
+マスクなし
+ 金0.800 滑0.800 通1.000
+[場所を変える]
+金属の筋
+ 金0.800 滑0.800 通0.950
+塗った板
+ 金0.000 滑0.240 通0.800
+[材質の設定を変える]
+金属0.4 滑らか0.6
+ 金0.100 滑0.300 通0.625
+[模様に使う青]
+マスクあり 0.800
+マスクなし 1.000
+[Occlusionを変える]
+設定0.00
+ 金0.200 滑0.400 通1.000
+設定0.20
+ 金0.200 滑0.400 通0.850
+設定1.00
+ 金0.200 滑0.400 通0.250
+[面に当たる光]
+直接だけ
+ 1.000 0.800 0.600
+間接だけ
+ 0.125 0.250 0.500
+両方
+ 1.125 1.050 1.100
+遮る
+ 1.000 0.800 0.600
+```
+
+</Exercise>
 
 ## 傷は地の模様より細かく繰り返す
 
@@ -174,7 +234,89 @@ Core RP 17.6 の `UnpackNormalScale` で画像から向きを読み戻し、長�
 <details><summary>Editor/CSharpLearn.CustomSRP.ComplexMaps.Editor.asmdef</summary><Code code={CSharpLearnCustomSRPComplexMapsEditorasmdefSource} lang="json" title="Editor/CSharpLearn.CustomSRP.ComplexMaps.Editor.asmdef" /></details>
 <details><summary>Editor/CustomShaderGUI.cs</summary><Code code={CustomShaderGUIcsSource} lang="csharp" title="Editor/CustomShaderGUI.cs" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-custom-srp-08-ex2"
+  title="細かな傷を、色と向きに重ねる"
+  starter="unity/custom-srp/08-complex-maps/ex2.starter.cs"
+  solution="unity/custom-srp/08-complex-maps/ex2.cs"
+  hints={[
+    "傷の値は、0.5 を境に、暗くする側と明るくする側に分かれます。溝や傷の向きは板を基準にした値なので、最後に板の三本の向きを使って世界の向きに直します。",
+    "GetUV は、回数を掛けてずらしてから、MathF.Floor で求めた整数の部分を引きます。Apply は、detail を 2 倍して 1 を引き、strength を掛けます。負なら 0、ほかは 1 を目標にして、MathF.Abs で大きさを取った値 × mask の割合だけ近づけます。ApplyToColor は、成分ごとに MathF.Sqrt、Apply、二乗の順です。ApplyToSmoothness は Apply を呼ぶだけです。AddDetail は、ScaleNormal に detailScale × mask を渡し、BlendNormalRNM に溝の向き、傷の向きの順で渡します。ToWorld は、normal と tangent の長さを Normalize で 1 にそろえます。Vector3.Cross に normal、tangent の順で渡して sign を掛け、三本の向きに X、Y、Z を掛けて足します。最後に、足した矢印の長さも Normalize で 1 に戻します。",
+  ]}
+>
+
+画像を読む場所を求める `GetUV`、傷の値で数を動かす `Apply`、色を変える `ApplyToColor`、滑らかさを変える `ApplyToSmoothness`、溝の向きに傷を重ねる `AddDetail`、世界の向きに直す `ToWorld` を書いてください。`Apply` は、色と滑らかさの両方から使います。
+
+「画像の中の場所」は、Wrap Mode が Repeat の画像を読む U と V です。横に4回、縦に2回繰り返すと、同じ地点は、どちらの向きでも一枚のちょうど真ん中になります。負の場所も、0以上1未満へ戻します。
+
+「傷で変えた色」の `明るい傷` の赤は、上の図と同じ0.36です。傷の値が0.5なら色は変わりません。マスクの青が0の場所にも、傷は出ません。滑らかさは、平方根を取らずに同じ割合で動かします。
+
+「溝に傷を重ねた向き」は、板の右、板の上、板の正面の順の成分です。傷が平らなら溝の向きが、溝が平らなら傷の向きが、そのまま残ります。傷の強さには、マスクの青を掛けます。向きを重ねる `BlendNormalRNM` と、傾きを弱める `ScaleNormal` は用意してあります。
+
+「世界の向き」の `右へ傾く` は、手前を向いた板の (0.6, 0, 0.8) です。板の正面は世界の−Z なので、(0.6, 0, −0.8) になります。板を寝かせたり回したりすると、同じ傾きが別の向きになります。`鏡写し` では符号が逆なので、上への傾きだけが下へ変わります。
+
+頂点から画素へ渡す途中で、正面と接線の長さや角度は少しずれることがあります。そこで `Lit.shader` と同じように、二本の長さを先に1へそろえ、足した後の長さも1へ戻します。`直角でない接線` は、戻さないと長さが約1.26になる例です。`長さが違う二本` は、先にそろえるので `右へ傾く` と同じ向きです。この矢印を、光の内積と `reflect` に渡します。Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[画像の中の場所]
+地 1回 0.375,0.750
+地 右へ0.25 0.625,0.750
+傷 4回と2回 0.500,0.500
+傷 2回で左下へ 0.875,0.750
+[傷で変えた色]
+明るい傷
+ 0.360 0.706 0.194
+暗い傷
+ 0.160 0.410 0.058
+傷の赤0.5
+ 0.250 0.640 0.090
+マスク0
+ 0.250 0.640 0.090
+一番明るく
+ 1.000 1.000 1.000
+一番暗く
+ 0.000 0.000 0.000
+[傷で変えた滑らかさ]
+滑らかに 0.520
+粗く 0.320
+そのまま 0.400
+[溝に傷を重ねた向き]
+平らな傷
+ 0.600 0.000 0.800
+平らな溝
+ 0.480 0.640 0.600
+両方
+ 0.744 0.640 0.192
+弱い傷
+ 0.755 0.376 0.536
+マスク0
+ 0.600 0.000 0.800
+[世界の向き]
+右へ傾く
+ 0.600 0.000 -0.800
+上へも傾く
+ 0.480 0.640 -0.600
+板を寝かせる
+ 0.480 0.600 0.640
+板を右へ向ける
+ 0.600 0.640 0.480
+鏡写し
+ 0.480 -0.640 -0.600
+直角でない接線
+ 0.382 0.000 0.924
+長さが違う二本
+ 0.600 0.000 -0.800
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. マスクの赤が0.75、Metallic が0.8です。その場所の金属らしさを求めます。
 2. 傷の赤が0.75のまま、マスクの青を0にします。地の色0.25が何になるか、途中の値も追ってください。

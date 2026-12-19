@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 9
 module:
-  minutes: 110
+  minutes: 120
   level: 上級
   objectives:
     - パイプラインの設定と描画する実体を分けられる
@@ -24,7 +24,7 @@ references:
     url: https://catlikecoding.com/unity/custom-srp/7-0-0/
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import assetSource from '../../../../../unity/Assets/CustomSRP/01-custom-render-pipeline/Runtime/CustomRenderPipelineAsset.cs?raw';
@@ -71,6 +71,52 @@ Jasper Flick の「Custom Render Pipeline」をもとに、日本語の説明と
 **Culling Mask** でも、候補を選べます。[接地を調べる回](/unity/movement/03-surface-contact/)で使ったレイヤーと同じ仕分け札です。例えば Default だけを選べば、Ignore Raycast の物は視野の中にあっても映りません。カメラごとに違う札を選べるので、別の画面には同じ物を映せます。
 
 ![カメラに映すレイヤーを変えた画面。舞台に置いた物のうち、選んだレイヤーの物だけが残り、位置を動かさずに描く候補を変えられます。](../../../../assets/unity/custom-srp/01-custom-render-pipeline/culling.png)
+
+<Exercise
+  id="unity-custom-srp-01-ex1"
+  title="カメラに映る候補か調べる"
+  starter="unity/custom-srp/01-custom-render-pipeline/ex1.starter.cs"
+  solution="unity/custom-srp/01-custom-render-pipeline/ex1.cs"
+  hints={[
+    "候補に残るには、視野に入っていることと、レイヤーが選ばれていることの両方が要ります。視野の左右と上下の広がりは、奥へ行くほど大きくなります。",
+    "IsInView は、Z が Near 以上、Far 以下で、X と Y の大きさが、それぞれ Z に WidthPerDepth と HeightPerDepth を掛けた長さ以下かを調べます。左と下は負の値なので、MathF.Abs を使います。IsSelected は、1 を layer だけ左へずらした値と CullingMask の & を求め、0 でないかを調べます。IsCandidate は、この 2 つを && でつなぎます。",
+  ]}
+>
+
+カメラの視野に入るかを調べる `IsInView`、Culling Mask で選ばれているかを調べる `IsSelected`、描く候補に残るかを決める `IsCandidate` を書いてください。
+
+位置は、カメラから見て右が X、上が Y、奥が Z です。このカメラは、奥へ1進むごとに左右へ1ずつ、上下へ0.5ずつ広がる範囲を見渡します。Z が4の所なら、X は−4から4まで、Y は−2から2までです。Z が2の所では、どちらも半分に狭まります。手前は0.5、奥は40までで、ちょうど境目の位置は視野に入るとします。Unity は物を囲む箱で調べますが、この演習では物の中心の1点だけで調べます。
+
+1行に、視野の内か外か、レイヤーが選ばれているか、候補に残るかを並べます。`後ろ` と `Ignore` は、どちらも候補から外れますが、理由が違います。`近くの右` と `遠くの右上` は、奥行きに合わせて範囲が変わることを確かめる位置です。`31番だけ` は、ビットの左端を使うレイヤーです。`1 << 31` は負の整数になるので、`&` の結果は「0より大きいか」ではなく「0でないか」で調べます。候補に残った物が、`context.Cull` の返す `CullingResults` に入ります。Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[視野]
+正面 内選 候補
+後ろ 外選 外す
+手前の境目 内選 候補
+手前すぎる 外選 外す
+奥の境目 内選 候補
+奥すぎる 外選 外す
+右の境目 内選 候補
+右の外 外選 外す
+左の外 外選 外す
+上の境目 内選 候補
+上の外 外選 外す
+下の外 外選 外す
+近くの右 外選 外す
+遠くの右上 内選 候補
+[Culling Mask]
+Ignore 内− 外す
+後ろのIgnore 外− 外す
+2枚で8番 内選 候補
+2枚で2番 内− 外す
+31番だけ 内選 候補
+選択なし 内− 外す
+```
+
+</Exercise>
 
 次に、候補から今回の仕事で描く物だけを集めます。**Renderer List** は、その描く一覧です。不透明な材質だけ、対応した描き方の札だけ、といった条件を加えます。「映る範囲を調べる」と「今回の仕事で描く一覧を作る」を順に行います。
 
@@ -161,7 +207,66 @@ Direct3D など画像の上端を原点にする環境では、`Present.shader` 
 <details><summary>Runtime/Unlit.shader</summary><Code code={shaderSource} lang="hlsl" title="Runtime/Unlit.shader" /></details>
 <details><summary>Runtime/Present.shader</summary><Code code={presentSource} lang="hlsl" title="Runtime/Present.shader" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-custom-srp-01-ex2"
+  title="一枚の画面を、決まった順に描く"
+  starter="unity/custom-srp/01-custom-render-pipeline/ex2.starter.cs"
+  solution="unity/custom-srp/01-custom-render-pipeline/ex2.cs"
+  hints={[
+    "色と近さの記録は、別々に残したり消したりします。空は何もない所を埋め、透ける物は、そこまでにできた色と混ぜます。",
+    "Render は OrderBy でカメラを Depth の小さい順に並べます。RenderCamera は Clear、DrawOpaque、DrawSkybox、DrawTransparent の順に呼び、DrawSkybox は Skybox のときだけにします。Clear は、Skybox と SolidColor なら Color を Background にし、Nothing 以外なら depth を Farthest にします。DrawOpaque は Queue が 2500 以下の物を OrderBy と ThenBy で並べ、記録より奥なら飛ばし、色と近さを書いて OpaqueWrites を 1 増やします。DrawSkybox は depth が Farthest のときだけ塗ります。DrawTransparent は残りの物を OrderBy と ThenByDescending で並べ、記録より奥なら飛ばし、物の色 × α ＋ 今の色 × (1 − α) にします。",
+  ]}
+>
+
+カメラを順に描く `Render`、1台分の仕事を並べる `RenderCamera`、描き始めに消す `Clear`、描く `DrawOpaque`・`DrawSkybox`・`DrawTransparent` を書いてください。画面の代わりに、1つの画素の色と、そこに記録した近さだけを追います。
+
+完成版と同じく、描画キューが2500までの物を不透明、2501からの物を半透明として描きます。どちらも、まずキューの番号の小さい順に並べ、同じ番号の中では、不透明は近い順、半透明は遠い順に描きます。記録した近さより奥の物は描かず、同じ深さの物は描きます。半透明の物は、近さを記録しません。
+
+1行に、画素の赤・緑・青と、不透明な物で塗った回数を並べます。`不透明が先` では、近い青を先に描くので、奥の赤を塗る仕事を省けて1回です。`キューが先` の1行目では、奥の緑のほうがキューの番号が大きいので、手前の黄色より後に重なります。2行目では、奥の赤を先に塗るので2回です。
+
+`二台目のClear Flags` では、一台目が青い物を深さ5に描いた画面へ、二台目が続けて描きます。それぞれの1行目は、二台目に深さ8の赤い物があるとき、2行目は何もないときです。`Depth` は Inspector の Depth Only、`Nothing` は Don't Clear のことです。`Depth` は近さだけを消すので、奥の赤も描けて、何もない所には一台目の青が残ります。`Depthの小さい順に渡す` では、一台目を先に渡します。渡す順によらず、カメラの Depth が小さい一台目から描きます。Frame Debugger で仕事を1つずつ進めたときに見える色が、この順番でできます。Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[空と透ける物]
+0.6250,0.7250,0.3875 塗0
+[不透明が先]
+0.5125,0.6125,0.4250 塗1
+[奥の透ける物]
+0.1000,0.3000,0.9000 塗1
+[同じ深さ]
+0.5000,0.5500,0.5000 塗1
+0.8000,0.2000,0.1000 塗2
+[キューが先]
+0.4250,0.5750,0.2625 塗0
+0.1000,0.3000,0.9000 塗2
+[2500と2501]
+0.6500,0.3500,0.1500 塗1
+[二台目のClear Flags]
+Skybox
+0.8000,0.2000,0.1000 塗2
+0.4000,0.6000,0.8000 塗1
+SolidColor
+0.8000,0.2000,0.1000 塗2
+0.3000,0.3000,0.3000 塗1
+Depth
+0.8000,0.2000,0.1000 塗2
+0.1000,0.3000,0.9000 塗1
+Nothing
+0.1000,0.3000,0.9000 塗1
+0.1000,0.3000,0.9000 塗1
+[Depthの小さい順に渡す]
+0.8000,0.2000,0.1000 塗2
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. カメラの後ろの箱と、視野内で Ignore Raycast にある箱を置きます。Culling Mask が Default のみのとき、二つが候補から外れる理由をそれぞれ答えてください。
 2. 不透明な青い板と、その手前の半透明な黄色い板を置きます。Frame Debugger で、黄色を描く直前の画像に何が必要か確かめます。

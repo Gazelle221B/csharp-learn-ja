@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 14
 module:
-  minutes: 145
+  minutes: 155
   level: 上級
   objectives:
     - 光を遮る割合を保存し、直接光に使える
@@ -24,7 +24,7 @@ references:
     url: https://catlikecoding.com/unity/custom-srp/7-3/
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import CSharpLearnCustomSRPShadowMasksAsmdefSource from '../../../../../unity/Assets/CustomSRP/06-shadow-masks/Runtime/CSharpLearn.CustomSRP.ShadowMasks.asmdef?raw';
@@ -100,6 +100,62 @@ Renderer List にはライトマップとライトプローブに加え、`Shado
   [['光源の強さ 0.8 を適用', 'Distance は 0.60、Shadowmask は小さい0.25を使って 0.40']],
 ])} />
 
+<Exercise
+  id="unity-custom-srp-06-ex1"
+  title="保存した影と、その場の影を合わせる"
+  starter="unity/custom-srp/06-shadow-masks/ex1.starter.cs"
+  solution="unity/custom-srp/06-shadow-masks/ex1.cs"
+  hints={[
+    "距離の重みは、その場の影をどれだけ使うかを決めます。光源の影の強さは、合わせ終えた値を、影なしの 1 へどれだけ戻すかを決めます。",
+    "どのメソッドも、用意してある Lerp を使います。MixDistance は、baked から realtime へ weight だけ進め、その結果へ 1 から strength だけ進めます。MixShadowmask は、1 から realtime へ weight だけ進めた値と baked を MathF.Min で比べ、小さい方へ 1 から strength だけ進めます。MixRealtime は、1 から realtime へ、weight × strength だけ進めます。",
+  ]}
+>
+
+Distance Shadowmask の `MixDistance`、Shadowmask の `MixShadowmask`、保存した影を使わないときの `MixRealtime` を書いてください。どれも、直接光を通す割合を返します。
+
+それぞれの行の `D` は `MixDistance`、`S` は `MixShadowmask`、`R` は `MixRealtime` の結果です。`重み0.5` は、上の図と同じ値です。保存した値0.25、その場の値0.75、重み0.5、影の強さ0.8から、0.60と0.40が出ます。
+
+「距離を変える」の重み0は、影を描く距離の外です。`D` と `S` には保存した値0.4が残りますが、`R` では影が消えて1になります。「影を落とす物」の `動く球だけ` では、保存した値が1でも、その場の影で暗くなります。`球が屋根より濃い` の `S` では、1へ半分戻したその場の値0.6が、保存した値0.8より小さいので選ばれます。
+
+「光源の影の強さ」の強さ0では、どの方式でも1に戻ります。この計算が、完成版の `Shadows.hlsl` の `MixShadows` です。
+
+**期待される出力**
+
+```text
+[本文の例]
+重み0.5
+ D0.600 S0.400 R0.900
+[距離を変える]
+重み1.00
+ D0.100 S0.100 R0.100
+重み0.75
+ D0.175 S0.325 R0.325
+重み0.25
+ D0.325 S0.400 R0.775
+重み0.00
+ D0.400 S0.400 R1.000
+[影を落とす物]
+屋根だけ
+ D1.000 S0.200 R1.000
+動く球だけ
+ D0.200 S0.200 R0.200
+離れた動く球
+ D0.550 S0.550 R0.550
+球が屋根より濃い
+ D0.500 S0.600 R0.600
+影の外
+ D1.000 S1.000 R1.000
+[光源の影の強さ]
+強さ1
+ D0.500 S0.300 R0.850
+強さ0.5
+ D0.750 S0.650 R0.925
+強さ0
+ D1.000 S1.000 R1.000
+```
+
+</Exercise>
+
 その場で影を描く相手がいない場合も、保存した値は使えます。C# は光に割り当てられた番号を先に読みます。影の画像に区画を取れなければ、強さの数に負の印を付けて渡します。シェーダーは区画を読まず、保存した値と、符号を取った強さだけを使います。
 
 ## 一つの画像に四つの光を入れる
@@ -162,7 +218,68 @@ Unity が焼いたときの番号は `Light.bakingOutput.occlusionMaskChannel` �
 <details><summary>Editor/CustomShaderGUI.cs</summary><Code code={CustomShaderGUICsSource} lang="csharp" title="Editor/CustomShaderGUI.cs" /></details>
 <details><summary>Editor/ShadowMasksSceneBuilder.cs</summary><Code code={ShadowMasksSceneBuilderCsSource} lang="csharp" title="Editor/ShadowMasksSceneBuilder.cs" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-custom-srp-06-ex2"
+  title="焼いた番号で、光ごとの影を読む"
+  starter="unity/custom-srp/06-shadow-masks/ex2.starter.cs"
+  solution="unity/custom-srp/06-shadow-masks/ex2.cs"
+  hints={[
+    "描く一覧の順番が変わっても、焼いた番号は変わりません。影の区画は描く一覧の順に取り、保存した影は焼いた番号で選びます。",
+    "Collect は、無効な光と Baked の光を飛ばし、四つで止めます。番号は、Mixed なら Channel、ほかは −1 です。影の強さが 0 以下なら、強さ 0、区画 0、番号 −1 を入れます。影を描く相手がいれば、区画に 予約した数 × CascadeCount を入れてから、予約した数を 1 増やします。いなければ、強さに − を付けて、区画は 0 にします。GetBaked は、番号が負なら 1、ほかは mask の要素を返します。GetLightRatio は、保存した値を選び、強さが正のときだけ atlas の値へ weight だけ進めます。最後に、1 から、符号を取った強さだけ進めます。",
+  ]}
+>
+
+光ごとの影の情報を集める `Collect`、シャドウマスクから値を選ぶ `GetBaked`、直接光を通す割合を求める `GetLightRatio` を書いてください。光はどれも平行光で、影の合わせ方は Distance Shadowmask です。
+
+1行に、光の名前、影の強さ、影の区画、焼いた番号、直接光を通す割合を並べます。「Aを無効にする」では、Bが描く一覧の先頭になるので、区画は4から0へ変わります。それでも焼いた番号は1のままなので、シャドウマスクの緑の0.75を読み続けます。区画にはBの影を描き直すので、割合も変わりません。
+
+「影を描く相手がいないC」は、区画を取れないので、影の強さに負の印を付けます。区画は読まず、保存した値0.1と、符号を取った強さ0.5だけで割合を決めます。その後のBの区画は0です。「保存した影がないD」は Realtime なので、焼いた番号を使わず、保存した値を1とします。
+
+「距離の外」では、その場の影を使う割合が0なので、保存した値だけが残ります。`重み0.25` では、保存した値0.25から、その場の値0.5へ、ちょうど4分の1だけ進めます。影の強さが0の光は、影の情報を持たず、割合は1です。0より大きければ、0.01でも影を予約します。この表が、シェーダーの `_DirectionalLightShadowData` に入ります。
+
+**期待される出力**
+
+```text
+[二つの光]
+A 0.80 区0 番0 0.500
+B 0.60 区4 番1 0.685
+[Aを無効にする]
+B 0.60 区0 番1 0.685
+[距離の外]
+A 0.80 区0 番0 0.400
+B 0.60 区4 番1 0.850
+[重み0.25]
+A 0.80 区0 番0 0.450
+[影を描く相手がいないC]
+C -0.50 区0 番3 0.550
+B 0.60 区0 番1 0.685
+[保存した影がないD]
+D 1.00 区0 番-1 0.800
+A 0.80 区4 番0 0.500
+[Dに影を描く相手もいない]
+D -1.00 区0 番-1 1.000
+[Aの影の強さが0]
+A 0.00 区0 番-1 1.000
+B 0.60 区0 番1 0.685
+[Aの影の強さが0.01]
+A 0.01 区0 番0 0.995
+B 0.60 区4 番1 0.520
+[焼いた光は一覧に入れない]
+B 0.60 区0 番1 0.685
+[五つ目は入れない]
+A 0.80 区0 番0 0.500
+B 0.60 区4 番1 0.685
+C -0.50 区0 番3 0.550
+D 1.00 区8 番-1 0.800
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. 保存値0.30、その場の値0.70で、距離の重みを0にします。光源の影の強さが0.5の場合、直接光を通す割合を求めてください。
 2. 屋根の内外に長い板を置きます。Blend Probes と Use Proxy Volume を切り替え、板の途中で明るさが変わるかを比べてください。

@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 18
 module:
-  minutes: 160
+  minutes: 170
   level: 上級
   objectives:
     - 点光源とスポットライトの影を別のアトラスへ描ける
@@ -51,7 +51,7 @@ import RuntimeShadowscsSource from '../../../../../unity/Assets/CustomSRP/10-poi
 import RuntimeShadowshlslSource from '../../../../../unity/Assets/CustomSRP/10-point-and-spot-shadows/Runtime/Shadows.hlsl?raw';
 import RuntimeShadowSettingscsSource from '../../../../../unity/Assets/CustomSRP/10-point-and-spot-shadows/Runtime/ShadowSettings.cs?raw';
 import RuntimeUnlitshaderSource from '../../../../../unity/Assets/CustomSRP/10-point-and-spot-shadows/Runtime/Unlit.shader?raw';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 
@@ -101,6 +101,64 @@ Unity の `ComputeSpotShadowMatricesAndCullingPrimitives` から、光の位置�
 点光源の一つの面は90度を写します。影の縁を柔らかくするため隣の画素を読んだり、比較位置を少しずらしたりすると、端の外まで必要になります。描く際の開きを少し広げて、その分も保存します。面ごとの行列では上下の向きもそろえ、六枚の境目で影が裏返らないようにします。
 
 ![点光源だけで照らした場面。光源を中心として違う方向へ伸びる複数の影から、一枚だけでは周囲を覆えないことが分かる。](../../../../assets/unity/custom-srp/10-point-and-spot-shadows/point.png)
+
+<Exercise
+  id="unity-custom-srp-10-ex1"
+  title="光から見た場所を読み、点光源の面を選ぶ"
+  starter="unity/custom-srp/10-point-and-spot-shadows/ex1.starter.cs"
+  solution="unity/custom-srp/10-point-and-spot-shadows/ex1.cs"
+  hints={[
+    "行列を掛けた座標は、w で割るまで画像の位置になりません。割り算を最後まで待つと、途中のずらす量にも w を掛けておく必要があります。点光源の面は、光源から面へ向かう矢印の、最も長い成分で決まります。",
+    "ToAtlas は、X、Y、Z のそれぞれに W を足して半分にします。X には列の番号と W の積を、Y には行の番号と W の積を足し、その二つだけを split で割ります。W はそのまま残します。Divide は、W が 0 以下なら null、ほかは三つを W で割ります。GetFace は、面の位置から光源の位置を引き、MathF.Abs で三つの長さを比べます。Z、Y、X の順に調べ、符号で番号を選びます。",
+  ]}
+>
+
+行列を掛けた座標を影の画像の区画へ移す `ToAtlas`、`w` で割って読む位置と深さを求める `Divide`、点光源の六つの面から一つを選ぶ `GetFace` を書いてください。
+
+「一枚の画像の中」は、画像を分けずに使う場合です。横へ1、前へ2の `手前の箱` と、横へ2、前へ4の `奥の床` は、同じ位置を読みます。深さは違うので、床のほうが奥にあると分かります。`ToAtlas` は−1〜1の範囲を0〜1に直しますが、`w` での割り算は `Divide` まで待ちます。
+
+「4列4行のアトラス」は、同じ点を16区画の画像へ移した結果です。列は左から、行は下から、どちらも0から数えます。「光の前と後ろ」では、光の真横と後ろで `w` が0以下になるので、`Divide` は `null` を返します。
+
+「点光源の面」の番号は、0から順に、右、左、上、下、前、後ろです。「境目」のように絶対値が同じときは、前後、上下、左右の順に優先してください。`OtherShadows.hlsl` でも、光を受ける画素ごとに、読む面と位置をこの順で求めます。Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[一枚の画像の中]
+手前の箱
+ 0.7500 0.3500 深さ0.84
+奥の床
+ 0.7500 0.3500 深さ0.98
+左上の箱
+ 0.2000 0.7000 深さ0.94
+[4列4行のアトラス]
+手前の箱 列2行1
+ 0.6875 0.3375 深さ0.84
+奥の床 列2行1
+ 0.6875 0.3375 深さ0.98
+左上の箱 列0行3
+ 0.0500 0.9250 深さ0.94
+[光の前と後ろ]
+すぐ前
+ 0.6000 0.7000 深さ0.00
+真横
+ 読まない
+後ろ
+ 読まない
+[点光源の面]
+右の箱 0 右
+左の壁 1 左
+天井 2 上
+床 3 下
+前の箱 4 前
+後ろの箱 5 後ろ
+[境目]
+XとYが同じ 2 上
+XとZが同じ 5 後ろ
+YとZが同じ 4 前
+```
+
+</Exercise>
 
 ## 六枚をまとめて予約する
 
@@ -173,7 +231,78 @@ Unity の `ComputeSpotShadowMatricesAndCullingPrimitives` から、光の位置�
 <details><summary>Runtime/ShadowSettings.cs</summary><Code code={RuntimeShadowSettingscsSource} lang="csharp" title="Runtime/ShadowSettings.cs" /></details>
 <details><summary>Runtime/Unlit.shader</summary><Code code={RuntimeUnlitshaderSource} lang="hlsl" title="Runtime/Unlit.shader" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-custom-srp-10-ex2"
+  title="六区画を予約し、隣の影を読まない"
+  starter="unity/custom-srp/10-point-and-spot-shadows/ex2.starter.cs"
+  solution="unity/custom-srp/10-point-and-spot-shadows/ex2.cs"
+  hints={[
+    "点光源の六枚は、途中までを入れても使えません。足りるかを先に調べ、入らなければ区画の数を進めずに、強さの符号で知らせます。読む位置は、区画の端から半画素だけ内側に収めます。",
+    "Reserve は、影の強さが 0 以下なら全部を影なしの値にします。次に、使う区画の数を足して 16 を越えるか、影を落とす物がなければ、強さを負にします。予約できたときだけ数を進めます。GetTile は、点光源なら先頭の区画に面の番号を足します。ClampToTile は、番号を split で割った余りと商から区画の左下を求め、Math.Clamp で縦横を収めます。Shift は、面から光源への矢印と toLight の内積に bias を掛け、その長さだけ法線に沿って動かします。",
+  ]}
+>
+
+影の区画を割り当てる `Reserve`、読む区画を選ぶ `GetTile`、読む位置を区画の内側へ収める `ClampToTile`、比べる位置を法線に沿ってずらす `Shift` を書いてください。
+
+「本文の順」は、カリング結果の順に16区画を予約した結果です。`区` は先頭の区画、`番` は保存した影を読む成分の番号です。四つ目の光（点光源）は残りの3区画に入らないので、強さを負にします。区画は使わないので、次のスポットライトが区画13に入ります。「課題1」では16区画がちょうど埋まり、最後の光は予約できません。
+
+「影のない光」では、影の強さが0の光を、区画0、番号−1の影なしにします。影を落とす物が範囲にない光は、区画を使わずに強さを負にし、番号は残します。シェーダーは、強さが負の光では、毎フレーム描く影を読まず、保存した影だけを使います。
+
+「読む区画」は、点光源だけ面の番号を足します。区画の番号は、左下から右へ数え、右端まで来たら一つ上の行へ移ります。「区画6」は4列4行の列2、行1です。はみ出した位置は、区画の端から半画素だけ内側で止めます。
+
+「比べる位置」は、面をずらした後の場所です。`遠い床` は光からの距離が2倍なので、ずらす幅も2倍です。斜めの面でも、光源を通り、光の向きに垂直な平面までの距離を使います。`OtherShadows.cs` が予約した値を、シェーダーがこの順で使います。Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[本文の順]
+六方向 0.80 区0 番-1
+一方向 1.00 区6 番-1
+六方向 0.50 区7 番1
+一方向 -0.60 区0 番2
+一方向 0.90 区13 番3
+[課題1]
+六方向 1.00 区0 番-1
+六方向 1.00 区6 番-1
+一方向 1.00 区12 番-1
+一方向 1.00 区13 番-1
+一方向 1.00 区14 番-1
+一方向 0.70 区15 番-1
+一方向 -0.40 区0 番-1
+[影のない光]
+一方向 0.00 区0 番-1
+一方向 0.01 区0 番-1
+一方向 -0.30 区0 番0
+一方向 1.00 区1 番-1
+[読む区画]
+スポット 6
+点光源の右 7
+点光源の下 10
+[区画6 1024画素]
+中 0.6000 0.3000
+左下へ出る 0.5005 0.2505
+右上へ出る 0.7495 0.4995
+[区画1 256画素]
+左下へ出る 0.5020 0.0020
+右上へ出る 0.9980 0.4980
+[比べる位置]
+近い床
+ 2.000 0.030 0.000
+遠い床
+ 2.000 0.060 0.000
+右の壁
+ 4.952 1.000 2.064
+斜めの光
+ 1.102 -1.891 0.582
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. 点光源二つとスポットライト四つで、影の区画はいくつ必要ですか。さらにスポットライトを一つ足せますか。
 2. 90度の投影で横へ3、前へ6進む点は、図のAと同じ横位置へ写りますか。
