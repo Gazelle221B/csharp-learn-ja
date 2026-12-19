@@ -1,0 +1,19 @@
+[
+  { "name": "世界の位置に直さずに測った", "replace": { "Vector3 a = ToWorld(start), b = ToWorld(end);": "Vector3 a = start, b = end;" } },
+  { "name": "長さだけを、世界の位置に直した", "replace": { "Vector3.Distance((a + b) * 0.5f, camera)": "Vector3.Distance((start + end) * 0.5f, camera)" } },
+  { "name": "真ん中ではなく、端からの遠さを使った", "replace": { "(a + b) * 0.5f": "a" } },
+  { "name": "真ん中を求めるとき、半分にし忘れた", "replace": { "(a + b) * 0.5f": "(a + b)" } },
+  { "name": "カメラからの遠さで割り忘れた", "replace": { "(PixelsPerEdge * distance)": "PixelsPerEdge" } },
+  { "name": "なってほしい長さで割らずに、掛けた", "replace": { "length * ScreenHeight / (PixelsPerEdge * distance)": "length * ScreenHeight * PixelsPerEdge / distance" } },
+  { "name": "画面の高さを掛け忘れた", "replace": { "length * ScreenHeight /": "length /" } },
+  { "name": "遠いほど細かくした", "replace": { "ScreenHeight / (PixelsPerEdge * distance)": "ScreenHeight * distance / PixelsPerEdge" } },
+  { "name": "辺 0 に、頂点 0 から始まる辺を入れた", "replace": { "return [e0, e1, e2,": "return [e2, e0, e1," } },
+  { "name": "辺 1 と辺 2 を取り違えた", "replace": { "return [e0, e1, e2,": "return [e0, e2, e1," } },
+  { "name": "内側を、三つの合計にした", "replace": { "(e0 + e1 + e2) / 3": "e0 + e1 + e2" } },
+  { "name": "内側に、一番大きい係数を使った", "replace": { "(e0 + e1 + e2) / 3": "MathF.Max(e0, MathF.Max(e1, e2))" } },
+  { "name": "内側に、辺 0 の係数だけを使った", "replace": { "(e0 + e1 + e2) / 3": "e0" } },
+  { "name": "頂点 1 と 2 の割合を取り違えた", "replace": { "Points[1] * barys.Y\n            + Points[2] * barys.Z": "Points[1] * barys.Z\n            + Points[2] * barys.Y" } },
+  { "name": "重心座標を使わず、三つの頂点の平均にした", "replace": { "Points[0] * barys.X + Points[1] * barys.Y\n            + Points[2] * barys.Z": "(Points[0] + Points[1] + Points[2]) * (1 / 3f)" } },
+  { "name": "UV に、頂点 1 の値を混ぜ忘れた", "replace": { "Uvs[0] * barys.X + Uvs[1] * barys.Y": "Uvs[0] * barys.X" } },
+  { "name": "UV で、頂点の順番をずらした", "replace": { "Uvs[0] * barys.X + Uvs[1] * barys.Y + Uvs[2] * barys.Z": "Uvs[1] * barys.X + Uvs[2] * barys.Y + Uvs[0] * barys.Z" } }
+]

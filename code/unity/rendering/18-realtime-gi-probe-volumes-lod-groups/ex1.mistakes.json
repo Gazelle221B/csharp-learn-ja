@@ -1,0 +1,17 @@
+[
+  { "name": "知らせた発光を覚えていない", "replace": { "knownEmission = emission;": "" } },
+  { "name": "知らせた発光を、前の値に足した", "replace": { "knownEmission = emission;": "knownEmission += emission;" } },
+  { "name": "知らせる前でも、見た目の発光を使った", "replace": { "knownEmission * BoxToFloor": "BoxEmission * BoxToFloor" } },
+  { "name": "箱の光を配り忘れた", "replace": { "LightIntensity * SunToFloor + knownEmission * BoxToFloor": "LightIntensity * SunToFloor" } },
+  { "name": "光源の光を配り忘れた", "replace": { "LightIntensity * SunToFloor + knownEmission * BoxToFloor": "knownEmission * BoxToFloor" } },
+  { "name": "光の強さを見ずに、はじめの光のまま配った", "replace": { "LightIntensity * SunToFloor": "SunToFloor" } },
+  { "name": "届く割合を取り違えた", "replace": { "LightIntensity * SunToFloor + knownEmission * BoxToFloor": "LightIntensity * BoxToFloor + knownEmission * SunToFloor" } },
+  { "name": "両方ある物で、焼いた光だけを使った", "replace": { "return Baked + GetRealtimeLight();": "return Baked;" } },
+  { "name": "両方ある物で、リアルタイム GI だけを使った", "replace": { "if (lightmap && dynamicLightmap) return Baked + GetRealtimeLight();": "" } },
+  { "name": "両方ある物で、明るい方だけを使った", "replace": { "Baked + GetRealtimeLight()": "MathF.Max(Baked, GetRealtimeLight())" } },
+  { "name": "片方でもあれば、両方を足した", "replace": { "lightmap && dynamicLightmap": "lightmap || dynamicLightmap" } },
+  { "name": "リアルタイム GI だけの物に、環境光も足した", "replace": { "if (dynamicLightmap) return GetRealtimeLight();": "if (dynamicLightmap) return GetRealtimeLight() + Environment;" } },
+  { "name": "焼いた光まで、光の強さに合わせた", "replace": { "if (lightmap) return Baked;": "if (lightmap) return Baked * LightIntensity;" } },
+  { "name": "ライトマップだけの物に、環境光も足した", "replace": { "if (lightmap) return Baked;": "if (lightmap) return Baked + Environment;" } },
+  { "name": "画像を持たない物を、真っ暗にした", "replace": { "return Environment;": "return 0;" } }
+]

@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 27
 module:
-  minutes: 60
+  minutes: 70
   level: 中級
   objectives:
     - 霧の3つの式で、遠さから物の色が残る割合を求められる
@@ -26,7 +26,7 @@ references:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import inputSource from '../../../../../unity/Assets/Rendering/14-fog/Shaders/MyInput.hlsl?raw';
@@ -93,6 +93,44 @@ Exponential の 0.83 は √(ln 2)（2 の自然対数の平方根）です。UR
 | Exponential Squared（濃さ 0.12） | 0.039 | 0.180 | 0.475 | 0.741 |
 
 どれも式の値と 0.002 以内で合いました（Linear カラースペースでも 0.003 以内です）。Exponential を 0.83 を掛けずに計算すると、深さ 10 で 0.767 になり、測った 0.702 と合いません。
+
+<Exercise
+  id="unity-rendering-14-ex1"
+  title="3つの式で、霧の色と混ぜる"
+  starter="unity/rendering/14-fog/ex1.starter.cs"
+  solution="unity/rendering/14-fog/ex1.cs"
+  hints={[
+    "どの式も、答えは「物の色が残る割合」です。近いほど 1 に、遠いほど 0 に近づきます。Linear だけは、始まりより手前で 1 を超え、終わりより奥で負になるので、0〜1 に収めます。",
+    "GetFactor は Mode で分けます。Linear は、終わりから z を引き、終わりと始まりの差で割って、Math.Clamp で 0〜1 に収めます。Exponential は MathF.Exp に、RootLn2、濃さ、z を掛けて負にした値を渡します。ExponentialSquared は、濃さと z の積を二乗してから負にし、MathF.Exp に渡します。Off はいつも 1 です。Mix は、物の色に残る割合を、霧の色に残りの割合を掛けて足します。",
+  ]}
+>
+
+物の色が残る割合を求める `GetFactor` と、霧の色と混ぜる `Mix` を書いてください。
+
+`z` は、カメラの近い面から測った遠さです。始まり、終わり、濃さは、上の表のテストと同じ値を使います。「残る割合」は、左から順に Linear、Exponential、Exponential Squared です。Linear は、始まりの1までは1のままで、終わりの11から先は0のままです。
+
+「混ぜた色」では、光る物の色が1を超えていても、そのまま混ぜます。霧がオフなら、色は変わりません。`RootLn2` は √(ln 2) で、約0.83です。この色が、`MixFog` の結果として画面に出ます。Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[残る割合]
+z0.0 1.000 1.000 1.000
+z1.0 1.000 0.883 0.986
+z1.7 0.930 0.809 0.959
+z6.7 0.430 0.433 0.524
+z11.0 0.000 0.253 0.175
+z14.0 0.000 0.174 0.059
+[混ぜた色]
+オフ 2.400,0.900,0.100
+線形 2.400,0.900,0.100
+線形 1.317,0.729,0.442
+線形 0.500,0.600,0.700
+指数 1.323,0.730,0.440
+二乗 1.495,0.757,0.386
+```
+
+</Exercise>
 
 ## 深度と距離
 
@@ -175,7 +213,57 @@ Deferred の霧は、URP の `DeferredLights.cs` が光のパスの後に `Stenc
 <details><summary>Scripts/Rendering14Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/Rendering14Scene.cs" /></details>
 <details><summary>Editor/MyLightingShaderGUI.cs</summary><Code code={guiSource} lang="csharp" title="Editor/MyLightingShaderGUI.cs" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-rendering-14-ex2"
+  title="霧の遠さを、描き方に合わせて測る"
+  starter="unity/rendering/14-fog/ex2.starter.cs"
+  solution="unity/rendering/14-fog/ex2.cs"
+  hints={[
+    "深度は、カメラの向きに沿った奥行きです。カメラから物への矢印と、カメラの向きの内積で求まります。距離は、その矢印の長さです。URP の霧のパスは深度しか使わないので、Deferred の不透明な物では、距離の設定を見ません。",
+    "GetCoordinate は、物の位置からカメラの位置を引き、byDistance が true なら Length、false なら Vector3.Dot で Forward との内積を求めます。そこから Near を引き、MathF.Max で負の値を 0 にします。GetFogZ は、Deferred で描き、しかも透けない物を先に調べます。カメラが正射影なら null、そうでなければ深度で測った値を返します。残りは自分のシェーダーで描くので、物の FogByDistance を使います。",
+  ]}
+>
+
+霧の式に入れる遠さ `z` を求める `GetCoordinate` と、描き方によって測り方を選ぶ `GetFogZ` を書いてください。
+
+「測り方」では、同じ板を、正面を向いたカメラと、右へ回したカメラから測ります。深度はカメラを回すと変わりますが、距離は変わりません。`近い点` は、奥行きが `Near` の0.3より小さい点です。深度から0.3を引くと負になるので、0で止めます。
+
+「透視」と「正射影」では、同じ板とガラスを Forward（`F`）と Deferred（`D`）で描きます。`深` は深度、`距` は `Fog By Distance` をオンにして距離で測る設定です。右の数は、Exponential Squared の式で求めた霧の色の割合です。URP の霧のパスが掛からない物は、`null` を返して「霧なし」にします。ガラスは透けるので、Deferred でも自分のシェーダーで霧を掛けます。Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[測り方]
+正面 深5.70 距6.70
+右へ 深6.30 距6.70
+近い点 深0.00 距0.06
+[透視]
+F 板 深 5.7 0.374
+D 板 深 5.7 0.374
+F 板 距 6.7 0.476
+D 板 距 5.7 0.374
+F ガラス 深 5.7 0.374
+D ガラス 深 5.7 0.374
+F ガラス 距 6.7 0.476
+D ガラス 距 6.7 0.476
+[正射影]
+F 板 深 5.7 0.374
+D 板 深 霧なし
+F 板 距 6.7 0.476
+D 板 距 霧なし
+F ガラス 深 5.7 0.374
+D ガラス 深 5.7 0.374
+F ガラス 距 6.7 0.476
+D ガラス 距 6.7 0.476
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. Linear の霧で、始まり 1・終わり 11 のとき、遠さ 6 の物の色が残る割合はいくつですか。
 2. Exponential Squared の濃さ 0.1 で、遠さ 10 の物の色が残る割合は e の何乗ですか。だいたいいくつですか。

@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 28
 module:
-  minutes: 75
+  minutes: 85
   level: 中級
   objectives:
     - Renderer Feature で、URP の光のパスの後に自分の光のパスを差し込める
@@ -28,7 +28,7 @@ references:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import inputSource from '../../../../../unity/Assets/Rendering/15-deferred-lights/Shaders/MyInput.hlsl?raw';
@@ -102,6 +102,52 @@ float3 positionWS = ComputeWorldSpacePosition(uv, gBuffer.depth, UNITY_MATRIX_I_
 
 テストでは、斜め上から見下ろすカメラで、床の5か所と箱の上の面について、作り直した位置と本当の位置を比べました。いちばん大きなずれは 0.023（Linear では 0.027）でした。箱の上の面の中心は、本当の位置 (−2.00, 2.00, 0.00) に対して (−2.01, 1.99, 0.02) でした。深度は画像に記録した値なので、ほんの少しのずれが残ります。
 
+<Exercise
+  id="unity-rendering-15-ex1"
+  title="画面の位置と深度から、世界の位置を作り直す"
+  starter="unity/rendering/15-deferred-lights/ex1.starter.cs"
+  solution="unity/rendering/15-deferred-lights/ex1.cs"
+  hints={[
+    "カメラから画素の向きへ矢印を伸ばし、深度の所で止めます。矢印は、カメラの前、右、上の三つの向きを足して作ります。画面の真ん中なら、右と上の分は 0 です。",
+    "Rebuild は、深度が Far と同じなら null を返します。u と v は、2 を掛けて 1 を引き、−1〜1 に直します。u に HalfWidth と Right、v に HalfHeight と Up を掛け、Forward に足すと、前へ 1 だけ進む矢印になります。それに深度を掛け、カメラの Position を足します。ToColor は、三成分をそれぞれ 8 で割って 0.5 を足し、Math.Clamp で 0〜1 に収めます。",
+  ]}
+>
+
+画面の位置と深度から世界の位置を作り直す `Rebuild` と、位置を色にする `ToColor` を書いてください。
+
+`u` は画面の左端が0で右端が1、`v` は下端が0で上端が1です。深度は、カメラの向きに沿った長さに直してあります。`HalfWidth` と `HalfHeight` は、カメラから前へ1だけ進んだ所で、画面の中心から右端と上端までの長さです。遠くへ行くほど、映る範囲はこれに比例して広がります。
+
+`見下ろす` カメラは斜め下を、`右を見る` カメラは斜め右を向いています。深度が `Far` と同じ画素には物がないので、`null` を返します。「色」は 位置 ÷ 8 ＋ 0.5 で、0〜1 に収めます。これが、上の画像の右側（World Position の表示）に出る色です。Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[見下ろす]
+u0.50 v0.50 深度5
+位置 0.400,0.000,0.000
+色 0.550,0.500,0.500
+u0.80 v0.50 深度5
+位置 3.400,0.000,0.000
+色 0.925,0.500,0.500
+u0.80 v0.90 深度10
+位置 6.400,0.200,6.400
+色 1.000,0.525,1.000
+u0.10 v0.20 深度6
+位置 -4.400,-2.040,-0.280
+色 0.000,0.245,0.465
+u0.50 v0.90 深度50
+何もない
+[右を見る]
+u0.50 v0.50 深度3
+位置 -0.200,1.000,3.400
+色 0.475,0.625,0.925
+u0.25 v0.80 深度3
+位置 -1.160,2.080,4.120
+色 0.355,0.760,1.000
+```
+
+</Exercise>
+
 ## 主光源の光と影
 
 位置が分かれば、あとは第4回と第7回の計算です。`GetMainLight` で主光源の向きと色を取り、`MainLightShadow` で影の画像を読み、`LightingPhysicallyBased` で光を計算します。
@@ -173,7 +219,65 @@ URP 17.6 では、光のパスは `DeferredLights.cs` と `StencilDeferred.shade
 <details><summary>Scripts/Rendering15Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/Rendering15Scene.cs" /></details>
 <details><summary>Editor/MyLightingShaderGUI.cs</summary><Code code={guiSource} lang="csharp" title="Editor/MyLightingShaderGUI.cs" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-rendering-15-ex2"
+  title="光を足す画素を選ぶ"
+  starter="unity/rendering/15-deferred-lights/ex2.starter.cs"
+  solution="unity/rendering/15-deferred-lights/ex2.cs"
+  hints={[
+    "光のパスが足す相手は、URP の光が足される前に写しておいた色です。点光源では、見る線が球に入る所と出る所を求め、物の面がその間にあるかを調べます。",
+    "Shade は、Depth が Far なら Copied をそのまま返します。影の割合は、ReceiveShadows が true なら Shadow、false なら 1 です。面の色、光の色、0 より小さくしない Facing、影の割合を掛けて、Copied に足します。Mark は、ずれが Range 以上なら「候補外」です。そうでなければ、Range の二乗からずれの二乗を引いて MathF.Sqrt で平方根を取り、球の中心の奥行きから引いた値と足した値を、手前の面と奥の面にします。深度がその間にあるときだけ「照らす」で、ほかは「印なし」です。",
+  ]}
+>
+
+主光源の光を足す `Shade` と、点光源で照らす画素を決める `Mark` を書いてください。
+
+「主光源」では、`Copied` が、URP の光が足される前に写しておいた GBuffer3 です。`Screen` には、もう URP の光が足されているので使いません。`Facing` は、面の法線と光の向きの内積です。光に背を向けた面では負になるので、0で止めます。`Shadow` は影の画像から読んだ値で、0が影、1が日なたです。影を受けない面では、この値を使いません。この演習では、鏡のような反射を省いています。`空` には物がないので、写した色のまま返します。
+
+「点光源」では、光が届く範囲5の球を、奥行き10に置きます。`ずれ` は、画素から伸ばした見る線が、球の中心から横にどれだけ離れているかです。見る線はどれも平行だとみなします。ずれが範囲以上なら、球の形が写らないので「候補外」です。球が写る画素でも、物が球より手前か奥にあるときは「印なし」です。球の面のちょうど上では、光の強さが0になるので、ここも「印なし」にします。`球の中` は、カメラが球の中にある場合です。「照らす」の画素だけに、ステンシルの印が付きます。Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[主光源]
+日なた
+  0.639,0.492,0.248
+影の中
+  0.114,0.100,0.080
+影の端
+  0.245,0.198,0.122
+受けない
+  0.639,0.492,0.248
+背中
+  0.114,0.100,0.080
+空
+  0.114,0.100,0.080
+[点光源]
+ずれ0 深度4.0 印なし
+ずれ0 深度5.0 印なし
+ずれ0 深度5.5 照らす
+ずれ0 深度14.5 照らす
+ずれ0 深度15.0 印なし
+ずれ0 深度16.0 印なし
+ずれ3 深度5.5 印なし
+ずれ3 深度6.5 照らす
+ずれ3 深度13.5 照らす
+ずれ3 深度14.5 印なし
+ずれ5 深度10.0 候補外
+ずれ6 深度10.0 候補外
+[球の中]
+ずれ0 深度1.0 照らす
+ずれ0 深度6.5 照らす
+ずれ0 深度7.5 印なし
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. 自分の光のパスで、GBuffer3 を光のパスの前に写しておくのはなぜですか。
 2. World Position の表示で、位置 (4, 0, −4) の床の色はどうなりますか（色 ＝ 位置 ÷ 8 ＋ 0.5）。

@@ -1,0 +1,19 @@
+[
+  { "name": "つやの色を足し忘れた", "replace": { "Diffuse + Specular * (Roughness * 0.5f)": "Diffuse" } },
+  { "name": "ざらざらの度合いを掛け忘れた", "replace": { "Roughness * 0.5f": "0.5f" } },
+  { "name": "0.5 を掛け忘れた", "replace": { "Roughness * 0.5f": "Roughness" } },
+  { "name": "ざらざらの度合いを逆にした", "replace": { "Roughness * 0.5f": "(1 - Roughness) * 0.5f" } },
+  { "name": "発光をいつも答えた", "replace": { "GI == GI.Baked ? Emission : new Color(0, 0, 0)": "Emission" } },
+  { "name": "Realtime の発光も焼いた", "replace": { "GI == GI.Baked": "GI != GI.None" } },
+  { "name": "Baked 以外の発光だけを答えた", "replace": { "GI == GI.Baked": "GI != GI.Baked" } },
+  { "name": "向きから 0.5 を引き忘れた", "replace": { "direction.X - 0.5f, direction.Y - 0.5f,\n            direction.Z - 0.5f": "direction.X, direction.Y,\n            direction.Z" } },
+  { "name": "0.5 を足し忘れた", "replace": { "Vector3.Dot(normal, half) + 0.5f": "Vector3.Dot(normal, half)" } },
+  { "name": "W で割り忘れた", "replace": { "/ MathF.Max(direction.W, 0.0001f)": "" } },
+  { "name": "W が 0 のときに、そのまま割った", "replace": { "MathF.Max(direction.W, 0.0001f)": "direction.W" } },
+  { "name": "法線に関係なく、元の明るさを返した", "replace": { "light * facing / MathF.Max(direction.W, 0.0001f)": "light" } },
+  { "name": "二つの外側で、割合を止めていない", "replace": { "Math.Clamp((position - left.Position) / gap, 0, 1)": "(position - left.Position) / gap" } },
+  { "name": "右の外側で、割合を 1 で止めていない", "replace": { "Math.Clamp((position - left.Position) / gap, 0, 1)": "MathF.Max((position - left.Position) / gap, 0)" } },
+  { "name": "左のプローブの位置を引き忘れた", "replace": { "(position - left.Position) / gap": "position / gap" } },
+  { "name": "二つの間隔で割らずに、右の位置で割った", "replace": { "/ gap": "/ right.Position" } },
+  { "name": "遠い方のプローブを多く使った", "replace": { "left.Light * (1 - t) + right.Light * t": "left.Light * t + right.Light * (1 - t)" } }
+]

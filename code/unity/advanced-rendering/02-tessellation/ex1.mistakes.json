@@ -1,0 +1,19 @@
+[
+  { "name": "切り上げずに、小数を捨てた", "replace": { "MathF.Ceiling(factor)": "MathF.Floor(factor)" } },
+  { "name": "一番近い整数に丸めた", "replace": { "MathF.Ceiling(factor)": "MathF.Round(factor)" } },
+  { "name": "ちょうどの整数でも、1 を足した", "replace": { "(int)MathF.Ceiling(factor)": "(int)factor + 1" } },
+  { "name": "奇数に直していない", "replace": { "if (mode == Partitioning.FractionalOdd && n % 2 == 0) n++;": "" } },
+  { "name": "偶数に直していない", "replace": { "if (mode == Partitioning.FractionalEven && n % 2 == 1) n++;": "" } },
+  { "name": "奇数にするとき、1 を引いた", "replace": { "n % 2 == 0) n++": "n % 2 == 0) n--" } },
+  { "name": "偶数にするとき、1 を引いた", "replace": { "n % 2 == 1) n++": "n % 2 == 1) n--" } },
+  { "name": "奇数と偶数を取り違えた", "replace": { "FractionalOdd && n % 2 == 0": "FractionalOdd && n % 2 == 1", "FractionalEven && n % 2 == 1": "FractionalEven && n % 2 == 0" } },
+  { "name": "上限を決めていない", "replace": { "Math.Min(n, mode == Partitioning.FractionalOdd ? 63 : 64)": "n" } },
+  { "name": "FractionalOdd でも 64 で止めた", "replace": { "mode == Partitioning.FractionalOdd ? 63 : 64": "64" } },
+  { "name": "どの方式でも 63 で止めた", "replace": { "mode == Partitioning.FractionalOdd ? 63 : 64": "63" } },
+  { "name": "内側の輪の本数を、外側と同じにした", "replace": { "3 * n + 3 * (n - 2)": "3 * n + 3 * n" } },
+  { "name": "内側の輪の本数を足し忘れた", "replace": { "3 * n + 3 * (n - 2)": "3 * n" } },
+  { "name": "内側の輪を、1つだけ少ない区切りにした", "replace": { "3 * (n - 2)": "3 * (n - 1)" } },
+  { "name": "外側の輪だけを数えた", "replace": { "n -= 2;": "n = 0;" } },
+  { "name": "真ん中の三角形を足し忘れた", "replace": { "return count + n;": "return count;" } },
+  { "name": "真ん中が点でも、三角形を1つ足した", "replace": { "return count + n;": "return count + 1;" } }
+]

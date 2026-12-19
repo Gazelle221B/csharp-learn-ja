@@ -1,0 +1,17 @@
+[
+  { "name": "位置の差を取らずに、位置そのものを使った", "replace": { "Right - Position": "Right" } },
+  { "name": "差を取る向きを、片方だけ逆にした", "replace": { "Vector3 dpdy = Below - Position;\n        Vector3 normal = Vector3.Cross(dpdy, dpdx).Normalized();\n        bool isBack = Vector3.Dot(normal, camera - Position) < 0;\n        return isBack ? normal * -1 : normal;": "Vector3 dpdy = Position - Below;\n        return Vector3.Cross(dpdy, dpdx).Normalized();" } },
+  { "name": "外積の順番を逆にした", "replace": { "Vector3.Cross(dpdy, dpdx)": "Vector3.Cross(dpdx, dpdy)" } },
+  { "name": "外積の代わりに、二つの差を足した", "replace": { "Vector3.Cross(dpdy, dpdx)": "(dpdy + dpdx)" } },
+  { "name": "長さを 1 にしていない", "replace": { "Vector3.Cross(dpdy, dpdx).Normalized()": "Vector3.Cross(dpdy, dpdx)" } },
+  { "name": "カメラの側へ向けていない", "replace": { "isBack ? normal * -1 : normal": "normal" } },
+  { "name": "カメラと反対の側へ向けた", "replace": { "isBack ? normal * -1 : normal": "isBack ? normal : normal * -1" } },
+  { "name": "ちょうど真横でも裏返した", "replace": { "camera - Position) < 0": "camera - Position) <= 0" } },
+  { "name": "カメラへの向きの代わりに、カメラの位置を使った", "replace": { "camera - Position": "camera" } },
+  { "name": "カメラから画素への向きと比べた", "replace": { "camera - Position": "Position - camera" } },
+  { "name": "いつも裏返した", "replace": { "isBack ? normal * -1 : normal": "normal * -1" } },
+  { "name": "三角形の辺を逆の順に掛けた", "replace": { "Vector3.Cross(p1 - p0, p2 - p0)": "Vector3.Cross(p2 - p0, p1 - p0)" } },
+  { "name": "辺の代わりに、頂点の位置を掛けた", "replace": { "Vector3.Cross(p1 - p0, p2 - p0)": "Vector3.Cross(p1, p2)" } },
+  { "name": "片方の辺だけ、始まりの頂点を引き忘れた", "replace": { "p2 - p0)": "p2)" } },
+  { "name": "三角形の法線の長さを、1 にしていない", "replace": { "Vector3.Cross(p1 - p0, p2 - p0).Normalized()": "Vector3.Cross(p1 - p0, p2 - p0)" } }
+]

@@ -1,0 +1,20 @@
+[
+  { "name": "-X の面で、U を逆にし忘れた", "replace": { "normal.X < 0 ? -1 : 1": "1" } },
+  { "name": "-Y の面で、U を逆にし忘れた", "replace": { "normal.Y < 0 ? -1 : 1": "1" } },
+  { "name": "Z の向きも、負の面で逆にした", "replace": { "normal.Z >= 0": "normal.Z < 0" } },
+  { "name": "法線の Z が 0 の面で、U を逆にしなかった", "replace": { "normal.Z >= 0": "normal.Z > 0" } },
+  { "name": "法線の X が 0 の面でも、U を逆にした", "replace": { "normal.X < 0": "normal.X <= 0" } },
+  { "name": "法線の Y が 0 の面でも、U を逆にした", "replace": { "normal.Y < 0": "normal.Y <= 0" } },
+  { "name": "Map Scale を掛け忘れた", "replace": { "position * MapScale": "position" } },
+  { "name": "X の向きの U と V を入れ替え、模様を横に寝かせた", "replace": { "new Vector2(p.Z * sign.X, p.Y + 0.5f)": "new Vector2(p.Y * sign.X, p.Z + 0.5f)" } },
+  { "name": "X の向きの V を、半分ずらし忘れた", "replace": { "p.Y + 0.5f": "p.Y" } },
+  { "name": "Z の向きの U を、ずらしてから逆にした", "replace": { "p.X * sign.Z + 0.5f": "(p.X + 0.5f) * sign.Z" } },
+  { "name": "Y の向きの模様も、半分ずらした", "replace": { "new Vector2(p.X * sign.Y, p.Z)": "new Vector2(p.X * sign.Y, p.Z + 0.5f)" } },
+  { "name": "Separate Top Maps がオフでも、上の面用の画像を使った", "replace": { "SeparateTop && normal.Y > 0": "normal.Y > 0" } },
+  { "name": "下を向いた面にも、上の面用の画像を使った", "replace": { "SeparateTop && normal.Y > 0": "SeparateTop" } },
+  { "name": "法線の Y が 0 の面にも、上の面用の画像を使った", "replace": { "normal.Y > 0": "normal.Y >= 0" } },
+  { "name": "法線マップの横の傾きを、逆にし忘れた", "replace": { "x.X *= sign.X;\n        y.X *= sign.Y;\n        z.X *= sign.Z;": "" } },
+  { "name": "法線を並べ替えずに、傾きを重ねた", "replace": { "normal.ToZYX()": "normal", "normal.ToXZY()": "normal" } },
+  { "name": "重ねた結果を、元の並びに戻し忘れた", "replace": { "normal.ToZYX()).ToZYX()": "normal.ToZYX())", "normal.ToXZY()).ToXZY()": "normal.ToXZY())" } },
+  { "name": "最後に長さを 1 にそろえていない", "replace": { "sum.Normalize()": "sum" } }
+]

@@ -1,0 +1,19 @@
+[
+  { "name": "割合から 50 を引き忘れた", "replace": { "(height - Lod0Height) / (FadeStart - Lod0Height)": "height / (FadeStart - Lod0Height)" } },
+  { "name": "割合を、100 から 50 の幅で求めた", "replace": { "(FadeStart - Lod0Height)": "(100 - Lod0Height)" } },
+  { "name": "割合の向きを逆にした", "replace": { "(height - Lod0Height) / (FadeStart - Lod0Height)": "(FadeStart - height) / (FadeStart - Lod0Height)" } },
+  { "name": "LOD 1 の割合を負にしていない", "replace": { "lod == 0 ? fade : -fade": "fade" } },
+  { "name": "LOD 1 に、残りの割合を正の数で渡した", "replace": { "lod == 0 ? fade : -fade": "lod == 0 ? fade : 1 - fade" } },
+  { "name": "LOD 0 と LOD 1 の符号を逆にした", "replace": { "lod == 0 ? fade : -fade": "lod == 0 ? -fade : fade" } },
+  { "name": "しきい値の符号を変えていない", "replace": { "fade - (fade >= 0 ? threshold : -threshold) >= 0": "fade - threshold >= 0" } },
+  { "name": "負の形だけ、しきい値を足し引き逆にした", "replace": { "(fade >= 0 ? threshold : -threshold)": "(fade >= 0 ? -threshold : threshold)" } },
+  { "name": "割合としきい値が同じ点を捨てた", "replace": { ": -threshold) >= 0": ": -threshold) > 0" } },
+  { "name": "Fade Mode が None でも混ぜた", "replace": { "crossFade && height > Lod0Height": "height > Lod0Height" } },
+  { "name": "50% より小さくても混ぜた", "replace": { "crossFade && height > Lod0Height": "crossFade" } },
+  { "name": "ちょうど 50% を、混ぜる範囲に入れた", "replace": { "crossFade && height > Lod0Height": "crossFade && height >= Lod0Height" } },
+  { "name": "割合 0 を、負の側として扱った", "replace": { "fade >= 0 ? threshold": "fade > 0 ? threshold" } },
+  { "name": "ちょうど 50% で、LOD 0 も描いた", "replace": { "return height > Lod0Height;": "return height >= Lod0Height;" } },
+  { "name": "ちょうど 50% で、LOD 1 を描いていない", "replace": { "height <= Lod0Height": "height < Lod0Height" } },
+  { "name": "ちょうど 15% で、何も描かなかった", "replace": { "height >= Lod1Height": "height > Lod1Height" } },
+  { "name": "小さく見えるときも、LOD 1 を描き続けた", "replace": { "height <= Lod0Height && height >= Lod1Height": "height <= Lod0Height" } }
+]

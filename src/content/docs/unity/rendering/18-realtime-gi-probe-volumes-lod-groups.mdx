@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 31
 module:
-  minutes: 80
+  minutes: 90
   level: 中級
   objectives:
     - DYNAMICLIGHTMAP_ON のときに、unity_DynamicLightmapST で直した UV3 からリアルタイム GI の光を読める
@@ -30,7 +30,7 @@ references:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import inputSource from '../../../../../unity/Assets/Rendering/18-realtime-gi-probe-volumes-lod-groups/Shaders/MyInput.hlsl?raw';
@@ -98,6 +98,42 @@ if (Application.isPlaying) DynamicGI.SetEmissive(emitterRenderer, emission);
 ```
 
 テストでは、発光を黒にすると、緑の箱の近くの床の緑が 1.000 から 0.280 に下がりました。
+
+<Exercise
+  id="unity-rendering-18-ex1"
+  title="跳ね返った光を、今の光に合わせる"
+  starter="unity/rendering/18-realtime-gi-probe-volumes-lod-groups/ex1.starter.cs"
+  solution="unity/rendering/18-realtime-gi-probe-volumes-lod-groups/ex1.cs"
+  hints={[
+    "届きやすさは前もって計算してあり、ゲーム中は変わりません。毎フレーム変わるのは、光源の強さと発光です。箱の見た目の発光と、リアルタイム GI が知っている発光は、別の値として覚えます。",
+    "GetRealtimeLight は、LightIntensity に SunToFloor を、knownEmission に BoxToFloor を掛けて足します。SetEmissive は、受け取った値を knownEmission に入れます。SampleIndirect は、二つの画像を持つかどうかで4通りに分けます。両方あれば足し、片方だけならその値を返し、どちらもなければ Environment を返します。",
+  ]}
+>
+
+リアルタイム GI の光を計算する `GetRealtimeLight`、発光の変化を知らせる `SetEmissive`、物が使う光を選ぶ `SampleIndirect` を書いてください。
+
+`SunToFloor` と `BoxToFloor` は、光源と光る箱の光が、床へどれだけ届くかです。動かない物どうしなので、この答えは前もって計算してあります。`Baked` は、光の強さが1のときに焼いたライトマップの値、`Environment` は `SampleSH` で読む環境光です。
+
+「光を変える」の列は、左から順に、ライトマップだけを持つ床、リアルタイム GI の画像だけを持つ床、両方を持つ床、どちらも持たない物です。光を弱めたとき、焼いた光は変わらず、リアルタイム GI は付いてきます。リアルタイム GI の画像を持つ物には、環境光を足しません。
+
+「発光を消す」では、箱のマテリアルの発光（`箱`）を0にします。`SetEmissive` で知らせるまでは、箱が消えて見えても、床（`床`）に届く光は元のままです。Unity でも、`DynamicGI.SetEmissive` を呼ぶまでは同じことが起こります。
+
+**期待される出力**
+
+```text
+[光を変える]
+光1.0 0.30 0.40 0.70 0.25
+光0.3 0.30 0.26 0.56 0.25
+光0.0 0.30 0.20 0.50 0.25
+光1.0 0.30 0.40 0.70 0.25
+[発光を消す]
+はじめ 箱0.5 床0.40
+知らせる前 箱0.0 床0.40
+知らせた後 箱0.0 床0.20
+強くする 箱2.0 床1.00
+```
+
+</Exercise>
 
 ## 長い物とライトプローブ
 
@@ -180,7 +216,69 @@ URP 17.6 では、リアルタイム GI の画像は `Lighting.hlsl` の `Sample
 <details><summary>Editor/RealtimeGISceneBuilder.cs</summary><Code code={builderSource} lang="csharp" title="Editor/RealtimeGISceneBuilder.cs" /></details>
 <details><summary>Editor/MyLightingShaderGUI.cs</summary><Code code={guiSource} lang="csharp" title="Editor/MyLightingShaderGUI.cs" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-rendering-18-ex2"
+  title="見える高さで形を替え、点で混ぜる"
+  starter="unity/rendering/18-realtime-gi-probe-volumes-lod-groups/ex2.starter.cs"
+  solution="unity/rendering/18-realtime-gi-probe-volumes-lod-groups/ex2.cs"
+  hints={[
+    "まず、混ぜる範囲かどうかを調べます。範囲の中では、LOD 0 は正の割合、LOD 1 は同じ大きさの負の割合を受け取り、同じしきい値の表を使います。範囲の外では、見える高さだけで、どちらの形かが決まります。",
+    "GetFade は、高さから 50 を引いて、混ぜる幅の 20 で割ります。LOD 1 なら符号を逆にします。Keep は、割合が 0 以上ならしきい値を、負なら符号を逆にしたしきい値を引き、結果が 0 以上かを返します。Draws は、クロスフェードが有効で、高さが 50 より大きければ、GetFade の結果を Keep に渡します。それ以外では、LOD 0 は高さが 50 より大きいとき、LOD 1 は 50 以下で 15 以上のときに描きます。",
+  ]}
+>
+
+LOD グループの `Cross Fade` を、4 × 4の点で組み立ててください。`GetFade` は `unity_LODFade.x` に入る割合、`Keep` は `clip` で点が残るか、`Draws` は形がその点を描くかを返します。
+
+高さは、物が画面の高さの何%に見えるかです。LOD 0 の赤い球は50より大きいとき、LOD 1 の青い立方体は50から15まで（両方の端を含む）に描きます。`Fade Mode` が Cross Fade なら、50と70の間で二つの形を混ぜます。割合は50に近いほど0に、70に近いほど1に近づきます。70以上では割合が1以上になり、しきい値はどれも1より小さいので、同じ計算で赤だけが残ります。
+
+「clip」は、割合が正、負、0のときに、しきい値0.25の点が残るかです。0は正の側として扱います。「Cross Fade」と「None」は、16点のうち、赤と青がそれぞれ何点を描いたかです。混ぜる範囲では、二つが互いの穴を埋めます。`clip` が捨てるのは0より小さい値だけなので、割合の大きさとしきい値がちょうど同じ点は、両方の形が描きます。55.625% では、この点が1つあるので、合計が17になります。
+
+最後の模様は、`0` が赤、`1` が青、`2` が両方の形を描いた点です。Unity では、この模様が画面と影の両方に出ます。
+
+**期待される出力**
+
+```text
+[clip]
+割合0.5 残る
+割合-0.5 捨てる
+割合0.1 捨てる
+割合-0.1 残る
+割合0.0 捨てる
+[Cross Fade]
+90% 赤16 青0
+70% 赤16 青0
+69% 赤15 青1
+60% 赤8 青8
+55.625% 赤5 青12
+51% 赤1 青15
+50% 赤0 青16
+30% 赤0 青16
+15% 赤0 青16
+14% 赤0 青0
+[None]
+60% 赤16 青0
+50% 赤0 青16
+15% 赤0 青16
+14% 赤0 青0
+[60% の模様]
+0101
+1010
+0101
+1010
+[55.625% の模様]
+0101
+1211
+0101
+1111
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. 第16回の焼いた光と、この回のリアルタイム GI で、ゲーム中に光を弱めたときの影の中の明るさはどう違いますか。
 2. 画面の高さの 65% に見えるとき、LOD 0 と LOD 1 を混ぜる割合 f はいくつですか（70%〜50% で混ぜる）。

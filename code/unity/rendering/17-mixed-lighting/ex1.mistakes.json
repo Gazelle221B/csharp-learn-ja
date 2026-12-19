@@ -1,0 +1,18 @@
+[
+  { "name": "影マスクを焼いていなくても、画像を読んだ", "replace": { "baked && lightmap": "lightmap" } },
+  { "name": "ライトマップがない物でも、画像を読んだ", "replace": { "baked && lightmap": "baked" } },
+  { "name": "動く物のプローブの値を使っていない", "replace": { "if (!lightmap) return probe;": "" } },
+  { "name": "焼いていない床で、プローブの値を読んだ", "replace": { "if (!lightmap) return probe;": "if (!lightmap || !baked) return probe;" } },
+  { "name": "影マスクがない所を、影の中にした", "replace": { "return 1;\n    }\n\n    // 影の画像": "return 0;\n    }\n\n    // 影の画像" } },
+  { "name": "Shadowmask でも、柱の影を影の画像に入れた", "replace": { "if (mode == Mode.Shadowmask) return point.Ball;": "" } },
+  { "name": "どのモードでも、球の影だけを影の画像に入れた", "replace": { "MathF.Min(point.Pole, point.Ball)": "point.Ball" } },
+  { "name": "球の影を影の画像に入れ忘れた", "replace": { "MathF.Min(point.Pole, point.Ball)": "point.Pole" } },
+  { "name": "重なる所で、明るい方を取った", "replace": { "MathF.Min(point.Pole, point.Ball)": "MathF.Max(point.Pole, point.Ball)" } },
+  { "name": "Shadowmask でも、影マスクへ移すだけにした", "replace": { "return MathF.Min(Lerp(realtime, 1, fade), mask);": "return Lerp(realtime, mask, fade);" } },
+  { "name": "影の画像の影を、端で消し忘れた", "replace": { "MathF.Min(Lerp(realtime, 1, fade), mask)": "MathF.Min(realtime, mask)" } },
+  { "name": "二つを掛け合わせた", "replace": { "MathF.Min(Lerp(realtime, 1, fade), mask)": "(Lerp(realtime, 1, fade) * mask)" } },
+  { "name": "明るい方を取った", "replace": { "MathF.Min(Lerp(realtime, 1, fade), mask)": "MathF.Max(Lerp(realtime, 1, fade), mask)" } },
+  { "name": "端の外で、影の画像へ移した", "replace": { "return Lerp(realtime, mask, fade);": "return Lerp(mask, realtime, fade);" } },
+  { "name": "Distance Shadowmask でも、暗い方を取った", "replace": { "return Lerp(realtime, mask, fade);": "return MathF.Min(Lerp(realtime, 1, fade), mask);" } },
+  { "name": "端でも影マスクへ移していない", "replace": { "return Lerp(realtime, mask, fade);": "return realtime;" } }
+]

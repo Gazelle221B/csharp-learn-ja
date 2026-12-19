@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 16
 module:
-  minutes: 70
+  minutes: 80
   level: 中級
   objectives:
     - hull・テッセレーター・domain の3つの段の役目を説明できる
@@ -26,7 +26,7 @@ references:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import tessellationSource from '../../../../../unity/Assets/AdvancedRendering/02-tessellation/Shaders/MyTessellation.hlsl?raw';
@@ -116,6 +116,63 @@ struct TessellationFactors
 
 この画像の四角形の上の辺を測ると、fractional_odd は辺の長さを 1 として約 0.25・0.5・0.25、fractional_even は約 0.44・0.06・0.06・0.44 に分かれていました。テストでも、係数 2.5 の integer は係数 3 とまったく同じ絵（違いの最大 0）でした。fractional_odd は 26 個、fractional_even は 48 個に区切られ、数は係数 3 と 4 と同じでも、係数 3 の絵とは画素の 0.1320 が違いました。integer では、係数が整数をまたぐ所で分け方が急に変わります。fractional の2つは、短い区切りが少しずつ伸びるので、係数を動かしても急に変わりません。原文と同じく、この回の完成画面は fractional_odd を使います。
 
+<Exercise
+  id="unity-advanced-rendering-02-ex1"
+  title="係数から、三角形の数を求める"
+  starter="unity/advanced-rendering/02-tessellation/ex1.starter.cs"
+  solution="unity/advanced-rendering/02-tessellation/ex1.cs"
+  hints={[
+    "小数の係数は、まず方式に合わせた整数に直します。三角形の数は、外側の輪から数えます。隣り合う二つの輪の間には、外側の区切りの数と内側の区切りの数を足しただけの三角形があります。",
+    "GetSegments は、MathF.Ceiling で切り上げて整数にします。FractionalOdd で偶数なら、また FractionalEven で奇数なら、1 を足します。最後に Math.Min で、FractionalOdd なら 63、ほかは 64 より大きくしません。CountTriangles は、n が 2 以上の間、外の 3 × n 本と、内の 3 × (n − 2) 本を足し、n を 2 減らすことをくり返します。残りが 1 なら、真ん中の三角形を1つ足します。0 なら、真ん中は点なので足しません。",
+  ]}
+>
+
+辺がいくつに分かれるかを求める `GetSegments` と、三角形がいくつになるかを数える `CountTriangles` を書いてください。すべての辺と内側に、同じ係数を使うとします。
+
+各行は、左から順に、係数、辺の区切りの数、三角形の数です。Integer は整数に、FractionalOdd は奇数に、FractionalEven は偶数に切り上げます。ちょうどの整数は、条件に合っていればそのままです。GPU が受け付ける係数は64までです。64は偶数なので、FractionalOdd では63までになります。
+
+三角形の数は、外側の輪から内側へ数えます。外側の輪は、1本の辺が n 個に分かれるので3n本です。その内側の輪は、1本が n − 2 個で、全部で3(n − 2)本です。二つの輪の間には、外側と内側の本数を足した数の三角形があります。次は内側の輪で同じことをします。最後に n が1なら真ん中は三角形1つ、0なら真ん中は点です。
+
+この数の三角形が、domain のプログラムが作った点から描かれます。Integer の係数1、2、3、4では、上のテストと同じ1、6、13、24個になります。
+
+**期待される出力**
+
+```text
+[Integer]
+1.0 1 1
+2.0 2 6
+2.5 3 13
+3.0 3 13
+3.1 4 24
+4.0 4 24
+64.0 64 6144
+100.0 64 6144
+[FractionalOdd]
+1.0 1 1
+1.2 3 13
+2.0 3 13
+2.5 3 13
+3.0 3 13
+3.1 5 37
+4.0 5 37
+62.5 63 5953
+64.0 63 5953
+100.0 63 5953
+[FractionalEven]
+1.0 2 6
+1.2 2 6
+2.0 2 6
+2.5 4 24
+3.0 4 24
+3.1 4 24
+4.0 4 24
+62.5 64 6144
+64.0 64 6144
+100.0 64 6144
+```
+
+</Exercise>
+
 ## 画面の上の長さで決める
 
 すべてを同じ係数で分けると、遠くの小さな三角形まで細かく分けてしまいます。そこで、辺が**画面の上で何画素に見えるか**から係数を決めます（**Edge**）。辺の長さを、カメラからの遠さで割ると、画面の上でのおおよその長さになります（遠くの物ほど小さく見える、ふつうのカメラの場合です。遠さで大きさが変わらない正射影のカメラでは、この割り算は合いません。原文も同じ式です）。画面の高さ（画素）を掛けて、「1本を `_TessellationEdgeLength` 画素にしたい」なら何本に分けるかを求めます。
@@ -171,7 +228,59 @@ URP 17.6 では、Depth Priming のときに色のパスが `ZTest Equal`（深�
 <details><summary>Shaders/MyShadows.hlsl</summary><Code code={shadowsSource} lang="hlsl" title="Shaders/MyShadows.hlsl" /></details>
 <details><summary>Scripts/AdvancedRendering02Scene.cs</summary><Code code={sceneSource} lang="csharp" title="Scripts/AdvancedRendering02Scene.cs" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-advanced-rendering-02-ex2"
+  title="辺ごとの係数を決めて、新しい点を作る"
+  starter="unity/advanced-rendering/02-tessellation/ex2.starter.cs"
+  solution="unity/advanced-rendering/02-tessellation/ex2.cs"
+  hints={[
+    "辺の番号は、頂点の番号の向かい側です。画面の上での長さは、辺が長いほど大きく、カメラから遠いほど小さくなります。新しい点は、重心座標の割合で3つの頂点を混ぜて作ります。",
+    "GetEdgeFactor は、ToWorld で二つの端を世界の位置に直し、長さは端から端、遠さは二つの端の真ん中からカメラまでを Vector3.Distance で測ります。長さに画面の高さを掛け、なってほしい長さと遠さの積で割ります。GetFactors は、辺 0 に頂点 1 と 2、辺 1 に頂点 2 と 0、辺 2 に頂点 0 と 1 を渡し、内側は三つの平均にします。GetPoint と GetUv は、頂点 0、1、2 の値に、重心座標の X、Y、Z をそれぞれ掛けて足します。",
+  ]}
+>
+
+辺の係数を求める `GetEdgeFactor`、三角形の4つの係数を決める `GetFactors`、新しい点の位置と UV を混ぜる `GetPoint` と `GetUv` を書いてください。
+
+`GetFactors` は、辺0、辺1、辺2、内側の順に返します。`辺0` は頂点0の向かい、つまり頂点1と2の間の辺です。画面の高さは1080画素、なってほしい長さは100画素です。長さは、`ToWorld` で世界の位置に直してから測ります。
+
+「A」と「B」は、となり合う三角形です。A の `辺0` と B の `辺1` は同じ辺なので、係数も同じになり、境目にすき間ができません。「A を2倍」は、同じ三角形を2倍の大きさで置いたときです。どの辺も長くなりますが、カメラからの遠さも変わるので、係数はちょうど2倍にはなりません。
+
+「新しい点」は、テッセレーターが作った点の重心座標から求めた、物体の中での位置と UV です。頂点の上では、その頂点の値になります。domain のプログラムは、この位置をいつもの頂点のプログラムに渡します。Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[A]
+辺0 8.028
+辺1 8.969
+辺2 6.627
+内側 7.875
+[B]
+辺0 4.099
+辺1 8.230
+辺2 8.028
+内側 6.785
+[A を2倍]
+辺0 12.308
+辺1 18.058
+辺2 10.411
+内側 13.592
+[新しい点]
+位置 -1.00,0.50,0.00
+  UV 0.10,0.30
+位置 0.00,0.00,4.00
+  UV 0.00,0.80
+位置 1.30,0.10,1.20
+  UV 0.32,0.30
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. 四角形（三角形2つ）を、integer の係数 3 で分けると、三角形はいくつになりますか。
 2. 画面の高さが 1080 画素で、長さ 1 の辺をカメラから 9 離れた所に置きました。1本を 40 画素にしたいときの係数はいくつですか。

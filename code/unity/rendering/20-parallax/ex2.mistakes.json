@@ -1,0 +1,20 @@
+[
+  { "name": "回数の下限を決めていない", "replace": { "Math.Clamp(steps, 1, 64)": "Math.Min(steps, 64)" } },
+  { "name": "回数の上限を決めていない", "replace": { "Math.Clamp(steps, 1, 64)": "Math.Max(steps, 1)" } },
+  { "name": "整数どうしで割って、1歩の高さを 0 にした", "replace": { "1f / steps": "1 / steps" } },
+  { "name": "1歩の UV を、回数で割っていない", "replace": { "stepSize * Strength": "Strength" } },
+  { "name": "見る向きの方へ進めた", "replace": { "offset -= delta": "offset += delta" } },
+  { "name": "回数と同じだけ進めた", "replace": { "n < steps &&": "n <= steps &&" } },
+  { "name": "光線と画像の高さが同じでも、もう1歩進めた", "replace": { "rayHeight > height;": "rayHeight >= height;" } },
+  { "name": "はじめの場所の高さだけを使い続けた", "replace": { "height = getHeight(uv + offset);\n        }\n\n        if (method == Method.Interpolate)": "}\n\n        if (method == Method.Interpolate)" } },
+  { "name": "ずれだけで高さを読み、元の UV を忘れた", "replace": { "height = getHeight(uv + offset);\n        }\n\n        if (method == Method.Interpolate)": "height = getHeight(offset);\n        }\n\n        if (method == Method.Interpolate)" } },
+  { "name": "1つ前の値を、進めた後に覚えた", "replace": { "previousOffset = offset;\n            previousRayHeight = rayHeight;\n            previousHeight = height;\n            offset -= delta;\n            rayHeight -= stepSize;": "offset -= delta;\n            rayHeight -= stepSize;\n            previousOffset = offset;\n            previousRayHeight = rayHeight;\n            previousHeight = height;" } },
+  { "name": "割合を、止まった歩の差から求めた", "replace": { "MathF.Min(above /": "MathF.Min(below /" } },
+  { "name": "差の合計が 0 のときに、そのまま割った", "replace": { "MathF.Max(above + below, Tiny)": "(above + below)" } },
+  { "name": "画像に当たらないとき、最後の歩より先へ進めた", "replace": { "MathF.Min(above / MathF.Max(above + below, Tiny), 1)": "above / MathF.Max(above + below, Tiny)" } },
+  { "name": "止まった歩のずれから、さらに進めた", "replace": { "previousOffset - delta * t": "offset - delta * t" } },
+  { "name": "Search で、戻る向きと進む向きを逆にした", "replace": { "offset += isBelow ? delta : -delta": "offset += isBelow ? -delta : delta" } },
+  { "name": "Search で、光線の高さを動かし忘れた", "replace": { "rayHeight += isBelow ? stepSize : -stepSize;": "" } },
+  { "name": "Search で、1歩を半分にしていない", "replace": { "delta *= 0.5f;": "" } },
+  { "name": "Search を2回で止めた", "replace": { "k < 3": "k < 2" } }
+]

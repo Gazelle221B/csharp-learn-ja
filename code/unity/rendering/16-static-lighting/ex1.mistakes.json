@@ -1,0 +1,19 @@
+[
+  { "name": "UV2 をそのまま使った", "replace": { "new Vector2(Uv2.X * ST.X + ST.Z, Uv2.Y * ST.Y + ST.W)": "Uv2" } },
+  { "name": "ずらす量を足し忘れた", "replace": { "Uv2.X * ST.X + ST.Z, Uv2.Y * ST.Y + ST.W": "Uv2.X * ST.X, Uv2.Y * ST.Y" } },
+  { "name": "大きさを掛け忘れた", "replace": { "Uv2.X * ST.X + ST.Z, Uv2.Y * ST.Y + ST.W": "Uv2.X + ST.Z, Uv2.Y + ST.W" } },
+  { "name": "ずらしてから大きさを掛けた", "replace": { "Uv2.X * ST.X + ST.Z, Uv2.Y * ST.Y + ST.W": "(Uv2.X + ST.Z) * ST.X, (Uv2.Y + ST.W) * ST.Y" } },
+  { "name": "縦のずらす量に Z を使った", "replace": { "+ ST.W": "+ ST.Z" } },
+  { "name": "縦の大きさに X を使った", "replace": { "Uv2.Y * ST.Y": "Uv2.Y * ST.X" } },
+  { "name": "大きさとずらす量を取り違えた", "replace": { "Uv2.X * ST.X + ST.Z, Uv2.Y * ST.Y + ST.W": "Uv2.X * ST.Z + ST.X, Uv2.Y * ST.W + ST.Y" } },
+  { "name": "UV2 の行き先を使わずに、ライトマップを読んだ", "replace": { "SampleLightmap(ToLightmap())": "SampleLightmap(Uv2)" } },
+  { "name": "動く物でもライトマップを読んだ", "replace": { "HasLightmap ? SampleLightmap(ToLightmap()) : Probe": "SampleLightmap(ToLightmap())" } },
+  { "name": "どの物でも環境光を読んだ", "replace": { "HasLightmap ? SampleLightmap(ToLightmap()) : Probe": "Probe" } },
+  { "name": "ライトマップに環境光も足した", "replace": { "HasLightmap ? SampleLightmap(ToLightmap()) : Probe": "(HasLightmap ? SampleLightmap(ToLightmap()) : 0) + Probe" } },
+  { "name": "ライトマップを持つかどうかを逆にした", "replace": { "HasLightmap ? SampleLightmap(ToLightmap()) : Probe": "HasLightmap ? Probe : SampleLightmap(ToLightmap())" } },
+  { "name": "Baked の光を、ゲーム中にもう一度足した", "replace": { "if (source.Mode != LightMode.Baked) light": "light" } },
+  { "name": "Baked の光だけを足した", "replace": { "source.Mode != LightMode.Baked": "source.Mode == LightMode.Baked" } },
+  { "name": "最後の光だけが残った", "replace": { "light += source.Intensity": "light = GetIndirect() + source.Intensity" } },
+  { "name": "毎フレームの光で、焼いた光を上書きした", "replace": { "light += source.Intensity": "light = source.Intensity" } },
+  { "name": "面の色を掛け忘れた", "replace": { "return light * Albedo;": "return light;" } }
+]

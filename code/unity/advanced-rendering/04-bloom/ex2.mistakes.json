@@ -1,0 +1,20 @@
+[
+  { "name": "回数より1段多く作った", "replace": { "i < iterations;": "i <= iterations;" } },
+  { "name": "画面の大きさを気にせず、回数だけ縮めた", "replace": { "if (next.Width < 2 || next.Height < 2) break;": "if (next.Width < 1 || next.Height < 1) break;" } },
+  { "name": "横だけを調べた", "replace": { "next.Width < 2 || next.Height < 2": "next.Width < 2" } },
+  { "name": "縦だけを調べた", "replace": { "next.Width < 2 || next.Height < 2": "next.Height < 2" } },
+  { "name": "縦も横も小さくなるまで続けた", "replace": { "next.Width < 2 || next.Height < 2": "next.Width < 2 && next.Height < 2" } },
+  { "name": "ちょうど 2 画素の段を作らなかった", "replace": { "next.Width < 2 || next.Height < 2": "next.Width <= 2 || next.Height <= 2" } },
+  { "name": "1か所だけを読んだ", "replace": { "(Sample(image, u - offset)\n                + Sample(image, u + offset)) * 0.5f": "Sample(image, u)" } },
+  { "name": "平均せずに足した", "replace": { "+ Sample(image, u + offset)) * 0.5f": "+ Sample(image, u + offset))" } },
+  { "name": "ずれを、描く絵の画素の大きさで測った", "replace": { "delta / image.Length": "delta / width" } },
+  { "name": "いつも元の絵から縮めた", "replace": { "levels.Count == 0 ? source : levels[^1]": "source" } },
+  { "name": "縮めるときも、半画素だけずらした", "replace": { "Resize(current, size.Width, 1)": "Resize(current, size.Width, 0.5f)" } },
+  { "name": "広げるときも、1画素ずらした", "replace": { "Resize(levels[i + 1], levels[i].Length, 0.5f)": "Resize(levels[i + 1], levels[i].Length, 1)" } },
+  { "name": "足さずに、上書きした", "replace": { "levels[i][x] += up[x]": "levels[i][x] = up[x]" } },
+  { "name": "広げて重ねる処理を忘れた", "replace": { "int i = levels.Count - 2; i >= 0;": "int i = levels.Count - 2; i >= 1;" } },
+  { "name": "元の大きさへ広げるとき、1画素ずらした", "replace": { "Resize(bloom, source.Length, 0.5f)": "Resize(bloom, source.Length, 1)" } },
+  { "name": "強さを掛け忘れた", "replace": { "result[x] * intensity": "result[x]" } },
+  { "name": "元の絵にも強さを掛けた", "replace": { "result[x] * intensity + (debug ? 0 : source[x])": "(result[x] + (debug ? 0 : source[x])) * intensity" } },
+  { "name": "にじみだけを見るときも、元の絵に足した", "replace": { "(debug ? 0 : source[x])": "source[x]" } }
+]

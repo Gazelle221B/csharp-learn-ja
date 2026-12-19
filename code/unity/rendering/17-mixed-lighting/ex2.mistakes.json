@@ -1,0 +1,19 @@
+[
+  { "name": "影の値をそのまま掛けて、日なたで引いた", "replace": { "GetDirect(normal) * (1 - shadow)": "GetDirect(normal) * shadow" } },
+  { "name": "影の値に関係なく引いた", "replace": { "GetDirect(normal) * (1 - shadow)": "GetDirect(normal)" } },
+  { "name": "内積を掛け忘れた", "replace": { "lightColor * MathF.Max(facing, 0)": "lightColor" } },
+  { "name": "裏の面で、光を引いてしまった", "replace": { "MathF.Max(facing, 0)": "facing" } },
+  { "name": "裏の面の内積を、正の値にした", "replace": { "MathF.Max(facing, 0)": "MathF.Abs(facing)" } },
+  { "name": "影の色で止めていない", "replace": { "Color.Max(baked - blocked, shadowColor)": "baked - blocked" } },
+  { "name": "影の色より暗い方を取った", "replace": { "Color.Max(baked - blocked, shadowColor)": "Color.Min(baked - blocked, shadowColor)" } },
+  { "name": "影の色を足した", "replace": { "Color.Max(baked - blocked, shadowColor)": "baked - blocked + shadowColor" } },
+  { "name": "元の明るさと比べずに返した", "replace": { "Color.Min(baked, subtracted)": "subtracted" } },
+  { "name": "元の明るさと比べて、明るい方を取った", "replace": { "Color.Min(baked, subtracted)": "Color.Max(baked, subtracted)" } },
+  { "name": "動く球でも、焼いた光から引いた", "replace": { "subtractive && hasLightmap": "subtractive" } },
+  { "name": "Baked Indirect の床でも、光を引いた", "replace": { "subtractive && hasLightmap": "hasLightmap" } },
+  { "name": "Subtractive の床に、主光源の光をもう一度足した", "replace": { "return Subtract(baked, normal, shadow) * albedo;": "return (Subtract(baked, normal, shadow) + GetDirect(normal) * shadow) * albedo;" } },
+  { "name": "主光源の光に影を掛け忘れた", "replace": { "GetDirect(normal) * shadow)": "GetDirect(normal))" } },
+  { "name": "焼いた光に、面の色を掛け忘れた", "replace": { "(baked + GetDirect(normal) * shadow) * albedo": "baked + GetDirect(normal) * shadow * albedo" } },
+  { "name": "主光源の光を足し忘れた", "replace": { "(baked + GetDirect(normal) * shadow) * albedo": "baked * albedo" } },
+  { "name": "Subtractive で、面の色を掛け忘れた", "replace": { "Subtract(baked, normal, shadow) * albedo": "Subtract(baked, normal, shadow)" } }
+]

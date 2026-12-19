@@ -1,0 +1,20 @@
+[
+  { "name": "成分の符号を取り忘れた", "replace": { "MathF.Abs(component)": "component" } },
+  { "name": "Blend Offset を引き忘れた", "replace": { "MathF.Abs(component) - BlendOffset": "MathF.Abs(component)" } },
+  { "name": "Blend Offset を足した", "replace": { "MathF.Abs(component) - BlendOffset": "MathF.Abs(component) + BlendOffset" } },
+  { "name": "引いた後の負の値を、0 にしていない", "replace": { "MathF.Max(MathF.Abs(component) - BlendOffset, 0)": "(MathF.Abs(component) - BlendOffset)" } },
+  { "name": "Blend Offset より小さい成分も、Blend Offset まで残した", "replace": { "MathF.Max(MathF.Abs(component) - BlendOffset, 0)": "MathF.Max(MathF.Abs(component), BlendOffset)" } },
+  { "name": "高さを掛け忘れた", "replace": { "weight *= 1 + (height - 1) * HeightStrength;": "" } },
+  { "name": "高さをそのまま掛けて、強さを使わなかった", "replace": { "1 + (height - 1) * HeightStrength": "height" } },
+  { "name": "高さに強さを掛けただけの値を、重みに掛けた", "replace": { "1 + (height - 1) * HeightStrength": "height * HeightStrength" } },
+  { "name": "低い所ほど、重みを大きくした", "replace": { "(height - 1) * HeightStrength": "(1 - height) * HeightStrength" } },
+  { "name": "高さを、何乗かした後に掛けた", "replace": { "weight *= 1 + (height - 1) * HeightStrength;\n        return MathF.Pow(weight, BlendExponent);": "return MathF.Pow(weight, BlendExponent)\n            * (1 + (height - 1) * HeightStrength);" } },
+  { "name": "何乗かするのを忘れた", "replace": { "MathF.Pow(weight, BlendExponent)": "weight" } },
+  { "name": "重みに指数を掛けただけにした", "replace": { "MathF.Pow(weight, BlendExponent)": "weight * BlendExponent" } },
+  { "name": "合計で割り忘れた", "replace": { "new Vector3(x / sum, y / sum, z / sum)": "new Vector3(x, y, z)" } },
+  { "name": "合計ではなく、一番大きい値で割った", "replace": { "x + y + z": "MathF.Max(x, MathF.Max(y, z))" } },
+  { "name": "合計に Z を入れ忘れた", "replace": { "x + y + z": "x + y + 0.0001f" } },
+  { "name": "Z の重みを、一番大きい値の候補に入れ忘れた", "replace": { "MathF.Max(weights.Y, weights.Z)": "weights.Y" } },
+  { "name": "0.9 と同じ重みも、混ざるとした", "replace": { "largest < 0.9f": "largest <= 0.9f" } },
+  { "name": "混ざる画素と、ほぼ1つの画素を逆にした", "replace": { "largest < 0.9f": "largest >= 0.9f" } }
+]

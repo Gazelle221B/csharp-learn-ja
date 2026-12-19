@@ -1,0 +1,17 @@
+[
+  { "name": "最後の命令でも、上限の数を渡した", "replace": { "Math.Min(max, total - start)": "max" } },
+  { "name": "残りではなく、全部の数と比べた", "replace": { "Math.Min(max, total - start)": "Math.Min(max, total)" } },
+  { "name": "半端な残りを描き忘れた", "replace": { "start < total": "start + max <= total" } },
+  { "name": "ちょうど割り切れるとき、0 個の命令を足した", "replace": { "start < total": "start <= total" } },
+  { "name": "次のはじめの位置を、1つ飛ばした", "replace": { "start += max": "start += max + 1" } },
+  { "name": "どの命令でも、はじめの球から読んだ", "replace": { "balls[batch.Start + i]": "balls[i]" } },
+  { "name": "物ごとの色がない球を、黒にした", "replace": { "ball.Tint ?? materialTint": "ball.Tint ?? 0" } },
+  { "name": "どの球にも、マテリアルの色を使った", "replace": { "ball.Tint ?? materialTint": "materialTint" } },
+  { "name": "物ごとの色に、マテリアルの色を掛けた", "replace": { "ball.Tint ?? materialTint": "(ball.Tint ?? 1) * materialTint" } },
+  { "name": "Linear のとき、色を直し忘れた", "replace": { "linear ? ToLinear(tint) : tint": "tint" } },
+  { "name": "Gamma のときにも、色を直した", "replace": { "linear ? ToLinear(tint) : tint": "ToLinear(tint)" } },
+  { "name": "番号を決めずに、いつも 0 行目の位置を読んだ", "replace": { "table[id].X": "table[0].X" } },
+  { "name": "番号を決めずに、いつも 0 行目の色を読んだ", "replace": { "table[id].Tint": "table[0].Tint" } },
+  { "name": "色だけ、1つ隣の行を読んだ", "replace": { "table[id].Tint": "table[(id + 1) % table.Length].Tint" } },
+  { "name": "形の左端までの長さを引き忘れた", "replace": { "table[id].X - 0.5f": "table[id].X" } }
+]

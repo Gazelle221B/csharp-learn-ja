@@ -1,0 +1,20 @@
+[
+  { "name": "色を 0〜1 に収めていない", "replace": { "Math.Clamp(color.R, 0, 1)": "color.R", "Math.Clamp(color.B, 0, 1)": "color.B" } },
+  { "name": "0 より小さい成分を、そのまま使った", "replace": { "Math.Clamp(color.R, 0, 1)": "MathF.Min(color.R, 1)" } },
+  { "name": "1 より大きい成分を、そのまま使った", "replace": { "Math.Clamp(color.B, 0, 1)": "MathF.Max(color.B, 0)" } },
+  { "name": "赤と青の重みを取り違えた", "replace": { "0.2126f": "0.0722f", "0.0722f": "0.2126f" } },
+  { "name": "三つの成分の平均を明るさにした", "replace": { "* 0.2126f": "/ 3", "* 0.7152f": "/ 3", "* 0.0722f": "/ 3" } },
+  { "name": "斜めの明るさも使って、縁かどうかを決めた", "replace": { "[l.M, l.N, l.E, l.S, l.W]": "[l.M, l.N, l.E, l.S, l.W, l.NE, l.NW, l.SE, l.SW]" } },
+  { "name": "右の明るさを調べ忘れた", "replace": { "[l.M, l.N, l.E, l.S, l.W]": "[l.M, l.N, l.S, l.W]" } },
+  { "name": "二つのしきい値の、小さい方を使った", "replace": { "MathF.Max(ContrastThreshold, RelativeThreshold * highest)": "MathF.Min(ContrastThreshold, RelativeThreshold * highest)" } },
+  { "name": "決まったしきい値だけを使った", "replace": { "MathF.Max(ContrastThreshold, RelativeThreshold * highest)": "ContrastThreshold" } },
+  { "name": "割合のしきい値だけを使った", "replace": { "MathF.Max(ContrastThreshold, RelativeThreshold * highest)": "RelativeThreshold * highest" } },
+  { "name": "しきい値と同じ差も飛ばした", "replace": { "GetContrast(l) < threshold": "GetContrast(l) <= threshold" } },
+  { "name": "上下左右の重みを2倍にし忘れた", "replace": { "2 * (l.N + l.E + l.S + l.W)": "(l.N + l.E + l.S + l.W)" } },
+  { "name": "合計を 8 で割った", "replace": { "/ 12;": "/ 8;" } },
+  { "name": "差の大きさにせず、負のまま使った", "replace": { "MathF.Abs(average - l.M)": "(average - l.M)" } },
+  { "name": "明るさの差で割り忘れた", "replace": { "MathF.Abs(average - l.M) / GetContrast(l)": "MathF.Abs(average - l.M)" } },
+  { "name": "割った値を 1 で止めていない", "replace": { "MathF.Min(ratio, 1)": "ratio" } },
+  { "name": "最後の二乗を忘れた", "replace": { "blend * blend * Subpixel": "blend * Subpixel" } },
+  { "name": "Subpixel Blending を掛け忘れた", "replace": { "blend * blend * Subpixel": "blend * blend" } }
+]

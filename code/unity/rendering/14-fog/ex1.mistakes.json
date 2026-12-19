@@ -1,0 +1,19 @@
+[
+  { "name": "始まりより手前を 1 で止めていない", "replace": { "Math.Clamp((End - z) / (End - Start), 0, 1)": "Math.Max((End - z) / (End - Start), 0)" } },
+  { "name": "終わりより奥を 0 で止めていない", "replace": { "Math.Clamp((End - z) / (End - Start), 0, 1)": "Math.Min((End - z) / (End - Start), 1)" } },
+  { "name": "霧の割合を返した", "replace": { "(End - z) / (End - Start)": "(z - Start) / (End - Start)" } },
+  { "name": "始まりを引かずに割った", "replace": { "/ (End - Start)": "/ End" } },
+  { "name": "始まりを無視して、近い面から霧を掛けた", "replace": { "(End - z) / (End - Start)": "(End - Start - z) / (End - Start)" } },
+  { "name": "Exponential で 0.83 を掛け忘れた", "replace": { "-RootLn2 * Density * z": "-Density * z" } },
+  { "name": "ln 2 の平方根を取らずに掛けた", "replace": { "-RootLn2 * Density * z": "-RootLn2 * RootLn2 * Density * z" } },
+  { "name": "Exponential の負の符号を忘れた", "replace": { "MathF.Exp(-RootLn2": "MathF.Exp(RootLn2" } },
+  { "name": "e の代わりに 2 を底にした", "replace": { "MathF.Exp(-RootLn2 * Density * z)": "MathF.Pow(2, -RootLn2 * Density * z)" } },
+  { "name": "二乗を忘れた", "replace": { "-(x * x)": "-x" } },
+  { "name": "z だけを二乗した", "replace": { "-(x * x)": "-(x * z)" } },
+  { "name": "二乗にも 0.83 を掛けた", "replace": { "-(x * x)": "-RootLn2 * (x * x)" } },
+  { "name": "負にしてから二乗した", "replace": { "-(x * x)": "(-x * -x)" } },
+  { "name": "オフのとき、霧の色だけにした", "replace": { "return 1;": "return 0;" } },
+  { "name": "物と霧の割合を逆にした", "replace": { "color * factor + fogColor * (1 - factor)": "color * (1 - factor) + fogColor * factor" } },
+  { "name": "霧の色をそのまま足した", "replace": { "fogColor * (1 - factor)": "fogColor" } },
+  { "name": "物の色を薄めただけで、霧の色を足していない", "replace": { "color * factor + fogColor * (1 - factor)": "color * factor" } }
+]

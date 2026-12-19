@@ -1,0 +1,18 @@
+[
+  { "name": "ピントの距離を引き忘れた", "replace": { "(depth - FocusDistance)": "depth" } },
+  { "name": "奥を負、手前を正にした", "replace": { "(depth - FocusDistance)": "(FocusDistance - depth)" } },
+  { "name": "範囲で割り忘れた", "replace": { "(depth - FocusDistance) / FocusRange": "(depth - FocusDistance)" } },
+  { "name": "範囲の代わりに、ピントの距離で割った", "replace": { "/ FocusRange": "/ FocusDistance" } },
+  { "name": "手前も奥も、正の値にした", "replace": { "Math.Clamp(coc, -1, 1)": "MathF.Min(MathF.Abs(coc), 1)" } },
+  { "name": "手前を 0 で止めた", "replace": { "Math.Clamp(coc, -1, 1)": "Math.Clamp(coc, 0, 1)" } },
+  { "name": "奥を 1 で止めていない", "replace": { "Math.Clamp(coc, -1, 1)": "MathF.Max(coc, -1)" } },
+  { "name": "手前を −1 で止めていない", "replace": { "Math.Clamp(coc, -1, 1)": "MathF.Min(coc, 1)" } },
+  { "name": "ボケの大きさを掛けてから、−1〜1 に収めた", "replace": { "Math.Clamp(coc, -1, 1) * BokehRadius": "Math.Clamp(coc * BokehRadius, -1, 1)" } },
+  { "name": "ボケの大きさを掛け忘れた", "replace": { "Math.Clamp(coc, -1, 1) * BokehRadius": "Math.Clamp(coc, -1, 1)" } },
+  { "name": "CoC を割合に戻さずに色にした", "replace": { "coc / MathF.Max(BokehRadius, 0.0001f)": "coc" } },
+  { "name": "ボケの大きさが 0 のときに、そのまま割った", "replace": { "MathF.Max(BokehRadius, 0.0001f)": "BokehRadius" } },
+  { "name": "手前と奥の色を逆にした", "replace": { "c < 0 ?": "c > 0 ?" } },
+  { "name": "手前の赤を、負のまま書いた", "replace": { "new Color(-c, 0, 0)": "new Color(c, 0, 0)" } },
+  { "name": "手前も白で見せた", "replace": { "new Color(-c, 0, 0)": "new Color(-c, -c, -c)" } },
+  { "name": "奥も赤で見せた", "replace": { "new Color(c, c, c)": "new Color(c, 0, 0)" } }
+]
