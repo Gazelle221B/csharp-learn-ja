@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 22
 module:
-  minutes: 180
+  minutes: 190
   level: 上級
   objectives:
     - カメラの表示範囲へ加工済みの画像を配置できる
@@ -62,7 +62,7 @@ import RuntimeShadowscsSource from '../../../../../unity/Assets/CustomSRP/14-mul
 import RuntimeShadowshlslSource from '../../../../../unity/Assets/CustomSRP/14-multiple-cameras/Runtime/Shadows.hlsl?raw';
 import RuntimeUIshaderSource from '../../../../../unity/Assets/CustomSRP/14-multiple-cameras/Runtime/UI.shader?raw';
 import RuntimeUnlitshaderSource from '../../../../../unity/Assets/CustomSRP/14-multiple-cameras/Runtime/Unlit.shader?raw';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 
@@ -112,6 +112,71 @@ Jasper Flick の「Multiple Cameras」をもとに、説明、図解、比較用
 ])} />
 
 ![背景を透かすカメラを重ねた比較画面。上のカメラの物と光のにじみが見え、その周りでは下のカメラの場面が見える。](../../../../assets/unity/custom-srp/14-multiple-cameras/overlay.png)
+
+<Exercise
+  id="unity-custom-srp-14-ex1"
+  title="小窓へ画像を置き、下の色を透かす"
+  starter="unity/custom-srp/14-multiple-cameras/ex1.starter.cs"
+  solution="unity/custom-srp/14-multiple-cameras/ex1.cs"
+  hints={[
+    "表示範囲は、画面全体を 1 とした割合です。重ねるときは、上の色に掛ける割合と、下の色に掛ける割合を別々に決めます。どちらの割合も、上の画像の α から求めます。",
+    "GetPixelRect は、X と Width に幅を、Y と Height に高さを掛けます。AddBloom は、光へ強さを掛けて RGB へ足し、α は source の値を使います。GetFactor は、Zero なら 0、One なら 1、OneMinusSrcAlpha なら 1 から α を引いた数です。Blend は、四つの成分すべてで、二つの色へ割合を掛けて足します。Place は、長方形の幅と高さの分だけ繰り返し、左下の位置を足した画素を Blend の結果で書き換えます。",
+  ]}
+>
+
+表示範囲を画素の長方形へ直す `GetPixelRect`、にじみを足す `AddBloom`、混ぜ方から割合を決める `GetFactor`、二つの色を重ねる `Blend`、小窓を画面へ置く `Place` を書いてください。
+
+「画面の中の長方形」は、左端、下端、幅、高さの順です。800×450の右半分は、左端400、幅400になります。「にじみとα」では、光を RGB だけに足します。`何もない背景` のαは0のままなので、下の画像を覆いません。
+
+「重ねた色」の `赤を青へ透かす` は、`One` と `OneMinusSrcAlpha` で重ねた本文の例です。`入れ替える` は `One` と `Zero` なので、上の画像だけが残ります。αも、RGB と同じ割合で混ぜます。`にじみだけの所` はαが0なので、下の青を残したまま光を足します。
+
+最後の二つは、横5、縦4の画面の左から2、下から1の位置へ、横3、縦2の小窓を置いた結果です。上の行から順に表示します。小窓の中では下の青が半分になり、外側は0.80のまま残ります。完成版では `SetViewport` と最終ブレンドの設定が、この二つの仕事を受け持ちます。Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[画面の中の長方形]
+左半分
+ 0 0 400 450
+右半分
+ 400 0 400 450
+課題1の右
+ 600 0 600 600
+小窓
+ 600 200 100 100
+[にじみとα]
+透ける物
+ 0.35 0.30 0.30 α0.50
+何もない背景
+ 0.05 0.20 0.10 α0.00
+[重ねた色]
+赤を青へ透かす
+ 0.50 0.00 0.50 α1.00
+入れ替える
+ 0.50 0.00 0.00 α0.50
+課題2
+ 0.75 0.25 0.00 α1.00
+何も描かない所
+ 0.00 0.00 1.00 α1.00
+αが1の所
+ 0.20 0.40 0.60 α1.00
+にじみだけの所
+ 0.05 0.20 1.10 α1.00
+下のαも半分
+ 0.60 0.20 0.30 α0.75
+[小窓を置いた画面の赤]
+0.00 0.00 0.00 0.00 0.00
+0.00 0.00 0.40 0.50 0.60
+0.00 0.00 0.10 0.20 0.30
+0.00 0.00 0.00 0.00 0.00
+[小窓を置いた画面の青]
+0.80 0.80 0.80 0.80 0.80
+0.80 0.80 0.40 0.40 0.40
+0.80 0.80 0.40 0.40 0.40
+0.80 0.80 0.80 0.80 0.80
+```
+
+</Exercise>
 
 ## カメラ別に加工と出力先を選ぶ
 
@@ -212,7 +277,75 @@ Unity UIへ映したい場合は、CanvasへRaw Imageを足し、Textureへ同�
 <details><summary>Runtime/UI.shader</summary><Code code={RuntimeUIshaderSource} lang="hlsl" title="Runtime/UI.shader" /></details>
 <details><summary>Runtime/Unlit.shader</summary><Code code={RuntimeUnlitshaderSource} lang="hlsl" title="Runtime/Unlit.shader" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-custom-srp-14-ex2"
+  title="印で物と光を選び、光の番号を詰める"
+  starter="unity/custom-srp/14-multiple-cameras/ex2.starter.cs"
+  solution="unity/custom-srp/14-multiple-cameras/ex2.cs"
+  hints={[
+    "印は、桁ごとの小さなスイッチです。二つの印を桁ごとに比べ、両方とも 1 の桁が残るかを見ます。光の一覧から外す光があると、後ろの光の番号も変わります。",
+    "HasCommon は、& の結果が 0 でないかを調べます。Encode は、下の 16 桁を 0xFFFF との & で残し、上の 16 桁を >> で下へ動かします。Decode は、Y を << で 16 桁上へ戻し、| で X と合わせます。IsUsed は、Mask Lights がオフなら true、オンなら光とカメラの HasCommon です。MakeIndexMap は、平行光と使わない光に −1 を入れ、残りにだけ 0 から順の番号を入れます。GetLights は、IsUsed と、光と物の HasCommon が両方成り立つ光を選びます。",
+  ]}
+>
+
+共通の印を調べる `HasCommon`、32個の印を二つの数へ分ける `Encode` と元へ戻す `Decode`、カメラが使う光かを調べる `IsUsed`、近くの光の番号を詰める `MakeIndexMap`、物に届く光を選ぶ `GetLights` を書いてください。
+
+「共通の印があるか」は、同じ桁が両方とも1の所を探します。`カメラ01 物B10` には共通の印がないので、映りません。32番目の印も、ほかと同じように使えます。
+
+「光の印を分けて渡す」の8文字は、32桁を4桁ずつ一文字にまとめた表し方です。下の行が、シェーダーへ渡す二つの数です。下の16桁を先に、上の16桁を後に入れます。小数の型でも、16桁ずつなら一桁も失わずに戻せます。
+
+「近くの光の番号」は、赤（01）、太陽（10）、青（10）、白（11）の順に並んだ光へ付ける番号です。平行光の太陽と、カメラが使わない光は−1です。右カメラの青は、外れた赤の番号を詰めるので0になります。Mask Lights がオフなら、カメラの印で光を外しません。
+
+「物に届く光」は、カメラが使い、物とも共通の印がある光です。平行光もここには入ります。`右 物01` は右カメラに映りませんが、白い光とは印が重なるので、その光を遮って影を落とせます。完成版では、物と光の印をシェーダーで比べ、光の一覧と番号は `Lighting.cs` で作ります。Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[共通の印があるか]
+カメラ01 物A01 ある
+カメラ01 物B10 ない
+カメラ01 物C11 ある
+カメラ11 物B10 ある
+印なし ない
+32番目どうし ある
+[光の印を分けて渡す]
+00000001 戻す00000001
+ 1 0
+00018000 戻す00018000
+ 32768 1
+80000001 戻す80000001
+ 1 32768
+FFFFFFFF 戻すFFFFFFFF
+ 65535 65535
+[近くの光の番号]
+左カメラ01
+ 0 -1 -1 1
+右カメラ10
+ -1 -1 0 1
+右 Mask Lightsオフ
+ 0 -1 1 2
+[物に届く光]
+左 物11 映る
+ 光[赤 白]
+右 物11 映る
+ 光[太陽 青 白]
+右 物01 映らない
+ 光[白]
+オフ 物11 映る
+ 光[赤 太陽 青 白]
+オフ 物01 映る
+ 光[赤 白]
+オフ 物10 映らない
+ 光[太陽 青 白]
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. 1200×600の出力を左右に二分するとき、右のViewport Rectと、右へ置く長方形の画素数を答えてください。
 2. 乗算済みの上のRGBが `(0,0.25,0)`、αが0.25、下が `(1,0,0)` です。OneとOneMinusSrcAlphaで重ねたRGBはいくつですか。

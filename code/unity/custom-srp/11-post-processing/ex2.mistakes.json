@@ -1,0 +1,20 @@
+[
+  { "name": "取り出すための、最初の半分の画像を忘れた", "replace": { "width = camera.Width / 2, height = camera.Height / 2": "width = camera.Width, height = camera.Height" } },
+  { "name": "段の数を、16 で止め忘れた", "replace": { "Math.Clamp(maxIterations, 0, 16)": "maxIterations" } },
+  { "name": "下限 0 を、1 に直し忘れた", "replace": { "Math.Max(limit, 1)": "limit" } },
+  { "name": "下限と同じ大きさの段を、作らなかった", "replace": { "width < smallest || height < smallest": "width <= smallest || height <= smallest" } },
+  { "name": "高さを、下限と比べ忘れた", "replace": { "width < smallest || height < smallest": "width < smallest" } },
+  { "name": "幅を、下限と比べ忘れた", "replace": { "width < smallest || height < smallest": "height < smallest" } },
+  { "name": "縦も横も下限より小さくなるまで、続けた", "replace": { "width < smallest || height < smallest": "width < smallest && height < smallest" } },
+  { "name": "画素の中心ではなく、左端から読んだ", "replace": { "float center = (i + 0.5f) / result.Length": "float center = (float)i / result.Length" } },
+  { "name": "2 画素おきではなく、隣の画素を読んだ", "replace": { "(k - 4) * 2f / image.Length": "(k - 4) * 1f / image.Length" } },
+  { "name": "中央より右だけを読んだ", "replace": { "(k - 4) * 2f": "k * 2f" } },
+  { "name": "重みを使わず、9 点を同じ割合で混ぜた", "replace": { "center + offset) * weights[k]": "center + offset) / 9" } },
+  { "name": "一番小さい段だけを広げ、途中の段を足さなかった", "replace": { "combined[x] += levels[i][x];": "combined[x] += 0;" } },
+  { "name": "一つ前の結果ではなく、その段の一つ小さい画像だけを広げた", "replace": { "Enlarge(light, levels[i].Length)": "Enlarge(levels[i + 1], levels[i].Length)" } },
+  { "name": "一番小さい段を、二回足した", "replace": { "int i = levels.Count - 2": "int i = levels.Count - 1" } },
+  { "name": "一番大きい段を、足し忘れた", "replace": { "i >= 0; i--": "i > 0; i--" } },
+  { "name": "最後の段で、強さを掛け忘れた", "replace": { "result[x] * intensity": "result[x]" } },
+  { "name": "元の色にも、強さを掛けた", "replace": { "source[x] + result[x] * intensity": "(source[x] + result[x]) * intensity" } },
+  { "name": "元の色を足さず、にじみだけを返した", "replace": { "source[x] + result[x] * intensity": "result[x] * intensity" } }
+]

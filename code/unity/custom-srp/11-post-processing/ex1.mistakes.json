@@ -1,0 +1,19 @@
+[
+  { "name": "境目を、Linear に直し忘れた", "replace": { "ToLinear(MathF.Max(threshold, 0))": "MathF.Max(threshold, 0)" } },
+  { "name": "負の境目を、0 にし忘れた", "replace": { "MathF.Max(threshold, 0)": "threshold" } },
+  { "name": "曲線の幅に、境目を掛け忘れた", "replace": { "value * Math.Clamp(knee, 0, 1)": "Math.Clamp(knee, 0, 1)" } },
+  { "name": "1 を超える Knee を、1 で止め忘れた", "replace": { "Math.Clamp(knee, 0, 1)": "MathF.Max(knee, 0)" } },
+  { "name": "負の Knee を、0 にし忘れた", "replace": { "Math.Clamp(knee, 0, 1)": "MathF.Min(knee, 1)" } },
+  { "name": "曲線を、境目の手前から始めなかった", "replace": { "width - value, 2 * width": "-value, 2 * width" } },
+  { "name": "曲線の幅を、境目の片側だけにした", "replace": { "2 * width": "width" } },
+  { "name": "二乗に掛ける数を、4 分の 1 にし忘れた", "replace": { "0.25f / (width + Smallest)": "1 / (width + Smallest)" } },
+  { "name": "明るさに、三つの平均を使った", "replace": { "MathF.Max(color.R, MathF.Max(color.G, color.B))": "(color.R + color.G + color.B) / 3" } },
+  { "name": "明るさを求めるときに、青を見なかった", "replace": { "MathF.Max(color.R, MathF.Max(color.G, color.B))": "MathF.Max(color.R, color.G)" } },
+  { "name": "曲線の始まりより暗い、負の値を 0 にし忘れた", "replace": { "Math.Clamp(brightness + Offset, 0, Width)": "MathF.Min(brightness + Offset, Width)" } },
+  { "name": "曲線の終わりで、値を止め忘れた", "replace": { "Math.Clamp(brightness + Offset, 0, Width)": "MathF.Max(brightness + Offset, 0)" } },
+  { "name": "曲線の値を、二乗し忘れた", "replace": { "soft * soft * Scale": "soft * Scale" } },
+  { "name": "曲線を使わず、境目で折れ曲がったままにした", "replace": { "MathF.Max(soft, brightness - Value)": "MathF.Max(0, brightness - Value)" } },
+  { "name": "二つのうち、小さい方を残した", "replace": { "MathF.Max(soft, brightness - Value)": "MathF.Min(soft, brightness - Value)" } },
+  { "name": "明るさで割らず、残す量をそのまま掛けた", "replace": { "kept / MathF.Max(brightness, Smallest)": "kept" } },
+  { "name": "明るさが 0 のときも、そのまま割った", "replace": { "kept / MathF.Max(brightness, Smallest)": "kept / brightness" } }
+]

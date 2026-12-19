@@ -1,0 +1,20 @@
+[
+  { "name": "一画素の高さにも、画像の幅を使った", "replace": { "1f / size.Height": "1f / size.Width" } },
+  { "name": "1 で割る値と、画素数の順を入れ替えた", "replace": { "1f / size.Width, 1f / size.Height,\n            size.Width, size.Height": "size.Width, size.Height,\n            1f / size.Width, 1f / size.Height" } },
+  { "name": "混ぜずに、左下の画素をそのまま読んだ", "replace": { "return low * (1 - v) + high * v;": "return Get(left, bottom);" } },
+  { "name": "縦には混ぜず、下の行だけを使った", "replace": { "low * (1 - v) + high * v": "low" } },
+  { "name": "位置に合わせず、四画素をいつも同じ割合で混ぜた", "replace": { "float u = x - left, v = y - bottom;": "float u = 0.5f, v = 0.5f;" } },
+  { "name": "横と縦の割合を、取り違えた", "replace": { "float u = x - left, v = y - bottom;": "float u = y - bottom, v = x - left;" } },
+  { "name": "上と下の行の割合を、逆にした", "replace": { "low * (1 - v) + high * v": "low * v + high * (1 - v)" } },
+  { "name": "右上の画素の代わりに、右下の画素を混ぜた", "replace": { "Get(left + 1, bottom + 1)": "Get(left + 1, bottom)" } },
+  { "name": "混ぜてから、仕上げた", "replace": { "= Reinhard(source.Pixels[y, x]);": "= source.Pixels[y, x];", "= image.Read(": "= Reinhard(image.Read(", "GetPosition(y, height, output.Height));": "GetPosition(y, height, output.Height)));" } },
+  { "name": "仕上げずに、拡大や縮小だけをした", "replace": { "= Reinhard(source.Pixels[y, x]);": "= source.Pixels[y, x];" } },
+  { "name": "混ぜる前と後の、両方で仕上げた", "replace": { "= image.Read(": "= Reinhard(image.Read(", "GetPosition(y, height, output.Height));": "GetPosition(y, height, output.Height)));" } },
+  { "name": "にじみの最初の段を、いつも途中の画像から決めた", "replace": { "ignoreRenderScale ? output : buffer": "buffer" } },
+  { "name": "Ignore Render Scale のオンとオフを、逆にした", "replace": { "ignoreRenderScale ? output : buffer": "ignoreRenderScale ? buffer : output" } },
+  { "name": "にじみの最初の段を、半分にし忘れた", "replace": { "size.Width / 2, size.Height / 2": "size.Width, size.Height" } },
+  { "name": "大きさが同じでも、バイキュービックを使った", "replace": { "source == output || mode == Bicubic.Off": "mode == Bicubic.Off" } },
+  { "name": "UpOnly でも、縮めるときに使った", "replace": { "mode == Bicubic.UpAndDown || source.Width < output.Width\n            || source.Height < output.Height": "true" } },
+  { "name": "UpOnly で、横に広げるかだけを調べた", "replace": { "source.Width < output.Width\n            || source.Height < output.Height": "source.Width < output.Width" } },
+  { "name": "UpOnly で、縦横とも広げるときだけ使った", "replace": { "source.Width < output.Width\n            || source.Height < output.Height": "source.Width < output.Width\n            && source.Height < output.Height" } }
+]

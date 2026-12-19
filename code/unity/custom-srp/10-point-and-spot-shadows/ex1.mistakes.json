@@ -1,0 +1,20 @@
+[
+  { "name": "画像を読む位置を、W で割り忘れた", "replace": { "atlas.X / atlas.W, atlas.Y / atlas.W": "atlas.X, atlas.Y" } },
+  { "name": "深さだけ、W で割り忘れた", "replace": { "atlas.Z / atlas.W": "atlas.Z" } },
+  { "name": "−1〜1 の横の値を、0〜1 に直し忘れた", "replace": { "(clip.X + clip.W) * 0.5f": "clip.X" } },
+  { "name": "−1〜1 の縦の値を、0〜1 に直し忘れた", "replace": { "(clip.Y + clip.W) * 0.5f": "clip.Y" } },
+  { "name": "深さを、0〜1 に直し忘れた", "replace": { "(clip.Z + clip.W) * 0.5f": "clip.Z" } },
+  { "name": "列の番号に、W を掛け忘れた", "replace": { "column * clip.W": "column" } },
+  { "name": "行の番号に、W を掛け忘れた", "replace": { "row * clip.W": "row" } },
+  { "name": "列と行を、取り違えた", "replace": { "column * clip.W": "row * clip.W", "row * clip.W": "column * clip.W" } },
+  { "name": "一辺の分割数で、割り忘れた", "replace": { "x / split, y / split": "x, y" } },
+  { "name": "深さまで、分割数で割った", "replace": { "y / split, z, clip.W": "y / split, z / split, clip.W" } },
+  { "name": "W が 0 の点も、割って読んだ", "replace": { "atlas.W <= 0": "atlas.W < 0" } },
+  { "name": "光の後ろの点も、読んだ", "replace": { "atlas.W <= 0": "atlas.W == 0" } },
+  { "name": "読まない点で、null ではなく 0 の位置を返した", "replace": { "return null;": "return new Vector3(0, 0, 0);" } },
+  { "name": "面から光源へ向かう矢印で選んだ", "replace": { "surface - light": "light - surface" } },
+  { "name": "絶対値にせず、成分を比べた", "replace": { "MathF.Abs(ray.X)": "ray.X", "MathF.Abs(ray.Y)": "ray.Y", "MathF.Abs(ray.Z)": "ray.Z" } },
+  { "name": "前後の成分を、上下の成分と比べ忘れた", "replace": { "z >= x && z >= y": "z >= x" } },
+  { "name": "Z が同じ大きさのときに、前後を選ばなかった", "replace": { "z >= x && z >= y": "z > x && z > y" } },
+  { "name": "X と Y が同じ大きさのときに、左右を選んだ", "replace": { "y >= x) return": "y > x) return" } }
+]

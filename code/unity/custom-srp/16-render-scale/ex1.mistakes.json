@@ -1,0 +1,20 @@
+[
+  { "name": "Scene ビューにも、カメラの倍率を使った", "replace": { "Type == CameraType.SceneView || Type == CameraType.Preview": "Type == CameraType.Preview" } },
+  { "name": "材質のプレビューにも、カメラの倍率を使った", "replace": { "Type == CameraType.SceneView || Type == CameraType.Preview": "Type == CameraType.SceneView" } },
+  { "name": "反射用のカメラも、倍率 1 にした", "replace": { "Type == CameraType.SceneView || Type == CameraType.Preview": "Type != CameraType.Game" } },
+  { "name": "Inherit で、全体ではなくカメラの倍率を使った", "replace": { "float scale = pipeline;": "float scale = Scale;" } },
+  { "name": "Multiply で、掛けずに足した", "replace": { "scale = pipeline * Scale;": "scale = pipeline + Scale;" } },
+  { "name": "Override でも、全体の倍率を掛けた", "replace": { "ScaleMode.Override) scale = Scale;": "ScaleMode.Override) scale = pipeline * Scale;" } },
+  { "name": "選んだ倍率を、範囲へ収め忘れた", "replace": { "return Math.Clamp(scale, CameraBuffer.Min, CameraBuffer.Max);": "return scale;" } },
+  { "name": "掛ける前の全体の倍率だけを、範囲へ収めた", "replace": { "float scale = pipeline;": "pipeline = Math.Clamp(pipeline, CameraBuffer.Min, CameraBuffer.Max);\n        float scale = pipeline;", "return Math.Clamp(scale, CameraBuffer.Min, CameraBuffer.Max);": "return scale;" } },
+  { "name": "大きさを求める所で、倍率を範囲へ収め忘れた", "replace": { "        scale = Math.Clamp(scale, Min, Max);\n": "" } },
+  { "name": "1 に近い倍率を、1 にそろえ忘れた", "replace": { "        if (scale >= 0.99f && scale <= 1.01f) scale = 1;\n": "" } },
+  { "name": "0.99 ちょうどを、1 にそろえなかった", "replace": { "scale >= 0.99f": "scale > 0.99f" } },
+  { "name": "1.01 ちょうどを、1 にそろえなかった", "replace": { "scale <= 1.01f": "scale < 1.01f" } },
+  { "name": "高さに、倍率を掛け忘れた", "replace": { "(int)(output.Height * scale)": "output.Height" } },
+  { "name": "小数部分を落とさず、切り上げた", "replace": { "(int)(output.Width * scale)": "(int)MathF.Ceiling(output.Width * scale)", "(int)(output.Height * scale)": "(int)MathF.Ceiling(output.Height * scale)" } },
+  { "name": "幅の下限 1 を、付け忘れた", "replace": { "Math.Max(1, (int)(output.Width * scale))": "(int)(output.Width * scale)" } },
+  { "name": "高さの下限 1 を、付け忘れた", "replace": { "Math.Max(1, (int)(output.Height * scale))": "(int)(output.Height * scale)" } },
+  { "name": "画素数ではなく、幅だけの割合を求めた", "replace": { "size.Width * size.Height;": "size.Width;", "pixels / (output.Width * output.Height)": "pixels / output.Width" } },
+  { "name": "割合の割る数と割られる数を、逆にした", "replace": { "pixels / (output.Width * output.Height)": "output.Width * output.Height / pixels" } }
+]

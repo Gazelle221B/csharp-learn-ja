@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 23
 module:
-  minutes: 180
+  minutes: 190
   level: 上級
   objectives:
     - 粒ごとの色とコマの間の混色を描ける
@@ -67,7 +67,7 @@ import RuntimeShadowscsSource from '../../../../../unity/Assets/CustomSRP/15-par
 import RuntimeShadowshlslSource from '../../../../../unity/Assets/CustomSRP/15-particles/Runtime/Shadows.hlsl?raw';
 import RuntimeUIshaderSource from '../../../../../unity/Assets/CustomSRP/15-particles/Runtime/UI.shader?raw';
 import RuntimeUnlitshaderSource from '../../../../../unity/Assets/CustomSRP/15-particles/Runtime/Unlit.shader?raw';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 
@@ -106,6 +106,62 @@ RendererのCustom Vertex Streamsは、粒からどの値を頂点へ渡すかの
 混色には `lerp(a,b,t)` を使います。これは `a × (1−t) + b × t` の省略です。割合0なら最初のコマだけ、1なら次のコマだけです。RGBとαを一緒に混ぜてから、材質と頂点の色を掛けます。
 
 ![フリップブックの比較画面。左に一枚のコマの橙色の雲、右に青と橙のコマを混ぜた青みのある灰色の雲が並び、模様も途中の見た目へ変わっている。](../../../../assets/unity/custom-srp/15-particles/flipbook.png)
+
+<Exercise
+  id="unity-custom-srp-15-ex1"
+  title="二枚のコマを混ぜ、粒の色を掛ける"
+  starter="unity/custom-srp/15-particles/ex1.starter.cs"
+  solution="unity/custom-srp/15-particles/ex1.cs"
+  hints={[
+    "混ぜる計算と掛ける計算を、順に使います。コマ同士は割合で混ぜ、材質と粒の色は掛けます。どちらも、α を RGB と同じように扱います。",
+    "Lerp は、from に 1 から t を引いた数を、to に t を掛けて足します。MixFrames は、FlipbookBlending がオフなら今のコマを返し、オンなら四つの成分を Lerp で混ぜます。Multiply は、四つの成分を同じ成分どうしで掛けます。GetColor は、画像と材質の色を Multiply で掛け、VertexColors がオンなら、その結果へ頂点の色も掛けます。",
+  ]}
+>
+
+二つの値を割合で混ぜる `Lerp`、二枚のコマを混ぜる `MixFrames`、二つの色を成分ごとに掛ける `Multiply`、粒の地の色を作る `GetColor` を書いてください。
+
+「赤と青のコマ」の `割合0.25` は、上の図と同じ `(0.75, 0, 0.25)` です。割合0なら今のコマ、1なら次のコマになります。「雲と煙のコマ」では、αも RGB と同じ割合で混ぜます。`混ぜない設定` は、Flipbook Blending をオフにした材質です。今のコマだけを使います。
+
+「地の色」の `本文のα` は、画像の0.8と粒の0.5を掛けた0.4です。`三つを掛ける` は、画像、材質、頂点の色を成分ごとに掛けます。材質の緑は2なので、掛けた結果が元の画像より明るくなることもあります。`頂点の色がオフ` は、Vertex Colors を使わない材質です。`消えかけの粒` は、RGB が残っていてもαが0です。
+
+「混ぜてから掛ける」は、用意した `Draw` の結果です。二枚のコマを混ぜてから、材質と頂点の色を掛けます。粒のシェーダーも、画素ごとに同じ順で地の色を作ります。Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[赤と青のコマ]
+割合0.00
+ 1.00 0.00 0.00 α1.000
+割合0.25
+ 0.75 0.00 0.25 α1.000
+割合0.75
+ 0.25 0.00 0.75 α1.000
+割合1.00
+ 0.00 0.00 1.00 α1.000
+[雲と煙のコマ]
+割合0.30
+ 0.62 0.46 0.44 α0.660
+混ぜない設定
+ 0.80 0.40 0.20 α0.900
+[地の色]
+本文のα
+ 1.00 1.00 1.00 α0.400
+三つを掛ける
+ 0.24 0.20 0.08 α0.270
+頂点の色がオフ
+ 0.40 0.80 0.16 α0.675
+消えかけの粒
+ 0.24 0.20 0.08 α0.000
+[混ぜてから掛ける]
+割合0.30
+ 0.19 0.23 0.18 α0.198
+割合0.60
+ 0.13 0.26 0.27 α0.126
+混ぜない設定
+ 0.24 0.20 0.08 α0.270
+```
+
+</Exercise>
 
 ## 近くや交点で粒を薄くする
 
@@ -234,7 +290,76 @@ RendererのCustom Vertex Streamsは、粒からどの値を頂点へ渡すかの
 <details><summary>Runtime/UI.shader</summary><Code code={RuntimeUIshaderSource} lang="hlsl" title="Runtime/UI.shader" /></details>
 <details><summary>Runtime/Unlit.shader</summary><Code code={RuntimeUnlitshaderSource} lang="hlsl" title="Runtime/Unlit.shader" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-custom-srp-15-ex2"
+  title="すき間で粒を薄くし、背景をずらす"
+  starter="unity/custom-srp/15-particles/ex2.starter.cs"
+  solution="unity/custom-srp/15-particles/ex2.cs"
+  hints={[
+    "深度の数は、距離へ直してから引き算します。ニアフェードとソフトパーティクルは、測る距離が違うだけで、始まりと幅から倍率を作る計算は同じです。",
+    "GetEyeDepth は、逆向きの機器なら 1 から引いて向きをそろえ、平行投影と透視投影で式を分けます。Fade は、幅に MathF.Max で下限を付け、始まりを引いた距離をその幅で割り、Math.Clamp で 0〜1 に収めます。SoftFade は、壁から粒までのすき間を Fade に渡します。GetAlpha は、元の α へ二つの倍率を順に掛けます。Distort は、向きへ強さと α を掛け、元の UV へ足します。MixBackground は、α から blend を引いて 0〜1 に収め、粒の色の割合にします。",
+  ]}
+>
+
+深度を距離へ戻す `GetEyeDepth`、距離から倍率を作る `Fade`、壁とのすき間で薄くする `SoftFade`、二つの倍率を使う `GetAlpha`、背景を読む場所をずらす `Distort`、背景と粒の色を混ぜる `MixBackground` を書いてください。
+
+「カメラの近く」は、Near Fade Distance 1、Range 1の倍率です。距離1で0、2で1になります。`幅0` でも0で割らないように、幅は0.001より小さくしません。
+
+「壁までの距離」は、Near 1、Far 11のカメラです。平行投影の0.4と、透視投影の0.88は、どちらも距離5へ戻ります。深度が手前ほど大きい機器では、先に向きをそろえます。
+
+「壁とのすき間」は、壁までの距離から粒までの距離を引いて使います。壁と同じ距離や、壁の奥では0です。`両方で薄める` は、始まり1・幅1のニアフェードと、始まり0・幅1のソフトパーティクルを、α0.8へ順に掛けた結果です。
+
+「背景を読む場所」は、向きに強さとαを掛けて、元の UV へ足します。αが0の縁では、ずれません。「背景と粒の色」の α0.5、Blend 0.1では、粒を0.4、背景を0.6使います。Blend がαより大きければ、粒の色は使いません。この色も、最後に粒のαで画面と重ねます。Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[カメラの近く]
+距離0.5 0.000
+距離1.0 0.000
+距離1.5 0.500
+距離1.8 0.800
+距離2.0 1.000
+距離3.0 1.000
+課題1 0.500
+幅0 0.400
+[壁までの距離]
+平行 0.4 5.000
+平行 逆向き0.6 5.000
+透視 0.88 5.000
+透視 逆向き0.12 5.000
+透視 手前の端 1.000
+透視 奥の端 11.000
+透視 Near0.5 3.548
+[壁とのすき間]
+すき間0.25 0.250
+課題2 0.500
+始まり0.1 0.300
+壁と同じ距離 0.000
+壁の奥 0.000
+離れた粒 1.000
+両方で薄める 0.100
+[背景を読む場所]
+本文の例 0.520 0.500
+課題3 0.510 0.480
+別の場所 0.154 0.798
+α0の縁 0.250 0.750
+[背景と粒の色]
+α0.5 Blend0.1
+ 0.520 0.440 0.560
+α0.5 Blend0.8
+ 0.200 0.400 0.800
+α1 Blend0
+ 1.000 0.500 0.200
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. Near Fade Distanceが1、Rangeが2、粒まで2なら、元のαへ掛ける倍率はいくつですか。
 2. 壁まで6、粒まで5.75、Soft Particles Distanceが0、Rangeが0.5なら、倍率はいくつですか。

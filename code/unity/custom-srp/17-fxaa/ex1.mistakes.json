@@ -1,0 +1,20 @@
+[
+  { "name": "Keep Alpha がオンでも、輝度の平方根を使った", "replace": { "        if (keepAlpha) return color.G;\n": "" } },
+  { "name": "輝度の平方根を、取り忘れた", "replace": { "MathF.Sqrt(Luminance(clamped))": "Luminance(clamped)" } },
+  { "name": "色を 0〜1 に収めずに、輝度を求めた", "replace": { "Luminance(clamped)": "Luminance(color)" } },
+  { "name": "いつも緑を、明るさとして読んだ", "replace": { "if (keepAlpha) return": "return" } },
+  { "name": "最大を選ぶときに、中央を入れ忘れた", "replace": { "MathF.Max(Middle,": "MathF.Max(0," } },
+  { "name": "最小を選ぶときに、中央を入れ忘れた", "replace": { "MathF.Min(Middle,": "MathF.Min(1," } },
+  { "name": "最大を選ぶときに、左右を入れ忘れた", "replace": { "MathF.Max(MathF.Max(Up, Down), MathF.Max(Left, Right))": "MathF.Max(Up, Down)" } },
+  { "name": "最小を選ぶときに、斜めの画素も入れた", "replace": { "return GetHighest() - lowest;": "lowest = MathF.Min(lowest, MathF.Min(MathF.Min(UpRight, DownRight), MathF.Min(DownLeft, UpLeft)));\n        return GetHighest() - lowest;" } },
+  { "name": "二つの境目の、小さい方を使った", "replace": { "MathF.Max(FixedThreshold, relative)": "MathF.Min(FixedThreshold, relative)" } },
+  { "name": "固定の境目だけで、判定した", "replace": { "MathF.Max(FixedThreshold, relative)": "FixedThreshold" } },
+  { "name": "相対の境目だけで、判定した", "replace": { "MathF.Max(FixedThreshold, relative)": "relative" } },
+  { "name": "差が境目と同じときに、飛ばした", "replace": { "luma.GetRange() >= MathF": "luma.GetRange() > MathF" } },
+  { "name": "上下左右と斜めを、同じ重みで平均した", "replace": { "(2 * sides + corners) / 12": "(sides + corners) / 8" } },
+  { "name": "平均との差を、明るさの範囲で割り忘れた", "replace": { "difference / luma.GetRange()": "difference" } },
+  { "name": "平均との差の割合を、1 で止め忘れた", "replace": { "Math.Clamp(difference / luma.GetRange(), 0, 1)": "difference / luma.GetRange()" } },
+  { "name": "滑らかにつなぐ式を、使い忘れた", "replace": { "t * t * (3 - 2 * t)": "t" } },
+  { "name": "滑らかにした値を、二乗し忘れた", "replace": { "smooth * smooth * Strength": "smooth * Strength" } },
+  { "name": "Subpixel Blending の強さを、掛け忘れた", "replace": { "smooth * smooth * Strength": "smooth * smooth" } }
+]

@@ -1,0 +1,19 @@
+[
+  { "name": "長方形の位置に、画面の大きさを掛け忘れた", "replace": { "viewport.X * width, viewport.Y * height": "viewport.X, viewport.Y" } },
+  { "name": "長方形の幅と高さに、掛ける数を取り違えた", "replace": { "viewport.Width * width, viewport.Height * height": "viewport.Width * height, viewport.Height * width" } },
+  { "name": "長方形の下の端に、画面の幅を掛けた", "replace": { "viewport.Y * height": "viewport.Y * width" } },
+  { "name": "長方形の幅の代わりに、右の端を返した", "replace": { "viewport.Width * width,": "(viewport.X + viewport.Width) * width," } },
+  { "name": "ぼかした画像の α も、足した", "replace": { "intensity, source.A)": "intensity, source.A + light.A * intensity)" } },
+  { "name": "元の α ではなく、いつも 1 にした", "replace": { "intensity, source.A)": "intensity, 1)" } },
+  { "name": "にじみの強さを、緑に掛け忘れた", "replace": { "light.G * intensity": "light.G" } },
+  { "name": "Zero でも、前の画像を残した", "replace": { "if (mode == BlendMode.Zero) return 0;": "if (mode == BlendMode.Zero) return 1;" } },
+  { "name": "OneMinusSrcAlpha で、1 から引き忘れた", "replace": { "1 : 1 - alpha": "1 : alpha" } },
+  { "name": "上の色へ、もう一度 α を掛けた", "replace": { "GetFactor(source, upper.A);": "GetFactor(source, upper.A) * upper.A;" } },
+  { "name": "下の画像の α で、残す割合を決めた", "replace": { "GetFactor(destination, upper.A)": "GetFactor(destination, lower.A)" } },
+  { "name": "上と下の混ぜ方を、取り違えた", "replace": { "GetFactor(source, upper.A)": "GetFactor(destination, upper.A)", "GetFactor(destination, upper.A)": "GetFactor(source, upper.A)" } },
+  { "name": "α は混ぜず、上の画像の値にした", "replace": { "upper.A * a + lower.A * b": "upper.A" } },
+  { "name": "長方形の位置を使わず、画面の左下へ置いた", "replace": { "left = (int)rect.X, bottom = (int)rect.Y": "left = 0, bottom = 0" } },
+  { "name": "長方形の横と縦の位置を、取り違えた", "replace": { "left = (int)rect.X, bottom = (int)rect.Y": "left = (int)rect.Y, bottom = (int)rect.X" } },
+  { "name": "小窓の右端の列を、書き忘れた", "replace": { "x < rect.Width": "x < rect.Width - 1" } },
+  { "name": "小窓の上下を、逆さに置いた", "replace": { "image[y, x]": "image[1 - y, x]" } }
+]

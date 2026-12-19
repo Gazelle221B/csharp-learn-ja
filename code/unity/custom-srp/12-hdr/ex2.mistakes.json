@@ -1,0 +1,20 @@
+[
+  { "name": "混ぜる割合を、大きい段と小さい段で逆にした", "replace": { "Lerp(levels[i], light, scatter)": "Lerp(light, levels[i], scatter)" } },
+  { "name": "散乱型でも、段を足した", "replace": { "Lerp(levels[i], light, scatter)": "levels[i] + light" } },
+  { "name": "加算型で、Scatter を掛けて足した", "replace": { ": levels[i] + light;": ": levels[i] + light * scatter;" } },
+  { "name": "Scatter を、0.05〜0.95 に収め忘れた", "replace": { "Math.Clamp(Scatter, 0.05f, 0.95f)": "Scatter" } },
+  { "name": "一番小さい段から戻さず、一番大きい段だけを使った", "replace": { "float light = levels[^1];": "float light = levels[0];" } },
+  { "name": "一番大きい段を、混ぜ忘れた", "replace": { "i >= 0; i--": "i > 0; i--" } },
+  { "name": "小さい段ではなく、大きい段から順に混ぜた", "replace": { "float light = levels[^1];": "float light = levels[0];", "int i = levels.Length - 2; i >= 0; i--": "int i = 1; i < levels.Length; i++" } },
+  { "name": "段同士を混ぜる割合に、Intensity を使った", "replace": { "Math.Clamp(Scatter, 0.05f, 0.95f)": "Math.Clamp(Intensity, 0.05f, 0.95f)" } },
+  { "name": "加算型で、強さを掛け忘れた", "replace": { "source + light * Intensity": "source + light" } },
+  { "name": "取り出さなかった光を、補い忘れた", "replace": { "light + source - Extract(source)": "light" } },
+  { "name": "取り出した光を引かずに、元画像を全部足した", "replace": { "light + source - Extract(source)": "light + source" } },
+  { "name": "散乱型の Intensity を、0.95 で止め忘れた", "replace": { "Math.Clamp(Intensity, 0, 0.95f)": "Intensity" } },
+  { "name": "加算型の Intensity まで、0.95 で止めた", "replace": { "source + light * Intensity": "source + light * MathF.Min(Intensity, 0.95f)" } },
+  { "name": "負の値を、0 にし忘れた", "replace": { "Math.Clamp(value, 0, 60)": "MathF.Min(value, 60)" } },
+  { "name": "60 の上限を、付け忘れた", "replace": { "Math.Clamp(value, 0, 60)": "MathF.Max(value, 0)" } },
+  { "name": "上限の 60 で、割った", "replace": { "limited / (limited + 1)": "limited / 60" } },
+  { "name": "にじみを合わせる前に、画面の範囲へ収めた", "replace": { "ToneMapping.Reinhard(Finish(source, light))": "Finish(ToneMapping.Reinhard(source), light)" } },
+  { "name": "画面の範囲へ、収め忘れた", "replace": { "ToneMapping.Reinhard(Finish(source, light))": "Finish(source, light)" } }
+]

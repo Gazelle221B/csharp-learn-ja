@@ -1,0 +1,20 @@
+[
+  { "name": "中央の列の判定値を、二倍にし忘れた", "replace": { "2 * MathF.Abs(n + s - 2 * m)": "MathF.Abs(n + s - 2 * m)" } },
+  { "name": "横向きと縦向きの判定を、逆にした", "replace": { "horizontal >= vertical": "horizontal < vertical" } },
+  { "name": "判定値が同じときに、縦向きにした", "replace": { "horizontal >= vertical": "horizontal > vertical" } },
+  { "name": "中央との差を比べず、いつも上か右を選んだ", "replace": { "MathF.Abs(back - m) > MathF.Abs(ahead - m)": "false" } },
+  { "name": "中央との差ではなく、明るい方の隣を選んだ", "replace": { "MathF.Abs(back - m) > MathF.Abs(ahead - m)": "back > ahead" } },
+  { "name": "差が同じときに、下か左を選んだ", "replace": { "MathF.Abs(back - m) > MathF": "MathF.Abs(back - m) >= MathF" } },
+  { "name": "両側の間ではなく、中央の画素の上を進んだ", "replace": { "edge.Side * 0.5f": "0" } },
+  { "name": "判定の境目に、差の半分を使った", "replace": { "MathF.Abs(m - edge.Other) * 0.25f": "MathF.Abs(m - edge.Other) * 0.5f" } },
+  { "name": "差が境目と同じときに、止まらず進んだ", "replace": { "MathF.Abs(delta) >= threshold": "MathF.Abs(delta) > threshold" } },
+  { "name": "端が見つからないときに、8 を足し忘れた", "replace": { "distance + 8, delta": "distance, delta" } },
+  { "name": "進む向きを使わず、いつも右か上へ進んだ", "replace": { "direction * distance": "distance" } },
+  { "name": "歩幅を足さず、毎回の距離にした", "replace": { "distance += step;": "distance = step;" } },
+  { "name": "遠い方の端で、量を決めた", "replace": { "ahead.Distance <= back.Distance ? ahead : back": "ahead.Distance <= back.Distance ? back : ahead" } },
+  { "name": "対象の側かどうかを、調べ忘れた", "replace": { "        if ((near.Delta >= 0) == (middle >= average)) return 0;\n": "" } },
+  { "name": "対象の側とその反対側を、取り違えた", "replace": { "(near.Delta >= 0) == (middle >= average)": "(near.Delta >= 0) != (middle >= average)" } },
+  { "name": "近い端までの距離を、遠い端だけで割った", "replace": { "near.Distance / (ahead.Distance + back.Distance)": "near.Distance / MathF.Max(ahead.Distance, back.Distance)" } },
+  { "name": "二つの量の大きい方を選ばず、足した", "replace": { "MathF.Max(nearby, blend)": "(nearby + blend)" } },
+  { "name": "縁を横切らず、縁に沿ってずらした", "replace": { "? Image.Read(x, y + shift) : Image.Read(x + shift, y)": "? Image.Read(x + shift, y) : Image.Read(x, y + shift)" } }
+]
