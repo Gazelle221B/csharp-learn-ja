@@ -1,0 +1,18 @@
+[
+  { "name": "どちらか一つがオンなら、HDR にした", "replace": { "pipeline && camera": "pipeline || camera" } },
+  { "name": "カメラの設定を、見なかった", "replace": { "(pipeline && camera)": "pipeline" } },
+  { "name": "パイプラインの設定を、見なかった", "replace": { "(pipeline && camera)": "camera" } },
+  { "name": "反射を撮るカメラも、二つの設定で決めた", "replace": { "type == CameraType.Reflection || (pipeline && camera)": "pipeline && camera" } },
+  { "name": "HDR の画像でも、1 を超える光を切り捨てた", "replace": { "        if (useHdr) return color;\n": "" } },
+  { "name": "HDR と LDR の扱いを、逆にした", "replace": { "if (useHdr)": "if (!useHdr)" } },
+  { "name": "LDR で、負の値を 0 にし忘れた", "replace": { "Math.Clamp(color.G, 0, 1)": "MathF.Min(color.G, 1)" } },
+  { "name": "LDR で、青の成分を収め忘れた", "replace": { "Math.Clamp(color.B, 0, 1)": "color.B" } },
+  { "name": "重みを付けず、ただの平均にした", "replace": { "1 / (Luminance(point) + 1)": "1" } },
+  { "name": "明るい点ほど、大きい重みにした", "replace": { "1 / (Luminance(point) + 1)": "Luminance(point) + 1" } },
+  { "name": "明るさに 1 を足さずに割った", "replace": { "1 / (Luminance(point) + 1)": "1 / Luminance(point)" } },
+  { "name": "輝度ではなく、最も大きい成分で重みを決めた", "replace": { "Luminance(point) + 1": "MathF.Max(point.R, MathF.Max(point.G, point.B)) + 1" } },
+  { "name": "輝度ではなく、赤だけで重みを決めた", "replace": { "Luminance(point) + 1": "point.R + 1" } },
+  { "name": "重みの合計ではなく、点の数で割った", "replace": { "1 / weightSum": "1f / points.Length" } },
+  { "name": "色に、重みを掛け忘れた", "replace": { "sum += point * weight;": "sum += point;" } },
+  { "name": "中央の点を、飛ばした", "replace": { "in points)": "in points.Skip(1))" } }
+]

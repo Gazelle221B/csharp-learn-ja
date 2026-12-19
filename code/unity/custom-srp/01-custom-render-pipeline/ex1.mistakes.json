@@ -1,0 +1,20 @@
+[
+  { "name": "ちょうど手前の境目にある物を、外した", "replace": { "position.Z >= Near": "position.Z > Near" } },
+  { "name": "ちょうど奥の境目にある物を、外した", "replace": { "position.Z <= Far": "position.Z < Far" } },
+  { "name": "手前の境目を調べ忘れた", "replace": { "position.Z >= Near && position.Z <= Far": "position.Z <= Far" } },
+  { "name": "奥の境目を調べ忘れた", "replace": { "position.Z >= Near && position.Z <= Far": "position.Z >= Near" } },
+  { "name": "左側にある物の、X の符号を取り忘れた", "replace": { "MathF.Abs(position.X)": "position.X" } },
+  { "name": "下側にある物の、Y の符号を取り忘れた", "replace": { "MathF.Abs(position.Y)": "position.Y" } },
+  { "name": "左右と上下の広がりを入れ替えた", "replace": { "* WidthPerDepth": "* HeightPerDepth", "* HeightPerDepth": "* WidthPerDepth" } },
+  { "name": "ちょうど左右の境目にある物を、外した", "replace": { "MathF.Abs(position.X) <= ": "MathF.Abs(position.X) < " } },
+  { "name": "ちょうど上下の境目にある物を、外した", "replace": { "MathF.Abs(position.Y) <= ": "MathF.Abs(position.Y) < " } },
+  { "name": "左右の広がりを、奥行きに関係なく同じ長さにした", "replace": { "position.Z * WidthPerDepth": "WidthPerDepth" } },
+  { "name": "上下の広がりを調べ忘れた", "replace": { "\n            && MathF.Abs(position.Y) <= position.Z * HeightPerDepth": "" } },
+  { "name": "ビットをずらさず、レイヤーの番号のまま比べた", "replace": { "(1 << layer)": "layer" } },
+  { "name": "& の結果が、0 より大きいかを調べた", "replace": { "(1 << layer)) != 0": "(1 << layer)) > 0" } },
+  { "name": "そのレイヤーだけを選んだときしか、選ばれたとしなかった", "replace": { "(CullingMask & (1 << layer)) != 0": "CullingMask == 1 << layer" } },
+  { "name": "選んだレイヤーと、選んでいないレイヤーを逆にした", "replace": { "(1 << layer)) != 0": "(1 << layer)) == 0" } },
+  { "name": "視野かレイヤーのどちらか一方を満たせば、候補に残した", "replace": { "IsInView(position) && IsSelected(layer)": "IsInView(position) || IsSelected(layer)" } },
+  { "name": "視野だけで候補を決めた", "replace": { "IsInView(position) && IsSelected(layer)": "IsInView(position)" } },
+  { "name": "左右と上下の範囲を、Z が 4 のときの長さに固定した", "replace": { "position.Z * WidthPerDepth": "4", "position.Z * HeightPerDepth": "2" } }
+]

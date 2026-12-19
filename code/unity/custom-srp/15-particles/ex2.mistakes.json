@@ -1,0 +1,22 @@
+[
+  { "name": "手前ほど大きい深度の、向きをそろえ忘れた", "replace": { "IsReversed ? 1 - rawDepth : rawDepth": "rawDepth" } },
+  { "name": "平行投影の式を、透視投影にも使った", "replace": { "        return Near * Far / (Far - depth * (Far - Near));": "        return Near + (Far - Near) * depth;" } },
+  { "name": "透視投影の式を、平行投影にも使った", "replace": { "        if (IsOrthographic) return Near + (Far - Near) * depth;\n": "" } },
+  { "name": "平行投影で、Near を足し忘れた", "replace": { "return Near + (Far - Near) * depth": "return (Far - Near) * depth" } },
+  { "name": "透視投影で、Near と Far を取り違えた", "replace": { "Near * Far / (Far - depth * (Far - Near))": "Near * Far / (Near + depth * (Far - Near))" } },
+  { "name": "薄くする始まりを、引き忘れた", "replace": { "(distance - start) / width": "distance / width" } },
+  { "name": "幅で、割り忘れた", "replace": { "(distance - start) / width": "distance - start" } },
+  { "name": "幅の下限を、付け忘れた", "replace": { "MathF.Max(range, SmallestRange)": "range" } },
+  { "name": "倍率を、1 で止め忘れた", "replace": { "Math.Clamp((distance - start) / width, 0, 1)": "MathF.Max((distance - start) / width, 0)" } },
+  { "name": "負の倍率を、0 にし忘れた", "replace": { "Math.Clamp((distance - start) / width, 0, 1)": "MathF.Min((distance - start) / width, 1)" } },
+  { "name": "壁と粒の引き算を、逆にした", "replace": { "Fade(wall - particle, start, range)": "Fade(particle - wall, start, range)" } },
+  { "name": "二つの倍率を掛けず、小さい方だけを使った", "replace": { "alpha * Fade(particle, 1, 1) * SoftFade(wall, particle, 0, 1)": "alpha * MathF.Min(Fade(particle, 1, 1), SoftFade(wall, particle, 0, 1))" } },
+  { "name": "背景をずらす量に、α を掛け忘れた", "replace": { "strength * alpha": "strength" } },
+  { "name": "横と縦のずれを、取り違えた", "replace": { "direction.X * scale": "direction.Y * scale", "direction.Y * scale": "direction.X * scale" } },
+  { "name": "元の UV へ、足し忘れた", "replace": { "uv.X + direction.X * scale": "direction.X * scale", "uv.Y + direction.Y * scale": "direction.Y * scale" } },
+  { "name": "粒の割合から、Blend を引き忘れた", "replace": { "Math.Clamp(alpha - blend, 0, 1)": "alpha" } },
+  { "name": "負の割合を、0 にし忘れた", "replace": { "Math.Clamp(alpha - blend, 0, 1)": "(alpha - blend)" } },
+  { "name": "粒と背景の割合を、逆にした", "replace": { "particle * amount + background * (1 - amount)": "particle * (1 - amount) + background * amount" } },
+  { "name": "幅がちょうど 0 のときだけ、下限を使った", "replace": { "MathF.Max(range, SmallestRange)": "range == 0 ? SmallestRange : range" } },
+  { "name": "壁までの距離を、いつも 1.75 にした", "replace": { "SoftFade(wall, particle, 0, 1)": "SoftFade(1.75f, particle, 0, 1)" } }
+]

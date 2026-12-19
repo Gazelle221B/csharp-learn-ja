@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 15
 module:
-  minutes: 150
+  minutes: 160
   level: 上級
   objectives:
     - 画面での大きさに応じて描く部品を選べる
@@ -24,7 +24,7 @@ references:
     url: https://catlikecoding.com/unity/custom-srp/7-3/
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import CSharpLearnCustomSRPLodAndReflectionsAsmdefSource from '../../../../../unity/Assets/CustomSRP/07-lod-and-reflections/Runtime/CSharpLearn.CustomSRP.LodAndReflections.asmdef?raw';
@@ -80,6 +80,64 @@ Jasper Flick の「LOD and Reflections」をもとに、説明、例、図解と
 <Viz id="custom-srp-lod-reflections" props={{ kind: 'dither' }} caption="二つの形が重なる四画素を選び、しきい値と切り替えの値を比べます。次へ進むと、描く側が入れ替わります。" />
 
 消える形では「0.5 − しきい値」、現れる形では「−0.5 + しきい値」を求め、負なら `clip` でその画素を捨てます。同じ画素で同じしきい値を使うので、片方が空けた所をもう片方が描けます。形が重ならない所では片方の点だけが見え、だんだん輪郭が替わります。
+
+<Exercise
+  id="unity-custom-srp-07-ex1"
+  title="大きさから段を選び、画素を分ける"
+  starter="unity/custom-srp/07-lod-and-reflections/ex1.starter.cs"
+  solution="unity/custom-srp/07-lod-and-reflections/ex1.cs"
+  hints={[
+    "段は、画面に占める高さに Bias を掛けてから選びます。切り替えの値は、段の下限に近づくほど 0 に近づきます。消える形と現れる形には、符号だけが違う値を渡します。",
+    "GetLevel は、段 0 から順に、高さ × Bias が下限以上ならその番号を返し、なければ −1 を返します。GetFade は、段 0 なら 1、ほかは一つ前の段の下限を上限にします。上限から下限を引いて FadeWidth を掛けた長さで、高さ × Bias から下限を引いた値を割り、Math.Clamp で 0〜1 に収めます。IsDrawn は、値が負ならしきい値を足し、0 を含むほかの値では引いて、結果が 0 以上なら true です。",
+  ]}
+>
+
+使う段を選ぶ `GetLevel`、切り替えの値を求める `GetFade`、その画素を描くかを決める `IsDrawn` を書いてください。
+
+「段」は、下限が60%、30%、10%の三段階です。ちょうど60%なら段0、ちょうど10%なら段2で、10%を下回れば描きません。「Bias 2」では、45%を90%として扱うので段0になります。
+
+「消える形の値」は、今の段の形に渡す `unity_LODFade.x` です。段0は、幅が0.2なら68%から60%までで切り替わり、64%でちょうど半分の0.5です。段1が受け持つのは60%から30%までなので、切り替えに使うのは、その五分の一の36%から30%までです。切り替えが始まる前は1、段の下限では0になります。
+
+「しきい値と描く形」では、しきい値が0.1、0.25、0.5、0.7、0.95の5つの画素を、左から並べます。消える形に `値` を、現れる形にその負の値を渡します。`消` は消える形だけ、`現` は現れる形だけ、`両` は両方を描く画素、`無` はどちらも描かない画素です。値としきい値がちょうど同じなら計算の結果が0になり、`clip` は0を捨てないので、両方を描きます。値が小さくなるほど `現` の画素が増え、形が少しずつ入れ替わります。ただし `値0.00` では、どちらの形も描きません。0の符号を変えた−0も大きさは0なので、`fade < 0` は false です。どちらの形でもしきい値を引き、結果が負になります。
+
+**期待される出力**
+
+```text
+[段]
+70% 段0
+60% 段0
+59% 段1
+40% 段1
+30% 段1
+20% 段2
+10% 段2
+9% 描かない
+[Bias 2]
+45% 段0
+30% 段0
+20% 段1
+4% 描かない
+[消える形の値]
+段0 90.0% 1.000
+段0 68.0% 1.000
+段0 64.0% 0.500
+段0 62.0% 0.250
+段0 60.0% 0.000
+段1 50.0% 1.000
+段1 34.5% 0.750
+段1 33.0% 0.500
+Bias2 32.0% 0.500
+幅0.5 70.0% 0.500
+[しきい値と描く形]
+値1.00 消消消消消
+値0.75 消消消消現
+値0.50 消消両現現
+値0.25 消両現現現
+値0.05 現現現現現
+値0.00 無無無無無
+```
+
+</Exercise>
 
 影の画像を作る `ShadowCaster` にも同じ判定を入れます。カメラの画面で形が消えたあとまで、古い輪郭の影が居残るのを防ぎます。色を描くときは画面の画素、影を描くときは影の画像の画素の位置からしきい値を決めます。
 
@@ -171,7 +229,80 @@ Core RP 17.6 の `PerceptualRoughnessToMipmapLevel` と `DecodeHDREnvironment` �
 <details><summary>Editor/CustomShaderGUI.cs</summary><Code code={CustomShaderGUICsSource} lang="csharp" title="Editor/CustomShaderGUI.cs" /></details>
 <details><summary>Editor/LodAndReflectionsSceneBuilder.cs</summary><Code code={LodAndReflectionsSceneBuilderCsSource} lang="csharp" title="Editor/LodAndReflectionsSceneBuilder.cs" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-custom-srp-07-ex2"
+  title="周囲の景色を、面の質感に合わせて映す"
+  starter="unity/custom-srp/07-lod-and-reflections/ex2.starter.cs"
+  solution="unity/custom-srp/07-lod-and-reflections/ex2.cs"
+  hints={[
+    "景色を読む向きは、法線を挟んでカメラの反対側です。読んだ色は、材質の光沢の色で染まり、粗いほどぼけて弱くなります。横から見る面では、光沢の色が明るい色へ近づきます。",
+    "Reflect は、法線 × (2 × 内積) から toCamera を引きます。SampleEnvironment は、1 − 滑らかさ を PerceptualRoughnessToMipmapLevel に渡し、Reflect の結果と一緒に Cubemap.Read へ渡します。GetFresnelWeight は、内積を 0〜1 に収めて 1 から引き、MathF.Pow で 4 乗して fresnel を掛けます。GetReflection は、Vector3.Lerp で 0.04 から基本色へ Metallic だけ進めて光沢の色を作り、そこから明るい色へ weight だけ進めます。景色の色に掛けてから、粗さの二乗 ＋ 1 で割ります。粗さは (1 − 滑らかさ) の二乗です。",
+  ]}
+>
+
+景色を読む向きを求める `Reflect`、景色を読む `SampleEnvironment`、見る角度の重みを求める `GetFresnelWeight`、面へ足す映り込みを求める `GetReflection` を書いてください。
+
+「折り返した向き」の `toCamera` は、面からカメラへ向かう矢印です。`reflect(-viewDirection, normalWS)` と同じ向きになるように、`2 × 内積 × 法線 − toCamera` で求めます。`横から` では、左右が反対になり、高さはそのまま残ります。`傾いた面の正面` では、面とカメラの向きが同じなので、カメラの方へまっすぐ戻ります。
+
+「読んだ景色」の `Cubemap` は、六面が一色ずつの小さな代わりの景色です。ミップレベルが上がるほど、六面の平均の色へ近づきます。壁を見下ろす向きなので、映るのは床です。滑らかさ1では床の色がそのまま出て、滑らかさ0では平均の色になります。「フレネルの重み」の `60度` は、本文と同じ0.0625です。`傾いた面の正面` では、法線とカメラの内積が1なので、重みは0です。法線とカメラが反対を向く `裏` では、内積を0として扱うので、`真横` と同じ1です。
+
+「足す映り込み」では、光沢の色を、滑らかさに応じた明るい色へ、重みの割合だけ近づけます。明るい色は、赤・緑・青とも `滑らかさ ＋ 1 − 0.96 × (1 − 金属らしさ)` で、0〜1に収めます。最後に、`粗さの二乗 ＋ 1` で割って弱めます。`粗い金` が `磨いた金` の半分なのは、このためです。`Lit.shader` は、この結果を直接光や間接光に足します。Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[折り返した向き]
+正面
+ 0.000 1.000 0.000
+横から
+ -0.600 0.800 0.000
+壁
+ -0.360 -0.480 -0.800
+傾いた面
+ 0.576 -0.280 0.768
+傾いた面の正面
+ 0.600 0.800 0.000
+[読んだ景色]
+滑らかさ1.0
+ 0.200 0.100 0.100
+滑らかさ0.5
+ 0.335 0.370 0.370
+滑らかさ0.0
+ 0.400 0.500 0.500
+天井
+ 0.800 0.900 1.000
+[フレネルの重み]
+正面 0.0000
+傾いた面の正面 0.0000
+60度 0.0625
+60度 強さ0.4 0.0250
+60度 強さ0 0.0000
+真横 1.0000
+裏 1.0000
+[足す映り込み]
+磨いた金
+ 0.900 1.200 0.100
+粗い金
+ 0.450 0.600 0.050
+金 重み0.5
+ 0.894 1.506 0.282
+塗料
+ 0.038 0.075 0.019
+塗料 60度
+ 0.067 0.134 0.034
+塗料 真横
+ 0.508 1.016 0.254
+半分金属
+ 0.567 0.922 0.160
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. LOD Bias が1で同じ物の高さが画面の45%です。段の境目が60%、30%、10%ならどの段を使いますか。Bias を2にした場合も考えてください。
 2. しきい値0.7の画素へ、+0.5と−0.5を渡して、どちらが画素を描くか確かめます。

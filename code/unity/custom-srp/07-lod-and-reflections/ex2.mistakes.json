@@ -1,0 +1,22 @@
+[
+  { "name": "法線に、内積を 2 倍せずに掛けた", "replace": { "normal * (2 * Vector3.Dot(toCamera, normal))": "normal * Vector3.Dot(toCamera, normal)" } },
+  { "name": "カメラから面へ進む矢印を、折り返さなかった", "replace": { "normal * (2 * Vector3.Dot(toCamera, normal)) + toCamera * -1": "toCamera * -1" } },
+  { "name": "折り返した向きを、逆向きにした", "replace": { "normal * (2 * Vector3.Dot(toCamera, normal)) + toCamera * -1": "normal * (-2 * Vector3.Dot(toCamera, normal)) + toCamera" } },
+  { "name": "折り返した向きではなく、カメラの向きの景色を読んだ", "replace": { "Cubemap.Read(Reflect(toCamera, normal), mip)": "Cubemap.Read(toCamera, mip)" } },
+  { "name": "滑らかなほど、ぼかした景色を読んだ", "replace": { "PerceptualRoughnessToMipmapLevel(1 - smoothness)": "PerceptualRoughnessToMipmapLevel(smoothness)" } },
+  { "name": "景色を読む段を決めるのに、粗さを二乗した", "replace": { "PerceptualRoughnessToMipmapLevel(1 - smoothness)": "PerceptualRoughnessToMipmapLevel(\n            (1 - smoothness) * (1 - smoothness))" } },
+  { "name": "1 から内積を引き忘れた", "replace": { "MathF.Pow(1 - facing, 4)": "MathF.Pow(facing, 4)" } },
+  { "name": "4 乗ではなく、5 乗した", "replace": { "MathF.Pow(1 - facing, 4)": "MathF.Pow(1 - facing, 5)" } },
+  { "name": "内積の負の値を、0 に収め忘れた", "replace": { "Math.Clamp(Vector3.Dot(normal, toCamera), 0, 1)": "Vector3.Dot(normal, toCamera)" } },
+  { "name": "材質の Fresnel を掛け忘れた", "replace": { "fresnel * MathF.Pow": "MathF.Pow" } },
+  { "name": "金属でも、光沢の色を 0.04 にした", "replace": { "surface.Color, metallic);": "surface.Color, 0);" } },
+  { "name": "明るい色を、1 で止めなかった", "replace": { "Math.Clamp(\n            surface.Smoothness + 1 - 0.96f * (1 - metallic), 0, 1)": "surface.Smoothness + 1 - 0.96f * (1 - metallic)" } },
+  { "name": "明るい色を、いつも白にした", "replace": { "Math.Clamp(\n            surface.Smoothness + 1 - 0.96f * (1 - metallic), 0, 1)": "1" } },
+  { "name": "光沢の色へ、明るい色をそのまま足した", "replace": { "Vector3.Lerp(specular,\n            new Vector3(bright, bright, bright), weight)": "specular\n            + new Vector3(bright, bright, bright) * weight" } },
+  { "name": "フレネルの重みを使い忘れた", "replace": { "Vector3.Lerp(specular,\n            new Vector3(bright, bright, bright), weight)": "specular" } },
+  { "name": "粗さで弱め忘れた", "replace": { "environment * color * (1 / (roughness * roughness + 1))": "environment * color" } },
+  { "name": "弱めるときに、粗さを二乗し忘れた", "replace": { "roughness * roughness + 1": "roughness + 1" } },
+  { "name": "景色の色を掛け忘れた", "replace": { "environment * color": "color" } },
+  { "name": "折り返すときの内積に、X を入れ忘れた", "replace": { "Vector3.Dot(toCamera, normal)": "(toCamera.Y * normal.Y\n            + toCamera.Z * normal.Z)" } },
+  { "name": "法線との内積の代わりに、カメラへ向かう矢印の高さを使った", "replace": { "Vector3.Dot(normal, toCamera)": "toCamera.Y" } }
+]

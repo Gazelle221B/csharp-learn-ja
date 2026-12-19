@@ -1,0 +1,19 @@
+[
+  { "name": "露出の値を、そのまま掛けた", "replace": { "MathF.Pow(2, exposure)": "exposure" } },
+  { "name": "露出の値を、2 倍して掛けた", "replace": { "MathF.Pow(2, exposure)": "2 * exposure" } },
+  { "name": "2 ではなく、10 の乗数にした", "replace": { "MathF.Pow(2, exposure)": "MathF.Pow(10, exposure)" } },
+  { "name": "倍率を掛けず、足した", "replace": { "value * scale)": "value + scale)" } },
+  { "name": "コントラストの倍率に、1 を足し忘れた", "replace": { "contrast * 0.01f + 1": "contrast * 0.01f" } },
+  { "name": "コントラストを、100 で割り忘れた", "replace": { "contrast * 0.01f + 1": "contrast + 1" } },
+  { "name": "Log C に直さず、Linear の差を広げた", "replace": { "ToLinear((ToLogC(value) - MidGray) * scale + MidGray)": "(value - MidGray) * scale + MidGray" } },
+  { "name": "Log C から、元の明るさへ戻し忘れた", "replace": { "ToLinear((ToLogC(value) - MidGray) * scale + MidGray)": "(ToLogC(value) - MidGray) * scale + MidGray" } },
+  { "name": "中間の目盛りを引かず、0 からの値を広げた", "replace": { "(ToLogC(value) - MidGray) * scale + MidGray": "ToLogC(value) * scale" } },
+  { "name": "引いた中間の目盛りを、足し戻し忘れた", "replace": { "(ToLogC(value) - MidGray) * scale + MidGray": "(ToLogC(value) - MidGray) * scale" } },
+  { "name": "輝度ではなく、三つの平均の灰色を使った", "replace": { "Luminance(color);": "(color.R + color.G + color.B) / 3;" } },
+  { "name": "彩度の倍率に、1 を足し忘れた", "replace": { "saturation * 0.01f + 1": "saturation * 0.01f" } },
+  { "name": "彩度を変えた後の負の成分を、0 にし忘れた", "replace": { "MathF.Max((value - gray) * scale + gray, 0)": "(value - gray) * scale + gray" } },
+  { "name": "露出より先に、コントラストを使った", "replace": { "ApplyExposure(color, settings.Exposure)": "ApplyContrast(color, settings.Contrast)", "ApplyContrast(color, settings.Contrast)": "ApplyExposure(color, settings.Exposure)" } },
+  { "name": "掛ける色を、使い忘れた", "replace": { "        color = color * settings.Filter;\n": "" } },
+  { "name": "彩度を変えた後で、色を掛けた", "replace": { "        color = color * settings.Filter;\n": "", "return ApplySaturation(color, settings.Saturation);": "return ApplySaturation(color, settings.Saturation) * settings.Filter;" } },
+  { "name": "コントラストの後の負の成分を、0 にせず彩度へ渡した", "replace": { "        color = color.Map(value => MathF.Max(value, 0));\n": "" } }
+]

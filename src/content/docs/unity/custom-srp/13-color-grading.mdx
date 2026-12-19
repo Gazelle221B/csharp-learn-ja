@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 21
 module:
-  minutes: 180
+  minutes: 190
   level: 上級
   objectives:
     - 露出と色の設定を一つずつ調整できる
@@ -61,7 +61,7 @@ import RuntimeShadowSettingscsSource from '../../../../../unity/Assets/CustomSRP
 import RuntimeShadowscsSource from '../../../../../unity/Assets/CustomSRP/13-color-grading/Runtime/Shadows.cs?raw';
 import RuntimeShadowshlslSource from '../../../../../unity/Assets/CustomSRP/13-color-grading/Runtime/Shadows.hlsl?raw';
 import RuntimeUnlitshaderSource from '../../../../../unity/Assets/CustomSRP/13-color-grading/Runtime/Unlit.shader?raw';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 
@@ -122,6 +122,74 @@ Color Filter はRGBへ色を掛ける調整です。白の `(1,1,1)` ならそ�
   [['灰色からの差に倍率', '−100は0倍、0は1倍、100は2倍']],
   [['灰色へ差を戻す', '色の鮮やかさを変えたRGB']],
 ])} />
+
+<Exercise
+  id="unity-custom-srp-13-ex1"
+  title="露出・コントラスト・彩度を順に使う"
+  starter="unity/custom-srp/13-color-grading/ex1.starter.cs"
+  solution="unity/custom-srp/13-color-grading/ex1.cs"
+  hints={[
+    "露出は全体への掛け算です。コントラストと彩度は、どちらも「基準からの差」を広げたり縮めたりします。コントラストの基準は中間の目盛り、彩度の基準は同じ明るさの灰色です。",
+    "ApplyExposure は、MathF.Pow で 2 の exposure 乗を作ります。ApplyContrast は、成分ごとに ToLogC で目盛りを変え、MidGray を引いた差に倍率を掛け、MidGray を足してから ToLinear で戻します。倍率は、contrast に 0.01 を掛けて 1 を足した数です。ApplySaturation は、Luminance の灰色で同じことをし、MathF.Max で 0 以上にします。Apply は、露出、コントラスト、色の掛け算と進み、負の成分を 0 にしてから彩度を使います。",
+  ]}
+>
+
+明るさを倍にする `ApplyExposure`、中間からの差を変える `ApplyContrast`、灰色からの差を変える `ApplySaturation`、三つと色の掛け算を順に使う `Apply` を書いてください。
+
+「露出」は、Post Exposure が1増えるごとに2倍です。1.0の青は1.6になりますが、ここでは1で切らずに残します。
+
+「コントラスト」は、Log C へ変える `ToLogC` と、元へ戻す `ToLinear` を用意しました。倍率は、0なら1倍、100なら2倍、−100なら0倍です。−100では、三つとも中間の目盛りを Linear へ戻した約0.225になります。
+
+「彩度」は、同じ輝度の灰色からの差へ、同じ形の倍率を掛けます。−100なら灰色です。100で青が負になる所は、0に収めます。
+
+「順に使う」の `Apply` は、露出、コントラスト、`Filter` の色の掛け算の後で負の成分を0にし、最後に彩度を使います。完成版の表を作る計算のうち、この回のここまでに出てきた四つを抜き出した順です。白の基準と色相の調整は、0のままにしたとして省いています。Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[露出]
+0.0
+ 0.200 0.400 0.800
+1.0
+ 0.400 0.800 1.600
+-1.0
+ 0.100 0.200 0.400
+0.5
+ 0.283 0.566 1.131
+課題1 2.0
+ 0.400 0.800 1.200
+[コントラスト]
+0
+ 1.000 0.500 0.100
+60
+ 2.419 0.803 0.060
+100
+ 4.350 1.100 0.042
+-40
+ 0.553 0.364 0.139
+-100
+ 0.225 0.225 0.225
+[彩度]
+0
+ 1.000 0.500 0.100
+-100
+ 0.577 0.577 0.577
+-50
+ 0.789 0.539 0.339
+100
+ 1.423 0.423 0.000
+[順に使う]
+変化なし
+ 0.200 0.400 0.800
+暖色を掛ける
+ 0.200 0.320 0.400
+全部
+ 0.316 0.957 1.655
+暗い所を締める
+ 0.172 0.331 0.174
+```
+
+</Exercise>
 
 ## 暗い所と明るい所を別々に染める
 
@@ -228,7 +296,92 @@ ACESを選んだ場合、完成版はその方式に合わせた色の表し方�
 <details><summary>Runtime/Shadows.hlsl</summary><Code code={RuntimeShadowshlslSource} lang="hlsl" title="Runtime/Shadows.hlsl" /></details>
 <details><summary>Runtime/Unlit.shader</summary><Code code={RuntimeUnlitshaderSource} lang="hlsl" title="Runtime/Unlit.shader" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-custom-srp-13-ex2"
+  title="RGBの配合と明るさの範囲を、色の表へまとめる"
+  starter="unity/custom-srp/13-color-grading/ex2.starter.cs"
+  solution="unity/custom-srp/13-color-grading/ex2.cs"
+  hints={[
+    "配合の一行は、出力の一つの成分を作る材料表です。表には、番号から作った色を調整した結果を入れます。読むときは、色を同じ目盛りの番号へ戻します。",
+    "MixChannels は、出力の成分ごとに、配合と入力の色の Color.Dot を求め、負なら 0 にします。Apply は、Luminance と SmoothStep で暗部と明部の割合を作ります。暗部は 1 から引き、中間は 1 から二つを引いた残りです。三つの色へ割合を掛けて足し、元の色へ掛けます。GetGroupCount は、端数の段も入る組の数にします。Build は、三つの番号を最後の番号で割った色を grade へ渡します。GetPosition は、0〜1 に収めてから最後の番号を掛けます。",
+  ]}
+>
+
+RGBを別の配合で作る `MixChannels`、暗部・中間・明部へ色を掛ける `Apply`、計算の組の数を求める `GetGroupCount`、色の表を作る `Build`、色から表の位置を求める `GetPosition` を書いてください。
+
+「RGBの組み替え」は、出力の成分ごとに、入力の三つへ倍率を掛けて足します。負になった成分は0にします。`赤へ緑の半分` は、本文の図と同じ配合です。
+
+「暗部・中間・明部」は、暗部へ赤、中間へ緑、明部へ青を掛け、どの割合が効いたかを見分けます。暗部は0〜0.3、明部は0.55〜1の設定です。明るさ0.4では中間だけが効きます。境目には、用意した `SmoothStep` を使います。`範囲を変えた` 二つは、暗部を0.1〜0.5、明部を0.6〜0.9にした結果です。`緑の面` は赤と青が小さくても輝度が高いので、中間と明部が効きます。
+
+「計算の組」は、一方向の組の数です。一組は4段なので、17段から19段のように割り切れないときは、余りが1でも3でも一組だけ増やします。「表の中の色」は、番号を「段の数−1」で割った0〜1の色を調整した結果です。完成版で HDR の色に使う Log C の目盛りは、ここでは省きます。
+
+「表を読む」の表には、成分ごとに二乗した色を入れました。`段の上` は計算と同じ値です。`段の間` の赤は、0.5を二乗した0.25ではなく、両隣の段を混ぜた約0.251です。表の段を増やすと、この差が小さくなります。0〜1を外れた色は、端の段を読みます。Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[RGBの組み替え]
+そのまま
+ 0.200 0.400 0.800
+赤へ緑の半分
+ 0.400 0.400 0.800
+赤と青を交換
+ 0.800 0.400 0.200
+三つとも変える
+ 0.280 0.460 0.000
+引き算を使う
+ 0.000 0.000 0.200
+[暗部・中間・明部]
+輝度0.1
+ 0.074 0.026 0.000
+輝度0.2
+ 0.052 0.148 0.000
+輝度0.3
+ 0.000 0.300 0.000
+輝度0.4
+ 0.000 0.400 0.000
+輝度0.8
+ 0.000 0.334 0.466
+輝度1.0
+ 0.000 0.000 1.000
+輝度2.0
+ 0.000 0.000 2.000
+範囲を変えた輝度0.2
+ 0.169 0.031 0.000
+範囲を変えた輝度0.8
+ 0.000 0.207 0.593
+緑の面
+ 0.000 0.720 0.040
+赤い面を寒色へ
+ 0.540 0.095 0.240
+[計算の組]
+16段 4組
+17段 5組
+18段 5組
+19段 5組
+32段 8組
+64段 16組
+[表の中の色 16段]
+赤3 緑6 青15
+ 0.200 0.400 1.000
+交換した表
+ 1.000 0.400 0.200
+[表を読む]
+段の上
+ 0.040 0.160 0.640
+段の間
+ 0.251 0.011 0.811
+範囲の外
+ 0.000 1.000 1.000
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. RGBが `(0.1,0.2,0.3)` の画素へ、Post Exposure ＋2を使うと、トーンマッピング前の値はいくつですか。
 2. 赤と青を交換し、緑は元のままにしたいとき、Channel Mixerの三行をどうしますか。

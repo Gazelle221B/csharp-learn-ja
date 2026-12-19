@@ -1,0 +1,22 @@
+[
+  { "name": "配合の行と列を、取り違えた", "replace": { "Color.Dot(red, color)": "red.R * color.R + green.R * color.G + blue.R * color.B", "Color.Dot(green, color)": "red.G * color.R + green.G * color.G + blue.G * color.B", "Color.Dot(blue, color)": "red.B * color.R + green.B * color.G + blue.B * color.B" } },
+  { "name": "赤と青の行を、入れ替えた", "replace": { "Color.Dot(red, color)": "Color.Dot(blue, color)", "Color.Dot(blue, color)": "Color.Dot(red, color)" } },
+  { "name": "配合した後の負の成分を、0 にし忘れた", "replace": { "MathF.Max(Color.Dot(red, color), 0)": "Color.Dot(red, color)", "MathF.Max(Color.Dot(green, color), 0)": "Color.Dot(green, color)", "MathF.Max(Color.Dot(blue, color), 0)": "Color.Dot(blue, color)" } },
+  { "name": "暗部の割合を、1 から引き忘れた", "replace": { "1 - SmoothStep(ShadowsStart": "SmoothStep(ShadowsStart" } },
+  { "name": "暗部の割合を、滑らかにせず直線で変えた", "replace": { "SmoothStep(ShadowsStart, ShadowsEnd, luminance)": "Math.Clamp((luminance - ShadowsStart) / (ShadowsEnd - ShadowsStart), 0, 1)" } },
+  { "name": "明部の割合を、滑らかにせず直線で変えた", "replace": { "SmoothStep(HighlightsStart, HighlightsEnd, luminance)": "Math.Clamp((luminance - HighlightsStart) / (HighlightsEnd - HighlightsStart), 0, 1)" } },
+  { "name": "中間の割合を、いつも 1 にした", "replace": { "1 - dark - bright": "1" } },
+  { "name": "暗部と明部の色を、入れ替えた", "replace": { "shadows * dark": "highlights * dark", "highlights * bright": "shadows * bright" } },
+  { "name": "輝度ではなく、最も大きい成分で割合を決めた", "replace": { "Luminance(color);": "MathF.Max(color.R, MathF.Max(color.G, color.B));" } },
+  { "name": "混ぜた色を、元の色へ掛け忘れた", "replace": { "color * (shadows * dark": "(shadows * dark" } },
+  { "name": "端数の段を、計算する組に入れなかった", "replace": { "(Resolution + 3) / 4": "Resolution / 4" } },
+  { "name": "割り切れる段の数でも、組を一つ余分にした", "replace": { "(Resolution + 3) / 4": "Resolution / 4 + 1" } },
+  { "name": "番号を、最後の番号ではなく段の数で割った", "replace": { "float last = Resolution - 1": "float last = Resolution" } },
+  { "name": "表の赤と青の向きを、取り違えた", "replace": { "cells[r, g, b]": "cells[b, g, r]" } },
+  { "name": "表へ、調整する前の色を入れた", "replace": { "grade(new Color(r / last, g / last, b / last))": "new Color(r / last, g / last, b / last)" } },
+  { "name": "表を読む位置に、段の数を掛けた", "replace": { "* (Resolution - 1)": "* Resolution" } },
+  { "name": "範囲の外の色を、0〜1 に収め忘れた", "replace": { "Math.Clamp(value, 0, 1) * (": "value * (" } },
+  { "name": "近い段へ丸めて、段の間を混ぜなかった", "replace": { "Math.Clamp(value, 0, 1) * (Resolution - 1)": "MathF.Round(Math.Clamp(value, 0, 1) * (Resolution - 1))" } },
+  { "name": "明部の範囲の設定を使わず、いつも 0.55〜1 にした", "replace": { "SmoothStep(HighlightsStart, HighlightsEnd, luminance)": "SmoothStep(0.55f, 1, luminance)" } },
+  { "name": "端数の段ごとに、組を一つずつ増やした", "replace": { "(Resolution + 3) / 4": "Resolution / 4 + Resolution % 4" } }
+]

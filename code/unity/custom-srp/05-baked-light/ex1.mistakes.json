@@ -1,0 +1,18 @@
+[
+  { "name": "保存先へずらし忘れた", "replace": { "uv.X * st.X + st.Z, uv.Y * st.Y + st.W": "uv.X * st.X, uv.Y * st.Y" } },
+  { "name": "ずらしてから、倍率を掛けた", "replace": { "uv.X * st.X + st.Z, uv.Y * st.Y + st.W": "(uv.X + st.Z) * st.X, (uv.Y + st.W) * st.Y" } },
+  { "name": "横と縦の倍率を入れ替えた", "replace": { "uv.X * st.X + st.Z, uv.Y * st.Y + st.W": "uv.X * st.Y + st.Z, uv.Y * st.X + st.W" } },
+  { "name": "横と縦のずらす量を入れ替えた", "replace": { "uv.X * st.X + st.Z, uv.Y * st.Y + st.W": "uv.X * st.X + st.W, uv.Y * st.Y + st.Z" } },
+  { "name": "倍率とずらす量を入れ替えた", "replace": { "uv.X * st.X + st.Z, uv.Y * st.Y + st.W": "uv.X * st.Z + st.X, uv.Y * st.W + st.Y" } },
+  { "name": "U から行、V から列を求めた", "replace": { "(int)(uv.X * columns)": "(int)(uv.Y * columns)", "(int)(uv.Y * rows)": "(int)(uv.X * rows)" } },
+  { "name": "列の番号を、最後の列までに収め忘れた", "replace": { "Math.Min((int)(uv.X * columns), columns - 1)": "(int)(uv.X * columns)" } },
+  { "name": "行の番号を、最後の行までに収め忘れた", "replace": { "Math.Min((int)(uv.Y * rows), rows - 1)": "(int)(uv.Y * rows)" } },
+  { "name": "列の数から 1 を引いて掛けた", "replace": { "(int)(uv.X * columns)": "(int)(uv.X * (columns - 1))" } },
+  { "name": "画像の上下を逆に読んだ", "replace": { "Pixels[row, column]": "Pixels[rows - 1 - row, column]" } },
+  { "name": "保存した光に、材質の色を掛け忘れた", "replace": { "direct + baked * diffuse": "direct + baked" } },
+  { "name": "拡散の割合の 0.96 を掛け忘れた", "replace": { "0.96f * (1 - metallic)": "1 - metallic" } },
+  { "name": "金属でも、保存した光を拡散の色で返した", "replace": { "0.96f * (1 - metallic)": "0.96f" } },
+  { "name": "直接光の反射にも、もう一度拡散の色を掛けた", "replace": { "direct + baked * diffuse": "(direct + baked) * diffuse" } },
+  { "name": "発光に、拡散の色を掛けた", "replace": { "+ emission;": "+ emission * diffuse;" } },
+  { "name": "直接光の反射を足し忘れた", "replace": { "direct + baked * diffuse": "baked * diffuse" } }
+]

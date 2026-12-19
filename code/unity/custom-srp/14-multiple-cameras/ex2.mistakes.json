@@ -1,0 +1,21 @@
+[
+  { "name": "二つの印が、まったく同じときだけ選んだ", "replace": { "(a & b) != 0": "a == b" } },
+  { "name": "どちらかに印があれば、選んだ", "replace": { "(a & b) != 0": "(a | b) != 0" } },
+  { "name": "カメラの印を、物が全部持つときだけ選んだ", "replace": { "(a & b) != 0": "(a & b) == a" } },
+  { "name": "整数の int で比べて、32 番目の印を落とした", "replace": { "(a & b) != 0": "(int)(a & b) > 0" } },
+  { "name": "共通の印がないときに、選んだ", "replace": { "(a & b) != 0": "(a & b) == 0" } },
+  { "name": "32 桁を分けず、一つの小数へ入れた", "replace": { "new Vector2(mask & 0xFFFF, mask >> 16)": "new Vector2(mask, 0)" } },
+  { "name": "上と下の 16 桁を、取り違えて入れた", "replace": { "new Vector2(mask & 0xFFFF, mask >> 16)": "new Vector2(mask >> 16, mask & 0xFFFF)" } },
+  { "name": "16 桁ではなく、15 桁で分けた", "replace": { "mask & 0xFFFF, mask >> 16": "mask & 0x7FFF, mask >> 15" } },
+  { "name": "上の 16 桁を、元の位置へ戻し忘れた", "replace": { "(uint)encoded.Y << 16": "(uint)encoded.Y" } },
+  { "name": "下の 16 桁だけを、戻した", "replace": { "(uint)encoded.X | (uint)encoded.Y << 16": "(uint)encoded.X" } },
+  { "name": "Mask Lights がオフでも、カメラの印で光を除いた", "replace": { "!camera.MaskLights || HasCommon": "HasCommon" } },
+  { "name": "Mask Lights のオンとオフを、逆にした", "replace": { "!camera.MaskLights ||": "camera.MaskLights ||" } },
+  { "name": "除いた光の番号を詰めず、元の番号を残した", "replace": { "? count++ : -1": "? i : -1" } },
+  { "name": "除いた光に、−1 ではなく 0 を入れた", "replace": { "count++ : -1": "count++ : 0" } },
+  { "name": "平行光にも、近くの光の番号を振った", "replace": { "isOther && IsUsed(lights[i], camera)": "IsUsed(lights[i], camera)" } },
+  { "name": "カメラが使わない光にも、番号を振った", "replace": { "isOther && IsUsed(lights[i], camera)": "isOther" } },
+  { "name": "物と光の印を、比べ忘れた", "replace": { "IsUsed(light, camera) && HasCommon(light.Mask, objectMask)": "IsUsed(light, camera)" } },
+  { "name": "物の印ではなく、カメラの印と光を比べた", "replace": { "HasCommon(light.Mask, objectMask)": "HasCommon(light.Mask, camera.Mask)" } },
+  { "name": "スポットライトを、近くの光の表に入れなかった", "replace": { "lights[i].Type != LightType.Directional": "lights[i].Type == LightType.Point" } }
+]

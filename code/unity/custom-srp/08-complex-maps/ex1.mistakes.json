@@ -1,0 +1,21 @@
+[
+  { "name": "Mask map がオフでも、マスクを使った", "replace": { "useMask ? sample : new Mask(1, 1, 1, 1)": "sample" } },
+  { "name": "Mask map のオンとオフを逆にした", "replace": { "useMask ? sample": "!useMask ? sample" } },
+  { "name": "Mask map がオフのとき、四つの成分を 0 にした", "replace": { "new Mask(1, 1, 1, 1)": "new Mask(0, 0, 0, 0)" } },
+  { "name": "金属らしさに、青の成分を使った", "replace": { "mask.R": "mask.B" } },
+  { "name": "金属らしさに、Metallic の設定を使い忘れた", "replace": { "material.Metallic * mask.R": "mask.R" } },
+  { "name": "金属らしさを、設定とマスクの小さい方にした", "replace": { "material.Metallic * mask.R": "MathF.Min(material.Metallic, mask.R)" } },
+  { "name": "滑らかさに、赤の成分を使った", "replace": { "mask.A": "mask.R" } },
+  { "name": "滑らかさに、Smoothness の設定を使い忘れた", "replace": { "material.Smoothness * mask.A": "mask.A" } },
+  { "name": "アルファを粗さとして使った", "replace": { "material.Smoothness * mask.A": "material.Smoothness * (1 - mask.A)" } },
+  { "name": "通る割合に、Occlusion と緑を掛けただけにした", "replace": { "1 + (mask.G - 1) * material.Occlusion": "mask.G * material.Occlusion" } },
+  { "name": "Occlusion の設定を使わず、緑の値をそのまま返した", "replace": { "1 + (mask.G - 1) * material.Occlusion": "mask.G" } },
+  { "name": "Occlusion を大きくするほど、光を通した", "replace": { "1 + (mask.G - 1) * material.Occlusion": "mask.G + (1 - mask.G) * material.Occlusion" } },
+  { "name": "通る割合に、青の成分を使った", "replace": { "mask.G": "mask.B" } },
+  { "name": "直接光にも、通る割合を掛けた", "replace": { "direct + indirect * occlusion": "(direct + indirect) * occlusion" } },
+  { "name": "回り込んだ光ではなく、直接光に通る割合を掛けた", "replace": { "direct + indirect * occlusion": "direct * occlusion + indirect" } },
+  { "name": "回り込んだ光に、通る割合を掛け忘れた", "replace": { "direct + indirect * occlusion": "direct + indirect" } },
+  { "name": "Metallic と Smoothness の設定を、取り違えた", "replace": { "material.Metallic * mask.R": "material.Smoothness * mask.R", "material.Smoothness * mask.A": "material.Metallic * mask.A" } },
+  { "name": "Mask map がオンのとき、青の成分を入れ忘れた", "replace": { "useMask ? sample": "useMask ? sample with { B = 0 }" } },
+  { "name": "Mask map がオフのとき、青の成分だけを 0 にした", "replace": { "new Mask(1, 1, 1, 1)": "new Mask(1, 1, 0, 1)" } }
+]

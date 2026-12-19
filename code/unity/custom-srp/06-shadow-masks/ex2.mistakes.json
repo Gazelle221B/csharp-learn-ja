@@ -1,0 +1,21 @@
+[
+  { "name": "無効にした光も、描く一覧に入れた", "replace": { "!light.Enabled || light.Mode == LightMode.Baked": "light.Mode == LightMode.Baked" } },
+  { "name": "Baked の光も、描く一覧に入れた", "replace": { "!light.Enabled || light.Mode == LightMode.Baked": "!light.Enabled" } },
+  { "name": "五つ目の光も一覧に入れた", "replace": { "            if (result.Count == MaxLights) break;\n": "" } },
+  { "name": "焼いた番号の代わりに、描く一覧の順番を使った", "replace": { "? light.Channel : -1": "? result.Count : -1" } },
+  { "name": "Mixed でない光でも、焼いた番号を使った", "replace": { "light.Mode == LightMode.Mixed ? light.Channel : -1": "light.Channel" } },
+  { "name": "影の強さが 0 の光にも、区画を割り当てた", "replace": { "light.Strength <= 0": "light.Strength < 0" } },
+  { "name": "影を描く相手がいない光にも、区画を割り当てた", "replace": { "else if (light.HasCasters)": "else if (light.Strength > 0)" } },
+  { "name": "光 1 つに、1 区画しか割り当てなかった", "replace": { "reserved * CascadeCount": "reserved" } },
+  { "name": "影の区画を、描く一覧の順番で決めた", "replace": { "reserved * CascadeCount": "result.Count * CascadeCount" } },
+  { "name": "予約した数を増やし忘れ、同じ区画を使い回した", "replace": { "                reserved++;\n": "" } },
+  { "name": "区画を取れない光の、強さに負の印を付け忘れた", "replace": { "-light.Strength": "light.Strength" } },
+  { "name": "焼いた番号が −1 のとき、完全な影の 0 にした", "replace": { "channel < 0 ? 1": "channel < 0 ? 0" } },
+  { "name": "焼いた番号が 0 の光も、影なしにした", "replace": { "channel < 0 ? 1": "channel <= 0 ? 1" } },
+  { "name": "いつも赤の値を読んだ", "replace": { "mask[channel]": "mask[0]" } },
+  { "name": "区画を取れない光でも、区画 0 の影を混ぜた", "replace": { "        if (data.Strength > 0)\n            shadow": "        shadow" } },
+  { "name": "近くほど、保存した影を使った", "replace": { "Lerp(shadow, atlas[data.Tile], weight)": "Lerp(atlas[data.Tile], shadow, weight)" } },
+  { "name": "影の強さの負の印を取り忘れた", "replace": { "MathF.Abs(data.Strength)": "data.Strength" } },
+  { "name": "区画を取れない光を、影なしにした", "replace": { "MathF.Abs(data.Strength)": "MathF.Max(data.Strength, 0)" } },
+  { "name": "その場の影を使う割合を、なめらかな曲線に変えた", "replace": { "Lerp(shadow, atlas[data.Tile], weight)": "Lerp(shadow, atlas[data.Tile],\n                weight * weight * (3 - 2 * weight))" } }
+]

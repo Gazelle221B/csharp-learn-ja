@@ -1,0 +1,23 @@
+[
+  { "name": "ずらしてから、繰り返しの回数を掛けた", "replace": { "uv.X * st.X + st.Z, y = uv.Y * st.Y + st.W": "(uv.X + st.Z) * st.X, y = (uv.Y + st.W) * st.Y" } },
+  { "name": "横と縦の繰り返しの回数を入れ替えた", "replace": { "uv.X * st.X + st.Z, y = uv.Y * st.Y + st.W": "uv.X * st.Y + st.Z, y = uv.Y * st.X + st.W" } },
+  { "name": "負の場所を、% の余りのまま残した", "replace": { "x - MathF.Floor(x), y - MathF.Floor(y)": "x % 1, y % 1" } },
+  { "name": "1 を越えた場所を、画像の最初へ戻し忘れた", "replace": { "x - MathF.Floor(x), y - MathF.Floor(y)": "x, y" } },
+  { "name": "傷の値から、変化なしの 0.5 を引かなかった", "replace": { "(detail * 2 - 1) * strength": "detail * strength" } },
+  { "name": "傷の値を 2 倍し忘れた", "replace": { "(detail * 2 - 1) * strength": "(detail - 0.5f) * strength" } },
+  { "name": "暗い傷でも、白へ近づけた", "replace": { "signed < 0 ? 0 : 1": "1" } },
+  { "name": "傷の強さを掛け忘れた", "replace": { "(detail * 2 - 1) * strength": "detail * 2 - 1" } },
+  { "name": "マスクの青を掛け忘れて、どこにも傷を付けた", "replace": { "(MathF.Abs(signed) * mask)": "MathF.Abs(signed)" } },
+  { "name": "色の平方根を取り忘れた", "replace": { "Apply(MathF.Sqrt(color.X), detail, strength, mask);\n        float g = Apply(MathF.Sqrt(color.Y), detail, strength, mask);\n        float b = Apply(MathF.Sqrt(color.Z), detail, strength, mask);": "Apply(color.X, detail, strength, mask);\n        float g = Apply(color.Y, detail, strength, mask);\n        float b = Apply(color.Z, detail, strength, mask);" } },
+  { "name": "色を動かした後に、二乗し忘れた", "replace": { "new Vector3(r * r, g * g, b * b)": "new Vector3(r, g, b)" } },
+  { "name": "滑らかさでも、平方根を取って二乗した", "replace": { "return Apply(smoothness, detail, strength, mask);": "float root = Apply(MathF.Sqrt(smoothness), detail, strength, mask);\n        return root * root;" } },
+  { "name": "傷の向きの強さに、マスクを掛け忘れた", "replace": { "detailScale * mask": "detailScale" } },
+  { "name": "溝と傷の向きを、平均した", "replace": { "BlendNormalRNM(normal, detail)": "(normal + detail).Normalize()" } },
+  { "name": "溝と傷を、逆の順に重ねた", "replace": { "BlendNormalRNM(normal, detail)": "BlendNormalRNM(detail, normal)" } },
+  { "name": "外積の順番を逆にした", "replace": { "Vector3.Cross(normal, tangent)": "Vector3.Cross(tangent, normal)" } },
+  { "name": "もう一本の向きに、符号を掛け忘れた", "replace": { "Vector3.Cross(normal, tangent) * sign": "Vector3.Cross(normal, tangent)" } },
+  { "name": "右と上の成分を入れ替えた", "replace": { "tangent * normalTS.X + bitangent * normalTS.Y": "tangent * normalTS.Y + bitangent * normalTS.X" } },
+  { "name": "三本を足した後、長さを 1 に戻し忘れた", "replace": { "+ normal * normalTS.Z).Normalize()": "+ normal * normalTS.Z)" } },
+  { "name": "板の正面の長さを、1 にそろえ忘れた", "replace": { "        normal = normal.Normalize();\n": "" } },
+  { "name": "接線の長さを、1 にそろえ忘れた", "replace": { "        tangent = tangent.Normalize();\n": "" } }
+]

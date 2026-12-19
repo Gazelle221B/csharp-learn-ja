@@ -1,0 +1,21 @@
+[
+  { "name": "広がった光沢の分を、足し忘れた", "replace": { "GetDiffuse() + specular * (roughness * 0.5f)": "GetDiffuse()" } },
+  { "name": "光沢の分の 0.5 を掛け忘れた", "replace": { "roughness * 0.5f": "roughness" } },
+  { "name": "粗さを求めるときに、二乗し忘れた", "replace": { "(1 - Smoothness) * (1 - Smoothness)": "1 - Smoothness" } },
+  { "name": "光沢の色を、金属らしさに関係なく白の 0.04 にした", "replace": { "white + (Color + white * -1) * Metallic": "white" } },
+  { "name": "反射色を、上限までに収め忘れた", "replace": { "new Vector3(MathF.Min(result.X, maxOutput),\n            MathF.Min(result.Y, maxOutput), MathF.Min(result.Z, maxOutput))": "result" } },
+  { "name": "焼き直すときに、床の前の結果を捨てなかった", "replace": { "        bakedFloor = new Vector3(0, 0, 0);\n": "" } },
+  { "name": "焼き直すときに、壁の前の結果を捨てなかった", "replace": { "        bakedWall = new Vector3(0, 0, 0);\n": "" } },
+  { "name": "Realtime の光も、跳ね返る分を保存した", "replace": { "sun.Enabled && sun.Mode != LightMode.Realtime": "sun.Enabled" } },
+  { "name": "無効にした太陽の跳ね返る光も、保存した", "replace": { "sun.Enabled && sun.Mode != LightMode.Realtime": "sun.Mode != LightMode.Realtime" } },
+  { "name": "Mixed でも、直接光を保存した", "replace": { "sun.Enabled && sun.Mode == LightMode.Baked": "sun.Enabled && sun.Mode != LightMode.Realtime" } },
+  { "name": "壁の色を掛けずに、跳ね返る光を保存した", "replace": { "sun.ToWall * Wall.GetMetaColor(1) * Share": "sun.ToWall * Share" } },
+  { "name": "壁から床へ届く割合を掛け忘れた", "replace": { "Wall.GetMetaColor(1) * Share": "Wall.GetMetaColor(1)" } },
+  { "name": "発光を焼かない設定でも、床へ保存した", "replace": { "if (Wall.BakeEmission) bakedFloor": "bakedFloor" } },
+  { "name": "床を描くときに、Baked の直接光を二重に足した", "replace": { "if (sun.Enabled && sun.Mode != LightMode.Baked) light += sun.ToFloor": "if (sun.Enabled) light += sun.ToFloor" } },
+  { "name": "壁を描くときに、Baked の直接光を二重に足した", "replace": { "if (sun.Enabled && sun.Mode != LightMode.Baked) light += sun.ToWall": "if (sun.Enabled) light += sun.ToWall" } },
+  { "name": "太陽を消しても、床へ直接光を足し続けた", "replace": { "if (sun.Enabled && sun.Mode != LightMode.Baked) light += sun.ToFloor": "if (sun.Mode != LightMode.Baked) light += sun.ToFloor" } },
+  { "name": "壁自身の発光を、画面に足し忘れた", "replace": { "light * Wall.GetDiffuse() + Wall.Emission": "light * Wall.GetDiffuse()" } },
+  { "name": "床の色にも、壁の発光を直接足した", "replace": { "light * floor.GetDiffuse()": "light * floor.GetDiffuse() + Wall.Emission" } },
+  { "name": "焼く計算へ、広がった光沢を含まない拡散の色を使った", "replace": { "sun.ToWall * Wall.GetMetaColor(1)": "sun.ToWall * Wall.GetDiffuse()" } }
+]

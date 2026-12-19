@@ -1,0 +1,20 @@
+[
+  { "name": "点光源にも、1 区画だけ予約した", "replace": { "isPoint ? PointFaceCount : 1": "1" } },
+  { "name": "残り区画数を確認せず、16区画を超えて予約した", "replace": { "tileCount + faces > MaxTiles": "tileCount >= MaxTiles" } },
+  { "name": "16 区画ちょうどになる光を、外した", "replace": { "tileCount + faces > MaxTiles": "tileCount + faces >= MaxTiles" } },
+  { "name": "区画が足りない光があると、残りの光を調べずに終えた", "replace": { "new ShadowData(-light.Strength, 0, false,\n                    light.Channel));\n                continue;": "new ShadowData(-light.Strength, 0, false,\n                    light.Channel));\n                break;" } },
+  { "name": "区画を取れない光の強さを、負にし忘れた", "replace": { "-light.Strength": "light.Strength" } },
+  { "name": "区画を取れない光から、保存した影の番号も消した", "replace": { "new ShadowData(-light.Strength, 0, false,\n                    light.Channel)": "new ShadowData(-light.Strength, 0, false,\n                    -1)" } },
+  { "name": "影の強さが 0 の光にも、区画を予約した", "replace": { "light.Strength <= 0": "light.Strength < 0" } },
+  { "name": "影を落とす物がない光にも、区画を予約した", "replace": { " || !light.HasCasters": "" } },
+  { "name": "先頭の区画ではなく、次の光の区画を渡した", "replace": { "light.Strength, tileCount, isPoint": "light.Strength, tileCount + faces, isPoint" } },
+  { "name": "点光源でも、先頭の区画だけを読んだ", "replace": { "data.IsPoint ? data.Tile + face : data.Tile": "data.Tile" } },
+  { "name": "スポットライトにも、面の番号を足した", "replace": { "data.IsPoint ? data.Tile + face : data.Tile": "data.Tile + face" } },
+  { "name": "区画の列と行を、取り違えた", "replace": { "tile % split * size": "tile / split * size", "tile / split * size": "tile % split * size" } },
+  { "name": "半画素の余白を、付け忘れた", "replace": { "0.5f / atlasSize": "0f / atlasSize" } },
+  { "name": "半画素ではなく、1 画素を内側へ寄せた", "replace": { "0.5f / atlasSize": "1f / atlasSize" } },
+  { "name": "右上の端で、余白を外側へ足した", "replace": { "left + size - border": "left + size + border", "bottom + size - border": "bottom + size + border" } },
+  { "name": "平面までの距離ではなく、光源までの直線の長さを使った", "replace": { "Vector3.Dot(light - surface, toLight)": "MathF.Sqrt(Vector3.Dot(light - surface, light - surface))" } },
+  { "name": "距離に関係なく、同じ幅だけずらした", "replace": { "distance * bias": "bias" } },
+  { "name": "法線ではなく、光の方へずらした", "replace": { "normal * (distance * bias)": "toLight * (distance * bias)" } }
+]
