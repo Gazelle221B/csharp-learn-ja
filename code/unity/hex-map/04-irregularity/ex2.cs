@@ -1,10 +1,12 @@
+// 計算しやすくした座標。0.8 倍の角(X は約 6.928、Z は ±4)とは違う
 ShowEdge("東の辺", new Vector3(6f, 3f, 4.5f), new Vector3(6f, 3f, -4.5f));
 ShowEdge("北東の辺", new Vector3(0f, 6f, 9f), new Vector3(6f, 6f, 4.5f));
 
 Print($"[三角形の枚数]");
 Print($"中心 {HexMetrics.CountCenterTriangles()}");
 Print($"差0 {HexMetrics.CountBridgeTriangles(1, 1)}");
-Print($"差1 {HexMetrics.CountBridgeTriangles(2, 1)}");
+Print($"下り1 {HexMetrics.CountBridgeTriangles(2, 1)}");
+Print($"上り1 {HexMetrics.CountBridgeTriangles(1, 2)}");
 Print($"差2 {HexMetrics.CountBridgeTriangles(0, 2)}");
 
 Vector3 low = new Vector3(0f, 0f, 0f);

@@ -6,11 +6,12 @@ foreach (var (elevation, waterLevel) in new[] { (1, 2), (2, 2), (3, 1) })
     Print($"水面 {cell.WaterSurfaceY:F2}");
 }
 
-// 標高 1、水位 2 のセルから見た、東と北西
+// 標高 1、水位 2 のセルから見た、東と北東と北西
 HexCell lake = new HexCell(0, 2);
 HexCell land = new HexCell(3, 0);
 ShowShore("東が水、南東が陸", HexDirection.E, lake, land);
 ShowShore("東が陸、南東が水", HexDirection.E, land, lake);
+ShowShore("北東が水、東が陸", HexDirection.NE, lake, land);
 ShowShore("北西が陸、北東も陸", HexDirection.NW, land, land);
 
 foreach (float v in new[] { 0f, 0.25f, 1f, -0.2f, 1.4f })

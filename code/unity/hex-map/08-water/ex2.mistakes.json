@@ -18,5 +18,6 @@
   { "name": "U だけを反転した", "replace": { "            V = 0.8f - v;\n": "" } },
   { "name": "V だけを反転した", "replace": { "            U = 1f - u;\n": "" } },
   { "name": "V を 1 から引いた", "replace": { "0.8f - v": "1f - v" } },
-  { "name": "湖へ入る川のほうを反転した", "replace": { "if (!incoming)": "if (incoming)" } }
+  { "name": "湖へ入る川のほうを反転した", "replace": { "if (!incoming)": "if (incoming)" } },
+  { "name": "出口を、自分の標高だけで調べた", "replace": { "!IsValidRiverDestination(Outgoing)": "Elevation < Outgoing.Elevation" } }
 ]

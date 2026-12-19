@@ -11,6 +11,7 @@ center.SetRiver(HexDirection.W);
 
 Run("NEへ追加", () => center.AddRoad(HexDirection.NE));
 Run("Eへ追加", () => center.AddRoad(HexDirection.E));
+Run("Eの隣から追加", () => around[1].AddRoad(HexDirection.W));
 Run("SEへ追加", () => center.AddRoad(HexDirection.SE));
 Run("SWへ追加", () => center.AddRoad(HexDirection.SW));
 Run("Wへ追加", () => center.AddRoad(HexDirection.W));

@@ -17,5 +17,7 @@
   { "name": "左の端を調べていない", "replace": { " || column < 0": "" } },
   { "name": "下の端を調べていない", "replace": { "row < 0 || ": "" } },
   { "name": "上の端を調べていない", "replace": { "row >= Height || ": "" } },
-  { "name": "行に高さを掛けた", "replace": { "column + row * Width": "column + row * Height" } }
+  { "name": "行に高さを掛けた", "replace": { "column + row * Width": "column + row * Height" } },
+  { "name": "左の端を、列へ戻す前の X で調べた", "replace": { "column < 0": "cell.X < 0" } },
+  { "name": "右の端を、列へ戻す前の X で調べた", "replace": { "column >= Width": "cell.X >= Width" } }
 ]

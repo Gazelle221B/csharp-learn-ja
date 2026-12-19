@@ -12,5 +12,6 @@
   { "name": "塔を右端へ置いた", "replace": { "(left + right) * 0.5f": "right" } },
   { "name": "塔の向きに、壁の傾きを残した", "replace": { "        direction.y = 0f;\n": "" } },
   { "name": "右端から左端へ向けた", "replace": { "right - left": "left - right" } },
-  { "name": "向きに左右の合計を使った", "replace": { "right - left": "right + left" } }
+  { "name": "向きに左右の合計を使った", "replace": { "right - left": "right + left" } },
+  { "name": "抽選値が 0.5 でなければ塔を置いた", "replace": { "e < WallTowerThreshold": "e != WallTowerThreshold" } }
 ]

@@ -17,5 +17,6 @@
   { "name": "自分のセルだけを調べて道を作った", "replace": { " && !Neighbor.IsSpecial": "" } },
   { "name": "隣のセルだけを調べて道を作った", "replace": { "!HasRiver && !IsSpecial && ": "!HasRiver && " } },
   { "name": "川の手前のセルだけ番号を戻した", "replace": { "        Neighbor.specialIndex = 0;\n": "" } },
-  { "name": "川の先のセルだけ番号を戻した", "replace": { "        specialIndex = 0;\n        Neighbor": "        Neighbor" } }
+  { "name": "川の先のセルだけ番号を戻した", "replace": { "        specialIndex = 0;\n        Neighbor": "        Neighbor" } },
+  { "name": "番号を変えたとき、自分の側の道だけを消した", "replace": { "        specialIndex = value;\n        SetRoad(false);": "        specialIndex = value;\n        HasRoad = false;" } }
 ]

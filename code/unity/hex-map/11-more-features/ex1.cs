@@ -4,6 +4,7 @@ Vector3 left = new Vector3(4f, 3f, 0f);
 Vector3 right = new Vector3(0f, 3.6f, 8f);
 Show("抽選値 0.49", pivot, left, right, 1, 1, 0.49f);
 Show("抽選値 0.50", pivot, left, right, 1, 1, 0.5f);
+Show("抽選値 0.75", pivot, left, right, 1, 1, 0.75f);
 
 Vector3 low = new Vector3(4f, 0f, 0f);
 Show("左右の標高が違う", pivot, low, right, 0, 1, 0.1f);

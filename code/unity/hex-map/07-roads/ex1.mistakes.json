@@ -12,5 +12,7 @@
   { "name": "標高の差が 1 の道まで消した", "replace": { "GetElevationDifference(d) > 1": "GetElevationDifference(d) > 0" } },
   { "name": "川を作っても道を残した", "replace": { "        SetRoad(direction, false);\n": "" } },
   { "name": "川を作ると、すべての道を消した", "replace": { "        SetRoad(direction, false);\n": "        for (int i = 0; i < 6; i++)\n            if (roads[i]) SetRoad((HexDirection)i, false);\n" } },
-  { "name": "標高が高くなった場合だけを調べた", "replace": { "Math.Abs(Elevation - neighbors[(int)direction].Elevation)": "Elevation - neighbors[(int)direction].Elevation" } }
+  { "name": "標高が高くなった場合だけを調べた", "replace": { "Math.Abs(Elevation - neighbors[(int)direction].Elevation)": "Elevation - neighbors[(int)direction].Elevation" } },
+  { "name": "道を作るとき、上りの差だけを調べた", "replace": { "GetElevationDifference(direction) <= 1": "neighbors[(int)direction].Elevation - Elevation <= 1" } },
+  { "name": "道を作るとき、下りの差だけを調べた", "replace": { "GetElevationDifference(direction) <= 1": "Elevation - neighbors[(int)direction].Elevation <= 1" } }
 ]

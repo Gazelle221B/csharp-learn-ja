@@ -5,6 +5,9 @@ Show(24f, 8f);
 Show(-1f, 9.5f);
 Show(47f, 22f);
 Show(95f, 45f);
+// 奥の行の左端と、右端の外。X と列の番号が違うところ
+Show(1f, 29f);
+Show(104f, 31f);
 Show(103f, 1f);
 Show(-16f, 2f);
 Show(26f, -15f);

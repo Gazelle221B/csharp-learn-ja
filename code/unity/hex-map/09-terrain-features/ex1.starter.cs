@@ -5,6 +5,7 @@ Show("離れたセルの扇形", new Vector3(-34.64f, 6f, 30f),
 
 ShowAddress(8f, 0f, 12f);
 ShowAddress(8f, 9f, 12f);
+ShowAddress(8f, 3f, 1036f);
 ShowAddress(-4f, 3f, 12f);
 ShowAddress(-3f, 3f, -8f);
 ShowAddress(1300f, 3f, 1020f);

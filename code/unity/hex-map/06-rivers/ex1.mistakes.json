@@ -14,5 +14,7 @@
   { "name": "標高を変えたとき、入口だけを調べた", "replace": { "Elevation < GetNeighbor(OutgoingRiver).Elevation": "Elevation < -9" } },
   { "name": "標高を変えたとき、出口だけを調べた", "replace": { "Elevation > GetNeighbor(IncomingRiver).Elevation": "Elevation > 9" } },
   { "name": "同じ標高になった川も外した", "replace": { "Elevation > GetNeighbor(IncomingRiver).Elevation": "Elevation >= GetNeighbor(IncomingRiver).Elevation", "Elevation < GetNeighbor(OutgoingRiver).Elevation": "Elevation <= GetNeighbor(OutgoingRiver).Elevation" } },
-  { "name": "標高を変えたら、いつも川を外した", "replace": { "            && Elevation < GetNeighbor(OutgoingRiver).Elevation)": "            )", "            && Elevation > GetNeighbor(IncomingRiver).Elevation)": "            )" } }
+  { "name": "標高を変えたら、いつも川を外した", "replace": { "            && Elevation < GetNeighbor(OutgoingRiver).Elevation)": "            )", "            && Elevation > GetNeighbor(IncomingRiver).Elevation)": "            )" } },
+  { "name": "標高を変えたら、入口をいつも外した", "replace": { "            && Elevation > GetNeighbor(IncomingRiver).Elevation)": "            )" } },
+  { "name": "流れてくる元と同じ標高になった入口も外した", "replace": { "Elevation > GetNeighbor(IncomingRiver).Elevation": "Elevation >= GetNeighbor(IncomingRiver).Elevation" } }
 ]

@@ -18,5 +18,6 @@
   { "name": "行へ、いつも 20 を掛けた", "replace": { "row * Width": "row * 20" } },
   { "name": "行へ、行数を掛けた", "replace": { "row * Width": "row * Height" } },
   { "name": "セルの番号をそのまま位置にした", "replace": { "(column + row * Width) * CellSize": "(column + row * Width)" } },
-  { "name": "位置に先頭の長さを足していない", "replace": { "return Start + (column": "return (column" } }
+  { "name": "位置に先頭の長さを足していない", "replace": { "return Start + (column": "return (column" } },
+  { "name": "行数を一バイトだけ読んだ", "replace": { "header.Height = reader.ReadInt32()": "header.Height = reader.ReadByte()" } }
 ]

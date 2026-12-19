@@ -4,6 +4,8 @@ ShowSize(5, 5);
 ShowSize(22, 15);
 ShowSize(40, 31);
 ShowSize(0, 15);
+ShowSize(-5, 15);
+ShowSize(20, 0);
 ShowSize(20, -5);
 ShowSize(100, 100);
 ShowSize(105, 100);

@@ -13,6 +13,7 @@ HexCell c = new HexCell { Name = "C", Elevation = 2 };
 a.ConnectTo(b);
 b.ConnectTo(c);
 Change("最初", a);
+Change("Bから調べる", b);
 c.WaterLevel = 1;
 Change("Cの水位を1", c);
 b.WaterLevel = 1;

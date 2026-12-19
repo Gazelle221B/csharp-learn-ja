@@ -19,5 +19,6 @@
   { "name": "別の辺に道があっても、中央へ置いた", "replace": { "!cellRiver && !cellRoad": "!edgeRiver && !edgeRoad" } },
   { "name": "別の辺の川や道でも、辺を空けた", "replace": { "!edgeRiver && !edgeRoad": "!cellRiver && !cellRoad" } },
   { "name": "水没した中央へ置いた", "replace": { "!underwater && !cellRiver": "!cellRiver" } },
-  { "name": "水没した辺へ置いた", "replace": { "!underwater && !edgeRiver": "!edgeRiver" } }
+  { "name": "水没した辺へ置いた", "replace": { "!underwater && !edgeRiver": "!edgeRiver" } },
+  { "name": "密度 1 では、何も置かなかった", "replace": { "        float[] limits = thresholds[level - 1];\n": "        if (level == 1) return -1;\n        float[] limits = thresholds[level - 1];\n" } }
 ]

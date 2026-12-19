@@ -18,31 +18,31 @@
 橋なし
 [Bを5]
 A なし B 大きな植物
-道 False
+道 A False B False
 [Aから道]
 A なし B 大きな植物
-道 False
+道 A False B False
 [Bを0]
 A なし B なし
-道 False
+道 A False B False
 [Aから道]
 A なし B なし
-道 True
+道 A True B True
 [Aを-2]
 A なし B なし
-道 True
+道 A True B True
 [Aを2]
 A 段の建物 B なし
-道 False
+道 A False B False
 [Aから道]
 A 段の建物 B なし
-道 False
+道 A False B False
 [Bを1]
 A 段の建物 B 城
-道 False
+道 A False B False
 [AからBへ川]
 A なし B なし
-道 False
+道 A False B False
 [Aを1]
 A なし B なし
-道 False
+道 A False B False

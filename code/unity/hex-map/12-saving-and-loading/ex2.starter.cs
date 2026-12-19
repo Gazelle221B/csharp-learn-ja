@@ -8,11 +8,14 @@ saved.Cells[0] = new HexCell
 saved.Cells[1] = new HexCell
     { Terrain = 4, Elevation = 2, Plant = 3, Incoming = 132, Roads = 2 };
 saved.Cells[2] = new HexCell { Elevation = 2, Farm = 2, Roads = 16 };
+// D は、川も道もない特別なセル
+saved.Cells[3] = new HexCell
+    { Terrain = 1, Elevation = 1, Special = 2, Wall = 1 };
 
 byte[] data = saved.Save();
 Print($"全部で {data.Length} バイト");
 ShowBytes("先頭", data, 0, 4);
-for (int i = 0; i < 3; i++)
+for (int i = 0; i < saved.Cells.Length; i++)
 {
     ShowBytes($"セル{i}", data, 4 + i * HexCell.Size, 7);
     ShowBytes("", data, 11 + i * HexCell.Size, 4);
@@ -24,6 +27,14 @@ Load("そのまま", data);
 HexCell first = map.Cells[0];
 Print($"標高{first.Elevation} 水位{first.Water} 畑{first.Farm}");
 Print($"植物{first.Plant} 出口{first.Outgoing}");
+string specials = "", walls = "";
+foreach (HexCell cell in map.Cells)
+{
+    specials += " " + cell.Special;
+    walls += " " + cell.Wall;
+}
+Console.WriteLine("特別" + specials);
+Console.WriteLine("壁" + walls);
 Load("1バイト多い", Resize(data, data.Length + 1));
 Load("形式が1", Change((0, 1)));
 Load("A標高9 C地形5", Change((5, 9), (26, 5)));
@@ -31,16 +42,27 @@ Load("A建物4", Change((7, 4)));
 Load("A特別1", Change((10, 1)));
 Load("B入口134", Change((23, 134)));
 Load("C道64", Change((36, 64)));
-Load("B入口なし", Change((23, 0)));
-Load("C道なし", Change((36, 0)));
+// 標高も変えて、断った後の地図に残らないことを確かめる
+Load("A標高4 B入口なし", Change((5, 4), (23, 0)));
+Load("B標高4 C道なし", Change((16, 4), (36, 0)));
+// A から B への川を消し、B から西への出口だけを残す
+Load("C標高4 B西へ出口だけ",
+    Change((27, 4), (13, 0), (23, 0), (24, 132)));
 Load("A標高3から4", Change((5, 4)));
 
 void Load(string name, byte[] bytes)
 {
     Console.WriteLine($"[{name}]");
+    string before = Elevations();
     Console.WriteLine(map.Load(bytes));
-    HexCell[] c = map.Cells;
-    Print($"標高 {c[0].Elevation} {c[1].Elevation} {c[2].Elevation}");
+    Console.WriteLine($"標高{before} から{Elevations()}");
+}
+
+string Elevations()
+{
+    string line = "";
+    foreach (HexCell cell in map.Cells) line += " " + cell.Elevation;
+    return line;
 }
 
 // 保存した列の写しを作り、指定した位置の値だけを変える
@@ -76,7 +98,7 @@ class HexMap
 {
     const int FormatVersion = 0;
     public HexCell[] Cells =
-        { new HexCell(), new HexCell(), new HexCell() };
+        { new HexCell(), new HexCell(), new HexCell(), new HexCell() };
 
     public byte[] Save()
     {

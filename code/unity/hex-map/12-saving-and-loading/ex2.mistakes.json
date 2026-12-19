@@ -15,5 +15,11 @@
   { "name": "隣の道がそろっているか調べていない", "replace": { "road != eastRoad\n                || ": "" } },
   { "name": "隣の川がそろっているか調べていない", "replace": { "\n                || (cell.Outgoing == 129) != (east.Incoming == 132)": "" } },
   { "name": "東と西で、同じ欄を調べた", "replace": { "east.Roads & 16": "east.Roads & 2" } },
-  { "name": "読んだ値を地図へ適用していない", "replace": { "        Cells = loaded;\n": "" } }
+  { "name": "読んだ値を地図へ適用していない", "replace": { "        Cells = loaded;\n": "" } },
+  { "name": "西へ流れる川がそろっているか調べていない", "replace": { "\n                || (cell.Incoming == 129) != (east.Outgoing == 132)": "" } },
+  { "name": "隣とのつながりを調べる前に、地図へ適用した", "replace": { "        for (int i = 0; i < loaded.Length - 1; i++)\n": "        Cells = loaded;\n        for (int i = 0; i < loaded.Length - 1; i++)\n" } },
+  { "name": "欄に残った数を、0 でないかに直さず比べた", "replace": { "road != eastRoad": "(cell.Roads & 2) != (east.Roads & 16)" } },
+  { "name": "特別番号を、いつも 0 と書いた", "replace": { "writer.Write((byte)Special)": "writer.Write((byte)0)" } },
+  { "name": "読んだ特別番号を使っていない", "replace": { "cell.Special = reader.ReadByte();": "reader.ReadByte();" } },
+  { "name": "壁のあり・なしを逆に読んだ", "replace": { "cell.Wall = reader.ReadByte();": "cell.Wall = 1 - reader.ReadByte();" } }
 ]

@@ -17,5 +17,7 @@
   { "name": "奥の上限を一行ぶん広げた", "replace": { "(Height - 1)": "Height" } },
   { "name": "奥の上限に、一行の間隔ではなく外半径の二倍を使った", "replace": { "(OuterRadius * 1.5f)": "(OuterRadius * 2f)" } },
   { "name": "下の端へ戻していない", "replace": { "Math.Clamp(position.x, 0f, maxX)": "MathF.Min(position.x, maxX)", "Math.Clamp(position.z, 0f, maxZ)": "MathF.Min(position.z, maxZ)" } },
-  { "name": "地図の外なら、左手前へ戻した", "replace": { "Math.Clamp(position.x, 0f, maxX)": "(position.x > maxX ? 0f : MathF.Max(position.x, 0f))" } }
+  { "name": "地図の外なら、左手前へ戻した", "replace": { "Math.Clamp(position.x, 0f, maxX)": "(position.x > maxX ? 0f : MathF.Max(position.x, 0f))" } },
+  { "name": "列が負の地図も許した", "replace": { "width <= 0 ||": "width == 0 ||" } },
+  { "name": "0 行の地図も許した", "replace": { "height <= 0)": "height < 0)" } }
 ]

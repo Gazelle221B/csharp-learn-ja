@@ -16,5 +16,6 @@
   { "name": "始点だけをずらした", "replace": { "Perturb(end), t": "end, t" } },
   { "name": "いつも崖の半分へ置いた", "replace": { "1f / Math.Abs(endLevel - beginLevel)": "0.5f" } },
   { "name": "下る向きの符号を外していない", "replace": { "Math.Abs(endLevel - beginLevel)": "(endLevel - beginLevel)" } },
-  { "name": "終点から一つ分だけ戻った", "replace": { "float t = 1f / ": "float t = 1f - 1f / " } }
+  { "name": "終点から一つ分だけ戻った", "replace": { "float t = 1f / ": "float t = 1f - 1f / " } },
+  { "name": "上りの一段差を斜面と数えていない", "replace": { "Math.Abs(elevation1 - elevation2) == 1": "elevation1 - elevation2 == 1" } }
 ]

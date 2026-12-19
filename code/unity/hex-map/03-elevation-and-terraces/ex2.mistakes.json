@@ -17,5 +17,6 @@
   { "name": "上の二つのうち、いつも右から進めた", "replace": { "left.Elevation > right.Elevation ? left : right": "right" } },
   { "name": "境界点をいつも崖の半分に置いた", "replace": { "1f / Math.Abs(end.Elevation - begin.Elevation)": "0.5f" } },
   { "name": "下る向きの符号を外していない", "replace": { "Math.Abs(end.Elevation - begin.Elevation)": "(end.Elevation - begin.Elevation)" } },
-  { "name": "整数どうしで割った", "replace": { "1f / Math.Abs": "1 / Math.Abs" } }
+  { "name": "整数どうしで割った", "replace": { "1f / Math.Abs": "1 / Math.Abs" } },
+  { "name": "A と C が同じ低さのとき、C を選んだ", "replace": { "c < a && c < b": "c <= a && c < b" } }
 ]

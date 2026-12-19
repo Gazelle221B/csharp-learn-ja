@@ -13,5 +13,7 @@
   { "name": "角を三方向で作った", "replace": { "d <= HexDirection.E && neighbor && next": "d <= HexDirection.SE && neighbor && next" } },
   { "name": "次の隣がなくても角を埋めた", "replace": { "neighbor && next": "neighbor" } },
   { "name": "隣がなくても角を埋めた", "replace": { "neighbor && next": "next" } },
-  { "name": "角を北東だけで作った", "replace": { "d <= HexDirection.E && neighbor && next": "d <= HexDirection.NE && neighbor && next" } }
+  { "name": "角を北東だけで作った", "replace": { "d <= HexDirection.E && neighbor && next": "d <= HexDirection.NE && neighbor && next" } },
+  { "name": "橋を、次の方角の隣があるかで決めた", "replace": { "d <= HexDirection.SE && neighbor": "d <= HexDirection.SE && next" } },
+  { "name": "反対側の三方向に橋を作った", "replace": { "d <= HexDirection.SE && neighbor": "d >= HexDirection.SW && neighbor" } }
 ]

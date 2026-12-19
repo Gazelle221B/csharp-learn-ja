@@ -13,5 +13,6 @@
   { "name": "列だけを表の中へ戻した", "replace": { "        if (z < 0) z += HashGridSize;\n": "" } },
   { "name": "負の余りに 255 を足した", "replace": { "x += HashGridSize": "x += HashGridSize - 1", "z += HashGridSize": "z += HashGridSize - 1" } },
   { "name": "列と行を入れ替えた", "replace": { "x + z * HashGridSize": "z + x * HashGridSize" } },
-  { "name": "表の端で折り返していない", "replace": { "(int)(position.x * HashGridScale) % HashGridSize": "(int)(position.x * HashGridScale)", "(int)(position.z * HashGridScale) % HashGridSize": "(int)(position.z * HashGridScale)" } }
+  { "name": "表の端で折り返していない", "replace": { "(int)(position.x * HashGridScale) % HashGridSize": "(int)(position.x * HashGridScale)", "(int)(position.z * HashGridScale) % HashGridSize": "(int)(position.z * HashGridScale)" } },
+  { "name": "行だけ、表の端で折り返していない", "replace": { "(int)(position.z * HashGridScale) % HashGridSize": "(int)(position.z * HashGridScale)" } }
 ]

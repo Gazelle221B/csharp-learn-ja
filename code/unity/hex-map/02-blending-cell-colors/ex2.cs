@@ -2,7 +2,7 @@ Vector3 center = new Vector3(2f, 0f, 3f);
 ShowCorner(HexDirection.NE, center);
 ShowCorner(HexDirection.E, center);
 
-ShowCounts(3, 3);
+ShowCounts(3, 3, true);
 ShowCounts(4, 2);
 ShowCounts(1, 3);
 ShowCounts(1, 1);
@@ -22,25 +22,30 @@ static void ShowCorner(HexDirection direction, Vector3 center)
     Print($"次の隣 {c.x:F3} {c.z:F3}");
 }
 
-static void ShowCounts(int width, int height)
+static void ShowCounts(int width, int height, bool showCells = false)
 {
     HexGrid grid = new HexGrid { Width = width, Height = height };
     int center = 0, bridge = 0, corner = 0;
+    Print($"[{width}列 {height}行]");
     for (int row = 0; row < height; row++)
     {
         for (int column = 0; column < width; column++)
         {
             center += 6;
+            string names = "";
             for (HexDirection d = HexDirection.NE; d <= HexDirection.NW; d++)
             {
+                int before = bridge;
                 bool neighbor = grid.HasNeighbor(column, row, d);
                 bool next = grid.HasNeighbor(column, row, d.Next());
                 if (d <= HexDirection.SE && neighbor) bridge += 2;
                 if (d <= HexDirection.E && neighbor && next) corner++;
+                if (bridge > before) names += " " + d;
             }
+            if (names == "") names = " -";
+            if (showCells) Print($"{column + row * width}: 橋{names}");
         }
     }
-    Print($"[{width}列 {height}行]");
     Print($"中心 {center} 橋 {bridge} 角 {corner}");
     Print($"合計 {center + bridge + corner}");
 }

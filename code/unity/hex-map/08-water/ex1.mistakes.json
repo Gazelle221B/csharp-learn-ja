@@ -18,5 +18,7 @@
   { "name": "平方根を忘れた", "replace": { "MathF.Sqrt(Math.Clamp(v, 0f, 1f))": "Math.Clamp(v, 0f, 1f)" } },
   { "name": "0.9 倍を忘れた", "replace": { "Math.Clamp(v, 0f, 1f)) * 0.9f": "Math.Clamp(v, 0f, 1f))" } },
   { "name": "先に 0.9 倍してから平方根を求めた", "replace": { "MathF.Sqrt(Math.Clamp(v, 0f, 1f)) * 0.9f": "MathF.Sqrt(Math.Clamp(v, 0f, 1f) * 0.9f)" } },
-  { "name": "上の端を 1 へ収めていない", "replace": { "Math.Clamp(v, 0f, 1f)": "MathF.Max(v, 0f)" } }
+  { "name": "上の端を 1 へ収めていない", "replace": { "Math.Clamp(v, 0f, 1f)": "MathF.Max(v, 0f)" } },
+  { "name": "水の橋を、横にだけ進めた", "replace": { "HexMetrics.GetWaterBridge(direction);": "HexMetrics.GetWaterBridge(direction);\n            bridge.z = 0f;" } },
+  { "name": "どの方角にも、東の水の橋を使った", "replace": { "HexMetrics.GetWaterBridge(direction)": "HexMetrics.GetWaterBridge(HexDirection.E)" } }
 ]

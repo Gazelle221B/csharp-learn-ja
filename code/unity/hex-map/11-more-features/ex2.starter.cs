@@ -63,7 +63,7 @@ void Run(string name, Action action)
     action();
     Console.WriteLine($"[{name}]");
     Console.WriteLine($"A {a.SpecialName} B {b.SpecialName}");
-    Print($"道 {a.HasRoad}");
+    Print($"道 A {a.HasRoad} B {b.HasRoad}");
 }
 
 // 小数点や負の符号が、環境で変わらないように表示する

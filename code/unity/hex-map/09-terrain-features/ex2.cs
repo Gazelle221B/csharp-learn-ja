@@ -6,6 +6,7 @@ Show(new HexCell(1, 3, 0), new HexHash(0.5f, 0.7f, 0.2f, 0.99f, 0.75f));
 Show(new HexCell(2, 2, 2), new HexHash(0.1f, 0.3f, 0.5f, 0.2f, 0.9f));
 Show(new HexCell(0, 3, 3), new HexHash(0.1f, 0.5f, 0.45f, 0.6f, 0.2f));
 Show(new HexCell(3, 1, 0), new HexHash(0.7f, 0.5f, 0.1f, 0.3f, 0.5f));
+Show(new HexCell(1, 0, 0), new HexHash(0.39f, 0.2f, 0.3f, 0.6f, 0.5f));
 Show(new HexCell(0, 2, 1), new HexHash(0f, 0.6f, 0.4f, 0f, 0f));
 
 ShowPlaces("川も道もない", false, false, false, false, false);
