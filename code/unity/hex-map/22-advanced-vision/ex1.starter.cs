@@ -1,0 +1,128 @@
+HexCell a = new HexCell(0, 1), b = new HexCell(1, 0), c = new HexCell(2, 4);
+HexCell[] cells = { a, b, c };
+HexCellShaderData shaderData = new HexCellShaderData(cells);
+Change("a が見える", a, true);
+Advance(0.25f);
+Change("a をもう一度、b も", a, true);
+Change("", b, true);
+Advance(0.5f);
+// 明るくなる途中で、視界から外れる
+Change("a が見えなくなる", a, false);
+Advance(0.5f);
+Advance(0.001f);
+Advance(0);
+Change("c が見える", c, true);
+Advance(0.125f);
+Change("c が外れる", c, false);
+Advance(0.25f);
+Advance(1.5f);
+Change("a と c が見える", a, true);
+Change("", c, true);
+Advance(1);
+
+Console.WriteLine("[すぐに切り替える]");
+shaderData.ImmediateMode = true;
+b.IsVisible = false;
+shaderData.RefreshVisibility(b);
+Show();
+shaderData.ImmediateMode = false;
+Change("b が見える", b, true);
+Advance(0.1f);
+
+void Change(string name, HexCell cell, bool visible)
+{
+    cell.IsVisible = visible;
+    if (visible) cell.IsExplored = true;
+    shaderData.RefreshVisibility(cell);
+    if (name == "") Show();
+    else Console.WriteLine($"[{name}]");
+}
+
+void Advance(float seconds)
+{
+    Console.WriteLine(FormattableString.Invariant($"[{seconds}秒進む]"));
+    shaderData.AdvanceTransitions(seconds);
+    Show();
+}
+
+void Show()
+{
+    foreach (HexCell cell in cells)
+    {
+        Color32 p = shaderData.GetData(cell.Index);
+        Console.WriteLine($"{p.R} {p.G} {p.B} {p.A}");
+    }
+    Console.WriteLine($"変化中 {shaderData.TransitioningCount}");
+}
+
+class HexCell
+{
+    public readonly int Index, TerrainTypeIndex;
+    public bool IsVisible, IsExplored;
+
+    public HexCell(int index, int terrain)
+    {
+        Index = index;
+        TerrainTypeIndex = terrain;
+    }
+}
+
+class HexCellShaderData
+{
+    readonly Color32[] data;
+    // 明るさが変わっている途中のセル
+    readonly List<HexCell> transitioningCells = new List<HexCell>();
+    public bool ImmediateMode;
+    public int TransitioningCount => transitioningCells.Count;
+
+    public HexCellShaderData(HexCell[] cells)
+    {
+        data = new Color32[cells.Length];
+        foreach (HexCell cell in cells)
+            data[cell.Index].A = (byte)cell.TerrainTypeIndex;
+    }
+
+    public Color32 GetData(int index) => data[index];
+
+    public void RefreshVisibility(HexCell cell)
+    {
+        if (ImmediateMode)
+        {
+            // TODO: R と G をすぐに目標の値にし、B を 0 にする
+
+        }
+        // TODO: まだリストにいないセルだけを足し、B を 255 にする
+        transitioningCells.Add(cell);
+    }
+
+    public void AdvanceTransitions(float seconds)
+    {
+        // TODO: 一秒で 255 になる変化量を求める。少なくとも 1、多くても 255
+        int delta = 1;
+        for (int i = 0; i < transitioningCells.Count; i++)
+        {
+            HexCell cell = transitioningCells[i];
+            Color32 value = data[cell.Index];
+            int red = cell.IsVisible ? 255 : 0;
+            int green = cell.IsExplored ? 255 : 0;
+            value.R = (byte)MoveTowards(value.R, red, delta);
+            value.G = (byte)MoveTowards(value.G, green, delta);
+            // TODO: 目標に着いたら B を戻し、末尾のセルと入れ替えて外す
+
+            data[cell.Index] = value;
+        }
+    }
+
+    // 目標を通り過ぎないように、delta だけ近づける
+    static int MoveTowards(int current, int target, int delta)
+    {
+        // TODO: 上げる場合も下げる場合も、目標を越えないようにする
+        return current + delta;
+    }
+}
+
+// Unity の型の代わりに、ここだけの小さな型を用意しています。
+struct Color32
+{
+    public byte R, G, B, A;
+}

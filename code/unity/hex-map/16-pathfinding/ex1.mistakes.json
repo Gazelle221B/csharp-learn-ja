@@ -1,0 +1,16 @@
+[
+  { "name": "残りの見積もりを足していない", "replace": { "Distance + SearchHeuristic;": "Distance;" } },
+  { "name": "残りの見積もりだけで選んだ", "replace": { "Distance + SearchHeuristic;": "SearchHeuristic;" } },
+  { "name": "残りの見積もりを平地の費用で数えた", "replace": { "Distance + SearchHeuristic;": "Distance + SearchHeuristic * 5;" } },
+  { "name": "出発地からの歩数を見積もりにした", "replace": { "neighbor.DistanceTo(goal)": "neighbor.DistanceTo(start)" } },
+  { "name": "今のセルから目的地までを見積もりにした", "replace": { "neighbor.DistanceTo(goal)": "current.DistanceTo(goal)" } },
+  { "name": "目的地を候補へ入れた時点で終えた", "replace": { "                frontier.Put(neighbor);\n": "                frontier.Put(neighbor);\n                if (neighbor == goal) return true;\n" } },
+  { "name": "目的地を取り出しても探索を続けた", "replace": { "if (current == goal) return true;": "if (current == goal) found = true;", "TakenCount = 0;\n": "TakenCount = 0;\n        bool found = false;\n", "        return false;\n": "        return found;\n" } },
+  { "name": "費用だけを直し、来たセルは最初のままにした", "replace": { "neighbor.PathFrom = current;": "neighbor.PathFrom ??= current;" } },
+  { "name": "来たセルだけを直した", "replace": { "                neighbor.Distance = distance;\n": "                if (neighbor.Distance == int.MaxValue) neighbor.Distance = distance;\n                else if (neighbor.PathFrom == current) continue;\n" } },
+  { "name": "来たセルを逆向きに書いた", "replace": { "neighbor.PathFrom = current;": "current.PathFrom = neighbor;" } },
+  { "name": "見積もりを書いていない", "replace": { "                neighbor.SearchHeuristic = neighbor.DistanceTo(goal);\n": "" } },
+  { "name": "進む順へ直していない", "replace": { "        path.Reverse();\n": "" } },
+  { "name": "出発地を道筋に入れていない", "replace": { "        path.Add(start);\n": "" } },
+  { "name": "目的地を道筋に入れていない", "replace": { "HexCell cell = goal; cell != start": "HexCell cell = goal.PathFrom; cell != null && cell != start" } }
+]

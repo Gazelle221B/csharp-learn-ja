@@ -1,0 +1,18 @@
+[
+  { "name": "棚の元の先頭を捨てた", "replace": { "        cell.NextWithSamePriority = buckets[priority];\n": "" } },
+  { "name": "同じ棚の最後へつないだ", "replace": { "        cell.NextWithSamePriority = buckets[priority];\n        buckets[priority] = cell;\n": "        HexCell last = buckets[priority];\n        if (last == null) buckets[priority] = cell;\n        else\n        {\n            while (last.NextWithSamePriority != null) last = last.NextWithSamePriority;\n            last.NextWithSamePriority = cell;\n        }\n        cell.NextWithSamePriority = null;\n" } },
+  { "name": "小さい棚へ入れても、最小の番号を戻していない", "replace": { "minimum = Math.Min(minimum, priority);": "if (Count == 0) minimum = priority;" } },
+  { "name": "最小の番号に、最後に入れた棚を使った", "replace": { "Math.Min(minimum, priority)": "priority" } },
+  { "name": "入れたときに、候補の数を増やしていない", "replace": { "        Count++;\n": "" } },
+  { "name": "取り出したときに、棚を空にした", "replace": { "buckets[minimum] = cell.NextWithSamePriority;": "buckets[minimum] = null;" } },
+  { "name": "取り出したセルの次を残した", "replace": { "        cell.NextWithSamePriority = null;\n": "" } },
+  { "name": "次を消してから、棚の先頭へ入れた", "replace": { "        buckets[minimum] = cell.NextWithSamePriority;\n        cell.NextWithSamePriority = null;\n": "        cell.NextWithSamePriority = null;\n        buckets[minimum] = cell.NextWithSamePriority;\n" } },
+  { "name": "取り出しても、候補の数を減らしていない", "replace": { "        cell.NextWithSamePriority = null;\n        Count--;\n": "        cell.NextWithSamePriority = null;\n" } },
+  { "name": "古い棚から外していない", "replace": { "        HexCell current = buckets[oldPriority];\n        if (current == cell)\n        {\n            buckets[oldPriority] = cell.NextWithSamePriority;\n        }\n        else\n        {\n            while (current.NextWithSamePriority != cell)\n                current = current.NextWithSamePriority;\n            current.NextWithSamePriority = cell.NextWithSamePriority;\n        }\n": "" } },
+  { "name": "古い棚の先頭を、いつも外した", "replace": { "        if (current == cell)\n": "        if (current != null)\n" } },
+  { "name": "古い棚の先頭のとき、棚ごと空にした", "replace": { "buckets[oldPriority] = cell.NextWithSamePriority;": "buckets[oldPriority] = null;" } },
+  { "name": "後ろのセルごと外した", "replace": { "current.NextWithSamePriority = cell.NextWithSamePriority;": "current.NextWithSamePriority = null;" } },
+  { "name": "棚を移したのに、候補の数が増えた", "replace": { "        Count--;\n        Enqueue(cell);\n": "        Enqueue(cell);\n" } },
+  { "name": "新しい棚へ入れ忘れた", "replace": { "        Enqueue(cell);\n": "" } },
+  { "name": "新しい優先度の棚から外そうとした", "replace": { "HexCell current = buckets[oldPriority];": "HexCell current = buckets[Math.Min(cell.SearchPriority, buckets.Count - 1)];" } }
+]

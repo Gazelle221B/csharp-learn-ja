@@ -1,0 +1,21 @@
+[
+  { "name": "列と行の分け方が逆", "replace": { "if (splitColumns)": "if (!splitColumns)" } },
+  { "name": "左の領域で、境目の幅を空けていない", "replace": { "Add(left, Width / 2 - RegionBorder, front, back);": "Add(left, Width / 2, front, back);" } },
+  { "name": "右の領域で、境目の幅を空けていない", "replace": { "Add(Width / 2 + RegionBorder, right, front, back);": "Add(Width / 2, right, front, back);" } },
+  { "name": "右の領域を、境目の手前から始めた", "replace": { "Add(Width / 2 + RegionBorder, right, front, back);": "Add(Width / 2 - RegionBorder, right, front, back);" } },
+  { "name": "奥の領域を、列の半分から始めた", "replace": { "Add(left, right, Height / 2 + RegionBorder, back);": "Add(left, right, Width / 2 + RegionBorder, back);" } },
+  { "name": "手前の領域で、盤の端を空けていない", "replace": { "Add(left, right, front, Height / 2 - RegionBorder);": "Add(left, right, 0, Height / 2 - RegionBorder);" } },
+  { "name": "二つ目の境目も、三分の一にした", "replace": { "second = Width * 2 / 3": "second = Width / 3" } },
+  { "name": "三分の一を切り捨ててから、二倍した", "replace": { "Width * 2 / 3": "Width / 3 * 2" } },
+  { "name": "中央の領域の左だけを空けた", "replace": { "Add(first + RegionBorder, second - RegionBorder, front, back);": "Add(first + RegionBorder, second, front, back);" } },
+  { "name": "三つの領域を右から加えた", "replace": { "Add(left, first - RegionBorder, front, back);\n                Add(first + RegionBorder, second - RegionBorder, front, back);\n                Add(second + RegionBorder, right, front, back);": "Add(second + RegionBorder, right, front, back);\n                Add(first + RegionBorder, second - RegionBorder, front, back);\n                Add(left, first - RegionBorder, front, back);" } },
+  { "name": "四つの領域で、奥の二つの順が逆", "replace": { "Add(x + RegionBorder, right, z + RegionBorder, back);\n                Add(left, x - RegionBorder, z + RegionBorder, back);": "Add(left, x - RegionBorder, z + RegionBorder, back);\n                Add(x + RegionBorder, right, z + RegionBorder, back);" } },
+  { "name": "奥の二つを、手前の行に作った", "replace": { "Add(x + RegionBorder, right, z + RegionBorder, back);": "Add(x + RegionBorder, right, front, z - RegionBorder);" } },
+  { "name": "四つ目の領域を忘れた", "replace": { "                Add(left, x - RegionBorder, z + RegionBorder, back);\n": "" } },
+  { "name": "狭い盤で、終わりが始まりより前になった", "replace": { "        xMax = Math.Clamp(xMax, xMin + 1, Width);\n": "" } },
+  { "name": "狭い盤で、行の終わりが始まりより前になった", "replace": { "        zMax = Math.Clamp(zMax, zMin + 1, Height);\n": "" } },
+  { "name": "始まりが盤の外へ出た", "replace": { "        xMin = Math.Clamp(xMin, 0, Width - 1);\n": "", "Math.Clamp(xMax, xMin + 1, Width)": "Math.Max(xMax, xMin + 1)" } },
+  { "name": "始まりを、盤の幅まで許した", "replace": { "Math.Clamp(xMin, 0, Width - 1)": "Math.Clamp(xMin, 0, Width)", "Math.Clamp(xMax, xMin + 1, Width)": "Math.Max(xMax, xMin + 1)" } },
+  { "name": "始まりと終わりを同じ列にした", "replace": { "Math.Clamp(xMax, xMin + 1, Width)": "Math.Clamp(xMax, xMin, Width)" } },
+  { "name": "行の始まりを、列の数で収めた", "replace": { "Math.Clamp(zMin, 0, Height - 1)": "Math.Clamp(zMin, 0, Width - 1)", "Math.Clamp(zMax, zMin + 1, Height)": "Math.Max(zMax, zMin + 1)" } }
+]

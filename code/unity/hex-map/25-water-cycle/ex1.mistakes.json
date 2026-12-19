@@ -1,0 +1,17 @@
+[
+  { "name": "水中の水分を 1 へ戻していない", "replace": { "            climate.Moisture = 1;\n": "" } },
+  { "name": "水中の水分に 1 を足した", "replace": { "climate.Moisture = 1;": "climate.Moisture += 1;" } },
+  { "name": "水中の雲を、足さずに置き換えた", "replace": { "climate.Clouds += EvaporationFactor;": "climate.Clouds = EvaporationFactor;" } },
+  { "name": "水中でも、雲へ移した分を水分から引いた", "replace": { "climate.Clouds += EvaporationFactor;": "climate.Clouds += EvaporationFactor;\n            climate.Moisture -= EvaporationFactor;" } },
+  { "name": "水中の水分が少ないと、雲も少なくした", "replace": { "            climate.Moisture = 1;\n            climate.Clouds += EvaporationFactor;\n": "            climate.Clouds += climate.Moisture * EvaporationFactor;\n            climate.Moisture = 1;\n" } },
+  { "name": "蒸発した分を、水分から引いていない", "replace": { "            climate.Moisture -= evaporation;\n": "" } },
+  { "name": "蒸発した分を、雲へ足していない", "replace": { "            climate.Clouds += evaporation;\n": "" } },
+  { "name": "水分の量によらず、同じ量を蒸発させた", "replace": { "climate.Moisture * EvaporationFactor": "EvaporationFactor" } },
+  { "name": "蒸発の量を、雲から求めた", "replace": { "climate.Moisture * EvaporationFactor": "climate.Clouds * EvaporationFactor" } },
+  { "name": "引いた後の水分から、雲へ足す量を求めた", "replace": { "            float evaporation = climate.Moisture * EvaporationFactor;\n            climate.Moisture -= evaporation;\n            climate.Clouds += evaporation;\n": "            climate.Moisture -= climate.Moisture * EvaporationFactor;\n            climate.Clouds += climate.Moisture * EvaporationFactor;\n" } },
+  { "name": "雨の分を、雲から引いていない", "replace": { "        climate.Clouds -= precipitation;\n": "" } },
+  { "name": "雨を、地面の水分へ足していない", "replace": { "        climate.Moisture += precipitation;\n": "" } },
+  { "name": "雲の量によらず、同じ量の雨を降らせた", "replace": { "climate.Clouds * PrecipitationFactor": "PrecipitationFactor" } },
+  { "name": "雨の割合に、蒸発の割合を使った", "replace": { "climate.Clouds * PrecipitationFactor": "climate.Clouds * EvaporationFactor" } },
+  { "name": "雨の量を、水分から求めた", "replace": { "climate.Clouds * PrecipitationFactor": "climate.Moisture * PrecipitationFactor" } }
+]

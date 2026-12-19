@@ -1,0 +1,23 @@
+[
+  { "name": "探索済みの印を付けていない", "replace": { "            IsExplored = true;\n": "" } },
+  { "name": "画素を書いてから、探索済みの印を付けた", "replace": { "            IsExplored = true;\n            RefreshVisibility();\n": "            RefreshVisibility();\n            IsExplored = true;\n" } },
+  { "name": "二体目が来るまで、探索済みにしなかった", "replace": { "if (VisibilityCount == 1)": "if (VisibilityCount == 2)" } },
+  { "name": "見えなくなったら、探索の印も消した", "replace": { "Pixel.g = IsExplored ? (byte)255 : (byte)0;": "IsExplored = VisibilityCount > 0;\n        Pixel.g = IsExplored ? (byte)255 : (byte)0;" } },
+  { "name": "G にも今見える印を書いた", "replace": { "Pixel.g = IsExplored ?": "Pixel.g = VisibilityCount > 0 ?" } },
+  { "name": "R にも探索済みの印を書いた", "replace": { "Pixel.r = VisibilityCount > 0 ?": "Pixel.r = IsExplored ?" } },
+  { "name": "R と G が逆", "replace": { "Pixel.r = VisibilityCount > 0 ?": "Pixel.r = IsExplored ?", "Pixel.g = IsExplored ?": "Pixel.g = VisibilityCount > 0 ?" } },
+  { "name": "印を 1 で書いた", "replace": { "Pixel.g = IsExplored ? (byte)255": "Pixel.g = IsExplored ? (byte)1" } },
+  { "name": "編集中に、探索の値だけを 1 にした", "replace": { "return (1, 1);": "return (Pixel.r / 255f, 1);" } },
+  { "name": "編集中に、見える値だけを 1 にした", "replace": { "return (1, 1);": "return (1, Pixel.g / 255f);" } },
+  { "name": "編集中に、探索の記録まで書き換えた", "replace": { "if (EditMode) return (1, 1);": "if (EditMode) IsExplored = true;\n        if (EditMode) return (1, 1);" } },
+  { "name": "編集中に、画素まで書き換えた", "replace": { "if (EditMode) return (1, 1);": "if (EditMode) Pixel = (255, 255);" } },
+  { "name": "編集中かを調べていない", "replace": { "        if (EditMode) return (1, 1);\n": "" } },
+  { "name": "整数どうしで割った", "replace": { "Pixel.r / 255f, Pixel.g / 255f": "Pixel.r / 256, Pixel.g / 256" } },
+  { "name": "未探索を、真っ黒にした", "replace": { "Background + (color - Background) * exploration": "color * exploration" } },
+  { "name": "背景を足しただけで、色へ近づけていない", "replace": { "(color - Background) * exploration": "color * exploration" } },
+  { "name": "探索済みの割合を逆に使った", "replace": { "(color - Background) * exploration": "(color - Background) * (1 - exploration)" } },
+  { "name": "少しでも探索済みなら、地面を全部見せた", "replace": { "return Background + (color - Background) * exploration;": "return exploration > 0 ? color : Background;" } },
+  { "name": "水面の透明さを、そのまま使った", "replace": { "return WaterAlpha * exploration;": "return WaterAlpha;" } },
+  { "name": "水面の透明さに、未探索の割合を掛けた", "replace": { "WaterAlpha * exploration": "WaterAlpha * (1 - exploration)" } },
+  { "name": "探索済みの割合だけを、水面の透明さにした", "replace": { "WaterAlpha * exploration": "exploration" } }
+]

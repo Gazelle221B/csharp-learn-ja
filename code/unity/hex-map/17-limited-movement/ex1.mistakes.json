@@ -1,0 +1,16 @@
+[
+  { "name": "1 を引かずに割った", "replace": { "(distance - 1) / speed": "distance / speed" } },
+  { "name": "割ってから 1 を引いた", "replace": { "(distance - 1) / speed": "distance / speed - 1" } },
+  { "name": "ターンを 1 から数えた", "replace": { "(distance - 1) / speed": "(distance - 1) / speed + 1" } },
+  { "name": "1 を足して割った", "replace": { "(distance - 1) / speed": "(distance + 1) / speed" } },
+  { "name": "余りを求めた", "replace": { "(distance - 1) / speed": "(distance - 1) % speed" } },
+  { "name": "枠ちょうどの費用も断った", "replace": { "moveCost > speed": "moveCost >= speed" } },
+  { "name": "残りの枠で払えない一歩を断った", "replace": { "moveCost > speed": "moveCost > speed - distance % speed" } },
+  { "name": "大きすぎる費用を断っていない", "replace": { "        if (moveCost > speed) return -1;\n": "" } },
+  { "name": "残した枠を次の番へ持ち越した", "replace": { "        if (turn > GetTurn(distance, speed)) next = turn * speed + moveCost;\n": "" } },
+  { "name": "いつも新しい枠から数えた", "replace": { "if (turn > GetTurn(distance, speed)) next": "next" } },
+  { "name": "新しい枠の頭に、費用を足していない", "replace": { "turn * speed + moveCost": "turn * speed" } },
+  { "name": "前の番の枠の頭から数えた", "replace": { "turn * speed + moveCost": "(turn - 1) * speed + moveCost" } },
+  { "name": "番号を足して、枠を掛けていない", "replace": { "turn * speed + moveCost": "turn + next" } },
+  { "name": "新しい枠の中だけの費用にした", "replace": { "turn * speed + moveCost": "moveCost" } }
+]

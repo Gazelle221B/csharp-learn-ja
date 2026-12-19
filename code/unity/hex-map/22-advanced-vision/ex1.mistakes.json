@@ -1,0 +1,23 @@
+[
+  { "name": "すぐに切り替えるときも、リストへ足した", "replace": { "            data[cell.Index].B = 0;\n            return;\n": "            data[cell.Index].B = 0;\n" } },
+  { "name": "すぐに切り替えるときに、探索の値を見える値にした", "replace": { "data[cell.Index].G = cell.IsExplored ?": "data[cell.Index].G = cell.IsVisible ?" } },
+  { "name": "すぐに切り替えるときに、R を直していない", "replace": { "            data[cell.Index].R = cell.IsVisible ? (byte)255 : (byte)0;\n": "" } },
+  { "name": "同じセルを二度リストへ足した", "replace": { "        if (data[cell.Index].B == 255) return;\n": "" } },
+  { "name": "リストにいる印を付けていない", "replace": { "        data[cell.Index].B = 255;\n": "" } },
+  { "name": "印だけを付けて、リストへ足していない", "replace": { "        transitioningCells.Add(cell);\n": "" } },
+  { "name": "変化量を 255 で止めていない", "replace": { "seconds >= 1 ? 255 : Math.Max(1, (int)(seconds * 255))": "Math.Max(1, (int)(seconds * 255)) % 256" } },
+  { "name": "変化量が 0 になった", "replace": { "Math.Max(1, (int)(seconds * 255))": "(int)(seconds * 255)" } },
+  { "name": "変化量を四捨五入した", "replace": { "(int)(seconds * 255)": "(int)MathF.Round(seconds * 255)" } },
+  { "name": "秒数を使わず、いつも同じ量だけ変えた", "replace": { "seconds >= 1 ? 255 : Math.Max(1, (int)(seconds * 255))": "30" } },
+  { "name": "変わり終わっても、印を戻していない", "replace": { "                value.B = 0;\n": "" } },
+  { "name": "外した後に、移したセルを飛ばした", "replace": { "                i--;\n": "" } },
+  { "name": "末尾のセルを移さずに、末尾を外した", "replace": { "                transitioningCells[i] = transitioningCells[^1];\n": "" } },
+  { "name": "R だけで、着いたかを調べた", "replace": { "value.R == red && value.G == green": "value.R == red" } },
+  { "name": "G だけで、着いたかを調べた", "replace": { "value.R == red && value.G == green": "value.G == green" } },
+  { "name": "どちらか一つが着いたら終えた", "replace": { "value.R == red && value.G == green": "value.R == red || value.G == green" } },
+  { "name": "リストの並びを保つために、前から外した", "replace": { "transitioningCells.RemoveAt(transitioningCells.Count - 1);": "transitioningCells.RemoveAt(0);" } },
+  { "name": "目標を越えた分を止めていない", "replace": { "Math.Min(current + delta, target)": "current + delta" } },
+  { "name": "下げるときに、0 で止めていない", "replace": { "Math.Max(current - delta, target)": "current - delta" } },
+  { "name": "上げるだけで、下げていない", "replace": { "return Math.Max(current - delta, target);": "return current;" } },
+  { "name": "見えなくなったら、すぐに 0 にした", "replace": { "return Math.Max(current - delta, target);": "return target;" } }
+]

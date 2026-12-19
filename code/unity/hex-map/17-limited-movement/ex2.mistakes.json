@@ -1,0 +1,16 @@
+[
+  { "name": "棚の番号を 1 だけ進めた", "replace": { "searchFrontierPhase += 2;": "searchFrontierPhase += 1;" } },
+  { "name": "棚の番号を 3 進めた", "replace": { "searchFrontierPhase += 2;": "searchFrontierPhase += 3;" } },
+  { "name": "取り出し済みの番号を付けていない", "replace": { "            current.SearchPhase += 1;\n": "" } },
+  { "name": "取り出したセルを、未訪問の番号へ戻した", "replace": { "current.SearchPhase += 1;": "if (current == goal) current.SearchPhase = 0;" } },
+  { "name": "大きすぎる費用の一歩を飛ばしていない", "replace": { "                if (moveCost > speed) continue;\n": "" } },
+  { "name": "枠ちょうどの費用も飛ばした", "replace": { "moveCost > speed": "moveCost >= speed" } },
+  { "name": "使い切れない枠を数えていない", "replace": { "                if (turn > currentTurn) distance = turn * speed + moveCost;\n": "" } },
+  { "name": "枠をちょうど使い切ると、次の番にした", "replace": { "int turn = (distance - 1) / speed;": "int turn = distance / speed;" } },
+  { "name": "新しい枠で、費用を足していない", "replace": { "turn * speed + moveCost": "turn * speed" } },
+  { "name": "初めてのセルに、来たセルを書いていない", "replace": { "                    neighbor.PathFrom = current;\n                    neighbor.SearchHeuristic": "                    neighbor.SearchHeuristic" } },
+  { "name": "初めてのセルでも、前回の費用より安いかを調べた", "replace": { "if (neighbor.SearchPhase < searchFrontierPhase)": "if (neighbor.SearchPhase < searchFrontierPhase && (neighbor.SearchPhase == 0 || distance < neighbor.Distance))", "else if (distance < neighbor.Distance)": "else if (neighbor.SearchPhase == searchFrontierPhase && distance < neighbor.Distance)" } },
+  { "name": "見積もりを、前の目的地のままにした", "replace": { "neighbor.SearchHeuristic = neighbor.DistanceTo(goal);": "if (neighbor.SearchHeuristic == 0) neighbor.SearchHeuristic = neighbor.DistanceTo(goal);" } },
+  { "name": "候補へもっと安く届いても、直していない", "replace": { "else if (distance < neighbor.Distance)": "else if (distance < 0)" } },
+  { "name": "安くなったときに、来たセルを直していない", "replace": { "                    neighbor.PathFrom = current;\n                    frontier.Change": "                    frontier.Change" } }
+]
