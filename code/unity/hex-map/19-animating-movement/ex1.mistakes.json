@@ -1,0 +1,20 @@
+[
+  { "name": "b へまっすぐ進んでから c へ進んだ", "replace": { "return a * (r * r) + b * (2 * r * t) + c * (t * t);": "return t < 0.5f ? a * (1 - 2 * t) + b * (2 * t) : b * (2 - 2 * t) + c * (2 * t - 1);" } },
+  { "name": "a から c へまっすぐ進んだ", "replace": { "return a * (r * r) + b * (2 * r * t) + c * (t * t);": "return a * r + c * t;" } },
+  { "name": "b の重みを二倍していない", "replace": { "2 * r * t": "r * t" } },
+  { "name": "a と c の重みを逆にした", "replace": { "a * (r * r)": "a * (t * t)", "c * (t * t)": "c * (r * r)" } },
+  { "name": "a の重みを二乗していない", "replace": { "a * (r * r)": "a * r" } },
+  { "name": "c の重みを二乗していない", "replace": { "c * (t * t)": "c * t" } },
+  { "name": "中点でなく、前のセルの中心から入った", "replace": { "a = (path[segment - 1] + b) * 0.5f;": "a = path[segment - 1];" } },
+  { "name": "中点でなく、次のセルの中心へ出た", "replace": { "c = (b + path[segment + 1]) * 0.5f;": "c = path[segment + 1];" } },
+  { "name": "半分にするのを忘れて入った", "replace": { "(path[segment - 1] + b) * 0.5f": "path[segment - 1] + b" } },
+  { "name": "半分にするのを忘れて出た", "replace": { "(b + path[segment + 1]) * 0.5f": "b + path[segment + 1]" } },
+  { "name": "最初のセルでも、前のセルを調べた", "replace": { "if (segment > 0) a": "if (segment >= 0) a" } },
+  { "name": "二つ目のセルも中心から始めた", "replace": { "if (segment > 0) a": "if (segment > 1) a" } },
+  { "name": "最後の一つ前のセルも中心で終えた", "replace": { "segment < path.Length - 1": "segment < path.Length - 2" } },
+  { "name": "最後のセルでも、次のセルを調べた", "replace": { "segment < path.Length - 1": "segment < path.Length" } },
+  { "name": "入口の高さだけ、今のセルに合わせた", "replace": { "        return (a, b, c);": "        a.Y = b.Y;\n        return (a, b, c);" } },
+  { "name": "次のセルとの中点から入り、前のセルとの中点へ出た", "replace": { "        return (a, b, c);": "        return (c, b, a);" } },
+  { "name": "a の重みで、片方の r を t にした", "replace": { "a * (r * r)": "a * (r * t)" } },
+  { "name": "b の重みで、t を r にした", "replace": { "2 * r * t": "2 * r * r" } }
+]

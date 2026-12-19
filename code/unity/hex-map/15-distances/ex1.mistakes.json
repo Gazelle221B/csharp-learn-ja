@@ -1,0 +1,19 @@
+[
+  { "name": "二つずつ変わることを忘れ、2 で割っていない", "replace": { "+ Math.Abs(Z - other.Z)) / 2": "+ Math.Abs(Z - other.Z))" } },
+  { "name": "Y の差を足していない", "replace": { " + Math.Abs(Y - other.Y)": "" } },
+  { "name": "符号を取らずに足した", "replace": { "Math.Abs(X - other.X)": "(X - other.X)", "Math.Abs(Y - other.Y)": "(Y - other.Y)", "Math.Abs(Z - other.Z)": "(Z - other.Z)" } },
+  { "name": "X の差だけで数えた", "replace": { " + Math.Abs(Y - other.Y)\n            + Math.Abs(Z - other.Z)) / 2": ")" } },
+  { "name": "相手の Z を引かずに足した", "replace": { "Math.Abs(Z - other.Z)": "Math.Abs(Z + other.Z)" } },
+  { "name": "水中のセルへも進んだ", "replace": { "neighbor.IsUnderwater\n                    || ": "" } },
+  { "name": "崖を越えて進んだ", "replace": { "neighbor.IsUnderwater\n                    || Math.Abs(neighbor.Elevation - current.Elevation) > 1": "neighbor.IsUnderwater" } },
+  { "name": "上る崖だけを避けた", "replace": { "Math.Abs(neighbor.Elevation - current.Elevation) > 1": "neighbor.Elevation - current.Elevation > 1" } },
+  { "name": "下る崖だけを避けた", "replace": { "Math.Abs(neighbor.Elevation - current.Elevation) > 1": "current.Elevation - neighbor.Elevation > 1" } },
+  { "name": "差が 1 の坂も避けた", "replace": { "- current.Elevation) > 1": "- current.Elevation) > 0" } },
+  { "name": "差が 2 の崖を通した", "replace": { "- current.Elevation) > 1": "- current.Elevation) > 2" } },
+  { "name": "水中と崖の両方に当たるときだけ避けた", "replace": { "neighbor.IsUnderwater\n                    || ": "neighbor.IsUnderwater\n                    && " } },
+  { "name": "出発するセルが水中かを調べた", "replace": { "if (neighbor.IsUnderwater": "if (current.IsUnderwater" } },
+  { "name": "一歩ぶん増やしていない", "replace": { "current.Distance + 1": "current.Distance" } },
+  { "name": "候補へ入れ忘れ、すぐ隣で止まった", "replace": { "                frontier.Enqueue(neighbor);\n": "" } },
+  { "name": "歩数に、座標だけの距離を書いた", "replace": { "neighbor.Distance = current.Distance + 1;": "neighbor.Distance = new HexCoordinates(neighbor.Column - neighbor.Row / 2, neighbor.Row)\n                    .DistanceTo(new HexCoordinates(start.Column - start.Row / 2, start.Row));" } },
+  { "name": "Y の差を見ずに、X と Z の大きいほうを選んだ", "replace": { "(Math.Abs(X - other.X) + Math.Abs(Y - other.Y)\n            + Math.Abs(Z - other.Z)) / 2": "Math.Max(Math.Abs(X - other.X), Math.Abs(Z - other.Z))" } }
+]

@@ -1,0 +1,21 @@
+[
+  { "name": "標高を変えても、駒の高さを直していない", "replace": { "            if (Unit != null) Unit.ValidateLocation();\n": "" } },
+  { "name": "駒がいるかを調べずに、位置の見直しを頼んだ", "replace": { "if (Unit != null) Unit.ValidateLocation();": "Unit.ValidateLocation();" } },
+  { "name": "ほかの駒がいるセルへ置けた", "replace": { "value == null || value.Unit != null && value.Unit != this": "value == null" } },
+  { "name": "今いるセルへの置き直しも断った", "replace": { " && value.Unit != this)": ")" } },
+  { "name": "行き先がない場合を断っていない", "replace": { "value == null || value.Unit != null && value.Unit != this": "value?.Unit != null && value.Unit != this" } },
+  { "name": "前のセルに、駒の記録が残った", "replace": { "            if (location != null) location.Unit = null;\n            location = value;\n": "            location = value;\n" } },
+  { "name": "新しいセルへ駒を記録していない", "replace": { "            location.Unit = this;\n": "" } },
+  { "name": "立つセルを替えていない", "replace": { "            location = value;\n            location.Unit = this;\n": "            value.Unit = this;\n            location ??= value;\n" } },
+  { "name": "新しいセルへ記録してから、前のセルを空にした", "replace": { "            if (location != null) location.Unit = null;\n            location = value;\n            location.Unit = this;\n": "            value.Unit = this;\n            if (location != null) location.Unit = null;\n            location = value;\n" } },
+  { "name": "断る前に、前のセルを空にした", "replace": { "            if (value == null || value.Unit != null && value.Unit != this)\n": "            if (location != null) location.Unit = null;\n            if (value == null || value.Unit != null && value.Unit != this)\n" } },
+  { "name": "水中のセルも行き先にした", "replace": { " && !cell.IsUnderwater": "" } },
+  { "name": "駒がいるセルも行き先にした", "replace": { " && cell.Unit == null;": ";" } },
+  { "name": "今いるセルを行き先にできた", "replace": { " && cell.Unit == null;": " && (cell.Unit == null || cell.Unit == this);" } },
+  { "name": "盤の外を調べていない", "replace": { "return cell != null && !cell": "return !cell" } },
+  { "name": "水中でも、駒がいなければ行き先にした", "replace": { "cell != null && !cell.IsUnderwater && cell.Unit == null": "cell != null && (!cell.IsUnderwater || cell.Unit == null)" } },
+  { "name": "取り除いた後も、セルに駒が残った", "replace": { "        if (location != null) location.Unit = null;\n        location = null;\n": "        location = null;\n" } },
+  { "name": "取り除いた後も、駒がセルを覚えていた", "replace": { "        if (location != null) location.Unit = null;\n        location = null;\n": "        if (location != null) location.Unit = null;\n" } },
+  { "name": "駒の記録を先に消して、セルを空にできなかった", "replace": { "        if (location != null) location.Unit = null;\n        location = null;\n": "        location = null;\n        if (location != null) location.Unit = null;\n" } },
+  { "name": "二度目の取り除きを考えていない", "replace": { "        if (location != null) location.Unit = null;\n        location = null;\n": "        location.Unit = null;\n        location = null;\n" } }
+]

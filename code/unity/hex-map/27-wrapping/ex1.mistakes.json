@@ -1,0 +1,16 @@
+[
+  { "name": "東の隣を、次の番号のセルにした", "replace": { "Cells[i - column]": "Cells[(i + 1) % Cells.Length] ?? Cells[0]" } },
+  { "name": "東の隣を、相手の側へ記録していない", "replace": { "cell.SetNeighbor(HexDirection.E, Cells[i - column]);": "cell.Neighbors[(int)HexDirection.E] = Cells[i - column];" } },
+  { "name": "左端のセルを、東でなく西へつないだ", "replace": { "cell.SetNeighbor(HexDirection.E, Cells[i - column]);": "cell.SetNeighbor(HexDirection.W, Cells[i - column]);" } },
+  { "name": "南西の隣を、一つ手前の行の左端にした", "replace": { "cell.SetNeighbor(HexDirection.SW, Cells[i - 1]);": "cell.SetNeighbor(HexDirection.SW, Cells[i - width]);" } },
+  { "name": "南西でなく、南東へつないだ", "replace": { "cell.SetNeighbor(HexDirection.SW, Cells[i - 1]);": "cell.SetNeighbor(HexDirection.SE, Cells[i - 1]);" } },
+  { "name": "南東の隣を、同じ行の左端にした", "replace": { "Cells[i - width * 2 + 1]": "Cells[i - width + 1]" } },
+  { "name": "南東の隣を、一つ手前の行の右端にした", "replace": { "Cells[i - width * 2 + 1]": "Cells[i - width]" } },
+  { "name": "南東の隣を、相手の側へ記録していない", "replace": { "cell.SetNeighbor(HexDirection.SE, Cells[i - width * 2 + 1]);": "cell.Neighbors[(int)HexDirection.SE] = Cells[i - width * 2 + 1];" } },
+  { "name": "負の列へ、一周分を足していない", "replace": { "            if (column < 0) column += width;\n": "" } },
+  { "name": "一周分を、一回だけ足し引きした", "replace": { "            column %= width;\n            if (column < 0) column += width;\n": "            if (column < 0) column += width;\n            else if (column >= width) column -= width;\n" } },
+  { "name": "ちょうど一周のときに、戻していない", "replace": { "            column %= width;\n            if (column < 0) column += width;\n": "            while (column > width) column -= width;\n            while (column < 0) column += width;\n" } },
+  { "name": "余りを求めずに、負の列だけを直した", "replace": { "            column %= width;\n            if (column < 0) column += width;\n": "            while (column < 0) column += width;\n" } },
+  { "name": "盤の端の列で止めた", "replace": { "            column %= width;\n            if (column < 0) column += width;\n": "            column = Math.Clamp(column, 0, width - 1);\n" } },
+  { "name": "つながない盤でも、列を戻した", "replace": { "        if (wrapping)\n        {\n            column %= width;": "        {\n            column %= width;" } }
+]

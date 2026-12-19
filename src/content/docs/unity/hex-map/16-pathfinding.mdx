@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 26
 module:
-  minutes: 150
+  minutes: 160
   level: 中級
   objectives:
     - 出発地と目的地を輪郭で区別できる
@@ -30,7 +30,7 @@ references:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import completedSource0 from '../../../../../unity/Assets/HexMap/16-pathfinding/Editor/HexCoordinatesDrawer.cs?raw';
@@ -148,6 +148,63 @@ public int SearchPriority => Distance + SearchHeuristic;
   [['合計の小さい候補を取り出す', 'SearchPriority = Distance + SearchHeuristic']],
 ])} />
 
+<Exercise
+  id="unity-hex-map-16-ex1"
+  title="見積もりを使って目的地へ進む"
+  starter="unity/hex-map/16-pathfinding/ex1.starter.cs"
+  solution="unity/hex-map/16-pathfinding/ex1.cs"
+  hints={[
+    "優先度は、出発地からの費用と、目的地までの見積もりを合わせた数です。道筋は、目的地から一つ前のセルを順にたどると分かります。",
+    "SearchPriority は Distance と SearchHeuristic の和です。隣へ安く届いたら、Distance と PathFrom の両方を書き、neighbor.DistanceTo(goal) を見積もりにして frontier.Put へ渡します。終えるのは、目的地を候補へ入れたときでなく、Take で取り出したときです。道筋は、目的地から PathFrom で戻りながら List へ足し、出発地も足してから Reverse で向きを直します。",
+  ]}
+>
+
+優先度、探索の終わり方、隣への記録、道筋の取り出しを書いてください。候補を優先度の小さい順に出す `Frontier` は用意してあります。
+
+道のない一歩の費用は5、道のある一歩は1です。見積もりには、一歩を1とした座標の歩数を使います。目的地までの本当の費用より大きくならないので、安い道を見落としません。出発地と目的地が同じなら、道筋はそのセル一つで、費用は0です。
+
+「道を回る」では、まっすぐ三歩より、奥の道を五歩進むほうが安くなります。「取り出した数」は、調べ終えたセルの数です。水に囲まれた目的地では、行ける所を全部調べてから終わります。Unity の白い輪郭も、ここで並べた番号の順につながります。
+
+**期待される出力**
+
+```text
+[道なし 17 から 20]
+道筋 17 18 19 20
+費用 0 5 10 15
+見積 3 2 1 0
+取り出した数 15
+[水を回る 11 から 15]
+道筋 11 20 28 29 30 23 15
+費用 0 5 10 15 20 25 30
+見積 4 4 4 3 2 1 0
+取り出した数 31
+[水に囲まれた先 8 から 13]
+届かない
+取り出した数 33
+[同じセル 17 から 17]
+道筋 17
+費用 0
+見積 0
+取り出した数 1
+[道を回る 17 から 20]
+道筋 17 25 26 27 28 20
+費用 0 1 2 3 4 5
+見積 3 3 2 1 1 0
+取り出した数 6
+[逆向き 20 から 17]
+道筋 20 28 27 26 25 17
+費用 0 1 2 3 4 5
+見積 3 4 3 2 1 0
+取り出した数 6
+[隣のセルへ二歩 0 から 1]
+道筋 0 8 1
+費用 0 1 2
+見積 1 1 0
+取り出した数 3
+```
+
+</Exercise>
+
 ## 優先度の小さい候補を取り出す
 
 候補を毎回すべて並べ直すと、広い地図では同じ比較を何度も繰り返します。そこで優先度5の棚、6の棚というように、値ごとの置き場所を作ります。小さい番号の棚から一つ取り出せば、全体を並べ直さずに選べます。こうした入れ物を **優先度付きキュー（priority queue）** と呼びます。
@@ -244,7 +301,98 @@ public int SearchPriority => Distance + SearchHeuristic;
 
 </details>
 
+## 演習
+
+<Exercise
+  id="unity-hex-map-16-ex2"
+  title="優先度ごとの棚へセルをつなぐ"
+  starter="unity/hex-map/16-pathfinding/ex2.starter.cs"
+  solution="unity/hex-map/16-pathfinding/ex2.cs"
+  hints={[
+    "棚には先頭のセルだけを入れ、後ろのセルは NextWithSamePriority でたどります。つなぎ替えるときは、次のセルを失わない順で書きます。",
+    "Enqueue では、棚の先頭を cell の次にしてから、cell を先頭にします。minimum は今の値と新しい棚の小さいほうにし、Count を 1 増やします。Dequeue では、棚が null の間だけ minimum を進め、先頭の次を棚へ入れてから、外したセルの次を null にし、Count を 1 減らします。Change では、cell が古い棚の先頭なら棚を cell の次へ替え、違えば一つ前のセルを探して cell の次へつなぎます。Count を 1 減らしてから Enqueue を呼びます。",
+  ]}
+>
+
+`HexCellPriorityQueue` の `Enqueue`、`Dequeue`、`Change` を書いてください。足りない棚を `null` で増やす処理と、候補がないときに `null` を返す処理は用意してあります。
+
+同じ棚では、後から入れたセルを先に取り出します。取り出したセルには、前の棚のつながりを残しません。棚5まで進んだ後に棚0へ入れたときは、最小の番号も0へ戻します。
+
+`Change` では、棚8の真ん中、先頭、一番後ろのセルを順に移します。同じ棚8へ入れ直したセルは、先頭へ移ります。Unity で道筋を探すときも、この棚から候補が一つずつ出てきます。
+
+**期待される出力**
+
+```text
+[空 なし 次なし 候補0]
+[A を棚5へ 候補1]
+棚5: A
+[B を棚5へ 候補2]
+棚5: B A
+[C を棚6へ 候補3]
+棚5: B A
+棚6: C
+[一つ目 B 次なし 候補2]
+棚5: A
+棚6: C
+[二つ目 A 次なし 候補1]
+棚6: C
+[D を棚0へ 候補2]
+棚0: D
+棚6: C
+[棚0へ D 次なし 候補1]
+棚6: C
+[最後 C 次なし 候補0]
+[空 なし 次なし 候補0]
+[E を棚8へ 候補1]
+棚8: E
+[D を棚8へ 候補2]
+棚8: D E
+[C を棚8へ 候補3]
+棚8: C D E
+[B を棚8へ 候補4]
+棚8: B C D E
+[A を棚8へ 候補5]
+棚8: A B C D E
+[C を棚8 から棚5 候補5]
+棚5: C
+棚8: A B D E
+[A を棚8 から棚5 候補5]
+棚5: A C
+棚8: B D E
+[E を棚8 から棚3 候補5]
+棚3: E
+棚5: A C
+棚8: B D
+[D を棚8 から棚8 候補5]
+棚3: E
+棚5: A C
+棚8: D B
+[B を棚8 から棚7 候補5]
+棚3: E
+棚5: A C
+棚7: B
+棚8: D
+[順に E 次なし 候補4]
+棚5: A C
+棚7: B
+棚8: D
+[順に A 次なし 候補3]
+棚5: C
+棚7: B
+棚8: D
+[順に C 次なし 候補2]
+棚7: B
+棚8: D
+[順に B 次なし 候補1]
+棚8: D
+[順に D 次なし 候補0]
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. ここまでの費用7、目的地までの座標の距離3なら優先度はいくつですか。道の最小費用を1として答えてください。
 2. 棚8のA→B→CでBを棚5へ移します。棚8のどの参照を替えますか。Bが先頭の場合も考えます。

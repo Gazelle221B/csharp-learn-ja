@@ -1,0 +1,20 @@
+[
+  { "name": "ちょうど range 歩のセルを入れていない", "replace": { "if (distance > range) continue;": "if (distance >= range) continue;" } },
+  { "name": "一歩遠いセルまで入れた", "replace": { "if (distance > range) continue;": "if (distances[current] > range) continue;" } },
+  { "name": "盤の外を飛ばしていない", "replace": { "neighbor == null || distances": "distances" } },
+  { "name": "一歩の数を足していない", "replace": { "distances[current] + 1": "Math.Max(1, distances[current])", "distance > range": "distance > range || visible.Count > 60" } },
+  { "name": "歩数の代わりに、まっすぐな列の差で数えた", "replace": { "int distance = distances[current] + 1;": "int distance = Math.Abs(neighbor.Column - origin.Column);" } },
+  { "name": "隣だけを候補へ入れ、その先へ広げていない", "replace": { "                frontier.Enqueue(neighbor);\n": "                visible.Add(neighbor);\n" } },
+  { "name": "前の中心の分を減らしていない", "replace": { "        if (visionLocation != null) AddVisibility(visionLocation, -1);\n": "" } },
+  { "name": "新しい中心の分を増やしていない", "replace": { "        if (visionLocation != null) AddVisibility(visionLocation, 1);\n": "" } },
+  { "name": "中心を替えてから、減らした", "replace": { "        if (visionLocation != null) AddVisibility(visionLocation, -1);\n        visionLocation = cell;\n": "        visionLocation = cell;\n        if (visionLocation != null) AddVisibility(visionLocation, -1);\n" } },
+  { "name": "中心を覚えていない", "replace": { "        visionLocation = cell;\n        if (visionLocation != null) AddVisibility(visionLocation, 1);\n": "        if (cell != null) AddVisibility(cell, 1);\n" } },
+  { "name": "取り除いたときに、視界を残した", "replace": { "        if (visionLocation != null) AddVisibility(visionLocation, -1);\n": "        if (visionLocation != null && cell != null) AddVisibility(visionLocation, -1);\n" } },
+  { "name": "次でなく、今の区間のセルを中心にした", "replace": { "(int)progress + 1, ": "(int)progress, " } },
+  { "name": "通ったセルを飛ばし、今のセルだけを中心にした", "replace": { "            travelCellIndex++;\n": "            travelCellIndex = last;\n" } },
+  { "name": "一度に一つだけ進めた", "replace": { "while (travelCellIndex < last)": "if (travelCellIndex < last)" } },
+  { "name": "すぐに目的地を中心にした", "replace": { "Math.Min((int)progress + 1, pathToTravel.Length - 1)": "pathToTravel.Length - 1" } },
+  { "name": "目的地の先まで読もうとした", "replace": { "Math.Min((int)progress + 1, pathToTravel.Length - 1)": "(int)progress + 1" } },
+  { "name": "番号を進める前のセルを中心にした", "replace": { "            travelCellIndex++;\n            SetVisionLocation(grid.Cells[pathToTravel[travelCellIndex]]);\n": "            SetVisionLocation(grid.Cells[pathToTravel[travelCellIndex]]);\n            travelCellIndex++;\n" } },
+  { "name": "進みを四捨五入した", "replace": { "(int)progress + 1": "(int)MathF.Round(progress + 0.1f) + 1" } }
+]
