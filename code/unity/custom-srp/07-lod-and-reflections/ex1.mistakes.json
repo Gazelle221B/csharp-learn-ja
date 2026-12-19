@@ -1,0 +1,18 @@
+[
+  { "name": "高さに Bias を掛け忘れて、段を選んだ", "replace": { "if (height * Bias >= Heights[i])": "if (height >= Heights[i])" } },
+  { "name": "高さを Bias で割った", "replace": { "if (height * Bias >= Heights[i])": "if (height / Bias >= Heights[i])" } },
+  { "name": "ちょうど下限の高さで、次の段にした", "replace": { "height * Bias >= Heights[i]": "height * Bias > Heights[i]" } },
+  { "name": "10% を下回っても、最後の段を描いた", "replace": { "return -1;": "return Heights.Length - 1;" } },
+  { "name": "粗い段から順に調べた", "replace": { "int i = 0; i < Heights.Length; i++": "int i = Heights.Length - 1; i >= 0; i--" } },
+  { "name": "段 1 でも、上限を 1 にした", "replace": { "level == 0 ? 1 : Heights[level - 1]": "1" } },
+  { "name": "切り替えの幅を、段の範囲に掛け忘れた", "replace": { "(upper - lower) * FadeWidth": "FadeWidth" } },
+  { "name": "段の範囲の全部を、切り替えに使った", "replace": { "(upper - lower) * FadeWidth": "upper - lower" } },
+  { "name": "切り替えの値に、Bias を掛け忘れた", "replace": { "(height * Bias - lower) / range": "(height - lower) / range" } },
+  { "name": "切り替えの前の値を、1 で止めなかった", "replace": { "Math.Clamp((height * Bias - lower) / range, 0, 1)": "(height * Bias - lower) / range" } },
+  { "name": "切り替えが進むほど、値を大きくした", "replace": { "Math.Clamp((height * Bias - lower) / range, 0, 1)": "1 - Math.Clamp((height * Bias - lower) / range, 0, 1)" } },
+  { "name": "現れる形でも、しきい値を引いた", "replace": { "fade < 0 ? threshold : -threshold": "-threshold" } },
+  { "name": "消える形でも、しきい値を足した", "replace": { "fade < 0 ? threshold : -threshold": "threshold" } },
+  { "name": "しきい値を足す形と引く形を逆にした", "replace": { "fade < 0 ? threshold : -threshold": "fade < 0 ? -threshold : threshold" } },
+  { "name": "計算の結果がちょうど 0 の画素を捨てた", "replace": { "-threshold) >= 0": "-threshold) > 0" } },
+  { "name": "現れる形の値の、負の符号を取った", "replace": { "return fade + (fade < 0 ? threshold : -threshold) >= 0;": "return MathF.Abs(fade) >= threshold;" } }
+]

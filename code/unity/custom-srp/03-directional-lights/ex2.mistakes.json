@@ -1,0 +1,20 @@
+[
+  { "name": "拡散の割合から、0.96 を掛け忘れた", "replace": { "0.96f * (1 - material.Metallic)": "1 - material.Metallic" } },
+  { "name": "金属らしさが大きいほど、拡散を増やした", "replace": { "0.96f * (1 - material.Metallic)": "0.96f * material.Metallic" } },
+  { "name": "光沢の色を、金属らしさに関係なく白の 0.04 にした", "replace": { "white + (material.Color + white * -1) * material.Metallic": "white" } },
+  { "name": "光沢の色に、0.04 を引かない基本色を足した", "replace": { "white + (material.Color + white * -1) * material.Metallic": "white + material.Color * material.Metallic" } },
+  { "name": "中間の向きの代わりに、光へ向かう矢印を使った", "replace": { "(l + v).SafeNormalize()": "l" } },
+  { "name": "粗さを求めるときに、二乗し忘れた", "replace": { "float r = Square(1 - smoothness);": "float r = 1 - smoothness;" } },
+  { "name": "滑らかさを、そのまま粗さにした", "replace": { "Square(1 - smoothness)": "Square(smoothness)" } },
+  { "name": "粗さの下限を付け忘れた", "replace": { "MathF.Max(r, 0.0078125f)": "r" } },
+  { "name": "粗さを二乗した後に、下限を付けた", "replace": { "Square(MathF.Max(r, 0.0078125f))": "MathF.Max(Square(r), 0.0078125f)" } },
+  { "name": "lh2 の下限の 0.1 を付け忘れた", "replace": { "MathF.Max(0.1f, lh2)": "lh2" } },
+  { "name": "nh2 と lh2 に、同じ法線との内積を使った", "replace": { "Vector3.Dot(l, h)": "Vector3.Dot(n, h)" } },
+  { "name": "分母の d2 を、二乗し忘れた", "replace": { "Square(nh2 * (r2 - 1) + 1.00001f)": "(nh2 * (r2 - 1) + 1.00001f)" } },
+  { "name": "拡散には、光の量を掛け忘れた", "replace": { "return (diffuse + specular) * lightColor\n            * Saturate(Vector3.Dot(n, l));": "return diffuse * lightColor\n            + specular * lightColor * Saturate(Vector3.Dot(n, l));" } },
+  { "name": "光の色を掛け忘れた", "replace": { "(diffuse + specular) * lightColor": "(diffuse + specular)" } },
+  { "name": "Fade でも、拡散を先にアルファ倍して二重に薄めた", "replace": { "if (material.PremultiplyAlpha) diffuse": "diffuse" } },
+  { "name": "Transparent で、光沢も先にアルファ倍した", "replace": { " * GetStrength(material.Smoothness, n, l, v);": " * GetStrength(material.Smoothness, n, l, v)\n            * (material.PremultiplyAlpha ? material.Alpha : 1);" } },
+  { "name": "Transparent でも、返した色全体をアルファ倍した", "replace": { "material.PremultiplyAlpha ? 1 : material.Alpha": "material.Alpha" } },
+  { "name": "背景を減らさずに重ねた", "replace": { "screen * (1 - material.Alpha)": "screen" } }
+]

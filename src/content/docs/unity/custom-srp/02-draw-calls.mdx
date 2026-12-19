@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 10
 module:
-  minutes: 110
+  minutes: 120
   level: 上級
   objectives:
     - 頂点の位置と材質の色をシェーダーへ渡せる
@@ -24,7 +24,7 @@ references:
     url: https://catlikecoding.com/unity/custom-srp/7-0-0/
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import assetSource from '../../../../../unity/Assets/CustomSRP/02-draw-calls/Runtime/CustomRenderPipelineAsset.cs?raw';
@@ -136,6 +136,52 @@ HLSL の `clip(alpha - cutoff)` は、引数が負になった画素を捨てま
   [['画面へ残る色', '既に描いた奥の物や背景']],
 ])} />
 
+<Exercise
+  id="unity-custom-srp-02-ex1"
+  title="画素の色を決め、穴を開けるか混ぜる"
+  starter="unity/custom-srp/02-draw-calls/ex1.starter.cs"
+  solution="unity/custom-srp/02-draw-calls/ex1.cs"
+  hints={[
+    "UV には拡大と移動、色には成分ごとの掛け算を使います。穴を開ける判断と、透けさせる混ぜ方は、同じアルファを別の使い方で読みます。",
+    "TransformUV は、横なら U に st.X を掛けて st.Z を足し、縦なら V に st.Y を掛けて st.W を足します。GetColor は、R、G、B、A をそれぞれ掛けます。IsKept は、アルファからしきい値を引いた値が 0 以上なら true です。Blend は、新しい色に source.A、画面の色に 1 から source.A を引いた値を掛けて足し、アルファには 1 を入れます。",
+  ]}
+>
+
+画像を読む位置を求める `TransformUV`、画像と材質の色を掛ける `GetColor`、`clip` で画素が残るかを調べる `IsKept`、半透明の色を混ぜる `Blend` を書いてください。
+
+「UV」の `st` は、材質の `_BaseMap_ST` です。この例では、横を2倍、縦を4倍にしてから、横へ0.5、縦へ−0.25動かします。「画像×材質の色」では、白い画像なら材質の色がそのまま残り、葉の画像ならアルファも0.5 × 0.6 = 0.3になります。
+
+「しきい値0.5」の `α` は画素のアルファ、`値` はしきい値です。ちょうど0.5の画素は、引き算の結果が0なので残ります。「半透明」は、青い床へ橙のガラスを重ねた色です。アルファ0.25なら、ガラスの色を4分の1、床の色を4分の3使います。実際には、`TransformUV` を頂点処理で、`GetColor` と `clip` をフラグメント処理で行い、最後の混ぜ合わせは `Blend` の設定に従って GPU が行います。Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[UV]
+そのまま 0.250,0.750
+左下 0.500,-0.250
+途中 1.000,2.750
+右上 2.500,3.750
+[画像×材質の色]
+0.400 0.500 0.750 0.600
+0.200 0.400 0.300 0.300
+[しきい値0.5]
+α0.00 値0.50 捨てる
+α0.30 値0.50 捨てる
+α0.50 値0.50 残す
+α0.80 値0.50 残す
+[しきい値を変える]
+α0.00 値0.00 残す
+α0.30 値0.25 残す
+α0.80 値1.00 捨てる
+[半透明]
+α0.00 0.100 0.400 0.800
+α0.25 0.300 0.450 0.650
+α0.75 0.700 0.550 0.350
+α1.00 0.900 0.600 0.200
+```
+
+</Exercise>
+
 穴を開ける材質は通常 AlphaTest の2450へ置きます。不透明な物の組の中ですが、完全に塗る材質より後です。残すか捨てるかを画素ごとに調べるので、手前の不透明な物で既に隠れた部分は、余分な仕事を省けます。
 
 :::caution[設定を一組で変える]
@@ -173,7 +219,74 @@ Core RP Library 17.6.0 の HLSL を使います。各回のシェーダーはそ
 <details><summary>Runtime/Present.shader</summary><Code code={presentSource} lang="hlsl" title="Runtime/Present.shader" /></details>
 <details><summary>Editor/CustomShaderGUI.cs</summary><Code code={editorSource} lang="csharp" title="Editor/CustomShaderGUI.cs" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-custom-srp-02-ex2"
+  title="準備と描画指示の回数を数える"
+  starter="unity/custom-srp/02-draw-calls/ex2.starter.cs"
+  solution="unity/custom-srp/02-draw-calls/ex2.cs"
+  hints={[
+    "準備の回数と指示の回数は、別々に数えます。どちらも、並んだ順に 1 つ前の物と比べ、一緒にできないときだけ 1 増やします。",
+    "CountSetups は、先頭の物か、Variant が前と違うか、今の物か前の物に HasPropertyBlock があるときに数えます。材質や形の違いは見ません。GetLimit は、三項演算子で 1023 か 511 を返します。CountDraws は、パイプラインと材質の両方でインスタンシングが有効で、Mesh と Material が前と同じで、今の指示に入れた個数が GetLimit より少なければ、前の指示に入れます。それ以外は指示を 1 増やし、入れた個数を数え直します。CountAll は 2 を足します。",
+  ]}
+>
+
+SRP Batcher で準備をやり直す回数を数える `CountSetups`、一回の指示で渡せる個数を返す `GetLimit`、描画指示を数える `CountDraws`、画面全体の回数を求める `CountAll` を書いてください。物は、配列に並んだ順に描きます。
+
+準備は、一つ前の物とシェーダーの組み合わせ（`Variant`）が同じなら共用できます。材質や形が違ってもかまいません。ただし `MaterialPropertyBlock` で物ごとの色を渡した物は SRP Batcher の対象から外れるので、その物も、その次の物も準備をやり直します。`16色の材質` は、指示が16回のまま準備が1回で済みます。
+
+指示をまとめるには、パイプラインと材質の両方でインスタンシングを有効にし、形と材質を前の物とそろえます。Renderer List が同じ物を並べ替えて集める働きは、この演習では考えないので、`形が交互` の6個は6回です。`全体` は、球などの指示に、背景色を消す1回と、完成した画像を出力する1回を足した数です。16個をまとめた3回と、まとめない18回が、写真の Stats の Draw Calls と同じ数になります。
+
+`一回の上限` では、同じ形と材質の物をたくさん並べます。2列の回数は、左が縦横を同じ倍率で拡大するとき、右が違う倍率で拡大するときです。1023個ちょうどなら1回で済み、1024個では2回になります。
+
+**期待される出力**
+
+```text
+[SRP Batcher]
+16色の材質
+ 指示16 準備1
+形が交互
+ 指示6 準備1
+Clipが3番目
+ 指示4 準備3
+物ごとの色
+ 指示16 準備16
+物ごとの色が2番目
+ 指示4 準備3
+なし
+ 指示0 準備0
+[インスタンシング]
+16個
+ 指示1 全体3
+パイプラインがオフ
+ 指示16 全体18
+材質がオフ
+ 指示16 全体18
+16色の材質
+ 指示16 全体18
+球3個と箱2個
+ 指示2 全体4
+形が交互
+ 指示6 全体8
+なし
+ 指示0 全体2
+[一回の上限]
+同じ倍率 1023個
+違う倍率 511個
+511個 1回 1回
+512個 1回 2回
+1023個 1回 3回
+1024個 2回 3回
+2046個 2回 5回
+2047個 3回 5回
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. 同じシェーダーを使う16個を SRP Batcher で描きます。描画の指示が16回のままでも、どの仕事を減らせるか説明してください。
 2. 同じ形の16個を一括描画したいとします。材質を16個へ複製する方法と、一個を共有して物ごとの色を渡す方法を、Frame Debugger で比べてください。

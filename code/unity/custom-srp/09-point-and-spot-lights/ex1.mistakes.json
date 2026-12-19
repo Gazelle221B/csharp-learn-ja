@@ -1,0 +1,18 @@
+[
+  { "name": "光源から面へ向かう矢印にした", "replace": { "Vector3 ray = light + surface * -1;": "Vector3 ray = surface + light * -1;" } },
+  { "name": "面の位置を引かず、光源の位置をそのまま使った", "replace": { "Vector3 ray = light + surface * -1;": "Vector3 ray = light;" } },
+  { "name": "光を見る向きの、長さをそろえ忘れた", "replace": { "return ray * (1 / MathF.Sqrt(squared));": "return ray;" } },
+  { "name": "長さではなく、長さの二乗で割った", "replace": { "1 / MathF.Sqrt(squared)": "1 / squared" } },
+  { "name": "光源と面が同じ所にあるときの、下限を付け忘れた", "replace": { "MathF.Max(Vector3.Dot(ray, ray), Smallest)": "Vector3.Dot(ray, ray)" } },
+  { "name": "距離の二乗の、下限を付け忘れた", "replace": { "MathF.Max(distance * distance, Smallest)": "distance * distance" } },
+  { "name": "二乗せずに、距離で割った", "replace": { "fade * fade / squared": "fade * fade / distance" } },
+  { "name": "距離と Range を、二乗せずに比べた", "replace": { "squared / (range * range)": "distance / range" } },
+  { "name": "距離と Range の比を、二乗し忘れた", "replace": { "1 - ratio * ratio": "1 - ratio" } },
+  { "name": "Range の外の、負の値を 0 にし忘れた", "replace": { "Math.Clamp(1 - ratio * ratio, 0, 1)": "(1 - ratio * ratio)" } },
+  { "name": "端で消す係数を、二乗し忘れた", "replace": { "fade * fade / squared": "fade / squared" } },
+  { "name": "Range の端で、弱め忘れた", "replace": { "fade * fade / squared": "1 / squared" } },
+  { "name": "面と光の向きの合い方を、掛け忘れた", "replace": { "Math.Clamp(facing, 0, 1)\n            * DistanceAttenuation(distance, Range)": "DistanceAttenuation(distance, Range)" } },
+  { "name": "裏を向く面から、光を引いた", "replace": { "Math.Clamp(facing, 0, 1)": "facing" } },
+  { "name": "距離の係数を、掛け忘れた", "replace": { "\n            * DistanceAttenuation(distance, Range)": "" } },
+  { "name": "光源の高さだけを、距離にした", "replace": { "MathF.Sqrt(Vector3.Dot(ray, ray))": "MathF.Abs(ray.Y)" } }
+]

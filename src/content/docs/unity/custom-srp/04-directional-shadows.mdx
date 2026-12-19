@@ -8,7 +8,7 @@ tldr:
 sidebar:
   order: 12
 module:
-  minutes: 150
+  minutes: 160
   level: 上級
   objectives:
     - 光から見た距離と面の位置を比べて影を求められる
@@ -24,7 +24,7 @@ references:
     url: https://catlikecoding.com/unity/custom-srp/7-3/
 ---
 import { Code } from '@astrojs/starlight/components';
-import { Quiz, Summary, Viz } from '../../../../components';
+import { Exercise, Quiz, Summary, Viz } from '../../../../components';
 import ConceptDiagram from '../../../../components/ConceptDiagram.astro';
 import { flow } from '../../../../viz/unity/noise-lesson-steps';
 import assetSource from '../../../../../unity/Assets/CustomSRP/04-directional-shadows/Runtime/CustomRenderPipelineAsset.cs?raw';
@@ -113,6 +113,61 @@ Light の Shadow Strength が0.75なら、完全な影でも光の25%を残し�
 
 最後の球の端でも同じように薄めます。ただし、球の判定では距離の二乗を使いました。薄める割合を `f` とすると、二乗用には `1 - (1 - f)²` へ直します。`f = 0.1` なら0.19です。距離の二乗へ、元の0.1をそのまま使って幅を取り違えないようにします。
 
+<Exercise
+  id="unity-custom-srp-04-ex1"
+  title="遠くと球の端で、影を薄くする"
+  starter="unity/custom-srp/04-directional-shadows/ex1.starter.cs"
+  solution="unity/custom-srp/04-directional-shadows/ex1.cs"
+  hints={[
+    "影の強さは、最大距離の直前と、最後の球の端の直前だけで減ります。影が弱くなるほど、直接光の割合は 1 に戻ります。",
+    "DistanceStrength は、1 から 距離 ÷ 最大距離 を引き、DistanceFade で割って、Math.Clamp で 0〜1 に収めます。割る数には、MathF.Max で 0.01 と 0.001 の下限を付けます。CascadeStrength は、距離の二乗 ÷ 半径の二乗 を 1 から引き、1 − (1 − CascadeFade)² で割って 0〜1 に収めます。こちらの割る数の下限も 0.001 です。Attenuation は、1 に (比較結果 − 1) × 強さ を足します。GetLightRatio は、光の影の強さに二つの値を掛けてから、Attenuation に渡します。",
+  ]}
+>
+
+最大距離の手前で影を薄める `DistanceStrength`、最後の球の端で薄める `CascadeStrength`、直接光の届く割合を求める `Attenuation`、三つをまとめる `GetLightRatio` を書いてください。
+
+「距離で薄める」は、最大距離40、割合0.1のときの影の強さです。36までは1で、38で0.5、40から先は0です。割る数が0に近いと計算が壊れるので、完成版の `ShadowSettings` と同じく、`MaxDistance` は0.01、`DistanceFade` は0.001より小さくしません。`割合0.0005` と `最大0.005` は、この下限を使う例です。
+
+「最後の球」では、球の中心からの距離を半径20と比べます。距離は二乗で比べるので、割合も `1 − (1 − f)²` に直します。19は18と20のちょうど真ん中ですが、二乗で比べるので0.5にはならず、0.513です。直した割合も0.001より小さくしません。
+
+「影の比較と強さ」の3列は、光の Shadow Strength が1、0.75、0のときの、直接光の割合です。影の境目では、比較結果が0と1の途中になることもあります。「直接光の割合」では、Shadow Strength 0.75の影が、カメラからの距離と球の端のそれぞれで薄くなり、直接光が増えます。この割合を、光の色と、面と光の内積に掛けます。
+
+**期待される出力**
+
+```text
+[距離で薄める]
+10 1.000
+36 1.000
+37 0.750
+38 0.500
+39 0.250
+40 0.000
+45 0.000
+最大20 割合0.5 0.750
+割合0.0005 0.250
+最大0.005 0.500
+[最後の球 半径20]
+5.0 1.000
+18.0 1.000
+19.0 0.513
+19.5 0.260
+20.0 0.000
+21.0 0.000
+割合0.5 0.583
+割合0.0001 0.500
+[影の比較と強さ]
+比較0.0 0.000 0.250 1.000
+比較0.5 0.500 0.625 1.000
+比較1.0 1.000 1.000 1.000
+[直接光の割合]
+近く 0.250
+距離38 0.625
+球の端 0.615
+両方 0.856
+```
+
+</Exercise>
+
 ## 面が自分に影を落とす誤差を減らす
 
 影の画像には、限られた数のマスしかありません。傾いた床の、一マスの中でも面までの距離は少しずつ変わります。保存した一つの深度と、描く点の深度に小さい差が出ます。その結果、床が自分自身に遮られたと判断され、まだらな縞が出ることがあります。これを **シャドウアクネ**と呼びます。
@@ -188,7 +243,63 @@ Clip では、色を描くときと同じ Base Map・Base Color のアルファ�
 <details><summary>Runtime/Present.shader</summary><Code code={presentSource} lang="hlsl" title="Runtime/Present.shader" /></details>
 <details><summary>Editor/CustomShaderGUI.cs</summary><Code code={editorSource} lang="csharp" title="Editor/CustomShaderGUI.cs" /></details>
 
+## 演習
+
+<Exercise
+  id="unity-custom-srp-04-ex2"
+  title="影の区画を予約して、読む場所を決める"
+  starter="unity/custom-srp/04-directional-shadows/ex2.starter.cs"
+  solution="unity/custom-srp/04-directional-shadows/ex2.cs"
+  hints={[
+    "区画を使うのは、影を持つ光だけです。光の一覧の番号と、区画の順番は別に数えます。読むときは、光の先頭の区画に、点が入った球の番号を足します。",
+    "GetSplit は、三項演算子を 2 つつなげます。Reserve は、平行光でない光を飛ばし、四つで止めます。影があり、強さが 0 より大きく、影を落とす物もある光には、予約した数 × CascadeCount を入れてから、予約した数を 1 増やします。ほかの平行光には −1 を入れます。FindCascade は、X、Y、Z の差を二乗して足し、半径の二乗より小さければその番号を返します。ループを抜けたら CascadeCount を返します。FindTile は、先頭が負か、番号が CascadeCount なら −1、ほかは二つの合計です。ToAtlas は、列に %、行に / を使い、U に列、V に行を足してから分割数で割ります。",
+  ]}
+>
+
+画像の一辺の分割数を決める `GetSplit`、光ごとに区画を予約する `Reserve`、点が入る球を探す `FindCascade`、読む区画を決める `FindTile`、区画の中の位置を一枚の画像の位置に直す `ToAtlas` を書いてください。
+
+「予約した先頭の区画」には、四つまでの平行光の結果が並びます。左から、太陽、影なし、月、強さ0です。電球は平行光ではないので並ばず、五つ目の平行光は調べません。影なしの光は区画を使わないので、月の先頭は4です。影の強さが0.001でも、0より大きければ予約します。「3段階」では、1つの光が3区画ずつ使います。
+
+「カスケード」は、小さい範囲から調べて最初に入った球の番号です。`球1に近い` は球1の中心の近くにありますが、先に球0へ入るので0です。距離がちょうど半径と同じ点は、その球の外とします。`どこにもない` の4は、球が4つあるときの「どの球にも入らない」という印です。
+
+「読む場所」は、区画の番号と、一枚の画像の中の U と V です。月のカスケード2は、区画4 + 2 = 6です。一辺を4分割した画像では、区画6は左から3列目、下から2行目です。`読まない` の光は、影による減衰を加えません。`Shadows.hlsl` の `CascadeShadow` は、この場所で深度を比べます。Unity の型の代わりに、ここだけの小さな型を用意しています。
+
+**期待される出力**
+
+```text
+[一辺の分割数]
+0区画 1
+1区画 1
+2区画 2
+4区画 2
+5区画 4
+8区画 4
+16区画 4
+[予約した先頭の区画]
+0 -1 4 -1
+[3段階]
+-1 0 3 6
+[カスケード]
+球0の中 0
+球1に近い 0
+球0の境目 1
+横へ外れる 2
+上へ外れる 2
+奥 3
+どこにもない 4
+[読む場所]
+太陽 2 0.5625,0.1250
+月 6 0.5625,0.3750
+月の右上 7 1.0000,0.5000
+月の球の外 -1 読まない
+影なし -1 読まない
+```
+
+</Exercise>
+
 ## 課題
+
+ここから先の課題は、Unity のプロジェクトで試します。
 
 1. 比較結果0、Shadow Strength が0.5の場合に、直接光が届く割合を求めてください。Strength が0になった場合も答えます。
 2. Max Distance が40、Distance Fade が0.1のとき、距離39での影の強さを求め、距離38の図と比べてください。

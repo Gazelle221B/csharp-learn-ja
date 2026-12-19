@@ -1,0 +1,18 @@
+[
+  { "name": "内積に、奥の成分を足し忘れた", "replace": { "a.X * b.X + a.Y * b.Y + a.Z * b.Z": "a.X * b.X + a.Y * b.Y" } },
+  { "name": "内積の、横の成分を引いた", "replace": { "a.X * b.X + a.Y * b.Y + a.Z * b.Z": "a.Y * b.Y + a.Z * b.Z - a.X * b.X" } },
+  { "name": "法線の長さをそろえ忘れた", "replace": { "Dot(normal.Normalize(), ": "Dot(normal, " } },
+  { "name": "光へ向かう矢印の長さをそろえ忘れた", "replace": { "towardLight.Normalize()": "towardLight" } },
+  { "name": "裏からの光の、負の値を残した", "replace": { "Math.Clamp(dot, 0, 1)": "MathF.Min(dot, 1)" } },
+  { "name": "裏からの光も、表からの光と同じように足した", "replace": { "Math.Clamp(dot, 0, 1)": "MathF.Abs(dot)" } },
+  { "name": "法線を、形と同じ倍率で伸ばした", "replace": { "normal.X / scale.X, normal.Y / scale.Y,\n            normal.Z / scale.Z": "normal.X * scale.X, normal.Y * scale.Y,\n            normal.Z * scale.Z" } },
+  { "name": "法線の奥の成分だけ、倍率で割り忘れた", "replace": { "normal.Z / scale.Z": "normal.Z" } },
+  { "name": "法線の横と縦で、倍率を入れ替えた", "replace": { "normal.X / scale.X, normal.Y / scale.Y": "normal.X / scale.Y, normal.Y / scale.X" } },
+  { "name": "光が進む向きを、そのまま光へ向かう矢印にした", "replace": { "light.Forward * -1": "light.Forward" } },
+  { "name": "電球の光も、平行光として足した", "replace": { "            if (light.Type != \"Directional\") continue;\n": "" } },
+  { "name": "電球も、四つの中に数えた", "replace": { "            if (light.Type != \"Directional\") continue;\n            if (count == MaxDirectionalLights) break;\n            count++;": "            if (count == MaxDirectionalLights) break;\n            count++;\n            if (light.Type != \"Directional\") continue;" } },
+  { "name": "四つで止めずに、全部の平行光を足した", "replace": { "            if (count == MaxDirectionalLights) break;\n": "" } },
+  { "name": "平行光を三つで止めた", "replace": { "count == MaxDirectionalLights": "count == MaxDirectionalLights - 1" } },
+  { "name": "最後の平行光の分だけを残した", "replace": { "sum += light": "sum = light" } },
+  { "name": "光の量を掛けずに、光の色を足した", "replace": { "light.FinalColor * DiffuseFactor(normal, towardLight)": "light.FinalColor" } }
+]

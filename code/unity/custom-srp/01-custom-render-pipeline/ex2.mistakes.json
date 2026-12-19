@@ -1,0 +1,20 @@
+[
+  { "name": "カメラを、Depth の大きい順に描いた", "replace": { "cameras.OrderBy(c": "cameras.OrderByDescending(c" } },
+  { "name": "カメラを、渡された順のまま描いた", "replace": { "cameras.OrderBy(c => c.Depth)": "cameras" } },
+  { "name": "半透明の物を、空より先に描いた", "replace": { "        if (camera.ClearFlags == ClearFlags.Skybox) DrawSkybox();\n        DrawTransparent(camera.Items);": "        DrawTransparent(camera.Items);\n        if (camera.ClearFlags == ClearFlags.Skybox) DrawSkybox();" } },
+  { "name": "Depth Only でも、色を消した", "replace": { "ClearFlags.Skybox or ClearFlags.SolidColor": "ClearFlags.Skybox or ClearFlags.SolidColor\n            or ClearFlags.Depth" } },
+  { "name": "Don't Clear でも、近さの記録を消した", "replace": { "if (camera.ClearFlags != ClearFlags.Nothing) depth": "depth" } },
+  { "name": "Depth Only で、近さの記録を消さなかった", "replace": { "camera.ClearFlags != ClearFlags.Nothing": "camera.ClearFlags is ClearFlags.Skybox or ClearFlags.SolidColor" } },
+  { "name": "キューが 2500 の物を、不透明として描かなかった", "replace": { "i.Queue <= 2500": "i.Queue < 2500" } },
+  { "name": "キューが 2501 の物も、不透明として描いた", "replace": { "i.Queue <= 2500": "i.Queue <= 2501" } },
+  { "name": "不透明な物を、遠い順に描いた", "replace": { ".ThenBy(": ".ThenByDescending(" } },
+  { "name": "不透明な物を、キューを見ずに近い順に描いた", "replace": { ".OrderBy(i => i.Queue).ThenBy(i => i.Depth)": ".OrderBy(i => i.Depth)" } },
+  { "name": "不透明な物の近さを、記録し忘れた", "replace": { "            depth = item.Depth;\n": "" } },
+  { "name": "記録と同じ深さの不透明な物を、描かなかった", "replace": { "if (item.Depth > depth) continue;\n            Color = item.Color;": "if (item.Depth >= depth) continue;\n            Color = item.Color;" } },
+  { "name": "物がある所にも、空を塗った", "replace": { "if (depth == Farthest) Color = skybox;": "Color = skybox;" } },
+  { "name": "半透明の物を、近い順に描いた", "replace": { "ThenByDescending(i": "ThenBy(i" } },
+  { "name": "半透明の物を、キューを見ずに遠い順に描いた", "replace": { ".OrderBy(i => i.Queue).ThenByDescending(i => i.Depth)": ".OrderByDescending(i => i.Depth)" } },
+  { "name": "半透明の物の近さも、記録した", "replace": { "* (1 - item.Alpha);": "* (1 - item.Alpha);\n            depth = item.Depth;" } },
+  { "name": "記録と同じ深さの半透明の物を、描かなかった", "replace": { "if (item.Depth > depth) continue;\n            Color = item.Color * item.Alpha": "if (item.Depth >= depth) continue;\n            Color = item.Color * item.Alpha" } },
+  { "name": "新しい色と、先に描いた色の割合を逆にした", "replace": { "item.Color * item.Alpha + Color * (1 - item.Alpha)": "item.Color * (1 - item.Alpha) + Color * item.Alpha" } }
+]
