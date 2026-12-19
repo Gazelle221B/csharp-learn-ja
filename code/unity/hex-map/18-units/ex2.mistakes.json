@@ -21,5 +21,8 @@
   { "name": "同じ行の駒も断った", "replace": { "unit.Column != column || unit.Row != z": "unit.Row != z" } },
   { "name": "列と行が両方とも違う駒だけを認めた", "replace": { "unit.Column != column || unit.Row != z": "unit.Column != column && unit.Row != z" } },
   { "name": "今の盤の駒と重なるかを調べた", "replace": { "foreach (HexUnit unit in loaded)\n                Check": "foreach (HexUnit unit in Units)\n                Check" } },
-  { "name": "確かめ終わる前に、今の駒を消した", "replace": { "            Check(float.IsFinite(orientation));\n": "            Units.Clear();\n            Check(float.IsFinite(orientation));\n" } }
+  { "name": "確かめ終わる前に、今の駒を消した", "replace": { "            Check(float.IsFinite(orientation));\n": "            Units.Clear();\n            Check(float.IsFinite(orientation));\n" } },
+  { "name": "すぐ前の駒とだけ、重なりを調べた", "replace": { "foreach (HexUnit unit in loaded)\n                Check": "foreach (HexUnit unit in loaded.TakeLast(1))\n                Check" } },
+  { "name": "六角座標の X だけで、重なりを調べた", "replace": { "unit.Column != column || unit.Row != z": "unit.Column - unit.Row / 2 != x" } },
+  { "name": "負の無限を調べていない", "replace": { "Check(float.IsFinite(orientation));": "Check(orientation < float.PositiveInfinity);" } }
 ]

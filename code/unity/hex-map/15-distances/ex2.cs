@@ -20,6 +20,8 @@ ShowCost("道 畑3", c => c.Farm = 3);
 ShowCost("道 下り坂", c => c.Elevation = 2);
 ShowCost("道 壁の中へ", c => c.Walled = true);
 ShowCost("道 水中", c => c.WaterLevel = 4);
+ShowCost("道 上る崖", c => c.Elevation = 5);
+ShowCost("道 下る崖", c => c.Elevation = 1);
 int outside = costs.GetMoveCost(costs.GetCell(3, 1), null, HexDirection.E);
 Print($"地図の外 {outside}");
 

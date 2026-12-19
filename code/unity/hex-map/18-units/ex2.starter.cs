@@ -19,15 +19,18 @@ Load("数が多すぎる", Make(2, 26));
 Load("途中で切れた", Make(2, 2, 0, 0, 0f, 1, 0));
 Load("後ろに余り", Make(2, 1, 0, 0, 0f, 7));
 Load("同じセル", Make(2, 2, 1, 2, 0f, 1, 2, 90f));
+Load("一つ目と同じセル", Make(2, 3, 1, 2, 0f, 0, 0, 0f, 1, 2, 90f));
 Load("行が負", Make(2, 1, 0, -1, 0f));
 Load("行が外", Make(2, 1, 0, 5, 0f));
 Load("列が負", Make(2, 1, -3, 4, 0f));
 Load("列が外", Make(2, 1, 3, 4, 0f));
 Load("向きが数でない", Make(2, 1, 0, 0, float.NaN));
 Load("向きが無限", Make(2, 1, 0, 0, float.PositiveInfinity));
+Load("向きが負の無限", Make(2, 1, 0, 0, float.NegativeInfinity));
 Load("二つ目が列の外", Make(2, 2, 0, 0, 0f, 5, 0, 0f));
 
 Load("四隅", Make(2, 4, 0, 0, 0f, 4, 0, 60f, -2, 4, 90f, 2, 4, 30f));
+Load("同じ X で別の行", Make(2, 2, 0, 0, 0f, 0, 2, 30f));
 Load("版2 駒なし", Make(2, 0));
 Load("保存した駒", saved);
 Load("版1", Make(1));

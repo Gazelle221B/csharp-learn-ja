@@ -18,7 +18,7 @@ static void Show(string name, params Vector3[] path)
         Print($"a {a}");
         Print($"b {b}");
         Print($"c {c}");
-        foreach (float t in new[] { 0.5f, 1f })
+        foreach (float t in new[] { 0, 0.5f, 0.8f, 1 })
             Print($"{t:F1} {Bezier.GetPoint(a, b, c, t)}");
     }
 }

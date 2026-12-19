@@ -39,7 +39,7 @@ grid.Cells[31].WaterLevel = 0;
 grid.LateUpdate();
 Show("中央を平らに戻す");
 
-// 外周の駒。自分のセルは探索できない
+// 外周の駒。自分のセルも、見えるセルに入らない
 grid = new HexGrid(9, 7);
 grid.AddUnit(0);
 grid.LateUpdate();
@@ -181,7 +181,7 @@ class HexGrid
         while (frontier.Count > 0)
         {
             HexCell current = frontier.Dequeue();
-            visible.Add(current);
+            if (current.Explorable) visible.Add(current);
             for (int d = 0; d < 6; d++)
             {
                 HexCell neighbor = GetNeighbor(current, d);

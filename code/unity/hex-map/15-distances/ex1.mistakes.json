@@ -14,5 +14,6 @@
   { "name": "出発するセルが水中かを調べた", "replace": { "if (neighbor.IsUnderwater": "if (current.IsUnderwater" } },
   { "name": "一歩ぶん増やしていない", "replace": { "current.Distance + 1": "current.Distance" } },
   { "name": "候補へ入れ忘れ、すぐ隣で止まった", "replace": { "                frontier.Enqueue(neighbor);\n": "" } },
-  { "name": "歩数に、座標だけの距離を書いた", "replace": { "neighbor.Distance = current.Distance + 1;": "neighbor.Distance = new HexCoordinates(neighbor.Column - neighbor.Row / 2, neighbor.Row)\n                    .DistanceTo(new HexCoordinates(start.Column - start.Row / 2, start.Row));" } }
+  { "name": "歩数に、座標だけの距離を書いた", "replace": { "neighbor.Distance = current.Distance + 1;": "neighbor.Distance = new HexCoordinates(neighbor.Column - neighbor.Row / 2, neighbor.Row)\n                    .DistanceTo(new HexCoordinates(start.Column - start.Row / 2, start.Row));" } },
+  { "name": "Y の差を見ずに、X と Z の大きいほうを選んだ", "replace": { "(Math.Abs(X - other.X) + Math.Abs(Y - other.Y)\n            + Math.Abs(Z - other.Z)) / 2": "Math.Max(Math.Abs(X - other.X), Math.Abs(Z - other.Z))" } }
 ]

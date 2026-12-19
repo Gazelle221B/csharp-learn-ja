@@ -23,5 +23,6 @@
   { "name": "水位ちょうどを海底にした", "replace": { "elevation < WaterLevel) return": "elevation <= WaterLevel) return" } },
   { "name": "一番高い模様で止めていない", "replace": { "Math.Min(elevation - WaterLevel, 3)": "elevation - WaterLevel" } },
   { "name": "水位を引かずに模様を選んだ", "replace": { "Math.Min(elevation - WaterLevel, 3)": "Math.Min(elevation, 3)" } },
-  { "name": "段数をそのまま模様の番号にした", "replace": { "LandTerrain[Math.Min(elevation - WaterLevel, 3)]": "Math.Min(elevation - WaterLevel, 3)" } }
+  { "name": "段数をそのまま模様の番号にした", "replace": { "LandTerrain[Math.Min(elevation - WaterLevel, 3)]": "Math.Min(elevation - WaterLevel, 3)" } },
+  { "name": "枠が初めから 0 でも、陸を上げた", "replace": { "        if (budget <= 0) return budget;\n": "" } }
 ]

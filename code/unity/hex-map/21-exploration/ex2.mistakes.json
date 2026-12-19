@@ -18,5 +18,9 @@
   { "name": "古い形式では、全部を探索済みにした", "replace": { "cell.IsExplored = explored[i];": "cell.IsExplored = explored[i] || version < 3;" } },
   { "name": "前の地図の探索の印を残した", "replace": { "cell.IsExplored = explored[i];": "cell.IsExplored |= explored[i];" } },
   { "name": "前の地図の人数を残した", "replace": { "            cell.VisibilityCount = 0;\n": "" } },
-  { "name": "読んだ印に合わせて、人数を 1 にした", "replace": { "cell.VisibilityCount = 0;": "cell.VisibilityCount = explored[i] ? 1 : 0;" } }
+  { "name": "読んだ印に合わせて、人数を 1 にした", "replace": { "cell.VisibilityCount = 0;": "cell.VisibilityCount = explored[i] ? 1 : 0;" } },
+  { "name": "盤を書き換えた後で、駒の番号を調べた", "replace": { "        if (version >= 2) Check(unitIndex >= 0 && unitIndex < Cells.Length);\n": "", "        if (unitIndex >= 0) PutUnit(unitIndex);\n": "        if (version >= 2) Check(unitIndex >= 0 && unitIndex < Cells.Length);\n        if (unitIndex >= 0) PutUnit(unitIndex);\n" } },
+  { "name": "駒の番号を調べていない", "replace": { "        if (version >= 2) Check(unitIndex >= 0 && unitIndex < Cells.Length);\n": "" } },
+  { "name": "駒の番号の上限を一つ多くした", "replace": { "unitIndex < Cells.Length": "unitIndex <= Cells.Length" } },
+  { "name": "駒の番号が負の場合を調べていない", "replace": { "unitIndex >= 0 && unitIndex < Cells.Length": "unitIndex < Cells.Length" } }
 ]

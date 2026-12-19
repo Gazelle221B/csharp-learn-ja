@@ -23,5 +23,6 @@
   { "name": "いつも地面を掘った", "replace": { "if (minimum == cell.Elevation) cell.Elevation--;": "cell.Elevation--;" } },
   { "name": "地面を掘らずに、水位を一段上げた", "replace": { "if (minimum == cell.Elevation) cell.Elevation--;": "if (minimum == cell.Elevation) cell.WaterLevel++;" } },
   { "name": "周囲より一段高くまで、水をためた", "replace": { "cell.WaterLevel = minimum;": "cell.WaterLevel = minimum + 1;" } },
-  { "name": "周囲が低くても、水をためた", "replace": { "if (minimum >= cell.Elevation)\n": "if (true)\n" } }
+  { "name": "周囲が低くても、水をためた", "replace": { "if (minimum >= cell.Elevation)\n": "if (true)\n" } },
+  { "name": "番号の差が負のときに、6 を足していない", "replace": { "(d - direction + 6) % 6": "(d - direction) % 6" } }
 ]

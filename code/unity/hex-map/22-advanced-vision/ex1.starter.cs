@@ -29,6 +29,15 @@ shaderData.ImmediateMode = false;
 Change("b が見える", b, true);
 Advance(0.1f);
 
+// 読み込んだ直後の地図。左から、見える、前に見ただけ、未探索
+cells = new[] { new HexCell(0, 1), new HexCell(1, 0), new HexCell(2, 4) };
+shaderData = new HexCellShaderData(cells) { ImmediateMode = true };
+cells[0].IsVisible = true;
+cells[0].IsExplored = cells[1].IsExplored = true;
+foreach (HexCell cell in cells) shaderData.RefreshVisibility(cell);
+Console.WriteLine("[新しい地図をすぐに]");
+Show();
+
 void Change(string name, HexCell cell, bool visible)
 {
     cell.IsVisible = visible;

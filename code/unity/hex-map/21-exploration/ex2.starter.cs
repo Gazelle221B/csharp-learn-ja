@@ -26,6 +26,11 @@ FindPath(12, 0);
 Load("印が2", Change(saved, 4 + 27 * 12 + 11, 2));
 Load("形式4", Change(saved, 0, 4));
 Load("途中で切れた", saved[..100]);
+// 駒の番号は、データの最後の 4 バイト。盤の番号は 0 から 27
+Load("駒が28", Change(saved, saved.Length - 4, 28));
+byte[] negative = (byte[])saved.Clone();
+Array.Fill(negative, (byte)255, saved.Length - 4, 4);
+Load("駒が-1", negative);
 Load("形式2", MakeOld(saved, 2));
 FindPath(12, 0);
 FindPath(12, 18);
@@ -216,6 +221,7 @@ class HexMap
 
         }
         int unitIndex = version >= 2 ? reader.ReadInt32() : -1;
+        // TODO: 駒の記録があるなら、盤を変える前に、番号が盤の中かを確かめる
 
         unit = null;
         for (int i = 0; i < Cells.Length; i++)

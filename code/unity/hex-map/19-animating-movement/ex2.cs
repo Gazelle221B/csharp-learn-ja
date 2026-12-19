@@ -6,10 +6,14 @@ Advance(0.25f, 0.25f, 0.125f, 0.1875f, 0.0625f);
 Advance(0.25f, 0.0625f, 0.0625f, 1);
 Start("北をまたぐ", b, 330, 30, b, c, d);
 Advance(0.125f, 0.125f, 0.25f, 4);
+Start("北を左へまたぐ", d, 30, 270, d, c);
+Advance(0.125f, 0.25f, 4);
 Start("左へ引き返す", d, 90, 270, d, c);
 Advance(0.5f, 0.75f);
 Start("もう向いている", a, 90, 90, a, b);
 Advance(0, 0.375f, 0.125f);
+Start("二周した向きから", a, 720, 90, a, b);
+Advance(0.25f, 0.25f);
 
 HexUnit unit;
 HexCell[] path;
@@ -86,7 +90,7 @@ class HexUnit
         location = pathToTravel[^1];
         location.Unit = this;
         fromAngle = Orientation;
-        turnAngle = (turnTo - fromAngle + 540) % 360 - 180;
+        turnAngle = ((turnTo - fromAngle) % 360 + 540) % 360 - 180;
         RotationDuration = MathF.Abs(turnAngle) / RotationSpeed;
         elapsed = 0;
     }
@@ -98,7 +102,7 @@ class HexUnit
         if (elapsed < RotationDuration)
         {
             float angle = fromAngle + turnAngle * elapsed / RotationDuration;
-            Orientation = (angle + 360) % 360;
+            Orientation = (angle % 360 + 360) % 360;
             State = "向き直り";
             return;
         }

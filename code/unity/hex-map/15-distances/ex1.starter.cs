@@ -2,6 +2,7 @@ ShowDistance(3, 4, 7, 4);
 ShowDistance(7, 4, 3, 4);
 ShowDistance(0, 4, 4, 1);
 ShowDistance(3, 0, 1, 5);
+ShowDistance(1, 0, 4, 2);
 ShowDistance(2, 3, 2, 3);
 
 // . は平地、数字は標高、~ は水中。上の行ほど奥にある

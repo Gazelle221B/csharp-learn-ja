@@ -19,5 +19,6 @@
   { "name": "一つ前のセルの高さを使った", "replace": { "VisionRange + origin.ViewElevation": "VisionRange + current.ViewElevation" } },
   { "name": "山を回って着いたセルも見えた", "replace": { "                if (distance > origin.DistanceTo(neighbor)) continue;\n": "" } },
   { "name": "一つ前のセルとの距離を比べた", "replace": { "origin.DistanceTo(neighbor)": "current.DistanceTo(neighbor)" } },
-  { "name": "最短の歩数で着いたセルも外した", "replace": { "distance > origin.DistanceTo(neighbor)": "distance >= origin.DistanceTo(neighbor)" } }
+  { "name": "最短の歩数で着いたセルも外した", "replace": { "distance > origin.DistanceTo(neighbor)": "distance >= origin.DistanceTo(neighbor)" } },
+  { "name": "探索できない出発地も、見えるセルに入れた", "replace": { "            if (current.Explorable) visible.Add(current);\n": "            visible.Add(current);\n" } }
 ]

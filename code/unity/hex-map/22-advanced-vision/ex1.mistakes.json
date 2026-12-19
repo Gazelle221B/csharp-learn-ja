@@ -19,5 +19,8 @@
   { "name": "目標を越えた分を止めていない", "replace": { "Math.Min(current + delta, target)": "current + delta" } },
   { "name": "下げるときに、0 で止めていない", "replace": { "Math.Max(current - delta, target)": "current - delta" } },
   { "name": "上げるだけで、下げていない", "replace": { "return Math.Max(current - delta, target);": "return current;" } },
-  { "name": "見えなくなったら、すぐに 0 にした", "replace": { "return Math.Max(current - delta, target);": "return target;" } }
+  { "name": "見えなくなったら、すぐに 0 にした", "replace": { "return Math.Max(current - delta, target);": "return target;" } },
+  { "name": "すぐに切り替えるときに、G を直していない", "replace": { "            data[cell.Index].G = cell.IsExplored ? (byte)255 : (byte)0;\n": "" } },
+  { "name": "すぐに切り替えるときに、R をいつも 0 にした", "replace": { "data[cell.Index].R = cell.IsVisible ? (byte)255 : (byte)0;": "data[cell.Index].R = 0;" } },
+  { "name": "すぐに切り替えるときに、未探索でも G を 255 にした", "replace": { "data[cell.Index].G = cell.IsExplored ? (byte)255 : (byte)0;": "data[cell.Index].G = 255;" } }
 ]

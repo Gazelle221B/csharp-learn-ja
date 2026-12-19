@@ -4,9 +4,9 @@
   { "name": "目的地の場所を取っていない", "replace": { "        location = pathToTravel[^1];\n        location.Unit = this;\n": "        location = pathToTravel[^1];\n" } },
   { "name": "次のセルの場所を取った", "replace": { "pathToTravel[^1]": "pathToTravel[1]" } },
   { "name": "目的地を空けて、出発地に残った", "replace": { "        location.Unit = null;\n        location = pathToTravel[^1];\n        location.Unit = this;\n": "        location = pathToTravel[^1];\n        location.Unit = null;\n" } },
-  { "name": "角度の差をそのまま使った", "replace": { "(turnTo - fromAngle + 540) % 360 - 180": "turnTo - fromAngle" } },
-  { "name": "いつも右回りで向き直った", "replace": { "(turnTo - fromAngle + 540) % 360 - 180": "(turnTo - fromAngle + 360) % 360" } },
-  { "name": "逆向きに回った", "replace": { "turnTo - fromAngle + 540": "fromAngle - turnTo + 540" } },
+  { "name": "角度の差をそのまま使った", "replace": { "((turnTo - fromAngle) % 360 + 540) % 360 - 180": "turnTo - fromAngle" } },
+  { "name": "いつも右回りで向き直った", "replace": { "((turnTo - fromAngle) % 360 + 540) % 360 - 180": "(turnTo - fromAngle + 360) % 360" } },
+  { "name": "逆向きに回った", "replace": { "(turnTo - fromAngle) % 360 + 540": "(fromAngle - turnTo) % 360 + 540" } },
   { "name": "回る秒数の符号を外していない", "replace": { "MathF.Abs(turnAngle) / RotationSpeed": "turnAngle / RotationSpeed" } },
   { "name": "角度と速さを掛けた", "replace": { "MathF.Abs(turnAngle) / RotationSpeed": "MathF.Abs(turnAngle) * RotationSpeed" } },
   { "name": "向き直りの秒数を引いていない", "replace": { "(elapsed - RotationDuration) * TravelSpeed": "elapsed * TravelSpeed" } },
@@ -19,5 +19,7 @@
   { "name": "着いたときに、最後の区間の始めへ戻した", "replace": { "            t = 1;\n": "            t = 0;\n" } },
   { "name": "接線の長さがない場合を考えていない", "replace": { "            directionX = c.x - a.x;\n            directionZ = c.z - a.z;\n": "" } },
   { "name": "a から c でなく、c から a へ向いた", "replace": { "            directionX = c.x - a.x;\n            directionZ = c.z - a.z;\n": "            directionX = a.x - c.x;\n            directionZ = a.z - c.z;\n" } },
-  { "name": "いつも a から c へ向いた", "replace": { "directionX * directionX + directionZ * directionZ < 0.000001f": "true" } }
+  { "name": "いつも a から c へ向いた", "replace": { "directionX * directionX + directionZ * directionZ < 0.000001f": "true" } },
+  { "name": "右へ 0 度をまたぐ場合だけを直した", "replace": { "((turnTo - fromAngle) % 360 + 540) % 360 - 180": "turnTo - fromAngle <= -180 ? turnTo - fromAngle + 360 : turnTo - fromAngle" } },
+  { "name": "差を一周の中へ戻さずに 540 を足した", "replace": { "((turnTo - fromAngle) % 360 + 540) % 360 - 180": "(turnTo - fromAngle + 540) % 360 - 180" } }
 ]

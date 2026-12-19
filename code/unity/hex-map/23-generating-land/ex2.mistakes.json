@@ -20,5 +20,7 @@
   { "name": "128 を足して保存した", "replace": { "elevations[i] + 127": "elevations[i] + 128" } },
   { "name": "前の形式でも 127 を引いた", "replace": { "if (version >= 4) elevations[i] -= 127;": "elevations[i] -= 127;" } },
   { "name": "形式4 では引かなかった", "replace": { "version >= 4": "version > 4" } },
-  { "name": "読むときにも 127 を足した", "replace": { "elevations[i] -= 127;": "elevations[i] += 127;" } }
+  { "name": "読むときにも 127 を足した", "replace": { "elevations[i] -= 127;": "elevations[i] += 127;" } },
+  { "name": "最低の標高ちょうどへ下げなかった", "replace": { "elevation < ElevationMinimum": "elevation <= ElevationMinimum" } },
+  { "name": "最高の標高ちょうどへ上げなかった", "replace": { "elevation > ElevationMaximum": "elevation >= ElevationMaximum" } }
 ]

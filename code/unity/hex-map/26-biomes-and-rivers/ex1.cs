@@ -29,6 +29,11 @@ Start(4, true);
 // 平らな土地では、急に曲がる向きの口だけが減る
 map = new RiverMap("5 5 5 1", "5 5 5 5", "5 5 5 5");
 Start(1, false);
+// 前の方角より番号が小さい向きへ、急に曲がる
+map = new RiverMap("8 5", "5 5", "8 5");
+Start(1, false);
+map = new RiverMap("5 8", "5 5");
+Start(1, false);
 // 先の川が通った低いセルへは、二本目の川を入れない
 map = new RiverMap("8 6 4 5 6");
 Start(4, false);

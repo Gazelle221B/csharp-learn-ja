@@ -12,5 +12,6 @@
   { "name": "新しい枠の頭に、費用を足していない", "replace": { "turn * speed + moveCost": "turn * speed" } },
   { "name": "前の番の枠の頭から数えた", "replace": { "turn * speed + moveCost": "(turn - 1) * speed + moveCost" } },
   { "name": "番号を足して、枠を掛けていない", "replace": { "turn * speed + moveCost": "turn + next" } },
-  { "name": "新しい枠の中だけの費用にした", "replace": { "turn * speed + moveCost": "moveCost" } }
+  { "name": "新しい枠の中だけの費用にした", "replace": { "turn * speed + moveCost": "moveCost" } },
+  { "name": "累計 0 でも 1 を引いて割った", "replace": { "        if (distance <= 0) return 0;\n": "" } }
 ]

@@ -12,6 +12,8 @@ Sink(1);
 Raise(1);
 budget = 1;
 Raise(2);
+// 枠が残っていない
+Raise(2);
 maker = new LandMaker(1, 0, -1, -2, 2, 3, 4, 5);
 budget = 3;
 Sink(2);
@@ -71,6 +73,8 @@ class LandMaker
     public int Raise(int rise, int budget)
     {
         Moved = 0;
+        // TODO: 枠が残っていなければ、何も動かさずに返す
+
         for (int i = 0; i < Elevations.Length; i++)
         {
             int original = Elevations[i];

@@ -8,7 +8,7 @@ ShowDistance(19, 5, 0, 8);
 ShowDistance(3, 2, 8, 5);
 ShowDistance(7, 3, 7, 3);
 
-ShowColumns(4, 0, 43, 44, 180, 303, 304, 350, -10);
+ShowColumns(4, 0, 43, 44, 180, 303, 304, 350, -10, 730, -400);
 ShowColumns(3, 0, 86, 87, 130, 250, -10);
 
 WrapMap map = new WrapMap(20);
@@ -41,7 +41,7 @@ static void ShowDistance(int column, int row, int toColumn, int toRow)
     Print($"{column},{row} から {toColumn},{toRow} {flat} {wrapped}");
 }
 
-// 組の列ごとに、何周分ずらしたかを並べる
+// 組の列ごとに、ずらした量を並べる
 static void ShowColumns(int count, params float[] positions)
 {
     WrapMap map = new WrapMap(count * 5);
@@ -50,9 +50,9 @@ static void ShowColumns(int count, params float[] positions)
     {
         string offsets = "";
         foreach (float offset in map.CenterMap(x))
-            offsets += FormattableString.Invariant(
-                $" {MathF.Round(offset / map.WrapWidth) + 0}");
-        Print($"カメラ{x}{offsets}");
+            offsets += FormattableString.Invariant($"{offset + 0:F2} ");
+        Print($"カメラ{x}");
+        Console.WriteLine(offsets.TrimEnd());
     }
 }
 

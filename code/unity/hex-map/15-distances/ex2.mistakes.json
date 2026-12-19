@@ -22,5 +22,7 @@
   { "name": "初めて届いた値で決めた", "replace": { "distance >= neighbor.Distance": "neighbor.Distance != int.MaxValue" } },
   { "name": "歩数を数えた", "replace": { "current.Distance + moveCost": "current.Distance + 1" } },
   { "name": "ここまでの費用を足していない", "replace": { "current.Distance + moveCost": "moveCost" } },
-  { "name": "費用の大きい順に並べた", "replace": { "a.Distance.CompareTo(b.Distance)": "b.Distance.CompareTo(a.Distance)" } }
+  { "name": "費用の大きい順に並べた", "replace": { "a.Distance.CompareTo(b.Distance)": "b.Distance.CompareTo(a.Distance)" } },
+  { "name": "崖より先に道を調べた", "replace": { "        int difference = Math.Abs(neighbor.Elevation - current.Elevation);\n        if (difference > 1) return -1;\n        if (current.Roads[(int)d]) return 1;\n": "        if (current.Roads[(int)d]) return 1;\n        int difference = Math.Abs(neighbor.Elevation - current.Elevation);\n        if (difference > 1) return -1;\n" } },
+  { "name": "SetDistance を使わず、記録を残していない", "replace": { "SetDistance(neighbor, distance);": "neighbor.Distance = distance;" } }
 ]

@@ -13,6 +13,7 @@ Walk("平地", 24, 5, 5, 5, 5, 5, 5);
 Walk("平地", 12, 5, 5, 5, 5, 5, 5);
 Walk("道", 12, 1, 1, 1, 1, 1, 1, 1, 1);
 Walk("道", 3, 1, 1, 1, 1, 1, 1, 1);
+Walk("道", 1, 1, 1, 1);
 Walk("坂", 10, 10, 10, 10);
 Walk("坂と道", 24, 10, 10, 10, 1, 13);
 
@@ -57,6 +58,7 @@ static class Movement
     // 累計が distance のセルへ着くターン。今の番が 0
     public static int GetTurn(int distance, int speed)
     {
+        if (distance <= 0) return 0;
         return (distance - 1) / speed;
     }
 

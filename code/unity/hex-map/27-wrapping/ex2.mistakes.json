@@ -28,5 +28,7 @@
   { "name": "右にある相手を、いつも左へずらした", "replace": { "delta > WrapWidth * 0.5f": "delta > 0" } },
   { "name": "入口を、近い側へ直していない", "replace": { "GetNear(columns[i - 1] * InnerDiameter, b)": "columns[i - 1] * InnerDiameter" } },
   { "name": "出口を、近い側へ直していない", "replace": { "GetNear(columns[i + 1] * InnerDiameter, b)": "columns[i + 1] * InnerDiameter" } },
-  { "name": "中点でなく、前後のセルの中心を使った", "replace": { "a = (GetNear(columns[i - 1] * InnerDiameter, b) + b) * 0.5f;": "a = GetNear(columns[i - 1] * InnerDiameter, b);", "c = (b + GetNear(columns[i + 1] * InnerDiameter, b)) * 0.5f;": "c = GetNear(columns[i + 1] * InnerDiameter, b);" } }
+  { "name": "中点でなく、前後のセルの中心を使った", "replace": { "a = (GetNear(columns[i - 1] * InnerDiameter, b) + b) * 0.5f;": "a = GetNear(columns[i - 1] * InnerDiameter, b);", "c = (b + GetNear(columns[i + 1] * InnerDiameter, b)) * 0.5f;": "c = GetNear(columns[i + 1] * InnerDiameter, b);" } },
+  { "name": "一周分だけを戻した", "replace": { "x -= MathF.Floor(x / WrapWidth) * WrapWidth;": "if (x >= WrapWidth) x -= WrapWidth;\n        else if (x < 0) x += WrapWidth;" } },
+  { "name": "ずらす量が、セル一つ分足りない", "replace": { "offsets[i] = WrapWidth;": "offsets[i] = WrapWidth - InnerDiameter;", "offsets[i] = -WrapWidth;": "offsets[i] = InnerDiameter - WrapWidth;" } }
 ]

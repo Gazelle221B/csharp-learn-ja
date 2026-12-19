@@ -131,7 +131,7 @@ Rの目標は、見えるなら255、見えないなら0です。Gは、一度�
 
 見えるセルの R と、探索済みのセルの G は255へ向かいます。見えなくなったセルは、R だけが0へ下がります。途中で見え方が変わっても、今の値からそのまま向きを変えます。0.001秒や0秒でも、変化量は1にします。
 
-同じ更新で二つのセルが変わり終えても、移してきたセルを飛ばさずに調べます。A の地形番号は変えません。最後の `ImmediateMode` では、リストへ入れずに目標の値を書きます。Unity では、地図を読み込んだ直後に、明るさがゆっくり変わるのを防げます。Unity の型の代わりに、ここだけの小さな型を用意しています。
+同じ更新で二つのセルが変わり終えても、移してきたセルを飛ばさずに調べます。A の地形番号は変えません。`ImmediateMode` では、リストへ入れずに目標の値を書きます。最後の「新しい地図をすぐに」は、上から、見えるセル、前に見ただけのセル、未探索のセルです。Unity では、地図を読み込んだ直後に、明るさがゆっくり変わるのを防げます。Unity の型の代わりに、ここだけの小さな型を用意しています。
 
 **期待される出力**
 
@@ -206,6 +206,11 @@ Rの目標は、見えるなら255、見えないなら0です。Gは、一度�
 25 255 255 0
 255 255 0 4
 変化中 1
+[新しい地図をすぐに]
+255 255 0 1
+0 255 0 0
+0 0 0 4
+変化中 0
 ```
 
 </Exercise>
@@ -364,7 +369,7 @@ public int ViewElevation => Mathf.Max(elevation, waterLevel);
   solution="unity/hex-map/22-advanced-vision/ex2.cs"
   hints={[
     "歩数と相手の高さの合計を、範囲と自分の高さの合計と比べます。さらに、山を回った遠回りを外します。",
-    "ViewElevation は、標高と水位の Math.Max です。WaterLevel を変える前の ViewElevation と違えば、grid の NeedsVisibilityReset を true にします。Explorable は、列が 0 と width - 1 でなく、行が 0 と height - 1 でもない場合だけ true です。隣が Explorable でないか、distance と隣の ViewElevation の和が、VisionRange と origin の ViewElevation の和より大きければ飛ばします。同じなら見えます。distance が origin から隣への DistanceTo より大きい場合も飛ばします。数え直しでは、全セルの人数を 0 にしてから、units の全部に AddVision を呼びます。",
+    "ViewElevation は、標高と水位の Math.Max です。WaterLevel を変える前の ViewElevation と違えば、grid の NeedsVisibilityReset を true にします。Explorable は、列が 0 と width - 1 でなく、行が 0 と height - 1 でもない場合だけ true です。取り出した current は、Explorable が true のときだけ visible へ加えます。隣が Explorable でないか、distance と隣の ViewElevation の和が、VisionRange と origin の ViewElevation の和より大きければ飛ばします。同じなら見えます。distance が origin から隣への DistanceTo より大きい場合も飛ばします。数え直しでは、全セルの人数を 0 にしてから、units の全部に AddVision を呼びます。",
   ]}
 >
 
@@ -372,7 +377,7 @@ public int ViewElevation => Mathf.Max(elevation, waterLevel);
 
 盤の `@` は駒、`o` は見えるセル、`^` は見えない高台、`-` は前に見たセル、`.` は未探索です。「見」「知」「人数」は、見えるセル、探索済みのセル、見ている人数の合計です。見え方が前と同じなら、盤を省きます。
 
-尾根を作ると、その裏は「前に見たセル」へ変わります。駒の足元を2へ上げると、低い土地の先まで見えます。水位だけ、または水中の地面だけを変えて、視界に使う高さが同じなら、数え直しの回数は増えません。角に置いた駒は、外周を探索済みにしません。Unity でも、地形を変えた後に同じ決まりで明るい範囲が変わります。
+尾根を作ると、その裏は「前に見たセル」へ変わります。駒の足元を2へ上げると、低い土地の先まで見えます。水位だけ、または水中の地面だけを変えて、視界に使う高さが同じなら、数え直しの回数は増えません。外周のセルは、駒の足元でも、見えるセルに数えません。そのため、角に駒を置いても人数は0のままです。Unity でも、地形を変えた後に同じ決まりで明るい範囲が変わります。
 
 **期待される出力**
 
@@ -449,7 +454,7 @@ public int ViewElevation => Mathf.Max(elevation, waterLevel);
  . o o o o o o o .
 . . . . . . . . .
 [角に駒を置く]
-見0 知0 人数1
+見0 知0 人数0
 数え直し 0回
 . . . . . . . . .
  . . . . . . . . .

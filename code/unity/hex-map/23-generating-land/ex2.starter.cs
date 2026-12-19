@@ -11,6 +11,11 @@ moved = land.Grow(22, 40, -1, 0);
 Show($"壁の右を1下げる {moved}");
 moved = land.Grow(12, 5, -1, 0);
 Show($"動けない中心 {moved}");
+// 範囲の端と同じ標高には、なれる
+moved = land.Grow(22, 40, -1, 0);
+Show($"壁の右を-2まで下げる {moved}");
+moved = land.Grow(17, 40, 5, 0);
+Show($"全体を5上げる {moved}");
 
 // 別の仕掛けが、乱数を二つ使った後
 MapRandom.InitState(7);
