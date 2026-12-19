@@ -2,6 +2,8 @@ Lens lens = new Lens(6, 3, 4);
 Console.WriteLine("[大きさ4]");
 foreach (float depth in new[] { 1, 3, 4.5f, 6, 7.5f, 8.1f, 9, 12 })
     Show(lens, depth);
+Console.WriteLine("[大きさ2]");
+Show(lens with { BokehRadius = 2 }, 7.5f);
 Console.WriteLine("[大きさ0]");
 foreach (float depth in new[] { 3, 12 })
     Show(lens with { BokehRadius = 0 }, depth);

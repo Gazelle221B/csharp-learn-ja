@@ -18,6 +18,7 @@ Show("段 暗い側 7番目", new Fxaa(stairs, high), 14, 3, 0);
 Show("段 平均0.3", new Fxaa(stairs, high), 14, 2, 0.3f);
 Show("灰色の段", new Fxaa(gray, high), 14, 2, 0);
 Show("縦の段", new Fxaa(turned, high), 2, 14, 0);
+Show("縦の段 暗い側", new Fxaa(turned, high), 3, 9, 0);
 Show("上が明るい段", new Fxaa(flipped, high), 14, 2, 0);
 Show("長い段", new Fxaa(wide, high), 38, 2, 0);
 Show("長い段 低品質", new Fxaa(wide, low), 38, 2, 0);

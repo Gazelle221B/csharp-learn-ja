@@ -15,5 +15,6 @@
   { "name": "主光源の光に影を掛け忘れた", "replace": { "GetDirect(normal) * shadow)": "GetDirect(normal))" } },
   { "name": "焼いた光に、面の色を掛け忘れた", "replace": { "(baked + GetDirect(normal) * shadow) * albedo": "baked + GetDirect(normal) * shadow * albedo" } },
   { "name": "主光源の光を足し忘れた", "replace": { "(baked + GetDirect(normal) * shadow) * albedo": "baked * albedo" } },
-  { "name": "Subtractive で、面の色を掛け忘れた", "replace": { "Subtract(baked, normal, shadow) * albedo": "Subtract(baked, normal, shadow)" } }
+  { "name": "Subtractive で、面の色を掛け忘れた", "replace": { "Subtract(baked, normal, shadow) * albedo": "Subtract(baked, normal, shadow)" } },
+  { "name": "法線と光の向きの、Y だけを掛けた", "replace": { "Vector3.Dot(normal, lightDirection)": "normal.Y * lightDirection.Y" } }
 ]

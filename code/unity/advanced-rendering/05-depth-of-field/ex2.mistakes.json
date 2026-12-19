@@ -16,5 +16,8 @@
   { "name": "手前の割合を、1 で止めていない", "replace": { "MathF.Min(1, nearWeight * MathF.PI / points.Length)": "nearWeight * MathF.PI / points.Length" } },
   { "name": "手前の CoC の大きさを取らずに、割合を決めた", "replace": { "MathF.Abs(coc)": "coc" } },
   { "name": "二つの割合を、ただ足した", "replace": { "x + y - x * y": "x + y" } },
-  { "name": "手前のぼけの割合を使っていない", "replace": { "x + y - x * y": "x" } }
+  { "name": "手前のぼけの割合を使っていない", "replace": { "x + y - x * y": "x" } },
+  { "name": "いつも2番目の画素の CoC を返した", "replace": { "float min = cocs.Min(), max = cocs.Max();\n        return max >= -min ? max : min;": "return cocs[1];" } },
+  { "name": "最後の画素の CoC を調べ忘れた", "replace": { "cocs.Min(), max = cocs.Max()": "cocs[..3].Min(), max = cocs[..3].Max()" } },
+  { "name": "はじめの画素の CoC を調べ忘れた", "replace": { "cocs.Min(), max = cocs.Max()": "cocs[1..].Min(), max = cocs[1..].Max()" } }
 ]

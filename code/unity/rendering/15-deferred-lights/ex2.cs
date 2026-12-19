@@ -23,6 +23,7 @@ Console.WriteLine("[点光源]");
 PointLight light = new PointLight(10, 5);
 foreach (float depth in new[] { 4, 5, 5.5f, 14.5f, 15, 16 })
     Show(light, 0, depth);
+Show(light, 2, 5.7f);
 foreach (float depth in new[] { 5.5f, 6.5f, 13.5f, 14.5f })
     Show(light, 3, depth);
 Show(light, 5, 10);

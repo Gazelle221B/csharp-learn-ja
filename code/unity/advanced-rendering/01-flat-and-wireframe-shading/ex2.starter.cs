@@ -12,6 +12,7 @@ Console.WriteLine("[三つの辺]");
 Print($"左の辺 {big.GetFace(thin, 11.5f, 40):F3}");
 Print($"下の辺 {big.GetFace(thin, 40, 6.7f):F3}");
 Print($"右の辺 {big.GetFace(thin, 96.6f, 20):F3}");
+Print($"左下の角 {big.GetFace(thin, 2.5f, 2):F3}");
 Print($"中 {big.GetFace(thin, 50, 40):F3}");
 
 Console.WriteLine("[色]");

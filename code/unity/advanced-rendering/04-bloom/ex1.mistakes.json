@@ -15,5 +15,6 @@
   { "name": "やわらかい分だけを使った", "replace": { "MathF.Max(soft, brightness - Threshold)": "soft" } },
   { "name": "小さい方を残した", "replace": { "MathF.Max(soft, brightness - Threshold)": "MathF.Min(soft, brightness - Threshold)" } },
   { "name": "元の明るさで割らずに、色に掛けた", "replace": { "kept / MathF.Max(brightness, Tiny)": "kept" } },
-  { "name": "明るさが 0 のときに、そのまま割った", "replace": { "MathF.Max(brightness, Tiny)": "brightness" } }
+  { "name": "明るさが 0 のときに、そのまま割った", "replace": { "MathF.Max(brightness, Tiny)": "brightness" } },
+  { "name": "やわらかさに、しきい値を掛け忘れた", "replace": { "threshold * soft;": "soft;" } }
 ]

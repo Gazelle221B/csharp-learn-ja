@@ -22,6 +22,8 @@ ShowColor("横 オン 確認用", two, right, top);
 ShowColor("手前 オン", two, front, back);
 ShowColor("下 オン", two, bottom, top);
 ShowColor("右上 オン", two, rightUp, mixed);
+ShowColor("奥の上 オン", two, new Vector3(0, 0.8f, 0.6f),
+    new Vector3(0, 0.712f, 0.288f));
 ShowColor("右下 オン", two, new Vector3(0.6f, -0.8f, 0), mixed);
 
 Vector3 tilt = new Vector3(0.48f, 0.36f, 0.8f);

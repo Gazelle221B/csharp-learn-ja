@@ -1,6 +1,7 @@
 Point pole = new Point(0.2f, 1, 0.4f);
 Point ball = new Point(1, 0.3f, 1);
 Point both = new Point(0.2f, 0.3f, 0.4f);
+Point darkBall = new Point(0.2f, 0.1f, 0.4f); // 球の影の方が暗い所
 
 Console.WriteLine("[マスク]");
 foreach (bool baked in new[] { true, false })
@@ -15,12 +16,13 @@ foreach (bool baked in new[] { true, false })
 foreach (Mode mode in Enum.GetValues<Mode>())
 {
     Console.WriteLine($"[{mode}]");
-    foreach (float fade in new[] { 0, 0.5f, 1 })
+    foreach (float fade in new[] { 0, 0.2f, 0.5f, 1 })
     {
         float a = Shadows.GetShadow(mode, pole, fade);
         float b = Shadows.GetShadow(mode, ball, fade);
         float c = Shadows.GetShadow(mode, both, fade);
-        Print($"端{fade:F1} {a:F2} {b:F2} {c:F2}");
+        float d = Shadows.GetShadow(mode, darkBall, fade);
+        Print($"端{fade:F1} {a:F2} {b:F2} {c:F2} {d:F2}");
     }
 }
 

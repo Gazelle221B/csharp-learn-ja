@@ -17,6 +17,8 @@ Console.WriteLine("[差]");
 Show("坂", slope.GetFlatNormal(camera));
 Show("上下逆", flipped.GetFlatNormal(camera));
 Show("裏から", slope.GetFlatNormal(behind));
+Show("左から", flipped.GetFlatNormal(here + new Vector3(-1, 0, 0)));
+Show("奥から", flipped.GetFlatNormal(here + new Vector3(0, 0, 1)));
 Show("床", floor.GetFlatNormal(new Vector3(3, 0, 0)));
 Show("天井", ceiling.GetFlatNormal(new Vector3(1, 2, 1)));
 

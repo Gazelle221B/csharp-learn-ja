@@ -16,5 +16,6 @@
   { "name": "明るさの変わり方を確かめずに混ぜた", "replace": { "if (near.Delta >= 0 == isBright) return 0;": "" } },
   { "name": "変わり方が違う側で、混ぜるのをやめた", "replace": { "near.Delta >= 0 == isBright": "near.Delta >= 0 != isBright" } },
   { "name": "二つの量の、小さい方を使った", "replace": { "MathF.Max(pixelBlend,": "MathF.Min(pixelBlend," } },
-  { "name": "縁の向こうと反対の側へずらした", "replace": { "edge.Side * blend": "-edge.Side * blend" } }
+  { "name": "縁の向こうと反対の側へずらした", "replace": { "edge.Side * blend": "-edge.Side * blend" } },
+  { "name": "縦の縁では、いつも右へずらした", "replace": { "Image.Read(x + shift, y)": "Image.Read(x + blend, y)" } }
 ]

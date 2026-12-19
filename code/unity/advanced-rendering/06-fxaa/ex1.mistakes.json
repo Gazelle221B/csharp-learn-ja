@@ -16,5 +16,6 @@
   { "name": "明るさの差で割り忘れた", "replace": { "MathF.Abs(average - l.M) / GetContrast(l)": "MathF.Abs(average - l.M)" } },
   { "name": "割った値を 1 で止めていない", "replace": { "MathF.Min(ratio, 1)": "ratio" } },
   { "name": "最後の二乗を忘れた", "replace": { "blend * blend * Subpixel": "blend * Subpixel" } },
-  { "name": "Subpixel Blending を掛け忘れた", "replace": { "blend * blend * Subpixel": "blend * blend" } }
+  { "name": "Subpixel Blending を掛け忘れた", "replace": { "blend * blend * Subpixel": "blend * blend" } },
+  { "name": "一番明るい値の代わりに、真ん中の明るさに割合を掛けた", "replace": { "RelativeThreshold * highest": "RelativeThreshold * l.M" } }
 ]

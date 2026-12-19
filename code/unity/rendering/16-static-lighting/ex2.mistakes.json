@@ -15,5 +15,6 @@
   { "name": "右の外側で、割合を 1 で止めていない", "replace": { "Math.Clamp((position - left.Position) / gap, 0, 1)": "MathF.Max((position - left.Position) / gap, 0)" } },
   { "name": "左のプローブの位置を引き忘れた", "replace": { "(position - left.Position) / gap": "position / gap" } },
   { "name": "二つの間隔で割らずに、右の位置で割った", "replace": { "/ gap": "/ right.Position" } },
-  { "name": "遠い方のプローブを多く使った", "replace": { "left.Light * (1 - t) + right.Light * t": "left.Light * t + right.Light * (1 - t)" } }
+  { "name": "遠い方のプローブを多く使った", "replace": { "left.Light * (1 - t) + right.Light * t": "left.Light * t + right.Light * (1 - t)" } },
+  { "name": "W がちょうど 0 のときだけ、0.0001 にした", "replace": { "MathF.Max(direction.W, 0.0001f)": "(direction.W == 0 ? 0.0001f : direction.W)" } }
 ]

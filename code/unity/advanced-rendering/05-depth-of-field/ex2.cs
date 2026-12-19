@@ -1,6 +1,9 @@
 Console.WriteLine("[選ぶ]");
 foreach (float[] cocs in new float[][]
-    { [0.5f, 3, -2, 1], [1, -4, 2, 0], [-1, 2, 1, -2] })
+    {
+        [0.5f, 3, -2, 1], [1, -4, 2, 0], [-1, 2, 1, -2],
+        [-4, 1, 2, 0], [1, -2, 4, 0], [1, 2, 0, -4]
+    })
     Print($"{DepthOfField.PickCoC(cocs):F1}");
 
 Console.WriteLine("[重み]");

@@ -6,7 +6,7 @@
   { "name": "LOD 1 に、残りの割合を正の数で渡した", "replace": { "lod == 0 ? fade : -fade": "lod == 0 ? fade : 1 - fade" } },
   { "name": "LOD 0 と LOD 1 の符号を逆にした", "replace": { "lod == 0 ? fade : -fade": "lod == 0 ? -fade : fade" } },
   { "name": "しきい値の符号を変えていない", "replace": { "fade - (fade >= 0 ? threshold : -threshold) >= 0": "fade - threshold >= 0" } },
-  { "name": "負の形だけ、しきい値を足し引き逆にした", "replace": { "(fade >= 0 ? threshold : -threshold)": "(fade >= 0 ? -threshold : threshold)" } },
+  { "name": "正と負の両方で、しきい値の符号を逆にした", "replace": { "(fade >= 0 ? threshold : -threshold)": "(fade >= 0 ? -threshold : threshold)" } },
   { "name": "割合としきい値が同じ点を捨てた", "replace": { ": -threshold) >= 0": ": -threshold) > 0" } },
   { "name": "Fade Mode が None でも混ぜた", "replace": { "crossFade && height > Lod0Height": "height > Lod0Height" } },
   { "name": "50% より小さくても混ぜた", "replace": { "crossFade && height > Lod0Height": "crossFade" } },
@@ -15,5 +15,6 @@
   { "name": "ちょうど 50% で、LOD 0 も描いた", "replace": { "return height > Lod0Height;": "return height >= Lod0Height;" } },
   { "name": "ちょうど 50% で、LOD 1 を描いていない", "replace": { "height <= Lod0Height": "height < Lod0Height" } },
   { "name": "ちょうど 15% で、何も描かなかった", "replace": { "height >= Lod1Height": "height > Lod1Height" } },
-  { "name": "小さく見えるときも、LOD 1 を描き続けた", "replace": { "height <= Lod0Height && height >= Lod1Height": "height <= Lod0Height" } }
+  { "name": "小さく見えるときも、LOD 1 を描き続けた", "replace": { "height <= Lod0Height && height >= Lod1Height": "height <= Lod0Height" } },
+  { "name": "しきい値の表の、横と縦を逆に読んだ", "replace": { "GetThreshold(x, y))": "GetThreshold(y, x))" } }
 ]

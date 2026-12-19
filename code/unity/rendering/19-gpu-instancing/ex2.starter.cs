@@ -8,7 +8,7 @@ foreach (int count in new[] { 200, 511, 1000, 1022, 1023 })
 
 Ball[] balls =
 {
-    new Ball(-4, 0.1f), new Ball(2, 0.2f), new Ball(5, null),
+    new Ball(-4, 0f), new Ball(2, 0.2f), new Ball(5, null),
     new Ball(-1, 0.4f), new Ball(3, null), new Ball(0, 0.6f),
     new Ball(7, 0.7f)
 };

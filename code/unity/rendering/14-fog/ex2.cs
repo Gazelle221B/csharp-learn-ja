@@ -1,13 +1,17 @@
 Vector3 eye = new Vector3(1, 2, -3);
 Camera front = new Camera(eye, new Vector3(0, 0, 1), 0.3f, false);
 Camera right = new Camera(eye, new Vector3(0.6f, 0, 0.8f), 0.3f, false);
+Camera up = new Camera(eye, new Vector3(0, 0.8f, 0.6f), 0.3f, false);
 Vector3 board = new Vector3(4, 4, 3);
 Vector3 close = new Vector3(1.3f, 2, -2.8f);
+Vector3 closer = new Vector3(1, 2, -2.9f);
 
 Console.WriteLine("[測り方]");
 ShowBoth("正面", front, board);
 ShowBoth("右へ", right, board);
+ShowBoth("上へ", up, board);
 ShowBoth("近い点", front, close);
+ShowBoth("すぐ前の点", front, closer);
 
 Thing[] things =
 {

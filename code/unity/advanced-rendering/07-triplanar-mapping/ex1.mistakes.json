@@ -13,7 +13,7 @@
   { "name": "重みに指数を掛けただけにした", "replace": { "MathF.Pow(weight, BlendExponent)": "weight * BlendExponent" } },
   { "name": "合計で割り忘れた", "replace": { "new Vector3(x / sum, y / sum, z / sum)": "new Vector3(x, y, z)" } },
   { "name": "合計ではなく、一番大きい値で割った", "replace": { "x + y + z": "MathF.Max(x, MathF.Max(y, z))" } },
-  { "name": "合計に Z を入れ忘れた", "replace": { "x + y + z": "x + y + 0.0001f" } },
+  { "name": "合計に Z を入れ忘れた", "replace": { "x + y + z": "x + y" } },
   { "name": "Z の重みを、一番大きい値の候補に入れ忘れた", "replace": { "MathF.Max(weights.Y, weights.Z)": "weights.Y" } },
   { "name": "0.9 と同じ重みも、混ざるとした", "replace": { "largest < 0.9f": "largest <= 0.9f" } },
   { "name": "混ざる画素と、ほぼ1つの画素を逆にした", "replace": { "largest < 0.9f": "largest >= 0.9f" } }

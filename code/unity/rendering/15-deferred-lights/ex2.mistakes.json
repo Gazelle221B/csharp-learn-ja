@@ -15,5 +15,6 @@
   { "name": "ずれた画素でも、球の厚みを同じにした", "replace": { "MathF.Sqrt(Range * Range - offset * offset)": "Range" } },
   { "name": "球の手前の面を調べていない", "replace": { "surfaceDepth > front && surfaceDepth < back": "surfaceDepth < back" } },
   { "name": "球の奥の面を調べていない", "replace": { "surfaceDepth > front && surfaceDepth < back": "surfaceDepth > front" } },
-  { "name": "球の面のちょうど上にも印を付けた", "replace": { "surfaceDepth > front && surfaceDepth < back": "surfaceDepth >= front && surfaceDepth <= back" } }
+  { "name": "球の面のちょうど上にも印を付けた", "replace": { "surfaceDepth > front && surfaceDepth < back": "surfaceDepth >= front && surfaceDepth <= back" } },
+  { "name": "球の厚みの、小数の部分を切り捨てた", "replace": { "MathF.Sqrt(Range * Range - offset * offset)": "(int)MathF.Sqrt(Range * Range - offset * offset)" } }
 ]

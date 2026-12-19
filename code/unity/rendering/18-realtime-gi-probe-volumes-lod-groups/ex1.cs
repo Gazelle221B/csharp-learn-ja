@@ -22,6 +22,8 @@ ShowBox("知らせた後", scene);
 scene.BoxEmission = 2;
 scene.SetEmissive(2);
 ShowBox("強くする", scene);
+scene.SetEmissive(0.25f);
+ShowBox("弱く知らせる", scene);
 
 static void ShowBox(string name, Scene scene)
 {

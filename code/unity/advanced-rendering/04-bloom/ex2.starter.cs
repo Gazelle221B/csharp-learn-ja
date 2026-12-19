@@ -9,6 +9,8 @@ foreach (int iterations in new[] { 1, 2, 5 })
     ShowImage($"回数{iterations}", Bloom.Apply(image, iterations, 1, true));
 ShowImage("強さ0.5", Bloom.Apply(image, 2, 0.5f, false));
 ShowImage("にじみだけ", Bloom.Apply(image, 2, 0.5f, true));
+float[] bright = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1];
+ShowImage("全部1 回数3", Bloom.Apply(bright, 3, 1, true));
 
 static void ShowSizes(int width, int height, int iterations)
 {
@@ -73,7 +75,8 @@ static class Bloom
     static float[] GetBloom(float[] source, int iterations)
     {
         List<float[]> levels = [];
-        foreach (Size size in GetSizes(source.Length, 8, iterations))
+        foreach (Size size in GetSizes(source.Length, source.Length,
+            iterations))
         {
             // TODO: 1つ前の絵を縮める
             levels.Add(new float[size.Width]);

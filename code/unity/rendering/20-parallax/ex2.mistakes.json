@@ -16,5 +16,6 @@
   { "name": "Search で、戻る向きと進む向きを逆にした", "replace": { "offset += isBelow ? delta : -delta": "offset += isBelow ? -delta : delta" } },
   { "name": "Search で、光線の高さを動かし忘れた", "replace": { "rayHeight += isBelow ? stepSize : -stepSize;": "" } },
   { "name": "Search で、1歩を半分にしていない", "replace": { "delta *= 0.5f;": "" } },
-  { "name": "Search を2回で止めた", "replace": { "k < 3": "k < 2" } }
+  { "name": "Search を2回で止めた", "replace": { "k < 3": "k < 2" } },
+  { "name": "差の合計がちょうど 0 のときだけ、Tiny で割った", "replace": { "MathF.Max(above + below, Tiny)": "(above + below == 0 ? Tiny : above + below)" } }
 ]

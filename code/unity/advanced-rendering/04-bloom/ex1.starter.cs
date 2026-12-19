@@ -14,6 +14,11 @@ foreach (float soft in new[] { 0, 0.5f })
     Console.WriteLine($"黒 {filter.Prefilter(black)}");
 }
 
+Filter high = Filter.Create(2, 0.5f);
+Console.WriteLine("[しきい値2 やわらかさ0.5]");
+Print($"始まり{high.Start:F2} 幅{high.Width:F2}");
+Print($"明るさ2.0 {high.Prefilter(new Color(2, 2, 2)).R:F3}");
+
 // 小数点や負の符号が、環境で変わらないように表示する
 static void Print(FormattableString text) =>
     Console.WriteLine(FormattableString.Invariant(text));

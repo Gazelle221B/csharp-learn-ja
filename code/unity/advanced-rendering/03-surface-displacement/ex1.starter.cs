@@ -21,10 +21,13 @@ Vertex right = new Vertex(new Vector3(2, 0, 1), new Vector3(0, 1, 0),
     new Vector2(0.8f, 0.7f));
 Vertex tilted = new Vertex(new Vector3(1, 0, 0), new Vector3(0.9f, 1.2f, 0),
     new Vector2(0.4f, 0.3f));
+Vertex sideways = new Vertex(new Vector3(1, 0, 0), new Vector3(0, 0, 2),
+    new Vector2(0.4f, 0.3f));
 Console.WriteLine("[板]");
 Show("左", board.Displace(left));
 Show("右", board.Displace(right));
 Show("斜め", board.Displace(tilted));
+Show("横向き", board.Displace(sideways));
 Console.WriteLine($"影 {board.GetShadowPosition(tilted)}");
 Show("強さ0", (board with { Strength = 0 }).Displace(tilted));
 

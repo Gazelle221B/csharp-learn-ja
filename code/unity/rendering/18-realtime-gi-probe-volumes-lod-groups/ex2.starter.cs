@@ -10,6 +10,7 @@ foreach (float height in new[] { 60, 50, 15, 14 }) ShowCount(height, false);
 
 ShowPattern(60);
 ShowPattern(55.625f);
+ShowPattern(53.75f);
 
 static void ShowCount(float height, bool crossFade)
 {

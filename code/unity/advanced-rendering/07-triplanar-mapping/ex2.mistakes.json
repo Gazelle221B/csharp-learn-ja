@@ -16,5 +16,6 @@
   { "name": "法線マップの横の傾きを、逆にし忘れた", "replace": { "x.X *= sign.X;\n        y.X *= sign.Y;\n        z.X *= sign.Z;": "" } },
   { "name": "法線を並べ替えずに、傾きを重ねた", "replace": { "normal.ToZYX()": "normal", "normal.ToXZY()": "normal" } },
   { "name": "重ねた結果を、元の並びに戻し忘れた", "replace": { "normal.ToZYX()).ToZYX()": "normal.ToZYX())", "normal.ToXZY()).ToXZY()": "normal.ToXZY())" } },
-  { "name": "最後に長さを 1 にそろえていない", "replace": { "sum.Normalize()": "sum" } }
+  { "name": "最後に長さを 1 にそろえていない", "replace": { "sum.Normalize()": "sum" } },
+  { "name": "Z の向きにも、上の面用の画像を使った", "replace": { "side * weights.Z": "colorY * weights.Z" } }
 ]

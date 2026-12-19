@@ -13,5 +13,6 @@
   { "name": "番号を決めずに、いつも 0 行目の位置を読んだ", "replace": { "table[id].X": "table[0].X" } },
   { "name": "番号を決めずに、いつも 0 行目の色を読んだ", "replace": { "table[id].Tint": "table[0].Tint" } },
   { "name": "色だけ、1つ隣の行を読んだ", "replace": { "table[id].Tint": "table[(id + 1) % table.Length].Tint" } },
-  { "name": "形の左端までの長さを引き忘れた", "replace": { "table[id].X - 0.5f": "table[id].X" } }
+  { "name": "形の左端までの長さを引き忘れた", "replace": { "table[id].X - 0.5f": "table[id].X" } },
+  { "name": "物ごとの色が黒（0）の球を、色がない球として扱った", "replace": { "ball.Tint ?? materialTint": "(ball.Tint is > 0 ? ball.Tint.Value : materialTint)" } }
 ]

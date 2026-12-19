@@ -8,6 +8,7 @@ ShowSubtract("影の端", all, up, 0.5f);
 ShowSubtract("影の中", all, up, 0);
 ShowSubtract("暗い所", new Color(0.3f, 0.5f, 0.28f), up, 0);
 ShowSubtract("裏の面", all, down, 0);
+ShowSubtract("横の面", all, new Vector3(-0.6f, 0, 0.8f), 0);
 
 ShowColors("色 Subtractive", true, all);
 ShowColors("色 Baked Indirect", false, bounce);

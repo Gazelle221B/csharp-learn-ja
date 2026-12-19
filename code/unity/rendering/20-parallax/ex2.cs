@@ -4,6 +4,7 @@ Show("平ら 0", u => 0, 10);
 Show("縁", u => u < 0.173f ? 0.8f : 0.25f, 10);
 Show("坂", u => 0.3f + (0.2f - u) * 5, 10);
 Show("ちょうど", u => 0.5f, 8);
+Show("わずかな差", u => u >= 0.2f ? 0.9999981f : 0.8750019f, 8);
 
 Console.WriteLine("[回数]");
 foreach (int steps in new[] { 0, 1, 4, 64, 100 })

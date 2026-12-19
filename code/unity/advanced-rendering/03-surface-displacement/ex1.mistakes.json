@@ -13,5 +13,6 @@
   { "name": "いつも真上へ動かした", "replace": { "normal * displacement": "new Vector3(0, displacement, 0)" } },
   { "name": "元の位置を足し忘れた", "replace": { "vertex.Position + normal * displacement": "normal * displacement" } },
   { "name": "影のパスで、頂点を動かさなかった", "replace": { "return Displace(vertex).Position;": "return vertex.Position;" } },
-  { "name": "影のパスで、タイリングを使い忘れた", "replace": { "return Displace(vertex).Position;": "return (this with { Tiling = new Vector2(1, 1) }).Displace(vertex).Position;" } }
+  { "name": "影のパスで、タイリングを使い忘れた", "replace": { "return Displace(vertex).Position;": "return (this with { Tiling = new Vector2(1, 1) }).Displace(vertex).Position;" } },
+  { "name": "Z の向きに動かし忘れた", "replace": { "normal * displacement": "new Vector3(normal.X * displacement,\n                normal.Y * displacement, 0)" } }
 ]

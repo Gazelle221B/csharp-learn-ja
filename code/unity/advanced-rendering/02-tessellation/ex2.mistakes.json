@@ -15,5 +15,6 @@
   { "name": "頂点 1 と 2 の割合を取り違えた", "replace": { "Points[1] * barys.Y\n            + Points[2] * barys.Z": "Points[1] * barys.Z\n            + Points[2] * barys.Y" } },
   { "name": "重心座標を使わず、三つの頂点の平均にした", "replace": { "Points[0] * barys.X + Points[1] * barys.Y\n            + Points[2] * barys.Z": "(Points[0] + Points[1] + Points[2]) * (1 / 3f)" } },
   { "name": "UV に、頂点 1 の値を混ぜ忘れた", "replace": { "Uvs[0] * barys.X + Uvs[1] * barys.Y": "Uvs[0] * barys.X" } },
-  { "name": "UV で、頂点の順番をずらした", "replace": { "Uvs[0] * barys.X + Uvs[1] * barys.Y + Uvs[2] * barys.Z": "Uvs[1] * barys.X + Uvs[2] * barys.Y + Uvs[0] * barys.Z" } }
+  { "name": "UV で、頂点の順番をずらした", "replace": { "Uvs[0] * barys.X + Uvs[1] * barys.Y + Uvs[2] * barys.Z": "Uvs[1] * barys.X + Uvs[2] * barys.Y + Uvs[0] * barys.Z" } },
+  { "name": "新しい点を、世界の位置に直して返した", "replace": { "return Points[0] * barys.X + Points[1] * barys.Y\n            + Points[2] * barys.Z;": "return ToWorld(Points[0] * barys.X + Points[1] * barys.Y\n            + Points[2] * barys.Z);" } }
 ]

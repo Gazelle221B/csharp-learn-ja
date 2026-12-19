@@ -15,5 +15,7 @@
   { "name": "正射影でも霧のパスを使った", "replace": { "if (Orthographic) return null;": "" } },
   { "name": "透視と正射影を逆にした", "replace": { "if (Orthographic)": "if (!Orthographic)" } },
   { "name": "Deferred の不透明な物にも、距離を使った", "replace": { "GetCoordinate(thing.Position, false)": "GetCoordinate(thing.Position, thing.FogByDistance)" } },
-  { "name": "自分のシェーダーで、距離の設定を無視した", "replace": { "GetCoordinate(thing.Position, thing.FogByDistance)": "GetCoordinate(thing.Position, false)" } }
+  { "name": "自分のシェーダーで、距離の設定を無視した", "replace": { "GetCoordinate(thing.Position, thing.FogByDistance)": "GetCoordinate(thing.Position, false)" } },
+  { "name": "カメラの上下の向きを、内積に入れ忘れた", "replace": { "Vector3.Dot(offset, Forward)": "offset.X * Forward.X + offset.Z * Forward.Z" } },
+  { "name": "深度だけを 0 で止めて、距離は負のままにした", "replace": { "return MathF.Max(depth - Near, 0);": "return byDistance ? depth - Near : MathF.Max(depth - Near, 0);" } }
 ]

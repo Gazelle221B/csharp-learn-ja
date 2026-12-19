@@ -14,5 +14,6 @@
   { "name": "手前と奥の色を逆にした", "replace": { "c < 0 ?": "c > 0 ?" } },
   { "name": "手前の赤を、負のまま書いた", "replace": { "new Color(-c, 0, 0)": "new Color(c, 0, 0)" } },
   { "name": "手前も白で見せた", "replace": { "new Color(-c, 0, 0)": "new Color(-c, -c, -c)" } },
-  { "name": "奥も赤で見せた", "replace": { "new Color(c, c, c)": "new Color(c, 0, 0)" } }
+  { "name": "奥も赤で見せた", "replace": { "new Color(c, c, c)": "new Color(c, 0, 0)" } },
+  { "name": "ボケの大きさの代わりに、いつも 4 で割った", "replace": { "coc / MathF.Max(BokehRadius, 0.0001f)": "coc / 4f" } }
 ]

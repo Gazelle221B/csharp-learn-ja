@@ -18,9 +18,11 @@ ShowFactors("B", b);
 ShowFactors("A を2倍", a with { Scale = 2 });
 
 Console.WriteLine("[新しい点]");
-ShowPoint(new Vector3(1, 0, 0));
-ShowPoint(new Vector3(0, 1, 0));
-ShowPoint(new Vector3(0.2f, 0.3f, 0.5f));
+ShowPoint(a, new Vector3(1, 0, 0));
+ShowPoint(a, new Vector3(0, 1, 0));
+ShowPoint(a, new Vector3(0.2f, 0.3f, 0.5f));
+Console.WriteLine("[A を2倍 新しい点]");
+ShowPoint(a with { Scale = 2 }, new Vector3(0.2f, 0.3f, 0.5f));
 
 void ShowFactors(string title, Patch patch)
 {
@@ -30,10 +32,10 @@ void ShowFactors(string title, Patch patch)
     Print($"内側 {factors[3]:F3}");
 }
 
-void ShowPoint(Vector3 barys)
+static void ShowPoint(Patch patch, Vector3 barys)
 {
-    Vector3 point = a.GetPoint(barys);
-    Vector2 uv = a.GetUv(barys);
+    Vector3 point = patch.GetPoint(barys);
+    Vector2 uv = patch.GetUv(barys);
     Print($"位置 {point.X:F2},{point.Y:F2},{point.Z:F2}");
     Print($"  UV {uv.X:F2},{uv.Y:F2}");
 }

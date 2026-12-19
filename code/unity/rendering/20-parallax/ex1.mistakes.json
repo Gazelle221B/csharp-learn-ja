@@ -15,5 +15,6 @@
   { "name": "Limited で、Bias だけで割った", "replace": { "limited ? 1 : view.Z + Bias": "limited ? Bias : view.Z + Bias" } },
   { "name": "細部のずれを、元の画像と同じにした", "replace": { "new Vector2(offset.X * detail.X / main.X,\n            offset.Y * detail.Y / main.Y)": "offset" } },
   { "name": "タイリングの割り算を逆にした", "replace": { "offset.X * detail.X / main.X,\n            offset.Y * detail.Y / main.Y": "offset.X * main.X / detail.X,\n            offset.Y * main.Y / detail.Y" } },
-  { "name": "元のタイリングで割り忘れた", "replace": { "offset.X * detail.X / main.X,\n            offset.Y * detail.Y / main.Y": "offset.X * detail.X,\n            offset.Y * detail.Y" } }
+  { "name": "元のタイリングで割り忘れた", "replace": { "offset.X * detail.X / main.X,\n            offset.Y * detail.Y / main.Y": "offset.X * detail.X,\n            offset.Y * detail.Y" } },
+  { "name": "接線との内積の代わりに、世界の X を使った", "replace": { "Vector3.Dot(toCamera, Tangent)": "toCamera.X" } }
 ]

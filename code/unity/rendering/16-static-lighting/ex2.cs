@@ -26,6 +26,8 @@ ShowNormal("反対", 0.8f, direction, new Vector3(-0.6f, 0.8f, 0));
 ShowNormal("奥の方", 0.8f, direction, new Vector3(0, 0.8f, 0.6f));
 ShowNormal("暗い所", 0.00004f, new Vector4(0.5f, 0.5f, 0.5f, 0),
     new Vector3(0, 1, 0));
+ShowNormal("Wが小さい", 0.00004f, new Vector4(0.5f, 0.5f, 0.5f, 0.00005f),
+    new Vector3(0, 1, 0));
 
 Console.WriteLine("[プローブ]");
 Probe shade = new Probe(1, 0.04f), sunny = new Probe(5, 0.72f);

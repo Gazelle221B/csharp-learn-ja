@@ -2,6 +2,8 @@ Surface wall = new Surface(new Vector3(1, 0, 0), new Vector3(0, 1, 0),
     new Vector3(0, 0, -1));
 Surface floor = new Surface(new Vector3(1, 0, 0), new Vector3(0, 0, 1),
     new Vector3(0, 1, 0));
+Surface side = new Surface(new Vector3(0, 0, 1), new Vector3(0, 1, 0),
+    new Vector3(1, 0, 0));
 Vector3 right = new Vector3(3, 1.5f, -3), left = new Vector3(-3, 1.5f, -3);
 Vector3 shallow = new Vector3(-4, 0.8f, -0.2f);
 
@@ -13,6 +15,7 @@ foreach (bool limited in new[] { false, true })
     Show("高さ0.2", wall.GetOffset(right, 0.2f, limited));
     Show("左から", wall.GetOffset(left, 1, limited));
     Show("床", floor.GetOffset(new Vector3(1, 2, -2), 1, limited));
+    Show("横の面", side.GetOffset(right, 1, limited));
     Show("浅い角度", wall.GetOffset(shallow, 1, limited));
 }
 
