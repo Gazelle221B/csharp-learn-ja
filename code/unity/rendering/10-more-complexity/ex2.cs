@@ -1,7 +1,7 @@
 Vector3 albedo = new Vector3(0.6f, 0.4f, 0.2f);
 Vector3 main = new Vector3(0.36f, -0.48f, 0.8f);
-Vector3 stripes = new Vector3(0.8f, 0.5f, 0.1f);
-Vector3 grain = new Vector3(-0.6f, 0, 0.8f);
+Vector3 stripes = new Vector3(0.8f, 0.7f, 0.1f);
+Vector3 grain = new Vector3(-0.6f, 0.64f, 0.48f);
 
 foreach (float mask in new[] { 0, 0.3f, 1 })
 {

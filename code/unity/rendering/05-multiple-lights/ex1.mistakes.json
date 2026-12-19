@@ -15,5 +15,7 @@
   { "name": "割合を 1 で止めていない", "replace": { "Math.Clamp((cosAngle - cosOuter) / difference, 0, 1)": "Math.Max((cosAngle - cosOuter) / difference, 0)" } },
   { "name": "割合を 0 で止めていない", "replace": { "Math.Clamp((cosAngle - cosOuter) / difference, 0, 1)": "Math.Min((cosAngle - cosOuter) / difference, 1)" } },
   { "name": "割合を 2 乗していない", "replace": { "return t * t;": "return t;" } },
-  { "name": "内側と外側を逆にした", "replace": { "(cosAngle - cosOuter) / difference": "(cosInner - cosAngle) / difference" } }
+  { "name": "内側と外側を逆にした", "replace": { "(cosAngle - cosOuter) / difference": "(cosInner - cosAngle) / difference" } },
+  { "name": "内側と外側の差を 0.001 で止めていない", "replace": { "Math.Max(cosInner - cosOuter, 0.001f)": "cosInner - cosOuter" } },
+  { "name": "1 より近い画素で、距離の弱まりを 1 に止めた", "replace": { "smooth * smooth / squared": "smooth * smooth / Math.Max(squared, 1)" } }
 ]

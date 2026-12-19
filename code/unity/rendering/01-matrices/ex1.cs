@@ -8,11 +8,18 @@ float[,] turn =
     { 0, 0, 1, 0 },
     { 0, 0, 0, 1 }
 };
+// X まわりと Y まわりに 90° 回す
+float[,] turnX =
+    { { 1, 0, 0, 0 }, { 0, 0, -1, 0 }, { 0, 1, 0, 0 }, { 0, 0, 0, 1 } };
+float[,] turnY =
+    { { 0, 0, 1, 0 }, { 0, 1, 0, 0 }, { -1, 0, 0, 0 }, { 0, 0, 0, 1 } };
 
 // 付いている順に並べる。false は、チェックを外した変換
 Show("拡大→移動", (scale, true), (move, true));
 Show("移動→拡大", (move, true), (scale, true));
 Show("拡大→回転→移動", (scale, true), (turn, true), (move, true));
+Show("拡大→X 回転→移動", (scale, true), (turnX, true), (move, true));
+Show("拡大→Y 回転→移動", (scale, true), (turnY, true), (move, true));
 Show("回転を止める", (scale, true), (turn, false), (move, true));
 Show("変換なし");
 

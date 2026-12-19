@@ -12,6 +12,8 @@ material.SetSource(SmoothnessSource.Metallic);
 Show("読み元 Metallic", material);
 material.SetMetallicMap(null);
 Show("画像を外す", material);
+material.SetSource(SmoothnessSource.Albedo);
+Show("画像なしで Albedo", material);
 material.SetSource(SmoothnessSource.Uniform);
 Show("読み元 Uniform", material);
 

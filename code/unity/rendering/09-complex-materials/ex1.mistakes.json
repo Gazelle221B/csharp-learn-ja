@@ -12,5 +12,6 @@
   { "name": "金属度の画像の A にスライダーを掛け忘れた", "replace": { "MetallicMap![pixel].A * smoothness": "MetallicMap![pixel].A" } },
   { "name": "なめらかさに R を読んだ", "replace": { "MetallicMap![pixel].A * smoothness": "MetallicMap![pixel].R * smoothness" } },
   { "name": "読む画像がないとき、なめらかさを 0 にした", "replace": { "return smoothness;": "return Keywords.Contains(\"_SMOOTHNESS_METALLIC\") ? 0 : smoothness;" } },
-  { "name": "金属度の画像があれば、いつもその A を読んだ", "replace": { "if (Keywords.Contains(\"_SMOOTHNESS_METALLIC\")\n            && Keywords": "if (true\n            && Keywords" } }
+  { "name": "金属度の画像があれば、いつもその A を読んだ", "replace": { "if (Keywords.Contains(\"_SMOOTHNESS_METALLIC\")\n            && Keywords": "if (true\n            && Keywords" } },
+  { "name": "金属度の画像がないと、色の画像の A も読まなかった", "replace": { "if (Keywords.Contains(\"_SMOOTHNESS_ALBEDO\"))": "if (Keywords.Contains(\"_SMOOTHNESS_ALBEDO\")\n            && Keywords.Contains(\"_METALLIC_MAP\"))" } }
 ]

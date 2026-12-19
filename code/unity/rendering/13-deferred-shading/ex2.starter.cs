@@ -1,11 +1,13 @@
 Color none = new Color(0, 0, 0);
 Thing[] things =
 {
-    new Thing("ガラス", 1, 3, 3, new Color(0.2f, 0.4f, 0.8f), none, 0.25f),
+    new Thing("ガラス", 1, 3, 3, new Color(0.2f, 0.4f, 0.8f), none, 0.25f,
+        false),
+    new Thing("床", 0, 2, 9, new Color(0.5f, 0.6f, 0.5f), none),
     new Thing("箱", 1, 1, 5, new Color(0.8f, 0.5f, 0.1f),
         new Color(0, 0.3f, 0.65f)),
     new Thing("煙", 0, 2, 7, new Color(0.8f, 0.72f, 0.4f), none, 0.5f),
-    new Thing("床", 0, 2, 9, new Color(0.5f, 0.6f, 0.5f), none),
+    new Thing("奥の壁", 0, 2, 11, new Color(0.9f, 0.2f, 0.3f), none),
     new Thing("古い物", 2, 2, 2, new Color(1, 0, 1), none, 1, false)
 };
 Light[] lights =
@@ -27,7 +29,7 @@ Console.WriteLine($"この場面 {DeferredRenderer.CountDraws(things, 2)}回");
 foreach (int count in new[] { 0, 3, 4, 8 })
 {
     int forward = DeferredRenderer.CountForwardLights(count, 4);
-    int draws = DeferredRenderer.CountDraws(things[3..4], count);
+    int draws = DeferredRenderer.CountDraws(things[1..2], count);
     Console.WriteLine($"光{count}個 F{forward} D{count} {draws}回");
 }
 

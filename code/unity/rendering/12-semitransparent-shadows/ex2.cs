@@ -11,6 +11,16 @@ material.SetShadowMode(ShadowMode.Off);
 Show("Fade Off", material);
 material.SetRenderingMode(RenderingMode.Transparent);
 Show("Transparent Off", material);
+material.SetShadowMode(ShadowMode.Semitransparent);
+Show("Transparent Semi", material);
+material.SetShadowMode(ShadowMode.Off);
+material.SetShadowMode(ShadowMode.Cutout);
+Show("影を Off→Cutout", material);
+material.SetShadowMode(ShadowMode.Off);
+material.SetRenderingMode(RenderingMode.Cutout);
+Show("Off から Cutout", material);
+material.SetRenderingMode(RenderingMode.Fade);
+material.SetShadowMode(ShadowMode.Off);
 material.SetRenderingMode(RenderingMode.Opaque);
 Show("Off から Opaque", material);
 material.SetRenderingMode(RenderingMode.Fade);
@@ -32,21 +42,28 @@ foreach (float alpha in new[] { 0.25f, 0.3f, 0.5f })
         columns.Select(x => material.GetSoftWeight(alpha, x, 4))));
 }
 
+Console.WriteLine("[しきい値と同じ α]");
+Console.WriteLine($"点の影 {Count(material, 0.28125f)}");
+material.SetShadowMode(ShadowMode.Cutout);
+Console.WriteLine($"切り抜き {Count(material, 0.5f)}");
+
 static void Show(string name, Material material)
 {
     Console.WriteLine($"[{name}]");
     int keyword = material.SemitransparentShadows ? 1 : 0;
     int pass = material.ShadowCasterPass ? 1 : 0;
     Console.WriteLine($"キー {keyword} パス {pass}");
-    Console.WriteLine($"止める {Count(0.3f)} {Count(0.8f)}");
+    Console.WriteLine(
+        $"止める {Count(material, 0.3f)} {Count(material, 0.8f)}");
+}
 
-    int Count(float alpha)
-    {
-        int count = 0;
-        for (int i = 0; i < 16; i++)
-            if (material.StopsLight(alpha, i % 4, i / 4)) count++;
-        return count;
-    }
+// 16 画素のうち、光を止める画素の数
+static int Count(Material material, float alpha)
+{
+    int count = 0;
+    for (int i = 0; i < 16; i++)
+        if (material.StopsLight(alpha, i % 4, i / 4)) count++;
+    return count;
 }
 
 enum RenderingMode { Opaque, Cutout, Fade, Transparent }

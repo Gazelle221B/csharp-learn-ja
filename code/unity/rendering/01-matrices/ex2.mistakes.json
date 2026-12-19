@@ -12,5 +12,6 @@
   { "name": "w を z でなく 1 のままにした", "replace": { "m[3, 2] = 1;\n        m[3, 3] = 0;": "" } },
   { "name": "3 行 2 列でなく 2 行 3 列に入れた", "replace": { "m[3, 2] = 1;": "m[2, 3] = 1;" } },
   { "name": "Y を w で割り忘れた", "replace": { "Row(1) / w": "Row(1)" } },
-  { "name": "w の符号を消した", "replace": { "float w = Row(3);": "float w = MathF.Abs(Row(3));" } }
+  { "name": "w の符号を消した", "replace": { "float w = Row(3);": "float w = MathF.Abs(Row(3));" } },
+  { "name": "Z を w で割り忘れた", "replace": { "Row(2) / w": "Row(2)" } }
 ]

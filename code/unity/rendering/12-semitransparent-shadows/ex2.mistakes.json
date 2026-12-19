@@ -9,11 +9,17 @@
   { "name": "パスが止まっていても影を落とした", "replace": { "if (!ShadowCasterPass) return false;\n": "" } },
   { "name": "不透明な物も切り抜いた", "replace": { "if (mode == RenderingMode.Opaque) return true;\n": "" } },
   { "name": "Cutout のマテリアルでも点の影にした", "replace": { "transparent && SemitransparentShadows": "SemitransparentShadows" } },
-  { "name": "Transparent を忘れ、Fade だけを点の影にした", "replace": { "if (!ShadowCasterPass) return false;": "if (!ShadowCasterPass) return mode == RenderingMode.Transparent;" } },
+  { "name": "Transparent では、パスが止まっていても影を落とした", "replace": { "if (!ShadowCasterPass) return false;": "if (!ShadowCasterPass) return mode == RenderingMode.Transparent;" } },
   { "name": "キーワードを見ずに、いつも点の影にした", "replace": { "transparent && SemitransparentShadows": "transparent" } },
   { "name": "点の影の、止める画素と通す画素を逆にした", "replace": { "alpha - GetThreshold(x, y) >= 0": "alpha - GetThreshold(x, y) < 0" } },
   { "name": "九つの画素を同じ重みで足した", "replace": { "sum += (2 - Math.Abs(dx)) * (2 - Math.Abs(dy));": "sum += 1;" } },
   { "name": "横だけをぼかした", "replace": { "for (int dy = -1; dy <= 1; dy++)": "for (int dy = 0; dy <= 0; dy++)" } },
   { "name": "真ん中の画素だけで決めた", "replace": { "StopsLight(alpha, x + dx, y + dy)": "StopsLight(alpha, x, y)" } },
-  { "name": "通した画素の重みを足した", "replace": { "if (StopsLight(alpha, x + dx, y + dy))": "if (!StopsLight(alpha, x + dx, y + dy))" } }
+  { "name": "通した画素の重みを足した", "replace": { "if (StopsLight(alpha, x + dx, y + dy))": "if (!StopsLight(alpha, x + dx, y + dy))" } },
+  { "name": "Transparent を忘れ、Fade だけを点の影にした", "replace": { "mode is RenderingMode.Fade or RenderingMode.Transparent": "mode is RenderingMode.Fade" } },
+  { "name": "Cutout にしたとき、パスを動かし忘れた", "replace": { "if (mode is RenderingMode.Opaque or RenderingMode.Cutout)": "if (mode is RenderingMode.Opaque)" } },
+  { "name": "影の種類を Semitransparent に戻しても、パスを止めたままにした", "replace": { "ShadowCasterPass = shadows != ShadowMode.Off;": "if (shadows != ShadowMode.Semitransparent)\n            ShadowCasterPass = shadows != ShadowMode.Off;" } },
+  { "name": "影の種類を Cutout に戻しても、パスを止めたままにした", "replace": { "ShadowCasterPass = shadows != ShadowMode.Off;": "if (shadows != ShadowMode.Cutout)\n            ShadowCasterPass = shadows != ShadowMode.Off;" } },
+  { "name": "点の影で、しきい値とちょうど同じ α を通した", "replace": { "alpha - GetThreshold(x, y) >= 0": "alpha - GetThreshold(x, y) > 0" } },
+  { "name": "切り抜きで、_Cutoff とちょうど同じ α を通した", "replace": { "alpha - cutoff >= 0": "alpha - cutoff > 0" } }
 ]

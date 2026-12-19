@@ -16,5 +16,7 @@
   { "name": "描かれない物も数えた", "replace": { "things.Count(t => t.Alpha < 1 || t.HasGBufferPass) + lights": "things.Length + lights" } },
   { "name": "物の数と光の数を掛けた", "replace": { "t.HasGBufferPass) + lights": "t.HasGBufferPass) * lights" } },
   { "name": "透ける物を数えなかった", "replace": { "t.Alpha < 1 || t.HasGBufferPass": "t.Alpha == 1 && t.HasGBufferPass" } },
-  { "name": "上限を見ていない", "replace": { "Math.Min(lights, limit)": "lights" } }
+  { "name": "上限を見ていない", "replace": { "Math.Min(lights, limit)": "lights" } },
+  { "name": "先に書いた面を残した", "replace": { "if (thing.Depth >= depths[x]) continue;\n                depths[x] = thing.Depth;": "if (surfaces[x] != null) continue;\n                depths[x] = thing.Depth;" } },
+  { "name": "透ける物も、G バッファのパスがある物だけを数えた", "replace": { "t.Alpha < 1 || t.HasGBufferPass": "t.HasGBufferPass" } }
 ]

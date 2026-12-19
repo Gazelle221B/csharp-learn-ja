@@ -16,5 +16,8 @@
   { "name": "裏返した物の符号を掛け忘れた", "replace": { "(scale.X * scale.Y * scale.Z < 0 ? -1 : 1)": "1" } },
   { "name": "二つの軸を裏返しても、符号を逆にした", "replace": { "scale.X * scale.Y * scale.Z < 0": "scale.X < 0 || scale.Y < 0 || scale.Z < 0" } },
   { "name": "接線と従法線を取り違えた", "replace": { "tangent * n.X + binormal * n.Y": "tangent * n.Y + binormal * n.X" } },
-  { "name": "法線の成分を足し忘れた", "replace": { "binormal * n.Y + normal * n.Z": "binormal * n.Y" } }
+  { "name": "法線の成分を足し忘れた", "replace": { "binormal * n.Y + normal * n.Z": "binormal * n.Y" } },
+  { "name": "平方根の中が負になるのを止めていない", "replace": { "Math.Max(0, 1 - x * x - y * y)": "1 - x * x - y * y" } },
+  { "name": "Z の裏返しを見ていない", "replace": { "scale.X * scale.Y * scale.Z < 0": "scale.X * scale.Y < 0" } },
+  { "name": "ワールドへ直した後に、長さを 1 へ戻していない", "replace": { "normal * n.Z).Normalized()": "normal * n.Z)" } }
 ]

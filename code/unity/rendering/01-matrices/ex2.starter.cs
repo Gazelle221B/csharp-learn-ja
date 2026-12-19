@@ -16,6 +16,11 @@ float[,] view = Matrix.Multiply(Matrix.Camera(2, true), Matrix.Multiply(
     Matrix.Move(2, 0, 4), Matrix.Rotation(0, 0, 90)));
 ShowCamera("合成", view, new Vector3(1, 0, 0), new Vector3(0, 1, 2));
 
+// 投影 → 移動。写した画面を、右へ 1、奥へ 2 だけずらす
+float[,] shifted = Matrix.Multiply(
+    Matrix.Move(1, 0, 2), Matrix.Camera(2, true));
+ShowCamera("写してから移動", shifted, points[0], points[1]);
+
 // 回転の後の、三つの軸の向き
 static void ShowRotation(float x, float y, float z)
 {

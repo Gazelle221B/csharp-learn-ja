@@ -10,6 +10,15 @@ Show("元を弱く 細部を強く", plain, 0.5f, grain, 2, -1, one);
 Show("UV を反転", dxt5, 1, grain, 1, 1, one);
 Show("X を裏返す", dxt5, 1, grain, 1, -1, new Vector3(-1, 1, 2));
 Show("X と Y を裏返す", dxt5, 1, grain, 1, -1, new Vector3(-1, -3, 1));
+Show("Z を裏返す", dxt5, 1, grain, 1, -1, new Vector3(1, 1, -2));
+// x が 0.9、y が 0.8。2 乗の合計が 1 を超えている
+Show("傾きが大きすぎる", new Vector4(0.95f, 0.9f, 1, 1), 1, grain, 0, -1, one);
+
+// 曲がった面の頂点の間。混ぜた接線と法線は、長さが 0.8 しかない
+Console.WriteLine("[頂点の間]");
+Vector3 between = Bump.ToWorld(Bump.Unpack(dxt5, 1),
+    new Vector3(0.8f, 0, 0), new Vector3(0, 1, 0), new Vector3(0, 0, -0.8f));
+Print($"世界 {between}");
 
 static void Show(string name, Vector4 main, float mainScale, Vector4 detail,
     float detailScale, float w, Vector3 scale)
@@ -17,8 +26,8 @@ static void Show(string name, Vector4 main, float mainScale, Vector4 detail,
     Vector3 a = Bump.Unpack(main, mainScale);
     Vector3 b = Bump.Unpack(detail, detailScale);
     Vector3 blended = Bump.Whiteout(a, b);
-    // 裏返した物では、接線の向きも裏返る
-    Vector3 normal = new Vector3(0, 0, -1);
+    // 裏返した物では、面の向きや接線の向きも裏返る
+    Vector3 normal = new Vector3(0, 0, -MathF.Sign(scale.Z));
     Vector3 tangent = new Vector3(MathF.Sign(scale.X), 0, 0);
     Vector3 binormal = Bump.CreateBinormal(normal, tangent, w, scale);
     Console.WriteLine($"[{name}]");

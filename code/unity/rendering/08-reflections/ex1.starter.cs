@@ -2,6 +2,7 @@ Vector3 camera = new Vector3(0, 0, -1);
 ShowReflection("球の真ん中", camera, new Vector3(0, 0, -1));
 ShowReflection("球の右上", camera, new Vector3(0.48f, 0.36f, -0.8f));
 ShowReflection("球の右のふち", camera, new Vector3(0.96f, 0, -0.28f));
+ShowReflection("球の上のふち", camera, new Vector3(0, 0.96f, -0.28f));
 ShowReflection("球の上", camera, new Vector3(0, 0.6f, -0.8f));
 ShowReflection("球の下", camera, new Vector3(0, -0.6f, -0.8f));
 ShowReflection("床を見下ろす",

@@ -7,6 +7,7 @@ Vector3 floor = new Vector3(2, 0, 1);
 Show("右へ", room, floor, new Vector3(1, 0, 0));
 Show("左上へ", room, floor, new Vector3(-0.6f, 0.8f, 0));
 Show("手前の上へ", room, floor, new Vector3(0, 0.28f, -0.96f));
+Show("奥の上へ", room, floor, new Vector3(0, 0.28f, 0.96f));
 Show("三つの軸", room, floor, new Vector3(0.8f, 0.36f, 0.48f));
 Show("下へ", room, new Vector3(-1, 2, 1), new Vector3(0.6f, -0.8f, 0));
 Show("ずれたプローブ", corner, floor, new Vector3(1, 0, 0));
@@ -21,7 +22,9 @@ Console.WriteLine("[混ぜる重み]");
 foreach (float x in new[] { -4.5f, -2, -0.5f, 0, 1, 4, 7 })
     ShowBlend(new Vector3(x, 1, 0));
 ShowBlend(new Vector3(0, 3.5f, 0));
+ShowBlend(new Vector3(0, -1.5f, 0));
 ShowBlend(new Vector3(-2, 1, -2.5f));
+ShowBlend(new Vector3(2, 1, 2.5f));
 
 static void Show(string name, Probe probe, Vector3 position, Vector3 direction)
 {

@@ -16,6 +16,13 @@ SpotLight sharp = new SpotLight(
 Show(sharp, new Vector3(3, 0, -0.5f));
 Show(sharp, new Vector3(0, 0, -1));
 
+Console.WriteLine("[くっきりしたふちの上]");
+SpotLight edge = new SpotLight(
+    new Vector3(0, 2, 0), new Vector3(0, -1, 0), 4, 50, 50);
+Show(edge, new Vector3(0.93f, 0, 0));
+Console.WriteLine("[1 より近い]");
+Show(edge, new Vector3(0, 1.5f, 0));
+
 static void Show(SpotLight light, Vector3 position)
 {
     Vector3 direction = light.GetDirection(position);

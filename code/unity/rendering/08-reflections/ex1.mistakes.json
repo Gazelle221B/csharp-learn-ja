@@ -15,5 +15,6 @@
   { "name": "段を切り下げて、混ぜていない", "replace": { "float t = level - lower;": "float t = 0;" } },
   { "name": "混ぜる割合を逆にした", "replace": { "levels[lower] + (levels[upper] - levels[lower]) * t": "levels[upper] + (levels[lower] - levels[upper]) * t" } },
   { "name": "段 6 の次も読もうとした", "replace": { "upper = Math.Min(lower + 1, 6)": "upper = lower + 1" } },
-  { "name": "近いほうの段だけを読んだ", "replace": { "return levels[lower] + (levels[upper] - levels[lower]) * t;": "return t < 0.5f ? levels[lower] : levels[upper];" } }
+  { "name": "近いほうの段だけを読んだ", "replace": { "return levels[lower] + (levels[upper] - levels[lower]) * t;": "return t < 0.5f ? levels[lower] : levels[upper];" } },
+  { "name": "Y を、Z でなく X と比べた", "replace": { "if (y > z)": "if (y > x)" } }
 ]

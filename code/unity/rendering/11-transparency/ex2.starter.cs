@@ -23,8 +23,11 @@ Thing red = new Thing("赤", RenderingMode.Fade, 2,
 Thing green = new Thing("緑", RenderingMode.Fade, 4,
     new Color(0, 1, 0), none, 0.5f, 0);
 Draw("壁の裏", red with { Depth = 10 }, wall);
+Draw("壁と同じ深さ", red with { Depth = 9 }, wall);
 Draw("ふつうの順", red, green);
 Draw("番号をずらす", red, green with { QueueOffset = 1 });
+Draw("Transparent をずらす", red with { Mode = RenderingMode.Transparent },
+    green with { Mode = RenderingMode.Transparent, QueueOffset = 1 });
 
 static void Draw(string title, params Thing[] things)
 {

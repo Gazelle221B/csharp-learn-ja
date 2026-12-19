@@ -16,5 +16,7 @@
   { "name": "深さを比べていない", "replace": { "if (thing.Depth > depth) return false;\n": "" } },
   { "name": "手前の物を隠した", "replace": { "thing.Depth > depth": "thing.Depth < depth" } },
   { "name": "後ろの色を、薄くせずに足した", "replace": { "settings.Destination ? 1 - alpha : 0": "settings.Destination ? 1 : 0" } },
-  { "name": "透ける物も深さを覚えた", "replace": { "if (settings.ZWrite) depth": "depth" } }
+  { "name": "透ける物も深さを覚えた", "replace": { "if (settings.ZWrite) depth": "depth" } },
+  { "name": "Transparent で、深さを書いた", "replace": { "new Settings(3000, false, true, false)": "new Settings(3000, false, true, true)" } },
+  { "name": "同じ深さの物も隠した", "replace": { "thing.Depth > depth": "thing.Depth >= depth" } }
 ]

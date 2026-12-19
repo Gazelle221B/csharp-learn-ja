@@ -16,5 +16,9 @@
   { "name": "重みを 1 で止めていない", "replace": { "Math.Clamp(Math.Min(x, Math.Min(y, z)) / BlendDistance, 0, 1)": "Math.Max(Math.Min(x, Math.Min(y, z)) / BlendDistance, 0)" } },
   { "name": "合計が 1 を超えても、そろえていない", "replace": { "float divisor = Math.Max(total, 1);": "float divisor = 1;" } },
   { "name": "合計が 1 より小さくても、合計で割った", "replace": { "float divisor = Math.Max(total, 1);": "float divisor = total > 0 ? total : 1;" } },
-  { "name": "空の重みが負になるのを止めていない", "replace": { "Math.Max(1 - total, 0)": "1 - total" } }
+  { "name": "空の重みが負になるのを止めていない", "replace": { "Math.Max(1 - total, 0)": "1 - total" } },
+  { "name": "奥の壁を調べていない", "replace": { "GetFactor(d.Z, p.Z, Min.Z, Max.Z)": "GetFactor(d.Z, p.Z, Min.Z, 100000)" } },
+  { "name": "床を調べていない", "replace": { "GetFactor(d.Y, p.Y, Min.Y, Max.Y)": "GetFactor(d.Y, p.Y, -100000, Max.Y)" } },
+  { "name": "重みで、上の面までの距離だけを見た", "replace": { "Math.Min(p.Y - Min.Y, Max.Y - p.Y)": "Max.Y - p.Y" } },
+  { "name": "重みで、手前の面までの距離だけを見た", "replace": { "Math.Min(p.Z - Min.Z, Max.Z - p.Z)": "p.Z - Min.Z" } }
 ]
