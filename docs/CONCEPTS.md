@@ -34,16 +34,16 @@
 | [継承](../src/content/docs/oop/05-inheritance.mdx) | 継承・基底クラス・base、sealed と共通の基底型 object |
 | [多態性と抽象クラス](../src/content/docs/oop/06-polymorphism.mdx) | virtual・override・多態性、抽象クラスと abstract、is・as による型の判定と変換 |
 | [インターフェース](../src/content/docs/oop/07-interfaces.mdx) | インターフェース、IEnumerable<T> と列挙 |
-| [ジェネリック](../src/content/docs/oop/08-generics.mdx) | ジェネリックの定義と型パラメーター、where による型制約、typeof と型情報 |
+| [ジェネリック](../src/content/docs/oop/08-generics.mdx) | ジェネリックの定義と型パラメーター、where による型制約、型パラメーターの out・in(共変性・反変性)、typeof と型情報 |
 | [名前空間と複数ファイル](../src/content/docs/oop/09-namespaces.mdx) | 名前空間・namespace・using ディレクティブ、using static と using の別名、partial クラス |
 | [型をもっと知る](../src/content/docs/types/index.mdx) | — |
-| [値型と参照型](../src/content/docs/types/01-value-and-reference.mdx) | 構造体 struct・readonly struct、型の既定値を得る default |
+| [値型と参照型](../src/content/docs/types/01-value-and-reference.mdx) | 構造体 struct・readonly struct、readonly メンバーと防御的コピー、型の既定値を得る default |
 | [列挙型](../src/content/docs/types/02-enums.mdx) | 列挙型 enum、Flags 属性とビット演算、Enum.Parse・TryParse |
-| [null の扱い](../src/content/docs/types/03-nullable.mdx) | null 許容値型 int? など、null 合体演算子 ??、null 条件アクセス ?.・合体代入 ??=・免除 ! |
+| [null の扱い](../src/content/docs/types/03-nullable.mdx) | null 許容値型 int? など、null 合体演算子 ??、null 条件アクセス ?.・合体代入 ??=・免除 !、null でない条件を伝える NotNullWhen |
 | [タプルと分解](../src/content/docs/types/04-tuples.mdx) | タプルと分解 |
 | [レコード](../src/content/docs/types/05-records.mdx) | レコードと with 式 |
 | [パターンマッチング](../src/content/docs/types/06-pattern-matching.mdx) | パターンマッチング |
-| [等値性と演算子の定義](../src/content/docs/types/07-equality-and-operators.mdx) | 等値性・Equals・GetHashCode、演算子のオーバーロードとインデクサー |
+| [等値性と演算子の定義](../src/content/docs/types/07-equality-and-operators.mdx) | 等値性・Equals・GetHashCode、演算子のオーバーロードとインデクサー、Generic Math と static abstract |
 | [関数とデータ処理](../src/content/docs/functional-and-linq/index.mdx) | — |
 | [デリゲートとラムダ式](../src/content/docs/functional-and-linq/01-delegates-and-lambdas.mdx) | デリゲート・Func・Action、ラムダ式、ラムダ式のキャプチャとメソッドグループ |
 | [イベント](../src/content/docs/functional-and-linq/02-events.mdx) | イベント・購読・EventHandler |

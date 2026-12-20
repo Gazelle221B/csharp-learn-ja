@@ -8,13 +8,13 @@ tldr:
 sidebar:
   order: 8
 module:
-  minutes: 45
+  minutes: 55
   level: 中級
   objectives:
     - ジェネリックが必要になる理由を説明できる
     - ジェネリッククラスとジェネリックメソッドを定義できる
     - 型引数が推論される場面を理解できる
-    - where で型引数に制約を付けられる
+    - where の制約と、out・in による向きの約束を使い分けられる
     - 標準ライブラリのジェネリック型を型引数付きで使える
   prerequisites:
     - "[インターフェース](../07-interfaces/)"
@@ -25,11 +25,14 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/programming-guide/generics/generic-methods
   - title: "Microsoft Learn: 型パラメーターの制約 (C# プログラミング ガイド)"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/programming-guide/generics/constraints-on-type-parameters
+  - title: "Microsoft Learn: ジェネリックの共変性と反変性"
+    url: https://learn.microsoft.com/ja-jp/dotnet/standard/generics/covariance-and-contravariance
 ---
 import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { genericsDiagrams } from '../../../viz/csharp/ratio-3-oop';
 import { oopPracticeDiagrams } from '../../../viz/csharp/ratio-9-oop';
+import { varianceDiagrams } from '../../../viz/csharp/ratio-11-language-gaps';
 import { programReadingDiagrams } from '../../../viz/csharp/program-reading-diagrams';
 import ProgramReadingFigure from '../../../viz/csharp/program-reading-figure.astro';
 import ProgramReadingShelf from '../../../viz/csharp/program-reading-shelf.astro';
@@ -229,6 +232,85 @@ import ProgramReadingShelf from '../../../viz/csharp/program-reading-shelf.astro
 ジェネリックを自作する機会は、日常のコードではそれほど多くありません。
 まずは、標準ライブラリのジェネリックを型引数付きで正しく使えること、エラーの内容を読めることを目標にしてください。
 
+## 型パラメーターの out と in
+
+`Dog` が `Animal` を[継承](../05-inheritance/)していれば、犬は動物の変数に入ります。
+では、犬のリストは、動物のリストの変数に入るでしょうか。
+
+```csharp
+List<Dog> dogs = [new Dog("ポチ"), new Dog("ハナ")];
+
+// エラー CS0029
+List<Animal> animals = dogs;
+
+// もし入ったら、猫を足せてしまう
+animals.Add(new Cat("タマ"));
+```
+
+答えは「入らない」です。`animals` と `dogs` は、同じ 1 つのリストを指します。
+猫を足すと、犬だけのはずの `dogs` から猫が出てきてしまいます。
+
+<ConceptDiagram diagram={varianceDiagrams.listStops} />
+
+### 取り出すだけなら out
+
+困るのは、別の動物を **入れられる** からです。取り出すだけなら、猫は混ざりません。
+「`T` は取り出すだけ」という約束は、型パラメーターを `<out T>` と書いて表します。
+
+```csharp
+interface IReadBox<out T>
+{
+    T Read();
+}
+```
+
+すると、`IReadBox<Dog>` を `IReadBox<Animal>` の変数に入れられます。
+犬が出てくる箱は、「動物が出てくる箱」と呼んでもうそにならないからです。
+このように、中身の型と同じ向きに代入できる性質を、**共変性**(covariance)と呼びます。
+
+<ConceptDiagram diagram={varianceDiagrams.outBox} />
+
+標準の `IReadOnlyList<T>` も、`out T` と書かれたインターフェースです。
+個数と中身を読めるだけで、`Add` のないリストの約束です。`List<T>` が実装しています。
+
+<ConceptDiagram diagram={varianceDiagrams.readOnlyList} />
+
+### 受け取るだけなら in
+
+今度は、名札を書く係を考えます。どんな動物の名札でも書ける係なら、犬の名札も任せられます。
+「`T` は受け取るだけ」という約束は、`<in T>` と書いて表します。
+
+```csharp
+interface IPrinter<in T>
+{
+    void Print(T item);
+}
+```
+
+今度は、`IPrinter<Animal>` を `IPrinter<Dog>` の変数に入れられます。
+中身の型とは逆の向きに代入できるので、**反変性**(contravariance)と呼びます。
+
+<ConceptDiagram diagram={varianceDiagrams.inPrinter} />
+
+ここまでの 3 つの代入を、まとめて動かします。
+
+<Run src="oop/08-generics/variance.cs" />
+
+<ConceptDiagram diagram={varianceDiagrams.directions} />
+
+動いたら、`<out T>` か `<in T>` を `<T>` に直してみてください。代入の行がエラー(CS0266)になります。
+
+約束に反する書き方も、コンパイラが止めます。
+`out T` の `T` は、引数に使えません。`in T` の `T` は、戻り値に使えません。どちらもエラー(CS1961)です。
+
+<ConceptDiagram diagram={varianceDiagrams.brokenPromise} />
+
+:::note
+`out T` と `in T` は、`List<T>` のようなクラスには書けません。
+`int.TryParse` の引数に付ける `out` とは、つづりが同じだけの別の指定です。
+また、この代入ができるのは、中身がクラスなどの参照型のときだけです。`List<int>` は `IReadOnlyList<object>` の変数に入りません。
+:::
+
 ## 古いコードの ArrayList を読む
 
 ジェネリックは、2005 年の C# 2.0 で加わりました。
@@ -355,8 +437,8 @@ fig
 <Summary>
 - ジェネリックは、型を後から決める仕組み。型安全でありながら、コードを 1 つ書けば足りる。
 - クラスは `class Box<T>`、メソッドは `T Method<T>(...)` と書く。`T` は型パラメーター。
-- メソッドの型引数は、引数から推論されることが多く、呼び出し側で省略できる。
-- `where T : ...` で型引数を制限すると、`T` に対してできる操作が増える。
+- メソッドの型引数は、引数から推論されることが多い。`where T : ...` で制限すると、`T` にできる操作が増える。
+- `out T` は取り出すだけ、`in T` は受け取るだけの約束。付けると、犬の箱を動物の箱として使うような代入ができる。
 - `List<T>` や `Dictionary<TKey, TValue>` では、入れる値の型を指定できる。
 - 古いコードの `ArrayList` は、どんな値も `object` として入れる。取り出すときに型を確かめる。
 </Summary>

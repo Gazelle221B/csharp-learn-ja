@@ -166,17 +166,17 @@ import { keywordDiagrams } from '../../../viz/reference/keyword-diagrams';
 
 {keywordDiagrams.memory.slice(0, 2).map((diagram) => <ConceptDiagram diagram={diagram} />)}
 
-これらは第1期の範囲を超える使い方です。メモリは「プログラムが値を置く場所」、スレッドは「処理を進める係」と考えてください。
+多くは、[発展](/advanced/)で学ぶ使い方です。メモリは「プログラムが値を置く場所」、スレッドは「処理を進める係」と考えてください。
 ポインターは、メモリ上の位置を直接示す値です。`unsafe`・`fixed` の例には、プロジェクトで危険な操作を許可する設定も必要です。
 
 | キーワード | ひとことで言うと | 短い例 | 学ぶページ |
 | --- | --- | --- | --- |
-| <a id="kw-extern"></a>`extern` | 処理の本体を外部に任せることなどを示します。 | `[DllImport("native")] static extern int Read();` | [下準備・メソッド](/control-flow/06-methods/) |
-| <a id="kw-fixed"></a>`fixed` | ポインターで触る間、対象がメモリ内で動かないようにします。 | `fixed (int* p = values) { }` | [下準備・値型と参照型](/types/01-value-and-reference/) |
-| <a id="kw-lock"></a>`lock` | 同じ鍵を使う係が、同時に中へ入るのを防ぎます。 | `lock (gate) { count++; }` | [下準備・非同期処理](/async-and-resources/02-async-await/) |
+| <a id="kw-extern"></a>`extern` | 処理の本体を外部に任せることなどを示します。 | `[DllImport("native")] static extern int Read();` | [unsafe と相互運用](/advanced/04-unsafe-and-interop/) |
+| <a id="kw-fixed"></a>`fixed` | ポインターで触る間、対象がメモリ内で動かないようにします。 | `fixed (int* p = values) { }` | [unsafe と相互運用](/advanced/04-unsafe-and-interop/) |
+| <a id="kw-lock"></a>`lock` | 同じ鍵を使う係が、同時に中へ入るのを防ぎます。 | `lock (gate) { count++; }` | [スレッドと同期](/advanced/05-threads-and-sync/) |
 | <a id="kw-sizeof"></a>`sizeof` | 値を置くために必要なバイト数を調べます。 | `sizeof(int)` | [下準備・値型と参照型](/types/01-value-and-reference/) |
-| <a id="kw-stackalloc"></a>`stackalloc` | 呼び出し中に使う一時的な作業領域を確保します。 | `Span<int> work = stackalloc int[4];` | [下準備・値型と参照型](/types/01-value-and-reference/) |
-| <a id="kw-unsafe"></a>`unsafe` | ポインターなどを使える範囲を指定します。 | `unsafe { int* p = null; }` | [下準備・値型と参照型](/types/01-value-and-reference/) |
+| <a id="kw-stackalloc"></a>`stackalloc` | 呼び出し中に使う一時的な作業領域を確保します。 | `Span<int> work = stackalloc int[4];` | [Span&lt;T&gt; と性能](/advanced/01-span/) |
+| <a id="kw-unsafe"></a>`unsafe` | ポインターなどを使える範囲を指定します。 | `unsafe { int* p = null; }` | [unsafe と相互運用](/advanced/04-unsafe-and-interop/) |
 | <a id="kw-volatile"></a>`volatile` | 共有する値の読み書きについて、一部の並べ替えを制限します。 | `volatile bool stopped;` | [下準備・非同期処理](/async-and-resources/02-async-await/) |
 
 {keywordDiagrams.memory.slice(2).map((diagram) => <ConceptDiagram diagram={diagram} />)}

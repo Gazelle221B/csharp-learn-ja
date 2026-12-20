@@ -8,12 +8,13 @@ tldr:
 sidebar:
   order: 1
 module:
-  minutes: 40
+  minutes: 50
   level: 中級
   objectives:
     - 値型と参照型で、代入したときの動きが違うことを説明できる
     - struct を定義し、class との使い分けを判断できる
     - ref・out・in を使い分けて引数を渡せる
+    - readonly を付けて、struct の隠れたコピーを防げる
     - default で型ごとの既定値を得られる
   prerequisites:
     - "[クラスとオブジェクト](../../oop/01-classes/)"
@@ -32,6 +33,7 @@ import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../compone
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { valueReferenceDiagrams } from '../../../viz/csharp/ratio-5-types';
 import { typesPracticeDiagrams } from '../../../viz/csharp/ratio-8-types';
+import { defensiveCopyDiagrams } from '../../../viz/csharp/ratio-11-language-gaps';
 
 友だちにレシピを渡す方法は 2 つあります。紙に書き写して渡すか、台所に貼った 1 枚の場所を教えるかです。
 書き写した紙は、友だちが書き込んでも、自分の紙は変わりません。貼った 1 枚に書き込めば、2 人とも同じ書き込みを見ます。
@@ -96,6 +98,8 @@ struct と class のどちらにするかは、次の目安で考えます。
 - 作った後で変更しない → `struct`(後述の `readonly struct`)
 - 大きい、または同じ実体を複数の場所で共有して変更したい → `class`
 - 迷ったら `class`
+
+<ConceptDiagram diagram={defensiveCopyDiagrams.structOrClass} />
 
 ### readonly struct
 
@@ -195,6 +199,67 @@ Chika: 110
 `out` 引数は、メソッドから戻るまでに **すべての経路で** 代入しなければなりません。代入し忘れた経路があると、コンパイルエラー(CS0177)になります。
 また、`ref` に渡す変数は、先に値を代入しておく必要があります。`int x; F(ref x);` はコンパイルエラーです。
 :::
+
+## in で起きる隠れたコピー
+
+`in` は、コピーの手間を省く書き方でした。ところが、知らないうちにコピーが作られる場合があります。
+
+友だちに、見るだけの約束でノートを貸すとします。
+友だちが書き込むかもしれないなら、写しを取って、そちらを渡せば安心です。元のノートは汚れません。
+
+C# も同じことをします。`in` で受け取った struct は、書き換えない約束です。
+そこで、中身を変えるかもしれないメソッドを呼ぶと、先に写しを作り、写しの上で動かします。
+これを **防御的コピー**(defensive copy)と呼びます。
+
+「変えるかもしれない」かどうかは、`readonly` の印で決まります。
+印のあるメソッドは「中身を変えない」という約束なので、コピーは要りません。
+
+次の歩数計では、`AddStep` に印がなく、`Describe` に印があります。
+`AddStep` を 2 回呼ぶと、何歩になるでしょうか。予想してから実行してください。
+
+<Run src="types/01-value-and-reference/defensive-copy.cs" />
+
+<ConceptDiagram diagram={defensiveCopyDiagrams.hiddenCopy} />
+
+`AddStep` の答えは、2 回とも 101 です。呼ぶたびに、100 の写しを新しく作るからです。
+
+<ConceptDiagram diagram={defensiveCopyDiagrams.eachCall} />
+
+エラーも警告も出ないので、「足したのに増えない」という間違いになりがちです。
+`in` を通さずに `counter.AddStep()` と呼べば、元の値が増えます。
+
+<ConceptDiagram diagram={defensiveCopyDiagrams.directCall} />
+
+### 隠れたコピーを防ぐ
+
+防ぎ方は 2 つあります。
+
+- 中身を変えないメソッドやプロパティに `readonly` を付ける。
+- どれも中身を変えない型なら、型ごと `readonly struct` にする。
+
+```csharp
+struct Parcel
+{
+    public double Width;
+    public double Height;
+    public readonly double Area => Width * Height;
+}
+```
+
+<ConceptDiagram diagram={defensiveCopyDiagrams.readonlyCheck} />
+
+印を付けたメソッドの中で `Steps++` と書くと、コンパイルエラー(CS1604)になります。
+約束に反する書き方に、実行する前に気づけます。
+
+<ConceptDiagram diagram={defensiveCopyDiagrams.fixChoice} />
+
+:::note
+`readonly` を付けたフィールドに struct を入れたときも、同じコピーが作られます。
+`c.Steps` のようにフィールドを読むだけなら、コピーは作られません。
+`{ get; set; }` と書いた自動プロパティも、読むときは印のあるものとして扱われます。
+:::
+
+<ConceptDiagram diagram={defensiveCopyDiagrams.readonlyField} />
 
 ## 既定値 default
 
@@ -334,6 +399,7 @@ p=-5, q=12
 - `struct` は小さくて変更しない値のまとまりに向く。迷ったら `class`、変更しないなら `readonly struct`。
 - 引数は既定ではコピーで渡される。参照型でも「参照のコピー」なので、差し替えは呼び出し元に届かない。
 - `ref` は読み書き、`out` は結果の返却、`in` は読み取り専用でコピーを避けるときに使う。
+- `in` で渡した struct の、`readonly` のないメソッドを呼ぶと、隠れたコピーが作られる。変えないメソッドには `readonly` を付ける。
 - `default` は型ごとのゼロ値。数値は 0、`bool` は `false`、参照型は `null`。
 
 </Summary>

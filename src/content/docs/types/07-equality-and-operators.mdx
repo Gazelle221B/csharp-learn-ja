@@ -8,17 +8,18 @@ tldr:
 sidebar:
   order: 7
 module:
-  minutes: 40
+  minutes: 50
   level: 上級
   objectives:
     - 参照の等値性と値の等値性の違いを説明できる
     - Equals と GetHashCode を、組にして正しく上書きできる
     - IEquatable<T> と == / != を実装して、値で比較できるクラスを作れる
-    - 算術演算子や変換演算子をオーバーロードできる
+    - 算術演算子や変換演算子を定義し、INumber<T> で数の種類を問わない計算を書ける
     - インデクサーを定義して obj[添字] の形でアクセスできるようにする
   prerequisites:
     - "[継承](../../oop/05-inheritance/)"
     - "[インターフェース](../../oop/07-interfaces/)"
+    - "[ジェネリック](../../oop/08-generics/)"
     - "[レコード](../05-records/)"
 references:
   - title: "Microsoft Learn: C#の等価比較"
@@ -27,6 +28,8 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/api/system.iequatable-1?view=net-10.0
   - title: "Microsoft Learn: 演算子のオーバーロード - 定義済みの単項演算子、算術演算子、等値演算子、および比較演算子"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/operators/operator-overloading
+  - title: "Microsoft Learn: ジェネリック型数値演算"
+    url: https://learn.microsoft.com/ja-jp/dotnet/standard/generics/math
   - title: "Microsoft Learn: インデクサー"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/programming-guide/indexers/
 ---
@@ -34,6 +37,7 @@ import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../compone
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { equalityDiagrams } from '../../../viz/csharp/ratio-7-equality';
 import { typesPracticeDiagrams } from '../../../viz/csharp/ratio-8-types';
+import { genericMathDiagrams } from '../../../viz/csharp/ratio-11-language-gaps';
 
 `1 + 2` や `a == b` のように、`int` では計算や比較ができます。
 自分で作った `Money` や `Vector` でも、`+` や `==` の動きを決められます。
@@ -182,6 +186,8 @@ public static Vec operator +(Vec left, Vec right) => new(left.X + right.X, left.
 - `==` と `!=`、`<` と `>`、`<=` と `>=` は、対で定義しないとコンパイルエラーになる。
 - `a * 3` と `3 * a` は別の演算子。両方使いたいなら、両方を定義する。
 
+<ConceptDiagram diagram={genericMathDiagrams.operatorPairs} />
+
 型変換も、`implicit operator` と `explicit operator` で定義できます。
 `implicit` は、代入などで自動的に行う「暗黙の変換」です。
 `explicit` は、`(型名)値` のようにキャストを書いたときに行う変換です。
@@ -220,6 +226,68 @@ public static Vec operator +(Vec left, Vec right) => new(left.X + right.X, left.
 情報が失われる変換や、例外を起こしうる変換は、`implicit` ではなく `explicit` にします。
 また、意味が直感的でない演算子(たとえば、ユーザー情報の `+` で何かを連結するなど)は、読む人を混乱させます。数学的に自然な型(ベクトル、金額、分数など)に限って使いましょう。
 :::
+
+<ConceptDiagram diagram={genericMathDiagrams.conversionChoice} />
+
+## 数の種類を問わない計算
+
+歩数は `int`、距離は `double`、重さは `decimal` で表すとします。
+合計の求め方は、どれも「0 から始めて順に足す」です。
+[ジェネリック](../../oop/08-generics/)で 1 つにまとめたいのですが、次の書き方はエラー(CS0019)になります。
+
+```csharp
+// T に + があるとは限らない
+T AddTwo<T>(T a, T b) => a + b;
+```
+
+`T` には、`bool` のように足し算のない型も入るからです。「`+` がある型だけ」という条件が要ります。
+
+<ConceptDiagram diagram={genericMathDiagrams.needsPlus} />
+
+### 演算子を約束にする
+
+型の条件には、インターフェースを使えます。
+ただし `+` は `static` です。オブジェクトではなく、型のほうに付いています。
+
+そこで、インターフェースに `static abstract` と書きます。
+「この `static` メソッドを、型ごとに用意する」という約束です。C# 11 で加わりました。
+
+```csharp
+interface IAddable<T> where T : IAddable<T>
+{
+    static abstract T operator +(T a, T b);
+}
+```
+
+`where T : IAddable<T>` は、「`T` も、この約束を守る型に限る」という条件です。
+演算子を約束にするときは、この 1 行も付けます。
+
+<ConceptDiagram diagram={genericMathDiagrams.twoPromises} />
+
+### 用意された約束 INumber&lt;T&gt;
+
+数の型のためには、`INumber<T>` という約束が初めから用意されています。
+`+` や `*` のほか、大小の比較や、その型の 0 を表す `T.Zero` も入っています。
+`int`・`double`・`decimal` は、どれもこの約束を守っています。
+
+このように、数の種類を問わずに計算を書く方法を **Generic Math** と呼びます。
+
+<Run src="types/07-equality-and-operators/generic-math.cs" />
+
+<ConceptDiagram diagram={genericMathDiagrams.oneTotal} />
+
+`Total` は 1 つだけなのに、3 種類の配列を合計できました。
+`decimal` の合計は、`double` に変えずに `decimal` のまま計算します。
+
+<ConceptDiagram diagram={genericMathDiagrams.totalSteps} />
+
+`Stamp` は数ではありませんが、`IAddable<Stamp>` の約束を守るので、`AddTwo` に渡せます。
+
+<ConceptDiagram diagram={genericMathDiagrams.stampAdd} />
+
+`Total` に `string` の配列を渡すと、コンパイルエラー(CS0311)になります。
+
+<ConceptDiagram diagram={genericMathDiagrams.numberGate} />
 
 ## インデクサー
 
@@ -348,6 +416,7 @@ null と a: == False, != True
 - `Equals` を上書きしたら、必ず `GetHashCode` も上書きする。等しいものは同じハッシュコードにする。
 - 値で比較するクラスは `IEquatable<T>`、`Equals`、`GetHashCode`、`==` と `!=` をそろえる。データだけなら `record` に任せる。
 - 演算子は `public static ... operator +(...)` で定義する。対になる演算子はセットで、危険な変換は `explicit` にする。
+- `static abstract` で演算子も約束にできる。`where T : INumber<T>` と書けば、数の種類を問わない計算を 1 つにまとめられる。
 - インデクサー `this[...]` で、`obj[添字]` のアクセスを定義できる。複数の引数も取れる。
 
 </Summary>

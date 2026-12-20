@@ -211,6 +211,7 @@ C# はコードを書く言葉、.NET はコードを動かす仕組みと道具
 | 生文字列リテラル | 引用符や改行を、そのまま文字列に書けます。 | `string label = """行先は"北口"です""";` | [文字列](/get-started/05-strings/) |
 | `required` | 作る側に、値の設定を必須にできます。 | `public required string Label { get; init; }` | [プロパティ](/oop/03-properties/) |
 | リストパターン | 並んだ要素の形で条件を指定できます。 | `scores is [100, ..]` | [パターンマッチング](/types/06-pattern-matching/) |
+| インターフェースの静的抽象メンバー（Generic Math） | `+` などの演算子も約束にでき、数の種類を問わない計算を書けます。 | `static abstract T operator +(T a, T b);` | [等値性と演算子の定義](/types/07-equality-and-operators/) |
 | ファイル内限定の型 | 同じファイルからだけ使える型を作れます。 | `file class Scratch { }` | [基礎・名前空間と複数ファイル](/oop/09-namespaces/) |
 
 {versionDiagrams['11'].map((diagram) => <ConceptDiagram diagram={diagram} />)}
@@ -236,7 +237,7 @@ C# はコードを書く言葉、.NET はコードを動かす仕組みと道具
 | 主な機能 | ひとことで言うと | 短い例 | 学ぶページ |
 | --- | --- | --- | --- |
 | `params` の対象拡大 | 個数を自由に渡せる引数に、配列以外も使えます。 | `void Record(params List<int> scores) { }` | [基礎・メソッド](/control-flow/06-methods/) |
-| 新しい `Lock` 型への対応 | 複数の処理が同じ場所を同時に変更しないよう、順番を守れます。 | `lock (gate) { count++; }` | [基礎・非同期処理](/async-and-resources/02-async-await/) |
+| 新しい `Lock` 型への対応 | 複数の処理が同じ場所を同時に変更しないよう、順番を守れます。 | `lock (gate) { count++; }` | [スレッドと同期](/advanced/05-threads-and-sync/) |
 | `\e` | 端末の制御などに使う ESC 文字を書けます。 | `char escape = '\e';` | [基礎・文字列](/get-started/05-strings/) |
 | 部分プロパティ | プロパティの宣言と動作を、別々の場所に書けます。 | `public partial int Count { get; }` | [基礎・名前空間と複数ファイル](/oop/09-namespaces/) |
 | `ref struct` のインターフェース実装 | 保存場所に制限がある構造体でも、操作の約束を実装できます。 | `ref struct Cursor : IDisposable { public void Dispose() { } }` | [基礎・インターフェース](/oop/07-interfaces/) |
@@ -256,8 +257,10 @@ C# はコードを書く言葉、.NET はコードを動かす仕組みと道具
 | `nameof` の対象拡大 | 中に入れる型が未指定の型名も取り出せます。 | `nameof(Dictionary<,>)` | [基礎・ジェネリック](/oop/08-generics/) |
 | ラムダ式の引数指定を短縮 | 型を省略した引数にも `ref` などを付けられます。 | `Adjust adjust = (ref count) => count++;` | [基礎・ラムダ式](/functional-and-linq/01-delegates-and-lambdas/) |
 | 複合代入の独自定義 | 自分の型で `+=` などの動作を直接決められます。 | `public void operator +=(int amount) { count += amount; }` | [基礎・演算子の定義](/types/07-equality-and-operators/) |
+| 部分イベント・部分コンストラクター | イベントとコンストラクターも、宣言と動作を別々の場所に書けます。 | `public partial Booth(int number);` | [基礎・名前空間と複数ファイル](/oop/09-namespaces/) |
 | Span の暗黙変換を拡大 | 配列の一部分などを、コピーせず扱う型へ渡しやすくなります。 | `ReadOnlySpan<object> view = new string[] { "北口" };` | [基礎・配列](/control-flow/04-arrays/) |
 
+部分イベントと部分コンストラクターには、宣言する側と動作を書く側が 1 つずつ必要です。どちらにも `partial` を付けます。
 拡張ブロックは、型引数を持たない、一番外側の `static` クラスに置きます。
 ラムダ式の例は、`delegate void Adjust(ref int count);` という型を用意した場合です。
 Span の例は、C# 14 で組み合わせられるようになった、要素型の変換と読み取り専用の見方への変換を示しています。
