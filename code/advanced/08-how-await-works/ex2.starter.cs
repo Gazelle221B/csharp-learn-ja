@@ -1,9 +1,11 @@
 var prices = new Dictionary<string, int>();      // 値段の控え
 var reply = new TaskCompletionSource<int>();     // チェーンの返事
 bool closed = true;                              // 問屋は休みか
+var asked = new TaskCompletionSource();          // 問屋へ尋ねた合図
 
 // 確かめる側。書き換えない
 ValueTask<int> chain = PriceAsync("チェーン");
+await asked.Task;   // 問屋へ尋ねてから、すぐ出たかを見る
 Console.WriteLine($"すぐ出たか: {chain.IsCompleted}");
 reply.SetResult(1200);
 Console.WriteLine($"{await chain} 円");
@@ -36,6 +38,7 @@ async ValueTask<int> PriceAsync(string part)
 async Task<int> AskAsync(string part)
 {
     Console.WriteLine($"問屋へ: {part}");
+    asked.TrySetResult();   // 2 回目からは何もしない
     if (part == "チェーン")
     {
         return await reply.Task;

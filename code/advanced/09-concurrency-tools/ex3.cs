@@ -22,19 +22,25 @@ async Task<int[]> AskAllAsync(string[] shops, int limit)
     return results;
 }
 
-// 最中の店が limit 店(残りが少なければ残り全部)になるのを待ってから、
-// 1 店ずつ返事をさせる。書き換えない
+// 尋ね始めた店が limit 店(残りが少なければ残り全部)ふえるのを待ってから、
+// その数だけ続けて返事をさせる。これを全部の店が返事をするまで繰り返す。
+// 書き換えない
 async Task CheckAsync(int limit)
 {
     most = 0;
     started = 0;
     begun = allShops.Select(_ => new TaskCompletionSource()).ToArray();
     Task<int[]> asking = AskAllAsync(allShops, limit);
-    for (int done = 0; done < allShops.Length; done++)
+    int replied = 0;   // 返事をさせた数
+    while (replied < allShops.Length)
     {
-        int waitFor = done + Math.Min(limit, allShops.Length - done);
-        await begun[waitFor - 1].Task;
-        ReplyOne();
+        int round = Math.Min(limit, allShops.Length - replied);
+        await begun[replied + round - 1].Task;
+        for (int i = 0; i < round; i++)
+        {
+            ReplyOne();
+        }
+        replied += round;
     }
     int[] counts = await asking;
     Console.WriteLine($"{limit} 店まで: {string.Join(",", counts)}");

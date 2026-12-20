@@ -842,9 +842,9 @@ export const conceptRecaps = {
     heading: { path: "SynchronizationContext — 続きを入れる受付箱" },
   },
   "configure-await": {
-    recap: "false なら、止まった後に受付箱へ戻らなくてよいと伝えます。別のスレッドへ移す命令ではありません。",
+    recap: "false にした await は、止まるときに元の行き先を控えません。別のスレッドへ移す命令ではありません。",
     example: "await delivery.ConfigureAwait(false);",
-    heading: { path: "ConfigureAwait(false) — 受付箱へ戻らなくてよい" },
+    heading: { path: "ConfigureAwait(false) — 元の行き先を控えない" },
   },
   "async-local": {
     recap: "流れごとに持つ値です。await の先へ付いていきますが、async メソッド内で入れ替えても呼んだ側へ戻りません。",

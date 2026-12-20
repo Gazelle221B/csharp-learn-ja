@@ -18,13 +18,17 @@ stop.Cancel();
 await ReportAsync("メロンパン", second);
 Console.WriteLine($"空いている窯 {ovens.CurrentCount}");
 
+// 窯がふさがっている間に、取りやめずに待たせる
+Task third = BakeAsync("クロワッサン", () => Task.CompletedTask,
+    CancellationToken.None);
 baked.SetResult();
+await ReportAsync("クロワッサン", third);
 await ReportAsync("食パン", first);
 Console.WriteLine($"空いている窯 {ovens.CurrentCount}");
 
 // 焼いている途中で失敗する
-Task third = BakeAsync("あんパン", BurnAsync, CancellationToken.None);
-await ReportAsync("あんパン", third);
+Task fourth = BakeAsync("あんパン", BurnAsync, CancellationToken.None);
+await ReportAsync("あんパン", fourth);
 Console.WriteLine($"空いている窯 {ovens.CurrentCount}");
 
 async Task BakeAsync(string bread, Func<Task> bake, CancellationToken token)

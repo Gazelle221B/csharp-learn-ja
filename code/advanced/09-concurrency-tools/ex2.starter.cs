@@ -1,9 +1,10 @@
 using System.Threading.Channels;
 
 // 確かめる側。書き換えない
-await CheckAsync("朝", ["食パン", "メロンパン", "あんパン"]);
-await CheckAsync("昼", []);
-await CheckAsync("夕方", BreakDown());
+// 朝は、満杯のベルトへ載せようとするまで取らない
+await CheckAsync("朝", ["食パン", "メロンパン", "あんパン"], true);
+await CheckAsync("昼", [], false);
+await CheckAsync("夕方", BreakDown(), false);
 
 async Task MakeAsync(ChannelWriter<string> writer, IEnumerable<string> breads)
 {
@@ -23,11 +24,16 @@ IEnumerable<string> BreakDown()
     throw new InvalidOperationException("窯の故障");
 }
 
-async Task CheckAsync(string name, IEnumerable<string> breads)
+async Task CheckAsync(string name, IEnumerable<string> breads, bool waitFull)
 {
     Console.WriteLine($"{name}の仕事");
     var belt = Channel.CreateBounded<string>(1);
-    Task making = MakeAsync(belt.Writer, breads);
+    var full = new TaskCompletionSource();   // 満杯なのに載せようとした合図
+    Task making = MakeAsync(new WatchedWriter(belt.Writer, full), breads);
+    if (waitFull)
+    {
+        await full.Task;
+    }
 
     // 終わりの合図が来るまで取り続ける
     try
@@ -43,4 +49,47 @@ async Task CheckAsync(string name, IEnumerable<string> breads)
         Console.WriteLine($"  途中で終わり: {ex.Message}");
     }
     await making;
+}
+
+// 採点用の載せる口。書き換えない。
+// 載せる物はそのままベルトへ渡し、満杯なのに載せようとしたら合図する
+class WatchedWriter : ChannelWriter<string>
+{
+    private readonly ChannelWriter<string> belt;
+    private readonly TaskCompletionSource full;
+
+    public WatchedWriter(ChannelWriter<string> belt, TaskCompletionSource full)
+    {
+        this.belt = belt;
+        this.full = full;
+    }
+
+    // 待たずに載せる。満杯なら false を返す
+    public override bool TryWrite(string item)
+    {
+        bool written = belt.TryWrite(item);
+        if (!written)
+        {
+            full.TrySetResult();
+        }
+        return written;
+    }
+
+    // 空くまで待つ。WriteAsync も、満杯ならここで待つ
+    public override ValueTask<bool> WaitToWriteAsync(
+        CancellationToken token = default)
+    {
+        ValueTask<bool> waiting = belt.WaitToWriteAsync(token);
+        if (!waiting.IsCompleted)
+        {
+            full.TrySetResult();
+        }
+        return waiting;
+    }
+
+    // 終わりを知らせる
+    public override bool TryComplete(Exception? error = null)
+    {
+        return belt.TryComplete(error);
+    }
 }

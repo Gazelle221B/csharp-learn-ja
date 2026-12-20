@@ -27,6 +27,19 @@ catch (FormatException ex)
     Console.WriteLine($"失敗: {ex.Message}");
 }
 
+Console.WriteLine("4. もう失敗していた");
+// FromException は、もう失敗で終わっている Task を作る
+var failed = Task.FromException<string>(new FormatException("先に失敗"));
+try
+{
+    box.Enter(() => OpenWhenReady(failed, Open));
+    Console.WriteLine("失敗に気付かない");
+}
+catch (FormatException ex)
+{
+    Console.WriteLine($"失敗: {ex.Message}");
+}
+
 void Open(string part)
 {
     Console.WriteLine($"{part}の箱を開けた");
