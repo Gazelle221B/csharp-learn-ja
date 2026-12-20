@@ -98,6 +98,11 @@ export const conceptRecaps = {
     example: "decimal weight = 3.5m;\nConsole.WriteLine($\"{weight:F2}\");",
     heading: { path: "文字列補間と書式指定", course: "受付番号と重さの見た目をそろえる" },
   },
+  "invariant-format": {
+    recap: "FormattableString.Invariant に補間の式を渡すと、地域設定にかかわらず小数点を . にそろえます。",
+    example: "FormattableString.Invariant(\n    $\"{1.5:F2} km\")",
+    heading: { path: "用意された約束 INumber<T>", course: "受付番号と重さの見た目をそろえる" },
+  },
   "verbatim-strings": {
     recap: "普通の文字列では改行を \\n と書きます。@\"...\" なら、パスなどの \\ をそのまま書けます。",
     example: "string folder = @\"D:\\Photos\";",
@@ -438,6 +443,11 @@ export const conceptRecaps = {
     example: "class Holder<T> where T : class { }",
     heading: { path: "型パラメーターの制約" },
   },
+  variance: {
+    recap: "out T は取り出すだけ、in T は受け取るだけの約束です。犬の箱を、動物の箱として使えます。",
+    example: "interface IReadBox<out T> { T Read(); }",
+    heading: { path: "型パラメーターの out と in" },
+  },
   typeof: {
     recap: "typeof(型名) で、その型についての情報を取り出せます。Name を読むと型の名前が分かります。",
     example: "Console.WriteLine(typeof(int).Name);",
@@ -462,6 +472,11 @@ export const conceptRecaps = {
     recap: "struct で座標などをひとまとめにできます。代入すると中身をコピーし、readonly を付けると変更を防げます。",
     example: "struct Point { public int X, Y; }",
     heading: { path: "struct を定義する" },
+  },
+  "defensive-copy": {
+    recap: "in で渡した struct は、中身を変えるかもしれないメソッドを呼ぶと写しの上で動きます。readonly を付けると防げます。",
+    example: "public readonly string Show() => Name;",
+    heading: { path: "in で起きる隠れたコピー" },
   },
   "reference-arguments": {
     recap: "呼び出すときに ref を付けると、渡した変数の値を処理の中から書き換えられます。",
@@ -513,6 +528,11 @@ export const conceptRecaps = {
     example: "string? title = null;\nConsole.WriteLine(title?.Length);",
     heading: { path: "null を安全に扱う演算子" },
   },
+  "null-flow-attributes": {
+    recap: "[NotNullWhen(true)] は、true を返したとき引数が null でないと伝えます。if の中の警告が消えます。",
+    example: "bool TryFind([NotNullWhen(true)]\n    out string? place)",
+    heading: { path: "「見つかったら null ではない」を伝える" },
+  },
   tuple: {
     recap: "複数の値をかっこでまとめて、一組として扱えます。取り出すときも、かっこに変数を並べて一度に受け取れます。",
     example: "(string, int) item = (\"鉛筆\", 80);\nvar (name, price) = item;",
@@ -537,6 +557,11 @@ export const conceptRecaps = {
     recap: "operator で自作の型の足し算などを決められます。this[...] を定義すると、角かっこで値を扱えます。",
     example: "public static Num operator +(Num a,\n    Num b) => new Num(a.N + b.N);",
     heading: { path: "演算子のオーバーロード" },
+  },
+  "generic-math": {
+    recap: "static abstract で + なども約束にできます。INumber<T> を条件にすると、数の種類を問わず計算できます。",
+    example: "T Add<T>(T a, T b)\n    where T : INumber<T> => a + b;",
+    heading: { path: "数の種類を問わない計算" },
   },
   delegates: {
     recap: "後で呼ぶ処理を変数に入れて渡せます。値を返すなら Func、返さないなら Action で、受け渡す値の型を決めます。",

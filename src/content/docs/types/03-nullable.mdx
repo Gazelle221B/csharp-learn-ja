@@ -8,14 +8,14 @@ tldr:
 sidebar:
   order: 3
 module:
-  minutes: 35
+  minutes: 45
   level: 初級
   objectives:
     - null が「何も指していない」状態であることを説明できる
     - int? のような null 許容値型を宣言し、値の有無を調べられる
     - string? と string の違いと、コンパイラの警告の意味を理解できる
     - "?.、??、??= を使って null を安全に扱える"
-    - ! 演算子を安易に使う危険を説明できる
+    - "! 演算子の危険と、[NotNullWhen] で null でないと伝える方法を説明できる"
   prerequisites:
     - "[値型と参照型](../01-value-and-reference/)"
     - "[クラスとオブジェクト](../../oop/01-classes/)"
@@ -26,11 +26,14 @@ references:
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/fundamentals/null-safety/nullable-reference-types
   - title: "Microsoft Learn: ?? 演算子と ??= 演算子 - null 結合演算子"
     url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/operators/null-coalescing-operator
+  - title: "Microsoft Learn: null 状態の静的分析の属性"
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/attributes/nullable-analysis
 ---
 import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { nullableDiagrams } from '../../../viz/csharp/ratio-5-types';
 import { typesPracticeDiagrams } from '../../../viz/csharp/ratio-8-types';
+import { nullFlowDiagrams } from '../../../viz/csharp/ratio-11-language-gaps';
 import { programReadingDiagrams } from '../../../viz/csharp/program-reading-diagrams';
 import ProgramReadingFigure from '../../../viz/csharp/program-reading-figure.astro';
 
@@ -221,6 +224,8 @@ null かどうかは `is null` / `is not null` で判定します。
 たいていは、`is not null` の確認や `??` による既定値の指定で書き直せます。
 :::
 
+<ConceptDiagram diagram={nullFlowDiagrams.chooseTool} />
+
 <details>
 <summary>もっと知りたい人へ — int? を object に入れると、中には何が入る?</summary>
 
@@ -242,6 +247,55 @@ null かどうかは `is null` / `is not null` で判定します。
 最後に、上の実行例の 12 を `null` に変えます。3 行の表示のうち、変わるのはどの行かを予想してから実行してください。
 
 </details>
+
+## 「見つかったら null ではない」を伝える
+
+`int.TryParse` は、成功したかどうかを `bool` で返し、結果を `out` で渡します。
+同じ形のメソッドを、本の置き場所を探すために作るとします。
+見つからないときは null を入れるので、`out` の型は `string?` です。
+
+```csharp
+bool TryFindPlace(string title, out string? place) { … }
+
+if (TryFindPlace("星の地図", out string? place))
+{
+    // 警告 CS8602
+    Console.WriteLine(place[0]);
+}
+```
+
+見つかったときだけ読んでいるのに、警告が出ます。
+コンパイラは、呼んだメソッドの中身までは調べません。宣言の `string?` だけを見て、「null かもしれない」と考えます。
+
+<ConceptDiagram diagram={nullFlowDiagrams.withoutMark} />
+
+そこで、引数の前に `[NotNullWhen(true)]` という印を付けます。
+「戻り値が `true` のとき、この引数は null ではない」と伝える印です。
+[enum](../02-enums/) に付けた `[Flags]` と同じように、角かっこで書きます。
+
+<Run src="types/03-nullable/notnullwhen.cs" />
+
+<ConceptDiagram diagram={nullFlowDiagrams.withMark} />
+
+`if` の中では、`!` を付けなくても警告が出ません。
+先頭の `using` の行は、この印が入っている名前空間を示します。
+
+<ConceptDiagram diagram={nullFlowDiagrams.bookSearch} />
+
+印は、作る側の約束でもあります。null を入れたまま `true` を返すと、作る側に警告(CS8762)が出ます。
+
+<ConceptDiagram diagram={nullFlowDiagrams.brokenPromise} />
+
+:::note
+null を調べるかどうかは、設定で決まります。
+`dotnet new console` で作ると、`.csproj` に次の設定が入ります。
+`<Nullable>enable</Nullable>`
+これが、プロジェクトの全部のファイルの既定になります。
+古いコードでは、`#nullable disable warnings` の行から下の警告だけを止められます。`#nullable enable warnings` で元に戻します。
+`warnings` のない `#nullable disable` は、`string?` の `?` も無効にします。`?` を残すと、警告(CS8632)が出ます。`#nullable enable` は、null の警告と `?` の両方を有効にします。
+:::
+
+<ConceptDiagram diagram={nullFlowDiagrams.settings} />
 
 ## 演習
 
@@ -319,5 +373,6 @@ null の個数: 2
 - 参照型では `string`(null にならない)と `string?`(null かも)を使い分ける。警告はコンパイラからの確認依頼。
 - `?.` はたどれなければ null、`??` は null なら代わりの値、`??=` は null のときだけ代入する。
 - null の判定は `is null` / `is not null`。`!` は警告を消すだけなので、安易に使わない。
+- `out` の引数に `[NotNullWhen(true)]` を付けると、`true` のときは null でないと伝わる。
 
 </Summary>
