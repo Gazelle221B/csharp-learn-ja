@@ -13,6 +13,7 @@ export const conceptLabels = new Map(Object.entries({
   bool: ['真・偽を値にする'],
   interpolation: ['文に値を埋め込む'],
   'number-format': ['小数点以下の桁数をそろえる'],
+  'invariant-format': ['小数点の記号をそろえる'],
   'string-editing': ['空白を削る・文字を置き換える'],
   arithmetic: ['割り算と余り'],
   comparison: ['値を比べる'],

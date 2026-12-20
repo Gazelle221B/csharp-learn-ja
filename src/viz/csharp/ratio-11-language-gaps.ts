@@ -57,10 +57,10 @@ export const varianceDiagrams = {
     edges: [['base', 'out'], ['base', 'in'], ['out', 'outFrom'], ['in', 'inFrom'], ['outFrom', 'outTo'], ['inFrom', 'inTo'], ['outTo', 'co'], ['inTo', 'contra']],
   },
   brokenPromise: {
-    summary: 'out を付けた T は、戻り値には使えます。引数に使うと「取り出すだけ」の約束に反するので、エラーになります。',
+    summary: '例のメソッドでは、out を付けた T を戻り値の型に使えます。引数の型にそのまま使うと、約束に反するのでエラーになります。',
     rows: [
       [{ id: 'type', label: '取り出すだけの約束', detail: 'IReadBox<out T>', code: true }],
-      [{ id: 'read', label: '戻り値に使う', detail: 'T Read()', code: true }, { id: 'put', label: '引数に使う', detail: 'void Put(T item)', code: true }],
+      [{ id: 'read', label: '戻り値の型に使う', detail: 'T Read()', code: true }, { id: 'put', label: '引数の型に使う', detail: 'void Put(T item)', code: true }],
       [{ id: 'leave', label: 'T の向き', detail: '出ていく' }, { id: 'enter', label: 'T の向き', detail: '入ってくる' }],
       [{ id: 'ok', label: '約束どおり', tone: 'success' }, { id: 'ng', label: 'エラー CS1961', tone: 'danger' }],
     ],
@@ -103,9 +103,9 @@ export const defensiveCopyDiagrams = {
     edges: [['before', 'call'], ['call', 'change'], ['change', 'read']],
   },
   readonlyCheck: {
-    summary: 'in で受け取った struct のメソッドは、readonly の印があれば元の値で、なければ隠れたコピーで動きます。',
+    summary: 'StepCounter を in で受け取った場合です。印のある Describe は元の値で動き、印のない AddStep は隠れたコピーで動きます。',
     rows: [
-      [{ id: 'call', label: 'c のメソッドを呼ぶ', detail: 'c は in で受け取った' }],
+      [{ id: 'call', label: 'StepCounter のメソッドを呼ぶ', detail: 'c は in で受け取った' }],
       [{ id: 'check', label: 'readonly の印はある？' }],
       [{ id: 'yes', label: 'ある', detail: 'Describe' }, { id: 'no', label: 'ない', detail: 'AddStep' }],
       [{ id: 'direct', label: '元の値を使う', detail: 'コピーなし' }, { id: 'copy', label: '写しを作る', detail: 'コピーあり' }],
@@ -124,9 +124,9 @@ export const defensiveCopyDiagrams = {
     edges: [['ask', 'yes'], ['ask', 'no'], ['yes', 'member'], ['no', 'type'], ['member', 'some'], ['type', 'all']],
   },
   readonlyField: {
-    summary: 'readonly のフィールドに入れた struct でも、印のないメソッドは写しの上で動きます。フィールドの値は変わりません。',
+    summary: 'StepCounter を readonly のフィールドに入れた場合です。印のない AddStep は写しの上で動き、フィールドの値は変わりません。',
     rows: [
-      [{ id: 'field', label: 'readonly のフィールド', detail: 'Steps = 100', tone: 'value' }],
+      [{ id: 'field', label: 'readonly のフィールド', detail: 'StepCounter\nSteps = 100', tone: 'value' }],
       [{ id: 'call', label: 'AddStep() を呼ぶ', detail: 'readonly の印がない' }],
       [{ id: 'copy', label: '隠れたコピー', detail: '100 → 101' }],
       [{ id: 'keep', label: 'フィールドの値', detail: '100 のまま', tone: 'success' }],
@@ -138,7 +138,7 @@ export const defensiveCopyDiagrams = {
     rows: [
       [{ id: 'data', label: 'まとめたいデータ' }],
       [{ id: 'small', label: '小さくて変えない', detail: '座標 ／ 温度 ／ 色' }, { id: 'shared', label: '大きい・共有して変える', detail: '名簿 ／ ゲームの盤面' }],
-      [{ id: 'copy', label: '渡すとき', detail: '中身を写す' }, { id: 'ref', label: '渡すとき', detail: '同じ 1 つを指す' }],
+      [{ id: 'copy', label: '値渡しするとき', detail: '中身を写す' }, { id: 'ref', label: '値渡しするとき', detail: '同じ 1 つを指す' }],
       [{ id: 'struct', label: '選ぶ型', detail: 'readonly struct', code: true, tone: 'value' }, { id: 'class', label: '選ぶ型', detail: 'class', code: true, tone: 'reference' }],
     ],
     edges: [['data', 'small'], ['data', 'shared'], ['small', 'copy'], ['shared', 'ref'], ['copy', 'struct'], ['ref', 'class']],
@@ -186,22 +186,22 @@ export const nullFlowDiagrams = {
     edges: [['wrong', 'maker'], ['wrong', 'user'], ['maker', 'fix'], ['user', 'crash']],
   },
   settings: {
-    summary: 'プロジェクトの設定で全ファイルの確認を始めます。ファイルに #nullable disable を書くと、その行から下だけ確認を休みます。',
+    summary: 'プロジェクトの設定が全ファイルの既定です。#nullable disable warnings を書くと、その行から下だけ null の警告を止めます。',
     rows: [
-      [{ id: 'project', label: 'プロジェクト全体', detail: '<Nullable>enable</Nullable>', code: true }],
-      [{ id: 'normal', label: '何も書かないファイル' }, { id: 'old', label: '古いファイルの先頭', detail: '#nullable disable', code: true }],
+      [{ id: 'project', label: 'プロジェクト全体の既定', detail: '<Nullable>enable</Nullable>', code: true }],
+      [{ id: 'normal', label: '何も書かないファイル' }, { id: 'old', label: '古いファイルの先頭', detail: '#nullable disable warnings', code: true }],
       [{ id: 'on', label: 'null の警告', detail: '出る', tone: 'success' }, { id: 'off', label: 'null の警告', detail: '出ない' }],
-      [{ id: 'keep', label: 'そのまま使う' }, { id: 'again', label: '直した所から下', detail: '#nullable enable', code: true }],
+      [{ id: 'keep', label: 'そのまま使う' }, { id: 'again', label: '直した所から下', detail: '#nullable enable warnings', code: true }],
     ],
     edges: [['project', 'normal'], ['project', 'old'], ['normal', 'on'], ['old', 'off'], ['on', 'keep'], ['off', 'again']],
   },
   chooseTool: {
-    summary: '代わりの値を使うなら ??、中の項目をたどるなら ?.、null のときだけ別の処理をするなら is null を選びます。',
+    summary: '?? は、null なら右辺、値があれば左辺です。?. は、null なら null、値があれば Length です。is null なら、null のときだけ if に入ります。',
     rows: [
       [{ id: 'value', label: 'null かもしれない値' }],
       [{ id: 'fallback', label: '代わりの値がある' }, { id: 'member', label: '中の項目を読む' }, { id: 'branch', label: '処理を分けたい' }],
       [{ id: 'coalesce', label: '??', detail: 'name ?? "なし"', code: true }, { id: 'conditional', label: '?.', detail: 'name?.Length', code: true }, { id: 'is', label: 'is null', detail: 'if (name is null)', code: true }],
-      [{ id: 'one', label: '右の値になる', tone: 'success' }, { id: 'two', label: '全体が null', tone: 'success' }, { id: 'three', label: 'if の中へ進む', tone: 'success' }],
+      [{ id: 'one', label: 'null なら右辺', detail: '値があれば左辺', tone: 'success' }, { id: 'two', label: 'null なら null', detail: '値があれば Length', tone: 'success' }, { id: 'three', label: 'null のときだけ', detail: 'if に入る', tone: 'success' }],
     ],
     edges: [['value', 'fallback'], ['value', 'member'], ['value', 'branch'], ['fallback', 'coalesce'], ['member', 'conditional'], ['branch', 'is'], ['coalesce', 'one'], ['conditional', 'two'], ['is', 'three']],
   },
@@ -275,8 +275,8 @@ export const genericMathDiagrams = {
   conversionChoice: {
     summary: '必ず成功して何も失われない変換は implicit にします。何かが失われたり失敗したりする変換は explicit にし、使う側にキャストを書いてもらいます。',
     rows: [
-      [{ id: 'ask', label: '変換で何かが失われる？' }],
-      [{ id: 'no', label: '失われない', detail: '必ず成功する' }, { id: 'yes', label: '失われることがある', detail: '失敗もありえる' }],
+      [{ id: 'ask', label: '情報が失われる、または変換に失敗することがある？' }],
+      [{ id: 'no', label: 'どちらもない', detail: '必ず成功する' }, { id: 'yes', label: 'どちらかがある', detail: '失われる ／ 失敗する' }],
       [{ id: 'implicit', label: '選ぶ書き方', detail: 'implicit', code: true }, { id: 'explicit', label: '選ぶ書き方', detail: 'explicit', code: true }],
       [{ id: 'auto', label: '使う側', detail: '代入するだけ', tone: 'success' }, { id: 'cast', label: '使う側', detail: '(型名) を書く', tone: 'success' }],
     ],

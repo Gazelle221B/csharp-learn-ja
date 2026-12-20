@@ -98,6 +98,11 @@ export const conceptRecaps = {
     example: "decimal weight = 3.5m;\nConsole.WriteLine($\"{weight:F2}\");",
     heading: { path: "文字列補間と書式指定", course: "受付番号と重さの見た目をそろえる" },
   },
+  "invariant-format": {
+    recap: "FormattableString.Invariant に補間の式を渡すと、地域設定にかかわらず小数点を . にそろえます。",
+    example: "FormattableString.Invariant(\n    $\"{1.5:F2} km\")",
+    heading: { path: "用意された約束 INumber<T>", course: "受付番号と重さの見た目をそろえる" },
+  },
   "verbatim-strings": {
     recap: "普通の文字列では改行を \\n と書きます。@\"...\" なら、パスなどの \\ をそのまま書けます。",
     example: "string folder = @\"D:\\Photos\";",

@@ -99,8 +99,6 @@ struct と class のどちらにするかは、次の目安で考えます。
 - 大きい、または同じ実体を複数の場所で共有して変更したい → `class`
 - 迷ったら `class`
 
-<ConceptDiagram diagram={defensiveCopyDiagrams.structOrClass} />
-
 ### readonly struct
 
 変更されない struct は `readonly struct` にします。すべてのフィールドが読み取り専用になり、意図しない書き換えをコンパイラが防ぎます。
@@ -114,6 +112,10 @@ readonly struct Temperature(double celsius)
 ```
 
 <ConceptDiagram diagram={valueReferenceDiagrams.temperature} />
+
+ここまでの選び方を、図にまとめます。「値渡し」は、印を付けずに引数へ渡す、ふつうの渡し方です。
+
+<ConceptDiagram diagram={defensiveCopyDiagrams.structOrClass} />
 
 ### リストの中の struct を直す
 
@@ -208,11 +210,11 @@ Chika: 110
 友だちが書き込むかもしれないなら、写しを取って、そちらを渡せば安心です。元のノートは汚れません。
 
 C# も同じことをします。`in` で受け取った struct は、書き換えない約束です。
-そこで、中身を変えるかもしれないメソッドを呼ぶと、先に写しを作り、写しの上で動かします。
+そこで、中身を変えるかもしれないメソッドやプロパティを呼ぶと、先に写しを作り、写しの上で動かします。
 これを **防御的コピー**(defensive copy)と呼びます。
 
-「変えるかもしれない」かどうかは、`readonly` の印で決まります。
-印のあるメソッドは「中身を変えない」という約束なので、コピーは要りません。
+「変えるかもしれない」かどうかは、読み取り専用の扱いかどうかで決まります。
+`readonly` の印を付けたメソッドは、「中身を変えない」という約束なので、コピーは要りません。
 
 次の歩数計では、`AddStep` に印がなく、`Describe` に印があります。
 `AddStep` を 2 回呼ぶと、何歩になるでしょうか。予想してから実行してください。
@@ -254,9 +256,10 @@ struct Parcel
 <ConceptDiagram diagram={defensiveCopyDiagrams.fixChoice} />
 
 :::note
-`readonly` を付けたフィールドに struct を入れたときも、同じコピーが作られます。
-`c.Steps` のようにフィールドを読むだけなら、コピーは作られません。
-`{ get; set; }` と書いた自動プロパティも、読むときは印のあるものとして扱われます。
+`readonly` のフィールドに入れた struct でも、印のないメソッドを呼ぶと同じコピーが作られます。
+フィールドに入れただけのときや、`c.Steps` のように読むだけのときは、隠れたコピーは作られません。
+`readonly struct` のメソッドやプロパティは、初めから印のあるものとして扱われます。`{ get; set; }` と書いた自動プロパティを読むときも同じです。
+印のあるメソッドの中から、印のないメソッドを呼んだときも、隠れたコピーが作られます。このときは警告(CS8656)が出ます。
 :::
 
 <ConceptDiagram diagram={defensiveCopyDiagrams.readonlyField} />

@@ -173,18 +173,24 @@ null: False
 ## 演算子のオーバーロード
 
 自分の型でも、`a + b` などで何を計算するかを決められます。
-`static` メソッドでその処理を書くことを **演算子のオーバーロード** と呼びます。
+その処理を書くことを **演算子のオーバーロード** と呼びます。
+このページで作る `+` や `==` などは、`static` メソッドとして書きます。
 
 ```csharp
 public static Vec operator +(Vec left, Vec right) => new(left.X + right.X, left.Y + right.Y);
 ```
 
-書式は `public static 戻り値の型 operator 記号(引数, ...)` です。主なルールは次のとおりです。
+このページの演算子の書式は `public static 戻り値の型 operator 記号(引数, ...)` です。主なルールは次のとおりです。
 
 - 引数のうち少なくとも 1 つは、その型自身でなければならない。
 - 値を 1 つ使う単項演算子(`-v`)は引数を 1 つにする。2 つ使う二項演算子(`a - b`)は引数を 2 つにする。
 - `==` と `!=`、`<` と `>`、`<=` と `>=` は、対で定義しないとコンパイルエラーになる。
 - `a * 3` と `3 * a` は別の演算子。両方使いたいなら、両方を定義する。
+
+:::note
+C# 14 からは、`+=` や `++`・`--` を、`static` の付かない形でも定義できます。
+オブジェクトの中身を、その場で書き換える書き方です。短い例は [C# 14 の新機能](../../reference/csharp-versions/#c-14)にあります。
+:::
 
 <ConceptDiagram diagram={genericMathDiagrams.operatorPairs} />
 
@@ -260,7 +266,7 @@ interface IAddable<T> where T : IAddable<T>
 ```
 
 `where T : IAddable<T>` は、「`T` も、この約束を守る型に限る」という条件です。
-演算子を約束にするときは、この 1 行も付けます。
+この `+(T a, T b)` には、`T` が `IAddable<T>` を実装するという制約が必要です。
 
 <ConceptDiagram diagram={genericMathDiagrams.twoPromises} />
 
@@ -271,6 +277,10 @@ interface IAddable<T> where T : IAddable<T>
 `int`・`double`・`decimal` は、どれもこの約束を守っています。
 
 このように、数の種類を問わずに計算を書く方法を **Generic Math** と呼びます。
+
+次の例では、小数の表示もそろえます。
+`F2` は小数点以下を 2 桁にします。書き方は[文字列](../../get-started/05-strings/#文字列補間と書式指定)で学びました。
+`FormattableString.Invariant` は、地域設定にかかわらず小数点を `.` にそろえます。
 
 <Run src="types/07-equality-and-operators/generic-math.cs" />
 
@@ -403,7 +413,7 @@ null と a: == False, != True
 <Quiz id="types-equality-quiz" questions={[
   { q: "何も上書きしていない `class` で、`new A(1) == new A(1)` の結果はどうなりますか。", choices: ["`true`(中身が同じだから)", "`false`(別のオブジェクトだから)", "コンパイルエラー"], answer: 1, explain: "既定の `==` は参照の比較です。別々に `new` したオブジェクトは、中身が同じでも `false` になります。" },
   { q: "`Equals` だけを上書きして `GetHashCode` を上書きしないと、どんな問題が起きますか。", choices: ["コンパイルエラーになる", "`HashSet` や `Dictionary` が、等しい値を見つけられないことがある", "`Equals` が呼ばれなくなる"], answer: 1, explain: "ハッシュコードが違うと、保存した場所と探す場所がずれ、Equals で比べる前に見落とすことがあります。コンパイル時にはエラーではなく、警告 CS0659 が出ます。" },
-  { q: "演算子のオーバーロードについて、正しい説明はどれですか。", choices: ["`==` だけを定義して、`!=` は省略できる", "メソッドは `static` で、少なくとも 1 つの引数がその型である必要がある", "どんな記号でも、新しい演算子を作れる"], answer: 1, explain: "`==` と `!=` は対で定義しないとエラーになります。また、新しい記号の演算子は作れず、既存のものだけをオーバーロードできます。" },
+  { q: "`+` や `==` のオーバーロードについて、正しい説明はどれですか。", choices: ["`==` だけを定義して、`!=` は省略できる", "メソッドは `static` で、少なくとも 1 つの引数がその型である必要がある", "どんな記号でも、新しい演算子を作れる"], answer: 1, explain: "`==` と `!=` は対で定義しないとエラーになります。また、新しい記号の演算子は作れず、既存のものだけをオーバーロードできます。" },
   { q: "`explicit operator` を使うのが適切なのは、どんな変換ですか。", choices: ["情報が失われたり、失敗したりしうる変換", "必ず成功して、情報が失われない変換", "どちらでも同じ"], answer: 0, explain: "暗黙の変換は気づかずに実行されるので、危険なものはキャストを必須にして、書き手に自覚させます。" },
   { q: "`public int this[string key] { get => ...; set => ...; }` は何の定義ですか。", choices: ["`this` という名前のプロパティ", "文字列のキーでアクセスするインデクサー", "コンストラクター"], answer: 1, explain: "`this[...]` の形がインデクサーです。`obj[\"key\"]` のように読み書きできます。" }
 ]} />
@@ -415,7 +425,7 @@ null と a: == False, != True
 - 既定では、class の `==` と `Equals` は参照の比較。`string` と `struct` と `record` は値で比べる。
 - `Equals` を上書きしたら、必ず `GetHashCode` も上書きする。等しいものは同じハッシュコードにする。
 - 値で比較するクラスは `IEquatable<T>`、`Equals`、`GetHashCode`、`==` と `!=` をそろえる。データだけなら `record` に任せる。
-- 演算子は `public static ... operator +(...)` で定義する。対になる演算子はセットで、危険な変換は `explicit` にする。
+- `+` などは `public static ... operator +(...)` の形で定義する。対になる演算子はセットで、危険な変換は `explicit` にする。
 - `static abstract` で演算子も約束にできる。`where T : INumber<T>` と書けば、数の種類を問わない計算を 1 つにまとめられる。
 - インデクサー `this[...]` で、`obj[添字]` のアクセスを定義できる。複数の引数も取れる。
 

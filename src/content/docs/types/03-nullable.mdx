@@ -287,12 +287,12 @@ if (TryFindPlace("星の地図", out string? place))
 <ConceptDiagram diagram={nullFlowDiagrams.brokenPromise} />
 
 :::note
-null の警告を出すかどうかは、設定で決まります。
+null を調べるかどうかは、設定で決まります。
 `dotnet new console` で作ると、`.csproj` に次の設定が入ります。
 `<Nullable>enable</Nullable>`
-これで、プロジェクトの全部のファイルを調べます。
-1 つのファイルの中では、`#nullable disable` と書いた行から下の警告を止められます。`#nullable enable` と書けば、その行から下でまた調べます。
-古いコードを少しずつ直すときに使います。
+これが、プロジェクトの全部のファイルの既定になります。
+古いコードでは、`#nullable disable warnings` の行から下の警告だけを止められます。`#nullable enable warnings` で元に戻します。
+`warnings` のない `#nullable disable` は、`string?` の `?` も無効にします。`?` を残すと、警告(CS8632)が出ます。`#nullable enable` は、null の警告と `?` の両方を有効にします。
 :::
 
 <ConceptDiagram diagram={nullFlowDiagrams.settings} />

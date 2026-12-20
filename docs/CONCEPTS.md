@@ -43,7 +43,7 @@
 | [タプルと分解](../src/content/docs/types/04-tuples.mdx) | タプルと分解 |
 | [レコード](../src/content/docs/types/05-records.mdx) | レコードと with 式 |
 | [パターンマッチング](../src/content/docs/types/06-pattern-matching.mdx) | パターンマッチング |
-| [等値性と演算子の定義](../src/content/docs/types/07-equality-and-operators.mdx) | 等値性・Equals・GetHashCode、演算子のオーバーロードとインデクサー、Generic Math と static abstract |
+| [等値性と演算子の定義](../src/content/docs/types/07-equality-and-operators.mdx) | 等値性・Equals・GetHashCode、演算子のオーバーロードとインデクサー、Generic Math と static abstract、地域設定によらない書式 FormattableString.Invariant |
 | [関数とデータ処理](../src/content/docs/functional-and-linq/index.mdx) | — |
 | [デリゲートとラムダ式](../src/content/docs/functional-and-linq/01-delegates-and-lambdas.mdx) | デリゲート・Func・Action、ラムダ式、ラムダ式のキャプチャとメソッドグループ |
 | [イベント](../src/content/docs/functional-and-linq/02-events.mdx) | イベント・購読・EventHandler |
@@ -203,7 +203,7 @@
 | [お弁当棚の番号確認](../src/content/docs/course/week3/lunch-shelf.mdx) | — |
 | [星空上映会の席予約](../src/content/docs/course/week3/festival-seats.mdx) | — |
 | [灯ろう募金の3件受付](../src/content/docs/course/week3/lantern-donations.mdx) | — |
-| [第4週 ライブラリ](../src/content/docs/course/week4/index.mdx) | コンソールプロジェクトと dotnet run、数値の書式指定とカルチャ、生文字列リテラル、暗黙の型変換と明示的キャスト、条件演算子 ?:、名前付き引数と省略可能な引数、Math.Clamp、Math の基本操作、名前空間・namespace・using ディレクティブ、リソースを片付ける using 宣言、Random と固定シード、JSON と JsonDocument、NuGet パッケージ |
+| [第4週 ライブラリ](../src/content/docs/course/week4/index.mdx) | コンソールプロジェクトと dotnet run、数値の書式指定とカルチャ、生文字列リテラル、暗黙の型変換と明示的キャスト、条件演算子 ?:、名前付き引数と省略可能な引数、Math.Clamp、Math の基本操作、名前空間・namespace・using ディレクティブ、地域設定によらない書式 FormattableString.Invariant、リソースを片付ける using 宣言、Random と固定シード、JSON と JsonDocument、NuGet パッケージ |
 | [モザイク用タイルのシート](../src/content/docs/course/week4/mosaic-sheets.mdx) | — |
 | [ロッカーの引換札](../src/content/docs/course/week4/locker-ticket.mdx) | — |
 | [青インクの割合](../src/content/docs/course/week4/blue-ink.mdx) | Math.Round と丸め方 |

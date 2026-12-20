@@ -271,7 +271,7 @@ export const concepts = [
   concept('string-concat', '文字列の連結', { path: path.hello, course: w0 }, ['"1" + 2'], [], ['文字列の連結']),
   // The greeting describes the replacement and links to the strings lesson.
   concept('interpolation', '文字列補間', { path: path.strings, course: w0 }, ['$"…{x}…"', '$"{x}"', '$"..."', '{product}'], [/\$+@?"|@\$"/], ['文字列補間'], [path.intro]),
-  concept('number-format', '数値の書式指定とカルチャ', { path: path.strings, course: w4 }, ['FormattableString.Invariant', ':F2', ':N0', ':D3', 'F2', 'N0', 'D3', 'P1'], [/\b(?:CultureInfo\s*\.\s*InvariantCulture|FormattableString\s*\.\s*Invariant)\b/], ['書式指定', 'カルチャ']),
+  concept('number-format', '数値の書式指定とカルチャ', { path: path.strings, course: w4 }, [':F2', ':N0', ':D3', 'F2', 'N0', 'D3', 'P1'], [], ['書式指定', 'カルチャ']),
   concept('verbatim-strings', '逐語的文字列とエスケープ', { path: path.strings, course: w7 }, ['@"…"', '\\n', '\\t', '\\"', '\\\\'], [/@\$?"/], ['逐語的文字列', 'エスケープシーケンス']),
   concept('raw-strings', '生文字列リテラル', { path: path.strings, course: w4 }, ['"""…"""', '"""'], [/"{3,}/], ['生文字列']),
   concept('property-read', 'プロパティの読み取りと Length', { path: path.strings, course: w2 }, ['Length', 'text.Length', 's.Length', 'boxes.Length', 'lines.Length', 'jagged[i].Length'], [], ['プロパティ']),
@@ -362,7 +362,7 @@ export const concepts = [
   concept('nullable-value', 'null 許容値型 int? など', { path: path.nullable }, ['int?', 'Nullable<int>', 'double?', 'bool?', 'DateTime?'], [/\b(?:int|long|double|float|decimal|bool|char)\?(?![?.=])/], ['null 許容値型']),
   concept('null-coalescing', 'null 合体演算子 ??', { path: path.nullable, course: w0 }, ['score ?? 0', 'name ?? "(なし)"', '?? ""', 'ReadLine() ?? ""'], [/\?\?(?!=)/], ['null 合体演算子']),
   concept('null-operators', 'null 条件アクセス ?.・合体代入 ??=・免除 !', { path: path.nullable }, ['name?.Length', 'name ??= "初期値"', 'numbers?[0]', 'person.Address?.City', 'person?.Address?.City', 'maybe!.Length'], [/\?\?=|\?\.(?=[a-zA-Z_])|(?<!\bnew[ \t]+[\w.]+|\b(?:object|string|int|long|double|float|decimal|bool|char|[A-Z]\w*))\?\[(?!\])|(?:\w|\)|\])!(?=[ \t]*[.;,)\]])/], ['null 条件演算子', 'null 免除演算子']),
-  concept('null-flow-attributes', 'null でない条件を伝える NotNullWhen', { path: path.nullable }, ['[NotNullWhen(true)]', '#nullable disable', '#nullable enable', '<Nullable>enable</Nullable>'], [/\bNotNullWhen\b/, /^[ \t]*#nullable\b/m]),
+  concept('null-flow-attributes', 'null でない条件を伝える NotNullWhen', { path: path.nullable }, ['[NotNullWhen(true)]', '#nullable disable', '#nullable enable', '#nullable disable warnings', '#nullable enable warnings', '<Nullable>enable</Nullable>'], [/\bNotNullWhen\b/, /^[ \t]*#nullable\b/m]),
   concept('tuple', 'タプルと分解', { path: path.tuples }, ['(int, string)', '(string Name, int Age)', 'var (a, b) = F();', 'var (a, b) = Analyze(...)', 'var (min, max, _) = Analyze(...)', '(x, y) = (y, x)'], [/(?<![\w)\]>])\([ \t]*(?:int|long|double|decimal|string|bool)(?:[ \t]+\w+)?[ \t]*,[ \t]*(?:int|long|double|decimal|string|bool)(?:[ \t]+\w+)?[ \t]*\)(?=[ \t]+\w+|[ \t]*;)|\bvar[ \t]+\(\s*\w+\s*,\s*\w+\s*\)[ \t]*(?:=|in\b)/], ['タプル', '分解代入'], [path.namespaces]),
   concept('record', 'レコードと with 式', { path: path.records, course: w8 }, ['record', 'record class', 'record struct', 'readonly record struct', 'with', 'record Name(型 要素, ...);'], [/\brecord[ \t]+(?:(?:struct|class)[ \t]+)?[A-Z]\w*|\bwith[ \t]*\{\s*\w+\s*=/], ['レコード', 'with 式']),
   // switch explains relational patterns and links to the fuller treatment.
@@ -370,6 +370,7 @@ export const concepts = [
   concept('equality', '等値性・Equals・GetHashCode', { path: path.equality }, ['Equals', 'GetHashCode', 'IEquatable<T>', 'IEquatable<Point2>', 'Equals(Point2? other)', 'Equals(object? obj)', 'HashCode.Combine(...)'], [/\bGetHashCode\s*\(|\bIEquatable[ \t]*</], ['等値性']),
   concept('operator-overload', '演算子のオーバーロードとインデクサー', { path: path.equality }, ['implicit operator', 'explicit operator', 'this[引数]', 'this[int x, int y]', 'this[...]', 'public static ... operator +(...)'], [/\boperator[ \t]+[+=!<>\-*/]|\bthis[ \t]*\[[ \t]*\w+[ \t]+\w+/], ['演算子のオーバーロード', 'インデクサー']),
   concept('generic-math', 'Generic Math と static abstract', { path: path.equality }, ['static abstract', 'INumber<T>', 'where T : INumber<T>', 'T.Zero'], [/\bINumber[ \t]*</, /\bstatic[ \t]+abstract\b/], ['Generic Math']),
+  concept('invariant-format', '地域設定によらない書式 FormattableString.Invariant', { path: path.equality, course: w4 }, ['FormattableString.Invariant'], [/\b(?:CultureInfo\s*\.\s*InvariantCulture|FormattableString\s*\.\s*Invariant)\b/]),
   concept('delegates', 'デリゲート・Func・Action', { path: path.lambdas }, ['delegate', 'Func', 'Action', 'Func<int, int>', 'Func<int, int, int>', 'Func<double, double>', 'Action<string>', 'Func<引数の型…, 戻り値の型>', 'Action<引数の型…>'], [/\b(?:Func|Action)[ \t]*<|\bdelegate[ \t]+\w+[ \t]+\w+[ \t]*\(/], ['デリゲート']),
   // An argument position plus an identifier or parameter list is a reliable
   // subset of lambdas. Initialisers with a simple named parameter are covered too.

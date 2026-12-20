@@ -41,7 +41,7 @@ import { keywordDiagrams } from '../../../viz/reference/keyword-diagrams';
 
 ここでは C# 14 を対象に、予約語 77 語と主な文脈キーワードを掲載します。例は書き方を示す断片です。`item` などの名前や、外側のクラス・メソッドは必要に応じて補ってください。
 日本語の意味から探すときは、[あいうえお順の索引](#あいうえお順の索引)を使えます。
-「下準備」と付けたリンクは、その機能を読むために先に知っておく内容です。詳しい条件は、表の後にある公式資料で確認できます。
+「下準備」と付けたリンクは、その機能を読むために先に知っておく内容です。「公式」は Microsoft の資料です。詳しい条件は、表の後にある公式資料で確認できます。
 
 <Viz id="step-diagram" props={keywordRoles} caption="同じコードの中でも、型を指定する単語、分岐する単語、自分で付けた名前は役割が違います。" />
 
@@ -174,10 +174,10 @@ import { keywordDiagrams } from '../../../viz/reference/keyword-diagrams';
 | <a id="kw-extern"></a>`extern` | 処理の本体を外部に任せることなどを示します。 | `[DllImport("native")] static extern int Read();` | [unsafe と相互運用](/advanced/04-unsafe-and-interop/) |
 | <a id="kw-fixed"></a>`fixed` | ポインターで触る間、対象がメモリ内で動かないようにします。 | `fixed (int* p = values) { }` | [unsafe と相互運用](/advanced/04-unsafe-and-interop/) |
 | <a id="kw-lock"></a>`lock` | 同じ鍵を使う係が、同時に中へ入るのを防ぎます。 | `lock (gate) { count++; }` | [スレッドと同期](/advanced/05-threads-and-sync/) |
-| <a id="kw-sizeof"></a>`sizeof` | 値を置くために必要なバイト数を調べます。 | `sizeof(int)` | [下準備・値型と参照型](/types/01-value-and-reference/) |
+| <a id="kw-sizeof"></a>`sizeof` | 値を置くために必要なバイト数を調べます。 | `sizeof(int)` | [公式・sizeof 演算子](https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/operators/sizeof) |
 | <a id="kw-stackalloc"></a>`stackalloc` | 呼び出し中に使う一時的な作業領域を確保します。 | `Span<int> work = stackalloc int[4];` | [Span&lt;T&gt; と性能](/advanced/01-span/) |
 | <a id="kw-unsafe"></a>`unsafe` | ポインターなどを使える範囲を指定します。 | `unsafe { int* p = null; }` | [unsafe と相互運用](/advanced/04-unsafe-and-interop/) |
-| <a id="kw-volatile"></a>`volatile` | 共有する値の読み書きについて、一部の並べ替えを制限します。 | `volatile bool stopped;` | [下準備・非同期処理](/async-and-resources/02-async-await/) |
+| <a id="kw-volatile"></a>`volatile` | 共有する値の読み書きについて、一部の並べ替えを制限します。 | `volatile bool stopped;` | [公式・volatile](https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/keywords/volatile) |
 
 {keywordDiagrams.memory.slice(2).map((diagram) => <ConceptDiagram diagram={diagram} />)}
 

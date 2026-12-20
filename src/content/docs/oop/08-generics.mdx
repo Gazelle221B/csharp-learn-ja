@@ -243,12 +243,14 @@ List<Dog> dogs = [new Dog("ポチ"), new Dog("ハナ")];
 // エラー CS0029
 List<Animal> animals = dogs;
 
-// もし入ったら、猫を足せてしまう
+// もし代入できたら、猫を足せてしまう
+// (Cat は説明のための仮の型)
 animals.Add(new Cat("タマ"));
 ```
 
-答えは「入らない」です。`animals` と `dogs` は、同じ 1 つのリストを指します。
-猫を足すと、犬だけのはずの `dogs` から猫が出てきてしまいます。
+答えは「入らない」です。もし代入できたら、`animals` と `dogs` は同じリストを指します。
+そこへ猫を足すと、犬だけのはずの `dogs` から猫が出てきてしまいます。
+`Cat` は説明のための仮の型で、後で動かす例には出てきません。
 
 <ConceptDiagram diagram={varianceDiagrams.listStops} />
 
@@ -301,12 +303,14 @@ interface IPrinter<in T>
 動いたら、`<out T>` か `<in T>` を `<T>` に直してみてください。代入の行がエラー(CS0266)になります。
 
 約束に反する書き方も、コンパイラが止めます。
-`out T` の `T` は、引数に使えません。`in T` の `T` は、戻り値に使えません。どちらもエラー(CS1961)です。
+ここまでの例のように、インスタンスメソッドで `T` をそのまま使う場合で考えます。
+`out T` の `T` は引数の型に、`in T` の `T` は戻り値の型に使えません。どちらもエラー(CS1961)です。
 
 <ConceptDiagram diagram={varianceDiagrams.brokenPromise} />
 
 :::note
-`out T` と `in T` は、`List<T>` のようなクラスには書けません。
+`out` と `in` を付けられるのは、インターフェースとデリゲートの型パラメーターです。`List<T>` のようなクラスには付けられません。
+デリゲートは、メソッドを入れる変数の型です。後の[デリゲートとラムダ式](../../functional-and-linq/01-delegates-and-lambdas/)で学びます。
 `int.TryParse` の引数に付ける `out` とは、つづりが同じだけの別の指定です。
 また、この代入ができるのは、中身がクラスなどの参照型のときだけです。`List<int>` は `IReadOnlyList<object>` の変数に入りません。
 :::
