@@ -10,7 +10,7 @@ ValueTask<int> second = PriceAsync("チェーン");
 Console.WriteLine($"2 回目、すぐ出たか: {second.IsCompleted}");
 Console.WriteLine($"{await second} 円");
 
-// 何度も受け取りたいときは、一度だけ Task に直す
+// 何度も受け取りたいときは、一度だけ Task に直し、以後は返された Task を使う
 Task<int> third = PriceAsync("チェーン").AsTask();
 Console.WriteLine($"2 台分 {await third + await third} 円");
 

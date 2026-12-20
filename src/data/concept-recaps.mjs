@@ -838,7 +838,7 @@ export const conceptRecaps = {
     heading: { path: "続きを覚える — 手順の番号と変数を控える" },
   },
   "synchronization-context": {
-    recap: "await の続きを入れる受付箱です。画面のあるアプリにはあり、コンソールアプリには初めはありません。",
+    recap: "await の続きを入れる受付箱です。画面のあるアプリの多くにはあり、コンソールアプリには初めはありません。",
     heading: { path: "SynchronizationContext — 続きを入れる受付箱" },
   },
   "configure-await": {
@@ -852,7 +852,7 @@ export const conceptRecaps = {
     heading: { path: "値を運ぶ — AsyncLocal で流れごとに持つ" },
   },
   "value-task": {
-    recap: "すぐ返せる結果を軽く渡す型です。await は 1 回だけです。まず Task を選び、測って効果があれば使います。",
+    recap: "すぐ返せる結果を軽く渡す型です。結果の受け取り方は 1 つ選んで 1 回だけ使い、AsTask() 後は返された Task を使います。",
     example: "int price = await PriceAsync(\"ベル\");",
     heading: { path: "ValueTask — すぐ返せる結果を軽く渡す" },
   },
@@ -862,7 +862,7 @@ export const conceptRecaps = {
     heading: { path: "SemaphoreSlim — 同時に入れる数を絞る" },
   },
   channel: {
-    recap: "作る側と使う側をつなぐベルトです。容量を決めると作りすぎを止められます。終わりは Complete で知らせます。",
+    recap: "作る側と使う側をつなぐベルトです。容量を決めると置ける数を制限でき、既定なら満杯の WriteAsync は空くまで待ちます。",
     example: "var belt = Channel.CreateBounded<string>(2);",
     heading: { path: "Channel — 作る側と使う側をつなぐ" },
   },
@@ -872,7 +872,7 @@ export const conceptRecaps = {
   },
   "parallel-foreach-async": {
     recap: "await のある処理は ForEachAsync で手分けします。ForEach に async を渡すと、終わるのを待ちません。",
-    example: "await Parallel.ForEachAsync(shops, options, AskAsync);",
+    example: "await Parallel.ForEachAsync(shops, options, async (shop, token) => { await AskAsync(shop); });",
     heading: { path: "待つ仕事は ForEachAsync" },
   },
   plinq: {

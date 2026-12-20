@@ -43,7 +43,8 @@ void OpenWhenReady(Task<string> delivery, Action<string> open)
     awaiter.OnCompleted(() => open(awaiter.GetResult()));
 }
 
-// 練習用の受付箱。書き換えない
+// 練習用の受付箱。書き換えない。
+// Queue を使うので、1 つのスレッドで順に操作する、この演習のような場面だけで使う
 class ReceptionBox : SynchronizationContext
 {
     private readonly Queue<Action> papers = new();
@@ -59,15 +60,33 @@ class ReceptionBox : SynchronizationContext
     {
         SynchronizationContext? before = Current;
         SetSynchronizationContext(this);
-        work();
-        SetSynchronizationContext(before);
+        try
+        {
+            work();
+        }
+        finally
+        {
+            // work が例外を投げても、同じスレッドで箱の設定を元に戻します。
+            // 箱を設定したまま合図すると、その場で続きが動いて紙が入らないことがあるためです
+            SetSynchronizationContext(before);
+        }
     }
 
+    // 係の仕事。紙の続きを動かす間は、この箱を設定しておく
     public void RunAll()
     {
-        while (papers.TryDequeue(out Action? next))
+        SynchronizationContext? before = Current;
+        SetSynchronizationContext(this);
+        try
         {
-            next();
+            while (papers.TryDequeue(out Action? next))
+            {
+                next();
+            }
+        }
+        finally
+        {
+            SetSynchronizationContext(before);
         }
     }
 }

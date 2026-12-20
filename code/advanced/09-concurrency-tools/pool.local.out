@@ -1,3 +1,4 @@
-最初の流れは控室の係員か: False
-Task.Run の仕事は: True
-new Thread の仕事は: False
+控室の係員が動かしているか
+  最初の流れ: False
+  Task.Run の仕事: True
+  new Thread の仕事: False

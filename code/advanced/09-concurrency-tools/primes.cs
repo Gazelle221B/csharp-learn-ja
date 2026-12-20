@@ -7,7 +7,8 @@ Console.WriteLine($"手分けする: {shared} 個");
 
 int[] first = numbers.AsParallel().AsOrdered()
     .Where(IsPrime).Take(5).ToArray();
-Console.WriteLine($"小さい順に 5 個: {string.Join(",", first)}");
+Console.WriteLine("小さい順に 5 個");
+Console.WriteLine($"  {string.Join(",", first)}");
 
 // 1 とその数でしか割り切れない数か
 bool IsPrime(int number)

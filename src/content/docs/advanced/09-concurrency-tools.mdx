@@ -144,7 +144,7 @@ finally
 
 <ConceptDiagram diagram={concurrencyDiagrams.lockOrSlim} />
 
-`lock` は、鍵を持った流れが同じ鍵をもう一度取れます。`SemaphoreSlim` はそうではありません。
+`lock` は、鍵を持っているのと同じスレッドなら、同じ鍵をもう一度取れます。`SemaphoreSlim` はそうではありません。
 場所が 1 つのとき、入ったまま自分でもう一度 `WaitAsync()` を待つと、返す人がいないので進めなくなります。
 
 ## Channel — 作る側と使う側をつなぐ
@@ -168,16 +168,18 @@ finally
 
 全員に同じ知らせを届ける道具ではない点に注意してください。
 
-### 容量を決めて、作りすぎを止める
+### 容量を決めて、置ける数を制限する
 
 `CreateBounded<string>(2)` の 2 は、ベルトに載せておける数です。
-満杯のときの動きを、2 つの書き方で比べます。
+容量を決めると、置いておける数を制限できます。
+この例は既定の設定なので、満杯なら `WriteAsync` は空くまで待ち、`TryWrite` は `false` を返します。
+2 つの書き方で比べます。
 
 <Run src="advanced/09-concurrency-tools/capacity.cs" />
 
-<Viz id="step-diagram" caption="TryWrite は待たずに結果を返し、WriteAsync は空くまで待ちます。あんパンは、載らないまま残ります。" props={{
+<Viz id="step-diagram" caption="既定の設定の場合です。TryWrite は待たずに結果を返し、WriteAsync は空くまで待ちます。あんパンは、載らないまま残ります。" props={{
   title: '容量 2 のベルトに載せる',
-  summary: '食パンとメロンパンを載せると容量2のベルトは満杯です。TryWriteのあんパンはFalseになって載りません。WriteAsyncのクロワッサンは待ちます。食パンを取ると空きができ、クロワッサンが載ります。',
+  summary: '既定の設定の容量2のベルトです。食パンとメロンパンを載せると満杯です。TryWriteのあんパンはFalseになって載りません。WriteAsyncのクロワッサンは待ちます。食パンを取ると空きができ、クロワッサンが載ります。',
   rows: [
     [{ id: 'action', label: 'したこと', detail: 'まだ何もしない', tone: 'reference' }],
     [{ id: 'one', label: '先頭', detail: '空き', tone: 'value' }, { id: 'two', label: '2 番目', detail: '空き', tone: 'value' }],
@@ -195,7 +197,11 @@ finally
 
 `TryWrite` の `False` を見落とすと、その物は失われます。
 待ってでも載せたいなら `WriteAsync` を使います。
-`WriteAsync` が返すのは [`ValueTask`](../08-how-await-works/) です。例では、後で待つために一度だけ `AsTask()` で直しました。
+`WriteAsync` が返すのは [`ValueTask`](../08-how-await-works/) です。例では変数 `waiting` に入れておき、後で 1 回だけ `await` しました。
+
+:::note
+満杯のときの動きは、作るときの設定で変えられます。古い物や新しい物を捨てて載せる設定もあるので、既定と違う設定を使うときは、捨てられてもよい物かを先に確かめます。
+:::
 
 容量を決めない `CreateUnbounded` もあります。
 満杯にならないので、終わりを知らせるまで、載せる側は待ちません。その代わり、使う側が遅いとたまり続けます。
@@ -228,17 +234,19 @@ finally
 `code/advanced/09-concurrency-tools/pool.local.cs` の内容です。
 
 ```csharp
+Console.WriteLine("控室の係員が動かしているか");
+
 bool main = Thread.CurrentThread.IsThreadPoolThread;
-Console.WriteLine($"最初の流れは控室の係員か: {main}");
+Console.WriteLine($"  最初の流れ: {main}");
 
 bool run = await Task.Run(() => Thread.CurrentThread.IsThreadPoolThread);
-Console.WriteLine($"Task.Run の仕事は: {run}");
+Console.WriteLine($"  Task.Run の仕事: {run}");
 
 bool own = true;
 var thread = new Thread(() => own = Thread.CurrentThread.IsThreadPoolThread);
 thread.Start();
 thread.Join();
-Console.WriteLine($"new Thread の仕事は: {own}");
+Console.WriteLine($"  new Thread の仕事: {own}");
 ```
 
 ```sh
@@ -248,9 +256,10 @@ dotnet run --file code/advanced/09-concurrency-tools/pool.local.cs
 実行したときの出力の例です。
 
 ```text
-最初の流れは控室の係員か: False
-Task.Run の仕事は: True
-new Thread の仕事は: False
+控室の係員が動かしているか
+  最初の流れ: False
+  Task.Run の仕事: True
+  new Thread の仕事: False
 ```
 
 控室は、1 つのプログラムで共用します。
@@ -284,7 +293,8 @@ new Thread の仕事は: False
 
 `Parallel.ForEach` は、戻り値のない処理を受け取ります。
 `async` のラムダ式を渡すと、避けたい形だった [`async void`](../../async-and-resources/02-async-await/#async-void-を避ける) と同じになります。
-最初の `await` で戻った時点で「終わった」とみなされ、返事を待ってもらえません。
+このラムダ式は、最初に実際に止まる `await` で呼び出しから戻ります。
+`Parallel.ForEach` はそこで「終わった」とみなし、その後の続きを待てません。
 
 待つ仕事には **`Parallel.ForEachAsync`** を使います。
 `MaxDegreeOfParallelism` は、同時に進める数の上限です。
@@ -311,7 +321,7 @@ new Thread の仕事は: False
 ### 手分けしないほうがよい場面
 
 手分けすれば速くなる、とは限りません。
-仕事を分け、結果をまとめる手間が加わるからです。
+理由の 1 つは、仕事を分け、結果をまとめる手間が加わることです。
 
 <ConceptDiagram diagram={concurrencyDiagrams.worthIt} />
 
@@ -329,7 +339,8 @@ PLINQ は、頼んでも手分けせずに進めることがあります。計�
 <summary>手分けした処理の中で例外が起きたら</summary>
 
 `Parallel.For`・`Parallel.ForEach`・PLINQ では、何人もの係員が同時に失敗することがあります。
-そこで、例外は `AggregateException` という入れ物にまとめて届きます。中の例外は `InnerExceptions` に並びます。
+そこで、例外は `AggregateException` という入れ物にまとめて届くことがあります。中の例外は `InnerExceptions` に並びます。
+ただし PLINQ が手分けをやめて順に進めた場合は、元の例外がそのまま届くこともあります。
 `Parallel.ForEachAsync` は、`await` した所で、起きた例外のうち 1 つが投げ直されます。
 
 </details>
@@ -362,6 +373,7 @@ PLINQ は、頼んでも手分けせずに進めることがあります。計�
 `ovens` の空きを待ってから「入れる: 食パン」のように表示し、`bake()` を待ちます。
 焼くのに失敗しても窯を空け、例外は呼んだ側へ渡します。
 空きを待っている間に `token` で取りやめたパンは、窯を使っていません。空きの数を増やさないでください。
+`token` を渡さないと、メロンパンが空きを待ち続け、時間切れになります。
 
 期待される出力:
 
@@ -394,6 +406,7 @@ PLINQ は、頼んでも手分けせずに進めることがあります。計�
 `breads` のパンを、順番どおりに全部ベルトへ載せます。ベルトには 1 個しか載らないので、空くまで待ちます。
 全部載せたら終わりを知らせます。パンが 1 個もない昼も、終わりは知らせます。
 途中で `InvalidOperationException` が起きたら、その例外を添えて終わりを知らせます。例外は使う側へ届くので、`MakeAsync` からは投げません。
+終わりを知らせないと、使う側が次のパンを待ち続け、時間切れになります。
 
 期待される出力:
 
@@ -415,11 +428,11 @@ PLINQ は、頼んでも手分けせずに進めることがあります。計�
 
 <Exercise
   id="advanced-concurrency-3"
-  title="2 店ずつ尋ねて、並びを保つ"
+  title="決めた数ずつ尋ねて、並びを保つ"
   starter="advanced/09-concurrency-tools/ex3.starter.cs"
   solution="advanced/09-concurrency-tools/ex3.cs"
   hints={[
-    "終わった順に List へ足すと、店の並びとずれます。店の数と同じ長さの配列を先に作り、番号で場所を決めます。",
+    "終わった順に List へ足すと、店の並びとずれることがあります。店の数と同じ長さの配列を先に作り、番号で場所を決めます。",
     "Enumerable.Range(0, shops.Length) を Parallel.ForEachAsync に渡します。ParallelOptions の MaxDegreeOfParallelism に limit を入れます。"
   ]}
 >
@@ -428,19 +441,27 @@ PLINQ は、頼んでも手分けせずに進めることがあります。計�
 同時に尋ねるのは `limit` 店までです。1 店ずつでは遅いので、`limit` が 2 なら 2 店を同時に進めます。
 店が 1 つもなければ、空の配列を返します。
 
-「駅前」は、ほかの店より後に返事をします。終わった順に並べると、期待される出力になりません。
+確かめる側は、`limit` を 1・2・3 に変えて試します。
+尋ね始めた店の返事を止めておき、最中の店が `limit` 店になってから、1 店ずつ返事をさせます。
+2 店以上を同時に進めるときは、駅前の返事を最後にします。終わった順に並べると、期待される出力になりません。
+`limit` より少ない数しか同時に尋ねない答えでは、確かめる側が次の店を待ち続け、時間切れになります。
 
 期待される出力:
 
 ```text
-返事: 7,0,12,5
-2 店が同時に進んだか: True
-最も多いとき: 2 店
+1 店まで: 7,0,12,5
+  最も多いとき: 1 店
+2 店まで: 7,0,12,5
+  最も多いとき: 2 店
+3 店まで: 7,0,12,5
+  最も多いとき: 3 店
 店がないとき: 0 件
 ```
 </Exercise>
 
 <ConceptDiagram diagram={concurrencyDiagrams.numbered} />
+
+<ConceptDiagram diagram={concurrencyDiagrams.checker} />
 
 ## 知識チェック
 
@@ -482,7 +503,7 @@ PLINQ は、頼んでも手分けせずに進めることがあります。計�
 <Summary>
 - 待つ時間が長い仕事は並行に進め、重い計算は並列の手分けを考えます。
 - `SemaphoreSlim` は同時に入れる数を絞ります。`WaitAsync` は `try` の前、`Release` は `finally` に書きます。
-- `Channel` は作る側と使う側をつなぎます。容量を決めると作りすぎを止められ、`Complete` で終わりを知らせます。
+- `Channel` は作る側と使う側をつなぎます。容量を決めると置いておける数を制限でき、`Complete` で終わりを知らせます。
 - `ThreadPool` の係員は共用です。止まって待たずに `await` し、次の仕事へ回します。
 - 待つ仕事の手分けは `Parallel.ForEachAsync` です。`Parallel.ForEach` に `async` の処理を渡すと、終わるのを待ちません。
 - PLINQ は独立した重い計算に向きます。速くなるとは限らないので測り、順番が要るなら `AsOrdered` を付けます。

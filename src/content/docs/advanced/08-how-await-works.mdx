@@ -3,7 +3,7 @@ title: await の仕組み
 description: await で止まった続きが、どう覚えられ、どこで動き、どんな値を持ち歩くのかを、手で作った小さな例で確かめます。
 tldr:
   - '🎯 await の続きがどう動くか説明できる!'
-  - '💡 止まる所の控えは `GetAwaiter()` で見える'
+  - '💡 `GetAwaiter()` で完了の確認と続きの登録を試せる'
   - '⚠️ `ValueTask` を 2 回 await しない'
 sidebar:
   order: 8
@@ -70,8 +70,7 @@ import { awaitDiagrams } from '../../../viz/csharp/ratio-13-async-concurrency';
 
 <ConceptDiagram diagram={awaitDiagrams.split} />
 
-このメモを**状態の表**と呼ぶことにします。
-英語の資料では、state machine(ステートマシン)という名前で出てきます。
+このように番号と変数を控えておき、再開したら番号に合う手順へ進む仕組みを、**ステートマシン**(state machine)と呼びます。
 
 ### GetAwaiter — 同じ動きを手で書く
 
@@ -83,6 +82,9 @@ import { awaitDiagrams } from '../../../viz/csharp/ratio-13-async-concurrency';
 - `OnCompleted`: 終わった後に呼ぶ続きを登録する。
 - `GetResult()`: 結果を取り出す。失敗していれば、その例外を投げる。
 
+窓口で分かるのは、待つ相手が終わったかどうかと、その結果です。
+手順の番号や `fee` は窓口には入っていません。下のメモのクラスが、自分のフィールドに持ちます。
+
 <ConceptDiagram diagram={awaitDiagrams.awaiter} />
 
 `MoveNext` は、「今の番号の手順を進める」メソッドです。
@@ -93,7 +95,7 @@ import { awaitDiagrams } from '../../../viz/csharp/ratio-13-async-concurrency';
 出力は、`async` で書いた例とほとんど同じです。違うのは、次の手順の番号も表示した所だけです。
 
 <Viz id="step-diagram" caption="メモの中身が変わる様子です。離れている間も、手順の番号と工賃が残っています。" props={{
-  title: '状態の表を 1 段ずつ進める',
+  title: 'ステートマシンを 1 段ずつ進める',
   summary: '手順1で工賃500円を決め、次の手順を2に書き換えます。部品がまだなのでMoveNextを登録して戻ります。部品が届くと登録したMoveNextが呼ばれ、番号が2なので手順2から進み、代金1700円で完了します。',
   rows: [
     [{ id: 'who', label: '今動いている所', detail: 'まだ始まらない', tone: 'reference' }],
@@ -132,7 +134,7 @@ import { awaitDiagrams } from '../../../viz/csharp/ratio-13-async-concurrency';
 
 ### SynchronizationContext — 続きを入れる受付箱
 
-画面のあるアプリでは、ボタンや文字を直してよいのは、画面を担当する 1 つの[スレッド](../05-threads-and-sync/)だけです。
+画面のあるアプリの多くでは、ボタンや文字を直してよいのは、画面を担当する 1 つの[スレッド](../05-threads-and-sync/)だけです。
 このスレッドを「画面の係」と呼びます。
 ほかの係員は直接直さず、してほしいことを紙に書いて、画面の係の受付箱へ入れます。
 
@@ -146,7 +148,7 @@ import { awaitDiagrams } from '../../../viz/csharp/ratio-13-async-concurrency';
 <ConceptDiagram diagram={awaitDiagrams.whereBox} />
 
 コンソールアプリには、初めは受付箱がありません。
-そこで、紙をためるだけの小さな受付箱 `ReceptionBox` を作って試します。
+そこで、紙をためるだけの、練習用の小さな受付箱 `ReceptionBox` を作って試します。1 つのスレッドで順に使う例のための箱です。
 `Post` が紙を入れるメソッド、`RunAll` が係の仕事です。`SendOrPostCallback` は、「続き」を入れて渡すための[デリゲート](../../functional-and-linq/01-delegates-and-lambdas/)です。
 
 <Run src="advanced/08-how-await-works/box.cs" />
@@ -155,6 +157,9 @@ import { awaitDiagrams } from '../../../viz/csharp/ratio-13-async-concurrency';
 
 部品が届いただけでは「ベルを付けた」は出ません。
 受付箱の紙を係が取り出したときに、続きが動きました。
+
+例では、合図を出す前に、同じスレッドで箱の設定をいったん外しています。
+箱を設定したまま合図すると、紙を入れずに、その場で続きが動くことがあるためです。
 
 受付箱がないときは、続きを動かす係員が決まっていません。
 合図を出した側がそのまま動かすこともあれば、別のスレッドが動かすこともあります。どちらになるかに頼って書かないでください。
@@ -176,33 +181,38 @@ import { awaitDiagrams } from '../../../viz/csharp/ratio-13-async-concurrency';
 ### ConfigureAwait(false) — 受付箱へ戻らなくてよい
 
 続きが画面を触らないなら、画面の係に頼む必要はありません。
-`await delivery.ConfigureAwait(false)` と書くと、「続きを受付箱へ戻さなくてよい」と伝えられます。
-何も付けない `await` は、受付箱があれば戻る側です。
+`await delivery.ConfigureAwait(false)` と書くと、この `await` では元の受付箱を控えません。
+「続きを受付箱へ戻さなくてよい」という意味です。
+何も付けない `await` は、受付箱があれば控える側です。
 
-次の例は、書き方と部品の届き方を変えて、受付箱に入った紙の数を数えます。
+次の例は、書き方と部品の届き方を変えて 3 回試します。
+受付箱に入った紙の数と、続きを動かした時に受付箱が設定されていたかを表示します。
 `FitAsync` の 2 種類の `await` と、出力だけを見れば足ります。
 
 <Run src="advanced/08-how-await-works/configure.cs" />
 
-<Viz id="step-diagram" caption="どれも、受付箱の係が呼んだ場合です。3 つ目は止まらないので、付けても付けなくても動く場所は変わりません。" props={{
+<Viz id="step-diagram" caption="どれも、受付箱を設定してから呼んだ場合です。3 つ目は止まらないので、付けても付けなくても受付箱は設定されたままです。" props={{
   title: 'ConfigureAwait(false) が効くとき、効かないとき',
-  summary: '何も付けずに未完了の部品を待つと、続きの紙が受付箱に1枚入り、受付箱の係が動かします。ConfigureAwait(false)で未完了の部品を待つと紙は0枚で、続きは受付箱の外で動きます。部品がもう届いていればConfigureAwait(false)を付けても止まらず、受付箱の係がそのまま進めます。',
+  summary: '何も付けずに未完了の部品を待つと、続きの紙が受付箱に1枚入り、続きの時には受付箱が設定されています。ConfigureAwait(false)で未完了の部品を待つと、元の行き先を控えないので紙は0枚です。この例では、続きの時に受付箱は設定されていませんでした。部品がもう届いていればConfigureAwait(false)を付けても止まらず、受付箱が設定されたまま次の行へ進みます。',
   rows: [
     [{ id: 'code', label: '書き方', detail: 'await', tone: 'reference' }],
     [{ id: 'parts', label: '部品', detail: 'まだ' }, { id: 'stop', label: '止まる？', detail: '?' }],
     [{ id: 'paper', label: '受付箱の紙', detail: '0 枚', tone: 'value' }],
-    [{ id: 'who', label: '続きを動かす場所', detail: '?', tone: 'success' }],
+    [{ id: 'who', label: '続きの時の受付箱', detail: '?', tone: 'success' }],
   ],
   edges: [['code', 'parts'], ['code', 'stop'], ['parts', 'paper'], ['stop', 'paper'], ['paper', 'who']],
   steps: [
     { note: '1 つ目は、何も付けません。部品はまだなので、ここで止まります。', active: ['code', 'stop'], values: { stop: '止まる' } },
-    { note: '部品が届くと、続きの紙が受付箱に 1 枚入ります。動かすのは受付箱の係です。', active: ['paper', 'who'], values: { parts: '届いた', stop: '止まる', paper: '1 枚', who: '受付箱の係' } },
-    { note: '2 つ目は ConfigureAwait(false) を付けます。こちらも止まります。', active: ['code', 'stop'], values: { code: 'ConfigureAwait(false)', stop: '止まる' } },
-    { note: '部品が届いても、紙は入りません。続きは受付箱の外で動きます。', active: ['paper', 'who'], values: { code: 'ConfigureAwait(false)', parts: '届いた', stop: '止まる', paper: '0 枚', who: '受付箱の外' } },
+    { note: '部品が届くと、続きの紙が受付箱に 1 枚入ります。係が紙を取り出して、続きを動かします。', active: ['paper', 'who'], values: { parts: '届いた', stop: '止まる', paper: '1 枚', who: 'あり' } },
+    { note: '2 つ目は ConfigureAwait(false) を付けます。こちらも止まります。この await では、元の行き先を控えません。', active: ['code', 'stop'], values: { code: 'ConfigureAwait(false)', stop: '止まる' } },
+    { note: '部品が届いても、紙は入りません。この例では、続きを動かした時に受付箱は設定されていませんでした。', active: ['paper', 'who'], values: { code: 'ConfigureAwait(false)', parts: '届いた', stop: '止まる', paper: '0 枚', who: 'なし' } },
     { note: '3 つ目も ConfigureAwait(false) です。ただし、部品はもう届いています。', active: ['code', 'parts'], values: { code: 'ConfigureAwait(false)', parts: 'もう届いている' } },
-    { note: '止まらないので、受付箱の係がそのまま次の行へ進みます。場所は変わりません。', active: ['stop', 'who'], values: { code: 'ConfigureAwait(false)', parts: 'もう届いている', stop: '止まらない', paper: '0 枚', who: '受付箱の係' } },
+    { note: '止まらないので、受付箱が設定されたまま次の行へ進みます。', active: ['stop', 'who'], values: { code: 'ConfigureAwait(false)', parts: 'もう届いている', stop: '止まらない', paper: '0 枚', who: 'あり' } },
   ],
 }} />
+
+2 つ目で控えないのは、元の行き先だけです。
+続きがどのスレッドで動くかは決まっていません。合図を出したスレッドが、そのまま動かすこともあります。
 
 3 つ目の結果に注意してください。
 `ConfigureAwait(false)` は、「別のスレッドへ移れ」という命令ではありません。
@@ -216,12 +226,14 @@ import { awaitDiagrams } from '../../../viz/csharp/ratio-13-async-concurrency';
 <ConceptDiagram diagram={awaitDiagrams.whoUses} />
 
 いろいろなアプリから呼ばれる共用の部品では、画面を触らない `await` それぞれに付けるのが基本です。
-1 か所に付けても、そこで止まらなければ、次の `await` は受付箱を控えるからです。
+1 か所に付けても、そこで止まらなければ、次の `await` は受付箱を控えます。
+止まった場合も、続きが動いた場所に受付箱が設定されていれば、次の `await` はそれを控えます。
 
 <ConceptDiagram diagram={awaitDiagrams.everyAwait} />
 
 画面のあるアプリで、続きが画面を直すなら付けません。
-コンソールアプリや ASP.NET Core のように、既定で受付箱がないアプリでは、普通は付けても変わりません。
+独自の受付箱も、仕事の割り振り方(`TaskScheduler`)も設定していないコンソールアプリでは、付けても続きの行き先は変わりません。
+ASP.NET Core も、既定では受付箱を使いません。
 
 ## 値を運ぶ — AsyncLocal で流れごとに持つ
 
@@ -230,7 +242,7 @@ import { awaitDiagrams } from '../../../viz/csharp/ratio-13-async-concurrency';
 記録の 1 行ごとに、受付番号を付けたいとします。
 全員が見る変数に番号を書くと、部品を待つ間に、次の人の番号で上書きされます。
 
-**`AsyncLocal<T>`** は、1 つの流れだけが見る値を入れる入れ物です。
+**`AsyncLocal<T>`** は、流れごとに別の値を持てる入れ物です。
 流れごとに付ける名札と考えてください。`Value` で読み書きします。
 
 <Run src="advanced/08-how-await-works/tag.cs" />
@@ -295,11 +307,13 @@ import { awaitDiagrams } from '../../../viz/csharp/ratio-13-async-concurrency';
 ### 受け取るのは 1 回だけ
 
 `ValueTask` には、`Task` にはない約束があります。
+同じ `ValueTask` の結果は、受け取り方を 1 つだけ選び、1 回だけ使います。
 
-- `await` するのは 1 回だけ。
-- 2 か所から同時に `await` しない。
-- 終わる前に `.Result` や `GetAwaiter().GetResult()` で取り出さない。
+- `await` で受け取る。
+- `AsTask()` で `Task` に直す。直した後は、返された `Task` を使う。
+- 終わったのを確かめてから、`.Result` で取り出す。
 
+2 回 `await` する、2 か所から `await` する、`await` と `AsTask()` を両方使う、はどれも約束に反します。
 待つ相手として、使い回しの箱が入っていることがあるからです。
 
 <ConceptDiagram diagram={awaitDiagrams.once} />
@@ -314,7 +328,8 @@ int b = await price;   // 悪い例: 2 回目の await
 ```
 
 値を 2 回使うだけなら、1 回目の結果を変数に入れます。
-[`Task.WhenAll`](../../async-and-resources/02-async-await/) に渡すときや、何か所かで待つときは、`AsTask()` を**一度だけ**呼び、できた `Task` を使います。
+[`Task.WhenAll`](../../async-and-resources/02-async-await/) に渡すときや、何か所かで待つときは、`AsTask()` を**一度だけ**呼びます。
+その後は元の `ValueTask` を使わず、返された `Task` を使います。
 
 <ConceptDiagram diagram={awaitDiagrams.asTask} />
 
@@ -436,10 +451,10 @@ int b = await price;   // 悪い例: 2 回目の await
     explain: "番号があるので次の行から始められ、変数の値も残ります。画面に出した文字は要りません。初めからやり直すわけでもないので、引数だけでは足りません。"
   },
   {
-    q: "自分で受付箱を用意していないコンソールアプリで、まだ終わっていない `Task` を `await` しました。続きはどこで動きますか。",
+    q: "独自の受付箱も、仕事の割り振り方(`TaskScheduler`)も設定していないコンソールアプリで、まだ終わっていない `Task` を `await` しました。続きはどこで動きますか。",
     choices: ["どのスレッドで動くかは決まっていない", "必ず、待つ前と同じスレッドで動く", "画面の係のスレッドで動く"],
     answer: 0,
-    explain: "コンソールアプリには、初めは `SynchronizationContext` がありません。合図を出した側がそのまま動かすことも、別のスレッドが動かすこともあります。画面の係もいません。"
+    explain: "このコンソールアプリには `SynchronizationContext` がなく、控える行き先がありません。合図を出した側がそのまま動かすことも、別のスレッドが動かすこともあるので、同じスレッドとは限りません。画面の係もいません。"
   },
   {
     q: "画面の係が、もう完了している `Task` を `ConfigureAwait(false)` 付きで `await` しました。次の行はどこで動きますか。",
@@ -457,7 +472,7 @@ int b = await price;   // 悪い例: 2 回目の await
     q: "`ValueTask<int>` を返すメソッドの結果を、2 つの計算で使います。よい書き方はどれですか。",
     choices: ["一度 `await` した結果を `int` の変数に入れ、その変数を 2 回使う", "同じ `ValueTask<int>` を 2 回 `await` する", "終わる前に `.Result` を 2 回読む"],
     answer: 0,
-    explain: "`ValueTask` を `await` するのは 1 回だけです。2 回目は、例外や別の仕事の結果になることがあります。終わる前に `.Result` を読むのも、してはいけない使い方です。"
+    explain: "同じ `ValueTask` の結果は、1 つの受け取り方で 1 回だけ受け取ります。2 回目の `await` は、例外や別の仕事の結果になることがあります。終わる前に `.Result` を読むのも、2 回読むのも、約束に反します。"
   }
 ]} />
 
@@ -469,7 +484,7 @@ int b = await price;   // 悪い例: 2 回目の await
 - `ConfigureAwait(false)` は、止まった後に受付箱へ戻らなくてよいと伝えます。別のスレッドへ移す命令ではありません。
 - `AsyncLocal` の値は流れに付いていきます。`async` メソッドの中で入れ替えた値は、呼んだ側へ戻りません。
 - 戻り値は、まず `Task` を選びます。`ValueTask` は、すぐ返せることが多く、測って効果があるときに考えます。
-- `ValueTask` を `await` するのは 1 回だけです。何度も待つなら、`AsTask()` を一度だけ呼んで `Task` にします。
+- 同じ `ValueTask` の結果は、受け取り方を 1 つ選んで 1 回だけ使います。何度も待つなら、`AsTask()` を一度だけ呼び、返された `Task` を使います。
 </Summary>
 
 次の[並行処理の道具](../09-concurrency-tools/)では、同時に進む仕事の数を絞り、仕事どうしをつなぎます。

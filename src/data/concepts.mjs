@@ -440,7 +440,7 @@ export const concepts = [
   concept('http-timeout', 'HTTP の時間切れの判定(InnerException の型を調べる)', { path: path.http }, ['TimeoutException'], [/\bInnerException\s*(?:is|:)\s*TimeoutException\b/]),
   concept('json-deserialize', 'JsonSerializer で型に直す', { path: path.http }, ['JsonSerializer.Deserialize', 'JsonSerializerOptions'], [/\bJsonSerializer\s*\.\s*Deserialize\b/]),
   concept('json-missing-values', '欠けた項目と null の確認', { path: path.http }, ['RespectNullableAnnotations = true'], [/\bRespectNullableAnnotations\b/]),
-  concept('await-continuation', 'await の続きと GetAwaiter', { path: path.awaitParts }, ['GetAwaiter()', 'IsCompleted', 'OnCompleted'], [/\.\s*GetAwaiter\s*\(/], ['状態の表']),
+  concept('await-continuation', 'await の続きと GetAwaiter', { path: path.awaitParts }, ['GetAwaiter()', 'IsCompleted', 'OnCompleted'], [/\.\s*GetAwaiter\s*\(/], ['ステートマシン']),
   concept('synchronization-context', 'SynchronizationContext', { path: path.awaitParts }, ['SynchronizationContext'], [/\bSynchronizationContext\b/]),
   concept('configure-await', 'ConfigureAwait', { path: path.awaitParts }, ['ConfigureAwait(false)'], [/\.\s*ConfigureAwait\s*\(/]),
   concept('async-local', 'AsyncLocal と ExecutionContext', { path: path.awaitParts }, ['AsyncLocal<T>', 'ExecutionContext'], [/\bAsyncLocal\s*<|\bExecutionContext\b/]),

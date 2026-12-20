@@ -1,7 +1,9 @@
 // 「await の仕組み」と「並行処理の道具」の演習
 // (`code/advanced/08-how-await-works/exN.*`、`code/advanced/09-concurrency-tools/exN.*`)を実際に動かして採点する。
 // 初期コードとよくある間違いは不合格、解答と正しい別解は合格になることを確かめる。
-import { after, before, test } from 'node:test';
+// 確かめる側は時間で順番を作らないので、正しい答えに遅れを足しても合格する。
+// 終わらない答案は、動かす側の制限時間で不合格にする。
+import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { gradeOutput } from '../src/lib/grading.mjs';
@@ -19,6 +21,7 @@ const openNow = `    if (awaiter.IsCompleted)
 `;
 const openLater = 'awaiter.OnCompleted(() => open(awaiter.GetResult()));';
 const enter = '    await ovens.WaitAsync(token);\n    try\n    {\n';
+const late = '    await Task.Delay(1250);   // 遅れて始める\n';
 const handOut = `    var options = new ParallelOptions { MaxDegreeOfParallelism = limit };
     await Parallel.ForEachAsync(Enumerable.Range(0, shops.Length), options,
         async (i, token) => results[i] = await AskAsync(shops[i]));
@@ -34,6 +37,7 @@ const exercises = {
     },
     right: {
       '入れ物を作るときに型を左に書いた': [['var current = new AsyncLocal<string?>()', 'AsyncLocal<string?> current = new()']],
+      '部品が届いた後に遅れた': [['    await delivery;\n', '    await delivery;\n' + late]],
     },
   },
   '08-how-await-works/ex2': {
@@ -66,6 +70,7 @@ const exercises = {
       '失敗を呼んだ側へ渡さない': [['    finally\n', '    catch (InvalidOperationException)\n    {\n    }\n    finally\n']],
     },
     right: {
+      '始める前に遅れた': [['    await ovens.WaitAsync(token);\n', late + '    await ovens.WaitAsync(token);\n']],
       '捕まえて投げ直す形にした': [['        await bake();\n', '        await bake();\n        ovens.Release();\n'], ['    finally\n    {\n        ovens.Release();\n    }', '    catch\n    {\n        ovens.Release();\n        throw;\n    }']],
     },
   },
@@ -78,6 +83,7 @@ const exercises = {
       'MakeAsync からも投げた': [['writer.Complete(ex);', 'writer.Complete(ex);\n        throw;']],
     },
     right: {
+      '始める前に遅れた': [['    try\n    {\n        foreach (string bread in breads)', late + '    try\n    {\n        foreach (string bread in breads)']],
       '失敗を変数に入れ、最後に 1 回だけ知らせた': [
         ['    try\n    {\n        foreach (string bread in breads)', '    Exception? failure = null;\n    try\n    {\n        foreach (string bread in breads)'],
         ['        writer.Complete();\n', ''],
@@ -101,8 +107,10 @@ const exercises = {
 `]],
       '全部の店へ一度に尋ねた': [[handOut, '    return await Task.WhenAll(shops.Select(AskAsync));\n']],
       '1 店ずつ尋ねた': [['MaxDegreeOfParallelism = limit', 'MaxDegreeOfParallelism = 1']],
+      '同時に尋ねる数を 2 に決めた': [['MaxDegreeOfParallelism = limit', 'MaxDegreeOfParallelism = 2']],
     },
     right: {
+      '始める前に遅れた': [[handOut, late + handOut]],
       'SemaphoreSlim で絞った': [[handOut, `    using var seats = new SemaphoreSlim(limit, limit);
     return await Task.WhenAll(shops.Select(async shop =>
     {
@@ -128,17 +136,22 @@ function rewrite(solution, edits) {
   }, solution);
 }
 
+// 正しい答えは 1 秒ほどで終わる。遅れを足した別解と、混んだ PC の起動の遅れにも余裕を持たせる。
+const runLimit = 20_000;
+
 async function grade(exercise, answer) {
   const build = await answer.build();
   assert.ok(build.ok, build.log);
-  const result = await answer.run();
-  assert.equal(result.timedOut, false, '終わらない答案です。');
-  return { ...result, correct: result.ok && gradeOutput(await read(`${exercise}.out`), result.stdout).correct };
+  const result = await answer.run({ timeout: runLimit });
+  const correct = result.ok && !result.timedOut && gradeOutput(await read(`${exercise}.out`), result.stdout).correct;
+  return { ...result, correct };
 }
 
 before(() => batch.compile());
 after(() => batch.cleanup());
 
+// 終わらない答案が制限時間まで待つので、答案はいくつか同時に動かす。
+describe('演習の答案', { concurrency: 4 }, () => {
 for (const [exercise, { wrong, right }] of Object.entries(exercises)) {
   const solution = batch.add(() => read(`${exercise}.cs`));
   test(`${exercise}: 解答は合格`, async () => {
@@ -161,7 +174,9 @@ for (const [exercise, { wrong, right }] of Object.entries(exercises)) {
     test(`${exercise}: 不合格になる — ${name}`, async () => {
       const result = await grade(exercise, answer);
       assert.equal(result.correct, false, 'この間違いでも合格します。違いが出力に表れる入力を選んでください。');
-      if (!result.ok) assert.match(result.log, /Unhandled exception/, result.log);
+      // 終わらない答案のほかは、例外で止まったときだけ、正常に終わらなくてよい。
+      if (!result.ok && !result.timedOut) assert.match(result.log, /Unhandled exception/, result.log);
     });
   }
 }
+});

@@ -1,6 +1,12 @@
-そのまま await、届くのは後
-  紙 1 枚、続きは受付箱の係
-ConfigureAwait(false)、届くのは後
-  紙 0 枚、続きは受付箱の外
-ConfigureAwait(false)、もう届いている
-  紙 0 枚、続きは受付箱の係
+1. そのまま await
+  部品: 後から届く
+  受付箱の紙: 1 枚
+  続きの時の受付箱: あり
+2. ConfigureAwait(false)
+  部品: 後から届く
+  受付箱の紙: 0 枚
+  続きの時の受付箱: なし
+3. ConfigureAwait(false)
+  部品: もう届いている
+  受付箱の紙: 0 枚
+  続きの時の受付箱: あり

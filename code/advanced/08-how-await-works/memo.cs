@@ -4,7 +4,8 @@ var parts = new TaskCompletionSource<string>();
 var memo = new RepairMemo(parts.Task);
 
 memo.MoveNext();
-Console.WriteLine($"店長: 別の自転車を見る。次は手順 {memo.Step}");
+Console.WriteLine("店長: 別の自転車を見る");
+Console.WriteLine($"次の手順の番号: {memo.Step}");
 
 parts.SetResult("チェーン");
 Console.WriteLine($"代金 {await memo.Finished} 円");

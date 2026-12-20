@@ -1,11 +1,17 @@
 var ovens = new SemaphoreSlim(1, 1);   // 窯は 1 つ
 
 // 確かめる側。書き換えない
-var baked = new TaskCompletionSource();
-Task first = BakeAsync("食パン", () => baked.Task, CancellationToken.None);
+var inOven = new TaskCompletionSource();   // 食パンを窯に入れた合図
+var baked = new TaskCompletionSource();    // 食パンが焼けた合図
+Task first = BakeAsync("食パン", () =>
+{
+    inOven.SetResult();
+    return baked.Task;
+}, CancellationToken.None);
+await inOven.Task;
 Console.WriteLine($"空いている窯 {ovens.CurrentCount}");
 
-// 窯が空くのを待っている間に、取りやめる
+// 窯がふさがっている間に、取りやめる
 using var stop = new CancellationTokenSource();
 Task second = BakeAsync("メロンパン", () => Task.CompletedTask, stop.Token);
 stop.Cancel();
@@ -41,14 +47,9 @@ async Task BurnAsync()
     throw new InvalidOperationException("焦げた");
 }
 
-// 1 秒待っても終わらなければ、あきらめて知らせる
+// 終わるまで待って、結果を知らせる
 async Task ReportAsync(string bread, Task baking)
 {
-    if (await Task.WhenAny(baking, Task.Delay(1000)) != baking)
-    {
-        Console.WriteLine($"{bread}: 終わらない");
-        return;
-    }
     try
     {
         await baking;

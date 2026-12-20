@@ -29,19 +29,14 @@ async Task CheckAsync(string name, IEnumerable<string> breads)
     var belt = Channel.CreateBounded<string>(1);
     Task making = MakeAsync(belt.Writer, breads);
 
-    // 終わりの合図を 1 秒待っても来なければ、あきらめる
-    using var limit = new CancellationTokenSource(1000);
+    // 終わりの合図が来るまで取り続ける
     try
     {
-        await foreach (string bread in belt.Reader.ReadAllAsync(limit.Token))
+        await foreach (string bread in belt.Reader.ReadAllAsync())
         {
             Console.WriteLine($"  並べる: {bread}");
         }
         Console.WriteLine("  予定どおり終わり");
-    }
-    catch (OperationCanceledException)
-    {
-        Console.WriteLine("  終わりの合図が来ない");
     }
     catch (InvalidOperationException ex)
     {

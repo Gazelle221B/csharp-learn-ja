@@ -1,7 +1,9 @@
 var register = new SemaphoreSlim(1, 1);   // レジは 1 つ
 
-Console.WriteLine($"守らない: {await SellTwiceAsync(false)}");
-Console.WriteLine($"守る: {await SellTwiceAsync(true)}");
+Console.WriteLine("守らない");
+Console.WriteLine($"  {await SellTwiceAsync(false)}");
+Console.WriteLine("守る");
+Console.WriteLine($"  {await SellTwiceAsync(true)}");
 
 async Task<string> SellTwiceAsync(bool guard)
 {

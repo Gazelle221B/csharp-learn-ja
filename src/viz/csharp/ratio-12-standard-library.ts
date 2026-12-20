@@ -295,15 +295,16 @@ export const immutableTextTimeDiagrams = {
 
 export const httpJsonDiagrams = {
   pageSteps: {
-    summary: '尋ねた後の進み方です。返事が来たら番号と本文を確かめ、来なければ待つのをやめて、理由を分けます。',
+    summary: '1 回の問い合わせの進み方です。先に待つ長さを決めてから尋ねます。成功なら本文を読んで値を確かめ、失敗なら理由を調べて見分けます。',
     rows: [
-      [{ id: 'ask', label: '空模様を尋ねる', tone: 'reference' }],
-      [{ id: 'yes', label: '返事が来た' }, { id: 'no', label: '返事が来ない' }],
-      [{ id: 'y1', label: '断りの返事か', detail: '先に確かめる', tone: 'value' }, { id: 'n1', label: '待つ長さを決める', detail: '過ぎたらやめる', tone: 'value' }],
-      [{ id: 'y2', label: '届いた文字を読む' }, { id: 'n2', label: 'やめた理由を分ける' }],
+      [{ id: 'limit', label: '待つ長さを決める', detail: '過ぎたらやめる', tone: 'value' }],
+      [{ id: 'ask', label: '空模様を問い合わせる', tone: 'reference' }],
+      [{ id: 'ok', label: '成功した', detail: '成功の番号が来た' }, { id: 'ng', label: '失敗した', detail: '断り・時間切れなど' }],
+      [{ id: 'read', label: '本文を読む', tone: 'success' }, { id: 'why', label: '理由を調べる', tone: 'danger' }],
+      [{ id: 'check', label: '値を確かめる', detail: '雲の量が範囲内か', tone: 'value' }, { id: 'kind', label: '理由を見分ける', detail: '断られたのか\n待ちきれなかったのか' }],
       [{ id: 'decide', label: '観望会を開くかを決める', tone: 'success' }],
     ],
-    edges: [['ask', 'yes'], ['ask', 'no'], ['yes', 'y1'], ['no', 'n1'], ['y1', 'y2'], ['n1', 'n2'], ['y2', 'decide'], ['n2', 'decide']],
+    edges: [['limit', 'ask'], ['ask', 'ok'], ['ask', 'ng'], ['ok', 'read'], ['ng', 'why'], ['read', 'check'], ['why', 'kind'], ['check', 'decide'], ['kind', 'decide']],
   },
   urlParts: {
     summary: 'このページで使う宛先を 3 つに分けて読みます。やり取りの決まり、相手、尋ねたい物が並んでいます。',
