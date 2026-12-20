@@ -17,7 +17,7 @@ async Task<string> AskAsync(string page)
     }
     catch (HttpRequestException)
     {
-        return "返事そのものが届かない";
+        return "例外に番号が付いていない";
     }
 }
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { concepts } from '../src/data/concepts.mjs';
-import { checkLessons, loadLessons, orderLessons } from './check-concepts.mjs';
+import { checkLessons, loadLessons, orderLessons, usedConcepts } from './check-concepts.mjs';
 import { buildNavigationData, teachingTargets } from './navigation-data.mjs';
 import { parseLesson } from './concept-sources.mjs';
 
@@ -241,4 +241,40 @@ test('new path teaching locations and scoped prerequisite links resolve to expla
   const studio = byPage.get('unity-studio/03-input').prior;
   assert.equal(studio.filter(({ concept }) => concept.id === 'fixed-update').length, 1);
   assert.equal(studio.find(({ concept }) => concept.id === 'fixed-update').target.slug, 'game-patterns/01-game-loop');
+});
+
+test('finds TimeSpan on its own in both the Unity track and the C# path', () => {
+  const use = fence('TimeSpan delay = default;');
+  const registry = concepts.filter(({ id }) => ['date-and-time-types', 'clock-time'].includes(id));
+  const taught = 'advanced/06-immutable-text-and-time';
+  const clock = 'unity/basics/01-game-objects-and-scripts';
+  const ordered = {
+    path: [lesson('get-started/early', use), lesson(taught, use), lesson('advanced/07-http-and-json', use)],
+    course: [lesson('course/week0', use)],
+    unity: [lesson('unity', use), lesson(clock, use), lesson('unity/basics/02-building-a-graph', use)],
+  };
+  assert.deepEqual(checkLessons(ordered, registry).findings.map(({ page, concept, status }) => [page, concept, status]), [
+    ['get-started/early', 'date-and-time-types', 'early'],
+    ['course/week0', 'date-and-time-types', 'missing-track'],
+    ['unity', 'clock-time', 'early'],
+  ]);
+  const clockTime = registry.filter(({ id }) => id === 'clock-time');
+  const used = (page, track) => [...usedConcepts(page, track, clockTime, new Map())];
+  assert.deepEqual(used(ordered.unity[2], 'unity'), ['clock-time']);
+  assert.deepEqual(used(ordered.path[2], 'path'), []);
+});
+
+test('finds the HTTP timeout check by the type of InnerException, not by the type name alone', () => {
+  const registry = concepts.filter(({ id }) => id === 'http-timeout');
+  const ordered = {
+    path: [
+      lesson('get-started/filter', fence('catch (OperationCanceledException ex) when (ex.InnerException is TimeoutException) { }'), 1),
+      lesson('get-started/pattern', fence('if (ex is { InnerException: TimeoutException }) { }'), 2),
+      lesson('get-started/other', fence('throw new TimeoutException();\ncatch (TimeoutException) { }'), 3),
+      lesson('get-started/quiz', '<Quiz questions={[{q:"問題", choices:["`TimeoutException`","いいえ"], explain:"違います"}]} />', 4),
+      lesson('advanced/07-http-and-json'),
+    ],
+    course: [], unity: [],
+  };
+  assert.deepEqual(checkLessons(ordered, registry).findings.map(({ page }) => page), ['get-started/filter', 'get-started/pattern']);
 });

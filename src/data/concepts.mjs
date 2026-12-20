@@ -248,6 +248,8 @@ const unity = {
 
 // peek contains only exact inline-code spellings found in the lessons.
 // An empty array leaves concepts with no distinctive code spelling to terms.
+// trackCode は、その列(path・course・unity)のページだけで使う検出です。同じ書き方を、
+// 学習パスでは別の概念として教えるときに使います。
 function concept(id, name, introducedIn, peek, code = [], terms, preview) {
   return { id, name, introducedIn, peek, code, ...(terms && { terms }), ...(preview && { preview }) };
 }
@@ -432,7 +434,8 @@ export const concepts = [
   concept('date-time-offset', 'DateTimeOffset と UTC', { path: path.standardTypes }, ['DateTimeOffset', 'DateTimeOffset.UtcNow'], [/\bDateTimeOffset\b/], ['協定世界時']),
   concept('http-client', 'HttpClient', { path: path.http }, ['HttpClient', 'GetStringAsync'], [/\bnew\s+HttpClient\b/]),
   concept('http-status-code', '状態コードと HttpRequestException', { path: path.http }, ['IsSuccessStatusCode', 'HttpRequestException'], [/\bIsSuccessStatusCode\b|\bHttpRequestException\b/]),
-  concept('http-timeout', '時間切れと取りやめ', { path: path.http }, ['TimeoutException'], [/\bis\s+TimeoutException\b/]),
+  // 対象は HTTP の時間切れの判定。型名だけでは、ほかの例外の話と区別できないので検出しない。
+  concept('http-timeout', 'HTTP の時間切れの判定(InnerException の型を調べる)', { path: path.http }, ['TimeoutException'], [/\bInnerException\s*(?:is|:)\s*TimeoutException\b/]),
   concept('json-deserialize', 'JsonSerializer で型に直す', { path: path.http }, ['JsonSerializer.Deserialize', 'JsonSerializerOptions'], [/\bJsonSerializer\s*\.\s*Deserialize\b/]),
   concept('json-missing-values', '欠けた項目と null の確認', { path: path.http }, ['RespectNullableAnnotations = true'], [/\bRespectNullableAnnotations\b/]),
   concept('shell', 'シェルとターミナル', { path: ms.shell }, ['echo']),
@@ -575,7 +578,9 @@ export const concepts = [
   concept('component', 'コンポーネント・MonoBehaviour・SerializeField', { unity: unity.clock }, ['MonoBehaviour', 'UnityEngine.MonoBehaviour', '[SerializeField]'], [/\bMonoBehaviour\b|\[\s*SerializeField\b/], ['コンポーネント']),
   concept('transform', 'Transform・座標・親子関係・Quaternion.Euler', { unity: unity.clock }, ['Transform', 'localRotation', 'localPosition', 'Quaternion.Euler', 'Quaternion.Euler(x, y, z)'], [/\bTransform[ \t]+\w+|\.\s*local(?:Position|Rotation|Scale)\b|\bQuaternion\s*\.\s*Euler\b/], ['ローカル座標', 'ワールド座標']),
   concept('awake-update', 'Awake・Update とフレーム・Debug.Log', { unity: unity.clock }, ['Awake', 'Update', 'Debug.Log'], [/\bvoid[ \t]+(?:Awake|Update)\s*\(|\bDebug\s*\.\s*Log\b/]),
-  concept('clock-time', 'DateTime・TimeSpan', { unity: unity.clock }, ['DateTime.Now', 'System.DateTime.Now', 'DateTime.Now.TimeOfDay', 'TimeSpan', 'TotalHours', 'TotalMinutes', 'TotalSeconds'], [/\bDateTime\s*\.\s*(?:Now|UtcNow)\b/]),
+  // 学習パスの TimeSpan は date-and-time-types が調べる。
+  { ...concept('clock-time', 'DateTime・TimeSpan', { unity: unity.clock }, ['DateTime.Now', 'System.DateTime.Now', 'DateTime.Now.TimeOfDay', 'TimeSpan', 'TotalHours', 'TotalMinutes', 'TotalSeconds'], [/\bDateTime\s*\.\s*(?:Now|UtcNow)\b/]),
+    trackCode: { unity: [/\bTimeSpan[ \t]+\w+/] } },
   concept('instantiate', 'Instantiate・SetParent・Vector3 による配置', { unity: unity.graph }, ['Instantiate', 'Instantiate(pointPrefab)', 'SetParent(transform, false)', 'Vector3', 'Vector3.right', 'new Vector3(…)'], [/\bInstantiate\s*\(|\.\s*SetParent\s*\(|\bnew[ \t]+Vector3\s*\(|\bVector3\s*\.\s*\w+/]),
   concept('graph-math', 'Mathf.Sin・PI と Time.time', { unity: unity.graph }, ['Mathf.Sin', 'Mathf.PI', 'Time.time'], [/\bMathf\s*\.\s*(?:Sin|PI)\b|\bTime\s*\.\s*time\b/]),
   concept('mesh', 'メッシュ・Shader Graph・HLSL', { unity: unity.graph }, ['Mesh', 'surfaceData.albedo'], [/\bMesh[ \t]+\w+(?=[ \t]*[;=,])/], ['メッシュ', 'Shader Graph', 'HLSL']),

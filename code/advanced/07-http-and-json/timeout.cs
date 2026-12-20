@@ -29,6 +29,7 @@ async Task<string> AskAsync(HttpClient client, CancellationToken token)
     {
         return "時間切れになった";
     }
+    // どちらでもない例外は捕まえず、呼んだ側へそのまま渡す
 }
 
 // いつまでも返事をしない届け係。中止の合図だけは聞く

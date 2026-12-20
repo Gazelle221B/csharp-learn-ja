@@ -10,6 +10,7 @@ var options = new JsonSerializerOptions(JsonSerializerDefaults.Web)
 Show("""{"place":"North","cloud":20}""");
 Show("""{"place":"North"}""");
 Show("""{"place":null,"cloud":20}""");
+Show("null");
 Show("""{"place":"North","cloud":20,"note":"霧"}""");
 
 void Show(string json)
@@ -17,7 +18,12 @@ void Show(string json)
     try
     {
         SkyReport? report = JsonSerializer.Deserialize<SkyReport>(json, options);
-        Console.WriteLine($"雲 {report?.Cloud} % / メモ {report?.Note ?? "なし"}");
+        if (report is null)
+        {
+            Console.WriteLine("中身がない");
+            return;
+        }
+        Console.WriteLine($"雲 {report.Cloud} % / メモ {report.Note ?? "なし"}");
     }
     catch (JsonException)
     {

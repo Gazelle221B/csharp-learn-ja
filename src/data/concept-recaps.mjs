@@ -809,18 +809,18 @@ export const conceptRecaps = {
     heading: { path: "DateTimeOffset — 場所の違う時計をそろえる" },
   },
   "http-client": {
-    recap: "ほかのコンピューターへ問い合わせを送る窓口です。問い合わせのたびに作らず、使い回します。",
+    recap: "ほかのコンピューターへ問い合わせを送る窓口です。new HttpClient() を問い合わせのたびに書かず、1 つを使い回します。",
     example: "string answer = await client.GetStringAsync(url);",
     heading: { path: "HttpClient は使い回す" },
   },
   "http-status-code": {
-    recap: "返事の番号が 200〜299 なら成功です。例外の StatusCode が null なら、返事を受け取れていません。",
+    recap: "返事の番号が 200〜299 なら成功です。例外の StatusCode が null なら番号が付いていません。回線の不通はその一例です。",
     example: "if (!response.IsSuccessStatusCode) { return \"失敗\"; }",
     heading: { path: "失敗を 2 つに分ける" },
   },
   "http-timeout": {
-    recap: "どちらも取り消しの例外で届きます。自分の合図が取り消し済みなら取りやめ、そうでなければ時間切れと分けます。",
-    example: "catch (OperationCanceledException) when (token.IsCancellationRequested)",
+    recap: "時間切れも取りやめも、取り消しの例外です。自分の合図と中の TimeoutException を見て、違えば呼んだ側へ渡します。",
+    example: "bool timedOut = ex.InnerException is TimeoutException;",
     heading: { path: "待つのをやめる — 時間切れと取りやめ" },
   },
   "json-deserialize": {
@@ -829,7 +829,7 @@ export const conceptRecaps = {
     heading: { path: "JsonSerializer — 届いた文字を型に直す" },
   },
   "json-missing-values": {
-    recap: "既定では欠けた項目を例外にしません。欠けを断るなら required、書いてある null を断るなら設定を加えます。",
+    recap: "既定では欠けた項目を例外にしません。欠けを断るなら required、? のない項目に書かれた null を断るなら設定を加えます。",
     example: "public required int Cloud { get; init; }",
     heading: { path: "欠けた項目と null を見つける" },
   },

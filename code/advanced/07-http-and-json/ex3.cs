@@ -9,6 +9,16 @@ Console.WriteLine(await AskAsync("tonight", untouched.Token));
 Console.WriteLine(await AskAsync("mountain", untouched.Token));
 Console.WriteLine(await AskAsync("silent", untouched.Token));
 
+// どちらの理由でもない中止。例外がここまで届けばよい
+try
+{
+    Console.WriteLine(await AskAsync("closed", untouched.Token));
+}
+catch (OperationCanceledException)
+{
+    Console.WriteLine("ほかの理由で中止");
+}
+
 using var stop = new CancellationTokenSource();
 stop.Cancel();
 Console.WriteLine(await AskAsync("tonight", stop.Token));
@@ -21,13 +31,13 @@ async Task<string> AskAsync(string page, CancellationToken token)
     }
     catch (HttpRequestException)
     {
-        return "つながらない";
+        return "問い合わせに失敗";
     }
     catch (OperationCanceledException) when (token.IsCancellationRequested)
     {
         return "取りやめた";
     }
-    catch (OperationCanceledException)
+    catch (OperationCanceledException ex) when (ex.InnerException is TimeoutException)
     {
         return "時間切れ";
     }
@@ -42,6 +52,10 @@ class FakeSky : HttpMessageHandler
         if (path == "/mountain")
         {
             throw new HttpRequestException("回線につながらない");
+        }
+        if (path == "/closed")
+        {
+            throw new OperationCanceledException("届け係が中止した");
         }
         if (path == "/silent")
         {

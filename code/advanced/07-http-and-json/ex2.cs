@@ -9,7 +9,9 @@ var options = new JsonSerializerOptions(JsonSerializerDefaults.Web)
 
 Console.WriteLine(Read("""{"star":"Vega","seats":4}"""));
 Console.WriteLine(Read("""{"star":"Vega"}"""));
+Console.WriteLine(Read("""{"seats":4}"""));
 Console.WriteLine(Read("""{"star":null,"seats":4}"""));
+Console.WriteLine(Read("null"));
 Console.WriteLine(Read("""{"star":"Vega","seats":0,"guide":"アキ"}"""));
 
 string Read(string json)
@@ -17,7 +19,11 @@ string Read(string json)
     try
     {
         Booking? booking = JsonSerializer.Deserialize<Booking>(json, options);
-        return $"{booking?.Star} {booking?.Seats} 席 案内 {booking?.Guide ?? "未定"}";
+        if (booking is null)
+        {
+            return "受け取れない";
+        }
+        return $"{booking.Star} {booking.Seats} 席 案内 {booking.Guide ?? "未定"}";
     }
     catch (JsonException)
     {

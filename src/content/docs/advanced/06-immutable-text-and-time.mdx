@@ -228,6 +228,10 @@ C# では、別の型で表せます。
 - **`TimeSpan`**: 長さ。[キャンセル](../../async-and-resources/03-async-streams-and-cancellation/)で、待つ長さを渡したときの型です。
 - **`DateTime`**: 日付と時刻の組。
 
+日付と時刻の書式は、カルチャの影響を受けます。
+タイの設定で `yyyy` を使うと、2027 年が `2570` と表示されます。時刻の `:` が `.` に変わる設定もあります。
+[小数の表示](../../types/07-equality-and-operators/)で使った `FormattableString.Invariant` で囲むと、どの設定でも同じ表示になります。
+
 <Run src="advanced/06-immutable-text-and-time/calendar.cs" />
 
 22:30 に 150 分を足すと、0 時を越えて 01:00 になります。`TimeOnly` は日付を持たないので、01:00 という結果だけでは、次の日になったことが分かりません。
@@ -284,6 +288,7 @@ C# では、別の型で表せます。
   ],
 }} />
 
+UTC とパリの行も、`FormattableString.Invariant` で表示の形をそろえています。
 `ToUniversalTime()` は UTC の時計で、`ToOffset(...)` は指定したずれの時計で読み直します。
 指している瞬間は変わりません。変わるのは時計の数字です。
 

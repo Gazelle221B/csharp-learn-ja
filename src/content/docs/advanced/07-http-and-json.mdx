@@ -12,7 +12,7 @@ module:
   level: 上級
   objectives:
     - HttpClient を使い回し、問い合わせの返事を受け取れる
-    - 状態コードを見て、断りの返事と届かない返事を分けられる
+    - 状態コードを見て、断りの返事とほかの失敗を分けられる
     - 時間切れと、自分で取りやめた場合を分けられる
     - JsonSerializer で、JSON と C# の型を行き来できる
     - 欠けた項目と null を、JSON を読む時点で見つけられる
@@ -54,11 +54,18 @@ import { httpJsonDiagrams } from '../../../viz/csharp/ratio-12-standard-library'
 手元のメソッドを呼ぶのと違い、返事は遅れることも、届かないこともあります。
 そこで、失敗したときの動きまで先に決めておきます。
 
-## 最小の例 — HttpClient で一度尋ねる
+## HttpClient で尋ねる
+
+### 最小の例 — HttpClient で一度尋ねる
 
 **`HttpClient`** は、問い合わせを送る窓口です。
 `GetStringAsync` に URL を渡すと、返事の本文を文字列で受け取れます。
 返事を待つので、[`await`](../../async-and-resources/02-async-await/) を付けます。
+
+次のコードで読むのは、`class` より上の数行だけで足ります。
+下の `class FakeSky` は、練習用の返事を作る部分です。まず、上の問い合わせだけを読んでください。
+
+<ConceptDiagram diagram={httpJsonDiagrams.whereToRead} />
 
 <Run src="advanced/07-http-and-json/first-get.cs" />
 
@@ -71,11 +78,10 @@ import { httpJsonDiagrams } from '../../../viz/csharp/ratio-12-standard-library'
 `FakeSky` は、`HttpMessageHandler` という標準の届け係を[継承](../../oop/05-inheritance/)したクラスです。
 `SendAsync` は、問い合わせが来たときに呼ばれ、返事を作ります。
 本物の相手へ尋ねるときは `FakeSky` を渡さず、`new HttpClient()` と書きます。
-先に読むのは、ファイルの上のほうにある尋ねる側のコードです。
 
-## HttpClient は使い回す
+### HttpClient は使い回す
 
-窓口を問い合わせのたびに作ると、どうなるでしょうか。
+`new HttpClient()` を問い合わせのたびに書くと、届け係も毎回新しくなります。
 次の例は、届け係が何人作られたかを数えます。
 
 <Run src="advanced/07-http-and-json/reuse.cs" />
@@ -83,7 +89,7 @@ import { httpJsonDiagrams } from '../../../viz/csharp/ratio-12-standard-library'
 <ConceptDiagram diagram={httpJsonDiagrams.reuseClient} />
 
 本物の届け係は、相手とのつながりを準備し、次の問い合わせでも使えるように取っておきます。
-`HttpClient` を毎回作って片付けると、その準備もやり直しです。
+`new HttpClient()` で届け係ごと毎回作って片付けると、その準備もやり直しです。
 短い間に何度も繰り返すと、PC から外へ出る通り道が足りなくなり、新しくつなげないことがあります。
 
 そこで、1 つ作って使い回します。
@@ -106,11 +112,14 @@ static readonly HttpClient client = new(new SocketsHttpHandler
 ```
 
 Web アプリなどでは、`IHttpClientFactory` に窓口作りを任せる方法もあります。
+この方法なら、窓口を毎回受け取っても、中の届け係は使い回せます。上の図の「3 回準備する」には当たりません。
 任せる設計の考え方は、後の[要望から設計する実習](../../design-lab/05-factory/)で扱います。
 
 </details>
 
-## 状態コード — 返事の番号を先に見る
+## 返事を使えないときを見分ける
+
+### 状態コード — 返事の番号を先に見る
 
 返事には、結果を表す 3 桁の番号が付いています。これを**状態コード**と呼びます。
 番号も見たいときは、`GetAsync` で返事を丸ごと受け取ります。
@@ -121,11 +130,14 @@ Web アプリなどでは、`IHttpClientFactory` に窓口作りを任せる方�
 
 `200` は成功、`404` は「その宛先には何もない」、`503` は「いまは応じられない」という返事です。
 `IsSuccessStatusCode` は、番号が 200〜299 のとき `true` になります。
-`GetAsync` は、404 の返事でも例外を投げません。番号を見るのは、呼んだ側の仕事です。
+`201` のように 200 でない成功もあるので、`200` と等しいかだけで決めないようにします。
+
+`GetAsync` は、404 という番号自体では例外を投げません。番号を見るのは、呼んだ側の仕事です。
+相手へつながらないときなどは、`GetAsync` でも例外が届きます。
 
 番号のもっと詳しい使い分けは、後の [HTTP で注文の往復を読む](../../web-apps/03-http/)で学びます。
 
-## 失敗を 2 つに分ける
+### 失敗を 2 つに分ける
 
 `GetStringAsync` は本文だけを返すので、番号を渡す場所がありません。
 その代わり、番号が 200〜299 でなければ `HttpRequestException` という[例外](../../control-flow/07-exceptions/)を投げます。
@@ -137,11 +149,14 @@ Web アプリなどでは、`IHttpClientFactory` に窓口作りを任せる方�
 
 <ConceptDiagram diagram={httpJsonDiagrams.twoFailures} />
 
-2 つは `StatusCode` で分けられます。
-この例では、断りの返事が来たなら番号が入り、返事を受け取れなければ `null` です。
-404 なら宛先を見直し、つながらないなら回線を確かめる、と次の行動も変わります。
+例外の `StatusCode` に番号があれば、断りの返事が理由です。404 なら、宛先を見直します。
+`null` は、**例外に状態コードが付いていない**という意味です。回線につながらないのは、その一例です。
 
-## 待つのをやめる — 時間切れと取りやめ
+ほかの理由でも `null` になります。
+たとえば、受け取る量の上限 `MaxResponseContentBufferSize` を本文が超えると、返事が来ていても番号は付きません。
+`null` だけで「返事が届かなかった」と決めず、例外の `Message` も読んで原因を探します。
+
+### 待つのをやめる — 時間切れと取りやめ
 
 返事が来ないまま、ずっと待つわけにはいきません。
 `HttpClient` の `Timeout` は、1 回の問い合わせを待つ長さの上限です。既定は 100 秒です。
@@ -149,34 +164,41 @@ Web アプリなどでは、`IHttpClientFactory` に窓口作りを任せる方�
 
 <Run src="advanced/07-http-and-json/timeout.cs" />
 
-<Viz id="step-diagram" caption="どちらも同じ種類の例外で届きます。自分の合図を見て、やめた理由を分けます。" props={{
+<Viz id="step-diagram" caption="同じ種類の例外が届きます。2 つの印を別々に確かめて、やめた理由を分けます。" props={{
   title: '待つのをやめた理由を見分ける',
-  summary: '返事が来ないまま上限の50ミリ秒がたつと、自分の合図は出ていないのに例外が届くので、時間切れです。stop.Cancelを呼んだときは自分の合図が出ているので、取りやめです。',
+  summary: '上限の50ミリ秒がたった例外は、自分の合図が出ておらず、中にTimeoutExceptionがあるので時間切れです。stop.Cancelを呼んだときは、自分の合図が出ているので取りやめです。どちらの印もなければ、理由を決めずに呼んだ側へ渡します。',
   rows: [
     [{ id: 'ask', label: '問い合わせ', detail: '返事を待つ', tone: 'value' }],
-    [{ id: 'limit', label: '上限の長さ', detail: '50 ミリ秒' }, { id: 'stop', label: '自分の合図', detail: 'まだ出していない' }],
+    [{ id: 'limit', label: '窓口の上限', detail: '50 ミリ秒' }, { id: 'stop', label: '自分の合図', detail: 'まだ出していない' }],
     [{ id: 'error', label: '届いた例外', detail: 'まだない', tone: 'warning' }],
+    [{ id: 'mine', label: '自分の合図は取り消し済み？', detail: '?' }, { id: 'inner', label: '中は TimeoutException？', detail: '?' }],
     [{ id: 'why', label: 'やめた理由', detail: 'まだ分からない', tone: 'success' }],
   ],
-  edges: [['ask', 'limit'], ['ask', 'stop'], ['limit', 'error'], ['stop', 'error'], ['error', 'why']],
+  edges: [['ask', 'limit'], ['ask', 'stop'], ['limit', 'error'], ['stop', 'error'], ['error', 'mine'], ['error', 'inner'], ['mine', 'why'], ['inner', 'why']],
   steps: [
     { note: '問い合わせを送りました。相手は返事をしません。', active: ['ask'] },
     { note: '1 つ目の窓口は上限が 50 ミリ秒です。たつと、待つのをやめて例外が届きます。', active: ['limit', 'error'], values: { limit: '50 ミリ秒がたった', error: '取り消しの例外' } },
-    { note: '自分の合図は出していません。だから、理由は時間切れです。', active: ['stop', 'why'], values: { limit: '50 ミリ秒がたった', error: '取り消しの例外', why: '時間切れ' } },
-    { note: '2 つ目の窓口の上限は 100 秒です。今度は、待っている間に stop.Cancel() を呼びます。', active: ['ask', 'stop'], values: { limit: '100 秒', stop: '出した' } },
-    { note: '同じ種類の例外が届きます。自分の合図が出ているので、理由は自分の取りやめです。', active: ['stop', 'error', 'why'], values: { limit: '100 秒', stop: '出した', error: '取り消しの例外', why: '自分で取りやめた' } },
+    { note: '自分の合図は出していません。例外の中に TimeoutException があるので、時間切れです。', active: ['mine', 'inner', 'why'], values: { limit: '50 ミリ秒がたった', error: '取り消しの例外', mine: 'いいえ', inner: 'はい', why: '時間切れ' } },
+    { note: '2 つ目の窓口の上限は 100 秒です。今度は、待っている間に stop.Cancel() を呼びます。', active: ['stop', 'error'], values: { limit: '100 秒', stop: '出した', error: '取り消しの例外' } },
+    { note: '自分の合図が取り消し済みなので、自分の取りやめです。', active: ['mine', 'why'], values: { limit: '100 秒', stop: '出した', error: '取り消しの例外', mine: 'はい', inner: '見なくてよい', why: '自分で取りやめた' } },
+    { note: 'どちらも「いいえ」の例外が届くこともあります。理由を決め付けず、呼んだ側へ渡します。', active: ['mine', 'inner', 'why'], values: { limit: 'まだ過ぎていない', error: '取り消しの例外', mine: 'いいえ', inner: 'いいえ', why: '決めずに渡す' } },
   ],
 }} />
 
 時間切れも取りやめも、`OperationCanceledException` で捕まえられます。
-先に自分の `token` を見て、取り消し済みなら自分の取りやめです。
-この例の時間切れは、例外の `InnerException` に `TimeoutException` が入っていることでも分かります。
+理由は、次の 2 つを別々に確かめて分けます。
 
-<ConceptDiagram diagram={httpJsonDiagrams.stopReasons} />
+- 自分の `token` が取り消し済みなら、自分の取りやめです。
+- 例外の `InnerException` が `TimeoutException` なら、`Timeout` の時間切れです。
+
+「自分の合図ではないから時間切れ」とは決められません。
+`client.CancelPendingRequests()` で、送っている途中の問い合わせをまとめて中止したときも、同じ種類の例外が届きます。
+この例は、どちらにも当てはまらない例外を捕まえません。呼んだ側へ、そのまま届きます。
 
 `Timeout` は、その窓口の問い合わせすべてに効きます。
 1 回だけ短く待ちたいときは、`CancellationTokenSource` に長さを渡し、その `Token` を使います。
 両方あるときは、先に来たほうで止まります。
+自分で決めた長さで止まったときは、自分の `token` が取り消し済みになります。
 
 <ConceptDiagram diagram={httpJsonDiagrams.shorterWins} />
 
@@ -188,7 +210,9 @@ Web アプリなどでは、`IHttpClientFactory` に窓口作りを任せる方�
 
 <ConceptDiagram diagram={httpJsonDiagrams.serverGoesOn} />
 
-## JsonSerializer — 届いた文字を型に直す
+## JSON を C# の型に直す
+
+### JsonSerializer — 届いた文字を型に直す
 
 相手のコンピューターが C# で動いているとは限りません。
 そこで、名前と値を並べた文字列でデータをやり取りします。
@@ -211,7 +235,7 @@ JSON の本文が `null` という文字だけなら、結果も `null` です�
 `dotnet new console` で作った普通のプロジェクトなら、既定の設定で同じ係が使われるので省けます。
 :::
 
-## オプション — 名前の違いをそろえる
+### オプション — 名前の違いをそろえる
 
 届く JSON では、項目の名前が小文字で始まることがよくあります。
 C# のプロパティは大文字で始めるので、`cloud` と `Cloud` がすれ違います。
@@ -226,13 +250,14 @@ C# のプロパティは大文字で始めるので、`cloud` と `Cloud` がす
 **`JsonSerializerOptions`** は、読み書きの決まりをまとめる物です。
 `JsonSerializerDefaults.Web` を渡すと、Web のやり取りでよく使う決まりになります。
 読むときは大文字と小文字を区別せず、書くときは `cloud` のように小文字で始めます。
+もう 1 つ、`"4"` のように引用符で囲まれた数字も、`int` などの数として読みます。
 
 <ConceptDiagram diagram={httpJsonDiagrams.webOptions} />
 
 オプションも、1 つ作って使い回します。
 読み書きのたびに新しく作ると、型を調べる準備をやり直すことがあるからです。
 
-## 欠けた項目と null を見つける
+### 欠けた項目と null を見つける
 
 名前がそろっても、中身が約束どおりとは限りません。
 4 通りの JSON を読ませて、どれが通るかを見ます。
@@ -247,12 +272,15 @@ C# のプロパティは大文字で始めるので、`cloud` と `Cloud` がす
 
 このまま使うと、曇りの夜に「快晴です」と知らせるかもしれません。
 
-<ConceptDiagram diagram={httpJsonDiagrams.missingOrNull} />
-
 2 つの約束を、型とオプションに書きます。
 
 - `required`: その項目が JSON に**なければ** `JsonException` になります。
 - `RespectNullableAnnotations = true`: `?` のないプロパティに `null` が**書いてあれば** `JsonException` になります。
+
+どちらも、型の中の項目についての約束です。
+本文全体が `null` だけなら例外は起きず、`Deserialize` の戻り値が `null` になります。これは `if` で断ります。
+
+<ConceptDiagram diagram={httpJsonDiagrams.missingOrNull} />
 
 <Run src="advanced/07-http-and-json/strict.cs" />
 
@@ -318,12 +346,14 @@ C# のプロパティは大文字で始めるので、`cloud` と `Cloud` がす
   ]}
 >
 `AskAsync` を完成させてください。番号が 404 なら `その案内はない` を返します。
-ほかの失敗の番号なら `いまは使えない` を返します。成功したときだけ本文を返します。
+ほかの失敗の番号なら `いまは使えない` を返します。
+成功の番号(200〜299)なら、どれでも本文を返します。`memo` の返事は 201 です。
 
 期待される出力:
 
 ```text
 月は東の空
+観測メモを作った
 いまは使えない
 その案内はない
 ```
@@ -338,17 +368,21 @@ C# のプロパティは大文字で始めるので、`cloud` と `Cloud` がす
   solution="advanced/07-http-and-json/ex2.cs"
   hints={[
     "欠けたら困るプロパティに required を付けます。仮の値 = \"\" は外します。",
-    "Deserialize と、結果を使う行を try に入れ、JsonException を捕まえます。"
+    "Deserialize と、結果を使う行を try に入れ、JsonException を捕まえます。",
+    "本文が null だけのときは例外が起きません。Deserialize の戻り値が null かを if で調べます。"
   ]}
 >
 予約の JSON を読む `Read` と、型 `Booking` を完成させてください。
 星の名前と席の数は、欠けていたら受け取れません。案内係は、書かれていなくても受け取ります。
-約束と違う JSON には `受け取れない` を返します。席の数が `0` と書いてある場合は、書き忘れではないので受け取ります。
+約束と違う JSON と、全体が `null` だけの JSON には `受け取れない` を返します。
+席の数が `0` と書いてある場合は、書き忘れではないので受け取ります。
 
 期待される出力:
 
 ```text
 Vega 4 席 案内 未定
+受け取れない
+受け取れない
 受け取れない
 受け取れない
 Vega 0 席 案内 アキ
@@ -359,23 +393,25 @@ Vega 0 席 案内 アキ
 
 <Exercise
   id="advanced-http-3"
-  title="返事がない理由を 3 つに分ける"
+  title="返事を使えない理由を 3 つに分ける"
   starter="advanced/07-http-and-json/ex3.starter.cs"
   solution="advanced/07-http-and-json/ex3.cs"
   hints={[
-    "つながらないときは HttpRequestException です。",
-    "取り消しの例外は 2 つに分けます。when (token.IsCancellationRequested) の付いた catch を先に書きます。"
+    "相手へつながらないときなど、問い合わせの失敗は HttpRequestException で届きます。",
+    "取り消しの例外には、when の付いた catch を 2 つ書きます。1 つは自分の token を、もう 1 つは InnerException の種類を調べます。"
   ]}
 >
 `AskAsync` を完成させてください。
-つながらなければ `つながらない`、自分の合図で止めたなら `取りやめた`、上限の長さを過ぎたなら `時間切れ` を返します。
+`HttpRequestException` なら `問い合わせに失敗`、自分の合図で止めたなら `取りやめた`、上限の長さを過ぎたなら `時間切れ` を返します。
+どれにも当てはまらない例外は捕まえず、呼んだ側へ渡します。`closed` への問い合わせで確かめます。
 
 期待される出力:
 
 ```text
 晴れ
-つながらない
+問い合わせに失敗
 時間切れ
+ほかの理由で中止
 取りやめた
 ```
 </Exercise>
@@ -387,7 +423,7 @@ Vega 0 席 案内 アキ
 <Quiz id="advanced-http-quiz" questions={[
   {
     q: "何日も動くプログラムが、1 分ごとに同じ相手へ問い合わせます。`HttpClient` はどう用意しますか。",
-    choices: ["問い合わせのたびに作って片付ける", "1 つを使い回し、つながりを取っておく長さも決める", "問い合わせる URL ごとに 1 つずつ作る"],
+    choices: ["問い合わせのたびに `new HttpClient()` で作って片付ける", "1 つを使い回し、つながりを取っておく長さも決める", "問い合わせる URL ごとに 1 つずつ作る"],
     answer: 1,
     explain: "使い回せば、つながりを毎回準備せずに済みます。長さを決めておくと、相手の引っ越しにも追い付けます。URL は問い合わせのときに渡せるので、URL ごとに分ける必要はありません。"
   },
@@ -395,13 +431,13 @@ Vega 0 席 案内 アキ
     q: "`GetAsync` で尋ねたら、404 の返事が来ました。何が起きますか。",
     choices: ["番号 404 の入った返事を受け取る", "`HttpRequestException` が投げられる", "戻り値が `null` になる"],
     answer: 0,
-    explain: "`GetAsync` は断りの返事もそのまま渡します。番号を見て自分で分けます。404 で例外を投げるのは、本文だけを返す `GetStringAsync` などです。"
+    explain: "`GetAsync` は、404 という番号自体では例外にせず、返事をそのまま渡します。番号を見て自分で分けます。404 で例外を投げるのは、本文だけを返す `GetStringAsync` などです。"
   },
   {
-    q: "`GetStringAsync` が `HttpRequestException` を投げ、`StatusCode` は `null` でした。何が分かりますか。",
-    choices: ["相手が 404 を返した", "成功したが、本文が空だった", "返事を最後まで受け取れていない"],
+    q: "`GetStringAsync` が `HttpRequestException` を投げ、`StatusCode` は `null` でした。正しい読み取り方はどれですか。",
+    choices: ["相手が 404 を返した", "成功したが、本文が空だった", "例外に番号が付いていない。理由はまだ 1 つに決まらない"],
     answer: 2,
-    explain: "断りの返事を受け取ったなら、その番号が入ります。成功して本文が空なら、例外ではなく空の文字列が返ります。"
+    explain: "404 で断られたなら、`StatusCode` に 404 が入ります。成功して本文が空なら、例外ではなく空の文字列が返ります。`null` になる理由は、回線につながらない、本文が大きすぎるなど、いくつもあります。"
   },
   {
     q: "`int Cloud` に `required` を付けずに `{\"place\":\"North\"}` を読みました。既定の読み方では `Cloud` はどうなりますか。",
@@ -413,19 +449,19 @@ Vega 0 席 案内 アキ
     q: "`required string Place` の項目に、`null` と書いてある JSON も断りたいとき、何を加えますか。",
     choices: ["`required` だけで足りる", "`JsonSerializerDefaults.Web` だけで足りる", "`RespectNullableAnnotations = true`"],
     answer: 2,
-    explain: "`required` が見るのは、項目があるかどうかです。`null` と書いてあれば、項目はあるので通ります。`JsonSerializerDefaults.Web` は主に名前の決まりを変える設定で、`null` は断りません。"
+    explain: "`required` が見るのは、項目があるかどうかです。`null` と書いてあれば、項目はあるので通ります。`JsonSerializerDefaults.Web` は、名前の決まりと、引用符で囲まれた数字の読み方を変える設定です。`null` は断りません。"
   }
 ]} />
 
 ## まとめ
 
 <Summary>
-- `HttpClient` は、問い合わせのたびに作らず使い回します。
-- `GetAsync` は断りの返事も渡すので、状態コードを見て分けます。
-- `HttpRequestException` の `StatusCode` に番号があれば断りの返事、`null` なら返事を受け取れていません。
-- 時間切れと自分の取りやめは、自分の `token` が取り消し済みかで分けます。
-- `JsonSerializer` は JSON と C# の型を行き来し、オプションで名前の決まりをそろえます。
-- 欠けた項目は `required`、書いてある `null` は `RespectNullableAnnotations` で見つけます。
+- `new HttpClient()` を問い合わせのたびに書かず、1 つを使い回します。毎回作ると、届け係のつながりの準備もやり直しです。
+- `GetAsync` は 404 という番号自体では例外にしません。状態コードを見て分けます。
+- `HttpRequestException` の `StatusCode` に番号があれば断りの返事です。`null` は番号が付いていないという意味で、回線の不通はその一例です。
+- 自分の取りやめは自分の `token`、時間切れは `InnerException` の `TimeoutException` で確かめます。どちらでもなければ、呼んだ側へ渡します。
+- `JsonSerializer` は JSON と C# の型を行き来し、オプションで名前や数字の読み方の決まりをそろえます。
+- 欠けた項目は `required`、`null` を許さないプロパティに書かれた `null` は `RespectNullableAnnotations` で見つけます。全体が `null` なら、戻り値を見て断ります。
 </Summary>
 
 発展の7ページを終えました。
