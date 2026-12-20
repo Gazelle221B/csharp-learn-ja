@@ -833,6 +833,53 @@ export const conceptRecaps = {
     example: "public required int Cloud { get; init; }",
     heading: { path: "欠けた項目と null を見つける" },
   },
+  "await-continuation": {
+    recap: "未完了なら、次の手順の番号と変数を控えて戻ります。終わると、登録した続きが番号の所から始まります。",
+    heading: { path: "続きを覚える — 手順の番号と変数を控える" },
+  },
+  "synchronization-context": {
+    recap: "await の続きを入れる受付箱です。画面のあるアプリにはあり、コンソールアプリには初めはありません。",
+    heading: { path: "SynchronizationContext — 続きを入れる受付箱" },
+  },
+  "configure-await": {
+    recap: "false なら、止まった後に受付箱へ戻らなくてよいと伝えます。別のスレッドへ移す命令ではありません。",
+    example: "await delivery.ConfigureAwait(false);",
+    heading: { path: "ConfigureAwait(false) — 受付箱へ戻らなくてよい" },
+  },
+  "async-local": {
+    recap: "流れごとに持つ値です。await の先へ付いていきますが、async メソッド内で入れ替えても呼んだ側へ戻りません。",
+    example: "var tag = new AsyncLocal<string?>();",
+    heading: { path: "値を運ぶ — AsyncLocal で流れごとに持つ" },
+  },
+  "value-task": {
+    recap: "すぐ返せる結果を軽く渡す型です。await は 1 回だけです。まず Task を選び、測って効果があれば使います。",
+    example: "int price = await PriceAsync(\"ベル\");",
+    heading: { path: "ValueTask — すぐ返せる結果を軽く渡す" },
+  },
+  "semaphore-slim": {
+    recap: "同時に入れる数を絞ります。WaitAsync で入り、使い終えたら finally の中の Release で場所を返します。",
+    example: "await ovens.WaitAsync();",
+    heading: { path: "SemaphoreSlim — 同時に入れる数を絞る" },
+  },
+  channel: {
+    recap: "作る側と使う側をつなぐベルトです。容量を決めると作りすぎを止められます。終わりは Complete で知らせます。",
+    example: "var belt = Channel.CreateBounded<string>(2);",
+    heading: { path: "Channel — 作る側と使う側をつなぐ" },
+  },
+  "thread-pool": {
+    recap: "使い回すスレッドの控室です。係員を止めて待つと、ほかの仕事が列で待たされます。待つなら await にします。",
+    heading: { path: "ThreadPool — 係員の控室を使い回す" },
+  },
+  "parallel-foreach-async": {
+    recap: "await のある処理は ForEachAsync で手分けします。ForEach に async を渡すと、終わるのを待ちません。",
+    example: "await Parallel.ForEachAsync(shops, options, AskAsync);",
+    heading: { path: "待つ仕事は ForEachAsync" },
+  },
+  plinq: {
+    recap: "LINQ の計算を手分けします。速くなるとは限りません。元の順番が要るなら AsOrdered も付けます。",
+    example: "int count = numbers.AsParallel().Count(IsPrime);",
+    heading: { path: "重い計算を手分けする — PLINQ" },
+  },
   shell: {
     recap: 'シェルは打った 1 行を空白で区切り、最初の言葉の名前のコマンドを動かします。" で囲むと 1 つの言葉です。',
     heading: { path: 'シェルに 1 行頼む' },

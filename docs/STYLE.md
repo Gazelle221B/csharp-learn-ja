@@ -91,7 +91,7 @@ import { Run, Exercise, Quiz, Summary } from '../../../components';
   - **採点で分かることと、テストで分かることを分ける。** 画面の採点(`gradeOutput`)は出力の文字だけを比べる。`event` を付けたか、`IDisposable` を実装したか、`.Result` ではなく `await` で待ったか、のように出力に表れない約束は、採点では見分けられない。こうした約束は、(1) 出力に差が出る入力を確かめる側に入れる(例外の道を通す、合図の前に `IsCompleted` を表示する、元のリストに足してから取り出し直す、など)、(2) それでも出せないものはテストの `compileErrors` でコンパイルエラーを確かめ、問題文の「確かめてみよう」に、学習者が自分でやる手順として書く、のどちらかにする。止まって待つ答案(`.Wait()`・`.Result`)は、スレッドが 1 つのブラウザの実行環境では固まるので、よくある間違いのテストに入れず、本文で理由を説明する。
   - 遅延評価を教えた後の LINQ やイテレーターの演習では、確かめる側で元の並びを変えてから取り出し直す、途中で `break` して先の要素を読まない、などで、早すぎる `ToList()` やリストにためる答案が外れるようにする。
   - 合計や掛け算が `int` に収まらない入力(`int.MaxValue` など)も試し、`long` で数えるなどの手当てを問題文に書く。
-  - 初期コードのままでは必ず不合格になるようにする。よくある間違いと別解もテストに書いて確かめる。制御フローの演習は `node --test tools/control-flow-exercises.test.mjs`、オブジェクト指向の演習は `node --test tools/oop-exercises.test.mjs`、「型をもっと知る」の演習は `node --test tools/types-exercises.test.mjs`、「関数型と LINQ」と「非同期とリソース」の演習は `node --test tools/func-async-exercises.test.mjs`、「HttpClient と JSON」の演習は `node --test tools/http-json-exercises.test.mjs` で動かす。
+  - 初期コードのままでは必ず不合格になるようにする。よくある間違いと別解もテストに書いて確かめる。制御フローの演習は `node --test tools/control-flow-exercises.test.mjs`、オブジェクト指向の演習は `node --test tools/oop-exercises.test.mjs`、「型をもっと知る」の演習は `node --test tools/types-exercises.test.mjs`、「関数型と LINQ」と「非同期とリソース」の演習は `node --test tools/func-async-exercises.test.mjs`、「HttpClient と JSON」の演習は `node --test tools/http-json-exercises.test.mjs`、「await の仕組み」と「並行処理の道具」の演習は `node --test tools/async-concurrency-exercises.test.mjs` で動かす。
 - 知識チェック: 選択肢は 3〜4 個。正解の位置を偏らせない。解説では、なぜ他の選択肢が誤りかも 1 文で触れる。
 
 ### Unity の回の演習

@@ -59,6 +59,8 @@ PR は 3 つに分ける(影響の小さい順): ① `reference` ② `practice` 
 | 05 | `05-threads-and-sync` | スレッドと同期 | スレッドとは、`Task.Run` と `Parallel.For`、データ競合の例、`lock`(C# 13 の `Lock` 型)、`Interlocked`、`ConcurrentDictionary`、デッドロック |
 | 06 | `06-immutable-text-and-time` | 変更できないコレクションと文字・日時 | `ImmutableList<T>`・`ImmutableArray<T>`・`ImmutableDictionary`、`FrozenDictionary`・`FrozenSet`、`StringBuilder`、`StringComparison`、`DateOnly`・`TimeOnly`・`TimeSpan`・`DateTimeOffset` |
 | 07 | `07-http-and-json` | HttpClient と JSON | `HttpClient` の使い回し、状態コード、失敗・時間切れ・取りやめ、`JsonSerializer` とオプション、欠けた項目と null |
+| 08 | `08-how-await-works` | await の仕組み | 続きの覚え方(状態の表、`GetAwaiter`)、`SynchronizationContext` と `ConfigureAwait`、`AsyncLocal` と `ExecutionContext`、`ValueTask` の使いどころと約束 |
+| 09 | `09-concurrency-tools` | 並行処理の道具 | `SemaphoreSlim`、`Channel<T>` の容量と完了、`ThreadPool`、`Parallel.ForEachAsync`、PLINQ の向く場面と向かない場面 |
 
 ブラウザ実行の制約: ブラウザのランナーは 1 スレッドで、`unsafe` も使えない。
 - 動かせない例(本当のスレッド並列、`unsafe`、ネイティブ呼び出し、ソースジェネレーターの自作)は、ふつうのコードブロックで載せる。そのうえで、ローカルで動かす手順と、実行したときの出力例を示す。そのコードも `code/advanced/...` に置き、`npm run verify` で実行して確かめる(プロジェクト設定が必要なものは、その設定ごと置く)。

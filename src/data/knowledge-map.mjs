@@ -146,6 +146,8 @@ export const knowledgeMap = [
       { id: 'threads', label: '同時に働く処理を調整する', term: 'スレッドと同期', pages: ['advanced/05-threads-and-sync'] },
       { id: 'standard-types', label: '変わらない一覧と日時を扱う', term: '変更できないコレクションと文字・日時', pages: ['advanced/06-immutable-text-and-time'] },
       { id: 'http-and-json', label: '外へ尋ねて返事を読む', term: 'HttpClient と JSON', pages: ['advanced/07-http-and-json'] },
+      { id: 'await-parts', label: '待った後の続きを知る', term: 'await の仕組み', pages: ['advanced/08-how-await-works'] },
+      { id: 'concurrency-tools', label: '同時に進む数と流れを整える', term: '並行処理の道具', pages: ['advanced/09-concurrency-tools'] },
     ],
   },
   {

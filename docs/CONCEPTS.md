@@ -67,6 +67,8 @@
 | [スレッドと同期](../src/content/docs/advanced/05-threads-and-sync.mdx) | スレッド、Task.Run、Parallel.For、データ競合、lock、Lock 型、Interlocked、ConcurrentDictionary、デッドロックの防ぎ方 |
 | [変更できないコレクションと文字・日時](../src/content/docs/advanced/06-immutable-text-and-time.mdx) | 変更できないコレクション、凍結コレクション、StringBuilder、StringComparison、日付・時刻・長さの型、DateTimeOffset と UTC |
 | [HttpClient と JSON](../src/content/docs/advanced/07-http-and-json.mdx) | HttpClient、状態コードと HttpRequestException、HTTP の時間切れの判定(InnerException の型を調べる)、JsonSerializer で型に直す、欠けた項目と null の確認 |
+| [await の仕組み](../src/content/docs/advanced/08-how-await-works.mdx) | await の続きと GetAwaiter、SynchronizationContext、ConfigureAwait、AsyncLocal と ExecutionContext、ValueTask |
+| [並行処理の道具](../src/content/docs/advanced/09-concurrency-tools.mdx) | SemaphoreSlim、Channel、ThreadPool、Parallel.ForEach と Parallel.ForEachAsync、PLINQ |
 | [シェルとコマンドライン](../src/content/docs/missing-semester/index.mdx) | — |
 | [シェル入門](../src/content/docs/missing-semester/01-shell.mdx) | シェルとターミナル、pwd・cd・ls で場所を移る、絶対パスと相対パス、mkdir・cp・mv・rm でファイルを扱う、リダイレクト > >> <、パイプ \|、シェルスクリプトと #!、grep で行を選ぶ |
 | [コマンドライン環境](../src/content/docs/missing-semester/02-command-line-environment.mdx) | 引数とオプション、ワイルドカード * と {}、標準出力と標準エラー出力、シェル変数と環境変数、PATH でコマンドを探す、終了コードと && \|\|、ジョブとシグナル、エイリアスと .bashrc |

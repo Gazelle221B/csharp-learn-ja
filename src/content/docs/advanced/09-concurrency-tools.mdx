@@ -1,0 +1,494 @@
+---
+title: 並行処理の道具
+description: 同時に進める数を絞り、作る側と使う側をつなぎ、重い計算を手分けする道具を、使わないほうがよい場面と一緒に学びます。
+tldr:
+  - '🎯 同時に進む仕事の数と流れを整えられる!'
+  - '💡 `WaitAsync` で入り、`Release` で空ける'
+  - '⚠️ 手分けしても速くなるとは限らない'
+sidebar:
+  order: 9
+module:
+  minutes: 60
+  level: 上級
+  objectives:
+    - SemaphoreSlim で、同時に進める数を絞れる
+    - Channel で作る側と使う側をつなぎ、終わりを知らせられる
+    - ThreadPool の係員を、待つだけの仕事でふさがない理由を説明できる
+    - Parallel.ForEachAsync で、待つ仕事を決めた数ずつ進められる
+    - Parallel と PLINQ が向く場面と、向かない場面を見分けられる
+  prerequisites:
+    - '[await の仕組み](../08-how-await-works/)'
+    - '[スレッドと同期](../05-threads-and-sync/)'
+    - '[非同期ストリームとキャンセル](../../async-and-resources/03-async-streams-and-cancellation/)'
+    - '[LINQ の基本](../../functional-and-linq/05-linq-basics/)'
+references:
+  - title: 'Microsoft Learn: SemaphoreSlim クラス'
+    url: https://learn.microsoft.com/ja-jp/dotnet/api/system.threading.semaphoreslim?view=net-10.0
+  - title: 'Microsoft Learn: チャンネル'
+    url: https://learn.microsoft.com/ja-jp/dotnet/core/extensions/channels
+  - title: 'Microsoft Learn: マネージド スレッド プール'
+    url: https://learn.microsoft.com/ja-jp/dotnet/standard/threading/the-managed-thread-pool
+  - title: 'Microsoft Learn: Parallel.ForEachAsync メソッド'
+    url: https://learn.microsoft.com/ja-jp/dotnet/api/system.threading.tasks.parallel.foreachasync?view=net-10.0
+  - title: 'Microsoft Learn: データとタスクの並列化における注意点'
+    url: https://learn.microsoft.com/ja-jp/dotnet/standard/parallel-programming/potential-pitfalls-in-data-and-task-parallelism
+  - title: 'Microsoft Learn: PLINQ の高速化について'
+    url: https://learn.microsoft.com/ja-jp/dotnet/standard/parallel-programming/understanding-speedup-in-plinq
+  - title: 'Microsoft Learn: PLINQ における順序維持'
+    url: https://learn.microsoft.com/ja-jp/dotnet/standard/parallel-programming/order-preservation-in-plinq
+---
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { concurrencyDiagrams } from '../../../viz/csharp/ratio-13-async-concurrency';
+
+パン屋に注文が 100 個入りました。窯は 2 つしかありません。
+早く始めようと 100 個の生地を窯の前に並べても、置き場がなくなるだけです。
+このページでは、同時に進む仕事の数と流れを整える道具を学びます。
+
+## なぜ必要か — 一度に全部は始められない
+
+`Task.WhenAll` を使うと、始めておいた仕事をまとめて待てます。
+ただし、始める数は絞ってくれません。
+100 件の通信を一度に始めると、相手や自分の PC が受け止めきれないことがあります。
+
+<ConceptDiagram diagram={concurrencyDiagrams.tooMany} />
+
+仕事の進め方を 2 つに分けておきます。
+
+- **並行**: いくつもの仕事が、途中の状態で一緒に進むこと。1 人の係員でもできます。
+- **並列**: 何人もの係員が、同じ瞬間に手を動かすこと。計算する場所がいくつか要ります。
+
+<ConceptDiagram diagram={concurrencyDiagrams.twoWays} />
+
+通信の返事のように待つ時間が長い仕事は、並行に進めると待ち時間を使えます。
+重い計算は、並列に進めると早く終わることがあります。
+使う道具も、ここで分かれます。
+
+:::note
+このサイトのブラウザ実行は 1 スレッドです。実行欄の例は動きますが、計算が並列に進むわけではありません。
+複数のスレッドを使う動きは、手元の .NET 10 で確かめてください。
+:::
+
+## SemaphoreSlim — 同時に入れる数を絞る
+
+### 窯は 2 つまで
+
+**`SemaphoreSlim`** は、空いている場所の数を数える道具です。
+`new SemaphoreSlim(2, 2)` の 1 つ目は今の空き、2 つ目は空きの上限です。
+入る前に `WaitAsync()` を `await` し、使い終えたら `Release()` で場所を返します。
+
+<Run src="advanced/09-concurrency-tools/oven.cs" />
+
+<Viz id="step-diagram" caption="上の例の進み方です。空きが 0 の間、クロワッサンは窯に入らずに待ちます。" props={{
+  title: '窯の空きを数える',
+  summary: '窯の空きは2つです。食パンとメロンパンが入ると空きは0になり、クロワッサンは待ちます。食パンを出してReleaseすると、空いた場所にクロワッサンが入ります。全部出すと空きは2に戻ります。',
+  rows: [
+    [{ id: 'count', label: '窯の空き', detail: '2', tone: 'value' }],
+    [{ id: 'a', label: '食パン', detail: 'これから' }, { id: 'b', label: 'メロンパン', detail: 'これから' }, { id: 'c', label: 'クロワッサン', detail: 'これから' }],
+    [{ id: 'why', label: '今の動き', detail: '始める前', tone: 'reference' }],
+  ],
+  edges: [['count', 'a'], ['count', 'b'], ['count', 'c'], ['a', 'why'], ['b', 'why'], ['c', 'why']],
+  steps: [
+    { note: '窯は 2 つとも空いています。', active: ['count'] },
+    { note: '食パンとメロンパンが入りました。空きは 0 です。', active: ['count', 'a', 'b'], values: { count: '0', a: '窯の中', b: '窯の中', why: 'WaitAsync で入る' } },
+    { note: 'クロワッサンは空きがないので、WaitAsync の所で待ちます。', active: ['c'], values: { count: '0', a: '窯の中', b: '窯の中', c: '待つ', why: '空きを待つ' } },
+    { note: '食パンが焼けました。Release で場所を返します。', active: ['a', 'why'], values: { count: '0', a: '出した', b: '窯の中', c: '待つ', why: 'Release で返す' } },
+    { note: '返した場所は、待っていたクロワッサンが使います。空きは 0 のままです。', active: ['c', 'count'], values: { count: '0', a: '出した', b: '窯の中', c: '窯の中', why: '待っていた分が入る' } },
+    { note: '残りの 2 つも焼けて、場所を返しました。空きは 2 に戻ります。', active: ['count', 'b', 'c'], values: { count: '2', a: '出した', b: '出した', c: '出した', why: 'すべて返した' } },
+  ],
+}} />
+
+`Release()` は [`finally`](../../control-flow/07-exceptions/) に書きます。
+焼くのに失敗しても、窯を空けるためです。
+
+<ConceptDiagram diagram={concurrencyDiagrams.releaseAlways} />
+
+この例で待つのは 1 つだけでした。いくつも待っているとき、次に入る順番は約束されません。
+また、`SemaphoreSlim` は、だれが入ったかを覚えていません。
+`WaitAsync` と `Release` の数を合わせるのは、書く人の仕事です。
+
+### 待つのをやめるときは、返さない
+
+`WaitAsync(token)` と書くと、空きを待っている間に[取りやめ](../../async-and-resources/03-async-streams-and-cancellation/)られます。
+取りやめた仕事は、まだ場所を使っていません。だから `Release` もしません。
+`WaitAsync` を `try` の**前**に書くと、自然にそうなります。
+
+```csharp
+await ovens.WaitAsync(token);   // 取りやめたら、ここで例外になる
+try
+{
+    await bake();
+}
+finally
+{
+    ovens.Release();            // 入れたときだけ通る
+}
+```
+
+<ConceptDiagram diagram={concurrencyDiagrams.waitOutside} />
+
+### await をまたいで 1 人ずつ通す
+
+残り 1 個の食パンを、2 人の客に売る場面です。
+`stock` を調べてから減らすまでの間に、支払いを待つ `await` があります。
+
+<Run src="advanced/09-concurrency-tools/last-one.cs" />
+
+守らないほうは、残りが `-1` になりました。
+この不具合は、スレッドが 1 つでも起きます。`await` で離れた隙に、次の客の処理が始まるからです。
+
+<ConceptDiagram diagram={concurrencyDiagrams.gapAtAwait} />
+
+[`lock`](../05-threads-and-sync/) の中には `await` を書けません。
+そこで、場所が 1 つの `new SemaphoreSlim(1, 1)` を使います。
+
+<ConceptDiagram diagram={concurrencyDiagrams.lockOrSlim} />
+
+`lock` は、鍵を持った流れが同じ鍵をもう一度取れます。`SemaphoreSlim` はそうではありません。
+場所が 1 つのとき、入ったまま自分でもう一度 `WaitAsync()` を待つと、返す人がいないので進めなくなります。
+
+## Channel — 作る側と使う側をつなぐ
+
+### ベルトに載せて渡す
+
+焼く係と並べる係の速さは、いつも同じとは限りません。
+間にベルトを置くと、それぞれが自分の速さで進めます。
+**`Channel<T>`** は、このベルトの役目をします。載せた順に取れます。
+
+<ConceptDiagram diagram={concurrencyDiagrams.beltRoles} />
+
+<Run src="advanced/09-concurrency-tools/belt.cs" />
+
+使う側の `ReadAllAsync()` は、届いた物を 1 つずつ返す[非同期ストリーム](../../async-and-resources/03-async-streams-and-cancellation/)です。
+`await foreach` で受け取り、空のときは次が載るまで待ちます。
+
+使う側を何人かに増やすこともできます。そのとき、1 つの物を受け取るのは 1 人だけです。
+
+<ConceptDiagram diagram={concurrencyDiagrams.manyReaders} />
+
+全員に同じ知らせを届ける道具ではない点に注意してください。
+
+### 容量を決めて、作りすぎを止める
+
+`CreateBounded<string>(2)` の 2 は、ベルトに載せておける数です。
+満杯のときの動きを、2 つの書き方で比べます。
+
+<Run src="advanced/09-concurrency-tools/capacity.cs" />
+
+<Viz id="step-diagram" caption="TryWrite は待たずに結果を返し、WriteAsync は空くまで待ちます。あんパンは、載らないまま残ります。" props={{
+  title: '容量 2 のベルトに載せる',
+  summary: '食パンとメロンパンを載せると容量2のベルトは満杯です。TryWriteのあんパンはFalseになって載りません。WriteAsyncのクロワッサンは待ちます。食パンを取ると空きができ、クロワッサンが載ります。',
+  rows: [
+    [{ id: 'action', label: 'したこと', detail: 'まだ何もしない', tone: 'reference' }],
+    [{ id: 'one', label: '先頭', detail: '空き', tone: 'value' }, { id: 'two', label: '2 番目', detail: '空き', tone: 'value' }],
+    [{ id: 'result', label: '結果', detail: '—', tone: 'success' }],
+  ],
+  edges: [['action', 'one'], ['action', 'two'], ['one', 'result'], ['two', 'result']],
+  steps: [
+    { note: 'ベルトには 2 個まで載ります。今は空です。', active: ['one', 'two'] },
+    { note: 'TryWrite で 2 個載せました。どちらも True です。これで満杯です。', active: ['one', 'two', 'result'], values: { action: 'TryWrite を 2 回', one: '食パン', two: 'メロンパン', result: 'True、True' } },
+    { note: 'あんパンを TryWrite すると False が返ります。待たずに戻り、あんパンは載りません。', active: ['action', 'result'], values: { action: 'TryWrite(あんパン)', one: '食パン', two: 'メロンパン', result: 'False' } },
+    { note: 'クロワッサンは WriteAsync で載せます。満杯なので、空くまで待ちます。', active: ['action', 'result'], values: { action: 'WriteAsync(クロワッサン)', one: '食パン', two: 'メロンパン', result: '待っている' } },
+    { note: '使う側が食パンを取ると、空きができます。クロワッサンが載り、待ちが終わります。', active: ['one', 'two', 'result'], values: { action: 'ReadAsync で食パンを取る', one: 'メロンパン', two: 'クロワッサン', result: '載せ終えた' } },
+  ],
+}} />
+
+`TryWrite` の `False` を見落とすと、その物は失われます。
+待ってでも載せたいなら `WriteAsync` を使います。
+`WriteAsync` が返すのは [`ValueTask`](../08-how-await-works/) です。例では、後で待つために一度だけ `AsTask()` で直しました。
+
+容量を決めない `CreateUnbounded` もあります。
+満杯にならないので、終わりを知らせるまで、載せる側は待ちません。その代わり、使う側が遅いとたまり続けます。
+
+<ConceptDiagram diagram={concurrencyDiagrams.boundedOrNot} />
+
+### 終わりを知らせる
+
+使う側は、次の物がもう来ないことを自分では判断できません。
+作る側が `Complete()` を呼んで知らせます。
+途中で失敗したときは、`Complete(ex)` のように例外を添えられます。
+
+<Run src="advanced/09-concurrency-tools/finish.cs" />
+
+<ConceptDiagram diagram={concurrencyDiagrams.endings} />
+
+`Complete()` を呼んだ後は、新しい物を載せられません。先に載せた物は、最後まで取れます。
+作る側が何人かいるなら、**全員が終わった後に 1 回**だけ呼びます。
+
+## ThreadPool — 係員の控室を使い回す
+
+[`Task.Run`](../05-threads-and-sync/) に渡した仕事は、普通のアプリでは **`ThreadPool`** の係員が受け持ちます。
+`ThreadPool` は、手の空いたスレッドが次の仕事を待つ控室です。
+仕事のたびに `new Thread` で雇うより、使い回したほうが準備の手間を減らせます。
+
+<ConceptDiagram diagram={concurrencyDiagrams.poolRoom} />
+
+次は、今の流れを控室の係員が動かしているかを調べる例です。
+ブラウザには控室の係員がいないので、手元で動かします。
+`code/advanced/09-concurrency-tools/pool.local.cs` の内容です。
+
+```csharp
+bool main = Thread.CurrentThread.IsThreadPoolThread;
+Console.WriteLine($"最初の流れは控室の係員か: {main}");
+
+bool run = await Task.Run(() => Thread.CurrentThread.IsThreadPoolThread);
+Console.WriteLine($"Task.Run の仕事は: {run}");
+
+bool own = true;
+var thread = new Thread(() => own = Thread.CurrentThread.IsThreadPoolThread);
+thread.Start();
+thread.Join();
+Console.WriteLine($"new Thread の仕事は: {own}");
+```
+
+```sh
+dotnet run --file code/advanced/09-concurrency-tools/pool.local.cs
+```
+
+実行したときの出力の例です。
+
+```text
+最初の流れは控室の係員か: False
+Task.Run の仕事は: True
+new Thread の仕事は: False
+```
+
+控室は、1 つのプログラムで共用します。
+係員が `.Result` や `Thread.Sleep` で止まって待つと、その間、ほかの仕事を受け持てません。
+そういう係員が増えると、新しい仕事が列で待たされます。
+
+<ConceptDiagram diagram={concurrencyDiagrams.blockedPool} />
+
+足りなければ、`ThreadPool` は係員を増やします。ただし、一度に好きなだけ増やすわけではありません。
+人数を自分で増やすより先に、止まって待つ所を `await` に直してください。
+
+:::note
+控室の係員は、プログラムが終わるのを引き止めません。
+`Task.Run` の仕事を待たずに最後の行を抜けると、途中で打ち切られることがあります。結果が要る仕事は `await` します。
+:::
+
+<ConceptDiagram diagram={concurrencyDiagrams.programEnd} />
+
+## Parallel と PLINQ — 手分けして進める
+
+### 待つ仕事は ForEachAsync
+
+[`Parallel.For`](../05-threads-and-sync/) は、番号の範囲を手分けしました。
+`Parallel.ForEach` は、一覧の要素を手分けします。どちらも、渡した処理が戻ってくるまで待ちます。
+
+ところが、`await` のある処理を `Parallel.ForEach` に渡すと、困ったことが起きます。
+
+<Run src="advanced/09-concurrency-tools/each.cs" />
+
+<ConceptDiagram diagram={concurrencyDiagrams.eachTrap} />
+
+`Parallel.ForEach` は、戻り値のない処理を受け取ります。
+`async` のラムダ式を渡すと、避けたい形だった [`async void`](../../async-and-resources/02-async-await/#async-void-を避ける) と同じになります。
+最初の `await` で戻った時点で「終わった」とみなされ、返事を待ってもらえません。
+
+待つ仕事には **`Parallel.ForEachAsync`** を使います。
+`MaxDegreeOfParallelism` は、同時に進める数の上限です。
+始める順番や終わる順番は約束されません。渡される `token` は、取りやめの合図です。通信のメソッドなどへ、そのまま渡します。
+
+### 重い計算を手分けする — PLINQ
+
+[LINQ](../../functional-and-linq/05-linq-basics/) の並びに `AsParallel()` を付けると、後の計算を手分けできます。
+これを **PLINQ** と呼びます。
+次の例は、5000 までの素数を数えます。素数は、2 や 3 のように、1 と自分でしか割り切れない 2 以上の数です。
+
+<Run src="advanced/09-concurrency-tools/primes.cs" />
+
+<ConceptDiagram diagram={concurrencyDiagrams.split} />
+
+1 つの数の判定は、ほかの数の結果を使いません。
+このように独立した計算なら、だれがどの数を受け持っても個数は変わりません。
+
+`AsParallel()` だけでは、取り出す順番は約束されません。
+元の並びのまま受け取りたいときは、`AsOrdered()` も付けます。
+
+<ConceptDiagram diagram={concurrencyDiagrams.order} />
+
+### 手分けしないほうがよい場面
+
+手分けすれば速くなる、とは限りません。
+仕事を分け、結果をまとめる手間が加わるからです。
+
+<ConceptDiagram diagram={concurrencyDiagrams.worthIt} />
+
+次のような場面では、普通の `for` や LINQ から始めます。
+
+- 1 つずつの計算が軽い、または数が少ない。
+- 前の結果を使って次を計算する。
+- 1 つの変数や `List<T>` に、みんなで書き込む。守る道具が要り、待ち合わせも増えます。
+- 通信などを待つ。係員を止めてしまうので、`Parallel.ForEachAsync` などに替えます。
+
+PLINQ は、頼んでも手分けせずに進めることがあります。計算する場所が 1 つの環境では、速くなる見込みもありません。
+速さが目的なら、[手分けなしと両方を測って](../01-span/)、差があるときだけ残してください。
+
+<details>
+<summary>手分けした処理の中で例外が起きたら</summary>
+
+`Parallel.For`・`Parallel.ForEach`・PLINQ では、何人もの係員が同時に失敗することがあります。
+そこで、例外は `AggregateException` という入れ物にまとめて届きます。中の例外は `InnerExceptions` に並びます。
+`Parallel.ForEachAsync` は、`await` した所で、起きた例外のうち 1 つが投げ直されます。
+
+</details>
+
+## どれを使うか — 待つのか、計算するのか
+
+ここまでの道具は、得意な場面が違います。
+まず、待つ時間と計算する時間のどちらが長いかを考えます。
+
+<ConceptDiagram diagram={concurrencyDiagrams.choose} />
+
+どの道具も、使わずに済むなら使わないほうが読みやすくなります。
+順番に `await` して間に合うなら、それで十分です。
+
+## 演習
+
+3 問とも、「確かめる側」と「書き換えない」と書いた所は変えません。TODO の所だけを書きます。
+
+<Exercise
+  id="advanced-concurrency-1"
+  title="窯を使ったら、空ける"
+  starter="advanced/09-concurrency-tools/ex1.starter.cs"
+  solution="advanced/09-concurrency-tools/ex1.cs"
+  hints={[
+    "WaitAsync に token を渡して await します。この行は try の前に置きます。",
+    "表示と bake() を try に入れ、finally で Release します。例外は捕まえず、呼んだ側へ渡します。"
+  ]}
+>
+`BakeAsync` を完成させてください。
+`ovens` の空きを待ってから「入れる: 食パン」のように表示し、`bake()` を待ちます。
+焼くのに失敗しても窯を空け、例外は呼んだ側へ渡します。
+空きを待っている間に `token` で取りやめたパンは、窯を使っていません。空きの数を増やさないでください。
+
+期待される出力:
+
+```text
+入れる: 食パン
+空いている窯 0
+メロンパン: 取りやめた
+空いている窯 0
+食パン: できた
+空いている窯 1
+入れる: あんパン
+あんパン: 焦げた
+空いている窯 1
+```
+</Exercise>
+
+<ConceptDiagram diagram={concurrencyDiagrams.ovenCases} />
+
+<Exercise
+  id="advanced-concurrency-2"
+  title="ベルトの終わりを知らせる"
+  starter="advanced/09-concurrency-tools/ex2.starter.cs"
+  solution="advanced/09-concurrency-tools/ex2.cs"
+  hints={[
+    "TryWrite は満杯だと載せずに戻ります。空くまで待つ WriteAsync に替えて await します。",
+    "foreach 全体を try に入れます。最後まで載せたら Complete()、InvalidOperationException を捕まえたら Complete(ex) を呼びます。"
+  ]}
+>
+`MakeAsync` を完成させてください。
+`breads` のパンを、順番どおりに全部ベルトへ載せます。ベルトには 1 個しか載らないので、空くまで待ちます。
+全部載せたら終わりを知らせます。パンが 1 個もない昼も、終わりは知らせます。
+途中で `InvalidOperationException` が起きたら、その例外を添えて終わりを知らせます。例外は使う側へ届くので、`MakeAsync` からは投げません。
+
+期待される出力:
+
+```text
+朝の仕事
+  並べる: 食パン
+  並べる: メロンパン
+  並べる: あんパン
+  予定どおり終わり
+昼の仕事
+  予定どおり終わり
+夕方の仕事
+  並べる: クロワッサン
+  途中で終わり: 窯の故障
+```
+</Exercise>
+
+<ConceptDiagram diagram={concurrencyDiagrams.makerFlow} />
+
+<Exercise
+  id="advanced-concurrency-3"
+  title="2 店ずつ尋ねて、並びを保つ"
+  starter="advanced/09-concurrency-tools/ex3.starter.cs"
+  solution="advanced/09-concurrency-tools/ex3.cs"
+  hints={[
+    "終わった順に List へ足すと、店の並びとずれます。店の数と同じ長さの配列を先に作り、番号で場所を決めます。",
+    "Enumerable.Range(0, shops.Length) を Parallel.ForEachAsync に渡します。ParallelOptions の MaxDegreeOfParallelism に limit を入れます。"
+  ]}
+>
+`AskAllAsync` を完成させてください。
+`shops` の店すべてに `AskAsync` で残りの数を尋ね、**店と同じ並び**の配列で返します。
+同時に尋ねるのは `limit` 店までです。1 店ずつでは遅いので、`limit` が 2 なら 2 店を同時に進めます。
+店が 1 つもなければ、空の配列を返します。
+
+「駅前」は、ほかの店より後に返事をします。終わった順に並べると、期待される出力になりません。
+
+期待される出力:
+
+```text
+返事: 7,0,12,5
+2 店が同時に進んだか: True
+最も多いとき: 2 店
+店がないとき: 0 件
+```
+</Exercise>
+
+<ConceptDiagram diagram={concurrencyDiagrams.numbered} />
+
+## 知識チェック
+
+<Quiz id="advanced-concurrency-quiz" questions={[
+  {
+    q: "残りの数を調べ、支払いを `await` で待ってから減らします。1 人ずつ通すには、どれを使いますか。",
+    choices: ["`lock` で全体を囲む", "スレッドが 1 つなら、何も要らない", "`new SemaphoreSlim(1, 1)` に `WaitAsync` で入り、`finally` で `Release` する"],
+    answer: 2,
+    explain: "`lock` の中には `await` を書けません。スレッドが 1 つでも、`await` で離れた隙に別の処理が残りの数を調べられるので、守る道具が要ります。"
+  },
+  {
+    q: "`WaitAsync(token)` で空きを待っている間に取りやめました。`Release()` は呼びますか。",
+    choices: ["呼ばない。まだ場所を使っていない", "呼ぶ。`WaitAsync` を書いたら、いつも返す", "2 回呼ぶ。待った分も返す"],
+    answer: 0,
+    explain: "入れていないのに返すと、空きの数が実際より増え、決めた数を超えて入れてしまいます。`WaitAsync` を `try` の前に書けば、取りやめたときに `finally` を通りません。"
+  },
+  {
+    q: "作る側が全部載せた後、`Complete()` を呼び忘れました。`await foreach` で取る側はどうなりますか。",
+    choices: ["空になった所で、自動で終わる", "残りを取った後、次が来るのを待ち続ける", "まだ取っていない物も消えてしまう"],
+    answer: 1,
+    explain: "空になっただけでは、もう来ないのか、これから来るのか分かりません。載せた物は消えずに取れますが、その後は待ち続けます。"
+  },
+  {
+    q: "100 か所のサーバーに尋ねます。同時に進めるのは 5 件までにしたいとき、合う書き方はどれですか。",
+    choices: ["`Parallel.ForEachAsync` の `MaxDegreeOfParallelism` を 5 にする", "`Parallel.ForEach` に `async` のラムダ式を渡す", "100 件を始めてから `Task.WhenAll` で待つ"],
+    answer: 0,
+    explain: "返事を待つ仕事を、決めた数ずつ進められます。`Parallel.ForEach` は `async` の処理が終わるのを待ちません。先に 100 件を始めると、数を絞れません。"
+  },
+  {
+    q: "LINQ に `AsParallel()` だけを付けました。正しい説明はどれですか。",
+    choices: ["計算が必ず速くなる", "結果は、いつも元の順番で出る", "速くなるとは限らず、順番も約束されない"],
+    answer: 2,
+    explain: "分ける手間とまとめる手間があるので、軽い計算では遅くなることもあります。元の順番が要るなら `AsOrdered()` も付けます。"
+  }
+]} />
+
+## まとめ
+
+<Summary>
+- 待つ時間が長い仕事は並行に進め、重い計算は並列の手分けを考えます。
+- `SemaphoreSlim` は同時に入れる数を絞ります。`WaitAsync` は `try` の前、`Release` は `finally` に書きます。
+- `Channel` は作る側と使う側をつなぎます。容量を決めると作りすぎを止められ、`Complete` で終わりを知らせます。
+- `ThreadPool` の係員は共用です。止まって待たずに `await` し、次の仕事へ回します。
+- 待つ仕事の手分けは `Parallel.ForEachAsync` です。`Parallel.ForEach` に `async` の処理を渡すと、終わるのを待ちません。
+- PLINQ は独立した重い計算に向きます。速くなるとは限らないので測り、順番が要るなら `AsOrdered` を付けます。
+</Summary>
+
+発展の9ページを終えました。
+コピー、調査、自動生成、外の関数、仕事の分担、標準の道具、待つ仕組みを、必要になった場面と結び付けて説明してみてください。
+[総合演習](../../practice/)で作ったアプリを見直すときも、まず困っている点を1つ決め、変更前後で結果を確かめます。
+次の[シェルとコマンドライン](../../missing-semester/)では、文字でコンピューターに指示を出し、C# のプログラムへ引数を渡します。

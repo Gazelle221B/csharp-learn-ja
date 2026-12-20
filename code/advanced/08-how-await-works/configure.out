@@ -1,0 +1,6 @@
+そのまま await、届くのは後
+  紙 1 枚、続きは受付箱の係
+ConfigureAwait(false)、届くのは後
+  紙 0 枚、続きは受付箱の外
+ConfigureAwait(false)、もう届いている
+  紙 0 枚、続きは受付箱の係

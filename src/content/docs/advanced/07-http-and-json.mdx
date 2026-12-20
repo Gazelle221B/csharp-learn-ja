@@ -42,6 +42,8 @@ import { httpJsonDiagrams } from '../../../viz/csharp/ratio-12-standard-library'
 空を見張っているコンピューターへ尋ねれば、会場へ行く前に分かります。
 このページでは、尋ねる、断られる、待つのをやめる、届いた文字を読む、の順に進みます。
 
+<ConceptDiagram diagram={httpJsonDiagrams.pageSteps} />
+
 ## なぜ必要か — 手元にない情報を尋ねる
 
 ほかのコンピューターへ尋ねるやり取りは、手紙の往復に似ています。
@@ -50,6 +52,10 @@ import { httpJsonDiagrams } from '../../../viz/csharp/ratio-12-standard-library'
 この往復の決まりが **HTTP** です。
 
 <ConceptDiagram diagram={httpJsonDiagrams.letter} />
+
+宛先は、3 つの部分に分けて読めます。
+
+<ConceptDiagram diagram={httpJsonDiagrams.urlParts} />
 
 手元のメソッドを呼ぶのと違い、返事は遅れることも、届かないこともあります。
 そこで、失敗したときの動きまで先に決めておきます。
@@ -96,6 +102,8 @@ import { httpJsonDiagrams } from '../../../viz/csharp/ratio-12-standard-library'
 この例の `using var shared` は、短いプログラムの終わりまで同じ 1 つを使う書き方です。
 メソッドの中に `using var` を書き、呼ぶたびに作り直す形にはしません。
 何日も動かすプログラムなら、`static readonly` のフィールドに入れて共有できます。
+
+<ConceptDiagram diagram={httpJsonDiagrams.whereToKeep} />
 
 <details>
 <summary>何日も動かし続けるプログラムで決めること</summary>
@@ -156,6 +164,8 @@ Web アプリなどでは、`IHttpClientFactory` に窓口作りを任せる方�
 たとえば、受け取る量の上限 `MaxResponseContentBufferSize` を本文が超えると、返事が来ていても番号は付きません。
 `null` だけで「返事が届かなかった」と決めず、例外の `Message` も読んで原因を探します。
 
+<ConceptDiagram diagram={httpJsonDiagrams.nullReasons} />
+
 ### 待つのをやめる — 時間切れと取りやめ
 
 返事が来ないまま、ずっと待つわけにはいきません。
@@ -197,6 +207,9 @@ Web アプリなどでは、`IHttpClientFactory` に窓口作りを任せる方�
 
 `Timeout` は、その窓口の問い合わせすべてに効きます。
 1 回だけ短く待ちたいときは、`CancellationTokenSource` に長さを渡し、その `Token` を使います。
+
+<ConceptDiagram diagram={httpJsonDiagrams.timeoutScope} />
+
 両方あるときは、先に来たほうで止まります。
 自分で決めた長さで止まったときは、自分の `token` が取り消し済みになります。
 
@@ -293,6 +306,10 @@ C# のプロパティは大文字で始めるので、`cloud` と `Cloud` がす
 `List<string>` の項目に `["North", null]` が届くと、`null` の要素も入ります。
 また、雲の量が 500 のような、あり得ない値も通ります。範囲は、読んだ後に `if` で確かめます。
 :::
+
+<ConceptDiagram diagram={httpJsonDiagrams.listElements} />
+
+雲の量の範囲も、読んだ後に確かめます。
 
 <ConceptDiagram diagram={httpJsonDiagrams.rangeCheck} />
 
@@ -464,7 +481,4 @@ Vega 0 席 案内 アキ
 - 欠けた項目は `required`、`null` を許さないプロパティに書かれた `null` は `RespectNullableAnnotations` で見つけます。全体が `null` なら、戻り値を見て断ります。
 </Summary>
 
-発展の7ページを終えました。
-コピー、調査、自動生成、外の関数、仕事の分担、標準の道具を、必要になった場面と結び付けて説明してみてください。
-[総合演習](../../practice/)で作ったアプリを見直すときも、まず困っている点を1つ決め、変更前後で結果を確かめます。
-次の[シェルとコマンドライン](../../missing-semester/)では、文字でコンピューターに指示を出し、C# のプログラムへ引数を渡します。
+次の [await の仕組み](../08-how-await-works/) では、返事を待って止まった処理が、どのように続きから動き出すのかをのぞきます。

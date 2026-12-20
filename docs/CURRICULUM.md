@@ -69,7 +69,7 @@
 
 ## 第2期以降(Issue で管理)
 - `reference`: C# のバージョン別の新機能、キーワード一覧、用語集、逆引き
-- `advanced`: `Span<T>` と性能、リフレクションと属性、ソースジェネレーター、`unsafe` と相互運用、スレッドと同期、変更できないコレクションと文字・日時、HttpClient と JSON
+- `advanced`: `Span<T>` と性能、リフレクションと属性、ソースジェネレーター、`unsafe` と相互運用、スレッドと同期、変更できないコレクションと文字・日時、HttpClient と JSON、await の仕組み、並行処理の道具
 - `practice`: 小さなアプリを作る総合演習(じゃんけん、ToDo 管理、家計簿の集計など)
 - 他言語経験者向けの早見表(Java / Python / JavaScript / C++)
 

@@ -208,7 +208,8 @@ if (token.IsCancellationRequested) { /* 後片付けをして return など */ }
 
 <ConceptDiagram diagram={runtimeDiagrams.awaitUsing} />
 
-`DisposeAsync` が返す `ValueTask` も、完了を待つための型です。使う側は `Task` と同じように `await` できます。
+`DisposeAsync` が返す `ValueTask` も、完了を待つための型です。ここでは `await` を 1 回書けば十分です。
+`Task` との違いは、後の [await の仕組み](../../advanced/08-how-await-works/)で学びます。
 
 `using` 文と同じく、ブロックを抜けるとき(宣言の場合はスコープの終わり)に、`DisposeAsync` が呼ばれて `await` されます。ネットワークやファイルを扱う標準ライブラリの型には、`IDisposable` と `IAsyncDisposable` の両方を実装しているものも多くあります。
 

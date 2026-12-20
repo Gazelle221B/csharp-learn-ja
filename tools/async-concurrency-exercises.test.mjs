@@ -1,0 +1,167 @@
+// 「await の仕組み」と「並行処理の道具」の演習
+// (`code/advanced/08-how-await-works/exN.*`、`code/advanced/09-concurrency-tools/exN.*`)を実際に動かして採点する。
+// 初期コードとよくある間違いは不合格、解答と正しい別解は合格になることを確かめる。
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { gradeOutput } from '../src/lib/grading.mjs';
+import { createExerciseBatch } from './exercise-batch.mjs';
+
+const root = new URL('../code/advanced/', import.meta.url);
+const batch = createExerciseBatch('async-concurrency');
+const read = async (name) => (await readFile(new URL(name, root), 'utf8')).replaceAll('\r\n', '\n');
+
+const openNow = `    if (awaiter.IsCompleted)
+    {
+        open(awaiter.GetResult());
+        return;
+    }
+`;
+const openLater = 'awaiter.OnCompleted(() => open(awaiter.GetResult()));';
+const enter = '    await ovens.WaitAsync(token);\n    try\n    {\n';
+const handOut = `    var options = new ParallelOptions { MaxDegreeOfParallelism = limit };
+    await Parallel.ForEachAsync(Enumerable.Range(0, shops.Length), options,
+        async (i, token) => results[i] = await AskAsync(shops[i]));
+    return results;
+`;
+
+/** 演習ごとの答案。編集は `[元の文字列, 新しい文字列]` の一覧で、元の文字列は解答に 1 か所だけある。 */
+const exercises = {
+  '08-how-await-works/ex1': {
+    wrong: {
+      '待った後で番号を付けた': [['    current.Value = number;\n', ''], ['    await delivery;\n', '    await delivery;\n    current.Value = number;\n']],
+      'スレッドごとの入れ物にした': [['new AsyncLocal<string?>()', 'new ThreadLocal<string?>()']],
+    },
+    right: {
+      '入れ物を作るときに型を左に書いた': [['var current = new AsyncLocal<string?>()', 'AsyncLocal<string?> current = new()']],
+    },
+  },
+  '08-how-await-works/ex2': {
+    wrong: {
+      '控えない': [['    prices[part] = price;\n', '']],
+      '0 円を控えなしとみなした': [['if (prices.TryGetValue(part, out int known))', 'if (prices.TryGetValue(part, out int known) && known != 0)']],
+      '尋ねる前に 0 円と控えた': [['    int price = await AskAsync(part);\n', '    prices[part] = 0;\n    int price = await AskAsync(part);\n']],
+    },
+    right: {
+      'ContainsKey で調べた': [['if (prices.TryGetValue(part, out int known))', 'if (prices.ContainsKey(part))'], ['return known;', 'return prices[part];']],
+    },
+  },
+  '08-how-await-works/ex3': {
+    wrong: {
+      '届いているか調べずに登録した': [[openNow, '']],
+      'Result で取り出した': [[openLater, 'awaiter.OnCompleted(() => open(delivery.Result));']],
+      '失敗を見なかったことにした': [[openLater, 'awaiter.OnCompleted(() => { if (delivery.IsCompletedSuccessfully) open(awaiter.GetResult()); });']],
+      '届いていない荷物を登録しなかった': [[`    ${openLater}\n`, '']],
+    },
+    right: {
+      '続きをメソッドに分けた': [[openNow, '    void Finish() => open(awaiter.GetResult());\n    if (awaiter.IsCompleted)\n    {\n        Finish();\n        return;\n    }\n'], [openLater, 'awaiter.OnCompleted(Finish);']],
+    },
+  },
+  '09-concurrency-tools/ex1': {
+    wrong: {
+      '失敗したときに窯を空けない': [['        await bake();\n', '        await bake();\n        ovens.Release();\n'], ['    finally\n    {\n        ovens.Release();\n    }', '    finally\n    {\n    }']],
+      '取りやめたときも窯を空けた': [[enter, '    try\n    {\n        await ovens.WaitAsync(token);\n']],
+      '取りやめの合図を渡さない': [['ovens.WaitAsync(token)', 'ovens.WaitAsync()']],
+      '空きを待たずに入れた': [['await ovens.WaitAsync(token);', '_ = ovens.WaitAsync(token);']],
+      '失敗を呼んだ側へ渡さない': [['    finally\n', '    catch (InvalidOperationException)\n    {\n    }\n    finally\n']],
+    },
+    right: {
+      '捕まえて投げ直す形にした': [['        await bake();\n', '        await bake();\n        ovens.Release();\n'], ['    finally\n    {\n        ovens.Release();\n    }', '    catch\n    {\n        ovens.Release();\n        throw;\n    }']],
+    },
+  },
+  '09-concurrency-tools/ex2': {
+    wrong: {
+      '終わりを知らせない': [['        writer.Complete();\n', '']],
+      '満杯のときに待たない': [['await writer.WriteAsync(bread);', 'writer.TryWrite(bread);\n            await Task.CompletedTask;']],
+      '失敗の理由を添えない': [['writer.Complete(ex);', 'writer.Complete();']],
+      'パンが 1 個もないときに知らせない': [['        writer.Complete();\n', '        if (breads.Any())\n        {\n            writer.Complete();\n        }\n']],
+      'MakeAsync からも投げた': [['writer.Complete(ex);', 'writer.Complete(ex);\n        throw;']],
+    },
+    right: {
+      '失敗を変数に入れ、最後に 1 回だけ知らせた': [
+        ['    try\n    {\n        foreach (string bread in breads)', '    Exception? failure = null;\n    try\n    {\n        foreach (string bread in breads)'],
+        ['        writer.Complete();\n', ''],
+        ['        writer.Complete(ex);\n    }\n', '        failure = ex;\n    }\n    writer.Complete(failure);\n'],
+      ],
+    },
+  },
+  '09-concurrency-tools/ex3': {
+    wrong: {
+      '終わった順に足した': [[handOut, `    var finished = new List<int>();
+    var options = new ParallelOptions { MaxDegreeOfParallelism = limit };
+    await Parallel.ForEachAsync(shops, options, async (shop, token) =>
+    {
+        int count = await AskAsync(shop);
+        lock (finished)
+        {
+            finished.Add(count);
+        }
+    });
+    return finished.ToArray();
+`]],
+      '全部の店へ一度に尋ねた': [[handOut, '    return await Task.WhenAll(shops.Select(AskAsync));\n']],
+      '1 店ずつ尋ねた': [['MaxDegreeOfParallelism = limit', 'MaxDegreeOfParallelism = 1']],
+    },
+    right: {
+      'SemaphoreSlim で絞った': [[handOut, `    using var seats = new SemaphoreSlim(limit, limit);
+    return await Task.WhenAll(shops.Select(async shop =>
+    {
+        await seats.WaitAsync();
+        try
+        {
+            return await AskAsync(shop);
+        }
+        finally
+        {
+            seats.Release();
+        }
+    }));
+`]],
+    },
+  },
+};
+
+function rewrite(solution, edits) {
+  return edits.reduce((source, [from, to]) => {
+    assert.equal(source.split(from).length, 2, `解答に「${from}」がちょうど 1 か所ありません。`);
+    return source.replace(from, () => to);
+  }, solution);
+}
+
+async function grade(exercise, answer) {
+  const build = await answer.build();
+  assert.ok(build.ok, build.log);
+  const result = await answer.run();
+  assert.equal(result.timedOut, false, '終わらない答案です。');
+  return { ...result, correct: result.ok && gradeOutput(await read(`${exercise}.out`), result.stdout).correct };
+}
+
+before(() => batch.compile());
+after(() => batch.cleanup());
+
+for (const [exercise, { wrong, right }] of Object.entries(exercises)) {
+  const solution = batch.add(() => read(`${exercise}.cs`));
+  test(`${exercise}: 解答は合格`, async () => {
+    const result = await grade(exercise, solution);
+    assert.ok(result.correct, result.log);
+  });
+  const starter = batch.add(() => read(`${exercise}.starter.cs`));
+  test(`${exercise}: 初期コードは不合格`, async () => {
+    assert.equal((await grade(exercise, starter)).correct, false);
+  });
+  for (const [name, edits] of Object.entries(right)) {
+    const answer = batch.add(async () => rewrite(await read(`${exercise}.cs`), edits));
+    test(`${exercise}: 別解も合格 — ${name}`, async () => {
+      const result = await grade(exercise, answer);
+      assert.ok(result.correct, result.log);
+    });
+  }
+  for (const [name, edits] of Object.entries(wrong)) {
+    const answer = batch.add(async () => rewrite(await read(`${exercise}.cs`), edits));
+    test(`${exercise}: 不合格になる — ${name}`, async () => {
+      const result = await grade(exercise, answer);
+      assert.equal(result.correct, false, 'この間違いでも合格します。違いが出力に表れる入力を選んでください。');
+      if (!result.ok) assert.match(result.log, /Unhandled exception/, result.log);
+    });
+  }
+}
