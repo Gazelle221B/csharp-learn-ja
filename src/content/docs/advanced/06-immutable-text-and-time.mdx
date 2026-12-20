@@ -1,0 +1,462 @@
+---
+title: 変更できないコレクションと文字・日時
+description: 後から並びが変わらないコレクションを使い分け、文字列の組み立てと比べ方、場所で違う時刻の扱いを学びます。
+tldr:
+  - '🎯 変わると困る一覧や日時を守れる!'
+  - '💡 `Add` が返す新しい版を受け取る'
+  - '⚠️ 時計の数字だけでは瞬間が決まらない'
+sidebar:
+  order: 6
+module:
+  minutes: 55
+  level: 上級
+  objectives:
+    - 変更できないコレクションと凍結コレクションを、使い方に合わせて選べる
+    - StringBuilder で文字列を組み立て、使わなくてよい場面も説明できる
+    - 目的に合う StringComparison を選べる
+    - 日付・時刻・長さを、別々の型で表せる
+    - 場所の違う時計が指す瞬間を DateTimeOffset で比べられる
+  prerequisites:
+    - '[コレクション](../../control-flow/05-collections/)'
+    - '[値型と参照型](../../types/01-value-and-reference/)'
+    - '[スレッドと同期](../05-threads-and-sync/)'
+references:
+  - title: 'Microsoft Learn: ImmutableArray<T> 構造体'
+    url: https://learn.microsoft.com/ja-jp/dotnet/api/system.collections.immutable.immutablearray-1?view=net-10.0
+  - title: 'Microsoft Learn: FrozenDictionary<TKey,TValue> クラス'
+    url: https://learn.microsoft.com/ja-jp/dotnet/api/system.collections.frozen.frozendictionary-2?view=net-10.0
+  - title: 'Microsoft Learn: StringBuilder クラス'
+    url: https://learn.microsoft.com/ja-jp/dotnet/api/system.text.stringbuilder?view=net-10.0
+  - title: 'Microsoft Learn: 文字列を比較するためのベスト プラクティス'
+    url: https://learn.microsoft.com/ja-jp/dotnet/standard/base-types/best-practices-strings
+  - title: 'Microsoft Learn: 日付と時刻の型の選び方'
+    url: https://learn.microsoft.com/ja-jp/dotnet/standard/datetime/choosing-between-datetime
+---
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import ClockFaces from '../../../viz/csharp/clock-faces.astro';
+import { immutableTextTimeDiagrams } from '../../../viz/csharp/ratio-12-standard-library';
+
+夜に集まって星を見る「観望会」を開くとします。
+持ち物の表、受付の合言葉、開始時刻を、何人もの係で使います。
+このページでは、知らないうちに表が変わる、同じはずのものが違うと言われる、という困りごとを順に解きます。
+
+## なぜ必要か — 貸した表が書き換わる
+
+持ち物の表を、冬の係のメソッドへ渡します。
+係は「毛布」を足して表示しました。
+元の表はどうなるか、予想してから動かしてください。
+
+<Run src="advanced/06-immutable-text-and-time/shared-list.cs" />
+
+<ConceptDiagram diagram={immutableTextTimeDiagrams.sharedList} />
+
+`List<string>` の変数を渡すと、同じ表の置き場所が伝わります。
+これは[値型と参照型](../../types/01-value-and-reference/)で学んだ動きです。
+借りた側に悪気がなくても、貸した側の表まで変わりました。
+
+`IReadOnlyList<T>` という、読むメンバーだけを並べたインターフェースで渡す方法もあります。
+その変数からは `Add` を呼べません。
+ただし、これは読むだけの窓です。元の `List` を持つ人が書き換えれば、窓から見える中身も変わります。
+
+<ConceptDiagram diagram={immutableTextTimeDiagrams.readOnlyWindow} />
+
+## 変更できない一覧 — 直すたびに新しい版を作る
+
+### ImmutableList で前の版を残す
+
+**`ImmutableList<T>`** は、作った後に並びを変えられない一覧です。
+immutable は「変えられない」という意味です。
+`Add` はありますが、元の一覧には足しません。足した後の**新しい一覧を返します**。
+
+<Run src="advanced/06-immutable-text-and-time/immutable-list.cs" />
+
+<Viz id="step-diagram" caption="足すたびに新しい版ができ、前の版はそのまま読めます。中の置き方は省いています。" props={{
+  title: '前の版を残して毛布を足す',
+  summary: 'toolsは星図とライトの2件です。Addは毛布を足した新しい一覧を返します。受け取ったwinterは3件、toolsは2件のままです。戻り値を受け取らないと、3件の版を使えません。',
+  rows: [
+    [{ id: 'tools', label: '元の表 tools', detail: '星図、ライト', tone: 'value' }],
+    [{ id: 'add', label: '毛布を Add', detail: 'まだ呼んでいない' }],
+    [{ id: 'winter', label: '冬の表 winter', detail: 'まだない', tone: 'reference' }],
+  ],
+  edges: [['tools', 'add'], ['add', 'winter']],
+  steps: [
+    { note: '元の表 tools には、星図とライトの 2 件があります。', active: ['tools'] },
+    { note: 'Add を呼ぶと、毛布まで入った 3 件の一覧が返ります。tools は書き換えません。', active: ['tools', 'add'], values: { add: '3 件の新しい版を返す' } },
+    { note: '返ってきた版を winter で受け取ります。冬の係はこちらを使います。', active: ['add', 'winter'], values: { add: '3 件の新しい版を返す', winter: '星図、ライト、毛布' } },
+    { note: 'もう一度 tools を読んでも 2 件です。前の版を使う係は影響を受けません。', active: ['tools', 'winter'], values: { add: '仕事は終わり', winter: '星図、ライト、毛布' } },
+    { note: '戻り値を受け取らないと、新しい版を使えません。tools も 2 件のままです。', active: ['add'], values: { add: '返した版を受け取らない', winter: '手元にない' } },
+  ],
+}} />
+
+[文字列](../../get-started/05-strings/)の `ToUpper()` と同じ考え方です。
+元を変えずに結果を返すので、使うなら変数で受け取ります。
+
+### ImmutableArray で配布版を作る
+
+**`ImmutableArray<T>`** も、変更できない一覧です。こちらは配列の仲間で、順に読む仕事が得意です。
+`ToImmutableArray()` は、今の並びを写して配布版を作ります。
+
+<Run src="advanced/06-immutable-text-and-time/immutable-array.cs" />
+
+<ConceptDiagram diagram={immutableTextTimeDiagrams.printedCopy} />
+
+2 つの違いは、新しい版を作る手間に出ます。
+`ImmutableArray<T>` の `Add` は、全部の要素を新しい配列へ写します。
+`ImmutableList<T>` は、変わらない部分の多くを前の版と共用します。その代わり、番号で 1 件を読む手間は配列より増えます。
+
+<ConceptDiagram diagram={immutableTextTimeDiagrams.arrayOrList} />
+
+要素が十数件までで、あまり足さない表なら、`ImmutableArray<T>` から試すとよいでしょう。
+速さが気になったら、[Stopwatch](../01-span/) で自分のデータを測って決めます。
+
+:::caution
+変えられないのは「どれが並んでいるか」です。
+並んでいる物が `set` のあるクラスなら、その物の中身は書き換えられます。
+中身も守りたいときは、プロパティを `init` にするなど、入れる型のほうも変えられない形にします。
+:::
+
+<ConceptDiagram diagram={immutableTextTimeDiagrams.shallow} />
+
+## 変更できない辞書と、凍結した辞書
+
+### ImmutableDictionary で席の数を直す
+
+名前から値を探す表にも、変更できない版があります。
+**`ImmutableDictionary<TKey, TValue>`** は、`Empty` という空の版から始めて `Add` で増やせます。
+`SetItem` は、指定した名前の値を置き換えた新しい版を返します。
+
+<Run src="advanced/06-immutable-text-and-time/immutable-dictionary.cs" />
+
+<ConceptDiagram diagram={immutableTextTimeDiagrams.seatVersions} />
+
+「昨日の席の数」と「今日の席の数」のように、版ごとに残したい表に向いています。
+
+### FrozenDictionary で早見表を作る
+
+天体の番号から名前を引く早見表は、会の途中で直しません。
+**`FrozenDictionary<TKey, TValue>`** は、一度作ったら、後は探すだけの辞書です。
+frozen は「凍った」という意味で、この仲間を**凍結コレクション**と呼びます。
+作るときに手間をかけ、探しやすい形に整えます。
+
+<Run src="advanced/06-immutable-text-and-time/frozen.cs" />
+
+<ConceptDiagram diagram={immutableTextTimeDiagrams.frozenLife} />
+
+`ToFrozenDictionary()` は、その時点の項目を写します。
+後で下書きの `M42` を直しても、早見表の答えは変わりません。
+`SetItem` のように新しい版を作るメソッドはないので、直すときは元のデータから作り直します。
+
+Immutable と Frozen は、どちらも作った後に項目を足したり外したりできません。違うのは、その後の使い方です。
+
+<ConceptDiagram diagram={immutableTextTimeDiagrams.choose} />
+
+:::note
+凍結した辞書は、キーの内容を調べながら作ります。
+Microsoft は、キーに信頼できる値だけを使うよう案内しています。
+知らない人が送ってきた文字を、そのままキーにして作る使い方は避けます。
+:::
+
+## StringBuilder — 文字列を少しずつ組み立てる
+
+文字列も、作った後に中身を変えられません。
+繰り返しの中で `text += star;` と書くと、回るたびに前の文字まで写した文字列ができます。
+
+<ConceptDiagram diagram={immutableTextTimeDiagrams.stringCopies} />
+
+**`StringBuilder`** は、書き足せる下書き帳です。
+`Append` は続けて書き、`AppendLine` は書いた後に改行します。
+全部書き終えたら、`ToString()` で普通の文字列にします。
+
+<Run src="advanced/06-immutable-text-and-time/builder.cs" />
+
+<ConceptDiagram diagram={immutableTextTimeDiagrams.builderFlow} />
+
+`stars` に星を 1 つ足して、行と合計が両方変わるか確かめてください。
+
+2〜3 個をつなぐだけなら、`$"{a}{b}"` や `+` のほうが読みやすく書けます。
+配列にそろっている文字を区切ってつなぐなら、`string.Join` があります。
+`StringBuilder` は、何回つなぐか分からない繰り返しや、回数の多い繰り返しで候補にします。
+
+## StringComparison — 何を「同じ」とみなすか決める
+
+受付で合言葉を聞きます。控えは `Orion-7` ですが、参加者は `ORION-7` と打ちました。
+同じとみなすかどうかは、会の決まりです。コードにも、その決まりを書きます。
+
+<Run src="advanced/06-immutable-text-and-time/comparison.cs" />
+
+<ConceptDiagram diagram={immutableTextTimeDiagrams.compareRules} />
+
+コンピューターの中では、文字に番号が付いています。
+`StringComparison.Ordinal` は、その番号で比べる指定です。文字列の `==` も同じ比べ方をします。
+`StringComparison.OrdinalIgnoreCase` は、そこから大文字と小文字の違いだけを無視します。
+
+`StartsWith` や `EndsWith` にも、最後の引数で決まりを渡せます。
+ファイル名の末尾なら、`name.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase)` と書けます。
+
+<ConceptDiagram diagram={immutableTextTimeDiagrams.whichRule} />
+
+省いたときの決まりは、メソッドによって違います。
+文字列を渡す `Contains` は番号で比べ、`StartsWith` は動かしている PC の**カルチャ**で比べます。
+カルチャは、[文字列](../../get-started/05-strings/)で見た、言語や地域ごとの表し方の設定です。
+迷わないように、比べ方を引数で書いておきます。
+
+<ConceptDiagram diagram={immutableTextTimeDiagrams.omittedRule} />
+
+:::note
+両方を `ToUpper()` でそろえてから比べる方法には、落とし穴があります。
+トルコ語の設定では、`i` を大文字にすると、点の付いた `İ` になります。
+`"file".ToUpper()` が `"FILE"` と等しくならないので、比べ方を指定する書き方を使います。
+:::
+
+合言葉がいくつもあるなら、`HashSet<T>` の凍結版、**`FrozenSet<T>`** が使えます。
+作るときに `StringComparer.OrdinalIgnoreCase` を渡すと、探すときの比べ方も決まります。
+
+<Run src="advanced/06-immutable-text-and-time/comparer-set.cs" />
+
+<ConceptDiagram diagram={immutableTextTimeDiagrams.passwordSet} />
+
+## 日付・時刻・長さを分ける
+
+「1 月 31 日」「22 時 30 分」「150 分間」は、どれも時間の話ですが、意味が違います。
+C# では、別の型で表せます。
+
+<ConceptDiagram diagram={immutableTextTimeDiagrams.dateParts} />
+
+- **`DateOnly`**: 日付だけ。開催日に使います。
+- **`TimeOnly`**: 時刻だけ。毎晩の開始時刻に使います。
+- **`TimeSpan`**: 長さ。[キャンセル](../../async-and-resources/03-async-streams-and-cancellation/)で、待つ長さを渡したときの型です。
+- **`DateTime`**: 日付と時刻の組。
+
+日付と時刻の書式は、カルチャの影響を受けます。
+タイの設定で `yyyy` を使うと、2027 年が `2570` と表示されます。時刻の `:` が `.` に変わる設定もあります。
+[小数の表示](../../types/07-equality-and-operators/)で使った `FormattableString.Invariant` で囲むと、どの設定でも同じ表示になります。
+
+<Run src="advanced/06-immutable-text-and-time/calendar.cs" />
+
+22:30 に 150 分を足すと、0 時を越えて 01:00 になります。`TimeOnly` は日付を持たないので、01:00 という結果だけでは、次の日になったことが分かりません。
+
+<ConceptDiagram diagram={immutableTextTimeDiagrams.midnight} />
+
+2027 年 1 月 31 日の 1 か月後は、2 月 31 日がないため 2 月 28 日です。
+
+最後の 2 行は、間違えやすい組です。
+`Minutes` は「2 時間 30 分」の 30 だけを返します。全体が何分かは `TotalMinutes` で読みます。
+
+<ConceptDiagram diagram={immutableTextTimeDiagrams.minutes} />
+
+## DateTimeOffset — 場所の違う時計をそろえる
+
+東京の 21 時と、ハワイの同じ日の 2 時は、実は同じ瞬間です。
+
+<ClockFaces
+  clocks={[
+    { place: '東京', hour: 21, note: '夜の 9 時' },
+    { place: 'ハワイ', hour: 2, note: '夜中の 2 時' },
+  ]}
+  summary="3 月 20 日の同じ瞬間に見た 2 つの時計です。針の向きは違いますが、起きていることは同時です。"
+/>
+
+まず `DateTime` に時計の数字だけを入れて比べます。
+
+<Run src="advanced/06-immutable-text-and-time/date-time.cs" />
+
+<ConceptDiagram diagram={immutableTextTimeDiagrams.clockOnly} />
+
+世界の時計は、**UTC**(協定世界時)という共通の時刻からのずれで表せます。
+東京は UTC より 9 時間進み、ハワイは 10 時間遅れています。
+**`DateTimeOffset`** は、日付と時刻に、この**ずれ**を添えた型です。
+
+<Run src="advanced/06-immutable-text-and-time/offset.cs" />
+
+<Viz id="step-diagram" caption="時計の数字が違っても、UTC にそろえると同じ瞬間だと分かります。" props={{
+  title: '東京とハワイの時計を UTC にそろえる',
+  summary: '東京の21時は9時間進んでいるので、UTCでは12時です。ハワイの2時は10時間遅れているので、UTCでは同じ日の12時です。そろえた日時が等しいので、同じ瞬間だと分かります。',
+  rows: [
+    [{ id: 'tokyo', label: '東京の時計', detail: '21:00', tone: 'reference' }, { id: 'hawaii', label: 'ハワイの時計', detail: '02:00', tone: 'reference' }],
+    [{ id: 'plus', label: 'UTC とのずれ', detail: '?' }, { id: 'minus', label: 'UTC とのずれ', detail: '?' }],
+    [{ id: 'utcA', label: 'UTC に直す', detail: '?', tone: 'value' }, { id: 'utcB', label: 'UTC に直す', detail: '?', tone: 'value' }],
+    [{ id: 'same', label: '同じ瞬間？', detail: 'まだ分からない', tone: 'success' }],
+  ],
+  edges: [['tokyo', 'plus'], ['hawaii', 'minus'], ['plus', 'utcA'], ['minus', 'utcB'], ['utcA', 'same'], ['utcB', 'same']],
+  steps: [
+    { note: '時計の数字だけを見ると、21 時と 2 時です。これだけでは、同じ瞬間か分かりません。', active: ['tokyo', 'hawaii'] },
+    { note: 'ずれを添えます。東京は 9 時間進み、ハワイは 10 時間遅れています。', active: ['plus', 'minus'], values: { plus: '+09:00', minus: '-10:00' } },
+    { note: '東京は進んでいる 9 時間を引きます。21 − 9 で、UTC の 12 時です。', active: ['tokyo', 'plus', 'utcA'], values: { plus: '+09:00', minus: '-10:00', utcA: '12:00' } },
+    { note: 'ハワイは遅れている 10 時間を足します。2 + 10 で、こちらも UTC の 12 時です。', active: ['hawaii', 'minus', 'utcB'], values: { plus: '+09:00', minus: '-10:00', utcA: '12:00', utcB: '12:00' } },
+    { note: '日付も同じなので、2 つは同じ瞬間です。DateTimeOffset の == は、UTC にそろえて比べます。', active: ['utcA', 'utcB', 'same'], values: { plus: '+09:00', minus: '-10:00', utcA: '12:00', utcB: '12:00', same: 'True' } },
+  ],
+}} />
+
+UTC とパリの行も、`FormattableString.Invariant` で表示の形をそろえています。
+`ToUniversalTime()` は UTC の時計で、`ToOffset(...)` は指定したずれの時計で読み直します。
+指している瞬間は変わりません。変わるのは時計の数字です。
+
+「流れ星を見た」のように、起きた瞬間を残すときは、`DateTimeOffset` を第一の候補にします。
+今の瞬間は `DateTimeOffset.UtcNow` で取れます。`ToLocalTime()` は、動かしている PC の設定に合う**現地時刻**に直します。
+どちらも動かす時や場所で結果が変わるので、ここでは実行例にしていません。
+
+<ClockFaces
+  clocks={[
+    { place: 'UTC で記録', hour: 12, note: 'ずれ +00:00', tone: 'value' },
+    { place: '東京で表示', hour: 21, note: 'ずれ +09:00' },
+    { place: 'パリで表示', hour: 13, note: '3 月 20 日のずれ +01:00' },
+    { place: 'ハワイで表示', hour: 2, note: 'ずれ -10:00' },
+  ]}
+  summary="記録した瞬間は 1 つで、どの時計も 3 月 20 日です。見せるときに、読む人の場所の時計へ直します。"
+/>
+
+:::caution
+`DateTime` にも、UTC、PC の現地時刻、どちらとも決めていない、の 3 つを表す `Kind` という印があります。
+ただし、`==` や引き算は `Kind` を見ずに、日付と時刻の数字で計算します。
+比べる前に、同じ時計の数字へそろえてください。
+:::
+
+`DateTimeOffset` が持つのは、ずれの数字です。場所の名前は持ちません。
+夏に時計を進める地域では、同じ場所でも季節でずれが変わります。
+場所の決まりまで要るときは、`TimeZoneInfo` という型を使います。
+「来年の夏、パリで 20 時開始」のような先の予定なら、日付と時刻に加えて、場所も記録しておきます。
+
+<ConceptDiagram diagram={immutableTextTimeDiagrams.offsetOrZone} />
+
+<details>
+<summary>日時を文字で保存するときの書き方</summary>
+
+表示用の `HH:mm` とは別に、保存用の書式を使います。
+`tokyo.ToString("O")` は、ずれまで含む決まった形の文字列を作ります。
+東京の 21 時なら `2027-03-20T21:00:00.0000000+09:00` です。
+`"O"` の形はカルチャが違っても同じなので、後で読み直すデータに向いています。
+
+</details>
+
+## 演習
+
+<Exercise
+  id="advanced-immutable-1"
+  title="前の名簿を残して参加者を足す"
+  starter="advanced/06-immutable-text-and-time/ex1.starter.cs"
+  solution="advanced/06-immutable-text-and-time/ex1.cs"
+  hints={[
+    "名前がもうあるかは、Contains で調べられます。",
+    "Add は元の名簿を変えません。返ってきた新しい名簿を return します。"
+  ]}
+>
+`AddGuest` を完成させてください。`name` がまだ名簿になければ、足した新しい名簿を返します。
+もういるなら、受け取った名簿をそのまま返します。
+最後に 3 つの版をまとめて表示するので、前の版が残っているかも確かめられます。
+最後の行では、そのまま返したかを `ReferenceEquals` で確かめます。写しを作って返すと `False` になります。
+
+期待される出力:
+
+```text
+1つ目: アキ、ソラ
+2つ目: アキ、ソラ、レン
+3つ目: アキ、ソラ、レン
+同じ名簿? True
+```
+</Exercise>
+
+<ConceptDiagram diagram={immutableTextTimeDiagrams.guestVersions} />
+
+<Exercise
+  id="advanced-immutable-2"
+  title="星の名前で観測メモを集める"
+  starter="advanced/06-immutable-text-and-time/ex2.starter.cs"
+  solution="advanced/06-immutable-text-and-time/ex2.cs"
+  hints={[
+    "StartsWith の 2 つ目の引数に、比べ方を渡します。",
+    "選んだ行は、Append で「- 」を書き、続けて AppendLine で行を書きます。"
+  ]}
+>
+`Collect` を完成させてください。`star` で始まる行を選び、`- ` を付けて 1 行ずつ書き足します。
+大文字と小文字の違いは無視します。メモの文字は、元のまま残します。
+
+期待される出力:
+
+```text
+- VEGA 明るい
+- vega 雲で見えない
+- Vega また見えた
+おわり
+---
+- Deneb 白い
+おわり
+```
+</Exercise>
+
+<ConceptDiagram diagram={immutableTextTimeDiagrams.collectNotes} />
+
+<Exercise
+  id="advanced-immutable-3"
+  title="海外の参加者に開始時刻を知らせる"
+  starter="advanced/06-immutable-text-and-time/ex3.starter.cs"
+  solution="advanced/06-immutable-text-and-time/ex3.cs"
+  hints={[
+    "now のずれは now.Offset で読めます。それを ToOffset に渡します。",
+    "DateTimeOffset どうしを引くと TimeSpan になります。全体の分は、Total で始まるプロパティです。"
+  ]}
+>
+`Announce` を完成させてください。`opening` は東京で始まる会、`now` は海外の参加者の時計です。
+開始時刻を `now` と同じずれの時計で読み、開始まで全体で何分あるかも求めます。
+1 人につき 2 行で、開始時刻と残りの分を知らせます。
+
+期待される出力:
+
+```text
+開始 08-12 13:00
+あと 150 分
+開始 08-12 01:00
+あと 2700 分
+```
+</Exercise>
+
+<ConceptDiagram diagram={immutableTextTimeDiagrams.announceClock} />
+
+## 知識チェック
+
+<Quiz id="advanced-immutable-quiz" questions={[
+  {
+    q: "`ImmutableList<string>` の変数 `tools` に対し、`tools.Add(\"毛布\");` とだけ書きました。`tools` はどうなりますか。",
+    choices: ["毛布が増える", "例外になる", "元のまま変わらない"],
+    answer: 2,
+    explain: "`Add` は新しい一覧を返し、元の一覧は変えません。例外で知らせてもくれないので、足した版を使うには戻り値を変数で受け取ります。"
+  },
+  {
+    q: "始めに一度だけ作り、その後は天体の番号から名前を何度も探す表があります。まず候補にするのはどれですか。",
+    choices: ["`FrozenDictionary`", "`ImmutableList`", "`StringBuilder`"],
+    answer: 0,
+    explain: "作るときに手間をかけ、後で何度も探す使い方に合います。`ImmutableList` はキーで探す表ではなく、`StringBuilder` は文字列を組み立てる道具です。"
+  },
+  {
+    q: "合言葉を、大文字と小文字の違いだけ無視して、どの国の設定でも同じ結果になるように比べます。どれを選びますか。",
+    choices: ["`StringComparison.Ordinal`", "`StringComparison.OrdinalIgnoreCase`", "`StringComparison.CurrentCulture`"],
+    answer: 1,
+    explain: "`Ordinal` は大文字と小文字を区別します。`CurrentCulture` は動かす PC の設定に合わせるので、場所によって結果が変わることがあります。"
+  },
+  {
+    q: "90 分を表す `TimeSpan` があります。`Minutes` の値はいくつですか。",
+    choices: ["90", "1.5", "30"],
+    answer: 2,
+    explain: "90 分は 1 時間と 30 分なので、`Minutes` は残りの 30 です。全体の 90 は `TotalMinutes`、1.5 は `TotalHours` で読めます。"
+  },
+  {
+    q: "東京とハワイの参加者が記録した時刻が、同じ瞬間かどうかを比べます。日付と時計の数字のほかに何が要りますか。",
+    choices: ["UTC とのずれ", "分を秒に直した値", "何も要らない"],
+    answer: 0,
+    explain: "ずれがあれば、UTC にそろえて比べられます。秒に直しても、どの場所の時計かは分かりません。数字だけを比べると、同じ瞬間を違うと答えることがあります。"
+  }
+]} />
+
+## まとめ
+
+<Summary>
+- 変更できないコレクションの `Add` は、元を変えずに新しい版を返します。
+- 版を残しながら直すなら Immutable、作った後は探すだけなら Frozen を考えます。
+- `StringBuilder` は、何度も文字をつなぐ繰り返しで候補にします。
+- 合言葉やファイル名は、`Ordinal` か `OrdinalIgnoreCase` を指定して比べます。
+- 日付、時刻、長さは、`DateOnly`・`TimeOnly`・`TimeSpan` に分けられます。
+- 場所の違う時計の瞬間を比べるときは、UTC とのずれを持つ `DateTimeOffset` を使います。
+</Summary>
+
+次の [HttpClient と JSON](../07-http-and-json/) では、ほかのコンピューターに空模様を尋ねます。
+届いた文字を C# の型に直し、返事が来ないときの動きも決めます。

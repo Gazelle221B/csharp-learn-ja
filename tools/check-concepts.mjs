@@ -148,9 +148,9 @@ export function conceptStatus(concept, page, track, positions) {
   };
 }
 
-function codeMatches(source, concept) {
+function codeMatches(source, concept, track) {
   const matches = new Map();
-  for (const pattern of concept.code) {
+  for (const pattern of [...concept.code, ...(concept.trackCode?.[track] ?? [])]) {
     const globalPattern = new RegExp(pattern.source, pattern.flags.replace(/[gy]/g, '') + 'g');
     for (const match of source.matchAll(globalPattern)) {
       const from = match.index + (match[0].length - match[0].trimStart().length);
@@ -181,7 +181,7 @@ function scanLesson(page, track, applicable, cache, directory) {
     const entries = advisory ? prose : findings;
     const { syntax } = maskCsharp(source.text);
     for (const { concept, result } of applicable) {
-      for (const [offset, match] of codeMatches(syntax, concept)) {
+      for (const [offset, match] of codeMatches(syntax, concept, track)) {
         const line = source.singleSourceLine ? source.line : source.line + offset - 1;
         const key = JSON.stringify(advisory
           ? [source.file, line, concept.id, source.link ?? '']
