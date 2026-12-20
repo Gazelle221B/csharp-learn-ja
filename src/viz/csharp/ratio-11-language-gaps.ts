@@ -119,7 +119,7 @@ export const defensiveCopyDiagrams = {
       [{ id: 'ask', label: '中身を変えるメソッドは？' }],
       [{ id: 'yes', label: 'ある', detail: '歩数計の AddStep' }, { id: 'no', label: '1 つもない', detail: '温度や座標' }],
       [{ id: 'member', label: '変えないものに付ける', detail: 'readonly string Describe()', code: true }, { id: 'type', label: '型ごと付ける', detail: 'readonly struct', code: true }],
-      [{ id: 'some', label: '印のあるものだけ', detail: 'コピーなし', tone: 'success' }, { id: 'all', label: 'すべてのメソッド', detail: 'コピーなし', tone: 'success' }],
+      [{ id: 'some', label: '印を付けたメソッド', detail: 'コピーなし', tone: 'success' }, { id: 'all', label: 'すべてのメソッド', detail: 'コピーなし', tone: 'success' }],
     ],
     edges: [['ask', 'yes'], ['ask', 'no'], ['yes', 'member'], ['no', 'type'], ['member', 'some'], ['type', 'all']],
   },

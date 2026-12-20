@@ -256,7 +256,7 @@ struct Parcel
 <ConceptDiagram diagram={defensiveCopyDiagrams.fixChoice} />
 
 :::note
-`readonly` フィールドの struct でも、読み取り専用として扱われないメンバーを呼ぶと同じコピーが作られます。
+値を変えられなくなった `readonly` フィールドの struct でも、読み取り専用として扱われないメンバーを呼ぶと同じコピーが作られます。
 フィールドに入れただけのときや、`c.Steps` のように読むだけのときは、隠れたコピーは作られません。
 `readonly struct` のメンバーは初めから読み取り専用として扱われます。`{ get; set; }` の自動プロパティを読むときも同じです。
 `readonly` メンバーから自分自身(`this`)の読み取り専用扱いでないメンバーを呼んでも、コピーが作られます。このときは警告(CS8656)が出ます。

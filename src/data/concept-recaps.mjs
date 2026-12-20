@@ -474,7 +474,7 @@ export const conceptRecaps = {
     heading: { path: "struct を定義する" },
   },
   "defensive-copy": {
-    recap: "in で渡した struct は、readonly のないメソッドを呼ぶと写しの上で動きます。印を付けると防げます。",
+    recap: "in で渡した struct は、中身を変えるかもしれないメソッドを呼ぶと写しの上で動きます。readonly を付けると防げます。",
     example: "public readonly string Show() => Name;",
     heading: { path: "in で起きる隠れたコピー" },
   },
