@@ -36,10 +36,7 @@ async Task CheckAsync(int limit)
     {
         int round = Math.Min(limit, allShops.Length - replied);
         await begun[replied + round - 1].Task;
-        for (int i = 0; i < round; i++)
-        {
-            ReplyOne();
-        }
+        ReplyRound(round);
         replied += round;
     }
     int[] counts = await asking;
@@ -47,26 +44,28 @@ async Task CheckAsync(int limit)
     Console.WriteLine($"  最も多いとき: {most} 店");
 }
 
-// 返事を止めている店のうち、後から尋ね始めた店へ先に返事をさせる。
-// 駅前は、ほかの店がいなくなるまで止めておく。書き換えない
-void ReplyOne()
+// 返事を止めている店から round 店を選び、まとめて返事をさせる。
+// 後から尋ね始めた店を先に選び、駅前はほかの店がいなくなるまで残す。書き換えない
+void ReplyRound(int round)
 {
-    TaskCompletionSource reply;
+    var replies = new List<TaskCompletionSource>();
     lock (gate)
     {
-        int pick = holding.Count - 1;
-        for (int i = holding.Count - 1; i >= 0; i--)
+        for (int i = 0; i < round; i++)
         {
-            if (holding[i].Shop != "駅前")
+            int pick = holding.FindLastIndex(item => item.Shop != "駅前");
+            if (pick < 0)
             {
-                pick = i;
-                break;
+                pick = holding.Count - 1;
             }
+            replies.Add(holding[pick].Reply);
+            holding.RemoveAt(pick);
         }
-        reply = holding[pick].Reply;
-        holding.RemoveAt(pick);
     }
-    reply.SetResult();
+    foreach (TaskCompletionSource reply in replies)
+    {
+        reply.SetResult();
+    }
 }
 
 // 1 店に残りの数を尋ねる。返事は、確かめる側の合図まで止まる。書き換えない
