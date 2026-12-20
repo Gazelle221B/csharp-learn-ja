@@ -6,7 +6,7 @@ var options = new JsonSerializerOptions
     TypeInfoResolver = new DefaultJsonTypeInfoResolver()
 };
 
-var sent = new SkyReport("North", 20);
+var sent = new SkyReport("Sea", 20);
 string json = JsonSerializer.Serialize(sent, options);
 Console.WriteLine(json);
 
