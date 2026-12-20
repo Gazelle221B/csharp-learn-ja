@@ -23,8 +23,9 @@ class FakeSky : HttpMessageHandler
         (HttpStatusCode code, string body) = request.RequestUri!.AbsolutePath switch
         {
             "/moon" => (HttpStatusCode.OK, "月は東の空"),
-            // 201 は「頼まれた物を新しく作った」という成功
-            "/memo" => (HttpStatusCode.Created, "観測メモを作った"),
+            // 203 も成功。中継したコンピューターが、本文に手を加えた印
+            "/memo" => (HttpStatusCode.NonAuthoritativeInformation,
+                "観測メモの短い版"),
             "/sun" => (HttpStatusCode.ServiceUnavailable, "点検中のページ"),
             _ => (HttpStatusCode.NotFound, "見つからないページ"),
         };

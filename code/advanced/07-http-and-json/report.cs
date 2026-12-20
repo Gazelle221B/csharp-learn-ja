@@ -8,6 +8,7 @@ var options = new JsonSerializerOptions(JsonSerializerDefaults.Web)
 };
 using var client = new HttpClient(new FakeSky());
 Console.WriteLine(await DescribeAsync("north"));
+Console.WriteLine(await DescribeAsync("east"));
 Console.WriteLine(await DescribeAsync("south"));
 Console.WriteLine(await DescribeAsync("west"));
 
@@ -24,7 +25,16 @@ async Task<string> DescribeAsync(string place)
     try
     {
         SkyReport? report = JsonSerializer.Deserialize<SkyReport>(json, options);
-        return report is null ? $"{place}: 中身なし" : $"{place}: 雲 {report.Cloud} %";
+        if (report is null)
+        {
+            return $"{place}: 中身なし";
+        }
+        // 型に直せても、あり得ない量のことがある
+        if (report.Cloud < 0 || report.Cloud > 100)
+        {
+            return $"{place}: 雲の量が範囲外";
+        }
+        return $"{place}: 雲 {report.Cloud} %";
     }
     catch (JsonException)
     {
@@ -47,7 +57,12 @@ class FakeSky : HttpMessageHandler
         {
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
         }
-        string body = path == "/north" ? """{"cloud":20}""" : "工事中です";
+        string body = path switch
+        {
+            "/north" => """{"cloud":20}""",
+            "/east" => """{"cloud":500}""",
+            _ => "工事中です",
+        };
         var response = new HttpResponseMessage(HttpStatusCode.OK)
         {
             Content = new StringContent(body)

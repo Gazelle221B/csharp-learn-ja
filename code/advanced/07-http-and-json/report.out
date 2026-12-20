@@ -1,3 +1,4 @@
 north: 雲 20 %
+east: 雲の量が範囲外
 south: 本文を読めない
 west: 番号 404

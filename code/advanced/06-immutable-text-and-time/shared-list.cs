@@ -1,4 +1,4 @@
-List<string> tools = ["星図", "赤いライト"];
+List<string> tools = ["星図", "ライト"];
 PrintWinterList(tools);
 Console.WriteLine($"元の表: {string.Join("、", tools)}");
 

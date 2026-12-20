@@ -11,5 +11,5 @@ string Announce(DateTimeOffset opening, DateTimeOffset now)
     DateTimeOffset local = opening.ToOffset(now.Offset);
     double minutes = (opening - now).TotalMinutes;
     return FormattableString.Invariant(
-        $"{local:MM-dd HH:mm} 開始、あと {minutes} 分");
+        $"開始 {local:MM-dd HH:mm}\nあと {minutes} 分");
 }

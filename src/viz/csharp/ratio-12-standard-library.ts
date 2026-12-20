@@ -55,9 +55,9 @@ export const immutableTextTimeDiagrams = {
     summary: '表の置き場所は 1 つです。借りた側が毛布を足すと、貸した側から見ても 3 件になります。',
     rows: [
       [{ id: 'owner', label: '貸した側', detail: '元の表を見る', tone: 'reference' }, { id: 'borrower', label: '借りた側', detail: '同じ表を見る', tone: 'reference' }],
-      [{ id: 'list', label: '1 つの表', detail: '星図\n赤いライト' }],
+      [{ id: 'list', label: '1 つの表', detail: '星図\nライト' }],
       [{ id: 'add', label: '借りた側が Add', detail: '毛布を書き足す' }],
-      [{ id: 'after', label: '同じ 1 つの表', detail: '星図\n赤いライト\n毛布', tone: 'danger' }],
+      [{ id: 'after', label: '同じ 1 つの表', detail: '星図\nライト\n毛布', tone: 'danger' }],
       [{ id: 'seen1', label: '貸した側が読む', detail: '3 件ある', tone: 'danger' }, { id: 'seen2', label: '借りた側が読む', detail: '3 件ある' }],
     ],
     edges: [['owner', 'list'], ['borrower', 'list'], ['list', 'add'], ['add', 'after'], ['after', 'seen1'], ['after', 'seen2']],
@@ -66,9 +66,9 @@ export const immutableTextTimeDiagrams = {
     summary: '読むだけの窓から見える中身は、元の表と一緒に変わります。変更できない表の並びは変わりません。',
     rows: [
       [{ id: 'window', label: '読むだけの窓', detail: 'IReadOnlyList', code: true, tone: 'reference' }, { id: 'fixed', label: '変更できない表', detail: 'ImmutableList', code: true, tone: 'value' }],
-      [{ id: 'w0', label: '見える中身', detail: '星図\n赤いライト' }, { id: 'f0', label: '見える中身', detail: '星図\n赤いライト' }],
+      [{ id: 'w0', label: '見える中身', detail: '星図\nライト' }, { id: 'f0', label: '見える中身', detail: '星図\nライト' }],
       [{ id: 'w2', label: '元の List に足す', detail: '毛布' }, { id: 'f2', label: '表に足す', detail: '新しい表ができる' }],
-      [{ id: 'w3', label: '窓から見ると', detail: '星図\n赤いライト\n毛布', tone: 'danger' }, { id: 'f3', label: '前の表を見ると', detail: '星図\n赤いライト', tone: 'success' }],
+      [{ id: 'w3', label: '窓から見ると', detail: '星図\nライト\n毛布', tone: 'danger' }, { id: 'f3', label: '前の表を見ると', detail: '星図\nライト', tone: 'success' }],
     ],
     edges: [['window', 'w0'], ['fixed', 'f0'], ['w0', 'w2'], ['f0', 'f2'], ['w2', 'w3'], ['f2', 'f3']],
   },
@@ -284,12 +284,12 @@ export const immutableTextTimeDiagrams = {
   announceClock: {
     summary: '開始時刻を相手の時計で読む仕事と、残り時間を引き算で求める仕事に分けます。',
     rows: [
-      [{ id: 'start', label: '東京の開始時刻', detail: '+09:00', tone: 'reference' }, { id: 'now', label: '相手の今の時刻', detail: '+02:00', tone: 'reference' }],
+      [{ id: 'start', label: '東京の開始時刻', detail: '東京のずれ\n+09:00', tone: 'reference' }, { id: 'now', label: '相手の今の時刻', detail: 'パリの\n8 月 12 日のずれ\n+02:00', tone: 'reference' }],
       [{ id: 'read', label: '開始を +02:00 で読む', detail: '瞬間は変わらない' }, { id: 'sub', label: '開始 − 今', detail: '長さになる' }],
-      [{ id: 'clock', label: '相手の時計の時刻' }, { id: 'total', label: '全体で何分か' }],
+      [{ id: 'clock', label: '相手の時計の時刻', detail: '13:00' }, { id: 'total', label: '全体で何分か', detail: '150 分' }],
       [{ id: 'msg', label: '2 つをつないで知らせる', tone: 'success' }],
     ],
-    edges: [['start', 'read'], ['now', 'sub'], ['start', 'sub'], ['read', 'clock'], ['sub', 'total'], ['clock', 'msg'], ['total', 'msg']],
+    edges: [['start', 'read'], ['now', 'read'], ['now', 'sub'], ['start', 'sub'], ['read', 'clock'], ['sub', 'total'], ['clock', 'msg'], ['total', 'msg']],
   },
 } satisfies Record<string, ConceptDiagram>;
 
@@ -365,7 +365,7 @@ export const httpJsonDiagrams = {
     rows: [
       [{ id: 'send', label: '問い合わせを送る' }],
       [{ id: 'reply', label: '断りの返事が来た' }, { id: 'none', label: 'ほかの理由で失敗した' }],
-      [{ id: 'r1', label: '例', detail: '宛先には何もない' }, { id: 'x1', label: '例', detail: '相手へつながらない\n本文が上限より大きい' }],
+      [{ id: 'r1', label: '例', detail: '宛先では見つからない' }, { id: 'x1', label: '例', detail: '相手へつながらない\n本文が上限より大きい' }],
       [{ id: 'ex', label: '同じ種類の例外が届く', detail: 'HttpRequestException', code: true, tone: 'danger' }],
       [{ id: 'has', label: 'StatusCode', detail: '404 が入っている' }, { id: 'null', label: 'StatusCode', detail: 'null(番号がない)' }],
       [{ id: 'fix1', label: '次は', detail: '宛先を見直す', tone: 'success' }, { id: 'fix2', label: '次は', detail: 'Message も読んで\n原因を探す', tone: 'success' }],
@@ -384,7 +384,7 @@ export const httpJsonDiagrams = {
     edges: [['ask', 'limit'], ['ask', 'mine'], ['limit', 'three'], ['mine', 'three'], ['three', 'stop'], ['stop', 'mark']],
   },
   serverGoesOn: {
-    summary: '待つのをやめても、相手が予約を済ませていることがあります。そのまま送り直すと重なります。',
+    summary: '待つのをやめても、相手が予約を済ませていることがあります。そのまま送り直すと、重なることがあります。',
     rows: [
       [{ id: 'send', label: '予約の問い合わせを送る' }],
       [{ id: 'me', label: 'こちら', detail: '時間切れでやめる', tone: 'value' }, { id: 'you', label: '相手', detail: '予約を書き込む', tone: 'reference' }],
@@ -394,23 +394,23 @@ export const httpJsonDiagrams = {
     edges: [['send', 'me'], ['send', 'you'], ['me', 'think'], ['you', 'done'], ['think', 'again'], ['done', 'again']],
   },
   jsonShape: {
-    summary: 'JSON は、項目の名前と値を組にした文字列です。同じ名前のプロパティへ、値が入ります。',
+    summary: 'この例の JSON では、項目の名前と値が組になっています。同じ名前のプロパティへ、値が入ります。',
     rows: [
-      [{ id: 'all', label: 'JSON の文字列', detail: '{"Place":"North","Cloud":20}', code: true }],
-      [{ id: 'j1', label: '名前は Place', detail: '値は "North"' }, { id: 'j2', label: '名前は Cloud', detail: '値は 20' }],
+      [{ id: 'all', label: 'JSON の文字列', detail: '{"Place":"Sea","Cloud":20}', code: true }],
+      [{ id: 'j1', label: '名前は Place', detail: '値は "Sea"' }, { id: 'j2', label: '名前は Cloud', detail: '値は 20' }],
       [{ id: 'p1', label: '同じ名前の項目へ', detail: 'string Place', code: true, tone: 'reference' }, { id: 'p2', label: '同じ名前の項目へ', detail: 'int Cloud', code: true, tone: 'value' }],
-      [{ id: 'obj', label: 'C# の値', detail: '場所は North、雲の量は 20', tone: 'success' }],
+      [{ id: 'obj', label: 'C# の値', detail: '場所は Sea、雲の量は 20', tone: 'success' }],
     ],
     edges: [['all', 'j1'], ['all', 'j2'], ['j1', 'p1'], ['j2', 'p2'], ['p1', 'obj'], ['p2', 'obj']],
   },
   roundTrip: {
     summary: 'Serialize で文字列に直し、Deserialize で型のある値に戻します。送る側と受け取る側で向きが逆です。',
     rows: [
-      [{ id: 'sent', label: '送る側の値', detail: 'North、20', tone: 'value' }],
+      [{ id: 'sent', label: '送る側の値', detail: 'Sea、20', tone: 'value' }],
       [{ id: 'ser', label: '文字列に直す', detail: 'Serialize', code: true }],
-      [{ id: 'json', label: '行き来する文字列', detail: '{"Place":"North","Cloud":20}', code: true, tone: 'reference' }],
+      [{ id: 'json', label: '行き来する文字列', detail: '{"Place":"Sea","Cloud":20}', code: true, tone: 'reference' }],
       [{ id: 'de', label: '型のある値に直す', detail: 'Deserialize', code: true }],
-      [{ id: 'got', label: '受け取る側の値', detail: 'North、20', tone: 'value' }],
+      [{ id: 'got', label: '受け取る側の値', detail: 'Sea、20', tone: 'value' }],
     ],
     edges: [['sent', 'ser'], ['ser', 'json'], ['json', 'de'], ['de', 'got']],
   },
@@ -435,7 +435,7 @@ export const httpJsonDiagrams = {
     edges: [['read', 'r1'], ['number', 'n1'], ['write', 'w1'], ['r1', 'ra'], ['n1', 'na'], ['w1', 'wa'], ['ra', 'r2'], ['na', 'n2'], ['wa', 'w2']],
   },
   looseReading: {
-    summary: '既定の読み方で困るのは、欠けた項目です。0 が入ったように見え、例外も起きません。',
+    summary: '既定の読み方では、欠けた項目に気付けません。0 が入ったように見え、例外も起きません。',
     rows: [
       [{ id: 'extra', label: '余分', detail: 'wind がある' }, { id: 'missing', label: '欠け', detail: 'cloud がない' }, { id: 'shape', label: '形が違う', detail: 'int に null' }],
       [{ id: 'skip', label: '読み方', detail: 'wind を捨てる' }, { id: 'zero', label: '読み方', detail: '0 のままにする' }, { id: 'error', label: '読み方', detail: '例外にする' }],
@@ -476,14 +476,15 @@ export const httpJsonDiagrams = {
     edges: [['json', 'type'], ['type', 'quiet'], ['quiet', 'range'], ['range', 'ng'], ['range', 'ok']],
   },
   oneCall: {
-    summary: 'GetFromJsonAsync は、尋ねてから型に直すまでをまとめます。細かく分けたいときは、左の手順を使います。',
+    summary: 'GetFromJsonAsync は、尋ねてから型に直すまでをまとめます。どちらも、本文を型に直すのは成功の番号のときです。',
     rows: [
       [{ id: 'own', label: '自分で確かめる', tone: 'reference' }, { id: 'all', label: 'まとめて頼む', tone: 'value' }],
       [{ id: 'o1', label: '返事を受け取る', detail: 'GetAsync', code: true }, { id: 'a1', label: '尋ねて型に直す', detail: 'GetFromJsonAsync', code: true }],
-      [{ id: 'o2', label: '断りの番号なら', detail: '番号を知らせる' }, { id: 'a2', label: '断りの番号なら', detail: '例外が届く' }],
+      [{ id: 'o2', label: '自分で番号を見る', detail: '断りなら番号を知らせる' }, { id: 'a2', label: '番号も任せる', detail: '断りなら例外が届く' }],
+      [{ id: 'ng1', label: '断り', detail: '終わる', tone: 'danger' }, { id: 'ok1', label: '成功', detail: '進む', tone: 'success' }, { id: 'ng2', label: '断り', detail: '終わる', tone: 'danger' }, { id: 'ok2', label: '成功', detail: '進む', tone: 'success' }],
       [{ id: 'o3', label: '本文を型に直す', detail: 'Deserialize', code: true }, { id: 'a3', label: '本文を型に直す', detail: '任せる' }],
     ],
-    edges: [['own', 'o1'], ['all', 'a1'], ['o1', 'o2'], ['a1', 'a2'], ['o2', 'o3'], ['a2', 'a3']],
+    edges: [['own', 'o1'], ['all', 'a1'], ['o1', 'o2'], ['a1', 'a2'], ['o2', 'ng1'], ['o2', 'ok1'], ['a2', 'ng2'], ['a2', 'ok2'], ['ok1', 'o3'], ['ok2', 'a3']],
   },
   moonDesk: {
     summary: '404 だけは「その案内はない」と伝え、ほかの失敗は「いまは使えない」とまとめます。',
@@ -492,7 +493,7 @@ export const httpJsonDiagrams = {
       [{ id: 'nf', label: '404？', detail: 'はい', tone: 'warning' }, { id: 'rest', label: '404？', detail: 'いいえ' }],
       [{ id: 'none', label: '返す文', detail: 'その案内はない' }, { id: 'ok', label: '成功の番号？', detail: '200〜299' }],
       [{ id: 'body', label: 'はい', detail: '本文を返す', tone: 'success' }, { id: 'later', label: 'いいえ', detail: 'いまは使えない', tone: 'danger' }],
-      [{ id: 'e1', label: '例', detail: 'moon は 200\nmemo は 201' }, { id: 'e2', label: '例', detail: 'sun は 503' }],
+      [{ id: 'e1', label: '例', detail: 'moon は 200\nmemo は 203' }, { id: 'e2', label: '例', detail: 'sun は 503' }],
     ],
     edges: [['reply', 'nf'], ['reply', 'rest'], ['nf', 'none'], ['rest', 'ok'], ['ok', 'body'], ['ok', 'later'], ['body', 'e1'], ['later', 'e2']],
   },

@@ -10,7 +10,7 @@ var web = new JsonSerializerOptions(JsonSerializerDefaults.Web)
     TypeInfoResolver = new DefaultJsonTypeInfoResolver()
 };
 
-string json = """{"place":"North","cloud":20}""";
+string json = """{"place":"Sea","cloud":20}""";
 SkyReport? missed = JsonSerializer.Deserialize<SkyReport>(json, plain);
 SkyReport? found = JsonSerializer.Deserialize<SkyReport>(json, web);
 
