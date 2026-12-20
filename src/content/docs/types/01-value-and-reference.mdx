@@ -256,10 +256,10 @@ struct Parcel
 <ConceptDiagram diagram={defensiveCopyDiagrams.fixChoice} />
 
 :::note
-`readonly` のフィールドに入れた struct でも、印のないメソッドを呼ぶと同じコピーが作られます。
+`readonly` フィールドの struct でも、読み取り専用として扱われないメンバーを呼ぶと同じコピーが作られます。
 フィールドに入れただけのときや、`c.Steps` のように読むだけのときは、隠れたコピーは作られません。
-`readonly struct` のメソッドやプロパティは、初めから印のあるものとして扱われます。`{ get; set; }` と書いた自動プロパティを読むときも同じです。
-印のあるメソッドの中から、印のないメソッドを呼んだときも、隠れたコピーが作られます。このときは警告(CS8656)が出ます。
+`readonly struct` のメンバーは初めから読み取り専用として扱われます。`{ get; set; }` の自動プロパティを読むときも同じです。
+`readonly` メンバーから自分自身(`this`)の読み取り専用扱いでないメンバーを呼んでも、コピーが作られます。このときは警告(CS8656)が出ます。
 :::
 
 <ConceptDiagram diagram={defensiveCopyDiagrams.readonlyField} />
@@ -402,7 +402,7 @@ p=-5, q=12
 - `struct` は小さくて変更しない値のまとまりに向く。迷ったら `class`、変更しないなら `readonly struct`。
 - 引数は既定ではコピーで渡される。参照型でも「参照のコピー」なので、差し替えは呼び出し元に届かない。
 - `ref` は読み書き、`out` は結果の返却、`in` は読み取り専用でコピーを避けるときに使う。
-- `in` で渡した struct の、`readonly` のないメソッドを呼ぶと、隠れたコピーが作られる。変えないメソッドには `readonly` を付ける。
+- `in` で渡した struct で、読み取り専用として扱われないメンバーを呼ぶと、隠れたコピーが作られる。変えないメソッドには `readonly` を付ける。
 - `default` は型ごとのゼロ値。数値は 0、`bool` は `false`、参照型は `null`。
 
 </Summary>

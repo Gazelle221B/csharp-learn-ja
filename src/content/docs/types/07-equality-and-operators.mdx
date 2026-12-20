@@ -188,7 +188,7 @@ public static Vec operator +(Vec left, Vec right) => new(left.X + right.X, left.
 - `a * 3` と `3 * a` は別の演算子。両方使いたいなら、両方を定義する。
 
 :::note
-C# 14 からは、`+=` や `++`・`--` を、`static` の付かない形でも定義できます。
+C# 14 からは、`+=` を `static` の付かない形で直接定義できます。`++`・`--` にも、`static` を付けない書き方が加わりました。
 オブジェクトの中身を、その場で書き換える書き方です。短い例は [C# 14 の新機能](../../reference/csharp-versions/#c-14)にあります。
 :::
 

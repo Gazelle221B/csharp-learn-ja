@@ -196,7 +196,7 @@ export const nullFlowDiagrams = {
     edges: [['project', 'normal'], ['project', 'old'], ['normal', 'on'], ['old', 'off'], ['on', 'keep'], ['off', 'again']],
   },
   chooseTool: {
-    summary: '?? は、null なら右辺、値があれば左辺です。?. は、null なら null、値があれば Length です。is null なら、null のときだけ if に入ります。',
+    summary: '?? は null なら右辺、値があれば左辺です。name?.Length は name が null なら null、そうでなければ name.Length です。is null は null のときだけ if に入ります。',
     rows: [
       [{ id: 'value', label: 'null かもしれない値' }],
       [{ id: 'fallback', label: '代わりの値がある' }, { id: 'member', label: '中の項目を読む' }, { id: 'branch', label: '処理を分けたい' }],
