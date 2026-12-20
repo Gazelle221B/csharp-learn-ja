@@ -778,6 +778,61 @@ export const conceptRecaps = {
     recap: "仕事どうしが、相手が持っている鍵を待って止まることです。複数の鍵は全員が同じ順に取ります。",
     heading: { path: "気をつけること — 待ち合ったままにしない" },
   },
+  "immutable-collections": {
+    recap: "作った後に並びを変えられません。Add などは元を残し、足した後の新しい版を返します。",
+    example: "ImmutableList<string> winter = tools.Add(\"毛布\");",
+    heading: { path: "変更できない一覧 — 直すたびに新しい版を作る" },
+  },
+  "frozen-collections": {
+    recap: "作るときに手間をかけ、探しやすい形に整えます。一度作り、その後に何度も探す表に向いています。",
+    example: "var catalog = draft.ToFrozenDictionary();",
+    heading: { path: "FrozenDictionary で早見表を作る" },
+  },
+  "string-builder": {
+    recap: "書き足せる下書き帳です。何度も文字をつなぐ繰り返しで使い、最後に ToString で文字列にします。",
+    example: "memo.AppendLine(\"ベガ\");",
+    heading: { path: "StringBuilder — 文字列を少しずつ組み立てる" },
+  },
+  "string-comparison": {
+    recap: "文字列の比べ方を指定します。合言葉などは、大文字と小文字を区別するかを決めて Ordinal の仲間を選びます。",
+    example: "string.Equals(saved, typed, StringComparison.OrdinalIgnoreCase)",
+    heading: { path: "StringComparison — 何を「同じ」とみなすか決める" },
+  },
+  "date-and-time-types": {
+    recap: "日付は DateOnly、時刻は TimeOnly、長さは TimeSpan で表せます。全体の分は TotalMinutes で読みます。",
+    example: "var day = new DateOnly(2027, 1, 31);",
+    heading: { path: "日付・時刻・長さを分ける" },
+  },
+  "date-time-offset": {
+    recap: "日付と時刻に、共通の時刻 UTC からのずれを添えます。場所の違う時計が同じ瞬間を指すか比べられます。",
+    example: "DateTimeOffset utc = tokyo.ToUniversalTime();",
+    heading: { path: "DateTimeOffset — 場所の違う時計をそろえる" },
+  },
+  "http-client": {
+    recap: "ほかのコンピューターへ問い合わせを送る窓口です。問い合わせのたびに作らず、使い回します。",
+    example: "string answer = await client.GetStringAsync(url);",
+    heading: { path: "HttpClient は使い回す" },
+  },
+  "http-status-code": {
+    recap: "返事の番号が 200〜299 なら成功です。例外の StatusCode が null なら、返事を受け取れていません。",
+    example: "if (!response.IsSuccessStatusCode) { return \"失敗\"; }",
+    heading: { path: "失敗を 2 つに分ける" },
+  },
+  "http-timeout": {
+    recap: "どちらも取り消しの例外で届きます。自分の合図が取り消し済みなら取りやめ、そうでなければ時間切れと分けます。",
+    example: "catch (OperationCanceledException) when (token.IsCancellationRequested)",
+    heading: { path: "待つのをやめる — 時間切れと取りやめ" },
+  },
+  "json-deserialize": {
+    recap: "JSON の文字列を、指定した C# の型に直します。項目の名前の決まりはオプションでそろえます。",
+    example: "var report = JsonSerializer.Deserialize<SkyReport>(json, options);",
+    heading: { path: "JsonSerializer — 届いた文字を型に直す" },
+  },
+  "json-missing-values": {
+    recap: "既定では欠けた項目を例外にしません。欠けを断るなら required、書いてある null を断るなら設定を加えます。",
+    example: "public required int Cloud { get; init; }",
+    heading: { path: "欠けた項目と null を見つける" },
+  },
   shell: {
     recap: 'シェルは打った 1 行を空白で区切り、最初の言葉の名前のコマンドを動かします。" で囲むと 1 つの言葉です。',
     heading: { path: 'シェルに 1 行頼む' },

@@ -1,0 +1,106 @@
+---
+// 場所ごとの時計を文字盤で並べる図。針の向きは、渡された時刻から計算します。
+import { palette, type Tone } from '../_lib/palette';
+
+interface Clock {
+  place: string;
+  hour: number;
+  minute?: number;
+  note: string;
+  tone?: Tone;
+}
+interface Props {
+  clocks: Clock[];
+  summary: string;
+}
+const { clocks, summary } = Astro.props;
+const point = (degrees: number, length: number) => {
+  const radians = degrees * Math.PI / 180;
+  return { x: 60 + Math.sin(radians) * length, y: 60 - Math.cos(radians) * length };
+};
+const ticks = Array.from({ length: 12 }, (_, index) => ({
+  from: point(index * 30, index % 3 === 0 ? 42 : 46), to: point(index * 30, 50),
+}));
+const faces = clocks.map(({ place, hour, minute = 0, note, tone = 'reference' }) => ({
+  place, note, color: palette[tone],
+  time: `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`,
+  hourHand: point((hour % 12) * 30 + minute / 2, 27), minuteHand: point(minute * 6, 39),
+}));
+---
+
+<figure class="viz-figure clock-faces not-content">
+  <div class="clock-grid" role="img" aria-label={`${faces.map(({ place, time, note }) => `${place}は${time}、${note}`).join('。')}。${summary}`}>
+    {faces.map(({ place, time, note, color, hourHand, minuteHand }) => (
+      <div class="clock" style={{ '--clock-tone': color }}>
+        <strong>{place}</strong>
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <circle cx="60" cy="60" r="54" />
+          {ticks.map(({ from, to }) => <line x1={from.x} y1={from.y} x2={to.x} y2={to.y} />)}
+          <line class="hand" x1="60" y1="60" x2={hourHand.x} y2={hourHand.y} stroke-width="6" />
+          <line class="hand" x1="60" y1="60" x2={minuteHand.x} y2={minuteHand.y} stroke-width="3.5" />
+        </svg>
+        <span class="time">{time}</span>
+        <span>{note}</span>
+      </div>
+    ))}
+  </div>
+  <figcaption aria-hidden="true">{summary}</figcaption>
+</figure>
+
+<style>
+  .clock-faces {
+    --viz-surface: var(--sl-color-bg);
+    --viz-text: var(--sl-color-text);
+    margin: 1rem 0;
+    min-inline-size: 0;
+  }
+
+  :global([data-theme="dark"]) .clock-faces {
+    --viz-value: #7fe3c2;
+    --viz-reference: #a2c8ff;
+    --viz-success: #a3dfab;
+  }
+
+  .clock-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .5rem;
+  }
+
+  .clock {
+    display: grid;
+    justify-items: center;
+    gap: .25rem;
+    min-inline-size: 0;
+    padding: .75rem .5rem;
+    border: 1px solid var(--clock-tone);
+    border-radius: .5rem;
+    background: color-mix(in srgb, var(--clock-tone) 9%, var(--viz-surface));
+    color: var(--viz-text);
+    font-size: max(.875rem, 14px);
+    line-height: 1.5;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  .clock svg {
+    inline-size: min(100%, 9.5rem);
+    block-size: auto;
+    fill: var(--viz-surface);
+    stroke: var(--clock-tone);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+  }
+
+  .clock .hand { stroke: var(--viz-text); }
+
+  .time { font-size: 1.125rem; font-weight: 700; }
+
+  figcaption {
+    margin-block-start: .4rem;
+    color: var(--sl-color-gray-2);
+    font-size: max(.875rem, 14px);
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
+</style>

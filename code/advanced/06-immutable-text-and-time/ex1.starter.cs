@@ -1,0 +1,15 @@
+using System.Collections.Immutable;
+
+ImmutableList<string> first = ["アキ", "ソラ"];
+ImmutableList<string> second = AddGuest(first, "レン");
+ImmutableList<string> third = AddGuest(second, "ソラ");
+
+Console.WriteLine($"1つ目の版: {string.Join("、", first)}");
+Console.WriteLine($"2つ目の版: {string.Join("、", second)}");
+Console.WriteLine($"3つ目の版: {string.Join("、", third)}");
+
+ImmutableList<string> AddGuest(ImmutableList<string> guests, string name)
+{
+    // TODO: name がまだ名簿になければ、足した新しい名簿を返す
+    return guests;
+}

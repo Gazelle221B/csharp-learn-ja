@@ -219,6 +219,17 @@ export const conceptLabels = new Map(Object.entries({
   threads: ['複数の作業を同時に進める'],
   'data-race': ['同時更新で値がずれる理由を知る'],
   lock: ['更新できる作業を1つに絞る'],
+  'immutable-collections': ['前の版を残して一覧を直す'],
+  'frozen-collections': ['探すだけの早見表を作る'],
+  'string-builder': ['文字列を少しずつ組み立てる'],
+  'string-comparison': ['文字の比べ方を決める'],
+  'date-and-time-types': ['日付・時刻・長さを分ける'],
+  'date-time-offset': ['場所の違う時計を比べる'],
+  'http-client': ['ほかのコンピューターに尋ねる'],
+  'http-status-code': ['返事の番号で失敗を分ける'],
+  'http-timeout': ['待つのをやめた理由を分ける'],
+  'json-deserialize': ['届いた JSON を型に直す'],
+  'json-missing-values': ['欠けた項目と null を見つける'],
 }));
 
 // Practice combines skills from earlier lessons without introducing registry entries.

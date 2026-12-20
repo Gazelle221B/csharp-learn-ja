@@ -144,6 +144,8 @@ export const knowledgeMap = [
       { id: 'source-generators', label: '実行前にコードを用意する', term: 'ソースジェネレーター', pages: ['advanced/03-source-generators'] },
       { id: 'interop', label: 'C# の外にある処理を使う', term: 'unsafe と相互運用', pages: ['advanced/04-unsafe-and-interop'] },
       { id: 'threads', label: '同時に働く処理を調整する', term: 'スレッドと同期', pages: ['advanced/05-threads-and-sync'] },
+      { id: 'standard-types', label: '変わらない一覧と日時を扱う', term: '変更できないコレクションと文字・日時', pages: ['advanced/06-immutable-text-and-time'] },
+      { id: 'http-and-json', label: '外へ尋ねて返事を読む', term: 'HttpClient と JSON', pages: ['advanced/07-http-and-json'] },
     ],
   },
   {

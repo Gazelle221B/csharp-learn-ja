@@ -361,7 +361,7 @@ test('the twelve Missing Semester lessons follow Advanced and connect map, check
     '06-debugging-profiling', '07-version-control', '08-shipping-code', '09-security', '10-code-quality', '11-agentic-coding',
     '12-beyond-code'].map((slug) => `${series}/${slug}`);
   const start = lessons.path.findIndex(({ slug }) => slug === series);
-  assert.equal(lessons.path[start - 1].slug, 'advanced/05-threads-and-sync');
+  assert.equal(lessons.path[start - 1].slug, 'advanced/07-http-and-json');
   assert.deepEqual(lessons.path.slice(start, start + slugs.length + 1).map(({ slug }) => slug), [series, ...slugs]);
   assert.equal(lessons.path[start].overview, true);
   const nodes = getKnowledgeMap().find(({ id }) => id === series).nodes;

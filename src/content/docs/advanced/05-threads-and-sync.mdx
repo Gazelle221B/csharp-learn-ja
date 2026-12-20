@@ -35,6 +35,7 @@ references:
 import { Run, Exercise, Quiz, Summary, Viz, MediaFigure } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { runtimeDiagrams } from '../../../viz/csharp/ratio-6-runtime';
+import { sharedValueDiagrams } from '../../../viz/csharp/ratio-12-standard-library';
 
 注文を2か所の窓口から受け付けるとします。
 窓口ごとに仕事が進めば便利ですが、同じ注文数を書き換えるときには工夫が要ります。
@@ -256,6 +257,8 @@ dotnet run --file code/advanced/05-threads-and-sync/lock-counter.local.cs
 残数を読み、注文できるか調べ、残数を減らすような複数の操作も、ひとかたまりとして囲みます。
 ただし、関係のない計算まで囲むと、待つ時間が長くなります。
 
+<ConceptDiagram diagram={sharedValueDiagrams.lastOne} />
+
 ### Interlocked で1つの数を更新する
 
 `Interlocked` は、数を1増やすなどの操作を、他の流れに割り込まれずに済ませる道具です。
@@ -291,6 +294,8 @@ dotnet run --file code/advanced/05-threads-and-sync/lock-counter.local.cs
 その間に別の流れが更新できます。
 件数を増やす操作全体を `AddOrUpdate` へ渡すのが、この例の工夫です。
 複数の項目をまとめて変更する約束まで、自動で守られるわけではありません。
+
+<ConceptDiagram diagram={sharedValueDiagrams.dictionaryGap} />
 
 :::caution
 `AddOrUpdate` に渡した計算は、他の更新とぶつかると繰り返される場合があります。
@@ -357,10 +362,14 @@ dotnet run --file code/advanced/05-threads-and-sync/parallel.local.cs
 相手が同じ鍵を必要としていれば、待っている自分が鍵を返さないため、相手は終われません。
 `lock` の中には `await` を書けないので、待つ処理は外で済ませ、必要な更新だけを囲みます。
 
+<ConceptDiagram diagram={sharedValueDiagrams.lockScope} />
+
 仕事が速いかどうかと、値が壊れないかどうかは、それぞれ確かめます。
 出力順を期待して数回動かすだけでは、珍しい順番で起きる問題を見逃します。
 「共有する値はどれか」「誰が書くか」「どこで同じ鍵を使うか」を先に紙へ書くと、確認しやすくなります。
 値を共有せず、各仕事が結果を返し、最後に集める形も検討してください。
+
+<ConceptDiagram diagram={sharedValueDiagrams.chooseGuard} />
 
 ## 演習
 
@@ -452,6 +461,5 @@ dotnet run --file code/advanced/05-threads-and-sync/parallel.local.cs
 - 複数の鍵を取る順をそろえ、鍵を持ったまま別の仕事を待ち続けないようにします。
 </Summary>
 
-発展の5ページを終えました。
-コピー、調査、自動生成、外の関数、仕事の分担を、必要になった場面と結び付けて説明してみてください。
-[総合演習](../../practice/)で作ったアプリを見直すときも、まず困っている点を1つ決め、変更前後で結果を確かめます。
+次の[変更できないコレクションと文字・日時](../06-immutable-text-and-time/)では、後から並びが変わらない一覧を使います。
+書き換えられない一覧なら、何人の係へ渡しても、知らないうちに中身が増えません。
