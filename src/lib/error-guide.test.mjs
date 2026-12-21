@@ -114,8 +114,8 @@ test('表: CS0117 と CS7036 の前提なしの問いは、英語の文の名前
   // new C { X = 1 } のように . の無い出方もある
   const cs0117 = errorGuide.find((entry) => entry.id === 'CS0117').checks.filter(({ after }) => !after);
   assert.ok(cs0117.every(({ text }) => !text.includes('`.`')), 'CS0117');
-  // 値の数の確かめも残す
-  assert.ok(errorGuide.find((entry) => entry.id === 'CS7036').checks.some(({ text, after }) => !after && text.includes('値の数')));
+  // 抜けた値の確かめも残す
+  assert.ok(errorGuide.find((entry) => entry.id === 'CS7036').checks.some(({ text, after }) => !after && text.includes('必要な値')));
 });
 
 test('表: after のページは読む順が決まる学習パスにある(コースでは出せない)', () => {
@@ -171,14 +171,16 @@ test('選ぶ: after 付きの問いは、着いたページの分だけ出す', 
   assert.equal(chooseErrorGuide([error('CS0103')]).section, 'よくあるコンパイルエラー');
 });
 
-test('読む順: 学習パスでは、そのページまでに着いた after だけ', () => {
+test('読む順: 学習パスでは、そのページより前に読み終えた after だけ(学ぶページ自身では出さない)', () => {
   assert.deepEqual(reachedGuidePages(entries, 'get-started/03-hello-world'), []);
-  assert.deepEqual(reachedGuidePages(entries, 'get-started/04-variables-and-types'), ['get-started/04-variables-and-types']);
+  assert.deepEqual(reachedGuidePages(entries, 'get-started/04-variables-and-types'), []);
+  assert.deepEqual(reachedGuidePages(entries, 'get-started/05-strings'), ['get-started/04-variables-and-types']);
   const methods = reachedGuidePages(entries, 'control-flow/06-methods');
-  assert.ok(methods.includes('control-flow/06-methods'));
+  assert.ok(!methods.includes('control-flow/06-methods'));
   assert.ok(methods.includes('control-flow/01-if'));
   assert.ok(!methods.includes('oop/01-classes'));
-  assert.deepEqual(new Set(reachedGuidePages(entries, 'oop/09-namespaces')), new Set(guideAfterPages));
+  assert.deepEqual(new Set(reachedGuidePages(entries, 'oop/09-namespaces')),
+    new Set(guideAfterPages.filter((id) => id !== 'oop/09-namespaces')));
 });
 
 test('読む順: Unity は学習パスを読み終えた前提', () => {

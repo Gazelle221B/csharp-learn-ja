@@ -5,7 +5,8 @@ import { readingOrder, readingTrack } from './reading-order.mjs';
 
 /**
  * 今のページで出してよい `after` のページ。読む順(`reading-order.mjs`)で決める。
- * 学習パスと Unity のページでは、そのページまで(そのページを含む)に読んだページ。
+ * 学習パスと Unity のページでは、そのページより前に読んだページ(そのページ自身は含めない。
+ * 学ぶページの途中ではまだ説明を読んでいないことがあるため)。
  * Unity は学習パスを読み終えた人を前提にする。
  * コース・リファレンス・毎日5問など、読む順が決まらないページでは何も出さない。
  * @template {import('./reading-order.mjs').ReadingEntry} T
@@ -21,7 +22,7 @@ export function reachedGuidePages(entries, currentId, afterPages = guideAfterPag
     readingTrack(id) === track || (track === 'unity' && readingTrack(id) === 'path'));
   const end = ordered.findIndex(({ id }) => id === currentId);
   if (end < 0) return [];
-  const read = new Set(ordered.slice(0, end + 1).map(({ id }) => id));
+  const read = new Set(ordered.slice(0, end).map(({ id }) => id));
   return afterPages.filter((id) => read.has(id));
 }
 

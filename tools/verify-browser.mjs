@@ -203,8 +203,13 @@ async function checkGuideScreen(browser, site, failures) {
       await runInPlayground(playground, 'Console.WriteLine("A");');
       assert.equal(await playground.locator('.error-guide').count(), 0);
 
-      // 変数を学んだページでは、after 付きの問いも出る
+      // 変数を学ぶページの中ではまだ出さず、読み終えた次のページから after 付きの問いも出る
       await page.goto(site.url + 'get-started/04-variables-and-types/', { waitUntil: 'networkidle' });
+      const same = page.locator('learn-code:not([data-exercise-id])').first();
+      await runInPlayground(same, 'console.WriteLine("A");');
+      await same.locator('.error-guide summary').click();
+      assert.equal(await same.locator('.error-guide details li').count(), 2);
+      await page.goto(site.url + 'get-started/05-strings/', { waitUntil: 'networkidle' });
       const later = page.locator('learn-code:not([data-exercise-id])').first();
       await runInPlayground(later, 'console.WriteLine("A");');
       await later.locator('.error-guide summary').click();

@@ -22,7 +22,7 @@ export const errorGuide = [
     id: 'CS1002',
     means: 'ここに要る `;` がありません。',
     checks: [
-      { text: 'エラーが指す行の終わりに `;` がありますか。' },
+      { text: 'エラーが指す位置のすぐ前で、文を終える `;` が抜けていませんか。' },
       { text: '`;` を全角の `；` で書いていませんか。' },
     ],
     learn: 'get-started/03-hello-world',
@@ -34,8 +34,8 @@ export const errorGuide = [
     id: 'CS1010',
     means: '文字列などが閉じられる前に行が終わりました。',
     checks: [
-      { text: '文字の前と後ろの両方に `"` がありますか。' },
-      { text: '`"` を全角の `”` で書いていませんか。' },
+      { text: '書き始めに使った `"` または `\'` と同じ記号で閉じていますか。' },
+      { text: '閉じる所に `”` や `’` が紛れていませんか。' },
     ],
     learn: 'get-started/03-hello-world',
     section: 'よくあるコンパイルエラー',
@@ -83,11 +83,11 @@ export const errorGuide = [
   },
   {
     id: 'CS0266',
-    means: 'ここで求められている型へ自動では変えられませんが、変え方を書けば変えられます。',
+    means: 'ここで求められている型には自動で変えられず、変え方をコードで示す必要があります。',
     checks: [
       { text: '小数を、整数を入れる所に入れていませんか。' },
       { text: '変数を作ったときの型と、入れる値の型は同じですか。', after: 'get-started/04-variables-and-types' },
-      { text: '小数を `int` に変えようとしているなら、`(int)` で小数点より下が消えてもよい値ですか。', after: 'get-started/07-type-conversion' },
+      { text: '小数を `int` に変えるなら、小数点より下を捨てた数は `int` に収まり、その数でよいですか。', after: 'get-started/07-type-conversion' },
     ],
     learn: 'get-started/07-type-conversion',
     section: '暗黙の変換とキャスト',
@@ -111,8 +111,8 @@ export const errorGuide = [
     id: 'CS1061',
     means: 'この値で使える機能の中に、英語の文の 2 つ目の名前が、この場所からは見つかりません。',
     checks: [
-      { text: '`.` の後ろに書いた名前の、つづりと大文字・小文字は合っていますか。' },
-      { text: '`.` の前の値は、思っている型ですか。', after: 'get-started/04-variables-and-types' },
+      { text: 'エラーが指す所で、使うつもりだった値を使っていますか。' },
+      { text: "英語の文で `'` に挟まれた 1 つ目の名前は、使うつもりだった値の型ですか。", after: 'get-started/04-variables-and-types' },
       { text: '自分で作ったクラスなら、クラスの中に同じつづりの名前がありますか。', after: 'oop/01-classes' },
     ],
     learn: 'get-started/05-strings',
@@ -136,9 +136,9 @@ export const errorGuide = [
     id: 'CS7036',
     means: '呼び出しに必要な値が足りません。',
     checks: [
-      { text: 'かっこの中の値の数は、足りていますか。' },
+      { text: 'かっこの中に値を渡す書き方なら、必要な値が抜けていませんか。' },
       { text: "英語の文で `'` に挟まれた 1 つ目の名前に当たる値を、渡していますか。" },
-      { text: 'メソッドが受け取る値の数と、渡す値の数を比べましたか。', after: 'control-flow/06-methods' },
+      { text: 'メソッドが受け取る値と、渡した値の並びや名前を比べましたか。', after: 'control-flow/06-methods' },
     ],
     learn: 'control-flow/06-methods',
     section: 'メソッドの定義と呼び出し',
