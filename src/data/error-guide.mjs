@@ -2,25 +2,31 @@
  * コンパイルエラーの番号ごとの、日本語の補足。
  *
  * - `means` はいつも出す 1 文。`03-hello-world.mdx` の表と言い回しをそろえる。
+ * - `means` はその番号のどの出方にも当てはまる言い方にする。`.` やメソッドなど、
+ *   当てはまる場合が限られる話は `checks` に置く。
  * - `checks` は「まず確かめる所」に入る問い(3 つまで)。`after` の付いた問いは、
- *   読む順でそのページに着いてから出す。`after` の無い問いは日常の言葉だけで書く。
+ *   読む順でそのページに着いてから出す。`after` の無い問いは日常の言葉だけで書き、
+ *   どの番号にも 1 つは置く(コースのページでも何か確かめられるように)。
+ * - `section` は `learn` のページの見出し。今いるページが `learn` なら、
+ *   ページを開き直す代わりにその見出しへ移る(書いたコードと診断を消さないため)。
  * - 補足は答えではなく、見る場所を示すだけにする。
  * - `english` はコンパイラの英語の文の形(`…` は名前などが入る所)。引く鍵には使わない。
  * - `sample` は、その番号が本当に出るコード。`npm run verify:browser` で確かめる。
  *
  * @typedef {{ text: string, after?: string }} ErrorCheck
- * @typedef {{ id: string, means: string, checks: ErrorCheck[], learn: string, english: string, sample: string }} ErrorGuideEntry
+ * @typedef {{ id: string, means: string, checks: ErrorCheck[], learn: string, section: string, english: string, sample: string }} ErrorGuideEntry
  * @type {ErrorGuideEntry[]}
  */
 export const errorGuide = [
   {
     id: 'CS1002',
-    means: '文の終わりの `;` がありません。',
+    means: 'ここに要る `;` がありません。',
     checks: [
       { text: 'エラーが指す行の終わりに `;` がありますか。' },
       { text: '`;` を全角の `；` で書いていませんか。' },
     ],
     learn: 'get-started/03-hello-world',
+    section: 'よくあるコンパイルエラー',
     english: '; expected',
     sample: 'Console.WriteLine("A")\n',
   },
@@ -32,6 +38,7 @@ export const errorGuide = [
       { text: '`"` を全角の `”` で書いていませんか。' },
     ],
     learn: 'get-started/03-hello-world',
+    section: 'よくあるコンパイルエラー',
     english: 'Newline in constant',
     sample: 'Console.WriteLine("A);\n',
   },
@@ -41,21 +48,23 @@ export const errorGuide = [
     checks: [
       { text: '大文字と小文字は合っていますか（`console` ではなく `Console`）。' },
       { text: '名前のつづりを、ページの例と 1 文字ずつ比べましたか。' },
-      { text: 'その変数を、使う行より上で作っていますか。', after: 'get-started/04-variables-and-types' },
+      { text: 'その変数を、使う場所とは別の `{ }` の中で作っていませんか。', after: 'get-started/04-variables-and-types' },
     ],
     learn: 'get-started/03-hello-world',
+    section: 'よくあるコンパイルエラー',
     english: "The name '…' does not exist in the current context",
     sample: 'console.WriteLine("A");\n',
   },
   {
     id: 'CS1503',
-    means: 'かっこに書いた引数を、メソッドが受け取れる型に変えられません。',
+    means: '渡した値を、受け取る側が求める型に変えられません。',
     checks: [
       { text: '数を渡すつもりで、`"5"` のように `"` で囲んでいませんか。' },
       { text: '文字を数に変える所が抜けていませんか。', after: 'get-started/07-type-conversion' },
-      { text: 'メソッドを作った所の引数の型と、渡す値の型を比べましたか。', after: 'control-flow/06-methods' },
+      { text: 'メソッドが受け取る値の型と、渡す値の型を比べましたか。', after: 'control-flow/06-methods' },
     ],
     learn: 'get-started/07-type-conversion',
+    section: '文字列を数値に変える',
     english: "Argument …: cannot convert from '…' to '…'",
     sample: 'Console.WriteLine(Math.Abs("5"));\n',
   },
@@ -68,87 +77,95 @@ export const errorGuide = [
       { text: '文字から数へ変える所が抜けていませんか。', after: 'get-started/07-type-conversion' },
     ],
     learn: 'get-started/07-type-conversion',
+    section: '文字列を数値に変える',
     english: "Cannot implicitly convert type '…' to '…'",
     sample: 'int count = "5";\n',
   },
   {
     id: 'CS0266',
-    means: '値が欠けることがあるため、ここで求められている型に自動では変えません。',
+    means: 'ここで求められている型へ自動では変えられませんが、変え方を書けば変えられます。',
     checks: [
       { text: '小数を、整数を入れる所に入れていませんか。' },
       { text: '変数を作ったときの型と、入れる値の型は同じですか。', after: 'get-started/04-variables-and-types' },
-      { text: '小数点より下が消えてもよい値かどうか、確かめましたか。', after: 'get-started/07-type-conversion' },
+      { text: '`(int)` で変えると小数点より下が消えますが、それでもよい値ですか。', after: 'get-started/07-type-conversion' },
     ],
     learn: 'get-started/07-type-conversion',
+    section: '暗黙の変換とキャスト',
     english: "Cannot implicitly convert type '…' to '…'. An explicit conversion exists (are you missing a cast?)",
     sample: 'int count = 1.5;\n',
   },
   {
     id: 'CS0246',
-    means: '書いた型の名前が、どこにも見つかりません。',
+    means: 'ここに書いた型などの名前が、どこにも見つかりません。',
     checks: [
       { text: '名前のつづりと大文字・小文字を、ページの例と比べましたか。' },
       { text: '自分で作るクラスなら、同じ名前で作っていますか。', after: 'oop/01-classes' },
       { text: 'その型がある名前空間を、`using` で書いていますか。', after: 'oop/09-namespaces' },
     ],
     learn: 'oop/09-namespaces',
+    section: 'using の使い方',
     english: "The type or namespace name '…' could not be found (are you missing a using directive or an assembly reference?)",
     sample: 'Strin name = "A";\n',
   },
   {
     id: 'CS1061',
-    means: '`.` の前の値には、`.` の後ろに書いた名前の機能がありません。',
+    means: 'この値には、ここで使おうとした機能がありません。',
     checks: [
-      { text: '`.` の後ろの名前のつづりと、大文字・小文字は合っていますか。' },
+      { text: '`.` の後ろに書いた名前の、つづりと大文字・小文字は合っていますか。' },
       { text: '`.` の前の値は、思っている型ですか。', after: 'get-started/04-variables-and-types' },
       { text: '自分で作ったクラスなら、その名前をクラスの中に作っていますか。', after: 'oop/01-classes' },
     ],
     learn: 'get-started/05-strings',
+    section: 'よく使うメソッド',
     english: "'…' does not contain a definition for '…' and no accessible extension method '…' accepting a first argument of type '…' could be found (are you missing a using directive or an assembly reference?)",
     sample: 'Console.WriteLine("A".length);\n',
   },
   {
     id: 'CS0117',
-    means: '`.` の前の名前には、`.` の後ろに書いた名前の機能がありません。',
+    means: '英語の文の 1 つ目の名前の中に、2 つ目の名前がありません。',
     checks: [
       { text: '`.` の後ろの大文字・小文字は合っていますか（`Writeline` ではなく `WriteLine`）。' },
       { text: '`.` の前の名前は、ページの例と同じですか。' },
     ],
     learn: 'get-started/03-hello-world',
+    section: 'よくあるコンパイルエラー',
     english: "'…' does not contain a definition for '…'",
     sample: 'Console.Writeline("A");\n',
   },
   {
     id: 'CS7036',
-    means: '呼び出しに必要な値が、かっこの中に足りません。',
+    means: '呼び出しに必要な値が足りません。',
     checks: [
       { text: 'かっこの中の値の数は、足りていますか。' },
-      { text: 'メソッドを作った所の引数の数と、呼ぶ所の値の数を比べましたか。', after: 'control-flow/06-methods' },
+      { text: 'メソッドが受け取る値の数と、渡す値の数を比べましたか。', after: 'control-flow/06-methods' },
       { text: '`new` で作るときに、コンストラクターが受け取る値を渡していますか。', after: 'oop/02-constructors' },
     ],
     learn: 'control-flow/06-methods',
+    section: 'メソッドの定義と呼び出し',
     english: "There is no argument given that corresponds to the required parameter '…' of '…'",
     sample: 'Show();\n\nvoid Show(int count)\n{\n    Console.WriteLine(count);\n}\n',
   },
   {
     id: 'CS0161',
-    means: '`return` を通らずに、メソッドの最後まで進む場合があります。',
+    means: '値を返さずに、メソッドの最後の `}` まで進む道があります。',
     checks: [
-      { text: '`if` で分かれた先の、どちらにも `return` がありますか。', after: 'control-flow/06-methods' },
-      { text: '最後の `}` に着く前に、必ず `return` を通りますか。', after: 'control-flow/06-methods' },
+      { text: '上から順にたどって、値を返さずに最後の `}` まで進む道がありますか。' },
+      { text: '`if` の条件に合わなかったときに、次にどの行へ進むか確かめましたか。', after: 'control-flow/01-if' },
     ],
     learn: 'control-flow/06-methods',
+    section: 'メソッドの定義と呼び出し',
     english: "'…': not all code paths return a value",
     sample: 'Console.WriteLine(Sign(1));\n\nint Sign(int value)\n{\n    if (value > 0) return 1;\n}\n',
   },
   {
     id: 'CS0165',
-    means: 'まだ値を入れていない変数を使っています。',
+    means: '値が入っていないかもしれない変数を使っています。',
     checks: [
-      { text: 'その変数に、使う行より前で値を入れていますか。', after: 'get-started/04-variables-and-types' },
+      { text: 'エラーに出ている名前に、使う行より前で値を入れていますか。' },
       { text: '`if` の中だけで値を入れていませんか。', after: 'control-flow/01-if' },
     ],
     learn: 'get-started/04-variables-and-types',
+    section: '変数の宣言と代入',
     english: "Use of unassigned local variable '…'",
     sample: 'int count;\nConsole.WriteLine(count);\n',
   },

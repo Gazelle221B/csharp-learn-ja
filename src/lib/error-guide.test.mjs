@@ -5,8 +5,8 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { parseFrontmatter } from 'astro/markdown';
 import { errorGuide } from '../data/error-guide.mjs';
-import { chooseErrorGuide, guideAfterPages, guideLearnPages, splitCode } from './error-guide.mjs';
-import { firstOnPage, reachedGuidePages } from './error-guide-pages.mjs';
+import { chooseErrorGuide, guideAfterPages, guideLearnPages, learnLink, splitCode } from './error-guide.mjs';
+import { firstOnPage, guideAnchors, reachedGuidePages } from './error-guide-pages.mjs';
 import { readingOrder, readingTrack } from './reading-order.mjs';
 
 const docs = fileURLToPath(new URL('../content/docs/', import.meta.url));
@@ -59,6 +59,40 @@ test('表: learn と after のページが実在する', () => {
   }
 });
 
+/** ページの見出し(## と ###)の文字。コードの囲みの中は除く。 */
+function headingTexts(id) {
+  const { body } = entries.find((entry) => entry.id === id);
+  let fenced = false;
+  return body.split(/\r?\n/).flatMap((line) => {
+    if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
+    const match = !fenced && line.match(/^#{2,3} (.+?)\s*$/);
+    return match ? [match[1]] : [];
+  });
+}
+
+test('表: section は learn のページの見出しにある', () => {
+  for (const { id, learn, section } of errorGuide) {
+    assert.ok(typeof section === 'string' && section, id);
+    assert.ok(headingTexts(learn).includes(section), `${id} の section「${section}」が ${learn} の見出しにありません`);
+  }
+});
+
+test('表: どの番号にも、after の無い問いが 1 つはある(コースのページでも確かめる所が空にならない)', () => {
+  for (const { id, checks } of errorGuide) {
+    assert.ok(checks.some(({ after }) => !after), id);
+    assert.ok(chooseErrorGuide([error(id)]).checks.length >= 1, id);
+  }
+});
+
+test('表: 受け取る側の言い方は「メソッドが受け取る値」にそろえる', () => {
+  for (const { id, checks } of errorGuide) {
+    for (const { text } of checks) assert.ok(!text.includes('メソッドを作った所'), `${id}: ${text}`);
+  }
+  for (const id of ['CS1503', 'CS7036']) {
+    assert.ok(errorGuide.find((entry) => entry.id === id).checks.some(({ text }) => text.includes('メソッドが受け取る値')), id);
+  }
+});
+
 test('表: after のページは読む順が決まる学習パスにある(コースでは出せない)', () => {
   const ordered = new Set(readingOrder(entries).map(({ id }) => id));
   for (const page of guideAfterPages) {
@@ -108,7 +142,8 @@ test('選ぶ: after 付きの問いは、着いたページの分だけ出す', 
   assert.ok(!before.checks.some((text) => text.includes('変数')));
   const after = chooseErrorGuide([error('CS0103')], ['get-started/04-variables-and-types']);
   assert.equal(after.checks.length, 3);
-  assert.equal(chooseErrorGuide([error('CS0165')]).checks.length, 0);
+  assert.equal(chooseErrorGuide([error('CS0165')]).checks.length, 1);
+  assert.equal(chooseErrorGuide([error('CS0103')]).section, 'よくあるコンパイルエラー');
 });
 
 test('読む順: 学習パスでは、そのページまでに着いた after だけ', () => {
@@ -132,6 +167,40 @@ test('読む順: コース・リファレンス・毎日5問・不明なペー�
   assert.ok(course);
   for (const id of [course.id, 'reference/keywords', 'drill', 'about', undefined]) {
     assert.deepEqual(reachedGuidePages(entries, id), [], String(id));
+  }
+});
+
+test('学ぶリンク: 別のページならそのページを開く', () => {
+  const guide = { learn: 'get-started/03-hello-world', section: 'よくあるコンパイルエラー' };
+  assert.deepEqual(learnLink(guide, 'get-started/04-variables-and-types', {}), { page: 'get-started/03-hello-world' });
+  assert.deepEqual(learnLink(guide, undefined, {}), { page: 'get-started/03-hello-world' });
+});
+
+test('学ぶリンク: 今いるページなら見出しへ移り、見出しが無ければリンクを出さない', () => {
+  const guide = { learn: 'get-started/03-hello-world', section: 'よくあるコンパイルエラー' };
+  assert.deepEqual(learnLink(guide, guide.learn, { よくあるコンパイルエラー: 'よくあるコンパイルエラー' }),
+    { anchor: 'よくあるコンパイルエラー', section: 'よくあるコンパイルエラー' });
+  assert.equal(learnLink(guide, guide.learn, {}), null);
+  assert.equal(learnLink(guide, guide.learn, { 演習: '演習' }), null);
+  // 表の持ち物の名前(toString など)を見出しと取り違えない
+  assert.equal(learnLink({ ...guide, section: 'toString' }, guide.learn, {}), null);
+});
+
+test('見出しの位置: 今いるページを学ぶページにする補足の見出しだけを集める', () => {
+  const headings = [
+    { text: '入力を受け取る', slug: 'input' },
+    { text: 'よくあるコンパイルエラー', slug: 'errors' },
+  ];
+  assert.deepEqual(guideAnchors('get-started/03-hello-world', headings), { よくあるコンパイルエラー: 'errors' });
+  assert.deepEqual(guideAnchors('get-started/04-variables-and-types', headings), {});
+  assert.deepEqual(guideAnchors(undefined, headings), {});
+  assert.deepEqual(guideAnchors('get-started/03-hello-world', []), {});
+  // 実際のページの見出しで、そのページを学ぶページにする補足がみな位置を持つ
+  for (const page of guideLearnPages) {
+    const anchors = guideAnchors(page, headingTexts(page).map((text) => ({ text, slug: text })));
+    for (const { id, learn, section } of errorGuide) {
+      if (learn === page) assert.deepEqual(learnLink({ learn, section }, page, anchors), { anchor: section, section }, id);
+    }
   }
 });
 

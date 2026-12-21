@@ -1,4 +1,5 @@
 // ビルドのときだけ使う。画面の JS に読む順の表を入れないため、error-guide.mjs から分けている。
+import { errorGuide } from '../data/error-guide.mjs';
 import { guideAfterPages } from './error-guide.mjs';
 import { readingOrder, readingTrack } from './reading-order.mjs';
 
@@ -22,6 +23,21 @@ export function reachedGuidePages(entries, currentId, afterPages = guideAfterPag
   if (end < 0) return [];
   const read = new Set(ordered.slice(0, end + 1).map(({ id }) => id));
   return afterPages.filter((id) => read.has(id));
+}
+
+/**
+ * 今いるページが「学ぶページ」になっている補足の、見出しの文字からその位置(id)への表。
+ * そのページの補足では、リンクがページを開き直さず、この見出しへ移る。
+ * 見出しが見つからない補足は表に入れない(リンクを出さない)。
+ * @param {string | undefined} currentId
+ * @param {readonly { text: string, slug: string }[]} headings 今いるページの見出し
+ * @param {readonly { learn: string, section: string }[]} [entries]
+ * @returns {Record<string, string>}
+ */
+export function guideAnchors(currentId, headings, entries = errorGuide) {
+  if (!currentId) return {};
+  const wanted = new Set(entries.filter(({ learn }) => learn === currentId).map(({ section }) => section));
+  return Object.fromEntries(headings.flatMap(({ text, slug }) => wanted.has(text) ? [[text, slug]] : []));
 }
 
 /** 同じページの中で 1 度だけ true を返す。ページごとのデータを 1 回だけ埋め込むのに使う。 */

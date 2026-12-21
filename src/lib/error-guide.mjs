@@ -2,7 +2,8 @@ import { errorGuide } from '../data/error-guide.mjs';
 
 /**
  * @typedef {{ severity: 'error' | 'warning', id: string }} Diagnostic
- * @typedef {{ index: number, id: string, means: string, checks: string[], learn: string, more: boolean }} ChosenGuide
+ * @typedef {{ index: number, id: string, means: string, checks: string[], learn: string, section: string, more: boolean }} ChosenGuide
+ * @typedef {{ page: string } | { anchor: string, section: string }} LearnLink
  */
 
 const byId = new Map(errorGuide.map((entry) => [entry.id, entry]));
@@ -34,8 +35,25 @@ export function chooseErrorGuide(diagnostics, reached = []) {
     means: entry.means,
     checks: entry.checks.filter(({ after }) => !after || passed.has(after)).map(({ text }) => text),
     learn: entry.learn,
+    section: entry.section,
     more: errors.length > 1,
   };
+}
+
+/**
+ * 「学ぶページ」へのリンクの行き先を決める。
+ * 別のページなら、そのページを開く(`page`)。
+ * 今いるページなら、開き直すと書いたコードと診断が消えるので、その見出しへ移る(`anchor`)。
+ * 見出しの位置が分からなければ、リンクを出さない(null)。
+ * @param {Pick<ChosenGuide, 'learn' | 'section'>} guide
+ * @param {string | undefined} here 今いるページ
+ * @param {Record<string, string>} anchors 今いるページの見出しの文字から、その位置(id)への表
+ * @returns {LearnLink | null}
+ */
+export function learnLink(guide, here, anchors) {
+  if (guide.learn !== here) return { page: guide.learn };
+  const anchor = Object.hasOwn(anchors, guide.section) ? anchors[guide.section] : undefined;
+  return anchor ? { anchor, section: guide.section } : null;
 }
 
 /**

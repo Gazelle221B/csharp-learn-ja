@@ -1,7 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import { guideLearnPages } from '../lib/error-guide.mjs';
-import { firstOnPage, reachedGuidePages } from '../lib/error-guide-pages.mjs';
+import { firstOnPage, guideAnchors, reachedGuidePages } from '../lib/error-guide-pages.mjs';
 import { levels } from '../lib/rewrite-model.mjs';
 
 interface Props {
@@ -30,7 +30,8 @@ const runButton = {
   type: 'button' as const, 'data-active': '', 'data-action': 'run', 'aria-label': '実行',
   class: exercise || problem ? 'learn-button' : 'learn-button learn-primary',
 };
-// エラーの補足が使う、ページごとのデータ(読む順で着いたページと、学ぶページの題名)。1 ページに 1 回だけ置く。
+// エラーの補足が使う、ページごとのデータ(読む順で着いたページ、学ぶページの題名、今のページと見出しの位置)。
+// 1 ページに 1 回だけ置く。
 let errorGuideData: string | undefined;
 if (firstOnPage(Astro.locals)) {
   const entries = await getCollection('docs', ({ data }) => !data.draft || import.meta.env.DEV);
@@ -38,8 +39,10 @@ if (firstOnPage(Astro.locals)) {
     const title = entries.find(({ id }) => id === page)?.data.title;
     return title ? [[page, title]] : [];
   }));
-  const reached = reachedGuidePages(entries, Astro.locals.starlightRoute?.entry.id);
-  errorGuideData = JSON.stringify({ reached, titles }).replace(/</g, '\\u003c');
+  const here = Astro.locals.starlightRoute?.entry.id;
+  const reached = reachedGuidePages(entries, here);
+  const anchors = guideAnchors(here, Astro.locals.starlightRoute?.headings ?? []);
+  errorGuideData = JSON.stringify({ reached, titles, here, anchors }).replace(/</g, '\\u003c');
 }
 ---
 <learn-code data-intro={intro || undefined} class:list={['learn-code', { 'learn-panel': !exercise }]} data-exercise-id={exercise?.id} data-problem-id={problem?.id}>

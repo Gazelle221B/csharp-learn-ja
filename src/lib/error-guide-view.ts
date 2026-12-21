@@ -1,10 +1,14 @@
-import { chooseErrorGuide, splitCode } from './error-guide.mjs';
+import { chooseErrorGuide, learnLink, splitCode } from './error-guide.mjs';
 import { pageHref } from './page-href';
 import type { RunResult } from './runner';
 
 interface GuidePageData {
   reached: string[];
   titles: Record<string, string>;
+  /** 今いるページ。 */
+  here?: string;
+  /** 今いるページの見出しの文字から、その位置(id)への表。 */
+  anchors: Record<string, string>;
 }
 
 let pageData: GuidePageData | undefined;
@@ -13,7 +17,7 @@ function readPageData(): GuidePageData {
   const script = document.querySelector<HTMLScriptElement>('script[data-error-guide]');
   let data: Partial<GuidePageData> = {};
   try { data = JSON.parse(script?.textContent || '{}'); } catch { /* Show only the always-on parts. */ }
-  pageData = { reached: data.reached ?? [], titles: data.titles ?? {} };
+  pageData = { reached: data.reached ?? [], titles: data.titles ?? {}, here: data.here, anchors: data.anchors ?? {} };
   return pageData;
 }
 
@@ -32,7 +36,7 @@ function withCode(element: HTMLElement, text: string) {
  * 表に無い番号なら何もしない。
  */
 export function attachErrorGuide(items: HTMLElement[], diagnostics: RunResult['diagnostics']) {
-  const { reached, titles } = readPageData();
+  const { reached, titles, here, anchors } = readPageData();
   const guide = chooseErrorGuide(diagnostics, reached);
   const item = guide && items[guide.index];
   if (!guide || !item) return;
@@ -51,12 +55,21 @@ export function attachErrorGuide(items: HTMLElement[], diagnostics: RunResult['d
     list.append(...guide.checks.map((check) => withCode(document.createElement('li'), check)));
     details.append(list);
   }
-  const learn = document.createElement('p');
-  const link = document.createElement('a');
-  link.href = pageHref(guide.learn);
-  link.textContent = `「${titles[guide.learn] ?? '学ぶページ'}」のページを開く`;
-  learn.append(link);
-  details.append(learn);
+  // 今いるページへのリンクは、開き直すと書いたコードと診断が消えるので、見出しへ移るだけにする
+  const target = learnLink(guide, here, anchors);
+  if (target) {
+    const learn = document.createElement('p');
+    const link = document.createElement('a');
+    if ('page' in target) {
+      link.href = pageHref(target.page);
+      link.textContent = `「${titles[target.page] ?? '学ぶページ'}」のページを開く`;
+    } else {
+      link.href = `#${target.anchor}`;
+      link.textContent = `このページの「${target.section}」へ移る`;
+    }
+    learn.append(link);
+    details.append(learn);
+  }
   box.append(details);
 
   if (guide.more) {
