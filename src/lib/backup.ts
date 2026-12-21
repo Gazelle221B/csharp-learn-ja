@@ -33,7 +33,7 @@ export type ShownPreview = {
 };
 export type Preview = ShownPreview | { ok: false; message: string };
 /** `changed`: the record changed after the preview, so nothing was written and the preview must be shown again. */
-export type Outcome = { ok: boolean; message: string; notice?: string; changed?: true };
+export type Outcome = { ok: boolean; message: string; notice?: string; changed?: true; canceled?: true };
 
 const isBackupKey = (key: string) =>
   includedKeys.some((item) => (item.prefix ? key.startsWith(item.key) : key === item.key));
@@ -156,19 +156,23 @@ function restore(written: [string, string][], before: Map<string, string | null>
  * daily drill side is no longer the one the preview named. Then `changed` is set and the preview must be
  * shown again. Everything is worked out before the first write; if the browser stops accepting writes
  * halfway, the keys already written get their old text back. Imports in two tabs take turns where the
- * browser has `navigator.locks`.
+ * browser has `navigator.locks`. `wanted` is asked again once the turn comes: when the person cancelled
+ * or chose another file while waiting, nothing is written.
  */
-export async function importBackup(shown: ShownPreview): Promise<Outcome> {
+export async function importBackup(shown: ShownPreview, wanted: () => boolean = () => true): Promise<Outcome> {
   const locks = typeof navigator === 'undefined' ? undefined : navigator.locks;
   if (locks?.request) {
     let outcome: Outcome | undefined;
     try {
-      await locks.request('csharp-learn-ja backup import', () => { outcome = writeImport(shown); });
+      await locks.request('csharp-learn-ja backup import', () => {
+        outcome = wanted() ? writeImport(shown) : { ok: false, canceled: true, message: backupNotices.canceled };
+      });
     } catch {
       // Some browsers refuse locks (an opaque origin, for example). Then the import runs without one.
     }
     if (outcome) return outcome;
   }
+  if (!wanted()) return { ok: false, canceled: true, message: backupNotices.canceled };
   return writeImport(shown);
 }
 

@@ -706,6 +706,25 @@ async function runBackupEdgeChecks(browser, site) {
         ['get-started/01-what-is-csharp', 'get-started/02-setup', 'get-started/03-hello-world']);
     });
 
+    await check('backup edge: cancelling while another tab holds the import turn writes nothing', async () => {
+      const kept = JSON.stringify({ modules: { 'get-started/01-what-is-csharp': true } });
+      await seedStorage(page, { 'cslearn:v1': kept });
+      await openAbout();
+      await choose(backupFile('pages.json', { progress: { modules: { 'get-started/02-setup': true } } }));
+      // The other tab holds the turn until it is told to let go.
+      await other.evaluate(() => {
+        window.letGo = new Promise((resolve) => { window.release = resolve; });
+        window.held = new Promise((resolve) => navigator.locks.request('csharp-learn-ja backup import', () => { resolve(); return window.letGo; }));
+        return window.held;
+      });
+      await page.locator('[data-backup-import]').click();
+      await page.locator('[data-backup-cancel]').click();
+      await status.filter({ hasText: '読み込みをやめました' }).waitFor();
+      await other.evaluate(() => window.release());
+      await page.waitForTimeout(300);
+      assert.equal(await page.evaluate(() => localStorage.getItem('cslearn:v1')), kept, 'Nothing was written');
+      assert.equal(await status.innerText(), '読み込みをやめました。何も書き換えていません。');
+    });
     await check('backup edge: a daily drill side that changed after the preview stops the import and the preview names the new side', async () => {
       await seedStorage(page, {});
       await openAbout();

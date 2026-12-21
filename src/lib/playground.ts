@@ -149,8 +149,10 @@ class CodePlayground extends HTMLElement {
     }
     // An import writes a draft only where this device has none, so it can differ from an edited editor
     // only when the import ran while this page was open. Then the editor keeps what was typed.
+    // The editor keeps line ends as \n, so a draft read from a file with \r\n is compared without them.
+    const sameCode = (a: string, b: string) => a.replace(/\r\n?/g, '\n') === b.replace(/\r\n?/g, '\n');
     const showStoredDraft = () => {
-      if (!codeKey || rewrite?.active || getCode() !== loadedCode) return;
+      if (!codeKey || rewrite?.active || !sameCode(getCode(), loadedCode)) return;
       let stored: string | null;
       try {
         stored = localStorage.getItem(codeKey);
@@ -158,7 +160,7 @@ class CodePlayground extends HTMLElement {
         return;
       }
       const code = stored ?? source.defaultValue;
-      if (code === loadedCode) return;
+      if (sameCode(code, loadedCode)) return;
       loadedCode = code;
       source.value = code;
       editor?.replaceDocument(code);

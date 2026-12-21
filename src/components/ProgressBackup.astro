@@ -105,7 +105,9 @@ import { importGuide } from '../lib/backup-model.mjs';
       // Taken now, so a second press while this one runs does nothing.
       pending = undefined;
       const ticket = reading;
-      const outcome = await importBackup(shown);
+      const outcome = await importBackup(shown, () => ticket === reading);
+      // Cancelled or replaced while waiting for another tab's import: that was already said.
+      if (outcome.canceled) return;
       if (outcome.changed) {
         // Nothing was written. Unless a newer choice or a cancel is on the screen, show the same file
         // against the record as it is now, and ask again.
