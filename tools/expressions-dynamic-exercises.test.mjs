@@ -188,6 +188,7 @@ string? Compare(Expression node) => node switch
 `]],
       '項目の項目だけを断った': [['MemberExpression { Expression: ParameterExpression } item', 'MemberExpression { Expression: not MemberExpression } item']],
       '>= も訳した': [['    ExpressionType.LessThan => "<",\n', '    ExpressionType.LessThan => "<",\n    ExpressionType.GreaterThanOrEqual => ">=",\n']],
+      '空の文字列を断った': [['ConstantExpression { Value: string text } => $"\'{text}\'"', 'ConstantExpression { Value: string text } when text != "" => $"\'{text}\'"']],
       '!= も訳した': [['    ExpressionType.Equal => "=",\n', '    ExpressionType.Equal => "=",\n    ExpressionType.NotEqual => "<>",\n']],
     },
     right: {

@@ -336,7 +336,7 @@ export const expressionDiagrams = {
     edges: [['a', 'a1'], ['b', 'b1'], ['a1', 'a2'], ['b1', 'b2']],
   },
   jsonElement: {
-    summary: 'JsonSerializer で object として読むと、中身は JsonElement です。dynamic で .Name と書いても、実行したときに失敗します。型を決めて読めば、Name をそのまま読めます。',
+    summary: 'この JSON オブジェクトを、JsonSerializer の既定の設定で object として読むと、中身は JsonElement です。dynamic で .Name と書いても、実行したときに失敗します。型を決めて読めば、Name をそのまま読めます。',
     rows: [
       [{ id: 'json', label: '届いた JSON', detail: '{"Name":"柿"}', code: true, tone: 'reference' }],
       [{ id: 'obj', label: 'object として読む', detail: '中身は JsonElement' }, { id: 'type', label: '型を決めて読む', detail: 'Fruit として読む' }],

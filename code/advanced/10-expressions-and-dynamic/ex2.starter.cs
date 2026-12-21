@@ -16,12 +16,14 @@ Check(12, f => f.Stock != 0);
 Check(13, f => f.Stock < 5 && Shop.IsSale(f));
 Check(14, f => f.Name == null);
 Check(15, f => f.Price > 99 && true);
+Check(16, f => f.Name == "");
 
 void Check(int number, Expression<Func<Fruit, bool>> filter)
 {
     Console.WriteLine($"条件 {number}");
     string text = Translate(filter.Body) ?? "訳せない";
     // 1 行が長くならないように、AND の前で行を分けて表示する
+    // (この演習の文字列には " AND " が入っていないので、文字列の途中では分かれない)
     Console.WriteLine("  " + text.Replace(" AND ", "\n  AND "));
 }
 
