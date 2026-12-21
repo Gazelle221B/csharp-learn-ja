@@ -148,8 +148,12 @@ export function preload() {
 /** Keeps the runner's exception record only when it has the expected shape. */
 function stoppedBy(exception) {
   if (!exception || typeof exception !== 'object' || typeof exception.type !== 'string' || !exception.type) return {};
-  const { type, line } = exception;
-  return { exception: Number.isInteger(line) && line > 0 ? { type, line } : { type } };
+  const { type, line, message } = exception;
+  return { exception: {
+    type,
+    ...(Number.isInteger(line) && line > 0 && { line }),
+    ...(typeof message === 'string' && { message }),
+  } };
 }
 
 /**
@@ -165,10 +169,11 @@ function stoppedBy(exception) {
  *   timedOut: boolean,
  *   elapsedMs: number,
  *   files: Record<string, string>,
- *   exception?: { type: string, line?: number }
+ *   exception?: { type: string, line?: number, message?: string }
  * }>}
- * `exception` is the exception that stopped the program (its type name and the first
- * Program.cs line of its own stack trace). It is absent when nothing was thrown.
+ * `exception` is the exception that stopped the program (its type name, its own message and the
+ * first Program.cs line of its own stack trace). It is absent when nothing was thrown. The line is
+ * absent when it is not known, or when the code has a `#line` directive (the line could be wrong).
  */
 export function run(code, stdin = '', opts = {}) {
   const execute = async () => {

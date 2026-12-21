@@ -11,6 +11,7 @@ using System.Text.Json.Serialization;
 using Basic.Reference.Assemblies;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Emit;
 
 namespace CSharpLearn.Runner;
@@ -25,9 +26,12 @@ internal sealed record DiagnosticItem(
 // The exception that stopped the program, kept apart from Stderr: the program can write any text
 // there (even text shaped like an exception), and an exception message can span several lines.
 // Line is the first Program.cs line in the exception's own stack trace (where it stopped), or null.
+// Line is also null when the code has a #line directive, since the line could then be wrong.
+// Message is the exception's own message, so a page can tell apart causes that share one type.
 internal sealed record RuntimeErrorItem(
     string Type,
-    int? Line);
+    int? Line,
+    string Message);
 
 internal sealed record RunResponse(
     bool Ok,
@@ -179,7 +183,18 @@ public static partial class RunnerExports
         var collectedFiles = new Dictionary<string, string>(StringComparer.Ordinal);
         bool ok = true;
         // Only the first exception stopped the program; later ones come from cleanup.
+        // Every exception is still written to stderr.
         RuntimeErrorItem? stoppedBy = null;
+        // A #line directive changes the line numbers the stack trace reports.
+        // Directives in a region that #if leaves out are plain text, so they do not count.
+        bool hasLineDirective = userTree.GetRoot().DescendantTrivia().Any(
+            static trivia => trivia.GetStructure() is LineDirectiveTriviaSyntax or LineSpanDirectiveTriviaSyntax);
+        void Record(Exception ex)
+        {
+            ok = false;
+            var item = WriteException(stderrWriter, ex, assembly, pdbBytes);
+            stoppedBy ??= hasLineDirective ? item with { Line = null } : item;
+        }
         try
         {
             Directory.CreateDirectory(workDirectory);
@@ -201,21 +216,18 @@ public static partial class RunnerExports
                 ? Array.Empty<object?>()
                 : new object?[] { Array.Empty<string>() };
 
-            object? result = entryMethod.Invoke(null, invokeArgs);
+            // DoNotWrapExceptions: the program's own exception comes out as it is. So a
+            // TargetInvocationException that reaches the catch below is one the program threw itself
+            // (for example from its own MethodInfo.Invoke), with or without await, and is kept as is.
+            object? result = entryMethod.Invoke(null, BindingFlags.DoNotWrapExceptions, binder: null, invokeArgs, culture: null);
             if (result is Task task)
             {
                 await task;
             }
         }
-        catch (TargetInvocationException tie)
-        {
-            ok = false;
-            stoppedBy ??= WriteException(stderrWriter, tie.InnerException ?? tie, assembly, pdbBytes);
-        }
         catch (Exception ex)
         {
-            ok = false;
-            stoppedBy ??= WriteException(stderrWriter, ex, assembly, pdbBytes);
+            Record(ex);
         }
         finally
         {
@@ -232,8 +244,7 @@ public static partial class RunnerExports
             }
             catch (Exception ex)
             {
-                ok = false;
-                stoppedBy ??= WriteException(stderrWriter, ex, assembly, pdbBytes);
+                Record(ex);
             }
             try
             {
@@ -245,8 +256,7 @@ public static partial class RunnerExports
             }
             catch (Exception ex)
             {
-                ok = false;
-                stoppedBy ??= WriteException(stderrWriter, ex, assembly, pdbBytes);
+                Record(ex);
             }
             finally
             {
@@ -410,7 +420,7 @@ public static partial class RunnerExports
             writer.Write(frameText);
         }
 
-        return new RuntimeErrorItem(typeName, frames.Count > 0 ? frames[0].Line : null);
+        return new RuntimeErrorItem(typeName, frames.Count > 0 ? frames[0].Line : null, ex.Message);
     }
 
     private static List<(string Text, int Line)> ExtractUserStackFrames(

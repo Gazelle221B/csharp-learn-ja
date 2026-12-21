@@ -127,7 +127,7 @@ export const variantTimeoutMessage = '実行時間の上限に達しました。
  * 実行を止めた例外(`exception`)は、例外で止まった回のうち最初の回のものだけを残す。
  * @template {{ line: number, message: string }} D
  * @param {GradeVariant[]} variants
- * @param {{ ok: boolean, stdout: string, stderr: string, diagnostics: D[], timedOut: boolean, elapsedMs?: number, exception?: { type: string, line?: number } }[]} results
+ * @param {{ ok: boolean, stdout: string, stderr: string, diagnostics: D[], timedOut: boolean, elapsedMs?: number, exception?: { type: string, line?: number, message?: string } }[]} results
  */
 export function combineVariantRuns(variants, results) {
   /** @type {Map<string, { diagnostic: D, labels: string[] }>} */
