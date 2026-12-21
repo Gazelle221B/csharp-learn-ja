@@ -77,6 +77,8 @@ class WatchedOvens
     public Task WaitAsync(CancellationToken token) => Tell(seats.WaitAsync(token));
     public Task<bool> WaitAsync(int timeout, CancellationToken token) =>
         Tell(seats.WaitAsync(timeout, token));
+    public Task<bool> WaitAsync(TimeSpan timeout, CancellationToken token) =>
+        Tell(seats.WaitAsync(timeout, token));
     private T Tell<T>(T waiting)
     {
         Watch?.TrySetResult();
