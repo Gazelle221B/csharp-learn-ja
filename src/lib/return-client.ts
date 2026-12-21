@@ -109,7 +109,8 @@ function arrive() {
 
 const searchResult = '#starlight__search .pagefind-ui__result-link';
 const eligible = `.sl-markdown-content a, a[data-nav-detour], a[data-map-pages], ${searchResult}`;
-const excluded = '#starlight__sidebar, .pagination-links, header.header, [data-return-ticket]';
+// Moving on to the next step of a course is reading forward, like the next-page link.
+const excluded = '#starlight__sidebar, .pagination-links, header.header, [data-return-ticket], [data-tier-next-step]';
 document.addEventListener('click', (event) => {
   const anchor = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null;
   if (!anchor || event.defaultPrevented) return;

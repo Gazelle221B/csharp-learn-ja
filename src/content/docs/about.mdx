@@ -5,11 +5,15 @@ description: C# ラーニングの使い方、ブラウザとローカルでの�
 
 import ConceptDiagram from '../../components/ConceptDiagram.astro';
 import { aboutDiagrams } from '../../viz/reference/ratio-6-about';
-import { Run, Exercise, Problem, Quiz, Viz, ProgressBackup } from '../../components';
+import { Run, Exercise, Problem, Quiz, Viz, TierCards, ProgressBackup } from '../../components';
 
 ## このサイトの使い方
 
 学習パスを選び、モジュールを順番に読み進めます。例を実行したら、演習と知識チェックで理解を確かめます。読み終えたら「このモジュールを完了にする」を押してください。
+
+決まった順に進みたいときは、3つのコースを上から読みます。中身は今ある学習パスを並べたものです。
+
+<TierCards />
 
 [毎日5問の C#](/drill/) では、短い例を見て1問ずつ練習できます。開始位置を選び、解けたら次の段階に進みます。
 
