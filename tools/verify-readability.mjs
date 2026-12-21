@@ -72,6 +72,25 @@ export function selectSitePages(routes) {
     .map((route) => requirements.get(route) ?? { route, label: route, targets: [] });
 }
 
+/** `/`・`reference/errors`・`/reference/errors/` を、サイトの中の道筋(トップは空、ほかは `/` で終わる)にそろえる。 */
+export function normalizeRoute(route) {
+  const trimmed = route.trim().replace(/^\/+|\/+$/g, '');
+  return trimmed ? `${trimmed}/` : '';
+}
+
+/**
+ * --page で選んだページ。測らない部品(地図のダイアログに読み込む HTML など)を選んだら、
+ * 0 ページのまま合格にしないよう、エラーにする。
+ */
+export function selectPages(routes) {
+  const normalized = [...new Set(routes.map(normalizeRoute))];
+  const excluded = normalized.filter((route) => fragmentRoutes.has(route));
+  if (excluded.length) throw new Error(`--page に測らない部品を指定しました: ${excluded.join(', ')}`);
+  const selected = selectSitePages(normalized);
+  if (!selected.length) throw new Error('--page に測るページがありません。');
+  return selected;
+}
+
 const screens = {
   320: { width: 320, height: 640, touch: true },
   375: { width: 375, height: 667, touch: true },
@@ -460,7 +479,7 @@ async function main() {
   // --page は、変えたページだけを測る(例: --page reference/errors/)。拡張検査と同じ測る部品を使う
   const selected = values.all ? selectSitePages(await collectPages(root))
     : values.workshops ? workshopPages()
-      : values.page ? selectSitePages(values.page.map((route) => route.replace(/^\/+/, '').replace(/\/*$/, '/')))
+      : values.page ? selectPages(values.page)
         : pages;
   const total = variants.length * selected.length;
   let done = 0;

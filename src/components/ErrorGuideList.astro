@@ -27,13 +27,16 @@ const where = kind === 'compile' ? '「コンパイル診断」に出る英語�
 ---
 
 <div class="error-list" data-error-list={kind}>
-  {rows.map(({ id, anchor, english, means, checks, section }, index) => (
+  {rows.map(({ id, anchor, messages, means, checks, section }, index) => (
     <section class="error-entry" aria-labelledby={anchor} data-error-entry={id}>
       <h3 id={anchor}><code>{id}</code></h3>
       <figure class="viz-figure error-reading not-content">
         <div class="error-reading-screen">
           <span class="error-reading-tag">{where}</span>
-          <code class="error-reading-english" lang="en">{shownLine(id, english)}</code>
+          {messages.map((message, at) => (<>
+            {at > 0 && <span class="error-reading-or">または</span>}
+            <code class="error-reading-english" lang="en">{shownLine(id, message)}</code>
+          </>))}
         </div>
         <svg class="error-reading-arrow" viewBox="0 0 24 20" aria-hidden="true" focusable="false">
           <path d="M12 1 V15 M5 9 L12 16 L19 9" />
@@ -116,6 +119,11 @@ const where = kind === 'compile' ? '「コンパイル診断」に出る英語�
     line-height: 1.6;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+  }
+
+  .error-reading-or {
+    color: var(--sl-color-gray-2);
+    font-size: max(.875rem, 14px);
   }
 
   .error-reading-text {
