@@ -1,0 +1,124 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { join, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseFrontmatter } from 'astro/markdown';
+import { concepts } from '../src/data/concepts.mjs';
+import { tiers } from '../src/data/tiers.mjs';
+import { buildProgressColumns } from '../src/lib/reading-order.mjs';
+import { tierSteps, validateTiers } from '../src/lib/tier-model.mjs';
+import { loadLessons, scanLesson } from './check-concepts.mjs';
+import { isMain } from './is-main.mjs';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+
+/** The same docs entries Astro reads, so the courses count the pages the site shows. */
+export function loadEntries(projectRoot = root) {
+  const docs = join(projectRoot, 'src/content/docs');
+  return readdirSync(docs, { recursive: true, encoding: 'utf8' })
+    .filter((file) => /\.mdx?$/i.test(file))
+    .map((file) => {
+      const { frontmatter: data, content: body } = parseFrontmatter(readFileSync(join(docs, file), 'utf8'));
+      const filePath = file.split(sep).join('/');
+      const id = data.slug ?? filePath.replace(/\.mdx?$/i, '').replace(/\/index$/, '');
+      return { id, filePath, data, body };
+    })
+    .filter(({ data }) => !data.draft);
+}
+
+/**
+ * Whether the courses, read one after another, have already taught a concept at `index`.
+ * A concept counts as taught when any of its teaching pages comes at or before the page.
+ */
+export function tierConceptStatus(concept, slug, index, positions) {
+  if (concept.preview?.includes(slug)) return null;
+  const targets = Object.values(concept.introducedIn);
+  const placed = targets.filter((target) => positions.has(target));
+  if (placed.some((target) => positions.get(target) <= index)) return null;
+  if (placed.length) {
+    const target = placed.reduce((a, b) => (positions.get(a) <= positions.get(b) ? a : b));
+    return { status: 'early', target };
+  }
+  return { status: targets.length ? 'missing-track' : 'untaught', target: null };
+}
+
+/**
+ * Checks the course data and, with the courses joined in order, finds code that uses a
+ * concept before the courses teach it.
+ * @param {{ list?: import('../src/data/tiers.mjs').Tier[], columns: import('../src/lib/reading-order.mjs').ProgressColumns,
+ *   ordered: Record<string, any[]>, registry?: any[], minutes?: Map<string, number> }} input
+ */
+export function checkTiers({ list = tiers, columns, ordered, registry = concepts, minutes = new Map() }) {
+  const errors = validateTiers(list, columns);
+  const lessons = new Map(Object.entries(ordered).flatMap(([track, pages]) =>
+    pages.map((page) => [page.slug, { page, track }])));
+  const summary = list.map((tier) => {
+    const steps = tierSteps(tier, columns).map(({ title, pages }) => ({
+      title, pages: pages.length, minutes: pages.reduce((sum, { id }) => sum + (minutes.get(id) ?? 0), 0),
+    }));
+    return {
+      slug: tier.slug, title: tier.title, steps,
+      pages: steps.reduce((sum, step) => sum + step.pages, 0),
+      minutes: steps.reduce((sum, step) => sum + step.minutes, 0),
+    };
+  });
+  const findings = [];
+  const families = [...new Set(list.map((tier) => tier.family ?? 'csharp'))];
+  for (const family of families) {
+    const sequence = list.filter((tier) => (tier.family ?? 'csharp') === family)
+      .flatMap((tier) => tierSteps(tier, columns).flatMap(({ pages }) =>
+        pages.map(({ id }) => ({ id, tier: tier.slug }))));
+    const positions = new Map();
+    sequence.forEach(({ id }, index) => { if (!positions.has(id)) positions.set(id, index); });
+    const cache = new Map();
+    for (const [index, { id, tier }] of sequence.entries()) {
+      const lesson = lessons.get(id);
+      if (!lesson) {
+        errors.push(`${tier}: 概念を調べるページが見つかりません: ${id}`);
+        continue;
+      }
+      const applicable = registry.flatMap((concept) => {
+        const result = tierConceptStatus(concept, id, index, positions);
+        return result ? [{ concept, result }] : [];
+      });
+      findings.push(...scanLesson(lesson.page, lesson.track, applicable, cache).findings
+        .map((entry) => ({ ...entry, tier })));
+    }
+  }
+  return { errors, summary, findings };
+}
+
+/** @param {ReturnType<typeof checkTiers>} report */
+export function renderTierReport({ errors, summary, findings }) {
+  const lines = ['# 3つのコースの検査', ''];
+  for (const tier of summary) {
+    lines.push(`## ${tier.title}(${tier.pages} 回・${tier.minutes} 分)`, '', '| 段 | 回 | 分 |', '| --- | ---: | ---: |');
+    for (const step of tier.steps) lines.push(`| ${step.title} | ${step.pages} | ${step.minutes} |`);
+    lines.push('');
+  }
+  lines.push('## データ', '', errors.length ? errors.map((error) => `- ${error}`).join('\n') : '問題なし。', '');
+  lines.push(`## コースの順に読んだときの先取り(${findings.length} 件)`, '');
+  const labels = { early: '先取り', 'missing-track': 'コースの外で学ぶ', untaught: 'どこでも学ばない' };
+  if (!findings.length) lines.push('該当なし。');
+  for (const entry of findings) {
+    const target = entry.target ? ` → \`${entry.target}\`` : '';
+    lines.push(`- ${entry.tier} / \`${entry.file}:${entry.line}\` ${entry.name} — ${labels[entry.status]}${target}`);
+  }
+  return lines.join('\n') + '\n';
+}
+
+function main(args) {
+  for (const flag of args) {
+    if (flag !== '--json') throw new Error(`不明なオプション: ${flag}`);
+  }
+  const entries = loadEntries();
+  const columns = buildProgressColumns(entries, ({ id }) => id);
+  const minutes = new Map(entries.flatMap(({ id, data }) =>
+    typeof data.module?.minutes === 'number' ? [[id, data.module.minutes]] : []));
+  const report = checkTiers({ columns, ordered: loadLessons(), minutes });
+  process.stdout.write(args.includes('--json') ? JSON.stringify(report, null, 2) + '\n' : renderTierReport(report));
+  if (report.errors.length || report.findings.length) process.exitCode = 1;
+}
+
+if (isMain(import.meta)) {
+  main(process.argv.slice(2));
+}

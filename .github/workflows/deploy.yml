@@ -47,6 +47,7 @@ jobs:
         run: npx playwright install --with-deps chromium
       - run: npm test
       - run: npm run check:concepts -- --strict
+      - run: npm run check:tiers
       - run: npm run verify:database
       - run: npm run verify
       - run: npm run build
