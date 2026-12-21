@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
-import { completionPercent, countComplete, resumePage } from './progress-model.mjs';
+import { completionPercent, countComplete, progressColumnLabels, resumePage } from './progress-model.mjs';
 
 const source = readFileSync(new URL('./progress.ts', import.meta.url), 'utf8');
 const js = ts.transpileModule(source, {
@@ -103,4 +103,10 @@ test('a finished game topic points to the next choice instead of opening an unre
   assert.equal(resumePage(columns, { modules: { 'geometry/01': true } }, 'geometry/01').group, 'games');
   const modules = { 'geometry/01': true, 'shared-worlds/01': true };
   assert.equal(resumePage(columns, { modules }, 'geometry/01').group, 'basics');
+});
+
+test('the course column is called 入門コース so it is not mistaken for the three courses', () => {
+  assert.deepEqual(progressColumnLabels, { paths: '学習パス', course: '入門コース', unity: 'Unity' });
+  const columns = { paths: [], course: [{ id: 'course/week0' }], unity: [] };
+  assert.equal(resumePage(columns, { modules: { 'course/week0': true } }, 'course/week0').label, '入門コースはすべて完了しました');
 });

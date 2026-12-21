@@ -1,0 +1,36 @@
+---
+title: アソシエイトコース
+description: プログラミングや C# が初めての人向け。今ある学習パスを順に進み、小さなアプリを一人で作れるようになるコースです。
+prev: false
+next: false
+tldr:
+  - '🎯 C# で小さなアプリを一人で作れるようになる!'
+  - '💡 上から順に進めば、まだ習っていない書き方は出てこない'
+  - '⚠️ 修了は各回の「完了にする」で数え、点数は見ない'
+---
+import { PathLessonMap, TierStatus } from '../../components';
+import ConceptDiagram from '../../components/ConceptDiagram.astro';
+import { tierRoadmap } from '../../lib/tier-roadmap.mjs';
+
+プログラミングや C# が初めての人向けのコースです。今ある学習パスを、学ぶ順に8つの段に並べました。
+
+終えると、入力を受け取り、データをまとめて扱い、ファイルに残す小さなアプリ(じゃんけん、ToDo、家計簿)を一人で作れます。
+
+<ConceptDiagram diagram={tierRoadmap('associate')} />
+
+<TierStatus tier="associate" />
+
+## 進む順番
+
+<PathLessonMap tier="associate" />
+
+## 修了の決まり
+
+- 全ての回で「このモジュールを完了にする」を押すと修了です。サイドバーの ✓ と同じ数え方で、知識チェックの点数は数えません。
+- 修了の印は保存しません。開くたびに数え直すので、回が増えたときは「あと1回」に戻ります。記録は消えません。
+
+## 前提とほかの教材
+
+- 前提はありません。スマホやタブレットのブラウザだけでも進められます。
+- [C# 入門コース](/course/)は、同じ範囲を課題を解きながら進む別の道です。このコースでは、第4週と第6週の講義だけを借ります。
+- [毎日5問の C#](/drill/)は、段1〜3の練習に使えます。修了には数えません。
