@@ -12,7 +12,11 @@ import { stepPages, stepTitle, tierNextStep } from './tier-model.mjs';
  */
 function stepTarget(step, columns, titleOf) {
   const first = stepPages(step, columns)[0];
-  return first && { id: first.id, label: `${'path' in step ? stepTitle(step) : step.title}「${titleOf(first.id)}」` };
+  if (!first) return undefined;
+  // A title that already has 「」 in it is put in 『』, so the two kinds of quote do not run together.
+  const title = titleOf(first.id);
+  const quoted = title.includes('「') ? `『${title}』` : `「${title}」`;
+  return { id: first.id, label: `${'path' in step ? stepTitle(step) : step.title}${quoted}` };
 }
 
 /**

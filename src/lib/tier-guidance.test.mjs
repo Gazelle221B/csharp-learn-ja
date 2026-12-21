@@ -85,6 +85,8 @@ test('the real courses: every path ends with a line, borrowed lectures speak to 
   assert.equal(text['design-lab/08-project'], 'プロフェッショナルコースの次: エキスパートコース');
   assert.equal(text['course/week7'], `エキスパートコースで読んでいる人は、次は発展「${name('advanced/01-span')}」へ。`);
   assert.equal(text['missing-semester/12-beyond-code'], undefined);
+  // No label runs two opening quotes together, even when the lesson title has its own 「」.
+  for (const [id, guidance] of lines) assert.doesNotMatch(guidance.target.label, /「「|」」/, id);
   // A line at the end of every path step but the very last, and on every borrowed lecture.
   const pathEnds = steps.filter((item) => 'path' in item).map((step) => stepPages(step, real).at(-1)?.id);
   const borrowed = steps.flatMap((item) => ('pages' in item ? item.pages : []));
