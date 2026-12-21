@@ -79,9 +79,78 @@ import { Run, Exercise, Quiz, Summary } from '../../../components';
 
 ### 進捗
 - 復習予定は `cslearn:review:v1` に保存する。間違えたら当日、正解したら翌日、その後は期日以降に正解するたびに 3 日後、7 日後へ進む。7 日後の復習にも正解したら予定から外す。手動のリセットで復習予定も消す。
-- `localStorage` のキー `cslearn:v1` に `{ modules: {<slug>: true}, exercises: {<id>: true}, quizzes: {<id>: score} }` を保存する。読み書きは try/catch で囲み、使えない環境でもページは正常に動く。
+- `localStorage` のキー `cslearn:v1` に `{ modules: {<slug>: true}, exercises: {<id>: true}, quizzes: {<id>: score}, problems: {<id>: true} }` を保存する。読み書きは try/catch で囲み、使えない環境でもページは正常に動く。
 - トップとラーニングパスの概要ページに、パスごとの進捗バーを出す。
 - ヘッダーかフッターに「進捗をリセット」を置く(確認ダイアログ付き)。
+
+#### 保存キーの一覧(正本)
+ブラウザに残す記録は、次の表がすべてです。「ファイル」の列は、記録を書き出すファイルに入れるかどうかです。キーを足すときは、この表と `src/lib/backup-model.mjs` の `includedKeys` か `excludedKeys` の両方に載せます。載せ忘れると `npm test` が失敗します。
+
+| キー | 中身 | 書いている所 | ファイル |
+| --- | --- | --- | --- |
+| `cslearn:v1` | 完了したページ・演習・知識チェックの点・課題 | `progress.ts` | 入れる(`progress`) |
+| `cslearn:exercise-mode:v1` | 演習ごとの `alone`(自分で書けた)か `helped`(見本を見て書けた) | `playground.ts` | 入れる(`exerciseModes`) |
+| `cslearn:rewrite:v1` | 「自分で書く」の段ごとの結果。値は「自分で書けた」「見本を見て書けた」の文字そのもの | `rewrite.ts` | 入れる(`rewrite`) |
+| `cslearn:review:v1` | 復習の段と期日(`v: 1` 付き) | `review-store.ts` | 入れる(`review`) |
+| `cslearn:drill:v1` | 毎日5問の記録(`v: 1` 付き) | `drill-store.ts` | 入れる(`drill`) |
+| `cslearn:last` | 再開位置(ページ id の文字) | `progress.ts` | 入れる(`lastPage`) |
+| `cslearn:problem-code:<課題id>` | 課題で書きかけのコード | `playground.ts` | 入れる(`problemCode`) |
+| `cslearn:ai:v1` | AI の接続先とモデル名 | `ai/settings.ts` | 入れない |
+| `cslearn:ai:key:v1` | AI のキー(秘密) | `ai/settings.ts` | 入れない |
+| `starlight-theme` | 明暗の選択 | `ThemeSelect.astro` | 入れない |
+| `cslearn:return` | 戻る札(タブを閉じると消える) | `return-client.ts` | 入れない |
+
+- `cslearn:progress`・`cslearn:reset`・`cslearn:review` は、画面どうしで「記録が変わった」と知らせる合図の名前です。記録ではないので、ファイルには入れません。
+- `resetProgress()` は `cslearn:problem-code:*` を消しません。
+
+#### 記録のファイル(書き出し・読み込み)
+記録をファイルに保存して、別の端末で読み込めます。組み立て・検査・合わせ方は `src/lib/backup-model.mjs` にあります。ファイル名は `cslearn-kiroku-<日付>.json` です。
+
+```json
+{
+  "app": "csharp-learn-ja",
+  "format": 1,
+  "savedOn": "2026-12-21",
+  "data": {
+    "progress": { "modules": {}, "exercises": {}, "quizzes": {}, "problems": {} },
+    "exerciseModes": { "vars-1": "alone" },
+    "rewrite": { "get-started/04-variables-and-types/declare.cs#1": "自分で書けた" },
+    "review": { "v": 1, "quizzes": {} },
+    "drill": { "v": 1, "active": 0, "next": 1, "records": {}, "days": {} },
+    "lastPage": "get-started/05-strings",
+    "problemCode": { "course-w0-umbrella-tag": "…" }
+  }
+}
+```
+
+- `savedOn` は日付だけです。時刻は入れません。
+- 名前・メール・AI のキーは入りません。書きかけのコードは入ります。
+- `format` は整数の版の番号です。どれかの記録の形を変えるときは、`format` を1つ上げ、`migrations` に「前の版から上げる変換」を1つ足します。古いファイルは、`1→2`、`2→3` と順に変換してから読みます。
+- サイトより新しい版のファイルは読まず、「ページを読み込み直してから試してください」と伝えます。
+- 版1の見本 `src/lib/fixtures/backup-v1.json` は消さずに置き続けます。昔のファイルが今も読めることを `npm test` で毎回確かめます。
+
+**読み込むときの検査**
+
+- `app` が `csharp-learn-ja` でないファイルは読みません。
+- 大きさは 1MB まで、1つのまとまりの項目は 10000 個までです。超えたら読みません。
+- 項目ごとに、id と値の形を確かめます。形の合わない項目は捨てて、数だけ数えます。
+- 復習と毎日5問は、ページが使う `readReviewState` と `readBook` をそのまま通します。
+- ページ id(完了したページ、復習のページ、再開位置)は `isPageId` を通します。リンクがサイトの外へ出ないようにするためです。
+
+**合わせ方**: 読み込みは、この端末の記録に合わせるだけです。この端末の記録は減りません。置き換えたいときは、「進捗をリセット」してから読み込みます。
+
+| まとまり | 決まり |
+| --- | --- |
+| 完了したページ・演習・課題 | どちらかで終えていれば、終えた扱い |
+| 知識チェックの点 | 大きい方 |
+| 演習・「自分で書く」の結果 | 「自分で書けた」を優先 |
+| 復習の予定 | 片方だけにある問はそのまま。両方にあれば段が低い方、同じ段なら期日が早い方 |
+| 毎日5問 | 合格した段階が多い方をまるごと使う。同数なら終えた組数が多い方。それも同じならこの端末 |
+| 再開位置 | この端末のものを残す。無ければファイルのもの |
+| 書きかけのコード | この端末に書きかけが無い課題にだけ入れる |
+
+- 復習は時刻を持っていないので、どちらが新しいか分かりません。迷ったら復習が1回増える方にします。
+- 毎日5問は、途中の組の状態を混ぜると壊れるので、まるごと選びます。
 
 ## ランナー(runner/)
 - .NET 10 の `wasmbrowser` 系プロジェクト(Blazor は使わない)。Roslyn(`Microsoft.CodeAnalysis.CSharp`)で、受け取ったソースを `OutputKind.ConsoleApplication`・`LanguageVersion.Latest`・`NullableContextOptions.Enable` でコンパイルする。
