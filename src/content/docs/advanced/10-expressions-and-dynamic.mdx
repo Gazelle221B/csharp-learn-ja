@@ -42,6 +42,7 @@ references:
 import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
 import ConceptDiagram from '../../../components/ConceptDiagram.astro';
 import { expressionDiagrams } from '../../../viz/csharp/ratio-14-expressions-dynamic';
+import { expressionExtraDiagrams } from '../../../viz/csharp/ratio-15-projects-memory';
 
 果物店から、遠くの倉庫へ「100 円より高い果物を送って」と頼みます。
 倉庫の人は C# を読めません。頼み方を、倉庫の言葉に書き直す必要があります。
@@ -95,6 +96,8 @@ import { expressionDiagrams } from '../../../viz/csharp/ratio-14-expressions-dyn
 
 `Compile()` は、呼ぶたびに新しい処理を作ります。
 同じ式ツリーを何度も使うなら、1 回だけ `Compile()` して、結果を変数に残します。
+
+<ConceptDiagram diagram={expressionExtraDiagrams.compileOnce} />
 
 ### 式ツリーにできないラムダ式
 
@@ -179,6 +182,23 @@ Expression<Func<string?, int?>> b = s => s?.Length;
 
 <ConceptDiagram diagram={expressionDiagrams.paramTwice} />
 
+<Viz id="step-diagram" caption="上の例で、部品から式ツリーを組み立て、呼べる処理にして呼ぶまでの順番です。" props={{
+  title: '部品から組み立てて呼ぶ',
+  summary: '引数priceと数100の葉を作り、GreaterThanでつないで枝にします。Lambdaで中身と引数を1つの式ツリーにまとめ、Compileで呼べる処理にします。150円を渡すとTrue、80円を渡すとFalseです。',
+  rows: [
+    [{ id: 'price', label: 'price', detail: 'まだ', code: true }, { id: 'limit', label: '100', detail: 'まだ', code: true }],
+    [{ id: 'body', label: 'price > 100', detail: 'まだ', code: true }],
+    [{ id: 'tree', label: '式ツリー', detail: 'まだ', tone: 'reference' }, { id: 'check', label: 'check', detail: 'まだ', code: true, tone: 'value' }],
+  ],
+  edges: [['price', 'body'], ['limit', 'body'], ['body', 'tree'], ['tree', 'check']],
+  steps: [
+    { note: 'Expression.Parameter で引数の葉を、Expression.Constant で数の葉を作ります。', active: ['price', 'limit'], values: { price: 'Parameter', limit: 'Constant' } },
+    { note: 'Expression.GreaterThan で、2 つの葉をつないだ枝を作ります。', active: ['price', 'limit', 'body'], values: { price: 'Parameter', limit: 'Constant', body: 'GreaterThan' } },
+    { note: 'Expression.Lambda に、中身の枝と、同じ price の部品を渡します。', active: ['body', 'tree', 'price'], values: { price: 'Parameter', limit: 'Constant', body: 'GreaterThan', tree: 'price => (price > 100)' } },
+    { note: 'Compile で呼べる処理にして、150 円と 80 円を渡します。', active: ['tree', 'check'], values: { price: 'Parameter', limit: 'Constant', body: 'GreaterThan', tree: 'price => (price > 100)', check: 'True と False' } },
+  ],
+}} />
+
 `Expression.Lambda` には、中身と引数の部品を渡します。
 中身の中で使った `price` と同じ部品を渡すので、呼んだときの値が中身に届きます。
 
@@ -260,6 +280,22 @@ LINQ には、この形を使う仕組みが用意されています。
 
 <ConceptDiagram diagram={expressionDiagrams.queryParts} />
 
+<Viz id="step-diagram" caption="上の例の kept が、件数を数えるまでに動く順番です。Where を付けた時点では、まだ果物を調べません。" props={{
+  title: 'IQueryable は数えるときに動く',
+  summary: 'AsQueryableで作ったqueryは、棚の配列を表す式ツリーを持ちます。Whereを付けると、条件が式ツリーに足されるだけで、まだ調べません。Countを呼んだときに、読む相手が式ツリーを受け取り、手元でCompileして2件を数えます。',
+  rows: [
+    [{ id: 'query', label: 'query', detail: 'shelf.AsQueryable()', code: true }, { id: 'kept', label: 'kept', detail: '.Where(...)', code: true }, { id: 'count', label: 'kept.Count()', code: true }],
+    [{ id: 'tree', label: 'ためた式ツリー', detail: 'まだない', tone: 'value' }],
+    [{ id: 'result', label: '件数', detail: 'まだ数えていない', tone: 'success' }],
+  ],
+  edges: [['query', 'tree'], ['kept', 'tree'], ['count', 'tree'], ['tree', 'result']],
+  steps: [
+    { note: 'AsQueryable で作った query は、棚の配列を表す式ツリーを持ちます。', active: ['query', 'tree'], values: { tree: 'shelf' } },
+    { note: 'Where を付けると、条件が式ツリーに足されます。果物はまだ 1 つも調べていません。', active: ['kept', 'tree'], values: { tree: 'shelf の Where(f => f.Price > 99)' } },
+    { note: 'Count を呼ぶと、読む相手が式ツリーを受け取ります。相手は手元なので、Compile して調べます。', active: ['count', 'tree', 'result'], values: { tree: 'shelf の Where(f => f.Price > 99)', result: '2 件(柿と桃)' } },
+  ],
+}} />
+
 **データベース**は、たくさんの記録を表の形でしまい、頼まれた行を選んで返すプログラムです。
 
 <ConceptDiagram diagram={expressionDiagrams.dbTable} />
@@ -273,6 +309,22 @@ LINQ には、この形を使う仕組みが用意されています。
 次の例の `Shop.IsSale` は、店の中だけで決めた「特売」の決まりです。
 
 <Run src="advanced/10-expressions-and-dynamic/cannot.cs" />
+
+<Viz id="step-diagram" caption="上の例の Translate が、2 つ目の条件で止まる順番です。訳し方を決めていない部品に当たると、例外を投げます。" props={{
+  title: '訳し方のない部品に当たる',
+  summary: '2つ目の条件の中身は、メソッドを呼ぶCallの部品です。Translateには、項目と定数と大なりの訳し方しかありません。当てはまらないので、NotSupportedExceptionを投げ、Tryが訳せないと表示します。',
+  rows: [
+    [{ id: 'body', label: '条件の中身', detail: 'IsSale(f)', code: true, tone: 'reference' }],
+    [{ id: 'member', label: '項目', detail: 'MemberExpression', code: true }, { id: 'const', label: '定数', detail: 'ConstantExpression', code: true }, { id: 'gt', label: '大なり', detail: 'GreaterThan', code: true }],
+    [{ id: 'result', label: '結果', detail: 'まだ', tone: 'value' }],
+  ],
+  edges: [['body', 'member'], ['body', 'const'], ['body', 'gt'], ['member', 'result'], ['const', 'result'], ['gt', 'result']],
+  steps: [
+    { note: '2 つ目の条件の中身は、メソッドを呼ぶ Call の部品です。', active: ['body'] },
+    { note: 'Translate の switch 式は、項目・定数・大なりの順に当てはめます。どれにも当てはまりません。', active: ['body', 'member', 'const', 'gt'] },
+    { note: '最後の _ に来て、NotSupportedException を投げます。Try が受け止めて「訳せない: Call」と表示します。', active: ['result'], values: { result: '訳せない: Call' } },
+  ],
+}} />
 
 <ConceptDiagram diagram={expressionDiagrams.mismatch} />
 
@@ -334,6 +386,24 @@ Entity Framework Core は、`IQueryable<T>` の式ツリーを、データベー
 
 <ConceptDiagram diagram={expressionDiagrams.overloadPick} />
 
+<Viz id="step-diagram" caption="上の例で、dynamic の b を渡したときに、呼ぶ Kind が決まる順番です。" props={{
+  title: '中身を見て呼ぶ先を選ぶ',
+  summary: 'bの中身が5のときは、実行したときにintだと分かり、Kind(int value)が呼ばれて「数」になります。bに"柿"を入れると、stringだと分かり、Kind(string value)が呼ばれて「文字列」になります。',
+  rows: [
+    [{ id: 'b', label: 'b の中身', detail: 'まだ', code: true, tone: 'reference' }],
+    [{ id: 'type', label: '中身の型', detail: 'まだ' }, { id: 'pick', label: '選ぶ Kind', detail: 'まだ', code: true }],
+    [{ id: 'out', label: '表示', detail: 'まだ', tone: 'value' }],
+  ],
+  edges: [['b', 'type'], ['type', 'pick'], ['pick', 'out']],
+  steps: [
+    { note: 'b に 5 が入っています。コンパイルのときには、呼ぶ先を決めません。', active: ['b'], values: { b: '5' } },
+    { note: '実行したときに、中身が int だと分かり、Kind(int value) を選びます。', active: ['b', 'type', 'pick'], values: { b: '5', type: 'int', pick: 'Kind(int)' } },
+    { note: '「数」と表示されます。', active: ['pick', 'out'], values: { b: '5', type: 'int', pick: 'Kind(int)', out: 'dynamic: 数' } },
+    { note: 'b に "柿" を入れると、中身は string です。Kind(string value) を選びます。', active: ['b', 'type', 'pick'], values: { b: '"柿"', type: 'string', pick: 'Kind(string)', out: 'dynamic: 数' } },
+    { note: '「文字列」と表示されます。', active: ['pick', 'out'], values: { b: '"柿"', type: 'string', pick: 'Kind(string)', out: 'dynamic: 文字列' } },
+  ],
+}} />
+
 <ConceptDiagram diagram={expressionDiagrams.dlr} />
 
 実行するときのこの仕事は、**DLR**(Dynamic Language Runtime)が受け持ちます。
@@ -349,6 +419,22 @@ DLR は、中身の型を見て呼ぶ方法を決め、その方法を式ツリ�
 <Run src="advanced/10-expressions-and-dynamic/expando.cs" />
 
 <ConceptDiagram diagram={expressionDiagrams.expandoDict} />
+
+<Viz id="step-diagram" caption="上の例で、card の項目が増えていく順番です。" props={{
+  title: 'card に項目を足していく',
+  summary: 'ExpandoObjectを作った時点では、項目は0個です。Name、Price、Originを書くたびに項目が1つずつでき、3個になります。足していないStockを読むと、RuntimeBinderExceptionが起きます。',
+  rows: [
+    [{ id: 'name', label: 'Name', detail: 'まだない', code: true }, { id: 'price', label: 'Price', detail: 'まだない', code: true }, { id: 'origin', label: 'Origin', detail: 'まだない', code: true }],
+    [{ id: 'count', label: '項目の数', detail: '0', tone: 'value' }, { id: 'stock', label: 'Stock を読む', detail: 'まだ', code: true }],
+  ],
+  edges: [['name', 'count'], ['price', 'count'], ['origin', 'count']],
+  steps: [
+    { note: 'new ExpandoObject() で作った時点では、項目はありません。', active: ['count'] },
+    { note: 'card.Name = "柿"; と card.Price = 120; で、2 つの項目ができます。', active: ['name', 'price', 'count'], values: { name: '"柿"', price: '120', count: '2' } },
+    { note: 'card.Origin = "奈良"; で、3 つ目の項目ができます。', active: ['origin', 'count'], values: { name: '"柿"', price: '120', origin: '"奈良"', count: '3' } },
+    { note: '足していない Stock を読むと、RuntimeBinderException が起きます。', active: ['stock'], values: { name: '"柿"', price: '120', origin: '"奈良"', count: '3', stock: '例外' } },
+  ],
+}} />
 
 ない項目 `Stock` を読むと、`RuntimeBinderException` が起きました。
 `ExpandoObject` は、名前と値の辞書 `IDictionary<string, object?>` としても扱えます。
@@ -565,7 +651,4 @@ Seat: x => x.Seat
 - `dynamic` は型の確かめを実行するときまで待ちます。形の分からない相手には便利ですが、打ち間違いも実行するまで見つからないので、範囲を小さくします。
 </Summary>
 
-発展の10ページを終えました。
-コピー、調査、自動生成、外の関数、仕事の分担、標準の道具、待つ仕組み、式を読む仕組みを、必要になった場面と結び付けて説明してみてください。
-[総合演習](../../practice/)で作ったアプリを見直すときも、まず困っている点を1つ決め、変更前後で結果を確かめます。
-次の[シェルとコマンドライン](../../missing-semester/)では、文字でコンピューターに指示を出し、C# のプログラムへ引数を渡します。
+次の[プロジェクトの組み立て](../11-project-structure/)では、1 つのアプリを複数のプロジェクトに分けてまとめ、使う .NET と C# の版を選びます。

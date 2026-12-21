@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="bakery-check.local.csproj" />
+  <Project Path="prices/Bakery.Prices.csproj" />
+</Solution>

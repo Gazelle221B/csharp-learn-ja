@@ -246,6 +246,19 @@ export const conceptLabels = new Map(Object.entries({
   iqueryable: ['条件を相手に頼む'],
   dynamic: ['型の確かめを後回しにする'],
   'expando-object': ['後から項目を足す'],
+  'solution-file': ['プロジェクトを目録にまとめる'],
+  'project-reference': ['プロジェクトを参照でつなぐ'],
+  'internals-visible-to': ['internal を見せる相手を選ぶ'],
+  'lang-version': ['.NET と C# の版を選ぶ'],
+  'preprocessor-if': ['コンパイルの前に行を選ぶ'],
+  'pragma-region': ['警告を止める範囲を絞る'],
+  'xml-doc-comment': ['使い方の説明を書く'],
+  'gc-generations': ['GC の世代を知る'],
+  'finalizer-timing': ['ファイナライザーの時期を知る'],
+  'dispose-pattern': ['継承される片付けを書く'],
+  'weak-reference': ['片付けてよい物を覚える'],
+  'struct-layout': ['構造体の並べ方を選ぶ'],
+  'boxing-avoid': ['写しの箱を作らない'],
 }));
 
 // Practice combines skills from earlier lessons without introducing registry entries.

@@ -910,6 +910,71 @@ export const conceptRecaps = {
     example: "dynamic card = new ExpandoObject();",
     heading: { path: "ExpandoObject — 後から項目を足せる入れ物" },
   },
+  "solution-file": {
+    recap: "プロジェクトを並べた目録です。.NET 10 SDK は .slnx を作ります。古い道具を使う人がいるなら .sln のままにします。",
+    example: "dotnet new sln -n Bakery",
+    heading: { path: ".sln と .slnx" },
+  },
+  "project-reference": {
+    recap: "使う側の .csproj に ProjectReference を足します。使う側から使われる側へ、向きを 1 つにそろえます。",
+    example: "dotnet add Bakery.Shop reference Bakery.Prices",
+    heading: { path: "参照でつなぐ" },
+  },
+  "internals-visible-to": {
+    recap: "名前で選んだアセンブリにだけ internal を見せます。見せる側に強い名前があるなら、友達にも強い名前が要ります。",
+    example: "[assembly: InternalsVisibleTo(\"Bakery.Check\")]",
+    heading: { path: "友達を選ぶ" },
+  },
+  "lang-version": {
+    recap: "TargetFramework は部品を、LangVersion は C# の版を決めます。版を上げても部品は増えません。",
+    example: "<LangVersion>14</LangVersion>",
+    heading: { path: "LangVersion を上げても部品は増えない" },
+  },
+  "preprocessor-if": {
+    recap: "#if は、コンパイルの前に残す行を選びます。DEBUG や NET9_0_OR_GREATER は、ビルドの設定で作られます。",
+    example: "#if TRIAL",
+    heading: { path: "#define と #if" },
+  },
+  "pragma-region": {
+    recap: "#pragma warning で警告を止めると、本当の間違いも見えなくなります。番号を書き、範囲を狭くし、restore で戻します。",
+    example: "#pragma warning disable CS0219",
+    heading: { path: "#region と #pragma warning" },
+  },
+  "xml-doc-comment": {
+    recap: "/// に summary・param・returns で使い方を書きます。設定すれば、説明の XML ファイルもできます。",
+    example: "/// <summary>税込みの合計を返します。</summary>",
+    heading: { path: "/// で説明を書く" },
+  },
+  "gc-generations": {
+    recap: "新しい物は世代 0 で、片付けで残るたびに上がります。85,000 バイト以上を目安に、大きな物は LOH に置かれます。",
+    example: "GC.GetGeneration(order)",
+    heading: { path: "世代 — 生き残った回数で分ける" },
+  },
+  "finalizer-timing": {
+    recap: "呼ばれる時期も順番も決まらず、.NET 5 以降は終わるときに呼びません。メモリを返すのも遅れます。",
+    example: "GC.WaitForPendingFinalizers();",
+    heading: { path: "ファイナライザーの負担と約束のなさ" },
+  },
+  "dispose-pattern": {
+    recap: "片付けを Dispose(bool) にまとめます。false なら .NET の物に触らず、派生側は最後に基底へ続けます。",
+    example: "protected virtual void Dispose(bool disposing)",
+    heading: { path: "2 つの入口を 1 つの片付けにまとめる" },
+  },
+  "weak-reference": {
+    recap: "弱く指すだけの物は、GC が片付けてかまいません。TryGetTarget で確かめ、なければ作り直します。",
+    example: "weak.TryGetTarget(out Picture? picture)",
+    heading: { path: "強い参照と弱い参照" },
+  },
+  "struct-layout": {
+    recap: "外へ渡す構造体の並べ方を選びます。Pack = 1 はすき間を詰めますが、相手が決めているときだけ使います。",
+    example: "[StructLayout(LayoutKind.Sequential, Pack = 1)]",
+    heading: { path: "StructLayout 属性で選ぶ" },
+  },
+  "boxing-avoid": {
+    recap: "構造体を object やインターフェイスの変数に入れると、写しの箱ができます。ジェネリックの制約で避けます。",
+    example: "static void StepAll<T>(T[] items) where T : IStep",
+    heading: { path: "ジェネリックで箱を作らない" },
+  },
   shell: {
     recap: 'シェルは打った 1 行を空白で区切り、最初の言葉の名前のコマンドを動かします。" で囲むと 1 つの言葉です。',
     heading: { path: 'シェルに 1 行頼む' },

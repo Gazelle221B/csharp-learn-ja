@@ -70,6 +70,8 @@
 | [await の仕組み](../src/content/docs/advanced/08-how-await-works.mdx) | await の続きと GetAwaiter、SynchronizationContext、ConfigureAwait、AsyncLocal と ExecutionContext、ValueTask |
 | [並行処理の道具](../src/content/docs/advanced/09-concurrency-tools.mdx) | SemaphoreSlim、Channel、ThreadPool、Parallel.ForEach と Parallel.ForEachAsync、PLINQ |
 | [式ツリーと dynamic](../src/content/docs/advanced/10-expressions-and-dynamic.mdx) | 式ツリーと Expression<TDelegate>、式ツリーの Compile、式ツリーの部品を読む・組み立てる、IQueryable<T> と O/R ミスマッチ、dynamic と DLR、ExpandoObject |
+| [プロジェクトの組み立て](../src/content/docs/advanced/11-project-structure.mdx) | ソリューションと .sln・.slnx、クラスライブラリとプロジェクト参照、InternalsVisibleTo とフレンドアセンブリ、TargetFramework と LangVersion、#define・#if・#elif とビルドの記号、#region と #pragma warning、XML ドキュメントコメント |
+| [メモリの片付け](../src/content/docs/advanced/12-memory-cleanup.mdx) | GC の世代と LOH、ファイナライザーが動く時期、Dispose(bool) の型、WeakReference<T>、StructLayout と構造体の並べ方、ボックス化とその避け方 |
 | [シェルとコマンドライン](../src/content/docs/missing-semester/index.mdx) | — |
 | [シェル入門](../src/content/docs/missing-semester/01-shell.mdx) | シェルとターミナル、pwd・cd・ls で場所を移る、絶対パスと相対パス、mkdir・cp・mv・rm でファイルを扱う、リダイレクト > >> <、パイプ \|、シェルスクリプトと #!、grep で行を選ぶ |
 | [コマンドライン環境](../src/content/docs/missing-semester/02-command-line-environment.mdx) | 引数とオプション、ワイルドカード * と {}、標準出力と標準エラー出力、シェル変数と環境変数、PATH でコマンドを探す、終了コードと && \|\|、ジョブとシグナル、エイリアスと .bashrc |

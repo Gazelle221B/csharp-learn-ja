@@ -50,6 +50,8 @@ const path = {
   awaitParts: 'advanced/08-how-await-works',
   concurrency: 'advanced/09-concurrency-tools',
   expressions: 'advanced/10-expressions-and-dynamic',
+  projects: 'advanced/11-project-structure',
+  memory: 'advanced/12-memory-cleanup',
 };
 
 // Missing Semester(シェルとコマンドライン)。C# ではなくシェルのコマンドを教えるので、
@@ -457,6 +459,19 @@ export const concepts = [
   concept('iqueryable', 'IQueryable<T> と O/R ミスマッチ', { path: path.expressions }, ['IQueryable<T>', 'AsQueryable()'], [/\bIQueryable\b|\.\s*AsQueryable\s*\(/], ['O/R ミスマッチ', 'O/R マッピング']),
   concept('dynamic', 'dynamic と DLR', { path: path.expressions }, ['dynamic', 'RuntimeBinderException'], [/(?<![\w@.])dynamic(?=[ \t]+[A-Za-z_])|\bRuntimeBinderException\b/], ['DLR']),
   concept('expando-object', 'ExpandoObject', { path: path.expressions }, ['ExpandoObject'], [/\bExpandoObject\b/]),
+  concept('solution-file', 'ソリューションと .sln・.slnx', { path: path.projects }, ['.sln', '.slnx', 'dotnet new sln', 'dotnet sln add', 'dotnet sln migrate'], [/\.slnx?\b|\bdotnet\s+(?:new\s+)?sln\b/], ['ソリューション']),
+  concept('project-reference', 'クラスライブラリとプロジェクト参照', { path: path.projects }, ['dotnet new classlib', 'ProjectReference'], [/\bProjectReference\b|\bdotnet\s+new\s+classlib\b|\bdotnet\s+add\s+\S+\s+reference\b/], ['クラスライブラリ', 'プロジェクト参照']),
+  concept('internals-visible-to', 'InternalsVisibleTo とフレンドアセンブリ', { path: path.projects }, ['InternalsVisibleTo'], [/\bInternalsVisibleTo\b/], ['フレンドアセンブリ', '強い名前']),
+  concept('lang-version', 'TargetFramework と LangVersion', { path: path.projects }, ['TargetFramework', 'LangVersion'], [/\bLangVersion\b/]),
+  concept('preprocessor-if', '#define・#if・#elif とビルドの記号', { path: path.projects }, ['#define', '#if', '#elif', 'DEBUG', 'NET9_0_OR_GREATER'], [/^[ \t]*#(?:if|elif|define|undef)\b/m], ['プリプロセッサディレクティブ']),
+  concept('pragma-region', '#region と #pragma warning', { path: path.projects }, ['#region', '#endregion', '#pragma warning disable', '#pragma warning restore'], [/^[ \t]*#(?:region|pragma[ \t]+warning)\b/m]),
+  concept('xml-doc-comment', 'XML ドキュメントコメント', { path: path.projects }, ['<summary>', '<param>', 'GenerateDocumentationFile'], [/\/\/\/[ \t]*<(?:summary|param|returns)\b|\bGenerateDocumentationFile\b/], ['XML ドキュメントコメント']),
+  concept('gc-generations', 'GC の世代と LOH', { path: path.memory }, ['GC.GetGeneration', 'GC.KeepAlive(order)'], [/\bGC\s*\.\s*(?:GetGeneration|MaxGeneration|KeepAlive)\b/], ['LOH']),
+  concept('finalizer-timing', 'ファイナライザーが動く時期', { path: path.memory }, ['GC.WaitForPendingFinalizers'], [/\bGC\s*\.\s*WaitForPendingFinalizers\b/]),
+  concept('dispose-pattern', 'Dispose(bool) の型', { path: path.memory }, ['Dispose(bool disposing)', 'protected virtual void Dispose(bool disposing)', 'base.Dispose(disposing)'], [/\bvoid\s+Dispose\s*\(\s*bool\b/], undefined, [path.resources]),
+  concept('weak-reference', 'WeakReference<T>', { path: path.memory }, ['WeakReference<T>', 'TryGetTarget'], [/\bWeakReference\b/], ['弱い参照']),
+  concept('struct-layout', 'StructLayout と構造体の並べ方', { path: path.memory }, ['[StructLayout]', 'LayoutKind.Sequential', 'LayoutKind.Explicit', 'Pack = 1'], [/\bStructLayout\b|\bFieldOffset\b|\bLayoutKind\b/]),
+  concept('boxing-avoid', 'ボックス化とその避け方', { path: path.memory }, ['where T : IStep']),
   concept('shell', 'シェルとターミナル', { path: ms.shell }, ['echo']),
   concept('shell-navigation', 'pwd・cd・ls で場所を移る', { path: ms.shell }, ['pwd', 'cd ..', 'ls notes']),
   concept('shell-paths', '絶対パスと相対パス', { path: ms.shell }, ['cd ~', 'cd ../notes']),
