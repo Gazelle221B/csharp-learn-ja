@@ -9,6 +9,7 @@ Console.WriteLine($"  同じ絵: {ReferenceEquals(keep[0], keep[1])}");
 keep.Add(cache.Get("海"));
 cache.Forget("森");
 keep.Add(cache.Get("森"));
+Console.WriteLine($"  Load の絵そのもの: {cache.IsLastLoaded(keep[3])}");
 Console.WriteLine($"  古い森と同じ: {ReferenceEquals(keep[0], keep[3])}");
 keep.Add(cache.Get("森"));
 Console.WriteLine($"  新しい森と同じ: {ReferenceEquals(keep[3], keep[4])}");

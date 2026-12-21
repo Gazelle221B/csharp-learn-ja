@@ -39,7 +39,11 @@ function checkResult(result, expected) {
         `${error.line}:${error.column} ${error.id} ${error.message}`).join('\n'),
     };
   }
-  if (result.timedOut) return { kind: 'タイムアウト', details: '実行時間が 10 秒を超えました。' };
+  if (result.timedOut) {
+    // 何回か動かす演習では、どの回で時間切れになったかがエラーの欄に出る
+    return { kind: 'タイムアウト', details: ['実行時間が 10 秒を超えました。', result.stderr.split('\n').slice(0, 6).join('\n')]
+      .filter(Boolean).join('\n') };
+  }
   if (!result.ok) {
     return { kind: '実行エラー', details: result.stderr.split('\n').slice(0, 6).join('\n') };
   }

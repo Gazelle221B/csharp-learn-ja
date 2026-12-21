@@ -428,7 +428,7 @@ export const projectDiagrams = {
     edges: [['m', 'all'], ['m', 'part'], ['m', 'none'], ['all', 'all1'], ['part', 'part1'], ['none', 'none1']],
   },
   twoGraders: {
-    summary: '演習 1 の採点の仕方です。書いたコードを、先頭に #define TRIAL を足して 1 回、何も足さずにもう 1 回動かします。2 回の出力を見出し付きでつなぎ、期待される出力と比べます。#if で書き分けていないと、どちらかの見出しの下で違いが出ます。',
+    summary: '演習 1 の採点の仕方です。書いたコードを、先頭に #define TRIAL を足して 1 回、何も足さずにもう 1 回動かします。2 回の出力を見出し付きでつなぎ、期待される出力と比べます。両方の版で、期待どおりに動くかを確かめます。',
     rows: [
       [{ id: 'order', label: '書いた Order', detail: '#if TRIAL … #else', code: true, tone: 'reference' }],
       [{ id: 'ex1', label: '1 回目', detail: '#define TRIAL を足す' }, { id: 'ex2', label: '2 回目', detail: '何も足さない' }],
@@ -832,7 +832,7 @@ export const memoryDiagrams = {
     edges: [['c', 'pass'], ['c', 'fixed'], ['pass', 'pass1'], ['fixed', 'fixed1']],
   },
   sameObject: {
-    summary: '演習 2 で ReferenceEquals が確かめることです。1 回目の森は、Load が作った絵そのものです。使い回した森は前と同じ物そのものです。Forget の後に読み込み直した森は、古い森とは別の物で、次に使い回す森とは同じ物です。写しを作ると、同じ物にはなりません。',
+    summary: '演習 2 で ReferenceEquals が確かめることです。1 回目の森は、Load が作った絵そのものです。使い回した森は前と同じ物そのものです。Forget の後に読み込み直した森も、Load が作った絵そのもので、古い森とは別の物、次に使い回す森とは同じ物です。写しを作ると、同じ物にはなりません。',
     rows: [
       [{ id: 'first', label: '1 回目の森', detail: 'keep[0]', code: true }, { id: 'again', label: '新しい森', detail: 'keep[3]', code: true }],
       [{ id: 'reuse', label: '使い回した森', detail: 'keep[1]', code: true }, { id: 'old', label: '古い森と比べる', detail: 'keep[0]', code: true }, { id: 'next', label: '次に使い回す森', detail: 'keep[4]', code: true }],
@@ -867,10 +867,10 @@ export const memoryDiagrams = {
     edges: [['get', 'none'], ['get', 'gone'], ['get', 'kept'], ['none', 'none1'], ['gone', 'gone1'], ['kept', 'kept1']],
   },
   seatCases: {
-    summary: '演習 3 の比べ方です。列と番号の両方が等しいときだけ同じ座席です。3 列 4 番は予約済み、列と番号を入れ替えた 4 列 3 番や、番号だけ小さい 3 列 2 番、番号だけ大きい 3 列 5 番は空きです。',
+    summary: '演習 3 の比べ方です。列と番号の両方が等しいときだけ同じ座席です。3 列 4 番は予約済み、列と番号を入れ替えた 4 列 3 番や、番号だけ違う 3 列 2 番と 3 列 5 番、列だけ違う 2 列 4 番と 4 列 4 番は空きです。',
     rows: [
       [{ id: 'booked', label: '予約', detail: '1 列 2 番・3 列 4 番', tone: 'reference' }],
-      [{ id: 'same', label: '3 列 4 番', detail: '両方が等しい' }, { id: 'swap', label: '4 列 3 番', detail: '入れ替え' }, { id: 'half', label: '3 列 2 番', detail: '番号が小さい' }, { id: 'more', label: '3 列 5 番', detail: '番号が大きい' }],
+      [{ id: 'same', label: '3 列 4 番', detail: '両方が等しい' }, { id: 'swap', label: '4 列 3 番', detail: '入れ替え' }, { id: 'half', label: '3 列 2 番・5 番', detail: '番号だけ違う' }, { id: 'more', label: '2 列・4 列の 4 番', detail: '列だけ違う' }],
       [{ id: 'same1', label: '予約済み', tone: 'success' }, { id: 'swap1', label: '空き', tone: 'warning' }, { id: 'half1', label: '空き', tone: 'warning' }, { id: 'more1', label: '空き', tone: 'warning' }],
     ],
     edges: [['booked', 'same'], ['booked', 'swap'], ['booked', 'half'], ['booked', 'more'], ['same', 'same1'], ['swap', 'swap1'], ['half', 'half1'], ['more', 'more1']],

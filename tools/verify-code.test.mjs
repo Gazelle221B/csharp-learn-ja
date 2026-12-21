@@ -144,6 +144,24 @@ test('variants.json があれば、解答と初期コードを動かし方ごと
   }
 });
 
+test('動かし方ごとのビルドの記録は、#define を足す前の行番号で出す', async (t) => {
+  const directory = await makeDirectory(t);
+  // 2 行目は、TRIAL があるときだけコンパイルされ、エラーになる
+  const solution = path.join(directory, 'ex1.cs');
+  await writeFile(solution, '#if TRIAL\nint x = "a";\n#endif\nConsole.Write(1);\n');
+  await writeFile(path.join(directory, 'ex1.variants.json'), '[{ "label": "あり", "define": "TRIAL" }, { "label": "なし" }]');
+  const programs = await createPrograms([solution], { cacheDir: directory });
+  try {
+    await programs.compile();
+    const trial = await programs.buildVariant(solution, 0);
+    assert.equal(trial.ok, false);
+    assert.match(trial.log, /ex1\.cs\(2,9\): error CS0029/, trial.log);
+    assert.equal((await programs.buildVariant(solution, 1)).ok, true);
+  } finally {
+    await programs.cleanup();
+  }
+});
+
 test('まとめてコンパイルするものがなければ、一時フォルダーを作らない', async (t) => {
   const directory = await makeDirectory(t);
   const programs = await createPrograms([path.join(directory, 'a.local.csproj')], { cacheDir: directory });

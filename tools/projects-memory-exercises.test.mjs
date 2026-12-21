@@ -99,6 +99,7 @@ const exercises = {
       '版の名前を決め打ちにした': [['string edition = "製品版";', 'string edition = "お試し版";']],
       // 採点が足す #define TRIAL とは別に自分でも書くと、2 回ともお試し版になる
       '自分で #define TRIAL を書いた': [['// 確かめる側(書き換えない)。採点では', '#define TRIAL\n// 確かめる側(書き換えない)。採点では']],
+      'お試し版で 4 から 10 個だけ断った': [['count > 3', 'count is > 3 and <= 10']],
     },
     right: {
       'is > 3 で比べた': [['count > 3', 'count is > 3']],
@@ -132,6 +133,18 @@ const exercises = {
     string result = count > limit ? $"{limit} 個まで" : "受け付け";
     Console.WriteLine($"  {edition}: {result}");
 `]],
+      // 採点は、両方の版で期待どおりに動くかを確かめる。#if を使ったかまでは調べない
+      '[Conditional("TRIAL")] で版を決めた': [[trialBlock, `    string edition = "製品版";
+    bool tooMany = false;
+    UseTrial(count, ref edition, ref tooMany);
+
+    [System.Diagnostics.Conditional("TRIAL")]
+    static void UseTrial(int count, ref string name, ref bool over)
+    {
+        name = "お試し版";
+        over = count > 3;
+    }
+`]],
       '#if !TRIAL で書いた': [[trialBlock, `#if !TRIAL
     string edition = "製品版";
     bool tooMany = false;
@@ -153,6 +166,9 @@ const exercises = {
       'Lock を .NET 10 だけにした': [[lockLine, 'return framework == "net10.0";']],
       'LangVersion を書いたらいつも 12 にした': [['return chosen;', 'return 12;']],
       '既定の版を .NET の番号から 1 つずれて計算した': [[defaultSwitch, '    return int.Parse(framework[3..^2]) + 3;\n']],
+      // 書いた版を見ずに、TargetFramework ごとに決め打ちする
+      'LangVersion を書いたら TargetFramework ごとに決め打ちした': [['return chosen;', 'return framework == "net9.0" ? 12 : 13;']],
+      'net10.0 の既定を 13 にした': [['_ => 14,', '_ => 13,']],
     },
     right: {
       '?? でまとめた': [[chosenBlock + defaultSwitch, `    return langVersion ?? framework switch
@@ -217,6 +233,7 @@ const exercises = {
       // ファイナライザーの道で印が false のまま残り、2 回目の RunLikeFinalizer でまた鍵を返す
       '印に disposing を入れた': [['を返す");\n        _disposed = true;', 'を返す");\n        _disposed = disposing;']],
       'Dispose から来たときだけ 2 回目を止めた': [['        if (_disposed) return;\n        if (disposing)', '        if (_disposed && disposing) return;\n        if (disposing)']],
+      'disposing が false のときだけメモを閉じた': [['        if (disposing)\n        {\n            // ファイナライザー', '        if (!disposing)\n        {\n            // ファイナライザー']],
     },
     right: {
       '== true で明示した': [['        if (disposing)\n', '        if (disposing == true)\n']],
@@ -267,6 +284,26 @@ const exercises = {
       '使い回すときに写しを返した': [['return kept;', 'return kept with { };']],
       '読み込んだ絵の写しを返した': [[remember + '\n        return picture;\n', remember + '\n        return picture with { };\n']],
       '読み込んだ直後に写しを作った': [['Picture picture = Load(name);', 'Picture picture = Load(name) with { };']],
+      // 棚に名前が残っている、Forget の後の読み込み直しだけ写しにする
+      'Forget の後に読み直した絵だけ写しにした': [['Picture picture = Load(name);', `Picture picture = Load(name);
+        if (_shelf.ContainsKey(name)) picture = picture with { };`]],
+      '片付けられていたら Load を使わずに作り直した': [[getBody, `        if (_shelf.TryGetValue(name, out var weak))
+        {
+            if (weak.TryGetTarget(out Picture? kept))
+            {
+                Console.WriteLine($"使い回す: {name}");
+                return kept;
+            }
+            Console.WriteLine($"読み込む: {name}");
+            var again = new Picture(name);
+            weak.SetTarget(again);
+            return again;
+        }
+        Console.WriteLine($"読み込む: {name}");
+        Picture picture = Load(name);
+        _shelf[name] = new WeakReference<Picture>(picture);
+        return picture;
+`]],
       '使い回すときも Load した': [['            return kept;\n', '            Load(name);\n            return kept;\n']],
       'Add で覚えた': [[remember, '_shelf.Add(name, new WeakReference<Picture>(picture));']],
       'TryAdd で覚えた': [[remember, '_shelf.TryAdd(name, new WeakReference<Picture>(picture));']],
@@ -327,6 +364,8 @@ const exercises = {
       'object の Equals に任せた': [[seatEquals, 'public bool Equals(Seat other) => Equals((object)other);']],
       '番号を <= で比べた': [[seatEquals, 'public bool Equals(Seat other) => Row == other.Row && Number <= other.Number;']],
       '否定の書き換えを間違えた': [[seatEquals, 'public bool Equals(Seat other) => !(Row != other.Row || Number == other.Number);']],
+      '列を >= で比べた': [[seatEquals, 'public bool Equals(Seat other) => Row >= other.Row && Number == other.Number;']],
+      '列の差が 1 以内なら同じとした': [[seatEquals, 'public bool Equals(Seat other) => Math.Abs(Row - other.Row) <= 1 && Number == other.Number;']],
     },
     // int を object として渡すので箱はできるが、Seat の Equals(object?) は呼ばないので数に出ない
     undetected: {

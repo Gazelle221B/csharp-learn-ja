@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createProcessor } from '@mdx-js/mdx';
 import remarkFrontmatter from 'remark-frontmatter';
-import { joinVariantOutputs, parseVariants, variantSource } from '../src/lib/grading.mjs';
+import { joinVariantOutputs, parseVariants, restoreVariantLines, variantSource } from '../src/lib/grading.mjs';
 import { getProblemRunOptions, gradeProblemCase } from '../src/lib/problem-grading.mjs';
 import { createExerciseBatch, mapConcurrently } from './exercise-batch.mjs';
 import { isMain } from './is-main.mjs';
@@ -218,7 +218,7 @@ export async function createPrograms(files, { extraEnv, ...options } = {}) {
             const variants = variantLists[index];
             if (variants) {
                 variantArtifacts.set(file, variants.map((variant) =>
-                    batch.add(variantSource(source, variant), { path: file }).artifact));
+                    ({ variant, artifact: batch.add(variantSource(source, variant), { path: file }).artifact })));
             }
         }
     }
@@ -239,14 +239,17 @@ export async function createPrograms(files, { extraEnv, ...options } = {}) {
         };
     }
 
-    /** Builds the program for `variants[index]` of `readVariants(file)`. */
+    /**
+     * Builds the program for `variants[index]` of `readVariants(file)`.
+     * Line numbers in the log are moved back to the lines of the file, without the lines the variant added.
+     */
     async function buildVariant(file, index) {
-        const artifact = variantArtifacts.get(file)?.[index];
-        if (!artifact) {
+        const entry = variantArtifacts.get(file)?.[index];
+        if (!entry) {
             return { ok: false, log: display(file) + ' は #! や #: の行があるか、動かし方の一覧を読めないので、動かし方ごとにビルドできません。' };
         }
-        const { ok, dllPath, log } = await artifact();
-        return { ok, log, runArgs: [dllPath] };
+        const { ok, dllPath, log } = await entry.artifact();
+        return { ok, log: restoreVariantLines(log, entry.variant, path.basename(file)), runArgs: [dllPath] };
     }
 
     return {
@@ -276,7 +279,9 @@ async function verifyVariants(programs, file, variants, buildOnly) {
         const execution = await executeDotnet(build.runArgs, input, 10_000, workingDirectory)
             .finally(() => rm(workingDirectory, { recursive: true, force: true }));
         if (!execution.ok) {
-            failures.push(label + ' [' + variant.label + '] の実行に失敗\n' + execution.output + execution.errors);
+            // A stack trace names the line of the program with the added lines.
+            failures.push(label + ' [' + variant.label + '] の実行に失敗\n'
+                + restoreVariantLines(execution.output + execution.errors, variant, path.basename(file)));
             return;
         }
         outputs.push(execution.output);

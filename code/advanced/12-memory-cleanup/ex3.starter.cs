@@ -4,6 +4,8 @@ Check(booked.Contains(new Seat(3, 4)), "3 列 4 番");
 Check(booked.Contains(new Seat(4, 3)), "4 列 3 番");
 Check(booked.Contains(new Seat(3, 2)), "3 列 2 番");
 Check(booked.Contains(new Seat(3, 5)), "3 列 5 番");
+Check(booked.Contains(new Seat(2, 4)), "2 列 4 番");
+Check(booked.Contains(new Seat(4, 4)), "4 列 4 番");
 var taken = new HashSet<Seat>(booked);
 Check(taken.Contains(new Seat(1, 2)), "1 列 2 番");
 Check(taken.Contains(new Seat(2, 1)), "2 列 1 番");

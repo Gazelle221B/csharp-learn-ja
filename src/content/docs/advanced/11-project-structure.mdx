@@ -54,7 +54,7 @@ import { projectDiagrams } from '../../../viz/csharp/ratio-15-projects-memory';
 
 [名前空間と複数ファイル](../../oop/09-namespaces/)では、1 つのプロジェクトの中でファイルを分けました。
 同じプロジェクトの中なら、どのファイルの型も使えます。
-便利ですが、値段の計算を、別のアプリで使い回すことはできません。
+便利ですが、値段の計算だけを別のアプリで使おうとしても、注文を受ける画面まで一緒に付いてきます。
 
 <ConceptDiagram diagram={projectDiagrams.oneBigProject} />
 
@@ -123,7 +123,7 @@ Bakery.Prices.csproj
 値段の計算が、画面の作りに引きずられないようにするためです。
 使う側から使われる側へ、向きを 1 つにそろえます。
 
-別のプロジェクトから使える型とメンバーは、`public` を付けた物です。
+このページで扱う、型やメソッドを名前で書いて使うやり方では、別のプロジェクトから使える型とメンバーは、`public` を付けた物です。
 `internal` の物は、同じプロジェクトの中でしか使えません。
 この例の `Bakery.Shop` からは、参照した `Bakery.Prices` にある `PriceBook` の、`public` の入口 `Total` を呼べます。
 `PriceBook` の中身は、[後の節](#別のプロジェクトから-internal-は見えない)で読みます。
@@ -936,7 +936,8 @@ CS1573 は、`<param>` を 1 つも書かなかったときには出ませんで
 - 製品版では、何個でも「受け付け」と表示します。`int.MaxValue` 個でも受け付けます。
 - `#define TRIAL` は、自分では書きません。採点が、1 回目の先頭に足します。自分でも書くと、2 回目もお試し版になります。
 
-`#if` を使わずに、片方の版の動きだけを書くと、もう片方の見出しの下で違いが出て、不合格になります。
+採点では、両方の版で期待どおりに動くかを確かめます。
+片方の版の動きだけを書くと、もう片方の見出しの下で違いが出て、不合格になります。
 2 個の行では、1 個と 3 個だけを受け付ける答えや、2 個だけを断る答えが見つかります。
 11 個の行では、製品版に「10 個まで」のような上限が残っていないかが分かります。
 
@@ -978,7 +979,7 @@ CS1573 は、`<param>` を 1 つも書かなかったときには出ませんで
 <ConceptDiagram diagram={projectDiagrams.trialCases} />
 
 <Exercise
-  id="advanced-projects-2"
+  id="advanced-projects-3"
   title="使える C# の版と部品を答える"
   starter="advanced/11-project-structure/ex2.starter.cs"
   solution="advanced/11-project-structure/ex2.cs"
@@ -996,8 +997,8 @@ CS1573 は、`<param>` を 1 つも書かなかったときには出ませんで
 - `field` を書けるかは、確かめる側が、C# の版が 14 以上かで決めます。
 
 確かめる組み合わせは、どれもサポートされる物です。
-`LangVersion` を書いた 2 つは、どちらも既定より古い版を選んでいます。
-`net9.0` には C# 12 を、`net10.0` には C# 13 を書いています。
+`LangVersion` を書いた 3 つは、どれも既定より古い版を選んでいます。
+`net9.0` には C# 12 を、`net10.0` には C# 13 と C# 12 を書いています。
 
 期待される出力:
 
@@ -1020,6 +1021,10 @@ net9.0 LangVersion=12
   Lock: ある
 net10.0 LangVersion=13
   C# 13
+  field: 書けない
+  Lock: ある
+net10.0 LangVersion=12
+  C# 12
   field: 書けない
   Lock: ある
 ```

@@ -4,6 +4,7 @@ Show("net9.0", null);
 Show("net8.0", null);
 Show("net9.0", 12);
 Show("net10.0", 13);
+Show("net10.0", 12);
 
 static void Show(string framework, int? langVersion)
 {
