@@ -240,6 +240,12 @@ export const conceptLabels = new Map(Object.entries({
   'thread-pool': ['スレッドを使い回す'],
   'parallel-foreach-async': ['待つ仕事を数ずつ進める'],
   plinq: ['重い計算を手分けする'],
+  'expression-tree': ['ラムダ式の中身を読む'],
+  'expression-compile': ['式ツリーを呼べる形にする'],
+  'expression-nodes': ['式ツリーを組み立てる'],
+  iqueryable: ['条件を相手に頼む'],
+  dynamic: ['型の確かめを後回しにする'],
+  'expando-object': ['後から項目を足す'],
 }));
 
 // Practice combines skills from earlier lessons without introducing registry entries.

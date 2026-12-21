@@ -148,6 +148,7 @@ export const knowledgeMap = [
       { id: 'http-and-json', label: '外へ尋ねて返事を読む', term: 'HttpClient と JSON', pages: ['advanced/07-http-and-json'] },
       { id: 'await-parts', label: '待った後の続きを知る', term: 'await の仕組み', pages: ['advanced/08-how-await-works'] },
       { id: 'concurrency-tools', label: '同時に進む数と流れを整える', term: '並行処理の道具', pages: ['advanced/09-concurrency-tools'] },
+      { id: 'expressions-dynamic', label: '式を読み、型の確かめを後回しにする', term: '式ツリーと dynamic', pages: ['advanced/10-expressions-and-dynamic'] },
     ],
   },
   {

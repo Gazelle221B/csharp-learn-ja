@@ -49,6 +49,7 @@ const path = {
   http: 'advanced/07-http-and-json',
   awaitParts: 'advanced/08-how-await-works',
   concurrency: 'advanced/09-concurrency-tools',
+  expressions: 'advanced/10-expressions-and-dynamic',
 };
 
 // Missing Semester(シェルとコマンドライン)。C# ではなくシェルのコマンドを教えるので、
@@ -450,6 +451,12 @@ export const concepts = [
   concept('thread-pool', 'ThreadPool', { path: path.concurrency }, ['ThreadPool'], [/\bThreadPool\b|\bIsThreadPoolThread\b/]),
   concept('parallel-foreach-async', 'Parallel.ForEach と Parallel.ForEachAsync', { path: path.concurrency }, ['Parallel.ForEach', 'Parallel.ForEachAsync', 'MaxDegreeOfParallelism'], [/\bParallel\s*\.\s*ForEach(?:Async)?\b/]),
   concept('plinq', 'PLINQ', { path: path.concurrency }, ['AsParallel()', 'AsOrdered()'], [/\.\s*AsParallel\s*\(/], ['PLINQ']),
+  concept('expression-tree', '式ツリーと Expression<TDelegate>', { path: path.expressions }, ['Expression<Func<int, bool>>', 'Expression'], [/\bExpression\s*<\s*Func\b|\bSystem\s*\.\s*Linq\s*\.\s*Expressions\b/], ['式ツリー']),
+  concept('expression-compile', '式ツリーの Compile', { path: path.expressions }, ['Compile()'], [/\.\s*Compile\s*\(\s*\)/]),
+  concept('expression-nodes', '式ツリーの部品を読む・組み立てる', { path: path.expressions }, ['BinaryExpression', 'NodeType', 'Expression.Lambda', 'Expression.Parameter', 'Expression.Property', 'MemberExpression'], [/\b(?:Binary|Member|Constant|Parameter)Expression\b|\bExpression\s*\.\s*(?:Lambda|Parameter|Constant|Property|GreaterThan)\b/]),
+  concept('iqueryable', 'IQueryable<T> と O/R ミスマッチ', { path: path.expressions }, ['IQueryable<T>', 'AsQueryable()'], [/\bIQueryable\b|\.\s*AsQueryable\s*\(/], ['O/R ミスマッチ', 'O/R マッピング']),
+  concept('dynamic', 'dynamic と DLR', { path: path.expressions }, ['dynamic', 'RuntimeBinderException'], [/(?<![\w@.])dynamic(?=[ \t]+[A-Za-z_])|\bRuntimeBinderException\b/], ['DLR']),
+  concept('expando-object', 'ExpandoObject', { path: path.expressions }, ['ExpandoObject'], [/\bExpandoObject\b/]),
   concept('shell', 'シェルとターミナル', { path: ms.shell }, ['echo']),
   concept('shell-navigation', 'pwd・cd・ls で場所を移る', { path: ms.shell }, ['pwd', 'cd ..', 'ls notes']),
   concept('shell-paths', '絶対パスと相対パス', { path: ms.shell }, ['cd ~', 'cd ../notes']),

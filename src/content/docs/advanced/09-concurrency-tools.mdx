@@ -45,6 +45,8 @@ import { concurrencyDiagrams } from '../../../viz/csharp/ratio-13-async-concurre
 早く始めようと 100 個の生地を窯の前に並べても、置き場がなくなるだけです。
 このページでは、同時に進む仕事の数と流れを整える道具を学びます。
 
+<ConceptDiagram diagram={concurrencyDiagrams.pageSteps} />
+
 ## なぜ必要か — 一度に全部は始められない
 
 `Task.WhenAll` を使うと、始めておいた仕事をまとめて待てます。
@@ -64,10 +66,7 @@ import { concurrencyDiagrams } from '../../../viz/csharp/ratio-13-async-concurre
 重い計算は、並列に進めると早く終わることがあります。
 使う道具も、ここで分かれます。
 
-:::note
-このサイトのブラウザ実行は 1 スレッドです。実行欄の例は動きますが、計算が並列に進むわけではありません。
-複数のスレッドを使う動きは、手元の .NET 10 で確かめてください。
-:::
+<ConceptDiagram diagram={concurrencyDiagrams.browserOrLocal} />
 
 ## SemaphoreSlim — 同時に入れる数を絞る
 
@@ -106,6 +105,8 @@ import { concurrencyDiagrams } from '../../../viz/csharp/ratio-13-async-concurre
 この例で待つのは 1 つだけでした。いくつも待っているとき、次に入る順番は約束されません。
 また、`SemaphoreSlim` は、だれが入ったかを覚えていません。
 `WaitAsync` と `Release` の数を合わせるのは、書く人の仕事です。
+
+<ConceptDiagram diagram={concurrencyDiagrams.countMismatch} />
 
 ### 待つのをやめるときは、返さない
 
@@ -146,6 +147,8 @@ finally
 
 `lock` は、鍵を持っているのと同じスレッドなら、同じ鍵をもう一度取れます。`SemaphoreSlim` はそうではありません。
 場所が 1 つのとき、入ったまま自分でもう一度 `WaitAsync()` を待つと、返す人がいないので進めなくなります。
+
+<ConceptDiagram diagram={concurrencyDiagrams.reenter} />
 
 ## Channel — 作る側と使う側をつなぐ
 
@@ -203,6 +206,8 @@ finally
 満杯のときの動きは、作るときの設定で変えられます。古い物や新しい物を捨てて載せる設定もあるので、既定と違う設定を使うときは、捨てられてもよい物かを先に確かめます。
 :::
 
+<ConceptDiagram diagram={concurrencyDiagrams.fullModes} />
+
 容量を決めない `CreateUnbounded` もあります。
 満杯にならないので、終わりを知らせるまで、載せる側は待ちません。その代わり、使う側が遅いとたまり続けます。
 
@@ -220,6 +225,8 @@ finally
 
 `Complete()` を呼んだ後は、新しい物を載せられません。先に載せた物は、最後まで取れます。
 作る側が何人かいるなら、**全員が終わった後に 1 回**だけ呼びます。
+
+<ConceptDiagram diagram={concurrencyDiagrams.manyMakers} />
 
 ## ThreadPool — 係員の控室を使い回す
 
@@ -262,6 +269,8 @@ dotnet run --file code/advanced/09-concurrency-tools/pool.local.cs
   new Thread の仕事: False
 ```
 
+<ConceptDiagram diagram={concurrencyDiagrams.poolCheck} />
+
 控室は、1 つのプログラムで共用します。
 係員が `.Result` や `Thread.Sleep` で止まって待つと、その間、ほかの仕事を受け持てません。
 そういう係員が増えると、新しい仕事が列で待たされます。
@@ -300,6 +309,8 @@ dotnet run --file code/advanced/09-concurrency-tools/pool.local.cs
 `MaxDegreeOfParallelism` は、同時に進める数の上限です。
 始める順番や終わる順番は約束されません。渡される `token` は、取りやめの合図です。通信のメソッドなどへ、そのまま渡します。
 
+<ConceptDiagram diagram={concurrencyDiagrams.eachAsyncParts} />
+
 ### 重い計算を手分けする — PLINQ
 
 [LINQ](../../functional-and-linq/05-linq-basics/) の並びに `AsParallel()` を付けると、後の計算を手分けできます。
@@ -334,6 +345,8 @@ dotnet run --file code/advanced/09-concurrency-tools/pool.local.cs
 
 PLINQ は、頼んでも手分けせずに進めることがあります。計算する場所が 1 つの環境では、速くなる見込みもありません。
 速さが目的なら、[手分けなしと両方を測って](../01-span/)、差があるときだけ残してください。
+
+<ConceptDiagram diagram={concurrencyDiagrams.plinqMayNot} />
 
 <details>
 <summary>手分けした処理の中で例外が起きたら</summary>
@@ -519,7 +532,4 @@ PLINQ は、頼んでも手分けせずに進めることがあります。計�
 - PLINQ は独立した重い計算に向きます。速くなるとは限らないので測り、順番が要るなら `AsOrdered` を付けます。
 </Summary>
 
-発展の9ページを終えました。
-コピー、調査、自動生成、外の関数、仕事の分担、標準の道具、待つ仕組みを、必要になった場面と結び付けて説明してみてください。
-[総合演習](../../practice/)で作ったアプリを見直すときも、まず困っている点を1つ決め、変更前後で結果を確かめます。
-次の[シェルとコマンドライン](../../missing-semester/)では、文字でコンピューターに指示を出し、C# のプログラムへ引数を渡します。
+次の [式ツリーと dynamic](../10-expressions-and-dynamic/) では、LINQ に渡したラムダ式の中身を読み、相手の言葉に直します。
