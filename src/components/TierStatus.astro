@@ -52,6 +52,7 @@ const first = pages[0];
     announce: panel.querySelector<HTMLElement>('[data-tier-announce]')!,
     title: panel.querySelector<HTMLElement>('[data-tier-next-title]'),
     shown: false,
+    wasComplete: false,
   }));
 
   const update = () => {
@@ -61,15 +62,17 @@ const first = pages[0];
       const state = tierState(pages, progress);
       count.textContent = `${state.done} / ${state.total} 回済`;
       bar.value = state.done;
-      const focused = link !== null && document.activeElement === link;
+      // Keep the keyboard focus on the panel when the shown part swaps, even when another tab caused it.
+      const focusedResume = link !== null && document.activeElement === link;
+      const focusedComplete = complete.contains(document.activeElement);
       complete.hidden = !state.complete;
       if (resume) resume.hidden = state.complete;
-      // While the page is open, say so when it becomes complete, and keep the keyboard focus on the panel.
-      if (panel.shown && state.complete && complete.hidden === false && announce.textContent === '') {
-        announce.textContent = '修了しました。';
-      }
+      // While the page is open, say so only when it turns from not complete to complete.
+      if (panel.shown && !panel.wasComplete && state.complete) announce.textContent = '修了しました。';
       if (!state.complete) announce.textContent = '';
-      if (focused && state.complete) complete.querySelector<HTMLAnchorElement>('a')?.focus();
+      if (focusedResume && state.complete) complete.querySelector<HTMLAnchorElement>('a')?.focus();
+      if (focusedComplete && !state.complete) link?.focus();
+      panel.wasComplete = state.complete;
       panel.shown = true;
       const next = state.next as (typeof pages)[number] | undefined;
       if (next && link && label && title) {

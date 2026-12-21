@@ -155,7 +155,8 @@ const mapLabel = course ? `${course.title}の段の地図です。${caption}「�
       for (const { id, members, link, home } of lessons) {
         if (!members.includes(id)) continue;
         const open = members.find((member) => modules[member] !== true) ?? id;
-        link.setAttribute('href', home.replace(`/${id}/`, `/${open}/`));
+        // `home` is always the base path plus `${id}/`, so swap only that tail and keep the base path.
+        link.setAttribute('href', home.slice(0, home.length - `${id}/`.length) + `${open}/`);
       }
 
       lessons.forEach(({ link, status }, index) => {
