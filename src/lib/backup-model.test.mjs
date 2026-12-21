@@ -502,3 +502,26 @@ test('the note on resetting before an import says drafts stay', () => {
   const spec = readFileSync(new URL('../../docs/SPEC.md', import.meta.url), 'utf8');
   assert.match(spec, /書きかけのコードはリセットでは消えない/);
 });
+
+test('the limit of 10000 also holds when a group is written as a list', () => {
+  const list = Array.from({ length: maxEntries + 1 }, () => 1);
+  const problem = (parts) => {
+    const result = parseBackup(JSON.stringify({ ...fixture, data: parts }), today);
+    return result.ok ? 'ok' : result.problem;
+  };
+  assert.equal(problem({ review: { v: 1, quizzes: { q: { items: list } } } }), 'too-many');
+  assert.equal(problem({ drill: { v: 1, active: 0, next: 1, records: list, days: {} } }), 'too-many');
+  assert.equal(problem({ drill: { v: 1, active: 0, next: 1, records: {}, days: list } }), 'too-many');
+  assert.equal(problem({ progress: { modules: list } }), 'too-many');
+});
+
+test('a day already reached in another time zone is kept when reading on the day before', () => {
+  const tomorrow = '2026-12-22';
+  const result = parseBackup(JSON.stringify({ ...fixture, data: { drill: { v: 1, active: 0, next: 1, records: {}, days: { [tomorrow]: 2, [today]: 1 } } } }), today);
+  assert.equal(result.ok, true);
+  if (result.ok) {
+    assert.equal(result.data.drill.days[tomorrow], 2);
+    assert.equal(result.data.drill.days[today], 1);
+    assert.equal(result.skipped, 0);
+  }
+});

@@ -157,7 +157,9 @@ export class LocalUnreadable extends Error {
 
 /** In a file, refuse a group larger than any real record. @param {unknown} value @param {Tally} tally */
 function limit(value, tally) {
-  if (tally.strict && isRecord(value) && Object.keys(value).length > maxEntries) throw new TooMany();
+  if (!tally.strict) return;
+  const size = Array.isArray(value) ? value.length : isRecord(value) ? Object.keys(value).length : 0;
+  if (size > maxEntries) throw new TooMany();
 }
 
 /** Keep entries whose id and value pass, and count the rest.
@@ -172,11 +174,11 @@ function entries(value, keyOk, valueOk, tally) {
   /** @type {Record<string, T>} */
   const kept = {};
   if (value === undefined) return kept;
+  limit(value, tally);
   if (!isRecord(value)) {
     tally.skipped++;
     return kept;
   }
-  limit(value, tally);
   for (const [key, item] of Object.entries(value)) {
     if (key !== reservedKey && keyOk(key) && valueOk(item)) kept[key] = item;
     else tally.skipped++;
@@ -254,6 +256,10 @@ function cleanDrill(value, today, tally) {
   const inRange = (item) => !tally.strict || !isRecord(item) || typeof item.sheets !== 'number' || item.sheets <= maxCount;
   const records = Object.fromEntries(Object.entries(value.records).filter(([, item]) => inRange(item)));
   const book = readBook({ ...value, records, days }, today);
+  // A file saved where the date is already one day ahead (another time zone) keeps that day.
+  const tomorrow = addDays(today, 1);
+  const ahead = days[tomorrow];
+  if (typeof ahead === 'number' && Number.isInteger(ahead) && ahead > 0 && ahead <= maxCount) book.days[tomorrow] = ahead;
   tally.skipped += Object.keys(value.records).length - Object.keys(book.records).length;
   // A wrong stage number falls back to the default, and is still counted.
   if (value.active !== undefined && value.active !== book.active) tally.skipped++;
