@@ -83,6 +83,8 @@ const exercises = {
       '空きを待たずに入れた': [['await ovens.WaitAsync(token);', '_ = ovens.WaitAsync(token);']],
       '失敗を呼んだ側へ渡さない': [['    finally\n', '    catch (InvalidOperationException)\n    {\n    }\n    finally\n']],
       '空きをすぐ確かめ、なければ取りやめた': [['await ovens.WaitAsync(token);', 'if (!await ovens.WaitAsync(0, token))\n    {\n        throw new OperationCanceledException(token);\n    }']],
+      '一度戻ってから空きをすぐ確かめた': [['await ovens.WaitAsync(token);', 'await Task.Yield();\n    if (!await ovens.WaitAsync(0, token))\n    {\n        throw new OperationCanceledException(token);\n    }']],
+      '遅れてから空きをすぐ確かめた': [['    await ovens.WaitAsync(token);\n', late + '    if (!await ovens.WaitAsync(0, token))\n    {\n        throw new OperationCanceledException(token);\n    }\n']],
     },
     right: {
       '始める前に遅れた': [['    await ovens.WaitAsync(token);\n', late + '    await ovens.WaitAsync(token);\n']],
@@ -139,6 +141,18 @@ const exercises = {
         results.AddRange(await Task.WhenAll(group.Select(AskAsync)));
     }
     return results.ToArray();
+`]],
+      '決めた数の係が、受け持ちの店を順に尋ねた': [['    int[] results = new int[shops.Length];\n' + handOut, `    var results = new int[shops.Length];
+    await Task.WhenAll(Enumerable.Range(0, limit).Select(Work));
+    return results;
+
+    async Task Work(int first)
+    {
+        for (int i = first; i < shops.Length; i += limit)
+        {
+            results[i] = await AskAsync(shops[i]);
+        }
+    }
 `]],
       'SemaphoreSlim で絞った': [[handOut, `    using var seats = new SemaphoreSlim(limit, limit);
     return await Task.WhenAll(shops.Select(async shop =>
