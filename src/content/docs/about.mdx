@@ -5,7 +5,7 @@ description: C# ラーニングの使い方、ブラウザとローカルでの�
 
 import ConceptDiagram from '../../components/ConceptDiagram.astro';
 import { aboutDiagrams } from '../../viz/reference/ratio-6-about';
-import { Run, Exercise, Problem, Quiz, Viz } from '../../components';
+import { Run, Exercise, Problem, Quiz, Viz, TierCards } from '../../components';
 
 ## このサイトの使い方
 
@@ -13,9 +13,7 @@ import { Run, Exercise, Problem, Quiz, Viz } from '../../components';
 
 決まった順に進みたいときは、3つのコースを上から読みます。中身は今ある学習パスを並べたものです。
 
-- [アソシエイトコース](/associate/): C# が初めての人向け。小さなアプリを一人で作れるようになります。
-- [プロフェッショナルコース](/professional/): 手数を比べ、記録を残し、要望から設計します。
-- [エキスパートコース](/expert/): 手元のパソコンで、C# の深い機能と開発の道具を使います。
+<TierCards />
 
 [毎日5問の C#](/drill/) では、短い例を見て1問ずつ練習できます。開始位置を選び、解けたら次の段階に進みます。
 

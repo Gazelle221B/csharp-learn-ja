@@ -6,14 +6,13 @@ import { stepPages, stepTitle, tierNextStep } from './tier-model.mjs';
 /** @typedef {import('./reading-order.mjs').ProgressColumns} ProgressColumns */
 
 /**
- * The page a step starts at. A path step opens its overview, which already shows the
- * lessons in order. A borrowed step opens its first page.
+ * The page a step starts at: its first page. A path step opens its first lesson, not its overview,
+ * so the return chip made at the course entrance stays and still leads back to the course.
  * @param {TierStep} step @param {ProgressColumns} columns @param {(id: string) => string} titleOf
  */
 function stepTarget(step, columns, titleOf) {
-  if ('path' in step) return { id: step.path, label: stepTitle(step) };
   const first = stepPages(step, columns)[0];
-  return first && { id: first.id, label: `${step.title}「${titleOf(first.id)}」` };
+  return first && { id: first.id, label: `${'path' in step ? stepTitle(step) : step.title}「${titleOf(first.id)}」` };
 }
 
 /**

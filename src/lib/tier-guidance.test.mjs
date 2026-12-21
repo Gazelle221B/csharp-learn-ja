@@ -46,8 +46,8 @@ test('after the last step of a course the line names the next course, and the la
 
 test('a borrowed lecture speaks only to readers of the course', () => {
   assert.equal(line('course/week4'), '最初コースで読んでいる人は、次は[第6週→course/week6]へ。');
-  assert.equal(line('course/week6'), '最初コースで読んでいる人は、次は[オブジェクト指向→oop]へ。');
-  assert.equal(line('course/week7'), '次コースで読んでいる人は、次は[oop-extra→oop-extra]へ。');
+  assert.equal(line('course/week6'), '最初コースで読んでいる人は、次は[オブジェクト指向「oop/01-c」→oop/01-c]へ。');
+  assert.equal(line('course/week7'), '次コースで読んでいる人は、次は[oop-extra「oop-extra/01-d」→oop-extra/01-d]へ。');
   assert.equal(tierGuidance('course/week6', columns, titleOf, list)?.borrowed, true);
 });
 
@@ -77,13 +77,13 @@ test('the real courses: every path ends with a line, borrowed lectures speak to 
     .filter(([, guidance]) => guidance);
   for (const [id, guidance] of lines) assert.ok(ids.has(guidance.target.id), `${id} → ${guidance.target.id}`);
   const text = Object.fromEntries(lines.map(([id, guidance]) => [id, `${guidance.before}${guidance.target.label}${guidance.after}`]));
-  assert.equal(text['get-started/07-type-conversion'], 'アソシエイトコースの次: 制御フローと構造化');
+  assert.equal(text['get-started/07-type-conversion'], `アソシエイトコースの次: 制御フローと構造化「${name('control-flow/01-if')}」`);
   assert.equal(text['async-and-resources/03-async-streams-and-cancellation'], `アソシエイトコースの次: 道具の回「${name('course/week4')}」`);
   assert.equal(text['course/week4'], `アソシエイトコースで読んでいる人は、次は${name('course/week6')}へ。`);
-  assert.equal(text['course/week6'], 'アソシエイトコースで読んでいる人は、次は総合演習へ。');
+  assert.equal(text['course/week6'], `アソシエイトコースで読んでいる人は、次は総合演習「${name('practice/01-janken')}」へ。`);
   assert.equal(text['practice/03-kakeibo'], 'アソシエイトコースの次: プロフェッショナルコース');
   assert.equal(text['design-lab/08-project'], 'プロフェッショナルコースの次: エキスパートコース');
-  assert.equal(text['course/week7'], 'エキスパートコースで読んでいる人は、次は発展へ。');
+  assert.equal(text['course/week7'], `エキスパートコースで読んでいる人は、次は発展「${name('advanced/01-span')}」へ。`);
   assert.equal(text['missing-semester/12-beyond-code'], undefined);
   // A line at the end of every path step but the very last, and on every borrowed lecture.
   const pathEnds = steps.filter((item) => 'path' in item).map((step) => stepPages(step, real).at(-1)?.id);

@@ -837,12 +837,12 @@ async function noTicket(page) {
 
 // The lines that lead a course reader on, as the "ここまでの整理" box shows them.
 const tierLines = [
-  { id: 'get-started/07-type-conversion', text: /アソシエイトコースの次: 制御フローと構造化$/, href: '/control-flow/' },
+  { id: 'get-started/07-type-conversion', text: /アソシエイトコースの次: 制御フローと構造化「条件分岐 if」$/, href: '/control-flow/01-if/' },
   { id: 'async-and-resources/03-async-streams-and-cancellation', text: /アソシエイトコースの次: 道具の回「第4週 .+」$/, href: '/course/week4/' },
   { id: 'course/week4', text: /アソシエイトコースで読んでいる人は、次は第6週 .+へ。$/, href: '/course/week6/' },
   { id: 'practice/03-kakeibo', text: /アソシエイトコースの次: プロフェッショナルコース$/, href: '/professional/' },
   { id: 'design-lab/08-project', text: /プロフェッショナルコースの次: エキスパートコース$/, href: '/expert/' },
-  { id: 'course/week7', text: /エキスパートコースで読んでいる人は、次は発展へ。$/, href: '/advanced/' },
+  { id: 'course/week7', text: /エキスパートコースで読んでいる人は、次は発展「.+」へ。$/, href: '/advanced/01-span/' },
 ];
 
 async function checkTierGuidance(browser, site, width, theme) {
@@ -914,6 +914,20 @@ async function checkTierGuidance(browser, site, width, theme) {
       await page.waitForURL((url) => url.pathname.endsWith(tierLines[0].href));
       await page.waitForLoadState('networkidle');
       await noTicket(page);
+    });
+    await check(`${prefix} going on to the next path keeps the way back to the course entrance`, async () => {
+      await open('associate', { fresh: true });
+      await page.evaluate(() => localStorage.setItem('cslearn:v1', JSON.stringify({ modules: Object.fromEntries(
+        ['01-what-is-csharp', '02-setup', '03-hello-world', '04-variables-and-types', '05-strings', '06-operators']
+          .map((name) => [`get-started/${name}`, true])) })));
+      await page.reload({ waitUntil: 'networkidle' });
+      await page.locator('[data-tier-status] [data-tier-next]').click();
+      await page.waitForURL((url) => url.pathname.endsWith(`/${tierLines[0].id}/`));
+      await page.locator('[data-tier-next-step] a').click();
+      await page.waitForURL((url) => url.pathname.endsWith(tierLines[0].href));
+      await page.locator('[data-return-ticket]').waitFor({ state: 'visible' });
+      assert.equal((await page.locator('[data-return-label]').innerText()).trim(), 'アソシエイトコース');
+      await page.evaluate(() => localStorage.removeItem('cslearn:v1'));
     });
     await check(`${prefix} lessons inside a path and the last page of the last course have no course line`, async () => {
       // The last two still show the box itself: only the course line is left out.
