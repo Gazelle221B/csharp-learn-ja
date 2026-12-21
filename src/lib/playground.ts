@@ -135,14 +135,34 @@ class CodePlayground extends HTMLElement {
         // The editor remains usable with storage disabled.
       }
     };
+    // The code as last put in the editor from storage (or the starter code). While the editor still
+    // shows it, nobody has typed, so a draft written from outside (reading a file) may take its place.
+    let loadedCode = source.defaultValue;
     if (codeKey) {
       try {
         source.value = localStorage.getItem(codeKey) ?? source.defaultValue;
       } catch {
         // Keep the starter code with storage disabled.
       }
+      loadedCode = source.value;
       source.addEventListener('input', () => saveCode(source.value));
     }
+    // An import writes a draft only where this device has none, so it can differ from an edited editor
+    // only when the import ran while this page was open. Then the editor keeps what was typed.
+    const showStoredDraft = () => {
+      if (!codeKey || rewrite?.active || getCode() !== loadedCode) return;
+      let stored: string | null;
+      try {
+        stored = localStorage.getItem(codeKey);
+      } catch {
+        return;
+      }
+      const code = stored ?? source.defaultValue;
+      if (code === loadedCode) return;
+      loadedCode = code;
+      source.value = code;
+      editor?.replaceDocument(code);
+    };
 
     const bestMode = (stored: ExerciseMode | undefined) =>
       stored === 'alone' ? stored : unsavedMode ?? stored;
@@ -161,6 +181,10 @@ class CodePlayground extends HTMLElement {
     if (id || problemId) {
       updateProgress();
       onProgressChange(updateProgress);
+    }
+    if (codeKey) {
+      onProgressChange(showStoredDraft);
+      window.addEventListener('storage', (event) => { if (event.key === codeKey) showStoredDraft(); });
     }
     if (id) onProgressReset(() => {
       unsavedMode = undefined;
@@ -386,6 +410,7 @@ class CodePlayground extends HTMLElement {
           if (id) editor?.replaceDocument(source.defaultValue);
           else editor?.setCode(source.defaultValue);
           source.value = source.defaultValue;
+          loadedCode = source.value;
           saveCode(source.value);
           stdin.value = initialInput;
           result.hidden = true;

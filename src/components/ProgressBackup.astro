@@ -2,7 +2,7 @@
 import { importGuide } from '../lib/backup-model.mjs';
 ---
 <section class="progress-backup not-content" data-progress-backup data-ai-exclude>
-  <p>名前・メール・AI のキーは入りません。書きかけのコードは入ります。ファイルはこの端末に保存するだけで、どこにも送りません。</p>
+  <p>設定に保存した AI のキーは入りません。書きかけのコードは、中に書いた名前なども、そのまま入ります。ファイルはこの端末に保存するだけで、どこにも送りません。</p>
   <div class="learn-actions">
     <button type="button" class="learn-button learn-primary" data-backup-save>記録をファイルに保存</button>
     <button type="button" class="learn-button" data-backup-open>ファイルから読み込む</button>
@@ -22,14 +22,16 @@ import { importGuide } from '../lib/backup-model.mjs';
   </div>
 </section>
 <script>
-  import { backupNotices, importBackup, previewBackupFile, saveBackupFile, type Counts } from '../lib/backup';
-  import type { BackupData } from '../lib/backup-model.mjs';
+  import {
+    backupNotices, importBackup, previewBackupFile, refreshPreview, saveBackupFile, type Counts, type ShownPreview,
+  } from '../lib/backup';
 
   const labels: [keyof Counts, (count: number) => string][] = [
     ['pages', (n) => `完了したページ ${n}`],
     ['exercises', (n) => `正解した演習 ${n} 問`],
     ['quizzes', (n) => `点を記録した知識チェック ${n}`],
     ['problems', (n) => `合格した課題 ${n}`],
+    ['rewrites', (n) => `「自分で書く」で合格した段 ${n}`],
     ['reviews', (n) => `復習の予定がある知識チェック ${n}`],
     ['drillPassed', (n) => `毎日5問で合格した段階 ${n}`],
     ['drafts', (n) => `書きかけのコード ${n} 課題分`],
@@ -46,33 +48,22 @@ import { importGuide } from '../lib/backup-model.mjs';
     const counts = find('[data-backup-counts]');
     const skipped = find('[data-backup-skipped]');
     const drill = find('[data-backup-drill]');
-    let pending: BackupData | undefined;
+    let pending: ShownPreview | undefined;
+    // Each reading of a file gets a number. A result that comes back after a newer choice, a cancel or
+    // a save is dropped, so it cannot replace what is on the screen.
+    let reading = 0;
 
     // Everything from the file is shown with textContent only, never as HTML.
+    // The status line is always there, so screen readers keep it; only its text changes.
     const say = (text: string) => { status.textContent = text; };
     const close = () => {
+      reading++;
       pending = undefined;
       preview.hidden = true;
       input.value = '';
     };
-
-    save.addEventListener('click', () => {
-      close();
-      const outcome = saveBackupFile();
-      say(outcome.notice ? `${outcome.message}${outcome.notice}` : outcome.message);
-    });
-    open.addEventListener('click', () => input.click());
-    input.addEventListener('change', async () => {
-      const file = input.files?.[0];
-      close();
-      if (!file) return;
-      say('');
-      const result = await previewBackupFile(file);
-      if (!result.ok) {
-        say(result.message);
-        return;
-      }
-      pending = result.data;
+    const show = (result: ShownPreview) => {
+      pending = result;
       savedOn.textContent = result.savedOn ? `（${result.savedOn} に保存）` : '';
       const lines = labels.filter(([key]) => result.counts[key] > 0).map(([key, label]) => label(result.counts[key]));
       counts.replaceChildren(...(lines.length ? lines : ['記録は入っていません']).map((line) => {
@@ -86,13 +77,56 @@ import { importGuide } from '../lib/backup-model.mjs';
       drill.hidden = !result.drillMessage;
       preview.hidden = false;
       preview.focus();
-    });
-    find('[data-backup-import]').addEventListener('click', () => {
-      if (!pending) return;
-      const outcome = importBackup(pending);
+    };
+
+    save.addEventListener('click', () => {
       close();
+      const outcome = saveBackupFile();
+      say(outcome.notice ? `${outcome.message}${outcome.notice}` : outcome.message);
+    });
+    open.addEventListener('click', () => input.click());
+    input.addEventListener('change', async () => {
+      const file = input.files?.[0];
+      close();
+      if (!file) return;
+      const ticket = reading;
+      say('');
+      const result = await previewBackupFile(file);
+      if (ticket !== reading) return;
+      if (!result.ok) {
+        say(result.message);
+        return;
+      }
+      show(result);
+    });
+    find('[data-backup-import]').addEventListener('click', async () => {
+      const shown = pending;
+      if (!shown) return;
+      // Taken now, so a second press while this one runs does nothing.
+      pending = undefined;
+      const ticket = reading;
+      const outcome = await importBackup(shown);
+      if (outcome.changed) {
+        // Nothing was written. Unless a newer choice or a cancel is on the screen, show the same file
+        // against the record as it is now, and ask again.
+        if (ticket !== reading) return;
+        const again = refreshPreview(shown);
+        if (again.ok) {
+          say(outcome.message);
+          show(again);
+          return;
+        }
+        close();
+        say(again.message);
+        open.focus();
+        return;
+      }
+      // What was written is always said, even when the screen moved on meanwhile.
+      if (ticket === reading) {
+        close();
+        open.focus();
+      }
       say(outcome.message);
-      open.focus();
     });
     find('[data-backup-cancel]').addEventListener('click', () => {
       close();
@@ -108,7 +142,7 @@ import { importGuide } from '../lib/backup-model.mjs';
   :is(.progress-backup, .backup-preview) > * + * { margin-block-start: .75rem; }
   .backup-preview li + li { margin-block-start: .25rem; }
   .progress-backup p, .progress-backup ul { max-inline-size: var(--learn-readable-width); }
-  .progress-backup [role='status']:empty { display: none; }
+  .progress-backup [role='status']:empty { margin-block-start: 0; }
   .progress-backup [role='status'] { font-weight: 700; }
   .backup-preview {
     margin-block-start: .75rem;

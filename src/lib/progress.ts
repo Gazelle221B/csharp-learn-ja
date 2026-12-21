@@ -115,6 +115,7 @@ export function rememberPage(id: string) {
 export function onProgressChange(update: () => void) {
   window.addEventListener(changeEvent, update);
   window.addEventListener('storage', (event) => {
-    if (event.key === progressKey || event.key === exerciseModeKey || event.key === lastPageKey || event.key === null) update();
+    if (event.key === progressKey || event.key === exerciseModeKey || event.key === rewriteKey || event.key === lastPageKey
+      || event.key === null) update();
   });
 }

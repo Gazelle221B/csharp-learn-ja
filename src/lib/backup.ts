@@ -2,10 +2,10 @@
 // The checks and the rules for combining live in backup-model.mjs; this file only touches the
 // browser: localStorage, the chosen file and the download.
 import {
-  LocalUnreadable, backupFileName, backupMessages, backupSummary, buildBackup, dataFromStorage,
+  LocalUnreadable, backupFileName, backupMessages, backupSummary, buildBackup, dataFromStorage, drillSide,
   exportMessages, includedKeys, maxBackupBytes, mergeBackup, parseBackup, storageEntries,
 } from './backup-model.mjs';
-import type { BackupData } from './backup-model.mjs';
+import type { BackupData, DrillSide } from './backup-model.mjs';
 import { notifyProgressChange } from './progress';
 import { localDay } from './review-model.mjs';
 import { notifyReviewChange } from './review-store';
@@ -18,16 +18,22 @@ export const backupNotices = {
   writeBlocked: 'この端末に記録を保存できませんでした。この端末の記録は元のままです。',
   restoreFailed: 'この端末に記録を保存できませんでした。ページを読み込み直して、記録を確かめてください。',
   canceled: '読み込みをやめました。何も書き換えていません。',
+  changed: '別の画面で記録が変わったので、もう一度確かめてください。',
 };
 
 export type Counts = {
   pages: number; exercises: number; quizzes: number; problems: number;
-  reviews: number; drillPassed: number; drafts: number;
+  rewrites: number; reviews: number; drillPassed: number; drafts: number;
 };
-export type Preview =
-  | { ok: true; data: BackupData; savedOn: string; skipped: number; counts: Counts; drillMessage: string }
-  | { ok: false; message: string };
-export type Outcome = { ok: boolean; message: string; notice?: string };
+/** `seen` is this device's record as the preview read it, and `drill` the daily drill side it named:
+ * the import writes only while both still hold. */
+export type ShownPreview = {
+  ok: true; data: BackupData; savedOn: string; skipped: number; counts: Counts; drillMessage: string;
+  seen: Map<string, string | null>; drill: DrillSide;
+};
+export type Preview = ShownPreview | { ok: false; message: string };
+/** `changed`: the record changed after the preview, so nothing was written and the preview must be shown again. */
+export type Outcome = { ok: boolean; message: string; notice?: string; changed?: true };
 
 const isBackupKey = (key: string) =>
   includedKeys.some((item) => (item.prefix ? key.startsWith(item.key) : key === item.key));
@@ -42,10 +48,13 @@ function storedPairs(): [string, string | null][] {
   return pairs;
 }
 
-/** This device's record. `blocked` is the sentence for a browser that refuses to open its storage. */
-function readLocal(today: string, unreadable: string, blocked: string): { ok: true; data: BackupData } | { ok: false; message: string } {
+/** This device's record, and the saved text of each key it came from.
+ * `blocked` is the sentence for a browser that refuses to open its storage. */
+function readLocal(today: string, unreadable: string, blocked: string):
+  { ok: true; data: BackupData; seen: Map<string, string | null> } | { ok: false; message: string } {
   try {
-    return { ok: true, data: dataFromStorage(storedPairs(), today) };
+    const pairs = storedPairs();
+    return { ok: true, data: dataFromStorage(pairs, today), seen: new Map(pairs) };
   } catch (error) {
     return { ok: false, message: error instanceof LocalUnreadable ? unreadable : blocked };
   }
@@ -85,32 +94,56 @@ export async function previewBackupFile(file: File): Promise<Preview> {
   } catch {
     return { ok: false, message: backupMessages['not-json'] };
   }
-  const today = localDay();
-  const parsed = parseBackup(text, today);
+  const parsed = parseBackup(text, localDay());
   if (!parsed.ok) return { ok: false, message: parsed.message };
-  const local = readLocal(today, backupMessages['local-unreadable'], backupNotices.writeBlocked);
+  return previewData(parsed.data, parsed.savedOn, parsed.skipped);
+}
+
+/** The preview of a checked file against this device's record as it is now. */
+function previewData(data: BackupData, savedOn: string, skipped: number): Preview {
+  const local = readLocal(localDay(), backupMessages['local-unreadable'], backupNotices.writeBlocked);
   if (!local.ok) return local;
-  const summary = backupSummary(parsed.data, local.data);
+  const summary = backupSummary(data, local.data);
   const { pages, exercises, quizzes, problems, reviews, drillPassed, drafts } = summary;
   return {
     ok: true,
-    data: parsed.data,
-    savedOn: parsed.savedOn,
-    skipped: parsed.skipped,
-    counts: { pages, exercises, quizzes, problems, reviews, drillPassed, drafts },
+    data,
+    savedOn,
+    skipped,
+    counts: { pages, exercises, quizzes, problems, rewrites: Object.keys(data.rewrite).length, reviews, drillPassed, drafts },
     // Without a daily drill record in the file there is nothing to choose between, so nothing is said.
-    drillMessage: 'drillMessage' in summary && Object.keys(parsed.data.drill.records).length ? summary.drillMessage : '',
+    drillMessage: 'drillMessage' in summary && Object.keys(data.drill.records).length ? summary.drillMessage : '',
+    seen: local.seen,
+    drill: drillSide(local.data.drill, data.drill),
   };
 }
 
-/** Put back what each key held before the import. Returns false when the browser refused that too. */
-function restore(written: string[], before: Map<string, string | null>) {
+/** Show the same file again against this device's record as it is now (after `changed`). */
+export const refreshPreview = (shown: ShownPreview) => previewData(shown.data, shown.savedOn, shown.skipped);
+
+/** Put back what each key held before the import, but only where the key still holds what this import
+ * wrote: a key another tab wrote since is left alone. Keys the import added are removed first, then the
+ * old values that are shorter go back first, so there is room for each old value in turn.
+ * Returns false when the browser refused that too.
+ */
+function restore(written: [string, string][], before: Map<string, string | null>) {
   let restored = true;
-  for (const key of written) {
+  const steps: { key: string; old: string | null; growth: number }[] = [];
+  for (const [key, text] of written) {
     try {
-      const value = before.get(key) ?? null;
-      if (value === null) localStorage.removeItem(key);
-      else localStorage.setItem(key, value);
+      if (localStorage.getItem(key) !== text) continue;
+    } catch {
+      restored = false;
+      continue;
+    }
+    const old = before.get(key) ?? null;
+    steps.push({ key, old, growth: old === null ? -Infinity : old.length - text.length });
+  }
+  steps.sort((a, b) => a.growth - b.growth);
+  for (const { key, old } of steps) {
+    try {
+      if (old === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, old);
     } catch {
       restored = false;
     }
@@ -118,15 +151,32 @@ function restore(written: string[], before: Map<string, string | null>) {
   return restored;
 }
 
-/** Add a checked file's record to this device's. This device's record is read again first, so answers
- * given in another tab since the preview are kept. Everything is worked out before the first write;
- * if the browser stops accepting writes halfway, the keys already written get their old text back.
+/** Add a checked file's record to this device's. Nothing is written when the record changed after the
+ * preview, where it matters: a key the import would write no longer holds what the preview read, or the
+ * daily drill side is no longer the one the preview named. Then `changed` is set and the preview must be
+ * shown again. Everything is worked out before the first write; if the browser stops accepting writes
+ * halfway, the keys already written get their old text back. Imports in two tabs take turns where the
+ * browser has `navigator.locks`.
  */
-export function importBackup(incoming: BackupData): Outcome {
+export async function importBackup(shown: ShownPreview): Promise<Outcome> {
+  const locks = typeof navigator === 'undefined' ? undefined : navigator.locks;
+  if (locks?.request) {
+    let outcome: Outcome | undefined;
+    try {
+      await locks.request('csharp-learn-ja backup import', () => { outcome = writeImport(shown); });
+    } catch {
+      // Some browsers refuse locks (an opaque origin, for example). Then the import runs without one.
+    }
+    if (outcome) return outcome;
+  }
+  return writeImport(shown);
+}
+
+function writeImport(shown: ShownPreview): Outcome {
   const today = localDay();
   const local = readLocal(today, backupMessages['local-unreadable'], backupNotices.writeBlocked);
   if (!local.ok) return local;
-  const entries = storageEntries(mergeBackup(local.data, incoming));
+  const entries = storageEntries(mergeBackup(local.data, shown.data));
   const before = new Map<string, string | null>();
   try {
     for (const [key] of entries) before.set(key, localStorage.getItem(key));
@@ -135,16 +185,19 @@ export function importBackup(incoming: BackupData): Outcome {
   }
   // `null` means nothing to write: an import never removes a key.
   const changes = entries.filter((entry): entry is [string, string] => entry[1] !== null && entry[1] !== before.get(entry[0]));
-  const written: string[] = [];
+  const moved = changes.some(([key]) => (before.get(key) ?? null) !== (shown.seen.get(key) ?? null));
+  if (moved || drillSide(local.data.drill, shown.data.drill) !== shown.drill) {
+    return { ok: false, changed: true, message: backupNotices.changed };
+  }
+  const written: [string, string][] = [];
   try {
     for (const [key, text] of changes) {
       localStorage.setItem(key, text);
-      written.push(key);
+      written.push([key, text]);
     }
   } catch {
-    // The key that failed may hold part of a value in some browsers, so it is put back as well.
-    const failed = changes[written.length]?.[0];
-    const restored = restore(failed ? [...written, failed] : written, before);
+    // The key that failed was not written, so it is left as it is.
+    const restored = restore(written, before);
     return { ok: false, message: restored ? backupNotices.writeBlocked : backupNotices.restoreFailed };
   }
   if (!changes.length) return { ok: true, message: backupNotices.unchanged };
