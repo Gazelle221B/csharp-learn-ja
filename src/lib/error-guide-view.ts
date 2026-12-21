@@ -1,4 +1,4 @@
-import { chooseErrorGuide, learnLink, splitCode } from './error-guide.mjs';
+import { chooseGuide, learnLink, splitCode, stoppedAtText, type GuideContent } from './error-guide.mjs';
 import { pageHref } from './page-href';
 import type { RunResult } from './runner';
 
@@ -31,16 +31,15 @@ function withCode(element: HTMLElement, text: string) {
   return element;
 }
 
-/**
- * 1 件目のエラーの下に、日本語の 1 文と、閉じた「まず確かめる所」を付ける。
- * 表に無い番号なら何もしない。
- */
-export function attachErrorGuide(items: HTMLElement[], diagnostics: RunResult['diagnostics']) {
-  const { reached, titles, here, anchors } = readPageData();
-  const guide = chooseErrorGuide(diagnostics, reached);
-  const item = guide && items[guide.index];
-  if (!guide || !item) return;
+function paragraph(text: string) {
+  const element = document.createElement('p');
+  element.textContent = text;
+  return element;
+}
 
+/** 日本語の 1 文と、閉じた「まず確かめる所」(問いと学ぶページへのリンク)の箱を作る。 */
+function guideBox(guide: GuideContent) {
+  const { titles, here, anchors } = readPageData();
   const box = document.createElement('div');
   box.className = 'error-guide';
   box.dataset.errorGuide = guide.id;
@@ -71,11 +70,26 @@ export function attachErrorGuide(items: HTMLElement[], diagnostics: RunResult['d
     details.append(learn);
   }
   box.append(details);
+  return box;
+}
 
-  if (guide.more) {
-    const more = document.createElement('p');
-    more.textContent = '1つ目を直して、もう一度実行します。';
-    box.append(more);
+/**
+ * 1 回の実行の結果に、補足を 1 つだけ付ける。
+ * コンパイルエラーがあれば 1 件目のエラーの下に、無ければ実行を止めた例外の補足を「標準エラー・実行時例外」の欄の下に付け、
+ * 止まった行が分かれば 1 文添える。表に無ければ何も足さない。
+ * 欄は実行のたびに使い回すので、前の補足は先に外す(診断の欄は呼ぶ側が作り直す)。
+ */
+export function attachErrorGuide(items: HTMLElement[], errors: HTMLElement, output: Pick<RunResult, 'diagnostics' | 'exception'>) {
+  errors.querySelector(':scope > .error-guide')?.remove();
+  const { reached, here } = readPageData();
+  const guide = chooseGuide(output, reached, here);
+  if (!guide) return;
+  const box = guideBox(guide);
+  if (guide.kind === 'compile') {
+    if (guide.more) box.append(paragraph('1つ目を直して、もう一度実行します。'));
+    items[guide.index]?.append(box);
+  } else {
+    if (guide.line) box.firstElementChild!.after(paragraph(stoppedAtText(guide.line)));
+    errors.append(box);
   }
-  item.append(box);
 }

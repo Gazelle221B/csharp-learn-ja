@@ -212,6 +212,67 @@ async function main() {
           verify: r => r.ok && r.stdout === '' && r.stderr === '',
         },
         {
+          id: 'collect-error-after-exception', name: '例外で止まった後の回収の失敗も標準エラーに書き、止まった例外は最初のもの',
+          code: 'int.Parse("abc");',
+          options: { collectFiles: [''] },
+          verify: r => !r.ok && r.stderr.includes('System.FormatException') && r.stderr.includes('System.ArgumentException')
+            && r.exception?.type === 'System.FormatException' && r.exception.line === 1,
+        },
+        {
+          id: 'exception-message', name: '止まった例外の文を返す',
+          code: 'int.Parse("abc");',
+          options: {},
+          verify: r => !r.ok && r.exception?.type === 'System.FormatException'
+            && r.exception.message === "The input string 'abc' was not in a correct format.",
+        },
+        {
+          id: 'exception-message-format', name: '書式のつづりの誤りの文を返す',
+          code: 'int number = 42;\nConsole.WriteLine($"{number:Q}");',
+          options: {},
+          verify: r => !r.ok && r.exception?.type === 'System.FormatException' && r.exception.message === 'Format specifier was invalid.'
+            && r.exception.line === 2,
+        },
+        {
+          id: 'invoke-sync', name: '自分で Invoke した例外は、外の TargetInvocationException のまま',
+          code: 'typeof(Demo).GetMethod("Crash")!.Invoke(null, null);\n\nclass Demo\n{\n    public static void Crash() => int.Parse("a");\n}',
+          options: {},
+          verify: r => !r.ok && r.exception?.type === 'System.Reflection.TargetInvocationException'
+            && r.stderr.startsWith('System.Reflection.TargetInvocationException') && r.exception.line === 1,
+        },
+        {
+          id: 'invoke-async', name: 'await の後に自分で Invoke した例外も、外の TargetInvocationException のまま',
+          code: 'await Task.Yield();\ntypeof(Demo).GetMethod("Crash")!.Invoke(null, null);\n\nclass Demo\n{\n    public static void Crash() => int.Parse("a");\n}',
+          options: {},
+          verify: r => !r.ok && r.exception?.type === 'System.Reflection.TargetInvocationException'
+            && r.stderr.startsWith('System.Reflection.TargetInvocationException') && r.exception.line === 2,
+        },
+        {
+          id: 'line-directive-hidden', name: '#line hidden があれば止まった行を返さない',
+          // 隠した行の前に動いた行(1 行目)を、止まった行として返さない
+          code: 'Console.WriteLine("A");\n#line hidden\nint.Parse("abc");',
+          options: {},
+          verify: r => !r.ok && r.exception?.type === 'System.FormatException' && !('line' in r.exception),
+        },
+        {
+          id: 'line-directive-number', name: '#line で行を変えたら止まった行を返さない',
+          code: '#line 100 "Program.cs"\nint.Parse("abc");',
+          options: {},
+          verify: r => !r.ok && r.exception?.type === 'System.FormatException' && !('line' in r.exception),
+        },
+        {
+          id: 'line-directive-inactive', name: '#if で外した #line では止まった行を返す',
+          code: '#if false\n#line 100 "Program.cs"\n#endif\nint.Parse("abc");',
+          options: {},
+          verify: r => !r.ok && r.exception?.type === 'System.FormatException' && r.exception.line === 4,
+        },
+        {
+          id: 'message-read-once', name: '例外の文は1回だけ読み、標準エラーと同じ文を返す',
+          code: 'throw new DemoException();\n\nclass DemoException : Exception\n{\n    private int reads;\n    public override string Message => ++reads < 3\n        ? "original message " + reads\n        : throw new InvalidOperationException("third message read");\n}',
+          options: {},
+          verify: r => !r.ok && r.exception?.type === 'DemoException' && r.exception.message === 'original message 1'
+            && r.stderr.startsWith('DemoException: original message 1') && !r.stderr.includes('third message read'),
+        },
+        {
           id: 'files-reject-traversal', name: '作業フォルダ外の入力パスを拒否する',
           code: 'Console.WriteLine("must not execute");',
           options: { files: { '../escape.txt': 'invalid' } },

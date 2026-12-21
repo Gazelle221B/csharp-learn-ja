@@ -239,7 +239,7 @@ class CodePlayground extends HTMLElement {
         item.textContent = diagnosticText(diagnostic);
         return item;
       });
-      attachErrorGuide(items, output.diagnostics);
+      attachErrorGuide(items, result.querySelector<HTMLElement>('[data-errors]')!, output);
       diagnostics.querySelector('ul')!.replaceChildren(...items);
     };
 
