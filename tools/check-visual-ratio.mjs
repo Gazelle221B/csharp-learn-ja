@@ -23,7 +23,7 @@ export function measureDocument() {
   // Starlight's generated 404 has an empty markdown container. Keep it below
   // the threshold instead of silently exempting it or dividing zero by zero.
   if (bodyArea === 0) return { ratio: 0, visualArea: 0, bodyArea: 0, count: 0 };
-  const selector = 'img,svg,canvas,video,picture,.viz-figure,[data-knowledge-map],[data-lesson-map],[data-path-map]';
+  const selector = 'img,svg,canvas,video,picture,.viz-figure,[data-knowledge-map],[data-lesson-map],[data-path-map],[data-tier-cards]';
   const candidates = [...body.querySelectorAll(selector)].filter((element) => {
     const rect = element.getBoundingClientRect();
     return rect.width >= 64 && rect.height >= 48

@@ -835,6 +835,102 @@ async function noTicket(page) {
   assert.equal(await page.locator('[data-return-ticket]:visible').count(), 0);
 }
 
+// The lines that lead a course reader on, as the "ここまでの整理" box shows them.
+const tierLines = [
+  { id: 'get-started/07-type-conversion', text: /アソシエイトコースの次: 制御フローと構造化$/, href: '/control-flow/' },
+  { id: 'async-and-resources/03-async-streams-and-cancellation', text: /アソシエイトコースの次: 道具の回「第4週 .+」$/, href: '/course/week4/' },
+  { id: 'course/week4', text: /アソシエイトコースで読んでいる人は、次は第6週 .+へ。$/, href: '/course/week6/' },
+  { id: 'practice/03-kakeibo', text: /アソシエイトコースの次: プロフェッショナルコース$/, href: '/professional/' },
+  { id: 'design-lab/08-project', text: /プロフェッショナルコースの次: エキスパートコース$/, href: '/expert/' },
+  { id: 'course/week7', text: /エキスパートコースで読んでいる人は、次は発展へ。$/, href: '/advanced/' },
+];
+
+async function checkTierGuidance(browser, site, width, theme) {
+  const prefix = `${width}-${theme}`;
+  const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: theme, reducedMotion: 'reduce' });
+  await context.addInitScript((theme) => localStorage.setItem('starlight-theme', theme), theme);
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const open = async (id, { fresh = false } = {}) => {
+    await page.goto(`${site.url}${id}/`, { waitUntil: 'networkidle' });
+    if (fresh) {
+      await page.evaluate(() => sessionStorage.clear());
+      await page.reload({ waitUntil: 'networkidle' });
+    }
+    assert.equal(await page.locator('html').getAttribute('data-theme'), theme);
+  };
+  try {
+    await check(`${prefix} a lesson opened from a course entrance offers the way back to the course`, async () => {
+      await open('associate', { fresh: true });
+      await noTicket(page);
+      await page.locator('[data-tier-status] [data-tier-next]').click();
+      await page.waitForURL((url) => url.pathname.endsWith('/get-started/01-what-is-csharp/'));
+      await page.locator('[data-return-ticket]').waitFor({ state: 'visible' });
+      assert.equal((await page.locator('[data-return-label]').innerText()).trim(), 'アソシエイトコース');
+      assert.equal(await page.locator('[data-return-link]').getAttribute('title'), 'アソシエイトコースの続きに戻る');
+      assert.match(await page.locator('[data-return-link]').innerText(), /続きに戻る/);
+      const box = await page.locator('[data-return-link]').boundingBox();
+      assert.ok(box.height >= 48, `return ticket ${box.height}px`);
+      await screenshot(page, `${prefix}-tier-return-ticket`);
+      await page.locator('[data-return-link]').click();
+      await page.waitForURL((url) => url.pathname.endsWith('/associate/'));
+      await noTicket(page);
+    });
+    await check(`${prefix} a lesson opened from the sidebar has no return ticket`, async () => {
+      await open('associate', { fresh: true });
+      if (width < 800) await page.locator('button[popovertarget="starlight__sidebar"]').click();
+      const target = '/get-started/01-what-is-csharp/';
+      const link = page.locator(`#starlight__sidebar a[href$="${target}"]`).first();
+      if (!await link.isVisible()) {
+        await page.locator(`#starlight__sidebar details:not([open]):has(a[href$="${target}"])`).locator('summary').first().click();
+      }
+      await link.click();
+      await page.waitForURL((url) => url.pathname.endsWith(target));
+      await page.waitForLoadState('networkidle');
+      await noTicket(page);
+    });
+    for (const { id, text, href } of tierLines) {
+      await check(`${prefix} ${id} tells course readers where to go next`, async () => {
+        await open(id, { fresh: true });
+        const lines = page.locator('[data-checkpoint] [data-tier-next-step]');
+        assert.equal(await lines.count(), 1);
+        const line = lines.first();
+        await line.scrollIntoViewIfNeeded();
+        assert.match((await line.innerText()).trim(), text);
+        const link = line.locator('a');
+        assert.ok((await link.getAttribute('href')).endsWith(href), `${id} → ${await link.getAttribute('href')}`);
+        const box = await link.boundingBox();
+        assert.ok(box.height >= 48 && box.width >= 48, `${id} link ${box.width} x ${box.height}`);
+        await noOverflow(page, `${prefix} ${id}`);
+        if (id === tierLines[0].id || id === 'course/week4') {
+          await screenshot(page, `${prefix}-tier-line-${id.replaceAll('/', '-')}`);
+        }
+      });
+    }
+    await check(`${prefix} going on to the next step of the course is not a detour`, async () => {
+      await open(tierLines[0].id, { fresh: true });
+      await page.locator('[data-tier-next-step] a').click();
+      await page.waitForURL((url) => url.pathname.endsWith(tierLines[0].href));
+      await page.waitForLoadState('networkidle');
+      await noTicket(page);
+    });
+    await check(`${prefix} lessons inside a path and the last page of the last course have no course line`, async () => {
+      // The last two still show the box itself: only the course line is left out.
+      for (const id of ['get-started/06-operators', 'simulation', 'course/week5', 'missing-semester/12-beyond-code']) {
+        await open(id);
+        assert.equal(await page.locator('[data-tier-next-step]').count(), 0, id);
+      }
+      assert.equal(await page.locator('[data-checkpoint]').count(), 1);
+      await open('course/week5');
+      assert.equal(await page.locator('[data-checkpoint]').count(), 1);
+    });
+    await check(`${prefix} course guidance reports no browser errors`, async () => assert.deepEqual(errors, []));
+  } finally {
+    await context.close();
+  }
+}
+
 async function position(page) {
   return page.evaluate(() => {
     const headings = [...document.querySelectorAll('main h1[id], main h2[id], main h3[id], main h4[id]')];
@@ -1329,6 +1425,7 @@ async function main() {
     for (const width of [320, 375, 1280]) {
       for (const theme of ['dark', 'light']) {
         if (width !== 320) await runViewport(browser, site, fixture, width, theme);
+        await checkTierGuidance(browser, site, width, theme);
         await checkProceduralMeshesLessons(browser, site, width, theme);
         await checkPseudorandomNoiseLessons(browser, site, width, theme);
         await checkUnitySeries(browser, site, width, theme, surfaceSeries);

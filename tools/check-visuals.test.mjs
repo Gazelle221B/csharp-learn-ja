@@ -8,6 +8,7 @@ test('counts rendered diagrams and both Markdown image syntaxes', () => {
     '<PathLessonMap path="types" />',
     '<KnowledgeMap descriptions />',
     '<LearningPathMap />',
+    '<TierCards />',
     '![説明](./picture.png)',
     '![説明][view]\n\n[view]: ./picture.png',
     '<img src="picture.png" alt="説明" />',

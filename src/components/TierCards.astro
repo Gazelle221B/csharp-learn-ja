@@ -1,0 +1,94 @@
+---
+import { tiers } from '../data/tiers.mjs';
+import { tierFamily, tierPages } from '../lib/tier-model.mjs';
+import { getProgressColumns } from '../lib/progress-pages';
+import { pageHref } from '../lib/page-href';
+
+// The three C# courses, in order. Unity courses are a separate family and are not mixed in.
+const columns = await getProgressColumns();
+const cards = tiers.filter((tier) => tierFamily(tier) === 'csharp').map((tier) => ({
+  tier, pages: tierPages(tier, columns).map(({ id, key }) => ({ id, key })),
+}));
+---
+<figure class="tier-cards" data-tier-cards aria-label="3つのコースと進む順番">
+  <ol class="path-grid tier-route" role="list">
+    {cards.map(({ tier, pages }, index) => (
+      <li class="path-card tier-card" data-tier-card={tier.slug} data-pages={JSON.stringify(pages)}>
+        <h3><span class="path-step">{index + 1}.</span> {tier.title}</h3>
+        <p>{tier.goal}</p>
+        <div class="path-progress">
+          <p data-tier-card-count>0 / {pages.length} 回済</p>
+          <progress aria-label={`${tier.title}の進み具合`} max={pages.length || 1} value="0"></progress>
+        </div>
+        <a class="path-link" href={pageHref(tier.slug)} aria-label={`${tier.title}を開く`}>
+          コースを開く <span aria-hidden="true">→</span>
+        </a>
+        {index + 1 < cards.length && (
+          <svg class="tier-arrow" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M10 2v15m-5-5 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        )}
+      </li>
+    ))}
+  </ol>
+  <figcaption>矢印はコースを進む順番です。どのコースも今ある学習パスを並べたもので、どこからでも読めます。</figcaption>
+</figure>
+
+<script>
+  import { onProgressChange, readProgress } from '../lib/progress';
+  import { tierState } from '../lib/tier-model.mjs';
+
+  const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-tier-card]'), (card) => ({
+    pages: JSON.parse(card.dataset.pages ?? '[]') as { id: string, key?: string }[],
+    count: card.querySelector<HTMLElement>('[data-tier-card-count]')!,
+    bar: card.querySelector('progress')!,
+  }));
+
+  const update = () => {
+    const progress = readProgress();
+    for (const { pages, count, bar } of cards) {
+      const { done, total } = tierState(pages, progress);
+      count.textContent = `${done} / ${total} 回済`;
+      bar.value = done;
+    }
+  };
+  update();
+  onProgressChange(update);
+</script>
+
+<style>
+  .tier-cards {
+    container-type: inline-size;
+    margin-inline: 0;
+    min-inline-size: 0;
+  }
+  .tier-cards .tier-route {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.75rem;
+    margin-block: 0 .75rem;
+    padding: 0;
+    list-style: none;
+  }
+  .tier-cards .tier-card { position: relative; gap: .55rem; padding: clamp(.75rem, 2vw, 1.25rem); }
+  .tier-cards .tier-card > :global(*) { margin-block: 0; }
+  .tier-cards .tier-card h3 { font-size: 1.125rem; line-height: 1.45; }
+  .tier-cards .path-link { min-inline-size: 48px; min-block-size: 48px; align-self: start; }
+  .tier-cards .path-step { color: var(--sl-color-accent-high); }
+  .tier-arrow {
+    position: absolute;
+    inset-block-start: calc(100% + 4px);
+    inset-inline-start: calc(50% - 10px);
+    color: var(--sl-color-accent);
+  }
+  .tier-cards figcaption { font-size: .875rem; }
+
+  /* Wide enough for three cards side by side: the arrows point to the right. */
+  @container (min-width: 46rem) {
+    .tier-cards .tier-route { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem; }
+    .tier-arrow {
+      inset-block-start: calc(50% - 10px);
+      inset-inline-start: calc(100% + 6px);
+      transform: rotate(-90deg);
+    }
+  }
+</style>

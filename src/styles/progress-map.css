@@ -248,6 +248,14 @@ html:has(.map-dialog[open]) { overflow: hidden; }
 /* Each line already starts with an emoji, so a bullet would be a second marker. */
 .checkpoint-notes { list-style: none; padding-inline-start: 0; }
 .checkpoint-notes li + li { margin-block-start: .35rem; }
+/* One line for readers of a course. Padding makes the link a 48px target without
+   spreading the lines of the sentence apart. */
+.sl-markdown-content .checkpoint-tier { max-inline-size: var(--learn-readable-width); margin-block: .35rem .75rem; }
+.checkpoint-tier a {
+  padding-block: .875rem;
+  font-weight: 650;
+  text-underline-offset: .18em;
+}
 
 /* Nothing finished yet: keep the home page to one clear next step. */
 .progress-overview[data-fresh] .progress-columns { display: none; }

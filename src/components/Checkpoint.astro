@@ -1,12 +1,23 @@
 ---
+import { getCollection } from 'astro:content';
 import KnowledgeMap from './KnowledgeMap.astro';
 import { checkpointNotes } from '../data/checkpoints.mjs';
+import { getProgressColumns } from '../lib/progress-pages';
+import { pageHref } from '../lib/page-href';
+import { tierGuidance } from '../lib/tier-guidance.mjs';
 
 const { id } = Astro.locals.starlightRoute.entry;
 const lines = checkpointNotes[id]?.filter((line) => line.trim());
+const titles = new Map((await getCollection('docs')).map((entry) => [entry.id, entry.data.title]));
+const guidance = tierGuidance(id, await getProgressColumns(), (page) => titles.get(page) ?? page);
 ---
 <section class="learn-panel map-checkpoint" id="learning-checkpoint" data-checkpoint data-ai-exclude aria-labelledby="learning-checkpoint-title">
   <h2 id="learning-checkpoint-title"><span aria-hidden="true">🧠</span> ここまでの整理</h2>
   {!!lines?.length && <ul class="checkpoint-notes">{lines.map((line) => <li>{line}</li>)}</ul>}
+  {guidance && (
+    <p class="checkpoint-tier" data-tier-next-step={guidance.tier.slug}>
+      <span aria-hidden="true">🎓 </span>{guidance.before}<a href={pageHref(guidance.target.id)}>{guidance.target.label}</a>{guidance.after}
+    </p>
+  )}
   <KnowledgeMap currentPage={id} compact />
 </section>
