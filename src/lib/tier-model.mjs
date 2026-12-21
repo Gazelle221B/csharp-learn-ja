@@ -13,6 +13,9 @@ export function tierFamily(tier) {
   return tier.family ?? 'csharp';
 }
 
+/** The families a course can belong to. A course without `family` is C#. */
+export const tierFamilies = ['csharp', 'unity'];
+
 /** @param {string} id @param {string} prefix */
 function underPath(id, prefix) {
   return id === prefix || id.startsWith(prefix + '/');
@@ -107,9 +110,16 @@ export function validateTiers(list, columns) {
     if (slugs.has(tier.slug)) errors.push(`コースの slug が重複しています: ${tier.slug}`);
     slugs.add(tier.slug);
     if (!tier.title?.trim() || !tier.goal?.trim()) errors.push(`${tier.slug} に title と goal が必要です。`);
+    if (!tierFamilies.includes(tierFamily(tier))) {
+      errors.push(`${tier.slug} の family は ${tierFamilies.join(' か ')} です: ${tier.family}`);
+    }
     if (tier.requires !== undefined) {
       const required = list.slice(0, index).find(({ slug }) => slug === tier.requires);
       if (!required) errors.push(`${tier.slug} の requires は、前に並ぶコースを指します: ${tier.requires}`);
+      // The C# courses never lean on a Unity course, so finishing C# never needs Unity.
+      else if (tierFamily(tier) === 'csharp' && tierFamily(required) !== 'csharp') {
+        errors.push(`${tier.slug} は C# のコースなので、requires に C# 以外のコースは置けません: ${tier.requires}`);
+      }
     }
     if (!tier.steps.length) errors.push(`${tier.slug} に段がありません。`);
     for (const step of tier.steps) {

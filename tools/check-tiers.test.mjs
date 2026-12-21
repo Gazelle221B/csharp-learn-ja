@@ -2,12 +2,13 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { test } from 'node:test';
+import { describe, test } from 'node:test';
 import { tiers } from '../src/data/tiers.mjs';
 import { buildProgressColumns } from '../src/lib/reading-order.mjs';
-import { tierNextStep, tierPages, tierSteps, validateTiers } from '../src/lib/tier-model.mjs';
+import { concepts } from '../src/data/concepts.mjs';
+import { tierFamily, tierNextStep, tierPages, tierSteps, validateTiers } from '../src/lib/tier-model.mjs';
 import { parseLesson } from './concept-sources.mjs';
-import { checkTiers, docsEntryId, isDocsEntry, keyLessonsByEntry, lessonIdMap, loadEntries, rekeyConcepts, renderTierReport, tierConceptStatus } from './check-tiers.mjs';
+import { checkTiers, docsEntryId, isDocsEntry, keyLessonsByEntry, lessonIdMap, loadEntries, rekeyConcepts, renderTierReport, requiredOutsideFamily, tierConceptStatus, unityCsharpAllowlist } from './check-tiers.mjs';
 
 function lesson(slug, body = '') {
   const file = 'src/content/docs/' + slug + '.mdx';
@@ -65,8 +66,67 @@ test('each family is read on its own', () => {
     { slug: 'cs', title: 'C#', goal: 'g', steps: [{ path: 'basics/02-teach' }] },
     { slug: 'u', title: 'U', goal: 'g', family: 'unity', steps: [{ path: 'later' }] },
   ];
-  assert.deepEqual(checkTiers({ list, columns, ordered, registry }).findings
-    .map(({ tier, status }) => [tier, status]), [['u', 'missing-track']]);
+  // The Unity course does not require the C# one, so its C# concept is taught nowhere it leans on.
+  assert.deepEqual(checkTiers({ list, columns, ordered, registry, allowlist: {} }).findings
+    .map(({ tier, status }) => [tier, status]), [['u', 'outside-required']]);
+});
+
+describe('the Unity checks', () => {
+  const unityUse = '```csharp\nfloat x = Mathf.Sin(1f);\n```';
+  const unityRegistry = [...registry, {
+    id: 'mathf', name: 'Mathf', code: [/\bMathf\./], introducedIn: { unity: 'unity/basics/02-teach' },
+  }];
+  const unityColumns = { ...columns, unity: [{ id: 'unity/basics/01-use' }, { id: 'unity/basics/02-teach' }, { id: 'unity/movement/01-go' }] };
+  const unityOrdered = { ...ordered, unity: [
+    lesson('unity/basics', ''), lesson('unity/basics/01-use', use), lesson('unity/basics/02-teach', unityUse),
+    lesson('unity/movement/01-go', unityUse),
+  ] };
+  const cs = { slug: 'cs', title: 'C#', goal: 'g', steps: [{ path: 'basics/02-teach' }] };
+  const first = { slug: 'u1', title: 'U1', goal: 'g', family: 'unity', requires: 'cs', steps: [{ path: 'unity/basics' }] };
+  const second = { slug: 'u2', title: 'U2', goal: 'g', family: 'unity', requires: 'u1', steps: [{ path: 'unity/movement' }] };
+  const run = (list, options = {}) => checkTiers({ list, columns: unityColumns, ordered: unityOrdered, registry: unityRegistry, allowlist: {}, ...options });
+
+  test('the Unity courses joined in order must be the Unity column', () => {
+    const report = run([cs, first, second]);
+    assert.deepEqual(report.errors, []);
+    assert.deepEqual(report.findings, []);
+    assert.deepEqual([report.unity.pages, report.unity.column, report.unity.matches], [3, 3, true]);
+    const swapped = run([cs, { ...second, requires: 'cs' }, { ...first, requires: 'u2' }]);
+    assert.equal(swapped.unity.matches, false);
+    assert.match(swapped.errors.join('\n'), /並び\(3 回\)が、Unity の読む順\(3 回\)と違います。1 回目: unity\/movement\/01-go/);
+    const short = run([cs, first]);
+    assert.match(short.errors.join('\n'), /並び\(2 回\)が、Unity の読む順\(3 回\)と違います。3 回目: なし/);
+  });
+
+  test('a C# concept is taught by the C# course that the Unity courses lean on', () => {
+    assert.deepEqual(requiredOutsideFamily(second, [cs, first, second]).map(({ slug }) => slug), ['cs']);
+    // Without the C# course in the chain, the same use is outside what the Unity course requires.
+    const alone = run([{ ...first, requires: undefined }, second]);
+    assert.deepEqual(alone.findings.map(({ tier, page, status }) => [tier, page, status]),
+      [['u1', 'unity/basics/01-use', 'outside-required']]);
+    assert.match(renderTierReport(alone), /前提の C# のコースで学ばず、一覧にもない/);
+  });
+
+  test('a C# concept on the allowlist is counted, not reported', () => {
+    const report = run([{ ...first, requires: undefined }, second], { allowlist: { foreach: 'その回で説明している。' } });
+    assert.deepEqual(report.findings, []);
+    assert.deepEqual(report.unity.allowed, [{ concept: 'foreach', name: 'foreach', pages: 1, lines: 1, reason: 'その回で説明している。' }]);
+    assert.match(renderTierReport(report), /\| foreach \| 1 \| 1 \| その回で説明している。 \|/);
+    // The allowlist names real C# concepts, each with a reason.
+    assert.deepEqual(run([cs, first, second], { allowlist: { nothing: '理由', mathf: '理由', foreach: ' ' } }).errors, [
+      'Unity 版の C# の一覧の概念が見つかりません: nothing',
+      'Unity 版の C# の一覧に、C# の概念ではないものがあります: mathf',
+      'Unity 版の C# の一覧の foreach に理由が必要です。',
+    ]);
+  });
+
+  test('inside Unity, code that runs ahead of its Unity page is early, as in check:concepts --strict', () => {
+    const early = { ...unityOrdered, unity: unityOrdered.unity.map((page) =>
+      (page.slug === 'unity/basics/01-use' ? lesson(page.slug, unityUse) : page)) };
+    const report = checkTiers({ list: [cs, first, second], columns: unityColumns, ordered: early, registry: unityRegistry, allowlist: {} });
+    assert.deepEqual(report.findings.map(({ tier, page, concept, status, target }) => [tier, page, concept, status, target]),
+      [['u1', 'unity/basics/01-use', 'mathf', 'early', 'unity/basics/02-teach']]);
+  });
 });
 
 test('the report shows the counts, the data problems and the findings', () => {
@@ -116,10 +176,68 @@ test('a file starting with _ is not counted as a lesson', () => {
 test('the real courses exist, do not overlap and keep the counts of Issue #128', () => {
   const real = buildProgressColumns(loadEntries(), ({ id }) => id);
   assert.deepEqual(validateTiers(tiers, real), []);
-  assert.deepEqual(tiers.map((tier) => [tier.slug, tierPages(tier, real).length]), [
-    ['associate', 44], ['professional', 42], ['expert', 25],
+  assert.deepEqual(tiers.map((tier) => [tier.slug, tierFamily(tier), tierPages(tier, real).length]), [
+    ['associate', 'csharp', 44], ['professional', 'csharp', 42], ['expert', 'csharp', 25],
+    ['unity-associate', 'unity', 30], ['unity-professional', 'unity', 36], ['unity-expert', 'unity', 84],
   ]);
-  assert.deepEqual(tiers.map(({ requires }) => requires), [undefined, 'associate', 'professional']);
+  assert.deepEqual(tiers.map(({ requires }) => requires),
+    [undefined, 'associate', 'professional', 'associate', 'unity-associate', 'unity-professional']);
+});
+
+test('the six real courses (C# and Unity) never put one page in two courses', () => {
+  const real = buildProgressColumns(loadEntries(), ({ id }) => id);
+  assert.equal(tiers.length, 6);
+  const owners = new Map();
+  for (const tier of tiers) {
+    for (const { id } of tierPages(tier, real)) {
+      assert.equal(owners.get(id), undefined, `${id} は ${owners.get(id)} と ${tier.slug} の両方にあります`);
+      owners.set(id, tier.slug);
+    }
+  }
+  assert.equal(owners.size, 44 + 42 + 25 + 30 + 36 + 84);
+});
+
+test('the real C# courses never require a Unity course, and every Unity course leans on C# Associate', () => {
+  const bySlug = new Map(tiers.map((tier) => [tier.slug, tier]));
+  for (const tier of tiers.filter((item) => tierFamily(item) === 'csharp')) {
+    if (tier.requires !== undefined) assert.equal(tierFamily(bySlug.get(tier.requires)), 'csharp', tier.slug);
+  }
+  for (const tier of tiers.filter((item) => tierFamily(item) === 'unity')) {
+    assert.deepEqual(requiredOutsideFamily(tier, tiers).map(({ slug }) => slug), ['associate'], tier.slug);
+  }
+});
+
+test('each of the 15 real Unity series is in exactly one Unity step, whole', () => {
+  const entries = loadEntries();
+  const real = buildProgressColumns(entries, ({ id }) => id);
+  const series = entries.map(({ id }) => id).filter((id) => /^unity\/[^/]+$/.test(id)).sort();
+  assert.equal(series.length, 15);
+  const steps = tiers.filter((tier) => tierFamily(tier) === 'unity').flatMap((tier) => tier.steps);
+  assert.ok(steps.every((step) => 'path' in step), 'Unity の段はシリーズまるごと');
+  for (const id of series) {
+    assert.equal(steps.filter((step) => 'path' in step && step.path === id).length, 1, id);
+  }
+  assert.deepEqual(steps.map((step) => ('path' in step ? step.path : '')).sort(), series);
+  // Every lesson of every series is counted, so no part of a series is left out of the courses.
+  assert.equal(steps.reduce((sum, step) => sum + tierPages({ slug: 's', title: 's', goal: 'g', steps: [step] }, real).length, 0),
+    real.unity.length);
+});
+
+test('the Unity allowlist names real C# concepts that C# Associate does not teach, each with a reason', () => {
+  const real = buildProgressColumns(loadEntries(), ({ id }) => id);
+  const associate = new Set(tierPages(tiers[0], real).map(({ id }) => id));
+  assert.deepEqual(Object.keys(unityCsharpAllowlist).sort(), [
+    'bit-converter', 'date-and-time-types', 'dispose-pattern', 'preprocessor-if',
+    'readonly-span', 'span', 'stackalloc', 'struct-layout',
+  ]);
+  for (const [id, reason] of Object.entries(unityCsharpAllowlist)) {
+    const concept = concepts.find((item) => item.id === id);
+    assert.ok(concept, id);
+    assert.ok(concept.introducedIn.path?.startsWith('advanced/'), `${id} は advanced で学ぶ`);
+    assert.equal(concept.introducedIn.unity, undefined, id);
+    assert.ok(!Object.values(concept.introducedIn).some((page) => associate.has(page)), `${id} は C# アソシエイトで学ばない`);
+    assert.ok(reason.trim(), id);
+  }
 });
 
 test('the real courses link associate to professional to expert', () => {

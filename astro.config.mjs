@@ -3,6 +3,7 @@ import { unified } from '@astrojs/markdown-remark';
 import starlight from '@astrojs/starlight';
 import { paths } from './src/lib/paths.mjs';
 import { tiers } from './src/data/tiers.mjs';
+import { tierFamily } from './src/lib/tier-model.mjs';
 import { remarkCourseCheckpoint } from './tools/remark-course-checkpoint.mjs';
 import { excludeAIAnswers } from './src/lib/ai/exclude-answers.mjs';
 import { remarkConceptRecaps } from './tools/remark-concept-recaps.mjs';
@@ -45,7 +46,8 @@ export default defineConfig({
       locales: { root: { label: '日本語', lang: 'ja' } },
       sidebar: [
         { label: '毎日5問の C#', slug: 'drill' },
-        { label: '3つのコース', items: tiers.map(({ slug, title }) => ({ label: title, slug })) },
+        // Unity 版のコース(任意)は、入口ページを足すときに小グループとして加えます(Issue #128)。
+        { label: '3つのコース', items: tiers.filter((tier) => tierFamily(tier) === 'csharp').map(({ slug, title }) => ({ label: title, slug })) },
         ...[...paths.filter(({ slug }) => slug === 'course'), ...paths.filter(({ slug }) => slug !== 'course')]
           .map(({ slug, title }) => ({ label: title, collapsed: true, items: [{ autogenerate: { directory: slug } }] })),
         { label: '知識マップ', slug: 'map' },

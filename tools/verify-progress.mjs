@@ -27,13 +27,14 @@ const seed = {
   quizzes: { legacyQuiz: 2 },
   problems: { 'course-w0-umbrella-tag': true },
 };
+// The home page shows a card for each C# course, never a Unity one. Only the C# courses
+// have entrance pages for now; the Unity courses get theirs in a later PR (Issue #128).
+const homeTiers = tiers.filter((tier) => tierFamily(tier) === 'csharp');
 // The course pages, read from the content files rather than from the rendered page.
 const tierIds = (() => {
   const columns = buildProgressColumns(loadEntries(root), ({ id }) => id);
-  return new Map(tiers.map((tier) => [tier.slug, tierPages(tier, columns).map(({ id }) => id)]));
+  return new Map(homeTiers.map((tier) => [tier.slug, tierPages(tier, columns).map(({ id }) => id)]));
 })();
-// The home page shows a card for each C# course, never a Unity one.
-const homeTiers = tiers.filter((tier) => tierFamily(tier) === 'csharp');
 let passed = 0;
 let imageCount = 0;
 
@@ -151,7 +152,7 @@ async function runViewport(browser, site, counts, width, theme, state) {
       assert.ok((await page.locator('[data-resume]').getAttribute('href')).endsWith(`${expected}/`));
     });
 
-    for (const tier of tiers) {
+    for (const tier of homeTiers) {
       await goto(tier.slug);
       await check(`${prefix} ${tier.slug} entrance shows the bar, the next lesson and the step map`, async () => {
         const ids = tierIds.get(tier.slug);
@@ -411,8 +412,8 @@ async function runStorageChecks(browser, site) {
           assert.match(await complete.innerText(), /修了しました/);
           assert.equal(await status.locator('[data-tier-resume]').isVisible(), false);
           assert.deepEqual(await status.locator('progress').evaluate((bar) => [bar.value, bar.max]), [ids.length, ids.length]);
-          const index = tiers.findIndex((tier) => tier.slug === slug);
-          const nextTier = tiers[index + 1];
+          const index = homeTiers.findIndex((tier) => tier.slug === slug);
+          const nextTier = homeTiers[index + 1];
           const href = await complete.locator('a').getAttribute('href');
           assert.ok(href.endsWith(nextTier ? `/${nextTier.slug}/` : '/map/'), `${slug} completion link ${href}`);
           if (nextTier) assert.match(await complete.locator('a').innerText(), new RegExp(nextTier.title));

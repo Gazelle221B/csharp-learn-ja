@@ -6,8 +6,8 @@ import { slug as githubSlug } from 'github-slugger';
 import { concepts } from '../src/data/concepts.mjs';
 import { tiers } from '../src/data/tiers.mjs';
 import { buildProgressColumns } from '../src/lib/reading-order.mjs';
-import { tierSteps, validateTiers } from '../src/lib/tier-model.mjs';
-import { loadLessons, scanLesson } from './check-concepts.mjs';
+import { tierFamily, tierPages, tierSteps, validateTiers } from '../src/lib/tier-model.mjs';
+import { conceptStatus, lessonPositions, loadLessons, scanLesson } from './check-concepts.mjs';
 import { isMain } from './is-main.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -98,12 +98,120 @@ export function tierConceptStatus(concept, slug, index, positions) {
 }
 
 /**
- * Checks the course data and, with the courses joined in order, finds code that uses a
- * concept before the courses teach it.
- * @param {{ list?: import('../src/data/tiers.mjs').Tier[], columns: import('../src/lib/reading-order.mjs').ProgressColumns,
- *   ordered: Record<string, any[]>, registry?: any[], minutes?: Map<string, number> }} input
+ * C# の概念のうち、C# アソシエイトでは学ばないのに Unity 版の回が使うもの(Issue #128 の追補)。
+ * どれも C# の `advanced` で学ぶ概念です。Unity 版の教材を書き足すまでの「足りない所」として、
+ * 理由と一緒にここに置きます。ここにない概念を Unity の回が使い始めたら、`check:tiers` が止めます。
+ * キーは src/data/concepts.mjs の概念 id です。
+ * @type {Record<string, string>}
  */
-export function checkTiers({ list = tiers, columns, ordered, registry = concepts, minutes = new Map() }) {
+export const unityCsharpAllowlist = {
+  'date-and-time-types': '日付と時刻の型。`unity/basics/01` の時計で使い、その回の本文で説明している。',
+  'preprocessor-if': '`#define`・`#if`。完成版のコードの `#if UNITY_EDITOR`(説明なし)と、シェーダーの `#if` だけ。',
+  'bit-converter': '`BitConverter`。`unity/object-management/01` の演習の初期コードと解答例だけ。',
+  'struct-layout': '`StructLayout`。Procedural Meshes と Pseudorandom Surfaces で使い、`unity/procedural-meshes/01` で1か所説明している。',
+  span: '`Span<T>`。`unity/prototypes/05` だけ。本文が `/advanced/01-span/` で学んだと書いてリンクしている。',
+  stackalloc: '`stackalloc`。`unity/prototypes/05` だけ。`Span<T>` と同じく `/advanced/01-span/` へリンクしている。',
+  'readonly-span': '`ReadOnlySpan<T>`。`unity/prototypes/05` だけ。`Span<T>` と同じく `/advanced/01-span/` へリンクしている。',
+  'dispose-pattern': '`Dispose(bool)`。Custom SRP の全回と、Rendering・Advanced Rendering の一部の、完成版のコードだけ。',
+};
+
+/**
+ * The courses of other families that a course leans on, found by following `requires`.
+ * @param {import('../src/data/tiers.mjs').Tier} tier @param {import('../src/data/tiers.mjs').Tier[]} list
+ */
+export function requiredOutsideFamily(tier, list) {
+  const found = [];
+  const seen = new Set([tier.slug]);
+  let current = tier;
+  while (current?.requires !== undefined && !seen.has(current.requires)) {
+    seen.add(current.requires);
+    current = list.find(({ slug }) => slug === current.requires);
+    if (current && tierFamily(current) !== tierFamily(tier)) found.push(current);
+  }
+  return found;
+}
+
+/**
+ * The C# concepts: taught on a path, and not taught again inside Unity. check:concepts never
+ * looks at these on Unity pages, so the Unity courses check them against the C# course instead.
+ */
+function isCsharpConcept(concept) {
+  return concept.introducedIn.path !== undefined && concept.introducedIn.unity === undefined;
+}
+
+/**
+ * The three Unity checks of Issue #128:
+ * 1. the Unity courses joined in order are the Unity column of the reading order,
+ * 2. inside Unity, no code runs ahead of the Unity page that teaches it (the rule of
+ *    `check:concepts -- --strict`, `conceptStatus` on the Unity track),
+ * 3. a C# concept that a Unity lesson uses is taught in the C# course it requires,
+ *    or is on the allowlist.
+ */
+function checkUnityTiers({ list, columns, ordered, registry, allowlist, lessons, errors, findings }) {
+  const unityTiers = list.filter((tier) => tierFamily(tier) === 'unity');
+  const sequence = unityTiers.flatMap((tier) => tierPages(tier, columns).map(({ id }) => ({ id, tier })));
+  const joined = sequence.map(({ id }) => id);
+  const column = columns.unity.map(({ id }) => id);
+  const differs = joined.findIndex((id, index) => id !== column[index]);
+  const at = differs >= 0 ? differs : joined.length === column.length ? -1 : Math.min(joined.length, column.length);
+  if (at >= 0) {
+    errors.push(`Unity 版の段をつないだ並び(${joined.length} 回)が、Unity の読む順(${column.length} 回)と違います。`
+      + `${at + 1} 回目: ${joined[at] ?? 'なし'} / 読む順は ${column[at] ?? 'なし'}`);
+  }
+  for (const id of Object.keys(allowlist)) {
+    const concept = registry.find((item) => item.id === id);
+    if (!concept) errors.push(`Unity 版の C# の一覧の概念が見つかりません: ${id}`);
+    else if (!isCsharpConcept(concept)) errors.push(`Unity 版の C# の一覧に、C# の概念ではないものがあります: ${id}`);
+    if (!allowlist[id]?.trim()) errors.push(`Unity 版の C# の一覧の ${id} に理由が必要です。`);
+  }
+  const positions = lessonPositions(ordered);
+  const cache = new Map();
+  const allowed = new Map();
+  for (const { id, tier } of sequence) {
+    const lesson = lessons.get(id);
+    if (!lesson) {
+      errors.push(`${tier.slug}: 概念を調べるページが見つかりません: ${id}`);
+      continue;
+    }
+    const taught = new Set(requiredOutsideFamily(tier, list).flatMap((item) => tierPages(item, columns).map((page) => page.id)));
+    const applicable = registry.flatMap((concept) => {
+      if (isCsharpConcept(concept)) {
+        if (Object.values(concept.introducedIn).some((target) => taught.has(target))) return [];
+        const status = Object.hasOwn(allowlist, concept.id) ? 'allowed' : 'outside-required';
+        return [{ concept, result: { status, target: concept.introducedIn.path } }];
+      }
+      const result = positions.unity?.has(id) ? conceptStatus(concept, id, 'unity', positions) : null;
+      return result ? [{ concept, result }] : [];
+    });
+    for (const entry of scanLesson(lesson.page, lesson.track, applicable, cache).findings) {
+      if (entry.status !== 'allowed') {
+        findings.push({ ...entry, tier: tier.slug });
+        continue;
+      }
+      const tally = allowed.get(entry.concept) ?? { concept: entry.concept, name: entry.name, pages: new Set(), lines: 0 };
+      tally.pages.add(id);
+      tally.lines += 1;
+      allowed.set(entry.concept, tally);
+    }
+  }
+  return {
+    pages: joined.length, column: column.length, matches: at < 0,
+    allowed: Object.entries(allowlist).map(([concept, reason]) => {
+      const tally = allowed.get(concept);
+      return { concept, name: tally?.name ?? registry.find((item) => item.id === concept)?.name ?? concept,
+        pages: tally?.pages.size ?? 0, lines: tally?.lines ?? 0, reason };
+    }),
+  };
+}
+
+/**
+ * Checks the course data and, with the courses joined in order, finds code that uses a
+ * concept before the courses teach it. The C# courses are read one after another; the Unity
+ * courses get the three checks of `checkUnityTiers`.
+ * @param {{ list?: import('../src/data/tiers.mjs').Tier[], columns: import('../src/lib/reading-order.mjs').ProgressColumns,
+ *   ordered: Record<string, any[]>, registry?: any[], minutes?: Map<string, number>, allowlist?: Record<string, string> }} input
+ */
+export function checkTiers({ list = tiers, columns, ordered, registry = concepts, minutes = new Map(), allowlist = unityCsharpAllowlist }) {
   const errors = validateTiers(list, columns);
   const lessons = new Map(Object.entries(ordered).flatMap(([track, pages]) =>
     pages.map((page) => [page.slug, { page, track }])));
@@ -118,9 +226,11 @@ export function checkTiers({ list = tiers, columns, ordered, registry = concepts
     };
   });
   const findings = [];
-  const families = [...new Set(list.map((tier) => tier.family ?? 'csharp'))];
+  const unity = list.some((tier) => tierFamily(tier) === 'unity')
+    ? checkUnityTiers({ list, columns, ordered, registry, allowlist, lessons, errors, findings }) : undefined;
+  const families = [...new Set(list.map(tierFamily))].filter((family) => family !== 'unity');
   for (const family of families) {
-    const sequence = list.filter((tier) => (tier.family ?? 'csharp') === family)
+    const sequence = list.filter((tier) => tierFamily(tier) === family)
       .flatMap((tier) => tierSteps(tier, columns).flatMap(({ pages }) =>
         pages.map(({ id }) => ({ id, tier: tier.slug }))));
     const positions = new Map();
@@ -140,20 +250,35 @@ export function checkTiers({ list = tiers, columns, ordered, registry = concepts
         .map((entry) => ({ ...entry, tier })));
     }
   }
-  return { errors, summary, findings };
+  return { errors, summary, findings, ...(unity && { unity }) };
 }
 
 /** @param {ReturnType<typeof checkTiers>} report */
-export function renderTierReport({ errors, summary, findings }) {
-  const lines = ['# 3つのコースの検査', ''];
+export function renderTierReport({ errors, summary, findings, unity }) {
+  const lines = ['# コースの検査', ''];
   for (const tier of summary) {
     lines.push(`## ${tier.title}(${tier.pages} 回・${tier.minutes} 分)`, '', '| 段 | 回 | 分 |', '| --- | ---: | ---: |');
     for (const step of tier.steps) lines.push(`| ${step.title} | ${step.pages} | ${step.minutes} |`);
     lines.push('');
   }
   lines.push('## データ', '', errors.length ? errors.map((error) => `- ${error}`).join('\n') : '問題なし。', '');
+  if (unity) {
+    lines.push('## Unity 版の並び', '', unity.matches
+      ? `Unity 版の段をつないだ ${unity.pages} 回は、Unity の読む順の ${unity.column} 回と一致します。`
+      : `Unity 版の段をつないだ ${unity.pages} 回が、Unity の読む順の ${unity.column} 回と違います(データの欄)。`, '');
+    const pages = unity.allowed.reduce((sum, item) => sum + item.pages, 0);
+    const used = unity.allowed.filter((item) => item.pages > 0).length;
+    lines.push(`## Unity 版が使う、C# アソシエイトの外の概念(一覧の ${unity.allowed.length} 概念のうち ${used} 概念・延べ ${pages} 回)`, '',
+      '一覧は `tools/check-tiers.mjs` の `unityCsharpAllowlist`。一覧の外の概念は、下の先取りの欄に出ます。', '',
+      '| 概念 | 回 | か所 | 一覧に入れた理由 |', '| --- | ---: | ---: | --- |');
+    for (const item of unity.allowed) lines.push(`| ${item.name} | ${item.pages} | ${item.lines} | ${item.reason.replaceAll('|', '\\|')} |`);
+    lines.push('');
+  }
   lines.push(`## コースの順に読んだときの先取り(${findings.length} 件)`, '');
-  const labels = { early: '先取り', 'missing-track': 'コースの外で学ぶ', untaught: 'どこでも学ばない' };
+  const labels = {
+    early: '先取り', 'missing-track': 'コースの外で学ぶ', untaught: 'どこでも学ばない',
+    'outside-required': '前提の C# のコースで学ばず、一覧にもない',
+  };
   if (!findings.length) lines.push('該当なし。');
   for (const entry of findings) {
     const target = entry.target ? ` → \`${entry.target}\`` : '';

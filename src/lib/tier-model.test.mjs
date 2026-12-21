@@ -114,6 +114,16 @@ test('validation finds missing paths and pages, overlaps, and bad requires', () 
     { slug: 'b', title: 'B', goal: 'g', steps: [{ title: '重なり', pages: ['get-started/01-a'] }] },
     { slug: 'b', title: '', goal: '', steps: [] },
   ];
+  // A C# course never leans on a Unity course, and a family must be one the site knows.
+  const families = [
+    list[2],
+    { slug: 'c', title: 'C', goal: 'g', requires: 'unity-first', steps: [{ path: 'oop' }] },
+    { slug: 'd', title: 'D', goal: 'g', family: 'python', steps: [{ path: 'oop-extra' }] },
+  ];
+  assert.deepEqual(validateTiers(families, columns), [
+    'c は C# のコースなので、requires に C# 以外のコースは置けません: unity-first',
+    'd の family は csharp か unity です: python',
+  ]);
   assert.deepEqual(validateTiers(broken, columns), [
     'a の requires は、前に並ぶコースを指します: b',
     'a / nowhere: 回が見つかりません: nowhere',

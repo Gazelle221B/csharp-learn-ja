@@ -101,7 +101,7 @@ C# の実行はブラウザ内で完結します。ネットワーク、Unity �
 - **修了**は、そのコースの全ての回が「完了」になったときです。サイドバーの ✓ と同じ数え方(`cslearn:v1` の `modules`)で、知識チェックの正解は求めません。
 - 修了の印は保存しません。開くたびに数え直します。回が増えたときは修了の表示が消え、追加された回を完了すると、再び修了になります。記録は消えません。
 - 入口ページは `/associate/`・`/professional/`・`/expert/` です。道のりの図、進み具合の棒と「続きから」、段の地図(`PathLessonMap` の `tier`)、修了の決まりを並べます。棒と「続きから」は `TierStatus` が出します。
-- `npm run check:tiers` が、パスと借りた講義が実在すること、借りるのが講義か学習パスの回(課題ではない)であること、段どうしが重ならないこと、3コースを順につないだ並びで先取りが 0 件であることを確かめます。
+- `npm run check:tiers` が、パスと借りた講義が実在すること、借りるのが講義か学習パスの回(課題ではない)であること、段どうしが重ならないこと、3コースを順につないだ並びで先取りが 0 件であることを確かめます。Unity 版の3つの検査は下の節にあります。
 
 ### アソシエイトコース(44 回・約 28 時間)
 
@@ -145,6 +145,56 @@ C# の実行はブラウザ内で完結します。ネットワーク、Unity �
 | 教材 | 理由 |
 | --- | --- |
 | 入門コースの残り(講義・課題・最終課題) | アソシエイトと同じ範囲の別の道。二重に課さない |
-| `game-patterns`・`geometry`・`unity-studio`・`shared-worlds`・Unity | Unity の画面や Unity Basics が前提。任意の教材として残す |
+| `game-patterns`・`geometry`・`unity-studio`・`shared-worlds`・Unity | Unity の画面や Unity Basics が前提。任意の教材として残す。Unity のシリーズは下の「Unity 版の3つのコース(任意)」にまとめる |
 | `simulation` | 3コースのゴールから外れる。任意の教材として残す |
 | 毎日5問、リファレンス | 練習と辞書。修了には数えない |
+
+## Unity 版の3つのコース(任意)
+
+Unity の 15 シリーズ・150 回を、サイドバーの順のまま Object Management の後と Tower Defense の後で切った3つのコースです。教材は足しません。データは C# の3コースと同じ [コースの一覧](../src/data/tiers.mjs) に `family: 'unity'` で置き、設計は Issue #128 の追補「Unity 版の3コース(任意)」にあります。
+
+- 任意のコースです。C# の3コースの修了には数えません。6つのコースでページは重ならないので、C# の修了と Unity の修了は互いに影響しません。
+- 前提は3つとも C# アソシエイトコースです。データでは Unity アソシエイトが C# アソシエイトを、その先が1つ前の Unity のコースを `requires` で指します。鍵は掛けません。
+- 修了の数え方は C# の3コースと同じです(`cslearn:v1` の `modules`)。新しい保存はありません。
+- 1つのシリーズは、1つの段にまるごと入ります。15 シリーズが、どれか1つの段に入ります。
+- 入口ページ・トップの帯・サイドバーの小グループ・「ここまでの整理」の1行は、まだ出しません(Issue #128 の PR 5)。
+- `npm run check:tiers` が、次の3つも確かめます。
+  - 3つのコースを順につないだ 150 回が、Unity の読む順(`buildProgressColumns` の Unity の列)と同じであること。
+  - Unity の中で、学ぶ回より前にコードで使う概念が 0 件であること(`check:concepts -- --strict` と同じ決まり)。
+  - Unity の回が使う C# の概念が、C# アソシエイトで学ぶものか、`tools/check-tiers.mjs` の一覧(`unityCsharpAllowlist`)にあるものだけであること。一覧は理由つきで、今は 8 概念・延べ 76 回です。
+
+### Unity アソシエイトコース(30 回・約 41 時間)
+
+対象は C# アソシエイトコースを終え、Unity 6 と Unity Hub を用意できる人です。物を置いてスクリプトで動かし、球を操作し、作った物を保存して場面を切り替えられるようになります。
+
+| 段 | 中身 | 回 | 分 |
+| --- | --- | ---: | ---: |
+| 1 | `unity/basics` Basics | 7 | 470 |
+| 2 | `unity/movement` Movement | 11 | 865 |
+| 3 | `unity/object-management` Object Management | 12 | 1100 |
+
+### Unity プロフェッショナルコース(36 回・約 59 時間)
+
+前提は Unity アソシエイトコースです。形と模様をコードで作り、遊べる小さなゲームを1本ずつ仕上げられるようになります。
+
+| 段 | 中身 | 回 | 分 |
+| --- | --- | ---: | ---: |
+| 1 | `unity/procedural-meshes` Procedural Meshes | 10 | 825 |
+| 2 | `unity/pseudorandom-noise` 疑似乱数ノイズ | 7 | 605 |
+| 3 | `unity/pseudorandom-surfaces` 疑似乱数サーフェス | 6 | 610 |
+| 4 | `unity/prototypes` Prototypes | 7 | 785 |
+| 5 | `unity/tower-defense` Tower Defense | 6 | 730 |
+
+### Unity エキスパートコース(84 回・約 177 時間)
+
+前提は Unity プロフェッショナルコースです。画面を描く手順を自分のコードで組み、六角形の地図のゲームを最後まで育てられるようになります。Custom SRP だけは別のテンプレート(3D Built-In)で始めます。
+
+| 段 | 中身 | 回 | 分 |
+| --- | --- | ---: | ---: |
+| 1 | `unity/flow` Flow | 4 | 440 |
+| 2 | `unity/custom-srp` Custom SRP | 17 | 2745 |
+| 3 | `unity/hex-map` Hex Map | 27 | 4220 |
+| 4 | `unity/mesh-basics` Mesh Basics | 4 | 350 |
+| 5 | `unity/marching-squares` Marching Squares | 5 | 490 |
+| 6 | `unity/rendering` Rendering | 20 | 1780 |
+| 7 | `unity/advanced-rendering` Advanced Rendering | 7 | 565 |
