@@ -1,0 +1,38 @@
+---
+title: Unity アソシエイトコース
+description: C# のアソシエイトコースを終えた人向けの、任意のコースです。Unity 6 で物を置いてスクリプトで動かし、球を操作し、作った物を保存して場面を切り替えます。
+prev: false
+next: false
+tldr:
+  - '🎯 物を置いて動かし、作った物を保存できるようになる!'
+  - '💡 Unity の3つのシリーズを、サイドバーと同じ順に進む'
+  - '⚠️ 先に C# のアソシエイトコースを終え、Unity 6 を用意しよう'
+---
+import { PathLessonMap, TierStatus } from '../../components';
+import ConceptDiagram from '../../components/ConceptDiagram.astro';
+import { tierRoadmap } from '../../lib/tier-roadmap.mjs';
+
+Unity 6 で作りながら進むコースです。Unity の3つのシリーズを、サイドバーと同じ順に3つの段に並べました。
+
+終えると、ゲームの中に物を置き、C# のコード(スクリプト)で動かせます。手元の操作で球を転がし、作った物を保存して読み戻し、場面を切り替えられます。
+
+<ConceptDiagram diagram={tierRoadmap('unity-associate')} />
+
+<TierStatus tier="unity-associate" />
+
+## 進む順番
+
+<PathLessonMap tier="unity-associate" />
+
+## 修了の決まり
+
+- 全ての回で「このモジュールを完了にする」を押すと修了です。サイドバーの ✓ と同じ数え方で、知識チェックの点数は数えません。
+- 修了の印は保存しません。開くたびに数え直すので、回が増えたときは修了の表示が消え、追加された回を完了すると、再び修了になります。記録は消えません。
+- このコースの修了と C# の3コースの修了は、互いに影響しません。
+
+## 前提とほかの教材
+
+- 前提は C# の[アソシエイトコース](/associate/)です。順番の決まりはないので、どの回からでも開けます。
+- 手元のパソコンに [Unity Hub](https://unity.com/download) と Unity 6(6000.0 LTS 以降)が要ります。
+- 新しい作品は、Unity Hub で選ぶひな型(テンプレート)のうち **Universal 3D** から作ります。用意の仕方は [Unity で学ぶ C#](/unity/) にあります。
+- あわせて読む: [ゲームに使うベクトルと図形](/geometry/)と[ゲームプログラミングのパターン](/game-patterns/)。どちらもブラウザで試せて、修了には数えません。

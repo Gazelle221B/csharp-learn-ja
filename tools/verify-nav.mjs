@@ -6,6 +6,10 @@ import { chromium } from 'playwright';
 import { conceptRecaps } from '../src/data/concept-recaps.mjs';
 import { concepts } from '../src/data/concepts.mjs';
 import { startStaticServer } from './static-server.mjs';
+import { tiers } from '../src/data/tiers.mjs';
+import { buildProgressColumns } from '../src/lib/reading-order.mjs';
+import { seriesName, stepPages, tierFamily } from '../src/lib/tier-model.mjs';
+import { loadEntries } from './check-tiers.mjs';
 
 const shots = process.env.NAV_SCREENSHOTS_DIR || path.join(os.tmpdir(), 'csharp-learn-shots-nav');
 const dist = new URL('../dist/', import.meta.url);
@@ -845,6 +849,28 @@ const tierLines = [
   { id: 'course/week7', text: /エキスパートコースで読んでいる人は、次は発展「.+」へ。$/, href: '/advanced/01-span/' },
 ];
 
+// The Unity courses (optional), read from the content files: every series end but the very last
+// names the next series by its own name and its first lesson, or else the next Unity course.
+const unityTiers = tiers.filter((tier) => tierFamily(tier) === 'unity');
+const { unityLines, lastUnityPage } = (() => {
+  const entries = loadEntries();
+  const columns = buildProgressColumns(entries, ({ id }) => id);
+  const title = new Map(entries.map(({ id, data }) => [id, data.title]));
+  const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const lines = unityTiers.flatMap((tier, tierIndex) => tier.steps.flatMap((step, index) => {
+    const end = stepPages(step, columns).at(-1).id;
+    const following = tier.steps[index + 1];
+    if (following) {
+      const first = stepPages(following, columns)[0].id;
+      const label = `${seriesName(title.get(following.path))}「${title.get(first)}」`;
+      return [{ id: end, text: new RegExp(`${escape(tier.title)}の次: ${escape(label)}$`), href: `/${first}/` }];
+    }
+    const nextTier = unityTiers[tierIndex + 1];
+    return nextTier ? [{ id: end, text: new RegExp(`${escape(tier.title)}の次: ${escape(nextTier.title)}$`), href: `/${nextTier.slug}/` }] : [];
+  }));
+  return { unityLines: lines, lastUnityPage: stepPages(unityTiers.at(-1).steps.at(-1), columns).at(-1).id };
+})();
+
 async function checkTierGuidance(browser, site, width, theme) {
   const prefix = `${width}-${theme}`;
   const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: theme, reducedMotion: 'reduce' });
@@ -890,7 +916,42 @@ async function checkTierGuidance(browser, site, width, theme) {
       await page.waitForLoadState('networkidle');
       await noTicket(page);
     });
-    for (const { id, text, href } of tierLines) {
+    await check(`${prefix} a lesson opened from a Unity course entrance offers the way back to that course`, async () => {
+      for (const tier of unityTiers) {
+        await open(tier.slug, { fresh: true });
+        await noTicket(page);
+        assert.equal((await page.locator('[data-tier-optional]').innerText()).trim(), '任意のコースです。C# の3コースの修了には数えません。');
+        const resume = page.locator('[data-tier-status] [data-tier-next]');
+        const target = new URL(await resume.getAttribute('href'), site.url).pathname;
+        await resume.click();
+        await page.waitForURL((url) => url.pathname === target);
+        await page.locator('[data-return-ticket]').waitFor({ state: 'visible' });
+        assert.equal((await page.locator('[data-return-label]').innerText()).trim(), tier.title);
+        assert.equal(await page.locator('[data-return-link]').getAttribute('title'), `${tier.title}の続きに戻る`);
+        const box = await page.locator('[data-return-link]').boundingBox();
+        assert.ok(box.height >= 48 && box.width >= 48, `${tier.slug} return ticket ${box.width} x ${box.height}`);
+        if (tier === unityTiers[0]) await screenshot(page, `${prefix}-unity-tier-return-ticket`);
+        else await noOverflow(page, `${prefix} ${tier.slug} return ticket`);
+        await page.locator('[data-return-link]').click();
+        await page.waitForURL((url) => url.pathname.endsWith(`/${tier.slug}/`));
+        await noTicket(page);
+      }
+    });
+    await check(`${prefix} the Unity overview starts with one line to the three Unity courses`, async () => {
+      await open('unity', { fresh: true });
+      const line = page.locator('[data-unity-tiers-line]');
+      assert.match(await line.innerText(), /3段で進む任意のコース/);
+      assert.ok(await line.evaluate((element) => !element.previousElementSibling), 'the line comes first in the body');
+      const links = line.locator('a');
+      assert.deepEqual(await links.evaluateAll((items) => items.map((item) => new URL(item.href).pathname.split('/').filter(Boolean).at(-1))),
+        unityTiers.map(({ slug }) => slug));
+      for (const box of await links.evaluateAll((items) => items.map((item) => item.getBoundingClientRect().toJSON()))) {
+        assert.ok(box.height >= 48 && box.width >= 48, `Unity overview link ${box.width} x ${box.height}`);
+      }
+      await noOverflow(page, `${prefix} unity overview`);
+    });
+    assert.equal(unityLines.length, 14);
+    for (const { id, text, href } of [...tierLines, ...unityLines]) {
       await check(`${prefix} ${id} tells course readers where to go next`, async () => {
         await open(id, { fresh: true });
         const lines = page.locator('[data-checkpoint] [data-tier-next-step]');
@@ -931,7 +992,8 @@ async function checkTierGuidance(browser, site, width, theme) {
     });
     await check(`${prefix} lessons inside a path and the last page of the last course have no course line`, async () => {
       // The last two still show the box itself: only the course line is left out.
-      for (const id of ['get-started/06-operators', 'simulation', 'course/week5', 'missing-semester/12-beyond-code']) {
+      for (const id of ['get-started/06-operators', 'simulation', 'course/week5', 'missing-semester/12-beyond-code',
+        'unity/basics/01-game-objects-and-scripts', lastUnityPage]) {
         await open(id);
         assert.equal(await page.locator('[data-tier-next-step]').count(), 0, id);
       }

@@ -1,0 +1,37 @@
+---
+title: Unity エキスパートコース
+description: Unity プロフェッショナルコースを終えた人向けの、任意のコースです。画面を描く手順を自分のコードで組み、六角形の地図のゲームを最後まで育てます。
+prev: false
+next: false
+tldr:
+  - '🎯 画面を描く手順を組み、六角形の地図のゲームを育てられる!'
+  - '💡 長いコースなので、段ごとの「済」を区切りにする'
+  - '⚠️ Custom SRP の段だけ、別のひな型から始める'
+---
+import { PathLessonMap, TierStatus } from '../../components';
+import ConceptDiagram from '../../components/ConceptDiagram.astro';
+import { tierRoadmap } from '../../lib/tier-roadmap.mjs';
+
+Unity プロフェッショナルコースを終えた人向けのコースです。Unity の7つのシリーズを、サイドバーと同じ順に7つの段に並べました。
+
+終えると、何をどの順番で画面に描くかを自分のコードで決め、光と影や水の見た目を作れます。六角形のマスを並べた地図に、川や道、動く駒を足し、遊べるゲームを最後まで育てられます。
+
+<ConceptDiagram diagram={tierRoadmap('unity-expert')} />
+
+<TierStatus tier="unity-expert" />
+
+## 進む順番
+
+<PathLessonMap tier="unity-expert" />
+
+## 修了の決まり
+
+- 全ての回で「このモジュールを完了にする」を押すと修了です。サイドバーの ✓ と同じ数え方で、知識チェックの点数は数えません。
+- 修了の印は保存しません。開くたびに数え直すので、回が増えたときは修了の表示が消え、追加された回を完了すると、再び修了になります。記録は消えません。
+- このコースの修了と C# の3コースの修了は、互いに影響しません。
+- 全部で長い時間がかかります。上の地図で段ごとに付く「済」を、区切りの目印にしてください。
+
+## 前提とほかの教材
+
+- 前提は [Unity プロフェッショナルコース](/unity-professional/)です。使う C# は、C# の[アソシエイトコース](/associate/)で学ぶ範囲です。順番の決まりはないので、どの回からでも開けます。
+- 新しい作品は **Universal 3D** のひな型から作ります。段2の Custom SRP だけは **3D (Built-In Render Pipeline)** のひな型から始めます。画面を描く手順を、何も入っていない所から自分のコードで組むためです。

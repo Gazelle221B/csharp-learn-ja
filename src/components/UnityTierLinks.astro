@@ -1,0 +1,123 @@
+---
+import { getCollection } from 'astro:content';
+import { tiers } from '../data/tiers.mjs';
+import { tierFamily, tierLinkNote, tierPages } from '../lib/tier-model.mjs';
+import { getProgressColumns } from '../lib/progress-pages';
+import { pageHref } from '../lib/page-href';
+
+// The links to the optional Unity courses (Issue #128).
+// - `band`: the thin band under the C# course cards on the home page. Each link has a note:
+//   its size before the reader starts it, and how far the reader has come after that.
+// - `line`: one line at the top of the Unity overview, with the three links only.
+interface Props { variant: 'band' | 'line' }
+const { variant } = Astro.props;
+const columns = await getProgressColumns();
+const entries = new Map((await getCollection('docs')).map((entry) => [entry.id, entry]));
+const links = tiers.filter((tier) => tierFamily(tier) === 'unity').map((tier) => {
+  const pages = tierPages(tier, columns).map(({ id, key }) => ({ id, key }));
+  const minutes = pages.reduce((sum, { id }) => sum + (entries.get(id)?.data.module?.minutes ?? 0), 0);
+  return { tier, pages, minutes, note: tierLinkNote({ done: 0, total: pages.length }, minutes) };
+});
+---
+{variant === 'band' ? (
+  <nav class="unity-tiers" data-unity-tiers aria-labelledby="unity-tiers-title">
+    <p class="unity-tiers-head">
+      <strong id="unity-tiers-title">Unity 版(任意)</strong>
+      <span>アソシエイトコースの後に、Unity 6 で作りながら進むコースです。C# の3コースの修了には数えません。</span>
+    </p>
+    <ul class="unity-tiers-list" role="list">
+      {links.map(({ tier, pages, minutes, note }) => (
+        <li>
+          <a href={pageHref(tier.slug)} data-unity-tier={tier.slug} data-pages={JSON.stringify(pages)} data-minutes={minutes}>
+            <span class="unity-tier-name">{tier.title}</span>
+            <span class="unity-tier-note" data-unity-tier-note>{note}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+) : (
+  <p class="unity-tiers-line" data-unity-tiers-line>
+    <span aria-hidden="true">🎓 </span>決まった順に進みたいときは、3段で進む任意のコースがあります:
+    {links.map(({ tier }, index) => (
+      <Fragment>{index > 0 && '・'}<a href={pageHref(tier.slug)}>{tier.title}</a></Fragment>
+    ))}
+  </p>
+)}
+
+<script>
+  import { onProgressChange, readProgress } from '../lib/progress';
+  import { tierLinkNote, tierState } from '../lib/tier-model.mjs';
+
+  const links = Array.from(document.querySelectorAll<HTMLElement>('[data-unity-tier]'), (link) => ({
+    pages: JSON.parse(link.dataset.pages ?? '[]') as { id: string, key?: string }[],
+    minutes: Number(link.dataset.minutes ?? 0),
+    note: link.querySelector<HTMLElement>('[data-unity-tier-note]')!,
+  }));
+
+  const update = () => {
+    const progress = readProgress();
+    for (const { pages, minutes, note } of links) note.textContent = tierLinkNote(tierState(pages, progress), minutes);
+  };
+  if (links.length) {
+    update();
+    onProgressChange(update);
+  }
+</script>
+
+<style>
+  .unity-tiers {
+    margin-block: 1.25rem 0;
+    padding: .65rem clamp(.65rem, 2vw, 1rem);
+    border: 1px solid var(--learn-border);
+    border-radius: .85rem;
+    background: var(--learn-surface);
+  }
+  :global(.sl-markdown-content) .unity-tiers > * { margin-block: 0; }
+  .unity-tiers-head { font-size: .9375rem; line-height: 1.6; }
+  .unity-tiers-head strong { margin-inline-end: .5rem; }
+  :global(.sl-markdown-content) .unity-tiers-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: .5rem;
+    margin-block-start: .5rem;
+    padding: 0;
+    list-style: none;
+  }
+  :global(.sl-markdown-content) .unity-tiers-list li { margin: 0; }
+  .unity-tiers-list a {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .1rem .75rem;
+    box-sizing: border-box;
+    min-block-size: 48px;
+    block-size: 100%;
+    padding: .45rem .75rem;
+    border: 1px solid var(--learn-border);
+    border-radius: .5rem;
+    background: var(--sl-color-bg);
+    font-weight: 650;
+    overflow-wrap: anywhere;
+    text-decoration: none;
+  }
+  .unity-tiers-list a:hover .unity-tier-name { text-decoration: underline; }
+  .unity-tiers-list a:focus-visible { outline: 2px solid var(--sl-color-accent); outline-offset: 2px; }
+  .unity-tier-note {
+    color: var(--sl-color-text);
+    font-size: .875rem;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  :global(.sl-markdown-content) .unity-tiers-line { max-inline-size: var(--learn-readable-width); }
+  .unity-tiers-line a {
+    display: inline-block;
+    min-inline-size: 48px;
+    padding: .875rem .25rem;
+    margin-block: -.875rem;
+    font-weight: 650;
+    text-underline-offset: .18em;
+  }
+</style>
