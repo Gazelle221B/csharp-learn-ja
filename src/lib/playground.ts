@@ -10,7 +10,7 @@ import {
 } from './progress';
 import { getRunner, mockEnabled, type RunResult } from './runner';
 import { registerEditor, touchEditor, recordEditorResult } from './ai/editor-context';
-import { attachErrorGuide } from './error-guide-view';
+import { attachErrorGuide, attachRuntimeGuide } from './error-guide-view';
 
 function renderDiff(pre: HTMLElement, diff: DiffLine[]) {
   const lines = diff.map(({ kind, text }) => {
@@ -206,6 +206,7 @@ class CodePlayground extends HTMLElement {
       };
       setOutput('[data-output]', output.stdout || (output.ok ? '（出力なし）' : ''));
       setOutput('[data-errors]', output.stderr);
+      attachRuntimeGuide(result.querySelector<HTMLElement>('[data-errors]')!, output);
       const diagnostics = result.querySelector<HTMLElement>('[data-diagnostics]')!;
       diagnostics.hidden = !output.diagnostics.length;
       const items = output.diagnostics.map((diagnostic) => {

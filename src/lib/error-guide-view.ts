@@ -1,4 +1,4 @@
-import { chooseErrorGuide, learnLink, splitCode } from './error-guide.mjs';
+import { chooseErrorGuide, chooseRuntimeGuide, learnLink, splitCode, stoppedAtText, type GuideContent } from './error-guide.mjs';
 import { pageHref } from './page-href';
 import type { RunResult } from './runner';
 
@@ -31,16 +31,15 @@ function withCode(element: HTMLElement, text: string) {
   return element;
 }
 
-/**
- * 1 件目のエラーの下に、日本語の 1 文と、閉じた「まず確かめる所」を付ける。
- * 表に無い番号なら何もしない。
- */
-export function attachErrorGuide(items: HTMLElement[], diagnostics: RunResult['diagnostics']) {
-  const { reached, titles, here, anchors } = readPageData();
-  const guide = chooseErrorGuide(diagnostics, reached);
-  const item = guide && items[guide.index];
-  if (!guide || !item) return;
+function paragraph(text: string) {
+  const element = document.createElement('p');
+  element.textContent = text;
+  return element;
+}
 
+/** 日本語の 1 文と、閉じた「まず確かめる所」(問いと学ぶページへのリンク)の箱を作る。 */
+function guideBox(guide: GuideContent) {
+  const { titles, here, anchors } = readPageData();
   const box = document.createElement('div');
   box.className = 'error-guide';
   box.dataset.errorGuide = guide.id;
@@ -71,11 +70,31 @@ export function attachErrorGuide(items: HTMLElement[], diagnostics: RunResult['d
     details.append(learn);
   }
   box.append(details);
+  return box;
+}
 
-  if (guide.more) {
-    const more = document.createElement('p');
-    more.textContent = '1つ目を直して、もう一度実行します。';
-    box.append(more);
-  }
+/**
+ * 1 件目のエラーの下に、日本語の 1 文と、閉じた「まず確かめる所」を付ける。
+ * 表に無い番号なら何もしない。
+ */
+export function attachErrorGuide(items: HTMLElement[], diagnostics: RunResult['diagnostics']) {
+  const guide = chooseErrorGuide(diagnostics, readPageData().reached);
+  const item = guide && items[guide.index];
+  if (!guide || !item) return;
+  const box = guideBox(guide);
+  if (guide.more) box.append(paragraph('1つ目を直して、もう一度実行します。'));
   item.append(box);
+}
+
+/**
+ * 「標準エラー・実行時例外」の欄の下に、止まった例外の補足を付ける。止まった行が分かれば 1 文添える。
+ * 欄は実行のたびに使い回すので、前の補足は先に外す。表に無い型なら何も足さない。
+ */
+export function attachRuntimeGuide(group: HTMLElement, output: Pick<RunResult, 'ok' | 'stderr'>) {
+  group.querySelector(':scope > .error-guide')?.remove();
+  const guide = chooseRuntimeGuide(output, readPageData().reached);
+  if (!guide) return;
+  const box = guideBox(guide);
+  if (guide.line) box.firstElementChild!.after(paragraph(stoppedAtText(guide.line)));
+  group.append(box);
 }

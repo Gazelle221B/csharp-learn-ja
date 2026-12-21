@@ -2,7 +2,10 @@ import { errorGuide } from '../data/error-guide.mjs';
 
 /**
  * @typedef {{ severity: 'error' | 'warning', id: string }} Diagnostic
- * @typedef {{ index: number, id: string, means: string, checks: string[], learn: string, section: string, more: boolean }} ChosenGuide
+ * @typedef {{ id: string, means: string, checks: string[], learn: string, section: string }} GuideContent
+ * @typedef {GuideContent & { index: number, more: boolean }} ChosenGuide
+ * @typedef {GuideContent & { line?: number }} RuntimeGuide
+ * @typedef {{ id: string, line?: number }} RuntimeError
  * @typedef {{ page: string } | { anchor: string, section: string }} LearnLink
  */
 
@@ -28,16 +31,71 @@ export function chooseErrorGuide(diagnostics, reached = []) {
   const first = errors[0];
   const entry = first && byId.get(first.diagnostic.id);
   if (!entry) return null;
+  return { index: first.index, ...guideContent(entry, reached), more: errors.length > 1 };
+}
+
+/**
+ * 表の 1 行から、出す中身を作る。`reached` に無い `after` の問いは外す。
+ * @param {import('../data/error-guide.mjs').ErrorGuideEntry} entry
+ * @param {Iterable<string>} reached
+ * @returns {GuideContent}
+ */
+function guideContent(entry, reached) {
   const passed = new Set(reached);
   return {
-    index: first.index,
     id: entry.id,
     means: entry.means,
     checks: entry.checks.filter(({ after }) => !after || passed.has(after)).map(({ text }) => text),
     learn: entry.learn,
     section: entry.section,
-    more: errors.length > 1,
   };
+}
+
+// ランナーは止まった例外を `System.FormatException: (英語の文)` の行で書き、その下に
+// `  at Program.cs:line 5` や `  at Show() in Program.cs:line 5` を、止まった所から順に書く
+const exceptionLine = /^([\w.`+]+Exception)(?::\s|\s*$)/;
+const userFrame = /^\s+at\s.*\bProgram\.cs:line (\d+)\s*$/;
+
+/**
+ * 標準エラーから、1 つ目の例外の型の名前と、止まった行を読む。
+ * 行は、その例外の下にある 1 つ目の `Program.cs:line N`。無ければ `line` を付けない。
+ * 例外の行が無ければ null。
+ * @param {string} stderr
+ * @returns {RuntimeError | null}
+ */
+export function parseRuntimeError(stderr) {
+  const lines = stderr.split(/\r?\n/);
+  const start = lines.findIndex((text) => exceptionLine.test(text));
+  if (start < 0) return null;
+  const id = /** @type {RegExpMatchArray} */ (lines[start].match(exceptionLine))[1];
+  for (const text of lines.slice(start + 1)) {
+    if (exceptionLine.test(text)) break;
+    const frame = text.match(userFrame);
+    if (frame) return { id, line: Number(frame[1]) };
+  }
+  return { id };
+}
+
+/**
+ * 実行の結果から、補足を付ける例外を選ぶ。
+ * 失敗した実行の、1 つ目の例外だけを見る。表に無い型なら何も出さない(null)。
+ * 成功した実行の標準エラーに例外の文があっても(自分で書き出したなど)、止まってはいないので出さない。
+ * @param {{ ok: boolean, stderr: string }} result
+ * @param {Iterable<string>} [reached]
+ * @returns {RuntimeGuide | null}
+ */
+export function chooseRuntimeGuide({ ok, stderr }, reached = []) {
+  if (ok) return null;
+  const error = parseRuntimeError(stderr);
+  const entry = error && byId.get(error.id);
+  if (!entry) return null;
+  const guide = guideContent(entry, reached);
+  return error.line ? { ...guide, line: error.line } : guide;
+}
+
+/** 止まった行を伝える 1 文。 @param {number} line */
+export function stoppedAtText(line) {
+  return `${line} 行目で止まりました。`;
 }
 
 /**
