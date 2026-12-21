@@ -1,4 +1,7 @@
 ---
+import { getCollection } from 'astro:content';
+import { guideLearnPages } from '../lib/error-guide.mjs';
+import { firstOnPage, reachedGuidePages } from '../lib/error-guide-pages.mjs';
 import { levels } from '../lib/rewrite-model.mjs';
 
 interface Props {
@@ -27,6 +30,17 @@ const runButton = {
   type: 'button' as const, 'data-active': '', 'data-action': 'run', 'aria-label': '実行',
   class: exercise || problem ? 'learn-button' : 'learn-button learn-primary',
 };
+// エラーの補足が使う、ページごとのデータ(読む順で着いたページと、学ぶページの題名)。1 ページに 1 回だけ置く。
+let errorGuideData: string | undefined;
+if (firstOnPage(Astro.locals)) {
+  const entries = await getCollection('docs', ({ data }) => !data.draft || import.meta.env.DEV);
+  const titles = Object.fromEntries(guideLearnPages.flatMap((page) => {
+    const title = entries.find(({ id }) => id === page)?.data.title;
+    return title ? [[page, title]] : [];
+  }));
+  const reached = reachedGuidePages(entries, Astro.locals.starlightRoute?.entry.id);
+  errorGuideData = JSON.stringify({ reached, titles }).replace(/</g, '\\u003c');
+}
 ---
 <learn-code data-intro={intro || undefined} class:list={['learn-code', { 'learn-panel': !exercise }]} data-exercise-id={exercise?.id} data-problem-id={problem?.id}>
   {rewrite && <section data-rewrite={rewrite.id} data-pagefind-ignore class="not-content" aria-label="自分で書く" hidden>
@@ -111,6 +125,7 @@ const runButton = {
       <pre></pre>
     </div>
   </section>
+  {errorGuideData && <script type="application/json" data-error-guide set:html={errorGuideData} />}
 </learn-code>
 <script>
   import '../lib/playground';

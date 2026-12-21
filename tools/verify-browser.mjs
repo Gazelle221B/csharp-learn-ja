@@ -1,13 +1,16 @@
 import { access, readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { errorGuide } from '../src/data/error-guide.mjs';
 import { combineVariantRuns, gradeOutput, parseVariants, variantSource } from '../src/lib/grading.mjs';
 import { getProblemRunOptions, gradeProblemCase } from '../src/lib/problem-grading.mjs';
 import { describeMismatches, readProblemTests } from './problem-tests.mjs';
 import { startStaticServer } from './static-server.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
+const guideOnly = process.argv.includes('--error-guide');
 const display = (file) => path.relative(root, file).split(path.sep).join('/');
 
 async function sourceFiles(directory, extension = '.cs') {
@@ -60,6 +63,153 @@ function checkResult(result, expected) {
   }
 }
 
+/** 表の `english`(`…` は名前などが入る所)を、メッセージと照らす形にする。 */
+function englishPattern(english) {
+  const escaped = english.split('…').map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  return new RegExp(`^${escaped.join('.+?')}$`);
+}
+
+/** エラーの補足の表にある `sample` を本物の実行環境で動かし、その番号が 1 件目に出ることを確かめる。 */
+async function checkGuideSamples(page, failures) {
+  for (const { id, sample, english } of errorGuide) {
+    const label = `src/data/error-guide.mjs / ${id}`;
+    try {
+      const result = await page.evaluate((code) => window.__browserRunner.run(code, '', { timeoutMs: 10_000 }), sample);
+      const first = result.diagnostics.find((diagnostic) => diagnostic.severity === 'error');
+      if (!first || first.id !== id) {
+        failures.push({ file: label, kind: '番号の不一致',
+          details: `1 件目のエラー: ${first ? `${first.id} ${first.message}` : 'なし'}` });
+      } else if (!englishPattern(english).test(first.message)) {
+        failures.push({ file: label, kind: '英語の文の不一致', details: `表: ${english}\n実際: ${first.message}` });
+      }
+    } catch (error) {
+      failures.push({ file: label, kind: '検証エラー', details: error.message });
+    }
+  }
+  console.log(`エラーの補足の見本 ${errorGuide.length} 件を確かめました`);
+}
+
+function contrast([r1, g1, b1], [r2, g2, b2]) {
+  const luminance = (values) => {
+    const [r, g, b] = values.map((value) => {
+      const c = value / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const [light, dark] = [luminance([r1, g1, b1]), luminance([r2, g2, b2])].sort((a, b) => b - a);
+  return (light + 0.05) / (dark + 0.05);
+}
+
+async function runInPlayground(playground, code) {
+  const editor = playground.locator('.cm-content');
+  await playground.scrollIntoViewIfNeeded();
+  await editor.waitFor();
+  await editor.fill(code);
+  // 前の結果の文が残っていると、待たずに先へ進んでしまう
+  await playground.locator('[data-status]').evaluate((status) => { status.textContent = ''; });
+  await playground.locator('[data-action="run"]').click();
+  await playground.locator('[data-status]').filter({ hasText: /実行に失敗|実行完了/ }).waitFor({ timeout: 60_000 });
+}
+
+/** 画面の検査: `console.WriteLine("A");` を実行すると、英語の文の下に補足と学ぶページへのリンクが出る。 */
+async function checkGuideScreen(browser, site) {
+  const cases = [[320, 640, 'light'], [375, 667, 'dark']];
+  for (const [width, height, theme] of cases) {
+    const page = await browser.newPage({ viewport: { width, height }, colorScheme: theme, hasTouch: true });
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.addInitScript((value) => localStorage.setItem('starlight-theme', value), theme);
+    try {
+      await page.goto(site.url + 'get-started/03-hello-world/', { waitUntil: 'networkidle' });
+      const playground = page.locator('learn-code:not([data-exercise-id])').first();
+      await runInPlayground(playground, 'console.WriteLine("A");');
+      const item = playground.locator('[data-diagnostics] li').first();
+      const guide = item.locator('.error-guide[data-error-guide="CS0103"]');
+      await guide.waitFor();
+      assert.match(await item.evaluate((li) => li.firstChild?.textContent ?? ''), /CS0103 — The name 'console' does not exist/);
+      const means = errorGuide.find(({ id }) => id === 'CS0103').means.replaceAll('`', '');
+      assert.equal((await guide.locator(':scope > p').first().textContent()).trim(), means);
+      const details = guide.locator('details');
+      assert.equal(await details.evaluate((element) => element.open), false, '「まず確かめる所」は閉じて始まる');
+      const summary = details.locator('summary');
+      assert.equal((await summary.textContent()).trim(), 'まず確かめる所');
+      await summary.focus();
+      await page.keyboard.press('Enter');
+      assert.equal(await details.evaluate((element) => element.open), true, 'Enter で開く');
+      // 03 ではまだ変数を学んでいないので、after 付きの問いは出ない
+      assert.equal(await details.locator('li').count(), 2);
+      const link = details.locator('a');
+      assert.equal((await link.textContent()).trim(), '「はじめてのプログラム」のページを開く');
+      assert.ok((await link.getAttribute('href')).endsWith('/get-started/03-hello-world/'));
+      assert.equal(await guide.getByText('1つ目を直して').count(), 0);
+      for (const target of [summary, link]) {
+        const box = await target.boundingBox();
+        assert.ok(box && box.height >= 48 && box.width >= 48, `${await target.textContent()} が 48px 未満 ${JSON.stringify(box)}`);
+      }
+      const colors = await guide.evaluate((element) => {
+        const rgb = (value) => value.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number);
+        const background = (node) => {
+          for (let current = node; current; current = current.parentElement) {
+            const color = getComputedStyle(current).backgroundColor;
+            if (!/rgba\(.*,\s*0\)$/.test(color) && color !== 'transparent') return rgb(color);
+          }
+          return [255, 255, 255];
+        };
+        return [element.querySelector('p'), element.querySelector('summary'), element.querySelector('a')]
+          .map((node) => ({ color: rgb(getComputedStyle(node).color), background: background(node) }));
+      });
+      for (const { color, background } of colors) {
+        assert.ok(contrast(color, background) >= 4.5, `${theme} のコントラスト ${contrast(color, background).toFixed(2)}`);
+      }
+      const { clientWidth, scrollWidth } = await page.locator('html').evaluate((html) => ({
+        clientWidth: html.clientWidth, scrollWidth: html.scrollWidth,
+      }));
+      assert.ok(scrollWidth <= clientWidth + 1, `${width}px ではみ出し ${scrollWidth} > ${clientWidth}`);
+      await summary.focus();
+      await page.keyboard.press('Space');
+      assert.equal(await details.evaluate((element) => element.open), false, 'Space で閉じる');
+
+      // 2 件以上なら 1 行を添え、補足は 1 件目だけ
+      await runInPlayground(playground, 'console.WriteLine("A");\nConsole.WriteLine("B")');
+      await playground.locator('.error-guide').waitFor();
+      assert.equal(await playground.locator('.error-guide').count(), 1);
+      assert.equal(await playground.locator('[data-diagnostics] > ul > li').count(), 2);
+      await playground.locator('[data-diagnostics] li').first().getByText('1つ目を直して、もう一度実行します。').waitFor();
+      // 表に無い番号には何も足さない
+      await runInPlayground(playground, 'Console.WriteLine("A");\nint 1x = 0;');
+      const unknown = (await playground.locator('[data-diagnostics] li').first().textContent()).match(/CS\d{4}/)?.[0];
+      assert.ok(unknown && !errorGuide.some(({ id }) => id === unknown), `表に無い番号の見本になっていません(${unknown})`);
+      assert.equal(await playground.locator('.error-guide').count(), 0);
+      // 正しく動けば補足は消える
+      await runInPlayground(playground, 'Console.WriteLine("A");');
+      assert.equal(await playground.locator('.error-guide').count(), 0);
+
+      // 変数を学んだページでは、after 付きの問いも出る
+      await page.goto(site.url + 'get-started/04-variables-and-types/', { waitUntil: 'networkidle' });
+      const later = page.locator('learn-code:not([data-exercise-id])').first();
+      await runInPlayground(later, 'console.WriteLine("A");');
+      await later.locator('.error-guide summary').click();
+      assert.equal(await later.locator('.error-guide details li').count(), 3);
+
+      // 2 回動かして採点する演習でも、版名付きの診断の下に補足が付く
+      await page.goto(site.url + 'advanced/11-project-structure/', { waitUntil: 'networkidle' });
+      const exercise = page.locator('learn-code[data-exercise-id="advanced-projects-1"]');
+      await exercise.scrollIntoViewIfNeeded();
+      await exercise.locator('.cm-content').waitFor();
+      await exercise.locator('.cm-content').fill('console.WriteLine("A");');
+      await exercise.locator('[data-action="grade"]').click();
+      const variantItem = exercise.locator('[data-diagnostics] li').first();
+      await variantItem.locator('.error-guide[data-error-guide="CS0103"]').waitFor({ timeout: 60_000 });
+      assert.match(await variantItem.evaluate((li) => li.firstChild?.textContent ?? ''), /CS0103 — \[TRIAL あり・TRIAL なし\] The name 'console'/);
+      assert.deepEqual(errors, []);
+      console.log(`成功 エラーの補足の画面 ${width}px ${theme}`);
+    } finally {
+      await page.close();
+    }
+  }
+}
+
 async function main() {
   await access(path.join(root, 'dist/index.html')).catch(() => {
     throw new Error('dist/ がありません。先に npm run build を実行してください。');
@@ -107,6 +257,9 @@ async function main() {
         new Promise((_, reject) => setTimeout(() => reject(new Error('ランナーの初期化が 120 秒を超えました。')), 120_000)),
       ]);
     });
+    await checkGuideSamples(page, failures);
+    // --error-guide では、エラーの補足の見本と画面だけを確かめる
+    if (guideOnly) jobs.length = 0;
     console.log(`ブラウザ C# 検証 ${files.length} ファイル / 課題 ${testsFiles.length} 件 / ${jobs.length} チェック (Chromium / ${site.url})`);
     for (const [index, job] of jobs.entries()) {
       const { file, label, test, compileOnly } = job;
@@ -148,7 +301,14 @@ async function main() {
         console.log(`検証済み ${index + 1}/${jobs.length} / 失敗 ${failures.length}`);
       }
     }
-    const total = jobs.length + failures.filter((failure) => failure.kind === 'テスト定義エラー').length;
+    const screenCases = 2;
+    try {
+      await checkGuideScreen(browser, site);
+    } catch (error) {
+      failures.push({ file: 'エラーの補足の画面', kind: '画面の検査', details: error.message });
+    }
+    const total = jobs.length + errorGuide.length + screenCases
+      + failures.filter((failure) => failure.kind === 'テスト定義エラー').length;
     console.log(`\n結果 ${total - failures.length} 成功 / ${failures.length} 失敗 / ${total} 件`);
     if (failures.length) {
       console.error('\n失敗一覧 (- 期待 / + 実際)');

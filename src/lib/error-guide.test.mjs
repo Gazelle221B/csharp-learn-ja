@@ -1,0 +1,157 @@
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join, sep } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { parseFrontmatter } from 'astro/markdown';
+import { errorGuide } from '../data/error-guide.mjs';
+import { chooseErrorGuide, guideAfterPages, guideLearnPages, splitCode } from './error-guide.mjs';
+import { firstOnPage, reachedGuidePages } from './error-guide-pages.mjs';
+import { readingOrder, readingTrack } from './reading-order.mjs';
+
+const docs = fileURLToPath(new URL('../content/docs/', import.meta.url));
+const entries = readdirSync(docs, { recursive: true }).filter((file) => /\.(?:mdx|md)$/.test(file)).map((file) => {
+  const { frontmatter: data, content: body } = parseFrontmatter(readFileSync(join(docs, file), 'utf8'));
+  const filePath = file.split(sep).join('/');
+  const id = data.slug ?? filePath.replace(/\.(?:mdx|md)$/, '').replace(/\/index$/, '');
+  return { id, filePath, data, body };
+}).filter(({ data }) => !data.draft);
+const pageIds = new Set(entries.map(({ id }) => id));
+
+const error = (id, line = 1) => ({ severity: 'error', id, message: '', line, column: 1 });
+const warning = (id) => ({ severity: 'warning', id, message: '', line: 1, column: 1 });
+
+test('表: 番号は重ならず、各項目がそろっている', () => {
+  assert.equal(new Set(errorGuide.map(({ id }) => id)).size, errorGuide.length);
+  for (const { id, checks, learn, english, sample } of errorGuide) {
+    assert.match(id, /^CS\d{4}$/);
+    assert.ok(english.trim(), id);
+    assert.ok(sample.trim(), id);
+    assert.ok(typeof learn === 'string' && learn, id);
+    assert.ok(Array.isArray(checks) && checks.length, id);
+  }
+});
+
+test('表: means は 60 字以内の日本語 1 文', () => {
+  for (const { id, means } of errorGuide) {
+    assert.ok([...means].length <= 60, `${id} ${[...means].length} 字`);
+    assert.match(means, /[ぁ-んァ-ン一-龠]/, id);
+    assert.ok(means.endsWith('。'), id);
+    assert.equal(means.split('。').length, 2, `${id} は 1 文にする`);
+    assert.equal(means.split('`').length % 2, 1, `${id} の \` が閉じていない`);
+  }
+});
+
+test('表: 問いは 3 つまで、文は閉じている', () => {
+  for (const { id, checks } of errorGuide) {
+    assert.ok(checks.length <= 3, `${id} の問いは ${checks.length} 個`);
+    for (const { text } of checks) {
+      assert.ok(text.endsWith('。') || text.endsWith('）。'), `${id}: ${text}`);
+      assert.equal(text.split('`').length % 2, 1, `${id}: ${text}`);
+    }
+  }
+});
+
+test('表: learn と after のページが実在する', () => {
+  for (const { id, learn, checks } of errorGuide) {
+    assert.ok(pageIds.has(learn), `${id} の learn ${learn} がありません`);
+    for (const { after } of checks) if (after) assert.ok(pageIds.has(after), `${id} の after ${after} がありません`);
+  }
+});
+
+test('表: after のページは読む順が決まる学習パスにある(コースでは出せない)', () => {
+  const ordered = new Set(readingOrder(entries).map(({ id }) => id));
+  for (const page of guideAfterPages) {
+    assert.ok(ordered.has(page), `${page} は読む順にありません`);
+    assert.equal(readingTrack(page), 'path', page);
+  }
+});
+
+test('表: 03-hello-world の説明表と同じ言い回しを使う', () => {
+  const lesson = readFileSync(join(docs, 'get-started/03-hello-world.mdx'), 'utf8');
+  const rows = [...lesson.matchAll(/^\| (CS\d{4}) \| (.+?) \|/gm)];
+  assert.ok(rows.length >= 4);
+  for (const [, id, meaning] of rows) {
+    const entry = errorGuide.find((item) => item.id === id);
+    assert.ok(entry, `${id} が表にありません`);
+    assert.ok(entry.means.includes(meaning), `${id}: 「${entry.means}」に「${meaning}」が入っていない`);
+  }
+});
+
+test('選ぶ: 1 件目のエラーだけを番号で引く', () => {
+  const chosen = chooseErrorGuide([error('CS0103'), error('CS1002', 2)]);
+  assert.equal(chosen?.id, 'CS0103');
+  assert.equal(chosen.index, 0);
+  assert.equal(chosen.more, true);
+  assert.equal(chosen.learn, 'get-started/03-hello-world');
+  assert.equal(chosen.means, errorGuide.find(({ id }) => id === 'CS0103').means);
+});
+
+test('選ぶ: 警告は飛ばし、表示する位置は元の並びで返す', () => {
+  const chosen = chooseErrorGuide([warning('CS0219'), error('CS1002')]);
+  assert.equal(chosen?.id, 'CS1002');
+  assert.equal(chosen.index, 1);
+  assert.equal(chosen.more, false);
+  assert.equal(chooseErrorGuide([warning('CS0219')]), null);
+});
+
+test('選ぶ: 知らない番号やエラー無しでは何も出さない', () => {
+  assert.equal(chooseErrorGuide([]), null);
+  assert.equal(chooseErrorGuide([error('CS9999')]), null);
+  // 1 件目が知らない番号なら、2 件目が表にあっても出さない
+  assert.equal(chooseErrorGuide([error('CS9999'), error('CS0103')]), null);
+});
+
+test('選ぶ: after 付きの問いは、着いたページの分だけ出す', () => {
+  const before = chooseErrorGuide([error('CS0103')]);
+  assert.equal(before.checks.length, 2);
+  assert.ok(!before.checks.some((text) => text.includes('変数')));
+  const after = chooseErrorGuide([error('CS0103')], ['get-started/04-variables-and-types']);
+  assert.equal(after.checks.length, 3);
+  assert.equal(chooseErrorGuide([error('CS0165')]).checks.length, 0);
+});
+
+test('読む順: 学習パスでは、そのページまでに着いた after だけ', () => {
+  assert.deepEqual(reachedGuidePages(entries, 'get-started/03-hello-world'), []);
+  assert.deepEqual(reachedGuidePages(entries, 'get-started/04-variables-and-types'), ['get-started/04-variables-and-types']);
+  const methods = reachedGuidePages(entries, 'control-flow/06-methods');
+  assert.ok(methods.includes('control-flow/06-methods'));
+  assert.ok(methods.includes('control-flow/01-if'));
+  assert.ok(!methods.includes('oop/01-classes'));
+  assert.deepEqual(new Set(reachedGuidePages(entries, 'oop/09-namespaces')), new Set(guideAfterPages));
+});
+
+test('読む順: Unity は学習パスを読み終えた前提', () => {
+  const unity = readingOrder(entries).find(({ id }) => readingTrack(id) === 'unity');
+  assert.ok(unity);
+  assert.deepEqual(new Set(reachedGuidePages(entries, unity.id)), new Set(guideAfterPages));
+});
+
+test('読む順: コース・リファレンス・毎日5問・不明なページでは after を出さない', () => {
+  const course = entries.find(({ id }) => readingTrack(id) === 'course' && id !== 'course');
+  assert.ok(course);
+  for (const id of [course.id, 'reference/keywords', 'drill', 'about', undefined]) {
+    assert.deepEqual(reachedGuidePages(entries, id), [], String(id));
+  }
+});
+
+test('学ぶページの一覧は、表の learn を重ねずに持つ', () => {
+  assert.deepEqual(new Set(guideLearnPages), new Set(errorGuide.map(({ learn }) => learn)));
+  assert.equal(new Set(guideLearnPages).size, guideLearnPages.length);
+});
+
+test('バッククオートで囲んだ所をコードとして分ける', () => {
+  assert.deepEqual(splitCode('文の終わりの `;` がありません。'), [
+    { code: false, text: '文の終わりの ' },
+    { code: true, text: ';' },
+    { code: false, text: ' がありません。' },
+  ]);
+  assert.deepEqual(splitCode('記号なし'), [{ code: false, text: '記号なし' }]);
+});
+
+test('ページごとのデータは 1 回だけ置く', () => {
+  const page = {};
+  assert.equal(firstOnPage(page), true);
+  assert.equal(firstOnPage(page), false);
+  assert.equal(firstOnPage({}), true);
+});
