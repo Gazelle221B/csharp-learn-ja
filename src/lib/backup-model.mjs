@@ -21,7 +21,7 @@ import { addDays, isPageId, isQuizId, readReviewState, writeReviewState } from '
 /** @typedef {{ app: string, format: number, savedOn: string, data: BackupData }} Backup */
 /** @typedef {'too-large' | 'not-json' | 'not-backup' | 'newer-format' | 'bad-format' | 'too-many' | 'local-unreadable'} BackupProblem */
 /** @typedef {{ ok: true, data: BackupData, savedOn: string, skipped: number } | { ok: false, problem: BackupProblem, message: string }} BackupResult */
-/** @typedef {'too-large' | 'too-many'} ExportProblem */
+/** @typedef {'too-large' | 'too-many' | 'drill-count' | 'local-unreadable'} ExportProblem */
 /** @typedef {{ problem: 'long-draft', message: string, drafts: string[] }} ExportNotice */
 /**
  * `text` is exactly what the page writes to the file. `notice` says what was left out of it, if anything.
@@ -85,6 +85,8 @@ export const exportMessages = {
   'long-draft': '10万字を超える書きかけのコードは、ファイルに入れていません（この端末には残っています）。',
   'too-large': '記録が 1MB を超えてファイルに入らないので、長い書きかけのコードを減らしてから保存し直してください。',
   'too-many': '記録の数が1つのまとまりで 10000 個を超えたので、ファイルに保存できません。',
+  'drill-count': '毎日5問の組数が 100万を超えたので、ファイルに保存できません。',
+  'local-unreadable': 'この端末の記録に壊れて読めないところがあるので、ファイルに保存できません。',
 };
 
 /** Shown before the reader decides to import. */
@@ -132,6 +134,21 @@ export function emptyData() {
 export const backupFileName = (today) => `cslearn-kiroku-${today}.json`;
 
 class TooMany extends Error {}
+
+/** Thrown by `dataFromStorage` when a key holds text that is not JSON. Such a key is not "no record":
+ * writing to it would replace what is there, so the page stops and shows a message
+ * (`backupMessages['local-unreadable']` when importing, `exportMessages['local-unreadable']` when saving).
+ */
+export class LocalUnreadable extends Error {
+  /** @param {string[]} keys */
+  constructor(keys) {
+    super(backupMessages['local-unreadable']);
+    /** @type {'local-unreadable'} */
+    this.problem = 'local-unreadable';
+    /** The keys whose saved text could not be read. */
+    this.keys = keys;
+  }
+}
 
 /** `strict` is for a file from outside: it has upper bounds. This device's own record has none,
  * so nothing saved here is ever turned into "no record" for being large.
@@ -189,21 +206,23 @@ const isRewriteKey = (key) => key.length <= 240 && rewritePattern.test(key);
  * @param {unknown} value @param {string} today @param {Tally} tally @returns {BackupData['review']}
  */
 function cleanReview(value, today, tally) {
+  // Sizes come first, so a broken shape elsewhere cannot let a huge group through.
+  if (isRecord(value)) {
+    limit(value.quizzes, tally);
+    if (isRecord(value.quizzes)) for (const saved of Object.values(value.quizzes)) if (isRecord(saved)) limit(saved.items, tally);
+  }
   if (!isRecord(value) || value.v !== 1 || !isRecord(value.quizzes)) {
     tally.skipped++;
     return emptyData().review;
   }
-  limit(value.quizzes, tally);
-  for (const saved of Object.values(value.quizzes)) if (isRecord(saved)) limit(saved.items, tally);
   const review = writeReviewState(readReviewState(value, today));
   for (const [quiz, saved] of Object.entries(value.quizzes)) {
     const kept = Object.hasOwn(review.quizzes, quiz) ? review.quizzes[quiz] : undefined;
     const given = isRecord(saved) && isRecord(saved.items) ? Object.keys(saved.items).length : 0;
+    // A bad page and bad questions in one quiz are counted each.
+    if (isRecord(saved) && saved.page !== undefined && !isPageId(saved.page)) tally.skipped++;
     if (!kept) tally.skipped += Math.max(1, given);
-    else {
-      tally.skipped += given - Object.keys(kept.items).length;
-      if (isRecord(saved) && saved.page !== undefined && !kept.page) tally.skipped++;
-    }
+    else tally.skipped += given - Object.keys(kept.items).length;
   }
   return review;
 }
@@ -213,12 +232,15 @@ function cleanReview(value, today, tally) {
  * @param {unknown} value @param {string} today @param {Tally} tally @returns {DrillBook}
  */
 function cleanDrill(value, today, tally) {
+  // Sizes come first, so a broken shape elsewhere cannot let a huge group through.
+  if (isRecord(value)) {
+    limit(value.records, tally);
+    limit(value.days, tally);
+  }
   if (!isRecord(value) || value.v !== 1 || !isRecord(value.records)) {
     tally.skipped++;
     return blankBook();
   }
-  limit(value.records, tally);
-  limit(value.days, tally);
   /** @type {Record<string, unknown>} */
   const days = {};
   if (isRecord(value.days)) {
@@ -233,6 +255,9 @@ function cleanDrill(value, today, tally) {
   const records = Object.fromEntries(Object.entries(value.records).filter(([, item]) => inRange(item)));
   const book = readBook({ ...value, records, days }, today);
   tally.skipped += Object.keys(value.records).length - Object.keys(book.records).length;
+  // A wrong stage number falls back to the default, and is still counted.
+  if (value.active !== undefined && value.active !== book.active) tally.skipped++;
+  if (value.next !== undefined && value.next !== book.next) tally.skipped++;
   return book;
 }
 
@@ -267,10 +292,12 @@ function clean(value, today, strict) {
 }
 
 /** Turns what the site stores into the file's `data`. `stored` holds [key, saved text] for every key
- * of the site's storage (others are ignored); broken text reads as no record, as on the pages.
+ * of the site's storage (others are ignored). A missing key is no record. Text that is not JSON
+ * (cut off halfway, for example) is not "no record": writing there would replace it, so this throws
+ * `LocalUnreadable`, whatever the key. JSON with ill-formed entries reads as the pages read it.
  * This device's record has no upper bounds: a long draft or many entries are kept as they are.
- * Throws when the record cannot be read at all (for example, storage refuses to be read): the page
- * must then stop the import and show `backupMessages['local-unreadable']`, so nothing is overwritten.
+ * Whenever this throws (also when storage refuses to be read), the page must stop before writing and
+ * show `backupMessages['local-unreadable']` (`exportMessages['local-unreadable']` when saving).
  * @param {Iterable<[string, string | null]>} stored @param {string} today @returns {BackupData}
  */
 export function dataFromStorage(stored, today) {
@@ -278,6 +305,8 @@ export function dataFromStorage(stored, today) {
   const raw = {};
   /** @type {Record<string, string>} */
   const problemCode = {};
+  /** @type {string[]} */
+  const unreadable = [];
   for (const [key, text] of stored) {
     if (text === null) continue;
     if (key.startsWith(problemCodePrefix)) {
@@ -290,8 +319,13 @@ export function dataFromStorage(stored, today) {
       raw.lastPage = text;
       continue;
     }
-    try { raw[entry.field] = JSON.parse(text); } catch { /* Same as the pages: unreadable means not saved. */ }
+    try {
+      raw[entry.field] = JSON.parse(text);
+    } catch {
+      unreadable.push(key);
+    }
   }
+  if (unreadable.length) throw new LocalUnreadable(unreadable);
   raw.problemCode = problemCode;
   return clean(raw, today, false).data;
 }
@@ -320,12 +354,18 @@ export function storageEntries(data) {
 /** @param {ExportProblem} problem @returns {ExportResult} */
 const exportFail = (problem) => ({ ok: false, problem, message: exportMessages[problem] });
 
+/** A daily drill count a file cannot hold (finished sheets of a stage, sheets of a day). @param {DrillBook} book */
+const drillOverCount = (book) => Object.values(book.records).some((item) => item.sheets > maxCount)
+  || Object.values(book.days).some((count) => count > maxCount);
+
 /** The whole file and its text. Only the day is written, never the time. The text passes the same
- * checks as reading (entries per group, size in bytes), so the reader can always load what was saved.
+ * checks as reading (entries per group, counts, size in bytes), so the reader can always load what was saved.
  * A draft too long for a file is left out and named in `notice`; it stays on this device.
+ * Anything else a file cannot hold stops the saving with a sentence to show: nothing is dropped silently.
  * @param {BackupData} data @param {string} today @returns {ExportResult}
  */
 export function buildBackup(data, today) {
+  if (drillOverCount(data.drill)) return exportFail('drill-count');
   const drafts = Object.keys(data.problemCode).filter((id) => !isCode(data.problemCode[id]));
   const problemCode = Object.fromEntries(Object.entries(data.problemCode).filter(([id]) => !drafts.includes(id)));
   let checked;

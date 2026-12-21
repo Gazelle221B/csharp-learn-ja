@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import {
   backupApp, backupFileName, backupFormat, backupMessages, backupSummary, buildBackup, dataFromStorage, drillMessages,
   drillSide, emptyData, exportMessages, importGuide, maxCodeLength, maxCount,
-  excludedKeys, includedKeys, maxBackupBytes, maxEntries, mergeBackup, migrateBackup, parseBackup, readBackup,
+  excludedKeys, includedKeys, LocalUnreadable, maxBackupBytes, maxEntries, mergeBackup, migrateBackup, parseBackup, readBackup,
   storageEntries,
 } from './backup-model.mjs';
 import { beginSheet, sheetSize, solve } from './drill-model.mjs';
@@ -69,8 +69,8 @@ test('an empty device writes nothing and saves an empty record', () => {
   if (built.ok) assert.deepEqual(read(built.text).data, emptyData());
 });
 
-test('broken text in storage reads as no record, as on the pages', () => {
-  const local = dataFromStorage([['cslearn:v1', '{broken'], ['cslearn:last', 'javascript:alert(1)'], ['cslearn:review:v1', '[]']], today);
+test('well-formed text with the wrong shape in storage reads as no record, as on the pages', () => {
+  const local = dataFromStorage([['cslearn:last', 'javascript:alert(1)'], ['cslearn:review:v1', '[]'], ['cslearn:drill:v1', '{"v":2}']], today);
   assert.deepEqual(local, emptyData());
 });
 
@@ -405,4 +405,100 @@ test('before importing, the summary says which daily drill record is kept', () =
   assert.equal(behind.drill, 'device');
   assert.equal(behind.drillMessage, drillMessages.device);
   assert.match(importGuide, /毎日5問を除いて減りません/);
+});
+
+// Cases from the second review of #127.
+
+test('text in storage that is cut off stops the import before anything is written, whatever the key', () => {
+  const file = read(fixtureText).data;
+  for (const { key, field, prefix } of includedKeys) {
+    if (prefix || field === 'lastPage') continue;
+    const cut = JSON.stringify(file[field]).slice(0, 10);
+    const stored = new Map([[key, cut], ['cslearn:problem-code:a', 'mine']]);
+    const before = new Map(stored);
+    assert.throws(() => importInto(stored, fixtureText), (error) => {
+      assert.ok(error instanceof LocalUnreadable, key);
+      assert.equal(error.problem, 'local-unreadable');
+      assert.equal(error.message, backupMessages['local-unreadable']);
+      assert.deepEqual(error.keys, [key]);
+      return true;
+    });
+    assert.deepEqual(stored, before, key);
+    // Saving stops too, with its own sentence, rather than leaving the broken part out.
+    assert.throws(() => buildBackup(dataFromStorage(stored, today), today), LocalUnreadable);
+    assert.match(exportMessages['local-unreadable'], /ファイルに保存できません/);
+  }
+  // A missing key is still no record.
+  assert.deepEqual(dataFromStorage([['cslearn:v1', null]], today), emptyData());
+});
+
+test('a daily drill count over the limit stops the saving instead of dropping it silently', () => {
+  const sheet = (sheets) => ({ sheets, solved: 0, help: 0, retry: false, level: 1, due: '2026-12-22' });
+  /** @type {Map<string, string>} */
+  const stored = new Map();
+  importInto(stored, fileWith({ drill: { v: 1, active: 0, next: 1, records: { 3: sheet(maxCount) }, days: { [today]: maxCount } } }));
+  let book = beginSheet(dataFromStorage(stored, today).drill, 3);
+  for (let i = 0; i < sheetSize; i++) book = solve(book, today);
+  stored.set('cslearn:drill:v1', JSON.stringify(book));
+  const local = dataFromStorage(stored, today);
+  assert.equal(local.drill.records[3].sheets, maxCount + 1);
+  assert.equal(local.drill.days[today], maxCount + 1);
+  const failed = { ok: false, problem: 'drill-count', message: exportMessages['drill-count'] };
+  assert.deepEqual(buildBackup(local, today), failed);
+  assert.match(exportMessages['drill-count'], /^[^。]+。$/);
+  // Either count alone is enough.
+  const only = (records, days) => buildBackup(data({ drill: { ...emptyData().drill, records, days } }), today);
+  assert.deepEqual(only({ 3: sheet(maxCount + 1) }, {}), failed);
+  assert.deepEqual(only({}, { [today]: maxCount + 1 }), failed);
+  assert.equal(only({ 3: sheet(maxCount) }, { [today]: maxCount }).ok, true);
+});
+
+test('group sizes are checked before the shape, so a broken part cannot let a huge group through', () => {
+  const many = (make) => Object.fromEntries(Array.from({ length: maxEntries + 1 }, (_, i) => make(i)));
+  const problem = (parts) => {
+    const result = parseBackup(fileWith(parts), today);
+    return result.ok ? 'ok' : result.problem;
+  };
+  const days = many((i) => [`d${i}`, 1]);
+  assert.equal(problem({ drill: { v: 1, active: 0, next: 1, records: 'broken', days } }), 'too-many');
+  assert.equal(problem({ drill: { v: 2, records: {}, days } }), 'too-many');
+  assert.equal(problem({ drill: { v: 2, records: many((i) => [String(i + 1), {}]) } }), 'too-many');
+  const items = many((i) => [`q${i.toString(36)}`, { stage: 1, due: today }]);
+  assert.equal(problem({ review: { v: 2, quizzes: { q: { items } } } }), 'too-many');
+  assert.equal(problem({ review: { quizzes: many((i) => [`q${i}`, { items: {} }]) } }), 'too-many');
+  // Broken but small parts are still only left out and counted.
+  assert.equal(read(fileWith({ drill: { v: 1, records: 'broken', days: {} }, review: { v: 2, quizzes: { q: { items: {} } } } })).skipped, 2);
+});
+
+test('a stage number that falls back to the default is counted', () => {
+  const skipped = (active, next) => read(fileWith({ drill: { v: 1, active, next, records: {}, days: {} } }));
+  assert.equal(skipped(0, 1).skipped, 0);
+  assert.equal(skipped(3, 7).skipped, 0);
+  assert.equal(skipped(99, 1).skipped, 1);
+  assert.equal(skipped(0, 0).skipped, 1);
+  const both = skipped('x', -1);
+  assert.equal(both.skipped, 2);
+  assert.equal(both.data.drill.active, 0);
+  assert.equal(both.data.drill.next, 1);
+  assert.equal(read(fileWith({ drill: { v: 1, records: {}, days: {} } })).skipped, 0);
+});
+
+test('a bad page and bad questions in one review quiz are each counted', () => {
+  const skipped = (quizzes) => read(fileWith({ review: { v: 1, quizzes } })).skipped;
+  const good = { stage: 1, due: today };
+  const bad = { stage: 9, due: today };
+  // Every question broken, so the quiz is dropped: 2 questions and the page.
+  assert.equal(skipped({ q1: { page: '../x', items: { qa: bad, qb: bad } } }), 3);
+  // No questions at all, and a broken page.
+  assert.equal(skipped({ q1: { page: 'javascript:alert(1)', items: {} } }), 2);
+  // A quiz id that is not a quiz of the site, with one question and a broken page.
+  assert.equal(skipped({ '<q>': { page: '../x', items: { qa: good } } }), 2);
+  // Some questions kept: the broken one and the page.
+  assert.equal(skipped({ q1: { page: '../x', items: { qa: good, qb: bad } } }), 2);
+  assert.equal(skipped({ q1: { page: 'a/one', items: { qa: good, qb: bad } } }), 1);
+});
+
+test('the note on resetting before an import says drafts stay', () => {
+  const spec = readFileSync(new URL('../../docs/SPEC.md', import.meta.url), 'utf8');
+  assert.match(spec, /書きかけのコードはリセットでは消えない/);
 });
