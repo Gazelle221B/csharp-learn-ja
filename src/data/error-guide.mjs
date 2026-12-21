@@ -321,7 +321,7 @@ export const errorGuide = [
     ],
     learn: 'oop/06-polymorphism',
     section: '型の判定とキャスト',
-    english: "Unable to cast object of type '…' to type '…'.",
+    english: 'Specified cast is not valid.',
     sample: 'Animal pet = new Cat();\nDog dog = (Dog)pet;\nConsole.WriteLine(dog);\n\nclass Animal\n{\n}\n\nclass Dog : Animal\n{\n}\n\nclass Cat : Animal\n{\n}\n',
   },
   {

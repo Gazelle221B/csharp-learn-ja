@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { errorGuide } from '../src/data/error-guide.mjs';
+import { parseRuntimeError, stoppedAtText } from '../src/lib/error-guide.mjs';
 import { combineVariantRuns, gradeOutput, parseVariants, variantSource } from '../src/lib/grading.mjs';
 import { getProblemRunOptions, gradeProblemCase } from '../src/lib/problem-grading.mjs';
 import { describeMismatches, readProblemTests } from './problem-tests.mjs';
@@ -69,12 +70,47 @@ function englishPattern(english) {
   return new RegExp(`^${escaped.join('.+?')}$`);
 }
 
-/** エラーの補足の表にある `sample` を本物の実行環境で動かし、その番号が 1 件目に出ることを確かめる。 */
+/** 実行時の例外の行か(コンパイルエラーの番号でなく、型の名前か)。 */
+const isRuntime = (id) => !/^CS\d{4}$/.test(id);
+
+/** 補足の箱の場所。コンパイルエラーは診断の 1 件目の下、実行時の例外は「標準エラー・実行時例外」の欄の下。 */
+function guideIn(playground, id) {
+  return playground.locator(isRuntime(id)
+    ? `[data-errors] > .error-guide[data-error-guide="${id}"]`
+    : `[data-diagnostics] li .error-guide[data-error-guide="${id}"]`);
+}
+
+/** 実行時の例外の見本: コンパイルは通り、止まり、1 つ目の例外がその型で、英語の文と止まった行が読める。 */
+function checkRuntimeSample(result, { id, sample, english }) {
+  const errors = result.diagnostics.filter((diagnostic) => diagnostic.severity === 'error');
+  if (errors.length) return { kind: 'コンパイルエラー', details: errors.map((error) => `${error.id} ${error.message}`).join('\n') };
+  const error = parseRuntimeError(result.stderr);
+  if (result.ok || !error || error.id !== id) {
+    return { kind: '例外の不一致', details: `ok: ${result.ok}\n標準エラー: ${result.stderr.split('\n').slice(0, 3).join('\n')}` };
+  }
+  const message = result.stderr.split(/\r?\n/).find((line) => line.startsWith(`${id}: `))?.slice(id.length + 2) ?? '';
+  if (!englishPattern(english).test(message)) return { kind: '英語の文の不一致', details: `表: ${english}\n実際: ${message}` };
+  const lines = sample.trimEnd().split('\n').length;
+  if (!error.line || error.line > lines) {
+    return { kind: '止まった行の不一致', details: `行: ${error.line ?? 'なし'}(見本は ${lines} 行)\n${result.stderr}` };
+  }
+}
+
+/**
+ * エラーの補足の表にある `sample` を本物の実行環境で動かし、その番号が 1 件目に出ることを確かめる。
+ * 実行時の例外は、その型の例外で止まり、止まった行が読めることを確かめる。
+ */
 async function checkGuideSamples(page, failures) {
-  for (const { id, sample, english } of errorGuide) {
+  for (const entry of errorGuide) {
+    const { id, sample, english } = entry;
     const label = `src/data/error-guide.mjs / ${id}`;
     try {
       const result = await page.evaluate((code) => window.__browserRunner.run(code, '', { timeoutMs: 10_000 }), sample);
+      if (isRuntime(id)) {
+        const failure = checkRuntimeSample(result, entry);
+        if (failure) failures.push({ file: label, ...failure });
+        continue;
+      }
       const first = result.diagnostics.find((diagnostic) => diagnostic.severity === 'error');
       if (!first || first.id !== id) {
         failures.push({ file: label, kind: '番号の不一致',
@@ -99,6 +135,33 @@ function contrast([r1, g1, b1], [r2, g2, b2]) {
   };
   const [light, dark] = [luminance([r1, g1, b1]), luminance([r2, g2, b2])].sort((a, b) => b - a);
   return (light + 0.05) / (dark + 0.05);
+}
+
+/** 押せる所が 48px 以上、文字のコントラストが 4.5 以上、ページが横にはみ出さない。 */
+async function assertGuideLooks(page, guide, targets, width, theme) {
+  for (const target of targets) {
+    const box = await target.boundingBox();
+    assert.ok(box && box.height >= 48 && box.width >= 48, `${await target.textContent()} が 48px 未満 ${JSON.stringify(box)}`);
+  }
+  const colors = await guide.evaluate((element) => {
+    const rgb = (value) => value.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number);
+    const background = (node) => {
+      for (let current = node; current; current = current.parentElement) {
+        const color = getComputedStyle(current).backgroundColor;
+        if (!/rgba\(.*,\s*0\)$/.test(color) && color !== 'transparent') return rgb(color);
+      }
+      return [255, 255, 255];
+    };
+    return [...element.querySelectorAll(':scope > p'), element.querySelector('summary'), element.querySelector('a')]
+      .map((node) => ({ color: rgb(getComputedStyle(node).color), background: background(node) }));
+  });
+  for (const { color, background } of colors) {
+    assert.ok(contrast(color, background) >= 4.5, `${theme} のコントラスト ${contrast(color, background).toFixed(2)}`);
+  }
+  const { clientWidth, scrollWidth } = await page.locator('html').evaluate((html) => ({
+    clientWidth: html.clientWidth, scrollWidth: html.scrollWidth,
+  }));
+  assert.ok(scrollWidth <= clientWidth + 1, `${width}px ではみ出し ${scrollWidth} > ${clientWidth}`);
 }
 
 async function runInPlayground(playground, code) {
@@ -151,29 +214,7 @@ async function checkGuideScreen(browser, site, failures) {
       assert.ok(href.startsWith('#'), `ページ内のリンクではありません: ${href}`);
       assert.equal(await page.locator(`[id="${href.slice(1)}"]`).count(), 1, `${href} の見出しがありません`);
       assert.equal(await guide.getByText('1つ目を直して').count(), 0);
-      for (const target of [summary, link]) {
-        const box = await target.boundingBox();
-        assert.ok(box && box.height >= 48 && box.width >= 48, `${await target.textContent()} が 48px 未満 ${JSON.stringify(box)}`);
-      }
-      const colors = await guide.evaluate((element) => {
-        const rgb = (value) => value.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number);
-        const background = (node) => {
-          for (let current = node; current; current = current.parentElement) {
-            const color = getComputedStyle(current).backgroundColor;
-            if (!/rgba\(.*,\s*0\)$/.test(color) && color !== 'transparent') return rgb(color);
-          }
-          return [255, 255, 255];
-        };
-        return [element.querySelector('p'), element.querySelector('summary'), element.querySelector('a')]
-          .map((node) => ({ color: rgb(getComputedStyle(node).color), background: background(node) }));
-      });
-      for (const { color, background } of colors) {
-        assert.ok(contrast(color, background) >= 4.5, `${theme} のコントラスト ${contrast(color, background).toFixed(2)}`);
-      }
-      const { clientWidth, scrollWidth } = await page.locator('html').evaluate((html) => ({
-        clientWidth: html.clientWidth, scrollWidth: html.scrollWidth,
-      }));
-      assert.ok(scrollWidth <= clientWidth + 1, `${width}px ではみ出し ${scrollWidth} > ${clientWidth}`);
+      await assertGuideLooks(page, guide, [summary, link], width, theme);
       // リンクを開いても、ページは読み込み直されず、書き換えたコードと診断が残る
       const before = new URL(page.url()).pathname;
       await page.evaluate(() => { window.__guideStay = true; });
@@ -200,6 +241,39 @@ async function checkGuideScreen(browser, site, failures) {
       assert.ok(unknown && !errorGuide.some(({ id }) => id === unknown), `表に無い番号の見本になっていません(${unknown})`);
       assert.equal(await playground.locator('.error-guide').count(), 0);
       // 正しく動けば補足は消える
+      await runInPlayground(playground, 'Console.WriteLine("A");');
+      assert.equal(await playground.locator('.error-guide').count(), 0);
+
+      // 実行時の例外: 「標準エラー・実行時例外」の欄の下に、補足と止まった行が付く
+      await runInPlayground(playground, 'int count = int.Parse("abc");');
+      const runtime = guideIn(playground, 'System.FormatException');
+      await runtime.waitFor();
+      const format = errorGuide.find(({ id }) => id === 'System.FormatException');
+      const notes = runtime.locator(':scope > p');
+      assert.equal((await notes.nth(0).textContent()).trim(), format.means.replaceAll('`', ''));
+      assert.equal((await notes.nth(1).textContent()).trim(), stoppedAtText(1));
+      assert.equal(await notes.count(), 2);
+      assert.equal(await playground.locator('.error-guide').count(), 1);
+      const runtimeDetails = runtime.locator('details');
+      assert.equal(await runtimeDetails.evaluate((element) => element.open), false, '「まず確かめる所」は閉じて始まる');
+      const runtimeSummary = runtimeDetails.locator('summary');
+      await runtimeSummary.click();
+      // 03 では型の変換をまだ学んでいないので、after の無い問いだけが出る
+      assert.equal(await runtimeDetails.locator('li').count(), format.checks.filter(({ after }) => !after).length);
+      const runtimeLink = runtimeDetails.locator('a');
+      assert.ok((await runtimeLink.getAttribute('href')).endsWith('/get-started/07-type-conversion/'));
+      await assertGuideLooks(page, runtime, [runtimeSummary, runtimeLink], width, theme);
+      // メソッドの中で止まったら、呼び出した行ではなく止まった行を伝える
+      await runInPlayground(playground, 'Show(0);\n\nvoid Show(int n)\n{\n    Console.WriteLine(10 / n);\n}');
+      await guideIn(playground, 'System.DivideByZeroException').getByText(stoppedAtText(5), { exact: true }).waitFor();
+      assert.equal(await playground.locator('.error-guide').count(), 1);
+      // 表に無い例外には何も足さない
+      await runInPlayground(playground, 'throw new NotSupportedException();');
+      assert.match(await playground.locator('[data-errors] pre').textContent(), /^System\.NotSupportedException/);
+      assert.equal(await playground.locator('.error-guide').count(), 0);
+      // 例外の後に正しく動けば、補足は消える
+      await runInPlayground(playground, 'int.Parse("x");');
+      await guideIn(playground, 'System.FormatException').waitFor();
       await runInPlayground(playground, 'Console.WriteLine("A");');
       assert.equal(await playground.locator('.error-guide').count(), 0);
 
@@ -261,7 +335,7 @@ async function checkGuideLearnPages(browser, site, failures) {
       const playground = page.locator('learn-code:not([data-exercise-id])').first();
       for (const { id, sample, section } of entries) {
         await runInPlayground(playground, sample);
-        const guide = playground.locator(`[data-diagnostics] li .error-guide[data-error-guide="${id}"]`);
+        const guide = guideIn(playground, id);
         await guide.waitFor();
         const link = guide.locator('details a');
         assert.equal(await link.count(), 1, `${id} にリンクがありません`);
@@ -288,7 +362,7 @@ async function checkGuideLearnPages(browser, site, failures) {
       const [{ id, sample, means }] = entries;
       const stripped = page.locator('learn-code:not([data-exercise-id])').first();
       await runInPlayground(stripped, sample);
-      const guide = stripped.locator(`[data-diagnostics] li .error-guide[data-error-guide="${id}"]`);
+      const guide = guideIn(stripped, id);
       await guide.waitFor();
       assert.equal((await guide.locator(':scope > p').first().textContent()).trim(), means.replaceAll('`', ''), id);
       assert.ok(await guide.locator('details li').count() >= 1, `${id}: 見出しが無いと問いまで消えました`);
