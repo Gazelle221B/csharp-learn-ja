@@ -151,6 +151,12 @@ describe('the Unity checks', () => {
     assert.equal(unityConceptStatus(fixed, 'unity/movement/01-go', positions, new Set(), {}), null);
     assert.equal(unityConceptStatus(fixed, 'unity/basics/01-use', positions, new Set(['later/01-use']), {}), null);
     assert.equal(unityConceptStatus(fixed, 'unity/basics/01-use', positions, new Set(), { fixed: '理由' }).status, 'allowed');
+    // A forward link (`preview`) is not one of the three: it does not make the concept known.
+    const previewed = { ...fixed, preview: ['unity/basics/01-use'] };
+    assert.deepEqual(unityConceptStatus(previewed, 'unity/basics/01-use', positions, new Set(), {}),
+      { status: 'early', target: 'unity/movement/01-go' });
+    const csharpOnly = { id: 'watch', introducedIn: { path: 'later/01-use' }, preview: ['unity/basics/01-use'] };
+    assert.equal(unityConceptStatus(csharpOnly, 'unity/basics/01-use', positions, new Set(), {}).status, 'outside-required');
   });
 
   test('only C# Associate counts for the Unity courses, whatever `requires` says (finding 2)', () => {

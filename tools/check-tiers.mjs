@@ -150,6 +150,8 @@ function isCsharpConcept(concept) {
  * - the Unity column teaches it on this page or earlier,
  * - the C# base course teaches it (`taught`, the pages of C# Associate),
  * - the allowlist names it (reported as `allowed`, counted but not a finding).
+ * Only these three: a `preview` (a forward link) does not make a concept known here, so it cannot
+ * slip a C# concept outside C# Associate, or a later Unity concept, past this check.
  * A concept that the C# side teaches somewhere else (an optional path such as `game-patterns`,
  * or a later C# course) is not known here, even when the Unity column teaches it later.
  * @param {any} concept @param {string} page @param {Record<string, Map<string, number>>} positions
@@ -161,7 +163,6 @@ export function unityConceptStatus(concept, page, positions, taught, allowlist) 
   if (target && order.has(target) && order.get(target) <= order.get(page)) return null;
   if (Object.values(concept.introducedIn).some((item) => taught.has(item))) return null;
   if (Object.hasOwn(allowlist, concept.id)) return { status: 'allowed', target: concept.introducedIn.path ?? null };
-  if (concept.preview?.includes(page)) return null;
   if (target) return { status: 'early', target };
   if (concept.introducedIn.path) return { status: 'outside-required', target: concept.introducedIn.path };
   return { status: Object.keys(concept.introducedIn).length ? 'missing-track' : 'untaught', target: null };
