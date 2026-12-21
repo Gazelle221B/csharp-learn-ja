@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { tiers } from '../src/data/tiers.mjs';
 import { buildProgressColumns } from '../src/lib/reading-order.mjs';
-import { tierPages, validateTiers } from '../src/lib/tier-model.mjs';
+import { tierNextStep, tierPages, tierSteps, validateTiers } from '../src/lib/tier-model.mjs';
 import { parseLesson } from './concept-sources.mjs';
-import { checkTiers, loadEntries, renderTierReport, tierConceptStatus } from './check-tiers.mjs';
+import { checkTiers, docsEntryId, isDocsEntry, loadEntries, renderTierReport, tierConceptStatus } from './check-tiers.mjs';
 
 function lesson(slug, body = '') {
   const file = 'src/content/docs/' + slug + '.mdx';
@@ -76,6 +78,41 @@ test('the report shows the counts, the data problems and the findings', () => {
   assert.match(text, /先取り\(1 件\)/);
 });
 
+test('entries are chosen and named the way the site publishes them', () => {
+  assert.equal(isDocsEntry('practice/03-kakeibo.mdx'), true);
+  assert.equal(isDocsEntry('practice/index.md'), true);
+  // Starlight never publishes a file whose name starts with `_`.
+  assert.equal(isDocsEntry('practice/_03-kakeibo.mdx'), false);
+  assert.equal(isDocsEntry('.drafts/01-a.mdx'), false);
+  assert.equal(isDocsEntry('practice/notes.txt'), false);
+  assert.equal(docsEntryId('practice/03-kakeibo.mdx', {}), 'practice/03-kakeibo');
+  assert.equal(docsEntryId('practice/index.mdx', {}), 'practice');
+  assert.equal(docsEntryId('Practice/03 Kakeibo.md', {}), 'practice/03-kakeibo');
+  assert.equal(docsEntryId('practice/03-kakeibo.mdx', { slug: 'elsewhere/03' }), 'elsewhere/03');
+});
+
+test('a file starting with _ is not counted as a lesson', () => {
+  const projectRoot = mkdtempSync(join(tmpdir(), 'check-tiers-'));
+  try {
+    const page = (file, extra = '') => {
+      const absolute = join(projectRoot, 'src/content/docs', file);
+      mkdirSync(dirname(absolute), { recursive: true });
+      writeFileSync(absolute, `---\ntitle: 例\n${extra}module:\n  minutes: 10\n---\n`);
+    };
+    page('practice/index.mdx');
+    page('practice/01-janken.mdx');
+    page('practice/_03-kakeibo.mdx');
+    page('practice/04-draft.mdx', 'draft: true\n');
+    const entries = loadEntries(projectRoot);
+    assert.deepEqual(entries.map(({ id }) => id).sort(), ['practice', 'practice/01-janken']);
+    const list = [{ slug: 'one', title: '1', goal: 'g', steps: [{ path: 'practice' }] }];
+    assert.deepEqual(tierPages(list[0], buildProgressColumns(entries, ({ id }) => id)).map(({ id }) => id),
+      ['practice/01-janken']);
+  } finally {
+    rmSync(projectRoot, { recursive: true, force: true });
+  }
+});
+
 test('the real courses exist, do not overlap and keep the counts of Issue #128', () => {
   const real = buildProgressColumns(loadEntries(), ({ id }) => id);
   assert.deepEqual(validateTiers(tiers, real), []);
@@ -83,6 +120,18 @@ test('the real courses exist, do not overlap and keep the counts of Issue #128',
     ['associate', 44], ['professional', 42], ['expert', 25],
   ]);
   assert.deepEqual(tiers.map(({ requires }) => requires), [undefined, 'associate', 'professional']);
+});
+
+test('the real courses link associate to professional to expert', () => {
+  const real = buildProgressColumns(loadEntries(), ({ id }) => id);
+  assert.equal(tierNextStep('practice/03-kakeibo', real)?.next?.tier.slug, 'professional');
+  assert.equal(tierNextStep('design-lab/08-project', real)?.next?.tier.slug, 'expert');
+  assert.deepEqual(tierNextStep('course/week7', real)?.next?.step, { path: 'advanced' });
+  assert.equal(tierNextStep('missing-semester/12-beyond-code', real)?.next, undefined);
+  // An id the site does not have, and a path overview, belong to no course.
+  assert.equal(tierNextStep('practice/99-not-real', real), undefined);
+  assert.equal(tierNextStep('practice', real), undefined);
+  assert.equal(tierNextStep('course/week0/umbrella-tag', real), undefined);
 });
 
 test('docs/CURRICULUM.md shows the same courses, counts and steps as the data', () => {
@@ -94,9 +143,14 @@ test('docs/CURRICULUM.md shows the same courses, counts and steps as the data', 
     const end = doc.indexOf('\n### ', start + 1);
     const rows = doc.slice(start, end < 0 ? undefined : end).split('\n').filter((line) => /^\| \d+ \|/.test(line));
     assert.equal(rows.length, tier.steps.length, tier.title);
+    const steps = tierSteps(tier, real);
     tier.steps.forEach((step, index) => {
-      const names = 'path' in step ? [step.path] : step.pages;
-      for (const name of names) assert.ok(rows[index].includes('`' + name + '`'), `${tier.title} ${index + 1}: ${name}`);
+      // The ids in the `中身` cell, in the order they appear, must be the step's ids.
+      const [, number, contents, count] = rows[index].split('|').map((cell) => cell.trim());
+      assert.equal(number, String(index + 1), tier.title);
+      const names = [...contents.matchAll(/`([^`]+)`/g)].map(([, name]) => name);
+      assert.deepEqual(names, 'path' in step ? [step.path] : step.pages, `${tier.title} ${index + 1}`);
+      assert.equal(Number(count), steps[index].pages.length, `${tier.title} ${index + 1} の回`);
     });
   }
 });

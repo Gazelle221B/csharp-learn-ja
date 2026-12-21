@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseFrontmatter } from 'astro/markdown';
+import { slug as githubSlug } from 'github-slugger';
 import { concepts } from '../src/data/concepts.mjs';
 import { tiers } from '../src/data/tiers.mjs';
 import { buildProgressColumns } from '../src/lib/reading-order.mjs';
@@ -11,16 +12,38 @@ import { isMain } from './is-main.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 
+/**
+ * Whether Starlight's docs loader reads the file. It globs `**\/[^_]*.{md,mdx,...}`, so a
+ * file name starting with `_` is never published, and `**` skips dot folders and files.
+ * @param {string} filePath relative to src/content/docs, with `/`
+ */
+export function isDocsEntry(filePath) {
+  const parts = filePath.split('/');
+  const name = parts.at(-1) ?? '';
+  return /\.(?:markdown|mdown|mkdn|mkd|mdwn|md|mdx)$/.test(name)
+    && !name.startsWith('_') && !parts.some((part) => part.startsWith('.'));
+}
+
+/**
+ * The id Astro's glob loader gives the entry: the frontmatter `slug`, or else each path
+ * segment slugged the GitHub way, without the extension and a trailing `/index`.
+ * @param {string} filePath relative to src/content/docs, with `/` @param {{ slug?: unknown }} data
+ */
+export function docsEntryId(filePath, data) {
+  if (data.slug) return String(data.slug);
+  return filePath.replace(/\.[^./]+$/, '').split('/').map((segment) => githubSlug(segment))
+    .join('/').replace(/\/index$/, '');
+}
+
 /** The same docs entries Astro reads, so the courses count the pages the site shows. */
 export function loadEntries(projectRoot = root) {
   const docs = join(projectRoot, 'src/content/docs');
   return readdirSync(docs, { recursive: true, encoding: 'utf8' })
-    .filter((file) => /\.mdx?$/i.test(file))
-    .map((file) => {
-      const { frontmatter: data, content: body } = parseFrontmatter(readFileSync(join(docs, file), 'utf8'));
-      const filePath = file.split(sep).join('/');
-      const id = data.slug ?? filePath.replace(/\.mdx?$/i, '').replace(/\/index$/, '');
-      return { id, filePath, data, body };
+    .map((file) => file.split(sep).join('/'))
+    .filter(isDocsEntry)
+    .map((filePath) => {
+      const { frontmatter: data, content: body } = parseFrontmatter(readFileSync(join(docs, filePath), 'utf8'));
+      return { id: docsEntryId(filePath, data), filePath, data, body };
     })
     .filter(({ data }) => !data.draft);
 }

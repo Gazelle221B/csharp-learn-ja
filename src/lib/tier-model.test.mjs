@@ -77,26 +77,30 @@ test('old and odd records neither break nor finish a course', () => {
 });
 
 test('the next step follows the same course, then the next course of the same family', () => {
-  const inPath = tierNextStep('get-started/02-b', list);
+  const inPath = tierNextStep('get-started/02-b', columns, list);
   assert.equal(inPath?.tier.slug, 'first');
   assert.deepEqual(inPath?.step, { path: 'get-started' });
   assert.deepEqual(inPath?.next?.step, list[0].steps[1]);
-  assert.equal(tierNextStep('course/week6', list)?.next?.step, list[0].steps[2]);
-  const last = tierNextStep('oop/01-c', list);
+  assert.equal(tierNextStep('course/week6', columns, list)?.next?.step, list[0].steps[2]);
+  const last = tierNextStep('oop/01-c', columns, list);
   assert.equal(last?.next?.tier.slug, 'second');
   assert.deepEqual(last?.next?.step, { path: 'oop-extra' });
   // The last C# course does not lead into the Unity family.
-  assert.equal(tierNextStep('oop-extra/01-d', list)?.next, undefined);
-  assert.equal(tierNextStep('unity/basics/01-clock', list)?.next, undefined);
-  assert.equal(tierNextStep('course/week4/problem', list), undefined);
-  assert.equal(tierNextStep('missing/01', list), undefined);
+  assert.equal(tierNextStep('oop-extra/01-d', columns, list)?.next, undefined);
+  assert.equal(tierNextStep('unity/basics/01-clock', columns, list)?.next, undefined);
+  assert.equal(tierNextStep('course/week4/problem', columns, list), undefined);
+  assert.equal(tierNextStep('missing/01', columns, list), undefined);
 });
 
-test('the real courses link associate to professional to expert', () => {
-  assert.equal(tierNextStep('practice/03-kakeibo')?.next?.tier.slug, 'professional');
-  assert.equal(tierNextStep('design-lab/08-project')?.next?.tier.slug, 'expert');
-  assert.deepEqual(tierNextStep('course/week7')?.next?.step, { path: 'advanced' });
-  assert.equal(tierNextStep('missing-semester/12-beyond-code')?.next, undefined);
+test('a page that is not one of the expanded pages belongs to no course', () => {
+  // The id sits under a course path, but no such page exists.
+  assert.equal(tierNextStep('get-started/99-not-real', columns, list), undefined);
+  // A path overview is not a lesson, even though its id equals the path.
+  assert.equal(tierNextStep('get-started', columns, list), undefined);
+  assert.equal(tierNextStep('unity/basics', columns, list), undefined);
+  // A borrowed page that is gone from the reading order is not placed either.
+  const borrowsMissing = [{ ...list[0], steps: [{ title: '借りる', pages: ['course/week9'] }] }];
+  assert.equal(tierNextStep('course/week9', columns, borrowsMissing), undefined);
 });
 
 test('validation finds missing paths and pages, overlaps, and bad requires', () => {
@@ -118,5 +122,15 @@ test('validation finds missing paths and pages, overlaps, and bad requires', () 
     'コースの slug が重複しています: b',
     'b に title と goal が必要です。',
     'b に段がありません。',
+  ]);
+});
+
+test('a borrowed step takes only pages whose completion is saved under modules', () => {
+  // A problem is saved under `problems`, so a course must not count it as a lesson.
+  const borrowsProblem = [{ slug: 'a', title: 'A', goal: 'g', steps: [
+    { title: '課題を借りる', pages: ['course/week4', 'course/week4/problem'] },
+  ] }];
+  assert.deepEqual(validateTiers(borrowsProblem, columns), [
+    'a / 課題を借りる: 完了を modules で記録する回ではありません: course/week4/problem',
   ]);
 });

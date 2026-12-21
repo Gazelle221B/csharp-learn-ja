@@ -60,19 +60,28 @@ export function tierState(pages, progress) {
   return { done, total, next, complete: total > 0 && done === total };
 }
 
-/** @param {TierStep} step @param {string} pageId */
-function stepHas(step, pageId) {
-  return 'path' in step ? underPath(pageId, step.path) : step.pages.includes(pageId);
+/**
+ * The pages whose completion is saved under `modules`: lectures and path lessons. Problems
+ * carry a `key` and are saved under `problems`, so a course never counts them.
+ * @param {ProgressColumns} columns @returns {Set<string>}
+ */
+function modulePageIds(columns) {
+  return new Set([...columns.paths, ...columns.course, ...columns.unity]
+    .filter(({ key }) => key === undefined).map(({ id }) => id));
 }
 
 /**
  * Where a page sits in the courses, and what to read after its step. After the last step
  * of a course, `next` is the first step of the following course in the same family.
- * @param {string} pageId @param {Tier[]} [list]
+ * The step is found among the same expanded pages as `tierPages`, so a page that does not
+ * exist, a path overview and a problem belong to no course.
+ * @param {string} pageId @param {ProgressColumns} columns @param {Tier[]} [list]
  */
-export function tierNextStep(pageId, list = defaultTiers) {
+export function tierNextStep(pageId, columns, list = defaultTiers) {
+  if (!modulePageIds(columns).has(pageId)) return undefined;
   for (const [tierIndex, tier] of list.entries()) {
-    const stepIndex = tier.steps.findIndex((step) => stepHas(step, pageId));
+    const stepIndex = tier.steps.findIndex((step) =>
+      stepPages(step, columns).some(({ id }) => id === pageId));
     if (stepIndex < 0) continue;
     const step = tier.steps[stepIndex];
     const following = tier.steps[stepIndex + 1];
@@ -93,6 +102,7 @@ export function validateTiers(list, columns) {
   /** @type {Map<string, string>} */
   const owners = new Map();
   const known = new Set([...columns.paths, ...columns.course, ...columns.unity].map(({ id }) => id));
+  const modules = modulePageIds(columns);
   for (const [index, tier] of list.entries()) {
     if (slugs.has(tier.slug)) errors.push(`コースの slug が重複しています: ${tier.slug}`);
     slugs.add(tier.slug);
@@ -111,6 +121,7 @@ export function validateTiers(list, columns) {
         if (!step.title?.trim() || !step.pages.length) errors.push(`${label}: 借りる段には title と pages が必要です。`);
         for (const id of step.pages) {
           if (!known.has(id)) errors.push(`${label}: ページが見つかりません: ${id}`);
+          else if (!modules.has(id)) errors.push(`${label}: 完了を modules で記録する回ではありません: ${id}`);
         }
       }
       for (const { id } of stepPages(step, columns)) {
