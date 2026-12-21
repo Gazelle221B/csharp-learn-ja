@@ -188,7 +188,8 @@ public static partial class RunnerExports
         // A #line directive changes the line numbers the stack trace reports.
         // Directives in a region that #if leaves out are plain text, so they do not count.
         bool hasLineDirective = userTree.GetRoot().DescendantTrivia().Any(
-            static trivia => trivia.GetStructure() is LineDirectiveTriviaSyntax or LineSpanDirectiveTriviaSyntax);
+            static trivia => trivia.GetStructure() is DirectiveTriviaSyntax { IsActive: true } directive
+                && directive is LineDirectiveTriviaSyntax or LineSpanDirectiveTriviaSyntax);
         void Record(Exception ex)
         {
             ok = false;
@@ -405,11 +406,22 @@ public static partial class RunnerExports
         }
 
         var typeName = ex.GetType().FullName ?? ex.GetType().Name;
+        // Read Message once: a user's exception can compute it differently each time, or throw.
+        // stderr and the returned item then always tell the same message.
+        string message;
+        try
+        {
+            message = ex.Message ?? "";
+        }
+        catch
+        {
+            message = "";
+        }
         writer.Write(typeName);
-        if (!string.IsNullOrEmpty(ex.Message))
+        if (message.Length > 0)
         {
             writer.Write(": ");
-            writer.Write(ex.Message);
+            writer.Write(message);
         }
 
         var frames = ExtractUserStackFrames(ex, userAssembly, pdbBytes);
@@ -420,7 +432,7 @@ public static partial class RunnerExports
             writer.Write(frameText);
         }
 
-        return new RuntimeErrorItem(typeName, frames.Count > 0 ? frames[0].Line : null, ex.Message);
+        return new RuntimeErrorItem(typeName, frames.Count > 0 ? frames[0].Line : null, message);
     }
 
     private static List<(string Text, int Line)> ExtractUserStackFrames(

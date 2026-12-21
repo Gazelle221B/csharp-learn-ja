@@ -260,6 +260,19 @@ async function main() {
           verify: r => !r.ok && r.exception?.type === 'System.FormatException' && !('line' in r.exception),
         },
         {
+          id: 'line-directive-inactive', name: '#if で外した #line では止まった行を返す',
+          code: '#if false\n#line 100 "Program.cs"\n#endif\nint.Parse("abc");',
+          options: {},
+          verify: r => !r.ok && r.exception?.type === 'System.FormatException' && r.exception.line === 4,
+        },
+        {
+          id: 'message-read-once', name: '例外の文は1回だけ読み、標準エラーと同じ文を返す',
+          code: 'throw new DemoException();\n\nclass DemoException : Exception\n{\n    private int reads;\n    public override string Message => ++reads < 3\n        ? "original message " + reads\n        : throw new InvalidOperationException("third message read");\n}',
+          options: {},
+          verify: r => !r.ok && r.exception?.type === 'DemoException' && r.exception.message === 'original message 1'
+            && r.stderr.startsWith('DemoException: original message 1') && !r.stderr.includes('third message read'),
+        },
+        {
           id: 'files-reject-traversal', name: '作業フォルダ外の入力パスを拒否する',
           code: 'Console.WriteLine("must not execute");',
           options: { files: { '../escape.txt': 'invalid' } },
