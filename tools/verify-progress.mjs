@@ -427,6 +427,51 @@ async function runStorageChecks(browser, site) {
     }
   }
 
+  const crossContext = await browser.newContext({ viewport: { width: 375, height: 900 } });
+  const openTab = await crossContext.newPage();
+  const otherTab = await crossContext.newPage();
+  try {
+    const ids = tierIds.get('associate');
+    const save = (tab, list) => tab.evaluate((modules) => localStorage.setItem('cslearn:v1',
+      JSON.stringify({ modules: Object.fromEntries(modules.map((id) => [id, true])) })), list);
+    await check('a step of borrowed lectures opens its first lecture not yet done', async () => {
+      await openTab.goto(`${site.url}associate/`, { waitUntil: 'networkidle' });
+      const step = await openTab.evaluate(() => Array.from(document.querySelectorAll('[data-map-lesson][data-map-members]'))
+        .map((lesson) => ({ id: lesson.dataset.mapLesson, members: JSON.parse(lesson.dataset.mapMembers) }))
+        .find(({ id, members }) => members.length > 1 && members[0] === id));
+      assert.ok(step, 'associate has a step of borrowed lectures');
+      await save(openTab, [step.members[0]]);
+      await openTab.reload({ waitUntil: 'networkidle' });
+      const card = openTab.locator(`[data-map-lesson="${step.id}"] a`).first();
+      assert.ok((await card.getAttribute('href')).endsWith(`/${step.members[1]}/`));
+      await card.click();
+      await openTab.waitForURL((url) => url.pathname.endsWith(`/${step.members[1]}/`));
+    });
+    await check('another tab finishing or resetting the course keeps the focus and says it once', async () => {
+      await save(openTab, ids.slice(0, -1));
+      await openTab.goto(`${site.url}associate/`, { waitUntil: 'networkidle' });
+      await otherTab.goto(`${site.url}${ids.at(-1)}/`, { waitUntil: 'networkidle' });
+      const announce = openTab.locator('[data-tier-announce]');
+      await openTab.locator('[data-tier-next]').focus();
+      await save(otherTab, ids);
+      await openTab.locator('[data-tier-complete]').waitFor({ state: 'visible' });
+      assert.equal(await openTab.evaluate(() => document.activeElement?.closest('[data-tier-complete]') !== null), true);
+      assert.equal(await announce.textContent(), '修了しました。');
+      // Reopening a finished course says nothing, even when another tab opens a lesson and saves the last page.
+      await openTab.reload({ waitUntil: 'networkidle' });
+      await openTab.locator('[data-tier-complete] a').focus();
+      await otherTab.goto(`${site.url}${ids[0]}/`, { waitUntil: 'networkidle' });
+      await openTab.waitForTimeout(300);
+      assert.equal(await announce.textContent(), '');
+      await otherTab.evaluate(() => localStorage.removeItem('cslearn:v1'));
+      await openTab.locator('[data-tier-resume]').waitFor({ state: 'visible' });
+      assert.equal(await openTab.evaluate(() => document.activeElement?.matches('[data-tier-next]')), true);
+      assert.equal(await announce.textContent(), '');
+    });
+  } finally {
+    await crossContext.close();
+  }
+
   const unavailable = await browser.newContext();
   await unavailable.addInitScript(() => {
     Object.defineProperty(window, 'localStorage', { configurable: true, get() { throw new DOMException('Storage unavailable', 'SecurityError'); } });

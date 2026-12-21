@@ -129,6 +129,7 @@ const mapLabel = course ? `${course.title}の段の地図です。${caption}「�
       members: JSON.parse(lesson.dataset.mapMembers ?? '[]') as string[],
       progress: lesson.querySelector<HTMLElement>('[data-map-progress]'),
       link: lesson.querySelector('a')!,
+      home: lesson.querySelector('a')!.getAttribute('href')!,
       status: lesson.querySelector<HTMLElement>('[data-lesson-status]')!,
     })),
   }));
@@ -149,6 +150,14 @@ const mapLabel = course ? `${course.title}の段の地図です。${caption}「�
       const started = completed.includes(true)
         || (tier && lessons.some(({ members }) => members.some((member) => modules[member] === true)));
       const nextLabel = started ? '次はここ' : 'ここから';
+
+      // A step of borrowed lectures opens its first lecture not yet done, like the button above.
+      for (const { id, members, link, home } of lessons) {
+        if (!members.includes(id)) continue;
+        const open = members.find((member) => modules[member] !== true) ?? id;
+        // `home` is always the base path plus `${id}/`, so swap only that tail and keep the base path.
+        link.setAttribute('href', home.slice(0, home.length - `${id}/`.length) + `${open}/`);
+      }
 
       lessons.forEach(({ link, status }, index) => {
         const label = completed[index] ? '済' : index === next ? nextLabel : '';
