@@ -1,0 +1,161 @@
+---
+import { importGuide } from '../lib/backup-model.mjs';
+---
+<section class="progress-backup not-content" data-progress-backup data-ai-exclude>
+  <p>設定に保存した AI のキーは入りません。書きかけのコードは、中に書いた名前なども、そのまま入ります。ファイルはこの端末に保存するだけで、どこにも送りません。</p>
+  <div class="learn-actions">
+    <button type="button" class="learn-button learn-primary" data-backup-save>記録をファイルに保存</button>
+    <button type="button" class="learn-button" data-backup-open>ファイルから読み込む</button>
+  </div>
+  <input type="file" accept=".json,application/json" hidden data-backup-file />
+  <p role="status" data-backup-status></p>
+  <div class="backup-preview" data-backup-preview tabindex="-1" aria-labelledby="backup-preview-title" role="group" hidden>
+    <p id="backup-preview-title"><strong>このファイルの中身</strong><span data-backup-saved-on></span></p>
+    <ul data-backup-counts></ul>
+    <p data-backup-skipped hidden></p>
+    <p>{importGuide}</p>
+    <p data-backup-drill hidden></p>
+    <div class="learn-actions">
+      <button type="button" class="learn-button learn-primary" data-backup-import>読み込む</button>
+      <button type="button" class="learn-button" data-backup-cancel>やめる</button>
+    </div>
+  </div>
+</section>
+<script>
+  import {
+    backupNotices, importBackup, previewBackupFile, refreshPreview, saveBackupFile, type Counts, type ShownPreview,
+  } from '../lib/backup';
+
+  const labels: [keyof Counts, (count: number) => string][] = [
+    ['pages', (n) => `完了したページ ${n}`],
+    ['exercises', (n) => `正解した演習 ${n} 問`],
+    ['quizzes', (n) => `点を記録した知識チェック ${n}`],
+    ['problems', (n) => `合格した課題 ${n}`],
+    ['rewrites', (n) => `「自分で書く」で合格した段 ${n}`],
+    ['reviews', (n) => `復習の予定がある知識チェック ${n}`],
+    ['drillPassed', (n) => `毎日5問で合格した段階 ${n}`],
+    ['drafts', (n) => `書きかけのコード ${n} 課題分`],
+  ];
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-progress-backup]')) {
+    const find = <T extends HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
+    const save = find<HTMLButtonElement>('[data-backup-save]');
+    const open = find<HTMLButtonElement>('[data-backup-open]');
+    const input = find<HTMLInputElement>('[data-backup-file]');
+    const status = find('[data-backup-status]');
+    const preview = find('[data-backup-preview]');
+    const savedOn = find('[data-backup-saved-on]');
+    const counts = find('[data-backup-counts]');
+    const skipped = find('[data-backup-skipped]');
+    const drill = find('[data-backup-drill]');
+    let pending: ShownPreview | undefined;
+    // Each reading of a file gets a number. A result that comes back after a newer choice, a cancel or
+    // a save is dropped, so it cannot replace what is on the screen.
+    let reading = 0;
+
+    // Everything from the file is shown with textContent only, never as HTML.
+    // The status line is always there, so screen readers keep it; only its text changes.
+    const say = (text: string) => { status.textContent = text; };
+    const close = () => {
+      reading++;
+      pending = undefined;
+      preview.hidden = true;
+      input.value = '';
+    };
+    const show = (result: ShownPreview) => {
+      pending = result;
+      savedOn.textContent = result.savedOn ? `（${result.savedOn} に保存）` : '';
+      const lines = labels.filter(([key]) => result.counts[key] > 0).map(([key, label]) => label(result.counts[key]));
+      counts.replaceChildren(...(lines.length ? lines : ['記録は入っていません']).map((line) => {
+        const item = document.createElement('li');
+        item.textContent = line;
+        return item;
+      }));
+      skipped.textContent = result.skipped ? `壊れていた ${result.skipped} 個の項目は読み込みません。` : '';
+      skipped.hidden = !result.skipped;
+      drill.textContent = result.drillMessage;
+      drill.hidden = !result.drillMessage;
+      preview.hidden = false;
+      preview.focus();
+    };
+
+    save.addEventListener('click', () => {
+      close();
+      const outcome = saveBackupFile();
+      say(outcome.notice ? `${outcome.message}${outcome.notice}` : outcome.message);
+    });
+    open.addEventListener('click', () => input.click());
+    input.addEventListener('change', async () => {
+      const file = input.files?.[0];
+      close();
+      if (!file) return;
+      const ticket = reading;
+      say('');
+      const result = await previewBackupFile(file);
+      if (ticket !== reading) return;
+      if (!result.ok) {
+        say(result.message);
+        return;
+      }
+      show(result);
+    });
+    find('[data-backup-import]').addEventListener('click', async () => {
+      const shown = pending;
+      if (!shown) return;
+      // Taken now, so a second press while this one runs does nothing.
+      pending = undefined;
+      const ticket = reading;
+      const outcome = await importBackup(shown, () => ticket === reading);
+      // Cancelled or replaced while waiting for another tab's import: that was already said.
+      if (outcome.canceled) return;
+      if (outcome.changed) {
+        // Nothing was written. Unless a newer choice or a cancel is on the screen, show the same file
+        // against the record as it is now, and ask again.
+        if (ticket !== reading) return;
+        const again = refreshPreview(shown);
+        if (again.ok) {
+          say(outcome.message);
+          show(again);
+          return;
+        }
+        close();
+        say(again.message);
+        open.focus();
+        return;
+      }
+      // What was written is always said, even when the screen moved on meanwhile.
+      if (ticket === reading) {
+        close();
+        open.focus();
+      }
+      say(outcome.message);
+    });
+    find('[data-backup-cancel]').addEventListener('click', () => {
+      close();
+      say(backupNotices.canceled);
+      open.focus();
+    });
+  }
+</script>
+
+<style>
+  .progress-backup { margin-block: 1rem 1.5rem; }
+  .progress-backup :is(p, ul, .learn-actions) { margin-block: 0; }
+  :is(.progress-backup, .backup-preview) > * + * { margin-block-start: .75rem; }
+  .backup-preview li + li { margin-block-start: .25rem; }
+  .progress-backup p, .progress-backup ul { max-inline-size: var(--learn-readable-width); }
+  .progress-backup [role='status']:empty { margin-block-start: 0; }
+  .progress-backup [role='status'] { font-weight: 700; }
+  .backup-preview {
+    margin-block-start: .75rem;
+    padding: .75rem 1rem;
+    border: 1px solid var(--learn-border);
+    border-inline-start: .25rem solid var(--sl-color-accent);
+    border-radius: .45rem;
+    background: var(--learn-editor);
+  }
+  .backup-preview:focus-visible { outline: 2px solid var(--sl-color-accent); outline-offset: 2px; }
+  .backup-preview > :first-child { margin-block-start: 0; }
+  .backup-preview ul { padding-inline-start: 1.25rem; }
+  .progress-backup .learn-button { max-inline-size: 100%; overflow-wrap: anywhere; }
+</style>

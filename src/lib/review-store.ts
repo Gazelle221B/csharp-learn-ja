@@ -27,6 +27,11 @@ export function saveReview(state: ReviewState) {
   return true;
 }
 
+/** Tell the views of this page that the schedule was written from outside (reading a file). */
+export function notifyReviewChange() {
+  window.dispatchEvent(new Event(changeEvent));
+}
+
 /** Read just before writing so that answers from another tab are kept. */
 export function recordReview(answer: { quiz: string; page?: string; key: string; correct: boolean; dueOnly?: boolean }) {
   const today = localDay();
