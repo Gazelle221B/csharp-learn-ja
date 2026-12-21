@@ -1,0 +1,4 @@
+Func の変数
+  150 円: True
+Expression の変数
+  price => (price > 100)

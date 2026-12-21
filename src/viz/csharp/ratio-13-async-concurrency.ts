@@ -513,4 +513,90 @@ export const concurrencyDiagrams = {
     ],
     edges: [['wait', 'two'], ['wait', 'one'], ['two', 'reply'], ['one', 'stuck'], ['reply', 'done'], ['stuck', 'late']],
   },
+  pageSteps: {
+    summary: 'このページで学ぶ順番です。入る数を絞り、作る側と使う側をつなぎ、係員の控室を知り、手分けを試し、最後にどれを使うかを決めます。',
+    rows: [
+      [{ id: 'start', label: '注文が 100 個、窯は 2 つ', detail: '一度に全部は始められない', tone: 'reference' }],
+      [{ id: 'slim', label: '入れる数を絞る', detail: 'SemaphoreSlim', code: true, tone: 'value' }],
+      [{ id: 'belt', label: '作る側と使う側をつなぐ', detail: 'Channel<T>', code: true, tone: 'value' }],
+      [{ id: 'pool', label: '係員を使い回す', detail: 'ThreadPool', code: true, tone: 'value' }],
+      [{ id: 'split', label: '手分けして進める', detail: 'Parallel と PLINQ', tone: 'value' }],
+      [{ id: 'choose', label: '待つのか、計算するのかで選ぶ', tone: 'success' }],
+    ],
+    edges: [['start', 'slim'], ['slim', 'belt'], ['belt', 'pool'], ['pool', 'split'], ['split', 'choose']],
+  },
+  countMismatch: {
+    summary: '空きが 2 つの窯で、WaitAsync と Release の数が合わない 2 つの場合です。返しすぎると上限を超えるので例外になります。返し忘れると空きが戻らず、後の仕事がずっと待ちます。',
+    rows: [
+      [{ id: 'oven', label: '空きが 2 つの窯', detail: 'new SemaphoreSlim(2, 2)', code: true, tone: 'reference' }],
+      [{ id: 'more', label: 'Release が多い', detail: '入っていないのに返す' }, { id: 'less', label: 'Release が少ない', detail: '使い終えても返さない' }],
+      [{ id: 'more1', label: '空きが上限を超える', detail: '上限は 2 なので\n例外になる', tone: 'danger' }, { id: 'less1', label: '空きが戻らない', detail: '後の仕事が\nずっと待つ', tone: 'danger' }],
+      [{ id: 'fix', label: '入ったら 1 回だけ返す', detail: 'finally で Release', tone: 'success' }],
+    ],
+    edges: [['oven', 'more'], ['oven', 'less'], ['more', 'more1'], ['less', 'less1'], ['more1', 'fix'], ['less1', 'fix']],
+  },
+  reenter: {
+    summary: '入ったまま、同じ鍵をもう一度取ろうとした場合です。lock は同じスレッドなら入れます。場所が 1 つの SemaphoreSlim は、空きを返す人がいないので先へ進めません。',
+    rows: [
+      [{ id: 'hold', label: '入ったまま、もう一度入ろうとする', tone: 'reference' }],
+      [{ id: 'lock', label: 'lock', detail: '同じスレッドで', code: true }, { id: 'slim', label: 'SemaphoreSlim(1, 1)', detail: 'WaitAsync をもう一度', code: true }],
+      [{ id: 'lock1', label: '入れる', detail: '同じ鍵をもう一度取れる', tone: 'success' }, { id: 'slim1', label: '進めない', detail: '空きは 0。返せるのは\n待っている自分だけ', tone: 'danger' }],
+    ],
+    edges: [['hold', 'lock'], ['hold', 'slim'], ['lock', 'lock1'], ['slim', 'slim1']],
+  },
+  manyMakers: {
+    summary: '作る側が 2 人いるときの終わらせ方です。A が先に Complete を呼ぶと、B はもう載せられません。2 人とも終わるのを待ってから、1 回だけ Complete を呼びます。',
+    rows: [
+      [{ id: 'a', label: '作る側 A', detail: '食パンを焼く' }, { id: 'b', label: '作る側 B', detail: 'メロンパンを焼く' }],
+      [{ id: 'early', label: 'A が終えて Complete()', detail: 'B はもう載せられない', tone: 'danger' }, { id: 'both', label: '2 人とも終わるまで待つ', detail: 'Task.WhenAll', code: true }],
+      [{ id: 'once', label: 'Complete() を 1 回だけ', detail: '使う側は最後まで取れる', tone: 'success' }],
+    ],
+    edges: [['a', 'early'], ['a', 'both'], ['b', 'both'], ['both', 'once']],
+  },
+  poolCheck: {
+    summary: '手元の .NET 10 で動かした結果です。Task.Run の仕事だけが True で、控室の係員が受け持ちました。最初の流れと、new Thread で用意したスレッドは False です。',
+    rows: [
+      [{ id: 'ask', label: '控室の係員かを調べる', detail: 'IsThreadPoolThread', code: true, tone: 'reference' }],
+      [{ id: 'main', label: '最初の流れ', detail: 'False' }, { id: 'run', label: 'Task.Run の仕事', detail: 'True', tone: 'success' }, { id: 'own', label: 'new Thread の仕事', detail: 'False' }],
+      [{ id: 'main1', label: '控室の外', detail: 'プログラムを\n始めた流れ' }, { id: 'run1', label: '控室の係員', detail: '終えたら\n控室へ戻る', tone: 'success' }, { id: 'own1', label: '控室の外', detail: '自分で用意した\nスレッド' }],
+    ],
+    edges: [['ask', 'main'], ['ask', 'run'], ['ask', 'own'], ['main', 'main1'], ['run', 'run1'], ['own', 'own1']],
+  },
+  eachAsyncParts: {
+    summary: 'Parallel.ForEachAsync に渡せる物と、約束されることです。同時に進める数の上限と、取りやめの合図を渡せます。順番は約束されませんが、await すれば全部の終わりを待てます。',
+    rows: [
+      [{ id: 'call', label: '待つ仕事を手分けする', detail: 'Parallel.ForEachAsync', code: true, tone: 'reference' }],
+      [{ id: 'max', label: '同時に進める数の上限', detail: 'MaxDegreeOfParallelism', code: true, tone: 'value' }, { id: 'order', label: '順番', detail: '始める順も\n終わる順も約束なし', tone: 'warning' }, { id: 'token', label: '取りやめの合図', detail: 'token を通信へ渡す', tone: 'value' }],
+      [{ id: 'done', label: 'await すると、全部の終わりを待てる', tone: 'success' }],
+    ],
+    edges: [['call', 'max'], ['call', 'order'], ['call', 'token'], ['max', 'done'], ['order', 'done'], ['token', 'done']],
+  },
+  browserOrLocal: {
+    summary: '実行する場所による違いです。このサイトのブラウザ実行は 1 スレッドなので、例は動きますが、計算は並列に進みません。複数のスレッドを使う動きは、手元の .NET 10 で確かめます。',
+    rows: [
+      [{ id: 'code', label: 'このページの例', tone: 'reference' }],
+      [{ id: 'web', label: 'このサイトのブラウザ', detail: 'スレッドは 1 つ' }, { id: 'pc', label: '手元の .NET 10', detail: 'スレッドを\nいくつも使える' }],
+      [{ id: 'web1', label: '例は動く', detail: '計算は並列に\n進まない', tone: 'warning' }, { id: 'pc1', label: '並列の動きを確かめる', detail: '速さも測れる', tone: 'success' }],
+    ],
+    edges: [['code', 'web'], ['code', 'pc'], ['web', 'web1'], ['pc', 'pc1']],
+  },
+  plinqMayNot: {
+    summary: 'AsParallel を付けても、手分けするとは限りません。PLINQ が順に進めることもあり、計算する場所が 1 つなら速くなる見込みもありません。手分けなしと両方を測り、差があるときだけ残します。',
+    rows: [
+      [{ id: 'ask', label: 'AsParallel() を付ける', code: true, tone: 'reference' }],
+      [{ id: 'split', label: '手分けして進める', detail: '計算する場所が\nいくつかある' }, { id: 'seq', label: '手分けせずに進める', detail: 'PLINQ が\n順に進めると決めた' }],
+      [{ id: 'measure', label: '手分けなしと両方を測る', tone: 'value' }],
+      [{ id: 'keep', label: '差があるときだけ残す', tone: 'success' }],
+    ],
+    edges: [['ask', 'split'], ['ask', 'seq'], ['split', 'measure'], ['seq', 'measure'], ['measure', 'keep']],
+  },
+  fullModes: {
+    summary: '容量 2 のベルトが満杯のときに、もう 1 つ載せようとした場合です。既定では空くまで待ちます。ほかの設定では、ベルトの古い物、ベルトの新しい物、載せようとした物のどれかを捨てます。',
+    rows: [
+      [{ id: 'full', label: '満杯のベルトに載せる', detail: '食パン、メロンパンの後に\nクロワッサン', tone: 'reference' }],
+      [{ id: 'wait', label: '既定の設定', detail: '空くまで待つ', tone: 'success' }, { id: 'drop', label: 'ほかの設定', detail: 'どれかを捨てて進む', tone: 'warning' }],
+      [{ id: 'old', label: '古い物を捨てる', detail: '食パン', tone: 'danger' }, { id: 'new', label: '新しい物を捨てる', detail: 'メロンパン', tone: 'danger' }, { id: 'me', label: '載せる物を捨てる', detail: 'クロワッサン', tone: 'danger' }],
+    ],
+    edges: [['full', 'wait'], ['full', 'drop'], ['drop', 'old'], ['drop', 'new'], ['drop', 'me']],
+  },
 } satisfies Record<string, ConceptDiagram>;

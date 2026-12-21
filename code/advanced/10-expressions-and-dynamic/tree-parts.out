@@ -1,0 +1,5 @@
+つなぎ方: GreaterThan
+左: price
+  種類: Parameter
+右: 100
+  種類: Constant

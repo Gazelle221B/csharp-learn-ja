@@ -69,6 +69,7 @@
 | [HttpClient と JSON](../src/content/docs/advanced/07-http-and-json.mdx) | HttpClient、状態コードと HttpRequestException、HTTP の時間切れの判定(InnerException の型を調べる)、JsonSerializer で型に直す、欠けた項目と null の確認 |
 | [await の仕組み](../src/content/docs/advanced/08-how-await-works.mdx) | await の続きと GetAwaiter、SynchronizationContext、ConfigureAwait、AsyncLocal と ExecutionContext、ValueTask |
 | [並行処理の道具](../src/content/docs/advanced/09-concurrency-tools.mdx) | SemaphoreSlim、Channel、ThreadPool、Parallel.ForEach と Parallel.ForEachAsync、PLINQ |
+| [式ツリーと dynamic](../src/content/docs/advanced/10-expressions-and-dynamic.mdx) | 式ツリーと Expression<TDelegate>、式ツリーの Compile、式ツリーの部品を読む・組み立てる、IQueryable<T> と O/R ミスマッチ、dynamic と DLR、ExpandoObject |
 | [シェルとコマンドライン](../src/content/docs/missing-semester/index.mdx) | — |
 | [シェル入門](../src/content/docs/missing-semester/01-shell.mdx) | シェルとターミナル、pwd・cd・ls で場所を移る、絶対パスと相対パス、mkdir・cp・mv・rm でファイルを扱う、リダイレクト > >> <、パイプ \|、シェルスクリプトと #!、grep で行を選ぶ |
 | [コマンドライン環境](../src/content/docs/missing-semester/02-command-line-environment.mdx) | 引数とオプション、ワイルドカード * と {}、標準出力と標準エラー出力、シェル変数と環境変数、PATH でコマンドを探す、終了コードと && \|\|、ジョブとシグナル、エイリアスと .bashrc |

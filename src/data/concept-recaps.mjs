@@ -880,6 +880,36 @@ export const conceptRecaps = {
     example: "int count = numbers.AsParallel().Count(IsPrime);",
     heading: { path: "重い計算を手分けする — PLINQ" },
   },
+  "expression-tree": {
+    recap: "Expression の変数に入れたラムダ式は、呼ぶ処理ではなく、中身を部品の木で表すデータになります。",
+    example: "Expression<Func<int, bool>> tree = price => price > 100;",
+    heading: { path: "Func と Expression" },
+  },
+  "expression-compile": {
+    recap: "式ツリーから呼べる処理を作ります。呼ぶたびに作り直すので、何度も使うなら結果を変数に残します。",
+    example: "Func<int, bool> check = tree.Compile();",
+    heading: { path: "Compile で呼べる処理に戻す" },
+  },
+  "expression-nodes": {
+    recap: "2 つをつなぐ BinaryExpression の枝と、引数・項目・定数の葉でできた木です。左右を同じ方法でたどって読みます。",
+    example: "var body = (BinaryExpression)tree.Body;",
+    heading: { path: "枝と葉に分けて読む" },
+  },
+  iqueryable: {
+    recap: "Where の条件を式ツリーでためて相手に渡せる並びです。IEnumerable の変数に入れると、手元で調べる Where になります。",
+    example: "IQueryable<Fruit> query = shelf.AsQueryable();",
+    heading: { path: "IQueryable のまま頼む" },
+  },
+  dynamic: {
+    recap: "操作ができるかの確かめを、実行するときまで待つ型です。打ち間違いも、その行を実行するまで見つかりません。",
+    example: "dynamic box = \"かき\";",
+    heading: { path: "コンパイルでは確かめない" },
+  },
+  "expando-object": {
+    recap: "後から項目を足せる入れ物です。IDictionary<string, object?> として読めば、ある項目かを例外なしで確かめられます。",
+    example: "dynamic card = new ExpandoObject();",
+    heading: { path: "ExpandoObject — 後から項目を足せる入れ物" },
+  },
   shell: {
     recap: 'シェルは打った 1 行を空白で区切り、最初の言葉の名前のコマンドを動かします。" で囲むと 1 つの言葉です。',
     heading: { path: 'シェルに 1 行頼む' },

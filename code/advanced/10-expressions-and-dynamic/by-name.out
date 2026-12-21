@@ -1,0 +1,7 @@
+Price: f => f.Price
+  120,300
+Stock: f => f.Stock
+  3,0
+price: f => f.Price
+  120,300
+Prise: 見つからない

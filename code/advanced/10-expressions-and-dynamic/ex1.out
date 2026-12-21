@@ -1,0 +1,12 @@
+Price: x => x.Price
+  120,300
+Stock: x => x.Stock
+  3,0
+Name: なし
+price: なし
+Code: なし
+Prise: なし
+空の名前: なし
+null: なし
+Seat: x => x.Seat
+  12,7

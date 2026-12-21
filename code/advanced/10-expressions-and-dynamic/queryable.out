@@ -1,0 +1,5 @@
+IQueryable のまま
+  木で頼む: True
+IEnumerable に入れた後
+  木で頼む: False
+件数: 2 と 2

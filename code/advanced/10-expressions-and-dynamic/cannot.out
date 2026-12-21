@@ -1,0 +1,4 @@
+f => (f.Price > 99)
+  注文票: Price > 99
+f => IsSale(f)
+  訳せない: Call

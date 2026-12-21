@@ -1,0 +1,7 @@
+AndAlso
+  GreaterThan
+    f.Price (MemberAccess)
+    99 (Constant)
+  LessThan
+    f.Stock (MemberAccess)
+    5 (Constant)

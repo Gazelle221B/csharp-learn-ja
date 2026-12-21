@@ -1,0 +1,3 @@
+price => (price > 100)
+150 円: True
+80 円: False
