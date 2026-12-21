@@ -48,7 +48,7 @@ export const errorGuide = [
     checks: [
       { text: '大文字と小文字は合っていますか（`console` ではなく `Console`）。' },
       { text: '名前のつづりを、ページの例と 1 文字ずつ比べましたか。' },
-      { text: 'その変数を、使う場所とは別の `{ }` の中で作っていませんか。', after: 'get-started/04-variables-and-types' },
+      { text: 'その変数を、使う場所を囲んでいない `{ }` の中で作っていませんか。', after: 'get-started/04-variables-and-types' },
     ],
     learn: 'get-started/03-hello-world',
     section: 'よくあるコンパイルエラー',
@@ -57,7 +57,7 @@ export const errorGuide = [
   },
   {
     id: 'CS1503',
-    means: '渡した値を、受け取る側が求める型に変えられません。',
+    means: '渡した値を、受け取る側が求める型に自動では変えられません。',
     checks: [
       { text: '数を渡すつもりで、`"5"` のように `"` で囲んでいませんか。' },
       { text: '文字を数に変える所が抜けていませんか。', after: 'get-started/07-type-conversion' },
@@ -87,7 +87,7 @@ export const errorGuide = [
     checks: [
       { text: '小数を、整数を入れる所に入れていませんか。' },
       { text: '変数を作ったときの型と、入れる値の型は同じですか。', after: 'get-started/04-variables-and-types' },
-      { text: '`(int)` で変えると小数点より下が消えますが、それでもよい値ですか。', after: 'get-started/07-type-conversion' },
+      { text: '小数を `int` に変えようとしているなら、`(int)` で小数点より下が消えてもよい値ですか。', after: 'get-started/07-type-conversion' },
     ],
     learn: 'get-started/07-type-conversion',
     section: '暗黙の変換とキャスト',
@@ -96,10 +96,10 @@ export const errorGuide = [
   },
   {
     id: 'CS0246',
-    means: 'ここに書いた型などの名前が、どこにも見つかりません。',
+    means: 'ここに書いた型などの名前が、この場所で使える名前の中に見つかりません。',
     checks: [
       { text: '名前のつづりと大文字・小文字を、ページの例と比べましたか。' },
-      { text: '自分で作るクラスなら、同じ名前で作っていますか。', after: 'oop/01-classes' },
+      { text: '自分で作ったクラスなら、作ったときの名前と同じですか。', after: 'oop/01-classes' },
       { text: 'その型がある名前空間を、`using` で書いていますか。', after: 'oop/09-namespaces' },
     ],
     learn: 'oop/09-namespaces',
@@ -109,11 +109,11 @@ export const errorGuide = [
   },
   {
     id: 'CS1061',
-    means: 'この値には、ここで使おうとした機能がありません。',
+    means: 'この値で使える機能の中に、英語の文の 2 つ目の名前が、この場所からは見つかりません。',
     checks: [
       { text: '`.` の後ろに書いた名前の、つづりと大文字・小文字は合っていますか。' },
       { text: '`.` の前の値は、思っている型ですか。', after: 'get-started/04-variables-and-types' },
-      { text: '自分で作ったクラスなら、その名前をクラスの中に作っていますか。', after: 'oop/01-classes' },
+      { text: '自分で作ったクラスなら、クラスの中に同じつづりの名前がありますか。', after: 'oop/01-classes' },
     ],
     learn: 'get-started/05-strings',
     section: 'よく使うメソッド',
@@ -124,8 +124,8 @@ export const errorGuide = [
     id: 'CS0117',
     means: '英語の文の 1 つ目の名前の中に、2 つ目の名前がありません。',
     checks: [
-      { text: '`.` の後ろの大文字・小文字は合っていますか（`Writeline` ではなく `WriteLine`）。' },
-      { text: '`.` の前の名前は、ページの例と同じですか。' },
+      { text: "英語の文で `'` に挟まれた 2 つ目の名前の、つづりと大文字・小文字は合っていますか（`Writeline` ではなく `WriteLine`）。" },
+      { text: "英語の文で `'` に挟まれた 1 つ目の名前は、ページの例と同じですか。" },
     ],
     learn: 'get-started/03-hello-world',
     section: 'よくあるコンパイルエラー',
@@ -137,8 +137,8 @@ export const errorGuide = [
     means: '呼び出しに必要な値が足りません。',
     checks: [
       { text: 'かっこの中の値の数は、足りていますか。' },
+      { text: "英語の文で `'` に挟まれた 1 つ目の名前に当たる値を、渡していますか。" },
       { text: 'メソッドが受け取る値の数と、渡す値の数を比べましたか。', after: 'control-flow/06-methods' },
-      { text: '`new` で作るときに、コンストラクターが受け取る値を渡していますか。', after: 'oop/02-constructors' },
     ],
     learn: 'control-flow/06-methods',
     section: 'メソッドの定義と呼び出し',
@@ -147,7 +147,7 @@ export const errorGuide = [
   },
   {
     id: 'CS0161',
-    means: '値を返さずに、メソッドの最後の `}` まで進む道があります。',
+    means: '値を返すはずの処理に、値を返さずに最後の `}` まで進む道があります。',
     checks: [
       { text: '上から順にたどって、値を返さずに最後の `}` まで進む道がありますか。' },
       { text: '`if` の条件に合わなかったときに、次にどの行へ進むか確かめましたか。', after: 'control-flow/01-if' },

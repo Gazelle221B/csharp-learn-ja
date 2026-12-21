@@ -93,6 +93,31 @@ test('表: 受け取る側の言い方は「メソッドが受け取る値」に
   }
 });
 
+test('表: means は一部の出方を前提にしない', () => {
+  const means = (id) => errorGuide.find((entry) => entry.id === id).means;
+  // int を受け取る所に 1.5 を渡すときのように、変え方を書けば変えられる出方もある
+  assert.ok(means('CS1503').includes('自動では'));
+  // using を書いていないなど、作ってあっても今の場所から見えない出方もある
+  for (const id of ['CS0246', 'CS1061']) {
+    assert.ok(means(id).includes('この場所'), id);
+    assert.ok(!means(id).includes('どこにも'), id);
+  }
+  // プロパティの get でも出る
+  assert.ok(!means('CS0161').includes('メソッド'));
+});
+
+test('表: CS0117 と CS7036 の前提なしの問いは、英語の文の名前を手がかりにする', () => {
+  for (const id of ['CS0117', 'CS7036']) {
+    const plain = errorGuide.find((entry) => entry.id === id).checks.filter(({ after }) => !after).map(({ text }) => text);
+    assert.ok(plain.some((text) => text.includes("英語の文で `'` に挟まれた")), id);
+  }
+  // new C { X = 1 } のように . の無い出方もある
+  const cs0117 = errorGuide.find((entry) => entry.id === 'CS0117').checks.filter(({ after }) => !after);
+  assert.ok(cs0117.every(({ text }) => !text.includes('`.`')), 'CS0117');
+  // 値の数の確かめも残す
+  assert.ok(errorGuide.find((entry) => entry.id === 'CS7036').checks.some(({ text, after }) => !after && text.includes('値の数')));
+});
+
 test('表: after のページは読む順が決まる学習パスにある(コースでは出せない)', () => {
   const ordered = new Set(readingOrder(entries).map(({ id }) => id));
   for (const page of guideAfterPages) {
@@ -196,6 +221,7 @@ test('見出しの位置: 今いるページを学ぶページにする補足の
   assert.deepEqual(guideAnchors(undefined, headings), {});
   assert.deepEqual(guideAnchors('get-started/03-hello-world', []), {});
   // 実際のページの見出しで、そのページを学ぶページにする補足がみな位置を持つ
+  // (ここでは見出しの文字を位置の代わりにする。生成された HTML の id は verify:browser -- --error-guide で確かめる)
   for (const page of guideLearnPages) {
     const anchors = guideAnchors(page, headingTexts(page).map((text) => ({ text, slug: text })));
     for (const { id, learn, section } of errorGuide) {

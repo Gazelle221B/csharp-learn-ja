@@ -237,6 +237,70 @@ async function checkGuideScreen(browser, site, failures) {
   return results;
 }
 
+/**
+ * 学ぶページの検査: 学ぶページになっている各ページで、そのページを学ぶページにする補足の見本をみな動かし、
+ * リンクが本物の HTML にある `section` の見出しへ移ることを確かめる。
+ * 次に見出しの位置のデータを消して開き直し、補足の文と問いは残ってリンクだけが消えることを確かめる。
+ * ページごとの結果を返す。
+ */
+async function checkGuideLearnPages(browser, site, failures) {
+  const results = [];
+  for (const learn of new Set(errorGuide.map((entry) => entry.learn))) {
+    const entries = errorGuide.filter((entry) => entry.learn === learn);
+    let page;
+    try {
+      page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+      const errors = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      await page.goto(site.url + learn + '/', { waitUntil: 'networkidle' });
+      const playground = page.locator('learn-code:not([data-exercise-id])').first();
+      for (const { id, sample, section } of entries) {
+        await runInPlayground(playground, sample);
+        const guide = playground.locator(`[data-diagnostics] li .error-guide[data-error-guide="${id}"]`);
+        await guide.waitFor();
+        const link = guide.locator('details a');
+        assert.equal(await link.count(), 1, `${id} にリンクがありません`);
+        assert.equal((await link.textContent()).trim(), `このページの「${section}」へ移る`, id);
+        const href = await link.getAttribute('href');
+        assert.ok(href?.startsWith('#'), `${id}: ページ内のリンクではありません(${href})`);
+        const heading = await page.evaluate((anchor) => {
+          const element = document.getElementById(anchor);
+          return element && { tag: element.tagName, text: element.textContent.trim() };
+        }, href.slice(1));
+        assert.ok(heading, `${id}: ${href} の見出しが HTML にありません`);
+        assert.match(heading.tag, /^H[23]$/, `${id}: ${href} は見出しではありません(${heading.tag})`);
+        assert.equal(heading.text, section, `${id}: ${href} の見出しの文字`);
+      }
+
+      // 見出しの位置のデータが欠けたら、リンクだけを出さない
+      await page.goto(site.url + learn + '/', { waitUntil: 'networkidle' });
+      await page.evaluate(() => {
+        const script = document.querySelector('script[data-error-guide]');
+        const data = JSON.parse(script.textContent);
+        data.anchors = {};
+        script.textContent = JSON.stringify(data);
+      });
+      const [{ id, sample, means }] = entries;
+      const stripped = page.locator('learn-code:not([data-exercise-id])').first();
+      await runInPlayground(stripped, sample);
+      const guide = stripped.locator(`[data-diagnostics] li .error-guide[data-error-guide="${id}"]`);
+      await guide.waitFor();
+      assert.equal((await guide.locator(':scope > p').first().textContent()).trim(), means.replaceAll('`', ''), id);
+      assert.ok(await guide.locator('details li').count() >= 1, `${id}: 見出しが無いと問いまで消えました`);
+      assert.equal(await guide.locator('details a').count(), 0, `${id}: 見出しが無いのにリンクが出ました`);
+      assert.deepEqual(errors, []);
+      results.push({ learn, ok: true });
+      console.log(`成功 学ぶページの見出し ${learn}(${entries.map((entry) => entry.id).join('・')})`);
+    } catch (error) {
+      results.push({ learn, ok: false });
+      failures.push({ file: `学ぶページの見出し ${learn}`, kind: '画面の検査', details: error.message });
+    } finally {
+      await page?.close();
+    }
+  }
+  return results;
+}
+
 async function main() {
   await access(path.join(root, 'dist/index.html')).catch(() => {
     throw new Error('dist/ がありません。先に npm run build を実行してください。');
@@ -330,7 +394,8 @@ async function main() {
     }
     // 画面の検査は、実行した組(テーマごと)だけを数える。失敗した組は failures にも入る
     const screenResults = await checkGuideScreen(browser, site, failures);
-    const total = jobs.length + errorGuide.length + screenResults.length
+    const learnResults = await checkGuideLearnPages(browser, site, failures);
+    const total = jobs.length + errorGuide.length + screenResults.length + learnResults.length
       + failures.filter((failure) => failure.kind === 'テスト定義エラー').length;
     console.log(`\n結果 ${total - failures.length} 成功 / ${failures.length} 失敗 / ${total} 件`);
     if (failures.length) {
