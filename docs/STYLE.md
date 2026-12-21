@@ -86,12 +86,13 @@ import { Run, Exercise, Quiz, Summary } from '../../../components';
 - 演習:
   - `exN.starter.cs`: 学習者が書き足す初期コード。`// TODO: …` で書く場所を示す。コンパイルは通ること。
   - `exN.cs`: 模範解答。`exN.out` が期待出力(採点に使う)。入力が要るなら `exN.in`。
+  - `#if` で書き分ける演習のように、同じ答案を記号を変えて何回か動かして採点するときは、`exN.variants.json` に `[{ "label": "TRIAL あり", "define": "TRIAL" }, { "label": "TRIAL なし" }]` のように動かし方を書く。`define` がある回は答案の先頭に `#define` の行を足して動かす。`exN.out` には、各回の出力に `[label]` の見出しを付け、空行をはさんでつないだ物を書く。画面の採点・「実行」・`npm run verify`・`npm run verify:browser` が同じ形で動かす。
   - 問題文には「期待される出力」をコードブロックで載せる。
   - 採点は出力の完全一致なので、出力の書式(区切り文字・空白)を問題文ではっきり指定する。
   - **採点で分かることと、テストで分かることを分ける。** 画面の採点(`gradeOutput`)は出力の文字だけを比べる。`event` を付けたか、`IDisposable` を実装したか、`.Result` ではなく `await` で待ったか、のように出力に表れない約束は、採点では見分けられない。こうした約束は、(1) 出力に差が出る入力を確かめる側に入れる(例外の道を通す、合図の前に `IsCompleted` を表示する、元のリストに足してから取り出し直す、など)、(2) それでも出せないものはテストの `compileErrors` でコンパイルエラーを確かめ、問題文の「確かめてみよう」に、学習者が自分でやる手順として書く、のどちらかにする。止まって待つ答案(`.Wait()`・`.Result`)は、スレッドが 1 つのブラウザの実行環境では固まるので、よくある間違いのテストに入れず、本文で理由を説明する。
   - 遅延評価を教えた後の LINQ やイテレーターの演習では、確かめる側で元の並びを変えてから取り出し直す、途中で `break` して先の要素を読まない、などで、早すぎる `ToList()` やリストにためる答案が外れるようにする。
   - 合計や掛け算が `int` に収まらない入力(`int.MaxValue` など)も試し、`long` で数えるなどの手当てを問題文に書く。
-  - 初期コードのままでは必ず不合格になるようにする。よくある間違いと別解もテストに書いて確かめる。制御フローの演習は `node --test tools/control-flow-exercises.test.mjs`、オブジェクト指向の演習は `node --test tools/oop-exercises.test.mjs`、「型をもっと知る」の演習は `node --test tools/types-exercises.test.mjs`、「関数型と LINQ」と「非同期とリソース」の演習は `node --test tools/func-async-exercises.test.mjs`、「HttpClient と JSON」の演習は `node --test tools/http-json-exercises.test.mjs`、「await の仕組み」と「並行処理の道具」の演習は `node --test tools/async-concurrency-exercises.test.mjs`、「式ツリーと dynamic」の演習は `node --test tools/expressions-dynamic-exercises.test.mjs` で動かす。
+  - 初期コードのままでは必ず不合格になるようにする。よくある間違いと別解もテストに書いて確かめる。制御フローの演習は `node --test tools/control-flow-exercises.test.mjs`、オブジェクト指向の演習は `node --test tools/oop-exercises.test.mjs`、「型をもっと知る」の演習は `node --test tools/types-exercises.test.mjs`、「関数型と LINQ」と「非同期とリソース」の演習は `node --test tools/func-async-exercises.test.mjs`、「HttpClient と JSON」の演習は `node --test tools/http-json-exercises.test.mjs`、「await の仕組み」と「並行処理の道具」の演習は `node --test tools/async-concurrency-exercises.test.mjs`、「式ツリーと dynamic」の演習は `node --test tools/expressions-dynamic-exercises.test.mjs`、「プロジェクトの組み立て」と「メモリの片付け」の演習は `node --test tools/projects-memory-exercises.test.mjs` で動かす。
 - 知識チェック: 選択肢は 3〜4 個。正解の位置を偏らせない。解説では、なぜ他の選択肢が誤りかも 1 文で触れる。
 
 ### Unity の回の演習

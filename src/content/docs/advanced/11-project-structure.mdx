@@ -1,0 +1,1082 @@
+---
+title: プロジェクトの組み立て
+description: 1 つのアプリを複数のプロジェクトに分けてソリューションでまとめる方法と、.NET や C# の版の選び方、コンパイルの前に残す行を選ぶ書き方、使い方を伝える説明の書き方を学びます。
+tldr:
+  - '🎯 プロジェクトを分けて、つなぎ方と見せる範囲を決められる!'
+  - '💡 `#if` で、コンパイルの前に残す行を選べる'
+  - '⚠️ LangVersion を上げても、.NET の部品は増えない'
+sidebar:
+  order: 11
+module:
+  minutes: 60
+  level: 上級
+  objectives:
+    - プロジェクトを分けて参照でつなぎ、.sln と .slnx の違いと扱える道具の版を説明できる
+    - internal を別のプロジェクトに見せる InternalsVisibleTo と、強い名前の条件を説明できる
+    - TargetFramework と LangVersion がそれぞれ何を決めるかを説明できる
+    - '#if、#define、#region、#pragma warning を、危うさと一緒に使える'
+    - XML ドキュメントコメントで、メソッドの使い方を書ける
+  prerequisites:
+    - '[名前空間と複数ファイル](../../oop/09-namespaces/)'
+    - '[プロパティとアクセス修飾子](../../oop/03-properties/)'
+    - '[null 許容型](../../types/03-nullable/)'
+    - '[スレッドと同期](../05-threads-and-sync/)'
+references:
+  - title: 'Microsoft Learn: dotnet sln'
+    url: https://learn.microsoft.com/ja-jp/dotnet/core/tools/dotnet-sln
+  - title: 'Microsoft Learn: dotnet new sln が既定で SLNX 形式を使うようになる(.NET 10)'
+    url: https://learn.microsoft.com/ja-jp/dotnet/core/compatibility/sdk/10.0/dotnet-new-sln-slnx-default
+  - title: '.NET Blog: Introducing support for SLNX, a new, simpler solution file format in the .NET CLI'
+    url: https://devblogs.microsoft.com/dotnet/introducing-slnx-support-dotnet-cli/
+  - title: 'Visual Studio Blog: New, Simpler Solution File Format'
+    url: https://devblogs.microsoft.com/visualstudio/new-simpler-solution-file-format/
+  - title: 'Microsoft Learn: フレンド アセンブリ'
+    url: https://learn.microsoft.com/ja-jp/dotnet/standard/assembly/friend
+  - title: 'Microsoft Learn: C# 言語のバージョン管理'
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/configure-language-version
+  - title: 'Microsoft Learn: プリプロセッサ ディレクティブ'
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/preprocessor-directives
+  - title: 'Microsoft Learn: XML ドキュメント コメント'
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/xmldoc/
+---
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { projectDiagrams } from '../../../viz/csharp/ratio-15-projects-memory';
+
+パン屋の注文アプリを作っています。
+値段の計算、注文を受ける画面、計算を確かめる仕組みが、1 つのプロジェクトに入っています。
+アプリが育つと、どこを直したら、どこに響くのかが分かりにくくなります。
+このページでは、アプリを複数のプロジェクトに分けて組み立てる方法を学びます。
+
+<ConceptDiagram diagram={projectDiagrams.pageSteps} />
+
+## なぜ必要か — 何でも入った 1 つのプロジェクト
+
+[名前空間と複数ファイル](../../oop/09-namespaces/)では、1 つのプロジェクトの中でファイルを分けました。
+同じプロジェクトの中なら、どのファイルの型も使えます。
+便利ですが、値段の計算だけを別のアプリで使おうとしても、注文を受ける画面まで一緒に付いてきます。
+
+<ConceptDiagram diagram={projectDiagrams.oneBigProject} />
+
+値段の計算だけを、部品のプロジェクトに分けることができます。
+計算を部品に分けると、注文を受ける画面を含めずに、計算だけをほかのアプリと共有しやすくなります。
+
+<ConceptDiagram diagram={projectDiagrams.reuseLibrary} />
+
+## ソリューションとプロジェクト
+
+### プロジェクトを分ける
+
+値段の計算は、**クラスライブラリ**のプロジェクトに入れます。
+クラスライブラリは、それだけでは動かず、ほかのプロジェクトから使われる部品のプロジェクトです。
+`dotnet new classlib` で作ります。
+
+```sh
+dotnet new classlib -o Bakery.Prices
+dotnet new console -o Bakery.Shop
+```
+
+<ConceptDiagram diagram={projectDiagrams.splitProjects} />
+
+どちらのフォルダーにも `.csproj` ができます。
+`Bakery.Shop` は、[開発環境の準備](../../get-started/02-setup/)で作ったのと同じ、動かすアプリです。
+
+### 参照でつなぐ
+
+`Bakery.Shop` から `Bakery.Prices` の型を使うには、**プロジェクト参照**を足します。
+「このプロジェクトを使います」という宣言です。
+
+```sh
+dotnet add Bakery.Shop reference Bakery.Prices
+```
+
+手元の .NET 10 SDK では、参照を足したという知らせが 1 行で表示されました。
+表示された内容を、短い行に分けて書きます。
+
+```text
+参照を追加した:
+..\Bakery.Prices\
+Bakery.Prices.csproj
+```
+
+<details>
+<summary>表示された 1 行の原文(画面の幅で折り返します)</summary>
+
+```text wrap
+参照 `..\Bakery.Prices\Bakery.Prices.csproj` がプロジェクトに追加されました。
+```
+
+</details>
+
+`Bakery.Shop.csproj` には、`ProjectReference` の行が足されます。
+
+```xml
+<ItemGroup>
+  <ProjectReference Include="..\Bakery.Prices\Bakery.Prices.csproj" />
+</ItemGroup>
+```
+
+<ConceptDiagram diagram={projectDiagrams.referenceDirection} />
+
+参照には向きがあります。
+`Bakery.Shop` は `Bakery.Prices` を使いますが、`Bakery.Prices` は `Bakery.Shop` を知りません。
+値段の計算が、画面の作りに引きずられないようにするためです。
+使う側から使われる側へ、向きを 1 つにそろえます。
+
+このページで扱う、型やメソッドを名前で書いて使うやり方では、別のプロジェクトから使える型とメンバーは、`public` を付けた物です。
+`internal` の物は、同じプロジェクトの中でしか使えません。
+この例の `Bakery.Shop` からは、参照した `Bakery.Prices` にある `PriceBook` の、`public` の入口 `Total` を呼べます。
+`PriceBook` の中身は、[後の節](#別のプロジェクトから-internal-は見えない)で読みます。
+
+### ソリューションでまとめる
+
+分けたプロジェクトは、**ソリューション**でまとめます。
+ソリューションは、「このアプリはこのプロジェクトでできている」と書いた目録のファイルです。
+
+```sh
+dotnet new sln -n Bakery
+dotnet sln add Bakery.Prices
+dotnet sln add Bakery.Shop
+```
+
+手元の .NET 10 SDK で `dotnet sln add` を実行すると、目録に足したという知らせが 1 行で表示されました。
+`Bakery.Prices` のときに表示された内容を、短い行に分けて書きます。
+
+```text
+ソリューションに追加した:
+Bakery.Prices\
+Bakery.Prices.csproj
+```
+
+<details>
+<summary>表示された 1 行の原文(画面の幅で折り返します)</summary>
+
+```text wrap
+プロジェクト `Bakery.Prices\Bakery.Prices.csproj` をソリューションに追加しました。
+```
+
+</details>
+
+<ConceptDiagram diagram={projectDiagrams.solutionCatalog} />
+
+<Viz id="step-diagram" caption="ここまでのコマンドで、フォルダーにできていく物です。" props={{
+  title: 'コマンドでできていく物',
+  summary: 'dotnet new classlibとdotnet new consoleで、2つのプロジェクトのフォルダーと.csprojができます。dotnet add referenceで、Bakery.Shop.csprojに、Bakery.Prices.csprojを指すProjectReferenceの行が足されます。dotnet new slnとdotnet sln addで、2つを並べたBakery.slnxができます。',
+  rows: [
+    [{ id: 'sln', label: 'Bakery.slnx', detail: 'まだない', code: true, tone: 'reference' }],
+    [{ id: 'shop', label: 'Bakery.Shop', detail: 'まだない', code: true }, { id: 'prices', label: 'Bakery.Prices', detail: 'まだない', code: true }],
+    [{ id: 'ref', label: 'ProjectReference', detail: 'まだない', code: true }],
+    [{ id: 'target', label: '参照先', detail: 'まだない' }],
+  ],
+  edges: [['sln', 'shop'], ['sln', 'prices'], ['shop', 'ref'], ['ref', 'target']],
+  steps: [
+    { note: 'dotnet new classlib で、部品のプロジェクトができます。', active: ['prices'], values: { prices: 'クラスライブラリ' } },
+    { note: 'dotnet new console で、動かすアプリのプロジェクトができます。', active: ['shop'], values: { prices: 'クラスライブラリ', shop: 'アプリ' } },
+    { note: 'dotnet add reference で、Bakery.Shop.csproj に ProjectReference の行が足されます。参照先は Bakery.Prices.csproj です。', active: ['shop', 'ref', 'target'], values: { prices: 'クラスライブラリ', shop: 'アプリ', ref: 'Shop の .csproj', target: 'Bakery.Prices.csproj' } },
+    { note: 'dotnet new sln と dotnet sln add で、2 つを並べた目録ができます。', active: ['sln', 'shop', 'prices'], values: { prices: 'クラスライブラリ', shop: 'アプリ', ref: 'Shop の .csproj', target: 'Bakery.Prices.csproj', sln: '2 つを並べた目録' } },
+  ],
+}} />
+
+`dotnet build Bakery.slnx` のようにソリューションを渡すと、目録にあるプロジェクトをまとめてビルドします。
+参照の向きを見て、使われる側の `Bakery.Prices` を先にビルドします。
+
+<Viz id="step-diagram" caption="ソリューションをビルドするときの順番です。参照をたどり、使われる側から先にビルドします。" props={{
+  title: 'ソリューションをビルドする順番',
+  summary: 'Bakery.slnxの目録を読み、Bakery.ShopがBakery.Pricesを参照していると分かります。先にBakery.Pricesをビルドしてできた部品を使い、Bakery.Shopをビルドします。',
+  rows: [
+    [{ id: 'sln', label: 'Bakery.slnx', detail: '目録', code: true, tone: 'reference' }],
+    [{ id: 'prices', label: 'Bakery.Prices', detail: 'まだ', code: true }, { id: 'shop', label: 'Bakery.Shop', detail: 'まだ', code: true }],
+    [{ id: 'done', label: 'できた物', detail: 'まだない', tone: 'value' }],
+  ],
+  edges: [['sln', 'prices'], ['sln', 'shop'], ['prices', 'done'], ['shop', 'done']],
+  steps: [
+    { note: '目録から、ビルドするプロジェクトが 2 つあると分かります。', active: ['sln', 'prices', 'shop'] },
+    { note: 'Bakery.Shop の .csproj に、Bakery.Prices への ProjectReference があります。', active: ['shop', 'prices'] },
+    { note: '使われる側の Bakery.Prices を先にビルドします。', active: ['prices', 'done'], values: { prices: 'ビルド済み', done: 'Bakery.Prices.dll' } },
+    { note: 'できた部品を使って、Bakery.Shop をビルドします。', active: ['shop', 'done'], values: { prices: 'ビルド済み', shop: 'ビルド済み', done: 'Prices と Shop' } },
+  ],
+}} />
+
+### .sln と .slnx
+
+ソリューションのファイルには、2 つの形があります。
+長く使われてきた **`.sln`** と、新しい **`.slnx`** です。
+.NET 10 SDK の `dotnet new sln` は、`.slnx` を作ります。
+上のコマンドでできたのは `Bakery.slnx` で、中身は次の通りでした。
+
+```xml
+<Solution>
+  <Project Path="Bakery.Prices/Bakery.Prices.csproj" />
+  <Project Path="Bakery.Shop/Bakery.Shop.csproj" />
+</Solution>
+```
+
+`.csproj` と同じ、`<` と `>` で囲んだ印を並べる XML という書き方です。
+この例では、ビルドの種類などに既定の設定を使うため、プロジェクトの場所だけが書かれます。
+`.sln` では、同じ目録に、プロジェクトごとの長い識別番号や、ビルドの種類の一覧が並びます。
+
+<ConceptDiagram diagram={projectDiagrams.slnVsSlnx} />
+
+`.slnx` は短く、人が読んで直しやすい形です。
+ただし、古い道具は `.slnx` を開けません。
+
+<ConceptDiagram diagram={projectDiagrams.slnxTools} />
+
+- .NET SDK は、9.0.200 以降で `.slnx` を扱えます。`dotnet sln migrate` で `.sln` から作れます。
+- Visual Studio は、17.13 では試験的な機能で、17.14 から正式に扱えます。
+- 一緒に作る人の道具が古いなら、`.sln` のまま使います。.NET 10 SDK でも `dotnet new sln --format sln` で `.sln` を作れます。
+
+<ConceptDiagram diagram={projectDiagrams.slnxChoice} />
+
+`dotnet sln migrate` は、新しい `.slnx` を隣に作り、元の `.sln` は消しません。
+手元では、2 つが並んだフォルダーで `dotnet build` だけを実行すると、どちらを使うか決められず、MSB1011 のエラーになりました。
+
+<Viz id="step-diagram" caption=".sln から .slnx を作ったときのフォルダーの様子です。" props={{
+  title: '.sln から .slnx へ移す',
+  summary: 'App.slnがあるフォルダーでdotnet sln migrateを実行すると、App.slnxができ、App.slnも残ります。2つが並んだまま、ファイルを渡さずにdotnet buildすると、MSB1011のエラーになります。',
+  rows: [
+    [{ id: 'cmd', label: '実行するコマンド', detail: 'まだ', tone: 'reference' }],
+    [{ id: 'sln', label: 'App.sln', detail: 'ある', code: true }, { id: 'slnx', label: 'App.slnx', detail: 'ない', code: true }],
+    [{ id: 'build', label: 'dotnet build の結果', detail: 'まだ', tone: 'value' }],
+  ],
+  edges: [['cmd', 'sln'], ['cmd', 'slnx'], ['sln', 'build'], ['slnx', 'build']],
+  steps: [
+    { note: 'はじめは、古い形の App.sln だけがあります。', active: ['sln'] },
+    { note: 'dotnet sln migrate で、同じ中身の App.slnx ができます。', active: ['cmd', 'slnx'], values: { cmd: 'dotnet sln migrate', slnx: 'できた' } },
+    { note: 'App.sln は消えずに残ります。', active: ['sln', 'slnx'], values: { cmd: 'dotnet sln migrate', sln: '残る', slnx: 'できた' } },
+    { note: 'ファイルを渡さずに dotnet build すると、どちらを使うか決められません。', active: ['sln', 'slnx', 'build'], values: { cmd: 'dotnet build', sln: '残る', slnx: 'できた', build: 'MSB1011' } },
+    { note: 'dotnet build App.slnx のように渡すか、使わない方を消します。', active: ['slnx', 'build'], values: { cmd: 'dotnet build App.slnx', sln: '残る', slnx: 'できた', build: 'ビルドできる' } },
+  ],
+}} />
+
+### 手元で動かす — このリポジトリのパン屋
+
+このサイトのブラウザ実行は 1 ファイル単位なので、複数のプロジェクトは動かせません。
+リポジトリの `code/advanced/11-project-structure/bakery/` に、2 つのプロジェクトを入れたソリューションを置いています。
+
+```text
+bakery/
+├── Bakery.slnx
+├── bakery-check.local.csproj   … 確かめるアプリ(Bakery.Check)
+├── Program.cs
+└── prices/
+    ├── Bakery.Prices.csproj    … 値段の計算
+    ├── PriceBook.cs
+    └── Friends.cs
+```
+
+<ConceptDiagram diagram={projectDiagrams.bakeryFolder} />
+
+確かめるアプリのフォルダーの下に `prices/` があるので、確かめる側の `.csproj` には `Program.cs` だけをコンパイルすると書いています。
+自分で作るときは、上の `dotnet new` のように、プロジェクトごとにフォルダーを並べるのがふつうです。
+
+<ConceptDiagram diagram={projectDiagrams.compileItems} />
+
+.NET 10 SDK を用意し、リポジトリのフォルダーで次のコマンドを実行してください。
+
+```sh
+dotnet run --project code/advanced/11-project-structure/bakery/bakery-check.local.csproj
+```
+
+出力の例です。
+
+```text
+合計: 486
+100 円: 108
+99 円: 106
+```
+
+`dotnet build code/advanced/11-project-structure/bakery/Bakery.slnx` を実行すると、2 つのプロジェクトをまとめてビルドします。
+
+<Viz id="step-diagram" caption="上の dotnet run を実行したとき、出力の 3 行が出るまでの順番です。" props={{
+  title: 'dotnet run がすること',
+  summary: '確かめるアプリはBakery.Pricesを参照しているので、先にBakery.Pricesをビルドし、次に確かめるアプリをビルドします。それから実行し、Totalの合計と、WithTaxの2行を表示します。',
+  rows: [
+    [{ id: 'prices', label: 'Bakery.Prices', detail: 'まだ', code: true }],
+    [{ id: 'check', label: 'Bakery.Check', detail: 'まだ', code: true }],
+    [{ id: 'out', label: '出力', detail: 'まだ', tone: 'value' }],
+  ],
+  edges: [['prices', 'check'], ['check', 'out']],
+  steps: [
+    { note: '確かめるアプリが参照している Bakery.Prices を、先にビルドします。', active: ['prices'], values: { prices: 'ビルド済み' } },
+    { note: '次に、確かめるアプリ Bakery.Check をビルドします。', active: ['prices', 'check'], values: { prices: 'ビルド済み', check: 'ビルド済み' } },
+    { note: '実行して、public の Total で 150 円 3 個の合計を出します。', active: ['check', 'out'], values: { prices: 'ビルド済み', check: '実行中', out: '合計: 486' } },
+    { note: '友達なので、internal の WithTax も呼べます。', active: ['check', 'out'], values: { prices: 'ビルド済み', check: '実行中', out: '486・108・106' } },
+  ],
+}} />
+中身は、次の節で読みます。
+
+## internal を見せる相手を選ぶ — InternalsVisibleTo
+
+### 別のプロジェクトから internal は見えない
+
+`Bakery.Prices` の `PriceBook.cs` です。
+税を足す計算 `WithTax` は、`internal` にしました。
+アプリからは、`public` の `Total` だけを使ってほしいからです。
+ファイルには `///` の説明も書いてありますが、ここでは省きました。
+説明の付いた形は、[XML ドキュメントコメントの節](#説明のファイルを作る)で見ます。
+
+```csharp
+namespace Bakery.Prices;
+
+public static class PriceBook
+{
+    public static int Total(int price, int count) => WithTax(price * count);
+
+    // このプロジェクトと、友達に選んだプロジェクトだけが使う計算
+    internal static int WithTax(int price) => price * 108 / 100;
+}
+```
+
+[アクセス修飾子](../../oop/03-properties/)の表では、`internal` は「同じアセンブリの中」でした。
+ふつう、1 プロジェクトから 1 つのアセンブリができます。
+だから `Bakery.Shop` から `PriceBook.WithTax(100)` を呼ぶと、コンパイルエラーになります。
+表示された内容を、短い行に分けて書きます。
+
+```text
+error CS0117:
+PriceBook に WithTax の
+定義がない
+```
+
+<details>
+<summary>表示された 1 行の原文(画面の幅で折り返します)</summary>
+
+```text wrap
+error CS0117: 'PriceBook' does not contain a definition for 'WithTax'
+```
+
+</details>
+
+<ConceptDiagram diagram={projectDiagrams.internalWall} />
+
+エラーの文は、「`PriceBook` に `WithTax` の定義がない」という意味です。
+別のプロジェクトからは `internal` の物が見えないので、「ない」と言われます。
+
+### 友達を選ぶ
+
+それでも、確かめるためのプロジェクトには、中の計算を直接試させたいことがあります。
+**`InternalsVisibleTo`** 属性を付けると、名前で選んだアセンブリにだけ、`internal` の物を見せられます。
+見せてもらうアセンブリを、**フレンドアセンブリ**と呼びます。
+
+`Bakery.Prices` の `Friends.cs` です。
+
+```csharp
+using System.Runtime.CompilerServices;
+
+// Bakery.Check という名前のアセンブリにだけ、internal を見せる
+[assembly: InternalsVisibleTo("Bakery.Check")]
+```
+
+<ConceptDiagram diagram={projectDiagrams.friendGate} />
+
+`[assembly: …]` は、型やメソッドではなく、アセンブリ全体に[属性](../02-reflection-and-attributes/)を付ける書き方です。
+`using` の後、型の宣言より前に書きます。
+
+<ConceptDiagram diagram={projectDiagrams.assemblyPlace} />
+
+`.csproj` に書く方法もあります。
+
+```xml
+<ItemGroup>
+  <InternalsVisibleTo Include="Bakery.Check" />
+</ItemGroup>
+```
+
+確かめるアプリの `Program.cs` は、`internal` の `WithTax` も呼べます。
+
+```csharp
+using Bakery.Prices;
+
+// public の入口は、どのプロジェクトからでも呼べる
+Console.WriteLine($"合計: {PriceBook.Total(150, 3)}");
+
+// internal の計算は、友達に選ばれたこのプロジェクトだけが呼べる
+Console.WriteLine($"100 円: {PriceBook.WithTax(100)}");
+Console.WriteLine($"99 円: {PriceBook.WithTax(99)}");
+```
+
+<ConceptDiagram diagram={projectDiagrams.friendCheck} />
+
+<Viz id="step-diagram" caption="Bakery.Check から internal の WithTax を呼んだとき、コンパイラが確かめる順番です。" props={{
+  title: 'internal を呼べるかを確かめる',
+  summary: 'WithTaxはinternalです。呼ぶ側のBakery.CheckはBakery.Pricesとは別のアセンブリですが、Bakery.PricesのInternalsVisibleToに名前があるので、呼べます。',
+  rows: [
+    [{ id: 'call', label: '呼ぶ所', detail: 'PriceBook.WithTax(100)', code: true, tone: 'reference' }],
+    [{ id: 'mod', label: '付いた修飾子', detail: 'internal', code: true }, { id: 'same', label: '同じアセンブリ？', detail: 'Check と Prices' }, { id: 'friend', label: '友達の一覧', detail: 'InternalsVisibleTo', code: true }],
+    [{ id: 'answer', label: '答え', detail: 'まだ', tone: 'value' }],
+  ],
+  edges: [['call', 'mod'], ['call', 'same'], ['call', 'friend'], ['mod', 'answer'], ['same', 'answer'], ['friend', 'answer']],
+  steps: [
+    { note: 'WithTax には internal が付いています。同じアセンブリか、友達だけが呼べます。', active: ['call', 'mod'] },
+    { note: '呼ぶ側は Bakery.Check で、Bakery.Prices とは別のアセンブリです。', active: ['call', 'same'], values: { same: '別' } },
+    { note: 'Bakery.Prices の友達の一覧に、Bakery.Check の名前があります。', active: ['call', 'friend'], values: { same: '別', friend: 'Bakery.Check あり' } },
+    { note: '友達なので呼べます。名前がなければ、CS0117 のエラーです。', active: ['friend', 'answer'], values: { same: '別', friend: 'Bakery.Check あり', answer: '呼べる' } },
+  ],
+}} />
+
+### 強い名前が付いたアセンブリでは
+
+アセンブリには、**強い名前**を付けることがあります。
+名前と版の番号に、作った人の鍵から作った印を加えた、取り違えのない名前です。
+同じ名前の別のアセンブリと区別するための物で、悪い人から守る仕組みではありません。
+
+<ConceptDiagram diagram={projectDiagrams.strongName} />
+
+見せる側に強い名前があるときは、条件が増えます。
+
+- 友達の側にも、強い名前が要ります。
+- `InternalsVisibleTo` には、友達の名前に加えて、友達の公開鍵を省略せずに書きます。公開鍵は、強い名前を作るときに使う鍵のうち、人に見せてよい側の長い番号です(くわしくは[公開鍵と秘密鍵](../../missing-semester/09-security/#公開鍵と秘密鍵-rsa)で学びます)。`"Bakery.Check, PublicKey=0024…"` の形です。
+- 公開鍵を短くした「トークン」では指定できません。版の番号や言語の情報も書きません。
+
+<ConceptDiagram diagram={projectDiagrams.strongNameRules} />
+
+:::caution
+友達を選ぶと、そのプロジェクトは `internal` の物に頼って書かれます。
+`internal` を直すと、友達の側が壊れることがあります。
+友達は、確かめるためのプロジェクトなど、一緒に直せる物だけにします。
+:::
+
+<ConceptDiagram diagram={projectDiagrams.friendUse} />
+
+手元で、`Bakery.Prices` の `WithTax` を `AddTax` に名前を変えて、確かめました。
+
+<Viz id="step-diagram" caption="internal のメソッドの名前を変えたとき、どこでエラーになるかです。" props={{
+  title: 'internal を直すと友達が壊れる',
+  summary: 'Bakery.Pricesの中でWithTaxをAddTaxに名前を変えても、Bakery.Pricesはビルドできます。友達のBakery.CheckはWithTaxを呼んでいるので、CS0117のエラーになります。',
+  rows: [
+    [{ id: 'prices', label: 'Bakery.Prices', detail: 'WithTax', code: true }],
+    [{ id: 'p1', label: 'Prices のビルド', detail: 'まだ', tone: 'value' }, { id: 'check', label: 'Bakery.Check', detail: 'WithTax を呼ぶ', code: true }],
+    [{ id: 'c1', label: 'Check のビルド', detail: 'まだ', tone: 'value' }],
+  ],
+  edges: [['prices', 'p1'], ['prices', 'check'], ['check', 'c1']],
+  steps: [
+    { note: 'Bakery.Prices の中で、WithTax の名前を AddTax に変えます。Total の中の呼び出しも直します。', active: ['prices'], values: { prices: 'AddTax' } },
+    { note: 'Bakery.Prices は、それだけでビルドできます。', active: ['prices', 'p1'], values: { prices: 'AddTax', p1: '成功' } },
+    { note: '友達の Bakery.Check は、まだ WithTax を呼んでいます。', active: ['prices', 'check'], values: { prices: 'AddTax', p1: '成功' } },
+    { note: 'WithTax がもうないので、Bakery.Check は CS0117 のエラーになります。', active: ['check', 'c1'], values: { prices: 'AddTax', p1: '成功', c1: 'CS0117' } },
+  ],
+}} />
+
+## TargetFramework と LangVersion
+
+### 2 つの設定が決めること
+
+`.csproj` の **`TargetFramework`** は、ビルドで使う標準の部品と、動作対象の .NET を指定します。
+`net10.0` なら .NET 10 です。
+標準の部品は、`Console` や `List<T>` などの、.NET に入っている型のことです。
+
+```xml
+<PropertyGroup>
+  <TargetFramework>net10.0</TargetFramework>
+</PropertyGroup>
+```
+
+コンパイラが使う C# の版も、何も書かなければ、選んだ .NET で決まります。
+
+<ConceptDiagram diagram={projectDiagrams.defaultVersions} />
+
+[`field` キーワード](../../oop/03-properties/)は、C# 14 で加わりました。
+`TargetFramework` を `net8.0` にして `field` を書くと、手元の .NET SDK 10.0.405 ではエラーになりました。
+表示された内容を、短い行に分けて書きます。
+
+```text
+error CS9202:
+field キーワードは
+C# 12.0 では使えない
+14.0 以上を使うこと
+```
+
+<details>
+<summary>表示された 1 行の原文(画面の幅で折り返します)</summary>
+
+```text wrap
+error CS9202: Feature 'field keyword' is not available in C# 12.0. Please use language version 14.0 or greater.
+```
+
+</details>
+
+`net9.0` では、`C# 13.0` と書かれた同じ種類のエラー(CS9260)になりました。
+
+### LangVersion で C# の版を選ぶ
+
+**`LangVersion`** を書くと、C# の版を自分で選べます。
+選んだ .NET の既定より古い版にするのは、サポートされる使い方です。
+
+```xml
+<PropertyGroup>
+  <TargetFramework>net10.0</TargetFramework>
+  <LangVersion>12</LangVersion>
+</PropertyGroup>
+```
+
+手元では、この設定で `field` を書くと、`net8.0` のときと同じ CS9202 のエラーになりました。
+.NET 10 の部品はそのままで、読める書き方だけが C# 12 までになります。
+
+<ConceptDiagram diagram={projectDiagrams.olderLangVersion} />
+
+<ConceptDiagram diagram={projectDiagrams.twoDials} />
+
+逆に、選んだ .NET の既定より新しい C# の版を使う組み合わせを、Microsoft Learn はサポートしないとしています。
+コンパイルや実行のときに、原因の分かりにくいエラーになることがあるからです。
+
+:::note[サポート外の組み合わせを試した記録]
+手元の .NET SDK 10.0.405 で、`net8.0` に `<LangVersion>14</LangVersion>` を書くと、`field` を使ったコードがコンパイルでき、動きました。
+`net9.0` に 14 を書いたときも同じです。
+ただし、この SDK でたまたま通っただけで、サポートされる組み合わせではありません。
+:::
+
+<ConceptDiagram diagram={projectDiagrams.supportRange} />
+
+`latest` と書いて、いつも一番新しい版にすることも勧めていません。
+パソコンに入っているコンパイラによって、選ばれる版が変わってしまうからです。
+
+<ConceptDiagram diagram={projectDiagrams.latestRisk} />
+
+新しい文法を使いたいときは、まず `TargetFramework` を上げます。
+
+<ConceptDiagram diagram={projectDiagrams.versionMatch} />
+
+### LangVersion を上げても部品は増えない
+
+[`Lock` 型](../05-threads-and-sync/)は、.NET 9 で加わった部品です。
+上の記録と同じサポート外の組み合わせで確かめます。
+手元の .NET SDK 10.0.405 で、`net8.0` に `LangVersion` 14 を書いて `new Lock()` を書くと、エラーになりました。
+表示された内容を、短い行に分けて書きます。
+
+```text
+error CS0246:
+Lock という型か
+名前空間が見つからない
+```
+
+<details>
+<summary>表示された 1 行の原文(画面の幅で折り返します)</summary>
+
+```text wrap
+error CS0246: The type or namespace name 'Lock' could not be found (are you missing a using directive or an assembly reference?)
+```
+
+</details>
+
+`net9.0` にすると、`LangVersion` を書かなくても `Lock` を使えます。
+
+<ConceptDiagram diagram={projectDiagrams.noNewParts} />
+
+<Viz id="step-diagram" caption="手元の .NET SDK 10.0.405 で、サポート外の net8.0 と LangVersion 14 の組み合わせに new Lock() を書いたときの、コンパイラの確かめ方です。" props={{
+  title: 'new Lock() を確かめる',
+  summary: 'LangVersionが14なので、C# 14の書き方は読めます。次にLockという型を、net8.0の部品から探します。Lockは.NET 9で加わった部品なので見つからず、CS0246のエラーになります。',
+  rows: [
+    [{ id: 'code', label: '書いたコード', detail: 'new Lock()', code: true, tone: 'reference' }],
+    [{ id: 'syntax', label: '書き方', detail: 'LangVersion 14 で読む' }, { id: 'parts', label: '型を探す', detail: 'net8.0 の部品' }],
+    [{ id: 'answer', label: '結果', detail: 'まだ', tone: 'value' }],
+  ],
+  edges: [['code', 'syntax'], ['code', 'parts'], ['syntax', 'answer'], ['parts', 'answer']],
+  steps: [
+    { note: 'new と型の名前と () の書き方は、C# 14 で読めます。', active: ['code', 'syntax'], values: { syntax: '読める' } },
+    { note: '次に、Lock という型を、TargetFramework の net8.0 の部品から探します。', active: ['code', 'parts'], values: { syntax: '読める', parts: '探す' } },
+    { note: 'Lock は .NET 9 で加わったので、net8.0 にはありません。', active: ['parts'], values: { syntax: '読める', parts: '見つからない' } },
+    { note: '型が見つからないので、CS0246 のエラーになります。', active: ['parts', 'answer'], values: { syntax: '読める', parts: '見つからない', answer: 'CS0246' } },
+  ],
+}} />
+
+`LangVersion` が変えるのは、コンパイラが読める書き方だけです。
+標準の部品は、`TargetFramework` で選んだ .NET にある物しか使えません。
+
+## コンパイルの前に行を選ぶ — プリプロセッサディレクティブ
+
+### #define と #if
+
+`#` で始まる行を、**プリプロセッサディレクティブ**と呼びます。
+コンパイラが C# の文を読む前に従う、指示の行です。
+
+`#define TRIAL` は、`TRIAL` という記号を作ります。
+`#if TRIAL` から `#else` までの行は、記号があるときだけ残ります。
+残らなかった行は、コンパイルされません。
+
+<Run src="advanced/11-project-structure/define.cs" />
+
+<ConceptDiagram diagram={projectDiagrams.defineIf} />
+
+1 行目の `#define TRIAL` を消して実行すると、「製品版です」と「注文は 100 個まで」が表示されます。
+`if` 文では、どちらの行も、コンパイラが書き間違いを確かめます。
+`#if` では、選ばれなかった方の行はコンパイルされず、できあがったプログラムにも入りません。
+
+<ConceptDiagram diagram={projectDiagrams.ifVsHashIf} />
+
+`#define` は、ファイルの一番上、コードより前に書きます。
+コードの後に書くと、エラー(CS1032)になります。
+
+<ConceptDiagram diagram={projectDiagrams.defineFirst} />
+
+### 記号を組み合わせる
+
+`#if` には、`&&`、`||`、`!` を使えます。
+`#elif` は、`else if` と同じく、上の条件に当てはまらなかったときに次を調べます。
+
+<Run src="advanced/11-project-structure/two-symbols.cs" />
+
+<Viz id="step-diagram" caption="上の例で、どの行が残るかを決める順番です。上から調べ、最初に当てはまった所だけが残ります。" props={{
+  title: '#if と #elif で残す行を選ぶ',
+  summary: 'TRIALとTABLETの記号があります。最初の#if TRIAL && TABLETに当てはまるので、店のタブレットで試す行が残り、ほかの2つはコンパイルされません。',
+  rows: [
+    [{ id: 'symbols', label: 'ある記号', detail: 'TRIAL, TABLET', code: true, tone: 'reference' }],
+    [{ id: 'both', label: '#if TRIAL && TABLET', code: true }, { id: 'trial', label: '#elif TRIAL', code: true }, { id: 'else', label: '#else', code: true }],
+    [{ id: 'kept', label: '残る行', detail: 'まだ決まらない', tone: 'value' }],
+  ],
+  edges: [['symbols', 'both'], ['symbols', 'trial'], ['symbols', 'else'], ['both', 'kept'], ['trial', 'kept'], ['else', 'kept']],
+  steps: [
+    { note: 'この例では、1 行目と 2 行目で TRIAL と TABLET を作りました。', active: ['symbols'] },
+    { note: '最初の #if を調べます。両方の記号があるので、当てはまります。', active: ['symbols', 'both'] },
+    { note: '当てはまった所の行だけが残ります。', active: ['both', 'kept'], values: { kept: '店のタブレットで試す' } },
+    { note: '#elif と #else は調べません。この 2 つの行はコンパイルされません。', active: ['trial', 'else'], values: { kept: '店のタブレットで試す' } },
+  ],
+}} />
+
+2 行目の `#define TABLET` を消すと、「家のパソコンで試す」が残ります。
+
+<Viz id="step-diagram" caption="2 つの記号のあるなしを変えたとき、上の例でどの行が残るかです。" props={{
+  title: '記号の組み合わせと残る行',
+  summary: 'TRIALとTABLETの両方があれば店のタブレット、TRIALだけなら家のパソコン、TRIALがなければTABLETがあってもなくても製品版の行が残ります。',
+  rows: [
+    [{ id: 'trial', label: 'TRIAL', code: true }, { id: 'tablet', label: 'TABLET', code: true }],
+    [{ id: 'check', label: '当てはまる所', detail: '上から調べる' }],
+    [{ id: 'kept', label: '残る行', tone: 'value' }],
+  ],
+  edges: [['trial', 'check'], ['tablet', 'check'], ['check', 'kept']],
+  steps: [
+    { note: '両方あるとき: 最初の #if TRIAL && TABLET に当てはまります。', active: ['trial', 'tablet', 'check', 'kept'], values: { trial: 'ある', tablet: 'ある', check: '#if', kept: '店のタブレットで試す' } },
+    { note: 'TRIAL だけのとき: #if には当てはまらず、#elif TRIAL に当てはまります。', active: ['trial', 'check', 'kept'], values: { trial: 'ある', tablet: 'ない', check: '#elif', kept: '家のパソコンで試す' } },
+    { note: 'TABLET だけのとき: どちらにも当てはまらず、#else の行が残ります。', active: ['tablet', 'check', 'kept'], values: { trial: 'ない', tablet: 'ある', check: '#else', kept: '製品版で注文する' } },
+    { note: 'どちらもないとき: これも #else の行が残ります。', active: ['check', 'kept'], values: { trial: 'ない', tablet: 'ない', check: '#else', kept: '製品版で注文する' } },
+  ],
+}} />
+
+### 決まった記号 — DEBUG と .NET の版
+
+自分で `#define` を書かなくても、ビルドの設定で作られる記号があります。
+
+<ConceptDiagram diagram={projectDiagrams.builtInSymbols} />
+
+SDK の既定の設定では、**`DEBUG`** は、Debug の構成でビルドしたときに作られます。
+`dotnet run` は、何も指定しなければ Debug の構成でビルドします。
+`dotnet run -c Release` で、仕上げ用の Release の構成になり、`DEBUG` はなくなります。
+
+`code/advanced/11-project-structure/debug.local.cs` の全体です。
+
+```csharp
+// dotnet run は、何も指定しなければ Debug の構成でビルドする
+#if DEBUG
+Console.WriteLine("Debug: 途中の値も表示する");
+#else
+Console.WriteLine("Release: 結果だけ表示する");
+#endif
+```
+
+手元で次のように実行すると、2 回目だけ表示が変わりました。
+
+```sh
+dotnet run code/advanced/11-project-structure/debug.local.cs
+dotnet run -c Release code/advanced/11-project-structure/debug.local.cs
+```
+
+```text
+Debug: 途中の値も表示する
+Release: 結果だけ表示する
+```
+
+<ConceptDiagram diagram={projectDiagrams.debugRelease} />
+
+`TargetFramework` からも記号が作られます。
+SDK の既定の設定では、`net9.0` 以上なら、`NET9_0_OR_GREATER` があります。
+古い .NET でも動かすプログラムで、新しい部品を使える所だけ使い分けられます。
+
+`code/advanced/11-project-structure/symbols.local.cs` の全体です。
+
+```csharp
+// net9.0 以上を選んだときだけ、NET9_0_OR_GREATER という記号がある
+#if NET9_0_OR_GREATER
+Lock gate = new();
+Console.WriteLine("Lock 型で鍵を作る");
+#else
+object gate = new();
+Console.WriteLine("object で鍵を作る");
+#endif
+
+lock (gate)
+{
+    Console.WriteLine("鍵の中で数える");
+}
+```
+
+```sh
+dotnet run code/advanced/11-project-structure/symbols.local.cs
+```
+
+.NET 10 で動かした出力です。
+
+```text
+Lock 型で鍵を作る
+鍵の中で数える
+```
+
+手元で `TargetFramework` を `net8.0` にして動かすと、1 行目が「object で鍵を作る」になりました。
+
+<ConceptDiagram diagram={projectDiagrams.frameworkSymbols} />
+
+<Viz id="step-diagram" caption="上の例を、TargetFramework を変えて動かしたときに残る行です。" props={{
+  title: 'TargetFramework で残る行が変わる',
+  summary: 'net10.0ではNET9_0_OR_GREATERの記号があるので、Lockの行が残ります。net8.0では記号がないので、#elseのobjectの行が残ります。どちらでも、lockの中の行は残ります。',
+  rows: [
+    [{ id: 'tf', label: 'TargetFramework', detail: 'まだ', code: true, tone: 'reference' }],
+    [{ id: 'symbol', label: 'NET9_0_OR_GREATER', detail: 'まだ', code: true }],
+    [{ id: 'kept', label: '残る行', detail: 'まだ', tone: 'value' }],
+    [{ id: 'lock', label: 'lock の中', detail: 'まだ', tone: 'value' }],
+  ],
+  edges: [['tf', 'symbol'], ['symbol', 'kept'], ['kept', 'lock']],
+  steps: [
+    { note: 'net10.0 は .NET 9 以上なので、NET9_0_OR_GREATER の記号があります。', active: ['tf', 'symbol'], values: { tf: 'net10.0', symbol: 'ある' } },
+    { note: '#if に当てはまり、Lock で鍵を作る行が残ります。', active: ['symbol', 'kept', 'lock'], values: { tf: 'net10.0', symbol: 'ある', kept: 'Lock 型で鍵を作る', lock: '鍵の中で数える' } },
+    { note: 'net8.0 は .NET 9 より前なので、記号がありません。', active: ['tf', 'symbol'], values: { tf: 'net8.0', symbol: 'ない' } },
+    { note: '#else の、object で鍵を作る行が残ります。lock の中は同じです。', active: ['symbol', 'kept', 'lock'], values: { tf: 'net8.0', symbol: 'ない', kept: 'object で鍵を作る', lock: '鍵の中で数える' } },
+  ],
+}} />
+
+:::note
+このサイトのブラウザ実行には、`DEBUG` も、.NET の版の記号もありません。
+この 2 つの例は、手元で動かしてください。
+:::
+
+<ConceptDiagram diagram={projectDiagrams.browserSymbols} />
+
+### #region と #pragma warning
+
+**`#region`** と **`#endregion`** は、エディターで折りたためる範囲の目印です。
+プログラムの動きは変わりません。
+
+<ConceptDiagram diagram={projectDiagrams.regionFold} />
+
+**`#pragma warning disable`** は、番号で選んだ警告を、そこから知らせないようにします。
+**`#pragma warning restore`** で、その警告をプロジェクトの警告設定に戻します。
+
+<ConceptDiagram diagram={projectDiagrams.restoreSettings} />
+
+<Run src="advanced/11-project-structure/pragma.cs" />
+
+実行すると、警告 CS0219 が、`unused` の行に 1 つだけ出ます。
+`later` の行は、`disable` と `restore` の間なので知らされません。
+
+<Viz id="step-diagram" caption="上の例を、上の行から順に読んだときの、CS0219 を知らせるかどうかです。" props={{
+  title: '#pragma warning が効く範囲',
+  summary: 'unusedの行では、CS0219が知らされます。disableの行から先は知らされず、laterの行も知らされません。restoreの行から先は、プロジェクトの警告設定に戻り、また知らされます。',
+  rows: [
+    [{ id: 'unused', label: 'int unused = 0;', code: true }, { id: 'disable', label: 'disable CS0219', code: true }, { id: 'later', label: 'int later = 0;', code: true }, { id: 'restore', label: 'restore CS0219', code: true }],
+    [{ id: 'state', label: 'CS0219 を知らせるか', detail: '知らせる', tone: 'value' }],
+  ],
+  edges: [['unused', 'state'], ['disable', 'state'], ['later', 'state'], ['restore', 'state']],
+  steps: [
+    { note: 'unused の行です。値を入れただけで使っていないので、CS0219 が知らされます。', active: ['unused', 'state'], values: { state: '知らせる(警告が出る)' } },
+    { note: 'disable の行から、CS0219 を知らせなくなります。', active: ['disable', 'state'], values: { state: '知らせない' } },
+    { note: 'later の行も使っていませんが、範囲の中なので知らされません。', active: ['later', 'state'], values: { state: '知らせない' } },
+    { note: 'restore の行から、プロジェクトの警告設定に戻ります。この例の設定では、また知らせます。', active: ['restore', 'state'], values: { state: '知らせる' } },
+  ],
+}} />
+
+警告は、「間違いかもしれない」という知らせです。
+
+<ConceptDiagram diagram={projectDiagrams.warningVsError} />
+
+止めると、その範囲で本当の間違いが起きても、知らされなくなります。
+
+<ConceptDiagram diagram={projectDiagrams.pragmaRisk} />
+
+:::caution
+警告は、まずコードを直して消します。
+どうしても止めるときは、番号を書き、範囲を狭くし、`restore` で戻し、理由をコメントに書きます。
+番号を書かない `#pragma warning disable` は、そこから `restore` までの警告を全部止めます。
+:::
+
+null の警告を止める [`#nullable`](../../types/03-nullable/) も、同じ仲間のディレクティブです。
+
+<ConceptDiagram diagram={projectDiagrams.directiveKinds} />
+
+## 使い方を伝える — XML ドキュメントコメント
+
+### /// で説明を書く
+
+[`///` のコメント](../../get-started/03-hello-world/)は、メソッドなどの使い方を伝える説明でした。
+中には、`<summary>` のような印を使って書きます。
+この書き方を、**XML ドキュメントコメント**と呼びます。
+
+<Run src="advanced/11-project-structure/doc-comment.cs" />
+
+<ConceptDiagram diagram={projectDiagrams.docTags} />
+
+エディターでは、`Total` を書くときなどに、この説明が表示されます。
+説明は、コードの動きを変えません。
+
+<ConceptDiagram diagram={projectDiagrams.docAudience} />
+
+### 説明のファイルを作る
+
+クラスライブラリを配るときは、説明も一緒に渡します。
+`.csproj` に `GenerateDocumentationFile` を書くと、ビルドのときに説明の XML ファイルができます。
+
+```xml
+<PropertyGroup>
+  <GenerateDocumentationFile>true</GenerateDocumentationFile>
+</PropertyGroup>
+```
+
+`Bakery.Prices` の `.csproj` には、この設定を書いてあります。
+[前の節](#別のプロジェクトから-internal-は見えない)では省いた、`///` の説明の付いた `PriceBook.cs` です。
+
+```csharp
+namespace Bakery.Prices;
+
+/// <summary>パンの値段を計算します。</summary>
+public static class PriceBook
+{
+    /// <summary>税込みの合計を返します。</summary>
+    /// <param name="price">1 個の値段(税抜き、円)</param>
+    /// <param name="count">個数</param>
+    /// <returns>税込みの合計(円)。1 円未満は切り捨て</returns>
+    public static int Total(int price, int count) => WithTax(price * count);
+
+    // このプロジェクトと、友達に選んだプロジェクトだけが使う計算
+    internal static int WithTax(int price) => price * 108 / 100;
+}
+```
+
+`Bakery.Prices` をビルドすると、`Bakery.Prices.dll` の隣に `Bakery.Prices.xml` ができました。
+中身の一部です。
+
+```xml
+<member name="M:Bakery.Prices.PriceBook.Total(System.Int32,System.Int32)">
+    <summary>税込みの合計を返します。</summary>
+    <param name="price">1 個の値段(税抜き、円)</param>
+    <param name="count">個数</param>
+    <returns>税込みの合計(円)。1 円未満は切り捨て</returns>
+</member>
+```
+
+`internal` の `WithTax` には説明を書いていないので、XML には入らず、警告も出ませんでした。
+`internal` の物でも、`///` の説明を書けば XML に入ります。
+手元で `internal` のメソッドに説明を書いて試すと、そのメソッドの `<member>` もできました。
+
+<ConceptDiagram diagram={projectDiagrams.docInternal} />
+
+<ConceptDiagram diagram={projectDiagrams.docFile} />
+
+この設定があると、説明の書き漏れや書き間違いも、警告で知らされます。
+手元では、次の警告が出ました。
+
+- CS1591: 外から見える型やメンバー(`public` の物など)に、説明がない
+- CS1572: `<param>` に、ない引数の名前を書いた
+- CS1573: `<param>` を一部の引数にだけ書き、残りの引数に `<param>` がない
+
+CS1573 は、`<param>` を 1 つも書かなかったときには出ませんでした。
+一部だけ書くと、書き忘れに見えるので知らされます。
+
+<ConceptDiagram diagram={projectDiagrams.paramCases} />
+
+<ConceptDiagram diagram={projectDiagrams.docWarnings} />
+
+<Viz id="step-diagram" caption="/// の説明が、配ったクラスライブラリを使う人に届くまでです。" props={{
+  title: '説明が使う人に届くまで',
+  summary: 'PriceBook.csに///で説明を書き、GenerateDocumentationFileをtrueにしてビルドすると、Bakery.Prices.dllの隣にBakery.Prices.xmlができます。dllと一緒にxmlを渡すと、使う人のエディターに説明が表示されます。',
+  rows: [
+    [{ id: 'src', label: 'PriceBook.cs', detail: '/// の説明', code: true }],
+    [{ id: 'dll', label: 'Bakery.Prices.dll', detail: 'まだ', code: true }, { id: 'xml', label: 'Bakery.Prices.xml', detail: 'まだ', code: true }],
+    [{ id: 'user', label: '使う人のエディター', detail: 'まだ', tone: 'value' }],
+  ],
+  edges: [['src', 'dll'], ['src', 'xml'], ['dll', 'user'], ['xml', 'user']],
+  steps: [
+    { note: 'PriceBook.cs の Total に、/// で説明を書きます。', active: ['src'] },
+    { note: 'GenerateDocumentationFile が true なので、ビルドで dll と xml ができます。', active: ['src', 'dll', 'xml'], values: { dll: 'できた', xml: 'できた' } },
+    { note: 'dll と xml を一緒に渡します。', active: ['dll', 'xml', 'user'], values: { dll: '渡した', xml: '渡した' } },
+    { note: '使う人が Total を書くとき、エディターに説明が表示されます。', active: ['xml', 'user'], values: { dll: '渡した', xml: '渡した', user: '説明が出る' } },
+  ],
+}} />
+
+このサイトのブラウザ実行では、この設定がないので、これらの警告は出ません。
+
+このページで `.csproj` に書いた設定を、まとめて見ておきます。
+
+<ConceptDiagram diagram={projectDiagrams.csprojSettings} />
+
+## 演習
+
+2 問とも、「確かめる側」と書いた所は変えません。TODO の所だけを書きます。
+
+演習 1 では、書いたコードを 2 回続けて動かして採点します。
+1 回目は、コードの先頭に `#define TRIAL` の行を足して動かします。
+2 回目は、何も足さずに動かします。
+2 回の出力に `[TRIAL あり]` と `[TRIAL なし]` の見出しを付けてつなぎ、期待される出力と比べます。
+「実行」でも同じように 2 回動かすので、両方の版の出力を見られます。
+
+<ConceptDiagram diagram={projectDiagrams.twoGraders} />
+
+<Exercise
+  id="advanced-projects-1"
+  title="1 つの Order で 2 つの版を書き分ける"
+  starter="advanced/11-project-structure/ex1.starter.cs"
+  solution="advanced/11-project-structure/ex1.cs"
+  hints={[
+    "Order の中に #if TRIAL、#else、#endif を書き、それぞれで版の名前と、上限を超えたかを変数に入れます。",
+    "お試し版では、count が 3 より大きいと上限を超えます。製品版には上限がありません。表示は、変数を使って 1 か所にまとめられます。"
+  ]}
+>
+`Order` を完成させてください。
+`TRIAL` の記号があるときはお試し版、ないときは製品版です。
+`#if` を使い、記号があるかどうかで、残す行を選びます。
+
+- 個数の行の次に、空白 2 つと「お試し版」か「製品版」を付け、`: ` の後に結果を表示します。
+- お試し版では、3 個までしか受け付けません。4 個以上なら「3 個まで」と表示します。
+- 製品版では、何個でも「受け付け」と表示します。`int.MaxValue` 個でも受け付けます。
+- `#define TRIAL` は、自分では書きません。採点が、1 回目の先頭に足します。自分でも書くと、2 回目もお試し版になります。
+
+採点では、両方の版で期待どおりに動くかを確かめます。
+片方の版の動きだけを書くと、もう片方の見出しの下で違いが出て、不合格になります。
+2 個の行では、1 個と 3 個だけを受け付ける答えや、2 個だけを断る答えが見つかります。
+11 個の行では、製品版に「10 個まで」のような上限が残っていないかが分かります。
+
+期待される出力:
+
+```text
+[TRIAL あり]
+1 個
+  お試し版: 受け付け
+2 個
+  お試し版: 受け付け
+3 個
+  お試し版: 受け付け
+4 個
+  お試し版: 3 個まで
+11 個
+  お試し版: 3 個まで
+2147483647 個
+  お試し版: 3 個まで
+
+[TRIAL なし]
+1 個
+  製品版: 受け付け
+2 個
+  製品版: 受け付け
+3 個
+  製品版: 受け付け
+4 個
+  製品版: 受け付け
+11 個
+  製品版: 受け付け
+2147483647 個
+  製品版: 受け付け
+```
+</Exercise>
+
+<ConceptDiagram diagram={projectDiagrams.productLimit} />
+
+<ConceptDiagram diagram={projectDiagrams.trialCases} />
+
+<Exercise
+  id="advanced-projects-3"
+  title="使える C# の版と部品を答える"
+  starter="advanced/11-project-structure/ex2.starter.cs"
+  solution="advanced/11-project-structure/ex2.cs"
+  hints={[
+    "CSharpVersion では、langVersion が null でなければ、その値を返します。null なら、framework ごとの既定の版を switch 式で返します。",
+    "HasLock では、langVersion を使いません。Lock 型は .NET 9 で加わったので、framework が net9.0 か net10.0 かだけで決まります。"
+  ]}
+>
+`CSharpVersion` と `HasLock` を完成させてください。
+`framework` は `TargetFramework` に書いた値で、`"net8.0"`、`"net9.0"`、`"net10.0"` のどれかです。
+`langVersion` は `LangVersion` に書いた版で、書かなかったときは `null` です。
+
+- `CSharpVersion` は、コンパイラが使う C# の版を返します。`LangVersion` を書いたときはその版、書かなかったときは本文の図にある既定の版です。
+- `HasLock` は、`System.Threading.Lock` 型を使えるかを返します。
+- `field` を書けるかは、確かめる側が、C# の版が 14 以上かで決めます。
+
+確かめる組み合わせは、どれもサポートされる物です。
+`LangVersion` を書いた 3 つは、どれも既定より古い版を選んでいます。
+`net9.0` には C# 12 を、`net10.0` には C# 13 と C# 12 を書いています。
+
+期待される出力:
+
+```text
+net10.0
+  C# 14
+  field: 書ける
+  Lock: ある
+net9.0
+  C# 13
+  field: 書けない
+  Lock: ある
+net8.0
+  C# 12
+  field: 書けない
+  Lock: ない
+net9.0 LangVersion=12
+  C# 12
+  field: 書けない
+  Lock: ある
+net10.0 LangVersion=13
+  C# 13
+  field: 書けない
+  Lock: ある
+net10.0 LangVersion=12
+  C# 12
+  field: 書けない
+  Lock: ある
+```
+</Exercise>
+
+<ConceptDiagram diagram={projectDiagrams.versionCases} />
+
+## 知識チェック
+
+<Quiz id="advanced-projects-quiz" questions={[
+  {
+    q: "この例の `Bakery.Shop` は `Bakery.Prices` を参照していて、友達には選ばれていません。`PriceBook` について、`Bakery.Shop` から呼べるのはどれですか。",
+    choices: ["`public` の `Total` だけ", "`public` の `Total` と、`internal` の `WithTax` の両方", "参照しただけでは、どちらも呼べない"],
+    answer: 0,
+    explain: "別のプロジェクトから呼べるのは `public` の `Total` です。`internal` の `WithTax` は、`InternalsVisibleTo` で友達に選ばれた `Bakery.Check` だけが呼べます。参照を足したので、`Total` は呼べます。"
+  },
+  {
+    q: "`.slnx` について、正しい説明はどれですか。",
+    choices: ["どの版の Visual Studio でも開ける", ".NET 10 SDK の `dotnet new sln` は `.slnx` を作り、`--format sln` で `.sln` も作れる", "`.slnx` にすると、プロジェクトの `.csproj` は要らなくなる"],
+    answer: 1,
+    explain: "`.slnx` を扱えるのは、.NET SDK 9.0.200 以降や Visual Studio 17.14 以降(17.13 は試験的)などです。ソリューションは目録なので、`.csproj` はそのまま要ります。"
+  },
+  {
+    q: "`TargetFramework` が `net8.0` のプロジェクトに `<LangVersion>14</LangVersion>` を書きました。正しい説明はどれですか。",
+    choices: ["`Lock` 型など、.NET 9 以降の部品も使えるようになる", "`TargetFramework` が自動で `net10.0` に変わる", "C# 14 の書き方はコンパイルできても、サポートされない組み合わせで、部品は増えない"],
+    answer: 2,
+    explain: "`LangVersion` が変えるのは、コンパイラが読める書き方だけです。部品は `TargetFramework` で決まり、`Lock` は CS0246 になります。既定より新しい版を選ぶ組み合わせは、サポートされません。"
+  },
+  {
+    q: "このファイルにも、ビルドの設定にも `TRIAL` がありません。`#if TRIAL` から `#else` の間に `Console.WriteLine(\"お試し\");` があります。どうなりますか。",
+    choices: ["その行はコンパイルされず、できたプログラムに入らない", "コンパイルはされるが、実行したときに飛ばされる", "記号がないので、コンパイルエラーになる"],
+    answer: 0,
+    explain: "`#if` は、コンパイルの前に残す行を選びます。記号は `#define` のほか、ビルドの設定でも作られますが、どちらにもなければ、その間の行はコンパイルされません。`if` 文のように、実行したときに調べるのではありません。"
+  },
+  {
+    q: "警告 CS0219 を `#pragma warning disable CS0219` で止めるとき、よい使い方はどれですか。",
+    choices: ["ファイルの先頭に、番号なしの `#pragma warning disable` を書く", "範囲を狭くし、`restore` で戻し、理由をコメントに書く", "警告は気にしなくてよいので、出たら全部止める"],
+    answer: 1,
+    explain: "警告は、間違いかもしれない所の知らせです。まずコードを直し、止めるときは範囲を狭くします。番号を書かないと、そこから下の警告が全部止まります。"
+  }
+]} />
+
+## まとめ
+
+<Summary>
+- この例では、値段の計算をクラスライブラリの `Bakery.Prices` に分け、動かすアプリの `Bakery.Shop` から参照して、`PriceBook` の `Total` を呼びました。参照は、使う側から使われる側へ、向きを 1 つにそろえます。
+- ソリューションは、プロジェクトの目録です。.NET 10 SDK の `dotnet new sln` は `.slnx` を作ります。`.slnx` を扱えない古い道具を使う人がいるなら、`.sln` のままにします。
+- 別のプロジェクトから使えるのは `public` の物です。`InternalsVisibleTo` で、選んだアセンブリにだけ `internal` を見せられます。見せる側に強い名前があるなら、友達にも強い名前が要り、友達の[公開鍵](../../missing-semester/09-security/#公開鍵と秘密鍵-rsa)を省略せずに書きます。
+- `TargetFramework` はビルドで使う標準の部品と動作対象の .NET を、`LangVersion` は C# の版を決めます。`LangVersion` を上げても部品は増えず、既定より新しい版はサポートされません。
+- `#if` は、コンパイルの前に残す行を選びます。SDK の既定の設定では、`DEBUG` や `NET9_0_OR_GREATER` が、ビルドの設定から作られます。
+- `#pragma warning` で警告を止めると、本当の間違いも見えなくなります。番号を書き、範囲を狭くし、`restore` でプロジェクトの警告設定に戻します。
+- `///` の XML ドキュメントコメントで使い方を書き、`GenerateDocumentationFile` で説明のファイルを作れます。
+</Summary>
+
+次の[メモリの片付け](../12-memory-cleanup/)では、GC がメモリを片付ける仕組みを、もう一歩くわしく見ます。

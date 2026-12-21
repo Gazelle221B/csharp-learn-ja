@@ -1,4 +1,4 @@
-const files = import.meta.glob<string>(['/code/**/*.{cs,out,in}', '/code/**/tests.json'], {
+const files = import.meta.glob<string>(['/code/**/*.{cs,out,in}', '/code/**/tests.json', '/code/**/*.variants.json'], {
   query: '?raw',
   import: 'default',
   eager: true,
@@ -14,6 +14,6 @@ export function readCode(path: string, options?: { optional: true }) {
   return content;
 }
 
-export function companionFile(path: string, extension: 'in' | 'out') {
+export function companionFile(path: string, extension: 'in' | 'out' | 'variants.json') {
   return path.replace(/\.cs$/, `.${extension}`);
 }

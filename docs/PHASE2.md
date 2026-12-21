@@ -62,6 +62,8 @@ PR は 3 つに分ける(影響の小さい順): ① `reference` ② `practice` 
 | 08 | `08-how-await-works` | await の仕組み | 続きの覚え方(状態の表、`GetAwaiter`)、`SynchronizationContext` と `ConfigureAwait`、`AsyncLocal` と `ExecutionContext`、`ValueTask` の使いどころと約束 |
 | 09 | `09-concurrency-tools` | 並行処理の道具 | `SemaphoreSlim`、`Channel<T>` の容量と完了、`ThreadPool`、`Parallel.ForEachAsync`、PLINQ の向く場面と向かない場面 |
 | 10 | `10-expressions-and-dynamic` | 式ツリーと dynamic | `Expression<Func<...>>` と `Compile`、式ツリーを読む・組み立てる、`IQueryable<T>` と `IEnumerable<T>` の `Where`、訳せない書き方(O/R ミスマッチ)、`dynamic` と DLR、`ExpandoObject` |
+| 11 | `11-project-structure` | プロジェクトの組み立て | クラスライブラリとプロジェクト参照、`.sln` と `.slnx`(扱える道具の版)、`InternalsVisibleTo` と強い名前、`TargetFramework` と `LangVersion`(上げても部品は増えない)、`#if`・`#define`・`#region`・`#pragma warning`、XML ドキュメントコメント |
+| 12 | `12-memory-cleanup` | メモリの片付け | GC の世代と LOH(目安と例外)、ファイナライザーが動く時期、`Dispose(bool)` の型、`WeakReference<T>`、`[StructLayout]`、ボックス化とその避け方 |
 
 ブラウザ実行の制約: ブラウザのランナーは 1 スレッドで、`unsafe` も使えない。
 - 動かせない例(本当のスレッド並列、`unsafe`、ネイティブ呼び出し、ソースジェネレーターの自作)は、ふつうのコードブロックで載せる。そのうえで、ローカルで動かす手順と、実行したときの出力例を示す。そのコードも `code/advanced/...` に置き、`npm run verify` で実行して確かめる(プロジェクト設定が必要なものは、その設定ごと置く)。

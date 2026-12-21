@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isolatedDotnetEnv } from './exercise-batch.mjs';
-import { createPrograms, hasFileDirective } from './verify-code.mjs';
+import { createPrograms, hasFileDirective, readVariants } from './verify-code.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 
@@ -109,6 +109,54 @@ Console.Write(string.Join("\\n", attributes.Select(attribute => attribute.ToStri
     assert.match(outputs[0], /TargetFrameworkAttribute\("\.NETCoreApp,Version=v10\.0"/);
     assert.equal(outputs[1], outputs[0]);
     assert.equal(outputs[2], outputs[0]);
+  } finally {
+    await programs.cleanup();
+  }
+});
+
+test('variants.json があれば、解答と初期コードを動かし方ごとに #define を足してコンパイルする', async (t) => {
+  const directory = await makeDirectory(t);
+  const source = '#if TRIAL\nConsole.Write("お試し");\n#else\nConsole.Write("製品");\n#endif\n';
+  const solution = path.join(directory, 'ex1.cs');
+  const starter = path.join(directory, 'ex1.starter.cs');
+  const plain = path.join(directory, 'ex2.cs');
+  await writeFile(solution, source);
+  await writeFile(starter, source);
+  await writeFile(plain, source);
+  await writeFile(path.join(directory, 'ex1.variants.json'), '[{ "label": "あり", "define": "TRIAL" }, { "label": "なし" }]');
+  assert.deepEqual(await readVariants(starter), [{ label: 'あり', define: 'TRIAL' }, { label: 'なし' }]);
+  assert.equal(await readVariants(plain), undefined);
+  const programs = await createPrograms([solution, starter, plain], { cacheDir: directory });
+  try {
+    assert.equal(programs.batched, 3);
+    await programs.compile();
+    const outputs = [];
+    for (const index of [0, 1]) {
+      const { ok, log, runArgs } = await programs.buildVariant(solution, index);
+      assert.equal(ok, true, log);
+      outputs.push((await execute('dotnet', runArgs, directory)).stdout);
+    }
+    assert.deepEqual(outputs, ['お試し', '製品']);
+    assert.equal((await programs.buildVariant(starter, 0)).ok, true);
+    assert.equal((await programs.buildVariant(plain, 0)).ok, false);
+  } finally {
+    await programs.cleanup();
+  }
+});
+
+test('動かし方ごとのビルドの記録は、#define を足す前の行番号で出す', async (t) => {
+  const directory = await makeDirectory(t);
+  // 2 行目は、TRIAL があるときだけコンパイルされ、エラーになる
+  const solution = path.join(directory, 'ex1.cs');
+  await writeFile(solution, '#if TRIAL\nint x = "a";\n#endif\nConsole.Write(1);\n');
+  await writeFile(path.join(directory, 'ex1.variants.json'), '[{ "label": "あり", "define": "TRIAL" }, { "label": "なし" }]');
+  const programs = await createPrograms([solution], { cacheDir: directory });
+  try {
+    await programs.compile();
+    const trial = await programs.buildVariant(solution, 0);
+    assert.equal(trial.ok, false);
+    assert.match(trial.log, /ex1\.cs\(2,9\): error CS0029/, trial.log);
+    assert.equal((await programs.buildVariant(solution, 1)).ok, true);
   } finally {
     await programs.cleanup();
   }

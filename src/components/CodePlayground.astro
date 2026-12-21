@@ -12,6 +12,7 @@ interface Props {
     hints: string[];
     solution: string;
     expected: string;
+    variants?: string | undefined;
   };
   problem?: {
     id: string;
@@ -97,6 +98,7 @@ const runButton = {
         <pre><code>{solution}</code></pre>
       </div>
       {exercise && <template data-expected data-ai-exclude>{exercise.expected}</template>}
+      {exercise?.variants && <template data-variants>{exercise.variants}</template>}
     </div>
   )}
   <section class="run-result" aria-label="実行結果" data-result hidden>

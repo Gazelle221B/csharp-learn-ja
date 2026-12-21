@@ -1,0 +1,4 @@
+Dispose を呼ばない
+  引き出し disposing=False
+  棚 disposing=False
+最後の行

@@ -11,6 +11,8 @@ interface Props {
 }
 const { id, title, starter, solution, hints = [] } = Astro.props;
 const stdin = readCode(companionFile(solution, 'in'), { optional: true });
+// 置いてあれば、同じ答案を記号を変えて何回か動かし、全部の出力で採点する
+const variants = readCode(companionFile(solution, 'variants.json'), { optional: true });
 ---
 <section class="learn-exercise learn-panel" aria-label={title}>
   <p class="learn-panel-title">{title}</p>
@@ -24,6 +26,7 @@ const stdin = readCode(companionFile(solution, 'in'), { optional: true });
       hints,
       solution: readCode(solution),
       expected: readCode(companionFile(solution, 'out')),
+      variants,
     }}
   />
 </section>

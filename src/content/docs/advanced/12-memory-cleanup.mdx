@@ -1,0 +1,958 @@
+---
+title: メモリの片付け
+description: GC がオブジェクトを世代に分けて片付ける仕組みと大きなオブジェクトの置き場、ファイナライザーと Dispose(bool) の型、弱い参照、構造体の並べ方、ボックス化の避け方を、確かめられる例で学びます。
+tldr:
+  - '🎯 GC の動き方を知り、片付けの書き方を選べる!'
+  - '💡 継承されるクラスの片付けは Dispose(bool) の型で書く'
+  - '⚠️ GC とファイナライザーが動く時期は約束されない'
+sidebar:
+  order: 12
+module:
+  minutes: 60
+  level: 上級
+  objectives:
+    - GC の世代と、大きなオブジェクトの置き場 LOH を説明できる
+    - ファイナライザーが動く時期に約束がないことを踏まえ、継承されるクラスの片付けを Dispose(bool) の型で書ける
+    - WeakReference で、片付けられてもよい物を覚えておける
+    - StructLayout で、外へ渡す構造体の並べ方を選べる
+    - ボックス化が起きる所を見つけ、ジェネリックや IEquatable<T> で避けられる
+  prerequisites:
+    - '[Dispose と using](../../async-and-resources/01-dispose-and-using/)'
+    - '[ジェネリック](../../oop/08-generics/)'
+    - '[等値性と演算子](../../types/07-equality-and-operators/)'
+    - '[unsafe と相互運用](../04-unsafe-and-interop/)'
+references:
+  - title: 'Microsoft Learn: ガベージ コレクションの基礎'
+    url: https://learn.microsoft.com/ja-jp/dotnet/standard/garbage-collection/fundamentals
+  - title: 'Microsoft Learn: ラージ オブジェクト ヒープ'
+    url: https://learn.microsoft.com/ja-jp/dotnet/standard/garbage-collection/large-object-heap
+  - title: 'Microsoft Learn: ガベージ コレクターの構成オプション'
+    url: https://learn.microsoft.com/ja-jp/dotnet/core/runtime-config/garbage-collector
+  - title: 'Microsoft Learn: ファイナライザー(C# プログラミング ガイド)'
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/programming-guide/classes-and-structs/finalizers
+  - title: 'Microsoft Learn: Object.Finalize メソッド'
+    url: https://learn.microsoft.com/ja-jp/dotnet/api/system.object.finalize?view=net-10.0
+  - title: 'Microsoft Learn: Dispose メソッドの実装'
+    url: https://learn.microsoft.com/ja-jp/dotnet/standard/garbage-collection/implementing-dispose
+  - title: 'Microsoft Learn: 弱い参照'
+    url: https://learn.microsoft.com/ja-jp/dotnet/standard/garbage-collection/weak-references
+  - title: 'Microsoft Learn: StructLayoutAttribute クラス'
+    url: https://learn.microsoft.com/ja-jp/dotnet/api/system.runtime.interopservices.structlayoutattribute?view=net-10.0
+  - title: 'Microsoft Learn: LayoutKind 列挙型'
+    url: https://learn.microsoft.com/ja-jp/dotnet/api/system.runtime.interopservices.layoutkind?view=net-10.0
+  - title: 'Microsoft Learn: ボックス化とボックス化解除'
+    url: https://learn.microsoft.com/ja-jp/dotnet/csharp/programming-guide/types/boxing-and-unboxing
+---
+import { Run, Exercise, Quiz, Summary, Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import { memoryDiagrams } from '../../../viz/csharp/ratio-15-projects-memory';
+
+図書館では、返ってきた本を係の人が棚に戻します。
+借りる人は、本を戻す時刻を決められません。
+C# の GC も同じで、要らなくなったオブジェクトを、決めた時刻ではなく、自分の都合で片付けます。
+このページでは、GC の片付け方を一歩くわしく知り、片付けに合わせた書き方を学びます。
+
+<ConceptDiagram diagram={memoryDiagrams.pageSteps} />
+
+## なぜ必要か — 任せきりで困る場面
+
+[Dispose と using](../../async-and-resources/01-dispose-and-using/)では、GC がメモリを回収し、ファイルなどは自分で `Dispose` して返すと学びました。
+ふだんは、それで足ります。
+ただ、次のような場面では、GC の動き方を知らないと困ります。
+
+<ConceptDiagram diagram={memoryDiagrams.whyCare} />
+
+- 大きな配列を何度も作って捨てると、プログラムが重くなる。
+- 継承されるクラスで、片付けの書き方が分からない。
+- 作り直せる大きな物を、覚えておくか捨てるかで迷う。
+- 構造体を外の部品へ渡すと、大きさが合わない。
+- 気付かないうちに、数の写しの入れ物が大量にできる。
+
+## GC の世代と大きなオブジェクト
+
+### 世代 — 生き残った回数で分ける
+
+作ったオブジェクトの多くは、すぐ要らなくなります。
+メソッドの中で作って、メソッドを抜けたら使わない物です。
+そこで GC は、オブジェクトを **世代** に分けて調べます。
+
+<ConceptDiagram diagram={memoryDiagrams.generations} />
+
+- 世代 0: 新しく作った物。GC はここを一番よく調べます。
+- 世代 1: 世代 0 の片付けで、まだ使われていて残った物。
+- 世代 2: 世代 1 の片付けでも残った、長く使われている物。世代 2 の片付けは、たまにしか行いません。
+
+新しい物だけを調べれば、多くの場合、少ない手間でたくさん片付けられます。
+
+<Viz id="step-diagram" caption="世代 0 の片付けの例です。もう使われていない物は片付けられ、まだ使われている物だけが世代 1 に移ります。" props={{
+  title: '世代 0 の片付け',
+  summary: '世代0に5つの物があります。4つはメソッドを抜けて使われなくなり、1つは変数がまだ指しています。片付けで4つが消え、残った1つが世代1に移ります。',
+  rows: [
+    [{ id: 'a', label: '注文票 1', detail: '使った後' }, { id: 'b', label: '注文票 2', detail: '使った後' }],
+    [{ id: 'd', label: '途中の計算 1', detail: '使った後' }, { id: 'e', label: '途中の計算 2', detail: '使った後' }, { id: 'c', label: 'お客の名前', detail: '変数が指す' }],
+    [{ id: 'g1', label: '世代 1', detail: 'まだ空', tone: 'value' }],
+  ],
+  edges: [['c', 'g1']],
+  steps: [
+    { note: '世代 0 に 5 つの物があります。どれも最近作った物です。', active: ['a', 'b', 'c', 'd', 'e'] },
+    { note: '変数から指されているのは、お客の名前だけです。ほかの 4 つは、もう使われていません。', active: ['c'], values: { a: '片付けてよい', b: '片付けてよい', d: '片付けてよい', e: '片付けてよい' } },
+    { note: '片付けで 4 つが消えます。残ったお客の名前は世代 1 に移ります。', active: ['c', 'g1'], values: { a: '消えた', b: '消えた', c: '世代 1 へ', d: '消えた', e: '消えた', g1: 'お客の名前' } },
+  ],
+}} />
+
+### 世代が上がる様子を見る
+
+`GC.GetGeneration` は、オブジェクトが今どの世代にあるかを返します。
+`GC.Collect` は、GC にすぐ片付けるよう頼むメソッドです。
+
+:::caution
+`GC.Collect` は、ふだんのプログラムでは呼びません。
+Microsoft Learn も、ほとんどの場合は呼ぶ必要がなく、特別な場面や確かめるためのものだとしています。
+下の例では、世代の動きを見るためだけに呼んでいます。
+:::
+
+`code/advanced/12-memory-cleanup/generations.local.cs` の全体です。
+
+```csharp
+var order = new int[3];
+Console.WriteLine($"作った直後: 世代 {GC.GetGeneration(order)}");
+
+// GC.Collect は、世代の動きを見るためだけに呼んでいます。
+// ふだんのプログラムでは呼びません。いつ動かすかは GC に任せます。
+GC.Collect();
+Console.WriteLine($"1 回目の後: 世代 {GC.GetGeneration(order)}");
+GC.Collect();
+Console.WriteLine($"2 回目の後: 世代 {GC.GetGeneration(order)}");
+GC.Collect();
+Console.WriteLine($"3 回目の後: 世代 {GC.GetGeneration(order)}");
+
+// ここまで order を使っていると GC に伝え、途中で片付けられないようにする
+GC.KeepAlive(order);
+```
+
+```sh
+dotnet run code/advanced/12-memory-cleanup/generations.local.cs
+```
+
+手元の .NET 10 を通常の設定で動かした出力の例です。
+途中で自動の片付けが入ると、変わることがあります。
+
+<ConceptDiagram diagram={memoryDiagrams.sampleRun} />
+
+```text
+作った直後: 世代 0
+1 回目の後: 世代 1
+2 回目の後: 世代 2
+3 回目の後: 世代 2
+```
+
+<Viz id="step-diagram" caption="上の例で、配列 order の世代が上がる順番です。片付けで残るたびに 1 つ上がり、世代 2 で止まります。通常設定での実行例で、途中で自動の片付けが入ると変わることがあります。" props={{
+  title: '生き残るたびに世代が上がる',
+  summary: '作った直後のorderは世代0です。GC.Collectのたびに、まだ使われているので残り、世代1、世代2と上がります。世代2より上はないので、3回目の後も世代2です。',
+  rows: [
+    [{ id: 'g0', label: '世代 0', detail: '新しい物' }, { id: 'g1', label: '世代 1', detail: '1 回残った' }, { id: 'g2', label: '世代 2', detail: '長く使う物' }],
+    [{ id: 'order', label: '配列 order', detail: 'まだ作っていない', code: true, tone: 'value' }],
+  ],
+  edges: [['g0', 'order'], ['g1', 'order'], ['g2', 'order']],
+  steps: [
+    { note: 'new で作った直後は、世代 0 にあります。', active: ['g0', 'order'], values: { order: '世代 0' } },
+    { note: '1 回目の片付けです。order はまだ使われているので残り、世代 1 に上がります。', active: ['g1', 'order'], values: { order: '世代 1' } },
+    { note: '2 回目の片付けでも残り、世代 2 に上がります。', active: ['g2', 'order'], values: { order: '世代 2' } },
+    { note: '世代 2 より上はありません。3 回目の後も世代 2 のままです。', active: ['g2', 'order'], values: { order: '世代 2' } },
+  ],
+}} />
+
+この例のように `GC.Collect` を何度も呼ぶと、まだ使っている物が早く世代 2 に上がります。
+世代 2 はたまにしか調べないので、その物が要らなくなった後も、長く残りやすくなります。
+
+<ConceptDiagram diagram={memoryDiagrams.collectCost} />
+
+GC は、変数を最後に使った所より後なら、その変数が指す物を片付けてよいと考えることがあります。
+最後の `GC.KeepAlive(order)` は、ここまで `order` を使っていると GC に伝える印です。
+
+<ConceptDiagram diagram={memoryDiagrams.keepAlive} />
+
+このサイトのブラウザ実行は、手元の .NET とは別の仕組みで GC が動き、世代の数も違います。
+世代や GC を見る例は、どれも手元で動かしてください。
+
+<ConceptDiagram diagram={memoryDiagrams.browserGc} />
+
+### 大きなオブジェクトの置き場 — LOH
+
+GC は、片付けのときに、必要に応じて残った物を寄せて、空きを 1 か所にまとめます。
+大きなオブジェクトを動かすのは、手間がかかります。
+そこで、大きなオブジェクトは、**LOH**(Large Object Heap)という別の置き場に置かれます。
+
+<ConceptDiagram diagram={memoryDiagrams.lohShelf} />
+
+Microsoft Learn によると、64 ビットの .NET 10 の既定の設定では、大きさが 85,000 バイト以上のオブジェクトが LOH に置かれます。
+この大きさは、配列なら、要素の分に配列を管理する分を足した、オブジェクト全体の大きさです。
+LOH の物は、世代 2 の片付けのときにだけ調べられるので、`GetGeneration` は 2 を返します。
+LOH では、ふつうは物を寄せず、空いた所を覚えて次に使い回します。
+
+`code/advanced/12-memory-cleanup/large-object.local.cs` の全体です。
+
+```csharp
+// 境目は、要素の分に配列を管理する分を足した、オブジェクト全体の大きさで決まる
+byte[] small = new byte[84_975];
+byte[] large = new byte[84_976];
+
+Console.WriteLine($"84,975 個: 世代 {GC.GetGeneration(small)}");
+Console.WriteLine($"84,976 個: 世代 {GC.GetGeneration(large)}");
+```
+
+```sh
+dotnet run code/advanced/12-memory-cleanup/large-object.local.cs
+```
+
+手元の 64 ビットの .NET 10 を、既定の設定で動かした出力です。
+
+```text
+84,975 個: 世代 0
+84,976 個: 世代 2
+```
+
+<ConceptDiagram diagram={memoryDiagrams.lohLine} />
+
+`byte` の配列は 84,976 個から LOH に置かれました。
+要素の 84,976 バイトに、配列を管理する 24 バイトが足され、全体がちょうど 85,000 バイトになるからです。
+
+<ConceptDiagram diagram={memoryDiagrams.lohThreshold} />
+
+- 境目の大きさは、設定で変えられます。たとえば、動かす前に環境変数 `DOTNET_GCLOHThreshold` に大きさを書いておくと、その大きさが境目になります。
+- .NET 自身が、もっと小さい物を LOH に置くこともあります。
+
+`DOTNET_GCLOHThreshold` には、境目のバイト数を [16 進数](../../get-started/04-variables-and-types/)で書きます。
+書けるのは、既定の 85,000 バイトより大きい値です。境目を引き上げる設定です。
+たとえば、100,000 バイトにするなら、16 進数で `186A0` と書きます。
+手元で `DOTNET_GCLOHThreshold=186A0` にして動かすと、`byte[90_000]` は世代 0 のままで、全体が 100,000 バイトになる `byte[99_976]` は世代 2 になりました。
+10 進数のつもりで `100000` と書くと、16 進数の 100000(10 進数で 1,048,576)と読まれ、どちらも世代 0 でした。
+
+<ConceptDiagram diagram={memoryDiagrams.lohHex} />
+
+<ConceptDiagram diagram={memoryDiagrams.lohReuse} />
+
+<Viz id="step-diagram" caption="大きな配列を作って捨てたときに、LOH の場所がどう扱われるかです。" props={{
+  title: '大きな配列の場所が空くまで',
+  summary: '64ビット .NET 10の既定設定では、管理する分を含めて85,000バイト以上の配列はLOHに置かれます。捨てても、世代2の片付けが来るまで場所は空きません。世代2の片付けで空いた場所は覚えておかれ、次の大きな配列に使い回されます。',
+  rows: [
+    [{ id: 'arr', label: '大きな配列', detail: 'まだない', code: true }, { id: 'gc', label: '世代 2 の片付け', detail: 'まだ' }],
+    [{ id: 'loh', label: 'LOH の場所', detail: '空き' }],
+    [{ id: 'free', label: '空いた所の控え', detail: 'なし', tone: 'value' }],
+  ],
+  edges: [['arr', 'loh'], ['gc', 'loh'], ['loh', 'free']],
+  steps: [
+    { note: 'new byte[85_000] は、LOH に置かれます。', active: ['arr', 'loh'], values: { arr: '使っている', loh: '使用中' } },
+    { note: '使い終わって、どの変数からも指されなくなりました。', active: ['arr', 'loh'], values: { arr: '捨てた', loh: '使用中' } },
+    { note: '世代 0 や 1 の片付けでは、LOH は調べません。場所はまだ空きません。', active: ['loh', 'gc'], values: { arr: '捨てた', loh: '使用中', gc: '世代 0 だけ' } },
+    { note: '世代 2 の片付けで、場所が空きます。LOH では、ふつう寄せずに、空いた所を覚えておきます。', active: ['gc', 'loh', 'free'], values: { arr: '捨てた', loh: '空き', gc: '世代 2', free: '1 か所' } },
+    { note: '次の大きな配列は、覚えておいた空き場所を使います。', active: ['arr', 'free', 'loh'], values: { arr: '次の配列', loh: '使用中', gc: '世代 2', free: '使った' } },
+  ],
+}} />
+
+大きな配列を作って捨てることをくり返すと、世代 2 の片付けが増え、プログラムが重くなります。
+大きな配列は、作り直さずに使い回すことを考えます。
+
+## ファイナライザー — 時期の約束がない片付け
+
+### 終わるときにも動くとは限らない
+
+[ファイナライザー](../../async-and-resources/01-dispose-and-using/)(`~クラス名()`)は、GC がオブジェクトを片付ける前に呼ぶことがある、後片付けのメソッドでした。
+いつ呼ばれるかは決まりません。
+次の例では、作ってすぐ使わなくなる `Ticket` に、表示だけをするファイナライザーを書きました。
+
+`code/advanced/12-memory-cleanup/finalizer-exit.local.cs` の全体です。
+
+```csharp
+Lend();
+Console.WriteLine("最後の行");
+
+static void Lend()
+{
+    // 作ってすぐ、どこからもたどれなくなる
+    _ = new Ticket();
+}
+
+class Ticket
+{
+    ~Ticket()
+    {
+        Console.WriteLine("ファイナライザー");
+    }
+}
+```
+
+```sh
+dotnet run code/advanced/12-memory-cleanup/finalizer-exit.local.cs
+```
+
+手元の .NET 10 を通常の設定で動かした出力の例です。
+途中で自動の片付けが入ると、変わることがあります。
+
+```text
+最後の行
+```
+
+<ConceptDiagram diagram={memoryDiagrams.finalizerExit} />
+
+「ファイナライザー」は表示されませんでした。
+GC が動く前にプログラムが終わり、.NET 5 以降では、プロセスの終了をきっかけにファイナライザーを呼ばないからです。
+終わるときに必ずしたい片付けは、`Dispose` で行います。
+
+<ConceptDiagram diagram={memoryDiagrams.finalizerVsDispose} />
+
+### 動く様子を見る
+
+次の例は、ファイナライザーが動く様子を見るためだけに、GC を動かして待ちます。
+`GC.WaitForPendingFinalizers` は、呼ぶ予定のファイナライザーが終わるまで待つメソッドです。
+
+`code/advanced/12-memory-cleanup/finalizer-collect.local.cs` の全体です。
+
+```csharp
+Lend();
+
+// 勧める使い方ではありません。ファイナライザーが動く様子を見るためだけに、
+// GC を動かして、ファイナライザーが終わるまで待ちます。
+GC.Collect();
+GC.WaitForPendingFinalizers();
+Console.WriteLine("最後の行");
+
+static void Lend()
+{
+    _ = new Ticket();
+}
+
+class Ticket
+{
+    ~Ticket()
+    {
+        Console.WriteLine("ファイナライザー");
+    }
+}
+```
+
+```sh
+dotnet run code/advanced/12-memory-cleanup/finalizer-collect.local.cs
+```
+
+手元の .NET 10 を通常の設定で動かした出力の例です。
+途中で自動の片付けが入ると、変わることがあります。
+
+```text
+ファイナライザー
+最後の行
+```
+
+<ConceptDiagram diagram={memoryDiagrams.finalizerQueue} />
+
+### ファイナライザーの負担と約束のなさ
+
+ファイナライザーを持つオブジェクトは、片付けに手間がかかります。
+GC は、まずファイナライザーを呼ぶ前の待ち行列に入れます。
+ファイナライザーが終わった後、その物を調べる片付けで、やっと回収されます。
+Microsoft Learn によると、メモリを返すまでに、少なくとも 2 回の片付けが要ります。
+
+<Viz id="step-diagram" caption="ファイナライザーを持つ物が片付けられるまでの順番です。ファイナライザーが終わった後、その物を調べる片付けで回収されます。" props={{
+  title: 'ファイナライザーを持つ物の片付け',
+  summary: '1回目の片付けで、使われていないTicketが見つかります。ファイナライザーがあるので、メモリは返さずに待ち行列に入れます。ファイナライザーが終わった後、その物を調べる片付けで、やっと回収されます。少なくとも2回の片付けが要ります。',
+  rows: [
+    [{ id: 'gc1', label: '1 回目の片付け' }, { id: 'queue', label: '待ち行列' }, { id: 'fin', label: 'ファイナライザー' }, { id: 'gc2', label: '後の片付け' }],
+    [{ id: 'ticket', label: 'Ticket のメモリ', detail: '使われていない', code: false, tone: 'value' }],
+  ],
+  edges: [['gc1', 'ticket'], ['queue', 'ticket'], ['fin', 'ticket'], ['gc2', 'ticket']],
+  steps: [
+    { note: '1 回目の片付けで、使われていない Ticket が見つかります。', active: ['gc1', 'ticket'] },
+    { note: 'ファイナライザーがあるので、メモリは返さず、待ち行列に入れます。', active: ['queue', 'ticket'], values: { ticket: 'まだ返さない' } },
+    { note: 'いつか、ファイナライザーが動きます。時期は決まりません。', active: ['fin', 'ticket'], values: { ticket: 'ファイナライザー済み' } },
+    { note: 'ファイナライザーが終わった後、その物を調べる片付けで、やっと回収されます。', active: ['gc2', 'ticket'], values: { ticket: '回収された' } },
+  ],
+}} />
+
+<ConceptDiagram diagram={memoryDiagrams.finalizerPromises} />
+
+- いつ呼ばれるかは決まりません。
+- 複数のオブジェクトの間で、どれが先に呼ばれるかも決まりません。
+- どのスレッドで呼ばれるかも決まりません。
+
+ファイナライザーは、OS のハンドルのような、.NET の外の物を直接持つクラスだけに書きます。
+自分でファイナライザーを書くより先に、ハンドルを包んで片付けてくれる .NET の型 `SafeHandle` を使えないか考えます。
+
+<ConceptDiagram diagram={memoryDiagrams.safeHandle} />
+
+## Dispose(bool) の型 — 継承されるクラスの片付け
+
+### 2 つの入口を 1 つの片付けにまとめる
+
+継承されうるクラスの片付けは、決まった形で書きます。
+片付けを `protected virtual void Dispose(bool disposing)` にまとめ、入口から呼びます。
+
+- `Dispose()` から来たときは、`disposing` が `true` です。自分で片付けを頼んだ道です。
+- ファイナライザーから来たときは、`disposing` が `false` です。`Dispose` を呼び忘れ、GC が呼んだ道です。
+
+<Run src="advanced/12-memory-cleanup/dispose-bool.cs" />
+
+<Viz id="step-diagram" caption="上の例で using を抜けたときの呼ばれ方です。派生クラスの片付けから、基底クラスの片付けへ進みます。" props={{
+  title: 'Dispose から Dispose(bool) へ',
+  summary: 'usingを抜けるとDispose()が呼ばれます。Dispose(true)は、overrideしたDrawerの片付けを呼びます。Drawerは自分の分を片付け、base.Dispose(disposing)でShelfの片付けへ進みます。最後にGC.SuppressFinalizeで、ファイナライザーを呼ばなくてよいと伝えます。',
+  rows: [
+    [{ id: 'using', label: 'using を抜ける', tone: 'reference' }],
+    [{ id: 'dispose', label: 'Dispose()', code: true }],
+    [{ id: 'drawer', label: 'Drawer の片付け', detail: 'override', code: true }],
+    [{ id: 'shelf', label: 'Shelf の片付け', detail: 'base.Dispose', code: true }],
+    [{ id: 'suppress', label: 'Dispose() に戻る', detail: 'GC.SuppressFinalize', code: true, tone: 'success' }],
+  ],
+  edges: [['using', 'dispose'], ['dispose', 'drawer'], ['drawer', 'shelf'], ['shelf', 'suppress']],
+  steps: [
+    { note: 'using を抜けると、Shelf に書いた Dispose() が呼ばれます。', active: ['using', 'dispose'] },
+    { note: 'Dispose(true) を呼びます。virtual なので、override した Drawer の片付けが動きます。', active: ['dispose', 'drawer'] },
+    { note: 'Drawer は自分の分を片付けてから、base.Dispose(disposing) で Shelf の片付けへ進みます。', active: ['drawer', 'shelf'] },
+    { note: '最後に Dispose() へ戻り、GC.SuppressFinalize で、ファイナライザーを呼ばなくてよいと GC に伝えます。', active: ['shelf', 'suppress'] },
+  ],
+}} />
+
+<ConceptDiagram diagram={memoryDiagrams.twoDoors} />
+
+`Dispose()` の最後の `GC.SuppressFinalize(this)` は、片付けが済んだのでファイナライザーを呼ばなくてよいと GC に伝えます。
+これで、前の節の待ち行列に入らずに済みます。
+
+<ConceptDiagram diagram={memoryDiagrams.suppressFinalize} />
+
+### disposing が false のとき
+
+`disposing` が `false` のとき、そのオブジェクトが持つ、ほかの .NET のオブジェクトに触ってはいけません。
+ファイナライザーが呼ばれる順番は決まらないので、持っている物のほうが、先に片付けられているかもしれないからです。
+
+<ConceptDiagram diagram={memoryDiagrams.disposingRules} />
+
+- `disposing` が `true` のときだけ: 持っている .NET のオブジェクトの `Dispose` を呼びます。
+- どちらのときも: OS のハンドルのような、.NET の外の物(アンマネージドリソース)を返します。
+- どちらのときも: 2 回目以降は何もしないように、片付けたかを覚えておきます。
+
+<ConceptDiagram diagram={memoryDiagrams.disposeGuard} />
+
+上の例の `Drawer` で、`Dispose` を呼び忘れたときを、`code/advanced/12-memory-cleanup/dispose-forget.local.cs` で確かめました。
+`Shelf` と `Drawer` は上の例と同じで、最初の部分だけが違います。
+
+```csharp
+Forget();
+
+// 勧める使い方ではありません。ファイナライザーが動く様子を見るためだけに、
+// GC を動かして、ファイナライザーが終わるまで待ちます。
+GC.Collect();
+GC.WaitForPendingFinalizers();
+Console.WriteLine("最後の行");
+
+static void Forget()
+{
+    // Dispose を呼ばずに、どの変数からも指されなくなる
+    _ = new Drawer();
+    Console.WriteLine("Dispose を呼ばない");
+}
+```
+
+```sh
+dotnet run code/advanced/12-memory-cleanup/dispose-forget.local.cs
+```
+
+手元の .NET 10 を通常の設定で動かした出力の例です。
+途中で自動の片付けが入ると、変わることがあります。
+
+```text
+Dispose を呼ばない
+  引き出し disposing=False
+  棚 disposing=False
+最後の行
+```
+
+<Viz id="step-diagram" caption="Dispose を呼び忘れた Drawer を、ファイナライザーが片付けるときの呼ばれ方です。上の出力は通常設定での実行例です。" props={{
+  title: 'ファイナライザーからの入口',
+  summary: 'GCがファイナライザー~Shelf()を呼ぶと、Dispose(false)が呼ばれます。Dispose(bool)はoverrideされているので、先にDrawerの分が動き、base.Dispose(false)でShelfの分が動きます。どちらもdisposingはfalseです。',
+  rows: [
+    [{ id: 'fin', label: '~Shelf()', detail: 'まだ', code: true, tone: 'reference' }],
+    [{ id: 'drawer', label: 'Drawer の Dispose(bool)', detail: 'まだ', code: true }],
+    [{ id: 'out1', label: '表示 1', detail: 'まだ', tone: 'value' }, { id: 'shelf', label: 'Shelf の Dispose(bool)', detail: 'まだ', code: true }],
+    [{ id: 'out2', label: '表示 2', detail: 'まだ', tone: 'value' }],
+  ],
+  edges: [['fin', 'drawer'], ['drawer', 'out1'], ['drawer', 'shelf'], ['shelf', 'out2']],
+  steps: [
+    { note: 'Dispose が呼ばれないまま、Drawer がどの変数からも指されなくなりました。', active: ['fin'] },
+    { note: 'GC がファイナライザーを呼ぶと、Dispose(false) が呼ばれます。', active: ['fin'], values: { fin: 'Dispose(false)' } },
+    { note: 'override されているので、Drawer の分が先に動きます。', active: ['fin', 'drawer', 'out1'], values: { fin: 'Dispose(false)', drawer: 'disposing=False', out1: '引き出し disposing=False' } },
+    { note: 'base.Dispose(false) で、Shelf の分が続きます。', active: ['drawer', 'shelf', 'out2'], values: { fin: 'Dispose(false)', drawer: 'disposing=False', out1: '引き出し disposing=False', shelf: 'disposing=False', out2: '棚 disposing=False' } },
+  ],
+}} />
+
+### 派生クラスで足す
+
+派生クラスは、`Dispose(bool)` を `override` して、自分の分を足します。
+最後に `base.Dispose(disposing)` を呼び、基底クラスの片付けを続けさせます。
+派生クラスで `IDisposable` を書き直したり、`Dispose()` を作り直したりはしません。
+
+<ConceptDiagram diagram={memoryDiagrams.derivedOrder} />
+
+片付けの書き方は、別々の 2 つの問いで決めます。
+
+- 継承できるか: できるなら、`protected virtual void Dispose(bool disposing)` を用意します。`sealed` で継承できないクラスなら、[Dispose と using](../../async-and-resources/01-dispose-and-using/)で学んだ基本形で足ります。
+- .NET の外の物を直接持つか: 持つなら、ファイナライザーを書く前に、まず `SafeHandle` を使えないか検討します。持たないなら、ファイナライザーは書きません。
+
+上の例の `~Shelf()` は、2 つの入口を見せるために書きました。
+
+<ConceptDiagram diagram={memoryDiagrams.whichShape} />
+
+## WeakReference — 片付けられてもよい物を覚える
+
+### 強い参照と弱い参照
+
+ふつうの変数は、オブジェクトを **強く** 指します。
+実行中のコードなどから強い参照をたどれる間は、GC はそのオブジェクトを片付けません。
+
+**`WeakReference<T>`** は、オブジェクトを **弱く** 指します。
+弱く指されているだけの物は、GC が片付けてかまいません。
+取り出すときは、`TryGetTarget` で、まだあるかを確かめます。
+
+<Run src="advanced/12-memory-cleanup/weak.cs" />
+
+<ConceptDiagram diagram={memoryDiagrams.strongWeak} />
+
+この例では、最後の `GC.KeepAlive(forest)` まで、変数 `forest` が絵を強く指し続けます。
+だから、`TryGetTarget` の時点では、必ず取り出せます。
+
+<ConceptDiagram diagram={memoryDiagrams.keepForest} />
+
+<ConceptDiagram diagram={memoryDiagrams.withoutKeepAlive} />
+
+### 強い参照がなくなると
+
+強い参照をたどれなくなると、GC が絵を片付けられるようになります。
+
+`code/advanced/12-memory-cleanup/weak-collect.local.cs` の全体です。
+
+```csharp
+WeakReference<string> weak = Remember();
+Console.WriteLine($"Collect 前: {HasPicture(weak)}");
+
+// 勧める使い方ではありません。片付けられる様子を見るためだけに呼びます
+GC.Collect();
+Console.WriteLine($"Collect 後: {HasPicture(weak)}");
+
+static WeakReference<string> Remember()
+{
+    // 絵の代わりの長い文字列。このメソッドを抜けると、強く指す変数がなくなる
+    string picture = new string('森', 1_000);
+    return new WeakReference<string>(picture);
+}
+
+// 取り出した絵は、このメソッドを抜けると、どの変数からも指されない
+static bool HasPicture(WeakReference<string> weak) => weak.TryGetTarget(out _);
+```
+
+```sh
+dotnet run code/advanced/12-memory-cleanup/weak-collect.local.cs
+```
+
+手元の .NET 10 を通常の設定で動かした出力の例です。
+途中で自動の片付けが入ると、変わることがあります。
+
+```text
+Collect 前: True
+Collect 後: False
+```
+
+<ConceptDiagram diagram={memoryDiagrams.weakLost} />
+
+<Viz id="step-diagram" caption="上の weak-collect.local.cs を手元の .NET 10 を通常の設定で動かしたときの、絵を指す物の変わり方です。途中で自動の片付けが入ると、変わることがあります。" props={{
+  title: '強い参照がなくなった絵',
+  summary: 'Rememberの中では、変数pictureが絵を強く指します。メソッドを抜けると、弱い参照だけが残ります。Collect前はまだ取り出せますが、手元のGC.Collectの後は片付けられて、取り出せませんでした。通常設定での実行例です。',
+  rows: [
+    [{ id: 'strong', label: '変数 picture', detail: 'まだない', tone: 'reference' }, { id: 'weak', label: 'WeakReference', detail: 'まだない', code: true }],
+    [{ id: 'pic', label: '森の絵', detail: 'まだない', tone: 'value' }],
+  ],
+  edges: [['strong', 'pic'], ['weak', 'pic']],
+  steps: [
+    { note: 'Remember の中で絵を作り、変数 picture が強く指します。', active: ['strong', 'pic'], values: { strong: '強く指す', pic: 'ある' } },
+    { note: '同じ絵を弱く指す WeakReference を作って返します。', active: ['weak', 'pic'], values: { strong: '強く指す', weak: '弱く指す', pic: 'ある' } },
+    { note: 'Remember を抜けると、変数 picture はなくなります。弱い参照だけが残ります。', active: ['weak', 'pic'], values: { strong: 'ない', weak: '弱く指す', pic: 'ある' } },
+    { note: 'Collect 前は、まだ片付けられていないので、取り出せます。', active: ['weak', 'pic'], values: { strong: 'ない', weak: 'True', pic: 'ある' } },
+    { note: '手元では、GC.Collect の後に絵が片付けられ、取り出せませんでした。', active: ['weak', 'pic'], values: { strong: 'ない', weak: 'False', pic: '片付けられた' } },
+  ],
+}} />
+
+ふだんのプログラムでは、いつ片付けられるかは決まりません。
+`TryGetTarget` が `false` を返したら作り直す、という書き方にしておきます。
+
+### 使いどころ
+
+弱い参照が役に立つのは、大きくて、作り直すのに時間がかかるが、なくなっても作り直せる物です。
+たとえば、読み込んだ絵を弱い参照で覚えておく場合です。
+絵がまだ片付けられていなければ、読み込み直さずに使えます。
+片付けられていれば、読み込み直します。
+
+<ConceptDiagram diagram={memoryDiagrams.weakWhen} />
+
+- 小さな物には使いません。弱い参照そのものの手間のほうが大きくなります。
+- メモリの使い方を考える代わりにはなりません。何を、どれだけ覚えておくかの決まりを先に作ります。
+
+<ConceptDiagram diagram={memoryDiagrams.strongCache} />
+
+## StructLayout — 構造体の並べ方を選ぶ
+
+### すき間と並べる順番
+
+[外の関数](../04-unsafe-and-interop/)に構造体を渡すときは、相手が決めた並べ方に合わせます。
+構造体の項目は、ふつう、書いた順に並びます。
+ただし、既定では、`int` のような 4 バイトの項目は 4 の倍数の位置に置かれるので、間にすき間ができることがあります。
+
+<Run src="advanced/12-memory-cleanup/layout.cs" />
+
+<ConceptDiagram diagram={memoryDiagrams.layoutGaps} />
+
+`Marshal.SizeOf` が返すのは、外と受け渡すときの形の大きさでした。
+`Order` は、中身は 6 バイトなのに、すき間を入れて 12 バイトになりました。
+
+### StructLayout 属性で選ぶ
+
+**`[StructLayout]`** 属性で、並べ方を選べます。
+
+- `LayoutKind.Sequential`: 書いた順に並べます。C# の構造体は、何も書かなければこの並べ方です。
+- `Pack = 1`: すき間を空けずに詰めます。`PackedOrder` は 6 バイトになりました。
+- `LayoutKind.Explicit`: 項目ごとに `[FieldOffset(0)]` のような属性で、先頭から何バイト目に置くかを書きます。
+
+`[StructLayout(LayoutKind.Explicit)]` と `[FieldOffset]` を組み合わせた例です。
+
+<Run src="advanced/12-memory-cleanup/explicit-layout.cs" />
+
+<ConceptDiagram diagram={memoryDiagrams.layoutExplicit} />
+
+`Kind` を 0 バイト目、`Mark` を 1 バイト目、`Count` を 4 バイト目に置いたので、全体は 8 バイトになりました。
+
+<ConceptDiagram diagram={memoryDiagrams.layoutKinds} />
+
+`Pack = 1` で詰めると、項目を読むのが遅くなる機械もあります。
+相手が詰めた形を決めているときだけ使います。
+相手の決まりがないなら、`SortedOrder` のように、大きい項目を先に書けば、すき間が減ります。
+
+<ConceptDiagram diagram={memoryDiagrams.layoutWhen} />
+
+<Viz id="step-diagram" caption="SortedOrder の項目を、先頭から順に置いていく様子です。" props={{
+  title: 'SortedOrder を並べる',
+  summary: 'SortedOrderはint、byte、byteの順です。Countを0から3バイト目に、Kindを4バイト目、Markを5バイト目に置きます。全体を4の倍数の大きさにそろえるので、最後に2バイトのすき間を足し、8バイトになります。',
+  rows: [
+    [{ id: 'c', label: 'Count', detail: 'まだ', code: true }, { id: 'k', label: 'Kind', detail: 'まだ', code: true }, { id: 'm', label: 'Mark', detail: 'まだ', code: true }],
+    [{ id: 'size', label: '全体の大きさ', detail: '0 バイト', tone: 'value' }],
+  ],
+  edges: [['c', 'size'], ['k', 'size'], ['m', 'size']],
+  steps: [
+    { note: 'int の Count は、先頭の 0 バイト目から 4 バイトを使います。', active: ['c', 'size'], values: { c: '0〜3', size: '4 バイト' } },
+    { note: 'byte の Kind は、どの位置にも置けるので、すぐ後の 4 バイト目です。', active: ['k', 'size'], values: { c: '0〜3', k: '4', size: '5 バイト' } },
+    { note: 'byte の Mark は、5 バイト目です。', active: ['m', 'size'], values: { c: '0〜3', k: '4', m: '5', size: '6 バイト' } },
+    { note: '全体を 4 の倍数にそろえるので、最後に 2 バイトのすき間が入ります。Order より 4 バイト小さくなりました。', active: ['size'], values: { c: '0〜3', k: '4', m: '5', size: '8 バイト' } },
+  ],
+}} />
+
+クラスは、何も書かなければ、外と受け渡すときの並べ方が決まっていません。
+外の関数へクラスを渡すなら、`[StructLayout]` を書いて決めます。
+
+<ConceptDiagram diagram={memoryDiagrams.classLayout} />
+
+## ボックス化とその避け方
+
+### 箱は値の写し
+
+[ジェネリック](../../oop/08-generics/)では、整数を `object` の変数に入れると、数の写しを入れた入れ物ができました。
+これがボックス化です。
+構造体をインターフェイスの変数に入れたときも、同じことが起きます。
+
+<Run src="advanced/12-memory-cleanup/boxing.cs" />
+
+<ConceptDiagram diagram={memoryDiagrams.twoBoxes} />
+
+`a` と `b` は、別々の箱を指すので、`==` は `False` です。
+`Equals` は中身を比べるので、`True` です。
+
+<ConceptDiagram diagram={memoryDiagrams.boxCopy} />
+
+`IStep step = counter;` で、`counter` の写しが箱に入りました。
+`step.Step()` で増えたのは、箱の中の写しです。
+だから `counter.Count` は 0 のままで、箱から取り出した写しは 2 でした。
+
+<Viz id="step-diagram" caption="上の例で、counter と箱の中の写しの Count が変わる順番です。" props={{
+  title: '箱の中の写しが増える',
+  summary: 'IStep step = counter;で、counterの写しが箱に入ります。step.Step()を2回呼ぶと、箱の中の写しのCountが2になります。counterのCountは0のままです。',
+  rows: [
+    [{ id: 'counter', label: 'counter', detail: 'まだない', code: true }],
+    [{ id: 'orig', label: 'counter の Count', detail: 'まだ' }, { id: 'box', label: '箱の中の写し', detail: 'まだない' }],
+    [{ id: 'out', label: '表示', detail: 'まだ', tone: 'value' }],
+  ],
+  edges: [['counter', 'orig'], ['counter', 'box'], ['orig', 'out'], ['box', 'out']],
+  steps: [
+    { note: 'counter を作ります。Count は 0 です。', active: ['counter', 'orig'], values: { counter: '作った', orig: '0' } },
+    { note: 'IStep step = counter; で、counter の写しが箱に入ります。', active: ['counter', 'box'], values: { counter: '作った', orig: '0', box: 'Count = 0' } },
+    { note: 'step.Step() を 2 回呼ぶと、増えるのは箱の中の写しです。', active: ['box'], values: { counter: '作った', orig: '0', box: 'Count = 2' } },
+    { note: 'counter.Count は 0、箱から取り出した写しの Count は 2 です。', active: ['orig', 'box', 'out'], values: { counter: '作った', orig: '0', box: 'Count = 2', out: '0 と 2' } },
+  ],
+}} />
+
+### ジェネリックで箱を作らない
+
+ボックス化は、気付かないうちにくり返し起きることがあります。
+箱を作るたびに、GC が片付ける物も増えます。
+
+<Run src="advanced/12-memory-cleanup/boxing-avoid.cs" />
+
+<ConceptDiagram diagram={memoryDiagrams.loopBoxes} />
+
+`foreach (IStep step in counters)` では、要素ごとに写しの箱ができました。
+増えたのは箱の中だけなので、`counters[0].Count` は 0 のままです。
+
+`StepAll<T>` は、[`where T : IStep`](../../oop/08-generics/) の制約を付けたジェネリックメソッドです。
+`T` のまま `Step` を呼ぶので、箱を作らず、配列の中の値そのものが増えました。
+
+<ConceptDiagram diagram={memoryDiagrams.genericNoBox} />
+
+<Viz id="step-diagram" caption="上の例で、counters[0] の Count と、箱の中の写しの Count が変わる順番です。" props={{
+  title: '箱に入れる呼び方と入れない呼び方',
+  summary: 'foreachでIStepの変数に入れると、counters[0]の写しが箱に入り、Stepで増えるのは箱の中だけです。StepAllではTのままStepを呼ぶので、配列の中のcounters[0]そのものが1に増えます。',
+  rows: [
+    [{ id: 'item', label: 'counters[0]', detail: 'Count = 0', code: true }],
+    [{ id: 'box', label: 'foreach の箱', detail: 'まだない' }, { id: 'direct', label: 'StepAll の T', detail: 'まだ', code: true }],
+    [{ id: 'out', label: '表示', detail: 'まだ', tone: 'value' }],
+  ],
+  edges: [['item', 'box'], ['item', 'direct'], ['box', 'out'], ['direct', 'out']],
+  steps: [
+    { note: 'foreach で IStep の変数に入れると、counters[0] の写しが箱に入ります。', active: ['item', 'box'], values: { box: '写しの Count = 0' } },
+    { note: 'step.Step() で増えるのは、箱の中の写しです。', active: ['box'], values: { box: '写しの Count = 1' } },
+    { note: 'counters[0] は 0 のままなので、「箱に入れた: 0」です。', active: ['box', 'out'], values: { box: '写しの Count = 1', out: '箱に入れた: 0' } },
+    { note: 'StepAll では T のまま呼ぶので、箱を作らず、counters[0] そのものが増えます。', active: ['item', 'direct'], values: { item: 'Count = 1', box: '写しの Count = 1', direct: '箱を作らない', out: '箱に入れた: 0' } },
+    { note: '「箱に入れない: 1」と表示されます。', active: ['direct', 'out'], values: { item: 'Count = 1', box: '写しの Count = 1', direct: '箱を作らない', out: '箱に入れない: 1' } },
+  ],
+}} />
+
+### IEquatable&lt;T&gt; で比べるときの箱をなくす
+
+比べ方を指定しない場合、`List<T>` の `Contains` や `HashSet<T>` は、要素を比べるときに `Equals` を使います。
+構造体に `Equals(object? obj)` しかないと、比べるたびに相手を箱に入れて渡します。
+[`IEquatable<T>`](../../types/07-equality-and-operators/) を付けて `Equals(T other)` を書くと、型のまま比べるので、箱がいりません。
+
+<ConceptDiagram diagram={memoryDiagrams.equatable} />
+
+<Viz id="step-diagram" caption="比べ方を指定しない List の Contains が、Seat どうしを比べるときに選ぶ道です。IEquatable<Seat> があるかで、箱を作るかが変わります。" props={{
+  title: 'Contains が比べ方を選ぶ',
+  summary: 'Containsは、要素の型にIEquatable<Seat>があるかを見ます。なければEquals(object)を呼ぶので、相手を箱に入れます。あればEquals(Seat)を呼ぶので、箱は要りません。',
+  rows: [
+    [{ id: 'contains', label: 'booked.Contains(seat)', code: true, tone: 'reference' }],
+    [{ id: 'ask', label: 'IEquatable<Seat> がある？', code: false }],
+    [{ id: 'obj', label: 'Equals(object?)', code: true }, { id: 'typed', label: 'Equals(Seat)', code: true }],
+    [{ id: 'box', label: '箱', detail: 'まだ作らない', tone: 'value' }],
+  ],
+  edges: [['contains', 'ask'], ['ask', 'obj'], ['ask', 'typed'], ['obj', 'box'], ['typed', 'box']],
+  steps: [
+    { note: 'Contains は、要素を 1 つずつ探す座席と比べます。まず、比べ方を選びます。', active: ['contains', 'ask'] },
+    { note: 'IEquatable<Seat> がないとき: Equals(object?) を呼ぶので、相手を箱に入れて渡します。', active: ['ask', 'obj', 'box'], values: { box: '比べるたびに作る' } },
+    { note: 'IEquatable<Seat> があるとき: Equals(Seat) を呼び、Seat のまま比べます。', active: ['ask', 'typed', 'box'], values: { box: '作らない' } },
+  ],
+}} />
+
+演習 3 では、`Equals(object? obj)` が何回呼ばれたかを数えて確かめます。
+数えるのは呼び出しの回数で、箱の数そのものではありません。
+
+<ConceptDiagram diagram={memoryDiagrams.boxFinder} />
+
+## 演習
+
+3 問とも、「書き換えない」と書いた所は変えません。TODO の所だけを書きます。
+
+<Exercise
+  id="advanced-memory-1"
+  title="引き出しの片付けを Dispose(bool) で書く"
+  starter="advanced/12-memory-cleanup/ex1.starter.cs"
+  solution="advanced/12-memory-cleanup/ex1.cs"
+  hints={[
+    "Drawer に自分用の bool _disposed を足し、protected override void Dispose(bool disposing) の最初で、片付け済みなら return します。",
+    "disposing が true のときだけ _note.Dispose() を呼びます。鍵を返す表示はどちらのときも行い、最後に _disposed を true にして base.Dispose(disposing) を呼びます。"
+  ]}
+>
+`Drawer` に、`protected override void Dispose(bool disposing)` を書いてください。
+`Drawer` は、メモ帳 `_note`(.NET のオブジェクト)と、番号 `key` の鍵(.NET の外の物の代わり)を持っています。
+
+- 片付けは 1 回だけ行います。2 回目からは何もしません。
+- `disposing` が `true` のときだけ、`_note.Dispose()` でメモ帳を閉じます。
+- どちらのときも、「`  鍵 7 を返す`」のように、先頭に空白 2 つを付けて表示します。
+- 最後に、`base.Dispose(disposing)` で、基底クラスの片付けを続けます。
+
+確かめる側の `RunLikeFinalizer` は、GC がファイナライザーを呼んだときと同じく、`Dispose(false)` を呼びます。
+確かめる側は、`C` で `RunLikeFinalizer` を 2 回呼びます。この道でも、2 回目は何も表示しません。
+基底クラスの `Shelf` は、受け取った `disposing` の値を、「`  棚の札: True`」のように表示します。
+`base.Dispose` に渡す値を間違えると、この行で分かります。
+
+期待される出力:
+
+```text
+A を使う
+  メモ A を閉じる
+  鍵 7 を返す
+  棚の札: True
+B を使う
+  メモ B を閉じる
+  鍵 8 を返す
+  棚の札: True
+C を忘れる
+  鍵 9 を返す
+  棚の札: False
+```
+</Exercise>
+
+<ConceptDiagram diagram={memoryDiagrams.drawerCases} />
+
+<ConceptDiagram diagram={memoryDiagrams.disposingShown} />
+
+<Exercise
+  id="advanced-memory-2"
+  title="読み込んだ絵を弱く覚える"
+  starter="advanced/12-memory-cleanup/ex2.starter.cs"
+  solution="advanced/12-memory-cleanup/ex2.cs"
+  hints={[
+    "_shelf.TryGetValue で弱い参照を探し、見つかったら TryGetTarget で絵がまだあるかを確かめます。両方うまくいったときだけ使い回します。",
+    "使い回せないときは Load で作り、_shelf[name] = new WeakReference<Picture>(picture); で覚え直します。Add や TryAdd では、片付けられた後の古い参照が残ります。"
+  ]}
+>
+`PictureCache` の `Get` を完成させてください。
+棚 `_shelf` には、名前ごとに、絵を弱く指す `WeakReference<Picture>` を入れます。
+
+- 棚にその名前があり、絵がまだ残っていれば、「`使い回す: 森`」と表示して、その絵を返します。
+- そうでなければ、「`読み込む: 森`」と表示し、`Load` で読み込んだ絵を棚に覚え直してから返します。
+- 名前が棚にあっても、絵が片付けられていたら、読み込み直します。
+
+- 使い回すときは、棚に残っていた絵そのものを返します。写しを作って返してはいけません。
+
+確かめる側の `Forget` は、GC が絵を片付けた後と同じ様子を作ります。
+本物の GC はいつ動くか決まらないので、確かめる側は、受け取った絵を `keep` に入れて持ち続けます。
+確かめる側は、[`ReferenceEquals`](../../types/07-equality-and-operators/) で、2 つの絵が同じ物そのものかを表示します。
+最初の森と、`Forget` の後に読み込み直した森は、`Load` が作った絵そのものかも表示します。読み込んだ後に写しを作ると、ここで分かります。
+`Forget` の後に読み込み直した森は、古い森とは別の物で、次に使い回す森とは同じ物です。
+
+期待される出力:
+
+```text
+読み込む: 森
+  Load の絵そのもの: True
+使い回す: 森
+  同じ絵: True
+読み込む: 海
+読み込む: 森
+  Load の絵そのもの: True
+  古い森と同じ: False
+使い回す: 森
+  新しい森と同じ: True
+使い回す: 海
+  前の海と同じ: True
+読み込んだ回数: 3
+```
+
+**採点では見分けられない書き方。** `Forget` で確かめるのは、弱い参照の先がなくなった後に、読み込み直すかどうかです。
+棚が絵を弱くしか指していないことまでは、確かめられません。
+`List<Picture>` のフィールドを足して、読み込んだ絵を棚とは別に強く持たせても、出力は変わらず、合格します。
+そのリストが絵を強く指し続けるので、ほかで使わなくなっても GC は片付けられず、弱い参照で覚える意味がなくなります。
+TODO の所だけを書き、絵を指すのは棚の `WeakReference<Picture>` だけにしてください。
+</Exercise>
+
+<ConceptDiagram diagram={memoryDiagrams.strongHoard} />
+
+<ConceptDiagram diagram={memoryDiagrams.cacheCases} />
+
+<ConceptDiagram diagram={memoryDiagrams.sameObject} />
+
+<Exercise
+  id="advanced-memory-3"
+  title="座席を箱に入れずに比べる"
+  starter="advanced/12-memory-cleanup/ex3.starter.cs"
+  solution="advanced/12-memory-cleanup/ex3.cs"
+  hints={[
+    "struct Seat の宣言に : IEquatable<Seat> を付けます。",
+    "public bool Equals(Seat other) を足し、Row と Number の両方が等しいときに true を返します。中で Equals((object)other) を呼ぶと、また箱に入ります。"
+  ]}
+>
+`Seat` を、箱に入れずに比べられるようにしてください。
+`Equals(object? obj)` は、呼ばれた回数を `ObjectCalls` で数えます。書き換えません。
+最後の行に出るのは、この `Equals(object? obj)` の呼び出し回数です。
+箱の数そのものを数えているのではありません。
+
+- 列 `Row` と番号 `Number` の両方が等しいとき、同じ座席です。番号が小さくても大きくても、違えば別の座席です。列だけが違っても、別の座席です。
+- 比べ方を指定しない `List<T>` の `Contains` と `HashSet<T>` の `Contains` が、`Equals(object? obj)` を一度も呼ばないようにします。
+
+初期コードのままでは、最後の行が 0 回になりません。
+
+期待される出力:
+
+```text
+3 列 4 番: 予約済み
+4 列 3 番: 空き
+3 列 2 番: 空き
+3 列 5 番: 空き
+2 列 4 番: 空き
+4 列 4 番: 空き
+1 列 2 番: 予約済み
+2 列 1 番: 空き
+object 版の呼び出し: 0 回
+```
+
+**採点では見分けられない書き方。** `Equals(Seat other)` の中で `object.Equals(Row, other.Row) && object.Equals(Number, other.Number)` と書いても、合格します。
+`Seat` の `Equals(object? obj)` は呼ばないので、最後の行は 0 回のままだからです。
+ただし、この `object.Equals` は `int` を `object` として受け取るので、比べるたびに数を箱に入れます。
+`Row == other.Row` のように、`int` のまま `==` で比べてください。
+</Exercise>
+
+<ConceptDiagram diagram={memoryDiagrams.seatCases} />
+
+<ConceptDiagram diagram={memoryDiagrams.hiddenBox} />
+
+## 知識チェック
+
+<Quiz id="advanced-memory-quiz" questions={[
+  {
+    q: "GC が世代を分ける理由として、正しいものはどれですか。",
+    choices: ["作った物の多くはすぐ要らなくなるので、新しい物をよく調べると、少ない手間で多く片付けられる", "世代 2 の物は、もう片付けられない", "世代は、オブジェクトを作った順番の番号である"],
+    answer: 0,
+    explain: "世代 0 をよく調べ、長く残った世代 2 はたまに調べます。世代 2 の物も、使われなくなれば片付けられます。世代は、片付けで残った回数による分け方です。"
+  },
+  {
+    q: "64 ビット .NET 10 の既定設定で `new byte[85_000]` を作り、すぐに `GC.GetGeneration` を呼びました。返る値はどれですか。",
+    choices: ["0", "1", "2"],
+    answer: 2,
+    explain: "配列を管理する分を含めた全体が 85,000 バイト以上の物は LOH に置かれ、世代 2 の片付けで調べられるので、2 が返ります。新しい物でも 0 にはならず、1 回残った物の 1 でもありません。境目は、環境変数などの設定で変えられます。"
+  },
+  {
+    q: "ファイナライザーについて、正しい説明はどれですか。",
+    choices: [".NET 10 では、プロセスが終わるときに必ず呼ばれる", "呼ばれる時期も、オブジェクトの間の順番も決まらない", "ファイナライザーを書くと、メモリが早く返される"],
+    answer: 1,
+    explain: ".NET 5 以降では、プロセスの終了をきっかけにファイナライザーを呼びません。ファイナライザーを持つ物は、メモリを返すまでに少なくとも 2 回の片付けが要り、かえって遅くなります。"
+  },
+  {
+    q: "`Dispose(bool disposing)` で `disposing` が `false` のとき、してはいけないことはどれですか。",
+    choices: ["OS のハンドルを返す", "片付けたことを覚えておく", "持っている別の .NET のオブジェクトの `Dispose` を呼ぶ"],
+    answer: 2,
+    explain: "`false` は、ファイナライザーから来た道です。持っている物が先に片付けられているかもしれないので、触りません。外の物を返すことと、片付けたことを覚えることは、どちらの道でも行います。"
+  },
+  {
+    q: "構造体 `Counter` を `IStep step = counter;` と入れて `step.Step()` を呼びました。`counter.Count` はどうなりますか。",
+    choices: ["写しが箱に入るので、`counter.Count` は変わらない", "同じ値を指すので、`counter.Count` も増える", "構造体はインターフェイスの変数に入れられないので、コンパイルエラーになる"],
+    answer: 0,
+    explain: "構造体をインターフェイスの変数に入れると、ボックス化で写しが箱に入ります。増えるのは箱の中の写しです。"
+  }
+]} />
+
+## まとめ
+
+<Summary>
+- GC はオブジェクトを世代 0・1・2 に分け、新しい物をよく調べます。片付けで残るたびに、ふつうは世代が 1 つ上がります。
+- 64 ビット .NET 10 の既定設定では、配列を管理する分を含めて 85,000 バイト以上の物が LOH に置かれ、世代 2 と一緒に調べられます。境目は `DOTNET_GCLOHThreshold` などの設定で引き上げられます。環境変数には 16 進数で書きます。
+- `GC.Collect` は、ふだんのプログラムでは呼びません。GC とファイナライザーが動く時期は約束されず、.NET 5 以降では、プロセスの終了をきっかけにファイナライザーを呼びません。
+- 継承されうるクラスは、片付けを `Dispose(bool disposing)` にまとめます。`false` のときは、ほかの .NET のオブジェクトに触りません。派生クラスは `override` して、最後に `base.Dispose(disposing)` を呼びます。
+- `WeakReference<T>` は、片付けられてもよい大きな物を覚えます。取り出すたびに `TryGetTarget` で確かめ、なければ作り直します。
+- `[StructLayout]` で、外へ渡す構造体の並べ方を選べます。`Pack = 1` は、相手が決めているときだけ使います。
+- 構造体を `object` やインターフェイスの変数に入れると、写しの箱ができます。ジェネリックの制約や `IEquatable<T>` で避けられます。
+</Summary>
+
+発展の12ページを終えました。
+コピー、調査、自動生成、外の関数、仕事の分担、標準の道具、待つ仕組み、式を読む仕組み、プロジェクトの組み立て、メモリの片付けを、必要になった場面と結び付けて説明してみてください。
+[総合演習](../../practice/)で作ったアプリを見直すときも、まず困っている点を1つ決め、変更前後で結果を確かめます。
+次の[シェルとコマンドライン](../../missing-semester/)では、文字でコンピューターに指示を出し、C# のプログラムへ引数を渡します。
