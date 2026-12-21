@@ -7,7 +7,7 @@ import { tiers } from '../src/data/tiers.mjs';
 import { buildProgressColumns } from '../src/lib/reading-order.mjs';
 import { tierNextStep, tierPages, tierSteps, validateTiers } from '../src/lib/tier-model.mjs';
 import { parseLesson } from './concept-sources.mjs';
-import { checkTiers, docsEntryId, isDocsEntry, keyLessonsByEntry, loadEntries, renderTierReport, tierConceptStatus } from './check-tiers.mjs';
+import { checkTiers, docsEntryId, isDocsEntry, keyLessonsByEntry, lessonIdMap, loadEntries, rekeyConcepts, renderTierReport, tierConceptStatus } from './check-tiers.mjs';
 
 function lesson(slug, body = '') {
   const file = 'src/content/docs/' + slug + '.mdx';
@@ -181,4 +181,22 @@ test('a folder whose name ends in .md is not read as a page', () => {
   } finally {
     rmSync(projectRoot, { recursive: true, force: true });
   }
+});
+
+test('the pages that teach a concept are named by the same Astro ids, so a slug cannot hide an early use', () => {
+  const ordered = { paths: [
+    { slug: 'advanced/01-span', file: 'src/content/docs/advanced/01-span.mdx' },
+    { slug: 'advanced/02-use', file: 'src/content/docs/advanced/02-use.mdx' },
+  ] };
+  const entries = [
+    { id: 'advanced/02-use', filePath: 'advanced/01-span.mdx' },
+    { id: 'advanced/01-span', filePath: 'advanced/02-use.mdx' },
+  ];
+  const map = lessonIdMap(ordered, entries);
+  const [concept] = rekeyConcepts([{ name: 'stackalloc', introducedIn: { paths: 'advanced/01-span' }, preview: ['advanced/02-use'] }], map);
+  assert.deepEqual(concept.introducedIn, { paths: 'advanced/02-use' });
+  assert.deepEqual(concept.preview, ['advanced/01-span']);
+  const positions = new Map([['advanced/01-span', 0], ['advanced/02-use', 1]]);
+  assert.deepEqual(tierConceptStatus({ introducedIn: concept.introducedIn }, 'advanced/01-span', 0, positions),
+    { status: 'early', target: 'advanced/02-use' });
 });

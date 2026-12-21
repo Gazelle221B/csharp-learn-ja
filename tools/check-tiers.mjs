@@ -61,6 +61,27 @@ export function keyLessonsByEntry(ordered, entries) {
 }
 
 /**
+ * The file-based id each lesson had before keyLessonsByEntry, mapped to its Astro id. The
+ * concept list names pages by the file-based id, so the same map is used for it.
+ * @param {Record<string, any[]>} ordered from loadLessons @param {{ id: string, filePath: string }[]} entries
+ */
+export function lessonIdMap(ordered, entries) {
+  const ids = new Map(entries.map(({ id, filePath }) => [`src/content/docs/${filePath}`, id]));
+  return new Map(Object.values(ordered).flat().flatMap((page) =>
+    (ids.has(page.file) ? [[page.slug, ids.get(page.file)]] : [])));
+}
+
+/** The concept list with its teaching and preview pages named by Astro ids. @param {any[]} registry @param {Map<string, string>} idMap */
+export function rekeyConcepts(registry, idMap) {
+  const to = (id) => idMap.get(id) ?? id;
+  return registry.map((concept) => ({
+    ...concept,
+    introducedIn: Object.fromEntries(Object.entries(concept.introducedIn).map(([track, id]) => [track, to(id)])),
+    ...(concept.preview ? { preview: concept.preview.map(to) } : {}),
+  }));
+}
+
+/**
  * Whether the courses, read one after another, have already taught a concept at `index`.
  * A concept counts as taught when any of its teaching pages comes at or before the page.
  */
@@ -149,7 +170,9 @@ function main(args) {
   const columns = buildProgressColumns(entries, ({ id }) => id);
   const minutes = new Map(entries.flatMap(({ id, data }) =>
     typeof data.module?.minutes === 'number' ? [[id, data.module.minutes]] : []));
-  const report = checkTiers({ columns, ordered: keyLessonsByEntry(loadLessons(), entries), minutes });
+  const lessons = loadLessons();
+  const registry = rekeyConcepts(concepts, lessonIdMap(lessons, entries));
+  const report = checkTiers({ columns, ordered: keyLessonsByEntry(lessons, entries), registry, minutes });
   process.stdout.write(args.includes('--json') ? JSON.stringify(report, null, 2) + '\n' : renderTierReport(report));
   if (report.errors.length || report.findings.length) process.exitCode = 1;
 }
