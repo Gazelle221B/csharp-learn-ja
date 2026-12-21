@@ -881,7 +881,7 @@ export const conceptRecaps = {
     heading: { path: "重い計算を手分けする — PLINQ" },
   },
   "expression-tree": {
-    recap: "引数と戻り値の型が合い、本体が式ツリーにできる書き方のラムダ式は、Expression の変数で中身を表す部品の木になります。",
+    recap: "引数と戻り値の型が合い、本体が式ツリーにできる書き方のラムダ式を、Expression が必要な所に直接書くと、部品の木になります。",
     example: "Expression<Func<int, bool>> tree = price => price > 100;",
     heading: { path: "Func と Expression" },
   },
@@ -891,7 +891,7 @@ export const conceptRecaps = {
     heading: { path: "Compile で呼べる処理に戻す" },
   },
   "expression-nodes": {
-    recap: "BinaryExpression は左右の部品を持ち、項目を読む部品は読み取り先を持ちます。部品の中を同じ方法でたどって読みます。",
+    recap: "BinaryExpression は左右を持ち、f.Price の部品には読み取り先の f が入っています。同じ方法でたどって読みます。",
     example: "var body = (BinaryExpression)tree.Body;",
     heading: { path: "枝と葉に分けて読む" },
   },

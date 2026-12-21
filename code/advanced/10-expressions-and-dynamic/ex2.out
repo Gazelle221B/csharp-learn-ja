@@ -1,15 +1,18 @@
 条件 1
   Price > 99
 条件 2
-  Stock < 5 AND Price > 99
+  Stock < 5
+  AND Price > 99
 条件 3
-  Name = '柿'
+  Price > 99
+  AND Stock > 0
+  AND Stock < 5
 条件 4
-  99 < Price
+  Name = '柿'
 条件 5
-  Price = 120
+  99 < Price
 条件 6
-  訳せない
+  Price = 120
 条件 7
   訳せない
 条件 8
@@ -19,4 +22,12 @@
 条件 10
   訳せない
 条件 11
+  訳せない
+条件 12
+  訳せない
+条件 13
+  訳せない
+条件 14
+  訳せない
+条件 15
   訳せない

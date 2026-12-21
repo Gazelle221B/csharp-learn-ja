@@ -6,7 +6,10 @@ Name: なし
 price: なし
 Code: なし
 Prise: なし
+Pri: なし
+rice: なし
 空の名前: なし
 null: なし
 Seat: x => x.Seat
   12,7
+Number: なし
