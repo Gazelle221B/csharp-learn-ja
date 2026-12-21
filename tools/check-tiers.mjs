@@ -247,17 +247,17 @@ function checkUnityTiers({ list, columns, ordered, registry, allowlist, base, le
  * courses get the three checks of `checkUnityTiers`.
  * @param {{ list?: import('../src/data/tiers.mjs').Tier[], columns: import('../src/lib/reading-order.mjs').ProgressColumns,
  *   ordered: Record<string, any[]>, registry?: any[], minutes?: Map<string, number>, allowlist?: Record<string, string>,
- *   unityBase?: string }} input
+ *   unityBase?: string, titleOf?: (id: string) => string | undefined }} input
  */
 export function checkTiers({
   list = tiers, columns, ordered, registry = concepts, minutes = new Map(), allowlist = unityCsharpAllowlist,
-  unityBase = unityCsharpBase,
+  unityBase = unityCsharpBase, titleOf,
 }) {
   const errors = validateTiers(list, columns);
   const lessons = new Map(Object.entries(ordered).flatMap(([track, pages]) =>
     pages.map((page) => [page.slug, { page, track }])));
   const summary = list.map((tier) => {
-    const steps = tierSteps(tier, columns).map(({ title, pages }) => ({
+    const steps = tierSteps(tier, columns, titleOf).map(({ title, pages }) => ({
       title, pages: pages.length, minutes: pages.reduce((sum, { id }) => sum + (minutes.get(id) ?? 0), 0),
     }));
     return {
@@ -340,7 +340,9 @@ function main(args) {
     typeof data.module?.minutes === 'number' ? [[id, data.module.minutes]] : []));
   const lessons = loadLessons();
   const registry = rekeyConcepts(concepts, lessonIdMap(lessons, entries));
-  const report = checkTiers({ columns, ordered: keyLessonsByEntry(lessons, entries), registry, minutes });
+  const titles = new Map(entries.map(({ id, data }) => [id, data.title]));
+  const report = checkTiers({ columns, ordered: keyLessonsByEntry(lessons, entries), registry, minutes,
+    titleOf: (id) => titles.get(id) });
   process.stdout.write(args.includes('--json') ? JSON.stringify(report, null, 2) + '\n' : renderTierReport(report));
   if (report.errors.length || report.findings.length) process.exitCode = 1;
 }

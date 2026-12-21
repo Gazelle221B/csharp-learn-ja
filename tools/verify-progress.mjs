@@ -207,9 +207,6 @@ async function runViewport(browser, site, counts, width, theme, state) {
       await page.locator('[data-unity-tiers]').scrollIntoViewIfNeeded();
       await screenshot(page, `${prefix}-home-unity-band`, page.locator('[data-unity-tiers]'));
     });
-    await check(`${prefix} sidebar puts a closed Unity group under the three C# courses`, async () => {
-      await checkSidebarGroup(page, prefix);
-    });
     await check(`${prefix} resume uses the first incomplete lesson when there is no last page`, async () => {
       assert.match(await page.locator('[data-resume]').innerText(), state === 'seeded' ? /続きから/ : /はじめての C# から始める/);
       const expected = state === 'seeded' ? secondLesson : firstLesson;
@@ -233,6 +230,9 @@ async function runViewport(browser, site, counts, width, theme, state) {
           // Two columns, C# and Unity: one box for each of the six courses.
           assert.equal(await page.locator('[data-concept-diagram] .diagram-node').count(), tiers.length);
           assert.doesNotMatch(await page.locator('main').innerText(), /オプショナル|選択のコース/);
+        } else {
+          // The home page has no sidebar, so the closed Unity group is checked on the C# entrances.
+          await checkSidebarGroup(page, `${prefix} ${tier.slug}`);
         }
         const ids = tierIds.get(tier.slug);
         const done = state === 'seeded' ? ids.filter((id) => seed.modules[id] === true).length : 0;
