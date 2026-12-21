@@ -7,7 +7,7 @@ import { concepts } from '../src/data/concepts.mjs';
 import { tiers } from '../src/data/tiers.mjs';
 import { buildProgressColumns } from '../src/lib/reading-order.mjs';
 import { tierFamily, tierPages, tierSteps, validateTiers } from '../src/lib/tier-model.mjs';
-import { conceptStatus, lessonPositions, loadLessons, scanLesson } from './check-concepts.mjs';
+import { lessonPositions, loadLessons, scanLesson } from './check-concepts.mjs';
 import { isMain } from './is-main.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -132,32 +132,72 @@ export function requiredOutsideFamily(tier, list) {
 }
 
 /**
- * The C# concepts: taught on a path, and not taught again inside Unity. check:concepts never
- * looks at these on Unity pages, so the Unity courses check them against the C# course instead.
+ * The C# course that every Unity course leans on (Issue #128: 「3段とも C# アソシエイトだけ」).
+ * A Unity lesson may use a C# concept only if this course teaches it or the allowlist names it.
+ */
+export const unityCsharpBase = 'associate';
+
+/**
+ * The C# concepts: taught on a path, and not taught again inside Unity. The allowlist may
+ * only name these.
  */
 function isCsharpConcept(concept) {
   return concept.introducedIn.path !== undefined && concept.introducedIn.unity === undefined;
 }
 
 /**
- * The three Unity checks of Issue #128:
- * 1. the Unity courses joined in order are the Unity column of the reading order,
- * 2. inside Unity, no code runs ahead of the Unity page that teaches it (the rule of
- *    `check:concepts -- --strict`, `conceptStatus` on the Unity track),
- * 3. a C# concept that a Unity lesson uses is taught in the C# course it requires,
- *    or is on the allowlist.
+ * Whether a Unity lesson may use a concept. It is known when one of these holds:
+ * - the Unity column teaches it on this page or earlier,
+ * - the C# base course teaches it (`taught`, the pages of C# Associate),
+ * - the allowlist names it (reported as `allowed`, counted but not a finding).
+ * A concept that the C# side teaches somewhere else (an optional path such as `game-patterns`,
+ * or a later C# course) is not known here, even when the Unity column teaches it later.
+ * @param {any} concept @param {string} page @param {Record<string, Map<string, number>>} positions
+ * @param {Set<string>} taught @param {Record<string, string>} allowlist
  */
-function checkUnityTiers({ list, columns, ordered, registry, allowlist, lessons, errors, findings }) {
+export function unityConceptStatus(concept, page, positions, taught, allowlist) {
+  const target = concept.introducedIn.unity;
+  const order = positions.unity ?? new Map();
+  if (target && order.has(target) && order.get(target) <= order.get(page)) return null;
+  if (Object.values(concept.introducedIn).some((item) => taught.has(item))) return null;
+  if (Object.hasOwn(allowlist, concept.id)) return { status: 'allowed', target: concept.introducedIn.path ?? null };
+  if (concept.preview?.includes(page)) return null;
+  if (target) return { status: 'early', target };
+  if (concept.introducedIn.path) return { status: 'outside-required', target: concept.introducedIn.path };
+  return { status: Object.keys(concept.introducedIn).length ? 'missing-track' : 'untaught', target: null };
+}
+
+/**
+ * The three Unity checks of Issue #128:
+ * 1. the Unity courses joined in order are the Unity column of the reading order (and when
+ *    the Unity column has lessons, there are Unity courses to cover them),
+ * 2. inside Unity, no code runs ahead of the Unity page that teaches it,
+ * 3. a C# concept that a Unity lesson uses is taught in C# Associate (`base`), or is on the
+ *    allowlist. Every Unity course must lean on C# Associate and on no other C# course, so
+ *    changing `requires` can never widen what counts as taught.
+ */
+function checkUnityTiers({ list, columns, ordered, registry, allowlist, base, lessons, errors, findings }) {
   const unityTiers = list.filter((tier) => tierFamily(tier) === 'unity');
   const sequence = unityTiers.flatMap((tier) => tierPages(tier, columns).map(({ id }) => ({ id, tier })));
   const joined = sequence.map(({ id }) => id);
-  const column = columns.unity.map(({ id }) => id);
+  const column = (columns.unity ?? []).map(({ id }) => id);
   const differs = joined.findIndex((id, index) => id !== column[index]);
   const at = differs >= 0 ? differs : joined.length === column.length ? -1 : Math.min(joined.length, column.length);
-  if (at >= 0) {
+  if (!unityTiers.length) {
+    errors.push(`Unity の読む順に ${column.length} 回ありますが、Unity 版のコース(family: 'unity')がありません。`);
+  } else if (at >= 0) {
     errors.push(`Unity 版の段をつないだ並び(${joined.length} 回)が、Unity の読む順(${column.length} 回)と違います。`
       + `${at + 1} 回目: ${joined[at] ?? 'なし'} / 読む順は ${column[at] ?? 'なし'}`);
   }
+  const baseTier = list.find((tier) => tier.slug === base && tierFamily(tier) === 'csharp');
+  if (unityTiers.length && !baseTier) errors.push(`Unity 版の前提にする C# のコースが見つかりません: ${base}`);
+  for (const tier of unityTiers) {
+    const reached = requiredOutsideFamily(tier, list).map(({ slug }) => slug);
+    if (reached.length !== 1 || reached[0] !== base) {
+      errors.push(`${tier.slug} の requires をたどった先の C# のコースは ${base} だけです: ${reached.join('、') || 'なし'}`);
+    }
+  }
+  const baseTaught = new Set(baseTier ? tierPages(baseTier, columns).map(({ id }) => id) : []);
   for (const id of Object.keys(allowlist)) {
     const concept = registry.find((item) => item.id === id);
     if (!concept) errors.push(`Unity 版の C# の一覧の概念が見つかりません: ${id}`);
@@ -173,14 +213,10 @@ function checkUnityTiers({ list, columns, ordered, registry, allowlist, lessons,
       errors.push(`${tier.slug}: 概念を調べるページが見つかりません: ${id}`);
       continue;
     }
-    const taught = new Set(requiredOutsideFamily(tier, list).flatMap((item) => tierPages(item, columns).map((page) => page.id)));
+    // Only C# Associate counts, and only for a course whose `requires` reach it.
+    const taught = requiredOutsideFamily(tier, list).some(({ slug }) => slug === base) ? baseTaught : new Set();
     const applicable = registry.flatMap((concept) => {
-      if (isCsharpConcept(concept)) {
-        if (Object.values(concept.introducedIn).some((target) => taught.has(target))) return [];
-        const status = Object.hasOwn(allowlist, concept.id) ? 'allowed' : 'outside-required';
-        return [{ concept, result: { status, target: concept.introducedIn.path } }];
-      }
-      const result = positions.unity?.has(id) ? conceptStatus(concept, id, 'unity', positions) : null;
+      const result = unityConceptStatus(concept, id, positions, taught, allowlist);
       return result ? [{ concept, result }] : [];
     });
     for (const entry of scanLesson(lesson.page, lesson.track, applicable, cache).findings) {
@@ -209,9 +245,13 @@ function checkUnityTiers({ list, columns, ordered, registry, allowlist, lessons,
  * concept before the courses teach it. The C# courses are read one after another; the Unity
  * courses get the three checks of `checkUnityTiers`.
  * @param {{ list?: import('../src/data/tiers.mjs').Tier[], columns: import('../src/lib/reading-order.mjs').ProgressColumns,
- *   ordered: Record<string, any[]>, registry?: any[], minutes?: Map<string, number>, allowlist?: Record<string, string> }} input
+ *   ordered: Record<string, any[]>, registry?: any[], minutes?: Map<string, number>, allowlist?: Record<string, string>,
+ *   unityBase?: string }} input
  */
-export function checkTiers({ list = tiers, columns, ordered, registry = concepts, minutes = new Map(), allowlist = unityCsharpAllowlist }) {
+export function checkTiers({
+  list = tiers, columns, ordered, registry = concepts, minutes = new Map(), allowlist = unityCsharpAllowlist,
+  unityBase = unityCsharpBase,
+}) {
   const errors = validateTiers(list, columns);
   const lessons = new Map(Object.entries(ordered).flatMap(([track, pages]) =>
     pages.map((page) => [page.slug, { page, track }])));
@@ -226,8 +266,10 @@ export function checkTiers({ list = tiers, columns, ordered, registry = concepts
     };
   });
   const findings = [];
-  const unity = list.some((tier) => tierFamily(tier) === 'unity')
-    ? checkUnityTiers({ list, columns, ordered, registry, allowlist, lessons, errors, findings }) : undefined;
+  // The Unity checks run whenever there is a Unity course or a Unity lesson, so removing the
+  // Unity courses cannot switch them off while the Unity column still has lessons.
+  const unity = list.some((tier) => tierFamily(tier) === 'unity') || columns.unity?.length
+    ? checkUnityTiers({ list, columns, ordered, registry, allowlist, base: unityBase, lessons, errors, findings }) : undefined;
   const families = [...new Set(list.map(tierFamily))].filter((family) => family !== 'unity');
   for (const family of families) {
     const sequence = list.filter((tier) => tierFamily(tier) === family)

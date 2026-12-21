@@ -145,7 +145,10 @@ C# の実行はブラウザ内で完結します。ネットワーク、Unity �
 | 教材 | 理由 |
 | --- | --- |
 | 入門コースの残り(講義・課題・最終課題) | アソシエイトと同じ範囲の別の道。二重に課さない |
-| `game-patterns`・`geometry`・`unity-studio`・`shared-worlds`・Unity | Unity の画面や Unity Basics が前提。任意の教材として残す。Unity のシリーズは下の「Unity 版の3つのコース(任意)」にまとめる |
+| `geometry`・`shared-worlds` | ゲーム向けの教材で、3コースのゴールから外れる。どちらもブラウザで試せて、Unity は要らない。任意の教材として残す |
+| `game-patterns` | 本編は小さなコンソールのゲームで、ブラウザで試せる。各回最後の「Unity で使う」の節だけが Unity Basics を読んだ人向け(まだなら飛ばしてよい)。任意の教材として残す |
+| `unity-studio` | Unity Basics を終えた人向け。Unity 固有の動きは手元の Unity で確かめる。任意の教材として残す |
+| Unity の 15 シリーズ | Unity 6 と Unity Hub が要る。下の「Unity 版の3つのコース(任意)」にまとめる |
 | `simulation` | 3コースのゴールから外れる。任意の教材として残す |
 | 毎日5問、リファレンス | 練習と辞書。修了には数えない |
 
@@ -159,9 +162,13 @@ Unity の 15 シリーズ・150 回を、サイドバーの順のまま Object M
 - 1つのシリーズは、1つの段にまるごと入ります。15 シリーズが、どれか1つの段に入ります。
 - 入口ページ・トップの帯・サイドバーの小グループ・「ここまでの整理」の1行は、まだ出しません(Issue #128 の PR 5)。
 - `npm run check:tiers` が、次の3つも確かめます。
-  - 3つのコースを順につないだ 150 回が、Unity の読む順(`buildProgressColumns` の Unity の列)と同じであること。
-  - Unity の中で、学ぶ回より前にコードで使う概念が 0 件であること(`check:concepts -- --strict` と同じ決まり)。
-  - Unity の回が使う C# の概念が、C# アソシエイトで学ぶものか、`tools/check-tiers.mjs` の一覧(`unityCsharpAllowlist`)にあるものだけであること。一覧は理由つきで、今は 8 概念・延べ 76 回です。
+  - 3つのコースを順につないだ 150 回が、Unity の読む順(`buildProgressColumns` の Unity の列)と同じであること。Unity の列に回があるのに Unity 版のコースが1つもないときも止まります。
+  - Unity の回がコードで使う概念は、次のどれかであること。どれでもなければ止まります。
+    - Unity の列で、その回かそれより前に学ぶ。学習パスでも学ぶ概念(例: `game-patterns` で学ぶ FixedUpdate)も、Unity の回では Unity の列の順で数えます。
+    - C# アソシエイトで学ぶ。
+    - `tools/check-tiers.mjs` の一覧(`unityCsharpAllowlist`)にある。一覧は理由つきで、今は 8 概念・延べ 76 回です。
+  - 3つのコースの `requires` をたどった先の C# のコースが、C# アソシエイトだけであること(`unityCsharpBase`)。`requires` を書き換えても、学んだとみなす C# の範囲は広がりません。
+- `npm run check:concepts -- --strict` も、Unity の回では、Unity の列でも学ぶ概念を Unity の列の順で数えます。学習パスだけで学ぶ C# の概念は既習とみなし、上の `check:tiers` が C# アソシエイトと一覧で確かめます。
 
 ### Unity アソシエイトコース(30 回・約 41 時間)
 

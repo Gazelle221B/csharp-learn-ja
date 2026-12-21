@@ -110,7 +110,8 @@ export function validateTiers(list, columns) {
     if (slugs.has(tier.slug)) errors.push(`コースの slug が重複しています: ${tier.slug}`);
     slugs.add(tier.slug);
     if (!tier.title?.trim() || !tier.goal?.trim()) errors.push(`${tier.slug} に title と goal が必要です。`);
-    if (!tierFamilies.includes(tierFamily(tier))) {
+    // `family` may be left out (C#), but a written `family` must name a family: `family: null` is a mistake.
+    if (Object.hasOwn(tier, 'family') && !tierFamilies.includes(tier.family)) {
       errors.push(`${tier.slug} の family は ${tierFamilies.join(' か ')} です: ${tier.family}`);
     }
     if (tier.requires !== undefined) {

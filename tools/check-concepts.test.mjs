@@ -138,6 +138,25 @@ test('treats Unity Basics and the explained Unity callbacks as known on game pat
   ]);
 });
 
+test('on Unity pages, a concept that Unity also teaches follows the Unity order, even if a path teaches it', () => {
+  // FixedUpdate is taught in game-patterns (a path) and in Movement 2: Basics 1 must not use it.
+  const use = fence('private void FixedUpdate() { }\nforeach (var x in xs) { }');
+  const ordered = {
+    path: [lesson('get-started/first'), lesson('game-patterns/01-game-loop')],
+    course: [],
+    unity: [lesson('unity/basics/01-game-objects-and-scripts', use), lesson('unity/movement/02-physics', use)],
+  };
+  const registry = [
+    { id: 'fixed-update', name: 'FixedUpdate', code: [/\bvoid\s+FixedUpdate\s*\(/],
+      introducedIn: { path: 'game-patterns/01-game-loop', unity: 'unity/movement/02-physics' } },
+    // A C# concept (taught on a path only) is still known in Unity; check:tiers checks it against C# Associate.
+    { id: 'foreach', name: 'foreach', code: [/\bforeach\s*\(/], introducedIn: { path: 'get-started/first' } },
+  ];
+  assert.deepEqual(checkLessons(ordered, registry).findings.map(({ page, concept, status, target }) => [page, concept, status, target]), [
+    ['unity/basics/01-game-objects-and-scripts', 'fixed-update', 'early', 'unity/movement/02-physics'],
+  ]);
+});
+
 test('distinguishes term links, physical lines, quiz snippets, and masked code', () => {
   const use = [
     '[デリゲート](../teach/)',
