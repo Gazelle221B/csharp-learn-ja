@@ -1,28 +1,13 @@
-// 確かめる側(書き換えない)
-Show("net10.0", null);
-Show("net9.0", null);
-Show("net8.0", null);
-Show("net9.0", 14);
-Show("net8.0", 14);
-Show("net10.0", 12);
-
-static void Show(string framework, int? langVersion)
+// 確かめる側(書き換えない)。#define TRIAL がある演習 1 はお試し版、ない演習 2 は製品版
+foreach (int count in new[] { 1, 3, 4, 10, 11, int.MaxValue })
 {
-    Console.WriteLine(langVersion is null ? framework : $"{framework} LangVersion={langVersion}");
-    int csharp = CSharpVersion(framework, langVersion);
-    Console.WriteLine($"  C# {csharp}");
-    Console.WriteLine($"  field: {(csharp >= 14 ? "書ける" : "書けない")}");
-    Console.WriteLine($"  Lock: {(HasLock(framework, langVersion) ? "ある" : "ない")}");
+    Console.WriteLine($"{count} 個");
+    Order(count);
 }
 
-// TODO: コンパイラが使う C# の版を返す
-static int CSharpVersion(string framework, int? langVersion)
+static void Order(int count)
 {
-    return 14;
-}
-
-// TODO: System.Threading.Lock 型があるかを返す
-static bool HasLock(string framework, int? langVersion)
-{
-    return true;
+    // TODO: TRIAL があるときは「お試し版」、ないときは「製品版」と表示する
+    // TODO: お試し版で 4 個以上なら、「受け付け」ではなく「3 個まで」と表示する
+    Console.WriteLine("  受け付け");
 }

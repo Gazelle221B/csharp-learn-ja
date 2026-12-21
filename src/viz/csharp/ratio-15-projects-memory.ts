@@ -50,10 +50,10 @@ export const projectDiagrams = {
     edges: [['sln', 'p'], ['sln', 's'], ['p', 'build'], ['s', 'build']],
   },
   slnVsSlnx: {
-    summary: '.sln は、プロジェクトごとの長い識別番号やビルドの種類の一覧が並ぶ、人が読みにくい形です。.slnx は XML で、プロジェクトの場所を並べるだけの短い形です。',
+    summary: '.sln は、プロジェクトごとの長い識別番号やビルドの種類の一覧が並ぶ、人が読みにくい形です。.slnx は XML の短い形です。この例では、既定の設定を使うため、プロジェクトの場所だけが書かれます。',
     rows: [
       [{ id: 'sln', label: '.sln', detail: '長く使われてきた形', code: true }, { id: 'slnx', label: '.slnx', detail: '新しい形', code: true }],
-      [{ id: 'sln1', label: '書いてある物', detail: '識別番号・ビルドの一覧' }, { id: 'slnx1', label: '書いてある物', detail: 'プロジェクトの場所' }],
+      [{ id: 'sln1', label: '書いてある物', detail: '識別番号・ビルドの一覧' }, { id: 'slnx1', label: 'この例で書かれた物', detail: 'プロジェクトの場所だけ' }],
       [{ id: 'sln2', label: '人が直しにくい', tone: 'warning' }, { id: 'slnx2', label: '人が読んで直しやすい', tone: 'success' }],
       [{ id: 'sln3', label: '古い道具でも開ける', tone: 'success' }, { id: 'slnx3', label: '新しい道具が要る', tone: 'warning' }],
     ],
@@ -124,11 +124,11 @@ export const projectDiagrams = {
     edges: [['name', 'strong'], ['ver', 'strong'], ['key', 'strong'], ['strong', 'not']],
   },
   strongNameRules: {
-    summary: '見せる側に強い名前があるなら、友達にも強い名前が要り、InternalsVisibleTo には友達の鍵を表す番号を全部書きます。短くしたトークンや、版の番号は書きません。',
+    summary: '見せる側に強い名前があるなら、友達にも強い名前が要り、InternalsVisibleTo には友達の公開鍵を省略せずに書きます。公開鍵を短くしたトークンや、版の番号は書きません。',
     rows: [
       [{ id: 'ask', label: '見せる側に強い名前がある？' }],
       [{ id: 'no', label: 'ない' }, { id: 'yes', label: 'ある' }],
-      [{ id: 'no1', label: '名前だけ', detail: '"Bakery.Check"', code: true, tone: 'success' }, { id: 'yes1', label: '友達にも強い名前', detail: 'PublicKey=0024…', code: true, tone: 'warning' }],
+      [{ id: 'no1', label: '名前だけ', detail: '"Bakery.Check"', code: true, tone: 'success' }, { id: 'yes1', label: '公開鍵を省略せずに', detail: 'PublicKey=0024…', code: true, tone: 'warning' }],
       [{ id: 'none', label: '—' }, { id: 'yes2', label: 'トークン・版は書かない', tone: 'danger' }],
     ],
     edges: [['ask', 'no'], ['ask', 'yes'], ['no', 'no1'], ['yes', 'yes1'], ['no1', 'none'], ['yes1', 'yes2']],
@@ -143,17 +143,17 @@ export const projectDiagrams = {
     edges: [['tf', 'n8'], ['tf', 'n9'], ['tf', 'n10'], ['n8', 'c12'], ['n9', 'c13'], ['n10', 'c14']],
   },
   twoDials: {
-    summary: '2 つの設定は、別々の物を決めます。TargetFramework は使える部品と動かす .NET を、LangVersion はコンパイラが読める C# の書き方を決めます。',
+    summary: '2 つの設定は、別々の物を決めます。TargetFramework はビルドで使う標準の部品と動作対象の .NET を、LangVersion はコンパイラが読める C# の書き方を決めます。',
     rows: [
       [{ id: 'tf', label: 'TargetFramework', code: true, tone: 'reference' }, { id: 'lv', label: 'LangVersion', code: true, tone: 'reference' }],
-      [{ id: 'tf1', label: '決める物', detail: '標準の部品と\n動かす .NET' }, { id: 'lv1', label: '決める物', detail: '読める書き方' }],
+      [{ id: 'tf1', label: '決める物', detail: '標準の部品と\n動作対象の .NET' }, { id: 'lv1', label: '決める物', detail: '読める書き方' }],
       [{ id: 'tf2', label: '例', detail: 'Lock 型があるか', code: false, tone: 'value' }, { id: 'lv2', label: '例', detail: 'field を書けるか', tone: 'value' }],
       [{ id: 'tf3', label: '上げると', detail: '部品が増える', tone: 'success' }, { id: 'lv3', label: '上げても', detail: '部品は増えない', tone: 'warning' }],
     ],
     edges: [['tf', 'tf1'], ['lv', 'lv1'], ['tf1', 'tf2'], ['lv1', 'lv2'], ['tf2', 'tf3'], ['lv2', 'lv3']],
   },
   noNewParts: {
-    summary: 'net8.0 に LangVersion 14 を書くと、field はコンパイルできても、.NET 9 の部品の Lock 型はありません。net9.0 にすれば、LangVersion を書かなくても Lock を使えます。',
+    summary: '手元の .NET SDK 10.0.405 で、サポート外の net8.0 と LangVersion 14 を試すと、field はコンパイルできても、.NET 9 の部品の Lock 型はありませんでした。net9.0 にすれば、LangVersion を書かなくても Lock を使えます。',
     rows: [
       [{ id: 'a', label: 'net8.0 + LangVersion 14', code: true }, { id: 'b', label: 'net9.0', code: true }],
       [{ id: 'a1', label: 'field', detail: '書ける(サポート外)', tone: 'warning' }, { id: 'b1', label: 'field', detail: '書けない(C# 13)', tone: 'warning' }],
@@ -182,7 +182,7 @@ export const projectDiagrams = {
     edges: [['if', 'if1'], ['hash', 'hash1'], ['if1', 'if2'], ['hash1', 'hash2'], ['if2', 'if3'], ['hash2', 'hash3']],
   },
   builtInSymbols: {
-    summary: '自分で #define を書かなくても、記号が作られることがあります。DEBUG はビルドの構成から、NET9_0_OR_GREATER などは TargetFramework から作られます。',
+    summary: '自分で #define を書かなくても、記号が作られることがあります。SDK の既定の設定では、DEBUG はビルドの構成から、NET9_0_OR_GREATER などは TargetFramework から作られます。',
     rows: [
       [{ id: 'own', label: '自分で書く', detail: '#define TRIAL', code: true }, { id: 'conf', label: 'ビルドの構成', detail: 'Debug / Release' }, { id: 'tf', label: 'TargetFramework', code: true }],
       [{ id: 'own1', label: 'TRIAL', code: true, tone: 'value' }, { id: 'conf1', label: 'DEBUG', detail: 'Debug のときだけ', code: true, tone: 'value' }, { id: 'tf1', label: 'NET9_0_OR_GREATER', detail: 'net9.0 以上', code: true, tone: 'value' }],
@@ -190,7 +190,7 @@ export const projectDiagrams = {
     edges: [['own', 'own1'], ['conf', 'conf1'], ['tf', 'tf1']],
   },
   debugRelease: {
-    summary: 'dotnet run は、何も指定しなければ Debug の構成で、DEBUG の記号があります。-c Release を付けると Release の構成になり、DEBUG はありません。',
+    summary: 'dotnet run は、何も指定しなければ Debug の構成で、SDK の既定の設定では DEBUG の記号があります。-c Release を付けると Release の構成になり、DEBUG はありません。',
     rows: [
       [{ id: 'a', label: 'dotnet run', code: true }, { id: 'b', label: 'dotnet run -c Release', code: true }],
       [{ id: 'a1', label: 'Debug の構成', detail: 'DEBUG あり', tone: 'value' }, { id: 'b1', label: 'Release の構成', detail: 'DEBUG なし', tone: 'value' }],
@@ -199,7 +199,7 @@ export const projectDiagrams = {
     edges: [['a', 'a1'], ['b', 'b1'], ['a1', 'a2'], ['b1', 'b2']],
   },
   frameworkSymbols: {
-    summary: 'NET9_0_OR_GREATER は、TargetFramework が net9.0 以上のときにあります。net10.0 では Lock 型で鍵を作り、net8.0 では object で鍵を作ります。',
+    summary: 'SDK の既定の設定では、NET9_0_OR_GREATER は、TargetFramework が net9.0 以上のときにあります。net10.0 では Lock 型で鍵を作り、net8.0 では object で鍵を作ります。',
     rows: [
       [{ id: 'q', label: 'NET9_0_OR_GREATER がある？', code: false }],
       [{ id: 'n10', label: 'net10.0', detail: 'ある', code: true }, { id: 'n8', label: 'net8.0', detail: 'ない', code: true }],
@@ -226,7 +226,7 @@ export const projectDiagrams = {
     edges: [['method', 'summary'], ['method', 'param'], ['method', 'returns'], ['summary', 'show'], ['param', 'show'], ['returns', 'show']],
   },
   docFile: {
-    summary: 'GenerateDocumentationFile を書いてビルドすると、Bakery.Prices.dll の隣に、説明をまとめた Bakery.Prices.xml ができます。public の物の説明が入ります。',
+    summary: 'GenerateDocumentationFile を書いてビルドすると、Bakery.Prices.dll の隣に、説明をまとめた Bakery.Prices.xml ができます。/// の説明を書いた物が入ります。説明を書けば、internal の物も入ります。',
     rows: [
       [{ id: 'src', label: 'PriceBook.cs', detail: '/// の説明', code: true, tone: 'reference' }],
       [{ id: 'build', label: 'dotnet build', detail: 'GenerateDocumentationFile', code: true }],
@@ -235,22 +235,23 @@ export const projectDiagrams = {
     edges: [['src', 'build'], ['build', 'dll'], ['build', 'xml']],
   },
   docWarnings: {
-    summary: '説明のファイルを作る設定では、説明の書き漏れや書き間違いが警告になります。public で説明がないと CS1591、ない引数を書くと CS1572、引数の説明が足りないと CS1573 です。',
+    summary: '説明のファイルを作る設定では、説明の書き漏れや書き間違いが警告になります。外から見える型やメンバーに説明がないと CS1591、ない引数を書くと CS1572、param を一部の引数にだけ書くと CS1573 です。param を 1 つも書かないときは、CS1573 は出ません。',
     rows: [
       [{ id: 'on', label: 'GenerateDocumentationFile', code: true, tone: 'reference' }],
-      [{ id: 'miss', label: 'public に説明がない', code: false }, { id: 'wrong', label: 'ない引数を書いた' }, { id: 'part', label: '引数の説明が足りない' }],
-      [{ id: 'miss1', label: 'CS1591', tone: 'warning' }, { id: 'wrong1', label: 'CS1572', tone: 'warning' }, { id: 'part1', label: 'CS1573', tone: 'warning' }],
+      [{ id: 'miss', label: '外から見える物に', detail: '説明がない' }, { id: 'wrong', label: 'ない引数を書いた' }, { id: 'part', label: '<param> を一部だけ', code: true }],
+      [{ id: 'miss1', label: 'CS1591', tone: 'warning' }, { id: 'wrong1', label: 'CS1572', tone: 'warning' }, { id: 'part1', label: 'CS1573', detail: '1 つも書かなければ出ない', tone: 'warning' }],
     ],
     edges: [['on', 'miss'], ['on', 'wrong'], ['on', 'part'], ['miss', 'miss1'], ['wrong', 'wrong1'], ['part', 'part1']],
   },
   reuseLibrary: {
-    summary: '値段の計算をクラスライブラリに分けると、注文アプリも、確かめるアプリも、後から作る配達のアプリも、同じ計算を使えます。計算を直せば、使う全部のアプリに届きます。',
+    summary: '値段の計算をクラスライブラリに分けると、注文を受ける画面を含めずに、計算だけを共有しやすくなります。この例では、注文アプリの Bakery.Shop も、確かめるアプリの Bakery.Check も、同じ PriceBook の Total を使います。',
     rows: [
       [{ id: 'lib', label: 'Bakery.Prices', detail: '値段の計算', code: true, tone: 'reference' }],
-      [{ id: 'shop', label: '注文アプリ', detail: 'Bakery.Shop', code: true }, { id: 'check', label: '確かめるアプリ', detail: 'Bakery.Check', code: true }, { id: 'later', label: '配達のアプリ', detail: '後から作る' }],
-      [{ id: 'same', label: '同じ計算を使う', detail: '直すのは 1 か所', tone: 'success' }],
+      [{ id: 'shop', label: '注文アプリ', detail: 'Bakery.Shop', code: true }, { id: 'check', label: '確かめるアプリ', detail: 'Bakery.Check', code: true }],
+      [{ id: 'same', label: '同じ計算を呼ぶ', detail: 'PriceBook.Total', code: true, tone: 'success' }],
+      [{ id: 'noui', label: '画面は含まない', detail: '計算だけを共有する' }],
     ],
-    edges: [['lib', 'shop'], ['lib', 'check'], ['lib', 'later'], ['shop', 'same'], ['check', 'same'], ['later', 'same']],
+    edges: [['lib', 'shop'], ['lib', 'check'], ['shop', 'same'], ['check', 'same'], ['same', 'noui']],
   },
   compileItems: {
     summary: 'プロジェクトのフォルダー以下の .cs は、全部そのプロジェクトに入ります。リポジトリのパン屋では、確かめるアプリの下に prices/ があるので、確かめる側の .csproj には Program.cs だけを入れると書きました。',
@@ -363,16 +364,81 @@ export const projectDiagrams = {
     edges: [['csproj', 'ref'], ['csproj', 'tf'], ['csproj', 'lv']],
   },
   trialCases: {
-    summary: '演習 1 の答え方です。お試し版では 3 個までを受け付け、4 個以上は 3 個までと表示します。製品版では、何個でも受け付けます。',
+    summary: '演習 1 と演習 2 の答え方です。同じ Order を、TRIAL があるお試し版と、ない製品版で採点します。お試し版では 3 個までを受け付け、4 個以上は 3 個までと表示します。製品版では、11 個でも int.MaxValue 個でも受け付けます。',
     rows: [
       [{ id: 'q', label: 'TRIAL がある？', code: false, tone: 'reference' }],
-      [{ id: 'trial', label: 'お試し版' }, { id: 'full', label: '製品版' }],
+      [{ id: 'trial', label: 'ある: 演習 1', detail: 'お試し版' }, { id: 'full', label: 'ない: 演習 2', detail: '製品版' }],
       [{ id: 'small', label: '3 個以下', detail: '受け付け', tone: 'success' }, { id: 'big', label: '4 個以上', detail: '3 個まで', tone: 'warning' }, { id: 'any', label: '何個でも', detail: '受け付け', tone: 'success' }],
+      [{ id: 'small1', label: '確かめる個数', detail: '1・3' }, { id: 'big1', label: '確かめる個数', detail: '4・10・11・\n2147483647' }, { id: 'any1', label: '確かめる個数', detail: '6 つとも\n上限を残さない', tone: 'warning' }],
     ],
-    edges: [['q', 'trial'], ['q', 'full'], ['trial', 'small'], ['trial', 'big'], ['full', 'any']],
+    edges: [['q', 'trial'], ['q', 'full'], ['trial', 'small'], ['trial', 'big'], ['full', 'any'], ['small', 'small1'], ['big', 'big1'], ['any', 'any1']],
+  },
+  restoreSettings: {
+    summary: 'restore は、警告を必ず知らせる状態にするのではなく、プロジェクトの警告設定に戻します。設定で知らせる警告なら、また知らされます。設定で止めている警告なら、restore の後も止まったままです。',
+    rows: [
+      [{ id: 'restore', label: '#pragma warning restore CS0219', code: true, tone: 'reference' }],
+      [{ id: 'on', label: '設定で知らせる', detail: 'ふつうの設定' }, { id: 'off', label: '設定で止めている', detail: 'プロジェクトで止めた' }],
+      [{ id: 'on1', label: 'また知らされる', tone: 'warning' }, { id: 'off1', label: '止まったまま', tone: 'value' }],
+    ],
+    edges: [['restore', 'on'], ['restore', 'off'], ['on', 'on1'], ['off', 'off1']],
+  },
+  productLimit: {
+    summary: '演習 2 で、製品版に上限が残っていないかを見る行です。上限を書かなければ、11 個も 2147483647 個も受け付けます。お試し版の 3 を 10 に変えただけの答えは、10 個までは受け付けますが、11 個の行で断ってしまい、不合格になります。',
+    rows: [
+      [{ id: 'q', label: '製品版の Order', detail: '#else の側', code: false, tone: 'reference' }],
+      [{ id: 'none', label: '上限を書かない', detail: 'tooMany = false', code: false }, { id: 'ten', label: '上限 10 を残す', detail: 'count > 10', code: false }],
+      [{ id: 'none1', label: '11 個も受け付け', detail: '合格', tone: 'success' }, { id: 'ten1', label: '11 個で断る', detail: '不合格', tone: 'danger' }],
+    ],
+    edges: [['q', 'none'], ['q', 'ten'], ['none', 'none1'], ['ten', 'ten1']],
+  },
+  olderLangVersion: {
+    summary: 'net10.0 に LangVersion 12 を書くと、使える部品は .NET 10 のままで、読める書き方だけが C# 12 までになります。Lock 型は使えますが、C# 14 の field は CS9202 のエラーになります。',
+    rows: [
+      [{ id: 'set', label: 'net10.0 + LangVersion 12', code: true, tone: 'reference' }],
+      [{ id: 'parts', label: '標準の部品', detail: '.NET 10 のまま' }, { id: 'syntax', label: '読める書き方', detail: 'C# 12 まで' }],
+      [{ id: 'lock', label: 'new Lock()', detail: '使える', tone: 'success' }, { id: 'field', label: 'field', detail: 'CS9202', code: true, tone: 'danger' }],
+    ],
+    edges: [['set', 'parts'], ['set', 'syntax'], ['parts', 'lock'], ['syntax', 'field']],
+  },
+  supportRange: {
+    summary: 'LangVersion で選ぶ版と、サポートされるかの関係です。選んだ .NET の既定の版か、それより古い版はサポートされます。既定より新しい版はサポートされず、手元の SDK で通っても、使わない方が安全です。',
+    rows: [
+      [{ id: 'q', label: 'LangVersion の版は？', detail: '既定と比べる', tone: 'reference' }],
+      [{ id: 'old', label: '既定より古い', detail: 'net10.0 + 12' }, { id: 'same', label: '既定と同じ', detail: '書かない' }, { id: 'new', label: '既定より新しい', detail: 'net8.0 + 14' }],
+      [{ id: 'old1', label: 'サポートされる', tone: 'success' }, { id: 'same1', label: 'サポートされる', tone: 'success' }, { id: 'new1', label: 'サポートされない', detail: '通っても使わない', tone: 'danger' }],
+    ],
+    edges: [['q', 'old'], ['q', 'same'], ['q', 'new'], ['old', 'old1'], ['same', 'same1'], ['new', 'new1']],
+  },
+  docInternal: {
+    summary: 'XML のファイルに入るかは、/// の説明を書いたかで決まります。public の Total も、説明を書いた internal の物も入ります。説明のない internal の WithTax は入らず、警告も出ません。説明のない public の物は、CS1591 で知らされます。',
+    rows: [
+      [{ id: 'q', label: '/// の説明を書いた？', tone: 'reference' }],
+      [{ id: 'yes', label: '書いた' }, { id: 'no', label: '書いていない' }],
+      [{ id: 'pub', label: 'public の Total', detail: 'XML に入る', tone: 'success' }, { id: 'int', label: 'internal の物', detail: 'XML に入る', tone: 'success' }, { id: 'tax', label: 'internal の WithTax', detail: '入らない・警告なし' }, { id: 'pub2', label: 'public の物', detail: 'CS1591', tone: 'warning' }],
+    ],
+    edges: [['q', 'yes'], ['q', 'no'], ['yes', 'pub'], ['yes', 'int'], ['no', 'tax'], ['no', 'pub2']],
+  },
+  paramCases: {
+    summary: 'param の書き方と CS1573 の関係です。全部の引数に param を書けば警告は出ません。一部だけ書くと、残りの引数に CS1573 が出ます。1 つも書かなければ、CS1573 は出ません。',
+    rows: [
+      [{ id: 'm', label: 'Total(int price, int count)', code: true, tone: 'reference' }],
+      [{ id: 'all', label: '全部に <param>', code: true }, { id: 'part', label: 'price だけ', code: true }, { id: 'none', label: '1 つも書かない', code: false }],
+      [{ id: 'all1', label: '警告なし', tone: 'success' }, { id: 'part1', label: 'CS1573', detail: 'count に出る', tone: 'warning' }, { id: 'none1', label: 'CS1573 は出ない', tone: 'value' }],
+    ],
+    edges: [['m', 'all'], ['m', 'part'], ['m', 'none'], ['all', 'all1'], ['part', 'part1'], ['none', 'none1']],
+  },
+  twoGraders: {
+    summary: '演習 1 と演習 2 の採点の分け方です。採点は 1 回の実行の出力で比べるので、同じ Order を、#define TRIAL がある初期コードとない初期コードで、別々に採点します。両方に合格すれば、2 つの版を書き分けられています。',
+    rows: [
+      [{ id: 'order', label: '書いた Order', detail: '#if TRIAL … #else', code: true, tone: 'reference' }],
+      [{ id: 'ex1', label: '演習 1', detail: '#define TRIAL あり' }, { id: 'ex2', label: '演習 2', detail: '#define TRIAL なし' }],
+      [{ id: 'ex11', label: 'お試し版の行が残る', detail: 'お試し版を採点', tone: 'value' }, { id: 'ex21', label: '製品版の行が残る', detail: '製品版を採点', tone: 'value' }],
+      [{ id: 'both', label: '両方に合格', detail: '2 つの版を書き分けた', tone: 'success' }],
+    ],
+    edges: [['order', 'ex1'], ['order', 'ex2'], ['ex1', 'ex11'], ['ex2', 'ex21'], ['ex11', 'both'], ['ex21', 'both']],
   },
   versionCases: {
-    summary: '演習 2 の答え方です。C# の版は、LangVersion を書いたらその版、書かなければ TargetFramework の既定の版です。Lock 型があるかは、TargetFramework だけで決まります。',
+    summary: '演習 3 の答え方です。C# の版は、LangVersion を書いたらその版、書かなければ TargetFramework の既定の版です。Lock 型があるかは、TargetFramework だけで決まります。',
     rows: [
       [{ id: 'in', label: 'framework と langVersion', code: false, tone: 'reference' }],
       [{ id: 'cs', label: 'C# の版', detail: 'langVersion ?? 既定' }, { id: 'lock', label: 'Lock があるか', detail: 'framework だけ' }],
@@ -413,43 +479,43 @@ export const memoryDiagrams = {
     edges: [['new', 'g0'], ['g0', 'g1'], ['g1', 'g2']],
   },
   lohShelf: {
-    summary: 'ふつうの大きさの物は世代 0 から始まり、片付けで寄せられます。大きな物は LOH という別の置き場に置かれ、動かす手間を省くため、ふつうは寄せません。',
+    summary: '64 ビット .NET 10 の既定設定での置き場です。ふつうの大きさの物は世代 0 から始まり、片付けのときに必要に応じて寄せられます。管理する分も含めて 85,000 バイト以上の物は LOH という別の置き場に置かれ、動かす手間を省くため、ふつうは寄せません。',
     rows: [
-      [{ id: 'obj', label: '作ったオブジェクト', tone: 'reference' }],
-      [{ id: 'small', label: 'ふつうの大きさ' }, { id: 'large', label: '85,000 バイト以上', detail: '目安' }],
-      [{ id: 'small1', label: '世代 0 から', detail: '残った物を寄せる', tone: 'value' }, { id: 'large1', label: 'LOH', detail: 'ふつうは寄せない', tone: 'warning' }],
+      [{ id: 'obj', label: '作ったオブジェクト', detail: '64 ビット .NET 10 の既定設定', tone: 'reference' }],
+      [{ id: 'small', label: 'ふつうの大きさ' }, { id: 'large', label: '85,000 バイト以上', detail: '管理する分も含む' }],
+      [{ id: 'small1', label: '世代 0 から', detail: '必要に応じて寄せる', tone: 'value' }, { id: 'large1', label: 'LOH', detail: 'ふつうは寄せない', tone: 'warning' }],
     ],
     edges: [['obj', 'small'], ['obj', 'large'], ['small', 'small1'], ['large', 'large1']],
   },
   lohLine: {
-    summary: '手元の .NET 10 では、byte を 84,000 個の配列は世代 0、85,000 個の配列は LOH に置かれて世代 2 と表示されました。',
+    summary: '手元の 64 ビット .NET 10 の既定設定では、byte を 84,975 個の配列は世代 0、84,976 個の配列は LOH に置かれて世代 2 と表示されました。84,976 個に、配列を管理する 24 バイトを足すと、ちょうど 85,000 バイトです。',
     rows: [
-      [{ id: 'a', label: 'new byte[84_000]', code: true }, { id: 'b', label: 'new byte[85_000]', code: true }],
+      [{ id: 'a', label: 'new byte[84_975]', code: true }, { id: 'b', label: 'new byte[84_976]', code: true }],
       [{ id: 'a1', label: 'ふつうの置き場', detail: '世代 0', tone: 'success' }, { id: 'b1', label: 'LOH', detail: '世代 2', tone: 'warning' }],
     ],
     edges: [['a', 'a1'], ['b', 'b1']],
   },
   lohReuse: {
-    summary: '85,000 バイトは目安です。配列を管理する分が足されるので、手元では byte の 84,976 個から LOH でした。境目は GCLOHThreshold で変えられ、.NET 自身がもっと小さい物を置くこともあります。',
+    summary: '85,000 バイトは、配列を管理する分も含めた、オブジェクト全体の大きさの境目です。byte の配列は 84,976 個から LOH でした。境目は DOTNET_GCLOHThreshold などの設定で変えられ、.NET 自身がもっと小さい物を置くこともあります。',
     rows: [
-      [{ id: 'line', label: '85,000 バイト', detail: '目安', tone: 'reference' }],
-      [{ id: 'head', label: '管理する分', detail: '84,976 個から' }, { id: 'conf', label: '設定', detail: 'GCLOHThreshold', code: true }, { id: 'rt', label: '.NET 自身', detail: '小さい物も置く' }],
+      [{ id: 'line', label: '85,000 バイト', detail: 'オブジェクト全体', tone: 'reference' }],
+      [{ id: 'head', label: '管理する分を含む', detail: '84,976 個から' }, { id: 'conf', label: '設定', detail: 'DOTNET_GC\nLOHThreshold', code: true }, { id: 'rt', label: '.NET 自身', detail: '小さい物も置く' }],
       [{ id: 'reuse', label: '大きな配列は使い回す', detail: '世代 2 の片付けを減らす', tone: 'success' }],
     ],
     edges: [['line', 'head'], ['line', 'conf'], ['line', 'rt'], ['head', 'reuse'], ['conf', 'reuse'], ['rt', 'reuse']],
   },
   finalizerExit: {
-    summary: 'Ticket は、作ってすぐ使われなくなります。GC が動く前にプログラムが終わり、.NET 5 以降は終わるときにファイナライザーを呼ばないので、最後の行だけが表示されます。',
+    summary: 'Ticket は、作ってすぐ使われなくなります。この通常設定での実行例では、GC が動く前にプログラムが終わりました。.NET 5 以降では、プロセスの終了をきっかけにファイナライザーを呼ばないので、最後の行だけが表示されます。途中で自動の片付けが入ると、変わることがあります。',
     rows: [
       [{ id: 'lend', label: 'Lend()', detail: 'Ticket を作って捨てる', code: true, tone: 'reference' }],
       [{ id: 'last', label: '最後の行を表示', tone: 'success' }],
       [{ id: 'end', label: 'プログラムが終わる', detail: 'GC はまだ動いていない' }],
-      [{ id: 'fin', label: 'ファイナライザー', detail: '呼ばれない', tone: 'danger' }],
+      [{ id: 'fin', label: 'ファイナライザー', detail: '終了をきっかけには\n呼ばれない', tone: 'danger' }],
     ],
     edges: [['lend', 'last'], ['last', 'end'], ['end', 'fin']],
   },
   finalizerQueue: {
-    summary: 'GC.Collect で GC を動かすと、ファイナライザーを持つ Ticket は待ち行列に入ります。GC.WaitForPendingFinalizers がファイナライザーの終わりを待つので、最後の行より先に表示されます。',
+    summary: 'GC.Collect で GC を動かすと、ファイナライザーを持つ Ticket は待ち行列に入ります。GC.WaitForPendingFinalizers がファイナライザーの終わりを待つので、最後の行より先に表示されます。通常設定での実行例で、途中で自動の片付けが入ると変わることがあります。',
     rows: [
       [{ id: 'collect', label: 'GC.Collect()', code: true, tone: 'reference' }],
       [{ id: 'queue', label: '待ち行列に入る', detail: 'まだメモリは返さない' }],
@@ -459,7 +525,7 @@ export const memoryDiagrams = {
     edges: [['collect', 'queue'], ['queue', 'wait'], ['wait', 'fin'], ['wait', 'last']],
   },
   finalizerPromises: {
-    summary: 'ファイナライザーについて約束されないことです。呼ばれる時期、オブジェクトの間の順番、呼ばれるスレッドは決まりません。メモリを返すまでに、少なくとも 2 回の片付けが要ります。',
+    summary: 'ファイナライザーについて約束されないことです。呼ばれる時期、オブジェクトの間の順番、呼ばれるスレッドは決まりません。メモリは、ファイナライザーが終わった後、その物を調べる片付けで回収されるので、少なくとも 2 回の片付けが要ります。',
     rows: [
       [{ id: 'fin', label: 'ファイナライザー', detail: '~Ticket()', code: true, tone: 'reference' }],
       [{ id: 'when', label: '時期', detail: '決まらない' }, { id: 'order', label: '順番', detail: '決まらない' }, { id: 'thread', label: 'スレッド', detail: '決まらない' }],
@@ -496,17 +562,16 @@ export const memoryDiagrams = {
     edges: [['own', 'base'], ['base', 'shelf']],
   },
   whichShape: {
-    summary: 'どの形で書くかの選び方です。sealed なら基本形の Dispose で足ります。継承されうるなら Dispose(bool) の型にし、外の物を直接持つときだけファイナライザーを足します。',
+    summary: '片付けの書き方は、別々の 2 つの問いで決めます。1 つ目は継承できるかで、できるなら protected virtual の Dispose(bool) を用意し、sealed なら基本形の Dispose で足ります。2 つ目は .NET の外の物を直接持つかで、持つなら、ファイナライザーを書く前に、まず SafeHandle を検討します。',
     rows: [
-      [{ id: 'q', label: '継承されうる？', tone: 'reference' }],
-      [{ id: 'no', label: 'いいえ', detail: 'sealed', code: false }, { id: 'yes', label: 'はい' }],
-      [{ id: 'basic', label: '基本形の Dispose', tone: 'success' }, { id: 'bool', label: 'Dispose(bool) の型', code: false, tone: 'success' }],
-      [{ id: 'none', label: '—' }, { id: 'fin', label: '外の物を直接持つなら', detail: 'ファイナライザーも', tone: 'warning' }],
+      [{ id: 'q1', label: '問い 1', detail: '継承できる？', tone: 'reference' }, { id: 'q2', label: '問い 2', detail: '外の物を直接持つ？', tone: 'reference' }],
+      [{ id: 'yes1', label: 'はい' }, { id: 'no1', label: 'いいえ', detail: 'sealed', code: true }, { id: 'yes2', label: 'はい' }, { id: 'no2', label: 'いいえ' }],
+      [{ id: 'bool', label: 'protected virtual', detail: 'Dispose(bool)', code: true, tone: 'success' }, { id: 'basic', label: '基本形の', detail: 'Dispose', code: true, tone: 'success' }, { id: 'safe', label: 'まず', detail: 'SafeHandle', code: true, tone: 'warning' }, { id: 'nofin', label: 'ファイナライザーは', detail: '書かない', tone: 'success' }],
     ],
-    edges: [['q', 'no'], ['q', 'yes'], ['no', 'basic'], ['yes', 'bool'], ['basic', 'none'], ['bool', 'fin']],
+    edges: [['q1', 'yes1'], ['q1', 'no1'], ['q2', 'yes2'], ['q2', 'no2'], ['yes1', 'bool'], ['no1', 'basic'], ['yes2', 'safe'], ['no2', 'nofin']],
   },
   strongWeak: {
-    summary: 'ふつうの変数 forest は絵を強く指し、WeakReference は弱く指します。強く指す変数があるあいだは、GC は絵を片付けないので、TryGetTarget で取り出せます。',
+    summary: 'ふつうの変数 forest は絵を強く指し、WeakReference は弱く指します。この例では、最後の GC.KeepAlive まで forest が絵を強く指し続けるので、GC は絵を片付けず、TryGetTarget で取り出せます。',
     rows: [
       [{ id: 'forest', label: 'forest', detail: '強く指す', code: true }, { id: 'weak', label: 'weak', detail: '弱く指す', code: true }],
       [{ id: 'pic', label: 'Picture("森")', code: true, tone: 'value' }],
@@ -515,9 +580,9 @@ export const memoryDiagrams = {
     edges: [['forest', 'pic'], ['weak', 'pic'], ['pic', 'ok']],
   },
   weakLost: {
-    summary: 'Remember を抜けると、絵を強く指す変数がなくなります。弱い参照だけが残った絵は、GC が片付けてよいので、片付けの後は TryGetTarget が false を返します。',
+    summary: 'Remember を抜けると、絵を強く指す変数がなくなります。弱い参照だけが残った絵は、GC が片付けてよいので、手元の Collect の後は TryGetTarget が false を返しました。通常設定での実行例で、途中で自動の片付けが入ると変わることがあります。',
     rows: [
-      [{ id: 'before', label: 'GC の前', detail: '絵はまだある' }, { id: 'after', label: 'GC の後', detail: '絵は片付けられた' }],
+      [{ id: 'before', label: 'Collect 前', detail: '絵はまだある' }, { id: 'after', label: 'Collect 後', detail: '絵は片付けられた' }],
       [{ id: 'b1', label: 'TryGetTarget', detail: 'True', code: true, tone: 'success' }, { id: 'a1', label: 'TryGetTarget', detail: 'False', code: true, tone: 'warning' }],
       [{ id: 'use', label: '取り出して使う' }, { id: 'make', label: '作り直す', tone: 'value' }],
     ],
@@ -570,10 +635,10 @@ export const memoryDiagrams = {
     summary: 'IStep step = counter で、counter の写しが箱に入ります。Step で増えるのは箱の中の写しなので、counter は 0 のまま、箱から取り出した写しは 2 です。',
     rows: [
       [{ id: 'counter', label: 'counter', detail: 'Count = 0', code: true }],
-      [{ id: 'box', label: '箱の中の写し', detail: 'Step を 2 回', tone: 'value' }],
-      [{ id: 'orig', label: 'counter.Count', detail: '0', code: true, tone: 'warning' }, { id: 'copy', label: '((Counter)step).Count', detail: '2', code: true, tone: 'success' }],
+      [{ id: 'orig', label: 'counter.Count', detail: '0', code: true, tone: 'warning' }, { id: 'box', label: '箱の中の写し', detail: 'Step を 2 回', tone: 'value' }],
+      [{ id: 'copy', label: '((Counter)step).Count', detail: '2', code: true, tone: 'success' }],
     ],
-    edges: [['counter', 'box'], ['counter', 'orig'], ['box', 'copy']],
+    edges: [['counter', 'orig'], ['counter', 'box'], ['box', 'copy']],
   },
   loopBoxes: {
     summary: 'foreach で要素を IStep の変数に入れると、要素ごとに写しの箱ができます。増えるのは箱の中だけで、配列の中の値は 0 のままです。',
@@ -595,9 +660,9 @@ export const memoryDiagrams = {
     edges: [['iface', 'iface1'], ['gen', 'gen1'], ['iface1', 'iface2'], ['gen1', 'gen2']],
   },
   equatable: {
-    summary: 'List の Contains や HashSet は、要素を Equals で比べます。Equals(object) しかないと相手を箱に入れて渡し、IEquatable<T> の Equals(T) があれば、型のまま比べます。',
+    summary: '比べ方を指定しない場合、List の Contains や HashSet は、要素を Equals で比べます。Equals(object) しかないと相手を箱に入れて渡し、IEquatable<T> の Equals(T) があれば、型のまま比べます。',
     rows: [
-      [{ id: 'contains', label: 'Contains で比べる', code: false, tone: 'reference' }],
+      [{ id: 'contains', label: 'Contains で比べる', detail: '比べ方を指定しない', code: false, tone: 'reference' }],
       [{ id: 'obj', label: 'Equals(object?) だけ', code: true }, { id: 'typed', label: 'IEquatable<Seat> あり', code: true }],
       [{ id: 'obj1', label: '比べるたびに箱', tone: 'danger' }, { id: 'typed1', label: 'Equals(Seat) で比べる', detail: '箱はいらない', code: false, tone: 'success' }],
     ],
@@ -649,21 +714,22 @@ export const memoryDiagrams = {
     edges: [['handle', 'own'], ['handle', 'safe'], ['own', 'own1'], ['safe', 'safe1']],
   },
   suppressFinalize: {
-    summary: 'Dispose で片付けた物に GC.SuppressFinalize を呼ぶと、ファイナライザーの待ち行列に入りません。2 回の片付けを待たずに、メモリを返せます。',
+    summary: 'Dispose で片付けた物に GC.SuppressFinalize を呼ぶと、ファイナライザーの待ち行列に入りません。ファイナライザーを待つ必要がなくなります。呼び忘れた物は、ファイナライザーが終わった後の片付けまで、メモリが返りません。',
     rows: [
       [{ id: 'with', label: 'SuppressFinalize あり', code: false }, { id: 'without', label: 'Dispose を呼び忘れた', code: false }],
       [{ id: 'with1', label: '待ち行列に入らない', tone: 'success' }, { id: 'without1', label: '待ち行列に入る', tone: 'warning' }],
-      [{ id: 'with2', label: '1 回の片付けで返す', tone: 'success' }, { id: 'without2', label: '2 回以上の片付け', tone: 'warning' }],
+      [{ id: 'with2', label: 'ファイナライザーを\n待つ必要がなくなる', tone: 'success' }, { id: 'without2', label: '少なくとも 2 回の片付け', tone: 'warning' }],
     ],
     edges: [['with', 'with1'], ['without', 'without1'], ['with1', 'with2'], ['without1', 'without2']],
   },
   layoutExplicit: {
-    summary: 'LayoutKind.Explicit では、項目ごとに FieldOffset で置く位置を書きます。たとえば Kind を 0 バイト目、Count を 4 バイト目、Mark を 8 バイト目に置けます。',
+    summary: 'LayoutKind.Explicit では、項目ごとに FieldOffset で置く位置を書きます。下の ExplicitOrder では、Kind を 0 バイト目、Mark を 1 バイト目、Count を 4 バイト目に置き、全体は 8 バイトになりました。',
     rows: [
-      [{ id: 'k', label: 'Kind', detail: 'FieldOffset(0)', code: true }, { id: 'c', label: 'Count', detail: 'FieldOffset(4)', code: true }, { id: 'm', label: 'Mark', detail: 'FieldOffset(8)', code: true }],
+      [{ id: 'k', label: 'Kind', detail: 'FieldOffset(0)', code: true }, { id: 'm', label: 'Mark', detail: 'FieldOffset(1)', code: true }, { id: 'c', label: 'Count', detail: 'FieldOffset(4)', code: true }],
       [{ id: 'all', label: '位置を自分で決める', detail: 'LayoutKind.Explicit', code: false, tone: 'value' }],
+      [{ id: 'size', label: 'ExplicitOrder', detail: '8 バイト', code: true, tone: 'success' }],
     ],
-    edges: [['k', 'all'], ['c', 'all'], ['m', 'all']],
+    edges: [['k', 'all'], ['m', 'all'], ['c', 'all'], ['all', 'size']],
   },
   classLayout: {
     summary: '構造体は、何も書かなければ書いた順に並べる決まりです。クラスは、外と受け渡すときの並べ方が決まっていないので、外の関数へ渡すなら StructLayout を書きます。',
@@ -701,20 +767,83 @@ export const memoryDiagrams = {
     ],
     edges: [['strong', 'strong1'], ['weak', 'weak1'], ['strong1', 'strong2'], ['weak1', 'weak2']],
   },
+  sampleRun: {
+    summary: 'このページの出力は、手元の .NET 10 を通常の設定で動かした例です。自動の片付けは、プログラムが頼まなくても、途中で入ることがあります。入ると、世代の数や表示される行が、例と変わることがあります。',
+    rows: [
+      [{ id: 'run', label: '手元の .NET 10', detail: '通常の設定で動かす', tone: 'reference' }],
+      [{ id: 'quiet', label: '途中で入らない' }, { id: 'auto', label: '途中で自動の片付け' }],
+      [{ id: 'same', label: '例と同じ出力', tone: 'success' }, { id: 'diff', label: '例と違う行が出る', detail: '間違いではない', tone: 'value' }],
+    ],
+    edges: [['run', 'quiet'], ['run', 'auto'], ['quiet', 'same'], ['auto', 'diff']],
+  },
+  withoutKeepAlive: {
+    summary: 'GC.KeepAlive(forest) の有無で変わることです。KeepAlive があれば、その行まで forest が絵を強く指すので、片付けられません。なければ、forest を最後に使った後は、もう強く指していない扱いになり、片付けられることがあります。',
+    rows: [
+      [{ id: 'last', label: 'forest を最後に使う', tone: 'reference' }],
+      [{ id: 'keep', label: '後に GC.KeepAlive', code: true }, { id: 'none', label: '後に何もない' }],
+      [{ id: 'keep1', label: 'その行まで残る', tone: 'success' }, { id: 'none1', label: '片付けられることがある', tone: 'warning' }],
+    ],
+    edges: [['last', 'keep'], ['last', 'none'], ['keep', 'keep1'], ['none', 'none1']],
+  },
+  lohThreshold: {
+    summary: '64 ビット .NET 10 の既定設定で、byte の配列の大きさを足し算で見ます。84,975 個に管理する 24 バイトを足すと 84,999 バイトで世代 0、84,976 個では 85,000 バイトになり、LOH に置かれて世代 2 です。',
+    rows: [
+      [{ id: 'a', label: 'byte[84_975]', code: true }, { id: 'b', label: 'byte[84_976]', code: true }],
+      [{ id: 'a1', label: '84,975 + 24', detail: '84,999 バイト' }, { id: 'b1', label: '84,976 + 24', detail: '85,000 バイト' }],
+      [{ id: 'a2', label: '境目より小さい', detail: '世代 0', tone: 'success' }, { id: 'b2', label: '境目に届く', detail: 'LOH・世代 2', tone: 'warning' }],
+    ],
+    edges: [['a', 'a1'], ['b', 'b1'], ['a1', 'a2'], ['b1', 'b2']],
+  },
+  keepForest: {
+    summary: 'weak.cs の流れです。forest が絵を作って強く指し、weak が同じ絵を弱く指します。TryGetTarget で取り出した後も、最後の GC.KeepAlive(forest) まで forest が強く指し続けるので、途中で片付けられません。',
+    rows: [
+      [{ id: 'make', label: 'var forest = new Picture("森")', code: true, tone: 'reference' }],
+      [{ id: 'try', label: 'weak.TryGetTarget', detail: '手元にある: 森', code: true, tone: 'success' }],
+      [{ id: 'keep', label: 'GC.KeepAlive(forest)', detail: 'ここまで強く指す', tone: 'value' }],
+    ],
+    edges: [['make', 'try'], ['try', 'keep']],
+  },
+  disposingShown: {
+    summary: '演習 1 の基底クラスは、受け取った disposing を表示します。base.Dispose(disposing) なら C の行は False です。いつも base.Dispose(true) を渡すと、ファイナライザーの道なのに True と表示され、間違いが分かります。',
+    rows: [
+      [{ id: 'c', label: 'C: Dispose(false)', code: true, tone: 'reference' }],
+      [{ id: 'pass', label: 'base.Dispose(disposing)', code: true }, { id: 'fixed', label: 'base.Dispose(true)', code: true }],
+      [{ id: 'pass1', label: '棚の札: False', code: true, tone: 'success' }, { id: 'fixed1', label: '棚の札: True', detail: '期待と違う', tone: 'danger' }],
+    ],
+    edges: [['c', 'pass'], ['c', 'fixed'], ['pass', 'pass1'], ['fixed', 'fixed1']],
+  },
+  sameObject: {
+    summary: '演習 2 で ReferenceEquals が確かめることです。使い回した森は前と同じ物そのものです。Forget の後に読み込み直した森は、古い森とは別の物で、次に使い回す森とは同じ物です。写しを返すと、同じ物にはなりません。',
+    rows: [
+      [{ id: 'first', label: '1 回目の森', detail: 'keep[0]', code: true }, { id: 'again', label: '新しい森', detail: 'keep[3]', code: true }],
+      [{ id: 'reuse', label: '使い回した森', detail: 'keep[1]', code: true }, { id: 'old', label: '古い森と比べる', detail: 'keep[0]', code: true }, { id: 'next', label: '次に使い回す森', detail: 'keep[4]', code: true }],
+      [{ id: 'reuse1', label: 'True', tone: 'success' }, { id: 'old1', label: 'False', detail: '別の物', tone: 'value' }, { id: 'next1', label: 'True', tone: 'success' }],
+    ],
+    edges: [['first', 'reuse'], ['again', 'old'], ['again', 'next'], ['reuse', 'reuse1'], ['old', 'old1'], ['next', 'next1']],
+  },
+  hiddenBox: {
+    summary: '演習 3 の採点で見分けられない書き方です。Row == other.Row は int のまま比べ、箱を作りません。object.Equals(Row, other.Row) は int を object として受け取るので箱を作りますが、Seat の Equals(object?) は呼ばないので、最後の行は 0 回のままです。',
+    rows: [
+      [{ id: 'eq', label: 'Row == other.Row', code: true }, { id: 'obj', label: 'object.Equals(Row, other.Row)', code: true }],
+      [{ id: 'eq1', label: 'int のまま比べる', detail: '箱なし', tone: 'success' }, { id: 'obj1', label: 'int を箱に入れる', detail: '比べるたびに', tone: 'warning' }],
+      [{ id: 'eq2', label: 'object 版の呼び出し', detail: '0 回' }, { id: 'obj2', label: 'object 版の呼び出し', detail: '0 回(見分けられない)', tone: 'warning' }],
+    ],
+    edges: [['eq', 'eq1'], ['obj', 'obj1'], ['eq1', 'eq2'], ['obj1', 'obj2']],
+  },
   drawerCases: {
-    summary: '演習 1 の 3 つの道です。using と Dispose では、メモ、鍵、棚の順に片付けます。2 回目の Dispose では何もしません。ファイナライザーと同じ道では、メモに触らず、鍵と棚だけを片付けます。',
+    summary: '演習 1 の 3 つの道です。using と Dispose では、メモ、鍵、棚の順に片付け、棚の札には True が出ます。2 回目の Dispose では何もしません。ファイナライザーと同じ道では、メモに触らず、鍵と棚だけを片付け、棚の札には False が出ます。',
     rows: [
       [{ id: 'a', label: 'A: using', code: false }, { id: 'b', label: 'B: Dispose 2 回', code: false }, { id: 'c', label: 'C: Dispose(false)', code: true }],
-      [{ id: 'a1', label: 'メモ → 鍵 → 棚', tone: 'success' }, { id: 'b1', label: '1 回目だけ片付ける', detail: 'メモ → 鍵 → 棚', tone: 'success' }, { id: 'c1', label: '鍵 → 棚', detail: 'メモに触らない', tone: 'warning' }],
+      [{ id: 'a1', label: 'メモ → 鍵 → 棚', detail: '棚の札: True', tone: 'success' }, { id: 'b1', label: '1 回目だけ片付ける', detail: '棚の札: True', tone: 'success' }, { id: 'c1', label: '鍵 → 棚', detail: '棚の札: False', tone: 'warning' }],
     ],
     edges: [['a', 'a1'], ['b', 'b1'], ['c', 'c1']],
   },
   cacheCases: {
-    summary: '演習 2 の Get の選び方です。棚に名前があり、絵がまだ残っていれば使い回します。名前がないときと、絵が片付けられていたときは、読み込んで覚え直します。',
+    summary: '演習 2 の Get の選び方です。棚に名前があり、絵がまだ残っていれば、その絵そのものを返して使い回します。名前がないときと、絵が片付けられていたときは、読み込んで覚え直します。',
     rows: [
       [{ id: 'get', label: 'Get(name)', code: true, tone: 'reference' }],
       [{ id: 'none', label: '棚に名前がない' }, { id: 'gone', label: '名前はあるが絵がない' }, { id: 'kept', label: '絵が残っている' }],
-      [{ id: 'none1', label: '読み込む・覚える', tone: 'value' }, { id: 'gone1', label: '読み込む・覚え直す', tone: 'value' }, { id: 'kept1', label: '使い回す', tone: 'success' }],
+      [{ id: 'none1', label: '読み込む・覚える', tone: 'value' }, { id: 'gone1', label: '読み込む・覚え直す', tone: 'value' }, { id: 'kept1', label: '使い回す', detail: '同じ絵そのもの', tone: 'success' }],
     ],
     edges: [['get', 'none'], ['get', 'gone'], ['get', 'kept'], ['none', 'none1'], ['gone', 'gone1'], ['kept', 'kept1']],
   },

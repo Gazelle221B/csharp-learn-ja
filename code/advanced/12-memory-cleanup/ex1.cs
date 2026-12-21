@@ -36,7 +36,8 @@ class Shelf : IDisposable
     protected virtual void Dispose(bool disposing)
     {
         if (_disposed) return;
-        Console.WriteLine("  棚の札を返す");
+        // 受け取った disposing の値も表示して、どちらの道で来たかを見せる
+        Console.WriteLine($"  棚の札: {disposing}");
         _disposed = true;
     }
 }

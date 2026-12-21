@@ -946,12 +946,12 @@ export const conceptRecaps = {
     heading: { path: "/// で説明を書く" },
   },
   "gc-generations": {
-    recap: "新しい物は世代 0 で、片付けで残るたびに上がります。85,000 バイト以上を目安に、大きな物は LOH に置かれます。",
+    recap: "ふつうの大きさの新しい物は世代 0 から始まり、残るたびに上がります。既定では 85,000 バイト以上の物が LOH に置かれます。",
     example: "GC.GetGeneration(order)",
     heading: { path: "世代 — 生き残った回数で分ける" },
   },
   "finalizer-timing": {
-    recap: "呼ばれる時期も順番も決まらず、.NET 5 以降は終わるときに呼びません。メモリを返すのも遅れます。",
+    recap: "呼ばれる時期も順番も決まらず、.NET 5 以降はプロセスの終了をきっかけには呼びません。メモリを返すのも遅れます。",
     example: "GC.WaitForPendingFinalizers();",
     heading: { path: "ファイナライザーの負担と約束のなさ" },
   },

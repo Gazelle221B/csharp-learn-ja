@@ -1,6 +1,6 @@
-// 配列の大きさは、要素の分に、配列を管理する分が少し足される
-byte[] small = new byte[84_000];
-byte[] large = new byte[85_000];
+// 境目は、要素の分に配列を管理する分を足した、オブジェクト全体の大きさで決まる
+byte[] small = new byte[84_975];
+byte[] large = new byte[84_976];
 
-Console.WriteLine($"84,000 個: 世代 {GC.GetGeneration(small)}");
-Console.WriteLine($"85,000 個: 世代 {GC.GetGeneration(large)}");
+Console.WriteLine($"84,975 個: 世代 {GC.GetGeneration(small)}");
+Console.WriteLine($"84,976 個: 世代 {GC.GetGeneration(large)}");

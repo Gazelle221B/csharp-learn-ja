@@ -1,14 +1,19 @@
-// 確かめる側(書き換えない)。受け取った絵は keep に入れて持ち続ける
+// 確かめる側(書き換えない)。受け取った絵は keep に入れて持ち続け、
+// ReferenceEquals で、同じ絵そのものが返ったかを確かめる
 var cache = new PictureCache();
 var keep = new List<Picture>();
 keep.Add(cache.Get("森"));
 keep.Add(cache.Get("森"));
+Console.WriteLine($"  同じ絵: {ReferenceEquals(keep[0], keep[1])}");
 keep.Add(cache.Get("海"));
 cache.Forget("森");
 keep.Add(cache.Get("森"));
+Console.WriteLine($"  古い森と同じ: {ReferenceEquals(keep[0], keep[3])}");
 keep.Add(cache.Get("森"));
+Console.WriteLine($"  新しい森と同じ: {ReferenceEquals(keep[3], keep[4])}");
 cache.Forget("空");
 keep.Add(cache.Get("海"));
+Console.WriteLine($"  前の海と同じ: {ReferenceEquals(keep[2], keep[5])}");
 Console.WriteLine($"読み込んだ回数: {cache.Loads}");
 
 class PictureCache

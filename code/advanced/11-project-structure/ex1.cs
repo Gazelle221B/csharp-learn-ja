@@ -1,10 +1,11 @@
 #define TRIAL
 
-// 確かめる側(書き換えない)。1 行目を消すと、製品版になる
-Order(1);
-Order(3);
-Order(4);
-Order(10);
+// 確かめる側(書き換えない)。#define TRIAL がある演習 1 はお試し版、ない演習 2 は製品版
+foreach (int count in new[] { 1, 3, 4, 10, 11, int.MaxValue })
+{
+    Console.WriteLine($"{count} 個");
+    Order(count);
+}
 
 static void Order(int count)
 {
@@ -17,8 +18,8 @@ static void Order(int count)
 #endif
     if (tooMany)
     {
-        Console.WriteLine($"{edition} {count} 個: 3 個まで");
+        Console.WriteLine($"  {edition}: 3 個まで");
         return;
     }
-    Console.WriteLine($"{edition} {count} 個: 受け付け");
+    Console.WriteLine($"  {edition}: 受け付け");
 }

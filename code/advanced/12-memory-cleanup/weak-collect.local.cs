@@ -1,9 +1,9 @@
 WeakReference<string> weak = Remember();
-Console.WriteLine($"GC の前: {HasPicture(weak)}");
+Console.WriteLine($"Collect 前: {HasPicture(weak)}");
 
 // 勧める使い方ではありません。片付けられる様子を見るためだけに呼びます
 GC.Collect();
-Console.WriteLine($"GC の後: {HasPicture(weak)}");
+Console.WriteLine($"Collect 後: {HasPicture(weak)}");
 
 static WeakReference<string> Remember()
 {

@@ -188,7 +188,8 @@ Expression<Func<string?, int?>> b = s => s?.Length;
   rows: [
     [{ id: 'price', label: 'price', detail: 'まだ', code: true }, { id: 'limit', label: '100', detail: 'まだ', code: true }],
     [{ id: 'body', label: 'price > 100', detail: 'まだ', code: true }],
-    [{ id: 'tree', label: '式ツリー', detail: 'まだ', tone: 'reference' }, { id: 'check', label: 'check', detail: 'まだ', code: true, tone: 'value' }],
+    [{ id: 'tree', label: '式ツリー', detail: 'まだ', tone: 'reference' }],
+    [{ id: 'check', label: 'check', detail: 'まだ', code: true, tone: 'value' }],
   ],
   edges: [['price', 'body'], ['limit', 'body'], ['body', 'tree'], ['tree', 'check']],
   steps: [
@@ -391,7 +392,8 @@ Entity Framework Core は、`IQueryable<T>` の式ツリーを、データベー
   summary: 'bの中身が5のときは、実行したときにintだと分かり、Kind(int value)が呼ばれて「数」になります。bに"柿"を入れると、stringだと分かり、Kind(string value)が呼ばれて「文字列」になります。',
   rows: [
     [{ id: 'b', label: 'b の中身', detail: 'まだ', code: true, tone: 'reference' }],
-    [{ id: 'type', label: '中身の型', detail: 'まだ' }, { id: 'pick', label: '選ぶ Kind', detail: 'まだ', code: true }],
+    [{ id: 'type', label: '中身の型', detail: 'まだ' }],
+    [{ id: 'pick', label: '選ぶ Kind', detail: 'まだ', code: true }],
     [{ id: 'out', label: '表示', detail: 'まだ', tone: 'value' }],
   ],
   edges: [['b', 'type'], ['type', 'pick'], ['pick', 'out']],
