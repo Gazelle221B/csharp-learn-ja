@@ -6,7 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { parseFrontmatter } from 'astro/markdown';
 import { errorGuide } from '../data/error-guide.mjs';
 import {
-  chooseErrorGuide, chooseGuide, chooseRuntimeGuide, guideLearnPages, guideReachPages, learnCandidates, learnLink, splitCode,
+  chooseErrorGuide, chooseGuide, chooseRuntimeGuide, errorAnchor, errorGuideList, guideLearnPages, guideReachPages, isRuntimeEntry,
+  learnCandidates, learnLink, splitCode,
   stoppedAtText,
 } from './error-guide.mjs';
 import { firstOnPage, guideAnchors, reachedGuidePages } from './error-guide-pages.mjs';
@@ -550,4 +551,56 @@ test('リンク: その例外に出会うページ(学ぶページ・after・fro
 
 test('止まった行の 1 文', () => {
   assert.equal(stoppedAtText(5), '5 行目で止まりました。');
+});
+
+test('一覧: 表のすべてを 1 回ずつ、コンパイルエラーと実行時の例外に分けて載せる', () => {
+  const { compile, runtime } = errorGuideList();
+  assert.deepEqual([...compile, ...runtime].map(({ id }) => id).sort(), errorGuide.map(({ id }) => id).sort());
+  assert.ok(compile.every(({ id, kind }) => /^CS\d{4}$/.test(id) && kind === 'compile'));
+  assert.ok(runtime.every(({ id, kind }) => id.startsWith('System.') && kind === 'runtime'));
+  assert.equal(runtime.length, errorGuide.filter(isRuntimeEntry).length);
+  // 探しやすいように、番号の順・型の名前(最後の部分)の順
+  assert.deepEqual(compile.map(({ id }) => id), compile.map(({ id }) => id).sort());
+  const short = runtime.map(({ id }) => id.split('.').at(-1));
+  assert.deepEqual(short, [...short].sort((a, b) => a.localeCompare(b, 'en')));
+});
+
+test('一覧: リファレンスと同じく after・from 付きの問いは出さず、学ぶページは learn', () => {
+  const listed = new Map(Object.values(errorGuideList()).flat().map((row) => [row.id, row]));
+  for (const entry of errorGuide) {
+    const row = listed.get(entry.id);
+    assert.equal(row.means, entry.means);
+    assert.equal(row.english, entry.english);
+    assert.deepEqual(row.checks, entry.checks.filter(({ after, from }) => !after && !from).map(({ text }) => text));
+    assert.ok(row.checks.length >= 1, entry.id);
+    assert.equal(row.learn, entry.learn);
+    assert.equal(row.section, entry.section);
+    // 補足がリファレンスのページで出す中身と同じ
+    const shown = isRuntimeEntry(entry)
+      ? chooseRuntimeGuide({ exception: { type: entry.id } }, [], 'reference/errors')
+      : chooseErrorGuide([error(entry.id)], [], 'reference/errors');
+    assert.deepEqual({ means: shown.means, checks: shown.checks, learn: shown.learn, section: shown.section },
+      { means: row.means, checks: row.checks, learn: row.learn, section: row.section }, entry.id);
+  }
+  // 一覧のページは読む順が決まらない
+  assert.deepEqual(reachedGuidePages(entries, 'reference/errors'), []);
+});
+
+test('一覧: 見出しの位置は重ならず、URL にそのまま使える', () => {
+  const anchors = errorGuide.map(({ id }) => errorAnchor(id));
+  assert.equal(new Set(anchors).size, anchors.length);
+  assert.ok(anchors.every((anchor) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(anchor)), anchors.join(' '));
+  assert.equal(errorAnchor('CS0103'), 'cs0103');
+  assert.equal(errorAnchor('System.FormatException'), 'system-formatexception');
+});
+
+test('一覧のページ: リファレンスにあり、表から両方の組を描く(手で写さない)', () => {
+  const page = entries.find(({ id }) => id === 'reference/errors');
+  assert.ok(page, 'reference/errors.mdx がありません');
+  assert.ok(!readingOrder(entries).some(({ id }) => id === page.id), '一覧のページが読む順に入っています');
+  assert.match(page.body, /<ErrorGuideList kind="compile" \/>/);
+  assert.match(page.body, /<ErrorGuideList kind="runtime" \/>/);
+  for (const { id } of errorGuide) assert.ok(!page.body.includes(id) || id === 'CS0103' || id === 'System.FormatException', `${id} を本文に手で書いています`);
+  const index = entries.find(({ id }) => id === 'reference');
+  assert.match(index.body, /\(\/reference\/errors\/\)/, 'リファレンスの入口から一覧へのリンクがありません');
 });

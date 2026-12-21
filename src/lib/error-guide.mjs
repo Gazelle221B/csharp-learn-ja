@@ -112,6 +112,52 @@ export function chooseGuide(result, reached = [], here = undefined) {
   return chooseRuntimeGuide(result, reached, here);
 }
 
+/**
+ * 表の 1 行が実行時の例外か(型の名前は、どれも Exception で終わる)。
+ * @param {Pick<import('../data/error-guide.mjs').ErrorGuideEntry, 'id'>} entry
+ */
+export function isRuntimeEntry({ id }) {
+  return id.endsWith('Exception');
+}
+
+/**
+ * 一覧ページで 1 つの番号や例外に付ける見出しの位置(id)。`CS0103` → `cs0103`、
+ * `System.FormatException` → `system-formatexception`。
+ * @param {string} id
+ */
+export function errorAnchor(id) {
+  return id.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+}
+
+/**
+ * @typedef {GuideContent & { kind: 'compile' | 'runtime', anchor: string, english: string, learn: string, section: string }} ListedGuide
+ */
+
+/**
+ * リファレンスの「エラーの読み方の一覧」に載せる行。表のすべてを、コンパイルエラーと実行時の例外に分ける。
+ * 中身はリファレンスのページで補足に出るものと同じ: 読む順が決まらないので `after`・`from` 付きの問いは出さず、
+ * 学ぶページは `learn`。コンパイルエラーは番号の順、例外は型の名前(最後の `.` より後)の順に並べる(探しやすいように)。
+ * @param {readonly import('../data/error-guide.mjs').ErrorGuideEntry[]} [entries]
+ * @returns {{ compile: ListedGuide[], runtime: ListedGuide[] }}
+ */
+export function errorGuideList(entries = errorGuide) {
+  const key = (/** @type {{ id: string }} */ { id }) => id.slice(id.lastIndexOf('.') + 1);
+  /** @param {import('../data/error-guide.mjs').ErrorGuideEntry} entry @returns {ListedGuide} */
+  const row = (entry) => ({
+    ...guideContent(entry, [], undefined),
+    kind: isRuntimeEntry(entry) ? 'runtime' : 'compile',
+    anchor: errorAnchor(entry.id),
+    english: entry.english,
+    learn: entry.learn,
+    section: entry.section,
+  });
+  const sorted = [...entries].sort((a, b) => key(a).localeCompare(key(b), 'en'));
+  return {
+    compile: sorted.filter((entry) => !isRuntimeEntry(entry)).map(row),
+    runtime: sorted.filter(isRuntimeEntry).map(row),
+  };
+}
+
 /** 止まった行を伝える 1 文。 @param {number} line */
 export function stoppedAtText(line) {
   return `${line} 行目で止まりました。`;

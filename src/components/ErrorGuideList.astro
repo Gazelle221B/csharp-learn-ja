@@ -1,0 +1,168 @@
+---
+// リファレンスの「エラーの読み方の一覧」の本体。中身は src/data/error-guide.mjs の表そのもの(手で写さない)。
+// 1 件ごとに「画面に出る英語の文 → すぐ下に出る日本語の 1 文」の図を描き、その下に「まず確かめる所」と学ぶページを置く。
+import { getEntry, render } from 'astro:content';
+import { errorGuideList, splitCode } from '../lib/error-guide.mjs';
+import { pageHref } from '../lib/page-href';
+
+interface Props {
+  kind: 'compile' | 'runtime';
+}
+
+const { kind } = Astro.props;
+const rows = errorGuideList()[kind];
+
+// 学ぶページの題名と、`section` の見出しの位置。見出しが見つからなければページだけを開く。
+const learnTargets = await Promise.all(rows.map(async ({ learn, section }) => {
+  const entry = await getEntry('docs', learn);
+  if (!entry) throw new Error(`エラーの一覧: 学ぶページ ${learn} がありません。`);
+  const { headings } = await render(entry);
+  const slug = headings.find(({ text }) => text === section)?.slug;
+  return { title: entry.data.title, href: pageHref(learn) + (slug ? `#${slug}` : '') };
+}));
+
+// コンパイルエラーは「コンパイル診断」の欄、例外は「標準エラー・実行時例外」の欄に出る形で見せる
+const shownLine = (id: string, english: string) => kind === 'compile' ? `エラー ${id} — ${english}` : `${id}: ${english}`;
+const where = kind === 'compile' ? '「コンパイル診断」に出る英語の文' : '「標準エラー・実行時例外」に出る英語の文';
+---
+
+<div class="error-list" data-error-list={kind}>
+  {rows.map(({ id, anchor, english, means, checks, section }, index) => (
+    <section class="error-entry" aria-labelledby={anchor} data-error-entry={id}>
+      <h3 id={anchor}><code>{id}</code></h3>
+      <figure class="viz-figure error-reading not-content">
+        <div class="error-reading-screen">
+          <span class="error-reading-tag">{where}</span>
+          <code class="error-reading-english" lang="en">{shownLine(id, english)}</code>
+        </div>
+        <svg class="error-reading-arrow" viewBox="0 0 24 20" aria-hidden="true" focusable="false">
+          <path d="M12 1 V15 M5 9 L12 16 L19 9" />
+        </svg>
+        <div class="error-reading-means">
+          <span class="error-reading-tag">すぐ下に出る日本語</span>
+          <span class="error-reading-text" data-error-means>
+            {splitCode(means).map((part) => part.code ? <code>{part.text}</code> : part.text)}
+          </span>
+        </div>
+      </figure>
+      <p class="error-entry-label">まず確かめる所</p>
+      <ul>
+        {checks.map((check) => (
+          <li>{splitCode(check).map((part) => part.code ? <code>{part.text}</code> : part.text)}</li>
+        ))}
+      </ul>
+      <p class="error-entry-label">学ぶページ</p>
+      <p class="error-entry-learn"><a href={learnTargets[index].href} data-error-learn>「{learnTargets[index].title}」の「{section}」</a></p>
+    </section>
+  ))}
+</div>
+
+<style>
+  .error-list {
+    --error-screen: var(--sl-color-gray-3);
+    --error-means: var(--sl-color-accent);
+  }
+
+  .error-entry {
+    margin-block: 1.75rem 0;
+    scroll-margin-block-start: 1rem;
+  }
+
+  .error-entry h3 {
+    margin-block-end: .5rem;
+    overflow-wrap: anywhere;
+  }
+
+  .error-entry h3 code {
+    padding: 0;
+    background: transparent;
+    font-size: inherit;
+  }
+
+  .error-reading {
+    display: grid;
+    justify-items: stretch;
+    gap: 0;
+    margin: .5rem 0 .75rem;
+    min-inline-size: 0;
+  }
+
+  .error-reading-screen,
+  .error-reading-means {
+    display: grid;
+    gap: .35rem;
+    min-inline-size: 0;
+    padding: .6rem .75rem .7rem;
+    border: 1px solid var(--error-tone);
+    border-radius: .5rem;
+    background: color-mix(in srgb, var(--error-tone) 9%, var(--sl-color-bg));
+    color: var(--sl-color-text);
+  }
+
+  .error-reading-screen { --error-tone: var(--error-screen); }
+  .error-reading-means { --error-tone: var(--error-means); }
+
+  .error-reading-tag {
+    color: var(--sl-color-gray-2);
+    font-size: max(.875rem, 14px);
+    font-weight: 600;
+    line-height: 1.5;
+  }
+
+  .error-reading-english {
+    padding: 0;
+    background: transparent;
+    font-size: max(.875rem, 14px);
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .error-reading-text {
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+  }
+
+  .error-reading-arrow {
+    justify-self: center;
+    inline-size: 1.5rem;
+    block-size: 1.25rem;
+    margin-block: .2rem;
+    fill: none;
+    stroke: var(--sl-color-gray-2);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .error-entry-label {
+    margin-block: .75rem .25rem;
+    font-weight: 600;
+  }
+
+  .error-entry ul {
+    margin-block-start: .25rem;
+  }
+
+  .error-entry li {
+    overflow-wrap: anywhere;
+  }
+
+  .error-entry-learn {
+    margin-block: 0;
+  }
+
+  /* 押せる所は 48px 以上(docs/UIUX.md)。題名が長いと 2 行になる */
+  .error-entry-learn a {
+    display: inline-block;
+    min-block-size: 48px;
+    max-inline-size: 100%;
+    padding-block: .65rem;
+    overflow-wrap: anywhere;
+  }
+
+  .error-entry-learn a:focus-visible {
+    outline: 2px solid var(--sl-color-accent);
+    outline-offset: 2px;
+  }
+</style>

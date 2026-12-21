@@ -1,0 +1,43 @@
+---
+title: エラーの読み方の一覧
+description: 「実行」や「採点」で出るエラーの番号と英語の文から、日本語の意味、まず確かめる所、学ぶページを探せます。
+tldr:
+  - '🎯 エラーの番号や英語の文から意味を調べられる！'
+  - '💡 CS0103 のような番号で探すと早い'
+  - '⚠️ エラーが 2 つ以上なら 1 つ目から直す'
+prev: false
+next: false
+sidebar:
+  order: 5
+---
+import { Viz } from '../../../components';
+import ConceptDiagram from '../../../components/ConceptDiagram.astro';
+import ErrorGuideList from '../../../components/ErrorGuideList.astro';
+import { errorLineMap, runtimeFlow } from '../../../viz/reference/error-diagrams';
+
+「実行」や「採点」を押して出るエラーの文は、英語のまま出ます。
+このページには、教材の中で日本語の補足が付くエラーを、すべて載せています。
+`CS0103` のような番号か、英語の文の一部で探せます。英語の文の `…` の所には、名前や値が入ります。
+
+<Viz id="step-diagram" props={errorLineMap} caption="エラーの 1 行は、場所、番号、英語の文の順に読みます。すぐ下には日本語の 1 文が出ます。" />
+
+ここに載せた問いは、どのページで読んでも分かる言葉だけで書いています。
+教材のページで同じエラーが出たときは、そのページまでに学んだ内容に合わせて、問いが増えることがあります。
+
+## コンパイルエラー
+
+実行する前に、書き方の誤りが見つかったときに出ます。
+「コンパイル診断」の欄に、`3 行 5 列・エラー CS0103 — …` の形で出ます。番号の小さい順に並べています。
+
+<ErrorGuideList kind="compile" />
+
+## 実行時の例外
+
+書き方は正しくても、動かしている途中で先へ進めなくなったときに出ます。
+「標準エラー・実行時例外」の欄に、`System.FormatException: …` の形で出ます。止まった行が分かれば、それも出ます。
+
+<ConceptDiagram diagram={runtimeFlow} />
+
+名前の最後の部分（`FormatException` など）の、アルファベット順に並べています。
+
+<ErrorGuideList kind="runtime" />

@@ -1,7 +1,7 @@
 /**
  * 代表ページの読みやすさと操作しやすさを、Chromium で実測します。
  *
- *   node tools/verify-readability.mjs [--root <dist>] [--report <file.json>] [--observe] [--workshops | --all]
+ *   node tools/verify-readability.mjs [--root <dist>] [--report <file.json>] [--observe] [--workshops | --all | --page <route> ...]
  *
  * 既定では、基準から外れた箇所があると終了コード 1 になります。
  * --observe は記録だけを行い、基準から外れていても 0 で終わります。
@@ -49,6 +49,7 @@ export function workshopPages() {
     { route: 'expert/', label: 'エキスパートコース', targets: ['[data-tier-next]', '[data-lesson-map] a'] },
     { route: 'drill/', label: '毎日5問の C#', targets: ['[data-drill-start]', '[data-placement]', '[data-drill-map] summary'] },
     { route: 'glossary/', label: '用語集', targets: ['[data-glossary-filter]', '[data-glossary-page]'] },
+    { route: 'reference/errors/', label: 'エラーの読み方の一覧', targets: ['[data-error-learn]'] },
     lesson('oop/08-generics', 'ジェネリック'),
     lesson('oop/09-namespaces', '名前空間'),
     lesson('types/03-nullable', 'null 許容型'),
@@ -442,18 +443,25 @@ export function exitCode(report, { observe = false } = {}) {
 
 async function main() {
   const { values } = parseArgs({
-    options: { root: { type: 'string' }, report: { type: 'string' }, observe: { type: 'boolean' }, workshops: { type: 'boolean' }, all: { type: 'boolean' }, help: { type: 'boolean' } },
+    options: { root: { type: 'string' }, report: { type: 'string' }, observe: { type: 'boolean' }, workshops: { type: 'boolean' }, all: { type: 'boolean' },
+      page: { type: 'string', multiple: true }, help: { type: 'boolean' } },
   });
   if (values.help) {
-    console.log('node tools/verify-readability.mjs [--root <dist>] [--report <file.json>] [--observe] [--workshops | --all]');
+    console.log('node tools/verify-readability.mjs [--root <dist>] [--report <file.json>] [--observe] [--workshops | --all | --page <route> ...]');
     return;
   }
   const root = path.resolve(values.root ?? path.join(projectRoot, 'dist'));
   await access(path.join(root, 'index.html')).catch(() => {
     throw new Error(`${root} に index.html がありません。先に npm run build を実行するか、--root を確認してください。`);
   });
-  if (values.all && values.workshops) throw new Error('--all と --workshops はどちらか一方を指定してください。');
-  const selected = values.all ? selectSitePages(await collectPages(root)) : values.workshops ? workshopPages() : pages;
+  if ([values.all, values.workshops, values.page].filter(Boolean).length > 1) {
+    throw new Error('--all・--workshops・--page はどれか 1 つを指定してください。');
+  }
+  // --page は、変えたページだけを測る(例: --page reference/errors/)。拡張検査と同じ測る部品を使う
+  const selected = values.all ? selectSitePages(await collectPages(root))
+    : values.workshops ? workshopPages()
+      : values.page ? selectSitePages(values.page.map((route) => route.replace(/^\/+/, '').replace(/\/*$/, '/')))
+        : pages;
   const total = variants.length * selected.length;
   let done = 0;
   const started = performance.now();
