@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync } from 'node:fs';
-import { join, sep } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseFrontmatter } from 'astro/markdown';
 import { slug as githubSlug } from 'github-slugger';
@@ -38,14 +38,26 @@ export function docsEntryId(filePath, data) {
 /** The same docs entries Astro reads, so the courses count the pages the site shows. */
 export function loadEntries(projectRoot = root) {
   const docs = join(projectRoot, 'src/content/docs');
-  return readdirSync(docs, { recursive: true, encoding: 'utf8' })
-    .map((file) => file.split(sep).join('/'))
+  return readdirSync(docs, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => relative(docs, join(entry.parentPath, entry.name)).split(sep).join('/'))
     .filter(isDocsEntry)
     .map((filePath) => {
       const { frontmatter: data, content: body } = parseFrontmatter(readFileSync(join(docs, filePath), 'utf8'));
       return { id: docsEntryId(filePath, data), filePath, data, body };
     })
     .filter(({ data }) => !data.draft);
+}
+
+/**
+ * Gives each lesson the id Astro uses for the same file, so the courses read the body of the
+ * page they list. A lesson whose file the site does not publish is left out.
+ * @param {Record<string, any[]>} ordered from loadLessons @param {{ id: string, filePath: string }[]} entries
+ */
+export function keyLessonsByEntry(ordered, entries) {
+  const ids = new Map(entries.map(({ id, filePath }) => [`src/content/docs/${filePath}`, id]));
+  return Object.fromEntries(Object.entries(ordered).map(([track, pages]) => [track,
+    pages.flatMap((page) => (ids.has(page.file) ? [{ ...page, slug: ids.get(page.file) }] : []))]));
 }
 
 /**
@@ -137,7 +149,7 @@ function main(args) {
   const columns = buildProgressColumns(entries, ({ id }) => id);
   const minutes = new Map(entries.flatMap(({ id, data }) =>
     typeof data.module?.minutes === 'number' ? [[id, data.module.minutes]] : []));
-  const report = checkTiers({ columns, ordered: loadLessons(), minutes });
+  const report = checkTiers({ columns, ordered: keyLessonsByEntry(loadLessons(), entries), minutes });
   process.stdout.write(args.includes('--json') ? JSON.stringify(report, null, 2) + '\n' : renderTierReport(report));
   if (report.errors.length || report.findings.length) process.exitCode = 1;
 }

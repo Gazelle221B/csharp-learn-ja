@@ -7,7 +7,7 @@ import { tiers } from '../src/data/tiers.mjs';
 import { buildProgressColumns } from '../src/lib/reading-order.mjs';
 import { tierNextStep, tierPages, tierSteps, validateTiers } from '../src/lib/tier-model.mjs';
 import { parseLesson } from './concept-sources.mjs';
-import { checkTiers, docsEntryId, isDocsEntry, loadEntries, renderTierReport, tierConceptStatus } from './check-tiers.mjs';
+import { checkTiers, docsEntryId, isDocsEntry, keyLessonsByEntry, loadEntries, renderTierReport, tierConceptStatus } from './check-tiers.mjs';
 
 function lesson(slug, body = '') {
   const file = 'src/content/docs/' + slug + '.mdx';
@@ -152,5 +152,33 @@ test('docs/CURRICULUM.md shows the same courses, counts and steps as the data', 
       assert.deepEqual(names, 'path' in step ? [step.path] : step.pages, `${tier.title} ${index + 1}`);
       assert.equal(Number(count), steps[index].pages.length, `${tier.title} ${index + 1} の回`);
     });
+  }
+});
+
+test('lessons are read under the id Astro gives the same file, so a slug in frontmatter cannot hide a page', () => {
+  const ordered = { paths: [
+    { slug: 'oop/01-a', file: 'src/content/docs/oop/01-a.mdx' },
+    { slug: 'oop/02-b', file: 'src/content/docs/oop/02-b.mdx' },
+    { slug: 'oop/_03-c', file: 'src/content/docs/oop/_03-c.mdx' },
+  ] };
+  const entries = [
+    { id: 'oop/02-b', filePath: 'oop/01-a.mdx' },
+    { id: 'oop/01-a', filePath: 'oop/02-b.mdx' },
+  ];
+  assert.deepEqual(keyLessonsByEntry(ordered, entries).paths.map(({ slug, file }) => [slug, file]), [
+    ['oop/02-b', 'src/content/docs/oop/01-a.mdx'],
+    ['oop/01-a', 'src/content/docs/oop/02-b.mdx'],
+  ]);
+});
+
+test('a folder whose name ends in .md is not read as a page', () => {
+  const projectRoot = mkdtempSync(join(tmpdir(), 'check-tiers-'));
+  try {
+    const absolute = join(projectRoot, 'src/content/docs/oop/12-assets.md');
+    mkdirSync(absolute, { recursive: true });
+    writeFileSync(join(projectRoot, 'src/content/docs/oop/01-a.mdx'), '---\ntitle: 例\n---\n');
+    assert.deepEqual(loadEntries(projectRoot).map(({ id }) => id), ['oop/01-a']);
+  } finally {
+    rmSync(projectRoot, { recursive: true, force: true });
   }
 });
