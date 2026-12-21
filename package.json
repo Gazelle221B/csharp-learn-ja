@@ -13,6 +13,7 @@
     "check": "astro check",
     "test": "node --test && node tools/check-visuals.mjs",
     "check:concepts": "node tools/check-concepts.mjs",
+    "check:tiers": "node tools/check-tiers.mjs",
     "verify": "node tools/verify-code.mjs",
     "verify:rewrite": "node tools/verify-rewrite.mjs",
     "verify:rewrite-ui": "node tools/verify-rewrite-ui.mjs",
