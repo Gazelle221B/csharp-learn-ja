@@ -6,7 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { parseFrontmatter } from 'astro/markdown';
 import { errorGuide } from '../data/error-guide.mjs';
 import {
-  chooseErrorGuide, chooseGuide, chooseRuntimeGuide, guideAfterPages, guideLearnPages, learnLink, splitCode, stoppedAtText,
+  chooseErrorGuide, chooseGuide, chooseRuntimeGuide, guideLearnPages, guideReachPages, learnCandidates, learnLink, splitCode,
+  stoppedAtText,
 } from './error-guide.mjs';
 import { firstOnPage, guideAnchors, reachedGuidePages } from './error-guide-pages.mjs';
 import { combineVariantRuns } from './grading.mjs';
@@ -59,7 +60,7 @@ test('表: 問いは 3 つまで、文は閉じている', () => {
 test('表: learn・after・from・later のページが実在する', () => {
   for (const { id, learn, checks, later } of errorGuide) {
     assert.ok(pageIds.has(learn), `${id} の learn ${learn} がありません`);
-    if (later) assert.ok(pageIds.has(later.learn), `${id} の later ${later.learn} がありません`);
+    for (const { learn: page } of later ?? []) assert.ok(pageIds.has(page), `${id} の later ${page} がありません`);
     for (const { after, from } of checks) {
       if (after) assert.ok(pageIds.has(after), `${id} の after ${after} がありません`);
       if (from) assert.ok(pageIds.has(from), `${id} の from ${from} がありません`);
@@ -85,16 +86,26 @@ test('表: section は learn のページの見出しにある(later も)', () =
   for (const { id, learn, section, later } of errorGuide) {
     assert.ok(typeof section === 'string' && section, id);
     assert.ok(headingTexts(learn).includes(section), `${id} の section「${section}」が ${learn} の見出しにありません`);
-    if (later) {
-      assert.ok(headingTexts(later.learn).includes(later.section), `${id} の later.section「${later.section}」が ${later.learn} の見出しにありません`);
+    for (const { learn: page, section: heading } of later ?? []) {
+      assert.ok(headingTexts(page).includes(heading), `${id} の later の section「${heading}」が ${page} の見出しにありません`);
     }
   }
 });
 
-test('表: later の学ぶページは、読む順で learn より後', () => {
+test('表: later の学ぶページは、読む順で learn より後(message 付きは learn と同じでもよい)', () => {
   const order = readingOrder(entries).map(({ id }) => id);
-  for (const { id, learn, later } of errorGuide) {
-    if (later) assert.ok(order.indexOf(learn) < order.indexOf(later.learn), id);
+  for (const { id, learn, later = [] } of errorGuide) {
+    assert.ok(Array.isArray(later), id);
+    for (const candidate of later) {
+      if (candidate.message === undefined) {
+        assert.ok(order.indexOf(learn) < order.indexOf(candidate.learn), `${id} の later ${candidate.learn}`);
+        assert.equal(candidate.sample, undefined, `${id}: sample は message 付きの候補にだけ書く`);
+      } else {
+        // 例外の文で選ぶ候補は、その文が出るコードを持つ(verify:browser で文を確かめる)
+        assert.ok(order.indexOf(learn) <= order.indexOf(candidate.learn), `${id} の later ${candidate.learn}`);
+        assert.ok(candidate.message.trim() && candidate.sample?.trim(), id);
+      }
+    }
   }
 });
 
@@ -142,9 +153,9 @@ test('表: CS0117 と CS7036 の前提なしの問いは、英語の文の名前
   assert.ok(errorGuide.find((entry) => entry.id === 'CS7036').checks.some(({ text, after }) => !after && text.includes('必要な値')));
 });
 
-test('表: after のページは読む順が決まる学習パスにある(コースでは出せない)', () => {
+test('表: after・from・学ぶページは読む順が決まる学習パスにある(コースでは出せない)', () => {
   const ordered = new Set(readingOrder(entries).map(({ id }) => id));
-  for (const page of guideAfterPages) {
+  for (const page of guideReachPages) {
     assert.ok(ordered.has(page), `${page} は読む順にありません`);
     assert.equal(readingTrack(page), 'path', page);
   }
@@ -162,7 +173,7 @@ test('表: 03-hello-world の説明表と同じ言い回しを使う', () => {
 });
 
 test('選ぶ: 1 件目のエラーだけを番号で引く', () => {
-  const chosen = chooseErrorGuide([error('CS0103'), error('CS1002', 2)]);
+  const chosen = chooseErrorGuide([error('CS0103'), error('CS1002', 2)], [], 'get-started/03-hello-world');
   assert.equal(chosen?.id, 'CS0103');
   assert.equal(chosen.index, 0);
   assert.equal(chosen.more, true);
@@ -192,13 +203,14 @@ test('選ぶ: after 付きの問いは、着いたページの分だけ出す', 
   const after = chooseErrorGuide([error('CS0103')], ['get-started/04-variables-and-types']);
   assert.equal(after.checks.length, 3);
   assert.equal(chooseErrorGuide([error('CS0165')]).checks.length, 1);
-  assert.equal(chooseErrorGuide([error('CS0103')]).section, 'よくあるコンパイルエラー');
+  assert.equal(chooseErrorGuide([error('CS0103')], [], 'get-started/03-hello-world').section, 'よくあるコンパイルエラー');
 });
 
-test('読む順: 学習パスでは、そのページより前に読み終えた after だけ(学ぶページ自身では出さない)', () => {
+test('読む順: 学習パスでは、そのページより前に読み終えたページだけ(学ぶページ自身では出さない)', () => {
   assert.deepEqual(reachedGuidePages(entries, 'get-started/03-hello-world'), []);
-  assert.deepEqual(reachedGuidePages(entries, 'get-started/04-variables-and-types'), []);
-  assert.deepEqual(reachedGuidePages(entries, 'get-started/05-strings'), ['get-started/04-variables-and-types']);
+  assert.deepEqual(reachedGuidePages(entries, 'get-started/04-variables-and-types'), ['get-started/03-hello-world']);
+  assert.deepEqual(new Set(reachedGuidePages(entries, 'get-started/05-strings')),
+    new Set(['get-started/03-hello-world', 'get-started/04-variables-and-types']));
   const methods = reachedGuidePages(entries, 'control-flow/06-methods');
   assert.ok(!methods.includes('control-flow/06-methods'));
   assert.ok(methods.includes('control-flow/01-if'));
@@ -207,14 +219,14 @@ test('読む順: 学習パスでは、そのページより前に読み終えた
   const order = readingOrder(entries).map(({ id }) => id);
   const namespaces = order.indexOf('oop/09-namespaces');
   assert.deepEqual(new Set(reachedGuidePages(entries, 'oop/09-namespaces')),
-    new Set(guideAfterPages.filter((id) => order.indexOf(id) < namespaces)));
+    new Set(guideReachPages.filter((id) => order.indexOf(id) < namespaces)));
   assert.ok(!reachedGuidePages(entries, 'oop/09-namespaces').includes('types/03-nullable'));
 });
 
 test('読む順: Unity は学習パスを読み終えた前提', () => {
   const unity = readingOrder(entries).find(({ id }) => readingTrack(id) === 'unity');
   assert.ok(unity);
-  assert.deepEqual(new Set(reachedGuidePages(entries, unity.id)), new Set(guideAfterPages));
+  assert.deepEqual(new Set(reachedGuidePages(entries, unity.id)), new Set(guideReachPages));
 });
 
 test('読む順: コース・リファレンス・毎日5問・不明なページでは after を出さない', () => {
@@ -254,8 +266,9 @@ test('見出しの位置: 今いるページを学ぶページにする補足の
   // (ここでは見出しの文字を位置の代わりにする。生成された HTML の id は verify:browser -- --error-guide で確かめる)
   for (const page of guideLearnPages) {
     const anchors = guideAnchors(page, headingTexts(page).map((text) => ({ text, slug: text })));
-    for (const { id, learn, section, later } of errorGuide) {
-      for (const link of later ? [{ learn, section }, later] : [{ learn, section }]) {
+    for (const entry of errorGuide) {
+      const { id } = entry;
+      for (const link of learnCandidates(entry)) {
         if (link.learn === page) assert.deepEqual(learnLink(link, page, anchors), { anchor: link.section, section: link.section }, id);
       }
     }
@@ -264,7 +277,7 @@ test('見出しの位置: 今いるページを学ぶページにする補足の
 
 test('学ぶページの一覧は、表の learn と later を重ねずに持つ', () => {
   assert.deepEqual(new Set(guideLearnPages),
-    new Set(errorGuide.flatMap(({ learn, later }) => later ? [learn, later.learn] : [learn])));
+    new Set(errorGuide.flatMap(({ learn, later = [] }) => [learn, ...later.map((candidate) => candidate.learn)])));
   assert.equal(new Set(guideLearnPages).size, guideLearnPages.length);
 });
 
@@ -375,8 +388,14 @@ test('例外を選ぶ: after 付きの問いは、着いたページの分だけ
   assert.equal(chooseRuntimeGuide(queue, ['control-flow/05-collections', 'types/03-nullable']).checks.length, 3);
 });
 
-/** 学習パスのそのページで出す補足。 */
-const guideOn = (page, type) => chooseRuntimeGuide(stopped(type, 1), reachedGuidePages(entries, page), page);
+/** 学習パスのそのページで出す補足。`message` は止まった例外の文。 */
+const guideOn = (page, type, message = undefined) => chooseRuntimeGuide(
+  { exception: { type, line: 1, ...(message !== undefined && { message }) } }, reachedGuidePages(entries, page), page);
+/** 学習パスのそのページで出す、コンパイルエラーの補足。 */
+const compileOn = (page, id) => chooseErrorGuide([error(id)], reachedGuidePages(entries, page), page);
+const isRuntime = (id) => !/^CS\d{4}$/.test(id);
+const formatMessage = 'Format specifier was invalid.';
+const course = entries.find(({ id }) => readingTrack(id) === 'course' && id !== 'course');
 
 test('書式の例外: 「文字列」では書式の問いと書式の見出し、「型変換」から先では Parse の問いと Parse の見出し', () => {
   const strings = guideOn('get-started/05-strings', 'System.FormatException');
@@ -387,14 +406,32 @@ test('書式の例外: 「文字列」では書式の問いと書式の見出し
   // 「文字列」のページでは、まだ読んでいない「型変換」へ送らない
   assert.notEqual(strings.learn, 'get-started/07-type-conversion');
   for (const page of ['get-started/07-type-conversion', 'control-flow/01-if']) {
-    const later = guideOn(page, 'System.FormatException');
+    const later = guideOn(page, 'System.FormatException', "The input string 'abc' was not in a correct format.");
     assert.equal(later.learn, 'get-started/07-type-conversion', page);
     assert.equal(later.section, '文字列を数値に変える', page);
     assert.equal(later.checks.length, 3, page);
+    // 文が分からなくても(古いランナーなど)、着いたページの見出しへ送る
+    assert.equal(guideOn(page, 'System.FormatException').learn, 'get-started/07-type-conversion', page);
   }
-  // コースのページでは、前提なしの問いだけ
-  const course = entries.find(({ id }) => readingTrack(id) === 'course' && id !== 'course');
-  assert.equal(guideOn(course.id, 'System.FormatException').checks.length, 1);
+  // コースのページでは、前提なしの問いだけで、読む順が決まらないのでリンクも出さない
+  const onCourse = guideOn(course.id, 'System.FormatException');
+  assert.equal(onCourse.checks.length, 1);
+  assert.equal(onCourse.learn, undefined);
+});
+
+test('書式の例外: 書式のつづりの誤り(例外の文で分かる)は、「型変換」から先でも「文字列」の書式の見出しへ送る', () => {
+  // 例: 「型変換」のページで Console.WriteLine($"{number:Q}");
+  for (const page of ['get-started/05-strings', 'get-started/07-type-conversion', 'control-flow/01-if']) {
+    const format = guideOn(page, 'System.FormatException', formatMessage);
+    assert.equal(format.learn, 'get-started/05-strings', page);
+    assert.equal(format.section, '文字列補間と書式指定', page);
+    assert.ok(format.checks.some((text) => text.includes('書式')), page);
+  }
+  // 「文字列」より前のページでは、文が合ってもまだ読んでいない「文字列」へ送らない
+  assert.equal(guideOn('get-started/04-variables-and-types', 'System.FormatException', formatMessage).learn, undefined);
+  // 文は全部が同じときだけ(一部が同じ別の文では替えない)
+  assert.equal(guideOn('get-started/07-type-conversion', 'System.FormatException', `${formatMessage} x`).learn,
+    'get-started/07-type-conversion');
 });
 
 test('範囲の外の例外: 「文字列」では Substring の始めの位置と長さを見る問いが出る', () => {
@@ -402,7 +439,9 @@ test('範囲の外の例外: 「文字列」では Substring の始めの位置�
   assert.equal(strings.learn, 'get-started/05-strings');
   assert.equal(strings.section, 'よく使うメソッド');
   assert.equal(strings.checks.length, 2);
-  assert.ok(strings.checks.some((text) => text.includes('Substring') && text.includes('始めの位置') && text.includes('長さ')));
+  // "Hello".Substring(4, 2) のように、始めの位置と長さがそれぞれ範囲の中でも、残りの文字が足りなければ止まる
+  const substring = strings.checks.find((text) => text.includes('Substring'));
+  assert.ok(substring && substring.includes('始めの位置') && substring.includes('長さ') && substring.includes('残って'), substring);
   // 「文字列」より前のページ、どのページでも出る問いには、まだ学んでいない `[ ]` やリストを使わない
   for (const text of guideOn('get-started/04-variables-and-types', 'System.ArgumentOutOfRangeException').checks) {
     assert.ok(!text.includes('[ ]') && !text.includes('Substring') && !text.includes('リスト'), text);
@@ -413,13 +452,93 @@ test('範囲の外の例外: 「文字列」では Substring の始めの位置�
   assert.equal(lists.checks.length, 3);
 });
 
+test('番号の範囲の外: 「文字列」では文字列の番号の見出し、「配列」から先では配列の見出し', () => {
+  // 例: 「文字列」のページで string word = "Hello"; Console.WriteLine(word[5]);
+  const strings = guideOn('get-started/05-strings', 'System.IndexOutOfRangeException');
+  assert.equal(strings.learn, 'get-started/05-strings');
+  assert.equal(strings.section, '文字列は不変');
+  assert.equal(guideOn('get-started/07-type-conversion', 'System.IndexOutOfRangeException').learn, 'get-started/05-strings');
+  for (const page of ['control-flow/04-arrays', 'control-flow/05-collections']) {
+    const arrays = guideOn(page, 'System.IndexOutOfRangeException');
+    assert.equal(arrays.learn, 'control-flow/04-arrays', page);
+    assert.equal(arrays.section, '配列の宣言と初期化', page);
+  }
+});
+
+test('状態の例外: 「コレクション」では Queue と Stack の見出し、「例外」から先では例外の見出し', () => {
+  // 例: 「コレクション」のページで空の Queue<int> から Dequeue()
+  const collections = guideOn('control-flow/05-collections', 'System.InvalidOperationException');
+  assert.equal(collections.learn, 'control-flow/05-collections');
+  assert.equal(collections.section, 'Queue<T> と Stack<T>');
+  // foreach の途中で足す・消す話は、このページで学ぶ
+  assert.ok(collections.checks.some((text) => text.includes('foreach')));
+  assert.ok(!collections.checks.some((text) => text.includes('Value')));
+  const exceptions = guideOn('control-flow/07-exceptions', 'System.InvalidOperationException');
+  assert.equal(exceptions.learn, 'control-flow/07-exceptions');
+  assert.equal(exceptions.section, '状態に合う例外を選ぶ');
+  // 「コレクション」より前では、まだ読んでいないページへ送らない
+  assert.equal(guideOn('control-flow/04-arrays', 'System.InvalidOperationException').learn, undefined);
+});
+
 test('from の問いは学ぶページの中から、after の問いはそのページを読み終えてから出す', () => {
   // 03 の CS0103 の after(04)は 04 の中ではまだ出さない
-  assert.equal(chooseErrorGuide([error('CS0103')], reachedGuidePages(entries, 'get-started/04-variables-and-types'),
-    'get-started/04-variables-and-types').checks.length, 2);
-  // 「文字列」より前では、from が「文字列」の問いは出さない
+  assert.equal(compileOn('get-started/04-variables-and-types', 'CS0103').checks.length, 2);
+  // 「文字列」より前では、from が「文字列」の問いは出さず、まだ読んでいない「文字列」へも送らない
   assert.equal(guideOn('get-started/04-variables-and-types', 'System.FormatException').checks.length, 1);
-  assert.equal(guideOn('get-started/04-variables-and-types', 'System.FormatException').learn, 'get-started/05-strings');
+  assert.equal(guideOn('get-started/04-variables-and-types', 'System.FormatException').learn, undefined);
+});
+
+test('リンク: 学ぶページより前のページと、読む順が決まらないページでは出さない', () => {
+  // null を学ぶページより前で、null の例外で止まっても、まだ読んでいない「null 許容」へ送らない
+  assert.equal(guideOn('get-started/04-variables-and-types', 'System.NullReferenceException').learn, undefined);
+  assert.equal(guideOn('types/03-nullable', 'System.NullReferenceException').learn, 'types/03-nullable');
+  assert.equal(compileOn('get-started/03-hello-world', 'CS1503').learn, undefined);
+  assert.equal(compileOn('get-started/07-type-conversion', 'CS1503').learn, 'get-started/07-type-conversion');
+  for (const page of [course.id, 'reference/keywords', 'drill', undefined]) {
+    assert.equal(compileOn(page, 'CS0103').learn, undefined, String(page));
+    assert.equal(guideOn(page, 'System.FormatException', formatMessage).learn, undefined, String(page));
+  }
+  // 学ぶページが無ければ、リンクの行き先も無い
+  assert.equal(learnLink({}, 'get-started/03-hello-world', {}), null);
+});
+
+/** その行で、止まった例外の文の出方(候補の message と、どれでもない文)ごとの補足。 */
+function guidesOn(entry, page) {
+  if (!isRuntime(entry.id)) return [compileOn(page, entry.id)];
+  const messages = [undefined, ...learnCandidates(entry).flatMap(({ message }) => message === undefined ? [] : [message])];
+  return messages.map((message) => guideOn(page, entry.id, message));
+}
+
+test('リンク: どの行も、読む順でまだ着いていないページへは送らない(学習パスと Unity の全ページ)', () => {
+  const pages = readingOrder(entries).map(({ id }) => id).filter((id) => readingTrack(id) !== 'course');
+  for (const page of pages) {
+    const reached = new Set(reachedGuidePages(entries, page));
+    for (const entry of errorGuide) {
+      for (const guide of guidesOn(entry, page)) {
+        if (guide.learn === undefined) continue;
+        assert.ok(guide.learn === page || reached.has(guide.learn), `${entry.id} が ${page} から ${guide.learn} へ送る`);
+        assert.ok(learnCandidates(entry).some(({ learn, section }) => learn === guide.learn && section === guide.section), entry.id);
+      }
+    }
+  }
+});
+
+test('リンク: その例外に出会うページ(学ぶページ・after・from)では先のページへ送らず、学ぶページでは必ず送る', () => {
+  const order = readingOrder(entries).map(({ id }) => id);
+  for (const entry of errorGuide) {
+    const learnPages = new Set(learnCandidates(entry).map(({ learn }) => learn));
+    const meet = new Set([...learnPages, ...entry.checks.flatMap(({ after, from }) => [after, from].filter((page) => page !== undefined))]);
+    for (const page of meet) {
+      for (const guide of guidesOn(entry, page)) {
+        // 例: CS0029 は after の「変数と型」(learn の「型変換」より前)で出会う。そこではリンクを出さない
+        if (!learnPages.has(page) && guide.learn === undefined) continue;
+        assert.ok(guide.learn, `${entry.id} が学ぶページ ${page} でリンクを出さない`);
+        assert.ok(order.indexOf(guide.learn) <= order.indexOf(page), `${entry.id} が ${page} から先の ${guide.learn} へ送る`);
+      }
+    }
+  }
+  // 学ぶページより前で出会う例: まだ読んでいない「型変換」へは送らない
+  assert.equal(compileOn('get-started/04-variables-and-types', 'CS0029').learn, undefined);
 });
 
 test('止まった行の 1 文', () => {

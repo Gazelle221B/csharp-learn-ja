@@ -2,26 +2,37 @@ import { errorGuide } from '../data/error-guide.mjs';
 
 /**
  * @typedef {{ severity: 'error' | 'warning', id: string }} Diagnostic
- * @typedef {{ type: string, line?: number }} StoppedBy ランナーが返す、実行を止めた例外
- * @typedef {{ id: string, means: string, checks: string[], learn: string, section: string }} GuideContent
+ * @typedef {{ type: string, line?: number, message?: string }} StoppedBy ランナーが返す、実行を止めた例外
+ * @typedef {{ id: string, means: string, checks: string[], learn?: string, section?: string }} GuideContent
+ *   `learn` と `section` は、読む順で着いた学ぶページが無ければ無い(リンクを出さない)。
  * @typedef {GuideContent & { kind: 'compile', index: number, more: boolean }} ChosenGuide
  * @typedef {GuideContent & { kind: 'runtime', line?: number }} RuntimeGuide
  * @typedef {{ page: string } | { anchor: string, section: string }} LearnLink
+ * @typedef {import('../data/error-guide.mjs').LaterLearn} LearnCandidate
  */
 
 const byId = new Map(errorGuide.map((entry) => [entry.id, entry]));
 
 /**
- * 読む順で着いたかを調べるページ: 問いの `after` と `from`、`later` の学ぶページ。
+ * 表の 1 行の学ぶページの候補を、選ぶ順に並べる: `later` を上から、最後に `learn`。
+ * @param {Pick<import('../data/error-guide.mjs').ErrorGuideEntry, 'learn' | 'section' | 'later'>} entry
+ * @returns {LearnCandidate[]}
+ */
+export function learnCandidates({ learn, section, later = [] }) {
+  return [...later, { learn, section }];
+}
+
+/**
+ * 読む順で着いたかを調べるページ: 問いの `after` と `from`、学ぶページの候補。
  * `reachedGuidePages` が、この中から今のページより前に読んだページを選ぶ。
  */
-export const guideAfterPages = [...new Set(errorGuide.flatMap(({ checks, later }) => [
-  ...checks.flatMap(({ after, from }) => [after, from].filter((page) => page !== undefined)),
-  ...(later ? [later.learn] : []),
+export const guideReachPages = [...new Set(errorGuide.flatMap((entry) => [
+  ...entry.checks.flatMap(({ after, from }) => [after, from].filter((page) => page !== undefined)),
+  ...learnCandidates(entry).map(({ learn }) => learn),
 ]))];
 
 /** 「学ぶページ」に出すページ(`later` の学ぶページも含む)。 */
-export const guideLearnPages = [...new Set(errorGuide.flatMap(({ learn, later }) => later ? [learn, later.learn] : [learn]))];
+export const guideLearnPages = [...new Set(errorGuide.flatMap((entry) => learnCandidates(entry).map(({ learn }) => learn)))];
 
 /**
  * 診断から、補足を付けるエラーを 1 つ選ぶ。
@@ -43,22 +54,25 @@ export function chooseErrorGuide(diagnostics, reached = [], here = undefined) {
 /**
  * 表の 1 行から、出す中身を作る。
  * `after` の問いは、そのページを読み終えてから(そのページより後で)出す。
- * `from` の問いと `later` の学ぶページは、そのページから(そのページの中でも)出す。
+ * `from` の問いは、そのページから(そのページの中でも)出す。
+ * 学ぶページは、候補を選ぶ順に見て、今いるページか読み終えたページの最初の 1 つ。
+ * `message` の付いた候補は、止まった例外の文が同じときだけ選ぶ。どれにも着いていなければリンクを出さない。
  * @param {import('../data/error-guide.mjs').ErrorGuideEntry} entry
  * @param {Iterable<string>} reached
  * @param {string | undefined} here
+ * @param {string} [message] 止まった例外の文(実行時の例外のときだけ)
  * @returns {GuideContent}
  */
-function guideContent(entry, reached, here) {
+function guideContent(entry, reached, here, message = undefined) {
   const passed = new Set(reached);
   const at = (/** @type {string} */ page) => passed.has(page) || page === here;
-  const link = entry.later && at(entry.later.learn) ? entry.later : entry;
+  const link = learnCandidates(entry).find((candidate) =>
+    at(candidate.learn) && (candidate.message === undefined || candidate.message === message));
   return {
     id: entry.id,
     means: entry.means,
     checks: entry.checks.filter(({ after, from }) => (!after || passed.has(after)) && (!from || at(from))).map(({ text }) => text),
-    learn: link.learn,
-    section: link.section,
+    ...(link && { learn: link.learn, section: link.section }),
   };
 }
 
@@ -76,7 +90,7 @@ export function chooseRuntimeGuide({ exception }, reached = [], here = undefined
   // 表の例外の型は、どれも名前が Exception で終わる(コンパイルエラーの番号は引かない)
   const entry = exception?.type.endsWith('Exception') ? byId.get(exception.type) : undefined;
   if (!entry) return null;
-  const guide = { kind: /** @type {const} */ ('runtime'), ...guideContent(entry, reached, here) };
+  const guide = { kind: /** @type {const} */ ('runtime'), ...guideContent(entry, reached, here, exception.message) };
   return exception.line ? { ...guide, line: exception.line } : guide;
 }
 
@@ -100,16 +114,17 @@ export function stoppedAtText(line) {
 }
 
 /**
- * 「学ぶページ」へのリンクの行き先を決める。
+ * 「学ぶページ」へのリンクの行き先を決める。学ぶページが無ければ(読む順でまだ着いていなければ)リンクを出さない(null)。
  * 別のページなら、そのページを開く(`page`)。
  * 今いるページなら、開き直すと書いたコードと診断が消えるので、その見出しへ移る(`anchor`)。
  * 見出しの位置が分からなければ、リンクを出さない(null)。
- * @param {Pick<ChosenGuide, 'learn' | 'section'>} guide
+ * @param {Pick<GuideContent, 'learn' | 'section'>} guide
  * @param {string | undefined} here 今いるページ
  * @param {Record<string, string>} anchors 今いるページの見出しの文字から、その位置(id)への表
  * @returns {LearnLink | null}
  */
 export function learnLink(guide, here, anchors) {
+  if (!guide.learn || !guide.section) return null;
   if (guide.learn !== here) return { page: guide.learn };
   const anchor = Object.hasOwn(anchors, guide.section) ? anchors[guide.section] : undefined;
   return anchor ? { anchor, section: guide.section } : null;

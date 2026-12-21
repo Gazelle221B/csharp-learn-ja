@@ -13,19 +13,23 @@
  *   起きない場合(`Substring` の範囲の外など)にだけ使う。学ぶ所より前で出ることがないため。
  *   `after` も `from` も無い問いは日常の言葉だけで書き、どの番号にも 1 つは置く
  *   (コースのページでも何か確かめられるように)。
- * - `section` は `learn` のページの見出し。今いるページが `learn` なら、
- *   ページを開き直す代わりにその見出しへ移る(書いたコードと診断を消さないため)。
- * - `later` は、読む順でそのページ(`later.learn`)に着いたら、学ぶページをそちらに替える印。
- *   同じ例外が、先に学ぶ書き方でも後で学ぶ書き方でも起きるときに使う。
- *   着く前のページで、まだ読んでいないページへ送らないため。
+ * - `learn` は、その番号や例外に最初に出会うページ。`section` はそのページの見出し。
+ *   今いるページが学ぶページなら、ページを開き直す代わりにその見出しへ移る(書いたコードと診断を消さないため)。
+ * - 学ぶページへのリンクは、読む順で今いるページか、もう読んだページにだけ出す。まだ読んでいない
+ *   ページへは送らない。どの学ぶページにも着いていないページ(`learn` より前のページ、コース・
+ *   リファレンス・毎日5問など読む順が決まらないページ)では、リンクを出さない。
+ * - `later` は、学ぶページを替える候補の並び。上から順に見て、着いている最初の 1 つに替わる。
+ *   どれにも着いていなければ `learn`。同じ例外が、先に学ぶ書き方でも後で学ぶ書き方でも起きるときに使う。
+ *   `message` の付いた候補は、止まった例外の文(ランナーが返すもの)がそれと同じときだけ選ぶ。
+ *   同じ型の例外でも原因の違いが文で分かるときに使い、`sample` にその文が出るコードを書く。
  * - 補足は答えではなく、見る場所を示すだけにする。
  * - `english` はコンパイラや例外の英語の文の形(`…` は名前などが入る所)。引く鍵には使わない。
  *   例外の文は出し方で変わるので、`sample` で出る文を書く。
  * - `sample` は、その番号や例外が本当に出るコード。`npm run verify:browser` で確かめる。
  *
  * @typedef {{ text: string, after?: string, from?: string }} ErrorCheck
- * @typedef {{ learn: string, section: string }} LaterLearn
- * @typedef {{ id: string, means: string, checks: ErrorCheck[], learn: string, section: string, later?: LaterLearn, english: string, sample: string }} ErrorGuideEntry
+ * @typedef {{ learn: string, section: string, message?: string, sample?: string }} LaterLearn
+ * @typedef {{ id: string, means: string, checks: ErrorCheck[], learn: string, section: string, later?: LaterLearn[], english: string, sample: string }} ErrorGuideEntry
  * @type {ErrorGuideEntry[]}
  */
 export const errorGuide = [
@@ -256,21 +260,28 @@ export const errorGuide = [
     ],
     learn: 'get-started/05-strings',
     section: '文字列補間と書式指定',
-    later: { learn: 'get-started/07-type-conversion', section: '文字列を数値に変える' },
+    later: [
+      // 書式のつづりの誤りは、「型変換」に着いた後も「文字列」の書式の表へ送る(例外の文で分かる)
+      { learn: 'get-started/05-strings', section: '文字列補間と書式指定', message: 'Format specifier was invalid.',
+        sample: 'int number = 42;\nConsole.WriteLine($"{number:Q}");\n' },
+      { learn: 'get-started/07-type-conversion', section: '文字列を数値に変える' },
+    ],
     english: "The input string '…' was not in a correct format.",
     sample: 'int count = int.Parse("abc");\n',
   },
   {
     id: 'System.IndexOutOfRangeException',
+    // 最初に出会うのは「文字列」の `word[0]`。配列を学んだ後は、配列の番号でも起きる
     means: '番号で取り出そうとした場所が、並びの範囲の外でした。',
     checks: [
       { text: '止まった行の `[ ]` の中の番号は、0 から数えていますか（3 個なら 0、1、2）。' },
       { text: '繰り返しの最後の回で、番号がいくつになるか確かめましたか。', after: 'control-flow/03-loops' },
     ],
-    learn: 'control-flow/04-arrays',
-    section: '配列の宣言と初期化',
+    learn: 'get-started/05-strings',
+    section: '文字列は不変',
+    later: [{ learn: 'control-flow/04-arrays', section: '配列の宣言と初期化' }],
     english: 'Index was outside the bounds of the array.',
-    sample: 'int[] scores = { 1, 2, 3 };\nConsole.WriteLine(scores[3]);\n',
+    sample: 'string word = "Hello";\nConsole.WriteLine(word[5]);\n',
   },
   {
     id: 'System.DivideByZeroException',
@@ -286,14 +297,16 @@ export const errorGuide = [
   },
   {
     id: 'System.InvalidOperationException',
+    // 最初に出会うのは「コレクション」の空の Queue・Stack や、foreach の途中で足す・消すこと
     means: '今の状態では、その操作はできません。',
     checks: [
       { text: '止まった行で使っている入れ物は、その時点で空になっていませんか。' },
-      { text: '`foreach` で回している最中に、同じ入れ物へ足したり、そこから消したりしていませんか。', after: 'control-flow/05-collections' },
+      { text: '`foreach` で回している最中に、同じ入れ物へ足したり、そこから消したりしていませんか。', from: 'control-flow/05-collections' },
       { text: '`?` の付いた型の変数の `Value` を、値が無いまま読んでいませんか。', after: 'types/03-nullable' },
     ],
-    learn: 'control-flow/07-exceptions',
-    section: '状態に合う例外を選ぶ',
+    learn: 'control-flow/05-collections',
+    section: 'Queue<T> と Stack<T>',
+    later: [{ learn: 'control-flow/07-exceptions', section: '状態に合う例外を選ぶ' }],
     english: 'Queue empty.',
     sample: 'var queue = new Queue<int>();\nConsole.WriteLine(queue.Dequeue());\n',
   },
@@ -303,12 +316,12 @@ export const errorGuide = [
     means: '渡した値が、受け取る側の決めた範囲の外でした。',
     checks: [
       { text: '止まった行で、かっこの中に書いた数は、それぞれいくつになっていますか。' },
-      { text: '`Substring` なら、かっこに書いた始めの位置（0 から数える）と長さを、元の文字の数（`Length`）と比べましたか。', from: 'get-started/05-strings' },
+      { text: '`Substring` なら、始めの位置（0 から数える）から、書いた長さの分だけ文字が残っていますか。', from: 'get-started/05-strings' },
       { text: 'リストの番号は、0 から数えて `Count` より小さい数ですか。', from: 'control-flow/05-collections' },
     ],
     learn: 'get-started/05-strings',
     section: 'よく使うメソッド',
-    later: { learn: 'control-flow/05-collections', section: 'List<T>: 増減できる配列' },
+    later: [{ learn: 'control-flow/05-collections', section: 'List<T>: 増減できる配列' }],
     english: "startIndex cannot be larger than length of string. (Parameter '…')",
     sample: 'string word = "Hello";\nConsole.WriteLine(word.Substring(70, 2));\n',
   },

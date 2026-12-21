@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { errorGuide } from '../src/data/error-guide.mjs';
-import { stoppedAtText } from '../src/lib/error-guide.mjs';
+import { learnCandidates, stoppedAtText } from '../src/lib/error-guide.mjs';
 import { combineVariantRuns, gradeOutput, parseVariants, variantSource } from '../src/lib/grading.mjs';
 import { getProblemRunOptions, gradeProblemCase } from '../src/lib/problem-grading.mjs';
 import { describeMismatches, readProblemTests } from './problem-tests.mjs';
@@ -125,7 +125,21 @@ async function checkGuideSamples(page, failures) {
       failures.push({ file: label, kind: '検証エラー', details: error.message });
     }
   }
-  console.log(`エラーの補足の見本 ${errorGuide.length} 件を確かめました`);
+  // 例外の文で学ぶページを替える候補: その見本で、その型の例外がその文で止まる
+  const byMessage = errorGuide.flatMap((entry) => learnCandidates(entry).flatMap((candidate) =>
+    candidate.message === undefined ? [] : [{ id: entry.id, ...candidate }]));
+  for (const { id, message, sample } of byMessage) {
+    const label = `src/data/error-guide.mjs / ${id} / ${message}`;
+    try {
+      const { ok, exception } = await page.evaluate((code) => window.__browserRunner.run(code, '', { timeoutMs: 10_000 }), sample);
+      if (ok || exception?.type !== id || exception.message !== message) {
+        failures.push({ file: label, kind: '例外の文の不一致', details: `ok: ${ok} exception: ${JSON.stringify(exception)}` });
+      }
+    } catch (error) {
+      failures.push({ file: label, kind: '検証エラー', details: error.message });
+    }
+  }
+  console.log(`エラーの補足の見本 ${errorGuide.length + byMessage.length} 件を確かめました`);
 }
 
 function contrast([r1, g1, b1], [r2, g2, b2]) {
@@ -156,7 +170,7 @@ async function assertGuideLooks(page, guide, targets, width, theme) {
       return [255, 255, 255];
     };
     return [...element.querySelectorAll(':scope > p'), element.querySelector('summary'), element.querySelector('a')]
-      .map((node) => ({ color: rgb(getComputedStyle(node).color), background: background(node) }));
+      .filter(Boolean).map((node) => ({ color: rgb(getComputedStyle(node).color), background: background(node) }));
   });
   for (const { color, background } of colors) {
     assert.ok(contrast(color, background) >= 4.5, `${theme} のコントラスト ${contrast(color, background).toFixed(2)}`);
@@ -263,10 +277,9 @@ async function checkGuideScreen(browser, site, failures) {
       await runtimeSummary.click();
       // 03 では書式も型の変換もまだ学んでいないので、after・from の無い問いだけが出る
       assert.equal(await runtimeDetails.locator('li').count(), format.checks.filter(({ after, from }) => !after && !from).length);
-      // 書式の例外に最初に出会う「文字列」のページへ送る(「型変換」はまだ先)
-      const runtimeLink = runtimeDetails.locator('a');
-      assert.ok((await runtimeLink.getAttribute('href')).endsWith('/get-started/05-strings/'));
-      await assertGuideLooks(page, runtime, [runtimeSummary, runtimeLink], width, theme);
+      // 学ぶページ(「文字列」「型変換」)はどちらもまだ先なので、リンクを出さない
+      assert.equal(await runtimeDetails.locator('a').count(), 0);
+      await assertGuideLooks(page, runtime, [runtimeSummary], width, theme);
       // メソッドの中で止まったら、呼び出した行ではなく止まった行を伝える
       await runInPlayground(playground, 'Show(0);\n\nvoid Show(int n)\n{\n    Console.WriteLine(10 / n);\n}');
       await guideIn(playground, 'System.DivideByZeroException').getByText(stoppedAtText(5), { exact: true }).waitFor();
@@ -285,6 +298,20 @@ async function checkGuideScreen(browser, site, failures) {
       await runInPlayground(playground, 'throw new NotSupportedException();');
       assert.match(await playground.locator('[data-errors] pre').textContent(), /^System\.NotSupportedException/);
       assert.equal(await playground.locator('.error-guide').count(), 0);
+      // 自分で MethodInfo.Invoke を呼んで止まったら、await の後でも、外に出た TargetInvocationException のまま伝える
+      for (const head of ['', 'await Task.Yield();\n']) {
+        await runInPlayground(playground,
+          `${head}typeof(Demo).GetMethod("Crash")!.Invoke(null, null);\n\nclass Demo\n{\n    public static void Crash() => int.Parse("a");\n}`);
+        assert.match(await playground.locator('[data-errors] pre').textContent(), /^System\.Reflection\.TargetInvocationException/, head);
+        assert.equal(await playground.locator('.error-guide').count(), 0, head);
+      }
+      // #line で行の数え方を変えたら、違う行を伝えないよう、止まった行は出さない
+      for (const head of ['Console.WriteLine("A");\n#line hidden', '#line 100 "Program.cs"']) {
+        await runInPlayground(playground, `${head}\nint.Parse("abc");`);
+        const guide = guideIn(playground, 'System.FormatException');
+        await guide.waitFor();
+        assert.equal(await guide.getByText('行目で止まりました').count(), 0, head);
+      }
       // 例外の後に正しく動けば、補足は消える
       await runInPlayground(playground, 'int.Parse("x");');
       await guideIn(playground, 'System.FormatException').waitFor();
@@ -330,6 +357,10 @@ async function checkGuideScreen(browser, site, failures) {
       await runInPlayground(exercise, '#if TRIAL\nint.Parse("abc");\n#endif\nConsole.WriteLine("B");', 'grade');
       await guideIn(exercise, 'System.FormatException').getByText(stoppedAtText(2), { exact: true }).waitFor();
       assert.equal(await exercise.locator('.error-guide').count(), 1);
+      // 足した #define の行を引く回でも、#line があれば止まった行を出さない(引きすぎた行を伝えない)
+      await runInPlayground(exercise, '#if TRIAL\n#line 100 "Program.cs"\nint.Parse("abc");\n#endif\nConsole.WriteLine("B");', 'grade');
+      await guideIn(exercise, 'System.FormatException').waitFor();
+      assert.equal(await exercise.locator('.error-guide').getByText('行目で止まりました').count(), 0);
 
       // 「文字列」のページ: 書式の例外と Substring の範囲の外は、このページの言葉で確かめる所を出す
       await page.goto(site.url + 'get-started/05-strings/', { waitUntil: 'networkidle' });
@@ -350,17 +381,34 @@ async function checkGuideScreen(browser, site, failures) {
       assert.equal(await methods.count(), 1);
       const methodsCode = await readFile(path.join(root, 'code/get-started/05-strings/methods.cs'), 'utf8');
       assert.ok(methodsCode.includes('Substring(7, 2)'));
-      await runInPlayground(methods, methodsCode.replace('Substring(7, 2)', 'Substring(70, 2)'));
+      // 始めの位置も長さもそれぞれ文字の数より小さいが、そこから 2 文字は残っていない
+      await runInPlayground(methods, methodsCode.replace('Substring(7, 2)', 'Substring(14, 2)'));
       const rangeGuide = guideIn(methods, 'System.ArgumentOutOfRangeException');
       const rangeLine = methodsCode.split('\n').findIndex((line) => line.includes('Substring(7, 2)')) + 1;
       await rangeGuide.getByText(stoppedAtText(rangeLine), { exact: true }).waitFor();
       await rangeGuide.locator('summary').click();
       const rangeChecks = await rangeGuide.locator('details li').allTextContents();
       assert.equal(rangeChecks.length, 2, rangeChecks.join(' / '));
-      assert.ok(rangeChecks.some((text) => text.includes('Substring') && text.includes('始めの位置') && text.includes('長さ')),
-        rangeChecks.join(' / '));
+      assert.ok(rangeChecks.some((text) => text.includes('Substring') && text.includes('始めの位置') && text.includes('長さ')
+        && text.includes('残って')), rangeChecks.join(' / '));
       assert.ok(!rangeChecks.some((text) => text.includes('[ ]')), rangeChecks.join(' / '));
       assert.equal((await rangeGuide.locator('details a').textContent()).trim(), 'このページの「よく使うメソッド」へ移る');
+
+      // 「型変換」のページ: 書式のつづりの誤りは「文字列」の書式へ、int.Parse の誤りはこのページの見出しへ送る
+      await page.goto(site.url + 'get-started/07-type-conversion/', { waitUntil: 'networkidle' });
+      const conversion = page.locator('learn-code:not([data-exercise-id])').first();
+      await runInPlayground(conversion, 'int number = 42;\nConsole.WriteLine($"{number:Q}");');
+      const specifier = guideIn(conversion, 'System.FormatException');
+      await specifier.waitFor();
+      await specifier.locator('summary').click();
+      const specifierLink = specifier.locator('details a');
+      assert.equal((await specifierLink.textContent()).trim(), '「文字列」のページを開く');
+      assert.ok((await specifierLink.getAttribute('href')).endsWith('/get-started/05-strings/'));
+      await runInPlayground(conversion, 'int count = int.Parse("abc");');
+      const parse = guideIn(conversion, 'System.FormatException');
+      await parse.waitFor();
+      await parse.locator('summary').click();
+      assert.equal((await parse.locator('details a').textContent()).trim(), 'このページの「文字列を数値に変える」へ移る');
       assert.deepEqual(errors, []);
       results.push({ width, theme, ok: true });
       console.log(`成功 エラーの補足の画面 ${width}px ${theme}`);
@@ -382,11 +430,10 @@ async function checkGuideScreen(browser, site, failures) {
  */
 async function checkGuideLearnPages(browser, site, failures) {
   const results = [];
-  // later の学ぶページも含め、そのページで補足が指す見出し(読む順でそのページに着いていれば later の見出し)
-  const links = errorGuide.flatMap((entry) => [
-    { ...entry, learn: entry.learn, section: entry.section },
-    ...(entry.later ? [{ ...entry, learn: entry.later.learn, section: entry.later.section }] : []),
-  ]);
+  // later の学ぶページも含め、そのページで補足が指す見出し(読む順でそのページに着いていれば later の見出し)。
+  // 例外の文で選ぶ候補(message 付き)は、その文が出る見本で確かめる
+  const links = errorGuide.flatMap((entry) => learnCandidates(entry).map((candidate) =>
+    ({ ...entry, learn: candidate.learn, section: candidate.section, sample: candidate.sample ?? entry.sample })));
   for (const learn of new Set(links.map((entry) => entry.learn))) {
     const entries = links.filter((entry) => entry.learn === learn);
     let page;
