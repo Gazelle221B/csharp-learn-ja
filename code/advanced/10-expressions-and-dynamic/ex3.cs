@@ -8,6 +8,7 @@ Console.WriteLine(Describe(CardWithoutPrice("梨")));
 Console.WriteLine(Describe(Card("栗", "150")));
 Console.WriteLine(Describe(Card("柚", 90.5)));
 Console.WriteLine(Describe(Card("梅", 150L)));
+Console.WriteLine(Describe(Card("苺", (short)18)));
 
 // 外から届いた記録の代わり
 ExpandoObject Card(string name, object? price)

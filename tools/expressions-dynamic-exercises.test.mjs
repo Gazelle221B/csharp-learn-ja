@@ -82,6 +82,8 @@ const exercises = {
         .FirstOrDefault(p => p.Name == name)`, 'typeof(T).GetProperty(name!)']],
       '引数の名前を決めなかった': [['Expression.Parameter(typeof(T), "x")', 'Expression.Parameter(typeof(T))']],
       'Fruit の項目だけを探した': [['typeof(T).GetProperties()', 'typeof(Fruit).GetProperties()']],
+      '引数の名前を項目の名前にした': [['Expression.Parameter(typeof(T), "x")', 'Expression.Parameter(typeof(T), name)']],
+      '名前を見ずに最初の int を選んだ': [['p => p.Name == name', 'p => p.PropertyType == typeof(int)']],
     },
     right: {
       '見つけた後に例外で型を確かめた': [[findProperty + buildReader, `    PropertyInfo? property = typeof(T).GetProperties()
@@ -124,6 +126,20 @@ const exercises = {
         .FirstOrDefault(p => p.Name == name);`, `typeof(T).GetProperties()
         .Where(p => p.Name == name && p.PropertyType == typeof(int))
         .FirstOrDefault();`]],
+      'foreach で探した': [[findProperty, `    PropertyInfo? property = null;
+    foreach (PropertyInfo p in typeof(T).GetProperties())
+    {
+        if (p.Name == name && p.PropertyType == typeof(int))
+        {
+            property = p;
+        }
+    }
+    if (property is null)
+    {
+        return null;
+    }
+`]],
+      'MakeMemberAccess で組み立てた': [['Expression.Property(x, property)', 'Expression.MakeMemberAccess(x, property)']],
     },
   },
   ex2: {
@@ -137,6 +153,8 @@ const exercises = {
       '定数をすべて囲んだ': [['    ConstantExpression { Value: int number } => $"{number}",\n', ''], ['ConstantExpression { Value: string text } => $"\'{text}\'"', 'ConstantExpression { Value: not null } c => $"\'{c.Value}\'"']],
       'つなぎ方の名前をそのまま使った': [['BinaryExpression b => Join(Translate(b.Left), Word(b.NodeType), Translate(b.Right))', 'BinaryExpression b => Join(Translate(b.Left), b.NodeType.ToString(), Translate(b.Right))']],
       '比べる順番を入れ替えた': [['Join(Translate(b.Left), Word(b.NodeType), Translate(b.Right))', 'Join(Translate(b.Right), Word(b.NodeType), Translate(b.Left))']],
+      'int と文字列以外の定数もそのまま書いた': [['ConstantExpression { Value: int number } => $"{number}"', 'ConstantExpression { Value: not null and not string } value => $"{value.Value}"']],
+      '項目を C# の書き方のまま書いた': [['item => item.Member.Name', 'item => item.ToString()']],
     },
     right: {
       'switch 文と if で書いた': [[translateBody, `string? Translate(Expression node)
@@ -166,6 +184,16 @@ const exercises = {
       '先につなぎ方を調べた': [['BinaryExpression b => Join(Translate(b.Left), Word(b.NodeType), Translate(b.Right))', 'BinaryExpression b when Word(b.NodeType) is string word => Join(Translate(b.Left), word, Translate(b.Right))']],
       'NodeType で項目を見分けた': [['MemberExpression { Expression: ParameterExpression } item => item.Member.Name', 'MemberExpression item when item.Expression?.NodeType == ExpressionType.Parameter => item.Member.Name']],
       'string.Join でつないだ': [[joinBody, '    left is null || word is null || right is null ? null : string.Join(" ", left, word, right);']],
+      '定数の型を Type で見分けた': [['ConstantExpression { Value: int number } => $"{number}"', 'ConstantExpression c when c.Type == typeof(int) => $"{c.Value}"']],
+      '定数を 1 つの腕で分けた': [[`    ConstantExpression { Value: int number } => $"{number}",
+    ConstantExpression { Value: string text } => $"'{text}'",
+`, `    ConstantExpression c => c.Value switch
+    {
+        int number => $"{number}",
+        string text => $"'{text}'",
+        _ => null,
+    },
+`]],
     },
   },
   ex3: {
@@ -183,6 +211,17 @@ const exercises = {
       'Convert.ToInt32 で数に直した': [['price is int yen ? $"{name} {yen} 円"', 'price is int or long or double ? $"{name} {Convert.ToInt32(price)} 円"']],
       '項目の名前を綴り間違えた': [['TryGetValue("Price"', 'TryGetValue("Prise"']],
       '0 円を値段なしにした': [[' || price is null', ' || price is null or 0']],
+      'int に入れてみて例外で分けた': [['    return price is int yen ? $"{name} {yen} 円" : $"{name} 値段が読めない";\n', `    try
+    {
+        int yen = card.Price;
+        return $"{name} {yen} 円";
+    }
+    catch (Microsoft.CSharp.RuntimeBinder.RuntimeBinderException)
+    {
+        return $"{name} 値段が読めない";
+    }
+`]],
+      'short も数として扱った': [['price is int yen ? $"{name} {yen} 円"', 'price is int or short ? $"{name} {price} 円"']],
     },
     right: {
       '読めなかったときの例外を捕まえた': [[describeBody, `    object? price;
@@ -223,6 +262,16 @@ const exercises = {
         return $"{name} {yen} 円";
     }
     return $"{name} 値段が読めない";
+`]],
+      'GetType で型を比べた': [['price is int yen ? $"{name} {yen} 円"', 'price.GetType() == typeof(int) ? $"{name} {price} 円"']],
+      'switch 式でまとめた': [[describeBody, `    var items = (IDictionary<string, object?>)card;
+    items.TryGetValue("Price", out object? price);
+    return price switch
+    {
+        null => $"{name} 値段なし",
+        int yen => $"{name} {yen} 円",
+        _ => $"{name} 値段が読めない",
+    };
 `]],
     },
   },

@@ -11,6 +11,7 @@ Check(7, f => Shop.IsSale(f));
 Check(8, f => f.Price > 99 || f.Stock < 5);
 Check(9, f => f.Stock < 5 && Shop.IsSale(f));
 Check(10, f => f.Name == null);
+Check(11, f => f.Price > 99 && true);
 
 void Check(int number, Expression<Func<Fruit, bool>> filter)
 {
