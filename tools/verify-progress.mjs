@@ -692,6 +692,9 @@ const backupSeed = {
 const brokenProgress = '{"modules":';
 
 async function chooseFile(page, file) {
+  // Let the page finish the step before (a cancel, a reset, a download) for two frames before the key
+  // press. On Windows, an Enter that comes at once sometimes opens no file chooser, even before #128 PR 5.
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.keyboard.press('Enter')]);
   await chooser.setFiles(file);
 }
