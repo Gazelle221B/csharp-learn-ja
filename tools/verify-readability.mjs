@@ -28,6 +28,7 @@ const notice = '画面の寸法・色・文字数・操作数の実測値です�
 export const pages = [
   { route: '', label: 'トップ', targets: ['main a[href]'] },
   { route: 'get-started/', label: '学習パスの入口', targets: ['[data-lesson-map] a'] },
+  { route: 'associate/', label: 'コースの入口', targets: ['[data-tier-next]', '[data-lesson-map] a'] },
   { route: firstLesson, label: '最初の単元', body: true,
     targets: ['[data-action="run"]', '[data-action="grade"]', '[data-complete-module]', '[data-map-open]', 'label.quiz-choice'] },
   { route: 'course/week0/umbrella-tag/', label: 'コース課題', body: true, targets: ['[data-action="check"]'] },
@@ -44,6 +45,8 @@ export function workshopPages() {
     targets: ['[data-action="run"]', '[data-action="grade"]', '[data-complete-module]', 'label.quiz-choice'] });
   return [
     ...pages,
+    { route: 'professional/', label: 'プロフェッショナルコース', targets: ['[data-tier-next]', '[data-lesson-map] a'] },
+    { route: 'expert/', label: 'エキスパートコース', targets: ['[data-tier-next]', '[data-lesson-map] a'] },
     { route: 'drill/', label: '毎日5問の C#', targets: ['[data-drill-start]', '[data-placement]', '[data-drill-map] summary'] },
     { route: 'glossary/', label: '用語集', targets: ['[data-glossary-filter]', '[data-glossary-page]'] },
     lesson('oop/08-generics', 'ジェネリック'),

@@ -1,0 +1,115 @@
+---
+import { getCollection } from 'astro:content';
+import { tiers } from '../data/tiers.mjs';
+import { tierFamily, tierPages } from '../lib/tier-model.mjs';
+import { getProgressColumns } from '../lib/progress-pages';
+import { pageHref } from '../lib/page-href';
+
+interface Props { tier: string }
+const index = tiers.findIndex(({ slug }) => slug === Astro.props.tier);
+const tier = tiers[index];
+if (!tier) throw new Error(`コースが見つかりません: ${Astro.props.tier}`);
+const columns = await getProgressColumns();
+const titles = new Map((await getCollection('docs')).map(({ id, data }) => [id, data.title]));
+const pages = tierPages(tier, columns).map(({ id, key }) => ({ id, key, title: titles.get(id) ?? id, href: pageHref(id) }));
+const nextTier = tiers.slice(index + 1).find((item) => tierFamily(item) === tierFamily(tier));
+const first = pages[0];
+---
+<section class="tier-status learn-panel" data-tier-status data-pages={JSON.stringify(pages)} aria-labelledby={`tier-status-${tier.slug}`}>
+  <h2 id={`tier-status-${tier.slug}`}>あなたの進み具合</h2>
+  <p class="tier-count"><span data-tier-count>0 / {pages.length} 回済</span></p>
+  <progress aria-label={`${tier.title}の進み具合`} max={pages.length || 1} value="0"></progress>
+  {first && (
+    <p class="tier-actions" data-tier-resume>
+      <a class="learn-button learn-primary" href={first.href} data-tier-next>
+        <span><span data-tier-next-label>ここから</span>: <span data-tier-next-title>{first.title}</span></span>
+      </a>
+    </p>
+  )}
+  <p class="sr-only" role="status" data-tier-announce></p>
+  <div class="tier-complete" data-tier-complete hidden>
+    <p><strong>🎉 修了しました。</strong>全 {pages.length} 回を完了にしました。</p>
+    <p class="tier-actions">
+      {nextTier
+        ? <a class="learn-button learn-primary" href={pageHref(nextTier.slug)}>{nextTier.title}へ進む</a>
+        : <a class="learn-button learn-primary" href={pageHref('map')}>知識マップでほかの教材を探す</a>}
+    </p>
+  </div>
+</section>
+
+<script>
+  import { onProgressChange, readProgress } from '../lib/progress';
+  import { tierState } from '../lib/tier-model.mjs';
+
+  const panels = Array.from(document.querySelectorAll<HTMLElement>('[data-tier-status]'), (panel) => ({
+    pages: JSON.parse(panel.dataset.pages ?? '[]') as { id: string, key?: string, title: string, href: string }[],
+    count: panel.querySelector<HTMLElement>('[data-tier-count]')!,
+    bar: panel.querySelector('progress')!,
+    resume: panel.querySelector<HTMLElement>('[data-tier-resume]'),
+    link: panel.querySelector<HTMLAnchorElement>('[data-tier-next]'),
+    label: panel.querySelector<HTMLElement>('[data-tier-next-label]'),
+    complete: panel.querySelector<HTMLElement>('[data-tier-complete]')!,
+    announce: panel.querySelector<HTMLElement>('[data-tier-announce]')!,
+    title: panel.querySelector<HTMLElement>('[data-tier-next-title]'),
+    shown: false,
+    wasComplete: false,
+  }));
+
+  const update = () => {
+    const progress = readProgress();
+    for (const panel of panels) {
+      const { pages, count, bar, resume, link, label, title, complete, announce } = panel;
+      const state = tierState(pages, progress);
+      count.textContent = `${state.done} / ${state.total} 回済`;
+      bar.value = state.done;
+      // Keep the keyboard focus on the panel when the shown part swaps, even when another tab caused it.
+      const focusedResume = link !== null && document.activeElement === link;
+      const focusedComplete = complete.contains(document.activeElement);
+      complete.hidden = !state.complete;
+      if (resume) resume.hidden = state.complete;
+      // While the page is open, say so only when it turns from not complete to complete.
+      if (panel.shown && !panel.wasComplete && state.complete) announce.textContent = '修了しました。';
+      if (!state.complete) announce.textContent = '';
+      if (focusedResume && state.complete) complete.querySelector<HTMLAnchorElement>('a')?.focus();
+      if (focusedComplete && !state.complete) link?.focus();
+      panel.wasComplete = state.complete;
+      panel.shown = true;
+      const next = state.next as (typeof pages)[number] | undefined;
+      if (next && link && label && title) {
+        link.href = next.href;
+        label.textContent = state.done ? '続きから' : 'ここから';
+        title.textContent = next.title;
+      }
+    }
+  };
+  update();
+  onProgressChange(update);
+</script>
+
+<style>
+  .tier-status { margin-block: 1.25rem; }
+  :global(.sl-markdown-content) .tier-status > h2 {
+    margin: 0;
+    font-size: 1.2rem;
+    line-height: 1.35;
+    color: var(--sl-color-white);
+  }
+  .tier-status p { margin: .5rem 0 0; }
+  .tier-count { font-variant-numeric: tabular-nums; }
+  .tier-status progress {
+    display: block;
+    inline-size: 100%;
+    block-size: .5rem;
+    margin-block: .35rem 0;
+    accent-color: var(--sl-color-accent);
+  }
+  .tier-actions { margin-block-start: .85rem; }
+  .tier-actions .learn-button {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+    text-decoration: none;
+  }
+</style>

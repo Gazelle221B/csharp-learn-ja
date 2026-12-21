@@ -9,7 +9,7 @@ import { glossaryDiagrams } from '../viz/reference/glossary-diagrams';
 const { regions } = getNavigationData();
 const columns = await getProgressColumns();
 const pagesById = new Map(Object.values(columns).flat().map((page) => [page.id, page]));
-const trackLabels = { path: '学習パス', course: 'コース', unity: 'Unity' };
+const trackLabels = { path: '学習パス', course: '入門コース', unity: 'Unity' };
 ---
 
 <div class="glossary">
