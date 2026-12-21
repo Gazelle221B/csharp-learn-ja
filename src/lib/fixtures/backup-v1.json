@@ -1,0 +1,47 @@
+{
+  "app": "csharp-learn-ja",
+  "format": 1,
+  "savedOn": "2026-12-21",
+  "data": {
+    "progress": {
+      "modules": {
+        "get-started/01-what-is-csharp": true,
+        "get-started/04-variables-and-types": true
+      },
+      "exercises": { "vars-1": true, "vars-2": true },
+      "quizzes": { "vars-quiz": 3 },
+      "problems": { "course-w1-book-cover": true }
+    },
+    "exerciseModes": { "vars-1": "alone", "vars-2": "helped" },
+    "rewrite": {
+      "get-started/04-variables-and-types/declare.cs#1": "自分で書けた",
+      "get-started/04-variables-and-types/declare.cs#2": "見本を見て書けた"
+    },
+    "review": {
+      "v": 1,
+      "quizzes": {
+        "vars-quiz": {
+          "page": "get-started/04-variables-and-types",
+          "items": {
+            "qabc1": { "stage": 0, "due": "2026-12-21" },
+            "qabc2": { "stage": 2, "due": "2026-12-24" }
+          }
+        }
+      }
+    },
+    "drill": {
+      "v": 1,
+      "active": 2,
+      "next": 3,
+      "records": {
+        "1": { "sheets": 2, "solved": 0, "help": 0, "retry": false, "level": 2, "due": "2026-12-24" },
+        "2": { "sheets": 1, "solved": 2, "help": 1, "retry": false, "level": 1, "due": "2026-12-22" }
+      },
+      "days": { "2026-12-20": 1, "2026-12-21": 2 }
+    },
+    "lastPage": "get-started/04-variables-and-types",
+    "problemCode": {
+      "course-w1-book-cover": "Console.WriteLine(\"本の表紙\");\n"
+    }
+  }
+}
