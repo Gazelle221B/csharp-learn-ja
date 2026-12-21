@@ -10,3 +10,4 @@ export { default as Viz } from './Viz.astro';
 export { default as MediaFigure } from './MediaFigure.astro';
 export { default as ProgressBackup } from './ProgressBackup.astro';
 export { default as TierStatus } from './TierStatus.astro';
+export { default as TierCards } from './TierCards.astro';

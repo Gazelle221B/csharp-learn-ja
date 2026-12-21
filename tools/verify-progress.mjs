@@ -8,7 +8,7 @@ import { getKnowledgeMap } from '../src/data/knowledge-map.mjs';
 import { startStaticServer } from './static-server.mjs';
 import { tiers } from '../src/data/tiers.mjs';
 import { buildProgressColumns } from '../src/lib/reading-order.mjs';
-import { tierPages } from '../src/lib/tier-model.mjs';
+import { tierFamily, tierPages } from '../src/lib/tier-model.mjs';
 import { loadEntries } from './check-tiers.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -32,8 +32,28 @@ const tierIds = (() => {
   const columns = buildProgressColumns(loadEntries(root), ({ id }) => id);
   return new Map(tiers.map((tier) => [tier.slug, tierPages(tier, columns).map(({ id }) => id)]));
 })();
+// The home page shows a card for each C# course, never a Unity one.
+const homeTiers = tiers.filter((tier) => tierFamily(tier) === 'csharp');
 let passed = 0;
 let imageCount = 0;
+
+/** Each home card shows "n / m 回済" and a bar with the same numbers, and opens its entrance. */
+async function checkTierCards(page, description, done) {
+  const cards = page.locator('[data-tier-cards] [data-tier-card]');
+  assert.deepEqual(await cards.evaluateAll((elements) => elements.map((element) => element.dataset.tierCard)),
+    homeTiers.map(({ slug }) => slug));
+  for (const tier of homeTiers) {
+    const total = tierIds.get(tier.slug).length;
+    const count = done(tier.slug);
+    const card = page.locator(`[data-tier-card="${tier.slug}"]`);
+    assert.equal(await card.locator('[data-tier-card-count]').innerText(), `${count} / ${total} 回済`, `${description} ${tier.slug}`);
+    assert.deepEqual(await card.locator('progress').evaluate((bar) => [bar.value, bar.max]), [count, total]);
+    const link = card.locator('a.path-link');
+    assert.ok((await link.getAttribute('href')).endsWith(`/${tier.slug}/`));
+    const box = await link.boundingBox();
+    assert.ok(box.height >= 48 && box.width >= 48, `${tier.slug} card link ${box.width} x ${box.height}`);
+  }
+}
 
 async function check(name, run) {
   await run();
@@ -114,6 +134,16 @@ async function runViewport(browser, site, counts, width, theme, state) {
         items.map((item) => item.firstChild.textContent.trim())), ['学習パス', '入門コース', 'Unity']);
       await overview.scrollIntoViewIfNeeded();
       await screenshot(page, `${prefix}-home`);
+    });
+    await check(`${prefix} home course cards count the lessons the record marks done`, async () => {
+      await checkTierCards(page, prefix, (slug) => state === 'seeded'
+        ? tierIds.get(slug).filter((id) => seed.modules[id] === true).length : 0);
+      assert.ok(await page.locator('[data-tier-cards]').evaluate((cards) =>
+        cards.compareDocumentPosition(document.querySelector('[data-path-map]')) & Node.DOCUMENT_POSITION_FOLLOWING),
+      'the course cards come before the learning paths');
+      await noOverflow(page, `${prefix} course cards`, '[data-tier-cards]');
+      await page.locator('[data-tier-cards]').scrollIntoViewIfNeeded();
+      await screenshot(page, `${prefix}-home-tiers`);
     });
     await check(`${prefix} resume uses the first incomplete lesson when there is no last page`, async () => {
       assert.match(await page.locator('[data-resume]').innerText(), state === 'seeded' ? /続きから/ : /はじめての C# から始める/);
@@ -345,6 +375,19 @@ async function runStorageChecks(browser, site) {
     const tierContext = await browser.newContext({ viewport: { width, height: 900 } });
     const tierPage = await tierContext.newPage();
     try {
+      await tierPage.goto(site.url, { waitUntil: 'networkidle' });
+      await check(`${width} completing a lesson moves the count on the home course card`, async () => {
+        await checkTierCards(tierPage, `${width} before`, () => 0);
+        const ids = tierIds.get('expert');
+        await tierPage.evaluate((list) => {
+          localStorage.setItem('cslearn:v1', JSON.stringify({ modules: Object.fromEntries(list.map((id) => [id, true])) }));
+          window.dispatchEvent(new Event('cslearn:progress'));
+        }, ids.slice(0, 2));
+        await tierPage.waitForFunction(() =>
+          document.querySelector('[data-tier-card="expert"] [data-tier-card-count]')?.textContent?.startsWith('2 / '));
+        await checkTierCards(tierPage, `${width} after`, (slug) => (slug === 'expert' ? 2 : 0));
+        await tierPage.evaluate(() => localStorage.removeItem('cslearn:v1'));
+      });
       await tierPage.goto(`${site.url}associate/`, { waitUntil: 'networkidle' });
       await check(`${width} completing a lesson moves the bar, the step marker and the resume link`, async () => {
         const ids = tierIds.get('associate');
@@ -442,6 +485,7 @@ async function runStorageChecks(browser, site) {
       await blockedPage.goto(site.url, { waitUntil: 'networkidle' });
       assert.equal(await blockedPage.locator('[data-progress-overview] progress').count(), 3);
       assert.match(await blockedPage.locator('[data-resume]').innerText(), /はじめての C# から始める/);
+      await checkTierCards(blockedPage, 'unavailable storage', () => 0);
     });
     await check('unavailable storage keeps the course entrances usable', async () => {
       for (const [slug, ids] of tierIds) {

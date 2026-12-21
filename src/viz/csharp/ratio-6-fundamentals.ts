@@ -525,6 +525,15 @@ export const exceptionDiagrams = {
     ],
     edges: [['good', 'true'], ['bad', 'false'], ['true', 'yes'], ['false', 'no'], ['compare', 'caught'], ['caught', 'result']],
   },
+  choose: {
+    summary: '失敗が普通に起きることなら if や Try 系で先に確かめ、普通は起きないはずのことなら例外で伝えて catch で受け止めます。',
+    rows: [
+      [{ id: 'ask', label: 'その失敗は', detail: '普通に起きること？' }],
+      [{ id: 'often', label: '普通に起きる', detail: '数字でない入力など', tone: 'value' }, { id: 'rare', label: '普通は起きない', detail: '読めないファイルなど', tone: 'warning' }],
+      [{ id: 'check', label: 'if や Try 系で', detail: '先に確かめて分ける', tone: 'success' }, { id: 'throw', label: '例外で伝える', detail: 'catch で受け止める', tone: 'success' }],
+    ],
+    edges: [['ask', 'often'], ['ask', 'rare'], ['often', 'check'], ['rare', 'throw']],
+  },
   skipInvalid: {
     summary: '25 を合計に足し、abc は catch で無視して合計 25 のまま次の回へ進むため、次の 7 を足したときの合計は 32 になります。',
     rows: [
