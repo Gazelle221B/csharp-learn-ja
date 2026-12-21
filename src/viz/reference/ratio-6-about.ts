@@ -67,6 +67,17 @@ export const aboutDiagrams = {
     ],
     edges: [['complete', 'store'], ['pass', 'store'], ['code', 'open']],
   },
+  backup: {
+    summary: '記録をファイルに保存して別の端末で読み込むと、中身の数を見てから選べます。読み込むとこの端末の記録に足され、やめると何も変わりません。',
+    rows: [
+      [{ id: 'here', label: 'この端末の記録', detail: '完了・合格・復習の予定' }],
+      [{ id: 'save', label: '記録をファイルに保存', detail: 'cslearn-kiroku-日付.json' }],
+      [{ id: 'other', label: '別の端末で読み込む', detail: 'ファイルを選ぶ' }],
+      [{ id: 'counts', label: '中身の数を見る', detail: '完了したページ 42 など' }],
+      [{ id: 'add', label: '読み込む', detail: '記録を足す', tone: 'success' }, { id: 'stop', label: 'やめる', detail: '何も変わらない' }],
+    ],
+    edges: [['here', 'save'], ['save', 'other'], ['other', 'counts'], ['counts', 'add'], ['counts', 'stop']],
+  },
   ai: {
     summary: 'AI への質問では、質問と現在の本文と最後のエディタのコード・実行結果が、API キーとともにブラウザから設定した AI サービスへ直接送られます。',
     rows: [

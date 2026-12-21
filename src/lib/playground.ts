@@ -10,6 +10,7 @@ import {
 } from './progress';
 import { getRunner, mockEnabled, type RunResult } from './runner';
 import { registerEditor, touchEditor, recordEditorResult } from './ai/editor-context';
+import { attachErrorGuide } from './error-guide-view';
 
 function renderDiff(pre: HTMLElement, diff: DiffLine[]) {
   const lines = diff.map(({ kind, text }) => {
@@ -135,14 +136,36 @@ class CodePlayground extends HTMLElement {
         // The editor remains usable with storage disabled.
       }
     };
+    // The code as last put in the editor from storage (or the starter code). While the editor still
+    // shows it, nobody has typed, so a draft written from outside (reading a file) may take its place.
+    let loadedCode = source.defaultValue;
     if (codeKey) {
       try {
         source.value = localStorage.getItem(codeKey) ?? source.defaultValue;
       } catch {
         // Keep the starter code with storage disabled.
       }
+      loadedCode = source.value;
       source.addEventListener('input', () => saveCode(source.value));
     }
+    // An import writes a draft only where this device has none, so it can differ from an edited editor
+    // only when the import ran while this page was open. Then the editor keeps what was typed.
+    // The editor keeps line ends as \n, so a draft read from a file with \r\n is compared without them.
+    const sameCode = (a: string, b: string) => a.replace(/\r\n?/g, '\n') === b.replace(/\r\n?/g, '\n');
+    const showStoredDraft = () => {
+      if (!codeKey || rewrite?.active || !sameCode(getCode(), loadedCode)) return;
+      let stored: string | null;
+      try {
+        stored = localStorage.getItem(codeKey);
+      } catch {
+        return;
+      }
+      const code = stored ?? source.defaultValue;
+      if (sameCode(code, loadedCode)) return;
+      loadedCode = code;
+      source.value = code;
+      editor?.replaceDocument(code);
+    };
 
     const bestMode = (stored: ExerciseMode | undefined) =>
       stored === 'alone' ? stored : unsavedMode ?? stored;
@@ -161,6 +184,10 @@ class CodePlayground extends HTMLElement {
     if (id || problemId) {
       updateProgress();
       onProgressChange(updateProgress);
+    }
+    if (codeKey) {
+      onProgressChange(showStoredDraft);
+      window.addEventListener('storage', (event) => { if (event.key === codeKey) showStoredDraft(); });
     }
     if (id) onProgressReset(() => {
       unsavedMode = undefined;
@@ -212,6 +239,7 @@ class CodePlayground extends HTMLElement {
         item.textContent = diagnosticText(diagnostic);
         return item;
       });
+      attachErrorGuide(items, output.diagnostics);
       diagnostics.querySelector('ul')!.replaceChildren(...items);
     };
 
@@ -386,6 +414,7 @@ class CodePlayground extends HTMLElement {
           if (id) editor?.replaceDocument(source.defaultValue);
           else editor?.setCode(source.defaultValue);
           source.value = source.defaultValue;
+          loadedCode = source.value;
           saveCode(source.value);
           stdin.value = initialInput;
           result.hidden = true;

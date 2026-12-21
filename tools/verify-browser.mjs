@@ -1,13 +1,16 @@
 import { access, readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { errorGuide } from '../src/data/error-guide.mjs';
 import { combineVariantRuns, gradeOutput, parseVariants, variantSource } from '../src/lib/grading.mjs';
 import { getProblemRunOptions, gradeProblemCase } from '../src/lib/problem-grading.mjs';
 import { describeMismatches, readProblemTests } from './problem-tests.mjs';
 import { startStaticServer } from './static-server.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
+const guideOnly = process.argv.includes('--error-guide');
 const display = (file) => path.relative(root, file).split(path.sep).join('/');
 
 async function sourceFiles(directory, extension = '.cs') {
@@ -60,6 +63,249 @@ function checkResult(result, expected) {
   }
 }
 
+/** 表の `english`(`…` は名前などが入る所)を、メッセージと照らす形にする。 */
+function englishPattern(english) {
+  const escaped = english.split('…').map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  return new RegExp(`^${escaped.join('.+?')}$`);
+}
+
+/** エラーの補足の表にある `sample` を本物の実行環境で動かし、その番号が 1 件目に出ることを確かめる。 */
+async function checkGuideSamples(page, failures) {
+  for (const { id, sample, english } of errorGuide) {
+    const label = `src/data/error-guide.mjs / ${id}`;
+    try {
+      const result = await page.evaluate((code) => window.__browserRunner.run(code, '', { timeoutMs: 10_000 }), sample);
+      const first = result.diagnostics.find((diagnostic) => diagnostic.severity === 'error');
+      if (!first || first.id !== id) {
+        failures.push({ file: label, kind: '番号の不一致',
+          details: `1 件目のエラー: ${first ? `${first.id} ${first.message}` : 'なし'}` });
+      } else if (!englishPattern(english).test(first.message)) {
+        failures.push({ file: label, kind: '英語の文の不一致', details: `表: ${english}\n実際: ${first.message}` });
+      }
+    } catch (error) {
+      failures.push({ file: label, kind: '検証エラー', details: error.message });
+    }
+  }
+  console.log(`エラーの補足の見本 ${errorGuide.length} 件を確かめました`);
+}
+
+function contrast([r1, g1, b1], [r2, g2, b2]) {
+  const luminance = (values) => {
+    const [r, g, b] = values.map((value) => {
+      const c = value / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const [light, dark] = [luminance([r1, g1, b1]), luminance([r2, g2, b2])].sort((a, b) => b - a);
+  return (light + 0.05) / (dark + 0.05);
+}
+
+async function runInPlayground(playground, code) {
+  const editor = playground.locator('.cm-content');
+  await playground.scrollIntoViewIfNeeded();
+  await editor.waitFor();
+  await editor.fill(code);
+  // 前の結果の文が残っていると、待たずに先へ進んでしまう
+  await playground.locator('[data-status]').evaluate((status) => { status.textContent = ''; });
+  await playground.locator('[data-action="run"]').click();
+  await playground.locator('[data-status]').filter({ hasText: /実行に失敗|実行完了/ }).waitFor({ timeout: 60_000 });
+}
+
+/**
+ * 画面の検査: `console.WriteLine("A");` を実行すると、英語の文の下に補足と学ぶページへのリンクが出る。
+ * 明るいテーマと暗いテーマは、片方が失敗してももう片方を動かす。実行した組の結果を返す。
+ */
+async function checkGuideScreen(browser, site, failures) {
+  const cases = [[320, 640, 'light'], [375, 667, 'dark']];
+  const results = [];
+  for (const [width, height, theme] of cases) {
+    let page;
+    try {
+      page = await browser.newPage({ viewport: { width, height }, colorScheme: theme, hasTouch: true });
+      const errors = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      await page.addInitScript((value) => localStorage.setItem('starlight-theme', value), theme);
+      await page.goto(site.url + 'get-started/03-hello-world/', { waitUntil: 'networkidle' });
+      const playground = page.locator('learn-code:not([data-exercise-id])').first();
+      await runInPlayground(playground, 'console.WriteLine("A");');
+      const item = playground.locator('[data-diagnostics] li').first();
+      const guide = item.locator('.error-guide[data-error-guide="CS0103"]');
+      await guide.waitFor();
+      assert.match(await item.evaluate((li) => li.firstChild?.textContent ?? ''), /CS0103 — The name 'console' does not exist/);
+      const means = errorGuide.find(({ id }) => id === 'CS0103').means.replaceAll('`', '');
+      assert.equal((await guide.locator(':scope > p').first().textContent()).trim(), means);
+      const details = guide.locator('details');
+      assert.equal(await details.evaluate((element) => element.open), false, '「まず確かめる所」は閉じて始まる');
+      const summary = details.locator('summary');
+      assert.equal((await summary.textContent()).trim(), 'まず確かめる所');
+      await summary.focus();
+      await page.keyboard.press('Enter');
+      assert.equal(await details.evaluate((element) => element.open), true, 'Enter で開く');
+      // 03 ではまだ変数を学んでいないので、after 付きの問いは出ない
+      assert.equal(await details.locator('li').count(), 2);
+      // 学ぶページが今いるページなので、開き直さずに見出しへ移る
+      const link = details.locator('a');
+      assert.equal((await link.textContent()).trim(), 'このページの「よくあるコンパイルエラー」へ移る');
+      const href = await link.getAttribute('href');
+      assert.ok(href.startsWith('#'), `ページ内のリンクではありません: ${href}`);
+      assert.equal(await page.locator(`[id="${href.slice(1)}"]`).count(), 1, `${href} の見出しがありません`);
+      assert.equal(await guide.getByText('1つ目を直して').count(), 0);
+      for (const target of [summary, link]) {
+        const box = await target.boundingBox();
+        assert.ok(box && box.height >= 48 && box.width >= 48, `${await target.textContent()} が 48px 未満 ${JSON.stringify(box)}`);
+      }
+      const colors = await guide.evaluate((element) => {
+        const rgb = (value) => value.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number);
+        const background = (node) => {
+          for (let current = node; current; current = current.parentElement) {
+            const color = getComputedStyle(current).backgroundColor;
+            if (!/rgba\(.*,\s*0\)$/.test(color) && color !== 'transparent') return rgb(color);
+          }
+          return [255, 255, 255];
+        };
+        return [element.querySelector('p'), element.querySelector('summary'), element.querySelector('a')]
+          .map((node) => ({ color: rgb(getComputedStyle(node).color), background: background(node) }));
+      });
+      for (const { color, background } of colors) {
+        assert.ok(contrast(color, background) >= 4.5, `${theme} のコントラスト ${contrast(color, background).toFixed(2)}`);
+      }
+      const { clientWidth, scrollWidth } = await page.locator('html').evaluate((html) => ({
+        clientWidth: html.clientWidth, scrollWidth: html.scrollWidth,
+      }));
+      assert.ok(scrollWidth <= clientWidth + 1, `${width}px ではみ出し ${scrollWidth} > ${clientWidth}`);
+      // リンクを開いても、ページは読み込み直されず、書き換えたコードと診断が残る
+      const before = new URL(page.url()).pathname;
+      await page.evaluate(() => { window.__guideStay = true; });
+      await link.click();
+      await page.waitForFunction((id) => location.hash && decodeURIComponent(location.hash.slice(1)) === id,
+        decodeURIComponent(href.slice(1)));
+      assert.equal(new URL(page.url()).pathname, before);
+      assert.equal(await page.evaluate(() => window.__guideStay), true, 'ページが読み込み直されました');
+      assert.equal((await playground.locator('.cm-content').textContent()).trim(), 'console.WriteLine("A");');
+      assert.equal(await playground.locator('[data-diagnostics] li .error-guide[data-error-guide="CS0103"]').count(), 1);
+      await summary.focus();
+      await page.keyboard.press('Space');
+      assert.equal(await details.evaluate((element) => element.open), false, 'Space で閉じる');
+
+      // 2 件以上なら 1 行を添え、補足は 1 件目だけ
+      await runInPlayground(playground, 'console.WriteLine("A");\nConsole.WriteLine("B")');
+      await playground.locator('.error-guide').waitFor();
+      assert.equal(await playground.locator('.error-guide').count(), 1);
+      assert.equal(await playground.locator('[data-diagnostics] > ul > li').count(), 2);
+      await playground.locator('[data-diagnostics] li').first().getByText('1つ目を直して、もう一度実行します。').waitFor();
+      // 表に無い番号には何も足さない
+      await runInPlayground(playground, 'Console.WriteLine("A");\nint 1x = 0;');
+      const unknown = (await playground.locator('[data-diagnostics] li').first().textContent()).match(/CS\d{4}/)?.[0];
+      assert.ok(unknown && !errorGuide.some(({ id }) => id === unknown), `表に無い番号の見本になっていません(${unknown})`);
+      assert.equal(await playground.locator('.error-guide').count(), 0);
+      // 正しく動けば補足は消える
+      await runInPlayground(playground, 'Console.WriteLine("A");');
+      assert.equal(await playground.locator('.error-guide').count(), 0);
+
+      // 変数を学ぶページの中ではまだ出さず、読み終えた次のページから after 付きの問いも出る
+      await page.goto(site.url + 'get-started/04-variables-and-types/', { waitUntil: 'networkidle' });
+      const same = page.locator('learn-code:not([data-exercise-id])').first();
+      await runInPlayground(same, 'console.WriteLine("A");');
+      await same.locator('.error-guide summary').click();
+      assert.equal(await same.locator('.error-guide details li').count(), 2);
+      await page.goto(site.url + 'get-started/05-strings/', { waitUntil: 'networkidle' });
+      const later = page.locator('learn-code:not([data-exercise-id])').first();
+      await runInPlayground(later, 'console.WriteLine("A");');
+      await later.locator('.error-guide summary').click();
+      assert.equal(await later.locator('.error-guide details li').count(), 3);
+      // 学ぶページが別のページなら、そのページを開くリンクのまま
+      const otherLink = later.locator('.error-guide details a');
+      assert.equal((await otherLink.textContent()).trim(), '「はじめてのプログラム」のページを開く');
+      assert.ok((await otherLink.getAttribute('href')).endsWith('/get-started/03-hello-world/'));
+
+      // 2 回動かして採点する演習でも、版名付きの診断の下に補足が付く
+      await page.goto(site.url + 'advanced/11-project-structure/', { waitUntil: 'networkidle' });
+      const exercise = page.locator('learn-code[data-exercise-id="advanced-projects-1"]');
+      await exercise.scrollIntoViewIfNeeded();
+      await exercise.locator('.cm-content').waitFor();
+      await exercise.locator('.cm-content').fill('console.WriteLine("A");');
+      await exercise.locator('[data-action="grade"]').click();
+      const variantItem = exercise.locator('[data-diagnostics] li').first();
+      await variantItem.locator('.error-guide[data-error-guide="CS0103"]').waitFor({ timeout: 60_000 });
+      assert.match(await variantItem.evaluate((li) => li.firstChild?.textContent ?? ''), /CS0103 — \[TRIAL あり・TRIAL なし\] The name 'console'/);
+      assert.deepEqual(errors, []);
+      results.push({ width, theme, ok: true });
+      console.log(`成功 エラーの補足の画面 ${width}px ${theme}`);
+    } catch (error) {
+      results.push({ width, theme, ok: false });
+      failures.push({ file: `エラーの補足の画面 ${width}px ${theme}`, kind: '画面の検査', details: error.message });
+    } finally {
+      await page?.close();
+    }
+  }
+  return results;
+}
+
+/**
+ * 学ぶページの検査: 学ぶページになっている各ページで、そのページを学ぶページにする補足の見本をみな動かし、
+ * リンクが本物の HTML にある `section` の見出しへ移ることを確かめる。
+ * 次に見出しの位置のデータを消して開き直し、補足の文と問いは残ってリンクだけが消えることを確かめる。
+ * ページごとの結果を返す。
+ */
+async function checkGuideLearnPages(browser, site, failures) {
+  const results = [];
+  for (const learn of new Set(errorGuide.map((entry) => entry.learn))) {
+    const entries = errorGuide.filter((entry) => entry.learn === learn);
+    let page;
+    try {
+      page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+      const errors = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      await page.goto(site.url + learn + '/', { waitUntil: 'networkidle' });
+      const playground = page.locator('learn-code:not([data-exercise-id])').first();
+      for (const { id, sample, section } of entries) {
+        await runInPlayground(playground, sample);
+        const guide = playground.locator(`[data-diagnostics] li .error-guide[data-error-guide="${id}"]`);
+        await guide.waitFor();
+        const link = guide.locator('details a');
+        assert.equal(await link.count(), 1, `${id} にリンクがありません`);
+        assert.equal((await link.textContent()).trim(), `このページの「${section}」へ移る`, id);
+        const href = await link.getAttribute('href');
+        assert.ok(href?.startsWith('#'), `${id}: ページ内のリンクではありません(${href})`);
+        const heading = await page.evaluate((anchor) => {
+          const element = document.getElementById(anchor);
+          return element && { tag: element.tagName, text: element.textContent.trim() };
+        }, href.slice(1));
+        assert.ok(heading, `${id}: ${href} の見出しが HTML にありません`);
+        assert.match(heading.tag, /^H[23]$/, `${id}: ${href} は見出しではありません(${heading.tag})`);
+        assert.equal(heading.text, section, `${id}: ${href} の見出しの文字`);
+      }
+
+      // 見出しの位置のデータが欠けたら、リンクだけを出さない
+      await page.goto(site.url + learn + '/', { waitUntil: 'networkidle' });
+      await page.evaluate(() => {
+        const script = document.querySelector('script[data-error-guide]');
+        const data = JSON.parse(script.textContent);
+        data.anchors = {};
+        script.textContent = JSON.stringify(data);
+      });
+      const [{ id, sample, means }] = entries;
+      const stripped = page.locator('learn-code:not([data-exercise-id])').first();
+      await runInPlayground(stripped, sample);
+      const guide = stripped.locator(`[data-diagnostics] li .error-guide[data-error-guide="${id}"]`);
+      await guide.waitFor();
+      assert.equal((await guide.locator(':scope > p').first().textContent()).trim(), means.replaceAll('`', ''), id);
+      assert.ok(await guide.locator('details li').count() >= 1, `${id}: 見出しが無いと問いまで消えました`);
+      assert.equal(await guide.locator('details a').count(), 0, `${id}: 見出しが無いのにリンクが出ました`);
+      assert.deepEqual(errors, []);
+      results.push({ learn, ok: true });
+      console.log(`成功 学ぶページの見出し ${learn}(${entries.map((entry) => entry.id).join('・')})`);
+    } catch (error) {
+      results.push({ learn, ok: false });
+      failures.push({ file: `学ぶページの見出し ${learn}`, kind: '画面の検査', details: error.message });
+    } finally {
+      await page?.close();
+    }
+  }
+  return results;
+}
+
 async function main() {
   await access(path.join(root, 'dist/index.html')).catch(() => {
     throw new Error('dist/ がありません。先に npm run build を実行してください。');
@@ -107,6 +353,9 @@ async function main() {
         new Promise((_, reject) => setTimeout(() => reject(new Error('ランナーの初期化が 120 秒を超えました。')), 120_000)),
       ]);
     });
+    await checkGuideSamples(page, failures);
+    // --error-guide では、エラーの補足の見本と画面だけを確かめる
+    if (guideOnly) jobs.length = 0;
     console.log(`ブラウザ C# 検証 ${files.length} ファイル / 課題 ${testsFiles.length} 件 / ${jobs.length} チェック (Chromium / ${site.url})`);
     for (const [index, job] of jobs.entries()) {
       const { file, label, test, compileOnly } = job;
@@ -148,7 +397,11 @@ async function main() {
         console.log(`検証済み ${index + 1}/${jobs.length} / 失敗 ${failures.length}`);
       }
     }
-    const total = jobs.length + failures.filter((failure) => failure.kind === 'テスト定義エラー').length;
+    // 画面の検査は、実行した組(テーマごと)だけを数える。失敗した組は failures にも入る
+    const screenResults = await checkGuideScreen(browser, site, failures);
+    const learnResults = await checkGuideLearnPages(browser, site, failures);
+    const total = jobs.length + errorGuide.length + screenResults.length + learnResults.length
+      + failures.filter((failure) => failure.kind === 'テスト定義エラー').length;
     console.log(`\n結果 ${total - failures.length} 成功 / ${failures.length} 失敗 / ${total} 件`);
     if (failures.length) {
       console.error('\n失敗一覧 (- 期待 / + 実際)');
