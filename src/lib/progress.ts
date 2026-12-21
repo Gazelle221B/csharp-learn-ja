@@ -83,6 +83,12 @@ export function resetProgress() {
   return true;
 }
 
+/** After several records are written at once (reading a file), tell the views of this page to read them again.
+ * Other tabs hear the written keys themselves. Unlike a reset, nothing in progress on the page is cleared. */
+export function notifyProgressChange() {
+  window.dispatchEvent(new Event(changeEvent));
+}
+
 export function onProgressReset(reset: () => void) {
   window.addEventListener(resetEvent, reset);
   window.addEventListener('storage', (event) => {
@@ -109,6 +115,7 @@ export function rememberPage(id: string) {
 export function onProgressChange(update: () => void) {
   window.addEventListener(changeEvent, update);
   window.addEventListener('storage', (event) => {
-    if (event.key === progressKey || event.key === exerciseModeKey || event.key === lastPageKey || event.key === null) update();
+    if (event.key === progressKey || event.key === exerciseModeKey || event.key === rewriteKey || event.key === lastPageKey
+      || event.key === null) update();
   });
 }

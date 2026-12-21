@@ -1,5 +1,5 @@
 import { levels, marker, starter } from './rewrite-model.mjs';
-import { onProgressReset, rewriteKey } from './progress';
+import { onProgressChange, onProgressReset, rewriteKey } from './progress';
 
 const alone = '自分で書けた';
 const helped = '見本を見て書けた';
@@ -42,6 +42,8 @@ export function mountRewrite(
     unsaved.clear();
     update();
   });
+  // Reading a file can add a result for the level on the screen.
+  onProgressChange(update);
 
   const markSampleSeen = () => levels.forEach((_, i) => seen.add(i + 1));
   const showSample = (show: boolean) => {
