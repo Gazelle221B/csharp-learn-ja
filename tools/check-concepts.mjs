@@ -135,7 +135,9 @@ export function pathUnityTarget(concept, page) {
 
 export function conceptStatus(concept, page, track, positions) {
   const target = concept.introducedIn[track];
-  if (track === 'unity' && concept.introducedIn.path) return null;
+  // Unity treats the C# concepts (taught on a path only) as known; check:tiers checks them against
+  // C# Associate. A concept that Unity also teaches still follows the Unity order (FixedUpdate).
+  if (track === 'unity' && concept.introducedIn.path && !concept.introducedIn.unity) return null;
   if (target && positions[track].get(target) <= positions[track].get(page)) return null;
   // A path can review an explicitly required course before teaching the same tool itself.
   if (track === 'path' && pathCourseTarget(concept, page)) return null;
@@ -293,7 +295,7 @@ export function renderConceptDoc(ordered, registry = concepts) {
   const lines = [
     '# 概念の対応表', '',
     'この表は `src/data/concepts.mjs` から生成します。更新後は `node tools/check-concepts.mjs --write-doc` を実行してください。', '',
-    '本文で概念の働きや書き方を説明する最初のページを載せています。コースは独立した順番で読みます。Unity のトラブルを解く実習は Unity Basics 修了を前提とし、そちらの教授回も参照します。総合演習と発展ではコース第4週の Random と JSON、第6週のファイル入出力も使います。ソースジェネレーターでは第7週の正規表現も使います。Unity は学習パスの概念を修得済みとして進みます。', '',
+    '本文で概念の働きや書き方を説明する最初のページを載せています。コースは独立した順番で読みます。Unity のトラブルを解く実習は Unity Basics 修了を前提とし、そちらの教授回も参照します。総合演習と発展ではコース第4週の Random と JSON、第6週のファイル入出力も使います。ソースジェネレーターでは第7週の正規表現も使います。Unity は学習パスの概念を修得済みとして進みます。ただし、Unity の回でも学ぶ概念(`FixedUpdate` など)は、Unity の読む順で確かめます。', '',
     '教材の検査は `npm run check:concepts` で実行します。`-- --json` を付けると JSON で出力します。`-- --strict` を付けると、コードに先取りまたは学ぶページが未設定の概念がある場合に終了コード 1 を返します。本文の用語は目視確認の候補です。', '',
   ];
   for (const [track, pages] of Object.entries(ordered)) {
@@ -314,7 +316,7 @@ export function renderReport(report) {
     '# 教材の概念チェック', '',
     `${summary.pages} ページ、${summary.concepts} 概念、C# コードブロック ${summary.fences} 件、クイズ ${summary.quizComponents} 組 ${summary.quizQuestions} 問、外部 C# 参照 ${summary.references} 件（${summary.uniqueCodeFiles} ファイル）。`, '',
     'コードの件数はページ・ファイル・行・概念ごとに集計します。本文の用語と概要ページに並ぶ構文名は文脈を目視確認する候補です。', '',
-    '同じ列の後続ページで教える場合は「先取り」、別の列にだけ学ぶページがある場合は「この列で未教授」と表示します。総合演習と発展ではコース第4週の Random と JSON、第6週のファイル入出力も既習とします。ソースジェネレーターでは第7週の正規表現も使います。Unity では学習パスの内容を既習とします。ゲームプログラミングのパターンと Unity のトラブルを解く実習では、Unity Basics までの Unity の概念を既習とします。ゲームプログラミングのパターンでは、その場で説明する LateUpdate・ScriptableObject も使います。FixedUpdate はゲームループの回で学びます。', '',
+    '同じ列の後続ページで教える場合は「先取り」、別の列にだけ学ぶページがある場合は「この列で未教授」と表示します。総合演習と発展ではコース第4週の Random と JSON、第6週のファイル入出力も既習とします。ソースジェネレーターでは第7週の正規表現も使います。Unity では学習パスの内容を既習とします(Unity の回でも教える概念は、Unity の読む順で数えます)。ゲームプログラミングのパターンと Unity のトラブルを解く実習では、Unity Basics までの Unity の概念を既習とします。ゲームプログラミングのパターンでは、その場で説明する LateUpdate・ScriptableObject も使います。FixedUpdate はゲームループの回で学びます。', '',
     '| 列 | ページ数 | 先取り | この列で未教授 | 全列で未教授 | 用語の要確認 |',
     '| --- | ---: | ---: | ---: | ---: | ---: |',
   ];

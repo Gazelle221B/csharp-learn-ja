@@ -1,12 +1,15 @@
 /**
- * C# の3つのコース。既存の学習パスを順に並べただけで、教材は足しません。
- * 表の正本は docs/CURRICULUM.md の「3つのコース」。設計は Issue #128。
+ * C# の3つのコースと、Unity 版の3つのコース(任意)。既存の学習パスとシリーズを順に並べただけで、
+ * 教材は足しません。表の正本は docs/CURRICULUM.md の「3つのコース」と「Unity 版の3つのコース(任意)」。
+ * 設計は Issue #128。
  *
  * - `{ path }` の段は、ページ id の頭の部分(例: `oop`、`unity/basics`)。
  *   回の一覧は buildProgressColumns の結果から取るので、ここには書きません。
  * - `{ title, pages }` の段は、入門コースから借りる講義など、ページ id をそのまま並べます。
- * - `family` を書かないコースは C# の系統です(Unity 版は別の PR で `family: 'unity'` を足します)。
- * - `requires` は案内に使うだけで、鍵は掛けません。
+ * - `family` を書かないコースは C# の系統です。Unity 版は `family: 'unity'` を書きます。
+ *   C# のコースの画面(トップのカード、サイドバー、「ここまでの整理」の1行)は C# の系統だけを出します。
+ * - `requires` は案内に使うだけで、鍵は掛けません。Unity 版は3段とも C# アソシエイトが前提で、
+ *   Unity アソシエイトが `associate` を、その先の段が1つ前の Unity の段を指します。
  *
  * @typedef {{ path: string } | { title: string, pages: string[] }} TierStep
  * @typedef {{
@@ -53,6 +56,48 @@ export const tiers = [
       { title: '準備: 正規表現', pages: ['course/week7'] },
       { path: 'advanced' },
       { path: 'missing-semester' },
+    ],
+  },
+  {
+    slug: 'unity-associate',
+    title: 'Unity アソシエイトコース',
+    goal: '物を置いてスクリプトで動かし、球を操作し、作った物を保存して場面を切り替えられる。',
+    family: 'unity',
+    requires: 'associate',
+    steps: [
+      { path: 'unity/basics' },
+      { path: 'unity/movement' },
+      { path: 'unity/object-management' },
+    ],
+  },
+  {
+    slug: 'unity-professional',
+    title: 'Unity プロフェッショナルコース',
+    goal: '形と模様をコードで作り、遊べる小さなゲームを1本ずつ仕上げられる。',
+    family: 'unity',
+    requires: 'unity-associate',
+    steps: [
+      { path: 'unity/procedural-meshes' },
+      { path: 'unity/pseudorandom-noise' },
+      { path: 'unity/pseudorandom-surfaces' },
+      { path: 'unity/prototypes' },
+      { path: 'unity/tower-defense' },
+    ],
+  },
+  {
+    slug: 'unity-expert',
+    title: 'Unity エキスパートコース',
+    goal: '画面を描く手順を自分のコードで組み、六角形の地図のゲームを最後まで育てられる。',
+    family: 'unity',
+    requires: 'unity-professional',
+    steps: [
+      { path: 'unity/flow' },
+      { path: 'unity/custom-srp' },
+      { path: 'unity/hex-map' },
+      { path: 'unity/mesh-basics' },
+      { path: 'unity/marching-squares' },
+      { path: 'unity/rendering' },
+      { path: 'unity/advanced-rendering' },
     ],
   },
 ];

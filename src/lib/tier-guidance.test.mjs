@@ -60,14 +60,17 @@ test('pages outside every course get no line', () => {
 test('the real courses: every path ends with a line, borrowed lectures speak to their course, the last page is quiet', async () => {
   const { loadEntries } = await import('../../tools/check-tiers.mjs');
   const { buildProgressColumns } = await import('./reading-order.mjs');
-  const { tiers } = await import('../data/tiers.mjs');
-  const { stepPages } = await import('./tier-model.mjs');
+  const { tiers: allTiers } = await import('../data/tiers.mjs');
+  const { stepPages, tierFamily } = await import('./tier-model.mjs');
+  // The Checkpoint passes only the C# courses for now, so the Unity pages get no line yet.
+  const tiers = allTiers.filter((tier) => tierFamily(tier) === 'csharp');
   const entries = loadEntries();
   const real = buildProgressColumns(entries, ({ id }) => id);
   const ids = new Set(entries.map(({ id }) => id));
   const names = new Map(entries.map(({ id, data }) => [id, data.title]));
   const name = (/** @type {string} */ id) => names.get(id) ?? id;
-  const found = (/** @type {string} */ id) => tierGuidance(id, real, name);
+  const found = (/** @type {string} */ id) => tierGuidance(id, real, name, tiers);
+  for (const { id } of real.unity) assert.equal(found(id), undefined, id);
   const steps = tiers.flatMap((tier) => tier.steps);
   for (const step of steps.filter((item) => 'path' in item)) {
     const pages = stepPages(step, real);
