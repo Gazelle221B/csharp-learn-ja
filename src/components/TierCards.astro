@@ -16,7 +16,7 @@ const cards = tiers.filter((tier) => tierFamily(tier) === 'csharp').map((tier) =
       <li class="path-card tier-card" data-tier-card={tier.slug} data-pages={JSON.stringify(pages)}>
         <h3><span class="path-step">{index + 1}.</span> {tier.title}</h3>
         <p>{tier.goal}</p>
-        <div class="path-progress">
+        <div class="tier-card-progress">
           <p data-tier-card-count>0 / {pages.length} 回済</p>
           <progress aria-label={`${tier.title}の進み具合`} max={pages.length || 1} value="0"></progress>
         </div>
