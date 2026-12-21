@@ -8,17 +8,24 @@
  * - `means` はその番号のどの出方にも当てはまる言い方にする。`.` やメソッドなど、
  *   当てはまる場合が限られる話は `checks` に置く。
  * - `checks` は「まず確かめる所」に入る問い(3 つまで)。`after` の付いた問いは、
- *   読む順でそのページに着いてから出す。`after` の無い問いは日常の言葉だけで書き、
- *   どの番号にも 1 つは置く(コースのページでも何か確かめられるように)。
+ *   読む順でそのページを読み終えてから(そのページより後のページで)出す。
+ *   `from` の付いた問いは、そのページの中から出す。そのページで学ぶ書き方を使わないと
+ *   起きない場合(`Substring` の範囲の外など)にだけ使う。学ぶ所より前で出ることがないため。
+ *   `after` も `from` も無い問いは日常の言葉だけで書き、どの番号にも 1 つは置く
+ *   (コースのページでも何か確かめられるように)。
  * - `section` は `learn` のページの見出し。今いるページが `learn` なら、
  *   ページを開き直す代わりにその見出しへ移る(書いたコードと診断を消さないため)。
+ * - `later` は、読む順でそのページ(`later.learn`)に着いたら、学ぶページをそちらに替える印。
+ *   同じ例外が、先に学ぶ書き方でも後で学ぶ書き方でも起きるときに使う。
+ *   着く前のページで、まだ読んでいないページへ送らないため。
  * - 補足は答えではなく、見る場所を示すだけにする。
  * - `english` はコンパイラや例外の英語の文の形(`…` は名前などが入る所)。引く鍵には使わない。
  *   例外の文は出し方で変わるので、`sample` で出る文を書く。
  * - `sample` は、その番号や例外が本当に出るコード。`npm run verify:browser` で確かめる。
  *
- * @typedef {{ text: string, after?: string }} ErrorCheck
- * @typedef {{ id: string, means: string, checks: ErrorCheck[], learn: string, section: string, english: string, sample: string }} ErrorGuideEntry
+ * @typedef {{ text: string, after?: string, from?: string }} ErrorCheck
+ * @typedef {{ learn: string, section: string }} LaterLearn
+ * @typedef {{ id: string, means: string, checks: ErrorCheck[], learn: string, section: string, later?: LaterLearn, english: string, sample: string }} ErrorGuideEntry
  * @type {ErrorGuideEntry[]}
  */
 export const errorGuide = [
@@ -240,13 +247,16 @@ export const errorGuide = [
   },
   {
     id: 'System.FormatException',
-    means: '文字の並びが求められた形に合わず、読み取れませんでした。',
+    // 「文字列」で学ぶ書式(`{number:Q}` など)でも、「型変換」で学ぶ `int.Parse` でも起きる
+    means: '文字を数などに読み取るときか、見た目を整えるときに、決まった形に合わない所がありました。',
     checks: [
       { text: '入力を読む行があるなら、「標準入力」の欄の中身を 1 文字ずつ見直しましたか（全角の数字も読めません）。' },
-      { text: '`int.Parse` などに渡した文字が、空だったり、小数点や数字でない文字を含んだりしていませんか。', after: 'get-started/07-type-conversion' },
+      { text: '`{ }` の中で `:` の右に書いた書式のつづりを、「文字列」のページの書式の表と比べましたか。', from: 'get-started/05-strings' },
+      { text: '`int.Parse` などに渡した文字が、空だったり、小数点や数字でない文字を含んだりしていませんか。', from: 'get-started/07-type-conversion' },
     ],
-    learn: 'get-started/07-type-conversion',
-    section: '文字列を数値に変える',
+    learn: 'get-started/05-strings',
+    section: '文字列補間と書式指定',
+    later: { learn: 'get-started/07-type-conversion', section: '文字列を数値に変える' },
     english: "The input string '…' was not in a correct format.",
     sample: 'int count = int.Parse("abc");\n',
   },
@@ -289,16 +299,18 @@ export const errorGuide = [
   },
   {
     id: 'System.ArgumentOutOfRangeException',
+    // 最初に出会うのは「文字列」の `Substring`。リストを学んだ後は、リストの番号でも起きる
     means: '渡した値が、受け取る側の決めた範囲の外でした。',
     checks: [
-      { text: '止まった行で、かっこや `[ ]` の中に書いた値はいくつになっていますか。' },
-      { text: '`Substring` で切り出すなら、始めの位置と長さが、文字の数を超えていませんか。', after: 'get-started/05-strings' },
-      { text: 'リストの番号は、0 から数えて `Count` より小さい数ですか。', after: 'control-flow/05-collections' },
+      { text: '止まった行で、かっこの中に書いた数は、それぞれいくつになっていますか。' },
+      { text: '`Substring` なら、かっこに書いた始めの位置（0 から数える）と長さを、元の文字の数（`Length`）と比べましたか。', from: 'get-started/05-strings' },
+      { text: 'リストの番号は、0 から数えて `Count` より小さい数ですか。', from: 'control-flow/05-collections' },
     ],
-    learn: 'control-flow/07-exceptions',
-    section: 'throw で例外を発生させる',
-    english: "Index was out of range. Must be non-negative and less than the size of the collection. (Parameter '…')",
-    sample: 'List<int> items = [1, 2];\nConsole.WriteLine(items[2]);\n',
+    learn: 'get-started/05-strings',
+    section: 'よく使うメソッド',
+    later: { learn: 'control-flow/05-collections', section: 'List<T>: 増減できる配列' },
+    english: "startIndex cannot be larger than length of string. (Parameter '…')",
+    sample: 'string word = "Hello";\nConsole.WriteLine(word.Substring(70, 2));\n',
   },
   {
     id: 'System.Collections.Generic.KeyNotFoundException',

@@ -6,6 +6,8 @@ export interface RunResult {
   timedOut: boolean;
   elapsedMs: number;
   files?: Record<string, string>;
+  /** 実行を止めた例外。型の名前と、その例外の場所の 1 つ目の Program.cs の行。止まらなければ無い。 */
+  exception?: { type: string; line?: number };
 }
 
 interface Runner {

@@ -1,4 +1,4 @@
-import { chooseErrorGuide, chooseRuntimeGuide, learnLink, splitCode, stoppedAtText, type GuideContent } from './error-guide.mjs';
+import { chooseGuide, learnLink, splitCode, stoppedAtText, type GuideContent } from './error-guide.mjs';
 import { pageHref } from './page-href';
 import type { RunResult } from './runner';
 
@@ -74,27 +74,22 @@ function guideBox(guide: GuideContent) {
 }
 
 /**
- * 1 件目のエラーの下に、日本語の 1 文と、閉じた「まず確かめる所」を付ける。
- * 表に無い番号なら何もしない。
+ * 1 回の実行の結果に、補足を 1 つだけ付ける。
+ * コンパイルエラーがあれば 1 件目のエラーの下に、無ければ実行を止めた例外の補足を「標準エラー・実行時例外」の欄の下に付け、
+ * 止まった行が分かれば 1 文添える。表に無ければ何も足さない。
+ * 欄は実行のたびに使い回すので、前の補足は先に外す(診断の欄は呼ぶ側が作り直す)。
  */
-export function attachErrorGuide(items: HTMLElement[], diagnostics: RunResult['diagnostics']) {
-  const guide = chooseErrorGuide(diagnostics, readPageData().reached);
-  const item = guide && items[guide.index];
-  if (!guide || !item) return;
-  const box = guideBox(guide);
-  if (guide.more) box.append(paragraph('1つ目を直して、もう一度実行します。'));
-  item.append(box);
-}
-
-/**
- * 「標準エラー・実行時例外」の欄の下に、止まった例外の補足を付ける。止まった行が分かれば 1 文添える。
- * 欄は実行のたびに使い回すので、前の補足は先に外す。表に無い型なら何も足さない。
- */
-export function attachRuntimeGuide(group: HTMLElement, output: Pick<RunResult, 'ok' | 'stderr'>) {
-  group.querySelector(':scope > .error-guide')?.remove();
-  const guide = chooseRuntimeGuide(output, readPageData().reached);
+export function attachErrorGuide(items: HTMLElement[], errors: HTMLElement, output: Pick<RunResult, 'diagnostics' | 'exception'>) {
+  errors.querySelector(':scope > .error-guide')?.remove();
+  const { reached, here } = readPageData();
+  const guide = chooseGuide(output, reached, here);
   if (!guide) return;
   const box = guideBox(guide);
-  if (guide.line) box.firstElementChild!.after(paragraph(stoppedAtText(guide.line)));
-  group.append(box);
+  if (guide.kind === 'compile') {
+    if (guide.more) box.append(paragraph('1つ目を直して、もう一度実行します。'));
+    items[guide.index]?.append(box);
+  } else {
+    if (guide.line) box.firstElementChild!.after(paragraph(stoppedAtText(guide.line)));
+    errors.append(box);
+  }
 }

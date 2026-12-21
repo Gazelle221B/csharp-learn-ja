@@ -124,9 +124,10 @@ export const variantTimeoutMessage = '実行時間の上限に達しました。
  * 各回の実行結果を、1 回分の結果の形にまとめる。診断と例外の行番号は、足した行の分を引いて、学習者のコードの行に戻す。
  * 診断の文の前には、どの回で出たかを `[見出し]` で付ける。どの回でも同じ診断は 1 つにまとめ、見出しを並べる。
  * エラーの欄には、回ごとに見出しを付け、時間切れになった回はそのことも書く。
+ * 実行を止めた例外(`exception`)は、例外で止まった回のうち最初の回のものだけを残す。
  * @template {{ line: number, message: string }} D
  * @param {GradeVariant[]} variants
- * @param {{ ok: boolean, stdout: string, stderr: string, diagnostics: D[], timedOut: boolean, elapsedMs?: number }[]} results
+ * @param {{ ok: boolean, stdout: string, stderr: string, diagnostics: D[], timedOut: boolean, elapsedMs?: number, exception?: { type: string, line?: number } }[]} results
  */
 export function combineVariantRuns(variants, results) {
   /** @type {Map<string, { diagnostic: D, labels: string[] }>} */
@@ -148,7 +149,11 @@ export function combineVariantRuns(variants, results) {
       .filter((part) => part.trim()).join('\n');
     return text ? `[${variants[index].label}]\n${text}` : '';
   });
+  const stopped = results.findIndex((result) => result.exception);
+  const exception = stopped < 0 ? undefined : results[stopped].exception;
+  const { line } = exception ?? {};
   return {
+    ...(exception && { exception: line ? { ...exception, line: Math.max(1, line - addedLines(variants[stopped])) } : exception }),
     ok: results.every((result) => result.ok),
     stdout: joinVariantOutputs(variants, results.map((result) => result.stdout)),
     stderr: stderr.filter(Boolean).join('\n\n'),

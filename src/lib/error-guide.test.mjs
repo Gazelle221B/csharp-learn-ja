@@ -6,9 +6,10 @@ import { fileURLToPath } from 'node:url';
 import { parseFrontmatter } from 'astro/markdown';
 import { errorGuide } from '../data/error-guide.mjs';
 import {
-  chooseErrorGuide, chooseRuntimeGuide, guideAfterPages, guideLearnPages, learnLink, parseRuntimeError, splitCode, stoppedAtText,
+  chooseErrorGuide, chooseGuide, chooseRuntimeGuide, guideAfterPages, guideLearnPages, learnLink, splitCode, stoppedAtText,
 } from './error-guide.mjs';
 import { firstOnPage, guideAnchors, reachedGuidePages } from './error-guide-pages.mjs';
+import { combineVariantRuns } from './grading.mjs';
 import { readingOrder, readingTrack } from './reading-order.mjs';
 
 const docs = fileURLToPath(new URL('../content/docs/', import.meta.url));
@@ -55,10 +56,15 @@ test('表: 問いは 3 つまで、文は閉じている', () => {
   }
 });
 
-test('表: learn と after のページが実在する', () => {
-  for (const { id, learn, checks } of errorGuide) {
+test('表: learn・after・from・later のページが実在する', () => {
+  for (const { id, learn, checks, later } of errorGuide) {
     assert.ok(pageIds.has(learn), `${id} の learn ${learn} がありません`);
-    for (const { after } of checks) if (after) assert.ok(pageIds.has(after), `${id} の after ${after} がありません`);
+    if (later) assert.ok(pageIds.has(later.learn), `${id} の later ${later.learn} がありません`);
+    for (const { after, from } of checks) {
+      if (after) assert.ok(pageIds.has(after), `${id} の after ${after} がありません`);
+      if (from) assert.ok(pageIds.has(from), `${id} の from ${from} がありません`);
+      assert.ok(!(after && from), `${id}: after と from は 1 つの問いに 1 つだけ`);
+    }
   }
 });
 
@@ -75,16 +81,26 @@ function headingTexts(id) {
   });
 }
 
-test('表: section は learn のページの見出しにある', () => {
-  for (const { id, learn, section } of errorGuide) {
+test('表: section は learn のページの見出しにある(later も)', () => {
+  for (const { id, learn, section, later } of errorGuide) {
     assert.ok(typeof section === 'string' && section, id);
     assert.ok(headingTexts(learn).includes(section), `${id} の section「${section}」が ${learn} の見出しにありません`);
+    if (later) {
+      assert.ok(headingTexts(later.learn).includes(later.section), `${id} の later.section「${later.section}」が ${later.learn} の見出しにありません`);
+    }
   }
 });
 
-test('表: どの番号にも、after の無い問いが 1 つはある(コースのページでも確かめる所が空にならない)', () => {
+test('表: later の学ぶページは、読む順で learn より後', () => {
+  const order = readingOrder(entries).map(({ id }) => id);
+  for (const { id, learn, later } of errorGuide) {
+    if (later) assert.ok(order.indexOf(learn) < order.indexOf(later.learn), id);
+  }
+});
+
+test('表: どの番号にも、after も from も無い問いが 1 つはある(コースのページでも確かめる所が空にならない)', () => {
   for (const { id, checks } of errorGuide) {
-    assert.ok(checks.some(({ after }) => !after), id);
+    assert.ok(checks.some(({ after, from }) => !after && !from), id);
     assert.ok(chooseErrorGuide([error(id)]).checks.length >= 1, id);
   }
 });
@@ -109,6 +125,9 @@ test('表: means は一部の出方を前提にしない', () => {
   }
   // プロパティの get でも出る
   assert.ok(!means('CS0161').includes('メソッド'));
+  // 「文字列」で学ぶ書式({number:Q} など)でも、「型変換」で学ぶ int.Parse でも出る
+  assert.ok(means('System.FormatException').includes('読み取'));
+  assert.ok(means('System.FormatException').includes('見た目を整える'));
 });
 
 test('表: CS0117 と CS7036 の前提なしの問いは、英語の文の名前を手がかりにする', () => {
@@ -235,14 +254,17 @@ test('見出しの位置: 今いるページを学ぶページにする補足の
   // (ここでは見出しの文字を位置の代わりにする。生成された HTML の id は verify:browser -- --error-guide で確かめる)
   for (const page of guideLearnPages) {
     const anchors = guideAnchors(page, headingTexts(page).map((text) => ({ text, slug: text })));
-    for (const { id, learn, section } of errorGuide) {
-      if (learn === page) assert.deepEqual(learnLink({ learn, section }, page, anchors), { anchor: section, section }, id);
+    for (const { id, learn, section, later } of errorGuide) {
+      for (const link of later ? [{ learn, section }, later] : [{ learn, section }]) {
+        if (link.learn === page) assert.deepEqual(learnLink(link, page, anchors), { anchor: link.section, section: link.section }, id);
+      }
     }
   }
 });
 
-test('学ぶページの一覧は、表の learn を重ねずに持つ', () => {
-  assert.deepEqual(new Set(guideLearnPages), new Set(errorGuide.map(({ learn }) => learn)));
+test('学ぶページの一覧は、表の learn と later を重ねずに持つ', () => {
+  assert.deepEqual(new Set(guideLearnPages),
+    new Set(errorGuide.flatMap(({ learn, later }) => later ? [learn, later.learn] : [learn])));
   assert.equal(new Set(guideLearnPages).size, guideLearnPages.length);
 });
 
@@ -275,80 +297,129 @@ test('表: Issue #127 の一覧にあるエラーと例外がそろい、警告�
   assert.equal(ids.size, errors.length + exceptions.length);
 });
 
-// 本物のランナーが書いた標準エラー(npm run verify:browser で動かした見本の結果)
-const stderrOf = {
-  format: "System.FormatException: The input string 'abc' was not in a correct format.\n  at Program.cs:line 1",
-  keyNotFound: "System.Collections.Generic.KeyNotFoundException: The given key 'Ann' was not present in the dictionary.\n  at Program.cs:line 2",
-  // メソッドの中で止まると、止まった行が先に、呼び出した行が後に出る
-  nested: 'System.DivideByZeroException: Attempted to divide by zero.\n  at Program.cs:line 5\n  at Program.cs:line 1',
-  named: 'System.DivideByZeroException: Attempted to divide by zero.\n  at Show() in Program.cs:line 7\n  at Program.cs:line 1',
-  // 自分で標準エラーに書いた行の後に、止まった例外が続く
-  afterNote: "note\nSystem.FormatException: The input string 'x' was not in a correct format.\n  at Program.cs:line 2",
-  unknown: 'System.NotSupportedException: Specified method is not supported.\n  at Program.cs:line 1',
-};
-
-test('例外を読む: 型の名前と、止まった行', () => {
-  assert.deepEqual(parseRuntimeError(stderrOf.format), { id: 'System.FormatException', line: 1 });
-  assert.deepEqual(parseRuntimeError(stderrOf.keyNotFound), { id: 'System.Collections.Generic.KeyNotFoundException', line: 2 });
-  assert.deepEqual(parseRuntimeError(stderrOf.nested), { id: 'System.DivideByZeroException', line: 5 });
-  assert.deepEqual(parseRuntimeError(stderrOf.named), { id: 'System.DivideByZeroException', line: 7 });
-  assert.deepEqual(parseRuntimeError(stderrOf.afterNote), { id: 'System.FormatException', line: 2 });
-  assert.deepEqual(parseRuntimeError(stderrOf.format.replaceAll('\n', '\r\n')), { id: 'System.FormatException', line: 1 });
-  // 何回か動かす演習では、版の名前の行が先に来る
-  assert.deepEqual(parseRuntimeError(`[TRIAL あり]\n${stderrOf.format}`), { id: 'System.FormatException', line: 1 });
-  // 行が分からなければ、型の名前だけ
-  assert.deepEqual(parseRuntimeError('System.FormatException: The input string \'abc\' was not in a correct format.'),
-    { id: 'System.FormatException' });
-  assert.deepEqual(parseRuntimeError('System.InvalidOperationException'), { id: 'System.InvalidOperationException' });
-});
-
-test('例外を読む: 1 つ目の例外の行だけを見て、次の例外の行番号は使わない', () => {
-  const two = 'System.FormatException: first\nSystem.OverflowException: second\n  at Program.cs:line 9';
-  assert.deepEqual(parseRuntimeError(two), { id: 'System.FormatException' });
-  assert.equal(parseRuntimeError(`${stderrOf.unknown}\n${stderrOf.format}`).id, 'System.NotSupportedException');
-});
-
-test('例外を読む: 例外の行が無ければ null', () => {
-  assert.equal(parseRuntimeError(''), null);
-  assert.equal(parseRuntimeError('エントリポイントが見つかりませんでした。'), null);
-  assert.equal(parseRuntimeError('note\n  at Program.cs:line 3'), null);
-  // 「Exception」で終わらない名前や、途中に出る名前は例外の行ではない
-  assert.equal(parseRuntimeError('Error: something'), null);
-  assert.equal(parseRuntimeError('  System.FormatException: indented'), null);
-});
+/** ランナーが返す、実行を止めた例外(npm run verify:browser で本物のランナーの形を確かめる)。 */
+const stopped = (type, line) => ({ ok: false, stdout: '', stderr: '', diagnostics: [], timedOut: false,
+  exception: line ? { type, line } : { type } });
 
 test('例外を選ぶ: 表にある型なら補足と止まった行を返す', () => {
-  const chosen = chooseRuntimeGuide({ ok: false, stderr: stderrOf.format });
+  const chosen = chooseRuntimeGuide(stopped('System.FormatException', 1));
   const entry = errorGuide.find(({ id }) => id === 'System.FormatException');
   assert.equal(chosen?.id, 'System.FormatException');
+  assert.equal(chosen.kind, 'runtime');
   assert.equal(chosen.line, 1);
   assert.equal(chosen.means, entry.means);
-  assert.equal(chosen.learn, 'get-started/07-type-conversion');
-  assert.equal(chosen.section, entry.section);
   assert.ok(!('more' in chosen) && !('index' in chosen));
-  assert.equal(chooseRuntimeGuide({ ok: false, stderr: stderrOf.nested })?.line, 5);
-  assert.equal(chooseRuntimeGuide({ ok: false, stderr: stderrOf.keyNotFound })?.id, 'System.Collections.Generic.KeyNotFoundException');
+  assert.equal(chooseRuntimeGuide(stopped('System.DivideByZeroException', 5))?.line, 5);
+  assert.equal(chooseRuntimeGuide(stopped('System.Collections.Generic.KeyNotFoundException', 2))?.id,
+    'System.Collections.Generic.KeyNotFoundException');
   // 行が分からなければ、行の 1 文は出さない
-  assert.ok(!('line' in chooseRuntimeGuide({ ok: false, stderr: 'System.FormatException: x' })));
+  assert.ok(!('line' in chooseRuntimeGuide(stopped('System.FormatException'))));
 });
 
-test('例外を選ぶ: 知らない型、成功した実行、例外の無い標準エラーでは何も出さない', () => {
-  assert.equal(chooseRuntimeGuide({ ok: false, stderr: stderrOf.unknown }), null);
-  // 1 つ目が知らない型なら、2 つ目が表にあっても出さない
-  assert.equal(chooseRuntimeGuide({ ok: false, stderr: `${stderrOf.unknown}\n${stderrOf.format}` }), null);
-  // 自分で例外の文を書き出しただけなら、止まっていない
-  assert.equal(chooseRuntimeGuide({ ok: true, stderr: stderrOf.format }), null);
-  assert.equal(chooseRuntimeGuide({ ok: false, stderr: '' }), null);
+test('例外を選ぶ: 知らない型、止まっていない実行では何も出さない', () => {
+  assert.equal(chooseRuntimeGuide(stopped('System.NotSupportedException', 1)), null);
+  // 自分で作った例外の型(class Stop : Exception)
+  assert.equal(chooseRuntimeGuide(stopped('Stop', 1)), null);
+  assert.equal(chooseRuntimeGuide({ ok: true, stderr: '' }), null);
   assert.equal(chooseRuntimeGuide({ ok: false, stderr: '実行時間の上限に達しました。' }), null);
   // コンパイルエラーの番号は、例外としては引かない
-  assert.equal(chooseRuntimeGuide({ ok: false, stderr: 'CS0103: x' }), null);
+  assert.equal(chooseRuntimeGuide(stopped('CS0103')), null);
+});
+
+test('例外を選ぶ: 標準エラーの文字は読まず、ランナーが返した止まった例外だけを使う', () => {
+  // 例: Console.Error.WriteLine("System.FormatException: 前の記録"); の後に 0 で割る
+  const note = { ...stopped('System.DivideByZeroException', 2),
+    stderr: 'System.FormatException: 前の記録\nSystem.DivideByZeroException: Attempted to divide by zero.\n  at Program.cs:line 2' };
+  assert.equal(chooseRuntimeGuide(note)?.id, 'System.DivideByZeroException');
+  // 止まらなかった実行の標準エラーに例外の文があっても、出さない
+  assert.equal(chooseRuntimeGuide({ ok: true, stderr: 'System.FormatException: x\n  at Program.cs:line 1' }), null);
+  // 例: int.Parse("a\n  at Program.cs:line 99\nb"); 例外の文の中の「line 99」を止まった行にしない
+  const multiline = { ...stopped('System.FormatException', 1),
+    stderr: "System.FormatException: The input string 'a\n  at Program.cs:line 99\nb' was not in a correct format.\n  at Program.cs:line 1" };
+  assert.equal(chooseRuntimeGuide(multiline)?.line, 1);
+});
+
+test('例外を選ぶ: 何回か動かす演習では、最初に止まった回の例外だけを見る', () => {
+  const variants = [{ label: 'TRIAL あり', define: 'TRIAL' }, { label: 'TRIAL なし' }];
+  // TRIAL の側は自分で作った例外(表に無い)で止まり、もう片方は int.Parse("abc") で止まる
+  const combined = combineVariantRuns(variants, [stopped('Stop', 4), stopped('System.FormatException', 6)]);
+  // 先頭に足した #define の 1 行を引いて、書いたコードの行に戻す
+  assert.deepEqual(combined.exception, { type: 'Stop', line: 3 });
+  assert.equal(chooseGuide(combined), null);
+  // 最初の回が止まらなければ、次に止まった回の例外を見る。足した行の無い回は行をそのまま使う
+  const ran = { ok: true, stdout: 'A\n', stderr: '', diagnostics: [], timedOut: false };
+  const second = combineVariantRuns(variants, [ran, stopped('System.FormatException', 6)]);
+  assert.deepEqual(second.exception, { type: 'System.FormatException', line: 6 });
+  assert.equal(chooseGuide(second)?.id, 'System.FormatException');
+  // どの回も止まらなければ、例外を持たない
+  assert.ok(!('exception' in combineVariantRuns(variants, [ran, ran])));
+});
+
+test('1 回の結果に補足は 1 つ: コンパイルエラーを先に、無ければ止まった例外', () => {
+  // 例: TRIAL の側に console.WriteLine("A");、もう片方に int.Parse("abc");
+  const both = { ...stopped('System.FormatException', 1), diagnostics: [error('CS0103')] };
+  const chosen = chooseGuide(both);
+  assert.equal(chosen?.id, 'CS0103');
+  assert.equal(chosen.kind, 'compile');
+  // 1 件目のエラーが表に無い番号なら、止まった例外の補足にも替えない
+  assert.equal(chooseGuide({ ...both, diagnostics: [error('CS9999')] }), null);
+  // 警告だけなら、止まった例外を見る
+  assert.equal(chooseGuide({ ...both, diagnostics: [warning('CS8602')] })?.id, 'System.FormatException');
+  assert.equal(chooseGuide({ diagnostics: [warning('CS0219')] }), null);
 });
 
 test('例外を選ぶ: after 付きの問いは、着いたページの分だけ出す', () => {
-  const stderr = 'System.InvalidOperationException: Queue empty.\n  at Program.cs:line 2';
-  assert.equal(chooseRuntimeGuide({ ok: false, stderr }).checks.length, 1);
-  assert.equal(chooseRuntimeGuide({ ok: false, stderr }, ['control-flow/05-collections']).checks.length, 2);
-  assert.equal(chooseRuntimeGuide({ ok: false, stderr }, ['control-flow/05-collections', 'types/03-nullable']).checks.length, 3);
+  const queue = stopped('System.InvalidOperationException', 2);
+  assert.equal(chooseRuntimeGuide(queue).checks.length, 1);
+  assert.equal(chooseRuntimeGuide(queue, ['control-flow/05-collections']).checks.length, 2);
+  assert.equal(chooseRuntimeGuide(queue, ['control-flow/05-collections', 'types/03-nullable']).checks.length, 3);
+});
+
+/** 学習パスのそのページで出す補足。 */
+const guideOn = (page, type) => chooseRuntimeGuide(stopped(type, 1), reachedGuidePages(entries, page), page);
+
+test('書式の例外: 「文字列」では書式の問いと書式の見出し、「型変換」から先では Parse の問いと Parse の見出し', () => {
+  const strings = guideOn('get-started/05-strings', 'System.FormatException');
+  assert.equal(strings.learn, 'get-started/05-strings');
+  assert.equal(strings.section, '文字列補間と書式指定');
+  assert.ok(strings.checks.some((text) => text.includes('書式')));
+  assert.ok(!strings.checks.some((text) => text.includes('Parse')), '「文字列」では Parse をまだ学んでいない');
+  // 「文字列」のページでは、まだ読んでいない「型変換」へ送らない
+  assert.notEqual(strings.learn, 'get-started/07-type-conversion');
+  for (const page of ['get-started/07-type-conversion', 'control-flow/01-if']) {
+    const later = guideOn(page, 'System.FormatException');
+    assert.equal(later.learn, 'get-started/07-type-conversion', page);
+    assert.equal(later.section, '文字列を数値に変える', page);
+    assert.equal(later.checks.length, 3, page);
+  }
+  // コースのページでは、前提なしの問いだけ
+  const course = entries.find(({ id }) => readingTrack(id) === 'course' && id !== 'course');
+  assert.equal(guideOn(course.id, 'System.FormatException').checks.length, 1);
+});
+
+test('範囲の外の例外: 「文字列」では Substring の始めの位置と長さを見る問いが出る', () => {
+  const strings = guideOn('get-started/05-strings', 'System.ArgumentOutOfRangeException');
+  assert.equal(strings.learn, 'get-started/05-strings');
+  assert.equal(strings.section, 'よく使うメソッド');
+  assert.equal(strings.checks.length, 2);
+  assert.ok(strings.checks.some((text) => text.includes('Substring') && text.includes('始めの位置') && text.includes('長さ')));
+  // 「文字列」より前のページ、どのページでも出る問いには、まだ学んでいない `[ ]` やリストを使わない
+  for (const text of guideOn('get-started/04-variables-and-types', 'System.ArgumentOutOfRangeException').checks) {
+    assert.ok(!text.includes('[ ]') && !text.includes('Substring') && !text.includes('リスト'), text);
+  }
+  const lists = guideOn('control-flow/05-collections', 'System.ArgumentOutOfRangeException');
+  assert.equal(lists.learn, 'control-flow/05-collections');
+  assert.equal(lists.section, 'List<T>: 増減できる配列');
+  assert.equal(lists.checks.length, 3);
+});
+
+test('from の問いは学ぶページの中から、after の問いはそのページを読み終えてから出す', () => {
+  // 03 の CS0103 の after(04)は 04 の中ではまだ出さない
+  assert.equal(chooseErrorGuide([error('CS0103')], reachedGuidePages(entries, 'get-started/04-variables-and-types'),
+    'get-started/04-variables-and-types').checks.length, 2);
+  // 「文字列」より前では、from が「文字列」の問いは出さない
+  assert.equal(guideOn('get-started/04-variables-and-types', 'System.FormatException').checks.length, 1);
+  assert.equal(guideOn('get-started/04-variables-and-types', 'System.FormatException').learn, 'get-started/05-strings');
 });
 
 test('止まった行の 1 文', () => {

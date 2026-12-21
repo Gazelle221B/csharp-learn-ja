@@ -2,95 +2,96 @@ import { errorGuide } from '../data/error-guide.mjs';
 
 /**
  * @typedef {{ severity: 'error' | 'warning', id: string }} Diagnostic
+ * @typedef {{ type: string, line?: number }} StoppedBy ランナーが返す、実行を止めた例外
  * @typedef {{ id: string, means: string, checks: string[], learn: string, section: string }} GuideContent
- * @typedef {GuideContent & { index: number, more: boolean }} ChosenGuide
- * @typedef {GuideContent & { line?: number }} RuntimeGuide
- * @typedef {{ id: string, line?: number }} RuntimeError
+ * @typedef {GuideContent & { kind: 'compile', index: number, more: boolean }} ChosenGuide
+ * @typedef {GuideContent & { kind: 'runtime', line?: number }} RuntimeGuide
  * @typedef {{ page: string } | { anchor: string, section: string }} LearnLink
  */
 
 const byId = new Map(errorGuide.map((entry) => [entry.id, entry]));
 
-/** 問いの `after` に書かれたページ。 */
-export const guideAfterPages = [...new Set(errorGuide.flatMap(({ checks }) =>
-  checks.flatMap(({ after }) => after ? [after] : [])))];
+/**
+ * 読む順で着いたかを調べるページ: 問いの `after` と `from`、`later` の学ぶページ。
+ * `reachedGuidePages` が、この中から今のページより前に読んだページを選ぶ。
+ */
+export const guideAfterPages = [...new Set(errorGuide.flatMap(({ checks, later }) => [
+  ...checks.flatMap(({ after, from }) => [after, from].filter((page) => page !== undefined)),
+  ...(later ? [later.learn] : []),
+]))];
 
-/** 「学ぶページ」に出すページ。 */
-export const guideLearnPages = [...new Set(errorGuide.map(({ learn }) => learn))];
+/** 「学ぶページ」に出すページ(`later` の学ぶページも含む)。 */
+export const guideLearnPages = [...new Set(errorGuide.flatMap(({ learn, later }) => later ? [learn, later.learn] : [learn]))];
 
 /**
  * 診断から、補足を付けるエラーを 1 つ選ぶ。
  * 1 件目のエラーだけを見て、表に無い番号なら何も出さない(null)。
- * `reached` は、読む順で既に着いた `after` のページ。そこに無い `after` の問いは外す。
+ * `reached` は、読む順で既に着いたページ(今のページは含まない)。`here` は今のページ。
  * @param {readonly Diagnostic[]} diagnostics
  * @param {Iterable<string>} [reached]
+ * @param {string} [here]
  * @returns {ChosenGuide | null}
  */
-export function chooseErrorGuide(diagnostics, reached = []) {
+export function chooseErrorGuide(diagnostics, reached = [], here = undefined) {
   const errors = diagnostics.flatMap((diagnostic, index) => diagnostic.severity === 'error' ? [{ diagnostic, index }] : []);
   const first = errors[0];
   const entry = first && byId.get(first.diagnostic.id);
   if (!entry) return null;
-  return { index: first.index, ...guideContent(entry, reached), more: errors.length > 1 };
+  return { kind: 'compile', index: first.index, ...guideContent(entry, reached, here), more: errors.length > 1 };
 }
 
 /**
- * 表の 1 行から、出す中身を作る。`reached` に無い `after` の問いは外す。
+ * 表の 1 行から、出す中身を作る。
+ * `after` の問いは、そのページを読み終えてから(そのページより後で)出す。
+ * `from` の問いと `later` の学ぶページは、そのページから(そのページの中でも)出す。
  * @param {import('../data/error-guide.mjs').ErrorGuideEntry} entry
  * @param {Iterable<string>} reached
+ * @param {string | undefined} here
  * @returns {GuideContent}
  */
-function guideContent(entry, reached) {
+function guideContent(entry, reached, here) {
   const passed = new Set(reached);
+  const at = (/** @type {string} */ page) => passed.has(page) || page === here;
+  const link = entry.later && at(entry.later.learn) ? entry.later : entry;
   return {
     id: entry.id,
     means: entry.means,
-    checks: entry.checks.filter(({ after }) => !after || passed.has(after)).map(({ text }) => text),
-    learn: entry.learn,
-    section: entry.section,
+    checks: entry.checks.filter(({ after, from }) => (!after || passed.has(after)) && (!from || at(from))).map(({ text }) => text),
+    learn: link.learn,
+    section: link.section,
   };
 }
 
-// ランナーは止まった例外を `System.FormatException: (英語の文)` の行で書き、その下に
-// `  at Program.cs:line 5` や `  at Show() in Program.cs:line 5` を、止まった所から順に書く
-const exceptionLine = /^([\w.`+]+Exception)(?::\s|\s*$)/;
-const userFrame = /^\s+at\s.*\bProgram\.cs:line (\d+)\s*$/;
-
 /**
- * 標準エラーから、1 つ目の例外の型の名前と、止まった行を読む。
- * 行は、その例外の下にある 1 つ目の `Program.cs:line N`。無ければ `line` を付けない。
- * 例外の行が無ければ null。
- * @param {string} stderr
- * @returns {RuntimeError | null}
+ * 実行を止めた例外から、補足を選ぶ。表に無い型や、止まっていない実行では何も出さない(null)。
+ * 例外はランナーが標準エラーとは別に返す(`exception`)。標準エラーの文字は読まない。
+ * プログラムは標準エラーに何でも書けるうえ、例外の文は何行にもなりうるので、
+ * 文字からは「どの例外で止まったか」「どの行で止まったか」を確かめられないため。
+ * @param {{ exception?: StoppedBy }} result
+ * @param {Iterable<string>} [reached]
+ * @param {string} [here]
+ * @returns {RuntimeGuide | null}
  */
-export function parseRuntimeError(stderr) {
-  const lines = stderr.split(/\r?\n/);
-  const start = lines.findIndex((text) => exceptionLine.test(text));
-  if (start < 0) return null;
-  const id = /** @type {RegExpMatchArray} */ (lines[start].match(exceptionLine))[1];
-  for (const text of lines.slice(start + 1)) {
-    if (exceptionLine.test(text)) break;
-    const frame = text.match(userFrame);
-    if (frame) return { id, line: Number(frame[1]) };
-  }
-  return { id };
+export function chooseRuntimeGuide({ exception }, reached = [], here = undefined) {
+  // 表の例外の型は、どれも名前が Exception で終わる(コンパイルエラーの番号は引かない)
+  const entry = exception?.type.endsWith('Exception') ? byId.get(exception.type) : undefined;
+  if (!entry) return null;
+  const guide = { kind: /** @type {const} */ ('runtime'), ...guideContent(entry, reached, here) };
+  return exception.line ? { ...guide, line: exception.line } : guide;
 }
 
 /**
- * 実行の結果から、補足を付ける例外を選ぶ。
- * 失敗した実行の、1 つ目の例外だけを見る。表に無い型なら何も出さない(null)。
- * 成功した実行の標準エラーに例外の文があっても(自分で書き出したなど)、止まってはいないので出さない。
- * @param {{ ok: boolean, stderr: string }} result
+ * 1 回の実行(何回か動かす演習では、まとめた結果)に付ける補足を 1 つだけ選ぶ。
+ * コンパイルエラーがあれば、その 1 件目だけを見る(表に無い番号なら何も出さない)。
+ * コンパイルエラーが無ければ、実行を止めた例外を見る。
+ * @param {{ diagnostics: readonly Diagnostic[], exception?: StoppedBy }} result
  * @param {Iterable<string>} [reached]
- * @returns {RuntimeGuide | null}
+ * @param {string} [here]
+ * @returns {ChosenGuide | RuntimeGuide | null}
  */
-export function chooseRuntimeGuide({ ok, stderr }, reached = []) {
-  if (ok) return null;
-  const error = parseRuntimeError(stderr);
-  const entry = error && byId.get(error.id);
-  if (!entry) return null;
-  const guide = guideContent(entry, reached);
-  return error.line ? { ...guide, line: error.line } : guide;
+export function chooseGuide(result, reached = [], here = undefined) {
+  if (result.diagnostics.some(({ severity }) => severity === 'error')) return chooseErrorGuide(result.diagnostics, reached, here);
+  return chooseRuntimeGuide(result, reached, here);
 }
 
 /** 止まった行を伝える 1 文。 @param {number} line */

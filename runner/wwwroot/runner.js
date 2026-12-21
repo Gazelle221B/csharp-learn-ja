@@ -145,6 +145,13 @@ export function preload() {
   return ensureWorkerReady();
 }
 
+/** Keeps the runner's exception record only when it has the expected shape. */
+function stoppedBy(exception) {
+  if (!exception || typeof exception !== 'object' || typeof exception.type !== 'string' || !exception.type) return {};
+  const { type, line } = exception;
+  return { exception: Number.isInteger(line) && line > 0 ? { type, line } : { type } };
+}
+
 /**
  * Compiles and executes C# source code in an isolated Web Worker.
  * @param {string} code
@@ -157,8 +164,11 @@ export function preload() {
  *   diagnostics: Array<{ severity: 'error' | 'warning', id: string, message: string, line: number, column: number }>,
  *   timedOut: boolean,
  *   elapsedMs: number,
- *   files: Record<string, string>
+ *   files: Record<string, string>,
+ *   exception?: { type: string, line?: number }
  * }>}
+ * `exception` is the exception that stopped the program (its type name and the first
+ * Program.cs line of its own stack trace). It is absent when nothing was thrown.
  */
 export function run(code, stdin = '', opts = {}) {
   const execute = async () => {
@@ -223,6 +233,7 @@ export function run(code, stdin = '', opts = {}) {
             stderr: typeof raw?.stderr === 'string' ? raw.stderr : '',
             diagnostics: Array.isArray(raw?.diagnostics) ? raw.diagnostics : [],
             files: raw?.files && typeof raw.files === 'object' ? raw.files : {},
+            ...stoppedBy(raw?.exception),
             timedOut: false,
             elapsedMs: Math.round(performance.now() - startTime),
           });

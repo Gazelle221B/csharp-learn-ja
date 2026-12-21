@@ -27,17 +27,18 @@ export function reachedGuidePages(entries, currentId, afterPages = guideAfterPag
 }
 
 /**
- * 今いるページが「学ぶページ」になっている補足の、見出しの文字からその位置(id)への表。
+ * 今いるページが「学ぶページ」(`later` の学ぶページも含む)になっている補足の、見出しの文字からその位置(id)への表。
  * そのページの補足では、リンクがページを開き直さず、この見出しへ移る。
  * 見出しが見つからない補足は表に入れない(リンクを出さない)。
  * @param {string | undefined} currentId
  * @param {readonly { text: string, slug: string }[]} headings 今いるページの見出し
- * @param {readonly { learn: string, section: string }[]} [entries]
+ * @param {readonly { learn: string, section: string, later?: { learn: string, section: string } }[]} [entries]
  * @returns {Record<string, string>}
  */
 export function guideAnchors(currentId, headings, entries = errorGuide) {
   if (!currentId) return {};
-  const wanted = new Set(entries.filter(({ learn }) => learn === currentId).map(({ section }) => section));
+  const links = entries.flatMap(({ learn, section, later }) => later ? [{ learn, section }, later] : [{ learn, section }]);
+  const wanted = new Set(links.filter(({ learn }) => learn === currentId).map(({ section }) => section));
   return Object.fromEntries(headings.flatMap(({ text, slug }) => wanted.has(text) ? [[text, slug]] : []));
 }
 
