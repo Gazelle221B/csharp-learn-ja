@@ -361,6 +361,7 @@ dotnet run --file code/advanced/05-threads-and-sync/parallel.local.cs
 `lock` の中で通信や別の仕事の終了を待つことも避けます。
 相手が同じ鍵を必要としていれば、待っている自分が鍵を返さないため、相手は終われません。
 `lock` の中には `await` を書けないので、待つ処理は外で済ませ、必要な更新だけを囲みます。
+待つ処理ごと 1 人ずつ通したいときの道具は、[並行処理の道具](../09-concurrency-tools/)で学びます。
 
 <ConceptDiagram diagram={sharedValueDiagrams.lockScope} />
 

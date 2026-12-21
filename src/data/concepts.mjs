@@ -47,6 +47,8 @@ const path = {
   threads: 'advanced/05-threads-and-sync',
   standardTypes: 'advanced/06-immutable-text-and-time',
   http: 'advanced/07-http-and-json',
+  awaitParts: 'advanced/08-how-await-works',
+  concurrency: 'advanced/09-concurrency-tools',
 };
 
 // Missing Semester(シェルとコマンドライン)。C# ではなくシェルのコマンドを教えるので、
@@ -438,6 +440,16 @@ export const concepts = [
   concept('http-timeout', 'HTTP の時間切れの判定(InnerException の型を調べる)', { path: path.http }, ['TimeoutException'], [/\bInnerException\s*(?:is|:)\s*TimeoutException\b/]),
   concept('json-deserialize', 'JsonSerializer で型に直す', { path: path.http }, ['JsonSerializer.Deserialize', 'JsonSerializerOptions'], [/\bJsonSerializer\s*\.\s*Deserialize\b/]),
   concept('json-missing-values', '欠けた項目と null の確認', { path: path.http }, ['RespectNullableAnnotations = true'], [/\bRespectNullableAnnotations\b/]),
+  concept('await-continuation', 'await の続きと GetAwaiter', { path: path.awaitParts }, ['GetAwaiter()', 'IsCompleted', 'OnCompleted'], [/\.\s*GetAwaiter\s*\(/], ['ステートマシン']),
+  concept('synchronization-context', 'SynchronizationContext', { path: path.awaitParts }, ['SynchronizationContext'], [/\bSynchronizationContext\b/]),
+  concept('configure-await', 'ConfigureAwait', { path: path.awaitParts }, ['ConfigureAwait(false)'], [/\.\s*ConfigureAwait\s*\(/]),
+  concept('async-local', 'AsyncLocal と ExecutionContext', { path: path.awaitParts }, ['AsyncLocal<T>', 'ExecutionContext'], [/\bAsyncLocal\s*<|\bExecutionContext\b/]),
+  concept('value-task', 'ValueTask', { path: path.awaitParts }, ['ValueTask', 'ValueTask<T>', 'AsTask()'], [/\bValueTask\b/], undefined, [path.streams]),
+  concept('semaphore-slim', 'SemaphoreSlim', { path: path.concurrency }, ['SemaphoreSlim', 'WaitAsync()', 'Release()'], [/\bSemaphoreSlim\b/]),
+  concept('channel', 'Channel', { path: path.concurrency }, ['Channel<T>', 'WriteAsync', 'TryWrite', 'ReadAllAsync()'], [/\bChannel(?:Reader|Writer)?\s*<|\bChannel\s*\.\s*Create/]),
+  concept('thread-pool', 'ThreadPool', { path: path.concurrency }, ['ThreadPool'], [/\bThreadPool\b|\bIsThreadPoolThread\b/]),
+  concept('parallel-foreach-async', 'Parallel.ForEach と Parallel.ForEachAsync', { path: path.concurrency }, ['Parallel.ForEach', 'Parallel.ForEachAsync', 'MaxDegreeOfParallelism'], [/\bParallel\s*\.\s*ForEach(?:Async)?\b/]),
+  concept('plinq', 'PLINQ', { path: path.concurrency }, ['AsParallel()', 'AsOrdered()'], [/\.\s*AsParallel\s*\(/], ['PLINQ']),
   concept('shell', 'シェルとターミナル', { path: ms.shell }, ['echo']),
   concept('shell-navigation', 'pwd・cd・ls で場所を移る', { path: ms.shell }, ['pwd', 'cd ..', 'ls notes']),
   concept('shell-paths', '絶対パスと相対パス', { path: ms.shell }, ['cd ~', 'cd ../notes']),

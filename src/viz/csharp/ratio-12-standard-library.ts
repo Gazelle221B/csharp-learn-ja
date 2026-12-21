@@ -294,6 +294,28 @@ export const immutableTextTimeDiagrams = {
 } satisfies Record<string, ConceptDiagram>;
 
 export const httpJsonDiagrams = {
+  pageSteps: {
+    summary: '1 回の問い合わせの進み方です。先に待つ長さを決めてから尋ねます。成功なら本文を読んで値を確かめ、失敗なら理由を調べて見分けます。',
+    rows: [
+      [{ id: 'limit', label: '待つ長さを決める', detail: '過ぎたらやめる', tone: 'value' }],
+      [{ id: 'ask', label: '空模様を問い合わせる', tone: 'reference' }],
+      [{ id: 'ok', label: '成功した', detail: '成功の番号が来た' }, { id: 'ng', label: '失敗した', detail: '断り・時間切れなど' }],
+      [{ id: 'read', label: '本文を読む', tone: 'success' }, { id: 'why', label: '理由を調べる', tone: 'danger' }],
+      [{ id: 'check', label: '値を確かめる', detail: '雲の量が範囲内か', tone: 'value' }, { id: 'kind', label: '理由を見分ける', detail: '断られたのか\n待ちきれなかったのか' }],
+      [{ id: 'decide', label: '観望会を開くかを決める', tone: 'success' }],
+    ],
+    edges: [['limit', 'ask'], ['ask', 'ok'], ['ask', 'ng'], ['ok', 'read'], ['ng', 'why'], ['read', 'check'], ['why', 'kind'], ['check', 'decide'], ['kind', 'decide']],
+  },
+  urlParts: {
+    summary: 'このページで使う宛先を 3 つに分けて読みます。やり取りの決まり、相手、尋ねたい物が並んでいます。',
+    rows: [
+      [{ id: 'url', label: '宛先の URL', detail: 'https://sky.example/north', code: true, tone: 'reference' }],
+      [{ id: 'a', label: '1 つ目', detail: 'https', code: true, tone: 'value' }, { id: 'b', label: '2 つ目', detail: 'sky.\nexample', code: true, tone: 'value' }, { id: 'c', label: '3 つ目', detail: '/north', code: true, tone: 'value' }],
+      [{ id: 'a1', label: '決まり', detail: '途中で読まれにくい HTTP' }, { id: 'b1', label: '相手', detail: '尋ねる先のコンピューター' }, { id: 'c1', label: '尋ねたい物', detail: '北の会場の空模様' }],
+      [{ id: 'a2', label: 'たとえると', detail: '封をした手紙' }, { id: 'b2', label: 'たとえると', detail: '建物の名前' }, { id: 'c2', label: 'たとえると', detail: '部屋の名前' }],
+    ],
+    edges: [['url', 'a'], ['url', 'b'], ['url', 'c'], ['a', 'a1'], ['b', 'b1'], ['c', 'c1'], ['a1', 'a2'], ['b1', 'b2'], ['c1', 'c2']],
+  },
   letter: {
     summary: 'プログラムが URL へ問い合わせを送ると、相手のコンピューターが番号と本文の入った返事を返します。',
     rows: [
@@ -338,6 +360,17 @@ export const httpJsonDiagrams = {
     ],
     edges: [['each', 'e1'], ['one', 'o1'], ['e1', 'e2'], ['o1', 'o2'], ['e2', 'e3'], ['o2', 'o3'], ['e3', 'again'], ['o3', 'keep']],
   },
+  whereToKeep: {
+    summary: '窓口を作る場所で、使い回せるかが決まります。呼ばれるたびに作る場所に書くと、使い回せません。',
+    rows: [
+      [{ id: 'ask', label: '窓口を、どこで作る？' }],
+      [{ id: 'a', label: '短いプログラム' }, { id: 'b', label: 'フィールド' }, { id: 'c', label: 'メソッドの中' }],
+      [{ id: 'a1', label: '書き方', detail: 'using var', code: true }, { id: 'b1', label: '書き方', detail: 'static\nreadonly', code: true }, { id: 'c1', label: '書き方', detail: 'using var', code: true }],
+      [{ id: 'a2', label: '窓口の数', detail: '1 つ' }, { id: 'b2', label: '窓口の数', detail: '1 つ' }, { id: 'c2', label: '窓口の数', detail: '呼んだ回数分' }],
+      [{ id: 'a3', label: '使い回せる', tone: 'success' }, { id: 'b3', label: '使い回せる', tone: 'success' }, { id: 'c3', label: '作り直し', tone: 'danger' }],
+    ],
+    edges: [['ask', 'a'], ['ask', 'b'], ['ask', 'c'], ['a', 'a1'], ['b', 'b1'], ['c', 'c1'], ['a1', 'a2'], ['b1', 'b2'], ['c1', 'c2'], ['a2', 'a3'], ['b2', 'b3'], ['c2', 'c3']],
+  },
   statusGroups: {
     summary: '番号の最初の数字が、返事の大まかな種類を表します。種類によって、次にすることも変わります。',
     rows: [
@@ -371,6 +404,27 @@ export const httpJsonDiagrams = {
       [{ id: 'fix1', label: '次は', detail: '宛先を見直す', tone: 'success' }, { id: 'fix2', label: '次は', detail: 'Message も読んで\n原因を探す', tone: 'success' }],
     ],
     edges: [['send', 'reply'], ['send', 'none'], ['reply', 'r1'], ['none', 'x1'], ['r1', 'ex'], ['x1', 'ex'], ['ex', 'has'], ['ex', 'null'], ['has', 'fix1'], ['null', 'fix2']],
+  },
+  nullReasons: {
+    summary: '番号が付かない理由の、2 つの例です。返事が来ていても null になることがあるので、Message も読みます。',
+    rows: [
+      [{ id: 'null', label: '例外の StatusCode', detail: 'null', code: true, tone: 'reference' }],
+      [{ id: 'a', label: '例 1', detail: '回線につながらない' }, { id: 'b', label: '例 2', detail: '本文が上限を超えた' }],
+      [{ id: 'a1', label: '返事', detail: '届いていない' }, { id: 'b1', label: '返事', detail: '来ている', tone: 'danger' }],
+      [{ id: 'msg', label: 'null だけでは分からない', detail: 'Message', code: true, tone: 'value' }],
+      [{ id: 'a2', label: '次にすること', detail: '回線を確かめる', tone: 'success' }, { id: 'b2', label: '次にすること', detail: '上限と本文を見直す', tone: 'success' }],
+    ],
+    edges: [['null', 'a'], ['null', 'b'], ['a', 'a1'], ['b', 'b1'], ['a1', 'msg'], ['b1', 'msg'], ['msg', 'a2'], ['msg', 'b2']],
+  },
+  timeoutScope: {
+    summary: 'Timeout は、窓口の問い合わせすべての上限です。南の 1 回だけに 5 秒の合図を渡すと、そこだけ短くなります。',
+    rows: [
+      [{ id: 'client', label: '1 つの窓口', detail: 'Timeout は 100 秒', tone: 'reference' }],
+      [{ id: 'a', label: '北へ尋ねる' }, { id: 'b', label: '南へ尋ねる' }, { id: 'c', label: '西へ尋ねる' }],
+      [{ id: 'a1', label: '自分の合図', detail: 'なし' }, { id: 'b1', label: '自分の合図', detail: '5 秒', tone: 'value' }, { id: 'c1', label: '自分の合図', detail: 'なし' }],
+      [{ id: 'a2', label: '待つ長さ', detail: '100 秒まで' }, { id: 'b2', label: '待つ長さ', detail: '5 秒まで', tone: 'success' }, { id: 'c2', label: '待つ長さ', detail: '100 秒まで' }],
+    ],
+    edges: [['client', 'a'], ['client', 'b'], ['client', 'c'], ['a', 'a1'], ['b', 'b1'], ['c', 'c1'], ['a1', 'a2'], ['b1', 'b2'], ['c1', 'c2']],
   },
   shorterWins: {
     summary: '窓口の上限と自分の合図を両方使うと、先に来たほうで待つのをやめます。',
@@ -463,6 +517,17 @@ export const httpJsonDiagrams = {
       [{ id: 'r1', label: 'なければ', detail: '約束と違う', tone: 'danger' }, { id: 'r2', label: 'なければ', detail: '「なし」と表示', tone: 'success' }],
     ],
     edges: [['ask', 'yes'], ['ask', 'no'], ['yes', 'req'], ['no', 'q'], ['req', 'r1'], ['q', 'r2']],
+  },
+  listElements: {
+    summary: '一覧そのものは null でなくても、中の要素に null が残ることがあります。読んだ後に、要素も確かめます。',
+    rows: [
+      [{ id: 'json', label: '届いた会場の一覧', detail: '["North", null]', code: true, tone: 'reference' }],
+      [{ id: 'list', label: '一覧そのもの', detail: 'null ではないので通る' }],
+      [{ id: 'a', label: '1 つ目の要素', detail: 'North', tone: 'value' }, { id: 'b', label: '2 つ目の要素', detail: 'null のまま入る', tone: 'danger' }],
+      [{ id: 'check', label: '読んだ後に、要素を 1 つずつ確かめる' }],
+      [{ id: 'a1', label: 'North', detail: '使う', tone: 'success' }, { id: 'b1', label: 'null', detail: '断る', tone: 'success' }],
+    ],
+    edges: [['json', 'list'], ['list', 'a'], ['list', 'b'], ['a', 'check'], ['b', 'check'], ['check', 'a1'], ['check', 'b1']],
   },
   rangeCheck: {
     summary: '型に直せても、値が正しいとは限りません。使う前に、あり得る範囲かを自分で確かめます。',

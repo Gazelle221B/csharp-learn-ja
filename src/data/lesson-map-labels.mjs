@@ -230,6 +230,16 @@ export const conceptLabels = new Map(Object.entries({
   'http-timeout': ['待つのをやめた理由を分ける'],
   'json-deserialize': ['届いた JSON を型に直す'],
   'json-missing-values': ['欠けた項目と null を見つける'],
+  'await-continuation': ['止まった続きを再開する'],
+  'synchronization-context': ['続きを動かす場所を知る'],
+  'configure-await': ['元の場所へ戻るか決める'],
+  'async-local': ['流れごとの値を運ぶ'],
+  'value-task': ['すぐ返せる結果を軽く渡す'],
+  'semaphore-slim': ['同時に入れる数を絞る'],
+  channel: ['作る側と使う側をつなぐ'],
+  'thread-pool': ['スレッドを使い回す'],
+  'parallel-foreach-async': ['待つ仕事を数ずつ進める'],
+  plinq: ['重い計算を手分けする'],
 }));
 
 // Practice combines skills from earlier lessons without introducing registry entries.
