@@ -526,11 +526,11 @@ export const concurrencyDiagrams = {
     edges: [['start', 'slim'], ['slim', 'belt'], ['belt', 'pool'], ['pool', 'split'], ['split', 'choose']],
   },
   countMismatch: {
-    summary: '空きが 2 つの窯で、WaitAsync と Release の数が合わない 2 つの場合です。返しすぎると上限を超えるので例外になります。返し忘れると空きが戻らず、後の仕事がずっと待ちます。',
+    summary: '空きの上限が 2 つの窯で、WaitAsync と Release の数が合わない 2 つの場合です。空きが上限のときにさらに返すと、例外になります。返し忘れた分だけ空きが減ります。空きが 0 になり、返す処理もなければ、後の仕事は待ち続けます。',
     rows: [
-      [{ id: 'oven', label: '空きが 2 つの窯', detail: 'new SemaphoreSlim(2, 2)', code: true, tone: 'reference' }],
-      [{ id: 'more', label: 'Release が多い', detail: '入っていないのに返す' }, { id: 'less', label: 'Release が少ない', detail: '使い終えても返さない' }],
-      [{ id: 'more1', label: '空きが上限を超える', detail: '上限は 2 なので\n例外になる', tone: 'danger' }, { id: 'less1', label: '空きが戻らない', detail: '後の仕事が\nずっと待つ', tone: 'danger' }],
+      [{ id: 'oven', label: '空きの上限が 2 つの窯', detail: 'new SemaphoreSlim(2, 2)', code: true, tone: 'reference' }],
+      [{ id: 'more', label: 'Release が多い', detail: '空きが上限の 2 なのに\nさらに返す' }, { id: 'less', label: 'Release が少ない', detail: '返し忘れた分だけ\n空きが減る' }],
+      [{ id: 'more1', label: '例外になる', detail: '空きは上限を\n超えられない', tone: 'danger' }, { id: 'less1', label: '空きが 0 で\n返す処理もない', detail: '後の仕事は\n待ち続ける', tone: 'danger' }],
       [{ id: 'fix', label: '入ったら 1 回だけ返す', detail: 'finally で Release', tone: 'success' }],
     ],
     edges: [['oven', 'more'], ['oven', 'less'], ['more', 'more1'], ['less', 'less1'], ['more1', 'fix'], ['less1', 'fix']],
@@ -572,7 +572,7 @@ export const concurrencyDiagrams = {
     edges: [['call', 'max'], ['call', 'order'], ['call', 'token'], ['max', 'done'], ['order', 'done'], ['token', 'done']],
   },
   browserOrLocal: {
-    summary: '実行する場所による違いです。このサイトのブラウザ実行は 1 スレッドなので、例は動きますが、計算は並列に進みません。複数のスレッドを使う動きは、手元の .NET 10 で確かめます。',
+    summary: '実行する場所による違いです。このサイトのブラウザ実行は 1 スレッドです。実行欄の例は動きますが、計算が並列に進むわけではありません。複数のスレッドを使う動きは、手元の .NET 10 で確かめてください。',
     rows: [
       [{ id: 'code', label: 'このページの例', tone: 'reference' }],
       [{ id: 'web', label: 'このサイトのブラウザ', detail: 'スレッドは 1 つ' }, { id: 'pc', label: '手元の .NET 10', detail: 'スレッドを\nいくつも使える' }],

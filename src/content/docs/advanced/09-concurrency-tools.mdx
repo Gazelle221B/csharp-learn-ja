@@ -66,11 +66,6 @@ import { concurrencyDiagrams } from '../../../viz/csharp/ratio-13-async-concurre
 重い計算は、並列に進めると早く終わることがあります。
 使う道具も、ここで分かれます。
 
-:::note
-このサイトのブラウザ実行は 1 スレッドです。実行欄の例は動きますが、計算が並列に進むわけではありません。
-複数のスレッドを使う動きは、手元の .NET 10 で確かめてください。
-:::
-
 <ConceptDiagram diagram={concurrencyDiagrams.browserOrLocal} />
 
 ## SemaphoreSlim — 同時に入れる数を絞る

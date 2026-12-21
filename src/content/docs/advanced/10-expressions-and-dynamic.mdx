@@ -11,7 +11,7 @@ module:
   minutes: 60
   level: 上級
   objectives:
-    - 同じラムダ式が、Func なら呼べる処理に、Expression なら中身を読めるデータになることを説明できる
+    - ラムダ式が、Func なら呼べる処理に、Expression なら中身を読めるデータになることと、式ツリーにできる条件を説明できる
     - 式ツリーの部品を読み、自分で組み立てて Compile できる
     - IEnumerable の Where と IQueryable の Where の違いと、相手の言葉に直せない書き方を説明できる
     - dynamic が型の確かめを実行するときまで待つことと、その使いどころと危うさを説明できる
@@ -72,7 +72,8 @@ import { expressionExtraDiagrams } from '../../../viz/csharp/ratio-15-projects-m
 
 ### Func と Expression
 
-ラムダ式を `Expression<Func<int, bool>>` の変数に入れると、呼べる処理ではなく、式の中身を表すデータになります。
+次の例のラムダ式は、`Func<int, bool>` の変数にも、`Expression<Func<int, bool>>` の変数にも入れられます。
+`Expression` の変数に入れると、呼べる処理ではなく、式の中身を表すデータになります。
 このデータを **式ツリー**(expression tree)と呼びます。
 式を部品に分け、枝分かれした木の形に並べたものです。使うには `using System.Linq.Expressions;` を書きます。
 
@@ -101,8 +102,9 @@ import { expressionExtraDiagrams } from '../../../viz/csharp/ratio-15-projects-m
 
 ### 式ツリーにできないラムダ式
 
-コンパイラが式ツリーにできるのは、1 つの式で書いたラムダ式です。
-`{ }` の中に文を並べたラムダ式は、`Expression` の変数に入れられません。
+上の例のラムダ式は、`Func` にも式ツリーにも変換できました。
+式ツリーにするには、引数と戻り値の型が合い、本体が式ツリーにできる書き方である必要があります。
+`{ }` の中に文を並べた本体や、`?.` を使う本体は、式ツリーにできません。
 
 ```csharp
 // CS0834: ステートメント本体を含むラムダ式は、式ツリーに変換できません
@@ -110,12 +112,17 @@ Expression<Func<int, bool>> a = x => { return x > 3; };
 
 // CS8072: 式ツリーのラムダに null 伝搬演算子を含めることはできません
 Expression<Func<string?, int?>> b = s => s?.Length;
+
+// CS0029: 作った Func の変数は、後から式ツリーの変数に入れられません
+Func<int, bool> check = x => x > 3;
+Expression<Func<int, bool>> c = check;
 ```
 
 <ConceptDiagram diagram={expressionDiagrams.notTree} />
 
-`?.` のように、後から C# に加わった書き方の中にも、式ツリーに書けない物があります。
-エラーになったら、その書き方を使わない形に直します。
+ラムダ式を `Expression<Func<...>>` が必要な所に直接書くと、上の条件を満たす場合に式ツリーになります。
+作り終えた `Func` からは、中身を読めるデータを取り出せません。
+エラーになったら、その書き方を使わない形に直すか、ラムダ式を直接 `Expression` の変数に入れます。
 
 ## 式ツリーを読む
 
@@ -131,17 +138,17 @@ Expression<Func<string?, int?>> b = s => s?.Length;
 
 `tree.Body` は `Expression` 型なので、[キャスト](../../get-started/07-type-conversion/)で `BinaryExpression` として読みました。
 左は引数を表す `Parameter`、右は決まった値を表す `Constant` です。
-左右の部品は、それ以上分かれない葉です。
+この 2 つは、それ以上分かれない葉です。
 
 ### 枝をたどる
 
 `&&` でつないだ条件は、枝の下にまた枝がある木になります。
-同じ読み方を左右にくり返せば、どれほど深い木でも読めます。
-次の例は、枝なら左右をたどり、葉なら表示します。
+同じ読み方を左右にくり返せば、深い木でも読めます。
+次の例の `Walk` は、左右を持つ部品だけをたどり、ほかの部品はそこで表示を止めます。
 
 <Run src="advanced/10-expressions-and-dynamic/walk.cs" />
 
-<Viz id="step-diagram" caption="上の例が木をたどる順番です。枝に来たら左から下りていき、葉に着いたら表示して戻ります。" props={{
+<Viz id="step-diagram" caption="上の例が木をたどる順番です。左右を持つ部品に来たら左から下りていき、ほかの部品では表示して戻ります。" props={{
   title: '式ツリーをたどる',
   summary: 'AndAlsoの枝から始めます。左のGreaterThanへ下り、f.Priceと99を表示します。戻って右のLessThanへ下り、f.Stockと5を表示します。',
   rows: [
@@ -153,7 +160,7 @@ Expression<Func<string?, int?>> b = s => s?.Length;
   steps: [
     { note: '一番上の枝は &&(AndAlso)です。つなぎ方を表示して、左へ下ります。', active: ['and'] },
     { note: '左の枝は >(GreaterThan)です。表示して、さらに左へ下ります。', active: ['and', 'gt'] },
-    { note: 'f.Price は葉です。表示して 1 つ戻り、右の 99 も表示します。', active: ['gt', 'price', 'n99'] },
+    { note: 'f.Price は左右を持たないので、ここで表示を止めます。1 つ戻り、右の 99 も表示します。', active: ['gt', 'price', 'n99'] },
     { note: '左が終わったので、一番上に戻って右の枝 <(LessThan)へ下ります。', active: ['and', 'lt'] },
     { note: 'f.Stock と 5 を表示して、全部たどり終えます。', active: ['lt', 'stock', 'n5'] },
   ],
@@ -162,6 +169,7 @@ Expression<Func<string?, int?>> b = s => s?.Length;
 <ConceptDiagram diagram={expressionDiagrams.nodeKinds} />
 
 `f.Price` のように項目を読む部品は `MemberAccess`、つまり `MemberExpression` です。
+この例の `Walk` は `f.Price` で表示を止めますが、この部品の中には、読み取り先の `f` も入っています。
 `Walk` は、自分の中で `Walk` を呼ぶ[再帰](../../control-flow/06-methods/)で書きました。
 `is` の[型のパターン](../../types/06-pattern-matching/)で、部品の種類を見分けています。
 
@@ -231,23 +239,24 @@ Expression<Func<string?, int?>> b = s => s?.Length;
 いよいよ、倉庫に条件を渡します。
 次の例の `Warehouse` は、倉庫の模型です。
 `Ask` は条件を式ツリーで受け取り、倉庫の言葉の注文票に書き直します。
+書き直すのは、中の `Translate` です。このページでは、条件を相手の言葉に書き直す役を「翻訳役」と呼びます。
 
 <Run src="advanced/10-expressions-and-dynamic/warehouse.cs" />
 
-<Viz id="step-diagram" caption="Ask が条件を注文票に書き直す順番です。枝を見て、左右の葉を書き直してから、つなぎます。" props={{
+<Viz id="step-diagram" caption="Ask が条件を注文票に書き直す順番です。枝を見て、左右の部品を書き直してから、つなぎます。" props={{
   title: '式ツリーを注文票に書き直す',
-  summary: 'GreaterThanの枝を見つけ、左の葉f.PriceをPriceに、右の葉99を99に書き直します。最後に間へ不等号をはさんで、注文票Price > 99ができます。',
+  summary: 'GreaterThanの枝を見つけ、左のf.PriceをPriceに、右の99を99に書き直します。間へ不等号をはさむと、注文票Price > 99が完成します。この模型では、元の式ツリーをCompileして3個を選びます。',
   rows: [
     [{ id: 'tree', label: '受け取った式ツリー', detail: 'f => (f.Price > 99)', code: true, tone: 'reference' }],
-    [{ id: 'left', label: '左の葉', detail: 'f.Price', code: true }, { id: 'op', label: '枝', detail: 'GreaterThan', code: true }, { id: 'right', label: '右の葉', detail: '99', code: true }],
+    [{ id: 'left', label: '左の部品', detail: 'f.Price', code: true }, { id: 'op', label: '枝', detail: 'GreaterThan', code: true }, { id: 'right', label: '右の部品', detail: '99', code: true }],
     [{ id: 'order', label: '注文票', detail: 'まだ空', tone: 'value' }],
   ],
   edges: [['tree', 'left'], ['tree', 'op'], ['tree', 'right'], ['left', 'order'], ['op', 'order'], ['right', 'order']],
   steps: [
     { note: 'Body は GreaterThan の枝です。左右を先に書き直します。', active: ['tree', 'op'] },
-    { note: '左の葉は項目を読む部品です。項目の名前 Price だけを書きます。', active: ['left', 'order'], values: { order: 'Price' } },
-    { note: '右の葉は定数です。値の 99 を書きます。', active: ['right', 'order'], values: { order: 'Price … 99' } },
-    { note: '間に > をはさんで、注文票ができました。倉庫はこれを読んで、3 個を選びます。', active: ['op', 'order'], values: { order: 'Price > 99' } },
+    { note: '左は項目を読む部品です。項目の名前 Price を書きます。', active: ['left', 'order'], values: { order: 'Price' } },
+    { note: '右は定数です。値の 99 を書きます。', active: ['right', 'order'], values: { order: 'Price … 99' } },
+    { note: '間に > をはさみ、ここで注文票が完成します。この模型では、元の式ツリーを Compile() して 3 個を選びます。', active: ['op', 'order'], values: { order: 'Price > 99' } },
   ],
 }} />
 
@@ -264,15 +273,16 @@ LINQ には、この形を使う仕組みが用意されています。
 
 <ConceptDiagram diagram={expressionDiagrams.whichWhere} />
 
-どちらの `Where` が選ばれるかは、変数の型で決まります。
+ラムダ式を直接渡すと、受け取る側の変数の型で、選ばれる `Where` が変わります。
 同じ中身でも、`IEnumerable<T>` の変数に入れた後では、条件は `Func` として手元で調べられます。
-ここでは配列から `AsQueryable()` で `IQueryable<T>` を作って比べます。
+`IQueryable<T>` の変数でも、作っておいた `Func` の変数を渡すと、手元で調べる方の `Where` が選ばれます。
+ここでは、配列から `AsQueryable()` で `IQueryable<T>` を作って比べます。
 
 <Run src="advanced/10-expressions-and-dynamic/queryable.cs" />
 
 <ConceptDiagram diagram={expressionDiagrams.lostQueryable} />
 
-`AsQueryable()` で作った `IQueryable<T>` には、遠くの相手がいません。
+この配列から `AsQueryable()` で作った `IQueryable<T>` には、遠くの相手がいません。
 ためた式ツリーは、最後に手元で `Compile()` して動きます。だから件数は同じになりました。
 
 <ConceptDiagram diagram={expressionDiagrams.asQueryableLocal} />
@@ -302,9 +312,10 @@ LINQ には、この形を使う仕組みが用意されています。
 <ConceptDiagram diagram={expressionDiagrams.dbTable} />
 
 データベースにつなぐ `IQueryable<T>` なら、ためた式ツリーを、データベースの言葉に書き直して送ります。
-`IEnumerable<T>` の変数に入れてから `Where` を付けると、全部の行を受け取ってから手元で選ぶことになります。
+`IEnumerable<T>` の変数に入れてから `Where` を付けると、その条件はデータベースに渡りません。
+元の問い合わせで返る行を受け取りながら、手元で 1 行ずつ調べます。運ぶ行の数は減りません。
 
-### 訳せない書き方 — O/R ミスマッチ
+### 訳せない書き方
 
 倉庫の言葉に書き直せない条件もあります。
 次の例の `Shop.IsSale` は、店の中だけで決めた「特売」の決まりです。
@@ -329,29 +340,31 @@ LINQ には、この形を使う仕組みが用意されています。
 
 <ConceptDiagram diagram={expressionDiagrams.mismatch} />
 
-メソッドを呼ぶ部品(`Call`)は、注文票に書けませんでした。
-倉庫は、店で書いた `IsSale` の中身を知らないからです。
-このように、C# のオブジェクト(Object)の世界と、データベースの表(Relational)の世界の間には、できることのずれがあります。これを **O/R ミスマッチ** と呼びます。
+この翻訳役は、メソッドを呼ぶ部品(`Call`)の訳し方を教わっていないので、注文票に書けませんでした。
+倉庫も、店で書いた `IsSale` の中身を知りません。
+`IsSale` が訳せないのは、翻訳役がこのメソッドの訳し方を知らないからです。
+これとは別に、C# のオブジェクト(Object)とデータベースの表(Relational)では、データの表し方そのものも違います。たとえば、クラスの継承は表にそのまま書けません。この表し方の違いを **O/R ミスマッチ** と呼びます。
 
-表の行と C# のオブジェクトを対応させ、問い合わせを書き直す道具を **O/R マッピング**(ORM)と呼びます。
+表の行と C# のオブジェクトを対応させ、問い合わせを書き直す道具を **O/R マッピング**(ORM)と呼びます。データベース向けの翻訳役です。
 
 <ConceptDiagram diagram={expressionDiagrams.ormRole} />
 
-ORM を使っても、ずれは消えません。訳せない書き方を条件に入れると、多くの場合は実行したときに失敗します。
+ORM を使っても、ずれは消えません。ORM が訳し方を知らない書き方を条件に入れると、実行したときに失敗することがあります。
 
 <ConceptDiagram diagram={expressionDiagrams.whenFails} />
 
 <details>
 <summary>.NET の ORM、Entity Framework Core の場合</summary>
 
-Entity Framework Core は、`IQueryable<T>` の式ツリーを、データベースの言葉の SQL に書き直します。
-`Where` の中に訳せない書き方があると、実行したときに例外を投げます。
-ただし、最後の `Select` で形を整える所だけは、訳せない部分を手元で続けます。
+Entity Framework Core は、`IQueryable<T>` の式ツリーを、SQL(データベースへの指示を書く言葉)に書き直します。
+`Where` の条件のように、行ごとに調べる所を訳せないと、実行したときに例外を投げます。
+行と関係なく決まる値は、先に手元で計算して、値として送れる場合があります。
+最後の `Select` のように結果の形を整える所では、訳せない部分を手元で続けられる場合があります。
 どこまで訳せるかは、つなぐデータベースの種類と、Entity Framework Core の版によっても変わります。
 
 </details>
 
-訳せないときは、訳せる条件だけを相手に頼み、届いた後で残りを手元で調べます。
+訳せないときの方法の 1 つは、訳せる条件だけを相手に頼み、届いた後で残りを手元で調べることです。
 
 <Run src="advanced/10-expressions-and-dynamic/split.cs" />
 
@@ -409,8 +422,9 @@ Entity Framework Core は、`IQueryable<T>` の式ツリーを、データベー
 <ConceptDiagram diagram={expressionDiagrams.dlr} />
 
 実行するときのこの仕事は、**DLR**(Dynamic Language Runtime)が受け持ちます。
-DLR は、中身の型を見て呼ぶ方法を決め、その方法を式ツリーで組み立てます。
-決めた方法は覚えておき、同じ型が来たら使い回します。ここで、前半の式ツリーが使われています。
+DLR は、中身の型を見て呼ぶ方法を決め、その方法を式ツリーで組み立てます。ここで、前半の式ツリーが使われています。
+決めた方法は覚えておき、次もその方法が使える条件なら使い回します。その条件は、中身の型が同じかどうかだけとは限りません。
+ただし、`dynamic` の操作を含むラムダ式は、式ツリーの変数には入れられません(CS1963)。
 
 ### ExpandoObject — 後から項目を足せる入れ物
 
@@ -441,16 +455,19 @@ DLR は、中身の型を見て呼ぶ方法を決め、その方法を式ツリ�
 ない項目 `Stock` を読むと、`RuntimeBinderException` が起きました。
 `ExpandoObject` は、名前と値の辞書 `IDictionary<string, object?>` としても扱えます。
 辞書として `ContainsKey` や `TryGetValue` を使えば、ある項目かを例外なしで確かめられます。
+辞書として項目を消すこともできます。同じ `card.Price` の書き方でも、項目を足したり消したりすると、結果が変わることがあります。
+
+<ConceptDiagram diagram={expressionDiagrams.expandoChange} />
 
 ### 使いどころと危うさ
 
 `dynamic` が役に立つのは、相手の形が実行するまで分からず、C# の型で書き表しにくい場面です。
-たとえば、Office などの COM という仕組みの部品や、IronPython などの別の言語と値をやり取りするときです。
+たとえば、Office などの COM(ほかのアプリの機能を呼ぶ仕組み)の部品や、IronPython などの別の言語と値をやり取りするときです。
 
 <ConceptDiagram diagram={expressionDiagrams.whereDynamic} />
 
 JSON のように形を決められる相手なら、[型に直す方法](../07-http-and-json/)を先に考えます。
-`System.Text.Json` の `JsonSerializer` で `object` として読むと、中身は `JsonElement` になります。
+`System.Text.Json` の `JsonSerializer` で、下の図のような JSON オブジェクトを既定の設定のまま `object` として読むと、中身は `JsonElement` になります。
 `dynamic` で `.Name` のように書いても、実行したときに `RuntimeBinderException` になります。
 
 <ConceptDiagram diagram={expressionDiagrams.jsonElement} />
@@ -463,8 +480,11 @@ JSON のように形を決められる相手なら、[型に直す方法](../07-
 <ConceptDiagram diagram={expressionDiagrams.narrowDynamic} />
 
 :::note
-`dynamic`、`AsQueryable()`、名前を渡す `Expression.Property` は、実行中に型の情報を調べたり、処理を作ったりします。
-[トリミング](../02-reflection-and-attributes/)や、前もって機械の言葉に直して配る設定では、ビルドのときに警告が出ます。手元で 1 ファイルを `dotnet run` したときにも表示されます。
+`dynamic`、`AsQueryable()`、名前を渡す `Expression.Property`、演習 1 の `typeof(T).GetProperties()` は、実行中に型の情報を調べたり、処理を作ったりします。
+[トリミング](../02-reflection-and-attributes/)や、前もって機械の言葉に直して配る設定では、ビルドのときに警告が出ます。
+.NET 10 で 1 ファイルを `dotnet run --file` で動かすときは、前もって機械の言葉に直す `PublishAot` と、トリミングの `PublishTrimmed` が、既定で `true` です(手元の .NET SDK 10.0.405 で確かめました)。
+そのため配る設定に対する検査も働き、同じ警告が出ます。
+手元では、`dynamic` と `AsQueryable()` で IL2026 と IL3050、名前を渡す `Expression.Property` で IL2026、`typeof(T).GetProperties()` で IL2090 が出ました。
 このサイトのブラウザ実行では、このページの例はどれも動きます。配る形で使うときは、その形で動くかを確かめてください。
 :::
 
@@ -492,10 +512,11 @@ JSON のように形を決められる相手なら、[型に直す方法](../07-
   ]}
 >
 `MakeReader` を完成させてください。
-`T` 型から、名前が `name` と**大文字と小文字まで同じ**で、型が `int` のプロパティを探します。
+`T` 型から、名前が `name` と**大文字と小文字まで同じ**で、型が `int` のプロパティを探します。`Pri` や `rice` のように、名前の一部だけが同じ物は選びません。
 見つかったら、そのプロパティを読む式ツリー `x => x.Price` のような形を返します。引数の名前は `x` にします。
 見つからないとき、型が `int` でないとき、`name` が空や `null` のときは `null` を返します。
-`Code` はフィールドで、プロパティではありません。`null` を返します。
+`Code` はフィールドで、プロパティではありません。`Ticket` の `Number` は `long` で、`int` ではありません。どちらも `null` を返します。
+`T` の項目は、`Fruit` や `Ticket` のように、各要素から `x.Price` の形で読める公開プロパティを想定します。
 
 本文の例のように `Expression.Property` に名前を渡すと、大文字と小文字だけが違う `price` も見つかります。
 
@@ -513,14 +534,22 @@ Name: なし
 price: なし
 Code: なし
 Prise: なし
+Pri: なし
+rice: なし
 空の名前: なし
 null: なし
 Seat: x => x.Seat
   12,7
+Number: なし
 ```
 </Exercise>
 
 <ConceptDiagram diagram={expressionDiagrams.readerCases} />
+
+次の演習では、項目を読む部品の読み取り先を確かめます。
+`f.Price` を表す `MemberExpression` では、`Expression` に読み取り先の `f` が入っています。
+
+<ConceptDiagram diagram={expressionDiagrams.memberTarget} />
 
 <Exercise
   id="advanced-expressions-2"
@@ -535,12 +564,17 @@ Seat: x => x.Seat
 条件を倉庫の言葉に直す `Translate` を完成させてください。訳せない所があれば `null` を返し、確かめる側が「訳せない」と表示します。
 倉庫の言葉で書けるのは、次の物だけです。
 
-- `f` の項目は、名前だけを書きます。`f.Price` は `Price` です。`f.Name.Length` のような、項目の項目は書けません。
-- 定数は、`int` なら `99` のように、文字列なら `'柿'` のように `'` で囲みます。`null` など、ほかの定数は書けません。
-- つなぎ方は、`>` と `<` はそのまま、`==` は `=`、`&&` は `AND` です。`||` など、ほかのつなぎ方は書けません。
+- `f` の項目は、名前だけを書きます。`f.Price` は `Price` です。`f.Name.Length` のような項目の項目と、`Shop.Limit` のような `f` でない物の項目は書けません。
+- 定数は、`int` なら `99` のように、文字列なら `'柿'` のように `'` で囲みます。空の文字列 `""` も `''` と書けます。`null` や `true` など、ほかの定数は書けません。
+- つなぎ方は、`>` と `<` はそのまま、`==` は `=`、`&&` は `AND` です。`||`、`>=`、`!=` など、ほかのつなぎ方は書けません。
 - 左、つなぎ方、右の順に、空白を 1 つずつはさんで並べます。左右は C# の式と同じ順番です。
 
 1 か所でも書けない部品があれば、条件全体を訳しません。
+`&&` が 2 つ続く条件 3 も、同じ決まりで訳します。
+
+`Translate` は、訳した条件を 1 行の文字列で返します。
+確かめる側は、1 行が長くならないように、` AND ` の前で行を分けて表示します。
+たとえば `Stock < 5 AND Price > 99` は、`Stock < 5` と `AND Price > 99` の 2 行になります。
 
 期待される出力:
 
@@ -548,15 +582,18 @@ Seat: x => x.Seat
 条件 1
   Price > 99
 条件 2
-  Stock < 5 AND Price > 99
+  Stock < 5
+  AND Price > 99
 条件 3
-  Name = '柿'
+  Price > 99
+  AND Stock > 0
+  AND Stock < 5
 条件 4
-  99 < Price
+  Name = '柿'
 条件 5
-  Price = 120
+  99 < Price
 条件 6
-  訳せない
+  Price = 120
 条件 7
   訳せない
 条件 8
@@ -565,12 +602,26 @@ Seat: x => x.Seat
   訳せない
 条件 10
   訳せない
+条件 11
+  訳せない
+条件 12
+  訳せない
+条件 13
+  訳せない
+条件 14
+  訳せない
+条件 15
+  訳せない
+条件 16
+  Name = ''
 ```
 </Exercise>
 
 <ConceptDiagram diagram={expressionDiagrams.translateRules} />
 
 <ConceptDiagram diagram={expressionDiagrams.andPropagation} />
+
+<ConceptDiagram diagram={expressionDiagrams.andChain} />
 
 <Exercise
   id="advanced-expressions-3"
@@ -586,9 +637,9 @@ Seat: x => x.Seat
 `card` は、外から届いた記録です。中身は `ExpandoObject` で、`Name` はいつも文字列です。
 `Price` は、項目がない、`null`、`int`、それ以外の値、のどれかです。
 
-- `int` のときだけ、「柿 120 円」のように表示します。`0` も `0 円` です。
+- `int` のときだけ、「柿 120 円」のように表示します。`0` も `0 円`、`-1` も `-1 円` です。値の大きさは確かめません。
 - 項目がないときと `null` のときは、「梨 値段なし」とします。
-- それ以外は、「栗 値段が読めない」とします。文字列の `"150"` も数に直しません。小数の `90.5` や、`long` の `150L` も `int` ではありません。
+- それ以外は、「栗 値段が読めない」とします。文字列の `"150"` も数に直しません。小数の `90.5`、`long` の `150L`、`short` の `18`、`byte` の `8` も `int` ではありません。
 
 初期コードのように `int yen = card.Price;` と書くと、`null` の所で `RuntimeBinderException` が起きて止まります。
 
@@ -597,11 +648,14 @@ Seat: x => x.Seat
 ```text
 柿 120 円
 杏 0 円
+李 -1 円
 桃 値段なし
 梨 値段なし
 栗 値段が読めない
 柚 値段が読めない
 梅 値段が読めない
+苺 値段が読めない
+橙 値段が読めない
 ```
 </Exercise>
 
@@ -617,16 +671,16 @@ Seat: x => x.Seat
     explain: "式ツリーは中身を表すデータなので、`Body` から部品を読めます。呼ぶには先に `Compile()` が要ります。`{ }` で文を並べたラムダ式は、式ツリーにできません。"
   },
   {
-    q: "データベースにつなぐ `IQueryable<T>` を `IEnumerable<T>` の変数に入れてから `Where` を付けました。条件はどこで調べられますか。",
-    choices: ["データベースで調べられる", "コンパイルエラーになる", "全部の行を受け取った後、手元で調べられる"],
+    q: "データベースにつなぐ `IQueryable<Fruit>` を `IEnumerable<Fruit>` の変数 `plain` に入れました。その後、`plain.Where(f => f.Price > 99)` のようにラムダ式を直接渡しました。条件はどこで調べられますか。",
+    choices: ["データベースで調べられる", "コンパイルエラーになる", "元の問い合わせから行を受け取りながら、手元で調べられる"],
     answer: 2,
-    explain: "変数の型が `IEnumerable<T>` なので、`Func` を受け取る `Where` が選ばれます。条件は相手に渡りません。コンパイルは通ります。"
+    explain: "ラムダ式を直接渡したので、受け取る変数の型 `IEnumerable<Fruit>` で `Where` が選ばれます。`Func` を受け取る方なので、条件は相手に渡りません。コンパイルは通ります。"
   },
   {
-    q: "自分で書いた `Shop.IsSale(f)` を、データベース向けの `Where` の条件に入れました。起こりやすいことはどれですか。",
+    q: "翻訳役に訳し方を教えていない `Shop.IsSale(f)` を、データベース向けの `Where` の条件に入れました。起こりやすいことはどれですか。",
     choices: ["データベースの言葉に直せず、実行したときに失敗する", "データベースが `IsSale` の中身を読んで、そのまま動かす", "`Compile()` を付ければ、データベースの中で動く"],
     answer: 0,
-    explain: "データベースは C# で書いたメソッドの中身を知りません(O/R ミスマッチ)。`Compile()` で作るのは手元で呼ぶ処理なので、データベースに送れません。"
+    explain: "翻訳役は `Shop.IsSale` の訳し方を知らず、データベースもその中身を知りません。`Compile()` で作るのは手元で呼ぶ処理なので、データベースに送れません。"
   },
   {
     q: "`dynamic card = new ExpandoObject();` の後で、`Console.WriteLine(card.Prise);` と打ち間違えました。どうなりますか。",
@@ -645,11 +699,11 @@ Seat: x => x.Seat
 ## まとめ
 
 <Summary>
-- 同じラムダ式でも、`Func` の変数なら呼べる処理、`Expression` の変数なら中身を読める式ツリーになります。`Compile()` で呼べる処理に戻せます。
-- 式ツリーは、枝の `BinaryExpression` と、引数・項目・定数の葉でできています。左右を同じ方法でたどれば読めます。
+- この例のラムダ式は、`Func` の変数なら呼べる処理、`Expression` の変数なら中身を読める式ツリーになります。式ツリーにするには、ラムダ式を `Expression<Func<...>>` が必要な所に直接書き、引数と戻り値の型が合い、本体が式ツリーにできる書き方である必要があります。`Compile()` で呼べる処理に戻せます。
+- 式ツリーでは、`BinaryExpression` が左右の部品を持ちます。`f.Price` を表す部品には、読み取り先の `f` が入っています。部品の中を同じ方法でたどれば読めます。
 - `Expression.Parameter` などで部品を作り、`Expression.Lambda` でつなぐと、実行中に決めた式ツリーを組み立てられます。
-- `IQueryable<T>` の `Where` は条件を式ツリーで受け取り、相手の言葉に直して頼めます。`IEnumerable<T>` の変数に入れると、手元で調べる `Where` になります。
-- 自分で書いたメソッドなど、相手の言葉に直せない書き方があります(O/R ミスマッチ)。訳せる条件だけを頼み、残りは手元で調べます。
+- `IQueryable<T>` の `Where` は条件を式ツリーで受け取り、相手の言葉に直して頼めます。ラムダ式を直接渡すと、受け取る側の変数の型で選ばれる `Where` が変わります。`IEnumerable<T>` の変数や、作っておいた `Func` では、手元で調べます。
+- 翻訳役に訳し方を教えていない `Shop.IsSale` のように、相手の言葉に直せない書き方があります。訳せる条件だけを頼み、残りを手元で調べる方法があります。
 - `dynamic` は型の確かめを実行するときまで待ちます。形の分からない相手には便利ですが、打ち間違いも実行するまで見つからないので、範囲を小さくします。
 </Summary>
 

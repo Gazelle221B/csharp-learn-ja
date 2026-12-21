@@ -881,7 +881,7 @@ export const conceptRecaps = {
     heading: { path: "重い計算を手分けする — PLINQ" },
   },
   "expression-tree": {
-    recap: "Expression の変数に入れたラムダ式は、呼ぶ処理ではなく、中身を部品の木で表すデータになります。",
+    recap: "引数と戻り値の型が合い、本体が式ツリーにできる書き方のラムダ式を、Expression が必要な所に直接書くと、部品の木になります。",
     example: "Expression<Func<int, bool>> tree = price => price > 100;",
     heading: { path: "Func と Expression" },
   },
@@ -891,12 +891,12 @@ export const conceptRecaps = {
     heading: { path: "Compile で呼べる処理に戻す" },
   },
   "expression-nodes": {
-    recap: "2 つをつなぐ BinaryExpression の枝と、引数・項目・定数の葉でできた木です。左右を同じ方法でたどって読みます。",
+    recap: "BinaryExpression は左右を持ち、f.Price の部品には読み取り先の f が入っています。同じ方法でたどって読みます。",
     example: "var body = (BinaryExpression)tree.Body;",
     heading: { path: "枝と葉に分けて読む" },
   },
   iqueryable: {
-    recap: "Where の条件を式ツリーでためて相手に渡せる並びです。IEnumerable の変数に入れると、手元で調べる Where になります。",
+    recap: "条件を式ツリーでためて相手に渡せる並びです。ラムダ式を直接渡すと、受け取る変数の型で Where が変わり、Func なら手元で調べます。",
     example: "IQueryable<Fruit> query = shelf.AsQueryable();",
     heading: { path: "IQueryable のまま頼む" },
   },

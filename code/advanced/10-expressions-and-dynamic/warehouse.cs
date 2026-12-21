@@ -26,7 +26,7 @@ class Warehouse(Fruit[] shelf)
     public Fruit[] Ask(Expression<Func<Fruit, bool>> filter)
     {
         Console.WriteLine($"  注文票: {Translate(filter.Body)}");
-        // 本物の倉庫なら注文票を読んで選ぶ。この模型では木を Compile して選ぶ
+        // 本物の倉庫なら注文票を読んで選ぶ。この模型では、元の式ツリーを Compile して選ぶ
         return shelf.Where(filter.Compile()).ToArray();
     }
 

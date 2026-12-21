@@ -31,7 +31,7 @@ export const expressionDiagrams = {
     edges: [['func', 'can'], ['func', 'cannot'], ['can', 'can1'], ['cannot', 'cannot1']],
   },
   twoForms: {
-    summary: '同じラムダ式でも、入れる変数の型で中身が変わります。Func なら呼べる処理に、Expression なら中身を読める式ツリーになります。',
+    summary: 'この例のラムダ式は、両方に変換できます。Func の変数なら呼べる処理に、Expression の変数なら中身を読める式ツリーになります。',
     rows: [
       [{ id: 'lambda', label: '書いたラムダ式', detail: 'price => price > 100', code: true, tone: 'reference' }],
       [{ id: 'func', label: 'Func の変数に入れる', detail: 'Func<int, bool>', code: true }, { id: 'expr', label: 'Expression の変数に入れる', detail: 'Expression<\nFunc<int, bool>>', code: true }],
@@ -61,13 +61,14 @@ export const expressionDiagrams = {
     edges: [['tree', 'compile'], ['compile', 'check'], ['check', 'a'], ['check', 'b']],
   },
   notTree: {
-    summary: '式ツリーにできるのは、1 つの式で書いたラムダ式です。{ } で文を並べたラムダ式や、?. を使うラムダ式はコンパイルエラーになります。',
+    summary: '上のコードの 4 つの書き方を比べます。左の 3 つは Expression<Func<int, bool>> に、?. の例は型の合う Expression<Func<string?, int?>> に入れます。式ツリーになるのは x => x > 3 だけです。{ } で文を並べた本体と ?. を使う本体は式ツリーにできず、作った後の Func の変数も入れられません。',
     rows: [
-      [{ id: 'ask', label: 'Expression の変数に入れられる？' }],
-      [{ id: 'one', label: '式が 1 つ', detail: 'x => x > 3', code: true }, { id: 'block', label: '{ } で文を並べた', detail: 'x => { return x > 3; }', code: true }, { id: 'null', label: '?. を使った', detail: 's => s?.Length', code: true }],
-      [{ id: 'one1', label: '入れられる', tone: 'success' }, { id: 'block1', label: 'CS0834', tone: 'danger' }, { id: 'null1', label: 'CS8072', tone: 'danger' }],
+      [{ id: 'ask', label: 'ラムダ式を式ツリーにできる？' }],
+      [{ id: 'intType', label: '入れる先', detail: 'Expression<\nFunc<int, bool>>', code: true, tone: 'reference' }, { id: 'textType', label: '入れる先', detail: 'Expression<Func<\nstring?, int?>>', code: true, tone: 'reference' }],
+      [{ id: 'one', label: '式が\n1 つ', detail: 'x => x > 3', code: true }, { id: 'block', label: '{ } で\n文を並べた', detail: 'x => {\nreturn x > 3; }', code: true }, { id: 'func', label: '作った後の\nFunc', detail: 'check', code: true }, { id: 'null', label: '?. を\n使った', detail: 's => s?.Length', code: true }],
+      [{ id: 'one1', label: '式ツリー\nになる', tone: 'success' }, { id: 'block1', label: 'CS0834', tone: 'danger' }, { id: 'func1', label: 'CS0029', tone: 'danger' }, { id: 'null1', label: 'CS8072', tone: 'danger' }],
     ],
-    edges: [['ask', 'one'], ['ask', 'block'], ['ask', 'null'], ['one', 'one1'], ['block', 'block1'], ['null', 'null1']],
+    edges: [['ask', 'intType'], ['ask', 'textType'], ['intType', 'one'], ['intType', 'block'], ['intType', 'func'], ['textType', 'null'], ['one', 'one1'], ['block', 'block1'], ['func', 'func1'], ['null', 'null1']],
   },
   treeParts: {
     summary: 'price > 100 の式ツリーは、比べ方を持つ枝が 1 つと、左右の葉が 2 つです。左は引数の price、右は定数の 100 です。',
@@ -79,12 +80,12 @@ export const expressionDiagrams = {
     edges: [['lambda', 'body'], ['body', 'left'], ['body', 'right']],
   },
   nodeKinds: {
-    summary: 'この例に出る部品は 4 種類です。2 つをつなぐ部品だけが左右を持ちます。残りの 3 種類は、それ以上分かれない葉です。',
+    summary: 'この例に出る部品は 4 種類です。2 つをつなぐ部品は左右を持ちます。f.Price を表す部品には、読み取り先の f が入っています。引数と定数は、それ以上分かれません。',
     rows: [
       [{ id: 'bin', label: '2 つをつなぐ', detail: 'BinaryExpression', code: true, tone: 'value' }, { id: 'par', label: '引数', detail: 'ParameterExpression', code: true }],
       [{ id: 'bin1', label: '例', detail: '> < == &&', code: true }, { id: 'par1', label: '例', detail: 'f', code: true }],
       [{ id: 'mem', label: '項目を読む', detail: 'MemberExpression', code: true }, { id: 'con', label: '決まった値', detail: 'ConstantExpression', code: true }],
-      [{ id: 'mem1', label: '例', detail: 'f.Price', code: true }, { id: 'con1', label: '例', detail: '99', code: true }],
+      [{ id: 'mem1', label: '例', detail: 'f.Price\n読み取り先は f', code: true }, { id: 'con1', label: '例', detail: '99', code: true }],
     ],
     edges: [['bin', 'bin1'], ['par', 'par1'], ['mem', 'mem1'], ['con', 'con1']],
   },
@@ -122,13 +123,13 @@ export const expressionDiagrams = {
     rows: [
       [{ id: 'local', label: '全部もらう', detail: 'TakeAll()', code: true }, { id: 'remote', label: '条件ごと頼む', detail: 'Ask(f => ...)', code: true }],
       [{ id: 'l1', label: '届く数', detail: '5 個', tone: 'danger' }, { id: 'r1', label: '送る物', detail: '注文票\nPrice > 99', code: true, tone: 'value' }],
-      [{ id: 'l2', label: '手元で調べる', detail: '5 回比べて 3 個残す' }, { id: 'r2', label: '倉庫で選ぶ', detail: '3 個を選ぶ' }],
+      [{ id: 'l2', label: '手元で調べる', detail: '5 回比べて 3 個残す' }, { id: 'r2', label: '倉庫で選ぶ', detail: '模型は元の木を\nCompile して 3 個' }],
       [{ id: 'l3', label: '手元に残る数', detail: '3 個' }, { id: 'r3', label: '届く数', detail: '3 個', tone: 'success' }],
     ],
     edges: [['local', 'l1'], ['remote', 'r1'], ['l1', 'l2'], ['r1', 'r2'], ['l2', 'l3'], ['r2', 'r3']],
   },
   whichWhere: {
-    summary: 'Where は 2 種類あります。IEnumerable の Where は Func を受け取り、IQueryable の Where は式ツリーを受け取ります。どちらが選ばれるかは、変数の型で決まります。',
+    summary: 'Where は 2 種類あります。IEnumerable の Where は Func を受け取り、IQueryable の Where は式ツリーを受け取ります。ラムダ式を直接渡すと、受け取る側の変数の型で選ばれる Where が変わります。',
     rows: [
       [{ id: 'code', label: '書いた形は同じ', detail: '.Where(f => f.Price > 99)', code: true, tone: 'reference' }],
       [{ id: 'e', label: 'IEnumerable<T> の変数', code: true }, { id: 'q', label: 'IQueryable<T> の変数', code: true }],
@@ -152,12 +153,12 @@ export const expressionDiagrams = {
       [{ id: 'query', label: 'IQueryable の変数', detail: 'query', code: true, tone: 'reference' }],
       [{ id: 'keep', label: 'そのまま Where', detail: 'query.Where(...)', code: true }, { id: 'plain', label: 'IEnumerable に入れて Where', detail: 'plain.Where(...)', code: true }],
       [{ id: 'keep1', label: '木で頼む', detail: 'True', code: true, tone: 'success' }, { id: 'plain1', label: '木で頼む', detail: 'False', code: true, tone: 'danger' }],
-      [{ id: 'keep2', label: '相手が選ぶ' }, { id: 'plain2', label: '全部受け取って手元で選ぶ' }],
+      [{ id: 'keep2', label: '相手が選ぶ' }, { id: 'plain2', label: '行を受け取りながら\n手元で調べる' }],
     ],
     edges: [['query', 'keep'], ['query', 'plain'], ['keep', 'keep1'], ['plain', 'plain1'], ['keep1', 'keep2'], ['plain1', 'plain2']],
   },
   mismatch: {
-    summary: 'C# のオブジェクトの世界と、データベースの表の世界では、できることが違います。自分で書いたメソッドは C# の世界にしかないので、表の世界の言葉に直せません。',
+    summary: 'C# のオブジェクトの世界と、データベースの表の世界では、できることが違います。この翻訳役に訳し方を教えていない Shop.IsSale は、表の世界の言葉に直せません。',
     rows: [
       [{ id: 'obj', label: 'オブジェクトの世界', detail: 'C#', tone: 'value' }, { id: 'table', label: '表の世界', detail: 'データベース', tone: 'reference' }],
       [{ id: 'o1', label: '項目を読む', detail: 'f.Price', code: true }, { id: 't1', label: '列を読む', detail: 'Price', code: true }],
@@ -196,13 +197,13 @@ export const expressionDiagrams = {
     edges: [['s', 's1'], ['i', 'i1'], ['s1', 's2'], ['i1', 'i2']],
   },
   dlr: {
-    summary: 'dynamic の操作は、実行したときに DLR が受け持ちます。中身の型を見て呼ぶ先を決め、決めた方法を覚えておきます。次に同じ型が来たら、覚えた方法を使い回します。',
+    summary: 'dynamic の操作は、実行したときに DLR が受け持ちます。中身の型を見て呼ぶ先を決め、決めた方法を覚えておきます。次もその方法が使える条件なら、覚えた方法を使い回します。',
     rows: [
       [{ id: 'call', label: 'dynamic の操作', detail: 'Label.Kind(b)', code: true, tone: 'reference' }],
       [{ id: 'look', label: '中身の型を見る', detail: 'int', code: true }],
       [{ id: 'choose', label: '呼ぶ先を決める', detail: 'Kind(int value)', code: true, tone: 'value' }],
       [{ id: 'keep', label: '決めた方法を覚える', detail: '式ツリーで組み立てる' }],
-      [{ id: 'again', label: '次に同じ型が来たら使い回す', tone: 'success' }],
+      [{ id: 'again', label: '次もその方法が使える条件なら使い回す', tone: 'success' }],
     ],
     edges: [['call', 'look'], ['look', 'choose'], ['choose', 'keep'], ['keep', 'again']],
   },
@@ -246,10 +247,10 @@ export const expressionDiagrams = {
     edges: [['ask', 'a'], ['ask', 'b'], ['ask', 'c'], ['a', 'a1'], ['b', 'b1'], ['c', 'c1'], ['a1', 'a2'], ['b1', 'b2'], ['c1', 'c2']],
   },
   readerCases: {
-    summary: '演習 1 で確かめる名前です。int のプロパティで、大文字と小文字まで同じ名前のときだけ式ツリーを作ります。それ以外は null を返します。',
+    summary: '演習 1 で確かめる名前です。int のプロパティで、名前が大文字と小文字まで全部同じときだけ式ツリーを作ります。それ以外は null を返します。',
     rows: [
       [{ id: 'name', label: '受け取った名前', tone: 'reference' }],
-      [{ id: 'ok', label: 'int の\nプロパティ', detail: 'Price, Stock,\nSeat', code: true }, { id: 'type', label: 'int で\nない', detail: 'Name', code: true }, { id: 'case', label: '大小が\n違う', detail: 'price', code: true }, { id: 'none', label: 'ない', detail: 'Code, Prise,\n空, null', code: true }],
+      [{ id: 'ok', label: 'int の\nプロパティ', detail: 'Price, Stock,\nSeat', code: true }, { id: 'type', label: 'int で\nない', detail: 'Name,\nNumber', code: true }, { id: 'case', label: '大小が\n違う', detail: 'price', code: true }, { id: 'none', label: 'ない', detail: 'Code, Prise,\nPri, rice,\n空, null', code: true }],
       [{ id: 'ok1', label: 'x => x.名前', tone: 'success' }, { id: 'type1', label: 'null', code: true }, { id: 'case1', label: 'null', code: true }, { id: 'none1', label: 'null', code: true }],
     ],
     edges: [['name', 'ok'], ['name', 'type'], ['name', 'case'], ['name', 'none'], ['ok', 'ok1'], ['type', 'type1'], ['case', 'case1'], ['none', 'none1']],
@@ -257,16 +258,16 @@ export const expressionDiagrams = {
   translateRules: {
     summary: '演習 2 の倉庫の言葉です。f の項目、int と文字列の定数、4 つのつなぎ方だけを訳します。1 か所でも訳せない部品があれば、条件全体を訳しません。',
     rows: [
-      [{ id: 'leaf', label: '葉', tone: 'reference' }, { id: 'branch', label: 'つなぎ方', tone: 'reference' }],
+      [{ id: 'leaf', label: '値を表す部品', tone: 'reference' }, { id: 'branch', label: 'つなぎ方', tone: 'reference' }],
       [{ id: 'm', label: 'f の項目', detail: 'f.Price → Price', code: true }, { id: 'b', label: '> と <', detail: 'そのまま', code: true }],
       [{ id: 'c', label: '定数', detail: '99 → 99\n"柿" → \'柿\'', code: true }, { id: 'e', label: '== と &&', detail: '= と AND', code: true }],
-      [{ id: 'x', label: 'ほかの部品', detail: 'メソッド呼び出し、\n項目の項目、null', tone: 'danger' }, { id: 'y', label: 'ほかのつなぎ方', detail: '|| など', code: true, tone: 'danger' }],
+      [{ id: 'x', label: 'ほかの部品', detail: 'メソッド呼び出し、\n項目の項目、Shop.Limit、\nnull、true', tone: 'danger' }, { id: 'y', label: 'ほかのつなぎ方', detail: '|| >= != など', code: true, tone: 'danger' }],
       [{ id: 'none', label: '1 か所でもあれば、全体を「訳せない」', tone: 'danger' }],
     ],
     edges: [['leaf', 'm'], ['branch', 'b'], ['m', 'c'], ['b', 'e'], ['c', 'x'], ['e', 'y'], ['x', 'none'], ['y', 'none']],
   },
   andPropagation: {
-    summary: '条件 9 では、&& の左は訳せますが、右のメソッド呼び出しは訳せません。片側だけを送ると条件が変わってしまうので、全体を訳せないとします。',
+    summary: '条件 13 では、&& の左は訳せますが、右のメソッド呼び出しは訳せません。片側だけを送ると条件が変わってしまうので、全体を訳せないとします。',
     rows: [
       [{ id: 'and', label: '&& の枝', detail: 'AndAlso', code: true, tone: 'reference' }],
       [{ id: 'left', label: '左', detail: 'f.Stock < 5', code: true }, { id: 'right', label: '右', detail: 'Shop.IsSale(f)', code: true }],
@@ -275,11 +276,22 @@ export const expressionDiagrams = {
     ],
     edges: [['and', 'left'], ['and', 'right'], ['left', 'left1'], ['right', 'right1'], ['left1', 'all'], ['right1', 'all']],
   },
+  andChain: {
+    summary: '演習 2 の条件 3 です。&& が 2 つ続くと、前の 2 つをつないだ && の枝が、上の && の左に入ります。下の枝から同じ決まりで訳して上でつなぐと、AND が 2 つ並んだ 1 つの文字列になります。確かめる側は、それを AND の前で 3 行に分けて表示します。',
+    rows: [
+      [{ id: 'top', label: '上の && の枝', detail: 'AndAlso', code: true, tone: 'reference' }],
+      [{ id: 'inner', label: '左', detail: 'f.Price > 99\n&& f.Stock > 0', code: true }, { id: 'right', label: '右', detail: 'f.Stock < 5', code: true }],
+      [{ id: 'inner1', label: '左を訳す', detail: 'Price > 99\nAND Stock > 0', code: true, tone: 'value' }, { id: 'right1', label: '右を訳す', detail: 'Stock < 5', code: true, tone: 'value' }],
+      [{ id: 'line', label: 'Translate が返す 1 つの文字列', detail: 'Price > 99 AND Stock > 0 AND Stock < 5', code: true, tone: 'success' }],
+      [{ id: 'shown', label: '表示', detail: 'Price > 99\nAND Stock > 0\nAND Stock < 5', code: true }],
+    ],
+    edges: [['top', 'inner'], ['top', 'right'], ['inner', 'inner1'], ['right', 'right1'], ['inner1', 'line'], ['right1', 'line'], ['line', 'shown']],
+  },
   priceCases: {
-    summary: '演習 3 の値段の分け方です。Price の項目がない、null、int、それ以外の 4 通りです。文字列の "150" や long の 150 も、int ではないので読めないとします。',
+    summary: '演習 3 の値段の分け方です。Price の項目がない、null、int、それ以外の 4 通りです。int なら、0 や -1 も円で表示します。文字列の "150"、long の 150、short の 18、byte の 8 は、int ではないので読めないとします。',
     rows: [
       [{ id: 'price', label: '届いた Price', tone: 'reference' }],
-      [{ id: 'none', label: 'ない', detail: '梨' }, { id: 'null', label: 'null', detail: '桃', code: true }, { id: 'int', label: 'int', detail: '柿 120\n杏 0', code: true }, { id: 'other', label: 'ほか', detail: '"150"\n90.5、150L', code: true }],
+      [{ id: 'none', label: 'ない', detail: '梨' }, { id: 'null', label: 'null', detail: '桃', code: true }, { id: 'int', label: 'int', detail: '柿 120\n杏 0\n李 -1', code: true }, { id: 'other', label: 'ほか', detail: '"150"、90.5\n150L、(short)18\n(byte)8', code: true }],
       [{ id: 'none1', label: '値段なし', tone: 'value' }, { id: 'null1', label: '値段なし', tone: 'value' }, { id: 'int1', label: '〇 円', tone: 'success' }, { id: 'other1', label: '読めない', tone: 'danger' }],
     ],
     edges: [['price', 'none'], ['price', 'null'], ['price', 'int'], ['price', 'other'], ['none', 'none1'], ['null', 'null1'], ['int', 'int1'], ['other', 'other1']],
@@ -305,12 +317,12 @@ export const expressionDiagrams = {
     edges: [['db', 'name'], ['db', 'price'], ['db', 'stock'], ['name', 'ask'], ['price', 'ask'], ['stock', 'ask'], ['ask', 'rows']],
   },
   ormRole: {
-    summary: 'ORM は、C# のオブジェクトと表の行を対応させ、問い合わせを表の言葉に書き直します。プロパティは列に対応しますが、自分で書いたメソッドには対応する物がありません。',
+    summary: 'ORM は、C# のオブジェクトと表の行を対応させ、問い合わせを表の言葉に書き直します。プロパティは列に対応します。この翻訳役に訳し方を教えていない Shop.IsSale には、対応する物がありません。',
     rows: [
       [{ id: 'obj', label: 'C# のオブジェクト', detail: 'Fruit の Name、Price', tone: 'reference' }],
       [{ id: 'orm', label: 'ORM が対応させる', detail: '問い合わせを書き直す', tone: 'value' }],
       [{ id: 'row', label: '表の行', detail: '名前の列、値段の列', tone: 'reference' }],
-      [{ id: 'ok', label: 'Price > 99', detail: '列で比べられる', code: true, tone: 'success' }, { id: 'ng', label: 'Shop.IsSale(f)', detail: '表の世界にない', code: true, tone: 'danger' }],
+      [{ id: 'ok', label: 'Price > 99', detail: '列で比べられる', code: true, tone: 'success' }, { id: 'ng', label: 'Shop.IsSale(f)', detail: '訳し方を教えていない', code: true, tone: 'danger' }],
     ],
     edges: [['obj', 'orm'], ['orm', 'row'], ['row', 'ok'], ['row', 'ng']],
   },
@@ -324,7 +336,7 @@ export const expressionDiagrams = {
     edges: [['a', 'a1'], ['b', 'b1'], ['a1', 'a2'], ['b1', 'b2']],
   },
   jsonElement: {
-    summary: 'JsonSerializer で object として読むと、中身は JsonElement です。dynamic で .Name と書いても、実行したときに失敗します。型を決めて読めば、Name をそのまま読めます。',
+    summary: 'この JSON オブジェクトを、JsonSerializer の既定の設定で object として読むと、中身は JsonElement です。dynamic で .Name と書いても、実行したときに失敗します。型を決めて読めば、Name をそのまま読めます。',
     rows: [
       [{ id: 'json', label: '届いた JSON', detail: '{"Name":"柿"}', code: true, tone: 'reference' }],
       [{ id: 'obj', label: 'object として読む', detail: '中身は JsonElement' }, { id: 'type', label: '型を決めて読む', detail: 'Fruit として読む' }],
@@ -343,7 +355,7 @@ export const expressionDiagrams = {
     edges: [['card', 'read'], ['read', 'fail'], ['read', 'pass'], ['pass', 'after']],
   },
   asQueryableLocal: {
-    summary: 'AsQueryable で配列から作った IQueryable の動き方です。式ツリーはためますが、読む相手は遠くにいません。最後に手元で Compile して調べるので、件数は IEnumerable と同じです。',
+    summary: 'この例のように、AsQueryable で配列から作った IQueryable の動き方です。式ツリーはためますが、読む相手は遠くにいません。最後に手元で Compile して調べるので、件数は IEnumerable と同じです。',
     rows: [
       [{ id: 'arr', label: '手元の配列', detail: '柿、桃、梨', tone: 'reference' }],
       [{ id: 'as', label: 'AsQueryable()', detail: '式ツリーをためる', code: true, tone: 'value' }],
@@ -353,14 +365,14 @@ export const expressionDiagrams = {
     edges: [['arr', 'as'], ['as', 'who'], ['who', 'run']],
   },
   buildWarning: {
-    summary: 'dynamic、AsQueryable、名前を渡す Expression.Property は、実行中に型の情報を使います。トリミングや配る設定ではビルドで警告が出ます。このサイトのブラウザ実行では、このページの例は動きます。',
+    summary: '実行中に型の情報を使う 4 つと、手元の dotnet run --file で出た警告です。トリミングや配る設定のほか、1 ファイルの実行でも警告が出ます。手元の .NET SDK 10.0.405 では、1 ファイルの実行の既定で PublishAot と PublishTrimmed が true でした。このサイトのブラウザ実行では、このページの例は動きます。',
     rows: [
-      [{ id: 'dyn', label: 'dynamic', code: true }, { id: 'as', label: 'AsQueryable()', code: true }, { id: 'prop', label: 'Expression.Property', detail: '名前を渡す', code: true }],
+      [{ id: 'dyn', label: 'dynamic', detail: 'IL2026\nIL3050', code: true }, { id: 'as', label: 'AsQueryable()', detail: 'IL2026\nIL3050', code: true }, { id: 'prop', label: 'Expression.\nProperty', detail: '名前を渡す\nIL2026', code: true }, { id: 'props', label: 'typeof(T).\nGetProperties()', detail: '演習 1\nIL2090', code: true }],
       [{ id: 'use', label: '実行中に型の情報を使う', tone: 'reference' }],
-      [{ id: 'trim', label: 'トリミングや配る設定', detail: 'ビルドで警告が出る', tone: 'warning' }, { id: 'site', label: 'このサイトのブラウザ実行', detail: 'このページの例は動く', tone: 'success' }],
-      [{ id: 'check', label: '配る形で動くかを確かめる', tone: 'value' }],
+      [{ id: 'trim', label: '配る設定に対する検査', detail: 'トリミングなどのビルド\n1 ファイルの dotnet run --file', tone: 'warning' }, { id: 'site', label: 'このサイトのブラウザ実行', detail: 'このページの例は動く', tone: 'success' }],
+      [{ id: 'defaults', label: '1 ファイルの実行の既定', detail: 'PublishAot: true\nPublishTrimmed: true\n(SDK 10.0.405)', code: true, tone: 'warning' }, { id: 'check', label: '配る形で動くかを確かめる', tone: 'value' }],
     ],
-    edges: [['dyn', 'use'], ['as', 'use'], ['prop', 'use'], ['use', 'trim'], ['use', 'site'], ['trim', 'check']],
+    edges: [['dyn', 'use'], ['as', 'use'], ['prop', 'use'], ['props', 'use'], ['use', 'trim'], ['use', 'site'], ['trim', 'defaults'], ['trim', 'check']],
   },
   whenFails: {
     summary: '訳せない書き方を条件に入れたときに、失敗が見つかる時期です。ラムダ式は式ツリーになるので、コンパイルは通ります。相手が式ツリーを読む実行のときに、初めて失敗します。',
@@ -371,5 +383,23 @@ export const expressionDiagrams = {
       [{ id: 'test', label: '実際に動かして確かめる', detail: '相手ごとに訳せる範囲が違う', tone: 'value' }],
     ],
     edges: [['cond', 'build'], ['build', 'run'], ['run', 'test']],
+  },
+  expandoChange: {
+    summary: '手元の .NET 10 で、同じ書き方の card.Price を 3 回読んだ結果です。項目があれば 1 が読めます。辞書として消すと例外になり、文字列 "x" を足し直すと "x" が読めます。',
+    rows: [
+      [{ id: 'read', label: '同じ書き方で読む', detail: 'card.Price', code: true, tone: 'reference' }],
+      [{ id: 'one', label: '1 回目', detail: 'Price は 1' }, { id: 'two', label: '2 回目', detail: 'Remove("Price")\nの後', code: true }, { id: 'three', label: '3 回目', detail: '"x" を足した後' }],
+      [{ id: 'one1', label: '1', code: true, tone: 'success' }, { id: 'two1', label: 'Runtime\nBinderException', tone: 'danger' }, { id: 'three1', label: '"x"', code: true, tone: 'value' }],
+    ],
+    edges: [['read', 'one'], ['read', 'two'], ['read', 'three'], ['one', 'one1'], ['two', 'two1'], ['three', 'three1']],
+  },
+  memberTarget: {
+    summary: '項目を読む部品 MemberExpression の Expression を、2 つの例で比べます。f.Price を表す部品には、読み取り先の引数 f が入っています。f.Name.Length を表す部品には、項目を読む部品の f.Name が入っています。',
+    rows: [
+      [{ id: 'price', label: 'f.Price', detail: 'MemberExpression', code: true, tone: 'reference' }, { id: 'len', label: 'f.Name.Length', detail: 'MemberExpression', code: true, tone: 'reference' }],
+      [{ id: 'price1', label: '読み取り先', detail: 'f\nParameterExpression', code: true, tone: 'success' }, { id: 'len1', label: '読み取り先', detail: 'f.Name\nMemberExpression', code: true, tone: 'warning' }],
+      [{ id: 'price2', label: '引数 f の項目', detail: '演習 2 では訳せる' }, { id: 'len2', label: '項目の項目', detail: '演習 2 では訳せない' }],
+    ],
+    edges: [['price', 'price1'], ['len', 'len1'], ['price1', 'price2'], ['len1', 'len2']],
   },
 } satisfies Record<string, ConceptDiagram>;
