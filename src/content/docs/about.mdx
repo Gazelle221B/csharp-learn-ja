@@ -5,7 +5,7 @@ description: C# ラーニングの使い方、ブラウザとローカルでの�
 
 import ConceptDiagram from '../../components/ConceptDiagram.astro';
 import { aboutDiagrams } from '../../viz/reference/ratio-6-about';
-import { Run, Exercise, Problem, Quiz, Viz } from '../../components';
+import { Run, Exercise, Problem, Quiz, Viz, ProgressBackup } from '../../components';
 
 ## このサイトの使い方
 
@@ -119,7 +119,7 @@ dotnet run app.cs
 
 ## 学習進捗の保存
 
-モジュールの完了、課題の合格、知識チェックの満点、再開位置と復習の予定は、このブラウザだけに保存されます。ほかの端末とは同期しません。
+モジュールの完了、課題の合格、知識チェックの満点、再開位置と復習の予定は、このブラウザだけに保存されます。ほかの端末とは同期しません。別の端末へ移したいときは、[記録をファイルに保存](#記録を保存する移す)して、移した先で読み込みます。
 
 「自分で書く」で合格した段と、正解した演習も記録します。どちらも「自分で書けた」と「見本を見て書けた」を区別し、自分で書けた記録を優先します。
 
@@ -130,6 +130,16 @@ dotnet run app.cs
 ページ末尾の「進捗をリセット」を押すと、「自分で書く」と演習の合格記録を含む学習進捗、再開位置、復習の予定が消えます。
 
 <ConceptDiagram diagram={aboutDiagrams.progress} />
+
+### 記録を保存する・移す
+
+記録はこのブラウザの中にしかないので、ブラウザのデータを消すと戻せません。「記録をファイルに保存」を押すと、今の記録が1つのファイルになって、この端末に保存されます。そのファイルを別の端末で読み込めば、続きから学べます。
+
+読み込みは、ファイルの記録をこの端末の記録に足すだけです。この端末の記録は、「毎日5問」を除いて減りません。「毎日5問」は、進んでいる方の記録にそろえます。そっくり入れ替えたいときは、先に「進捗をリセット」を押してから読み込みます。
+
+<ConceptDiagram diagram={aboutDiagrams.backup} />
+
+<ProgressBackup />
 
 ## AI に質問する
 

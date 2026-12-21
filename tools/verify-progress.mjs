@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { access, mkdir, readFile, readdir } from 'node:fs/promises';
+import { access, mkdir, mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
@@ -324,6 +325,268 @@ async function runStorageChecks(browser, site) {
   }
 }
 
+// Runs in the page: contrast of each element's text against the first solid background behind it.
+function textContrasts(elements) {
+  const channels = (color) => color.match(/[\d.]+/g).map(Number);
+  const luminance = (color) => {
+    const [r, g, b] = channels(color).slice(0, 3).map((value) => {
+      const channel = value / 255;
+      return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const background = (element) => {
+    for (let node = element; node; node = node.parentElement) {
+      const color = getComputedStyle(node).backgroundColor;
+      const alpha = channels(color)[3];
+      if (alpha === undefined || alpha > 0.9) return color;
+    }
+    return 'rgb(255, 255, 255)';
+  };
+  return elements.filter((element) => element.getClientRects().length && element.textContent.trim()).map((element) => {
+    const [low, high] = [luminance(getComputedStyle(element).color), luminance(background(element))].sort((a, b) => a - b);
+    return { text: element.textContent.trim().slice(0, 30), ratio: (high + 0.05) / (low + 0.05) };
+  });
+}
+
+const backupSeed = {
+  'cslearn:v1': JSON.stringify(seed),
+  'cslearn:exercise-mode:v1': JSON.stringify({ legacyExercise: 'alone' }),
+  'cslearn:problem-code:course-w0-umbrella-tag': 'Console.WriteLine("書きかけ");',
+  'cslearn:ai:key:v1': 'secret-key-never-in-file',
+};
+const brokenProgress = '{"modules":';
+
+async function chooseFile(page, file) {
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.keyboard.press('Enter')]);
+  await chooser.setFiles(file);
+}
+
+async function homeBars(page, site) {
+  await page.goto(site.url, { waitUntil: 'networkidle' });
+  const bars = page.locator('[data-progress-overview] progress');
+  await bars.first().waitFor({ state: 'attached' });
+  return bars.evaluateAll((elements) => elements.map((bar) => bar.value));
+}
+
+async function storageSnapshot(page) {
+  return page.evaluate(() => Object.fromEntries(Object.keys(localStorage).sort().map((key) => [key, localStorage.getItem(key)])));
+}
+
+// Save, reset, read back: the home counts return. Saving, choosing, reading and cancelling use the keyboard only.
+async function runBackupChecks(browser, site) {
+  // The browser removes its downloads when the context closes; later contexts read this copy.
+  const downloads = await mkdtemp(path.join(tmpdir(), 'cslearn-backup-'));
+  try {
+    await runBackupFlow(browser, site, downloads);
+  } finally {
+    await rm(downloads, { recursive: true, force: true });
+  }
+}
+
+async function runBackupFlow(browser, site, downloads) {
+  let file;
+  const context = await browser.newContext({ viewport: { width: 375, height: 900 }, acceptDownloads: true });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('dialog', (dialog) => dialog.accept());
+  const status = page.locator('[data-backup-status]');
+  const preview = page.locator('[data-backup-preview]');
+  const focused = (selector) => page.locator(selector).evaluate((element) => element === document.activeElement);
+  const openAbout = async () => {
+    await page.goto(`${site.url}about/`, { waitUntil: 'networkidle' });
+    await page.locator('[data-progress-backup]').scrollIntoViewIfNeeded();
+  };
+  try {
+    await page.goto(site.url);
+    await page.evaluate((seedEntries) => {
+      localStorage.clear();
+      for (const [key, value] of Object.entries(seedEntries)) localStorage.setItem(key, value);
+    }, backupSeed);
+    await check('backup: seeded home counts', async () => assert.deepEqual(await homeBars(page, site), [2, 2, 1]));
+
+    await page.goto(`${site.url}${currentLesson}/`, { waitUntil: 'networkidle' });
+    await check('backup: every page footer links to the backup section', async () => {
+      const link = page.locator('footer [data-backup-link]');
+      assert.equal(await link.count(), 1);
+      assert.equal(await link.innerText(), '記録を保存する・移す');
+      await link.focus();
+      await page.keyboard.press('Enter');
+      await page.waitForURL(/\/about\/#/);
+      assert.equal(decodeURIComponent(new URL(page.url()).hash), '#記録を保存する移す');
+      assert.equal(await page.locator('[id="記録を保存する移す"]').count(), 1);
+    });
+
+    await openAbout();
+    await check('backup: save writes a dated file without the AI key', async () => {
+      await page.locator('[data-backup-save]').focus();
+      const [download] = await Promise.all([page.waitForEvent('download'), page.keyboard.press('Enter')]);
+      assert.match(download.suggestedFilename(), /^cslearn-kiroku-\d{4}-\d{2}-\d{2}\.json$/);
+      file = path.join(downloads, download.suggestedFilename());
+      await download.saveAs(file);
+      const text = await readFile(file, 'utf8');
+      const backup = JSON.parse(text);
+      assert.equal(backup.app, 'csharp-learn-ja');
+      assert.deepEqual(backup.data.progress.modules, seed.modules);
+      assert.equal(backup.data.problemCode['course-w0-umbrella-tag'], backupSeed['cslearn:problem-code:course-w0-umbrella-tag']);
+      assert.ok(!text.includes('secret-key-never-in-file'), 'The AI key must not be in the file');
+      assert.match(await status.innerText(), /記録をファイルに保存しました（cslearn-kiroku-/);
+      await page.keyboard.press('Tab');
+      assert.ok(await focused('[data-backup-open]'), 'Tab moves from saving to reading');
+    });
+
+    await check('backup: reset clears the home counts', async () => {
+      await page.locator('[data-reset-progress]').click();
+      assert.deepEqual(await homeBars(page, site), [0, 0, 0]);
+    });
+
+    await openAbout();
+    await check('backup: choosing the file shows its counts and the guide, then cancel changes nothing', async () => {
+      const before = await storageSnapshot(page);
+      await page.locator('[data-backup-open]').focus();
+      await chooseFile(page, file);
+      await preview.waitFor({ state: 'visible' });
+      assert.ok(await focused('[data-backup-preview]'), 'Focus moves to the preview');
+      const text = await preview.innerText();
+      assert.match(text, /完了したページ 4/);
+      assert.match(text, /合格した課題 1/);
+      assert.match(text, /書きかけのコード 1 課題分/);
+      assert.match(text, /読み込むと、ファイルの記録をこの端末の記録に足します。/);
+      await page.keyboard.press('Tab');
+      assert.ok(await focused('[data-backup-import]'));
+      await page.keyboard.press('Tab');
+      assert.ok(await focused('[data-backup-cancel]'));
+      await page.keyboard.press('Enter');
+      await preview.waitFor({ state: 'hidden' });
+      assert.equal(await status.innerText(), '読み込みをやめました。何も書き換えていません。');
+      assert.ok(await focused('[data-backup-open]'));
+      assert.deepEqual(await storageSnapshot(page), before);
+    });
+    await check('backup: reading the file brings the home counts back', async () => {
+      await chooseFile(page, file);
+      await preview.waitFor({ state: 'visible' });
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await preview.waitFor({ state: 'hidden' });
+      assert.equal(await status.innerText(), '記録を読み込みました。');
+      assert.ok(await focused('[data-backup-open]'));
+      assert.deepEqual(await homeBars(page, site), [2, 2, 1]);
+      const stored = await storageSnapshot(page);
+      assert.equal(stored['cslearn:exercise-mode:v1'], backupSeed['cslearn:exercise-mode:v1']);
+      assert.equal(stored['cslearn:ai:key:v1'], backupSeed['cslearn:ai:key:v1']);
+    });
+
+    await openAbout();
+    await check('backup: a file that is not JSON gives one sentence and no preview', async () => {
+      await page.locator('[data-backup-file]').setInputFiles({ name: 'broken.json', mimeType: 'application/json', buffer: Buffer.from('{"app":') });
+      await page.waitForFunction(() => document.querySelector('[data-backup-status]')?.textContent);
+      assert.equal(await status.innerText(), 'このファイルは読めませんでした。このサイトで保存したファイルを選んでください。');
+      assert.ok(await preview.isHidden());
+    });
+    await check('backup: broken entries are counted, the drill side is named and the file text stays text', async () => {
+      const backup = JSON.parse(await readFile(file, 'utf8'));
+      backup.data.progress.modules['<img src=x onerror=alert(1)>'] = true;
+      backup.data.progress.exercises['ok-exercise'] = 'yes';
+      backup.data.drill = JSON.parse(await readFile(path.join(root, 'src/lib/fixtures/backup-v1.json'), 'utf8')).data.drill;
+      await page.locator('[data-backup-file]').setInputFiles({ name: 'mixed.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
+      await preview.waitFor({ state: 'visible' });
+      assert.match(await preview.innerText(), /壊れていた 2 個の項目は読み込みません。/);
+      assert.match(await preview.innerText(), /毎日5問で合格した段階 2/);
+      assert.match(await preview.innerText(), /毎日5問は、進んでいるファイルの記録にそろえます/);
+      assert.equal(await preview.locator('img').count(), 0);
+      await page.locator('[data-backup-cancel]').click();
+    });
+    await check('backup: an unreadable record on this device stops the import and changes nothing', async () => {
+      await page.evaluate((broken) => localStorage.setItem('cslearn:v1', broken), brokenProgress);
+      const before = await storageSnapshot(page);
+      await page.locator('[data-backup-file]').setInputFiles(file);
+      await page.waitForFunction(() => document.querySelector('[data-backup-status]')?.textContent?.includes('この端末の記録を読めなかった'));
+      assert.equal(await status.innerText(), 'この端末の記録を読めなかったので、読み込みをやめました（何も書き換えていません）。');
+      assert.ok(await preview.isHidden());
+      assert.deepEqual(await storageSnapshot(page), before);
+      assert.equal(before['cslearn:v1'], brokenProgress);
+    });
+    await check('backup: an unreadable record on this device also stops saving', async () => {
+      await page.locator('[data-backup-save]').click();
+      assert.equal(await status.innerText(), 'この端末の記録に壊れて読めないところがあるので、ファイルに保存できません。');
+    });
+    await check('backup: a write that fails halfway puts the old values back', async () => {
+      await page.evaluate(() => {
+        localStorage.clear();
+        localStorage.setItem('cslearn:last', 'get-started/02-setup');
+        const setItem = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (key, value) {
+          if (key === 'cslearn:exercise-mode:v1') throw new DOMException('full', 'QuotaExceededError');
+          return setItem.call(this, key, value);
+        };
+      });
+      await page.locator('[data-backup-file]').setInputFiles(file);
+      await preview.waitFor({ state: 'visible' });
+      await page.locator('[data-backup-import]').click();
+      assert.equal(await status.innerText(), 'この端末に記録を保存できませんでした。この端末の記録は元のままです。');
+      assert.deepEqual(await storageSnapshot(page), { 'cslearn:last': 'get-started/02-setup' });
+    });
+    await check('backup: the about page reports no browser errors', async () => assert.deepEqual(errors, []));
+  } finally {
+    await context.close();
+  }
+
+  const unavailable = await browser.newContext({ viewport: { width: 375, height: 900 } });
+  await unavailable.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', { configurable: true, get() { throw new DOMException('Storage unavailable', 'SecurityError'); } });
+  });
+  try {
+    const blocked = await unavailable.newPage();
+    await blocked.goto(`${site.url}about/`, { waitUntil: 'networkidle' });
+    await check('backup: unavailable storage says it could not save', async () => {
+      await blocked.locator('[data-backup-save]').click();
+      assert.equal(await blocked.locator('[data-backup-status]').innerText(), 'この端末では記録を読めないので、ファイルに保存できませんでした。');
+      await blocked.locator('[data-backup-file]').setInputFiles(file);
+      await blocked.waitForFunction(() => document.querySelector('[data-backup-status]')?.textContent?.includes('保存できませんでした'));
+      assert.equal(await blocked.locator('[data-backup-status]').innerText(), 'この端末に記録を保存できませんでした。この端末の記録は元のままです。');
+    });
+  } finally {
+    await unavailable.close();
+  }
+
+  for (const width of [320, 375]) {
+    for (const theme of ['dark', 'light']) {
+      const layout = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: theme });
+      try {
+        const layoutPage = await layout.newPage();
+        await layoutPage.goto(site.url);
+        await layoutPage.evaluate((value) => { localStorage.clear(); localStorage.setItem('starlight-theme', value); }, theme);
+        await layoutPage.goto(`${site.url}about/`, { waitUntil: 'networkidle' });
+        await layoutPage.locator('[data-backup-file]').setInputFiles(file);
+        const shown = layoutPage.locator('[data-backup-preview]');
+        await shown.waitFor({ state: 'visible' });
+        await check(`backup ${width}-${theme}: fits the width, 48px targets, readable text`, async () => {
+          assert.equal(await layoutPage.locator('html').getAttribute('data-theme'), theme);
+          await noOverflow(layoutPage, `backup ${width}-${theme}`);
+          await noOverflow(layoutPage, `backup ${width}-${theme} section`, '[data-progress-backup]');
+          const targets = await layoutPage.locator('[data-progress-backup] button, footer [data-backup-link]').evaluateAll((elements) =>
+            elements.map((element) => {
+              const box = element.getBoundingClientRect();
+              return { text: element.textContent, width: box.width, height: box.height, right: box.right };
+            }));
+          assert.equal(targets.length, 5);
+          for (const target of targets) {
+            assert.ok(target.width >= 48 && target.height >= 48, `Small target ${target.text}: ${target.width} x ${target.height}`);
+            assert.ok(target.right <= width, `${target.text} goes past the screen`);
+          }
+          const ratios = await layoutPage.locator('[data-progress-backup] :is(p, li, button), footer [data-backup-link]').evaluateAll(textContrasts);
+          assert.ok(ratios.length >= 8);
+          for (const { text, ratio } of ratios) assert.ok(ratio >= 4.5, `${text}: contrast ${ratio.toFixed(2)}`);
+          await screenshot(layoutPage, `backup-${width}-${theme}`, layoutPage.locator('[data-progress-backup]'));
+        });
+      } finally {
+        await layout.close();
+      }
+    }
+  }
+}
+
 // CodeMirror ships its own colors, so check what the browser actually uses in each theme.
 async function runEditorColorChecks(browser, site) {
   for (const theme of ['dark', 'light']) {
@@ -392,6 +655,7 @@ async function main() {
       }
     }
     await runStorageChecks(browser, site);
+    await runBackupChecks(browser, site);
     await runEditorColorChecks(browser, site);
     console.log(`\n結果 ${passed} 成功 / 0 失敗 / スクリーンショット ${imageCount} 枚`);
     if (screenshots) console.log(`保存先 ${screenshots}`);
