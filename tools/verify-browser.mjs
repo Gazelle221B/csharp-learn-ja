@@ -277,8 +277,9 @@ async function checkGuideScreen(browser, site, failures) {
       await runtimeSummary.click();
       // 03 では書式も型の変換もまだ学んでいないので、after・from の無い問いだけが出る
       assert.equal(await runtimeDetails.locator('li').count(), format.checks.filter(({ after, from }) => !after && !from).length);
-      // 学ぶページ(「文字列」「型変換」)はどちらもまだ先なので、リンクを出さない
-      assert.equal(await runtimeDetails.locator('a').count(), 0);
+      // 学ぶページ(「文字列」「型変換」)はどちらもまだ先なので、表の学ぶページ(「文字列」)へ送る
+      assert.equal(await runtimeDetails.locator('a').count(), 1);
+      assert.ok((await runtimeDetails.locator('a').getAttribute('href')).includes(`/${format.learn}/`));
       await assertGuideLooks(page, runtime, [runtimeSummary], width, theme);
       // メソッドの中で止まったら、呼び出した行ではなく止まった行を伝える
       await runInPlayground(playground, 'Show(0);\n\nvoid Show(int n)\n{\n    Console.WriteLine(10 / n);\n}');

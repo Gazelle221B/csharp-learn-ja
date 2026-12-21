@@ -4,7 +4,7 @@ import { errorGuide } from '../data/error-guide.mjs';
  * @typedef {{ severity: 'error' | 'warning', id: string }} Diagnostic
  * @typedef {{ type: string, line?: number, message?: string }} StoppedBy ランナーが返す、実行を止めた例外
  * @typedef {{ id: string, means: string, checks: string[], learn?: string, section?: string }} GuideContent
- *   `learn` と `section` は、読む順で着いた学ぶページが無ければ無い(リンクを出さない)。
+ *   `learn` と `section` は、着いた候補が無ければ表の `learn` のもの。
  * @typedef {GuideContent & { kind: 'compile', index: number, more: boolean }} ChosenGuide
  * @typedef {GuideContent & { kind: 'runtime', line?: number }} RuntimeGuide
  * @typedef {{ page: string } | { anchor: string, section: string }} LearnLink
@@ -56,7 +56,7 @@ export function chooseErrorGuide(diagnostics, reached = [], here = undefined) {
  * `after` の問いは、そのページを読み終えてから(そのページより後で)出す。
  * `from` の問いは、そのページから(そのページの中でも)出す。
  * 学ぶページは、候補を選ぶ順に見て、今いるページか読み終えたページの最初の 1 つ。
- * `message` の付いた候補は、止まった例外の文が同じときだけ選ぶ。どれにも着いていなければリンクを出さない。
+ * `message` の付いた候補は、止まった例外の文が同じときだけ選ぶ。どれにも着いていなければ `learn` へ送る。
  * @param {import('../data/error-guide.mjs').ErrorGuideEntry} entry
  * @param {Iterable<string>} reached
  * @param {string | undefined} here
@@ -66,13 +66,17 @@ export function chooseErrorGuide(diagnostics, reached = [], here = undefined) {
 function guideContent(entry, reached, here, message = undefined) {
   const passed = new Set(reached);
   const at = (/** @type {string} */ page) => passed.has(page) || page === here;
+  // Before the reader reaches any candidate, the link still goes to `learn`, the page that teaches it:
+  // a page that teaches the thing is a fine place to send someone ahead to, only not when a page
+  // already read (or this one) teaches it too.
   const link = learnCandidates(entry).find((candidate) =>
-    at(candidate.learn) && (candidate.message === undefined || candidate.message === message));
+    at(candidate.learn) && (candidate.message === undefined || candidate.message === message))
+    ?? { learn: entry.learn, section: entry.section };
   return {
     id: entry.id,
     means: entry.means,
     checks: entry.checks.filter(({ after, from }) => (!after || passed.has(after)) && (!from || at(from))).map(({ text }) => text),
-    ...(link && { learn: link.learn, section: link.section }),
+    learn: link.learn, section: link.section,
   };
 }
 
@@ -114,7 +118,7 @@ export function stoppedAtText(line) {
 }
 
 /**
- * 「学ぶページ」へのリンクの行き先を決める。学ぶページが無ければ(読む順でまだ着いていなければ)リンクを出さない(null)。
+ * 「学ぶページ」へのリンクの行き先を決める。学ぶページが無ければリンクを出さない(null)。
  * 別のページなら、そのページを開く(`page`)。
  * 今いるページなら、開き直すと書いたコードと診断が消えるので、その見出しへ移る(`anchor`)。
  * 見出しの位置が分からなければ、リンクを出さない(null)。
