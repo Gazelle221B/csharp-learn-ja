@@ -2,7 +2,7 @@ import { access, readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { gradeOutput } from '../src/lib/grading.mjs';
+import { combineVariantRuns, gradeOutput, parseVariants, variantSource } from '../src/lib/grading.mjs';
 import { getProblemRunOptions, gradeProblemCase } from '../src/lib/problem-grading.mjs';
 import { describeMismatches, readProblemTests } from './problem-tests.mjs';
 import { startStaticServer } from './static-server.mjs';
@@ -108,14 +108,26 @@ async function main() {
       const { file, label, test, compileOnly } = job;
       try {
         const stem = file.slice(0, -3);
-        const [code, stdin, expected] = await Promise.all([
+        // 初期コードも、解答と同じ動かし方のどれでもコンパイルできることを確かめる
+        const variantsFile = stem.replace(/\.starter$/, '') + '.variants.json';
+        const [code, stdin, expected, variantsText] = await Promise.all([
           readFile(file, 'utf8'), optionalText(stem + '.in'), optionalText(stem + '.out'),
+          test ? undefined : optionalText(variantsFile),
         ]);
         const options = { timeoutMs: 10_000, compileOnly: Boolean(compileOnly),
           ...(test ? getProblemRunOptions(test) : {}) };
-        const result = await page.evaluate(({ code, stdin, options }) =>
+        const runOnce = (source) => page.evaluate(({ code, stdin, options }) =>
           window.__browserRunner.run(code, stdin, options),
-        { code, stdin: test ? test.stdin ?? '' : stdin ?? '', options });
+        { code: source, stdin: test ? test.stdin ?? '' : stdin ?? '', options });
+        let result;
+        if (variantsText === undefined) {
+          result = await runOnce(code);
+        } else {
+          const variants = parseVariants(variantsText);
+          const results = [];
+          for (const variant of variants) results.push(await runOnce(variantSource(code, variant)));
+          result = combineVariantRuns(variants, results);
+        }
         let failure = checkResult(result, test || compileOnly ? undefined : expected);
         if (!failure && test) {
           const grade = gradeProblemCase(test, result);

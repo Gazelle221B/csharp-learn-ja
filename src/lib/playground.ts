@@ -1,6 +1,6 @@
 import { mountRewrite } from './rewrite';
 import { marker } from './rewrite-model.mjs';
-import { gradeOutput, type DiffLine } from './grading.mjs';
+import { combineVariantRuns, gradeOutput, parseVariants, variantSource, type DiffLine } from './grading.mjs';
 import { getProblemRunOptions, gradeProblemCase, parseProblemTests } from './problem-grading.mjs';
 import {
   exerciseModeKey, onProgressChange, onProgressReset, readExerciseModes, readProgress, saveProgress,
@@ -90,6 +90,8 @@ class CodePlayground extends HTMLElement {
     const solution = this.querySelector<HTMLElement>('[data-solution]');
     const completed = this.querySelector<HTMLElement>('[data-exercise-complete]');
     const expected = this.querySelector<HTMLTemplateElement>('[data-expected]');
+    const variantsTemplate = this.querySelector<HTMLTemplateElement>('[data-variants]');
+    const variants = variantsTemplate ? parseVariants(variantsTemplate.content.textContent ?? '') : undefined;
     const id = this.dataset.exerciseId;
     const problemId = this.dataset.problemId;
     const problemComplete = this.querySelector<HTMLElement>('[data-problem-cleared]');
@@ -278,9 +280,22 @@ class CodePlayground extends HTMLElement {
           return;
         }
         const code = getCode();
-        const output = await runner.run(code, mode === 'grade' || rewrite?.active ? initialInput : stdin.value, {
-          onStatus: announce,
-        });
+        const input = mode === 'grade' || rewrite?.active ? initialInput : stdin.value;
+        let output: RunResult;
+        if (variants) {
+          // 同じコードを、先頭に #define を足した形などで続けて動かし、出力を見出し付きでつなぐ
+          const results: RunResult[] = [];
+          for (const [index, variant] of variants.entries()) {
+            const progress = `${variant.label}（${index + 1} / ${variants.length}）`;
+            announce(progress);
+            results.push(await runner.run(variantSource(code, variant), input, {
+              onStatus: (message) => announce(`${progress} ${message}`),
+            }));
+          }
+          output = combineVariantRuns(variants, results);
+        } else {
+          output = await runner.run(code, input, { onStatus: announce });
+        }
         showRunResult(output);
         rememberResult(output);
         if (this.hasAttribute('data-intro')) {

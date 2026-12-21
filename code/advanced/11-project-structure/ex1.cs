@@ -1,7 +1,6 @@
-#define TRIAL
-
-// 確かめる側(書き換えない)。#define TRIAL がある演習 1 はお試し版、ない演習 2 は製品版
-foreach (int count in new[] { 1, 3, 4, 10, 11, int.MaxValue })
+// 確かめる側(書き換えない)。採点では、このコードを 2 回動かす。
+// 1 回目は先頭に #define TRIAL を足してお試し版、2 回目は足さずに製品版
+foreach (int count in new[] { 1, 2, 3, 4, 11, int.MaxValue })
 {
     Console.WriteLine($"{count} 個");
     Order(count);

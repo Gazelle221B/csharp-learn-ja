@@ -12,6 +12,8 @@ b.Dispose();
 var c = new Drawer("C", 9);
 Console.WriteLine("C を忘れる");
 c.RunLikeFinalizer();
+// ファイナライザーの道でも、2 回目は何もしない
+c.RunLikeFinalizer();
 
 // 基底クラス(書き換えない)
 class Shelf : IDisposable

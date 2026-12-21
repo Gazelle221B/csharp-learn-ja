@@ -3,6 +3,7 @@
 var cache = new PictureCache();
 var keep = new List<Picture>();
 keep.Add(cache.Get("森"));
+Console.WriteLine($"  Load の絵そのもの: {cache.IsLastLoaded(keep[0])}");
 keep.Add(cache.Get("森"));
 Console.WriteLine($"  同じ絵: {ReferenceEquals(keep[0], keep[1])}");
 keep.Add(cache.Get("海"));
@@ -19,6 +20,8 @@ Console.WriteLine($"読み込んだ回数: {cache.Loads}");
 class PictureCache
 {
     readonly Dictionary<string, WeakReference<Picture>> _shelf = new();
+    // 最後に Load で作った絵(書き換えない)。弱く指すだけなので、GC が片付けるのを止めない
+    WeakReference<Picture>? _lastLoaded;
 
     public int Loads { get; private set; }
 
@@ -33,8 +36,15 @@ class PictureCache
     Picture Load(string name)
     {
         Loads++;
-        return new Picture(name);
+        var picture = new Picture(name);
+        _lastLoaded = new WeakReference<Picture>(picture);
+        return picture;
     }
+
+    // 受け取った絵が、最後に Load で作った絵そのものかを答える(書き換えない)
+    public bool IsLastLoaded(Picture picture) =>
+        _lastLoaded is not null && _lastLoaded.TryGetTarget(out Picture? loaded)
+        && ReferenceEquals(loaded, picture);
 
     // GC が絵を片付けた後と同じ様子を、確かめる側が作るための入口(書き換えない)
     public void Forget(string name)

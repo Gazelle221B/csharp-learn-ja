@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createProcessor } from '@mdx-js/mdx';
 import remarkFrontmatter from 'remark-frontmatter';
+import { joinVariantOutputs, parseVariants, variantSource } from '../src/lib/grading.mjs';
 import { getProblemRunOptions, gradeProblemCase } from '../src/lib/problem-grading.mjs';
 import { createExerciseBatch, mapConcurrently } from './exercise-batch.mjs';
 import { isMain } from './is-main.mjs';
@@ -44,6 +45,16 @@ async function optionalText(file) {
         if (error.code === 'ENOENT') return undefined;
         throw error;
     }
+}
+
+/**
+ * 解答 `exN.cs` の隣に `exN.variants.json` があれば、その動かし方の一覧。初期コード `exN.starter.cs` も同じ一覧を使う。
+ * なければ undefined。
+ */
+export async function readVariants(file) {
+    if (!file.endsWith('.cs')) return undefined;
+    const text = await optionalText(file.replace(/(\.starter)?\.cs$/, '.variants.json'));
+    return text === undefined ? undefined : parseVariants(text);
 }
 
 function literalAttribute(attribute) {
@@ -195,12 +206,20 @@ export const hasFileDirective = (source) => /^\uFEFF?#!|(?:^|[\r\n\u0085\u2028\u
 export async function createPrograms(files, { extraEnv, ...options } = {}) {
     const batch = createExerciseBatch('verify-code', { ...options, fileBased: true });
     const artifacts = new Map();
+    const variantArtifacts = new Map();
     const sources = await mapConcurrently(files, (file) => file.endsWith('.cs') ? optionalText(file) : undefined);
+    const variantLists = await mapConcurrently(files, (file) => readVariants(file).catch(() => undefined));
     for (const [index, file] of files.entries()) {
         const source = sources[index];
         // A missing file also goes to `dotnet build`, which reports it.
         if (source !== undefined && !hasFileDirective(source)) {
             artifacts.set(file, batch.add(source.replace(/^\uFEFF/, ''), { path: file }).artifact);
+            // Each variant is a different program, because #define changes which lines are compiled.
+            const variants = variantLists[index];
+            if (variants) {
+                variantArtifacts.set(file, variants.map((variant) =>
+                    batch.add(variantSource(source, variant), { path: file }).artifact));
+            }
         }
     }
 
@@ -220,16 +239,67 @@ export async function createPrograms(files, { extraEnv, ...options } = {}) {
         };
     }
 
+    /** Builds the program for `variants[index]` of `readVariants(file)`. */
+    async function buildVariant(file, index) {
+        const artifact = variantArtifacts.get(file)?.[index];
+        if (!artifact) {
+            return { ok: false, log: display(file) + ' は #! や #: の行があるか、動かし方の一覧を読めないので、動かし方ごとにビルドできません。' };
+        }
+        const { ok, dllPath, log } = await artifact();
+        return { ok, log, runArgs: [dllPath] };
+    }
+
     return {
         batched: artifacts.size,
         compile: async () => { if (artifacts.size) await batch.compile(); },
         build,
+        buildVariant,
         cleanup: batch.cleanup,
         get directory() { return batch.directory; },
     };
 }
 
+// Runs the same answer once for each variant and compares the joined output with exN.out.
+async function verifyVariants(programs, file, variants, buildOnly) {
+    const label = display(file);
+    const stem = file.slice(0, -path.extname(file).length);
+    const input = await optionalText(stem + '.in') ?? '';
+    const outputs = [];
+    for (const [index, variant] of variants.entries()) {
+        const build = await programs.buildVariant(file, index);
+        if (!build.ok) {
+            failures.push(label + ' [' + variant.label + '] のビルドに失敗\n' + build.log);
+            return;
+        }
+        if (buildOnly) continue;
+        const workingDirectory = await makeWorkingDirectory('cslearn-example-');
+        const execution = await executeDotnet(build.runArgs, input, 10_000, workingDirectory)
+            .finally(() => rm(workingDirectory, { recursive: true, force: true }));
+        if (!execution.ok) {
+            failures.push(label + ' [' + variant.label + '] の実行に失敗\n' + execution.output + execution.errors);
+            return;
+        }
+        outputs.push(execution.output);
+    }
+    if (buildOnly) {
+        console.log('成功 ' + label + ' (動かし方 ' + variants.length + ' 通りのビルドのみ)');
+        return;
+    }
+    const expected = await optionalText(stem + '.out');
+    const actual = joinVariantOutputs(variants, outputs);
+    if (expected !== undefined && comparableOutput(actual) !== comparableOutput(expected)) {
+        failures.push(label + ' の出力が一致しません。\n期待出力\n' + expected + '\n実際の出力\n' + actual);
+        return;
+    }
+    console.log('成功 ' + label + ' (動かし方 ' + variants.length + ' 通り' + (expected === undefined ? ')' : 'の出力一致)'));
+}
+
 async function verifyFile(programs, file, buildOnly = file.endsWith('.starter.cs')) {
+    const variants = await readVariants(file);
+    if (variants) {
+        await verifyVariants(programs, file, variants, buildOnly);
+        return;
+    }
     const label = display(file);
     const build = await programs.build(file);
     if (!build.ok) {

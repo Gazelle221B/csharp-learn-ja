@@ -100,9 +100,9 @@ Bakery.Prices.csproj
 ```
 
 <details>
-<summary>表示された 1 行の原文</summary>
+<summary>表示された 1 行の原文(画面の幅で折り返します)</summary>
 
-```text
+```text wrap
 参照 `..\Bakery.Prices\Bakery.Prices.csproj` がプロジェクトに追加されました。
 ```
 
@@ -149,9 +149,9 @@ Bakery.Prices.csproj
 ```
 
 <details>
-<summary>表示された 1 行の原文</summary>
+<summary>表示された 1 行の原文(画面の幅で折り返します)</summary>
 
-```text
+```text wrap
 プロジェクト `Bakery.Prices\Bakery.Prices.csproj` をソリューションに追加しました。
 ```
 
@@ -340,9 +340,9 @@ PriceBook に WithTax の
 ```
 
 <details>
-<summary>表示された 1 行の原文</summary>
+<summary>表示された 1 行の原文(画面の幅で折り返します)</summary>
 
-```text
+```text wrap
 error CS0117: 'PriceBook' does not contain a definition for 'WithTax'
 ```
 
@@ -488,9 +488,9 @@ C# 12.0 では使えない
 ```
 
 <details>
-<summary>表示された 1 行の原文</summary>
+<summary>表示された 1 行の原文(画面の幅で折り返します)</summary>
 
-```text
+```text wrap
 error CS9202: Feature 'field keyword' is not available in C# 12.0. Please use language version 14.0 or greater.
 ```
 
@@ -551,9 +551,9 @@ Lock という型か
 ```
 
 <details>
-<summary>表示された 1 行の原文</summary>
+<summary>表示された 1 行の原文(画面の幅で折り返します)</summary>
 
-```text
+```text wrap
 error CS0246: The type or namespace name 'Lock' could not be found (are you missing a using directive or an assembly reference?)
 ```
 
@@ -599,7 +599,8 @@ error CS0246: The type or namespace name 'Lock' could not be found (are you miss
 <ConceptDiagram diagram={projectDiagrams.defineIf} />
 
 1 行目の `#define TRIAL` を消して実行すると、「製品版です」と「注文は 100 個まで」が表示されます。
-`if` 文と違い、選ばれなかった方の行は、できあがったプログラムに入りません。
+`if` 文では、どちらの行も、コンパイラが書き間違いを確かめます。
+`#if` では、選ばれなかった方の行はコンパイルされず、できあがったプログラムにも入りません。
 
 <ConceptDiagram diagram={projectDiagrams.ifVsHashIf} />
 
@@ -906,15 +907,19 @@ CS1573 は、`<param>` を 1 つも書かなかったときには出ませんで
 
 ## 演習
 
-3 問とも、「確かめる側」と書いた所は変えません。TODO の所だけを書きます。
-演習 1 と演習 2 は、同じ `Order` を、2 つの版で採点します。
-採点は 1 回の実行の出力で比べるので、1 つの演習では、片方の版の行しか確かめられないからです。
+2 問とも、「確かめる側」と書いた所は変えません。TODO の所だけを書きます。
+
+演習 1 では、書いたコードを 2 回続けて動かして採点します。
+1 回目は、コードの先頭に `#define TRIAL` の行を足して動かします。
+2 回目は、何も足さずに動かします。
+2 回の出力に `[TRIAL あり]` と `[TRIAL なし]` の見出しを付けてつなぎ、期待される出力と比べます。
+「実行」でも同じように 2 回動かすので、両方の版の出力を見られます。
 
 <ConceptDiagram diagram={projectDiagrams.twoGraders} />
 
 <Exercise
   id="advanced-projects-1"
-  title="お試し版の上限を #if で決める"
+  title="1 つの Order で 2 つの版を書き分ける"
   starter="advanced/11-project-structure/ex1.starter.cs"
   solution="advanced/11-project-structure/ex1.cs"
   hints={[
@@ -923,61 +928,43 @@ CS1573 は、`<param>` を 1 つも書かなかったときには出ませんで
   ]}
 >
 `Order` を完成させてください。
-1 行目の `#define TRIAL` があるときはお試し版、ないときは製品版です。
+`TRIAL` の記号があるときはお試し版、ないときは製品版です。
 `#if` を使い、記号があるかどうかで、残す行を選びます。
 
 - 個数の行の次に、空白 2 つと「お試し版」か「製品版」を付け、`: ` の後に結果を表示します。
 - お試し版では、3 個までしか受け付けません。4 個以上なら「3 個まで」と表示します。
 - 製品版では、何個でも「受け付け」と表示します。`int.MaxValue` 個でも受け付けます。
+- `#define TRIAL` は、自分では書きません。採点が、1 回目の先頭に足します。自分でも書くと、2 回目もお試し版になります。
 
-この演習で採点するのは、お試し版だけです。
-製品版は、次の演習 2 で採点します。
+`#if` を使わずに、片方の版の動きだけを書くと、もう片方の見出しの下で違いが出て、不合格になります。
+2 個の行では、1 個と 3 個だけを受け付ける答えや、2 個だけを断る答えが見つかります。
+11 個の行では、製品版に「10 個まで」のような上限が残っていないかが分かります。
 
 期待される出力:
 
 ```text
+[TRIAL あり]
 1 個
+  お試し版: 受け付け
+2 個
   お試し版: 受け付け
 3 個
   お試し版: 受け付け
 4 個
-  お試し版: 3 個まで
-10 個
   お試し版: 3 個まで
 11 個
   お試し版: 3 個まで
 2147483647 個
   お試し版: 3 個まで
-```
-</Exercise>
 
-<Exercise
-  id="advanced-projects-2"
-  title="同じ Order を製品版で採点する"
-  starter="advanced/11-project-structure/ex2.starter.cs"
-  solution="advanced/11-project-structure/ex2.cs"
-  hints={[
-    "演習 1 で書いた Order の中身を、書き換えずに貼り付けます。この初期コードには #define TRIAL がないので、#else から #endif までの行が残ります。",
-    "#if を使わずにお試し版の動きだけを書くと、ここで不合格になります。製品版の側に上限の数を残していないかも確かめます。"
-  ]}
->
-演習 1 で書いた `Order` の中身を、そのまま貼り付けてください。
-この初期コードは、演習 1 から 1 行目の `#define TRIAL` を消した物です。
-`TRIAL` の記号がないので、`#else` の側の行が残り、製品版になります。
-
-演習 1 と演習 2 の両方で合格すれば、`#if` で 2 つの版を書き分けられています。
-製品版に「10 個まで」のような上限が残っていると、11 個の行で見つかります。
-
-期待される出力:
-
-```text
+[TRIAL なし]
 1 個
+  製品版: 受け付け
+2 個
   製品版: 受け付け
 3 個
   製品版: 受け付け
 4 個
-  製品版: 受け付け
-10 個
   製品版: 受け付け
 11 個
   製品版: 受け付け
@@ -991,10 +978,10 @@ CS1573 は、`<param>` を 1 つも書かなかったときには出ませんで
 <ConceptDiagram diagram={projectDiagrams.trialCases} />
 
 <Exercise
-  id="advanced-projects-3"
+  id="advanced-projects-2"
   title="使える C# の版と部品を答える"
-  starter="advanced/11-project-structure/ex3.starter.cs"
-  solution="advanced/11-project-structure/ex3.cs"
+  starter="advanced/11-project-structure/ex2.starter.cs"
+  solution="advanced/11-project-structure/ex2.cs"
   hints={[
     "CSharpVersion では、langVersion が null でなければ、その値を返します。null なら、framework ごとの既定の版を switch 式で返します。",
     "HasLock では、langVersion を使いません。Lock 型は .NET 9 で加わったので、framework が net9.0 か net10.0 かだけで決まります。"
@@ -1009,7 +996,8 @@ CS1573 は、`<param>` を 1 つも書かなかったときには出ませんで
 - `field` を書けるかは、確かめる側が、C# の版が 14 以上かで決めます。
 
 確かめる組み合わせは、どれもサポートされる物です。
-`LangVersion` を書いた 2 つは、どちらも既定より古い C# 12 を選んでいます。
+`LangVersion` を書いた 2 つは、どちらも既定より古い版を選んでいます。
+`net9.0` には C# 12 を、`net10.0` には C# 13 を書いています。
 
 期待される出力:
 
@@ -1030,8 +1018,8 @@ net9.0 LangVersion=12
   C# 12
   field: 書けない
   Lock: ある
-net10.0 LangVersion=12
-  C# 12
+net10.0 LangVersion=13
+  C# 13
   field: 書けない
   Lock: ある
 ```
@@ -1061,7 +1049,7 @@ net10.0 LangVersion=12
     explain: "`LangVersion` が変えるのは、コンパイラが読める書き方だけです。部品は `TargetFramework` で決まり、`Lock` は CS0246 になります。既定より新しい版を選ぶ組み合わせは、サポートされません。"
   },
   {
-    q: "このファイルで `TRIAL` が定義されていません。`#if TRIAL` から `#else` の間に `Console.WriteLine(\"お試し\");` があります。どうなりますか。",
+    q: "このファイルにも、ビルドの設定にも `TRIAL` がありません。`#if TRIAL` から `#else` の間に `Console.WriteLine(\"お試し\");` があります。どうなりますか。",
     choices: ["その行はコンパイルされず、できたプログラムに入らない", "コンパイルはされるが、実行したときに飛ばされる", "記号がないので、コンパイルエラーになる"],
     answer: 0,
     explain: "`#if` は、コンパイルの前に残す行を選びます。記号は `#define` のほか、ビルドの設定でも作られますが、どちらにもなければ、その間の行はコンパイルされません。`if` 文のように、実行したときに調べるのではありません。"

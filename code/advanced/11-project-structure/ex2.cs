@@ -1,23 +1,36 @@
-// 確かめる側(書き換えない)。#define TRIAL がある演習 1 はお試し版、ない演習 2 は製品版
-foreach (int count in new[] { 1, 3, 4, 10, 11, int.MaxValue })
+// 確かめる側(書き換えない)
+Show("net10.0", null);
+Show("net9.0", null);
+Show("net8.0", null);
+Show("net9.0", 12);
+Show("net10.0", 13);
+
+static void Show(string framework, int? langVersion)
 {
-    Console.WriteLine($"{count} 個");
-    Order(count);
+    Console.WriteLine(langVersion is null ? framework : $"{framework} LangVersion={langVersion}");
+    int csharp = CSharpVersion(framework, langVersion);
+    Console.WriteLine($"  C# {csharp}");
+    Console.WriteLine($"  field: {(csharp >= 14 ? "書ける" : "書けない")}");
+    Console.WriteLine($"  Lock: {(HasLock(framework, langVersion) ? "ある" : "ない")}");
 }
 
-static void Order(int count)
+// LangVersion を書いたときはその版。書かないときは、選んだ .NET の既定の版
+static int CSharpVersion(string framework, int? langVersion)
 {
-#if TRIAL
-    string edition = "お試し版";
-    bool tooMany = count > 3;
-#else
-    string edition = "製品版";
-    bool tooMany = false;
-#endif
-    if (tooMany)
+    if (langVersion is int chosen)
     {
-        Console.WriteLine($"  {edition}: 3 個まで");
-        return;
+        return chosen;
     }
-    Console.WriteLine($"  {edition}: 受け付け");
+    return framework switch
+    {
+        "net8.0" => 12,
+        "net9.0" => 13,
+        _ => 14,
+    };
+}
+
+// 型があるかは、選んだ .NET の部品で決まる。LangVersion は関係ない
+static bool HasLock(string framework, int? langVersion)
+{
+    return framework is "net9.0" or "net10.0";
 }

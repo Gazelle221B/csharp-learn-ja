@@ -222,6 +222,14 @@ dotnet run code/advanced/12-memory-cleanup/large-object.local.cs
 - 境目の大きさは、設定で変えられます。たとえば、動かす前に環境変数 `DOTNET_GCLOHThreshold` に大きさを書いておくと、その大きさが境目になります。
 - .NET 自身が、もっと小さい物を LOH に置くこともあります。
 
+`DOTNET_GCLOHThreshold` には、境目のバイト数を [16 進数](../../get-started/04-variables-and-types/)で書きます。
+書けるのは、既定の 85,000 バイトより大きい値です。境目を引き上げる設定です。
+たとえば、100,000 バイトにするなら、16 進数で `186A0` と書きます。
+手元で `DOTNET_GCLOHThreshold=186A0` にして動かすと、`byte[90_000]` は世代 0 のままで、全体が 100,000 バイトになる `byte[99_976]` は世代 2 になりました。
+10 進数のつもりで `100000` と書くと、16 進数の 100000(10 進数で 1,048,576)と読まれ、どちらも世代 0 でした。
+
+<ConceptDiagram diagram={memoryDiagrams.lohHex} />
+
 <ConceptDiagram diagram={memoryDiagrams.lohReuse} />
 
 <Viz id="step-diagram" caption="大きな配列を作って捨てたときに、LOH の場所がどう扱われるかです。" props={{
@@ -770,6 +778,7 @@ Collect 後: False
 - 最後に、`base.Dispose(disposing)` で、基底クラスの片付けを続けます。
 
 確かめる側の `RunLikeFinalizer` は、GC がファイナライザーを呼んだときと同じく、`Dispose(false)` を呼びます。
+確かめる側は、`C` で `RunLikeFinalizer` を 2 回呼びます。この道でも、2 回目は何も表示しません。
 基底クラスの `Shelf` は、受け取った `disposing` の値を、「`  棚の札: True`」のように表示します。
 `base.Dispose` に渡す値を間違えると、この行で分かります。
 
@@ -816,12 +825,14 @@ C を忘れる
 確かめる側の `Forget` は、GC が絵を片付けた後と同じ様子を作ります。
 本物の GC はいつ動くか決まらないので、確かめる側は、受け取った絵を `keep` に入れて持ち続けます。
 確かめる側は、[`ReferenceEquals`](../../types/07-equality-and-operators/) で、2 つの絵が同じ物そのものかを表示します。
+最初の森は、`Load` が作った絵そのものかも表示します。読み込んだ直後に写しを作ると、ここで分かります。
 `Forget` の後に読み込み直した森は、古い森とは別の物で、次に使い回す森とは同じ物です。
 
 期待される出力:
 
 ```text
 読み込む: 森
+  Load の絵そのもの: True
 使い回す: 森
   同じ絵: True
 読み込む: 海
@@ -833,7 +844,15 @@ C を忘れる
   前の海と同じ: True
 読み込んだ回数: 3
 ```
+
+**採点では見分けられない書き方。** `Forget` で確かめるのは、弱い参照の先がなくなった後に、読み込み直すかどうかです。
+棚が絵を弱くしか指していないことまでは、確かめられません。
+`List<Picture>` のフィールドを足して、読み込んだ絵を棚とは別に強く持たせても、出力は変わらず、合格します。
+そのリストが絵を強く指し続けるので、ほかで使わなくなっても GC は片付けられず、弱い参照で覚える意味がなくなります。
+TODO の所だけを書き、絵を指すのは棚の `WeakReference<Picture>` だけにしてください。
 </Exercise>
+
+<ConceptDiagram diagram={memoryDiagrams.strongHoard} />
 
 <ConceptDiagram diagram={memoryDiagrams.cacheCases} />
 
@@ -854,7 +873,7 @@ C を忘れる
 最後の行に出るのは、この `Equals(object? obj)` の呼び出し回数です。
 箱の数そのものを数えているのではありません。
 
-- 列 `Row` と番号 `Number` の両方が等しいとき、同じ座席です。
+- 列 `Row` と番号 `Number` の両方が等しいとき、同じ座席です。番号が小さくても大きくても、違えば別の座席です。
 - 比べ方を指定しない `List<T>` の `Contains` と `HashSet<T>` の `Contains` が、`Equals(object? obj)` を一度も呼ばないようにします。
 
 初期コードのままでは、最後の行が 0 回になりません。
@@ -865,6 +884,7 @@ C を忘れる
 3 列 4 番: 予約済み
 4 列 3 番: 空き
 3 列 2 番: 空き
+3 列 5 番: 空き
 1 列 2 番: 予約済み
 2 列 1 番: 空き
 object 版の呼び出し: 0 回
@@ -919,7 +939,7 @@ object 版の呼び出し: 0 回
 
 <Summary>
 - GC はオブジェクトを世代 0・1・2 に分け、新しい物をよく調べます。片付けで残るたびに、ふつうは世代が 1 つ上がります。
-- 64 ビット .NET 10 の既定設定では、配列を管理する分を含めて 85,000 バイト以上の物が LOH に置かれ、世代 2 と一緒に調べられます。境目は `DOTNET_GCLOHThreshold` などの設定で変えられます。
+- 64 ビット .NET 10 の既定設定では、配列を管理する分を含めて 85,000 バイト以上の物が LOH に置かれ、世代 2 と一緒に調べられます。境目は `DOTNET_GCLOHThreshold` などの設定で引き上げられます。環境変数には 16 進数で書きます。
 - `GC.Collect` は、ふだんのプログラムでは呼びません。GC とファイナライザーが動く時期は約束されず、.NET 5 以降では、プロセスの終了をきっかけにファイナライザーを呼びません。
 - 継承されうるクラスは、片付けを `Dispose(bool disposing)` にまとめます。`false` のときは、ほかの .NET のオブジェクトに触りません。派生クラスは `override` して、最後に `base.Dispose(disposing)` を呼びます。
 - `WeakReference<T>` は、片付けられてもよい大きな物を覚えます。取り出すたびに `TryGetTarget` で確かめ、なければ作り直します。

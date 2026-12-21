@@ -172,11 +172,11 @@ export const projectDiagrams = {
     edges: [['def', 'if'], ['def', 'else'], ['if', 'if1'], ['else', 'else1'], ['if1', 'out']],
   },
   ifVsHashIf: {
-    summary: 'if 文は、両方の行をプログラムに入れ、実行するときに選びます。#if は、コンパイルの前に選び、選ばなかった行をプログラムに入れません。',
+    summary: 'if 文は、両方の行をコンパイラが確かめ、実行するときにどちらを通るかを選びます。#if は、コンパイルの前に選び、選ばれた行だけがコンパイルされます。',
     rows: [
       [{ id: 'if', label: 'if 文', code: false }, { id: 'hash', label: '#if', code: true }],
       [{ id: 'if1', label: '選ぶ時', detail: '実行するとき' }, { id: 'hash1', label: '選ぶ時', detail: 'コンパイルの前' }],
-      [{ id: 'if2', label: '両方の行が入る', tone: 'value' }, { id: 'hash2', label: '選んだ行だけ入る', tone: 'value' }],
+      [{ id: 'if2', label: '両方の行を確かめる', detail: 'コンパイラが', tone: 'value' }, { id: 'hash2', label: '選ばれた行だけ', detail: 'コンパイルされる', tone: 'value' }],
       [{ id: 'if3', label: '切り替えるには', detail: '値を変えて実行', tone: 'success' }, { id: 'hash3', label: '切り替えるには', detail: 'ビルドし直す', tone: 'warning' }],
     ],
     edges: [['if', 'if1'], ['hash', 'hash1'], ['if1', 'if2'], ['hash1', 'hash2'], ['if2', 'if3'], ['hash2', 'hash3']],
@@ -364,12 +364,12 @@ export const projectDiagrams = {
     edges: [['csproj', 'ref'], ['csproj', 'tf'], ['csproj', 'lv']],
   },
   trialCases: {
-    summary: '演習 1 と演習 2 の答え方です。同じ Order を、TRIAL があるお試し版と、ない製品版で採点します。お試し版では 3 個までを受け付け、4 個以上は 3 個までと表示します。製品版では、11 個でも int.MaxValue 個でも受け付けます。',
+    summary: '演習 1 の答え方です。同じ Order を、TRIAL がある 1 回目はお試し版、ない 2 回目は製品版として採点します。お試し版では 1・2・3 個を受け付け、4 個以上は 3 個までと表示します。製品版では、11 個でも int.MaxValue 個でも受け付けます。',
     rows: [
       [{ id: 'q', label: 'TRIAL がある？', code: false, tone: 'reference' }],
-      [{ id: 'trial', label: 'ある: 演習 1', detail: 'お試し版' }, { id: 'full', label: 'ない: 演習 2', detail: '製品版' }],
+      [{ id: 'trial', label: 'ある: 1 回目', detail: 'お試し版' }, { id: 'full', label: 'ない: 2 回目', detail: '製品版' }],
       [{ id: 'small', label: '3 個以下', detail: '受け付け', tone: 'success' }, { id: 'big', label: '4 個以上', detail: '3 個まで', tone: 'warning' }, { id: 'any', label: '何個でも', detail: '受け付け', tone: 'success' }],
-      [{ id: 'small1', label: '確かめる個数', detail: '1・3' }, { id: 'big1', label: '確かめる個数', detail: '4・10・11・\n2147483647' }, { id: 'any1', label: '確かめる個数', detail: '6 つとも\n上限を残さない', tone: 'warning' }],
+      [{ id: 'small1', label: '確かめる個数', detail: '1・2・3' }, { id: 'big1', label: '確かめる個数', detail: '4・11・\n2147483647' }, { id: 'any1', label: '確かめる個数', detail: '6 つとも\n上限を残さない', tone: 'warning' }],
     ],
     edges: [['q', 'trial'], ['q', 'full'], ['trial', 'small'], ['trial', 'big'], ['full', 'any'], ['small', 'small1'], ['big', 'big1'], ['any', 'any1']],
   },
@@ -383,7 +383,7 @@ export const projectDiagrams = {
     edges: [['restore', 'on'], ['restore', 'off'], ['on', 'on1'], ['off', 'off1']],
   },
   productLimit: {
-    summary: '演習 2 で、製品版に上限が残っていないかを見る行です。上限を書かなければ、11 個も 2147483647 個も受け付けます。お試し版の 3 を 10 に変えただけの答えは、10 個までは受け付けますが、11 個の行で断ってしまい、不合格になります。',
+    summary: '演習 1 の [TRIAL なし] の下で、製品版に上限が残っていないかを見る行です。上限を書かなければ、11 個も 2147483647 個も受け付けます。お試し版の 3 を 10 に変えただけの答えは、10 個までは受け付けますが、11 個の行で断ってしまい、不合格になります。',
     rows: [
       [{ id: 'q', label: '製品版の Order', detail: '#else の側', code: false, tone: 'reference' }],
       [{ id: 'none', label: '上限を書かない', detail: 'tooMany = false', code: false }, { id: 'ten', label: '上限 10 を残す', detail: 'count > 10', code: false }],
@@ -428,17 +428,17 @@ export const projectDiagrams = {
     edges: [['m', 'all'], ['m', 'part'], ['m', 'none'], ['all', 'all1'], ['part', 'part1'], ['none', 'none1']],
   },
   twoGraders: {
-    summary: '演習 1 と演習 2 の採点の分け方です。採点は 1 回の実行の出力で比べるので、同じ Order を、#define TRIAL がある初期コードとない初期コードで、別々に採点します。両方に合格すれば、2 つの版を書き分けられています。',
+    summary: '演習 1 の採点の仕方です。書いたコードを、先頭に #define TRIAL を足して 1 回、何も足さずにもう 1 回動かします。2 回の出力を見出し付きでつなぎ、期待される出力と比べます。#if で書き分けていないと、どちらかの見出しの下で違いが出ます。',
     rows: [
       [{ id: 'order', label: '書いた Order', detail: '#if TRIAL … #else', code: true, tone: 'reference' }],
-      [{ id: 'ex1', label: '演習 1', detail: '#define TRIAL あり' }, { id: 'ex2', label: '演習 2', detail: '#define TRIAL なし' }],
-      [{ id: 'ex11', label: 'お試し版の行が残る', detail: 'お試し版を採点', tone: 'value' }, { id: 'ex21', label: '製品版の行が残る', detail: '製品版を採点', tone: 'value' }],
-      [{ id: 'both', label: '両方に合格', detail: '2 つの版を書き分けた', tone: 'success' }],
+      [{ id: 'ex1', label: '1 回目', detail: '#define TRIAL を足す' }, { id: 'ex2', label: '2 回目', detail: '何も足さない' }],
+      [{ id: 'ex11', label: '[TRIAL あり]', detail: 'お試し版の行が残る', tone: 'value' }, { id: 'ex21', label: '[TRIAL なし]', detail: '製品版の行が残る', tone: 'value' }],
+      [{ id: 'both', label: 'つないで比べる', detail: '両方が合えば合格', tone: 'success' }],
     ],
     edges: [['order', 'ex1'], ['order', 'ex2'], ['ex1', 'ex11'], ['ex2', 'ex21'], ['ex11', 'both'], ['ex21', 'both']],
   },
   versionCases: {
-    summary: '演習 3 の答え方です。C# の版は、LangVersion を書いたらその版、書かなければ TargetFramework の既定の版です。Lock 型があるかは、TargetFramework だけで決まります。',
+    summary: '演習 2 の答え方です。C# の版は、LangVersion を書いたらその版、書かなければ TargetFramework の既定の版です。Lock 型があるかは、TargetFramework だけで決まります。',
     rows: [
       [{ id: 'in', label: 'framework と langVersion', code: false, tone: 'reference' }],
       [{ id: 'cs', label: 'C# の版', detail: 'langVersion ?? 既定' }, { id: 'lock', label: 'Lock があるか', detail: 'framework だけ' }],
@@ -794,6 +794,25 @@ export const memoryDiagrams = {
     ],
     edges: [['a', 'a1'], ['b', 'b1'], ['a1', 'a2'], ['b1', 'b2']],
   },
+  lohHex: {
+    summary: 'DOTNET_GCLOHThreshold には、境目の大きさを 16 進数で書きます。186A0 は 10 進数の 100,000 なので、境目が既定の 85,000 バイトから 100,000 バイトに上がります。既定より大きい値だけを書けます。',
+    rows: [
+      [{ id: 'env', label: 'DOTNET_GCLOHThreshold=186A0', code: true, tone: 'reference' }],
+      [{ id: 'hex', label: '16 進数の 186A0', detail: '10 進数で 100,000' }, { id: 'def', label: '既定の境目', detail: '85,000 バイト' }],
+      [{ id: 'new', label: '新しい境目', detail: '100,000 バイト', tone: 'value' }],
+      [{ id: 'arr', label: 'byte[90_000]', detail: '世代 0 のまま', code: true, tone: 'success' }],
+    ],
+    edges: [['env', 'hex'], ['env', 'def'], ['hex', 'new'], ['def', 'new'], ['new', 'arr']],
+  },
+  strongHoard: {
+    summary: '演習 2 の採点では見分けられない書き方です。棚の WeakReference だけで覚えれば、ほかで使わなくなった絵を GC が片付けられます。別の List<Picture> にも強く持たせると、Forget の後の出力は同じでも、絵はいつまでも片付けられません。',
+    rows: [
+      [{ id: 'weak', label: '棚の WeakReference だけ', detail: '弱く指す' }, { id: 'list', label: '棚と List<Picture>', detail: '強くも指す' }],
+      [{ id: 'weak1', label: 'Forget の後', detail: '読み込み直す' }, { id: 'list1', label: 'Forget の後', detail: '読み込み直す(同じ出力)' }],
+      [{ id: 'weak2', label: '使わなくなった絵', detail: '片付けられる', tone: 'success' }, { id: 'list2', label: '使わなくなった絵', detail: '片付けられない', tone: 'danger' }],
+    ],
+    edges: [['weak', 'weak1'], ['list', 'list1'], ['weak1', 'weak2'], ['list1', 'list2']],
+  },
   keepForest: {
     summary: 'weak.cs の流れです。forest が絵を作って強く指し、weak が同じ絵を弱く指します。TryGetTarget で取り出した後も、最後の GC.KeepAlive(forest) まで forest が強く指し続けるので、途中で片付けられません。',
     rows: [
@@ -813,7 +832,7 @@ export const memoryDiagrams = {
     edges: [['c', 'pass'], ['c', 'fixed'], ['pass', 'pass1'], ['fixed', 'fixed1']],
   },
   sameObject: {
-    summary: '演習 2 で ReferenceEquals が確かめることです。使い回した森は前と同じ物そのものです。Forget の後に読み込み直した森は、古い森とは別の物で、次に使い回す森とは同じ物です。写しを返すと、同じ物にはなりません。',
+    summary: '演習 2 で ReferenceEquals が確かめることです。1 回目の森は、Load が作った絵そのものです。使い回した森は前と同じ物そのものです。Forget の後に読み込み直した森は、古い森とは別の物で、次に使い回す森とは同じ物です。写しを作ると、同じ物にはなりません。',
     rows: [
       [{ id: 'first', label: '1 回目の森', detail: 'keep[0]', code: true }, { id: 'again', label: '新しい森', detail: 'keep[3]', code: true }],
       [{ id: 'reuse', label: '使い回した森', detail: 'keep[1]', code: true }, { id: 'old', label: '古い森と比べる', detail: 'keep[0]', code: true }, { id: 'next', label: '次に使い回す森', detail: 'keep[4]', code: true }],
@@ -831,10 +850,10 @@ export const memoryDiagrams = {
     edges: [['eq', 'eq1'], ['obj', 'obj1'], ['eq1', 'eq2'], ['obj1', 'obj2']],
   },
   drawerCases: {
-    summary: '演習 1 の 3 つの道です。using と Dispose では、メモ、鍵、棚の順に片付け、棚の札には True が出ます。2 回目の Dispose では何もしません。ファイナライザーと同じ道では、メモに触らず、鍵と棚だけを片付け、棚の札には False が出ます。',
+    summary: '演習 1 の 3 つの道です。using と Dispose では、メモ、鍵、棚の順に片付け、棚の札には True が出ます。2 回目の Dispose では何もしません。ファイナライザーと同じ道では、メモに触らず、鍵と棚だけを片付け、棚の札には False が出ます。この道も 2 回通り、2 回目は何もしません。',
     rows: [
-      [{ id: 'a', label: 'A: using', code: false }, { id: 'b', label: 'B: Dispose 2 回', code: false }, { id: 'c', label: 'C: Dispose(false)', code: true }],
-      [{ id: 'a1', label: 'メモ → 鍵 → 棚', detail: '棚の札: True', tone: 'success' }, { id: 'b1', label: '1 回目だけ片付ける', detail: '棚の札: True', tone: 'success' }, { id: 'c1', label: '鍵 → 棚', detail: '棚の札: False', tone: 'warning' }],
+      [{ id: 'a', label: 'A: using', code: false }, { id: 'b', label: 'B: Dispose 2 回', code: false }, { id: 'c', label: 'C: Dispose(false) 2 回', code: true }],
+      [{ id: 'a1', label: 'メモ → 鍵 → 棚', detail: '棚の札: True', tone: 'success' }, { id: 'b1', label: '1 回目だけ片付ける', detail: '棚の札: True', tone: 'success' }, { id: 'c1', label: '1 回目だけ鍵 → 棚', detail: '棚の札: False', tone: 'warning' }],
     ],
     edges: [['a', 'a1'], ['b', 'b1'], ['c', 'c1']],
   },
@@ -848,13 +867,13 @@ export const memoryDiagrams = {
     edges: [['get', 'none'], ['get', 'gone'], ['get', 'kept'], ['none', 'none1'], ['gone', 'gone1'], ['kept', 'kept1']],
   },
   seatCases: {
-    summary: '演習 3 の比べ方です。列と番号の両方が等しいときだけ同じ座席です。3 列 4 番は予約済み、列と番号を入れ替えた 4 列 3 番や、番号だけ違う 3 列 2 番は空きです。',
+    summary: '演習 3 の比べ方です。列と番号の両方が等しいときだけ同じ座席です。3 列 4 番は予約済み、列と番号を入れ替えた 4 列 3 番や、番号だけ小さい 3 列 2 番、番号だけ大きい 3 列 5 番は空きです。',
     rows: [
       [{ id: 'booked', label: '予約', detail: '1 列 2 番・3 列 4 番', tone: 'reference' }],
-      [{ id: 'same', label: '3 列 4 番', detail: '両方が等しい' }, { id: 'swap', label: '4 列 3 番', detail: '入れ替え' }, { id: 'half', label: '3 列 2 番', detail: '列だけ等しい' }],
-      [{ id: 'same1', label: '予約済み', tone: 'success' }, { id: 'swap1', label: '空き', tone: 'warning' }, { id: 'half1', label: '空き', tone: 'warning' }],
+      [{ id: 'same', label: '3 列 4 番', detail: '両方が等しい' }, { id: 'swap', label: '4 列 3 番', detail: '入れ替え' }, { id: 'half', label: '3 列 2 番', detail: '番号が小さい' }, { id: 'more', label: '3 列 5 番', detail: '番号が大きい' }],
+      [{ id: 'same1', label: '予約済み', tone: 'success' }, { id: 'swap1', label: '空き', tone: 'warning' }, { id: 'half1', label: '空き', tone: 'warning' }, { id: 'more1', label: '空き', tone: 'warning' }],
     ],
-    edges: [['booked', 'same'], ['booked', 'swap'], ['booked', 'half'], ['same', 'same1'], ['swap', 'swap1'], ['half', 'half1']],
+    edges: [['booked', 'same'], ['booked', 'swap'], ['booked', 'half'], ['booked', 'more'], ['same', 'same1'], ['swap', 'swap1'], ['half', 'half1'], ['more', 'more1']],
   },
 } satisfies Record<string, ConceptDiagram>;
 

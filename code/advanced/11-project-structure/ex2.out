@@ -1,12 +1,20 @@
-1 個
-  製品版: 受け付け
-3 個
-  製品版: 受け付け
-4 個
-  製品版: 受け付け
-10 個
-  製品版: 受け付け
-11 個
-  製品版: 受け付け
-2147483647 個
-  製品版: 受け付け
+net10.0
+  C# 14
+  field: 書ける
+  Lock: ある
+net9.0
+  C# 13
+  field: 書けない
+  Lock: ある
+net8.0
+  C# 12
+  field: 書けない
+  Lock: ない
+net9.0 LangVersion=12
+  C# 12
+  field: 書けない
+  Lock: ある
+net10.0 LangVersion=13
+  C# 13
+  field: 書けない
+  Lock: ある
