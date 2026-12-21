@@ -170,7 +170,11 @@ function reportEntry(page, track, source, concept, status, line, match) {
   };
 }
 
-function scanLesson(page, track, applicable, cache, directory) {
+/**
+ * Finds the concepts in `applicable` that a page uses. `findings` is code (the strict check),
+ * `prose` is wording to review by eye. check-tiers reuses this with its own reading order.
+ */
+export function scanLesson(page, track, applicable, cache, directory) {
   const code = [...page.code, ...page.references.map((reference) => loadReference(reference, page, cache, directory))];
   const findings = new Map();
   const prose = new Map();

@@ -5,7 +5,7 @@ import { pathGroup } from './paths.mjs';
 /** @typedef {import('./reading-order.mjs').ProgressPage} ProgressPage */
 /** @typedef {{ modules?: Record<string, unknown>, problems?: Record<string, unknown> }} SavedProgress */
 
-export const progressColumnLabels = { paths: '学習パス', course: 'コース', unity: 'Unity' };
+export const progressColumnLabels = { paths: '学習パス', course: '入門コース', unity: 'Unity' };
 
 /** @param {ProgressColumns} columns */
 export function columnEntries(columns) {

@@ -1,0 +1,36 @@
+---
+title: エキスパートコース
+description: プロフェッショナルコースを終えた人向け。手元のパソコンで、C# の深い機能と、シェル・デバッグ・Git などの開発の道具を使いこなします。
+prev: false
+next: false
+tldr:
+  - '🎯 C# の深い機能と開発の道具を使いこなせる!'
+  - '💡 手元のパソコンで、自分で打って確かめる'
+  - '⚠️ .NET SDK と Git Bash を先に用意しよう'
+---
+import { PathLessonMap, TierStatus } from '../../components';
+import ConceptDiagram from '../../components/ConceptDiagram.astro';
+import { tierRoadmap } from '../../lib/tier-roadmap.mjs';
+
+プロフェッショナルコースを終え、手元のパソコンで C# を動かせる人向けのコースです。今ある学習パスと講義を、学ぶ順に3つの段に並べました。
+
+終えると、コピーを減らす、同時に進む処理を整える、メモリの片付け方を選ぶ、といった判断の理由を説明できます。シェル・デバッグ・Git などの道具で、仕事を進められます。
+
+<ConceptDiagram diagram={tierRoadmap('expert')} />
+
+<TierStatus tier="expert" />
+
+## 進む順番
+
+<PathLessonMap tier="expert" />
+
+## 修了の決まり
+
+- 全ての回で「このモジュールを完了にする」を押すと修了です。サイドバーの ✓ と同じ数え方で、知識チェックの点数は数えません。
+- 修了の印は保存しません。開くたびに数え直すので、回が増えたときは修了の表示が消え、追加された回を完了すると、再び修了になります。記録は消えません。
+
+## 前提とほかの教材
+
+- 前提は[プロフェッショナルコース](/professional/)です。順番の決まりはないので、どの回からでも開けます。
+- 手元のパソコンに、C# を動かす道具(.NET SDK)と Git Bash が要ります。用意の仕方は[開発環境の回](/get-started/02-setup/)と[シェル入門](/missing-semester/01-shell/)にあります。
+- 段1は、[C# 入門コース](/course/)の第7週の講義を借ります。段2で使う文字の探し方を、先に学びます。

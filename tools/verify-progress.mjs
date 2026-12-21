@@ -6,6 +6,10 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { getKnowledgeMap } from '../src/data/knowledge-map.mjs';
 import { startStaticServer } from './static-server.mjs';
+import { tiers } from '../src/data/tiers.mjs';
+import { buildProgressColumns } from '../src/lib/reading-order.mjs';
+import { tierPages } from '../src/lib/tier-model.mjs';
+import { loadEntries } from './check-tiers.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const screenshots = process.env.PROGRESS_SCREENSHOTS_DIR;
@@ -23,6 +27,11 @@ const seed = {
   quizzes: { legacyQuiz: 2 },
   problems: { 'course-w0-umbrella-tag': true },
 };
+// The course pages, read from the content files rather than from the rendered page.
+const tierIds = (() => {
+  const columns = buildProgressColumns(loadEntries(root), ({ id }) => id);
+  return new Map(tiers.map((tier) => [tier.slug, tierPages(tier, columns).map(({ id }) => id)]));
+})();
 let passed = 0;
 let imageCount = 0;
 
@@ -101,6 +110,8 @@ async function runViewport(browser, site, counts, width, theme, state) {
       assert.deepEqual(await bars.evaluateAll((elements) => elements.map((bar) => bar.value)),
         state === 'seeded' ? [2, 2, 1] : [0, 0, 0]);
       assert.match(await overview.innerText(), /あなたの進み具合/);
+      assert.deepEqual(await overview.locator('[data-progress-column] > p').evaluateAll((items) =>
+        items.map((item) => item.firstChild.textContent.trim())), ['学習パス', '入門コース', 'Unity']);
       await overview.scrollIntoViewIfNeeded();
       await screenshot(page, `${prefix}-home`);
     });
@@ -109,6 +120,38 @@ async function runViewport(browser, site, counts, width, theme, state) {
       const expected = state === 'seeded' ? secondLesson : firstLesson;
       assert.ok((await page.locator('[data-resume]').getAttribute('href')).endsWith(`${expected}/`));
     });
+
+    for (const tier of tiers) {
+      await goto(tier.slug);
+      await check(`${prefix} ${tier.slug} entrance shows the bar, the next lesson and the step map`, async () => {
+        const ids = tierIds.get(tier.slug);
+        const done = state === 'seeded' ? ids.filter((id) => seed.modules[id] === true).length : 0;
+        const status = page.locator('[data-tier-status]');
+        await status.waitFor({ state: 'visible' });
+        assert.match(await status.locator('[data-tier-count]').innerText(), new RegExp(`^${done} / ${ids.length} 回済$`));
+        assert.deepEqual(await status.locator('progress').evaluate((bar) => [bar.value, bar.max]), [done, ids.length]);
+        assert.equal(await status.locator('[data-tier-complete]').isVisible(), false);
+        const next = ids.find((id) => seed.modules[id] !== true || state === 'empty');
+        const link = status.locator('[data-tier-next]');
+        assert.ok((await link.getAttribute('href')).endsWith(`/${next}/`), `${tier.slug} resume ${await link.getAttribute('href')}`);
+        assert.match(await link.innerText(), done ? /^続きから: / : /^ここから: /);
+        const box = await link.boundingBox();
+        assert.ok(box.height >= 48 && box.width >= 48, `resume target ${box.width} x ${box.height}`);
+        const cards = page.locator('[data-lesson-map] [data-map-lesson]');
+        assert.equal(await cards.count(), tier.steps.length);
+        const members = await cards.evaluateAll((elements) => elements.map((element) => JSON.parse(element.dataset.mapMembers)));
+        assert.deepEqual(members.flat(), ids);
+        const first = cards.first();
+        assert.match(await first.locator('[data-map-progress]').innerText(),
+          new RegExp(`^${members[0].filter((id) => done && seed.modules[id] === true).length} / ${members[0].length} 回済$`));
+        assert.equal(await first.locator('[data-lesson-status]').innerText(), done ? '次はここ' : 'ここから');
+        assert.equal(await first.locator('a').getAttribute('aria-current'), 'step');
+        assert.equal(await page.locator('[data-concept-diagram]').count(), 1);
+        await noOverflow(page, `${prefix} ${tier.slug} status`, '[data-tier-status]');
+        await noOverflow(page, `${prefix} ${tier.slug} map`, '[data-lesson-map]');
+        if (tier.slug === 'associate') await screenshot(page, `${prefix}-tier`);
+      });
+    }
 
     await goto(currentLesson);
     await check(`${prefix} page progress appears above the 30-second summary`, async () => {
@@ -298,6 +341,95 @@ async function runStorageChecks(browser, site) {
     await context.close();
   }
 
+  for (const width of [375, 1280]) {
+    const tierContext = await browser.newContext({ viewport: { width, height: 900 } });
+    const tierPage = await tierContext.newPage();
+    try {
+      await tierPage.goto(`${site.url}associate/`, { waitUntil: 'networkidle' });
+      await check(`${width} completing a lesson moves the bar, the step marker and the resume link`, async () => {
+        const ids = tierIds.get('associate');
+        await tierPage.evaluate((id) => {
+          localStorage.setItem('cslearn:v1', JSON.stringify({ modules: { [id]: true } }));
+          window.dispatchEvent(new Event('cslearn:progress'));
+        }, ids[0]);
+        await tierPage.waitForFunction((total) => document.querySelector('[data-tier-count]')?.textContent === `1 / ${total} 回済`, ids.length);
+        assert.ok((await tierPage.locator('[data-tier-next]').getAttribute('href')).endsWith(`/${ids[1]}/`));
+        assert.match(await tierPage.locator('[data-tier-next]').innerText(), /^続きから: /);
+        assert.match(await tierPage.locator('[data-map-progress]').first().innerText(), /^1 \/ \d+ 回済$/);
+      });
+      await check(`${width} finishing every lesson shows completion and the next course`, async () => {
+        for (const [slug, ids] of tierIds) {
+          await tierPage.evaluate((list) => localStorage.setItem('cslearn:v1',
+            JSON.stringify({ modules: Object.fromEntries(list.map((id) => [id, true])) })), ids);
+          await tierPage.goto(`${site.url}${slug}/`, { waitUntil: 'networkidle' });
+          const status = tierPage.locator('[data-tier-status]');
+          const complete = status.locator('[data-tier-complete]');
+          await complete.waitFor({ state: 'visible' });
+          assert.match(await complete.innerText(), /修了しました/);
+          assert.equal(await status.locator('[data-tier-resume]').isVisible(), false);
+          assert.deepEqual(await status.locator('progress').evaluate((bar) => [bar.value, bar.max]), [ids.length, ids.length]);
+          const index = tiers.findIndex((tier) => tier.slug === slug);
+          const nextTier = tiers[index + 1];
+          const href = await complete.locator('a').getAttribute('href');
+          assert.ok(href.endsWith(nextTier ? `/${nextTier.slug}/` : '/map/'), `${slug} completion link ${href}`);
+          if (nextTier) assert.match(await complete.locator('a').innerText(), new RegExp(nextTier.title));
+          const statuses = await tierPage.locator('[data-lesson-map] [data-lesson-status]').allInnerTexts();
+          assert.deepEqual(statuses, statuses.map(() => '済'));
+          await noOverflow(tierPage, `${width} ${slug} complete`);
+          await noOverflow(tierPage, `${width} ${slug} complete status`, '[data-tier-status]');
+          await screenshot(tierPage, `complete-${width}-${slug}`, status);
+        }
+      });
+    } finally {
+      await tierContext.close();
+    }
+  }
+
+  const crossContext = await browser.newContext({ viewport: { width: 375, height: 900 } });
+  const openTab = await crossContext.newPage();
+  const otherTab = await crossContext.newPage();
+  try {
+    const ids = tierIds.get('associate');
+    const save = (tab, list) => tab.evaluate((modules) => localStorage.setItem('cslearn:v1',
+      JSON.stringify({ modules: Object.fromEntries(modules.map((id) => [id, true])) })), list);
+    await check('a step of borrowed lectures opens its first lecture not yet done', async () => {
+      await openTab.goto(`${site.url}associate/`, { waitUntil: 'networkidle' });
+      const step = await openTab.evaluate(() => Array.from(document.querySelectorAll('[data-map-lesson][data-map-members]'))
+        .map((lesson) => ({ id: lesson.dataset.mapLesson, members: JSON.parse(lesson.dataset.mapMembers) }))
+        .find(({ id, members }) => members.length > 1 && members[0] === id));
+      assert.ok(step, 'associate has a step of borrowed lectures');
+      await save(openTab, [step.members[0]]);
+      await openTab.reload({ waitUntil: 'networkidle' });
+      const card = openTab.locator(`[data-map-lesson="${step.id}"] a`).first();
+      assert.ok((await card.getAttribute('href')).endsWith(`/${step.members[1]}/`));
+      await card.click();
+      await openTab.waitForURL((url) => url.pathname.endsWith(`/${step.members[1]}/`));
+    });
+    await check('another tab finishing or resetting the course keeps the focus and says it once', async () => {
+      await save(openTab, ids.slice(0, -1));
+      await openTab.goto(`${site.url}associate/`, { waitUntil: 'networkidle' });
+      await otherTab.goto(`${site.url}${ids.at(-1)}/`, { waitUntil: 'networkidle' });
+      const announce = openTab.locator('[data-tier-announce]');
+      await openTab.locator('[data-tier-next]').focus();
+      await save(otherTab, ids);
+      await openTab.locator('[data-tier-complete]').waitFor({ state: 'visible' });
+      assert.equal(await openTab.evaluate(() => document.activeElement?.closest('[data-tier-complete]') !== null), true);
+      assert.equal(await announce.textContent(), '修了しました。');
+      // Reopening a finished course says nothing, even when another tab opens a lesson and saves the last page.
+      await openTab.reload({ waitUntil: 'networkidle' });
+      await openTab.locator('[data-tier-complete] a').focus();
+      await otherTab.goto(`${site.url}${ids[0]}/`, { waitUntil: 'networkidle' });
+      await openTab.waitForTimeout(300);
+      assert.equal(await announce.textContent(), '');
+      await otherTab.evaluate(() => localStorage.removeItem('cslearn:v1'));
+      await openTab.locator('[data-tier-resume]').waitFor({ state: 'visible' });
+      assert.equal(await openTab.evaluate(() => document.activeElement?.matches('[data-tier-next]')), true);
+      assert.equal(await announce.textContent(), '');
+    });
+  } finally {
+    await crossContext.close();
+  }
+
   const unavailable = await browser.newContext();
   await unavailable.addInitScript(() => {
     Object.defineProperty(window, 'localStorage', { configurable: true, get() { throw new DOMException('Storage unavailable', 'SecurityError'); } });
@@ -310,6 +442,15 @@ async function runStorageChecks(browser, site) {
       await blockedPage.goto(site.url, { waitUntil: 'networkidle' });
       assert.equal(await blockedPage.locator('[data-progress-overview] progress').count(), 3);
       assert.match(await blockedPage.locator('[data-resume]').innerText(), /はじめての C# から始める/);
+    });
+    await check('unavailable storage keeps the course entrances usable', async () => {
+      for (const [slug, ids] of tierIds) {
+        await blockedPage.goto(`${site.url}${slug}/`, { waitUntil: 'networkidle' });
+        assert.equal(await blockedPage.locator('[data-tier-count]').innerText(), `0 / ${ids.length} 回済`);
+        assert.match(await blockedPage.locator('[data-tier-next]').innerText(), /^ここから: /);
+        assert.ok((await blockedPage.locator('[data-tier-next]').getAttribute('href')).endsWith(`/${ids[0]}/`));
+        assert.equal(await blockedPage.locator('[data-lesson-map] [data-lesson-status]').first().innerText(), 'ここから');
+      }
     });
     await check('unavailable storage keeps page progress and map usable', async () => {
       await blockedPage.goto(`${site.url}${currentLesson}/`, { waitUntil: 'networkidle' });
