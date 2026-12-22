@@ -5,7 +5,7 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 import { conceptRecaps } from '../src/data/concept-recaps.mjs';
 import { concepts } from '../src/data/concepts.mjs';
-import { parseShard, takeShard } from './shard.mjs';
+import { parseShard, selectTasks, takeShard } from './shard.mjs';
 import { startStaticServer } from './static-server.mjs';
 import { tiers } from '../src/data/tiers.mjs';
 import { buildProgressColumns } from '../src/lib/reading-order.mjs';
@@ -1568,7 +1568,8 @@ async function runFallbacks(browser, site, fixture) {
 }
 
 async function main() {
-  const shard = parseShard(process.argv.slice(2));
+  const args = process.argv.slice(2);
+  const shard = parseShard(args);
   await access(new URL('index.html', dist));
   await mkdir(shots, { recursive: true });
   const site = await startStaticServer();
@@ -1578,35 +1579,36 @@ async function main() {
     const fixture = await findFixture(page, site);
     await page.close();
     console.log(`教材 ${fixture.url} → ${fixture.href}`);
-    // どの組も自分で画面を開いて閉じるので、互いに独立している。CI は --shard で何台かに分ける
+    // どの組も自分で画面を開いて閉じるので、互いに独立している。CI は --shard で何台かに分け、手元では --only で選べる
     const tasks = [];
+    const add = (name, run) => tasks.push({ name, run });
     for (const width of [320, 375, 1280]) {
       for (const theme of ['dark', 'light']) {
-        if (width !== 320) tasks.push(() => runViewport(browser, site, fixture, width, theme));
-        tasks.push(() => checkTierGuidance(browser, site, width, theme));
-        tasks.push(() => checkProceduralMeshesLessons(browser, site, width, theme));
-        tasks.push(() => checkPseudorandomNoiseLessons(browser, site, width, theme));
-        tasks.push(() => checkUnitySeries(browser, site, width, theme, surfaceSeries));
-        tasks.push(() => checkUnitySeries(browser, site, width, theme, prototypeSeries));
-        tasks.push(() => checkUnitySeries(browser, site, width, theme, towerDefenseSeries));
-        tasks.push(() => checkUnitySeries(browser, site, width, theme, flowSeries));
-        tasks.push(() => checkUnitySeries(browser, site, width, theme, customSrpSeries));
-        tasks.push(() => checkUnitySeries(browser, site, width, theme, hexMapSeries));
-        tasks.push(() => checkUnitySeries(browser, site, width, theme, meshBasicsSeries));
-        tasks.push(() => checkUnitySeries(browser, site, width, theme, marchingSquaresSeries));
-        tasks.push(() => checkUnitySeries(browser, site, width, theme, renderingSeries));
-        tasks.push(() => checkUnitySeries(browser, site, width, theme, advancedRenderingSeries));
-        tasks.push(() => checkMissingSemester(browser, site, width, theme));
-        tasks.push(() => checkGamePatterns(browser, site, width, theme));
+        if (width !== 320) add(`navigation ${width} ${theme}`, () => runViewport(browser, site, fixture, width, theme));
+        add(`tiers ${width} ${theme}`, () => checkTierGuidance(browser, site, width, theme));
+        add(`procedural-meshes ${width} ${theme}`, () => checkProceduralMeshesLessons(browser, site, width, theme));
+        add(`pseudorandom-noise ${width} ${theme}`, () => checkPseudorandomNoiseLessons(browser, site, width, theme));
+        add(`surface ${width} ${theme}`, () => checkUnitySeries(browser, site, width, theme, surfaceSeries));
+        add(`prototype ${width} ${theme}`, () => checkUnitySeries(browser, site, width, theme, prototypeSeries));
+        add(`tower-defense ${width} ${theme}`, () => checkUnitySeries(browser, site, width, theme, towerDefenseSeries));
+        add(`flow ${width} ${theme}`, () => checkUnitySeries(browser, site, width, theme, flowSeries));
+        add(`custom-srp ${width} ${theme}`, () => checkUnitySeries(browser, site, width, theme, customSrpSeries));
+        add(`hex-map ${width} ${theme}`, () => checkUnitySeries(browser, site, width, theme, hexMapSeries));
+        add(`mesh-basics ${width} ${theme}`, () => checkUnitySeries(browser, site, width, theme, meshBasicsSeries));
+        add(`marching-squares ${width} ${theme}`, () => checkUnitySeries(browser, site, width, theme, marchingSquaresSeries));
+        add(`rendering ${width} ${theme}`, () => checkUnitySeries(browser, site, width, theme, renderingSeries));
+        add(`advanced-rendering ${width} ${theme}`, () => checkUnitySeries(browser, site, width, theme, advancedRenderingSeries));
+        add(`missing-semester ${width} ${theme}`, () => checkMissingSemester(browser, site, width, theme));
+        add(`game-patterns ${width} ${theme}`, () => checkGamePatterns(browser, site, width, theme));
       }
       if (width === 320) continue;
-      tasks.push(() => checkMovementLessons(browser, site, width));
-      tasks.push(() => checkObjectManagementLessons(browser, site, width));
+      add(`movement ${width}`, () => checkMovementLessons(browser, site, width));
+      add(`object-management ${width}`, () => checkObjectManagementLessons(browser, site, width));
     }
-    tasks.push(() => runFallbacks(browser, site, fixture));
-    const mine = takeShard(tasks, shard);
+    add('fallbacks', () => runFallbacks(browser, site, fixture));
+    const mine = takeShard(selectTasks(tasks, args), shard);
     console.log(`検査 ${tasks.length} 組のうち ${mine.length} 組 (${shard.index}/${shard.total})`);
-    for (const run of mine) await run();
+    for (const { run } of mine) await run();
     console.log(`\n結果 ${passed} 成功 / 0 失敗 / スクリーンショット ${imageCount} 枚`);
     console.log(`保存先 ${shots}`);
   } finally {
