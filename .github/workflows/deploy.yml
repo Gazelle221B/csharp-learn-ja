@@ -11,17 +11,23 @@ permissions:
 
 concurrency:
   group: pages-${{ github.ref }}
-  cancel-in-progress: false
+  # A newer push to a pull request replaces the running check. On main a running deploy always
+  # finishes; of the runs still waiting only the newest is kept, and it contains the others.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: '1'
+  DOTNET_NOLOGO: '1'
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
 
 jobs:
+  # Builds the site once. The verify jobs check exactly the files that get deployed.
   build:
     runs-on: ubuntu-latest
-    # A hung browser step once blocked the pages concurrency group for hours.
-    timeout-minutes: 90
-    env:
-      DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: '1'
-      DOTNET_NOLOGO: '1'
-      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+    timeout-minutes: 20
+    outputs:
+      # Named per attempt: deploy-pages stops if "Re-run all jobs" leaves two artifacts with one name.
+      site: github-pages-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -38,6 +44,35 @@ jobs:
           test -f runner/build.sh
           bash runner/build.sh
           test -f public/runner/runner.js
+      - run: npm run build
+      - run: npm run check:anchors
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          name: github-pages-${{ github.run_attempt }}
+          path: dist
+          # Long enough to re-run only the failed jobs a few days later.
+          retention-days: 7
+
+  # Checks that need the sources and the .NET SDK, not the built site.
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: npm ci
+      - name: Build browser runner
+        shell: bash
+        run: |
+          bash runner/build.sh
+          test -f public/runner/runner.js
       - name: Cache Playwright Chromium
         uses: actions/cache@v4
         with:
@@ -50,34 +85,86 @@ jobs:
       - run: npm run check:tiers
       - run: npm run verify:database
       - run: npm run verify
-      - run: npm run build
-      - run: npm run check:anchors
-      - run: npm run verify:browser
-      - run: npm run verify:visual-ratio
-      - run: npm run verify:progress
-      - run: npm run verify:review
-      - run: npm run verify:drill-code
-      - run: npm run verify:drill
-      - run: npm run verify:study
-      - run: npm run verify:readability -- --workshops --report reports/readability.json
+
+  # Browser checks on the built site, side by side. Groups are sized to finish at about the same time.
+  verify:
+    needs: build
+    name: verify (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    # A hung browser step once blocked the pages concurrency group for hours.
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: browser
+            run: |
+              npm run verify:browser
+              npm run verify:drill-code
+              npm run verify:drill
+          - name: visual-ratio
+            run: npm run verify:visual-ratio
+          - name: screens
+            run: |
+              npm run verify:progress
+              npm run verify:review
+              npm run verify:study
+              npm run verify:ai
+          - name: readability
+            run: npm run verify:readability -- --workshops --report reports/readability.json
+          - name: nav 1
+            run: npm run verify:nav -- --shard 1/6
+          - name: nav 2
+            run: npm run verify:nav -- --shard 2/6
+          - name: nav 3
+            run: npm run verify:nav -- --shard 3/6
+          - name: nav 4
+            run: npm run verify:nav -- --shard 4/6
+          - name: nav 5
+            run: npm run verify:nav -- --shard 5/6
+          - name: nav 6
+            run: npm run verify:nav -- --shard 6/6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Cache Playwright Chromium
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Download the built site
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build.outputs.site }}
+          path: site-artifact
+      - name: Unpack the built site
+        run: |
+          mkdir dist
+          tar -xf site-artifact/artifact.tar -C dist
+          rm -r site-artifact
+          test -f dist/index.html
+          test -f dist/runner/runner.js
+      - name: Verify
+        shell: bash
+        run: ${{ matrix.run }}
       - name: Keep readability measurements
         if: ${{ !cancelled() && hashFiles('reports/readability.json') != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: readability
           path: reports/readability.json
+          overwrite: true
           retention-days: 14
-      - run: npm run verify:ai
-      - run: npm run verify:nav
-      - name: Upload Pages artifact
-        if: github.event_name != 'pull_request'
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
 
   deploy:
     if: github.event_name != 'pull_request'
-    needs: build
+    needs: [build, test, verify]
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -89,3 +176,5 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: ${{ needs.build.outputs.site }}
