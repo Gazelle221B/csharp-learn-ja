@@ -604,3 +604,37 @@ test('一覧のページ: リファレンスにあり、表から両方の組を
   const index = entries.find(({ id }) => id === 'reference');
   assert.match(index.body, /\(\/reference\/errors\/\)/, 'リファレンスの入口から一覧へのリンクがありません');
 });
+
+test('表: alsoShown は実行時の例外にだけ置き、ほかの英語の文と重ならない', () => {
+  for (const entry of errorGuide) {
+    const { id, english, later = [], alsoShown } = entry;
+    if (alsoShown === undefined) continue;
+    assert.ok(isRuntimeEntry(entry), `${id}: alsoShown は例外にだけ置く`);
+    assert.ok(Array.isArray(alsoShown) && alsoShown.length, id);
+    const known = [english, ...later.flatMap(({ message }) => message === undefined ? [] : [message])];
+    for (const shown of alsoShown) {
+      assert.ok(shown.english.trim() && shown.sample.trim(), id);
+      assert.ok(!known.includes(shown.english), `${id}: 「${shown.english}」が重なっています`);
+      known.push(shown.english);
+    }
+  }
+  // 教材で学ぶ原因ごとの文(本物のランナーの文は verify:browser で確かめる)
+  const shown = (id) => errorGuideList().runtime.find((row) => row.id === id).messages;
+  assert.ok(shown('System.InvalidOperationException').includes('Collection was modified; enumeration operation may not execute.'));
+  assert.ok(shown('System.InvalidOperationException').includes('Nullable object must have a value.'));
+  assert.ok(shown('System.FormatException').includes('Format specifier was invalid.'));
+});
+
+test('alsoShown は補足の選び方を変えない(例外の文が alsoShown の文でも、文が無いときと同じ補足)', () => {
+  const pages = [[], guideReachPages];
+  for (const { id, alsoShown = [] } of errorGuide) {
+    for (const { english } of alsoShown) {
+      for (const reached of pages) {
+        for (const here of [undefined, ...guideReachPages]) {
+          const plain = chooseRuntimeGuide({ exception: { type: id } }, reached, here);
+          assert.deepEqual(chooseRuntimeGuide({ exception: { type: id, message: english } }, reached, here), plain, `${id} / ${english}`);
+        }
+      }
+    }
+  }
+});

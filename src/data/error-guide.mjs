@@ -26,10 +26,14 @@
  * - `english` はコンパイラや例外の英語の文の形(`…` は名前などが入る所)。引く鍵には使わない。
  *   例外の文は出し方で変わるので、`sample` で出る文を書く。
  * - `sample` は、その番号や例外が本当に出るコード。`npm run verify:browser` で確かめる。
+ * - `alsoShown` は、同じ型の例外が、教材で学ぶ別の原因で出す英語の文(`english` と `later` の `message` 以外)と、
+ *   その文が出る `sample`。一覧のページに載せて検索で見つかるようにするだけで、補足の選び方には使わない
+ *   (原因ごとに学ぶページを替えるなら `later` の `message` に書く)。`npm run verify:browser` で文を確かめる。
  *
  * @typedef {{ text: string, after?: string, from?: string }} ErrorCheck
  * @typedef {{ learn: string, section: string, message?: string, sample?: string }} LaterLearn
- * @typedef {{ id: string, means: string, checks: ErrorCheck[], learn: string, section: string, later?: LaterLearn[], english: string, sample: string }} ErrorGuideEntry
+ * @typedef {{ english: string, sample: string }} AlsoShown
+ * @typedef {{ id: string, means: string, checks: ErrorCheck[], learn: string, section: string, later?: LaterLearn[], english: string, sample: string, alsoShown?: AlsoShown[] }} ErrorGuideEntry
  * @type {ErrorGuideEntry[]}
  */
 export const errorGuide = [
@@ -309,6 +313,18 @@ export const errorGuide = [
     later: [{ learn: 'control-flow/07-exceptions', section: '状態に合う例外を選ぶ' }],
     english: 'Queue empty.',
     sample: 'var queue = new Queue<int>();\nConsole.WriteLine(queue.Dequeue());\n',
+    alsoShown: [
+      { english: 'Stack empty.', sample: 'var stack = new Stack<int>();\nConsole.WriteLine(stack.Pop());\n' },
+      // foreach で回している最中に、同じリストへ足す・消す
+      { english: 'Collection was modified; enumeration operation may not execute.',
+        sample: 'var list = new List<int> { 1, 2 };\nforeach (int n in list)\n{\n    list.Add(n);\n}\n' },
+      // 値の無い int? の Value を読む
+      { english: 'Nullable object must have a value.', sample: 'int? count = null;\nConsole.WriteLine(count.Value);\n' },
+      // LINQ の First で、条件に合う物が無い・Max や First で並びが空
+      { english: 'Sequence contains no matching element',
+        sample: 'int[] numbers = { 1, 2 };\nConsole.WriteLine(numbers.First(n => n > 5));\n' },
+      { english: 'Sequence contains no elements', sample: 'int[] numbers = { };\nConsole.WriteLine(numbers.Max());\n' },
+    ],
   },
   {
     id: 'System.ArgumentOutOfRangeException',
@@ -324,6 +340,17 @@ export const errorGuide = [
     later: [{ learn: 'control-flow/05-collections', section: 'List<T>: 増減できる配列' }],
     english: "startIndex cannot be larger than length of string. (Parameter '…')",
     sample: 'string word = "Hello";\nConsole.WriteLine(word.Substring(70, 2));\n',
+    alsoShown: [
+      // Substring の長さが、残りの文字より長い
+      { english: "Index and length must refer to a location within the string. (Parameter '…')",
+        sample: 'string word = "Hello";\nConsole.WriteLine(word.Substring(2, 9));\n' },
+      // リストの番号が Count 以上
+      { english: "Index was out of range. Must be non-negative and less than the size of the collection. (Parameter '…')",
+        sample: 'var list = new List<int> { 1 };\nConsole.WriteLine(list[3]);\n' },
+      // 自分で throw new ArgumentOutOfRangeException(nameof(…)) と書いた
+      { english: "Specified argument was out of the range of valid values. (Parameter '…')",
+        sample: 'Check(-1);\n\nvoid Check(int age)\n{\n    if (age < 0) throw new ArgumentOutOfRangeException(nameof(age));\n}\n' },
+    ],
   },
   {
     id: 'System.Collections.Generic.KeyNotFoundException',
@@ -360,5 +387,9 @@ export const errorGuide = [
     section: '桁あふれと checked',
     english: 'Arithmetic operation resulted in an overflow.',
     sample: 'int max = int.MaxValue;\nConsole.WriteLine(checked(max + 1));\n',
+    alsoShown: [
+      // int.Parse に、int に収まらない桁の数を渡した
+      { english: 'Value was either too large or too small for an Int32.', sample: 'int count = int.Parse("99999999999");\nConsole.WriteLine(count);\n' },
+    ],
   },
 ];

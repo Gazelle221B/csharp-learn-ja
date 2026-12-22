@@ -446,6 +446,8 @@
 #starlight__sidebar a { display: flex; }
 /* The phone table of contents is tapped, so its links get the 48px of other touch targets (Starlight's are about 34px). */
 mobile-starlight-toc nav a { align-items: center; min-block-size: 48px; }
+/* Centring would shrink the current-section check mark to 0px; give it its own height. */
+mobile-starlight-toc nav a[aria-current="true"]::after { block-size: 1rem; }
 #starlight__sidebar summary { align-items: center; }
 .sl-markdown-content details > summary { padding-block: .6rem; cursor: pointer; }
 .sl-markdown-content :is(.sl-heading-wrapper, .starlight-aside__title) { line-height: 1.7; }

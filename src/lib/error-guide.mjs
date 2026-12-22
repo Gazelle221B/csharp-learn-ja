@@ -131,7 +131,7 @@ export function errorAnchor(id) {
 
 /**
  * @typedef {GuideContent & { kind: 'compile' | 'runtime', anchor: string, english: string, messages: string[], learn: string, section: string }} ListedGuide
- *   `messages` は画面に出うる英語の文のすべて: `english` と、`later` の `message`(同じ型で原因の違う文)。
+ *   `messages` は画面に出うる英語の文のすべて: `english` と、`later` の `message` と `alsoShown`(同じ型で原因の違う文)。
  *   一覧のページに全部を載せ、検索で見つかるようにする。
  */
 
@@ -150,7 +150,11 @@ export function errorGuideList(entries = errorGuide) {
     kind: isRuntimeEntry(entry) ? 'runtime' : 'compile',
     anchor: errorAnchor(entry.id),
     english: entry.english,
-    messages: [...new Set([entry.english, ...(entry.later ?? []).flatMap(({ message }) => message === undefined ? [] : [message])])],
+    messages: [...new Set([
+      entry.english,
+      ...(entry.later ?? []).flatMap(({ message }) => message === undefined ? [] : [message]),
+      ...(entry.alsoShown ?? []).map(({ english }) => english),
+    ])],
     learn: entry.learn,
     section: entry.section,
   });

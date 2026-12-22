@@ -71,13 +71,23 @@ function englishPattern(english) {
 }
 
 /**
- * 本物の英語の文から、`'` で挟まれた名前や値を消す。検索はすべての言葉を含むページを探すので、
- * 一覧のページにない値(`'abc'` など)が入ったままでは見つからないため。
+ * 本物の英語の文から、`'` で挟まれた名前や値と、何番目かを表す数(`Argument 4` の 4 など)を消し、
+ * 決まった所だけを残す。検索はすべての言葉を含むページを探すので、一覧のページにない値
+ * (`'abc'` や 4 など)が入ったままでは見つからないため。
  * @param {string} message
  */
 function withoutValues(message) {
-  return message.replace(/'[^']*'/g, ' ').replace(/\s+/g, ' ').trim();
+  return message.replace(/'[^']*'/g, ' ').replace(/\b\d+\b/g, ' ').replace(/\s+/g, ' ').trim();
 }
+
+/**
+ * 検索だけで確かめる、表の見本とは別の出方。番号や値が見本と違っても、決まった所で見つかること。
+ * `query` があれば、その言葉(導入の例と同じ)でも探す。
+ */
+const searchSamples = [
+  // 4 つ目の値が合わない: Argument 4: cannot convert from 'string' to 'int'
+  { id: 'CS1503', sample: 'Show(1, 2, 3, "4");\n\nvoid Show(int a, int b, int c, int d)\n{\n}\n', query: 'cannot convert from' },
+];
 
 /** 実行時の例外の行か(コンパイルエラーの番号でなく、型の名前か)。 */
 const isRuntime = (id) => !/^CS\d{4}$/.test(id);
@@ -155,7 +165,34 @@ async function checkGuideSamples(page, failures) {
       failures.push({ file: label, kind: '検証エラー', details: error.message });
     }
   }
-  console.log(`エラーの補足の見本 ${errorGuide.length + byMessage.length} 件を確かめました`);
+  // 教材で学ぶ別の原因の文(alsoShown): その見本で、その型の例外がその文の形で止まる
+  const alsoShown = errorGuide.flatMap(({ id, alsoShown = [] }) => alsoShown.map((shown) => ({ id, ...shown })));
+  for (const { id, english, sample } of alsoShown) {
+    const label = `src/data/error-guide.mjs / ${id} / alsoShown / ${english}`;
+    try {
+      const { ok, exception } = await page.evaluate((code) => window.__browserRunner.run(code, '', { timeoutMs: 10_000 }), sample);
+      if (ok || exception?.type !== id || !englishPattern(english).test(exception.message ?? '')) {
+        failures.push({ file: label, kind: '例外の文の不一致', details: `ok: ${ok} exception: ${JSON.stringify(exception)}` });
+      } else {
+        real.push({ id, message: exception.message });
+      }
+    } catch (error) {
+      failures.push({ file: label, kind: '検証エラー', details: error.message });
+    }
+  }
+  // 検索だけで確かめる出方: その番号が 1 件目に出る
+  for (const { id, sample, query } of searchSamples) {
+    const label = `tools/verify-browser.mjs の検索の見本 / ${id}`;
+    try {
+      const result = await page.evaluate((code) => window.__browserRunner.run(code, '', { timeoutMs: 10_000 }), sample);
+      const first = result.diagnostics.find((diagnostic) => diagnostic.severity === 'error');
+      if (first?.id !== id) failures.push({ file: label, kind: '番号の不一致', details: `1 件目のエラー: ${first ? `${first.id} ${first.message}` : 'なし'}` });
+      else real.push({ id, message: first.message, query });
+    } catch (error) {
+      failures.push({ file: label, kind: '検証エラー', details: error.message });
+    }
+  }
+  console.log(`エラーの補足の見本 ${errorGuide.length + byMessage.length + alsoShown.length + searchSamples.length} 件を確かめました`);
   return real;
 }
 
@@ -598,8 +635,12 @@ async function checkGuideListPage(browser, site, failures, realMessages = []) {
         ]),
         // 本物の文から、`'` で挟まれた名前や値を消した形
         ...realMessages.map(({ id, message }) => ({ query: withoutValues(message), anchor: anchors.get(id), real: true })),
+        // 導入の例と同じ、決まった所だけの言葉
+        ...realMessages.flatMap(({ id, query }) => query ? [{ query, anchor: anchors.get(id) }] : []),
       ];
-      assert.equal(realMessages.length >= errorGuide.length, true, '本物の英語の文が足りません(見本の実行に失敗)');
+      const expected = errorGuide.length + errorGuide.reduce((sum, { later = [], alsoShown = [] }) =>
+        sum + later.filter(({ message }) => message !== undefined).length + alsoShown.length, 0) + searchSamples.length;
+      assert.equal(realMessages.length, expected, '本物の英語の文が足りません(見本の実行に失敗)');
       // 名前や値も入ったまま貼った形(記録だけ)
       const pasted = realMessages.filter(({ message }) => withoutValues(message) !== message.trim())
         .map(({ id, message }) => ({ query: message, anchor: anchors.get(id), optional: true }));
@@ -625,20 +666,25 @@ async function checkGuideListPage(browser, site, failures, realMessages = []) {
       });
       assert.deepEqual(missing, []);
       const required = queries.filter(({ optional }) => !optional);
-      console.log(`  検索 ${required.length} 語(うち本物の文から値を消した形 ${required.filter(({ real }) => real).length} 語)で一覧のページの見出しが見つかりました`);
+      console.log(`  検索 ${required.length} 語(うち本物の文から名前・値・数を消した形 ${required.filter(({ real }) => real).length} 語)で一覧のページの見出しが見つかりました`);
       queries.forEach(({ query, optional }, index) => {
         if (optional) console.log(`  値の入ったまま貼った形: ${found[index].rank < 0 ? '見つからない' : `${found[index].rank + 1} 番目`} 「${query}」`);
       });
     });
 
-    await step('スマホの目次(48px)と見出しの順', async () => {
-      for (const theme of ['light', 'dark']) {
-        for (const width of [320, 375]) {
+    await step('スマホの目次(48px・今いる所の印)と見出しの順', async () => {
+      // 目次の作りはどのページも同じなので、ほかのページ(最初の授業)でも印と大きさを確かめる
+      const screens = [
+        ...['light', 'dark'].flatMap((theme) => [320, 375].map((width) => ({ route: 'reference/errors/', theme, width }))),
+        { route: 'get-started/03-hello-world/', theme: 'light', width: 375 },
+      ];
+      for (const { route, theme, width } of screens) {
+        {
           const screen = await browser.newPage({ viewport: { width, height: 667 }, colorScheme: theme, hasTouch: true });
           try {
             await screen.addInitScript((value) => localStorage.setItem('starlight-theme', value), theme);
-            await screen.goto(site.url + 'reference/errors/', { waitUntil: 'networkidle' });
-            const where = `${width}px ${theme}`;
+            await screen.goto(site.url + route, { waitUntil: 'networkidle' });
+            const where = `${route} ${width}px ${theme}`;
             await screen.locator('mobile-starlight-toc summary').click();
             const links = screen.locator('mobile-starlight-toc nav a');
             await links.first().waitFor();
@@ -646,14 +692,22 @@ async function checkGuideListPage(browser, site, failures, realMessages = []) {
               const box = item.getBoundingClientRect();
               return { text: item.textContent.trim(), width: box.width, height: box.height };
             }));
-            assert.ok(boxes.length >= rows.length + 3, `${where}: 目次のリンクが足りません(${boxes.length})`);
+            if (route === 'reference/errors/') assert.ok(boxes.length >= rows.length + 3, `${where}: 目次のリンクが足りません(${boxes.length})`);
             const small = boxes.filter(({ width, height }) => width < 48 || height < 48);
             assert.deepEqual(small, [], `${where}: 目次で 48px に足りないリンク`);
+            // 今いる所の印(リンクの ::after)が、48px にしても潰れずに見える
+            await screen.locator('mobile-starlight-toc nav a[aria-current="true"]').waitFor();
+            const mark = await screen.evaluate(() => {
+              const style = getComputedStyle(document.querySelector('mobile-starlight-toc nav a[aria-current="true"]'), '::after');
+              return { width: parseFloat(style.width) || 0, height: parseFloat(style.height) || 0 };
+            });
+            assert.ok(mark.width > 0 && mark.height > 0, `${where}: 今いる所の印の大きさが ${mark.width}×${mark.height}px です`);
             const overflow = await screen.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
             assert.ok(overflow <= 1, `${where}: ページが横に ${overflow}px はみ出します`);
             // 本文の見出しは、ページの題名(H1)から 1 段ずつ下がる
             const levels = await screen.evaluate(() => [...document.querySelectorAll('main h1, .sl-markdown-content :is(h2, h3, h4, h5, h6)')]
               .filter((heading) => heading.checkVisibility()).map((heading) => [Number(heading.tagName[1]), heading.textContent.trim()]));
+            if (route !== 'reference/errors/') continue;
             assert.equal(levels[0]?.[0], 1, `${where}: 最初の見出しが H1 ではありません`);
             levels.forEach(([level, text], at) => {
               if (at > 0) assert.ok(level <= levels[at - 1][0] + 1, `${where}: 「${text}」(H${level})が H${levels[at - 1][0]} の後に飛んで出ます`);
