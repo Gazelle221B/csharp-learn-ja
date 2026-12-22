@@ -10,6 +10,7 @@
 npm run build
 npm run verify:readability -- --report reports/representative.json
 npm run verify:readability -- --workshops --report reports/workshops.json
+npm run verify:readability -- --page reference/errors/ --report reports/errors.json
 npm run verify:readability -- --all --report reports/site.json
 npm run verify:visual-ratio -- --json reports/visual-area.json
 ```
@@ -17,7 +18,8 @@ npm run verify:visual-ratio -- --json reports/visual-area.json
 | 対象 | 今回のページ数 | 画面数 | 使いどころ |
 | --- | ---: | ---: | --- |
 | 代表例 | 8 | 67 | 入口、授業、課題、表、長い題名、地図を変更前と比べる |
-| `--workshops` | 96 | 771 | 代表例、追加実習の全70回と各入口、毎日5問、用語集、追補した回を配信前に確認する |
+| `--workshops` | 97 | 779 | 代表例、追加実習の全70回と各入口、毎日5問、用語集、エラーの読み方の一覧、追補した回を配信前に確認する |
+| `--page <ページ>` | 指定した数 | 1ページに8 | 変えたページだけを先に確かめる。測る部品は `--workshops` と同じ |
 | `--all` | 405 | 3,243 | 既存の教材も含めて調べる。404 エラーの案内ページを含む。地図のダイアログへ読み込む HTML 部品は単独ページに数えない |
 
 各ページを下表の8条件で開き、これとは別に最初の授業でメニューを開いた3画面も調べます。数値は CSS ピクセルです。文字の拡大はブラウザの標準文字サイズを16から32に変える方法です。画面全体の拡大とは結果が異なります。
