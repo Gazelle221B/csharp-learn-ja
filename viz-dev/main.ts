@@ -1,3 +1,5 @@
+import { steps } from '../src/data/missing-semester/sessions';
+import fixedSource from '../src/data/missing-semester/workspace/quality/parts/fix/Price.cs?raw';
 import { mountViz, vizLoaders } from '../src/viz';
 import './style.css';
 
@@ -21,6 +23,23 @@ const sample = {
     { line: 2, vars: { total: 6, i: 4 }, note: 'i が 4 になると条件が成立しないので、ループを抜けます。' },
     { line: 6, vars: { total: 6 }, out: '6\n', note: '確定した合計 6 を出力します。' },
   ],
+};
+
+declare const __COURSE_EXAMPLES__: unknown;
+
+const samples: Record<string, () => Record<string, unknown>> = {
+  'code-trace': () => sample,
+  'io-example': () => ({ examples: __COURSE_EXAMPLES__ }),
+  agents: () => ({ kind: 'review', steps: [...steps('l11-bad'), ...steps('l11-good')] }),
+  beyond: () => ({ kind: 'messages', steps: steps('l12-log') }),
+  debugging: () => ({ kind: 'streams', steps: steps('l6-print') }),
+  devenv: () => ({ kind: 'format', steps: steps('l4-format') }),
+  git: () => ({ kind: 'objects', steps: steps('l7-objects') }),
+  quality: () => ({ kind: 'coverage', source: fixedSource, steps: [...steps('l10-cover'), ...steps('l10-ex1')] }),
+  security: () => ({ kind: 'entropy', steps: steps('l9-entropy') }),
+  shell: () => ({ kind: 'layers', steps: steps('ov-first') }),
+  shipping: () => ({ kind: 'publish', steps: steps('l8-publish') }),
+  vim: () => ({ kind: 'modes', steps: steps('l5-quit'), insert: steps('l5-insert') }),
 };
 
 const list = document.querySelector<HTMLElement>('#viz-list')!;
@@ -62,6 +81,7 @@ async function show() {
   list.hidden = Boolean(id);
   detail.hidden = !id;
   frame.replaceChildren();
+  delete frame.dataset.error;
   if (!id) {
     frame.removeAttribute('aria-busy');
     document.title = 'C# / Unity ラーニング 図解プレビュー';
@@ -74,11 +94,11 @@ async function show() {
   frame.setAttribute('aria-busy', 'true');
   frame.textContent = '図を読み込み中…';
   try {
-    await mountViz(frame, id, id === 'code-trace' ? sample : {}, run.signal);
+    await mountViz(frame, id, samples[id]?.() ?? {}, run.signal);
   } catch (error) {
     if (!run.signal.aborted) {
-      frame.textContent = '図を読み込めませんでした';
-      console.error(error);
+      frame.dataset.error = String(error);
+      frame.textContent = `図を読み込めませんでした (${id}): ${error}`;
     }
   } finally {
     if (!run.signal.aborted) frame.removeAttribute('aria-busy');
