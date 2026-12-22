@@ -152,7 +152,9 @@ const where = kind === 'compile' ? '「コンパイル診断」に出る英語�
     margin-block-start: .25rem;
   }
 
+  /* 本文の 1 行は全角換算で 42 字以下(docs/READABILITY.md)。768px 前後の広い幅でも超えないよう抑える */
   .error-entry li {
+    max-inline-size: 38em;
     overflow-wrap: anywhere;
   }
 
