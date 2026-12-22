@@ -1164,7 +1164,7 @@ async function runRetryChecks(browser, site) {
       assert.equal(writes, 0);
     });
     await check('retry: the link says how to start again even when the address already names that exercise', async () => {
-      await store(page, { 'gs-05-ex1': 'helped', 'gs-05-ex3': 'helped' });
+      await store(page, { 'gs-05-ex1': 'helped', 'gs-05-ex3': 'helped', 'unity-basics-01-ex1': 'helped' });
       await page.goto(`${site.url}${strings}/#exercise-gs-05-ex1`, { waitUntil: 'networkidle' });
       await page.reload({ waitUntil: 'networkidle' });
       await exerciseOf(page, 'gs-05-ex1').locator('[data-action="solution"]').click();
@@ -1174,13 +1174,18 @@ async function runRetryChecks(browser, site) {
       await exerciseOf(page, 'gs-05-ex1').locator('[data-status]').filter({ hasText: /「リセット」を押します。$/ }).waitFor();
     });
     await check('retry: when the result cannot be saved, no count that differs from the home page shows', async () => {
-      await store(page, { 'gs-05-ex3': 'helped', 'unity-basics-01-ex1': 'helped' });
-      await page.reload({ waitUntil: 'networkidle' });
+      // The list is already loaded here: the exercise solved before shows its way on, and must keep it.
+      const shown = await box('gs-05-ex3').innerText();
+      assert.match(shown, /あと 2 問です。/);
+      await exerciseOf(page, 'gs-05-ex1').locator('[data-action="reset"]').click();
       await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
-      await solve(page, 'gs-05-ex3', `${strings}/ex3.cs`, '✓ 正解（進捗を保存できませんでした）');
+      await solve(page, 'gs-05-ex1', `${strings}/ex1.cs`, '✓ 正解（進捗を保存できませんでした）');
       await page.waitForTimeout(300);
-      assert.equal(await box('gs-05-ex3').innerText(), '');
+      assert.equal(await box('gs-05-ex1').innerText(), '');
+      assert.equal(await box('gs-05-ex3').innerText(), shown);
       // Go on as after the checks above: a fresh page, one exercise left, its link in place.
+      await page.reload({ waitUntil: 'networkidle' });
+      await store(page, { 'gs-05-ex3': 'helped', 'unity-basics-01-ex1': 'helped' });
       await page.reload({ waitUntil: 'networkidle' });
       await solve(page, 'gs-05-ex3', `${strings}/ex3.cs`, '✓ 正解');
       await box('gs-05-ex3').locator('a').waitFor();
