@@ -1163,6 +1163,14 @@ async function runRetryChecks(browser, site) {
       assert.ok(await home.evaluate(() => document.activeElement.matches('.progress-overview-actions a')));
       assert.equal(await box('unity-basics-01-ex1').innerText(), '');
     });
+    await check('retry: needing the answer for another exercise of the page brings the way on back', async () => {
+      const second = exerciseOf(page, 'unity-basics-01-ex2');
+      await second.locator('[data-action="solution"]').click();
+      await second.locator('[data-solution]').waitFor();
+      await solve(page, 'unity-basics-01-ex2', `${firstUnity}/ex2.cs`, '✓ 正解（見本を見て書けた）');
+      await box('unity-basics-01-ex1').filter({ hasText: 'あと 1 問です。' }).waitFor({ timeout: 5000 });
+      assert.equal(await box('unity-basics-01-ex1').locator('a').innerText(), `次の1問へ: ${titleOf('unity-basics-01-ex2')}`);
+    });
     await check('retry: going back to the home page shows the count as it is now', async () => {
       await store(page, helped);
       const back = await open(context);
