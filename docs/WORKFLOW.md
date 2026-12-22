@@ -36,6 +36,11 @@
 | ページの移動・コースの入口 | `npm run build` の後に `npm run verify:nav -- --only <名前>`(例: `--only tiers`、`--only "tiers 375"`) |
 | エラーの案内 | `npm run build` の後に `npm run verify:browser -- --error-guide` |
 
+次の 2 つは CI では動かないので、関係する所を変えたときは手元で回します。
+
+- `npm run verify:missing-semester`: 「シェルとコマンドライン」の端末の例を変えたとき。記録した出力と、手元の bash の出力を比べる。
+- `npm run verify:unity`: Unity の完成コードを変えたとき。Unity 本体が要る。
+
 全部の検査を手元で通す必要はありません。CI が落ちたら、落ちた検査だけを手元で回して直します。
 
 ## 出す前に自分で確かめること
