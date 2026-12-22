@@ -258,6 +258,8 @@ html:has(.map-dialog[open]) { overflow: hidden; }
   vertical-align: middle;
   text-underline-offset: .18em;
 }
+/* A little under the 42 characters a line may hold: fonts differ in width between systems. */
+.sl-markdown-content .tier-links li { max-inline-size: 38em; }
 .sl-markdown-content .tier-links li + li { margin-block-start: .25rem; }
 .sl-markdown-content .tier-links summary { display: flex; align-items: center; min-block-size: 48px; }
 

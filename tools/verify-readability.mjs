@@ -29,6 +29,7 @@ export const pages = [
   { route: '', label: 'トップ', targets: ['main a[href]'] },
   { route: 'get-started/', label: '学習パスの入口', targets: ['[data-lesson-map] a'] },
   { route: 'associate/', label: 'コースの入口', targets: ['[data-tier-next]', '[data-lesson-map] a'] },
+  { route: 'unity-associate/', label: 'Unity 版コースの入口', targets: ['[data-tier-next]', '[data-lesson-map] a'] },
   { route: firstLesson, label: '最初の単元', body: true,
     targets: ['[data-action="run"]', '[data-action="grade"]', '[data-complete-module]', '[data-map-open]', 'label.quiz-choice'] },
   { route: 'course/week0/umbrella-tag/', label: 'コース課題', body: true, targets: ['[data-action="check"]'] },
