@@ -265,7 +265,7 @@ function mount(el: HTMLElement, ctx: VizContext): () => void {
           <rect x="278" y="${legendY}" width="12" height="12" rx="2" fill="${palette.teal}" />
           <text x="296" y="${legendY + 11}">GPU 有効(8×8ずつ表示)</text>
           <rect x="432" y="${legendY}" width="12" height="12" rx="2" fill="url(#uviz-gpu-hatch)" stroke="${palette.coral}" />
-          <text x="450" y="${legendY + 11}">範囲外スキップ（id.x/y &gt;= _Resolution）</text>
+          <text x="450" y="${legendY + 11}">範囲外スキップ（id &gt;= Resolution）</text>
         </g>`;
 
     const viewBoxStr = `0 0 ${w} ${h}`;

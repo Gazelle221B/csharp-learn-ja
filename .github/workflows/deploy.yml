@@ -115,6 +115,8 @@ jobs:
               npm run verify:ai
           - name: readability
             run: npm run verify:readability -- --workshops --report reports/readability.json
+          - name: viz
+            run: npm run viz:check
           - name: nav 1
             run: npm run verify:nav -- --shard 1/6
           - name: nav 2
