@@ -8,7 +8,7 @@ import { buildProgressColumns } from '../src/lib/reading-order.mjs';
 import { concepts } from '../src/data/concepts.mjs';
 import { tierFamily, tierNextStep, tierPages, tierSteps, validateTiers } from '../src/lib/tier-model.mjs';
 import { parseLesson } from './concept-sources.mjs';
-import { checkTiers, docsEntryId, isDocsEntry, keyLessonsByEntry, lessonIdMap, loadEntries, rekeyConcepts, renderTierReport, requiredOutsideFamily, tierConceptStatus, unityConceptStatus, unityCsharpAllowlist, unityCsharpBase } from './check-tiers.mjs';
+import { checkRealTiers, checkTiers, docsEntryId, isDocsEntry, keyLessonsByEntry, lessonIdMap, loadEntries, rekeyConcepts, renderTierReport, requiredOutsideFamily, tierConceptStatus, unityConceptStatus, unityCsharpAllowlist, unityCsharpBase } from './check-tiers.mjs';
 
 function lesson(slug, body = '') {
   const file = 'src/content/docs/' + slug + '.mdx';
@@ -399,7 +399,7 @@ test('the pages that teach a concept are named by the same Astro ids, so a slug 
 });
 
 test('each Unity entrance points to where the C# from outside the Associate course is taught', () => {
-  const { allowed } = checkTiers().unity;
+  const { allowed } = checkRealTiers().unity;
   assert.equal(allowed.length, Object.keys(unityCsharpAllowlist).length);
   for (const tier of tiers.filter((item) => tierFamily(item) === 'unity')) {
     const entrance = readFileSync(new URL(`../src/content/docs/${tier.slug}.mdx`, import.meta.url), 'utf8');

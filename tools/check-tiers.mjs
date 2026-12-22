@@ -332,10 +332,8 @@ export function renderTierReport({ errors, summary, findings, unity }) {
   return lines.join('\n') + '\n';
 }
 
-function main(args) {
-  for (const flag of args) {
-    if (flag !== '--json') throw new Error(`不明なオプション: ${flag}`);
-  }
+/** The report for the lessons and courses of this repository. */
+export function checkRealTiers() {
   const entries = loadEntries();
   const columns = buildProgressColumns(entries, ({ id }) => id);
   const minutes = new Map(entries.flatMap(({ id, data }) =>
@@ -343,8 +341,15 @@ function main(args) {
   const lessons = loadLessons();
   const registry = rekeyConcepts(concepts, lessonIdMap(lessons, entries));
   const titles = new Map(entries.map(({ id, data }) => [id, data.title]));
-  const report = checkTiers({ columns, ordered: keyLessonsByEntry(lessons, entries), registry, minutes,
+  return checkTiers({ columns, ordered: keyLessonsByEntry(lessons, entries), registry, minutes,
     titleOf: (id) => titles.get(id) });
+}
+
+function main(args) {
+  for (const flag of args) {
+    if (flag !== '--json') throw new Error(`不明なオプション: ${flag}`);
+  }
+  const report = checkRealTiers();
   process.stdout.write(args.includes('--json') ? JSON.stringify(report, null, 2) + '\n' : renderTierReport(report));
   if (report.errors.length || report.findings.length) process.exitCode = 1;
 }
