@@ -34,6 +34,7 @@
 | C# の見本や演習 | `npm run verify -- <フォルダー>` |
 | ページの見た目 | `npm run build` の後に `npm run verify:readability -- --page <道筋>` |
 | ページの移動・コースの入口 | `npm run build` の後に `npm run verify:nav -- --only <名前>`(例: `--only tiers`、`--only "tiers 375"`) |
+| 図解(`src/viz`) | `npm run viz:check -- --only <図の名前の一部>` |
 | エラーの案内 | `npm run build` の後に `npm run verify:browser -- --error-guide` |
 
 次の 2 つは CI では動かないので、関係する所を変えたときは手元で回します。

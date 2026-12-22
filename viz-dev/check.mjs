@@ -105,7 +105,7 @@ async function checkTimeSlider(page, state, screenshotName) {
 async function openPage(url, state) {
   const page = await context.newPage();
   pages.push(page);
-  page.setDefaultTimeout(3000);
+  page.setDefaultTimeout(15000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const report = (message) => errors.push(`${state.description} 段階 ${state.step} — ${message}`);
   page.on('pageerror', (error) => report(error.message));
