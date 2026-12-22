@@ -83,6 +83,8 @@ export function normalizeRoute(route) {
  * 0 ページのまま合格にしないよう、エラーにする。
  */
 export function selectPages(routes) {
+  // 空や空白だけ(変数の設定漏れなど)をトップと取り違えない。トップは `/` で指定する
+  if (routes.some((route) => !route.trim())) throw new Error('--page に空の道筋を指定しました。トップは / で指定してください。');
   const normalized = [...new Set(routes.map(normalizeRoute))];
   const excluded = normalized.filter((route) => fragmentRoutes.has(route));
   if (excluded.length) throw new Error(`--page に測らない部品を指定しました: ${excluded.join(', ')}`);

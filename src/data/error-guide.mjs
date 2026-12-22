@@ -324,6 +324,9 @@ export const errorGuide = [
       { english: 'Sequence contains no matching element',
         sample: 'int[] numbers = { 1, 2 };\nConsole.WriteLine(numbers.First(n => n > 5));\n' },
       { english: 'Sequence contains no elements', sample: 'int[] numbers = { };\nConsole.WriteLine(numbers.Max());\n' },
+      // LINQ の Single で、条件に合う物が2つ以上ある
+      { english: 'Sequence contains more than one matching element',
+        sample: 'string[] names = { "くるみ", "くるみ" };\nConsole.WriteLine(names.Single(n => n == "くるみ"));\n' },
     ],
   },
   {
@@ -344,6 +347,12 @@ export const errorGuide = [
       // Substring の長さが、残りの文字より長い
       { english: "Index and length must refer to a location within the string. (Parameter '…')",
         sample: 'string word = "Hello";\nConsole.WriteLine(word.Substring(2, 9));\n' },
+      // Substring の長さが負(IndexOf が見つからずに返した -1 を渡した)
+      { english: "length ('…') must be a non-negative value. (Parameter 'length')\nActual value was ….",
+        sample: 'string line = "abc";\nint end = line.IndexOf(\'\\n\');\nConsole.WriteLine(line.Substring(0, end));\n' },
+      // Substring の始めの位置が負
+      { english: "startIndex ('…') must be a non-negative value. (Parameter 'startIndex')\nActual value was ….",
+        sample: 'string word = "Hello";\nConsole.WriteLine(word.Substring(-1));\n' },
       // リストの番号が Count 以上
       { english: "Index was out of range. Must be non-negative and less than the size of the collection. (Parameter '…')",
         sample: 'var list = new List<int> { 1 };\nConsole.WriteLine(list[3]);\n' },

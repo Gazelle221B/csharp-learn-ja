@@ -374,5 +374,7 @@ test('--page: 道筋をそろえ、トップは空にし、測らない部品や
   assert.deepEqual(selectPages(['reference/errors']), workshopPages().filter(({ route }) => route === 'reference/errors/'));
   assert.deepEqual(selectPages(['glossary', '/glossary/']).map(({ route }) => route), ['glossary/']);
   assert.throws(() => selectPages(['map-content/']), /測らない部品/);
+  assert.throws(() => selectPages(['']), /空の道筋/);
+  assert.throws(() => selectPages(['  ']), /空の道筋/);
   assert.throws(() => selectPages(['/map-content']), /測らない部品/);
 });

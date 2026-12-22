@@ -192,8 +192,9 @@ async function checkGuideSamples(page, failures) {
       failures.push({ file: label, kind: '検証エラー', details: error.message });
     }
   }
-  console.log(`エラーの補足の見本 ${errorGuide.length + byMessage.length + alsoShown.length + searchSamples.length} 件を確かめました`);
-  return real;
+  const count = errorGuide.length + byMessage.length + alsoShown.length + searchSamples.length;
+  console.log(`エラーの補足の見本 ${count} 件を確かめました`);
+  return { real, count };
 }
 
 function contrast([r1, g1, b1], [r2, g2, b2]) {
@@ -774,7 +775,7 @@ async function main() {
         new Promise((_, reject) => setTimeout(() => reject(new Error('ランナーの初期化が 120 秒を超えました。')), 120_000)),
       ]);
     });
-    const realMessages = await checkGuideSamples(page, failures);
+    const { real: realMessages, count: sampleCount } = await checkGuideSamples(page, failures);
     // --error-guide では、エラーの補足の見本と画面だけを確かめる
     if (guideOnly) jobs.length = 0;
     console.log(`ブラウザ C# 検証 ${files.length} ファイル / 課題 ${testsFiles.length} 件 / ${jobs.length} チェック (Chromium / ${site.url})`);
@@ -822,7 +823,7 @@ async function main() {
     const screenResults = await checkGuideScreen(browser, site, failures);
     const learnResults = await checkGuideLearnPages(browser, site, failures);
     const listResults = await checkGuideListPage(browser, site, failures, realMessages);
-    const total = jobs.length + errorGuide.length + screenResults.length + learnResults.length + listResults.length
+    const total = jobs.length + sampleCount + screenResults.length + learnResults.length + listResults.length
       + failures.filter((failure) => failure.kind === 'テスト定義エラー').length;
     console.log(`\n結果 ${total - failures.length} 成功 / ${failures.length} 失敗 / ${total} 件`);
     if (failures.length) {
