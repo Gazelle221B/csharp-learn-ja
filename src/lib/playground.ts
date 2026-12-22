@@ -5,12 +5,14 @@ import {
 } from './grading.mjs';
 import { getProblemRunOptions, gradeProblemCase, parseProblemTests } from './problem-grading.mjs';
 import {
-  exerciseModeKey, onProgressChange, onProgressReset, readExerciseModes, readProgress, saveProgress,
+  exerciseModeKey, notifyProgressChange, onProgressChange, onProgressReset, readExerciseModes, readProgress, saveProgress,
   type ExerciseMode,
 } from './progress';
 import { getRunner, mockEnabled, type RunResult } from './runner';
 import { registerEditor, touchEditor, recordEditorResult } from './ai/editor-context';
 import { attachErrorGuide } from './error-guide-view';
+import { mountRetryNext } from './retry-client';
+import { exerciseHash } from './retry-model.mjs';
 
 function renderDiff(pre: HTMLElement, diff: DiffLine[]) {
   const lines = diff.map(({ kind, text }) => {
@@ -167,12 +169,15 @@ class CodePlayground extends HTMLElement {
       editor?.replaceDocument(code);
     };
 
+    const retryBox = this.querySelector<HTMLElement>('[data-retry-next]');
+    const retry = id && retryBox ? mountRetryNext(retryBox, id, () => action('grade')) : undefined;
     const bestMode = (stored: ExerciseMode | undefined) =>
       stored === 'alone' ? stored : unsavedMode ?? stored;
     const updateProgress = () => {
       const progress = readProgress();
       if (id && completed) {
         const mode = bestMode(readExerciseModes()[id]);
+        if (mode === 'helped') retry?.helped();
         completed.hidden = !unsavedMode && progress.exercises[id] !== true;
         completed.textContent = mode === 'alone' ? '✓ 採点済み（自分で書けた）'
           : mode === 'helped' ? '✓ 採点済み（見本を見て書けた）' : '✓ 採点済み';
@@ -189,10 +194,18 @@ class CodePlayground extends HTMLElement {
       onProgressChange(showStoredDraft);
       window.addEventListener('storage', (event) => { if (event.key === codeKey) showStoredDraft(); });
     }
-    if (id) onProgressReset(() => {
-      unsavedMode = undefined;
-      updateProgress();
-    });
+    if (id) {
+      onProgressReset(() => {
+        unsavedMode = undefined;
+        updateProgress();
+      });
+      // The link to try again can lead to an exercise on this same page whose answer is still open.
+      window.addEventListener('hashchange', () => {
+        if (location.hash === exerciseHash(id) && solutionSeen && !busy) {
+          announce('解答を閉じて書き直すには、「リセット」を押します。');
+        }
+      });
+    }
     this.querySelector<HTMLElement>('[data-mock-label]')!.hidden = !mockEnabled;
 
     let previousInput = '';
@@ -364,9 +377,13 @@ class CodePlayground extends HTMLElement {
               try {
                 localStorage.setItem(exerciseModeKey, JSON.stringify({ ...modes, [id]: best }));
                 unsavedMode = undefined;
+                // The other exercises on this page also show how many are left.
+                notifyProgressChange();
               } catch { /* Keep the best result for this page. */ }
             }
             updateProgress();
+            // Unsaved, the record still counts this exercise, so its way on would disagree with the home page.
+            if (result === 'alone' && !unsavedMode) retry?.alone();
             const message = result === 'helped' ? '✓ 正解（見本を見て書けた）' : '✓ 正解';
             announce(message + (unsavedMode ? '（進捗を保存できませんでした）' : ''));
           } else {

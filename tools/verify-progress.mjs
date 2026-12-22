@@ -1211,6 +1211,310 @@ async function runBackupEdgeChecks(browser, site) {
   }
 }
 
+// "もう一度、自分で書く": exercises solved with the answer open lead from the home page back to
+// the exercise, and from there to the next one, until none is left.
+async function runRetryChecks(browser, site) {
+  const listFile = 'exercise-pages.json';
+  const modesKey = 'cslearn:exercise-mode:v1';
+  const list = JSON.parse(await readFile(path.join(root, 'dist', listFile), 'utf8'));
+  await check('retry: the built page of every listed exercise carries its mark once', async () => {
+    assert.ok(list.length > 0);
+    const pages = new Map();
+    for (const { id, page } of list) {
+      if (!pages.has(page)) pages.set(page, await readFile(path.join(root, 'dist', page, 'index.html'), 'utf8'));
+      assert.equal(pages.get(page).split(` id="exercise-${id}"`).length - 1, 1, `${page} #exercise-${id}`);
+    }
+  });
+
+  const strings = 'get-started/05-strings';
+  // On the strings page, ex4 is written before ex3. ex3's record comes first here on purpose.
+  const helped = { 'unity-basics-01-ex1': 'helped', 'gs-05-ex3': 'helped', 'gs-05-ex4': 'helped', 'gs-05-ex1': 'alone', 'removed-exercise': 'helped' };
+  const titleOf = (id) => list.find((item) => item.id === id).title;
+  const answer = (file) => readFile(path.join(root, 'code', file), 'utf8');
+  const entryOf = (page) => page.locator('[data-retry-entry]');
+  const exerciseOf = (page, id) => page.locator(`#exercise-${id}`);
+  const store = (page, value) => page.evaluate(([key, text]) => {
+    if (text === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, text);
+  }, [modesKey, typeof value === 'object' && value ? JSON.stringify(value) : value]);
+  const open = async (context, id = '') => {
+    const page = await context.newPage();
+    page.on('dialog', (dialog) => dialog.accept());
+    await page.goto(site.url + (id ? `${id}/` : ''), { waitUntil: 'networkidle' });
+    return page;
+  };
+  const solve = async (page, id, file, message) => {
+    const exercise = exerciseOf(page, id);
+    // The editor loads when the exercise comes near the window.
+    await exercise.scrollIntoViewIfNeeded();
+    await exercise.locator('.cm-content').focus();
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.insertText(await answer(file));
+    await exercise.locator('[data-action="grade"]').click();
+    const status = exercise.locator('[data-status]');
+    await status.filter({ hasText: /正解|✕/ }).waitFor({ timeout: 120000 });
+    assert.equal(await status.innerText(), message);
+  };
+  /** The exercise starts below the fixed header and inside the window, with the keyboard position in it. */
+  const landed = async (page, id) => {
+    const exercise = exerciseOf(page, id);
+    await page.waitForLoadState('networkidle');
+    // Diagrams and editors that load on arrival must not push the exercise away.
+    await page.waitForTimeout(500);
+    const place = await exercise.evaluate((element) => ({
+      top: element.getBoundingClientRect().top,
+      header: Math.max(...Array.from(document.querySelectorAll('header.header, mobile-starlight-toc nav'), (bar) => bar.getBoundingClientRect().bottom)),
+    }));
+    assert.ok(place.top >= place.header - 1 && place.top < 667 / 2, `${id} starts at ${place.top}, the header ends at ${place.header}`);
+    assert.equal(new URL(page.url()).hash, `#exercise-${id}`);
+    assert.equal(await page.locator('[data-return-ticket]').isVisible(), false, 'Going on is not a detour');
+    await page.keyboard.press('Tab');
+    assert.ok(await exercise.evaluate((element) => element.contains(document.activeElement)), 'Tab goes into the exercise');
+  };
+
+  const context = await browser.newContext({ viewport: { width: 375, height: 667 } });
+  const errors = [];
+  const requests = [];
+  context.on('page', (page) => page.on('pageerror', (error) => errors.push(error.message)));
+  context.on('request', (request) => { if (request.url().endsWith(listFile)) requests.push(request.url()); });
+  try {
+    const home = await open(context);
+    await check('retry: without such an exercise, or with a broken record, nothing shows and no list is downloaded', async () => {
+      for (const value of [null, { 'gs-05-ex1': 'alone' }, '{"a":', '["x"]', '"helped"', 'null', { 'gs-05-ex1': ['helped'], 'gs-05-ex2': true }]) {
+        await store(home, value);
+        await home.reload({ waitUntil: 'networkidle' });
+        assert.equal(await entryOf(home).isVisible(), false, JSON.stringify(value));
+      }
+      assert.deepEqual(requests, []);
+      // Only an exercise the site no longer has: the list is needed to know that, but nothing shows.
+      await store(home, { 'removed-exercise': 'helped' });
+      await home.reload({ waitUntil: 'networkidle' });
+      assert.equal(requests.length, 1);
+      assert.equal(await entryOf(home).isVisible(), false);
+    });
+    await check('retry: when the list cannot be downloaded nothing shows, and it comes back with the connection', async () => {
+      await store(home, helped);
+      for (const answerWith of [(route) => route.abort(), (route) => route.fulfill({ status: 404, body: 'no' }), (route) => route.fulfill({ status: 200, body: '<html>' })]) {
+        await context.route(`**/${listFile}`, answerWith);
+        await home.reload({ waitUntil: 'networkidle' });
+        assert.equal(await entryOf(home).isVisible(), false);
+        await context.unroute(`**/${listFile}`);
+        await home.evaluate(() => window.dispatchEvent(new Event('online')));
+        await entryOf(home).waitFor({ state: 'visible' });
+      }
+    });
+
+    const page = await open(context);
+    await check('retry: the home entry counts the exercises and the keyboard opens the first in reading order', async () => {
+      assert.match((await entryOf(page).innerText()).replace(/\s+/g, ' '), /もう一度、自分で書く 3 問$/);
+      await entryOf(page).focus();
+      await page.keyboard.press('Enter');
+      await page.waitForURL(`**/${strings}/#exercise-gs-05-ex4`);
+      await landed(page, 'gs-05-ex4');
+    });
+    const box = (id) => exerciseOf(page, id).locator('[data-retry-next]');
+    await check('retry: solving it without the answer lowers the count in another tab and offers the next one', async () => {
+      assert.equal(await box('gs-05-ex4').innerText(), '');
+      await solve(page, 'gs-05-ex4', `${strings}/ex4.cs`, '✓ 正解');
+      await box('gs-05-ex4').locator('a').waitFor();
+      assert.equal(await box('gs-05-ex4').locator('p').innerText(), 'もう一度、自分で書く演習は、あと 2 問です。');
+      assert.equal(await box('gs-05-ex4').locator('a').innerText(), `次の1問へ: ${titleOf('gs-05-ex3')}`);
+      assert.equal(await page.evaluate((key) => JSON.parse(localStorage.getItem(key))['gs-05-ex4'], modesKey), 'alone');
+      await entryOf(home).filter({ hasText: '2 問' }).waitFor();
+    });
+    await check('retry: an exercise that never needed its answer offers nothing', async () => {
+      await solve(page, 'gs-05-ex1', `${strings}/ex1.cs`, '✓ 正解');
+      await page.waitForTimeout(300);
+      assert.equal(await box('gs-05-ex1').innerText(), '');
+    });
+    await check('retry: an exercise on the same page whose answer is still open says how to start again', async () => {
+      const next = exerciseOf(page, 'gs-05-ex3');
+      await next.locator('[data-action="solution"]').click();
+      await next.locator('[data-solution]').waitFor();
+      await box('gs-05-ex4').locator('a').focus();
+      await page.keyboard.press('Enter');
+      await landed(page, 'gs-05-ex3');
+      await next.locator('[data-status]').filter({ hasText: /^解答を閉じて書き直すには、「リセット」を押します。$/ }).waitFor();
+      // Solving with the answer open keeps the exercise in the count.
+      await solve(page, 'gs-05-ex3', `${strings}/ex3.cs`, '✓ 正解（見本を見て書けた）');
+      assert.equal(await box('gs-05-ex3').innerText(), '');
+      await next.locator('[data-action="reset"]').click();
+      await solve(page, 'gs-05-ex3', `${strings}/ex3.cs`, '✓ 正解');
+      await box('gs-05-ex3').locator('a').waitFor();
+      await box('gs-05-ex3').filter({ hasText: `あと 1 問です。` }).waitFor();
+      assert.equal(await box('gs-05-ex3').locator('a').innerText(), `次の1問へ: ${titleOf('unity-basics-01-ex1')}`);
+      // Only the exercise solved last offers the way on, so the count is read out once.
+      assert.equal(await box('gs-05-ex4').innerText(), '');
+    });
+    await check('retry: a change that leaves the count as it is does not write the message again', async () => {
+      const writes = await box('gs-05-ex3').evaluate(async (element) => {
+        let count = 0;
+        const observer = new MutationObserver((records) => { count += records.filter(({ type }) => type !== 'attributes').length; });
+        observer.observe(element, { childList: true, characterData: true, subtree: true });
+        window.dispatchEvent(new Event('online'));
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        observer.disconnect();
+        return count;
+      });
+      assert.equal(writes, 0);
+    });
+    await check('retry: the link says how to start again even when the address already names that exercise', async () => {
+      await store(page, { 'gs-05-ex1': 'helped', 'gs-05-ex3': 'helped', 'unity-basics-01-ex1': 'helped' });
+      await page.goto(`${site.url}${strings}/#exercise-gs-05-ex1`, { waitUntil: 'networkidle' });
+      await page.reload({ waitUntil: 'networkidle' });
+      await exerciseOf(page, 'gs-05-ex1').locator('[data-action="solution"]').click();
+      await exerciseOf(page, 'gs-05-ex1').locator('[data-solution]').waitFor();
+      await solve(page, 'gs-05-ex3', `${strings}/ex3.cs`, '✓ 正解');
+      await box('gs-05-ex3').locator('a').click();
+      await exerciseOf(page, 'gs-05-ex1').locator('[data-status]').filter({ hasText: /「リセット」を押します。$/ }).waitFor();
+    });
+    await check('retry: when the result cannot be saved, no count that differs from the home page shows', async () => {
+      // The list is already loaded here: the exercise solved before shows its way on, and must keep it.
+      const shown = await box('gs-05-ex3').innerText();
+      assert.match(shown, /あと 2 問です。/);
+      await exerciseOf(page, 'gs-05-ex1').locator('[data-action="reset"]').click();
+      await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
+      await solve(page, 'gs-05-ex1', `${strings}/ex1.cs`, '✓ 正解（進捗を保存できませんでした）');
+      await page.waitForTimeout(300);
+      assert.equal(await box('gs-05-ex1').innerText(), '');
+      assert.equal(await box('gs-05-ex3').innerText(), shown);
+      // Go on as after the checks above: a fresh page, one exercise left, its link in place.
+      await page.reload({ waitUntil: 'networkidle' });
+      await store(page, { 'gs-05-ex3': 'helped', 'unity-basics-01-ex1': 'helped' });
+      await page.reload({ waitUntil: 'networkidle' });
+      await solve(page, 'gs-05-ex3', `${strings}/ex3.cs`, '✓ 正解');
+      await box('gs-05-ex3').locator('a').waitFor();
+    });
+    await check('retry: the last one is on a Unity page, and solving it removes the home entry without losing the focus', async () => {
+      await entryOf(home).filter({ hasText: '1 問' }).waitFor();
+      await entryOf(home).focus();
+      await box('gs-05-ex3').locator('a').click();
+      await page.waitForURL(`**/${firstUnity}/#exercise-unity-basics-01-ex1`);
+      await landed(page, 'unity-basics-01-ex1');
+      await solve(page, 'unity-basics-01-ex1', `${firstUnity}/ex1.cs`, '✓ 正解');
+      await entryOf(home).waitFor({ state: 'hidden' });
+      assert.ok(await home.evaluate(() => document.activeElement.matches('.progress-overview-actions a')));
+      assert.equal(await box('unity-basics-01-ex1').innerText(), '');
+    });
+    await check('retry: needing the answer for another exercise of the page brings the way on back', async () => {
+      // Start from a record with nothing left to try again, not even an exercise the site no longer has.
+      await store(page, { 'unity-basics-01-ex1': 'alone' });
+      const second = exerciseOf(page, 'unity-basics-01-ex2');
+      await second.locator('[data-action="solution"]').click();
+      await second.locator('[data-solution]').waitFor();
+      await solve(page, 'unity-basics-01-ex2', `${firstUnity}/ex2.cs`, '✓ 正解（見本を見て書けた）');
+      await box('unity-basics-01-ex1').filter({ hasText: 'あと 1 問です。' }).waitFor({ timeout: 5000 });
+      assert.equal(await box('unity-basics-01-ex1').locator('a').innerText(), `次の1問へ: ${titleOf('unity-basics-01-ex2')}`);
+    });
+    await check('retry: going back to the home page shows the count as it is now', async () => {
+      await store(page, helped);
+      const back = await open(context);
+      await entryOf(back).filter({ hasText: '3 問' }).waitFor();
+      await entryOf(back).click();
+      await back.waitForURL(`**/${strings}/#exercise-gs-05-ex4`);
+      await store(back, { ...helped, 'gs-05-ex4': 'alone' });
+      await back.goBack({ waitUntil: 'networkidle' });
+      await entryOf(back).filter({ hasText: '2 問' }).waitFor();
+      // A page kept by the browser is not loaded again. Playwright turns that off, so its event is sent by hand.
+      await store(back, { 'gs-05-ex3': 'helped' });
+      await back.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+      await entryOf(back).filter({ hasText: '1 問' }).waitFor();
+      await back.close();
+    });
+
+    await check('retry: a file read in another tab updates the open home page and exercise', async () => {
+      await store(home, { 'gs-05-ex4': 'helped', 'gs-05-ex3': 'helped' });
+      await page.goto(`${site.url}${strings}/`, { waitUntil: 'networkidle' });
+      await exerciseOf(page, 'gs-05-ex4').scrollIntoViewIfNeeded();
+      await exerciseOf(page, 'gs-05-ex4').locator('.cm-content').waitFor();
+      await solve(page, 'gs-05-ex4', `${strings}/ex4.cs`, '✓ 正解');
+      await box('gs-05-ex4').filter({ hasText: 'あと 1 問です。' }).waitFor();
+      const link = box('gs-05-ex4').locator('a');
+      await link.focus();
+      const about = await open(context, 'about');
+      await about.locator('[data-backup-file]').setInputFiles(backupFile('modes.json', { exerciseModes: { 'unity-basics-01-ex1': 'helped' } }));
+      await about.locator('[data-backup-import]').click();
+      await box('gs-05-ex4').filter({ hasText: 'あと 2 問です。' }).waitFor();
+      assert.ok(await link.evaluate((element) => element === document.activeElement), 'The link keeps the focus');
+      await entryOf(home).filter({ hasText: '2 問' }).waitFor();
+      await about.close();
+    });
+    await check('retry: a reset in another tab clears the open home page and exercise, and the focus stays in the exercise', async () => {
+      await home.locator('[data-reset-progress]').first().click();
+      await entryOf(home).waitFor({ state: 'hidden' });
+      await page.waitForFunction(() => !document.querySelector('#exercise-gs-05-ex4 [data-retry-next]').childElementCount);
+      assert.ok(await exerciseOf(page, 'gs-05-ex4').evaluate((element) => element.contains(document.activeElement)));
+      // After the reset this exercise is a new one: solving it offers nothing, whatever else is left.
+      await store(home, { 'gs-05-ex3': 'helped' });
+      await solve(page, 'gs-05-ex4', `${strings}/ex4.cs`, '✓ 正解');
+      await page.waitForTimeout(300);
+      assert.equal(await box('gs-05-ex4').innerText(), '');
+    });
+    await check('retry: no browser errors', async () => assert.deepEqual(errors, []));
+  } finally {
+    await context.close();
+  }
+
+  const unavailable = await browser.newContext();
+  await unavailable.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', { configurable: true, get() { throw new DOMException('Storage unavailable', 'SecurityError'); } });
+  });
+  try {
+    await check('retry: unavailable storage shows no entry', async () => {
+      const page = await open(unavailable);
+      assert.equal(await entryOf(page).isVisible(), false);
+    });
+  } finally {
+    await unavailable.close();
+  }
+
+  for (const width of [320, 375, 1280]) {
+    for (const theme of ['dark', 'light']) {
+      const layout = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: theme });
+      try {
+        await check(`retry ${width}-${theme}: fits the width, 48px targets apart from each other, readable text`, async () => {
+          const page = await open(layout);
+          // A due question too, so every link of the home page shows at once.
+          await page.evaluate(() => localStorage.setItem('cslearn:review:v1', JSON.stringify({ v: 1, quizzes: {
+            'about-quiz': { page: 'about', items: { q1: { stage: 0, due: '2026-01-01' } } } } })));
+          await store(page, helped);
+          await page.reload({ waitUntil: 'networkidle' });
+          await entryOf(page).waitFor({ state: 'visible' });
+          const measure = async (selector, count) => {
+            const targets = await page.locator(selector).evaluateAll((elements) => elements.filter((element) => element.getClientRects().length)
+              .map((element) => {
+                const { left, right, top, bottom } = element.getBoundingClientRect();
+                return { text: element.textContent.trim(), left, right, top, bottom };
+              }));
+            assert.ok(targets.length >= count, `${targets.length} targets`);
+            for (const [index, a] of targets.entries()) {
+              assert.ok(a.right - a.left >= 48 && a.bottom - a.top >= 48, `Small target ${a.text}: ${a.right - a.left} x ${a.bottom - a.top}`);
+              assert.ok(a.left >= 0 && a.right <= width, `${a.text} goes past the screen`);
+              for (const b of targets.slice(index + 1)) {
+                assert.ok(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top, `${a.text} overlaps ${b.text}`);
+              }
+            }
+            const ratios = await page.locator(selector).evaluateAll(textContrasts);
+            for (const { text, ratio } of ratios) assert.ok(ratio >= 4.5, `${text}: contrast ${ratio.toFixed(2)}`);
+          };
+          await measure('.progress-overview-actions a', 5);
+          await noOverflow(page, `retry home ${width}-${theme}`);
+          await screenshot(page, `retry-home-${width}-${theme}`, page.locator('[data-progress-overview]'));
+          await page.goto(`${site.url}${strings}/#exercise-gs-05-ex4`, { waitUntil: 'networkidle' });
+          await exerciseOf(page, 'gs-05-ex4').locator('.cm-content').waitFor();
+          await solve(page, 'gs-05-ex4', `${strings}/ex4.cs`, '✓ 正解');
+          await exerciseOf(page, 'gs-05-ex4').locator('[data-retry-next] a').waitFor();
+          await measure('#exercise-gs-05-ex4 :is(button, [data-retry-next] a)', 5);
+          await noOverflow(page, `retry exercise ${width}-${theme}`);
+          await screenshot(page, `retry-exercise-${width}-${theme}`, exerciseOf(page, 'gs-05-ex4'));
+        });
+      } finally {
+        await layout.close();
+      }
+    }
+  }
+}
+
 // CodeMirror ships its own colors, so check what the browser actually uses in each theme.
 async function runEditorColorChecks(browser, site) {
   for (const theme of ['dark', 'light']) {
@@ -1271,17 +1575,21 @@ async function main() {
   const site = await startStaticServer();
   const browser = await chromium.launch({ headless: true });
   try {
-    for (const width of [375, 1280]) {
-      for (const theme of ['dark', 'light']) {
-        for (const state of ['empty', 'seeded']) {
-          await runViewport(browser, site, counts, width, theme, state);
+    // `--retry` runs only the checks of "もう一度、自分で書く".
+    if (!process.argv.includes('--retry')) {
+      for (const width of [375, 1280]) {
+        for (const theme of ['dark', 'light']) {
+          for (const state of ['empty', 'seeded']) {
+            await runViewport(browser, site, counts, width, theme, state);
+          }
         }
       }
+      await runNarrowUnityChecks(browser, site);
+      await runStorageChecks(browser, site);
+      await runBackupChecks(browser, site);
+      await runEditorColorChecks(browser, site);
     }
-    await runNarrowUnityChecks(browser, site);
-    await runStorageChecks(browser, site);
-    await runBackupChecks(browser, site);
-    await runEditorColorChecks(browser, site);
+    await runRetryChecks(browser, site);
     console.log(`\n結果 ${passed} 成功 / 0 失敗 / スクリーンショット ${imageCount} 枚`);
     if (screenshots) console.log(`保存先 ${screenshots}`);
   } finally {

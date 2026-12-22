@@ -316,8 +316,9 @@
   .stdin-details summary { min-block-size: 48px; padding-block: .4rem; cursor: pointer; }
   .stdin-details textarea { border: 1px solid var(--learn-border); border-radius: .5rem; }
 
-  .sl-markdown-content :is(.learn-status, [data-quiz-status]):empty { margin: 0; }
+  .sl-markdown-content :is(.learn-status, [data-quiz-status], [data-retry-next]):empty { margin: 0; }
   .learn-status, [data-quiz-status] { font-weight: 650; }
+  [data-retry-next] > p { margin-block-end: .5rem; }
 
   .run-result {
     border-top: 1px solid var(--learn-border);

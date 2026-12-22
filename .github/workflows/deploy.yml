@@ -80,11 +80,13 @@ jobs:
           key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
+      - run: npm run check
       - run: npm test
       - run: npm run check:concepts -- --strict
       - run: npm run check:tiers
       - run: npm run verify:database
       - run: npm run verify
+      - run: npm run verify:rewrite
 
   # Browser checks on the built site, side by side. Groups are sized to finish at about the same time.
   verify:
@@ -107,6 +109,7 @@ jobs:
           - name: screens
             run: |
               npm run verify:progress
+              npm run verify:rewrite-ui
               npm run verify:review
               npm run verify:study
               npm run verify:ai

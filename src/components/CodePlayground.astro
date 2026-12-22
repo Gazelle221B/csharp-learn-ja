@@ -96,6 +96,7 @@ if (firstOnPage(Astro.locals)) {
   </div>
   <p data-fallback hidden>この環境ではブラウザ実行できません。コピーしてローカルで <code>dotnet run</code> してください。</p>
   <p class="learn-status" data-status role="status"></p>
+  {exercise && <div data-retry-next data-pagefind-ignore role="status"></div>}
   {rewrite && <button type="button" class="learn-button" data-next-level hidden></button>}
   {problem && <>
     <p class="learn-status" data-problem-cleared hidden>✓ この課題をクリアしました</p>
