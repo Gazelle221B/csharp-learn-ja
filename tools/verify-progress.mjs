@@ -27,14 +27,67 @@ const seed = {
   quizzes: { legacyQuiz: 2 },
   problems: { 'course-w0-umbrella-tag': true },
 };
-// The home page shows a card for each C# course, never a Unity one. Only the C# courses
-// have entrance pages for now; the Unity courses get theirs in a later PR (Issue #128).
+// The home page shows a card for each C# course, never a Unity one. The Unity courses (optional)
+// are a thin band of links under the cards (Issue #128).
 const homeTiers = tiers.filter((tier) => tierFamily(tier) === 'csharp');
-// The course pages, read from the content files rather than from the rendered page.
-const tierIds = (() => {
-  const columns = buildProgressColumns(loadEntries(root), ({ id }) => id);
-  return new Map(homeTiers.map((tier) => [tier.slug, tierPages(tier, columns).map(({ id }) => id)]));
+const unityTiers = tiers.filter((tier) => tierFamily(tier) === 'unity');
+// The course pages and their minutes, read from the content files rather than from the rendered page.
+const { tierIds, tierMinutes } = (() => {
+  const entries = loadEntries(root);
+  const columns = buildProgressColumns(entries, ({ id }) => id);
+  const minutes = new Map(entries.map(({ id, data }) => [id, data.module?.minutes ?? 0]));
+  const ids = new Map(tiers.map((tier) => [tier.slug, tierPages(tier, columns).map(({ id }) => id)]));
+  return { tierIds: ids, tierMinutes: new Map([...ids].map(([slug, list]) =>
+    [slug, list.reduce((sum, id) => sum + minutes.get(id), 0)])) };
 })();
+const sameFamilyNext = (slug) => {
+  const index = tiers.findIndex((tier) => tier.slug === slug);
+  return tiers.slice(index + 1).find((tier) => tierFamily(tier) === tierFamily(tiers[index]));
+};
+const bandNote = (slug, done) => done
+  ? `${done} / ${tierIds.get(slug).length} 回`
+  : `${tierIds.get(slug).length} 回・約 ${Math.round(tierMinutes.get(slug) / 60)} 時間`;
+assert.equal(bandNote('unity-associate', 0), '30 回・約 41 時間');
+
+/** The thin band of Unity courses: after the C# cards, three links, each with its size or how far the reader is. */
+async function checkUnityBand(page, description, done) {
+  const band = page.locator('[data-unity-tiers]');
+  assert.match(await band.innerText(), /^Unity 版\(任意\)/);
+  assert.doesNotMatch(await band.innerText(), /オプショナル|選択/);
+  assert.deepEqual(await band.locator('[data-unity-tier]').evaluateAll((links) => links.map((link) => link.dataset.unityTier)),
+    unityTiers.map(({ slug }) => slug));
+  for (const { slug } of unityTiers) {
+    const link = band.locator(`[data-unity-tier="${slug}"]`);
+    assert.equal(await link.locator('[data-unity-tier-note]').innerText(), bandNote(slug, done(slug)), `${description} ${slug}`);
+    assert.ok((await link.getAttribute('href')).endsWith(`/${slug}/`));
+    const box = await link.boundingBox();
+    assert.ok(box.height >= 48 && box.width >= 48, `${slug} band link ${box.width} x ${box.height}`);
+  }
+  assert.ok(await band.evaluate((element) => {
+    const cards = document.querySelector('[data-tier-cards]');
+    const paths = document.querySelector('[data-path-map]');
+    return !!cards && !!paths && !!(cards.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING)
+      && !!(element.compareDocumentPosition(paths) & Node.DOCUMENT_POSITION_FOLLOWING);
+  }), 'the Unity band sits between the C# cards and the learning paths');
+  await noOverflow(page, `${description} unity band`, '[data-unity-tiers]');
+}
+
+/** The sidebar group 「3つのコース」 lists the C# courses, then a small group of the Unity courses. */
+async function checkSidebarGroup(page, description, current) {
+  const group = page.locator('#starlight__sidebar details').filter({
+    has: page.locator(':scope > summary', { hasText: 'Unity 版(任意)' }),
+  });
+  assert.equal(await group.count(), 1, `${description} Unity group`);
+  assert.equal(await group.evaluate((element) => element.open), current !== undefined, `${description} Unity group open`);
+  const parent = group.locator('xpath=ancestor::details[1]');
+  assert.match(await parent.locator(':scope > summary').innerText(), /3つのコース/);
+  const order = await parent.evaluate((element) => Array.from(element.querySelectorAll('a[href]'),
+    (link) => new URL(link.href).pathname.split('/').filter(Boolean).at(-1)));
+  assert.deepEqual(order, tiers.map(({ slug }) => slug), `${description} sidebar order`);
+  if (current) {
+    assert.equal(await group.locator(`a[href$="/${current}/"]`).getAttribute('aria-current'), 'page');
+  }
+}
 let passed = 0;
 let imageCount = 0;
 
@@ -72,11 +125,15 @@ async function screenshot(page, name, locator) {
 }
 
 async function noOverflow(page, description, selector = 'html') {
-  const dimensions = await page.locator(selector).evaluate((element) => ({
+  // Every match is checked: a page may show more than one diagram.
+  const found = await page.locator(selector).evaluateAll((elements) => elements.map((element) => ({
     scroll: element.scrollWidth, client: element.clientWidth,
-  }));
-  assert.ok(dimensions.scroll <= dimensions.client + 1,
-    `${description}: horizontal overflow ${dimensions.scroll} > ${dimensions.client}`);
+  })));
+  assert.ok(found.length > 0, `${description}: no ${selector}`);
+  for (const dimensions of found) {
+    assert.ok(dimensions.scroll <= dimensions.client + 1,
+      `${description}: horizontal overflow ${dimensions.scroll} > ${dimensions.client}`);
+  }
 }
 
 async function countsFromContent(directory = path.join(root, 'src/content/docs')) {
@@ -146,15 +203,44 @@ async function runViewport(browser, site, counts, width, theme, state) {
       await page.locator('[data-tier-cards]').scrollIntoViewIfNeeded();
       await screenshot(page, `${prefix}-home-tiers`);
     });
+    await check(`${prefix} home band shows the Unity courses (optional) apart from the C# cards`, async () => {
+      // The seed finishes one Unity lesson: its course turns to "n / m 回", the others keep their size.
+      await checkUnityBand(page, prefix, (slug) => state === 'seeded'
+        ? tierIds.get(slug).filter((id) => seed.modules[id] === true).length : 0);
+      if (state === 'seeded') assert.equal(await page.locator('[data-unity-tier="unity-associate"] [data-unity-tier-note]').innerText(), '1 / 30 回');
+      await page.locator('[data-unity-tiers]').scrollIntoViewIfNeeded();
+      await screenshot(page, `${prefix}-home-unity-band`, page.locator('[data-unity-tiers]'));
+    });
     await check(`${prefix} resume uses the first incomplete lesson when there is no last page`, async () => {
       assert.match(await page.locator('[data-resume]').innerText(), state === 'seeded' ? /続きから/ : /はじめての C# から始める/);
       const expected = state === 'seeded' ? secondLesson : firstLesson;
       assert.ok((await page.locator('[data-resume]').getAttribute('href')).endsWith(`${expected}/`));
     });
 
-    for (const tier of homeTiers) {
+    for (const tier of tiers) {
       await goto(tier.slug);
       await check(`${prefix} ${tier.slug} entrance shows the bar, the next lesson and the step map`, async () => {
+        const unity = tierFamily(tier) === 'unity';
+        assert.equal(await page.locator('[data-tier-optional]').count(), unity ? 1 : 0);
+        if (unity) {
+          assert.equal(await page.locator('[data-tier-optional]').innerText(), '任意のコースです。C# の3コースの修了には数えません。');
+          await checkSidebarGroup(page, `${prefix} ${tier.slug}`, tier.slug);
+          // Each step is a whole series, shown like the series map: the work made at its end, no list of lessons.
+          const cards = page.locator('[data-lesson-map] [data-map-lesson]');
+          assert.equal(await cards.locator('img.lesson-preview').count(), tier.steps.length);
+          assert.equal(await cards.locator('.lesson-topics').count(), 0);
+          const titles = await cards.locator('.lesson-title').allInnerTexts();
+          for (const title of titles) assert.doesNotMatch(title, /unity\/|シリーズ/, `${tier.slug} step title ${title}`);
+          // Two columns, C# and Unity: one box for each of the six courses. The second diagram, in the notes,
+          // shows where the C# the course uses is taught: two sources and the course.
+          const diagrams = page.locator('[data-concept-diagram]');
+          assert.equal(await diagrams.first().locator('.diagram-node').count(), tiers.length);
+          assert.equal(await diagrams.nth(1).locator('.diagram-node').count(), 3);
+          assert.doesNotMatch(await page.locator('main').innerText(), /オプショナル|選択のコース/);
+        } else {
+          // The home page has no sidebar, so the closed Unity group is checked on the C# entrances.
+          await checkSidebarGroup(page, `${prefix} ${tier.slug}`);
+        }
         const ids = tierIds.get(tier.slug);
         const done = state === 'seeded' ? ids.filter((id) => seed.modules[id] === true).length : 0;
         const status = page.locator('[data-tier-status]');
@@ -177,7 +263,7 @@ async function runViewport(browser, site, counts, width, theme, state) {
           new RegExp(`^${members[0].filter((id) => done && seed.modules[id] === true).length} / ${members[0].length} 回済$`));
         assert.equal(await first.locator('[data-lesson-status]').innerText(), done ? '次はここ' : 'ここから');
         assert.equal(await first.locator('a').getAttribute('aria-current'), 'step');
-        assert.equal(await page.locator('[data-concept-diagram]').count(), 1);
+        assert.equal(await page.locator('[data-concept-diagram]').count(), tierFamily(tier) === 'unity' ? 2 : 1);
         await noOverflow(page, `${prefix} ${tier.slug} status`, '[data-tier-status]');
         await noOverflow(page, `${prefix} ${tier.slug} map`, '[data-lesson-map]');
         if (tier.slug === 'associate') await screenshot(page, `${prefix}-tier`);
@@ -336,6 +422,39 @@ async function runViewport(browser, site, counts, width, theme, state) {
   }
 }
 
+/** At 320px, the narrowest width the site supports, the new Unity parts fit and keep their 48px targets. */
+async function runNarrowUnityChecks(browser, site) {
+  for (const theme of ['dark', 'light']) {
+    const context = await browser.newContext({ viewport: { width: 320, height: 900 }, colorScheme: theme });
+    await context.addInitScript((value) => localStorage.setItem('starlight-theme', value), theme);
+    const page = await context.newPage();
+    try {
+      await check(`320-${theme} the Unity band and the Unity entrances fit the narrowest screen`, async () => {
+        await page.goto(site.url, { waitUntil: 'networkidle' });
+        await noOverflow(page, `320-${theme} home`);
+        await checkUnityBand(page, `320-${theme}`, () => 0);
+        await screenshot(page, `320-${theme}-home-unity-band`, page.locator('[data-unity-tiers]'));
+        for (const tier of unityTiers) {
+          await page.goto(`${site.url}${tier.slug}/`, { waitUntil: 'networkidle' });
+          await noOverflow(page, `320-${theme} ${tier.slug}`);
+          for (const selector of ['[data-concept-diagram]', '[data-tier-status]', '[data-lesson-map]']) {
+            await noOverflow(page, `320-${theme} ${tier.slug} ${selector}`, selector);
+          }
+          const box = await page.locator('[data-tier-next]').boundingBox();
+          assert.ok(box.height >= 48 && box.width >= 48, `${tier.slug} resume ${box.width} x ${box.height}`);
+          for (const link of await page.locator('[data-lesson-map] a.lesson-link').evaluateAll((items) =>
+            items.map((item) => item.getBoundingClientRect().toJSON()))) {
+            assert.ok(link.height >= 48 && link.width >= 48, `${tier.slug} step card ${link.width} x ${link.height}`);
+          }
+          if (tier === unityTiers[0]) await screenshot(page, `320-${theme}-unity-tier`);
+        }
+      });
+    } finally {
+      await context.close();
+    }
+  }
+}
+
 async function runStorageChecks(browser, site) {
   const context = await browser.newContext();
   const page = await context.newPage();
@@ -412,8 +531,8 @@ async function runStorageChecks(browser, site) {
           assert.match(await complete.innerText(), /修了しました/);
           assert.equal(await status.locator('[data-tier-resume]').isVisible(), false);
           assert.deepEqual(await status.locator('progress').evaluate((bar) => [bar.value, bar.max]), [ids.length, ids.length]);
-          const index = homeTiers.findIndex((tier) => tier.slug === slug);
-          const nextTier = homeTiers[index + 1];
+          // A Unity course leads on to the next Unity course, never to a C# one.
+          const nextTier = sameFamilyNext(slug);
           const href = await complete.locator('a').getAttribute('href');
           assert.ok(href.endsWith(nextTier ? `/${nextTier.slug}/` : '/map/'), `${slug} completion link ${href}`);
           if (nextTier) assert.match(await complete.locator('a').innerText(), new RegExp(nextTier.title));
@@ -423,6 +542,41 @@ async function runStorageChecks(browser, site) {
           await noOverflow(tierPage, `${width} ${slug} complete status`, '[data-tier-status]');
           await screenshot(tierPage, `complete-${width}-${slug}`, status);
         }
+      });
+      await check(`${width} finishing the C# courses and finishing the Unity courses do not touch each other`, async () => {
+        const allOf = (family) => Object.fromEntries(tiers.filter((tier) => tierFamily(tier) === family)
+          .flatMap(({ slug }) => tierIds.get(slug)).map((id) => [id, true]));
+        for (const [finished, other] of [['csharp', unityTiers], ['unity', homeTiers]]) {
+          await tierPage.evaluate((modules) => localStorage.setItem('cslearn:v1', JSON.stringify({ modules })), allOf(finished));
+          for (const tier of other) {
+            await tierPage.goto(`${site.url}${tier.slug}/`, { waitUntil: 'networkidle' });
+            const status = tierPage.locator('[data-tier-status]');
+            const ids = tierIds.get(tier.slug);
+            assert.equal(await status.locator('[data-tier-count]').innerText(), `0 / ${ids.length} 回済`, `${finished} done → ${tier.slug}`);
+            assert.equal(await status.locator('[data-tier-complete]').isVisible(), false);
+            assert.match(await status.locator('[data-tier-next]').innerText(), /^ここから: /);
+            assert.ok((await status.locator('[data-tier-next]').getAttribute('href')).endsWith(`/${ids[0]}/`));
+          }
+          await tierPage.goto(site.url, { waitUntil: 'networkidle' });
+          const finishedCount = (slug) => (tierFamily(tiers.find((tier) => tier.slug === slug)) === finished ? tierIds.get(slug).length : 0);
+          await checkTierCards(tierPage, `${width} ${finished} done`, finishedCount);
+          await checkUnityBand(tierPage, `${width} ${finished} done`, finishedCount);
+        }
+        await tierPage.evaluate(() => localStorage.removeItem('cslearn:v1'));
+      });
+      await check(`${width} completing a Unity lesson moves only the Unity band, not the C# cards`, async () => {
+        await tierPage.goto(site.url, { waitUntil: 'networkidle' });
+        await checkUnityBand(tierPage, `${width} band before`, () => 0);
+        const ids = tierIds.get('unity-expert');
+        await tierPage.evaluate((list) => {
+          localStorage.setItem('cslearn:v1', JSON.stringify({ modules: Object.fromEntries(list.map((id) => [id, true])) }));
+          window.dispatchEvent(new Event('cslearn:progress'));
+        }, ids.slice(0, 2));
+        await tierPage.waitForFunction(() =>
+          document.querySelector('[data-unity-tier="unity-expert"] [data-unity-tier-note]')?.textContent?.startsWith('2 / '));
+        await checkUnityBand(tierPage, `${width} band after`, (slug) => (slug === 'unity-expert' ? 2 : 0));
+        await checkTierCards(tierPage, `${width} band after`, () => 0);
+        await tierPage.evaluate(() => localStorage.removeItem('cslearn:v1'));
       });
     } finally {
       await tierContext.close();
@@ -470,6 +624,20 @@ async function runStorageChecks(browser, site) {
       assert.equal(await openTab.evaluate(() => document.activeElement?.matches('[data-tier-next]')), true);
       assert.equal(await announce.textContent(), '');
     });
+    await check('another tab finishing and undoing a Unity lesson updates the band on the open top page', async () => {
+      // Only the real `storage` event from the other tab moves the band: nothing here sends one by hand.
+      const first = tierIds.get('unity-associate')[0];
+      await openTab.goto(site.url, { waitUntil: 'networkidle' });
+      await otherTab.goto(`${site.url}${first}/`, { waitUntil: 'networkidle' });
+      const note = openTab.locator('[data-unity-tiers] [data-unity-tier="unity-associate"] [data-unity-tier-note]');
+      assert.equal(await note.innerText(), bandNote('unity-associate', 0));
+      await save(otherTab, [first]);
+      await openTab.waitForFunction((element) => element.textContent.trim() === '1 / 30 回', await note.elementHandle());
+      await checkUnityBand(openTab, 'another tab finished one', (slug) => (slug === 'unity-associate' ? 1 : 0));
+      await otherTab.evaluate(() => localStorage.removeItem('cslearn:v1'));
+      await openTab.waitForFunction((element) => element.textContent.trim() === '30 回・約 41 時間', await note.elementHandle());
+      await checkUnityBand(openTab, 'another tab undid it', () => 0);
+    });
   } finally {
     await crossContext.close();
   }
@@ -487,6 +655,7 @@ async function runStorageChecks(browser, site) {
       assert.equal(await blockedPage.locator('[data-progress-overview] progress').count(), 3);
       assert.match(await blockedPage.locator('[data-resume]').innerText(), /はじめての C# から始める/);
       await checkTierCards(blockedPage, 'unavailable storage', () => 0);
+      await checkUnityBand(blockedPage, 'unavailable storage', () => 0);
     });
     await check('unavailable storage keeps the course entrances usable', async () => {
       for (const [slug, ids] of tierIds) {
@@ -544,8 +713,34 @@ const backupSeed = {
 const brokenProgress = '{"modules":';
 
 async function chooseFile(page, file) {
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.keyboard.press('Enter')]);
-  await chooser.setFiles(file);
+  // Let the page finish the step before (a cancel, a reset, a download) for two frames before the key
+  // press. On Windows, an Enter that comes at once sometimes opens no file chooser, even before #128 PR 5.
+  // Only that case is tried again (up to 3 times): the page must have asked for the chooser on the first
+  // press. A button that ignores a press is a bug in the page, and fails here.
+  const target = await page.evaluateHandle(() => document.activeElement);
+  await page.evaluate(() => {
+    window.__chooserAsked = 0;
+    if (window.__chooserCounted) return;
+    window.__chooserCounted = true;
+    document.addEventListener('click', ({ target }) => {
+      if (target instanceof HTMLInputElement && target.type === 'file') window.__chooserAsked += 1;
+    }, true);
+  });
+  for (let attempt = 1; ; attempt += 1) {
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    let chooser;
+    try {
+      [chooser] = await Promise.all([page.waitForEvent('filechooser', { timeout: 8000 }), page.keyboard.press('Enter')]);
+    } catch (error) {
+      if (attempt === 3 || error.name !== 'TimeoutError') throw error;
+      assert.equal(await page.evaluate(() => window.__chooserAsked), attempt, 'every press asks for the file chooser');
+      assert.ok(await target.evaluate((element) => element === document.activeElement), 'focus stays on the button');
+      console.log(`  (ファイルを選ぶ画面が開かなかったので、Enter を押し直します: ${attempt + 1} 回目)`);
+      continue;
+    }
+    await chooser.setFiles(file);
+    return;
+  }
 }
 
 async function homeBars(page, site) {
@@ -1389,6 +1584,7 @@ async function main() {
           }
         }
       }
+      await runNarrowUnityChecks(browser, site);
       await runStorageChecks(browser, site);
       await runBackupChecks(browser, site);
       await runEditorColorChecks(browser, site);

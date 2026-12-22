@@ -6,6 +6,8 @@ export interface DiagramNode {
   detail?: string;
   code?: boolean;
   tone?: Tone | 'danger';
+  /** An empty cell that keeps the other nodes of its row in their columns. It draws nothing. */
+  spacer?: boolean;
 }
 
 export interface ConceptDiagram {

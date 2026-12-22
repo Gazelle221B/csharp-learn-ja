@@ -236,7 +236,9 @@ function checkUnityTiers({ list, columns, ordered, registry, allowlist, base, le
     allowed: Object.entries(allowlist).map(([concept, reason]) => {
       const tally = allowed.get(concept);
       return { concept, name: tally?.name ?? registry.find((item) => item.id === concept)?.name ?? concept,
-        pages: tally?.pages.size ?? 0, lines: tally?.lines ?? 0, reason };
+        pages: tally?.pages.size ?? 0, lines: tally?.lines ?? 0, reason,
+        // Where the concept is used, so an entrance page can say which courses need it.
+        pageIds: [...(tally?.pages ?? [])], tiers: [...new Set(sequence.filter(({ id }) => tally?.pages.has(id)).map(({ tier }) => tier.slug))] };
     }),
   };
 }
@@ -247,17 +249,17 @@ function checkUnityTiers({ list, columns, ordered, registry, allowlist, base, le
  * courses get the three checks of `checkUnityTiers`.
  * @param {{ list?: import('../src/data/tiers.mjs').Tier[], columns: import('../src/lib/reading-order.mjs').ProgressColumns,
  *   ordered: Record<string, any[]>, registry?: any[], minutes?: Map<string, number>, allowlist?: Record<string, string>,
- *   unityBase?: string }} input
+ *   unityBase?: string, titleOf?: (id: string) => string | undefined }} input
  */
 export function checkTiers({
   list = tiers, columns, ordered, registry = concepts, minutes = new Map(), allowlist = unityCsharpAllowlist,
-  unityBase = unityCsharpBase,
+  unityBase = unityCsharpBase, titleOf,
 }) {
   const errors = validateTiers(list, columns);
   const lessons = new Map(Object.entries(ordered).flatMap(([track, pages]) =>
     pages.map((page) => [page.slug, { page, track }])));
   const summary = list.map((tier) => {
-    const steps = tierSteps(tier, columns).map(({ title, pages }) => ({
+    const steps = tierSteps(tier, columns, titleOf).map(({ title, pages }) => ({
       title, pages: pages.length, minutes: pages.reduce((sum, { id }) => sum + (minutes.get(id) ?? 0), 0),
     }));
     return {
@@ -330,17 +332,24 @@ export function renderTierReport({ errors, summary, findings, unity }) {
   return lines.join('\n') + '\n';
 }
 
-function main(args) {
-  for (const flag of args) {
-    if (flag !== '--json') throw new Error(`不明なオプション: ${flag}`);
-  }
+/** The report for the lessons and courses of this repository. */
+export function checkRealTiers() {
   const entries = loadEntries();
   const columns = buildProgressColumns(entries, ({ id }) => id);
   const minutes = new Map(entries.flatMap(({ id, data }) =>
     typeof data.module?.minutes === 'number' ? [[id, data.module.minutes]] : []));
   const lessons = loadLessons();
   const registry = rekeyConcepts(concepts, lessonIdMap(lessons, entries));
-  const report = checkTiers({ columns, ordered: keyLessonsByEntry(lessons, entries), registry, minutes });
+  const titles = new Map(entries.map(({ id, data }) => [id, data.title]));
+  return checkTiers({ columns, ordered: keyLessonsByEntry(lessons, entries), registry, minutes,
+    titleOf: (id) => titles.get(id) });
+}
+
+function main(args) {
+  for (const flag of args) {
+    if (flag !== '--json') throw new Error(`不明なオプション: ${flag}`);
+  }
+  const report = checkRealTiers();
   process.stdout.write(args.includes('--json') ? JSON.stringify(report, null, 2) + '\n' : renderTierReport(report));
   if (report.errors.length || report.findings.length) process.exitCode = 1;
 }

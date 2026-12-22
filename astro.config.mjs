@@ -46,8 +46,12 @@ export default defineConfig({
       locales: { root: { label: '日本語', lang: 'ja' } },
       sidebar: [
         { label: '毎日5問の C#', slug: 'drill' },
-        // Unity 版のコース(任意)は、入口ページを足すときに小グループとして加えます(Issue #128)。
-        { label: '3つのコース', items: tiers.filter((tier) => tierFamily(tier) === 'csharp').map(({ slug, title }) => ({ label: title, slug })) },
+        // The three C# courses, then the Unity courses (optional) as a small closed group under them (Issue #128).
+        { label: '3つのコース', items: [
+          ...tiers.filter((tier) => tierFamily(tier) === 'csharp').map(({ slug, title }) => ({ label: title, slug })),
+          { label: 'Unity 版(任意)', collapsed: true,
+            items: tiers.filter((tier) => tierFamily(tier) === 'unity').map(({ slug, title }) => ({ label: title, slug })) },
+        ] },
         ...[...paths.filter(({ slug }) => slug === 'course'), ...paths.filter(({ slug }) => slug !== 'course')]
           .map(({ slug, title }) => ({ label: title, collapsed: true, items: [{ autogenerate: { directory: slug } }] })),
         { label: '知識マップ', slug: 'map' },

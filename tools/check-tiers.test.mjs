@@ -8,7 +8,7 @@ import { buildProgressColumns } from '../src/lib/reading-order.mjs';
 import { concepts } from '../src/data/concepts.mjs';
 import { tierFamily, tierNextStep, tierPages, tierSteps, validateTiers } from '../src/lib/tier-model.mjs';
 import { parseLesson } from './concept-sources.mjs';
-import { checkTiers, docsEntryId, isDocsEntry, keyLessonsByEntry, lessonIdMap, loadEntries, rekeyConcepts, renderTierReport, requiredOutsideFamily, tierConceptStatus, unityConceptStatus, unityCsharpAllowlist, unityCsharpBase } from './check-tiers.mjs';
+import { checkRealTiers, checkTiers, docsEntryId, isDocsEntry, keyLessonsByEntry, lessonIdMap, loadEntries, rekeyConcepts, renderTierReport, requiredOutsideFamily, tierConceptStatus, unityConceptStatus, unityCsharpAllowlist, unityCsharpBase } from './check-tiers.mjs';
 
 function lesson(slug, body = '') {
   const file = 'src/content/docs/' + slug + '.mdx';
@@ -110,7 +110,9 @@ describe('the Unity checks', () => {
   test('a C# concept on the allowlist is counted, not reported', () => {
     const report = run([{ ...first, requires: undefined }, second], { allowlist: { foreach: 'その回で説明している。' } });
     assert.deepEqual(report.findings, []);
-    assert.deepEqual(report.unity.allowed, [{ concept: 'foreach', name: 'foreach', pages: 1, lines: 1, reason: 'その回で説明している。' }]);
+    // Where it is used, too: the Unity entrance pages list these concepts course by course.
+    assert.deepEqual(report.unity.allowed, [{ concept: 'foreach', name: 'foreach', pages: 1, lines: 1, reason: 'その回で説明している。',
+      pageIds: ['unity/basics/01-use'], tiers: ['u1'] }]);
     assert.match(renderTierReport(report), /\| foreach \| 1 \| 1 \| その回で説明している。 \|/);
     // The allowlist names real C# concepts, each with a reason.
     assert.deepEqual(run([cs, first, second], { allowlist: { nothing: '理由', mathf: '理由', foreach: ' ' } }).errors, [
@@ -394,4 +396,18 @@ test('the pages that teach a concept are named by the same Astro ids, so a slug 
   const positions = new Map([['advanced/01-span', 0], ['advanced/02-use', 1]]);
   assert.deepEqual(tierConceptStatus({ introducedIn: concept.introducedIn }, 'advanced/01-span', 0, positions),
     { status: 'early', target: 'advanced/02-use' });
+});
+
+test('each Unity entrance points to where the C# from outside the Associate course is taught', () => {
+  const { allowed } = checkRealTiers().unity;
+  assert.equal(allowed.length, Object.keys(unityCsharpAllowlist).length);
+  for (const tier of tiers.filter((item) => tierFamily(item) === 'unity')) {
+    const entrance = readFileSync(new URL(`../src/content/docs/${tier.slug}.mdx`, import.meta.url), 'utf8');
+    const used = allowed.filter(({ tiers: where }) => where.includes(tier.slug));
+    assert.ok(used.length > 0, tier.slug);
+    for (const { concept } of used) {
+      const { path } = concepts.find(({ id }) => id === concept).introducedIn;
+      assert.ok(entrance.includes(`](/${path}/`), `${tier.slug}: ${concept} の先に読むページ /${path}/ がありません`);
+    }
+  }
 });
