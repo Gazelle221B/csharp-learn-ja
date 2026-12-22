@@ -1164,6 +1164,8 @@ async function runRetryChecks(browser, site) {
       assert.equal(await box('unity-basics-01-ex1').innerText(), '');
     });
     await check('retry: needing the answer for another exercise of the page brings the way on back', async () => {
+      // Start from a record with nothing left to try again, not even an exercise the site no longer has.
+      await store(page, { 'unity-basics-01-ex1': 'alone' });
       const second = exerciseOf(page, 'unity-basics-01-ex2');
       await second.locator('[data-action="solution"]').click();
       await second.locator('[data-solution]').waitFor();
