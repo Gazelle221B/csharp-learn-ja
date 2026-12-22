@@ -7,6 +7,10 @@ import { conceptRecaps } from '../src/data/concept-recaps.mjs';
 import { concepts } from '../src/data/concepts.mjs';
 import { parseShard, selectTasks, takeShard } from './shard.mjs';
 import { startStaticServer } from './static-server.mjs';
+import { tiers } from '../src/data/tiers.mjs';
+import { buildProgressColumns } from '../src/lib/reading-order.mjs';
+import { seriesName, stepPages, tierFamily } from '../src/lib/tier-model.mjs';
+import { loadEntries } from './check-tiers.mjs';
 
 const shots = process.env.NAV_SCREENSHOTS_DIR || path.join(os.tmpdir(), 'csharp-learn-shots-nav');
 const dist = new URL('../dist/', import.meta.url);
@@ -212,7 +216,7 @@ async function checkMovementLessons(browser, site, width) {
           Promise.all(elements.map(async (image) => {
             image.loading = 'eager';
             await image.decode();
-            return image.alt.trim();
+            return (image.alt.trim() || (image.classList.contains('lesson-preview') ? image.closest('.lesson-body')?.querySelector('.lesson-outcome')?.textContent?.trim() ?? '' : ''));
           })));
         assert.ok(images.length >= 3 && images.length <= 4);
         assert.ok(images.every(Boolean));
@@ -250,7 +254,7 @@ async function checkObjectManagementLessons(browser, site, width) {
           Promise.all(elements.map(async (image) => {
             image.loading = 'eager';
             await image.decode();
-            return image.alt.trim();
+            return (image.alt.trim() || (image.classList.contains('lesson-preview') ? image.closest('.lesson-body')?.querySelector('.lesson-outcome')?.textContent?.trim() ?? '' : ''));
           })));
         if (slug) {
           assert.ok(images.length >= 3 && images.length <= 4);
@@ -309,7 +313,7 @@ async function checkProceduralMeshesLessons(browser, site, width, theme) {
       await preview.scrollIntoViewIfNeeded();
       assert.match(await preview.evaluate(async (image) => {
         await image.decode();
-        return image.alt;
+        return (image.alt.trim() || (image.classList.contains('lesson-preview') ? image.closest('.lesson-body')?.querySelector('.lesson-outcome')?.textContent?.trim() ?? '' : ''));
       }), /正二十面体/);
       await checkMeshDiagrams(page, 'Unity overview', theme);
       await checkVisualHeight(page, width, theme, 'Unity overview');
@@ -335,7 +339,7 @@ async function checkProceduralMeshesLessons(browser, site, width, theme) {
           Promise.all(elements.map(async (image) => {
             image.loading = 'eager';
             await image.decode();
-            return image.alt.trim();
+            return (image.alt.trim() || (image.classList.contains('lesson-preview') ? image.closest('.lesson-body')?.querySelector('.lesson-outcome')?.textContent?.trim() ?? '' : ''));
           })));
         if (slug) assert.ok(images.length >= 3 && images.length <= 4);
         assert.ok(images.every(Boolean));
@@ -376,7 +380,7 @@ async function checkProceduralMeshesLessons(browser, site, width, theme) {
               image.loading = 'eager';
               return image.decode();
             }));
-            return images.map((image) => Boolean(image.alt.trim()));
+            return images.map((image) => Boolean((image.alt.trim() || (image.classList.contains('lesson-preview') ? image.closest('.lesson-body')?.querySelector('.lesson-outcome')?.textContent?.trim() ?? '' : ''))));
           }), proceduralMeshSlugs.map(() => true));
           await noOverflow(page, 'Procedural Meshes lesson map');
         }
@@ -408,7 +412,7 @@ async function checkPseudorandomNoiseLessons(browser, site, width, theme) {
       assert.equal(await progress.innerText(), `0 / ${pseudorandomNoiseSlugs.length} 回済`);
       const preview = card.locator('img');
       await preview.scrollIntoViewIfNeeded();
-      assert.match(await preview.evaluate(async (image) => { await image.decode(); return image.alt; }), /起伏/);
+      assert.match(await preview.evaluate(async (image) => { await image.decode(); return (image.alt.trim() || (image.classList.contains('lesson-preview') ? image.closest('.lesson-body')?.querySelector('.lesson-outcome')?.textContent?.trim() ?? '' : '')); }), /起伏/);
       await noOverflow(page, 'Unity overview with noise series');
       await card.evaluate((entry) => {
         const completed = Object.fromEntries(JSON.parse(entry.dataset.mapMembers).map((id) => [id, true]));
@@ -427,7 +431,7 @@ async function checkPseudorandomNoiseLessons(browser, site, width, theme) {
         assert.equal(response?.status(), 200);
         assert.equal(await page.locator('html').getAttribute('data-theme'), theme);
         const images = await page.locator('main .sl-markdown-content img').evaluateAll(async (items) =>
-          Promise.all(items.map(async (image) => { image.loading = 'eager'; await image.decode(); return image.alt.trim(); })));
+          Promise.all(items.map(async (image) => { image.loading = 'eager'; await image.decode(); return (image.alt.trim() || (image.classList.contains('lesson-preview') ? image.closest('.lesson-body')?.querySelector('.lesson-outcome')?.textContent?.trim() ?? '' : '')); })));
         if (slug) assert.ok(images.length >= 3 && images.length <= 4);
         assert.ok(images.every(Boolean));
         const diagrams = page.locator('main cs-learn-viz');
@@ -715,7 +719,7 @@ async function checkUnitySeries(browser, site, width, theme, series) {
       await page.goto(`${site.url}unity/`);
       assert.equal(await page.locator('html').getAttribute('data-theme'), theme);
       const overviewImages = await page.locator('main .sl-markdown-content img').evaluateAll(async (items) =>
-        Promise.all(items.map(async (image) => { image.loading = 'eager'; await image.decode(); return image.alt.trim(); })));
+        Promise.all(items.map(async (image) => { image.loading = 'eager'; await image.decode(); return (image.alt.trim() || (image.classList.contains('lesson-preview') ? image.closest('.lesson-body')?.querySelector('.lesson-outcome')?.textContent?.trim() ?? '' : '')); })));
       assert.ok(overviewImages.length > 0 && overviewImages.every(Boolean));
       const card = page.locator(`[data-map-lesson="${path}"]`);
       assert.deepEqual(JSON.parse(await card.getAttribute('data-map-members') ?? 'null'),
@@ -725,7 +729,7 @@ async function checkUnitySeries(browser, site, width, theme, series) {
       assert.equal(await progress.innerText(), `0 / ${lessons.length} 回済`);
       const preview = card.locator('img');
       await preview.scrollIntoViewIfNeeded();
-      assert.match(await preview.evaluate(async (image) => { await image.decode(); return image.alt; }), previewAlt);
+      assert.match(await preview.evaluate(async (image) => { await image.decode(); return (image.alt.trim() || (image.classList.contains('lesson-preview') ? image.closest('.lesson-body')?.querySelector('.lesson-outcome')?.textContent?.trim() ?? '' : '')); }), previewAlt);
       await noOverflow(page, `Unity overview with ${label}`);
       for (const diagram of await page.locator('main cs-learn-viz').all()) {
         await diagram.scrollIntoViewIfNeeded();
@@ -757,7 +761,7 @@ async function checkUnitySeries(browser, site, width, theme, series) {
         assert.equal(response?.status(), 200);
         assert.equal(await page.locator('html').getAttribute('data-theme'), theme);
         const images = await page.locator('main .sl-markdown-content img').evaluateAll(async (items) =>
-          Promise.all(items.map(async (image) => { image.loading = 'eager'; await image.decode(); return image.alt.trim(); })));
+          Promise.all(items.map(async (image) => { image.loading = 'eager'; await image.decode(); return (image.alt.trim() || (image.classList.contains('lesson-preview') ? image.closest('.lesson-body')?.querySelector('.lesson-outcome')?.textContent?.trim() ?? '' : '')); })));
         if (slug) assert.ok(images.length >= 3 && images.length <= 4);
         assert.ok(images.every(Boolean));
         const diagrams = page.locator('main cs-learn-viz');
@@ -846,6 +850,63 @@ const tierLines = [
   { id: 'course/week7', text: /エキスパートコースで読んでいる人は、次は発展「.+」へ。$/, href: '/advanced/01-span/' },
 ];
 
+// The Unity courses (optional), read from the content files: every series end but the very last
+// names the next series by its own name and its first lesson, or else the next Unity course.
+const unityTiers = tiers.filter((tier) => tierFamily(tier) === 'unity');
+const { unityLines, lastUnityPage } = (() => {
+  const entries = loadEntries();
+  const columns = buildProgressColumns(entries, ({ id }) => id);
+  const title = new Map(entries.map(({ id, data }) => [id, data.title]));
+  const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const lines = unityTiers.flatMap((tier, tierIndex) => tier.steps.flatMap((step, index) => {
+    const end = stepPages(step, columns).at(-1).id;
+    const following = tier.steps[index + 1];
+    if (following) {
+      const first = stepPages(following, columns)[0].id;
+      const label = `${seriesName(title.get(following.path))}「${title.get(first)}」`;
+      return [{ id: end, text: new RegExp(`${escape(tier.title)}の次: ${escape(label)}$`), href: `/${first}/` }];
+    }
+    const nextTier = unityTiers[tierIndex + 1];
+    return nextTier ? [{ id: end, text: new RegExp(`${escape(tier.title)}の次: ${escape(nextTier.title)}$`), href: `/${nextTier.slug}/` }] : [];
+  }));
+  return { unityLines: lines, lastUnityPage: stepPages(unityTiers.at(-1).steps.at(-1), columns).at(-1).id };
+})();
+
+/**
+ * Each link gets its own spot of at least 48 × 48px: no two boxes overlap, and a touch near the
+ * top or bottom edge of a box lands on that link and not a neighbour (Issue #128 PR 5 review).
+ * @param {import('playwright').Locator} links
+ */
+async function ownTargets(links, label) {
+  const count = await links.count();
+  assert.ok(count > 0, `${label}: no links`);
+  const boxes = [];
+  for (let index = 0; index < count; index += 1) {
+    const found = await links.nth(index).evaluate((element) => {
+      // In the middle of the screen, away from the bar fixed at the top.
+      element.scrollIntoView({ block: 'center', behavior: 'instant' });
+      const box = element.getBoundingClientRect();
+      const x = box.left + box.width / 2;
+      const hit = (y) => document.elementFromPoint(x, y)?.closest('a') === element;
+      return { box: { left: box.left, top: box.top + scrollY, width: box.width, height: box.height },
+        top: hit(box.top + 3), bottom: hit(box.bottom - 3), text: element.textContent.trim() };
+    });
+    assert.ok(found.box.width >= 48 && found.box.height >= 48, `${label} 「${found.text}」 ${found.box.width} x ${found.box.height}`);
+    assert.ok(found.top && found.bottom, `${label} 「${found.text}」: a touch near its edge lands elsewhere`);
+    boxes.push(found);
+  }
+  for (const [index, a] of boxes.entries()) {
+    for (const b of boxes.slice(index + 1)) {
+      const x = Math.min(a.box.left + a.box.width, b.box.left + b.box.width) - Math.max(a.box.left, b.box.left);
+      const y = Math.min(a.box.top + a.box.height, b.box.top + b.box.height) - Math.max(a.box.top, b.box.top);
+      assert.ok(x <= 0.5 || y <= 0.5, `${label}: 「${a.text}」 and 「${b.text}」 overlap by ${x.toFixed(1)} x ${y.toFixed(1)}px`);
+    }
+  }
+}
+
+/** The course entrances whose notes at the end list links in running text. */
+const entranceSlugs = ['associate', 'professional', 'expert', ...unityTiers.map(({ slug }) => slug)];
+
 async function checkTierGuidance(browser, site, width, theme) {
   const prefix = `${width}-${theme}`;
   const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: theme, reducedMotion: 'reduce' });
@@ -891,7 +952,85 @@ async function checkTierGuidance(browser, site, width, theme) {
       await page.waitForLoadState('networkidle');
       await noTicket(page);
     });
-    for (const { id, text, href } of tierLines) {
+    await check(`${prefix} a lesson opened from a Unity course entrance offers the way back to that course`, async () => {
+      for (const tier of unityTiers) {
+        await open(tier.slug, { fresh: true });
+        await noTicket(page);
+        assert.equal((await page.locator('[data-tier-optional]').innerText()).trim(), '任意のコースです。C# の3コースの修了には数えません。');
+        const resume = page.locator('[data-tier-status] [data-tier-next]');
+        const target = new URL(await resume.getAttribute('href'), site.url).pathname;
+        await resume.click();
+        await page.waitForURL((url) => url.pathname === target);
+        await page.locator('[data-return-ticket]').waitFor({ state: 'visible' });
+        assert.equal((await page.locator('[data-return-label]').innerText()).trim(), tier.title);
+        assert.equal(await page.locator('[data-return-link]').getAttribute('title'), `${tier.title}の続きに戻る`);
+        const box = await page.locator('[data-return-link]').boundingBox();
+        assert.ok(box.height >= 48 && box.width >= 48, `${tier.slug} return ticket ${box.width} x ${box.height}`);
+        if (tier === unityTiers[0]) await screenshot(page, `${prefix}-unity-tier-return-ticket`);
+        else await noOverflow(page, `${prefix} ${tier.slug} return ticket`);
+        await page.locator('[data-return-link]').click();
+        await page.waitForURL((url) => url.pathname.endsWith(`/${tier.slug}/`));
+        await noTicket(page);
+      }
+    });
+    await check(`${prefix} the Unity overview starts with one line to the three Unity courses`, async () => {
+      await open('unity', { fresh: true });
+      const line = page.locator('[data-unity-tiers-line]');
+      assert.match(await line.innerText(), /3段で進む任意のコース/);
+      assert.ok(await line.evaluate((element) => !element.previousElementSibling), 'the line comes first in the body');
+      const links = line.locator('a');
+      assert.deepEqual(await links.evaluateAll((items) => items.map((item) => new URL(item.href).pathname.split('/').filter(Boolean).at(-1))),
+        unityTiers.map(({ slug }) => slug));
+      await ownTargets(links, `${prefix} Unity overview line`);
+      // A real tap just above the bottom edge of each link opens that link's course.
+      for (const tier of unityTiers) {
+        const link = line.locator(`a[href$="/${tier.slug}/"]`);
+        await link.scrollIntoViewIfNeeded();
+        const box = await link.boundingBox();
+        await page.mouse.click(box.x + box.width / 2, box.y + box.height - 3);
+        await page.waitForURL((url) => url.pathname.endsWith(`/${tier.slug}/`));
+        await page.goBack({ waitUntil: 'networkidle' });
+        await page.waitForURL((url) => url.pathname.endsWith('/unity/'));
+      }
+      await noOverflow(page, `${prefix} unity overview`);
+    });
+    await check(`${prefix} each link in the notes of a course entrance has its own 48px spot`, async () => {
+      for (const slug of entranceSlugs) {
+        await open(slug);
+        const notes = page.locator('.sl-markdown-content .tier-links');
+        assert.equal(await notes.count(), 1, `${slug} notes`);
+        // The Unity courses fold away the C# that is new on the way; it opens with the keyboard.
+        const folded = notes.locator('details');
+        assert.equal(await folded.count(), slug.startsWith('unity-') ? 1 : 0, `${slug} folded notes`);
+        if (await folded.count()) {
+          assert.equal(await folded.getAttribute('open'), null, `${slug} starts folded`);
+          const summary = folded.locator('summary');
+          assert.ok((await summary.boundingBox()).height >= 48, `${slug} summary`);
+          await summary.focus();
+          await page.keyboard.press('Enter');
+          await folded.locator('a').first().waitFor({ state: 'visible' });
+        }
+        await ownTargets(notes.locator('a'), `${prefix} ${slug} notes`);
+        await noOverflow(page, `${prefix} ${slug} notes`);
+      }
+      await screenshot(page, `${prefix}-tier-notes-${entranceSlugs.at(-1)}`);
+    });
+    await check(`${prefix} the cards on a Unity course entrance say what each picture shows only once`, async () => {
+      for (const slug of [...unityTiers.map(({ slug }) => slug), 'unity']) {
+        await open(slug);
+        const cards = await page.locator('.sl-markdown-content img.lesson-preview').evaluateAll((images) => images.map((image) => ({
+          alt: image.getAttribute('alt'),
+          outcome: image.closest('.lesson-body')?.querySelector('.lesson-outcome')?.textContent?.trim() ?? '',
+        })));
+        assert.ok(cards.length > 0, `${slug} cards`);
+        for (const { alt, outcome } of cards) {
+          if (outcome) assert.equal(alt, '', `${slug}: the picture repeats 「${outcome}」`);
+          else assert.ok(alt?.trim(), `${slug}: a picture with no text after it needs alt text`);
+        }
+      }
+    });
+    assert.equal(unityLines.length, 14);
+    for (const { id, text, href } of [...tierLines, ...unityLines]) {
       await check(`${prefix} ${id} tells course readers where to go next`, async () => {
         await open(id, { fresh: true });
         const lines = page.locator('[data-checkpoint] [data-tier-next-step]');
@@ -932,7 +1071,8 @@ async function checkTierGuidance(browser, site, width, theme) {
     });
     await check(`${prefix} lessons inside a path and the last page of the last course have no course line`, async () => {
       // The last two still show the box itself: only the course line is left out.
-      for (const id of ['get-started/06-operators', 'simulation', 'course/week5', 'missing-semester/12-beyond-code']) {
+      for (const id of ['get-started/06-operators', 'simulation', 'course/week5', 'missing-semester/12-beyond-code',
+        'unity/basics/01-game-objects-and-scripts', lastUnityPage]) {
         await open(id);
         assert.equal(await page.locator('[data-tier-next-step]').count(), 0, id);
       }

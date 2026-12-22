@@ -16,7 +16,7 @@ function stepTarget(step, columns, titleOf) {
   // A title that already has 「」 in it is put in 『』, so the two kinds of quote do not run together.
   const title = titleOf(first.id);
   const quoted = title.includes('「') ? `『${title}』` : `「${title}」`;
-  return { id: first.id, label: `${'path' in step ? stepTitle(step) : step.title}${quoted}` };
+  return { id: first.id, label: `${stepTitle(step, titleOf)}${quoted}` };
 }
 
 /**

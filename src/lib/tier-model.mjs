@@ -34,15 +34,34 @@ export function stepPages(step, columns) {
   return step.pages.map((id) => all.find((page) => page.id === id) ?? { id });
 }
 
-/** @param {TierStep} step */
-export function stepTitle(step) {
-  if ('title' in step) return step.title;
-  return paths.find(({ slug }) => slug === step.path)?.title ?? step.path;
+/**
+ * The name of a Unity series, read from the title of its overview page:
+ * 「Movement シリーズ（概要）」 gives 「Movement」.
+ * @param {string} title
+ */
+export function seriesName(title) {
+  return title.replace(/\s*シリーズ\s*[（(]概要[）)]\s*$/, '').trim() || title;
 }
 
-/** @param {Tier} tier @param {ProgressColumns} columns */
-export function tierSteps(tier, columns) {
-  return tier.steps.map((step) => ({ step, title: stepTitle(step), pages: stepPages(step, columns) }));
+/**
+ * A step's name. A borrowed step has its own title, and a path step the path's title. A Unity
+ * series is not a path, so its name comes from its overview page when `titleOf` can read it.
+ * @param {TierStep} step @param {(id: string) => string | undefined} [titleOf]
+ */
+export function stepTitle(step, titleOf) {
+  if ('title' in step) return step.title;
+  const path = paths.find(({ slug }) => slug === step.path)?.title;
+  if (path) return path;
+  const overview = titleOf?.(step.path);
+  return overview && overview !== step.path ? seriesName(overview) : step.path;
+}
+
+/**
+ * @param {Tier} tier @param {ProgressColumns} columns
+ * @param {(id: string) => string | undefined} [titleOf] reads a Unity series name from its overview page
+ */
+export function tierSteps(tier, columns, titleOf) {
+  return tier.steps.map((step) => ({ step, title: stepTitle(step, titleOf), pages: stepPages(step, columns) }));
 }
 
 /** @param {Tier} tier @param {ProgressColumns} columns @returns {ProgressPage[]} */
@@ -143,4 +162,14 @@ export function validateTiers(list, columns) {
     }
   }
   return errors;
+}
+
+/**
+ * The short note beside a link to an optional course. Before any lesson of it is done, the note
+ * says how big the course is: 「30 回・約 41 時間」. From the first lesson done, it says how far
+ * the reader has come: 「1 / 30 回」.
+ * @param {{ done: number, total: number }} state @param {number} minutes
+ */
+export function tierLinkNote({ done, total }, minutes) {
+  return done > 0 ? `${done} / ${total} 回` : `${total} 回・約 ${Math.round(minutes / 60)} 時間`;
 }

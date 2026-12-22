@@ -1,0 +1,57 @@
+---
+title: Unity プロフェッショナルコース
+description: Unity アソシエイトコースを終えた人向けの、任意のコースです。形と模様をコードで作り、遊べる小さなゲームを1本ずつ仕上げます。
+prev: false
+next: false
+tldr:
+  - '🎯 形と模様をコードで作り、小さなゲームを仕上げられる!'
+  - '💡 Unity の5つのシリーズを、サイドバーと同じ順に進む'
+  - '⚠️ 先に Unity アソシエイトコースを終えておこう'
+---
+import { PathLessonMap, TierStatus } from '../../components';
+import ConceptDiagram from '../../components/ConceptDiagram.astro';
+import { tierRoadmap } from '../../lib/tier-roadmap.mjs';
+import { flow } from '../../viz/unity/noise-lesson-steps';
+
+Unity アソシエイトコースを終えた人向けのコースです。Unity の5つのシリーズを、サイドバーと同じ順に5つの段に並べました。
+
+終えると、点と三角形をつないで格子や球をコードで作り、乱数で模様や起伏を付けられます。球を打ち返すゲームや、塔で敵を迎え撃つゲームなど、遊べる小さなゲームを1本ずつ仕上げられます。
+
+<ConceptDiagram diagram={tierRoadmap('unity-professional')} />
+
+<TierStatus tier="unity-professional" />
+
+## 進む順番
+
+<PathLessonMap tier="unity-professional" />
+
+## 修了の決まり
+
+- 全ての回で「このモジュールを完了にする」を押すと修了です。サイドバーの ✓ と同じ数え方で、知識チェックの点数は数えません。
+- 修了の印は保存しません。開くたびに数え直すので、回が増えたときは修了の表示が消え、追加された回を完了すると、再び修了になります。記録は消えません。
+- このコースの修了と C# の3コースの修了は、互いに影響しません。
+
+## 前提とほかの教材
+
+<ConceptDiagram diagram={flow("Unity プロフェッショナルコースで使う C# は、ほとんどがアソシエイトコースで学ぶ書き方です。発展で学ぶものは、使う回の前に読めば足ります。", [
+  [['C# アソシエイトコース', 'ほとんどの書き方'], ['C# の発展', '必要な回の前に読む']],
+  [['Unity プロフェッショナルコース', '両方を使って作る']],
+])} />
+
+<div class="tier-links">
+
+- 前提は [Unity アソシエイトコース](/unity-associate/)です。順番の決まりはないので、どの回からでも開けます。
+- 使う C# は、ほとんどが C# の[アソシエイトコース](/associate/)の範囲です。途中で初めて使う書き方もあります。今すぐ覚えなくても、その回の前に読めば足ります。
+- Unity Hub と Unity 6 を使い、新しい作品は **Universal 3D** のひな型から作ります。Unity アソシエイトコースと同じです。
+- あわせて読む: [Unity のトラブルを解く](/unity-studio/)。入力の取りこぼしや画面のずれを手元の Unity で再現し、原因の探し方を学びます。修了には数えません。
+
+<details>
+<summary>途中で初めて使う書き方と、先に読むところ</summary>
+
+- Procedural Meshes の第1回から: `StructLayout`(まとめた値を、書いた順に並べる印)。その回でも短く説明します。先に読む: [構造体の並べ方を選ぶ](/advanced/12-memory-cleanup/#structlayout--構造体の並べ方を選ぶ)。
+- Prototypes の第5回: `Span<T>`・`ReadOnlySpan<T>`(配列の一部を、写しを作らずに指す窓)と `stackalloc`(メソッドの間だけ使う小さな作業場所)。先に読む: [元の配列を指す窓](/advanced/01-span/#最小の例--元の配列を指す窓)から「その場で終わる小さな作業場所」まで。
+- Tower Defense の第6回の完成コード: `#if`(条件に合うときだけ使う行の印)。先に読む: [`#define` と `#if`](/advanced/11-project-structure/#define-と-if)。
+
+</details>
+
+</div>

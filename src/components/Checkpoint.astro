@@ -5,15 +5,12 @@ import { checkpointNotes } from '../data/checkpoints.mjs';
 import { getProgressColumns } from '../lib/progress-pages';
 import { pageHref } from '../lib/page-href';
 import { tierGuidance } from '../lib/tier-guidance.mjs';
-import { tiers } from '../data/tiers.mjs';
-import { tierFamily } from '../lib/tier-model.mjs';
 
 const { id } = Astro.locals.starlightRoute.entry;
 const lines = checkpointNotes[id]?.filter((line) => line.trim());
 const titles = new Map((await getCollection('docs')).map((entry) => [entry.id, entry.data.title]));
-// Only the C# courses speak here for now; the Unity courses get their line with their entrance pages.
-const csharpTiers = tiers.filter((tier) => tierFamily(tier) === 'csharp');
-const guidance = tierGuidance(id, await getProgressColumns(), (page) => titles.get(page) ?? page, csharpTiers);
+// Both families speak here: a page belongs to one course only, and the next course is always of the same family.
+const guidance = tierGuidance(id, await getProgressColumns(), (page) => titles.get(page) ?? page);
 ---
 <section class="learn-panel map-checkpoint" id="learning-checkpoint" data-checkpoint data-ai-exclude aria-labelledby="learning-checkpoint-title">
   <h2 id="learning-checkpoint-title"><span aria-hidden="true">🧠</span> ここまでの整理</h2>

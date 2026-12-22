@@ -5,12 +5,16 @@ import { problemId } from '../lib/course';
 import PageProgress from './PageProgress.astro';
 import NavStumble from './NavStumble.astro';
 import { getNavigationData } from '../../tools/navigation-data.mjs';
+import { tiers } from '../data/tiers.mjs';
+import { tierFamily } from '../lib/tier-model.mjs';
 
 const { entry } = Astro.locals.starlightRoute;
 const moduleInfo = entry.data.module;
 const problem = entry.data.problem;
 const tldr = entry.data.tldr;
 const stumble = getNavigationData().byPage.get(entry.id)?.stumble ?? [];
+// The entrance of a Unity course says first that the course is optional (Issue #128).
+const optionalTier = tiers.some((tier) => tier.slug === entry.id && tierFamily(tier) !== 'csharp');
 const renderInline = (text: string) =>
   micromark(text).trim().replace(/^<p>([\s\S]*)<\/p>$/, '$1');
 ---
@@ -19,6 +23,7 @@ const renderInline = (text: string) =>
 ) : (
   <Fragment>
     <DefaultPageTitle />
+    {optionalTier && <p class="tier-optional" data-tier-optional>任意のコースです。C# の3コースの修了には数えません。</p>}
     {!tldr?.length && <NavStumble items={stumble} />}
     <PageProgress />
   </Fragment>
@@ -67,4 +72,10 @@ const renderInline = (text: string) =>
   }
   .module-overview summary span { margin-inline-end: .5rem; color: var(--learn-muted); font-weight: 400; }
   .module-overview summary:hover { text-decoration: underline; }
+  .tier-optional {
+    margin-block: .5rem 0;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.7;
+  }
 </style>

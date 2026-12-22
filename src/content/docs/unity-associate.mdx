@@ -1,0 +1,58 @@
+---
+title: Unity アソシエイトコース
+description: C# のアソシエイトコースを終えた人向けの、任意のコースです。Unity 6 で物を置いてスクリプトで動かし、球を操作し、作った物を保存して場面を切り替えます。
+prev: false
+next: false
+tldr:
+  - '🎯 物を置いて動かし、作った物を保存できるようになる!'
+  - '💡 Unity の3つのシリーズを、サイドバーと同じ順に進む'
+  - '⚠️ 先に C# のアソシエイトコースを終え、Unity 6 を用意しよう'
+---
+import { PathLessonMap, TierStatus } from '../../components';
+import ConceptDiagram from '../../components/ConceptDiagram.astro';
+import { tierRoadmap } from '../../lib/tier-roadmap.mjs';
+import { flow } from '../../viz/unity/noise-lesson-steps';
+
+Unity 6 で作りながら進むコースです。Unity の3つのシリーズを、サイドバーと同じ順に3つの段に並べました。
+
+終えると、ゲームの中に物を置き、C# のコード(スクリプト)で動かせます。手元の操作で球を転がし、作った物を保存して読み戻し、場面を切り替えられます。
+
+<ConceptDiagram diagram={tierRoadmap('unity-associate')} />
+
+<TierStatus tier="unity-associate" />
+
+## 進む順番
+
+<PathLessonMap tier="unity-associate" />
+
+## 修了の決まり
+
+- 全ての回で「このモジュールを完了にする」を押すと修了です。サイドバーの ✓ と同じ数え方で、知識チェックの点数は数えません。
+- 修了の印は保存しません。開くたびに数え直すので、回が増えたときは修了の表示が消え、追加された回を完了すると、再び修了になります。記録は消えません。
+- このコースの修了と C# の3コースの修了は、互いに影響しません。
+
+## 前提とほかの教材
+
+<ConceptDiagram diagram={flow("Unity アソシエイトコースで使う C# は、ほとんどがアソシエイトコースで学ぶ書き方です。発展で学ぶものは、使う回の前に読めば足ります。", [
+  [['C# アソシエイトコース', 'ほとんどの書き方'], ['C# の発展', '必要な回の前に読む']],
+  [['Unity アソシエイトコース', '両方を使って作る']],
+])} />
+
+<div class="tier-links">
+
+- 前提は C# の[アソシエイトコース](/associate/)です。順番の決まりはないので、どの回からでも開けます。
+- 使う C# は、ほとんどがアソシエイトコースの範囲です。途中で初めて使う書き方もあります。今すぐ覚えなくても、その回の前に読めば足ります。
+- 手元のパソコンに [Unity Hub](https://unity.com/download) と Unity 6(6000.0 LTS 以降)が要ります。
+- 新しい作品は、Unity Hub で選ぶひな型(テンプレート)のうち **Universal 3D** から作ります。用意の仕方は [Unity で学ぶ C#](/unity/) にあります。
+- あわせて読む: [ゲームに使うベクトルと図形](/geometry/)と[ゲームプログラミングのパターン](/game-patterns/)。どちらもブラウザで試せて、修了には数えません。
+
+<details>
+<summary>途中で初めて使う書き方と、先に読むところ</summary>
+
+- Basics の第1回から: `DateTime`(今の日付と時刻)。その回の中で説明します。詳しく知りたいときは[変更できないコレクションと文字・日時](/advanced/06-immutable-text-and-time/)。
+- Basics の第2回から: `#if`(条件に合うときだけ使う行の印)。シェーダー(絵の描き方を書くコード)に出てきます。先に読む: [`#define` と `#if`](/advanced/11-project-structure/#define-と-if)。
+- Object Management の第1回の演習: `BitConverter`(数を小さな数の並びに直す道具)。先に読む: [値と長さを確かめる](/advanced/04-unsafe-and-interop/#まず-c-の範囲で値と長さを確かめる)。読むのはこの節だけで足ります。
+
+</details>
+
+</div>

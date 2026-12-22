@@ -60,17 +60,14 @@ test('pages outside every course get no line', () => {
 test('the real courses: every path ends with a line, borrowed lectures speak to their course, the last page is quiet', async () => {
   const { loadEntries } = await import('../../tools/check-tiers.mjs');
   const { buildProgressColumns } = await import('./reading-order.mjs');
-  const { tiers: allTiers } = await import('../data/tiers.mjs');
-  const { stepPages, tierFamily } = await import('./tier-model.mjs');
-  // The Checkpoint passes only the C# courses for now, so the Unity pages get no line yet.
-  const tiers = allTiers.filter((tier) => tierFamily(tier) === 'csharp');
+  const { tiers } = await import('../data/tiers.mjs');
+  const { stepPages } = await import('./tier-model.mjs');
   const entries = loadEntries();
   const real = buildProgressColumns(entries, ({ id }) => id);
   const ids = new Set(entries.map(({ id }) => id));
   const names = new Map(entries.map(({ id, data }) => [id, data.title]));
   const name = (/** @type {string} */ id) => names.get(id) ?? id;
   const found = (/** @type {string} */ id) => tierGuidance(id, real, name, tiers);
-  for (const { id } of real.unity) assert.equal(found(id), undefined, id);
   const steps = tiers.flatMap((tier) => tier.steps);
   for (const step of steps.filter((item) => 'path' in item)) {
     const pages = stepPages(step, real);
@@ -90,8 +87,25 @@ test('the real courses: every path ends with a line, borrowed lectures speak to 
   assert.equal(text['missing-semester/12-beyond-code'], undefined);
   // No label runs two opening quotes together, even when the lesson title has its own 「」.
   for (const [id, guidance] of lines) assert.doesNotMatch(guidance.target.label, /「「|」」/, id);
-  // A line at the end of every path step but the very last, and on every borrowed lecture.
-  const pathEnds = steps.filter((item) => 'path' in item).map((step) => stepPages(step, real).at(-1)?.id);
+  // The Unity courses: a series end names the next series by its own name, the last series of a
+  // course names the next Unity course, and the very last Unity page is quiet.
+  const seriesEnd = (/** @type {string} */ path) => text[stepPages({ path }, real).at(-1)?.id ?? ''];
+  const seriesStart = (/** @type {string} */ path) => name(stepPages({ path }, real)[0].id);
+  assert.equal(seriesEnd('unity/basics'), `Unity アソシエイトコースの次: Movement「${seriesStart('unity/movement')}」`);
+  assert.equal(seriesEnd('unity/object-management'), 'Unity アソシエイトコースの次: Unity プロフェッショナルコース');
+  assert.equal(seriesEnd('unity/procedural-meshes'), `Unity プロフェッショナルコースの次: 疑似乱数ノイズ「${seriesStart('unity/pseudorandom-noise')}」`);
+  assert.equal(seriesEnd('unity/tower-defense'), 'Unity プロフェッショナルコースの次: Unity エキスパートコース');
+  assert.equal(seriesEnd('unity/flow'), `Unity エキスパートコースの次: Custom SRP「${seriesStart('unity/custom-srp')}」`);
+  assert.equal(seriesEnd('unity/advanced-rendering'), undefined);
+  for (const [id, guidance] of lines) {
+    // A Unity series is named by its name, never by its page id.
+    assert.doesNotMatch(guidance.target.label, /unity\//, id);
+  }
+  // A line at the end of every path step but the last of each family, and on every borrowed lecture.
+  const ends = (/** @type {string} */ family) => tiers.filter((tier) => (tier.family ?? 'csharp') === family)
+    .flatMap((tier) => tier.steps).filter((item) => 'path' in item)
+    .map((step) => stepPages(step, real).at(-1)?.id).slice(0, -1);
   const borrowed = steps.flatMap((item) => ('pages' in item ? item.pages : []));
-  assert.deepEqual(lines.map(([id]) => id).sort(), [...pathEnds.slice(0, -1), ...borrowed].sort());
+  assert.equal(ends('unity').length, 14);
+  assert.deepEqual(lines.map(([id]) => id).sort(), [...ends('csharp'), ...ends('unity'), ...borrowed].sort());
 });

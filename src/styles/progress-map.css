@@ -245,6 +245,24 @@ html:has(.map-dialog[open]) { overflow: hidden; }
   }
 }
 
+/* Links in running text that each get their own 48 × 48px target (Issue #128 PR 5).
+   No negative margin: the line grows instead, so two links never share a spot, even when the
+   text wraps. Used by the course entrances' notes and the line at the top of /unity/. */
+.sl-markdown-content .tier-links a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 48px;
+  min-inline-size: 48px;
+  padding-inline: .125rem;
+  box-sizing: border-box;
+  vertical-align: middle;
+  text-underline-offset: .18em;
+}
+/* A little under the 42 characters a line may hold: fonts differ in width between systems. */
+.sl-markdown-content .tier-links li { max-inline-size: 38em; }
+.sl-markdown-content .tier-links li + li { margin-block-start: .25rem; }
+.sl-markdown-content .tier-links summary { display: flex; align-items: center; min-block-size: 48px; }
+
 /* Each line already starts with an emoji, so a bullet would be a second marker. */
 .checkpoint-notes { list-style: none; padding-inline-start: 0; }
 .checkpoint-notes li + li { margin-block-start: .35rem; }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { stepTitle, tierFamily, tierNextStep, tierPages, tierState, tierSteps, validateTiers } from './tier-model.mjs';
+import { seriesName, stepTitle, tierFamily, tierLinkNote, tierNextStep, tierPages, tierState, tierSteps, validateTiers } from './tier-model.mjs';
 
 /** @type {import('./reading-order.mjs').ProgressColumns} */
 const columns = {
@@ -143,4 +143,27 @@ test('a borrowed step takes only pages whose completion is saved under modules',
   assert.deepEqual(validateTiers(borrowsProblem, columns), [
     'a / 課題を借りる: 完了を modules で記録する回ではありません: course/week4/problem',
   ]);
+});
+
+test('a Unity series is named by its overview page, never by its page id', () => {
+  assert.equal(seriesName('Movement シリーズ（概要）'), 'Movement');
+  assert.equal(seriesName('疑似乱数ノイズ シリーズ（概要）'), '疑似乱数ノイズ');
+  assert.equal(seriesName('Hex Map シリーズ(概要)'), 'Hex Map');
+  assert.equal(seriesName('Movement'), 'Movement');
+  const titles = { 'unity/basics': 'Basics シリーズ（概要）' };
+  const titleOf = (/** @type {string} */ id) => titles[/** @type {keyof typeof titles} */ (id)];
+  assert.equal(stepTitle({ path: 'unity/basics' }, titleOf), 'Basics');
+  // A path keeps the path's title, a borrowed step its own title, and an unknown series its id.
+  assert.equal(stepTitle({ path: 'get-started' }, titleOf), 'はじめての C#');
+  assert.equal(stepTitle({ title: '道具の回', pages: [] }, titleOf), '道具の回');
+  assert.equal(stepTitle({ path: 'unity/movement' }, titleOf), 'unity/movement');
+  assert.equal(stepTitle({ path: 'unity/movement' }, (id) => id), 'unity/movement');
+  assert.deepEqual(tierSteps(list[2], columns, titleOf).map(({ title }) => title), ['Basics']);
+});
+
+test('the note beside an optional course gives its size before the start, and how far the reader has come after', () => {
+  assert.equal(tierLinkNote({ done: 0, total: 30 }, 2435), '30 回・約 41 時間');
+  assert.equal(tierLinkNote({ done: 0, total: 84 }, 10590), '84 回・約 177 時間');
+  assert.equal(tierLinkNote({ done: 1, total: 30 }, 2435), '1 / 30 回');
+  assert.equal(tierLinkNote({ done: 30, total: 30 }, 2435), '30 / 30 回');
 });

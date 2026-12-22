@@ -28,7 +28,7 @@ const bands = rows.map((nodes, index) => {
     {bands.map(({ nodes, links, destinations }) => (
       <>
         <div class="diagram-row" style={{ '--diagram-columns': nodes.length }}>
-          {nodes.map(({ label, detail, code, tone = 'neutral' }) => (
+          {nodes.map(({ label, detail, code, tone = 'neutral', spacer }) => spacer ? <div class="diagram-spacer" aria-hidden="true" /> : (
             <div class="diagram-node" style={{ '--diagram-tone': palette[tone === 'danger' ? 'warning' : tone] }}>
               <strong>{label}</strong>
               {detail !== undefined && (code
