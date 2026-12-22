@@ -163,16 +163,17 @@ function displayDir(dir) {
 function privacyProblems(text) {
   const problems = [];
   const user = os.userInfo().username;
-  if (user && user.length > 2 && text.toLowerCase().includes(user.toLowerCase())) problems.push(`ユーザー名 ${user}`);
+  if (user && user.length > 2 && text.toLowerCase().includes(user.toLowerCase())) problems.push('ユーザー名');
   const homedir = os.homedir().replaceAll('\\', '/');
   if (text.replaceAll('\\', '/').includes(homedir)) problems.push('ホームフォルダの場所');
   return problems;
 }
 
-/** 出力を画面に出す前に、ユーザー名を伏せます。 */
-function hideUser(text) {
-  const user = os.userInfo().username;
-  return user.length > 2 ? text.replace(new RegExp(user.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), '(ユーザー名)') : text;
+/** 画面に出す前に、ユーザー名とホームフォルダの名前を伏せます。照合が済んだあとの値にだけ使います。 */
+function hideUser(value) {
+  if (typeof value !== 'string') return value;
+  return [os.userInfo().username, path.basename(os.homedir())].filter((name) => name.length > 2)
+    .reduce((text, name) => text.replace(new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), '(ユーザー名)'), value);
 }
 
 /**
@@ -207,15 +208,15 @@ function replayLocal(id, session, context) {
   const pathValue = session.git && context.git !== '/usr/bin' ? `${context.path}:${context.git}` : context.path;
   writeFileSync(path.join(sandboxHost, 'run.sh'), script(session, pathValue));
   const result = run(bash, ['--norc', '--noprofile', `${sandboxPosix}/run.sh`], { timeout: 10 * 60_000 });
-  if (result.status !== 0) throw new Error(`${id}: 記録用スクリプトが失敗しました。\n${result.stderr}`);
+  if (result.status !== 0) throw new Error(`${id}: 記録用スクリプトが失敗しました。\n${hideUser(result.stderr)}`);
   const hostForm = sandboxHost.replaceAll('\\', '/');
   const steps = session.steps.map((_, index) => {
     const read = (suffix = '') => readFileSync(path.join(sandboxHost, 'out', `${index}${suffix}`), 'utf8');
     const out = normalize(read(), hostForm);
     const problems = privacyProblems(out);
     if (problems.length && values.record) throw new Error(`${id} の手順 ${index + 1} の出力に個人の情報があります: ${problems.join('、')}`);
-    // 照合では止めずに、名前だけを伏せて記録との違いとして見せる。失敗の本当の理由が分かり、残りの例も確かめられる。
-    return { dir: displayDir(normalize(read('.dir'), hostForm).trim()), out: hideUser(out), status: Number(read('.status').trim()) };
+    // 照合では止めずに、記録との違いとして見せる(名前は画面に出すときに伏せる)。失敗の本当の理由が分かり、残りの例も確かめられる。
+    return { dir: displayDir(normalize(read('.dir'), hostForm).trim()), out, status: Number(read('.status').trim()) };
   });
   rmSync(sandboxHost, { recursive: true, force: true });
   return steps;
@@ -308,7 +309,7 @@ function main() {
       for (const key of ['dir', 'out', 'status']) {
         const same = key === 'out' ? mask(step.out, step.vary) === mask(got.out, step.vary) : step[key] === got[key];
         if (!same) {
-          failures.push(`${id} #${index + 1} $ ${step.cmd}\n  ${key} 記録: ${JSON.stringify(step[key])}\n  ${key} 実行: ${JSON.stringify(got[key])}`);
+          failures.push(`${id} #${index + 1} $ ${step.cmd}\n  ${key} 記録: ${JSON.stringify(step[key])}\n  ${key} 実行: ${JSON.stringify(hideUser(got[key]))}`);
         }
       }
     });
