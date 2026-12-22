@@ -11,7 +11,8 @@ permissions:
 
 concurrency:
   group: pages-${{ github.ref }}
-  # A newer push to a pull request replaces the old run; main always finishes and deploys.
+  # A newer push to a pull request replaces the running check. On main a running deploy always
+  # finishes; of the runs still waiting only the newest is kept, and it contains the others.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -24,6 +25,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs:
+      # Named per attempt: deploy-pages stops if "Re-run all jobs" leaves two artifacts with one name.
+      site: github-pages-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -45,7 +49,10 @@ jobs:
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
+          name: github-pages-${{ github.run_attempt }}
           path: dist
+          # Long enough to re-run only the failed jobs a few days later.
+          retention-days: 7
 
   # Checks that need the sources and the .NET SDK, not the built site.
   test:
@@ -134,7 +141,7 @@ jobs:
       - name: Download the built site
         uses: actions/download-artifact@v4
         with:
-          name: github-pages
+          name: ${{ needs.build.outputs.site }}
           path: site-artifact
       - name: Unpack the built site
         run: |
@@ -152,6 +159,7 @@ jobs:
         with:
           name: readability
           path: reports/readability.json
+          overwrite: true
           retention-days: 14
 
   deploy:
@@ -168,3 +176,5 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: ${{ needs.build.outputs.site }}
