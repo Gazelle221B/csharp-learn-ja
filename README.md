@@ -18,6 +18,8 @@ PC・タブレット・スマホのどれでも読めて、その場でコード
 
 Node.js の下限は `package.json` の `engines` を参照してください。C# の実行検証には .NET 10 SDK、ブラウザでの検証には Playwright の Chromium と公開用にビルドしたランナーを使います。環境の準備とコマンドの順番は [Pages のワークフロー](.github/workflows/deploy.yml) にそろえます。
 
+変更を作ってから公開するまでの流れと、手元で回す検査の選び方は [進め方](docs/WORKFLOW.md) にあります。
+
 - `npm test` で学習データ、進捗、復習、図解、検査ツールの単体テストを実行します。
 - `npm run verify` でコードと期待出力を、`npm run verify:database` で SQL の例を確かめます。
 - `npm run build` 後に `npm run verify:study` と `npm run verify:review` で学習の操作を再現します。
