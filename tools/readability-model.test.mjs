@@ -357,7 +357,8 @@ test('全体検査は地図の部品のみを除き、既知のページに必�
 });
 
 test('代表ページと見る条件が減っていない', () => {
-  assert.ok(pages.length >= 6 && pages.length <= 9);
+  assert.ok(pages.length >= 6 && pages.length <= 10);
+  assert.ok(pages.some(({ route }) => route === 'unity-associate/'), 'Unity 版コースの入口も見る');
   assert.ok(pages.every(({ targets }) => targets.length));
   assert.ok(pages.filter(({ body }) => body).length >= 4);
   assert.deepEqual([...new Set(variants.map(({ width }) => width))], [320, 375, 768, 1280]);
