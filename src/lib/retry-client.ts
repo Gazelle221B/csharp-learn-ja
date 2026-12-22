@@ -32,6 +32,9 @@ export function onRetryChange(update: () => void) {
   window.addEventListener('online', update);
 }
 
+/** Closes the way on that this page shows now: only the exercise solved last offers one. */
+let closeShown: (() => void) | undefined;
+
 /** The way on, shown under an exercise once the reader wrote it alone after first needing the answer. */
 export function mountRetryNext(box: HTMLElement, id: string, leaveTo: () => HTMLElement) {
   let neededAnswer = false;
@@ -39,6 +42,10 @@ export function mountRetryNext(box: HTMLElement, id: string, leaveTo: () => HTML
   const text = document.createElement('p');
   const link = document.createElement('a');
   link.className = 'learn-button';
+  link.addEventListener('click', () => {
+    // The address already names that exercise, so the browser will not report a move there.
+    if (link.href === location.href) window.dispatchEvent(new HashChangeEvent('hashchange'));
+  });
 
   const update = async () => {
     const retry = wroteAlone ? await findRetry(id) : undefined;
@@ -47,11 +54,18 @@ export function mountRetryNext(box: HTMLElement, id: string, leaveTo: () => HTML
       box.replaceChildren();
       return;
     }
-    text.textContent = `もう一度、自分で書く演習は、あと ${retry.count} 問です。`;
+    const left = `もう一度、自分で書く演習は、あと ${retry.count} 問です。`;
+    const next = `次の1問へ: ${retry.next.title}`;
+    // Screen readers may read a status again whenever it is written, even with the same words.
+    if (text.textContent !== left) text.textContent = left;
+    if (link.textContent !== next) link.textContent = next;
     link.href = retry.href;
-    link.textContent = `次の1問へ: ${retry.next.title}`;
     // Putting the same link in again would take the focus from it.
     if (!link.isConnected) box.replaceChildren(text, link);
+  };
+  const close = () => {
+    wroteAlone = false;
+    void update();
   };
   onRetryChange(() => { void update(); });
   onProgressReset(() => {
@@ -63,6 +77,8 @@ export function mountRetryNext(box: HTMLElement, id: string, leaveTo: () => HTML
     helped() { neededAnswer = true; },
     alone() {
       if (!neededAnswer) return;
+      if (closeShown !== close) closeShown?.();
+      closeShown = close;
       wroteAlone = true;
       void update();
     },

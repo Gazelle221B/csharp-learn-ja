@@ -382,7 +382,8 @@ class CodePlayground extends HTMLElement {
               } catch { /* Keep the best result for this page. */ }
             }
             updateProgress();
-            if (result === 'alone') retry?.alone();
+            // Unsaved, the record still counts this exercise, so its way on would disagree with the home page.
+            if (result === 'alone' && !unsavedMode) retry?.alone();
             const message = result === 'helped' ? '✓ 正解（見本を見て書けた）' : '✓ 正解';
             announce(message + (unsavedMode ? '（進捗を保存できませんでした）' : ''));
           } else {

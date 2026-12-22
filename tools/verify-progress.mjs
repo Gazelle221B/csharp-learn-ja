@@ -1146,11 +1146,44 @@ async function runRetryChecks(browser, site) {
       await next.locator('[data-action="reset"]').click();
       await solve(page, 'gs-05-ex3', `${strings}/ex3.cs`, '✓ 正解');
       await box('gs-05-ex3').locator('a').waitFor();
-      // The box of the exercise solved before follows too.
-      for (const id of ['gs-05-ex3', 'gs-05-ex4']) {
-        await box(id).filter({ hasText: `あと 1 問です。` }).waitFor();
-        assert.equal(await box(id).locator('a').innerText(), `次の1問へ: ${titleOf('unity-basics-01-ex1')}`);
-      }
+      await box('gs-05-ex3').filter({ hasText: `あと 1 問です。` }).waitFor();
+      assert.equal(await box('gs-05-ex3').locator('a').innerText(), `次の1問へ: ${titleOf('unity-basics-01-ex1')}`);
+      // Only the exercise solved last offers the way on, so the count is read out once.
+      assert.equal(await box('gs-05-ex4').innerText(), '');
+    });
+    await check('retry: a change that leaves the count as it is does not write the message again', async () => {
+      const writes = await box('gs-05-ex3').evaluate(async (element) => {
+        let count = 0;
+        const observer = new MutationObserver((records) => { count += records.filter(({ type }) => type !== 'attributes').length; });
+        observer.observe(element, { childList: true, characterData: true, subtree: true });
+        window.dispatchEvent(new Event('online'));
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        observer.disconnect();
+        return count;
+      });
+      assert.equal(writes, 0);
+    });
+    await check('retry: the link says how to start again even when the address already names that exercise', async () => {
+      await store(page, { 'gs-05-ex1': 'helped', 'gs-05-ex3': 'helped' });
+      await page.goto(`${site.url}${strings}/#exercise-gs-05-ex1`, { waitUntil: 'networkidle' });
+      await page.reload({ waitUntil: 'networkidle' });
+      await exerciseOf(page, 'gs-05-ex1').locator('[data-action="solution"]').click();
+      await exerciseOf(page, 'gs-05-ex1').locator('[data-solution]').waitFor();
+      await solve(page, 'gs-05-ex3', `${strings}/ex3.cs`, '✓ 正解');
+      await box('gs-05-ex3').locator('a').click();
+      await exerciseOf(page, 'gs-05-ex1').locator('[data-status]').filter({ hasText: /「リセット」を押します。$/ }).waitFor();
+    });
+    await check('retry: when the result cannot be saved, no count that differs from the home page shows', async () => {
+      await store(page, { 'gs-05-ex3': 'helped', 'unity-basics-01-ex1': 'helped' });
+      await page.reload({ waitUntil: 'networkidle' });
+      await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
+      await solve(page, 'gs-05-ex3', `${strings}/ex3.cs`, '✓ 正解（進捗を保存できませんでした）');
+      await page.waitForTimeout(300);
+      assert.equal(await box('gs-05-ex3').innerText(), '');
+      // Go on as after the checks above: a fresh page, one exercise left, its link in place.
+      await page.reload({ waitUntil: 'networkidle' });
+      await solve(page, 'gs-05-ex3', `${strings}/ex3.cs`, '✓ 正解');
+      await box('gs-05-ex3').locator('a').waitFor();
     });
     await check('retry: the last one is on a Unity page, and solving it removes the home entry without losing the focus', async () => {
       await entryOf(home).filter({ hasText: '1 問' }).waitFor();
@@ -1182,6 +1215,10 @@ async function runRetryChecks(browser, site) {
       await store(back, { ...helped, 'gs-05-ex4': 'alone' });
       await back.goBack({ waitUntil: 'networkidle' });
       await entryOf(back).filter({ hasText: '2 問' }).waitFor();
+      // A page kept by the browser is not loaded again. Playwright turns that off, so its event is sent by hand.
+      await store(back, { 'gs-05-ex3': 'helped' });
+      await back.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+      await entryOf(back).filter({ hasText: '1 問' }).waitFor();
       await back.close();
     });
 
