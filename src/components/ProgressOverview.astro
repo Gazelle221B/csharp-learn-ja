@@ -2,6 +2,7 @@
 import { getProgressColumns } from '../lib/progress-pages';
 import { columnEntries, progressColumnLabels } from '../lib/progress-model.mjs';
 import { pageHref } from '../lib/page-href';
+import RetryEntry from './RetryEntry.astro';
 import ReviewEntry from './ReviewEntry.astro';
 
 interface Props { home?: boolean }
@@ -24,6 +25,7 @@ const first = columns.paths[0];
       {first && <a class="learn-button learn-primary" data-resume href={pageHref(first.id)}>はじめての C# から始める</a>}
       <p data-resume-message hidden></p>
       <ReviewEntry />
+      <RetryEntry />
       <a class="map-link" href={pageHref('drill')} data-drill-entry><span aria-hidden="true">✎</span><span>毎日5問の C#</span></a>
       <a class="map-link" href={pageHref('map')}><span aria-hidden="true">🗺️</span> 知識マップを見る</a>
     </div>
