@@ -11,6 +11,7 @@ using System.Text.Json.Serialization;
 using Basic.Reference.Assemblies;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Emit;
 
 namespace CSharpLearn.Runner;
@@ -22,12 +23,23 @@ internal sealed record DiagnosticItem(
     int Line,
     int Column);
 
+// The exception that stopped the program, kept apart from Stderr: the program can write any text
+// there (even text shaped like an exception), and an exception message can span several lines.
+// Line is the first Program.cs line in the exception's own stack trace (where it stopped), or null.
+// Line is also null when the code has a #line directive, since the line could then be wrong.
+// Message is the exception's own message, so a page can tell apart causes that share one type.
+internal sealed record RuntimeErrorItem(
+    string Type,
+    int? Line,
+    string Message);
+
 internal sealed record RunResponse(
     bool Ok,
     string Stdout,
     string Stderr,
     List<DiagnosticItem> Diagnostics,
-    Dictionary<string, string>? Files = null);
+    Dictionary<string, string>? Files = null,
+    RuntimeErrorItem? Exception = null);
 
 internal sealed record RunOptions(
     Dictionary<string, string>? Files,
@@ -170,6 +182,20 @@ public static partial class RunnerExports
         var workDirectory = Path.Combine(Path.GetTempPath(), $"cslearn-{Guid.NewGuid():N}");
         var collectedFiles = new Dictionary<string, string>(StringComparer.Ordinal);
         bool ok = true;
+        // Only the first exception stopped the program; later ones come from cleanup.
+        // Every exception is still written to stderr.
+        RuntimeErrorItem? stoppedBy = null;
+        // A #line directive changes the line numbers the stack trace reports.
+        // Directives in a region that #if leaves out are plain text, so they do not count.
+        bool hasLineDirective = userTree.GetRoot().DescendantTrivia().Any(
+            static trivia => trivia.GetStructure() is DirectiveTriviaSyntax { IsActive: true } directive
+                && directive is LineDirectiveTriviaSyntax or LineSpanDirectiveTriviaSyntax);
+        void Record(Exception ex)
+        {
+            ok = false;
+            var item = WriteException(stderrWriter, ex, assembly, pdbBytes);
+            stoppedBy ??= hasLineDirective ? item with { Line = null } : item;
+        }
         try
         {
             Directory.CreateDirectory(workDirectory);
@@ -191,21 +217,18 @@ public static partial class RunnerExports
                 ? Array.Empty<object?>()
                 : new object?[] { Array.Empty<string>() };
 
-            object? result = entryMethod.Invoke(null, invokeArgs);
+            // DoNotWrapExceptions: the program's own exception comes out as it is. So a
+            // TargetInvocationException that reaches the catch below is one the program threw itself
+            // (for example from its own MethodInfo.Invoke), with or without await, and is kept as is.
+            object? result = entryMethod.Invoke(null, BindingFlags.DoNotWrapExceptions, binder: null, invokeArgs, culture: null);
             if (result is Task task)
             {
                 await task;
             }
         }
-        catch (TargetInvocationException tie)
-        {
-            ok = false;
-            WriteException(stderrWriter, tie.InnerException ?? tie, assembly, pdbBytes);
-        }
         catch (Exception ex)
         {
-            ok = false;
-            WriteException(stderrWriter, ex, assembly, pdbBytes);
+            Record(ex);
         }
         finally
         {
@@ -222,8 +245,7 @@ public static partial class RunnerExports
             }
             catch (Exception ex)
             {
-                ok = false;
-                WriteException(stderrWriter, ex, assembly, pdbBytes);
+                Record(ex);
             }
             try
             {
@@ -235,8 +257,7 @@ public static partial class RunnerExports
             }
             catch (Exception ex)
             {
-                ok = false;
-                WriteException(stderrWriter, ex, assembly, pdbBytes);
+                Record(ex);
             }
             finally
             {
@@ -262,7 +283,8 @@ public static partial class RunnerExports
             Stdout: stdoutWriter.ToString(),
             Stderr: stderrWriter.ToString(),
             Diagnostics: diagnostics,
-            Files: collectedFiles));
+            Files: collectedFiles,
+            Exception: stoppedBy));
     }
 
     private static string ResolveWorkFile(string workDirectory, string name)
@@ -371,7 +393,7 @@ public static partial class RunnerExports
         return type.MetadataName;
     }
 
-    private static void WriteException(
+    private static RuntimeErrorItem WriteException(
         StringWriter writer,
         Exception ex,
         Assembly userAssembly,
@@ -383,28 +405,42 @@ public static partial class RunnerExports
             writer.WriteLine();
         }
 
-        writer.Write(ex.GetType().FullName ?? ex.GetType().Name);
-        if (!string.IsNullOrEmpty(ex.Message))
+        var typeName = ex.GetType().FullName ?? ex.GetType().Name;
+        // Read Message once: a user's exception can compute it differently each time, or throw.
+        // stderr and the returned item then always tell the same message.
+        string message;
+        try
+        {
+            message = ex.Message ?? "";
+        }
+        catch
+        {
+            message = "";
+        }
+        writer.Write(typeName);
+        if (message.Length > 0)
         {
             writer.Write(": ");
-            writer.Write(ex.Message);
+            writer.Write(message);
         }
 
         var frames = ExtractUserStackFrames(ex, userAssembly, pdbBytes);
-        foreach (var frameText in frames)
+        foreach (var (frameText, _) in frames)
         {
             writer.WriteLine();
             writer.Write("  ");
             writer.Write(frameText);
         }
+
+        return new RuntimeErrorItem(typeName, frames.Count > 0 ? frames[0].Line : null, message);
     }
 
-    private static List<string> ExtractUserStackFrames(
+    private static List<(string Text, int Line)> ExtractUserStackFrames(
         Exception ex,
         Assembly userAssembly,
         byte[] pdbBytes)
     {
-        var result = new List<string>();
+        var result = new List<(string Text, int Line)>();
         var trace = new StackTrace(ex, fNeedFileInfo: true);
         var frames = trace.GetFrames();
         if (frames is null || frames.Length == 0)
@@ -457,11 +493,11 @@ public static partial class RunnerExports
 
                 if (isCompilerGenerated)
                 {
-                    result.Add($"at {UserFileName}:line {lineNumber}");
+                    result.Add(($"at {UserFileName}:line {lineNumber}", lineNumber));
                 }
                 else
                 {
-                    result.Add($"at {methodName}() in {UserFileName}:line {lineNumber}");
+                    result.Add(($"at {methodName}() in {UserFileName}:line {lineNumber}", lineNumber));
                 }
             }
         }
