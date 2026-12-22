@@ -5,6 +5,7 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 import { conceptRecaps } from '../src/data/concept-recaps.mjs';
 import { concepts } from '../src/data/concepts.mjs';
+import { parseShard, takeShard } from './shard.mjs';
 import { startStaticServer } from './static-server.mjs';
 
 const shots = process.env.NAV_SCREENSHOTS_DIR || path.join(os.tmpdir(), 'csharp-learn-shots-nav');
@@ -1427,6 +1428,7 @@ async function runFallbacks(browser, site, fixture) {
 }
 
 async function main() {
+  const shard = parseShard(process.argv.slice(2));
   await access(new URL('index.html', dist));
   await mkdir(shots, { recursive: true });
   const site = await startStaticServer();
@@ -1436,30 +1438,35 @@ async function main() {
     const fixture = await findFixture(page, site);
     await page.close();
     console.log(`教材 ${fixture.url} → ${fixture.href}`);
+    // どの組も自分で画面を開いて閉じるので、互いに独立している。CI は --shard で何台かに分ける
+    const tasks = [];
     for (const width of [320, 375, 1280]) {
       for (const theme of ['dark', 'light']) {
-        if (width !== 320) await runViewport(browser, site, fixture, width, theme);
-        await checkTierGuidance(browser, site, width, theme);
-        await checkProceduralMeshesLessons(browser, site, width, theme);
-        await checkPseudorandomNoiseLessons(browser, site, width, theme);
-        await checkUnitySeries(browser, site, width, theme, surfaceSeries);
-        await checkUnitySeries(browser, site, width, theme, prototypeSeries);
-        await checkUnitySeries(browser, site, width, theme, towerDefenseSeries);
-        await checkUnitySeries(browser, site, width, theme, flowSeries);
-        await checkUnitySeries(browser, site, width, theme, customSrpSeries);
-        await checkUnitySeries(browser, site, width, theme, hexMapSeries);
-        await checkUnitySeries(browser, site, width, theme, meshBasicsSeries);
-        await checkUnitySeries(browser, site, width, theme, marchingSquaresSeries);
-        await checkUnitySeries(browser, site, width, theme, renderingSeries);
-        await checkUnitySeries(browser, site, width, theme, advancedRenderingSeries);
-        await checkMissingSemester(browser, site, width, theme);
-        await checkGamePatterns(browser, site, width, theme);
+        if (width !== 320) tasks.push(() => runViewport(browser, site, fixture, width, theme));
+        tasks.push(() => checkTierGuidance(browser, site, width, theme));
+        tasks.push(() => checkProceduralMeshesLessons(browser, site, width, theme));
+        tasks.push(() => checkPseudorandomNoiseLessons(browser, site, width, theme));
+        tasks.push(() => checkUnitySeries(browser, site, width, theme, surfaceSeries));
+        tasks.push(() => checkUnitySeries(browser, site, width, theme, prototypeSeries));
+        tasks.push(() => checkUnitySeries(browser, site, width, theme, towerDefenseSeries));
+        tasks.push(() => checkUnitySeries(browser, site, width, theme, flowSeries));
+        tasks.push(() => checkUnitySeries(browser, site, width, theme, customSrpSeries));
+        tasks.push(() => checkUnitySeries(browser, site, width, theme, hexMapSeries));
+        tasks.push(() => checkUnitySeries(browser, site, width, theme, meshBasicsSeries));
+        tasks.push(() => checkUnitySeries(browser, site, width, theme, marchingSquaresSeries));
+        tasks.push(() => checkUnitySeries(browser, site, width, theme, renderingSeries));
+        tasks.push(() => checkUnitySeries(browser, site, width, theme, advancedRenderingSeries));
+        tasks.push(() => checkMissingSemester(browser, site, width, theme));
+        tasks.push(() => checkGamePatterns(browser, site, width, theme));
       }
       if (width === 320) continue;
-      await checkMovementLessons(browser, site, width);
-      await checkObjectManagementLessons(browser, site, width);
+      tasks.push(() => checkMovementLessons(browser, site, width));
+      tasks.push(() => checkObjectManagementLessons(browser, site, width));
     }
-    await runFallbacks(browser, site, fixture);
+    tasks.push(() => runFallbacks(browser, site, fixture));
+    const mine = takeShard(tasks, shard);
+    console.log(`検査 ${tasks.length} 組のうち ${mine.length} 組 (${shard.index}/${shard.total})`);
+    for (const run of mine) await run();
     console.log(`\n結果 ${passed} 成功 / 0 失敗 / スクリーンショット ${imageCount} 枚`);
     console.log(`保存先 ${shots}`);
   } finally {
