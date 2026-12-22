@@ -125,11 +125,15 @@ async function screenshot(page, name, locator) {
 }
 
 async function noOverflow(page, description, selector = 'html') {
-  const dimensions = await page.locator(selector).evaluate((element) => ({
+  // Every match is checked: a page may show more than one diagram.
+  const found = await page.locator(selector).evaluateAll((elements) => elements.map((element) => ({
     scroll: element.scrollWidth, client: element.clientWidth,
-  }));
-  assert.ok(dimensions.scroll <= dimensions.client + 1,
-    `${description}: horizontal overflow ${dimensions.scroll} > ${dimensions.client}`);
+  })));
+  assert.ok(found.length > 0, `${description}: no ${selector}`);
+  for (const dimensions of found) {
+    assert.ok(dimensions.scroll <= dimensions.client + 1,
+      `${description}: horizontal overflow ${dimensions.scroll} > ${dimensions.client}`);
+  }
 }
 
 async function countsFromContent(directory = path.join(root, 'src/content/docs')) {
@@ -227,8 +231,11 @@ async function runViewport(browser, site, counts, width, theme, state) {
           assert.equal(await cards.locator('.lesson-topics').count(), 0);
           const titles = await cards.locator('.lesson-title').allInnerTexts();
           for (const title of titles) assert.doesNotMatch(title, /unity\/|シリーズ/, `${tier.slug} step title ${title}`);
-          // Two columns, C# and Unity: one box for each of the six courses.
-          assert.equal(await page.locator('[data-concept-diagram] .diagram-node').count(), tiers.length);
+          // Two columns, C# and Unity: one box for each of the six courses. The second diagram, in the notes,
+          // shows where the C# the course uses is taught: two sources and the course.
+          const diagrams = page.locator('[data-concept-diagram]');
+          assert.equal(await diagrams.first().locator('.diagram-node').count(), tiers.length);
+          assert.equal(await diagrams.nth(1).locator('.diagram-node').count(), 3);
           assert.doesNotMatch(await page.locator('main').innerText(), /オプショナル|選択のコース/);
         } else {
           // The home page has no sidebar, so the closed Unity group is checked on the C# entrances.
@@ -256,7 +263,7 @@ async function runViewport(browser, site, counts, width, theme, state) {
           new RegExp(`^${members[0].filter((id) => done && seed.modules[id] === true).length} / ${members[0].length} 回済$`));
         assert.equal(await first.locator('[data-lesson-status]').innerText(), done ? '次はここ' : 'ここから');
         assert.equal(await first.locator('a').getAttribute('aria-current'), 'step');
-        assert.equal(await page.locator('[data-concept-diagram]').count(), 1);
+        assert.equal(await page.locator('[data-concept-diagram]').count(), tierFamily(tier) === 'unity' ? 2 : 1);
         await noOverflow(page, `${prefix} ${tier.slug} status`, '[data-tier-status]');
         await noOverflow(page, `${prefix} ${tier.slug} map`, '[data-lesson-map]');
         if (tier.slug === 'associate') await screenshot(page, `${prefix}-tier`);
@@ -617,6 +624,20 @@ async function runStorageChecks(browser, site) {
       assert.equal(await openTab.evaluate(() => document.activeElement?.matches('[data-tier-next]')), true);
       assert.equal(await announce.textContent(), '');
     });
+    await check('another tab finishing and undoing a Unity lesson updates the band on the open top page', async () => {
+      // Only the real `storage` event from the other tab moves the band: nothing here sends one by hand.
+      const first = tierIds.get('unity-associate')[0];
+      await openTab.goto(site.url, { waitUntil: 'networkidle' });
+      await otherTab.goto(`${site.url}${first}/`, { waitUntil: 'networkidle' });
+      const note = openTab.locator('[data-unity-tiers] [data-unity-tier="unity-associate"] [data-unity-tier-note]');
+      assert.equal(await note.innerText(), bandNote('unity-associate', 0));
+      await save(otherTab, [first]);
+      await openTab.waitForFunction((element) => element.textContent.trim() === '1 / 30 回', await note.elementHandle());
+      await checkUnityBand(openTab, 'another tab finished one', (slug) => (slug === 'unity-associate' ? 1 : 0));
+      await otherTab.evaluate(() => localStorage.removeItem('cslearn:v1'));
+      await openTab.waitForFunction((element) => element.textContent.trim() === '30 回・約 41 時間', await note.elementHandle());
+      await checkUnityBand(openTab, 'another tab undid it', () => 0);
+    });
   } finally {
     await crossContext.close();
   }
@@ -694,9 +715,21 @@ const brokenProgress = '{"modules":';
 async function chooseFile(page, file) {
   // Let the page finish the step before (a cancel, a reset, a download) for two frames before the key
   // press. On Windows, an Enter that comes at once sometimes opens no file chooser, even before #128 PR 5.
-  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.keyboard.press('Enter')]);
-  await chooser.setFiles(file);
+  // If the chooser still does not open, the same key is pressed again on the same button (up to 3 times):
+  // a press that opened nothing changed nothing, so the next one tests the same thing.
+  const target = await page.evaluateHandle(() => document.activeElement);
+  for (let attempt = 1; ; attempt += 1) {
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    try {
+      const [chooser] = await Promise.all([page.waitForEvent('filechooser', { timeout: 8000 }), page.keyboard.press('Enter')]);
+      await chooser.setFiles(file);
+      return;
+    } catch (error) {
+      if (attempt === 3 || error.name !== 'TimeoutError') throw error;
+      assert.ok(await target.evaluate((element) => element === document.activeElement), 'focus stays on the button');
+      console.log(`  (ファイルを選ぶ画面が開かなかったので、Enter を押し直します: ${attempt + 1} 回目)`);
+    }
+  }
 }
 
 async function homeBars(page, site) {
