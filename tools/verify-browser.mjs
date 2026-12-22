@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { errorGuide } from '../src/data/error-guide.mjs';
-import { learnCandidates, stoppedAtText } from '../src/lib/error-guide.mjs';
+import { errorGuideList, learnCandidates, stoppedAtText } from '../src/lib/error-guide.mjs';
 import { combineVariantRuns, gradeOutput, parseVariants, variantSource } from '../src/lib/grading.mjs';
 import { getProblemRunOptions, gradeProblemCase } from '../src/lib/problem-grading.mjs';
 import { describeMismatches, readProblemTests } from './problem-tests.mjs';
@@ -70,6 +70,25 @@ function englishPattern(english) {
   return new RegExp(`^${escaped.join('.+?')}$`);
 }
 
+/**
+ * 本物の英語の文から、`'` で挟まれた名前や値と、何番目かを表す数(`Argument 4` の 4 など)を消し、
+ * 決まった所だけを残す。検索はすべての言葉を含むページを探すので、一覧のページにない値
+ * (`'abc'` や 4 など)が入ったままでは見つからないため。
+ * @param {string} message
+ */
+function withoutValues(message) {
+  return message.replace(/'[^']*'/g, ' ').replace(/\b\d+\b/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * 検索だけで確かめる、表の見本とは別の出方。番号や値が見本と違っても、決まった所で見つかること。
+ * `query` があれば、その言葉(導入の例と同じ)でも探す。
+ */
+const searchSamples = [
+  // 4 つ目の値が合わない: Argument 4: cannot convert from 'string' to 'int'
+  { id: 'CS1503', sample: 'Show(1, 2, 3, "4");\n\nvoid Show(int a, int b, int c, int d)\n{\n}\n', query: 'cannot convert from' },
+];
+
 /** 実行時の例外の行か(コンパイルエラーの番号でなく、型の名前か)。 */
 const isRuntime = (id) => !/^CS\d{4}$/.test(id);
 
@@ -104,6 +123,8 @@ function checkRuntimeSample(result, { id, sample, english }) {
  * 実行時の例外は、その型の例外で止まり、止まった行が読めることを確かめる。
  */
 async function checkGuideSamples(page, failures) {
+  // 本物のランナーが返した英語の文(名前や値が入った形)。一覧のページの検索で使う
+  const real = [];
   for (const entry of errorGuide) {
     const { id, sample, english } = entry;
     const label = `src/data/error-guide.mjs / ${id}`;
@@ -112,6 +133,7 @@ async function checkGuideSamples(page, failures) {
       if (isRuntime(id)) {
         const failure = checkRuntimeSample(result, entry);
         if (failure) failures.push({ file: label, ...failure });
+        else real.push({ id, message: result.exception.message ?? '' });
         continue;
       }
       const first = result.diagnostics.find((diagnostic) => diagnostic.severity === 'error');
@@ -120,6 +142,8 @@ async function checkGuideSamples(page, failures) {
           details: `1 件目のエラー: ${first ? `${first.id} ${first.message}` : 'なし'}` });
       } else if (!englishPattern(english).test(first.message)) {
         failures.push({ file: label, kind: '英語の文の不一致', details: `表: ${english}\n実際: ${first.message}` });
+      } else {
+        real.push({ id, message: first.message });
       }
     } catch (error) {
       failures.push({ file: label, kind: '検証エラー', details: error.message });
@@ -134,12 +158,43 @@ async function checkGuideSamples(page, failures) {
       const { ok, exception } = await page.evaluate((code) => window.__browserRunner.run(code, '', { timeoutMs: 10_000 }), sample);
       if (ok || exception?.type !== id || exception.message !== message) {
         failures.push({ file: label, kind: '例外の文の不一致', details: `ok: ${ok} exception: ${JSON.stringify(exception)}` });
+      } else {
+        real.push({ id, message: exception.message });
       }
     } catch (error) {
       failures.push({ file: label, kind: '検証エラー', details: error.message });
     }
   }
-  console.log(`エラーの補足の見本 ${errorGuide.length + byMessage.length} 件を確かめました`);
+  // 教材で学ぶ別の原因の文(alsoShown): その見本で、その型の例外がその文の形で止まる
+  const alsoShown = errorGuide.flatMap(({ id, alsoShown = [] }) => alsoShown.map((shown) => ({ id, ...shown })));
+  for (const { id, english, sample } of alsoShown) {
+    const label = `src/data/error-guide.mjs / ${id} / alsoShown / ${english}`;
+    try {
+      const { ok, exception } = await page.evaluate((code) => window.__browserRunner.run(code, '', { timeoutMs: 10_000 }), sample);
+      if (ok || exception?.type !== id || !englishPattern(english).test(exception.message ?? '')) {
+        failures.push({ file: label, kind: '例外の文の不一致', details: `ok: ${ok} exception: ${JSON.stringify(exception)}` });
+      } else {
+        real.push({ id, message: exception.message });
+      }
+    } catch (error) {
+      failures.push({ file: label, kind: '検証エラー', details: error.message });
+    }
+  }
+  // 検索だけで確かめる出方: その番号が 1 件目に出る
+  for (const { id, sample, query } of searchSamples) {
+    const label = `tools/verify-browser.mjs の検索の見本 / ${id}`;
+    try {
+      const result = await page.evaluate((code) => window.__browserRunner.run(code, '', { timeoutMs: 10_000 }), sample);
+      const first = result.diagnostics.find((diagnostic) => diagnostic.severity === 'error');
+      if (first?.id !== id) failures.push({ file: label, kind: '番号の不一致', details: `1 件目のエラー: ${first ? `${first.id} ${first.message}` : 'なし'}` });
+      else real.push({ id, message: first.message, query });
+    } catch (error) {
+      failures.push({ file: label, kind: '検証エラー', details: error.message });
+    }
+  }
+  const count = errorGuide.length + byMessage.length + alsoShown.length + searchSamples.length;
+  console.log(`エラーの補足の見本 ${count} 件を確かめました`);
+  return { real, count };
 }
 
 function contrast([r1, g1, b1], [r2, g2, b2]) {
@@ -491,6 +546,188 @@ async function checkGuideLearnPages(browser, site, failures) {
   return results;
 }
 
+/**
+ * 一覧のページ(reference/errors)の検査。結果は 3 組(載っている中身・リンク・検索)を返す。
+ * 1. 表のすべてが 1 回ずつ、英語の文・日本語の 1 文・前提なしの問い・学ぶページへのリンクと一緒に載っている。
+ * 2. 学ぶページへのリンクが、本物のページの `section` の見出しへ着く。
+ * 3. サイトの検索(Pagefind)で、番号と英語の文から一覧のページの、その番号の見出しが見つかる。
+ *    英語の文は、表の形(`…` を外す)と、本物のランナーが返した文(`realMessages`)の両方で探す。
+ *    本物の文は `'` で挟まれた名前や値を消した形で必ず見つかること。そのまま貼った形は、見つかるかを記録だけする
+ *    (検索はすべての言葉を含むページを探すので、`'abc'` のような値の入った文は一覧のページに合わない)。
+ * 4. スマホの目次の押せる所が 48px 以上(320・375px、明暗)で、見出しが H1 → H2 → H3 の順に並ぶ。
+ */
+async function checkGuideListPage(browser, site, failures, realMessages = []) {
+  const results = [];
+  const rows = Object.values(errorGuideList()).flat();
+  const plain = (text) => text.replaceAll('`', '');
+  const pageErrors = [];
+  let page;
+  const step = async (name, run) => {
+    try {
+      await run();
+      results.push({ name, ok: true });
+      console.log(`成功 エラーの一覧の${name}`);
+    } catch (error) {
+      results.push({ name, ok: false });
+      failures.push({ file: `エラーの一覧の${name}`, kind: '画面の検査', details: error.message });
+    }
+  };
+  try {
+    page = await browser.newPage({ viewport: { width: 375, height: 667 } });
+    page.on('pageerror', (error) => pageErrors.push(error.message));
+    await page.goto(site.url + 'reference/errors/', { waitUntil: 'networkidle' });
+
+    await step(`中身(${rows.length} 件)`, async () => {
+      assert.equal(await page.locator('[data-error-entry]').count(), errorGuide.length, '載っている件数');
+      for (const { id, anchor, messages, means, checks } of rows) {
+        const entry = page.locator(`[data-error-entry="${id}"]`);
+        assert.equal(await entry.count(), 1, id);
+        assert.equal((await entry.locator(`h3#${anchor}`).textContent())?.trim(), id, `${id} の見出し`);
+        // 画面に出うる英語の文(表の english と later の message)が、すべて載っている
+        const shown = (await entry.locator('.error-reading-english').allTextContents()).map((text) => text.trim());
+        assert.equal(shown.length, messages.length, `${id} の英語の文の数`);
+        messages.forEach((message, at) => assert.ok(shown[at].endsWith(message), `${id} の英語の文: ${shown[at]}`));
+        assert.equal((await entry.locator('[data-error-means]').textContent()).trim(), plain(means), `${id} の日本語の 1 文`);
+        assert.deepEqual((await entry.locator('li').allTextContents()).map((text) => text.trim()), checks.map(plain), `${id} の問い`);
+        assert.equal(await entry.locator('a[data-error-learn]').count(), 1, `${id} の学ぶページ`);
+        // 目次から番号の見出しへ飛べる(スマホの目次)
+        assert.equal(await page.locator(`mobile-starlight-toc a[href="#${anchor}"]`).count(), 1, `${id} が目次にありません`);
+      }
+      assert.deepEqual(pageErrors, []);
+    });
+
+    await step('学ぶページへのリンク', async () => {
+      const links = [];
+      for (const { id, section } of rows) {
+        const href = await page.locator(`[data-error-entry="${id}"] a[data-error-learn]`).getAttribute('href');
+        links.push({ id, section, url: new URL(href, page.url()) });
+      }
+      const target = await browser.newPage();
+      try {
+        // 同じページの見出しだけが違うリンクは、開き直さずに読む(ページ内の移動では応答が返らないため)
+        let opened;
+        for (const { id, section, url } of links.sort((a, b) => a.url.pathname.localeCompare(b.url.pathname))) {
+          if (opened !== url.pathname) {
+            const response = await target.goto(url.origin + url.pathname, { waitUntil: 'domcontentloaded' });
+            assert.ok(response?.ok(), `${id}: ${url.pathname} を開けません(${response?.status()})`);
+            opened = url.pathname;
+          }
+          assert.ok(url.hash, `${id}: 見出しへのリンクではありません(${url.href})`);
+          const heading = await target.evaluate((anchor) => {
+            const element = document.getElementById(anchor);
+            return element && { tag: element.tagName, text: element.textContent.trim() };
+          }, decodeURIComponent(url.hash.slice(1)));
+          assert.ok(heading, `${id}: ${url.href} の見出しがありません`);
+          assert.match(heading.tag, /^H[23]$/, `${id}: ${url.hash} は見出しではありません(${heading.tag})`);
+          assert.equal(heading.text, section, `${id}: ${url.hash} の見出しの文字`);
+        }
+      } finally {
+        await target.close();
+      }
+    });
+
+    await step('検索(番号と英語の文)', async () => {
+      // 英語の文の `…` は名前などが入る所なので、検索の言葉からは外す
+      const anchors = new Map(rows.map(({ id, anchor }) => [id, anchor]));
+      const queries = [
+        ...rows.flatMap(({ id, anchor, messages }) => [
+          { query: id, anchor, top: 5 },
+          ...messages.map((message) => ({ query: message.replaceAll('…', ' '), anchor })),
+        ]),
+        // 本物の文から、`'` で挟まれた名前や値を消した形
+        ...realMessages.map(({ id, message }) => ({ query: withoutValues(message), anchor: anchors.get(id), real: true })),
+        // 導入の例と同じ、決まった所だけの言葉
+        ...realMessages.flatMap(({ id, query }) => query ? [{ query, anchor: anchors.get(id) }] : []),
+      ];
+      const expected = errorGuide.length + errorGuide.reduce((sum, { later = [], alsoShown = [] }) =>
+        sum + later.filter(({ message }) => message !== undefined).length + alsoShown.length, 0) + searchSamples.length;
+      assert.equal(realMessages.length, expected, '本物の英語の文が足りません(見本の実行に失敗)');
+      // 名前や値も入ったまま貼った形(記録だけ)
+      const pasted = realMessages.filter(({ message }) => withoutValues(message) !== message.trim())
+        .map(({ id, message }) => ({ query: message, anchor: anchors.get(id), optional: true }));
+      queries.push(...pasted);
+      const found = await page.evaluate(async (queries) => {
+        const pagefind = await import('/csharp-learn-ja/pagefind/pagefind.js');
+        const out = [];
+        for (const { query } of queries) {
+          const { results } = await pagefind.search(query);
+          const data = await Promise.all(results.map((result) => result.data()));
+          const rank = data.findIndex(({ url }) => url.endsWith('/reference/errors/'));
+          out.push({ rank, anchors: rank < 0 ? [] : data[rank].sub_results.map(({ url }) => url.split('#')[1] ?? '') });
+        }
+        return out;
+      }, queries);
+      const missing = queries.flatMap(({ query, anchor, top, optional }, index) => {
+        if (optional) return [];
+        const { rank, anchors } = found[index];
+        if (rank < 0) return [`「${query}」で一覧のページが見つかりません`];
+        if (top !== undefined && rank >= top) return [`「${query}」で一覧のページが ${rank + 1} 番目です`];
+        if (!anchors.includes(anchor)) return [`「${query}」で #${anchor} の見出しが出ません`];
+        return [];
+      });
+      assert.deepEqual(missing, []);
+      const required = queries.filter(({ optional }) => !optional);
+      console.log(`  検索 ${required.length} 語(うち本物の文から名前・値・数を消した形 ${required.filter(({ real }) => real).length} 語)で一覧のページの見出しが見つかりました`);
+      queries.forEach(({ query, optional }, index) => {
+        if (optional) console.log(`  値の入ったまま貼った形: ${found[index].rank < 0 ? '見つからない' : `${found[index].rank + 1} 番目`} 「${query}」`);
+      });
+    });
+
+    await step('スマホの目次(48px・今いる所の印)と見出しの順', async () => {
+      // 目次の作りはどのページも同じなので、ほかのページ(最初の授業)でも印と大きさを確かめる
+      const screens = [
+        ...['light', 'dark'].flatMap((theme) => [320, 375].map((width) => ({ route: 'reference/errors/', theme, width }))),
+        { route: 'get-started/03-hello-world/', theme: 'light', width: 375 },
+      ];
+      for (const { route, theme, width } of screens) {
+        {
+          const screen = await browser.newPage({ viewport: { width, height: 667 }, colorScheme: theme, hasTouch: true });
+          try {
+            await screen.addInitScript((value) => localStorage.setItem('starlight-theme', value), theme);
+            await screen.goto(site.url + route, { waitUntil: 'networkidle' });
+            const where = `${route} ${width}px ${theme}`;
+            await screen.locator('mobile-starlight-toc summary').click();
+            const links = screen.locator('mobile-starlight-toc nav a');
+            await links.first().waitFor();
+            const boxes = await links.evaluateAll((items) => items.map((item) => {
+              const box = item.getBoundingClientRect();
+              return { text: item.textContent.trim(), width: box.width, height: box.height };
+            }));
+            if (route === 'reference/errors/') assert.ok(boxes.length >= rows.length + 3, `${where}: 目次のリンクが足りません(${boxes.length})`);
+            const small = boxes.filter(({ width, height }) => width < 48 || height < 48);
+            assert.deepEqual(small, [], `${where}: 目次で 48px に足りないリンク`);
+            // 今いる所の印(リンクの ::after)が、48px にしても潰れずに見える
+            await screen.locator('mobile-starlight-toc nav a[aria-current="true"]').waitFor();
+            const mark = await screen.evaluate(() => {
+              const style = getComputedStyle(document.querySelector('mobile-starlight-toc nav a[aria-current="true"]'), '::after');
+              return { width: parseFloat(style.width) || 0, height: parseFloat(style.height) || 0 };
+            });
+            assert.ok(mark.width > 0 && mark.height > 0, `${where}: 今いる所の印の大きさが ${mark.width}×${mark.height}px です`);
+            const overflow = await screen.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+            assert.ok(overflow <= 1, `${where}: ページが横に ${overflow}px はみ出します`);
+            // 本文の見出しは、ページの題名(H1)から 1 段ずつ下がる
+            const levels = await screen.evaluate(() => [...document.querySelectorAll('main h1, .sl-markdown-content :is(h2, h3, h4, h5, h6)')]
+              .filter((heading) => heading.checkVisibility()).map((heading) => [Number(heading.tagName[1]), heading.textContent.trim()]));
+            if (route !== 'reference/errors/') continue;
+            assert.equal(levels[0]?.[0], 1, `${where}: 最初の見出しが H1 ではありません`);
+            levels.forEach(([level, text], at) => {
+              if (at > 0) assert.ok(level <= levels[at - 1][0] + 1, `${where}: 「${text}」(H${level})が H${levels[at - 1][0]} の後に飛んで出ます`);
+            });
+          } finally {
+            await screen.close();
+          }
+        }
+      }
+    });
+  } catch (error) {
+    failures.push({ file: 'エラーの一覧', kind: '画面の検査', details: error.message });
+    results.push({ name: 'ページ', ok: false });
+  } finally {
+    await page?.close();
+  }
+  return results;
+}
+
 async function main() {
   await access(path.join(root, 'dist/index.html')).catch(() => {
     throw new Error('dist/ がありません。先に npm run build を実行してください。');
@@ -538,7 +775,7 @@ async function main() {
         new Promise((_, reject) => setTimeout(() => reject(new Error('ランナーの初期化が 120 秒を超えました。')), 120_000)),
       ]);
     });
-    await checkGuideSamples(page, failures);
+    const { real: realMessages, count: sampleCount } = await checkGuideSamples(page, failures);
     // --error-guide では、エラーの補足の見本と画面だけを確かめる
     if (guideOnly) jobs.length = 0;
     console.log(`ブラウザ C# 検証 ${files.length} ファイル / 課題 ${testsFiles.length} 件 / ${jobs.length} チェック (Chromium / ${site.url})`);
@@ -585,7 +822,8 @@ async function main() {
     // 画面の検査は、実行した組(テーマごと)だけを数える。失敗した組は failures にも入る
     const screenResults = await checkGuideScreen(browser, site, failures);
     const learnResults = await checkGuideLearnPages(browser, site, failures);
-    const total = jobs.length + errorGuide.length + screenResults.length + learnResults.length
+    const listResults = await checkGuideListPage(browser, site, failures, realMessages);
+    const total = jobs.length + sampleCount + screenResults.length + learnResults.length + listResults.length
       + failures.filter((failure) => failure.kind === 'テスト定義エラー').length;
     console.log(`\n結果 ${total - failures.length} 成功 / ${failures.length} 失敗 / ${total} 件`);
     if (failures.length) {

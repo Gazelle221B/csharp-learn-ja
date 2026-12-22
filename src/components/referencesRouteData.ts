@@ -1,6 +1,7 @@
 import { defineRouteMiddleware } from '@astrojs/starlight/route-data';
 import { courseWeeks } from '../lib/paths.mjs';
 import { siteAsset } from '../lib/page-href';
+import { errorGuideList } from '../lib/error-guide.mjs';
 
 export const referencesHeading = {
   depth: 2,
@@ -38,6 +39,20 @@ export const onRequest = defineRouteMiddleware(({ locals }) => {
       return week ? Number(week[1]) : 10;
     };
     course.entries.sort((a, b) => order(a) - order(b));
+  }
+  // エラーの読み方の一覧: 部品が作る番号ごとの見出しを目次に入れる(例外は狭い目次に収まる短い名前)。番号から飛べるように、また
+  // 目次の「今いる所」の印が、目次に無い見出しの所で止まらないように
+  if (entry.id === 'reference/errors' && route.toc) {
+    const groups = errorGuideList();
+    const kinds = { 'コンパイルエラー': 'compile', '実行時の例外': 'runtime' } as const;
+    let attached = 0;
+    route.toc.items = route.toc.items.map((item) => {
+      const kind = Object.hasOwn(kinds, item.text) ? kinds[item.text as keyof typeof kinds] : undefined;
+      if (!kind) return item;
+      attached++;
+      return { ...item, children: groups[kind].map(({ id, anchor }) => ({ depth: 3, slug: anchor, text: id.slice(id.lastIndexOf('.') + 1), children: [] })) };
+    });
+    if (attached !== 2) throw new Error('エラーの一覧: 目次に「コンパイルエラー」と「実行時の例外」の見出しが要ります。');
   }
   if (!route.entry.data.references?.length) return;
 

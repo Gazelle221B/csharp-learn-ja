@@ -5,7 +5,9 @@ import {
   checkCoverage, contrastRatio, evaluateContrast, evaluateJourney, evaluateSample, groupFailures, inspectPage, median, over,
   requiredContrast, requiredTarget, resolveColors, summarizeSample, targetIsSmall, targetSize,
 } from './readability-model.mjs';
-import { buildReport, collectLinks, exitCode, formatReport, pages, selectSitePages, variants, workshopPages } from './verify-readability.mjs';
+import {
+  buildReport, collectLinks, exitCode, formatReport, normalizeRoute, pages, selectPages, selectSitePages, variants, workshopPages,
+} from './verify-readability.mjs';
 
 const white = [255, 255, 255, 1];
 const black = [0, 0, 0, 1];
@@ -360,4 +362,19 @@ test('代表ページと見る条件が減っていない', () => {
   assert.ok(pages.filter(({ body }) => body).length >= 4);
   assert.deepEqual([...new Set(variants.map(({ width }) => width))], [320, 375, 768, 1280]);
   for (const key of [({ theme }) => theme === 'dark', ({ scale }) => scale === 2]) assert.ok(variants.filter(key).length >= 2);
+});
+
+test('--page: 道筋をそろえ、トップは空にし、測らない部品や空の指定はエラーにする', () => {
+  assert.equal(normalizeRoute('/'), '');
+  assert.equal(normalizeRoute(''), '');
+  assert.equal(normalizeRoute('reference/errors'), 'reference/errors/');
+  assert.equal(normalizeRoute('/reference/errors//'), 'reference/errors/');
+  assert.deepEqual(selectPages(['/']).map(({ route }) => route), ['']);
+  // 拡張検査と同じ測る部品を使う
+  assert.deepEqual(selectPages(['reference/errors']), workshopPages().filter(({ route }) => route === 'reference/errors/'));
+  assert.deepEqual(selectPages(['glossary', '/glossary/']).map(({ route }) => route), ['glossary/']);
+  assert.throws(() => selectPages(['map-content/']), /測らない部品/);
+  assert.throws(() => selectPages(['']), /空の道筋/);
+  assert.throws(() => selectPages(['  ']), /空の道筋/);
+  assert.throws(() => selectPages(['/map-content']), /測らない部品/);
 });
