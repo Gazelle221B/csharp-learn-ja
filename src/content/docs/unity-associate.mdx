@@ -11,6 +11,7 @@ tldr:
 import { PathLessonMap, TierStatus } from '../../components';
 import ConceptDiagram from '../../components/ConceptDiagram.astro';
 import { tierRoadmap } from '../../lib/tier-roadmap.mjs';
+import { flow } from '../../viz/unity/noise-lesson-steps';
 
 Unity 6 で作りながら進むコースです。Unity の3つのシリーズを、サイドバーと同じ順に3つの段に並べました。
 
@@ -32,7 +33,20 @@ Unity 6 で作りながら進むコースです。Unity の3つのシリーズ�
 
 ## 前提とほかの教材
 
+<ConceptDiagram diagram={flow("Unity アソシエイトコースで使う C# は、ほとんどがアソシエイトコースで学ぶ書き方です。発展で学ぶものは3つだけです。", [
+  [['C# アソシエイトコース', 'ほとんどの書き方'], ['C# の発展', 'DateTime・#if・BitConverter']],
+  [['Unity アソシエイトコース', '両方を使って作る']],
+])} />
+
+<div class="tier-links">
+
 - 前提は C# の[アソシエイトコース](/associate/)です。順番の決まりはないので、どの回からでも開けます。
+- 使う C# は、ほとんどがアソシエイトコースの範囲です。次の3つだけは、C# エキスパートコースの[発展](/advanced/)で学ぶ書き方です。
+  - `DateTime`(今の日付と時刻): Basics の第1回で時計に使い、その回の中で説明します。詳しく知りたいときは[変更できないコレクションと文字・日時](/advanced/06-immutable-text-and-time/)。
+  - `#if`(条件に合うときだけ使う行の印。`#if UNITY_EDITOR` なら、Unity の編集画面で動かすときだけ): Basics の第5回のシェーダー(絵の描き方を書くコード)と、Movement・Object Management の完成コードに出てきます。先に読む: [プロジェクトの組み立て](/advanced/11-project-structure/)。
+  - `BitConverter`(数を小さな数の並びに直す道具): Object Management の第1回の演習で使います。先に読む: [unsafe と相互運用](/advanced/04-unsafe-and-interop/)。
 - 手元のパソコンに [Unity Hub](https://unity.com/download) と Unity 6(6000.0 LTS 以降)が要ります。
 - 新しい作品は、Unity Hub で選ぶひな型(テンプレート)のうち **Universal 3D** から作ります。用意の仕方は [Unity で学ぶ C#](/unity/) にあります。
 - あわせて読む: [ゲームに使うベクトルと図形](/geometry/)と[ゲームプログラミングのパターン](/game-patterns/)。どちらもブラウザで試せて、修了には数えません。
+
+</div>

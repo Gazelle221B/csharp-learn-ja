@@ -236,7 +236,9 @@ function checkUnityTiers({ list, columns, ordered, registry, allowlist, base, le
     allowed: Object.entries(allowlist).map(([concept, reason]) => {
       const tally = allowed.get(concept);
       return { concept, name: tally?.name ?? registry.find((item) => item.id === concept)?.name ?? concept,
-        pages: tally?.pages.size ?? 0, lines: tally?.lines ?? 0, reason };
+        pages: tally?.pages.size ?? 0, lines: tally?.lines ?? 0, reason,
+        // Where the concept is used, so an entrance page can say which courses need it.
+        pageIds: [...(tally?.pages ?? [])], tiers: [...new Set(sequence.filter(({ id }) => tally?.pages.has(id)).map(({ tier }) => tier.slug))] };
     }),
   };
 }

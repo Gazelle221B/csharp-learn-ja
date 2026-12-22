@@ -11,6 +11,7 @@ tldr:
 import { PathLessonMap, TierStatus } from '../../components';
 import ConceptDiagram from '../../components/ConceptDiagram.astro';
 import { tierRoadmap } from '../../lib/tier-roadmap.mjs';
+import { flow } from '../../viz/unity/noise-lesson-steps';
 
 Unity アソシエイトコースを終えた人向けのコースです。Unity の5つのシリーズを、サイドバーと同じ順に5つの段に並べました。
 
@@ -32,6 +33,19 @@ Unity アソシエイトコースを終えた人向けのコースです。Unity
 
 ## 前提とほかの教材
 
-- 前提は [Unity アソシエイトコース](/unity-associate/)です。使う C# は、C# の[アソシエイトコース](/associate/)で学ぶ範囲です。順番の決まりはないので、どの回からでも開けます。
+<ConceptDiagram diagram={flow("Unity プロフェッショナルコースで使う C# は、ほとんどがアソシエイトコースで学ぶ書き方です。発展で学ぶものは3つだけです。", [
+  [['C# アソシエイトコース', 'ほとんどの書き方'], ['C# の発展', 'Span<T> と stackalloc・StructLayout・#if']],
+  [['Unity プロフェッショナルコース', '両方を使って作る']],
+])} />
+
+<div class="tier-links">
+
+- 前提は [Unity アソシエイトコース](/unity-associate/)です。順番の決まりはないので、どの回からでも開けます。
+- 使う C# は、ほとんどが C# の[アソシエイトコース](/associate/)の範囲です。次の3つだけは、C# エキスパートコースの[発展](/advanced/)で学ぶ書き方です。
+  - `Span<T>`・`ReadOnlySpan<T>`・`stackalloc`(配列の一部をコピーせずに指す窓と、メソッドの間だけ使う小さな配列): Prototypes の第5回で使います。先に読む: [`Span<T>` と性能](/advanced/01-span/)の「元の配列を指す窓」。
+  - `StructLayout`(構造体の欄を、書いた順に並べる印): Procedural Meshes と Pseudorandom Surfaces で使い、Procedural Meshes の第1回で一度だけ短く説明します。先に読む: [メモリの片付け](/advanced/12-memory-cleanup/)の `StructLayout` の節。
+  - `#if UNITY_EDITOR`(Unity の編集画面で動かすときだけ使う行の印): Tower Defense の第6回の完成コードに出てきます。先に読む: [プロジェクトの組み立て](/advanced/11-project-structure/)。
 - Unity Hub と Unity 6 を使い、新しい作品は **Universal 3D** のひな型から作ります。Unity アソシエイトコースと同じです。
 - あわせて読む: [Unity のトラブルを解く](/unity-studio/)。入力の取りこぼしや画面のずれを手元の Unity で再現し、原因の探し方を学びます。修了には数えません。
+
+</div>

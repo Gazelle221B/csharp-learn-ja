@@ -37,7 +37,7 @@ const links = tiers.filter((tier) => tierFamily(tier) === 'unity').map((tier) =>
     </ul>
   </nav>
 ) : (
-  <p class="unity-tiers-line" data-unity-tiers-line>
+  <p class="unity-tiers-line tier-links" data-unity-tiers-line>
     <span aria-hidden="true">🎓 </span>決まった順に進みたいときは、3段で進む任意のコースがあります:
     {links.map(({ tier }, index) => (
       <Fragment>{index > 0 && '・'}<a href={pageHref(tier.slug)}>{tier.title}</a></Fragment>
@@ -112,12 +112,6 @@ const links = tiers.filter((tier) => tierFamily(tier) === 'unity').map((tier) =>
     white-space: nowrap;
   }
   :global(.sl-markdown-content) .unity-tiers-line { max-inline-size: var(--learn-readable-width); }
-  .unity-tiers-line a {
-    display: inline-block;
-    min-inline-size: 48px;
-    padding: .875rem .25rem;
-    margin-block: -.875rem;
-    font-weight: 650;
-    text-underline-offset: .18em;
-  }
+  /* The 48px target of each link comes from .tier-links (progress-map.css). */
+  .unity-tiers-line a { font-weight: 650; }
 </style>

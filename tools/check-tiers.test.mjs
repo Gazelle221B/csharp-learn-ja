@@ -110,7 +110,9 @@ describe('the Unity checks', () => {
   test('a C# concept on the allowlist is counted, not reported', () => {
     const report = run([{ ...first, requires: undefined }, second], { allowlist: { foreach: 'その回で説明している。' } });
     assert.deepEqual(report.findings, []);
-    assert.deepEqual(report.unity.allowed, [{ concept: 'foreach', name: 'foreach', pages: 1, lines: 1, reason: 'その回で説明している。' }]);
+    // Where it is used, too: the Unity entrance pages list these concepts course by course.
+    assert.deepEqual(report.unity.allowed, [{ concept: 'foreach', name: 'foreach', pages: 1, lines: 1, reason: 'その回で説明している。',
+      pageIds: ['unity/basics/01-use'], tiers: ['u1'] }]);
     assert.match(renderTierReport(report), /\| foreach \| 1 \| 1 \| その回で説明している。 \|/);
     // The allowlist names real C# concepts, each with a reason.
     assert.deepEqual(run([cs, first, second], { allowlist: { nothing: '理由', mathf: '理由', foreach: ' ' } }).errors, [

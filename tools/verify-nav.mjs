@@ -215,7 +215,7 @@ async function checkMovementLessons(browser, site, width) {
           Promise.all(elements.map(async (image) => {
             image.loading = 'eager';
             await image.decode();
-            return image.alt.trim();
+            return (image.alt.trim() || (image.classList.contains('lesson-preview') ? image.closest('.lesson-body')?.querySelector('.lesson-outcome')?.textContent?.trim() ?? '' : ''));
           })));
         assert.ok(images.length >= 3 && images.length <= 4);
         assert.ok(images.every(Boolean));
@@ -253,7 +253,7 @@ async function checkObjectManagementLessons(browser, site, width) {
           Promise.all(elements.map(async (image) => {
             image.loading = 'eager';
             await image.decode();
-            return image.alt.trim();
+            return (image.alt.trim() || (image.classList.contains('lesson-preview') ? image.closest('.lesson-body')?.querySelector('.lesson-outcome')?.textContent?.trim() ?? '' : ''));
           })));
         if (slug) {
           assert.ok(images.length >= 3 && images.length <= 4);
@@ -312,7 +312,7 @@ async function checkProceduralMeshesLessons(browser, site, width, theme) {
       await preview.scrollIntoViewIfNeeded();
       assert.match(await preview.evaluate(async (image) => {
         await image.decode();
-        return image.alt;
+        return (image.alt.trim() || (image.classList.contains('lesson-preview') ? image.closest('.lesson-body')?.querySelector('.lesson-outcome')?.textContent?.trim() ?? '' : ''));
       }), /正二十面体/);
       await checkMeshDiagrams(page, 'Unity overview', theme);
       await checkVisualHeight(page, width, theme, 'Unity overview');
@@ -338,7 +338,7 @@ async function checkProceduralMeshesLessons(browser, site, width, theme) {
           Promise.all(elements.map(async (image) => {
             image.loading = 'eager';
             await image.decode();
-            return image.alt.trim();
+            return (image.alt.trim() || (image.classList.contains('lesson-preview') ? image.closest('.lesson-body')?.querySelector('.lesson-outcome')?.textContent?.trim() ?? '' : ''));
           })));
         if (slug) assert.ok(images.length >= 3 && images.length <= 4);
         assert.ok(images.every(Boolean));
@@ -379,7 +379,7 @@ async function checkProceduralMeshesLessons(browser, site, width, theme) {
               image.loading = 'eager';
               return image.decode();
             }));
-            return images.map((image) => Boolean(image.alt.trim()));
+            return images.map((image) => Boolean((image.alt.trim() || (image.classList.contains('lesson-preview') ? image.closest('.lesson-body')?.querySelector('.lesson-outcome')?.textContent?.trim() ?? '' : ''))));
           }), proceduralMeshSlugs.map(() => true));
           await noOverflow(page, 'Procedural Meshes lesson map');
         }
@@ -411,7 +411,7 @@ async function checkPseudorandomNoiseLessons(browser, site, width, theme) {
       assert.equal(await progress.innerText(), `0 / ${pseudorandomNoiseSlugs.length} 回済`);
       const preview = card.locator('img');
       await preview.scrollIntoViewIfNeeded();
-      assert.match(await preview.evaluate(async (image) => { await image.decode(); return image.alt; }), /起伏/);
+      assert.match(await preview.evaluate(async (image) => { await image.decode(); return (image.alt.trim() || (image.classList.contains('lesson-preview') ? image.closest('.lesson-body')?.querySelector('.lesson-outcome')?.textContent?.trim() ?? '' : '')); }), /起伏/);
       await noOverflow(page, 'Unity overview with noise series');
       await card.evaluate((entry) => {
         const completed = Object.fromEntries(JSON.parse(entry.dataset.mapMembers).map((id) => [id, true]));
@@ -430,7 +430,7 @@ async function checkPseudorandomNoiseLessons(browser, site, width, theme) {
         assert.equal(response?.status(), 200);
         assert.equal(await page.locator('html').getAttribute('data-theme'), theme);
         const images = await page.locator('main .sl-markdown-content img').evaluateAll(async (items) =>
-          Promise.all(items.map(async (image) => { image.loading = 'eager'; await image.decode(); return image.alt.trim(); })));
+          Promise.all(items.map(async (image) => { image.loading = 'eager'; await image.decode(); return (image.alt.trim() || (image.classList.contains('lesson-preview') ? image.closest('.lesson-body')?.querySelector('.lesson-outcome')?.textContent?.trim() ?? '' : '')); })));
         if (slug) assert.ok(images.length >= 3 && images.length <= 4);
         assert.ok(images.every(Boolean));
         const diagrams = page.locator('main cs-learn-viz');
@@ -718,7 +718,7 @@ async function checkUnitySeries(browser, site, width, theme, series) {
       await page.goto(`${site.url}unity/`);
       assert.equal(await page.locator('html').getAttribute('data-theme'), theme);
       const overviewImages = await page.locator('main .sl-markdown-content img').evaluateAll(async (items) =>
-        Promise.all(items.map(async (image) => { image.loading = 'eager'; await image.decode(); return image.alt.trim(); })));
+        Promise.all(items.map(async (image) => { image.loading = 'eager'; await image.decode(); return (image.alt.trim() || (image.classList.contains('lesson-preview') ? image.closest('.lesson-body')?.querySelector('.lesson-outcome')?.textContent?.trim() ?? '' : '')); })));
       assert.ok(overviewImages.length > 0 && overviewImages.every(Boolean));
       const card = page.locator(`[data-map-lesson="${path}"]`);
       assert.deepEqual(JSON.parse(await card.getAttribute('data-map-members') ?? 'null'),
@@ -728,7 +728,7 @@ async function checkUnitySeries(browser, site, width, theme, series) {
       assert.equal(await progress.innerText(), `0 / ${lessons.length} 回済`);
       const preview = card.locator('img');
       await preview.scrollIntoViewIfNeeded();
-      assert.match(await preview.evaluate(async (image) => { await image.decode(); return image.alt; }), previewAlt);
+      assert.match(await preview.evaluate(async (image) => { await image.decode(); return (image.alt.trim() || (image.classList.contains('lesson-preview') ? image.closest('.lesson-body')?.querySelector('.lesson-outcome')?.textContent?.trim() ?? '' : '')); }), previewAlt);
       await noOverflow(page, `Unity overview with ${label}`);
       for (const diagram of await page.locator('main cs-learn-viz').all()) {
         await diagram.scrollIntoViewIfNeeded();
@@ -760,7 +760,7 @@ async function checkUnitySeries(browser, site, width, theme, series) {
         assert.equal(response?.status(), 200);
         assert.equal(await page.locator('html').getAttribute('data-theme'), theme);
         const images = await page.locator('main .sl-markdown-content img').evaluateAll(async (items) =>
-          Promise.all(items.map(async (image) => { image.loading = 'eager'; await image.decode(); return image.alt.trim(); })));
+          Promise.all(items.map(async (image) => { image.loading = 'eager'; await image.decode(); return (image.alt.trim() || (image.classList.contains('lesson-preview') ? image.closest('.lesson-body')?.querySelector('.lesson-outcome')?.textContent?.trim() ?? '' : '')); })));
         if (slug) assert.ok(images.length >= 3 && images.length <= 4);
         assert.ok(images.every(Boolean));
         const diagrams = page.locator('main cs-learn-viz');
@@ -871,6 +871,41 @@ const { unityLines, lastUnityPage } = (() => {
   return { unityLines: lines, lastUnityPage: stepPages(unityTiers.at(-1).steps.at(-1), columns).at(-1).id };
 })();
 
+/**
+ * Each link gets its own spot of at least 48 × 48px: no two boxes overlap, and a touch near the
+ * top or bottom edge of a box lands on that link and not a neighbour (Issue #128 PR 5 review).
+ * @param {import('playwright').Locator} links
+ */
+async function ownTargets(links, label) {
+  const count = await links.count();
+  assert.ok(count > 0, `${label}: no links`);
+  const boxes = [];
+  for (let index = 0; index < count; index += 1) {
+    const found = await links.nth(index).evaluate((element) => {
+      // In the middle of the screen, away from the bar fixed at the top.
+      element.scrollIntoView({ block: 'center', behavior: 'instant' });
+      const box = element.getBoundingClientRect();
+      const x = box.left + box.width / 2;
+      const hit = (y) => document.elementFromPoint(x, y)?.closest('a') === element;
+      return { box: { left: box.left, top: box.top + scrollY, width: box.width, height: box.height },
+        top: hit(box.top + 3), bottom: hit(box.bottom - 3), text: element.textContent.trim() };
+    });
+    assert.ok(found.box.width >= 48 && found.box.height >= 48, `${label} 「${found.text}」 ${found.box.width} x ${found.box.height}`);
+    assert.ok(found.top && found.bottom, `${label} 「${found.text}」: a touch near its edge lands elsewhere`);
+    boxes.push(found);
+  }
+  for (const [index, a] of boxes.entries()) {
+    for (const b of boxes.slice(index + 1)) {
+      const x = Math.min(a.box.left + a.box.width, b.box.left + b.box.width) - Math.max(a.box.left, b.box.left);
+      const y = Math.min(a.box.top + a.box.height, b.box.top + b.box.height) - Math.max(a.box.top, b.box.top);
+      assert.ok(x <= 0.5 || y <= 0.5, `${label}: 「${a.text}」 and 「${b.text}」 overlap by ${x.toFixed(1)} x ${y.toFixed(1)}px`);
+    }
+  }
+}
+
+/** The course entrances whose notes at the end list links in running text. */
+const entranceSlugs = ['associate', 'professional', 'expert', ...unityTiers.map(({ slug }) => slug)];
+
 async function checkTierGuidance(browser, site, width, theme) {
   const prefix = `${width}-${theme}`;
   const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: theme, reducedMotion: 'reduce' });
@@ -945,10 +980,42 @@ async function checkTierGuidance(browser, site, width, theme) {
       const links = line.locator('a');
       assert.deepEqual(await links.evaluateAll((items) => items.map((item) => new URL(item.href).pathname.split('/').filter(Boolean).at(-1))),
         unityTiers.map(({ slug }) => slug));
-      for (const box of await links.evaluateAll((items) => items.map((item) => item.getBoundingClientRect().toJSON()))) {
-        assert.ok(box.height >= 48 && box.width >= 48, `Unity overview link ${box.width} x ${box.height}`);
+      await ownTargets(links, `${prefix} Unity overview line`);
+      // A real tap just above the bottom edge of each link opens that link's course.
+      for (const tier of unityTiers) {
+        const link = line.locator(`a[href$="/${tier.slug}/"]`);
+        await link.scrollIntoViewIfNeeded();
+        const box = await link.boundingBox();
+        await page.mouse.click(box.x + box.width / 2, box.y + box.height - 3);
+        await page.waitForURL((url) => url.pathname.endsWith(`/${tier.slug}/`));
+        await page.goBack({ waitUntil: 'networkidle' });
+        await page.waitForURL((url) => url.pathname.endsWith('/unity/'));
       }
       await noOverflow(page, `${prefix} unity overview`);
+    });
+    await check(`${prefix} each link in the notes of a course entrance has its own 48px spot`, async () => {
+      for (const slug of entranceSlugs) {
+        await open(slug);
+        const notes = page.locator('.sl-markdown-content .tier-links');
+        assert.equal(await notes.count(), 1, `${slug} notes`);
+        await ownTargets(notes.locator('a'), `${prefix} ${slug} notes`);
+        await noOverflow(page, `${prefix} ${slug} notes`);
+      }
+      await screenshot(page, `${prefix}-tier-notes-${entranceSlugs.at(-1)}`);
+    });
+    await check(`${prefix} the cards on a Unity course entrance say what each picture shows only once`, async () => {
+      for (const slug of [...unityTiers.map(({ slug }) => slug), 'unity']) {
+        await open(slug);
+        const cards = await page.locator('.sl-markdown-content img.lesson-preview').evaluateAll((images) => images.map((image) => ({
+          alt: image.getAttribute('alt'),
+          outcome: image.closest('.lesson-body')?.querySelector('.lesson-outcome')?.textContent?.trim() ?? '',
+        })));
+        assert.ok(cards.length > 0, `${slug} cards`);
+        for (const { alt, outcome } of cards) {
+          if (outcome) assert.equal(alt, '', `${slug}: the picture repeats 「${outcome}」`);
+          else assert.ok(alt?.trim(), `${slug}: a picture with no text after it needs alt text`);
+        }
+      }
     });
     assert.equal(unityLines.length, 14);
     for (const { id, text, href } of [...tierLines, ...unityLines]) {

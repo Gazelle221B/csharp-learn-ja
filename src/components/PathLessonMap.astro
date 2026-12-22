@@ -105,7 +105,8 @@ const mapLabel = course ? `${course.title}の段の地図です。${caption}「�
               <span class="lesson-status" data-lesson-status hidden={index !== 0}>{index === 0 ? 'ここから' : ''}</span>
             </div>
             {meta ? <span class="lesson-minutes">{meta}</span> : minutes && <span class="lesson-minutes">約{minutes}分</span>}
-            {image && <Image class="lesson-preview" src={image} alt={outcome ?? title} widths={[256, 512]} sizes="(max-width: 600px) 85vw, 320px" loading="lazy" />}
+            {/* The outcome right below already says what the picture shows, so it is not read out twice. */}
+            {image && <Image class="lesson-preview" src={image} alt={outcome ? '' : title} widths={[256, 512]} sizes="(max-width: 600px) 85vw, 320px" loading="lazy" />}
             {outcome && <p class="lesson-outcome">{outcome}</p>}
             {description && <p class="lesson-description">{description}</p>}
             {members.length > 0 && <p class="lesson-progress" data-map-progress hidden>0 / {members.length} 回済</p>}
