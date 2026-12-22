@@ -5,6 +5,7 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 import { conceptRecaps } from '../src/data/concept-recaps.mjs';
 import { concepts } from '../src/data/concepts.mjs';
+import { parseShard, selectTasks, takeShard } from './shard.mjs';
 import { startStaticServer } from './static-server.mjs';
 
 const shots = process.env.NAV_SCREENSHOTS_DIR || path.join(os.tmpdir(), 'csharp-learn-shots-nav');
@@ -1427,6 +1428,8 @@ async function runFallbacks(browser, site, fixture) {
 }
 
 async function main() {
+  const args = process.argv.slice(2);
+  const shard = parseShard(args);
   await access(new URL('index.html', dist));
   await mkdir(shots, { recursive: true });
   const site = await startStaticServer();
@@ -1436,30 +1439,36 @@ async function main() {
     const fixture = await findFixture(page, site);
     await page.close();
     console.log(`教材 ${fixture.url} → ${fixture.href}`);
+    // どの組も自分で画面を開いて閉じるので、互いに独立している。CI は --shard で何台かに分け、手元では --only で選べる
+    const tasks = [];
+    const add = (name, run) => tasks.push({ name, run });
     for (const width of [320, 375, 1280]) {
       for (const theme of ['dark', 'light']) {
-        if (width !== 320) await runViewport(browser, site, fixture, width, theme);
-        await checkTierGuidance(browser, site, width, theme);
-        await checkProceduralMeshesLessons(browser, site, width, theme);
-        await checkPseudorandomNoiseLessons(browser, site, width, theme);
-        await checkUnitySeries(browser, site, width, theme, surfaceSeries);
-        await checkUnitySeries(browser, site, width, theme, prototypeSeries);
-        await checkUnitySeries(browser, site, width, theme, towerDefenseSeries);
-        await checkUnitySeries(browser, site, width, theme, flowSeries);
-        await checkUnitySeries(browser, site, width, theme, customSrpSeries);
-        await checkUnitySeries(browser, site, width, theme, hexMapSeries);
-        await checkUnitySeries(browser, site, width, theme, meshBasicsSeries);
-        await checkUnitySeries(browser, site, width, theme, marchingSquaresSeries);
-        await checkUnitySeries(browser, site, width, theme, renderingSeries);
-        await checkUnitySeries(browser, site, width, theme, advancedRenderingSeries);
-        await checkMissingSemester(browser, site, width, theme);
-        await checkGamePatterns(browser, site, width, theme);
+        if (width !== 320) add(`navigation ${width} ${theme}`, () => runViewport(browser, site, fixture, width, theme));
+        add(`tiers ${width} ${theme}`, () => checkTierGuidance(browser, site, width, theme));
+        add(`procedural-meshes ${width} ${theme}`, () => checkProceduralMeshesLessons(browser, site, width, theme));
+        add(`pseudorandom-noise ${width} ${theme}`, () => checkPseudorandomNoiseLessons(browser, site, width, theme));
+        add(`surface ${width} ${theme}`, () => checkUnitySeries(browser, site, width, theme, surfaceSeries));
+        add(`prototype ${width} ${theme}`, () => checkUnitySeries(browser, site, width, theme, prototypeSeries));
+        add(`tower-defense ${width} ${theme}`, () => checkUnitySeries(browser, site, width, theme, towerDefenseSeries));
+        add(`flow ${width} ${theme}`, () => checkUnitySeries(browser, site, width, theme, flowSeries));
+        add(`custom-srp ${width} ${theme}`, () => checkUnitySeries(browser, site, width, theme, customSrpSeries));
+        add(`hex-map ${width} ${theme}`, () => checkUnitySeries(browser, site, width, theme, hexMapSeries));
+        add(`mesh-basics ${width} ${theme}`, () => checkUnitySeries(browser, site, width, theme, meshBasicsSeries));
+        add(`marching-squares ${width} ${theme}`, () => checkUnitySeries(browser, site, width, theme, marchingSquaresSeries));
+        add(`rendering ${width} ${theme}`, () => checkUnitySeries(browser, site, width, theme, renderingSeries));
+        add(`advanced-rendering ${width} ${theme}`, () => checkUnitySeries(browser, site, width, theme, advancedRenderingSeries));
+        add(`missing-semester ${width} ${theme}`, () => checkMissingSemester(browser, site, width, theme));
+        add(`game-patterns ${width} ${theme}`, () => checkGamePatterns(browser, site, width, theme));
       }
       if (width === 320) continue;
-      await checkMovementLessons(browser, site, width);
-      await checkObjectManagementLessons(browser, site, width);
+      add(`movement ${width}`, () => checkMovementLessons(browser, site, width));
+      add(`object-management ${width}`, () => checkObjectManagementLessons(browser, site, width));
     }
-    await runFallbacks(browser, site, fixture);
+    add('fallbacks', () => runFallbacks(browser, site, fixture));
+    const mine = takeShard(selectTasks(tasks, args), shard);
+    console.log(`検査 ${tasks.length} 組のうち ${mine.length} 組 (${shard.index}/${shard.total})`);
+    for (const { run } of mine) await run();
     console.log(`\n結果 ${passed} 成功 / 0 失敗 / スクリーンショット ${imageCount} 枚`);
     console.log(`保存先 ${shots}`);
   } finally {
