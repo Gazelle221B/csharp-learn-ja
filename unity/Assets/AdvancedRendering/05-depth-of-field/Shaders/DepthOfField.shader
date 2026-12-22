@@ -29,8 +29,8 @@ Shader "Hidden/AdvancedRendering/05 Depth Of Field"
             return SAMPLE_TEXTURE2D_X_LOD(_CoCTex, sampler_LinearClamp, uv, 0).r;
         }
 
-        // 点が、いま描いている画素まで届くかどうかの重みです。届く半径（CoC）が点までの距離より 2 画素以上大きければ 1、
-        // 距離以下なら 0、その間はなめらかに変えます。
+        // 点が、いま描いている画素まで届くかどうかの重みです。届く半径（CoC）が点までの距離以上なら 1、
+        // 2 画素以上足りなければ 0、その間はなめらかに変えます。
         half Weigh(half coc, half radius)
         {
             return saturate((coc - radius + 2) / 2);

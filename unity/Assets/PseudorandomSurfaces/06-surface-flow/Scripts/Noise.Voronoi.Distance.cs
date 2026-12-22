@@ -133,7 +133,8 @@ namespace CSharpLearnJa.PseudorandomSurfaces.SurfaceFlow
                     hdx = data.b.dx - sample.dx,
                     hdy = data.b.dy - sample.dy,
                     hdz = data.b.dz - sample.dz;
-                bool4 ds = data.b.v - sample.v < 0f;
+                // 同じ距離のときは b を残すので、b が近いときと同じ向きにします。二つの傾きの平均になります。
+                bool4 ds = data.b.v - sample.v <= 0f;
                 hdx = select(-hdx, hdx, ds) * 0.5f * h;
                 hdy = select(-hdy, hdy, ds) * 0.5f * h;
                 hdz = select(-hdz, hdz, ds) * 0.5f * h;

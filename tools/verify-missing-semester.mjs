@@ -28,7 +28,8 @@
 //    既定のブランチ名 main と core.autocrlf=false も環境変数(GIT_CONFIG_COUNT)で渡す。
 //    これでコミットの番号(ハッシュ)まで毎回同じになる。名前とメールは架空のもの(Learner <learner@example.com>)。
 // 8. NuGet からテストの部品を借りる例(印 nuget の付いた例)は、部品の置き場(NUGET_PACKAGES)を
-//    作業場所の外の /tmp/missing-semester-nuget にして、回をまたいで使い回す(最初の 1 回だけ nuget.org から取る)。
+//    作業場所の外の /tmp/missing-semester-nuget にして、1 回の検査の中で使い回す。検査を始めるたびに空にして
+//    nuget.org から取り直す(一時フォルダの掃除で中身だけ消えた部品を、dotnet は「ある」と見なして失敗するため)。
 //    取り先は例のフォルダの nuget.config で nuget.org だけに決め、借りる版は dotnet new xunit が書く番号で決まる。
 // PATH は /usr/bin と dotnet の場所だけにし(印 git の付いた例は git の場所も足す)、
 // LANG・LC_ALL は C.UTF-8、TZ は UTC に固定する。
@@ -107,7 +108,8 @@ function script(session, pathValue) {
     `export PATH=${quote(pathValue)}`,
     'export LANG=C.UTF-8 LC_ALL=C.UTF-8 TZ=UTC COLUMNS=80',
     'export DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1 DOTNET_CLI_UI_LANGUAGE=ja',
-    'unset GREETING CDPATH BASH_ENV ENV',
+    // NUGET_PACKAGES が外で決まっていると、例の nuget.config で選んだ置き場より優先されてしまう。
+    'unset GREETING CDPATH BASH_ENV ENV NUGET_PACKAGES',
     ...gitEnvironment,
     ...(session.nuget ? [`export NUGET_PACKAGES=${nugetCache}`] : []),
     'cd "$HOME"',
@@ -161,10 +163,17 @@ function displayDir(dir) {
 function privacyProblems(text) {
   const problems = [];
   const user = os.userInfo().username;
-  if (user && user.length > 2 && text.toLowerCase().includes(user.toLowerCase())) problems.push(`ユーザー名 ${user}`);
+  if (user && user.length > 2 && text.toLowerCase().includes(user.toLowerCase())) problems.push('ユーザー名');
   const homedir = os.homedir().replaceAll('\\', '/');
   if (text.replaceAll('\\', '/').includes(homedir)) problems.push('ホームフォルダの場所');
   return problems;
+}
+
+/** 画面に出す前に、ユーザー名とホームフォルダの名前を伏せます。照合が済んだあとの値にだけ使います。 */
+function hideUser(value) {
+  if (typeof value !== 'string') return value;
+  return [os.userInfo().username, path.basename(os.homedir())].filter((name) => name.length > 2)
+    .reduce((text, name) => text.replace(new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), '(ユーザー名)'), value);
 }
 
 /**
@@ -199,13 +208,14 @@ function replayLocal(id, session, context) {
   const pathValue = session.git && context.git !== '/usr/bin' ? `${context.path}:${context.git}` : context.path;
   writeFileSync(path.join(sandboxHost, 'run.sh'), script(session, pathValue));
   const result = run(bash, ['--norc', '--noprofile', `${sandboxPosix}/run.sh`], { timeout: 10 * 60_000 });
-  if (result.status !== 0) throw new Error(`${id}: 記録用スクリプトが失敗しました。\n${result.stderr}`);
+  if (result.status !== 0) throw new Error(`${id}: 記録用スクリプトが失敗しました。\n${hideUser(result.stderr)}`);
   const hostForm = sandboxHost.replaceAll('\\', '/');
   const steps = session.steps.map((_, index) => {
     const read = (suffix = '') => readFileSync(path.join(sandboxHost, 'out', `${index}${suffix}`), 'utf8');
     const out = normalize(read(), hostForm);
     const problems = privacyProblems(out);
-    if (problems.length) throw new Error(`${id} の手順 ${index + 1} の出力に個人の情報があります: ${problems.join('、')}`);
+    if (problems.length && values.record) throw new Error(`${id} の手順 ${index + 1} の出力に個人の情報があります: ${problems.join('、')}`);
+    // 照合では止めずに、記録との違いとして見せる(名前は画面に出すときに伏せる)。失敗の本当の理由が分かり、残りの例も確かめられる。
     return { dir: displayDir(normalize(read('.dir'), hostForm).trim()), out, status: Number(read('.status').trim()) };
   });
   rmSync(sandboxHost, { recursive: true, force: true });
@@ -281,6 +291,9 @@ function main() {
   }
 
   const context = { tmp: hostTmp(), path: `/usr/bin:${dotnetDir()}`, git: gitDir() };
+  if (ids.some((id) => data.sessions[id].nuget)) {
+    rmSync(path.join(context.tmp, path.posix.basename(nugetCache)), { recursive: true, force: true });
+  }
   let checked = 0;
   const failures = [];
   for (const id of ids) {
@@ -296,7 +309,7 @@ function main() {
       for (const key of ['dir', 'out', 'status']) {
         const same = key === 'out' ? mask(step.out, step.vary) === mask(got.out, step.vary) : step[key] === got[key];
         if (!same) {
-          failures.push(`${id} #${index + 1} $ ${step.cmd}\n  ${key} 記録: ${JSON.stringify(step[key])}\n  ${key} 実行: ${JSON.stringify(got[key])}`);
+          failures.push(`${id} #${index + 1} $ ${step.cmd}\n  ${key} 記録: ${JSON.stringify(step[key])}\n  ${key} 実行: ${JSON.stringify(hideUser(got[key]))}`);
         }
       }
     });
