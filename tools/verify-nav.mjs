@@ -998,6 +998,17 @@ async function checkTierGuidance(browser, site, width, theme) {
         await open(slug);
         const notes = page.locator('.sl-markdown-content .tier-links');
         assert.equal(await notes.count(), 1, `${slug} notes`);
+        // The Unity courses fold away the C# that is new on the way; it opens with the keyboard.
+        const folded = notes.locator('details');
+        assert.equal(await folded.count(), slug.startsWith('unity-') ? 1 : 0, `${slug} folded notes`);
+        if (await folded.count()) {
+          assert.equal(await folded.getAttribute('open'), null, `${slug} starts folded`);
+          const summary = folded.locator('summary');
+          assert.ok((await summary.boundingBox()).height >= 48, `${slug} summary`);
+          await summary.focus();
+          await page.keyboard.press('Enter');
+          await folded.locator('a').first().waitFor({ state: 'visible' });
+        }
         await ownTargets(notes.locator('a'), `${prefix} ${slug} notes`);
         await noOverflow(page, `${prefix} ${slug} notes`);
       }

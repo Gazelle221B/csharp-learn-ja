@@ -397,3 +397,17 @@ test('the pages that teach a concept are named by the same Astro ids, so a slug 
   assert.deepEqual(tierConceptStatus({ introducedIn: concept.introducedIn }, 'advanced/01-span', 0, positions),
     { status: 'early', target: 'advanced/02-use' });
 });
+
+test('each Unity entrance points to where the C# from outside the Associate course is taught', () => {
+  const { allowed } = checkTiers().unity;
+  assert.equal(allowed.length, Object.keys(unityCsharpAllowlist).length);
+  for (const tier of tiers.filter((item) => tierFamily(item) === 'unity')) {
+    const entrance = readFileSync(new URL(`../src/content/docs/${tier.slug}.mdx`, import.meta.url), 'utf8');
+    const used = allowed.filter(({ tiers: where }) => where.includes(tier.slug));
+    assert.ok(used.length > 0, tier.slug);
+    for (const { concept } of used) {
+      const { path } = concepts.find(({ id }) => id === concept).introducedIn;
+      assert.ok(entrance.includes(`](/${path}/`), `${tier.slug}: ${concept} の先に読むページ /${path}/ がありません`);
+    }
+  }
+});

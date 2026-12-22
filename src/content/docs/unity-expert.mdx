@@ -34,17 +34,23 @@ Unity プロフェッショナルコースを終えた人向けのコースで�
 
 ## 前提とほかの教材
 
-<ConceptDiagram diagram={flow("Unity エキスパートコースで使う C# は、ほとんどがアソシエイトコースで学ぶ書き方です。発展で学ぶものは2つだけです。", [
-  [['C# アソシエイトコース', 'ほとんどの書き方'], ['C# の発展', 'Dispose(bool)・#if']],
+<ConceptDiagram diagram={flow("Unity エキスパートコースで使う C# は、ほとんどがアソシエイトコースで学ぶ書き方です。発展で学ぶものは、使う回の前に読めば足ります。", [
+  [['C# アソシエイトコース', 'ほとんどの書き方'], ['C# の発展', '必要な回の前に読む']],
   [['Unity エキスパートコース', '両方を使って作る']],
 ])} />
 
 <div class="tier-links">
 
 - 前提は [Unity プロフェッショナルコース](/unity-professional/)です。順番の決まりはないので、どの回からでも開けます。
-- 使う C# は、ほとんどが C# の[アソシエイトコース](/associate/)の範囲です。次の2つだけは、C# エキスパートコースの[発展](/advanced/)で学ぶ書き方です。
-  - `Dispose(bool)`(使い終わった物を片付ける決まった書き方): Custom SRP の全回と、Rendering・Advanced Rendering の一部の回の完成コードに出てきます。先に読む: [メモリの片付け](/advanced/12-memory-cleanup/)。
-  - `#if`(条件に合うときだけ使う行の印): Flow の第2回、Custom SRP、Hex Map の第15回、Rendering と Advanced Rendering の一部の回に出てきます。多くはシェーダー(絵の描き方を書くコード)の中です。先に読む: [プロジェクトの組み立て](/advanced/11-project-structure/)。
+- 使う C# は、ほとんどが C# の[アソシエイトコース](/associate/)の範囲です。途中で初めて使う書き方もあります。今すぐ覚えなくても、その回の前に読めば足ります。
 - 新しい作品は **Universal 3D** のひな型から作ります。段2の Custom SRP だけは **3D (Built-In Render Pipeline)** のひな型から始めます。画面を描く手順を、何も入っていない所から自分のコードで組むためです。
+
+<details>
+<summary>途中で初めて使う書き方と、先に読むところ</summary>
+
+- Flow の第2回から: `#if`(条件に合うときだけ使う行の印)。多くは、シェーダー(絵の描き方を書くコード)の中です。先に読む: [`#define` と `#if`](/advanced/11-project-structure/#define-と-if)。
+- Custom SRP の第1回から: `Dispose(bool)`(使い終わった物を片付ける、決まった書き方)。完成コードに出てきます。先に読む: [継承されるクラスの片付け](/advanced/12-memory-cleanup/#disposebool-の型--継承されるクラスの片付け)。
+
+</details>
 
 </div>

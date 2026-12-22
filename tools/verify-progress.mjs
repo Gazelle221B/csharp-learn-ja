@@ -715,20 +715,31 @@ const brokenProgress = '{"modules":';
 async function chooseFile(page, file) {
   // Let the page finish the step before (a cancel, a reset, a download) for two frames before the key
   // press. On Windows, an Enter that comes at once sometimes opens no file chooser, even before #128 PR 5.
-  // If the chooser still does not open, the same key is pressed again on the same button (up to 3 times):
-  // a press that opened nothing changed nothing, so the next one tests the same thing.
+  // Only that case is tried again (up to 3 times): the page must have asked for the chooser on the first
+  // press. A button that ignores a press is a bug in the page, and fails here.
   const target = await page.evaluateHandle(() => document.activeElement);
+  await page.evaluate(() => {
+    window.__chooserAsked = 0;
+    if (window.__chooserCounted) return;
+    window.__chooserCounted = true;
+    document.addEventListener('click', ({ target }) => {
+      if (target instanceof HTMLInputElement && target.type === 'file') window.__chooserAsked += 1;
+    }, true);
+  });
   for (let attempt = 1; ; attempt += 1) {
     await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    let chooser;
     try {
-      const [chooser] = await Promise.all([page.waitForEvent('filechooser', { timeout: 8000 }), page.keyboard.press('Enter')]);
-      await chooser.setFiles(file);
-      return;
+      [chooser] = await Promise.all([page.waitForEvent('filechooser', { timeout: 8000 }), page.keyboard.press('Enter')]);
     } catch (error) {
       if (attempt === 3 || error.name !== 'TimeoutError') throw error;
+      assert.equal(await page.evaluate(() => window.__chooserAsked), attempt, 'every press asks for the file chooser');
       assert.ok(await target.evaluate((element) => element === document.activeElement), 'focus stays on the button');
       console.log(`  (ファイルを選ぶ画面が開かなかったので、Enter を押し直します: ${attempt + 1} 回目)`);
+      continue;
     }
+    await chooser.setFiles(file);
+    return;
   }
 }
 

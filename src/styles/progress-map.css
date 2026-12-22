@@ -259,6 +259,7 @@ html:has(.map-dialog[open]) { overflow: hidden; }
   text-underline-offset: .18em;
 }
 .sl-markdown-content .tier-links li + li { margin-block-start: .25rem; }
+.sl-markdown-content .tier-links summary { display: flex; align-items: center; min-block-size: 48px; }
 
 /* Each line already starts with an emoji, so a bullet would be a second marker. */
 .checkpoint-notes { list-style: none; padding-inline-start: 0; }
