@@ -28,7 +28,8 @@
 //    既定のブランチ名 main と core.autocrlf=false も環境変数(GIT_CONFIG_COUNT)で渡す。
 //    これでコミットの番号(ハッシュ)まで毎回同じになる。名前とメールは架空のもの(Learner <learner@example.com>)。
 // 8. NuGet からテストの部品を借りる例(印 nuget の付いた例)は、部品の置き場(NUGET_PACKAGES)を
-//    作業場所の外の /tmp/missing-semester-nuget にして、回をまたいで使い回す(最初の 1 回だけ nuget.org から取る)。
+//    作業場所の外の /tmp/missing-semester-nuget にして、1 回の検査の中で使い回す。検査を始めるたびに空にして
+//    nuget.org から取り直す(一時フォルダの掃除で中身だけ消えた部品を、dotnet は「ある」と見なして失敗するため)。
 //    取り先は例のフォルダの nuget.config で nuget.org だけに決め、借りる版は dotnet new xunit が書く番号で決まる。
 // PATH は /usr/bin と dotnet の場所だけにし(印 git の付いた例は git の場所も足す)、
 // LANG・LC_ALL は C.UTF-8、TZ は UTC に固定する。
@@ -107,7 +108,8 @@ function script(session, pathValue) {
     `export PATH=${quote(pathValue)}`,
     'export LANG=C.UTF-8 LC_ALL=C.UTF-8 TZ=UTC COLUMNS=80',
     'export DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1 DOTNET_CLI_UI_LANGUAGE=ja',
-    'unset GREETING CDPATH BASH_ENV ENV',
+    // NUGET_PACKAGES が外で決まっていると、例の nuget.config で選んだ置き場より優先されてしまう。
+    'unset GREETING CDPATH BASH_ENV ENV NUGET_PACKAGES',
     ...gitEnvironment,
     ...(session.nuget ? [`export NUGET_PACKAGES=${nugetCache}`] : []),
     'cd "$HOME"',
@@ -167,6 +169,12 @@ function privacyProblems(text) {
   return problems;
 }
 
+/** 出力を画面に出す前に、ユーザー名を伏せます。 */
+function hideUser(text) {
+  const user = os.userInfo().username;
+  return user.length > 2 ? text.replace(new RegExp(user.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), '(ユーザー名)') : text;
+}
+
 /**
  * Copy the workspace and set every file's time to now. Windows keeps the time of the original file
  * when copying, and dotnet run file.cs then may reuse a build of an older content that an earlier
@@ -205,8 +213,9 @@ function replayLocal(id, session, context) {
     const read = (suffix = '') => readFileSync(path.join(sandboxHost, 'out', `${index}${suffix}`), 'utf8');
     const out = normalize(read(), hostForm);
     const problems = privacyProblems(out);
-    if (problems.length) throw new Error(`${id} の手順 ${index + 1} の出力に個人の情報があります: ${problems.join('、')}`);
-    return { dir: displayDir(normalize(read('.dir'), hostForm).trim()), out, status: Number(read('.status').trim()) };
+    if (problems.length && values.record) throw new Error(`${id} の手順 ${index + 1} の出力に個人の情報があります: ${problems.join('、')}`);
+    // 照合では止めずに、名前だけを伏せて記録との違いとして見せる。失敗の本当の理由が分かり、残りの例も確かめられる。
+    return { dir: displayDir(normalize(read('.dir'), hostForm).trim()), out: hideUser(out), status: Number(read('.status').trim()) };
   });
   rmSync(sandboxHost, { recursive: true, force: true });
   return steps;
@@ -281,6 +290,9 @@ function main() {
   }
 
   const context = { tmp: hostTmp(), path: `/usr/bin:${dotnetDir()}`, git: gitDir() };
+  if (ids.some((id) => data.sessions[id].nuget)) {
+    rmSync(path.join(context.tmp, path.posix.basename(nugetCache)), { recursive: true, force: true });
+  }
   let checked = 0;
   const failures = [];
   for (const id of ids) {
