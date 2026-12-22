@@ -16,3 +16,19 @@ export function takeShard(tasks, { index, total }) {
   if (total > tasks.length) throw new Error(`検査 ${tasks.length} 組を ${total} 台には分けられません。`);
   return tasks.filter((_, position) => position % total === index - 1);
 }
+
+/**
+ * 手元で、変えた所の検査だけを選ぶ。`--only tiers` や `--only "tiers 375"` のように名前の一部で指定する。
+ * 1 つも当てはまらないときは、何も確かめずに合格したように見えるのでエラーにする。
+ */
+export function selectTasks(tasks, args) {
+  const at = args.indexOf('--only');
+  if (at < 0) return tasks;
+  const word = args[at + 1]?.trim();
+  const selected = word ? tasks.filter(({ name }) => name.includes(word)) : [];
+  if (!selected.length) {
+    const names = [...new Set(tasks.map(({ name }) => name.split(' ')[0]))];
+    throw new Error(`--only に当てはまる検査がありません。選べる名前: ${names.join(', ')}`);
+  }
+  return selected;
+}
